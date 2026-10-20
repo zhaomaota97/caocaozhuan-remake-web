@@ -3,7 +3,8 @@ import {describe,expect,it} from 'vitest';
 import {
   collectNativeAdjacentCandidates,nativeAiActionOrder,nativeAiCandidates,
   nativeAggregateAiCellScore,nativeAiClassFiltered,nativeAiOrdinaryAttackScore,nativeAiPhaseOrder,
-  nativeAiTerrainScore,nativeConsumeAiActionResult,nativeRangeCells,nativeTargetRelation,
+  nativeAiTerrainScore,nativeConsumeAiActionResult,nativeRangeCells,nativeRangeTargetSlots,
+  nativeTargetRelation,
   selectNativeAiCandidate,type NativeTurnActor
 } from '../../src/native/functions/ai';
 
@@ -62,6 +63,19 @@ describe('native AI target selection',()=>{
         {x:row.origin[0],y:row.origin[1]},row.shape,Boolean(row.flags&1),20,32
       ),JSON.stringify(row)).toEqual(row.cells);
     }
+  });
+
+  it('converts native range cells to relation-filtered actor slots',()=>{
+    const occupants=[
+      {slot:35,x:4,y:5,hp:10},{slot:3,x:6,y:5,hp:10},
+      {slot:36,x:5,y:4,hp:0},{slot:37,x:5,y:6,hp:10}
+    ];
+    expect(nativeRangeTargetSlots(0,{x:5,y:5},0,0,false,occupants,20,20))
+      .toEqual([35,37]);
+    expect(nativeRangeTargetSlots(0,{x:5,y:5},0,1,false,occupants,20,20))
+      .toEqual([3]);
+    expect(nativeRangeTargetSlots(0,{x:5,y:5},0,2,false,occupants,20,20))
+      .toEqual([35,3,37]);
   });
 
   it('consumes attack, effect and special AI result branches',()=>{

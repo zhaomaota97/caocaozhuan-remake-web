@@ -355,3 +355,34 @@ export const nativeRangeCells=defineNativeFunction(
   }
 );
 
+export interface NativeRangeOccupant {
+  slot:number;
+  x:number;
+  y:number;
+  hp:number;
+  nativeHidden?:boolean;
+}
+
+/** Original 0x435D06 range-to-slot list with faction filtering. */
+export const nativeRangeTargetSlots=defineNativeFunction(
+  {
+    address:'0x00435D06',
+    name:'FUN_00435d06',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/00435d06.c'
+  },
+  (
+    actorSlot:number,origin:{x:number;y:number},shape:number,relation:number,
+    includeOrigin:boolean,occupants:readonly NativeRangeOccupant[],width:number,height:number
+  ):number[]=>{
+    const result:number[]=[];
+    for(const cell of nativeRangeCells(origin,shape,includeOrigin,width,height)){
+      const x=cell%width,y=Math.floor(cell/width);
+      const occupant=occupants.find(row=>row.x===x&&row.y===y&&row.hp>0&&!row.nativeHidden);
+      if(!occupant||!nativeTargetRelation(actorSlot,occupant.slot,relation&255))continue;
+      result.push(occupant.slot);
+    }
+    return result;
+  }
+);
+
