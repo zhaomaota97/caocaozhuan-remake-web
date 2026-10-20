@@ -10,7 +10,8 @@ import {nativeDeadline} from '../native/functions/clock';
 import {nativeAttackRange,nativeInAttackRange} from '../native/functions/attackRange';
 import {nativeOrdinaryDamage,nativeOrdinaryExchange,type ExchangeActor} from '../native/functions/combat';
 import {
-  nativeAiActionOrder,nativeAiCandidates,nativeAiOrdinaryAttackScore,nativeAiPhaseOrder
+  nativeAggregateAiCellScore,nativeAiActionOrder,nativeAiCandidates,
+  nativeAiOrdinaryAttackScore,nativeAiPhaseOrder,nativeAiTerrainScore
 } from '../native/functions/ai';
 import {NativeGameRng} from '../native/functions/rng';
 import classRanges from '../../data/rules/class-attack-ranges.json';
@@ -437,38 +438,11 @@ export class S00Session {
       );
       if(!candidates.length)continue;
       const views=new Map(candidates.map(candidate=>[candidate.id,this.state.units.find(unit=>this.unitId(unit)===candidate.id)!]));
-      const scored=candidates.map(candidate=>{
-        const target=views.get(candidate.id)!;
-        const score=nativeAiOrdinaryAttackScore({
-          currentHp:target.hp,maxHp:target.maxHp,
-          predictedDamage:nativeOrdinaryDamage(this.combatActor(actor),this.combatActor(target),itemCategories),
-          attackerMode:0,targetFlags:target.statusFlags,targetIdentity:target.unitId,targetSlot:target.slot,
-          leaderMatch:false,covered:false,sameSide:false,candidateRisk:false
-        });
-        return {target,score};
-      }).sort((a,b)=>b.score-a.score||a.target.slot-b.target.slot);
-      let target:S00UnitView|undefined=scored[0]?.target;
-      if(!target)continue;
-      let range=nativeAttackRange(this.costActor(actor),itemCategories,classRanges);
-      if(!nativeInAttackRange(this.costActor(actor),target,range,targetShapes.shapes)){
-        const costs=this.costsFor(actor),actors=s00CostActors(this.state),occupied=new Set(
-          this.state.units.filter(unit=>unit!==actor&&unit.hp>0&&!unit.hidden).map(unit=>`${unit.x},${unit.y}`)
-        );
-        let destination:{x:number;y:number;path:number[]}|undefined;
-        for(let index=0;index<costs.length;index++){
-          if(costs[index]===255)continue;
-          const x=index%this.state.width,y=Math.floor(index/this.state.width);
-          if(occupied.has(`${x},${y}`))continue;
-          if(!nativeInAttackRange({...this.costActor(actor),x,y},target,range,targetShapes.shapes))continue;
-          const path=nativeMovementPath(this.state.width,this.state.height,costs,actors,this.costActor(actor),x,y,itemCategories);
-          if(path.length&&(!destination||path.length<destination.path.length))destination={x,y,path};
-        }
-        if(destination)await this.animateNativeMove(actor,destination.path);
-        target=scored.find(row=>row.target.hp>0)?.target;
-        if(!target)continue;
-      }
-      const attackTarget=target;
-      range=nativeAttackRange(this.costActor(actor),itemCategories,classRanges);
+      const plan=this.chooseAiAction(actor,candidates.map(candidate=>views.get(candidate.id)!));
+      if(!plan)continue;
+      if(plan.path.length)await this.animateNativeMove(actor,plan.path);
+      const attackTarget=plan.target;
+      const range=nativeAttackRange(this.costActor(actor),itemCategories,classRanges);
       if(!nativeInAttackRange(this.costActor(actor),attackTarget,range,targetShapes.shapes))continue;
       await this.renderer.focusCell(attackTarget.x,attackTarget.y);
       const result=nativeOrdinaryExchange(this.combatActor(actor),this.combatActor(attackTarget),this.rng,
@@ -499,6 +473,59 @@ export class S00Session {
       const soundId=nativeMovementSound(nativeMovementType(unit.classId),terrain);
       if(soundId!==undefined)this.sound.playWrapper(soundId);
     });
+  }
+
+  private chooseAiAction(actor:S00UnitView,candidates:S00UnitView[]){
+    const costs=this.costsFor(actor),actors=s00CostActors(this.state),baseActor=this.costActor(actor);
+    const occupied=new Set(this.state.units.filter(unit=>unit!==actor&&unit.hp>0&&!unit.hidden)
+      .map(unit=>`${unit.x},${unit.y}`));
+    let maximum=0,target=255,kind=255,position:[number,number]=[255,255];
+    let choice:{target:S00UnitView;x:number;y:number;path:number[]}|undefined;
+    for(let index=0;index<costs.length;index++){
+      if(costs[index]===255)continue;
+      const x=index%this.state.width,y=Math.floor(index/this.state.width);
+      if(occupied.has(`${x},${y}`))continue;
+      const candidateActor={...baseActor,x,y};
+      const range=nativeAttackRange(candidateActor,itemCategories,classRanges);
+      let attackScore=0,bestTarget:S00UnitView|undefined;
+      for(const candidate of candidates){
+        if(candidate.hp<=0||!nativeInAttackRange(
+          candidateActor,{...this.costActor(candidate)},range,targetShapes.shapes
+        ))continue;
+        const score=nativeAiOrdinaryAttackScore({
+          currentHp:candidate.hp,maxHp:candidate.maxHp,
+          predictedDamage:nativeOrdinaryDamage(this.combatActor(actor),this.combatActor(candidate),itemCategories),
+          attackerMode:actor.attackMode,targetFlags:candidate.statusFlags,
+          targetIdentity:candidate.unitId,targetSlot:candidate.slot,
+          leaderMatch:false,covered:false,sameSide:false,candidateRisk:false
+        });
+        if(score>attackScore){attackScore=score;bestTarget=candidate;}
+      }
+      if(!bestTarget)continue;
+      const occupancyMarker=this.state.occupancy[index]??255;
+      const terrainScore=nativeAiTerrainScore(occupancyMarker,this.aiAdaptationAt(actor,x,y));
+      const aggregate=nativeAggregateAiCellScore({
+        baseScore:0,attackScore,effectScore:0,terrainScore,
+        sameCell:actor.x===x&&actor.y===y,disabled:(actor.actorFlags&0x80)!==0,
+        actionMode:actor.attackMode,effectBlocked:true,occupied:occupancyMarker,
+        excluded:false,currentMaximum:maximum,attackTarget:bestTarget.slot,effectTarget:255,
+        effectKind:255,currentTarget:target,currentKind:kind,currentPosition:position
+      },[x,y]);
+      maximum=aggregate.maximum;target=aggregate.target;kind=aggregate.kind;position=aggregate.position;
+      if(!aggregate.updated)continue;
+      const path=nativeMovementPath(
+        this.state.width,this.state.height,costs,actors,baseActor,x,y,itemCategories
+      );
+      if(path.length||(x===actor.x&&y===actor.y))choice={target:bestTarget,x,y,path};
+    }
+    return choice;
+  }
+
+  private aiAdaptationAt(actor:S00UnitView,x:number,y:number){
+    const movementKind=nativeMovementType(actor.classId);
+    const terrain=this.state.terrain[y*this.state.width+x];
+    const raw=terrainMovement.find(row=>row.movementType===movementKind)?.adaptation?.[terrain]??0;
+    return raw===255?0:raw;
   }
 
   private unitByUnitId(unitId:number){
@@ -624,6 +651,8 @@ export class S00Session {
 
   private activateActor(unit:S00UnitView){
     unit.hidden=false;
+    const index=unit.y*this.state.width+unit.x;
+    if(index>=0&&index<this.state.occupancy.length)this.state.occupancy[index]=unit.slot;
     this.renderer.refresh();
   }
 
@@ -636,7 +665,11 @@ export class S00Session {
 
   private writeActorPosition(unit:S00UnitView,x:number,y:number,direction:number){
     const address=0x004b2c50+unit.slot*0x24;
+    const oldIndex=unit.y*this.state.width+unit.x;
+    if(this.state.occupancy[oldIndex]===unit.slot)this.state.occupancy[oldIndex]=255;
     unit.x=x;unit.y=y;
+    const newIndex=y*this.state.width+x;
+    if(newIndex>=0&&newIndex<this.state.occupancy.length)this.state.occupancy[newIndex]=unit.slot;
     this.state.memory.writeU8(address+6,x);
     this.state.memory.writeU8(address+7,y);
     unit.actorFlags=this.state.memory.readU8(address+13)|4;

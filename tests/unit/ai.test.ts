@@ -3,7 +3,7 @@ import {describe,expect,it} from 'vitest';
 import {
   collectNativeAdjacentCandidates,nativeAiActionOrder,nativeAiCandidates,
   nativeAggregateAiCellScore,nativeAiClassFiltered,nativeAiOrdinaryAttackScore,nativeAiPhaseOrder,
-  nativeTargetRelation,selectNativeAiCandidate,type NativeTurnActor
+  nativeAiTerrainScore,nativeTargetRelation,selectNativeAiCandidate,type NativeTurnActor
 } from '../../src/native/functions/ai';
 
 const base={currentHp:100,maxHp:100,predictedDamage:0,attackerMode:0,targetFlags:0,targetIdentity:10,leaderMatch:false,covered:false,sameSide:false,candidateRisk:false};
@@ -42,6 +42,14 @@ describe('native AI target selection',()=>{
         kind:result.kind,position:result.position
       },JSON.stringify(input)).toEqual(row.expected);
     }
+  });
+
+  it('preserves native occupancy and adaptation terrain rewards',()=>{
+    expect(nativeAiTerrainScore(18,0)).toBe(8);
+    expect(nativeAiTerrainScore(22,255)).toBe(8);
+    expect(nativeAiTerrainScore(23,10)).toBe(0);
+    expect(nativeAiTerrainScore(23,11)).toBe(1);
+    expect(nativeAiTerrainScore(255,255)).toBe(245);
   });
 
   it('matches 6144 ordered cardinal and diagonal candidate selections',()=>{

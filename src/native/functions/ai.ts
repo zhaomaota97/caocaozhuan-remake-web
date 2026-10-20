@@ -251,3 +251,18 @@ export const nativeAggregateAiCellScore=defineNativeFunction(
   }
 );
 
+/** Original 0x43A4BF terrain/occupancy reward. */
+export const nativeAiTerrainScore=defineNativeFunction(
+  {
+    address:'0x0043A4BF',
+    name:'FUN_0043a4bf',
+    evidence:'docs/native-main/pseudocode/0043a4bf.c'
+  },
+  (occupancyMarker:number,adaptation:number):number=>{
+    const marker=occupancyMarker&255;
+    if(marker>=18&&marker<=22)return 8;
+    const value=adaptation&255;
+    return value>10?value-10:0;
+  }
+);
+
