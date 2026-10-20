@@ -49,7 +49,9 @@ export class BattleCanvas {
   }
 
   async load(){
-    this.map=await loadImage('/assets/maps/battle-00.png');
+    this.map=await loadImage(
+      `/assets/maps/battle-${String(this.state.mapId).padStart(2,'0')}.png`
+    );
     const arts=[...new Set(this.state.units.map(unit=>unit.art))];
     await Promise.all(arts.map(async art=>{
       this.unitImages.set(art,await loadImage(`/assets/animations/movement/mov-${String(art).padStart(3,'0')}.png`));

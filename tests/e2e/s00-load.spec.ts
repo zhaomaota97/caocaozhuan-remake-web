@@ -17,15 +17,23 @@ test('scenario query launches S01 from its native snapshot and EEX opening',asyn
   await expect(page.locator('#inspector h1')).toHaveText('S_01');
   await expect(page.locator('#status')).toContainText('原生单位 23 / 29');
   await expect.poll(async()=>{
-    const unsupported=await page.evaluate(()=>
-      (window as any).nativePort?.session?.lastUnsupported?.length??0
+    const complete=await page.evaluate(()=>
+      Boolean((window as any).nativePort?.session?.openingComplete)
     );
     const next=page.locator('#dialogue-next');
-    if(!unsupported&&await next.isVisible())await next.click();
-    return unsupported>0;
+    if(!complete&&await next.isVisible())await next.click();
+    return complete;
   },{timeout:30_000}).toBe(true);
-  expect(await page.evaluate(()=>(window as any).nativePort.session.lastUnsupported))
-    .toContain(68);
+  expect(await page.evaluate(()=>(window as any).nativePort.session.lastUnsupported)).toEqual([]);
+  expect(await page.evaluate(()=>(window as any).nativePort.session.preexecutedSetupCommands))
+    .toEqual(expect.arrayContaining([68,69,70,71]));
+  const scenarioState=await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    port.session.debugSelectSlot(0);
+    return {mapId:port.state.mapId,reachable:port.session.debugReachableCells().length};
+  });
+  expect(scenarioState.mapId).toBe(1);
+  expect(scenarioState.reachable).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });
 

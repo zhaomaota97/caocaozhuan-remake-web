@@ -48,6 +48,9 @@ export class S00Session {
   battleState=0;
   battleResult?:'victory'|'defeat';
   money=0;
+  scenarioText='';
+  renderMode=0;
+  readonly preexecutedSetupCommands:number[]=[];
   readonly inventory=new Map<number,number>();
   lastUnsupported:number[]=[];
   private battleScript?:Uint8Array;
@@ -445,6 +448,15 @@ export class S00Session {
       },
       showMessage:async(text:string)=>this.dialogue.show({text}),
       beginBattleTransition:async()=>this.onChange(),
+      acceptPreappliedScenarioSetup:(opcode)=>{
+        if(this.scenarioId===0)return false;
+        this.preexecutedSetupCommands.push(opcode);
+        return true;
+      },
+      applyScenarioCommand:()=>this.scenarioId!==0,
+      setScenarioText:(text)=>{this.scenarioText=text;},
+      setRenderMode:(mode)=>{this.renderMode=mode&0xffff;},
+      fadeTransition:async()=>this.waitTicks(10),
       setScriptFlag:(index:number,value:number)=>{this.scriptFlags[index]=value;},
       wait:async(ticks:number)=>this.waitTicks(ticks)
     };

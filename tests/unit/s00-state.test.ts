@@ -4,6 +4,7 @@ import {loadS00State,S00_ACTOR_BASE} from '../../src/native/state/s00';
 describe('S00 native state',()=>{
   it('loads all 26 records at the native 0x24-byte slots',()=>{
     const state=loadS00State();
+    expect(state.mapId).toBe(0);
     expect(state.units).toHaveLength(26);
     expect(state.units.find(unit=>unit.slot===0)?.unitId).toBe(0);
     expect(state.memory.readU8(S00_ACTOR_BASE+6)).toBe(7);

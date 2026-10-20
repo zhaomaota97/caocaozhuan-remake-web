@@ -95,7 +95,8 @@ export async function loadNativeScenarioState(scenario:number):Promise<S00State>
     ?Uint8Array.from(document.occupancy)
     :Uint8Array.from({length:document.width*document.height},()=>255);
   return {
-    memory,width:document.width,height:document.height,terrain:map.terrain.value.slice(),
+    mapId:document.mapId,memory,width:document.width,height:document.height,
+    terrain:map.terrain.value.slice(),
     occupancy:Array.from(occupancy),terrainOverlay:new Map(),units
   };
 }

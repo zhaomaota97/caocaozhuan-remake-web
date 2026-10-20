@@ -5,6 +5,7 @@ import {loadNativeScenarioState} from '../../src/native/state/scenario';
 describe('native scenario loading',()=>{
   it('loads S_01 from the captured native unit and terrain records',async()=>{
     const state=await loadNativeScenarioState(1);
+    expect(state.mapId).toBe(1);
     expect(state.width).toBe(20);
     expect(state.height).toBe(20);
     expect(state.terrain).toHaveLength(400);

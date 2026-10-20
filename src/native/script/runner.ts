@@ -39,6 +39,11 @@ export interface EexEventHost {
   flashActor(unitId:number):Promise<void>;
   showMessage(text:string):Promise<void>;
   beginBattleTransition():Promise<void>;
+  acceptPreappliedScenarioSetup?(opcode:number,values:readonly number[]):boolean;
+  applyScenarioCommand?(values:readonly number[]):boolean;
+  setScenarioText?(text:string):void;
+  setRenderMode?(mode:number):void;
+  fadeTransition?():Promise<void>;
   setScriptFlag(index:number,value:number):void;
   wait(ticks:number):Promise<void>;
 }
@@ -119,6 +124,10 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
         break;
       }
       case 2:break;
+      case 8:
+        if(host.setRenderMode)host.setRenderMode(Number(command.parameters[0]?.value??0)&0xffff);
+        else unsupported.push(command.opcode);
+        break;
       case 11:{
         const flag=Number(command.parameters[0]?.value??0);
         const value=Number(command.parameters[1]?.value??0);
@@ -153,6 +162,21 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
       case 26:{
         const text=command.parameters.find(parameter=>parameter.tag===5)?.value;
         if(typeof text!=='number')await host.showMessage(new TextDecoder('gbk').decode(text));
+        break;
+      }
+      case 25:{
+        const text=command.parameters[0]?.value;
+        if(typeof text!=='number'&&host.setScenarioText)host.setScenarioText(new TextDecoder('gbk').decode(text));
+        else if(!host.setScenarioText)unsupported.push(command.opcode);
+        break;
+      }
+      case 28:
+        if(host.fadeTransition)await host.fadeTransition();
+        else unsupported.push(command.opcode);
+        break;
+      case 39:{
+        const values=command.parameters.map(parameter=>Number(parameter.value));
+        if(!host.applyScenarioCommand?.(values))unsupported.push(command.opcode);
         break;
       }
       case 33:await host.setTerrain(
@@ -191,6 +215,16 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
         );
         if(grant)host.grantItem(grant.itemId,grant.quantity,grant.parameter);
         else unsupported.push(command.opcode);
+        break;
+      }
+      case 68:
+      case 69:
+      case 70:
+      case 71:
+      case 72:
+      case 75:{
+        const values=command.parameters.map(parameter=>Number(parameter.value));
+        if(!host.acceptPreappliedScenarioSetup?.(command.opcode,values))unsupported.push(command.opcode);
         break;
       }
       case 73:

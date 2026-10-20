@@ -47,6 +47,7 @@ export interface S00UnitView {
 const HIDDEN_SLOTS=new Set([0,15,16,17,21,22,25]);
 
 export interface S00State {
+  mapId:number;
   memory:NativeMemory;
   width:number;
   height:number;
@@ -127,7 +128,10 @@ export function loadS00State():S00State{
       &&candidate.x===index%width&&candidate.y===Math.floor(index/width));
     return unit?.slot??255;
   });
-  return {memory,width,height,terrain:terrainData.terrain.slice(),occupancy,terrainOverlay:new Map(),units};
+  return {
+    mapId:0,memory,width,height,terrain:terrainData.terrain.slice(),
+    occupancy,terrainOverlay:new Map(),units
+  };
 }
 
 export function s00CostActors(state:S00State):CostActor[]{
