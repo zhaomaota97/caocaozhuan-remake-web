@@ -118,6 +118,29 @@ test('turn two executes the native branch and reveals every staged actor',async(
   expect(result.unsupported).toEqual([]);
   expect(result.southFacingStatus).toBe(true);
   await expect(page.locator('#phase-banner')).toHaveAttribute('data-phase','player');
+  await expect(page.locator('#end-turn')).toBeEnabled();
+
+  await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    for(const unit of port.state.units){
+      if(unit.side!=='player')unit.acted=true;
+    }
+  });
+  await page.locator('#end-turn').click();
+  await expect.poll(
+    ()=>page.evaluate(()=>Number((window as any).nativePort?.session?.currentTurn)),
+    {timeout:10_000}
+  ).toBe(2);
+  const second=await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    return {
+      side:port.session.currentSide,
+      unsupported:port.session.lastUnsupported,
+      flag12:port.session.scriptFlags[12],
+      reset:port.state.units.filter((unit:any)=>unit.hp>0).every((unit:any)=>!unit.acted)
+    };
+  });
+  expect(second).toEqual({side:'player',unsupported:[],flag12:1,reset:true});
   expect(errors).toEqual([]);
 });
 

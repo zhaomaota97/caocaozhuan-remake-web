@@ -153,7 +153,7 @@ export class BattleCanvas {
       }
     }
     for(const unit of this.state.units){
-      if(unit.hidden)continue;
+      if(unit.hidden||unit.hp<=0)continue;
       const image=this.unitImages.get(unit.art);
       if(!image)continue;
       const bank=[1,2,0,2][unit.direction]??2;
@@ -196,7 +196,7 @@ export class BattleCanvas {
       }
     }
     for(const other of this.state.units){
-      if(other.hidden||other===unit)continue;
+      if(other.hidden||other.hp<=0||other===unit)continue;
       const image=this.unitImages.get(other.art);
       const bank=[1,2,0,2][other.direction]??2;
       if(image)c.drawImage(image,bank*2*TILE,0,TILE,TILE,other.x*TILE,TOP+other.y*TILE-this.cameraY,TILE,TILE);

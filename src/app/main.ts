@@ -25,7 +25,7 @@ const updateStatus=()=>{
   const shown=state.units.filter(unit=>!unit.hidden).length;
   const phase=session?.battleStarted?{ally:'我军回合',enemy:'敌军回合',player:'我方回合'}[session.currentSide]:'剧情阶段';
   status.textContent=`原生单位 ${shown} / ${state.units.length}，第 ${(session?.currentTurn??0)+1} 回合 · ${phase}，已注册函数 ${nativeFunctions().length}`;
-  endTurn.disabled=!session?.openingComplete||Boolean(session?.battleStarted);
+  endTurn.disabled=!session?.openingComplete||Boolean(session?.inTransition)||session?.currentSide!=='player';
   if(session?.inTransition&&session.openingComplete&&shownPhase!==session.currentSide){
     shownPhase=session.currentSide;
     phaseLabel.textContent={ally:'我军回合',enemy:'敌军回合',player:'我方回合'}[session.currentSide];
@@ -61,7 +61,7 @@ endTurn.addEventListener('click',async()=>{
   try{
     if(!session)return;
     await session.endTurn();
-    details.textContent='第二回合增援事件完成。点击曹操选择部队。';
+    details.textContent=`第 ${session.currentTurn+1} 回合我方阶段。点击曹操选择部队。`;
   }catch(error){details.textContent=String(error);}
   updateStatus();
 });
@@ -73,6 +73,7 @@ void renderer.load().then(async()=>{
   const response=await fetch('/assets/native-extracted/runtime-game/S_00.eex');
   if(!response.ok)throw new Error('Failed to load S_00.eex');
   const result=await session.runS00OpeningEvent(new Uint8Array(await response.arrayBuffer()));
+  updateStatus();
   status.textContent=`原生单位 ${state.units.filter(unit=>!unit.hidden).length} / ${state.units.length}，脚本 ${result.completed?'完成':'中止'}`;
 }).catch(error=>{
   status.textContent='资源加载失败';

@@ -52,7 +52,7 @@ export class S00Session {
 
   async clickTile(x:number,y:number){
     if(this.busy)return;
-    const unit=this.state.units.find(candidate=>!candidate.hidden&&candidate.x===x&&candidate.y===y);
+    const unit=this.state.units.find(candidate=>!candidate.hidden&&candidate.hp>0&&candidate.x===x&&candidate.y===y);
     if(this.actionMode==='attack'&&this.selected&&unit&&this.areHostile(unit)){
       await this.executeAttack(unit);
       return;
@@ -111,6 +111,7 @@ export class S00Session {
         defender.actorFlags=strike.after.actorFlags;
       }
       this.selected.actorFlags=(this.selected.actorFlags??0)|6;
+      this.selected.acted=true;
       this.actionMode=undefined;this.reach=undefined;
       this.renderer.setSelection(this.selected);
       this.onChange();
@@ -143,6 +144,7 @@ export class S00Session {
       this.battleScript=script;
       this.openingComplete=true;
       this.lastUnsupported=result.unsupported;
+      this.currentSide='player';
       this.renderer.refresh();
       this.onChange();
       return result;
@@ -150,16 +152,24 @@ export class S00Session {
   }
 
   async endTurn(){
-    if(this.busy||!this.openingComplete||this.battleStarted)return false;
+    if(this.busy||!this.openingComplete||this.currentSide!=='player')return false;
     this.busy=true;
     try{
       await this.runAiSide('ally');
       await this.runAiSide('enemy');
-      this.currentTurn=1;
-      const branch=parseEexBranches(this.battleScript!).find(row=>row.segment===1&&row.branch===2);
-      if(!branch)throw new Error('S00 turn-two branch is missing');
-      const result=await runEexProgram(parseEexBranchProgram(this.battleScript!,branch).body,this.eexEventHost());
-      this.lastUnsupported=result.unsupported;
+      this.currentTurn++;
+      if(this.currentTurn===1&&this.scriptFlags[12]!==1){
+        const branch=parseEexBranches(this.battleScript!).find(row=>row.segment===1&&row.branch===2);
+        if(!branch)throw new Error('S00 turn-two branch is missing');
+        const result=await runEexProgram(parseEexBranchProgram(this.battleScript!,branch).body,this.eexEventHost());
+        this.lastUnsupported=result.unsupported;
+      }
+      for(const unit of this.state.units){
+        if(unit.hp<=0)continue;
+        unit.acted=false;
+        unit.actorFlags&=0xf9;
+        this.state.memory.writeU8(0x004b2c50+unit.slot*0x24+13,unit.actorFlags);
+      }
       this.currentSide='player';this.battleStarted=true;
       this.renderer.refresh();this.onChange();
       return true;
