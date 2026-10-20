@@ -321,7 +321,7 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
           Array.from({length:15},(_,slot)=>host.actorIdAtSlot(slot)),host.currentActorSlot()
         );
         if(action.kind==='none')unsupported.push(command.opcode);
-        else{
+        else if(action.kind!=='noop'){
           await applyNativeEffect(action,host);
         }
         break;

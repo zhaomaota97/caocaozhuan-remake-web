@@ -177,6 +177,9 @@ describe('native EEX container and command reader',()=>{
     )).toEqual({
       kind:'area',request:{left:0,top:0,right:19,bottom:19,directionFilter:5,effectKind:6,value:8}
     });
+    expect(nativeEexAreaEffectHandler(
+      1,65535,2,0,0,0,0,65535,65535,65535,8,0,0,true,[],0
+    )).toEqual({kind:'noop'});
     expect(nativeEexSingleEffectHandler(
       65535,480,0,0,0,0,65535,1,65535,0,0,true,[]
     )).toEqual({kind:'single',actorId:480,effectKind:1,value:65535});

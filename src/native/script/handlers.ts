@@ -75,8 +75,10 @@ export const nativeSelectAreaEffectActors=defineNativeFunction(
 
 export interface NativeEexSingleEffect {kind:'single';actorId:number;effectKind:number;value:number;}
 export interface NativeEexAreaEffect {kind:'area';request:NativeAreaEffectRequest;}
+export interface NativeEexNoopEffect {kind:'noop';}
 export interface NativeEexNoEffect {kind:'none';}
-export type NativeEexEffectAction=NativeEexSingleEffect|NativeEexAreaEffect|NativeEexNoEffect;
+export type NativeEexEffectAction=
+  NativeEexSingleEffect|NativeEexAreaEffect|NativeEexNoopEffect|NativeEexNoEffect;
 
 /** Original 0x4146D4 opcode 78 control flow. */
 export const nativeEexSingleEffectHandler=defineNativeFunction(
@@ -87,7 +89,7 @@ export const nativeEexSingleEffectHandler=defineNativeFunction(
     directionFilter:number,effectKind:number,value:number,_parameter9:number,_parameter10:number,
     predicate:boolean,actorIdsBySlot:readonly (number|undefined)[]
   ):NativeEexEffectAction=>{
-    if(!predicate)return {kind:'none'};
+    if(!predicate)return {kind:'noop'};
     const mode=(modeValue&0xffff)===0xffff?0:modeValue&0xffff;
     if(mode===0)return {kind:'single',actorId:actorValue&0xffff,effectKind:effectKind&255,value};
     return {
@@ -122,7 +124,7 @@ export const nativeEexAreaEffectHandler=defineNativeFunction(
     }else if(mode===1){
       mode=0;
       actorId=actorIdsBySlot[_parameter2&0xffff]??0xffff;
-      if(actorId===0xffff)return {kind:'none'};
+      if(actorId===0xffff)return {kind:'noop'};
     }
     if(mode===0)return {kind:'single',actorId,effectKind:6,value:mainValue};
     if(mode!==2||optionalEffect!==0xffff)return {kind:'none'};

@@ -74,11 +74,7 @@ test('S07 opening executes native choices, camera and terrain commands',async({p
   const unsupported=await page.evaluate(()=>
     (window as any).nativePort.session.lastUnsupported
   );
-  expect(unsupported).not.toContain(18);
-  expect(unsupported).not.toContain(88);
-  expect(unsupported).not.toContain(91);
-  expect(unsupported).not.toContain(50);
-  expect(unsupported).toContain(77);
+  expect(unsupported).toEqual([]);
 });
 
 test('S01 defeat of all enemies executes the native victory branch',async({page})=>{
