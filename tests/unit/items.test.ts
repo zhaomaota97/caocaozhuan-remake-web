@@ -1,7 +1,10 @@
 import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
 import {decrementNativeConsumable,grantNativeConsumable,nativeConsumableCount,nativeItemResale,nativeItemRestoreAmount,nativeItemRestoreWriteback,nativeManualItemEligible,nativeManualRestoreDispatch,nativeStatFruitWriteback,nativeStatusItemWriteback} from '../../src/native/functions/items';
-import {nativeEffectClassGroup,nativeEffectTargetKind} from '../../src/native/functions/effects';
+import {
+  nativeEffectAvailable,nativeEffectClassGroup,nativeEffectEligible,
+  nativeEffectTargetEligible,nativeEffectTargetKind
+} from '../../src/native/functions/effects';
 
 const read=(path:string)=>JSON.parse(readFileSync(path,'utf8'));
 
@@ -18,6 +21,37 @@ describe('native consumables',()=>{
     expect(nativeEffectTargetKind(0x27,1)).toBe(2);
     expect(nativeEffectTargetKind(0x39,1)).toBe(2);
     expect(nativeEffectTargetKind(0x3a,1)).toBe(1);
+  });
+
+  it('dispatches effect target eligibility conditions',()=>{
+    const input={effectId:0,actorActionMode:0,actorHp:10,actorMaxHp:20,actorMp:5,
+      actorMaxMp:10,actorSlot:0,targetSlot:35,targetTerrainMarker:0,targetFlags:0,
+      targetHp:10,targetMaxHp:20,targetMp:5,targetMaxMp:10,targetAreaRelation:2,
+      targetClassByte5:1,targetNativeState:0};
+    expect(nativeEffectTargetEligible(input)).toBe(true);
+    expect(nativeEffectTargetEligible({...input,effectId:5,targetTerrainMarker:5})).toBe(false);
+    expect(nativeEffectTargetEligible({...input,effectId:5,targetTerrainMarker:13})).toBe(true);
+    expect(nativeEffectTargetEligible({...input,effectId:10,targetTerrainMarker:9})).toBe(true);
+    expect(nativeEffectTargetEligible({...input,effectId:15,targetTerrainMarker:4})).toBe(true);
+    expect(nativeEffectTargetEligible({...input,effectId:20,actorHp:20})).toBe(false);
+    expect(nativeEffectTargetEligible({...input,effectId:31,targetFlags:8})).toBe(false);
+    expect(nativeEffectTargetEligible({...input,effectId:35,targetFlags:2})).toBe(false);
+    expect(nativeEffectTargetEligible({...input,effectId:39,targetSlot:0})).toBe(false);
+    expect(nativeEffectTargetEligible({...input,effectId:49,targetAreaRelation:4})).toBe(false);
+    expect(nativeEffectTargetEligible({...input,effectId:61,targetAreaRelation:3})).toBe(true);
+  });
+
+  it('preserves effect availability and faction grouping gates',()=>{
+    const availability={effectId:65,battleModeValue:0,actorHp:10,hasEffectSource:true};
+    expect(nativeEffectAvailable(availability)).toBe(true);
+    expect(nativeEffectAvailable({...availability,battleModeValue:1})).toBe(false);
+    expect(nativeEffectAvailable({...availability,hasEffectSource:false})).toBe(false);
+    expect(nativeEffectAvailable({effectId:62,battleModeValue:0,actorHp:2,hasEffectSource:true})).toBe(false);
+    const eligibility={...availability,actorSlot:0,targetSlot:35,effectFactionGroup:0,
+      available:true,targetEligible:true};
+    expect(nativeEffectEligible(eligibility)).toBe(true);
+    expect(nativeEffectEligible({...eligibility,effectFactionGroup:1})).toBe(false);
+    expect(nativeEffectEligible({...eligibility,targetEligible:false})).toBe(false);
   });
 
   it('matches 1280 inventory query/decrement and 918 grant boundaries',()=>{
