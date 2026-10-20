@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 52,
+  "portedCount": 53,
   "entries": [
     {
       "address": "0x0040379b",
@@ -91,6 +91,11 @@
       "address": "0x004143ae",
       "file": "src/native/script/handlers.ts",
       "name": "FUN_004143ae"
+    },
+    {
+      "address": "0x004143c2",
+      "file": "src/native/script/handlers.ts",
+      "name": "FUN_004143c2"
     },
     {
       "address": "0x004146d4",

@@ -4,7 +4,7 @@ import {defineNativeFunction} from '../registry';
 import {
   nativeEexActorEffectHandler,nativeEexAreaEffectHandler,nativeEexAreaEffectHandler83,
   nativeEexBattleTextHandler,nativeEexFinishBattleHandler,nativeEexHealAllHandler,
-  nativeEexDefeatStateHandler,
+  nativeEexDefeatStateHandler,nativeEexItemGrantHandler,
   nativeEexMapEffectHandler,nativeEexResetFieldHandler,nativeEexSingleEffectHandler,
   nativeEexTerminateScriptHandler,nativeEexVictoryRewardHandler,
   nativeSelectAreaEffectActors,
@@ -30,6 +30,7 @@ export interface EexEventHost {
   applyVictoryReward(reward:{amount:number;items:number[];allowDrops:boolean}):void;
   finishBattle():Promise<void>;
   setBattleState(state:number):void;
+  grantItem(itemId:number,quantity:number,parameter:number):void;
   dialogue(line:NativeDialogueSegment):Promise<void>;
   orient(actorId:number,targetId:number,direction:number):Promise<void>;
   moveActor(actorId:number,x:number,y:number,direction:number):Promise<void>;
@@ -180,6 +181,16 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
         const target=nativeEexMoveTarget(mode,actorId,host.evaluate({offset:command.offset,opcode:2,parameters:[]}),actorIds);
         if(target.kind==='none')unsupported.push(command.opcode);
         else await host.moveActor(target.actorId,x,y,direction);
+        break;
+      }
+      case 61:{
+        const values=command.parameters.map(parameter=>Number(parameter.value));
+        const grant=nativeEexItemGrantHandler(
+          values[0],values[1],values[2],values[3],
+          host.evaluate({offset:command.offset,opcode:2,parameters:[]})
+        );
+        if(grant)host.grantItem(grant.itemId,grant.quantity,grant.parameter);
+        else unsupported.push(command.opcode);
         break;
       }
       case 73:

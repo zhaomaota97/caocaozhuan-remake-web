@@ -265,3 +265,23 @@ export const nativeEexDefeatStateHandler=defineNativeFunction(
   {address:'0x00415890',name:'FUN_00415890',evidence:'docs/native-main/pseudocode/00415890.c'},
   ():number=>3
 );
+
+export interface NativeItemGrant {itemId:number;quantity:number;parameter:number;}
+
+/** Original 0x4143C2 opcode 61 recovered successful item branch. */
+export const nativeEexItemGrantHandler=defineNativeFunction(
+  {
+    address:'0x004143C2',
+    name:'FUN_004143c2',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/004143c2.c'
+  },
+  (itemId:number,_quantityValue:number,_count:number,parameter:number,predicate:boolean):NativeItemGrant|undefined=>{
+    if(!predicate||(itemId&0xffff)===0xffff||(itemId&0xffff)>0x67)return undefined;
+    return {
+      itemId:itemId&0xffff,
+      quantity:1,
+      parameter:parameter&0xffff
+    };
+  }
+);

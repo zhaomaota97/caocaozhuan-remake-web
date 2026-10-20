@@ -38,6 +38,7 @@ export class S00Session {
   battleState=0;
   battleResult?:'victory'|'defeat';
   money=0;
+  readonly inventory=new Map<number,number>();
   lastUnsupported:number[]=[];
   private battleScript?:Uint8Array;
   private preparedMcallIndex?:number;
@@ -152,6 +153,7 @@ export class S00Session {
       this.actionMode=undefined;this.reach=undefined;
       this.renderer.setSelection(this.selected);
       this.onChange();
+      await this.runS00DeathEvents();
       if(this.s00VictoryReady()&&!this.battleEnded)await this.runS00Victory();
     }
     return result;
@@ -300,6 +302,9 @@ export class S00Session {
         this.onChange();
       },
       setBattleState:(state:number)=>{this.battleState=state;},
+      grantItem:(itemId:number,quantity:number)=>{
+        this.inventory.set(itemId,(this.inventory.get(itemId)??0)+quantity);
+      },
       dialogue:async(line:NativeDialogueSegment)=>this.dialogue.show(line),
       orient:async(actorId:number,targetId:number,direction:number)=>{
         const actor=this.unitByUnitId(actorId),target=this.unitByUnitId(targetId);
@@ -425,6 +430,7 @@ export class S00Session {
       }
       actor.acted=true;actor.actorFlags=(actor.actorFlags|6)&255;
       this.renderer.refresh();this.onChange();
+      await this.runS00DeathEvents();
       if(this.s00DefeatReady()){
         await this.runS00Defeat();
         return;
@@ -488,6 +494,29 @@ export class S00Session {
       this.busy=wasBusy;
       this.renderer.refresh();
       this.onChange();
+    }
+  }
+
+  private async runS00DeathEvents(){
+    const events=[
+      [146,10,50],[147,11,51],[32,12,52],[3,13,53],[33,14,54],[210,15,55]
+    ] as const;
+    for(const [unitId,branchNumber,flag] of events){
+      if(this.battleEnded||this.scriptFlags[flag]===1)continue;
+      const unit=this.unitByUnitId(unitId);
+      if(!unit||unit.hp>0)continue;
+      const wasBusy=this.busy;
+      this.busy=true;
+      try{
+        const branch=parseEexBranches(this.battleScript!).find(row=>row.segment===1&&row.branch===branchNumber);
+        if(!branch)throw new Error(`S00 death branch ${branchNumber} is missing`);
+        const result=await runEexProgram(parseEexBranchProgram(this.battleScript!,branch).body,this.eexEventHost());
+        this.lastUnsupported=result.unsupported;
+      }finally{
+        this.busy=wasBusy;
+        this.renderer.refresh();
+        this.onChange();
+      }
     }
   }
 

@@ -69,7 +69,7 @@ describe('native EEX container and command reader',()=>{
       applyEffect:()=>{},actorEffect:async()=>{},resetBattlefield:async()=>{},
       prepareMcall:async()=>{},playPreparedMcall:async()=>{},
       setMusic:async()=>{},healAll:()=>{},applyVictoryReward:()=>{},finishBattle:async()=>{},
-      setBattleState:()=>{},
+      setBattleState:()=>{},grantItem:()=>{},
       dialogue:async line=>{events.push(`text:${line.text}`);},
       orient:async()=>{},
       moveActor:async(id,x,y)=>{events.push(`move:${id}:${x}:${y}`);},
@@ -112,7 +112,7 @@ describe('native EEX container and command reader',()=>{
       showBattleText:async()=>{},applyEffect:()=>{},actorEffect:async()=>{},
       resetBattlefield:async()=>{},prepareMcall:async()=>{},playPreparedMcall:async()=>{},
       setMusic:async()=>{},healAll:()=>{},applyVictoryReward:()=>{},finishBattle:async()=>{},
-      setBattleState:()=>{},
+      setBattleState:()=>{},grantItem:()=>{},
       dialogue:async()=>{},orient:async()=>{},moveActor:async()=>{},setTerrain:async()=>{},
       actorAction:async()=>{},flashActor:async()=>{},showMessage:async()=>{},
       beginBattleTransition:async()=>{},setScriptFlag:()=>{},wait:async()=>{}
@@ -181,7 +181,7 @@ describe('native EEX container and command reader',()=>{
       showBattleText:async()=>{},applyEffect:()=>{},actorEffect:async()=>{},
       resetBattlefield:async()=>{},prepareMcall:async()=>{},playPreparedMcall:async()=>{},
       setMusic:async()=>{},healAll:()=>{},applyVictoryReward:()=>{},finishBattle:async()=>{},
-      setBattleState:()=>{},
+      setBattleState:()=>{},grantItem:()=>{},
       dialogue:async()=>{},
       orient:async()=>{},
       moveActor:async()=>{},
@@ -217,6 +217,7 @@ describe('native EEX container and command reader',()=>{
       prepareMcall:async()=>{},playPreparedMcall:async()=>{},setMusic:async()=>{},
       healAll:()=>{},applyVictoryReward:reward=>{money+=reward.amount;},finishBattle:async()=>{ended=true;},
       setBattleState:()=>{},
+      grantItem:()=>{},
       dialogue:async()=>{},orient:async()=>{},moveActor:async()=>{},setTerrain:async()=>{},
       actorAction:async()=>{},flashActor:async()=>{},showMessage:async()=>{},
       beginBattleTransition:async()=>{},setScriptFlag:(index,value)=>{flags.set(index,value);},wait:async()=>{}
@@ -245,6 +246,7 @@ describe('native EEX container and command reader',()=>{
       prepareMcall:async()=>{},playPreparedMcall:async()=>{},setMusic:async()=>{},
       healAll:()=>{},applyVictoryReward:()=>{},finishBattle:async()=>{ended=true;},
       setBattleState:state=>{battleState=state;},
+      grantItem:()=>{},
       dialogue:async()=>{},orient:async()=>{},moveActor:async()=>{},setTerrain:async()=>{},
       actorAction:async()=>{},flashActor:async()=>{},showMessage:async text=>{messages.push(text);},
       beginBattleTransition:async()=>{},setScriptFlag:(index,value)=>{flags.set(index,value);},wait:async()=>{}

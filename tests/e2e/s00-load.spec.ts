@@ -221,13 +221,17 @@ test('killing both S00 bosses executes the native victory branch',async({page})=
       money:port.session.money,
       unsupported:port.session.lastUnsupported,
       flags:[port.session.scriptFlags[0],port.session.scriptFlags[100],port.session.scriptFlags[600]],
-      caoHp:port.state.units.find((unit:any)=>unit.slot===0).hp
+      caoHp:port.state.units.find((unit:any)=>unit.slot===0).hp,
+      item76:port.session.inventory.get(76),
+      bossFlags:[port.session.scriptFlags[50],port.session.scriptFlags[51]]
     };
   });
   expect(result.money).toBe(800);
   expect(result.unsupported).toEqual([]);
   expect(result.flags).toEqual([1,1,1]);
   expect(result.caoHp).toBeGreaterThan(0);
+  expect(result.item76).toBe(1);
+  expect(result.bossFlags).toEqual([1,1]);
   await expect(page.locator('#end-turn')).toBeDisabled();
   expect(errors).toEqual([]);
 });
