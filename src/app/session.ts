@@ -48,6 +48,8 @@ export class S00Session {
     this.sound=new NativeSoundState(audio);
   }
 
+  get inTransition(){return this.busy;}
+
   async clickTile(x:number,y:number){
     if(this.busy)return;
     const unit=this.state.units.find(candidate=>!candidate.hidden&&candidate.x===x&&candidate.y===y);

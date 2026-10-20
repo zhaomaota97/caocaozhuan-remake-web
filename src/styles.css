@@ -16,4 +16,6 @@ body{background:#111820}
 .dialogue strong{display:block;margin-bottom:10px;color:#6e2f21}
 .dialogue p{margin:0 0 42px;white-space:pre-wrap;font:18px/1.7 SimSun,serif}
 .dialogue button{position:absolute;right:14px;bottom:12px;padding:5px 20px;font:15px SimSun,serif}
+.phase-banner{position:fixed;left:50%;top:42%;z-index:20;min-width:300px;padding:18px 46px;transform:translate(-50%,-50%);text-align:center;background:#c7c7bd;color:#111;border:3px double #f0ead0;box-shadow:0 8px 32px #000c;font:26px SimSun,serif;letter-spacing:.16em;pointer-events:none}
+.phase-banner[hidden]{display:none}
 

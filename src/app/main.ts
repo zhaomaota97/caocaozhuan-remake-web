@@ -10,18 +10,30 @@ const canvas=document.querySelector<HTMLCanvasElement>('#battle');
 const status=document.querySelector<HTMLElement>('#status');
 const details=document.querySelector<HTMLElement>('#details');
 const endTurn=document.querySelector<HTMLButtonElement>('#end-turn');
-if(!canvas||!status||!details||!endTurn)throw new Error('Missing application shell');
+const phaseBanner=document.querySelector<HTMLElement>('#phase-banner');
+const phaseLabel=document.querySelector<HTMLElement>('#phase-label');
+if(!canvas||!status||!details||!endTurn||!phaseBanner||!phaseLabel)throw new Error('Missing application shell');
 
 const audio=new BrowserNativeSoundHost();
 document.addEventListener('pointerdown',()=>audio.resume(),{once:true});
 
 const state=loadS00State();
 let session:S00Session|undefined;
+let phaseTimer:number|undefined;
+let shownPhase:'ally'|'enemy'|'player'|undefined;
 const updateStatus=()=>{
   const shown=state.units.filter(unit=>!unit.hidden).length;
   const phase=session?.battleStarted?{ally:'我军回合',enemy:'敌军回合',player:'我方回合'}[session.currentSide]:'剧情阶段';
   status.textContent=`原生单位 ${shown} / ${state.units.length}，第 ${(session?.currentTurn??0)+1} 回合 · ${phase}，已注册函数 ${nativeFunctions().length}`;
   endTurn.disabled=!session?.openingComplete||Boolean(session?.battleStarted);
+  if(session?.inTransition&&session.openingComplete&&shownPhase!==session.currentSide){
+    shownPhase=session.currentSide;
+    phaseLabel.textContent={ally:'我军回合',enemy:'敌军回合',player:'我方回合'}[session.currentSide];
+    phaseBanner.dataset.phase=session.currentSide;
+    phaseBanner.hidden=false;
+    window.clearTimeout(phaseTimer);
+    phaseTimer=window.setTimeout(()=>{phaseBanner.hidden=true;},900);
+  }
 };
 updateStatus();
 details.textContent='点击单位查看当前 actor 记录。\n滚轮滚动战场。';
