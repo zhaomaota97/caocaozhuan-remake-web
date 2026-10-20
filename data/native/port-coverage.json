@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 132,
+  "portedCount": 136,
   "entries": [
     {
       "address": "0x0040379b",
@@ -46,6 +46,11 @@
       "address": "0x00408950",
       "file": "src/native/functions/growth.ts",
       "name": "FUN_00408950"
+    },
+    {
+      "address": "0x00409500",
+      "file": "src/native/script/partySelectionCommand.ts",
+      "name": "FUN_00409500"
     },
     {
       "address": "0x0040c674",
@@ -213,6 +218,11 @@
       "name": "FUN_0041591c"
     },
     {
+      "address": "0x00415d92",
+      "file": "src/native/script/partySelectionCommand.ts",
+      "name": "FUN_00415d92"
+    },
+    {
       "address": "0x0041626a",
       "file": "src/native/script/handlers.ts",
       "name": "FUN_0041626a"
@@ -298,6 +308,11 @@
       "name": "FUN_004183f7"
     },
     {
+      "address": "0x0041856a",
+      "file": "src/native/script/partySelectionCommand.ts",
+      "name": "FUN_0041856a"
+    },
+    {
       "address": "0x00418c70",
       "file": "src/native/script/scenarioConfigCommand.ts",
       "name": "FUN_00418c70"
@@ -311,6 +326,11 @@
       "address": "0x00418d00",
       "file": "src/native/script/scenarioConfigCommand.ts",
       "name": "FUN_00418d00"
+    },
+    {
+      "address": "0x0041a190",
+      "file": "src/native/script/partySelectionCommand.ts",
+      "name": "FUN_0041a190"
     },
     {
       "address": "0x0041ad06",

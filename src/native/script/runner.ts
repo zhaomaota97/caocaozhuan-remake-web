@@ -57,6 +57,7 @@ export interface EexEventHost {
   playScriptSound?(id:number,mode:number):boolean;
   applyRenderMode?(mode:number):void;
   applyScenarioConfigCommand?(mode:number,operation:number,value:number):boolean;
+  applyPartySelectionCommand?(values:readonly number[]):boolean;
   duelCommand?(command:NativeDuelCommand):Promise<void>;
   actorAction(actorId:number,action:number,waitBefore:boolean,waitAfter:boolean):Promise<void>;
   flashActor(unitId:number):Promise<void>;
@@ -317,6 +318,11 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
         nativeEexFinishBattleHandler();
         host.setBattleState(2);
         break;
+      case 74:{
+        const values=command.parameters.map(parameter=>Number(parameter.value));
+        if(!host.applyPartySelectionCommand?.(values))unsupported.push(command.opcode);
+        break;
+      }
       case 76:{
         const mode=Number(command.parameters[0]?.value);
         const actorId=Number(command.parameters[1]?.value);

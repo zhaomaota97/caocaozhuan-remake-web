@@ -33,6 +33,9 @@ import {
   nativeEexScenarioConfigCommand,type NativeConfigState
 } from '../native/script/scenarioConfigCommand';
 import {
+  nativeEexPartySelectionCommand,type NativePartyRecord,type NativePartySelection
+} from '../native/script/partySelectionCommand';
+import {
   nativeEexDefeatRegisterEquals,nativeEexDefeatSignal,nativeEexUnitCountPredicate,
   nativeEexUnitRelation,nativeEexVictoryRegisterEquals,nativeEexVictorySignal,
   nativeUnitInRectangle,
@@ -70,6 +73,8 @@ export class S00Session {
   money=0;
   private nativeConfigByte6=0;
   private nativeConfigByte12=0;
+  private nativePartyLimit=1;
+  partySelection?:NativePartySelection;
   scenarioText='';
   renderMode=0;
   readonly preexecutedSetupCommands:number[]=[];
@@ -579,6 +584,22 @@ export class S00Session {
         this.money=result.state.money;
         this.nativeConfigByte6=result.state.byte6;
         this.nativeConfigByte12=result.state.byte12;
+        this.onChange();
+        return true;
+      },
+      applyPartySelectionCommand:(values)=>{
+        const records=this.state.units
+          .filter(unit=>unit.slot<35)
+          .map(unit=>({identity:unit.unitId,available:true}));
+        const byIdentity=new Array<NativePartyRecord|undefined>(512);
+        for(const record of records)byIdentity[record.identity]=record;
+        const result=nativeEexPartySelectionCommand(
+          values,this.nativePartyLimit,byIdentity,
+          (candidates,_required,limit)=>candidates.slice(0,limit)
+        );
+        if(result.status===5)return true;
+        this.partySelection=result.selection;
+        if(result.selection)this.nativePartyLimit=result.selection.limit;
         this.onChange();
         return true;
       },

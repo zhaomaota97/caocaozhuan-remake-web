@@ -20,6 +20,7 @@ export function nullEexHost():EexEventHost{
     choose:async()=>1,applyTerrainCommand:()=>{},applyCameraCommand:async()=>{},
     applyTurnLimit:()=>true,playScriptSound:()=>true,applyRenderMode:()=>{},
     applyScenarioConfigCommand:()=>true,
+    applyPartySelectionCommand:()=>true,
     duelCommand:async()=>{},
     setScriptFlag:()=>{},wait:async()=>{}
   };
