@@ -37,6 +37,24 @@ test('scenario query launches S01 from its native snapshot and EEX opening',asyn
   expect(errors).toEqual([]);
 });
 
+test('S02 launches through the same native scenario host',async({page})=>{
+  await page.goto('/?scenario=2');
+  await expect(page.locator('#inspector h1')).toHaveText('S_02');
+  await expect(page.locator('#status')).toContainText('原生单位 33 / 33');
+  await expect.poll(async()=>{
+    const complete=await page.evaluate(()=>
+      Boolean((window as any).nativePort?.session?.openingComplete)
+    );
+    const next=page.locator('#dialogue-next');
+    if(!complete&&await next.isVisible())await next.click();
+    return complete;
+  },{timeout:30_000}).toBe(true);
+  expect(await page.evaluate(()=>({
+    mapId:(window as any).nativePort.state.mapId,
+    unsupported:(window as any).nativePort.session.lastUnsupported
+  }))).toEqual({mapId:2,unsupported:[]});
+});
+
 test('S01 defeat of all enemies executes the native victory branch',async({page})=>{
   test.setTimeout(120_000);
   await page.goto('/?scenario=1');
