@@ -2,11 +2,13 @@ import {dialogueParameter,type NativeDialogueSegment} from './dialogue';
 import type {EexCommand} from './eex';
 
 export interface EexEventHost {
+  evaluate(condition:EexCommand):boolean;
   showActor(unitId:number):Promise<void>;
   dialogue(line:NativeDialogueSegment):Promise<void>;
   orient(actorId:number,targetId:number,direction:number):Promise<void>;
   moveActor(actorId:number,x:number,y:number,direction:number):Promise<void>;
   setScriptFlag(index:number,value:number):void;
+  wait(ticks:number):Promise<void>;
 }
 
 export interface EexRunResult {unsupported:number[];completed:boolean;}
@@ -17,6 +19,14 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
   for(const command of commands){
     switch(command.opcode){
       case 0:return {unsupported,completed:true};
+      case 1:{
+        if(!command.condition||!command.body)throw new Error('Malformed EEX conditional node');
+        if(host.evaluate(command.condition)){
+          const nested=await runEexProgram(command.body,host);
+          unsupported.push(...nested.unsupported);
+        }
+        break;
+      }
       case 2:break;
       case 11:{
         const flag=Number(command.parameters[0]?.value??0);
@@ -27,6 +37,7 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
       case 20:
         for(const line of dialogueParameter(command.parameters))await host.dialogue(line);
         break;
+      case 9:await host.wait(Number(command.parameters[0]?.value??0));break;
       case 50:{
         const mode=Number(command.parameters[0]?.value);
         const actorId=Number(command.parameters[1]?.value);

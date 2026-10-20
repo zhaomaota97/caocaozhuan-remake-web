@@ -3,7 +3,15 @@ import {defineNativeFunction} from '../registry';
 
 export interface EexBranch {segment:number;branch:number;offset:number;payloadOffset:number;size:number;}
 export interface EexCommandParameter {tag:number;value:number|Uint8Array;}
-export interface EexCommand {offset:number;opcode:number;parameters:EexCommandParameter[];}
+export interface EexCommand {
+  offset:number;
+  opcode:number;
+  parameters:EexCommandParameter[];
+  required?:number[];
+  forbidden?:number[];
+  condition?:EexCommand;
+  body?:EexCommand[];
+}
 export interface EexBranchProgram {predicates:EexCommand[];body:EexCommand[];bodyOffset:number;bodySize:number;}
 
 type HandlerRow={opcode:number;parameter_tags:string};
@@ -12,6 +20,28 @@ const parameterTags=new Map(handlers.map(row=>[
   Number(row.opcode),
   String(row.parameter_tags??'').trim().split(/\s+/).filter(Boolean).map(Number)
 ]));
+
+const commandFormats:Record<number,number[]>={
+  2:[5],3:[],4:[38],7:[],8:[46],9:[4],10:[],11:[4,39],12:[],13:[],
+  14:[],15:[18],16:[],17:[55],18:[5,2],19:[4],20:[5],21:[2,2,5],
+  22:[5],23:[5],24:[5],25:[5],26:[5],27:[2,39],28:[],29:[],30:[],
+  31:[4,4],32:[74],33:[4,4,16,38,38],34:[27],35:[30,4],36:[9],
+  37:[2,4,4],38:[2,4,4,4,4],39:[45,12,26,28,21],40:[54],41:[2,4,4],
+  42:[2,4,4],43:[2],44:[5,38,38,38],45:[2],46:[2,2,38],47:[],
+  48:[2,4,4,43,13],49:[44,2,4,4,4,4,3],50:[64,2,4,4,4,43],
+  51:[2,13,43],52:[2,13],53:[2,19],54:[2,35,4,36],55:[40,4,36],
+  57:[2,4],58:[40,52,4],59:[2,14,62],61:[23,73,38,2],62:[2,59,73,60,73,61],
+  63:[4,36],64:[72],65:[3,4,36,63,4,4,4,4],66:[],67:[],68:[],69:[38,38,4,62,50,2,50,2,71,34],
+  70:Array.from({length:20},()=>[2,38,4,4,43,62,69,7,2,4,4]).flat(),
+  71:Array.from({length:80},()=>[2,38,38,4,4,43,62,69,7,2,4,4]).flat(),
+  72:[2,59,73,60,73,61],73:[],74:[4,56,56,56,56,56,57,57,57,57,57],
+  75:[4,4,4,43,38],76:[64,2,4],77:[65,2,4,4,4,4,4,3,47,24,48,4,4],
+  78:[44,2,4,4,4,4,3,7,2,4,4],79:[2,2,43,38,38,38],80:[2,70,38,38],
+  81:[],83:[44,2,4,4,4,4,3,38],85:[64,2,4,4,4,43],88:[66,67,68,4,4,38,38],
+  89:[4,23,73,23,73,23,73,38],90:[],91:[4,4,4,4,38],92:[2],93:[52,4],95:[],
+  96:[38,5,76],97:[],98:[38],99:[38,5,38],100:[38,76],101:[38,77,38],
+  102:[38,78,38],103:[4,5],104:[2,2],105:[5],106:[],107:[4,4,75,38]
+};
 
 /** Original 0x40FCB1. */
 export function nativeReadEexByte(data:Uint8Array,cursor:{pos:number;end:number}):number{
@@ -51,6 +81,51 @@ export const nativeReadEexParameter=defineNativeFunction(
   }
 );
 
+function readEexInstruction(data:Uint8Array,cursor:{pos:number;end:number}):EexCommand{
+  if(cursor.pos+2>cursor.end)throw new RangeError('Truncated EEX opcode');
+  const offset=cursor.pos;
+  const opcode=nativeReadEexWord(data,cursor);
+  if(opcode===0)return {offset,opcode,parameters:[]};
+  if(opcode===5){
+    const requiredCount=Number(nativeReadEexParameter(data,cursor,53));
+    const required:number[]=[];
+    for(let index=0;index<requiredCount;index++)required.push(nativeReadEexWord(data,cursor));
+    const forbiddenCount=Number(nativeReadEexParameter(data,cursor,53));
+    const forbidden:number[]=[];
+    for(let index=0;index<forbiddenCount;index++)forbidden.push(nativeReadEexWord(data,cursor));
+    return {offset,opcode,parameters:[],required,forbidden};
+  }
+  const formats=commandFormats[opcode];
+  if(!formats)throw new Error(`Unsupported EEX opcode ${opcode} at 0x${offset.toString(16)}`);
+  const parameters=formats.map(tag=>({tag,value:nativeReadEexParameter(data,cursor,tag)}));
+  return {offset,opcode,parameters};
+}
+
+/** Recursive block format consumed by 0x4105A8 and 0x41084E. */
+export function parseEexBlock(data:Uint8Array,start:number,end:number,depth=0):EexCommand[]{
+  if(depth>128)throw new Error('Unreasonable EEX block nesting');
+  const cursor={pos:start,end};
+  const nodes:EexCommand[]=[];
+  while(cursor.pos<end){
+    const offset=cursor.pos;
+    const opcode=nativeReadEexWord(data,cursor);
+    if(opcode===0){nodes.push({offset,opcode,parameters:[]});return nodes;}
+    if(opcode===1){
+      const condition=readEexInstruction(data,cursor);
+      const size=nativeReadEexWord(data,cursor);
+      const childStart=cursor.pos,childEnd=childStart+size;
+      if(childEnd>end)throw new RangeError('EEX conditional body exceeds parent');
+      const body=parseEexBlock(data,childStart,childEnd,depth+1);
+      nodes.push({offset,opcode,parameters:[],condition,body});
+      cursor.pos=childEnd;
+      continue;
+    }
+    cursor.pos=offset;
+    nodes.push(readEexInstruction(data,cursor));
+  }
+  return nodes;
+}
+
 /** Container/table translation of the first stage of 0x410273. */
 export function parseEexBranches(data:Uint8Array):EexBranch[]{
   if(data.length<10||data[0]!==0x45||data[1]!==0x45||data[2]!==0x58||data[3]!==0)throw new Error('Invalid EEX magic');
@@ -89,22 +164,8 @@ export function parseEexBranches(data:Uint8Array):EexBranch[]{
 
 /** Interpreter command reader used by 0x4109EF and each handler. */
 export function parseEexCommands(data:Uint8Array,start:number,end:number=start+65535,limit=10000):EexCommand[]{
-  const cursor={pos:start,end:Math.min(end,data.length)};
-  const view=new DataView(data.buffer,data.byteOffset,data.byteLength);
-  const commands:EexCommand[]=[];
-  while(cursor.pos+2<=cursor.end){
-    const offset=cursor.pos;
-    const opcode=view.getUint16(cursor.pos,true);
-    cursor.pos+=2;
-    if(opcode===0){commands.push({offset,opcode,parameters:[]});break;}
-    if(opcode===1)throw new Error(`Conditional opcode 1 at 0x${offset.toString(16)} requires branch evaluator`);
-    const parameters:EexCommandParameter[]=[];
-    for(const tag of parameterTags.get(opcode)??[]){
-      parameters.push({tag,value:nativeReadEexParameter(data,cursor,tag)});
-    }
-    commands.push({offset,opcode,parameters});
-    if(commands.length>limit)throw new Error('EEX command limit exceeded');
-  }
+  const commands=parseEexBlock(data,start,Math.min(end,data.length));
+  if(commands.length>limit)throw new Error('EEX command limit exceeded');
   return commands;
 }
 
@@ -122,15 +183,23 @@ export const nativeSelectEexBranch=defineNativeFunction(
 /** Layout consumed by 0x4100A1: predicates, zero terminator, body length, body. */
 export function parseEexBranchProgram(data:Uint8Array,branch:EexBranch,limit=10000):EexBranchProgram{
   const end=branch.payloadOffset+branch.size;
-  const predicates=parseEexCommands(data,branch.payloadOffset,end,limit);
+  const cursor={pos:branch.payloadOffset,end};
+  const predicates:EexCommand[]=[];
+  while(cursor.pos<end){
+    const node=readEexInstruction(data,cursor);
+    predicates.push(node);
+    if(node.opcode===0)break;
+  }
   const terminator=predicates.at(-1);
   if(!terminator||terminator.opcode!==0)throw new Error('EEX branch predicate list is not terminated');
-  const lengthOffset=terminator.offset+2;
+  const lengthOffset=cursor.pos;
   if(lengthOffset+2>end)throw new RangeError('EEX branch body length is truncated');
   const bodySize=data[lengthOffset]|(data[lengthOffset+1]<<8);
   const bodyOffset=lengthOffset+2;
   if(bodyOffset+bodySize>end)throw new RangeError('EEX branch body exceeds its payload');
-  return {predicates,body:parseEexCommands(data,bodyOffset,bodyOffset+bodySize,limit),bodyOffset,bodySize};
+  const body=parseEexBlock(data,bodyOffset,bodyOffset+bodySize);
+  if(body.length>limit)throw new Error('EEX command limit exceeded');
+  return {predicates,body,bodyOffset,bodySize};
 }
 
 export function decodeEexText(value:number|Uint8Array):string{

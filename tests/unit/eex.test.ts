@@ -2,6 +2,7 @@ import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
 import {nativeSelectEexBranch,parseEexBranchProgram,parseEexBranches} from '../../src/native/script/eex';
 import {dialogueParameter} from '../../src/native/script/dialogue';
+import {runEexProgram,type EexEventHost} from '../../src/native/script/runner';
 
 const script=readFileSync('public/assets/native-extracted/runtime-game/S_00.eex');
 
@@ -22,6 +23,21 @@ describe('native EEX container and command reader',()=>{
     expect(program.body.map(command=>command.opcode)).toEqual([76,76,76,20,79,79,20,50,50,50,11,0]);
   });
 
+  it('parses recursive S00 condition blocks byte-for-byte',()=>{
+    const branch=parseEexBranches(script).find(row=>row.segment===1&&row.branch===2)!;
+    const program=parseEexBranchProgram(script,branch);
+    expect(program.bodySize).toBe(3807);
+    expect(program.body[0]).toMatchObject({opcode:1,condition:{opcode:2}});
+    expect(program.body[0].body?.length).toBeGreaterThan(1);
+  });
+
+  it('parses every S00 branch with the recovered recursive format',()=>{
+    const branches=parseEexBranches(script);
+    const parsed=branches.map(branch=>parseEexBranchProgram(script,branch));
+    expect(parsed).toHaveLength(20);
+    expect(parsed.every(program=>program.body.length>0)).toBe(true);
+  });
+
   it('decodes native GBK dialogue and speaker sections',()=>{
     const branch=parseEexBranches(script).find(row=>row.segment===1&&row.branch===1)!;
     const dialogue=parseEexBranchProgram(script,branch).body.find(command=>command.opcode===20)!;
@@ -33,5 +49,26 @@ describe('native EEX container and command reader',()=>{
     expect(nativeSelectEexBranch([[1],[2]],2)).toEqual({selected:1,flags:[false,true]});
     expect(nativeSelectEexBranch([[1],[1]],1)).toEqual({selected:1,flags:[true,true]});
     expect(nativeSelectEexBranch([[1],[2]],3)).toEqual({selected:undefined,flags:[false,false]});
+  });
+
+  it('executes nested conditional bodies through recovered control flow',async()=>{
+    const events:string[]=[];
+    const host:EexEventHost={
+      evaluate:condition=>condition.opcode===2,
+      showActor:async id=>{events.push(`show:${id}`);},
+      dialogue:async line=>{events.push(`text:${line.text}`);},
+      orient:async()=>{},
+      moveActor:async(id,x,y)=>{events.push(`move:${id}:${x}:${y}`);},
+      setScriptFlag:(index,value)=>{events.push(`flag:${index}:${value}`);},
+      wait:async ticks=>{events.push(`wait:${ticks}`);}
+    };
+    const result=await runEexProgram([
+      {offset:0,opcode:1,parameters:[],condition:{offset:2,opcode:2,parameters:[{tag:5,value:new Uint8Array([65])}]},
+        body:[{offset:5,opcode:76,parameters:[{tag:64,value:0},{tag:2,value:32},{tag:4,value:0}]},
+          {offset:12,opcode:9,parameters:[{tag:4,value:2}]},{offset:16,opcode:0,parameters:[]}]},
+      {offset:18,opcode:0,parameters:[]}
+    ],host);
+    expect(result).toEqual({unsupported:[],completed:true});
+    expect(events).toEqual(['show:32','wait:2']);
   });
 });

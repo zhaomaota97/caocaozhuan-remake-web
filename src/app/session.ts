@@ -136,6 +136,14 @@ export class S00Session {
 
   private eexEventHost():EexEventHost{
     return {
+      evaluate:(condition)=>{
+        if(condition.opcode===2)return true;
+        if(condition.opcode===5){
+          return (condition.required??[]).every(flag=>this.scriptFlags[flag]===1)
+            &&(condition.forbidden??[]).every(flag=>this.scriptFlags[flag]!==1);
+        }
+        throw new Error(`Unsupported EEX condition opcode ${condition.opcode} at 0x${condition.offset.toString(16)}`);
+      },
       showActor:async(unitId:number)=>{
         const unit=this.unitByUnitId(unitId);
         if(!unit)return;
@@ -175,7 +183,8 @@ export class S00Session {
         }
         this.renderer.refresh();
       },
-      setScriptFlag:(index:number,value:number)=>{this.scriptFlags[index]=value;}
+      setScriptFlag:(index:number,value:number)=>{this.scriptFlags[index]=value;},
+      wait:async(ticks:number)=>this.waitTicks(ticks)
     };
   }
 
