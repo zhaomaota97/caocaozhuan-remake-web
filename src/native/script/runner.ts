@@ -16,6 +16,7 @@ import {
 import {
   nativeEexCameraCommand,type NativeCameraRectangleCommand
 } from './cameraCommands';
+import {nativeEexTurnLimitCommand} from './turnLimitCommand';
 
 export interface EexEventHost {
   evaluate(condition:EexCommand):boolean;
@@ -44,6 +45,7 @@ export interface EexEventHost {
   setTerrain(x:number,y:number,variant:number,modeA:number,modeB:number):Promise<void>;
   applyTerrainCommand?(command:NativeTerrainCommand):void;
   applyCameraCommand?(command:NativeCameraRectangleCommand):Promise<void>;
+  applyTurnLimit?(mode:number,value:number):boolean;
   actorAction(actorId:number,action:number,waitBefore:boolean,waitAfter:boolean):Promise<void>;
   flashActor(unitId:number):Promise<void>;
   showMessage(text:string):Promise<void>;
@@ -310,6 +312,11 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
         );
         if(!camera||!host.applyCameraCommand)unsupported.push(command.opcode);
         else await host.applyCameraCommand(camera);
+        break;
+      }
+      case 93:{
+        const values=command.parameters.map(parameter=>Number(parameter.value));
+        if(!host.applyTurnLimit?.(values[0],values[1]))unsupported.push(command.opcode);
         break;
       }
       case 77:{

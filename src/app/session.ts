@@ -24,6 +24,7 @@ import {nativeActorEffectWrite,nativeEexCondition3,type NativeEexActor} from '..
 import {nativeEexTurnPredicate,nativeEexUnitValuePredicate} from '../native/script/predicates';
 import type {NativeTerrainCommand} from '../native/script/terrainCommands';
 import type {NativeCameraRectangleCommand} from '../native/script/cameraCommands';
+import {nativeEexTurnLimitCommand} from '../native/script/turnLimitCommand';
 import {
   nativeEexDefeatRegisterEquals,nativeEexDefeatSignal,nativeEexUnitCountPredicate,
   nativeEexUnitRelation,nativeEexVictoryRegisterEquals,nativeEexVictorySignal,
@@ -52,6 +53,7 @@ export class S00Session {
   readonly rng=new NativeGameRng(0);
   actionMode?:'attack';
   currentTurn=0;
+  turnLimit=0;
   currentSide:'ally'|'enemy'|'player'='ally';
   openingComplete=false;
   battleStarted=false;
@@ -525,6 +527,11 @@ export class S00Session {
       applyCameraCommand:async(command:NativeCameraRectangleCommand)=>{
         await this.renderer.focusCell(command.centerX,command.centerY);
         await this.waitTicks(60);
+      },
+      applyTurnLimit:(mode,value)=>{
+        const result=nativeEexTurnLimitCommand(mode,value,this.currentTurn,this.turnLimit);
+        if(result.supported)this.turnLimit=result.limit;
+        return result.supported;
       },
       actorAction:async(_unitId:number,_action:number,waitBefore:boolean,waitAfter:boolean)=>{
         if(waitBefore)await this.waitTicks(8);
