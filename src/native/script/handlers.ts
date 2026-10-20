@@ -259,3 +259,9 @@ export const nativeEexCondition3=defineNativeFunction(
   {address:'0x004112DF',name:'FUN_004112df',evidence:'docs/native-main/pseudocode/004112df.c'},
   ():number=>6
 );
+
+/** Original 0x415890 opcode 14: write defeat battle state 3. */
+export const nativeEexDefeatStateHandler=defineNativeFunction(
+  {address:'0x00415890',name:'FUN_00415890',evidence:'docs/native-main/pseudocode/00415890.c'},
+  ():number=>3
+);

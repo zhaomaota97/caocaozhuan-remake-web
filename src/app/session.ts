@@ -35,6 +35,8 @@ export class S00Session {
   openingComplete=false;
   battleStarted=false;
   battleEnded=false;
+  battleState=0;
+  battleResult?:'victory'|'defeat';
   money=0;
   lastUnsupported:number[]=[];
   private battleScript?:Uint8Array;
@@ -191,8 +193,14 @@ export class S00Session {
     if(this.busy||!this.openingComplete||this.currentSide!=='player')return false;
     this.busy=true;
     try{
+      if(this.s00DefeatReady()){
+        await this.runS00Defeat();
+        return true;
+      }
       await this.runAiSide('ally');
+      if(this.battleEnded)return true;
       await this.runAiSide('enemy');
+      if(this.battleEnded)return true;
       this.currentTurn++;
       if(this.currentTurn===1&&this.scriptFlags[12]!==1){
         const branch=parseEexBranches(this.battleScript!).find(row=>row.segment===1&&row.branch===2);
@@ -291,6 +299,7 @@ export class S00Session {
         this.renderer.refresh();
         this.onChange();
       },
+      setBattleState:(state:number)=>{this.battleState=state;},
       dialogue:async(line:NativeDialogueSegment)=>this.dialogue.show(line),
       orient:async(actorId:number,targetId:number,direction:number)=>{
         const actor=this.unitByUnitId(actorId),target=this.unitByUnitId(targetId);
@@ -416,6 +425,10 @@ export class S00Session {
       }
       actor.acted=true;actor.actorFlags=(actor.actorFlags|6)&255;
       this.renderer.refresh();this.onChange();
+      if(this.s00DefeatReady()){
+        await this.runS00Defeat();
+        return;
+      }
     }
   }
 
@@ -437,7 +450,13 @@ export class S00Session {
     return bosses.length===2&&bosses.every(unit=>unit.hp<=0);
   }
 
+  private s00DefeatReady(){
+    const leader=this.state.units.find(unit=>unit.unitId===0);
+    return !leader||leader.hp<=0;
+  }
+
   private async runS00Victory(){
+    const wasBusy=this.busy;
     this.busy=true;
     this.clearNativeSelection();
     try{
@@ -446,8 +465,27 @@ export class S00Session {
       const result=await runEexProgram(parseEexBranchProgram(this.battleScript!,branch).body,this.eexEventHost());
       this.lastUnsupported=result.unsupported;
       this.battleEnded=true;
+      this.battleResult='victory';
     }finally{
-      this.busy=false;
+      this.busy=wasBusy;
+      this.renderer.refresh();
+      this.onChange();
+    }
+  }
+
+  private async runS00Defeat(){
+    const wasBusy=this.busy;
+    this.busy=true;
+    this.clearNativeSelection();
+    try{
+      const branch=parseEexBranches(this.battleScript!).find(row=>row.segment===1&&row.branch===17);
+      if(!branch)throw new Error('S00 defeat branch is missing');
+      const result=await runEexProgram(parseEexBranchProgram(this.battleScript!,branch).body,this.eexEventHost());
+      this.lastUnsupported=result.unsupported;
+      this.battleEnded=true;
+      this.battleResult='defeat';
+    }finally{
+      this.busy=wasBusy;
       this.renderer.refresh();
       this.onChange();
     }

@@ -232,3 +232,46 @@ test('killing both S00 bosses executes the native victory branch',async({page})=
   expect(errors).toEqual([]);
 });
 
+test('Cao Cao death executes the native defeat branch',async({page})=>{
+  test.setTimeout(60_000);
+  const errors:string[]=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.goto('http://127.0.0.1:5173/');
+  await expect.poll(async()=>{
+    const complete=await page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete));
+    const next=page.locator('#dialogue-next');
+    if(!complete&&await next.isVisible())await next.click();
+    return complete;
+  },{timeout:30_000}).toBe(true);
+  await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    port.state.units.find((unit:any)=>unit.slot===0).hp=0;
+    (window as any).__dialogueTimer=setInterval(()=>{
+      const next=document.querySelector<HTMLButtonElement>('#dialogue-next');
+      const root=document.querySelector<HTMLElement>('#dialogue');
+      if(next&&root&&!root.hidden)next.click();
+    },30);
+  });
+  await page.locator('#end-turn').click();
+  try{
+    await expect.poll(
+      ()=>page.evaluate(()=>Boolean((window as any).nativePort?.session?.battleEnded)),
+      {timeout:30_000}
+    ).toBe(true);
+  }finally{
+    await page.evaluate(()=>clearInterval((window as any).__dialogueTimer));
+  }
+  const result=await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    return {
+      result:port.session.battleResult,
+      state:port.session.battleState,
+      flag:port.session.scriptFlags[1],
+      unsupported:port.session.lastUnsupported
+    };
+  });
+  expect(result).toEqual({result:'defeat',state:3,flag:1,unsupported:[]});
+  await expect(page.locator('#end-turn')).toBeDisabled();
+  expect(errors).toEqual([]);
+});
+

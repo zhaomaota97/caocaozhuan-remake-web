@@ -69,6 +69,7 @@ describe('native EEX container and command reader',()=>{
       applyEffect:()=>{},actorEffect:async()=>{},resetBattlefield:async()=>{},
       prepareMcall:async()=>{},playPreparedMcall:async()=>{},
       setMusic:async()=>{},healAll:()=>{},applyVictoryReward:()=>{},finishBattle:async()=>{},
+      setBattleState:()=>{},
       dialogue:async line=>{events.push(`text:${line.text}`);},
       orient:async()=>{},
       moveActor:async(id,x,y)=>{events.push(`move:${id}:${x}:${y}`);},
@@ -111,6 +112,7 @@ describe('native EEX container and command reader',()=>{
       showBattleText:async()=>{},applyEffect:()=>{},actorEffect:async()=>{},
       resetBattlefield:async()=>{},prepareMcall:async()=>{},playPreparedMcall:async()=>{},
       setMusic:async()=>{},healAll:()=>{},applyVictoryReward:()=>{},finishBattle:async()=>{},
+      setBattleState:()=>{},
       dialogue:async()=>{},orient:async()=>{},moveActor:async()=>{},setTerrain:async()=>{},
       actorAction:async()=>{},flashActor:async()=>{},showMessage:async()=>{},
       beginBattleTransition:async()=>{},setScriptFlag:()=>{},wait:async()=>{}
@@ -179,6 +181,7 @@ describe('native EEX container and command reader',()=>{
       showBattleText:async()=>{},applyEffect:()=>{},actorEffect:async()=>{},
       resetBattlefield:async()=>{},prepareMcall:async()=>{},playPreparedMcall:async()=>{},
       setMusic:async()=>{},healAll:()=>{},applyVictoryReward:()=>{},finishBattle:async()=>{},
+      setBattleState:()=>{},
       dialogue:async()=>{},
       orient:async()=>{},
       moveActor:async()=>{},
@@ -213,6 +216,7 @@ describe('native EEX container and command reader',()=>{
       applyEffect:()=>{},actorEffect:async()=>{},resetBattlefield:async()=>{},
       prepareMcall:async()=>{},playPreparedMcall:async()=>{},setMusic:async()=>{},
       healAll:()=>{},applyVictoryReward:reward=>{money+=reward.amount;},finishBattle:async()=>{ended=true;},
+      setBattleState:()=>{},
       dialogue:async()=>{},orient:async()=>{},moveActor:async()=>{},setTerrain:async()=>{},
       actorAction:async()=>{},flashActor:async()=>{},showMessage:async()=>{},
       beginBattleTransition:async()=>{},setScriptFlag:(index,value)=>{flags.set(index,value);},wait:async()=>{}
@@ -222,5 +226,34 @@ describe('native EEX container and command reader',()=>{
     expect(money).toBe(800);
     expect(ended).toBe(true);
     expect([flags.get(0),flags.get(100),flags.get(600)]).toEqual([1,1,1]);
+  });
+
+  it('executes the S00 defeat branch with battle-state writeback',async()=>{
+    const branch=parseEexBranches(script).find(row=>row.segment===1&&row.branch===17)!;
+    const program=parseEexBranchProgram(script,branch);
+    const flags=new Map<number,number>();
+    const messages:string[]=[];
+    let battleState=0,ended=false;
+    const host:EexEventHost={
+      evaluate:condition=>condition.opcode===2,
+      actorIdAtSlot:slot=>slot,
+      actorsForEex:()=>[],
+      currentActorSlot:()=>0,
+      mapSize:()=>({width:20,height:20}),
+      showActor:async()=>{},showActorByIndex:async()=>{},showBattleText:async()=>{},
+      applyEffect:()=>{},actorEffect:async()=>{},resetBattlefield:async()=>{},
+      prepareMcall:async()=>{},playPreparedMcall:async()=>{},setMusic:async()=>{},
+      healAll:()=>{},applyVictoryReward:()=>{},finishBattle:async()=>{ended=true;},
+      setBattleState:state=>{battleState=state;},
+      dialogue:async()=>{},orient:async()=>{},moveActor:async()=>{},setTerrain:async()=>{},
+      actorAction:async()=>{},flashActor:async()=>{},showMessage:async text=>{messages.push(text);},
+      beginBattleTransition:async()=>{},setScriptFlag:(index,value)=>{flags.set(index,value);},wait:async()=>{}
+    };
+    const result=await runEexProgram(program.body,host);
+    expect(result).toEqual({unsupported:[],completed:true});
+    expect(battleState).toBe(3);
+    expect(ended).toBe(true);
+    expect(flags.get(1)).toBe(1);
+    expect(messages[0]).toContain('曹操败在黄巾军手下');
   });
 });

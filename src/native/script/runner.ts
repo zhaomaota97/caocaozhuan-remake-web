@@ -4,6 +4,7 @@ import {defineNativeFunction} from '../registry';
 import {
   nativeEexActorEffectHandler,nativeEexAreaEffectHandler,nativeEexAreaEffectHandler83,
   nativeEexBattleTextHandler,nativeEexFinishBattleHandler,nativeEexHealAllHandler,
+  nativeEexDefeatStateHandler,
   nativeEexMapEffectHandler,nativeEexResetFieldHandler,nativeEexSingleEffectHandler,
   nativeEexTerminateScriptHandler,nativeEexVictoryRewardHandler,
   nativeSelectAreaEffectActors,
@@ -28,6 +29,7 @@ export interface EexEventHost {
   healAll():void;
   applyVictoryReward(reward:{amount:number;items:number[];allowDrops:boolean}):void;
   finishBattle():Promise<void>;
+  setBattleState(state:number):void;
   dialogue(line:NativeDialogueSegment):Promise<void>;
   orient(actorId:number,targetId:number,direction:number):Promise<void>;
   moveActor(actorId:number,x:number,y:number,direction:number):Promise<void>;
@@ -126,6 +128,7 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
         nativeEexTerminateScriptHandler();
         await host.finishBattle();
         break;
+      case 14:host.setBattleState(nativeEexDefeatStateHandler());break;
       case 20:
         for(const line of dialogueParameter(command.parameters))await host.dialogue(line);
         break;
@@ -137,6 +140,11 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
           host.evaluate({offset:command.offset,opcode:2,parameters:[]}),active
         );
         if(action)await host.showBattleText(action.anchorId,action.speakerId,action.text);
+        break;
+      }
+      case 22:{
+        const text=command.parameters[0]?.value;
+        if(typeof text!=='number')await host.showMessage(decodeEexText(text));
         break;
       }
       case 9:await host.wait(Number(command.parameters[0]?.value??0));break;
@@ -176,7 +184,7 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
       }
       case 73:
         nativeEexFinishBattleHandler();
-        await host.finishBattle();
+        host.setBattleState(2);
         break;
       case 76:{
         const mode=Number(command.parameters[0]?.value);
