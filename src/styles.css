@@ -1,0 +1,17 @@
+:root{font-family:"SimSun","Microsoft YaHei",sans-serif;color-scheme:dark;background:#111820;color:#edf2f5}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:#111820}
+.shell{display:flex;min-height:100vh;align-items:flex-start;justify-content:center;gap:18px;padding:18px}
+#battle{width:min(960px,calc(100vw - 330px));height:auto;image-rendering:pixelated;background:#000;border:1px solid #536270}
+#inspector{width:280px;padding:14px 16px;background:#1b2833;border:1px solid #536270;min-height:640px}
+#inspector h1{margin:0 0 10px;font-size:22px}
+#status{color:#d8c78d;line-height:1.55}
+#details{white-space:pre-wrap;color:#b8c7d1;font:13px/1.6 Consolas,monospace}
+@media(max-width:1000px){.shell{flex-direction:column;align-items:center}#battle{width:100%}#inspector{width:min(960px,100%);min-height:0}}
+.dialogue{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);width:min(640px,calc(100vw - 32px));min-height:148px;padding:18px 20px;background:#c7c7bd;color:#111;border:2px solid #f0ead0;box-shadow:0 4px 24px #000a}
+.dialogue[hidden]{display:none}
+.dialogue strong{display:block;margin-bottom:10px;color:#6e2f21}
+.dialogue p{margin:0 0 42px;white-space:pre-wrap;font:18px/1.7 SimSun,serif}
+.dialogue button{position:absolute;right:14px;bottom:12px;padding:5px 20px;font:15px SimSun,serif}
+

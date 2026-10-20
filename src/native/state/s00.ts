@@ -1,0 +1,91 @@
+import s00Units from '../../../data/scenarios/S_00-units-native.json';
+import terrainData from '../../../data/scenarios/S_00-terrain.json';
+import scenarioCombat from '../../../data/mappings/scenario-combat-runtime.json';
+import {NativeMemory} from '../memory';
+import type {CostActor} from '../functions/costs';
+
+/** 0x4B2C50 is the first actor record used by 0x43E515. */
+export const S00_ACTOR_BASE=0x004b2c50;
+export const NATIVE_ACTOR_SIZE=0x24;
+
+export interface S00UnitView {
+  slot:number;
+  unitId:number;
+  name:string;
+  x:number;
+  y:number;
+  classId:number;
+  hp:number;
+  maxHp:number;
+  mp:number;
+  art:number;
+  direction:number;
+  equipmentSlots:Array<{slot:number;itemId:number;byte1:number;byte2:number}>;
+  movementTier:number;
+  actorFlags:number;
+  statusFlags:number;
+  side:'player'|'ally'|'enemy';
+  hidden:boolean;
+}
+
+const HIDDEN_SLOTS=new Set([0,15,16,17,21,22,25]);
+
+export interface S00State {
+  memory:NativeMemory;
+  width:number;
+  height:number;
+  terrain:number[];
+  units:S00UnitView[];
+}
+
+export function loadS00State():S00State{
+  const memory=new NativeMemory();
+  for(const unit of s00Units.units){
+    const address=S00_ACTOR_BASE+unit.nativeBattleSlot*NATIVE_ACTOR_SIZE;
+    memory.writeHex(address,unit.recordHex);
+    // The recovered battle-table record stores x/y at +4/+5. Runtime actor
+    // accessors 0x43E515/0x44201B consume the same bytes at +6/+7.
+    memory.writeU8(address+6,unit.coordinateBytes[0]);
+    memory.writeU8(address+7,unit.coordinateBytes[1]);
+  }
+  const combatRows=(scenarioCombat as Record<string,Array<{slot:number;movementTier:number}>>)['0']??[];
+  const units:S00UnitView[]=s00Units.units.map(unit=>{
+    const address=S00_ACTOR_BASE+unit.nativeBattleSlot*NATIVE_ACTOR_SIZE;
+    const movementTier=combatRows.find(row=>row.slot===unit.nativeBattleSlot)?.movementTier??1;
+    return {
+      slot:unit.nativeBattleSlot,
+      unitId:memory.readU16(address),
+      name:unit.characterName,
+      x:memory.readU8(address+6),
+      y:memory.readU8(address+7),
+      classId:unit.controlledNativeExpansion.classId,
+      hp:unit.controlledNativeExpansion.hp,
+      maxHp:unit.controlledNativeExpansion.maxHp,
+      mp:unit.controlledNativeExpansion.mp,
+      art:unit.controlledNativeExpansion.art,
+      direction:memory.readU8(address+15),
+      equipmentSlots:unit.controlledNativeExpansion.equipment.map((row,slot)=>({
+        slot,itemId:row[0],byte1:row[1],byte2:row[2]
+      })),
+      movementTier,
+      actorFlags:memory.readU8(address+13),
+      statusFlags:0,
+      side:unit.nativeSlotGroup==='enemy-slot-group'?'enemy':unit.unitId16===0?'player':'ally',
+      hidden:HIDDEN_SLOTS.has(unit.nativeBattleSlot)
+    };
+  });
+  return {memory,width:terrainData.width,height:terrainData.height,terrain:terrainData.terrain,units};
+}
+
+export function s00CostActors(state:S00State):CostActor[]{
+  return state.units.filter(unit=>!unit.hidden&&unit.hp>0).map(unit=>({
+    slot:unit.slot,
+    x:unit.x,
+    y:unit.y,
+    classId:unit.classId,
+    statusFlags:unit.statusFlags,
+    movementTier:unit.movementTier,
+    equipmentSlots:unit.equipmentSlots
+  }));
+}
+

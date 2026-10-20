@@ -1,0 +1,175 @@
+import type {S00State,S00UnitView} from '../native/state/s00';
+import {nativeMovementFrames,NATIVE_DIRECTIONS} from '../native/functions/movement';
+import {nativeDeadline} from '../native/functions/clock';
+
+const TILE=48;
+const TOP=52;
+const VIEW_W=960;
+const VIEW_H=640;
+
+function loadImage(src:string):Promise<HTMLImageElement>{
+  return new Promise((resolve,reject)=>{
+    const image=new Image();
+    image.onload=()=>resolve(image);
+    image.onerror=()=>reject(new Error(`Failed to load ${src}`));
+    image.src=src;
+  });
+}
+
+export class BattleCanvas {
+  private readonly context:CanvasRenderingContext2D;
+  private map?:HTMLImageElement;
+  private readonly unitImages=new Map<number,HTMLImageElement>();
+  private cameraY=0;
+  private selected?:S00UnitView;
+  private reach?:number[];
+  private animating=false;
+
+  constructor(
+    private readonly canvas:HTMLCanvasElement,
+    private readonly state:S00State,
+    private readonly onTile:(x:number,y:number)=>void
+  ){
+    const context=canvas.getContext('2d');
+    if(!context)throw new Error('Canvas 2D is unavailable');
+    this.context=context;
+    context.imageSmoothingEnabled=false;
+    canvas.addEventListener('pointerdown',event=>this.handlePointer(event));
+    canvas.addEventListener('wheel',event=>{
+      event.preventDefault();
+      this.cameraY=Math.max(0,Math.min(this.state.height*TILE-VIEW_H+TOP,this.cameraY+event.deltaY));
+      this.draw();
+    },{passive:false});
+  }
+
+  async load(){
+    this.map=await loadImage('/assets/maps/battle-00.png');
+    const arts=[...new Set(this.state.units.map(unit=>unit.art))];
+    await Promise.all(arts.map(async art=>{
+      this.unitImages.set(art,await loadImage(`/assets/animations/movement/mov-${String(art).padStart(3,'0')}.png`));
+    }));
+    this.draw();
+  }
+
+  setSelection(unit?:S00UnitView,reach?:number[]){
+    this.selected=unit;
+    this.reach=reach;
+    this.draw();
+  }
+
+  refresh(){this.draw();}
+
+  async animatePath(unit:S00UnitView,directions:number[],onStep:(x:number,y:number,direction:number)=>void){
+    if(this.animating)return false;
+    this.animating=true;
+    try{
+      for(const direction of directions){
+        const [dx,dy]=NATIVE_DIRECTIONS[direction];
+        const startX=unit.x,startY=unit.y;
+        for(const sample of nativeMovementFrames(unit.classId,direction,1)){
+          this.drawUnitAt(unit,startX*TILE+dx*sample.progress,startY*TILE+dy*sample.progress,sample.frame);
+          await waitUntil(nativeDeadline(performance.now(),1));
+        }
+        unit.x+=dx;unit.y+=dy;
+        onStep(unit.x,unit.y,direction);
+        this.ensureVisible(unit);
+        this.draw();
+      }
+      return true;
+    }finally{
+      this.animating=false;
+      this.draw();
+    }
+  }
+
+  draw(){
+    const c=this.context;
+    c.fillStyle='#000';
+    c.fillRect(0,0,VIEW_W,VIEW_H);
+    if(this.map)c.drawImage(this.map,0,TOP-this.cameraY);
+    if(this.reach){
+      this.context.fillStyle='rgba(70,175,145,0.38)';
+      for(let index=0;index<this.reach.length;index++){
+        if(this.reach[index]===255||this.reach[index]===0)continue;
+        const x=index%this.state.width,y=Math.floor(index/this.state.width);
+        this.context.fillRect(x*TILE,TOP+y*TILE-this.cameraY,TILE,TILE);
+      }
+    }
+    for(const unit of this.state.units){
+      if(unit.hidden)continue;
+      const image=this.unitImages.get(unit.art);
+      if(!image)continue;
+      const bank=[1,2,0,2][unit.direction]??2;
+      const frame=bank*2;
+      c.drawImage(image,frame*TILE,0,TILE,TILE,unit.x*TILE,TOP+unit.y*TILE-this.cameraY,TILE,TILE);
+      if(unit===this.selected){
+        c.strokeStyle='#f4dc79';c.lineWidth=2;
+        c.strokeRect(unit.x*TILE+1,TOP+unit.y*TILE-this.cameraY+1,TILE-2,TILE-2);
+      }
+    }
+    c.fillStyle='#17232d';
+    c.fillRect(0,0,VIEW_W,TOP);
+    c.fillStyle='#edf2f5';
+    c.font='18px SimSun';
+    c.fillText('S_00  颍川黄巾战',18,24);
+    c.font='14px SimSun';
+    c.fillStyle='#d8c78d';
+    c.fillText('原生内存 + 函数级运行时',18,43);
+  }
+
+  private handlePointer(event:PointerEvent){
+    const rect=this.canvas.getBoundingClientRect();
+    const x=Math.floor((event.clientX-rect.left)*VIEW_W/rect.width/TILE);
+    const y=Math.floor(((event.clientY-rect.top)*VIEW_H/rect.height-TOP+this.cameraY)/TILE);
+    this.onTile(x,y);
+  }
+
+  private drawUnitAt(unit:S00UnitView,pixelX:number,pixelY:number,frame:number){
+    const c=this.context;
+    c.fillStyle='#000';
+    c.fillRect(0,TOP,VIEW_W,VIEW_H-TOP);
+    if(this.map)c.drawImage(this.map,0,TOP-this.cameraY);
+    if(this.reach){
+      c.fillStyle='rgba(70,175,145,0.38)';
+      for(let index=0;index<this.reach.length;index++){
+        if(this.reach[index]===255||this.reach[index]===0)continue;
+        const x=index%this.state.width,y=Math.floor(index/this.state.width);
+        c.fillRect(x*TILE,TOP+y*TILE-this.cameraY,TILE,TILE);
+      }
+    }
+    for(const other of this.state.units){
+      if(other.hidden||other===unit)continue;
+      const image=this.unitImages.get(other.art);
+      const bank=[1,2,0,2][other.direction]??2;
+      if(image)c.drawImage(image,bank*2*TILE,0,TILE,TILE,other.x*TILE,TOP+other.y*TILE-this.cameraY,TILE,TILE);
+    }
+    const image=this.unitImages.get(unit.art);
+    if(image)c.drawImage(image,frame*TILE,0,TILE,TILE,pixelX,TOP+pixelY-this.cameraY,TILE,TILE);
+    this.drawHeader();
+  }
+
+  private drawHeader(){
+    const c=this.context;
+    c.fillStyle='#17232d';
+    c.fillRect(0,0,VIEW_W,TOP);
+    c.fillStyle='#edf2f5';
+    c.font='18px SimSun';
+    c.fillText('S_00  颍川黄巾战',18,24);
+    c.font='14px SimSun';
+    c.fillStyle='#d8c78d';
+    c.fillText('原生内存 + 函数级运行时',18,43);
+  }
+
+  private ensureVisible(unit:S00UnitView){
+    const top=unit.y*TILE;
+    const bottom=top+TILE;
+    if(top<this.cameraY)this.cameraY=top;
+    if(bottom>this.cameraY+VIEW_H-TOP)this.cameraY=bottom-(VIEW_H-TOP);
+    this.cameraY=Math.max(0,Math.min(this.state.height*TILE-VIEW_H+TOP,this.cameraY));
+  }
+}
+
+function waitUntil(deadline:number){
+  return new Promise<void>(resolve=>setTimeout(resolve,Math.max(0,deadline-performance.now())));
+}
+

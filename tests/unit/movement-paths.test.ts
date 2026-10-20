@@ -1,0 +1,53 @@
+import {readFileSync} from 'node:fs';
+import {describe,expect,it} from 'vitest';
+import itemCategories from '../../data/rules/item-categories.json';
+import terrainMovement from '../../data/rules/terrain-movement.json';
+import classMovement from '../../data/rules/class-movement.json';
+import save from '../../data/saves/slot-08.json';
+import {nativeMovementCosts,type CostActor} from '../../src/native/functions/costs';
+import {nativeMovementPath} from '../../src/native/functions/path';
+import {nativeCameraSteps} from '../../src/native/functions/camera';
+
+interface SavedCostActor extends CostActor {id:string;nativeMovementCosts:number[];}
+
+const actors=save.actors.map(actor=>({
+  ...actor,
+  slot:Number(actor.id.match(/^unit-(\d+)$/)?.[1])
+})) as unknown as SavedCostActor[];
+
+function actorAt(slot:number):SavedCostActor{
+  const actor=actors.find(row=>row.slot===slot);
+  if(!actor)throw new Error(`Missing actor slot ${slot}`);
+  return actor;
+}
+
+describe('native movement path and costs',()=>{
+  it('reconstructs every saved actor movement cost map',()=>{
+    for(const actor of actors){
+      const costs=nativeMovementCosts({
+        width:save.width,height:save.height,terrain:save.terrain,
+        actors,actor,items:itemCategories,terrainTable:terrainMovement,classTable:classMovement
+      });
+      expect(costs,`slot ${actor.slot}`).toEqual(actor.nativeMovementCosts);
+    }
+  });
+
+  it('matches all 933 captured path direction sequences',()=>{
+    const fixture=JSON.parse(readFileSync('tests/fixtures/native-movement-paths.json','utf8'));
+    expect(fixture.rows).toHaveLength(933);
+    for(const row of fixture.rows){
+      const actor=actorAt(row.slot);
+      expect(nativeMovementPath(save.width,save.height,actor.nativeMovementCosts,actors,actor,
+        row.target[0],row.target[1],itemCategories),JSON.stringify(row)).toEqual(row.directions);
+    }
+  });
+});
+
+describe('native camera stepping',()=>{
+  it('advances at most four tiles per axis per commit',()=>{
+    expect(nativeCameraSteps({x:0,y:0},{x:10,y:9})).toEqual([
+      {x:3,y:3},{x:5,y:5},{x:7,y:7},{x:8,y:8},{x:9,y:9},{x:10,y:9}
+    ]);
+  });
+});
+

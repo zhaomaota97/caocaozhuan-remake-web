@@ -1,0 +1,81 @@
+{
+  "nativeFunctionCount": 2743,
+  "portedCount": 15,
+  "entries": [
+    {
+      "address": "0x004077d0",
+      "file": "src/native/functions/movement.ts",
+      "name": "FUN_004077d0"
+    },
+    {
+      "address": "0x00407a09",
+      "file": "src/native/functions/equipment.ts",
+      "name": "FUN_00407a09"
+    },
+    {
+      "address": "0x004183f7",
+      "file": "src/native/script/eex.ts",
+      "name": "FUN_004183f7"
+    },
+    {
+      "address": "0x004351da",
+      "file": "src/native/functions/facing.ts",
+      "name": "FUN_004351da"
+    },
+    {
+      "address": "0x00437d59",
+      "file": "src/native/functions/costs.ts",
+      "name": "FUN_00437d59"
+    },
+    {
+      "address": "0x00437e2e",
+      "file": "src/native/functions/path.ts",
+      "name": "FUN_00437e2e"
+    },
+    {
+      "address": "0x00438308",
+      "file": "src/native/functions/costs.ts",
+      "name": "FUN_00438308"
+    },
+    {
+      "address": "0x0043f38b",
+      "file": "src/native/functions/sound.ts",
+      "name": "FUN_0043f38b"
+    },
+    {
+      "address": "0x0043f74f",
+      "file": "src/native/functions/budget.ts",
+      "name": "FUN_0043f74f"
+    },
+    {
+      "address": "0x0043f7cf",
+      "file": "src/native/functions/terrain.ts",
+      "name": "FUN_0043f7cf"
+    },
+    {
+      "address": "0x0043ff6e",
+      "file": "src/native/functions/movement.ts",
+      "name": "FUN_0043ff6e"
+    },
+    {
+      "address": "0x0044201b",
+      "file": "src/native/functions/movement.ts",
+      "name": "FUN_0044201b"
+    },
+    {
+      "address": "0x00454b7e",
+      "file": "src/native/functions/camera.ts",
+      "name": "FUN_00454b7e"
+    },
+    {
+      "address": "0x00454cef",
+      "file": "src/native/functions/camera.ts",
+      "name": "FUN_00454cef"
+    },
+    {
+      "address": "0x0047eb97",
+      "file": "src/native/functions/clock.ts",
+      "name": "FUN_0047eb97"
+    }
+  ]
+}

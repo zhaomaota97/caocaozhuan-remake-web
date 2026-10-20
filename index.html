@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>曹操传原生移植</title>
+  </head>
+  <body>
+    <main class="shell">
+      <canvas id="battle" width="960" height="640"></canvas>
+      <aside id="inspector">
+        <h1>S_00</h1>
+        <p id="status">正在加载原生状态...</p>
+        <pre id="details"></pre>
+      </aside>
+    </main>
+    <section id="dialogue" class="dialogue" hidden>
+      <strong id="dialogue-speaker"></strong>
+      <p id="dialogue-text"></p>
+      <button id="dialogue-next" type="button">继续</button>
+    </section>
+    <script type="module" src="/src/app/main.ts"></script>
+  </body>
+</html>
+
