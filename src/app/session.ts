@@ -18,6 +18,7 @@ import {NativeGameRng} from '../native/functions/rng';
 import classRanges from '../../data/rules/class-attack-ranges.json';
 import targetShapes from '../../data/rules/target-shapes.json';
 import {parseEexBranchProgram,parseEexBranches} from '../native/script/eex';
+import {readNativeScenarioConfig} from '../native/script/scenarioConfig';
 import {runEexProgram,type EexEventHost} from '../native/script/runner';
 import {nativeActorEffectWrite,nativeEexCondition3,type NativeEexActor} from '../native/script/handlers';
 import type {NativeDialogueSegment} from '../native/script/dialogue';
@@ -599,10 +600,11 @@ export class S00Session {
   }
 
   private async runS00DeathEvents(){
-    const events=[
-      [146,10,50],[147,11,51],[32,12,52],[3,13,53],[33,14,54],[210,15,55]
-    ] as const;
-    for(const [unitId,branchNumber,flag] of events){
+    const events=readNativeScenarioConfig(this.battleScript!).deathBranches;
+    const flags=new Map([[146,50],[147,51],[32,52],[3,53],[33,54],[234,55]]);
+    for(const {unitId,branch:branchNumber} of events){
+      const flag=flags.get(unitId);
+      if(flag===undefined)throw new Error(`Missing S00 death flag for unit ${unitId}`);
       if(this.battleEnded||this.scriptFlags[flag]===1)continue;
       const unit=this.unitByUnitId(unitId);
       if(!unit||unit.hp>0)continue;

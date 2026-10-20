@@ -202,6 +202,20 @@ export function parseEexBranchProgram(data:Uint8Array,branch:EexBranch,limit=100
   return {predicates,body,bodyOffset,bodySize};
 }
 
+/** Parses only the branch predicate list and stops before the event body. */
+export function parseEexPredicates(data:Uint8Array,branch:EexBranch,limit=1000):EexCommand[]{
+  const end=branch.payloadOffset+branch.size;
+  const cursor={pos:branch.payloadOffset,end};
+  const predicates:EexCommand[]=[];
+  while(cursor.pos<end){
+    const node=readEexInstruction(data,cursor);
+    predicates.push(node);
+    if(node.opcode===0)return predicates;
+    if(predicates.length>limit)throw new Error('EEX predicate limit exceeded');
+  }
+  throw new Error('EEX predicate list is not terminated');
+}
+
 export function decodeEexText(value:number|Uint8Array):string{
   if(typeof value==='number')return '';
   return new TextDecoder('gbk').decode(value);
