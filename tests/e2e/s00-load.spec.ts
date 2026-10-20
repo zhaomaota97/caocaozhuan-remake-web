@@ -72,6 +72,39 @@ test('S01 defeat of all enemies executes the native victory branch',async({page}
   }))).toEqual({result:'victory',unsupported:[]});
 });
 
+test('S01 Cao Cao death executes the scenario-object defeat branch',async({page})=>{
+  test.setTimeout(120_000);
+  await page.goto('/?scenario=1');
+  await expect.poll(async()=>{
+    const complete=await page.evaluate(()=>
+      Boolean((window as any).nativePort?.session?.openingComplete)
+    );
+    const next=page.locator('#dialogue-next');
+    if(!complete&&await next.isVisible())await next.click();
+    return complete;
+  },{timeout:30_000}).toBe(true);
+  await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const leader=port.state.units.find((unit:any)=>unit.slot===0);
+    leader.hp=0;
+    port.state.memory.writeU8(0x004b2c50+0x0c,4);
+    (window as any).__dialogueTimer=setInterval(()=>{
+      const next=document.querySelector<HTMLButtonElement>('#dialogue-next');
+      const root=document.querySelector<HTMLElement>('#dialogue');
+      if(next&&root&&!root.hidden)next.click();
+    },30);
+    void port.session.endTurn();
+  });
+  await expect.poll(
+    ()=>page.evaluate(()=>Boolean((window as any).nativePort.session.battleEnded)),
+    {timeout:90_000}
+  ).toBe(true);
+  expect(await page.evaluate(()=>({
+    result:(window as any).nativePort.session.battleResult,
+    unsupported:(window as any).nativePort.session.lastUnsupported
+  }))).toEqual({result:'defeat',unsupported:[]});
+});
+
 test('native movement path updates actor memory and step state',async({page})=>{
   await page.goto('/');
   await expect(page.locator('#status')).toContainText('原生单位 19 / 26');

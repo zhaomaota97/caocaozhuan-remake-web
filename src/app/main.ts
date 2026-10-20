@@ -250,6 +250,9 @@ void renderer.load().then(async()=>{
   if(requestedScenario===0){
     const nativePartitions=await loadNativeSavePartitions(0);
     session!.setNativeOccupancy(nativeReadBattleEPartition(nativePartitions.e).occupancy);
+  }else if(requestedScenario<=9){
+    const nativePartitions=await loadNativeSavePartitions(requestedScenario);
+    session!.setNativeScenarioLookup(nativePartitions.e);
   }
   const response=await fetch(`/assets/native-extracted/runtime-game/S_${scenarioSuffix}.eex`);
   if(!response.ok)throw new Error(`Failed to load S_${scenarioSuffix}.eex`);

@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 98,
+  "portedCount": 99,
   "entries": [
     {
       "address": "0x0040379b",
@@ -461,6 +461,11 @@
       "address": "0x0044f5be",
       "file": "src/native/save/battleSave.ts",
       "name": "FUN_0044f5be"
+    },
+    {
+      "address": "0x0044f7f0",
+      "file": "src/native/save/scenarioObject.ts",
+      "name": "FUN_0044f7f0"
     },
     {
       "address": "0x00454b7e",

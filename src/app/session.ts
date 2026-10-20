@@ -36,6 +36,9 @@ import {
   nativeBuildBattleOccupancy,nativeReadBattleEPartition,nativeReadBattleSave,nativeWriteBattleSave,
   type NativeBattleSaveActor,type NativeBattleSavePatch
 } from '../native/save/battleSave';
+import {
+  readNativeScenarioLookup,type NativeScenarioLookup
+} from '../native/save/scenarioObject';
 
 export class S00Session {
   selected?:S00UnitView;
@@ -56,6 +59,7 @@ export class S00Session {
   scenarioText='';
   renderMode=0;
   readonly preexecutedSetupCommands:number[]=[];
+  private scenarioLookup:NativeScenarioLookup={};
   readonly inventory=new Map<number,number>();
   lastUnsupported:number[]=[];
   private battleScript?:Uint8Array;
@@ -184,6 +188,10 @@ export class S00Session {
       throw new RangeError('Native battle occupancy is truncated');
     }
     this.state.occupancy=Array.from(source.subarray(0,this.state.width*this.state.height));
+  }
+
+  setNativeScenarioLookup(source:Uint8Array){
+    this.scenarioLookup=readNativeScenarioLookup(source);
   }
 
   nativeSaveOccupancy(){
@@ -642,8 +650,11 @@ export class S00Session {
 
   private nativeEexSignal(kind:'victory'|'defeat'){
     const actors=this.scenarioSignalActors();
-    return kind==='victory'?nativeEexVictorySignal(actors):
-      nativeEexDefeatSignal(actors);
+    const unitId=kind==='victory'?this.scenarioLookup.victoryUnitId:
+      this.scenarioLookup.defeatUnitId;
+    const scenarioMatch=unitId===undefined?()=>false:(id:number)=>id===unitId;
+    return kind==='victory'?nativeEexVictorySignal(actors,0,scenarioMatch):
+      nativeEexDefeatSignal(actors,0,scenarioMatch);
   }
 
   private async runScenarioEndSignals(){
