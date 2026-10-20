@@ -12,7 +12,8 @@ const details=document.querySelector<HTMLElement>('#details');
 const endTurn=document.querySelector<HTMLButtonElement>('#end-turn');
 const phaseBanner=document.querySelector<HTMLElement>('#phase-banner');
 const phaseLabel=document.querySelector<HTMLElement>('#phase-label');
-if(!canvas||!status||!details||!endTurn||!phaseBanner||!phaseLabel)throw new Error('Missing application shell');
+const actionMenu=document.querySelector<HTMLElement>('#action-menu');
+if(!canvas||!status||!details||!endTurn||!phaseBanner||!phaseLabel||!actionMenu)throw new Error('Missing application shell');
 
 const audio=new BrowserNativeSoundHost();
 document.addEventListener('pointerdown',()=>audio.resume(),{once:true});
@@ -51,11 +52,44 @@ const showUnit=(unit:S00UnitView)=>{
     `阵营 ${unit.side}`
   ].join('\n');
 };
+const refreshActionMenu=()=>{
+  const current=session;
+  if(!current?.canShowActionMenu()||!current.selected){
+    actionMenu.hidden=true;
+    return;
+  }
+  const point=renderer.tileClientPoint(current.selected.x,current.selected.y);
+  actionMenu.style.left=`${Math.min(window.innerWidth-122,Math.max(4,point.x+8))}px`;
+  actionMenu.style.top=`${Math.min(window.innerHeight-156,Math.max(4,point.y-24))}px`;
+  const attack=actionMenu.querySelector<HTMLButtonElement>('[data-command="1287"]');
+  if(attack)attack.disabled=!current.canAttackSelected();
+  actionMenu.hidden=false;
+};
 const renderer=new BattleCanvas(canvas,state,(x,y)=>void session!.clickTile(x,y).then(()=>{
   if(session?.selected)showUnit(session.selected);
+  refreshActionMenu();
 }));
 session=new S00Session(state,audio,renderer,new DialogueHost(),updateStatus);
+actionMenu.addEventListener('click',event=>{
+  const button=(event.target as HTMLElement).closest<HTMLButtonElement>('button[data-command]');
+  if(!button||!session||button.disabled)return;
+  const command=Number(button.dataset.command);
+  if(command===1287&&session.beginAttackSelection()){
+    details.textContent='选择攻击目标。';
+  }else if(command===1291&&session.waitSelected()){
+    details.textContent='该部队进入待命。';
+  }else if(command===2){
+    session.cancelSelection();
+    details.textContent='已取消选择。';
+  }else if(command===1287){
+    details.textContent='攻击范围内没有敌方部队。';
+  }
+  renderer.refresh();
+  updateStatus();
+  refreshActionMenu();
+});
 endTurn.addEventListener('click',async()=>{
+  actionMenu.hidden=true;
   endTurn.disabled=true;
   status.textContent='正在执行友军与敌军阶段...';
   try{
@@ -64,6 +98,7 @@ endTurn.addEventListener('click',async()=>{
     details.textContent=`第 ${session.currentTurn+1} 回合我方阶段。点击曹操选择部队。`;
   }catch(error){details.textContent=String(error);}
   updateStatus();
+  refreshActionMenu();
 });
 
 Object.assign(window,{nativePort:{state,session,renderer,nativeFunctions}});

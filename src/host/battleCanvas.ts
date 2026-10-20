@@ -64,6 +64,14 @@ export class BattleCanvas {
 
   refresh(){this.draw();}
 
+  tileClientPoint(x:number,y:number){
+    const rect=this.canvas.getBoundingClientRect();
+    return {
+      x:rect.left+(x*TILE+TILE/2)*rect.width/VIEW_W,
+      y:rect.top+(TOP+y*TILE-this.cameraY+TILE/2)*rect.height/VIEW_H
+    };
+  }
+
   async showBattleText(unit:S00UnitView,text:string){
     this.battleText={unit,text};
     this.draw();

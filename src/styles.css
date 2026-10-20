@@ -18,4 +18,14 @@ body{background:#111820}
 .dialogue button{position:absolute;right:14px;bottom:12px;padding:5px 20px;font:15px SimSun,serif}
 .phase-banner{position:fixed;left:50%;top:42%;z-index:20;min-width:300px;padding:18px 46px;transform:translate(-50%,-50%);text-align:center;background:#c7c7bd;color:#111;border:3px double #f0ead0;box-shadow:0 8px 32px #000c;font:26px SimSun,serif;letter-spacing:.16em;pointer-events:none}
 .phase-banner[hidden]{display:none}
+.action-menu{position:fixed;z-index:18;width:116px;height:150px;background:#c7c7bd;border:3px double #f0ead0;box-shadow:0 4px 16px #000c}
+.action-menu[hidden]{display:none}
+.action-menu button{position:absolute;left:3px;width:110px;height:26px;padding:0;border:1px solid #8f9189;background:#d6d5cb;color:#111;font:15px SimSun,serif;text-align:center}
+.action-menu button:hover:not(:disabled){background:#eee8cf}
+.action-menu button:disabled{color:#777;background:#b8b8b0}
+.action-menu button[data-command="1287"]{top:3px}
+.action-menu button[data-command="1288"]{top:29px}
+.action-menu button[data-command="1289"]{top:55px}
+.action-menu button[data-command="1291"]{top:87px}
+.action-menu button[data-command="2"]{top:119px}
 

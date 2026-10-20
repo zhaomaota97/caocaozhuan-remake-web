@@ -88,13 +88,43 @@ export class S00Session {
 
   beginAttackSelection(){
     if(!this.selected||this.selected.side!=='player'||this.selected.hp<=0)return false;
+    const reachable=this.attackTargetsFor(this.selected);
+    if(!reachable.length){
+      this.actionMode=undefined;
+      this.onChange();
+      return false;
+    }
     this.actionMode='attack';
-    const range=nativeAttackRange(this.costActor(this.selected),itemCategories,classRanges);
-    const reachable=this.state.units.filter(unit=>!unit.hidden&&unit.hp>0&&this.areHostile(unit)
-      &&nativeInAttackRange(this.costActor(this.selected!),unit,range,targetShapes.shapes));
     this.renderer.setSelection(this.selected,undefined);
     this.onChange();
-    return reachable.length>0;
+    return true;
+  }
+
+  canShowActionMenu(){
+    return Boolean(this.openingComplete&&!this.busy&&this.currentSide==='player'
+      &&this.selected&&!this.selected.hidden&&this.selected.hp>0&&this.selected.side==='player'
+      &&!this.selected.acted&&!this.actionMode);
+  }
+
+  canAttackSelected(){
+    return Boolean(this.selected&&this.attackTargetsFor(this.selected).length);
+  }
+
+  waitSelected(){
+    if(!this.canShowActionMenu()||!this.selected)return false;
+    const unit=this.selected;
+    unit.acted=true;
+    unit.actorFlags=(unit.actorFlags|6)&255;
+    this.state.memory.writeU8(0x004b2c50+unit.slot*0x24+13,unit.actorFlags);
+    this.reach=undefined;
+    this.renderer.setSelection(unit);
+    this.onChange();
+    return true;
+  }
+
+  cancelSelection(){
+    this.clearNativeSelection();
+    this.onChange();
   }
 
   async executeAttack(target:S00UnitView){
@@ -417,6 +447,12 @@ export class S00Session {
 
   private unitId(unit:S00UnitView){return `slot-${unit.slot}`;}
   private areHostile(unit:S00UnitView){return this.selected!==undefined&&unit.side!==this.selected.side&&unit.side==='enemy';}
+
+  private attackTargetsFor(unit:S00UnitView){
+    const range=nativeAttackRange(this.costActor(unit),itemCategories,classRanges);
+    return this.state.units.filter(target=>!target.hidden&&target.hp>0&&target.side==='enemy'
+      &&nativeInAttackRange(this.costActor(unit),target,range,targetShapes.shapes));
+  }
 
   private activateActor(unit:S00UnitView){
     unit.hidden=false;

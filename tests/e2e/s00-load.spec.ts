@@ -45,6 +45,12 @@ test('native ordinary exchange writes back S00 target state',async({page})=>{
     if(await next.isVisible())await next.click();
     await page.waitForTimeout(100);
   }
+  await expect.poll(async()=>{
+    const complete=await page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete));
+    const next=page.locator('#dialogue-next');
+    if(!complete&&await next.isVisible())await next.click();
+    return complete;
+  },{timeout:30_000}).toBe(true);
   const result=await page.evaluate(async()=>{
     const port=(window as any).nativePort;
     const attacker=port.state.units.find((unit:any)=>unit.slot===0);
@@ -58,9 +64,12 @@ test('native ordinary exchange writes back S00 target state',async({page})=>{
     port.session.debugSelectSlot(0);
     port.session.beginAttackSelection();
     const outcome=await port.session.executeAttack(defender);
-    return {supported:outcome.supported,hp:defender.hp,actorFlags:attacker.actorFlags,rng:port.session.rng.state};
+    return {
+      supported:outcome.supported,reason:'reason' in outcome?outcome.reason:undefined,
+      hp:defender.hp,actorFlags:attacker.actorFlags,rng:port.session.rng.state
+    };
   });
-  expect(result.supported).toBe(true);
+  expect(result.supported,JSON.stringify(result)).toBe(true);
   expect(result.hp).toBeLessThanOrEqual(92);
   expect(result.actorFlags&6).toBe(6);
   expect(result.rng).not.toBe(0);
@@ -119,6 +128,22 @@ test('turn two executes the native branch and reveals every staged actor',async(
   expect(result.southFacingStatus).toBe(true);
   await expect(page.locator('#phase-banner')).toHaveAttribute('data-phase','player');
   await expect(page.locator('#end-turn')).toBeEnabled();
+
+  const caoPoint=await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const cao=port.state.units.find((unit:any)=>unit.slot===0);
+    return port.renderer.tileClientPoint(cao.x,cao.y);
+  });
+  await page.mouse.click(caoPoint.x,caoPoint.y);
+  await expect(page.locator('#action-menu')).toBeVisible();
+  await expect(page.locator('#action-menu button[data-command="1288"]')).toBeDisabled();
+  await expect(page.locator('#action-menu button[data-command="1289"]')).toBeDisabled();
+  await page.locator('#action-menu button[data-command="1291"]').click();
+  await expect(page.locator('#action-menu')).toBeHidden();
+  expect(await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    return port.state.units.find((unit:any)=>unit.slot===0).acted;
+  })).toBe(true);
 
   await page.evaluate(()=>{
     const port=(window as any).nativePort;
