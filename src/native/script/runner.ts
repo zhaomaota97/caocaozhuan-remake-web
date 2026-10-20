@@ -32,6 +32,7 @@ export interface EexEventHost {
   setBattleState(state:number):void;
   grantItem(itemId:number,quantity:number,parameter:number):void;
   dialogue(line:NativeDialogueSegment):Promise<void>;
+  choose?(text:string,defaultChoice:number):Promise<number>;
   orient(actorId:number,targetId:number,direction:number):Promise<void>;
   moveActor(actorId:number,x:number,y:number,direction:number):Promise<void>;
   setTerrain(x:number,y:number,variant:number,modeA:number,modeB:number):Promise<void>;
@@ -61,6 +62,23 @@ async function applyNativeEffect(action:NativeEexEffectAction,host:EexEventHost)
 }
 
 type EexAppearanceAction={kind:'actor-id'|'actor-index'|'none';value:number};
+
+/** Original 0x411DB9 choice-list normalization before native UI selection. */
+export const nativeEexChoiceOptions=defineNativeFunction(
+  {
+    address:'0x00411DB9',
+    name:'FUN_00411db9',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/00411db9.c'
+  },
+  (text:string,defaultChoice:number)=>{
+    const options=text.split(/\r?\n/).filter(Boolean);
+    return {
+      options,
+      defaultChoice:(defaultChoice&0xffff)===0xffff?undefined:defaultChoice&0xff
+    };
+  }
+);
 
 /**
  * Original 0x414F42. Parameters are mode, actor ID (mode 0) or battle actor
@@ -159,6 +177,18 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
       }
       case 9:await host.wait(Number(command.parameters[0]?.value??0));break;
       case 16:await host.beginBattleTransition();break;
+      case 18:{
+        const text=command.parameters[0]?.value;
+        if(typeof text==='number'||!host.choose)unsupported.push(command.opcode);
+        else{
+          const choice=nativeEexChoiceOptions(
+            new TextDecoder('gbk').decode(text),
+            Number(command.parameters[1]?.value??0xffff)
+          );
+          await host.choose(choice.options.join('\n'),choice.defaultChoice??0xffff);
+        }
+        break;
+      }
       case 26:{
         const text=command.parameters.find(parameter=>parameter.tag===5)?.value;
         if(typeof text!=='number')await host.showMessage(new TextDecoder('gbk').decode(text));

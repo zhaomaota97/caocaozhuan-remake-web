@@ -5,20 +5,24 @@ export class DialogueHost {
   private readonly speaker:HTMLElement;
   private readonly text:HTMLElement;
   private readonly next:HTMLButtonElement;
+  private readonly choices:HTMLElement;
 
   constructor(){
     const root=document.querySelector<HTMLElement>('#dialogue');
     const speaker=document.querySelector<HTMLElement>('#dialogue-speaker');
     const text=document.querySelector<HTMLElement>('#dialogue-text');
     const next=document.querySelector<HTMLButtonElement>('#dialogue-next');
-    if(!root||!speaker||!text||!next)throw new Error('Dialogue host markup is missing');
-    this.root=root;this.speaker=speaker;this.text=text;this.next=next;
+    const choices=document.querySelector<HTMLElement>('#dialogue-choices');
+    if(!root||!speaker||!text||!next||!choices)throw new Error('Dialogue host markup is missing');
+    this.root=root;this.speaker=speaker;this.text=text;this.next=next;this.choices=choices;
   }
 
   show(line:NativeDialogueSegment){
     return new Promise<void>(resolve=>{
       this.speaker.textContent=line.speakerToken??(line.speakerId===undefined?'':`单位 ${line.speakerId}`);
       this.text.textContent=line.text;
+      this.choices.replaceChildren();
+      this.next.hidden=false;
       this.root.hidden=false;
       const close=()=>{
         this.next.removeEventListener('click',close);
@@ -26,6 +30,29 @@ export class DialogueHost {
         resolve();
       };
       this.next.addEventListener('click',close);
+    });
+  }
+
+  choose(text:string,defaultChoice=0xffff){
+    return new Promise<number>(resolve=>{
+      const options=text.split(/\r?\n/).filter(Boolean);
+      this.speaker.textContent='';
+      this.text.textContent='请选择';
+      this.next.hidden=true;
+      this.choices.replaceChildren(...options.map((label,index)=>{
+        const button=document.createElement('button');
+        button.type='button';
+        button.textContent=`${index+1}. ${label}`;
+        if(defaultChoice===index+1)button.dataset.default='true';
+        button.addEventListener('click',()=>{
+          this.choices.replaceChildren();
+          this.next.hidden=false;
+          this.root.hidden=true;
+          resolve(index+1);
+        },{once:true});
+        return button;
+      }));
+      this.root.hidden=false;
     });
   }
 }

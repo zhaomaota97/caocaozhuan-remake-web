@@ -63,6 +63,7 @@ export class S00Session {
   readonly scenarioEventUnsupported:number[]=[];
   private scenarioLookup:NativeScenarioLookup={};
   private readonly executedScenarioBranches=new Set<number>();
+  private lastEexChoice=0;
   readonly inventory=new Map<number,number>();
   lastUnsupported:number[]=[];
   private battleScript?:Uint8Array;
@@ -373,6 +374,7 @@ export class S00Session {
             this.nativeEexSignal('defeat')?1:0
           );
         }
+        if(condition.opcode===19)return this.lastEexChoice===(number(0)&0xff);
         if(condition.opcode===5){
           return (condition.required??[]).every(flag=>this.scriptFlags[flag]===1)
             &&(condition.forbidden??[]).every(flag=>this.scriptFlags[flag]!==1);
@@ -452,6 +454,10 @@ export class S00Session {
         this.inventory.set(itemId,(this.inventory.get(itemId)??0)+quantity);
       },
       dialogue:async(line:NativeDialogueSegment)=>this.dialogue.show(line),
+      choose:async(text,defaultChoice)=>{
+        this.lastEexChoice=await this.dialogue.choose(text,defaultChoice);
+        return this.lastEexChoice;
+      },
       orient:async(actorId:number,targetId:number,direction:number)=>{
         const actor=this.unitByUnitId(actorId),target=this.unitByUnitId(targetId);
         if(!actor)return;
