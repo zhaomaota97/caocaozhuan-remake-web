@@ -21,6 +21,10 @@ import type {BrowserNativeSoundHost} from '../host/audio';
 import type {BattleCanvas} from '../host/battleCanvas';
 import type {DialogueHost} from '../host/dialogue';
 import {s00CostActors,type S00State,type S00UnitView} from '../native/state/s00';
+import {
+  nativeReadBattleSave,nativeWriteBattleSave,
+  type NativeBattleSaveActor,type NativeBattleSavePatch
+} from '../native/save/battleSave';
 
 export class S00Session {
   selected?:S00UnitView;
@@ -130,6 +134,33 @@ export class S00Session {
 
   cancelSelection(){
     this.clearNativeSelection();
+    this.onChange();
+  }
+
+  battleSavePatches():NativeBattleSavePatch[]{
+    return this.state.units.map(unit=>({
+      slot:unit.slot,hp:unit.hp,mp:unit.mp,x:unit.x,y:unit.y,
+      ...(unit.nativeSaveStateByte===undefined?{}:{stateByte:unit.nativeSaveStateByte})
+    }));
+  }
+
+  patchNativeBattleSave(source:Uint8Array){
+    return nativeWriteBattleSave(source,this.battleSavePatches());
+  }
+
+  loadNativeBattleSave(source:Uint8Array,onChange=()=>{}){
+    const records=nativeReadBattleSave(source);
+    const bySlot=new Map(records.map(record=>[record.slot,record]));
+    for(const unit of this.state.units){
+      const record=bySlot.get(unit.slot);
+      if(!record||record.unitId!==unit.unitId)continue;
+      applyNativeBattleSaveActor(unit,record);
+      this.state.memory.writeU8(0x004b2c50+unit.slot*0x24+6,unit.x);
+      this.state.memory.writeU8(0x004b2c50+unit.slot*0x24+7,unit.y);
+    }
+    this.clearNativeSelection();
+    this.renderer.refresh();
+    onChange();
     this.onChange();
   }
 
@@ -588,5 +619,13 @@ export class S00Session {
     unit.actorFlags=this.state.memory.readU8(address+13)|4;
     this.state.memory.writeU8(address+13,unit.actorFlags);
   }
+}
+
+function applyNativeBattleSaveActor(unit:S00UnitView,record:NativeBattleSaveActor){
+  unit.hp=record.hp;
+  unit.mp=record.mp;
+  unit.x=record.x;
+  unit.y=record.y;
+  unit.nativeSaveStateByte=record.stateByte;
 }
 

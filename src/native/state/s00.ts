@@ -32,6 +32,7 @@ export interface S00UnitView {
   actorFlags:number;
   statusFlags:number;
   nativeModifiers:number[];
+  nativeSaveStateByte?:number;
   acted:boolean;
   side:'player'|'ally'|'enemy';
   hidden:boolean;

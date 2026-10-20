@@ -279,3 +279,43 @@ test('Cao Cao death executes the native defeat branch',async({page})=>{
   expect(errors).toEqual([]);
 });
 
+test('browser save and load rewrite the native S-partition actor fields',async({page})=>{
+  test.setTimeout(60_000);
+  await page.goto('http://127.0.0.1:5173/');
+  await expect.poll(async()=>{
+    const complete=await page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete));
+    const next=page.locator('#dialogue-next');
+    if(!complete&&await next.isVisible())await next.click();
+    return complete;
+  },{timeout:30_000}).toBe(true);
+  await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const unit=port.state.units.find((row:any)=>row.slot===0);
+    unit.hp=77;unit.mp=13;unit.x=10;unit.y=6;unit.nativeSaveStateByte=0x31;
+  });
+  await page.locator('#save-battle').click();
+  await expect(page.locator('#details')).toContainText('保存完成');
+  await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const unit=port.state.units.find((row:any)=>row.slot===0);
+    unit.hp=1;unit.mp=1;unit.x=1;unit.y=1;
+  });
+  await page.locator('#load-battle').click();
+  await expect.poll(()=>page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    return port.state.units.find((row:any)=>row.slot===0).hp;
+  }),{timeout:10_000}).toBe(77);
+  const result=await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const unit=port.state.units.find((row:any)=>row.slot===0);
+    const bundle=JSON.parse(localStorage.getItem('native-port:Sv00')!);
+    return {
+      hp:unit.hp,mp:unit.mp,x:unit.x,y:unit.y,state:unit.nativeSaveStateByte,
+      lengths:[atob(bundle.s).length,atob(bundle.d).length,atob(bundle.e).length]
+    };
+  });
+  expect(result).toEqual({
+    hp:77,mp:13,x:10,y:6,state:0x31,lengths:[5891,21724,10330]
+  });
+});
+

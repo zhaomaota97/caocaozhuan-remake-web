@@ -10,10 +10,13 @@ const canvas=document.querySelector<HTMLCanvasElement>('#battle');
 const status=document.querySelector<HTMLElement>('#status');
 const details=document.querySelector<HTMLElement>('#details');
 const endTurn=document.querySelector<HTMLButtonElement>('#end-turn');
+const saveBattle=document.querySelector<HTMLButtonElement>('#save-battle');
+const loadBattle=document.querySelector<HTMLButtonElement>('#load-battle');
 const phaseBanner=document.querySelector<HTMLElement>('#phase-banner');
 const phaseLabel=document.querySelector<HTMLElement>('#phase-label');
 const actionMenu=document.querySelector<HTMLElement>('#action-menu');
-if(!canvas||!status||!details||!endTurn||!phaseBanner||!phaseLabel||!actionMenu)throw new Error('Missing application shell');
+if(!canvas||!status||!details||!endTurn||!saveBattle||!loadBattle
+  ||!phaseBanner||!phaseLabel||!actionMenu)throw new Error('Missing application shell');
 
 const audio=new BrowserNativeSoundHost();
 document.addEventListener('pointerdown',()=>audio.resume(),{once:true});
@@ -28,6 +31,8 @@ const updateStatus=()=>{
   status.textContent=`原生单位 ${shown} / ${state.units.length}，第 ${(session?.currentTurn??0)+1} 回合 · ${phase}，已注册函数 ${nativeFunctions().length}`;
   endTurn.disabled=!session?.openingComplete||Boolean(session?.inTransition)
     ||session?.currentSide!=='player'||Boolean(session?.battleEnded);
+  saveBattle.disabled=!session?.openingComplete||Boolean(session?.inTransition);
+  loadBattle.disabled=!session?.openingComplete||Boolean(session?.inTransition);
   if(session?.inTransition&&session.openingComplete&&shownPhase!==session.currentSide){
     shownPhase=session.currentSide;
     phaseLabel.textContent={ally:'我军回合',enemy:'敌军回合',player:'我方回合'}[session.currentSide];
@@ -71,6 +76,51 @@ const renderer=new BattleCanvas(canvas,state,(x,y)=>void session!.clickTile(x,y)
   refreshActionMenu();
 }));
 session=new S00Session(state,audio,renderer,new DialogueHost(),updateStatus);
+let nativeSavePartitions:{s:Uint8Array;d:Uint8Array;e:Uint8Array}|undefined;
+const loadNativeSavePartitions=async()=>{
+  if(nativeSavePartitions)return nativeSavePartitions;
+  const names=['s','d','e'] as const;
+  const buffers=await Promise.all(names.map(async kind=>{
+    const response=await fetch(`/assets/native-extracted/runtime-game/Sv00${kind}.e5s`);
+    if(!response.ok)throw new Error(`Failed to load Sv00${kind}.e5s`);
+    return kind=== 's'?new Uint8Array(await response.arrayBuffer()):new Uint8Array(await response.arrayBuffer());
+  }));
+  nativeSavePartitions={s:buffers[0],d:buffers[1],e:buffers[2]};
+  return nativeSavePartitions;
+};
+const bytesToBase64=(bytes:Uint8Array)=>{
+  let binary='';
+  for(let offset=0;offset<bytes.length;offset+=0x8000){
+    binary+=String.fromCharCode(...bytes.subarray(offset,offset+0x8000));
+  }
+  return btoa(binary);
+};
+const base64ToBytes=(text:string)=>{
+  const binary=atob(text);
+  const bytes=new Uint8Array(binary.length);
+  for(let index=0;index<binary.length;index++)bytes[index]=binary.charCodeAt(index);
+  return bytes;
+};
+saveBattle.addEventListener('click',async()=>{
+  try{
+    const base=await loadNativeSavePartitions();
+    const saved=session!.patchNativeBattleSave(base.s);
+    localStorage.setItem('native-port:Sv00',JSON.stringify({
+      s:bytesToBase64(saved),d:bytesToBase64(base.d),e:bytesToBase64(base.e)
+    }));
+    details.textContent='保存完成。演员字段已写入原生 Sv00 S 分区。';
+  }catch(error){details.textContent=String(error);}
+});
+loadBattle.addEventListener('click',async()=>{
+  try{
+    const stored=localStorage.getItem('native-port:Sv00');
+    if(!stored)throw new Error('Sv00 没有已保存的原生快照');
+    const bundle=JSON.parse(stored) as {s:string;d:string;e:string};
+    session!.loadNativeBattleSave(base64ToBytes(bundle.s));
+    details.textContent='读取完成。演员 HP、MP、坐标和状态字节已从原生 S 分区恢复。';
+    updateStatus();
+  }catch(error){details.textContent=String(error);}
+});
 actionMenu.addEventListener('click',event=>{
   const button=(event.target as HTMLElement).closest<HTMLButtonElement>('button[data-command]');
   if(!button||!session||button.disabled)return;
