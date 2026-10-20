@@ -21,6 +21,7 @@ import {parseEexBranchProgram,parseEexBranches} from '../native/script/eex';
 import {readNativeScenarioConfig} from '../native/script/scenarioConfig';
 import {runEexProgram,type EexEventHost} from '../native/script/runner';
 import {nativeActorEffectWrite,nativeEexCondition3,type NativeEexActor} from '../native/script/handlers';
+import {nativeEexTurnPredicate,nativeEexUnitValuePredicate} from '../native/script/predicates';
 import type {NativeDialogueSegment} from '../native/script/dialogue';
 import type {BrowserNativeSoundHost} from '../host/audio';
 import type {BattleCanvas} from '../host/battleCanvas';
@@ -57,7 +58,8 @@ export class S00Session {
     private readonly audio:BrowserNativeSoundHost,
     private readonly renderer:BattleCanvas,
     private readonly dialogue:DialogueHost,
-    private readonly onChange:()=>void
+    private readonly onChange:()=>void,
+    private readonly scenarioId=0
   ){
     this.sound=new NativeSoundState(audio);
   }
@@ -204,8 +206,10 @@ export class S00Session {
       this.actionMode=undefined;this.reach=undefined;
       this.renderer.setSelection(this.selected);
       this.onChange();
-      await this.runS00DeathEvents();
-      if(this.s00VictoryReady()&&!this.battleEnded)await this.runS00Victory();
+      if(this.scenarioId===0){
+        await this.runS00DeathEvents();
+        if(this.s00VictoryReady()&&!this.battleEnded)await this.runS00Victory();
+      }
     }
     return result;
   }
@@ -225,15 +229,17 @@ export class S00Session {
     return this.reach.flatMap((cost,index)=>cost===255?[]:[{x:index%this.state.width,y:Math.floor(index/this.state.width),cost}]);
   }
 
-  async runS00OpeningEvent(script:Uint8Array){
-    const branch=parseEexBranches(script).find(row=>row.segment===1&&row.branch===1);
-    if(!branch)throw new Error('S00 opening branch is missing');
+  async runOpeningEvent(script:Uint8Array,segment=0,branchNumber=0){
+    const branch=parseEexBranches(script).find(row=>
+      row.segment===segment&&row.branch===branchNumber
+    );
+    if(!branch)throw new Error(`Opening event S${segment}/${branchNumber} is missing`);
     const commands=parseEexBranchProgram(script,branch).body;
     this.busy=true;
     try{
       const result=await runEexProgram(commands,this.eexEventHost());
       this.battleScript=script;
-      this.openingComplete=true;
+      this.openingComplete=result.completed;
       this.lastUnsupported=result.unsupported;
       this.currentSide='player';
       this.renderer.refresh();
@@ -242,11 +248,15 @@ export class S00Session {
     }finally{this.busy=false;}
   }
 
+  runS00OpeningEvent(script:Uint8Array){
+    return this.runOpeningEvent(script,1,1);
+  }
+
   async endTurn(){
     if(this.busy||!this.openingComplete||this.currentSide!=='player')return false;
     this.busy=true;
     try{
-      if(this.s00DefeatReady()){
+      if(this.scenarioId===0&&this.s00DefeatReady()){
         await this.runS00Defeat();
         return true;
       }
@@ -255,7 +265,7 @@ export class S00Session {
       await this.runAiSide('enemy');
       if(this.battleEnded)return true;
       this.currentTurn++;
-      if(this.currentTurn===1&&this.scriptFlags[12]!==1){
+      if(this.scenarioId===0&&this.currentTurn===1&&this.scriptFlags[12]!==1){
         const branch=parseEexBranches(this.battleScript!).find(row=>row.segment===1&&row.branch===2);
         if(!branch)throw new Error('S00 turn-two branch is missing');
         const result=await runEexProgram(parseEexBranchProgram(this.battleScript!,branch).body,this.eexEventHost());
@@ -278,6 +288,25 @@ export class S00Session {
       evaluate:(condition)=>{
         if(condition.opcode===2)return true;
         if(condition.opcode===3)return nativeEexCondition3()===1;
+        const number=(index:number)=>{
+          const value=condition.parameters[index]?.value;
+          if(typeof value!=='number')throw new Error(
+            `EEX opcode ${condition.opcode} parameter ${index} is not numeric`
+          );
+          return value;
+        };
+        if(condition.opcode===63){
+          return nativeEexTurnPredicate(this.currentTurn,number(0),number(1))===1;
+        }
+        if(condition.opcode===54){
+          const unit=this.state.units.find(row=>row.unitId===(number(0)&0xffff));
+          if(!unit)return false;
+          const channel=number(1)&0xffff;
+          if(channel!==7)throw new Error(
+            `Unsupported native EEX unit attribute channel ${channel}`
+          );
+          return nativeEexUnitValuePredicate(unit.hp,number(2),number(3))===1;
+        }
         if(condition.opcode===5){
           return (condition.required??[]).every(flag=>this.scriptFlags[flag]===1)
             &&(condition.forbidden??[]).every(flag=>this.scriptFlags[flag]!==1);
@@ -468,10 +497,12 @@ export class S00Session {
       }
       actor.acted=true;actor.actorFlags=(actor.actorFlags|6)&255;
       this.renderer.refresh();this.onChange();
-      await this.runS00DeathEvents();
-      if(this.s00DefeatReady()){
-        await this.runS00Defeat();
-        return;
+      if(this.scenarioId===0){
+        await this.runS00DeathEvents();
+        if(this.s00DefeatReady()){
+          await this.runS00Defeat();
+          return;
+        }
       }
     }
   }

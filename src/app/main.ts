@@ -8,6 +8,7 @@ import {
   nativeWriteBattleEPartition,nativeWriteBattleSave
 } from '../native/save/battleSave';
 import {loadS00State,type S00UnitView} from '../native/state/s00';
+import {loadNativeScenarioState} from '../native/state/scenario';
 import {S00Session} from './session';
 
 const canvas=document.querySelector<HTMLCanvasElement>('#battle');
@@ -38,7 +39,13 @@ if(!canvas||!status||!details||!endTurn||!saveBattle||!loadBattle
 const audio=new BrowserNativeSoundHost();
 document.addEventListener('pointerdown',()=>audio.resume(),{once:true});
 
-const state=loadS00State();
+const requestedScenario=Number(new URLSearchParams(location.search).get('scenario')??0);
+if(!Number.isInteger(requestedScenario)||requestedScenario<0||requestedScenario>57){
+  throw new Error(`Unsupported scenario ${requestedScenario}`);
+}
+const state=requestedScenario===0?loadS00State():await loadNativeScenarioState(requestedScenario);
+const scenarioSuffix=String(requestedScenario).padStart(2,'0');
+document.querySelector<HTMLElement>('#inspector h1')!.textContent=`S_${scenarioSuffix}`;
 let session:S00Session|undefined;
 let phaseTimer:number|undefined;
 let shownPhase:'ally'|'enemy'|'player'|undefined;
@@ -99,7 +106,7 @@ const refreshActionMenu=()=>{
   actionMenu.hidden=false;
 };
 
-session=new S00Session(state,audio,renderer,new DialogueHost(),updateStatus);
+session=new S00Session(state,audio,renderer,new DialogueHost(),updateStatus,requestedScenario);
 
 const saveSlotKey=(slot:number)=>`native-port:Sv${String(slot).padStart(2,'0')}`;
 const loadNativeSavePartitions=async(slot:number)=>{
@@ -240,11 +247,16 @@ updateStatus();
 details.textContent='点击单位查看当前 actor 记录。\n滚轮滚动战场。';
 void renderer.load().then(async()=>{
   await audio.prepare([23,24,25,26,27,28,29]);
-  const nativePartitions=await loadNativeSavePartitions(0);
-  session!.setNativeOccupancy(nativeReadBattleEPartition(nativePartitions.e).occupancy);
-  const response=await fetch('/assets/native-extracted/runtime-game/S_00.eex');
-  if(!response.ok)throw new Error('Failed to load S_00.eex');
-  const result=await session!.runS00OpeningEvent(new Uint8Array(await response.arrayBuffer()));
+  if(requestedScenario===0){
+    const nativePartitions=await loadNativeSavePartitions(0);
+    session!.setNativeOccupancy(nativeReadBattleEPartition(nativePartitions.e).occupancy);
+  }
+  const response=await fetch(`/assets/native-extracted/runtime-game/S_${scenarioSuffix}.eex`);
+  if(!response.ok)throw new Error(`Failed to load S_${scenarioSuffix}.eex`);
+  const script=new Uint8Array(await response.arrayBuffer());
+  const result=requestedScenario===0
+    ?await session!.runS00OpeningEvent(script)
+    :await session!.runOpeningEvent(script,0,0);
   updateStatus();
   status.textContent=`原生单位 ${state.units.filter(unit=>!unit.hidden).length} / ${state.units.length}，脚本 ${result.completed?'完成':'中止'}`;
 }).catch(error=>{

@@ -10,6 +10,25 @@ test('new native port loads S00 from addressable actor memory',async({page})=>{
   await page.screenshot({path:'test-results/s00-native-port.png'});
 });
 
+test('scenario query launches S01 from its native snapshot and EEX opening',async({page})=>{
+  const errors:string[]=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.goto('/?scenario=1');
+  await expect(page.locator('#inspector h1')).toHaveText('S_01');
+  await expect(page.locator('#status')).toContainText('原生单位 23 / 29');
+  await expect.poll(async()=>{
+    const unsupported=await page.evaluate(()=>
+      (window as any).nativePort?.session?.lastUnsupported?.length??0
+    );
+    const next=page.locator('#dialogue-next');
+    if(!unsupported&&await next.isVisible())await next.click();
+    return unsupported>0;
+  },{timeout:30_000}).toBe(true);
+  expect(await page.evaluate(()=>(window as any).nativePort.session.lastUnsupported))
+    .toContain(68);
+  expect(errors).toEqual([]);
+});
+
 test('native movement path updates actor memory and step state',async({page})=>{
   await page.goto('/');
   await expect(page.locator('#status')).toContainText('原生单位 19 / 26');
