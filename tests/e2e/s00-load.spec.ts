@@ -77,6 +77,27 @@ test('S07 opening executes native choices, camera and terrain commands',async({p
   expect(unsupported).toEqual([]);
 });
 
+test('S57 opening runs through the same native scenario host',async({page})=>{
+  test.setTimeout(120_000);
+  await page.goto('/?scenario=57');
+  await expect(page.locator('#inspector h1')).toHaveText('S_57');
+  await expect(page.locator('#status')).toContainText('原生单位 16 / 34');
+  await expect.poll(async()=>{
+    const complete=await page.evaluate(()=>
+      Boolean((window as any).nativePort?.session?.openingComplete)
+    );
+    const choice=page.locator('#dialogue-choices button').first();
+    const next=page.locator('#dialogue-next');
+    if(!complete&&await choice.isVisible())await choice.click();
+    else if(!complete&&await next.isVisible())await next.click();
+    return complete;
+  },{timeout:90_000}).toBe(true);
+  expect(await page.evaluate(()=>({
+    mapId:(window as any).nativePort.state.mapId,
+    unsupported:(window as any).nativePort.session.lastUnsupported
+  }))).toEqual({mapId:57,unsupported:[]});
+});
+
 test('S01 defeat of all enemies executes the native victory branch',async({page})=>{
   test.setTimeout(120_000);
   await page.goto('/?scenario=1');

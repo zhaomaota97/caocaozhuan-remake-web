@@ -16,6 +16,8 @@ export function nullEexHost():EexEventHost{
     flashActor:async()=>{},showMessage:async()=>{},beginBattleTransition:async()=>{},
     acceptPreappliedScenarioSetup:()=>true,applyScenarioCommand:()=>true,
     setScenarioText:()=>{},setRenderMode:()=>{},fadeTransition:async()=>{},
+    choose:async()=>1,applyTerrainCommand:()=>{},applyCameraCommand:async()=>{},
+    applyTurnLimit:()=>true,playScriptSound:()=>true,applyRenderMode:()=>{},
     setScriptFlag:()=>{},wait:async()=>{}
   };
 }

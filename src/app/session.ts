@@ -27,6 +27,7 @@ import {nativeEexTurnPredicate,nativeEexUnitValuePredicate} from '../native/scri
 import type {NativeTerrainCommand} from '../native/script/terrainCommands';
 import type {NativeCameraRectangleCommand} from '../native/script/cameraCommands';
 import {nativeEexTurnLimitCommand} from '../native/script/turnLimitCommand';
+import {nativeEexRenderModeCommand} from '../native/script/renderModeCommand';
 import {
   nativeEexDefeatRegisterEquals,nativeEexDefeatSignal,nativeEexUnitCountPredicate,
   nativeEexUnitRelation,nativeEexVictoryRegisterEquals,nativeEexVictorySignal,
@@ -558,6 +559,7 @@ export class S00Session {
       applyScenarioCommand:()=>this.scenarioId!==0,
       setScenarioText:(text)=>{this.scenarioText=text;},
       setRenderMode:(mode)=>{this.renderMode=mode&0xffff;},
+      applyRenderMode:(mode)=>{this.renderMode=nativeEexRenderModeCommand(mode,this.renderMode);},
       fadeTransition:async()=>this.waitTicks(10),
       setScriptFlag:(index:number,value:number)=>{this.scriptFlags[index]=value;},
       wait:async(ticks:number)=>this.waitTicks(ticks)
