@@ -61,7 +61,7 @@ describe('native EEX container and command reader',()=>{
       moveActor:async(id,x,y)=>{events.push(`move:${id}:${x}:${y}`);},
       setTerrain:async(x,y,variant)=>{events.push(`terrain:${x}:${y}:${variant}`);},
       actorAction:async(id,action)=>{events.push(`action:${id}:${action}`);},
-      removeActor:async id=>{events.push(`remove:${id}`);},
+      flashActor:async id=>{events.push(`flash:${id}`);},
       showMessage:async text=>{events.push(`message:${text}`);},
       beginBattleTransition:async()=>{events.push('battle');},
       setScriptFlag:(index,value)=>{events.push(`flag:${index}:${value}`);},
@@ -77,6 +77,6 @@ describe('native EEX container and command reader',()=>{
       {offset:18,opcode:0,parameters:[]}
     ],host);
     expect(result).toEqual({unsupported:[],completed:true});
-    expect(events).toEqual(['show:32','wait:2','terrain:13:5:0','remove:146']);
+    expect(events).toEqual(['show:32','wait:2','terrain:13:5:0','flash:146']);
   });
 });

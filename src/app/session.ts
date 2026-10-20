@@ -198,11 +198,12 @@ export class S00Session {
         if(waitBefore)await this.waitTicks(8);
         if(waitAfter)await this.waitTicks(8);
       },
-      removeActor:async(unitId:number)=>{
+      flashActor:async(unitId:number)=>{
         const unit=this.unitByUnitId(unitId);
         if(!unit)return;
-        unit.hp=0;unit.hidden=true;
-        this.state.memory.writeU8(0x004b2c50+unit.slot*0x24+12,3);
+        // 0x416E17 toggles the battlefield overlay three times with two
+        // 10-tick waits per pass. It does not write actor HP or type.
+        await this.waitTicks(60);
         this.renderer.refresh();
       },
       showMessage:async(text:string)=>this.dialogue.show({text}),

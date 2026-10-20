@@ -9,7 +9,7 @@ export interface EexEventHost {
   moveActor(actorId:number,x:number,y:number,direction:number):Promise<void>;
   setTerrain(x:number,y:number,variant:number,modeA:number,modeB:number):Promise<void>;
   actorAction(actorId:number,action:number,waitBefore:boolean,waitAfter:boolean):Promise<void>;
-  removeActor(unitId:number):Promise<void>;
+  flashActor(unitId:number):Promise<void>;
   showMessage(text:string):Promise<void>;
   beginBattleTransition():Promise<void>;
   setScriptFlag(index:number,value:number):void;
@@ -82,7 +82,7 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
         Number(command.parameters[0]?.value),Number(command.parameters[1]?.value),
         Number(command.parameters[2]?.value)===1,Number(command.parameters[3]?.value)===1
       );break;
-      case 92:await host.removeActor(Number(command.parameters[0]?.value));break;
+      case 92:await host.flashActor(Number(command.parameters[0]?.value));break;
       default:unsupported.push(command.opcode);
     }
   }
