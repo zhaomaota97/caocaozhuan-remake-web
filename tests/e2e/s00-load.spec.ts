@@ -68,8 +68,9 @@ test('S01 defeat of all enemies executes the native victory branch',async({page}
   ).toBe(true);
   expect(await page.evaluate(()=>({
     result:(window as any).nativePort.session.battleResult,
-    unsupported:(window as any).nativePort.session.lastUnsupported
-  }))).toEqual({result:'victory',unsupported:[]});
+    unsupported:(window as any).nativePort.session.lastUnsupported,
+    turnEventFlag:(window as any).nativePort.session.scriptFlags[11]
+  }))).toEqual({result:'victory',unsupported:[],turnEventFlag:1});
 });
 
 test('S01 Cao Cao death executes the scenario-object defeat branch',async({page})=>{

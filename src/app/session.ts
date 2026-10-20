@@ -59,7 +59,9 @@ export class S00Session {
   scenarioText='';
   renderMode=0;
   readonly preexecutedSetupCommands:number[]=[];
+  readonly scenarioEventUnsupported:number[]=[];
   private scenarioLookup:NativeScenarioLookup={};
+  private readonly executedScenarioBranches=new Set<number>();
   readonly inventory=new Map<number,number>();
   lastUnsupported:number[]=[];
   private battleScript?:Uint8Array;
@@ -280,6 +282,8 @@ export class S00Session {
       if(this.battleEnded)return true;
       await this.runAiSide('enemy');
       if(this.battleEnded)return true;
+      if(this.scenarioId!==0&&await this.runScenarioTurnEvents())return true;
+      if(this.scenarioId!==0&&await this.runScenarioEndSignals())return true;
       this.currentTurn++;
       if(this.scenarioId===0&&this.currentTurn===1&&this.scriptFlags[12]!==1){
         const branch=parseEexBranches(this.battleScript!).find(row=>row.segment===1&&row.branch===2);
@@ -287,7 +291,6 @@ export class S00Session {
         const result=await runEexProgram(parseEexBranchProgram(this.battleScript!,branch).body,this.eexEventHost());
         this.lastUnsupported=result.unsupported;
       }
-      if(this.scenarioId!==0&&await this.runScenarioEndSignals())return true;
       for(const unit of this.state.units){
         if(unit.hp<=0)continue;
         unit.acted=false;
@@ -679,6 +682,37 @@ export class S00Session {
         this.onChange();
         return true;
       }
+    }
+    return false;
+  }
+
+  private async runScenarioTurnEvents(){
+    const config=readNativeScenarioConfig(this.battleScript!);
+    const signalBranches=new Set([
+      ...config.victorySignalBranches,...config.defeatSignalBranches
+    ]);
+    const branches=parseEexBranches(this.battleScript!)
+      .filter(row=>row.segment===1&&!signalBranches.has(row.branch));
+    const host=this.eexEventHost();
+    for(const branch of branches){
+      if(this.executedScenarioBranches.has(branch.branch))continue;
+      const program=parseEexBranchProgram(this.battleScript!,branch);
+      let supported=true,matched=true;
+      for(const predicate of program.predicates){
+        if(predicate.opcode===0)continue;
+        try{
+          if(!host.evaluate(predicate)){matched=false;break;}
+        }catch{
+          this.scenarioEventUnsupported.push(predicate.opcode);
+          supported=false;
+          break;
+        }
+      }
+      if(!supported||!matched)continue;
+      this.executedScenarioBranches.add(branch.branch);
+      const execution=await runEexProgram(program.body,host);
+      this.lastUnsupported.push(...execution.unsupported);
+      if(this.battleEnded)return true;
     }
     return false;
   }
