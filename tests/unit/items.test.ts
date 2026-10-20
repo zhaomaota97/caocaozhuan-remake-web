@@ -1,10 +1,25 @@
 import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
 import {decrementNativeConsumable,grantNativeConsumable,nativeConsumableCount,nativeItemResale,nativeItemRestoreAmount,nativeItemRestoreWriteback,nativeManualItemEligible,nativeManualRestoreDispatch,nativeStatFruitWriteback,nativeStatusItemWriteback} from '../../src/native/functions/items';
+import {nativeEffectClassGroup,nativeEffectTargetKind} from '../../src/native/functions/effects';
 
 const read=(path:string)=>JSON.parse(readFileSync(path,'utf8'));
 
 describe('native consumables',()=>{
+  it('maps effect class and target-kind boundaries',()=>{
+    expect(nativeEffectClassGroup(0x26)).toBe(0);
+    expect(nativeEffectClassGroup(0x27)).toBe(1);
+    expect(nativeEffectClassGroup(0x3f)).toBe(1);
+    expect(nativeEffectClassGroup(0x40)).toBe(0);
+    expect(nativeEffectClassGroup(0x43)).toBe(0);
+    expect(nativeEffectClassGroup(0x44)).toBe(1);
+    expect(nativeEffectTargetKind(0,0)).toBe(0);
+    expect(nativeEffectTargetKind(0x26,1)).toBe(1);
+    expect(nativeEffectTargetKind(0x27,1)).toBe(2);
+    expect(nativeEffectTargetKind(0x39,1)).toBe(2);
+    expect(nativeEffectTargetKind(0x3a,1)).toBe(1);
+  });
+
   it('matches 1280 inventory query/decrement and 918 grant boundaries',()=>{
     const inventory=read('docs/reverse-engineering/native-consumable-inventory.json');
     for(const row of inventory.rows){
