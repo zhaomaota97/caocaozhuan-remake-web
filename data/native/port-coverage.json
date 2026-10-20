@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 104,
+  "portedCount": 106,
   "entries": [
     {
       "address": "0x0040379b",
@@ -181,6 +181,11 @@
       "address": "0x00416c97",
       "file": "src/native/script/handlers.ts",
       "name": "FUN_00416c97"
+    },
+    {
+      "address": "0x00416cbb",
+      "file": "src/native/script/cameraCommands.ts",
+      "name": "FUN_00416cbb"
     },
     {
       "address": "0x004183f7",
@@ -491,6 +496,11 @@
       "address": "0x004567c1",
       "file": "src/native/script/terrainCommands.ts",
       "name": "FUN_004567c1"
+    },
+    {
+      "address": "0x0045a0ce",
+      "file": "src/native/script/cameraCommands.ts",
+      "name": "FUN_0045a0ce"
     },
     {
       "address": "0x0045a80f",

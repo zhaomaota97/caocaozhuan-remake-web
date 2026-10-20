@@ -13,6 +13,9 @@ import {
 import {
   nativeEexTerrainCommand,type NativeTerrainCommand
 } from './terrainCommands';
+import {
+  nativeEexCameraCommand,type NativeCameraRectangleCommand
+} from './cameraCommands';
 
 export interface EexEventHost {
   evaluate(condition:EexCommand):boolean;
@@ -40,6 +43,7 @@ export interface EexEventHost {
   moveActor(actorId:number,x:number,y:number,direction:number):Promise<void>;
   setTerrain(x:number,y:number,variant:number,modeA:number,modeB:number):Promise<void>;
   applyTerrainCommand?(command:NativeTerrainCommand):void;
+  applyCameraCommand?(command:NativeCameraRectangleCommand):Promise<void>;
   actorAction(actorId:number,action:number,waitBefore:boolean,waitAfter:boolean):Promise<void>;
   flashActor(unitId:number):Promise<void>;
   showMessage(text:string):Promise<void>;
@@ -293,6 +297,15 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
         else host.applyTerrainCommand(
           nativeEexTerrainCommand(command.parameters.map(parameter=>Number(parameter.value)))
         );
+        break;
+      }
+      case 91:{
+        const size=host.mapSize();
+        const camera=nativeEexCameraCommand(
+          command.parameters.map(parameter=>Number(parameter.value)),size.width,size.height
+        );
+        if(!camera||!host.applyCameraCommand)unsupported.push(command.opcode);
+        else await host.applyCameraCommand(camera);
         break;
       }
       case 77:{

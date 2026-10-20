@@ -55,6 +55,32 @@ test('S02 launches through the same native scenario host',async({page})=>{
   }))).toEqual({mapId:2,unsupported:[]});
 });
 
+test('S07 opening executes native choices, camera and terrain commands',async({page})=>{
+  test.setTimeout(120_000);
+  await page.goto('/?scenario=7');
+  await expect(page.locator('#inspector h1')).toHaveText('S_07');
+  await expect(page.locator('#status')).toContainText('原生单位 19 / 35');
+  await expect.poll(async()=>{
+    const complete=await page.evaluate(()=>
+      Boolean((window as any).nativePort?.session?.openingComplete)
+    );
+    const choice=page.locator('#dialogue-choices button').first();
+    const next=page.locator('#dialogue-next');
+    if(!complete&&await choice.isVisible())await choice.click();
+    else if(!complete&&await next.isVisible())await next.click();
+    return complete;
+  },{timeout:90_000}).toBe(true);
+  expect(await page.evaluate(()=>(window as any).nativePort.state.mapId)).toBe(7);
+  const unsupported=await page.evaluate(()=>
+    (window as any).nativePort.session.lastUnsupported
+  );
+  expect(unsupported).not.toContain(18);
+  expect(unsupported).not.toContain(88);
+  expect(unsupported).not.toContain(91);
+  expect(unsupported).toContain(50);
+  expect(unsupported).toContain(77);
+});
+
 test('S01 defeat of all enemies executes the native victory branch',async({page})=>{
   test.setTimeout(120_000);
   await page.goto('/?scenario=1');

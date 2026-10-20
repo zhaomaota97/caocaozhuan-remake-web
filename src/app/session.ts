@@ -23,6 +23,7 @@ import {runEexProgram,type EexEventHost} from '../native/script/runner';
 import {nativeActorEffectWrite,nativeEexCondition3,type NativeEexActor} from '../native/script/handlers';
 import {nativeEexTurnPredicate,nativeEexUnitValuePredicate} from '../native/script/predicates';
 import type {NativeTerrainCommand} from '../native/script/terrainCommands';
+import type {NativeCameraRectangleCommand} from '../native/script/cameraCommands';
 import {
   nativeEexDefeatRegisterEquals,nativeEexDefeatSignal,nativeEexUnitCountPredicate,
   nativeEexUnitRelation,nativeEexVictoryRegisterEquals,nativeEexVictorySignal,
@@ -520,6 +521,10 @@ export class S00Session {
           this.state.terrainOverlay.delete(index);
         }
         this.renderer.refresh();
+      },
+      applyCameraCommand:async(command:NativeCameraRectangleCommand)=>{
+        await this.renderer.focusCell(command.centerX,command.centerY);
+        await this.waitTicks(60);
       },
       actorAction:async(_unitId:number,_action:number,waitBefore:boolean,waitAfter:boolean)=>{
         if(waitBefore)await this.waitTicks(8);
