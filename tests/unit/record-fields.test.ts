@@ -1,0 +1,136 @@
+import {describe,expect,it} from 'vitest';
+import * as fields from '../../src/native/functions/recordFields';
+import type {NativeRecord} from '../../src/native/functions/recordFields';
+
+type ByteGetter=(record:NativeRecord)=>number;
+type WordGetter=(record:NativeRecord)=>number;
+type DwordGetter=(record:NativeRecord)=>number;
+
+const byteGetters:[ByteGetter,number][]=[
+  [fields.nativeActorByte2c,0x2c],[fields.nativeActorByte2d,0x2d],
+  [fields.nativeCharacterByte14,0x14],[fields.nativeCharacterByte11,0x11],
+  [fields.nativeCharacterByte06,0x06],[fields.nativeConfigByte26,0x26],
+  [fields.nativeConfigByte12,0x12],[fields.nativeCharacterByte2a,0x2a],
+  [fields.nativeCharacterByte07,0x07],[fields.nativeConfigByte04,0x04],
+  [fields.nativeConfigByte05,0x05],[fields.nativeConfigByte08,0x08],
+  [fields.nativeConfigByte10,0x10],[fields.nativeMenuByte15,0x15],
+  [fields.nativeMenuByte16,0x16],[fields.nativeMenuByte17,0x17],
+  [fields.nativeMenuByte18,0x18],[fields.nativeMenuByte19,0x19],
+  [fields.nativeMenuByte1a,0x1a],[fields.nativeMenuByte1b,0x1b],
+  [fields.nativeMenuByte1c,0x1c],[fields.nativeMenuByte1e,0x1e],
+  [fields.nativeEffectByte1d,0x1d],[fields.nativeUiRecordByte02,2],
+  [fields.nativeUnitByte27,0x27],[fields.nativeUnitByte29,0x29],
+  [fields.nativeBattleByte0f,0x0f],[fields.nativeSceneByte01,1],
+  [fields.nativeSceneByte28,0x28],[fields.nativeUiRecordByte09,9]
+];
+
+const wordGetters:[WordGetter,number][]=[
+  [fields.nativeCharacterWord28,0x28],[fields.nativeCharacterWord30,0x30],
+  [fields.nativeUiWord00,0],[fields.nativeUiWord02,2],
+  [fields.nativeUiWord04,4],[fields.nativeUiWord3a,0x3a],
+  [fields.nativeUiWord0a,0x0a],[fields.nativeUiWord0c,0x0c],
+  [fields.nativeUiWord26,0x26],[fields.nativeUiWord06,6],
+  [fields.nativeUiWord08,8],[fields.nativeUiWord2e,0x2e],
+  [fields.nativeUiWord3c,0x3c],[fields.nativeUiWord0e,0x0e],
+  [fields.nativeUiWord2c,0x2c]
+];
+
+const dwordGetters:[DwordGetter,number][]=[
+  [fields.nativeConfigDword0c,0x0c],[fields.nativeInterpreterDword28,0x28],
+  [fields.nativeInterpreterDword2c,0x2c],[fields.nativeInterpreterDword24,0x24],
+  [fields.nativeCharacterDword04,4],[fields.nativeEffectDword18,0x18],
+  [fields.nativeEffectDword1c,0x1c],[fields.nativeEffectDword0c,0x0c],
+  [fields.nativeSceneDword08,8],[fields.nativeDialogDword3c,0x3c],
+  [fields.nativeDialogDword40,0x40],[fields.nativeDialogDword50,0x50],
+  [fields.nativeDialogDword04,4],[fields.nativeDialogDword08,8],
+  [fields.nativeDialogDword0c,0x0c],[fields.nativeDialogDword10,0x10],
+  [fields.nativeDialogDword14,0x14],[fields.nativeDialogDword18,0x18],
+  [fields.nativeDialogDword1c,0x1c],[fields.nativeDialogDword20,0x20],
+  [fields.nativeDialogDword24,0x24],[fields.nativeDialogDword28,0x28],
+  [fields.nativeDialogDword2c,0x2c],[fields.nativeDialogDword30,0x30],
+  [fields.nativeDialogDword34,0x34],[fields.nativeDialogDword38,0x38],
+  [fields.nativeConfigDword10c,0x10c]
+];
+
+function record():NativeRecord{
+  return {bytes:new Uint8Array(0x110)};
+}
+
+describe('direct native record field ports',()=>{
+  it('reads every registered byte, word, and dword offset',()=>{
+    const value=record();
+    for(const [read,offset] of byteGetters){
+      value.bytes[offset]=(offset+0x31)&255;
+      expect(read(value),`byte +0x${offset.toString(16)}`).toBe((offset+0x31)&255);
+    }
+    for(const [read,offset] of wordGetters){
+      value.bytes[offset]=0x34;value.bytes[offset+1]=0x12;
+      expect(read(value),`word +0x${offset.toString(16)}`).toBe(0x1234);
+    }
+    for(const [read,offset] of dwordGetters){
+      value.bytes.set([0x78,0x56,0x34,0x12],offset);
+      expect(read(value),`dword +0x${offset.toString(16)}`).toBe(0x12345678);
+    }
+  });
+
+  it('writes the native fixed-offset fields',()=>{
+    const value=record();
+    expect(fields.nativeUnitSetByte0f(value,0x123)).toBe(0x23);
+    expect(fields.nativeConfigSetByte00(value,0x45)).toBe(0x45);
+    expect(fields.nativeConfigSetByte01(value,0x67)).toBe(0x67);
+    expect(fields.nativeConfigSetByte2a(value,0x89)).toBe(0x89);
+    expect(fields.nativeConfigSetByte2b(value,0xab)).toBe(0xab);
+    expect(fields.nativeConfigSetByte2c(value,0xcd)).toBe(0xcd);
+    expect(Array.from(value.bytes.slice(0,2))).toEqual([0x45,0x67]);
+    expect(Array.from(value.bytes.slice(0x0f,0x10))).toEqual([0x23]);
+    expect(Array.from(value.bytes.slice(0x2a,0x2d))).toEqual([0x89,0xab,0xcd]);
+  });
+
+  it('preserves masks, predicates, and fixed arithmetic',()=>{
+    expect(fields.nativeUnitClearSelectorBits(0xffffffff)).toBe(0xffff0fff);
+    expect(fields.nativeRosterIdentityMask(0xffff)).toBe(0x0fff);
+    expect(fields.nativeRosterHighSelectorMask(0xffff)).toBe(0xf000);
+    expect([2,3,4,5].map(fields.nativeCategory3To4)).toEqual([false,true,true,false]);
+    expect([6,7,10,11,13,14].map(fields.nativeActionKey7To10Or13))
+      .toEqual([false,true,true,false,true,false]);
+    expect([0x26,0x27,0x2b,0x2c].map(fields.nativeCategory27To2b))
+      .toEqual([false,true,true,false]);
+    expect([0x2b,0x2c,0x2d,0x2e].map(fields.nativeCategory2cTo2d))
+      .toEqual([false,true,true,false]);
+    expect([0x26,0x27,0x39,0x3a].map(fields.nativeBattleCategory))
+      .toEqual([2,3,3,2]);
+    expect(fields.nativeRoundUpMultiple(4,9)).toBe(12);
+    expect(fields.nativeRoundUpMultiple(4,12)).toBe(12);
+  });
+
+  it('preserves native bit, timer, cursor, and copy side effects',()=>{
+    const value=record();
+    value.bytes[5]=7;
+    expect(fields.nativeIncrementActorByte05(value)).toBe(0);
+    value.bytes[0x0d]=0xff;fields.nativeClearActorFlag0d(value,0x81);
+    expect(value.bytes[0x0d]).toBe(0x7e);
+    value.bytes[0x1e]=0xff;fields.nativeClearStatusMask1e(value,0x12);
+    expect(value.bytes[0x1e]).toBe(0xed);
+    fields.nativeSetConfigBit10(value,3);
+    expect(value.bytes[0x10]).toBe(8);
+    fields.nativeClearConfigBit10(value,3);
+    expect(value.bytes[0x10]).toBe(0);
+    value.bytes[0x78]=5;fields.nativeClearUiByte78(value);
+    value.bytes[0x6c]=0;value.bytes[0x6d]=0;
+    fields.nativeInitDialogByte6c(value);fields.nativeInitDialogByte6d(value);
+    expect([value.bytes[0x78],value.bytes[0x6c],value.bytes[0x6d]]).toEqual([0,0xff,0xff]);
+    value.bytes.set([0x78,0x56,0x34,0x12],0x14);fields.nativeClearDword14(value);
+    expect([...value.bytes.slice(0x14,0x18)]).toEqual([0,0,0,0]);
+    value.bytes.set([1,0,0,0],4);value.bytes.set([2,0,0,0],8);
+    fields.nativeCopyDialogPosition(value);
+    expect([...value.bytes.slice(0x48,0x4c)]).toEqual([1,0,0,0]);
+    expect([...value.bytes.slice(0x4c,0x50)]).toEqual([2,0,0,0]);
+    value.bytes.set([3,0,0,0],0x2c);
+    expect(fields.nativeDecrementTimer2c(value)).toBe(2);
+    expect(fields.nativeDecrementTimer2c(value)).toBe(1);
+    value.bytes.set([1,0,0,0],8);value.bytes.set([2,0,0,0],0x0c);
+    fields.nativeAddCursorDelta(value,-1);
+    expect(fields.nativeSceneDword08(value)).toBe(0);
+    expect(fields.nativeConfigDword0c(value)).toBe(1);
+  });
+});

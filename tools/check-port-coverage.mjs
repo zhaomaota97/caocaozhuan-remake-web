@@ -15,8 +15,14 @@ function files(dir){
 const found=new Map();
 for(const file of files(join(root,'src/native'))){
   const text=readFileSync(file,'utf8');
-  for(const match of text.matchAll(/address\s*:\s*['"]0x([0-9a-fA-F]{8})['"]/g)){
-    const address=`0x${match[1].toLowerCase()}`;
+  const addresses=[
+    ...[...text.matchAll(/address\s*:\s*['"]0x([0-9a-fA-F]{8})['"]/g)]
+      .map(match=>match[1]),
+    ...[...text.matchAll(/\b(?:byteGetter|wordGetter|dwordGetter|byteSetter)\(\s*['"]0x([0-9a-fA-F]{8})['"]/g)]
+      .map(match=>match[1])
+  ];
+  for(const match of addresses){
+    const address=`0x${match.toLowerCase()}`;
     if(!known.has(address))throw new Error(`Unknown native address ${address} in ${file}`);
     if(found.has(address))throw new Error(`Duplicate port for ${address}: ${found.get(address)} and ${file}`);
     found.set(address,file.slice(root.length+1).replaceAll('\\','/'));
