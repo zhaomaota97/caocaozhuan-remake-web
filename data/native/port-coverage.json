@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 55,
+  "portedCount": 57,
   "entries": [
     {
       "address": "0x0040379b",
@@ -246,6 +246,16 @@
       "address": "0x0044201b",
       "file": "src/native/functions/movement.ts",
       "name": "FUN_0044201b"
+    },
+    {
+      "address": "0x0044f384",
+      "file": "src/native/save/battleSave.ts",
+      "name": "FUN_0044f384"
+    },
+    {
+      "address": "0x0044f5be",
+      "file": "src/native/save/battleSave.ts",
+      "name": "FUN_0044f5be"
     },
     {
       "address": "0x00454b7e",

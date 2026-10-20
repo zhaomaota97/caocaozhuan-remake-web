@@ -309,13 +309,17 @@ test('browser save and load rewrite the native S-partition actor fields',async({
     const port=(window as any).nativePort;
     const unit=port.state.units.find((row:any)=>row.slot===0);
     const bundle=JSON.parse(localStorage.getItem('native-port:Sv00')!);
+    const eBytes=Uint8Array.from(atob(bundle.e),char=>char.charCodeAt(0));
+    const eActor=port.saveTools.nativeReadBattleEPartition(eBytes).actors[0];
     return {
       hp:unit.hp,mp:unit.mp,x:unit.x,y:unit.y,state:unit.nativeSaveStateByte,
+      eActor:{hp:eActor.hp,mp:eActor.mp,x:eActor.x,y:eActor.y,state:eActor.stateByte},
       lengths:[atob(bundle.s).length,atob(bundle.d).length,atob(bundle.e).length]
     };
   });
   expect(result).toEqual({
-    hp:77,mp:13,x:10,y:6,state:0x31,lengths:[5891,21724,10330]
+    hp:77,mp:13,x:10,y:6,state:0x31,
+    eActor:{hp:77,mp:13,x:10,y:6,state:0x31},lengths:[5891,21724,10330]
   });
 });
 

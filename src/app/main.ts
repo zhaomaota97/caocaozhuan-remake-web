@@ -5,6 +5,10 @@ import {nativeFunctions} from '../native/registry';
 import {loadS00State,type S00UnitView} from '../native/state/s00';
 import {S00Session} from './session';
 import {DialogueHost} from '../host/dialogue';
+import {
+  nativeReadBattleEPartition,nativeReadBattleSave,
+  nativeWriteBattleEPartition,nativeWriteBattleSave
+} from '../native/save/battleSave';
 
 const canvas=document.querySelector<HTMLCanvasElement>('#battle');
 const status=document.querySelector<HTMLElement>('#status');
@@ -105,8 +109,9 @@ saveBattle.addEventListener('click',async()=>{
   try{
     const base=await loadNativeSavePartitions();
     const saved=session!.patchNativeBattleSave(base.s);
+    const savedE=nativeWriteBattleEPartition(base.e,session!.battleSavePatches());
     localStorage.setItem('native-port:Sv00',JSON.stringify({
-      s:bytesToBase64(saved),d:bytesToBase64(base.d),e:bytesToBase64(base.e)
+      s:bytesToBase64(saved),d:bytesToBase64(base.d),e:bytesToBase64(savedE)
     }));
     details.textContent='保存完成。演员字段已写入原生 Sv00 S 分区。';
   }catch(error){details.textContent=String(error);}
@@ -152,7 +157,10 @@ endTurn.addEventListener('click',async()=>{
   refreshActionMenu();
 });
 
-Object.assign(window,{nativePort:{state,session,renderer,nativeFunctions}});
+Object.assign(window,{nativePort:{
+  state,session,renderer,nativeFunctions,
+  saveTools:{nativeReadBattleEPartition,nativeReadBattleSave,nativeWriteBattleEPartition,nativeWriteBattleSave}
+}});
 
 void renderer.load().then(async()=>{
   await audio.prepare([23,24,25,26,27,28,29]);

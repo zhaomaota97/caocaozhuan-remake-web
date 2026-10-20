@@ -5,7 +5,9 @@ import {nativeMovementFrames,nativeMovementType} from '../../src/native/function
 import {NativeSoundState,nativeMovementSound,type NativeSoundHost} from '../../src/native/functions/sound';
 import {
   NATIVE_BATTLE_SAVE_ACTOR_COUNT,NATIVE_BATTLE_SAVE_ACTOR_OFFSET,
-  NATIVE_BATTLE_SAVE_SIZE,nativeReadBattleSave,nativeWriteBattleSave
+  NATIVE_BATTLE_SAVE_SIZE,nativeReadBattleSave,nativeWriteBattleSave,
+  NATIVE_E_PARTITION_SIZE,NATIVE_E_BATTLE_ACTOR_OFFSET,
+  nativeReadBattleEPartition,nativeWriteBattleEPartition
 } from '../../src/native/save/battleSave';
 
 describe('direct native function ports',()=>{
@@ -81,6 +83,26 @@ describe('direct native function ports',()=>{
     expect(actor).toMatchObject({hp:17,mp:9,x:4,y:6,stateByte:0xa5});
     const untouched=NATIVE_BATTLE_SAVE_ACTOR_OFFSET+26;
     expect(Buffer.from(output.subarray(untouched))).toEqual(source.subarray(untouched));
+  });
+
+  it('round-trips and patches every native E-partition battle bridge',()=>{
+    for(let slot=0;slot<10;slot++){
+      const source=readFileSync(
+        `public/assets/native-extracted/runtime-game/Sv${String(slot).padStart(2,'0')}e.e5s`
+      );
+      expect(source).toHaveLength(NATIVE_E_PARTITION_SIZE);
+      const partition=nativeReadBattleEPartition(source);
+      expect(partition.state).toHaveLength(1266);
+      expect(partition.actors).toHaveLength(115);
+      expect(partition.occupancy).toHaveLength(0x640);
+      expect(Buffer.from(nativeWriteBattleEPartition(source,[]))).toEqual(source);
+    }
+    const source=readFileSync('public/assets/native-extracted/runtime-game/Sv00e.e5s');
+    const patched=nativeWriteBattleEPartition(source,[{slot:0,hp:31,mp:7,x:3,y:9,stateByte:0x24}]);
+    expect(nativeReadBattleEPartition(patched).actors[0])
+      .toMatchObject({hp:31,mp:7,x:3,y:9,stateByte:0x24});
+    expect(Buffer.from(patched.subarray(0,NATIVE_E_BATTLE_ACTOR_OFFSET)))
+      .toEqual(source.subarray(0,NATIVE_E_BATTLE_ACTOR_OFFSET));
   });
 });
 
