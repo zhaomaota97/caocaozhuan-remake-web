@@ -98,6 +98,54 @@ test('S57 opening runs through the same native scenario host',async({page})=>{
   }))).toEqual({mapId:57,unsupported:[]});
 });
 
+test('S13 opening executes the native duel presentation sequence',async({page})=>{
+  test.setTimeout(180_000);
+  await page.goto('/?scenario=13');
+  await expect(page.locator('#inspector h1')).toHaveText('S_13');
+  await expect(page.locator('#status')).toContainText('原生单位 28 / 32');
+  await page.evaluate(()=>{
+    (window as any).__dialogueTimer=setInterval(()=>{
+      const choice=document.querySelector<HTMLButtonElement>('#dialogue-choices button');
+      const next=document.querySelector<HTMLButtonElement>('#dialogue-next');
+      const root=document.querySelector<HTMLElement>('#dialogue');
+      if(root&&!root.hidden&&choice)choice.click();
+      else if(next&&root&&!root.hidden)next.click();
+    },30);
+  });
+  await expect.poll(
+    ()=>page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete)),
+    {timeout:150_000}
+  ).toBe(true);
+  expect(await page.evaluate(()=>({
+    mapId:(window as any).nativePort.state.mapId,
+    unsupported:(window as any).nativePort.session.lastUnsupported
+  }))).toEqual({mapId:13,unsupported:[]});
+});
+
+test('S36 opening executes native text and effect commands',async({page})=>{
+  test.setTimeout(180_000);
+  await page.goto('/?scenario=36');
+  await expect(page.locator('#inspector h1')).toHaveText('S_36');
+  await expect(page.locator('#status')).toContainText('原生单位 36 / 39');
+  await page.evaluate(()=>{
+    (window as any).__dialogueTimer=setInterval(()=>{
+      const choice=document.querySelector<HTMLButtonElement>('#dialogue-choices button');
+      const next=document.querySelector<HTMLButtonElement>('#dialogue-next');
+      const root=document.querySelector<HTMLElement>('#dialogue');
+      if(root&&!root.hidden&&choice)choice.click();
+      else if(next&&root&&!root.hidden)next.click();
+    },30);
+  });
+  await expect.poll(
+    ()=>page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete)),
+    {timeout:150_000}
+  ).toBe(true);
+  expect(await page.evaluate(()=>({
+    mapId:(window as any).nativePort.state.mapId,
+    unsupported:(window as any).nativePort.session.lastUnsupported
+  }))).toEqual({mapId:36,unsupported:[]});
+});
+
 test('S01 defeat of all enemies executes the native victory branch',async({page})=>{
   test.setTimeout(120_000);
   await page.goto('/?scenario=1');

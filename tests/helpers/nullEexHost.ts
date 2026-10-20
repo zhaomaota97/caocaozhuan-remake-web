@@ -4,6 +4,7 @@ export function nullEexHost():EexEventHost{
   return {
     evaluate:()=>true,
     actorIdAtSlot:slot=>slot+100,
+    actorStatusClassAtSlot:()=>3,
     actorsForEex:()=>[],
     currentActorSlot:()=>0,
     mapSize:()=>({width:32,height:32}),
@@ -18,6 +19,8 @@ export function nullEexHost():EexEventHost{
     setScenarioText:()=>{},setRenderMode:()=>{},fadeTransition:async()=>{},
     choose:async()=>1,applyTerrainCommand:()=>{},applyCameraCommand:async()=>{},
     applyTurnLimit:()=>true,playScriptSound:()=>true,applyRenderMode:()=>{},
+    applyScenarioConfigCommand:()=>true,
+    duelCommand:async()=>{},
     setScriptFlag:()=>{},wait:async()=>{}
   };
 }

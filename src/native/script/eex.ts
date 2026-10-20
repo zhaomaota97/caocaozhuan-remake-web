@@ -218,6 +218,34 @@ export function parseEexPredicates(data:Uint8Array,branch:EexBranch,limit=1000):
 
 export function decodeEexText(value:number|Uint8Array):string{
   if(typeof value==='number')return '';
-  return new TextDecoder('gbk').decode(value);
+  return new TextDecoder('gbk').decode(nativeCopyEexText(value));
 }
+
+/**
+ * Original 0x4179A5: copies a NUL-terminated native text run and stops at the
+ * control boundary `\n&`. Character bytes are left untouched for the host's
+ * GBK decoder.
+ */
+export const nativeCopyEexText=defineNativeFunction(
+  {
+    address:'0x004179A5',
+    name:'FUN_004179a5',
+    evidence:'docs/native-main/pseudocode/004179a5.c'
+  },
+  (value:Uint8Array):Uint8Array=>{
+    const output:number[]=[];
+    let cursor=0;
+    while(cursor<value.length&&value[cursor]!==0){
+      if(value[cursor]<0x20){
+        if(value[cursor]===0x0a&&value[cursor+1]===0x26)break;
+        output.push(value[cursor++]);
+      }else{
+        output.push(value[cursor]);
+        if(cursor+1<value.length)output.push(value[cursor+1]);
+        cursor+=2;
+      }
+    }
+    return Uint8Array.from(output);
+  }
+);
 

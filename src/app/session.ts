@@ -28,6 +28,10 @@ import type {NativeTerrainCommand} from '../native/script/terrainCommands';
 import type {NativeCameraRectangleCommand} from '../native/script/cameraCommands';
 import {nativeEexTurnLimitCommand} from '../native/script/turnLimitCommand';
 import {nativeEexRenderModeCommand} from '../native/script/renderModeCommand';
+import type {NativeDuelCommand} from '../native/script/duelHandlers';
+import {
+  nativeEexScenarioConfigCommand,type NativeConfigState
+} from '../native/script/scenarioConfigCommand';
 import {
   nativeEexDefeatRegisterEquals,nativeEexDefeatSignal,nativeEexUnitCountPredicate,
   nativeEexUnitRelation,nativeEexVictoryRegisterEquals,nativeEexVictorySignal,
@@ -64,6 +68,8 @@ export class S00Session {
   battleState=0;
   battleResult?:'victory'|'defeat';
   money=0;
+  private nativeConfigByte6=0;
+  private nativeConfigByte12=0;
   scenarioText='';
   renderMode=0;
   readonly preexecutedSetupCommands:number[]=[];
@@ -71,6 +77,7 @@ export class S00Session {
   private scenarioLookup:NativeScenarioLookup={};
   private readonly executedScenarioBranches=new Set<number>();
   private lastEexChoice=0;
+  private duelPair:[number,number]=[0xffff,0xffff];
   readonly inventory=new Map<number,number>();
   lastUnsupported:number[]=[];
   private battleScript?:Uint8Array;
@@ -389,6 +396,10 @@ export class S00Session {
         throw new Error(`Unsupported EEX condition opcode ${condition.opcode} at 0x${condition.offset.toString(16)}`);
       },
       actorIdAtSlot:(slot:number)=>this.state.units.find(unit=>unit.slot===slot)?.unitId,
+      actorStatusClassAtSlot:(slot:number)=>{
+        if(slot<0||slot>=15)return undefined;
+        return this.state.memory.readU8(0x004b2c50+slot*0x24+0x0c);
+      },
       actorsForEex:()=>this.state.units.filter(unit=>!unit.hidden&&unit.hp>0).map(unit=>this.eexActor(unit)),
       currentActorSlot:()=>this.selected?.slot??0,
       mapSize:()=>({width:this.state.width,height:this.state.height}),
@@ -560,6 +571,36 @@ export class S00Session {
       setScenarioText:(text)=>{this.scenarioText=text;},
       setRenderMode:(mode)=>{this.renderMode=mode&0xffff;},
       applyRenderMode:(mode)=>{this.renderMode=nativeEexRenderModeCommand(mode,this.renderMode);},
+      applyScenarioConfigCommand:(mode,operation,value)=>{
+        const initial:NativeConfigState={
+          money:this.money,byte6:this.nativeConfigByte6,byte12:this.nativeConfigByte12
+        };
+        const result=nativeEexScenarioConfigCommand(mode,operation,value,initial);
+        this.money=result.state.money;
+        this.nativeConfigByte6=result.state.byte6;
+        this.nativeConfigByte12=result.state.byte12;
+        this.onChange();
+        return true;
+      },
+      duelCommand:async(command:NativeDuelCommand)=>{
+        if(command.kind==='begin'){this.duelPair=[command.first,command.second];return;}
+        if(command.kind==='end'){this.duelPair=[0xffff,0xffff];return;}
+        if(command.kind==='select'||command.kind==='step'
+          ||command.kind==='pose'||command.kind==='control'){
+          await this.waitTicks(4);
+          return;
+        }
+        if(command.kind!=='line')return;
+        const unitId=command.pane===0?this.duelPair[0]:this.duelPair[1];
+        const unit=this.unitByUnitId(unitId);
+        const terminator=command.text.indexOf(0);
+        await this.dialogue.show({
+          speakerToken:unit?.name,
+          text:new TextDecoder('gbk').decode(
+            terminator<0?command.text:command.text.subarray(0,terminator)
+          )
+        });
+      },
       fadeTransition:async()=>this.waitTicks(10),
       setScriptFlag:(index:number,value:number)=>{this.scriptFlags[index]=value;},
       wait:async(ticks:number)=>this.waitTicks(ticks)

@@ -6,7 +6,7 @@ import {
   nativeEexBattleTextHandler,nativeEexFinishBattleHandler,nativeEexHealAllHandler,
   nativeEexDefeatStateHandler,nativeEexItemGrantHandler,
   nativeEexMapEffectHandler,nativeEexResetFieldHandler,nativeEexSingleEffectHandler,
-  nativeEexTerminateScriptHandler,nativeEexVictoryRewardHandler,
+  nativeEexTerminateScriptHandler,nativeEexTextMessageHandler,nativeEexVictoryRewardHandler,
   nativeSelectAreaEffectActors,
   type NativeEexActor,type NativeEexEffectAction
 } from './handlers';
@@ -18,10 +18,17 @@ import {
 } from './cameraCommands';
 import {nativeEexTurnLimitCommand} from './turnLimitCommand';
 import {nativeEexRenderModeCommand} from './renderModeCommand';
+import {
+  nativeDuelBegin,nativeDuelControl,nativeDuelEnd,nativeDuelFlush,nativeDuelLine,
+  nativeDuelPose,nativeDuelSelect,nativeDuelStep,nativeDuelText,
+  type NativeDuelCommand,type NativeDuelResult
+} from './duelHandlers';
+import {nativeEexActorMoveCommand} from './actorMoveCommand';
 
 export interface EexEventHost {
   evaluate(condition:EexCommand):boolean;
   actorIdAtSlot(slot:number):number|undefined;
+  actorStatusClassAtSlot?(slot:number):number|undefined;
   actorsForEex():NativeEexActor[];
   currentActorSlot():number;
   mapSize():{width:number;height:number};
@@ -49,6 +56,8 @@ export interface EexEventHost {
   applyTurnLimit?(mode:number,value:number):boolean;
   playScriptSound?(id:number,mode:number):boolean;
   applyRenderMode?(mode:number):void;
+  applyScenarioConfigCommand?(mode:number,operation:number,value:number):boolean;
+  duelCommand?(command:NativeDuelCommand):Promise<void>;
   actorAction(actorId:number,action:number,waitBefore:boolean,waitAfter:boolean):Promise<void>;
   flashActor(unitId:number):Promise<void>;
   showMessage(text:string):Promise<void>;
@@ -66,12 +75,21 @@ export interface EexRunResult {unsupported:number[];completed:boolean;}
 
 async function applyNativeEffect(action:NativeEexEffectAction,host:EexEventHost){
   if(action.kind==='single')host.applyEffect(action.actorId,action.effectKind,action.value);
+  else if(action.kind==='effects'){
+    for(const effect of action.effects)await applyNativeEffect(effect,host);
+  }
   else if(action.kind==='area'){
     const size=host.mapSize();
     for(const actor of nativeSelectAreaEffectActors(host.actorsForEex(),action.request,size.width,size.height)){
       host.applyEffect(actor.unitId,action.request.effectKind,action.request.value);
     }
   }
+}
+
+async function applyDuelResult(
+  result:NativeDuelResult,host:EexEventHost
+):Promise<void>{
+  if(result.status===1&&result.command&&host.duelCommand)await host.duelCommand(result.command);
 }
 
 type EexAppearanceAction={kind:'actor-id'|'actor-index'|'none';value:number};
@@ -268,6 +286,13 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
         if(target.kind!=='none')await host.moveActor(target.actorId,x,y,direction);
         break;
       }
+      case 58:{
+        const values=command.parameters.map(parameter=>Number(parameter.value));
+        if(!host.applyScenarioConfigCommand?.(values[0],values[1],values[2])){
+          unsupported.push(command.opcode);
+        }
+        break;
+      }
       case 61:{
         const values=command.parameters.map(parameter=>Number(parameter.value));
         const grant=nativeEexItemGrantHandler(
@@ -315,6 +340,24 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
         else await applyNativeEffect(action,host);
         break;
       }
+      case 85:{
+        const move=nativeEexActorMoveCommand(
+          Number(command.parameters[0]?.value??0),Number(command.parameters[1]?.value??0),
+          Number(command.parameters[2]?.value??0),Number(command.parameters[3]?.value??0),
+          Number(command.parameters[4]?.value??0),Number(command.parameters[5]?.value??0),
+          {
+            battleStateIsThree:host.evaluate({offset:command.offset,opcode:2,parameters:[]}),
+            actorIdAtSlot:slot=>host.actorIdAtSlot(slot),
+            statusClassAtSlot:slot=>host.actorStatusClassAtSlot?.(slot)
+          }
+        );
+        if(move.command){
+          await host.moveActor(
+            move.command.unitId,move.command.x,move.command.y,move.command.direction
+          );
+        }
+        break;
+      }
       case 88:{
         if(!host.applyTerrainCommand)unsupported.push(command.opcode);
         else host.applyTerrainCommand(
@@ -336,13 +379,75 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
         if(!host.applyTurnLimit?.(values[0],values[1]))unsupported.push(command.opcode);
         break;
       }
+      case 95:
+        if(host.duelCommand)await applyDuelResult(nativeDuelEnd(),host);
+        else unsupported.push(command.opcode);
+        break;
+      case 96:
+        if(!host.duelCommand)unsupported.push(command.opcode);
+        else await applyDuelResult(nativeDuelLine(
+          Number(command.parameters[0]?.value??0),command.parameters[1]?.value??0,
+          Number(command.parameters[2]?.value??0)
+        ),host);
+        break;
+      case 97:
+        if(host.duelCommand)await applyDuelResult(nativeDuelFlush(),host);
+        else unsupported.push(command.opcode);
+        break;
+      case 98:
+        if(host.duelCommand)await applyDuelResult(nativeDuelSelect(
+          Number(command.parameters[0]?.value??0)
+        ),host);
+        else unsupported.push(command.opcode);
+        break;
+      case 99:
+        if(!host.duelCommand)unsupported.push(command.opcode);
+        else await applyDuelResult(nativeDuelText(
+          Number(command.parameters[0]?.value??0),command.parameters[1]?.value??0,
+          Number(command.parameters[2]?.value??0)
+        ),host);
+        break;
+      case 100:
+        if(host.duelCommand)await applyDuelResult(nativeDuelStep(
+          Number(command.parameters[0]?.value??0),Number(command.parameters[1]?.value??0)
+        ),host);
+        else unsupported.push(command.opcode);
+        break;
+      case 101:
+        if(host.duelCommand)await applyDuelResult(nativeDuelPose(
+          Number(command.parameters[0]?.value??0),Number(command.parameters[1]?.value??0),
+          Number(command.parameters[2]?.value??0)
+        ),host);
+        else unsupported.push(command.opcode);
+        break;
+      case 102:
+        if(host.duelCommand)await applyDuelResult(nativeDuelControl(
+          Number(command.parameters[0]?.value??0),Number(command.parameters[1]?.value??0),
+          Number(command.parameters[2]?.value??0)
+        ),host);
+        else unsupported.push(command.opcode);
+        break;
+      case 104:
+        if(host.duelCommand){
+          const duel=nativeDuelBegin(
+            Number(command.parameters[0]?.value??0),Number(command.parameters[1]?.value??0)
+          );
+          await applyDuelResult(duel,host);
+        }else unsupported.push(command.opcode);
+        break;
+      case 105:{
+        const result=nativeEexTextMessageHandler(command.parameters[0]?.value??0);
+        if(result.status===1&&result.text)await host.showMessage(decodeEexText(result.text));
+        break;
+      }
       case 77:{
         const values=command.parameters.map(parameter=>Number(parameter.value));
         const action=nativeEexAreaEffectHandler(
           values[0],values[1],values[2],values[3],values[4],values[5],values[6],values[7],values[8],
           values[9],values[10],values[11],values[12],
           host.evaluate({offset:command.offset,opcode:2,parameters:[]}),
-          Array.from({length:15},(_,slot)=>host.actorIdAtSlot(slot)),host.currentActorSlot()
+          Array.from({length:15},(_,slot)=>host.actorIdAtSlot(slot)),host.currentActorSlot(),
+          slot=>host.actorStatusClassAtSlot?.(slot)
         );
         if(action.kind==='none')unsupported.push(command.opcode);
         else if(action.kind!=='noop'){

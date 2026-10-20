@@ -77,8 +77,13 @@ export interface NativeEexSingleEffect {kind:'single';actorId:number;effectKind:
 export interface NativeEexAreaEffect {kind:'area';request:NativeAreaEffectRequest;}
 export interface NativeEexNoopEffect {kind:'noop';}
 export interface NativeEexNoEffect {kind:'none';}
+export interface NativeEexEffectSequence {
+  kind:'effects';
+  effects:Array<NativeEexSingleEffect|NativeEexAreaEffect>;
+}
 export type NativeEexEffectAction=
-  NativeEexSingleEffect|NativeEexAreaEffect|NativeEexNoopEffect|NativeEexNoEffect;
+  NativeEexSingleEffect|NativeEexAreaEffect|NativeEexEffectSequence
+  |NativeEexNoopEffect|NativeEexNoEffect;
 
 /** Original 0x4146D4 opcode 78 control flow. */
 export const nativeEexSingleEffectHandler=defineNativeFunction(
@@ -112,28 +117,59 @@ export const nativeEexAreaEffectHandler=defineNativeFunction(
   },
   (
     modeValue:number,actorValue:number,
-    _parameter2:number,x0:number,y0:number,x1:number,y1:number,directionFilter:number,
+    parameter2:number,x0:number,y0:number,x1:number,y1:number,directionFilter:number,
     optionalEffect:number,_optionalKind:number,mainValue:number,effect7:number,effect8:number,
-    predicate:boolean,actorIdsBySlot:readonly (number|undefined)[],currentSlot:number
+    predicate:boolean,actorIdsBySlot:readonly (number|undefined)[],currentSlot:number,
+    statusClassAtSlot:(slot:number)=>number|undefined=()=>undefined
   ):NativeEexEffectAction=>{
-    if(!predicate)return {kind:'none'};
+    if(!predicate)return {kind:'noop'};
     let mode=(modeValue&0xffff)===0xffff?0:modeValue&0xffff;
     let actorId=actorValue&0xffff;
     if(mode===0&&actorId>0x3ff&&actorId<0x403){
       actorId=actorIdsBySlot[currentSlot]??actorId;
     }else if(mode===1){
       mode=0;
-      actorId=actorIdsBySlot[_parameter2&0xffff]??0xffff;
+      const slot=parameter2&0xffff;
+      if(statusClassAtSlot(slot)!==2)return {kind:'noop'};
+      actorId=actorIdsBySlot[slot]??0xffff;
       if(actorId===0xffff)return {kind:'noop'};
     }
-    if(mode===0)return {kind:'single',actorId,effectKind:6,value:mainValue};
-    if(mode!==2||optionalEffect!==0xffff)return {kind:'none'};
-    return {
-      kind:'area',
-      request:{left:x0&255,top:y0&255,right:x1&255,bottom:y1&255,
-        directionFilter:directionFilter&255,effectKind:6,value:mainValue}
+    if(mode!==0&&mode!==2)return {kind:'none'};
+    const effects:Array<NativeEexSingleEffect|NativeEexAreaEffect>=[];
+    const append=(effectKind:number,value:number)=>{
+      if(mode===0){
+        effects.push({kind:'single',actorId,effectKind,value:value&255});
+      }else{
+        effects.push({
+          kind:'area',
+          request:{
+            left:x0&255,top:y0&255,right:x1&255,bottom:y1&255,
+            directionFilter:(directionFilter&0xffff)===0xffff?6:directionFilter&255,
+            effectKind,value:value&255
+          }
+        });
+      }
     };
+    if((optionalEffect&0xffff)!==0xffff){
+      const optionalKind=_optionalKind&0xffff;
+      append(optionalKind===0?0:optionalKind===1?3:optionalKind===2?6:3,optionalEffect);
+    }
+    if((mainValue&0xffff)!==0xffff)append(6,mainValue);
+    if((effect7>>>0)!==0)append(7,effect7);
+    if((effect8>>>0)!==0)append(8,effect8);
+    if(effects.length===0)return {kind:'noop'};
+    if(effects.length===1)return effects[0];
+    return {kind:'effects',effects};
   }
+);
+
+export interface NativeEexTextMessage {status:0|1|5;text?:Uint8Array;}
+
+/** Original 0x413A05 opcode 105 text presentation. */
+export const nativeEexTextMessageHandler=defineNativeFunction(
+  {address:'0x00413A05',name:'FUN_00413a05',evidence:'docs/native-main/pseudocode/00413a05.c'},
+  (text:number|Uint8Array):NativeEexTextMessage=>
+    typeof text==='number'?{status:5}:{status:1,text}
 );
 
 export interface NativeBattleTextAction {anchorId:number;speakerId:number;text:string;}

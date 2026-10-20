@@ -185,6 +185,41 @@ describe('native EEX container and command reader',()=>{
     )).toEqual({kind:'single',actorId:480,effectKind:1,value:65535});
   });
 
+  it('executes every native opcode-77 effect in parameter order',()=>{
+    expect(nativeEexAreaEffectHandler(
+      2,65535,0,0,0,27,27,0,1,0,0xffff,0,0,true,[],0
+    )).toEqual({
+      kind:'area',
+      request:{
+        left:0,top:0,right:27,bottom:27,directionFilter:0,
+        effectKind:0,value:1
+      }
+    });
+    expect(nativeEexAreaEffectHandler(
+      2,65535,0,0,0,27,27,0xffff,1,1,2,3,4,true,[],0
+    )).toEqual({
+      kind:'effects',
+      effects:[
+        {kind:'area',request:{
+          left:0,top:0,right:27,bottom:27,directionFilter:6,
+          effectKind:3,value:1
+        }},
+        {kind:'area',request:{
+          left:0,top:0,right:27,bottom:27,directionFilter:6,
+          effectKind:6,value:2
+        }},
+        {kind:'area',request:{
+          left:0,top:0,right:27,bottom:27,directionFilter:6,
+          effectKind:7,value:3
+        }},
+        {kind:'area',request:{
+          left:0,top:0,right:27,bottom:27,directionFilter:6,
+          effectKind:8,value:4
+        }}
+      ]
+    });
+  });
+
   it('preserves opcode 107 MCALL prepare and replay branches',()=>{
     expect(nativeEexMapEffectHandler(10,8,105,0)).toEqual({kind:'prepare-mcall',index:5});
     expect(nativeEexMapEffectHandler(10,8,109,1)).toEqual({
