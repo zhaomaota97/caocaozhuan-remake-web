@@ -43,6 +43,22 @@ export class NativeSoundState {
   }
 }
 
+/** Original 0x474A07 script sound dispatch. */
+export const nativeScriptSoundCommand=defineNativeFunction(
+  {
+    address:'0x00474A07',
+    name:'FUN_00474a07',
+    evidence:'docs/native-main/pseudocode/00474a07.c'
+  },
+  (state:NativeSoundState,id:number,mode:number):boolean=>{
+    const value=mode&255;
+    if(value===0)return state.play(id&255,0);
+    if(value===0xff){state.stop();return true;}
+    if(value===1)return state.play(id&255,1);
+    return state.play(id&255,value);
+  }
+);
+
 /** Original 0x43F38B movement sound selector. */
 export const nativeMovementSound=defineNativeFunction(
   {address:'0x0043F38B',name:'FUN_0043F38B',evidence:'data/mappings/movement-sounds.json'},

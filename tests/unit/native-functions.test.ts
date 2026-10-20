@@ -6,7 +6,9 @@ import {
   nativeUnitByte2b,nativeUnitFlagMask,nativeUnitStateMask
 } from '../../src/native/functions/accessors';
 import {nativeMovementFrames,nativeMovementType} from '../../src/native/functions/movement';
-import {NativeSoundState,nativeMovementSound,type NativeSoundHost} from '../../src/native/functions/sound';
+import {
+  NativeSoundState,nativeMovementSound,nativeScriptSoundCommand,type NativeSoundHost
+} from '../../src/native/functions/sound';
 import {
   NATIVE_BATTLE_SAVE_ACTOR_COUNT,NATIVE_BATTLE_SAVE_ACTOR_OFFSET,
   NATIVE_BATTLE_SAVE_SIZE,nativeReadBattleSave,nativeWriteBattleSave,
@@ -79,6 +81,10 @@ describe('direct native function ports',()=>{
     state.playWrapper(24);
     state.playWrapper(25);
     expect(events).toEqual(['stop','play:24','nostop:24','stop','play:25']);
+    events.length=0;
+    expect(nativeScriptSoundCommand(state,20,0xff)).toBe(true);
+    expect(nativeScriptSoundCommand(state,20,1)).toBe(true);
+    expect(events).toEqual(['stop','stop','play:20']);
   });
 
   it('round-trips every native S-partition while preserving unknown bytes',()=>{

@@ -3,7 +3,9 @@ import terrainMovement from '../../data/rules/terrain-movement.json';
 import classMovement from '../../data/rules/class-movement.json';
 import {nativeMovementCosts,type CostActor} from '../native/functions/costs';
 import {nativeMovementPath} from '../native/functions/path';
-import {nativeMovementSound,NativeSoundState} from '../native/functions/sound';
+import {
+  nativeMovementSound,nativeScriptSoundCommand,NativeSoundState
+} from '../native/functions/sound';
 import {nativeMovementType} from '../native/functions/movement';
 import {nativeFacingBetween} from '../native/functions/facing';
 import {nativeDeadline} from '../native/functions/clock';
@@ -533,6 +535,7 @@ export class S00Session {
         if(result.supported)this.turnLimit=result.limit;
         return result.supported;
       },
+      playScriptSound:(id,mode)=>nativeScriptSoundCommand(this.sound,id,mode),
       actorAction:async(_unitId:number,_action:number,waitBefore:boolean,waitAfter:boolean)=>{
         if(waitBefore)await this.waitTicks(8);
         if(waitAfter)await this.waitTicks(8);

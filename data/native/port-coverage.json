@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 107,
+  "portedCount": 108,
   "entries": [
     {
       "address": "0x0040379b",
@@ -526,6 +526,11 @@
       "address": "0x0045b4a5",
       "file": "src/native/script/scenarioPredicates.ts",
       "name": "FUN_0045b4a5"
+    },
+    {
+      "address": "0x00474a07",
+      "file": "src/native/functions/sound.ts",
+      "name": "FUN_00474a07"
     },
     {
       "address": "0x0047eb97",

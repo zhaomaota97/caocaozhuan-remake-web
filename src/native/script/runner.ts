@@ -46,6 +46,7 @@ export interface EexEventHost {
   applyTerrainCommand?(command:NativeTerrainCommand):void;
   applyCameraCommand?(command:NativeCameraRectangleCommand):Promise<void>;
   applyTurnLimit?(mode:number,value:number):boolean;
+  playScriptSound?(id:number,mode:number):boolean;
   actorAction(actorId:number,action:number,waitBefore:boolean,waitAfter:boolean):Promise<void>;
   flashActor(unitId:number):Promise<void>;
   showMessage(text:string):Promise<void>;
@@ -225,6 +226,14 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
         Number(command.parameters[2]?.value),Number(command.parameters[3]?.value),
         Number(command.parameters[4]?.value)
       );break;
+      case 35:{
+        if(!host.playScriptSound)unsupported.push(command.opcode);
+        else host.playScriptSound(
+          Number(command.parameters[0]?.value??0),
+          Number(command.parameters[1]?.value??0)
+        );
+        break;
+      }
       case 36:await host.setMusic(Number(command.parameters[0]?.value??0));break;
       case 49:{
         const action=nativeEexActorEffectHandler(
