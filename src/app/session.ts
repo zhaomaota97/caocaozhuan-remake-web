@@ -11,7 +11,8 @@ import {nativeAttackRange,nativeInAttackRange} from '../native/functions/attackR
 import {nativeOrdinaryDamage,nativeOrdinaryExchange,type ExchangeActor} from '../native/functions/combat';
 import {
   nativeAggregateAiCellScore,nativeAiActionOrder,nativeAiCandidates,
-  nativeAiOrdinaryAttackScore,nativeAiPhaseOrder,nativeAiTerrainScore,selectNativeAiCandidate
+  nativeAiOrdinaryAttackScore,nativeAiPhaseOrder,nativeAiTerrainScore,
+  nativeConsumeAiActionResult,selectNativeAiCandidate
 } from '../native/functions/ai';
 import {NativeGameRng} from '../native/functions/rng';
 import classRanges from '../../data/rules/class-attack-ranges.json';
@@ -522,7 +523,14 @@ export class S00Session {
       );
       if(path.length||(x===actor.x&&y===actor.y))choice={target:bestTarget,x,y,path};
     }
-    return choice;
+    if(!choice)return undefined;
+    const consumed=nativeConsumeAiActionResult({
+      active:true,actorFlag0x80:(actor.actorFlags&0x80)!==0,
+      actorFlag0x04:(actor.actorFlags&4)!==0,actorFlag0x08:(actor.actorFlags&8)!==0,
+      actorFlag0x02:(actor.actorFlags&2)!==0,
+      actionMode:actor.attackMode,resultKind:0xff,resultTarget:choice.target.slot
+    });
+    return consumed.processTargets&&consumed.action==='attack'?choice:undefined;
   }
 
   private aiAdaptationAt(actor:S00UnitView,x:number,y:number){

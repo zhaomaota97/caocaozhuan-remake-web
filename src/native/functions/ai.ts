@@ -274,3 +274,56 @@ export const nativeAiTerrainScore=defineNativeFunction(
   }
 );
 
+export interface NativeAiResultInput {
+  active:boolean;
+  actorFlag0x80:boolean;
+  actorFlag0x04:boolean;
+  actorFlag0x08:boolean;
+  actorFlag0x02:boolean;
+  actionMode:number;
+  resultKind:number;
+  resultTarget:number;
+}
+
+export interface NativeAiResultConsumption {
+  processTargets:boolean;
+  action:'none'|'attack'|'effect';
+  target:number;
+  effectKind:number;
+  specialEnd:boolean;
+  afterCalls:[string,string];
+  setActorFlag0x02:boolean;
+}
+
+/**
+ * Original 0x43AD1C result-consumption tail. Leaf presentation, movement, and
+ * automatic target reconstruction remain separate explicit boundaries.
+ */
+export const nativeConsumeAiActionResult=defineNativeFunction(
+  {
+    address:'0x0043AD1C',
+    name:'FUN_0043ad1c',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0043ad1c.c'
+  },
+  (input:NativeAiResultInput):NativeAiResultConsumption=>{
+    const afterCalls:['0x0043A956','0x00440252']=['0x0043A956','0x00440252'];
+    if(!input.active||input.actorFlag0x02||input.actorFlag0x08){
+      return {
+        processTargets:false,action:'none',target:input.resultTarget&255,
+        effectKind:input.resultKind&255,specialEnd:false,afterCalls,setActorFlag0x02:false
+      };
+    }
+    const effectKind=input.resultKind&255;
+    return {
+      processTargets:true,
+      action:effectKind===0xff?'attack':'effect',
+      target:input.resultTarget&255,
+      effectKind,
+      specialEnd:effectKind===0x39,
+      afterCalls,
+      setActorFlag0x02:!input.actorFlag0x80&&input.actorFlag0x04
+    };
+  }
+);
+

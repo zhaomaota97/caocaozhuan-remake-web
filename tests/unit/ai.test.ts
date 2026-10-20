@@ -3,7 +3,8 @@ import {describe,expect,it} from 'vitest';
 import {
   collectNativeAdjacentCandidates,nativeAiActionOrder,nativeAiCandidates,
   nativeAggregateAiCellScore,nativeAiClassFiltered,nativeAiOrdinaryAttackScore,nativeAiPhaseOrder,
-  nativeAiTerrainScore,nativeTargetRelation,selectNativeAiCandidate,type NativeTurnActor
+  nativeAiTerrainScore,nativeConsumeAiActionResult,nativeTargetRelation,
+  selectNativeAiCandidate,type NativeTurnActor
 } from '../../src/native/functions/ai';
 
 const base={currentHp:100,maxHp:100,predictedDamage:0,attackerMode:0,targetFlags:0,targetIdentity:10,leaderMatch:false,covered:false,sameSide:false,candidateRisk:false};
@@ -50,6 +51,21 @@ describe('native AI target selection',()=>{
     expect(nativeAiTerrainScore(23,10)).toBe(0);
     expect(nativeAiTerrainScore(23,11)).toBe(1);
     expect(nativeAiTerrainScore(255,255)).toBe(245);
+  });
+
+  it('consumes attack, effect and special AI result branches',()=>{
+    const base={active:true,actorFlag0x80:false,actorFlag0x04:false,actorFlag0x08:false,
+      actorFlag0x02:false,
+      actionMode:0,resultKind:0xff,resultTarget:35};
+    expect(nativeConsumeAiActionResult(base)).toMatchObject({
+      processTargets:true,action:'attack',target:35,effectKind:0xff,specialEnd:false
+    });
+    expect(nativeConsumeAiActionResult({...base,resultKind:0x39,resultTarget:7})).toMatchObject({
+      processTargets:true,action:'effect',target:7,effectKind:0x39,specialEnd:true
+    });
+    expect(nativeConsumeAiActionResult({...base,actorFlag0x04:true}).setActorFlag0x02).toBe(true);
+    expect(nativeConsumeAiActionResult({...base,actorFlag0x02:true}).processTargets).toBe(false);
+    expect(nativeConsumeAiActionResult({...base,actorFlag0x08:true}).processTargets).toBe(false);
   });
 
   it('matches 6144 ordered cardinal and diagonal candidate selections',()=>{
