@@ -3,7 +3,7 @@ import {describe,expect,it} from 'vitest';
 import {decrementNativeConsumable,grantNativeConsumable,nativeConsumableCount,nativeItemResale,nativeItemRestoreAmount,nativeItemRestoreWriteback,nativeManualItemEligible,nativeManualRestoreDispatch,nativeStatFruitWriteback,nativeStatusItemWriteback} from '../../src/native/functions/items';
 import {
   nativeEffectAvailable,nativeEffectClassGroup,nativeEffectEligible,
-  nativeEffectTargetEligible,nativeEffectTargetKind
+  nativeEffectScore,nativeEffectTargetEligible,nativeEffectTargetKind
 } from '../../src/native/functions/effects';
 
 const read=(path:string)=>JSON.parse(readFileSync(path,'utf8'));
@@ -52,6 +52,23 @@ describe('native consumables',()=>{
     expect(nativeEffectEligible(eligibility)).toBe(true);
     expect(nativeEffectEligible({...eligibility,effectFactionGroup:1})).toBe(false);
     expect(nativeEffectEligible({...eligibility,targetEligible:false})).toBe(false);
+  });
+
+  it('matches native effect score branches and constants',()=>{
+    const base={effectId:0,eligible:true,targetUnitId:35,targetHp:50,targetMaxHp:100,
+      targetMp:2,targetMaxMp:10,targetMovementType:0,targetNativeState:2,
+      targetClassFiltered:false,actorHp:50,actorMaxHp:100,actorMp:12,actorMaxMp:20,
+      predictedDamage:10,effectAttackValue:40,targetRelation:true,
+      multiTargetBonus:0,random4:7,random5:9};
+    expect(nativeEffectScore(base)).toBe(10);
+    expect(nativeEffectScore({...base,predictedDamage:100})).toBe(0x4c);
+    expect(nativeEffectScore({...base,effectId:20,targetHp:30,actorHp:49,predictedDamage:1})).toBe(16);
+    expect(nativeEffectScore({...base,effectId:31,targetHp:80,effectAttackValue:35})).toBe(30);
+    expect(nativeEffectScore({...base,effectId:37,targetHp:80,targetMovementType:8,effectAttackValue:60})).toBe(22);
+    expect(nativeEffectScore({...base,effectId:39,targetHp:30})).toBe(0x32);
+    expect(nativeEffectScore({...base,effectId:44,targetMovementType:3,targetClassFiltered:true})).toBe(12);
+    expect(nativeEffectScore({...base,effectId:46,targetMovementType:4})).toBe(30);
+    expect(nativeEffectScore({...base,effectId:57,targetMovementType:5})).toBe(17);
   });
 
   it('matches 1280 inventory query/decrement and 918 grant boundaries',()=>{

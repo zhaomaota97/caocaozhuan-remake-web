@@ -163,3 +163,114 @@ export const nativeEffectEligible=defineNativeFunction(
     return true;
   }
 );
+
+function targetLowHealth(unitId:number,hp:number,maxHp:number):boolean{
+  if(hp===0)return false;
+  return unitId<0xae?hp<=Math.floor(maxHp*2/5):hp<=Math.floor(maxHp/5);
+}
+
+export interface NativeEffectScoreInput {
+  effectId:number;
+  eligible:boolean;
+  targetUnitId:number;
+  targetHp:number;
+  targetMaxHp:number;
+  targetMp:number;
+  targetMaxMp:number;
+  targetMovementType:number;
+  targetNativeState:number;
+  targetClassFiltered:boolean;
+  actorHp:number;
+  actorMaxHp:number;
+  actorMp:number;
+  actorMaxMp:number;
+  predictedDamage:number;
+  effectAttackValue:number;
+  targetRelation:boolean;
+  multiTargetBonus:number;
+  random4:number;
+  random5:number;
+}
+
+/**
+ * Original 0x4395AE effect score switch. Leaf combat/range/random values are
+ * explicit inputs; all score constants and case boundaries remain native.
+ */
+export const nativeEffectScore=defineNativeFunction(
+  {
+    address:'0x004395AE',
+    name:'FUN_004395ae',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/004395ae.c'
+  },
+  (input:NativeEffectScoreInput):number=>{
+    if(!input.eligible)return 0;
+    const effect=input.effectId&255;
+    const hpPercent=input.targetMaxHp===0?0:Math.floor(input.targetHp*100/input.targetMaxHp);
+    const multi=input.multiTargetBonus&255;
+    if((effect>=0&&effect<=8)||(effect>=10&&effect<=20)||(effect>=33&&effect<=36)){
+      let score=0;
+      if(input.predictedDamage<input.targetHp){
+        const damageRatio=input.targetMaxHp===0?0:Math.floor(input.predictedDamage*10/input.targetMaxHp);
+        if(damageRatio<3)score=damageRatio===0?1:10;
+        else score=30;
+        if(effect===20){
+          if(input.actorHp<input.actorMaxHp)score+=5;
+          if(targetLowHealth(input.targetUnitId,input.targetHp,input.targetMaxHp))score+=10;
+        }
+        if((effect===33||effect===34)&&hpPercent>39)score+=8;
+        if((effect===35||effect===36)&&!input.targetRelation)score+=10;
+      }else score=0x4c;
+      return (score+multi)&255;
+    }
+    switch(effect){
+      case 0x16:
+        return input.actorMp<=Math.floor(input.actorMaxMp/5)&&input.targetMp>29?20:0;
+      case 0x1f:
+      case 0x20:{
+        if(input.effectAttackValue<=34)return 0;
+        const score=hpPercent>79?30:15;
+        return (score+multi)&255;
+      }
+      case 0x25:
+        if(![8,9,10,11,18,19,20].includes(input.targetMovementType))return 0;
+        if(input.effectAttackValue<=59)return 0;
+        return hpPercent>79?22:15;
+      case 0x27:
+      case 0x28:
+      case 0x2b:
+        if(!targetLowHealth(input.targetUnitId,input.targetHp,input.targetMaxHp))return 0;
+        return effect===0x27?0x32:effect===0x28?0x37:0x3c;
+      case 0x29:
+      case 0x2a:{
+        let score=targetLowHealth(input.targetUnitId,input.targetHp,input.targetMaxHp)?0x32:0;
+        return (score+multi)&255;
+      }
+      case 0x2c:
+      case 0x2d:{
+        if(input.targetMp>Math.floor(input.targetMaxMp/5))return 0;
+        if(input.actorMp<input.targetMovementType+6)return 0;
+        if(input.targetMovementType===9)return 1;
+        if(input.targetClassFiltered||input.targetRelation)return 0xc;
+        return input.targetMovementType===0?6:0;
+      }
+      case 0x2e:
+      case 0x2f:{
+        let score=5;
+        if(input.targetNativeState===2){
+          if(input.targetMovementType!==3&&input.targetMovementType!==2)score+=25;
+        }else if(input.targetNativeState===4&&input.targetClassFiltered)score+=30;
+        else if(input.targetNativeState===8)score+=35;
+        return (score+multi)&255;
+      }
+      case 0x39:
+        if(input.targetMovementType===3||input.targetMovementType===2)return 0;
+        if(input.targetMovementType===9)return 0;
+        if(input.targetMovementType===0||input.targetMovementType===19)return 15;
+        if(input.targetMovementType===5)return ((input.random4&255)+10)&255;
+        if(input.targetMovementType===8)return 10;
+        return input.random5&255;
+      default:return 0;
+    }
+  }
+);
