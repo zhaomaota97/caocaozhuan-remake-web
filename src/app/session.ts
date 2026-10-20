@@ -7,7 +7,12 @@ import {nativeMovementSound,NativeSoundState} from '../native/functions/sound';
 import {nativeMovementType} from '../native/functions/movement';
 import {nativeFacingBetween} from '../native/functions/facing';
 import {nativeDeadline} from '../native/functions/clock';
-import {parseEexBranches,parseEexCommands} from '../native/script/eex';
+import {nativeAttackRange,nativeInAttackRange} from '../native/functions/attackRange';
+import {nativeOrdinaryExchange,type ExchangeActor} from '../native/functions/combat';
+import {NativeGameRng} from '../native/functions/rng';
+import classRanges from '../../data/rules/class-attack-ranges.json';
+import targetShapes from '../../data/rules/target-shapes.json';
+import {parseEexBranchProgram,parseEexBranches} from '../native/script/eex';
 import {runEexProgram,type EexEventHost} from '../native/script/runner';
 import type {NativeDialogueSegment} from '../native/script/dialogue';
 import type {BrowserNativeSoundHost} from '../host/audio';
@@ -21,6 +26,8 @@ export class S00Session {
   private busy=false;
   private readonly sound:NativeSoundState;
   readonly scriptFlags:number[]=[];
+  readonly rng=new NativeGameRng(0);
+  actionMode?:'attack';
 
   constructor(
     private readonly state:S00State,
@@ -35,6 +42,10 @@ export class S00Session {
   async clickTile(x:number,y:number){
     if(this.busy)return;
     const unit=this.state.units.find(candidate=>!candidate.hidden&&candidate.x===x&&candidate.y===y);
+    if(this.actionMode==='attack'&&this.selected&&unit&&this.areHostile(unit)){
+      await this.executeAttack(unit);
+      return;
+    }
     if(unit){
       this.selected=unit;
       this.reach=unit.side==='player'?this.costsFor(unit):undefined;
@@ -64,6 +75,37 @@ export class S00Session {
     }
   }
 
+  beginAttackSelection(){
+    if(!this.selected||this.selected.side!=='player'||this.selected.hp<=0)return false;
+    this.actionMode='attack';
+    const range=nativeAttackRange(this.costActor(this.selected),itemCategories,classRanges);
+    const reachable=this.state.units.filter(unit=>!unit.hidden&&unit.hp>0&&this.areHostile(unit)
+      &&nativeInAttackRange(this.costActor(this.selected!),unit,range,targetShapes.shapes));
+    this.renderer.setSelection(this.selected,undefined);
+    this.onChange();
+    return reachable.length>0;
+  }
+
+  async executeAttack(target:S00UnitView){
+    if(!this.selected||this.actionMode!=='attack')return {supported:false as const,strikes:[],reason:'No attack selection'};
+    const result=nativeOrdinaryExchange(this.combatActor(this.selected),this.combatActor(target),this.rng,
+      {items:itemCategories,classes:classRanges,shapes:targetShapes.shapes});
+    if(result.supported){
+      for(const strike of result.strikes){
+        const defender=strike.defender===this.unitId(target)?target
+          :strike.defender===this.unitId(this.selected)?this.selected:undefined;
+        if(!defender)continue;
+        defender.hp=strike.after.hp;defender.mp=strike.after.mp;defender.statusFlags=strike.after.statusFlags;
+        defender.actorFlags=strike.after.actorFlags;
+      }
+      this.selected.actorFlags=(this.selected.actorFlags??0)|6;
+      this.actionMode=undefined;this.reach=undefined;
+      this.renderer.setSelection(this.selected);
+      this.onChange();
+    }
+    return result;
+  }
+
   debugSelectSlot(slot:number){
     const unit=this.state.units.find(candidate=>candidate.slot===slot);
     if(!unit)return false;
@@ -82,11 +124,7 @@ export class S00Session {
   async runS00OpeningEvent(script:Uint8Array){
     const branch=parseEexBranches(script).find(row=>row.segment===1&&row.branch===1);
     if(!branch)throw new Error('S00 opening branch is missing');
-    const header=parseEexCommands(script,branch.payloadOffset,branch.payloadOffset+branch.size);
-    const terminator=header.at(-1);
-    if(!terminator||terminator.opcode!==0)throw new Error('S00 opening header is malformed');
-    const bodyStart=terminator.offset+4;
-    const commands=parseEexCommands(script,bodyStart,branch.payloadOffset+branch.size);
+    const commands=parseEexBranchProgram(script,branch).body;
     this.busy=true;
     try{
       const result=await runEexProgram(commands,this.eexEventHost());
@@ -164,6 +202,21 @@ export class S00Session {
       movementTier:unit.movementTier,equipmentSlots:unit.equipmentSlots
     };
   }
+
+  private combatActor(unit:S00UnitView):ExchangeActor{
+    const movementKind=nativeMovementType(unit.classId);
+    const terrain=this.state.terrain[unit.y*this.state.width+unit.x];
+    const rawAdaptation=terrainMovement.find(row=>row.movementType===movementKind)?.adaptation?.[terrain]??0;
+    return {
+      id:this.unitId(unit),x:unit.x,y:unit.y,hp:unit.hp,mp:unit.mp,actorFlags:unit.actorFlags,
+      statusFlags:unit.statusFlags,attack:unit.attack,defense:unit.defense,agility:unit.agility,
+      luck:unit.luck,adaptation:rawAdaptation===255?0:rawAdaptation,nativeLevel:unit.nativeLevel,
+      classId:unit.classId,equipmentSlots:unit.equipmentSlots
+    };
+  }
+
+  private unitId(unit:S00UnitView){return `slot-${unit.slot}`;}
+  private areHostile(unit:S00UnitView){return this.selected!==undefined&&unit.side!==this.selected.side&&unit.side==='enemy';}
 
   private writeActorPosition(unit:S00UnitView,x:number,y:number,direction:number){
     const address=0x004b2c50+unit.slot*0x24;

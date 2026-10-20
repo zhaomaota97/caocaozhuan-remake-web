@@ -4,6 +4,7 @@ import {defineNativeFunction} from '../registry';
 export interface EexBranch {segment:number;branch:number;offset:number;payloadOffset:number;size:number;}
 export interface EexCommandParameter {tag:number;value:number|Uint8Array;}
 export interface EexCommand {offset:number;opcode:number;parameters:EexCommandParameter[];}
+export interface EexBranchProgram {predicates:EexCommand[];body:EexCommand[];bodyOffset:number;bodySize:number;}
 
 type HandlerRow={opcode:number;parameter_tags:string};
 const handlers=handlerSemantics as HandlerRow[];
@@ -105,6 +106,31 @@ export function parseEexCommands(data:Uint8Array,start:number,end:number=start+6
     if(commands.length>limit)throw new Error('EEX command limit exceeded');
   }
   return commands;
+}
+
+/** Original 0x4100A1: the last satisfied predicate branch wins. */
+export const nativeSelectEexBranch=defineNativeFunction(
+  {address:'0x004100A1',name:'FUN_004100A1',status:'partial',evidence:'native-eex-branch-selection-validation.json'},
+  (predicates:number[][],choice:number)=>{
+    const flags=predicates.map(values=>values.every(value=>value===choice));
+    let selected=-1;
+    for(let index=0;index<flags.length;index++)if(flags[index])selected=index;
+    return {selected:selected<0?undefined:selected,flags};
+  }
+);
+
+/** Layout consumed by 0x4100A1: predicates, zero terminator, body length, body. */
+export function parseEexBranchProgram(data:Uint8Array,branch:EexBranch,limit=10000):EexBranchProgram{
+  const end=branch.payloadOffset+branch.size;
+  const predicates=parseEexCommands(data,branch.payloadOffset,end,limit);
+  const terminator=predicates.at(-1);
+  if(!terminator||terminator.opcode!==0)throw new Error('EEX branch predicate list is not terminated');
+  const lengthOffset=terminator.offset+2;
+  if(lengthOffset+2>end)throw new RangeError('EEX branch body length is truncated');
+  const bodySize=data[lengthOffset]|(data[lengthOffset+1]<<8);
+  const bodyOffset=lengthOffset+2;
+  if(bodyOffset+bodySize>end)throw new RangeError('EEX branch body exceeds its payload');
+  return {predicates,body:parseEexCommands(data,bodyOffset,bodyOffset+bodySize,limit),bodyOffset,bodySize};
 }
 
 export function decodeEexText(value:number|Uint8Array):string{

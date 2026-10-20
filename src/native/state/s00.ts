@@ -18,6 +18,13 @@ export interface S00UnitView {
   hp:number;
   maxHp:number;
   mp:number;
+  maxMp:number;
+  attack:number;
+  defense:number;
+  agility:number;
+  luck:number;
+  spirit:number;
+  nativeLevel:number;
   art:number;
   direction:number;
   equipmentSlots:Array<{slot:number;itemId:number;byte1:number;byte2:number}>;
@@ -48,10 +55,11 @@ export function loadS00State():S00State{
     memory.writeU8(address+6,unit.coordinateBytes[0]);
     memory.writeU8(address+7,unit.coordinateBytes[1]);
   }
-  const combatRows=(scenarioCombat as Record<string,Array<{slot:number;movementTier:number}>>)['0']??[];
+  type CombatRow={slot:number;movementTier:number;level:number;attack:number;defense:number;agility:number;luck:number;spirit:number};
+  const combatRows=(scenarioCombat as Record<string,CombatRow[]>)['0']??[];
   const units:S00UnitView[]=s00Units.units.map(unit=>{
     const address=S00_ACTOR_BASE+unit.nativeBattleSlot*NATIVE_ACTOR_SIZE;
-    const movementTier=combatRows.find(row=>row.slot===unit.nativeBattleSlot)?.movementTier??1;
+    const combat=combatRows.find(row=>row.slot===unit.nativeBattleSlot);
     return {
       slot:unit.nativeBattleSlot,
       unitId:memory.readU16(address),
@@ -62,12 +70,19 @@ export function loadS00State():S00State{
       hp:unit.controlledNativeExpansion.hp,
       maxHp:unit.controlledNativeExpansion.maxHp,
       mp:unit.controlledNativeExpansion.mp,
+      maxMp:unit.controlledNativeExpansion.maxMp,
+      attack:combat?.attack??0,
+      defense:combat?.defense??0,
+      agility:combat?.agility??0,
+      luck:combat?.luck??0,
+      spirit:combat?.spirit??0,
+      nativeLevel:combat?.level??1,
       art:unit.controlledNativeExpansion.art,
       direction:memory.readU8(address+15),
       equipmentSlots:unit.controlledNativeExpansion.equipment.map((row,slot)=>({
         slot,itemId:row[0],byte1:row[1],byte2:row[2]
       })),
-      movementTier,
+      movementTier:combat?.movementTier??1,
       actorFlags:memory.readU8(address+13),
       statusFlags:0,
       side:unit.nativeSlotGroup==='enemy-slot-group'?'enemy':unit.unitId16===0?'player':'ally',

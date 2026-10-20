@@ -36,3 +36,33 @@ test('native movement path updates actor memory and step state',async({page})=>{
   expect(result.flags&4).toBe(4);
 });
 
+test('native ordinary exchange writes back S00 target state',async({page})=>{
+  await page.goto('http://127.0.0.1:5174/');
+  for(let index=0;index<20;index++){
+    const text=await page.locator('#status').textContent();
+    if(text?.includes('脚本 完成'))break;
+    const next=page.locator('#dialogue-next');
+    if(await next.isVisible())await next.click();
+    await page.waitForTimeout(100);
+  }
+  const result=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const attacker=port.state.units.find((unit:any)=>unit.slot===0);
+    const defender=port.state.units.find((unit:any)=>unit.slot===35);
+    attacker.hidden=false;defender.hidden=false;
+    attacker.x=9;attacker.y=10;defender.x=9;defender.y=11;defender.hp=defender.maxHp;
+    port.state.memory.writeU8(0x004b2c50+attacker.slot*0x24+6,attacker.x);
+    port.state.memory.writeU8(0x004b2c50+attacker.slot*0x24+7,attacker.y);
+    port.state.memory.writeU8(0x004b2c50+defender.slot*0x24+6,defender.x);
+    port.state.memory.writeU8(0x004b2c50+defender.slot*0x24+7,defender.y);
+    port.session.debugSelectSlot(0);
+    port.session.beginAttackSelection();
+    const outcome=await port.session.executeAttack(defender);
+    return {supported:outcome.supported,hp:defender.hp,actorFlags:attacker.actorFlags,rng:port.session.rng.state};
+  });
+  expect(result.supported).toBe(true);
+  expect(result.hp).toBeLessThanOrEqual(92);
+  expect(result.actorFlags&6).toBe(6);
+  expect(result.rng).not.toBe(0);
+});
+
