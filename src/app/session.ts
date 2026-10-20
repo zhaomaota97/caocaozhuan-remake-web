@@ -137,7 +137,9 @@ export class S00Session {
   private eexEventHost():EexEventHost{
     return {
       evaluate:(condition)=>{
-        if(condition.opcode===2)return true;
+        if(condition.opcode===2){
+          throw new Error(`Native labeled EEX block scheduling is not yet ported at 0x${condition.offset.toString(16)}`);
+        }
         if(condition.opcode===5){
           return (condition.required??[]).every(flag=>this.scriptFlags[flag]===1)
             &&(condition.forbidden??[]).every(flag=>this.scriptFlags[flag]!==1);
