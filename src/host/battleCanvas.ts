@@ -20,6 +20,8 @@ export class BattleCanvas {
   private readonly context:CanvasRenderingContext2D;
   private map?:HTMLImageElement;
   private readonly unitImages=new Map<number,HTMLImageElement>();
+  private readonly mcallImages=new Map<number,HTMLImageElement>();
+  private preparedMcall?:number;
   private cameraY=0;
   private selected?:S00UnitView;
   private reach?:number[];
@@ -72,6 +74,29 @@ export class BattleCanvas {
     this.draw();
     await waitUntil(nativeDeadline(performance.now(),30));
     this.draw();
+  }
+
+  async prepareMcall(index:number){
+    if(index<0||index>8)return false;
+    this.mcallImages.set(index,await loadImage(`/assets/effects/Mcall${String(index).padStart(2,'0')}.gif`));
+    this.preparedMcall=index;
+    return true;
+  }
+
+  async playPreparedMcall(x:number,y:number,focus:boolean){
+    if(this.preparedMcall===undefined)return false;
+    const image=this.mcallImages.get(this.preparedMcall);
+    if(!image)return false;
+    if(focus)this.centerOn(x,y);
+    const centerX=x*TILE+TILE/2;
+    const centerY=TOP+y*TILE-this.cameraY+TILE/2;
+    for(let frame=0;frame<30;frame++){
+      this.draw();
+      this.context.drawImage(image,centerX-image.width/2,centerY-image.height/2);
+      await waitUntil(nativeDeadline(performance.now(),1));
+    }
+    this.draw();
+    return true;
   }
 
   async animatePath(unit:S00UnitView,directions:number[],onStep:(x:number,y:number,direction:number)=>void){
@@ -198,6 +223,11 @@ export class BattleCanvas {
     const bottom=top+TILE;
     if(top<this.cameraY)this.cameraY=top;
     if(bottom>this.cameraY+VIEW_H-TOP)this.cameraY=bottom-(VIEW_H-TOP);
+    this.cameraY=Math.max(0,Math.min(this.state.height*TILE-VIEW_H+TOP,this.cameraY));
+  }
+
+  private centerOn(x:number,y:number){
+    this.cameraY=y*TILE-(VIEW_H-TOP)/2+TILE/2;
     this.cameraY=Math.max(0,Math.min(this.state.height*TILE-VIEW_H+TOP,this.cameraY));
   }
 }

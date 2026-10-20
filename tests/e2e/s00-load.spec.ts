@@ -115,7 +115,7 @@ test('turn two executes the native branch and reveals every staged actor',async(
   expect(result.side).toBe('player');
   expect(result.shown).toBe(26);
   expect(result.cao).toEqual({hidden:false,x:10,y:6});
-  expect(result.unsupported).toEqual([107,107]);
+  expect(result.unsupported).toEqual([]);
   expect(result.southFacingStatus).toBe(true);
   expect(errors).toEqual([]);
 });

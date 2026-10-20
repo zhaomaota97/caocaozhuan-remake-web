@@ -3,6 +3,7 @@ import {NATIVE_SOUND_NONE,type NativeSoundHost} from '../native/functions/sound'
 export class BrowserNativeSoundHost implements NativeSoundHost {
   private context?:AudioContext;
   private buffers=new Map<number,AudioBuffer>();
+  private effectBuffers=new Map<number,AudioBuffer>();
   private source?:AudioBufferSourceNode;
   private music?:HTMLAudioElement;
   private activeId=NATIVE_SOUND_NONE;
@@ -50,6 +51,22 @@ export class BrowserNativeSoundHost implements NativeSoundHost {
       this.music.volume=0.42;
     }
     void this.music.play().catch(()=>{});
+    return true;
+  }
+
+  async playMcallSound(index:number):Promise<boolean>{
+    this.context??=new AudioContext();
+    let buffer=this.effectBuffers.get(index);
+    if(!buffer){
+      const response=await fetch(`/assets/audio/Se_m_${String(index).padStart(2,'0')}.wav`);
+      if(!response.ok)return false;
+      buffer=await this.context.decodeAudioData(await response.arrayBuffer());
+      this.effectBuffers.set(index,buffer);
+    }
+    const source=this.context.createBufferSource();
+    source.buffer=buffer;
+    source.connect(this.context.destination);
+    source.start();
     return true;
   }
 

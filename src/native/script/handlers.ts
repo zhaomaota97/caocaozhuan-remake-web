@@ -171,3 +171,23 @@ export const nativeEexResetFieldHandler=defineNativeFunction(
   {address:'0x00416C97',name:'FUN_00416c97',evidence:'docs/native-main/pseudocode/00416c97.c'},
   ():boolean=>true
 );
+
+export interface NativeMcallPrepare {kind:'prepare-mcall';index:number;}
+export interface NativeMcallPlay {kind:'play-mcall';x:number;y:number;focus:boolean;}
+export interface NativeMapEffectNone {kind:'none';}
+export type NativeMapEffectAction=NativeMcallPrepare|NativeMcallPlay|NativeMapEffectNone;
+
+/**
+ * Original 0x41405B opcode 107. Dispatch codes >=100 address MCALL clips.
+ * Code 109 (0x6d) is the native replay branch: it does not reload MCALL09.
+ */
+export const nativeEexMapEffectHandler=defineNativeFunction(
+  {address:'0x0041405B',name:'FUN_0041405b',evidence:'docs/native-main/pseudocode/0041405b.c'},
+  (x:number,y:number,dispatchCode:number,focus:number):NativeMapEffectAction=>{
+    const code=dispatchCode&0xffff;
+    if(code===0xffff)return {kind:'none'};
+    if(code===0x6d)return {kind:'play-mcall',x:x&255,y:y&255,focus:focus!==0};
+    if(code>=100)return {kind:'prepare-mcall',index:code%100};
+    return {kind:'none'};
+  }
+);

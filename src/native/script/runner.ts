@@ -3,7 +3,8 @@ import {decodeEexText,type EexCommand} from './eex';
 import {defineNativeFunction} from '../registry';
 import {
   nativeEexActorEffectHandler,nativeEexAreaEffectHandler,nativeEexBattleTextHandler,
-  nativeEexResetFieldHandler,nativeEexSingleEffectHandler,nativeSelectAreaEffectActors,
+  nativeEexMapEffectHandler,nativeEexResetFieldHandler,nativeEexSingleEffectHandler,
+  nativeSelectAreaEffectActors,
   type NativeEexActor,type NativeEexEffectAction
 } from './handlers';
 
@@ -19,6 +20,8 @@ export interface EexEventHost {
   applyEffect(actorId:number,effectKind:number,value:number):void;
   actorEffect(actorId:number,operation:number,value:number):Promise<void>;
   resetBattlefield():Promise<void>;
+  prepareMcall(index:number):Promise<void>;
+  playPreparedMcall(x:number,y:number,focus:boolean):Promise<void>;
   setMusic(track:number):Promise<void>;
   dialogue(line:NativeDialogueSegment):Promise<void>;
   orient(actorId:number,targetId:number,direction:number):Promise<void>;
@@ -214,6 +217,16 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
         await host.resetBattlefield();
         break;
       case 92:await host.flashActor(Number(command.parameters[0]?.value));break;
+      case 107:{
+        const action=nativeEexMapEffectHandler(
+          Number(command.parameters[0]?.value),Number(command.parameters[1]?.value),
+          Number(command.parameters[2]?.value),Number(command.parameters[3]?.value)
+        );
+        if(action.kind==='prepare-mcall')await host.prepareMcall(action.index);
+        else if(action.kind==='play-mcall')await host.playPreparedMcall(action.x,action.y,action.focus);
+        else unsupported.push(command.opcode);
+        break;
+      }
       default:unsupported.push(command.opcode);
     }
   }

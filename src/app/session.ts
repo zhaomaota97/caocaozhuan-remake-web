@@ -36,6 +36,7 @@ export class S00Session {
   battleStarted=false;
   lastUnsupported:number[]=[];
   private battleScript?:Uint8Array;
+  private preparedMcallIndex?:number;
 
   constructor(
     private readonly state:S00State,
@@ -209,6 +210,14 @@ export class S00Session {
       resetBattlefield:async()=>{
         this.clearNativeSelection();
         await this.renderer.resetBattlefield();
+      },
+      prepareMcall:async(index:number)=>{
+        await this.renderer.prepareMcall(index);
+        this.preparedMcallIndex=index;
+      },
+      playPreparedMcall:async(x:number,y:number,focus:boolean)=>{
+        if(this.preparedMcallIndex!==undefined)void this.audio.playMcallSound(this.preparedMcallIndex);
+        await this.renderer.playPreparedMcall(x,y,focus);
       },
       setMusic:async(track:number)=>{
         this.audio.playMusic(track);
