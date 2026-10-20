@@ -24,7 +24,8 @@ import {nativeActorEffectWrite,nativeEexCondition3,type NativeEexActor} from '..
 import {nativeEexTurnPredicate,nativeEexUnitValuePredicate} from '../native/script/predicates';
 import {
   nativeEexDefeatRegisterEquals,nativeEexDefeatSignal,nativeEexUnitCountPredicate,
-  nativeEexVictoryRegisterEquals,nativeEexVictorySignal,
+  nativeEexUnitRelation,nativeEexVictoryRegisterEquals,nativeEexVictorySignal,
+  nativeUnitInRectangle,
   type NativeScenarioSignalActor
 } from '../native/script/scenarioPredicates';
 import type {NativeDialogueSegment} from '../native/script/dialogue';
@@ -342,6 +343,25 @@ export class S00Session {
             region:number(3)!==0,left:number(4)&255,top:number(5)&255,
             right:number(6)&255,bottom:number(7)&255,actors
           })===1;
+        }
+        if(condition.opcode===38){
+          const actors=this.scenarioSignalActors().map(unit=>{
+            const row=this.state.units.find(item=>item.slot===unit.slot)!;
+            return {...unit,hp:row.hp,friendly:unit.slot<35};
+          });
+          return nativeUnitInRectangle(
+            number(0),number(1)&255,number(2)&255,number(3)&255,number(4)&255,actors
+          );
+        }
+        if(condition.opcode===46){
+          const actors=this.state.units.map(unit=>({
+            ...this.costActor(unit),unitId:unit.unitId,hp:unit.hp,
+            statusClass:this.state.memory.readU8(0x004b2c50+unit.slot*0x24+0x0c)
+          }));
+          return nativeEexUnitRelation(
+            number(0),number(1),number(2),actors,itemCategories,
+            classRanges,targetShapes.shapes
+          );
         }
         if(condition.opcode===66){
           return nativeEexVictoryRegisterEquals(

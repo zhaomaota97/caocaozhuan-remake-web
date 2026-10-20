@@ -1,4 +1,8 @@
 import {defineNativeFunction} from '../registry';
+import {
+  nativeAttackRange,nativeInAttackRange,type RangeActor,type RangeClass,type TargetShape
+} from '../functions/attackRange';
+import type {ItemCategory} from '../functions/equipment';
 
 export interface NativeScenarioActorCountRow {
   slot:number;
@@ -79,6 +83,64 @@ export const nativeEexUnitCountPredicate=defineNativeFunction(
 export interface NativeScenarioSignalActor extends NativeScenarioActorCountRow {
   unitId:number;
 }
+
+export interface NativeScenarioRectangleActor extends NativeScenarioSignalActor {
+  hp:number;
+  friendly:boolean;
+}
+
+/** Original 0x45B4A5 live-unit rectangle selector. */
+export const nativeUnitInRectangle=defineNativeFunction(
+  {
+    address:'0x0045B4A5',
+    name:'FUN_0045b4a5',
+    evidence:'docs/native-main/pseudocode/0045b4a5.c'
+  },
+  (selector:number,left:number,top:number,right:number,bottom:number,
+    actors:readonly NativeScenarioRectangleActor[]):boolean=>{
+    const value=selector&0xffff;
+    if(value===0xffff)return false;
+    for(const actor of actors){
+      if(actor.statusClass!==2||actor.hp<=0)continue;
+      if(actor.x<left||actor.x>right||actor.y<top||actor.y>bottom)continue;
+      if(value===0x400||value===0x401&&actor.friendly
+        ||value===0x402&&!actor.friendly||value===actor.unitId)return true;
+    }
+    return false;
+  }
+);
+
+export interface NativeScenarioRelationActor extends RangeActor {
+  unitId:number;
+  hp:number;
+  statusClass:number;
+}
+
+/** Original 0x45AFCA unit relation predicate. */
+export const nativeEexUnitRelation=defineNativeFunction(
+  {
+    address:'0x0045AFCA',
+    name:'FUN_0045afca',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0045afca.c'
+  },
+  (firstUnitId:number,secondUnitId:number,mode:number,
+    actors:readonly NativeScenarioRelationActor[],items:ItemCategory[],
+    classes:RangeClass[],shapes:TargetShape[]):boolean=>{
+    const first=actors.find(actor=>actor.unitId===(firstUnitId&0xffff));
+    const second=actors.find(actor=>actor.unitId===(secondUnitId&0xffff));
+    if(!first||!second||first.statusClass!==2||second.statusClass!==2
+      ||first.hp<=0||second.hp<=0)return false;
+    if((mode&255)!==0){
+      return Math.abs(first.x-second.x)<=1&&Math.abs(first.y-second.y)<=1
+        &&(first.x!==second.x||first.y!==second.y);
+    }
+    const firstRange=nativeAttackRange(first,items,classes);
+    const secondRange=nativeAttackRange(second,items,classes);
+    return nativeInAttackRange(first,second,firstRange,shapes)
+      &&nativeInAttackRange(second,first,secondRange,shapes);
+  }
+);
 
 /**
  * 0x44C658 signal path. Scenario-unit lookup callbacks are supplied by the

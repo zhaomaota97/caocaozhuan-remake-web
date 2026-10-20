@@ -1,8 +1,10 @@
 import {describe,expect,it} from 'vitest';
 import {
   nativeEexDefeatRegisterEquals,nativeEexDefeatSignal,nativeEexUnitCountPredicate,
-  nativeEexVictoryRegisterEquals,nativeEexVictorySignal
+  nativeEexUnitRelation,nativeEexVictoryRegisterEquals,nativeEexVictorySignal,
+  nativeUnitInRectangle
 } from '../../src/native/script/scenarioPredicates';
+import shapes from '../../data/rules/target-shapes.json';
 
 describe('native scenario predicates',()=>{
   it('matches all 6144 captured EEX unit-count rows',()=>{
@@ -50,5 +52,31 @@ describe('native scenario predicates',()=>{
     expect(nativeEexDefeatSignal(
       [actor(0,0,2,0),actor(35,134,4,2)],0,id=>id===134
     )).toBe(true);
+  });
+
+  it('matches native live-unit rectangle selectors',()=>{
+    const actors=[
+      {slot:0,unitId:0,statusClass:2,faction:0,x:2,y:3,hp:10,friendly:true},
+      {slot:35,unitId:134,statusClass:2,faction:2,x:4,y:5,hp:10,friendly:false},
+      {slot:36,unitId:135,statusClass:2,faction:2,x:6,y:7,hp:0,friendly:false}
+    ];
+    expect(nativeUnitInRectangle(0x400,2,3,4,5,actors)).toBe(true);
+    expect(nativeUnitInRectangle(0x401,2,3,2,3,actors)).toBe(true);
+    expect(nativeUnitInRectangle(0x402,2,3,4,5,actors)).toBe(true);
+    expect(nativeUnitInRectangle(134,4,5,4,5,actors)).toBe(true);
+    expect(nativeUnitInRectangle(135,4,5,8,8,actors)).toBe(false);
+    expect(nativeUnitInRectangle(0x400,8,8,9,9,actors)).toBe(false);
+  });
+
+  it('matches native unit adjacency and mutual attack relation modes',()=>{
+    const actors=[
+      {slot:0,unitId:3,hp:10,statusClass:2,classId:0,x:2,y:2,equipmentSlots:[]},
+      {slot:35,unitId:134,hp:10,statusClass:2,classId:0,x:2,y:3,equipmentSlots:[]},
+      {slot:36,unitId:135,hp:10,statusClass:2,classId:0,x:3,y:3,equipmentSlots:[]}
+    ];
+    const classes=[{id:0,range:0}];
+    expect(nativeEexUnitRelation(3,134,0,actors,[],classes,shapes.shapes)).toBe(true);
+    expect(nativeEexUnitRelation(3,135,0,actors,[],classes,shapes.shapes)).toBe(false);
+    expect(nativeEexUnitRelation(3,135,1,actors,[],classes,shapes.shapes)).toBe(true);
   });
 });
