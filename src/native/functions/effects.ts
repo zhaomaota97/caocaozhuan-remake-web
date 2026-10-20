@@ -274,3 +274,48 @@ export const nativeEffectScore=defineNativeFunction(
     }
   }
 );
+
+export interface NativeMultiTargetScoreInput {
+  targets:readonly number[];
+  baseScore:number;
+  category:number;
+  effectId:number;
+  predictedDamage:number;
+  targetCurrentHp:number;
+  targetMaxHp:number;
+  targetState:number;
+  targetFlags:number;
+  eligibleMask:number;
+  actorIdentity:number;
+}
+
+/** Original 0x438D96 multi-target score aggregation. */
+export const nativeMultiTargetScore=defineNativeFunction(
+  {
+    address:'0x00438D96',
+    name:'FUN_00438d96',
+    status:'partial',
+    evidence:'native-ai-multi-target-score-validation.json'
+  },
+  (input:NativeMultiTargetScoreInput):number=>{
+    if(input.targets.length===0)return Math.max(0,input.baseScore<5?0:input.baseScore-4);
+    let total=input.baseScore;
+    const category=input.category&255;
+    const maxHp=Math.max(1,input.targetMaxHp);
+    for(const targetValue of input.targets){
+      if(targetValue===0xff)break;
+      const eligible=(input.eligibleMask&(1<<(targetValue-1)))!==0;
+      if(category===0){
+        if((input.effectId&255)===0xff){
+          if(input.predictedDamage>=input.targetCurrentHp)total+=10;
+          else if(Math.floor(input.predictedDamage*10/maxHp)!==0)total+=4;
+        }else if(eligible){
+          total+=targetValue===input.actorIdentity?6:3;
+        }
+      }else if(category===1&&eligible&&Math.floor(input.targetCurrentHp*100/maxHp)<60)total+=5;
+      else if(category>=2&&category<=4&&eligible&&input.targetState<4)total+=3;
+      else if(category===5&&eligible&&input.targetFlags!==0)total+=3;
+    }
+    return Math.max(0,total);
+  }
+);

@@ -3,7 +3,8 @@ import {describe,expect,it} from 'vitest';
 import {decrementNativeConsumable,grantNativeConsumable,nativeConsumableCount,nativeItemResale,nativeItemRestoreAmount,nativeItemRestoreWriteback,nativeManualItemEligible,nativeManualRestoreDispatch,nativeStatFruitWriteback,nativeStatusItemWriteback} from '../../src/native/functions/items';
 import {
   nativeEffectAvailable,nativeEffectClassGroup,nativeEffectEligible,
-  nativeEffectScore,nativeEffectTargetEligible,nativeEffectTargetKind
+  nativeEffectScore,nativeEffectTargetEligible,nativeEffectTargetKind,
+  nativeMultiTargetScore
 } from '../../src/native/functions/effects';
 
 const read=(path:string)=>JSON.parse(readFileSync(path,'utf8'));
@@ -69,6 +70,21 @@ describe('native consumables',()=>{
     expect(nativeEffectScore({...base,effectId:44,targetMovementType:3,targetClassFiltered:true})).toBe(12);
     expect(nativeEffectScore({...base,effectId:46,targetMovementType:4})).toBe(30);
     expect(nativeEffectScore({...base,effectId:57,targetMovementType:5})).toBe(17);
+  });
+
+  it('matches all 4200 native multi-target score aggregations',()=>{
+    const evidence=JSON.parse(readFileSync(
+      'tests/fixtures/native-ai-multi-target-score-validation.json','utf8'
+    ));
+    for(const row of evidence.rows){
+      const input=row.input;
+      expect(nativeMultiTargetScore({
+        targets:input.targets,baseScore:input.base,category:input.category,
+        effectId:input.effect,predictedDamage:input.damage,
+        targetCurrentHp:input.hp,targetMaxHp:100,targetState:input.state,
+        targetFlags:input.flags,eligibleMask:input.eligible,actorIdentity:1
+      }),JSON.stringify(input)).toBe(row.expected);
+    }
   });
 
   it('matches 1280 inventory query/decrement and 918 grant boundaries',()=>{
