@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 15,
+  "portedCount": 18,
   "entries": [
     {
       "address": "0x004077d0",
@@ -38,6 +38,11 @@
       "name": "FUN_00438308"
     },
     {
+      "address": "0x0043bc4b",
+      "file": "src/native/functions/combat.ts",
+      "name": "FUN_0043bc4b"
+    },
+    {
       "address": "0x0043f38b",
       "file": "src/native/functions/sound.ts",
       "name": "FUN_0043f38b"
@@ -51,6 +56,11 @@
       "address": "0x0043f7cf",
       "file": "src/native/functions/terrain.ts",
       "name": "FUN_0043f7cf"
+    },
+    {
+      "address": "0x0043f8be",
+      "file": "src/native/functions/attackRange.ts",
+      "name": "FUN_0043f8be"
     },
     {
       "address": "0x0043ff6e",
@@ -76,6 +86,11 @@
       "address": "0x0047eb97",
       "file": "src/native/functions/clock.ts",
       "name": "FUN_0047eb97"
+    },
+    {
+      "address": "0x0047fae7",
+      "file": "src/native/functions/rng.ts",
+      "name": "FUN_0047fae7"
     }
   ]
 }
