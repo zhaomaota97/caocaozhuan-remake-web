@@ -77,7 +77,7 @@ test('S07 opening executes native choices, camera and terrain commands',async({p
   expect(unsupported).not.toContain(18);
   expect(unsupported).not.toContain(88);
   expect(unsupported).not.toContain(91);
-  expect(unsupported).toContain(50);
+  expect(unsupported).not.toContain(50);
   expect(unsupported).toContain(77);
 });
 

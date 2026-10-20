@@ -134,6 +134,30 @@ describe('native EEX container and command reader',()=>{
     expect(nativeEexMoveTarget(2,2,0,true,ids)).toEqual({kind:'none',actorId:0});
   });
 
+  it('treats a native opcode-50 unresolved target as a completed no-op',async()=>{
+    const host:EexEventHost={
+      evaluate:()=>true,actorIdAtSlot:()=>undefined,actorsForEex:()=>[],
+      currentActorSlot:()=>0,mapSize:()=>({width:20,height:20}),
+      showActor:async()=>{},showActorByIndex:async()=>{},showBattleText:async()=>{},
+      applyEffect:()=>{},actorEffect:async()=>{},resetBattlefield:async()=>{},
+      prepareMcall:async()=>{},playPreparedMcall:async()=>{},setMusic:async()=>{},
+      healAll:()=>{},applyVictoryReward:()=>{},finishBattle:async()=>{},
+      setBattleState:()=>{},grantItem:()=>{},dialogue:async()=>{},orient:async()=>{},
+      moveActor:async()=>{throw new Error('unresolved target must not move');},
+      setTerrain:async()=>{},actorAction:async()=>{},flashActor:async()=>{},
+      showMessage:async()=>{},beginBattleTransition:async()=>{},setScriptFlag:()=>{},
+      wait:async()=>{}
+    };
+    const result=await runEexProgram([
+      {offset:0,opcode:50,parameters:[
+        {tag:64,value:1},{tag:2,value:0},{tag:4,value:2},
+        {tag:4,value:10},{tag:4,value:11},{tag:43,value:3}
+      ]},
+      {offset:20,opcode:0,parameters:[]}
+    ],host);
+    expect(result).toEqual({unsupported:[],completed:true});
+  });
+
   it('walks opcode 77/78 status targets in native order and writes status fields',()=>{
     const actors:NativeEexActor[]=[
       {slot:1,unitId:10,x:1,y:1,direction:2,statusFlags:0,nativeModifiers:[0,0,0,0,0,0]},

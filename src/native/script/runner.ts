@@ -246,8 +246,7 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
           mode,actorId,actorIndex,
           host.evaluate({offset:command.offset,opcode:2,parameters:[]}),actorIds
         );
-        if(target.kind==='none')unsupported.push(command.opcode);
-        else await host.moveActor(target.actorId,x,y,direction);
+        if(target.kind!=='none')await host.moveActor(target.actorId,x,y,direction);
         break;
       }
       case 61:{
