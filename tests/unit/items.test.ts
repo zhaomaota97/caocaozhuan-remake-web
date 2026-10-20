@@ -2,9 +2,11 @@ import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
 import {decrementNativeConsumable,grantNativeConsumable,nativeConsumableCount,nativeItemResale,nativeItemRestoreAmount,nativeItemRestoreWriteback,nativeManualItemEligible,nativeManualRestoreDispatch,nativeStatFruitWriteback,nativeStatusItemWriteback} from '../../src/native/functions/items';
 import {
+  nativeActorRangeTargetSlots,
   nativeEffectAvailable,nativeEffectClassGroup,nativeEffectEligible,
+  nativeEffectRangeTargetSlots,nativeEffectTargetSlots,
   nativeEffectScore,nativeEffectTargetEligible,nativeEffectTargetKind,
-  nativeMultiTargetScore
+  nativeEvaluateAiEffects,nativeMultiTargetScore
 } from '../../src/native/functions/effects';
 
 const read=(path:string)=>JSON.parse(readFileSync(path,'utf8'));
@@ -22,6 +24,58 @@ describe('native consumables',()=>{
     expect(nativeEffectTargetKind(0x27,1)).toBe(2);
     expect(nativeEffectTargetKind(0x39,1)).toBe(2);
     expect(nativeEffectTargetKind(0x3a,1)).toBe(1);
+  });
+
+  it('preserves native effect target-list relation and origin branches',()=>{
+    const occupants=[
+      {slot:0,x:5,y:5,hp:10},{slot:35,x:4,y:5,hp:10},
+      {slot:3,x:6,y:5,hp:10},{slot:36,x:5,y:4,hp:0}
+    ];
+    const targetSlots={actorSlot:0,origin:{x:5,y:5},shape:0,
+      occupants,width:20,height:20};
+    expect(nativeEffectTargetSlots({...targetSlots,targetKind:0})).toEqual([]);
+    expect(nativeEffectTargetSlots({...targetSlots,targetKind:1})).toEqual([35]);
+    expect(nativeEffectTargetSlots({...targetSlots,targetKind:2})).toEqual([3]);
+    expect(nativeEffectTargetSlots({...targetSlots,origin:{x:7,y:7},targetKind:0}))
+      .toEqual([0]);
+    const adapterOccupants=[
+      {slot:35,x:5,y:5,hp:10},{slot:36,x:6,y:5,hp:10},{slot:3,x:4,y:5,hp:10}
+    ];
+    expect(nativeActorRangeTargetSlots({actorSlot:0,targetSlot:35,shape:0,
+      relation:0,occupants:adapterOccupants,width:20,height:20})).toEqual([36]);
+    expect(nativeEffectRangeTargetSlots({actorSlot:0,targetSlot:35,shape:0,
+      targetKind:0,occupants,width:20,height:20})).toEqual([35]);
+    const rangeOccupants=[
+      {slot:0,x:7,y:5,hp:10},{slot:35,x:5,y:5,hp:10},{slot:36,x:6,y:5,hp:10}
+    ];
+    expect(nativeEffectRangeTargetSlots({actorSlot:0,targetSlot:35,shape:0,
+      targetKind:1,occupants:rangeOccupants,width:20,height:20})).toEqual([36]);
+  });
+
+  it('preserves the 0x4391DC normal and dynamic effect score paths',()=>{
+    const occupants=[
+      {slot:0,x:5,y:5,hp:10},{slot:35,x:4,y:5,hp:10},{slot:3,x:6,y:5,hp:10}
+    ];
+    const normal=nativeEvaluateAiEffects({
+      actorSlot:0,actorTargetSlot:35,origin:{x:5,y:5},occupants,width:20,height:20,
+      effects:[{effectId:0,targetShape:0,effectShape:0}],
+      scoreTarget:(_effect,slot)=>slot===35?10:5
+    });
+    expect(normal).toEqual({score:20,target:35,effectKind:0});
+
+    const clamped=nativeEvaluateAiEffects({
+      actorSlot:0,actorTargetSlot:35,origin:{x:7,y:7},occupants,width:20,height:20,
+      effects:[{effectId:0,targetShape:255,effectShape:0}],
+      scoreTarget:()=>300
+    });
+    expect(clamped).toEqual({score:255,target:255,effectKind:0});
+
+    const dynamic=nativeEvaluateAiEffects({
+      actorSlot:0,actorTargetSlot:35,origin:{x:5,y:5},occupants,width:20,height:20,
+      effects:[{effectId:0,targetShape:255,effectShape:1}],
+      scoreTarget:(_effect,slot)=>slot===35?10:0
+    });
+    expect(dynamic).toEqual({score:20,target:255,effectKind:0});
   });
 
   it('dispatches effect target eligibility conditions',()=>{

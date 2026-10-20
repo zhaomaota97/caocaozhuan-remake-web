@@ -1,4 +1,5 @@
 import {defineNativeFunction} from '../registry';
+import {nativeRangeTargetSlots,type NativeRangeOccupant} from './ai';
 
 /** Original 0x439576 effect class grouping used by AI score dispatch. */
 export const nativeEffectClassGroup=defineNativeFunction(
@@ -29,6 +30,179 @@ export const nativeEffectTargetKind=defineNativeFunction(
     if((effectCategory&255)===0)return 0;
     const id=effectId&255;
     return id<0x27||id>0x39?1:2;
+  }
+);
+
+export interface NativeEffectTargetSlotInput {
+  actorSlot:number;
+  origin:{x:number;y:number};
+  shape:number;
+  targetKind:number;
+  occupants:readonly NativeRangeOccupant[];
+  width:number;
+  height:number;
+}
+
+/**
+ * Original 0x435B3E target-list setup. Target kind 0 uses the origin
+ * occupancy sentinel; kinds 1 and 2 generate opposing and same-side range
+ * lists respectively, without adding the origin.
+ */
+export const nativeEffectTargetSlots=defineNativeFunction(
+  {
+    address:'0x00435B3E',
+    name:'FUN_00435b3e',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/00435b3e.c'
+  },
+  (input:NativeEffectTargetSlotInput):number[]=>{
+    const kind=input.targetKind&255;
+    if(kind===0){
+      const occupant=input.occupants.find(row=>row.x===input.origin.x&&row.y===input.origin.y
+        &&row.hp>0&&!row.nativeHidden);
+      return occupant?[]:[input.actorSlot&255];
+    }
+    return nativeRangeTargetSlots(
+      input.actorSlot,input.origin,input.shape,kind===1?0:1,false,
+      input.occupants,input.width,input.height
+    );
+  }
+);
+
+export interface NativeActorRangeTargetSlotInput {
+  actorSlot:number;
+  targetSlot:number;
+  shape:number;
+  relation:number;
+  occupants:readonly NativeRangeOccupant[];
+  width:number;
+  height:number;
+}
+
+/** Original 0x43652E actor-slot origin adapter for 0x435D06. */
+export const nativeActorRangeTargetSlots=defineNativeFunction(
+  {
+    address:'0x0043652E',
+    name:'FUN_0043652e',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0043652e.c'
+  },
+  (input:NativeActorRangeTargetSlotInput):number[]=>{
+    const actor=input.occupants.find(row=>row.slot===(input.targetSlot&255));
+    if(!actor)return [];
+    return nativeRangeTargetSlots(
+      input.actorSlot,{x:actor.x,y:actor.y},input.shape,input.relation,false,
+      input.occupants,input.width,input.height
+    );
+  }
+);
+
+export interface NativeEffectRangeTargetSlotInput {
+  actorSlot:number;
+  targetSlot:number;
+  shape:number;
+  targetKind:number;
+  occupants:readonly NativeRangeOccupant[];
+  width:number;
+  height:number;
+}
+
+/**
+ * Original 0x435AAD effect-list setup. Kind 0 writes the supplied target
+ * slot directly; kind 1 uses opposing 0x435D06 targets and kind 2 uses the
+ * same-side relation branch.
+ */
+export const nativeEffectRangeTargetSlots=defineNativeFunction(
+  {
+    address:'0x00435AAD',
+    name:'FUN_00435aad',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/00435aad.c'
+  },
+  (input:NativeEffectRangeTargetSlotInput):number[]=>{
+    const kind=input.targetKind&255;
+    if(kind===0)return [input.targetSlot&255];
+    return nativeActorRangeTargetSlots({
+      actorSlot:input.actorSlot,targetSlot:input.targetSlot,shape:input.shape,
+      relation:kind===1?0:1,occupants:input.occupants,
+      width:input.width,height:input.height
+    });
+  }
+);
+
+export interface NativeAiEffectCandidate {
+  effectId:number;
+  targetShape:number;
+  effectShape:number;
+}
+
+export interface NativeAiEffectEvaluationInput {
+  actorSlot:number;
+  actorTargetSlot:number;
+  origin:{x:number;y:number};
+  effects:readonly NativeAiEffectCandidate[];
+  occupants:readonly NativeRangeOccupant[];
+  width:number;
+  height:number;
+  scoreTarget:(effect:NativeAiEffectCandidate,targetSlot:number)=>number;
+}
+
+export interface NativeAiEffectEvaluation {
+  score:number;
+  target:number;
+  effectKind:number;
+}
+
+/**
+ * Original 0x4391DC outer effect traversal. Normal effect records accumulate
+ * an unmasked running total and mask only when storing the global maximum.
+ * Dynamic records clamp each leaf score to 255 and do not publish a target.
+ */
+export const nativeEvaluateAiEffects=defineNativeFunction(
+  {
+    address:'0x004391DC',
+    name:'FUN_004391dc',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/004391dc.c'
+  },
+  (input:NativeAiEffectEvaluationInput):NativeAiEffectEvaluation=>{
+    let maximum=0,target=255,effectKind=255;
+    for(const effect of input.effects){
+      const classGroup=nativeEffectClassGroup(effect.effectId);
+      if((classGroup&255)===2)continue;
+      let total=0;
+      if((effect.targetShape&255)===0xff){
+        const targetKind=nativeEffectTargetKind(effect.effectId,effect.effectShape);
+        const slots=nativeEffectTargetSlots({
+          actorSlot:input.actorSlot,origin:input.origin,shape:effect.effectShape,
+          targetKind,occupants:input.occupants,width:input.width,height:input.height
+        });
+        for(const slot of slots){
+          let score=Math.min(255,input.scoreTarget(effect,slot));
+          if(score!==0&&slot===(input.actorTargetSlot&255))score+=10;
+          if(maximum<score){
+            maximum=score&255;
+            target=255;
+            effectKind=effect.effectId&255;
+          }
+        }
+      }else{
+        const slots=nativeRangeTargetSlots(
+          input.actorSlot,input.origin,effect.targetShape,0,false,
+          input.occupants,input.width,input.height
+        );
+        for(const slot of slots){
+          total+=input.scoreTarget(effect,slot);
+          if(total!==0&&slot===(input.actorTargetSlot&255))total+=10;
+          if(maximum<total){
+            maximum=total&255;
+            target=slot&255;
+            effectKind=effect.effectId&255;
+          }
+        }
+      }
+    }
+    return {score:maximum,target,effectKind};
   }
 );
 
