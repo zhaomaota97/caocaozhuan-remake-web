@@ -187,6 +187,10 @@ export class S00Session {
     const result=nativeOrdinaryExchange(this.combatActor(this.selected),this.combatActor(target),this.rng,
       {items:itemCategories,classes:classRanges,shapes:targetShapes.shapes});
     if(result.supported){
+      const direction=nativeFacingBetween(this.selected,target,false);
+      this.writeActorDirection(this.selected,direction);
+      this.sound.playWrapper(16);
+      await this.renderer.playAttack(this.selected,direction);
       for(const strike of result.strikes){
         const defender=strike.defender===this.unitId(target)?target
           :strike.defender===this.unitId(this.selected)?this.selected:undefined;
@@ -449,6 +453,10 @@ export class S00Session {
       const result=nativeOrdinaryExchange(this.combatActor(actor),this.combatActor(attackTarget),this.rng,
         {items:itemCategories,classes:classRanges,shapes:targetShapes.shapes});
       if(result.supported){
+        const direction=nativeFacingBetween(actor,attackTarget,false);
+        this.writeActorDirection(actor,direction);
+        this.sound.playWrapper(16);
+        await this.renderer.playAttack(actor,direction);
         for(const strike of result.strikes){
           const defender=strike.defender===this.unitId(attackTarget)?attackTarget
             :strike.defender===this.unitId(actor)?actor:undefined;
@@ -686,6 +694,12 @@ export class S00Session {
     this.state.memory.writeU8(address+7,y);
     unit.actorFlags=this.state.memory.readU8(address+13)|4;
     this.state.memory.writeU8(address+13,unit.actorFlags);
+  }
+
+  private writeActorDirection(unit:S00UnitView,direction:number){
+    unit.direction=direction&3;
+    this.state.memory.writeU8(0x004b2c50+unit.slot*0x24+15,unit.direction);
+    this.renderer.refresh();
   }
 }
 

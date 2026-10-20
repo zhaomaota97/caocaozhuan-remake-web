@@ -22,6 +22,7 @@ export class BattleCanvas {
   private map?:HTMLImageElement;
   private readonly unitImages=new Map<number,HTMLImageElement>();
   private readonly mcallImages=new Map<number,HTMLImageElement>();
+  private readonly attackImages=new Map<number,HTMLImageElement>();
   private preparedMcall?:number;
   private cameraY=0;
   private cameraX=0;
@@ -77,6 +78,24 @@ export class BattleCanvas {
     this.draw();
     await waitUntil(nativeDeadline(performance.now(),24));
     if(this.battleText?.unit===unit&&this.battleText.text===text)this.battleText=undefined;
+    this.draw();
+  }
+
+  async playAttack(unit:S00UnitView,direction:number){
+    let image=this.attackImages.get(unit.art);
+    if(!image){
+      image=await loadImage(`/assets/animations/atk/atk-${String(unit.art).padStart(3,'0')}.png`);
+      this.attackImages.set(unit.art,image);
+    }
+    const row=direction&3;
+    for(let frame=0;frame<3;frame++){
+      this.draw();
+      this.context.drawImage(
+        image,frame*TILE,row*TILE,TILE,TILE,
+        unit.x*TILE,TOP+unit.y*TILE-this.cameraY,TILE,TILE
+      );
+      await waitUntil(nativeDeadline(performance.now(),1));
+    }
     this.draw();
   }
 

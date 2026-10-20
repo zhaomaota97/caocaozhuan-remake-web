@@ -66,12 +66,14 @@ test('native ordinary exchange writes back S00 target state',async({page})=>{
     const outcome=await port.session.executeAttack(defender);
     return {
       supported:outcome.supported,reason:'reason' in outcome?outcome.reason:undefined,
-      hp:defender.hp,actorFlags:attacker.actorFlags,rng:port.session.rng.state
+      hp:defender.hp,actorFlags:attacker.actorFlags,direction:attacker.direction,
+      rng:port.session.rng.state
     };
   });
   expect(result.supported,JSON.stringify(result)).toBe(true);
   expect(result.hp).toBeLessThanOrEqual(92);
   expect(result.actorFlags&6).toBe(6);
+  expect(result.direction).toBe(2);
   expect(result.rng).not.toBe(0);
 });
 
