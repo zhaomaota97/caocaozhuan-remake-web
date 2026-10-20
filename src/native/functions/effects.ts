@@ -1,5 +1,6 @@
 import {defineNativeFunction} from '../registry';
 import {nativeRangeTargetSlots,type NativeRangeOccupant} from './ai';
+import {NativeGameRng} from './rng';
 
 /** Original 0x439576 effect class grouping used by AI score dispatch. */
 export const nativeEffectClassGroup=defineNativeFunction(
@@ -206,6 +207,163 @@ export const nativeEvaluateAiEffects=defineNativeFunction(
   }
 );
 
+export interface NativeStrategyResourceInput {
+  success:boolean;
+  effectId:number;
+  currentHp:number;
+  maxHp:number;
+  currentMp:number;
+  maxMp:number;
+  cost:number;
+  divisor?:number;
+  magnitude:number;
+}
+
+/**
+ * Original 0x422F0D resource portion. The success dword gates every write.
+ * MP pays the effect cost after the optional integer divisor; effects 20 and
+ * 22 additionally restore HP and MP before the native maxima are applied.
+ */
+export const nativeStrategyResourceWriteback=defineNativeFunction(
+  {
+    address:'0x00422F0D',
+    name:'FUN_00422f0d',
+    status:'partial',
+    evidence:'docs/reverse-engineering/native-strategy-resource-matrix.json'
+  },
+  (input:NativeStrategyResourceInput):{hp:number;mp:number}=>{
+    if(!input.success)return {hp:input.currentHp,mp:input.currentMp};
+    const divisor=input.divisor;
+    if(divisor!==undefined&&divisor===0)throw new RangeError('Zero native strategy cost divisor');
+    const effectiveCost=divisor===undefined?input.cost&255:Math.floor((input.cost&255)/divisor);
+    const paidMp=Math.max(0,input.currentMp-effectiveCost);
+    let hp=input.currentHp,mp=paidMp;
+    if((input.effectId&255)===20){
+      hp+=(input.magnitude>>>0);
+      hp=Math.min(input.maxHp,hp);
+    }else if((input.effectId&255)===22){
+      mp+=(input.magnitude>>>0);
+      mp=Math.min(input.maxMp,mp);
+    }
+    return {hp:Math.min(input.maxHp,hp),mp:Math.min(input.maxMp,mp)};
+  }
+);
+
+export interface NativeEffectAccuracyInput {
+  attack:number;
+  defend:number;
+  effectId:number;
+  targetStatus:number;
+  terrain:number;
+  bonus:number;
+  reduction:number;
+}
+
+/** Original 0x43B73F elemental hit chance. */
+export const nativeEffectAccuracy=defineNativeFunction(
+  {
+    address:'0x0043B73F',
+    name:'FUN_0043b73f',
+    evidence:'data/mappings/native-skill-accuracy-validation.json'
+  },
+  (input:NativeEffectAccuracyInput):number=>{
+    if((input.terrain&255)===0xff)return 0;
+    if((input.targetStatus&8)!==0)return 100;
+    const attack=(input.attack&255)*2,defend=(input.defend&255)*2;
+    let chance:number;
+    if(attack>=defend*2)chance=100;
+    else if(attack>=defend)chance=90+Math.floor((attack-defend)*10/defend);
+    else if(attack>=Math.floor(defend/2)){
+      chance=60+Math.floor(Math.max(attack-Math.floor(defend/2),0)*30/Math.floor(defend/2));
+    }else{
+      chance=30+Math.floor(Math.max(attack-Math.floor(defend/3),0)*30/Math.floor(defend/3));
+    }
+    chance=Math.max(Math.min(chance+(input.bonus&255),100)-(input.reduction&255),0);
+    const [numerator,denominator]=({0:[1,1],1:[9,10],3:[4,5],4:[3,5]} as const)[
+      (input.effectId&255) as 0|1|3|4
+    ]??[1,1];
+    return Math.min(100,Math.floor(chance*numerator/denominator));
+  }
+);
+
+export interface NativeEffectMagnitudeInput {
+  effectId:number;
+  attack:number;
+  defend:number;
+  level:number;
+  attackTier:number;
+  defendTier:number;
+  targetHp:number;
+  targetMp:number;
+  targetClassId:number;
+  terrain:number;
+  targetStatus?:number;
+  accuracyBonus?:number;
+  accuracyReduction?:number;
+}
+
+const EFFECT_COEFFICIENTS:Readonly<Record<number,number>>={
+  0:7,1:9,2:5,3:7,4:9,12:4,14:2,19:12,22:5,65:10,66:0
+};
+const MAGNITUDE_EFFECTS=new Set([...Array.from({length:22},(_,index)=>index),
+  22,33,34,35,36,38,64,65]);
+const EFFECT_TERRAIN_GROUPS:ReadonlyArray<ReadonlySet<number>>=[
+  new Set([0,1,2,8,16,18,19,20,21,22,23,24]),
+  new Set([7,8,9,10,13]),
+  new Set([0,1,3,4,7,8,9,10,13]),
+  new Set([3,4])
+];
+
+function nativeEffectPower(value:number,tier:number):number{
+  let result=Math.min(value&255,400);
+  if(tier<3)result=Math.floor(result*7/10);
+  else if(tier>=4)result=Math.floor(result*12/10);
+  return Math.min(result,400);
+}
+
+/**
+ * Original 0x43BFAA deterministic magnitude. Passing an RNG executes the
+ * live accuracy/jitter tail; omitting it preserves the qualification-only
+ * value used by the native probe.
+ */
+export const nativeEffectMagnitude=defineNativeFunction(
+  {
+    address:'0x0043BFAA',
+    name:'FUN_0043bfaa',
+    status:'partial',
+    evidence:'data/rules/native-combat-magnitude-validation.json'
+  },
+  (input:NativeEffectMagnitudeInput,rng?:NativeGameRng):number=>{
+    const effect=input.effectId&255;
+    const maximum=effect===22?input.targetMp:input.targetHp;
+    let result=0;
+    if(MAGNITUDE_EFFECTS.has(effect)&&
+      !(effect<20&&!EFFECT_TERRAIN_GROUPS[Math.floor(effect/5)].has(input.terrain&255))){
+      if(effect===9||effect===21)result=input.targetHp;
+      else{
+        const attack=nativeEffectPower(input.attack,input.attackTier);
+        const defend=nativeEffectPower(input.defend,input.defendTier);
+        let value=(input.level&255)+25;
+        value=attack<defend?Math.max(0,value-Math.floor((defend-attack)/3)):
+          value+Math.floor((attack-defend)/3);
+        value=Math.floor(value*(EFFECT_COEFFICIENTS[effect]??0)/10);
+        if([39,42,43].includes(input.targetClassId))value=Math.floor(value*11/10);
+        else if([49,50].includes(input.targetClassId))value=Math.floor(value*13/10);
+        result=Math.min(Math.max(value,1),maximum);
+      }
+    }
+    if(!rng)return result;
+    const accuracy=nativeEffectAccuracy({
+      attack:input.attack,defend:input.defend,effectId:effect,
+      targetStatus:input.targetStatus??0,terrain:input.terrain,
+      bonus:input.accuracyBonus??0,reduction:input.accuracyReduction??0
+    });
+    if(!rng.chance(accuracy))return 0;
+    const jitter=rng.bounded(7);
+    return Math.min(Math.max(result+(jitter<3?-jitter:jitter-2),1),maximum);
+  }
+);
+
 export interface NativeEffectTargetInput {
   effectId:number;
   actorActionMode:number;
@@ -221,10 +379,53 @@ export interface NativeEffectTargetInput {
   targetMaxHp:number;
   targetMp:number;
   targetMaxMp:number;
-  targetAreaRelation:number;
+  targetStateBytes:NativeEffectStatusBytes;
+  targetClassFiltered:boolean;
   targetClassByte5:number;
   targetNativeState:number;
 }
+
+export interface NativeEffectStatusBytes {
+  byte18:number;
+  byte19:number;
+  byte1a:number;
+  byte1b:number;
+  byte1c:number;
+  byte1d:number;
+}
+
+/** Original 0x420BBD effect-dependent target status group. */
+export const nativeEffectStatusGroup=defineNativeFunction(
+  {
+    address:'0x00420BBD',
+    name:'FUN_00420bbd',
+    evidence:'docs/native-main/pseudocode/00420bbd.c'
+  },
+  (input:{effectId:number;targetStateBytes:NativeEffectStatusBytes;targetClassFiltered:boolean}):number=>{
+    switch(input.effectId&255){
+      case 0x17:
+      case 0x18:
+      case 0x31:
+      case 0x32:return input.targetStateBytes.byte1b&255;
+      case 0x19:
+      case 0x1a:
+      case 0x33:
+      case 0x34:return input.targetStateBytes.byte1c&255;
+      case 0x1b:
+      case 0x1c:
+      case 0x35:
+      case 0x36:
+        return input.targetClassFiltered?input.targetStateBytes.byte1a&255:
+          input.targetStateBytes.byte18&255;
+      case 0x1d:
+      case 0x1e:
+      case 0x37:
+      case 0x38:return input.targetStateBytes.byte19&255;
+      case 0x30:return input.targetStateBytes.byte1d&255;
+      default:return 3;
+    }
+  }
+);
 
 function effectTerrainGroup0(marker:number):boolean{
   return [0,1,2,8,0x10,0x12,0x13,0x14,0x15,0x16,0x17,0x18].includes(marker&255);
@@ -256,7 +457,6 @@ export const nativeEffectTargetEligible=defineNativeFunction(
     const effect=input.effectId&255;
     const actionMode=input.actorActionMode&255;
     const targetFlags=input.targetFlags&255;
-    const relation=input.targetAreaRelation&255;
     const actorActive=actionMode!==7;
     if(effect>=0&&effect<=4)return effectTerrainGroup0(input.targetTerrainMarker);
     if(effect>=5&&effect<=9)return effectTerrainGroup1(input.targetTerrainMarker);
@@ -264,7 +464,12 @@ export const nativeEffectTargetEligible=defineNativeFunction(
     if(effect>=15&&effect<=19)return effectTerrainGroup3(input.targetTerrainMarker);
     if(effect===20)return !(actorActive&&input.actorHp===input.actorMaxHp);
     if(effect===22)return !(actorActive&&input.actorMp===input.actorMaxMp);
-    if(effect>=23&&effect<=30)return !(actorActive&&relation===2);
+    if(effect>=23&&effect<=30){
+      return !(actorActive&&nativeEffectStatusGroup({
+        effectId:effect,targetStateBytes:input.targetStateBytes,
+        targetClassFiltered:input.targetClassFiltered
+      })===2);
+    }
     if(effect===31||effect===32)return !(actorActive&&(targetFlags&8)!==0);
     if(effect===33||effect===34)return !(actorActive&&(targetFlags&16)!==0);
     if(effect===35||effect===36)return !(actorActive&&(targetFlags&2)!==0);
@@ -277,9 +482,19 @@ export const nativeEffectTargetEligible=defineNativeFunction(
     }
     if(effect>=46&&effect<=47)return !(input.targetHp===input.targetMaxHp);
     if(effect>=44&&effect<=45)return !(input.targetMp===input.targetMaxMp);
-    if(effect>=49&&effect<=56)return !(actorActive&&relation>3);
+    if(effect>=49&&effect<=56){
+      return !(actorActive&&nativeEffectStatusGroup({
+        effectId:effect,targetStateBytes:input.targetStateBytes,
+        targetClassFiltered:input.targetClassFiltered
+      })>3);
+    }
     if(effect===57)return true;
-    if(effect===61)return !(actorActive&&relation>3);
+    if(effect===61){
+      return !(actorActive&&nativeEffectStatusGroup({
+        effectId:0x35,targetStateBytes:input.targetStateBytes,
+        targetClassFiltered:input.targetClassFiltered
+      })>3);
+    }
     return true;
   }
 );

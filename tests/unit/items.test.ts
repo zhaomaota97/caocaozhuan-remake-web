@@ -4,10 +4,12 @@ import {decrementNativeConsumable,grantNativeConsumable,nativeConsumableCount,na
 import {
   nativeActorRangeTargetSlots,
   nativeEffectAvailable,nativeEffectClassGroup,nativeEffectEligible,
+  nativeEffectAccuracy,nativeEffectMagnitude,
   nativeEffectRangeTargetSlots,nativeEffectTargetSlots,
-  nativeEffectScore,nativeEffectTargetEligible,nativeEffectTargetKind,
-  nativeEvaluateAiEffects,nativeMultiTargetScore
+  nativeEffectScore,nativeEffectStatusGroup,nativeEffectTargetEligible,nativeEffectTargetKind,
+  nativeEvaluateAiEffects,nativeMultiTargetScore,nativeStrategyResourceWriteback
 } from '../../src/native/functions/effects';
+import {NativeGameRng} from '../../src/native/functions/rng';
 
 const read=(path:string)=>JSON.parse(readFileSync(path,'utf8'));
 
@@ -78,11 +80,48 @@ describe('native consumables',()=>{
     expect(dynamic).toEqual({score:20,target:255,effectKind:0});
   });
 
+  it('matches all 1728 native strategy HP/MP resource writes',()=>{
+    const evidence=read('docs/reverse-engineering/native-strategy-resource-matrix.json');
+    for(const row of evidence.rows){
+      expect(nativeStrategyResourceWriteback({
+        success:row.success,effectId:row.effect,currentHp:80,maxHp:100,
+        currentMp:row.current,maxMp:50,cost:row.cost,
+        divisor:row.divisor??undefined,magnitude:row.magnitude
+      }),JSON.stringify(row)).toEqual(row.expected);
+    }
+  });
+
+  it('matches all 512 native elemental accuracy rows',()=>{
+    const rows=read('data/mappings/native-skill-accuracy-validation.json');
+    for(const row of rows){
+      expect(nativeEffectAccuracy({
+        attack:row.attack,defend:row.defend,effectId:row.effect,
+        targetStatus:row.status,terrain:row.terrain,bonus:row.bonus,
+        reduction:row.reduction
+      }),JSON.stringify(row)).toBe(row.expected);
+    }
+  });
+
+  it('matches all 652 native effect magnitude and live RNG rows',()=>{
+    const rows=read('data/rules/native-combat-magnitude-validation.json');
+    for(const row of rows){
+      const rng=row.live?new NativeGameRng(row.seed):undefined;
+      const actual=nativeEffectMagnitude({
+        effectId:row.effect,attack:row.attack,defend:row.defend,level:row.level,
+        attackTier:row.attack_tier,defendTier:row.defend_tier,targetHp:row.health,
+        targetMp:row.resource,targetClassId:row.target_class,terrain:row.terrain
+      },rng);
+      expect(actual,JSON.stringify(row)).toBe(row.expected);
+      if(rng)expect(rng.state,JSON.stringify(row)).toBe(row.expected_seed);
+    }
+  });
+
   it('dispatches effect target eligibility conditions',()=>{
     const input={effectId:0,actorActionMode:0,actorHp:10,actorMaxHp:20,actorMp:5,
       actorMaxMp:10,actorSlot:0,targetSlot:35,targetTerrainMarker:0,targetFlags:0,
-      targetHp:10,targetMaxHp:20,targetMp:5,targetMaxMp:10,targetAreaRelation:2,
-      targetClassByte5:1,targetNativeState:0};
+      targetHp:10,targetMaxHp:20,targetMp:5,targetMaxMp:10,
+      targetStateBytes:{byte18:0,byte19:0,byte1a:0,byte1b:0,byte1c:0,byte1d:0},
+      targetClassFiltered:false,targetClassByte5:1,targetNativeState:0};
     expect(nativeEffectTargetEligible(input)).toBe(true);
     expect(nativeEffectTargetEligible({...input,effectId:5,targetTerrainMarker:5})).toBe(false);
     expect(nativeEffectTargetEligible({...input,effectId:5,targetTerrainMarker:13})).toBe(true);
@@ -92,8 +131,13 @@ describe('native consumables',()=>{
     expect(nativeEffectTargetEligible({...input,effectId:31,targetFlags:8})).toBe(false);
     expect(nativeEffectTargetEligible({...input,effectId:35,targetFlags:2})).toBe(false);
     expect(nativeEffectTargetEligible({...input,effectId:39,targetSlot:0})).toBe(false);
-    expect(nativeEffectTargetEligible({...input,effectId:49,targetAreaRelation:4})).toBe(false);
-    expect(nativeEffectTargetEligible({...input,effectId:61,targetAreaRelation:3})).toBe(true);
+    expect(nativeEffectTargetEligible({...input,effectId:49,
+      targetStateBytes:{...input.targetStateBytes,byte1b:4}})).toBe(false);
+    expect(nativeEffectTargetEligible({...input,effectId:61,
+      targetStateBytes:{...input.targetStateBytes,byte18:3}})).toBe(true);
+    expect(nativeEffectStatusGroup({effectId:0x1b,
+      targetStateBytes:{...input.targetStateBytes,byte18:3,byte1a:7},
+      targetClassFiltered:true})).toBe(7);
   });
 
   it('preserves effect availability and faction grouping gates',()=>{
