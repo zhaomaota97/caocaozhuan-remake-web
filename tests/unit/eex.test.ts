@@ -5,12 +5,28 @@ import {dialogueParameter} from '../../src/native/script/dialogue';
 import {nativeEexAppearance,nativeEexMoveTarget,runEexProgram,type EexEventHost} from '../../src/native/script/runner';
 import {
   nativeActorEffectWrite,nativeEexAreaEffectHandler,nativeEexSingleEffectHandler,
-  nativeEexMapEffectHandler,nativeSelectAreaEffectActors,type NativeEexActor
+  nativeEexBattleCleanupHandler,nativeEexBattleStateTwoHandler,
+  nativeEexControlEightHandler,nativeEexControlTwoHandler,
+  nativeEexDefeatStateHandler,nativeEexMapEffectHandler,nativeEexTerminateScriptHandler,
+  nativeSelectAreaEffectActors,type NativeEexActor
 } from '../../src/native/script/handlers';
+import {nullEexHost} from '../helpers/nullEexHost';
 
 const script=readFileSync('public/assets/native-extracted/runtime-game/S_00.eex');
 
 describe('native EEX container and command reader',()=>{
+  it('preserves the native conditional battle-state and termination returns',()=>{
+    expect(nativeEexBattleStateTwoHandler(false)).toEqual({status:1});
+    expect(nativeEexBattleStateTwoHandler(true)).toEqual({status:1,state:2});
+    expect(nativeEexDefeatStateHandler(false)).toEqual({status:1});
+    expect(nativeEexDefeatStateHandler(true)).toEqual({status:1,state:3});
+    expect(nativeEexBattleCleanupHandler(false)).toEqual({status:1,cleanup:false});
+    expect(nativeEexBattleCleanupHandler(true)).toEqual({status:1,cleanup:true});
+    expect(nativeEexTerminateScriptHandler()).toBe(7);
+    expect(nativeEexControlEightHandler()).toBe(8);
+    expect(nativeEexControlTwoHandler()).toBe(2);
+  });
+
   it('locates all 20 S00 branches',()=>{
     const branches=parseEexBranches(script);
     expect(branches).toHaveLength(20);
@@ -286,7 +302,7 @@ describe('native EEX container and command reader',()=>{
       beginBattleTransition:async()=>{},setScriptFlag:(index,value)=>{flags.set(index,value);},wait:async()=>{}
     };
     const result=await runEexProgram(program.body,host);
-    expect(result).toEqual({unsupported:[],completed:true});
+    expect(result).toEqual({unsupported:[],completed:true,status:7});
     expect(money).toBe(800);
     expect(ended).toBe(true);
     expect([flags.get(0),flags.get(100),flags.get(600)]).toEqual([1,1,1]);
@@ -315,10 +331,32 @@ describe('native EEX container and command reader',()=>{
       beginBattleTransition:async()=>{},setScriptFlag:(index,value)=>{flags.set(index,value);},wait:async()=>{}
     };
     const result=await runEexProgram(program.body,host);
-    expect(result).toEqual({unsupported:[],completed:true});
+    expect(result).toEqual({unsupported:[],completed:true,status:7});
     expect(battleState).toBe(3);
     expect(ended).toBe(true);
     expect(flags.get(1)).toBe(1);
     expect(messages[0]).toContain('曹操败在黄巾军手下');
+  });
+
+  it('stops and propagates native interpreter control statuses',async()=>{
+    const events:string[]=[];
+    const host:EexEventHost={
+      ...nullEexHost(),
+      wait:async ticks=>{events.push(`wait:${ticks}`);}
+    };
+    expect(await runEexProgram([
+      {offset:0,opcode:12,parameters:[]},
+      {offset:2,opcode:9,parameters:[{tag:4,value:5}]},
+      {offset:6,opcode:0,parameters:[]}
+    ],host)).toEqual({unsupported:[],completed:true,status:8});
+    expect(events).toEqual([]);
+
+    expect(await runEexProgram([
+      {offset:0,opcode:1,parameters:[],condition:{offset:2,opcode:2,parameters:[]},
+        body:[{offset:4,opcode:30,parameters:[]},{offset:6,opcode:0,parameters:[]}]},
+      {offset:8,opcode:9,parameters:[{tag:4,value:5}]},
+      {offset:12,opcode:0,parameters:[]}
+    ],host)).toEqual({unsupported:[],completed:true,status:2});
+    expect(events).toEqual([]);
   });
 });

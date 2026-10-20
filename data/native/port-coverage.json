@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 236,
+  "portedCount": 239,
   "entries": [
     {
       "address": "0x0040379b",
@@ -268,9 +268,19 @@
       "name": "FUN_00413a05"
     },
     {
+      "address": "0x00413ef1",
+      "file": "src/native/script/handlers.ts",
+      "name": "FUN_00413ef1"
+    },
+    {
       "address": "0x0041405b",
       "file": "src/native/script/handlers.ts",
       "name": "FUN_0041405b"
+    },
+    {
+      "address": "0x004143a4",
+      "file": "src/native/script/handlers.ts",
+      "name": "FUN_004143a4"
     },
     {
       "address": "0x004143ae",
@@ -311,6 +321,11 @@
       "address": "0x00415771",
       "file": "src/native/script/handlers.ts",
       "name": "FUN_00415771"
+    },
+    {
+      "address": "0x00415795",
+      "file": "src/native/script/handlers.ts",
+      "name": "FUN_00415795"
     },
     {
       "address": "0x00415890",

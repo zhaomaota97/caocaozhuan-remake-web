@@ -280,16 +280,42 @@ export const nativeEexVictoryRewardHandler=defineNativeFunction(
   })
 );
 
-/** Original 0x415771 opcode 73. */
-export const nativeEexFinishBattleHandler=defineNativeFunction(
-  {address:'0x00415771',name:'FUN_00415771',evidence:'docs/native-main/pseudocode/00415771.c'},
-  ():boolean=>true
+export interface NativeConditionalStatus {
+  status:1;
+  state?:number;
+  cleanup?:boolean;
+}
+
+/** Original 0x4143A4 opcode 12: native interpreter status 8. */
+export const nativeEexControlEightHandler=defineNativeFunction(
+  {address:'0x004143A4',name:'FUN_004143a4',evidence:'docs/native-main/pseudocode/004143a4.c'},
+  ():number=>8
 );
 
-/** Original 0x4143AE opcode 13. */
+/** Original 0x413EF1 opcode 30: native interpreter status 2. */
+export const nativeEexControlTwoHandler=defineNativeFunction(
+  {address:'0x00413EF1',name:'FUN_00413ef1',evidence:'docs/native-main/pseudocode/00413ef1.c'},
+  ():number=>2
+);
+
+/** Original 0x415771 opcode 84: remove defeated battle actors. */
+export const nativeEexBattleCleanupHandler=defineNativeFunction(
+  {address:'0x00415771',name:'FUN_00415771',evidence:'docs/native-main/pseudocode/00415771.c'},
+  (predicate:boolean):NativeConditionalStatus=>
+    ({status:1,cleanup:predicate})
+);
+
+/** Original 0x415795 opcode 73: request native battle state 2. */
+export const nativeEexBattleStateTwoHandler=defineNativeFunction(
+  {address:'0x00415795',name:'FUN_00415795',evidence:'docs/native-main/pseudocode/00415795.c'},
+  (predicate:boolean):NativeConditionalStatus=>
+    predicate?{status:1,state:2}:{status:1}
+);
+
+/** Original 0x4143AE opcode 13: native interpreter status 7. */
 export const nativeEexTerminateScriptHandler=defineNativeFunction(
   {address:'0x004143AE',name:'FUN_004143ae',evidence:'docs/native-main/pseudocode/004143ae.c'},
-  ():boolean=>true
+  ():number=>7
 );
 
 /** Original 0x4112DF condition handler. Native returns status 6. */
@@ -298,10 +324,11 @@ export const nativeEexCondition3=defineNativeFunction(
   ():number=>6
 );
 
-/** Original 0x415890 opcode 14: write defeat battle state 3. */
+/** Original 0x415890 opcode 14: conditionally write defeat battle state 3. */
 export const nativeEexDefeatStateHandler=defineNativeFunction(
   {address:'0x00415890',name:'FUN_00415890',evidence:'docs/native-main/pseudocode/00415890.c'},
-  ():number=>3
+  (predicate:boolean):NativeConditionalStatus=>
+    predicate?{status:1,state:3}:{status:1}
 );
 
 export interface NativeItemGrant {itemId:number;quantity:number;parameter:number;}

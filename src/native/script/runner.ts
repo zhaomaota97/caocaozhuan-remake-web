@@ -3,7 +3,9 @@ import {decodeEexText,type EexCommand} from './eex';
 import {defineNativeFunction} from '../registry';
 import {
   nativeEexActorEffectHandler,nativeEexAreaEffectHandler,nativeEexAreaEffectHandler83,
-  nativeEexBattleTextHandler,nativeEexFinishBattleHandler,nativeEexHealAllHandler,
+  nativeEexBattleCleanupHandler,nativeEexBattleStateTwoHandler,
+  nativeEexBattleTextHandler,nativeEexControlEightHandler,nativeEexControlTwoHandler,
+  nativeEexHealAllHandler,
   nativeEexDefeatStateHandler,nativeEexItemGrantHandler,
   nativeEexMapEffectHandler,nativeEexResetFieldHandler,nativeEexSingleEffectHandler,
   nativeEexTerminateScriptHandler,nativeEexTextMessageHandler,nativeEexVictoryRewardHandler,
@@ -72,7 +74,7 @@ export interface EexEventHost {
   wait(ticks:number):Promise<void>;
 }
 
-export interface EexRunResult {unsupported:number[];completed:boolean;}
+export interface EexRunResult {unsupported:number[];completed:boolean;status?:number;}
 
 async function applyNativeEffect(action:NativeEexEffectAction,host:EexEventHost){
   if(action.kind==='single')host.applyEffect(action.actorId,action.effectKind,action.value);
@@ -171,6 +173,7 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
         if(host.evaluate(command.condition)){
           const nested=await runEexProgram(command.body,host);
           unsupported.push(...nested.unsupported);
+          if(nested.status!==undefined)return {unsupported,completed:true,status:nested.status};
         }
         break;
       }
@@ -185,11 +188,18 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
         host.setScriptFlag(flag,value===0?0:1);
         break;
       }
+      case 12:return {unsupported,completed:true,status:nativeEexControlEightHandler()};
       case 13:
         nativeEexTerminateScriptHandler();
         await host.finishBattle();
+        return {unsupported,completed:true,status:7};
+      case 14:{
+        const result=nativeEexDefeatStateHandler(
+          host.evaluate({offset:command.offset,opcode:2,parameters:[]})
+        );
+        if(result.state!==undefined)host.setBattleState(result.state);
         break;
-      case 14:host.setBattleState(nativeEexDefeatStateHandler());break;
+      }
       case 20:
         for(const line of dialogueParameter(command.parameters))await host.dialogue(line);
         break;
@@ -237,6 +247,7 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
         if(host.fadeTransition)await host.fadeTransition();
         else unsupported.push(command.opcode);
         break;
+      case 30:return {unsupported,completed:true,status:nativeEexControlTwoHandler()};
       case 32:{
         const value=Number(command.parameters[0]?.value??0);
         host.applyRenderMode?.(value);
@@ -314,10 +325,13 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
         if(!host.acceptPreappliedScenarioSetup?.(command.opcode,values))unsupported.push(command.opcode);
         break;
       }
-      case 73:
-        nativeEexFinishBattleHandler();
-        host.setBattleState(2);
+      case 73:{
+        const result=nativeEexBattleStateTwoHandler(
+          host.evaluate({offset:command.offset,opcode:2,parameters:[]})
+        );
+        if(result.state!==undefined)host.setBattleState(result.state);
         break;
+      }
       case 74:{
         const values=command.parameters.map(parameter=>Number(parameter.value));
         if(!host.applyPartySelectionCommand?.(values))unsupported.push(command.opcode);
@@ -335,6 +349,13 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
         nativeEexHealAllHandler();
         host.healAll();
         break;
+      case 84:{
+        const result=nativeEexBattleCleanupHandler(
+          host.evaluate({offset:command.offset,opcode:2,parameters:[]})
+        );
+        if(result.cleanup)unsupported.push(command.opcode);
+        break;
+      }
       case 83:{
         const values=command.parameters.map(parameter=>Number(parameter.value));
         const action=nativeEexAreaEffectHandler83(
