@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 45,
+  "portedCount": 51,
   "entries": [
     {
       "address": "0x0040379b",
@@ -63,6 +63,11 @@
       "name": "FUN_004100a1"
     },
     {
+      "address": "0x004112df",
+      "file": "src/native/script/handlers.ts",
+      "name": "FUN_004112df"
+    },
+    {
       "address": "0x0041311c",
       "file": "src/native/script/handlers.ts",
       "name": "FUN_0041311c"
@@ -83,6 +88,11 @@
       "name": "FUN_0041405b"
     },
     {
+      "address": "0x004143ae",
+      "file": "src/native/script/handlers.ts",
+      "name": "FUN_004143ae"
+    },
+    {
       "address": "0x004146d4",
       "file": "src/native/script/handlers.ts",
       "name": "FUN_004146d4"
@@ -96,6 +106,26 @@
       "address": "0x004150e7",
       "file": "src/native/script/handlers.ts",
       "name": "FUN_004150e7"
+    },
+    {
+      "address": "0x0041557b",
+      "file": "src/native/script/handlers.ts",
+      "name": "FUN_0041557b"
+    },
+    {
+      "address": "0x00415771",
+      "file": "src/native/script/handlers.ts",
+      "name": "FUN_00415771"
+    },
+    {
+      "address": "0x0041626a",
+      "file": "src/native/script/handlers.ts",
+      "name": "FUN_0041626a"
+    },
+    {
+      "address": "0x0041688b",
+      "file": "src/native/script/handlers.ts",
+      "name": "FUN_0041688b"
     },
     {
       "address": "0x00416c97",

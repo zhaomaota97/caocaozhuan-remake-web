@@ -169,3 +169,66 @@ test('turn two executes the native branch and reveals every staged actor',async(
   expect(errors).toEqual([]);
 });
 
+test('killing both S00 bosses executes the native victory branch',async({page})=>{
+  test.setTimeout(120_000);
+  const errors:string[]=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.goto('http://127.0.0.1:5173/');
+  await expect.poll(async()=>{
+    const complete=await page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete));
+    const next=page.locator('#dialogue-next');
+    if(!complete&&await next.isVisible())await next.click();
+    return complete;
+  },{timeout:30_000}).toBe(true);
+  await page.evaluate(()=>{
+    (window as any).__dialogueTimer=setInterval(()=>{
+      const next=document.querySelector<HTMLButtonElement>('#dialogue-next');
+      const root=document.querySelector<HTMLElement>('#dialogue');
+      if(next&&root&&!root.hidden)next.click();
+    },30);
+  });
+  await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const attacker=port.state.units.find((unit:any)=>unit.slot===0);
+    const bao=port.state.units.find((unit:any)=>unit.unitId===146);
+    const liang=port.state.units.find((unit:any)=>unit.unitId===147);
+    attacker.hidden=false;bao.hidden=false;liang.hidden=false;
+    attacker.x=9;attacker.y=10;bao.x=9;bao.y=11;liang.x=8;liang.y=10;
+    for(const unit of [attacker,bao,liang]){
+      port.state.memory.writeU8(0x004b2c50+unit.slot*0x24+6,unit.x);
+      port.state.memory.writeU8(0x004b2c50+unit.slot*0x24+7,unit.y);
+    }
+    for(const boss of [bao,liang]){boss.hp=1;boss.statusFlags|=8;}
+    port.session.debugSelectSlot(0);
+    port.session.beginAttackSelection();
+    await port.session.executeAttack(bao);
+    attacker.acted=false;
+    port.session.debugSelectSlot(0);
+    port.session.beginAttackSelection();
+    await port.session.executeAttack(liang);
+  });
+  try{
+    await expect.poll(
+      ()=>page.evaluate(()=>Boolean((window as any).nativePort?.session?.battleEnded)),
+      {timeout:90_000}
+    ).toBe(true);
+  }finally{
+    await page.evaluate(()=>clearInterval((window as any).__dialogueTimer));
+  }
+  const result=await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    return {
+      money:port.session.money,
+      unsupported:port.session.lastUnsupported,
+      flags:[port.session.scriptFlags[0],port.session.scriptFlags[100],port.session.scriptFlags[600]],
+      caoHp:port.state.units.find((unit:any)=>unit.slot===0).hp
+    };
+  });
+  expect(result.money).toBe(800);
+  expect(result.unsupported).toEqual([]);
+  expect(result.flags).toEqual([1,1,1]);
+  expect(result.caoHp).toBeGreaterThan(0);
+  await expect(page.locator('#end-turn')).toBeDisabled();
+  expect(errors).toEqual([]);
+});
+

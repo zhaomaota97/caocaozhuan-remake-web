@@ -191,3 +191,71 @@ export const nativeEexMapEffectHandler=defineNativeFunction(
     return {kind:'none'};
   }
 );
+
+/** Original 0x41557B opcode 83 recovered area/single effect dispatch. */
+export const nativeEexAreaEffectHandler83=defineNativeFunction(
+  {address:'0x0041557B',name:'FUN_0041557b',evidence:'docs/native-main/pseudocode/0041557b.c'},
+  (
+    modeValue:number,actorValue:number,x0:number,y0:number,x1:number,y1:number,
+    directionFilter:number,value:number,predicate:boolean,
+    actorIdsBySlot:readonly (number|undefined)[],currentSlot:number
+  ):NativeEexEffectAction=>{
+    if(!predicate)return {kind:'none'};
+    const mode=modeValue&0xffff;
+    if(mode===0){
+      let actorId=actorValue&0xffff;
+      if(actorId>0x3ff&&actorId<0x403)actorId=actorIdsBySlot[currentSlot]??actorId;
+      return {kind:'single',actorId,effectKind:0,value:value&255};
+    }
+    return {
+      kind:'area',
+      request:{
+        left:x0&255,top:y0&255,right:x1&255,bottom:y1&255,
+        directionFilter:(directionFilter===0xffff?6:directionFilter)&255,
+        effectKind:0,value:value&255
+      }
+    };
+  }
+);
+
+/** Original 0x41626A opcode 81: heal every active actor and clear turn flags. */
+export const nativeEexHealAllHandler=defineNativeFunction(
+  {address:'0x0041626A',name:'FUN_0041626a',evidence:'docs/native-main/pseudocode/0041626a.c'},
+  ():boolean=>true
+);
+
+export interface NativeVictoryReward {amount:number;items:number[];allowDrops:boolean;}
+
+/** Original 0x41688B opcode 89 for the complete-parameter victory path. */
+export const nativeEexVictoryRewardHandler=defineNativeFunction(
+  {
+    address:'0x0041688B',
+    name:'FUN_0041688b',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0041688b.c'
+  },
+  (base:number,item1:number,item2:number,item3:number,_count2:number,
+    _count3:number,_count4:number,dropFlag:number,level:number):NativeVictoryReward=>({
+    amount:level*100+700+(base&0xffff),
+    items:[item1,item2,item3].map(value=>value&0xffff).filter(value=>value!==0xffff),
+    allowDrops:(dropFlag&0xffff)!==0
+  })
+);
+
+/** Original 0x415771 opcode 73. */
+export const nativeEexFinishBattleHandler=defineNativeFunction(
+  {address:'0x00415771',name:'FUN_00415771',evidence:'docs/native-main/pseudocode/00415771.c'},
+  ():boolean=>true
+);
+
+/** Original 0x4143AE opcode 13. */
+export const nativeEexTerminateScriptHandler=defineNativeFunction(
+  {address:'0x004143AE',name:'FUN_004143ae',evidence:'docs/native-main/pseudocode/004143ae.c'},
+  ():boolean=>true
+);
+
+/** Original 0x4112DF condition handler. Native returns status 6. */
+export const nativeEexCondition3=defineNativeFunction(
+  {address:'0x004112DF',name:'FUN_004112df',evidence:'docs/native-main/pseudocode/004112df.c'},
+  ():number=>6
+);

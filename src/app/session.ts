@@ -15,7 +15,7 @@ import classRanges from '../../data/rules/class-attack-ranges.json';
 import targetShapes from '../../data/rules/target-shapes.json';
 import {parseEexBranchProgram,parseEexBranches} from '../native/script/eex';
 import {runEexProgram,type EexEventHost} from '../native/script/runner';
-import {nativeActorEffectWrite,type NativeEexActor} from '../native/script/handlers';
+import {nativeActorEffectWrite,nativeEexCondition3,type NativeEexActor} from '../native/script/handlers';
 import type {NativeDialogueSegment} from '../native/script/dialogue';
 import type {BrowserNativeSoundHost} from '../host/audio';
 import type {BattleCanvas} from '../host/battleCanvas';
@@ -34,6 +34,8 @@ export class S00Session {
   currentSide:'ally'|'enemy'|'player'='ally';
   openingComplete=false;
   battleStarted=false;
+  battleEnded=false;
+  money=0;
   lastUnsupported:number[]=[];
   private battleScript?:Uint8Array;
   private preparedMcallIndex?:number;
@@ -102,6 +104,7 @@ export class S00Session {
 
   canShowActionMenu(){
     return Boolean(this.openingComplete&&!this.busy&&this.currentSide==='player'
+      &&!this.battleEnded
       &&this.selected&&!this.selected.hidden&&this.selected.hp>0&&this.selected.side==='player'
       &&!this.selected.acted&&!this.actionMode);
   }
@@ -128,7 +131,9 @@ export class S00Session {
   }
 
   async executeAttack(target:S00UnitView){
-    if(!this.selected||this.actionMode!=='attack')return {supported:false as const,strikes:[],reason:'No attack selection'};
+    if(!this.selected||this.actionMode!=='attack'||this.selected.acted){
+      return {supported:false as const,strikes:[],reason:'No attack selection'};
+    }
     await this.renderer.focusCell(target.x,target.y);
     const result=nativeOrdinaryExchange(this.combatActor(this.selected),this.combatActor(target),this.rng,
       {items:itemCategories,classes:classRanges,shapes:targetShapes.shapes});
@@ -145,6 +150,7 @@ export class S00Session {
       this.actionMode=undefined;this.reach=undefined;
       this.renderer.setSelection(this.selected);
       this.onChange();
+      if(this.s00VictoryReady()&&!this.battleEnded)await this.runS00Victory();
     }
     return result;
   }
@@ -210,6 +216,7 @@ export class S00Session {
     return {
       evaluate:(condition)=>{
         if(condition.opcode===2)return true;
+        if(condition.opcode===3)return nativeEexCondition3()===1;
         if(condition.opcode===5){
           return (condition.required??[]).every(flag=>this.scriptFlags[flag]===1)
             &&(condition.forbidden??[]).every(flag=>this.scriptFlags[flag]!==1);
@@ -264,6 +271,25 @@ export class S00Session {
       },
       setMusic:async(track:number)=>{
         this.audio.playMusic(track);
+      },
+      healAll:()=>{
+        for(const unit of this.state.units){
+          if(unit.hp<=0||unit.hidden)continue;
+          unit.hp=unit.maxHp;
+          unit.statusFlags&=~0x1e;
+          unit.actorFlags&=~6;
+          this.state.memory.writeU8(0x004b2c50+unit.slot*0x24+13,unit.actorFlags);
+        }
+        this.renderer.refresh();
+      },
+      applyVictoryReward:(reward)=>{
+        this.money+=reward.amount;
+      },
+      finishBattle:async()=>{
+        this.battleEnded=true;
+        this.clearNativeSelection();
+        this.renderer.refresh();
+        this.onChange();
       },
       dialogue:async(line:NativeDialogueSegment)=>this.dialogue.show(line),
       orient:async(actorId:number,targetId:number,direction:number)=>{
@@ -404,6 +430,27 @@ export class S00Session {
 
   private unitByUnitId(unitId:number){
     return this.state.units.find(unit=>unit.unitId===unitId);
+  }
+
+  private s00VictoryReady(){
+    const bosses=this.state.units.filter(unit=>unit.unitId===146||unit.unitId===147);
+    return bosses.length===2&&bosses.every(unit=>unit.hp<=0);
+  }
+
+  private async runS00Victory(){
+    this.busy=true;
+    this.clearNativeSelection();
+    try{
+      const branch=parseEexBranches(this.battleScript!).find(row=>row.segment===1&&row.branch===9);
+      if(!branch)throw new Error('S00 victory branch is missing');
+      const result=await runEexProgram(parseEexBranchProgram(this.battleScript!,branch).body,this.eexEventHost());
+      this.lastUnsupported=result.unsupported;
+      this.battleEnded=true;
+    }finally{
+      this.busy=false;
+      this.renderer.refresh();
+      this.onChange();
+    }
   }
 
   private eexActor(unit:S00UnitView):NativeEexActor{

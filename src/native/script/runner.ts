@@ -2,8 +2,10 @@ import {dialogueParameter,type NativeDialogueSegment} from './dialogue';
 import {decodeEexText,type EexCommand} from './eex';
 import {defineNativeFunction} from '../registry';
 import {
-  nativeEexActorEffectHandler,nativeEexAreaEffectHandler,nativeEexBattleTextHandler,
+  nativeEexActorEffectHandler,nativeEexAreaEffectHandler,nativeEexAreaEffectHandler83,
+  nativeEexBattleTextHandler,nativeEexFinishBattleHandler,nativeEexHealAllHandler,
   nativeEexMapEffectHandler,nativeEexResetFieldHandler,nativeEexSingleEffectHandler,
+  nativeEexTerminateScriptHandler,nativeEexVictoryRewardHandler,
   nativeSelectAreaEffectActors,
   type NativeEexActor,type NativeEexEffectAction
 } from './handlers';
@@ -23,6 +25,9 @@ export interface EexEventHost {
   prepareMcall(index:number):Promise<void>;
   playPreparedMcall(x:number,y:number,focus:boolean):Promise<void>;
   setMusic(track:number):Promise<void>;
+  healAll():void;
+  applyVictoryReward(reward:{amount:number;items:number[];allowDrops:boolean}):void;
+  finishBattle():Promise<void>;
   dialogue(line:NativeDialogueSegment):Promise<void>;
   orient(actorId:number,targetId:number,direction:number):Promise<void>;
   moveActor(actorId:number,x:number,y:number,direction:number):Promise<void>;
@@ -117,6 +122,10 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
         host.setScriptFlag(flag,value===0?0:1);
         break;
       }
+      case 13:
+        nativeEexTerminateScriptHandler();
+        await host.finishBattle();
+        break;
       case 20:
         for(const line of dialogueParameter(command.parameters))await host.dialogue(line);
         break;
@@ -165,12 +174,31 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
         else await host.moveActor(target.actorId,x,y,direction);
         break;
       }
+      case 73:
+        nativeEexFinishBattleHandler();
+        await host.finishBattle();
+        break;
       case 76:{
         const mode=Number(command.parameters[0]?.value);
         const actorId=Number(command.parameters[1]?.value);
         const action=nativeEexAppearance(mode,actorId,host.evaluate({offset:command.offset,opcode:2,parameters:[]}));
         if(action.kind==='actor-id')await host.showActor(action.value);
         else if(action.kind==='actor-index')await host.showActorByIndex(action.value);
+        break;
+      }
+      case 81:
+        nativeEexHealAllHandler();
+        host.healAll();
+        break;
+      case 83:{
+        const values=command.parameters.map(parameter=>Number(parameter.value));
+        const action=nativeEexAreaEffectHandler83(
+          values[0],values[1],values[2],values[3],values[4],values[5],values[6],values[7],
+          host.evaluate({offset:command.offset,opcode:2,parameters:[]}),
+          Array.from({length:15},(_,slot)=>host.actorIdAtSlot(slot)),host.currentActorSlot()
+        );
+        if(action.kind==='none')unsupported.push(command.opcode);
+        else await applyNativeEffect(action,host);
         break;
       }
       case 77:{
@@ -216,6 +244,14 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
         nativeEexResetFieldHandler();
         await host.resetBattlefield();
         break;
+      case 89:{
+        const values=command.parameters.map(parameter=>Number(parameter.value));
+        const reward=nativeEexVictoryRewardHandler(
+          values[0],values[1],values[2],values[3],values[4],values[5],values[6],values[7],1
+        );
+        host.applyVictoryReward(reward);
+        break;
+      }
       case 92:await host.flashActor(Number(command.parameters[0]?.value));break;
       case 107:{
         const action=nativeEexMapEffectHandler(

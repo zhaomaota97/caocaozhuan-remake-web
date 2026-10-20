@@ -26,7 +26,8 @@ const updateStatus=()=>{
   const shown=state.units.filter(unit=>!unit.hidden).length;
   const phase=session?.battleStarted?{ally:'我军回合',enemy:'敌军回合',player:'我方回合'}[session.currentSide]:'剧情阶段';
   status.textContent=`原生单位 ${shown} / ${state.units.length}，第 ${(session?.currentTurn??0)+1} 回合 · ${phase}，已注册函数 ${nativeFunctions().length}`;
-  endTurn.disabled=!session?.openingComplete||Boolean(session?.inTransition)||session?.currentSide!=='player';
+  endTurn.disabled=!session?.openingComplete||Boolean(session?.inTransition)
+    ||session?.currentSide!=='player'||Boolean(session?.battleEnded);
   if(session?.inTransition&&session.openingComplete&&shownPhase!==session.currentSide){
     shownPhase=session.currentSide;
     phaseLabel.textContent={ally:'我军回合',enemy:'敌军回合',player:'我方回合'}[session.currentSide];
