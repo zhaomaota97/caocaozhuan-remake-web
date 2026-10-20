@@ -59,16 +59,24 @@ describe('native EEX container and command reader',()=>{
       dialogue:async line=>{events.push(`text:${line.text}`);},
       orient:async()=>{},
       moveActor:async(id,x,y)=>{events.push(`move:${id}:${x}:${y}`);},
+      setTerrain:async(x,y,variant)=>{events.push(`terrain:${x}:${y}:${variant}`);},
+      actorAction:async(id,action)=>{events.push(`action:${id}:${action}`);},
+      removeActor:async id=>{events.push(`remove:${id}`);},
+      showMessage:async text=>{events.push(`message:${text}`);},
+      beginBattleTransition:async()=>{events.push('battle');},
       setScriptFlag:(index,value)=>{events.push(`flag:${index}:${value}`);},
       wait:async ticks=>{events.push(`wait:${ticks}`);}
     };
     const result=await runEexProgram([
       {offset:0,opcode:1,parameters:[],condition:{offset:2,opcode:2,parameters:[{tag:5,value:new Uint8Array([65])}]},
         body:[{offset:5,opcode:76,parameters:[{tag:64,value:0},{tag:2,value:32},{tag:4,value:0}]},
-          {offset:12,opcode:9,parameters:[{tag:4,value:2}]},{offset:16,opcode:0,parameters:[]}]},
+          {offset:12,opcode:9,parameters:[{tag:4,value:2}]},
+          {offset:16,opcode:33,parameters:[{tag:4,value:13},{tag:4,value:5},{tag:16,value:0},{tag:38,value:0},{tag:38,value:0}]},
+          {offset:26,opcode:92,parameters:[{tag:2,value:146}]},
+          {offset:30,opcode:0,parameters:[]}]},
       {offset:18,opcode:0,parameters:[]}
     ],host);
     expect(result).toEqual({unsupported:[],completed:true});
-    expect(events).toEqual(['show:32','wait:2']);
+    expect(events).toEqual(['show:32','wait:2','terrain:13:5:0','remove:146']);
   });
 });

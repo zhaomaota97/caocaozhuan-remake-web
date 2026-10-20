@@ -183,6 +183,30 @@ export class S00Session {
         }
         this.renderer.refresh();
       },
+      setTerrain:async(x:number,y:number,variant:number,modeA:number,_modeB:number)=>{
+        const index=y*this.state.width+x;
+        if(variant===0){
+          if(!this.state.terrainOverlay.has(index))this.state.terrainOverlay.set(index,{original:this.state.terrain[index],replacement:26});
+          this.state.terrain[index]=this.state.terrainOverlay.get(index)!.replacement;
+        }else if(variant===1&&modeA===0){
+          const overlay=this.state.terrainOverlay.get(index);
+          if(overlay)this.state.terrain[index]=overlay.original;
+        }
+        this.renderer.refresh();
+      },
+      actorAction:async(_unitId:number,_action:number,waitBefore:boolean,waitAfter:boolean)=>{
+        if(waitBefore)await this.waitTicks(8);
+        if(waitAfter)await this.waitTicks(8);
+      },
+      removeActor:async(unitId:number)=>{
+        const unit=this.unitByUnitId(unitId);
+        if(!unit)return;
+        unit.hp=0;unit.hidden=true;
+        this.state.memory.writeU8(0x004b2c50+unit.slot*0x24+12,3);
+        this.renderer.refresh();
+      },
+      showMessage:async(text:string)=>this.dialogue.show({text}),
+      beginBattleTransition:async()=>this.onChange(),
       setScriptFlag:(index:number,value:number)=>{this.scriptFlags[index]=value;},
       wait:async(ticks:number)=>this.waitTicks(ticks)
     };

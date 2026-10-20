@@ -42,6 +42,7 @@ export interface S00State {
   width:number;
   height:number;
   terrain:number[];
+  terrainOverlay:Map<number,{original:number;replacement:number}>;
   units:S00UnitView[];
 }
 
@@ -89,7 +90,7 @@ export function loadS00State():S00State{
       hidden:HIDDEN_SLOTS.has(unit.nativeBattleSlot)
     };
   });
-  return {memory,width:terrainData.width,height:terrainData.height,terrain:terrainData.terrain,units};
+  return {memory,width:terrainData.width,height:terrainData.height,terrain:terrainData.terrain.slice(),terrainOverlay:new Map(),units};
 }
 
 export function s00CostActors(state:S00State):CostActor[]{
