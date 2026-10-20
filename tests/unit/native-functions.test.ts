@@ -1,6 +1,10 @@
 import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
 import {nativeDeadline,nativeTick,nativeTickWaitMs} from '../../src/native/functions/clock';
+import {
+  nativeEffectRelation,nativeEffectShape,nativeRecordByte0c,nativeRecordByte0e,
+  nativeUnitByte2b,nativeUnitFlagMask,nativeUnitStateMask
+} from '../../src/native/functions/accessors';
 import {nativeMovementFrames,nativeMovementType} from '../../src/native/functions/movement';
 import {NativeSoundState,nativeMovementSound,type NativeSoundHost} from '../../src/native/functions/sound';
 import {
@@ -11,6 +15,21 @@ import {
 } from '../../src/native/save/battleSave';
 
 describe('direct native function ports',()=>{
+  it('reads the shared native effect and actor byte accessors',()=>{
+    const bytes=new Uint8Array(0x30);
+    bytes[0x0b]=1;bytes[0x0c]=13;bytes[0x0d]=0xa5;bytes[0x0e]=6;
+    bytes[0x1e]=0x2a;bytes[0x2b]=30;
+    const record={bytes};
+    expect(nativeEffectRelation(record)).toBe(1);
+    expect(nativeRecordByte0c(record)).toBe(13);
+    expect(nativeEffectShape(record)).toBe(0xa5);
+    expect(nativeRecordByte0e(record)).toBe(6);
+    expect(nativeUnitByte2b(record)).toBe(30);
+    expect(nativeUnitStateMask(record,0x2a)).toBe(0x2a);
+    expect(nativeUnitFlagMask(record,0x05)).toBe(true);
+    expect(nativeUnitFlagMask(record,0x02)).toBe(false);
+  });
+
   it('uses the 50ms native clock',()=>{
     expect(nativeTick(99)).toBe(1);
     expect(nativeDeadline(74,1)).toBe(100);

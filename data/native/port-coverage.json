@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 80,
+  "portedCount": 88,
   "entries": [
     {
       "address": "0x0040379b",
@@ -11,6 +11,16 @@
       "address": "0x00405c6c",
       "file": "src/native/functions/rewards.ts",
       "name": "FUN_00405c6c"
+    },
+    {
+      "address": "0x00406610",
+      "file": "src/native/functions/accessors.ts",
+      "name": "FUN_00406610"
+    },
+    {
+      "address": "0x004066e0",
+      "file": "src/native/functions/accessors.ts",
+      "name": "FUN_004066e0"
     },
     {
       "address": "0x004077d0",
@@ -148,6 +158,11 @@
       "name": "FUN_004183f7"
     },
     {
+      "address": "0x00418c90",
+      "file": "src/native/functions/accessors.ts",
+      "name": "FUN_00418c90"
+    },
+    {
       "address": "0x0041ad06",
       "file": "src/native/save/battleSave.ts",
       "name": "FUN_0041ad06"
@@ -188,6 +203,11 @@
       "name": "FUN_00420422"
     },
     {
+      "address": "0x0042097a",
+      "file": "src/native/functions/effects.ts",
+      "name": "FUN_0042097a"
+    },
+    {
       "address": "0x00420bbd",
       "file": "src/native/functions/effects.ts",
       "name": "FUN_00420bbd"
@@ -196,6 +216,26 @@
       "address": "0x00422f0d",
       "file": "src/native/functions/effects.ts",
       "name": "FUN_00422f0d"
+    },
+    {
+      "address": "0x00425ab0",
+      "file": "src/native/functions/accessors.ts",
+      "name": "FUN_00425ab0"
+    },
+    {
+      "address": "0x00425ad0",
+      "file": "src/native/functions/accessors.ts",
+      "name": "FUN_00425ad0"
+    },
+    {
+      "address": "0x00425af0",
+      "file": "src/native/functions/accessors.ts",
+      "name": "FUN_00425af0"
+    },
+    {
+      "address": "0x00425b50",
+      "file": "src/native/functions/accessors.ts",
+      "name": "FUN_00425b50"
     },
     {
       "address": "0x004351da",

@@ -303,7 +303,13 @@ export interface NativeEffectMagnitudeInput {
 }
 
 const EFFECT_COEFFICIENTS:Readonly<Record<number,number>>={
-  0:7,1:9,2:5,3:7,4:9,12:4,14:2,19:12,22:5,65:10,66:0
+  0:7,3:7,5:7,8:7,11:7,15:7,17:7,20:7,33:7,64:7,
+  1:9,4:9,6:9,16:9,18:9,
+  2:5,7:5,10:5,13:5,22:5,35:5,
+  12:4,34:4,
+  14:2,36:2,
+  19:12,38:12,
+  65:10,9:0,21:0,66:0
 };
 const MAGNITUDE_EFFECTS=new Set([...Array.from({length:22},(_,index)=>index),
   22,33,34,35,36,38,64,65]);
@@ -445,6 +451,23 @@ function effectTerrainGroup3(marker:number):boolean{
   return value>=3&&value<=4;
 }
 
+/** Original 0x42097A target terrain filter used before effect execution. */
+export const nativeEffectTargetTerrainEligible=defineNativeFunction(
+  {
+    address:'0x0042097A',
+    name:'FUN_0042097a',
+    evidence:'docs/native-main/pseudocode/0042097a.c'
+  },
+  (effectId:number,targetTerrainMarker:number):boolean=>{
+    const effect=effectId&255;
+    if(effect<=4)return effectTerrainGroup0(targetTerrainMarker);
+    if(effect<=9)return effectTerrainGroup1(targetTerrainMarker);
+    if(effect<=14)return effectTerrainGroup2(targetTerrainMarker);
+    if(effect<=19)return effectTerrainGroup3(targetTerrainMarker);
+    return true;
+  }
+);
+
 /** Original 0x420422 effect target eligibility switch. */
 export const nativeEffectTargetEligible=defineNativeFunction(
   {
@@ -458,10 +481,7 @@ export const nativeEffectTargetEligible=defineNativeFunction(
     const actionMode=input.actorActionMode&255;
     const targetFlags=input.targetFlags&255;
     const actorActive=actionMode!==7;
-    if(effect>=0&&effect<=4)return effectTerrainGroup0(input.targetTerrainMarker);
-    if(effect>=5&&effect<=9)return effectTerrainGroup1(input.targetTerrainMarker);
-    if(effect>=10&&effect<=14)return effectTerrainGroup2(input.targetTerrainMarker);
-    if(effect>=15&&effect<=19)return effectTerrainGroup3(input.targetTerrainMarker);
+    if(effect<=19)return nativeEffectTargetTerrainEligible(effect,input.targetTerrainMarker);
     if(effect===20)return !(actorActive&&input.actorHp===input.actorMaxHp);
     if(effect===22)return !(actorActive&&input.actorMp===input.actorMaxMp);
     if(effect>=23&&effect<=30){
@@ -676,6 +696,17 @@ export interface NativeMultiTargetScoreInput {
   targetFlags:number;
   eligibleMask:number;
   actorIdentity:number;
+  statsForSlot?:(slot:number)=>NativeMultiTargetStats;
+  eligibleForSlot?:(slot:number)=>boolean;
+  predictedDamageForSlot?:(slot:number)=>number;
+}
+
+export interface NativeMultiTargetStats {
+  currentHp:number;
+  maxHp:number;
+  state18:number;
+  state19:number;
+  flags1e:number;
 }
 
 /** Original 0x438D96 multi-target score aggregation. */
@@ -690,20 +721,26 @@ export const nativeMultiTargetScore=defineNativeFunction(
     if(input.targets.length===0)return Math.max(0,input.baseScore<5?0:input.baseScore-4);
     let total=input.baseScore;
     const category=input.category&255;
-    const maxHp=Math.max(1,input.targetMaxHp);
     for(const targetValue of input.targets){
       if(targetValue===0xff)break;
-      const eligible=(input.eligibleMask&(1<<(targetValue-1)))!==0;
+      const stats=input.statsForSlot?.(targetValue)??{
+        currentHp:input.targetCurrentHp,maxHp:input.targetMaxHp,
+        state18:input.targetState,state19:input.targetState,flags1e:input.targetFlags
+      };
+      const maxHp=Math.max(1,stats.maxHp);
+      const eligible=input.eligibleForSlot?.(targetValue)??(input.eligibleMask&(1<<(targetValue-1)))!==0;
+      const predictedDamage=input.predictedDamageForSlot?.(targetValue)??input.predictedDamage;
       if(category===0){
         if((input.effectId&255)===0xff){
-          if(input.predictedDamage>=input.targetCurrentHp)total+=10;
-          else if(Math.floor(input.predictedDamage*10/maxHp)!==0)total+=4;
+          if(predictedDamage>=stats.currentHp)total+=10;
+          else if(Math.floor(predictedDamage*10/maxHp)!==0)total+=4;
         }else if(eligible){
           total+=targetValue===input.actorIdentity?6:3;
         }
-      }else if(category===1&&eligible&&Math.floor(input.targetCurrentHp*100/maxHp)<60)total+=5;
-      else if(category>=2&&category<=4&&eligible&&input.targetState<4)total+=3;
-      else if(category===5&&eligible&&input.targetFlags!==0)total+=3;
+      }else if(category===1&&eligible&&Math.floor(stats.currentHp*100/maxHp)<60)total+=5;
+      else if(category===2&&eligible&&stats.state18<4)total+=3;
+      else if((category===3||category===4)&&eligible&&stats.state19<4)total+=3;
+      else if(category===5&&eligible&&stats.flags1e!==0)total+=3;
     }
     return Math.max(0,total);
   }

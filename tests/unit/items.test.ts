@@ -7,6 +7,7 @@ import {
   nativeEffectAccuracy,nativeEffectMagnitude,
   nativeEffectRangeTargetSlots,nativeEffectTargetSlots,
   nativeEffectScore,nativeEffectStatusGroup,nativeEffectTargetEligible,nativeEffectTargetKind,
+  nativeEffectTargetTerrainEligible,
   nativeEvaluateAiEffects,nativeMultiTargetScore,nativeStrategyResourceWriteback
 } from '../../src/native/functions/effects';
 import {NativeGameRng} from '../../src/native/functions/rng';
@@ -116,6 +117,19 @@ describe('native consumables',()=>{
     }
   });
 
+  it('preserves the complete 0x43BFAA coefficient switch',()=>{
+    const magnitude=(effectId:number,terrain=0)=>nativeEffectMagnitude({
+      effectId,attack:60,defend:40,level:30,attackTier:3,defendTier:3,
+      targetHp:100,targetMp:50,targetClassId:0,terrain
+    });
+    expect(magnitude(10)).toBe(30);
+    expect(magnitude(15,3)).toBe(42);
+    expect(magnitude(16,3)).toBe(54);
+    expect(magnitude(35)).toBe(30);
+    expect(magnitude(38)).toBe(73);
+    expect(magnitude(64)).toBe(42);
+  });
+
   it('dispatches effect target eligibility conditions',()=>{
     const input={effectId:0,actorActionMode:0,actorHp:10,actorMaxHp:20,actorMp:5,
       actorMaxMp:10,actorSlot:0,targetSlot:35,targetTerrainMarker:0,targetFlags:0,
@@ -138,6 +152,10 @@ describe('native consumables',()=>{
     expect(nativeEffectStatusGroup({effectId:0x1b,
       targetStateBytes:{...input.targetStateBytes,byte18:3,byte1a:7},
       targetClassFiltered:true})).toBe(7);
+    expect(nativeEffectTargetTerrainEligible(0,0)).toBe(true);
+    expect(nativeEffectTargetTerrainEligible(5,13)).toBe(true);
+    expect(nativeEffectTargetTerrainEligible(15,4)).toBe(true);
+    expect(nativeEffectTargetTerrainEligible(20,255)).toBe(true);
   });
 
   it('preserves effect availability and faction grouping gates',()=>{
@@ -183,6 +201,27 @@ describe('native consumables',()=>{
         targetFlags:input.flags,eligibleMask:input.eligible,actorIdentity:1
       }),JSON.stringify(input)).toBe(row.expected);
     }
+  });
+
+  it('reads multi-target state, HP and damage per native slot',()=>{
+    const stats=new Map([
+      [1,{currentHp:10,maxHp:100,state18:3,state19:5,flags1e:0}],
+      [2,{currentHp:10,maxHp:100,state18:4,state19:0,flags1e:1}]
+    ]);
+    const score=nativeMultiTargetScore({
+      targets:[1,2,1],baseScore:0,category:2,effectId:0,predictedDamage:0,
+      targetCurrentHp:100,targetMaxHp:100,targetState:9,targetFlags:0,
+      eligibleMask:3,actorIdentity:255,
+      statsForSlot:slot=>stats.get(slot)!
+    });
+    expect(score).toBe(6);
+    expect(nativeMultiTargetScore({
+      targets:[1,2],baseScore:0,category:0,effectId:0xff,predictedDamage:0,
+      targetCurrentHp:100,targetMaxHp:100,targetState:0,targetFlags:0,
+      eligibleMask:3,actorIdentity:255,
+      statsForSlot:slot=>stats.get(slot)!,
+      predictedDamageForSlot:slot=>slot===1?10:3
+    })).toBe(10);
   });
 
   it('matches 1280 inventory query/decrement and 918 grant boundaries',()=>{
