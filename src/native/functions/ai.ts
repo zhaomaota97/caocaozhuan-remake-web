@@ -85,6 +85,7 @@ export function nativeTargetRelation(actorSlot:number,targetSlot:number,relation
 
 export interface NativeTurnActor {
   slot:number;
+  unitId:number;
   hp:number;
   maxHp:number;
   classId:number;
@@ -92,7 +93,7 @@ export interface NativeTurnActor {
   actorFlags:number;
   nativeHidden:boolean;
   occupancyMarker?:number;
-  nativeState10?:number;
+  nativeUnitByte2b?:number;
 }
 
 function nativeAiClassType(classId:number):number{
@@ -104,9 +105,10 @@ function nativeAiClassGroupFilter(classId:number):boolean{
 }
 
 function nativeAiState10Filter(actor:NativeTurnActor):boolean{
-  const value=actor.nativeState10??0;
-  if(value===0)return false;
-  return value<=Math.floor(actor.hp*2/5);
+  if(actor.hp===0)return false;
+  if(actor.unitId<0xae)return actor.hp<=Math.floor(actor.maxHp*2/5);
+  if(actor.nativeUnitByte2b===1||nativeAiClassType(actor.classId)===50)return false;
+  return actor.hp<=Math.floor(actor.maxHp/5);
 }
 
 function nativeAiWeaponGroupFilter(classId:number):boolean{

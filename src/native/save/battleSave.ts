@@ -69,6 +69,19 @@ export interface NativeBattleSavePatch {
   stateByte?:number;
 }
 
+export function nativeBuildBattleOccupancy(
+  actors:readonly {slot:number;hp:number;hidden:boolean;x:number;y:number}[],
+  width:number,height:number,totalSize=NATIVE_BATTLE_SAVE_OCCUPANCY_SIZE
+):Uint8Array{
+  const occupancy=new Uint8Array(totalSize);
+  occupancy.fill(0xff);
+  for(const actor of actors){
+    if(actor.hp<=0||actor.hidden||actor.x<0||actor.y<0||actor.x>=width||actor.y>=height)continue;
+    occupancy[actor.y*width+actor.x]=actor.slot&0xff;
+  }
+  return occupancy;
+}
+
 /** Native S-partition write chain behind 0x41B16A with unknown fields preserved. */
 export const nativeWriteBattleSave=defineNativeFunction(
   {
@@ -160,7 +173,7 @@ export const nativeWriteBattleEPartition=defineNativeFunction(
     status:'partial',
     evidence:'docs/reverse-engineering/save-e-partition-format.md'
   },
-  (source:Uint8Array,patches:readonly NativeBattleSavePatch[]):Uint8Array=>{
+  (source:Uint8Array,patches:readonly NativeBattleSavePatch[],occupancy?:Uint8Array):Uint8Array=>{
     validateEPartition(source);
     const output=Uint8Array.from(source);
     const view=new DataView(output.buffer,output.byteOffset,output.byteLength);
@@ -174,6 +187,13 @@ export const nativeWriteBattleEPartition=defineNativeFunction(
       if(patch.x!==undefined)output[offset+8]=patch.x&0xff;
       if(patch.y!==undefined)output[offset+9]=patch.y&0xff;
       if(patch.stateByte!==undefined)output[offset+0x0e]=patch.stateByte&0xff;
+    }
+    if(occupancy){
+      if(occupancy.length!==NATIVE_BATTLE_SAVE_OCCUPANCY_SIZE){
+        throw new RangeError(`Native E occupancy must be ${NATIVE_BATTLE_SAVE_OCCUPANCY_SIZE} bytes`);
+      }
+      output.set(occupancy,NATIVE_E_BATTLE_ACTOR_OFFSET
+        +NATIVE_BATTLE_SAVE_ACTOR_COUNT*NATIVE_BATTLE_SAVE_ACTOR_SIZE);
     }
     return output;
   }

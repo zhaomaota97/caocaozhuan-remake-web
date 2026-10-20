@@ -7,7 +7,7 @@ import {
   NATIVE_BATTLE_SAVE_ACTOR_COUNT,NATIVE_BATTLE_SAVE_ACTOR_OFFSET,
   NATIVE_BATTLE_SAVE_SIZE,nativeReadBattleSave,nativeWriteBattleSave,
   NATIVE_E_PARTITION_SIZE,NATIVE_E_BATTLE_ACTOR_OFFSET,
-  nativeReadBattleEPartition,nativeWriteBattleEPartition
+  nativeReadBattleEPartition,nativeWriteBattleEPartition,nativeBuildBattleOccupancy
 } from '../../src/native/save/battleSave';
 
 describe('direct native function ports',()=>{
@@ -103,6 +103,18 @@ describe('direct native function ports',()=>{
       .toMatchObject({hp:31,mp:7,x:3,y:9,stateByte:0x24});
     expect(Buffer.from(patched.subarray(0,NATIVE_E_BATTLE_ACTOR_OFFSET)))
       .toEqual(source.subarray(0,NATIVE_E_BATTLE_ACTOR_OFFSET));
+  });
+
+  it('writes slot-number occupancy through the native E bridge',()=>{
+    const source=readFileSync('public/assets/native-extracted/runtime-game/Sv00e.e5s');
+    const occupancy=nativeBuildBattleOccupancy([
+      {slot:3,hp:10,hidden:false,x:2,y:1},
+      {slot:35,hp:10,hidden:false,x:3,y:1},
+      {slot:4,hp:0,hidden:false,x:4,y:1}
+    ],20,20);
+    const output=nativeWriteBattleEPartition(source,[],occupancy);
+    const updated=nativeReadBattleEPartition(output).occupancy;
+    expect([updated[22],updated[23]]).toEqual([3,35]);
   });
 });
 

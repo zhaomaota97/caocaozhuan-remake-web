@@ -55,7 +55,7 @@ describe('native AI target selection',()=>{
 
   it('preserves the six native AI action-order passes',()=>{
     const actor=(slot:number,classId:number):NativeTurnActor=>({
-      slot,hp:10,maxHp:10,classId,attackMode:0,actorFlags:0,nativeHidden:false
+      slot,unitId:slot,hp:10,maxHp:10,classId,attackMode:0,actorFlags:0,nativeHidden:false
     });
     const actors=[actor(10,24),actor(3,6),actor(2,9),actor(1,0),actor(0,39)];
     const order=nativeAiActionOrder(actors);
@@ -64,9 +64,23 @@ describe('native AI target selection',()=>{
     ]);
   });
 
+  it('uses native HP thresholds for the second AI ordering pass',()=>{
+    const actor=(slot:number,unitId:number,hp:number,byte2b=0):NativeTurnActor=>({
+      slot,unitId,hp,maxHp:10,classId:0,attackMode:0,actorFlags:0,
+      nativeHidden:false,nativeUnitByte2b:byte2b
+    });
+    const order=nativeAiActionOrder([
+      actor(1,10,3),actor(2,200,2),actor(3,201,2,1),actor(4,202,3)
+    ]);
+    expect(order.get(1)).toBe(0);
+    expect(order.get(2)).toBe(1);
+    expect(order.get(3)).toBe(2);
+    expect(order.get(4)).toBe(3);
+  });
+
   it('separates native player/ally and enemy AI phases with byte filters',()=>{
     const actor=(slot:number,overrides:Partial<NativeTurnActor>={}):NativeTurnActor=>({
-      slot,hp:10,maxHp:10,classId:0,attackMode:0,actorFlags:0,nativeHidden:false,...overrides
+      slot,unitId:slot,hp:10,maxHp:10,classId:0,attackMode:0,actorFlags:0,nativeHidden:false,...overrides
     });
     const actors=[
       actor(0),actor(5,{actorFlags:4}),actor(6,{attackMode:7}),actor(7,{hp:0}),

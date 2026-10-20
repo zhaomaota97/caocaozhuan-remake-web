@@ -24,7 +24,7 @@ import type {BattleCanvas} from '../host/battleCanvas';
 import type {DialogueHost} from '../host/dialogue';
 import {s00CostActors,type S00State,type S00UnitView} from '../native/state/s00';
 import {
-  nativeReadBattleSave,nativeWriteBattleSave,
+  nativeBuildBattleOccupancy,nativeReadBattleEPartition,nativeReadBattleSave,nativeWriteBattleSave,
   type NativeBattleSaveActor,type NativeBattleSavePatch
 } from '../native/save/battleSave';
 
@@ -164,6 +164,17 @@ export class S00Session {
     this.renderer.refresh();
     onChange();
     this.onChange();
+  }
+
+  setNativeOccupancy(source:Uint8Array){
+    if(source.length<this.state.width*this.state.height){
+      throw new RangeError('Native battle occupancy is truncated');
+    }
+    this.state.occupancy=Array.from(source.subarray(0,this.state.width*this.state.height));
+  }
+
+  nativeSaveOccupancy(){
+    return nativeBuildBattleOccupancy(this.state.units,this.state.width,this.state.height);
   }
 
   async executeAttack(target:S00UnitView){
@@ -407,8 +418,10 @@ export class S00Session {
     this.currentSide=side;
     this.onChange();
     const turnActors=this.state.units.map(unit=>({
-      slot:unit.slot,hp:unit.hp,maxHp:unit.maxHp,classId:unit.classId,
-      attackMode:unit.attackMode,actorFlags:unit.actorFlags,nativeHidden:unit.hidden
+      slot:unit.slot,unitId:unit.unitId,hp:unit.hp,maxHp:unit.maxHp,classId:unit.classId,
+      attackMode:unit.attackMode,actorFlags:unit.actorFlags,nativeHidden:unit.hidden,
+      nativeUnitByte2b:unit.nativeUnitByte2b,
+      occupancyMarker:this.state.occupancy[unit.y*this.state.width+unit.x]??255
     }));
     const order=nativeAiActionOrder(turnActors);
     const slotOrder=nativeAiPhaseOrder(turnActors,side==='enemy'?1:0,order);

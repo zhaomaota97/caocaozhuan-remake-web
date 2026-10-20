@@ -26,6 +26,7 @@ export interface S00UnitView {
   spirit:number;
   nativeLevel:number;
   attackMode:number;
+  nativeUnitByte2b:number;
   art:number;
   direction:number;
   equipmentSlots:Array<{slot:number;itemId:number;byte1:number;byte2:number}>;
@@ -46,6 +47,7 @@ export interface S00State {
   width:number;
   height:number;
   terrain:number[];
+  occupancy:number[];
   terrainOverlay:Map<number,{original:number;replacement:number}>;
   units:S00UnitView[];
 }
@@ -84,6 +86,9 @@ export function loadS00State():S00State{
       spirit:combat?.spirit??0,
       nativeLevel:combat?.level??1,
       attackMode:combat?.attackMode??0,
+      nativeUnitByte2b:Number.parseInt(
+        unit.controlledNativeExpansion.unitHex.slice(0x2b*2,0x2b*2+2),16
+      ),
       art:unit.controlledNativeExpansion.art,
       direction:memory.readU8(address+15),
       equipmentSlots:unit.controlledNativeExpansion.equipment.map((row,slot)=>({
@@ -98,7 +103,13 @@ export function loadS00State():S00State{
       hidden:HIDDEN_SLOTS.has(unit.nativeBattleSlot)
     };
   });
-  return {memory,width:terrainData.width,height:terrainData.height,terrain:terrainData.terrain.slice(),terrainOverlay:new Map(),units};
+  const width=terrainData.width,height=terrainData.height;
+  const occupancy=Array.from({length:width*height},(_,index)=>{
+    const unit=units.find(candidate=>!candidate.hidden&&candidate.hp>0
+      &&candidate.x===index%width&&candidate.y===Math.floor(index/width));
+    return unit?.slot??255;
+  });
+  return {memory,width,height,terrain:terrainData.terrain.slice(),occupancy,terrainOverlay:new Map(),units};
 }
 
 export function s00CostActors(state:S00State):CostActor[]{

@@ -134,7 +134,9 @@ const base64ToBytes=(text:string)=>{
 const saveToSlot=async(slot:number)=>{
   const base=await loadNativeSavePartitions(slot);
   const saved=session!.patchNativeBattleSave(base.s);
-  const savedE=nativeWriteBattleEPartition(base.e,session!.battleSavePatches());
+  const savedE=nativeWriteBattleEPartition(
+    base.e,session!.battleSavePatches(),session!.nativeSaveOccupancy()
+  );
   localStorage.setItem(saveSlotKey(slot),JSON.stringify({
     s:bytesToBase64(saved),
     d:bytesToBase64(base.d),
@@ -148,6 +150,9 @@ const loadFromSlot=async(slot:number)=>{
   if(!stored)throw new Error(`Sv${String(slot).padStart(2,'0')} 没有已保存的原生快照`);
   const bundle=JSON.parse(stored) as {s:string;d:string;e:string};
   session!.loadNativeBattleSave(base64ToBytes(bundle.s));
+  session!.setNativeOccupancy(
+    nativeReadBattleEPartition(base64ToBytes(bundle.e)).occupancy
+  );
   details.textContent=`读取完成。已恢复 Sv${String(slot).padStart(2,'0')} 的原生演员快照。`;
   updateStatus();
 };
@@ -235,6 +240,8 @@ updateStatus();
 details.textContent='点击单位查看当前 actor 记录。\n滚轮滚动战场。';
 void renderer.load().then(async()=>{
   await audio.prepare([23,24,25,26,27,28,29]);
+  const nativePartitions=await loadNativeSavePartitions(0);
+  session!.setNativeOccupancy(nativeReadBattleEPartition(nativePartitions.e).occupancy);
   const response=await fetch('/assets/native-extracted/runtime-game/S_00.eex');
   if(!response.ok)throw new Error('Failed to load S_00.eex');
   const result=await session!.runS00OpeningEvent(new Uint8Array(await response.arrayBuffer()));
