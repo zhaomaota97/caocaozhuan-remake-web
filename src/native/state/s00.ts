@@ -3,6 +3,7 @@ import terrainData from '../../../data/scenarios/S_00-terrain.json';
 import scenarioCombat from '../../../data/mappings/scenario-combat-runtime.json';
 import {NativeMemory} from '../memory';
 import type {CostActor} from '../functions/costs';
+import type {NativeEffectStatusBytes} from '../functions/effects';
 
 /** 0x4B2C50 is the first actor record used by 0x43E515. */
 export const S00_ACTOR_BASE=0x004b2c50;
@@ -27,6 +28,9 @@ export interface S00UnitView {
   nativeLevel:number;
   attackMode:number;
   nativeUnitByte2b:number;
+  classByte5:number;
+  nativeStateByte1e:number;
+  nativeStateBytes:NativeEffectStatusBytes;
   art:number;
   direction:number;
   equipmentSlots:Array<{slot:number;itemId:number;byte1:number;byte2:number}>;
@@ -89,6 +93,20 @@ export function loadS00State():S00State{
       nativeUnitByte2b:Number.parseInt(
         unit.controlledNativeExpansion.unitHex.slice(0x2b*2,0x2b*2+2),16
       ),
+      classByte5:Number.parseInt(
+        unit.controlledNativeExpansion.unitHex.slice(0x05*2,0x05*2+2),16
+      ),
+      nativeStateByte1e:Number.parseInt(
+        unit.controlledNativeExpansion.unitHex.slice(0x1e*2,0x1e*2+2),16
+      ),
+      nativeStateBytes:{
+        byte18:Number.parseInt(unit.controlledNativeExpansion.unitHex.slice(0x18*2,0x18*2+2),16),
+        byte19:Number.parseInt(unit.controlledNativeExpansion.unitHex.slice(0x19*2,0x19*2+2),16),
+        byte1a:Number.parseInt(unit.controlledNativeExpansion.unitHex.slice(0x1a*2,0x1a*2+2),16),
+        byte1b:Number.parseInt(unit.controlledNativeExpansion.unitHex.slice(0x1b*2,0x1b*2+2),16),
+        byte1c:Number.parseInt(unit.controlledNativeExpansion.unitHex.slice(0x1c*2,0x1c*2+2),16),
+        byte1d:Number.parseInt(unit.controlledNativeExpansion.unitHex.slice(0x1d*2,0x1d*2+2),16)
+      },
       art:unit.controlledNativeExpansion.art,
       direction:memory.readU8(address+15),
       equipmentSlots:unit.controlledNativeExpansion.equipment.map((row,slot)=>({
