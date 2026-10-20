@@ -189,11 +189,30 @@ rpc.exports={capture(data,snapshot,placement,terrain,appearances,eventFile,nativ
     }
    }else result=selected?execute(obj,1,0):null;
   }catch(e){throw new Error('Event stopped at opcode '+lastOpcode+': '+e+'; calls='+JSON.stringify(eventCalls));}
+  const labelPasses=[];
+  if(turn2){
+   const actorBytes=new Uint8Array(b.add(0xB2C50).readByteArray(115*36));
+   for(let label=0;label<8;label++){
+    b.add(0xB2C50).writeByteArray(actorBytes);
+    const probeObj=Memory.alloc(0x2040);probeObj.writeByteArray(new Uint8Array(0x2040));
+    probeObj.writePointer(b.add(0x86610));probeObj.add(16).writeU16(65535);probeObj.add(20).writeS32(-1);
+    probeObj.add(32).writePointer(input);probeObj.add(40).writeU32(1);probeObj.add(48).writeU32(10);
+    const probeSelected=select(probeObj);
+    probeObj.add(0x24).writeU32(label);
+    const start=eventCalls.length;
+    let probeResult=null,probeError=null;
+    try{probeResult=probeSelected?execute(probeObj,1,0):null;}catch(e){probeError=String(e);}
+    labelPasses.push({label,selected:probeSelected,result:probeResult,error:probeError,
+      calls:eventCalls.slice(start),cursor:probeObj.add(12).readPointer().sub(input).toInt32(),
+      eventIndex:probeObj.add(0x24).readU32()});
+   }
+   b.add(0xB2C50).writeByteArray(actorBytes);
+  }
   const flag11=obj.add(0x38+11*4).readU32();
   obj.add(4).writeU32(0);obj.add(8).writeU32(0);obj.add(16).writeU16(65535);
   obj.add(20).writeS32(-1);obj.add(40).writeU32(1);
   const selectedAgain=select(obj);
-  eventExecution={selected,result,flag11,selectedAgain,passes,calls:eventCalls,
+  eventExecution={selected,result,flag11,selectedAgain,passes,labelPasses,calls:eventCalls,
    money:b.add(0xB0770+12).readU32(),battleState:b.add(0xB3D08+1).readU8(),
    completionFlags:[0,100,600].map(i=>obj.add(0x38+i*4).readU32())};
  }
