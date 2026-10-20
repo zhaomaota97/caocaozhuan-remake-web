@@ -79,4 +79,31 @@ describe('native EEX container and command reader',()=>{
     expect(result).toEqual({unsupported:[],completed:true});
     expect(events).toEqual(['show:32','wait:2','terrain:13:5:0','flash:146']);
   });
+
+  it('executes the full native S00 turn-two branch without stale cursor reads',async()=>{
+    const branch=parseEexBranches(script).find(row=>row.segment===1&&row.branch===2)!;
+    const program=parseEexBranchProgram(script,branch);
+    const flags=new Map<number,number>();
+    let battle=false;
+    const host:EexEventHost={
+      evaluate:condition=>condition.opcode===2,
+      showActor:async()=>{},
+      dialogue:async()=>{},
+      orient:async()=>{},
+      moveActor:async()=>{},
+      setTerrain:async()=>{},
+      actorAction:async()=>{},
+      flashActor:async()=>{},
+      showMessage:async()=>{},
+      beginBattleTransition:async()=>{battle=true;},
+      setScriptFlag:(index,value)=>{flags.set(index,value);},
+      wait:async()=>{}
+    };
+    const result=await runEexProgram(program.body,host);
+    expect(result.completed).toBe(true);
+    expect(battle).toBe(true);
+    expect(flags.get(12)).toBe(1);
+    expect(flags.get(13)).toBe(1);
+    expect(result.unsupported).toEqual(expect.arrayContaining([21,49,77,78,90,107]));
+  });
 });

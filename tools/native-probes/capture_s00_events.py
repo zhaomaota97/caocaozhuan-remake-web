@@ -100,17 +100,20 @@ rpc.exports={capture(data,snapshot,placement,terrain,appearances,eventFile,nativ
   replace(0x57428,'uint',['uint','uint','uint8','uint','uint','uint'],'mscdecl',(a,t,d,p0,p1,p2)=>{eventCalls.push({kind:'orient',actor:a,target:t,direction:d,options:[p0,p1,p2]});return 1;});
   if(!nativeMovement)replace(0x59487,'uint',['int','uint8','uint8','uint'],'mscdecl',(actor,x,y,d)=>{eventCalls.push({kind:'move-request',actor,x,y,direction:d});return 1;});
   if(turn2){
-   replace(0x13EFB,'uint',['pointer'],'mscdecl',(p)=>{eventCalls.push({kind:'terrain-request',bytes:Array.from(new Uint8Array(p.readByteArray(16)))});return 1;});
-   replace(0x16129,'uint',['pointer'],'mscdecl',()=>{eventCalls.push({kind:'actor-action'});return 1;});
-   replace(0x1405B,'uint',['pointer'],'mscdecl',()=>{eventCalls.push({kind:'scene-effect-107'});return 1;});
-   replace(0x13911,'uint',['pointer'],'mscdecl',()=>{eventCalls.push({kind:'narration-21'});return 1;});
-   replace(0x150E7,'uint',['pointer'],'mscdecl',()=>{eventCalls.push({kind:'effect-77'});return 1;});
-   replace(0x146D4,'uint',['pointer'],'mscdecl',()=>{eventCalls.push({kind:'effect-78'});return 1;});
-   replace(0x1311C,'uint',['pointer'],'mscdecl',()=>{eventCalls.push({kind:'effect-49'});return 1;});
+   replace(0x5778F,'void',['uint','int8','int','int'],'mscdecl',(actor,action,waitBefore,waitAfter)=>{eventCalls.push({kind:'actor-action',actor,action,waitBefore,waitAfter});});
+   replace(0x56140,'void',['uint8','uint8','int8','uint8','int','int'],'mscdecl',(x,y,variant,mode,a,b)=>{eventCalls.push({kind:'terrain-set',x,y,variant,mode,a,b});});
+   replace(0x567C1,'void',['uint8','uint8','uint8','int'],'mscdecl',(x,y,variant,mode)=>{eventCalls.push({kind:'terrain-restore',x,y,variant,mode});});
+   const readParam=new NativeFunction(b.add(0x183F7),'uint',['pointer','uint'],'thiscall');
+   function skip(obj,tags){for(const tag of tags)readParam(obj,tag);}
+   replace(0x1405B,'uint',['pointer'],'mscdecl',(obj)=>{skip(obj,[4,4,75,38]);eventCalls.push({kind:'scene-effect-107'});return 1;});
+   replace(0x13911,'uint',['pointer'],'mscdecl',(obj)=>{skip(obj,[2,2,5]);eventCalls.push({kind:'narration-21'});return 1;});
+   replace(0x150E7,'uint',['pointer'],'mscdecl',(obj)=>{skip(obj,[65,2,4,4,4,4,4,3,47,24,48,4,4]);eventCalls.push({kind:'effect-77'});return 1;});
+   replace(0x146D4,'uint',['pointer'],'mscdecl',(obj)=>{skip(obj,[44,2,4,4,4,4,3,7,2,4,4]);eventCalls.push({kind:'effect-78'});return 1;});
+   replace(0x1311C,'uint',['pointer'],'mscdecl',(obj)=>{skip(obj,[44,2,4,4,4,4,3]);eventCalls.push({kind:'effect-49'});return 1;});
    replace(0x1590D,'uint',[],'mscdecl',()=>{eventCalls.push({kind:'turn-control-16'});return 1;});
-   replace(0x13C0E,'uint',['pointer'],'mscdecl',()=>{eventCalls.push({kind:'victory-message-26'});return 1;});
+   replace(0x13C0E,'uint',['pointer'],'mscdecl',(obj)=>{skip(obj,[5]);eventCalls.push({kind:'victory-message-26'});return 1;});
    replace(0x16C97,'uint',[],'mscdecl',()=>{eventCalls.push({kind:'reset-90'});return 1;});
-   replace(0x16E17,'uint',['pointer'],'mscdecl',()=>{eventCalls.push({kind:'flash-92'});return 1;});
+   replace(0x16E17,'uint',['pointer'],'mscdecl',(obj)=>{skip(obj,[2]);eventCalls.push({kind:'flash-92'});return 1;});
   }
   if(nativeMovement){
    const search=new NativeFunction(b.add(0x38308),'uint8',['pointer','pointer','uint','uint','uint','uint','int'],'thiscall');
@@ -173,7 +176,7 @@ rpc.exports={capture(data,snapshot,placement,terrain,appearances,eventFile,nativ
   const select=new NativeFunction(b.add(0x100A1),'uint',['pointer'],'fastcall');
   const execute=new NativeFunction(b.add(0x1084E),'int',['pointer','int','int'],'thiscall');
   let lastOpcode=null;
-  if(turn2)Interceptor.attach(b.add(0x109EF),{onEnter(){const opcode=this.context.ecx.add(12).readPointer().readU16();eventCalls.push({kind:'opcode',opcode});lastOpcode=opcode;}});
+  if(turn2)Interceptor.attach(b.add(0x109EF),{onEnter(){const obj=this.context.ecx;const cursor=obj.add(12).readPointer();const opcode=cursor.readU16();eventCalls.push({kind:'opcode',opcode,fileCursor:cursor.sub(input).toInt32(),sectionIndex:obj.add(0x24).readU32(),nestedState:obj.add(0x14).readS32(),state:obj.add(0x28).readU32()});lastOpcode=opcode;}});
   if(victory)Interceptor.attach(b.add(0x109EF),{onEnter(){lastOpcode=this.context.ecx.add(12).readPointer().readU16();}});
   const selected=select(obj);let result=null;
   const passes=[];
