@@ -11,7 +11,7 @@ import {nativeAttackRange,nativeInAttackRange} from '../native/functions/attackR
 import {nativeOrdinaryDamage,nativeOrdinaryExchange,type ExchangeActor} from '../native/functions/combat';
 import {
   nativeAggregateAiCellScore,nativeAiActionOrder,nativeAiCandidates,
-  nativeAiOrdinaryAttackScore,nativeAiPhaseOrder,nativeAiTerrainScore
+  nativeAiOrdinaryAttackScore,nativeAiPhaseOrder,nativeAiTerrainScore,selectNativeAiCandidate
 } from '../native/functions/ai';
 import {NativeGameRng} from '../native/functions/rng';
 import classRanges from '../../data/rules/class-attack-ranges.json';
@@ -487,20 +487,24 @@ export class S00Session {
       if(occupied.has(`${x},${y}`))continue;
       const candidateActor={...baseActor,x,y};
       const range=nativeAttackRange(candidateActor,itemCategories,classRanges);
-      let attackScore=0,bestTarget:S00UnitView|undefined;
+      const scoreBySlot=new Map<number,number>();
+      const candidateSlots:number[]=[];
       for(const candidate of candidates){
         if(candidate.hp<=0||!nativeInAttackRange(
           candidateActor,{...this.costActor(candidate)},range,targetShapes.shapes
         ))continue;
-        const score=nativeAiOrdinaryAttackScore({
+        candidateSlots.push(candidate.slot);
+        scoreBySlot.set(candidate.slot,nativeAiOrdinaryAttackScore({
           currentHp:candidate.hp,maxHp:candidate.maxHp,
           predictedDamage:nativeOrdinaryDamage(this.combatActor(actor),this.combatActor(candidate),itemCategories),
           attackerMode:actor.attackMode,targetFlags:candidate.statusFlags,
           targetIdentity:candidate.unitId,targetSlot:candidate.slot,
           leaderMatch:false,covered:false,sameSide:false,candidateRisk:false
-        });
-        if(score>attackScore){attackScore=score;bestTarget=candidate;}
+        }));
       }
+      const selected=selectNativeAiCandidate(candidateSlots,slot=>scoreBySlot.get(slot)??0);
+      const attackScore=selected.score;
+      const bestTarget=candidates.find(candidate=>candidate.slot===selected.target);
       if(!bestTarget)continue;
       const occupancyMarker=this.state.occupancy[index]??255;
       const terrainScore=nativeAiTerrainScore(occupancyMarker,this.aiAdaptationAt(actor,x,y));

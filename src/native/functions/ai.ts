@@ -49,15 +49,23 @@ export function nearestNativeCandidate<T extends NativeAiCandidateUnit>(actor:T,
 }
 
 /** Original 0x438965 selector. */
-export function selectNativeAiCandidate(candidates:readonly number[],scoreFor:(slot:number)=>number):{score:number;target:number}{
-  let score=0,target=255;
-  for(const slot of candidates){
-    if(slot<0||slot>=115)break;
-    const value=scoreFor(slot)&255;
-    if(value>score){score=value;target=slot;}
+export const selectNativeAiCandidate=defineNativeFunction(
+  {
+    address:'0x00438965',
+    name:'FUN_00438965',
+    status:'partial',
+    evidence:'native-ai-candidate-selection-validation.json'
+  },
+  (candidates:readonly number[],scoreFor:(slot:number)=>number):{score:number;target:number}=>{
+    let score=0,target=255;
+    for(const slot of candidates){
+      if(slot<0||slot>=115)break;
+      const value=scoreFor(slot)&255;
+      if(value>score){score=value;target=slot;}
+    }
+    return {score,target};
   }
-  return {score,target};
-}
+);
 
 export interface NativeAiOccupant {slot:number;groupSlot:number;hp:number;x:number;y:number;}
 
