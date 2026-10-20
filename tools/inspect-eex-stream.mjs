@@ -2,7 +2,9 @@ import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 
 const root=resolve(import.meta.dirname,'..');
-const files=process.argv.slice(2);
+const fileArgs=process.argv.slice(2);
+const compact=fileArgs.includes('--compact');
+const files=fileArgs.filter(value=>!value.startsWith('--'));
 if(!files.length)throw new Error('usage: node tools/inspect-eex-stream.mjs <script.eex> [script...]');
 
 const handlerIndex=JSON.parse(readFileSync(resolve(root,'docs/reverse-engineering/eex-handler-semantics.json'),'utf8'));
@@ -67,8 +69,12 @@ for(const name of files){
   for(const segment of branchFile.segments){
     for(const branch of segment.branches){
       const programs=commands(data,branch.payload_offset,branch.payload_offset+branch.size);
-      console.log(JSON.stringify({segment:segment.index,branch:branch.index,offset:branch.payload_offset,
-        programs:programs.map(rows=>({offset:rows[0]?.offset,count:rows.length,rows}))},null,2));
+      if(compact){
+        console.log(`${segment.index}:${branch.index} offset=${branch.payload_offset} programs=${programs.map(rows=>rows.map(row=>row.opcode).join(',')).join(' | ')}`);
+      }else{
+        console.log(JSON.stringify({segment:segment.index,branch:branch.index,offset:branch.payload_offset,
+          programs:programs.map(rows=>({offset:rows[0]?.offset,count:rows.length,rows}))},null,2));
+      }
     }
   }
 }

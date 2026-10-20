@@ -5,7 +5,7 @@ export default defineConfig({
   use:{channel:'msedge',viewport:{width:1280,height:900}},
   webServer:{
     command:'npm run dev',
-    url:'http://127.0.0.1:5174/',
+    url:'http://127.0.0.1:5173/',
     reuseExistingServer:true,
     timeout:120000
   }
