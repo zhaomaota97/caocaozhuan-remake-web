@@ -1,6 +1,7 @@
 import type {S00State,S00UnitView} from '../native/state/s00';
 import {nativeMovementFrames,NATIVE_DIRECTIONS} from '../native/functions/movement';
 import {nativeDeadline} from '../native/functions/clock';
+import {nativeCameraSetPosition,nativeCameraSteps} from '../native/functions/camera';
 
 const TILE=48;
 const TOP=52;
@@ -23,6 +24,7 @@ export class BattleCanvas {
   private readonly mcallImages=new Map<number,HTMLImageElement>();
   private preparedMcall?:number;
   private cameraY=0;
+  private cameraX=0;
   private selected?:S00UnitView;
   private reach?:number[];
   private animating=false;
@@ -87,7 +89,7 @@ export class BattleCanvas {
     if(this.preparedMcall===undefined)return false;
     const image=this.mcallImages.get(this.preparedMcall);
     if(!image)return false;
-    if(focus)this.centerOn(x,y);
+    if(focus)await this.focusCell(x,y);
     const centerX=x*TILE+TILE/2;
     const centerY=TOP+y*TILE-this.cameraY+TILE/2;
     for(let frame=0;frame<30;frame++){
@@ -97,6 +99,21 @@ export class BattleCanvas {
     }
     this.draw();
     return true;
+  }
+
+  async focusCell(x:number,y:number){
+    const from={x:0,y:Math.floor(this.cameraY/TILE)};
+    const maxTileY=Math.max(0,Math.floor((this.state.height*TILE-(VIEW_H-TOP))/TILE));
+    const steps=nativeCameraSteps(from,{x:0,y:Math.min(maxTileY,Math.max(0,y))});
+    if(!steps.length)return;
+    for(const step of steps){
+      const camera={x:this.cameraX,y:this.cameraY,width:VIEW_W,height:VIEW_H};
+      nativeCameraSetPosition(camera,step.x,step.y,0,this.state.width,this.state.height);
+      this.cameraX=camera.x;
+      this.cameraY=camera.y;
+      this.draw();
+      await waitUntil(nativeDeadline(performance.now(),1));
+    }
   }
 
   async animatePath(unit:S00UnitView,directions:number[],onStep:(x:number,y:number,direction:number)=>void){
@@ -226,10 +243,6 @@ export class BattleCanvas {
     this.cameraY=Math.max(0,Math.min(this.state.height*TILE-VIEW_H+TOP,this.cameraY));
   }
 
-  private centerOn(x:number,y:number){
-    this.cameraY=y*TILE-(VIEW_H-TOP)/2+TILE/2;
-    this.cameraY=Math.max(0,Math.min(this.state.height*TILE-VIEW_H+TOP,this.cameraY));
-  }
 }
 
 function waitUntil(deadline:number){

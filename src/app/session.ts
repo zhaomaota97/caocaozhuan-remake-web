@@ -99,6 +99,7 @@ export class S00Session {
 
   async executeAttack(target:S00UnitView){
     if(!this.selected||this.actionMode!=='attack')return {supported:false as const,strikes:[],reason:'No attack selection'};
+    await this.renderer.focusCell(target.x,target.y);
     const result=nativeOrdinaryExchange(this.combatActor(this.selected),this.combatActor(target),this.rng,
       {items:itemCategories,classes:classRanges,shapes:targetShapes.shapes});
     if(result.supported){
@@ -335,6 +336,7 @@ export class S00Session {
       const attackTarget=target;
       range=nativeAttackRange(this.costActor(actor),itemCategories,classRanges);
       if(!nativeInAttackRange(this.costActor(actor),attackTarget,range,targetShapes.shapes))continue;
+      await this.renderer.focusCell(attackTarget.x,attackTarget.y);
       const result=nativeOrdinaryExchange(this.combatActor(actor),this.combatActor(attackTarget),this.rng,
         {items:itemCategories,classes:classRanges,shapes:targetShapes.shapes});
       if(result.supported){
