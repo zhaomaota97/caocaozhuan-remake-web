@@ -2,11 +2,11 @@ import {defineConfig} from '@playwright/test';
 
 export default defineConfig({
   testDir:'tests/e2e',
-  use:{channel:'msedge',viewport:{width:1280,height:900}},
+  use:{channel:'msedge',viewport:{width:1280,height:900},baseURL:'http://127.0.0.1:5174'},
   webServer:{
-    command:'npm run dev',
-    url:'http://127.0.0.1:5173/',
-    reuseExistingServer:true,
+    command:'npx vite --host 127.0.0.1 --port 5174 --strictPort',
+    url:'http://127.0.0.1:5174/',
+    reuseExistingServer:false,
     timeout:120000
   }
 });

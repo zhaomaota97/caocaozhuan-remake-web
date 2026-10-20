@@ -1,6 +1,10 @@
 import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
-import {collectNativeAdjacentCandidates,nativeAiCandidates,nativeAiClassFiltered,nativeAiOrdinaryAttackScore,nativeTargetRelation,selectNativeAiCandidate} from '../../src/native/functions/ai';
+import {
+  collectNativeAdjacentCandidates,nativeAiActionOrder,nativeAiCandidates,
+  nativeAiClassFiltered,nativeAiOrdinaryAttackScore,nativeAiPhaseOrder,
+  nativeTargetRelation,selectNativeAiCandidate,type NativeTurnActor
+} from '../../src/native/functions/ai';
 
 const base={currentHp:100,maxHp:100,predictedDamage:0,attackerMode:0,targetFlags:0,targetIdentity:10,leaderMatch:false,covered:false,sameSide:false,candidateRisk:false};
 
@@ -47,5 +51,29 @@ describe('native AI target selection',()=>{
     const actor=unit('slot-35','enemy',5,5);
     const units=[actor,unit('slot-0','player',6,5),unit('slot-1','player',30,5),unit('slot-2','player',4,5,0),unit('slot-3','player',7,5,10,true),unit('slot-36','enemy',4,5)];
     expect(nativeAiCandidates(actor,units,20,20).map(row=>row.id)).toEqual(['slot-0']);
+  });
+
+  it('preserves the six native AI action-order passes',()=>{
+    const actor=(slot:number,classId:number):NativeTurnActor=>({
+      slot,hp:10,maxHp:10,classId,attackMode:0,actorFlags:0,nativeHidden:false
+    });
+    const actors=[actor(10,24),actor(3,6),actor(2,9),actor(1,0),actor(0,39)];
+    const order=nativeAiActionOrder(actors);
+    expect([...order.entries()]).toEqual([
+      [10,0],[3,1],[2,2],[1,3],[0,4]
+    ]);
+  });
+
+  it('separates native player/ally and enemy AI phases with byte filters',()=>{
+    const actor=(slot:number,overrides:Partial<NativeTurnActor>={}):NativeTurnActor=>({
+      slot,hp:10,maxHp:10,classId:0,attackMode:0,actorFlags:0,nativeHidden:false,...overrides
+    });
+    const actors=[
+      actor(0),actor(5,{actorFlags:4}),actor(6,{attackMode:7}),actor(7,{hp:0}),
+      actor(8,{nativeHidden:true}),actor(9),actor(35),actor(36,{actorFlags:2})
+    ];
+    const order=new Map(actors.map((row,index)=>[row.slot,index]));
+    expect(nativeAiPhaseOrder(actors,0,order)).toEqual([0,9]);
+    expect(nativeAiPhaseOrder(actors,1,order)).toEqual([35]);
   });
 });

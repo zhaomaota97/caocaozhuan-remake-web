@@ -9,7 +9,9 @@ import {nativeFacingBetween} from '../native/functions/facing';
 import {nativeDeadline} from '../native/functions/clock';
 import {nativeAttackRange,nativeInAttackRange} from '../native/functions/attackRange';
 import {nativeOrdinaryDamage,nativeOrdinaryExchange,type ExchangeActor} from '../native/functions/combat';
-import {nativeAiCandidates,nativeAiOrdinaryAttackScore} from '../native/functions/ai';
+import {
+  nativeAiActionOrder,nativeAiCandidates,nativeAiOrdinaryAttackScore,nativeAiPhaseOrder
+} from '../native/functions/ai';
 import {NativeGameRng} from '../native/functions/rng';
 import classRanges from '../../data/rules/class-attack-ranges.json';
 import targetShapes from '../../data/rules/target-shapes.json';
@@ -404,7 +406,15 @@ export class S00Session {
   private async runAiSide(side:'ally'|'enemy'){
     this.currentSide=side;
     this.onChange();
-    for(const actor of this.state.units.filter(unit=>unit.side===side&&unit.hp>0&&!unit.hidden&&!unit.acted)){
+    const turnActors=this.state.units.map(unit=>({
+      slot:unit.slot,hp:unit.hp,maxHp:unit.maxHp,classId:unit.classId,
+      attackMode:unit.attackMode,actorFlags:unit.actorFlags,nativeHidden:unit.hidden
+    }));
+    const order=nativeAiActionOrder(turnActors);
+    const slotOrder=nativeAiPhaseOrder(turnActors,side==='enemy'?1:0,order);
+    const actors=slotOrder.map(slot=>this.state.units.find(unit=>unit.slot===slot))
+      .filter((unit):unit is S00UnitView=>Boolean(unit&&unit.side===side));
+    for(const actor of actors){
       const candidates=nativeAiCandidates(
         {id:this.unitId(actor),side:actor.side,hp:actor.hp,x:actor.x,y:actor.y,nativeHidden:actor.hidden},
         this.state.units.filter(unit=>!unit.hidden&&unit.hp>0).map(unit=>({

@@ -1,14 +1,14 @@
 import '../styles.css';
 import {BrowserNativeSoundHost} from '../host/audio';
 import {BattleCanvas} from '../host/battleCanvas';
-import {nativeFunctions} from '../native/registry';
-import {loadS00State,type S00UnitView} from '../native/state/s00';
-import {S00Session} from './session';
 import {DialogueHost} from '../host/dialogue';
+import {nativeFunctions} from '../native/registry';
 import {
   nativeReadBattleEPartition,nativeReadBattleSave,
   nativeWriteBattleEPartition,nativeWriteBattleSave
 } from '../native/save/battleSave';
+import {loadS00State,type S00UnitView} from '../native/state/s00';
+import {S00Session} from './session';
 
 const canvas=document.querySelector<HTMLCanvasElement>('#battle');
 const status=document.querySelector<HTMLElement>('#status');
@@ -19,8 +19,21 @@ const loadBattle=document.querySelector<HTMLButtonElement>('#load-battle');
 const phaseBanner=document.querySelector<HTMLElement>('#phase-banner');
 const phaseLabel=document.querySelector<HTMLElement>('#phase-label');
 const actionMenu=document.querySelector<HTMLElement>('#action-menu');
+const saveDialog=document.querySelector<HTMLElement>('#save-dialog');
+const saveDialogTitle=document.querySelector<HTMLElement>('#save-dialog-title');
+const saveDialogPrompt=document.querySelector<HTMLElement>('#save-dialog-prompt');
+const saveSlotList=document.querySelector<HTMLElement>('#save-slot-list');
+const saveDialogCancel=document.querySelector<HTMLButtonElement>('#save-dialog-cancel');
+const saveConfirm=document.querySelector<HTMLElement>('#save-confirm');
+const saveConfirmText=document.querySelector<HTMLElement>('#save-confirm-text');
+const saveConfirmYes=document.querySelector<HTMLButtonElement>('#save-confirm-yes');
+const saveConfirmNo=document.querySelector<HTMLButtonElement>('#save-confirm-no');
 if(!canvas||!status||!details||!endTurn||!saveBattle||!loadBattle
-  ||!phaseBanner||!phaseLabel||!actionMenu)throw new Error('Missing application shell');
+  ||!phaseBanner||!phaseLabel||!actionMenu||!saveDialog||!saveDialogTitle
+  ||!saveDialogPrompt||!saveSlotList||!saveDialogCancel||!saveConfirm
+  ||!saveConfirmText||!saveConfirmYes||!saveConfirmNo){
+  throw new Error('Missing application shell');
+}
 
 const audio=new BrowserNativeSoundHost();
 document.addEventListener('pointerdown',()=>audio.resume(),{once:true});
@@ -29,9 +42,15 @@ const state=loadS00State();
 let session:S00Session|undefined;
 let phaseTimer:number|undefined;
 let shownPhase:'ally'|'enemy'|'player'|undefined;
+let saveDialogMode:'save'|'load'='save';
+let pendingSaveSlot=0;
+const nativeSavePartitions=new Map<number,{s:Uint8Array;d:Uint8Array;e:Uint8Array}>();
+
 const updateStatus=()=>{
   const shown=state.units.filter(unit=>!unit.hidden).length;
-  const phase=session?.battleStarted?{ally:'我军回合',enemy:'敌军回合',player:'我方回合'}[session.currentSide]:'剧情阶段';
+  const phase=session?.battleStarted
+    ?{ally:'我军回合',enemy:'敌军回合',player:'我方回合'}[session.currentSide]
+    :'剧情阶段';
   status.textContent=`原生单位 ${shown} / ${state.units.length}，第 ${(session?.currentTurn??0)+1} 回合 · ${phase}，已注册函数 ${nativeFunctions().length}`;
   endTurn.disabled=!session?.openingComplete||Boolean(session?.inTransition)
     ||session?.currentSide!=='player'||Boolean(session?.battleEnded);
@@ -46,8 +65,6 @@ const updateStatus=()=>{
     phaseTimer=window.setTimeout(()=>{phaseBanner.hidden=true;},900);
   }
 };
-updateStatus();
-details.textContent='点击单位查看当前 actor 记录。\n滚轮滚动战场。';
 
 const showUnit=(unit:S00UnitView)=>{
   const address=(0x004b2c50+unit.slot*0x24).toString(16).toUpperCase().padStart(8,'0');
@@ -62,6 +79,12 @@ const showUnit=(unit:S00UnitView)=>{
     `阵营 ${unit.side}`
   ].join('\n');
 };
+
+const renderer=new BattleCanvas(canvas,state,(x,y)=>void session!.clickTile(x,y).then(()=>{
+  if(session?.selected)showUnit(session.selected);
+  refreshActionMenu();
+}));
+
 const refreshActionMenu=()=>{
   const current=session;
   if(!current?.canShowActionMenu()||!current.selected){
@@ -75,23 +98,24 @@ const refreshActionMenu=()=>{
   if(attack)attack.disabled=!current.canAttackSelected();
   actionMenu.hidden=false;
 };
-const renderer=new BattleCanvas(canvas,state,(x,y)=>void session!.clickTile(x,y).then(()=>{
-  if(session?.selected)showUnit(session.selected);
-  refreshActionMenu();
-}));
+
 session=new S00Session(state,audio,renderer,new DialogueHost(),updateStatus);
-let nativeSavePartitions:{s:Uint8Array;d:Uint8Array;e:Uint8Array}|undefined;
-const loadNativeSavePartitions=async()=>{
-  if(nativeSavePartitions)return nativeSavePartitions;
-  const names=['s','d','e'] as const;
-  const buffers=await Promise.all(names.map(async kind=>{
-    const response=await fetch(`/assets/native-extracted/runtime-game/Sv00${kind}.e5s`);
-    if(!response.ok)throw new Error(`Failed to load Sv00${kind}.e5s`);
-    return kind=== 's'?new Uint8Array(await response.arrayBuffer()):new Uint8Array(await response.arrayBuffer());
+
+const saveSlotKey=(slot:number)=>`native-port:Sv${String(slot).padStart(2,'0')}`;
+const loadNativeSavePartitions=async(slot:number)=>{
+  const cached=nativeSavePartitions.get(slot);
+  if(cached)return cached;
+  const prefix=`Sv${String(slot).padStart(2,'0')}`;
+  const buffers=await Promise.all((['s','d','e'] as const).map(async kind=>{
+    const response=await fetch(`/assets/native-extracted/runtime-game/${prefix}${kind}.e5s`);
+    if(!response.ok)throw new Error(`Failed to load ${prefix}${kind}.e5s`);
+    return new Uint8Array(await response.arrayBuffer());
   }));
-  nativeSavePartitions={s:buffers[0],d:buffers[1],e:buffers[2]};
-  return nativeSavePartitions;
+  const partitions={s:buffers[0],d:buffers[1],e:buffers[2]};
+  nativeSavePartitions.set(slot,partitions);
+  return partitions;
 };
+
 const bytesToBase64=(bytes:Uint8Array)=>{
   let binary='';
   for(let offset=0;offset<bytes.length;offset+=0x8000){
@@ -99,33 +123,77 @@ const bytesToBase64=(bytes:Uint8Array)=>{
   }
   return btoa(binary);
 };
+
 const base64ToBytes=(text:string)=>{
   const binary=atob(text);
   const bytes=new Uint8Array(binary.length);
   for(let index=0;index<binary.length;index++)bytes[index]=binary.charCodeAt(index);
   return bytes;
 };
-saveBattle.addEventListener('click',async()=>{
-  try{
-    const base=await loadNativeSavePartitions();
-    const saved=session!.patchNativeBattleSave(base.s);
-    const savedE=nativeWriteBattleEPartition(base.e,session!.battleSavePatches());
-    localStorage.setItem('native-port:Sv00',JSON.stringify({
-      s:bytesToBase64(saved),d:bytesToBase64(base.d),e:bytesToBase64(savedE)
-    }));
-    details.textContent='保存完成。演员字段已写入原生 Sv00 S 分区。';
-  }catch(error){details.textContent=String(error);}
+
+const saveToSlot=async(slot:number)=>{
+  const base=await loadNativeSavePartitions(slot);
+  const saved=session!.patchNativeBattleSave(base.s);
+  const savedE=nativeWriteBattleEPartition(base.e,session!.battleSavePatches());
+  localStorage.setItem(saveSlotKey(slot),JSON.stringify({
+    s:bytesToBase64(saved),
+    d:bytesToBase64(base.d),
+    e:bytesToBase64(savedE)
+  }));
+  details.textContent=`保存完成。演员字段已写入原生 Sv${String(slot).padStart(2,'0')} S/E 分区。`;
+};
+
+const loadFromSlot=async(slot:number)=>{
+  const stored=localStorage.getItem(saveSlotKey(slot));
+  if(!stored)throw new Error(`Sv${String(slot).padStart(2,'0')} 没有已保存的原生快照`);
+  const bundle=JSON.parse(stored) as {s:string;d:string;e:string};
+  session!.loadNativeBattleSave(base64ToBytes(bundle.s));
+  details.textContent=`读取完成。已恢复 Sv${String(slot).padStart(2,'0')} 的原生演员快照。`;
+  updateStatus();
+};
+
+const closeSaveDialogs=()=>{
+  saveDialog.hidden=true;
+  saveConfirm.hidden=true;
+};
+
+const openSaveDialog=(mode:'save'|'load')=>{
+  saveDialogMode=mode;
+  saveDialogTitle.textContent=mode==='save'?'保存进度':'读取进度';
+  saveDialogPrompt.textContent=mode==='save'?'请选择保存哪个进度。':'请选择读取哪个进度。';
+  saveSlotList.replaceChildren(...Array.from({length:10},(_,slot)=>{
+    const button=document.createElement('button');
+    button.type='button';
+    button.dataset.saveSlot=String(slot);
+    button.textContent=`进度 ${slot+1}${localStorage.getItem(saveSlotKey(slot))?'  ●':''}`;
+    return button;
+  }));
+  saveConfirm.hidden=true;
+  saveDialog.hidden=false;
+};
+
+saveBattle.addEventListener('click',()=>openSaveDialog('save'));
+loadBattle.addEventListener('click',()=>openSaveDialog('load'));
+saveDialogCancel.addEventListener('click',closeSaveDialogs);
+saveSlotList.addEventListener('click',event=>{
+  const button=(event.target as HTMLElement).closest<HTMLButtonElement>('button[data-save-slot]');
+  if(!button)return;
+  pendingSaveSlot=Number(button.dataset.saveSlot);
+  saveConfirmText.textContent=`${saveDialogMode==='save'?'保存':'读取'}进度 ${pendingSaveSlot+1}？`;
+  saveConfirm.hidden=false;
 });
-loadBattle.addEventListener('click',async()=>{
+saveConfirmNo.addEventListener('click',()=>{saveConfirm.hidden=true;});
+saveConfirmYes.addEventListener('click',async()=>{
+  saveConfirm.hidden=true;
   try{
-    const stored=localStorage.getItem('native-port:Sv00');
-    if(!stored)throw new Error('Sv00 没有已保存的原生快照');
-    const bundle=JSON.parse(stored) as {s:string;d:string;e:string};
-    session!.loadNativeBattleSave(base64ToBytes(bundle.s));
-    details.textContent='读取完成。演员 HP、MP、坐标和状态字节已从原生 S 分区恢复。';
-    updateStatus();
-  }catch(error){details.textContent=String(error);}
+    if(saveDialogMode==='save')await saveToSlot(pendingSaveSlot);
+    else await loadFromSlot(pendingSaveSlot);
+    closeSaveDialogs();
+  }catch(error){
+    details.textContent=String(error);
+  }
 });
+
 actionMenu.addEventListener('click',event=>{
   const button=(event.target as HTMLElement).closest<HTMLButtonElement>('button[data-command]');
   if(!button||!session||button.disabled)return;
@@ -144,6 +212,7 @@ actionMenu.addEventListener('click',event=>{
   updateStatus();
   refreshActionMenu();
 });
+
 endTurn.addEventListener('click',async()=>{
   actionMenu.hidden=true;
   endTurn.disabled=true;
@@ -151,7 +220,7 @@ endTurn.addEventListener('click',async()=>{
   try{
     if(!session)return;
     await session.endTurn();
-    details.textContent=`第 ${session.currentTurn+1} 回合我方阶段。点击曹操选择部队。`;
+    details.textContent=`第 ${session.currentTurn+1} 回合我方阶段。点击部队选择操作。`;
   }catch(error){details.textContent=String(error);}
   updateStatus();
   refreshActionMenu();
@@ -162,15 +231,16 @@ Object.assign(window,{nativePort:{
   saveTools:{nativeReadBattleEPartition,nativeReadBattleSave,nativeWriteBattleEPartition,nativeWriteBattleSave}
 }});
 
+updateStatus();
+details.textContent='点击单位查看当前 actor 记录。\n滚轮滚动战场。';
 void renderer.load().then(async()=>{
   await audio.prepare([23,24,25,26,27,28,29]);
   const response=await fetch('/assets/native-extracted/runtime-game/S_00.eex');
   if(!response.ok)throw new Error('Failed to load S_00.eex');
-  const result=await session.runS00OpeningEvent(new Uint8Array(await response.arrayBuffer()));
+  const result=await session!.runS00OpeningEvent(new Uint8Array(await response.arrayBuffer()));
   updateStatus();
   status.textContent=`原生单位 ${state.units.filter(unit=>!unit.hidden).length} / ${state.units.length}，脚本 ${result.completed?'完成':'中止'}`;
 }).catch(error=>{
   status.textContent='资源加载失败';
   details.textContent=String(error);
 });
-

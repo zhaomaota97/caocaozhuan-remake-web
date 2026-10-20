@@ -83,3 +83,94 @@ export function nativeTargetRelation(actorSlot:number,targetSlot:number,relation
   return true;
 }
 
+export interface NativeTurnActor {
+  slot:number;
+  hp:number;
+  maxHp:number;
+  classId:number;
+  attackMode:number;
+  actorFlags:number;
+  nativeHidden:boolean;
+  occupancyMarker?:number;
+  nativeState10?:number;
+}
+
+function nativeAiClassType(classId:number):number{
+  return nativeMovementType(classId);
+}
+
+function nativeAiClassGroupFilter(classId:number):boolean{
+  return [8,9,10,11,18,19,20].includes(nativeAiClassType(classId));
+}
+
+function nativeAiState10Filter(actor:NativeTurnActor):boolean{
+  const value=actor.nativeState10??0;
+  if(value===0)return false;
+  return value<=Math.floor(actor.hp*2/5);
+}
+
+function nativeAiWeaponGroupFilter(classId:number):boolean{
+  const type=nativeAiClassType(classId);
+  return type===2||type===3||type===4||type===5;
+}
+
+function nativeAiMovementGroupFilter(classId:number):boolean{
+  return [0,3,4,11,13,17,20].includes(nativeAiClassType(classId));
+}
+
+/**
+ * Original 0x44DA7A. Six ordered passes assign actor byte +0x0B. Inputs
+ * without recovered native fields use their zero/255 sentinel values.
+ */
+export const nativeAiActionOrder=defineNativeFunction(
+  {
+    address:'0x0044DA7A',
+    name:'FUN_0044da7a',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0044da7a.c'
+  },
+  (actors:readonly NativeTurnActor[]):Map<number,number>=>{
+    const order=new Map<number,number>();
+    let next=0;
+    const passes:[((actor:NativeTurnActor)=>boolean),((actor:NativeTurnActor)=>boolean),
+      ((actor:NativeTurnActor)=>boolean),((actor:NativeTurnActor)=>boolean),
+      ((actor:NativeTurnActor)=>boolean),((actor:NativeTurnActor)=>boolean)]=[
+      actor=>(actor.occupancyMarker??0xff)>=18&&(actor.occupancyMarker??0xff)<=22,
+      nativeAiState10Filter,
+      actor=>nativeAiClassGroupFilter(actor.classId)&&nativeAiClassType(actor.classId)!==9,
+      actor=>nativeAiWeaponGroupFilter(actor.classId),
+      actor=>nativeAiMovementGroupFilter(actor.classId),
+      ()=>true
+    ];
+    for(const pass of passes){
+      for(const actor of actors){
+        if(order.has(actor.slot)||actor.hp<=0||actor.nativeHidden)continue;
+        if(!pass(actor))continue;
+        order.set(actor.slot,next++);
+      }
+    }
+    return order;
+  }
+);
+
+/**
+ * Original 0x44E851 actor-selection subset. Phase 0 scans slots 0..34 and
+ * phase 1 scans 35..114. Each order index is visited before processing actors.
+ */
+export const nativeAiPhaseOrder=defineNativeFunction(
+  {address:'0x0044E851',name:'FUN_0044e851',status:'partial',evidence:'docs/native-main/pseudocode/0044e851.c'},
+  (actors:readonly NativeTurnActor[],phase:0|1,order:ReadonlyMap<number,number>):number[]=>{
+    const minimum=phase===0?0:0x23;
+    const maximum=phase===0?0x23:0x73;
+    const eligible=actors.filter(actor=>{
+      if(actor.slot<minimum||actor.slot>=maximum||actor.hp<=0||actor.nativeHidden)return false;
+      if(actor.attackMode===7)return false;
+      if((actor.actorFlags&4)!==0||(actor.actorFlags&2)!==0)return false;
+      return order.has(actor.slot);
+    });
+    return eligible.sort((a,b)=>
+      (order.get(a.slot)!-order.get(b.slot)!)||(a.slot-b.slot)
+    ).map(actor=>actor.slot);
+  }
+);
+

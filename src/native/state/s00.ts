@@ -25,6 +25,7 @@ export interface S00UnitView {
   luck:number;
   spirit:number;
   nativeLevel:number;
+  attackMode:number;
   art:number;
   direction:number;
   equipmentSlots:Array<{slot:number;itemId:number;byte1:number;byte2:number}>;
@@ -60,7 +61,7 @@ export function loadS00State():S00State{
     memory.writeU8(address+7,unit.coordinateBytes[1]);
     memory.writeU8(address+15,unit.controlledNativeExpansion.facing);
   }
-  type CombatRow={slot:number;movementTier:number;level:number;attack:number;defense:number;agility:number;luck:number;spirit:number};
+  type CombatRow={slot:number;movementTier:number;attackMode:number;level:number;attack:number;defense:number;agility:number;luck:number;spirit:number};
   const combatRows=(scenarioCombat as Record<string,CombatRow[]>)['0']??[];
   const units:S00UnitView[]=s00Units.units.map(unit=>{
     const address=S00_ACTOR_BASE+unit.nativeBattleSlot*NATIVE_ACTOR_SIZE;
@@ -82,6 +83,7 @@ export function loadS00State():S00State{
       luck:combat?.luck??0,
       spirit:combat?.spirit??0,
       nativeLevel:combat?.level??1,
+      attackMode:combat?.attackMode??0,
       art:unit.controlledNativeExpansion.art,
       direction:memory.readU8(address+15),
       equipmentSlots:unit.controlledNativeExpansion.equipment.map((row,slot)=>({

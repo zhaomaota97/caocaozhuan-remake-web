@@ -3,7 +3,7 @@ import {expect,test} from '@playwright/test';
 test('new native port loads S00 from addressable actor memory',async({page})=>{
   const errors:string[]=[];
   page.on('pageerror',error=>errors.push(error.message));
-  await page.goto('http://127.0.0.1:5173/');
+  await page.goto('/');
   await expect(page.locator('#status')).toContainText('原生单位 19 / 26');
   await expect(page.locator('#status')).toContainText('已注册函数');
   expect(errors).toEqual([]);
@@ -11,7 +11,7 @@ test('new native port loads S00 from addressable actor memory',async({page})=>{
 });
 
 test('native movement path updates actor memory and step state',async({page})=>{
-  await page.goto('http://127.0.0.1:5173/');
+  await page.goto('/');
   await expect(page.locator('#status')).toContainText('原生单位 19 / 26');
   for(let index=0;index<20;index++){
     const done=await page.locator('#status').textContent();
@@ -37,7 +37,7 @@ test('native movement path updates actor memory and step state',async({page})=>{
 });
 
 test('native ordinary exchange writes back S00 target state',async({page})=>{
-  await page.goto('http://127.0.0.1:5173/');
+  await page.goto('/');
   for(let index=0;index<20;index++){
     const text=await page.locator('#status').textContent();
     if(text?.includes('脚本 完成'))break;
@@ -79,7 +79,7 @@ test('turn two executes the native branch and reveals every staged actor',async(
   test.setTimeout(120_000);
   const errors:string[]=[];
   page.on('pageerror',error=>errors.push(error.message));
-  await page.goto('http://127.0.0.1:5173/');
+  await page.goto('/');
   await expect(page.locator('#status')).toContainText('19 / 26');
 
   await expect.poll(async()=>{
@@ -173,7 +173,7 @@ test('killing both S00 bosses executes the native victory branch',async({page})=
   test.setTimeout(120_000);
   const errors:string[]=[];
   page.on('pageerror',error=>errors.push(error.message));
-  await page.goto('http://127.0.0.1:5173/');
+  await page.goto('/');
   await expect.poll(async()=>{
     const complete=await page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete));
     const next=page.locator('#dialogue-next');
@@ -240,7 +240,7 @@ test('Cao Cao death executes the native defeat branch',async({page})=>{
   test.setTimeout(60_000);
   const errors:string[]=[];
   page.on('pageerror',error=>errors.push(error.message));
-  await page.goto('http://127.0.0.1:5173/');
+  await page.goto('/');
   await expect.poll(async()=>{
     const complete=await page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete));
     const next=page.locator('#dialogue-next');
@@ -279,9 +279,9 @@ test('Cao Cao death executes the native defeat branch',async({page})=>{
   expect(errors).toEqual([]);
 });
 
-test('browser save and load rewrite the native S-partition actor fields',async({page})=>{
+test('browser save and load rewrite native S and E actor fields across ten slots',async({page})=>{
   test.setTimeout(60_000);
-  await page.goto('http://127.0.0.1:5173/');
+  await page.goto('/');
   await expect.poll(async()=>{
     const complete=await page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete));
     const next=page.locator('#dialogue-next');
@@ -294,6 +294,12 @@ test('browser save and load rewrite the native S-partition actor fields',async({
     unit.hp=77;unit.mp=13;unit.x=10;unit.y=6;unit.nativeSaveStateByte=0x31;
   });
   await page.locator('#save-battle').click();
+  await expect(page.locator('#save-dialog')).toBeVisible();
+  await expect(page.locator('#save-dialog-title')).toHaveText('保存进度');
+  await expect(page.locator('#save-slot-list button')).toHaveCount(10);
+  await page.locator('#save-slot-list button[data-save-slot="0"]').click();
+  await expect(page.locator('#save-confirm')).toBeVisible();
+  await page.locator('#save-confirm-yes').click();
   await expect(page.locator('#details')).toContainText('保存完成');
   await page.evaluate(()=>{
     const port=(window as any).nativePort;
@@ -301,6 +307,9 @@ test('browser save and load rewrite the native S-partition actor fields',async({
     unit.hp=1;unit.mp=1;unit.x=1;unit.y=1;
   });
   await page.locator('#load-battle').click();
+  await expect(page.locator('#save-dialog-title')).toHaveText('读取进度');
+  await page.locator('#save-slot-list button[data-save-slot="0"]').click();
+  await page.locator('#save-confirm-yes').click();
   await expect.poll(()=>page.evaluate(()=>{
     const port=(window as any).nativePort;
     return port.state.units.find((row:any)=>row.slot===0).hp;
