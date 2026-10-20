@@ -66,3 +66,57 @@ test('native ordinary exchange writes back S00 target state',async({page})=>{
   expect(result.rng).not.toBe(0);
 });
 
+test('turn two executes the native branch and reveals every staged actor',async({page})=>{
+  test.setTimeout(120_000);
+  const errors:string[]=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.goto('http://127.0.0.1:5173/');
+  await expect(page.locator('#status')).toContainText('19 / 26');
+
+  await expect.poll(async()=>{
+    const complete=await page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete));
+    const next=page.locator('#dialogue-next');
+    if(!complete&&await next.isVisible())await next.click();
+    return complete;
+  },{timeout:30_000}).toBe(true);
+
+  await page.evaluate(()=>{
+    (window as any).__dialogueTimer=setInterval(()=>{
+      const next=document.querySelector<HTMLButtonElement>('#dialogue-next');
+      const root=document.querySelector<HTMLElement>('#dialogue');
+      if(next&&root&&!root.hidden)next.click();
+    },30);
+  });
+  await page.locator('#end-turn').click();
+  try{
+    await expect.poll(
+      ()=>page.evaluate(()=>Boolean((window as any).nativePort?.session?.battleStarted)),
+      {timeout:90_000}
+    ).toBe(true);
+  }finally{
+    await page.evaluate(()=>clearInterval((window as any).__dialogueTimer));
+  }
+
+  const result=await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const cao=port.state.units.find((unit:any)=>unit.slot===0);
+    return {
+      turn:port.session.currentTurn,
+      side:port.session.currentSide,
+      shown:port.state.units.filter((unit:any)=>!unit.hidden).length,
+      cao:{hidden:cao.hidden,x:cao.x,y:cao.y},
+      unsupported:port.session.lastUnsupported,
+      southFacingStatus:port.state.units
+        .filter((unit:any)=>unit.unitId>=480&&unit.unitId<=485&&(unit.direction===2||unit.direction===3))
+        .every((unit:any)=>(unit.statusFlags&8)===8)
+    };
+  });
+  expect(result.turn).toBe(1);
+  expect(result.side).toBe('player');
+  expect(result.shown).toBe(26);
+  expect(result.cao).toEqual({hidden:false,x:10,y:6});
+  expect(result.unsupported).toEqual([107,107]);
+  expect(result.southFacingStatus).toBe(true);
+  expect(errors).toEqual([]);
+});
+

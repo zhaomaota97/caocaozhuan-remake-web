@@ -4,6 +4,7 @@ export class BrowserNativeSoundHost implements NativeSoundHost {
   private context?:AudioContext;
   private buffers=new Map<number,AudioBuffer>();
   private source?:AudioBufferSourceNode;
+  private music?:HTMLAudioElement;
   private activeId=NATIVE_SOUND_NONE;
 
   resume(){
@@ -33,6 +34,24 @@ export class BrowserNativeSoundHost implements NativeSoundHost {
   }
 
   wait(_ticks:number):void{}
+
+  playMusic(track:number):boolean{
+    if(track<=0||track>=23){
+      this.music?.pause();
+      this.music=undefined;
+      return false;
+    }
+    const url=`/assets/audio/bgm/${String(track).padStart(2,'0')}-AudioTrack ${String(track).padStart(2,'0')}.mp3`;
+    if(this.music?.dataset.track!==String(track)){
+      this.music?.pause();
+      this.music=new Audio(url);
+      this.music.dataset.track=String(track);
+      this.music.loop=true;
+      this.music.volume=0.42;
+    }
+    void this.music.play().catch(()=>{});
+    return true;
+  }
 
   private start(id:number):boolean{
     const context=this.context;

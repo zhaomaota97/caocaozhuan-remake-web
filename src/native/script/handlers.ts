@@ -1,0 +1,173 @@
+import {defineNativeFunction} from '../registry';
+
+export interface NativeEexActor {
+  slot:number;
+  unitId:number;
+  x:number;
+  y:number;
+  direction:number;
+  statusFlags:number;
+  nativeModifiers:number[];
+}
+
+export interface NativeEffectWrite {
+  statusFlags:number;
+  nativeModifiers:number[];
+}
+
+export interface NativeAreaEffectRequest {
+  left:number;
+  top:number;
+  right:number;
+  bottom:number;
+  directionFilter:number;
+  effectKind:number;
+  value:number;
+}
+
+/** Original 0x45AA5C effect write. */
+export const nativeActorEffectWrite=defineNativeFunction(
+  {address:'0x0045AA5C',name:'FUN_0045aa5c',evidence:'docs/native-main/pseudocode/0045aa5c.c'},
+  (actor:NativeEexActor,effectKind:number,value:number):NativeEffectWrite=>{
+    const modifiers=actor.nativeModifiers.slice();
+    let statusFlags=actor.statusFlags;
+    const byte=value&255;
+    if(effectKind>=0&&effectKind<=5)modifiers[effectKind]=byte;
+    else if(effectKind===6){
+      statusFlags=(value&0x80)!==0?statusFlags&~byte:statusFlags|byte;
+      statusFlags&=255;
+    }
+    return {statusFlags,nativeModifiers:modifiers};
+  }
+);
+
+/** Direction selector recovered from 0x45A80F and 0x459E79. */
+export function nativeEffectDirectionMatches(filter:number,direction:number):boolean{
+  const value=direction&255;
+  switch(filter&255){
+    case 0:
+    case 1:
+    case 2:
+    case 3:return value===(filter&255);
+    case 4:return value===0||value===1;
+    case 5:return value===2||value===3;
+    case 6:return true;
+    default:return false;
+  }
+}
+
+/** Original 0x45A80F ordered rectangle walk. */
+export const nativeSelectAreaEffectActors=defineNativeFunction(
+  {address:'0x0045A80F',name:'FUN_0045a80f',evidence:'docs/native-main/pseudocode/0045a80f.c'},
+  (actors:readonly NativeEexActor[],request:NativeAreaEffectRequest,width:number,height:number):NativeEexActor[]=>{
+    const right=Math.min(width-1,request.right&255);
+    const bottom=Math.min(height-1,request.bottom&255);
+    const selected:NativeEexActor[]=[];
+    for(let y=request.top&255;y<=bottom;y++){
+      for(let x=request.left&255;x<=right;x++){
+        const actor=actors.find(candidate=>candidate.x===x&&candidate.y===y);
+        if(actor&&nativeEffectDirectionMatches(request.directionFilter,actor.direction))selected.push(actor);
+      }
+    }
+    return selected;
+  }
+);
+
+export interface NativeEexSingleEffect {kind:'single';actorId:number;effectKind:number;value:number;}
+export interface NativeEexAreaEffect {kind:'area';request:NativeAreaEffectRequest;}
+export interface NativeEexNoEffect {kind:'none';}
+export type NativeEexEffectAction=NativeEexSingleEffect|NativeEexAreaEffect|NativeEexNoEffect;
+
+/** Original 0x4146D4 opcode 78 control flow. */
+export const nativeEexSingleEffectHandler=defineNativeFunction(
+  {address:'0x004146D4',name:'FUN_004146d4',evidence:'docs/native-main/pseudocode/004146d4.c'},
+  (
+    modeValue:number,actorValue:number,
+    parameter2:number,parameter3:number,parameter4:number,parameter5:number,
+    directionFilter:number,effectKind:number,value:number,_parameter9:number,_parameter10:number,
+    predicate:boolean,actorIdsBySlot:readonly (number|undefined)[]
+  ):NativeEexEffectAction=>{
+    if(!predicate)return {kind:'none'};
+    const mode=(modeValue&0xffff)===0xffff?0:modeValue&0xffff;
+    if(mode===0)return {kind:'single',actorId:actorValue&0xffff,effectKind:effectKind&255,value};
+    return {
+      kind:'area',
+      request:{
+        left:parameter2&255,top:parameter3&255,right:parameter4&255,bottom:parameter5&255,
+        directionFilter:directionFilter&255,effectKind:effectKind&255,value
+      }
+    };
+  }
+);
+
+/** Original 0x4150E7 opcode 77 control flow for the recovered effect modes. */
+export const nativeEexAreaEffectHandler=defineNativeFunction(
+  {
+    address:'0x004150E7',
+    name:'FUN_004150e7',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/004150e7.c'
+  },
+  (
+    modeValue:number,actorValue:number,
+    _parameter2:number,x0:number,y0:number,x1:number,y1:number,directionFilter:number,
+    optionalEffect:number,_optionalKind:number,mainValue:number,effect7:number,effect8:number,
+    predicate:boolean,actorIdsBySlot:readonly (number|undefined)[],currentSlot:number
+  ):NativeEexEffectAction=>{
+    if(!predicate)return {kind:'none'};
+    let mode=(modeValue&0xffff)===0xffff?0:modeValue&0xffff;
+    let actorId=actorValue&0xffff;
+    if(mode===0&&actorId>0x3ff&&actorId<0x403){
+      actorId=actorIdsBySlot[currentSlot]??actorId;
+    }else if(mode===1){
+      mode=0;
+      actorId=actorIdsBySlot[_parameter2&0xffff]??0xffff;
+      if(actorId===0xffff)return {kind:'none'};
+    }
+    if(mode===0)return {kind:'single',actorId,effectKind:6,value:mainValue};
+    if(mode!==2||optionalEffect!==0xffff)return {kind:'none'};
+    return {
+      kind:'area',
+      request:{left:x0&255,top:y0&255,right:x1&255,bottom:y1&255,
+        directionFilter:directionFilter&255,effectKind:6,value:mainValue}
+    };
+  }
+);
+
+export interface NativeBattleTextAction {anchorId:number;speakerId:number;text:string;}
+
+/** Original 0x413911 opcode 21 parameter and target-priority branch. */
+export const nativeEexBattleTextHandler=defineNativeFunction(
+  {address:'0x00413911',name:'FUN_00413911',evidence:'docs/native-main/pseudocode/00413911.c'},
+  (anchorId:number,speakerId:number,text:string,predicate:boolean,activeSpeakerIds:readonly number[]):NativeBattleTextAction|undefined=>{
+    if(!predicate||(speakerId&0xffff)===0xffff)return undefined;
+    const id=(speakerId&0xffff);
+    return {
+      anchorId:(anchorId&0xffff),
+      speakerId:activeSpeakerIds.includes(id)?id:(anchorId&0xffff),
+      text
+    };
+  }
+);
+
+export interface NativeActorEffectAction {actorId:number;operation:number;value:number;}
+
+/** Original 0x41311C opcode 49: 0x45A7B7 wraps 0x41744 with actor flag 0x80. */
+export const nativeEexActorEffectHandler=defineNativeFunction(
+  {address:'0x0041311C',name:'FUN_0041311c',evidence:'docs/native-main/pseudocode/0041311c.c'},
+  (modeValue:number,actorValue:number,operation:number,value:number,predicate:boolean,
+    actorIdsBySlot:readonly (number|undefined)[],currentSlot:number):NativeActorEffectAction|undefined=>{
+    if(!predicate)return undefined;
+    const mode=(modeValue&0xffff)===0xffff?0:modeValue&0xffff;
+    let actorId=actorValue&0xffff;
+    if(mode===0&&actorId>0x3ff&&actorId<0x403)actorId=actorIdsBySlot[currentSlot]??actorId;
+    else if(mode!==0)return undefined;
+    return {actorId,operation:operation&255,value:value&255};
+  }
+);
+
+/** Original 0x416C97 opcode 90 wrapper around 0x44BAC2. */
+export const nativeEexResetFieldHandler=defineNativeFunction(
+  {address:'0x00416C97',name:'FUN_00416c97',evidence:'docs/native-main/pseudocode/00416c97.c'},
+  ():boolean=>true
+);

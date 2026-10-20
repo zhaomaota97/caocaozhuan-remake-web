@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 35,
+  "portedCount": 44,
   "entries": [
     {
       "address": "0x0040379b",
@@ -61,6 +61,41 @@
       "address": "0x004100a1",
       "file": "src/native/script/eex.ts",
       "name": "FUN_004100a1"
+    },
+    {
+      "address": "0x0041311c",
+      "file": "src/native/script/handlers.ts",
+      "name": "FUN_0041311c"
+    },
+    {
+      "address": "0x004132d4",
+      "file": "src/native/script/runner.ts",
+      "name": "FUN_004132d4"
+    },
+    {
+      "address": "0x00413911",
+      "file": "src/native/script/handlers.ts",
+      "name": "FUN_00413911"
+    },
+    {
+      "address": "0x004146d4",
+      "file": "src/native/script/handlers.ts",
+      "name": "FUN_004146d4"
+    },
+    {
+      "address": "0x00414f42",
+      "file": "src/native/script/runner.ts",
+      "name": "FUN_00414f42"
+    },
+    {
+      "address": "0x004150e7",
+      "file": "src/native/script/handlers.ts",
+      "name": "FUN_004150e7"
+    },
+    {
+      "address": "0x00416c97",
+      "file": "src/native/script/handlers.ts",
+      "name": "FUN_00416c97"
     },
     {
       "address": "0x004183f7",
@@ -166,6 +201,16 @@
       "address": "0x00454cef",
       "file": "src/native/functions/camera.ts",
       "name": "FUN_00454cef"
+    },
+    {
+      "address": "0x0045a80f",
+      "file": "src/native/script/handlers.ts",
+      "name": "FUN_0045a80f"
+    },
+    {
+      "address": "0x0045aa5c",
+      "file": "src/native/script/handlers.ts",
+      "name": "FUN_0045aa5c"
     },
     {
       "address": "0x0047eb97",

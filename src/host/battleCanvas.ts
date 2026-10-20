@@ -24,6 +24,7 @@ export class BattleCanvas {
   private selected?:S00UnitView;
   private reach?:number[];
   private animating=false;
+  private battleText?:{unit:S00UnitView;text:string};
 
   constructor(
     private readonly canvas:HTMLCanvasElement,
@@ -58,6 +59,20 @@ export class BattleCanvas {
   }
 
   refresh(){this.draw();}
+
+  async showBattleText(unit:S00UnitView,text:string){
+    this.battleText={unit,text};
+    this.draw();
+    await waitUntil(nativeDeadline(performance.now(),24));
+    if(this.battleText?.unit===unit&&this.battleText.text===text)this.battleText=undefined;
+    this.draw();
+  }
+
+  async resetBattlefield(){
+    this.draw();
+    await waitUntil(nativeDeadline(performance.now(),30));
+    this.draw();
+  }
 
   async animatePath(unit:S00UnitView,directions:number[],onStep:(x:number,y:number,direction:number)=>void){
     if(this.animating)return false;
@@ -107,6 +122,7 @@ export class BattleCanvas {
         c.strokeRect(unit.x*TILE+1,TOP+unit.y*TILE-this.cameraY+1,TILE-2,TILE-2);
       }
     }
+    if(this.battleText)this.drawBattleText(this.battleText.unit,this.battleText.text);
     c.fillStyle='#17232d';
     c.fillRect(0,0,VIEW_W,TOP);
     c.fillStyle='#edf2f5';
@@ -158,6 +174,23 @@ export class BattleCanvas {
     c.font='14px SimSun';
     c.fillStyle='#d8c78d';
     c.fillText('原生内存 + 函数级运行时',18,43);
+  }
+
+  private drawBattleText(unit:S00UnitView,text:string){
+    const c=this.context;
+    const lines=text.split('\n');
+    c.font='16px SimSun,serif';
+    const width=Math.max(...lines.map(line=>c.measureText(line).width))+22;
+    const height=lines.length*24+16;
+    const x=Math.max(6,Math.min(VIEW_W-width-6,unit.x*TILE+TILE/2-width/2));
+    const y=Math.max(TOP+4,unit.y*TILE+TOP-this.cameraY-height-8);
+    c.fillStyle='rgba(199,199,189,0.96)';
+    c.fillRect(x,y,width,height);
+    c.strokeStyle='#f0ead0';
+    c.lineWidth=2;
+    c.strokeRect(x+1,y+1,width-2,height-2);
+    c.fillStyle='#181818';
+    lines.forEach((line,index)=>c.fillText(line,x+11,y+24+index*24));
   }
 
   private ensureVisible(unit:S00UnitView){

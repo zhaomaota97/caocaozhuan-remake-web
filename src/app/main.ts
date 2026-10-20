@@ -9,20 +9,23 @@ import {DialogueHost} from '../host/dialogue';
 const canvas=document.querySelector<HTMLCanvasElement>('#battle');
 const status=document.querySelector<HTMLElement>('#status');
 const details=document.querySelector<HTMLElement>('#details');
-if(!canvas||!status||!details)throw new Error('Missing application shell');
+const endTurn=document.querySelector<HTMLButtonElement>('#end-turn');
+if(!canvas||!status||!details||!endTurn)throw new Error('Missing application shell');
 
 const audio=new BrowserNativeSoundHost();
 document.addEventListener('pointerdown',()=>audio.resume(),{once:true});
 
 const state=loadS00State();
+let session:S00Session|undefined;
 const updateStatus=()=>{
   const shown=state.units.filter(unit=>!unit.hidden).length;
-  status.textContent=`原生单位 ${shown} / ${state.units.length}，已注册函数 ${nativeFunctions().length}`;
+  const phase=session?.battleStarted?{ally:'我军回合',enemy:'敌军回合',player:'我方回合'}[session.currentSide]:'剧情阶段';
+  status.textContent=`原生单位 ${shown} / ${state.units.length}，第 ${(session?.currentTurn??0)+1} 回合 · ${phase}，已注册函数 ${nativeFunctions().length}`;
+  endTurn.disabled=!session?.openingComplete||Boolean(session?.battleStarted);
 };
 updateStatus();
 details.textContent='点击单位查看当前 actor 记录。\n滚轮滚动战场。';
 
-let session:S00Session;
 const showUnit=(unit:S00UnitView)=>{
   const address=(0x004b2c50+unit.slot*0x24).toString(16).toUpperCase().padStart(8,'0');
   details.textContent=[
@@ -36,10 +39,20 @@ const showUnit=(unit:S00UnitView)=>{
     `阵营 ${unit.side}`
   ].join('\n');
 };
-const renderer=new BattleCanvas(canvas,state,(x,y)=>void session.clickTile(x,y).then(()=>{
-  if(session.selected)showUnit(session.selected);
+const renderer=new BattleCanvas(canvas,state,(x,y)=>void session!.clickTile(x,y).then(()=>{
+  if(session?.selected)showUnit(session.selected);
 }));
 session=new S00Session(state,audio,renderer,new DialogueHost(),updateStatus);
+endTurn.addEventListener('click',async()=>{
+  endTurn.disabled=true;
+  status.textContent='正在执行友军与敌军阶段...';
+  try{
+    if(!session)return;
+    await session.endTurn();
+    details.textContent='第二回合增援事件完成。点击曹操选择部队。';
+  }catch(error){details.textContent=String(error);}
+  updateStatus();
+});
 
 Object.assign(window,{nativePort:{state,session,renderer,nativeFunctions}});
 

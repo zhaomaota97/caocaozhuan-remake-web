@@ -31,6 +31,8 @@ export interface S00UnitView {
   movementTier:number;
   actorFlags:number;
   statusFlags:number;
+  nativeModifiers:number[];
+  acted:boolean;
   side:'player'|'ally'|'enemy';
   hidden:boolean;
 }
@@ -55,6 +57,7 @@ export function loadS00State():S00State{
     // accessors 0x43E515/0x44201B consume the same bytes at +6/+7.
     memory.writeU8(address+6,unit.coordinateBytes[0]);
     memory.writeU8(address+7,unit.coordinateBytes[1]);
+    memory.writeU8(address+15,unit.controlledNativeExpansion.facing);
   }
   type CombatRow={slot:number;movementTier:number;level:number;attack:number;defense:number;agility:number;luck:number;spirit:number};
   const combatRows=(scenarioCombat as Record<string,CombatRow[]>)['0']??[];
@@ -86,6 +89,8 @@ export function loadS00State():S00State{
       movementTier:combat?.movementTier??1,
       actorFlags:memory.readU8(address+13),
       statusFlags:0,
+      nativeModifiers:Array.from({length:6},()=>0),
+      acted:false,
       side:unit.nativeSlotGroup==='enemy-slot-group'?'enemy':unit.unitId16===0?'player':'ally',
       hidden:HIDDEN_SLOTS.has(unit.nativeBattleSlot)
     };

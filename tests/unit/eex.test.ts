@@ -2,7 +2,11 @@ import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
 import {nativeSelectEexBranch,parseEexBranchProgram,parseEexBranches} from '../../src/native/script/eex';
 import {dialogueParameter} from '../../src/native/script/dialogue';
-import {runEexProgram,type EexEventHost} from '../../src/native/script/runner';
+import {nativeEexAppearance,nativeEexMoveTarget,runEexProgram,type EexEventHost} from '../../src/native/script/runner';
+import {
+  nativeActorEffectWrite,nativeEexAreaEffectHandler,nativeEexSingleEffectHandler,
+  nativeSelectAreaEffectActors,type NativeEexActor
+} from '../../src/native/script/handlers';
 
 const script=readFileSync('public/assets/native-extracted/runtime-game/S_00.eex');
 
@@ -55,7 +59,15 @@ describe('native EEX container and command reader',()=>{
     const events:string[]=[];
     const host:EexEventHost={
       evaluate:condition=>condition.opcode===2,
+      actorIdAtSlot:slot=>slot+100,
+      actorsForEex:()=>[],
+      currentActorSlot:()=>0,
+      mapSize:()=>({width:20,height:20}),
       showActor:async id=>{events.push(`show:${id}`);},
+      showActorByIndex:async index=>{events.push(`show-index:${index}`);},
+      showBattleText:async(_anchor,speaker,text)=>{events.push(`battle-text:${speaker}:${text}`);},
+      applyEffect:()=>{},actorEffect:async()=>{},resetBattlefield:async()=>{},
+      setMusic:async()=>{},
       dialogue:async line=>{events.push(`text:${line.text}`);},
       orient:async()=>{},
       moveActor:async(id,x,y)=>{events.push(`move:${id}:${x}:${y}`);},
@@ -80,6 +92,67 @@ describe('native EEX container and command reader',()=>{
     expect(events).toEqual(['show:32','wait:2','terrain:13:5:0','flash:146']);
   });
 
+  it('preserves opcode 76 primary-table appearance semantics',async()=>{
+    expect(nativeEexAppearance(0,32,true)).toEqual({kind:'actor-id',value:32});
+    expect(nativeEexAppearance(1,3,true)).toEqual({kind:'actor-index',value:3});
+    expect(nativeEexAppearance(1,65535,true)).toEqual({kind:'none',value:0});
+    expect(nativeEexAppearance(0,32,false)).toEqual({kind:'none',value:0});
+
+    const events:string[]=[];
+    const host:EexEventHost={
+      evaluate:()=>true,
+      actorIdAtSlot:slot=>slot+100,
+      actorsForEex:()=>[],
+      currentActorSlot:()=>0,
+      mapSize:()=>({width:20,height:20}),
+      showActor:async id=>{events.push(`id:${id}`);},
+      showActorByIndex:async index=>{events.push(`slot:${index}`);},
+      showBattleText:async()=>{},applyEffect:()=>{},actorEffect:async()=>{},
+      resetBattlefield:async()=>{},setMusic:async()=>{},
+      dialogue:async()=>{},orient:async()=>{},moveActor:async()=>{},setTerrain:async()=>{},
+      actorAction:async()=>{},flashActor:async()=>{},showMessage:async()=>{},
+      beginBattleTransition:async()=>{},setScriptFlag:()=>{},wait:async()=>{}
+    };
+    await runEexProgram([
+      {offset:0,opcode:76,parameters:[{tag:64,value:1},{tag:2,value:3},{tag:4,value:0}]},
+      {offset:10,opcode:76,parameters:[{tag:64,value:1},{tag:2,value:65535},{tag:4,value:0}]},
+      {offset:20,opcode:0,parameters:[]}
+    ],host);
+    expect(events).toEqual(['slot:3']);
+  });
+
+  it('resolves opcode 50 battle-slot targets through the native branch',()=>{
+    const ids=[11,12,13];
+    expect(nativeEexMoveTarget(0,42,true,ids)).toEqual({kind:'actor-id',actorId:42});
+    expect(nativeEexMoveTarget(1,2,true,ids)).toEqual({kind:'actor-id',actorId:13,slot:2});
+    expect(nativeEexMoveTarget(1,15,true,ids)).toEqual({kind:'none',actorId:0});
+    expect(nativeEexMoveTarget(2,2,true,ids)).toEqual({kind:'none',actorId:0});
+  });
+
+  it('walks opcode 77/78 status targets in native order and writes status fields',()=>{
+    const actors:NativeEexActor[]=[
+      {slot:1,unitId:10,x:1,y:1,direction:2,statusFlags:0,nativeModifiers:[0,0,0,0,0,0]},
+      {slot:2,unitId:11,x:2,y:1,direction:0,statusFlags:0,nativeModifiers:[0,0,0,0,0,0]},
+      {slot:3,unitId:12,x:1,y:2,direction:3,statusFlags:0,nativeModifiers:[0,0,0,0,0,0]}
+    ];
+    expect(nativeSelectAreaEffectActors(actors,{
+      left:0,top:0,right:19,bottom:19,directionFilter:5,effectKind:6,value:8
+    },20,20).map(actor=>actor.unitId)).toEqual([10,12]);
+    expect(nativeActorEffectWrite(actors[0],6,8)).toEqual({
+      statusFlags:8,nativeModifiers:[0,0,0,0,0,0]
+    });
+    expect(nativeActorEffectWrite({...actors[0],statusFlags:8},6,0x88).statusFlags).toBe(0);
+
+    expect(nativeEexAreaEffectHandler(
+      2,65535,0,0,0,19,19,5,65535,65535,8,0,0,true,[],0
+    )).toEqual({
+      kind:'area',request:{left:0,top:0,right:19,bottom:19,directionFilter:5,effectKind:6,value:8}
+    });
+    expect(nativeEexSingleEffectHandler(
+      65535,480,0,0,0,0,65535,1,65535,0,0,true,[]
+    )).toEqual({kind:'single',actorId:480,effectKind:1,value:65535});
+  });
+
   it('executes the full native S00 turn-two branch without stale cursor reads',async()=>{
     const branch=parseEexBranches(script).find(row=>row.segment===1&&row.branch===2)!;
     const program=parseEexBranchProgram(script,branch);
@@ -87,7 +160,14 @@ describe('native EEX container and command reader',()=>{
     let battle=false;
     const host:EexEventHost={
       evaluate:condition=>condition.opcode===2,
+      actorIdAtSlot:slot=>slot,
+      actorsForEex:()=>[],
+      currentActorSlot:()=>0,
+      mapSize:()=>({width:20,height:20}),
       showActor:async()=>{},
+      showActorByIndex:async()=>{},
+      showBattleText:async()=>{},applyEffect:()=>{},actorEffect:async()=>{},
+      resetBattlefield:async()=>{},setMusic:async()=>{},
       dialogue:async()=>{},
       orient:async()=>{},
       moveActor:async()=>{},
@@ -104,6 +184,6 @@ describe('native EEX container and command reader',()=>{
     expect(battle).toBe(true);
     expect(flags.get(12)).toBe(1);
     expect(flags.get(13)).toBe(1);
-    expect(result.unsupported).toEqual(expect.arrayContaining([21,49,77,78,90,107]));
+    expect(result.unsupported).toEqual([107,107]);
   });
 });

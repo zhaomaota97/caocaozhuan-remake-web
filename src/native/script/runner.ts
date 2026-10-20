@@ -1,9 +1,25 @@
 import {dialogueParameter,type NativeDialogueSegment} from './dialogue';
-import type {EexCommand} from './eex';
+import {decodeEexText,type EexCommand} from './eex';
+import {defineNativeFunction} from '../registry';
+import {
+  nativeEexActorEffectHandler,nativeEexAreaEffectHandler,nativeEexBattleTextHandler,
+  nativeEexResetFieldHandler,nativeEexSingleEffectHandler,nativeSelectAreaEffectActors,
+  type NativeEexActor,type NativeEexEffectAction
+} from './handlers';
 
 export interface EexEventHost {
   evaluate(condition:EexCommand):boolean;
+  actorIdAtSlot(slot:number):number|undefined;
+  actorsForEex():NativeEexActor[];
+  currentActorSlot():number;
+  mapSize():{width:number;height:number};
   showActor(unitId:number):Promise<void>;
+  showActorByIndex(actorIndex:number):Promise<void>;
+  showBattleText(anchorId:number,speakerId:number,text:string):Promise<void>;
+  applyEffect(actorId:number,effectKind:number,value:number):void;
+  actorEffect(actorId:number,operation:number,value:number):Promise<void>;
+  resetBattlefield():Promise<void>;
+  setMusic(track:number):Promise<void>;
   dialogue(line:NativeDialogueSegment):Promise<void>;
   orient(actorId:number,targetId:number,direction:number):Promise<void>;
   moveActor(actorId:number,x:number,y:number,direction:number):Promise<void>;
@@ -17,6 +33,65 @@ export interface EexEventHost {
 }
 
 export interface EexRunResult {unsupported:number[];completed:boolean;}
+
+async function applyNativeEffect(action:NativeEexEffectAction,host:EexEventHost){
+  if(action.kind==='single')host.applyEffect(action.actorId,action.effectKind,action.value);
+  else if(action.kind==='area'){
+    const size=host.mapSize();
+    for(const actor of nativeSelectAreaEffectActors(host.actorsForEex(),action.request,size.width,size.height)){
+      host.applyEffect(actor.unitId,action.request.effectKind,action.request.value);
+    }
+  }
+}
+
+type EexAppearanceAction={kind:'actor-id'|'actor-index'|'none';value:number};
+
+/**
+ * Original 0x414F42. Parameters are mode, actor ID (mode 0) or battle actor
+ * index (mode 1), and an unused tag-4 argument.
+ */
+export const nativeEexAppearance=defineNativeFunction(
+  {
+    address:'0x00414F42',
+    name:'FUN_00414f42',
+    evidence:'docs/native-main/pseudocode/00414f42.c'
+  },
+  (modeValue:number,actorValue:number,predicate:boolean):EexAppearanceAction=>{
+    const mode=(modeValue&0xffff)===0xffff?0:modeValue&0xffff;
+    if(!predicate)return {kind:'none',value:0};
+    if(mode===0)return {kind:'actor-id',value:actorValue&0xffff};
+    if(mode===1&&(actorValue&0xffff)<15)return {kind:'actor-index',value:actorValue&0xffff};
+    // Native mode 1 values outside the primary actor table still return 1,
+    // but intentionally perform no actor transition.
+    return {kind:'none',value:0};
+  }
+);
+
+type EexMoveAction={kind:'actor-id'|'none';actorId:number;slot?:number};
+
+/**
+ * Original 0x4132D4 target selection. The movement itself is performed by
+ * 0x459487; this function preserves the handler's target-resolution branch.
+ */
+export const nativeEexMoveTarget=defineNativeFunction(
+  {
+    address:'0x004132D4',
+    name:'FUN_004132d4',
+    status:'partial',
+    evidence:'docs/reverse-engineering/eex-opcode48-50-semantics.md'
+  },
+  (modeValue:number,actorValue:number,predicate:boolean,actorIdsBySlot:readonly (number|undefined)[]):EexMoveAction=>{
+    if(!predicate)return {kind:'none',actorId:0};
+    const mode=modeValue&0xffff;
+    if(mode===0)return {kind:'actor-id',actorId:actorValue&0xffff};
+    if(mode===1){
+      const actorIndex=actorValue&0xffff;
+      if(actorIndex>=15||actorIdsBySlot[actorIndex]===undefined)return {kind:'none',actorId:0};
+      return {kind:'actor-id',actorId:actorIdsBySlot[actorIndex],slot:actorIndex};
+    }
+    return {kind:'none',actorId:0};
+  }
+);
 
 /** Control flow of 0x4109EF for the command subset recovered for S00. */
 export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Promise<EexRunResult>{
@@ -42,6 +117,16 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
       case 20:
         for(const line of dialogueParameter(command.parameters))await host.dialogue(line);
         break;
+      case 21:{
+        const text=decodeEexText(command.parameters[2]?.value??new Uint8Array());
+        const active=host.actorsForEex().map(actor=>actor.unitId);
+        const action=nativeEexBattleTextHandler(
+          Number(command.parameters[0]?.value),Number(command.parameters[1]?.value),text,
+          host.evaluate({offset:command.offset,opcode:2,parameters:[]}),active
+        );
+        if(action)await host.showBattleText(action.anchorId,action.speakerId,action.text);
+        break;
+      }
       case 9:await host.wait(Number(command.parameters[0]?.value??0));break;
       case 16:await host.beginBattleTransition();break;
       case 26:{
@@ -54,21 +139,63 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
         Number(command.parameters[2]?.value),Number(command.parameters[3]?.value),
         Number(command.parameters[4]?.value)
       );break;
+      case 36:await host.setMusic(Number(command.parameters[0]?.value??0));break;
+      case 49:{
+        const action=nativeEexActorEffectHandler(
+          Number(command.parameters[0]?.value),Number(command.parameters[1]?.value),
+          Number(command.parameters[2]?.value),Number(command.parameters[3]?.value),
+          host.evaluate({offset:command.offset,opcode:2,parameters:[]}),
+          Array.from({length:15},(_,slot)=>host.actorIdAtSlot(slot)),host.currentActorSlot()
+        );
+        if(action)await host.actorEffect(action.actorId,action.operation,action.value);
+        break;
+      }
       case 50:{
         const mode=Number(command.parameters[0]?.value);
         const actorId=Number(command.parameters[1]?.value);
         const x=Number(command.parameters[3]?.value);
         const y=Number(command.parameters[4]?.value);
         const direction=Number(command.parameters[5]?.value);
-        if(mode!==0)unsupported.push(command.opcode);
-        else await host.moveActor(actorId,x,y,direction);
+        const actorIds=Array.from({length:15},(_,slot)=>host.actorIdAtSlot(slot));
+        const target=nativeEexMoveTarget(mode,actorId,host.evaluate({offset:command.offset,opcode:2,parameters:[]}),actorIds);
+        if(target.kind==='none')unsupported.push(command.opcode);
+        else await host.moveActor(target.actorId,x,y,direction);
         break;
       }
       case 76:{
         const mode=Number(command.parameters[0]?.value);
         const actorId=Number(command.parameters[1]?.value);
-        if(mode!==0)unsupported.push(command.opcode);
-        else await host.showActor(actorId);
+        const action=nativeEexAppearance(mode,actorId,host.evaluate({offset:command.offset,opcode:2,parameters:[]}));
+        if(action.kind==='actor-id')await host.showActor(action.value);
+        else if(action.kind==='actor-index')await host.showActorByIndex(action.value);
+        break;
+      }
+      case 77:{
+        const values=command.parameters.map(parameter=>Number(parameter.value));
+        const action=nativeEexAreaEffectHandler(
+          values[0],values[1],values[2],values[3],values[4],values[5],values[6],values[7],values[8],
+          values[9],values[10],values[11],values[12],
+          host.evaluate({offset:command.offset,opcode:2,parameters:[]}),
+          Array.from({length:15},(_,slot)=>host.actorIdAtSlot(slot)),host.currentActorSlot()
+        );
+        if(action.kind==='none')unsupported.push(command.opcode);
+        else{
+          await applyNativeEffect(action,host);
+        }
+        break;
+      }
+      case 78:{
+        const values=command.parameters.map(parameter=>Number(parameter.value));
+        const action=nativeEexSingleEffectHandler(
+          values[0],values[1],values[2],values[3],values[4],values[5],values[6],values[7],values[8],
+          values[9],values[10],
+          host.evaluate({offset:command.offset,opcode:2,parameters:[]}),
+          Array.from({length:15},(_,slot)=>host.actorIdAtSlot(slot))
+        );
+        if(action.kind==='none')unsupported.push(command.opcode);
+        else{
+          await applyNativeEffect(action,host);
+        }
         break;
       }
       case 79:{
@@ -82,6 +209,10 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
         Number(command.parameters[0]?.value),Number(command.parameters[1]?.value),
         Number(command.parameters[2]?.value)===1,Number(command.parameters[3]?.value)===1
       );break;
+      case 90:
+        nativeEexResetFieldHandler();
+        await host.resetBattlefield();
+        break;
       case 92:await host.flashActor(Number(command.parameters[0]?.value));break;
       default:unsupported.push(command.opcode);
     }

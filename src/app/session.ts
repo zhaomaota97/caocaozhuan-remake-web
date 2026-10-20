@@ -8,12 +8,14 @@ import {nativeMovementType} from '../native/functions/movement';
 import {nativeFacingBetween} from '../native/functions/facing';
 import {nativeDeadline} from '../native/functions/clock';
 import {nativeAttackRange,nativeInAttackRange} from '../native/functions/attackRange';
-import {nativeOrdinaryExchange,type ExchangeActor} from '../native/functions/combat';
+import {nativeOrdinaryDamage,nativeOrdinaryExchange,type ExchangeActor} from '../native/functions/combat';
+import {nativeAiCandidates,nativeAiOrdinaryAttackScore} from '../native/functions/ai';
 import {NativeGameRng} from '../native/functions/rng';
 import classRanges from '../../data/rules/class-attack-ranges.json';
 import targetShapes from '../../data/rules/target-shapes.json';
 import {parseEexBranchProgram,parseEexBranches} from '../native/script/eex';
 import {runEexProgram,type EexEventHost} from '../native/script/runner';
+import {nativeActorEffectWrite,type NativeEexActor} from '../native/script/handlers';
 import type {NativeDialogueSegment} from '../native/script/dialogue';
 import type {BrowserNativeSoundHost} from '../host/audio';
 import type {BattleCanvas} from '../host/battleCanvas';
@@ -28,6 +30,12 @@ export class S00Session {
   readonly scriptFlags:number[]=[];
   readonly rng=new NativeGameRng(0);
   actionMode?:'attack';
+  currentTurn=0;
+  currentSide:'ally'|'enemy'|'player'='ally';
+  openingComplete=false;
+  battleStarted=false;
+  lastUnsupported:number[]=[];
+  private battleScript?:Uint8Array;
 
   constructor(
     private readonly state:S00State,
@@ -128,9 +136,29 @@ export class S00Session {
     this.busy=true;
     try{
       const result=await runEexProgram(commands,this.eexEventHost());
+      this.battleScript=script;
+      this.openingComplete=true;
+      this.lastUnsupported=result.unsupported;
       this.renderer.refresh();
       this.onChange();
       return result;
+    }finally{this.busy=false;}
+  }
+
+  async endTurn(){
+    if(this.busy||!this.openingComplete||this.battleStarted)return false;
+    this.busy=true;
+    try{
+      await this.runAiSide('ally');
+      await this.runAiSide('enemy');
+      this.currentTurn=1;
+      const branch=parseEexBranches(this.battleScript!).find(row=>row.segment===1&&row.branch===2);
+      if(!branch)throw new Error('S00 turn-two branch is missing');
+      const result=await runEexProgram(parseEexBranchProgram(this.battleScript!,branch).body,this.eexEventHost());
+      this.lastUnsupported=result.unsupported;
+      this.currentSide='player';this.battleStarted=true;
+      this.renderer.refresh();this.onChange();
+      return true;
     }finally{this.busy=false;}
   }
 
@@ -144,12 +172,46 @@ export class S00Session {
         }
         throw new Error(`Unsupported EEX condition opcode ${condition.opcode} at 0x${condition.offset.toString(16)}`);
       },
+      actorIdAtSlot:(slot:number)=>this.state.units.find(unit=>unit.slot===slot)?.unitId,
+      actorsForEex:()=>this.state.units.filter(unit=>!unit.hidden&&unit.hp>0).map(unit=>this.eexActor(unit)),
+      currentActorSlot:()=>this.selected?.slot??0,
+      mapSize:()=>({width:this.state.width,height:this.state.height}),
       showActor:async(unitId:number)=>{
         const unit=this.unitByUnitId(unitId);
         if(!unit)return;
-        unit.hidden=false;
+        this.activateActor(unit);
         this.renderer.refresh();
         await this.waitTicks(4);
+      },
+      showActorByIndex:async(actorIndex:number)=>{
+        const unit=this.state.units.find(candidate=>candidate.slot===actorIndex);
+        if(!unit||unit.hp<=0)return;
+        this.activateActor(unit);
+        this.renderer.refresh();
+        await this.waitTicks(4);
+      },
+      showBattleText:async(anchorId:number,speakerId:number,text:string)=>{
+        const unit=this.unitByUnitId(speakerId)??this.unitByUnitId(anchorId);
+        if(unit)await this.renderer.showBattleText(unit,text);
+      },
+      applyEffect:(actorId:number,effectKind:number,value:number)=>{
+        const unit=this.unitByUnitId(actorId);
+        if(!unit||unit.hidden||unit.hp<=0)return;
+        const write=nativeActorEffectWrite(this.eexActor(unit),effectKind,value);
+        unit.statusFlags=write.statusFlags;
+        unit.nativeModifiers=write.nativeModifiers;
+        this.renderer.refresh();
+      },
+      actorEffect:async(_actorId:number,_operation:number,_value:number)=>{
+        this.sound.playWrapper(16);
+        await this.waitTicks(12);
+      },
+      resetBattlefield:async()=>{
+        this.clearNativeSelection();
+        await this.renderer.resetBattlefield();
+      },
+      setMusic:async(track:number)=>{
+        this.audio.playMusic(track);
       },
       dialogue:async(line:NativeDialogueSegment)=>this.dialogue.show(line),
       orient:async(actorId:number,targetId:number,direction:number)=>{
@@ -166,6 +228,9 @@ export class S00Session {
       moveActor:async(unitId:number,x:number,y:number,direction:number)=>{
         const unit=this.unitByUnitId(unitId);
         if(!unit)return;
+        // 0x459487 removes the deferred type-1 state before beginning the
+        // native coordinate transition, so a scripted mover becomes visible.
+        this.activateActor(unit);
         this.selected=unit;
         const costs=this.costsFor(unit);
         const directions=nativeMovementPath(this.state.width,this.state.height,costs,s00CostActors(this.state),
@@ -213,8 +278,86 @@ export class S00Session {
     };
   }
 
+  private async runAiSide(side:'ally'|'enemy'){
+    this.currentSide=side;
+    this.onChange();
+    for(const actor of this.state.units.filter(unit=>unit.side===side&&unit.hp>0&&!unit.hidden&&!unit.acted)){
+      const candidates=nativeAiCandidates(
+        {id:this.unitId(actor),side:actor.side,hp:actor.hp,x:actor.x,y:actor.y,nativeHidden:actor.hidden},
+        this.state.units.filter(unit=>!unit.hidden&&unit.hp>0).map(unit=>({
+          id:this.unitId(unit),side:unit.side,hp:unit.hp,x:unit.x,y:unit.y,nativeHidden:unit.hidden
+        })),
+        this.state.width,this.state.height
+      );
+      if(!candidates.length)continue;
+      const views=new Map(candidates.map(candidate=>[candidate.id,this.state.units.find(unit=>this.unitId(unit)===candidate.id)!]));
+      const scored=candidates.map(candidate=>{
+        const target=views.get(candidate.id)!;
+        const score=nativeAiOrdinaryAttackScore({
+          currentHp:target.hp,maxHp:target.maxHp,
+          predictedDamage:nativeOrdinaryDamage(this.combatActor(actor),this.combatActor(target),itemCategories),
+          attackerMode:0,targetFlags:target.statusFlags,targetIdentity:target.unitId,targetSlot:target.slot,
+          leaderMatch:false,covered:false,sameSide:false,candidateRisk:false
+        });
+        return {target,score};
+      }).sort((a,b)=>b.score-a.score||a.target.slot-b.target.slot);
+      let target:S00UnitView|undefined=scored[0]?.target;
+      if(!target)continue;
+      let range=nativeAttackRange(this.costActor(actor),itemCategories,classRanges);
+      if(!nativeInAttackRange(this.costActor(actor),target,range,targetShapes.shapes)){
+        const costs=this.costsFor(actor),actors=s00CostActors(this.state),occupied=new Set(
+          this.state.units.filter(unit=>unit!==actor&&unit.hp>0&&!unit.hidden).map(unit=>`${unit.x},${unit.y}`)
+        );
+        let destination:{x:number;y:number;path:number[]}|undefined;
+        for(let index=0;index<costs.length;index++){
+          if(costs[index]===255)continue;
+          const x=index%this.state.width,y=Math.floor(index/this.state.width);
+          if(occupied.has(`${x},${y}`))continue;
+          if(!nativeInAttackRange({...this.costActor(actor),x,y},target,range,targetShapes.shapes))continue;
+          const path=nativeMovementPath(this.state.width,this.state.height,costs,actors,this.costActor(actor),x,y,itemCategories);
+          if(path.length&&(!destination||path.length<destination.path.length))destination={x,y,path};
+        }
+        if(destination)await this.animateNativeMove(actor,destination.path);
+        target=scored.find(row=>row.target.hp>0)?.target;
+        if(!target)continue;
+      }
+      const attackTarget=target;
+      range=nativeAttackRange(this.costActor(actor),itemCategories,classRanges);
+      if(!nativeInAttackRange(this.costActor(actor),attackTarget,range,targetShapes.shapes))continue;
+      const result=nativeOrdinaryExchange(this.combatActor(actor),this.combatActor(attackTarget),this.rng,
+        {items:itemCategories,classes:classRanges,shapes:targetShapes.shapes});
+      if(result.supported){
+        for(const strike of result.strikes){
+          const defender=strike.defender===this.unitId(attackTarget)?attackTarget
+            :strike.defender===this.unitId(actor)?actor:undefined;
+          if(!defender)continue;
+          defender.hp=strike.after.hp;defender.mp=strike.after.mp;
+          defender.statusFlags=strike.after.statusFlags;defender.actorFlags=strike.after.actorFlags;
+        }
+      }
+      actor.acted=true;actor.actorFlags=(actor.actorFlags|6)&255;
+      this.renderer.refresh();this.onChange();
+    }
+  }
+
+  private async animateNativeMove(unit:S00UnitView,path:number[]){
+    await this.renderer.animatePath(unit,path,(nextX,nextY)=>{
+      this.writeActorPosition(unit,nextX,nextY,unit.direction);
+      const terrain=this.state.terrain[nextY*this.state.width+nextX];
+      const soundId=nativeMovementSound(nativeMovementType(unit.classId),terrain);
+      if(soundId!==undefined)this.sound.playWrapper(soundId);
+    });
+  }
+
   private unitByUnitId(unitId:number){
     return this.state.units.find(unit=>unit.unitId===unitId);
+  }
+
+  private eexActor(unit:S00UnitView):NativeEexActor{
+    return {
+      slot:unit.slot,unitId:unit.unitId,x:unit.x,y:unit.y,direction:unit.direction,
+      statusFlags:unit.statusFlags,nativeModifiers:unit.nativeModifiers
+    };
   }
 
   private waitTicks(ticks:number){
@@ -251,6 +394,18 @@ export class S00Session {
 
   private unitId(unit:S00UnitView){return `slot-${unit.slot}`;}
   private areHostile(unit:S00UnitView){return this.selected!==undefined&&unit.side!==this.selected.side&&unit.side==='enemy';}
+
+  private activateActor(unit:S00UnitView){
+    unit.hidden=false;
+    this.renderer.refresh();
+  }
+
+  private clearNativeSelection(){
+    this.selected=undefined;
+    this.reach=undefined;
+    this.actionMode=undefined;
+    this.renderer.setSelection(undefined);
+  }
 
   private writeActorPosition(unit:S00UnitView,x:number,y:number,direction:number){
     const address=0x004b2c50+unit.slot*0x24;

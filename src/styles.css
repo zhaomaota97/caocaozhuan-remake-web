@@ -8,6 +8,8 @@ body{background:#111820}
 #inspector h1{margin:0 0 10px;font-size:22px}
 #status{color:#d8c78d;line-height:1.55}
 #details{white-space:pre-wrap;color:#b8c7d1;font:13px/1.6 Consolas,monospace}
+#end-turn{margin:4px 0 14px;padding:5px 14px;font:15px SimSun,serif;background:#c7c7bd;border:2px solid #f0ead0;color:#111}
+#end-turn:disabled{opacity:.45}
 @media(max-width:1000px){.shell{flex-direction:column;align-items:center}#battle{width:100%}#inspector{width:min(960px,100%);min-height:0}}
 .dialogue{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);width:min(640px,calc(100vw - 32px));min-height:148px;padding:18px 20px;background:#c7c7bd;color:#111;border:2px solid #f0ead0;box-shadow:0 4px 24px #000a}
 .dialogue[hidden]{display:none}

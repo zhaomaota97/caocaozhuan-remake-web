@@ -8,6 +8,8 @@ describe('S00 native state',()=>{
     expect(state.units.find(unit=>unit.slot===0)?.unitId).toBe(0);
     expect(state.memory.readU8(S00_ACTOR_BASE+6)).toBe(7);
     expect(state.memory.readU8(S00_ACTOR_BASE+7)).toBe(0);
+    expect(state.memory.readU8(S00_ACTOR_BASE+15)).toBe(1);
+    expect(state.units.find(unit=>unit.unitId===480)).toMatchObject({direction:2});
     expect(state.units.filter(unit=>!unit.hidden)).toHaveLength(19);
   });
 });
