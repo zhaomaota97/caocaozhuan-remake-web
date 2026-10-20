@@ -22,7 +22,7 @@ npm install
 npm run dev
 ```
 
-The development server uses `http://127.0.0.1:5173/`.
+The development server uses `http://127.0.0.1:5175/`.
 
 ```powershell
 npm run verify

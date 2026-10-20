@@ -4,7 +4,7 @@
   "version":"0.1.0",
   "type":"module",
   "scripts": {
-    "dev":"vite --host 127.0.0.1 --port 5173",
+    "dev":"vite --host 127.0.0.1 --port 5175",
     "build":"tsc --noEmit && vite build",
     "index:native":"node tools/build-native-function-index.mjs",
     "check:coverage":"node tools/check-port-coverage.mjs",
