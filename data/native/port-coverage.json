@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 95,
+  "portedCount": 98,
   "entries": [
     {
       "address": "0x0040379b",
@@ -91,6 +91,16 @@
       "address": "0x00411652",
       "file": "src/native/script/predicates.ts",
       "name": "FUN_00411652"
+    },
+    {
+      "address": "0x00411d63",
+      "file": "src/native/script/scenarioPredicates.ts",
+      "name": "FUN_00411d63"
+    },
+    {
+      "address": "0x00411d8e",
+      "file": "src/native/script/scenarioPredicates.ts",
+      "name": "FUN_00411d8e"
     },
     {
       "address": "0x0041311c",
@@ -426,6 +436,11 @@
       "address": "0x0044201b",
       "file": "src/native/functions/movement.ts",
       "name": "FUN_0044201b"
+    },
+    {
+      "address": "0x0044c8e6",
+      "file": "src/native/script/scenarioPredicates.ts",
+      "name": "FUN_0044c8e6"
     },
     {
       "address": "0x0044da7a",
