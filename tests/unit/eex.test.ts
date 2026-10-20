@@ -127,10 +127,11 @@ describe('native EEX container and command reader',()=>{
 
   it('resolves opcode 50 battle-slot targets through the native branch',()=>{
     const ids=[11,12,13];
-    expect(nativeEexMoveTarget(0,42,true,ids)).toEqual({kind:'actor-id',actorId:42});
-    expect(nativeEexMoveTarget(1,2,true,ids)).toEqual({kind:'actor-id',actorId:13,slot:2});
-    expect(nativeEexMoveTarget(1,15,true,ids)).toEqual({kind:'none',actorId:0});
-    expect(nativeEexMoveTarget(2,2,true,ids)).toEqual({kind:'none',actorId:0});
+    expect(nativeEexMoveTarget(0,42,0,true,ids)).toEqual({kind:'actor-id',actorId:42});
+    expect(nativeEexMoveTarget(0xffff,42,0,true,ids)).toEqual({kind:'actor-id',actorId:42});
+    expect(nativeEexMoveTarget(1,0,2,true,ids)).toEqual({kind:'actor-id',actorId:13,slot:2});
+    expect(nativeEexMoveTarget(1,0,15,true,ids)).toEqual({kind:'none',actorId:0});
+    expect(nativeEexMoveTarget(2,2,0,true,ids)).toEqual({kind:'none',actorId:0});
   });
 
   it('walks opcode 77/78 status targets in native order and writes status fields',()=>{

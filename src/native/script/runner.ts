@@ -122,12 +122,13 @@ export const nativeEexMoveTarget=defineNativeFunction(
     status:'partial',
     evidence:'docs/reverse-engineering/eex-opcode48-50-semantics.md'
   },
-  (modeValue:number,actorValue:number,predicate:boolean,actorIdsBySlot:readonly (number|undefined)[]):EexMoveAction=>{
+  (modeValue:number,actorValue:number,actorIndexValue:number,predicate:boolean,
+    actorIdsBySlot:readonly (number|undefined)[]):EexMoveAction=>{
     if(!predicate)return {kind:'none',actorId:0};
-    const mode=modeValue&0xffff;
+    const mode=(modeValue&0xffff)===0xffff?0:modeValue&0xffff;
     if(mode===0)return {kind:'actor-id',actorId:actorValue&0xffff};
     if(mode===1){
-      const actorIndex=actorValue&0xffff;
+      const actorIndex=actorIndexValue&0xffff;
       if(actorIndex>=15||actorIdsBySlot[actorIndex]===undefined)return {kind:'none',actorId:0};
       return {kind:'actor-id',actorId:actorIdsBySlot[actorIndex],slot:actorIndex};
     }
@@ -236,11 +237,15 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
       case 50:{
         const mode=Number(command.parameters[0]?.value);
         const actorId=Number(command.parameters[1]?.value);
+        const actorIndex=Number(command.parameters[2]?.value);
         const x=Number(command.parameters[3]?.value);
         const y=Number(command.parameters[4]?.value);
         const direction=Number(command.parameters[5]?.value);
         const actorIds=Array.from({length:15},(_,slot)=>host.actorIdAtSlot(slot));
-        const target=nativeEexMoveTarget(mode,actorId,host.evaluate({offset:command.offset,opcode:2,parameters:[]}),actorIds);
+        const target=nativeEexMoveTarget(
+          mode,actorId,actorIndex,
+          host.evaluate({offset:command.offset,opcode:2,parameters:[]}),actorIds
+        );
         if(target.kind==='none')unsupported.push(command.opcode);
         else await host.moveActor(target.actorId,x,y,direction);
         break;
