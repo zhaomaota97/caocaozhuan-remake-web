@@ -22,6 +22,7 @@ import {readNativeScenarioConfig} from '../native/script/scenarioConfig';
 import {runEexProgram,type EexEventHost} from '../native/script/runner';
 import {nativeActorEffectWrite,nativeEexCondition3,type NativeEexActor} from '../native/script/handlers';
 import {nativeEexTurnPredicate,nativeEexUnitValuePredicate} from '../native/script/predicates';
+import {nativeEexUnitCountPredicate} from '../native/script/scenarioPredicates';
 import type {NativeDialogueSegment} from '../native/script/dialogue';
 import type {BrowserNativeSoundHost} from '../host/audio';
 import type {BattleCanvas} from '../host/battleCanvas';
@@ -309,6 +310,22 @@ export class S00Session {
             `Unsupported native EEX unit attribute channel ${channel}`
           );
           return nativeEexUnitValuePredicate(unit.hp,number(2),number(3))===1;
+        }
+        if(condition.opcode===65){
+          const actors=this.state.units.map(unit=>{
+            const address=0x004b2c50+unit.slot*0x24;
+            const rawFaction=this.state.memory.readU8(address+5);
+            return {
+              slot:unit.slot,faction:rawFaction<4?rawFaction:0,
+              statusClass:this.state.memory.readU8(address+0x0c),
+              x:unit.x,y:unit.y
+            };
+          });
+          return nativeEexUnitCountPredicate({
+            group:number(0),threshold:number(1),operator:number(2),
+            region:number(3)!==0,left:number(4)&255,top:number(5)&255,
+            right:number(6)&255,bottom:number(7)&255,actors
+          })===1;
         }
         if(condition.opcode===5){
           return (condition.required??[]).every(flag=>this.scriptFlags[flag]===1)
