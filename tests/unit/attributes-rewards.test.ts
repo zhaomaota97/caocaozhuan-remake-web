@@ -1,0 +1,73 @@
+import {readFileSync} from 'node:fs';
+import {describe,expect,it} from 'vitest';
+import {nativeActorStatModifier,nativeBattleAttributes,nativeBattleStat,nativeEquipmentAttribute,nativeEquipmentAttributeTotal} from '../../src/native/functions/attributes';
+import {nativeUnitGrowth,nativeEquipmentExperience,updateNativeEquipmentSlots} from '../../src/native/functions/growth';
+import {nativeUnitExperienceAward,nativeWeaponExperienceAward,nativeArmorExperienceAward,aggregateNativeExperience,nativeAttackerRewards} from '../../src/native/functions/rewards';
+
+describe('native attributes',()=>{
+  it('matches 5120 actor-state modifiers and outer caps',()=>{
+    const evidence=JSON.parse(readFileSync('docs/reverse-engineering/native-actor-stat-modifier.json','utf8'));
+    expect(evidence.rows.filter((row:any)=>nativeActorStatModifier(row.base,row.status)!==row.result)).toEqual([]);
+    expect(nativeBattleStat(399,4)).toBe(400);
+    expect(nativeBattleStat(333,4)).toBe(399);
+  });
+
+  it('matches 1040 equipment growth outputs and 23400 slot comparisons',()=>{
+    const equipment=JSON.parse(readFileSync('docs/reverse-engineering/native-equipment-attribute.json','utf8'));
+    expect(equipment.rows.filter((row:any)=>nativeEquipmentAttribute(equipment.definitions[row.id],row.level)!==row.result)).toEqual([]);
+    const accumulator=JSON.parse(readFileSync('docs/reverse-engineering/native-equipment-accumulator.json','utf8'));
+    const completeItems=JSON.parse(readFileSync('data/rules/native-equipment-attributes.json','utf8'));
+    for(const row of accumulator.rows){
+      const slots=row.ids.map((itemId:number,slot:number)=>({slot,itemId,byte1:row.level}));
+      expect(Array.from({length:9},(_,attribute)=>nativeEquipmentAttributeTotal(slots,completeItems,attribute))).toEqual(row.values);
+    }
+  });
+
+  it('reconstructs every scenario unit combat attribute block',()=>{
+    const equipment=JSON.parse(readFileSync('data/rules/native-equipment-attributes.json','utf8'));
+    for(let id=0;id<58;id++){
+      const source=JSON.parse(readFileSync(`data/scenarios/native-units/S_${String(id).padStart(2,'0')}.json`,'utf8'));
+      for(const unit of source.units){
+        const unitBytes=Buffer.from(unit.unitHex,'hex'),actorBytes=Buffer.from(unit.actorHex,'hex');
+        const slots=unit.equipment.map((row:number[],slot:number)=>({slot,itemId:row[0],byte1:row[1]}));
+        expect(nativeBattleAttributes([...unitBytes.subarray(0x15,0x1a)],[...actorBytes.subarray(0x18,0x1d)],slots,equipment),JSON.stringify({id,slot:unit.slot}))
+          .toEqual(unit.combat);
+      }
+    }
+  });
+});
+
+describe('native growth and rewards',()=>{
+  it('matches all 22896 growth boundaries',()=>{
+    const evidence=JSON.parse(readFileSync('docs/reverse-engineering/native-unit-level-growth.json','utf8'));
+    for(const row of evidence.rows){
+      const initial=row.nearCap?[254,254,254,254,254,499,249]:[10,10,10,10,10,10,10];
+      const result=nativeUnitGrowth({unitId:row.id,level:row.level,experience:17,stats:initial,rankBases:Array(5).fill(row.rank),classGrowth:evidence.classes[row.classId].growth},row.total);
+      expect({level:result.level,xp:result.experience,stats:result.stats}).toEqual({level:row.finalLevel,xp:row.xp,stats:row.stats});
+    }
+  });
+
+  it('matches equipment experience and reward writebacks',()=>{
+    expect(nativeEquipmentExperience({slot:0,itemId:0,categoryByte:0,level:2,experience:99,gain:1})).toEqual({level:3,experience:255,levelsGained:1,updated:true});
+    const slots=[{slot:0,itemId:0,categoryByte:0,level:2,experience:99,name:'weapon'},{slot:1,itemId:1,categoryByte:0,level:1,experience:0,name:'armor'}];
+    expect(updateNativeEquipmentSlots(slots,0,1)).toEqual([{...slots[0],level:3,experience:255},slots[1]]);
+    expect(nativeUnitExperienceAward({enabled:true,attackerLevel:1,defenderLevel:4,hpDamage:10,defenderHp:100,multiplier:10})).toBe(14);
+    expect(nativeWeaponExperienceAward(true,5,5,10,0,10,0)).toBe(3);
+    expect(nativeArmorExperienceAward(5,3,10,0,20,0)).toBe(8);
+    expect(aggregateNativeExperience(aggregateNativeExperience({unit:0,weapon:0,armorByTarget:{}},'a',12,2,3),'b',8,5,4))
+      .toEqual({unit:12,weapon:5,armorByTarget:{a:3,b:4}});
+  });
+
+  it('matches all 2592 attacker reward writebacks',()=>{
+    const evidence=JSON.parse(readFileSync('docs/reverse-engineering/native-attack-reward-controller.json','utf8'));
+    for(const row of evidence.rows){
+      const result=nativeAttackerRewards(
+        {unitId:row.id,level:row.level,experience:row.xp,stats:Array(7).fill(10),rankBases:Array(5).fill(25),classGrowth:evidence.growth},
+        [{slot:0,itemId:0,categoryByte:0,level:row.weaponLevel,experience:row.weaponXp},{slot:1,itemId:255,categoryByte:0,level:0,experience:0}],
+        {unit:row.award,weapon:row.weaponAward}
+      );
+      expect({level:result.growth.level,xp:result.growth.experience,stats:result.growth.stats,weaponLevel:result.equipment[0].level,weaponXp:result.equipment[0].experience},JSON.stringify(row))
+        .toEqual({level:row.finalLevel,xp:row.finalXp,stats:row.stats,weaponLevel:row.finalWeaponLevel,weaponXp:row.finalWeaponXp});
+    }
+  });
+});

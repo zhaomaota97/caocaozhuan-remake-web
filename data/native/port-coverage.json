@@ -1,7 +1,17 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 18,
+  "portedCount": 26,
   "entries": [
+    {
+      "address": "0x0040379b",
+      "file": "src/native/functions/rewards.ts",
+      "name": "FUN_0040379b"
+    },
+    {
+      "address": "0x00405c6c",
+      "file": "src/native/functions/rewards.ts",
+      "name": "FUN_00405c6c"
+    },
     {
       "address": "0x004077d0",
       "file": "src/native/functions/movement.ts",
@@ -11,6 +21,31 @@
       "address": "0x00407a09",
       "file": "src/native/functions/equipment.ts",
       "name": "FUN_00407a09"
+    },
+    {
+      "address": "0x00407c0e",
+      "file": "src/native/functions/attributes.ts",
+      "name": "FUN_00407c0e"
+    },
+    {
+      "address": "0x004082d6",
+      "file": "src/native/functions/growth.ts",
+      "name": "FUN_004082d6"
+    },
+    {
+      "address": "0x00408950",
+      "file": "src/native/functions/growth.ts",
+      "name": "FUN_00408950"
+    },
+    {
+      "address": "0x0040c674",
+      "file": "src/native/functions/attributes.ts",
+      "name": "FUN_0040c674"
+    },
+    {
+      "address": "0x004100a1",
+      "file": "src/native/script/eex.ts",
+      "name": "FUN_004100a1"
     },
     {
       "address": "0x004183f7",
@@ -46,6 +81,11 @@
       "address": "0x0043f38b",
       "file": "src/native/functions/sound.ts",
       "name": "FUN_0043f38b"
+    },
+    {
+      "address": "0x0043f54c",
+      "file": "src/native/functions/attributes.ts",
+      "name": "FUN_0043f54c"
     },
     {
       "address": "0x0043f74f",
