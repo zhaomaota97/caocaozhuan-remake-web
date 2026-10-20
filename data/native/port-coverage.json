@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 102,
+  "portedCount": 104,
   "entries": [
     {
       "address": "0x0040379b",
@@ -481,6 +481,16 @@
       "address": "0x00454cef",
       "file": "src/native/functions/camera.ts",
       "name": "FUN_00454cef"
+    },
+    {
+      "address": "0x00456140",
+      "file": "src/native/script/terrainCommands.ts",
+      "name": "FUN_00456140"
+    },
+    {
+      "address": "0x004567c1",
+      "file": "src/native/script/terrainCommands.ts",
+      "name": "FUN_004567c1"
     },
     {
       "address": "0x0045a80f",

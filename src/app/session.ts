@@ -22,6 +22,7 @@ import {readNativeScenarioConfig} from '../native/script/scenarioConfig';
 import {runEexProgram,type EexEventHost} from '../native/script/runner';
 import {nativeActorEffectWrite,nativeEexCondition3,type NativeEexActor} from '../native/script/handlers';
 import {nativeEexTurnPredicate,nativeEexUnitValuePredicate} from '../native/script/predicates';
+import type {NativeTerrainCommand} from '../native/script/terrainCommands';
 import {
   nativeEexDefeatRegisterEquals,nativeEexDefeatSignal,nativeEexUnitCountPredicate,
   nativeEexUnitRelation,nativeEexVictoryRegisterEquals,nativeEexVictorySignal,
@@ -500,6 +501,23 @@ export class S00Session {
         }else if(variant===1&&modeA===0){
           const overlay=this.state.terrainOverlay.get(index);
           if(overlay)this.state.terrain[index]=overlay.original;
+        }
+        this.renderer.refresh();
+      },
+      applyTerrainCommand:(command:NativeTerrainCommand)=>{
+        const index=command.y*this.state.width+command.x;
+        if(command.kind==='set'){
+          const current=this.state.terrainOverlay.get(index);
+          this.state.terrainOverlay.set(index,{
+            original:current?.original??this.state.terrain[index],
+            replacement:command.replacement,token:command.token
+          });
+          this.state.terrain[index]=command.replacement;
+        }else{
+          const current=this.state.terrainOverlay.get(index);
+          if(!current||current.token!==command.token)return;
+          this.state.terrain[index]=current.original;
+          this.state.terrainOverlay.delete(index);
         }
         this.renderer.refresh();
       },

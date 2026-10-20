@@ -10,6 +10,9 @@ import {
   nativeSelectAreaEffectActors,
   type NativeEexActor,type NativeEexEffectAction
 } from './handlers';
+import {
+  nativeEexTerrainCommand,type NativeTerrainCommand
+} from './terrainCommands';
 
 export interface EexEventHost {
   evaluate(condition:EexCommand):boolean;
@@ -36,6 +39,7 @@ export interface EexEventHost {
   orient(actorId:number,targetId:number,direction:number):Promise<void>;
   moveActor(actorId:number,x:number,y:number,direction:number):Promise<void>;
   setTerrain(x:number,y:number,variant:number,modeA:number,modeB:number):Promise<void>;
+  applyTerrainCommand?(command:NativeTerrainCommand):void;
   actorAction(actorId:number,action:number,waitBefore:boolean,waitAfter:boolean):Promise<void>;
   flashActor(unitId:number):Promise<void>;
   showMessage(text:string):Promise<void>;
@@ -282,6 +286,13 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
         );
         if(action.kind==='none')unsupported.push(command.opcode);
         else await applyNativeEffect(action,host);
+        break;
+      }
+      case 88:{
+        if(!host.applyTerrainCommand)unsupported.push(command.opcode);
+        else host.applyTerrainCommand(
+          nativeEexTerrainCommand(command.parameters.map(parameter=>Number(parameter.value)))
+        );
         break;
       }
       case 77:{

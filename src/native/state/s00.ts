@@ -53,7 +53,7 @@ export interface S00State {
   height:number;
   terrain:number[];
   occupancy:number[];
-  terrainOverlay:Map<number,{original:number;replacement:number}>;
+  terrainOverlay:Map<number,{original:number;replacement:number;token?:number}>;
   units:S00UnitView[];
 }
 
