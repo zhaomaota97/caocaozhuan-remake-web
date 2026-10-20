@@ -113,6 +113,59 @@ function nativeAiClassGroupFilter(classId:number):boolean{
   return [8,9,10,11,18,19,20].includes(nativeAiClassType(classId));
 }
 
+/** Original 0x43FFED actor class filter through 0x4077D0. */
+export const nativeActorClassFiltered=defineNativeFunction(
+  {
+    address:'0x0043FFED',
+    name:'FUN_0043ffed',
+    evidence:'docs/native-main/pseudocode/0043ffed.c'
+  },
+  (classId:number):boolean=>nativeAiClassGroupFilter(classId)
+);
+
+/** Original 0x43B470 class-to-movement-type accessor. */
+export const nativeActorMovementType=defineNativeFunction(
+  {
+    address:'0x0043B470',
+    name:'FUN_0043b470',
+    evidence:'docs/native-main/pseudocode/0043b470.c'
+  },
+  (classId:number):number=>nativeMovementType(classId)
+);
+
+export interface NativeLowHealthActor {
+  unitId:number;
+  hp:number;
+  maxHp:number;
+  classByte2b:number;
+  movementType:number;
+}
+
+/** Original 0x43A1F4 low-health predicate. */
+export const nativeActorLowHealth=defineNativeFunction(
+  {
+    address:'0x0043A1F4',
+    name:'FUN_0043a1f4',
+    evidence:'docs/native-main/pseudocode/0043a1f4.c'
+  },
+  (actor:NativeLowHealthActor):boolean=>{
+    if(actor.hp===0)return false;
+    if(actor.unitId<0xae)return actor.hp<=Math.floor(actor.maxHp*2/5);
+    if((actor.classByte2b&255)===1||(actor.movementType&255)===0x32)return false;
+    return actor.hp<=Math.floor(actor.maxHp/5);
+  }
+);
+
+/** Original 0x43FF54 class-side byte +0x05 predicate. */
+export const nativeActorClassByte5Empty=defineNativeFunction(
+  {
+    address:'0x0043FF54',
+    name:'FUN_0043ff54',
+    evidence:'docs/native-main/pseudocode/0043ff54.c'
+  },
+  (classByte5:number):boolean=>(classByte5&255)===0
+);
+
 function nativeAiState10Filter(actor:NativeTurnActor):boolean{
   if(actor.hp===0)return false;
   if(actor.unitId<0xae)return actor.hp<=Math.floor(actor.maxHp*2/5);

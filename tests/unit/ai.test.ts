@@ -3,6 +3,7 @@ import {describe,expect,it} from 'vitest';
 import {
   collectNativeAdjacentCandidates,nativeAiActionOrder,nativeAiCandidates,
   nativeAggregateAiCellScore,nativeAiClassFiltered,nativeAiOrdinaryAttackScore,nativeAiPhaseOrder,
+  nativeActorClassByte5Empty,nativeActorClassFiltered,nativeActorLowHealth,nativeActorMovementType,
   nativeAiTerrainScore,nativeConsumeAiActionResult,nativeRangeCells,nativeRangeTargetSlots,
   nativeTargetRelation,
   selectNativeAiCandidate,type NativeTurnActor
@@ -11,6 +12,21 @@ import {
 const base={currentHp:100,maxHp:100,predictedDamage:0,attackerMode:0,targetFlags:0,targetIdentity:10,leaderMatch:false,covered:false,sameSide:false,candidateRisk:false};
 
 describe('native AI target selection',()=>{
+  it('uses native class, movement and low-health predicates',()=>{
+    expect(nativeActorMovementType(12)).toBe(4);
+    expect(nativeActorClassFiltered(24)).toBe(true);
+    expect(nativeActorClassFiltered(9)).toBe(false);
+    expect(nativeActorClassFiltered(3)).toBe(false);
+    expect(nativeActorLowHealth({unitId:10,hp:40,maxHp:100,classByte2b:0,movementType:0})).toBe(true);
+    expect(nativeActorLowHealth({unitId:10,hp:41,maxHp:100,classByte2b:0,movementType:0})).toBe(false);
+    expect(nativeActorLowHealth({unitId:200,hp:20,maxHp:100,classByte2b:0,movementType:0})).toBe(true);
+    expect(nativeActorLowHealth({unitId:200,hp:21,maxHp:100,classByte2b:0,movementType:0})).toBe(false);
+    expect(nativeActorLowHealth({unitId:200,hp:1,maxHp:100,classByte2b:1,movementType:0})).toBe(false);
+    expect(nativeActorLowHealth({unitId:200,hp:1,maxHp:100,classByte2b:0,movementType:50})).toBe(false);
+    expect(nativeActorClassByte5Empty(0)).toBe(true);
+    expect(nativeActorClassByte5Empty(1)).toBe(false);
+  });
+
   it('matches all 256 class-filter and 2880 score cases',()=>{
     const classEvidence=JSON.parse(readFileSync('docs/reverse-engineering/native-ai-class-filter.json','utf8'));
     for(const row of classEvidence.rows)expect(nativeAiClassFiltered(row.classId)).toBe(row.filtered);

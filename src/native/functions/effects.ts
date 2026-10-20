@@ -1,5 +1,5 @@
 import {defineNativeFunction} from '../registry';
-import {nativeRangeTargetSlots,type NativeRangeOccupant} from './ai';
+import {nativeActorLowHealth,nativeRangeTargetSlots,type NativeRangeOccupant} from './ai';
 import {NativeGameRng} from './rng';
 
 /** Original 0x439576 effect class grouping used by AI score dispatch. */
@@ -573,11 +573,6 @@ export const nativeEffectEligible=defineNativeFunction(
   }
 );
 
-function targetLowHealth(unitId:number,hp:number,maxHp:number):boolean{
-  if(hp===0)return false;
-  return unitId<0xae?hp<=Math.floor(maxHp*2/5):hp<=Math.floor(maxHp/5);
-}
-
 export interface NativeEffectScoreInput {
   effectId:number;
   eligible:boolean;
@@ -587,6 +582,7 @@ export interface NativeEffectScoreInput {
   targetMp:number;
   targetMaxMp:number;
   targetMovementType:number;
+  targetClassByte2b:number;
   targetNativeState:number;
   targetClassFiltered:boolean;
   actorHp:number;
@@ -599,6 +595,90 @@ export interface NativeEffectScoreInput {
   multiTargetBonus:number;
   random4:number;
   random5:number;
+}
+
+export interface NativeAiEffectTargetContext {
+  effectId:number;
+  effectRelation:number;
+  battleModeValue:number;
+  hasEffectSource:boolean;
+  actor:NativeEffectScoreActor;
+  target:NativeEffectScoreActor;
+  targetTerrain:number;
+  targetStatusFlags:number;
+  targetRelation:boolean;
+  predictedDamage:number;
+  effectAttackValue:number;
+  multiTargetBonus:number;
+  random4:number;
+  random5:number;
+}
+
+export interface NativeEffectScoreActor {
+  slot:number;
+  unitId:number;
+  hp:number;
+  maxHp:number;
+  mp:number;
+  maxMp:number;
+  actionMode:number;
+  movementType:number;
+  classByte2b:number;
+  classByte5:number;
+  classFiltered:boolean;
+  nativeState:number;
+  stateBytes:NativeEffectStatusBytes;
+}
+
+/**
+ * Composes the native effect gates in their original order:
+ * 0x41FEC9 availability, 0x420422 target switch, 0x4390EF faction gate,
+ * then 0x4395AE scoring.
+ */
+export function nativeAiEffectTargetScore(context:NativeAiEffectTargetContext):number{
+  const available=nativeEffectAvailable({
+    effectId:context.effectId,battleModeValue:context.battleModeValue,
+    actorHp:context.actor.hp,hasEffectSource:context.hasEffectSource
+  });
+  const targetTerrainEligible=nativeEffectTargetTerrainEligible(
+    context.effectId,context.targetTerrain
+  );
+  const targetEligible=nativeEffectTargetEligible({
+    effectId:context.effectId,actorActionMode:context.actor.actionMode,
+    actorHp:context.actor.hp,actorMaxHp:context.actor.maxHp,
+    actorMp:context.actor.mp,actorMaxMp:context.actor.maxMp,
+    actorSlot:context.actor.slot,targetSlot:context.target.slot,
+    targetTerrainMarker:context.targetTerrain,targetFlags:context.targetStatusFlags,
+    targetHp:context.target.hp,targetMaxHp:context.target.maxHp,
+    targetMp:context.target.mp,targetMaxMp:context.target.maxMp,
+    targetStateBytes:context.target.stateBytes,
+    targetClassFiltered:context.target.classFiltered,
+    targetClassByte5:context.target.classByte5,
+    targetNativeState:context.target.nativeState
+  });
+  const eligible=nativeEffectEligible({
+    effectId:context.effectId,battleModeValue:context.battleModeValue,
+    actorHp:context.actor.hp,hasEffectSource:context.hasEffectSource,
+    actorSlot:context.actor.slot,targetSlot:context.target.slot,
+    effectFactionGroup:context.effectRelation,available,targetEligible:
+      targetEligible&&targetTerrainEligible
+  });
+  return nativeEffectScore({
+    effectId:context.effectId,eligible,targetUnitId:context.target.unitId,
+    targetHp:context.target.hp,targetMaxHp:context.target.maxHp,
+    targetMp:context.target.mp,targetMaxMp:context.target.maxMp,
+    targetMovementType:context.target.movementType,
+    targetClassByte2b:context.target.classByte2b,
+    targetNativeState:context.target.nativeState,
+    targetClassFiltered:context.target.classFiltered,
+    actorHp:context.actor.hp,actorMaxHp:context.actor.maxHp,
+    actorMp:context.actor.mp,actorMaxMp:context.actor.maxMp,
+    predictedDamage:context.predictedDamage,
+    effectAttackValue:context.effectAttackValue,
+    targetRelation:context.targetRelation,
+    multiTargetBonus:context.multiTargetBonus,
+    random4:context.random4,random5:context.random5
+  });
 }
 
 /**
@@ -617,6 +697,10 @@ export const nativeEffectScore=defineNativeFunction(
     const effect=input.effectId&255;
     const hpPercent=input.targetMaxHp===0?0:Math.floor(input.targetHp*100/input.targetMaxHp);
     const multi=input.multiTargetBonus&255;
+    const targetLowHealth=()=>nativeActorLowHealth({
+      unitId:input.targetUnitId,hp:input.targetHp,maxHp:input.targetMaxHp,
+      classByte2b:input.targetClassByte2b,movementType:input.targetMovementType
+    });
     if((effect>=0&&effect<=8)||(effect>=10&&effect<=20)||(effect>=33&&effect<=36)){
       let score=0;
       if(input.predictedDamage<input.targetHp){
@@ -625,7 +709,7 @@ export const nativeEffectScore=defineNativeFunction(
         else score=30;
         if(effect===20){
           if(input.actorHp<input.actorMaxHp)score+=5;
-          if(targetLowHealth(input.targetUnitId,input.targetHp,input.targetMaxHp))score+=10;
+          if(targetLowHealth())score+=10;
         }
         if((effect===33||effect===34)&&hpPercent>39)score+=8;
         if((effect===35||effect===36)&&!input.targetRelation)score+=10;
@@ -648,11 +732,11 @@ export const nativeEffectScore=defineNativeFunction(
       case 0x27:
       case 0x28:
       case 0x2b:
-        if(!targetLowHealth(input.targetUnitId,input.targetHp,input.targetMaxHp))return 0;
+        if(!targetLowHealth())return 0;
         return effect===0x27?0x32:effect===0x28?0x37:0x3c;
       case 0x29:
       case 0x2a:{
-        let score=targetLowHealth(input.targetUnitId,input.targetHp,input.targetMaxHp)?0x32:0;
+        let score=targetLowHealth()?0x32:0;
         return (score+multi)&255;
       }
       case 0x2c:

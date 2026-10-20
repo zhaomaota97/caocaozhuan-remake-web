@@ -8,7 +8,7 @@ import {
   nativeEffectRangeTargetSlots,nativeEffectTargetSlots,
   nativeEffectScore,nativeEffectStatusGroup,nativeEffectTargetEligible,nativeEffectTargetKind,
   nativeEffectTargetTerrainEligible,
-  nativeEvaluateAiEffects,nativeMultiTargetScore,nativeStrategyResourceWriteback
+  nativeAiEffectTargetScore,nativeEvaluateAiEffects,nativeMultiTargetScore,nativeStrategyResourceWriteback
 } from '../../src/native/functions/effects';
 import {NativeGameRng} from '../../src/native/functions/rng';
 
@@ -174,7 +174,7 @@ describe('native consumables',()=>{
   it('matches native effect score branches and constants',()=>{
     const base={effectId:0,eligible:true,targetUnitId:35,targetHp:50,targetMaxHp:100,
       targetMp:2,targetMaxMp:10,targetMovementType:0,targetNativeState:2,
-      targetClassFiltered:false,actorHp:50,actorMaxHp:100,actorMp:12,actorMaxMp:20,
+      targetClassByte2b:0,targetClassFiltered:false,actorHp:50,actorMaxHp:100,actorMp:12,actorMaxMp:20,
       predictedDamage:10,effectAttackValue:40,targetRelation:true,
       multiTargetBonus:0,random4:7,random5:9};
     expect(nativeEffectScore(base)).toBe(10);
@@ -186,6 +186,21 @@ describe('native consumables',()=>{
     expect(nativeEffectScore({...base,effectId:44,targetMovementType:3,targetClassFiltered:true})).toBe(12);
     expect(nativeEffectScore({...base,effectId:46,targetMovementType:4})).toBe(30);
     expect(nativeEffectScore({...base,effectId:57,targetMovementType:5})).toBe(17);
+  });
+
+  it('composes effect availability, target and faction gates in native order',()=>{
+    const actor={slot:0,unitId:0,hp:50,maxHp:100,mp:20,maxMp:30,
+      actionMode:0,movementType:0,classByte2b:0,classByte5:0,classFiltered:false,
+      nativeState:0,stateBytes:{byte18:0,byte19:0,byte1a:0,byte1b:0,byte1c:0,byte1d:0}};
+    const target={slot:35,unitId:146,hp:50,maxHp:100,mp:5,maxMp:20,
+      actionMode:0,movementType:10,classByte2b:30,classByte5:0,classFiltered:false,
+      nativeState:0,stateBytes:{byte18:0,byte19:0,byte1a:0,byte1b:0,byte1c:0,byte1d:0}};
+    const context={effectId:0,effectRelation:0,battleModeValue:0,hasEffectSource:true,
+      actor,target,targetTerrain:0,targetStatusFlags:0,targetRelation:false,
+      predictedDamage:10,effectAttackValue:10,multiTargetBonus:0,random4:0,random5:0};
+    expect(nativeAiEffectTargetScore(context)).toBe(10);
+    expect(nativeAiEffectTargetScore({...context,targetTerrain:255})).toBe(0);
+    expect(nativeAiEffectTargetScore({...context,target:{...target,slot:3}})).toBe(0);
   });
 
   it('matches all 4200 native multi-target score aggregations',()=>{
