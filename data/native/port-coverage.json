@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 53,
+  "portedCount": 55,
   "entries": [
     {
       "address": "0x0040379b",
@@ -146,6 +146,16 @@
       "address": "0x004183f7",
       "file": "src/native/script/eex.ts",
       "name": "FUN_004183f7"
+    },
+    {
+      "address": "0x0041ad06",
+      "file": "src/native/save/battleSave.ts",
+      "name": "FUN_0041ad06"
+    },
+    {
+      "address": "0x0041b16a",
+      "file": "src/native/save/battleSave.ts",
+      "name": "FUN_0041b16a"
     },
     {
       "address": "0x0041c4e9",

@@ -3,6 +3,10 @@ import {describe,expect,it} from 'vitest';
 import {nativeDeadline,nativeTick,nativeTickWaitMs} from '../../src/native/functions/clock';
 import {nativeMovementFrames,nativeMovementType} from '../../src/native/functions/movement';
 import {NativeSoundState,nativeMovementSound,type NativeSoundHost} from '../../src/native/functions/sound';
+import {
+  NATIVE_BATTLE_SAVE_ACTOR_COUNT,NATIVE_BATTLE_SAVE_ACTOR_OFFSET,
+  NATIVE_BATTLE_SAVE_SIZE,nativeReadBattleSave,nativeWriteBattleSave
+} from '../../src/native/save/battleSave';
 
 describe('direct native function ports',()=>{
   it('uses the 50ms native clock',()=>{
@@ -54,6 +58,29 @@ describe('direct native function ports',()=>{
     state.playWrapper(24);
     state.playWrapper(25);
     expect(events).toEqual(['stop','play:24','nostop:24','stop','play:25']);
+  });
+
+  it('round-trips every native S-partition while preserving unknown bytes',()=>{
+    for(let slot=0;slot<10;slot++){
+      const source=readFileSync(
+        `public/assets/native-extracted/runtime-game/Sv${String(slot).padStart(2,'0')}s.e5s`
+      );
+      expect(source).toHaveLength(NATIVE_BATTLE_SAVE_SIZE);
+      const actors=nativeReadBattleSave(source);
+      expect(actors).toHaveLength(NATIVE_BATTLE_SAVE_ACTOR_COUNT);
+      expect(Buffer.from(nativeWriteBattleSave(source,[]))).toEqual(source);
+    }
+  });
+
+  it('writes only recovered native actor fields',()=>{
+    const source=readFileSync('public/assets/native-extracted/runtime-game/Sv00s.e5s');
+    const output=nativeWriteBattleSave(source,[{
+      slot:0,hp:17,mp:9,x:4,y:6,stateByte:0xa5
+    }]);
+    const actor=nativeReadBattleSave(output).find(row=>row.slot===0)!;
+    expect(actor).toMatchObject({hp:17,mp:9,x:4,y:6,stateByte:0xa5});
+    const untouched=NATIVE_BATTLE_SAVE_ACTOR_OFFSET+26;
+    expect(Buffer.from(output.subarray(untouched))).toEqual(source.subarray(untouched));
   });
 });
 
