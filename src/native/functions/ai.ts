@@ -176,3 +176,78 @@ export const nativeAiPhaseOrder=defineNativeFunction(
   }
 );
 
+export interface NativeAiCellScoreInput {
+  baseScore:number;
+  attackScore:number;
+  effectScore:number;
+  terrainScore:number;
+  sameCell:boolean;
+  disabled:boolean;
+  actionMode:number;
+  effectBlocked:boolean;
+  occupied:number;
+  excluded:boolean;
+  currentMaximum:number;
+  attackTarget:number;
+  effectTarget:number;
+  effectKind:number;
+  currentTarget:number;
+  currentKind:number;
+  currentPosition:readonly [number,number];
+}
+
+export interface NativeAiCellScoreResult {
+  score:number;
+  maximum:number;
+  target:number;
+  kind:number;
+  position:[number,number];
+  updated:boolean;
+}
+
+/**
+ * Original 0x43A529 score aggregation. Cell coordinates are supplied by the
+ * caller; the validated matrix uses native cardinally ordered candidate [4,5].
+ */
+export const nativeAggregateAiCellScore=defineNativeFunction(
+  {
+    address:'0x0043A529',
+    name:'FUN_0043a529',
+    evidence:'native-ai-cell-score-validation.json'
+  },
+  (input:NativeAiCellScoreInput,cell:[number,number]=[4,5]):NativeAiCellScoreResult=>{
+    let score=input.baseScore&255,attack=0,effect=0;
+    let maximum=input.currentMaximum&255,target=input.currentTarget&255;
+    let kind=input.currentKind&255;
+    let position:[number,number]=[input.currentPosition[0]&255,input.currentPosition[1]&255];
+    const occupied=input.occupied&255;
+    if(occupied===0xff||input.sameCell){
+      if(!input.disabled){
+        if((input.actionMode&255)!==4){
+          attack=input.attackScore&255;
+          if(!input.effectBlocked)effect=input.effectScore&255;
+          score=(score+Math.max(attack,effect))&255;
+        }
+        score=Math.min(255,score+(input.terrainScore&255));
+        if(input.sameCell&&attack===0)score=Math.min(255,score+1);
+      }
+      if(input.excluded)score=0;
+      if(score>maximum){
+        maximum=score;
+        if(effect>attack){
+          target=input.effectTarget&255;
+          kind=input.effectKind&255;
+        }else{
+          target=input.attackTarget&255;
+          kind=0xff;
+        }
+        position=[cell[0]&255,cell[1]&255];
+      }
+    }
+    return {
+      score,maximum,target,kind,position,
+      updated:score>input.currentMaximum
+    };
+  }
+);
+

@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
 import {
   collectNativeAdjacentCandidates,nativeAiActionOrder,nativeAiCandidates,
-  nativeAiClassFiltered,nativeAiOrdinaryAttackScore,nativeAiPhaseOrder,
+  nativeAggregateAiCellScore,nativeAiClassFiltered,nativeAiOrdinaryAttackScore,nativeAiPhaseOrder,
   nativeTargetRelation,selectNativeAiCandidate,type NativeTurnActor
 } from '../../src/native/functions/ai';
 
@@ -21,6 +21,26 @@ describe('native AI target selection',()=>{
         leaderMatch:input.identity===10,covered:Boolean(input.filtered),sameSide:Boolean(input.same_side),
         candidateRisk:Boolean(input.risk)
       })).toBe(row.actual);
+    }
+  });
+
+  it('matches all 810 native AI cell-score aggregations',()=>{
+    const evidence=JSON.parse(readFileSync(
+      'tests/fixtures/native-ai-cell-score-validation.json','utf8'
+    ));
+    for(const row of evidence.rows){
+      const input=row.input;
+      const result=nativeAggregateAiCellScore({
+        baseScore:input.base,attackScore:input.attack,effectScore:input.effect,
+        terrainScore:input.terrain,sameCell:input.same,disabled:input.disabled,
+        actionMode:input.mode,effectBlocked:input.effect_blocked,occupied:input.occupied,
+        excluded:input.excluded,currentMaximum:input.maximum,attackTarget:31,effectTarget:41,
+        effectKind:17,currentTarget:99,currentKind:88,currentPosition:[30,31]
+      },[4,5]);
+      expect({
+        score:result.score,maximum:result.maximum,target:result.target,
+        kind:result.kind,position:result.position
+      },JSON.stringify(input)).toEqual(row.expected);
     }
   });
 
