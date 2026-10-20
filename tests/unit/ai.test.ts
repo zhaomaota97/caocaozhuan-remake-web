@@ -3,7 +3,7 @@ import {describe,expect,it} from 'vitest';
 import {
   collectNativeAdjacentCandidates,nativeAiActionOrder,nativeAiCandidates,
   nativeAggregateAiCellScore,nativeAiClassFiltered,nativeAiOrdinaryAttackScore,nativeAiPhaseOrder,
-  nativeAiTerrainScore,nativeConsumeAiActionResult,nativeTargetRelation,
+  nativeAiTerrainScore,nativeConsumeAiActionResult,nativeRangeCells,nativeTargetRelation,
   selectNativeAiCandidate,type NativeTurnActor
 } from '../../src/native/functions/ai';
 
@@ -51,6 +51,17 @@ describe('native AI target selection',()=>{
     expect(nativeAiTerrainScore(23,10)).toBe(0);
     expect(nativeAiTerrainScore(23,11)).toBe(1);
     expect(nativeAiTerrainScore(255,255)).toBe(245);
+  });
+
+  it('matches all native target-shape geometry and clipping rows',()=>{
+    const evidence=JSON.parse(readFileSync(
+      'docs/reverse-engineering/native-target-shapes.json','utf8'
+    ));
+    for(const row of evidence.rows){
+      expect(nativeRangeCells(
+        {x:row.origin[0],y:row.origin[1]},row.shape,Boolean(row.flags&1),20,32
+      ),JSON.stringify(row)).toEqual(row.cells);
+    }
   });
 
   it('consumes attack, effect and special AI result branches',()=>{

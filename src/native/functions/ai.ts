@@ -1,5 +1,6 @@
 import {defineNativeFunction} from '../registry';
 import {nativeMovementType} from './movement';
+import targetShapes from '../../../data/rules/target-shapes.json';
 
 export interface NativeAiAttackScoreInput {
   currentHp:number;maxHp:number;predictedDamage:number;attackerMode:number;targetFlags:number;
@@ -324,6 +325,33 @@ export const nativeConsumeAiActionResult=defineNativeFunction(
       afterCalls,
       setActorFlag0x02:!input.actorFlag0x80&&input.actorFlag0x04
     };
+  }
+);
+
+/** Original 0x436586 range-cell geometry with native map clipping. */
+export const nativeRangeCells=defineNativeFunction(
+  {
+    address:'0x00436586',
+    name:'FUN_00436586',
+    status:'partial',
+    evidence:'native-target-shapes.json'
+  },
+  (origin:{x:number;y:number},shapeValue:number,includeOrigin:boolean,width:number,height:number):number[]=>{
+    const shape=shapeValue&127;
+    if(shape===11)return includeOrigin?[origin.y*width+origin.x]:[];
+    if(shape===10){
+      return Array.from({length:width*height},(_,index)=>index);
+    }
+    const row=targetShapes.shapes.find(entry=>entry.id===shape);
+    if(!row)throw new Error(`Unknown native target shape ${shape}`);
+    const cells=new Set<number>();
+    for(const [dx,dy] of row.offsets){
+      const x=origin.x+dx,y=origin.y+dy;
+      if(x<0||y<0||x>=width||y>=height)continue;
+      cells.add(y*width+x);
+    }
+    if(includeOrigin)cells.add(origin.y*width+origin.x);
+    return [...cells].sort((a,b)=>a-b);
   }
 );
 
