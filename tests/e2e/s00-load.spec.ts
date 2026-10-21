@@ -180,6 +180,12 @@ test('battle toolbar commands open their native information surfaces',async({pag
       canvasBox.y+4*canvasBox.height/640
     );
   };
+  const clickCanvas=async(x:number,y:number)=>{
+    await page.mouse.click(
+      canvasBox.x+x*canvasBox.width/960,
+      canvasBox.y+y*canvasBox.height/640
+    );
+  };
   const state=()=>page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeToolbarDialogState()
   );
@@ -231,7 +237,27 @@ test('battle toolbar commands open their native information surfaces',async({pag
   await page.evaluate(
     ()=>(window as any).nativePort.renderer.hideNativeToolbarDialog()
   );
-  for(const [x,resource] of [[295,345],[163,325],[225,333]]){
+  await clickCommand(163);
+  const weapons=await state();
+  expect(weapons).toMatchObject({
+    templateId:325,
+    itemTab:0,
+    columns:[
+      '\u540d\u79f0','\u5c5e\u6027','\u88c5\u5907',
+      '\u6548\u679c','\u5e93\u5b58','\u603b\u6570','\u4ef7\u683c'
+    ]
+  });
+  await clickCanvas(262,138);
+  expect(await state()).toMatchObject({
+    itemTab:1,
+    columns:[
+      '\u540d\u79f0','\u5e93\u5b58','\u529f\u6548','\u6548\u679c'
+    ]
+  });
+  await page.evaluate(
+    ()=>(window as any).nativePort.renderer.hideNativeToolbarDialog()
+  );
+  for(const [x,resource] of [[295,345],[225,333]]){
     await clickCommand(x);
     expect(await state()).toMatchObject({templateId:resource});
     await page.evaluate(

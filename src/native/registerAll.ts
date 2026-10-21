@@ -24,6 +24,7 @@ import './functions/frameResource';
 import './functions/font';
 import './functions/growth';
 import './functions/indexSort';
+import './functions/itemOverview';
 import './functions/items';
 import './functions/miscNativeFunctions';
 import './functions/menu';

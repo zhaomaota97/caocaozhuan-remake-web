@@ -9,6 +9,7 @@ import battleMapNames from '../../data/rules/battle-map-names.json';
 import battleTurnLimits from '../../data/rules/battle-turn-limits.json';
 import classMovement from '../../data/rules/class-movement.json';
 import itemCategories from '../../data/rules/item-categories.json';
+import itemCatalog from '../../data/mappings/item-catalog.json';
 import terrainNames from '../../data/mappings/terrain-names.json';
 import terrainMovement from '../../data/rules/terrain-movement.json';
 import treasureCatalog from '../../data/mappings/treasure-catalog.json';
@@ -489,12 +490,22 @@ const openNativeVictoryConditions=()=>{
   });
 };
 const openNativeItemOverview=()=>{
+  const row=(entry:typeof itemCatalog.entries[number])=>({
+    name:entry.name,level:null,maxLevel:null,
+    attribute:entry.categoryLabel,upgrade:'--',
+    effect:String(entry.effectByte),price:entry.valueAtLevel0,
+    total:session?.consumableStockCount(entry.id)??0,
+    equipped:false,salePrice:null,special:null,
+    stock:session?.consumableStockCount(entry.id)??0,owner:null
+  });
   renderer.showNativeToolbarDialog({
-    templateId:325,title:'道具一览',headers:['ID','名称','类别','效果'],
-    rows:itemCategories.map(item=>[
-      String(item.id),item.name,String(item.categoryByte),
-      String(item.baseValue)
-    ])
+    templateId:325,title:'道具一览',headers:[],rows:[],
+    itemViews:{
+      weapons:itemCatalog.entries
+        .filter(entry=>entry.categoryByte<63).map(row),
+      items:itemCatalog.entries
+        .filter(entry=>entry.categoryByte>=63).map(row)
+    }
   });
 };
 const openNativeTerrainOverview=()=>{

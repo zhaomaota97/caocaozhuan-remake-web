@@ -67,6 +67,11 @@ import {
   NATIVE_TERRAIN_COLUMN_LABELS,nativePaintTerrainRow,
   nativeTerrainColumnWidth,type NativeTerrainRow
 } from '../native/functions/terrainOverview';
+import {
+  NATIVE_ITEM_COLUMN_TYPES,nativeItemColumnLabel,
+  nativeItemColumnWidth,nativePaintItemRow,
+  type NativeItemRow as NativeItemOverviewRow
+} from '../native/functions/itemOverview';
 import {selectPortraitPalette} from './portraitPalette';
 import battleToolbar from '../../data/mappings/battle-toolbar.json';
 import nativeUiTemplates from '../../data/mappings/native-ui-templates.json';
@@ -257,6 +262,11 @@ interface NativeToolbarDialog {
   rows:string[][];
   rosterRows?:readonly NativeRosterRow[];
   terrainRows?:readonly NativeTerrainRow[];
+  itemViews?:{
+    weapons:readonly NativeItemOverviewRow[];
+    items:readonly NativeItemOverviewRow[];
+  };
+  itemTab?:0|1;
 }
 
 interface NativeConfirmView {
@@ -765,7 +775,7 @@ export class BattleCanvas {
   }
 
   showNativeToolbarDialog(dialog:NativeToolbarDialog){
-    this.toolbarDialog=dialog;
+    this.toolbarDialog={...dialog,itemTab:0};
     this.draw();
   }
 
@@ -777,18 +787,29 @@ export class BattleCanvas {
 
   nativeToolbarDialogState(){
     if(!this.toolbarDialog)return undefined;
+    const itemTab=this.toolbarDialog.itemTab??0;
+    const itemTypes=this.toolbarDialog.itemViews
+      ?NATIVE_ITEM_COLUMN_TYPES[itemTab===0?'weapons':'items']
+      :undefined;
+    const itemRows=this.toolbarDialog.itemViews
+      ?this.toolbarDialog.itemViews[itemTab===0?'weapons':'items']
+      :undefined;
     return {
       templateId:this.toolbarDialog.templateId,
       title:this.toolbarDialog.title,
-      rowCount:this.toolbarDialog.rosterRows?.length
+      rowCount:itemRows?.length
+        ??this.toolbarDialog.rosterRows?.length
         ??this.toolbarDialog.terrainRows?.length
         ??this.toolbarDialog.rows.length,
       columns:this.toolbarDialog.templateId===186
         ?[...NATIVE_ROSTER_COLUMN_LABELS]
         :this.toolbarDialog.templateId===335
-          ?[...NATIVE_TERRAIN_COLUMN_LABELS]:undefined,
+          ?[...NATIVE_TERRAIN_COLUMN_LABELS]
+          :itemTypes?.map(nativeItemColumnLabel),
       firstRosterRow:this.toolbarDialog.rosterRows?.[0],
-      firstTerrainRow:this.toolbarDialog.terrainRows?.[0]
+      firstTerrainRow:this.toolbarDialog.terrainRows?.[0],
+      itemTab:this.toolbarDialog.itemViews?itemTab:undefined,
+      firstItemRow:itemRows?.[0]
     };
   }
 
@@ -2698,6 +2719,23 @@ export class BattleCanvas {
     c.restore();
   }
 
+  private nativeItemTabRects(template:NativeDialogTemplate){
+    const controls=new Map(template.controls.map(control=>[control.id,control]));
+    const tab=controls.get(1029)?.nativeRectPixels??[2,2,632,356];
+    const labels=['\u6b66\u5668\u4e00\u89c8','\u9053\u5177\u4e00\u89c8'];
+    let x=tab[0]+2;
+    const y=tab[1]+2;
+    const height=22;
+    return labels.map(label=>{
+      const width=Math.max(
+        64,this.measureNativeDialogText(label,template).width+12
+      );
+      const rect:[number,number,number,number]=[x,y,width,height];
+      x+=width;
+      return {label,rect};
+    });
+  }
+
   private drawNativeToolbarDialog(){
     const dialog=this.toolbarDialog;
     if(!dialog)return;
@@ -2919,6 +2957,144 @@ export class BattleCanvas {
               Math.min(48,rect.right-rect.left),
               Math.min(48,rect.bottom-rect.top)
             );
+          },
+          drawCell:(_column,text,rect,align)=>{
+            c.save();
+            c.beginPath();
+            c.rect(rect.left,rect.top,rect.right-rect.left,rect.bottom-rect.top);
+            c.clip();
+            c.font=font;
+            c.fillStyle='#000000';
+            c.textAlign=align;
+            c.textBaseline='middle';
+            c.fillText(
+              text,
+              align==='right'?rect.right
+                :align==='center'?(rect.left+rect.right)/2:rect.left,
+              (rect.top+rect.bottom)/2
+            );
+            c.restore();
+          }
+        });
+      }
+      const confirmRect=controls.get(2)?.nativeRectPixels;
+      const confirmLabel=controls.get(2)?.text;
+      if(confirmRect)this.drawNativeDialogButton(
+        borderX+confirmRect[0],borderY+confirmRect[1],
+        confirmRect[2],confirmRect[3],
+        typeof confirmLabel==='string'?confirmLabel:'',true,
+        undefined,font
+      );
+      c.restore();
+      return;
+    }
+    if(dialog.templateId===325&&dialog.itemViews){
+      const font=this.nativeDialogFont(template);
+      const tab=dialog.itemTab??0;
+      const types=NATIVE_ITEM_COLUMN_TYPES[tab===0?'weapons':'items'];
+      const rows=dialog.itemViews[tab===0?'weapons':'items'];
+      const tabRects=this.nativeItemTabRects(template);
+      for(let index=0;index<tabRects.length;index++){
+        const {label,rect}=tabRects[index]!;
+        const active=index===tab;
+        c.fillStyle=active?'#c0c0c0':'#ffffff';
+        c.fillRect(borderX+rect[0],borderY+rect[1],rect[2],rect[3]+2);
+        c.fillStyle='#ffffff';
+        c.fillRect(borderX+rect[0],borderY+rect[1],rect[2],1);
+        c.fillRect(borderX+rect[0],borderY+rect[1],1,rect[3]);
+        c.fillStyle='#808080';
+        c.fillRect(
+          borderX+rect[0],borderY+rect[1]+rect[3]-1,rect[2],1
+        );
+        c.fillRect(
+          borderX+rect[0]+rect[2]-1,borderY+rect[1],1,rect[3]
+        );
+        c.font=font;
+        c.fillStyle='#000000';
+        c.textAlign='center';
+        c.textBaseline='middle';
+        c.fillText(
+          label,borderX+rect[0]+rect[2]/2,borderY+rect[1]+rect[3]/2
+        );
+        if(active){
+          c.fillStyle='#c0c0c0';
+          c.fillRect(
+            borderX+rect[0]+1,borderY+rect[1]+rect[3]-1,
+            rect[2]-2,2
+          );
+        }
+      }
+      const tabRect=controls.get(1029)?.nativeRectPixels??[2,2,632,356];
+      c.fillStyle='#ffffff';
+      c.fillRect(
+        borderX+tabRect[0],borderY+tabRect[1]+22,
+        tabRect[2],1
+      );
+      c.fillRect(
+        borderX+tabRect[0],borderY+tabRect[1]+22,
+        1,tabRect[3]-22
+      );
+      c.fillStyle='#808080';
+      c.fillRect(
+        borderX+tabRect[0],borderY+tabRect[1]+tabRect[3]-1,
+        tabRect[2],1
+      );
+      c.fillRect(
+        borderX+tabRect[0]+tabRect[2]-1,borderY+tabRect[1]+22,
+        1,tabRect[3]-22
+      );
+      this.drawNativeSunkenPanel(
+        borderX+listX,borderY+listY,listWidth,listHeight
+      );
+      const headerHeight=20;
+      const measure=(text:string)=>
+        this.measureNativeDialogText(text,template).width;
+      const widths=new Map<number,number>();
+      for(const type of types){
+        widths.set(type,nativeItemColumnWidth(type,measure));
+      }
+      const alignments=[0,1,1,2,2,1,1,1,2,1,2,1,2];
+      c.fillStyle='#c0c0c0';
+      c.fillRect(
+        borderX+listX+1,borderY+listY+1,listWidth-2,headerHeight
+      );
+      let columnX=borderX+listX+1;
+      for(let column=0;column<types.length;column++){
+        const type=types[column]!;
+        const width=widths.get(type)??0;
+        const align=alignments[type]??0;
+        c.font=font;
+        c.fillStyle='#000000';
+        c.textAlign=align===1?'right':align===2?'center':'left';
+        c.textBaseline='middle';
+        c.fillText(
+          nativeItemColumnLabel(type),
+          align===1?columnX+width-5
+            :align===2?columnX+width/2:columnX+5,
+          borderY+listY+1+headerHeight/2
+        );
+        c.fillStyle='#808080';
+        c.fillRect(columnX+width-1,borderY+listY+1,1,headerHeight);
+        columnX+=width;
+      }
+      const rowLeft=borderX+listX+1;
+      const firstRow=borderY+listY+1+headerHeight;
+      const visibleRows=Math.min(
+        rows.length,Math.floor((listHeight-2-headerHeight)/19)
+      );
+      for(let rowIndex=0;rowIndex<visibleRows;rowIndex++){
+        const y=firstRow+rowIndex*19;
+        c.fillStyle='#ffffff';
+        c.fillRect(rowLeft,y,listWidth-2,19);
+        nativePaintItemRow(types,rows[rowIndex]!,{
+          rowRect:()=>({
+            left:rowLeft,top:y,right:rowLeft+listWidth-2,bottom:y+19
+          }),
+          beginRow:()=>{},
+          columnWidth:type=>widths.get(type)??0,
+          columnState:column=>{
+            const type=types[column]??0;
+            return alignments[type]??0;
           },
           drawCell:(_column,text,rect,align)=>{
             c.save();
@@ -3706,6 +3882,23 @@ export class BattleCanvas {
         const originY=Math.trunc((VIEW_H-windowHeight)/2);
         const borderX=Math.trunc((windowWidth-clientWidth)/2);
         const borderY=Math.trunc((windowHeight-clientHeight)/2);
+        if(this.toolbarDialog.templateId===325&&this.toolbarDialog.itemViews){
+          for(let index=0;index<2;index++){
+            const rect=this.nativeItemTabRects(template)[index]!.rect;
+            const x=originX+borderX+rect[0];
+            const y=originY+borderY+rect[1];
+            if(
+              pixelX>=x&&pixelX<x+rect[2]
+              &&pixelY>=y&&pixelY<y+rect[3]
+            ){
+              this.toolbarDialog={
+                ...this.toolbarDialog,itemTab:index as 0|1
+              };
+              this.draw();
+              return;
+            }
+          }
+        }
         const cancel=template.controls.find(control=>control.id===2)?.nativeRectPixels;
         if(
           this.toolbarDialog.templateId===345

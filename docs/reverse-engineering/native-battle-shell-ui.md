@@ -113,6 +113,16 @@ thirteen class movement costs. Cost `0xff` uses the original `--` branch from
 `0x48E77C`; costs and adaptation values are read from the captured
 `terrain-movement.json` table rather than being inferred in the host.
 
+The item overview uses resource `325`, Tab control `1029`, and the two native
+ListView controls `1457`/`1003`. Tab titles resolve through `0x486CA0` to
+`武器一览` and `道具一览`. `0x46878A` installs the seven weapon columns
+`[0,3,8,5,11,7,6]`; `0x468028` installs the four item columns `[0,11,4,5]`.
+`0x466EAF` supplies column widths, `0x466548` supplies the labels, and
+`0x46776A` formats names, levels, attributes, effects, price, stock, totals,
+equipment state, sale price, special-effect state and owner. Fields not
+present in the current browser inventory model are rendered as the native
+`--`/`---` sentinel instead of guessed values.
+
 ## Remaining UI boundaries
 
 - Superseded unit-information boundary:
