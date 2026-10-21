@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 859,
+  "portedCount": 862,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -26,6 +26,11 @@
       "address": "0x004031d9",
       "file": "src/native/functions/thunks.ts",
       "name": "FUN_004031d9"
+    },
+    {
+      "address": "0x004032d0",
+      "file": "src/native/functions/frameResource.ts",
+      "name": "FUN_004032d0"
     },
     {
       "address": "0x00403320",
@@ -1451,6 +1456,11 @@
       "address": "0x0041856a",
       "file": "src/native/script/partySelectionCommand.ts",
       "name": "FUN_0041856a"
+    },
+    {
+      "address": "0x00418aa0",
+      "file": "src/native/functions/miscNativeFunctions.ts",
+      "name": "FUN_00418aa0"
     },
     {
       "address": "0x00418ac0",
@@ -3851,6 +3861,11 @@
       "address": "0x0045f7b0",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_0045f7b0"
+    },
+    {
+      "address": "0x0045f7d0",
+      "file": "src/native/functions/indexSort.ts",
+      "name": "FUN_0045f7d0"
     },
     {
       "address": "0x0045f7f0",

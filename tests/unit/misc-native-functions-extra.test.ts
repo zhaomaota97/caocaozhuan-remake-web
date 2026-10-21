@@ -23,7 +23,8 @@ import {
   nativeActorByte16NonZero,nativeGdrvControlClassName,nativeToolbarClassName,
   nativeResetRecord10,nativeIdentityRecord425,nativeIdentityValue44f940,
   nativeIdentityRecord04,nativeIdentityRecord2cb,nativeMapDimensionIdentity,
-  nativeResetRecordWordPair,nativeCompareRecordFirstWords
+  nativeResetRecordWordPair,nativeCompareRecordFirstWords,
+  nativeIdentityValue418aa0
 } from '../../src/native/functions/miscNativeFunctions';
 
 describe('additional misc native functions',()=>{
@@ -162,5 +163,6 @@ describe('additional misc native functions',()=>{
     const left={bytes:Uint8Array.from([0x34,0x12])};
     const right={bytes:Uint8Array.from([0x78,0x56])};
     expect(nativeCompareRecordFirstWords(0,1,[left,right])).toBe(-0x4444);
+    expect(nativeIdentityValue418aa0(value)).toBe(value);
   });
 });

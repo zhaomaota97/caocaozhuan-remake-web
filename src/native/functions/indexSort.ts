@@ -92,3 +92,17 @@ export const nativeSortCharacterIndexes=defineNativeFunction(
     });
   }
 );
+
+export type NativeDefaultCharacterSortInput=Omit<NativeCharacterSortInput,'selector'>;
+
+/** Original 0x45F7D0 default sorter; DAT_0048E3A8 is selector 1. */
+export const nativeSortCharacterIndexesDefault=defineNativeFunction(
+  {
+    address:'0x0045F7D0',
+    name:'FUN_0045f7d0',
+    evidence:'docs/native-main/pseudocode/0045f7d0.c'
+  },
+  (input:NativeDefaultCharacterSortInput):void=>{
+    nativeSortCharacterIndexes({...input,selector:1});
+  }
+);

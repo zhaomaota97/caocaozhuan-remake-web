@@ -13,6 +13,8 @@
 - `0x4192C5` closes a non-zero resource handle, writes zero only after a
   successful host close, and returns the native success flag. `0x418F49`
   preserves its direct wrapper call order.
+- `0x4032D0` is the second direct close-handle wrapper and preserves the same
+  zero-on-success behavior.
 
 The unit matrix covers integer clamping, all resource-view modes, copy bounds
 and the native byte wrap around depth `255`.

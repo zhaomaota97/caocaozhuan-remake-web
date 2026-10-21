@@ -1,6 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {
-  nativeInsertionSortIndexes,nativeSortCharacterIndexes
+  nativeInsertionSortIndexes,nativeSortCharacterIndexes,
+  nativeSortCharacterIndexesDefault
 } from '../../src/native/functions/indexSort';
 
 function positiveAttribute(bytes:Uint8Array,offset:number,value:number){
@@ -54,6 +55,11 @@ describe('native byte-index sorting',()=>{
       indexes:weaponOrder,count:3,selector:1,records,items:[]
     });
     expect([...weaponOrder]).toEqual([0,1,2]);
+    const defaultOrder=Uint8Array.from([0,1,2]);
+    nativeSortCharacterIndexesDefault({
+      indexes:defaultOrder,count:3,records,items:[]
+    });
+    expect([...defaultOrder]).toEqual([0,1,2]);
     const unchanged=Uint8Array.from([2,1,0]);
     nativeSortCharacterIndexes({
       indexes:unchanged,count:3,selector:6,records,items:[]

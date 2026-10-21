@@ -128,3 +128,15 @@ export const nativeCloseResourceHandleWrapper=defineNativeFunction(
     nativeCloseResourceHandle(record,dependencies);
   }
 );
+
+/** Original 0x4032D0 close-handle wrapper. */
+export const nativeCloseResourceHandleWrapper4032=defineNativeFunction(
+  {
+    address:'0x004032D0',
+    name:'FUN_004032d0',
+    evidence:'docs/native-main/pseudocode/004032d0.c'
+  },
+  (record:NativeHandleRecord,dependencies:NativeHandleDependencies):void=>{
+    nativeCloseResourceHandleWrapper(record,dependencies);
+  }
+);

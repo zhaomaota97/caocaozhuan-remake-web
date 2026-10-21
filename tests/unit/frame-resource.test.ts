@@ -2,6 +2,7 @@ import {describe,expect,it,vi} from 'vitest';
 import {
   nativeBeginPresentationFrame,nativeCopyBytes,
   nativeCloseResourceHandle,nativeCloseResourceHandleWrapper,
+  nativeCloseResourceHandleWrapper4032,
   nativeEndPresentationFrame,nativeResourceViewPointer
 } from '../../src/native/functions/frameResource';
 
@@ -63,5 +64,8 @@ describe('native frame and resource helpers',()=>{
     const wrapped={handle:9};
     nativeCloseResourceHandleWrapper(wrapped,{closeHandle:vi.fn(()=>true)});
     expect(wrapped.handle).toBe(0);
+    const wrapped4032={handle:10};
+    nativeCloseResourceHandleWrapper4032(wrapped4032,{closeHandle:vi.fn(()=>true)});
+    expect(wrapped4032.handle).toBe(0);
   });
 });

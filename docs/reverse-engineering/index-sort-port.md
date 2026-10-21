@@ -9,5 +9,7 @@
 - The index array begins at object `+0x0A`, the count is object `+0x04`, the
   comparator selector is object `+0x00`, and the record pointer array is the
   fifth `0x45BDC3` argument.
+- `0x45F7D0` passes the extracted `DAT_0048E3A8` selector value `1` to
+  `0x45DE9C`.
 
 The tests cover ascending/descending insertion branches and every selector.

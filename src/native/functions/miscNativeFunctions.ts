@@ -686,6 +686,16 @@ export const nativeCompareRecordFirstWords=defineNativeFunction(
   }
 );
 
+/** Original 0x418AA0 identity-return wrapper. */
+export const nativeIdentityValue418aa0=defineNativeFunction(
+  {
+    address:'0x00418AA0',
+    name:'FUN_00418aa0',
+    evidence:'docs/native-main/pseudocode/00418aa0.c'
+  },
+  <T>(value:T):T=>value
+);
+
 function nativeReadU32(record:NativeIndexedRecord,offset:number):number{
   if(offset+3>=record.bytes.length)throw new RangeError('Missing native dword');
   const bytes=record.bytes;
