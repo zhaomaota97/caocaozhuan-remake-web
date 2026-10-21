@@ -1,4 +1,5 @@
 import '../styles.css';
+import '../native/registerAll';
 import {BrowserNativeSoundHost} from '../host/audio';
 import {BattleCanvas} from '../host/battleCanvas';
 import {DialogueHost} from '../host/dialogue';
