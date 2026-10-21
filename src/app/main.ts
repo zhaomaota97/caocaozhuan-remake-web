@@ -184,6 +184,10 @@ const renderer=new BattleCanvas(canvas,state,(x,y)=>void session!.clickTile(x,y)
   if(session?.actionMode!=='item')itemMenu.hidden=true;
   refreshActionMenu();
 }));
+renderer.setHeader(
+  requestedStory===undefined?`S_${scenarioSuffix}`:`R_${String(requestedStory).padStart(2,'0')}`,
+  requestedStory===undefined?'原生场景 + 函数级运行时':'原生剧情画面 + 函数级运行时'
+);
 
 const refreshActionMenu=()=>{
   const current=session;

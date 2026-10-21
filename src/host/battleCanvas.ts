@@ -51,6 +51,8 @@ export class BattleCanvas {
   private readonly portraitImages=new Map<number,HTMLCanvasElement>();
   private readonly storyActors=new Map<number,StoryActorSprite>();
   private storyTextLines:string[]=[];
+  private headerTitle='S_00';
+  private headerSubtitle='原生内存 + 函数级运行时';
 
   constructor(
     private readonly canvas:HTMLCanvasElement,
@@ -85,6 +87,12 @@ export class BattleCanvas {
   setSelection(unit?:S00UnitView,reach?:number[]){
     this.selected=unit;
     this.reach=reach;
+    this.draw();
+  }
+
+  setHeader(title:string,subtitle:string){
+    this.headerTitle=title;
+    this.headerSubtitle=subtitle;
     this.draw();
   }
 
@@ -284,6 +292,19 @@ export class BattleCanvas {
     c.font='14px SimSun';
     c.fillStyle='#d8c78d';
     c.fillText('原生内存 + 函数级运行时',18,43);
+    this.drawHeader();
+  }
+
+  private drawHeader(){
+    const c=this.context;
+    c.fillStyle='#17232d';
+    c.fillRect(0,0,VIEW_W,TOP);
+    c.fillStyle='#edf2f5';
+    c.font='18px SimSun';
+    c.fillText(this.headerTitle,18,24);
+    c.font='14px SimSun';
+    c.fillStyle='#d8c78d';
+    c.fillText(this.headerSubtitle,18,43);
   }
 
   private handlePointer(event:PointerEvent){
@@ -323,7 +344,7 @@ export class BattleCanvas {
     this.drawHeader();
   }
 
-  private drawHeader(){
+  private drawLegacyHeader(){
     const c=this.context;
     c.fillStyle='#17232d';
     c.fillRect(0,0,VIEW_W,TOP);
