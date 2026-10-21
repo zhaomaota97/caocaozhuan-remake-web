@@ -17,6 +17,9 @@ import {loadNativeScenarioState} from '../native/state/scenario';
 import {S00Session} from './session';
 import {nativeFormatUnitName} from '../native/functions/recordLeaves';
 import {nativeUnitInfoSnapshot} from '../native/functions/unitInfo';
+import {
+  nativeDispatchActionMenuCommand,nativeUpdateActionMenuControls
+} from '../native/functions/actionMenu';
 
 const canvas=document.querySelector<HTMLCanvasElement>('#battle');
 const status=document.querySelector<HTMLElement>('#status');
@@ -112,6 +115,28 @@ let pendingSaveSlot=0;
 const saveListDialog={bytes:new Uint8Array(0x20)};
 const saveListRows=Uint32Array.from({length:10},(_,slot)=>slot);
 const nativeSavePartitions=new Map<number,{s:Uint8Array;d:Uint8Array;e:Uint8Array}>();
+const nativeActionFrame={bytes:new Uint8Array(0x60)};
+
+const writeNativeActionDword=(offset:number,value:number)=>{
+  new DataView(
+    nativeActionFrame.bytes.buffer,nativeActionFrame.bytes.byteOffset
+  ).setUint32(offset,value,true);
+};
+
+const setActionControlEnabled=(controlId:number,enabled:boolean)=>{
+  const button=actionMenu.querySelector<HTMLButtonElement>(`[data-command="${controlId}"]`);
+  if(button)button.disabled=!enabled;
+};
+
+const dispatchActionChoice=(command:number):number=>{
+  writeNativeActionDword(0x24,0);
+  nativeActionFrame.bytes[0x28]=0;
+  nativeDispatchActionMenuCommand(nativeActionFrame,0x111,command,0,{
+    endDialog:()=>{},
+    invokeBase:()=>{}
+  });
+  return nativeActionFrame.bytes[0x28]??0;
+};
 
 const partySetupPanel=document.createElement('section');
 partySetupPanel.id='party-setup';
@@ -292,10 +317,15 @@ const refreshActionMenu=()=>{
   const point=renderer.tileClientPoint(current.selected.x,current.selected.y);
   actionMenu.style.left=`${Math.min(window.innerWidth-122,Math.max(4,point.x+8))}px`;
   actionMenu.style.top=`${Math.min(window.innerHeight-156,Math.max(4,point.y-24))}px`;
-  const attack=actionMenu.querySelector<HTMLButtonElement>('[data-command="1287"]');
-  if(attack)attack.disabled=!current.canAttackSelected();
-  const item=actionMenu.querySelector<HTMLButtonElement>('[data-command="1289"]');
-  if(item)item.disabled=current.availableManualItems().length===0;
+  writeNativeActionDword(0x34,current.canAttackSelected()?1:0);
+  writeNativeActionDword(0x38,0);
+  writeNativeActionDword(0x3c,current.availableManualItems().length?1:0);
+  nativeUpdateActionMenuControls(nativeActionFrame,0,{
+    initializeDialog:()=>{},
+    positionDialog:()=>{},
+    setControlEnabled:setActionControlEnabled,
+    endDialog:()=>{}
+  });
   actionMenu.hidden=false;
 };
 
@@ -465,17 +495,18 @@ actionMenu.addEventListener('click',event=>{
   const button=(event.target as HTMLElement).closest<HTMLButtonElement>('button[data-command]');
   if(!button||!session||button.disabled)return;
   const command=Number(button.dataset.command);
-  if(command===1287&&session.beginAttackSelection()){
+  const choice=dispatchActionChoice(command);
+  if(choice===1&&session.beginAttackSelection()){
     details.textContent='选择攻击目标。';
-  }else if(command===1289){
+  }else if(choice===3){
     actionMenu.hidden=true;
     refreshItemMenu();
-  }else if(command===1291&&session.waitSelected()){
+  }else if(choice===4&&session.waitSelected()){
     details.textContent='该部队进入待命。';
   }else if(command===2){
     session.cancelSelection();
     details.textContent='已取消选择。';
-  }else if(command===1287){
+  }else if(choice===1){
     details.textContent='攻击范围内没有敌方部队。';
   }
   renderer.refresh();

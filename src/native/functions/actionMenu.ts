@@ -1,0 +1,134 @@
+import {defineNativeFunction} from '../registry';
+import {nativeDialogSetByte04} from './recordFields';
+
+export interface NativeActionMenuBytes {
+  bytes:Uint8Array;
+}
+
+export interface NativeActionMenuFrame extends NativeActionMenuBytes {}
+
+export interface NativeActionMenuCloseDependencies {
+  endDialog(dialog:number,result:number):void;
+}
+
+export interface NativeActionMenuUpdateDependencies extends NativeActionMenuCloseDependencies {
+  initializeDialog(frame:NativeActionMenuFrame,dialogParameter:number):void;
+  positionDialog(frame:NativeActionMenuFrame):void;
+  setControlEnabled(controlId:number,enabled:boolean):void;
+}
+
+export interface NativeActionMenuCommandDependencies extends NativeActionMenuCloseDependencies {
+  invokeBase(message:number,command:number,third:number):void;
+}
+
+function readU32(record:NativeActionMenuBytes,offset:number):number{
+  if(offset+3>=record.bytes.length){
+    throw new RangeError(`Native action-menu dword +0x${offset.toString(16)} is missing`);
+  }
+  const bytes=record.bytes;
+  return (bytes[offset]|(bytes[offset+1]<<8)|(bytes[offset+2]<<16)|(bytes[offset+3]<<24))>>>0;
+}
+
+function writeU32(record:NativeActionMenuBytes,offset:number,value:number):number{
+  if(offset+3>=record.bytes.length){
+    throw new RangeError(`Native action-menu dword +0x${offset.toString(16)} is missing`);
+  }
+  for(let index=0;index<4;index++)record.bytes[offset+index]=value>>>(index*8);
+  return value>>>0;
+}
+
+function menuRecord(frame:NativeActionMenuFrame):NativeActionMenuBytes{
+  if(frame.bytes.length<0x24)throw new RangeError('Native action-menu frame is truncated');
+  return {bytes:frame.bytes.subarray(0x24)};
+}
+
+/** Original 0x45BAB4 result write followed by EndDialog(dialog,0). */
+export const nativeCloseActionMenu=defineNativeFunction(
+  {
+    address:'0x0045BAB4',
+    name:'FUN_0045bab4',
+    evidence:'docs/native-main/pseudocode/0045bab4.c'
+  },
+  (menu:NativeActionMenuBytes,result:number,dependencies:NativeActionMenuCloseDependencies):void=>{
+    nativeDialogSetByte04(menu,result);
+    dependencies.endDialog(readU32(menu,0),0);
+  }
+);
+
+/**
+ * Original 0x45BADB. The browser host supplies dialog initialization,
+ * positioning and control enabling while the native flag offsets, write order
+ * and control-id order remain in the port.
+ */
+export const nativeUpdateActionMenuControls=defineNativeFunction(
+  {
+    address:'0x0045BADB',
+    name:'FUN_0045badb',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0045badb.c'
+  },
+  (frame:NativeActionMenuFrame,dialogParameter:number,dependencies:NativeActionMenuUpdateDependencies):void=>{
+    dependencies.initializeDialog(frame,dialogParameter);
+    dependencies.positionDialog(frame);
+    writeU32(frame,0x40,1);
+    const controls:[number,number][]=[
+      [0x507,0x34],
+      [0x508,0x38],
+      [0x509,0x3c],
+      [0x50b,0x40]
+    ];
+    for(const [controlId,offset] of controls){
+      dependencies.setControlEnabled(controlId,readU32(frame,offset)!==0);
+    }
+  }
+);
+
+/** Original 0x45BC23 action-dialog command mapping and base dispatch. */
+export const nativeDispatchActionMenuCommand=defineNativeFunction(
+  {
+    address:'0x0045BC23',
+    name:'FUN_0045bc23',
+    evidence:'docs/native-main/pseudocode/0045bc23.c'
+  },
+  (
+    frame:NativeActionMenuFrame,message:number,command:number,third:number,
+    dependencies:NativeActionMenuCommandDependencies
+  ):void=>{
+    const menu=menuRecord(frame);
+    if(message===0x111){
+      const controlId=command&0xffff;
+      if(controlId===0x507)nativeCloseActionMenu(menu,1,dependencies);
+      else if(controlId===0x508)nativeCloseActionMenu(menu,2,dependencies);
+      else if(controlId===0x509)nativeCloseActionMenu(menu,3,dependencies);
+      else if(controlId===0x50b)nativeCloseActionMenu(menu,4,dependencies);
+    }
+    dependencies.invokeBase(message,command,third);
+  }
+);
+
+/** Original 0x45BCD0 refresh using the dword stored at frame +0x04. */
+export const nativeRefreshActionMenuControls=defineNativeFunction(
+  {
+    address:'0x0045BCD0',
+    name:'FUN_0045bcd0',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0045bcd0.c'
+  },
+  (
+    frame:NativeActionMenuFrame,dependencies:NativeActionMenuUpdateDependencies
+  ):void=>{
+    nativeUpdateActionMenuControls(frame,readU32(frame,4),dependencies);
+  }
+);
+
+/** Original 0x45BCEA cancel command writes result 0xFF and closes the dialog. */
+export const nativeCancelActionMenu=defineNativeFunction(
+  {
+    address:'0x0045BCEA',
+    name:'FUN_0045bcea',
+    evidence:'docs/native-main/pseudocode/0045bcea.c'
+  },
+  (frame:NativeActionMenuFrame,dependencies:NativeActionMenuCloseDependencies):void=>{
+    nativeCloseActionMenu(menuRecord(frame),0xff,dependencies);
+  }
+);

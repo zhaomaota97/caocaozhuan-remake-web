@@ -111,5 +111,7 @@ artifact.
   native resource matrix covers part of `0x422F0D`, but it does not make the
   full controller chain complete.
 
-The strategy button remains disabled until these boundaries have native
-implementations and the full controller chain passes a browser fixture.
+The strategy button remains disabled through native action-menu flag `+0x38`
+until these boundaries have native implementations and the full controller
+chain passes a browser fixture. The surrounding command and enable-state
+mapping is now the original `0x45BADB`/`0x45BC23` flow.

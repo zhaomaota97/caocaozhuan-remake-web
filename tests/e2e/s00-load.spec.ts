@@ -558,6 +558,7 @@ test('the battle item menu routes a selected unit through native HP restore',asy
   });
   await page.mouse.click(setup.x,setup.y);
   await expect(page.locator('#action-menu')).toBeVisible();
+  await expect(page.locator('#action-menu button[data-command="1288"]')).toBeDisabled();
   await expect(page.locator('#action-menu button[data-command="1289"]')).toBeEnabled();
   await page.locator('#action-menu button[data-command="1289"]').click();
   await expect(page.locator('#item-menu')).toBeVisible();

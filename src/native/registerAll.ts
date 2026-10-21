@@ -1,5 +1,6 @@
 // Importing these modules executes their defineNativeFunction registrations.
 import './functions/accessors';
+import './functions/actionMenu';
 import './functions/ai';
 import './functions/attackRange';
 import './functions/attributes';
