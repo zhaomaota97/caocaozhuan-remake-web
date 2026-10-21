@@ -397,6 +397,7 @@ if(debugMode){
   coordinateLabel.append(coordinateInput,document.createTextNode(' 显示槽位、动画索引和坐标'));
   skipInput.addEventListener('change',()=>{
     dialogue.setSkipPresentation(skipInput.checked);
+    if(skipInput.checked)renderer.clearStoryPresentation();
     localStorage.setItem(debugSkipStoryKey,skipInput.checked?'1':'0');
   });
   coordinateInput.addEventListener('change',()=>{
@@ -629,10 +630,12 @@ Object.assign(window,{nativePort:{
 updateStatus();
 details.textContent='点击单位查看当前 actor 记录。\n滚轮滚动战场。';
 void renderer.load().then(async()=>{
-  // Combat dispatch is synchronous. Preload every ordinary/critical attack
-  // sound (0x20..0x25 plus dead-target SE07) so the first critical hit cannot
-  // be consumed by an asynchronous resource load.
-  await audio.prepare([7,23,24,25,26,27,28,29,32,33,34,35,36,37]);
+  // Combat dispatch is synchronous. Preload attack, block, critical and unit
+  // removal sounds so their first occurrence cannot be consumed by an
+  // asynchronous resource load.
+  await audio.prepare([
+    6,7,16,17,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37
+  ]);
   if(requestedScenario===0){
     const nativePartitions=await loadNativeSavePartitions(0);
     session!.setNativeCommonData(nativePartitions.d);

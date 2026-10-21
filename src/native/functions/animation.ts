@@ -432,6 +432,127 @@ export const nativeAttackHitVisual=defineNativeFunction(
   }
 );
 
+export type NativeUnitVanishMode=0|1|2;
+
+export interface NativeUnitVanishFrame {
+  kind:'hidden'|'normal'|'movement'|'spc'|'bright'|'fade';
+  frame:number;
+  height:number;
+  flashStages:readonly number[];
+  opacity:number;
+  holdTicks:number;
+  sound?:number;
+  soundBeforeDraw?:boolean;
+}
+
+/**
+ * Original 0x4419B6 unit vanish presentation.
+ *
+ * Mode 0 performs two hidden/visible occupancy cycles. Mode 1 shows movement
+ * pose 6, then shrinks UNIT_SPC frame 0 by four pixels for each of twelve
+ * ticks. Mode 2 performs the 4/6-cycle occupancy flicker, sixteen cumulative
+ * brightening frames and sixteen background-blend frames.
+ */
+export const nativeUnitVanishTimeline=defineNativeFunction(
+  {
+    address:'0x004419B6',name:'FUN_004419b6',status:'partial',
+    evidence:'docs/native-main/pseudocode/004419b6.c'
+  },
+  (mode:NativeUnitVanishMode):NativeUnitVanishFrame[]=>{
+    const frames:NativeUnitVanishFrame[]=[];
+    if(mode===0){
+      for(let cycle=0;cycle<2;cycle++){
+        frames.push({
+          kind:'hidden',frame:0,height:48,flashStages:[],opacity:0,
+          holdTicks:3
+        });
+        frames.push({
+          kind:'normal',frame:0,height:48,flashStages:[],opacity:0,
+          holdTicks:3
+        });
+      }
+      return frames;
+    }
+    if(mode===1){
+      frames.push({
+        kind:'movement',frame:6,height:48,flashStages:[],opacity:0,
+        holdTicks:4,sound:6,soundBeforeDraw:true
+      });
+      for(let index=0;index<12;index++){
+        frames.push({
+          kind:'spc',frame:0,height:48-index*4,flashStages:[],opacity:0,
+          holdTicks:1,sound:index===0?0x11:undefined,
+          soundBeforeDraw:index===0
+        });
+      }
+      return frames;
+    }
+    for(let cycle=0;cycle<4;cycle++){
+      frames.push({
+        kind:'hidden',frame:0,height:48,flashStages:[],opacity:0,holdTicks:3
+      });
+      frames.push({
+        kind:'normal',frame:0,height:48,flashStages:[],opacity:0,holdTicks:3
+      });
+    }
+    for(let cycle=0;cycle<6;cycle++){
+      frames.push({
+        kind:'hidden',frame:0,height:48,flashStages:[],opacity:0,holdTicks:1
+      });
+      frames.push({
+        kind:'normal',frame:0,height:48,flashStages:[],opacity:0,holdTicks:1
+      });
+    }
+    const brightness:number[]=[];
+    for(let index=0;index<16;index++){
+      brightness.push((index>>1)+1);
+      frames.push({
+        kind:'bright',frame:0,height:48,flashStages:[...brightness],opacity:0,
+        holdTicks:1,sound:index===0?0x16:undefined,
+        soundBeforeDraw:index===0
+      });
+    }
+    for(let opacity=0;opacity<16;opacity++){
+      frames.push({
+        kind:'fade',frame:0,height:48,flashStages:[...brightness],
+        opacity,holdTicks:1
+      });
+    }
+    return frames;
+  }
+);
+
+export interface NativeUnitRetirementPlan {
+  mode:NativeUnitVanishMode;
+  sound?:number;
+  statusClass:3;
+  statusFlags:0;
+}
+
+/**
+ * Original 0x441744 presentation mode selection and terminal status fields.
+ * Party/object relocation calls are host state adapters. The 0x45A7B7
+ * retreat branch selects the vertical-shrink mode 1; zero-HP battle cleanup
+ * enters with param1=0 and uses the mode 0/mode 2 presentation branch.
+ */
+export const nativeUnitRetirementPlan=defineNativeFunction(
+  {
+    address:'0x00441744',name:'FUN_00441744',status:'partial',
+    evidence:'docs/native-main/pseudocode/00441744.c'
+  },
+  (
+    retreat:boolean,partyUnit:boolean,unitId:number
+  ):NativeUnitRetirementPlan=>{
+    const mode:NativeUnitVanishMode=retreat
+      ?1:partyUnit&&unitId!==0?0:2;
+    return {
+      mode,
+      ...(mode===0?{sound:0x10}:{}),
+      statusClass:3,statusFlags:0
+    };
+  }
+);
+
 export interface NativeDamageDisplayFrame {hp:number;mp:number;}
 
 /** Value sequence from original 0x450984 HP/MP rolling display. */

@@ -6,10 +6,11 @@ import {
   NATIVE_ANIMATION_CONFIG_BASE,NATIVE_IDLE_WAIT_MS,
   nativeActorIdleFrame,nativeActorRenderOverlay,nativeAttackBankSelection,
   nativeAttackAtlasFrameOffset,nativeAttackHitVisual,nativeAttackPresentationTimeline,
-  nativeDamageDisplayFrames,nativeHitSpriteMirrored
+  nativeDamageDisplayFrames,nativeHitSpriteMirrored,nativeUnitVanishTimeline
 } from '../native/functions/animation';
 import type {
-  NativeAdditionalAttackVisual,NativeAttackTimelineFrame,NativeAttackVisual
+  NativeAdditionalAttackVisual,NativeAttackTimelineFrame,NativeAttackVisual,
+  NativeUnitVanishFrame,NativeUnitVanishMode
 } from '../native/functions/animation';
 import {nativeFacingBetween} from '../native/functions/facing';
 import {nativeDeadline} from '../native/functions/clock';
@@ -19,7 +20,7 @@ import {
 import {nativeSetRecordByte0dBits} from '../native/functions/recordLeaves';
 import {
   nativeBuildPaletteLookup,nativeDarkenedColorPixel,nativeFlashColorPixel,
-  nativeStatusColorPixel
+  nativeBlendIndexedPixels,nativeStatusColorPixel
 } from '../native/functions/palette';
 import {
   nativeCameraFollowActor,nativeCenterCameraOnTile
@@ -47,6 +48,11 @@ interface AttackPresentationState {
   attacker?:NativeAttackVisual;
   defender?:NativeAttackVisual;
   additional?:readonly NativeAdditionalAttackVisual[];
+}
+
+interface UnitRemovalState {
+  unit:S00UnitView;
+  frame:NativeUnitVanishFrame;
 }
 
 interface PortraitBank {
@@ -117,6 +123,7 @@ export class BattleCanvas {
   private readonly hiddenUnits=new Set<S00UnitView>();
   private readonly presentationUnits=new Set<S00UnitView>();
   private attackPresentation?:AttackPresentationState;
+  private unitRemoval?:UnitRemovalState;
   private battleText?:{unit:S00UnitView;text:string};
   private debugCoordinates=false;
   private portraitBank?:PortraitBank;
@@ -248,6 +255,12 @@ export class BattleCanvas {
     return true;
   }
 
+  clearStoryPresentation(){
+    this.storyActors.clear();
+    this.storyTextLines=[];
+    this.draw();
+  }
+
   async animateStoryActor(steps:Array<{slot:number;x:number;y:number}>):Promise<boolean>{
     if(!steps.length)return false;
     let previous=performance.now();
@@ -366,6 +379,48 @@ export class BattleCanvas {
       this.presentationUnits.delete(unit);
       if(defender)this.presentationUnits.delete(defender);
       for(const target of additionalTargets)this.presentationUnits.delete(target.unit);
+      this.draw();
+    }
+  }
+
+  async playUnitRemoval(
+    unit:S00UnitView,mode:NativeUnitVanishMode,
+    onSound?:(id:number)=>void
+  ){
+    if(!this.specialImages.has(unit.art)){
+      this.specialImages.set(
+        unit.art,
+        await loadImage(
+          `/assets/animations/spc/spc-${String(unit.art).padStart(3,'0')}.png`
+        )
+      );
+    }
+    if(!this.rawSpecialImages.has(unit.art)){
+      const raw=await loadBytes(
+        `/assets/native-extracted/Unit_spc/resource_${String(unit.art).padStart(4,'0')}.bin`
+      );
+      if(raw)this.rawSpecialImages.set(unit.art,raw);
+    }
+    const timeline=nativeUnitVanishTimeline(mode);
+    const wasAnimating=this.animating;
+    this.animating=true;
+    this.presentationUnits.add(unit);
+    this.hiddenUnits.add(unit);
+    let previous=performance.now();
+    try{
+      for(const frame of timeline){
+        this.unitRemoval={unit,frame};
+        if(frame.soundBeforeDraw&&frame.sound!==undefined)onSound?.(frame.sound);
+        this.draw();
+        if(!frame.soundBeforeDraw&&frame.sound!==undefined)onSound?.(frame.sound);
+        previous=nativeDeadline(previous,frame.holdTicks);
+        await waitUntil(previous);
+      }
+    }finally{
+      this.unitRemoval=undefined;
+      this.animating=wasAnimating;
+      this.hiddenUnits.delete(unit);
+      this.presentationUnits.delete(unit);
       this.draw();
     }
   }
@@ -548,6 +603,7 @@ export class BattleCanvas {
       }
     }
     this.drawAttackPresentation();
+    this.drawUnitRemoval();
     this.drawStatusIcons();
     this.drawDebugCoordinates();
     for(const actor of this.storyActors.values()){
@@ -632,6 +688,97 @@ export class BattleCanvas {
       const target=state.additionalTargets.find(candidate=>candidate.unit.slot===item.slot);
       if(target)this.drawAttackVisual(target.unit,item.visual,'defender',target);
     }
+  }
+
+  private drawUnitRemoval(){
+    const removal=this.unitRemoval;
+    if(!removal)return;
+    const {unit,frame}=removal;
+    if(frame.kind==='hidden')return;
+    const destinationX=unit.x*TILE-this.cameraX;
+    const destinationY=TOP+unit.y*TILE-this.cameraY;
+    if(frame.kind==='normal'){
+      const image=this.unitImage(unit);
+      if(!image)return;
+      const idle=nativeActorIdleFrame(
+        this.unitRecord(unit),this.animationPhase(),unit.maxHp
+      );
+      this.drawFrame(
+        image,idle*TILE,0,TILE,TILE,destinationX,destinationY,TILE,TILE,
+        this.mirrorsFrame(unit,idle)
+      );
+      return;
+    }
+    if(frame.kind==='movement'){
+      const image=this.unitImage(unit);
+      if(!image)return;
+      this.drawFrame(
+        image,frame.frame*TILE,0,TILE,TILE,destinationX,destinationY,
+        TILE,TILE,this.mirrorsFrame(unit,frame.frame)
+      );
+      return;
+    }
+    const raw=this.rawSpecialImages.get(unit.art);
+    if(frame.kind==='fade'&&raw){
+      this.drawUnitRemovalFade(unit,raw,frame,destinationX,destinationY);
+      return;
+    }
+    const indexed=raw?this.specialSpriteImage(
+      unit.art,raw,frame.frame,frame.flashStages,false
+    ):undefined;
+    if(indexed){
+      this.drawFrame(
+        indexed,0,0,TILE,frame.height,destinationX,destinationY,
+        TILE,frame.height,false
+      );
+      return;
+    }
+    const image=this.specialImages.get(unit.art);
+    if(image)this.drawFrame(
+      image,frame.frame*TILE,0,TILE,frame.height,destinationX,destinationY,
+      TILE,frame.height,false
+    );
+  }
+
+  private drawUnitRemovalFade(
+    unit:S00UnitView,raw:Uint8Array,frame:NativeUnitVanishFrame,
+    destinationX:number,destinationY:number
+  ){
+    const palette=this.scenePalette,lookup=this.paletteLookup;
+    if(!palette||!lookup)return;
+    const background=this.context.getImageData(
+      destinationX,destinationY,TILE,TILE
+    ).data;
+    const destination=new Uint8Array(TILE*TILE);
+    for(let pixel=0;pixel<destination.length;pixel++){
+      const offset=pixel*4;
+      destination[pixel]=lookup[
+        (background[offset+2]>>4)*0x100+
+        (background[offset]>>4)*0x10+
+        (background[offset+1]>>4)
+      ]??0;
+    }
+    const output=new Uint8Array(TILE*TILE);
+    nativeBlendIndexedPixels({
+      width:TILE,height:TILE,
+      source:raw.subarray(frame.frame*TILE*TILE,(frame.frame+1)*TILE*TILE),
+      destination,output,opacity:frame.opacity,invert:true,palette,lookup
+    });
+    const canvas=document.createElement('canvas');
+    canvas.width=TILE;canvas.height=TILE;
+    const context=canvas.getContext('2d');
+    if(!context)return;
+    const image=context.createImageData(TILE,TILE);
+    for(let pixel=0;pixel<output.length;pixel++){
+      const index=output[pixel];
+      const offset=pixel*4;
+      image.data[offset]=(palette[index*3+1]??0)*16;
+      image.data[offset+1]=(palette[index*3+2]??0)*16;
+      image.data[offset+2]=(palette[index*3]??0)*16;
+      image.data[offset+3]=255;
+    }
+    context.putImageData(image,0,0);
+    this.context.drawImage(canvas,destinationX,destinationY);
   }
 
   private drawAttackVisual(

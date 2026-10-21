@@ -7,6 +7,8 @@ export class DialogueHost {
   private readonly next:HTMLButtonElement;
   private readonly choices:HTMLElement;
   private skipPresentation:boolean;
+  private pendingClose?:()=>void;
+  private pendingChoice?:{resolve:(choice:number)=>void;defaultChoice:number};
 
   constructor(options:{skipPresentation?:boolean}={}){
     const root=document.querySelector<HTMLElement>('#dialogue');
@@ -21,8 +23,20 @@ export class DialogueHost {
 
   setSkipPresentation(skip:boolean){
     this.skipPresentation=skip;
-    if(skip)this.root.hidden=true;
+    if(!skip)return;
+    this.root.hidden=true;
+    const pendingClose=this.pendingClose;
+    this.pendingClose=undefined;
+    pendingClose?.();
+    const pendingChoice=this.pendingChoice;
+    this.pendingChoice=undefined;
+    this.choices.replaceChildren();
+    pendingChoice?.resolve(
+      pendingChoice.defaultChoice!==0xffff?pendingChoice.defaultChoice:1
+    );
   }
+
+  skipsPresentation(){return this.skipPresentation;}
 
   show(line:NativeDialogueSegment){
     if(this.skipPresentation){
@@ -37,9 +51,11 @@ export class DialogueHost {
       this.root.hidden=false;
       const close=()=>{
         this.next.removeEventListener('click',close);
+        if(this.pendingClose===close)this.pendingClose=undefined;
         this.root.hidden=true;
         resolve();
       };
+      this.pendingClose=close;
       this.next.addEventListener('click',close);
     });
   }
@@ -60,6 +76,7 @@ export class DialogueHost {
         button.textContent=`${index+1}. ${label}`;
         if(defaultChoice===index+1)button.dataset.default='true';
         button.addEventListener('click',()=>{
+          if(this.pendingChoice?.resolve===resolve)this.pendingChoice=undefined;
           this.choices.replaceChildren();
           this.next.hidden=false;
           this.root.hidden=true;
@@ -67,6 +84,7 @@ export class DialogueHost {
         },{once:true});
         return button;
       }));
+      this.pendingChoice={resolve,defaultChoice};
       this.root.hidden=false;
     });
   }

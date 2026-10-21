@@ -71,3 +71,89 @@ export const nativeFlashColorPixel=defineNativeFunction(
     return lookup[a*256+b*16+c]!;
   }
 );
+
+export interface NativeBlendIndexedInput {
+  width:number;
+  height:number;
+  source:Uint8Array;
+  destination:Uint8Array;
+  output:Uint8Array;
+  opacity:number;
+  invert:boolean;
+  palette:ArrayLike<number>;
+  lookup:ArrayLike<number>;
+  sampleOpacity?:number;
+}
+
+/**
+ * Original 0x42FD5A indexed source/destination blend.
+ *
+ * Transparent source pixels preserve the destination. Opacity 0 restores the
+ * source palette color, opacity 16 without sample attenuation copies the
+ * destination, and all other values use the original channel blend formula.
+ */
+export const nativeBlendIndexedPixels=defineNativeFunction(
+  {
+    address:'0x0042FD5A',name:'FUN_0042fd5a',status:'partial',
+    evidence:'docs/native-main/pseudocode/0042fd5a.c'
+  },
+  (input:NativeBlendIndexedInput):Uint8Array=>{
+    const length=input.width*input.height;
+    if(
+      input.source.length<length||input.destination.length<length
+      ||input.output.length<length
+    ){
+      throw new RangeError('Native indexed blend buffer is truncated');
+    }
+    const opacity=input.opacity&255;
+    const sample=input.sampleOpacity??0;
+    const indexed=(index:number):number=>{
+      const a=input.palette[index*3]??0;
+      const b=input.palette[index*3+1]??0;
+      const c=input.palette[index*3+2]??0;
+      return input.lookup[a*256+b*16+c]??0;
+    };
+    if(opacity===0){
+      for(let pixel=0;pixel<length;pixel++){
+        const source=input.source[pixel];
+        input.output[pixel]=source===0?input.destination[pixel]:indexed(source);
+      }
+      return input.output;
+    }
+    if(sample===0&&opacity===16){
+      input.output.set(input.destination.subarray(0,length));
+      return input.output;
+    }
+    for(let pixel=0;pixel<length;pixel++){
+      const source=input.source[pixel];
+      if(source===0){
+        input.output[pixel]=input.destination[pixel];
+        continue;
+      }
+      const sourceA=input.palette[source*3]??0;
+      const sourceB=input.palette[source*3+1]??0;
+      const sourceC=input.palette[source*3+2]??0;
+      const intensity=input.invert
+        ?Math.trunc((0x2d-(sourceA+sourceB+sourceC))/3)+1
+        :Math.trunc((sourceA+sourceB+sourceC)/3);
+      const weight=(opacity*Math.max(0,0x100-intensity*sample))>>>4;
+      if(weight===0){
+        input.output[pixel]=indexed(source);
+        continue;
+      }
+      const destination=input.destination[pixel];
+      const sourceWeight=0x100-((weight*(0x10-sample))>>>4);
+      const blend=(channel:number)=>Math.min(
+        15,
+        Math.trunc((
+          (input.palette[destination*3+channel]??0)*weight+
+          (input.palette[source*3+channel]??0)*sourceWeight
+        )/0x100)
+      );
+      input.output[pixel]=input.lookup[
+        blend(0)*0x100+blend(1)*0x10+blend(2)
+      ]??0;
+    }
+    return input.output;
+  }
+);

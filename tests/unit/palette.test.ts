@@ -1,7 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {
-  nativeBuildPaletteLookup,nativeDarkenedColorPixel,nativeFlashColorPixel,nativePaletteColorIndex,
-  nativeStatusColorPixel
+  nativeBlendIndexedPixels,nativeBuildPaletteLookup,nativeDarkenedColorPixel,
+  nativeFlashColorPixel,nativePaletteColorIndex,nativeStatusColorPixel
 } from '../../src/native/functions/palette';
 
 describe('native palette transforms',()=>{
@@ -20,5 +20,22 @@ describe('native palette transforms',()=>{
     expect(nativeStatusColorPixel(50,palette,lookup)).not.toBe(50);
     expect(nativeDarkenedColorPixel(50,4,palette,lookup)).not.toBe(50);
     expect(nativeFlashColorPixel(50,4,palette,lookup)).not.toBe(50);
+  });
+
+  it('preserves 0x42FD5A transparency and full-opacity destination branches',()=>{
+    const source=Uint8Array.from([0,12,0,12]);
+    const destination=Uint8Array.from([3,4,5,6]);
+    const output=new Uint8Array(4);
+    nativeBlendIndexedPixels({
+      width:2,height:2,source,destination,output,opacity:16,invert:true,
+      palette,lookup
+    });
+    expect([...output]).toEqual([3,4,5,6]);
+    nativeBlendIndexedPixels({
+      width:2,height:2,source,destination,output,opacity:0,invert:true,
+      palette,lookup
+    });
+    expect(output[0]).toBe(destination[0]);
+    expect(output[2]).toBe(destination[2]);
   });
 });

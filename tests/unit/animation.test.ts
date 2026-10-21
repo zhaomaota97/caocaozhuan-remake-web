@@ -4,7 +4,8 @@ import {
   nativeActorIdleFrame,nativeActorInjured,nativeActorRenderOverlay,
   nativeAttackAtlasFrameOffset,nativeAttackBankSelection,nativeAttackHitVisual,
   nativeAttackPresentationTimeline,nativeAttackSoundEvent,
-  nativeDamageDisplayFrames,nativeHitSpriteMirrored,nativeUnitSpecialIndex
+  nativeDamageDisplayFrames,nativeHitSpriteMirrored,nativeUnitRetirementPlan,
+  nativeUnitSpecialIndex,nativeUnitVanishTimeline
 } from '../../src/native/functions/animation';
 
 describe('native actor animation selectors',()=>{
@@ -167,6 +168,40 @@ describe('native actor animation selectors',()=>{
     });
     expect([0,1,2,3].map(nativeHitSpriteMirrored))
       .toEqual([false,true,false,false]);
+  });
+
+  it('preserves the 0x4419B6 vanish modes and 0x441744 cleanup fields',()=>{
+    const flicker=nativeUnitVanishTimeline(0);
+    expect(flicker.map(frame=>frame.kind))
+      .toEqual(['hidden','normal','hidden','normal']);
+    expect(flicker.every(frame=>frame.holdTicks===3)).toBe(true);
+
+    const shrink=nativeUnitVanishTimeline(1);
+    expect(shrink).toHaveLength(13);
+    expect(shrink[0]).toMatchObject({
+      kind:'movement',frame:6,holdTicks:4,sound:6,soundBeforeDraw:true
+    });
+    expect(shrink.slice(1).map(frame=>frame.height))
+      .toEqual([48,44,40,36,32,28,24,20,16,12,8,4]);
+    expect(shrink[1]).toMatchObject({
+      kind:'spc',frame:0,sound:0x11,soundBeforeDraw:true
+    });
+
+    const dissolve=nativeUnitVanishTimeline(2);
+    expect(dissolve).toHaveLength(52);
+    expect(dissolve.filter(frame=>frame.kind==='bright')).toHaveLength(16);
+    expect(dissolve.filter(frame=>frame.kind==='fade')).toHaveLength(16);
+    expect(dissolve.find(frame=>frame.kind==='bright'))
+      .toMatchObject({sound:0x16,soundBeforeDraw:true});
+    expect(dissolve[dissolve.length-1]).toMatchObject({kind:'fade',opacity:15});
+
+    expect(nativeUnitRetirementPlan(true,true,0)).toEqual({
+      mode:1,statusClass:3,statusFlags:0
+    });
+    expect(nativeUnitRetirementPlan(false,true,1)).toEqual({
+      mode:0,sound:0x10,statusClass:3,statusFlags:0
+    });
+    expect(nativeUnitRetirementPlan(false,false,1).mode).toBe(2);
   });
 
   it('rolls 0x450984 HP and MP values over five frames',()=>{

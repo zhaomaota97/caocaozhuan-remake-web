@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 887,
+  "portedCount": 890,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -2698,6 +2698,11 @@
       "name": "FUN_0042fcc6"
     },
     {
+      "address": "0x0042fd5a",
+      "file": "src/native/functions/palette.ts",
+      "name": "FUN_0042fd5a"
+    },
+    {
       "address": "0x004303c0",
       "file": "src/native/functions/palette.ts",
       "name": "FUN_004303c0"
@@ -3151,6 +3156,16 @@
       "address": "0x0044171e",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_0044171e"
+    },
+    {
+      "address": "0x00441744",
+      "file": "src/native/functions/animation.ts",
+      "name": "FUN_00441744"
+    },
+    {
+      "address": "0x004419b6",
+      "file": "src/native/functions/animation.ts",
+      "name": "FUN_004419b6"
     },
     {
       "address": "0x0044201b",

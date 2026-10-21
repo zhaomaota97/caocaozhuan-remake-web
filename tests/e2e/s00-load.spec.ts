@@ -19,8 +19,32 @@ test('debug mode skips story presentation and preloads critical combat audio',as
     {timeout:30_000}
   ).toBe(true);
   await expect(page.locator('#dialogue')).toBeHidden();
+  const presentation=await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    return {
+      actors:port.renderer.storyActors.size,
+      text:port.renderer.storyTextLines.length
+    };
+  });
+  expect(presentation).toEqual({actors:0,text:0});
   await expect.poll(
-    ()=>page.evaluate(()=>(window as any).nativePort.audio.hasPrepared(33)),
+    ()=>page.evaluate(()=>[6,16,17,22,30,31,33]
+      .every(id=>(window as any).nativePort.audio.hasPrepared(id))),
+    {timeout:30_000}
+  ).toBe(true);
+});
+
+test('debug skip resolves the dialogue already on screen',async({page})=>{
+  test.setTimeout(60_000);
+  await page.addInitScript(()=>{
+    localStorage.setItem('native-port:debug:skip-story','0');
+  });
+  await page.goto('/?debug=1');
+  await expect(page.locator('#dialogue')).toBeVisible({timeout:30_000});
+  await page.locator('#debug-tools input[type="checkbox"]').first().check();
+  await expect(page.locator('#dialogue')).toBeHidden();
+  await expect.poll(
+    ()=>page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete)),
     {timeout:30_000}
   ).toBe(true);
 });
@@ -45,6 +69,62 @@ test('critical attack emits native weapon, critical and hit sounds',async({page}
     return emitted;
   });
   expect(sounds).toEqual([0x22,0x21,0x24]);
+});
+
+test('blocked attack emits the native guard sound',async({page})=>{
+  test.setTimeout(60_000);
+  await page.goto('/?debug=1');
+  await expect.poll(
+    ()=>page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete)),
+    {timeout:30_000}
+  ).toBe(true);
+  const sounds=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const attacker=port.state.units.find((unit:any)=>unit.slot===0);
+    const defender=port.state.units.find((unit:any)=>unit.slot===35);
+    attacker.hidden=false;defender.hidden=false;
+    attacker.x=9;attacker.y=10;defender.x=9;defender.y=11;
+    const emitted:number[]=[];
+    await port.renderer.playAttack(
+      attacker,2,defender,0,0,0,(id:number)=>emitted.push(id)
+    );
+    return emitted;
+  });
+  expect(sounds).toEqual([0x22,0x1e]);
+});
+
+test('death and retreat use distinct native removal modes and sounds',async({page})=>{
+  test.setTimeout(60_000);
+  await page.goto('/?debug=1');
+  await expect.poll(
+    ()=>page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete)),
+    {timeout:30_000}
+  ).toBe(true);
+  const result=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const unit=port.state.units.find((candidate:any)=>candidate.slot===35);
+    unit.hidden=false;unit.hp=0;
+    const death:number[]=[];
+    await port.renderer.playUnitRemoval(unit,2,(id:number)=>death.push(id));
+    const retreat:number[]=[];
+    await port.renderer.playUnitRemoval(unit,1,(id:number)=>retreat.push(id));
+    const deadUnit=port.state.units.find((candidate:any)=>candidate.slot===37);
+    deadUnit.hidden=false;deadUnit.hp=0;
+    let sessionMode=-1;
+    const original=port.renderer.playUnitRemoval;
+    port.renderer.playUnitRemoval=async(_unit:any,mode:number)=>{
+      sessionMode=mode;
+    };
+    await port.session.presentNativeUnitRetirement(deadUnit);
+    port.renderer.playUnitRemoval=original;
+    return {
+      death,retreat,sessionMode,
+      statusClass:port.state.memory.readU8(0x004b2c50+deadUnit.slot*0x24+0x0c)
+    };
+  });
+  expect(result).toEqual({
+    death:[0x16],retreat:[6,0x11],sessionMode:2,statusClass:3
+  });
 });
 
 test('the scenario selector exposes every captured scenario',async({page})=>{

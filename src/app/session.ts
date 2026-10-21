@@ -6,9 +6,10 @@ import {nativeMovementPath} from '../native/functions/path';
 import {
   nativeMovementSound,nativeScriptSoundCommand,NativeSoundState
 } from '../native/functions/sound';
-import {nativeMovementType} from '../native/functions/movement';
+import {NATIVE_DIRECTIONS,nativeMovementType} from '../native/functions/movement';
 import {nativeFacingBetween} from '../native/functions/facing';
 import {nativeDeadline} from '../native/functions/clock';
+import {nativeUnitRetirementPlan} from '../native/functions/animation';
 import {nativeAttackRange,nativeInAttackRange} from '../native/functions/attackRange';
 import {
   nativeAttackFollowupChance,nativeAttackRepeatChance,nativeAttackTargetShape,
@@ -1421,6 +1422,7 @@ export class S00Session {
       target,targetHpBefore-target.hp,targetMpBefore-target.mp,
       targetHpBefore,targetMpBefore
     );
+    if(target.hp===0)await this.presentNativeUnitRetirement(target);
     owner.acted=true;
     owner.actorFlags=(owner.actorFlags|6)&255;
     this.state.memory.writeU8(S00_ACTOR_BASE+owner.slot*NATIVE_ACTOR_SIZE+0x0d,owner.actorFlags);
@@ -1609,16 +1611,17 @@ export class S00Session {
         if(!unit)return;
         this.activateActor(unit);
         this.renderer.refresh();
-        await this.waitTicks(4);
+        await this.storyWait(4);
       },
       showActorByIndex:async(actorIndex:number)=>{
         const unit=this.state.units.find(candidate=>candidate.slot===actorIndex);
         if(!unit||unit.hp<=0)return;
         this.activateActor(unit);
         this.renderer.refresh();
-        await this.waitTicks(4);
+        await this.storyWait(4);
       },
       showBattleText:async(anchorId:number,speakerId:number,text:string)=>{
+        if(this.dialogue.skipsPresentation())return;
         const unit=this.unitByUnitId(speakerId)??this.unitByUnitId(anchorId);
         if(unit)await this.renderer.showBattleText(unit,text);
       },
@@ -1632,7 +1635,7 @@ export class S00Session {
       },
       actorEffect:async(_actorId:number,_operation:number,_value:number)=>{
         this.sound.playWrapper(16);
-        await this.waitTicks(12);
+        await this.storyWait(12);
       },
       resetBattlefield:async()=>{
         this.clearNativeSelection();
@@ -1699,6 +1702,15 @@ export class S00Session {
         const directions=nativeMovementPath(this.state.width,this.state.height,costs,s00CostActors(this.state),
           this.costActor(unit),x,y,itemCategories);
         if(!directions.length)return;
+        if(this.dialogue.skipsPresentation()){
+          for(const stepDirection of directions){
+            const [dx,dy]=NATIVE_DIRECTIONS[stepDirection];
+            this.writeActorPosition(unit,unit.x+dx,unit.y+dy,stepDirection);
+          }
+          if(direction!==0xffff)this.writeActorPosition(unit,unit.x,unit.y,direction);
+          this.renderer.refresh();
+          return;
+        }
         await this.renderer.animatePath(unit,directions,(nextX,nextY,nextDirection)=>{
           this.writeActorPosition(unit,nextX,nextY,nextDirection);
           const terrain=this.state.terrain[nextY*this.state.width+nextX];
@@ -1741,7 +1753,7 @@ export class S00Session {
       },
       applyCameraCommand:async(command:NativeCameraRectangleCommand)=>{
         await this.renderer.focusCell(command.centerX,command.centerY);
-        await this.waitTicks(60);
+        await this.storyWait(60);
       },
       applyTurnLimit:(mode,value)=>{
         const result=nativeEexTurnLimitCommand(mode,value,this.currentTurn,this.turnLimit);
@@ -1750,15 +1762,15 @@ export class S00Session {
       },
       playScriptSound:(id,mode)=>nativeScriptSoundCommand(this.sound,id,mode),
       actorAction:async(_unitId:number,_action:number,waitBefore:boolean,waitAfter:boolean)=>{
-        if(waitBefore)await this.waitTicks(8);
-        if(waitAfter)await this.waitTicks(8);
+        if(waitBefore)await this.storyWait(8);
+        if(waitAfter)await this.storyWait(8);
       },
       flashActor:async(unitId:number)=>{
         const unit=this.unitByUnitId(unitId);
         if(!unit)return;
         // 0x416E17 toggles the battlefield overlay three times with two
         // 10-tick waits per pass. It does not write actor HP or type.
-        await this.waitTicks(60);
+        await this.storyWait(60);
         this.renderer.refresh();
       },
       showMessage:async(text:string)=>this.dialogue.show({text}),
@@ -1785,12 +1797,14 @@ export class S00Session {
         )};
         const common=this.nativeCommonRecord;
         if(!common)return false;
+        if(this.dialogue.skipsPresentation())return true;
         const portraitIndex=nativePortraitIndex(character,common);
         return this.renderer.setStoryActor(
           slot,unitId,portraitIndex,x,y+0x28
         );
       },
       moveStoryActor:async(unitId,x,y)=>{
+        if(this.dialogue.skipsPresentation())return true;
         const steps=nativeMoveStoryActor(
           nativeStoryActorRecords(this.state.memory),unitId,x,y
         );
@@ -1798,10 +1812,11 @@ export class S00Session {
         return this.renderer.animateStoryActor(steps);
       },
       drawStoryActorText:async(text,first,second,third)=>{
+        if(this.dialogue.skipsPresentation())return true;
         this.renderer.showStoryText(decodeEexText(text),first,second);
         if(third!==0){
           const speed=this.nativeSettings().messageSpeed;
-          await this.waitTicks(speed===0?5:speed===1?10:20);
+          await this.storyWait(speed===0?5:speed===1?10:20);
         }
         return true;
       },
@@ -2063,7 +2078,7 @@ export class S00Session {
         if(command.kind==='end'){this.duelPair=[0xffff,0xffff];return;}
         if(command.kind==='select'||command.kind==='step'
           ||command.kind==='pose'||command.kind==='control'){
-          await this.waitTicks(4);
+          await this.storyWait(4);
           return;
         }
         if(command.kind!=='line')return;
@@ -2077,7 +2092,7 @@ export class S00Session {
           )
         });
       },
-      fadeTransition:async()=>this.waitTicks(10),
+      fadeTransition:async()=>this.storyWait(10),
       setScriptFlag:(index:number,value:number)=>{this.scriptFlags[index]=value;},
       setEexChoice:(choice:number)=>{this.lastEexChoice=choice&0xff;},
       wait:async(ticks:number)=>this.waitTicks(ticks)
@@ -2370,6 +2385,10 @@ export class S00Session {
     return new Promise<void>(resolve=>setTimeout(resolve,Math.max(0,nativeDeadline(performance.now(),ticks)-performance.now())));
   }
 
+  private storyWait(ticks:number){
+    return this.dialogue.skipsPresentation()?Promise.resolve():this.waitTicks(ticks);
+  }
+
   private costsFor(unit:S00UnitView){
     const actors=s00CostActors(this.state);
     const actor=this.costActor(unit);
@@ -2587,6 +2606,8 @@ export class S00Session {
         defender,hpDamage,mpDamage,defender.hp,defender.mp
       );
       this.writebackNativeAttack(context,attacker,defender);
+      await this.presentDefeatedAttackTargets(context);
+      if(defender.hp<=0)break;
       const repeat=nativeDecideAttackRepeat(context,{
         runtimeMode:0,
         repeatPercent:()=>nativeAttackRepeatChance(attacker.agility,defender.agility),
@@ -2596,6 +2617,34 @@ export class S00Session {
       context.bytes[0x608]=(context.bytes[0x608]+1)&0xff;
       this.generateNativeAttackResults(context,attacker,defender);
     }
+  }
+
+  private async presentDefeatedAttackTargets(context:{bytes:Uint8Array}){
+    for(let index=0;context.bytes[0x10+index]!==0xff&&index<0x74;index++){
+      const slot=context.bytes[0x10+index];
+      const unit=this.state.units.find(candidate=>candidate.slot===slot);
+      if(!unit||unit.hp!==0)continue;
+      await this.presentNativeUnitRetirement(unit);
+    }
+  }
+
+  private async presentNativeUnitRetirement(unit:S00UnitView){
+    const address=S00_ACTOR_BASE+unit.slot*NATIVE_ACTOR_SIZE;
+    if(this.state.memory.readU8(address+0x0c)===3)return false;
+    const plan=nativeUnitRetirementPlan(false,false,unit.unitId);
+    if(plan.sound!==undefined)this.sound.playWrapper(plan.sound);
+    await this.renderer.playUnitRemoval(
+      unit,plan.mode,id=>this.sound.playWrapper(id)
+    );
+    this.state.memory.writeU8(address+0x0c,plan.statusClass);
+    this.state.memory.writeU8(address+0x1e,plan.statusFlags);
+    this.state.memory.writeU32(address+0x20,0);
+    unit.statusFlags=0;
+    const occupancyIndex=unit.y*this.state.width+unit.x;
+    if(this.state.occupancy[occupancyIndex]===unit.slot){
+      this.state.occupancy[occupancyIndex]=0xff;
+    }
+    return true;
   }
 
   private unitId(unit:S00UnitView){return `slot-${unit.slot}`;}
