@@ -3,9 +3,9 @@
 html,body{margin:0;min-height:100%}
 body{background:#111820}
 .shell{display:flex;min-height:100vh;align-items:flex-start;justify-content:center;gap:18px;padding:8px}
-#battle{width:min(960px,calc(100vw - 16px));max-height:calc(100vh - 16px);height:auto;image-rendering:pixelated;background:#000;border:1px solid #536270}
-.debug-chrome #battle{width:min(960px,calc(100vw - 330px))}
-#inspector{width:280px;padding:14px 16px;background:#1b2833;border:1px solid #536270;min-height:640px}
+#battle{width:640px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);height:auto;image-rendering:pixelated;background:#000;border:1px solid #536270}
+.debug-chrome #battle{max-width:calc(100vw - 330px)}
+#inspector{width:280px;padding:14px 16px;background:#1b2833;border:1px solid #536270;min-height:480px}
 #inspector[hidden]{display:none}
 #inspector h1{margin:0 0 10px;font-size:22px}
 #status{color:#d8c78d;line-height:1.55}
@@ -16,9 +16,9 @@ body{background:#111820}
 .battle-commands button{padding:5px 12px;font:15px SimSun,serif;background:#c7c7bd;border:2px solid #f0ead0;color:#111}
 .battle-commands button:disabled{opacity:.45}
 #unit-info{font-weight:700}
-@media(max-width:1000px){.shell{flex-direction:column;align-items:center}#battle{width:100%}#inspector{width:min(960px,100%);min-height:0}}
-.dialogue{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);width:min(960px,calc(100vw - 16px));height:120px;min-height:0;padding:0;background:transparent;color:transparent;border:0;box-shadow:none;box-sizing:border-box}
-.debug-chrome .dialogue{width:min(960px,calc(100vw - 330px))}
+@media(max-width:1000px){.shell{flex-direction:column;align-items:center}#battle{width:100%}#inspector{width:min(640px,100%);min-height:0}}
+.dialogue{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);width:min(640px,calc(100vw - 16px));height:80px;min-height:0;padding:0;background:transparent;color:transparent;border:0;box-shadow:none;box-sizing:border-box}
+.debug-chrome .dialogue{width:min(640px,calc(100vw - 330px))}
 .dialogue[hidden]{display:none}
 .dialogue strong,.dialogue p{display:none}
 .dialogue button{position:absolute;right:8px;bottom:8px;width:100px;height:24px;padding:0;border:0;background:transparent;color:transparent;font-size:0}

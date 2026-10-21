@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import {
-  nativeUnitClassLabel,nativeUnitInfoSnapshot
+  nativeUnitClassLabel,nativeUnitInfoPageResource,nativeUnitInfoSnapshot
 } from '../../src/native/functions/unitInfo';
 import {nativeActorSlotForUnit} from '../../src/native/script/additionalHandlers';
 
@@ -12,6 +12,13 @@ describe('native unit information snapshot',()=>{
     expect(nativeUnitClassLabel(1)).toBe('英雄');
     expect(nativeUnitClassLabel(52)).toBe('百姓');
     expect(nativeUnitClassLabel(53)).toBe('');
+  });
+
+  it('maps the five tab pages to the original child dialog resources',()=>{
+    expect([0,1,2,3,4].map(nativeUnitInfoPageResource))
+      .toEqual([178,179,200,205,284]);
+    expect(nativeUnitInfoPageResource(-1)).toBe(178);
+    expect(()=>nativeUnitInfoPageResource(5)).toThrow(RangeError);
   });
 
   it('matches actor slots only in runtime mode using +0x0C and unit id',()=>{

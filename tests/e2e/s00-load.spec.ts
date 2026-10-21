@@ -38,22 +38,22 @@ test('battle shell uses the native toolbar without debug chrome',async({page})=>
   ).nativePort.renderer.toolbarImage?.naturalWidth??0);
   expect(toolbar).toBe(288);
   expect(await page.evaluate(()=>[
-    0,31,62,93,132,163,194,225,264,295,326,357
+    0,25,50,75,108,133,158,183,216,241,266,291
   ].map(x=>(window as any).nativePort.renderer.toolbarCommandAt(x,4)))).toEqual([
     104,101,102,107,105,40147,40150,40151,109,106,108,110
   ]);
   const canvasBox=(await page.locator('#battle').boundingBox())!;
   await page.mouse.click(
-    canvasBox.x+330*canvasBox.width/960,
-    canvasBox.y+4*canvasBox.height/640
+    canvasBox.x+266*canvasBox.width/640,
+    canvasBox.y+4*canvasBox.height/480
   );
   expect(await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeSmallMapState()
   )).toEqual({visible:true,width:120,height:120});
   await page.screenshot({path:'test-results/s00-small-map.png'});
   await page.mouse.click(
-    canvasBox.x+330*canvasBox.width/960,
-    canvasBox.y+4*canvasBox.height/640
+    canvasBox.x+266*canvasBox.width/640,
+    canvasBox.y+4*canvasBox.height/480
   );
   expect(await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeSmallMapState().visible
@@ -176,14 +176,17 @@ test('battle toolbar commands open their native information surfaces',async({pag
   const canvasBox=(await page.locator('#battle').boundingBox())!;
   const clickCommand=async(x:number)=>{
     await page.mouse.click(
-      canvasBox.x+(x+2)*canvasBox.width/960,
-      canvasBox.y+4*canvasBox.height/640
+      canvasBox.x+(x+2)*canvasBox.width/640,
+      canvasBox.y+4*canvasBox.height/480
     );
   };
   const clickCanvas=async(x:number,y:number)=>{
+    const metrics=await page.evaluate(
+      ()=>(window as any).nativePort.renderer.nativeViewMetrics()
+    );
     await page.mouse.click(
-      canvasBox.x+x*canvasBox.width/960,
-      canvasBox.y+y*canvasBox.height/640
+      metrics.rect.left+x*metrics.rect.width/metrics.width,
+      metrics.rect.top+y*metrics.rect.height/metrics.height
     );
   };
   const state=()=>page.evaluate(
@@ -193,15 +196,21 @@ test('battle toolbar commands open their native information surfaces',async({pag
   expect(await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeConfirmState()
   )).toMatchObject({title:'三国志曹操传',message:'是否结束游戏？'});
-  await page.mouse.click(
-    canvasBox.x+537*canvasBox.width/960,
-    canvasBox.y+347*canvasBox.height/640
-  );
+  const rejectEndGame=await page.evaluate(()=>{
+    const renderer=(window as any).nativePort.renderer;
+    return renderer.nativeConfirmBounds().buttons.find(
+      (button:any)=>button.id===7
+    );
+  });
+  await clickCanvas(rejectEndGame.x,rejectEndGame.y);
   expect(await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeConfirmState()
   )).toBeUndefined();
-  await clickCommand(132);
+  await clickCommand(106);
   const roster=await state();
+  expect(await page.evaluate(
+    ()=>(window as any).nativePort.renderer.nativeViewMetrics()
+  )).toMatchObject({width:792,height:480});
   expect(roster).toMatchObject({
     templateId:186,
     columns:[
@@ -216,17 +225,21 @@ test('battle toolbar commands open their native information surfaces',async({pag
     maxHp:expect.any(Number),
     attack:expect.any(Number)
   });
+  let currentCanvasBox=(await page.locator('#battle').boundingBox())!;
   await page.mouse.move(
-    canvasBox.x+canvasBox.width/2,
-    canvasBox.y+canvasBox.height/2
+    currentCanvasBox.x+currentCanvasBox.width/2,
+    currentCanvasBox.y+currentCanvasBox.height/2
   );
   await page.mouse.wheel(0,100);
   expect(await state()).toMatchObject({listScroll:1});
   await page.evaluate(
     ()=>(window as any).nativePort.renderer.hideNativeToolbarDialog()
   );
-  await clickCommand(194);
+  await clickCommand(156);
   const terrain=await state();
+  expect(await page.evaluate(
+    ()=>(window as any).nativePort.renderer.nativeViewMetrics()
+  )).toMatchObject({width:804,height:521});
   expect(terrain).toMatchObject({
     templateId:335,
     columns:[
@@ -240,17 +253,21 @@ test('battle toolbar commands open their native information surfaces',async({pag
     terrainId:0,
     costs:expect.arrayContaining([expect.any(Number)])
   });
+  currentCanvasBox=(await page.locator('#battle').boundingBox())!;
   await page.mouse.move(
-    canvasBox.x+canvasBox.width/2,
-    canvasBox.y+canvasBox.height/2
+    currentCanvasBox.x+currentCanvasBox.width/2,
+    currentCanvasBox.y+currentCanvasBox.height/2
   );
   await page.mouse.wheel(0,100);
   expect(await state()).toMatchObject({listScroll:1});
   await page.evaluate(
     ()=>(window as any).nativePort.renderer.hideNativeToolbarDialog()
   );
-  await clickCommand(163);
+  await clickCommand(131);
   const weapons=await state();
+  expect(await page.evaluate(
+    ()=>(window as any).nativePort.renderer.nativeViewMetrics()
+  )).toMatchObject({width:654,height:480});
   expect(weapons).toMatchObject({
     templateId:325,
     itemTab:0,
@@ -259,7 +276,22 @@ test('battle toolbar commands open their native information surfaces',async({pag
       '\u6548\u679c','\u5e93\u5b58','\u603b\u6570','\u4ef7\u683c'
     ]
   });
-  await clickCanvas(262,138);
+  const itemTabs=await page.evaluate(()=>{
+    const renderer=(window as any).nativePort.renderer;
+    return renderer.nativeItemTabRects(
+      renderer.toolbarDialogTemplates.get(325)
+    );
+  });
+  const itemTab=itemTabs[1].rect;
+  const itemMetrics=await page.evaluate(
+    ()=>(window as any).nativePort.renderer.nativeViewMetrics()
+  );
+  const itemOriginX=Math.trunc((itemMetrics.width-654)/2);
+  const itemOriginY=Math.trunc((itemMetrics.height-439)/2);
+  await clickCanvas(
+    itemOriginX+9+itemTab[0]+itemTab[2]/2,
+    itemOriginY+23+itemTab[1]+itemTab[3]/2
+  );
   expect(await state()).toMatchObject({
     itemTab:1,
     columns:[
@@ -269,7 +301,7 @@ test('battle toolbar commands open their native information surfaces',async({pag
   await page.evaluate(
     ()=>(window as any).nativePort.renderer.hideNativeToolbarDialog()
   );
-  await clickCommand(225);
+  await clickCommand(181);
   const treasure=await state();
   expect(treasure).toMatchObject({
     templateId:333,
@@ -282,25 +314,25 @@ test('battle toolbar commands open their native information surfaces',async({pag
       effectText:'\u653b\u51fb\u529b +16'
     }
   });
-  await clickCanvas(300,260);
+  await clickCanvas(140,180);
   expect(await state()).toMatchObject({
     treasureSelectedItemId:21
   });
-  await clickCanvas(628,436);
+  await clickCanvas(468,356);
   expect(await state()).toMatchObject({
     treasureSelectedItemId:undefined
   });
   await page.evaluate(
     ()=>(window as any).nativePort.renderer.hideNativeToolbarDialog()
   );
-  for(const [x,resource] of [[295,345]]){
+  for(const [x,resource] of [[239,345]]){
     await clickCommand(x);
     expect(await state()).toMatchObject({templateId:resource});
     await page.evaluate(
       ()=>(window as any).nativePort.renderer.hideNativeToolbarDialog()
     );
   }
-  await clickCommand(357);
+  await clickCommand(289);
   expect(await page.evaluate(()=>{
     const selected=(window as any).nativePort.session.selected;
     return selected&&{
@@ -548,7 +580,7 @@ test('story dialogue uses the native bottom message box',async({page})=>{
       .getContext('2d')!;
     return {
       state:renderer.nativeDialogueState(),
-      pixel:Array.from(context.getImageData(0,480,1,1).data)
+      pixel:Array.from(context.getImageData(0,360,1,1).data)
     };
   })).toMatchObject({
     state:{text:expect.stringMatching(/\S/)},
@@ -653,18 +685,19 @@ test('R_28 applies the native party setup command',async({page})=>{
   const metrics=await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeViewMetrics()
   );
+  expect(metrics).toMatchObject({width:816,height:615});
   const canvasPoint=(x:number,y:number)=>({
     x:metrics.rect.left+x*metrics.rect.width/metrics.width,
     y:metrics.rect.top+y*metrics.rect.height/metrics.height
   });
-  const selectedCell=canvasPoint(72+9+8+25,12+23+413+20);
+  const selectedCell=canvasPoint(9+8+25,23+413+20);
   await page.mouse.click(selectedCell.x,selectedCell.y);
   await expect.poll(
     ()=>page.evaluate(()=>new DataView(
       (window as any).nativePort.session.partySetupState.bytes.buffer
     ).getUint32(0x108,true))
   ).toBe(0);
-  const cancel=canvasPoint(72+9+674+57,12+23+538+13);
+  const cancel=canvasPoint(9+674+57,23+538+13);
   await page.mouse.click(cancel.x,cancel.y);
   await expect(page.locator('#party-setup')).toBeHidden();
   expect(await page.evaluate(
@@ -746,12 +779,25 @@ test('S01 opens the native-derived unit information dialog',async({page})=>{
     x:metrics.rect.left+x*metrics.rect.width/metrics.width,
     y:metrics.rect.top+y*metrics.rect.height/metrics.height
   });
-  const strategyTab=canvasPoint(285+9+166+2*40+20,102+23+6+12);
+  const unitInfoTabs=await page.evaluate(()=>{
+    const renderer=(window as any).nativePort.renderer;
+    return renderer.nativeUnitInfoTabRects(renderer.unitInfoTemplate);
+  });
+  const unitInfoOriginX=Math.trunc((metrics.width-390)/2);
+  const unitInfoOriginY=Math.trunc((metrics.height-435)/2);
+  const tabPoint=(index:number)=>{
+    const tab=unitInfoTabs[index];
+    return canvasPoint(
+      unitInfoOriginX+9+166+tab.x+tab.width/2,
+      unitInfoOriginY+23+6+tab.y+tab.height/2
+    );
+  };
+  const strategyTab=tabPoint(2);
   await page.mouse.click(strategyTab.x,strategyTab.y);
   await expect.poll(()=>page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeUnitInfoBounds().pageResourceId
   )).toBe(200);
-  const traitsTab=canvasPoint(285+9+166+4*40+20,102+23+6+12);
+  const traitsTab=tabPoint(4);
   await page.mouse.click(traitsTab.x,traitsTab.y);
   await expect.poll(()=>page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeUnitInfoBounds().pageResourceId
@@ -760,7 +806,9 @@ test('S01 opens the native-derived unit information dialog',async({page})=>{
     ()=>(window as any).nativePort.renderer.nativeUnitInfoBounds()
   );
   expect(beforeNext.canNext).toBe(true);
-  const nextUnit=canvasPoint(285+9+88+40,102+23+354+12);
+  const nextUnit=canvasPoint(
+    unitInfoOriginX+9+88+40,unitInfoOriginY+23+354+12
+  );
   await page.mouse.click(nextUnit.x,nextUnit.y);
   await expect.poll(()=>page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeUnitInfoBounds().unitId
@@ -1613,21 +1661,21 @@ test('native environment settings write common flags and speeds',async({page})=>
   const box=(await page.locator('#battle').boundingBox())!;
   const clickCanvas=async(x:number,y:number)=>{
     await page.mouse.click(
-      box.x+x*box.width/960,box.y+y*box.height/640
+      box.x+x*box.width/640,box.y+y*box.height/480
     );
   };
-  await clickCanvas(347,219);
-  await clickCanvas(567,352);
-  await clickCanvas(567,406);
-  await clickCanvas(492,451);
-  await clickCanvas(492,519);
+  await clickCanvas(187,139);
+  await clickCanvas(407,272);
+  await clickCanvas(407,326);
+  await clickCanvas(332,371);
+  await clickCanvas(332,439);
   expect(await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeSettingsState()
   )).toMatchObject({
     sound:false,music:true,movementSpeed:2,messageSpeed:0,
     dialoguePattern:3
   });
-  await clickCanvas(411,495);
+  await clickCanvas(251,415);
   await expect(page.locator('#settings-dialog')).toBeHidden();
   expect(await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeSettingsState()
@@ -1731,7 +1779,7 @@ test('attack reuses the native actor-target camera without bouncing',async({page
     port.renderer.showDamageText=originalDamage;
     return {focus,positions};
   });
-  expect(result.focus).toEqual({x:0,y:4*0x30});
+  expect(result.focus).toEqual({x:3*0x30,y:6*0x30});
   expect(result.positions.length).toBeGreaterThan(0);
   expect(new Set(result.positions.map(({x,y})=>`${x},${y}`)))
     .toEqual(new Set([`${result.focus.x},${result.focus.y}`]));
@@ -2360,8 +2408,8 @@ test('browser save and load rewrite native S actors and round-trip E codec',asyn
   const canvasBox=(await page.locator('#battle').boundingBox())!;
   const clickCanvas=async(x:number,y:number)=>{
     await page.mouse.click(
-      canvasBox.x+x*canvasBox.width/960,
-      canvasBox.y+y*canvasBox.height/640
+      canvasBox.x+x*canvasBox.width/640,
+      canvasBox.y+y*canvasBox.height/480
     );
   };
   let confirmBounds=await page.evaluate(

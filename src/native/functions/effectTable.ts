@@ -1,6 +1,7 @@
 import effectTable from '../../../data/rules/native-effect-table.json';
 import effectRuntime from '../../../data/mappings/effects-runtime.json';
 import {defineNativeFunction} from '../registry';
+import {nativeBattleByte0f} from './recordFields';
 
 export interface NativeEffectRecord {
   effectId:number;
@@ -13,6 +14,41 @@ export interface NativeEffectRecord {
 
 export interface NativeEffectBytesRecord {
   bytes:Uint8Array;
+}
+
+/**
+ * Strings referenced by the native strategy-list effect column at table
+ * 0x48BD40. The indexed byte is read by original 0x43E320 from definition
+ * offset +0x0F.
+ */
+export const NATIVE_STRATEGY_EFFECT_LABELS=[
+  '\u653b\u51fb(\u706b)','\u653b\u51fb(\u6c34)',
+  '\u653b\u51fb(\u5730)','\u653b\u51fb(\u98ce)',
+  '\u653b\u51fb','\u5438\u6536HP','\u5438\u6536MP',
+  '\u80fd\u529b\u4e0b\u964d','\u9632\u5fa1\u4e0b\u964d',
+  '\u654f\u6377\u4e0b\u964d','\u58eb\u6c14\u4e0b\u964d',
+  '\u80fd\u529b\u4e0a\u5347','\u9632\u5fa1\u4e0a\u5347',
+  '\u654f\u6377\u4e0a\u5347','\u58eb\u6c14\u4e0a\u5347',
+  '\u6df7\u4e71','\u4e2d\u6bd2','\u9ebb\u75f9','\u7981\u5492',
+  '\u6062\u590dHP','\u6062\u590dMP','\u6062\u590d\u72b6\u6001',
+  '\u518d\u6b21\u884c\u52a8','\u6c14\u5019\u53d8\u5316',
+  '\u8c1c','\u56db\u795e','\u5168\u90e8\u4e0a\u5347',
+  '\u79fb\u52a8\u4e0a\u5347'
+] as const;
+
+/** Strategy SysListView columns installed by original 0x4654E1. */
+export const NATIVE_STRATEGY_COLUMN_LABELS=[
+  '\u7b56\u7565\u540d',
+  '\u6548\u679c',
+  'MP'
+] as const;
+
+/** Original 0x43E320 strategy-definition effect byte. */
+export const nativeStrategyEffectType=nativeBattleByte0f;
+
+/** Original 0x48BD40 effect-label lookup used by strategy-list column 1. */
+export function nativeStrategyEffectLabel(effectType:number):string{
+  return NATIVE_STRATEGY_EFFECT_LABELS[effectType&255]??'';
 }
 
 /** Original 0x40DDAF 70-byte DATA effect record loader. */

@@ -1,6 +1,11 @@
 # Native battle shell UI
 
-The default Web presentation now uses one 4:3 battle surface. The non-native
+The default Web presentation now uses the native `640x480` client surface. The
+battlefield is clipped to the recovered `(0,56,624,384)` viewport from
+`0x451AB5`; it is no longer stretched to `960x640`. The logical canvas grows
+when an original modal is wider or taller than the battle client, matching the
+native window behavior (`792x480` roster, `654x480` item overview,
+`804x521` terrain overview and `816x615` party setup). The non-native
 inspector, scenario selectors and HTML command buttons are hidden unless the
 page is opened with `?chrome=1` for debugging.
 
@@ -61,7 +66,9 @@ normal presentation path.
 
 The strategy list uses the resource-`282` header controls directly: control
 `1002` receives the selected unit name, `1485` is the MP label, and `1380` is
-the right-aligned MP value. Its list content uses the native 18-pixel row
+the right-aligned MP value. `0x4654E1` installs the original `策略名`, `效果`
+and `MP` columns; `0x4655E5` formats the effect column through `0x43E320` and
+the `0x48BD40` label table. Its list content uses the native 18-pixel row
 advance and the `2,24,318,300` ListView rectangle. Item rows use the same
 native row advance inside `242`'s `0,4,336,300` list.
 

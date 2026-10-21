@@ -1,10 +1,20 @@
 import {describe,expect,it} from 'vitest';
 import {
+  NATIVE_STRATEGY_COLUMN_LABELS,
   nativeEffectDefinition,nativeEffectRecord,nativeLearnedEffects,
-  nativeLearnedStrategies
+  nativeLearnedStrategies,nativeStrategyEffectLabel,nativeStrategyEffectType
 } from '../../src/native/functions/effectTable';
 
 describe('native effect table',()=>{
+  it('uses the native strategy-list columns and effect labels',()=>{
+    expect(NATIVE_STRATEGY_COLUMN_LABELS)
+      .toEqual(['策略名','效果','MP']);
+    const strategy=nativeLearnedStrategies(0,1)[0]!;
+    const effectType=nativeStrategyEffectType(strategy.definition);
+    expect(effectType).toBe(3);
+    expect(nativeStrategyEffectLabel(effectType)).toBe('攻击(风)');
+  });
+
   it('retains every runtime effect geometry, relation and cost field',()=>{
     expect(nativeEffectRecord(0)).toMatchObject({
       effectId:0,relation:0,targetShape:13,effectShape:0,cost:6

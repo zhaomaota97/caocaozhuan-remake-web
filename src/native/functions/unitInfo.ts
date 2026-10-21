@@ -16,6 +16,35 @@ const classLabels=new Map<number,string>(
   ])
 );
 
+export const NATIVE_UNIT_INFO_TAB_LABELS=[
+  '\u80fd\u529b',
+  '\u88c5\u5907',
+  '\u7b56\u7565',
+  '\u6b66\u5c06\u5217\u4f20',
+  '\u90e8\u961f\u7279\u6027'
+] as const;
+
+/** Child dialog resources installed by original 0x478F7B. */
+export const NATIVE_UNIT_INFO_PAGE_RESOURCES=[178,179,200,205,284] as const;
+
+/** Original 0x4790DA page selection; -1 maps to page zero. */
+export const nativeUnitInfoPageResource=defineNativeFunction(
+  {
+    address:'0x004790DA',
+    name:'FUN_004790da',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/004790da.c'
+  },
+  (index:number):number=>{
+    const page=index===-1?0:index;
+    const resource=NATIVE_UNIT_INFO_PAGE_RESOURCES[page];
+    if(resource===undefined){
+      throw new RangeError(`Native unit-information page ${index} is out of range`);
+    }
+    return resource;
+  }
+);
+
 export function nativeUnitClassLabel(classId:number):string{
   return classLabels.get(classId&255)??'';
 }

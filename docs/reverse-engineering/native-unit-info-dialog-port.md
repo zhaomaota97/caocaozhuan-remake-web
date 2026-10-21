@@ -12,13 +12,20 @@ actor records:
 - portrait index: `0x4075A7`;
 - affiliation code: actor byte `+0x05`, normalized to zero outside `0..3`.
 
-The browser modal displays these native values alongside the already migrated
-HP/MP, five combat attributes, coordinates and three equipments slots. The
-portrait is rendered from the captured 64x80 `FACE.E5` bank. The active palette
-follows the battle scene path `0x44D092`: `SPALET.e5` entry `state.mapId`,
-falling back to the captured `PMPALET.e5` entry 0 only when that entry is
-unavailable.
+The browser modal now paints the controls from dialog resource `166` and child
+pages `178/179/200/205/284` rather than using free-form panels. The five tabs
+come from `0x478F7B`; `0x4790DA` selects the matching child dialog. Group boxes,
+labels, edit/static rectangles and buttons use the measured dialog bases from
+the executable. Multi-line tab placement follows the native
+`TCS_MULTILINE|TCS_OWNERDRAWFIXED` style.
 
-Opening and closing are host behavior. The native dialog control geometry and
-font rasterization are not claimed to be pixel-identical yet. Transient
-palette changes driven by separate story/menu controllers remain open.
+The filled values include the native name, affiliation label, class, level,
+experience, HP/MP, money, portrait, strategy list and equipment/ability pages.
+The portrait is rendered from the captured 64x80 `FACE.E5` bank. The active
+palette follows the battle scene path `0x44D092`: `SPALET.e5` entry
+`state.mapId`, falling back to the captured `PMPALET.e5` entry 0 only when that
+entry is unavailable.
+
+Opening and closing remain host behavior. Exact GDI stock-control metrics and
+the dynamic status/equipment-effect text controllers remain explicit
+boundaries; they are not replaced with invented strings.

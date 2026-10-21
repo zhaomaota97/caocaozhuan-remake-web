@@ -28,6 +28,9 @@ import {
   type NativeSaveHeaderManifest,type NativeSaveHeaderValues
 } from '../native/save/header';
 import {nativeSaveListDescription} from '../native/save/list';
+import {
+  nativeStrategyEffectLabel,nativeStrategyEffectType
+} from '../native/functions/effectTable';
 import {loadS00State,type S00UnitView} from '../native/state/s00';
 import {loadNativeScenarioState} from '../native/state/scenario';
 import {S00Session} from './session';
@@ -281,7 +284,6 @@ const updatePartySetup=()=>{
   const excluded=setup.excluded.filter(id=>id!==0&&id!==0xffff);
   meta.textContent=`上限 ${setup.limit}${excluded.length?` · 排除 ${excluded.join(', ')}`:''}`;
   partySetupSlots.append(meta);
-  positionCanvasModal(partySetupPanel,816,615);
   const roster=Array.from({length:512},(_,identity)=>{
     const address=0x004a1b68+identity*0x48;
     if(state.memory.readU8(address+0x2a)!==0)return undefined;
@@ -312,6 +314,7 @@ const updatePartySetup=()=>{
     onConfirm:()=>session?.confirmPartySetup(),
     onCancel:()=>session?.cancelPartySetup()
   });
+  positionCanvasModal(partySetupPanel,816,615);
 };
 
 const nativeHudPhaseNames={
@@ -595,7 +598,9 @@ const showUnitInfo=(unit:S00UnitView,preserveTab=false)=>{
     mp:unit.mp,maxMp:unit.maxMp,attack:unit.attack,defense:unit.defense,
     agility:unit.agility,luck:unit.luck,spirit:unit.spirit,
     move:classMovement.find(row=>row.id===unit.classId)?.baseMove??0,
+    money:session?.money??0,
     actorSlot:snapshot.actorSlot,affiliation:snapshot.affiliation,
+    statusFlags:unit.statusFlags,actorFlags:unit.actorFlags,
     unitId:snapshot.unitId,x:unit.x,y:unit.y,
     equipment:unit.equipmentSlots.map(slot=>({
       name:itemCategories.find(row=>row.id===slot.itemId)?.name??'无',
@@ -719,6 +724,9 @@ const refreshStrategyMenu=()=>{
   const strategies=session.availableStrategies();
   const rows=strategies.map(strategy=>({
     name:strategy.name,
+    effectText:nativeStrategyEffectLabel(
+      nativeStrategyEffectType(strategy.definition)
+    ),
     cost:strategy.cost,
     supported:session!.strategyEffectSupported(strategy.effectId)
   }));
