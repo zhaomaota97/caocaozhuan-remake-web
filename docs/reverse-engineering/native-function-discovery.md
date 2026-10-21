@@ -39,6 +39,15 @@ the intervening bytes according to Rizin. The index therefore applies a
 documented body correction to 1581 bytes, ending at `0x44e706`, without adding
 a new function count.
 
+The same instruction-boundary check corrected three additional truncated
+bodies:
+
+| Function | Ghidra bytes | Corrected bytes | Evidence |
+|---|---:|---:|---|
+| `0x42b95e` | 199 | 203 | `0x42b9cb -> 0x42ba27` reaches the final `pop ebp; ret` |
+| `0x480de0` | 124 | 129 | `0x480e03 -> 0x480e5c` reaches the common epilogue |
+| `0x4817e0` | 372 | 416 | `0x481973 -> 0x481966` reaches the loop before `0x481980` |
+
 ## Remaining limit
 
 The executable-region audit is a conservative screen, not proof that the

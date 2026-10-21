@@ -17,29 +17,29 @@
   },
   "codeCoverage": {
     "fileBackedBytes": 544256,
-    "coveredBytes": 528453,
-    "unassignedBytes": 15803,
-    "coveragePercent": 97.0964,
-    "gapCount": 765,
-    "nonFillGapCount": 302,
+    "coveredBytes": 528506,
+    "unassignedBytes": 15750,
+    "coveragePercent": 97.1061,
+    "gapCount": 763,
+    "nonFillGapCount": 299,
     "classifications": {
-      "code-candidate": 184,
-      "fill": 463,
+      "code-candidate": 181,
+      "fill": 464,
       "pointer-table": 88,
       "unknown": 30
     },
-    "candidateAddressCount": 266
+    "candidateAddressCount": 262
   },
   "sections": [
     {
       "name": ".text",
       "virtualAddress": "0x00401000",
       "fileBackedBytes": 544256,
-      "coveredBytes": 528453,
-      "unassignedBytes": 15803,
-      "coveragePercent": 97.0964,
-      "assignedRanges": 765,
-      "unassignedRanges": 765
+      "coveredBytes": 528506,
+      "unassignedBytes": 15750,
+      "coveragePercent": 97.1061,
+      "assignedRanges": 763,
+      "unassignedRanges": 763
     }
   ],
   "gaps": [
@@ -6435,38 +6435,6 @@
       "prologueCandidates": [],
       "pointerTargets": [],
       "directTargets": []
-    },
-    {
-      "section": ".text",
-      "address": "0x0042ba25",
-      "endAddress": "0x0042ba29",
-      "bytes": 4,
-      "fill": false,
-      "classification": "code-candidate",
-      "preview": "00 00 5d c3",
-      "previousFunction": {
-        "address": "0x0042b95e",
-        "name": "FUN_0042b95e",
-        "distance": 0
-      },
-      "nextFunction": {
-        "address": "0x0042ba29",
-        "name": "FUN_0042ba29",
-        "distance": 0
-      },
-      "prologueCandidates": [],
-      "pointerTargets": [],
-      "directTargets": [
-        {
-          "address": "0x0042ba27",
-          "xrefs": [
-            {
-              "address": "0x0042b9cb",
-              "kind": "short jump"
-            }
-          ]
-        }
-      ]
     },
     {
       "section": ".text",
@@ -13192,12 +13160,12 @@
     },
     {
       "section": ".text",
-      "address": "0x00480e5c",
+      "address": "0x00480e61",
       "endAddress": "0x00480e70",
-      "bytes": 20,
-      "fill": false,
-      "classification": "code-candidate",
-      "preview": "5f 5e 5b 5d c3 cc cc cc cc cc cc cc cc cc cc cc",
+      "bytes": 15,
+      "fill": true,
+      "classification": "fill",
+      "preview": "cc cc cc cc cc cc cc cc cc cc cc cc cc cc cc",
       "previousFunction": {
         "address": "0x00480de0",
         "name": "FUN_00480de0",
@@ -13210,26 +13178,7 @@
       },
       "prologueCandidates": [],
       "pointerTargets": [],
-      "directTargets": [
-        {
-          "address": "0x00480e5c",
-          "xrefs": [
-            {
-              "address": "0x00480e03",
-              "kind": "short jump"
-            }
-          ]
-        },
-        {
-          "address": "0x00480e5f",
-          "xrefs": [
-            {
-              "address": "0x00480e39",
-              "kind": "short conditional jump"
-            }
-          ]
-        }
-      ]
+      "directTargets": []
     },
     {
       "section": ".text",
@@ -13820,38 +13769,6 @@
       "prologueCandidates": [],
       "pointerTargets": [],
       "directTargets": []
-    },
-    {
-      "section": ".text",
-      "address": "0x00481954",
-      "endAddress": "0x00481980",
-      "bytes": 44,
-      "fill": false,
-      "classification": "code-candidate",
-      "preview": "ff 8b 4d f0 64 89 0d 00 00 00 00 5f 5e 5b 8b e5",
-      "previousFunction": {
-        "address": "0x004817e0",
-        "name": "entry",
-        "distance": 0
-      },
-      "nextFunction": {
-        "address": "0x00481980",
-        "name": "__amsg_exit",
-        "distance": 0
-      },
-      "prologueCandidates": [],
-      "pointerTargets": [],
-      "directTargets": [
-        {
-          "address": "0x00481966",
-          "xrefs": [
-            {
-              "address": "0x004818a2",
-              "kind": "conditional jump"
-            }
-          ]
-        }
-      ]
     },
     {
       "section": ".text",

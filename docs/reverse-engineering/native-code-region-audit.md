@@ -7,18 +7,18 @@ they are not yet claimed as native functions.
 - Target SHA-256: `199b1b67cf966ead46c49b430b9aab84bdc7d4f0e8dfa8e0ebeec5da280b01e0`
 - Ghidra functions: 2749
 - File-backed executable bytes: 544256
-- Bytes assigned to Ghidra functions: 528453
-- Unassigned bytes: 15803
-- Ledger coverage: 97.0964%
-- Unassigned ranges: 765 (302 contain non-fill bytes)
-- Classifications: code-candidate=184, fill=463, pointer-table=88, unknown=30
-- Distinct entry candidates in code-candidate gaps: 266
+- Bytes assigned to Ghidra functions: 528506
+- Unassigned bytes: 15750
+- Ledger coverage: 97.1061%
+- Unassigned ranges: 763 (299 contain non-fill bytes)
+- Classifications: code-candidate=181, fill=464, pointer-table=88, unknown=30
+- Distinct entry candidates in code-candidate gaps: 262
 
 ## Sections
 
 | Section | Start | File-backed bytes | Covered | Unassigned | Coverage |
 |---|---:|---:|---:|---:|---:|
-| .text | 0x00401000 | 544256 | 528453 | 15803 | 97.0964% |
+| .text | 0x00401000 | 544256 | 528506 | 15750 | 97.1061% |
 
 ## Code-candidate gaps
 
@@ -37,7 +37,6 @@ they are not yet claimed as native functions.
 | 0x00421796 | 105 | `2f 16 42 00 35 16 42 00 3b 16 42 00 41 16 42 00` | 0 | 1 | 1 | FUN_004214bf +0 |
 | 0x00421e70 | 148 | `5b 1d 42 00 79 1d 42 00 73 1d 42 00 61 1d 42 00` | 0 | 0 | 1 | FUN_00421ce5 +0 |
 | 0x00422dc8 | 325 | `8b 29 42 00 be 26 42 00 e2 26 42 00 06 27 42 00` | 0 | 2 | 0 | FUN_004224a8 +0 |
-| 0x0042ba25 | 4 | `00 00 5d c3` | 0 | 1 | 0 | FUN_0042b95e +0 |
 | 0x0042caf4 | 121 | `e4 c9 42 00 08 ca 42 00 08 ca 42 00 4b ca 42 00` | 0 | 0 | 1 | FUN_0042c8b0 +0 |
 | 0x0043a148 | 172 | `cc 97 43 00 cc 97 43 00 cc 97 43 00 27 9d 43 00` | 0 | 0 | 2 | FUN_004395ae +0 |
 | 0x0043bb6b | 224 | `14 ba 43 00 19 ba 43 00 67 ba 43 00 7e ba 43 00` | 0 | 0 | 1 | FUN_0043b73f +0 |
@@ -58,13 +57,11 @@ they are not yet claimed as native functions.
 | 0x00480620 | 24 | `e9 00 00 00 00 c3 e9 00 00 00 00 c3 e9 00 00 00` | 4 | 0 | 4 | FUN_0048061d +0 |
 | 0x004807df | 17 | `e9 00 00 00 00 c7 05 00 cc 4b 00 54 77 48 00 c3` | 1 | 0 | 1 | FUN_00480788 +0 |
 | 0x00480a88 | 168 | `89 44 8f 1c 8b 44 8e 18 89 44 8f 18 8b 44 8e 14` | 0 | 0 | 11 | FUN_004807f0 +0 |
-| 0x00480e5c | 20 | `5f 5e 5b 5d c3 cc cc cc cc cc cc cc cc cc cc cc` | 0 | 2 | 0 | FUN_00480de0 +0 |
 | 0x00480f10 | 34 | `8b 4c 24 04 f7 41 04 06 00 00 00 b8 01 00 00 00` | 0 | 1 | 0 | __global_unwind2 +0 |
 | 0x00481115 | 75 | `90 90 90 90 90 90 90 90 90 90 90 68 80 00 00 00` | 0 | 0 | 1 | FUN_00481100 +0 |
 | 0x004814af | 9 | `8b 5d 0c 8b 7d 08 8b 75 e4` | 0 | 0 | 1 | FUN_00481440 +0 |
 | 0x00481553 | 6 | `8b 7d 0c 8b 75 08` | 0 | 0 | 1 | FUN_004814e0 +0 |
 | 0x00481740 | 16 | `6a 19 e8 39 02 00 00 83 c4 04 c3 90 90 90 90 90` | 0 | 3 | 1 | FUN_00481720 +0 |
-| 0x00481954 | 44 | `ff 8b 4d f0 64 89 0d 00 00 00 00 5f 5e 5b 8b e5` | 0 | 1 | 0 | entry +0 |
 | 0x004819a6 | 10 | `83 c4 04 c3 90 90 90 90 90 90` | 0 | 1 | 0 | __amsg_exit +0 |
 | 0x00481c78 | 168 | `89 44 8f 1c 8b 44 8e 18 89 44 8f 18 8b 44 8e 14` | 0 | 1 | 11 | FUN_004819e0 +0 |
 | 0x004821fa | 54 | `ff ff ff 8b 7d 10 8b 5d 08 8b 75 e4 8b 57 08 8b` | 0 | 1 | 0 | FUN_00482170 +0 |
@@ -124,13 +121,16 @@ they are not yet claimed as native functions.
 | 0x004853cc | 10 | `b8 88 83 48 00 e9 6a b8 ff ff` | 1 | 0 | 0 | Unwind@004853c0 +0 |
 | 0x004853e2 | 14 | `b8 b0 83 48 00 e9 54 b8 ff ff cc cc cc cc` | 1 | 0 | 0 | Unwind@004853d6 +0 |
 | 0x004853f9 | 23 | `b8 d8 83 48 00 e9 3d b8 ff ff cc cc cc cc cc cc` | 1 | 0 | 0 | Unwind@004853f0 +0 |
+| 0x00485419 | 23 | `b8 00 84 48 00 e9 1d b8 ff ff cc cc cc cc cc cc` | 1 | 1 | 0 | Unwind@00485410 +0 |
+| 0x0048543c | 10 | `b8 28 84 48 00 e9 fa b7 ff ff` | 1 | 0 | 0 | Unwind@00485430 +0 |
+| 0x00485452 | 14 | `b8 50 84 48 00 e9 e4 b7 ff ff cc cc cc cc` | 1 | 0 | 1 | Unwind@00485446 +0 |
 
 ## Non-fill gaps by classification
 
 | Classification | Count |
 |---|---:|
-| code-candidate | 184 |
-| fill | 463 |
+| code-candidate | 181 |
+| fill | 464 |
 | pointer-table | 88 |
 | unknown | 30 |
 
