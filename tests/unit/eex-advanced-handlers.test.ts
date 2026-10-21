@@ -96,9 +96,14 @@ describe('advanced native EEX handlers',()=>{
     expect(nativeEexCharacterValueHandler(17,2,3)).toEqual({
       status:1,command:{unitId:17,field:2,value:3}
     });
-    expect(nativeEexCharacterValueAltHandler(17,2)).toEqual({
-      status:1,command:{unitId:17,field:2,value:0xffffffff}
-    });
+    const effectTable=Array.from({length:128},()=>({bytes:new Uint8Array(0x40)}));
+    effectTable[0].bytes[0x28]=0;effectTable[0].bytes[0x29]=0x80;
+    effectTable[0].bytes[0x3a]=0x11;effectTable[0].bytes[0x3b]=0x10;
+    let commits=0;
+    expect(nativeEexCharacterValueAltHandler(
+      17,2,effectTable,new Uint8Array(19*9),()=>{commits++;}
+    )).toEqual({status:1,dispatchResult:0});
+    expect(commits).toBe(1);
     expect(nativeEexCharacterByteHandler(17,0x123)).toEqual({
       status:1,unitId:17,value:0x23
     });

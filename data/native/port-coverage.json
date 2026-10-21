@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 575,
+  "portedCount": 578,
   "entries": [
     {
       "address": "0x00403340",
@@ -1536,6 +1536,21 @@
       "address": "0x004284bc",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_004284bc"
+    },
+    {
+      "address": "0x0042896a",
+      "file": "src/native/functions/effectDispatch.ts",
+      "name": "FUN_0042896a"
+    },
+    {
+      "address": "0x00428b05",
+      "file": "src/native/functions/effectDispatch.ts",
+      "name": "FUN_00428b05"
+    },
+    {
+      "address": "0x00428b87",
+      "file": "src/native/functions/effectDispatch.ts",
+      "name": "FUN_00428b87"
     },
     {
       "address": "0x0042a4b0",

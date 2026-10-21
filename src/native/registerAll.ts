@@ -8,6 +8,7 @@ import './functions/camera';
 import './functions/clock';
 import './functions/combat';
 import './functions/costs';
+import './functions/effectDispatch';
 import './functions/effects';
 import './functions/equipment';
 import './functions/facing';

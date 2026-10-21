@@ -1,4 +1,6 @@
 import {defineNativeFunction} from '../registry';
+import {nativeDispatchEffect,NATIVE_EFFECT_RECORD_COUNT} from '../functions/effectDispatch';
+import type {NativeRecord} from '../functions/recordFields';
 
 /** Original 0x4121ED opcode 34 UI parameter write. */
 export const nativeEexUiParameterHandler=defineNativeFunction(
@@ -314,14 +316,33 @@ export const nativeEexCharacterValueHandler=defineNativeFunction(
   }
 );
 
-/** Original 0x413567 opcode 52 character flag command with -1 value. */
+/** Original 0x413567 opcode 52 keyed record dispatch with third argument -1. */
 export const nativeEexCharacterValueAltHandler=defineNativeFunction(
   {address:'0x00413567',name:'FUN_00413567',evidence:'docs/native-main/pseudocode/00413567.c'},
-  (unitId:number,field:number):{
-    status:1|5;command?:{unitId:number;field:number;value:number}
+  (
+    keyValue:number,
+    secondValue:number,
+    table:NativeRecord[],
+    resourceDefinitions:Uint8Array,
+    commit:()=>void
+  ):{
+    status:1|5;dispatchResult?:number
   }=>{
-    if((unitId&0xffff)===0x8000||(field&0xffff)===0x8000)return {status:5};
-    return {status:1,command:{unitId:unitId&0xffff,field:field&0xffff,value:0xffffffff}};
+    if((keyValue&0xffff)===0x8000||(secondValue&0xffff)===0x8000)return {status:5};
+    if(table.length<NATIVE_EFFECT_RECORD_COUNT){
+      throw new RangeError('Native opcode 52 requires the complete 128-entry table');
+    }
+    return {
+      status:1,
+      dispatchResult:nativeDispatchEffect(
+        ((keyValue&0xffff)|0x1000)&0xffff,
+        (secondValue<<16)>>16,
+        -1,
+        table,
+        resourceDefinitions,
+        commit
+      )
+    };
   }
 );
 
