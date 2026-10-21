@@ -26,6 +26,7 @@ import './functions/indexSort';
 import './functions/items';
 import './functions/miscNativeFunctions';
 import './functions/menu';
+import './functions/menuDialog';
 import './functions/movement';
 import './functions/path';
 import './functions/palette';

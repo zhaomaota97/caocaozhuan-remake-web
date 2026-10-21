@@ -65,6 +65,11 @@ the right-aligned MP value. Its list content uses the native 18-pixel row
 advance and the `2,24,318,300` ListView rectangle. Item rows use the same
 native row advance inside `242`'s `0,4,336,300` list.
 
+The shared modal-menu controller is also ported: `0x46D098` resource dispatch,
+`0x46D0F8` window/controller binding, and `0x46D22E` initialization, cancel,
+notification, paint, owner-draw, reposition, refresh and base-dispatch order.
+`0x46EAFC/0x46EBA9` retain their strategy/item resource IDs `0x11A/0xF2`.
+
 The HUD static surfaces also use the captured classic Windows colors:
 `#f0f0f0` field background, `#808080`/`#ffffff` sunken edges, navy map text and
 dark-red header turn text. The map name and turn counter remain sourced from
