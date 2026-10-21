@@ -96,6 +96,16 @@ The information surfaces currently populate native control geometry with the
 available migrated data. Their original list sorting, tabs, scrolling and
 legend interactions remain separate UI-controller work.
 
+The roster overview now follows resource `186` and the original 11-column
+controller directly. `0x479C45` installs column types `0..10`; `0x479DA1`
+derives `No.`/`Lv`/`MAX`/`999/999` sample widths from ListView
+`LVM_GETSTRINGWIDTH` with the native 10/12-pixel padding; `0x47A64F` formats
+the unit name, class name, level, experience, HP, MP, attack, spirit, defense,
+agility and luck through the original `%u`, `%3u/%3u` and `MAX` branches.
+The header labels and alignments come from `0x486AB0..0x486B28` and the
+`0x47A3CC` column-format table. The browser again owns only the classic
+ListView/HDC drawing sink.
+
 ## Remaining UI boundaries
 
 - Superseded unit-information boundary:

@@ -36,6 +36,7 @@ import './functions/portraits';
 import './functions/recordFields';
 import './functions/recordLeaves';
 import './functions/rewards';
+import './functions/rosterOverview';
 import './functions/rng';
 import './functions/sound';
 import './functions/strategyController';

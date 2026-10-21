@@ -194,7 +194,26 @@ test('battle toolbar commands open their native information surfaces',async({pag
   expect(await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeConfirmState()
   )).toBeUndefined();
-  for(const [x,resource] of [[132,186],[295,345],[163,325],[194,335],[225,333]]){
+  await clickCommand(132);
+  const roster=await state();
+  expect(roster).toMatchObject({
+    templateId:186,
+    columns:[
+      '\u6b66\u5c06\u540d','\u90e8\u961f\u5c5e\u6027','Lv','Exp',
+      'HP','MP','\u653b\u51fb','\u7cbe\u795e',
+      '\u9632\u5fa1','\u7206\u53d1','\u58eb\u6c14'
+    ]
+  });
+  expect(roster.firstRosterRow).toMatchObject({
+    level:expect.any(Number),
+    hp:expect.any(Number),
+    maxHp:expect.any(Number),
+    attack:expect.any(Number)
+  });
+  await page.evaluate(
+    ()=>(window as any).nativePort.renderer.hideNativeToolbarDialog()
+  );
+  for(const [x,resource] of [[295,345],[163,325],[194,335],[225,333]]){
     await clickCommand(x);
     expect(await state()).toMatchObject({templateId:resource});
     await page.evaluate(

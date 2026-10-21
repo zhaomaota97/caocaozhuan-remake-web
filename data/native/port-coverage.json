@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 998,
+  "portedCount": 1000,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -4711,6 +4711,16 @@
       "address": "0x00477adc",
       "file": "src/native/script/additionalHandlers.ts",
       "name": "FUN_00477adc"
+    },
+    {
+      "address": "0x00479da1",
+      "file": "src/native/functions/rosterOverview.ts",
+      "name": "FUN_00479da1"
+    },
+    {
+      "address": "0x0047a64f",
+      "file": "src/native/functions/rosterOverview.ts",
+      "name": "FUN_0047a64f"
     },
     {
       "address": "0x0047b340",

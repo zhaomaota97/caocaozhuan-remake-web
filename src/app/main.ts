@@ -457,20 +457,26 @@ const focusNextUnexecutedUnit=()=>{
   });
 };
 const openNativeRosterOverview=()=>{
-  const rows=state.units
+  const rosterRows=state.units
     .filter(unit=>!unit.hidden)
     .sort((first,second)=>first.slot-second.slot)
-    .map(unit=>[
-      unit.name,String(unit.classId),String(unit.nativeLevel),
-      String(state.memory.readU8(0x004a1b68+unit.unitId*0x48+0x2d)),
-      `${unit.hp}/${unit.maxHp}`,
-      `${unit.mp}/${unit.maxMp}`,String(unit.attack),String(unit.spirit),
-      String(unit.defense),String(unit.agility),String(unit.luck)
-    ]);
+    .map(unit=>({
+      name:unit.name,
+      className:nativeClassNames.rows.find(
+        row=>row.classId===unit.classId
+      )?.name??String(unit.classId),
+      level:unit.nativeLevel,
+      experience:state.memory.readU8(
+        0x004a1b68+unit.unitId*0x48+0x2d
+      ),
+      hp:unit.hp,maxHp:unit.maxHp,mp:unit.mp,maxMp:unit.maxMp,
+      attack:unit.attack,spirit:unit.spirit,defense:unit.defense,
+      agility:unit.agility,luck:unit.luck
+    }));
   renderer.showNativeToolbarDialog({
     templateId:186,title:'部队情报一览',
     headers:['武将','兵种','Lv','Exp','HP','MP','攻击','精神','防御','爆发','士气'],
-    rows
+    rows:[],rosterRows
   });
 };
 const openNativeVictoryConditions=()=>{
