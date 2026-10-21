@@ -114,9 +114,6 @@ export interface EexEventHost {
   applyMapSceneCommand?(
     command:NonNullable<ReturnType<typeof nativeEexMapSceneHandler>['command']>
   ):boolean;
-  applyCharacterValueCommand?(
-    command:NonNullable<ReturnType<typeof nativeEexCharacterValueHandler>['command']>
-  ):boolean;
   effectDispatchTable?(key:number,second:number):{
     table:Parameters<typeof nativeEexCharacterValueAltHandler>[2];
     resourceDefinitions:Uint8Array;
@@ -518,12 +515,15 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
         break;
       }
       case 51:{
-        const values=command.parameters.map(parameter=>Number(parameter.value));
-        const result=nativeEexCharacterValueHandler(values[0],values[1],values[2]);
-        if(result.status===1&&result.command
-          &&!host.applyCharacterValueCommand?.(result.command)){
-          unsupported.push(command.opcode);
-        }
+        const unit=Number(command.parameters[0]?.value??0);
+        const field=Number(command.parameters[1]?.value??0);
+        const value=Number(command.parameters[2]?.value??0);
+        const context=host.effectDispatchTable?.(unit,field);
+        if(!context){unsupported.push(command.opcode);break;}
+        nativeEexCharacterValueHandler(
+          unit,field,value,
+          context.table,context.resourceDefinitions,context.commit
+        );
         break;
       }
       case 52:{
@@ -535,9 +535,7 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
           key,second,
           context.table,context.resourceDefinitions,context.commit
         );
-        if(result.status===1&&result.dispatchResult===0xffffffff){
-          unsupported.push(command.opcode);
-        }
+        if(result.status===5)unsupported.push(command.opcode);
         break;
       }
       case 53:{

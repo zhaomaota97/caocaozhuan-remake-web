@@ -1,4 +1,5 @@
 import {defineNativeFunction} from '../registry';
+import effectResources from '../../../data/rules/native-effect-resources.json';
 import {
   nativeCharacterWord28,nativeSetUiTerrainPointer,nativeUiSetWord1a,
   nativeUiSetWord2c,nativeUiSetWord2e,nativeUiWord3a,
@@ -6,6 +7,70 @@ import {
 } from './recordFields';
 
 export const NATIVE_EFFECT_RECORD_COUNT=0x80;
+export const NATIVE_EFFECT_RESOURCE_BASE=0x0048b920;
+
+/** Original 0x42AAF0: initialize one native effect-table record. */
+export const nativeInitializeEffectRecord=defineNativeFunction(
+  {
+    address:'0x0042AAF0',
+    name:'FUN_0042aaf0',
+    evidence:'docs/native-main/pseudocode/0042aaf0.c'
+  },
+  (record:NativeRecord):NativeRecord=>{
+    if(record.bytes.length<0x40)throw new RangeError('Native effect record is truncated');
+    const writeWord=(offset:number,value:number)=>{
+      record.bytes[offset]=value&255;
+      record.bytes[offset+1]=value>>>8;
+    };
+    const writeDword=(offset:number,value:number)=>{
+      for(let index=0;index<4;index++)record.bytes[offset+index]=value>>>(index*8);
+    };
+    writeDword(0x10,0);
+    writeWord(0x14,0);
+    writeWord(0x04,0);
+    writeWord(0x06,0);
+    writeWord(0x08,0);
+    writeWord(0x1e,0);
+    writeWord(0x20,0);
+    writeWord(0x22,0);
+    writeWord(0x24,0);
+    writeWord(0x26,0);
+    writeWord(0x1a,0);
+    writeWord(0x28,0);
+    writeWord(0x2a,0);
+    writeWord(0x2c,0);
+    for(let index=0;index<4;index++){
+      record.bytes[0x34+index]=(NATIVE_EFFECT_RESOURCE_BASE>>>(index*8))&255;
+    }
+    writeWord(0x2e,0);
+    writeWord(0x30,4);
+    writeWord(0x3c,0);
+    writeWord(0x3e,0);
+    writeWord(0x38,0);
+    writeWord(0x0a,3);
+    writeWord(0x0c,3);
+    writeWord(0x0e,1);
+    writeWord(0x00,0);
+    writeWord(0x02,0);
+    return record;
+  }
+);
+
+export function createNativeEffectTable():NativeRecord[]{
+  return Array.from({length:NATIVE_EFFECT_RECORD_COUNT},()=>{
+    const record={bytes:new Uint8Array(0x40)};
+    nativeInitializeEffectRecord(record);
+    return record;
+  });
+}
+
+export const NATIVE_EFFECT_RESOURCE_DEFINITIONS=Uint8Array.from(
+  effectResources.definitions.flatMap(hex=>
+    Array.from({length:hex.length/2},(_,index)=>
+      Number.parseInt(hex.slice(index*2,index*2+2),16)
+    )
+  )
+);
 
 /** Original 0x42896A: find a live key in the 128-entry effect table. */
 export const nativeResolveEffectIndex=defineNativeFunction(

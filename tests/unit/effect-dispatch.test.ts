@@ -1,7 +1,8 @@
 import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
 import {
-  nativeDispatchEffect,nativeResolveEffectIndex,NATIVE_EFFECT_RECORD_COUNT
+  createNativeEffectTable,nativeDispatchEffect,nativeResolveEffectIndex,
+  nativeInitializeEffectRecord,NATIVE_EFFECT_RECORD_COUNT
 } from '../../src/native/functions/effectDispatch';
 import type {NativeRecord} from '../../src/native/functions/recordFields';
 
@@ -57,6 +58,35 @@ function table():NativeRecord[]{
 }
 
 describe('native effect-table dispatch',()=>{
+  it('initializes the captured native effect records and resource table',()=>{
+    const records=createNativeEffectTable();
+    expect(records).toHaveLength(NATIVE_EFFECT_RECORD_COUNT);
+    for(const [index,record] of records.entries()){
+      expect(record.bytes).toHaveLength(0x40);
+      expect(word(record,0x28)).toBe(0);
+      expect(word(record,0x3a)).toBe(0);
+      expect(word(record,0x0a)).toBe(3);
+      expect(word(record,0x0c)).toBe(3);
+      expect(word(record,0x0e)).toBe(1);
+      expect(word(record,0x30)).toBe(4);
+      expect(pointer(record)).toBe(0x0048b920);
+      expect(nativeResolveEffectIndex(records,index|0x1000)).toBe(0xffff);
+    }
+  });
+
+  it('preserves native fields outside the 0x42AAF0 constructor writes',()=>{
+    const record={bytes:new Uint8Array(0x40).fill(0xaa)};
+    expect(nativeInitializeEffectRecord(record)).toBe(record);
+    expect(word(record,0x00)).toBe(0);
+    expect(word(record,0x0a)).toBe(3);
+    expect(word(record,0x0c)).toBe(3);
+    expect(word(record,0x0e)).toBe(1);
+    expect(word(record,0x30)).toBe(4);
+    expect(pointer(record)).toBe(0x0048b920);
+    expect(word(record,0x32)).toBe(0xaaaa);
+    expect(word(record,0x3a)).toBe(0xaaaa);
+  });
+
   it('matches all 2560 native lookup, reset, resource and commit rows',()=>{
     for(const row of validation.result.rows){
       const records=table();

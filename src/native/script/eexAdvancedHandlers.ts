@@ -307,12 +307,25 @@ export const nativeEexCharacterByteCompareHandler=defineNativeFunction(
 /** Original 0x4134C9 opcode 51 character flag+value command. */
 export const nativeEexCharacterValueHandler=defineNativeFunction(
   {address:'0x004134C9',name:'FUN_004134c9',evidence:'docs/native-main/pseudocode/004134c9.c'},
-  (unitId:number,field:number,value:number):{
-    status:1|5;command?:{unitId:number;field:number;value:number}
+  (
+    unitId:number,field:number,value:number,
+    table:NativeRecord[],resourceDefinitions:Uint8Array,commit:()=>void
+  ):{
+    status:1|5;dispatchResult?:number
   }=>{
     if((unitId&0xffff)===0x8000||(field&0xffff)===0x8000
       ||(value&0xffff)===0x8000)return {status:5};
-    return {status:1,command:{unitId:unitId&0xffff,field:field&0xffff,value:value&0xffff}};
+    return {
+      status:1,
+      dispatchResult:nativeDispatchEffect(
+        ((unitId&0xffff)|0x1000)&0xffff,
+        (field<<16)>>16,
+        (value<<16)>>16,
+        table,
+        resourceDefinitions,
+        commit
+      )
+    };
   }
 );
 

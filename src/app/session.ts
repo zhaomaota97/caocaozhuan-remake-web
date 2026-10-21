@@ -75,6 +75,9 @@ import {
   nativeActorSetMirror08,nativeClampActorHp,nativeClampActorMp,
   nativeConfigSetByte10b,nativeUnitSetFirstWord,type NativeRecord
 } from '../native/functions/recordFields';
+import {
+  createNativeEffectTable,NATIVE_EFFECT_RESOURCE_DEFINITIONS
+} from '../native/functions/effectDispatch';
 import {nativeEexConfigCompareHandler} from '../native/script/eexAdvancedHandlers';
 import {nativeEexCharacterStateCommand} from '../native/script/characterCommands';
 import {nativeClampAdd,nativeClampDifference} from '../native/script/scenarioConfigCommand';
@@ -145,6 +148,7 @@ export class S00Session {
   private battleScript?:Uint8Array;
   private preparedMcallIndex?:number;
   private nativeCommonRecord?:NativeCommonRecord;
+  private readonly nativeEffectTable=createNativeEffectTable();
 
   constructor(
     private readonly state:S00State,
@@ -978,6 +982,14 @@ export class S00Session {
         this.mapSceneCommands.push(command);
         return true;
       },
+      effectDispatchTable:()=>({
+        table:this.nativeEffectTable,
+        resourceDefinitions:NATIVE_EFFECT_RESOURCE_DEFINITIONS,
+        commit:()=>{
+          this.renderer.refresh();
+          this.onChange();
+        }
+      }),
       applyCharacterFlagCommand:(command)=>{
         nativeEexCharacterStateCommand(command.unitId,command.field,command.value,{
           call:(address,...args)=>{

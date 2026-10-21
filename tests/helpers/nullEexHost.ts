@@ -33,7 +33,6 @@ export function nullEexHost():EexEventHost{
     applyActorValueCommand:()=>true,
     applyActorTextCommand:()=>true,
     applyMapSceneCommand:()=>true,
-    applyCharacterValueCommand:()=>true,
     effectDispatchTable:(key)=>{
       const record={bytes:new Uint8Array(0x48)};
       new DataView(record.bytes.buffer).setUint16(0x28,0x8000,true);
