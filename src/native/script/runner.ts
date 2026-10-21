@@ -37,6 +37,12 @@ import {
   nativeEexScriptModeHandler,nativeEexSoundHandler,nativeEexTerrainHandler,
   nativeEexWaitHandler
 } from './eexCommandHandlers';
+import {
+  nativeEexBattleTextAltHandler,nativeEexClearPresentationHandler,
+  nativeEexConditionalTextHandler,nativeEexPositionedTextHandler,
+  nativeEexSceneModeRefreshHandler,nativeEexSceneRefreshHandler,
+  nativeEexScenarioTextHandler
+} from './eexExtendedHandlers';
 
 export interface EexEventHost {
   evaluate(condition:EexCommand):boolean;
@@ -238,12 +244,17 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
         break;
       }
       case 22:{
-        const text=command.parameters[0]?.value;
-        if(typeof text!=='number')await host.showMessage(decodeEexText(text));
+        const result=nativeEexPositionedTextHandler(command.parameters[0]?.value??0);
+        if(result.text)await host.showMessage(decodeEexText(result.text));
         break;
       }
       case 23:{
         const result=nativeEexAlternateTextHandler(command.parameters[0]?.value??0);
+        if(result.text)await host.showMessage(decodeEexText(result.text));
+        break;
+      }
+      case 24:{
+        const result=nativeEexBattleTextAltHandler(command.parameters[0]?.value??0);
         if(result.text)await host.showMessage(decodeEexText(result.text));
         break;
       }
@@ -252,7 +263,10 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
         if(result.ticks!==undefined)await host.wait(result.ticks);
         break;
       }
-      case 16:await host.beginBattleTransition();break;
+      case 16:
+        nativeEexSceneRefreshHandler();
+        await host.beginBattleTransition();
+        break;
       case 17:{
         const result=nativeEexModeNineHandler(Number(command.parameters[0]?.value??0));
         if(result.status===9){
@@ -274,8 +288,11 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
         break;
       }
       case 26:{
-        const text=command.parameters.find(parameter=>parameter.tag===5)?.value;
-        if(typeof text!=='number')await host.showMessage(new TextDecoder('gbk').decode(text));
+        const result=nativeEexConditionalTextHandler(
+          command.parameters.find(parameter=>parameter.tag===5)?.value??0,
+          host.evaluate({offset:command.offset,opcode:2,parameters:[]})
+        );
+        if(result.text)await host.showMessage(decodeEexText(result.text));
         break;
       }
       case 27:{
@@ -301,14 +318,19 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
         break;
       }
       case 25:{
-        const text=command.parameters[0]?.value;
-        if(typeof text!=='number'&&host.setScenarioText)host.setScenarioText(new TextDecoder('gbk').decode(text));
+        const result=nativeEexScenarioTextHandler(command.parameters[0]?.value??0);
+        if(result.text&&host.setScenarioText)host.setScenarioText(decodeEexText(result.text));
         else if(!host.setScenarioText)unsupported.push(command.opcode);
         break;
       }
       case 28:
+        nativeEexSceneModeRefreshHandler();
         if(host.fadeTransition)await host.fadeTransition();
         else unsupported.push(command.opcode);
+        break;
+      case 47:
+        nativeEexClearPresentationHandler();
+        host.flushPresentation?.();
         break;
       case 30:return {unsupported,completed:true,status:nativeEexControlTwoHandler()};
       case 32:{
