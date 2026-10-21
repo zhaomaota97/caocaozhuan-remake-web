@@ -1,69 +1,139 @@
 {
-  "source": "data/mappings/save-header-text.csv",
-  "textRange": [
-    5,
+  "source": "public/assets/native-extracted/runtime-game",
+  "headerRange": [
+    0,
     53
   ],
+  "textRanges": {
+    "title": [
+      5,
+      27
+    ],
+    "battleName": [
+      27,
+      53
+    ]
+  },
   "slots": [
     {
       "slot": 0,
       "file": "Sv00d.e5s",
+      "version": 5,
+      "level": 3,
+      "mode": 3,
+      "mapId": 0,
       "title": "",
-      "rawHex": ""
+      "battleName": "颍川之战",
+      "turn": 2,
+      "rawHex": "05 03 03 00 00 00 2a 28 29 28 29 29 28 26 25 25 24 23 25 25 26 27 27 26 26 25 26 f2 a3 b4 a8 d6 ae d5 bd 00 e2 2b 2c e6 e6 e3 e2 e2 d9 d7 e2 d7 d1 d9 10 27 00"
     },
     {
       "slot": 1,
       "file": "Sv01d.e5s",
+      "version": 5,
+      "level": 39,
+      "mode": 3,
+      "mapId": 41,
       "title": "刘备建立的国家",
-      "rawHex": "c1 f5 b1 b8 bd a8 c1 a2 b5 c4 b9 fa bc d2"
+      "battleName": "成都入侵战",
+      "turn": 1,
+      "rawHex": "05 27 03 29 29 c1 f5 b1 b8 bd a8 c1 a2 b5 c4 b9 fa bc d2 00 dc cf ce cf cf d7 cf b3 c9 b6 bc c8 eb c7 d6 d5 bd 00 d6 d8 d8 d8 e0 e0 e0 e0 d8 d6 e0 ce ed f2 01"
     },
     {
       "slot": 2,
       "file": "Sv02d.e5s",
+      "version": 5,
+      "level": 30,
+      "mode": 2,
+      "mapId": 53,
       "title": "夏侯渊的遗物",
-      "rawHex": "cf c4 ba ee d4 a8 b5 c4 d2 c5 ce ef"
+      "battleName": "汉中  曹操军主营",
+      "turn": 1,
+      "rawHex": "05 1e 02 24 35 cf c4 ba ee d4 a8 b5 c4 d2 c5 ce ef 00 ed ed ed ef f2 f0 11 da d2 ba ba d6 d0 20 20 b2 dc b2 d9 be fc d6 f7 d3 aa 00 f1 f1 ae e7 dd db 1c 0b 00"
     },
     {
       "slot": 3,
       "file": "Sv03d.e5s",
+      "version": 5,
+      "level": 30,
+      "mode": 4,
+      "mapId": 255,
       "title": "最后的水战",
-      "rawHex": "d7 ee ba f3 b5 c4 cb ae d5 bd"
+      "battleName": "濡须口之战",
+      "turn": 9,
+      "rawHex": "05 1e 04 2d ff d7 ee ba f3 b5 c4 cb ae d5 bd 00 eb e4 e0 e3 e0 db de de d9 c9 df e5 a6 d0 eb bf da d6 ae d5 bd 00 e3 e4 e9 e4 e4 e4 e0 e4 cb 85 ef 2e a2 6c 01"
     },
     {
       "slot": 4,
       "file": "Sv04d.e5s",
+      "version": 5,
+      "level": 30,
+      "mode": 4,
+      "mapId": 255,
       "title": "蜀的灭亡",
-      "rawHex": "ca f1 b5 c4 c3 f0 cd f6"
+      "battleName": "白帝城之战",
+      "turn": 1,
+      "rawHex": "05 1e 04 2b ff ca f1 b5 c4 c3 f0 cd f6 00 ca da d2 ce d0 ce cc cf cc ce da db da b0 d7 b5 db b3 c7 d6 ae d5 bd 00 dc 9a de e0 d9 85 d7 d7 d7 d0 d7 d7 ba 4f 01"
     },
     {
       "slot": 5,
       "file": "Sv05d.e5s",
+      "version": 5,
+      "level": 28,
+      "mode": 4,
+      "mapId": 255,
       "title": "守住汉中",
-      "rawHex": "ca d8 d7 a1 ba ba d6 d0"
+      "battleName": "定军山之战",
+      "turn": 1,
+      "rawHex": "05 1c 04 24 ff ca d8 d7 a1 ba ba d6 d0 00 d6 d8 db d8 d8 ce c7 c9 c7 cb ce c7 c7 b6 a8 be fc c9 bd d6 ae d5 bd 00 ca cf 95 1b d3 cb c7 ca cb cf ce 95 6f f7 00"
     },
     {
       "slot": 6,
       "file": "Sv06d.e5s",
+      "version": 5,
+      "level": 9,
+      "mode": 4,
+      "mapId": 255,
       "title": "",
-      "rawHex": ""
+      "battleName": "颍川之战",
+      "turn": 1,
+      "rawHex": "05 09 04 01 ff 00 d4 e6 d9 d7 d1 d4 d4 d1 d7 d7 d1 d0 d7 d9 d7 d4 d4 d7 d2 d1 d4 f2 a3 b4 a8 d6 ae d5 bd 00 ea ec ec e7 e8 e3 ea ea ec e7 e7 d7 d7 d9 40 06 00"
     },
     {
       "slot": 7,
       "file": "Sv07d.e5s",
+      "version": 5,
+      "level": 29,
+      "mode": 4,
+      "mapId": 255,
       "title": "最后的水战",
-      "rawHex": "d7 ee ba f3 b5 c4 cb ae d5 bd"
+      "battleName": "濡须口之战",
+      "turn": 5,
+      "rawHex": "05 1d 04 2d ff d7 ee ba f3 b5 c4 cb ae d5 bd 00 eb e4 e0 e3 e0 db de de d9 c9 df e5 a6 d0 eb bf da d6 ae d5 bd 00 e3 e4 e9 e4 e4 e4 e0 e4 cb 85 ef 2e 3f 4a 01"
     },
     {
       "slot": 8,
       "file": "Sv08d.e5s",
+      "version": 5,
+      "level": 28,
+      "mode": 3,
+      "mapId": 31,
       "title": "西凉锦马超",
-      "rawHex": "ce f7 c1 b9 bd f5 c2 ed b3 ac"
+      "battleName": "马超迎击战",
+      "turn": 2,
+      "rawHex": "05 1c 03 1f 1f ce f7 c1 b9 bd f5 c2 ed b3 ac 00 ff ff ff ff ff ff ff ff ff ff ff c2 ed b3 ac d3 ad bb f7 d5 bd 00 ff ff ff ff ff ff ff ff ff ff ff ff 13 b3 00"
     },
     {
       "slot": 9,
       "file": "Sv09d.e5s",
+      "version": 5,
+      "level": 10,
+      "mode": 2,
+      "mapId": 21,
       "title": "决战虎牢关",
-      "rawHex": "be f6 d5 bd bb a2 c0 ce b9 d8"
+      "battleName": "汜水关  曹操军主营",
+      "turn": 2,
+      "rawHex": "05 0a 02 02 15 be f6 d5 bd bb a2 c0 ce b9 d8 00 96 96 95 95 96 95 94 96 65 98 11 e3 e1 cb ae b9 d8 20 20 b2 dc b2 d9 be fc d6 f7 d3 aa 00 c1 c5 c1 c0 e4 0c 00"
     }
   ]
 }

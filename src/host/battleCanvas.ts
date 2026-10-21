@@ -56,6 +56,9 @@ import {
   type NativeConfirmDialogLayoutHost,
   type NativeConfirmDialogRect
 } from '../native/functions/confirmDialog';
+import {
+  nativePaintSaveListRow,type NativeSaveListHeader
+} from '../native/save/list';
 import {selectPortraitPalette} from './portraitPalette';
 import battleToolbar from '../../data/mappings/battle-toolbar.json';
 import nativeUiTemplates from '../../data/mappings/native-ui-templates.json';
@@ -228,6 +231,7 @@ interface NativeUnitInfoView {
 interface NativeSaveDialogRow {
   label:string;
   present:boolean;
+  header:NativeSaveListHeader;
 }
 
 interface NativeSettingsView {
@@ -2472,7 +2476,7 @@ export class BattleCanvas {
     c.save();
     c.translate(originX,originY);
     c.imageSmoothingEnabled=false;
-    c.fillStyle='#c2c2c2';
+    c.fillStyle='#c0c0c0';
     c.fillRect(0,0,windowWidth,windowHeight);
     c.fillStyle='#ffffff';
     c.fillRect(0,0,windowWidth,1);
@@ -2480,44 +2484,88 @@ export class BattleCanvas {
     c.fillStyle='#808080';
     c.fillRect(0,windowHeight-1,windowWidth,1);
     c.fillRect(windowWidth-1,0,1,windowHeight);
-    c.fillStyle='#000000';
+    c.fillStyle='#000080';
+    c.fillRect(3,3,windowWidth-6,Math.max(0,borderY-8));
+    c.fillStyle='#ffffff';
+    c.font=this.nativeDialogFont(template);
+    c.textAlign='left';
+    c.textBaseline='middle';
+    c.fillText(template.title??'',8,3+Math.trunc((borderY-8)/2));
+
+    c.fillStyle='#c0c0c0';
+    c.fillRect(borderX,borderY,clientWidth,clientHeight);
+    c.fillStyle='#808080';
     c.fillRect(borderX,borderY,clientWidth,1);
     c.fillRect(borderX,borderY,1,clientHeight);
     c.fillStyle='#ffffff';
-    c.fillRect(borderX,clientHeight-1,clientWidth,1);
-    c.fillRect(clientWidth-1,borderY,1,clientHeight);
+    c.fillRect(borderX,borderY+clientHeight-1,clientWidth,1);
+    c.fillRect(borderX+clientWidth-1,borderY,1,clientHeight);
+
     const prompt=controls.get(65535)?.text;
     if(typeof prompt==='string'){
-      this.drawNativeFontText(prompt,borderX+8,borderY+8,{maxWidth:458});
+      const dlu=controls.get(65535)?.rectDlu??[4,4,229,8];
+      const [baseX,baseY]=template.dialogBasePixels??[8,15];
+      const promptX=Math.round(dlu[0]*baseX/4);
+      const promptY=Math.round(dlu[1]*baseY/8);
+      const promptWidth=Math.round(dlu[2]*baseX/4);
+      const promptHeight=Math.round(dlu[3]*baseY/8);
+      this.drawNativeDialogText(
+        prompt,borderX+promptX,borderY+promptY,
+        promptWidth,promptHeight,template,'left'
+      );
     }
     const [listX,listY,listWidth,listHeight]=listRect;
     this.drawNativeSunkenPanel(
       borderX+listX,borderY+listY,listWidth,listHeight
     );
+    const innerLeft=borderX+listX+1;
+    const innerTop=borderY+listY+1;
+    const innerWidth=listWidth-2;
+    const innerHeight=listHeight-2;
+    const font=this.nativeDialogFont(template);
+    const columnWidths=[
+      this.measureNativeDialogText('No.99',template).width+12,
+      this.measureNativeDialogText('Lv.99',template).width+12,
+      0
+    ];
+    columnWidths[2]=innerWidth-columnWidths[0]!-columnWidths[1]!;
     const rowHeight=19;
     for(let index=0;index<Math.min(10,rows.length);index++){
-      const y=borderY+listY+index*rowHeight;
+      const y=innerTop+index*rowHeight;
       const selected=index===this.saveDialogSelected;
-      c.fillStyle=selected?'#000080':index%2===0?'#ffffff':'#f0f0f0';
-      c.fillRect(borderX+listX+1,y+1,listWidth-2,rowHeight-1);
+      c.fillStyle=selected?'#000080':'#ffffff';
+      c.fillRect(innerLeft,y,innerWidth,rowHeight);
       const color=selected?'#ffffff':'#000000';
-      this.drawNativeFontText(
-        `No. ${index+1}`,borderX+listX+7,y+10,{color}
-      );
-      this.drawNativeFontText(
-        rows[index]!.label,borderX+listX+64,y+10,
-        {color,maxWidth:listWidth-160}
-      );
-      this.drawNativeFontText(
-        rows[index]!.present?'\u5df2\u4fdd\u5b58':'\u7a7a',
-        borderX+listX+listWidth-7,y+10,{color,align:'right'}
-      );
+      nativePaintSaveListRow(index,rows[index]!.header,{
+        rowRect:()=>({
+          left:innerLeft,top:y,right:innerLeft+innerWidth,bottom:y+rowHeight
+        }),
+        beginRow:()=>{},
+        columnCount:()=>3,
+        columnState:()=>0,
+        columnWidth:column=>columnWidths[column]??0,
+        drawCell:(_column,text,rect,align)=>{
+          c.save();
+          c.beginPath();
+          c.rect(rect.left,rect.top,rect.right-rect.left,rect.bottom-rect.top);
+          c.clip();
+          c.font=font;
+          c.fillStyle=color;
+          c.textAlign=align==='right'?'right':align==='center'?'center':'left';
+          c.textBaseline='middle';
+          const textX=align==='right'?rect.right
+            :align==='center'?(rect.left+rect.right)/2:rect.left;
+          c.fillText(text,textX,rect.top+(rect.bottom-rect.top)/2);
+          c.restore();
+        }
+      });
     }
     const cancelLabel=controls.get(2)?.text;
     this.drawNativeDialogButton(
       borderX+cancelRect[0],borderY+cancelRect[1],
       cancelRect[2],cancelRect[3],
-      typeof cancelLabel==='string'?cancelLabel:'',true
+      typeof cancelLabel==='string'?cancelLabel:'',true,
+      undefined,font
     );
     c.restore();
   }

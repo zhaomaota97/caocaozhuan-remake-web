@@ -116,12 +116,19 @@ legend interactions remain separate UI-controller work.
   the record; confirm closes the surface.
 - Save/load dialogs use resources `337` and `338` with the native
   `474x261` client, `458x191` list and `100x26` cancel button. Slot labels now
-  decode the GBK title window at D-partition bytes `5..0x34`; current browser
-  saves take precedence, with captured native save headers as fallback.
+  use the native D/S header layout read by `0x41A518`: byte 1 is level, byte 2
+  selects the description form, byte 4 is the map id, D bytes `5..0x1A` are the
+  title, D bytes `0x1B..0x34` are the battle name, and S byte 2 is the turn.
+  Current browser saves take precedence, with captured native save headers as
+  fallback.
   `0x46EFDC` selects load resource `0x151` for mode 0 and save resource
   `0x152` for other modes, writing `0x100000D` to controller `+0x44`. Canvas
-  rows use the resource prompt, 19-pixel selection rows and native
-  saved/empty labels.
+  rows use the resource prompt and the native three-column ListView layout.
+  `0x41A995` formats `SV%02dD/E/S.E5S`; `0x41AA4D` paints `No.%2d`,
+  `Lv.%2d`/`--` and the description selected by `0x41A518`: mode 3 appends
+  `(第%2d回合)`, mode 4 appends `战斗结束`, and version zero uses
+  `未使用保存进度`. The previous Web-only title, alternating rows and
+  “已保存/空” cells have been removed.
 - Environment settings use the original `KANKYOU` template at `326x411`
   client, including native checkbox/radio positions and text.
 - Story dialogue is now rendered into the battle canvas at the recovered

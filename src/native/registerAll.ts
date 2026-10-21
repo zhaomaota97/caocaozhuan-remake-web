@@ -55,6 +55,7 @@ import './functions/windowSurfaceState';
 import './save/battleSave';
 import './save/characterTable';
 import './save/dialog';
+import './save/list';
 import './save/scenarioObject';
 import './script/additionalHandlers';
 import './script/actorMoveCommand';

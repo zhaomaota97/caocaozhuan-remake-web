@@ -2226,8 +2226,10 @@ test('browser save and load rewrite native S actors and round-trip E codec',asyn
   );
   expect(saveBounds).toMatchObject({width:492,height:308,rowCount:10});
   expect(saveBounds.labels.slice(0,4)).toEqual([
-    '\u8fdb\u5ea6 1','\u5218\u5907\u5efa\u7acb\u7684\u56fd\u5bb6',
-    '\u590f\u4faf\u6e0a\u7684\u9057\u7269','\u6700\u540e\u7684\u6c34\u6218'
+    ' - \u988d\u5ddd\u4e4b\u6218 - (\u7b2c 2\u56de\u5408)',
+    '\u5218\u5907\u5efa\u7acb\u7684\u56fd\u5bb6 - \u6210\u90fd\u5165\u4fb5\u6218 - (\u7b2c 1\u56de\u5408)',
+    '\u590f\u4faf\u6e0a\u7684\u9057\u7269  \u6c49\u4e2d  \u66f9\u64cd\u519b\u4e3b\u8425',
+    '\u6700\u540e\u7684\u6c34\u6218 - \u6fe1\u987b\u53e3\u4e4b\u6218 - \u6218\u6597\u7ed3\u675f'
   ]);
   await page.screenshot({path:'test-results/s00-save-dialog.png'});
   await expect(page.locator('#save-dialog-title')).toHaveText('保存进度');
@@ -2239,7 +2241,7 @@ test('browser save and load rewrite native S actors and round-trip E codec',asyn
     ()=>(window as any).nativePort.renderer.nativeConfirmState()
   )).toEqual({
     title:'\u4fdd\u5b58',
-    message:'\u8fdb\u5ea6No. 1: \u8fdb\u5ea6 1\uff0c\n\u53ef\u4ee5\u4fdd\u5b58\u5417\uff1f',
+    message:'\u8fdb\u5ea6No. 1:  - \u988d\u5ddd\u4e4b\u6218 - (\u7b2c 2\u56de\u5408)\uff0c\n\u53ef\u4ee5\u4fdd\u5b58\u5417\uff1f',
     resourceId:340
   });
   const canvasBox=(await page.locator('#battle').boundingBox())!;
@@ -2286,13 +2288,14 @@ test('browser save and load rewrite native S actors and round-trip E codec',asyn
   await page.locator('#load-battle').click();
   await expect(page.locator('#save-dialog-title')).toHaveText('读取进度');
   await page.locator('#save-slot-list button[data-save-slot="0"]').click();
-  expect(await page.evaluate(
+  const loadConfirm=await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeConfirmState()
-  )).toMatchObject({
+  );
+  expect(loadConfirm).toMatchObject({
     title:'\u8bfb\u53d6',
-    message:'\u8fdb\u5ea6No. 1: \u8fdb\u5ea6 1\uff0c\n\u53ef\u4ee5\u8bfb\u53d6\u5417\uff1f',
     resourceId:340
   });
+  expect(loadConfirm.message).toContain('\u988d\u5ddd\u4e4b\u6218');
   confirmBounds=await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeConfirmBounds()
   );

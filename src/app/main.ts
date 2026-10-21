@@ -22,9 +22,10 @@ import {
 import {nativeSaveListSelection} from '../native/save/dialog';
 import nativeSaveHeaders from '../../data/mappings/native-save-headers.json';
 import {
-  nativeSaveHeaderTitle,nativeSaveSlotTitle,
-  type NativeSaveHeaderManifest
+  nativeDecodeSaveHeader,nativeSaveSlotHeader,
+  type NativeSaveHeaderManifest,type NativeSaveHeaderValues
 } from '../native/save/header';
+import {nativeSaveListDescription} from '../native/save/list';
 import {loadS00State,type S00UnitView} from '../native/state/s00';
 import {loadNativeScenarioState} from '../native/state/scenario';
 import {S00Session} from './session';
@@ -786,18 +787,31 @@ const base64ToBytes=(text:string)=>{
   return bytes;
 };
 
-const nativeSaveSlotLabel=(slot:number):string=>{
+const nativeStoredSaveHeader=(
+  slot:number
+):NativeSaveHeaderValues|undefined=>{
   const stored=localStorage.getItem(saveSlotKey(slot));
-  if(stored){
-    try{
-      const bundle=JSON.parse(stored) as {d:string};
-      const title=nativeSaveHeaderTitle(
-        base64ToBytes(bundle.d),saveHeaderManifest.textRange
-      );
-      if(title)return title;
-    }catch{}
+  if(!stored)return undefined;
+  try{
+    const bundle=JSON.parse(stored) as {s:string;d:string};
+    return nativeDecodeSaveHeader(
+      base64ToBytes(bundle.d),
+      base64ToBytes(bundle.s),
+      saveHeaderManifest.textRanges
+    );
+  }catch{
+    return undefined;
   }
-  return nativeSaveSlotTitle(slot,saveHeaderManifest)||`\u8fdb\u5ea6 ${slot+1}`;
+};
+
+const nativeSaveHeaderForSlot=(
+  slot:number
+):NativeSaveHeaderValues|undefined=>
+  nativeStoredSaveHeader(slot)??nativeSaveSlotHeader(slot,saveHeaderManifest);
+
+const nativeSaveSlotLabel=(slot:number):string=>{
+  const header=nativeSaveHeaderForSlot(slot);
+  return header?nativeSaveListDescription(header):'';
 };
 
 const saveToSlot=async(slot:number)=>{
@@ -858,11 +872,16 @@ const loadFromSlot=async(slot:number)=>{
   updateStatus();
 };
 
-const nativeSaveRows=()=>Array.from({length:10},(_,index)=>({
-  label:nativeSaveSlotLabel(index),
-  present:Boolean(localStorage.getItem(saveSlotKey(index)))
-    ||nativeSaveSlotTitle(index,saveHeaderManifest)!==''
-}));
+const nativeSaveRows=()=>Array.from({length:10},(_,index)=>{
+  const header=nativeSaveHeaderForSlot(index);
+  return {
+    label:nativeSaveSlotLabel(index),
+    present:Boolean(header&&header.version!==0),
+    header:header??{
+      version:0,level:0,mode:0,mapId:0,title:'',battleName:'',turn:0,rawHex:''
+    }
+  };
+});
 
 const closeSaveDialogs=()=>{
   saveDialog.hidden=true;
