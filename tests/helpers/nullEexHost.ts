@@ -26,6 +26,8 @@ export function nullEexHost():EexEventHost{
     cleanupDefeatedActors:()=>{},clearBattleFlag10:()=>{},setScriptMode:()=>{},
     applyLevelGrowthCommand:()=>true,
     selectActor:()=>{},
+    applyUiParameter:()=>{},setActorStatusByUnitId:()=>{},
+    setConfigByte:()=>{},setConfigText:()=>{},
     duelCommand:async()=>{},
     setScriptFlag:()=>{},wait:async()=>{}
   };

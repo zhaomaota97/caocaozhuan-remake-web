@@ -93,6 +93,9 @@ export class S00Session {
   menuCursor?:{x:number;y:number};
   nativeBattleFlag10=false;
   scriptMode=0;
+  nativeUiParameter=0;
+  readonly configBytes=new Map<number,number>();
+  readonly configTexts=new Map<number,string>();
   scenarioText='';
   renderMode=0;
   readonly preexecutedSetupCommands:number[]=[];
@@ -712,6 +715,16 @@ export class S00Session {
         this.renderer.setSelection(unit,this.reach);
         this.onChange();
       },
+      applyUiParameter:(value)=>{this.nativeUiParameter=value;this.onChange();},
+      setActorStatusByUnitId:(unitId,status)=>{
+        const unit=this.unitByUnitId(unitId);
+        if(!unit)return;
+        this.state.memory.writeU8(0x004b2c50+unit.slot*0x24+0x0c,status);
+        this.renderer.refresh();
+        this.onChange();
+      },
+      setConfigByte:(index,value)=>{this.configBytes.set(index,value);this.onChange();},
+      setConfigText:(index,text)=>{this.configTexts.set(index,text);this.onChange();},
       flushPresentation:()=>this.renderer.refresh(),
       setMenuCursor:(x,y)=>{this.menuCursor={x,y};this.onChange();},
       cleanupDefeatedActors:()=>{
