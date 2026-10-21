@@ -312,6 +312,89 @@ export const nativeItemTypeLessTwo=defineNativeFunction(
   (type:number):boolean=>(type&255)<2
 );
 
+export const nativeIndexedResourceBase=defineNativeFunction(
+  {address:'0x0040B0E8',name:'FUN_0040b0e8',evidence:'docs/native-main/pseudocode/0040b0e8.c'},
+  (selector:number):number=>selector<4?0x1abc0:0xffffffff
+);
+export const nativeItemDefinitionPointer=defineNativeFunction(
+  {address:'0x0040BE92',name:'FUN_0040be92',evidence:'docs/native-main/pseudocode/0040be92.c'},
+  (index:number):number=>(index&255)<0x68?0x004a1140+(index&255)*0x19:0
+);
+export const nativeItemDefinitionIdentity=defineNativeFunction(
+  {address:'0x0040BEB8',name:'FUN_0040beb8',evidence:'docs/native-main/pseudocode/0040beb8.c'},
+  (index:number):number=>(index>>>0)<0x68?0x004a1140+(index>>>0)*0x19:0
+);
+export const nativeItemCategoryClass=defineNativeFunction(
+  {address:'0x0040C63A',name:'FUN_0040c63a',evidence:'docs/native-main/pseudocode/0040c63a.c'},
+  (category:number):number=>{
+    const value=category&255;
+    return value<0x12?value>>1:value<0x3f?9:10;
+  }
+);
+export const nativeItemDualFlag=defineNativeFunction(
+  {address:'0x0040C76E',name:'FUN_0040c76e',evidence:'docs/native-main/pseudocode/0040c76e.c'},
+  (type:number,category:number):boolean=>(type&255)<2&&((category&255)&1)===1
+);
+export const nativeActorBoundedByte05=defineNativeFunction(
+  {address:'0x0043FC1A',name:'FUN_0043fc1a',evidence:'docs/native-main/pseudocode/0043fc1a.c'},
+  (record:NativeIndexedRecord):number=>{
+    const value=read8(record,5);
+    return value<4?value:0;
+  }
+);
+export const nativeTwoBitCombination=defineNativeFunction(
+  {address:'0x00449B7B',name:'FUN_00449b7b',evidence:'docs/native-main/pseudocode/00449b7b.c'},
+  (value:number):number=>{
+    const bits=value&3;
+    return bits===0?0:bits===1?2:bits===2?1:3;
+  }
+);
+export const nativeMapCellInBounds=defineNativeFunction(
+  {address:'0x00435CD1',name:'FUN_00435cd1',evidence:'docs/native-main/pseudocode/00435cd1.c'},
+  (x:number,y:number,width:number,height:number):boolean=>
+    (x&255)<width&&(y&255)<height
+);
+export const nativeGridRowCoordinate=defineNativeFunction(
+  {address:'0x0045D37A',name:'FUN_0045d37a',evidence:'docs/native-main/pseudocode/0045d37a.c'},
+  (index:number):number=>Math.floor(index/7)*0x48+8
+);
+export const nativeGridColumnCoordinate=defineNativeFunction(
+  {address:'0x0045D350',name:'FUN_0045d350',evidence:'docs/native-main/pseudocode/0045d350.c'},
+  (index:number):number=>(index%7)*0x38+8
+);
+export const nativeGridRowCoordinateAlt=defineNativeFunction(
+  {address:'0x0045D3CC',name:'FUN_0045d3cc',evidence:'docs/native-main/pseudocode/0045d3cc.c'},
+  (index:number):number=>Math.floor(index/7)*0x48+8
+);
+export const nativeGridColumnCoordinateAlt=defineNativeFunction(
+  {address:'0x0045D3A2',name:'FUN_0045d3a2',evidence:'docs/native-main/pseudocode/0045d3a2.c'},
+  (index:number):number=>(index%7)*0x38+8
+);
+export const nativeAsciiDigit=defineNativeFunction(
+  {address:'0x0040FAC0',name:'FUN_0040fac0',evidence:'docs/native-main/pseudocode/0040fac0.c'},
+  (value:number):boolean=>(value&255)>=0x30&&(value&255)<=0x39
+);
+export const nativeTerrainGroupA=defineNativeFunction(
+  {address:'0x00420AB6',name:'FUN_00420ab6',evidence:'docs/native-main/pseudocode/00420ab6.c'},
+  (value:number):boolean=>[0,1,2,8,0x10,0x12,0x13,0x14,0x15,0x16,0x17,0x18]
+    .includes(value&255)
+);
+export const nativeTerrainGroupB=defineNativeFunction(
+  {address:'0x00420B42',name:'FUN_00420b42',evidence:'docs/native-main/pseudocode/00420b42.c'},
+  (value:number):boolean=>[0,1,3,4,7,8,9,10,0x0d].includes(value&255)
+);
+export const nativeEffectFamilyMask=defineNativeFunction(
+  {address:'0x00449BAC',name:'FUN_00449bac',evidence:'docs/native-main/pseudocode/00449bac.c'},
+  (effectId:number):boolean=>{
+    const id=effectId&255;
+    return id<=0x15||[0x21,0x22,0x23,0x24,0x26,0x40,0x41].includes(id);
+  }
+);
+export const nativeRecordPointer3d10=defineNativeFunction(
+  {address:'0x0041C370',name:'FUN_0041c370',evidence:'docs/native-main/pseudocode/0041c370.c'},
+  (pointer:number):number=>(pointer+0x3d10)|0
+);
+
 function nativeReadU32(record:NativeIndexedRecord,offset:number):number{
   if(offset+3>=record.bytes.length)throw new RangeError('Missing native dword');
   const bytes=record.bytes;

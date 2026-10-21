@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 465,
+  "portedCount": 482,
   "entries": [
     {
       "address": "0x00403360",
@@ -178,6 +178,11 @@
       "name": "FUN_0040a778"
     },
     {
+      "address": "0x0040b0e8",
+      "file": "src/native/functions/miscNativeFunctions.ts",
+      "name": "FUN_0040b0e8"
+    },
+    {
       "address": "0x0040b8b0",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0040b8b0"
@@ -198,6 +203,21 @@
       "name": "FUN_0040be40"
     },
     {
+      "address": "0x0040be92",
+      "file": "src/native/functions/miscNativeFunctions.ts",
+      "name": "FUN_0040be92"
+    },
+    {
+      "address": "0x0040beb8",
+      "file": "src/native/functions/miscNativeFunctions.ts",
+      "name": "FUN_0040beb8"
+    },
+    {
+      "address": "0x0040c63a",
+      "file": "src/native/functions/miscNativeFunctions.ts",
+      "name": "FUN_0040c63a"
+    },
+    {
       "address": "0x0040c674",
       "file": "src/native/functions/attributes.ts",
       "name": "FUN_0040c674"
@@ -211,6 +231,11 @@
       "address": "0x0040c74c",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0040c74c"
+    },
+    {
+      "address": "0x0040c76e",
+      "file": "src/native/functions/miscNativeFunctions.ts",
+      "name": "FUN_0040c76e"
     },
     {
       "address": "0x0040c7a9",
@@ -341,6 +366,11 @@
       "address": "0x0040ed8c",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0040ed8c"
+    },
+    {
+      "address": "0x0040fac0",
+      "file": "src/native/functions/miscNativeFunctions.ts",
+      "name": "FUN_0040fac0"
     },
     {
       "address": "0x0040fc3b",
@@ -1113,6 +1143,11 @@
       "name": "FUN_0041c330"
     },
     {
+      "address": "0x0041c370",
+      "file": "src/native/functions/miscNativeFunctions.ts",
+      "name": "FUN_0041c370"
+    },
+    {
       "address": "0x0041c390",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0041c390"
@@ -1248,9 +1283,19 @@
       "name": "FUN_0042097a"
     },
     {
+      "address": "0x00420ab6",
+      "file": "src/native/functions/miscNativeFunctions.ts",
+      "name": "FUN_00420ab6"
+    },
+    {
       "address": "0x00420b17",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_00420b17"
+    },
+    {
+      "address": "0x00420b42",
+      "file": "src/native/functions/miscNativeFunctions.ts",
+      "name": "FUN_00420b42"
     },
     {
       "address": "0x00420b98",
@@ -1603,6 +1648,11 @@
       "name": "FUN_00435b3e"
     },
     {
+      "address": "0x00435cd1",
+      "file": "src/native/functions/miscNativeFunctions.ts",
+      "name": "FUN_00435cd1"
+    },
+    {
       "address": "0x00435d06",
       "file": "src/native/functions/ai.ts",
       "name": "FUN_00435d06"
@@ -1763,6 +1813,11 @@
       "name": "FUN_0043f8be"
     },
     {
+      "address": "0x0043fc1a",
+      "file": "src/native/functions/miscNativeFunctions.ts",
+      "name": "FUN_0043fc1a"
+    },
+    {
       "address": "0x0043ff54",
       "file": "src/native/functions/ai.ts",
       "name": "FUN_0043ff54"
@@ -1826,6 +1881,16 @@
       "address": "0x00443180",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_00443180"
+    },
+    {
+      "address": "0x00449b7b",
+      "file": "src/native/functions/miscNativeFunctions.ts",
+      "name": "FUN_00449b7b"
+    },
+    {
+      "address": "0x00449bac",
+      "file": "src/native/functions/miscNativeFunctions.ts",
+      "name": "FUN_00449bac"
     },
     {
       "address": "0x00449c36",
@@ -2246,6 +2311,26 @@
       "address": "0x0045ba9e",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_0045ba9e"
+    },
+    {
+      "address": "0x0045d350",
+      "file": "src/native/functions/miscNativeFunctions.ts",
+      "name": "FUN_0045d350"
+    },
+    {
+      "address": "0x0045d37a",
+      "file": "src/native/functions/miscNativeFunctions.ts",
+      "name": "FUN_0045d37a"
+    },
+    {
+      "address": "0x0045d3a2",
+      "file": "src/native/functions/miscNativeFunctions.ts",
+      "name": "FUN_0045d3a2"
+    },
+    {
+      "address": "0x0045d3cc",
+      "file": "src/native/functions/miscNativeFunctions.ts",
+      "name": "FUN_0045d3cc"
     },
     {
       "address": "0x0045d415",
