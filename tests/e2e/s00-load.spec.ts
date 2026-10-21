@@ -519,6 +519,14 @@ test('R_28 applies the native party setup command',async({page})=>{
   });
   expect(state.visible).toBe(true);
   expect(state.panelHidden).toBe(false);
+  await expect(page.locator('#party-setup')).toBeVisible();
+  expect(await page.locator('#party-setup').boundingBox()).toMatchObject({
+    width:816,height:615
+  });
+  expect(await page.evaluate(
+    ()=>(window as any).nativePort.renderer.nativePartySetupBounds()
+  )).toMatchObject({width:816,height:615,limit:15});
+  await page.screenshot({path:'test-results/s00-party-setup.png'});
   expect(errors).toEqual([]);
 });
 

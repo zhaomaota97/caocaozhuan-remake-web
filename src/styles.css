@@ -26,8 +26,9 @@ body{background:#111820}
 .dialogue-choices button{position:static;width:100%;height:24px;padding:0;border:0;background:transparent;color:transparent;font-size:0}
 .phase-banner{position:fixed;left:50%;top:42%;z-index:20;min-width:300px;padding:18px 46px;transform:translate(-50%,-50%);text-align:center;background:#c7c7bd;color:#111;border:3px double #f0ead0;box-shadow:0 8px 32px #000c;font:26px SimSun,serif;letter-spacing:.16em;pointer-events:none}
 .phase-banner[hidden]{display:none}
-.party-setup{position:fixed;right:24px;top:150px;z-index:17;width:250px;padding:12px;background:#c7c7bd;color:#111;border:3px double #f0ead0;box-shadow:0 8px 28px #000b;font:15px SimSun,serif}
+.party-setup{position:fixed;z-index:17;width:816px;height:615px;padding:0;background:transparent;color:#111;border:0;box-shadow:none;font:15px SimSun,serif;pointer-events:none}
 .party-setup[hidden]{display:none}
+.party-setup>*{opacity:0}
 .party-setup h2{margin:0 0 9px;text-align:center;font-size:18px}
 .party-setup-slots{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .party-setup-slots div{min-height:42px;padding:7px;border:1px solid #777;background:#dad9cf}

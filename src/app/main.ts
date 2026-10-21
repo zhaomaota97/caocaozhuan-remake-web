@@ -11,6 +11,7 @@ import classMovement from '../../data/rules/class-movement.json';
 import itemCategories from '../../data/rules/item-categories.json';
 import terrainNames from '../../data/mappings/terrain-names.json';
 import treasureCatalog from '../../data/mappings/treasure-catalog.json';
+import nativeClassNames from '../../data/mappings/native-class-names.json';
 import {
   nativeReadBattleSave,readNativeBattleStatePartition,
   nativeWriteBattleSave,writeNativeBattleStatePartition
@@ -221,8 +222,12 @@ document.body.append(unitInfoDialog);
 
 const updatePartySetup=()=>{
   const setup=session?.partySetup;
-  partySetupPanel.hidden=!session?.nativePartySetupVisible||!setup;
-  if(partySetupPanel.hidden||!setup)return;
+  const visible=Boolean(session?.nativePartySetupVisible&&setup);
+  partySetupPanel.hidden=!visible;
+  if(!visible||!setup){
+    renderer.hideNativePartySetup();
+    return;
+  }
   partySetupSlots.replaceChildren(...Array.from({length:4},(_,slot)=>{
     const row=document.createElement('div');
     const id=setup.forced[slot];
@@ -236,6 +241,32 @@ const updatePartySetup=()=>{
   const excluded=setup.excluded.filter(id=>id!==0&&id!==0xffff);
   meta.textContent=`上限 ${setup.limit}${excluded.length?` · 排除 ${excluded.join(', ')}`:''}`;
   partySetupSlots.append(meta);
+  positionCanvasModal(partySetupPanel,816,615);
+  const roster=Array.from({length:512},(_,identity)=>{
+    const address=0x004a1b68+identity*0x48;
+    if(state.memory.readU8(address+0x2a)!==0)return undefined;
+    const offset=address-state.memory.base;
+    const character={bytes:state.memory.bytes.subarray(offset,offset+0x48)};
+    const resolved=identity;
+    const classId=state.memory.readU8(address+0x2b);
+    const unit=state.units.find(candidate=>candidate.unitId===resolved);
+    return {
+      unitId:resolved,
+      name:new TextDecoder('gbk').decode(nativeFormatUnitName(character))
+        ||unit?.name||`武将 ${resolved}`,
+      className:nativeClassNames.rows.find(
+        row=>row.classId===classId
+      )?.name??String(classId),
+      level:state.memory.readU8(address+0x2c),
+      hp:unit?.hp??0,mp:unit?.mp??0
+    };
+  }).filter((row):row is NonNullable<typeof row>=>Boolean(row));
+  renderer.showNativePartySetup({
+    forced:[...setup.forced],
+    excluded:[...setup.excluded],
+    limit:setup.limit,
+    roster
+  });
 };
 
 const nativeHudPhaseNames={

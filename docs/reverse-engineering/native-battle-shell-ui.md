@@ -100,9 +100,13 @@ legend interactions remain separate UI-controller work.
 - Story dialogue is now rendered into the battle canvas at the recovered
   `(0,360,640,80)` overlay mapping; HTML remains only as the transparent input
   and choice-hit surface.
-- Save confirmation and party setup still use HTML presentation. Their
-  extracted dialog resources and native call paths are recorded, but they are
-  not claimed as pixel-parity.
+- Party setup now uses dialog resource `236`, native client/window geometry and
+  character records for its roster and forced slots. The interactive selection
+  controller behind `0x45C119..0x45E87D` is not yet ported, so selecting units
+  from this surface remains an explicit boundary.
+- Save confirmation still uses HTML presentation. Its extracted dialog
+  resource and native call path are recorded, but it is not claimed as
+  pixel-parity.
 - Canvas text currently uses the browser's SimSun rasterization. Exact GDI
   font metrics and palette-indexed text are not claimed until the font asset
   path is ported.

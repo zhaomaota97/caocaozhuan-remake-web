@@ -212,6 +212,20 @@ interface NativeDialogueView {
   choices?:string[];
 }
 
+interface NativePartySetupView {
+  forced:number[];
+  excluded:number[];
+  limit:number;
+  roster:Array<{
+    unitId:number;
+    name:string;
+    className:string;
+    level:number;
+    hp:number;
+    mp:number;
+  }>;
+}
+
 export type SelectionOverlayKind='move'|'attack'|'strategy';
 
 function decodeBase64Bytes(value:string):Uint8Array{
@@ -308,6 +322,8 @@ export class BattleCanvas {
   private toolbarDialog?:NativeToolbarDialog;
   private confirmView?:NativeConfirmView;
   private dialogueView?:NativeDialogueView;
+  private partySetupTemplate?:NativeDialogTemplate;
+  private partySetupView?:NativePartySetupView;
 
   constructor(
     private readonly canvas:HTMLCanvasElement,
@@ -397,6 +413,10 @@ export class BattleCanvas {
     );
     if(!this.settingsTemplate){
       throw new Error('Native environment-settings dialog is missing');
+    }
+    this.partySetupTemplate=templates.dialogs.find(dialog=>dialog.resourceId===236);
+    if(!this.partySetupTemplate){
+      throw new Error('Native party-setup dialog resource 236 is missing');
     }
     for(const resourceId of [186,325,333,335,340,345]){
       const template=templates.dialogs.find(dialog=>dialog.resourceId===resourceId);
@@ -676,6 +696,23 @@ export class BattleCanvas {
       text:this.dialogueView.text,
       choices:this.dialogueView.choices?.length??0
     };
+  }
+
+  showNativePartySetup(view:NativePartySetupView){
+    this.partySetupView=view;
+    this.draw();
+  }
+
+  hideNativePartySetup(){
+    if(!this.partySetupView)return;
+    this.partySetupView=undefined;
+    this.draw();
+  }
+
+  nativePartySetupBounds(){
+    if(!this.partySetupView||!this.partySetupTemplate)return undefined;
+    const [width,height]=this.partySetupTemplate.nativeWindowPixels??[816,615];
+    return {width,height,limit:this.partySetupView.limit};
   }
 
   showNativeTurnNotice(text:string,ticks=15){
@@ -1219,6 +1256,7 @@ export class BattleCanvas {
     this.drawNativeToolbarDialog();
     this.drawNativeConfirm();
     this.drawNativeSmallMap();
+    this.drawNativePartySetup();
     this.drawNativeDialogue();
   }
 
@@ -2108,6 +2146,112 @@ export class BattleCanvas {
     c.restore();
   }
 
+  private drawNativePartySetup(){
+    const view=this.partySetupView;
+    const template=this.partySetupTemplate;
+    if(!view||!template)return;
+    const [windowWidth,windowHeight]=template.nativeWindowPixels??[816,615];
+    const [clientWidth,clientHeight]=template.nativeClientPixels??[798,568];
+    const originX=Math.trunc((VIEW_W-windowWidth)/2);
+    const originY=Math.trunc((VIEW_H-windowHeight)/2);
+    const borderX=Math.trunc((windowWidth-clientWidth)/2);
+    const borderY=Math.trunc((windowHeight-clientHeight)/2);
+    const controls=new Map(template.controls.map(control=>[control.id,control]));
+    const c=this.context;
+    c.save();
+    c.translate(originX,originY);
+    c.imageSmoothingEnabled=false;
+    c.fillStyle='#c2c2c2';
+    c.fillRect(0,0,windowWidth,windowHeight);
+    c.fillStyle='#ffffff';
+    c.fillRect(0,0,windowWidth,1);
+    c.fillRect(0,0,1,windowHeight);
+    c.fillStyle='#808080';
+    c.fillRect(0,windowHeight-1,windowWidth,1);
+    c.fillRect(windowWidth-1,0,1,windowHeight);
+    c.fillStyle='#000000';
+    c.fillRect(borderX,borderY,clientWidth,1);
+    c.fillRect(borderX,borderY,1,clientHeight);
+    c.fillStyle='#ffffff';
+    c.fillRect(borderX,clientHeight-1,clientWidth,1);
+    c.fillRect(clientWidth-1,borderY,1,clientHeight);
+    const rosterRect=controls.get(1087)?.nativeRectPixels??[8,9,532,383];
+    c.fillStyle='#ffffff';
+    c.fillRect(
+      borderX+rosterRect[0],borderY+rosterRect[1],
+      rosterRect[2],rosterRect[3]
+    );
+    c.fillStyle='#808080';
+    c.fillRect(
+      borderX+rosterRect[0],borderY+rosterRect[1],
+      rosterRect[2],1
+    );
+    c.fillRect(
+      borderX+rosterRect[0],borderY+rosterRect[1],
+      1,rosterRect[3]
+    );
+    c.fillStyle='#000000';
+    c.font='12px SimSun,serif';
+    c.textAlign='left';
+    c.textBaseline='middle';
+    const forced=new Set(view.forced.filter(identity=>identity!==0xffff));
+    const visible=view.roster.slice(0,15);
+    for(let index=0;index<visible.length;index++){
+      const row=visible[index];
+      const y=borderY+rosterRect[1]+8+index*24;
+      if(forced.has(row.unitId)){}
+      c.fillStyle=forced.has(row.unitId)?'#000080':'#000000';
+      if(forced.has(row.unitId)){
+        c.fillRect(
+          borderX+rosterRect[0]+1,y-10,
+          rosterRect[2]-2,22
+        );
+        c.fillStyle='#ffffff';
+      }
+      c.fillText(row.name,borderX+rosterRect[0]+10,y);
+      c.fillText(row.className,borderX+rosterRect[0]+110,y);
+      c.fillText(`Lv ${row.level}`,borderX+rosterRect[0]+240,y);
+      c.fillText(`${row.hp}/${row.mp}`,borderX+rosterRect[0]+320,y);
+    }
+    const selectedRect=controls.get(1089)?.nativeRectPixels??[8,413,532,135];
+    c.fillStyle='#ffffff';
+    c.fillRect(
+      borderX+selectedRect[0],borderY+selectedRect[1],
+      selectedRect[2],selectedRect[3]
+    );
+    c.fillStyle='#000000';
+    for(let index=0;index<4;index++){
+      const identity=view.forced[index];
+      const unit=view.roster.find(row=>row.unitId===identity);
+      c.fillText(
+        `${index+1}. ${unit?.name??(identity===undefined||identity===0xffff?'空位':'未加入')}`,
+        borderX+selectedRect[0]+10+Math.trunc(index%2)*(selectedRect[2]/2),
+        borderY+selectedRect[1]+22+Math.trunc(index/2)*30
+      );
+    }
+    c.textAlign='center';
+    c.fillText(
+      `Count ( ${view.forced.filter(value=>value!==undefined&&value!==0xffff).length} / ${view.limit} )`,
+      borderX+139,borderY+402
+    );
+    c.textAlign='left';
+    const selected=view.roster.find(row=>row.unitId===view.forced[0]);
+    if(selected){
+      c.fillText(selected.name,borderX+640,borderY+33);
+      c.fillText(selected.className,borderX+640,borderY+52);
+      c.fillText(`Lv ${selected.level}`,borderX+734,borderY+52);
+      c.fillText(`HP ${selected.hp}`,borderX+562,borderY+159);
+      c.fillText(`MP ${selected.mp}`,borderX+562,borderY+203);
+    }
+    for(const [id,label] of [[1,'决定'],[2,'取消']] as const){
+      const rect=controls.get(id)?.nativeRectPixels;
+      if(rect)this.drawNativeDialogButton(
+        borderX+rect[0],borderY+rect[1],rect[2],rect[3],label,true
+      );
+    }
+    c.restore();
+  }
+
   private wrapNativeText(text:string,maxWidth:number){
     const c=this.context;
     const lines:string[]=[];
@@ -2257,6 +2401,7 @@ export class BattleCanvas {
     this.drawNativeToolbarDialog();
     this.drawNativeConfirm();
     this.drawNativeSmallMap();
+    this.drawNativePartySetup();
     this.drawNativeDialogue();
   }
 
