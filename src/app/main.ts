@@ -4,6 +4,7 @@ import {BrowserNativeSoundHost} from '../host/audio';
 import {BattleCanvas} from '../host/battleCanvas';
 import {DialogueHost} from '../host/dialogue';
 import {nativeFunctions} from '../native/registry';
+import {nativeRefreshBattleHud} from '../native/functions/battleHud';
 import {
   nativeReadBattleSave,readNativeBattleStatePartition,
   nativeWriteBattleSave,writeNativeBattleStatePartition
@@ -122,6 +123,7 @@ document.querySelector<HTMLElement>('#inspector h1')!.textContent=
 let session:S00Session|undefined;
 let phaseTimer:number|undefined;
 let shownPhase:'ally'|'enemy'|'player'|undefined;
+let shownNativePhase:'ally'|'enemy'|'player'|undefined;
 let saveDialogMode:'save'|'load'='save';
 let pendingSaveSlot=0;
 const saveListDialog={bytes:new Uint8Array(0x20)};
@@ -209,8 +211,39 @@ const updatePartySetup=()=>{
   partySetupSlots.append(meta);
 };
 
+const nativeHudPhaseNames={
+  ally:'\u53cb\u519b\u56de\u5408',
+  enemy:'\u654c\u519b\u56de\u5408',
+  player:'\u6211\u65b9\u56de\u5408'
+} as const;
+
+const updateNativeHud=()=>{
+  const mapName=requestedStory===undefined
+    ?`S_${scenarioSuffix}`:`R_${String(requestedStory).padStart(2,'0')}`;
+  const phase=session?.battleStarted&&session.currentSide
+    ?nativeHudPhaseNames[session.currentSide]:'\u5267\u60c5\u9636\u6bb5';
+  renderer.setNativeHud(
+    mapName,`${phase}  \u7b2c ${(session?.currentTurn??0)+1} \u56de\u5408`
+  );
+  let hudUpdated=false;
+  nativeRefreshBattleHud({
+    target:'main',mainWindow:'main',mapName:'map-name',
+    turnName:'turn-name',smallMap:'small-map',
+    dependencies:{
+      invalidate:()=>{},
+      update:()=>{hudUpdated=true;}
+    }
+  });
+  if(hudUpdated)renderer.refresh();
+  if(session?.battleStarted&&shownNativePhase!==session.currentSide){
+    shownNativePhase=session.currentSide;
+    renderer.showNativeTurnNotice(nativeHudPhaseNames[session.currentSide]);
+  }
+};
+
 const updateStatus=()=>{
   const shown=state.units.filter(unit=>!unit.hidden).length;
+  updateNativeHud();
   const phase=session?.battleStarted
     ?{ally:'我军回合',enemy:'敌军回合',player:'我方回合'}[session.currentSide]
     :'剧情阶段';
@@ -229,6 +262,7 @@ const updateStatus=()=>{
     phaseBanner.hidden=false;
     window.clearTimeout(phaseTimer);
     phaseTimer=window.setTimeout(()=>{phaseBanner.hidden=true;},900);
+    phaseBanner.hidden=true;
   }
 };
 
@@ -257,7 +291,7 @@ const renderer=new BattleCanvas(canvas,state,(x,y)=>void session!.clickTile(x,y)
   refreshActionMenu();
 }));
 renderer.setDebugCoordinates(debugCoordinates);
-renderer.setHeader(
+renderer.setNativeHud(
   requestedStory===undefined?`S_${scenarioSuffix}`:`R_${String(requestedStory).padStart(2,'0')}`,
   requestedStory===undefined?'原生场景 + 函数级运行时':'原生剧情画面 + 函数级运行时'
 );

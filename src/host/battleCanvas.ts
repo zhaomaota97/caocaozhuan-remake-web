@@ -8,6 +8,7 @@ import {
   nativeAttackAtlasFrameOffset,nativeAttackHitVisual,nativeAttackPresentationTimeline,
   nativeDamageDisplayFrames,nativeHitSpriteMirrored,nativeUnitVanishTimeline
 } from '../native/functions/animation';
+import {NATIVE_BATTLE_HUD_LAYOUT} from '../native/functions/battleHud';
 import {nativeRangeHatchMask} from '../native/functions/battlefieldRange';
 import type {
   NativeAdditionalAttackVisual,NativeAttackTimelineFrame,NativeAttackVisual,
@@ -159,8 +160,10 @@ export class BattleCanvas {
   private readonly portraitImages=new Map<number,HTMLCanvasElement>();
   private readonly storyActors=new Map<number,StoryActorSprite>();
   private storyTextLines:string[]=[];
-  private headerTitle='S_00';
-  private headerSubtitle='原生内存 + 函数级运行时';
+  private hudMapName='S_00';
+  private hudTurnName='';
+  private turnNotice?:string;
+  private turnNoticeTimer?:number;
 
   constructor(
     private readonly canvas:HTMLCanvasElement,
@@ -238,9 +241,21 @@ export class BattleCanvas {
     this.draw();
   }
 
-  setHeader(title:string,subtitle:string){
-    this.headerTitle=title;
-    this.headerSubtitle=subtitle;
+  setNativeHud(mapName:string,turnName:string){
+    this.hudMapName=mapName;
+    this.hudTurnName=turnName;
+    this.draw();
+  }
+
+  showNativeTurnNotice(text:string,ticks=15){
+    this.turnNotice=text;
+    if(this.turnNoticeTimer!==undefined)window.clearTimeout(this.turnNoticeTimer);
+    const delay=Math.max(0,nativeDeadline(performance.now(),ticks)-performance.now());
+    this.turnNoticeTimer=window.setTimeout(()=>{
+      this.turnNotice=undefined;
+      this.turnNoticeTimer=undefined;
+      this.draw();
+    },delay);
     this.draw();
   }
 
@@ -754,19 +769,45 @@ export class BattleCanvas {
     c.font='14px SimSun';
     c.fillStyle='#d8c78d';
     c.fillText('原生内存 + 函数级运行时',18,43);
-    this.drawHeader();
+    this.drawNativeBattleHud();
   }
 
-  private drawHeader(){
+  private drawNativeBattleHud(){
     const c=this.context;
-    c.fillStyle='#17232d';
+    const {mapName,headerTurnName,noticeTurnName}=NATIVE_BATTLE_HUD_LAYOUT;
+    c.fillStyle='#000';
     c.fillRect(0,0,VIEW_W,TOP);
-    c.fillStyle='#edf2f5';
-    c.font='18px SimSun';
-    c.fillText(this.headerTitle,18,24);
-    c.font='14px SimSun';
-    c.fillStyle='#d8c78d';
-    c.fillText(this.headerSubtitle,18,43);
+    this.drawHudWindow(mapName,this.hudMapName,'13px SimSun','left');
+    this.drawHudWindow(headerTurnName,this.hudTurnName,'13px SimSun','center');
+    if(this.turnNotice){
+      this.drawHudWindow(noticeTurnName,this.turnNotice,'26px SimSun','center',true);
+    }
+  }
+
+  private drawHudWindow(
+    rect:{x:number;y:number;width:number;height:number},text:string,
+    font:string,align:'left'|'center',raised=false
+  ){
+    if(!text)return;
+    const c=this.context;
+    c.save();
+    c.fillStyle='#c7c7bd';
+    c.fillRect(rect.x,rect.y,rect.width,rect.height);
+    c.strokeStyle=raised?'#f0ead0':'#555';
+    c.lineWidth=raised?3:1;
+    c.strokeRect(rect.x,rect.y,rect.width,rect.height);
+    c.beginPath();
+    c.rect(rect.x+3,rect.y+3,rect.width-6,rect.height-6);
+    c.clip();
+    c.fillStyle='#111';
+    c.font=font;
+    c.textBaseline='middle';
+    c.textAlign=align;
+    c.fillText(
+      text,align==='center'?rect.x+rect.width/2:rect.x+8,
+      rect.y+rect.height/2
+    );
+    c.restore();
   }
 
   private handlePointer(event:PointerEvent){
@@ -803,7 +844,7 @@ export class BattleCanvas {
       pixelX-this.cameraX,TOP+pixelY-this.cameraY,TILE,TILE,flip
     );
     this.drawStatusIcons();
-    this.drawHeader();
+    this.drawNativeBattleHud();
   }
 
   private drawAttackPresentation(){

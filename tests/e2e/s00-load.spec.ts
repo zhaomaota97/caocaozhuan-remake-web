@@ -1668,7 +1668,8 @@ test('turn two executes the native branch and reveals every staged actor',async(
   expect(result.cao).toEqual({hidden:false,x:10,y:6});
   expect(result.unsupported).toEqual([]);
   expect(result.southFacingStatus).toBe(true);
-  await expect(page.locator('#phase-banner')).toHaveAttribute('data-phase','player');
+  expect(await page.evaluate(()=>(window as any).nativePort.renderer.hudTurnName))
+    .toContain('\u6211\u65b9\u56de\u5408');
   await expect(page.locator('#end-turn')).toBeEnabled();
 
   const caoPoint=await page.evaluate(()=>{
