@@ -173,6 +173,7 @@ const saveToSlot=async(slot:number)=>{
   );
   const savedD=new Uint8Array(base.d);
   session!.writeNativeCommonData(savedD);
+  session!.writeNativeCharacterData(savedD);
   const scenarioObject={bytes:new Uint8Array(0x3e91)};
   nativeReadScenarioObject(scenarioObject,base.e);
   const savedE=new Uint8Array(base.e.length);
@@ -193,6 +194,7 @@ const loadFromSlot=async(slot:number)=>{
   const bundle=JSON.parse(stored) as {s:string;d:string;e:string};
   session!.loadNativeBattleSave(base64ToBytes(bundle.s));
   session!.setNativeCommonData(base64ToBytes(bundle.d));
+  session!.readNativeCharacterData(base64ToBytes(bundle.d));
   session!.setNativeOccupancy(
     readNativeBattleStatePartition(base64ToBytes(bundle.s)).occupancy
   );
@@ -314,10 +316,12 @@ void renderer.load().then(async()=>{
   if(requestedScenario===0){
     const nativePartitions=await loadNativeSavePartitions(0);
     session!.setNativeCommonData(nativePartitions.d);
+    session!.readNativeCharacterData(nativePartitions.d);
     session!.setNativeOccupancy(readNativeBattleStatePartition(nativePartitions.s).occupancy);
   }else if(requestedScenario<=9){
     const nativePartitions=await loadNativeSavePartitions(requestedScenario);
     session!.setNativeCommonData(nativePartitions.d);
+    session!.readNativeCharacterData(nativePartitions.d);
     session!.setNativeOccupancy(readNativeBattleStatePartition(nativePartitions.s).occupancy);
     session!.setNativeScenarioLookup(nativePartitions.e);
   }

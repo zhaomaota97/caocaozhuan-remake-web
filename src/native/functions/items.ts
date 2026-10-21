@@ -562,6 +562,30 @@ export const nativeStatFruitController=defineNativeFunction(
   }
 );
 
+/** Original 0x41D3D9 experience-item controller. */
+export const nativeExperienceItemController=defineNativeFunction(
+  {
+    address:'0x0041D3D9',
+    name:'FUN_0041d3d9',
+    evidence:'native-experience-item-controller.json'
+  },
+  (action:NativeManualItemAction,host:NativeManualRestoreHost):void=>{
+    requireItemBytes(action,0,0x20);
+    const target=selectManualItemTarget(action,host);
+    if(target===0xff)return;
+    if(host.call('41c4e9',action.bytes[0],target,0)===0)return;
+    host.call('41c762',action.bytes[0],0xffffffff);
+    writeItemU32(action,0x1c,1);
+    const storedExperience=host.call('406650',target)&255;
+    const itemValue=host.call('41dd70',action.bytes[0])&255;
+    host.call('408950',target,(storedExperience+itemValue)>>>0,1);
+    const maximumHp=host.call('40721b',target)>>>0;
+    host.call('43f6cd',target,action.bytes[0],maximumHp);
+    const maximumMp=host.call('40724a',target)>>>0;
+    host.call('43f70e',target,action.bytes[0],maximumMp);
+  }
+);
+
 export interface NativeManualItemDispatchHost extends NativeManualRestoreHost {
   categoryForItem(itemId:number):number;
   unitIdAtSlot(slot:number):number;
@@ -609,6 +633,9 @@ export const nativeManualItemDispatch=defineNativeFunction(
       case 73:
       case 74:
         nativeStatFruitController(action,host);
+        break;
+      case 75:
+        nativeExperienceItemController(action,host);
         break;
       default:
         return 0;

@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
-import {decrementNativeConsumable,grantNativeConsumable,nativeConsumableByteIndex,nativeConsumableCount,nativeConsumableStockCount,nativeDecrementConsumableInventory,nativeInitializeManualItemAction,nativeManualHpController,nativeManualItemDispatch,nativeManualMpController,nativeItemResale,nativeItemRestoreAmount,nativeItemRestoreWriteback,nativeManualItemEligible,nativeManualRestoreStateResult,nativeReadCommonRecord,nativeSetConsumableStock,nativeStatFruitController,nativeStatFruitWriteback,nativeStatusItemWriteback,nativeStatusRemovalController,nativeWriteCommonRecord} from '../../src/native/functions/items';
+import {decrementNativeConsumable,grantNativeConsumable,nativeConsumableByteIndex,nativeConsumableCount,nativeConsumableStockCount,nativeDecrementConsumableInventory,nativeExperienceItemController,nativeInitializeManualItemAction,nativeManualHpController,nativeManualItemDispatch,nativeManualMpController,nativeItemResale,nativeItemRestoreAmount,nativeItemRestoreWriteback,nativeManualItemEligible,nativeManualRestoreStateResult,nativeReadCommonRecord,nativeSetConsumableStock,nativeStatFruitController,nativeStatFruitWriteback,nativeStatusItemWriteback,nativeStatusRemovalController,nativeWriteCommonRecord} from '../../src/native/functions/items';
 import {
   nativeActorRangeTargetSlots,
   nativeEffectAvailable,nativeEffectClassGroup,nativeEffectEligible,
@@ -487,6 +487,31 @@ describe('native status and stat items',()=>{
       expect(calls).toContain(`${row.setRank}:4,6`);
       expect(calls).toContain(`43f98e:4,${row.state},1`);
     }
+  });
+
+  it('runs native experience growth before HP and MP refill',()=>{
+    const action={bytes:new Uint8Array(0x40)};
+    action.bytes[0]=103;action.bytes[1]=75;action.bytes[2]=4;action.bytes[0x18]=1;
+    const calls:string[]=[];
+    const host:{call:(address:string,...args:number[])=>number}={call:(address:string,...args:number[])=>{
+      calls.push(`${address}:${args.join(',')}`);
+      if(address==='45533d')return 4;
+      if(address==='45f670')return 7;
+      if(address==='41c4e9')return 1;
+      if(address==='406650')return 99;
+      if(address==='41dd70')return 100;
+      if(address==='40721b')return 120;
+      if(address==='40724a')return 60;
+      return 0;
+    }};
+    nativeExperienceItemController(action,host);
+    expect(new DataView(action.bytes.buffer).getUint32(0x1c,true)).toBe(1);
+    expect(calls).toEqual([
+      '45533d:4,1,4,103','45f670:4','41c4e9:103,4,0',
+      '41c762:103,4294967295','406650:4','41dd70:103',
+      '408950:4,199,1','40721b:4','43f6cd:4,103,120',
+      '40724a:4','43f70e:4,103,60'
+    ]);
   });
 
   it('matches 13328 eligibility and 2560 status writebacks',()=>{

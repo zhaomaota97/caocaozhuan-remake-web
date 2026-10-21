@@ -25,7 +25,7 @@ import {
   nativeBattleAttributes,nativeEquipmentAttributeTotal
 } from '../native/functions/attributes';
 import {
-  nativeCharacterMaxHp,nativeCharacterMaxMp,nativeIncrementUnitLevels,
+  nativeCharacterMaxHp,nativeCharacterMaxMp,nativeIncrementUnitLevels,nativeUnitGrowth,
   type NativeGrowthRecord
 } from '../native/functions/growth';
 import {
@@ -89,6 +89,11 @@ import {
 import {
   readNativeScenarioLookup,type NativeScenarioLookup
 } from '../native/save/scenarioObject';
+import {
+  NATIVE_CHARACTER_SAVE_COUNT,NATIVE_CHARACTER_SAVE_OFFSET,
+  NATIVE_CHARACTER_SAVE_SIZE,nativeReadCharacterRecord,
+  nativeWriteCharacterRecord
+} from '../native/save/characterTable';
 
 export class S00Session {
   selected?:S00UnitView;
@@ -217,7 +222,7 @@ export class S00Session {
     if(!this.nativeCommonRecord)return [];
     return itemCategories.flatMap(item=>{
       if(item.id<87||item.id>103
-        ||item.categoryByte<63||item.categoryByte>74)return [];
+        ||item.categoryByte<63||item.categoryByte>75)return [];
       const stock=this.consumableStockCount(item.id);
       return stock===0?[]:[{
         itemId:item.id,name:item.name,category:item.categoryByte,
@@ -250,6 +255,41 @@ export class S00Session {
     nativeWriteCommonRecord(this.nativeCommonRecord,output.subarray(0x32,0x32+654));
   }
 
+  writeNativeCharacterData(output:Uint8Array):void{
+    const base=NATIVE_CHARACTER_BASE-this.state.memory.base;
+    for(let index=0;index<NATIVE_CHARACTER_SAVE_COUNT;index++){
+      const address=base+index*NATIVE_CHARACTER_SIZE;
+      const record={bytes:this.state.memory.bytes.subarray(address,address+NATIVE_CHARACTER_SIZE)};
+      const offset=NATIVE_CHARACTER_SAVE_OFFSET+index*NATIVE_CHARACTER_SAVE_SIZE;
+      nativeWriteCharacterRecord(record,output.subarray(offset,offset+NATIVE_CHARACTER_SAVE_SIZE));
+    }
+  }
+
+  readNativeCharacterData(input:Uint8Array):void{
+    const base=NATIVE_CHARACTER_BASE-this.state.memory.base;
+    for(let index=0;index<NATIVE_CHARACTER_SAVE_COUNT;index++){
+      const address=base+index*NATIVE_CHARACTER_SIZE;
+      const record={bytes:this.state.memory.bytes.subarray(address,address+NATIVE_CHARACTER_SIZE)};
+      const offset=NATIVE_CHARACTER_SAVE_OFFSET+index*NATIVE_CHARACTER_SAVE_SIZE;
+      nativeReadCharacterRecord(record,input.subarray(offset,offset+NATIVE_CHARACTER_SAVE_SIZE));
+    }
+    for(const unit of this.state.units){
+      const address=NATIVE_CHARACTER_BASE+unit.unitId*NATIVE_CHARACTER_SIZE;
+      unit.nativeLevel=this.state.memory.readU8(address+0x2c);
+      unit.maxHp=nativeCharacterMaxHp(
+        this.state.memory.readU32(address+0x1c),
+        nativeEquipmentAttributeTotal(unit.equipmentSlots,equipmentAttributes,5)
+      );
+      unit.maxMp=nativeCharacterMaxMp(
+        this.state.memory.readU8(address+0x20),
+        nativeEquipmentAttributeTotal(unit.equipmentSlots,equipmentAttributes,6)
+      );
+      this.refreshNativeUnitAttributes(unit);
+    }
+    this.renderer.refresh();
+    this.onChange();
+  }
+
   consumableStockCount(itemId:number):number{
     if(!this.nativeCommonRecord)return 0;
     const index=nativeConsumableByteIndex(itemId);
@@ -280,7 +320,7 @@ export class S00Session {
       ||target.side!==owner.side||owner.hp<=0||owner.acted){
       return {completed:false,hp:target?.hp??0,mp:target?.mp??0,stock:0};
     }
-    if(item.categoryByte<63||item.categoryByte>74){
+    if(item.categoryByte<63||item.categoryByte>75){
       throw new RangeError(`Native manual item controller does not handle category ${item.categoryByte}`);
     }
     if(this.consumableStockCount(item.id)===0){
@@ -290,6 +330,7 @@ export class S00Session {
     const restoreHost={call:(address:string,...args:number[]):number=>{
       const slot=args[0]??target.slot;
       const unit=this.state.units.find(row=>row.slot===slot)??target;
+      const characterAddress=NATIVE_CHARACTER_BASE+unit.unitId*NATIVE_CHARACTER_SIZE;
       if(address==='45533d')return target.slot;
       if(address==='45f670')return unit.unitId;
       if(address==='41c4e9')return 1;
@@ -310,7 +351,21 @@ export class S00Session {
         unit.mp=nativeClampActorMp(this.actorRecord(unit),unit.maxMp,args[2]??0);
         return unit.mp;
       }
-      const characterAddress=NATIVE_CHARACTER_BASE+unit.unitId*NATIVE_CHARACTER_SIZE;
+      if(address==='406650')return this.state.memory.readU8(characterAddress+0x2d);
+      if(address==='408950'){
+        this.applyNativeUnitGrowth(unit,args[1]??0);
+        return 0;
+      }
+      if(address==='40721b'){
+        const bonus=nativeEquipmentAttributeTotal(unit.equipmentSlots,equipmentAttributes,5);
+        unit.maxHp=nativeCharacterMaxHp(this.state.memory.readU32(characterAddress+0x1c),bonus);
+        return unit.maxHp;
+      }
+      if(address==='40724a'){
+        const bonus=nativeEquipmentAttributeTotal(unit.equipmentSlots,equipmentAttributes,6);
+        unit.maxMp=nativeCharacterMaxMp(this.state.memory.readU8(characterAddress+0x20),bonus);
+        return unit.maxMp;
+      }
       if(address==='418da0'){
         unit.statusFlags=(unit.statusFlags&~(args[1]??0))&255;
         this.state.memory.writeU8(S00_ACTOR_BASE+unit.slot*NATIVE_ACTOR_SIZE+0x1e,unit.statusFlags);
@@ -401,6 +456,38 @@ export class S00Session {
     unit.agility=attributes.agility;
     unit.luck=attributes.luck;
     unit.spirit=attributes.spirit;
+  }
+
+  private applyNativeUnitGrowth(unit:S00UnitView,totalExperience:number){
+    const characterAddress=NATIVE_CHARACTER_BASE+unit.unitId*NATIVE_CHARACTER_SIZE;
+    const record:NativeGrowthRecord={
+      level:this.state.memory.readU8(characterAddress+0x2c),
+      experience:this.state.memory.readU8(characterAddress+0x2d),
+      stats:[
+        ...Array.from({length:5},(_,index)=>
+          this.state.memory.readU8(characterAddress+0x15+index)
+        ),
+        this.state.memory.readU32(characterAddress+0x1c),
+        this.state.memory.readU8(characterAddress+0x20)
+      ],
+      rankBases:Array.from({length:5},(_,index)=>
+        this.state.memory.readU8(characterAddress+0x21+index)
+      ),
+      classGrowth:nativeClassGrowth(this.state.memory.readU8(characterAddress+0x2b))
+    };
+    const result=nativeUnitGrowth({
+      unitId:unit.unitId,level:record.level,experience:record.experience,
+      stats:record.stats,rankBases:record.rankBases,classGrowth:record.classGrowth
+    },totalExperience);
+    for(let index=0;index<5;index++){
+      this.state.memory.writeU8(characterAddress+0x15+index,result.stats[index]);
+    }
+    this.state.memory.writeU32(characterAddress+0x1c,result.stats[5]);
+    this.state.memory.writeU8(characterAddress+0x20,result.stats[6]);
+    this.state.memory.writeU8(characterAddress+0x2c,result.level);
+    this.state.memory.writeU8(characterAddress+0x2d,result.experience);
+    unit.nativeLevel=result.level;
+    this.refreshNativeUnitAttributes(unit);
   }
 
   waitSelected(){

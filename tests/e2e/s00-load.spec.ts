@@ -286,12 +286,14 @@ test('manual HP and MP items use the native common record and controllers',async
     port.session.debugSetConsumableStock(91,1);
     port.session.debugSetConsumableStock(92,1);
     port.session.debugSetConsumableStock(98,1);
+    port.session.debugSetConsumableStock(103,1);
     unit.hp=Math.max(1,unit.maxHp-5);
     unit.mp=Math.max(0,unit.maxMp-5);
     const beforeMp=unit.mp;
     unit.acted=false;
     port.state.memory.writeU32(0x004b2c50+unit.slot*0x24+0x10,unit.hp);
     port.state.memory.writeU32(0x004b2c50+unit.slot*0x24+0x14,unit.mp);
+    const initialMaxHp=unit.maxHp,initialMaxMp=unit.maxMp;
     port.session.debugSelectSlot(unit.slot);
     const before={
       stock87:port.session.consumableStockCount(87),
@@ -319,41 +321,56 @@ test('manual HP and MP items use the native common record and controllers',async
     unit.acted=false;
     port.session.debugSelectSlot(unit.slot);
     const stat=port.session.useManualItem(98,unit.slot);
+    const statAfterFruit=port.state.memory.readU8(characterAddress+0x15);
+    port.state.memory.writeU8(characterAddress+0x2c,1);
+    port.state.memory.writeU8(characterAddress+0x2d,99);
+    unit.nativeLevel=1;
+    unit.acted=false;
+    port.session.debugSelectSlot(unit.slot);
+    const experienceItem=port.session.useManualItem(103,unit.slot);
     return {
-      hp,mp,status,stat,
+      hp,mp,status,stat,experienceItem,
       before,
       beforeMp,
+      initialMaxHp,initialMaxMp,
       beforeAttack,
       finalHp:unit.hp,finalMp:unit.mp,maxHp:unit.maxHp,maxMp:unit.maxMp,
       stock87:port.session.consumableStockCount(87),
       stock91:port.session.consumableStockCount(91),
       stock92:port.session.consumableStockCount(92),
       stock98:port.session.consumableStockCount(98),
+      stock103:port.session.consumableStockCount(103),
       statusFlags:unit.statusFlags,
-      statValue:port.state.memory.readU8(characterAddress+0x15),
+      statAfterFruit,
       expectedStat:Math.min(255,previousStat+1),
       rankValue:port.state.memory.readU8(characterAddress+0x21),
       stateValue:port.state.memory.readU8(0x004b2c50+unit.slot*0x24+0x18),
+      level:port.state.memory.readU8(characterAddress+0x2c),
+      experienceValue:port.state.memory.readU8(characterAddress+0x2d),
       attack:unit.attack,
       acted:unit.acted
     };
   });
   expect(result.hp,JSON.stringify(result.before)).toEqual({
-    completed:true,hp:result.maxHp,mp:result.beforeMp,stock:0
+    completed:true,hp:result.initialMaxHp,mp:result.beforeMp,stock:0
   });
-  expect(result.mp).toEqual({completed:true,hp:result.maxHp,mp:result.maxMp,stock:0});
+  expect(result.mp).toEqual({completed:true,hp:result.initialMaxHp,mp:result.initialMaxMp,stock:0});
   expect(result.finalHp).toBe(result.maxHp);
   expect(result.finalMp).toBe(result.maxMp);
   expect(result.stock87).toBe(0);
   expect(result.stock91).toBe(0);
-  expect(result.status).toEqual({completed:true,hp:result.maxHp,mp:result.maxMp,stock:0});
-  expect(result.stat).toEqual({completed:true,hp:result.maxHp,mp:result.maxMp,stock:0});
+  expect(result.status).toEqual({completed:true,hp:result.initialMaxHp,mp:result.initialMaxMp,stock:0});
+  expect(result.stat).toEqual({completed:true,hp:result.initialMaxHp,mp:result.initialMaxMp,stock:0});
+  expect(result.experienceItem).toEqual({completed:true,hp:result.maxHp,mp:result.maxMp,stock:0});
   expect(result.stock92).toBe(0);
   expect(result.stock98).toBe(0);
+  expect(result.stock103).toBe(0);
   expect(result.statusFlags).toBe(0);
-  expect(result.statValue).toBe(result.expectedStat);
+  expect(result.statAfterFruit).toBe(result.expectedStat);
   expect(result.rankValue).toBe(6);
   expect(result.stateValue).toBe(3);
+  expect(result.level).toBe(2);
+  expect(result.experienceValue).toBe(99);
   expect(result.attack).toBeGreaterThan(result.beforeAttack);
   expect(result.acted).toBe(true);
 });
@@ -710,7 +727,12 @@ test('browser save and load rewrite native S actors and round-trip E codec',asyn
   await page.evaluate(()=>{
     const port=(window as any).nativePort;
     const unit=port.state.units.find((row:any)=>row.slot===0);
+    const characterAddress=0x004a1b68+unit.unitId*0x48;
     unit.hp=77;unit.mp=13;unit.x=10;unit.y=6;unit.nativeSaveStateByte=0x31;
+    port.state.memory.writeU8(characterAddress+0x15,88);
+    port.state.memory.writeU8(characterAddress+0x21,33);
+    port.state.memory.writeU8(characterAddress+0x2c,17);
+    port.state.memory.writeU8(characterAddress+0x2d,42);
     port.session.debugSetConsumableStock(87,7);
   });
   await page.locator('#save-battle').click();
@@ -724,7 +746,12 @@ test('browser save and load rewrite native S actors and round-trip E codec',asyn
   await page.evaluate(()=>{
     const port=(window as any).nativePort;
     const unit=port.state.units.find((row:any)=>row.slot===0);
+    const characterAddress=0x004a1b68+unit.unitId*0x48;
     unit.hp=1;unit.mp=1;unit.x=1;unit.y=1;
+    port.state.memory.writeU8(characterAddress+0x15,1);
+    port.state.memory.writeU8(characterAddress+0x21,1);
+    port.state.memory.writeU8(characterAddress+0x2c,1);
+    port.state.memory.writeU8(characterAddress+0x2d,1);
     port.session.debugSetConsumableStock(87,0);
   });
   await page.locator('#load-battle').click();
@@ -738,18 +765,27 @@ test('browser save and load rewrite native S actors and round-trip E codec',asyn
   const result=await page.evaluate(()=>{
     const port=(window as any).nativePort;
     const unit=port.state.units.find((row:any)=>row.slot===0);
+    const characterAddress=0x004a1b68+unit.unitId*0x48;
     const bundle=JSON.parse(localStorage.getItem('native-port:Sv00')!);
     const sBytes=Uint8Array.from(atob(bundle.s),char=>char.charCodeAt(0));
     const sActor=port.saveTools.readNativeBattleStatePartition(sBytes).actors[0];
     return {
       hp:unit.hp,mp:unit.mp,x:unit.x,y:unit.y,state:unit.nativeSaveStateByte,
       stock87:port.session.consumableStockCount(87),
+      character:{
+        stat:port.state.memory.readU8(characterAddress+0x15),
+        rank:port.state.memory.readU8(characterAddress+0x21),
+        level:port.state.memory.readU8(characterAddress+0x2c),
+        experience:port.state.memory.readU8(characterAddress+0x2d),
+        modelLevel:unit.nativeLevel
+      },
       sActor:{hp:sActor.hp,mp:sActor.mp,x:sActor.x,y:sActor.y,state:sActor.stateByte},
       lengths:[atob(bundle.s).length,atob(bundle.d).length,atob(bundle.e).length]
     };
   });
   expect(result).toEqual({
     hp:77,mp:13,x:10,y:6,state:0x31,stock87:7,
+    character:{stat:88,rank:33,level:17,experience:42,modelLevel:17},
     sActor:{hp:77,mp:13,x:10,y:6,state:0x31},lengths:[5891,21724,10330]
   });
 });
