@@ -318,6 +318,15 @@ export class BattleCanvas {
     };
   }
 
+  nativeViewMetrics(){
+    const rect=this.canvas.getBoundingClientRect();
+    return {
+      cameraX:this.cameraX,cameraY:this.cameraY,
+      width:VIEW_W,height:VIEW_H,
+      rect:{left:rect.left,top:rect.top,width:rect.width,height:rect.height}
+    };
+  }
+
   async showBattleText(unit:S00UnitView,text:string,ticks=24){
     this.battleText={unit,text};
     this.draw();

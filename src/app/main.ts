@@ -19,7 +19,8 @@ import {S00Session} from './session';
 import {nativeFormatUnitName} from '../native/functions/recordLeaves';
 import {nativeUnitInfoSnapshot} from '../native/functions/unitInfo';
 import {
-  nativeDispatchActionMenuCommand,nativeUpdateActionMenuControls
+  nativeDispatchActionMenuCommand,nativePositionActionMenu,
+  nativeSetActionMenuCellPosition,nativeUpdateActionMenuControls
 } from '../native/functions/actionMenu';
 
 const canvas=document.querySelector<HTMLCanvasElement>('#battle');
@@ -134,10 +135,17 @@ const saveListDialog={bytes:new Uint8Array(0x20)};
 const saveListRows=Uint32Array.from({length:10},(_,slot)=>slot);
 const nativeSavePartitions=new Map<number,{s:Uint8Array;d:Uint8Array;e:Uint8Array}>();
 const nativeActionFrame={bytes:new Uint8Array(0x60)};
+const nativeActionView={bytes:new Uint8Array(0x60)};
 
 const writeNativeActionDword=(offset:number,value:number)=>{
   new DataView(
     nativeActionFrame.bytes.buffer,nativeActionFrame.bytes.byteOffset
+  ).setUint32(offset,value,true);
+};
+
+const writeNativeActionViewDword=(offset:number,value:number)=>{
+  new DataView(
+    nativeActionView.bytes.buffer,nativeActionView.bytes.byteOffset
   ).setUint32(offset,value,true);
 };
 
@@ -374,9 +382,16 @@ const refreshActionMenu=()=>{
     if(current?.actionMode!=='item')itemMenu.hidden=true;
     return;
   }
-  const point=renderer.tileClientPoint(current.selected.x,current.selected.y);
-  actionMenu.style.left=`${Math.min(window.innerWidth-122,Math.max(4,point.x+8))}px`;
-  actionMenu.style.top=`${Math.min(window.innerHeight-156,Math.max(4,point.y-24))}px`;
+  const view=renderer.nativeViewMetrics();
+  writeNativeActionViewDword(0x04,view.cameraX);
+  writeNativeActionViewDword(0x08,view.cameraY);
+  writeNativeActionViewDword(0x14,view.width);
+  writeNativeActionViewDword(0x18,view.height);
+  writeNativeActionViewDword(0x3c,0);
+  writeNativeActionViewDword(0x40,0);
+  nativeSetActionMenuCellPosition(
+    nativeActionFrame,current.selected.x,current.selected.y,nativeActionView
+  );
   writeNativeActionDword(0x34,current.canAttackSelected()?1:0);
   writeNativeActionDword(
     0x38,current.availableStrategies().some(row=>current.strategyEffectSupported(row.effectId))?1:0
@@ -384,7 +399,19 @@ const refreshActionMenu=()=>{
   writeNativeActionDword(0x3c,current.availableManualItems().length?1:0);
   nativeUpdateActionMenuControls(nativeActionFrame,0,{
     initializeDialog:()=>{},
-    positionDialog:()=>{},
+    positionDialog:()=>nativePositionActionMenu(
+      nativeActionFrame,nativeActionView,{
+        windowRect:()=>({left:0,top:0,right:110,bottom:154}),
+        parentClientToScreen:(x,y)=>({
+          x:view.rect.left+x*view.rect.width/view.width,
+          y:view.rect.top+y*view.rect.height/view.height
+        }),
+        setWindowPosition:(x,y)=>{
+          actionMenu.style.left=`${x}px`;
+          actionMenu.style.top=`${y}px`;
+        }
+      }
+    ),
     setControlEnabled:setActionControlEnabled,
     endDialog:()=>{}
   });

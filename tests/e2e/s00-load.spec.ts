@@ -22,6 +22,10 @@ test('battle shell uses the native toolbar without debug chrome',async({page})=>
     ()=>page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete)),
     {timeout:30_000}
   ).toBe(true);
+  await expect.poll(
+    ()=>page.evaluate(()=>!Boolean((window as any).nativePort?.session?.inTransition)),
+    {timeout:10_000}
+  ).toBe(true);
   await expect(page.locator('#inspector')).toBeHidden();
   const toolbar=await page.evaluate(()=>(
     window as any
@@ -33,6 +37,22 @@ test('battle shell uses the native toolbar without debug chrome',async({page})=>
     104,101,102,107,105,40147,40150,40151,109,106,108,110
   ]);
   await page.screenshot({path:'test-results/s00-battle-shell.png'});
+  await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const cao=port.state.units.find((unit:any)=>unit.slot===0);
+    port.session.cancelSelection();
+    port.session.currentSide='player';
+    port.session.battleStarted=true;
+    cao.hidden=false;cao.hp=Math.max(1,cao.hp);
+    cao.acted=false;
+    port.session.debugSelectSlot(0);
+    port.renderer.onTile(cao.x,cao.y);
+  });
+  await expect(page.locator('#action-menu')).toBeVisible();
+  expect(await page.locator('#action-menu').boundingBox()).toMatchObject({
+    width:110,height:154
+  });
+  await page.screenshot({path:'test-results/s00-action-menu.png'});
 });
 
 test('debug mode skips story presentation and preloads critical combat audio',async({page})=>{

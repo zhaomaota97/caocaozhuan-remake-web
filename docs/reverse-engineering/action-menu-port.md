@@ -31,6 +31,11 @@ window-height subtraction, viewport clamp, parent client-to-screen conversion
 and final position call. The browser host supplies measured window and viewport
 rectangles only.
 
+The Web action-menu refresh now invokes `0x45B930` and `0x45B9BB` directly.
+The previous `+8/-24` positioning estimate has been removed. The menu's CSS
+footprint follows the original dialog pixels: `110x154`, with controls at
+`y=2/28/54/86/118` and a height of `26`.
+
 ## Remaining boundaries
 
 - Strategy is enabled when the native class/level table yields a supported

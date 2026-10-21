@@ -23,4 +23,6 @@ The previous HTML phase banner remains outside the normal presentation path.
 The battle shell visual baselines are:
 
 - `test-results/s00-native-port.png` for pre-opening state;
-- `test-results/s00-battle-shell.png` for the loaded battle surface.
+- `test-results/s00-battle-shell.png` for the loaded battle surface;
+- `test-results/s00-action-menu.png` for the 110x154 native action layout
+  positioned through `0x45B930` and `0x45B9BB`.
