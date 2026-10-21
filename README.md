@@ -24,6 +24,12 @@ npm run dev
 
 The development server uses `http://127.0.0.1:5175/`.
 
+For battle debugging, open `http://127.0.0.1:5175/?debug=1`. The debug panel
+can skip story/dialogue presentation without skipping the underlying EEX
+commands, and can overlay actor slots, animation indices and coordinates.
+The same behavior can be requested directly with `?skipStory=1` and
+`?coords=1`.
+
 ```powershell
 npm run verify
 ```

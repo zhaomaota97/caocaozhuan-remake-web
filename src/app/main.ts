@@ -67,6 +67,14 @@ const audio=new BrowserNativeSoundHost();
 document.addEventListener('pointerdown',()=>audio.resume(),{once:true});
 
 const query=new URLSearchParams(location.search);
+const debugMode=query.get('debug')==='1';
+const debugSkipStoryKey='native-port:debug:skip-story';
+const debugCoordinatesKey='native-port:debug:coordinates';
+const debugSkipStory=query.get('skipStory')==='1'
+  ||(debugMode&&localStorage.getItem(debugSkipStoryKey)!=='0');
+const debugCoordinates=query.get('coords')==='1'
+  ||(debugMode&&localStorage.getItem(debugCoordinatesKey)==='1');
+const dialogue=new DialogueHost({skipPresentation:debugSkipStory});
 const storyValue=query.get('story');
 const requestedStory=storyValue===null?undefined:Number(storyValue);
 if(requestedStory!==undefined
@@ -248,6 +256,7 @@ const renderer=new BattleCanvas(canvas,state,(x,y)=>void session!.clickTile(x,y)
   if(session?.actionMode!=='strategy')strategyMenu.hidden=true;
   refreshActionMenu();
 }));
+renderer.setDebugCoordinates(debugCoordinates);
 renderer.setHeader(
   requestedStory===undefined?`S_${scenarioSuffix}`:`R_${String(requestedStory).padStart(2,'0')}`,
   requestedStory===undefined?'原生场景 + 函数级运行时':'原生剧情画面 + 函数级运行时'
@@ -364,9 +373,39 @@ const refreshStrategyMenu=()=>{
 };
 
 session=new S00Session(
-  state,audio,renderer,new DialogueHost(),updateStatus,requestedScenario,
+  state,audio,renderer,dialogue,updateStatus,requestedScenario,
   requestedStory!==undefined
 );
+
+if(debugMode){
+  const panel=document.createElement('section');
+  panel.id='debug-tools';
+  panel.setAttribute('aria-label','开发调试');
+  const heading=document.createElement('strong');
+  heading.textContent='开发调试';
+  const skipLabel=document.createElement('label');
+  const skipInput=document.createElement('input');
+  skipInput.type='checkbox';
+  skipInput.checked=debugSkipStory;
+  skipLabel.append(skipInput,document.createTextNode(' 跳过剧情画面与对话'));
+  const note=document.createElement('small');
+  note.textContent='剧情命令和选择结果仍会执行；无默认选项时选择第 1 项。';
+  const coordinateLabel=document.createElement('label');
+  const coordinateInput=document.createElement('input');
+  coordinateInput.type='checkbox';
+  coordinateInput.checked=debugCoordinates;
+  coordinateLabel.append(coordinateInput,document.createTextNode(' 显示槽位、动画索引和坐标'));
+  skipInput.addEventListener('change',()=>{
+    dialogue.setSkipPresentation(skipInput.checked);
+    localStorage.setItem(debugSkipStoryKey,skipInput.checked?'1':'0');
+  });
+  coordinateInput.addEventListener('change',()=>{
+    renderer.setDebugCoordinates(coordinateInput.checked);
+    localStorage.setItem(debugCoordinatesKey,coordinateInput.checked?'1':'0');
+  });
+  panel.append(heading,skipLabel,coordinateLabel,note);
+  document.body.append(panel);
+}
 
 const saveSlotKey=(slot:number)=>`native-port:Sv${String(slot).padStart(2,'0')}`;
 const loadNativeSavePartitions=async(slot:number)=>{
@@ -579,7 +618,8 @@ endTurn.addEventListener('click',async()=>{
 });
 
 Object.assign(window,{nativePort:{
-  state,session,renderer,nativeFunctions,
+  state,session,renderer,audio,dialogue,nativeFunctions,
+  debug:{enabled:debugMode},
   saveTools:{
     nativeReadBattleSave,nativeWriteBattleSave,
     readNativeBattleStatePartition,writeNativeBattleStatePartition
@@ -589,7 +629,10 @@ Object.assign(window,{nativePort:{
 updateStatus();
 details.textContent='点击单位查看当前 actor 记录。\n滚轮滚动战场。';
 void renderer.load().then(async()=>{
-  await audio.prepare([23,24,25,26,27,28,29]);
+  // Combat dispatch is synchronous. Preload every ordinary/critical attack
+  // sound (0x20..0x25 plus dead-target SE07) so the first critical hit cannot
+  // be consumed by an asynchronous resource load.
+  await audio.prepare([7,23,24,25,26,27,28,29,32,33,34,35,36,37]);
   if(requestedScenario===0){
     const nativePartitions=await loadNativeSavePartitions(0);
     session!.setNativeCommonData(nativePartitions.d);

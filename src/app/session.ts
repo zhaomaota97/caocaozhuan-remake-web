@@ -1418,7 +1418,8 @@ export class S00Session {
     target.hp=this.state.memory.readU32(S00_ACTOR_BASE+target.slot*NATIVE_ACTOR_SIZE+0x10);
     target.mp=this.state.memory.readU32(S00_ACTOR_BASE+target.slot*NATIVE_ACTOR_SIZE+0x14);
     await this.renderer.showDamageText(
-      target,targetHpBefore-target.hp,targetMpBefore-target.mp
+      target,targetHpBefore-target.hp,targetMpBefore-target.mp,
+      targetHpBefore,targetMpBefore
     );
     owner.acted=true;
     owner.actorFlags=(owner.actorFlags|6)&255;
@@ -2557,11 +2558,34 @@ export class S00Session {
         context.bytes[0x604]|(context.bytes[0x605]<<8)|
         (context.bytes[0x606]<<16)|(context.bytes[0x607]<<24)
       )>>>0;
+      const additionalTargets:Array<{
+        unit:S00UnitView;hpDamage:number;mpDamage:number;direction:number;
+      }>=[];
+      for(let index=1;context.bytes[0x10+index]!==0xff&&index<0x74;index++){
+        const slot=context.bytes[0x10+index];
+        const unit=this.state.units.find(candidate=>candidate.slot===slot);
+        if(!unit)continue;
+        const hpOffset=0x84+index*4,mpOffset=0x254+index*4;
+        additionalTargets.push({
+          unit,
+          hpDamage:(
+            context.bytes[hpOffset]|(context.bytes[hpOffset+1]<<8)|
+            (context.bytes[hpOffset+2]<<16)|(context.bytes[hpOffset+3]<<24)
+          )>>>0,
+          mpDamage:(
+            context.bytes[mpOffset]|(context.bytes[mpOffset+1]<<8)|
+            (context.bytes[mpOffset+2]<<16)|(context.bytes[mpOffset+3]<<24)
+          )>>>0,
+          direction:nativeFacingBetween(unit,attacker,false)
+        });
+      }
       await this.renderer.playAttack(
         attacker,direction,defender,hpDamage,mpDamage,resultFlag,
-        id=>this.sound.playWrapper(id)
+        id=>this.sound.playWrapper(id),additionalTargets
       );
-      await this.renderer.showDamageText(defender,hpDamage,mpDamage);
+      await this.renderer.showDamageText(
+        defender,hpDamage,mpDamage,defender.hp,defender.mp
+      );
       this.writebackNativeAttack(context,attacker,defender);
       const repeat=nativeDecideAttackRepeat(context,{
         runtimeMode:0,

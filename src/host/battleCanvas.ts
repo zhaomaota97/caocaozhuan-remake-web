@@ -3,11 +3,15 @@ import {
   nativeMovementCameraStep,nativeMovementFrames,NATIVE_DIRECTIONS
 } from '../native/functions/movement';
 import {
-  NATIVE_ANIMATION_CONFIG_BASE,NATIVE_ATTACK_POSE_FRAMES,NATIVE_IDLE_WAIT_MS,
+  NATIVE_ANIMATION_CONFIG_BASE,NATIVE_IDLE_WAIT_MS,
   nativeActorIdleFrame,nativeActorRenderOverlay,nativeAttackBankSelection,
-  nativeAttackSoundEvent,
-  nativeDamageDisplayFrames
+  nativeAttackAtlasFrameOffset,nativeAttackHitVisual,nativeAttackPresentationTimeline,
+  nativeDamageDisplayFrames,nativeHitSpriteMirrored
 } from '../native/functions/animation';
+import type {
+  NativeAdditionalAttackVisual,NativeAttackTimelineFrame,NativeAttackVisual
+} from '../native/functions/animation';
+import {nativeFacingBetween} from '../native/functions/facing';
 import {nativeDeadline} from '../native/functions/clock';
 import {
   nativeClearActorFlag0d,nativeIncrementActorByte05
@@ -24,9 +28,26 @@ import {selectPortraitPalette} from './portraitPalette';
 
 const TILE=48;
 const ATTACK_TILE=64;
-const TOP=52;
+const TOP=0x38;
 const VIEW_W=960;
 const VIEW_H=640;
+
+interface AttackPresentationState {
+  step:number;
+  attackingUnit:S00UnitView;
+  defendingUnit?:S00UnitView;
+  additionalTargets:Array<{
+    unit:S00UnitView;hpDamage:number;mpDamage:number;direction:number;
+  }>;
+  attackerDirection:number;
+  defenderDirection:number;
+  hpDamage:number;
+  mpDamage:number;
+  critical:boolean;
+  attacker?:NativeAttackVisual;
+  defender?:NativeAttackVisual;
+  additional?:readonly NativeAdditionalAttackVisual[];
+}
 
 interface PortraitBank {
   width:number;height:number;
@@ -95,7 +116,9 @@ export class BattleCanvas {
   private animating=false;
   private readonly hiddenUnits=new Set<S00UnitView>();
   private readonly presentationUnits=new Set<S00UnitView>();
+  private attackPresentation?:AttackPresentationState;
   private battleText?:{unit:S00UnitView;text:string};
+  private debugCoordinates=false;
   private portraitBank?:PortraitBank;
   private readonly portraitImages=new Map<number,HTMLCanvasElement>();
   private readonly storyActors=new Map<number,StoryActorSprite>();
@@ -180,6 +203,11 @@ export class BattleCanvas {
 
   refresh(){this.draw();}
 
+  setDebugCoordinates(enabled:boolean){
+    this.debugCoordinates=enabled;
+    this.draw();
+  }
+
   tileClientPoint(x:number,y:number){
     const rect=this.canvas.getBoundingClientRect();
     return {
@@ -196,9 +224,12 @@ export class BattleCanvas {
     this.draw();
   }
 
-  async showDamageText(unit:S00UnitView,hpDamage:number,mpDamage:number){
+  async showDamageText(
+    unit:S00UnitView,hpDamage:number,mpDamage:number,
+    currentHp=unit.hp,currentMp=unit.mp
+  ){
     if(hpDamage===0&&mpDamage===0)return;
-    const frames=nativeDamageDisplayFrames(unit.hp,unit.mp,hpDamage,mpDamage);
+    const frames=nativeDamageDisplayFrames(currentHp,currentMp,hpDamage,mpDamage);
     for(const frame of frames){
       this.battleText={unit,text:`HP ${frame.hp}   MP ${frame.mp}`};
       this.draw();
@@ -247,22 +278,19 @@ export class BattleCanvas {
     hpDamage=0,
     mpDamage=0,
     resultFlag=0,
-    onSound?:(id:number)=>void
+    onSound?:(id:number)=>void,
+    additionalTargets:Array<{
+      unit:S00UnitView;hpDamage:number;mpDamage:number;direction:number;
+    }>=[]
   ){
-    let movement=this.unitImage(unit);
-    if(!movement){
-      movement=await loadImage(
-        `/assets/animations/movement/mov-${String(unit.art).padStart(3,'0')}.png`
-      );
-      this.unitImages.set(unit.art,movement);
-    }
     const attackBank=nativeAttackBankSelection(unit.art,direction);
-    let attack=this.attackImages.get(attackBank.resourceIndex);
-    if(!attack){
-      attack=await loadImage(
-        `/assets/animations/atk/atk-${String(attackBank.resourceIndex).padStart(3,'0')}.png`
+    if(!this.attackImages.has(attackBank.resourceIndex)){
+      this.attackImages.set(
+        attackBank.resourceIndex,
+        await loadImage(
+          `/assets/animations/atk/atk-${String(attackBank.resourceIndex).padStart(3,'0')}.png`
+        )
       );
-      this.attackImages.set(attackBank.resourceIndex,attack);
     }
     let rawAttack=this.rawAttackImages.get(attackBank.resourceIndex);
     if(!rawAttack){
@@ -271,16 +299,16 @@ export class BattleCanvas {
       );
       if(rawAttack)this.rawAttackImages.set(attackBank.resourceIndex,rawAttack);
     }
-    let special:HTMLImageElement|undefined;
     let rawSpecial:Uint8Array|undefined;
     if(defender){
       const specialIndex=defender.art;
-      special=this.specialImages.get(specialIndex);
-      if(!special){
-        special=await loadImage(
-          `/assets/animations/spc/spc-${String(specialIndex).padStart(3,'0')}.png`
+      if(!this.specialImages.has(specialIndex)){
+        this.specialImages.set(
+          specialIndex,
+          await loadImage(
+            `/assets/animations/spc/spc-${String(specialIndex).padStart(3,'0')}.png`
+          )
         );
-        this.specialImages.set(specialIndex,special);
       }
       rawSpecial=this.rawSpecialImages.get(specialIndex);
       if(!rawSpecial){
@@ -290,83 +318,88 @@ export class BattleCanvas {
         if(rawSpecial)this.rawSpecialImages.set(specialIndex,rawSpecial);
       }
     }
-    const attackFrame=NATIVE_ATTACK_POSE_FRAMES[direction&3]??0;
-    const defenderDirection=defender?.direction??2;
-    const hitOffset=[[0,8],[-8,0],[0,-8],[8,0]][defenderDirection]??[0,8];
+    const defenderDirection=defender
+      ?nativeFacingBetween(defender,unit,false):0;
+    const timeline=nativeAttackPresentationTimeline({
+      attackerClassId:unit.classId,
+      targetHp:defender?.hp??0,
+      hpDamage,mpDamage,resultFlag,
+      attackerDirection:direction,
+      defenderDirection,
+      maximumHp:defender?.maxHp??0,
+      additionalTargets:additionalTargets.map(target=>({
+        slot:target.unit.slot,hp:target.unit.hp,maximumHp:target.unit.maxHp,
+        hpDamage:target.hpDamage,mpDamage:target.mpDamage,
+        direction:target.direction
+      }))
+    });
     const wasAnimating=this.animating;
     this.animating=true;
     this.presentationUnits.add(unit);
     if(defender)this.presentationUnits.add(defender);
+    if(defender)this.hiddenUnits.add(defender);
+    for(const target of additionalTargets){
+      this.presentationUnits.add(target.unit);
+      this.hiddenUnits.add(target.unit);
+    }
+    this.hiddenUnits.add(unit);
+    this.attackPresentation={
+      step:-1,attackingUnit:unit,defendingUnit:defender,
+      additionalTargets,
+      attackerDirection:direction&3,defenderDirection,
+      hpDamage,mpDamage,critical:resultFlag!==0
+    };
     let previous=performance.now();
     try{
-      // Original 0x4044E9 retains 27 native presentation steps and advances
-      // the global phase at steps 0 and 8.
-      this.hiddenUnits.add(unit);
-      for(let step=0;step<27;step++){
-        if(step===0||step===8)nativeIncrementActorByte05(this.configRecord());
-        const sound=nativeAttackSoundEvent({
-          step,attackerClassId:unit.classId,targetHp:defender?.hp??0,
-          hpDamage,mpDamage,resultFlag
-        });
-        if(sound!==undefined)onSound?.(sound);
-        if(defender&&step>=13)this.hiddenUnits.add(defender);
-        if(step>=25)this.hiddenUnits.delete(unit);
+      for(const frame of timeline){
+        this.applyAttackTimelineFrame(frame,defender);
         this.draw();
-        const attackFrame=step>=14?3:step>=13?2:step>=12?1:0;
-        const flashStrength=step>=8&&step<12?[1,1,2,2][step-8]??1:0;
-        const attackFlash=flashStrength&&rawAttack
-          ?this.attackFlashImage(
-            attackBank.resourceIndex,rawAttack,attackBank.bank,attackFrame,flashStrength
-          ):undefined;
-        if(attackFlash)this.drawFrame(
-          attackFlash,0,0,ATTACK_TILE,ATTACK_TILE,
-          unit.x*TILE-this.cameraX-8,
-          TOP+unit.y*TILE-this.cameraY-8,
-          ATTACK_TILE,ATTACK_TILE,attackBank.mirrored
-        );
-        else this.drawFrame(
-          attack,attackBank.bank*ATTACK_TILE,attackFrame*ATTACK_TILE,
-          ATTACK_TILE,ATTACK_TILE,
-          unit.x*TILE-this.cameraX-8,
-          TOP+unit.y*TILE-this.cameraY-8,
-          ATTACK_TILE,ATTACK_TILE,attackBank.mirrored
-        );
-        if(step<12)this.drawFrame(
-          movement,attackFrame*TILE,0,TILE,TILE,
-          unit.x*TILE-this.cameraX,
-          TOP+unit.y*TILE-this.cameraY,
-          TILE,TILE,this.mirrorsFrame(unit,attackFrame)
-        );
-        if(special&&defender&&step>=13){
-          const specialFrame=hpDamage>0||mpDamage>0?3:([1,2,0,2][defenderDirection]??2);
-          const specialIndex=defender.art;
-          const specialFlash=(hpDamage>0||mpDamage>0)&&rawSpecial
-            ?this.specialFlashImage(
-              specialIndex,rawSpecial,specialFrame,12,resultFlag!==0
-            ):undefined;
-          if(specialFlash)this.drawFrame(
-            specialFlash,0,0,TILE,TILE,
-            defender.x*TILE-this.cameraX+hitOffset[0],
-            TOP+defender.y*TILE-this.cameraY+hitOffset[1],
-            TILE,TILE,this.mirrorsFrame(defender,specialFrame)
-          );
-          else this.drawFrame(
-            special,specialFrame*TILE,0,TILE,TILE,
-            defender.x*TILE-this.cameraX+hitOffset[0],
-            TOP+defender.y*TILE-this.cameraY+hitOffset[1],
-            TILE,TILE,this.mirrorsFrame(defender,specialFrame)
-          );
-        }
-        previous=nativeDeadline(previous,1);
+        if(frame.sound!==undefined)onSound?.(frame.sound);
+        for(const sound of frame.additionalSounds??[])onSound?.(sound);
+        previous=nativeDeadline(previous,frame.holdTicks);
         await waitUntil(previous);
       }
     }finally{
       this.animating=wasAnimating;
+      this.attackPresentation=undefined;
       this.hiddenUnits.clear();
       this.presentationUnits.delete(unit);
       if(defender)this.presentationUnits.delete(defender);
+      for(const target of additionalTargets)this.presentationUnits.delete(target.unit);
       this.draw();
     }
+  }
+
+  private applyAttackTimelineFrame(
+    frame:NativeAttackTimelineFrame,defender?:S00UnitView
+  ){
+    if(frame.phaseIncrement!==0)nativeIncrementActorByte05(this.configRecord());
+    if(frame.markTargetInjured&&defender){
+      const record=this.unitRecord(defender);
+      nativeSetRecordByte0dBits(record,0x20);
+      defender.actorFlags=record.bytes[0x0d]??defender.actorFlags;
+    }
+    for(const slot of frame.injuredSlots??[]){
+      const unit=this.state.units.find(candidate=>candidate.slot===slot);
+      if(!unit)continue;
+      const record=this.unitRecord(unit);
+      nativeSetRecordByte0dBits(record,0x20);
+      unit.actorFlags=record.bytes[0x0d]??unit.actorFlags;
+    }
+    this.attackPresentation={
+      step:frame.step,
+      attackingUnit:this.attackPresentation!.attackingUnit,
+      defendingUnit:this.attackPresentation!.defendingUnit,
+      additionalTargets:this.attackPresentation!.additionalTargets,
+      attackerDirection:this.attackPresentation!.attackerDirection,
+      defenderDirection:this.attackPresentation!.defenderDirection,
+      hpDamage:this.attackPresentation!.hpDamage,
+      mpDamage:this.attackPresentation!.mpDamage,
+      critical:this.attackPresentation!.critical,
+      attacker:frame.attacker,
+      defender:frame.defender,
+      additional:frame.additional
+    };
   }
 
   async resetBattlefield(){
@@ -514,7 +547,9 @@ export class BattleCanvas {
         );
       }
     }
+    this.drawAttackPresentation();
     this.drawStatusIcons();
+    this.drawDebugCoordinates();
     for(const actor of this.storyActors.values()){
       c.drawImage(actor.image,actor.x,actor.y);
     }
@@ -586,6 +621,104 @@ export class BattleCanvas {
     this.drawHeader();
   }
 
+  private drawAttackPresentation(){
+    const state=this.attackPresentation;
+    if(!state)return;
+    if(state.defendingUnit&&state.defender){
+      this.drawAttackVisual(state.defendingUnit,state.defender,'defender');
+    }
+    this.drawAttackVisual(state.attackingUnit,state.attacker,'attacker');
+    for(const item of state.additional??[]){
+      const target=state.additionalTargets.find(candidate=>candidate.unit.slot===item.slot);
+      if(target)this.drawAttackVisual(target.unit,item.visual,'defender',target);
+    }
+  }
+
+  private drawAttackVisual(
+    unit:S00UnitView,visual:NativeAttackVisual|undefined,role:'attacker'|'defender',
+    secondary?:{hpDamage:number;mpDamage:number;direction:number}
+  ){
+    if(!visual)return;
+    if(visual.kind==='normal'){
+      const image=this.unitImage(unit);
+      if(!image)return;
+      const frame=visual.frame??nativeActorIdleFrame(
+        this.unitRecord(unit),this.animationPhase(),unit.maxHp
+      );
+      this.drawFrame(
+        image,frame*TILE,0,TILE,TILE,
+        unit.x*TILE-this.cameraX,TOP+unit.y*TILE-this.cameraY,
+        TILE,TILE,this.mirrorsFrame(unit,frame)
+      );
+      const overlay=nativeActorRenderOverlay(
+        this.unitRecord(unit),this.animationPhase(),unit.hp
+      );
+      this.drawStatusIcon(unit,overlay.icon);
+      return;
+    }
+    if(visual.kind==='movement'){
+      const image=this.unitImage(unit);
+      if(!image)return;
+      this.drawFrame(
+        image,visual.frame*TILE,0,TILE,TILE,
+        unit.x*TILE-this.cameraX,TOP+unit.y*TILE-this.cameraY,
+        TILE,TILE,this.mirrorsFrame(unit,visual.frame)
+      );
+      return;
+    }
+    const state=this.attackPresentation;
+    if(!state)return;
+    if(visual.kind==='attack'){
+      const bank=nativeAttackBankSelection(unit.art,state.attackerDirection);
+      const raw=this.rawAttackImages.get(bank.resourceIndex);
+      const indexed=raw?this.attackSpriteImage(
+        bank.resourceIndex,raw,bank.bank,visual.frame,visual.flashStages
+      ):undefined;
+      if(indexed){
+        this.drawFrame(
+          indexed,0,0,ATTACK_TILE,ATTACK_TILE,
+          unit.x*TILE-this.cameraX-8,TOP+unit.y*TILE-this.cameraY-8,
+          ATTACK_TILE,ATTACK_TILE,bank.mirrored
+        );
+        return;
+      }
+      const image=this.attackImages.get(bank.resourceIndex);
+      if(image)this.drawFrame(
+        image,bank.bank*ATTACK_TILE,visual.frame*ATTACK_TILE,
+        ATTACK_TILE,ATTACK_TILE,
+        unit.x*TILE-this.cameraX-8,TOP+unit.y*TILE-this.cameraY-8,
+        ATTACK_TILE,ATTACK_TILE,bank.mirrored
+      );
+      return;
+    }
+    const hit=nativeAttackHitVisual(
+      secondary?.direction??state.defenderDirection,
+      secondary?.hpDamage??state.hpDamage,
+      secondary?.mpDamage??state.mpDamage,
+      state.critical
+    );
+    const raw=this.rawSpecialImages.get(unit.art);
+    const indexed=raw?this.specialSpriteImage(
+      unit.art,raw,visual.frame,visual.flashStages,visual.criticalColor
+    ):undefined;
+    const destinationX=unit.x*TILE-this.cameraX+hit.offsetX;
+    const destinationY=TOP+unit.y*TILE-this.cameraY+hit.offsetY;
+    const hitDirection=secondary?.direction??state.defenderDirection;
+    const mirrored=nativeHitSpriteMirrored(hitDirection);
+    if(indexed){
+      this.drawFrame(
+        indexed,0,0,TILE,TILE,destinationX,destinationY,
+        TILE,TILE,mirrored
+      );
+      return;
+    }
+    const image=this.specialImages.get(unit.art);
+    if(image)this.drawFrame(
+      image,visual.frame*TILE,0,TILE,TILE,
+      destinationX,destinationY,TILE,TILE,mirrored
+    );
+  }
+
   private drawStatusIcons(){
     const c=this.context;
     for(const unit of this.state.units){
@@ -594,14 +727,40 @@ export class BattleCanvas {
       const overlay=nativeActorRenderOverlay(
         this.unitRecord(unit),this.animationPhase(),unit.hp
       );
-      if(!overlay.icon)continue;
-      const icon=this.statusIconImages.get(overlay.icon.offset);
-      if(!icon)continue;
-      c.drawImage(
-        icon,unit.x*TILE-this.cameraX+overlay.icon.x,
-        TOP+unit.y*TILE-this.cameraY+overlay.icon.y
-      );
+      this.drawStatusIcon(unit,overlay.icon);
     }
+  }
+
+  private drawDebugCoordinates(){
+    if(!this.debugCoordinates)return;
+    const context=this.context;
+    context.save();
+    context.font='11px Consolas,monospace';
+    context.textAlign='center';
+    context.lineWidth=3;
+    context.strokeStyle='rgba(0,0,0,.9)';
+    context.fillStyle='#fff3a8';
+    for(const unit of this.state.units){
+      if(unit.hidden)continue;
+      const x=unit.x*TILE-this.cameraX+TILE/2;
+      const y=TOP+unit.y*TILE-this.cameraY+12;
+      const label=`#${unit.slot} art${unit.art} ${unit.x},${unit.y}`;
+      context.strokeText(label,x,y);
+      context.fillText(label,x,y);
+    }
+    context.restore();
+  }
+
+  private drawStatusIcon(
+    unit:S00UnitView,iconPosition?:{offset:number;x:number;y:number}
+  ){
+    if(!iconPosition)return;
+    const icon=this.statusIconImages.get(iconPosition.offset);
+    if(!icon)return;
+    this.context.drawImage(
+      icon,unit.x*TILE-this.cameraX+iconPosition.x,
+      TOP+unit.y*TILE-this.cameraY+iconPosition.y
+    );
   }
 
   private drawLegacyHeader(){
@@ -730,28 +889,31 @@ export class BattleCanvas {
     return canvas;
   }
 
-  private attackFlashImage(
-    resourceIndex:number,source:Uint8Array,bank:number,frame:number,strength:number
+  private attackSpriteImage(
+    resourceIndex:number,source:Uint8Array,bank:number,frame:number,
+    flashStages:readonly number[]
   ):HTMLCanvasElement|undefined{
-    const key=`${resourceIndex}:${bank}:${frame}:${strength}`;
-    return this.indexedFlashImage(
-      this.attackFlashImages,key,source,(frame*3+bank)*ATTACK_TILE*ATTACK_TILE,
-      ATTACK_TILE,ATTACK_TILE,strength
+    const key=`${resourceIndex}:${bank}:${frame}:${flashStages.join(',')}`;
+    return this.indexedSpriteImage(
+      this.attackFlashImages,key,source,nativeAttackAtlasFrameOffset(bank,frame),
+      ATTACK_TILE,ATTACK_TILE,flashStages,false
     );
   }
 
-  private specialFlashImage(
-    resourceIndex:number,source:Uint8Array,frame:number,strength:number,critical:boolean
+  private specialSpriteImage(
+    resourceIndex:number,source:Uint8Array,frame:number,
+    flashStages:readonly number[],critical:boolean
   ):HTMLCanvasElement|undefined{
-    const key=`${resourceIndex}:${frame}:${strength}:${Number(critical)}`;
-    return this.indexedFlashImage(
-      this.specialFlashImages,key,source,frame*TILE*TILE,TILE,TILE,strength,critical
+    const key=`${resourceIndex}:${frame}:${flashStages.join(',')}:${Number(critical)}`;
+    return this.indexedSpriteImage(
+      this.specialFlashImages,key,source,frame*TILE*TILE,TILE,TILE,
+      flashStages,critical
     );
   }
 
-  private indexedFlashImage(
+  private indexedSpriteImage(
     cache:Map<string,HTMLCanvasElement>,key:string,source:Uint8Array,offset:number,
-    width:number,height:number,strength:number,critical=false
+    width:number,height:number,flashStages:readonly number[],critical=false
   ):HTMLCanvasElement|undefined{
     const palette=this.scenePalette,lookup=this.paletteLookup;
     if(!palette||!lookup||offset+width*height>source.length)return undefined;
@@ -763,9 +925,10 @@ export class BattleCanvas {
     if(!context)return undefined;
     const pixels=context.createImageData(width,height);
     for(let pixel=0;pixel<width*height;pixel++){
-      const index=nativeFlashColorPixel(
-        source[offset+pixel]??0,strength,palette,lookup
-      );
+      let index=source[offset+pixel]??0;
+      for(const strength of flashStages){
+        index=nativeFlashColorPixel(index,strength,palette,lookup);
+      }
       const output=critical
         ?nativeStatusColorPixel(index,palette,lookup,15,15,4):index;
       if(output===0)continue;

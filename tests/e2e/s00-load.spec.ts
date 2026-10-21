@@ -10,6 +10,43 @@ test('new native port loads S00 from addressable actor memory',async({page})=>{
   await page.screenshot({path:'test-results/s00-native-port.png'});
 });
 
+test('debug mode skips story presentation and preloads critical combat audio',async({page})=>{
+  test.setTimeout(60_000);
+  await page.goto('/?debug=1');
+  await expect(page.locator('#debug-tools')).toBeVisible();
+  await expect.poll(
+    ()=>page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete)),
+    {timeout:30_000}
+  ).toBe(true);
+  await expect(page.locator('#dialogue')).toBeHidden();
+  await expect.poll(
+    ()=>page.evaluate(()=>(window as any).nativePort.audio.hasPrepared(33)),
+    {timeout:30_000}
+  ).toBe(true);
+});
+
+test('critical attack emits native weapon, critical and hit sounds',async({page})=>{
+  test.setTimeout(60_000);
+  await page.goto('/?debug=1');
+  await expect.poll(
+    ()=>page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete)),
+    {timeout:30_000}
+  ).toBe(true);
+  const sounds=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const attacker=port.state.units.find((unit:any)=>unit.slot===0);
+    const defender=port.state.units.find((unit:any)=>unit.slot===35);
+    attacker.hidden=false;defender.hidden=false;
+    attacker.x=9;attacker.y=10;defender.x=9;defender.y=11;
+    const emitted:number[]=[];
+    await port.renderer.playAttack(
+      attacker,2,defender,20,0,1,(id:number)=>emitted.push(id)
+    );
+    return emitted;
+  });
+  expect(sounds).toEqual([0x22,0x21,0x24]);
+});
+
 test('the scenario selector exposes every captured scenario',async({page})=>{
   await page.goto('/');
   await expect(page.locator('#scenario-select option')).toHaveCount(58);
@@ -717,9 +754,10 @@ test('status strategy controllers 31 and 23 preserve native resource and target 
     const port=(window as any).nativePort;
     return {
       mp:port.state.units.find((unit:any)=>unit.slot===0).mp,
-      hp:port.state.units.find((unit:any)=>unit.slot===37).hp
+      hp:port.state.units.find((unit:any)=>unit.slot===37).hp,
+      acted:port.state.units.find((unit:any)=>unit.slot===0).acted
     };
-  })).toEqual({mp:22,hp:86});
+  })).toEqual({mp:22,hp:86,acted:true});
 
   const secondOwnerPoint=await page.evaluate(async()=>{
     const port=(window as any).nativePort;

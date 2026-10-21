@@ -4,6 +4,15 @@ import {nativeAiTwoHandedWeaponGroup,nativeAiWeaponPathGroup} from './ai';
 
 export const NATIVE_ANIMATION_CONFIG_BASE=0x004b3d08;
 export const NATIVE_ATTACK_POSE_FRAMES=[7,8,6,8] as const;
+export const NATIVE_ATTACK_FRAME_BYTES=0x1000;
+
+/**
+ * UNIT_ATK stores four frames for each direction bank, bank-major:
+ * bank * 4 + frame. The 192x256 PNG export is a separate host projection.
+ */
+export function nativeAttackAtlasFrameOffset(bank:number,frame:number):number{
+  return ((bank&3)*4+(frame&3))*NATIVE_ATTACK_FRAME_BYTES;
+}
 
 /** Original 0x43FC48 UNIT_SPC resource-index selector. */
 export const nativeUnitSpecialIndex=defineNativeFunction(
@@ -160,23 +169,266 @@ export interface NativeAttackSoundInput {
  * Sound branches from original 0x4044E9. Rendering, buffer composition and
  * timer waits are host sinks; step numbers and selector order are native.
  */
-export const nativeAttackSoundEvent=defineNativeFunction(
+export function nativeAttackSoundEvent(input:NativeAttackSoundInput):number|undefined{
+  if(input.step===2){
+    if(nativeAiWeaponPathGroup(input.attackerClassId))return 0x22;
+    return nativeAiTwoHandedWeaponGroup(input.attackerClassId)?0x25:0x20;
+  }
+  if(input.step===8)return input.resultFlag!==0?0x21:undefined;
+  if(input.step!==13)return undefined;
+  if(input.targetHp===0)return 7;
+  if(input.hpDamage===0&&input.mpDamage===0){
+    return 0x1e+(input.resultFlag!==0?1:0);
+  }
+  return 0x23+(input.resultFlag!==0?1:0);
+}
+
+export interface NativeAttackTimelineInput extends Omit<NativeAttackSoundInput,'step'> {
+  attackerDirection:number;
+  defenderDirection:number;
+  maximumHp:number;
+  additionalTargets?:readonly NativeAdditionalAttackTarget[];
+}
+
+export interface NativeAdditionalAttackTarget {
+  slot:number;
+  hp:number;
+  maximumHp:number;
+  hpDamage:number;
+  mpDamage:number;
+  direction:number;
+}
+
+export type NativeAttackVisual =
+  |{kind:'movement';frame:number}
+  |{kind:'attack';frame:number;flashStages:readonly number[]}
+  |{kind:'normal';frame?:number}
+  |{kind:'hit';frame:number;flashStages:readonly number[];criticalColor:boolean};
+
+export interface NativeAdditionalAttackVisual {
+  slot:number;
+  direction:number;
+  visual:NativeAttackVisual;
+}
+
+export interface NativeAttackTimelineFrame {
+  step:number;
+  phaseIncrement:0|1;
+  attacker?:NativeAttackVisual;
+  defender?:NativeAttackVisual;
+  additional?:readonly NativeAdditionalAttackVisual[];
+  holdTicks:number;
+  sound?:number;
+  additionalSounds?:readonly number[];
+  markTargetInjured:boolean;
+  injuredSlots?:readonly number[];
+}
+
+/**
+ * Original 0x4044E9 presentation switch.
+ *
+ * The native function writes directly into the battle surface, so background
+ * capture/restore and the final indexed blits are host boundaries. The 27-step
+ * loop, draw-state changes, nested critical waits, audio order and the 0x19
+ * injured-flag side effect are preserved here as an executable timeline.
+ */
+export const nativeAttackPresentationTimeline=defineNativeFunction(
   {
     address:'0x004044E9',name:'FUN_004044e9',status:'partial',
     evidence:'docs/native-main/pseudocode/004044e9.c'
   },
-  (input:NativeAttackSoundInput):number|undefined=>{
-    if(input.step===2){
-      if(nativeAiWeaponPathGroup(input.attackerClassId))return 0x22;
-      return nativeAiTwoHandedWeaponGroup(input.attackerClassId)?0x25:0x20;
+  (input:NativeAttackTimelineInput):NativeAttackTimelineFrame[]=>{
+    const frames:NativeAttackTimelineFrame[]=[];
+    const direction=input.attackerDirection&3;
+    const twoHanded=nativeAiTwoHandedWeaponGroup(input.attackerClassId);
+    let attacker:NativeAttackVisual|undefined;
+    let defender:NativeAttackVisual|undefined;
+    let additional:NativeAdditionalAttackVisual[]|undefined;
+    for(let step=0;step<0x1b;step++){
+      let phaseIncrement:0|1=0;
+      let holdTicks=1;
+      let sound:number|undefined;
+      let additionalSounds:number[]|undefined;
+      let markTargetInjured=false;
+      let injuredSlots:number[]|undefined;
+      switch(step){
+        case 0:
+          phaseIncrement=1;
+          defender={kind:'normal'};
+          attacker={kind:'movement',frame:[7,8,6,8][direction]??6};
+          break;
+        case 2:
+          defender={kind:'normal'};
+          attacker={kind:'attack',frame:0,flashStages:[]};
+          sound=nativeAttackSoundEvent({...input,step});
+          break;
+        case 8:{
+          phaseIncrement=1;
+          defender={kind:'normal'};
+          const frame=twoHanded?1:0;
+          if(input.resultFlag!==0){
+            const stages=[1,1,2,2,3,3] as const;
+            attacker={kind:'attack',frame,flashStages:[]};
+            frames.push({
+              step,phaseIncrement,attacker,defender,holdTicks:1,
+              sound:nativeAttackSoundEvent({...input,step}),markTargetInjured
+            });
+            const applied:number[]=[];
+            for(let index=0;index<stages.length;index++){
+              const increment=stages[index];
+              applied.push(increment);
+              const final=index===stages.length-1;
+              frames.push({
+                step,phaseIncrement:0,
+                attacker:{kind:'attack',frame,flashStages:[...applied]},
+                defender,holdTicks:final&&twoHanded?8:1,
+                markTargetInjured
+              });
+            }
+            if(twoHanded){
+              frames.push({
+                step,phaseIncrement:0,
+                attacker:{kind:'attack',frame,flashStages:[...applied]},
+                defender,holdTicks:1,markTargetInjured
+              });
+            }
+            continue;
+          }
+          attacker={kind:'attack',frame,flashStages:[]};
+          if(twoHanded)holdTicks=9;
+          break;
+        }
+        case 0x0c:
+          defender={kind:'normal'};
+          attacker={kind:'attack',frame:1,flashStages:[]};
+          break;
+        case 0x0d: {
+          const damaged=input.hpDamage!==0||input.mpDamage!==0;
+          defender=input.targetHp===0
+            ?{kind:'normal'}
+            :{
+              kind:'hit',frame:damaged?3:([1,2,0,2][input.defenderDirection&3]??2),
+              flashStages:damaged?[12]:[],criticalColor:false
+            };
+          attacker={kind:'attack',frame:2,flashStages:[]};
+          sound=nativeAttackSoundEvent({...input,step});
+          break;
+        }
+        case 0x0e: {
+          const damaged=input.hpDamage!==0||input.mpDamage!==0;
+          defender=input.targetHp===0
+            ?{kind:'normal'}
+            :{
+              kind:'hit',frame:damaged?3:([1,2,0,2][input.defenderDirection&3]??2),
+              flashStages:damaged?[12]:[],criticalColor:damaged&&input.resultFlag!==0
+            };
+          attacker={kind:'attack',frame:3,flashStages:[]};
+          break;
+        }
+        case 0x0f:
+          defender=input.targetHp===0
+            ?{kind:'normal'}
+            :{
+              kind:'hit',
+              frame:input.hpDamage!==0||input.mpDamage!==0
+                ?3:([1,2,0,2][input.defenderDirection&3]??2),
+              flashStages:[],criticalColor:false
+            };
+          attacker={kind:'attack',frame:3,flashStages:[]};
+          break;
+        case 0x11:
+          additional=input.additionalTargets?.map(target=>{
+            const damaged=target.hpDamage!==0||target.mpDamage!==0;
+            if(target.hp===0){
+              return {
+                slot:target.slot,direction:target.direction&3,
+                visual:{kind:'normal'} as NativeAttackVisual
+              };
+            }
+            return {
+              slot:target.slot,direction:target.direction&3,
+              visual:{
+                kind:'hit',
+                frame:damaged?3:([1,2,0,2][target.direction&3]??2),
+                flashStages:[],criticalColor:false
+              } as NativeAttackVisual
+            };
+          });
+          additionalSounds=input.additionalTargets?.flatMap(target=>{
+            if(target.hp===0)return [];
+            if(target.hpDamage===0&&target.mpDamage===0){
+              return [0x1e+(input.resultFlag!==0?1:0)];
+            }
+            return [0x23+(input.resultFlag!==0?1:0)];
+          });
+          holdTicks+=2*(input.additionalTargets?.length??0);
+          break;
+        case 0x19: {
+          const remaining=Math.max(0,(input.targetHp>>>0)-(input.hpDamage>>>0));
+          markTargetInjured=remaining<Math.trunc((input.maximumHp>>>0)/5);
+          injuredSlots=input.additionalTargets?.filter(target=>
+            Math.max(0,(target.hp>>>0)-(target.hpDamage>>>0))
+              <Math.trunc((target.maximumHp>>>0)/5)
+          ).map(target=>target.slot);
+          additional=input.additionalTargets?.map(target=>({
+            slot:target.slot,direction:target.direction&3,
+            visual:{kind:'normal'} as NativeAttackVisual
+          }));
+          defender={kind:'normal'};
+          attacker={kind:'normal'};
+          break;
+        }
+      }
+      frames.push({
+        step,phaseIncrement,attacker,defender,additional,holdTicks,sound,
+        additionalSounds,markTargetInjured,injuredSlots
+      });
     }
-    if(input.step===8)return input.resultFlag!==0?0x21:undefined;
-    if(input.step!==13)return undefined;
-    if(input.targetHp===0)return 7;
-    if(input.hpDamage===0&&input.mpDamage===0){
-      return 0x1e+(input.resultFlag!==0?1:0);
-    }
-    return 0x23+(input.resultFlag!==0?1:0);
+    return frames;
+  }
+);
+
+export interface NativeAttackHitVisual {
+  frame:number;
+  offsetX:number;
+  offsetY:number;
+  flashStrength:number;
+  criticalColor:boolean;
+}
+
+/** 0x403D85 mirrors every east-facing UNIT_SPC hit/block tile. */
+export function nativeHitSpriteMirrored(direction:number):boolean{
+  return (direction&3)===1;
+}
+
+/**
+ * Original 0x403D85 target hit-tile selection.
+ *
+ * The target is temporarily rotated toward the attacker by 0x435829 before
+ * this function runs. Damage uses UNIT_SPC frame 3 and a four-pixel critical
+ * dependent displacement; a miss uses the temporary-facing pose and an
+ * eight-pixel displacement.
+ */
+export const nativeAttackHitVisual=defineNativeFunction(
+  {
+    address:'0x00403D85',name:'FUN_00403d85',status:'partial',
+    evidence:'docs/native-main/pseudocode/00403d85.c'
+  },
+  (
+    direction:number,hpDamage:number,mpDamage:number,critical:boolean
+  ):NativeAttackHitVisual=>{
+    const facing=direction&3;
+    const damaged=hpDamage!==0||mpDamage!==0;
+    const displacement=damaged?(critical?8:4):8;
+    const [offsetX,offsetY]=[
+      [0,displacement],[-displacement,0],[0,-displacement],[displacement,0]
+    ][facing]??[0,displacement];
+    return {
+      frame:damaged?3:([1,2,0,2][facing]??2),
+      offsetX,offsetY,
+      flashStrength:damaged?12:0,
+      criticalColor:damaged&&critical
+    };
   }
 );
 

@@ -82,4 +82,8 @@ body{background:#111820}
 .native-confirm p{min-height:44px;margin:0 8px 14px;font:14px SimSun,serif}
 .native-confirm div{display:flex;justify-content:space-around}
 .native-confirm button{width:100px;height:26px;font:14px SimSun,serif}
+#debug-tools{position:fixed;left:14px;bottom:14px;z-index:40;display:grid;gap:7px;width:min(340px,calc(100vw - 28px));padding:10px 12px;background:#17232df0;color:#edf2f5;border:1px solid #60717f;box-shadow:0 6px 22px #000a;font:13px/1.45 Consolas,"Microsoft YaHei",monospace}
+#debug-tools strong{color:#d8c78d;font:14px SimSun,serif}
+#debug-tools label{display:flex;align-items:center;gap:7px;cursor:pointer}
+#debug-tools small{color:#aab9c4}
 

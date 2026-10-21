@@ -20,6 +20,10 @@ export class BrowserNativeSoundHost implements NativeSoundHost {
     await Promise.all(ids.map(id=>this.load(id)));
   }
 
+  hasPrepared(id:number){
+    return this.buffers.has(id);
+  }
+
   stop():void{
     this.source?.stop();
     this.source=undefined;

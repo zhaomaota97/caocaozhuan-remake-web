@@ -2,8 +2,9 @@ import {describe,expect,it} from 'vitest';
 import {
   NATIVE_ATTACK_POSE_FRAMES,NATIVE_IDLE_WAIT_MS,NATIVE_IDLE_WAIT_TICKS,
   nativeActorIdleFrame,nativeActorInjured,nativeActorRenderOverlay,
-  nativeAttackBankSelection,nativeAttackSoundEvent,nativeDamageDisplayFrames,
-  nativeUnitSpecialIndex
+  nativeAttackAtlasFrameOffset,nativeAttackBankSelection,nativeAttackHitVisual,
+  nativeAttackPresentationTimeline,nativeAttackSoundEvent,
+  nativeDamageDisplayFrames,nativeHitSpriteMirrored,nativeUnitSpecialIndex
 } from '../../src/native/functions/animation';
 
 describe('native actor animation selectors',()=>{
@@ -65,6 +66,17 @@ describe('native actor animation selectors',()=>{
     });
   });
 
+  it('uses bank-major UNIT_ATK frame offsets',()=>{
+    expect([0,1,2,3].map(frame=>
+      nativeAttackAtlasFrameOffset(0,frame)
+    )).toEqual([0,0x1000,0x2000,0x3000]);
+    expect([0,1,2,3].map(frame=>
+      nativeAttackAtlasFrameOffset(1,frame)
+    )).toEqual([0x4000,0x5000,0x6000,0x7000]);
+    expect(nativeAttackAtlasFrameOffset(2,0)).toBe(0x8000);
+    expect(nativeAttackAtlasFrameOffset(2,3)).toBe(0xb000);
+  });
+
   it('selects 0x4044E9 attack sounds by native phase',()=>{
     expect(nativeAttackSoundEvent({step:2,attackerClassId:0,targetHp:10,
       hpDamage:4,mpDamage:0,resultFlag:0})).toBe(0x22);
@@ -76,6 +88,85 @@ describe('native actor animation selectors',()=>{
       hpDamage:0,mpDamage:0,resultFlag:1})).toBe(0x1f);
     expect(nativeAttackSoundEvent({step:13,attackerClassId:0,targetHp:10,
       hpDamage:4,mpDamage:0,resultFlag:1})).toBe(0x24);
+  });
+
+  it('preserves the 0x4044E9 switch phases and nested critical waits',()=>{
+    const input={
+      attackerClassId:0,targetHp:100,hpDamage:20,mpDamage:0,resultFlag:0,
+      attackerDirection:2,defenderDirection:0,maximumHp:100
+    };
+    const normal=nativeAttackPresentationTimeline(input);
+    expect(normal.find(frame=>frame.step===0)).toMatchObject({
+      phaseIncrement:1,
+      attacker:{kind:'movement',frame:6},
+      defender:{kind:'normal'}
+    });
+    expect(normal.find(frame=>frame.step===2)).toMatchObject({
+      attacker:{kind:'attack',frame:0,flashStages:[]},
+      sound:0x22
+    });
+    expect(normal.find(frame=>frame.step===0x0c)?.attacker)
+      .toMatchObject({kind:'attack',frame:1});
+    expect(normal.find(frame=>frame.step===0x0d)).toMatchObject({
+      attacker:{kind:'attack',frame:2},
+      defender:{kind:'hit',frame:3,flashStages:[12],criticalColor:false}
+    });
+    expect(normal.find(frame=>frame.step===0x0e)?.defender)
+      .toMatchObject({kind:'hit',frame:3,flashStages:[12],criticalColor:false});
+    expect(normal.find(frame=>frame.step===0x0f)?.defender)
+      .toMatchObject({kind:'hit',frame:3,flashStages:[]});
+
+    const twoHanded=nativeAttackPresentationTimeline({...input,attackerClassId:6});
+    const stepEight=twoHanded.filter(frame=>frame.step===8);
+    expect(stepEight).toHaveLength(1);
+    expect(stepEight[0]).toMatchObject({
+      phaseIncrement:1,holdTicks:9,
+      attacker:{kind:'attack',frame:1,flashStages:[]}
+    });
+
+    const critical=nativeAttackPresentationTimeline({...input,resultFlag:1});
+    const criticalEight=critical.filter(frame=>frame.step===8);
+    expect(criticalEight.map(frame=>
+      frame.attacker?.kind==='attack'?frame.attacker.flashStages:[]
+    )).toEqual([
+      [],[1],[1,1],[1,1,2],[1,1,2,2],[1,1,2,2,3],[1,1,2,2,3,3]
+    ]);
+    expect(criticalEight[0].sound).toBe(0x21);
+
+    const additional=nativeAttackPresentationTimeline({
+      ...input,
+      additionalTargets:[
+        {slot:41,hp:90,maximumHp:90,hpDamage:12,mpDamage:0,direction:0},
+        {slot:42,hp:90,maximumHp:90,hpDamage:0,mpDamage:0,direction:2}
+      ]
+    });
+    expect(additional.find(frame=>frame.step===0x11)).toMatchObject({
+      holdTicks:5,
+      additionalSounds:[0x23,0x1e],
+      additional:[
+        {slot:41,direction:0,visual:{kind:'hit',frame:3,flashStages:[]}},
+        {slot:42,direction:2,visual:{kind:'hit',frame:0,flashStages:[]}}
+      ]
+    });
+    expect(additional.find(frame=>frame.step===0x19)?.additional)
+      .toEqual([
+        {slot:41,direction:0,visual:{kind:'normal'}},
+        {slot:42,direction:2,visual:{kind:'normal'}}
+      ]);
+  });
+
+  it('preserves 0x403D85 hit frame, displacement and flash branches',()=>{
+    expect(nativeAttackHitVisual(0,20,0,false)).toEqual({
+      frame:3,offsetX:0,offsetY:4,flashStrength:12,criticalColor:false
+    });
+    expect(nativeAttackHitVisual(2,20,0,true)).toEqual({
+      frame:3,offsetX:0,offsetY:-8,flashStrength:12,criticalColor:true
+    });
+    expect(nativeAttackHitVisual(1,0,0,false)).toEqual({
+      frame:2,offsetX:-8,offsetY:0,flashStrength:0,criticalColor:false
+    });
+    expect([0,1,2,3].map(nativeHitSpriteMirrored))
+      .toEqual([false,true,false,false]);
   });
 
   it('rolls 0x450984 HP and MP values over five frames',()=>{

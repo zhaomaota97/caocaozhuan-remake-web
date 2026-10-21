@@ -6,8 +6,9 @@ export class DialogueHost {
   private readonly text:HTMLElement;
   private readonly next:HTMLButtonElement;
   private readonly choices:HTMLElement;
+  private skipPresentation:boolean;
 
-  constructor(){
+  constructor(options:{skipPresentation?:boolean}={}){
     const root=document.querySelector<HTMLElement>('#dialogue');
     const speaker=document.querySelector<HTMLElement>('#dialogue-speaker');
     const text=document.querySelector<HTMLElement>('#dialogue-text');
@@ -15,9 +16,19 @@ export class DialogueHost {
     const choices=document.querySelector<HTMLElement>('#dialogue-choices');
     if(!root||!speaker||!text||!next||!choices)throw new Error('Dialogue host markup is missing');
     this.root=root;this.speaker=speaker;this.text=text;this.next=next;this.choices=choices;
+    this.skipPresentation=options.skipPresentation??false;
+  }
+
+  setSkipPresentation(skip:boolean){
+    this.skipPresentation=skip;
+    if(skip)this.root.hidden=true;
   }
 
   show(line:NativeDialogueSegment){
+    if(this.skipPresentation){
+      this.root.hidden=true;
+      return Promise.resolve();
+    }
     return new Promise<void>(resolve=>{
       this.speaker.textContent=line.speakerToken??(line.speakerId===undefined?'':`单位 ${line.speakerId}`);
       this.text.textContent=line.text;
@@ -34,6 +45,10 @@ export class DialogueHost {
   }
 
   choose(text:string,defaultChoice=0xffff){
+    if(this.skipPresentation){
+      this.root.hidden=true;
+      return Promise.resolve(defaultChoice!==0xffff?defaultChoice:1);
+    }
     return new Promise<number>(resolve=>{
       const options=text.split(/\r?\n/).filter(Boolean);
       this.speaker.textContent='';
