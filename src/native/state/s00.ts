@@ -8,6 +8,8 @@ import type {NativeEffectStatusBytes} from '../functions/effects';
 /** 0x4B2C50 is the first actor record used by 0x43E515. */
 export const S00_ACTOR_BASE=0x004b2c50;
 export const NATIVE_ACTOR_SIZE=0x24;
+export const NATIVE_CHARACTER_BASE=0x004a1b68;
+export const NATIVE_CHARACTER_SIZE=0x48;
 
 export interface S00UnitView {
   slot:number;
@@ -67,6 +69,10 @@ export function loadS00State():S00State{
     memory.writeU8(address+6,unit.coordinateBytes[0]);
     memory.writeU8(address+7,unit.coordinateBytes[1]);
     memory.writeU8(address+15,unit.controlledNativeExpansion.facing);
+    memory.writeHex(
+      NATIVE_CHARACTER_BASE+unit.unitId16*NATIVE_CHARACTER_SIZE,
+      unit.controlledNativeExpansion.unitHex
+    );
   }
   type CombatRow={slot:number;movementTier:number;attackMode:number;level:number;attack:number;defense:number;agility:number;luck:number;spirit:number};
   const combatRows=(scenarioCombat as Record<string,CombatRow[]>)['0']??[];

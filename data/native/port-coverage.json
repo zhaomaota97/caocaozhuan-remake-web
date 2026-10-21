@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 248,
+  "portedCount": 254,
   "entries": [
     {
       "address": "0x0040379b",
@@ -51,6 +51,31 @@
       "address": "0x00406783",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_00406783"
+    },
+    {
+      "address": "0x00406e17",
+      "file": "src/native/functions/growth.ts",
+      "name": "FUN_00406e17"
+    },
+    {
+      "address": "0x0040721b",
+      "file": "src/native/functions/growth.ts",
+      "name": "FUN_0040721b"
+    },
+    {
+      "address": "0x0040724a",
+      "file": "src/native/functions/growth.ts",
+      "name": "FUN_0040724a"
+    },
+    {
+      "address": "0x004072fc",
+      "file": "src/native/functions/growth.ts",
+      "name": "FUN_004072fc"
+    },
+    {
+      "address": "0x004073b8",
+      "file": "src/native/functions/growth.ts",
+      "name": "FUN_004073b8"
     },
     {
       "address": "0x004077d0",
@@ -321,6 +346,11 @@
       "address": "0x004149f7",
       "file": "src/native/script/scenarioConfigCommand.ts",
       "name": "FUN_004149f7"
+    },
+    {
+      "address": "0x00414b62",
+      "file": "src/native/script/levelGrowthCommand.ts",
+      "name": "FUN_00414b62"
     },
     {
       "address": "0x00414f42",

@@ -55,6 +55,29 @@ test('S02 launches through the same native scenario host',async({page})=>{
   }))).toEqual({mapId:2,unsupported:[]});
 });
 
+test('S04 opening executes the native level-growth command',async({page})=>{
+  test.setTimeout(180_000);
+  await page.goto('/?scenario=4');
+  await expect(page.locator('#inspector h1')).toHaveText('S_04');
+  await page.evaluate(()=>{
+    (window as any).__dialogueTimer=setInterval(()=>{
+      const choice=document.querySelector<HTMLButtonElement>('#dialogue-choices button');
+      const next=document.querySelector<HTMLButtonElement>('#dialogue-next');
+      const root=document.querySelector<HTMLElement>('#dialogue');
+      if(root&&!root.hidden&&choice)choice.click();
+      else if(next&&root&&!root.hidden)next.click();
+    },30);
+  });
+  await expect.poll(
+    ()=>page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete)),
+    {timeout:150_000}
+  ).toBe(true);
+  expect(await page.evaluate(()=>({
+    mapId:(window as any).nativePort.state.mapId,
+    unsupported:(window as any).nativePort.session.lastUnsupported
+  }))).toEqual({mapId:4,unsupported:[]});
+});
+
 test('S07 opening executes native choices, camera and terrain commands',async({page})=>{
   test.setTimeout(120_000);
   await page.goto('/?scenario=7');

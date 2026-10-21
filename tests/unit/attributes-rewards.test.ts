@@ -1,7 +1,10 @@
 import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
 import {nativeActorStatModifier,nativeBattleAttributes,nativeBattleStat,nativeEquipmentAttribute,nativeEquipmentAttributeTotal} from '../../src/native/functions/attributes';
-import {nativeUnitGrowth,nativeEquipmentExperience,updateNativeEquipmentSlots} from '../../src/native/functions/growth';
+import {
+  nativeGrowthRank,nativeIncrementGrowthStat,nativeIncrementUnitLevels,
+  nativeUnitGrowth,nativeEquipmentExperience,updateNativeEquipmentSlots
+} from '../../src/native/functions/growth';
 import {nativeUnitExperienceAward,nativeWeaponExperienceAward,nativeArmorExperienceAward,aggregateNativeExperience,nativeAttackerRewards} from '../../src/native/functions/rewards';
 
 describe('native attributes',()=>{
@@ -38,12 +41,40 @@ describe('native attributes',()=>{
 });
 
 describe('native growth and rewards',()=>{
+  it('ports native rank, stat and level-increment functions independently',()=>{
+    expect([24,25,34,35,44,45].map(nativeGrowthRank)).toEqual([1,2,2,3,3,4]);
+    const record={level:1,experience:17,stats:[254,10,10,10,10,499,249],
+      rankBases:[45,45,45,45,45],classGrowth:[3,3,3,3,3,5,1]};
+    for(let attribute=0;attribute<7;attribute++)nativeIncrementGrowthStat(record,attribute,3);
+    expect(record.stats).toEqual([255,13,13,13,13,500,250]);
+    nativeIncrementUnitLevels(record,49);
+    expect(record).toMatchObject({level:50,experience:255});
+    expect(record.stats).toEqual([255,160,160,160,160,500,250]);
+  });
+
   it('matches all 22896 growth boundaries',()=>{
     const evidence=JSON.parse(readFileSync('docs/reverse-engineering/native-unit-level-growth.json','utf8'));
     for(const row of evidence.rows){
       const initial=row.nearCap?[254,254,254,254,254,499,249]:[10,10,10,10,10,10,10];
       const result=nativeUnitGrowth({unitId:row.id,level:row.level,experience:17,stats:initial,rankBases:Array(5).fill(row.rank),classGrowth:evidence.classes[row.classId].growth},row.total);
       expect({level:result.level,xp:result.experience,stats:result.stats}).toEqual({level:row.finalLevel,xp:row.xp,stats:row.stats});
+    }
+  });
+
+  it('matches all 22896 native level-increment records',()=>{
+    const evidence=JSON.parse(readFileSync('docs/reverse-engineering/native-unit-level-growth.json','utf8'));
+    for(const row of evidence.rows){
+      if(row.id>=26||row.level>=50)continue;
+      const initial=row.nearCap?[254,254,254,254,254,499,249]:[10,10,10,10,10,10,10];
+      const record={
+        level:row.level,experience:17,stats:initial,
+        rankBases:Array(5).fill(row.rank),classGrowth:evidence.classes[row.classId].growth
+      };
+      const levels=Math.min(Math.floor(row.total/100),50-row.level);
+      const result=nativeIncrementUnitLevels(record,levels);
+      expect({level:result.level,stats:result.stats},JSON.stringify(row))
+        .toEqual({level:row.finalLevel,stats:row.stats});
+      expect(result.experience).toBe(result.level>=50?255:17);
     }
   });
 

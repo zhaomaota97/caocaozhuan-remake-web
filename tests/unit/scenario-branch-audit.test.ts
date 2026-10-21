@@ -20,6 +20,6 @@ describe('native scenario branch execution audit',()=>{
       }
     }
     expect(bodies).toBe(1709);
-    expect([...unsupported].sort((a,b)=>a-b)).toEqual([57]);
+    expect([...unsupported].sort((a,b)=>a-b)).toEqual([]);
   });
 });

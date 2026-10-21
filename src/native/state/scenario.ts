@@ -2,7 +2,8 @@
 import terrainIndex from '../../../data/scenarios/native-terrain-index.json';
 import {NativeMemory} from '../memory';
 import {
-  NATIVE_ACTOR_SIZE,S00_ACTOR_BASE,type S00State,type S00UnitView
+  NATIVE_ACTOR_SIZE,NATIVE_CHARACTER_BASE,NATIVE_CHARACTER_SIZE,
+  S00_ACTOR_BASE,type S00State,type S00UnitView
 } from './s00';
 
 interface NativeScenarioUnit {
@@ -63,6 +64,7 @@ export async function loadNativeScenarioState(scenario:number):Promise<S00State>
   const units:S00UnitView[]=document.units.map(unit=>{
     const address=S00_ACTOR_BASE+unit.slot*NATIVE_ACTOR_SIZE;
     memory.writeHex(address,unit.actorHex);
+    memory.writeHex(NATIVE_CHARACTER_BASE+unit.unitId*NATIVE_CHARACTER_SIZE,unit.unitHex);
     memory.writeU8(address+6,unit.position[0]);
     memory.writeU8(address+7,unit.position[1]);
     memory.writeU8(address+15,unit.facing);

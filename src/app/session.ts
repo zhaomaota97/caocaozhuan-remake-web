@@ -12,6 +12,13 @@ import {nativeDeadline} from '../native/functions/clock';
 import {nativeAttackRange,nativeInAttackRange} from '../native/functions/attackRange';
 import {nativeOrdinaryDamage,nativeOrdinaryExchange,type ExchangeActor} from '../native/functions/combat';
 import {
+  nativeBattleAttributes,nativeEquipmentAttributeTotal
+} from '../native/functions/attributes';
+import {
+  nativeCharacterMaxHp,nativeCharacterMaxMp,nativeIncrementUnitLevels,
+  type NativeGrowthRecord
+} from '../native/functions/growth';
+import {
   nativeAggregateAiCellScore,nativeAiActionOrder,nativeAiCandidates,
   nativeAiOrdinaryAttackScore,nativeAiPhaseOrder,nativeAiTerrainScore,
   nativeConsumeAiActionResult,selectNativeAiCandidate
@@ -19,6 +26,7 @@ import {
 import {NativeGameRng} from '../native/functions/rng';
 import classRanges from '../../data/rules/class-attack-ranges.json';
 import targetShapes from '../../data/rules/target-shapes.json';
+import equipmentAttributes from '../../data/rules/native-equipment-attributes.json';
 import {parseEexBranchProgram,parseEexBranches} from '../native/script/eex';
 import {readNativeScenarioConfig} from '../native/script/scenarioConfig';
 import {runEexProgram,type EexEventHost} from '../native/script/runner';
@@ -38,6 +46,7 @@ import {
 import {
   nativeSelectBattleCleanupActors,type NativeBattleActorIdentity
 } from '../native/script/additionalHandlers';
+import {nativeClassGrowth} from '../native/script/levelGrowthCommand';
 import {
   nativeEexDefeatRegisterEquals,nativeEexDefeatSignal,nativeEexUnitCountPredicate,
   nativeEexUnitRelation,nativeEexVictoryRegisterEquals,nativeEexVictorySignal,
@@ -48,7 +57,10 @@ import type {NativeDialogueSegment} from '../native/script/dialogue';
 import type {BrowserNativeSoundHost} from '../host/audio';
 import type {BattleCanvas} from '../host/battleCanvas';
 import type {DialogueHost} from '../host/dialogue';
-import {s00CostActors,type S00State,type S00UnitView} from '../native/state/s00';
+import {
+  NATIVE_CHARACTER_BASE,NATIVE_CHARACTER_SIZE,
+  s00CostActors,type S00State,type S00UnitView
+} from '../native/state/s00';
 import {
   nativeBuildBattleOccupancy,nativeReadBattleEPartition,nativeReadBattleSave,nativeWriteBattleSave,
   type NativeBattleSaveActor,type NativeBattleSavePatch
@@ -611,6 +623,77 @@ export class S00Session {
         this.partySelection=result.selection;
         if(result.selection)this.nativePartyLimit=result.selection.limit;
         this.onChange();
+        return true;
+      },
+      applyLevelGrowthCommand:(unitId,levels)=>{
+        if(unitId>=0x200)return false;
+        const characterAddress=NATIVE_CHARACTER_BASE+unitId*NATIVE_CHARACTER_SIZE;
+        const classId=this.state.memory.readU8(characterAddress+0x2b);
+        const record:NativeGrowthRecord={
+          level:this.state.memory.readU8(characterAddress+0x2c),
+          experience:this.state.memory.readU8(characterAddress+0x2d),
+          stats:[
+            ...Array.from({length:5},(_,index)=>
+              this.state.memory.readU8(characterAddress+0x15+index)
+            ),
+            this.state.memory.readU32(characterAddress+0x1c),
+            this.state.memory.readU8(characterAddress+0x20)
+          ],
+          rankBases:Array.from({length:5},(_,index)=>
+            this.state.memory.readU8(characterAddress+0x21+index)
+          ),
+          classGrowth:nativeClassGrowth(classId)
+        };
+        const unit=this.unitByUnitId(unitId);
+        const slots=unit?.equipmentSlots??[];
+        const oldMaxHp=nativeCharacterMaxHp(
+          record.stats[5],nativeEquipmentAttributeTotal(slots,equipmentAttributes,5)
+        );
+        const oldMaxMp=nativeCharacterMaxMp(
+          record.stats[6],nativeEquipmentAttributeTotal(slots,equipmentAttributes,6)
+        );
+        nativeIncrementUnitLevels(record,levels);
+        for(let index=0;index<5;index++){
+          this.state.memory.writeU8(characterAddress+0x15+index,record.stats[index]);
+        }
+        this.state.memory.writeU32(characterAddress+0x1c,record.stats[5]);
+        this.state.memory.writeU8(characterAddress+0x20,record.stats[6]);
+        this.state.memory.writeU8(characterAddress+0x2c,record.level);
+        this.state.memory.writeU8(characterAddress+0x2d,record.experience);
+        if(unit){
+          const actorAddress=0x004b2c50+unit.slot*0x24;
+          const newMaxHp=nativeCharacterMaxHp(
+            record.stats[5],nativeEquipmentAttributeTotal(slots,equipmentAttributes,5)
+          );
+          const newMaxMp=nativeCharacterMaxMp(
+            record.stats[6],nativeEquipmentAttributeTotal(slots,equipmentAttributes,6)
+          );
+          if(this.state.memory.readU32(actorAddress+0x10)===oldMaxHp){
+            this.state.memory.writeU32(actorAddress+0x10,newMaxHp);
+            unit.maxHp=newMaxHp;
+          }
+          if(this.state.memory.readU32(actorAddress+0x14)===oldMaxMp){
+            this.state.memory.writeU32(actorAddress+0x14,newMaxMp);
+            unit.maxMp=newMaxMp;
+          }
+          const attributes=nativeBattleAttributes(
+            record.stats.slice(0,5),
+            [
+              unit.nativeStateBytes.byte18,unit.nativeStateBytes.byte19,
+              unit.nativeStateBytes.byte1a,unit.nativeStateBytes.byte1b,
+              unit.nativeStateBytes.byte1c
+            ],
+            slots,equipmentAttributes
+          );
+          unit.attack=attributes.attack;
+          unit.defense=attributes.defense;
+          unit.agility=attributes.agility;
+          unit.luck=attributes.luck;
+          unit.spirit=attributes.spirit;
+          unit.nativeLevel=record.level;
+          this.renderer.refresh();
+          this.onChange();
+        }
         return true;
       },
       setActorVisibilityByUnitId:(unitId,visible)=>{

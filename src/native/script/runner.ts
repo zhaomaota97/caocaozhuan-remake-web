@@ -31,6 +31,7 @@ import {
   nativeEexFlushPresentationHandler,nativeEexModeNineHandler,nativeEexUnitVisibilityHandler,
   type NativeBattleActorIdentity
 } from './additionalHandlers';
+import {nativeEexLevelGrowthTarget} from './levelGrowthCommand';
 
 export interface EexEventHost {
   evaluate(condition:EexCommand):boolean;
@@ -72,6 +73,7 @@ export interface EexEventHost {
   cleanupDefeatedActors?():void;
   clearBattleFlag10?():void;
   setScriptMode?(value:number):void;
+  applyLevelGrowthCommand?(unitId:number,levels:number):boolean;
   duelCommand?(command:NativeDuelCommand):Promise<void>;
   actorAction(actorId:number,action:number,waitBefore:boolean,waitAfter:boolean):Promise<void>;
   flashActor(unitId:number):Promise<void>;
@@ -348,6 +350,18 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
       case 58:{
         const values=command.parameters.map(parameter=>Number(parameter.value));
         if(!host.applyScenarioConfigCommand?.(values[0],values[1],values[2])){
+          unsupported.push(command.opcode);
+        }
+        break;
+      }
+      case 57:{
+        const target=nativeEexLevelGrowthTarget(
+          Number(command.parameters[0]?.value??0),Number(command.parameters[1]?.value??0),
+          host.evaluate({offset:command.offset,opcode:2,parameters:[]}),
+          host.actorIdAtSlot(host.currentActorSlot())??0xffff
+        );
+        if(target.unitId!==undefined&&target.levels!==undefined
+          &&!host.applyLevelGrowthCommand?.(target.unitId,target.levels)){
           unsupported.push(command.opcode);
         }
         break;
