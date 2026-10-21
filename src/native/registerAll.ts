@@ -23,6 +23,7 @@ import './functions/rng';
 import './functions/sound';
 import './functions/terrain';
 import './save/battleSave';
+import './save/dialog';
 import './save/scenarioObject';
 import './script/additionalHandlers';
 import './script/actorMoveCommand';

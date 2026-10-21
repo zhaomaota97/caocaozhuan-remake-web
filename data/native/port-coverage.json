@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 583,
+  "portedCount": 584,
   "entries": [
     {
       "address": "0x00403340",
@@ -2761,6 +2761,11 @@
       "address": "0x0046367b",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_0046367b"
+    },
+    {
+      "address": "0x00464e1f",
+      "file": "src/native/save/dialog.ts",
+      "name": "FUN_00464e1f"
     },
     {
       "address": "0x0046a75c",

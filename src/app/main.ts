@@ -11,6 +11,7 @@ import {
 import {
   nativeReadScenarioObject,nativeWriteScenarioObject
 } from '../native/save/scenarioObject';
+import {nativeSaveListSelection} from '../native/save/dialog';
 import {loadS00State,type S00UnitView} from '../native/state/s00';
 import {loadNativeScenarioState} from '../native/state/scenario';
 import {S00Session} from './session';
@@ -55,6 +56,8 @@ let phaseTimer:number|undefined;
 let shownPhase:'ally'|'enemy'|'player'|undefined;
 let saveDialogMode:'save'|'load'='save';
 let pendingSaveSlot=0;
+const saveListDialog={bytes:new Uint8Array(0x20)};
+const saveListRows=Uint32Array.from({length:10},(_,slot)=>slot);
 const nativeSavePartitions=new Map<number,{s:Uint8Array;d:Uint8Array;e:Uint8Array}>();
 
 const updateStatus=()=>{
@@ -180,6 +183,7 @@ const closeSaveDialogs=()=>{
 
 const openSaveDialog=(mode:'save'|'load')=>{
   saveDialogMode=mode;
+  new DataView(saveListDialog.bytes.buffer).setUint32(0x1c,0xffffffff,true);
   saveDialogTitle.textContent=mode==='save'?'保存进度':'读取进度';
   saveDialogPrompt.textContent=mode==='save'?'请选择保存哪个进度。':'请选择读取哪个进度。';
   saveSlotList.replaceChildren(...Array.from({length:10},(_,slot)=>{
@@ -199,9 +203,16 @@ saveDialogCancel.addEventListener('click',closeSaveDialogs);
 saveSlotList.addEventListener('click',event=>{
   const button=(event.target as HTMLElement).closest<HTMLButtonElement>('button[data-save-slot]');
   if(!button)return;
-  pendingSaveSlot=Number(button.dataset.saveSlot);
-  saveConfirmText.textContent=`${saveDialogMode==='save'?'保存':'读取'}进度 ${pendingSaveSlot+1}？`;
-  saveConfirm.hidden=false;
+  const slot=Number(button.dataset.saveSlot);
+  nativeSaveListSelection(saveListDialog,slot,saveListRows,(_handle,_message,notification)=>{
+    if(notification.deselect){
+      saveConfirm.hidden=true;
+      return;
+    }
+    pendingSaveSlot=slot;
+    saveConfirmText.textContent=`${saveDialogMode==='save'?'保存':'读取'}进度 ${pendingSaveSlot+1}？`;
+    saveConfirm.hidden=false;
+  });
 });
 saveConfirmNo.addEventListener('click',()=>{saveConfirm.hidden=true;});
 saveConfirmYes.addEventListener('click',async()=>{
