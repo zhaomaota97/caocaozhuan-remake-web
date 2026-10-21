@@ -763,3 +763,37 @@ export const nativeTargetLevel=defineNativeFunction(
     return readByte(character,0x2c);
   }
 );
+
+/** Original 0x43E4D6 search for a character id in the 0x73 battle records. */
+export const nativeFindBattleSlotByCharacter=defineNativeFunction(
+  {
+    address:'0x0043E4D6',
+    name:'FUN_0043e4d6',
+    evidence:'docs/native-main/pseudocode/0043e4d6.c'
+  },
+  (
+    characterId:number,battleRecords:readonly NativeLeafRecord[]
+  ):number=>{
+    for(let slot=0;slot<0x73;slot++){
+      const record=battleRecords[slot];
+      if(!record)throw new RangeError(`Missing native battle record ${slot}`);
+      if(nativeReadFirstDwordActor(record)===characterId)return slot;
+    }
+    return 0xff;
+  }
+);
+
+/** Original 0x43E515 battle actor presentation-group mapping. */
+export const nativeBattlePresentationGroup=defineNativeFunction(
+  {
+    address:'0x0043E515',
+    name:'FUN_0043e515',
+    evidence:'docs/native-main/pseudocode/0043e515.c'
+  },
+  (battleRecord:NativeLeafRecord):number=>{
+    const value=nativeBattleByte0f(battleRecord)&255;
+    if(value===0)return 1;
+    if(value===1||value===3)return 2;
+    return 0;
+  }
+);

@@ -69,6 +69,9 @@
   state byte `+0x1B`; `0x43F67F` reads the native dword-pointer state byte
   `+0x1C`.
 - `0x43E3F0` preserves target battle-record to character-level lookup.
+- `0x43E4D6` preserves the first matching character id across the 0x73 battle
+  records; `0x43E515` preserves the presentation-group mapping for record
+  byte `+0x0F`.
 - `0x407126`/`0x407157`/`0x407188`/`0x4071B9`/`0x4071EA` preserve equipment
   attributes 0/1/2/3/4. `0x43F4FE` and `0x43F595` preserve attack/defense
   battle modifiers; `0x43F5E3` and `0x43F67F` preserve target strength and

@@ -4,7 +4,8 @@ import {
   collectNativeAdjacentCandidates,nativeAiActionOrder,nativeAiCandidates,
   nativeAggregateAiCellScore,nativeAiClassFiltered,nativeAiOrdinaryAttackScore,nativeAiPhaseOrder,
   nativeActorClassByte5Empty,nativeActorClassFiltered,nativeActorLowHealth,nativeActorMovementType,
-  nativeAiTerrainScore,nativeConsumeAiActionResult,nativeRangeCells,nativeRangeTargetSlots,
+  nativeAiTerrainScore,nativeAiTwoHandedWeaponGroup,nativeAiWeaponPathGroup,
+  nativeConsumeAiActionResult,nativeRangeCells,nativeRangeTargetSlots,
   nativeShapeTargetSlots,
   nativeAiWeaponGroup,nativeSetAiOrderByte,nativeTargetRelation,
   selectNativeAiCandidate,type NativeTurnActor
@@ -28,6 +29,11 @@ describe('native AI target selection',()=>{
     expect(nativeActorClassByte5Empty(1)).toBe(false);
     expect([6,7,8,9,10,11,12,15,18].map(nativeAiWeaponGroup))
       .toEqual([true,true,true,true,true,true,true,true,false]);
+    expect([6,12,15,30].map(nativeAiTwoHandedWeaponGroup))
+      .toEqual([true,true,false,false]);
+    expect([0,3,21,27,30,40,41,44].map(nativeAiWeaponPathGroup))
+      .toEqual([true,true,true,true,true,true,true,true]);
+    expect(nativeAiWeaponPathGroup(6)).toBe(false);
   });
 
   it('matches all 256 class-filter and 2880 score cases',()=>{

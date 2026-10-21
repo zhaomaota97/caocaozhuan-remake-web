@@ -12,7 +12,8 @@ import {
 } from '../../src/native/functions/strategyScoring';
 import {
   nativeCombatAttackValue,nativeCombatDefenseValue,
-  nativeAttackChance,nativeEffectAccuracy,
+  nativeAttackChance,nativeBattlePresentationGroup,nativeEffectAccuracy,
+  nativeFindBattleSlotByCharacter,
   nativeReverseEffectValue,nativeTargetChance,nativeTargetLevel,
   nativeTargetPower,nativeTargetProcThreshold,nativeTargetStrength
 } from '../../src/native/functions/strategyScoring';
@@ -411,6 +412,19 @@ describe('native strategy scoring leaves',()=>{
         })),
         items,width:0x641,height:1,terrain,leaderCharacterId:0
       }),JSON.stringify(row)).toBe(row.expected);
+    }
+  });
+
+  it('preserves 0x43E4D6 and 0x43E515 battle-record lookups',()=>{
+    const records=Array.from({length:0x73},()=>({bytes:new Uint8Array(0x24)}));
+    records[4].bytes[0]=7;
+    records[0x72].bytes[0]=9;
+    expect(nativeFindBattleSlotByCharacter(7,records)).toBe(4);
+    expect(nativeFindBattleSlotByCharacter(9,records)).toBe(0x72);
+    expect(nativeFindBattleSlotByCharacter(10,records)).toBe(0xff);
+    for(const [value,expected] of [[0,1],[1,2],[2,0],[3,2],[4,0]] as const){
+      records[1].bytes[0x0f]=value;
+      expect(nativeBattlePresentationGroup(records[1])).toBe(expected);
     }
   });
 });

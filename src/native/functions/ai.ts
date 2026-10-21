@@ -186,6 +186,27 @@ export const nativeAiWeaponGroup=defineNativeFunction(
   (classId:number):boolean=>nativeAiWeaponGroupFilter(classId)
 );
 
+/** Original 0x4400A2 two-handed weapon-group class predicate. */
+export const nativeAiTwoHandedWeaponGroup=defineNativeFunction(
+  {
+    address:'0x004400A2',
+    name:'FUN_004400a2',
+    evidence:'docs/native-main/pseudocode/004400a2.c'
+  },
+  (classId:number):boolean=>[2,4].includes(nativeAiClassType(classId))
+);
+
+/** Original 0x4400E1 broad weapon-path class predicate. */
+export const nativeAiWeaponPathGroup=defineNativeFunction(
+  {
+    address:'0x004400E1',
+    name:'FUN_004400e1',
+    evidence:'docs/native-main/pseudocode/004400e1.c'
+  },
+  (classId:number):boolean=>
+    [0,1,7,9,10,14,15,18].includes(nativeAiClassType(classId))
+);
+
 function nativeAiMovementGroupFilter(classId:number):boolean{
   return [0,3,4,11,13,17,20].includes(nativeAiClassType(classId));
 }

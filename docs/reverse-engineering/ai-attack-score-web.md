@@ -60,3 +60,7 @@ throughout, so no game window or sound starts. Raw evidence is
 now compares every captured native result instead of testing only a
 separately handwritten range formula. This supersedes the earlier
 static-only limitation for this mapping, not the complete AI-turn gaps.
+
+The weapon-group predicates `0x4400A2` and `0x4400E1` are ported directly.
+Both consume the result of `0x43B470`; their native movement-type sets are
+`{2,4}` and `{0,1,7,9,10,14,15,18}` respectively.
