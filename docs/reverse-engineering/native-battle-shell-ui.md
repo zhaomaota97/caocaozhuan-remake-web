@@ -115,8 +115,9 @@ legend interactions remain separate UI-controller work.
   list boundaries and preserve the selected child-dialog page while refreshing
   the record; confirm closes the surface.
 - Save/load dialogs use resources `337` and `338` with the native
-  `474x261` client, `458x191` list and `100x26` cancel button. The row labels
-  still come from browser persistence rather than decoded native save headers.
+  `474x261` client, `458x191` list and `100x26` cancel button. Slot labels now
+  decode the GBK title window at D-partition bytes `5..0x34`; current browser
+  saves take precedence, with captured native save headers as fallback.
 - Environment settings use the original `KANKYOU` template at `326x411`
   client, including native checkbox/radio positions and text.
 - Story dialogue is now rendered into the battle canvas at the recovered

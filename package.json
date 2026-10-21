@@ -11,6 +11,7 @@
     "export:minimaps":"python tools/export-native-minimaps.py",
     "export:party-setup":"python tools/export-native-party-setup-art.py",
     "export:digits":"python tools/export-native-digit-glyphs.py --exe ../sanguozhi/Ekd5.exe",
+    "export:save-headers":"python tools/export-native-save-headers.py",
     "audit:native-code":"node tools/audit-native-code-region.mjs",
     "check:coverage":"node tools/check-port-coverage.mjs",
     "test":"vitest run",

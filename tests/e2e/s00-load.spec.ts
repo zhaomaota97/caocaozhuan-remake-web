@@ -2221,9 +2221,14 @@ test('browser save and load rewrite native S actors and round-trip E codec',asyn
   expect(await page.locator('#save-dialog').boundingBox()).toMatchObject({
     width:492,height:308
   });
-  expect(await page.evaluate(
+  const saveBounds=await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeSaveDialogBounds()
-  )).toMatchObject({width:492,height:308,rowCount:10});
+  );
+  expect(saveBounds).toMatchObject({width:492,height:308,rowCount:10});
+  expect(saveBounds.labels.slice(0,4)).toEqual([
+    '\u8fdb\u5ea6 1','\u5218\u5907\u5efa\u7acb\u7684\u56fd\u5bb6',
+    '\u590f\u4faf\u6e0a\u7684\u9057\u7269','\u6700\u540e\u7684\u6c34\u6218'
+  ]);
   await page.screenshot({path:'test-results/s00-save-dialog.png'});
   await expect(page.locator('#save-dialog-title')).toHaveText('保存进度');
   await expect(page.locator('#save-slot-list button')).toHaveCount(10);

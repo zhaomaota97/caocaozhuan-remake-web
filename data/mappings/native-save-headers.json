@@ -1,0 +1,69 @@
+{
+  "source": "data/mappings/save-header-text.csv",
+  "textRange": [
+    5,
+    53
+  ],
+  "slots": [
+    {
+      "slot": 0,
+      "file": "Sv00d.e5s",
+      "title": "",
+      "rawHex": ""
+    },
+    {
+      "slot": 1,
+      "file": "Sv01d.e5s",
+      "title": "刘备建立的国家",
+      "rawHex": "c1 f5 b1 b8 bd a8 c1 a2 b5 c4 b9 fa bc d2"
+    },
+    {
+      "slot": 2,
+      "file": "Sv02d.e5s",
+      "title": "夏侯渊的遗物",
+      "rawHex": "cf c4 ba ee d4 a8 b5 c4 d2 c5 ce ef"
+    },
+    {
+      "slot": 3,
+      "file": "Sv03d.e5s",
+      "title": "最后的水战",
+      "rawHex": "d7 ee ba f3 b5 c4 cb ae d5 bd"
+    },
+    {
+      "slot": 4,
+      "file": "Sv04d.e5s",
+      "title": "蜀的灭亡",
+      "rawHex": "ca f1 b5 c4 c3 f0 cd f6"
+    },
+    {
+      "slot": 5,
+      "file": "Sv05d.e5s",
+      "title": "守住汉中",
+      "rawHex": "ca d8 d7 a1 ba ba d6 d0"
+    },
+    {
+      "slot": 6,
+      "file": "Sv06d.e5s",
+      "title": "",
+      "rawHex": ""
+    },
+    {
+      "slot": 7,
+      "file": "Sv07d.e5s",
+      "title": "最后的水战",
+      "rawHex": "d7 ee ba f3 b5 c4 cb ae d5 bd"
+    },
+    {
+      "slot": 8,
+      "file": "Sv08d.e5s",
+      "title": "西凉锦马超",
+      "rawHex": "ce f7 c1 b9 bd f5 c2 ed b3 ac"
+    },
+    {
+      "slot": 9,
+      "file": "Sv09d.e5s",
+      "title": "决战虎牢关",
+      "rawHex": "be f6 d5 bd bb a2 c0 ce b9 d8"
+    }
+  ]
+}

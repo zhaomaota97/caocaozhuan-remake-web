@@ -699,7 +699,10 @@ export class BattleCanvas {
     const template=this.saveDialogTemplates.get(resourceId);
     if(!template)return undefined;
     const [width,height]=template.nativeWindowPixels??[492,308];
-    return {width,height,rowCount:this.saveDialogRows?.length??0};
+    return {
+      width,height,rowCount:this.saveDialogRows?.length??0,
+      labels:this.saveDialogRows?.map(row=>row.label)??[]
+    };
   }
 
   showNativeSettings(view:NativeSettingsView){

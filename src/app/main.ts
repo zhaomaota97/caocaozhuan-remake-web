@@ -20,6 +20,11 @@ import {
   nativeReadScenarioObject,nativeWriteScenarioObject
 } from '../native/save/scenarioObject';
 import {nativeSaveListSelection} from '../native/save/dialog';
+import nativeSaveHeaders from '../../data/mappings/native-save-headers.json';
+import {
+  nativeSaveHeaderTitle,nativeSaveSlotTitle,
+  type NativeSaveHeaderManifest
+} from '../native/save/header';
 import {loadS00State,type S00UnitView} from '../native/state/s00';
 import {loadNativeScenarioState} from '../native/state/scenario';
 import {S00Session} from './session';
@@ -756,6 +761,7 @@ if(debugMode){
 }
 
 const saveSlotKey=(slot:number)=>`native-port:Sv${String(slot).padStart(2,'0')}`;
+const saveHeaderManifest=nativeSaveHeaders as NativeSaveHeaderManifest;
 const loadNativeSavePartitions=async(slot:number)=>{
   const cached=nativeSavePartitions.get(slot);
   if(cached)return cached;
@@ -785,6 +791,20 @@ const base64ToBytes=(text:string)=>{
   return bytes;
 };
 
+const nativeSaveSlotLabel=(slot:number):string=>{
+  const stored=localStorage.getItem(saveSlotKey(slot));
+  if(stored){
+    try{
+      const bundle=JSON.parse(stored) as {d:string};
+      const title=nativeSaveHeaderTitle(
+        base64ToBytes(bundle.d),saveHeaderManifest.textRange
+      );
+      if(title)return title;
+    }catch{}
+  }
+  return nativeSaveSlotTitle(slot,saveHeaderManifest)||`\u8fdb\u5ea6 ${slot+1}`;
+};
+
 const saveToSlot=async(slot:number)=>{
   const base=await loadNativeSavePartitions(slot);
   const saved=writeNativeBattleStatePartition(
@@ -808,7 +828,7 @@ const saveToSlot=async(slot:number)=>{
   details.textContent=`保存完成。演员字段已写入原生 Sv${String(slot).padStart(2,'0')} S/E 分区。`;
 };
 
-const loadFromSlot=async(slot:number)=>{
+const loadFromSlotLegacy=async(slot:number)=>{
   const stored=localStorage.getItem(saveSlotKey(slot));
   if(!stored)throw new Error(`Sv${String(slot).padStart(2,'0')} 没有已保存的原生快照`);
   const bundle=JSON.parse(stored) as {s:string;d:string;e:string};
@@ -819,6 +839,27 @@ const loadFromSlot=async(slot:number)=>{
     readNativeBattleStatePartition(base64ToBytes(bundle.s)).occupancy
   );
   details.textContent=`读取完成。已恢复 Sv${String(slot).padStart(2,'0')} 的原生演员快照。`;
+  updateStatus();
+};
+
+const loadFromSlot=async(slot:number)=>{
+  const stored=localStorage.getItem(saveSlotKey(slot));
+  let source:{s:Uint8Array;d:Uint8Array;e:Uint8Array};
+  if(stored){
+    const bundle=JSON.parse(stored) as {s:string;d:string;e:string};
+    source={
+      s:base64ToBytes(bundle.s),
+      d:base64ToBytes(bundle.d),
+      e:base64ToBytes(bundle.e)
+    };
+  }else{
+    source=await loadNativeSavePartitions(slot);
+  }
+  session!.loadNativeBattleSave(source.s);
+  session!.setNativeCommonData(source.d);
+  session!.readNativeCharacterData(source.d);
+  session!.setNativeOccupancy(readNativeBattleStatePartition(source.s).occupancy);
+  details.textContent=`\u8bfb\u53d6\u5b8c\u6210\u3002Sv${String(slot).padStart(2,'0')}`;
   updateStatus();
 };
 
@@ -833,10 +874,14 @@ const openSaveDialog=(mode:'save'|'load')=>{
   new DataView(saveListDialog.bytes.buffer).setUint32(0x1c,0xffffffff,true);
   saveDialogTitle.textContent=mode==='save'?'保存进度':'读取进度';
   saveDialogPrompt.textContent=mode==='save'?'请选择保存哪个进度。':'请选择读取哪个进度。';
-  const nativeRows=Array.from({length:10},(_,slot)=>({
-    label:`\u8fdb\u5ea6 ${slot+1}`,
-    present:Boolean(localStorage.getItem(saveSlotKey(slot)))
-  }));
+  const nativeRows=Array.from({length:10},(_,slot)=>{
+    const label=nativeSaveSlotLabel(slot);
+    return {
+      label,
+      present:Boolean(localStorage.getItem(saveSlotKey(slot)))
+        ||nativeSaveSlotTitle(slot,saveHeaderManifest)!==''
+    };
+  });
   saveSlotList.replaceChildren(...Array.from({length:10},(_,slot)=>{
     const button=document.createElement('button');
     button.type='button';
