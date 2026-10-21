@@ -1,6 +1,7 @@
 import {describe,expect,it,vi} from 'vitest';
 import {
   nativeBeginPresentationFrame,nativeCopyBytes,
+  nativeCloseResourceHandle,nativeCloseResourceHandleWrapper,
   nativeEndPresentationFrame,nativeResourceViewPointer
 } from '../../src/native/functions/frameResource';
 
@@ -43,5 +44,24 @@ describe('native frame and resource helpers',()=>{
     nativeEndPresentationFrame(state,{beginLayer,endLayer});
     expect(state.depth).toBe(1);
     expect(endLayer).toHaveBeenCalledOnce();
+  });
+
+  it('preserves 0x4192C5 close and handle-zero branches',()=>{
+    const failed={handle:0x1234},failClose=vi.fn(()=>false);
+    expect(nativeCloseResourceHandle(failed,{closeHandle:failClose})).toBe(0);
+    expect(failed.handle).toBe(0x1234);
+
+    const success={handle:0x5678},closeHandle=vi.fn(()=>true);
+    expect(nativeCloseResourceHandle(success,{closeHandle})).toBe(1);
+    expect(success.handle).toBe(0);
+    expect(closeHandle).toHaveBeenCalledWith(0x5678);
+
+    const empty={handle:0},unused=vi.fn(()=>true);
+    expect(nativeCloseResourceHandle(empty,{closeHandle:unused})).toBe(1);
+    expect(unused).not.toHaveBeenCalled();
+
+    const wrapped={handle:9};
+    nativeCloseResourceHandleWrapper(wrapped,{closeHandle:vi.fn(()=>true)});
+    expect(wrapped.handle).toBe(0);
   });
 });

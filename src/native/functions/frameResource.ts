@@ -93,3 +93,38 @@ export const nativeEndPresentationFrame=defineNativeFunction(
     state.depth=(state.depth-1)&255;
   }
 );
+
+export interface NativeHandleRecord {
+  handle:number;
+}
+
+export interface NativeHandleDependencies {
+  closeHandle(handle:number):boolean;
+}
+
+/** Original 0x4192C5 resource handle close and zero writeback. */
+export const nativeCloseResourceHandle=defineNativeFunction(
+  {
+    address:'0x004192C5',
+    name:'FUN_004192c5',
+    evidence:'docs/native-main/pseudocode/004192c5.c'
+  },
+  (record:NativeHandleRecord,dependencies:NativeHandleDependencies):number=>{
+    if(record.handle===0)return 1;
+    if(!dependencies.closeHandle(record.handle))return 0;
+    record.handle=0;
+    return 1;
+  }
+);
+
+/** Original 0x418F49 handle-close wrapper. */
+export const nativeCloseResourceHandleWrapper=defineNativeFunction(
+  {
+    address:'0x00418F49',
+    name:'FUN_00418f49',
+    evidence:'docs/native-main/pseudocode/00418f49.c'
+  },
+  (record:NativeHandleRecord,dependencies:NativeHandleDependencies):void=>{
+    nativeCloseResourceHandle(record,dependencies);
+  }
+);
