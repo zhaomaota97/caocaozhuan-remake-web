@@ -53,8 +53,9 @@ function dependencies():NativeEffectControllerDependencies{
     controller2378d:vi.fn(),controller23960:vi.fn(),controller23b2f:vi.fn(),
     controller23cc0:vi.fn(),controller23d6c:vi.fn(),controller23edc:vi.fn(),
     controller2423a:vi.fn(),controller24513:vi.fn(),controller24810:vi.fn(),
-    controller24e9e:vi.fn(),selectEffectClip:vi.fn(()=>0),
-    commitEffectClipRequest:vi.fn(),applyEffectResourceWriteback:vi.fn()
+    controller24e9e:vi.fn(),selectResource:vi.fn(()=>0),
+    setRequestState:vi.fn(),advanceRequest:vi.fn(),
+    applyEffectResourceWriteback:vi.fn()
   };
 }
 
@@ -113,16 +114,17 @@ describe('native strategy controller ports',()=>{
     });
     expect(result).toBe(0);
     expect(deps.controller2313e).not.toHaveBeenCalled();
-    expect(deps.selectEffectClip).not.toHaveBeenCalled();
+    expect(deps.selectResource).not.toHaveBeenCalled();
     expect(deps.applyEffectResourceWriteback).not.toHaveBeenCalled();
   });
 
   it('writes the clip return and commits before the 0x422F0D boundary',()=>{
     const input=fixture(3,1),deps=dependencies();
     const order:string[]=[];
-    deps.selectEffectClip=vi.fn(()=>{order.push('clip');return 0x1234;});
+    deps.selectResource=vi.fn(()=>{order.push('clip');return 0x1234;});
     deps.controller2313e=vi.fn(state=>{order.push('controller');setDword(state,0x4ac,9);});
-    deps.commitEffectClipRequest=vi.fn(()=>{order.push('commit');});
+    deps.setRequestState=vi.fn(()=>{order.push('commit-state');});
+    deps.advanceRequest=vi.fn(()=>{order.push('commit-advance');});
     deps.applyEffectResourceWriteback=vi.fn(()=>{order.push('writeback');});
     const result=nativeDispatchEffectController({
       ...input,battleModeValue:0,actorHp:10,hasEffectSource:true,dependencies:deps
@@ -130,7 +132,10 @@ describe('native strategy controller ports',()=>{
     expect(result).toBe(9);
     expect(dword(input.state,0x4b0)).toBe(0x1234);
     expect(input.state[0x254]).toBe(0x40);
-    expect(order).toEqual(['clip','controller','commit','writeback']);
+    expect(deps.selectResource).toHaveBeenCalledWith('MCALL_00_E5');
+    expect(order).toEqual([
+      'clip','controller','commit-state','commit-advance','writeback'
+    ]);
   });
 
   it('routes every captured effect through the 0x425627 native switch',()=>{
@@ -942,7 +947,7 @@ describe('native strategy controller ports',()=>{
         actorRecord:{bytes:Uint8Array.from({length:0x48},(_,index)=>index===0x2c?20:0)},
         battleRecords,characterRecords,
         effectDefinitions:input.effectDefinitions,
-        classRecords,activeUnitId:8,
+        classRecords,activeUnitId:8,classIds:[0,0,0],
         attributeSlots:[{slot:0,itemId:0,byte1:0}],
         attributeItems:[{
           id:0,categoryByte:30,baseValue:0,growthValue:0,
@@ -953,21 +958,33 @@ describe('native strategy controller ports',()=>{
           targetEligible:()=>true,
           reverseEffectValue:()=>{calls.push('reverse');return 25;},
           maximumHp:()=>{calls.push('maxhp');return 200;},
-          applyStatusMask:(mask,target)=>calls.push(`status:${mask}:${target}`),
+          refreshActor:(actor)=>calls.push(`refresh:${actor}`),
           showTargetEffect:(target)=>calls.push(`show:${target}`),
           prepareEffectPresentation:()=>calls.push('prepare'),
           prepareControllerPresentation:()=>calls.push('controller')
         }
       });
       expect(input.state[0x255],`mode ${mode}`).toBe(masks[mode]);
+      expect(calls.slice(0,2)).toEqual(
+        mode===6?['reverse','prepare']:['prepare','controller']
+      );
+      expect(calls.at(-1)).toBe('show:2');
       if(mode===6){
         expect(dword(input.state,0x84)).toBe((-25)>>>0);
         expect([...calls]).toEqual(['reverse','prepare','controller','maxhp','show:2']);
         expect(dword(battleRecords[2].bytes,0x10)).toBe(125);
       }else{
-        expect([...calls]).toEqual([
-          'prepare','controller',`status:${masks[mode]}:2`,'show:2'
-        ]);
+        const refreshCount=[1,1,1,1,4,5][mode];
+        expect(calls.filter(value=>value==='refresh:8')).toHaveLength(refreshCount);
+        if(mode===0)expect(battleRecords[2].bytes[0x1e]&8).toBe(8);
+        if(mode===1)expect(battleRecords[2].bytes[0x1e]&2).toBe(2);
+        if(mode===2)expect(battleRecords[2].bytes[0x1e]&4).toBe(4);
+        if(mode===3)expect(battleRecords[2].bytes[0x1e]&0x10).toBe(0x10);
+        if(mode===5){
+          expect([battleRecords[2].bytes[0x18],battleRecords[2].bytes[0x19],
+            battleRecords[2].bytes[0x1b],battleRecords[2].bytes[0x1c],
+            battleRecords[2].bytes[0x1d]]).toEqual([3,3,3,3,3]);
+        }
       }
     }
   });

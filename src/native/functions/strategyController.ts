@@ -15,10 +15,17 @@ import {nativeFillMemory,type NativeLeafRecord} from './recordLeaves';
 import {
   nativeClampActorHp,nativeSceneSetDword04,nativeWindowDword10,nativeWindowDword14
 } from './recordFields';
+import {nativeClearActorFlag0d} from './recordFields';
 import {
   nativeEffectAmbushScore,nativeEffectPrimaryScore,nativeEffectSupportScore
 } from './strategyScoring';
 import {nativeRandomBounded,NativeGameRng} from './rng';
+import {
+  nativeCommitEffectRequest,nativeSelectEffectClip
+} from './strategyPresentation';
+import {
+  nativeApplyActorStatusMask,nativeApplyEffectStatus
+} from './strategyStatus';
 
 export const NATIVE_EFFECT_CONTROLLER_STATE_SIZE=0x4b4;
 export const NATIVE_EFFECT_TARGET_CAPACITY=0x74;
@@ -198,8 +205,9 @@ export interface NativeEffectControllerDependencies {
   controller24513(state:Uint8Array):void;
   controller24810(state:Uint8Array):void;
   controller24e9e(state:Uint8Array):void;
-  selectEffectClip(effectId:number,dispatchCode:number):number;
-  commitEffectClipRequest(state:Uint8Array):void;
+  selectResource(filename:string):number;
+  setRequestState(object:unknown,mode:number):void;
+  advanceRequest(object:unknown,value:number):void;
   applyEffectResourceWriteback(state:Uint8Array):void;
 }
 
@@ -1498,7 +1506,7 @@ export interface NativeFinalEffectControllerDependencies {
     targetSlot:number,effectId:number,currentTarget:number
   ):number;
   maximumHp(targetSlot:number):number;
-  applyStatusMask(mask:number,targetSlot:number):void;
+  refreshActor(actorIndex:number):void;
   showTargetEffect(targetSlot:number):void;
   prepareEffectPresentation(state:Uint8Array):void;
   prepareControllerPresentation(state:Uint8Array):void;
@@ -1512,6 +1520,7 @@ export interface NativeFinalEffectControllerInput {
   effectDefinitions:readonly NativeLeafRecord[];
   classRecords:readonly NativeEquipmentClassRecord[];
   activeUnitId:number;
+  classIds:readonly number[];
   attributeSlots:readonly NativeAttributeSlot[];
   attributeItems:readonly NativeItemAttribute[];
   targetEquipmentValue:(targetSlot:number)=>number;
@@ -1612,7 +1621,31 @@ export const nativeExecuteFinalEffect=defineNativeFunction(
           battleRecord,deps.maximumHp(currentTarget)>>>0,requestedHp>>>0
         );
       }else if(mask!==0){
-        deps.applyStatusMask(mask,currentTarget);
+        const status=(effectId:number)=>nativeApplyEffectStatus({
+          effectId,targetSlot:currentTarget,battleRecords:input.battleRecords,
+          classIds:input.classIds,
+          dependencies:{refresh:deps.refreshActor}
+        });
+        if(mask===0x6f){status(0x17);status(0x19);status(0x1b);status(0x1d);}
+        else if(mask===0x70)nativeApplyActorStatusMask(
+          0x21,currentTarget,input.battleRecords,{refresh:deps.refreshActor}
+        );
+        else if(mask===0x71)nativeApplyActorStatusMask(
+          0x1f,currentTarget,input.battleRecords,{refresh:deps.refreshActor}
+        );
+        else if(mask===0x72)nativeApplyActorStatusMask(
+          0x23,currentTarget,input.battleRecords,{refresh:deps.refreshActor}
+        );
+        else if(mask===0x74)nativeApplyActorStatusMask(
+          0x25,currentTarget,input.battleRecords,{refresh:deps.refreshActor}
+        );
+        else if(mask===0xaf){
+          status(0x31);status(0x33);status(0x35);status(0x37);status(0x30);
+        }else if(mask===0xb8){
+          const strictRecord=input.battleRecords[currentTarget];
+          if(!strictRecord)throw new RangeError(`Missing native battle record ${currentTarget}`);
+          nativeClearActorFlag0d(strictRecord,6);
+        }
       }
       if(mask!==0)deps.showTargetEffect(currentTarget);
     }
@@ -1659,7 +1692,9 @@ export const nativeDispatchEffectController=defineNativeFunction(
 
     const dispatchCode=nativeEffectDispatchCode(effectId);
     if(dispatchCode<100||dispatchCode===0xff)writeU32(state,0x4b0,0);
-    else writeU32(state,0x4b0,deps.selectEffectClip(effectId,dispatchCode));
+    else writeU32(state,0x4b0,nativeSelectEffectClip(dispatchCode,{
+      selectResource:deps.selectResource
+    }));
 
     const call=(address:'2313e'|'2335b'|'23549'|'2378d'|'23960'|'23b2f'
       |'23cc0'|'23d6c'|'23edc'|'2423a'|'24513'|'24810'|'24e9e',
@@ -1711,7 +1746,9 @@ export const nativeDispatchEffectController=defineNativeFunction(
     else if(effectId===0x43)call('24513',0xbf);
     else writeU8(state,0x254,0);
 
-    if(readU32(state,0x4b0)!==0)deps.commitEffectClipRequest(state);
+    if(readU32(state,0x4b0)!==0)nativeCommitEffectRequest(state,{
+      setState:deps.setRequestState,advance:deps.advanceRequest
+    });
     deps.applyEffectResourceWriteback(state);
     return readU32(state,0x4ac);
   }
