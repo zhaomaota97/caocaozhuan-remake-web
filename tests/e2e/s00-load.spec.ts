@@ -1097,6 +1097,37 @@ test('attack reuses the native actor-target camera without bouncing',async({page
     .toEqual(new Set([`${result.focus.x},${result.focus.y}`]));
 });
 
+test('attack presentation receives actual HP and MP damage fields',async({page})=>{
+  test.setTimeout(60_000);
+  await page.goto('/');
+  await expect.poll(async()=>{
+    const complete=await page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete));
+    const next=page.locator('#dialogue-next');
+    if(!complete&&await next.isVisible())await next.click();
+    return complete;
+  },{timeout:30_000}).toBe(true);
+  const result=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const attacker=port.state.units.find((unit:any)=>unit.slot===0);
+    const defender=port.state.units.find((unit:any)=>unit.slot===35);
+    port.session.currentSide='player';
+    attacker.hidden=false;defender.hidden=false;
+    attacker.x=9;attacker.y=10;defender.x=9;defender.y=11;attacker.acted=false;
+    port.session.debugSelectSlot(attacker.slot);port.session.beginAttackSelection();
+    const before={hp:defender.hp,mp:defender.mp};
+    let captured={hp:-1,mp:-1};
+    const original=port.renderer.showDamageText.bind(port.renderer);
+    port.renderer.showDamageText=async(_unit:any,hp:number,mp:number)=>{
+      captured={hp,mp};
+    };
+    await port.session.executeAttack(defender);
+    port.renderer.showDamageText=original;
+    return {captured,after:{hp:defender.hp,mp:defender.mp},before};
+  });
+  expect(result.captured.hp).toBe(result.before.hp-result.after.hp);
+  expect(result.captured.mp).toBe(result.before.mp-result.after.mp);
+});
+
 test('movement scrolls only at the native viewport edge',async({page})=>{
   test.setTimeout(60_000);
   await page.goto('/');

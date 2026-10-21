@@ -2542,8 +2542,8 @@ export class S00Session {
         attacker.x,attacker.y,defender.x,defender.y
       );
       const hpDamage=(
-        context.bytes[0x428]|(context.bytes[0x429]<<8)|
-        (context.bytes[0x42a]<<16)|(context.bytes[0x42b]<<24)
+        context.bytes[0x84]|(context.bytes[0x85]<<8)|
+        (context.bytes[0x86]<<16)|(context.bytes[0x87]<<24)
       )>>>0;
       const mpDamage=(
         context.bytes[0x254]|(context.bytes[0x255]<<8)|
