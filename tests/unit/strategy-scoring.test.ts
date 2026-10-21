@@ -8,7 +8,8 @@ import {
   nativeEffectAmbushScore,nativeEffectPrimaryScore,nativeEffectSupportScore
 } from '../../src/native/functions/strategyScoring';
 import {
-  nativeReverseEffectValue,nativeTargetPower,nativeTargetProcThreshold
+  nativeReverseEffectValue,nativeTargetChance,nativeTargetLevel,
+  nativeTargetPower,nativeTargetProcThreshold
 } from '../../src/native/functions/strategyScoring';
 import {NativeGameRng} from '../../src/native/functions/rng';
 
@@ -146,5 +147,29 @@ describe('native strategy scoring leaves',()=>{
       .toBe(105);
     expect(nativeTargetProcThreshold({battleRecord,characterRecord:character,slots,items}))
       .toBe(180);
+  });
+
+  it('preserves 0x43B4B0 chance and 0x43E3F0 target level leaves',()=>{
+    class FixedRng extends NativeGameRng {
+      constructor(private readonly value:number){super(1);}
+      override bounded(bound:number):number{
+        expect(bound).toBe(100);
+        return this.value;
+      }
+    }
+    const accuracy={
+      attack:100,defend:10,effectId:0,targetStatus:0,terrain:0,
+      bonus:0,reduction:0
+    };
+    expect(nativeTargetChance({mode:2,accuracy,rng:new FixedRng(99)})).toBe(true);
+    expect(nativeTargetChance({mode:2,accuracy,rng:new FixedRng(100)})).toBe(false);
+    const battleRecord={bytes:new Uint8Array(0x24)};
+    battleRecord.bytes[0]=3;
+    const characters=[{bytes:new Uint8Array(0x48)}];
+    characters.push({bytes:new Uint8Array(0x48)});
+    characters.push({bytes:new Uint8Array(0x48)});
+    characters.push({bytes:new Uint8Array(0x48)});
+    characters[3].bytes[0x2c]=23;
+    expect(nativeTargetLevel(battleRecord,characters)).toBe(23);
   });
 });

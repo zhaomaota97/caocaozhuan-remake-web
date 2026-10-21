@@ -7,9 +7,12 @@ import {
   nativeEquipmentClassAttribute,
   type NativeAttributeSlot,type NativeEquipmentClassRecord,type NativeItemAttribute
 } from './attributes';
-import {NativeGameRng,nativeRandomBounded} from './rng';
+import {NativeGameRng,nativeRandomBounded,nativeRandomChance} from './rng';
 import type {NativeLeafRecord} from './recordLeaves';
 import {nativeCharacterMaxHp,nativeCharacterMaxMp} from './growth';
+import {
+  nativeEffectAccuracy,type NativeEffectAccuracyInput
+} from './effects';
 
 function readByte(record:NativeLeafRecord,offset:number):number{
   const value=record.bytes[offset];
@@ -272,4 +275,46 @@ export const nativeTargetProcThreshold=defineNativeFunction(
       readByte(input.battleRecord,7)
     )
   )
+);
+
+export interface NativeTargetChanceInput {
+  mode:number;
+  accuracy:NativeEffectAccuracyInput;
+  rng:NativeGameRng;
+}
+
+/** Original 0x43B4B0 mode-2 target chance wrapper. */
+export const nativeTargetChance=defineNativeFunction(
+  {
+    address:'0x0043B4B0',
+    name:'FUN_0043b4b0',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0043b4b0.c'
+  },
+  (input:NativeTargetChanceInput):boolean=>{
+    if((input.mode&255)!==2){
+      throw new RangeError(`Unsupported native target chance mode ${input.mode&255}`);
+    }
+    return nativeRandomChance(
+      input.rng,nativeEffectAccuracy(input.accuracy)
+    );
+  }
+);
+
+/** Original 0x43E3F0 target battle record to character level. */
+export const nativeTargetLevel=defineNativeFunction(
+  {
+    address:'0x0043E3F0',
+    name:'FUN_0043e3f0',
+    evidence:'docs/native-main/pseudocode/0043e3f0.c'
+  },
+  (
+    battleRecord:NativeLeafRecord,
+    characterRecords:readonly NativeLeafRecord[]
+  ):number=>{
+    const unitId=readDword(battleRecord,0);
+    const character=characterRecords[unitId];
+    if(!character)throw new RangeError(`Missing native character record ${unitId}`);
+    return readByte(character,0x2c);
+  }
 );

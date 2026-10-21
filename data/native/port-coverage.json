@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 824,
+  "portedCount": 826,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -2838,6 +2838,11 @@
       "name": "FUN_0043b490"
     },
     {
+      "address": "0x0043b4b0",
+      "file": "src/native/functions/strategyScoring.ts",
+      "name": "FUN_0043b4b0"
+    },
+    {
       "address": "0x0043b73f",
       "file": "src/native/functions/effects.ts",
       "name": "FUN_0043b73f"
@@ -2871,6 +2876,11 @@
       "address": "0x0043e320",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_0043e320"
+    },
+    {
+      "address": "0x0043e3f0",
+      "file": "src/native/functions/strategyScoring.ts",
+      "name": "FUN_0043e3f0"
     },
     {
       "address": "0x0043e440",
