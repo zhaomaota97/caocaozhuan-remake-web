@@ -36,6 +36,33 @@ export const nativeReadEffectRecord=defineNativeFunction(
   }
 );
 
+export interface NativeEffectLearningLoadHost {
+  loadDataEntry(entry:number):Uint8Array|undefined;
+  effectRecord(index:number):NativeEffectBytesRecord;
+}
+
+/** Original 0x41B84F DATA.E5 effect-learning table loader. */
+export const nativeLoadEffectLearningTable=defineNativeFunction(
+  {
+    address:'0x0041B84F',
+    name:'FUN_0041b84f',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0041b84f.c'
+  },
+  (host:NativeEffectLearningLoadHost):0|1=>{
+    const input=host.loadDataEntry(5);
+    if(!input)return 0;
+    if(input.length<68*70)throw new RangeError('Native DATA effect payload is truncated');
+    for(let index=0;index<68;index++){
+      nativeReadEffectRecord(
+        host.effectRecord(index),
+        input.subarray(index*70,index*70+70)
+      );
+    }
+    return 1;
+  }
+);
+
 interface NativeClassEffectEntry {
   classId:number;
   effectId:number;

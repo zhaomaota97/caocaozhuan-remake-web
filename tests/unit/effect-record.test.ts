@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
 import {
-  loadNativeEffectRecords,nativeReadEffectRecord
+  loadNativeEffectRecords,nativeLoadEffectLearningTable,nativeReadEffectRecord
 } from '../../src/native/functions/effectTable';
 
 function parseEffectsCsv(){
@@ -46,5 +46,25 @@ describe('native DATA effect record loader',()=>{
       input[12],input[13],input[14],input[15],input[11],input[16]
     ]);
     expect([...record.bytes.slice(0x11,0x13)]).toEqual([input[17],input[18]]);
+  });
+
+  it('loads all 68 DATA effect entries through the native table loader',()=>{
+    const source=parseEffectsCsv();
+    const payload=new Uint8Array(68*70);
+    for(let index=0;index<68;index++){
+      payload.set(source[index].runtime,index*70);
+    }
+    const records=Array.from({length:68},()=>({bytes:new Uint8Array(70)}));
+    expect(nativeLoadEffectLearningTable({
+      loadDataEntry:entry=>entry===5?payload:undefined,
+      effectRecord:index=>records[index]
+    })).toBe(1);
+    expect(records[39].bytes[0x0b]).toBe(13);
+    expect(records[39].bytes[0x0c]).toBe(0);
+    expect(records[39].bytes[0x0d]).toBe(6);
+    expect(records[39].bytes[0x0e]).toBe(19);
+    expect(nativeLoadEffectLearningTable({
+      loadDataEntry:()=>undefined,effectRecord:index=>records[index]
+    })).toBe(0);
   });
 });

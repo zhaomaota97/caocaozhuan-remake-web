@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 701,
+  "portedCount": 702,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -1441,6 +1441,11 @@
       "address": "0x0041b16a",
       "file": "src/native/save/battleSave.ts",
       "name": "FUN_0041b16a"
+    },
+    {
+      "address": "0x0041b84f",
+      "file": "src/native/functions/effectTable.ts",
+      "name": "FUN_0041b84f"
     },
     {
       "address": "0x0041c2b0",
