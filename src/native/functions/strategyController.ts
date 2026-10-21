@@ -1367,6 +1367,131 @@ export const nativeExecuteRandomTargetEffect=defineNativeFunction(
   }
 );
 
+export interface NativeRandomSelectionEffectControllerDependencies {
+  selectCurrentTarget(
+    effectId:number,targetSlot:number,effectShape:number,selectionMode:number
+  ):number;
+  generateTargets(context:NativeGeneratedEffectTargets):readonly number[];
+  targetAlive(targetSlot:number):boolean;
+  effectMagnitude(
+    targetSlot:number,currentTarget:number,effectId:number
+  ):number;
+  fallbackPresentation(state:Uint8Array):void;
+  prepareRandomSelection(state:Uint8Array):void;
+  prepareEffectPresentation(state:Uint8Array):void;
+  executeEffectTargets(state:Uint8Array):void;
+}
+
+export type NativeRandomSelectionEffectControllerInput=Omit<
+  NativeMultiTargetEffectControllerInput,'dependencies'
+>&{
+  rng:NativeGameRng;
+  dependencies:NativeRandomSelectionEffectControllerDependencies;
+};
+
+/**
+ * Original 0x424E9E random repeated-target controller. It performs up to five
+ * successful target executions; dead draws are removed from the candidate pool
+ * without consuming an execution.
+ */
+export const nativeExecuteRandomSelectionEffect=defineNativeFunction(
+  {
+    address:'0x00424E9E',
+    name:'FUN_00424e9e',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/00424e9e.c'
+  },
+  (input:NativeRandomSelectionEffectControllerInput):void=>{
+    const state=input.state,deps=input.dependencies;
+    assertState(state);
+    const targetSlot=state[1]&255,effectId=state[0];
+    const selected=deps.selectCurrentTarget(
+      effectId,targetSlot,state[0x2c9],2
+    )&255;
+    if(selected===0xff)return;
+    const effectDefinition=input.effectDefinitions[effectId];
+    if(!effectDefinition)throw new RangeError(`Missing native effect definition ${effectId}`);
+    state[0x0c]=targetSlot;
+    nativeFilterEffectTargets({
+      state,effectId,filterMode:0,generateTargets:deps.generateTargets
+    });
+    state[0x0d]=selected;
+    const candidates:number[]=[];
+    for(let index=0;state[0x0e+index]!==0xff;index++){
+      candidates.push(state[0x0e+index]&255);
+      if(index>=NATIVE_EFFECT_TARGET_CAPACITY-1){
+        throw new RangeError('Native random target list is not terminated');
+      }
+    }
+    state[0x0d]=targetSlot;
+    deps.fallbackPresentation(state);
+    for(let index=0;index<5;index++)state[0x0d+index]=0xff;
+    deps.prepareRandomSelection(state);
+
+    const relation=nativeEffectRelation(effectDefinition);
+    const actorLevel=readByte(input.actorRecord,0x2c);
+    const actorEquipmentValue=nativeEquipmentAttributeSlotScore(
+      input.attributeSlots,input.attributeItems
+    );
+    let executionCount=0;
+    while(executionCount<5&&candidates.length>0){
+      const randomIndex=nativeRandomBounded(input.rng,candidates.length);
+      const currentTarget=candidates[randomIndex];
+      if(currentTarget===undefined){
+        throw new RangeError('Native random target index is out of range');
+      }
+      state[0x0d]=currentTarget;
+      state[0x0c]=currentTarget;
+      if(!deps.targetAlive(currentTarget)){
+        const last=candidates.pop();
+        if(last===undefined)throw new RangeError('Native random target pool is empty');
+        if(randomIndex<candidates.length)candidates[randomIndex]=last;
+        continue;
+      }
+      executionCount++;
+      const magnitude=deps.effectMagnitude(
+        targetSlot,currentTarget,effectId
+      )>>>0;
+      writeU32(state,0x84,magnitude);
+      state[0x255]=magnitude===0?0:0x40;
+      const battleRecord=input.battleRecords[currentTarget];
+      if(!battleRecord)throw new RangeError(`Missing native battle record ${currentTarget}`);
+      const targetUnitId=nativeReadFirstDwordActor(battleRecord);
+      const targetCharacter=input.characterRecords[targetUnitId];
+      if(!targetCharacter){
+        throw new RangeError(`Missing native character record ${targetUnitId}`);
+      }
+      const targetLevel=readByte(targetCharacter,0x2c);
+      const primary=nativeEffectPrimaryScore({
+        available:readU32(state,0x4a8),effectRelation:relation,effectId,
+        actorLevel,targetLevel,targetHp:nativeWindowDword10(battleRecord),
+        targetScore:magnitude,targetUnitId,activeUnitId:input.activeUnitId,
+        equipmentValue:actorEquipmentValue
+      });
+      writeU32(state,0x2d0,Math.max(readU32(state,0x2d0),primary));
+      const ambush=nativeEffectAmbushScore({
+        available:readU32(state,0x4a8),effectRelation:relation,
+        slot0ItemId:input.attributeSlots[0]?.itemId??255,
+        classRecords:input.classRecords,actorLevel,targetLevel,
+        equipmentValue:actorEquipmentValue
+      });
+      writeU32(state,0x2d4,Math.max(readU32(state,0x2d4),ambush));
+      writeU32(state,0x2d8,nativeEffectSupportScore({
+        available:readU32(state,0x4a8),effectRelation:relation,
+        actorLevel,targetLevel,targetScore:magnitude,
+        targetClassByte5Empty:nativeActorClassByte5Empty(readByte(battleRecord,5)),
+        targetEquipmentValue:input.targetEquipmentValue(currentTarget)
+      }));
+      deps.prepareEffectPresentation(state);
+      deps.executeEffectTargets(state);
+    }
+    state[0x4ac]=1;
+    state[0x4ad]=0;
+    state[0x4ae]=0;
+    state[0x4af]=0;
+  }
+);
+
 const EFFECT_DISPATCH_CODES=new Map<number,number>(
   effectRuntime.map(row=>[row.effectId,row.dispatchCode&255])
 );

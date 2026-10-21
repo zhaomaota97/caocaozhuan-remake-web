@@ -8,6 +8,7 @@ import {
   nativeExecuteMagnitudeTargetEffect,
   nativeExecuteMagnitudeStatusTargetEffect,
   nativeExecuteMultiTargetEffect,
+  nativeExecuteRandomSelectionEffect,
   nativeExecuteRandomTargetEffect,
   nativeExecuteSameSideEffect,
   nativeExecuteScannedTargetEffect,
@@ -869,5 +870,52 @@ describe('native strategy controller ports',()=>{
       if(mode===4)expect(actions).toContain('magnitude:33');
       if(mode===7)expect(actions).toContain('reverse');
     }
+  });
+
+  it('preserves the 0x424E9E five-success random selection loop',()=>{
+    const template=multiTargetInput();
+    const input=fixture(0x40,1);
+    input.battleRecords=template.input.battleRecords;
+    nativeInitializeEffectController(input);
+    input.state[0x254]=0x40;
+    const calls:string[]=[];
+    const rng=new NativeGameRng(1);
+    vi.spyOn(rng,'bounded').mockImplementation((bound:number)=>{
+      calls.push(`draw:${bound}`);
+      return bound===2?1:0;
+    });
+    nativeExecuteRandomSelectionEffect({
+      state:input.state,actorRecord:template.actorRecord,
+      battleRecords:input.battleRecords,
+      characterRecords:template.characterRecords,
+      effectDefinitions:input.effectDefinitions,
+      classRecords:template.classRecords,activeUnitId:8,
+      attributeSlots:template.attributeSlots,attributeItems:template.attributeItems,
+      targetEquipmentValue:template.targetEquipmentValue,rng,
+      dependencies:{
+        selectCurrentTarget:()=>{calls.push('select');return 1;},
+        generateTargets:()=>{calls.push('generate');return [1,2,3];},
+        targetAlive:(target)=>{calls.push(`alive:${target}`);return target===2;},
+        effectMagnitude:(_slot,target,_effect)=>{
+          calls.push(`magnitude:${target}`);return target===2?25:0;
+        },
+        fallbackPresentation:()=>calls.push('fallback'),
+        prepareRandomSelection:()=>calls.push('random-present'),
+        prepareEffectPresentation:()=>calls.push('prepare'),
+        executeEffectTargets:()=>calls.push('execute')
+      }
+    });
+    expect(calls.filter(value=>value==='magnitude:2')).toHaveLength(5);
+    expect(calls.filter(value=>value==='prepare')).toHaveLength(5);
+    expect(calls.filter(value=>value==='execute')).toHaveLength(5);
+    expect(calls.filter(value=>value==='alive:3')).toHaveLength(1);
+    expect(calls.slice(0,6)).toEqual([
+      'select','generate','fallback','random-present','draw:2','alive:3'
+    ]);
+    expect([dword(input.state,0x84),input.state[0x255]])
+      .toEqual([25,0x40]);
+    expect([dword(input.state,0x2d0),dword(input.state,0x2d4),dword(input.state,0x2d8)])
+      .toEqual([10,3,24]);
+    expect(dword(input.state,0x4ac)).toBe(1);
   });
 });
