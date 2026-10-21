@@ -200,6 +200,12 @@ interface NativeToolbarDialog {
   rows:string[][];
 }
 
+interface NativeConfirmView {
+  title:string;
+  message:string;
+  onAccept():void;
+}
+
 export type SelectionOverlayKind='move'|'attack'|'strategy';
 
 function decodeBase64Bytes(value:string):Uint8Array{
@@ -294,6 +300,7 @@ export class BattleCanvas {
   private settingsView?:NativeSettingsView;
   private readonly toolbarDialogTemplates=new Map<number,NativeDialogTemplate>();
   private toolbarDialog?:NativeToolbarDialog;
+  private confirmView?:NativeConfirmView;
 
   constructor(
     private readonly canvas:HTMLCanvasElement,
@@ -384,7 +391,7 @@ export class BattleCanvas {
     if(!this.settingsTemplate){
       throw new Error('Native environment-settings dialog is missing');
     }
-    for(const resourceId of [186,325,333,335,345]){
+    for(const resourceId of [186,325,333,335,340,345]){
       const template=templates.dialogs.find(dialog=>dialog.resourceId===resourceId);
       if(!template){
         throw new Error(`Native toolbar dialog resource ${resourceId} is missing`);
@@ -621,6 +628,22 @@ export class BattleCanvas {
       title:this.toolbarDialog.title,
       rowCount:this.toolbarDialog.rows.length
     };
+  }
+
+  showNativeConfirm(title:string,message:string,onAccept:()=>void){
+    this.confirmView={title,message,onAccept};
+    this.draw();
+  }
+
+  hideNativeConfirm(){
+    if(!this.confirmView)return;
+    this.confirmView=undefined;
+    this.draw();
+  }
+
+  nativeConfirmState(){
+    if(!this.confirmView)return undefined;
+    return {title:this.confirmView.title,message:this.confirmView.message};
   }
 
   showNativeTurnNotice(text:string,ticks=15){
@@ -1162,6 +1185,7 @@ export class BattleCanvas {
     this.drawNativeSaveDialog();
     this.drawNativeSettings();
     this.drawNativeToolbarDialog();
+    this.drawNativeConfirm();
     this.drawNativeSmallMap();
   }
 
@@ -1904,6 +1928,55 @@ export class BattleCanvas {
     c.restore();
   }
 
+  private drawNativeConfirm(){
+    const view=this.confirmView;
+    const template=this.toolbarDialogTemplates.get(340);
+    if(!view||!template)return;
+    const [windowWidth,windowHeight]=template.nativeWindowPixels??[260,154];
+    const [clientWidth,clientHeight]=template.nativeClientPixels??[242,107];
+    const originX=Math.trunc((VIEW_W-windowWidth)/2);
+    const originY=Math.trunc((VIEW_H-windowHeight)/2);
+    const borderX=Math.trunc((windowWidth-clientWidth)/2);
+    const borderY=Math.trunc((windowHeight-clientHeight)/2);
+    const c=this.context;
+    c.save();
+    c.translate(originX,originY);
+    c.imageSmoothingEnabled=false;
+    c.fillStyle='#c2c2c2';
+    c.fillRect(0,0,windowWidth,windowHeight);
+    c.fillStyle='#ffffff';
+    c.fillRect(0,0,windowWidth,1);
+    c.fillRect(0,0,1,windowHeight);
+    c.fillStyle='#808080';
+    c.fillRect(0,windowHeight-1,windowWidth,1);
+    c.fillRect(windowWidth-1,0,1,windowHeight);
+    c.fillStyle='#000000';
+    c.fillRect(borderX,borderY,clientWidth,1);
+    c.fillRect(borderX,borderY,1,clientHeight);
+    c.fillStyle='#ffffff';
+    c.fillRect(borderX,clientHeight-1,clientWidth,1);
+    c.fillRect(clientWidth-1,borderY,1,clientHeight);
+    c.fillStyle='#000000';
+    c.font='14px SimSun,serif';
+    c.textAlign='center';
+    c.textBaseline='middle';
+    c.fillText(view.title,borderX+Math.trunc(clientWidth/2),borderY+16);
+    c.font='12px SimSun,serif';
+    c.textAlign='left';
+    const lines=view.message.split(/\r?\n/);
+    lines.slice(0,3).forEach((line,index)=>{
+      c.fillText(line,borderX+12,borderY+38+index*15);
+    });
+    const controls=new Map(template.controls.map(control=>[control.id,control]));
+    for(const [id,label] of [[6,'是'],[7,'否']] as const){
+      const rect=controls.get(id)?.nativeRectPixels;
+      if(rect)this.drawNativeDialogButton(
+        borderX+rect[0],borderY+rect[1],rect[2],rect[3],label,true
+      );
+    }
+    c.restore();
+  }
+
   private drawNativeSmallMap(){
     const image=this.minimapImage;
     if(!this.nativeSmallMapVisible||!image)return;
@@ -1953,20 +2026,51 @@ export class BattleCanvas {
     const rect=this.canvas.getBoundingClientRect();
     const pixelX=(event.clientX-rect.left)*VIEW_W/rect.width;
     const pixelY=(event.clientY-rect.top)*VIEW_H/rect.height;
+    if(this.confirmView){
+      const template=this.toolbarDialogTemplates.get(340);
+      if(template){
+        const [windowWidth,windowHeight]=template.nativeWindowPixels??[260,154];
+        const [clientWidth,clientHeight]=template.nativeClientPixels??[242,107];
+        const originX=Math.trunc((VIEW_W-windowWidth)/2);
+        const originY=Math.trunc((VIEW_H-windowHeight)/2);
+        const borderX=Math.trunc((windowWidth-clientWidth)/2);
+        const borderY=Math.trunc((windowHeight-clientHeight)/2);
+        const controls=new Map(template.controls.map(control=>[control.id,control]));
+        const inside=(id:number)=>{
+          const control=controls.get(id)?.nativeRectPixels;
+          return Boolean(control
+            &&pixelX>=originX+borderX+control[0]
+            &&pixelX<originX+borderX+control[0]+control[2]
+            &&pixelY>=originY+borderY+control[1]
+            &&pixelY<originY+borderY+control[1]+control[3]);
+        };
+        if(inside(6)){
+          const onAccept=this.confirmView.onAccept;
+          this.confirmView=undefined;
+          this.draw();
+          onAccept();
+        }else if(inside(7)){
+          this.hideNativeConfirm();
+        }
+      }
+      return;
+    }
     if(this.toolbarDialog){
       const template=this.toolbarDialogTemplates.get(this.toolbarDialog.templateId);
       if(template){
         const [windowWidth,windowHeight]=template.nativeWindowPixels??[474,260];
         const [clientWidth,clientHeight]=template.nativeClientPixels??[windowWidth,windowHeight];
+        const originX=Math.trunc((VIEW_W-windowWidth)/2);
+        const originY=Math.trunc((VIEW_H-windowHeight)/2);
         const borderX=Math.trunc((windowWidth-clientWidth)/2);
         const borderY=Math.trunc((windowHeight-clientHeight)/2);
         const cancel=template.controls.find(control=>control.id===2)?.nativeRectPixels;
         if(
           this.toolbarDialog.templateId===345
-          ||(cancel&&pixelX>=borderX+cancel[0]
-            &&pixelX<borderX+cancel[0]+cancel[2]
-            &&pixelY>=borderY+cancel[1]
-            &&pixelY<borderY+cancel[1]+cancel[3])
+          ||(cancel&&pixelX>=originX+borderX+cancel[0]
+            &&pixelX<originX+borderX+cancel[0]+cancel[2]
+            &&pixelY>=originY+borderY+cancel[1]
+            &&pixelY<originY+borderY+cancel[1]+cancel[3])
         ){
           this.hideNativeToolbarDialog();
         }
@@ -2046,6 +2150,7 @@ export class BattleCanvas {
     this.drawNativeSaveDialog();
     this.drawNativeSettings();
     this.drawNativeToolbarDialog();
+    this.drawNativeConfirm();
     this.drawNativeSmallMap();
   }
 

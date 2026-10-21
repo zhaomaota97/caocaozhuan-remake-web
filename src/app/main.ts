@@ -420,8 +420,13 @@ const openNativeTreasureCatalog=()=>{
   });
 };
 const requestNativeEndGame=()=>{
-  window.close();
-  details.textContent='已发送结束游戏命令。';
+  renderer.showNativeConfirm(
+    '三国志曹操传','是否结束游戏？',
+    ()=>{
+      window.close();
+      details.textContent='游戏已结束。';
+    }
+  );
 };
 renderer.setNativeHud(
   requestedStory===undefined?`S_${scenarioSuffix}`:`R_${String(requestedStory).padStart(2,'0')}`,

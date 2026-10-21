@@ -170,6 +170,17 @@ test('battle toolbar commands open their native information surfaces',async({pag
   const state=()=>page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeToolbarDialogState()
   );
+  await clickCommand(0);
+  expect(await page.evaluate(
+    ()=>(window as any).nativePort.renderer.nativeConfirmState()
+  )).toMatchObject({title:'三国志曹操传',message:'是否结束游戏？'});
+  await page.mouse.click(
+    canvasBox.x+537*canvasBox.width/960,
+    canvasBox.y+347*canvasBox.height/640
+  );
+  expect(await page.evaluate(
+    ()=>(window as any).nativePort.renderer.nativeConfirmState()
+  )).toBeUndefined();
   for(const [x,resource] of [[132,186],[295,345],[163,325],[194,335],[225,333]]){
     await clickCommand(x);
     expect(await state()).toMatchObject({templateId:resource});
