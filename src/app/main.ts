@@ -22,6 +22,7 @@ const details=document.querySelector<HTMLElement>('#details');
 const endTurn=document.querySelector<HTMLButtonElement>('#end-turn');
 const saveBattle=document.querySelector<HTMLButtonElement>('#save-battle');
 const loadBattle=document.querySelector<HTMLButtonElement>('#load-battle');
+const settingsBattle=document.querySelector<HTMLButtonElement>('#settings-battle');
 const phaseBanner=document.querySelector<HTMLElement>('#phase-banner');
 const phaseLabel=document.querySelector<HTMLElement>('#phase-label');
 const actionMenu=document.querySelector<HTMLElement>('#action-menu');
@@ -37,9 +38,15 @@ const saveConfirm=document.querySelector<HTMLElement>('#save-confirm');
 const saveConfirmText=document.querySelector<HTMLElement>('#save-confirm-text');
 const saveConfirmYes=document.querySelector<HTMLButtonElement>('#save-confirm-yes');
 const saveConfirmNo=document.querySelector<HTMLButtonElement>('#save-confirm-no');
-if(!canvas||!status||!details||!endTurn||!saveBattle||!loadBattle
+const settingsDialog=document.querySelector<HTMLElement>('#settings-dialog');
+const settingsSound=document.querySelector<HTMLInputElement>('#settings-sound');
+const settingsMusic=document.querySelector<HTMLInputElement>('#settings-music');
+const settingsConfirm=document.querySelector<HTMLButtonElement>('#settings-confirm');
+const settingsCancel=document.querySelector<HTMLButtonElement>('#settings-cancel');
+if(!canvas||!status||!details||!endTurn||!saveBattle||!loadBattle||!settingsBattle
   ||!phaseBanner||!phaseLabel||!actionMenu||!saveDialog||!saveDialogTitle
   ||!itemMenu||!itemList||!itemMenuCancel
+  ||!settingsDialog||!settingsSound||!settingsMusic||!settingsConfirm||!settingsCancel
   ||!saveDialogPrompt||!saveSlotList||!saveDialogCancel||!saveConfirm
   ||!saveConfirmText||!saveConfirmYes||!saveConfirmNo){
   throw new Error('Missing application shell');
@@ -74,6 +81,7 @@ const updateStatus=()=>{
     ||session?.currentSide!=='player'||Boolean(session?.battleEnded);
   saveBattle.disabled=!session?.openingComplete||Boolean(session?.inTransition);
   loadBattle.disabled=!session?.openingComplete||Boolean(session?.inTransition);
+  settingsBattle.disabled=!session?.openingComplete;
   if(session?.inTransition&&session.openingComplete&&shownPhase!==session.currentSide){
     shownPhase=session.currentSide;
     phaseLabel.textContent={ally:'我军回合',enemy:'敌军回合',player:'我方回合'}[session.currentSide];
@@ -225,6 +233,33 @@ const openSaveDialog=(mode:'save'|'load')=>{
 
 saveBattle.addEventListener('click',()=>openSaveDialog('save'));
 loadBattle.addEventListener('click',()=>openSaveDialog('load'));
+settingsBattle.addEventListener('click',()=>{
+  if(!session)return;
+  const settings=session.nativeSettings();
+  settingsSound.checked=settings.sound;
+  settingsMusic.checked=settings.music;
+  for(const input of document.querySelectorAll<HTMLInputElement>('input[name="movement-speed"]')){
+    input.checked=Number(input.value)===settings.movementSpeed;
+  }
+  for(const input of document.querySelectorAll<HTMLInputElement>('input[name="message-speed"]')){
+    input.checked=Number(input.value)===settings.messageSpeed;
+  }
+  settingsDialog.hidden=false;
+});
+settingsCancel.addEventListener('click',()=>{settingsDialog.hidden=true;});
+settingsConfirm.addEventListener('click',()=>{
+  if(!session)return;
+  const selected=(name:string)=>{
+    const input=document.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`);
+    return input?Number(input.value):1;
+  };
+  session.applyNativeSettings({
+    sound:settingsSound.checked,music:settingsMusic.checked,
+    movementSpeed:selected('movement-speed'),messageSpeed:selected('message-speed')
+  });
+  settingsDialog.hidden=true;
+  details.textContent='原生环境设置已写入公共记录。';
+});
 saveDialogCancel.addEventListener('click',closeSaveDialogs);
 saveSlotList.addEventListener('click',event=>{
   const button=(event.target as HTMLElement).closest<HTMLButtonElement>('button[data-save-slot]');

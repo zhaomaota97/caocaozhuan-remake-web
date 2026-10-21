@@ -14,6 +14,7 @@
         <div class="battle-commands">
           <button id="save-battle" type="button" disabled>保存</button>
           <button id="load-battle" type="button" disabled>读取</button>
+          <button id="settings-battle" type="button" disabled>环境设置</button>
           <button id="end-turn" type="button" disabled>结束回合</button>
         </div>
         <pre id="details"></pre>
@@ -39,6 +40,27 @@
       <p id="save-dialog-prompt"></p>
       <div id="save-slot-list" class="save-slot-list"></div>
       <button id="save-dialog-cancel" type="button">取消</button>
+    </section>
+    <section id="settings-dialog" class="native-settings-dialog" hidden role="dialog" aria-modal="true">
+      <h2>环境设置</h2>
+      <label><input id="settings-sound" type="checkbox">听音效</label>
+      <label><input id="settings-music" type="checkbox">听背景音乐</label>
+      <fieldset>
+        <legend>武将移动速度</legend>
+        <label><input type="radio" name="movement-speed" value="0">慢</label>
+        <label><input type="radio" name="movement-speed" value="1">普通</label>
+        <label><input type="radio" name="movement-speed" value="2">快</label>
+      </fieldset>
+      <fieldset>
+        <legend>信息显示速度</legend>
+        <label><input type="radio" name="message-speed" value="0">慢</label>
+        <label><input type="radio" name="message-speed" value="1">普通</label>
+        <label><input type="radio" name="message-speed" value="2">快</label>
+      </fieldset>
+      <div class="settings-actions">
+        <button id="settings-confirm" type="button">确定</button>
+        <button id="settings-cancel" type="button">取消</button>
+      </div>
     </section>
     <section id="save-confirm" class="native-confirm" hidden role="dialog" aria-modal="true">
       <h2>三国志曹操传</h2>

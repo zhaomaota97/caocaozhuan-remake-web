@@ -72,7 +72,8 @@ import {
   s00CostActors,type S00State,type S00UnitView
 } from '../native/state/s00';
 import {
-  nativeClampActorHp,nativeClampActorMp,type NativeRecord
+  nativeActorSetMirror08,nativeClampActorHp,nativeClampActorMp,
+  nativeConfigSetByte10b,nativeUnitSetFirstWord,type NativeRecord
 } from '../native/functions/recordFields';
 import {
   NATIVE_COMMON_RECORD_BASE,
@@ -299,6 +300,37 @@ export class S00Session {
     const index=nativeConsumableByteIndex(itemId);
     if(index===255)return 0;
     return nativeConsumableStockCount(this.nativeCommonRecord.bytes.subarray(0x26b),itemId);
+  }
+
+  nativeSettings():{
+    sound:boolean;music:boolean;movementSpeed:number;messageSpeed:number;
+  }{
+    const word=this.state.memory.readU16(NATIVE_COMMON_RECORD_BASE);
+    return {
+      sound:(word&0x1000)!==0,
+      music:(word&0x2000)!==0,
+      movementSpeed:this.state.memory.readU8(NATIVE_COMMON_RECORD_BASE+8),
+      messageSpeed:this.state.memory.readU8(NATIVE_COMMON_RECORD_BASE+0x10)
+    };
+  }
+
+  applyNativeSettings(settings:{
+    sound:boolean;music:boolean;movementSpeed:number;messageSpeed:number;
+  }):void{
+    const offset=NATIVE_COMMON_RECORD_BASE-this.state.memory.base;
+    const common:NativeCommonRecord={
+      bytes:this.state.memory.bytes.subarray(offset,offset+0x2a8)
+    };
+    const word=this.state.memory.readU16(NATIVE_COMMON_RECORD_BASE);
+    const nextWord=(settings.sound?word|0x1000:word&~0x1000)
+      &(settings.music?word|0x2000:word&~0x2000);
+    nativeUnitSetFirstWord(common,nextWord);
+    nativeActorSetMirror08(common,settings.movementSpeed);
+    nativeConfigSetByte10b(common,settings.messageSpeed);
+    this.audio.setEffectsEnabled(settings.sound);
+    this.audio.setMusicEnabled(settings.music);
+    this.renderer.refresh();
+    this.onChange();
   }
 
   debugSetConsumableStock(itemId:number,count:number):void{

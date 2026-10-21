@@ -37,6 +37,14 @@ body{background:#111820}
 .item-menu button{width:100%;min-height:30px;margin:2px 0;border:1px solid #8f9189;background:#d6d5cb;color:#111;font:15px SimSun,serif}
 .item-menu button:hover:not(:disabled){background:#eee8cf}
 #item-menu-cancel{margin-top:8px}
+.native-settings-dialog{position:fixed;left:50%;top:50%;z-index:32;width:min(344px,calc(100vw - 20px));padding:16px;transform:translate(-50%,-50%);background:#c7c7bd;color:#111;border:3px double #f0ead0;box-shadow:0 10px 36px #000d;font:15px SimSun,serif}
+.native-settings-dialog[hidden]{display:none}
+.native-settings-dialog h2{margin:0 0 12px;padding-bottom:8px;border-bottom:1px solid #777;text-align:center}
+.native-settings-dialog label{display:block;margin:5px 0}
+.native-settings-dialog fieldset{margin:12px 0;border:1px solid #8f9189}
+.native-settings-dialog fieldset label{display:inline-block;margin-right:14px}
+.settings-actions{display:flex;justify-content:center;gap:28px;margin-top:14px}
+.settings-actions button{min-width:100px;height:26px}
 .native-save-dialog{position:fixed;left:50%;top:50%;z-index:30;width:min(492px,calc(100vw - 20px));min-height:308px;padding:30px 10px 10px;transform:translate(-50%,-50%);background:#c7c7bd;color:#111;border:3px double #f0ead0;box-shadow:0 10px 36px #000d}
 .native-save-dialog[hidden],.native-confirm[hidden]{display:none}
 .native-save-dialog h2{margin:-18px 0 0;padding:0 4px 8px;border-bottom:1px solid #777;font:17px SimSun,serif}

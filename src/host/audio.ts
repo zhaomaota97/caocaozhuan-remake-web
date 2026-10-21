@@ -7,6 +7,8 @@ export class BrowserNativeSoundHost implements NativeSoundHost {
   private source?:AudioBufferSourceNode;
   private music?:HTMLAudioElement;
   private activeId=NATIVE_SOUND_NONE;
+  private effectsEnabled=true;
+  private musicEnabled=true;
 
   resume(){
     this.context??=new AudioContext();
@@ -24,12 +26,25 @@ export class BrowserNativeSoundHost implements NativeSoundHost {
     this.activeId=NATIVE_SOUND_NONE;
   }
 
+  setEffectsEnabled(enabled:boolean):void{
+    this.effectsEnabled=enabled;
+    if(!enabled)this.stop();
+  }
+
+  setMusicEnabled(enabled:boolean):void{
+    this.musicEnabled=enabled;
+    if(!enabled)this.music?.pause();
+    else if(this.music)void this.music.play().catch(()=>{});
+  }
+
   playNoStop(id:number):boolean{
+    if(!this.effectsEnabled)return false;
     if(this.activeId===id&&this.source)return false;
     return this.start(id);
   }
 
   play(id:number):boolean{
+    if(!this.effectsEnabled)return false;
     this.stop();
     return this.start(id);
   }
@@ -37,7 +52,7 @@ export class BrowserNativeSoundHost implements NativeSoundHost {
   wait(_ticks:number):void{}
 
   playMusic(track:number):boolean{
-    if(track<=0||track>=23){
+    if(!this.musicEnabled||track<=0||track>=23){
       this.music?.pause();
       this.music=undefined;
       return false;

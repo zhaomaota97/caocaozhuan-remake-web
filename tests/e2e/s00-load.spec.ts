@@ -418,6 +418,38 @@ test('the battle item menu routes a selected unit through native HP restore',asy
   expect(errors).toEqual([]);
 });
 
+test('native environment settings write common flags and speeds',async({page})=>{
+  test.setTimeout(60_000);
+  await page.goto('/');
+  await expect.poll(async()=>{
+    const complete=await page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete));
+    const next=page.locator('#dialogue-next');
+    if(!complete&&await next.isVisible())await next.click();
+    return complete;
+  },{timeout:30_000}).toBe(true);
+  await expect(page.locator('#settings-battle')).toBeEnabled();
+  await page.locator('#settings-battle').click();
+  await expect(page.locator('#settings-dialog')).toBeVisible();
+  await expect(page.locator('#settings-sound')).toBeChecked();
+  await expect(page.locator('#settings-music')).toBeChecked();
+  await expect(page.locator('input[name="movement-speed"][value="1"]')).toBeChecked();
+  await page.locator('#settings-sound').uncheck();
+  await page.locator('input[name="movement-speed"][value="2"]').check();
+  await page.locator('input[name="message-speed"][value="0"]').check();
+  await page.locator('#settings-confirm').click();
+  await expect(page.locator('#settings-dialog')).toBeHidden();
+  expect(await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    return {
+      settings:port.session.nativeSettings(),
+      word:port.state.memory.readU16(0x004b0770)
+    };
+  })).toEqual({
+    settings:{sound:false,music:true,movementSpeed:2,messageSpeed:0},
+    word:0xe800
+  });
+});
+
 test('native ordinary exchange writes back S00 target state',async({page})=>{
   await page.goto('/');
   for(let index=0;index<20;index++){
@@ -735,6 +767,9 @@ test('browser save and load rewrite native S actors and round-trip E codec',asyn
     port.state.memory.writeU8(characterAddress+0x2c,17);
     port.state.memory.writeU8(characterAddress+0x2d,42);
     port.session.debugSetConsumableStock(87,7);
+    port.session.applyNativeSettings({
+      sound:false,music:true,movementSpeed:2,messageSpeed:0
+    });
   });
   await page.locator('#save-battle').click();
   await expect(page.locator('#save-dialog')).toBeVisible();
@@ -773,6 +808,7 @@ test('browser save and load rewrite native S actors and round-trip E codec',asyn
     return {
       hp:unit.hp,mp:unit.mp,x:unit.x,y:unit.y,state:unit.nativeSaveStateByte,
       stock87:port.session.consumableStockCount(87),
+      settings:port.session.nativeSettings(),
       character:{
         stat:port.state.memory.readU8(characterAddress+0x15),
         rank:port.state.memory.readU8(characterAddress+0x21),
@@ -786,6 +822,7 @@ test('browser save and load rewrite native S actors and round-trip E codec',asyn
   });
   expect(result).toEqual({
     hp:77,mp:13,x:10,y:6,state:0x31,stock87:7,
+    settings:{sound:false,music:true,movementSpeed:2,messageSpeed:0},
     character:{stat:88,rank:33,level:17,experience:42,modelLevel:17},
     sActor:{hp:77,mp:13,x:10,y:6,state:0x31},lengths:[5891,21724,10330]
   });
