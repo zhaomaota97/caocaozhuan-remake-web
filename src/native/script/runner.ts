@@ -26,11 +26,17 @@ import {
   type NativeDuelCommand,type NativeDuelResult
 } from './duelHandlers';
 import {nativeEexActorMoveCommand} from './actorMoveCommand';
+import {
+  nativeEexAlternateTextHandler,nativeEexClearBattleFlagHandler,nativeEexCursorHandler,
+  nativeEexFlushPresentationHandler,nativeEexModeNineHandler,nativeEexUnitVisibilityHandler,
+  type NativeBattleActorIdentity
+} from './additionalHandlers';
 
 export interface EexEventHost {
   evaluate(condition:EexCommand):boolean;
   actorIdAtSlot(slot:number):number|undefined;
   actorStatusClassAtSlot?(slot:number):number|undefined;
+  actorIdentities?():NativeBattleActorIdentity[];
   actorsForEex():NativeEexActor[];
   currentActorSlot():number;
   mapSize():{width:number;height:number};
@@ -60,6 +66,12 @@ export interface EexEventHost {
   applyRenderMode?(mode:number):void;
   applyScenarioConfigCommand?(mode:number,operation:number,value:number):boolean;
   applyPartySelectionCommand?(values:readonly number[]):boolean;
+  setActorVisibilityByUnitId?(unitId:number,visible:boolean):void;
+  flushPresentation?():void;
+  setMenuCursor?(x:number,y:number):void;
+  cleanupDefeatedActors?():void;
+  clearBattleFlag10?():void;
+  setScriptMode?(value:number):void;
   duelCommand?(command:NativeDuelCommand):Promise<void>;
   actorAction(actorId:number,action:number,waitBefore:boolean,waitAfter:boolean):Promise<void>;
   flashActor(unitId:number):Promise<void>;
@@ -218,8 +230,21 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
         if(typeof text!=='number')await host.showMessage(decodeEexText(text));
         break;
       }
+      case 23:{
+        const result=nativeEexAlternateTextHandler(command.parameters[0]?.value??0);
+        if(result.text)await host.showMessage(decodeEexText(result.text));
+        break;
+      }
       case 9:await host.wait(Number(command.parameters[0]?.value??0));break;
       case 16:await host.beginBattleTransition();break;
+      case 17:{
+        const result=nativeEexModeNineHandler(Number(command.parameters[0]?.value??0));
+        if(result.status===9){
+          host.setScriptMode?.(result.configByte4);
+          return {unsupported,completed:true,status:9};
+        }
+        break;
+      }
       case 18:{
         const text=command.parameters[0]?.value;
         if(typeof text==='number'||!host.choose)unsupported.push(command.opcode);
@@ -235,6 +260,28 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
       case 26:{
         const text=command.parameters.find(parameter=>parameter.tag===5)?.value;
         if(typeof text!=='number')await host.showMessage(new TextDecoder('gbk').decode(text));
+        break;
+      }
+      case 27:{
+        const result=nativeEexUnitVisibilityHandler(
+          Number(command.parameters[0]?.value??0),Number(command.parameters[1]?.value??0),
+          host.evaluate({offset:command.offset,opcode:2,parameters:[]}),
+          host.actorIdentities?.()??[]
+        );
+        if(result.command)host.setActorVisibilityByUnitId?.(
+          result.command.unitId,result.command.visible
+        );
+        break;
+      }
+      case 29:
+        nativeEexFlushPresentationHandler();
+        host.flushPresentation?.();
+        break;
+      case 31:{
+        const result=nativeEexCursorHandler(
+          Number(command.parameters[0]?.value??0),Number(command.parameters[1]?.value??0)
+        );
+        if(result.command)host.setMenuCursor?.(result.command.x,result.command.y);
         break;
       }
       case 25:{
@@ -353,7 +400,7 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
         const result=nativeEexBattleCleanupHandler(
           host.evaluate({offset:command.offset,opcode:2,parameters:[]})
         );
-        if(result.cleanup)unsupported.push(command.opcode);
+        if(result.cleanup)host.cleanupDefeatedActors?.();
         break;
       }
       case 83:{
@@ -465,6 +512,13 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
       case 105:{
         const result=nativeEexTextMessageHandler(command.parameters[0]?.value??0);
         if(result.status===1&&result.text)await host.showMessage(decodeEexText(result.text));
+        break;
+      }
+      case 106:{
+        const result=nativeEexClearBattleFlagHandler(
+          host.evaluate({offset:command.offset,opcode:2,parameters:[]})
+        );
+        if(result.clear)host.clearBattleFlag10?.();
         break;
       }
       case 77:{

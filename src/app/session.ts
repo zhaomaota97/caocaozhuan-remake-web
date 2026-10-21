@@ -36,6 +36,9 @@ import {
   nativeEexPartySelectionCommand,type NativePartyRecord,type NativePartySelection
 } from '../native/script/partySelectionCommand';
 import {
+  nativeSelectBattleCleanupActors,type NativeBattleActorIdentity
+} from '../native/script/additionalHandlers';
+import {
   nativeEexDefeatRegisterEquals,nativeEexDefeatSignal,nativeEexUnitCountPredicate,
   nativeEexUnitRelation,nativeEexVictoryRegisterEquals,nativeEexVictorySignal,
   nativeUnitInRectangle,
@@ -75,6 +78,9 @@ export class S00Session {
   private nativeConfigByte12=0;
   private nativePartyLimit=1;
   partySelection?:NativePartySelection;
+  menuCursor?:{x:number;y:number};
+  nativeBattleFlag10=false;
+  scriptMode=0;
   scenarioText='';
   renderMode=0;
   readonly preexecutedSetupCommands:number[]=[];
@@ -405,6 +411,10 @@ export class S00Session {
         if(slot<0||slot>=15)return undefined;
         return this.state.memory.readU8(0x004b2c50+slot*0x24+0x0c);
       },
+      actorIdentities:():NativeBattleActorIdentity[]=>this.state.units.map(unit=>({
+        slot:unit.slot,unitId:unit.unitId,
+        statusClass:this.state.memory.readU8(0x004b2c50+unit.slot*0x24+0x0c)
+      })),
       actorsForEex:()=>this.state.units.filter(unit=>!unit.hidden&&unit.hp>0).map(unit=>this.eexActor(unit)),
       currentActorSlot:()=>this.selected?.slot??0,
       mapSize:()=>({width:this.state.width,height:this.state.height}),
@@ -603,6 +613,36 @@ export class S00Session {
         this.onChange();
         return true;
       },
+      setActorVisibilityByUnitId:(unitId,visible)=>{
+        const unit=this.unitByUnitId(unitId);
+        if(!unit)return;
+        unit.hidden=!visible;
+        this.state.memory.writeU32(0x004b2c50+unit.slot*0x24+0x20,visible?1:0);
+        this.renderer.refresh();
+        this.onChange();
+      },
+      flushPresentation:()=>this.renderer.refresh(),
+      setMenuCursor:(x,y)=>{this.menuCursor={x,y};this.onChange();},
+      cleanupDefeatedActors:()=>{
+        const slots=nativeSelectBattleCleanupActors(this.state.units.map(unit=>({
+          slot:unit.slot,
+          statusClass:this.state.memory.readU8(0x004b2c50+unit.slot*0x24+0x0c),
+          state10:this.state.memory.readU32(0x004b2c50+unit.slot*0x24+0x10)
+        })));
+        for(const slot of slots){
+          const unit=this.state.units.find(row=>row.slot===slot);
+          if(!unit)continue;
+          unit.hp=0;unit.hidden=true;
+          const address=0x004b2c50+slot*0x24;
+          this.state.memory.writeU8(address+0x0c,3);
+          this.state.memory.writeU8(address+0x1e,0);
+          this.state.memory.writeU32(address+0x20,0);
+        }
+        this.renderer.refresh();
+        this.onChange();
+      },
+      clearBattleFlag10:()=>{this.nativeBattleFlag10=false;},
+      setScriptMode:(value)=>{this.scriptMode=value;},
       duelCommand:async(command:NativeDuelCommand)=>{
         if(command.kind==='begin'){this.duelPair=[command.first,command.second];return;}
         if(command.kind==='end'){this.duelPair=[0xffff,0xffff];return;}

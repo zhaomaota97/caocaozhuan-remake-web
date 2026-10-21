@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 239,
+  "portedCount": 248,
   "entries": [
     {
       "address": "0x0040379b",
@@ -268,6 +268,21 @@
       "name": "FUN_00413a05"
     },
     {
+      "address": "0x00413ab4",
+      "file": "src/native/script/additionalHandlers.ts",
+      "name": "FUN_00413ab4"
+    },
+    {
+      "address": "0x00413c56",
+      "file": "src/native/script/additionalHandlers.ts",
+      "name": "FUN_00413c56"
+    },
+    {
+      "address": "0x00413ee2",
+      "file": "src/native/script/additionalHandlers.ts",
+      "name": "FUN_00413ee2"
+    },
+    {
       "address": "0x00413ef1",
       "file": "src/native/script/handlers.ts",
       "name": "FUN_00413ef1"
@@ -276,6 +291,11 @@
       "address": "0x0041405b",
       "file": "src/native/script/handlers.ts",
       "name": "FUN_0041405b"
+    },
+    {
+      "address": "0x00414257",
+      "file": "src/native/script/additionalHandlers.ts",
+      "name": "FUN_00414257"
     },
     {
       "address": "0x004143a4",
@@ -338,6 +358,11 @@
       "name": "FUN_0041591c"
     },
     {
+      "address": "0x00415c67",
+      "file": "src/native/script/additionalHandlers.ts",
+      "name": "FUN_00415c67"
+    },
+    {
       "address": "0x00415d92",
       "file": "src/native/script/partySelectionCommand.ts",
       "name": "FUN_00415d92"
@@ -361,6 +386,11 @@
       "address": "0x00416cbb",
       "file": "src/native/script/cameraCommands.ts",
       "name": "FUN_00416cbb"
+    },
+    {
+      "address": "0x00416dfa",
+      "file": "src/native/script/additionalHandlers.ts",
+      "name": "FUN_00416dfa"
     },
     {
       "address": "0x00416fd8",
@@ -446,6 +476,11 @@
       "address": "0x00418c90",
       "file": "src/native/functions/accessors.ts",
       "name": "FUN_00418c90"
+    },
+    {
+      "address": "0x00418cb0",
+      "file": "src/native/script/additionalHandlers.ts",
+      "name": "FUN_00418cb0"
     },
     {
       "address": "0x00418d00",
@@ -978,6 +1013,11 @@
       "name": "FUN_0044c8e6"
     },
     {
+      "address": "0x0044cc03",
+      "file": "src/native/script/additionalHandlers.ts",
+      "name": "FUN_0044cc03"
+    },
+    {
       "address": "0x0044da7a",
       "file": "src/native/functions/ai.ts",
       "name": "FUN_0044da7a"
@@ -1176,6 +1216,11 @@
       "address": "0x00474a07",
       "file": "src/native/functions/sound.ts",
       "name": "FUN_00474a07"
+    },
+    {
+      "address": "0x00477adc",
+      "file": "src/native/script/additionalHandlers.ts",
+      "name": "FUN_00477adc"
     },
     {
       "address": "0x0047eb97",
