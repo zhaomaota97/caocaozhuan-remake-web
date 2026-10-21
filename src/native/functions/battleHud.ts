@@ -40,18 +40,233 @@ export const nativeRefreshBattleHud=defineNativeFunction(
   }
 );
 
+export const NATIVE_BATTLE_HUD_CHILD_WINDOW_COUNT=0x15;
+
+export interface NativeBattleHudControl {
+  index:number;
+  windowClass:string;
+  x:number;
+  y:number;
+  width:number;
+  height:number;
+}
+
 /**
- * Rectangles recovered from the 0x4867F0 child-window table and the dynamic
- * HexMapName/HexTurnName evidence. Weather and small-map origins remain an
- * explicit unsupported boundary because their table entries are not readable
- * from the current fixtures.
+ * The tuple order and rectangles are read directly from Ekd5.exe:
+ * class pointers at VA 0x48E4C8 and the 21 records at VA 0x4867F0.
  */
+export const NATIVE_BATTLE_HUD_CONTROLS:readonly NativeBattleHudControl[]=[
+  {index:0,windowClass:'SoldierFace',x:0,y:0,width:64,height:80},
+  {index:1,windowClass:'SoldierChar',x:0,y:0,width:48,height:48},
+  {index:2,windowClass:'SmallMap',x:0,y:0,width:288,height:240},
+  {index:3,windowClass:'Weather',x:0,y:0,width:216,height:50},
+  {index:4,windowClass:'Effect',x:0,y:0,width:64,height:64},
+  {index:5,windowClass:'Influence',x:0,y:0,width:64,height:64},
+  {index:6,windowClass:'ButaiSlct',x:0,y:0,width:400,height:296},
+  {index:7,windowClass:'GoButaiSlct',x:0,y:0,width:400,height:128},
+  {index:8,windowClass:'NamePut',x:0,y:0,width:112,height:20},
+  {index:9,windowClass:'Practice',x:0,y:0,width:288,height:144},
+  {index:10,windowClass:'MgcEffect',x:0,y:0,width:64,height:64},
+  {index:11,windowClass:'MgcInfluence',x:0,y:0,width:64,height:64},
+  {index:12,windowClass:'PracMesBox',x:0,y:0,width:288,height:112},
+  {index:13,windowClass:'TokugiEff',x:0,y:0,width:64,height:64},
+  {index:14,windowClass:'TokugiInf',x:0,y:0,width:64,height:64},
+  {index:15,windowClass:'SoldierFace',x:0,y:0,width:64,height:80},
+  {index:16,windowClass:'Effect',x:0,y:0,width:64,height:64},
+  {index:17,windowClass:'HexMapName',x:32,y:34,width:160,height:17},
+  {index:18,windowClass:'HexTurnName',x:240,y:34,width:176,height:17},
+  {index:19,windowClass:'HexTurnName',x:0,y:0,width:436,height:100},
+  {index:20,windowClass:'HexTurnName',x:0,y:0,width:1,height:1}
+];
+
+function hudControl(index:number):NativeBattleHudControl{
+  const control=NATIVE_BATTLE_HUD_CONTROLS[index];
+  if(!control)throw new RangeError(`Missing native battle HUD control ${index}`);
+  return control;
+}
+
 export const NATIVE_BATTLE_HUD_LAYOUT={
-  mapName:{x:32,y:34,width:160,height:17},
-  headerTurnName:{x:240,y:34,width:176,height:17},
-  noticeTurnName:{x:0,y:0,width:436,height:100},
-  weather:{width:216,height:50},
-  smallMap:{width:288,height:240}
+  smallMap:hudControl(2),
+  weather:hudControl(3),
+  mapName:hudControl(17),
+  headerTurnName:hudControl(18),
+  noticeTurnName:hudControl(19)
 } as const;
 
-export const NATIVE_BATTLE_HUD_CHILD_WINDOW_COUNT=0x15;
+export const NATIVE_BATTLE_HUD_REGISTRATIONS=[
+  '0x0045FBBE','0x0045FC27','0x0045FC90','0x0045FD04','0x0045FD6D',
+  '0x0045FDD6','0x0045FE3F','0x0045FF11','0x0045FF71','0x0045FFD1',
+  '0x0046003A','0x004600A3','0x00460103','0x00460163','0x0045FEA8',
+  '0x004601C3','0x0046022C'
+] as const;
+
+export interface NativeWindowClassRegistration {
+  style:number;
+  wndProc:string;
+  className:string;
+  cursorResource:number|undefined;
+  iconResource:number|undefined;
+  background:number;
+}
+
+export interface NativeWindowClassHost {
+  registerWindowClass(
+    hInstance:unknown,record:NativeWindowClassRegistration
+  ):number;
+}
+
+function windowClassRegistration(
+  className:string,wndProc:string,style:number,
+  cursorResource:number|undefined,iconResource:number|undefined
+):(hInstance:unknown,host:NativeWindowClassHost)=>number{
+  return (hInstance,host)=>host.registerWindowClass(hInstance,{
+    style,wndProc,className,cursorResource,iconResource,background:6
+  });
+}
+
+export const nativeRegisterSoldierFaceClass=defineNativeFunction(
+  {address:'0x0045FBBE',name:'FUN_0045fbbe',status:'partial',
+    evidence:'docs/native-main/pseudocode/0045fbbe.c'},
+  windowClassRegistration('SoldierFace','0x0046032B',3,0x7f00,undefined)
+);
+export const nativeRegisterSoldierCharClass=defineNativeFunction(
+  {address:'0x0045FC27',name:'FUN_0045fc27',status:'partial',
+    evidence:'docs/native-main/pseudocode/0045fc27.c'},
+  windowClassRegistration('SoldierChar','0x00460376',3,0x7f00,undefined)
+);
+export const nativeRegisterSmallMapClass=defineNativeFunction(
+  {address:'0x0045FC90',name:'FUN_0045fc90',status:'partial',
+    evidence:'docs/native-main/pseudocode/0045fc90.c'},
+  windowClassRegistration('SmallMap','0x004603C1',3,0x7f00,0x89)
+);
+export const nativeRegisterWeatherClass=defineNativeFunction(
+  {address:'0x0045FD04',name:'FUN_0045fd04',status:'partial',
+    evidence:'docs/native-main/pseudocode/0045fd04.c'},
+  windowClassRegistration('Weather','0x00460511',3,0x7f00,undefined)
+);
+export const nativeRegisterEffectClass=defineNativeFunction(
+  {address:'0x0045FD6D',name:'FUN_0045fd6d',status:'partial',
+    evidence:'docs/native-main/pseudocode/0045fd6d.c'},
+  windowClassRegistration('Effect','0x0046055C',3,0x7f00,undefined)
+);
+export const nativeRegisterInfluenceClass=defineNativeFunction(
+  {address:'0x0045FDD6',name:'FUN_0045fdd6',status:'partial',
+    evidence:'docs/native-main/pseudocode/0045fdd6.c'},
+  windowClassRegistration('Influence','0x004605A7',3,0x7f00,undefined)
+);
+export const nativeRegisterButaiSlctClass=defineNativeFunction(
+  {address:'0x0045FE3F',name:'FUN_0045fe3f',status:'partial',
+    evidence:'docs/native-main/pseudocode/0045fe3f.c'},
+  windowClassRegistration('ButaiSlct','0x0045F201',0x0b,0x7f00,undefined)
+);
+export const nativeRegisterGoButaiSlctClass=defineNativeFunction(
+  {address:'0x0045FEA8',name:'FUN_0045fea8',status:'partial',
+    evidence:'docs/native-main/pseudocode/0045fea8.c'},
+  windowClassRegistration('GoButaiSlct','0x0045F427',0x0b,0x7f00,undefined)
+);
+export const nativeRegisterNamePutClass=defineNativeFunction(
+  {address:'0x0045FF11',name:'FUN_0045ff11',status:'partial',
+    evidence:'docs/native-main/pseudocode/0045ff11.c'},
+  windowClassRegistration('NamePut','0x004605F2',0x0b,undefined,undefined)
+);
+export const nativeRegisterPracticeClass=defineNativeFunction(
+  {address:'0x0045FF71',name:'FUN_0045ff71',status:'partial',
+    evidence:'docs/native-main/pseudocode/0045ff71.c'},
+  windowClassRegistration('Practice','0x0046063D',0x0b,undefined,undefined)
+);
+export const nativeRegisterMgcEffectClass=defineNativeFunction(
+  {address:'0x0045FFD1',name:'FUN_0045ffd1',status:'partial',
+    evidence:'docs/native-main/pseudocode/0045ffd1.c'},
+  windowClassRegistration('MgcEffect','0x00460688',3,0x7f00,undefined)
+);
+export const nativeRegisterMgcInfluenceClass=defineNativeFunction(
+  {address:'0x0046003A',name:'FUN_0046003a',status:'partial',
+    evidence:'docs/native-main/pseudocode/0046003a.c'},
+  windowClassRegistration('MgcInfluence','0x004606D3',3,0x7f00,undefined)
+);
+export const nativeRegisterPracMesBoxClass=defineNativeFunction(
+  {address:'0x004600A3',name:'FUN_004600a3',status:'partial',
+    evidence:'docs/native-main/pseudocode/004600a3.c'},
+  windowClassRegistration('PracMesBox','0x0046071E',0x0b,undefined,undefined)
+);
+export const nativeRegisterTokugiEffClass=defineNativeFunction(
+  {address:'0x00460103',name:'FUN_00460103',status:'partial',
+    evidence:'docs/native-main/pseudocode/00460103.c'},
+  windowClassRegistration('TokugiEff','0x00460769',0x0b,undefined,undefined)
+);
+export const nativeRegisterTokugiInfClass=defineNativeFunction(
+  {address:'0x00460163',name:'FUN_00460163',status:'partial',
+    evidence:'docs/native-main/pseudocode/00460163.c'},
+  windowClassRegistration('TokugiInf','0x004607B4',0x0b,undefined,undefined)
+);
+export const nativeRegisterHexMapNameClass=defineNativeFunction(
+  {address:'0x004601C3',name:'FUN_004601c3',status:'partial',
+    evidence:'docs/native-main/pseudocode/004601c3.c'},
+  windowClassRegistration('HexMapName','0x00460295',3,0x7f00,undefined)
+);
+export const nativeRegisterHexTurnNameClass=defineNativeFunction(
+  {address:'0x0046022C',name:'FUN_0046022c',status:'partial',
+    evidence:'docs/native-main/pseudocode/0046022c.c'},
+  windowClassRegistration('HexTurnName','0x004602E0',3,0x7f00,undefined)
+);
+
+export const NATIVE_BATTLE_HUD_CLASS_REGISTRARS={
+  '0x0045FBBE':nativeRegisterSoldierFaceClass,
+  '0x0045FC27':nativeRegisterSoldierCharClass,
+  '0x0045FC90':nativeRegisterSmallMapClass,
+  '0x0045FD04':nativeRegisterWeatherClass,
+  '0x0045FD6D':nativeRegisterEffectClass,
+  '0x0045FDD6':nativeRegisterInfluenceClass,
+  '0x0045FE3F':nativeRegisterButaiSlctClass,
+  '0x0045FEA8':nativeRegisterGoButaiSlctClass,
+  '0x0045FF11':nativeRegisterNamePutClass,
+  '0x0045FF71':nativeRegisterPracticeClass,
+  '0x0045FFD1':nativeRegisterMgcEffectClass,
+  '0x0046003A':nativeRegisterMgcInfluenceClass,
+  '0x004600A3':nativeRegisterPracMesBoxClass,
+  '0x00460103':nativeRegisterTokugiEffClass,
+  '0x00460163':nativeRegisterTokugiInfClass,
+  '0x004601C3':nativeRegisterHexMapNameClass,
+  '0x0046022C':nativeRegisterHexTurnNameClass
+} as const;
+
+export interface NativeBattleHudCreateInput {
+  parent:unknown;
+  dependencies:{
+    registerWindowClass(address:typeof NATIVE_BATTLE_HUD_REGISTRATIONS[number]):boolean;
+    createControl(
+      control:NativeBattleHudControl,parent:unknown
+    ):unknown|undefined;
+    sizeControl(control:unknown,width:number,height:number):void;
+    finish():void;
+  };
+}
+
+/**
+ * Original 0x45F8CE battle child-control initializer. Window-class
+ * registration and HWND creation are host boundaries; their order, failure
+ * exits, 0x4867F0 traversal and 0x47CA88 sizing calls are preserved.
+ */
+export const nativeCreateBattleHud=defineNativeFunction(
+  {
+    address:'0x0045F8CE',
+    name:'FUN_0045f8ce',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0045f8ce.c'
+  },
+  (input:NativeBattleHudCreateInput):0|1=>{
+    for(const address of NATIVE_BATTLE_HUD_REGISTRATIONS){
+      if(!input.dependencies.registerWindowClass(address))return 0;
+    }
+    for(const control of NATIVE_BATTLE_HUD_CONTROLS){
+      const handle=input.dependencies.createControl(control,input.parent);
+      if(handle===undefined){
+        input.dependencies.finish();
+        return 0;
+      }
+      input.dependencies.sizeControl(handle,control.width,control.height);
+    }
+    input.dependencies.finish();
+    return 1;
+  }
+);

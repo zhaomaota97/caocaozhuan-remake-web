@@ -6,6 +6,11 @@ test('new native port loads S00 from addressable actor memory',async({page})=>{
   await page.goto('/');
   await expect(page.locator('#status')).toContainText('原生单位 19 / 26');
   await expect(page.locator('#status')).toContainText('已注册函数');
+  expect(await page.evaluate(()=>(window as any).nativePort.renderer.nativeHudControls.size))
+    .toBe(21);
+  expect(await page.evaluate(()=>(
+    window as any
+  ).nativePort.renderer.nativeHudClassRecords.length)).toBe(17);
   expect(errors).toEqual([]);
   await page.screenshot({path:'test-results/s00-native-port.png'});
 });

@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 900,
+  "portedCount": 918,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -4086,6 +4086,96 @@
       "address": "0x0045f8bf",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0045f8bf"
+    },
+    {
+      "address": "0x0045f8ce",
+      "file": "src/native/functions/battleHud.ts",
+      "name": "FUN_0045f8ce"
+    },
+    {
+      "address": "0x0045fbbe",
+      "file": "src/native/functions/battleHud.ts",
+      "name": "FUN_0045fbbe"
+    },
+    {
+      "address": "0x0045fc27",
+      "file": "src/native/functions/battleHud.ts",
+      "name": "FUN_0045fc27"
+    },
+    {
+      "address": "0x0045fc90",
+      "file": "src/native/functions/battleHud.ts",
+      "name": "FUN_0045fc90"
+    },
+    {
+      "address": "0x0045fd04",
+      "file": "src/native/functions/battleHud.ts",
+      "name": "FUN_0045fd04"
+    },
+    {
+      "address": "0x0045fd6d",
+      "file": "src/native/functions/battleHud.ts",
+      "name": "FUN_0045fd6d"
+    },
+    {
+      "address": "0x0045fdd6",
+      "file": "src/native/functions/battleHud.ts",
+      "name": "FUN_0045fdd6"
+    },
+    {
+      "address": "0x0045fe3f",
+      "file": "src/native/functions/battleHud.ts",
+      "name": "FUN_0045fe3f"
+    },
+    {
+      "address": "0x0045fea8",
+      "file": "src/native/functions/battleHud.ts",
+      "name": "FUN_0045fea8"
+    },
+    {
+      "address": "0x0045ff11",
+      "file": "src/native/functions/battleHud.ts",
+      "name": "FUN_0045ff11"
+    },
+    {
+      "address": "0x0045ff71",
+      "file": "src/native/functions/battleHud.ts",
+      "name": "FUN_0045ff71"
+    },
+    {
+      "address": "0x0045ffd1",
+      "file": "src/native/functions/battleHud.ts",
+      "name": "FUN_0045ffd1"
+    },
+    {
+      "address": "0x0046003a",
+      "file": "src/native/functions/battleHud.ts",
+      "name": "FUN_0046003a"
+    },
+    {
+      "address": "0x004600a3",
+      "file": "src/native/functions/battleHud.ts",
+      "name": "FUN_004600a3"
+    },
+    {
+      "address": "0x00460103",
+      "file": "src/native/functions/battleHud.ts",
+      "name": "FUN_00460103"
+    },
+    {
+      "address": "0x00460163",
+      "file": "src/native/functions/battleHud.ts",
+      "name": "FUN_00460163"
+    },
+    {
+      "address": "0x004601c3",
+      "file": "src/native/functions/battleHud.ts",
+      "name": "FUN_004601c3"
+    },
+    {
+      "address": "0x0046022c",
+      "file": "src/native/functions/battleHud.ts",
+      "name": "FUN_0046022c"
     },
     {
       "address": "0x00461448",

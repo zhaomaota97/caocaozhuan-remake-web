@@ -8,7 +8,11 @@ import {
   nativeAttackAtlasFrameOffset,nativeAttackHitVisual,nativeAttackPresentationTimeline,
   nativeDamageDisplayFrames,nativeHitSpriteMirrored,nativeUnitVanishTimeline
 } from '../native/functions/animation';
-import {NATIVE_BATTLE_HUD_LAYOUT} from '../native/functions/battleHud';
+import {
+  NATIVE_BATTLE_HUD_CLASS_REGISTRARS,NATIVE_BATTLE_HUD_LAYOUT,
+  nativeCreateBattleHud,type NativeBattleHudControl,
+  type NativeWindowClassRegistration
+} from '../native/functions/battleHud';
 import {nativeRangeHatchMask} from '../native/functions/battlefieldRange';
 import type {
   NativeAdditionalAttackVisual,NativeAttackTimelineFrame,NativeAttackVisual,
@@ -164,6 +168,8 @@ export class BattleCanvas {
   private hudTurnName='';
   private turnNotice?:string;
   private turnNoticeTimer?:number;
+  private readonly nativeHudControls=new Map<number,NativeBattleHudControl>();
+  private readonly nativeHudClassRecords:NativeWindowClassRegistration[]=[];
 
   constructor(
     private readonly canvas:HTMLCanvasElement,
@@ -174,6 +180,28 @@ export class BattleCanvas {
     if(!context)throw new Error('Canvas 2D is unavailable');
     this.context=context;
     context.imageSmoothingEnabled=false;
+    const created=nativeCreateBattleHud({
+      parent:this.canvas,
+      dependencies:{
+        registerWindowClass:(address)=>
+          NATIVE_BATTLE_HUD_CLASS_REGISTRARS[address](
+            this.canvas,
+            {
+              registerWindowClass:(_instance,record)=>{
+                this.nativeHudClassRecords.push(record);
+                return this.nativeHudClassRecords.length;
+              }
+            }
+          )!==0,
+        createControl:(control)=>{
+          this.nativeHudControls.set(control.index,control);
+          return control;
+        },
+        sizeControl:()=>{},
+        finish:()=>{}
+      }
+    });
+    if(created!==1)throw new Error('Native battle HUD creation failed');
     canvas.addEventListener('pointerdown',event=>this.handlePointer(event));
     canvas.addEventListener('wheel',event=>{
       event.preventDefault();
