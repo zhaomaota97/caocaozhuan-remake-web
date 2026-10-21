@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 592,
+  "portedCount": 594,
   "entries": [
     {
       "address": "0x00403340",
@@ -1876,6 +1876,16 @@
       "address": "0x0043378d",
       "file": "src/native/functions/battleTurn.ts",
       "name": "FUN_0043378d"
+    },
+    {
+      "address": "0x004337f4",
+      "file": "src/native/functions/battleTurn.ts",
+      "name": "FUN_004337f4"
+    },
+    {
+      "address": "0x00433bc8",
+      "file": "src/native/functions/battleTurn.ts",
+      "name": "FUN_00433bc8"
     },
     {
       "address": "0x004350f0",
