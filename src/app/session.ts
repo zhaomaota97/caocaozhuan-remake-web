@@ -2548,6 +2548,11 @@ export class S00Session {
       )>>>0;
       await this.renderer.playAttack(attacker,direction,defender,hpDamage);
       this.writebackNativeAttack(context,attacker,defender);
+      const mpDamage=(
+        context.bytes[0x254]|(context.bytes[0x255]<<8)|
+        (context.bytes[0x256]<<16)|(context.bytes[0x257]<<24)
+      )>>>0;
+      await this.renderer.showDamageText(defender,hpDamage,mpDamage);
       const repeat=nativeDecideAttackRepeat(context,{
         runtimeMode:0,
         repeatPercent:()=>nativeAttackRepeatChance(attacker.agility,defender.agility),

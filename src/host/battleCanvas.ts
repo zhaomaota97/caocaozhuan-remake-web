@@ -173,12 +173,19 @@ export class BattleCanvas {
     };
   }
 
-  async showBattleText(unit:S00UnitView,text:string){
+  async showBattleText(unit:S00UnitView,text:string,ticks=24){
     this.battleText={unit,text};
     this.draw();
-    await waitUntil(nativeDeadline(performance.now(),24));
+    await waitUntil(nativeDeadline(performance.now(),ticks));
     if(this.battleText?.unit===unit&&this.battleText.text===text)this.battleText=undefined;
     this.draw();
+  }
+
+  async showDamageText(unit:S00UnitView,hpDamage:number,mpDamage:number){
+    const values:string[]=[];
+    if(hpDamage!==0)values.push(`-${hpDamage}`);
+    if(mpDamage!==0)values.push(`MP -${mpDamage}`);
+    if(values.length)await this.showBattleText(unit,values.join('\n'),9);
   }
 
   setStoryActor(slot:number,unitId:number,portraitIndex:number,x:number,y:number):boolean{
