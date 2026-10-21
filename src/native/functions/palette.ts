@@ -157,3 +157,19 @@ export const nativeBlendIndexedPixels=defineNativeFunction(
     return input.output;
   }
 );
+
+/** Original 0x43030E: indexed blend followed by the native blit sink. */
+export const nativeBlendIndexedAndDraw=defineNativeFunction(
+  {
+    address:'0x0043030E',name:'FUN_0043030e',status:'partial',
+    evidence:'docs/native-main/pseudocode/0043030e.c'
+  },
+  (
+    input:NativeBlendIndexedInput,
+    draw:(output:Uint8Array)=>void
+  ):Uint8Array=>{
+    const output=nativeBlendIndexedPixels(input);
+    draw(output);
+    return output;
+  }
+);

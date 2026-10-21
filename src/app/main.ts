@@ -25,6 +25,7 @@ import {loadNativeScenarioState} from '../native/state/scenario';
 import {S00Session} from './session';
 import {nativeFormatUnitName} from '../native/functions/recordLeaves';
 import {nativeUnitInfoSnapshot} from '../native/functions/unitInfo';
+import {nativeUnitMovementArt} from '../native/functions/animation';
 import {
   nativeDispatchActionMenuCommand,nativePositionActionMenu,
   nativeSetActionMenuCellPosition,nativeUpdateActionMenuControls
@@ -247,6 +248,7 @@ const nativePartyRoster=(candidates:readonly number[])=>{
       level:state.memory.readU8(address+0x2c),
       experience:state.memory.readU8(address+0x2d),
       portraitIndex:snapshot.portraitIndex,
+      movementArt:nativeUnitMovementArt(character),
       hp:unit?.hp??state.memory.readU32(address+0x1c),
       maxHp:unit?.maxHp??state.memory.readU32(address+0x1c),
       mp:unit?.mp??state.memory.readU8(address+0x20),

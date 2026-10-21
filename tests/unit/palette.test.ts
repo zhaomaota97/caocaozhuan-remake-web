@@ -1,6 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {
-  nativeBlendIndexedPixels,nativeBuildPaletteLookup,nativeDarkenedColorPixel,
+  nativeBlendIndexedAndDraw,nativeBlendIndexedPixels,nativeBuildPaletteLookup,
+  nativeDarkenedColorPixel,
   nativeFlashColorPixel,nativePaletteColorIndex,nativeStatusColorPixel
 } from '../../src/native/functions/palette';
 import blendFixture from '../../docs/reverse-engineering/native-item-blend-frames.json';
@@ -52,5 +53,18 @@ describe('native palette transforms',()=>{
       });
       expect([...output]).toEqual(row.pixels);
     }
+  });
+
+  it('preserves the 0x43030E blend-then-draw call order',()=>{
+    const source=Uint8Array.from([0,12]);
+    const destination=Uint8Array.from([3,4]);
+    const output=new Uint8Array(2);
+    let drawn:Uint8Array|undefined;
+    const result=nativeBlendIndexedAndDraw({
+      width:2,height:1,source,destination,output,
+      opacity:11,invert:false,palette,lookup,sampleOpacity:6
+    },value=>{drawn=value;});
+    expect(drawn).toBe(output);
+    expect([...result]).toEqual([...output]);
   });
 });

@@ -26,6 +26,79 @@ export const nativeUnitSpecialIndex=defineNativeFunction(
   }
 );
 
+const NATIVE_MOVEMENT_BANK_BY_CLASS=[
+  5,5,5,0,1,2,6,7,8,3,4,5,9,10,11,0x12,0x13,0x14,
+  0x0c,0x0d,0x0e,0x0f,0x10,0x11,0x15,0x16,0x17,0x18,
+  0x19,0x1a,0x1b,0x1c,0x1d,0x17,0x17,0x17,0x0e,0x0e,
+  0x0e,0x21,0x22,0x20,0x1f,0x1e,0x17,0x17,0x27,0x23,
+  0x24,0x25,0x26,0x44,0x45
+] as const;
+
+/** Original 0x406A75 character-specific UNIT_MOV bank override. */
+export const nativeUnitMovementSelector=defineNativeFunction(
+  {
+    address:'0x00406A75',name:'FUN_00406a75',status:'ported',
+    evidence:'docs/native-main/pseudocode/00406a75.c'
+  },
+  (unitId:number,classId:number):number=>{
+    const id=unitId&0xfff;
+    const classIndex=classId&255;
+    const variant=classIndex%3;
+    switch(id){
+      case 0:return 0x28+variant;
+      case 1:return 0x2b+variant;
+      case 2:return 0x2e+variant;
+      case 3:return variant===0?0x39:0x4d;
+      case 0x0f:return 0x49+variant;
+      case 0x10:return 0x46+variant;
+      case 0x11:return 0x31+variant;
+      case 0x13:return 0x34+variant;
+      case 0x20:return variant===0?0x4c:0x37;
+      case 0x21:return variant===0?0x3a:0x25;
+      case 0x22:return 0x3b;
+      case 0x23:
+      case 0xaa:
+      case 0xab:
+      case 0xac:
+      case 0xad:return 0x38;
+      case 0x48:return 0x4f;
+      case 0x4c:return 0x3c;
+      case 0x4d:return 0x3f;
+      case 0x51:return 0x41;
+      case 99:
+      case 100:return 0x3c;
+      case 0x65:return 0x43;
+      case 0x77:return 0x42;
+      case 0x95:return 0x44;
+      case 0xa2:
+      case 0xa9:return 0x52;
+      case 0xa3:return 0x50;
+      case 0xa4:return 0x51;
+      case 0xa5:return 0x40;
+      case 0xa6:
+      case 0xa7:
+      case 0xa8:return 0x3d;
+      default:return 0xff;
+    }
+  }
+);
+
+/** Original 0x406947 UNIT_MOV resource-bank selector. */
+export const nativeUnitMovementArt=defineNativeFunction(
+  {
+    address:'0x00406947',name:'FUN_00406947',status:'ported',
+    evidence:'docs/native-main/pseudocode/00406947.c'
+  },
+  (character:NativeActorAnimationRecord):number=>{
+    const id=(readByte(character,0)|
+      (readByte(character,1)<<8))&0xfff;
+    const classId=readByte(character,0x2b);
+    const special=nativeUnitMovementSelector(id,classId);
+    if(special!==0xff)return special;
+    return classId<0x35?NATIVE_MOVEMENT_BANK_BY_CLASS[classId]!:0x45;
+  }
+);
+
 export interface NativeAttackBankSelection {
   resourceIndex:number;
   bank:number;

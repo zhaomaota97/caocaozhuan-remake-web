@@ -1,0 +1,29 @@
+{
+  "source": "U_select.e5",
+  "nativeLoader": "0x41FB35",
+  "nativeSlotBlit": "0x45EA9F",
+  "nativeSlotDraw": "0x45CD34",
+  "backgrounds": [
+    {
+      "index": 0,
+      "role": "optional",
+      "width": 50,
+      "height": 50,
+      "url": "/assets/native-extracted/party-setup/u-select-000.bin"
+    },
+    {
+      "index": 1,
+      "role": "threshold",
+      "width": 50,
+      "height": 50,
+      "url": "/assets/native-extracted/party-setup/u-select-001.bin"
+    },
+    {
+      "index": 2,
+      "role": "required",
+      "width": 50,
+      "height": 50,
+      "url": "/assets/native-extracted/party-setup/u-select-002.bin"
+    }
+  ]
+}

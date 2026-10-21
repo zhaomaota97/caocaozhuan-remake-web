@@ -9,8 +9,13 @@ import {
   nativePartySetupSelectedAt,nativePartySetupSelectedCandidate,
   nativePartySetupSelectedPosition,nativePartySetupVisiblePosition,
   nativeResetPartySetupSelection,nativeSetPartySetupCandidateState,
-  nativeTogglePartySetupCandidate,type NativePartySetupMutationHost
+  nativeRunPartySetupDialog,nativeTogglePartySetupCandidate,
+  type NativePartySetupMutationHost
 } from '../../src/native/functions/partySetup';
+import {
+  nativeUnitMovementArt,nativeUnitMovementSelector
+} from '../../src/native/functions/animation';
+import {nativeWritePartyIdentityTable} from '../../src/native/script/partySelectionCommand';
 
 function mutationHost(calls:string[]):NativePartySetupMutationHost{
   return {
@@ -22,6 +27,28 @@ function mutationHost(calls:string[]):NativePartySetupMutationHost{
 }
 
 describe('native 0x45E6B3 party-setup controller',()=>{
+  it('maps character and class records through 0x406947 to UNIT_MOV banks',()=>{
+    const character=(unitId:number,classId:number)=>({
+      bytes:Uint8Array.from([unitId&255,unitId>>8,...new Array(0x46).fill(0)])
+    });
+    const withClass=(unitId:number,classId:number)=>{
+      const record=character(unitId,classId);
+      record.bytes[0x2b]=classId;
+      return record;
+    };
+    expect(nativeUnitMovementSelector(0,0)).toBe(0x28);
+    expect(nativeUnitMovementSelector(1,1)).toBe(0x2c);
+    expect(nativeUnitMovementSelector(2,2)).toBe(0x30);
+    expect(nativeUnitMovementSelector(3,0)).toBe(0x39);
+    expect(nativeUnitMovementSelector(3,1)).toBe(0x4d);
+    expect(nativeUnitMovementSelector(0x20,0)).toBe(0x4c);
+    expect(nativeUnitMovementSelector(0x20,1)).toBe(0x37);
+    expect(nativeUnitMovementArt(withClass(0,99))).toBe(0x28);
+    expect(nativeUnitMovementArt(withClass(4,0))).toBe(5);
+    expect(nativeUnitMovementArt(withClass(4,0x34))).toBe(0x45);
+    expect(nativeUnitMovementArt(withClass(4,0x35))).toBe(0x45);
+  });
+
   it('initializes the exact 0x214-byte visibility and selection layout',()=>{
     const state=nativeCreatePartySetupState();
     nativeInitializePartySetup(state,[10,20,30,40,50,60,70,80,90],3,6);
@@ -125,5 +152,24 @@ describe('native 0x45E6B3 party-setup controller',()=>{
     expect(nativePartySetupCandidateIdentity(state,0)).toBe(500);
     expect(nativePartySetupCandidateIdentity(state,1)).toBe(0xffffffff);
     expect(()=>nativePartySetupCandidateIdentity(state,2)).toThrow(RangeError);
+  });
+
+  it('collects the 31-dword 0x45E6B3 result and writes the 0x41856A tail',()=>{
+    const result=nativeRunPartySetupDialog(
+      [10,20,30],1,3,{
+        runDialog:state=>{
+          nativeTogglePartySetupCandidate(
+            state,1,mutationHost([])
+          );
+        }
+      }
+    );
+    expect(result.identities).toHaveLength(31);
+    expect(result.identities.slice(0,4)).toEqual([10,20,0,0]);
+    const writes:Array<[number,number]>=[];
+    nativeWritePartyIdentityTable(result.identities.slice(0,2),(offset,value)=>{
+      writes.push([offset,value]);
+    });
+    expect(writes).toEqual([[0,10],[4,20],[8,0xffff]]);
   });
 });

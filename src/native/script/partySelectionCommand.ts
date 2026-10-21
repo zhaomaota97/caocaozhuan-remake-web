@@ -18,6 +18,15 @@ export type NativePartyChooser=(
   candidates:readonly number[],required:number,limit:number
 )=>readonly number[];
 
+/** Tail writeback shared by 0x41856A after 0x45E6B3 returns. */
+export function nativeWritePartyIdentityTable(
+  identities:readonly number[],
+  writeDword:(offset:number,value:number)=>void
+):void{
+  identities.forEach((identity,index)=>writeDword(index*4,identity>>>0));
+  writeDword(identities.length*4,0xffff);
+}
+
 /** Original 0x409500 roster identity stored in the low 12 bits. */
 export const nativePartyIdentity=defineNativeFunction(
   {address:'0x00409500',name:'FUN_00409500',evidence:'docs/native-main/pseudocode/00409500.c'},

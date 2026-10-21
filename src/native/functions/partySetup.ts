@@ -46,6 +46,10 @@ export interface NativePartySetupHoverHost {
   restoreTooltip():void;
 }
 
+export interface NativePartySetupDialogHost {
+  runDialog(state:NativePartySetupState):void;
+}
+
 function dataView(state:NativePartySetupState):DataView{
   return new DataView(
     state.bytes.buffer,state.bytes.byteOffset,state.bytes.byteLength
@@ -174,6 +178,37 @@ export const nativeInitializePartySetup=defineNativeFunction(
     }
     writeI32(state,SELECTED_LENGTH,required);
     return state;
+  }
+);
+
+/**
+ * Original 0x45E6B3 dialog orchestration.
+ *
+ * The modal run itself is a host message-pump concern. The 31-dword output
+ * buffer, slot-to-candidate conversion through 0x45F790/0x45F830, and trailing
+ * zeros are preserved here.
+ */
+export const nativeRunPartySetupDialog=defineNativeFunction(
+  {
+    address:'0x0045E6B3',name:'FUN_0045e6b3',status:'partial',
+    evidence:'docs/native-main/pseudocode/0045e6b3.c'
+  },
+  (
+    candidates:readonly number[],required:number,limit:number,
+    host:NativePartySetupDialogHost
+  ):{state:NativePartySetupState;identities:number[]}=>{
+    const state=nativeInitializePartySetup(
+      nativeCreatePartySetupState(),candidates,required,limit
+    );
+    const identities=new Array<number>(31).fill(0);
+    host.runDialog(state);
+    for(let slot=0;slot<NATIVE_PARTY_SETUP_SELECTED_COUNT;slot++){
+      const candidate=nativePartySetupSelectedCandidate(state,slot);
+      if(candidate!==NATIVE_PARTY_SETUP_NONE){
+        identities[slot]=nativePartySetupCandidateIdentity(state,candidate);
+      }
+    }
+    return {state,identities};
   }
 );
 

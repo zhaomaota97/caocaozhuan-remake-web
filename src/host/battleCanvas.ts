@@ -26,7 +26,8 @@ import {
 import {nativeSetRecordByte0dBits} from '../native/functions/recordLeaves';
 import {
   nativeBuildPaletteLookup,nativeDarkenedColorPixel,nativeFlashColorPixel,
-  nativeBlendIndexedPixels,nativeStatusColorPixel
+  nativeBlendIndexedAndDraw,nativeBlendIndexedPixels,
+  nativePaletteColorIndex,nativeStatusColorPixel
 } from '../native/functions/palette';
 import {
   nativeCameraFollowActor,nativeCenterCameraOnTile
@@ -144,6 +145,16 @@ interface NativeUiTemplateDocument {
   dialogs:NativeDialogTemplate[];
 }
 
+interface NativePartySetupArtDocument {
+  backgrounds:Array<{
+    index:number;
+    role:'optional'|'threshold'|'required';
+    width:number;
+    height:number;
+    url:string;
+  }>;
+}
+
 interface NativeActionMenuPlacement {
   x:number;
   y:number;
@@ -229,6 +240,7 @@ interface NativePartySetupView {
     level:number;
     experience:number;
     portraitIndex:number;
+    movementArt:number;
     hp:number;
     maxHp:number;
     mp:number;
@@ -343,6 +355,10 @@ export class BattleCanvas {
   private dialogueView?:NativeDialogueView;
   private partySetupTemplate?:NativeDialogTemplate;
   private partySetupView?:NativePartySetupView;
+  private readonly partySetupSlotBackgrounds=new Map<number,Uint8Array>();
+  private readonly partySetupSlotImages=new Map<number,HTMLCanvasElement>();
+  private readonly partySetupMovementFrames=new Map<string,HTMLCanvasElement>();
+  private readonly partySetupMovementLoading=new Set<number>();
 
   constructor(
     private readonly canvas:HTMLCanvasElement,
@@ -392,13 +408,14 @@ export class BattleCanvas {
   async load(){
     const [
       {default:actedMovementArt},{default:statusIconArt},{default:scenePalettes},
-      {default:meffLayouts},{default:mapPalettes}
+      {default:meffLayouts},{default:mapPalettes},{default:partySetupArt}
     ]=await Promise.all([
       import('../../data/mappings/acted-movement-art.json'),
       import('../../data/mappings/status-icon-art.json'),
       import('../../data/mappings/scene-palettes.json'),
       import('../../data/mappings/meff-layouts.json'),
-      import('../../data/mappings/map-palettes.json')
+      import('../../data/mappings/map-palettes.json'),
+      import('../../data/mappings/native-party-setup-art.json')
     ]);
     const encodedPalette=(mapPalettes as MapPalettes).maps[String(this.state.mapId)];
     if(!encodedPalette)throw new Error(`Missing map palette ${this.state.mapId}`);
@@ -436,6 +453,13 @@ export class BattleCanvas {
     this.partySetupTemplate=templates.dialogs.find(dialog=>dialog.resourceId===236);
     if(!this.partySetupTemplate){
       throw new Error('Native party-setup dialog resource 236 is missing');
+    }
+    for(const background of (partySetupArt as NativePartySetupArtDocument).backgrounds){
+      const bytes=await loadBytes(background.url);
+      if(!bytes||bytes.length!==background.width*background.height){
+        throw new Error(`Native party-setup background ${background.index} is incomplete`);
+      }
+      this.partySetupSlotBackgrounds.set(background.index,bytes);
     }
     for(const resourceId of [186,325,333,335,340,345]){
       const template=templates.dialogs.find(dialog=>dialog.resourceId===resourceId);
@@ -719,6 +743,7 @@ export class BattleCanvas {
 
   showNativePartySetup(view:NativePartySetupView){
     this.partySetupView=view;
+    void this.ensurePartySetupMovementArt(view.roster.map(row=>row.movementArt));
     this.draw();
   }
 
@@ -732,6 +757,100 @@ export class BattleCanvas {
     if(!this.partySetupView||!this.partySetupTemplate)return undefined;
     const [width,height]=this.partySetupTemplate.nativeWindowPixels??[816,615];
     return {width,height,limit:this.partySetupView.limit};
+  }
+
+  private async ensurePartySetupMovementArt(arts:readonly number[]):Promise<void>{
+    await Promise.all([...new Set(arts)].map(async art=>{
+      if(
+        !Number.isInteger(art)||art<0||art>0x96
+        ||this.rawMovementImages.has(art)||this.partySetupMovementLoading.has(art)
+      )return;
+      this.partySetupMovementLoading.add(art);
+      try{
+        const bytes=await loadBytes(
+          `/assets/native-extracted/Unit_mov/resource_${String(art).padStart(4,'0')}.bin`
+        );
+        if(bytes&&bytes.length>=0x900){
+          this.rawMovementImages.set(art,bytes.subarray(0,0x900));
+        }
+      }finally{
+        this.partySetupMovementLoading.delete(art);
+      }
+    }));
+    if(this.partySetupView)this.draw();
+  }
+
+  private partySetupMovementFrame(
+    art:number,darkened:boolean,selected=false
+  ):HTMLCanvasElement|undefined{
+    const raw=this.rawMovementImages.get(art);
+    const palette=this.scenePalette;
+    const lookup=this.paletteLookup;
+    if(!raw||!palette||!lookup)return undefined;
+    const key=`${art}:${darkened?6:0}:${selected?1:0}`;
+    const cached=this.partySetupMovementFrames.get(key);
+    if(cached)return cached;
+    const canvas=document.createElement('canvas');
+    canvas.width=48;
+    canvas.height=48;
+    const context=canvas.getContext('2d');
+    if(!context)return undefined;
+    const source=new Uint8Array(48*48);
+    for(let pixel=0;pixel<48*48;pixel++){
+      const value=raw[pixel]!;
+      source[pixel]=value===0?0:darkened
+        ?nativeDarkenedColorPixel(value,6,palette,lookup)
+        :value;
+    }
+    let composite=source;
+    if(selected){
+      const white=nativePaletteColorIndex([15,15,15],palette);
+      const destination=new Uint8Array(48*48).fill(white);
+      composite=new Uint8Array(48*48);
+      nativeBlendIndexedAndDraw({
+        width:48,height:48,source,destination,output:composite,
+        opacity:11,invert:false,palette,lookup,sampleOpacity:6
+      },()=>{});
+    }
+    const image=context.createImageData(48,48);
+    for(let pixel=0;pixel<48*48;pixel++){
+      const index=composite[pixel]!;
+      if(index===0&&!selected)continue;
+      const output=pixel*4;
+      image.data[output]=palette[index*3]??0;
+      image.data[output+1]=palette[index*3+1]??0;
+      image.data[output+2]=palette[index*3+2]??0;
+      image.data[output+3]=255;
+    }
+    context.putImageData(image,0,0);
+    this.partySetupMovementFrames.set(key,canvas);
+    return canvas;
+  }
+
+  private partySetupSlotBackground(index:number):HTMLCanvasElement|undefined{
+    const cached=this.partySetupSlotImages.get(index);
+    if(cached)return cached;
+    const raw=this.partySetupSlotBackgrounds.get(index);
+    const palette=this.scenePalette;
+    if(!raw||!palette)return undefined;
+    const canvas=document.createElement('canvas');
+    canvas.width=50;
+    canvas.height=50;
+    const context=canvas.getContext('2d');
+    if(!context)return undefined;
+    const image=context.createImageData(50,50);
+    for(let pixel=0;pixel<50*50;pixel++){
+      const source=raw[pixel]!;
+      if(source===0)continue;
+      const output=pixel*4;
+      image.data[output]=palette[source*3]??0;
+      image.data[output+1]=palette[source*3+1]??0;
+      image.data[output+2]=palette[source*3+2]??0;
+      image.data[output+3]=255;
+    }
+    context.putImageData(image,0,0);
+    this.partySetupSlotImages.set(index,canvas);
+    return canvas;
   }
 
   showNativeTurnNotice(text:string,ticks=15){
@@ -2325,16 +2444,15 @@ export class BattleCanvas {
           NATIVE_PARTY_SETUP_OFFSETS.candidateStates+candidate*4,true
         )!==0
       );
-      c.fillStyle=selected?'#000000':'#ffffff';
+      c.fillStyle='#ffffff';
       c.fillRect(x,y,0x37,0x47);
-      const portrait=this.portraitImage(row?.portraitIndex??0xff);
-      if(portrait)c.drawImage(portrait,x+4,y+2,48,60);
-      if(candidate>=required){
-        c.fillStyle='rgba(0,0,0,0.38)';
-        c.fillRect(x+4,y+2,48,60);
-      }
-      c.fillStyle=selected?'#ffffff':'#000000';
-      c.fillText(row?.name??'',x+28,y+67,52);
+      const sprite=this.partySetupMovementFrame(
+        row?.movementArt??0xff,candidate<required,selected
+      );
+      if(sprite)c.drawImage(sprite,x,y,48,48);
+      c.fillStyle=selected?'#000080':'#000000';
+      c.fillText(String(row?.level??''),x+28,y+35,52);
+      c.fillText(row?.name??'',x+28,y+52,52);
       if(candidate===hovered){
         c.strokeStyle='#000080';
         c.strokeRect(x+0.5,y+0.5,0x36,0x46);
@@ -2347,6 +2465,9 @@ export class BattleCanvas {
       selectedRect[2],selectedRect[3]
     );
     c.font='11px SimSun,serif';
+    const threshold=Math.trunc(
+      (((view.limit<<1)>>>0)/3)
+    );
     for(let slot=0;slot<Math.min(selectedLength,15);slot++){
       const candidate=nativePartySetupSelectedCandidate(state,slot);
       if(candidate===0xff)continue;
@@ -2354,12 +2475,18 @@ export class BattleCanvas {
       const row=identity===undefined?undefined:rosterByUnit.get(identity);
       const x=borderX+selectedRect[0]+(slot%8)*0x32;
       const y=borderY+selectedRect[1]+Math.trunc(slot/8)*0x40+0x0d;
-      c.fillStyle='#000080';
-      c.fillRect(x,y,0x32,0x32);
-      const portrait=this.portraitImage(row?.portraitIndex??0xff);
-      if(portrait)c.drawImage(portrait,x+1,y+1,0x30,0x30);
-      c.fillStyle='#000000';
-      c.fillText(row?.name??'',x+25,y+0x3a,0x32);
+      const backgroundIndex=slot<required?2:slot<threshold?1:0;
+      const background=this.partySetupSlotBackground(backgroundIndex);
+      if(background)c.drawImage(background,x,y,50,50);
+      const sprite=this.partySetupMovementFrame(
+        row?.movementArt??0xff,candidate<required
+      );
+      if(sprite)c.drawImage(
+        sprite,
+        borderX+selectedRect[0]+(slot%8)*0x32+1,
+        borderY+selectedRect[1]+Math.trunc(slot/8)*0x40+1,
+        48,48
+      );
     }
 
     c.font='13px SimSun,serif';

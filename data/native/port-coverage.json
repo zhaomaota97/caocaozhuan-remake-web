@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 963,
+  "portedCount": 967,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -211,6 +211,16 @@
       "address": "0x00406906",
       "file": "src/native/functions/movement.ts",
       "name": "FUN_00406906"
+    },
+    {
+      "address": "0x00406947",
+      "file": "src/native/functions/animation.ts",
+      "name": "FUN_00406947"
+    },
+    {
+      "address": "0x00406a75",
+      "file": "src/native/functions/animation.ts",
+      "name": "FUN_00406a75"
     },
     {
       "address": "0x00406e17",
@@ -2703,6 +2713,11 @@
       "name": "FUN_0042fd5a"
     },
     {
+      "address": "0x0043030e",
+      "file": "src/native/functions/palette.ts",
+      "name": "FUN_0043030e"
+    },
+    {
       "address": "0x004303c0",
       "file": "src/native/functions/palette.ts",
       "name": "FUN_004303c0"
@@ -4066,6 +4081,11 @@
       "address": "0x0045e68b",
       "file": "src/native/functions/thunks.ts",
       "name": "FUN_0045e68b"
+    },
+    {
+      "address": "0x0045e6b3",
+      "file": "src/native/functions/partySetup.ts",
+      "name": "FUN_0045e6b3"
     },
     {
       "address": "0x0045f201",

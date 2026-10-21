@@ -108,12 +108,17 @@ legend interactions remain separate UI-controller work.
   and the integer `0x45C0EE` confirmation threshold are shared by session and
   Canvas input. The native selected identities are read through
   `0x45F790/0x45F830`.
-- Party-setup rendering still uses host font rasterization and a recovered
-  portrait approximation instead of replaying every `U_SELECT.E5` surface-cache
-  blit in `0x45BE6D/0x45C119`; the hover tooltip at `+0x104` and exact GDI
-  control skin are not yet claimed as pixel parity. Collected identities are
-  not yet written through the `0x4B5E08 -> 0x48B350` boundary into the
-  scenario roster.
+- Party-setup candidate cells now follow `0x45C119/0x45CE6D`: `0x406947`
+  selects a `UNIT_MOV.E5` bank, the first `48x48` frame is rendered, and
+  entries below the required count are darkened through `0x430480` with
+  amount 6. Selected slots render `U_SELECT.E5` entries 0-2 for the optional,
+  threshold and required states. Collected identities are written through the
+  `0x41856A` tail to `0x48B350`, with `0xffff` termination; cancel writes the
+  empty result.
+- Party-setup selected candidates use the registered `0x42FD5A` blend with the
+  recovered `0x43030E` arguments against the white candidate backing. Host font
+  rasterization remains in place because the original GDI text surface and
+  `+0x104` hover tooltip are not yet ported, so pixel parity is not claimed.
 - Save confirmation still uses HTML presentation. Its extracted dialog
   resource and native call path are recorded, but it is not claimed as
   pixel-parity.

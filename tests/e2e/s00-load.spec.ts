@@ -555,6 +555,9 @@ test('R_28 applies the native party setup command',async({page})=>{
   const cancel=canvasPoint(72+9+674+57,12+23+538+13);
   await page.mouse.click(cancel.x,cancel.y);
   await expect(page.locator('#party-setup')).toBeHidden();
+  expect(await page.evaluate(
+    ()=>(window as any).nativePort.state.memory.readU32(0x0048b350)
+  )).toBe(0xffff);
   expect(errors).toEqual([]);
 });
 

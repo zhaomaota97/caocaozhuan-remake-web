@@ -73,7 +73,8 @@ import {
 } from '../native/script/scenarioConfigCommand';
 import {
   nativeEexPartySelectionCommand,nativePartyAvailable,nativePartyIdentity,
-  nativeSelectParty,type NativePartyRecord,type NativePartySelection
+  nativeSelectParty,nativeWritePartyIdentityTable,
+  type NativePartyRecord,type NativePartySelection
 } from '../native/script/partySelectionCommand';
 import {
   nativeClearPartySetupClickedCandidate,nativeCreatePartySetupState,
@@ -268,6 +269,12 @@ export class S00Session {
     return records;
   }
 
+  private writeNativePartyIdentityTable(identities:readonly number[]):void{
+    nativeWritePartyIdentityTable(identities,(offset,value)=>{
+      this.state.memory.writeU32(0x0048b350+offset,value);
+    });
+  }
+
   clickPartySetupCandidateAt(x:number,y:number):boolean{
     const state=this.partySetupState;
     if(!state)return false;
@@ -319,6 +326,7 @@ export class S00Session {
       selected,
       requiredChoice:true
     };
+    this.writeNativePartyIdentityTable(selected);
     this.nativePartySetupVisible=false;
     this.partySetupState=undefined;
     this.onChange();
@@ -328,6 +336,7 @@ export class S00Session {
   cancelPartySetup():void{
     if(!this.partySetupState)return;
     nativeResetPartySetupSelection(this.partySetupState);
+    this.writeNativePartyIdentityTable([]);
     this.nativePartySetupVisible=false;
     this.partySetupState=undefined;
     this.onChange();
@@ -2163,6 +2172,9 @@ export class S00Session {
             selection.candidates,selection.required,selection.limit
           )
           :undefined;
+        if(!selection.requiredChoice)this.writeNativePartyIdentityTable(
+          selection.selected
+        );
         this.nativePartySetupVisible=command.mode!==0&&selection.requiredChoice;
         this.onChange();
         return true;
