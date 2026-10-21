@@ -860,6 +860,7 @@ export class S00Session {
     if((strategy.relation===1)!==this.nativeSameSide(owner,target)){
       return {supported:false as const,reason:'Invalid strategy target side'};
     }
+    const targetHpBefore=target.hp,targetMpBefore=target.mp;
 
     const actorRecord=(unit:S00UnitView)=>{
       const offset=NATIVE_CHARACTER_BASE+unit.unitId*NATIVE_CHARACTER_SIZE-this.state.memory.base;
@@ -1416,6 +1417,9 @@ export class S00Session {
     }
     target.hp=this.state.memory.readU32(S00_ACTOR_BASE+target.slot*NATIVE_ACTOR_SIZE+0x10);
     target.mp=this.state.memory.readU32(S00_ACTOR_BASE+target.slot*NATIVE_ACTOR_SIZE+0x14);
+    await this.renderer.showDamageText(
+      target,targetHpBefore-target.hp,targetMpBefore-target.mp
+    );
     owner.acted=true;
     owner.actorFlags=(owner.actorFlags|6)&255;
     this.state.memory.writeU8(S00_ACTOR_BASE+owner.slot*NATIVE_ACTOR_SIZE+0x0d,owner.actorFlags);

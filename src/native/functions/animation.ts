@@ -5,20 +5,14 @@ import {nativeAiTwoHandedWeaponGroup,nativeAiWeaponPathGroup} from './ai';
 export const NATIVE_ANIMATION_CONFIG_BASE=0x004b3d08;
 export const NATIVE_ATTACK_POSE_FRAMES=[7,8,6,8] as const;
 
-const NATIVE_SPECIAL_CLASS_TABLE=[
-  5,5,5,0,1,2,6,7,8,3,4,5,9,10,11,18,19,20,12,13,14,15,16,17,
-  21,22,23,24,25,26,27,28,29,23,23,23,14,14,14,33,34,32,31,30,23,23,
-  39,35,36,37,38,68,69
-] as const;
-
 /** Original 0x43FC48 UNIT_SPC resource-index selector. */
 export const nativeUnitSpecialIndex=defineNativeFunction(
   {
     address:'0x0043FC48',name:'FUN_0043fc48',
     evidence:'docs/native-main/pseudocode/0043fc48.c; native-unit-spc-mapping-validation.json'
   },
-  (classId:number,slot5:number):number=>{
-    const base=NATIVE_SPECIAL_CLASS_TABLE[classId&255]??0x45;
+  (baseSprite:number,slot5:number):number=>{
+    const base=baseSprite&255;
     return base<0x22?base*3+Math.min(slot5&255,2):(base+68)&255;
   }
 );
@@ -35,8 +29,8 @@ export const nativeAttackBankSelection=defineNativeFunction(
     address:'0x00403B8F',name:'FUN_00403b8f',status:'partial',
     evidence:'docs/native-main/pseudocode/00403b8f.c; native-attack-bank-validation.json'
   },
-  (classId:number,slot5:number,direction:number):NativeAttackBankSelection=>({
-    resourceIndex:nativeUnitSpecialIndex(classId,slot5),
+  (resourceIndex:number,direction:number):NativeAttackBankSelection=>({
+    resourceIndex:resourceIndex&255,
     bank:[1,2,0,2][direction&3]??0,
     mirrored:(direction&3)===1
   })

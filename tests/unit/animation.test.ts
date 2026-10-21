@@ -44,24 +44,24 @@ describe('native actor animation selectors',()=>{
   });
 
   it('maps battle classes to their UNIT_SPC resource index',()=>{
-    expect(nativeUnitSpecialIndex(0,0)).toBe(15);
-    expect(nativeUnitSpecialIndex(0,1)).toBe(16);
-    expect(nativeUnitSpecialIndex(0,3)).toBe(17);
-    expect(nativeUnitSpecialIndex(46,0)).toBe(107);
+    expect(nativeUnitSpecialIndex(5,0)).toBe(15);
+    expect(nativeUnitSpecialIndex(5,1)).toBe(16);
+    expect(nativeUnitSpecialIndex(5,3)).toBe(17);
+    expect(nativeUnitSpecialIndex(40,0)).toBe(108);
   });
 
   it('preserves 0x403B8F attack bank and east mirroring',()=>{
-    expect(nativeAttackBankSelection(0,0,0)).toEqual({
-      resourceIndex:15,bank:1,mirrored:false
+    expect(nativeAttackBankSelection(108,0)).toEqual({
+      resourceIndex:108,bank:1,mirrored:false
     });
-    expect(nativeAttackBankSelection(0,0,1)).toEqual({
-      resourceIndex:15,bank:2,mirrored:true
+    expect(nativeAttackBankSelection(108,1)).toEqual({
+      resourceIndex:108,bank:2,mirrored:true
     });
-    expect(nativeAttackBankSelection(0,0,2)).toEqual({
-      resourceIndex:15,bank:0,mirrored:false
+    expect(nativeAttackBankSelection(108,2)).toEqual({
+      resourceIndex:108,bank:0,mirrored:false
     });
-    expect(nativeAttackBankSelection(0,0,3)).toEqual({
-      resourceIndex:15,bank:2,mirrored:false
+    expect(nativeAttackBankSelection(108,3)).toEqual({
+      resourceIndex:108,bank:2,mirrored:false
     });
   });
 

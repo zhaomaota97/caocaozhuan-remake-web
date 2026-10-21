@@ -6,8 +6,7 @@ import {
   NATIVE_ANIMATION_CONFIG_BASE,NATIVE_ATTACK_POSE_FRAMES,NATIVE_IDLE_WAIT_MS,
   nativeActorIdleFrame,nativeActorRenderOverlay,nativeAttackBankSelection,
   nativeAttackSoundEvent,
-  nativeDamageDisplayFrames,
-  nativeUnitSpecialIndex
+  nativeDamageDisplayFrames
 } from '../native/functions/animation';
 import {nativeDeadline} from '../native/functions/clock';
 import {
@@ -257,9 +256,7 @@ export class BattleCanvas {
       );
       this.unitImages.set(unit.art,movement);
     }
-    const attackBank=nativeAttackBankSelection(
-      unit.classId,this.unitRecord(unit).bytes[5]??0,direction
-    );
+    const attackBank=nativeAttackBankSelection(unit.art,direction);
     let attack=this.attackImages.get(attackBank.resourceIndex);
     if(!attack){
       attack=await loadImage(
@@ -277,9 +274,7 @@ export class BattleCanvas {
     let special:HTMLImageElement|undefined;
     let rawSpecial:Uint8Array|undefined;
     if(defender){
-      const specialIndex=nativeUnitSpecialIndex(
-        defender.classId,this.unitRecord(defender).bytes[5]??0
-      );
+      const specialIndex=defender.art;
       special=this.specialImages.get(specialIndex);
       if(!special){
         special=await loadImage(
@@ -344,9 +339,7 @@ export class BattleCanvas {
         );
         if(special&&defender&&step>=13){
           const specialFrame=hpDamage>0||mpDamage>0?3:([1,2,0,2][defenderDirection]??2);
-          const specialIndex=nativeUnitSpecialIndex(
-            defender.classId,this.unitRecord(defender).bytes[5]??0
-          );
+          const specialIndex=defender.art;
           const specialFlash=(hpDamage>0||mpDamage>0)&&rawSpecial
             ?this.specialFlashImage(
               specialIndex,rawSpecial,specialFrame,12,resultFlag!==0
