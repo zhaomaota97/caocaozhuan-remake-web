@@ -4,6 +4,7 @@ import {nativeDeadline} from '../native/functions/clock';
 import {
   nativeCameraFollowActor,nativeCameraSetPosition,nativeCameraStepTo
 } from '../native/functions/camera';
+import {selectPortraitPalette} from './portraitPalette';
 
 const TILE=48;
 const TOP=52;
@@ -397,7 +398,7 @@ export class BattleCanvas {
     const bank=this.portraitBank;
     if(!bank)return undefined;
     const face=bank.faces.find(row=>row.index===index);
-    const palette=bank.palettes.find(row=>row.file==='Pmpalet.e5'&&row.index===0);
+    const palette=selectPortraitPalette(bank.palettes,this.state.mapId);
     if(!face||!palette)return undefined;
     const pixels=decodeBase64Bytes(face.pixelsBase64);
     const colors=decodeBase64Bytes(palette.nativeBgrBase64);

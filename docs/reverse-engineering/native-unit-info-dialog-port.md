@@ -14,8 +14,11 @@ actor records:
 
 The browser modal displays these native values alongside the already migrated
 HP/MP, five combat attributes, coordinates and three equipments slots. The
-portrait is rendered from the captured 64x80 `FACE.E5` bank.
+portrait is rendered from the captured 64x80 `FACE.E5` bank. The active palette
+follows the battle scene path `0x44D092`: `SPALET.e5` entry `state.mapId`,
+falling back to the captured `PMPALET.e5` entry 0 only when that entry is
+unavailable.
 
 Opening and closing are host behavior. The native dialog control geometry and
-font rasterization are not claimed to be pixel-identical yet, and scene-specific
-portrait palette switching remains open.
+font rasterization are not claimed to be pixel-identical yet. Transient
+palette changes driven by separate story/menu controllers remain open.
