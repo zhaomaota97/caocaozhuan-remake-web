@@ -39,7 +39,7 @@ import {
 import {
   nativeAggregateAiCellScore,nativeAiActionOrder,nativeAiCandidates,
   nativeAiOrdinaryAttackScore,nativeAiPhaseOrder,nativeAiTerrainScore,
-  nativeConsumeAiActionResult,selectNativeAiCandidate
+  nativeConsumeAiActionResult,selectNativeAiCandidate,nativeRangeCells
 } from '../native/functions/ai';
 import {NativeGameRng} from '../native/functions/rng';
 import classRanges from '../../data/rules/class-attack-ranges.json';
@@ -84,8 +84,10 @@ import {
 } from '../native/state/s00';
 import {
   nativeActorSetMirror08,nativeClampActorHp,nativeClampActorMp,
-  nativeConfigSetByte10b,nativeUnitSetFirstWord,type NativeRecord
+  nativeClearActorFlag0d,nativeConfigSetByte10b,nativeUnitSetFirstWord,
+  type NativeRecord
 } from '../native/functions/recordFields';
+import {nativeSetRecordByte0dBits} from '../native/functions/recordLeaves';
 import {
   createNativeEffectTable,loadNativeEffectTableFromSave,
   NATIVE_EFFECT_RESOURCE_DEFINITIONS,writeNativeEffectTableToSave
@@ -100,8 +102,13 @@ import {
   nativeExecuteFinalEffect,nativeExecuteRandomSelectionEffect,
   nativeExecuteRandomTargetEffect,nativeExecuteSameSideEffect,
   nativeExecuteScannedTargetEffect,nativeExecuteStatusTargetEffect,
-  nativeExecuteChargingEffect,nativeExecuteSingleTargetEffect
+  nativeExecuteChargingEffect,nativeExecuteSingleTargetEffect,
+  nativeExecuteWeatherEffect
 } from '../native/functions/strategyController';
+import {
+  NATIVE_WEATHER_CONFIG_BASE,nativeApplyWeatherSelection,
+  nativeWeatherSelectorIndex
+} from '../native/functions/weather';
 import {nativeSelectStrategyTarget} from '../native/functions/strategySelection';
 import {
   nativeExecuteEffectTargets,nativePrepareEffectPresentation
@@ -272,7 +279,7 @@ export class S00Session {
       return false;
     }
     this.actionMode='attack';
-    this.renderer.setSelection(this.selected,undefined);
+    this.renderer.setSelection(this.selected,this.attackRangeOverlay(this.selected));
     this.onChange();
     return true;
   }
@@ -311,9 +318,10 @@ export class S00Session {
 
   strategyEffectSupported(effectId:number):boolean{
     const id=effectId&255;
-    return id<=13||(id>=15&&id<=22)||id===14||id===38||id===62
+    return id<=13||(id>=15&&id<=22)||id===14||id===38
+      ||(id>=57&&id<=60)||id===62
       ||(id>=23&&id<=37)||(id>=39&&id<=45)||(id>=46&&id<=56)
-      ||id===61||id===63||id===64||id===65||id===67;
+      ||id===61||id===63||id===64||id===65||id===66||id===67;
   }
 
   beginItemSelection(itemId:number):boolean{
@@ -334,7 +342,9 @@ export class S00Session {
     if(!strategy||!this.strategyEffectSupported(strategy.effectId))return false;
     this.pendingStrategyEffectId=strategy.effectId;
     this.actionMode='strategy';
-    this.renderer.setSelection(this.selected,undefined);
+    this.renderer.setSelection(
+      this.selected,this.strategyRangeOverlay(this.selected,strategy.effectShape)
+    );
     this.onChange();
     return true;
   }
@@ -811,7 +821,6 @@ export class S00Session {
     if(!this.selected||this.actionMode!=='attack'||this.selected.acted){
       return {supported:false as const,strikes:[],reason:'No attack selection'};
     }
-    await this.renderer.focusCell(target.x,target.y);
     const attacker=this.selected;
     await this.runNativeAttackRounds(attacker,target);
     attacker.actorFlags=(attacker.actorFlags??0)|6;
@@ -856,7 +865,9 @@ export class S00Session {
       const offset=NATIVE_CHARACTER_BASE+unit.unitId*NATIVE_CHARACTER_SIZE-this.state.memory.base;
       return {bytes:this.state.memory.bytes.subarray(offset,offset+NATIVE_CHARACTER_SIZE)};
     };
-    const battleRecords=Array.from({length:0x73},(_,slot)=>{
+    // Native effect preparation uses its 0xFF target sentinel as the slot byte
+    // for 0x00403360, so keep the full byte-addressed 0x004B2C50 table valid.
+    const battleRecords=Array.from({length:0x100},(_,slot)=>{
       const offset=S00_ACTOR_BASE+slot*NATIVE_ACTOR_SIZE-this.state.memory.base;
       return {bytes:this.state.memory.bytes.subarray(offset,offset+NATIVE_ACTOR_SIZE)};
     });
@@ -889,6 +900,7 @@ export class S00Session {
     let selectionResult=0xff;
     let eligibilityResult=0;
     let eligibilityAvailability=0;
+    let eligibilityEffectId=-1;
     // Browser input supplies the clicked target; 0x45533D still validates the
     // modal branch, target relation and selection cleanup.
     const selectedTarget=(mode:number)=>{
@@ -1026,6 +1038,13 @@ export class S00Session {
     };
     const ownerBattleByte5=battleRecords[owner.slot]?.bytes[5]??0xff;
     const ownerBattleByte0e=battleRecords[owner.slot]?.bytes[0x0e]??0xff;
+    const computedUsable=(ownerBattleByte5&255)===0||ownerBattleByte0e===7?1:0;
+    const weatherConfig={
+      bytes:this.state.memory.bytes.subarray(
+        NATIVE_WEATHER_CONFIG_BASE-this.state.memory.base,
+        NATIVE_WEATHER_CONFIG_BASE-this.state.memory.base+0x20
+      )
+    };
 
     const result=nativeDispatchEffectController({
       state,effectId:strategy.effectId,targetSlot:owner.slot,battleRecords,
@@ -1159,10 +1178,12 @@ export class S00Session {
           dependencies:{
             selectCurrentTarget:()=>selectedTarget(3),
             targetEligible:(id,actorSlot,currentTarget,available)=>{
+              eligibilityAvailability=available;
+              eligibilityEffectId=id;
               const current=this.state.units.find(unit=>unit.slot===currentTarget);
               if(!current)return 0;
               const marker=this.state.terrain[current.y*this.state.width+current.x]??0xff;
-              return nativeEffectTargetEligible({
+              eligibilityResult=nativeEffectTargetEligible({
                 effectId:id,actorActionMode:owner.attackMode,actorHp:owner.hp,
                 actorMaxHp:owner.maxHp,actorMp:owner.mp,actorMaxMp:owner.maxMp,
                 actorSlot,targetSlot:currentTarget,targetTerrainMarker:marker,
@@ -1181,6 +1202,7 @@ export class S00Session {
                   S00_ACTOR_BASE+current.slot*NATIVE_ACTOR_SIZE+0x1e
                 )
               })?available&255:0;
+              return eligibilityResult;
             },
             prepareEffectPresentation:(presentationState)=>{
               nativePrepareEffectPresentation({
@@ -1234,7 +1256,28 @@ export class S00Session {
             }
           }
         }),
-        controller23b2f:()=>{throw new Error('Unsupported native strategy controller 0x423B2F');},
+        controller23b2f:(controllerState)=>nativeExecuteWeatherEffect({
+          state:controllerState,actorRecord:actorRecord(owner),
+          battleRecords,characterRecords,effectDefinitions,classRecords,
+          activeUnitId:owner.unitId,attributeSlots,
+          attributeItems:equipmentAttributes,
+          currentWeatherValue:weatherConfig.bytes[4]??0,
+          dependencies:{
+            lookupWeatherState:(selector)=>nativeWeatherSelectorIndex(
+              weatherConfig,selector
+            ),
+            prepareEffectPresentation,
+            showDefaultWeatherEffect:()=>{},
+            applyWeatherEffect:(_weatherState,value)=>{
+              nativeApplyWeatherSelection(weatherConfig,value,this.rng,{
+                stopTimer:()=>{},
+                presentTransition:()=>{},
+                loadWeather:()=>{},
+                startTimer:()=>{}
+              });
+            }
+          }
+        }),
         controller23cc0:(controllerState)=>{
           const readStateDword=(offset:number)=>(
             controllerState[offset]|(controllerState[offset+1]<<8)
@@ -1364,7 +1407,9 @@ export class S00Session {
       return {
         supported:false as const,reason:'Native strategy target rejected',
         selectionFailure,result,selectionResult,eligibilityResult,
-        eligibilityAvailability,ownerBattleByte5,ownerBattleByte0e,
+        eligibilityAvailability,eligibilityEffectId,
+        ownerBattleByte5,ownerBattleByte0e,
+        computedUsable,stateUsable:state[0x4a8]??0,
         targetList:[...state.slice(0x0d,0x15)],
         masks:[...state.slice(0x255,0x25a)]
       };
@@ -2064,7 +2109,6 @@ export class S00Session {
       const attackTarget=plan.target;
       const range=nativeAttackRange(this.costActor(actor),itemCategories,classRanges);
       if(!nativeInAttackRange(this.costActor(actor),attackTarget,range,targetShapes.shapes))continue;
-      await this.renderer.focusCell(attackTarget.x,attackTarget.y);
       await this.runNativeAttackRounds(actor,attackTarget);
       actor.acted=true;actor.actorFlags=(actor.actorFlags|6)&255;
       this.state.memory.writeU8(
@@ -2494,9 +2538,15 @@ export class S00Session {
     for(;;){
       const direction=nativeFacingBetween(attacker,defender,false);
       this.writeActorDirection(attacker,direction);
+      await this.renderer.followActor(
+        attacker.x,attacker.y,defender.x,defender.y
+      );
       this.sound.playWrapper(16);
-      await this.renderer.followActor(defender.x,defender.y);
-      await this.renderer.playAttack(attacker,direction);
+      const hpDamage=(
+        context.bytes[0x428]|(context.bytes[0x429]<<8)|
+        (context.bytes[0x42a]<<16)|(context.bytes[0x42b]<<24)
+      )>>>0;
+      await this.renderer.playAttack(attacker,direction,defender,hpDamage);
       this.writebackNativeAttack(context,attacker,defender);
       const repeat=nativeDecideAttackRepeat(context,{
         runtimeMode:0,
@@ -2523,6 +2573,27 @@ export class S00Session {
     const range=nativeAttackRange(this.costActor(unit),itemCategories,classRanges);
     return this.state.units.filter(target=>!target.hidden&&target.hp>0&&target.side==='enemy'
       &&nativeInAttackRange(this.costActor(unit),target,range,targetShapes.shapes));
+  }
+
+  private attackRangeOverlay(unit:S00UnitView){
+    const range=nativeAttackRange(this.costActor(unit),itemCategories,classRanges);
+    if(range===255)return new Array(this.state.width*this.state.height).fill(255);
+    return this.rangeOverlay(unit,range,false);
+  }
+
+  private strategyRangeOverlay(unit:S00UnitView,shape:number){
+    return this.rangeOverlay(unit,shape,true);
+  }
+
+  private rangeOverlay(unit:S00UnitView,shape:number,includeOrigin:boolean){
+    const overlay=new Array<number>(this.state.width*this.state.height).fill(255);
+    for(const cell of nativeRangeCells(
+      {x:unit.x,y:unit.y},shape,includeOrigin,
+      this.state.width,this.state.height
+    )){
+      overlay[cell]=1;
+    }
+    return overlay;
   }
 
   private activateActor(unit:S00UnitView){
@@ -2557,6 +2628,10 @@ export class S00Session {
   private writeActorDirection(unit:S00UnitView,direction:number){
     unit.direction=direction&3;
     this.state.memory.writeU8(0x004b2c50+unit.slot*0x24+15,unit.direction);
+    const record=this.actorRecord(unit);
+    if(unit.direction===1)nativeSetRecordByte0dBits(record,8);
+    else if(unit.direction===3)nativeClearActorFlag0d(record,8);
+    unit.actorFlags=this.state.memory.readU8(0x004b2c50+unit.slot*0x24+13);
     this.renderer.refresh();
   }
 }

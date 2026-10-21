@@ -880,6 +880,109 @@ test('single-target self effects 61 and 63 execute the native 0x423CC0 controlle
   expect(errors).toEqual([]);
 });
 
+test('effect 57 executes the native chance-target controller on a valid status target',async({page})=>{
+  test.setTimeout(60_000);
+  const errors:string[]=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.goto('/');
+  await expect.poll(async()=>{
+    const complete=await page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete));
+    const next=page.locator('#dialogue-next');
+    if(!complete&&await next.isVisible())await next.click();
+    return complete;
+  },{timeout:30_000}).toBe(true);
+  const ownerPoint=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const owner=port.state.units.find((unit:any)=>unit.slot===0);
+    const target=port.state.units.find((unit:any)=>unit.slot===15);
+    port.session.currentSide='player';
+    port.session.rng.state=0;
+    owner.classId=46;
+    owner.nativeLevel=1;
+    port.state.memory.writeU8(0x004a1b68+owner.unitId*0x48+0x2c,1);
+    owner.acted=false;
+    owner.hidden=false;
+    owner.mp=30;
+    port.state.memory.writeU32(0x004b2c50+0x14,30);
+    target.hidden=false;
+    target.classByte5=1;
+    port.state.memory.writeU8(0x004b2c50+target.slot*0x24+0x1e,2);
+    await port.renderer.focusCell(owner.x,owner.y);
+    return port.renderer.tileClientPoint(owner.x,owner.y);
+  });
+  await page.mouse.click(ownerPoint.x,ownerPoint.y);
+  await page.locator('#action-menu button[data-command="1288"]').click();
+  await expect(page.locator('#strategy-list button[data-effect-id="57"]')).toBeEnabled();
+  await page.locator('#strategy-list button[data-effect-id="57"]').click();
+  const targetPoint=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const target=port.state.units.find((unit:any)=>unit.slot===15);
+    await port.renderer.focusCell(target.x,target.y);
+    return port.renderer.tileClientPoint(target.x,target.y);
+  });
+  await page.mouse.click(targetPoint.x,targetPoint.y);
+  await expect.poll(()=>page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    return {
+      mp:port.state.units.find((unit:any)=>unit.slot===0).mp,
+      hp:port.state.units.find((unit:any)=>unit.slot===15).hp,
+      acted:port.state.units.find((unit:any)=>unit.slot===0).acted
+    };
+  })).toEqual({mp:6,hp:130,acted:true});
+  expect(errors).toEqual([]);
+});
+
+test('effect 58 executes the native weather controller and updates config memory',async({page})=>{
+  test.setTimeout(60_000);
+  const errors:string[]=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.goto('/');
+  await expect.poll(async()=>{
+    const complete=await page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete));
+    const next=page.locator('#dialogue-next');
+    if(!complete&&await next.isVisible())await next.click();
+    return complete;
+  },{timeout:30_000}).toBe(true);
+  const ownerPoint=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const owner=port.state.units.find((unit:any)=>unit.slot===0);
+    const target=port.state.units.find((unit:any)=>unit.slot===35);
+    port.session.currentSide='player';
+    owner.classId=46;
+    owner.nativeLevel=1;
+    port.state.memory.writeU8(0x004a1b68+owner.unitId*0x48+0x2c,1);
+    owner.acted=false;
+    owner.hidden=false;
+    owner.mp=30;
+    port.state.memory.writeU32(0x004b2c50+0x14,30);
+    port.state.memory.writeU8(0x004b3d08+4,0);
+    port.state.memory.writeU8(0x004b3d08+0x11,0);
+    target.hidden=false;
+    await port.renderer.focusCell(owner.x,owner.y);
+    return port.renderer.tileClientPoint(owner.x,owner.y);
+  });
+  await page.mouse.click(ownerPoint.x,ownerPoint.y);
+  await page.locator('#action-menu button[data-command="1288"]').click();
+  await expect(page.locator('#strategy-list button[data-effect-id="58"]')).toBeEnabled();
+  await page.locator('#strategy-list button[data-effect-id="58"]').click();
+  const targetPoint=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const target=port.state.units.find((unit:any)=>unit.slot===35);
+    await port.renderer.focusCell(target.x,target.y);
+    return port.renderer.tileClientPoint(target.x,target.y);
+  });
+  await page.mouse.click(targetPoint.x,targetPoint.y);
+  await expect.poll(()=>page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    return {
+      mp:port.state.units.find((unit:any)=>unit.slot===0).mp,
+      weather:port.state.memory.readU8(0x004b3d08+4),
+      acted:port.state.units.find((unit:any)=>unit.slot===0).acted
+    };
+  })).toEqual({mp:14,weather:4,acted:true});
+  expect(errors).toEqual([]);
+});
+
 test('native environment settings write common flags and speeds',async({page})=>{
   test.setTimeout(60_000);
   await page.goto('/');
@@ -951,6 +1054,240 @@ test('native ordinary exchange writes back S00 target state',async({page})=>{
   expect(result.actorFlags&6).toBe(6);
   expect(result.direction).toBe(2);
   expect(result.rng).not.toBe(0);
+});
+
+test('attack reuses the native actor-target camera without bouncing',async({page})=>{
+  test.setTimeout(60_000);
+  await page.goto('/');
+  await expect.poll(async()=>{
+    const complete=await page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete));
+    const next=page.locator('#dialogue-next');
+    if(!complete&&await next.isVisible())await next.click();
+    return complete;
+  },{timeout:30_000}).toBe(true);
+  const result=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const attacker=port.state.units.find((unit:any)=>unit.slot===0);
+    const defender=port.state.units.find((unit:any)=>unit.slot===35);
+    port.session.currentSide='player';
+    attacker.hidden=false;defender.hidden=false;
+    attacker.x=9;attacker.y=10;defender.x=9;defender.y=11;
+    attacker.acted=false;
+    port.state.memory.writeU8(0x004b2c50+attacker.slot*0x24+6,attacker.x);
+    port.state.memory.writeU8(0x004b2c50+attacker.slot*0x24+7,attacker.y);
+    port.state.memory.writeU8(0x004b2c50+defender.slot*0x24+6,defender.x);
+    port.state.memory.writeU8(0x004b2c50+defender.slot*0x24+7,defender.y);
+    port.session.debugSelectSlot(attacker.slot);
+    port.session.beginAttackSelection();
+    await port.renderer.followActor(
+      attacker.x,attacker.y,defender.x,defender.y
+    );
+    const focus={x:port.renderer.cameraX,y:port.renderer.cameraY};
+    const positions:Array<{x:number;y:number}>=[];
+    const timer=setInterval(()=>positions.push({
+      x:port.renderer.cameraX,y:port.renderer.cameraY
+    }),10);
+    await port.session.executeAttack(defender);
+    clearInterval(timer);
+    return {focus,positions};
+  });
+  expect(result.focus).toEqual({x:0,y:4*0x30});
+  expect(result.positions.length).toBeGreaterThan(0);
+  expect(new Set(result.positions.map(({x,y})=>`${x},${y}`)))
+    .toEqual(new Set([`${result.focus.x},${result.focus.y}`]));
+});
+
+test('movement scrolls only at the native viewport edge',async({page})=>{
+  test.setTimeout(60_000);
+  await page.goto('/');
+  await expect.poll(async()=>{
+    const complete=await page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete));
+    const next=page.locator('#dialogue-next');
+    if(!complete&&await next.isVisible())await next.click();
+    return complete;
+  },{timeout:30_000}).toBe(true);
+  const result=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const unit=port.state.units.find((candidate:any)=>candidate.slot===0);
+    unit.hidden=false;
+    unit.x=5;unit.y=5;
+    port.renderer.cameraX=0;port.renderer.cameraY=0;
+    await port.renderer.animatePath(unit,[1],()=>{});
+    const interior={x:port.renderer.cameraX,y:port.renderer.cameraY};
+    unit.x=5;unit.y=12;
+    port.renderer.cameraX=0;port.renderer.cameraY=0;
+    await port.renderer.animatePath(unit,[2],()=>{});
+    return {
+      interior,
+      edge:{x:port.renderer.cameraX,y:port.renderer.cameraY},
+      position:{x:unit.x,y:unit.y}
+    };
+  });
+  expect(result.interior).toEqual({x:0,y:0});
+  expect(result.edge).toEqual({x:0,y:0x30});
+  expect(result.position).toEqual({x:5,y:13});
+});
+
+test('idle and attack presentation advance native animation frames',async({page})=>{
+  test.setTimeout(60_000);
+  await page.goto('/');
+  await expect.poll(async()=>{
+    const complete=await page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete));
+    const next=page.locator('#dialogue-next');
+    if(!complete&&await next.isVisible())await next.click();
+    return complete;
+  },{timeout:30_000}).toBe(true);
+  await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const unit=port.state.units.find((candidate:any)=>candidate.slot===0);
+    unit.hidden=false;unit.hp=Math.max(1,unit.hp);unit.actorFlags=0;
+    unit.direction=0;
+    port.state.memory.writeU8(0x004b2c50+unit.slot*0x24+0x0d,0);
+    port.state.memory.writeU8(0x004b2c50+unit.slot*0x24+0x0f,0);
+    port.renderer.refresh();
+  });
+  const idleFrames=new Set<string>();
+  for(let sample=0;sample<10;sample++){
+    idleFrames.add((await page.locator('#battle').screenshot()).toString('base64'));
+    await page.waitForTimeout(120);
+  }
+  expect(idleFrames.size).toBeGreaterThan(1);
+  const attackFrames=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const unit=port.state.units.find((candidate:any)=>candidate.slot===0);
+    const frames:string[]=[];
+    const timer=setInterval(()=>{
+      frames.push(document.querySelector<HTMLCanvasElement>('#battle')!.toDataURL());
+    },80);
+    await port.renderer.playAttack(unit,2);
+    clearInterval(timer);
+    return new Set(frames).size;
+  });
+  expect(attackFrames).toBeGreaterThan(2);
+});
+
+test('actor mirror bit controls native east-west sprite flipping',async({page})=>{
+  test.setTimeout(60_000);
+  await page.goto('/');
+  await expect.poll(async()=>{
+    const complete=await page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete));
+    const next=page.locator('#dialogue-next');
+    if(!complete&&await next.isVisible())await next.click();
+    return complete;
+  },{timeout:30_000}).toBe(true);
+  const result=await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const unit=port.state.units.find((candidate:any)=>candidate.slot===0);
+    const address=0x004b2c50+unit.slot*0x24;
+    const canvas=document.querySelector<HTMLCanvasElement>('#battle')!;
+    unit.hidden=false;unit.hp=Math.max(1,unit.hp);unit.actorFlags=8;
+    unit.direction=1;
+    port.state.memory.writeU8(0x004b3d0d,0);
+    port.state.memory.writeU8(address+0x0d,8);
+    port.state.memory.writeU8(address+0x0f,1);
+    port.renderer.refresh();
+    const east=canvas.toDataURL();
+    unit.actorFlags=0;unit.direction=3;
+    port.state.memory.writeU8(address+0x0d,0);
+    port.state.memory.writeU8(address+0x0f,3);
+    port.renderer.refresh();
+    return {east,west:canvas.toDataURL()};
+  });
+  expect(result.east).not.toBe(result.west);
+});
+
+test('actor rendering applies native acted darkening and status icons',async({page})=>{
+  test.setTimeout(60_000);
+  await page.goto('/');
+  await expect.poll(async()=>{
+    const complete=await page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete));
+    const next=page.locator('#dialogue-next');
+    if(!complete&&await next.isVisible())await next.click();
+    return complete;
+  },{timeout:30_000}).toBe(true);
+  const result=await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const unit=port.state.units.find((candidate:any)=>candidate.slot===0);
+    const address=0x004b2c50+unit.slot*0x24;
+    const canvas=document.querySelector<HTMLCanvasElement>('#battle')!;
+    const context=canvas.getContext('2d')!;
+    unit.hidden=false;unit.hp=Math.max(1,unit.hp);unit.x=5;unit.y=5;
+    port.state.memory.writeU32(address+0x10,unit.hp);
+    port.state.memory.writeU8(0x004b3d0d,0);
+    port.state.memory.writeU8(address+0x0e,7);
+    unit.actorFlags=0;unit.statusFlags=0;
+    port.state.memory.writeU8(address+0x0d,0);
+    port.state.memory.writeU8(address+0x1e,0);
+    port.renderer.refresh();
+    const normal=canvas.toDataURL();
+    const iconRegion=()=>Array.from(context.getImageData(5*48+4,52+5*48,16,16).data);
+    const beforeIcon=iconRegion();
+    unit.actorFlags=6;
+    port.state.memory.writeU8(address+0x0d,6);
+    port.renderer.refresh();
+    const acted=canvas.toDataURL();
+    unit.actorFlags=0;unit.statusFlags=2;
+    port.state.memory.writeU8(address+0x0d,0);
+    port.state.memory.writeU8(address+0x1e,2);
+    port.renderer.refresh();
+    const afterIcon=iconRegion();
+    unit.statusFlags=16;
+    port.state.memory.writeU8(address+0x1e,16);
+    port.state.memory.writeU8(0x004b3d0d,2);
+    port.renderer.refresh();
+    const statusColor=canvas.toDataURL();
+    return {normal,acted,statusColor,
+      iconChanged:beforeIcon.some((value,index)=>value!==afterIcon[index])};
+  });
+  expect(result.acted).not.toBe(result.normal);
+  expect(result.iconChanged).toBe(true);
+  expect(result.statusColor).not.toBe(result.normal);
+});
+
+test('attack and strategy selection render native range cells',async({page})=>{
+  test.setTimeout(60_000);
+  await page.goto('/');
+  await expect.poll(async()=>{
+    const complete=await page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete));
+    const next=page.locator('#dialogue-next');
+    if(!complete&&await next.isVisible())await next.click();
+    return complete;
+  },{timeout:30_000}).toBe(true);
+  const result=await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const owner=port.state.units.find((unit:any)=>unit.slot===0);
+    const target=port.state.units.find((unit:any)=>unit.slot===35);
+    const canvas=document.querySelector<HTMLCanvasElement>('#battle')!;
+    port.session.currentSide='player';
+    owner.hidden=false;owner.hp=Math.max(1,owner.hp);owner.acted=false;
+    owner.x=8;owner.y=9;
+    target.hidden=false;target.x=9;target.y=9;
+    port.state.memory.writeU8(0x004b2c50+owner.slot*0x24+6,owner.x);
+    port.state.memory.writeU8(0x004b2c50+owner.slot*0x24+7,owner.y);
+    port.state.memory.writeU8(0x004b2c50+target.slot*0x24+6,target.x);
+    port.state.memory.writeU8(0x004b2c50+target.slot*0x24+7,target.y);
+    port.renderer.cameraX=0;port.renderer.cameraY=0;
+    port.session.debugSelectSlot(owner.slot);
+    const base=canvas.toDataURL();
+    const attackStarted=port.session.beginAttackSelection();
+    const attackReach=port.renderer.reach;
+    const attack={cells:attackReach.filter((value:number)=>value!==255&&value!==0).length,
+      image:canvas.toDataURL()};
+    port.session.cancelSelection();
+    owner.classId=46;owner.nativeLevel=1;owner.acted=false;
+    port.session.debugSelectSlot(owner.slot);
+    const strategyStarted=port.session.beginStrategySelection(58);
+    const strategyReach=port.renderer.reach;
+    return {attackStarted,attack,strategyStarted,
+      strategy:{cells:strategyReach.filter((value:number)=>value!==255&&value!==0).length,
+        image:canvas.toDataURL()},base};
+  });
+  expect(result.attackStarted).toBe(true);
+  expect(result.strategyStarted).toBe(true);
+  expect(result.attack.cells).toBe(4);
+  expect(result.strategy.cells).toBeGreaterThanOrEqual(5);
+  expect(result.attack.image).not.toBe(result.base);
+  expect(result.strategy.image).not.toBe(result.attack.image);
 });
 
 test('turn two executes the native branch and reveals every staged actor',async({page})=>{

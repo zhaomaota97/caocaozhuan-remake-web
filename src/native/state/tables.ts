@@ -1,5 +1,6 @@
 import itemsCsv from '../../../data/mappings/items.csv?raw';
 import classGrowthCsv from '../../../data/mappings/class-growth.csv?raw';
+import weatherTable from '../../../data/rules/native-weather-table.json';
 import type {NativeMemory} from '../memory';
 
 export const NATIVE_ITEM_TABLE_BASE=0x004a1140;
@@ -9,6 +10,8 @@ export const NATIVE_CLASS_GROWTH_BASE=0x004abfa0;
 export const NATIVE_CLASS_GROWTH_RECORD_SIZE=0x1b;
 export const NATIVE_CLASS_GROWTH_RECORD_COUNT=0x35;
 export const NATIVE_RUNTIME_MODE_BASE=0x004ac63c;
+export const NATIVE_WEATHER_TABLE_BASE=0x0048e100;
+export const NATIVE_WEATHER_TABLE_ROW_SIZE=6;
 
 function hexBytes(hex:string):Uint8Array{
   const clean=hex.trim().replaceAll(' ','');
@@ -39,6 +42,7 @@ export const NATIVE_ITEM_TABLE=concatenate(lastColumnHex(itemsCsv).map(hexBytes)
 export const NATIVE_CLASS_GROWTH_TABLE=concatenate(
   lastColumnHex(classGrowthCsv).map(hexBytes)
 );
+export const NATIVE_WEATHER_TABLE=hexBytes(weatherTable.hex);
 
 if(NATIVE_ITEM_TABLE.length!==NATIVE_ITEM_RECORD_COUNT*NATIVE_ITEM_RECORD_SIZE){
   throw new Error('Captured native item table has an unexpected size');
@@ -47,9 +51,13 @@ if(NATIVE_CLASS_GROWTH_TABLE.length
   !==NATIVE_CLASS_GROWTH_RECORD_COUNT*NATIVE_CLASS_GROWTH_RECORD_SIZE){
   throw new Error('Captured native class-growth table has an unexpected size');
 }
+if(NATIVE_WEATHER_TABLE.length!==32){
+  throw new Error('Captured native weather table has an unexpected size');
+}
 
 /** Writes the captured DATA.E5 item and class-growth records into native RAM. */
 export function loadNativeRuleTables(memory:NativeMemory):void{
   memory.writeBytes(NATIVE_ITEM_TABLE_BASE,NATIVE_ITEM_TABLE);
   memory.writeBytes(NATIVE_CLASS_GROWTH_BASE,NATIVE_CLASS_GROWTH_TABLE);
+  memory.writeBytes(NATIVE_WEATHER_TABLE_BASE,NATIVE_WEATHER_TABLE);
 }

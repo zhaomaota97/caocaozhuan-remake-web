@@ -17,10 +17,11 @@ the camera target bytes are:
 | Y | `0x004B2C50 + slot*0x24 + 0x07` | actor/map tile Y, unsigned byte |
 
 `0x405744` reads the `uint16` at `record+6`, splits low/high bytes, and passes
-them to `0x455123`. `0x455123` then clamps the proposed camera tile against
-the current camera and native map dimensions before calling the discrete
-stepper `0x454CEF`. This is the source of the two-byte geometry value; it is
-not an effect-shape or viewport rectangle.
+them to `0x455123`. The ordinary attack caller supplies the attacker
+coordinates; `0x455123` separately reads the selected target slot's
+`+0x06/+0x07` pair. It clamps the source-centered camera tile to the native map
+dimensions, ensures the target slot is inside the viewport, and then calls the
+discrete stepper `0x454CEF`. This is not an effect-shape or viewport rectangle.
 
 ## Reproduction
 

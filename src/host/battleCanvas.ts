@@ -1,8 +1,21 @@
 import type {S00State,S00UnitView} from '../native/state/s00';
-import {nativeMovementFrames,NATIVE_DIRECTIONS} from '../native/functions/movement';
+import {
+  nativeMovementCameraStep,nativeMovementFrames,NATIVE_DIRECTIONS
+} from '../native/functions/movement';
+import {
+  NATIVE_ANIMATION_CONFIG_BASE,NATIVE_ATTACK_POSE_FRAMES,NATIVE_IDLE_WAIT_MS,
+  nativeActorIdleFrame,nativeActorRenderOverlay
+} from '../native/functions/animation';
 import {nativeDeadline} from '../native/functions/clock';
 import {
-  nativeCameraFollowActor,nativeCameraSetPosition,nativeCameraStepTo
+  nativeClearActorFlag0d,nativeIncrementActorByte05
+} from '../native/functions/recordFields';
+import {nativeSetRecordByte0dBits} from '../native/functions/recordLeaves';
+import {
+  nativeBuildPaletteLookup,nativeDarkenedColorPixel,nativeStatusColorPixel
+} from '../native/functions/palette';
+import {
+  nativeCameraFollowActor,nativeCenterCameraOnTile
 } from '../native/functions/camera';
 import {selectPortraitPalette} from './portraitPalette';
 
@@ -19,6 +32,19 @@ interface PortraitBank {
 
 interface StoryActorSprite {
   slot:number;unitId:number;x:number;y:number;image:HTMLCanvasElement;
+}
+
+interface ActedMovementArt {
+  scenes:Record<string,number>;
+  banks:Array<{profile:number;assets:Array<{art:number;url:string}>}>;
+}
+
+interface StatusIconArt {
+  rows:Array<{offset:number;url:string}>;
+}
+
+interface ScenePalettes {
+  scenes:Record<string,number[]>;
 }
 
 function decodeBase64Bytes(value:string):Uint8Array{
@@ -39,14 +65,21 @@ export class BattleCanvas {
   private readonly context:CanvasRenderingContext2D;
   private map?:HTMLImageElement;
   private readonly unitImages=new Map<number,HTMLImageElement>();
+  private readonly actedUnitImages=new Map<number,HTMLImageElement>();
+  private readonly statusIconImages=new Map<number,HTMLImageElement>();
+  private readonly rawMovementImages=new Map<number,Uint8Array>();
+  private readonly statusUnitImages=new Map<string,HTMLCanvasElement>();
+  private paletteLookup?:Uint8Array;
+  private scenePalette?:number[];
   private readonly mcallImages=new Map<number,HTMLImageElement>();
-  private readonly attackImages=new Map<number,HTMLImageElement>();
+  private readonly specialImages=new Map<number,HTMLImageElement>();
   private preparedMcall?:number;
   private cameraY=0;
   private cameraX=0;
   private selected?:S00UnitView;
   private reach?:number[];
   private animating=false;
+  private readonly hiddenUnits=new Set<S00UnitView>();
   private battleText?:{unit:S00UnitView;text:string};
   private portraitBank?:PortraitBank;
   private readonly portraitImages=new Map<number,HTMLCanvasElement>();
@@ -70,15 +103,44 @@ export class BattleCanvas {
       this.cameraY=Math.max(0,Math.min(this.state.height*TILE-VIEW_H+TOP,this.cameraY+event.deltaY));
       this.draw();
     },{passive:false});
+    window.setInterval(()=>{
+      if(this.animating)return;
+      nativeIncrementActorByte05(this.configRecord());
+      this.draw();
+    },NATIVE_IDLE_WAIT_MS);
   }
 
   async load(){
+    const [
+      {default:actedMovementArt},{default:statusIconArt},{default:scenePalettes}
+    ]=await Promise.all([
+      import('../../data/mappings/acted-movement-art.json'),
+      import('../../data/mappings/status-icon-art.json'),
+      import('../../data/mappings/scene-palettes.json')
+    ]);
     this.map=await loadImage(
       `/assets/maps/battle-${String(this.state.mapId).padStart(2,'0')}.png`
     );
     const arts=[...new Set(this.state.units.map(unit=>unit.art))];
     await Promise.all(arts.map(async art=>{
       this.unitImages.set(art,await loadImage(`/assets/animations/movement/mov-${String(art).padStart(3,'0')}.png`));
+      const response=await fetch(
+        `/assets/native-extracted/Unit_mov/resource_${String(art).padStart(4,'0')}.bin`
+      );
+      if(response.ok)this.rawMovementImages.set(art,new Uint8Array(await response.arrayBuffer()));
+    }));
+    this.scenePalette=(scenePalettes as ScenePalettes).scenes[String(this.state.mapId)];
+    if(this.scenePalette)this.paletteLookup=nativeBuildPaletteLookup(this.scenePalette);
+    const acted=(actedMovementArt as ActedMovementArt);
+    const profile=acted.scenes[String(this.state.mapId)];
+    const bank=acted.banks.find(row=>row.profile===profile);
+    if(bank){
+      await Promise.all(bank.assets.filter(asset=>arts.includes(asset.art)).map(async asset=>{
+        this.actedUnitImages.set(asset.art,await loadImage(asset.url));
+      }));
+    }
+    await Promise.all((statusIconArt as StatusIconArt).rows.map(async row=>{
+      this.statusIconImages.set(row.offset,await loadImage(row.url));
     }));
     const portraitResponse=await fetch('/assets/portraits/bank.json');
     if(portraitResponse.ok)this.portraitBank=await portraitResponse.json() as PortraitBank;
@@ -150,22 +212,67 @@ export class BattleCanvas {
     this.draw();
   }
 
-  async playAttack(unit:S00UnitView,direction:number){
-    let image=this.attackImages.get(unit.art);
-    if(!image){
-      image=await loadImage(`/assets/animations/atk/atk-${String(unit.art).padStart(3,'0')}.png`);
-      this.attackImages.set(unit.art,image);
-    }
-    const row=direction&3;
-    for(let frame=0;frame<3;frame++){
-      this.draw();
-      this.context.drawImage(
-        image,frame*TILE,row*TILE,TILE,TILE,
-        unit.x*TILE-this.cameraX,TOP+unit.y*TILE-this.cameraY,TILE,TILE
+  async playAttack(
+    unit:S00UnitView,
+    direction:number,
+    defender?:S00UnitView,
+    damage=0
+  ){
+    let movement=this.unitImage(unit);
+    if(!movement){
+      movement=await loadImage(
+        `/assets/animations/movement/mov-${String(unit.art).padStart(3,'0')}.png`
       );
-      await waitUntil(nativeDeadline(performance.now(),1));
+      this.unitImages.set(unit.art,movement);
     }
-    this.draw();
+    let special:HTMLImageElement|undefined;
+    if(defender){
+      special=this.specialImages.get(defender.art);
+      if(!special){
+        special=await loadImage(
+          `/assets/animations/spc/spc-${String(defender.art).padStart(3,'0')}.png`
+        );
+        this.specialImages.set(defender.art,special);
+      }
+    }
+    const attackFrame=NATIVE_ATTACK_POSE_FRAMES[direction&3]??0;
+    const defenderDirection=defender?.direction??2;
+    const hitOffset=[[0,8],[-8,0],[0,-8],[8,0]][defenderDirection]??[0,8];
+    const wasAnimating=this.animating;
+    this.animating=true;
+    let previous=performance.now();
+    try{
+      // Original 0x4044E9 retains 27 native presentation steps and advances
+      // the global phase at steps 0 and 8.
+      this.hiddenUnits.add(unit);
+      for(let step=0;step<27;step++){
+        if(step===0||step===8)nativeIncrementActorByte05(this.configRecord());
+        if(defender&&step>=13)this.hiddenUnits.add(defender);
+        if(step>=25)this.hiddenUnits.delete(unit);
+        this.draw();
+        if(step<25)this.drawFrame(
+          movement,attackFrame*TILE,0,TILE,TILE,
+          unit.x*TILE-this.cameraX,
+          TOP+unit.y*TILE-this.cameraY,
+          TILE,TILE,this.mirrorsFrame(unit,attackFrame)
+        );
+        if(special&&defender&&step>=13){
+          const specialFrame=damage>0?3:([1,2,0,2][defenderDirection]??2);
+          this.drawFrame(
+            special,specialFrame*TILE,0,TILE,TILE,
+            defender.x*TILE-this.cameraX+hitOffset[0],
+            TOP+defender.y*TILE-this.cameraY+hitOffset[1],
+            TILE,TILE,this.mirrorsFrame(defender,specialFrame)
+          );
+        }
+        previous=nativeDeadline(previous,1);
+        await waitUntil(previous);
+      }
+    }finally{
+      this.animating=wasAnimating;
+      this.hiddenUnits.clear();
+      this.draw();
+    }
   }
 
   async resetBattlefield(){
@@ -198,25 +305,34 @@ export class BattleCanvas {
   }
 
   async focusCell(x:number,y:number){
-    const camera={x:this.cameraX,y:this.cameraY,width:VIEW_W,height:VIEW_H};
+    const record={bytes:new Uint8Array(0x20)};
+    const set=(offset:number,value:number)=>{
+      for(let index=0;index<4;index++)record.bytes[offset+index]=value>>>(index*8);
+    };
+    set(0x14,VIEW_W);
+    set(0x18,VIEW_H);
+    set(4,this.cameraX);
+    set(8,this.cameraY);
+    const steps=nativeCenterCameraOnTile({
+      record,x,y,mapWidth:this.state.width,mapHeight:this.state.height
+    });
     let previous=performance.now();
-    const commits:Array<{camera:typeof camera;step:{x:number;y:number}}>=[];
-    nativeCameraStepTo(camera,x,y,(_camera,step)=>commits.push({camera:{...camera},step}));
-    for(const commit of commits){
-      this.cameraX=commit.camera.x;
-      this.cameraY=commit.camera.y;
+    for(const step of steps){
+      this.cameraX=step.x*TILE;
+      this.cameraY=step.y*TILE;
       this.draw();
       previous=nativeDeadline(previous,1);
       await waitUntil(previous);
     }
   }
 
-  async followActor(x:number,y:number){
+  async followActor(sourceX:number,sourceY:number,targetX:number,targetY:number){
     const camera={x:this.cameraX,y:this.cameraY,width:VIEW_W,height:VIEW_H};
     let previous=performance.now();
     const commits:Array<{camera:typeof camera;step:{x:number;y:number}}>=[];
     nativeCameraFollowActor(
-      camera,x,y,this.state.width,this.state.height,
+      camera,sourceX,sourceY,targetX,targetY,
+      this.state.width,this.state.height,
       (_camera,step)=>commits.push({camera:{...camera},step})
     );
     for(const commit of commits){
@@ -235,14 +351,30 @@ export class BattleCanvas {
       for(const direction of directions){
         const [dx,dy]=NATIVE_DIRECTIONS[direction];
         const startX=unit.x,startY=unit.y;
+        if(direction===1)nativeSetRecordByte0dBits(this.unitRecord(unit),8);
+        else if(direction===3)nativeClearActorFlag0d(this.unitRecord(unit),8);
+        unit.actorFlags=this.unitRecord(unit).bytes[0x0d]??unit.actorFlags;
+        const cameraStep=nativeMovementCameraStep({
+          cameraX:this.cameraX,cameraY:this.cameraY,
+          viewportWidth:VIEW_W,viewportHeight:VIEW_H,
+          actorX:startX,actorY:startY,direction,
+          mapWidth:this.state.width,mapHeight:this.state.height
+        });
+        if(cameraStep.scroll){
+          this.cameraX=cameraStep.cameraX;
+          this.cameraY=cameraStep.cameraY;
+          this.draw();
+        }
         const setting=this.state.memory.readU8(0x004b0778);
         for(const sample of nativeMovementFrames(unit.classId,direction,setting)){
-          this.drawUnitAt(unit,startX*TILE+dx*sample.progress,startY*TILE+dy*sample.progress,sample.frame);
+          this.drawUnitAt(
+            unit,startX*TILE+dx*sample.progress,startY*TILE+dy*sample.progress,
+            sample.frame,this.mirrorsFrame(unit,sample.frame)
+          );
           await waitUntil(nativeDeadline(performance.now(),1));
         }
         unit.x+=dx;unit.y+=dy;
         onStep(unit.x,unit.y,direction);
-        this.ensureVisible(unit);
         this.draw();
       }
       return true;
@@ -268,19 +400,36 @@ export class BattleCanvas {
       }
     }
     for(const unit of this.state.units){
-      if(unit.hidden||unit.hp<=0)continue;
-      const image=this.unitImages.get(unit.art);
+      if(unit.hidden||unit.hp<=0||this.hiddenUnits.has(unit))continue;
+      const image=this.unitImage(unit);
       if(!image)continue;
-      const bank=[1,2,0,2][unit.direction]??2;
-      const frame=bank*2;
-      c.drawImage(
+      const frame=nativeActorIdleFrame(
+        this.unitRecord(unit),this.animationPhase(),unit.maxHp
+      );
+      this.drawFrame(
         image,frame*TILE,0,TILE,TILE,
-        unit.x*TILE-this.cameraX,TOP+unit.y*TILE-this.cameraY,TILE,TILE
+        unit.x*TILE-this.cameraX,TOP+unit.y*TILE-this.cameraY,
+        TILE,TILE,this.mirrorsFrame(unit,frame)
       );
       if(unit===this.selected){
         c.strokeStyle='#f4dc79';c.lineWidth=2;
         c.strokeRect(
           unit.x*TILE-this.cameraX+1,TOP+unit.y*TILE-this.cameraY+1,TILE-2,TILE-2
+        );
+      }
+    }
+    if(!this.animating){
+      for(const unit of this.state.units){
+        if(unit.hidden||unit.hp<=0||this.hiddenUnits.has(unit))continue;
+        const overlay=nativeActorRenderOverlay(
+          this.unitRecord(unit),this.animationPhase(),unit.hp
+        );
+        if(!overlay.icon)continue;
+        const icon=this.statusIconImages.get(overlay.icon.offset);
+        if(!icon)continue;
+        c.drawImage(
+          icon,unit.x*TILE-this.cameraX+overlay.icon.x,
+          TOP+unit.y*TILE-this.cameraY+overlay.icon.y
         );
       }
     }
@@ -319,7 +468,9 @@ export class BattleCanvas {
     this.onTile(x,y);
   }
 
-  private drawUnitAt(unit:S00UnitView,pixelX:number,pixelY:number,frame:number){
+  private drawUnitAt(
+    unit:S00UnitView,pixelX:number,pixelY:number,frame:number,flip:boolean
+  ){
     const c=this.context;
     c.fillStyle='#000';
     c.fillRect(0,TOP,VIEW_W,VIEW_H-TOP);
@@ -334,17 +485,20 @@ export class BattleCanvas {
     }
     for(const other of this.state.units){
       if(other.hidden||other.hp<=0||other===unit)continue;
-      const image=this.unitImages.get(other.art);
-      const bank=[1,2,0,2][other.direction]??2;
-      if(image)c.drawImage(
-        image,bank*2*TILE,0,TILE,TILE,
-        other.x*TILE-this.cameraX,TOP+other.y*TILE-this.cameraY,TILE,TILE
+      const image=this.unitImage(other);
+      const otherFrame=nativeActorIdleFrame(
+        this.unitRecord(other),this.animationPhase(),other.maxHp
+      );
+      if(image)this.drawFrame(
+        image,otherFrame*TILE,0,TILE,TILE,
+        other.x*TILE-this.cameraX,TOP+other.y*TILE-this.cameraY,
+        TILE,TILE,this.mirrorsFrame(other,otherFrame)
       );
     }
-    const image=this.unitImages.get(unit.art);
-    if(image)c.drawImage(
+    const image=this.unitImage(unit);
+    if(image)this.drawFrame(
       image,frame*TILE,0,TILE,TILE,
-      pixelX-this.cameraX,TOP+pixelY-this.cameraY,TILE,TILE
+      pixelX-this.cameraX,TOP+pixelY-this.cameraY,TILE,TILE,flip
     );
     this.drawHeader();
   }
@@ -420,15 +574,93 @@ export class BattleCanvas {
     return canvas;
   }
 
-  private ensureVisible(unit:S00UnitView){
-    const camera={x:this.cameraX,y:this.cameraY,width:VIEW_W,height:VIEW_H};
-    nativeCameraFollowActor(
-      camera,unit.x,unit.y,this.state.width,this.state.height,()=>{}
+  private configRecord(){
+    const offset=NATIVE_ANIMATION_CONFIG_BASE-this.state.memory.base;
+    return {bytes:this.state.memory.bytes.subarray(offset,offset+0x20)};
+  }
+
+  private animationPhase():number{
+    return this.configRecord().bytes[5]??0;
+  }
+
+  private unitRecord(unit:S00UnitView){
+    const offset=0x004b2c50+unit.slot*0x24-this.state.memory.base;
+    return {bytes:this.state.memory.bytes.subarray(offset,offset+0x24)};
+  }
+
+  private unitImage(unit:S00UnitView){
+    const overlay=nativeActorRenderOverlay(
+      this.unitRecord(unit),this.animationPhase(),unit.hp
     );
-    this.cameraX=camera.x;
-    this.cameraY=camera.y;
-    this.cameraX=Math.max(0,Math.min(this.state.width*TILE-VIEW_W,this.cameraX));
-    this.cameraY=Math.max(0,Math.min(this.state.height*TILE-VIEW_H+TOP,this.cameraY));
+    if(overlay.statusColor){
+      const status=this.statusUnitImage(unit.art,overlay.darkened);
+      if(status)return status;
+    }
+    return overlay.darkened?this.actedUnitImages.get(unit.art)
+      ??this.unitImages.get(unit.art):this.unitImages.get(unit.art);
+  }
+
+  private statusUnitImage(art:number,darkened:boolean):HTMLCanvasElement|undefined{
+    const palette=this.scenePalette,lookup=this.paletteLookup;
+    const source=this.rawMovementImages.get(art);
+    if(!palette||!lookup||!source||source.length<528*48)return undefined;
+    const key=`${art}:${Number(darkened)}`;
+    const cached=this.statusUnitImages.get(key);
+    if(cached)return cached;
+    const canvas=document.createElement('canvas');
+    canvas.width=528;canvas.height=48;
+    const context=canvas.getContext('2d');
+    if(!context)return undefined;
+    const pixels=context.createImageData(528,48);
+    for(let pixel=0;pixel<528*48;pixel++){
+      let index=source[pixel]??0;
+      if(darkened)index=nativeDarkenedColorPixel(index,4,palette,lookup);
+      index=nativeStatusColorPixel(index,palette,lookup);
+      if(index===0)continue;
+      const target=pixel*4;
+      // Native palette channels are stored B,R,G.
+      pixels.data[target]=(palette[index*3+1]??0)*16;
+      pixels.data[target+1]=(palette[index*3+2]??0)*16;
+      pixels.data[target+2]=(palette[index*3]??0)*16;
+      pixels.data[target+3]=255;
+    }
+    context.putImageData(pixels,0,0);
+    this.statusUnitImages.set(key,canvas);
+    return canvas;
+  }
+
+  private mirrorsFrame(unit:S00UnitView,frame:number):boolean{
+    return (this.unitRecord(unit).bytes[0x0d]&8)!==0
+      &&[4,5,8].includes(frame);
+  }
+
+  private drawFrame(
+    image:CanvasImageSource,
+    sourceX:number,
+    sourceY:number,
+    sourceWidth:number,
+    sourceHeight:number,
+    destinationX:number,
+    destinationY:number,
+    destinationWidth:number,
+    destinationHeight:number,
+    flip:boolean
+  ){
+    if(!flip){
+      this.context.drawImage(
+        image,sourceX,sourceY,sourceWidth,sourceHeight,
+        destinationX,destinationY,destinationWidth,destinationHeight
+      );
+      return;
+    }
+    this.context.save();
+    this.context.translate(destinationX+destinationWidth,destinationY);
+    this.context.scale(-1,1);
+    this.context.drawImage(
+      image,sourceX,sourceY,sourceWidth,sourceHeight,
+      0,0,destinationWidth,destinationHeight
+    );
+    this.context.restore();
   }
 
 }

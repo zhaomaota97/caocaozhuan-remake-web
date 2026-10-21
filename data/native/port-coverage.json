@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 872,
+  "portedCount": 879,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -2673,6 +2673,16 @@
       "name": "FUN_0042f7f0"
     },
     {
+      "address": "0x0042fb10",
+      "file": "src/native/functions/palette.ts",
+      "name": "FUN_0042fb10"
+    },
+    {
+      "address": "0x0042fcc6",
+      "file": "src/native/functions/palette.ts",
+      "name": "FUN_0042fcc6"
+    },
+    {
       "address": "0x004327a0",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_004327a0"
@@ -2988,6 +2998,16 @@
       "name": "FUN_0043e515"
     },
     {
+      "address": "0x0043e572",
+      "file": "src/native/functions/animation.ts",
+      "name": "FUN_0043e572"
+    },
+    {
+      "address": "0x0043eb1f",
+      "file": "src/native/functions/animation.ts",
+      "name": "FUN_0043eb1f"
+    },
+    {
       "address": "0x0043f38b",
       "file": "src/native/functions/sound.ts",
       "name": "FUN_0043f38b"
@@ -3086,6 +3106,11 @@
       "address": "0x004400e1",
       "file": "src/native/functions/ai.ts",
       "name": "FUN_004400e1"
+    },
+    {
+      "address": "0x0044015a",
+      "file": "src/native/functions/animation.ts",
+      "name": "FUN_0044015a"
     },
     {
       "address": "0x0044171e",
@@ -3238,9 +3263,19 @@
       "name": "FUN_00449c9f"
     },
     {
+      "address": "0x00449f91",
+      "file": "src/native/functions/weather.ts",
+      "name": "FUN_00449f91"
+    },
+    {
       "address": "0x0044a1d4",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0044a1d4"
+    },
+    {
+      "address": "0x0044a1f9",
+      "file": "src/native/functions/weather.ts",
+      "name": "FUN_0044a1f9"
     },
     {
       "address": "0x0044a421",

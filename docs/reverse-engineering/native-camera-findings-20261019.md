@@ -2,7 +2,10 @@
 
 ## Confirmed call chain
 
-- `0x455123` computes a tile target from two direction/offset bytes and the current camera tile, then calls `0x454CEF`.
+- `0x455123` computes the actor-follow camera tile from caller-supplied source
+  coordinates and the selected target slot's `+0x06/+0x07` coordinates, then
+  calls `0x454CEF`. Its comparisons use the viewport width/height, not the
+  current camera tile.
 - `0x454CEF` performs discrete per-loop stepping toward the target. Each axis advances by `min(4, floor(abs(delta)/4)+1)` tiles and calls `0x454B7E`.
 - `0x45503F` derives the viewport's half-size offset from record dwords
   `+0x14/+0x18`, clamps the target tile by the map dimensions, then delegates
@@ -13,9 +16,20 @@
 
 ## Presentation callers
 
-- Ordinary attack presentation `0x405744` passes the target record's two-byte geometry value and the selected target slot to `0x455123` after facing/damage presentation and before the optional dialogue dispatch.
+- Ordinary attack presentation `0x405744` passes the attacker record's
+  two-byte geometry value and the selected target slot to `0x455123` after
+  facing/damage presentation and before the optional dialogue dispatch.
 - Automatic HP item path `0x41CCDF` and `0x41CE3D` also call `0x455123` before their presentation writeback.
 
 ## Porting boundary
 
-The stepping algorithm and pixel unit (`0x30`, 48) are confirmed. The exact semantic source of the two-byte geometry value returned by `0x403360`, and the native map dimension units used by `DAT_004B422C/D`, still require a dedicated runtime capture. Web must not invent a smooth camera or generic center-on-unit behavior until those fields are captured.
+The stepping algorithm and pixel unit (`0x30`, 48) are confirmed.
+`0x00403360(record)` returns `record + 6`, so the ordinary attack caller's
+source bytes are the attacker tile. The selected target slot is read by
+`0x455123` through the `0x004B2C50 + slot*0x24` table. The camera follows this
+pair rather than centering the target generically.
+
+Movement has a separate camera rule in `0x44201B`: it requests one
+`0x454B7E(..., mode=0)` scroll only when the next step crosses the north,
+east, south or west viewport edge. `tests/fixtures/native-movement-camera.json`
+captures 3,816/3,816 matching edge-scroll cases.

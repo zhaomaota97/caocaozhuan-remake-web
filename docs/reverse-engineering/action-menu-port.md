@@ -41,6 +41,7 @@ rectangles only.
 - The shared controller framework now also executes `0x42335B`, `0x423549`,
   `0x423EDC`, `0x42423A`, `0x423D6C`, `0x423CC0`, `0x424513` and `0x424E9E`
   effects.
-- `0x423B2F`, `0x423960` and `0x424810` remain explicit boundaries.
+- `0x423B2F` weather strategies now execute through the browser session
+  adapter. `0x424810` remains a partial presentation boundary.
 - Painting and hover color selection behind `0x45BD05` remain browser host
   work.

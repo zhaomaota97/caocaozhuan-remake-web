@@ -26,21 +26,21 @@ describe('native camera chain',()=>{
     const fromOrigin={x:0,y:0,width:960,height:640};
     const first:Array<{x:number;y:number}>=[];
     nativeCameraFollowActor(
-      fromOrigin,10,9,20,20,(_camera,step)=>{
+      fromOrigin,10,6,10,6,20,20,(_camera,step)=>{
         first.push({x:step.x,y:step.y});
       }
     );
-    expect(first.at(-1)).toEqual({x:11,y:10});
+    expect(first).toEqual([]);
 
-    const centered={x:10*0x30,y:10*0x30,width:960,height:640};
+    const edge={x:2*0x30,y:2*0x30,width:4*0x30,height:4*0x30};
     const second:Array<{x:number;y:number}>=[];
     nativeCameraFollowActor(
-      centered,10,10,20,20,(_camera,step)=>{
+      edge,3,3,7,7,10,10,(_camera,step)=>{
         second.push({x:step.x,y:step.y});
       }
     );
     expect(second).toEqual([
-      {x:8,y:8},{x:7,y:7},{x:6,y:6},{x:5,y:5}
+      {x:3,y:3},{x:4,y:4}
     ]);
   });
 

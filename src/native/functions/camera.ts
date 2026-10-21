@@ -95,7 +95,12 @@ export function nativeCameraStepTo(
   return steps;
 }
 
-/** Original 0x455123 actor-follow target calculation and discrete camera motion. */
+/**
+ * Original 0x455123 actor-follow target calculation and discrete camera
+ * motion. `sourceX/Y` are the caller's presentation coordinates (the attacker
+ * for ordinary attacks); `targetX/Y` are read from the selected target slot
+ * record at `DAT_004B2C50 + slot*0x24 + 6`.
+ */
 export const nativeCameraFollowActor=defineNativeFunction(
   {
     address:'0x00455123',
@@ -104,30 +109,32 @@ export const nativeCameraFollowActor=defineNativeFunction(
   },
   (
     camera:NativeCamera,
+    sourceX:number,
+    sourceY:number,
     targetX:number,
     targetY:number,
     mapWidth:number,
     mapHeight:number,
     commit:(camera:NativeCamera,step:{x:number;y:number})=>void
   ):Array<{x:number;y:number}>=>{
-    const currentX=Math.trunc(camera.x/0x30)&255;
-    const currentY=Math.trunc(camera.y/0x30)&255;
-    let offsetX=nativeCameraOffsetDelta(targetX,Math.trunc(currentX/2));
-    let offsetY=nativeCameraOffsetDelta(targetY,Math.trunc(currentY/2));
-    if((mapWidth&255)<((offsetX+currentX)&255)){
-      offsetX=(mapWidth-currentX)&255;
+    const width=Math.trunc(camera.width/0x30)&255;
+    const height=Math.trunc(camera.height/0x30)&255;
+    let offsetX=nativeCameraOffsetDelta(sourceX,Math.trunc(width/2));
+    let offsetY=nativeCameraOffsetDelta(sourceY,Math.trunc(height/2));
+    if((mapWidth&255)<(offsetX+width)){
+      offsetX=(mapWidth-width)&255;
     }
-    if((mapHeight&255)<((offsetY+currentY)&255)){
-      offsetY=(mapHeight-currentY)&255;
+    if((mapHeight&255)<(offsetY+height)){
+      offsetY=(mapHeight-height)&255;
     }
-    let signedX=toInt8(targetX);
+    let signedTargetX=toInt8(targetX);
     let signedOffsetX=toInt8(offsetX);
-    while(signedX-signedOffsetX<0)signedOffsetX=toInt8(signedOffsetX-1);
-    while(currentX<=signedX-signedOffsetX)signedOffsetX=toInt8(signedOffsetX+1);
-    let signedY=toInt8(targetY);
+    while(signedTargetX-signedOffsetX<0)signedOffsetX=toInt8(signedOffsetX-1);
+    while(width<=signedTargetX-signedOffsetX)signedOffsetX=toInt8(signedOffsetX+1);
+    let signedTargetY=toInt8(targetY);
     let signedOffsetY=toInt8(offsetY);
-    while(signedY-signedOffsetY<0)signedOffsetY=toInt8(signedOffsetY-1);
-    while(currentY<=signedY-signedOffsetY)signedOffsetY=toInt8(signedOffsetY+1);
+    while(signedTargetY-signedOffsetY<0)signedOffsetY=toInt8(signedOffsetY-1);
+    while(height<=signedTargetY-signedOffsetY)signedOffsetY=toInt8(signedOffsetY+1);
     return nativeCameraStepTo(
       camera,signedOffsetX&255,signedOffsetY&255,commit
     );
@@ -157,10 +164,10 @@ export const nativeCenterCameraOnTile=defineNativeFunction(
     const height=Math.trunc(readDword(input.record.bytes,0x18)/0x30)&255;
     let targetX=nativeCameraOffsetDelta(input.x&255,Math.trunc(width/2));
     let targetY=nativeCameraOffsetDelta(input.y&255,Math.trunc(height/2));
-    if((input.mapWidth&255)<((targetX+width)&255)){
+    if((input.mapWidth&255)<(targetX+width)){
       targetX=(input.mapWidth-width)&255;
     }
-    if((input.mapHeight&255)<((targetY+height)&255)){
+    if((input.mapHeight&255)<(targetY+height)){
       targetY=(input.mapHeight-height)&255;
     }
     const from={

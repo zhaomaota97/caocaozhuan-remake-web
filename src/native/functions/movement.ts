@@ -52,6 +52,57 @@ export const nativeMovementUsesLongFrames=defineNativeFunction(
 
 export interface NativeMovementFrame {progress:number;frame:number;}
 
+export interface NativeMovementCameraStep {
+  cameraX:number;
+  cameraY:number;
+  scroll?:{x:number;y:number;mode:0};
+}
+
+/**
+ * Camera branch of the registered 0x44201B movement function. It scrolls by
+ * one tile only when the destination crosses the corresponding viewport edge.
+ * Graphics, timer and audio sinks remain host concerns.
+ */
+export function nativeMovementCameraStep(input:{
+  cameraX:number;
+  cameraY:number;
+  viewportWidth:number;
+  viewportHeight:number;
+  actorX:number;
+  actorY:number;
+  direction:number;
+  mapWidth:number;
+  mapHeight:number;
+}):NativeMovementCameraStep{
+  const cameraX=Math.trunc(input.cameraX/0x30)&255;
+  const cameraY=Math.trunc(input.cameraY/0x30)&255;
+  const width=Math.trunc(input.viewportWidth/0x30)&255;
+  const height=Math.trunc(input.viewportHeight/0x30)&255;
+  const actorX=input.actorX&255;
+  const actorY=input.actorY&255;
+  let scroll:{x:number;y:number;mode:0}|undefined;
+  if(input.direction===0){
+    if(cameraY!==0&&cameraY>=actorY-1)scroll={x:cameraX,y:(cameraY-1)&255,mode:0};
+  }else if(input.direction===1){
+    const right=(cameraX+width)&255;
+    if(actorX+1>=right&&(input.mapWidth&255)>right){
+      scroll={x:(cameraX+1)&255,y:cameraY,mode:0};
+    }
+  }else if(input.direction===2){
+    const bottom=(cameraY+height)&255;
+    if(actorY+1>=bottom&&(input.mapHeight&255)>bottom){
+      scroll={x:cameraX,y:(cameraY+1)&255,mode:0};
+    }
+  }else if(input.direction===3){
+    if(cameraX!==0&&cameraX>=actorX-1)scroll={x:(cameraX-1)&255,y:cameraY,mode:0};
+  }
+  return {
+    cameraX:scroll?scroll.x*0x30:input.cameraX,
+    cameraY:scroll?scroll.y*0x30:input.cameraY,
+    ...(scroll?{scroll}:{})
+  };
+}
+
 /**
  * Original 0x44201B frame loop. `setting` is byte 0x4B0770+8.
  * Each emitted frame is followed by one native 50ms timer wait.

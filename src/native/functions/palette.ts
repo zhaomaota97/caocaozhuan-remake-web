@@ -1,0 +1,40 @@
+import {defineNativeFunction} from '../registry';
+
+export const nativePaletteColorIndex=defineNativeFunction(
+  {address:'0x0042FB10',name:'FUN_0042fb10',evidence:'docs/reverse-engineering/actor-status-color.md'},
+  (color:ArrayLike<number>,palette:ArrayLike<number>):number=>{
+    let dominant=0,maximum=0;
+    for(let channel=0;channel<3;channel++)if(color[channel]!>maximum){maximum=color[channel]!;dominant=channel;}
+    let result=0,bestMaximum=65535,bestTotal=65535;
+    for(let index=10;index<246;index++){
+      let differenceMaximum=0,total=0,candidateDominant=0,candidateMaximum=0;
+      for(let channel=0;channel<3;channel++){
+        const value=palette[index*3+channel],difference=Math.abs(color[channel]!-value);
+        differenceMaximum=Math.max(differenceMaximum,difference);total+=difference;
+        if(value>candidateMaximum){candidateMaximum=value;candidateDominant=channel;}
+      }
+      if(differenceMaximum<=bestMaximum&&total<=bestTotal&&dominant===candidateDominant){result=index;bestMaximum=differenceMaximum;bestTotal=total;}
+    }
+    return result;
+  }
+);
+
+export const nativeBuildPaletteLookup=defineNativeFunction(
+  {address:'0x0042FCC6',name:'FUN_0042fcc6',evidence:'docs/reverse-engineering/actor-status-color.md'},
+  (palette:ArrayLike<number>):Uint8Array=>{
+    if(palette.length!==768)throw new RangeError('Native palette must contain 768 bytes');
+    const lookup=new Uint8Array(4096);
+    for(let a=0;a<16;a++)for(let b=0;b<16;b++)for(let c=0;c<16;c++)lookup[a*256+b*16+c]=nativePaletteColorIndex([a,b,c],palette);
+    return lookup;
+  }
+);
+
+export function nativeStatusColorPixel(index:number,palette:ArrayLike<number>,lookup:ArrayLike<number>):number{
+  if(index===0)return 0;
+  return lookup[Math.max(0,palette[index*3]!-6)*256+Math.max(0,palette[index*3+1]!-6)*16+Math.min(15,palette[index*3+2]!+2)]!;
+}
+
+export function nativeDarkenedColorPixel(index:number,amount:number,palette:ArrayLike<number>,lookup:ArrayLike<number>):number{
+  if(index===0)return 0;
+  return lookup[Math.max(0,palette[index*3]!-amount)*256+Math.max(0,palette[index*3+1]!-amount)*16+Math.max(0,palette[index*3+2]!-amount)]!;
+}

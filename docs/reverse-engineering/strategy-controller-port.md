@@ -133,6 +133,8 @@ native paths:
 | `67` | `0x424513` | same-side controller completes, ally HP unchanged |
 | `61` | `0x423CC0` | self-target controller completes, MP `30 -> 27` |
 | `63` | `0x423CC0` | self-target controller completes, MP `30 -> 22` |
+| `57` | `0x423960` | valid status target, MP `30 -> 6` |
+| `58` | `0x423B2F` | heavy-rain weather state `0 -> 4`, MP `30 -> 14` |
 
 The session adapter also guards `0x4214BF` when a scan controller produces an
 empty target list, and keeps `0x424E9E`'s random-selection preparation separate
@@ -162,8 +164,10 @@ from effect presentation.
   native `0x45533D` selector instead of reproducing its cursor-grid movement.
   This is an input-host boundary; target relation, effect eligibility, target
   list construction and effect execution remain native.
-- The remaining effect families still use explicit unsupported controller
-  boundaries.
+- `0x44A1F9` now resolves weather selectors through the captured
+  `0x0048E100` seasonal table, and `0x449F91` preserves deterministic/random
+  weather state updates. Timer, MEFF transition and `WEATHER.E5` rendering
+  calls remain explicit host sinks.
 
 The strategy button remains disabled through native action-menu flag `+0x38`
 until these boundaries have native implementations and the full controller

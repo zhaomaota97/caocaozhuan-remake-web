@@ -1,0 +1,116 @@
+import {defineNativeFunction} from '../registry';
+import {nativeBattlePresentationGroup} from './strategyScoring';
+
+export const NATIVE_ANIMATION_CONFIG_BASE=0x004b3d08;
+export const NATIVE_ATTACK_POSE_FRAMES=[7,8,6,8] as const;
+
+export interface NativeActorAnimationRecord {
+  bytes:Uint8Array;
+}
+
+function readByte(record:NativeActorAnimationRecord,offset:number):number{
+  const value=record.bytes[offset];
+  if(value===undefined)throw new RangeError(`Native animation byte +0x${offset.toString(16)} is missing`);
+  return value;
+}
+
+function readDword(record:NativeActorAnimationRecord,offset:number):number{
+  if(offset+4>record.bytes.length)throw new RangeError(`Native animation dword +0x${offset.toString(16)} is missing`);
+  return (
+    record.bytes[offset]|(record.bytes[offset+1]<<8)|
+    (record.bytes[offset+2]<<16)|(record.bytes[offset+3]<<24)
+  )>>>0;
+}
+
+/**
+ * Original 0x44015A injured-pose gate. Equipment-derived maximum HP is
+ * supplied by the already ported 0x40721B calculation.
+ */
+export const nativeActorInjured=defineNativeFunction(
+  {
+    address:'0x0044015A',
+    name:'FUN_0044015a',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0044015a.c'
+  },
+  (record:NativeActorAnimationRecord,maximumHp:number):boolean=>{
+    const threshold=Math.trunc((maximumHp>>>0)/5);
+    return threshold>(readDword(record,0x10)>>>0)
+      ||(readByte(record,0x0d)&0x20)!==0;
+  }
+);
+
+/**
+ * Original 0x43E572 idle/special movement-sheet tile selector.
+ * `phase` is config byte 0x004B3D0D.
+ */
+export const nativeActorIdleFrame=defineNativeFunction(
+  {
+    address:'0x0043E572',
+    name:'FUN_0043e572',
+    evidence:'docs/native-main/pseudocode/0043e572.c; data/rules/idle-frame-selection.json'
+  },
+  (
+    record:NativeActorAnimationRecord,
+    phase:number,
+    maximumHp:number
+  ):number=>{
+    const flags=readByte(record,0x0d);
+    const special=(flags&6)!==0;
+    if(nativeActorInjured(record,maximumHp))return 9;
+    const group=nativeBattlePresentationGroup(record);
+    if(special)return group+6;
+    let tile=group*2;
+    if((readByte(record,0x1e)&2)===0){
+      if((phase&1)!==0)tile++;
+    }else if(((phase&255)>>2)!==0){
+      tile++;
+    }
+    return tile;
+  }
+);
+
+export interface NativeActorRenderOverlay {
+  darkened:boolean;
+  statusColor:boolean;
+  icon?:{offset:number;x:number;y:number;width:number;height:number};
+}
+
+/**
+ * Rendering gates from original 0x43EB1F. Status-color pixel composition and
+ * final blits remain host boundaries; the native actor-flag, HP, status-mask
+ * and phase branches are preserved here.
+ */
+export const nativeActorRenderOverlay=defineNativeFunction(
+  {
+    address:'0x0043EB1F',
+    name:'FUN_0043eb1f',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0043eb1f.c'
+  },
+  (
+    record:NativeActorAnimationRecord,
+    phase:number,
+    currentHp=readDword(record,0x10)
+  ):NativeActorRenderOverlay=>{
+    const flags=readByte(record,0x0d);
+    const status=readByte(record,0x1e);
+    const darkened=(flags&6)===6&&currentHp!==0;
+    const statusColor=(status&16)!==0&&(phase&3)>1;
+    const mask=status&14,odd=(phase&1)!==0;
+    if(mask===0)return {darkened,statusColor};
+    const single=({2:0x1a4c0,4:0x1a3c0,8:0x1a2c0} as Record<number,number>)[mask];
+    if(single!==undefined){
+      return {darkened,statusColor,icon:{offset:single,x:odd?28:4,y:0,width:16,height:16}};
+    }
+    const pair=({6:[0x1a3c0,0x1a4c0],10:[0x1a4c0,0x1a2c0],
+      12:[0x1a3c0,0x1a2c0],14:[0x1a4c0,0x1a2c0]} as Record<number,number[]>)[mask];
+    return {darkened,statusColor,icon:{
+      offset:pair[Number(odd)],x:odd?4:28,y:0,width:16,height:16
+    }};
+  }
+);
+
+/** Native idle controller 0x455CB2 waits eight 50ms ticks between phases. */
+export const NATIVE_IDLE_WAIT_TICKS=8;
+export const NATIVE_IDLE_WAIT_MS=NATIVE_IDLE_WAIT_TICKS*50;
