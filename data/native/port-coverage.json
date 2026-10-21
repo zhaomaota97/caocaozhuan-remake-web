@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 948,
+  "portedCount": 954,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -4578,6 +4578,16 @@
       "name": "FUN_0047c883"
     },
     {
+      "address": "0x0047ca88",
+      "file": "src/native/functions/windowSurfaceState.ts",
+      "name": "FUN_0047ca88"
+    },
+    {
+      "address": "0x0047cae3",
+      "file": "src/native/functions/windowSurfaceState.ts",
+      "name": "FUN_0047cae3"
+    },
+    {
       "address": "0x0047d107",
       "file": "src/native/functions/windowMessages.ts",
       "name": "FUN_0047d107"
@@ -4596,6 +4606,21 @@
       "address": "0x0047d239",
       "file": "src/native/functions/windowDrawingState.ts",
       "name": "FUN_0047d239"
+    },
+    {
+      "address": "0x0047d308",
+      "file": "src/native/functions/windowSurfaceState.ts",
+      "name": "FUN_0047d308"
+    },
+    {
+      "address": "0x0047d340",
+      "file": "src/native/functions/windowSurfaceState.ts",
+      "name": "FUN_0047d340"
+    },
+    {
+      "address": "0x0047d689",
+      "file": "src/native/functions/windowSurfaceState.ts",
+      "name": "FUN_0047d689"
     },
     {
       "address": "0x0047ea6a",
@@ -4621,6 +4646,11 @@
       "address": "0x0047eb97",
       "file": "src/native/functions/clock.ts",
       "name": "FUN_0047eb97"
+    },
+    {
+      "address": "0x0047ee0d",
+      "file": "src/native/functions/windowSurfaceState.ts",
+      "name": "FUN_0047ee0d"
     },
     {
       "address": "0x0047ef5f",

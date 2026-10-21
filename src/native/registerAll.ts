@@ -45,6 +45,7 @@ import './functions/unitInfo';
 import './functions/weather';
 import './functions/windowDrawingState';
 import './functions/windowMessages';
+import './functions/windowSurfaceState';
 import './save/battleSave';
 import './save/characterTable';
 import './save/dialog';
