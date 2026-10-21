@@ -6,7 +6,7 @@ import {
   nativeActorClassByte5Empty,nativeActorClassFiltered,nativeActorLowHealth,nativeActorMovementType,
   nativeAiTerrainScore,nativeAiTwoHandedWeaponGroup,nativeAiWeaponPathGroup,
   nativeConsumeAiActionResult,nativeRangeCells,nativeRangeTargetSlots,
-  nativeShapeTargetSlots,
+  nativeShapeTargetSlots,nativeWeaponClassOrder,nativeCompareWeaponClassOrder,
   nativeAiWeaponGroup,nativeSetAiOrderByte,nativeTargetRelation,
   selectNativeAiCandidate,type NativeTurnActor
 } from '../../src/native/functions/ai';
@@ -34,6 +34,13 @@ describe('native AI target selection',()=>{
     expect([0,3,21,27,30,40,41,44].map(nativeAiWeaponPathGroup))
       .toEqual([true,true,true,true,true,true,true,true]);
     expect(nativeAiWeaponPathGroup(6)).toBe(false);
+    expect([0,1,6,39].map(nativeWeaponClassOrder)).toEqual([78,79,60,72]);
+    const characters=[
+      {bytes:Uint8Array.from({length:0x48},(_,index)=>index===0x2b?39:0)},
+      {bytes:Uint8Array.from({length:0x48},(_,index)=>index===0x2b?0:0)}
+    ];
+    expect(nativeCompareWeaponClassOrder(0,1,characters)).toBe(6);
+    expect(nativeCompareWeaponClassOrder(1,0,characters)).toBe(-6);
   });
 
   it('matches all 256 class-filter and 2880 score cases',()=>{

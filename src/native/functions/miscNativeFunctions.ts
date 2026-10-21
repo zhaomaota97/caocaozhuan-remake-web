@@ -670,6 +670,22 @@ export const nativeResetRecordWordPair=defineNativeFunction(
   }
 );
 
+/** Original 0x45DCEE first-word comparator, first minus second. */
+export const nativeCompareRecordFirstWords=defineNativeFunction(
+  {
+    address:'0x0045DCEE',
+    name:'FUN_0045dcee',
+    evidence:'docs/native-main/pseudocode/0045dcee.c'
+  },
+  (
+    first:number,second:number,records:readonly NativeIndexedRecord[]
+  ):number=>{
+    const a=records[first&255],b=records[second&255];
+    if(!a||!b)throw new RangeError('Native first-word comparison record is missing');
+    return nativeReadU16(a,0)-nativeReadU16(b,0);
+  }
+);
+
 function nativeReadU32(record:NativeIndexedRecord,offset:number):number{
   if(offset+3>=record.bytes.length)throw new RangeError('Missing native dword');
   const bytes=record.bytes;

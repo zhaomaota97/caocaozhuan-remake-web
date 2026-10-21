@@ -64,3 +64,8 @@ static-only limitation for this mapping, not the complete AI-turn gaps.
 The weapon-group predicates `0x4400A2` and `0x4400E1` are ported directly.
 Both consume the result of `0x43B470`; their native movement-type sets are
 `{2,4}` and `{0,1,7,9,10,14,15,18}` respectively.
+
+`0x407872` and comparator `0x45DD32` preserve the extracted 27-byte
+`DAT_00486408` weapon-class order table. The comparator returns
+`order(second) - order(first)`. `0x45DCEE` preserves the separate first-word
+comparator and returns `word(first) - word(second)`.

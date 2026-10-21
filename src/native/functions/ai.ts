@@ -207,6 +207,48 @@ export const nativeAiWeaponPathGroup=defineNativeFunction(
     [0,1,7,9,10,14,15,18].includes(nativeAiClassType(classId))
 );
 
+/** DAT_00486408: native weapon-class ordering table. */
+const NATIVE_WEAPON_CLASS_ORDER=Uint8Array.from([
+  0x19,0x00,0x12,0x0d,0x03,0x04,0x01,0x02,0x07,
+  0x0f,0x0e,0x06,0x0c,0x10,0x11,0x05,0x0b,0x08,
+  0x0a,0x09,0x13,0x14,0x17,0x18,0x15,0x16,0x1a
+]);
+
+/** Original 0x407872 weapon-class ordering value. */
+export const nativeWeaponClassOrder=defineNativeFunction(
+  {
+    address:'0x00407872',
+    name:'FUN_00407872',
+    evidence:'docs/native-main/pseudocode/00407872.c'
+  },
+  (classId:number):number=>{
+    const value=classId&255;
+    const movement=nativeAiClassType(value);
+    let index=0;
+    while(index<0x1b&&movement!==NATIVE_WEAPON_CLASS_ORDER[index])index++;
+    let order=(0x1b-index)*3;
+    if(value<0x27)order+=value%3;
+    return order&255;
+  }
+);
+
+/** Original 0x45DD32 weapon-class order comparator, second minus first. */
+export const nativeCompareWeaponClassOrder=defineNativeFunction(
+  {
+    address:'0x0045DD32',
+    name:'FUN_0045dd32',
+    evidence:'docs/native-main/pseudocode/0045dd32.c'
+  },
+  (
+    first:number,second:number,characters:readonly {bytes:Uint8Array}[]
+  ):number=>{
+    const a=characters[first&255],b=characters[second&255];
+    if(!a||!b)throw new RangeError('Native character class-order record is missing');
+    return (nativeWeaponClassOrder(b.bytes[0x2b]??0)&255)
+      -(nativeWeaponClassOrder(a.bytes[0x2b]??0)&255);
+  }
+);
+
 function nativeAiMovementGroupFilter(classId:number):boolean{
   return [0,3,4,11,13,17,20].includes(nativeAiClassType(classId));
 }
