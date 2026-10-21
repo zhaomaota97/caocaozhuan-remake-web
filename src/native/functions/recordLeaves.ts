@@ -503,6 +503,105 @@ export const nativeInitializeThreeDwords=defineNativeFunction(
   }
 );
 
+/** Original 0x427F54 split a dword into 10000-radix quotient/remainder fields. */
+export const nativeSplitBy10000=defineNativeFunction(
+  {address:'0x00427F54',name:'FUN_00427f54',evidence:'docs/native-main/pseudocode/00427f54.c'},
+  (value:number,remainderMode:number):number=>{
+    const input=value>>>0,quotient=Math.floor(input/10000);
+    return remainderMode===0?quotient>>>0:
+      (((quotient>>>16)<<16)|(input%10000))>>>0;
+  }
+);
+
+/** Original 0x47C260 clear five dwords and return the record. */
+export const nativeClearFiveDwords=defineNativeFunction(
+  {address:'0x0047C260',name:'FUN_0047c260',evidence:'docs/native-main/pseudocode/0047c260.c'},
+  (record:NativeLeafRecord):NativeLeafRecord=>{
+    for(let index=0;index<5;index++)write32(record,index*4,0);
+    return record;
+  }
+);
+
+/** Original 0x47FC5A NUL-terminated string length. */
+export const nativeStringLength=defineNativeFunction(
+  {address:'0x0047FC5A',name:'FUN_0047fc5a',evidence:'docs/native-main/pseudocode/0047fc5a.c'},
+  (value:Uint8Array):number=>{
+    const end=value.indexOf(0);
+    return end<0?value.length:end;
+  }
+);
+
+/** Original 0x47FCC3 native unsigned string comparison. */
+export const nativeStringCompare=defineNativeFunction(
+  {address:'0x0047FCC3',name:'FUN_0047fcc3',evidence:'docs/native-main/pseudocode/0047fcc3.c'},
+  (left:Uint8Array,right:Uint8Array):-1|0|1=>{
+    let index=0;
+    while((left[index]??0)!==0){
+      const first=left[index]??0,second=right[index]??0;
+      if(first<second)return 1;
+      if(first>second)return -1;
+      index++;
+    }
+    return (right[index]??0)!==0?1:0;
+  }
+);
+
+/** Original 0x47FD13 byte fill by dword blocks and tail. */
+export const nativeFillMemory=defineNativeFunction(
+  {address:'0x0047FD13',name:'FUN_0047fd13',evidence:'docs/native-main/pseudocode/0047fd13.c'},
+  (destination:Uint8Array,length:number,value:number):void=>{
+    destination.fill(value&255,0,Math.min(destination.length,length>>>0));
+  }
+);
+
+function blendRows(
+  width:number,rows:number,destinationEnd:number,sourceEnd:number,
+  source:Uint8Array,destination:Uint8Array,operation:'and'|'or'|'xor',
+  xorMode=0
+):void{
+  if(width<=0||rows<=0)return;
+  let sourceIndex=0,destinationIndex=0;
+  const destinationSkip=destinationEnd-width;
+  const sourceSkip=sourceEnd-width;
+  for(let row=0;row<rows;row++){
+    for(let column=0;column<width;column++){
+      if(sourceIndex>=source.length||destinationIndex>=destination.length)return;
+      if(operation==='and')destination[destinationIndex]&=source[sourceIndex];
+      else if(operation==='or')destination[destinationIndex]|=source[sourceIndex];
+      else{
+        if(xorMode!==7)destination[destinationIndex]&=0x0f;
+        destination[destinationIndex]^=source[sourceIndex];
+      }
+      sourceIndex++;destinationIndex++;
+    }
+    sourceIndex+=sourceSkip;destinationIndex+=destinationSkip;
+  }
+}
+
+/** Original 0x47F677 rectangle AND blend. */
+export const nativeBlendRowsAnd=defineNativeFunction(
+  {address:'0x0047F677',name:'FUN_0047f677',evidence:'docs/native-main/pseudocode/0047f677.c'},
+  (width:number,rows:number,destinationEnd:number,sourceEnd:number,
+    source:Uint8Array,destination:Uint8Array):void=>
+    blendRows(width,rows,destinationEnd,sourceEnd,source,destination,'and')
+);
+
+/** Original 0x47F6B7 rectangle OR blend. */
+export const nativeBlendRowsOr=defineNativeFunction(
+  {address:'0x0047F6B7',name:'FUN_0047f6b7',evidence:'docs/native-main/pseudocode/0047f6b7.c'},
+  (width:number,rows:number,destinationEnd:number,sourceEnd:number,
+    source:Uint8Array,destination:Uint8Array):void=>
+    blendRows(width,rows,destinationEnd,sourceEnd,source,destination,'or')
+);
+
+/** Original 0x47F6F7 rectangle XOR blend. */
+export const nativeBlendRowsXor=defineNativeFunction(
+  {address:'0x0047F6F7',name:'FUN_0047f6f7',evidence:'docs/native-main/pseudocode/0047f6f7.c'},
+  (width:number,rows:number,destinationEnd:number,sourceEnd:number,
+    source:Uint8Array,destination:Uint8Array,xorMode:number):void=>
+    blendRows(width,rows,destinationEnd,sourceEnd,source,destination,'xor',xorMode)
+);
+
 /** Original 0x407757 scenario-unit name formatter. */
 export const nativeFormatUnitName=defineNativeFunction(
   {address:'0x00407757',name:'FUN_00407757',evidence:'docs/native-main/pseudocode/00407757.c'},

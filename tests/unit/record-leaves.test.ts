@@ -20,7 +20,10 @@ import {
   nativeSetMaskedWord00,nativeSetMaskedWord28,nativeEffectRelationClass,
   nativeEffectRadius,nativeSetRecordByte0dBits,nativeFlagsToDirection,
   nativeEffectSingleTarget,nativeDeriveRecordByte09,
-  nativeFindLongIndexedByte,nativeInitializeThreeDwords
+  nativeFindLongIndexedByte,nativeInitializeThreeDwords,
+  nativeSplitBy10000,nativeClearFiveDwords,nativeStringLength,
+  nativeStringCompare,nativeFillMemory,nativeBlendRowsAnd,
+  nativeBlendRowsOr,nativeBlendRowsXor
 } from '../../src/native/functions/recordLeaves';
 
 function dword(record:{bytes:Uint8Array},offset:number):number{
@@ -211,5 +214,52 @@ describe('zero-callee native record leaves',()=>{
     expect(nativeFindLongIndexedByte(record,6)).toBe(0xff);
     expect(nativeInitializeThreeDwords(record)).toBe(record);
     expect([dword(record,0),dword(record,4),dword(record,8)]).toEqual([0,0,1]);
+  });
+
+  it('preserves text, fill, split and rectangle blend helpers',()=>{
+    expect(nativeSplitBy10000(123456,0)).toBe(12);
+    expect(nativeSplitBy10000(123456,1)).toBe(3456);
+    const record={bytes:new Uint8Array(0x20).fill(0xaa)};
+    expect(nativeClearFiveDwords(record)).toBe(record);
+    expect([...record.bytes.slice(0,20)]).toEqual(Array(20).fill(0));
+    expect(record.bytes[20]).toBe(0xaa);
+    expect(nativeStringLength(Uint8Array.from([1,2,0,3]))).toBe(2);
+    expect(nativeStringCompare(
+      Uint8Array.from([1,2,0]),Uint8Array.from([1,3,0])
+    )).toBe(1);
+    expect(nativeStringCompare(
+      Uint8Array.from([1,4,0]),Uint8Array.from([1,3,0])
+    )).toBe(-1);
+    expect(nativeStringCompare(
+      Uint8Array.from([1,2,0]),Uint8Array.from([1,2,0])
+    )).toBe(0);
+    expect(nativeStringCompare(
+      Uint8Array.from([0]),Uint8Array.from([1,0])
+    )).toBe(1);
+    expect(nativeStringCompare(
+      Uint8Array.from([1,0]),Uint8Array.from([0])
+    )).toBe(-1);
+    expect(nativeStringCompare(
+      Uint8Array.from([1,0]),Uint8Array.from([1,2,0])
+    )).toBe(1);
+    expect(nativeStringCompare(
+      Uint8Array.from([1,2,0]),Uint8Array.from([1,0])
+    )).toBe(-1);
+    expect(nativeStringCompare(
+      Uint8Array.from([0]),Uint8Array.from([0])
+    )).toBe(0);
+    const memory=new Uint8Array(6);
+    nativeFillMemory(memory,5,7);
+    expect([...memory]).toEqual([7,7,7,7,7,0]);
+    const source=Uint8Array.from([3,7,3,7,9,9]);
+    const destination=Uint8Array.from([5,1,6,2,9,9]);
+    nativeBlendRowsAnd(2,2,3,3,source,destination);
+    expect([...destination]).toEqual([1,1,6,2,9,9]);
+    destination.set([5,1,6,2,9,9]);
+    nativeBlendRowsOr(2,2,3,3,source,destination);
+    expect([...destination]).toEqual([7,7,6,7,9,9]);
+    destination.set([5,1,6,2,9,9]);
+    nativeBlendRowsXor(2,2,3,3,source,destination,0);
+    expect([...destination]).toEqual([6,6,6,5,0,9]);
   });
 });
