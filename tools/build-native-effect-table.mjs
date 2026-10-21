@@ -20,6 +20,7 @@ const effects=lines.map(line=>{
   }
   return {
     effectId,
+    runtimeHex:runtime.toString('hex'),
     relation:runtime[0x0b],
     targetShape:runtime[0x0c],
     effectShape:runtime[0x0d],

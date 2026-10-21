@@ -1,14 +1,15 @@
 import {describe,expect,it} from 'vitest';
 import {
-  nativeEffectRecord,nativeLearnedEffects
+  nativeEffectDefinition,nativeEffectRecord,nativeLearnedEffects,
+  nativeLearnedStrategies
 } from '../../src/native/functions/effectTable';
 
 describe('native effect table',()=>{
   it('retains every runtime effect geometry, relation and cost field',()=>{
-    expect(nativeEffectRecord(0)).toEqual({
+    expect(nativeEffectRecord(0)).toMatchObject({
       effectId:0,relation:0,targetShape:13,effectShape:0,cost:6
     });
-    expect(nativeEffectRecord(39)).toEqual({
+    expect(nativeEffectRecord(39)).toMatchObject({
       effectId:39,relation:1,targetShape:13,effectShape:0,cost:6
     });
     expect(nativeEffectRecord(255)).toBeUndefined();
@@ -19,5 +20,24 @@ describe('native effect table',()=>{
     expect(nativeLearnedEffects(24,5).map(row=>row.effectId)).toEqual([0,15,61]);
     expect(nativeLearnedEffects(30,5).map(row=>row.effectId)).toEqual([23,25,33]);
     expect(nativeLearnedEffects(40,99)).toEqual([]);
+  });
+
+  it('restores every captured 70-byte native effect definition',()=>{
+    for(let effectId=0;effectId<73;effectId++){
+      expect(nativeEffectDefinition(effectId)?.bytes).toHaveLength(70);
+    }
+    expect(nativeEffectDefinition(10)?.bytes.slice(0x0b,0x0f)).toEqual(
+      Uint8Array.from([0,13,0,6])
+    );
+    expect(nativeEffectDefinition(73)).toBeUndefined();
+  });
+
+  it('resolves the first class strategy with its complete native definition',()=>{
+    const strategies=nativeLearnedStrategies(0,1);
+    expect(strategies.map(row=>[row.effectId,row.name])).toEqual([[10,'旋风']]);
+    expect(strategies[0].definition.bytes).toHaveLength(70);
+    expect(strategies[0].definition.bytes.slice(0x0b,0x0f))
+      .toEqual(Uint8Array.from([0,13,0,6]));
+    expect(nativeLearnedStrategies(40,99)).toEqual([]);
   });
 });

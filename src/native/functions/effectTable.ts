@@ -1,8 +1,10 @@
 import effectTable from '../../../data/rules/native-effect-table.json';
+import effectRuntime from '../../../data/mappings/effects-runtime.json';
 import {defineNativeFunction} from '../registry';
 
 export interface NativeEffectRecord {
   effectId:number;
+  runtimeHex:string;
   relation:number;
   targetShape:number;
   effectShape:number;
@@ -83,6 +85,17 @@ export function nativeEffectRecord(effectId:number):NativeEffectRecord|undefined
   return effects.get(effectId&255);
 }
 
+/** Restore the native 70-byte effect definition from DATA.E5 entry 5. */
+export function nativeEffectDefinition(effectId:number):NativeEffectBytesRecord|undefined{
+  const effect=nativeEffectRecord(effectId);
+  if(!effect)return undefined;
+  const bytes=new Uint8Array(70);
+  for(let index=0;index<bytes.length;index++){
+    bytes[index]=Number.parseInt(effect.runtimeHex.slice(index*2,index*2+2),16);
+  }
+  return {bytes};
+}
+
 export function loadNativeEffectRecords(inputs:readonly Uint8Array[]):NativeEffectBytesRecord[]{
   return inputs.map(input=>{
     const record={bytes:new Uint8Array(70)};
@@ -105,4 +118,25 @@ export function nativeLearnedEffects(classId:number,level:number):NativeEffectRe
     if(effect)result.push(effect);
   }
   return result;
+}
+
+export type NativeLearnedStrategy=NativeEffectRecord&{
+  name:string;
+  definition:NativeEffectBytesRecord;
+};
+
+/** Resolve a class/level strategy list against the native 70-byte definitions. */
+export function nativeLearnedStrategies(
+  classId:number,level:number
+):NativeLearnedStrategy[]{
+  return nativeLearnedEffects(classId,level).flatMap(effect=>{
+    const definition=nativeEffectDefinition(effect.effectId);
+    if(!definition)return [];
+    const runtime=effectRuntime.find(row=>row.effectId===effect.effectId);
+    return [{
+      ...effect,
+      name:runtime?.name??`策略 ${effect.effectId}`,
+      definition
+    }];
+  });
 }

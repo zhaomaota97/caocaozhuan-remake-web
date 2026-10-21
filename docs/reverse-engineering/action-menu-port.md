@@ -25,12 +25,16 @@ The Web action buttons now pass through this command mapping. The attack,
 item and wait handlers consume the native result byte from the action-menu
 state.
 
+`0x45B930` now computes the native `0x30`-pixel cell position, including the
+`0xFF` sentinel fallback. `0x45B9BB` preserves the left/right anchor formula,
+window-height subtraction, viewport clamp, parent client-to-screen conversion
+and final position call. The browser host supplies measured window and viewport
+rectangles only.
+
 ## Remaining boundaries
 
 - Strategy remains disabled by writing `0` to `+0x38` until the effect
   controller, target selection and resource request chain can execute a real
   native strategy action.
-- `0x45B930` cell-position calculation and `0x45B9BB` modal placement remain
-  explicit UI boundaries.
 - Painting and hover color selection behind `0x45BD05` remain browser host
   work.

@@ -1,7 +1,8 @@
 import {describe,expect,it} from 'vitest';
 import {
   nativeCancelActionMenu,nativeCloseActionMenu,nativeDispatchActionMenuCommand,
-  nativeRefreshActionMenuControls,
+  nativePositionActionMenu,nativeRefreshActionMenuControls,
+  nativeSetActionMenuCellPosition,
   nativeUpdateActionMenuControls,type NativeActionMenuFrame
 } from '../../src/native/functions/actionMenu';
 import {
@@ -16,6 +17,12 @@ function frame():NativeActionMenuFrame{
 
 function writeDword(bytes:Uint8Array,offset:number,value:number){
   for(let index=0;index<4;index++)bytes[offset+index]=value>>>(index*8);
+}
+
+function readDword(bytes:Uint8Array,offset:number):number{
+  return (
+    bytes[offset]|(bytes[offset+1]<<8)|(bytes[offset+2]<<16)|(bytes[offset+3]<<24)
+  )>>>0;
 }
 
 describe('native action-menu state and command mapping',()=>{
@@ -93,5 +100,45 @@ describe('native action-menu state and command mapping',()=>{
     nativeCancelActionMenu(state,{endDialog:(dialog,result)=>closed.push([dialog,result])});
     expect(state.bytes[0x28]).toBe(0xff);
     expect(closed).toEqual([[0x87654321,0]]);
+  });
+
+  it('preserves 0x45B930 grid positioning and the 0xFF sentinel',()=>{
+    const menu={bytes:new Uint8Array(0x20)};
+    const view={bytes:new Uint8Array(0x44)};
+    writeDword(view.bytes,0x04,7);
+    writeDword(view.bytes,0x08,9);
+    writeDword(view.bytes,0x3c,0x100);
+    writeDword(view.bytes,0x40,0x200);
+    nativeSetActionMenuCellPosition(menu,4,6,view);
+    expect([readDword(menu.bytes,8),readDword(menu.bytes,0x0c)])
+      .toEqual([0x100+4*0x30-7,0x200+6*0x30-9]);
+    nativeSetActionMenuCellPosition(menu,0xff,6,view);
+    expect([readDword(menu.bytes,8),readDword(menu.bytes,0x0c)]).toEqual([0x30,0x30]);
+  });
+
+  it('preserves both 0x45B9BB placement branches and viewport clamp',()=>{
+    const menu={bytes:new Uint8Array(0x20)};
+    const view={bytes:new Uint8Array(0x44)};
+    writeDword(view.bytes,0x14,400);
+    writeDword(view.bytes,0x18,300);
+    writeDword(menu.bytes,0x08,100);
+    writeDword(menu.bytes,0x0c,100);
+    const calls:string[]=[];
+    nativePositionActionMenu(menu,view,{
+      windowRect:()=>({left:0,top:0,right:80,bottom:60}),
+      parentClientToScreen:(x,y)=>{calls.push(`client:${x}:${y}`);return {x:x+1,y:y+2};},
+      setWindowPosition:(x,y)=>calls.push(`set:${x}:${y}`)
+    });
+    expect(calls).toEqual(['client:164:94','set:165:96']);
+
+    writeDword(menu.bytes,0x08,300);
+    writeDword(menu.bytes,0x0c,290);
+    calls.length=0;
+    nativePositionActionMenu(menu,view,{
+      windowRect:()=>({left:0,top:0,right:80,bottom:60}),
+      parentClientToScreen:(x,y)=>{calls.push(`client:${x}:${y}`);return {x,y};},
+      setWindowPosition:(x,y)=>calls.push(`set:${x}:${y}`)
+    });
+    expect(calls).toEqual(['client:204:240','set:204:240']);
   });
 });

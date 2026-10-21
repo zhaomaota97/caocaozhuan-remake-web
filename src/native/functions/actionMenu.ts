@@ -1,5 +1,9 @@
 import {defineNativeFunction} from '../registry';
-import {nativeDialogSetByte04} from './recordFields';
+import {
+  nativeDialogDword14,nativeDialogDword18,nativeDialogDword3c,
+  nativeDialogDword40,nativeDialogDword04b,nativeDialogDword08b,
+  nativeDialogSetByte04
+} from './recordFields';
 
 export interface NativeActionMenuBytes {
   bytes:Uint8Array;
@@ -19,6 +23,12 @@ export interface NativeActionMenuUpdateDependencies extends NativeActionMenuClos
 
 export interface NativeActionMenuCommandDependencies extends NativeActionMenuCloseDependencies {
   invokeBase(message:number,command:number,third:number):void;
+}
+
+export interface NativeActionMenuPositionDependencies {
+  windowRect(dialog:number):{left:number;top:number;right:number;bottom:number};
+  parentClientToScreen(x:number,y:number):{x:number;y:number};
+  setWindowPosition(x:number,y:number):void;
 }
 
 function readU32(record:NativeActionMenuBytes,offset:number):number{
@@ -52,6 +62,54 @@ export const nativeCloseActionMenu=defineNativeFunction(
   (menu:NativeActionMenuBytes,result:number,dependencies:NativeActionMenuCloseDependencies):void=>{
     nativeDialogSetByte04(menu,result);
     dependencies.endDialog(readU32(menu,0),0);
+  }
+);
+
+/** Original 0x45B930 cell position using the native 0x30-pixel grid. */
+export const nativeSetActionMenuCellPosition=defineNativeFunction(
+  {
+    address:'0x0045B930',
+    name:'FUN_0045b930',
+    evidence:'docs/native-main/pseudocode/0045b930.c'
+  },
+  (menu:NativeActionMenuBytes,x:number,y:number,view:NativeActionMenuBytes):void=>{
+    if((x&255)===0xff){
+      writeU32(menu,8,0x30);
+      writeU32(menu,0x0c,0x30);
+      return;
+    }
+    const gridX=(
+      nativeDialogDword3c(view)+((x&255)*0x30)-nativeDialogDword04b(view)
+    )>>>0;
+    const gridY=(
+      nativeDialogDword40(view)+((y&255)*0x30)-nativeDialogDword08b(view)
+    )>>>0;
+    writeU32(menu,8,gridX);
+    writeU32(menu,0x0c,gridY);
+  }
+);
+
+/** Original 0x45B9BB action-dialog screen placement and viewport clamp. */
+export const nativePositionActionMenu=defineNativeFunction(
+  {
+    address:'0x0045B9BB',
+    name:'FUN_0045b9bb',
+    evidence:'docs/native-main/pseudocode/0045b9bb.c'
+  },
+  (
+    menu:NativeActionMenuBytes,view:NativeActionMenuBytes,
+    dependencies:NativeActionMenuPositionDependencies
+  ):void=>{
+    const rect=dependencies.windowRect(readU32(menu,0));
+    const width=rect.right-rect.left,height=rect.bottom-rect.top;
+    let x=readU32(menu,8)|0,y=readU32(menu,0x0c)|0;
+    if(x<Math.trunc(nativeDialogDword14(view)/2))x=(x+0x40)|0;
+    else x=(x-((rect.right+0x10)-rect.left))|0;
+    y=(y-Math.trunc((height-0x30)/2))|0;
+    if(nativeDialogDword18(view)<(y+height))y=nativeDialogDword18(view)-height;
+    if(y<0)y=0;
+    const screen=dependencies.parentClientToScreen(x,y);
+    dependencies.setWindowPosition(screen.x,screen.y);
   }
 );
 

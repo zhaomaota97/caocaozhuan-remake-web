@@ -87,6 +87,9 @@ import {
   createNativeEffectTable,loadNativeEffectTableFromSave,
   NATIVE_EFFECT_RESOURCE_DEFINITIONS,writeNativeEffectTableToSave
 } from '../native/functions/effectDispatch';
+import {
+  nativeLearnedStrategies,type NativeLearnedStrategy
+} from '../native/functions/effectTable';
 import {nativeEexConfigCompareHandler} from '../native/script/eexAdvancedHandlers';
 import {nativeEexCharacterStateCommand} from '../native/script/characterCommands';
 import {nativeClampAdd,nativeClampDifference} from '../native/script/scenarioConfigCommand';
@@ -265,6 +268,12 @@ export class S00Session {
         value:item.baseValue,stock
       }];
     });
+  }
+
+  availableStrategies():NativeLearnedStrategy[]{
+    const selected=this.selected;
+    if(!selected)return [];
+    return nativeLearnedStrategies(selected.classId,selected.nativeLevel);
   }
 
   beginItemSelection(itemId:number):boolean{

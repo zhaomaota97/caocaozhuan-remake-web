@@ -90,6 +90,12 @@ Machine-code inspection of `0x4256BB..0x4256C9` confirms that the value
 returned by `0x4217FF` is stored at state `+0x4B0`; this is not a decompiler
 artifact.
 
+The complete 70-byte effect definitions from `DATA.E5` entry 5 are now present
+in `data/rules/native-effect-table.json`. `nativeEffectDefinition` restores the
+original bytes for controller inputs, and `nativeLearnedStrategies` resolves
+the native class/level order into named definitions. For the first class at
+level 1 this resolves effect `10` (`旋风`) with its captured definition.
+
 ## Explicit remaining boundaries
 
 - `0x435D06` uses the recovered `DAT_0048DF68` ordered offset table. Modes
