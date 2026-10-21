@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 935,
+  "portedCount": 940,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -4573,9 +4573,34 @@
       "name": "FUN_0047c638"
     },
     {
+      "address": "0x0047d107",
+      "file": "src/native/functions/windowMessages.ts",
+      "name": "FUN_0047d107"
+    },
+    {
       "address": "0x0047eb97",
       "file": "src/native/functions/clock.ts",
       "name": "FUN_0047eb97"
+    },
+    {
+      "address": "0x0047ef5f",
+      "file": "src/native/functions/windowMessages.ts",
+      "name": "FUN_0047ef5f"
+    },
+    {
+      "address": "0x0047f210",
+      "file": "src/native/functions/windowMessages.ts",
+      "name": "FUN_0047f210"
+    },
+    {
+      "address": "0x0047f220",
+      "file": "src/native/functions/windowMessages.ts",
+      "name": "FUN_0047f220"
+    },
+    {
+      "address": "0x0047f24b",
+      "file": "src/native/functions/windowMessages.ts",
+      "name": "FUN_0047f24b"
     },
     {
       "address": "0x0047f677",

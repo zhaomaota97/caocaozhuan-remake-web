@@ -43,6 +43,7 @@ import './functions/terrain';
 import './functions/thunks';
 import './functions/unitInfo';
 import './functions/weather';
+import './functions/windowMessages';
 import './save/battleSave';
 import './save/characterTable';
 import './save/dialog';
