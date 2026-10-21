@@ -519,7 +519,7 @@ renderer.setNativeHud(
   requestedStory===undefined?'原生场景 + 函数级运行时':'原生剧情画面 + 函数级运行时'
 );
 
-const showUnitInfo=(unit:S00UnitView)=>{
+const showUnitInfo=(unit:S00UnitView,preserveTab=false)=>{
   const characterAddress=0x004a1b68+unit.unitId*0x48;
   const characterOffset=characterAddress-state.memory.base;
   const commonOffset=0x004b0770-state.memory.base;
@@ -560,6 +560,12 @@ const showUnitInfo=(unit:S00UnitView)=>{
       `${slot.slot}:${slot.itemId}(${slot.byte1},${slot.byte2})`
     ).join('  ')]
   ];
+  const unitInfoUnits=state.units
+    .filter(candidate=>candidate.side!=='enemy'&&!candidate.hidden)
+    .sort((first,second)=>first.slot-second.slot);
+  const unitInfoIndex=unitInfoUnits.findIndex(candidate=>candidate.slot===unit.slot);
+  const previous=unitInfoIndex>0?unitInfoUnits[unitInfoIndex-1]:undefined;
+  const next=unitInfoIndex>=0?unitInfoUnits[unitInfoIndex+1]:undefined;
   renderer.showNativeUnitInfo({
     name:snapshot.name||unit.name,className:snapshot.className,
     level:snapshot.level,experience:snapshot.experience,
@@ -576,8 +582,20 @@ const showUnitInfo=(unit:S00UnitView)=>{
     strategies:(session?.availableStrategies()??[]).map(strategy=>({
       name:strategy.name,cost:strategy.cost,
       supported:Boolean(session?.strategyEffectSupported(strategy.effectId))
-    }))
-  });
+    })),
+    canPrevious:Boolean(previous),
+    canNext:Boolean(next),
+    onPrevious:()=>{
+      if(previous)showUnitInfo(previous,true);
+    },
+    onNext:()=>{
+      if(next)showUnitInfo(next,true);
+    },
+    onClose:()=>{
+      unitInfoDialog.hidden=true;
+      renderer.hideNativeUnitInfo();
+    }
+  },preserveTab);
   unitInfoFields.replaceChildren(...rows.flatMap(([label,value])=>{
     const term=document.createElement('dt');
     const description=document.createElement('dd');

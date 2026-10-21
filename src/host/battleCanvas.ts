@@ -195,6 +195,11 @@ interface NativeUnitInfoView {
   y:number;
   equipment:Array<{name:string;level:number}>;
   strategies:Array<{name:string;cost:number;supported:boolean}>;
+  canPrevious:boolean;
+  canNext:boolean;
+  onPrevious():unknown;
+  onNext():unknown;
+  onClose():unknown;
 }
 
 interface NativeSaveDialogRow {
@@ -626,9 +631,9 @@ export class BattleCanvas {
     return {width,height,rowCount:this.itemMenuRows.length};
   }
 
-  showNativeUnitInfo(view:NativeUnitInfoView){
+  showNativeUnitInfo(view:NativeUnitInfoView,preserveTab=false){
     this.unitInfoView=view;
-    this.unitInfoTab=0;
+    if(!preserveTab)this.unitInfoTab=0;
     this.draw();
   }
 
@@ -643,7 +648,10 @@ export class BattleCanvas {
     const [width,height]=this.unitInfoTemplate.nativeWindowPixels??[390,435];
     return {
       width,height,tab:this.unitInfoTab,
-      pageResourceId:[178,179,200,205,284][this.unitInfoTab]
+      pageResourceId:[178,179,200,205,284][this.unitInfoTab],
+      unitId:this.unitInfoView.unitId,
+      canPrevious:this.unitInfoView.canPrevious,
+      canNext:this.unitInfoView.canNext
     };
   }
 
@@ -1875,7 +1883,8 @@ export class BattleCanvas {
       const label=controls.get(id)?.text;
       this.drawNativeDialogButton(
         borderX+rect[0],borderY+rect[1],rect[2],rect[3],
-        typeof label==='string'?label:'',true
+        typeof label==='string'?label:'',
+        id===1027?view.canPrevious:id===1028?view.canNext:true
       );
     }
     c.restore();
@@ -2846,6 +2855,30 @@ export class BattleCanvas {
       const originY=Math.trunc((VIEW_H-windowHeight)/2);
       const borderX=Math.trunc((windowWidth-clientWidth)/2);
       const borderY=Math.trunc((windowHeight-clientHeight)/2);
+      const clientX=pixelX-originX-borderX;
+      const clientY=pixelY-originY-borderY;
+      const controls=new Map(
+        this.unitInfoTemplate.controls.map(control=>[control.id,control])
+      );
+      const inside=(id:number)=>{
+        const r=controls.get(id)?.nativeRectPixels;
+        return Boolean(
+          r&&clientX>=r[0]&&clientX<r[0]+r[2]
+          &&clientY>=r[1]&&clientY<r[1]+r[3]
+        );
+      };
+      if(inside(1027)){
+        if(this.unitInfoView.canPrevious)this.unitInfoView.onPrevious();
+        return;
+      }
+      if(inside(1028)){
+        if(this.unitInfoView.canNext)this.unitInfoView.onNext();
+        return;
+      }
+      if(inside(2)){
+        this.unitInfoView.onClose();
+        return;
+      }
       const tabX=originX+borderX+166;
       const tabY=originY+borderY+6;
       if(pixelY>=tabY&&pixelY<tabY+24&&pixelX>=tabX&&pixelX<tabX+200){

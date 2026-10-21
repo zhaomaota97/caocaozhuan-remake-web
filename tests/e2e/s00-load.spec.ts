@@ -644,6 +644,18 @@ test('S01 opens the native-derived unit information dialog',async({page})=>{
   await expect.poll(()=>page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeUnitInfoBounds().pageResourceId
   )).toBe(284);
+  const beforeNext=await page.evaluate(
+    ()=>(window as any).nativePort.renderer.nativeUnitInfoBounds()
+  );
+  expect(beforeNext.canNext).toBe(true);
+  const nextUnit=canvasPoint(285+9+88+40,102+23+354+12);
+  await page.mouse.click(nextUnit.x,nextUnit.y);
+  await expect.poll(()=>page.evaluate(
+    ()=>(window as any).nativePort.renderer.nativeUnitInfoBounds().unitId
+  )).not.toBe(beforeNext.unitId);
+  expect(await page.evaluate(
+    ()=>(window as any).nativePort.renderer.nativeUnitInfoBounds()
+  )).toMatchObject({tab:4,pageResourceId:284});
   await page.locator('#unit-info-dialog button').click();
   await expect(page.locator('#unit-info-dialog')).toBeHidden();
   expect(errors).toEqual([]);

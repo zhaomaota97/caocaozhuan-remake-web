@@ -99,6 +99,10 @@ legend interactions remain separate UI-controller work.
   tab clicks now select the corresponding child template. Some dynamic
   grade/effect/history fields still depend on controllers beyond the current
   unit-info view model.
+- Unit-information `0x403`, `0x404` and `1/2` controls now use the native
+  `80x24` / `90x24` button rectangles. Previous/next clamp at the friendly-unit
+  list boundaries and preserve the selected child-dialog page while refreshing
+  the record; confirm closes the surface.
 - Save/load dialogs use resources `337` and `338` with the native
   `474x261` client, `458x191` list and `100x26` cancel button. The row labels
   still come from browser persistence rather than decoded native save headers.
