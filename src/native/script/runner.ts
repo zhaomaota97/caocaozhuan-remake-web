@@ -32,6 +32,11 @@ import {
   type NativeBattleActorIdentity
 } from './additionalHandlers';
 import {nativeEexLevelGrowthTarget} from './levelGrowthCommand';
+import {
+  nativeEexActorSelectionHandler,nativeEexFlagHandler,nativeEexMusicHandler,
+  nativeEexScriptModeHandler,nativeEexSoundHandler,nativeEexTerrainHandler,
+  nativeEexWaitHandler
+} from './eexCommandHandlers';
 
 export interface EexEventHost {
   evaluate(condition:EexCommand):boolean;
@@ -74,6 +79,7 @@ export interface EexEventHost {
   clearBattleFlag10?():void;
   setScriptMode?(value:number):void;
   applyLevelGrowthCommand?(unitId:number,levels:number):boolean;
+  selectActor?(unitId:number):void;
   duelCommand?(command:NativeDuelCommand):Promise<void>;
   actorAction(actorId:number,action:number,waitBefore:boolean,waitAfter:boolean):Promise<void>;
   flashActor(unitId:number):Promise<void>;
@@ -192,14 +198,18 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
         break;
       }
       case 2:break;
-      case 8:
-        if(host.setRenderMode)host.setRenderMode(Number(command.parameters[0]?.value??0)&0xffff);
-        else unsupported.push(command.opcode);
+      case 8:{
+        const result=nativeEexScriptModeHandler(Number(command.parameters[0]?.value??0));
+        if(result.mode!==undefined)host.setScriptMode?.(result.mode);
         break;
+      }
       case 11:{
-        const flag=Number(command.parameters[0]?.value??0);
-        const value=Number(command.parameters[1]?.value??0);
-        host.setScriptFlag(flag,value===0?0:1);
+        const result=nativeEexFlagHandler(
+          Number(command.parameters[0]?.value??0),Number(command.parameters[1]?.value??0)
+        );
+        if(result.index!==undefined&&result.value!==undefined){
+          host.setScriptFlag(result.index,result.value);
+        }
         break;
       }
       case 12:return {unsupported,completed:true,status:nativeEexControlEightHandler()};
@@ -237,7 +247,11 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
         if(result.text)await host.showMessage(decodeEexText(result.text));
         break;
       }
-      case 9:await host.wait(Number(command.parameters[0]?.value??0));break;
+      case 9:{
+        const result=nativeEexWaitHandler(Number(command.parameters[0]?.value??0));
+        if(result.ticks!==undefined)await host.wait(result.ticks);
+        break;
+      }
       case 16:await host.beginBattleTransition();break;
       case 17:{
         const result=nativeEexModeNineHandler(Number(command.parameters[0]?.value??0));
@@ -308,20 +322,34 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
         if(!host.applyScenarioCommand?.(values))unsupported.push(command.opcode);
         break;
       }
-      case 33:await host.setTerrain(
-        Number(command.parameters[0]?.value),Number(command.parameters[1]?.value),
-        Number(command.parameters[2]?.value),Number(command.parameters[3]?.value),
-        Number(command.parameters[4]?.value)
-      );break;
-      case 35:{
-        if(!host.playScriptSound)unsupported.push(command.opcode);
-        else host.playScriptSound(
-          Number(command.parameters[0]?.value??0),
-          Number(command.parameters[1]?.value??0)
+      case 33:{
+        const result=nativeEexTerrainHandler(
+          command.parameters.map(parameter=>Number(parameter.value))
+        );
+        if(result.command)await host.setTerrain(
+          result.command.x,result.command.y,result.command.variant,
+          result.command.modeA,result.command.modeB
         );
         break;
       }
-      case 36:await host.setMusic(Number(command.parameters[0]?.value??0));break;
+      case 35:{
+        const result=nativeEexSoundHandler(
+          Number(command.parameters[0]?.value??0),Number(command.parameters[1]?.value??0)
+        );
+        if(result.id===undefined||result.mode===undefined)unsupported.push(command.opcode);
+        else host.playScriptSound?.(result.id,result.mode);
+        break;
+      }
+      case 36:{
+        const result=nativeEexMusicHandler(Number(command.parameters[0]?.value??0));
+        if(result.track!==undefined)await host.setMusic(result.track);
+        break;
+      }
+      case 43:{
+        const result=nativeEexActorSelectionHandler(Number(command.parameters[0]?.value??0));
+        if(result.unitId!==undefined)host.selectActor?.(result.unitId);
+        break;
+      }
       case 49:{
         const action=nativeEexActorEffectHandler(
           Number(command.parameters[0]?.value),Number(command.parameters[1]?.value),

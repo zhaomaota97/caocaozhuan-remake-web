@@ -1,0 +1,34 @@
+import {describe,expect,it} from 'vitest';
+import {
+  nativeEexActorSelectionHandler,nativeEexFlagHandler,nativeEexMusicHandler,
+  nativeEexScriptModeHandler,nativeEexSoundHandler,nativeEexTerrainHandler,
+  nativeEexWaitHandler
+} from '../../src/native/script/eexCommandHandlers';
+
+describe('native discrete EEX command handlers',()=>{
+  it('preserves wait, flags and script mode reads',()=>{
+    expect(nativeEexWaitHandler(12)).toEqual({status:1,ticks:12});
+    expect(nativeEexWaitHandler(0x80000000)).toEqual({status:5});
+    expect(nativeEexFlagHandler(7,1)).toEqual({status:1,index:7,value:1});
+    expect(nativeEexFlagHandler(7,0)).toEqual({status:1,index:7,value:0});
+    expect(nativeEexFlagHandler(0x80000000,1)).toEqual({status:5});
+    expect(nativeEexScriptModeHandler(3)).toEqual({status:1,mode:3});
+    expect(nativeEexScriptModeHandler(0x8000)).toEqual({status:5});
+  });
+
+  it('preserves terrain, sound, music and actor selection semantics',()=>{
+    expect(nativeEexTerrainHandler([4,3,1,0xffff,9])).toEqual({
+      status:1,
+      command:{x:4,y:3,variant:1,modeA:0,modeB:9}
+    });
+    expect(nativeEexTerrainHandler([4,3,0x8000,0,0])).toEqual({status:5});
+    expect(nativeEexSoundHandler(9,1)).toEqual({status:1,id:9,mode:1});
+    expect(nativeEexSoundHandler(0x8000,1)).toEqual({status:5});
+    expect(nativeEexMusicHandler(255)).toEqual({status:1,track:0});
+    expect(nativeEexMusicHandler(20)).toEqual({status:1,track:22});
+    expect(nativeEexMusicHandler(0x8000)).toEqual({status:5});
+    expect(nativeEexActorSelectionHandler(32)).toEqual({status:1,unitId:32});
+    expect(nativeEexActorSelectionHandler(0x200)).toEqual({status:0});
+    expect(nativeEexActorSelectionHandler(0x8000)).toEqual({status:5});
+  });
+});

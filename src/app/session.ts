@@ -704,6 +704,14 @@ export class S00Session {
         this.renderer.refresh();
         this.onChange();
       },
+      selectActor:(unitId)=>{
+        const unit=this.unitByUnitId(unitId);
+        if(!unit)return;
+        this.selected=unit;
+        this.reach=unit.side==='player'?this.costsFor(unit):undefined;
+        this.renderer.setSelection(unit,this.reach);
+        this.onChange();
+      },
       flushPresentation:()=>this.renderer.refresh(),
       setMenuCursor:(x,y)=>{this.menuCursor={x,y};this.onChange();},
       cleanupDefeatedActors:()=>{

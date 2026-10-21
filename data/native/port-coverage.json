@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 307,
+  "portedCount": 314,
   "entries": [
     {
       "address": "0x0040379b",
@@ -373,6 +373,11 @@
       "name": "FUN_00413ef1"
     },
     {
+      "address": "0x00413efb",
+      "file": "src/native/script/eexCommandHandlers.ts",
+      "name": "FUN_00413efb"
+    },
+    {
       "address": "0x0041405b",
       "file": "src/native/script/handlers.ts",
       "name": "FUN_0041405b"
@@ -381,6 +386,16 @@
       "address": "0x00414257",
       "file": "src/native/script/additionalHandlers.ts",
       "name": "FUN_00414257"
+    },
+    {
+      "address": "0x004142b2",
+      "file": "src/native/script/eexCommandHandlers.ts",
+      "name": "FUN_004142b2"
+    },
+    {
+      "address": "0x0041431e",
+      "file": "src/native/script/eexCommandHandlers.ts",
+      "name": "FUN_0041431e"
     },
     {
       "address": "0x004143a4",
@@ -438,6 +453,16 @@
       "name": "FUN_00415795"
     },
     {
+      "address": "0x004157b4",
+      "file": "src/native/script/eexCommandHandlers.ts",
+      "name": "FUN_004157b4"
+    },
+    {
+      "address": "0x0041581c",
+      "file": "src/native/script/eexCommandHandlers.ts",
+      "name": "FUN_0041581c"
+    },
+    {
       "address": "0x00415890",
       "file": "src/native/script/handlers.ts",
       "name": "FUN_00415890"
@@ -456,6 +481,11 @@
       "address": "0x00415ad7",
       "file": "src/native/script/eexExtendedHandlers.ts",
       "name": "FUN_00415ad7"
+    },
+    {
+      "address": "0x00415b0f",
+      "file": "src/native/script/eexCommandHandlers.ts",
+      "name": "FUN_00415b0f"
     },
     {
       "address": "0x00415c46",
@@ -506,6 +536,11 @@
       "address": "0x00417068",
       "file": "src/native/script/turnLimitCommand.ts",
       "name": "FUN_00417068"
+    },
+    {
+      "address": "0x004172bb",
+      "file": "src/native/script/eexCommandHandlers.ts",
+      "name": "FUN_004172bb"
     },
     {
       "address": "0x00417535",
