@@ -1,0 +1,153 @@
+import {defineNativeFunction} from '../registry';
+
+export interface NativeLeafRecord {bytes:Uint8Array;}
+
+function write8(record:NativeLeafRecord,offset:number,value:number):void{
+  if(offset>=record.bytes.length)throw new RangeError('Native leaf record is truncated');
+  record.bytes[offset]=value&255;
+}
+
+function read8(record:NativeLeafRecord,offset:number):number{
+  const value=record.bytes[offset];
+  if(value===undefined)throw new RangeError('Native leaf record is truncated');
+  return value;
+}
+
+function write16(record:NativeLeafRecord,offset:number,value:number):void{
+  write8(record,offset,value);
+  write8(record,offset+1,value>>>8);
+}
+
+function write32(record:NativeLeafRecord,offset:number,value:number):void{
+  for(let index=0;index<4;index++)write8(record,offset+index,value>>>(index*8));
+}
+
+/** Original 0x40B8C0 clear the first dword. */
+export const nativeClearRecordDword00=defineNativeFunction(
+  {address:'0x0040B8C0',name:'FUN_0040b8c0',evidence:'docs/native-main/pseudocode/0040b8c0.c'},
+  (record:NativeLeafRecord):NativeLeafRecord=>{
+    write32(record,0,0);
+    return record;
+  }
+);
+
+/** Original 0x40BE60 character-record pointer by unit id. */
+export const nativeCharacterRecordPointer=defineNativeFunction(
+  {address:'0x0040BE60',name:'FUN_0040be60',evidence:'docs/native-main/pseudocode/0040be60.c'},
+  (unitId:number):number=>(unitId>>>0)<0x200?0x004a1b68+(unitId>>>0)*0x48:0
+);
+
+/** Original 0x40EDAB write dword value 0x9F at +0x10. */
+export const nativeSetRecordDword10_9f=defineNativeFunction(
+  {address:'0x0040EDAB',name:'FUN_0040edab',evidence:'docs/native-main/pseudocode/0040edab.c'},
+  (record:NativeLeafRecord):void=>write32(record,0x10,0x9f)
+);
+
+/** Original 0x42A970 clear the first word and return the record. */
+export const nativeClearRecordWord00=defineNativeFunction(
+  {address:'0x0042A970',name:'FUN_0042a970',evidence:'docs/native-main/pseudocode/0042a970.c'},
+  (record:NativeLeafRecord):NativeLeafRecord=>{
+    write16(record,0,0);
+    return record;
+  }
+);
+
+/** Original 0x42AAB0 set the first word to FFFF and return the record. */
+export const nativeSetRecordWord00Ffff=defineNativeFunction(
+  {address:'0x0042AAB0',name:'FUN_0042aab0',evidence:'docs/native-main/pseudocode/0042aab0.c'},
+  (record:NativeLeafRecord):NativeLeafRecord=>{
+    write16(record,0,0xffff);
+    return record;
+  }
+);
+
+/** Original 0x42B4F0 clear the first byte and return the record. */
+export const nativeClearRecordByte00=defineNativeFunction(
+  {address:'0x0042B4F0',name:'FUN_0042b4f0',evidence:'docs/native-main/pseudocode/0042b4f0.c'},
+  (record:NativeLeafRecord):NativeLeafRecord=>{
+    write8(record,0,0);
+    return record;
+  }
+);
+
+/** Original 0x455D93 write dword at +0. */
+export const nativeSetRecordDword00_455d93=defineNativeFunction(
+  {address:'0x00455D93',name:'FUN_00455d93',evidence:'docs/native-main/pseudocode/00455d93.c'},
+  (record:NativeLeafRecord,value:number):void=>write32(record,0,value)
+);
+
+/** Original 0x45F650 write dword at +0. */
+export const nativeSetRecordDword00_45f650=defineNativeFunction(
+  {address:'0x0045F650',name:'FUN_0045f650',evidence:'docs/native-main/pseudocode/0045f650.c'},
+  (record:NativeLeafRecord,value:number):void=>write32(record,0,value)
+);
+
+export const nativeSetRecordDword0c=defineNativeFunction(
+  {address:'0x00472880',name:'FUN_00472880',evidence:'docs/native-main/pseudocode/00472880.c'},
+  (record:NativeLeafRecord,value:number):void=>write32(record,0x0c,value)
+);
+
+export const nativeSetRecordDword10=defineNativeFunction(
+  {address:'0x004728A0',name:'FUN_004728a0',evidence:'docs/native-main/pseudocode/004728a0.c'},
+  (record:NativeLeafRecord,value:number):void=>write32(record,0x10,value)
+);
+
+export const nativeSetRecordDword50=defineNativeFunction(
+  {address:'0x00472A30',name:'FUN_00472a30',evidence:'docs/native-main/pseudocode/00472a30.c'},
+  (record:NativeLeafRecord,value:number):void=>write32(record,0x50,value)
+);
+
+export const nativeTripleRecordByte13=defineNativeFunction(
+  {address:'0x00472BD0',name:'FUN_00472bd0',evidence:'docs/native-main/pseudocode/00472bd0.c'},
+  (record:NativeLeafRecord,index:number):number=>read8(record,(index&255)*3+0x13)
+);
+
+export const nativeTripleRecordByte14=defineNativeFunction(
+  {address:'0x00472BF0',name:'FUN_00472bf0',evidence:'docs/native-main/pseudocode/00472bf0.c'},
+  (record:NativeLeafRecord,index:number):number=>read8(record,(index&255)*3+0x14)
+);
+
+export const nativeTripleRecordByte15=defineNativeFunction(
+  {address:'0x00472C10',name:'FUN_00472c10',evidence:'docs/native-main/pseudocode/00472c10.c'},
+  (record:NativeLeafRecord,index:number):number=>read8(record,(index&255)*3+0x15)
+);
+
+export const nativeSetRecordDword24=defineNativeFunction(
+  {address:'0x00472FD0',name:'FUN_00472fd0',evidence:'docs/native-main/pseudocode/00472fd0.c'},
+  (record:NativeLeafRecord,value:number):void=>write32(record,0x24,value)
+);
+
+export const nativeSetRecordDword08=defineNativeFunction(
+  {address:'0x004730F0',name:'FUN_004730f0',evidence:'docs/native-main/pseudocode/004730f0.c'},
+  (record:NativeLeafRecord,value:number):void=>write32(record,8,value)
+);
+
+export const nativeSetRecordDword18=defineNativeFunction(
+  {address:'0x0047C567',name:'FUN_0047c567',evidence:'docs/native-main/pseudocode/0047c567.c'},
+  (record:NativeLeafRecord,value:number):void=>write32(record,0x18,value)
+);
+
+export const nativeSetRecordDword1c=defineNativeFunction(
+  {address:'0x0047C57D',name:'FUN_0047c57d',evidence:'docs/native-main/pseudocode/0047c57d.c'},
+  (record:NativeLeafRecord,value:number):void=>write32(record,0x1c,value)
+);
+
+export const nativeSetRecordDword20=defineNativeFunction(
+  {address:'0x0047C593',name:'FUN_0047c593',evidence:'docs/native-main/pseudocode/0047c593.c'},
+  (record:NativeLeafRecord,value:number):void=>write32(record,0x20,value)
+);
+
+/** Original 0x47FA78 mirror one dword into the first two dwords. */
+export const nativeMirrorRecordDwords=defineNativeFunction(
+  {address:'0x0047FA78',name:'FUN_0047fa78',evidence:'docs/native-main/pseudocode/0047fa78.c'},
+  (record:NativeLeafRecord,value:number):void=>{
+    write32(record,0,value);
+    write32(record,4,value);
+  }
+);
+
+/** Original 0x47FC3C native multibyte lead-byte predicate. */
+export const nativeTextByteNeedsSecond=defineNativeFunction(
+  {address:'0x0047FC3C',name:'FUN_0047fc3c',evidence:'docs/native-main/pseudocode/0047fc3c.c'},
+  (value:number):0|1=>(value>>>0)>=0x80&&(value>>>0)<=0xfe?1:0
+);

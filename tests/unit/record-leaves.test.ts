@@ -1,0 +1,71 @@
+import {describe,expect,it} from 'vitest';
+import {
+  nativeCharacterRecordPointer,nativeClearRecordByte00,
+  nativeClearRecordDword00,nativeClearRecordWord00,nativeMirrorRecordDwords,
+  nativeSetRecordDword00_455d93,nativeSetRecordDword00_45f650,
+  nativeSetRecordDword08,nativeSetRecordDword0c,nativeSetRecordDword10,
+  nativeSetRecordDword10_9f,nativeSetRecordDword18,nativeSetRecordDword1c,
+  nativeSetRecordDword20,nativeSetRecordDword24,nativeSetRecordDword50,
+  nativeSetRecordWord00Ffff,nativeTextByteNeedsSecond,
+  nativeTripleRecordByte13,nativeTripleRecordByte14,nativeTripleRecordByte15
+} from '../../src/native/functions/recordLeaves';
+
+function dword(record:{bytes:Uint8Array},offset:number):number{
+  return (
+    record.bytes[offset]|(record.bytes[offset+1]<<8)
+    |(record.bytes[offset+2]<<16)|(record.bytes[offset+3]<<24)
+  )>>>0;
+}
+
+describe('zero-callee native record leaves',()=>{
+  it('preserves pointer and record clearing returns',()=>{
+    expect(nativeCharacterRecordPointer(0)).toBe(0x004a1b68);
+    expect(nativeCharacterRecordPointer(0x1ff)).toBe(0x004a1b68+0x1ff*0x48);
+    expect(nativeCharacterRecordPointer(0x200)).toBe(0);
+    const record={bytes:new Uint8Array(0x60).fill(0xaa)};
+    expect(nativeClearRecordDword00(record)).toBe(record);
+    expect(dword(record,0)).toBe(0);
+    expect(nativeClearRecordWord00(record)).toBe(record);
+    expect(record.bytes[0]|(record.bytes[1]<<8)).toBe(0);
+    expect(nativeSetRecordWord00Ffff(record)).toBe(record);
+    expect(record.bytes[0]|(record.bytes[1]<<8)).toBe(0xffff);
+    expect(nativeClearRecordByte00(record)).toBe(record);
+    expect(record.bytes[0]).toBe(0);
+  });
+
+  it('writes every fixed native dword offset',()=>{
+    const record={bytes:new Uint8Array(0x60)};
+    nativeSetRecordDword10_9f(record);
+    expect(dword(record,0x10)).toBe(0x9f);
+    nativeSetRecordDword00_455d93(record,0x11223344);
+    nativeSetRecordDword00_45f650(record,0x55667788);
+    expect(dword(record,0)).toBe(0x55667788);
+    nativeSetRecordDword0c(record,0x0c);
+    nativeSetRecordDword10(record,0x10);
+    nativeSetRecordDword50(record,0x50);
+    nativeSetRecordDword24(record,0x24);
+    nativeSetRecordDword08(record,8);
+    nativeSetRecordDword18(record,0x18);
+    nativeSetRecordDword1c(record,0x1c);
+    nativeSetRecordDword20(record,0x20);
+    expect([
+      dword(record,8),dword(record,0x0c),dword(record,0x10),dword(record,0x18),
+      dword(record,0x1c),dword(record,0x20),dword(record,0x24),dword(record,0x50)
+    ]).toEqual([8,0x0c,0x10,0x18,0x1c,0x20,0x24,0x50]);
+    nativeMirrorRecordDwords(record,0x12345678);
+    expect([dword(record,0),dword(record,4)]).toEqual([0x12345678,0x12345678]);
+  });
+
+  it('reads the three-byte indexed records and text-byte class',()=>{
+    const record={bytes:new Uint8Array(0x1b)};
+    record.bytes[0x13]=1;record.bytes[0x14]=2;record.bytes[0x15]=3;
+    record.bytes[0x16]=4;record.bytes[0x17]=5;record.bytes[0x18]=6;
+    expect([
+      nativeTripleRecordByte13(record,0),nativeTripleRecordByte14(record,0),
+      nativeTripleRecordByte15(record,0),nativeTripleRecordByte13(record,1),
+      nativeTripleRecordByte14(record,1),nativeTripleRecordByte15(record,1)
+    ]).toEqual([1,2,3,4,5,6]);
+    expect([0x7f,0x80,0xfe,0xff].map(nativeTextByteNeedsSecond))
+      .toEqual([0,1,1,0]);
+  });
+});

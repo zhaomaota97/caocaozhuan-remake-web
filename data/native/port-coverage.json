@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 721,
+  "portedCount": 742,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -393,6 +393,11 @@
       "name": "FUN_0040b8b0"
     },
     {
+      "address": "0x0040b8c0",
+      "file": "src/native/functions/recordLeaves.ts",
+      "name": "FUN_0040b8c0"
+    },
+    {
       "address": "0x0040b922",
       "file": "src/native/functions/accessors.ts",
       "name": "FUN_0040b922"
@@ -411,6 +416,11 @@
       "address": "0x0040be40",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_0040be40"
+    },
+    {
+      "address": "0x0040be60",
+      "file": "src/native/functions/recordLeaves.ts",
+      "name": "FUN_0040be60"
     },
     {
       "address": "0x0040be7d",
@@ -661,6 +671,11 @@
       "address": "0x0040ed8c",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0040ed8c"
+    },
+    {
+      "address": "0x0040edab",
+      "file": "src/native/functions/recordLeaves.ts",
+      "name": "FUN_0040edab"
     },
     {
       "address": "0x0040fac0",
@@ -1933,6 +1948,11 @@
       "name": "FUN_0042a950"
     },
     {
+      "address": "0x0042a970",
+      "file": "src/native/functions/recordLeaves.ts",
+      "name": "FUN_0042a970"
+    },
+    {
       "address": "0x0042a990",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_0042a990"
@@ -1956,6 +1976,11 @@
       "address": "0x0042aa60",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_0042aa60"
+    },
+    {
+      "address": "0x0042aab0",
+      "file": "src/native/functions/recordLeaves.ts",
+      "name": "FUN_0042aab0"
     },
     {
       "address": "0x0042aad0",
@@ -2236,6 +2261,11 @@
       "address": "0x0042b4d0",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0042b4d0"
+    },
+    {
+      "address": "0x0042b4f0",
+      "file": "src/native/functions/recordLeaves.ts",
+      "name": "FUN_0042b4f0"
     },
     {
       "address": "0x0042b510",
@@ -3013,6 +3043,11 @@
       "name": "FUN_00455d83"
     },
     {
+      "address": "0x00455d93",
+      "file": "src/native/functions/recordLeaves.ts",
+      "name": "FUN_00455d93"
+    },
+    {
       "address": "0x00455da8",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_00455da8"
@@ -3288,6 +3323,11 @@
       "name": "FUN_0045e68b"
     },
     {
+      "address": "0x0045f650",
+      "file": "src/native/functions/recordLeaves.ts",
+      "name": "FUN_0045f650"
+    },
+    {
       "address": "0x0045f670",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0045f670"
@@ -3393,6 +3433,36 @@
       "name": "FUN_00472870"
     },
     {
+      "address": "0x00472880",
+      "file": "src/native/functions/recordLeaves.ts",
+      "name": "FUN_00472880"
+    },
+    {
+      "address": "0x004728a0",
+      "file": "src/native/functions/recordLeaves.ts",
+      "name": "FUN_004728a0"
+    },
+    {
+      "address": "0x00472a30",
+      "file": "src/native/functions/recordLeaves.ts",
+      "name": "FUN_00472a30"
+    },
+    {
+      "address": "0x00472bd0",
+      "file": "src/native/functions/recordLeaves.ts",
+      "name": "FUN_00472bd0"
+    },
+    {
+      "address": "0x00472bf0",
+      "file": "src/native/functions/recordLeaves.ts",
+      "name": "FUN_00472bf0"
+    },
+    {
+      "address": "0x00472c10",
+      "file": "src/native/functions/recordLeaves.ts",
+      "name": "FUN_00472c10"
+    },
+    {
       "address": "0x00472c30",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_00472c30"
@@ -3421,6 +3491,16 @@
       "address": "0x00472f30",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_00472f30"
+    },
+    {
+      "address": "0x00472fd0",
+      "file": "src/native/functions/recordLeaves.ts",
+      "name": "FUN_00472fd0"
+    },
+    {
+      "address": "0x004730f0",
+      "file": "src/native/functions/recordLeaves.ts",
+      "name": "FUN_004730f0"
     },
     {
       "address": "0x00473140",
@@ -3563,6 +3643,21 @@
       "name": "FUN_0047c556"
     },
     {
+      "address": "0x0047c567",
+      "file": "src/native/functions/recordLeaves.ts",
+      "name": "FUN_0047c567"
+    },
+    {
+      "address": "0x0047c57d",
+      "file": "src/native/functions/recordLeaves.ts",
+      "name": "FUN_0047c57d"
+    },
+    {
+      "address": "0x0047c593",
+      "file": "src/native/functions/recordLeaves.ts",
+      "name": "FUN_0047c593"
+    },
+    {
       "address": "0x0047c5a9",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0047c5a9"
@@ -3588,6 +3683,11 @@
       "name": "FUN_0047f96c"
     },
     {
+      "address": "0x0047fa78",
+      "file": "src/native/functions/recordLeaves.ts",
+      "name": "FUN_0047fa78"
+    },
+    {
       "address": "0x0047fa89",
       "file": "src/native/script/scenarioConfigCommand.ts",
       "name": "FUN_0047fa89"
@@ -3606,6 +3706,11 @@
       "address": "0x0047fae7",
       "file": "src/native/functions/rng.ts",
       "name": "FUN_0047fae7"
+    },
+    {
+      "address": "0x0047fc3c",
+      "file": "src/native/functions/recordLeaves.ts",
+      "name": "FUN_0047fc3c"
     }
   ]
 }

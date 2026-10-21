@@ -22,6 +22,7 @@ import './functions/movement';
 import './functions/path';
 import './functions/portraits';
 import './functions/recordFields';
+import './functions/recordLeaves';
 import './functions/rewards';
 import './functions/rng';
 import './functions/sound';
