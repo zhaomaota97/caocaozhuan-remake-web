@@ -22,6 +22,12 @@ addresses. Their `style`, `WndProc`, class name, cursor/icon resources and
 background brush are retained. The browser host uses the registrations as
 surface metadata rather than Win32 window handles.
 
+All 17 registered window procedures are independently ported. Fourteen use the
+native `WM_COMMAND`/generic-dispatch split. `0x4603C1` retains the SmallMap
+mouse/refresh branches, while `0x45F201` and `0x45F427` retain ButaiSlct and
+GoButaiSlct capture, hover, selection and release state transitions. Window
+handles, capture queries and message delivery remain host dependencies.
+
 `0x47257E` now has a direct browser host port. It invalidates and updates the
 target window first, then performs the same pair for `HexMapName`,
 `HexTurnName`, and `SmallMap` when the target is the main battle window.

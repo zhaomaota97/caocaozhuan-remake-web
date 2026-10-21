@@ -7,6 +7,7 @@ import './functions/attackRange';
 import './functions/attributes';
 import './functions/battleHud';
 import './functions/battlefieldRange';
+import './functions/battleWindowProcedures';
 import './functions/battleTurn';
 import './functions/budget';
 import './functions/camera';

@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 918,
+  "portedCount": 935,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -4023,6 +4023,16 @@
       "name": "FUN_0045e68b"
     },
     {
+      "address": "0x0045f201",
+      "file": "src/native/functions/battleWindowProcedures.ts",
+      "name": "FUN_0045f201"
+    },
+    {
+      "address": "0x0045f427",
+      "file": "src/native/functions/battleWindowProcedures.ts",
+      "name": "FUN_0045f427"
+    },
+    {
       "address": "0x0045f650",
       "file": "src/native/functions/recordLeaves.ts",
       "name": "FUN_0045f650"
@@ -4176,6 +4186,81 @@
       "address": "0x0046022c",
       "file": "src/native/functions/battleHud.ts",
       "name": "FUN_0046022c"
+    },
+    {
+      "address": "0x00460295",
+      "file": "src/native/functions/battleWindowProcedures.ts",
+      "name": "FUN_00460295"
+    },
+    {
+      "address": "0x004602e0",
+      "file": "src/native/functions/battleWindowProcedures.ts",
+      "name": "FUN_004602e0"
+    },
+    {
+      "address": "0x0046032b",
+      "file": "src/native/functions/battleWindowProcedures.ts",
+      "name": "FUN_0046032b"
+    },
+    {
+      "address": "0x00460376",
+      "file": "src/native/functions/battleWindowProcedures.ts",
+      "name": "FUN_00460376"
+    },
+    {
+      "address": "0x004603c1",
+      "file": "src/native/functions/battleWindowProcedures.ts",
+      "name": "FUN_004603c1"
+    },
+    {
+      "address": "0x00460511",
+      "file": "src/native/functions/battleWindowProcedures.ts",
+      "name": "FUN_00460511"
+    },
+    {
+      "address": "0x0046055c",
+      "file": "src/native/functions/battleWindowProcedures.ts",
+      "name": "FUN_0046055c"
+    },
+    {
+      "address": "0x004605a7",
+      "file": "src/native/functions/battleWindowProcedures.ts",
+      "name": "FUN_004605a7"
+    },
+    {
+      "address": "0x004605f2",
+      "file": "src/native/functions/battleWindowProcedures.ts",
+      "name": "FUN_004605f2"
+    },
+    {
+      "address": "0x0046063d",
+      "file": "src/native/functions/battleWindowProcedures.ts",
+      "name": "FUN_0046063d"
+    },
+    {
+      "address": "0x00460688",
+      "file": "src/native/functions/battleWindowProcedures.ts",
+      "name": "FUN_00460688"
+    },
+    {
+      "address": "0x004606d3",
+      "file": "src/native/functions/battleWindowProcedures.ts",
+      "name": "FUN_004606d3"
+    },
+    {
+      "address": "0x0046071e",
+      "file": "src/native/functions/battleWindowProcedures.ts",
+      "name": "FUN_0046071e"
+    },
+    {
+      "address": "0x00460769",
+      "file": "src/native/functions/battleWindowProcedures.ts",
+      "name": "FUN_00460769"
+    },
+    {
+      "address": "0x004607b4",
+      "file": "src/native/functions/battleWindowProcedures.ts",
+      "name": "FUN_004607b4"
     },
     {
       "address": "0x00461448",
