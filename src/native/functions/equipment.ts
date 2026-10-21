@@ -256,7 +256,7 @@ export const nativeWriteBattleActorEquipment=defineNativeFunction(
 /** Original 0x407A09. */
 export const nativeHasEquipmentCategory=defineNativeFunction(
   {address:'0x00407A09',name:'FUN_00407A09',evidence:'native equipment category tests'},
-  (slots:EquipmentSlot[],items:ItemCategory[],category:number):boolean=>{
+  (slots:readonly EquipmentSlot[],items:readonly ItemCategory[],category:number):boolean=>{
     for(let slot=0;slot<Math.min(3,slots.length);slot++){
       const id=slots[slot].itemId;
       if(id===255)continue;

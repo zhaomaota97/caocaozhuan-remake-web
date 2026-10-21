@@ -1,15 +1,17 @@
 import {describe,expect,it,vi} from 'vitest';
 import {
   nativeEquipmentAttribute2Value,nativeEquipmentAttribute4Value,
-  nativeEquipmentAttributeSlotScore,nativeEquipmentClassAttribute,
+  nativeEquipmentAttribute3Value,nativeEquipmentAttributeSlotScore,
+  nativeEquipmentClassAttribute,
   type NativeItemAttribute
 } from '../../src/native/functions/attributes';
 import {
   nativeEffectAmbushScore,nativeEffectPrimaryScore,nativeEffectSupportScore
 } from '../../src/native/functions/strategyScoring';
 import {
+  nativeAttackChance,
   nativeReverseEffectValue,nativeTargetChance,nativeTargetLevel,
-  nativeTargetPower,nativeTargetProcThreshold
+  nativeTargetPower,nativeTargetProcThreshold,nativeTargetStrength
 } from '../../src/native/functions/strategyScoring';
 import {NativeGameRng} from '../../src/native/functions/rng';
 
@@ -149,6 +151,105 @@ describe('native strategy scoring leaves',()=>{
       .toBe(180);
   });
 
+  it('preserves 0x4071B9 and 0x43F631 target-strength branches',()=>{
+    const character={bytes:new Uint8Array(0x48)};
+    character.bytes[0x18]=100;
+    character.bytes[0x1b]=3;
+    const items:NativeItemAttribute[]=[
+      {
+        id:0,categoryByte:27,baseValue:50,growthValue:0,
+        equipmentEffectCategory:255,secondaryValue:0
+      }
+    ];
+    const slots=[{slot:0,itemId:0,byte1:0}];
+    expect(nativeEquipmentAttribute3Value(character,slots,items)).toBe(150);
+    expect(nativeTargetStrength({
+      characterRecord:character,slots,items
+    })).toBe(150);
+    character.bytes[0x1b]=1;
+    expect(nativeTargetStrength({
+      characterRecord:character,slots,items
+    })).toBe(105);
+  });
+
+  it('preserves every 0x43B50D strength, direction, status and equipment branch',()=>{
+    const items:NativeItemAttribute[]=[
+      {
+        id:0,categoryByte:5,baseValue:0,growthValue:0,
+        equipmentEffectCategory:39,secondaryValue:10
+      },
+      {
+        id:1,categoryByte:5,baseValue:0,growthValue:0,
+        equipmentEffectCategory:56,secondaryValue:0
+      },
+      {
+        id:2,categoryByte:53,baseValue:20,growthValue:0,
+        equipmentEffectCategory:255,secondaryValue:0
+      },
+      {
+        id:3,categoryByte:55,baseValue:30,growthValue:0,
+        equipmentEffectCategory:255,secondaryValue:0
+      }
+    ];
+    const characterRecords=[
+      {bytes:new Uint8Array(0x48)},
+      {bytes:new Uint8Array(0x48)}
+    ];
+    const battleRecords=Array.from({length:2},()=>({
+      bytes:new Uint8Array(0x24)
+    }));
+    characterRecords[0].bytes[4]=0;
+    characterRecords[0].bytes[0x18]=100;
+    characterRecords[0].bytes[0x1b]=3;
+    characterRecords[0].bytes[0x2b]=6;
+    characterRecords[1].bytes[4]=1;
+    characterRecords[1].bytes[0x18]=100;
+    characterRecords[1].bytes[0x1b]=3;
+    for(const character of characterRecords){
+      character.bytes[0x2e]=0xff;
+      character.bytes[0x31]=0xff;
+      character.bytes[0x34]=0xff;
+    }
+    battleRecords[0].bytes[0]=0;
+    battleRecords[1].bytes[0]=1;
+    battleRecords[0].bytes[4]=0;
+    battleRecords[1].bytes[4]=1;
+
+    const base={
+      direction:0,
+      actorCharacter:characterRecords[0],
+      targetBattleRecord:battleRecords[1],
+      battleRecords,characterRecords,items
+    };
+    expect(nativeAttackChance(base)).toBe(90);
+
+    characterRecords[0].bytes[0x18]=120;
+    expect(nativeAttackChance(base)).toBe(92);
+    expect(nativeAttackChance({...base,direction:1})).toBe(80);
+    characterRecords[0].bytes[0x18]=70;
+    expect(nativeAttackChance(base)).toBe(72);
+    characterRecords[0].bytes[0x18]=20;
+    expect(nativeAttackChance(base)).toBe(30);
+    characterRecords[0].bytes[0x18]=210;
+    expect(nativeAttackChance(base)).toBe(100);
+
+    characterRecords[0].bytes[0x18]=100;
+    battleRecords[1].bytes[0x1e]=8;
+    expect(nativeAttackChance(base)).toBe(100);
+    battleRecords[1].bytes[0x1e]=0;
+
+    characterRecords[0].bytes[0x2e]=1;
+    expect(nativeAttackChance(base)).toBe(0);
+    characterRecords[0].bytes[0x2e]=0;
+
+    expect(nativeAttackChance(base)).toBe(100);
+    characterRecords[0].bytes[0x2e]=0xff;
+    characterRecords[1].bytes[0x34]=2;
+    expect(nativeAttackChance(base)).toBe(70);
+    characterRecords[1].bytes[0x34]=3;
+    expect(nativeAttackChance(base)).toBe(60);
+  });
+
   it('preserves 0x43B4B0 chance and 0x43E3F0 target level leaves',()=>{
     class FixedRng extends NativeGameRng {
       constructor(private readonly value:number){super(1);}
@@ -163,6 +264,45 @@ describe('native strategy scoring leaves',()=>{
     };
     expect(nativeTargetChance({mode:2,accuracy,rng:new FixedRng(99)})).toBe(true);
     expect(nativeTargetChance({mode:2,accuracy,rng:new FixedRng(100)})).toBe(false);
+    expect(nativeTargetChance({mode:0,accuracy,rng:new FixedRng(99)})).toBe(true);
+
+    const characterRecords=Array.from({length:2},()=>({
+      bytes:new Uint8Array(0x48)
+    }));
+    const battleRecords=Array.from({length:2},()=>({
+      bytes:new Uint8Array(0x24)
+    }));
+    characterRecords[0].bytes[4]=0;
+    characterRecords[0].bytes[0x18]=100;
+    characterRecords[0].bytes[0x1b]=3;
+    characterRecords[1].bytes[0x18]=100;
+    characterRecords[1].bytes[0x1b]=3;
+    characterRecords[0].bytes[0x2e]=0xff;
+    characterRecords[0].bytes[0x31]=0xff;
+    characterRecords[0].bytes[0x34]=0xff;
+    characterRecords[1].bytes[0x2e]=0xff;
+    characterRecords[1].bytes[0x31]=0xff;
+    characterRecords[1].bytes[0x34]=0xff;
+    battleRecords[1].bytes[0]=1;
+    battleRecords[1].bytes[4]=1;
+    expect(nativeTargetChance({
+      mode:1,
+      attackChance:{
+        direction:0,actorCharacter:characterRecords[0],
+        targetBattleRecord:battleRecords[1],
+        battleRecords,characterRecords,items:[]
+      },
+      rng:new FixedRng(89)
+    })).toBe(true);
+    expect(nativeTargetChance({
+      mode:1,
+      attackChance:{
+        direction:0,actorCharacter:characterRecords[0],
+        targetBattleRecord:battleRecords[1],
+        battleRecords,characterRecords,items:[]
+      },
+      rng:new FixedRng(90)
+    })).toBe(false);
     const battleRecord={bytes:new Uint8Array(0x24)};
     battleRecord.bytes[0]=3;
     const characters=[{bytes:new Uint8Array(0x48)}];

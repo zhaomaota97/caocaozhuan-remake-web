@@ -1,12 +1,25 @@
 import {defineNativeFunction} from '../registry';
-import {nativeEffectFamilyMask} from './miscNativeFunctions';
-import {nativeUnsignedFloorSubtract} from './recordLeaves';
+import {
+  nativeEffectFamilyMask,nativeReadFirstDwordActor
+} from './miscNativeFunctions';
+import {
+  nativeClampAdd
+} from '../script/scenarioConfigCommand';
+import {
+  nativeUnsignedFloorSubtract
+} from './recordLeaves';
 import {
   nativeActorStatModifier,nativeEquipmentAttribute2Value,
+  nativeEquipmentAttribute3Value,
   nativeEquipmentAttribute4Value,nativeEquipmentAttributeTotal,
   nativeEquipmentClassAttribute,
   type NativeAttributeSlot,type NativeEquipmentClassRecord,type NativeItemAttribute
 } from './attributes';
+import {
+  nativeHasEquipmentCategory,nativeEquipmentEffectValue,
+  type NativeEquipmentTables
+} from './equipment';
+import {nativeAiWeaponGroup} from './ai';
 import {NativeGameRng,nativeRandomBounded,nativeRandomChance} from './rng';
 import type {NativeLeafRecord} from './recordLeaves';
 import {nativeCharacterMaxHp,nativeCharacterMaxMp} from './growth';
@@ -259,6 +272,30 @@ export const nativeTargetPower=defineNativeFunction(
   )
 );
 
+export interface NativeTargetStrengthInput {
+  characterRecord:NativeLeafRecord;
+  slots:readonly NativeAttributeSlot[];
+  items:readonly NativeItemAttribute[];
+}
+
+/** Original 0x43F631 target strength after the native state modifier. */
+export const nativeTargetStrength=defineNativeFunction(
+  {
+    address:'0x0043F631',
+    name:'FUN_0043f631',
+    evidence:'docs/native-main/pseudocode/0043f631.c'
+  },
+  (input:NativeTargetStrengthInput):number=>Math.min(
+    400,
+    nativeActorStatModifier(
+      nativeEquipmentAttribute3Value(
+        input.characterRecord,input.slots,input.items
+      ),
+      readByte(input.characterRecord,0x1b)
+    )
+  )
+);
+
 /** Original 0x43F67F target proc threshold. */
 export const nativeTargetProcThreshold=defineNativeFunction(
   {
@@ -279,11 +316,172 @@ export const nativeTargetProcThreshold=defineNativeFunction(
 
 export interface NativeTargetChanceInput {
   mode:number;
-  accuracy:NativeEffectAccuracyInput;
+  accuracy?:NativeEffectAccuracyInput;
+  attackChance?:NativeAttackChanceInput;
   rng:NativeGameRng;
 }
 
-/** Original 0x43B4B0 mode-2 target chance wrapper. */
+export interface NativeAttackChanceInput {
+  direction:number;
+  actorCharacter:NativeLeafRecord;
+  targetBattleRecord:NativeLeafRecord;
+  battleRecords:readonly NativeLeafRecord[];
+  characterRecords:readonly NativeLeafRecord[];
+  items:readonly NativeItemAttribute[];
+}
+
+function nativeCharacterEquipmentSlots(
+  character:NativeLeafRecord
+):NativeAttributeSlot[]{
+  return Array.from({length:3},(_,slot)=>({
+    slot,
+    itemId:readByte(character,0x2e+slot*3),
+    byte1:readByte(character,0x2f+slot*3),
+    byte2:readByte(character,0x30+slot*3)
+  }));
+}
+
+function nativeItemAttributeTables(
+  items:readonly NativeItemAttribute[]
+):NativeEquipmentTables{
+  const unavailable=():never=>{
+    throw new RangeError('Native 0x43B50D item adapter has no class-growth table');
+  };
+  return {
+    itemRecord(index:number){
+      const item=items.find(row=>row.id===(index&255));
+      if(!item)throw new RangeError(`Missing native item ${index&255}`);
+      return {
+        bytes:Uint8Array.from([
+          0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+          item.categoryByte&255,
+          0,0,
+          item.equipmentEffectCategory&255,
+          item.baseValue&255,
+          item.secondaryValue&255
+        ])
+      };
+    },
+    characterRecord:unavailable,
+    classGrowth:unavailable
+  };
+}
+
+function nativeEquipmentCategoryOf(
+  character:NativeLeafRecord,
+  items:readonly NativeItemAttribute[],
+  category:number
+):boolean{
+  return nativeHasEquipmentCategory(
+    nativeCharacterEquipmentSlots(character),items,category
+  );
+}
+
+function nativeEquipmentEffectOf(
+  character:NativeLeafRecord,
+  items:readonly NativeItemAttribute[],
+  category:number
+):number{
+  return nativeEquipmentEffectValue(
+    character,category,nativeItemAttributeTables(items)
+  );
+}
+
+function nativeDivide(numerator:number,denominator:number):number{
+  if(denominator===0){
+    throw new RangeError('Native 0x43B50D division by zero');
+  }
+  return Math.floor((numerator>>>0)/(denominator>>>0));
+}
+
+/**
+ * Original 0x43B50D ordinary attack-side hit chance. The direction argument
+ * preserves the native caller-relative swap between the two battle records.
+ */
+export const nativeAttackChance=defineNativeFunction(
+  {
+    address:'0x0043B50D',
+    name:'FUN_0043b50d',
+    evidence:'docs/native-main/pseudocode/0043b50d.c'
+  },
+  (input:NativeAttackChanceInput):number=>{
+    const actorIndex=input.actorCharacter.bytes[4];
+    const targetIndex=readByte(input.targetBattleRecord,4);
+    if(actorIndex===undefined){
+      throw new RangeError('Native 0x43B50D actor character byte +0x04 is missing');
+    }
+    const firstIndex=(input.direction&0xffffffff)===0?actorIndex:targetIndex;
+    const secondIndex=(input.direction&0xffffffff)===0?targetIndex:actorIndex;
+    const firstBattle=input.battleRecords[firstIndex];
+    const secondBattle=input.battleRecords[secondIndex];
+    if(!firstBattle||!secondBattle){
+      throw new RangeError('Native 0x43B50D battle-record pair is missing');
+    }
+    const firstCharacterId=nativeReadFirstDwordActor(firstBattle);
+    const secondCharacterId=nativeReadFirstDwordActor(secondBattle);
+    const firstCharacter=input.characterRecords[firstCharacterId];
+    const secondCharacter=input.characterRecords[secondCharacterId];
+    if(!firstCharacter||!secondCharacter){
+      throw new RangeError('Native 0x43B50D character-record pair is missing');
+    }
+
+    const firstClassId=readByte(firstCharacter,0x2b);
+    if(nativeAiWeaponGroup(firstClassId)
+      &&nativeEquipmentCategoryOf(firstCharacter,input.items,0x38)){
+      return 0;
+    }
+    if((readByte(secondBattle,0x1e)&8)!==0)return 100;
+
+    const firstStrength=nativeTargetStrength({
+      characterRecord:firstCharacter,
+      slots:nativeCharacterEquipmentSlots(firstCharacter),
+      items:input.items
+    });
+    const secondStrength=nativeTargetStrength({
+      characterRecord:secondCharacter,
+      slots:nativeCharacterEquipmentSlots(secondCharacter),
+      items:input.items
+    });
+    let chance:number;
+    if(firstStrength<secondStrength*2){
+      if(firstStrength<secondStrength){
+        if(firstStrength<(secondStrength>>1)){
+          const divisor=nativeDivide(secondStrength,3);
+          const difference=nativeUnsignedFloorSubtract(firstStrength,divisor);
+          chance=nativeDivide(difference*0x1e,divisor)+0x1e;
+        }else{
+          const divisor=secondStrength>>1;
+          const difference=nativeUnsignedFloorSubtract(firstStrength,divisor);
+          chance=nativeDivide(difference*0x1e,divisor)+0x3c;
+        }
+      }else{
+        const difference=nativeUnsignedFloorSubtract(firstStrength,secondStrength);
+        chance=nativeDivide(difference*10,secondStrength)+0x5a;
+      }
+    }else{
+      chance=100;
+    }
+
+    if(nativeEquipmentCategoryOf(firstCharacter,input.items,0x27)){
+      chance=nativeClampAdd(
+        chance,nativeEquipmentEffectOf(firstCharacter,input.items,0x27),100
+      );
+    }
+    if(nativeEquipmentCategoryOf(secondCharacter,input.items,0x35)){
+      chance=nativeUnsignedFloorSubtract(
+        chance,nativeEquipmentEffectOf(secondCharacter,input.items,0x35)
+      );
+    }
+    if(nativeEquipmentCategoryOf(secondCharacter,input.items,0x37)){
+      chance=nativeUnsignedFloorSubtract(
+        chance,nativeEquipmentEffectOf(secondCharacter,input.items,0x37)
+      );
+    }
+    return chance;
+  }
+);
+
+/** Original 0x43B4B0 target chance wrapper for attack mode 1 and effect modes. */
 export const nativeTargetChance=defineNativeFunction(
   {
     address:'0x0043B4B0',
@@ -292,11 +490,22 @@ export const nativeTargetChance=defineNativeFunction(
     evidence:'docs/native-main/pseudocode/0043b4b0.c'
   },
   (input:NativeTargetChanceInput):boolean=>{
-    if((input.mode&255)!==2){
-      throw new RangeError(`Unsupported native target chance mode ${input.mode&255}`);
+    let chance:number;
+    if((input.mode&255)===1){
+      if(!input.attackChance){
+        throw new RangeError('Native target chance mode 1 requires 0x43B50D inputs');
+      }
+      chance=nativeAttackChance({...input.attackChance,direction:0});
+    }else{
+      if(!input.accuracy){
+        throw new RangeError(
+          `Native target chance mode ${input.mode&255} requires 0x43B73F inputs`
+        );
+      }
+      chance=nativeEffectAccuracy(input.accuracy);
     }
     return nativeRandomChance(
-      input.rng,nativeEffectAccuracy(input.accuracy)
+      input.rng,chance
     );
   }
 );

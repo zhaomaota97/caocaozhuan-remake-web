@@ -101,6 +101,24 @@ export const nativeEquipmentAttribute2Value=defineNativeFunction(
   )
 );
 
+/** Original 0x4071B9 character byte +0x18 plus equipment attribute 3, cap 300. */
+export const nativeEquipmentAttribute3Value=defineNativeFunction(
+  {
+    address:'0x004071B9',
+    name:'FUN_004071B9',
+    evidence:'docs/native-main/pseudocode/004071b9.c'
+  },
+  (
+    character:NativeLeafRecord,
+    slots:readonly NativeAttributeSlot[],
+    items:readonly NativeItemAttribute[]
+  ):number=>nativeClampAdd(
+    readCharacterByte(character,0x18),
+    nativeEquipmentAttributeTotal(slots,items,3)&255,
+    300
+  )
+);
+
 /** Original 0x4071EA character byte +0x19 plus equipment attribute 4, cap 300. */
 export const nativeEquipmentAttribute4Value=defineNativeFunction(
   {

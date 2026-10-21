@@ -52,10 +52,15 @@
   validation and the complete selection cleanup/error order.
 - `0x43C548` preserves reverse-value effect groups, 200/6 RNG bonuses and
   HP/MP cap corrections.
-- `0x43B4B0` preserves mode-2 accuracy draws; `0x43E3F0` preserves target
-  battle-record to character-level lookup.
-- `0x407188`/`0x4071EA` preserve equipment attributes 2/4; `0x43F5E3` and
-  `0x43F67F` preserve target strength and proc-threshold state modifiers.
+- `0x43B4B0` preserves the fixed-direction `0x43B50D` mode-1 branch, the
+  `0x43B73F` fallback branch and the single `0x47FB32` draw.
+- `0x43B50D` preserves direction reversal, weapon-group/category `8`, target
+  status bit 8, all strength bands and the `'`, `5`, `7` equipment modifiers.
+  `0x43F631` preserves its capped strength/state calculation.
+- `0x43E3F0` preserves target battle-record to character-level lookup.
+- `0x407188`/`0x4071B9`/`0x4071EA` preserve equipment attributes 2/3/4;
+  `0x43F5E3` and `0x43F67F` preserve target strength and proc-threshold state
+  modifiers.
 - `0x40681A` and `0x4072BD` preserve the shared equipment classification and
   attribute-8 score leaves consumed by strategy scoring.
 - `0x420EFB` and `0x42128B` preserve relation, level, target-HP, active-unit,
