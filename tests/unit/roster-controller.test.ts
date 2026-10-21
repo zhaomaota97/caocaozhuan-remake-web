@@ -2,7 +2,7 @@ import {describe,expect,it} from 'vitest';
 import {
   nativeActivateRosterRow,nativeDispatchRosterDialogMessage,
   nativeInitializeRosterDialog,nativeRebuildRosterList,
-  nativeSelectRosterGroup,
+  nativeRefreshRosterRows,nativeSelectRosterGroup,
   type NativeRosterActorRecord,type NativeRosterListState
 } from '../../src/native/functions/rosterController';
 
@@ -13,7 +13,7 @@ function actor(slot:number,unitId:number,statusClass=2):NativeRosterActorRecord{
 }
 
 function state():NativeRosterListState{
-  return {runtimeModeThree:true,friendlyGroup:true,rows:[]};
+  return {runtimeModeThree:true,friendlyGroup:true,selectedRow:-1,rows:[]};
 }
 
 describe('native roster controller',()=>{
@@ -57,6 +57,29 @@ describe('native roster controller',()=>{
     expect(calls).toContain('column:10:10:士气:1');
     expect(calls.slice(-3)).toEqual(['visible:true','image-list','refresh']);
     expect(roster).toMatchObject({runtimeModeThree:true,friendlyGroup:true});
+  });
+
+  it('refreshes live rows and preserves the selected row/column-fit order',()=>{
+    const roster=state();
+    roster.selectedRow=2;
+    const calls:string[]=[];
+    expect(nativeRefreshRosterRows(
+      roster,[actor(0,10),actor(35,20)],{
+        allCharacterIds:()=>[99],
+        replaceRows:rows=>calls.push(`rows:${rows.join(',')}`),
+        restoreSelection:row=>calls.push(`select:${row}`),
+        resizeColumns:()=>calls.push('resize')
+      }
+    )).toBe(1);
+    expect(calls).toEqual(['rows:10','select:2','resize']);
+    roster.runtimeModeThree=false;
+    nativeRefreshRosterRows(roster,[],{
+      allCharacterIds:()=>[1,2,3],
+      replaceRows:rows=>calls.push(`all:${rows.join(',')}`),
+      restoreSelection:row=>calls.push(`select:${row}`),
+      resizeColumns:()=>calls.push('resize')
+    });
+    expect(calls.slice(-3)).toEqual(['all:1,2,3','select:2','resize']);
   });
 
   it('dispatches only unhandled roster dialog commands',()=>{

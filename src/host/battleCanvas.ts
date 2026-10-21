@@ -66,7 +66,7 @@ import {
 } from '../native/functions/rosterOverview';
 import {
   nativeActivateRosterRow,nativeDispatchRosterDialogMessage,
-  nativeInitializeRosterDialog,nativeRebuildRosterList,
+  nativeInitializeRosterDialog,nativeRefreshRosterRows,
   nativeSelectRosterGroup,
   type NativeRosterListState
 } from '../native/functions/rosterController';
@@ -898,7 +898,7 @@ export class BattleCanvas {
     };
     if(dialog.templateId===186){
       const rosterState:NativeRosterListState={
-        runtimeModeThree:false,friendlyGroup:true,rows:[]
+        runtimeModeThree:false,friendlyGroup:true,selectedRow:-1,rows:[]
       };
       nativeInitializeRosterDialog(
         rosterState,
@@ -979,16 +979,22 @@ export class BattleCanvas {
     if(dialog.rosterGroupControls===false)return dialog.rosterRows;
     const friendly=dialog.rosterFriendly!==false;
     const state:NativeRosterListState={
-      runtimeModeThree:true,friendlyGroup:friendly,rows:[]
+      runtimeModeThree:true,friendlyGroup:friendly,
+      selectedRow:-1,rows:[]
     };
-    nativeRebuildRosterList(
+    nativeRefreshRosterRows(
       state,dialog.rosterRows.map(row=>{
         const bytes=new Uint8Array(5);
         bytes[4]=row.battleSlot&255;
         return {
           bytes,unitId:row.unitId,statusClass:row.statusClass
         };
-      }),friendly
+      }),{
+        allCharacterIds:()=>dialog.rosterRows!.map(row=>row.unitId),
+        replaceRows:()=>{},
+        restoreSelection:()=>{},
+        resizeColumns:()=>{}
+      }
     );
     return state.rows.flatMap(unitId=>{
       const row=dialog.rosterRows!.find(candidate=>
@@ -4922,6 +4928,7 @@ export class BattleCanvas {
             const state:NativeRosterListState={
               runtimeModeThree:true,
               friendlyGroup:this.toolbarDialog!.rosterFriendly!==false,
+              selectedRow:-1,
               rows:[]
             };
             nativeSelectRosterGroup(state,friendly,{

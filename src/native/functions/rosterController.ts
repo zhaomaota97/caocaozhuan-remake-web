@@ -24,6 +24,7 @@ export interface NativeRosterActorRecord {
 export interface NativeRosterListState {
   runtimeModeThree:boolean;
   friendlyGroup:boolean;
+  selectedRow:number;
   rows:number[];
 }
 
@@ -119,6 +120,43 @@ export const nativeInitializeRosterDialog=defineNativeFunction(
     host.showGroupControls(runtimeModeThree);
     host.createImageList();
     host.refreshList();
+  }
+);
+
+export interface NativeRosterRefreshHost {
+  allCharacterIds():readonly number[];
+  replaceRows(rows:readonly number[]):void;
+  restoreSelection(row:number):void;
+  resizeColumns():void;
+}
+
+/**
+ * Original 0x479D12 list refresh. Runtime mode rebuilds from live actors and
+ * the selected friendly/enemy group; non-runtime mode scans the full character
+ * table. The selected ListView row and column-fit pass follow the rebuild.
+ */
+export const nativeRefreshRosterRows=defineNativeFunction(
+  {
+    address:'0x00479D12',
+    name:'FUN_00479d12',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/00479d12.c'
+  },
+  (
+    state:NativeRosterListState,
+    actors:readonly NativeRosterActorRecord[],
+    host:NativeRosterRefreshHost
+  ):number=>{
+    const rows=state.runtimeModeThree
+      ?(
+        nativeRebuildRosterList(state,actors,state.friendlyGroup),
+        state.rows
+      )
+      :host.allCharacterIds();
+    host.replaceRows(rows);
+    if(state.selectedRow>=0)host.restoreSelection(state.selectedRow);
+    host.resizeColumns();
+    return rows.length;
   }
 );
 
