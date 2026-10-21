@@ -1,6 +1,7 @@
 import {describe,expect,it,vi} from 'vitest';
 import {
-  nativeClearStrategyCursor,nativeCommitScreenPosition
+  nativeClearStrategyCursor,nativeCommitEffectRequest,nativeCommitScreenPosition,
+  nativeSelectEffectClip,nativeSortEffectTargets
 } from '../../src/native/functions/strategyPresentation';
 
 describe('native strategy presentation leaves',()=>{
@@ -39,5 +40,49 @@ describe('native strategy presentation leaves',()=>{
       present:()=>calls.push('present')
     });
     expect(calls).toEqual(['position:12:34','wait:4','present']);
+  });
+
+  it('preserves the 0x425452 Y/X insertion sort and parallel swaps',()=>{
+    const state=new Uint8Array(0x4b4);
+    state[0x0d]=3;state[0x0e]=1;state[0x0f]=2;state[0x10]=0xff;
+    state[0x254]=0x80;state[0x255]=0x81;state[0x256]=0x82;
+    const setDword=(offset:number,value:number)=>{
+      for(let index=0;index<4;index++)state[offset+index]=value>>>(index*8);
+    };
+    setDword(0x84,30);setDword(0x88,10);setDword(0x8c,20);
+    setDword(0x2d4,3);setDword(0x2d8,1);setDword(0x2dc,2);
+    const battleRecords=Array.from({length:4},()=>({bytes:new Uint8Array(0x24)}));
+    battleRecords[1].bytes.set([2,1],6);
+    battleRecords[2].bytes.set([1,1],6);
+    battleRecords[3].bytes.set([1,2],6);
+    nativeSortEffectTargets({state,battleRecords});
+    expect([...state.slice(0x0d,0x11)]).toEqual([2,1,3,0xff]);
+    expect([...state.slice(0x254,0x257)]).toEqual([0x80,0,0x82]);
+    expect([0x84,0x88,0x8c].map(offset=>
+      state[offset]|(state[offset+1]<<8)|(state[offset+2]<<16)|(state[offset+3]<<24)
+    )).toEqual([20,10,30]);
+    expect([0x2d4,0x2d8,0x2dc].map(offset=>
+      state[offset]|(state[offset+1]<<8)|(state[offset+2]<<16)|(state[offset+3]<<24)
+    )).toEqual([3,0,2]);
+  });
+
+  it('preserves 0x40269B state/advance order',()=>{
+    const calls:string[]=[],object={};
+    nativeCommitEffectRequest(object,{
+      setState:(target,mode)=>calls.push(`state:${target===object}:${mode}`),
+      advance:(target,value)=>calls.push(`advance:${target===object}:${value}`)
+    });
+    expect(calls).toEqual(['state:true:3','advance:true:1']);
+  });
+
+  it('preserves 0x4217FF MCALL filename formatting and return value',()=>{
+    const selected:string[]=[];
+    for(const [code,expected] of [[100,'MCALL_00_E5'],[101,'MCALL_01_E5'],
+      [108,'MCALL_08_E5'],[255,'MCALL_55_E5']] as const){
+      expect(nativeSelectEffectClip(code,{
+        selectResource:(filename)=>{selected.push(filename);return code+1;}
+      })).toBe(code+1);
+      expect(selected.at(-1)).toBe(expected);
+    }
   });
 });

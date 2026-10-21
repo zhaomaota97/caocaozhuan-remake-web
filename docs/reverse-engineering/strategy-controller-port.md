@@ -39,6 +39,9 @@
   coordinate clamping; `0x421879` preserves screen-position, wait and present.
 - `0x420422` now includes the native full-HP exclusions for effect `0x28..0x2B`
   and the target `+0x1E` exclusion for effect `0x2E/0x2F`.
+- `0x425452` preserves target Y/X insertion sorting and all four parallel
+  array swaps; `0x40269B` and `0x4217FF` preserve request advance and MCALL
+  filename/resource selection.
 - `0x40681A` and `0x4072BD` preserve the shared equipment classification and
   attribute-8 score leaves consumed by strategy scoring.
 - `0x420EFB` and `0x42128B` preserve relation, level, target-HP, active-unit,
