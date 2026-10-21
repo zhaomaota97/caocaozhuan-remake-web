@@ -60,10 +60,6 @@ const saveDialogTitle=document.querySelector<HTMLElement>('#save-dialog-title');
 const saveDialogPrompt=document.querySelector<HTMLElement>('#save-dialog-prompt');
 const saveSlotList=document.querySelector<HTMLElement>('#save-slot-list');
 const saveDialogCancel=document.querySelector<HTMLButtonElement>('#save-dialog-cancel');
-const saveConfirm=document.querySelector<HTMLElement>('#save-confirm');
-const saveConfirmText=document.querySelector<HTMLElement>('#save-confirm-text');
-const saveConfirmYes=document.querySelector<HTMLButtonElement>('#save-confirm-yes');
-const saveConfirmNo=document.querySelector<HTMLButtonElement>('#save-confirm-no');
 const settingsDialog=document.querySelector<HTMLElement>('#settings-dialog');
 const settingsSound=document.querySelector<HTMLInputElement>('#settings-sound');
 const settingsMusic=document.querySelector<HTMLInputElement>('#settings-music');
@@ -74,8 +70,7 @@ if(!canvas||!inspector||!status||!details||!scenarioSelect||!storySelect||!endTu
   ||!itemMenu||!itemList||!itemMenuCancel
   ||!strategyMenu||!strategyList||!strategyMenuCancel
   ||!settingsDialog||!settingsSound||!settingsMusic||!settingsConfirm||!settingsCancel
-  ||!saveDialogPrompt||!saveSlotList||!saveDialogCancel||!saveConfirm
-  ||!saveConfirmText||!saveConfirmYes||!saveConfirmNo){
+  ||!saveDialogPrompt||!saveSlotList||!saveDialogCancel){
   throw new Error('Missing application shell');
 }
 
@@ -863,9 +858,15 @@ const loadFromSlot=async(slot:number)=>{
   updateStatus();
 };
 
+const nativeSaveRows=()=>Array.from({length:10},(_,index)=>({
+  label:nativeSaveSlotLabel(index),
+  present:Boolean(localStorage.getItem(saveSlotKey(index)))
+    ||nativeSaveSlotTitle(index,saveHeaderManifest)!==''
+}));
+
 const closeSaveDialogs=()=>{
   saveDialog.hidden=true;
-  saveConfirm.hidden=true;
+  renderer.hideNativeConfirm();
   renderer.hideNativeSaveDialog();
 };
 
@@ -874,14 +875,6 @@ const openSaveDialog=(mode:'save'|'load')=>{
   new DataView(saveListDialog.bytes.buffer).setUint32(0x1c,0xffffffff,true);
   saveDialogTitle.textContent=mode==='save'?'保存进度':'读取进度';
   saveDialogPrompt.textContent=mode==='save'?'请选择保存哪个进度。':'请选择读取哪个进度。';
-  const nativeRows=Array.from({length:10},(_,slot)=>{
-    const label=nativeSaveSlotLabel(slot);
-    return {
-      label,
-      present:Boolean(localStorage.getItem(saveSlotKey(slot)))
-        ||nativeSaveSlotTitle(slot,saveHeaderManifest)!==''
-    };
-  });
   saveSlotList.replaceChildren(...Array.from({length:10},(_,slot)=>{
     const button=document.createElement('button');
     button.type='button';
@@ -889,10 +882,37 @@ const openSaveDialog=(mode:'save'|'load')=>{
     button.textContent=`进度 ${slot+1}${localStorage.getItem(saveSlotKey(slot))?'  ●':''}`;
     return button;
   }));
-  saveConfirm.hidden=true;
+  renderer.hideNativeConfirm();
   positionCanvasModal(saveDialog,492,308);
   saveDialog.hidden=false;
-  renderer.showNativeSaveDialog(mode,nativeRows);
+  renderer.showNativeSaveDialog(mode,nativeSaveRows());
+};
+
+const showSaveConfirmation=(slot:number)=>{
+  pendingSaveSlot=slot;
+  const action=saveDialogMode==='save'?'\u4fdd\u5b58':'\u8bfb\u53d6';
+  const message=
+    `\u8fdb\u5ea6No.${String(slot+1).padStart(2,' ')}: `
+    +`${nativeSaveSlotLabel(slot)}\uff0c\n\u53ef\u4ee5${action}\u5417\uff1f`;
+  renderer.showNativeConfirm(
+    action,
+    message,
+    ()=>{
+      void (async()=>{
+        try{
+          if(saveDialogMode==='save')await saveToSlot(slot);
+          else await loadFromSlot(slot);
+          closeSaveDialogs();
+        }catch(error){
+          details.textContent=String(error);
+          saveDialog.hidden=false;
+        }
+      })();
+    },
+    ()=>{saveDialog.hidden=false;},
+    340
+  );
+  saveDialog.hidden=true;
 };
 
 saveBattle.addEventListener('click',()=>openSaveDialog('save'));
@@ -937,33 +957,16 @@ saveSlotList.addEventListener('click',event=>{
   const slot=Number(button.dataset.saveSlot);
   nativeSaveListSelection(saveListDialog,slot,saveListRows,(_handle,_message,notification)=>{
     if(notification.deselect){
-      saveConfirm.hidden=true;
+      renderer.showNativeSaveDialog(
+        saveDialogMode,nativeSaveRows(),0xffffffff
+      );
       return;
     }
     renderer.showNativeSaveDialog(
-      saveDialogMode,
-      Array.from({length:10},(_,index)=>({
-        label:nativeSaveSlotLabel(index),
-        present:Boolean(localStorage.getItem(saveSlotKey(index)))
-          ||nativeSaveSlotTitle(index,saveHeaderManifest)!==''
-      })),
-      slot
+      saveDialogMode,nativeSaveRows(),slot
     );
-    pendingSaveSlot=slot;
-    saveConfirmText.textContent=`${saveDialogMode==='save'?'保存':'读取'}进度 ${pendingSaveSlot+1}？`;
-    saveConfirm.hidden=false;
+    showSaveConfirmation(slot);
   });
-});
-saveConfirmNo.addEventListener('click',()=>{saveConfirm.hidden=true;});
-saveConfirmYes.addEventListener('click',async()=>{
-  saveConfirm.hidden=true;
-  try{
-    if(saveDialogMode==='save')await saveToSlot(pendingSaveSlot);
-    else await loadFromSlot(pendingSaveSlot);
-    closeSaveDialogs();
-  }catch(error){
-    details.textContent=String(error);
-  }
 });
 
 actionMenu.addEventListener('click',event=>{

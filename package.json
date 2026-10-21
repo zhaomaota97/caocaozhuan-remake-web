@@ -10,6 +10,7 @@
     "index:effects":"node tools/build-native-effect-table.mjs",
     "export:minimaps":"python tools/export-native-minimaps.py",
     "export:party-setup":"python tools/export-native-party-setup-art.py",
+    "export:confirm-icon":"python tools/export-native-confirm-icon.py --exe ../sanguozhi/Ekd5.exe",
     "export:digits":"python tools/export-native-digit-glyphs.py --exe ../sanguozhi/Ekd5.exe",
     "export:save-headers":"python tools/export-native-save-headers.py",
     "audit:native-code":"node tools/audit-native-code-region.mjs",

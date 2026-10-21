@@ -2233,8 +2233,44 @@ test('browser save and load rewrite native S actors and round-trip E codec',asyn
   await expect(page.locator('#save-dialog-title')).toHaveText('保存进度');
   await expect(page.locator('#save-slot-list button')).toHaveCount(10);
   await page.locator('#save-slot-list button[data-save-slot="0"]').click();
-  await expect(page.locator('#save-confirm')).toBeVisible();
-  await page.locator('#save-confirm-yes').click();
+  await expect(page.locator('#save-confirm')).toHaveCount(0);
+  await expect(page.locator('#save-dialog')).toBeHidden();
+  expect(await page.evaluate(
+    ()=>(window as any).nativePort.renderer.nativeConfirmState()
+  )).toEqual({
+    title:'\u4fdd\u5b58',
+    message:'\u8fdb\u5ea6No. 1: \u8fdb\u5ea6 1\uff0c\n\u53ef\u4ee5\u4fdd\u5b58\u5417\uff1f',
+    resourceId:340
+  });
+  const canvasBox=(await page.locator('#battle').boundingBox())!;
+  const clickCanvas=async(x:number,y:number)=>{
+    await page.mouse.click(
+      canvasBox.x+x*canvasBox.width/960,
+      canvasBox.y+y*canvasBox.height/640
+    );
+  };
+  let confirmBounds=await page.evaluate(
+    ()=>(window as any).nativePort.renderer.nativeConfirmBounds()
+  );
+  const reject=confirmBounds.buttons.find((button:any)=>button.id===7);
+  await clickCanvas(reject.x,reject.y);
+  expect(await page.evaluate(
+    ()=>(window as any).nativePort.renderer.nativeConfirmState()
+  )).toBeUndefined();
+  await expect(page.locator('#save-dialog')).toBeVisible();
+  expect(await page.evaluate(
+    ()=>localStorage.getItem('native-port:Sv00')
+  )).toBeNull();
+  await page.locator('#save-slot-list button[data-save-slot="0"]').click();
+  expect(await page.evaluate(
+    ()=>(window as any).nativePort.renderer.nativeConfirmState()
+  )).toBeUndefined();
+  await page.locator('#save-slot-list button[data-save-slot="0"]').click();
+  confirmBounds=await page.evaluate(
+    ()=>(window as any).nativePort.renderer.nativeConfirmBounds()
+  );
+  const accept=confirmBounds.buttons.find((button:any)=>button.id===6);
+  await clickCanvas(accept.x,accept.y);
   await expect(page.locator('#details')).toContainText('保存完成');
   await page.evaluate(()=>{
     const port=(window as any).nativePort;
@@ -2250,7 +2286,18 @@ test('browser save and load rewrite native S actors and round-trip E codec',asyn
   await page.locator('#load-battle').click();
   await expect(page.locator('#save-dialog-title')).toHaveText('读取进度');
   await page.locator('#save-slot-list button[data-save-slot="0"]').click();
-  await page.locator('#save-confirm-yes').click();
+  expect(await page.evaluate(
+    ()=>(window as any).nativePort.renderer.nativeConfirmState()
+  )).toMatchObject({
+    title:'\u8bfb\u53d6',
+    message:'\u8fdb\u5ea6No. 1: \u8fdb\u5ea6 1\uff0c\n\u53ef\u4ee5\u8bfb\u53d6\u5417\uff1f',
+    resourceId:340
+  });
+  confirmBounds=await page.evaluate(
+    ()=>(window as any).nativePort.renderer.nativeConfirmBounds()
+  );
+  const loadAccept=confirmBounds.buttons.find((button:any)=>button.id===6);
+  await clickCanvas(loadAccept.x,loadAccept.y);
   await expect.poll(()=>page.evaluate(()=>{
     const port=(window as any).nativePort;
     return port.state.units.find((row:any)=>row.slot===0).hp;

@@ -51,6 +51,11 @@ import {nativeFormatTextVarargs} from '../native/functions/textFormat';
 import {
   createNativeTextState,nativeProcessTextByte,nativeTextSetLineX
 } from '../native/functions/textState';
+import {
+  nativeLayoutConfirmDialog,
+  type NativeConfirmDialogLayoutHost,
+  type NativeConfirmDialogRect
+} from '../native/functions/confirmDialog';
 import {selectPortraitPalette} from './portraitPalette';
 import battleToolbar from '../../data/mappings/battle-toolbar.json';
 import nativeUiTemplates from '../../data/mappings/native-ui-templates.json';
@@ -139,6 +144,7 @@ const TOOLBAR_TOP=2;
 
 interface NativeDialogControl {
   id:number;
+  style?:number;
   rectDlu?:[number,number,number,number];
   nativeRectPixels?:[number,number,number,number];
   text:string|{ordinal:number};
@@ -147,8 +153,14 @@ interface NativeDialogControl {
 interface NativeDialogTemplate {
   resourceId:number|null;
   resourceName?:string|null;
+  title?:string;
+  font?:{
+    pointSize:number;
+    face:string;
+  };
   nativeClientPixels?:[number,number];
   nativeWindowPixels?:[number,number];
+  dialogBasePixels?:[number,number];
   controls:NativeDialogControl[];
 }
 
@@ -236,6 +248,8 @@ interface NativeConfirmView {
   title:string;
   message:string;
   onAccept():void;
+  onCancel?():void;
+  resourceId?:339|340;
 }
 
 interface NativeDialogueView {
@@ -301,6 +315,7 @@ export class BattleCanvas {
   private readonly weatherFrames:HTMLCanvasElement[]=[];
   private toolbarImage?:HTMLImageElement;
   private markerImage?:HTMLImageElement;
+  private nativeConfirmIcon?:HTMLImageElement;
   private readonly unitImages=new Map<number,HTMLImageElement>();
   private readonly attackImages=new Map<number,HTMLImageElement>();
   private readonly rawAttackImages=new Map<number,Uint8Array>();
@@ -488,7 +503,7 @@ export class BattleCanvas {
       }
       this.partySetupSlotBackgrounds.set(background.index,bytes);
     }
-    for(const resourceId of [186,325,333,335,340,345]){
+    for(const resourceId of [186,325,333,335,339,340,345]){
       const template=templates.dialogs.find(dialog=>dialog.resourceId===resourceId);
       if(!template){
         throw new Error(`Native toolbar dialog resource ${resourceId} is missing`);
@@ -509,6 +524,9 @@ export class BattleCanvas {
     );
     this.toolbarImage=await loadImage('/assets/ui/battle-toolbar/strip.png');
     this.markerImage=await loadImage('/assets/markers/native-markers.png');
+    this.nativeConfirmIcon=await loadImage(
+      '/assets/ui/native-confirm-137.png'
+    );
     const arts=[...new Set(this.state.units.map(unit=>unit.art))];
     await Promise.all(arts.map(async art=>{
       this.unitImages.set(art,await loadImage(`/assets/animations/movement/mov-${String(art).padStart(3,'0')}.png`));
@@ -742,8 +760,11 @@ export class BattleCanvas {
     };
   }
 
-  showNativeConfirm(title:string,message:string,onAccept:()=>void){
-    this.confirmView={title,message,onAccept};
+  showNativeConfirm(
+    title:string,message:string,onAccept:()=>void,
+    onCancel?:()=>void,resourceId:339|340=340
+  ){
+    this.confirmView={title,message,onAccept,onCancel,resourceId};
     this.draw();
   }
 
@@ -755,7 +776,26 @@ export class BattleCanvas {
 
   nativeConfirmState(){
     if(!this.confirmView)return undefined;
-    return {title:this.confirmView.title,message:this.confirmView.message};
+    return {
+      title:this.confirmView.title,
+      message:this.confirmView.message,
+      resourceId:this.confirmView.resourceId??340
+    };
+  }
+
+  nativeConfirmBounds(){
+    const layout=this.nativeConfirmLayout();
+    if(!layout)return undefined;
+    return {
+      width:layout.windowWidth,
+      height:layout.windowHeight,
+      origin:[layout.originX,layout.originY] as [number,number],
+      buttons:layout.buttons.map(button=>({
+        id:button.id,
+        x:layout.originX+layout.borderX+button.x+Math.trunc(button.width/2),
+        y:layout.originY+layout.borderY+button.y+Math.trunc(button.height/2)
+      }))
+    };
   }
 
   showNativeDialogueLine(speaker:string,text:string){
@@ -1563,7 +1603,7 @@ export class BattleCanvas {
 
   private drawNativeDialogButton(
     x:number,y:number,width:number,height:number,label:string,
-    enabled:boolean,icon?:HTMLImageElement
+    enabled:boolean,icon?:HTMLImageElement,font?:string
   ){
     const c=this.context;
     c.fillStyle='#c2c2c2';
@@ -1590,9 +1630,17 @@ export class BattleCanvas {
     c.beginPath();
     c.rect(x+2,y+2,width-4,height-4);
     c.clip();
-    this.drawNativeFontText(label,x+width/2+(icon?8:0),y+height/2,{
-      align:'center',color:enabled?'#000000':'#808080'
-    });
+    if(font){
+      c.font=font;
+      c.fillStyle=enabled?'#000000':'#808080';
+      c.textAlign='center';
+      c.textBaseline='middle';
+      c.fillText(label,x+width/2+(icon?8:0),y+height/2);
+    }else{
+      this.drawNativeFontText(label,x+width/2+(icon?8:0),y+height/2,{
+        align:'center',color:enabled?'#000000':'#808080'
+      });
+    }
     c.restore();
   }
 
@@ -2669,21 +2717,140 @@ export class BattleCanvas {
     c.restore();
   }
 
-  private drawNativeConfirm(){
+  private nativeDialogFont(template:NativeDialogTemplate):string{
+    const pointSize=template.font?.pointSize??9;
+    const pixelSize=Math.max(1,Math.trunc(pointSize*96/72));
+    const face=template.font?.face??'宋体';
+    return `${pixelSize}px ${face},SimSun,serif`;
+  }
+
+  private measureNativeDialogText(
+    text:string,template:NativeDialogTemplate
+  ){
+    const c=this.context;
+    c.save();
+    c.font=this.nativeDialogFont(template);
+    const width=Math.ceil(c.measureText(text).width);
+    c.restore();
+    return {
+      width,
+      height:Math.max(1,Math.trunc((template.font?.pointSize??9)*96/72))
+    };
+  }
+
+  private drawNativeDialogText(
+    text:string,x:number,y:number,width:number,height:number,
+    template:NativeDialogTemplate,align:'left'|'center'='center'
+  ){
+    const c=this.context;
+    const font=this.nativeDialogFont(template);
+    const lineHeight=Math.max(1,Math.trunc((template.font?.pointSize??9)*96/72));
+    const lines=text.split(/\r\n|\r|\n/);
+    c.save();
+    c.font=font;
+    c.fillStyle='#000000';
+    c.textAlign=align;
+    c.textBaseline='top';
+    const textX=align==='center'?x+width/2:x;
+    for(let index=0;index<lines.length;index++){
+      c.fillText(lines[index]!,textX,y+index*lineHeight);
+    }
+    c.restore();
+  }
+
+  private nativeConfirmLayout(){
     const view=this.confirmView;
-    const template=this.toolbarDialogTemplates.get(340);
-    if(!view||!template)return;
-    const [windowWidth,windowHeight]=template.nativeWindowPixels??[260,154];
-    const [clientWidth,clientHeight]=template.nativeClientPixels??[242,107];
-    const originX=Math.trunc((VIEW_W-windowWidth)/2);
-    const originY=Math.trunc((VIEW_H-windowHeight)/2);
+    if(!view)return undefined;
+    const resourceId=view.resourceId??340;
+    const template=this.toolbarDialogTemplates.get(resourceId);
+    if(!template)return undefined;
+    const [initialClientWidth,initialClientHeight]=
+      template.nativeClientPixels??[resourceId===339?126:242,107];
+    const [initialWindowWidth,initialWindowHeight]=
+      template.nativeWindowPixels??[
+        initialClientWidth+18,initialClientHeight+47
+      ];
+    let clientWidth=initialClientWidth;
+    let clientHeight=initialClientHeight;
+    let windowWidth=initialWindowWidth;
+    let windowHeight=initialWindowHeight;
+    const controls=new Map(template.controls.map(control=>[control.id,control]));
+    const message=controls.get(1332)?.nativeRectPixels;
+    if(!message)return undefined;
+    const buttonIds=resourceId===339?[1]:[6,7];
+    const rects=new Map<number,NativeConfirmDialogRect>();
+    rects.set(1332,{
+      id:1332,x:message[0],y:message[1],
+      width:message[2],height:message[3],
+      style:controls.get(1332)?.style??0
+    });
+    for(const id of buttonIds){
+      const rect=controls.get(id)?.nativeRectPixels;
+      if(!rect)continue;
+      rects.set(id,{
+        id,x:rect[0],y:rect[1],width:rect[2],height:rect[3],
+        style:controls.get(id)?.style??0
+      });
+    }
+    const host:NativeConfirmDialogLayoutHost={
+      measureText:text=>this.measureNativeDialogText(text,template),
+      dialogItemRect:id=>rects.get(id),
+      setDialogItemRect:rect=>{
+        rects.set(rect.id,{...rect});
+      },
+      dialogItemStyle:id=>rects.get(id)?.style,
+      setDialogItemStyle:(id,style)=>{
+        const rect=rects.get(id);
+        if(rect)rect.style=style;
+      },
+      setDialogItemText:()=>{},
+      setDialogWindowText:()=>{},
+      resizeDialog:(extraWidth,extraHeight)=>{
+        windowWidth+=extraWidth;
+        windowHeight+=extraHeight;
+        clientWidth+=extraWidth;
+        clientHeight+=extraHeight;
+      },
+      clientWidth:()=>clientWidth,
+      dialogButtons:()=>buttonIds
+        .map(id=>rects.get(id))
+        .filter((rect):rect is NativeConfirmDialogRect=>rect!==undefined),
+      setDialogButtonPosition:(id,x,y)=>{
+        const rect=rects.get(id);
+        if(!rect)throw new Error(`Native confirm button ${id} is missing`);
+        rect.x=x;
+        rect.y=y;
+      },
+      focusDialogButton:()=>{},
+      themeDialog:()=>{}
+    };
+    nativeLayoutConfirmDialog(view.message,view.title,1,host);
     const borderX=Math.trunc((windowWidth-clientWidth)/2);
     const borderY=Math.trunc((windowHeight-clientHeight)/2);
+    return {
+      template,view,resourceId,windowWidth,windowHeight,
+      clientWidth,clientHeight,borderX,borderY,
+      originX:Math.trunc((VIEW_W-windowWidth)/2),
+      originY:Math.trunc((VIEW_H-windowHeight)/2),
+      messageRect:rects.get(1332)!,
+      buttons:buttonIds
+        .map(id=>rects.get(id))
+        .filter((rect):rect is NativeConfirmDialogRect=>rect!==undefined)
+    };
+  }
+
+  private drawNativeConfirm(){
+    const layout=this.nativeConfirmLayout();
+    if(!layout)return;
+    const {
+      template,view,windowWidth,windowHeight,clientWidth,clientHeight,
+      borderX,borderY,originX,originY
+    }=layout;
     const c=this.context;
     c.save();
     c.translate(originX,originY);
     c.imageSmoothingEnabled=false;
-    c.fillStyle='#c2c2c2';
+    c.fillStyle='#c0c0c0';
     c.fillRect(0,0,windowWidth,windowHeight);
     c.fillStyle='#ffffff';
     c.fillRect(0,0,windowWidth,1);
@@ -2691,28 +2858,51 @@ export class BattleCanvas {
     c.fillStyle='#808080';
     c.fillRect(0,windowHeight-1,windowWidth,1);
     c.fillRect(windowWidth-1,0,1,windowHeight);
-    c.fillStyle='#000000';
+    c.fillStyle='#000080';
+    c.fillRect(3,3,windowWidth-6,Math.max(0,borderY-8));
+    c.fillStyle='#ffffff';
+    c.font=this.nativeDialogFont(template);
+    c.textAlign='left';
+    c.textBaseline='middle';
+    c.fillText(view.title,8,3+Math.trunc((borderY-8)/2));
+
+    c.fillStyle='#c0c0c0';
+    c.fillRect(borderX,borderY,clientWidth,clientHeight);
+    c.fillStyle='#808080';
     c.fillRect(borderX,borderY,clientWidth,1);
     c.fillRect(borderX,borderY,1,clientHeight);
     c.fillStyle='#ffffff';
-    c.fillRect(borderX,clientHeight-1,clientWidth,1);
-    c.fillRect(clientWidth-1,borderY,1,clientHeight);
-    c.fillStyle='#000000';
-    c.font='14px SimSun,serif';
-    c.textAlign='center';
-    c.textBaseline='middle';
-    c.fillText(view.title,borderX+Math.trunc(clientWidth/2),borderY+16);
-    c.font='12px SimSun,serif';
-    c.textAlign='left';
-    const lines=view.message.split(/\r?\n/);
-    lines.slice(0,3).forEach((line,index)=>{
-      c.fillText(line,borderX+12,borderY+38+index*15);
-    });
+    c.fillRect(borderX,borderY+clientHeight-1,clientWidth,1);
+    c.fillRect(borderX+clientWidth-1,borderY,1,clientHeight);
+
     const controls=new Map(template.controls.map(control=>[control.id,control]));
-    for(const [id,label] of [[6,'是'],[7,'否']] as const){
-      const rect=controls.get(id)?.nativeRectPixels;
-      if(rect)this.drawNativeDialogButton(
-        borderX+rect[0],borderY+rect[1],rect[2],rect[3],label,true
+    const iconControl=controls.get(65535);
+    const [baseX,baseY]=template.dialogBasePixels??[8,15];
+    if(iconControl&&this.nativeConfirmIcon){
+      const dlu=iconControl.rectDlu??[7,7,18,20];
+      const iconX=borderX+Math.round(dlu[0]*baseX/4);
+      const iconY=borderY+Math.round(dlu[1]*baseY/8);
+      const iconWidth=Math.round(dlu[2]*baseX/4);
+      const iconHeight=Math.round(dlu[3]*baseY/8);
+      c.drawImage(
+        this.nativeConfirmIcon,
+        iconX+Math.trunc((iconWidth-this.nativeConfirmIcon.width)/2),
+        iconY+Math.trunc((iconHeight-this.nativeConfirmIcon.height)/2)
+      );
+    }
+    const messageRect=layout.messageRect;
+    this.drawNativeDialogText(
+      view.message,
+      borderX+messageRect.x,borderY+messageRect.y,
+      messageRect.width,messageRect.height,template
+    );
+    for(const button of layout.buttons){
+      const label=controls.get(button.id)?.text;
+      this.drawNativeDialogButton(
+        borderX+button.x,borderY+button.y,
+        button.width,button.height,
+        typeof label==='string'?label:'',true,
+        undefined,this.nativeDialogFont(template)
       );
     }
     c.restore();
@@ -3181,30 +3371,29 @@ export class BattleCanvas {
       return;
     }
     if(this.confirmView){
-      const template=this.toolbarDialogTemplates.get(340);
-      if(template){
-        const [windowWidth,windowHeight]=template.nativeWindowPixels??[260,154];
-        const [clientWidth,clientHeight]=template.nativeClientPixels??[242,107];
-        const originX=Math.trunc((VIEW_W-windowWidth)/2);
-        const originY=Math.trunc((VIEW_H-windowHeight)/2);
-        const borderX=Math.trunc((windowWidth-clientWidth)/2);
-        const borderY=Math.trunc((windowHeight-clientHeight)/2);
-        const controls=new Map(template.controls.map(control=>[control.id,control]));
-        const inside=(id:number)=>{
-          const control=controls.get(id)?.nativeRectPixels;
-          return Boolean(control
-            &&pixelX>=originX+borderX+control[0]
-            &&pixelX<originX+borderX+control[0]+control[2]
-            &&pixelY>=originY+borderY+control[1]
-            &&pixelY<originY+borderY+control[1]+control[3]);
+      const layout=this.nativeConfirmLayout();
+      if(layout){
+        const acceptId=layout.resourceId===339?1:6;
+        const cancelId=layout.resourceId===339?undefined:7;
+        const hit=(id:number|undefined)=>{
+          if(id===undefined)return false;
+          const button=layout.buttons.find(candidate=>candidate.id===id);
+          if(!button)return false;
+          const x=layout.originX+layout.borderX+button.x;
+          const y=layout.originY+layout.borderY+button.y;
+          return pixelX>=x&&pixelX<x+button.width
+            &&pixelY>=y&&pixelY<y+button.height;
         };
-        if(inside(6)){
+        if(hit(acceptId)){
           const onAccept=this.confirmView.onAccept;
           this.confirmView=undefined;
           this.draw();
           onAccept();
-        }else if(inside(7)){
-          this.hideNativeConfirm();
+        }else if(hit(cancelId)){
+          const onCancel=this.confirmView.onCancel;
+          this.confirmView=undefined;
+          this.draw();
+          onCancel?.();
         }
       }
       return;

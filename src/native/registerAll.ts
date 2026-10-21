@@ -13,6 +13,7 @@ import './functions/budget';
 import './functions/camera';
 import './functions/clock';
 import './functions/combat';
+import './functions/confirmDialog';
 import './functions/costs';
 import './functions/effectDispatch';
 import './functions/effectTable';

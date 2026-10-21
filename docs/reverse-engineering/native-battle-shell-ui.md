@@ -149,9 +149,20 @@ legend interactions remain separate UI-controller work.
   recovered `0x43030E` arguments against the white candidate backing. Host font
   rasterization remains in place because the original GDI text surface and
   `+0x104` hover tooltip are not yet ported, so pixel parity is not claimed.
-- Save confirmation still uses HTML presentation. Its extracted dialog
-  resource and native call path are recorded, but it is not claimed as
-  pixel-parity.
+- Save confirmation now uses original dialog resource `340` and is rendered
+  entirely in the battle canvas. The native path is `0x474B0F -> 0x46F982 ->
+  0x46D098(resource 0x154)`. Callers at `0x41AD06` and `0x41B16A` format
+  `进度No.%2d: %s，\n可以读取吗？` from `0x48B590` and
+  `进度No.%2d: %s，\n可以保存吗？` from `0x48B5CC`; the window title is
+  `读取` from `0x48B5B0` or `保存` from `0x48B5EC`. Resource control `6`
+  is `是`, control `7` is `否`, control `0x534` is the message static, and
+  control `65535` is the original `RT_GROUP_ICON 137` image.
+- `0x46F335` is ported for dialog sizing: it measures the native 9-point
+  SimSun lines, adjusts control `0x534`, grows the window by the excess text
+  width/height, sorts buttons by x, redistributes them across the new client
+  width, and preserves the native default-button focus bit. GDI font creation,
+  child-window enumeration and common-control theming remain explicit host
+  adapters in `src/native/functions/confirmDialog.ts`.
 - Numeric UI text now uses the original `0x30..0x39` branch of `0x40F548`:
   ten `8x16` row masks exported from `0x48B2A8` are cached and drawn by the
   Canvas text helper. Non-digit characters are rasterized by the host into
