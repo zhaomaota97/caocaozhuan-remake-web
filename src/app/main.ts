@@ -318,6 +318,7 @@ const renderer=new BattleCanvas(canvas,state,(x,y)=>void session!.clickTile(x,y)
   else if(command===104)details.textContent='\u7ed3\u675f\u6e38\u620f\u547d\u4ee4\u5c1a\u672a\u63a5\u5165\u3002';
   else if(command===105)unitInfoButton.click();
   else if(command===107)settingsBattle.click();
+  else if(command===108)renderer.toggleNativeSmallMap();
   else if(command===109)endTurn.click();
 });
 renderer.setDebugCoordinates(debugCoordinates);

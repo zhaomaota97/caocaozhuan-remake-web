@@ -38,10 +38,26 @@ test('battle shell uses the native toolbar without debug chrome',async({page})=>
   ).nativePort.renderer.toolbarImage?.naturalWidth??0);
   expect(toolbar).toBe(288);
   expect(await page.evaluate(()=>[
-    0,24,48,72,104,128,152,176,208,232,256,280
+    0,31,62,93,132,163,194,225,264,295,326,357
   ].map(x=>(window as any).nativePort.renderer.toolbarCommandAt(x,4)))).toEqual([
     104,101,102,107,105,40147,40150,40151,109,106,108,110
   ]);
+  const canvasBox=(await page.locator('#battle').boundingBox())!;
+  await page.mouse.click(
+    canvasBox.x+330*canvasBox.width/960,
+    canvasBox.y+4*canvasBox.height/640
+  );
+  expect(await page.evaluate(
+    ()=>(window as any).nativePort.renderer.nativeSmallMapState()
+  )).toEqual({visible:true,width:120,height:120});
+  await page.screenshot({path:'test-results/s00-small-map.png'});
+  await page.mouse.click(
+    canvasBox.x+330*canvasBox.width/960,
+    canvasBox.y+4*canvasBox.height/640
+  );
+  expect(await page.evaluate(
+    ()=>(window as any).nativePort.renderer.nativeSmallMapState().visible
+  )).toBe(false);
   await page.screenshot({path:'test-results/s00-battle-shell.png'});
   await page.evaluate(()=>{
     const port=(window as any).nativePort;

@@ -42,3 +42,26 @@ The complete 21-entry control order and rectangles are recorded in
 `0x48E4C8` and records at `0x4867F0` in `Ekd5.exe`. This confirms `SmallMap`
 at `(0,0,288,240)` and `Weather` at `(0,0,216,50)`. The 21st `HexTurnName`
 entry is the native `1x1` control at `(0,0)`.
+
+## Native minimap
+
+Every `SMLMAP.E5` entry is now exported with the matching battlefield palette.
+The minimap dimensions follow the selected map's complete pixel dimensions
+divided by eight, rather than sharing one fixed viewport size:
+
+| Map | Battlefield | Native minimap |
+| ---: | --- | --- |
+| `0` | `960x960` | `120x120` |
+| `31` | `960x1536` | `120x192` |
+| `45` | `1920x1152` | `240x144` |
+| `56` | `1920x1920` | `240x240` |
+
+Toolbar command `108` toggles the `SmallMap` surface. Drawing follows
+`0x44A971` for the native resource, `0x44A436` for the 4x4 unit markers and
+`0x44A6DB` for the visible-camera rectangle. The battlefield viewport itself is
+still the native `0x44D092 -> 0x451AB5(0, 0x38, 0x270, 0x180)` surface;
+different map dimensions change scrolling and minimap size, not that viewport
+constant.
+
+Regenerate all 58 resources with `npm run export:minimaps`. The manifests are
+`data/mappings/native-minimaps.json` and `data/mappings/map-palettes.json`.
