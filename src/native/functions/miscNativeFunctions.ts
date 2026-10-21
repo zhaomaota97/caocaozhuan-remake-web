@@ -53,6 +53,14 @@ export const nativeConstantOne284bc=defineNativeFunction(
   {address:'0x004284BC',name:'FUN_004284bc',evidence:'docs/native-main/pseudocode/004284bc.c'},
   ():1=>1
 );
+export const nativeConstantOne41947e=defineNativeFunction(
+  {
+    address:'0x0041947E',
+    name:'FUN_0041947e',
+    evidence:'data/native/discovered-functions.json#0x0041947e'
+  },
+  ():1=>1
+);
 export const nativeConstantZero=defineNativeFunction(
   {address:'0x00418C20',name:'FUN_00418c20',evidence:'docs/native-main/pseudocode/00418c20.c'},
   ():0=>0

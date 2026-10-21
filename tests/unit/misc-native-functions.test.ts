@@ -2,6 +2,7 @@ import {describe,expect,it} from 'vitest';
 import {
   nativeConstantFive,nativeConstantFive410598,nativeConstantOne284bc,
   nativeConstantOne40e3d0,nativeConstantOne4108e9,nativeConstantOne4108fb,
+  nativeConstantOne41947e,
   nativeConstantZero,nativeConstantZero42a4e7,nativeDwordBitTest,
   nativeEffectIdEquals22,nativeIdentity45f710,nativeIncrementByte07,
   nativePointerIsNull,nativePointerSecondDword,nativeSetDialogByte1b6f,
@@ -36,6 +37,7 @@ describe('miscellaneous native functions',()=>{
     expect(nativeConstantOne40e3d0()).toBe(1);
     expect(nativeConstantOne4108e9()).toBe(1);
     expect(nativeConstantOne4108fb()).toBe(1);
+    expect(nativeConstantOne41947e()).toBe(1);
     expect(nativeConstantZero()).toBe(0);
     expect(nativeConstantZero42a4e7()).toBe(0);
     expect(nativeConstantZero4758a0()).toBe(0);

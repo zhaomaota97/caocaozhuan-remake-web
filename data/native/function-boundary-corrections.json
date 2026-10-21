@@ -1,0 +1,20 @@
+{
+  "corrections": [
+    {
+      "address": "0x0044e0d9",
+      "originalBytes": 254,
+      "correctedBytes": 1581,
+      "nextFunction": "0x0044e706",
+      "evidence": {
+        "directBranchSources": [
+          "0x0044e10c"
+        ],
+        "directBranchTargets": [
+          "0x0044e702"
+        ],
+        "disassembly": "0x44e702 is the mov esp,ebp; pop ebp; ret epilogue reached from the function entry at 0x44e0d9",
+        "rizinFunctionListing": "afl lists only 0x44e0d9 and 0x44e706 in this range; no additional function entry begins inside the unassigned bytes"
+      }
+    }
+  ]
+}

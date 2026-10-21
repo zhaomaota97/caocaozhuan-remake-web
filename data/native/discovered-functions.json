@@ -1,0 +1,87 @@
+{
+  "source": {
+    "tool": "rizin 0.9.1",
+    "command": "rizin -q -c 'aaa' -c 'aflj' -c q Ekd5.exe",
+    "targetSha256": "199b1b67cf966ead46c49b430b9aab84bdc7d4f0e8dfa8e0ebeec5da280b01e0"
+  },
+  "functions": [
+    {
+      "address": "0x0041947e",
+      "name": "fcn.0041947e",
+      "bytes": 6,
+      "thunk": false,
+      "decompileStatus": "unavailable",
+      "callees": [],
+      "incomingCalls": [
+        "0x0041942c"
+      ],
+      "evidence": "Rizin function boundary; direct call at 0x41942c; bytes b8 01 00 00 00 c3"
+    },
+    {
+      "address": "0x00481330",
+      "name": "fcn.00481330",
+      "bytes": 132,
+      "thunk": false,
+      "decompileStatus": "unavailable",
+      "callees": [],
+      "incomingCalls": [
+        "0x0041950b"
+      ],
+      "evidence": "Rizin function boundary; direct call at 0x41950b"
+    },
+    {
+      "address": "0x00482230",
+      "name": "fcn.00482230",
+      "bytes": 22,
+      "thunk": false,
+      "decompileStatus": "unavailable",
+      "callees": [
+        "0x00482770"
+      ],
+      "incomingCalls": [
+        "0x004815d4",
+        "0x004821ea"
+      ],
+      "evidence": "Rizin function boundary; direct calls at 0x4815d4 and 0x4821ea"
+    },
+    {
+      "address": "0x00482430",
+      "name": "fcn.00482430",
+      "bytes": 45,
+      "thunk": false,
+      "decompileStatus": "unavailable",
+      "callees": [],
+      "incomingCalls": [
+        "0x0048238d"
+      ],
+      "evidence": "Rizin function boundary; direct call at 0x48238d"
+    },
+    {
+      "address": "0x00482de0",
+      "name": "fcn.00482de0",
+      "bytes": 318,
+      "thunk": false,
+      "decompileStatus": "unavailable",
+      "callees": [
+        "0x00482f20",
+        "0x00486188"
+      ],
+      "incomingCalls": [
+        "0x00481936"
+      ],
+      "evidence": "Rizin function boundary; direct call at 0x481936"
+    },
+    {
+      "address": "0x00482f20",
+      "name": "fcn.00482f20",
+      "bytes": 69,
+      "thunk": false,
+      "decompileStatus": "unavailable",
+      "callees": [],
+      "incomingCalls": [
+        "0x00482de8"
+      ],
+      "evidence": "Rizin function boundary; direct call at 0x482de8"
+    }
+  ]
+}
