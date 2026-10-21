@@ -10,6 +10,7 @@ import './functions/clock';
 import './functions/combat';
 import './functions/costs';
 import './functions/effectDispatch';
+import './functions/effectTable';
 import './functions/effects';
 import './functions/equipment';
 import './functions/facing';

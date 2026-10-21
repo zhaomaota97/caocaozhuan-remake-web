@@ -10,6 +10,15 @@ test('new native port loads S00 from addressable actor memory',async({page})=>{
   await page.screenshot({path:'test-results/s00-native-port.png'});
 });
 
+test('the scenario selector exposes every captured scenario',async({page})=>{
+  await page.goto('/');
+  await expect(page.locator('#scenario-select option')).toHaveCount(58);
+  await page.locator('#scenario-select').selectOption('1');
+  await expect(page).toHaveURL(/scenario=1/);
+  await expect(page.locator('#inspector h1')).toHaveText('S_01');
+  await expect(page.locator('#scenario-select')).toHaveValue('1');
+});
+
 test('scenario query launches S01 from its native snapshot and EEX opening',async({page})=>{
   const errors:string[]=[];
   page.on('pageerror',error=>errors.push(error.message));

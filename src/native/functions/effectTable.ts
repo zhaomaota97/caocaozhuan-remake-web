@@ -1,4 +1,5 @@
 import effectTable from '../../../data/rules/native-effect-table.json';
+import {defineNativeFunction} from '../registry';
 
 export interface NativeEffectRecord {
   effectId:number;
@@ -7,6 +8,33 @@ export interface NativeEffectRecord {
   effectShape:number;
   cost:number;
 }
+
+export interface NativeEffectBytesRecord {
+  bytes:Uint8Array;
+}
+
+/** Original 0x40DDAF 70-byte DATA effect record loader. */
+export const nativeReadEffectRecord=defineNativeFunction(
+  {
+    address:'0x0040DDAF',
+    name:'FUN_0040ddaf',
+    evidence:'docs/native-main/pseudocode/0040ddaf.c'
+  },
+  (record:NativeEffectBytesRecord,input:Uint8Array):number=>{
+    if(record.bytes.length<70)throw new RangeError('Native effect record is truncated');
+    if(input.length<70)throw new RangeError('Native effect input is truncated');
+    record.bytes.set(input.subarray(0,10),0);
+    record.bytes[10]=0;
+    record.bytes[0x0f]=input[11];
+    record.bytes[0x0b]=input[12];
+    record.bytes[0x0c]=input[13];
+    record.bytes[0x0d]=input[14];
+    record.bytes[0x0e]=input[15];
+    record.bytes[0x10]=input[16];
+    record.bytes.set(input.subarray(17,17+53),0x11);
+    return 70;
+  }
+);
 
 interface NativeClassEffectEntry {
   classId:number;
@@ -26,6 +54,14 @@ for(const row of effectTable.classEffects as NativeClassEffectEntry[]){
 
 export function nativeEffectRecord(effectId:number):NativeEffectRecord|undefined{
   return effects.get(effectId&255);
+}
+
+export function loadNativeEffectRecords(inputs:readonly Uint8Array[]):NativeEffectBytesRecord[]{
+  return inputs.map(input=>{
+    const record={bytes:new Uint8Array(70)};
+    nativeReadEffectRecord(record,input);
+    return record;
+  });
 }
 
 /**

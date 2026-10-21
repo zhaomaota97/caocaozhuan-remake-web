@@ -19,6 +19,7 @@ import {S00Session} from './session';
 const canvas=document.querySelector<HTMLCanvasElement>('#battle');
 const status=document.querySelector<HTMLElement>('#status');
 const details=document.querySelector<HTMLElement>('#details');
+const scenarioSelect=document.querySelector<HTMLSelectElement>('#scenario-select');
 const endTurn=document.querySelector<HTMLButtonElement>('#end-turn');
 const saveBattle=document.querySelector<HTMLButtonElement>('#save-battle');
 const loadBattle=document.querySelector<HTMLButtonElement>('#load-battle');
@@ -43,7 +44,7 @@ const settingsSound=document.querySelector<HTMLInputElement>('#settings-sound');
 const settingsMusic=document.querySelector<HTMLInputElement>('#settings-music');
 const settingsConfirm=document.querySelector<HTMLButtonElement>('#settings-confirm');
 const settingsCancel=document.querySelector<HTMLButtonElement>('#settings-cancel');
-if(!canvas||!status||!details||!endTurn||!saveBattle||!loadBattle||!settingsBattle
+if(!canvas||!status||!details||!scenarioSelect||!endTurn||!saveBattle||!loadBattle||!settingsBattle
   ||!phaseBanner||!phaseLabel||!actionMenu||!saveDialog||!saveDialogTitle
   ||!itemMenu||!itemList||!itemMenuCancel
   ||!settingsDialog||!settingsSound||!settingsMusic||!settingsConfirm||!settingsCancel
@@ -59,6 +60,18 @@ const requestedScenario=Number(new URLSearchParams(location.search).get('scenari
 if(!Number.isInteger(requestedScenario)||requestedScenario<0||requestedScenario>57){
   throw new Error(`Unsupported scenario ${requestedScenario}`);
 }
+scenarioSelect.replaceChildren(...Array.from({length:58},(_,scenario)=>{
+  const option=document.createElement('option');
+  option.value=String(scenario);
+  option.textContent=`S_${String(scenario).padStart(2,'0')}`;
+  option.selected=scenario===requestedScenario;
+  return option;
+}));
+scenarioSelect.addEventListener('change',()=>{
+  const url=new URL(location.href);
+  url.searchParams.set('scenario',scenarioSelect.value);
+  location.href=url.toString();
+});
 const state=requestedScenario===0?loadS00State():await loadNativeScenarioState(requestedScenario);
 const scenarioSuffix=String(requestedScenario).padStart(2,'0');
 document.querySelector<HTMLElement>('#inspector h1')!.textContent=`S_${scenarioSuffix}`;

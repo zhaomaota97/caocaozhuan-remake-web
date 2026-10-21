@@ -8,6 +8,8 @@ body{background:#111820}
 #inspector h1{margin:0 0 10px;font-size:22px}
 #status{color:#d8c78d;line-height:1.55}
 #details{white-space:pre-wrap;color:#b8c7d1;font:13px/1.6 Consolas,monospace}
+.scenario-picker{display:flex;align-items:center;gap:8px;margin:0 0 10px;font:14px SimSun,serif}
+.scenario-picker select{min-width:110px;height:28px;background:#253341;color:#edf2f5;border:1px solid #60717f}
 .battle-commands{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 14px}
 .battle-commands button{padding:5px 12px;font:15px SimSun,serif;background:#c7c7bd;border:2px solid #f0ead0;color:#111}
 .battle-commands button:disabled{opacity:.45}
