@@ -45,6 +45,9 @@ import {
   nativePartySetupSelectedCandidate,type NativePartySetupState
 } from '../native/functions/partySetup';
 import {nativeFormatTextVarargs} from '../native/functions/textFormat';
+import {
+  createNativeTextState,nativeProcessTextByte,nativeTextSetLineX
+} from '../native/functions/textState';
 import {selectPortraitPalette} from './portraitPalette';
 import battleToolbar from '../../data/mappings/battle-toolbar.json';
 import nativeUiTemplates from '../../data/mappings/native-ui-templates.json';
@@ -1615,36 +1618,85 @@ export class BattleCanvas {
     const font=options.font??'13px SimSun,serif';
     const color=options.color??'#000000';
     const align=options.align??'left';
+    const units=this.nativeTextDisplayUnits(text);
+    const boxWidth=Math.max(8,options.maxWidth??units*8);
+    const columns=Math.max(1,Math.ceil(boxWidth/8));
+    const textWidth=Math.max(8,Math.min(units*8,boxWidth));
+    const startX=align==='center'
+      ?x-textWidth/2
+      :align==='right'?x-textWidth:x;
+    const topY=y-NATIVE_DIGIT_HEIGHT/2;
+    const lineCount=Math.max(1,text.split(/\r\n|\r|\n/).length);
+    const state=createNativeTextState();
+    const stateView=new DataView(state.bytes.buffer);
+    stateView.setInt32(0x04,0,true);
+    stateView.setInt32(0x08,0,true);
+    stateView.setInt32(0x0c,0,true);
+    stateView.setInt32(0x10,columns-1,true);
+    stateView.setInt32(0x14,0,true);
+    stateView.setInt32(0x18,NATIVE_DIGIT_HEIGHT,true);
+    state.bytes[0x24]=NATIVE_DIGIT_HEIGHT;
+    nativeTextSetLineX(state,0);
     c.save();
     c.font=font;
     c.textAlign='left';
     c.textBaseline='middle';
     c.fillStyle=color;
-    const widths=Array.from(text).map(character=>
-      /^[0-9]$/.test(character)
-        ?NATIVE_DIGIT_WIDTH
-        :c.measureText(character).width
-    );
-    const width=widths.reduce((total,value)=>total+value,0);
-    let cursor=align==='center'
-      ?x-width/2
-      :align==='right'?x-width:x;
-    if(options.maxWidth!==undefined){
-      c.beginPath();
-      c.rect(cursor,y-NATIVE_DIGIT_HEIGHT/2,options.maxWidth,NATIVE_DIGIT_HEIGHT);
-      c.clip();
-    }
-    Array.from(text).forEach((character,index)=>{
-      const code=character.charCodeAt(0);
-      const image=this.nativeDigitImage(code,color);
-      if(image){
-        c.drawImage(image,cursor,y-NATIVE_DIGIT_HEIGHT/2);
-      }else{
-        c.fillText(character,cursor,y);
+    c.beginPath();
+    c.rect(startX,topY,boxWidth,lineCount*NATIVE_DIGIT_HEIGHT);
+    c.clip();
+    let unicodeGlyph:string|undefined;
+    const host={
+      playControlSound:()=>{},
+      drawGlyph:(input:{
+        code:number;x:number;y:number;
+      })=>{
+        const character=unicodeGlyph??String.fromCharCode(input.code);
+        unicodeGlyph=undefined;
+        const glyphX=startX+input.x*NATIVE_DIGIT_WIDTH;
+        const glyphY=topY+input.y;
+        const image=this.nativeDigitImage(input.code,color);
+        if(image){
+          c.drawImage(image,glyphX,glyphY);
+        }else{
+          c.fillStyle=color;
+          c.fillText(character,glyphX,glyphY+NATIVE_DIGIT_HEIGHT/2);
+        }
+        return 0;
       }
-      cursor+=widths[index]!;
-    });
+    };
+    for(const character of text){
+      const code=character.charCodeAt(0);
+      if(code<=0xff){
+        nativeProcessTextByte(state,code,host);
+      }else{
+        unicodeGlyph=character;
+        nativeProcessTextByte(state,0x81,host);
+        nativeProcessTextByte(state,0x40,host);
+      }
+    }
     c.restore();
+  }
+
+  private nativeTextDisplayUnits(text:string):number{
+    let current=0,maximum=0;
+    const characters=Array.from(text);
+    for(let index=0;index<characters.length;index++){
+      const character=characters[index]!;
+      if(character==='\x1b'){
+        const command=characters[index+1];
+        index+=command===undefined?0:1;
+        if(command==='='&&index+1<characters.length)index++;
+        continue;
+      }
+      if(character==='\n'){
+        maximum=Math.max(maximum,current);
+        current=0;
+      }else if(character!=='\r'){
+        current+=character.charCodeAt(0)<0x80?1:2;
+      }
+    }
+    return Math.max(maximum,current);
   }
 
   private indexedFrame(

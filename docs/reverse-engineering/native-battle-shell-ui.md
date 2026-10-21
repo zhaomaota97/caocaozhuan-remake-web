@@ -144,8 +144,8 @@ legend interactions remain separate UI-controller work.
 - The text state object behind `0x40EB54..0x40EDC0` is ported for horizontal
   wrapping, vertical clamping, CR/LF, DBCS accumulation, ESC sub-states,
   foreground/secondary colors, shadow selector, line origin and native cursor
-  advances. Palette commits and glyph generation are host sinks; browser
-  Canvas does not yet drive every dialog string through this parser.
+  advances. The Canvas text helper now feeds all strings through this state
+  machine; palette commits and glyph generation remain host sinks.
 - NUL-terminated output entry points `0x40F9CF`, `0x40FA1A` and `0x40FA39`
   now share the same state parser. The centered entry uses the native byte
   length (`0x47FC5A`) before setting the horizontal origin, including native
