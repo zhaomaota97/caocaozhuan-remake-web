@@ -11,7 +11,8 @@ import {
   nativeUnsignedFloorSubtract,nativeCopyNullTerminated,nativeFormatUnitName,
   nativeSetRecordDwords00_04,nativeCopyFiveDwordsIn,nativeCopyFiveDwordsOut,
   nativeInitializeStringValue,nativeReadRecordWords1e20,
-  nativeCopyRecordWords1e20
+  nativeCopyRecordWords1e20,nativePositionsEqual,nativeDirectionBit,
+  nativeFindIndexedByte
 } from '../../src/native/functions/recordLeaves';
 
 function dword(record:{bytes:Uint8Array},offset:number):number{
@@ -109,5 +110,21 @@ describe('zero-callee native record leaves',()=>{
     expect(nativeReadRecordWords1e20(record)).toEqual([0x1234,0x5678]);
     expect([record.bytes[0x22]|(record.bytes[0x23]<<8),
       record.bytes[0x24]|(record.bytes[0x25]<<8)]).toEqual([0x1234,0x5678]);
+  });
+
+  it('preserves coordinate, direction-bit and indexed-byte selections',()=>{
+    const first={bytes:Uint8Array.from([3,4])};
+    const second={bytes:Uint8Array.from([3,4])};
+    const third={bytes:Uint8Array.from([3,5])};
+    expect(nativePositionsEqual(first,second)).toBe(1);
+    expect(nativePositionsEqual(first,third)).toBe(0);
+    expect([0,1,2,3,4].map(nativeDirectionBit))
+      .toEqual([0x20,0x08,0x40,0x10,0x40]);
+    const record={bytes:new Uint8Array(0x20)};
+    record.bytes[4]=3;
+    record.bytes.set([7,8,9],0x0a);
+    expect(nativeFindIndexedByte(record,8)).toBe(1);
+    expect(nativeFindIndexedByte(record,9)).toBe(2);
+    expect(nativeFindIndexedByte(record,6)).toBe(0xff);
   });
 });

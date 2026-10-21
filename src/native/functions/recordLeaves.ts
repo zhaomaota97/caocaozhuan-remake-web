@@ -238,6 +238,42 @@ export const nativeCopyRecordWords1e20=defineNativeFunction(
   }
 );
 
+/** Original 0x43B420 coordinate-pair equality. */
+export const nativePositionsEqual=defineNativeFunction(
+  {address:'0x0043B420',name:'FUN_0043b420',evidence:'docs/native-main/pseudocode/0043b420.c'},
+  (first:NativeLeafRecord,second:NativeLeafRecord):0|1=>
+    read8(first,0)===read8(second,0)&&read8(first,1)===read8(second,1)?1:0
+);
+
+/** Original 0x449B27 direction-to-direction-bit mapping. */
+export const nativeDirectionBit=defineNativeFunction(
+  {address:'0x00449B27',name:'FUN_00449b27',evidence:'docs/native-main/pseudocode/00449b27.c'},
+  (direction:number):number=>{
+    switch(direction&255){
+      case 0:return 0x20;
+      case 1:return 0x08;
+      case 2:return 0x40;
+      case 3:return 0x10;
+      default:return 0x40;
+    }
+  }
+);
+
+/** Original 0x45D2BD lookup of a byte in the fixed list at +0x0A. */
+export const nativeFindIndexedByte=defineNativeFunction(
+  {address:'0x0045D2BD',name:'FUN_0045d2bd',evidence:'docs/native-main/pseudocode/0045d2bd.c'},
+  (record:NativeLeafRecord,value:number):number=>{
+    const count=(
+      read8(record,4)|(read8(record,5)<<8)
+      |(read8(record,6)<<16)|(read8(record,7)<<24)
+    )>>>0;
+    for(let index=0;index<count;index++){
+      if(read8(record,index+0x0a)===(value&255))return index;
+    }
+    return 0xff;
+  }
+);
+
 /** Original 0x407757 scenario-unit name formatter. */
 export const nativeFormatUnitName=defineNativeFunction(
   {address:'0x00407757',name:'FUN_00407757',evidence:'docs/native-main/pseudocode/00407757.c'},
