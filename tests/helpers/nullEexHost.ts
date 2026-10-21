@@ -30,9 +30,9 @@ export function nullEexHost():EexEventHost{
     setConfigByte:()=>{},setConfigText:()=>{},
     applyPartySetupCommand:()=>true,
     clearInterpreterTable:()=>new Uint32Array(256),
-    applyActorValueCommand:()=>true,
-    applyActorTextCommand:()=>true,
     applyMapSceneCommand:()=>true,
+    createStoryActor:()=>true,moveStoryActor:async()=>true,
+    drawStoryActorText:async()=>true,
     effectDispatchTable:(key)=>{
       const record={bytes:new Uint8Array(0x48)};
       new DataView(record.bytes.buffer).setUint16(0x28,0x8000,true);

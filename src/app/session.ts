@@ -42,7 +42,9 @@ import {NativeGameRng} from '../native/functions/rng';
 import classRanges from '../../data/rules/class-attack-ranges.json';
 import targetShapes from '../../data/rules/target-shapes.json';
 import equipmentAttributes from '../../data/rules/native-equipment-attributes.json';
-import {parseEexBranchProgram,parseEexBranches} from '../native/script/eex';
+import {
+  decodeEexText,parseEexBranchProgram,parseEexBranches
+} from '../native/script/eex';
 import {readNativeScenarioConfig} from '../native/script/scenarioConfig';
 import {runEexProgram,type EexEventHost} from '../native/script/runner';
 import {nativeActorEffectWrite,nativeEexCondition3,type NativeEexActor} from '../native/script/handlers';
@@ -58,6 +60,7 @@ import {
 import {
   nativeEexPartySelectionCommand,type NativePartyRecord,type NativePartySelection
 } from '../native/script/partySelectionCommand';
+import type {NativePartySetupCommand} from '../native/script/eexRemainingHandlers';
 import {
   nativeSelectBattleCleanupActors,type NativeBattleActorIdentity
 } from '../native/script/additionalHandlers';
@@ -87,6 +90,10 @@ import {
 import {nativeEexConfigCompareHandler} from '../native/script/eexAdvancedHandlers';
 import {nativeEexCharacterStateCommand} from '../native/script/characterCommands';
 import {nativeClampAdd,nativeClampDifference} from '../native/script/scenarioConfigCommand';
+import {nativePortraitIndex} from '../native/functions/portraits';
+import {
+  nativeCreateStoryActor,nativeMoveStoryActor,nativeStoryActorRecords
+} from '../native/script/storyPresentation';
 import {
   NATIVE_COMMON_RECORD_BASE,
   nativeConsumableByteIndex,nativeConsumableStockCount,
@@ -136,6 +143,8 @@ export class S00Session {
   private nativeConfigByte6=0;
   private nativeConfigByte12=0;
   private nativePartyLimit=1;
+  partySetup?:NativePartySetupCommand;
+  nativePartySetupVisible=false;
   partySelection?:NativePartySelection;
   menuCursor?:{x:number;y:number};
   nativeBattleFlag10=false;
@@ -1093,6 +1102,37 @@ export class S00Session {
         this.mapSceneCommands.push(command);
         return true;
       },
+      createStoryActor:(unitId,x,y)=>{
+        const records=nativeStoryActorRecords(this.state.memory);
+        const slot=nativeCreateStoryActor(records,unitId,x,y);
+        if(slot===0xff)return true;
+        const characterAddress=NATIVE_CHARACTER_BASE+unitId*NATIVE_CHARACTER_SIZE;
+        const character={bytes:this.state.memory.bytes.subarray(
+          characterAddress-this.state.memory.base,
+          characterAddress-this.state.memory.base+NATIVE_CHARACTER_SIZE
+        )};
+        const common=this.nativeCommonRecord;
+        if(!common)return false;
+        const portraitIndex=nativePortraitIndex(character,common);
+        return this.renderer.setStoryActor(
+          slot,unitId,portraitIndex,x,y+0x28
+        );
+      },
+      moveStoryActor:async(unitId,x,y)=>{
+        const steps=nativeMoveStoryActor(
+          nativeStoryActorRecords(this.state.memory),unitId,x,y
+        );
+        if(!steps.length)return true;
+        return this.renderer.animateStoryActor(steps);
+      },
+      drawStoryActorText:async(text,first,second,third)=>{
+        this.renderer.showStoryText(decodeEexText(text),first,second);
+        if(third!==0){
+          const speed=this.nativeSettings().messageSpeed;
+          await this.waitTicks(speed===0?5:speed===1?10:20);
+        }
+        return true;
+      },
       effectDispatchTable:()=>({
         table:this.nativeEffectTable,
         resourceDefinitions:NATIVE_EFFECT_RESOURCE_DEFINITIONS,
@@ -1217,6 +1257,13 @@ export class S00Session {
         if(result.status===5)return true;
         this.partySelection=result.selection;
         if(result.selection)this.nativePartyLimit=result.selection.limit;
+        this.onChange();
+        return true;
+      },
+      applyPartySetupCommand:(command)=>{
+        this.partySetup={...command,forced:[...command.forced],excluded:[...command.excluded]};
+        this.nativePartyLimit=command.limit;
+        this.nativePartySetupVisible=command.mode!==0;
         this.onChange();
         return true;
       },

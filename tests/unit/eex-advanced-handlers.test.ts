@@ -58,8 +58,10 @@ describe('advanced native EEX handlers',()=>{
       status:1,command:{unitId:17,first:2,second:3}
     });
     expect(nativeEexActorValueHandler(0x200,2,3)).toEqual({status:0});
-    expect(nativeEexActorTextHandler(Uint8Array.from([1]),2,3,4)).toEqual({
-      status:1,command:{text:Uint8Array.from([1]),unitId:0,first:2,second:3,third:4}
+    expect(nativeEexActorTextHandler(
+      Uint8Array.from([0xb2,0xdc,0x0a,0x26,0x42]),2,3,4
+    )).toEqual({
+      status:1,command:{text:Uint8Array.from([0xb2,0xdc]),unitId:0,first:2,second:3,third:4}
     });
   });
 

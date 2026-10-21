@@ -1,5 +1,6 @@
 import {defineNativeFunction} from '../registry';
 import {nativeDispatchEffect,NATIVE_EFFECT_RECORD_COUNT} from '../functions/effectDispatch';
+import {nativeCopyEexText} from './eex';
 import type {NativeRecord} from '../functions/recordFields';
 
 /** Original 0x4121ED opcode 34 UI parameter write. */
@@ -168,7 +169,7 @@ export const nativeEexActorTextHandler=defineNativeFunction(
     return {
       status:1,
       command:{
-        text,
+        text:nativeCopyEexText(text),
         unitId:0,
         first:(first&0xffff)===0xffff?0:first&0xffff,
         second:(second&0xffff)===0xffff?0:second&0xffff,

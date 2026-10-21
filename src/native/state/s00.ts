@@ -8,6 +8,7 @@ import {
   NATIVE_COMMON_RECORD_BASE,nativeInitializeCommonRecord
 } from '../functions/items';
 import {loadNativeRuleTables} from './tables';
+import {initializeNativeStoryActorTable} from '../script/storyPresentation';
 
 /** 0x4B2C50 is the first actor record used by 0x43E515. */
 export const S00_ACTOR_BASE=0x004b2c50;
@@ -73,6 +74,7 @@ export function initializeNativeCommonState(memory:NativeMemory):void{
 export function loadS00State():S00State{
   const memory=new NativeMemory();
   loadNativeRuleTables(memory);
+  initializeNativeStoryActorTable(memory);
   initializeNativeCommonState(memory);
   for(const unit of s00Units.units){
     const address=S00_ACTOR_BASE+unit.nativeBattleSlot*NATIVE_ACTOR_SIZE;

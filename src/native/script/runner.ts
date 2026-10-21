@@ -104,16 +104,14 @@ export interface EexEventHost {
   setActorStatusByUnitId?(unitId:number,status:number):void;
   applyPartySetupCommand?(command:NonNullable<ReturnType<typeof nativeEexPartySetupHandler>['command']>):boolean;
   clearInterpreterTable?():Uint32Array|undefined;
-  applyActorValueCommand?(
-    command:NonNullable<ReturnType<typeof nativeEexActorValueHandler>['command']>,
-    alternate:boolean
-  ):boolean;
-  applyActorTextCommand?(
-    command:NonNullable<ReturnType<typeof nativeEexActorTextHandler>['command']>
-  ):boolean;
   applyMapSceneCommand?(
     command:NonNullable<ReturnType<typeof nativeEexMapSceneHandler>['command']>
   ):boolean;
+  createStoryActor?(unitId:number,x:number,y:number):boolean;
+  moveStoryActor?(unitId:number,x:number,y:number):Promise<boolean>;
+  drawStoryActorText?(
+    text:Uint8Array,first:number,second:number,third:number
+  ):Promise<boolean>;
   effectDispatchTable?(key:number,second:number):{
     table:Parameters<typeof nativeEexCharacterValueAltHandler>[2];
     resourceDefinitions:Uint8Array;
@@ -461,9 +459,16 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
         const result=command.opcode===41
           ?nativeEexActorValueHandler(values[0],values[1],values[2])
           :nativeEexActorValueAltHandler(values[0],values[1],values[2]);
-        if(result.status===1&&result.command
-          &&!host.applyActorValueCommand?.(result.command,command.opcode===42)){
-          unsupported.push(command.opcode);
+        if(result.status===1&&result.command){
+          if(command.opcode===41){
+            if(!host.createStoryActor?.(
+              result.command.unitId,result.command.first,result.command.second
+            ))unsupported.push(command.opcode);
+          }else if(!await host.moveStoryActor?.(
+            result.command.unitId,result.command.first,result.command.second
+          )){
+            unsupported.push(command.opcode);
+          }
         }
         break;
       }
@@ -473,9 +478,11 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
           values[0]?.value??0,Number(values[1]?.value??0),
           Number(values[2]?.value??0),Number(values[3]?.value??0)
         );
-        if(result.status===1&&result.command
-          &&!host.applyActorTextCommand?.(result.command)){
-          unsupported.push(command.opcode);
+        if(result.status===1&&result.command){
+          if(!await host.drawStoryActorText?.(
+            result.command.text,result.command.first,result.command.second,
+            result.command.third
+          ))unsupported.push(command.opcode);
         }
         break;
       }

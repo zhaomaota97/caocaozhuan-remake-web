@@ -111,6 +111,38 @@ const saveListDialog={bytes:new Uint8Array(0x20)};
 const saveListRows=Uint32Array.from({length:10},(_,slot)=>slot);
 const nativeSavePartitions=new Map<number,{s:Uint8Array;d:Uint8Array;e:Uint8Array}>();
 
+const partySetupPanel=document.createElement('section');
+partySetupPanel.id='party-setup';
+partySetupPanel.className='party-setup';
+partySetupPanel.hidden=true;
+partySetupPanel.setAttribute('role','dialog');
+partySetupPanel.setAttribute('aria-label','队伍编成');
+const partySetupTitle=document.createElement('h2');
+const partySetupSlots=document.createElement('div');
+partySetupSlots.className='party-setup-slots';
+partySetupTitle.textContent='队伍编成';
+partySetupPanel.append(partySetupTitle,partySetupSlots);
+document.body.append(partySetupPanel);
+
+const updatePartySetup=()=>{
+  const setup=session?.partySetup;
+  partySetupPanel.hidden=!session?.nativePartySetupVisible||!setup;
+  if(partySetupPanel.hidden||!setup)return;
+  partySetupSlots.replaceChildren(...Array.from({length:4},(_,slot)=>{
+    const row=document.createElement('div');
+    const id=setup.forced[slot];
+    const unit=state.units.find(candidate=>candidate.unitId===id);
+    row.textContent=id===undefined||id===0xffff||id===0
+      ?`${slot+1}. 空位`
+      :`${slot+1}. ${unit?.name??`武将 ${id}`}`;
+    return row;
+  }));
+  const meta=document.createElement('p');
+  const excluded=setup.excluded.filter(id=>id!==0&&id!==0xffff);
+  meta.textContent=`上限 ${setup.limit}${excluded.length?` · 排除 ${excluded.join(', ')}`:''}`;
+  partySetupSlots.append(meta);
+};
+
 const updateStatus=()=>{
   const shown=state.units.filter(unit=>!unit.hidden).length;
   const phase=session?.battleStarted
@@ -122,6 +154,7 @@ const updateStatus=()=>{
   saveBattle.disabled=!session?.openingComplete||Boolean(session?.inTransition);
   loadBattle.disabled=!session?.openingComplete||Boolean(session?.inTransition);
   settingsBattle.disabled=!session?.openingComplete;
+  updatePartySetup();
   if(session?.inTransition&&session.openingComplete&&shownPhase!==session.currentSide){
     shownPhase=session.currentSide;
     phaseLabel.textContent={ally:'我军回合',enemy:'敌军回合',player:'我方回合'}[session.currentSide];

@@ -50,6 +50,83 @@ test('the story selector runs the captured R_00 event through the battle host',a
   expect(errors).toEqual([]);
 });
 
+test('R_01 renders native story portraits, movement and text',async({page})=>{
+  test.setTimeout(60_000);
+  const errors:string[]=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.goto('/?story=1');
+  await page.evaluate(()=>{
+    (window as any).__dialogueTimer=setInterval(()=>{
+      const choice=document.querySelector<HTMLButtonElement>('#dialogue-choices button');
+      const next=document.querySelector<HTMLButtonElement>('#dialogue-next');
+      const root=document.querySelector<HTMLElement>('#dialogue');
+      if(root&&!root.hidden&&choice)choice.click();
+      else if(next&&root&&!root.hidden)next.click();
+    },20);
+  });
+  await expect.poll(
+    ()=>page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete)),
+    {timeout:45_000}
+  ).toBe(true);
+  const state=await page.evaluate(()=>{
+    clearInterval((window as any).__dialogueTimer);
+    const port=(window as any).nativePort;
+    return {
+      unsupported:port.session.lastUnsupported,
+      actors:[...port.renderer.storyActors.values()].map((actor:any)=>({
+        unitId:actor.unitId,x:actor.x,y:actor.y,width:actor.image.width,height:actor.image.height
+      })),
+      text:port.renderer.storyTextLines
+    };
+  });
+  expect(state.unsupported).toEqual([]);
+  expect(state.actors).toEqual(expect.arrayContaining([
+    expect.objectContaining({unitId:147,x:320,y:220,width:64,height:80}),
+    expect.objectContaining({unitId:146,x:400,y:170,width:64,height:80}),
+    expect.objectContaining({unitId:0,x:336,y:140,width:64,height:80})
+  ]));
+  expect(state.text).toContain('这也就是乱世的开端。');
+  expect(errors).toEqual([]);
+});
+
+test('R_28 applies the native party setup command',async({page})=>{
+  test.setTimeout(60_000);
+  const errors:string[]=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.goto('/?story=28');
+  await page.evaluate(()=>{
+    (window as any).__dialogueTimer=setInterval(()=>{
+      const choice=document.querySelector<HTMLButtonElement>('#dialogue-choices button');
+      const next=document.querySelector<HTMLButtonElement>('#dialogue-next');
+      const root=document.querySelector<HTMLElement>('#dialogue');
+      if(root&&!root.hidden&&choice)choice.click();
+      else if(next&&root&&!root.hidden)next.click();
+    },20);
+  });
+  await expect.poll(
+    ()=>page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete)),
+    {timeout:45_000}
+  ).toBe(true);
+  const state=await page.evaluate(()=>{
+    clearInterval((window as any).__dialogueTimer);
+    const port=(window as any).nativePort;
+    return {
+      unsupported:port.session.lastUnsupported,
+      setup:port.session.partySetup,
+      visible:port.session.nativePartySetupVisible,
+      panelHidden:document.querySelector<HTMLElement>('#party-setup')?.hidden
+    };
+  });
+  expect(state.unsupported).toEqual([]);
+  expect(state.setup).toEqual({
+    mode:1,limit:15,forced:[2,21,0,0,0],
+    excluded:[0xffff,0xffff,0xffff,0xffff,0xffff]
+  });
+  expect(state.visible).toBe(true);
+  expect(state.panelHidden).toBe(false);
+  expect(errors).toEqual([]);
+});
+
 test('scenario query launches S01 from its native snapshot and EEX opening',async({page})=>{
   const errors:string[]=[];
   page.on('pageerror',error=>errors.push(error.message));

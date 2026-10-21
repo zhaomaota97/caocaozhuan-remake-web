@@ -6,6 +6,7 @@ import {
   S00_ACTOR_BASE,initializeNativeCommonState,type S00State,type S00UnitView
 } from './s00';
 import {loadNativeRuleTables} from './tables';
+import {initializeNativeStoryActorTable} from '../script/storyPresentation';
 
 interface NativeScenarioUnit {
   slot:number;
@@ -63,6 +64,7 @@ export async function loadNativeScenarioState(scenario:number):Promise<S00State>
   if(!map)throw new RangeError(`Missing native terrain map ${document.mapId}`);
   const memory=new NativeMemory();
   loadNativeRuleTables(memory);
+  initializeNativeStoryActorTable(memory);
   initializeNativeCommonState(memory);
   const units:S00UnitView[]=document.units.map(unit=>{
     const address=S00_ACTOR_BASE+unit.slot*NATIVE_ACTOR_SIZE;
