@@ -122,12 +122,14 @@ const TOOLBAR_TOP=2;
 
 interface NativeDialogControl {
   id:number;
+  rectDlu?:[number,number,number,number];
   nativeRectPixels?:[number,number,number,number];
   text:string|{ordinal:number};
 }
 
 interface NativeDialogTemplate {
   resourceId:number|null;
+  resourceName?:string|null;
   nativeClientPixels?:[number,number];
   nativeWindowPixels?:[number,number];
   controls:NativeDialogControl[];
@@ -152,6 +154,42 @@ interface NativeStrategyRow {
 interface NativeItemRow {
   name:string;
   stock:number;
+}
+
+interface NativeUnitInfoView {
+  name:string;
+  className:string;
+  level:number;
+  experience:number;
+  portraitIndex:number;
+  hp:number;
+  maxHp:number;
+  mp:number;
+  maxMp:number;
+  attack:number;
+  defense:number;
+  agility:number;
+  luck:number;
+  spirit:number;
+  move:number;
+  actorSlot:number;
+  affiliation:number;
+  unitId:number;
+  x:number;
+  y:number;
+  equipment:string;
+}
+
+interface NativeSaveDialogRow {
+  label:string;
+  present:boolean;
+}
+
+interface NativeSettingsView {
+  sound:boolean;
+  music:boolean;
+  movementSpeed:number;
+  messageSpeed:number;
 }
 
 export type SelectionOverlayKind='move'|'attack'|'strategy';
@@ -237,6 +275,14 @@ export class BattleCanvas {
   private strategyMenuMp=0;
   private itemMenuTemplate?:NativeDialogTemplate;
   private itemMenuRows?:readonly NativeItemRow[];
+  private unitInfoTemplate?:NativeDialogTemplate;
+  private unitInfoView?:NativeUnitInfoView;
+  private saveDialogTemplates=new Map<number,NativeDialogTemplate>();
+  private saveDialogMode?:'save'|'load';
+  private saveDialogRows?:readonly NativeSaveDialogRow[];
+  private saveDialogSelected=0xffffffff;
+  private settingsTemplate?:NativeDialogTemplate;
+  private settingsView?:NativeSettingsView;
 
   constructor(
     private readonly canvas:HTMLCanvasElement,
@@ -297,7 +343,7 @@ export class BattleCanvas {
     const encodedPalette=(mapPalettes as MapPalettes).maps[String(this.state.mapId)];
     if(!encodedPalette)throw new Error(`Missing map palette ${this.state.mapId}`);
     this.mapPalette=decodeBase64Bytes(encodedPalette);
-    const templates=nativeUiTemplates as NativeUiTemplateDocument;
+    const templates=nativeUiTemplates as unknown as NativeUiTemplateDocument;
     this.actionMenuTemplate=templates.dialogs.find(dialog=>dialog.resourceId===279);
     if(!this.actionMenuTemplate){
       throw new Error('Native action-menu dialog resource 279 is missing');
@@ -309,6 +355,23 @@ export class BattleCanvas {
     this.itemMenuTemplate=templates.dialogs.find(dialog=>dialog.resourceId===242);
     if(!this.itemMenuTemplate){
       throw new Error('Native item-menu dialog resource 242 is missing');
+    }
+    this.unitInfoTemplate=templates.dialogs.find(dialog=>dialog.resourceId===166);
+    if(!this.unitInfoTemplate){
+      throw new Error('Native unit-information dialog resource 166 is missing');
+    }
+    for(const resourceId of [337,338]){
+      const template=templates.dialogs.find(dialog=>dialog.resourceId===resourceId);
+      if(!template){
+        throw new Error(`Native save/load dialog resource ${resourceId} is missing`);
+      }
+      this.saveDialogTemplates.set(resourceId,template);
+    }
+    this.settingsTemplate=templates.dialogs.find(
+      dialog=>dialog.resourceName==='KANKYOU'
+    );
+    if(!this.settingsTemplate){
+      throw new Error('Native environment-settings dialog is missing');
     }
     this.actionMenuIcons.push(...await Promise.all(
       Array.from({length:4},(_,index)=>loadImage(
@@ -458,6 +521,67 @@ export class BattleCanvas {
     if(!this.itemMenuRows||!this.itemMenuTemplate)return undefined;
     const [width,height]=this.itemMenuTemplate.nativeWindowPixels??[346,345];
     return {width,height,rowCount:this.itemMenuRows.length};
+  }
+
+  showNativeUnitInfo(view:NativeUnitInfoView){
+    this.unitInfoView=view;
+    this.draw();
+  }
+
+  hideNativeUnitInfo(){
+    if(!this.unitInfoView)return;
+    this.unitInfoView=undefined;
+    this.draw();
+  }
+
+  nativeUnitInfoBounds(){
+    if(!this.unitInfoView||!this.unitInfoTemplate)return undefined;
+    const [width,height]=this.unitInfoTemplate.nativeWindowPixels??[390,435];
+    return {width,height};
+  }
+
+  showNativeSaveDialog(
+    mode:'save'|'load',rows:readonly NativeSaveDialogRow[],
+    selected=0xffffffff
+  ){
+    this.saveDialogMode=mode;
+    this.saveDialogRows=rows;
+    this.saveDialogSelected=selected;
+    this.draw();
+  }
+
+  hideNativeSaveDialog(){
+    if(!this.saveDialogMode)return;
+    this.saveDialogMode=undefined;
+    this.saveDialogRows=undefined;
+    this.saveDialogSelected=0xffffffff;
+    this.draw();
+  }
+
+  nativeSaveDialogBounds(){
+    if(!this.saveDialogMode)return undefined;
+    const resourceId=this.saveDialogMode==='save'?338:337;
+    const template=this.saveDialogTemplates.get(resourceId);
+    if(!template)return undefined;
+    const [width,height]=template.nativeWindowPixels??[492,308];
+    return {width,height,rowCount:this.saveDialogRows?.length??0};
+  }
+
+  showNativeSettings(view:NativeSettingsView){
+    this.settingsView=view;
+    this.draw();
+  }
+
+  hideNativeSettings(){
+    if(!this.settingsView)return;
+    this.settingsView=undefined;
+    this.draw();
+  }
+
+  nativeSettingsBounds(){
+    if(!this.settingsView||!this.settingsTemplate)return undefined;
+    const [width,height]=this.settingsTemplate.nativeWindowPixels??[344,458];
+    return {width,height};
   }
 
   showNativeTurnNotice(text:string,ticks=15){
@@ -995,6 +1119,9 @@ export class BattleCanvas {
     this.drawNativeActionMenu();
     this.drawNativeStrategyMenu();
     this.drawNativeItemMenu();
+    this.drawNativeUnitInfo();
+    this.drawNativeSaveDialog();
+    this.drawNativeSettings();
     this.drawNativeSmallMap();
   }
 
@@ -1314,6 +1441,297 @@ export class BattleCanvas {
     c.restore();
   }
 
+  private drawNativeUnitInfo(){
+    const view=this.unitInfoView;
+    const template=this.unitInfoTemplate;
+    if(!view||!template)return;
+    const [windowWidth,windowHeight]=template.nativeWindowPixels??[390,435];
+    const [clientWidth,clientHeight]=template.nativeClientPixels??[372,388];
+    const originX=Math.trunc((VIEW_W-windowWidth)/2);
+    const originY=Math.trunc((VIEW_H-windowHeight)/2);
+    const borderX=Math.trunc((windowWidth-clientWidth)/2);
+    const borderY=Math.trunc((windowHeight-clientHeight)/2);
+    const c=this.context;
+    c.save();
+    c.translate(originX,originY);
+    c.imageSmoothingEnabled=false;
+    c.fillStyle='#c2c2c2';
+    c.fillRect(0,0,windowWidth,windowHeight);
+    c.fillStyle='#ffffff';
+    c.fillRect(0,0,windowWidth,1);
+    c.fillRect(0,0,1,windowHeight);
+    c.fillStyle='#808080';
+    c.fillRect(0,windowHeight-1,windowWidth,1);
+    c.fillRect(windowWidth-1,0,1,windowHeight);
+    c.fillStyle='#000000';
+    c.fillRect(borderX,borderY,clientWidth,1);
+    c.fillRect(borderX,borderY,1,clientHeight);
+    c.fillStyle='#ffffff';
+    c.fillRect(borderX,clientHeight-1,clientWidth,1);
+    c.fillRect(clientWidth-1,borderY,1,clientHeight);
+    const client=(
+      x:number,y:number,width:number,height:number,color='#c2c2c2'
+    )=>{
+      c.fillStyle=color;
+      c.fillRect(borderX+x,borderY+y,width,height);
+    };
+    client(0,0,clientWidth,clientHeight);
+    c.fillStyle='#000000';
+    c.font='14px SimSun,serif';
+    c.textAlign='center';
+    c.textBaseline='middle';
+    c.fillText(view.name,186,11);
+    c.fillStyle='#000000';
+    c.fillRect(4,23,364,1);
+    client(6,6,76,107,'#000000');
+    const portrait=this.portraitImage(view.portraitIndex);
+    if(portrait)c.drawImage(portrait,borderX+6,borderY+6);
+    c.textAlign='left';
+    c.font='12px SimSun,serif';
+    c.fillStyle='#000000';
+    c.fillText(view.name,borderX+92,borderY+25);
+    c.fillText(view.className,borderX+92,borderY+47);
+    c.fillText(`Lv ${view.level}`,borderX+92,borderY+69);
+    c.fillText(`Exp ${view.experience}`,borderX+92,borderY+91);
+    c.fillText(`HP ${view.hp} / ${view.maxHp}`,borderX+12,borderY+127);
+    c.fillText(`MP ${view.mp} / ${view.maxMp}`,borderX+12,borderY+151);
+    c.fillText(`坐标 ${view.x}, ${view.y}`,borderX+12,borderY+185);
+    c.fillText(`单位 ID ${view.unitId}`,borderX+12,borderY+209);
+    c.fillText(`阵营 ${view.affiliation}`,borderX+12,borderY+233);
+    c.fillText(view.equipment,borderX+12,borderY+263);
+    const tabX=borderX+166;
+    const tabY=borderY+6;
+    const tabWidth=200;
+    const tabHeight=24;
+    c.fillStyle='#808080';
+    c.fillRect(tabX,tabY,tabWidth,tabHeight+317);
+    c.fillStyle='#ffffff';
+    c.fillRect(tabX+1,tabY+1,tabWidth-2,tabHeight+315);
+    const tabs=['能力','装备','策略','武将列传','部队特性'];
+    for(let index=0;index<tabs.length;index++){
+      const x=tabX+index*40;
+      c.fillStyle=index===0?'#c2c2c2':'#f0f0f0';
+      c.fillRect(x,tabY,40,tabHeight);
+      c.fillStyle=index===0?'#ffffff':'#808080';
+      c.fillRect(x,tabY,40,1);
+      c.fillRect(x,tabY,1,tabHeight);
+      c.fillStyle=index===0?'#000000':'#808080';
+      c.fillRect(x+1,tabY+tabHeight-1,39,1);
+      c.fillStyle='#000000';
+      c.font='9px SimSun,serif';
+      c.textAlign='center';
+      c.fillText(tabs[index],x+20,tabY+12);
+    }
+    const rows:[string,number][]=[
+      ['攻击力',view.attack],
+      ['精神力',view.spirit],
+      ['防御力',view.defense],
+      ['爆发力',view.agility],
+      ['士气',view.luck],
+      ['移动力',view.move]
+    ];
+    c.textAlign='left';
+    c.font='12px SimSun,serif';
+    for(let index=0;index<rows.length;index++){
+      const y=tabY+tabHeight+16+index*28;
+      c.fillStyle='#000000';
+      c.fillText(rows[index][0],tabX+16,y);
+      c.textAlign='right';
+      c.fillText(String(rows[index][1]),tabX+174,y);
+      c.textAlign='left';
+      if(index<rows.length-1){
+        c.fillStyle='#f0f0f0';
+        c.fillRect(tabX+8,y+13,tabWidth-16,1);
+      }
+    }
+    const controls=new Map(template.controls.map(control=>[control.id,control]));
+    for(const id of [1027,1028,2]){
+      const rect=controls.get(id)?.nativeRectPixels;
+      if(!rect)continue;
+      const label=controls.get(id)?.text;
+      this.drawNativeDialogButton(
+        borderX+rect[0],borderY+rect[1],rect[2],rect[3],
+        typeof label==='string'?label:'',true
+      );
+    }
+    c.restore();
+  }
+
+  private drawNativeSaveDialog(){
+    const mode=this.saveDialogMode;
+    const rows=this.saveDialogRows;
+    if(!mode||!rows)return;
+    const template=this.saveDialogTemplates.get(mode==='save'?338:337);
+    if(!template)return;
+    const [windowWidth,windowHeight]=template.nativeWindowPixels??[492,308];
+    const [clientWidth,clientHeight]=template.nativeClientPixels??[474,261];
+    const originX=Math.trunc((VIEW_W-windowWidth)/2);
+    const originY=Math.trunc((VIEW_H-windowHeight)/2);
+    const borderX=Math.trunc((windowWidth-clientWidth)/2);
+    const borderY=Math.trunc((windowHeight-clientHeight)/2);
+    const controls=new Map(template.controls.map(control=>[control.id,control]));
+    const listRect=controls.get(1487)?.nativeRectPixels??[8,28,458,191];
+    const cancelRect=controls.get(2)?.nativeRectPixels??[366,227,100,26];
+    const c=this.context;
+    c.save();
+    c.translate(originX,originY);
+    c.imageSmoothingEnabled=false;
+    c.fillStyle='#c2c2c2';
+    c.fillRect(0,0,windowWidth,windowHeight);
+    c.fillStyle='#ffffff';
+    c.fillRect(0,0,windowWidth,1);
+    c.fillRect(0,0,1,windowHeight);
+    c.fillStyle='#808080';
+    c.fillRect(0,windowHeight-1,windowWidth,1);
+    c.fillRect(windowWidth-1,0,1,windowHeight);
+    c.fillStyle='#000000';
+    c.fillRect(borderX,borderY,clientWidth,1);
+    c.fillRect(borderX,borderY,1,clientHeight);
+    c.fillStyle='#ffffff';
+    c.fillRect(borderX,clientHeight-1,clientWidth,1);
+    c.fillRect(clientWidth-1,borderY,1,clientHeight);
+    c.fillStyle='#000000';
+    c.font='13px SimSun,serif';
+    c.textAlign='left';
+    c.textBaseline='middle';
+    c.fillText(
+      mode==='save'?'请选择保存哪个进度。':'请选择读取哪个进度。',
+      borderX+8,borderY+8
+    );
+    const [listX,listY,listWidth,listHeight]=listRect;
+    c.fillStyle='#ffffff';
+    c.fillRect(borderX+listX,borderY+listY,listWidth,listHeight);
+    c.fillStyle='#808080';
+    c.fillRect(borderX+listX,borderY+listY,listWidth,1);
+    c.fillRect(borderX+listX,borderY+listY,1,listHeight);
+    c.fillStyle='#ffffff';
+    c.fillRect(borderX+listX,borderY+listY+listHeight-1,listWidth,1);
+    c.fillRect(borderX+listX+listWidth-1,borderY+listY,1,listHeight);
+    const rowHeight=19;
+    for(let index=0;index<Math.min(10,rows.length);index++){
+      const y=borderY+listY+index*rowHeight;
+      if(index===this.saveDialogSelected){
+        c.fillStyle='#000080';
+        c.fillRect(borderX+listX+1,y+1,listWidth-2,rowHeight-1);
+        c.fillStyle='#ffffff';
+      }else{
+        c.fillStyle=index%2===0?'#ffffff':'#f0f0f0';
+        c.fillRect(borderX+listX+1,y+1,listWidth-2,rowHeight-1);
+        c.fillStyle='#000000';
+      }
+      c.fillText(`No. ${index+1}`,borderX+listX+7,y+10);
+      c.fillText(rows[index].label,borderX+listX+64,y+10);
+      c.textAlign='right';
+      c.fillText(rows[index].present?'已保存':'空',borderX+listX+listWidth-7,y+10);
+      c.textAlign='left';
+    }
+    this.drawNativeDialogButton(
+      borderX+cancelRect[0],borderY+cancelRect[1],
+      cancelRect[2],cancelRect[3],'取消',true
+    );
+    c.restore();
+  }
+
+  private drawNativeSettings(){
+    const view=this.settingsView;
+    const template=this.settingsTemplate;
+    if(!view||!template)return;
+    const [windowWidth,windowHeight]=template.nativeWindowPixels??[344,458];
+    const [clientWidth,clientHeight]=template.nativeClientPixels??[326,411];
+    const originX=Math.trunc((VIEW_W-windowWidth)/2);
+    const originY=Math.trunc((VIEW_H-windowHeight)/2);
+    const borderX=Math.trunc((windowWidth-clientWidth)/2);
+    const borderY=Math.trunc((windowHeight-clientHeight)/2);
+    const c=this.context;
+    c.save();
+    c.translate(originX,originY);
+    c.imageSmoothingEnabled=false;
+    c.fillStyle='#c2c2c2';
+    c.fillRect(0,0,windowWidth,windowHeight);
+    c.fillStyle='#ffffff';
+    c.fillRect(0,0,windowWidth,1);
+    c.fillRect(0,0,1,windowHeight);
+    c.fillStyle='#808080';
+    c.fillRect(0,windowHeight-1,windowWidth,1);
+    c.fillRect(windowWidth-1,0,1,windowHeight);
+    c.fillStyle='#000000';
+    c.fillRect(borderX,borderY,clientWidth,1);
+    c.fillRect(borderX,borderY,1,clientHeight);
+    c.fillStyle='#ffffff';
+    c.fillRect(borderX,clientHeight-1,clientWidth,1);
+    c.fillRect(clientWidth-1,borderY,1,clientHeight);
+    c.fillStyle='#000000';
+    c.font='14px SimSun,serif';
+    c.textAlign='center';
+    c.textBaseline='middle';
+    c.fillText('环境设定',borderX+Math.trunc(clientWidth/2),borderY+14);
+    c.fillRect(borderX+8,borderY+27,clientWidth-16,1);
+    const checkboxIds=new Set([1036,1037,1038,1005,1006]);
+    const radioIds=new Set([1033,1043,1035,1034,1044,1040]);
+    const selectedCheckbox=(id:number)=>
+      id===1036?view.music:id===1037?view.sound:false;
+    const selectedRadio=(id:number)=>
+      id===1033||id===1034?view.movementSpeed===0&&id===1033
+        ||view.messageSpeed===0&&id===1034
+      :id===1043||id===1044?view.movementSpeed===1&&id===1043
+        ||view.messageSpeed===1&&id===1044
+      :view.movementSpeed===2&&id===1035
+        ||view.messageSpeed===2&&id===1040;
+    for(const control of template.controls){
+      if(control.id===1||control.id===2)continue;
+      const dlu=control.rectDlu??[0,0,0,0];
+      const rect=control.nativeRectPixels??[
+        Math.trunc(dlu[0]*8),
+        Math.trunc(dlu[1]*15),
+        Math.trunc(dlu[2]*8),
+        Math.trunc(dlu[3]*15)
+      ];
+      if(rect[2]<=0||rect[3]<=0)continue;
+      const [x,y,width,height]=rect;
+      const text=typeof control.text==='string'?control.text:'';
+      if(checkboxIds.has(control.id)||radioIds.has(control.id)){
+        c.fillStyle='#ffffff';
+        c.fillRect(borderX+x,borderY+y+3,12,12);
+        c.fillStyle='#808080';
+        c.fillRect(borderX+x,borderY+y+3,12,1);
+        c.fillRect(borderX+x,borderY+y+3,1,12);
+        c.fillStyle='#ffffff';
+        c.fillRect(borderX+x,borderY+y+14,12,1);
+        c.fillRect(borderX+x+11,borderY+y+3,1,12);
+        const selected=checkboxIds.has(control.id)
+          ?selectedCheckbox(control.id):selectedRadio(control.id);
+        if(selected){
+          c.fillStyle='#000000';
+          if(radioIds.has(control.id)){
+            c.fillRect(borderX+x+4,borderY+y+7,4,4);
+          }else{
+            c.fillRect(borderX+x+3,borderY+y+7,2,2);
+            c.fillRect(borderX+x+5,borderY+y+9,2,2);
+            c.fillRect(borderX+x+7,borderY+y+7,2,2);
+            c.fillRect(borderX+x+9,borderY+y+5,2,2);
+          }
+        }
+        c.fillStyle='#000000';
+        c.font='12px SimSun,serif';
+        c.textAlign='left';
+        c.fillText(text,borderX+x+16,borderY+y+9);
+      }else if(text){
+        c.fillStyle='#000000';
+        c.font='12px SimSun,serif';
+        c.textAlign='left';
+        c.fillText(text,borderX+x,borderY+y+Math.trunc(height/2));
+      }
+    }
+    const controls=new Map(template.controls.map(control=>[control.id,control]));
+    for(const [id,label] of [[1,'确定'],[2,'取消']] as const){
+      const rect=controls.get(id)?.nativeRectPixels;
+      if(rect)this.drawNativeDialogButton(
+        borderX+rect[0],borderY+rect[1],rect[2],rect[3],label,true
+      );
+    }
+    c.restore();
+  }
+
   private drawNativeSmallMap(){
     const image=this.minimapImage;
     if(!this.nativeSmallMapVisible||!image)return;
@@ -1417,6 +1835,9 @@ export class BattleCanvas {
     this.drawNativeActionMenu();
     this.drawNativeStrategyMenu();
     this.drawNativeItemMenu();
+    this.drawNativeUnitInfo();
+    this.drawNativeSaveDialog();
+    this.drawNativeSettings();
     this.drawNativeSmallMap();
   }
 

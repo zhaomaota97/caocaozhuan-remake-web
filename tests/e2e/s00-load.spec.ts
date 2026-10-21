@@ -121,8 +121,11 @@ test('battle shell uses the native toolbar without debug chrome',async({page})=>
   });
   await expect(page.locator('#unit-info-dialog')).toBeVisible();
   expect(await page.locator('#unit-info-dialog').boundingBox()).toMatchObject({
-    width:372
+    width:390,height:435
   });
+  expect(await page.evaluate(
+    ()=>(window as any).nativePort.renderer.nativeUnitInfoBounds()
+  )).toEqual({width:390,height:435});
   await page.screenshot({path:'test-results/s00-unit-info.png'});
 });
 
@@ -1338,7 +1341,12 @@ test('native environment settings write common flags and speeds',async({page})=>
   await expect(page.locator('#settings-battle')).toBeEnabled();
   await page.locator('#settings-battle').click();
   await expect(page.locator('#settings-dialog')).toBeVisible();
-  expect((await page.locator('#settings-dialog').boundingBox())?.width).toBe(326);
+  expect(await page.locator('#settings-dialog').boundingBox()).toMatchObject({
+    width:344,height:458
+  });
+  expect(await page.evaluate(
+    ()=>(window as any).nativePort.renderer.nativeSettingsBounds()
+  )).toEqual({width:344,height:458});
   await page.screenshot({path:'test-results/s00-settings-dialog.png'});
   await expect(page.locator('#settings-sound')).toBeChecked();
   await expect(page.locator('#settings-music')).toBeChecked();
@@ -2036,7 +2044,12 @@ test('browser save and load rewrite native S actors and round-trip E codec',asyn
   });
   await page.locator('#save-battle').click();
   await expect(page.locator('#save-dialog')).toBeVisible();
-  expect((await page.locator('#save-dialog').boundingBox())?.width).toBe(474);
+  expect(await page.locator('#save-dialog').boundingBox()).toMatchObject({
+    width:492,height:308
+  });
+  expect(await page.evaluate(
+    ()=>(window as any).nativePort.renderer.nativeSaveDialogBounds()
+  )).toMatchObject({width:492,height:308,rowCount:10});
   await page.screenshot({path:'test-results/s00-save-dialog.png'});
   await expect(page.locator('#save-dialog-title')).toHaveText('保存进度');
   await expect(page.locator('#save-slot-list button')).toHaveCount(10);

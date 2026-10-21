@@ -7,6 +7,7 @@ import {nativeFunctions} from '../native/registry';
 import {nativeRefreshBattleHud} from '../native/functions/battleHud';
 import battleMapNames from '../../data/rules/battle-map-names.json';
 import battleTurnLimits from '../../data/rules/battle-turn-limits.json';
+import classMovement from '../../data/rules/class-movement.json';
 import {
   nativeReadBattleSave,readNativeBattleStatePartition,
   nativeWriteBattleSave,writeNativeBattleStatePartition
@@ -388,6 +389,17 @@ const showUnitInfo=(unit:S00UnitView)=>{
       `${slot.slot}:${slot.itemId}(${slot.byte1},${slot.byte2})`
     ).join('  ')]
   ];
+  renderer.showNativeUnitInfo({
+    name:snapshot.name||unit.name,className:snapshot.className,
+    level:snapshot.level,experience:snapshot.experience,
+    portraitIndex:snapshot.portraitIndex,hp:unit.hp,maxHp:unit.maxHp,
+    mp:unit.mp,maxMp:unit.maxMp,attack:unit.attack,defense:unit.defense,
+    agility:unit.agility,luck:unit.luck,spirit:unit.spirit,
+    move:classMovement.find(row=>row.id===unit.classId)?.baseMove??0,
+    actorSlot:snapshot.actorSlot,affiliation:snapshot.affiliation,
+    unitId:snapshot.unitId,x:unit.x,y:unit.y,
+    equipment:unit.equipmentSlots.map(slot=>String(slot.itemId)).join(' / ')
+  });
   unitInfoFields.replaceChildren(...rows.flatMap(([label,value])=>{
     const term=document.createElement('dt');
     const description=document.createElement('dd');
@@ -395,15 +407,22 @@ const showUnitInfo=(unit:S00UnitView)=>{
     description.textContent=value;
     return [term,description];
   }));
+  positionCanvasModal(unitInfoDialog,390,435);
   unitInfoDialog.hidden=false;
 };
 
 unitInfoButton.addEventListener('click',()=>{
   if(session?.selected)showUnitInfo(session.selected);
 });
-unitInfoClose.addEventListener('click',()=>{unitInfoDialog.hidden=true;});
+unitInfoClose.addEventListener('click',()=>{
+  unitInfoDialog.hidden=true;
+  renderer.hideNativeUnitInfo();
+});
 document.addEventListener('keydown',event=>{
-  if(event.key==='Escape')unitInfoDialog.hidden=true;
+  if(event.key==='Escape'){
+    unitInfoDialog.hidden=true;
+    renderer.hideNativeUnitInfo();
+  }
 });
 
 const refreshActionMenu=()=>{
@@ -608,6 +627,7 @@ const loadFromSlot=async(slot:number)=>{
 const closeSaveDialogs=()=>{
   saveDialog.hidden=true;
   saveConfirm.hidden=true;
+  renderer.hideNativeSaveDialog();
 };
 
 const openSaveDialog=(mode:'save'|'load')=>{
@@ -615,6 +635,10 @@ const openSaveDialog=(mode:'save'|'load')=>{
   new DataView(saveListDialog.bytes.buffer).setUint32(0x1c,0xffffffff,true);
   saveDialogTitle.textContent=mode==='save'?'保存进度':'读取进度';
   saveDialogPrompt.textContent=mode==='save'?'请选择保存哪个进度。':'请选择读取哪个进度。';
+  const nativeRows=Array.from({length:10},(_,slot)=>({
+    label:`\u8fdb\u5ea6 ${slot+1}`,
+    present:Boolean(localStorage.getItem(saveSlotKey(slot)))
+  }));
   saveSlotList.replaceChildren(...Array.from({length:10},(_,slot)=>{
     const button=document.createElement('button');
     button.type='button';
@@ -623,7 +647,9 @@ const openSaveDialog=(mode:'save'|'load')=>{
     return button;
   }));
   saveConfirm.hidden=true;
+  positionCanvasModal(saveDialog,492,308);
   saveDialog.hidden=false;
+  renderer.showNativeSaveDialog(mode,nativeRows);
 };
 
 saveBattle.addEventListener('click',()=>openSaveDialog('save'));
@@ -639,9 +665,15 @@ settingsBattle.addEventListener('click',()=>{
   for(const input of document.querySelectorAll<HTMLInputElement>('input[name="message-speed"]')){
     input.checked=Number(input.value)===settings.messageSpeed;
   }
+  positionCanvasModal(settingsDialog,344,458);
   settingsDialog.hidden=false;
+  renderer.showNativeSettings(settings);
 });
-settingsCancel.addEventListener('click',()=>{settingsDialog.hidden=true;});
+settingsCancel.addEventListener('click',()=>{
+  settingsDialog.hidden=true;
+  renderer.hideNativeSettings();
+  renderer.hideNativeSettings();
+});
 settingsConfirm.addEventListener('click',()=>{
   if(!session)return;
   const selected=(name:string)=>{
@@ -665,6 +697,14 @@ saveSlotList.addEventListener('click',event=>{
       saveConfirm.hidden=true;
       return;
     }
+    renderer.showNativeSaveDialog(
+      saveDialogMode,
+      Array.from({length:10},(_,index)=>({
+        label:`\u8fdb\u5ea6 ${index+1}`,
+        present:Boolean(localStorage.getItem(saveSlotKey(index)))
+      })),
+      slot
+    );
     pendingSaveSlot=slot;
     saveConfirmText.textContent=`${saveDialogMode==='save'?'保存':'读取'}进度 ${pendingSaveSlot+1}？`;
     saveConfirm.hidden=false;

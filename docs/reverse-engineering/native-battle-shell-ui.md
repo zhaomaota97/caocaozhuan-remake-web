@@ -66,12 +66,19 @@ the native HUD rectangles and session state.
 
 ## Remaining UI boundaries
 
-- Unit information still uses an HTML shell. The original opening controller is
-  `0x479B59` with callback `0x479164` and dialog resource `166`; its tab pages
-  and GDI field drawing are not yet represented by a native renderer.
-- The story dialogue, save/load, environment settings, confirmation and party
-  setup surfaces still use HTML presentation. Their extracted dialog resources
-  and native call paths are recorded, but they are not claimed as pixel-parity.
+- Unit information now uses resource `166` with the original outer/client
+  geometry and five tab labels from `0x48EC4C..0x48EC70`; the ability-page values and
+  portrait are rendered into the canvas. Tabs `装备`, `策略`, `武将列传` and
+  `部队特性` currently show the native tab frame but their individual child
+  dialogs are not yet interactive.
+- Save/load dialogs use resources `337` and `338` with the native
+  `474x261` client, `458x191` list and `100x26` cancel button. The row labels
+  still come from browser persistence rather than decoded native save headers.
+- Environment settings use the original `KANKYOU` template at `326x411`
+  client, including native checkbox/radio positions and text.
+- The story dialogue, save confirmation and party setup surfaces still use
+  HTML presentation. Their extracted dialog resources and native call paths
+  are recorded, but they are not claimed as pixel-parity.
 - Canvas text currently uses the browser's SimSun rasterization. Exact GDI
   font metrics and palette-indexed text are not claimed until the font asset
   path is ported.
