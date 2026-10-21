@@ -389,6 +389,7 @@ export interface NativeEffectTargetInput {
   targetClassFiltered:boolean;
   targetClassByte5:number;
   targetNativeState:number;
+  targetMenuByte1e:number;
 }
 
 export interface NativeEffectStatusBytes {
@@ -500,8 +501,11 @@ export const nativeEffectTargetEligible=defineNativeFunction(
       if(actorActive&&(input.targetClassByte5&255)===0)return false;
       return true;
     }
-    if(effect>=46&&effect<=47)return !(input.targetHp===input.targetMaxHp);
+    if(effect>=40&&effect<=43)return !(actorActive&&input.targetHp===input.targetMaxHp);
     if(effect>=44&&effect<=45)return !(input.targetMp===input.targetMaxMp);
+    if(effect===46||effect===47){
+      return !(actorActive&&(input.targetMenuByte1e&255)===0);
+    }
     if(effect>=49&&effect<=56){
       return !(actorActive&&nativeEffectStatusGroup({
         effectId:effect,targetStateBytes:input.targetStateBytes,
@@ -625,6 +629,7 @@ export interface NativeEffectScoreActor {
   movementType:number;
   classByte2b:number;
   classByte5:number;
+  menuByte1e:number;
   classFiltered:boolean;
   nativeState:number;
   stateBytes:NativeEffectStatusBytes;
@@ -654,7 +659,8 @@ export function nativeAiEffectTargetScore(context:NativeAiEffectTargetContext):n
     targetStateBytes:context.target.stateBytes,
     targetClassFiltered:context.target.classFiltered,
     targetClassByte5:context.target.classByte5,
-    targetNativeState:context.target.nativeState
+    targetNativeState:context.target.nativeState,
+    targetMenuByte1e:context.target.menuByte1e
   });
   const eligible=nativeEffectEligible({
     effectId:context.effectId,battleModeValue:context.battleModeValue,

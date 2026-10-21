@@ -300,7 +300,7 @@ describe('native consumables',()=>{
       actorMaxMp:10,actorSlot:0,targetSlot:35,targetTerrainMarker:0,targetFlags:0,
       targetHp:10,targetMaxHp:20,targetMp:5,targetMaxMp:10,
       targetStateBytes:{byte18:0,byte19:0,byte1a:0,byte1b:0,byte1c:0,byte1d:0},
-      targetClassFiltered:false,targetClassByte5:1,targetNativeState:0};
+      targetClassFiltered:false,targetClassByte5:1,targetNativeState:0,targetMenuByte1e:1};
     expect(nativeEffectTargetEligible(input)).toBe(true);
     expect(nativeEffectTargetEligible({...input,effectId:5,targetTerrainMarker:5})).toBe(false);
     expect(nativeEffectTargetEligible({...input,effectId:5,targetTerrainMarker:13})).toBe(true);
@@ -310,6 +310,12 @@ describe('native consumables',()=>{
     expect(nativeEffectTargetEligible({...input,effectId:31,targetFlags:8})).toBe(false);
     expect(nativeEffectTargetEligible({...input,effectId:35,targetFlags:2})).toBe(false);
     expect(nativeEffectTargetEligible({...input,effectId:39,targetSlot:0})).toBe(false);
+    expect(nativeEffectTargetEligible({...input,effectId:40,targetHp:20})).toBe(false);
+    expect(nativeEffectTargetEligible({...input,effectId:40,targetHp:19})).toBe(true);
+    expect(nativeEffectTargetEligible({...input,effectId:44,targetMp:10})).toBe(false);
+    expect(nativeEffectTargetEligible({...input,effectId:44,targetMp:9})).toBe(true);
+    expect(nativeEffectTargetEligible({...input,effectId:46,targetMenuByte1e:0})).toBe(false);
+    expect(nativeEffectTargetEligible({...input,effectId:46,targetMenuByte1e:1})).toBe(true);
     expect(nativeEffectTargetEligible({...input,effectId:49,
       targetStateBytes:{...input.targetStateBytes,byte1b:4}})).toBe(false);
     expect(nativeEffectTargetEligible({...input,effectId:61,
@@ -355,10 +361,10 @@ describe('native consumables',()=>{
 
   it('composes effect availability, target and faction gates in native order',()=>{
     const actor={slot:0,unitId:0,hp:50,maxHp:100,mp:20,maxMp:30,
-      actionMode:0,movementType:0,classByte2b:0,classByte5:0,classFiltered:false,
+      actionMode:0,movementType:0,classByte2b:0,classByte5:0,menuByte1e:1,classFiltered:false,
       nativeState:0,stateBytes:{byte18:0,byte19:0,byte1a:0,byte1b:0,byte1c:0,byte1d:0}};
     const target={slot:35,unitId:146,hp:50,maxHp:100,mp:5,maxMp:20,
-      actionMode:0,movementType:10,classByte2b:30,classByte5:0,classFiltered:false,
+      actionMode:0,movementType:10,classByte2b:30,classByte5:0,menuByte1e:1,classFiltered:false,
       nativeState:0,stateBytes:{byte18:0,byte19:0,byte1a:0,byte1b:0,byte1c:0,byte1d:0}};
     const context={effectId:0,effectRelation:0,battleModeValue:0,hasEffectSource:true,
       actor,target,targetTerrain:0,targetStatusFlags:0,targetRelation:false,
