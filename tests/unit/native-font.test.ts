@@ -2,7 +2,9 @@ import {expect,it} from 'vitest';
 import glyphs from '../../data/mappings/native-digit-glyphs.json';
 import {
   NATIVE_DIGIT_HEIGHT,NATIVE_DIGIT_WIDTH,nativeDigitGlyph,
-  nativeExpandGlyphMask,nativeExpandShadowMask
+  nativeExpandGlyphMask,nativeExpandShadowMask,
+  nativeRasterizeDoubleByteGlyph,nativeRasterizeSingleByteGlyph,
+  type NativeGlyphRasterHost
 } from '../../src/native/functions/font';
 
 it('exposes the ten native 8x16 digit masks from 0x48B2A8',()=>{
@@ -53,4 +55,26 @@ it('expands native 0x40F279 shadow outlines in both glyph widths',()=>{
   expect([...doubleShadow.slice(6,12)]).toEqual([
     0x38,0,0x38,0,0x38,0
   ]);
+});
+
+it('preserves 0x47E79B/0x47E698 glyph raster host boundaries',()=>{
+  const calls:string[]=[];
+  const host:NativeGlyphRasterHost={
+    rasterizeSingleByteGlyph:code=>{
+      calls.push(`single:${code}`);
+      return Uint8Array.from({length:16},(_,index)=>index);
+    },
+    rasterizeDoubleByteGlyph:code=>{
+      calls.push(`double:${code.toString(16)}`);
+      return Uint8Array.from({length:32},(_,index)=>index);
+    }
+  };
+  expect([...nativeRasterizeSingleByteGlyph(0x20,host)])
+    .toEqual(new Array(16).fill(0));
+  expect([...nativeRasterizeSingleByteGlyph(0x41,host)])
+    .toEqual(Array.from({length:16},(_,index)=>index));
+  expect([...nativeRasterizeDoubleByteGlyph(0xa1a1,host)])
+    .toEqual(new Array(32).fill(0));
+  expect(nativeRasterizeDoubleByteGlyph(0x8140,host)).toHaveLength(32);
+  expect(calls).toEqual(['single:65','double:8140']);
 });

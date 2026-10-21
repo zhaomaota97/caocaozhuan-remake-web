@@ -105,3 +105,55 @@ export const nativeExpandShadowMask=defineNativeFunction(
     return output;
   }
 );
+
+export interface NativeGlyphRasterHost {
+  rasterizeSingleByteGlyph(code:number):Uint8Array;
+  rasterizeDoubleByteGlyph(code:number):Uint8Array;
+}
+
+function rasterMask(
+  mask:Uint8Array,size:number,label:string
+):Uint8Array{
+  if(mask.length<size)throw new RangeError(`${label} mask is truncated`);
+  return mask.slice(0,size);
+}
+
+/** Original 0x47E79B single-byte GDI glyph raster boundary. */
+export const nativeRasterizeSingleByteGlyph=defineNativeFunction(
+  {
+    address:'0x0047E79B',name:'FUN_0047e79b',status:'partial',
+    evidence:'docs/native-main/pseudocode/0047e79b.c'
+  },
+  (code:number,host:NativeGlyphRasterHost):Uint8Array=>{
+    if((code&0xff)===0x20)return new Uint8Array(0x10);
+    return rasterMask(
+      host.rasterizeSingleByteGlyph(code&0xff),0x10,'Single-byte glyph'
+    );
+  }
+);
+
+/** Original 0x47E6B9 double-byte GDI glyph raster boundary. */
+export const nativeRasterizeTwoByteGlyph=defineNativeFunction(
+  {
+    address:'0x0047E6B9',name:'FUN_0047e6b9',status:'partial',
+    evidence:'docs/native-main/pseudocode/0047e6b9.c'
+  },
+  (code:number,host:NativeGlyphRasterHost):Uint8Array=>{
+    if((code&0xffff)===0xa1a1)return new Uint8Array(0x20);
+    return rasterMask(
+      host.rasterizeDoubleByteGlyph(code&0xffff),0x20,'Double-byte glyph'
+    );
+  }
+);
+
+/** Original 0x47E698 double-byte code normalization and dispatch. */
+export const nativeRasterizeDoubleByteGlyph=defineNativeFunction(
+  {
+    address:'0x0047E698',name:'FUN_0047e698',status:'partial',
+    evidence:'docs/native-main/pseudocode/0047e698.c'
+  },
+  (code:number,host:NativeGlyphRasterHost):Uint8Array=>{
+    const normalized=((((code>>>8)&0xff)*0x100)+(code&0xff))&0xffff;
+    return nativeRasterizeTwoByteGlyph(normalized,host);
+  }
+);

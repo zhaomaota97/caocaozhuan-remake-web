@@ -37,7 +37,9 @@ import {
 } from '../native/functions/weather';
 import {
   NATIVE_DIGIT_HEIGHT,NATIVE_DIGIT_WIDTH,nativeDigitGlyph,
-  nativeExpandGlyphMask,nativeExpandShadowMask
+  nativeExpandGlyphMask,nativeExpandShadowMask,
+  nativeRasterizeDoubleByteGlyph,nativeRasterizeSingleByteGlyph,
+  type NativeGlyphRasterHost
 } from '../native/functions/font';
 import {
   NATIVE_PARTY_SETUP_COUNT_FORMAT,NATIVE_PARTY_SETUP_OFFSETS,
@@ -1610,8 +1612,15 @@ export class BattleCanvas {
         }
       }
     }
-    this.nativeGlyphMasks.set(key,mask);
-    return mask;
+    const rasterHost:NativeGlyphRasterHost={
+      rasterizeSingleByteGlyph:()=>mask,
+      rasterizeDoubleByteGlyph:()=>mask
+    };
+    const result=doubleByte
+      ?nativeRasterizeDoubleByteGlyph(0x8140,rasterHost)
+      :nativeRasterizeSingleByteGlyph(character.charCodeAt(0)&0xff,rasterHost);
+    this.nativeGlyphMasks.set(key,result);
+    return result;
   }
 
   private nativeGlyphMaskImage(

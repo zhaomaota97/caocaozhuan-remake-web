@@ -140,9 +140,10 @@ legend interactions remain separate UI-controller work.
   ten `8x16` row masks exported from `0x48B2A8` are cached and drawn by the
   Canvas text helper. Non-digit characters are rasterized by the host into
   matching `8x16/16x16` monochrome masks, then expanded through the native
-  `0x40F941` and shadow `0x40F279` algorithms. The exact Windows
-  `0x47E79B/0x47E698` GDI glyph raster and its metrics remain an explicit
-  boundary.
+  `0x40F941` and shadow `0x40F279` algorithms. The `0x47E79B/0x47E698/
+  0x47E6B9` zero-initialization, blank-glyph branches, normalization and host
+  dispatch are ported; the exact Windows GDI glyph raster and metrics remain
+  an explicit host boundary.
 - The text state object behind `0x40EB54..0x40EDC0` is ported for horizontal
   wrapping, vertical clamping, CR/LF, DBCS accumulation, ESC sub-states,
   foreground/secondary colors, shadow selector, line origin and native cursor
