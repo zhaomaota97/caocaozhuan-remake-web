@@ -110,6 +110,21 @@ export const nativeAttackRepeatChance=defineNativeFunction(
     nativeFollowupChanceValues(attackerValue,defenderValue)
 );
 
+/** Original 0x407818 attack target-shape selector. */
+export const nativeAttackTargetShape=defineNativeFunction(
+  {
+    address:'0x00407818',
+    name:'FUN_00407818',
+    evidence:'docs/native-main/pseudocode/00407818.c'
+  },
+  (statusByte:number,hasPlusEquipment:boolean,plusValue:number):number=>{
+    const value=statusByte&255;
+    if(value>0x0f&&value<0x12)return 1;
+    if(value===0x2b)return 4;
+    return hasPlusEquipment?plusValue&255:0;
+  }
+);
+
 export function nativeCriticalChance(attacker:CombatStats,defender:CombatStats,items:ItemCategory[]):number{
   if(nativeHasEquipmentCategory(attacker.equipmentSlots,items,0x29))return 100;
   return followupChance(attacker.luck,defender.luck);

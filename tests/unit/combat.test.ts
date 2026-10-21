@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
 import {NativeGameRng} from '../../src/native/functions/rng';
 import {nativeAttackRange,nativeInAttackRange} from '../../src/native/functions/attackRange';
-import {nativeOrdinaryDamage,nativeOrdinaryAccuracy,nativeOrdinaryStrike,nativeCriticalChance,nativeDoubleAttackChance,nativeAttackFollowupChance,nativeAttackRepeatChance,nativeOrdinaryResult,nativeRepeatsAttack,nativeOrdinaryWriteback,nativeOrdinaryExchange,nativeOrdinaryAttackController} from '../../src/native/functions/combat';
+import {nativeOrdinaryDamage,nativeOrdinaryAccuracy,nativeOrdinaryStrike,nativeCriticalChance,nativeDoubleAttackChance,nativeAttackFollowupChance,nativeAttackRepeatChance,nativeAttackTargetShape,nativeOrdinaryResult,nativeRepeatsAttack,nativeOrdinaryWriteback,nativeOrdinaryExchange,nativeOrdinaryAttackController} from '../../src/native/functions/combat';
 import itemCategories from '../../data/rules/item-categories.json';
 import classRanges from '../../data/rules/class-attack-ranges.json';
 import targetShapes from '../../data/rules/target-shapes.json';
@@ -35,6 +35,10 @@ describe('native ordinary combat',()=>{
     expect(nativeAttackRepeatChance(15,10)).toBe(11);
     expect(nativeAttackRepeatChance(25,10)).toBe(60);
     expect(nativeAttackRepeatChance(30,10)).toBe(100);
+    expect([0x0f,0x10,0x11,0x12,0x2b].map(value=>
+      nativeAttackTargetShape(value,false,7)
+    )).toEqual([0,1,1,0,4]);
+    expect(nativeAttackTargetShape(3,true,7)).toBe(7);
   });
 
   it('preserves the two-pass attack controller and break order',()=>{

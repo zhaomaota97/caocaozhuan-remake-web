@@ -11,11 +11,12 @@ import {nativeFacingBetween} from '../native/functions/facing';
 import {nativeDeadline} from '../native/functions/clock';
 import {nativeAttackRange,nativeInAttackRange} from '../native/functions/attackRange';
 import {
-  nativeAttackFollowupChance,nativeGenerateAttackResults,nativeInitializeAttackContext,
+  nativeAttackFollowupChance,nativeAttackTargetShape,nativeGenerateAttackResults,nativeInitializeAttackContext,
   nativeOrdinaryDamage,nativeOrdinaryStrike,
   nativeWritebackAttackResults,type ExchangeActor
 } from '../native/functions/combat';
 import {nativeHasEquipmentCategory} from '../native/functions/equipment';
+import {nativeActorRangeTargetSlots} from '../native/functions/effects';
 import {
   nativeArmorExperienceAward,nativeUnitExperienceAward,nativeWeaponExperienceAward
 } from '../native/functions/rewards';
@@ -1105,16 +1106,41 @@ export class S00Session {
 
   private createNativeAttackContext(attacker:S00UnitView,defender:S00UnitView){
     const context={bytes:new Uint8Array(0x614)};
+    let plusValue=0,hasPlus=false;
+    for(const [slot,equipment] of attacker.equipmentSlots.entries()){
+      const item=itemCategories.find(row=>row.id===equipment.itemId);
+      if(!item)continue;
+      if(slot<2&&item.categoryByte<0x12&&(item.categoryByte&1)===1
+        &&item.equipmentEffectCategory===0x2b){
+        plusValue=item.secondaryValue;hasPlus=true;
+      }else if(slot===2&&item.categoryByte===0x2b){
+        plusValue=item.baseValue;hasPlus=true;
+      }
+    }
+    const targetShape=nativeAttackTargetShape(attacker.nativeUnitByte2b,hasPlus,plusValue);
     nativeInitializeAttackContext(context,attacker.slot,defender.slot,{
       unitIdForSlot:slot=>this.state.units.find(unit=>unit.slot===slot)?.unitId??0xffff,
-      classByteForUnit:unitId=>this.state.units.find(unit=>unit.unitId===unitId)?.classByte5??0,
+      classByteForUnit:()=>targetShape,
       defenderPosition:slot=>{
         const unit=this.state.units.find(row=>row.slot===slot);
         return {x:unit?.x??0xff,y:unit?.y??0xff};
       },
-      fillTargetList:(_attackerSlot,defenderSlot,classByte,output)=>{
+      fillTargetList:(attackerSlot,targetSlot,shape,output)=>{
+        output[0]=targetSlot;
         if(output.length>1)output[1]=0xff;
-        void defenderSlot;void classByte;
+        const slots=nativeActorRangeTargetSlots({
+          actorSlot:attackerSlot,targetSlot,shape,relation:0,
+          occupants:this.state.units.filter(unit=>!unit.hidden&&unit.hp>0).map(unit=>({
+            slot:unit.slot,x:unit.x,y:unit.y,hp:unit.hp,nativeHidden:unit.hidden
+          })),
+          width:this.state.width,height:this.state.height
+        });
+        let cursor=1;
+        for(const slot of slots){
+          if(slot===targetSlot||cursor>=output.length-1)continue;
+          output[cursor++]=slot;
+        }
+        output[cursor]=0xff;
       },
       isFriendly:slot=>slot<35,
       selectCurrentUnit:()=>{}
