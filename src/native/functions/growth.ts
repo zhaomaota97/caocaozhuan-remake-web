@@ -11,6 +11,22 @@ export interface NativeGrowthRecord {
   classGrowth:number[];
 }
 
+/**
+ * Numerical sequence executed by promotion controller 0x41D4DB.
+ * The complete controller additionally selects/refills a target, invokes
+ * presentation resources and replaces the class through 0x40DFF0.
+ */
+export function nativePromotionNumericalState(
+  state:{classId:number;maxHpBase:number;maxMpBase:number},
+  oldClass:{hpGrowth:number;mpGrowth:number}
+):{classId:number;maxHpBase:number;maxMpBase:number}{
+  return {
+    classId:(state.classId+1)&255,
+    maxHpBase:Math.min(500,state.maxHpBase+((oldClass.hpGrowth*2)&255)),
+    maxMpBase:Math.min(250,state.maxMpBase+((oldClass.mpGrowth*2)&255))
+  };
+}
+
 /** Original 0x4072FC growth-rank selector for one attribute. */
 export const nativeGrowthRank=defineNativeFunction(
   {address:'0x004072FC',name:'FUN_004072fc',evidence:'docs/native-main/pseudocode/004072fc.c'},
