@@ -1,5 +1,6 @@
 import {defineNativeFunction} from '../registry';
 import {nativeActorFriendlyByte04} from './miscNativeFunctions';
+import {nativeWeaponClassOrder} from './ai';
 
 export const NATIVE_ROSTER_COLUMN_TYPES=[
   0,1,2,3,4,5,6,7,8,9,10
@@ -23,6 +24,7 @@ export interface NativeRosterRow {
   battleSlot:number;
   unitId:number;
   statusClass:number;
+  classId:number;
   name:string;
   className:string;
   level:number;
@@ -44,6 +46,36 @@ export function nativeRosterRowFriendly(row:NativeRosterRow):boolean{
   bytes[4]=row.battleSlot&255;
   return nativeActorFriendlyByte04({bytes});
 }
+
+/**
+ * Original 0x479F91 roster column comparator. The native return value is
+ * `second - first`.
+ */
+export const nativeCompareRosterRows=defineNativeFunction(
+  {
+    address:'0x00479F91',
+    name:'FUN_00479f91',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/00479f91.c'
+  },
+  (first:NativeRosterRow,second:NativeRosterRow,column:number):number=>{
+    switch(column&255){
+      case 0:return second.unitId-first.unitId;
+      case 1:return nativeWeaponClassOrder(second.classId)
+        -nativeWeaponClassOrder(first.classId);
+      case 2:return second.level-first.level;
+      case 3:return second.experience-first.experience;
+      case 4:return second.hp-first.hp;
+      case 5:return second.mp-first.mp;
+      case 6:return second.attack-first.attack;
+      case 7:return second.spirit-first.spirit;
+      case 8:return second.defense-first.defense;
+      case 9:return second.agility-first.agility;
+      case 10:return second.luck-first.luck;
+      default:return 0;
+    }
+  }
+);
 
 export interface NativeRosterRowRect {
   left:number;

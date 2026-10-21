@@ -465,6 +465,7 @@ const openNativeRosterOverview=()=>{
       battleSlot:unit.slot,
       unitId:unit.unitId,
       statusClass:2,
+      classId:unit.classId,
       name:unit.name,
       className:nativeClassNames.rows.find(
         row=>row.classId===unit.classId

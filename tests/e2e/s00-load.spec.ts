@@ -250,6 +250,30 @@ test('battle toolbar commands open their native information surfaces',async({pag
     rosterFriendly:false,listScroll:0
   });
   await page.screenshot({path:'test-results/s00-roster-enemy.png'});
+  const levelHeader=await page.evaluate(()=>{
+    const renderer=(window as any).nativePort.renderer;
+    const template=renderer.toolbarDialogTemplates.get(186);
+    const list=template.controls.find(
+      (control:any)=>control.id===1026
+    ).nativeRectPixels;
+    const metrics=renderer.nativeViewMetrics();
+    const [windowWidth,windowHeight]=template.nativeWindowPixels;
+    const [clientWidth,clientHeight]=template.nativeClientPixels;
+    const measure=(text:string)=>
+      renderer.measureNativeDialogText(text,template).width;
+    const widths=[
+      measure('武将名')+12,measure('部队属性')+12,measure('Lv')+12
+    ];
+    return {
+      x:Math.trunc((metrics.width-windowWidth)/2)
+        +Math.trunc((windowWidth-clientWidth)/2)+list[0]+1
+        +widths[0]+widths[1]+widths[2]/2,
+      y:Math.trunc((metrics.height-windowHeight)/2)
+        +Math.trunc((windowHeight-clientHeight)/2)+list[1]+1+10
+    };
+  });
+  await clickCanvas(levelHeader.x,levelHeader.y);
+  expect(await state()).toMatchObject({rosterSortColumn:2});
   const scrollbar=await page.evaluate(()=>{
     const renderer=(window as any).nativePort.renderer;
     const template=renderer.toolbarDialogTemplates.get(186);

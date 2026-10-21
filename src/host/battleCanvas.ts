@@ -61,7 +61,7 @@ import {
   nativePaintSaveListRow,type NativeSaveListHeader
 } from '../native/save/list';
 import {
-  NATIVE_ROSTER_COLUMN_LABELS,nativePaintRosterRow,
+  NATIVE_ROSTER_COLUMN_LABELS,nativeCompareRosterRows,nativePaintRosterRow,
   nativeRosterColumnWidth,type NativeRosterRow
 } from '../native/functions/rosterOverview';
 import {
@@ -304,6 +304,7 @@ interface NativeToolbarDialog {
   rosterRows?:readonly NativeRosterRow[];
   rosterFriendly?:boolean;
   rosterGroupControls?:boolean;
+  rosterSortColumn?:number;
   onRosterUnit?(unitId:number):void;
   terrainRows?:readonly NativeTerrainRow[];
   itemViews?:{
@@ -968,7 +969,9 @@ export class BattleCanvas {
       rosterFriendly:this.toolbarDialog.templateId===186
         ?this.toolbarDialog.rosterFriendly:undefined,
       rosterGroupControls:this.toolbarDialog.templateId===186
-        ?this.toolbarDialog.rosterGroupControls:undefined
+        ?this.toolbarDialog.rosterGroupControls:undefined,
+      rosterSortColumn:this.toolbarDialog.templateId===186
+        ?this.toolbarDialog.rosterSortColumn:undefined
     };
   }
 
@@ -4948,6 +4951,41 @@ export class BattleCanvas {
               endDialog:()=>this.hideNativeToolbarDialog(),
               selectGroup
             });
+            return;
+          }
+          const list=template.controls.find(
+            control=>control.id===1026
+          )?.nativeRectPixels??[8,4,758,287];
+          const headerLeft=originX+borderX+list[0]+1;
+          const headerTop=originY+borderY+list[1]+1;
+          if(
+            pixelY>=headerTop&&pixelY<headerTop+20
+            &&pixelX>=headerLeft&&pixelX<headerLeft+list[2]-2
+          ){
+            const widths=NATIVE_ROSTER_COLUMN_LABELS.map((_,column)=>
+              nativeRosterColumnWidth(column,text=>
+                this.measureNativeDialogText(text,template).width
+              )
+            );
+            let column=0;
+            let right=headerLeft;
+            while(column<widths.length){
+              right+=widths[column]!;
+              if(pixelX<right)break;
+              column++;
+            }
+            if(column<widths.length&&this.toolbarDialog.rosterRows){
+              this.toolbarDialog={
+                ...this.toolbarDialog,
+                rosterRows:[...this.toolbarDialog.rosterRows].sort(
+                  (first,second)=>
+                    nativeCompareRosterRows(first,second,column)
+                ),
+                rosterSortColumn:column,
+                listScroll:0
+              };
+              this.draw();
+            }
             return;
           }
         }

@@ -119,7 +119,9 @@ native 19/48-pixel rows instead of the battlefield camera. The classic
 vertical scrollbar arrows and track are drawn and clickable whenever the row
 count exceeds the native viewport capacity. Double-clicking a roster row
 follows `0x47ADE4`, resolves the row's native battle slot and opens the unit
-information dialog through the same native unit-id lookup.
+information dialog through the same native unit-id lookup. Header sorting uses
+the original `0x479F91` second-minus-first comparator for the native unit id,
+class order, level, experience, HP/MP and five combat attributes.
 
 The terrain overview follows `0x46C53B`: fourteen columns use the contiguous
 5-byte GBK labels at `0x486BA8`, `0x46C4B9` applies the native width rules,
