@@ -10,7 +10,10 @@ import {
   nativeEexActorStatHandler,nativeEexCharacterByteCompareHandler,
   nativeEexCharacterByteHandler,nativeEexCharacterFlagHandler,
   nativeEexCharacterValueAltHandler,nativeEexCharacterValueHandler,
-  nativeEexConfigCompareHandler
+  nativeEexConfigCompareHandler,nativeEexActorRelationHandler,
+  nativeEexConfigModePredicateHandler,nativeEexMapEffectCommandHandler,
+  nativeEexMapObjectHandler,nativeEexResetActorTableHandler,
+  nativeEexRuntimeOptionHandler,nativeEexSceneModeHandler
 } from '../../src/native/script/eexAdvancedHandlers';
 
 describe('advanced native EEX handlers',()=>{
@@ -98,6 +101,30 @@ describe('advanced native EEX handlers',()=>{
     });
     expect(nativeEexCharacterByteHandler(17,0x123)).toEqual({
       status:1,unitId:17,value:0x23
+    });
+  });
+
+  it('preserves scene, relation and table-reset commands',()=>{
+    expect(nativeEexConfigModePredicateHandler(3,true,3)).toBe(1);
+    expect(nativeEexConfigModePredicateHandler(3,false,3)).toBe(0);
+    expect(nativeEexActorRelationHandler(1,2,0,true)).toBe(0);
+    expect(nativeEexActorRelationHandler(1,35,0,true)).toBe(1);
+    expect(nativeEexSceneModeHandler(7)).toEqual({status:1,mode:7});
+    expect(nativeEexRuntimeOptionHandler(9)).toEqual({status:1,value:9});
+    const scriptFlags=new Uint8Array(300).fill(1);
+    const actorIds=new Int32Array(0x73).fill(7);
+    const actorFlags=new Uint16Array(0x73).fill(4);
+    expect(nativeEexResetActorTableHandler(
+      scriptFlags,actorIds,actorFlags,[3,5,0xffff]
+    )).toBe(1);
+    expect(scriptFlags.subarray(0,256)).toEqual(new Uint8Array(256));
+    expect([...actorIds.slice(0,4)]).toEqual([3,5,-1,-1]);
+    expect(actorFlags.every(value=>value===0)).toBe(true);
+    expect(nativeEexMapObjectHandler([2,3,4,5,0xffff])).toEqual({
+      status:1,command:{index:2,x:3,y:4,mode:5,flag:0}
+    });
+    expect(nativeEexMapEffectCommandHandler([1,2,3,4,5,0xffff,7])).toEqual({
+      status:1,command:{first:1,second:2,third:3,x:4,y:5,from:0,to:7}
     });
   });
 });

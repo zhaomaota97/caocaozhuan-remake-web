@@ -333,3 +333,114 @@ export const nativeEexCharacterByteHandler=defineNativeFunction(
     return {status:1,unitId:unitId&0xffff,value:value&255};
   }
 );
+
+/** Original 0x4119E7 opcode 45 config mode and value predicate. */
+export const nativeEexConfigModePredicateHandler=defineNativeFunction(
+  {address:'0x004119E7',name:'FUN_004119e7',evidence:'docs/native-main/pseudocode/004119e7.c'},
+  (expected:number,configEnabled:boolean,actual:number):0|1|5=>{
+    if((expected&0xffff)===0x8000)return 5;
+    return configEnabled&&(actual&0xffff)===(expected&0xffff)?1:0;
+  }
+);
+
+/** Original 0x411A54 opcode 46 battle actor relation predicate. */
+export const nativeEexActorRelationHandler=defineNativeFunction(
+  {address:'0x00411A54',name:'FUN_00411a54',evidence:'docs/native-main/pseudocode/00411a54.c'},
+  (first:number,second:number,relationValue:number,predicate:boolean):0|1|5=>{
+    if((first&0xffff)===0x8000||(second&0xffff)===0x8000
+      ||(relationValue&0xffff)===0x8000)return 5;
+    if((first&0xffff)===0xffff||(second&0xffff)===0xffff||!predicate)return 0;
+    const relation=(relationValue&0xffff)===0xffff?0:relationValue&0xffff;
+    return ((first&0xffff)<35)===(second&0xffff)<35?
+      (relation===0?0:1):(relation===1?0:1);
+  }
+);
+
+/** Original 0x4158AF opcode 15 scene mode command. */
+export const nativeEexSceneModeHandler=defineNativeFunction(
+  {address:'0x004158AF',name:'FUN_004158af',evidence:'docs/native-main/pseudocode/004158af.c'},
+  (value:number):{status:1|5;mode?:number}=>{
+    if((value&0xffff)===0x8000)return {status:5};
+    return {status:1,mode:value&255};
+  }
+);
+
+/** Original 0x414361 opcode 40 scenario runtime-option command. */
+export const nativeEexRuntimeOptionHandler=defineNativeFunction(
+  {address:'0x00414361',name:'FUN_00414361',evidence:'docs/native-main/pseudocode/00414361.c'},
+  (value:number):{status:1|5;value?:number}=>{
+    if((value&0xffff)===0x8000)return {status:5};
+    return {status:1,value:value&0xffff};
+  }
+);
+
+/** Original 0x412230 opcode 68 reset script flags and actor-id table. */
+export const nativeEexResetActorTableHandler=defineNativeFunction(
+  {address:'0x00412230',name:'FUN_00412230',evidence:'docs/native-main/pseudocode/00412230.c'},
+  (
+    scriptFlags:Uint8Array,actorIds:Int32Array,actorFlags:Uint16Array,
+    rosterIds:readonly number[]
+  ):1=>{
+    scriptFlags.fill(0,0,256);
+    actorIds.fill(-1,0,0x73);
+    actorFlags.fill(0,0,0x73);
+    for(let index=0;index<rosterIds.length&&rosterIds[index]!==0xffff;index++){
+      actorIds[index]=rosterIds[index]&0xffff;
+    }
+    return 1;
+  }
+);
+
+export interface NativeMapObjectCommand {
+  index:number;
+  x:number;
+  y:number;
+  mode:number;
+  flag:number;
+}
+
+/** Original 0x415E31 opcode 75 map-object placement command. */
+export const nativeEexMapObjectHandler=defineNativeFunction(
+  {address:'0x00415E31',name:'FUN_00415e31',evidence:'docs/native-main/pseudocode/00415e31.c'},
+  (values:readonly number[]):{status:1|5;command?:NativeMapObjectCommand}=>{
+    for(const value of values){
+      if((value>>>0)===0x80000000||(value&0xffff)===0x8000)return {status:5};
+    }
+    return {
+      status:1,
+      command:{
+        index:values[0]&0xffff,x:values[1]&255,y:values[2]&255,
+        mode:values[3]&255,flag:(values[4]&0xffff)===0xffff?0:1
+      }
+    };
+  }
+);
+
+export interface NativeMapEffectCommand {
+  first:number;
+  second:number;
+  third:number;
+  x:number;
+  y:number;
+  from:number;
+  to:number;
+}
+
+/** Original 0x4166EB opcode 88 map effect command. */
+export const nativeEexMapEffectCommandHandler=defineNativeFunction(
+  {address:'0x004166EB',name:'FUN_004166eb',evidence:'docs/native-main/pseudocode/004166eb.c'},
+  (values:readonly number[]):{status:1|5;command?:NativeMapEffectCommand}=>{
+    for(const value of values){
+      if((value>>>0)===0x80000000||(value&0xffff)===0x8000)return {status:5};
+    }
+    return {
+      status:1,
+      command:{
+        first:values[0]&255,second:values[1]&0xffff,third:values[2]&255,
+        x:values[3]&255,y:values[4]&255,
+        from:(values[5]&0xffff)===0xffff?0:values[5]&0xffff,
+        to:(values[6]&0xffff)===0xffff?0:values[6]&0xffff
+      }
+    };
+  }
+);
