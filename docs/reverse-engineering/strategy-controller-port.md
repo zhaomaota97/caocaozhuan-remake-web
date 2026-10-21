@@ -6,7 +6,8 @@
   offsets, pointer addresses, availability dword, effect definition bytes,
   four `0x74`-byte fills and scene actor-id write.
 - `0x425349` preserves the native current-target copy, candidate iteration,
-  `0x42097A` terrain filtering, in-place compaction and `0xFF` sentinels.
+  direct `0x43652E/0x435D06` candidate generation, `0x42097A` target-slot
+  terrain filtering, in-place compaction and `0xFF` sentinels.
 - `0x425627` preserves the native initialization and availability calls, the
   dispatch-code table, every switch mask and the order of controller, clip
   commit and result-writeback calls.
@@ -41,6 +42,8 @@
   and the target `+0x1E` exclusion for effect `0x2E/0x2F`. Its effect `0x39`
   self-target, status-flag and class-byte exclusions now use the native hex
   case rather than decimal 39.
+- `0x42097A` now takes the target slot and resolves its native map terrain;
+  callers no longer substitute the slot number for the terrain marker.
 - `0x425452` preserves target Y/X insertion sorting and all four parallel
   array swaps; `0x40269B` and `0x4217FF` preserve request advance and MCALL
   filename/resource selection.
@@ -86,12 +89,12 @@ artifact.
 
 ## Explicit remaining boundaries
 
-- `0x425349` still receives its candidate list from the browser adapter that
-  represents `0x43652E`. The list producer remains independently tested and is
-  not replaced by scene-level targeting.
-- All thirteen effect entry controllers are registered. Their direct
-  presentation, target-generation and status-application boundaries remain
-  explicitly represented until the final integration pass replaces them.
+- `0x435D06` uses the recovered `DAT_0048DF68` ordered offset table. Modes
+  `0..6`, relation filtering and direction walks are covered by unit tests;
+  the occupancy and terrain arrays remain explicit memory inputs.
+- All thirteen effect entry controllers are registered. Target generation now
+  enters `0x43652E/0x435D06`; remaining presentation, resource and
+  status-application boundaries stay explicit until the final integration pass.
 - `0x423CC0` still requires native implementations for its direct call
   boundaries: `0x45461C`, `0x420422`, `0x4214BF`, `0x4224A8`, `0x420EFB` and
   `0x42128B`.

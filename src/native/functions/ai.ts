@@ -436,24 +436,102 @@ export interface NativeRangeOccupant {
   nativeHidden?:boolean;
 }
 
-/** Original 0x435D06 range-to-slot list with faction filtering. */
+export function nativeShapeTargetSlots(
+  actorSlot:number,origin:{x:number;y:number},shape:number,relation:number,
+  includeOrigin:boolean,occupants:readonly NativeRangeOccupant[],width:number,height:number
+):number[]{
+  const result:number[]=[];
+  for(const cell of nativeRangeCells(origin,shape,includeOrigin,width,height)){
+    const x=cell%width,y=Math.floor(cell/width);
+    const occupant=occupants.find(row=>row.x===x&&row.y===y&&row.hp>0&&!row.nativeHidden);
+    if(!occupant||!nativeTargetRelation(actorSlot,occupant.slot,relation&255))continue;
+    result.push(occupant.slot);
+  }
+  return result;
+}
+
+export interface NativeModeRangeTargetInput {
+  actorSlot:number;
+  origin:{x:number;y:number};
+  mode:number;
+  relation:number;
+  occupants:readonly NativeRangeOccupant[];
+  width:number;
+  height:number;
+  directionTarget?:{x:number;y:number};
+}
+
+/** DAT_0048DF68: eight native ordered (dx,dy) dwords. */
+const NATIVE_MODE_OFFSETS=[[0,-1],[1,0],[0,1],[-1,0],
+  [1,-1],[1,1],[-1,1],[-1,-1]] as const;
+
+/** Original 0x435D06 mode-selected range-to-slot list with faction filtering. */
 export const nativeRangeTargetSlots=defineNativeFunction(
   {
     address:'0x00435D06',
     name:'FUN_00435d06',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/00435d06.c'
   },
-  (
-    actorSlot:number,origin:{x:number;y:number},shape:number,relation:number,
-    includeOrigin:boolean,occupants:readonly NativeRangeOccupant[],width:number,height:number
-  ):number[]=>{
+  (input:NativeModeRangeTargetInput):number[]=>{
     const result:number[]=[];
-    for(const cell of nativeRangeCells(origin,shape,includeOrigin,width,height)){
-      const x=cell%width,y=Math.floor(cell/width);
-      const occupant=occupants.find(row=>row.x===x&&row.y===y&&row.hp>0&&!row.nativeHidden);
-      if(!occupant||!nativeTargetRelation(actorSlot,occupant.slot,relation&255))continue;
+    const append=(x:number,y:number):void=>{
+      if(x<0||y<0||x>=input.width||y>=input.height)return;
+      const occupant=input.occupants.find(row=>
+        row.x===x&&row.y===y&&row.hp>0&&!row.nativeHidden
+      );
+      if(!occupant||!nativeTargetRelation(
+        input.actorSlot,occupant.slot,input.relation&255
+      ))return;
       result.push(occupant.slot);
+    };
+    const mode=input.mode&255;
+    if(mode===0)return result;
+    if(mode===1||mode===2||mode===3){
+      const count=mode===1?4:8;
+      for(let index=0;index<count;index++){
+        const [dx,dy]=NATIVE_MODE_OFFSETS[index]!;
+        append(input.origin.x+dx,input.origin.y+dy);
+      }
+      if(mode===3){
+        append(input.origin.x+2,input.origin.y);
+        append(input.origin.x-2,input.origin.y);
+        append(input.origin.x,input.origin.y+2);
+        append(input.origin.x,input.origin.y-2);
+      }
+      return result;
+    }
+    if(mode===4||mode===5){
+      const source=input.occupants.find(row=>row.slot===(input.actorSlot&255));
+      const target=input.directionTarget??{x:source?.x??0xff,y:source?.y??0xff};
+      const dx=target.x===input.origin.x?0:target.x<input.origin.x?1:-1;
+      const dy=target.y===input.origin.y?0:target.y<input.origin.y?1:-1;
+      if(mode===4){
+        append(input.origin.x+dx,input.origin.y+dy);
+      }else{
+        let x=input.origin.x,y=input.origin.y;
+        for(let step=0;step<5;step++){
+          x+=dx;y+=dy;
+          append(x,y);
+        }
+      }
+      return result;
+    }
+    if(mode===6){
+      for(const [dx,dy] of NATIVE_MODE_OFFSETS)append(
+        input.origin.x+dx,input.origin.y+dy
+      );
+      for(let offset=0;offset<3;offset++){
+        append(input.origin.x-1+offset,input.origin.y-2);
+        append(input.origin.x-1+offset,input.origin.y+2);
+      }
+      for(let offset=0;offset<3;offset++){
+        append(input.origin.x-2,input.origin.y-1+offset);
+        append(input.origin.x+2,input.origin.y-1+offset);
+      }
+      append(input.origin.x+3,input.origin.y);
+      append(input.origin.x-3,input.origin.y);
+      append(input.origin.x,input.origin.y+3);
+      append(input.origin.x,input.origin.y-3);
     }
     return result;
   }

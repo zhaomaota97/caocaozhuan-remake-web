@@ -3,8 +3,11 @@ import effectRuntime from '../../../data/mappings/effects-runtime.json';
 import {
   nativeEffectRelation,nativeEffectShape,nativeRecordByte0c,nativeRecordByte0e
 } from './accessors';
-import {nativeActorClassByte5Empty} from './ai';
-import {nativeEffectAvailable,nativeEffectTargetTerrainEligible} from './effects';
+import {nativeActorClassByte5Empty,type NativeRangeOccupant} from './ai';
+import {
+  nativeActorRangeTargetSlots,nativeEffectAvailable,
+  nativeEffectTargetTerrainEligible
+} from './effects';
 import {
   nativeEquipmentAttributeSlotScore,nativeEquipmentAttributeTotal,
   type NativeAttributeSlot,type NativeEquipmentClassRecord,type NativeItemAttribute
@@ -132,25 +135,20 @@ export const nativeInitializeEffectController=defineNativeFunction(
   }
 );
 
-export interface NativeGeneratedEffectTargets {
-  state:Uint8Array;
-  currentTarget:number;
-  effectShape:number;
-  relationTable:number;
-  filterMode:number;
-}
-
 export interface NativeEffectTargetFilterInput {
   state:Uint8Array;
   effectId:number;
   filterMode:number;
-  generateTargets:(context:NativeGeneratedEffectTargets)=>readonly number[];
+  battleRecords:readonly NativeLeafRecord[];
+  occupants:readonly NativeRangeOccupant[];
+  width:number;
+  height:number;
+  terrain:ArrayLike<number>;
 }
 
 /**
- * Original 0x425349 target-list filter. 0x43652E is retained as the explicit
- * candidate-list generator boundary; filtering, compaction and sentinels are
- * the original native control flow.
+ * Original 0x425349 target-list filter. It calls 0x43652E/0x435D06 directly,
+ * then preserves native terrain filtering, compaction and sentinels.
  */
 export const nativeFilterEffectTargets=defineNativeFunction(
   {
@@ -165,9 +163,10 @@ export const nativeFilterEffectTargets=defineNativeFunction(
     const currentTarget=state[0x0c];
     if(currentTarget===undefined)throw new RangeError('Native current target is missing');
     state[0x0d]=currentTarget;
-    const generated=input.generateTargets({
-      state,currentTarget,effectShape:state[0x2ca],relationTable:state[0x0e],
-      filterMode:input.filterMode&255
+    const generated=nativeActorRangeTargetSlots({
+      actorSlot:state[1]&255,targetSlot:currentTarget,
+      shape:state[0x2ca],relation:input.filterMode&255,
+      occupants:input.occupants,width:input.width,height:input.height
     });
     const maximum=NATIVE_EFFECT_TARGET_CAPACITY-1;
     let sourceCount=0;
@@ -183,7 +182,11 @@ export const nativeFilterEffectTargets=defineNativeFunction(
     let writeIndex=0;
     for(let readIndex=0;readIndex<generatedEnd;readIndex++){
       const target=state[0x0d+readIndex];
-      if(nativeEffectTargetTerrainEligible(input.effectId,target)){
+      if(nativeEffectTargetTerrainEligible({
+        effectId:input.effectId,targetSlot:target,
+        battleRecords:input.battleRecords,width:input.width,
+        height:input.height,terrain:input.terrain
+      })){
         state[0x0d+writeIndex]=target;
         writeIndex++;
       }
@@ -381,7 +384,6 @@ export interface NativeMultiTargetEffectControllerDependencies {
   targetEligible(
     effectId:number,targetSlot:number,currentTarget:number,availability:number
   ):number;
-  generateTargets(context:NativeGeneratedEffectTargets):readonly number[];
   prepareEffectPresentation(state:Uint8Array):void;
   executeEffectTargets(state:Uint8Array):void;
 }
@@ -402,6 +404,7 @@ export interface NativeMultiTargetEffectControllerInput {
   terrainHeight?:number;
   terrain?:ArrayLike<number>;
   leaderCharacterId?:number;
+  occupants?:readonly NativeRangeOccupant[];
   targetAttributeSlots?:(targetSlot:number)=>readonly NativeAttributeSlot[];
   dependencies:NativeMultiTargetEffectControllerDependencies;
 }
@@ -478,6 +481,27 @@ function controllerEffectChance(
   });
 }
 
+interface NativeControllerMapMemory {
+  occupants?:readonly NativeRangeOccupant[];
+  terrainWidth?:number;
+  terrainHeight?:number;
+  terrain?:ArrayLike<number>;
+}
+
+function controllerMapMemory(input:NativeControllerMapMemory):{
+  occupants:readonly NativeRangeOccupant[];
+  width:number;height:number;terrain:ArrayLike<number>;
+}{
+  if(!input.occupants||input.terrainWidth===undefined
+    ||input.terrainHeight===undefined||!input.terrain){
+    throw new RangeError('Native 0x43652E runtime map context is incomplete');
+  }
+  return {
+    occupants:input.occupants,width:input.terrainWidth,
+    height:input.terrainHeight,terrain:input.terrain
+  };
+}
+
 /**
  * Original 0x42378D multi-target controller for effect IDs 0x27..0x2D.
  * Candidate generation and 0x43C548 value production are explicit boundaries;
@@ -505,7 +529,8 @@ export const nativeExecuteMultiTargetEffect=defineNativeFunction(
     )===0)return;
 
     nativeFilterEffectTargets({
-      state,effectId,filterMode:1,generateTargets:deps.generateTargets
+      state,effectId,filterMode:1,
+      battleRecords:input.battleRecords,...controllerMapMemory(input)
     });
     const relation=nativeEffectRelation(effectDefinition);
     const actorLevel=readByte(input.actorRecord,0x2c);
@@ -572,7 +597,6 @@ export interface NativeChanceTargetEffectControllerDependencies {
   targetEligible(
     effectId:number,targetSlot:number,currentTarget:number,availability:number
   ):number;
-  generateTargets(context:NativeGeneratedEffectTargets):readonly number[];
   prepareEffectPresentation(state:Uint8Array):void;
   executeEffectTargets(state:Uint8Array):void;
 }
@@ -609,7 +633,8 @@ export const nativeExecuteChanceTargetEffect=defineNativeFunction(
     )===0)return;
 
     nativeFilterEffectTargets({
-      state,effectId,filterMode:1,generateTargets:deps.generateTargets
+      state,effectId,filterMode:1,
+      battleRecords:input.battleRecords,...controllerMapMemory(input)
     });
     const relation=nativeEffectRelation(effectDefinition);
     const actorLevel=readByte(input.actorRecord,0x2c);
@@ -762,7 +787,6 @@ export interface NativeMagnitudeTargetEffectControllerDependencies {
   targetEligible(
     effectId:number,targetSlot:number,currentTarget:number,availability:number
   ):number;
-  generateTargets(context:NativeGeneratedEffectTargets):readonly number[];
   effectMagnitude(
     targetSlot:number,currentTarget:number,effectId:number
   ):number;
@@ -802,7 +826,8 @@ export const nativeExecuteMagnitudeTargetEffect=defineNativeFunction(
     )===0)return;
 
     nativeFilterEffectTargets({
-      state,effectId,filterMode:0,generateTargets:deps.generateTargets
+      state,effectId,filterMode:0,
+      battleRecords:input.battleRecords,...controllerMapMemory(input)
     });
     const relation=nativeEffectRelation(effectDefinition);
     const actorLevel=readByte(input.actorRecord,0x2c);
@@ -868,7 +893,6 @@ export interface NativeStatusTargetEffectControllerDependencies {
   targetEligible(
     effectId:number,targetSlot:number,currentTarget:number,availability:number
   ):number;
-  generateTargets(context:NativeGeneratedEffectTargets):readonly number[];
   prepareEffectPresentation(state:Uint8Array):void;
   executeEffectTargets(state:Uint8Array):void;
 }
@@ -908,7 +932,7 @@ export const nativeExecuteStatusTargetEffect=defineNativeFunction(
 
     nativeFilterEffectTargets({
       state,effectId,filterMode:argument,
-      generateTargets:deps.generateTargets
+      battleRecords:input.battleRecords,...controllerMapMemory(input)
     });
     const relation=nativeEffectRelation(effectDefinition);
     const actorLevel=readByte(input.actorRecord,0x2c);
@@ -1004,7 +1028,7 @@ export const nativeExecuteMagnitudeStatusTargetEffect=defineNativeFunction(
 
     nativeFilterEffectTargets({
       state,effectId,filterMode:argument,
-      generateTargets:deps.generateTargets
+      battleRecords:input.battleRecords,...controllerMapMemory(input)
     });
     const relation=nativeEffectRelation(effectDefinition);
     const actorLevel=readByte(input.actorRecord,0x2c);
@@ -1330,7 +1354,6 @@ export interface NativeRandomTargetEffectControllerDependencies {
   targetEligible(
     effectId:number,targetSlot:number,currentTarget:number,availability:number
   ):number;
-  generateTargets(context:NativeGeneratedEffectTargets):readonly number[];
   effectMagnitude(
     targetSlot:number,currentTarget:number,effectId:number
   ):number;
@@ -1371,7 +1394,8 @@ export const nativeExecuteRandomTargetEffect=defineNativeFunction(
     )===0)return;
 
     nativeFilterEffectTargets({
-      state,effectId,filterMode:0,generateTargets:deps.generateTargets
+      state,effectId,filterMode:0,
+      battleRecords:input.battleRecords,...controllerMapMemory(input)
     });
     const relation=nativeEffectRelation(effectDefinition);
     const actorLevel=readByte(input.actorRecord,0x2c);
@@ -1452,7 +1476,6 @@ export interface NativeRandomSelectionEffectControllerDependencies {
   selectCurrentTarget(
     effectId:number,targetSlot:number,effectShape:number,selectionMode:number
   ):number;
-  generateTargets(context:NativeGeneratedEffectTargets):readonly number[];
   targetAlive(targetSlot:number):boolean;
   effectMagnitude(
     targetSlot:number,currentTarget:number,effectId:number
@@ -1494,7 +1517,8 @@ export const nativeExecuteRandomSelectionEffect=defineNativeFunction(
     if(!effectDefinition)throw new RangeError(`Missing native effect definition ${effectId}`);
     state[0x0c]=targetSlot;
     nativeFilterEffectTargets({
-      state,effectId,filterMode:0,generateTargets:deps.generateTargets
+      state,effectId,filterMode:0,
+      battleRecords:input.battleRecords,...controllerMapMemory(input)
     });
     state[0x0d]=selected;
     const candidates:number[]=[];

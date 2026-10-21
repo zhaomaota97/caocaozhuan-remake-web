@@ -199,7 +199,7 @@ describe('native consumables',()=>{
       {slot:0,x:5,y:5,hp:10},{slot:35,x:4,y:5,hp:10},
       {slot:3,x:6,y:5,hp:10},{slot:36,x:5,y:4,hp:0}
     ];
-    const targetSlots={actorSlot:0,origin:{x:5,y:5},shape:0,
+    const targetSlots={actorSlot:0,origin:{x:5,y:5},shape:1,
       occupants,width:20,height:20};
     expect(nativeEffectTargetSlots({...targetSlots,targetKind:0})).toEqual([]);
     expect(nativeEffectTargetSlots({...targetSlots,targetKind:1})).toEqual([35]);
@@ -209,14 +209,14 @@ describe('native consumables',()=>{
     const adapterOccupants=[
       {slot:35,x:5,y:5,hp:10},{slot:36,x:6,y:5,hp:10},{slot:3,x:4,y:5,hp:10}
     ];
-    expect(nativeActorRangeTargetSlots({actorSlot:0,targetSlot:35,shape:0,
+    expect(nativeActorRangeTargetSlots({actorSlot:0,targetSlot:35,shape:1,
       relation:0,occupants:adapterOccupants,width:20,height:20})).toEqual([36]);
     expect(nativeEffectRangeTargetSlots({actorSlot:0,targetSlot:35,shape:0,
       targetKind:0,occupants,width:20,height:20})).toEqual([35]);
     const rangeOccupants=[
       {slot:0,x:7,y:5,hp:10},{slot:35,x:5,y:5,hp:10},{slot:36,x:6,y:5,hp:10}
     ];
-    expect(nativeEffectRangeTargetSlots({actorSlot:0,targetSlot:35,shape:0,
+    expect(nativeEffectRangeTargetSlots({actorSlot:0,targetSlot:35,shape:1,
       targetKind:1,occupants:rangeOccupants,width:20,height:20})).toEqual([36]);
   });
 
@@ -329,10 +329,15 @@ describe('native consumables',()=>{
     expect(nativeEffectStatusGroup({effectId:0x1b,
       targetStateBytes:{...input.targetStateBytes,byte18:3,byte1a:7},
       targetClassFiltered:true})).toBe(7);
-    expect(nativeEffectTargetTerrainEligible(0,0)).toBe(true);
-    expect(nativeEffectTargetTerrainEligible(5,13)).toBe(true);
-    expect(nativeEffectTargetTerrainEligible(15,4)).toBe(true);
-    expect(nativeEffectTargetTerrainEligible(20,255)).toBe(true);
+    const terrainCheck=(effectId:number,terrain:number)=>
+      nativeEffectTargetTerrainEligible({
+        effectId,targetSlot:0,battleRecords:[{bytes:new Uint8Array(0x24)}],
+        width:1,height:1,terrain:[terrain]
+      });
+    expect(terrainCheck(0,0)).toBe(true);
+    expect(terrainCheck(5,13)).toBe(true);
+    expect(terrainCheck(15,4)).toBe(true);
+    expect(terrainCheck(20,255)).toBe(true);
   });
 
   it('preserves effect availability and faction grouping gates',()=>{

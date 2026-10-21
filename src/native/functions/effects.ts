@@ -1,6 +1,11 @@
 import {defineNativeFunction} from '../registry';
-import {nativeActorLowHealth,nativeRangeTargetSlots,type NativeRangeOccupant} from './ai';
+import {
+  nativeActorLowHealth,nativeRangeTargetSlots,nativeShapeTargetSlots,
+  type NativeRangeOccupant
+} from './ai';
 import {NativeGameRng} from './rng';
+import {nativeMapTerrainAt} from './movement';
+import type {NativeLeafRecord} from './recordLeaves';
 
 /** Original 0x439576 effect class grouping used by AI score dispatch. */
 export const nativeEffectClassGroup=defineNativeFunction(
@@ -63,10 +68,11 @@ export const nativeEffectTargetSlots=defineNativeFunction(
         &&row.hp>0&&!row.nativeHidden);
       return occupant?[]:[input.actorSlot&255];
     }
-    return nativeRangeTargetSlots(
-      input.actorSlot,input.origin,input.shape,kind===1?0:1,false,
-      input.occupants,input.width,input.height
-    );
+    return nativeRangeTargetSlots({
+      actorSlot:input.actorSlot,origin:input.origin,mode:input.shape,
+      relation:kind===1?0:1,occupants:input.occupants,
+      width:input.width,height:input.height
+    });
   }
 );
 
@@ -91,10 +97,11 @@ export const nativeActorRangeTargetSlots=defineNativeFunction(
   (input:NativeActorRangeTargetSlotInput):number[]=>{
     const actor=input.occupants.find(row=>row.slot===(input.targetSlot&255));
     if(!actor)return [];
-    return nativeRangeTargetSlots(
-      input.actorSlot,{x:actor.x,y:actor.y},input.shape,input.relation,false,
-      input.occupants,input.width,input.height
-    );
+    return nativeRangeTargetSlots({
+      actorSlot:input.actorSlot,origin:{x:actor.x,y:actor.y},
+      mode:input.shape,relation:input.relation,occupants:input.occupants,
+      width:input.width,height:input.height
+    });
   }
 );
 
@@ -188,7 +195,7 @@ export const nativeEvaluateAiEffects=defineNativeFunction(
           }
         }
       }else{
-        const slots=nativeRangeTargetSlots(
+        const slots=nativeShapeTargetSlots(
           input.actorSlot,input.origin,effect.targetShape,0,false,
           input.occupants,input.width,input.height
         );
@@ -447,20 +454,43 @@ function effectTerrainGroup3(marker:number):boolean{
   return value>=3&&value<=4;
 }
 
-/** Original 0x42097A target terrain filter used before effect execution. */
+function nativeEffectTerrainMarkerEligible(
+  effectId:number,targetTerrainMarker:number
+):boolean{
+  const effect=effectId&255;
+  if(effect<=4)return effectTerrainGroup0(targetTerrainMarker);
+  if(effect<=9)return effectTerrainGroup1(targetTerrainMarker);
+  if(effect<=14)return effectTerrainGroup2(targetTerrainMarker);
+  if(effect<=19)return effectTerrainGroup3(targetTerrainMarker);
+  return true;
+}
+
+export interface NativeEffectTargetTerrainInput {
+  effectId:number;
+  targetSlot:number;
+  battleRecords:readonly NativeLeafRecord[];
+  width:number;
+  height:number;
+  terrain:ArrayLike<number>;
+}
+
+/** Original 0x42097A target-slot terrain filter. */
 export const nativeEffectTargetTerrainEligible=defineNativeFunction(
   {
     address:'0x0042097A',
     name:'FUN_0042097a',
     evidence:'docs/native-main/pseudocode/0042097a.c'
   },
-  (effectId:number,targetTerrainMarker:number):boolean=>{
-    const effect=effectId&255;
-    if(effect<=4)return effectTerrainGroup0(targetTerrainMarker);
-    if(effect<=9)return effectTerrainGroup1(targetTerrainMarker);
-    if(effect<=14)return effectTerrainGroup2(targetTerrainMarker);
-    if(effect<=19)return effectTerrainGroup3(targetTerrainMarker);
-    return true;
+  (input:NativeEffectTargetTerrainInput):boolean=>{
+    const target=input.battleRecords[input.targetSlot&255];
+    if(!target){
+      throw new RangeError(`Missing native battle record ${input.targetSlot&255}`);
+    }
+    const marker=nativeMapTerrainAt(
+      target.bytes[6]??0xff,target.bytes[7]??0xff,
+      input.width,input.height,input.terrain
+    );
+    return nativeEffectTerrainMarkerEligible(input.effectId,marker);
   }
 );
 
@@ -477,7 +507,9 @@ export const nativeEffectTargetEligible=defineNativeFunction(
     const actionMode=input.actorActionMode&255;
     const targetFlags=input.targetFlags&255;
     const actorActive=actionMode!==7;
-    if(effect<=19)return nativeEffectTargetTerrainEligible(effect,input.targetTerrainMarker);
+    if(effect<=19){
+      return nativeEffectTerrainMarkerEligible(effect,input.targetTerrainMarker);
+    }
     if(effect===20)return !(actorActive&&input.actorHp===input.actorMaxHp);
     if(effect===22)return !(actorActive&&input.actorMp===input.actorMaxMp);
     if(effect>=23&&effect<=30){
@@ -640,7 +672,7 @@ export function nativeAiEffectTargetScore(context:NativeAiEffectTargetContext):n
     effectId:context.effectId,battleModeValue:context.battleModeValue,
     actorHp:context.actor.hp,hasEffectSource:context.hasEffectSource
   });
-  const targetTerrainEligible=nativeEffectTargetTerrainEligible(
+  const targetTerrainEligible=nativeEffectTerrainMarkerEligible(
     context.effectId,context.targetTerrain
   );
   const targetEligible=nativeEffectTargetEligible({

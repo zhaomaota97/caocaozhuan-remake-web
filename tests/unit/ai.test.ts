@@ -5,6 +5,7 @@ import {
   nativeAggregateAiCellScore,nativeAiClassFiltered,nativeAiOrdinaryAttackScore,nativeAiPhaseOrder,
   nativeActorClassByte5Empty,nativeActorClassFiltered,nativeActorLowHealth,nativeActorMovementType,
   nativeAiTerrainScore,nativeConsumeAiActionResult,nativeRangeCells,nativeRangeTargetSlots,
+  nativeShapeTargetSlots,
   nativeAiWeaponGroup,nativeSetAiOrderByte,nativeTargetRelation,
   selectNativeAiCandidate,type NativeTurnActor
 } from '../../src/native/functions/ai';
@@ -88,12 +89,30 @@ describe('native AI target selection',()=>{
       {slot:35,x:4,y:5,hp:10},{slot:3,x:6,y:5,hp:10},
       {slot:36,x:5,y:4,hp:0},{slot:37,x:5,y:6,hp:10}
     ];
-    expect(nativeRangeTargetSlots(0,{x:5,y:5},0,0,false,occupants,20,20))
+    expect(nativeShapeTargetSlots(0,{x:5,y:5},0,0,false,occupants,20,20))
       .toEqual([35,37]);
-    expect(nativeRangeTargetSlots(0,{x:5,y:5},0,1,false,occupants,20,20))
+    expect(nativeShapeTargetSlots(0,{x:5,y:5},0,1,false,occupants,20,20))
       .toEqual([3]);
-    expect(nativeRangeTargetSlots(0,{x:5,y:5},0,2,false,occupants,20,20))
+    expect(nativeShapeTargetSlots(0,{x:5,y:5},0,2,false,occupants,20,20))
       .toEqual([35,3,37]);
+  });
+
+  it('preserves 0x435D06 mode selection and direction walk',()=>{
+    const occupants=[
+      {slot:0,x:5,y:5,hp:10},{slot:35,x:4,y:5,hp:10},
+      {slot:3,x:6,y:5,hp:10},{slot:37,x:5,y:6,hp:10},
+      {slot:38,x:5,y:8,hp:10}
+    ];
+    const base={
+      actorSlot:0,origin:{x:5,y:5},relation:0,occupants,width:20,height:20
+    };
+    expect(nativeRangeTargetSlots({...base,mode:0})).toEqual([]);
+    expect(nativeRangeTargetSlots({...base,mode:1})).toEqual([37,35]);
+    expect(nativeRangeTargetSlots({...base,mode:2})).toEqual([37,35]);
+    expect(nativeRangeTargetSlots({
+      ...base,mode:4,relation:1,directionTarget:{x:3,y:5}
+    })).toEqual([3]);
+    expect(nativeRangeTargetSlots({...base,mode:6})).toEqual([37,35,38]);
   });
 
   it('consumes attack, effect and special AI result branches',()=>{
