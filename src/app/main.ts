@@ -8,6 +8,9 @@ import {nativeRefreshBattleHud} from '../native/functions/battleHud';
 import battleMapNames from '../../data/rules/battle-map-names.json';
 import battleTurnLimits from '../../data/rules/battle-turn-limits.json';
 import classMovement from '../../data/rules/class-movement.json';
+import itemCategories from '../../data/rules/item-categories.json';
+import terrainNames from '../../data/mappings/terrain-names.json';
+import treasureCatalog from '../../data/mappings/treasure-catalog.json';
 import {
   nativeReadBattleSave,readNativeBattleStatePartition,
   nativeWriteBattleSave,writeNativeBattleStatePartition
@@ -316,11 +319,16 @@ const renderer=new BattleCanvas(canvas,state,(x,y)=>void session!.clickTile(x,y)
 }),(command)=>{
   if(command===101)saveBattle.click();
   else if(command===102)loadBattle.click();
-  else if(command===104)details.textContent='\u7ed3\u675f\u6e38\u620f\u547d\u4ee4\u5c1a\u672a\u63a5\u5165\u3002';
-  else if(command===105)unitInfoButton.click();
+  else if(command===104)requestNativeEndGame();
+  else if(command===105)openNativeRosterOverview();
+  else if(command===106)openNativeVictoryConditions();
   else if(command===107)settingsBattle.click();
   else if(command===108)renderer.toggleNativeSmallMap();
   else if(command===109)endTurn.click();
+  else if(command===110)focusNextUnexecutedUnit();
+  else if(command===40147)openNativeItemOverview();
+  else if(command===40150)openNativeTerrainOverview();
+  else if(command===40151)openNativeTreasureCatalog();
 });
 renderer.setDebugCoordinates(debugCoordinates);
 const hideActionMenuOverlay=()=>{
@@ -342,6 +350,78 @@ const positionCanvasModal=(
   element.style.left=`${rect.left+(rect.width-width)/2}px`;
   element.style.top=`${rect.top+(rect.height-height)/2}px`;
   element.style.transform='none';
+};
+let unexecutedCursor=-1;
+const focusNextUnexecutedUnit=()=>{
+  const candidates=state.units
+    .filter(unit=>unit.side==='player'&&!unit.hidden&&unit.hp>0&&!unit.acted)
+    .sort((first,second)=>first.slot-second.slot);
+  if(!candidates.length){
+    details.textContent='没有未行动的部队。';
+    return;
+  }
+  const index=candidates.findIndex(unit=>unit.slot>unexecutedCursor);
+  const unit=candidates[index<0?0:index];
+  unexecutedCursor=unit.slot;
+  void session?.clickTile(unit.x,unit.y).then(async()=>{
+    await renderer.focusCell(unit.x,unit.y);
+    details.textContent=`未行动部队：${unit.name}`;
+    updateStatus();
+  });
+};
+const openNativeRosterOverview=()=>{
+  const rows=state.units
+    .filter(unit=>!unit.hidden)
+    .sort((first,second)=>first.slot-second.slot)
+    .map(unit=>[
+      unit.name,String(unit.classId),String(unit.nativeLevel),
+      String(state.memory.readU8(0x004a1b68+unit.unitId*0x48+0x2d)),
+      `${unit.hp}/${unit.maxHp}`,
+      `${unit.mp}/${unit.maxMp}`,String(unit.attack),String(unit.spirit),
+      String(unit.defense),String(unit.agility),String(unit.luck)
+    ]);
+  renderer.showNativeToolbarDialog({
+    templateId:186,title:'部队情报一览',
+    headers:['武将','兵种','Lv','Exp','HP','MP','攻击','精神','防御','爆发','士气'],
+    rows
+  });
+};
+const openNativeVictoryConditions=()=>{
+  const text=(session?.scenarioText||'').trim();
+  renderer.showNativeToolbarDialog({
+    templateId:345,title:'胜利条件',headers:[],
+    rows:(text||'当前剧本未提供胜利条件文本。')
+      .split(/\r?\n/).filter(Boolean).map(line=>[line])
+  });
+};
+const openNativeItemOverview=()=>{
+  renderer.showNativeToolbarDialog({
+    templateId:325,title:'道具一览',headers:['ID','名称','类别','效果'],
+    rows:itemCategories.map(item=>[
+      String(item.id),item.name,String(item.categoryByte),
+      String(item.baseValue)
+    ])
+  });
+};
+const openNativeTerrainOverview=()=>{
+  const counts=new Map<number,number>();
+  for(const terrain of state.terrain)counts.set(terrain,(counts.get(terrain)??0)+1);
+  renderer.showNativeToolbarDialog({
+    templateId:335,title:'地形情报一览',headers:['ID','地形','数量'],
+    rows:terrainNames.map((name,id)=>[String(id),name,String(counts.get(id)??0)])
+  });
+};
+const openNativeTreasureCatalog=()=>{
+  renderer.showNativeToolbarDialog({
+    templateId:333,title:'宝物图鉴',headers:['No.','宝物','ID'],
+    rows:treasureCatalog.entries.map(entry=>[
+      String(entry.number),entry.name,String(entry.itemId)
+    ])
+  });
+};
+const requestNativeEndGame=()=>{
+  window.close();
+  details.textContent='已发送结束游戏命令。';
 };
 renderer.setNativeHud(
   requestedStory===undefined?`S_${scenarioSuffix}`:`R_${String(requestedStory).padStart(2,'0')}`,
@@ -398,7 +478,14 @@ const showUnitInfo=(unit:S00UnitView)=>{
     move:classMovement.find(row=>row.id===unit.classId)?.baseMove??0,
     actorSlot:snapshot.actorSlot,affiliation:snapshot.affiliation,
     unitId:snapshot.unitId,x:unit.x,y:unit.y,
-    equipment:unit.equipmentSlots.map(slot=>String(slot.itemId)).join(' / ')
+    equipment:unit.equipmentSlots.map(slot=>({
+      name:itemCategories.find(row=>row.id===slot.itemId)?.name??'无',
+      level:slot.byte1??0
+    })),
+    strategies:(session?.availableStrategies()??[]).map(strategy=>({
+      name:strategy.name,cost:strategy.cost,
+      supported:Boolean(session?.strategyEffectSupported(strategy.effectId))
+    }))
   });
   unitInfoFields.replaceChildren(...rows.flatMap(([label,value])=>{
     const term=document.createElement('dt');

@@ -125,7 +125,7 @@ test('battle shell uses the native toolbar without debug chrome',async({page})=>
   });
   expect(await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeUnitInfoBounds()
-  )).toEqual({width:390,height:435});
+  )).toMatchObject({width:390,height:435,tab:0});
   await page.screenshot({path:'test-results/s00-unit-info.png'});
 });
 
@@ -151,6 +151,39 @@ test('debug mode skips story presentation and preloads critical combat audio',as
       .every(id=>(window as any).nativePort.audio.hasPrepared(id))),
     {timeout:30_000}
   ).toBe(true);
+});
+
+test('battle toolbar commands open their native information surfaces',async({page})=>{
+  test.setTimeout(60_000);
+  await page.goto('/?skipStory=1');
+  await expect.poll(
+    ()=>page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete)),
+    {timeout:30_000}
+  ).toBe(true);
+  const canvasBox=(await page.locator('#battle').boundingBox())!;
+  const clickCommand=async(x:number)=>{
+    await page.mouse.click(
+      canvasBox.x+(x+2)*canvasBox.width/960,
+      canvasBox.y+4*canvasBox.height/640
+    );
+  };
+  const state=()=>page.evaluate(
+    ()=>(window as any).nativePort.renderer.nativeToolbarDialogState()
+  );
+  for(const [x,resource] of [[132,186],[295,345],[163,325],[194,335],[225,333]]){
+    await clickCommand(x);
+    expect(await state()).toMatchObject({templateId:resource});
+    await page.evaluate(
+      ()=>(window as any).nativePort.renderer.hideNativeToolbarDialog()
+    );
+  }
+  await clickCommand(357);
+  expect(await page.evaluate(()=>{
+    const selected=(window as any).nativePort.session.selected;
+    return selected&&{
+      side:selected.side,acted:selected.acted,hidden:selected.hidden
+    };
+  })).toMatchObject({acted:false,hidden:false});
 });
 
 test('debug skip resolves the dialogue already on screen',async({page})=>{

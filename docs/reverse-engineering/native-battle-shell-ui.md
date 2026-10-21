@@ -64,6 +64,27 @@ The HUD static surfaces also use the captured classic Windows colors:
 dark-red header turn text. The map name and turn counter remain sourced from
 the native HUD rectangles and session state.
 
+## Toolbar commands
+
+The battle toolbar command identities and handler paths are:
+
+| Command | Native path | Browser action |
+| ---: | --- | --- |
+| `104` | `0x68 -> PostMessage(WM_CLOSE)` | request page close |
+| `105` | `0x69 -> 0x47AF8A` | native-size `RES 186` roster overview |
+| `106` | `0x6A -> 0x449CEC` | native-size `RES 345` victory conditions |
+| `107` | `0x6B -> 0x41BF43` | `KANKYOU` settings dialog |
+| `108` | `0x6C -> 0x449D96` | `SMLMAP.E5` minimap |
+| `109` | `0x6D -> 0x449CAE` | end turn |
+| `110` | `0x6E -> 0x449CD2` | select next unacted unit |
+| `40147` | `0x9CD3 -> 0x46838C` | native-size `RES 325` item overview |
+| `40150` | `0x9CD6 -> 0x46EE76` | native-size `RES 335` terrain overview |
+| `40151` | `0x9CD7 -> 0x471080` | native-size `RES 333` treasure catalog |
+
+The information surfaces currently populate native control geometry with the
+available migrated data. Their original list sorting, tabs, scrolling and
+legend interactions remain separate UI-controller work.
+
 ## Remaining UI boundaries
 
 - Unit information now uses resource `166` with the original outer/client
