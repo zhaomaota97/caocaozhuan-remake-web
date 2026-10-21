@@ -1,9 +1,11 @@
 import {describe,expect,it} from 'vitest';
 import {
+  NATIVE_AUXILIARY_NEIGHBOR_OFFSETS,
   NATIVE_ATTACK_POSE_FRAMES,NATIVE_IDLE_WAIT_MS,NATIVE_IDLE_WAIT_TICKS,
   nativeActorIdleFrame,nativeActorInjured,nativeActorRenderOverlay,
   nativeAttackAtlasFrameOffset,nativeAttackBankSelection,nativeAttackHitVisual,
   nativeAttackPresentationTimeline,nativeAttackSoundEvent,
+  nativeAuxiliaryPresentation,
   nativeDamageDisplayFrames,nativeHitSpriteMirrored,nativeUnitRetirementPlan,
   nativeUnitSpecialIndex,nativeUnitVanishTimeline
 } from '../../src/native/functions/animation';
@@ -195,13 +197,42 @@ describe('native actor animation selectors',()=>{
       .toMatchObject({sound:0x16,soundBeforeDraw:true});
     expect(dissolve[dissolve.length-1]).toMatchObject({kind:'fade',opacity:15});
 
-    expect(nativeUnitRetirementPlan(true,true,0)).toEqual({
+    expect(nativeUnitRetirementPlan(1,0,0)).toEqual({
       mode:1,statusClass:3,statusFlags:0
     });
-    expect(nativeUnitRetirementPlan(false,true,1)).toEqual({
+    expect(nativeUnitRetirementPlan(0,0,1)).toEqual({
       mode:0,sound:0x10,statusClass:3,statusFlags:0
     });
-    expect(nativeUnitRetirementPlan(false,false,1).mode).toBe(2);
+    expect(nativeUnitRetirementPlan(0,1,1).mode).toBe(2);
+    expect(nativeUnitRetirementPlan(0,0,0).mode).toBe(2);
+  });
+
+  it('preserves 0x43D108 neighbor filtering and UNIT_SPC frame order',()=>{
+    expect(NATIVE_AUXILIARY_NEIGHBOR_OFFSETS).toEqual([
+      [0,-1],[1,0],[0,1],[-1,0],[1,-1],[1,1],[-1,1],[-1,-1]
+    ]);
+    const width=5,height=5;
+    const occupancy=new Uint8Array(width*height).fill(0xff);
+    occupancy[2*width+3]=5;
+    occupancy[3*width+1]=6;
+    occupancy[1*width+3]=7;
+    expect(nativeAuxiliaryPresentation({
+      x:2,y:2,sideLeft:true,width,height,occupancy,
+      actors:[
+        {slot:5,x:3,y:2,sideLeft:true,statusClass:2,movementType:0x0c,art:108},
+        {slot:6,x:1,y:3,sideLeft:false,statusClass:2,movementType:0x0c,art:109},
+        {slot:7,x:3,y:1,sideLeft:true,statusClass:2,movementType:0x0b,art:110}
+      ]
+    })).toEqual([{
+      slot:5,art:108,holdTicks:2,
+      frames:[
+        {frame:0,mirrored:false},
+        {frame:2,mirrored:false},
+        {frame:1,mirrored:false},
+        {frame:2,mirrored:true},
+        {frame:0,mirrored:false}
+      ]
+    }]);
   });
 
   it('rolls 0x450984 HP and MP values over five frames',()=>{

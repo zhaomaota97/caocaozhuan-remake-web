@@ -4,9 +4,9 @@ The browser port uses the original `0x441744 -> 0x4419B6` presentation split.
 
 | Native mode | Control flow | Web use |
 | --- | --- | --- |
-| `0` | Two hidden/visible occupancy cycles, three ticks per half | Party-side cleanup branch selected by `0x441744(param1=0)` |
-| `1` | Movement pose 6, four-tick hold, then twelve vertical `UNIT_SPC` shrink frames | Retreat/withdraw branch selected by `0x441744(param1=1)` through `0x45A7B7` |
-| `2` | Four 3-tick and six 1-tick flicker cycles, sixteen cumulative brighten frames, then sixteen indexed background-blend frames | Zero-HP battle cleanup selected by `0x441744(param1=0)` |
+| `0` | Two hidden/visible occupancy cycles, three ticks per half | Ordinary death/removal: `param1=0`, `param2=0`, non-zero unit id |
+| `1` | Movement pose 6, four-tick hold, then twelve vertical `UNIT_SPC` shrink frames | Active retreat: `param1!=0`, reached through opcode 49 and `0x45A7B7` |
+| `2` | Four 3-tick and six 1-tick flicker cycles, sixteen cumulative brighten frames, then sixteen indexed background-blend frames | Zero-HP/story retreat: the remaining `param1=0` branch, including `param2!=0` |
 
 Sound order is preserved from the original switch:
 
@@ -19,6 +19,6 @@ Sound order is preserved from the original switch:
 battlefield colors beneath the actor, maps them to palette indices, runs the
 native blend, and converts the result back through the scene `Spalet`.
 
-This replaces the earlier temporary assumption that permanent removal was
-the retreat animation. Ordinary combat death now uses mode 2; mode 1 remains
-reserved for retreat.
+The three outcomes are intentionally separate. Combat cleanup passes
+`0x441744(0,0)`, active EEX retreat passes `param1=1`, and the opcode
+83/zero-HP retreat path carries the second removal parameter.

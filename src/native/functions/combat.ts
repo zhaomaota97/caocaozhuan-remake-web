@@ -454,7 +454,9 @@ export interface NativeAttackTailHost {
   actorPosition(slot:number):{x:number;y:number};
   storeTargetSlot(slot:number):void;
   call(address:string,...args:number[]):number;
-  runAttack(context:NativeAttackContext,defenderSlot:number,attackerSlot:number):void;
+  runAttack(
+    context:NativeAttackContext,defenderSlot:number,attackerSlot:number
+  ):void|Promise<void>;
 }
 
 /** Original 0x40639A attack-tail recursion/termination gate. */
@@ -464,7 +466,7 @@ export const nativeRunAttackTail=defineNativeFunction(
     name:'FUN_0040639a',
     evidence:'docs/native-main/pseudocode/0040639a.c'
   },
-  (context:NativeAttackContext,host:NativeAttackTailHost):void=>{
+  async (context:NativeAttackContext,host:NativeAttackTailHost):Promise<void>=>{
     requireAttackBytes(context,0,0x614);
     const defenderSlot=context.bytes[0x10];
     writeAttackU8(context,1,defenderSlot);
@@ -473,7 +475,7 @@ export const nativeRunAttackTail=defineNativeFunction(
       return;
     }
     const unitId=host.call('45f670',defenderSlot)&0xffff;
-    if((host.runtimeCounter|0)!==0&&host.call('407a09',unitId,0,0x28)!==0){
+    if((host.runtimeCounter|0)!==0&&host.call('407a09',unitId,0,0x28)===0){
       host.runtimeCounter=0;
       return;
     }
@@ -498,7 +500,7 @@ export const nativeRunAttackTail=defineNativeFunction(
     }
     host.runtimeCounter=((host.runtimeCounter|0)+1)&0xff;
     host.call('435829',defenderSlot,context.bytes[0]);
-    host.runAttack(context,defenderSlot,context.bytes[0]);
+    await host.runAttack(context,defenderSlot,context.bytes[0]);
   }
 );
 

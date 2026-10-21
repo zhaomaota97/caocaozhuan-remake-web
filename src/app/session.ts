@@ -9,13 +9,15 @@ import {
 import {NATIVE_DIRECTIONS,nativeMovementType} from '../native/functions/movement';
 import {nativeFacingBetween} from '../native/functions/facing';
 import {nativeDeadline} from '../native/functions/clock';
-import {nativeUnitRetirementPlan} from '../native/functions/animation';
+import {
+  nativeAuxiliaryPresentation,nativeUnitRetirementPlan
+} from '../native/functions/animation';
 import {nativeAttackRange,nativeInAttackRange} from '../native/functions/attackRange';
 import {
   nativeAttackFollowupChance,nativeAttackRepeatChance,nativeAttackTargetShape,
   nativeDecideAttackRepeat,nativeGenerateAttackResults,nativeInitializeAttackContext,
   nativeOrdinaryDamage,nativeOrdinaryStrike,
-  nativeWritebackAttackResults,type ExchangeActor
+  nativeRunAttackTail,nativeWritebackAttackResults,type ExchangeActor
 } from '../native/functions/combat';
 import {
   nativeClearEquipmentSlot,nativeHasEquipmentCategory,
@@ -46,12 +48,16 @@ import {NativeGameRng} from '../native/functions/rng';
 import classRanges from '../../data/rules/class-attack-ranges.json';
 import targetShapes from '../../data/rules/target-shapes.json';
 import equipmentAttributes from '../../data/rules/native-equipment-attributes.json';
+import effectsRuntime from '../../data/mappings/effects-runtime.json';
 import {
   decodeEexText,parseEexBranchProgram,parseEexBranches
 } from '../native/script/eex';
 import {readNativeScenarioConfig} from '../native/script/scenarioConfig';
 import {runEexProgram,type EexEventHost} from '../native/script/runner';
-import {nativeActorEffectWrite,nativeEexCondition3,type NativeEexActor} from '../native/script/handlers';
+import {
+  nativeActorEffectWrite,nativeEexCondition3,type NativeEexActor,
+  type NativeUnitRetirementCommand
+} from '../native/script/handlers';
 import {nativeEexTurnPredicate,nativeEexUnitValuePredicate} from '../native/script/predicates';
 import type {NativeTerrainCommand} from '../native/script/terrainCommands';
 import type {NativeCameraRectangleCommand} from '../native/script/cameraCommands';
@@ -200,6 +206,7 @@ export class S00Session {
   lastUnsupported:number[]=[];
   private battleScript?:Uint8Array;
   private preparedMcallIndex?:number;
+  private nativeAttackTailCounter=0;
   private nativeCommonRecord?:NativeCommonRecord;
   private readonly nativeEffectTable=createNativeEffectTable();
   private readonly nativeItemDiscovery=new Uint8Array(0x6c);
@@ -862,6 +869,35 @@ export class S00Session {
       return {supported:false as const,reason:'Invalid strategy target side'};
     }
     const targetHpBefore=target.hp,targetMpBefore=target.mp;
+    let preparedEffectCode=0xff;
+    let effectPlaybackStarted=false;
+    let effectPlaybackTask:Promise<boolean>|undefined;
+    const effectRuntime=effectsRuntime.find(row=>row.effectId===strategy.effectId);
+    const effectSoundMatch=effectRuntime?.sound?.match(/Se_m_(\d+)\.wav/i);
+    const effectSoundIndex=effectSoundMatch?Number(effectSoundMatch[1]):undefined;
+    const configureEffectResource=(code:number)=>{
+      preparedEffectCode=code;
+      if(code>=100&&code<=108){
+        if(!this.renderer.selectMcall(code%100))void this.renderer.prepareMcall(code%100);
+      }
+      if(code!==0xff&&!effectPlaybackStarted)presentStrategyEffect(target.slot);
+      return code;
+    };
+    const presentStrategyEffect=(targetSlot:number)=>{
+      if(effectPlaybackStarted)return;
+      effectPlaybackStarted=true;
+      const effectTarget=this.state.units.find(unit=>unit.slot===(targetSlot&255))??target;
+      if(effectSoundIndex!==undefined)void this.audio.playMcallSound(effectSoundIndex);
+      if(preparedEffectCode>=100&&preparedEffectCode<=108){
+        effectPlaybackTask=this.renderer.playPreparedMcall(
+          effectTarget.x,effectTarget.y,true
+        );
+      }else if(preparedEffectCode<100){
+        effectPlaybackTask=this.renderer.playMeffClip(
+          preparedEffectCode,effectTarget.x,effectTarget.y,true
+        );
+      }
+    };
 
     const actorRecord=(unit:S00UnitView)=>{
       const offset=NATIVE_CHARACTER_BASE+unit.unitId*NATIVE_CHARACTER_SIZE-this.state.memory.base;
@@ -989,7 +1025,7 @@ export class S00Session {
             position&255,(position>>>8)&255
           ),
           setScreenPosition:()=>{},wait:()=>{},present:()=>{},
-          handleSpecialEffect:()=>{},loadEffectResource:()=>1,
+          handleSpecialEffect:()=>{},loadEffectResource:configureEffectResource,
           highlightEffectTargets:()=>true,applyEffectTargets:()=>{},
           finishEffectRequest:()=>{},beginEffectFrame:()=>{},
           updateTargetPresentation:()=>{}
@@ -1010,7 +1046,8 @@ export class S00Session {
               S00_ACTOR_BASE+owner.slot*NATIVE_ACTOR_SIZE+0x0f,owner.direction
             );
           },
-          focusTarget:()=>{},presentTargetEffect:()=>{},
+          focusTarget:()=>{},
+          presentTargetEffect:(_code,targetSlot)=>presentStrategyEffect(targetSlot),
           wait:()=>{},present:()=>{},
           maximumHp:(slot)=>{
             const unit=this.state.units.find(row=>row.slot===slot);
@@ -1106,7 +1143,7 @@ export class S00Session {
                     position&255,(position>>>8)&255
                   ),
                   setScreenPosition:()=>{},wait:()=>{},present:()=>{},
-                  handleSpecialEffect:()=>{},loadEffectResource:()=>1,
+                  handleSpecialEffect:()=>{},loadEffectResource:configureEffectResource,
                   highlightEffectTargets:()=>true,applyEffectTargets:()=>{},
                   finishEffectRequest:()=>{},beginEffectFrame:()=>{},
                   updateTargetPresentation:()=>{}
@@ -1124,7 +1161,8 @@ export class S00Session {
                       S00_ACTOR_BASE+owner.slot*NATIVE_ACTOR_SIZE+0x0f,owner.direction
                     );
                   },
-                  focusTarget:()=>{},presentTargetEffect:()=>{},
+                  focusTarget:()=>{},
+                  presentTargetEffect:(_code,targetSlot)=>presentStrategyEffect(targetSlot),
                   wait:()=>{},present:()=>{},
                   maximumHp:(slot)=>{
                     const unit=this.state.units.find(row=>row.slot===slot);
@@ -1218,7 +1256,7 @@ export class S00Session {
                     position&255,(position>>>8)&255
                   ),
                   setScreenPosition:()=>{},wait:()=>{},present:()=>{},
-                  handleSpecialEffect:()=>{},loadEffectResource:()=>1,
+                  handleSpecialEffect:()=>{},loadEffectResource:configureEffectResource,
                   highlightEffectTargets:()=>true,applyEffectTargets:()=>{},
                   finishEffectRequest:()=>{},beginEffectFrame:()=>{},
                   updateTargetPresentation:()=>{}
@@ -1236,7 +1274,8 @@ export class S00Session {
                       S00_ACTOR_BASE+owner.slot*NATIVE_ACTOR_SIZE+0x0f,owner.direction
                     );
                   },
-                  focusTarget:()=>{},presentTargetEffect:()=>{},
+                  focusTarget:()=>{},
+                  presentTargetEffect:(_code,targetSlot)=>presentStrategyEffect(targetSlot),
                   wait:()=>{},present:()=>{},
                   maximumHp:(slot)=>{
                     const unit=this.state.units.find(row=>row.slot===slot);
@@ -1416,6 +1455,7 @@ export class S00Session {
         masks:[...state.slice(0x255,0x25a)]
       };
     }
+    if(effectPlaybackTask)await effectPlaybackTask;
     target.hp=this.state.memory.readU32(S00_ACTOR_BASE+target.slot*NATIVE_ACTOR_SIZE+0x10);
     target.mp=this.state.memory.readU32(S00_ACTOR_BASE+target.slot*NATIVE_ACTOR_SIZE+0x14);
     await this.renderer.showDamageText(
@@ -1446,6 +1486,34 @@ export class S00Session {
     this.renderer.setSelection(unit,this.reach);
     this.onChange();
     return true;
+  }
+
+  async executeNativeAuxiliaryPresentation(slot:number){
+    const origin=this.state.units.find(unit=>unit.slot===slot);
+    if(!origin)return {supported:false as const,count:0};
+    const originAddress=S00_ACTOR_BASE+origin.slot*NATIVE_ACTOR_SIZE;
+    if(this.state.memory.readU8(originAddress+0x1e)===0){
+      return {supported:false as const,count:0};
+    }
+    const presentations=nativeAuxiliaryPresentation({
+      x:origin.x,y:origin.y,
+      sideLeft:this.state.memory.readU8(originAddress+4)<0x23,
+      actors:this.state.units.map(unit=>{
+        const address=S00_ACTOR_BASE+unit.slot*NATIVE_ACTOR_SIZE;
+        return {
+          slot:unit.slot,x:unit.x,y:unit.y,
+          sideLeft:this.state.memory.readU8(address+4)<0x23,
+          statusClass:this.state.memory.readU8(address+0x0c),
+          movementType:nativeMovementType(unit.classId),
+          art:unit.art
+        };
+      }),
+      occupancy:this.state.occupancy,
+      width:this.state.width,height:this.state.height
+    });
+    if(!presentations.length)return {supported:false as const,count:0};
+    await this.renderer.playAuxiliaryPresentations(presentations);
+    return {supported:true as const,count:presentations.length,presentations};
   }
 
   debugReachableCells(){
@@ -1636,6 +1704,23 @@ export class S00Session {
       actorEffect:async(_actorId:number,_operation:number,_value:number)=>{
         this.sound.playWrapper(16);
         await this.storyWait(12);
+      },
+      retireUnit:async(unitId:number,param1:number,param2:number)=>{
+        const unit=this.unitByUnitId(unitId);
+        if(unit)await this.presentNativeUnitRetirement(unit,param1,param2);
+      },
+      retireArea:async(command:NativeUnitRetirementCommand)=>{
+        if(command.kind!=='area')return;
+        const candidates=this.state.units.filter(unit=>{
+          const address=S00_ACTOR_BASE+unit.slot*NATIVE_ACTOR_SIZE;
+          return this.state.memory.readU8(address+0x0c)===2
+            &&unit.x>=command.left&&unit.x<=command.right
+            &&unit.y>=command.top&&unit.y<=command.bottom
+            &&(command.directionFilter===6||unit.direction===command.directionFilter);
+        });
+        for(const unit of candidates){
+          await this.presentNativeUnitRetirement(unit,command.param1,command.param2);
+        }
       },
       resetBattlefield:async()=>{
         this.clearNativeSelection();
@@ -2471,10 +2556,11 @@ export class S00Session {
   private generateNativeAttackResults(
     context:{bytes:Uint8Array},
     attacker:S00UnitView,
-    defender:S00UnitView
+    defender:S00UnitView,
+    runtimeCounter=this.nativeAttackTailCounter
   ){
     nativeGenerateAttackResults(context,{
-      runtimeCounter:0,
+      runtimeCounter,
       chance:percent=>this.rng.chance(percent),
       call:(address,...args)=>{
         const slot=args[0]??defender.slot;
@@ -2482,7 +2568,8 @@ export class S00Session {
         if(address==='45f670')return unit.unitId;
         if(address==='43bc4b'){
           return nativeOrdinaryStrike(
-            this.combatActor(attacker),this.combatActor(unit),itemCategories,this.rng,false
+            this.combatActor(attacker),this.combatActor(unit),itemCategories,this.rng,
+            (args[3]??0)!==0
           );
         }
         if(address==='472c90')return unit.hp;
@@ -2617,6 +2704,80 @@ export class S00Session {
       context.bytes[0x608]=(context.bytes[0x608]+1)&0xff;
       this.generateNativeAttackResults(context,attacker,defender);
     }
+    await this.runNativeAttackTail(context,attacker,defender);
+  }
+
+  private async runNativeAttackTail(
+    context:{bytes:Uint8Array},attacker:S00UnitView,defender:S00UnitView
+  ){
+    const session=this;
+    await nativeRunAttackTail(context,{
+      get runtimeCounter(){return session.nativeAttackTailCounter;},
+      set runtimeCounter(value:number){session.nativeAttackTailCounter=value;},
+      actorPosition:(slot)=>{
+        const unit=this.state.units.find(candidate=>candidate.slot===slot);
+        return {x:unit?.x??0xff,y:unit?.y??0xff};
+      },
+      storeTargetSlot:(_slot)=>{},
+      call:(address,...args)=>{
+        if(address==='45f670'){
+          return this.state.units.find(unit=>unit.slot===(args[0]&255))?.unitId??0xffff;
+        }
+        if(address==='407a09'){
+          const unit=this.unitByUnitId(args[0]&0xffff);
+          return unit?nativeHasEquipmentCategory(
+            unit.equipmentSlots,itemCategories,args[2]&255
+          )?1:0:0;
+        }
+        if(address==='43f8be'){
+          const unit=this.state.units.find(candidate=>candidate.slot===(args[0]&255));
+          return unit?nativeAttackRange(this.costActor(unit),itemCategories,classRanges):0xff;
+        }
+        if(address==='472c90'){
+          return this.state.units.find(unit=>unit.slot===(args[0]&255))?.hp??0;
+        }
+        if(address==='4066e0'){
+          const unit=this.state.units.find(candidate=>candidate.slot===(args[0]&255));
+          return (unit?.statusFlags??0)&(args[1]??0);
+        }
+        if(address==='436586'){
+          const counterUnit=this.state.units.find(
+            candidate=>candidate.slot===(args[0]&255)
+          );
+          if(!counterUnit)return 0xff;
+          return nativeInAttackRange(
+            this.costActor(counterUnit),this.costActor(attacker),
+            args[2]&255,targetShapes.shapes
+          )?attacker.slot:0xff;
+        }
+        if(address==='435829'){
+          const source=this.state.units.find(
+            candidate=>candidate.slot===(args[0]&255)
+          );
+          const target=this.state.units.find(
+            candidate=>candidate.slot===(args[1]&255)
+          );
+          if(source&&target&&args[1]!==0xff){
+            this.writeActorDirection(
+              source,nativeFacingBetween(source,target,false)
+            );
+          }
+          return 0;
+        }
+        return 0;
+      },
+      runAttack:async(_context,defenderSlot,attackerSlot)=>{
+        const counterAttacker=this.state.units.find(
+          unit=>unit.slot===(defenderSlot&255)
+        );
+        const counterTarget=this.state.units.find(
+          unit=>unit.slot===(attackerSlot&255)
+        );
+        if(counterAttacker&&counterTarget){
+          await this.runNativeAttackRounds(counterAttacker,counterTarget);
+        }
+      }
+    });
   }
 
   private async presentDefeatedAttackTargets(context:{bytes:Uint8Array}){
@@ -2628,10 +2789,12 @@ export class S00Session {
     }
   }
 
-  private async presentNativeUnitRetirement(unit:S00UnitView){
+  private async presentNativeUnitRetirement(
+    unit:S00UnitView,param1=0,param2=0
+  ){
     const address=S00_ACTOR_BASE+unit.slot*NATIVE_ACTOR_SIZE;
     if(this.state.memory.readU8(address+0x0c)===3)return false;
-    const plan=nativeUnitRetirementPlan(false,false,unit.unitId);
+    const plan=nativeUnitRetirementPlan(param1,param2,unit.unitId);
     if(plan.sound!==undefined)this.sound.playWrapper(plan.sound);
     await this.renderer.playUnitRemoval(
       unit,plan.mode,id=>this.sound.playWrapper(id)

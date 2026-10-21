@@ -3,6 +3,7 @@ import {
   nativeBlendIndexedPixels,nativeBuildPaletteLookup,nativeDarkenedColorPixel,
   nativeFlashColorPixel,nativePaletteColorIndex,nativeStatusColorPixel
 } from '../../src/native/functions/palette';
+import blendFixture from '../../docs/reverse-engineering/native-item-blend-frames.json';
 
 describe('native palette transforms',()=>{
   const palette=Array.from({length:768},(_,index)=>index%16);
@@ -37,5 +38,19 @@ describe('native palette transforms',()=>{
     });
     expect(output[0]).toBe(destination[0]);
     expect(output[2]).toBe(destination[2]);
+  });
+
+  it('matches every captured 0x42FD5A item blend frame',()=>{
+    const source=Uint8Array.from(blendFixture.source);
+    const destination=Uint8Array.from(blendFixture.background);
+    for(const row of blendFixture.rows){
+      const output=new Uint8Array(256);
+      nativeBlendIndexedPixels({
+        width:256,height:1,source,destination,output,
+        opacity:row.frame,invert:true,palette:blendFixture.palette,
+        lookup:blendFixture.lookup
+      });
+      expect([...output]).toEqual(row.pixels);
+    }
   });
 });

@@ -10,7 +10,7 @@ import {
 } from '../native/functions/animation';
 import type {
   NativeAdditionalAttackVisual,NativeAttackTimelineFrame,NativeAttackVisual,
-  NativeUnitVanishFrame,NativeUnitVanishMode
+  NativeAuxiliaryPresentation,NativeUnitVanishFrame,NativeUnitVanishMode
 } from '../native/functions/animation';
 import {nativeFacingBetween} from '../native/functions/facing';
 import {nativeDeadline} from '../native/functions/clock';
@@ -55,6 +55,11 @@ interface UnitRemovalState {
   frame:NativeUnitVanishFrame;
 }
 
+interface AuxiliaryPresentationState {
+  unit:S00UnitView;
+  frame:NativeAuxiliaryPresentation['frames'][number];
+}
+
 interface PortraitBank {
   width:number;height:number;
   faces:Array<{index:number;pixelsBase64:string}>;
@@ -76,6 +81,15 @@ interface StatusIconArt {
 
 interface ScenePalettes {
   scenes:Record<string,number[]>;
+}
+
+interface MeffLayout {
+  entry:number;
+  interval:number;
+  width:number;
+  height:number;
+  image_offsets:number[];
+  timeline:Array<{image:number;x:number;y:number}>;
 }
 
 function decodeBase64Bytes(value:string):Uint8Array{
@@ -110,6 +124,9 @@ export class BattleCanvas {
   private readonly statusIconImages=new Map<number,HTMLImageElement>();
   private readonly rawMovementImages=new Map<number,Uint8Array>();
   private readonly statusUnitImages=new Map<string,HTMLCanvasElement>();
+  private readonly meffRaw=new Map<number,Uint8Array>();
+  private readonly meffFrames=new Map<string,HTMLCanvasElement>();
+  private meffLayouts:MeffLayout[]=[];
   private paletteLookup?:Uint8Array;
   private scenePalette?:number[];
   private readonly mcallImages=new Map<number,HTMLImageElement>();
@@ -124,6 +141,7 @@ export class BattleCanvas {
   private readonly presentationUnits=new Set<S00UnitView>();
   private attackPresentation?:AttackPresentationState;
   private unitRemoval?:UnitRemovalState;
+  private auxiliaryPresentation?:AuxiliaryPresentationState;
   private battleText?:{unit:S00UnitView;text:string};
   private debugCoordinates=false;
   private portraitBank?:PortraitBank;
@@ -157,12 +175,15 @@ export class BattleCanvas {
 
   async load(){
     const [
-      {default:actedMovementArt},{default:statusIconArt},{default:scenePalettes}
+      {default:actedMovementArt},{default:statusIconArt},{default:scenePalettes},
+      {default:meffLayouts}
     ]=await Promise.all([
       import('../../data/mappings/acted-movement-art.json'),
       import('../../data/mappings/status-icon-art.json'),
-      import('../../data/mappings/scene-palettes.json')
+      import('../../data/mappings/scene-palettes.json'),
+      import('../../data/mappings/meff-layouts.json')
     ]);
+    this.meffLayouts=meffLayouts as MeffLayout[];
     this.map=await loadImage(
       `/assets/maps/battle-${String(this.state.mapId).padStart(2,'0')}.png`
     );
@@ -189,6 +210,7 @@ export class BattleCanvas {
     }));
     const portraitResponse=await fetch('/assets/portraits/bank.json');
     if(portraitResponse.ok)this.portraitBank=await portraitResponse.json() as PortraitBank;
+    await Promise.all(Array.from({length:9},(_,index)=>this.preloadMcall(index)));
     this.draw();
   }
 
@@ -425,6 +447,50 @@ export class BattleCanvas {
     }
   }
 
+  async playAuxiliaryPresentations(presentations:readonly NativeAuxiliaryPresentation[]){
+    if(!presentations.length)return false;
+    for(const art of new Set(presentations.map(row=>row.art))){
+      if(!this.specialImages.has(art)){
+        this.specialImages.set(
+          art,
+          await loadImage(`/assets/animations/spc/spc-${String(art).padStart(3,'0')}.png`)
+        );
+      }
+      if(!this.rawSpecialImages.has(art)){
+        const raw=await loadBytes(
+          `/assets/native-extracted/Unit_spc/resource_${String(art).padStart(4,'0')}.bin`
+        );
+        if(raw)this.rawSpecialImages.set(art,raw);
+      }
+    }
+    const wasAnimating=this.animating;
+    this.animating=true;
+    let previous=performance.now();
+    try{
+      for(const presentation of presentations){
+        const unit=this.state.units.find(candidate=>candidate.slot===presentation.slot);
+        if(!unit)continue;
+        this.presentationUnits.add(unit);
+        this.hiddenUnits.add(unit);
+        for(const frame of presentation.frames){
+          this.auxiliaryPresentation={unit,frame};
+          this.draw();
+          previous=nativeDeadline(previous,presentation.holdTicks);
+          await waitUntil(previous);
+        }
+        this.auxiliaryPresentation=undefined;
+        this.hiddenUnits.delete(unit);
+        this.presentationUnits.delete(unit);
+      }
+      return true;
+    }finally{
+      this.auxiliaryPresentation=undefined;
+      this.animating=wasAnimating;
+      this.hiddenUnits.clear();
+      this.draw();
+    }
+  }
+
   private applyAttackTimelineFrame(
     frame:NativeAttackTimelineFrame,defender?:S00UnitView
   ){
@@ -465,9 +531,70 @@ export class BattleCanvas {
 
   async prepareMcall(index:number){
     if(index<0||index>8)return false;
-    this.mcallImages.set(index,await loadImage(`/assets/effects/Mcall${String(index).padStart(2,'0')}.gif`));
+    if(!await this.preloadMcall(index))return false;
     this.preparedMcall=index;
     return true;
+  }
+
+  selectMcall(index:number){
+    if(index<0||index>8||!this.mcallImages.has(index))return false;
+    this.preparedMcall=index;
+    return true;
+  }
+
+  private async preloadMcall(index:number){
+    if(index<0||index>8)return false;
+    if(!this.mcallImages.has(index)){
+      this.mcallImages.set(
+        index,
+        await loadImage(`/assets/effects/Mcall${String(index).padStart(2,'0')}.gif`)
+      );
+    }
+    return true;
+  }
+
+  async playMeffClip(entry:number,x:number,y:number,focus:boolean){
+    const layout=this.meffLayouts.find(row=>row.entry===entry);
+    if(!layout)return false;
+    let raw=this.meffRaw.get(entry);
+    if(!raw){
+      const loaded=await loadBytes(
+        `/assets/native-extracted/Meff/resource_${String(entry).padStart(4,'0')}.bin`
+      );
+      if(!loaded)return false;
+      raw=loaded;
+      this.meffRaw.set(entry,raw);
+    }
+    if(focus)await this.focusCell(x,y);
+    const wasAnimating=this.animating;
+    this.animating=true;
+    let previous=performance.now();
+    try{
+      for(let index=0;index<layout.timeline.length;index++){
+        const event=layout.timeline[index];
+        const image=event.image>=0&&event.image<layout.image_offsets.length
+          ?event.image:0;
+        const offset=layout.image_offsets[image];
+        const frame=this.indexedSpriteImage(
+          this.meffFrames,`${entry}:${image}:${offset}`,raw,offset,
+          layout.width,layout.height,[],false
+        );
+        this.draw();
+        if(frame){
+          this.context.drawImage(
+            frame,
+            x*TILE-this.cameraX+(TILE-layout.width)/2+event.x,
+            TOP+y*TILE-this.cameraY+(TILE-layout.height)/2+event.y
+          );
+        }
+        previous=nativeDeadline(previous,Math.max(1,Math.trunc(layout.interval/50)));
+        await waitUntil(previous);
+      }
+      return true;
+    }finally{
+      this.animating=wasAnimating;
+      this.draw();
+    }
   }
 
   async playPreparedMcall(x:number,y:number,focus:boolean){
@@ -573,16 +700,7 @@ export class BattleCanvas {
     c.fillStyle='#000';
     c.fillRect(0,0,VIEW_W,VIEW_H);
     if(this.map)c.drawImage(this.map,-this.cameraX,TOP-this.cameraY);
-    if(this.reach){
-      this.context.fillStyle='rgba(70,175,145,0.38)';
-      for(let index=0;index<this.reach.length;index++){
-        if(this.reach[index]===255||this.reach[index]===0)continue;
-        const x=index%this.state.width,y=Math.floor(index/this.state.width);
-        this.context.fillRect(
-          x*TILE-this.cameraX,TOP+y*TILE-this.cameraY,TILE,TILE
-        );
-      }
-    }
+    this.drawReachOverlay();
     for(const unit of this.state.units){
       if(unit.hidden||unit.hp<=0||this.hiddenUnits.has(unit))continue;
       const image=this.unitImage(unit);
@@ -604,6 +722,7 @@ export class BattleCanvas {
     }
     this.drawAttackPresentation();
     this.drawUnitRemoval();
+    this.drawAuxiliaryPresentation();
     this.drawStatusIcons();
     this.drawDebugCoordinates();
     for(const actor of this.storyActors.values()){
@@ -648,14 +767,7 @@ export class BattleCanvas {
     c.fillStyle='#000';
     c.fillRect(0,TOP,VIEW_W,VIEW_H-TOP);
     if(this.map)c.drawImage(this.map,-this.cameraX,TOP-this.cameraY);
-    if(this.reach){
-      c.fillStyle='rgba(70,175,145,0.38)';
-      for(let index=0;index<this.reach.length;index++){
-        if(this.reach[index]===255||this.reach[index]===0)continue;
-        const x=index%this.state.width,y=Math.floor(index/this.state.width);
-        c.fillRect(x*TILE-this.cameraX,TOP+y*TILE-this.cameraY,TILE,TILE);
-      }
-    }
+    this.drawReachOverlay();
     for(const other of this.state.units){
       if(other.hidden||other.hp<=0||other===unit)continue;
       const image=this.unitImage(other);
@@ -737,6 +849,30 @@ export class BattleCanvas {
     if(image)this.drawFrame(
       image,frame.frame*TILE,0,TILE,frame.height,destinationX,destinationY,
       TILE,frame.height,false
+    );
+  }
+
+  private drawAuxiliaryPresentation(){
+    const presentation=this.auxiliaryPresentation;
+    if(!presentation)return;
+    const {unit,frame}=presentation;
+    const destinationX=unit.x*TILE-this.cameraX;
+    const destinationY=TOP+unit.y*TILE-this.cameraY;
+    const raw=this.rawSpecialImages.get(unit.art);
+    const indexed=raw?this.specialSpriteImage(
+      unit.art,raw,frame.frame,[],false
+    ):undefined;
+    if(indexed){
+      this.drawFrame(
+        indexed,0,0,TILE,TILE,destinationX,destinationY,
+        TILE,TILE,frame.mirrored
+      );
+      return;
+    }
+    const image=this.specialImages.get(unit.art);
+    if(image)this.drawFrame(
+      image,frame.frame*TILE,0,TILE,TILE,destinationX,destinationY,
+      TILE,TILE,frame.mirrored
     );
   }
 
@@ -876,6 +1012,24 @@ export class BattleCanvas {
       );
       this.drawStatusIcon(unit,overlay.icon);
     }
+  }
+
+  private drawReachOverlay(){
+    if(!this.reach)return;
+    const context=this.context;
+    context.save();
+    context.fillStyle='rgba(76,194,118,.46)';
+    context.strokeStyle='rgba(238,250,184,.85)';
+    context.lineWidth=1;
+    for(let index=0;index<this.reach.length;index++){
+      const value=this.reach[index];
+      if(value===255||value===0)continue;
+      const x=index%this.state.width,y=Math.floor(index/this.state.width);
+      const left=x*TILE-this.cameraX,top=TOP+y*TILE-this.cameraY;
+      context.fillRect(left,top,TILE,TILE);
+      context.strokeRect(left+.5,top+.5,TILE-1,TILE-1);
+    }
+    context.restore();
   }
 
   private drawDebugCoordinates(){

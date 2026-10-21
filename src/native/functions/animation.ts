@@ -531,9 +531,10 @@ export interface NativeUnitRetirementPlan {
 
 /**
  * Original 0x441744 presentation mode selection and terminal status fields.
- * Party/object relocation calls are host state adapters. The 0x45A7B7
- * retreat branch selects the vertical-shrink mode 1; zero-HP battle cleanup
- * enters with param1=0 and uses the mode 0/mode 2 presentation branch.
+ * Party/object relocation calls are host state adapters. Param1 non-zero is
+ * active retreat (mode 1). With param1=0, a non-zero unit id and param2=0 use
+ * ordinary removal (mode 0); the remaining zero-HP/story-retreat branch uses
+ * mode 2.
  */
 export const nativeUnitRetirementPlan=defineNativeFunction(
   {
@@ -541,15 +542,84 @@ export const nativeUnitRetirementPlan=defineNativeFunction(
     evidence:'docs/native-main/pseudocode/00441744.c'
   },
   (
-    retreat:boolean,partyUnit:boolean,unitId:number
+    param1:number,param2:number,unitId:number
   ):NativeUnitRetirementPlan=>{
-    const mode:NativeUnitVanishMode=retreat
-      ?1:partyUnit&&unitId!==0?0:2;
+    const mode:NativeUnitVanishMode=(param1&255)!==0
+      ?1:(param2===0&&unitId!==0)?0:2;
     return {
       mode,
       ...(mode===0?{sound:0x10}:{}),
       statusClass:3,statusFlags:0
     };
+  }
+);
+
+export const NATIVE_AUXILIARY_NEIGHBOR_OFFSETS=[
+  [0,-1],[1,0],[0,1],[-1,0],[1,-1],[1,1],[-1,1],[-1,-1]
+] as const;
+
+export interface NativeAuxiliaryActor {
+  slot:number;
+  x:number;
+  y:number;
+  sideLeft:boolean;
+  statusClass:number;
+  movementType:number;
+  art:number;
+}
+
+export interface NativeAuxiliaryPresentation {
+  slot:number;
+  art:number;
+  frames:readonly {frame:number;mirrored:boolean}[];
+  holdTicks:2;
+}
+
+/**
+ * Original 0x43D108 auxiliary presentation selector.
+ *
+ * It scans the eight native neighbor offsets, resolves the occupying slot,
+ * and selects same-side, live actors whose class movement type is 0x0C.
+ * UNIT_SPC frames are played as 0, 2, 1, mirrored 2, 0.
+ */
+export const nativeAuxiliaryPresentation=defineNativeFunction(
+  {
+    address:'0x0043D108',name:'FUN_0043d108',status:'partial',
+    evidence:'docs/native-main/pseudocode/0043d108.c'
+  },
+  (input:{
+    x:number;
+    y:number;
+    sideLeft:boolean;
+    actors:readonly NativeAuxiliaryActor[];
+    occupancy:ArrayLike<number>;
+    width:number;
+    height:number;
+  }):NativeAuxiliaryPresentation[]=>{
+    const presentations:NativeAuxiliaryPresentation[]=[];
+    for(const [dx,dy] of NATIVE_AUXILIARY_NEIGHBOR_OFFSETS){
+      const x=input.x+dx,y=input.y+dy;
+      if(x<0||y<0||x>=input.width||y>=input.height)continue;
+      const slot=input.occupancy[y*input.width+x];
+      if(slot===undefined||slot===0xff)continue;
+      const actor=input.actors.find(candidate=>candidate.slot===slot);
+      if(
+        !actor||actor.movementType!==0x0c||actor.sideLeft!==input.sideLeft
+        ||actor.statusClass!==2
+      )continue;
+      presentations.push({
+        slot:actor.slot,art:actor.art,
+        frames:[
+          {frame:0,mirrored:false},
+          {frame:2,mirrored:false},
+          {frame:1,mirrored:false},
+          {frame:2,mirrored:true},
+          {frame:0,mirrored:false}
+        ],
+        holdTicks:2
+      });
+    }
+    return presentations;
   }
 );
 

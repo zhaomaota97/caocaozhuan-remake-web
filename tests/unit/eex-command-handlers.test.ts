@@ -4,6 +4,9 @@ import {
   nativeEexScriptModeHandler,nativeEexSoundHandler,nativeEexTerrainHandler,
   nativeEexWaitHandler
 } from '../../src/native/script/eexCommandHandlers';
+import {
+  nativeEexActorEffectHandler,nativeEexAreaEffectHandler83
+} from '../../src/native/script/handlers';
 
 describe('native discrete EEX command handlers',()=>{
   it('preserves wait, flags and script mode reads',()=>{
@@ -30,5 +33,26 @@ describe('native discrete EEX command handlers',()=>{
     expect(nativeEexActorSelectionHandler(32)).toEqual({status:1,unitId:32});
     expect(nativeEexActorSelectionHandler(0x200)).toEqual({status:0});
     expect(nativeEexActorSelectionHandler(0x8000)).toEqual({status:5});
+  });
+
+  it('preserves opcode 49/83 single and area retirement parameters',()=>{
+    expect(nativeEexActorEffectHandler(
+      0,32,0,0,0,0,0xffff,true,[32],0
+    )).toEqual({kind:'single',actorId:32,param1:1,param2:0});
+    expect(nativeEexActorEffectHandler(
+      1,32,2,3,4,5,2,true,[32],0
+    )).toEqual({
+      kind:'area',left:2,top:3,right:4,bottom:5,
+      directionFilter:2,param1:1,param2:0
+    });
+    expect(nativeEexAreaEffectHandler83(
+      0,32,0,0,0,0,0xffff,1,true,[32],0
+    )).toEqual({kind:'single',actorId:32,param1:0,param2:1});
+    expect(nativeEexAreaEffectHandler83(
+      2,32,2,3,4,5,0xffff,1,true,[32],0
+    )).toEqual({
+      kind:'area',left:2,top:3,right:4,bottom:5,
+      directionFilter:6,param1:1,param2:0
+    });
   });
 });

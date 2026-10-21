@@ -109,22 +109,113 @@ test('death and retreat use distinct native removal modes and sounds',async({pag
     const retreat:number[]=[];
     await port.renderer.playUnitRemoval(unit,1,(id:number)=>retreat.push(id));
     const deadUnit=port.state.units.find((candidate:any)=>candidate.slot===37);
+    const activeRetreat=port.state.units.find((candidate:any)=>candidate.slot===38);
+    const zeroHpRetreat=port.state.units.find((candidate:any)=>candidate.slot===39);
     deadUnit.hidden=false;deadUnit.hp=0;
-    let sessionMode=-1;
+    activeRetreat.hidden=false;activeRetreat.hp=Math.max(1,activeRetreat.hp);
+    zeroHpRetreat.hidden=false;zeroHpRetreat.hp=0;
+    for(const target of [deadUnit,activeRetreat,zeroHpRetreat]){
+      port.state.memory.writeU8(0x004b2c50+target.slot*0x24+0x0c,2);
+    }
+    const sessionModes:number[]=[];
     const original=port.renderer.playUnitRemoval;
     port.renderer.playUnitRemoval=async(_unit:any,mode:number)=>{
-      sessionMode=mode;
+      sessionModes.push(mode);
     };
-    await port.session.presentNativeUnitRetirement(deadUnit);
+    await port.session.presentNativeUnitRetirement(deadUnit,0,0);
+    await port.session.presentNativeUnitRetirement(activeRetreat,1,0);
+    await port.session.presentNativeUnitRetirement(zeroHpRetreat,0,1);
     port.renderer.playUnitRemoval=original;
     return {
-      death,retreat,sessionMode,
-      statusClass:port.state.memory.readU8(0x004b2c50+deadUnit.slot*0x24+0x0c)
+      death,retreat,sessionModes,
+      statusClasses:[deadUnit,activeRetreat,zeroHpRetreat].map(target=>
+        port.state.memory.readU8(0x004b2c50+target.slot*0x24+0x0c)
+      )
     };
   });
   expect(result).toEqual({
-    death:[0x16],retreat:[6,0x11],sessionMode:2,statusClass:3
+    death:[0x16],retreat:[6,0x11],sessionModes:[0,1,2],
+    statusClasses:[3,3,3]
   });
+});
+
+test('auxiliary presentation selects adjacent native movement type 12 units',async({page})=>{
+  test.setTimeout(60_000);
+  await page.goto('/?debug=1');
+  await expect.poll(
+    ()=>page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete)),
+    {timeout:30_000}
+  ).toBe(true);
+  const result=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const origin=port.state.units.find((unit:any)=>unit.slot===0);
+    const target=port.state.units.find((unit:any)=>unit.slot===18);
+    origin.x=9;origin.y=10;origin.hidden=false;
+    target.x=10;target.y=10;target.hidden=false;target.hp=Math.max(1,target.hp);
+    target.classId=36;
+    port.state.memory.writeU8(0x004b2c50+origin.slot*0x24+0x1e,1);
+    port.state.memory.writeU8(0x004b2c50+target.slot*0x24+0x0c,2);
+    port.state.occupancy[10*port.state.width+10]=target.slot;
+    return port.session.executeNativeAuxiliaryPresentation(origin.slot);
+  });
+  expect(result).toMatchObject({supported:true,count:1});
+});
+
+test('adjacent defender executes the native counterattack tail',async({page})=>{
+  test.setTimeout(60_000);
+  await page.goto('/?debug=1');
+  await expect.poll(
+    ()=>page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete)),
+    {timeout:30_000}
+  ).toBe(true);
+  const exchanges=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const attacker=port.state.units.find((unit:any)=>unit.slot===0);
+    const defender=port.state.units.find((unit:any)=>unit.slot===35);
+    for(const unit of [attacker,defender]){
+      unit.hidden=false;unit.hp=Math.max(80,unit.hp);unit.acted=false;
+      unit.statusFlags=0;unit.equipmentSlots=[];
+      port.state.memory.writeU8(0x004b2c50+unit.slot*0x24+0x1e,0);
+    }
+    attacker.x=9;attacker.y=10;defender.x=9;defender.y=11;
+    defender.classId=0;
+    port.session.currentSide='player';
+    port.session.debugSelectSlot(attacker.slot);
+    port.session.beginAttackSelection();
+    const pairs:number[][]=[];
+    port.renderer.playAttack=async(source:any,_direction:number,target:any)=>{
+      pairs.push([source.slot,target?.slot??-1]);
+    };
+    await port.session.executeAttack(defender);
+    return pairs;
+  });
+  expect(exchanges).toEqual([[0,35],[35,0]]);
+});
+
+test('strategy effect 10 plays the mapped native Meff clip',async({page})=>{
+  test.setTimeout(60_000);
+  await page.goto('/?debug=1');
+  await expect.poll(
+    ()=>page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete)),
+    {timeout:30_000}
+  ).toBe(true);
+  const result=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const owner=port.state.units.find((unit:any)=>unit.slot===0);
+    const target=port.state.units.find((unit:any)=>unit.slot===37);
+    owner.hidden=false;owner.acted=false;owner.mp=30;
+    port.state.memory.writeU32(0x004b2c50+owner.slot*0x24+0x14,30);
+    port.session.currentSide='player';
+    port.session.debugSelectSlot(owner.slot);
+    port.session.actionMode='strategy';
+    let meff=-1;
+    port.renderer.playMeffClip=async(entry:number)=>{
+      meff=entry;return true;
+    };
+    const outcome=await port.session.executeNativeStrategy(10,target.slot);
+    return {supported:outcome.supported,meff};
+  });
+  expect(result).toEqual({supported:true,meff:4});
 });
 
 test('the scenario selector exposes every captured scenario',async({page})=>{

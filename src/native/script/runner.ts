@@ -10,7 +10,7 @@ import {
   nativeEexMapEffectHandler,nativeEexResetFieldHandler,nativeEexSingleEffectHandler,
   nativeEexTerminateScriptHandler,nativeEexTextMessageHandler,nativeEexVictoryRewardHandler,
   nativeSelectAreaEffectActors,
-  type NativeEexActor,type NativeEexEffectAction
+  type NativeEexActor,type NativeEexEffectAction,type NativeUnitRetirementCommand
 } from './handlers';
 import {
   nativeEexTerrainCommand,type NativeTerrainCommand
@@ -71,6 +71,8 @@ export interface EexEventHost {
   showBattleText(anchorId:number,speakerId:number,text:string):Promise<void>;
   applyEffect(actorId:number,effectKind:number,value:number):void;
   actorEffect(actorId:number,operation:number,value:number):Promise<void>;
+  retireUnit?(actorId:number,param1:number,param2:number):Promise<void>;
+  retireArea?(command:NativeUnitRetirementCommand):Promise<void>;
   resetBattlefield():Promise<void>;
   prepareMcall(index:number):Promise<void>;
   playPreparedMcall(x:number,y:number,focus:boolean):Promise<void>;
@@ -500,10 +502,15 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
         const action=nativeEexActorEffectHandler(
           Number(command.parameters[0]?.value),Number(command.parameters[1]?.value),
           Number(command.parameters[2]?.value),Number(command.parameters[3]?.value),
+          Number(command.parameters[4]?.value),Number(command.parameters[5]?.value),
+          Number(command.parameters[6]?.value),
           host.evaluate({offset:command.offset,opcode:2,parameters:[]}),
           Array.from({length:15},(_,slot)=>host.actorIdAtSlot(slot)),host.currentActorSlot()
         );
-        if(action)await host.actorEffect(action.actorId,action.operation,action.value);
+        if(action?.kind==='single')await host.retireUnit?.(
+          action.actorId,action.param1,action.param2
+        );
+        else if(action?.kind==='area')await host.retireArea?.(action);
         break;
       }
       case 50:{
@@ -672,8 +679,10 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
           host.evaluate({offset:command.offset,opcode:2,parameters:[]}),
           Array.from({length:15},(_,slot)=>host.actorIdAtSlot(slot)),host.currentActorSlot()
         );
-        if(action.kind==='none')unsupported.push(command.opcode);
-        else await applyNativeEffect(action,host);
+        if(action.kind==='single')await host.retireUnit?.(
+          action.actorId,action.param1,action.param2
+        );
+        else if(action.kind==='area')await host.retireArea?.(action);
         break;
       }
       case 85:{

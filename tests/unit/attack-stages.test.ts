@@ -82,10 +82,11 @@ describe('native ordinary attack stages',()=>{
     ]);
   });
 
-  it('preserves attack-tail recursion, vetoes and counter reset',()=>{
+  it('preserves attack-tail recursion, vetoes and counter reset',async()=>{
     const context={bytes:new Uint8Array(0x614)};
     context.bytes[0]=2;context.bytes[0x10]=7;
     const events:string[]=[];
+    let specialCounterEquipment=true;
     const host={
       runtimeCounter:0,
       actorPosition:()=>({x:8,y:9}),
@@ -96,12 +97,14 @@ describe('native ordinary attack stages',()=>{
         if(address==='43f8be')return 4;
         if(address==='472c90')return 10;
         if(address==='436586')return 2;
+        if(address==='407a09'&&args[2]===0x28)return specialCounterEquipment?1:0;
         return 0;
       },
-      runAttack:(_context:any,defender:number,attacker:number)=>
-        events.push(`run:${defender}:${attacker}`)
+      runAttack:(_context:any,defender:number,attacker:number)=>{
+        events.push(`run:${defender}:${attacker}`);
+      }
     };
-    nativeRunAttackTail(context,host);
+    await nativeRunAttackTail(context,host);
     expect(host.runtimeCounter).toBe(1);
     expect(events).toEqual([
       '45f670:7','store-target-slot:2','43f8be:7','472c90:7',
@@ -110,15 +113,19 @@ describe('native ordinary attack stages',()=>{
     ]);
 
     host.runtimeCounter=1;events.length=0;
-    nativeRunAttackTail(context,host);
+    await nativeRunAttackTail(context,host);
     expect(host.runtimeCounter).toBe(2);
     expect(events).toEqual([
       '45f670:7','407a09:19,0,40','store-target-slot:2','43f8be:7',
       '472c90:7','4066e0:7,8','407a09:19,0,44','436586:7,2312,4,0,0',
       '435829:7,2','run:7:2'
     ]);
+    specialCounterEquipment=false;host.runtimeCounter=1;events.length=0;
+    await nativeRunAttackTail(context,host);
+    expect(host.runtimeCounter).toBe(0);
+    expect(events).toEqual(['45f670:7','407a09:19,0,40']);
     host.runtimeCounter=2;events.length=0;
-    nativeRunAttackTail(context,host);
+    await nativeRunAttackTail(context,host);
     expect(host.runtimeCounter).toBe(0);
     expect(events).toEqual([]);
   });

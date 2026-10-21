@@ -188,19 +188,45 @@ export const nativeEexBattleTextHandler=defineNativeFunction(
   }
 );
 
-export interface NativeActorEffectAction {actorId:number;operation:number;value:number;}
+export interface NativeUnitRetirementAction {
+  kind:'single';
+  actorId:number;
+  param1:number;
+  param2:number;
+}
+
+export interface NativeUnitRetirementAreaAction {
+  kind:'area';
+  left:number;top:number;right:number;bottom:number;
+  directionFilter:number;
+  param1:number;
+  param2:number;
+}
+export type NativeUnitRetirementCommand=
+  NativeUnitRetirementAction|NativeUnitRetirementAreaAction|{kind:'none'};
 
 /** Original 0x41311C opcode 49: 0x45A7B7 wraps 0x41744 with actor flag 0x80. */
 export const nativeEexActorEffectHandler=defineNativeFunction(
   {address:'0x0041311C',name:'FUN_0041311c',evidence:'docs/native-main/pseudocode/0041311c.c'},
-  (modeValue:number,actorValue:number,operation:number,value:number,predicate:boolean,
-    actorIdsBySlot:readonly (number|undefined)[],currentSlot:number):NativeActorEffectAction|undefined=>{
+  (
+    modeValue:number,actorValue:number,x0:number,y0:number,
+    x1:number,y1:number,directionFilter:number,predicate:boolean,
+    actorIdsBySlot:readonly (number|undefined)[],currentSlot:number
+  ):NativeUnitRetirementCommand|undefined=>{
     if(!predicate)return undefined;
     const mode=(modeValue&0xffff)===0xffff?0:modeValue&0xffff;
-    let actorId=actorValue&0xffff;
-    if(mode===0&&actorId>0x3ff&&actorId<0x403)actorId=actorIdsBySlot[currentSlot]??actorId;
-    else if(mode!==0)return undefined;
-    return {actorId,operation:operation&255,value:value&255};
+    if(mode===0){
+      let actorId=actorValue&0xffff;
+      if(actorId>0x3ff&&actorId<0x403){
+        actorId=actorIdsBySlot[currentSlot]??actorId;
+      }
+      return {kind:'single',actorId,param1:1,param2:0};
+    }
+    return {
+      kind:'area',left:x0&255,top:y0&255,right:x1&255,bottom:y1&255,
+      directionFilter:(directionFilter===0xffff?6:directionFilter)&255,
+      param1:1,param2:0
+    };
   }
 );
 
@@ -230,28 +256,25 @@ export const nativeEexMapEffectHandler=defineNativeFunction(
   }
 );
 
-/** Original 0x41557B opcode 83 recovered area/single effect dispatch. */
+/** Original 0x41557B opcode 83 single/area unit retirement dispatch. */
 export const nativeEexAreaEffectHandler83=defineNativeFunction(
   {address:'0x0041557B',name:'FUN_0041557b',evidence:'docs/native-main/pseudocode/0041557b.c'},
   (
     modeValue:number,actorValue:number,x0:number,y0:number,x1:number,y1:number,
     directionFilter:number,value:number,predicate:boolean,
     actorIdsBySlot:readonly (number|undefined)[],currentSlot:number
-  ):NativeEexEffectAction=>{
+  ):NativeUnitRetirementCommand=>{
     if(!predicate)return {kind:'none'};
     const mode=modeValue&0xffff;
     if(mode===0){
       let actorId=actorValue&0xffff;
       if(actorId>0x3ff&&actorId<0x403)actorId=actorIdsBySlot[currentSlot]??actorId;
-      return {kind:'single',actorId,effectKind:0,value:value&255};
+      return {kind:'single',actorId,param1:0,param2:value&255};
     }
     return {
-      kind:'area',
-      request:{
-        left:x0&255,top:y0&255,right:x1&255,bottom:y1&255,
-        directionFilter:(directionFilter===0xffff?6:directionFilter)&255,
-        effectKind:0,value:value&255
-      }
+      kind:'area',left:x0&255,top:y0&255,right:x1&255,bottom:y1&255,
+      directionFilter:(directionFilter===0xffff?6:directionFilter)&255,
+      param1:value&255,param2:0
     };
   }
 );
