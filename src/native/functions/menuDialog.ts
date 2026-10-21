@@ -161,3 +161,20 @@ export const nativeOpenItemMenuDialog=defineNativeFunction(
   (parent:unknown,host:NativeMenuDialogOpenHost):number=>
     nativeOpenMenuDialog(0xf2,parent,host)
 );
+
+/** Original 0x46EFDC save/load dialog mode selection. */
+export const nativeOpenSaveLoadDialog=defineNativeFunction(
+  {
+    address:'0x0046EFDC',name:'FUN_0046efdc',status:'partial',
+    evidence:'docs/native-main/pseudocode/0046efdc.c'
+  },
+  (
+    controller:NativeMenuController,mode:number,
+    parent:unknown,host:NativeMenuDialogOpenHost
+  ):number=>{
+    writeU32(controller,0x278,mode|0);
+    if((mode|0)===0)return nativeOpenMenuDialog(0x151,parent,host);
+    writeU32(controller,0x44,0x100000d);
+    return nativeOpenMenuDialog(0x152,parent,host);
+  }
+);

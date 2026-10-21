@@ -2330,7 +2330,7 @@ export class BattleCanvas {
     }
   }
 
-  private drawNativeSaveDialog(){
+  private drawNativeSaveDialogLegacy(){
     const mode=this.saveDialogMode;
     const rows=this.saveDialogRows;
     if(!mode||!rows)return;
@@ -2401,6 +2401,75 @@ export class BattleCanvas {
     this.drawNativeDialogButton(
       borderX+cancelRect[0],borderY+cancelRect[1],
       cancelRect[2],cancelRect[3],'取消',true
+    );
+    c.restore();
+  }
+
+  private drawNativeSaveDialog(){
+    const mode=this.saveDialogMode;
+    const rows=this.saveDialogRows;
+    if(!mode||!rows)return;
+    const template=this.saveDialogTemplates.get(mode==='save'?338:337);
+    if(!template)return;
+    const [windowWidth,windowHeight]=template.nativeWindowPixels??[492,308];
+    const [clientWidth,clientHeight]=template.nativeClientPixels??[474,261];
+    const originX=Math.trunc((VIEW_W-windowWidth)/2);
+    const originY=Math.trunc((VIEW_H-windowHeight)/2);
+    const borderX=Math.trunc((windowWidth-clientWidth)/2);
+    const borderY=Math.trunc((windowHeight-clientHeight)/2);
+    const controls=new Map(template.controls.map(control=>[control.id,control]));
+    const listRect=controls.get(1487)?.nativeRectPixels??[8,28,458,191];
+    const cancelRect=controls.get(2)?.nativeRectPixels??[366,227,100,26];
+    const c=this.context;
+    c.save();
+    c.translate(originX,originY);
+    c.imageSmoothingEnabled=false;
+    c.fillStyle='#c2c2c2';
+    c.fillRect(0,0,windowWidth,windowHeight);
+    c.fillStyle='#ffffff';
+    c.fillRect(0,0,windowWidth,1);
+    c.fillRect(0,0,1,windowHeight);
+    c.fillStyle='#808080';
+    c.fillRect(0,windowHeight-1,windowWidth,1);
+    c.fillRect(windowWidth-1,0,1,windowHeight);
+    c.fillStyle='#000000';
+    c.fillRect(borderX,borderY,clientWidth,1);
+    c.fillRect(borderX,borderY,1,clientHeight);
+    c.fillStyle='#ffffff';
+    c.fillRect(borderX,clientHeight-1,clientWidth,1);
+    c.fillRect(clientWidth-1,borderY,1,clientHeight);
+    const prompt=controls.get(65535)?.text;
+    if(typeof prompt==='string'){
+      this.drawNativeFontText(prompt,borderX+8,borderY+8,{maxWidth:458});
+    }
+    const [listX,listY,listWidth,listHeight]=listRect;
+    this.drawNativeSunkenPanel(
+      borderX+listX,borderY+listY,listWidth,listHeight
+    );
+    const rowHeight=19;
+    for(let index=0;index<Math.min(10,rows.length);index++){
+      const y=borderY+listY+index*rowHeight;
+      const selected=index===this.saveDialogSelected;
+      c.fillStyle=selected?'#000080':index%2===0?'#ffffff':'#f0f0f0';
+      c.fillRect(borderX+listX+1,y+1,listWidth-2,rowHeight-1);
+      const color=selected?'#ffffff':'#000000';
+      this.drawNativeFontText(
+        `No. ${index+1}`,borderX+listX+7,y+10,{color}
+      );
+      this.drawNativeFontText(
+        rows[index]!.label,borderX+listX+64,y+10,
+        {color,maxWidth:listWidth-160}
+      );
+      this.drawNativeFontText(
+        rows[index]!.present?'\u5df2\u4fdd\u5b58':'\u7a7a',
+        borderX+listX+listWidth-7,y+10,{color,align:'right'}
+      );
+    }
+    const cancelLabel=controls.get(2)?.text;
+    this.drawNativeDialogButton(
+      borderX+cancelRect[0],borderY+cancelRect[1],
+      cancelRect[2],cancelRect[3],
+      typeof cancelLabel==='string'?cancelLabel:'',true
     );
     c.restore();
   }

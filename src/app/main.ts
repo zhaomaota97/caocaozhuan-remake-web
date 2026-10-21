@@ -943,8 +943,9 @@ saveSlotList.addEventListener('click',event=>{
     renderer.showNativeSaveDialog(
       saveDialogMode,
       Array.from({length:10},(_,index)=>({
-        label:`\u8fdb\u5ea6 ${index+1}`,
+        label:nativeSaveSlotLabel(index),
         present:Boolean(localStorage.getItem(saveSlotKey(index)))
+          ||nativeSaveSlotTitle(index,saveHeaderManifest)!==''
       })),
       slot
     );

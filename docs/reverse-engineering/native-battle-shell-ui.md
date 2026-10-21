@@ -118,6 +118,10 @@ legend interactions remain separate UI-controller work.
   `474x261` client, `458x191` list and `100x26` cancel button. Slot labels now
   decode the GBK title window at D-partition bytes `5..0x34`; current browser
   saves take precedence, with captured native save headers as fallback.
+  `0x46EFDC` selects load resource `0x151` for mode 0 and save resource
+  `0x152` for other modes, writing `0x100000D` to controller `+0x44`. Canvas
+  rows use the resource prompt, 19-pixel selection rows and native
+  saved/empty labels.
 - Environment settings use the original `KANKYOU` template at `326x411`
   client, including native checkbox/radio positions and text.
 - Story dialogue is now rendered into the battle canvas at the recovered

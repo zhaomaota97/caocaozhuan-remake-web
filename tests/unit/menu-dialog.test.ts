@@ -2,7 +2,8 @@ import {expect,it} from 'vitest';
 import {
   nativeDispatchMenuObjectMessage,nativeMenuDialogWindowProc,
   nativeOpenItemMenuDialog,nativeOpenMenuDialog,
-  nativeOpenStrategyMenuDialog,type NativeMenuController,
+  nativeOpenSaveLoadDialog,nativeOpenStrategyMenuDialog,
+  type NativeMenuController,
   type NativeMenuObjectHost
 } from '../../src/native/functions/menuDialog';
 
@@ -31,6 +32,20 @@ it('opens strategy and item resources through 0x46D098',()=>{
   expect(nativeOpenItemMenuDialog('parent',host)).toBe(7);
   expect(nativeOpenMenuDialog(0x10011a,'parent',host)).toBe(7);
   expect(opened).toEqual([0x11a,0xf2,0x11a]);
+});
+
+it('selects 0x151/0x152 from the native save/load mode',()=>{
+  const opened:number[]=[];
+  const host={dialogBox:(resource:number)=>{opened.push(resource);return resource;}};
+  const controller={bytes:new Uint8Array(0x27c)};
+  expect(nativeOpenSaveLoadDialog(controller,0,'parent',host)).toBe(0x151);
+  expect(new DataView(controller.bytes.buffer).getInt32(0x278,true)).toBe(0);
+  expect(new DataView(controller.bytes.buffer).getUint32(0x44,true)).toBe(0);
+  expect(nativeOpenSaveLoadDialog(controller,1,'parent',host)).toBe(0x152);
+  expect(new DataView(controller.bytes.buffer).getInt32(0x278,true)).toBe(1);
+  expect(new DataView(controller.bytes.buffer).getUint32(0x44,true))
+    .toBe(0x100000d);
+  expect(opened).toEqual([0x151,0x152]);
 });
 
 it('preserves 0x46D22E initial, cancel and base dispatch ordering',()=>{
