@@ -288,6 +288,7 @@ interface NativeToolbarDialog {
   treasureEntries?:readonly NativeTreasureEntry[];
   treasurePage?:number;
   treasureSelectedItemId?:number;
+  listScroll?:number;
 }
 
 interface NativeConfirmView {
@@ -496,6 +497,32 @@ export class BattleCanvas {
         );
         this.toolbarDialog={...this.toolbarDialog,treasurePage:page};
         this.draw();
+        return;
+      }
+      if(
+        this.toolbarDialog
+        &&[186,325,335].includes(this.toolbarDialog.templateId)
+      ){
+        const dialog=this.toolbarDialog;
+        const itemTab=dialog.itemTab??0;
+        const rows=dialog.templateId===186
+          ?dialog.rosterRows
+          :dialog.templateId===325
+            ?dialog.itemViews?.[itemTab===0?'weapons':'items']
+            :dialog.terrainRows;
+        const visibleRows=dialog.templateId===335
+          ?8:dialog.templateId===325?15:14;
+        const maximum=Math.max(0,(rows?.length??0)-visibleRows);
+        const scroll=Math.max(
+          0,Math.min(
+            maximum,
+            (dialog.listScroll??0)+(event.deltaY>0?1:-1)
+          )
+        );
+        if(scroll!==(dialog.listScroll??0)){
+          this.toolbarDialog={...dialog,listScroll:scroll};
+          this.draw();
+        }
         return;
       }
       this.cameraY=Math.max(0,Math.min(this.state.height*TILE-VIEW_H+TOP,this.cameraY+event.deltaY));
@@ -830,7 +857,8 @@ export class BattleCanvas {
 
   showNativeToolbarDialog(dialog:NativeToolbarDialog){
     this.toolbarDialog={
-      ...dialog,itemTab:0,treasurePage:0,treasureSelectedItemId:undefined
+      ...dialog,itemTab:0,treasurePage:0,treasureSelectedItemId:undefined,
+      listScroll:0
     };
     if(dialog.treasureEntries){
       void Promise.all(dialog.treasureEntries.map(async entry=>{
@@ -878,7 +906,8 @@ export class BattleCanvas {
       treasurePage:this.toolbarDialog.treasureEntries
         ?this.toolbarDialog.treasurePage??0:undefined,
       firstTreasureEntry:this.toolbarDialog.treasureEntries?.[0],
-      treasureSelectedItemId:this.toolbarDialog.treasureSelectedItemId
+      treasureSelectedItemId:this.toolbarDialog.treasureSelectedItemId,
+      listScroll:this.toolbarDialog.listScroll??0
     };
   }
 
@@ -3135,15 +3164,17 @@ export class BattleCanvas {
       }
       const rowLeft=borderX+listX+1;
       const firstRow=borderY+listY+1+headerHeight;
+      const scroll=dialog.listScroll??0;
       const visibleRows=Math.min(
-        dialog.rosterRows.length,
+        Math.max(0,dialog.rosterRows.length-scroll),
         Math.floor((listHeight-2-headerHeight)/19)
       );
       for(let rowIndex=0;rowIndex<visibleRows;rowIndex++){
+        const row=scroll+rowIndex;
         const y=firstRow+rowIndex*19;
         c.fillStyle='#ffffff';
         c.fillRect(rowLeft,y,listWidth-2,19);
-        nativePaintRosterRow(dialog.rosterRows[rowIndex]!,{
+        nativePaintRosterRow(dialog.rosterRows[row]!,{
           rowRect:()=>({
             left:rowLeft,top:y,right:rowLeft+listWidth-2,bottom:y+19
           }),
@@ -3261,15 +3292,17 @@ export class BattleCanvas {
       }
       const rowLeft=borderX+listX+1;
       const firstRow=borderY+listY+1+headerHeight;
+      const scroll=dialog.listScroll??0;
       const visibleRows=Math.min(
-        dialog.terrainRows.length,
+        Math.max(0,dialog.terrainRows.length-scroll),
         Math.floor((listHeight-2-headerHeight)/48)
       );
       for(let rowIndex=0;rowIndex<visibleRows;rowIndex++){
+        const row=scroll+rowIndex;
         const y=firstRow+rowIndex*48;
         c.fillStyle='#ffffff';
         c.fillRect(rowLeft,y,listWidth-2,48);
-        nativePaintTerrainRow(dialog.terrainRows[rowIndex]!,{
+        nativePaintTerrainRow(dialog.terrainRows[row]!,{
           rowRect:()=>({
             left:rowLeft,top:y,right:rowLeft+listWidth-2,bottom:y+48
           }),
@@ -3405,14 +3438,17 @@ export class BattleCanvas {
       }
       const rowLeft=borderX+listX+1;
       const firstRow=borderY+listY+1+headerHeight;
+      const scroll=dialog.listScroll??0;
       const visibleRows=Math.min(
-        rows.length,Math.floor((listHeight-2-headerHeight)/19)
+        Math.max(0,rows.length-scroll),
+        Math.floor((listHeight-2-headerHeight)/19)
       );
       for(let rowIndex=0;rowIndex<visibleRows;rowIndex++){
+        const row=scroll+rowIndex;
         const y=firstRow+rowIndex*19;
         c.fillStyle='#ffffff';
         c.fillRect(rowLeft,y,listWidth-2,19);
-        nativePaintItemRow(types,rows[rowIndex]!,{
+        nativePaintItemRow(types,rows[row]!,{
           rowRect:()=>({
             left:rowLeft,top:y,right:rowLeft+listWidth-2,bottom:y+19
           }),
@@ -4447,7 +4483,7 @@ export class BattleCanvas {
               &&pixelY>=y&&pixelY<y+rect[3]
             ){
               this.toolbarDialog={
-                ...this.toolbarDialog,itemTab:index as 0|1
+                ...this.toolbarDialog,itemTab:index as 0|1,listScroll:0
               };
               this.draw();
               return;

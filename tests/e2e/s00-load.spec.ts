@@ -216,6 +216,12 @@ test('battle toolbar commands open their native information surfaces',async({pag
     maxHp:expect.any(Number),
     attack:expect.any(Number)
   });
+  await page.mouse.move(
+    canvasBox.x+canvasBox.width/2,
+    canvasBox.y+canvasBox.height/2
+  );
+  await page.mouse.wheel(0,100);
+  expect(await state()).toMatchObject({listScroll:1});
   await page.evaluate(
     ()=>(window as any).nativePort.renderer.hideNativeToolbarDialog()
   );
@@ -234,6 +240,12 @@ test('battle toolbar commands open their native information surfaces',async({pag
     terrainId:0,
     costs:expect.arrayContaining([expect.any(Number)])
   });
+  await page.mouse.move(
+    canvasBox.x+canvasBox.width/2,
+    canvasBox.y+canvasBox.height/2
+  );
+  await page.mouse.wheel(0,100);
+  expect(await state()).toMatchObject({listScroll:1});
   await page.evaluate(
     ()=>(window as any).nativePort.renderer.hideNativeToolbarDialog()
   );

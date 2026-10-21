@@ -104,7 +104,9 @@ the unit name, class name, level, experience, HP, MP, attack, spirit, defense,
 agility and luck through the original `%u`, `%3u/%3u` and `MAX` branches.
 The header labels and alignments come from `0x486AB0..0x486B28` and the
 `0x47A3CC` column-format table. The browser again owns only the classic
-ListView/HDC drawing sink.
+ListView/HDC drawing sink. Roster, item and terrain ListViews now keep their
+own modal scroll offset; wheel input moves their native 19/48-pixel rows
+instead of the battlefield camera.
 
 The terrain overview follows `0x46C53B`: fourteen columns use the contiguous
 5-byte GBK labels at `0x486BA8`, `0x46C4B9` applies the native width rules,
