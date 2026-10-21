@@ -33,6 +33,7 @@ import './save/scenarioObject';
 import './script/additionalHandlers';
 import './script/actorMoveCommand';
 import './script/cameraCommands';
+import './script/characterCommands';
 import './script/dialogue';
 import './script/duelHandlers';
 import './script/eex';

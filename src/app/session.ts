@@ -76,13 +76,15 @@ import {
   nativeConfigSetByte10b,nativeUnitSetFirstWord,type NativeRecord
 } from '../native/functions/recordFields';
 import {nativeEexConfigCompareHandler} from '../native/script/eexAdvancedHandlers';
+import {nativeEexCharacterStateCommand} from '../native/script/characterCommands';
+import {nativeClampAdd,nativeClampDifference} from '../native/script/scenarioConfigCommand';
 import {
   NATIVE_COMMON_RECORD_BASE,
   nativeConsumableByteIndex,nativeConsumableStockCount,
   nativeItemRestoreAmount,
   nativeManualItemDispatch,
   nativeReadCommonRecord,nativeSaturatingByteAdd,nativeSetConsumableStock,
-  nativeWriteCommonRecord,
+  nativeWriteCommonRecord,nativeWriteEquipmentTriplet,
   type NativeCommonRecord
 } from '../native/functions/items';
 import {
@@ -532,6 +534,35 @@ export class S00Session {
     this.refreshNativeUnitAttributes(unit);
   }
 
+  private incrementNativeUnitLevels(unitId:number,levels:number){
+    const characterAddress=NATIVE_CHARACTER_BASE+unitId*NATIVE_CHARACTER_SIZE;
+    const record:NativeGrowthRecord={
+      level:this.state.memory.readU8(characterAddress+0x2c),
+      experience:this.state.memory.readU8(characterAddress+0x2d),
+      stats:[
+        ...Array.from({length:5},(_,index)=>
+          this.state.memory.readU8(characterAddress+0x15+index)
+        ),
+        this.state.memory.readU32(characterAddress+0x1c),
+        this.state.memory.readU8(characterAddress+0x20)
+      ],
+      rankBases:Array.from({length:5},(_,index)=>
+        this.state.memory.readU8(characterAddress+0x21+index)
+      ),
+      classGrowth:nativeClassGrowth(this.state.memory.readU8(characterAddress+0x2b))
+    };
+    const result=nativeIncrementUnitLevels(record,levels);
+    for(let index=0;index<5;index++){
+      this.state.memory.writeU8(characterAddress+0x15+index,result.stats[index]);
+    }
+    this.state.memory.writeU32(characterAddress+0x1c,result.stats[5]);
+    this.state.memory.writeU8(characterAddress+0x20,result.stats[6]);
+    this.state.memory.writeU8(characterAddress+0x2c,result.level);
+    this.state.memory.writeU8(characterAddress+0x2d,result.experience);
+    const unit=this.unitByUnitId(unitId);
+    if(unit)unit.nativeLevel=result.level;
+  }
+
   waitSelected(){
     if(!this.canShowActionMenu()||!this.selected)return false;
     const unit=this.selected;
@@ -945,6 +976,87 @@ export class S00Session {
       clearInterpreterTable:()=>this.interpreterTable,
       applyMapSceneCommand:(command)=>{
         this.mapSceneCommands.push(command);
+        return true;
+      },
+      applyCharacterFlagCommand:(command)=>{
+        nativeEexCharacterStateCommand(command.unitId,command.field,command.value,{
+          call:(address,...args)=>{
+            const id=args[0]??command.unitId;
+            const characterAddress=NATIVE_CHARACTER_BASE+id*NATIVE_CHARACTER_SIZE;
+            if(address==='41a190'){
+              return this.state.memory.readU8(characterAddress+0x2a)===0?1:0;
+            }
+            if(address==='40e030'){
+              const offset=characterAddress+0x2e+(args[1]??0)*3;
+              return this.state.memory.readU8(offset)
+                |(this.state.memory.readU8(offset+1)<<8)
+                |(this.state.memory.readU8(offset+2)<<16);
+            }
+            if(address==='407dc4'){
+              const offset=characterAddress+0x2e+(args[1]??0)*3;
+              this.state.memory.writeBytes(offset,Uint8Array.of(0xff,0xff,0xff));
+              return 0;
+            }
+            if(address==='40d910'){
+              const packed=args[1]??0;
+              const common=this.nativeCommonRecord;
+              if(common){
+                for(let index=0;index<200;index++){
+                  if(common.bytes[0x13+index*3]!==0xff)continue;
+                  nativeWriteEquipmentTriplet(
+                    common,index,packed&255,(packed>>>8)&255,(packed>>>16)&255
+                  );
+                  break;
+                }
+              }
+              return 0;
+            }
+            if(address==='40dfb0'){
+              this.state.memory.writeU8(characterAddress+0x2a,args[1]??0);
+              return 0;
+            }
+            if(address==='40c14f'){
+              const levels:number[]=[];
+              for(let candidate=0;candidate<0x1a;candidate++){
+                const address=NATIVE_CHARACTER_BASE+candidate*NATIVE_CHARACTER_SIZE;
+                if(this.state.memory.readU8(address+0x2a)!==0)continue;
+                levels.push(this.state.memory.readU8(address+0x2c));
+              }
+              levels.sort((a,b)=>b-a);
+              const selected=levels.slice(0,15);
+              return selected.length===0?1:Math.max(
+                1,Math.floor(selected.reduce((sum,value)=>sum+value,0)/selected.length)
+              );
+            }
+            if(address==='47fa89'){
+              return nativeClampAdd(args[0]??0,args[1]??0,args[2]??0)&255;
+            }
+            if(address==='47fa9e'){
+              return nativeClampDifference(args[0]??0,args[1]??0)&255;
+            }
+            if(address==='406610'){
+              return this.state.memory.readU8(characterAddress+0x2b);
+            }
+            if(address==='40e010'){
+              this.state.memory.writeU8(characterAddress+0x2c,args[1]??0);
+              return 0;
+            }
+            if(address==='4073b8'){
+              this.incrementNativeUnitLevels(id,args[1]??0);
+              return 0;
+            }
+            if(address==='40dff0'){
+              this.state.memory.writeU8(characterAddress+0x2b,args[1]??0);
+              const unit=this.unitByUnitId(id);
+              if(unit)unit.classId=args[1]??0;
+              return 0;
+            }
+            return 0;
+          }
+        });
+        const unit=this.unitByUnitId(command.unitId);
+        if(unit)this.refreshNativeUnitAttributes(unit);
+        this.renderer.refresh();
         return true;
       },
       setCharacterByteValue:(unitId,value)=>{
