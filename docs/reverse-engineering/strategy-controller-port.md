@@ -119,6 +119,17 @@ relation uses the native `0x406710` slot test (`battle slot +4 < 0x23`), so the
 primary and auxiliary slots are both same-side. The browser fixture verifies
 owner MP `30 -> 24`, unchanged ally HP, and the acted state.
 
+The session-level controller adapter now also covers these representative
+native paths:
+
+| Effect | Controller | Browser result |
+|---:|---|---|
+| `23` | `0x42335B` | MP `30 -> 24`, enemy HP unchanged |
+| `31` | `0x423549` | MP `30 -> 22`, target HP `90 -> 86` |
+| `14` | `0x42423A` | MP `30 -> 6`, target HP unchanged |
+| `38` | `0x423EDC` | MP `30 -> 10`, target HP `90 -> 49` |
+| `62` | `0x423D6C` | charging controller completes and advances the acted state |
+
 ## Explicit remaining boundaries
 
 - `0x435D06` uses the recovered `DAT_0048DF68` ordered offset table. Modes

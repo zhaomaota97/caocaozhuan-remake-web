@@ -678,6 +678,123 @@ test('effect 39 executes the native multi-target controller on an allied slot',a
   expect(errors).toEqual([]);
 });
 
+test('status strategy controllers 31 and 23 preserve native resource and target writes',async({page})=>{
+  test.setTimeout(90_000);
+  const errors:string[]=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.goto('/');
+  await expect.poll(async()=>{
+    const complete=await page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete));
+    const next=page.locator('#dialogue-next');
+    if(!complete&&await next.isVisible())await next.click();
+    return complete;
+  },{timeout:30_000}).toBe(true);
+  const ownerPoint=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const owner=port.state.units.find((unit:any)=>unit.slot===0);
+    port.session.currentSide='player';
+    port.session.rng.state=0;
+    owner.classId=46;
+    owner.nativeLevel=1;
+    port.state.memory.writeU8(0x004a1b68+owner.unitId*0x48+0x2c,1);
+    owner.acted=false;
+    owner.hidden=false;
+    await port.renderer.focusCell(owner.x,owner.y);
+    return port.renderer.tileClientPoint(owner.x,owner.y);
+  });
+  await page.mouse.click(ownerPoint.x,ownerPoint.y);
+  await page.locator('#action-menu button[data-command="1288"]').click();
+  await expect(page.locator('#strategy-list button[data-effect-id="31"]')).toBeEnabled();
+  await page.locator('#strategy-list button[data-effect-id="31"]').click();
+  const targetPoint=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const target=port.state.units.find((unit:any)=>unit.slot===37);
+    await port.renderer.focusCell(target.x,target.y);
+    return port.renderer.tileClientPoint(target.x,target.y);
+  });
+  await page.mouse.click(targetPoint.x,targetPoint.y);
+  await expect.poll(()=>page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    return {
+      mp:port.state.units.find((unit:any)=>unit.slot===0).mp,
+      hp:port.state.units.find((unit:any)=>unit.slot===37).hp
+    };
+  })).toEqual({mp:22,hp:86});
+
+  const secondOwnerPoint=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const owner=port.state.units.find((unit:any)=>unit.slot===0);
+    port.session.rng.state=0;
+    owner.acted=false;
+    port.session.debugSelectSlot(0);
+    await port.renderer.focusCell(owner.x,owner.y);
+    return port.renderer.tileClientPoint(owner.x,owner.y);
+  });
+  await page.mouse.click(secondOwnerPoint.x,secondOwnerPoint.y);
+  await page.locator('#action-menu button[data-command="1288"]').click();
+  await expect(page.locator('#strategy-list button[data-effect-id="23"]')).toBeEnabled();
+  await page.locator('#strategy-list button[data-effect-id="23"]').click();
+  const secondTargetPoint=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const target=port.state.units.find((unit:any)=>unit.slot===37);
+    await port.renderer.focusCell(target.x,target.y);
+    return port.renderer.tileClientPoint(target.x,target.y);
+  });
+  await page.mouse.click(secondTargetPoint.x,secondTargetPoint.y);
+  await expect.poll(()=>page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    return {
+      mp:port.state.units.find((unit:any)=>unit.slot===0).mp,
+      hp:port.state.units.find((unit:any)=>unit.slot===37).hp,
+      acted:port.state.units.find((unit:any)=>unit.slot===0).acted
+    };
+  })).toEqual({mp:16,hp:86,acted:true});
+  expect(errors).toEqual([]);
+});
+
+test('scanned and random-target strategy controllers execute effects 14 and 38',async({page})=>{
+  test.setTimeout(90_000);
+  const errors:string[]=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.goto('/');
+  await expect.poll(async()=>{
+    const complete=await page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete));
+    const next=page.locator('#dialogue-next');
+    if(!complete&&await next.isVisible())await next.click();
+    return complete;
+  },{timeout:30_000}).toBe(true);
+  await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const owner=port.state.units.find((unit:any)=>unit.slot===0);
+    port.session.currentSide='player';
+    port.session.rng.state=0;
+    owner.classId=46;
+    owner.nativeLevel=1;
+    port.state.memory.writeU8(0x004a1b68+owner.unitId*0x48+0x2c,1);
+    owner.acted=false;
+    owner.hidden=false;
+    owner.mp=30;
+    port.state.memory.writeU32(0x004b2c50+0x14,30);
+    port.session.debugSelectSlot(0);
+    port.session.actionMode='strategy';
+  });
+  const first=await page.evaluate(()=>(window as any).nativePort.session.executeNativeStrategy(14,37));
+  expect(first).toMatchObject({supported:true,effectId:14,hp:90,mp:6});
+  await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const owner=port.state.units.find((unit:any)=>unit.slot===0);
+    port.session.rng.state=0;
+    owner.acted=false;
+    owner.mp=30;
+    port.state.memory.writeU32(0x004b2c50+0x14,30);
+    port.session.debugSelectSlot(0);
+    port.session.actionMode='strategy';
+  });
+  const second=await page.evaluate(()=>(window as any).nativePort.session.executeNativeStrategy(38,37));
+  expect(second).toMatchObject({supported:true,effectId:38,hp:49,mp:10});
+  expect(errors).toEqual([]);
+});
+
 test('native environment settings write common flags and speeds',async({page})=>{
   test.setTimeout(60_000);
   await page.goto('/');
