@@ -38,7 +38,8 @@ import {
   nativeEexWaitHandler
 } from './eexCommandHandlers';
 import {
-  nativeEexBattleTextAltHandler,nativeEexClearPresentationHandler,
+  nativeEexBattleTextAltHandler,nativeEexClearInterpreterTableHandler,
+  nativeEexClearPresentationHandler,
   nativeEexConditionalTextHandler,nativeEexPositionedTextHandler,
   nativeEexSceneModeRefreshHandler,nativeEexSceneRefreshHandler,
   nativeEexScenarioTextHandler
@@ -46,11 +47,15 @@ import {
 import {
   nativeEexActorStatusHandler,nativeEexConfigByte04Handler,
   nativeEexConfigByte11Handler,nativeEexConfigTextHandler,
-  nativeEexActorActionHandler,nativeEexFlashActorHandler,nativeEexUiParameterHandler
+  nativeEexActorActionHandler,nativeEexFlashActorHandler,nativeEexUiParameterHandler,
+  nativeEexActorTextHandler,nativeEexActorValueAltHandler,nativeEexActorValueHandler,
+  nativeEexCharacterByteHandler,nativeEexCharacterFlagHandler,
+  nativeEexCharacterValueAltHandler,nativeEexCharacterValueHandler
 } from './eexAdvancedHandlers';
 import {
   nativeEexPreapply69Handler,nativeEexPreapply70Handler,
-  nativeEexPreapply71Handler,nativeEexPreapply72Handler
+  nativeEexPreapply71Handler,nativeEexPreapply72Handler,
+  nativeEexItemSlotHandler,nativeEexMapSceneHandler,nativeEexPartySetupHandler
 } from './eexRemainingHandlers';
 
 export interface EexEventHost {
@@ -97,6 +102,33 @@ export interface EexEventHost {
   selectActor?(unitId:number):void;
   applyUiParameter?(value:number):void;
   setActorStatusByUnitId?(unitId:number,status:number):void;
+  applyPartySetupCommand?(command:NonNullable<ReturnType<typeof nativeEexPartySetupHandler>['command']>):boolean;
+  clearInterpreterTable?():Uint32Array|undefined;
+  applyActorValueCommand?(
+    command:NonNullable<ReturnType<typeof nativeEexActorValueHandler>['command']>,
+    alternate:boolean
+  ):boolean;
+  applyActorTextCommand?(
+    command:NonNullable<ReturnType<typeof nativeEexActorTextHandler>['command']>
+  ):boolean;
+  applyMapSceneCommand?(
+    command:NonNullable<ReturnType<typeof nativeEexMapSceneHandler>['command']>
+  ):boolean;
+  applyCharacterValueCommand?(
+    command:NonNullable<ReturnType<typeof nativeEexCharacterValueHandler>['command']>
+  ):boolean;
+  effectDispatchTable?(key:number,second:number):{
+    table:Parameters<typeof nativeEexCharacterValueAltHandler>[2];
+    resourceDefinitions:Uint8Array;
+    commit:()=>void;
+  }|undefined;
+  setCharacterByteValue?(unitId:number,value:number):boolean;
+  applyCharacterFlagCommand?(
+    command:NonNullable<ReturnType<typeof nativeEexCharacterFlagHandler>['command']>
+  ):boolean;
+  applyItemSlotCommand?(
+    command:NonNullable<ReturnType<typeof nativeEexItemSlotHandler>['command']>
+  ):boolean;
   setConfigByte?(index:number,value:number):void;
   setConfigText?(index:number,text:string):void;
   duelCommand?(command:NativeDuelCommand):Promise<void>;
@@ -217,6 +249,16 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
         break;
       }
       case 2:break;
+      case 6:{
+        const result=nativeEexPartySetupHandler(
+          command.parameters.map(parameter=>Number(parameter.value))
+        );
+        if(result.status===1&&result.command
+          &&!host.applyPartySetupCommand?.(result.command)){
+          unsupported.push(command.opcode);
+        }
+        break;
+      }
       case 8:{
         const result=nativeEexScriptModeHandler(Number(command.parameters[0]?.value??0));
         if(result.mode!==undefined)host.setScriptMode?.(result.mode);
@@ -229,6 +271,12 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
         if(result.index!==undefined&&result.value!==undefined){
           host.setScriptFlag(result.index,result.value);
         }
+        break;
+      }
+      case 10:{
+        const table=host.clearInterpreterTable?.();
+        if(!table)unsupported.push(command.opcode);
+        else nativeEexClearInterpreterTableHandler(table);
         break;
       }
       case 12:return {unsupported,completed:true,status:nativeEexControlEightHandler()};
@@ -390,6 +438,40 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
         if(result.unitId!==undefined)host.selectActor?.(result.unitId);
         break;
       }
+      case 41:
+      case 42:{
+        const values=command.parameters.map(parameter=>Number(parameter.value));
+        const result=command.opcode===41
+          ?nativeEexActorValueHandler(values[0],values[1],values[2])
+          :nativeEexActorValueAltHandler(values[0],values[1],values[2]);
+        if(result.status===1&&result.command
+          &&!host.applyActorValueCommand?.(result.command,command.opcode===42)){
+          unsupported.push(command.opcode);
+        }
+        break;
+      }
+      case 44:{
+        const values=command.parameters;
+        const result=nativeEexActorTextHandler(
+          values[0]?.value??0,Number(values[1]?.value??0),
+          Number(values[2]?.value??0),Number(values[3]?.value??0)
+        );
+        if(result.status===1&&result.command
+          &&!host.applyActorTextCommand?.(result.command)){
+          unsupported.push(command.opcode);
+        }
+        break;
+      }
+      case 48:{
+        const result=nativeEexMapSceneHandler(
+          command.parameters.map(parameter=>Number(parameter.value))
+        );
+        if(result.status===1&&result.command
+          &&!host.applyMapSceneCommand?.(result.command)){
+          unsupported.push(command.opcode);
+        }
+        break;
+      }
       case 49:{
         const action=nativeEexActorEffectHandler(
           Number(command.parameters[0]?.value),Number(command.parameters[1]?.value),
@@ -415,6 +497,40 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
         if(target.kind!=='none')await host.moveActor(target.actorId,x,y,direction);
         break;
       }
+      case 51:{
+        const values=command.parameters.map(parameter=>Number(parameter.value));
+        const result=nativeEexCharacterValueHandler(values[0],values[1],values[2]);
+        if(result.status===1&&result.command
+          &&!host.applyCharacterValueCommand?.(result.command)){
+          unsupported.push(command.opcode);
+        }
+        break;
+      }
+      case 52:{
+        const key=Number(command.parameters[0]?.value??0);
+        const second=Number(command.parameters[1]?.value??0);
+        const context=host.effectDispatchTable?.(key,second);
+        if(!context){unsupported.push(command.opcode);break;}
+        const result=nativeEexCharacterValueAltHandler(
+          key,second,
+          context.table,context.resourceDefinitions,context.commit
+        );
+        if(result.status===1&&result.dispatchResult===0xffffffff){
+          unsupported.push(command.opcode);
+        }
+        break;
+      }
+      case 53:{
+        const result=nativeEexCharacterByteHandler(
+          Number(command.parameters[0]?.value??0),
+          Number(command.parameters[1]?.value??0)
+        );
+        if(result.status===1&&result.unitId!==undefined&&result.value!==undefined
+          &&!host.setCharacterByteValue?.(result.unitId,result.value)){
+          unsupported.push(command.opcode);
+        }
+        break;
+      }
       case 58:{
         const values=command.parameters.map(parameter=>Number(parameter.value));
         if(!host.applyScenarioConfigCommand?.(values[0],values[1],values[2])){
@@ -434,6 +550,15 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
         }
         break;
       }
+      case 59:{
+        const values=command.parameters.map(parameter=>Number(parameter.value));
+        const result=nativeEexCharacterFlagHandler(values[0],values[1],values[2]);
+        if(result.status===1&&result.command
+          &&!host.applyCharacterFlagCommand?.(result.command)){
+          unsupported.push(command.opcode);
+        }
+        break;
+      }
       case 61:{
         const values=command.parameters.map(parameter=>Number(parameter.value));
         const grant=nativeEexItemGrantHandler(
@@ -442,6 +567,16 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
         );
         if(grant)host.grantItem(grant.itemId,grant.quantity,grant.parameter);
         else unsupported.push(command.opcode);
+        break;
+      }
+      case 62:{
+        const result=nativeEexItemSlotHandler(
+          command.parameters.map(parameter=>Number(parameter.value))
+        );
+        if(result.status===1&&result.command
+          &&!host.applyItemSlotCommand?.(result.command)){
+          unsupported.push(command.opcode);
+        }
         break;
       }
       case 68:

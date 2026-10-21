@@ -28,6 +28,27 @@ export function nullEexHost():EexEventHost{
     selectActor:()=>{},
     applyUiParameter:()=>{},setActorStatusByUnitId:()=>{},
     setConfigByte:()=>{},setConfigText:()=>{},
+    applyPartySetupCommand:()=>true,
+    clearInterpreterTable:()=>new Uint32Array(256),
+    applyActorValueCommand:()=>true,
+    applyActorTextCommand:()=>true,
+    applyMapSceneCommand:()=>true,
+    applyCharacterValueCommand:()=>true,
+    effectDispatchTable:(key)=>{
+      const record={bytes:new Uint8Array(0x48)};
+      new DataView(record.bytes.buffer).setUint16(0x28,0x8000,true);
+      new DataView(record.bytes.buffer).setUint16(
+        0x3a,((key&0xffff)|0x1000)&0xffff,true
+      );
+      return {
+        table:[record,...Array.from({length:127},()=>({bytes:new Uint8Array(0x48)}))],
+        resourceDefinitions:new Uint8Array(0x10000*9),
+        commit:()=>{}
+      };
+    },
+    setCharacterByteValue:()=>true,
+    applyCharacterFlagCommand:()=>true,
+    applyItemSlotCommand:()=>true,
     duelCommand:async()=>{},
     setScriptFlag:()=>{},wait:async()=>{}
   };

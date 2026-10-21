@@ -22,7 +22,7 @@ const parameterTags=new Map(handlers.map(row=>[
 ]));
 
 const commandFormats:Record<number,number[]>={
-  2:[5],3:[],4:[38],6:[46,4,56,57],7:[],8:[46],9:[4],10:[],11:[4,39],12:[],13:[],
+  2:[5],3:[],4:[38],6:[46,4,...Array(5).fill(56),...Array(5).fill(57)],7:[],8:[46],9:[4],10:[],11:[4,39],12:[],13:[],
   14:[],15:[18],16:[],17:[55],18:[5,2],19:[4],20:[5],21:[2,2,5],
   22:[5],23:[5],24:[5],25:[5],26:[5],27:[2,39],28:[],29:[],30:[],
   31:[4,4],32:[74],33:[4,4,16,38,38],34:[27],35:[30,4],36:[9],
@@ -82,7 +82,7 @@ export const nativeReadEexParameter=defineNativeFunction(
   }
 );
 
-function readEexInstruction(data:Uint8Array,cursor:{pos:number;end:number}):EexCommand{
+export function readEexInstruction(data:Uint8Array,cursor:{pos:number;end:number}):EexCommand{
   if(cursor.pos+2>cursor.end)throw new RangeError('Truncated EEX opcode');
   const offset=cursor.pos;
   const opcode=nativeReadEexWord(data,cursor);
