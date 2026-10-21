@@ -146,6 +146,31 @@ export const nativeMirrorRecordDwords=defineNativeFunction(
   }
 );
 
+/** Original 0x47FA9E unsigned floor subtraction. */
+export const nativeUnsignedFloorSubtract=defineNativeFunction(
+  {address:'0x0047FA9E',name:'FUN_0047fa9e',evidence:'docs/native-main/pseudocode/0047fa9e.c'},
+  (value:number,amount:number):number=>{
+    const left=value>>>0,right=amount>>>0;
+    return right<left?(left-right)|0:0;
+  }
+);
+
+/** Original 0x47FC7D NUL-terminated byte copy. */
+export const nativeCopyNullTerminated=defineNativeFunction(
+  {address:'0x0047FC7D',name:'FUN_0047fc7d',evidence:'docs/native-main/pseudocode/0047fc7d.c'},
+  (destination:Uint8Array,source:Uint8Array):Uint8Array=>{
+    let cursor=0;
+    while(cursor<source.length&&source[cursor]!==0){
+      if(cursor>=destination.length)throw new RangeError('Native string destination is truncated');
+      destination[cursor]=source[cursor];
+      cursor++;
+    }
+    if(cursor>=destination.length)throw new RangeError('Native string destination is truncated');
+    destination[cursor]=0;
+    return destination;
+  }
+);
+
 /** Original 0x47FC3C native multibyte lead-byte predicate. */
 export const nativeTextByteNeedsSecond=defineNativeFunction(
   {address:'0x0047FC3C',name:'FUN_0047fc3c',evidence:'docs/native-main/pseudocode/0047fc3c.c'},

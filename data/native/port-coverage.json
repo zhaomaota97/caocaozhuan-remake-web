@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 742,
+  "portedCount": 744,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -3693,6 +3693,11 @@
       "name": "FUN_0047fa89"
     },
     {
+      "address": "0x0047fa9e",
+      "file": "src/native/functions/recordLeaves.ts",
+      "name": "FUN_0047fa9e"
+    },
+    {
       "address": "0x0047fab5",
       "file": "src/native/functions/items.ts",
       "name": "FUN_0047fab5"
@@ -3711,6 +3716,11 @@
       "address": "0x0047fc3c",
       "file": "src/native/functions/recordLeaves.ts",
       "name": "FUN_0047fc3c"
+    },
+    {
+      "address": "0x0047fc7d",
+      "file": "src/native/functions/recordLeaves.ts",
+      "name": "FUN_0047fc7d"
     }
   ]
 }
