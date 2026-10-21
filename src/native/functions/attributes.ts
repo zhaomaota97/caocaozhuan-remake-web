@@ -1,4 +1,5 @@
 import {defineNativeFunction} from '../registry';
+import {nativeCharacterByte11} from './recordFields';
 
 /** Original 0x43F54C. */
 export const nativeActorStatModifier=defineNativeFunction(
@@ -34,6 +35,24 @@ function primaryAttribute(category:number):number{
   return ({27:3,28:4,29:5,30:6,31:8,32:7} as Record<number,number>)[category]??255;
 }
 
+export interface NativeEquipmentClassRecord {
+  bytes:Uint8Array;
+}
+
+/** Original 0x40681A classification-record attribute selector. */
+export const nativeEquipmentClassAttribute=defineNativeFunction(
+  {
+    address:'0x0040681A',
+    name:'FUN_0040681a',
+    evidence:'docs/native-main/pseudocode/0040681a.c'
+  },
+  (records:readonly NativeEquipmentClassRecord[],id:number):number=>{
+    const record=records[id&255];
+    if(!record)throw new RangeError(`Missing native equipment classification ${id&255}`);
+    return primaryAttribute(nativeCharacterByte11(record));
+  }
+);
+
 /** Original 0x407C0E. */
 export const nativeEquipmentAttributeTotal=defineNativeFunction(
   {address:'0x00407C0E',name:'FUN_00407C0E',evidence:'native-equipment-accumulator.json'},
@@ -49,6 +68,17 @@ export const nativeEquipmentAttributeTotal=defineNativeFunction(
     }
     return total&255;
   }
+);
+
+/** Original 0x4072BD equipment attribute 8 with the native floor of 10. */
+export const nativeEquipmentAttributeSlotScore=defineNativeFunction(
+  {
+    address:'0x004072BD',
+    name:'FUN_004072bd',
+    evidence:'docs/native-main/pseudocode/004072bd.c'
+  },
+  (slots:NativeAttributeSlot[],items:NativeItemAttribute[]):number=>
+    Math.max(10,nativeEquipmentAttributeTotal(slots,items,8))
 );
 
 export function nativeBattleAttributes(baseStats:number[],states:number[],slots:NativeAttributeSlot[],items:NativeItemAttribute[]){

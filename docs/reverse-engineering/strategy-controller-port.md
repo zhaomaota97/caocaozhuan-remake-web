@@ -12,6 +12,10 @@
   commit and result-writeback calls.
 - `0x423CC0` preserves the single-target current-target selection, eligibility
   gate, presentation/execution order, score writes and success flags.
+- `0x40681A` and `0x4072BD` preserve the shared equipment classification and
+  attribute-8 score leaves consumed by strategy scoring.
+- `0x420EFB` and `0x42128B` preserve relation, level, target-HP, active-unit,
+  classification and equipment-score branches.
 
 Machine-code inspection of `0x4256BB..0x4256C9` confirms that the value
 returned by `0x4217FF` is stored at state `+0x4B0`; this is not a decompiler
@@ -29,6 +33,9 @@ artifact.
 - `0x423CC0` still requires native implementations for its direct call
   boundaries: `0x45461C`, `0x420422`, `0x4214BF`, `0x4224A8`, `0x420EFB` and
   `0x42128B`.
+- `0x420EFB` and `0x42128B` still accept their memory-derived relationship,
+  record and equipment fields explicitly. Their native arithmetic is ported,
+  but they are not yet wired into every controller call site.
 - The UI clip request selector `0x4217FF`, request commit `0x40269B` and
   resource writeback call `0x422F0D` are explicit adapters. The existing
   native resource matrix covers part of `0x422F0D`, but it does not make the
