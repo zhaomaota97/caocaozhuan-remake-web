@@ -8,7 +8,12 @@ import {
   nativeSetIndexedByte28,nativeSetStatusMask,nativeState28EqualsFive,
   nativeState28EqualsOne,nativeState28EqualsThree,nativeState30EqualsFour,
   nativeState30EqualsSix,nativeState30EqualsTwo,nativeTripleByte2e,
-  nativeTripleByte2f,nativeTripleByte30
+  nativeTripleByte2f,nativeTripleByte30,nativeCancelDialogOwner,
+  nativeConfigDerivedByte07,nativeDialogInitByte6c,nativeActorFriendlyByte04,
+  nativeIndexedDword38,nativeIndexedDword8c,nativeIndexedFlag38,
+  nativeInitTwoWordsFfff,nativeListViewClassName,nativeRosterMaskF000,
+  nativeSetBoundedByte24,nativeSetBoundedDword10,nativeSetIndexedDword8c,
+  nativeTabControlClassName,nativeUiOpenByte78
 } from '../../src/native/functions/miscNativeFunctions';
 
 describe('miscellaneous native functions',()=>{
@@ -51,5 +56,32 @@ describe('miscellaneous native functions',()=>{
     expect(nativeTripleByte2e(record,3)).toBe(0x51);
     expect(nativeTripleByte2f(record,3)).toBe(0x52);
     expect(nativeTripleByte30(record,3)).toBe(0x53);
+  });
+
+  it('preserves native constants, predicates and bounded writes',()=>{
+    expect(nativeListViewClassName()).toBe('LIST_VIEW');
+    expect(nativeTabControlClassName()).toBe('TAB_CTRL');
+    expect(nativeCancelDialogOwner()).toBe('RCANCEL_DLG_OWNER');
+    const record={bytes:new Uint8Array(0x100)};
+    record.bytes[7]=40;expect(nativeConfigDerivedByte07(record)).toBe(20);
+    record.bytes[4]=34;expect(nativeActorFriendlyByte04(record)).toBe(true);
+    record.bytes[4]=35;expect(nativeActorFriendlyByte04(record)).toBe(false);
+    record.bytes[0x78]=1;expect(nativeUiOpenByte78(record)).toBe(true);
+    expect(nativeRosterMaskF000(0xffff)).toBe(0xf000);
+    expect(nativeIndexedDword38(record,2,0x12345678)).toBe(0x12345678);
+    expect(nativeIndexedFlag38(record,2)).toBe(true);
+    expect(nativeSetIndexedDword8c(record,1,0x89abcdef)).toBe(0x89abcdef);
+    expect(nativeIndexedDword8c(record,1)).toBe(0x89abcdef);
+    nativeInitTwoWordsFfff(record);
+    expect([...record.bytes.slice(0,4)]).toEqual([0xff,0xff,0xff,0xff]);
+    nativeSetBoundedByte24(record,0x3c8);
+    expect(record.bytes[0x24]).toBe(0xc8);
+    nativeSetBoundedByte24(record,0x3c9);
+    expect(record.bytes[0x24]).toBe(0xc8);
+    nativeSetBoundedDword10(record,0x7b);
+    expect([...record.bytes.slice(0x10,0x14)]).toEqual([0x7b,0,0,0]);
+    nativeSetBoundedDword10(record,0xa0);
+    expect([...record.bytes.slice(0x10,0x14)]).toEqual([0x7b,0,0,0]);
+    expect(nativeDialogInitByte6c(record,0xab)).toBe(0xab);
   });
 });

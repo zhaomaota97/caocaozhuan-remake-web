@@ -139,3 +139,96 @@ export const nativeTripleByte30=defineNativeFunction(
   {address:'0x00409680',name:'FUN_00409680',evidence:'docs/native-main/pseudocode/00409680.c'},
   (record:NativeIndexedRecord,index:number):number=>read8(record,(index&255)*3+0x30)
 );
+
+export const nativeListViewClassName=defineNativeFunction(
+  {address:'0x0040E230',name:'FUN_0040e230',evidence:'docs/native-main/pseudocode/0040e230.c'},
+  ():string=>'LIST_VIEW'
+);
+export const nativeTabControlClassName=defineNativeFunction(
+  {address:'0x0040E2B0',name:'FUN_0040e2b0',evidence:'docs/native-main/pseudocode/0040e2b0.c'},
+  ():string=>'TAB_CTRL'
+);
+export const nativeCancelDialogOwner=defineNativeFunction(
+  {address:'0x0040E450',name:'FUN_0040e450',evidence:'docs/native-main/pseudocode/0040e450.c'},
+  ():string=>'RCANCEL_DLG_OWNER'
+);
+
+export const nativeConfigDerivedByte07=defineNativeFunction(
+  {address:'0x0040D28F',name:'FUN_0040d28f',evidence:'docs/native-main/pseudocode/0040d28f.c'},
+  (record:NativeIndexedRecord):number=>read8(record,7)>>1
+);
+export const nativeIndexedDword38=defineNativeFunction(
+  {address:'0x004184D1',name:'FUN_004184d1',evidence:'docs/native-main/pseudocode/004184d1.c'},
+  (record:NativeIndexedRecord,index:number,value:number):number=>{
+    const offset=(index|0)*4+0x38;
+    if(offset+3>=record.bytes.length)throw new RangeError('Missing indexed native dword');
+    const bytes=record.bytes;
+    bytes[offset]=value&255;bytes[offset+1]=(value>>>8)&255;
+    bytes[offset+2]=(value>>>16)&255;bytes[offset+3]=(value>>>24)&255;
+    return value>>>0;
+  }
+);
+export const nativeIndexedFlag38=defineNativeFunction(
+  {address:'0x004184B2',name:'FUN_004184b2',evidence:'docs/native-main/pseudocode/004184b2.c'},
+  (record:NativeIndexedRecord,index:number):boolean=>{
+    const offset=(index|0)*4+0x38;
+    if(offset+3>=record.bytes.length)throw new RangeError('Missing indexed native dword');
+    const bytes=record.bytes;
+    return ((bytes[offset]|(bytes[offset+1]<<8)|(bytes[offset+2]<<16)|(bytes[offset+3]<<24))>>>0)!==0;
+  }
+);
+export const nativeUiOpenByte78=defineNativeFunction(
+  {address:'0x0041C390',name:'FUN_0041c390',evidence:'docs/native-main/pseudocode/0041c390.c'},
+  (record:NativeIndexedRecord):boolean=>read8(record,0x78)!==0
+);
+export const nativeActorFriendlyByte04=defineNativeFunction(
+  {address:'0x00406710',name:'FUN_00406710',evidence:'docs/native-main/pseudocode/00406710.c'},
+  (record:NativeIndexedRecord):boolean=>read8(record,4)<0x23
+);
+export const nativeRosterMaskF000=defineNativeFunction(
+  {address:'0x0042A930',name:'FUN_0042a930',evidence:'docs/native-main/pseudocode/0042a930.c'},
+  (value:number):number=>value&0xf000
+);
+export const nativeIndexedDword8c=defineNativeFunction(
+  {address:'0x0045F7F0',name:'FUN_0045f7f0',evidence:'docs/native-main/pseudocode/0045f7f0.c'},
+  (record:NativeIndexedRecord,index:number):number=>{
+    const offset=(index|0)*4+0x8c;
+    if(offset+3>=record.bytes.length)throw new RangeError('Missing indexed native dword');
+    const bytes=record.bytes;
+    return (bytes[offset]|(bytes[offset+1]<<8)|(bytes[offset+2]<<16)|(bytes[offset+3]<<24))>>>0;
+  }
+);
+export const nativeSetIndexedDword8c=defineNativeFunction(
+  {address:'0x0045F810',name:'FUN_0045f810',evidence:'docs/native-main/pseudocode/0045f810.c'},
+  (record:NativeIndexedRecord,index:number,value:number):number=>{
+    const offset=(index|0)*4+0x8c;
+    if(offset+3>=record.bytes.length)throw new RangeError('Missing indexed native dword');
+    const bytes=record.bytes;
+    bytes[offset]=value&255;bytes[offset+1]=(value>>>8)&255;
+    bytes[offset+2]=(value>>>16)&255;bytes[offset+3]=(value>>>24)&255;
+    return value>>>0;
+  }
+);
+export const nativeInitTwoWordsFfff=defineNativeFunction(
+  {address:'0x00455FDF',name:'FUN_00455fdf',evidence:'docs/native-main/pseudocode/00455fdf.c'},
+  (record:NativeIndexedRecord):void=>{
+    for(let offset=0;offset<4;offset++)write8(record,offset,0xff);
+  }
+);
+export const nativeSetBoundedByte24=defineNativeFunction(
+  {address:'0x0040ED6D',name:'FUN_0040ed6d',evidence:'docs/native-main/pseudocode/0040ed6d.c'},
+  (record:NativeIndexedRecord,value:number):void=>{
+    if((value>>>0)<0x3c9)write8(record,0x24,value);
+  }
+);
+export const nativeSetBoundedDword10=defineNativeFunction(
+  {address:'0x0040ED8C',name:'FUN_0040ed8c',evidence:'docs/native-main/pseudocode/0040ed8c.c'},
+  (record:NativeIndexedRecord,value:number):void=>{
+    if((value>>>0)>=0xa0)return;
+    for(let offset=0;offset<4;offset++)write8(record,0x10+offset,value>>>(offset*8));
+  }
+);
+export const nativeDialogInitByte6c=defineNativeFunction(
+  {address:'0x00451C2A',name:'FUN_00451c2a',evidence:'docs/native-main/pseudocode/00451c2a.c'},
+  (record:NativeIndexedRecord,variant:number):number=>write8(record,0x6c,variant)
+);
