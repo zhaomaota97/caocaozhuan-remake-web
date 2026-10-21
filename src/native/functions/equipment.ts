@@ -1,6 +1,7 @@
 import {defineNativeFunction} from '../registry';
 import {
-  nativeItemDualFlag,nativeItemSlotClass,type NativeIndexedRecord
+  nativeItemDualFlag,nativeItemSlotClass,nativeTripleByte2e,
+  type NativeIndexedRecord
 } from './miscNativeFunctions';
 import {nativeMovementType} from './movement';
 
@@ -83,6 +84,36 @@ export const nativeEquipmentSlotEligibility=defineNativeFunction(
       return 1;
     }
     return tables.classGrowth(readByte(character,0x2b),readByte(item,0x11))&255;
+  }
+);
+
+/** Original 0x407AF2 equipment secondary-effect lookup. */
+export const nativeEquipmentEffectValue=defineNativeFunction(
+  {
+    address:'0x00407AF2',
+    name:'FUN_00407af2',
+    evidence:'docs/native-main/pseudocode/00407af2.c'
+  },
+  (
+    character:NativeIndexedRecord,effectCategory:number,
+    tables:NativeEquipmentTables
+  ):number=>{
+    let result=0;
+    const category=effectCategory&255;
+    for(let slot=0;slot<2;slot++){
+      const itemId=nativeTripleByte2e(character,slot);
+      if(itemId===0xff)continue;
+      const item=tables.itemRecord(itemId);
+      if(nativeItemDualFlag(item)&&readByte(item,0x14)===category){
+        result=readByte(item,0x16);
+      }
+    }
+    const itemId=nativeTripleByte2e(character,2);
+    if(itemId!==0xff){
+      const item=tables.itemRecord(itemId);
+      if(readByte(item,0x11)===category)result=readByte(item,0x15);
+    }
+    return result;
   }
 );
 

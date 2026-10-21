@@ -2,6 +2,33 @@ import {defineNativeFunction} from '../registry';
 
 export const NATIVE_DIRECTIONS=[[0,-1],[1,0],[0,1],[-1,0]] as const;
 
+/** Original 0x435884 map actor/occupancy lookup. */
+export const nativeMapOccupancyAt=defineNativeFunction(
+  {
+    address:'0x00435884',
+    name:'FUN_00435884',
+    evidence:'docs/native-main/pseudocode/00435884.c'
+  },
+  (x:number,y:number,width:number,height:number,occupancy:ArrayLike<number>):number=>{
+    if((x&255)>=width||(y&255)>=height)return 0xff;
+    const value=occupancy[(y&255)*width+(x&255)]??0xff;
+    return value>0x72?0xff:value;
+  }
+);
+
+/** Original 0x435991 terrain-layer lookup. */
+export const nativeMapTerrainAt=defineNativeFunction(
+  {
+    address:'0x00435991',
+    name:'FUN_00435991',
+    evidence:'docs/native-main/pseudocode/00435991.c'
+  },
+  (x:number,y:number,width:number,height:number,terrain:ArrayLike<number>):number=>{
+    if((x&255)>=width||(y&255)>=height)return 0xff;
+    return terrain[(y&255)*width+(x&255)]??0xff;
+  }
+);
+
 /** Original 0x4077D0, reached through 0x43B470. */
 export const nativeMovementType=defineNativeFunction(
   {address:'0x004077D0',name:'FUN_004077D0',evidence:'class animation type mapping'},

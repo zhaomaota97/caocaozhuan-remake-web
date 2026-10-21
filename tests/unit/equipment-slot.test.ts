@@ -2,6 +2,7 @@ import {describe,expect,it} from 'vitest';
 import {NativeMemory} from '../../src/native/memory';
 import {
   nativeAutoEquipCharacterSlot,nativeClearEquipmentSlot,
+  nativeEquipmentEffectValue,
   nativeWriteBattleActorEquipment,nativeWriteCharacterEquipment,
   type NativeEquipmentTables
 } from '../../src/native/functions/equipment';
@@ -92,5 +93,27 @@ describe('native equipment slot controller',()=>{
     )).toBe(0);
     expect([...character.bytes.slice(0x2e,0x31)]).toEqual(before);
     expect(refreshed).toBe(0);
+  });
+
+  it('reads secondary equipment effects in native slot order',()=>{
+    const {tables,character}=fixture();
+    character.bytes[0x2e]=0;
+    character.bytes[0x31]=4;
+    character.bytes[0x34]=8;
+    const records=Array.from({length:10},()=>({bytes:new Uint8Array(0x19)}));
+    records[0].bytes[0x11]=1;
+    records[0].bytes[0x14]=0x2b;
+    records[0].bytes[0x16]=12;
+    records[4].bytes[0x11]=3;
+    records[4].bytes[0x14]=0x2b;
+    records[4].bytes[0x16]=7;
+    records[8].bytes[0x11]=0x2b;
+    records[8].bytes[0x15]=5;
+    const synthetic={...tables,itemRecord:(index:number)=>records[index]};
+    expect(nativeEquipmentEffectValue(character,0x2b,synthetic)).toBe(5);
+    character.bytes[0x34]=0xff;
+    expect(nativeEquipmentEffectValue(character,0x2b,synthetic)).toBe(7);
+    character.bytes[0x31]=0xff;
+    expect(nativeEquipmentEffectValue(character,0x2b,synthetic)).toBe(12);
   });
 });

@@ -20,7 +20,8 @@ import {
   nativeWindowPointer50c,nativeSubclassWindowClassName,
   nativeHeaderControlClassName,nativeWindowIndexedByte08,
   nativeWindowIndexedByte18,nativeSignedNonNegative,
-  nativeActorByte16NonZero,nativeGdrvControlClassName,nativeToolbarClassName
+  nativeActorByte16NonZero,nativeGdrvControlClassName,nativeToolbarClassName,
+  nativeResetRecord10
 } from '../../src/native/functions/miscNativeFunctions';
 
 describe('additional misc native functions',()=>{
@@ -57,6 +58,13 @@ describe('additional misc native functions',()=>{
     interpreter.bytes.set([0x00,0x11,0,0],0x0c);
     interpreter.bytes[0x103]=0xa7;
     expect(nativeInterpreterIndexedByte(interpreter,3)).toBe(0xa7);
+  });
+
+  it('resets native record offset 0x10 and returns the same record',()=>{
+    const record={bytes:new Uint8Array(0x20).fill(0xaa)};
+    expect(nativeResetRecord10(record)).toBe(record);
+    expect(record.bytes[0x10]).toBe(0);
+    expect(record.bytes[0x11]).toBe(0xaa);
   });
 
   it('preserves terrain, digit and effect family predicates',()=>{

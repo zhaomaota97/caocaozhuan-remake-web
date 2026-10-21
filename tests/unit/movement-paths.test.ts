@@ -7,6 +7,9 @@ import save from '../../data/saves/slot-08.json';
 import {nativeMovementCosts,type CostActor} from '../../src/native/functions/costs';
 import {nativeMovementPath} from '../../src/native/functions/path';
 import {nativeCameraSteps} from '../../src/native/functions/camera';
+import {
+  nativeMapOccupancyAt,nativeMapTerrainAt
+} from '../../src/native/functions/movement';
 
 interface SavedCostActor extends CostActor {id:string;nativeMovementCosts:number[];}
 
@@ -22,6 +25,16 @@ function actorAt(slot:number):SavedCostActor{
 }
 
 describe('native movement path and costs',()=>{
+  it('reads occupancy and terrain through native map bounds',()=>{
+    const occupancy=Uint8Array.from({length:12},(_,index)=>index===5?0x80:index);
+    const terrain=Uint8Array.from({length:12},(_,index)=>index+0x20);
+    expect(nativeMapOccupancyAt(2,1,4,3,occupancy)).toBe(6);
+    expect(nativeMapOccupancyAt(1,1,4,3,occupancy)).toBe(0xff);
+    expect(nativeMapOccupancyAt(4,1,4,3,occupancy)).toBe(0xff);
+    expect(nativeMapTerrainAt(2,1,4,3,terrain)).toBe(0x26);
+    expect(nativeMapTerrainAt(0,3,4,3,terrain)).toBe(0xff);
+  });
+
   it('reconstructs every saved actor movement cost map',()=>{
     for(const actor of actors){
       const costs=nativeMovementCosts({

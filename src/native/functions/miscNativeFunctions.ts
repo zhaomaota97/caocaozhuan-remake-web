@@ -260,6 +260,17 @@ export const nativeSetBoundedDword10=defineNativeFunction(
     for(let offset=0;offset<4;offset++)write8(record,0x10+offset,value>>>(offset*8));
   }
 );
+export const nativeResetRecord10=defineNativeFunction(
+  {
+    address:'0x0042B520',
+    name:'FUN_0042b520',
+    evidence:'docs/native-main/pseudocode/0042b520.c'
+  },
+  (record:NativeIndexedRecord):NativeIndexedRecord=>{
+    write8(record,0x10,0);
+    return record;
+  }
+);
 export const nativeDialogInitByte6c=defineNativeFunction(
   {address:'0x00451C2A',name:'FUN_00451c2a',evidence:'docs/native-main/pseudocode/00451c2a.c'},
   (record:NativeIndexedRecord,variant:number):number=>write8(record,0x6c,variant)
