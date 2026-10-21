@@ -72,3 +72,264 @@ export const nativeEexConfigByteEqualsHandler=defineNativeFunction(
     return predicate&&(actual&255)===(expected&255)?1:0;
   }
 );
+
+export interface NativeActorCoordinateCommand {
+  unitId:number;
+  x:number;
+  y:number;
+}
+
+/** Original 0x411B50 opcode 37 actor coordinate query. */
+export const nativeEexActorCoordinateHandler=defineNativeFunction(
+  {address:'0x00411B50',name:'FUN_00411b50',evidence:'docs/native-main/pseudocode/00411b50.c'},
+  (unitId:number,x:number,y:number,predicate:boolean):{
+    status:0|1|5;command?:NativeActorCoordinateCommand
+  }=>{
+    if((unitId&0xffff)===0x8000||(x>>>0)===0x80000000||(y>>>0)===0x80000000){
+      return {status:5};
+    }
+    const id=unitId&0xffff;
+    if(!predicate||(id>=0x201&&!(id>0x3ff&&id<0x403)))return {status:0};
+    return {status:1,command:{unitId:id,x:x&255,y:y&255}};
+  }
+);
+
+export interface NativeActorRectangleCommand extends NativeActorCoordinateCommand {
+  width:number;
+  height:number;
+}
+
+/** Original 0x411C36 opcode 38 actor rectangle query. */
+export const nativeEexActorRectangleHandler=defineNativeFunction(
+  {address:'0x00411C36',name:'FUN_00411c36',evidence:'docs/native-main/pseudocode/00411c36.c'},
+  (unitId:number,x:number,y:number,width:number,height:number,predicate:boolean):{
+    status:0|1|5;command?:NativeActorRectangleCommand
+  }=>{
+    if((unitId&0xffff)===0x8000||(x>>>0)===0x80000000
+      ||(y>>>0)===0x80000000||(width>>>0)===0x80000000
+      ||(height>>>0)===0x80000000)return {status:5};
+    const id=unitId&0xffff;
+    if(!predicate||(id>=0x201&&!(id>0x3ff&&id<0x403)))return {status:0};
+    return {
+      status:1,
+      command:{unitId:id,x:x&255,y:y&255,width:width&255,height:height&255}
+    };
+  }
+);
+
+export interface NativeActorValueCommand {
+  unitId:number;
+  first:number;
+  second:number;
+}
+
+/** Original 0x417143 opcode 41 actor value command. */
+export const nativeEexActorValueHandler=defineNativeFunction(
+  {address:'0x00417143',name:'FUN_00417143',evidence:'docs/native-main/pseudocode/00417143.c'},
+  (unitId:number,first:number,second:number):{
+    status:0|1|5;command?:NativeActorValueCommand
+  }=>{
+    if((unitId&0xffff)===0x8000||(first&0xffff)===0x8000
+      ||(second&0xffff)===0x8000)return {status:5};
+    return (unitId&0xffff)<0x200
+      ?{status:1,command:{unitId:unitId&0xffff,first:first&0xffff,second:second&0xffff}}
+      :{status:0};
+  }
+);
+
+/** Original 0x4171FF opcode 42 actor value command. */
+export const nativeEexActorValueAltHandler=defineNativeFunction(
+  {address:'0x004171FF',name:'FUN_004171ff',evidence:'docs/native-main/pseudocode/004171ff.c'},
+  (unitId:number,first:number,second:number):{
+    status:0|1|5;command?:NativeActorValueCommand
+  }=>{
+    if((unitId&0xffff)===0x8000||(first&0xffff)===0x8000
+      ||(second&0xffff)===0x8000)return {status:5};
+    return (unitId&0xffff)<0x200
+      ?{status:1,command:{unitId:unitId&0xffff,first:first&0xffff,second:second&0xffff}}
+      :{status:0};
+  }
+);
+
+export interface NativeActorTextCommand extends NativeActorValueCommand {
+  text:Uint8Array;
+}
+
+/** Original 0x417315 opcode 44 actor text command. */
+export const nativeEexActorTextHandler=defineNativeFunction(
+  {address:'0x00417315',name:'FUN_00417315',evidence:'docs/native-main/pseudocode/00417315.c'},
+  (text:number|Uint8Array,first:number,second:number,third:number):{
+    status:1|5;command?:NativeActorTextCommand & {third:number}
+  }=>{
+    if(typeof text==='number'||(first&0xffff)===0x8000
+      ||(second&0xffff)===0x8000||(third&0xffff)===0x8000)return {status:5};
+    return {
+      status:1,
+      command:{
+        text,
+        unitId:0,
+        first:(first&0xffff)===0xffff?0:first&0xffff,
+        second:(second&0xffff)===0xffff?0:second&0xffff,
+        third:(third&0xffff)===0xffff?0:third&0xffff
+      }
+    };
+  }
+);
+
+/** Original 0x415F65 opcode 79 orientation command. */
+export const nativeEexOrientationHandler=defineNativeFunction(
+  {address:'0x00415F65',name:'FUN_00415f65',evidence:'docs/native-main/pseudocode/00415f65.c'},
+  (values:readonly number[]):{
+    status:1|5;command?:{dialogId:number;actorId:number;mode:number;flags:number[]}
+  }=>{
+    for(const value of values){
+      if((value&0xffff)===0x8000)return {status:5};
+    }
+    return {
+      status:1,
+      command:{
+        dialogId:values[0]&0xffff,actorId:values[1]&0xffff,mode:values[2]&255,
+        flags:[
+          (values[3]&0xffff)===0xffff?0:values[3]&0xffff,
+          (values[4]&0xffff)===0xffff?1:values[4]&0xffff,
+          (values[5]&0xffff)===0xffff?1:values[5]&0xffff
+        ].map(value=>value===1?1:0)
+      }
+    };
+  }
+);
+
+/** Original 0x416129 opcode 80 actor animation command. */
+export const nativeEexActorActionHandler=defineNativeFunction(
+  {address:'0x00416129',name:'FUN_00416129',evidence:'docs/native-main/pseudocode/00416129.c'},
+  (unitId:number,action:number,waitBefore:number,waitAfter:number):{
+    status:1|5;command?:{unitId:number;action?:number;waitBefore:boolean;waitAfter:boolean}
+  }=>{
+    if((unitId&0xffff)===0x8000||(action&0xffff)===0x8000
+      ||(waitBefore&0xffff)===0x8000||(waitAfter&0xffff)===0x8000)return {status:5};
+    if((action&0xffff)===0xffff)return {status:1};
+    return {
+      status:1,
+      command:{
+        unitId:unitId&0xffff,action:action&255,
+        waitBefore:((waitBefore&0xffff)===0xffff?1:waitBefore&0xffff)===1,
+        waitAfter:((waitAfter&0xffff)===0xffff?1:waitAfter&0xffff)===1
+      }
+    };
+  }
+);
+
+/** Original 0x4174A2 opcode 94 distinct non-sentinel unit pair predicate. */
+export const nativeEexUnitPairHandler=defineNativeFunction(
+  {address:'0x004174A2',name:'FUN_004174a2',evidence:'docs/native-main/pseudocode/004174a2.c'},
+  (first:number,second:number):0|1|5=>{
+    if((first&0xffff)===0x8000||(second&0xffff)===0x8000)return 5;
+    const a=first&0xffff,b=second&0xffff;
+    return a<0x200&&b<0x200&&a!==b?1:0;
+  }
+);
+
+/** Original 0x4118D4 opcode 55 config value comparison. */
+export const nativeEexConfigCompareHandler=defineNativeFunction(
+  {address:'0x004118D4',name:'FUN_004118d4',evidence:'docs/native-main/pseudocode/004118d4.c'},
+  (field:number,value:number,operator:number,actual:number):0|1|5=>{
+    if((field&0xffff)===0x8000||(value>>>0)===0x80000000
+      ||(operator&0xffff)===0x8000)return 5;
+    const target=value>>>0;
+    if((operator&0xffff)===0)return actual<target?0:1;
+    if((operator&0xffff)===1)return actual<target?1:0;
+    return actual===target?1:0;
+  }
+);
+
+export interface NativeActorStatCommand {
+  unitId:number;
+  attribute:number;
+  operation:number;
+  value:number;
+}
+
+/** Original 0x412006 opcode 56 character attribute mutation. */
+export const nativeEexActorStatHandler=defineNativeFunction(
+  {address:'0x00412006',name:'FUN_00412006',evidence:'docs/native-main/pseudocode/00412006.c'},
+  (unitValue:number,attributeValue:number,operationValue:number,value:number):{
+    status:0|1|5;command?:NativeActorStatCommand
+  }=>{
+    if((unitValue&0xffff)===0x8000||(attributeValue&0xffff)===0x8000
+      ||(operationValue&0xffff)===0x8000||(value>>>0)===0x80000000)return {status:5};
+    const unitId=unitValue&0xffff,attribute=attributeValue&0xffff;
+    const operation=operationValue&0xffff;
+    if(unitId===0xffff||unitId>0x200||attribute>=7||operation>2)return {status:0};
+    return {status:1,command:{unitId,attribute,operation,value:value|0}};
+  }
+);
+
+export interface NativeCharacterFlagCommand {
+  unitId:number;
+  field:number;
+  value:number;
+}
+
+/** Original 0x4148FE opcode 59 character attribute-slot write. */
+export const nativeEexCharacterFlagHandler=defineNativeFunction(
+  {address:'0x004148FE',name:'FUN_004148fe',evidence:'docs/native-main/pseudocode/004148fe.c'},
+  (unitValue:number,fieldValue:number,valueValue:number):{
+    status:1|5;command?:NativeCharacterFlagCommand
+  }=>{
+    if((unitValue&0xffff)===0x8000||(fieldValue&0xffff)===0x8000
+      ||(valueValue&0xffff)===0x8000)return {status:5};
+    if((unitValue&0xffff)===0xffff)return {status:1};
+    return {
+      status:1,
+      command:{
+        unitId:unitValue&0xffff,
+        field:(fieldValue&0xffff)===0xffff?0xff:fieldValue&0xffff,
+        value:(valueValue&0xffff)===0xffff?0:valueValue&0xffff
+      }
+    };
+  }
+);
+
+/** Original 0x415CBF opcode 60 character byte comparison. */
+export const nativeEexCharacterByteCompareHandler=defineNativeFunction(
+  {address:'0x00415CBF',name:'FUN_00415cbf',evidence:'docs/native-main/pseudocode/00415cbf.c'},
+  (unitValue:number,expectedValue:number,invertValue:number,actual:number):0|1|5=>{
+    if((unitValue&0xffff)===0x8000||(expectedValue&0xffff)===0x8000
+      ||(invertValue&0xffff)===0x8000)return 5;
+    const matches=(actual&255)===(expectedValue&0xffff);
+    const invert=(invertValue&0xffff)!==0;
+    return matches!==invert?1:0;
+  }
+);
+
+/** Original 0x4134C9 opcode 51 character flag+value command. */
+export const nativeEexCharacterValueHandler=defineNativeFunction(
+  {address:'0x004134C9',name:'FUN_004134c9',evidence:'docs/native-main/pseudocode/004134c9.c'},
+  (unitId:number,field:number,value:number):{
+    status:1|5;command?:{unitId:number;field:number;value:number}
+  }=>{
+    if((unitId&0xffff)===0x8000||(field&0xffff)===0x8000
+      ||(value&0xffff)===0x8000)return {status:5};
+    return {status:1,command:{unitId:unitId&0xffff,field:field&0xffff,value:value&0xffff}};
+  }
+);
+
+/** Original 0x413567 opcode 52 character flag command with -1 value. */
+export const nativeEexCharacterValueAltHandler=defineNativeFunction(
+  {address:'0x00413567',name:'FUN_00413567',evidence:'docs/native-main/pseudocode/00413567.c'},
+  (unitId:number,field:number):{
+    status:1|5;command?:{unitId:number;field:number;value:number}
+  }=>{
+    if((unitId&0xffff)===0x8000||(field&0xffff)===0x8000)return {status:5};
+    return {status:1,command:{unitId:unitId&0xffff,field:field&0xffff,value:0xffffffff}};
+  }
+);
+
+/** Original 0x4135DE opcode 53 character byte +0x02 write. */
+export const nativeEexCharacterByteHandler=defineNativeFunction(
+  {address:'0x004135DE',name:'FUN_004135de',evidence:'docs/native-main/pseudocode/004135de.c'},
+  (unitId:number,value:number):{status:1|5;unitId?:number;value?:number}=>{
+    if((unitId&0xffff)===0x8000||(value&0xffff)===0x8000)return {status:5};
+    return {status:1,unitId:unitId&0xffff,value:value&255};
+  }
+);

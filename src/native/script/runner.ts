@@ -46,7 +46,7 @@ import {
 import {
   nativeEexActorStatusHandler,nativeEexConfigByte04Handler,
   nativeEexConfigByte11Handler,nativeEexConfigTextHandler,
-  nativeEexFlashActorHandler,nativeEexUiParameterHandler
+  nativeEexActorActionHandler,nativeEexFlashActorHandler,nativeEexUiParameterHandler
 } from './eexAdvancedHandlers';
 
 export interface EexEventHost {
@@ -644,10 +644,17 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
         await host.orient(actorId,targetId,direction);
         break;
       }
-      case 80:await host.actorAction(
-        Number(command.parameters[0]?.value),Number(command.parameters[1]?.value),
-        Number(command.parameters[2]?.value)===1,Number(command.parameters[3]?.value)===1
-      );break;
+      case 80:{
+        const result=nativeEexActorActionHandler(
+          Number(command.parameters[0]?.value??0),Number(command.parameters[1]?.value??0),
+          Number(command.parameters[2]?.value??0),Number(command.parameters[3]?.value??0)
+        );
+        if(result.command)await host.actorAction(
+          result.command.unitId,result.command.action!,
+          result.command.waitBefore,result.command.waitAfter
+        );
+        break;
+      }
       case 90:
         nativeEexResetFieldHandler();
         await host.resetBattlefield();

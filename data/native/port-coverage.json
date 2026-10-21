@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 321,
+  "portedCount": 336,
   "entries": [
     {
       "address": "0x0040379b",
@@ -283,6 +283,21 @@
       "name": "FUN_00411748"
     },
     {
+      "address": "0x004118d4",
+      "file": "src/native/script/eexAdvancedHandlers.ts",
+      "name": "FUN_004118d4"
+    },
+    {
+      "address": "0x00411b50",
+      "file": "src/native/script/eexAdvancedHandlers.ts",
+      "name": "FUN_00411b50"
+    },
+    {
+      "address": "0x00411c36",
+      "file": "src/native/script/eexAdvancedHandlers.ts",
+      "name": "FUN_00411c36"
+    },
+    {
       "address": "0x00411d63",
       "file": "src/native/script/scenarioPredicates.ts",
       "name": "FUN_00411d63"
@@ -308,6 +323,11 @@
       "name": "FUN_00411fdc"
     },
     {
+      "address": "0x00412006",
+      "file": "src/native/script/eexAdvancedHandlers.ts",
+      "name": "FUN_00412006"
+    },
+    {
       "address": "0x004121ed",
       "file": "src/native/script/eexAdvancedHandlers.ts",
       "name": "FUN_004121ed"
@@ -321,6 +341,21 @@
       "address": "0x004132d4",
       "file": "src/native/script/runner.ts",
       "name": "FUN_004132d4"
+    },
+    {
+      "address": "0x004134c9",
+      "file": "src/native/script/eexAdvancedHandlers.ts",
+      "name": "FUN_004134c9"
+    },
+    {
+      "address": "0x00413567",
+      "file": "src/native/script/eexAdvancedHandlers.ts",
+      "name": "FUN_00413567"
+    },
+    {
+      "address": "0x004135de",
+      "file": "src/native/script/eexAdvancedHandlers.ts",
+      "name": "FUN_004135de"
     },
     {
       "address": "0x00413652",
@@ -433,6 +468,11 @@
       "name": "FUN_004146d4"
     },
     {
+      "address": "0x004148fe",
+      "file": "src/native/script/eexAdvancedHandlers.ts",
+      "name": "FUN_004148fe"
+    },
+    {
       "address": "0x004149f7",
       "file": "src/native/script/scenarioConfigCommand.ts",
       "name": "FUN_004149f7"
@@ -528,9 +568,24 @@
       "name": "FUN_00415c67"
     },
     {
+      "address": "0x00415cbf",
+      "file": "src/native/script/eexAdvancedHandlers.ts",
+      "name": "FUN_00415cbf"
+    },
+    {
       "address": "0x00415d92",
       "file": "src/native/script/partySelectionCommand.ts",
       "name": "FUN_00415d92"
+    },
+    {
+      "address": "0x00415f65",
+      "file": "src/native/script/eexAdvancedHandlers.ts",
+      "name": "FUN_00415f65"
+    },
+    {
+      "address": "0x00416129",
+      "file": "src/native/script/eexAdvancedHandlers.ts",
+      "name": "FUN_00416129"
     },
     {
       "address": "0x0041626a",
@@ -573,9 +628,29 @@
       "name": "FUN_00417068"
     },
     {
+      "address": "0x00417143",
+      "file": "src/native/script/eexAdvancedHandlers.ts",
+      "name": "FUN_00417143"
+    },
+    {
+      "address": "0x004171ff",
+      "file": "src/native/script/eexAdvancedHandlers.ts",
+      "name": "FUN_004171ff"
+    },
+    {
       "address": "0x004172bb",
       "file": "src/native/script/eexCommandHandlers.ts",
       "name": "FUN_004172bb"
+    },
+    {
+      "address": "0x00417315",
+      "file": "src/native/script/eexAdvancedHandlers.ts",
+      "name": "FUN_00417315"
+    },
+    {
+      "address": "0x004174a2",
+      "file": "src/native/script/eexAdvancedHandlers.ts",
+      "name": "FUN_004174a2"
     },
     {
       "address": "0x00417535",
