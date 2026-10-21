@@ -606,7 +606,7 @@ test('browser save and load rewrite native S actors and round-trip E codec',asyn
     const unit=port.state.units.find((row:any)=>row.slot===0);
     const bundle=JSON.parse(localStorage.getItem('native-port:Sv00')!);
     const sBytes=Uint8Array.from(atob(bundle.s),char=>char.charCodeAt(0));
-    const sActor=port.saveTools.nativeReadBattleState(sBytes).actors[0];
+    const sActor=port.saveTools.readNativeBattleStatePartition(sBytes).actors[0];
     return {
       hp:unit.hp,mp:unit.mp,x:unit.x,y:unit.y,state:unit.nativeSaveStateByte,
       sActor:{hp:sActor.hp,mp:sActor.mp,x:sActor.x,y:sActor.y,state:sActor.stateByte},

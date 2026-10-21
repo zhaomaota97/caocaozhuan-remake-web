@@ -14,8 +14,14 @@ import {
 } from '../../src/native/functions/sound';
 import {
   NATIVE_BATTLE_SAVE_ACTOR_COUNT,NATIVE_BATTLE_SAVE_ACTOR_OFFSET,
+  NATIVE_BATTLE_SAVE_STATE_OFFSET,NATIVE_BATTLE_SAVE_OCCUPANCY_SIZE,
+  NATIVE_BATTLE_SAVE_OCCUPANCY_OFFSET,
   NATIVE_BATTLE_SAVE_SIZE,nativeReadBattleSave,nativeWriteBattleSave,
-  nativeReadBattleState,nativeWriteBattleState,nativeBuildBattleOccupancy
+  readNativeBattleStatePartition,writeNativeBattleStatePartition,
+  nativeReadBattleState,nativeWriteBattleStatePrefix,
+  nativeWriteBattleActorRecord,nativeReadBattleActorRecord,
+  nativeWriteBattleState,nativeReadBattleStateStream,
+  nativeBuildBattleOccupancy,type NativeActorRecord,type NativeByteSink
 } from '../../src/native/save/battleSave';
 
 describe('direct native function ports',()=>{
@@ -129,30 +135,98 @@ describe('direct native function ports',()=>{
         `public/assets/native-extracted/runtime-game/Sv${String(slot).padStart(2,'0')}s.e5s`
       );
       expect(source).toHaveLength(NATIVE_BATTLE_SAVE_SIZE);
-      const partition=nativeReadBattleState(source);
+      const partition=readNativeBattleStatePartition(source);
       expect(partition.state).toHaveLength(1266);
       expect(partition.actors).toHaveLength(115);
       expect(partition.occupancy).toHaveLength(0x640);
-      expect(Buffer.from(nativeWriteBattleState(source,[]))).toEqual(source);
+      expect(Buffer.from(writeNativeBattleStatePartition(source,[]))).toEqual(source);
     }
     const source=readFileSync('public/assets/native-extracted/runtime-game/Sv00s.e5s');
-    const patched=nativeWriteBattleState(source,[{slot:0,hp:31,mp:7,x:3,y:9,stateByte:0x24}]);
-    expect(nativeReadBattleState(patched).actors[0])
+    const patched=writeNativeBattleStatePartition(
+      source,[{slot:0,hp:31,mp:7,x:3,y:9,stateByte:0x24}]
+    );
+    expect(readNativeBattleStatePartition(patched).actors[0])
       .toMatchObject({hp:31,mp:7,x:3,y:9,stateByte:0x24});
     expect(Buffer.from(patched.subarray(0,NATIVE_BATTLE_SAVE_ACTOR_OFFSET)))
       .toEqual(source.subarray(0,NATIVE_BATTLE_SAVE_ACTOR_OFFSET));
   });
 
-  it('writes slot-number occupancy through the native E bridge',()=>{
+  it('writes slot-number occupancy through the native S bridge',()=>{
     const source=readFileSync('public/assets/native-extracted/runtime-game/Sv00s.e5s');
     const occupancy=nativeBuildBattleOccupancy([
       {slot:3,hp:10,hidden:false,x:2,y:1},
       {slot:35,hp:10,hidden:false,x:3,y:1},
       {slot:4,hp:0,hidden:false,x:4,y:1}
     ],20,20);
-    const output=nativeWriteBattleState(source,[],occupancy);
-    const updated=nativeReadBattleState(output).occupancy;
+    const output=writeNativeBattleStatePartition(source,[],occupancy);
+    const updated=readNativeBattleStatePartition(output).occupancy;
     expect([updated[22],updated[23]]).toEqual([3,35]);
+  });
+
+  it('preserves the exact native battle-state and actor field order',()=>{
+    const source=readFileSync('public/assets/native-extracted/runtime-game/Sv00s.e5s');
+    const stateRecord={bytes:new Uint8Array(0x508)};
+    expect(nativeReadBattleState(
+      stateRecord,source.subarray(NATIVE_BATTLE_SAVE_STATE_OFFSET)
+    )).toBe(1266);
+    const encodedState=new Uint8Array(1266);
+    expect(nativeWriteBattleStatePrefix(stateRecord,encodedState)).toBe(1266);
+    expect(Buffer.from(encodedState)).toEqual(
+      source.subarray(NATIVE_BATTLE_SAVE_STATE_OFFSET,
+        NATIVE_BATTLE_SAVE_STATE_OFFSET+1266)
+    );
+
+    const actor={bytes:Uint8Array.from({length:0x24},(_,index)=>index+1)};
+    actor.bytes.set([0x34,0x12,0,0],0);
+    actor.bytes.set([0x47,0x56,0,0],0x10);
+    actor.bytes.set([0x22,0x11,0,0],0x14);
+    const encodedActor=new Uint8Array(26);
+    expect(nativeWriteBattleActorRecord(actor,encodedActor)).toBe(26);
+    expect([...encodedActor]).toEqual([
+      0x34,0x12,0x47,0x56,0x22,0x11,5,6,7,8,10,11,9,12,13,14,15,16,25,26,27,28,29,30,31,33
+    ]);
+    const decodedActor={bytes:new Uint8Array(0x24)};
+    expect(nativeReadBattleActorRecord(decodedActor,encodedActor)).toBe(26);
+    const reencodedActor=new Uint8Array(26);
+    expect(nativeWriteBattleActorRecord(decodedActor,reencodedActor)).toBe(26);
+    expect([...reencodedActor]).toEqual([
+      0x34,0x12,0x47,0x56,0x22,0x11,5,6,7,8,10,11,9,12,13,14,15,16,25,26,27,28,29,30,31,33
+    ]);
+
+    const actors:NativeActorRecord[]=Array.from(
+      {length:NATIVE_BATTLE_SAVE_ACTOR_COUNT},
+      ()=>({bytes:actor.bytes})
+    );
+    const occupancy=new Uint8Array(NATIVE_BATTLE_SAVE_OCCUPANCY_SIZE);
+    let written:Uint8Array|undefined;
+    const sink:NativeByteSink={write(bytes){written=Uint8Array.from(bytes);}};
+    nativeWriteBattleState(
+      stateRecord,actors,occupancy,source[1],Uint8Array.from([0,0]),sink
+    );
+    expect(written).toHaveLength(0x23+1266+115*26+NATIVE_BATTLE_SAVE_OCCUPANCY_SIZE);
+    expect(written?.[0]).toBe(5);
+    expect(Buffer.from(written!.subarray(0x23,0x23+1266))).toEqual(
+      Buffer.from(source.subarray(NATIVE_BATTLE_SAVE_STATE_OFFSET,
+        NATIVE_BATTLE_SAVE_STATE_OFFSET+1266))
+    );
+
+    const loadedState={bytes:new Uint8Array(0x508)};
+    const loadedActors:NativeActorRecord[]=Array.from(
+      {length:NATIVE_BATTLE_SAVE_ACTOR_COUNT},
+      ()=>({bytes:new Uint8Array(0x24)})
+    );
+    const loadedOccupancy=new Uint8Array(NATIVE_BATTLE_SAVE_OCCUPANCY_SIZE);
+    nativeReadBattleStateStream(loadedState,loadedActors,loadedOccupancy,source);
+    const reencodedState=new Uint8Array(1266);
+    nativeWriteBattleStatePrefix(loadedState,reencodedState);
+    expect(Buffer.from(reencodedState)).toEqual(
+      Buffer.from(source.subarray(NATIVE_BATTLE_SAVE_STATE_OFFSET,
+        NATIVE_BATTLE_SAVE_STATE_OFFSET+1266))
+    );
+    expect(Buffer.from(loadedOccupancy)).toEqual(
+      Buffer.from(source.subarray(NATIVE_BATTLE_SAVE_OCCUPANCY_OFFSET,
+        NATIVE_BATTLE_SAVE_OCCUPANCY_OFFSET+NATIVE_BATTLE_SAVE_OCCUPANCY_SIZE))
+    );
   });
 });
 

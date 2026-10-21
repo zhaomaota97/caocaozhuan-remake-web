@@ -5,8 +5,8 @@ import {BattleCanvas} from '../host/battleCanvas';
 import {DialogueHost} from '../host/dialogue';
 import {nativeFunctions} from '../native/registry';
 import {
-  nativeReadBattleSave,nativeReadBattleState,
-  nativeWriteBattleSave,nativeWriteBattleState
+  nativeReadBattleSave,readNativeBattleStatePartition,
+  nativeWriteBattleSave,writeNativeBattleStatePartition
 } from '../native/save/battleSave';
 import {
   nativeReadScenarioObject,nativeWriteScenarioObject
@@ -144,7 +144,7 @@ const base64ToBytes=(text:string)=>{
 
 const saveToSlot=async(slot:number)=>{
   const base=await loadNativeSavePartitions(slot);
-  const saved=nativeWriteBattleState(
+  const saved=writeNativeBattleStatePartition(
     base.s,session!.battleSavePatches(),session!.nativeSaveOccupancy()
   );
   const scenarioObject={bytes:new Uint8Array(0x3e91)};
@@ -167,7 +167,7 @@ const loadFromSlot=async(slot:number)=>{
   const bundle=JSON.parse(stored) as {s:string;d:string;e:string};
   session!.loadNativeBattleSave(base64ToBytes(bundle.s));
   session!.setNativeOccupancy(
-    nativeReadBattleState(base64ToBytes(bundle.s)).occupancy
+    readNativeBattleStatePartition(base64ToBytes(bundle.s)).occupancy
   );
   details.textContent=`读取完成。已恢复 Sv${String(slot).padStart(2,'0')} 的原生演员快照。`;
   updateStatus();
@@ -249,7 +249,10 @@ endTurn.addEventListener('click',async()=>{
 
 Object.assign(window,{nativePort:{
   state,session,renderer,nativeFunctions,
-  saveTools:{nativeReadBattleState,nativeReadBattleSave,nativeWriteBattleState,nativeWriteBattleSave}
+  saveTools:{
+    nativeReadBattleSave,nativeWriteBattleSave,
+    readNativeBattleStatePartition,writeNativeBattleStatePartition
+  }
 }});
 
 updateStatus();
@@ -258,10 +261,10 @@ void renderer.load().then(async()=>{
   await audio.prepare([23,24,25,26,27,28,29]);
   if(requestedScenario===0){
     const nativePartitions=await loadNativeSavePartitions(0);
-    session!.setNativeOccupancy(nativeReadBattleState(nativePartitions.s).occupancy);
+    session!.setNativeOccupancy(readNativeBattleStatePartition(nativePartitions.s).occupancy);
   }else if(requestedScenario<=9){
     const nativePartitions=await loadNativeSavePartitions(requestedScenario);
-    session!.setNativeOccupancy(nativeReadBattleState(nativePartitions.s).occupancy);
+    session!.setNativeOccupancy(readNativeBattleStatePartition(nativePartitions.s).occupancy);
     session!.setNativeScenarioLookup(nativePartitions.e);
   }
   const response=await fetch(`/assets/native-extracted/runtime-game/S_${scenarioSuffix}.eex`);

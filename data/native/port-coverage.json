@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 571,
+  "portedCount": 575,
   "entries": [
     {
       "address": "0x00403340",
@@ -2083,6 +2083,16 @@
       "name": "FUN_00442669"
     },
     {
+      "address": "0x00442bf6",
+      "file": "src/native/save/battleSave.ts",
+      "name": "FUN_00442bf6"
+    },
+    {
+      "address": "0x00442e26",
+      "file": "src/native/save/battleSave.ts",
+      "name": "FUN_00442e26"
+    },
+    {
       "address": "0x00443070",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_00443070"
@@ -2188,6 +2198,11 @@
       "name": "FUN_0044e851"
     },
     {
+      "address": "0x0044f153",
+      "file": "src/native/save/battleSave.ts",
+      "name": "FUN_0044f153"
+    },
+    {
       "address": "0x0044f384",
       "file": "src/native/save/battleSave.ts",
       "name": "FUN_0044f384"
@@ -2196,6 +2211,11 @@
       "address": "0x0044f5be",
       "file": "src/native/save/battleSave.ts",
       "name": "FUN_0044f5be"
+    },
+    {
+      "address": "0x0044f6e6",
+      "file": "src/native/save/battleSave.ts",
+      "name": "FUN_0044f6e6"
     },
     {
       "address": "0x0044f7b0",
