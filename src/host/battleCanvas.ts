@@ -39,10 +39,12 @@ import {
   NATIVE_DIGIT_HEIGHT,NATIVE_DIGIT_WIDTH,nativeDigitGlyph
 } from '../native/functions/font';
 import {
-  NATIVE_PARTY_SETUP_OFFSETS,nativePartySetupCandidateX,
+  NATIVE_PARTY_SETUP_COUNT_FORMAT,NATIVE_PARTY_SETUP_OFFSETS,
+  nativePartySetupCandidateX,
   nativePartySetupCandidateY,nativePartySetupConfirmationEnabled,
   nativePartySetupSelectedCandidate,type NativePartySetupState
 } from '../native/functions/partySetup';
+import {nativeFormatTextVarargs} from '../native/functions/textFormat';
 import {selectPortraitPalette} from './portraitPalette';
 import battleToolbar from '../../data/mappings/battle-toolbar.json';
 import nativeUiTemplates from '../../data/mappings/native-ui-templates.json';
@@ -2746,8 +2748,11 @@ export class BattleCanvas {
 
     c.font='13px SimSun,serif';
     c.fillStyle='#000000';
+    const countText=new TextDecoder('gbk').decode(nativeFormatTextVarargs(
+      NATIVE_PARTY_SETUP_COUNT_FORMAT,[selectedLength,view.limit]
+    ));
     this.drawNativeFontText(
-      `Count   ( ${selectedLength} / ${view.limit} )`,
+      countText,
       borderX+139,borderY+402,{align:'center'}
     );
 

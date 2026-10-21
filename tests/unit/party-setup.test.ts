@@ -1,6 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {
-  NATIVE_PARTY_SETUP_NONE,NATIVE_PARTY_SETUP_OFFSETS,
+  NATIVE_PARTY_SETUP_COUNT_FORMAT,NATIVE_PARTY_SETUP_NONE,
+  NATIVE_PARTY_SETUP_OFFSETS,
   nativeClearPartySetupClickedCandidate,nativeCreatePartySetupState,
   nativeInitializePartySetup,nativePartySetupCandidateAt,
   nativePartySetupCandidateIdentity,nativePartySetupCandidateState,
@@ -16,6 +17,7 @@ import {
   nativeUnitMovementArt,nativeUnitMovementSelector
 } from '../../src/native/functions/animation';
 import {nativeWritePartyIdentityTable} from '../../src/native/script/partySelectionCommand';
+import {nativeFormatTextVarargs} from '../../src/native/functions/textFormat';
 
 function mutationHost(calls:string[]):NativePartySetupMutationHost{
   return {
@@ -27,6 +29,12 @@ function mutationHost(calls:string[]):NativePartySetupMutationHost{
 }
 
 describe('native 0x45E6B3 party-setup controller',()=>{
+  it('formats the exact 0x48E460 party count text',()=>{
+    expect(new TextDecoder('gbk').decode(nativeFormatTextVarargs(
+      NATIVE_PARTY_SETUP_COUNT_FORMAT,[1,15]
+    ))).toBe('\u51fa\u9635\u6b66\u5c06  -  1/15');
+  });
+
   it('maps character and class records through 0x406947 to UNIT_MOV banks',()=>{
     const character=(unitId:number,classId:number)=>({
       bytes:Uint8Array.from([unitId&255,unitId>>8,...new Array(0x46).fill(0)])

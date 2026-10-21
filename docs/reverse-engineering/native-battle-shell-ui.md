@@ -126,6 +126,9 @@ legend interactions remain separate UI-controller work.
   threshold and required states. Collected identities are written through the
   `0x41856A` tail to `0x48B350`, with `0xffff` termination; cancel writes the
   empty result.
+- Party-setup Count now uses the original GBK format bytes at `0x48E460`
+  through the ported `0x40E56B/0x40FAA0` formatter. This covers native
+  `%C/%D/%U/%S`, width, precision, left alignment and zero padding.
 - Party-setup selected candidates use the registered `0x42FD5A` blend with the
   recovered `0x43030E` arguments against the white candidate backing. Host font
   rasterization remains in place because the original GDI text surface and
