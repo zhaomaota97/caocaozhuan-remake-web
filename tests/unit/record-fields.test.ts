@@ -152,6 +152,7 @@ describe('direct native record field ports',()=>{
 
   it('writes the native fixed-offset fields',()=>{
     const value=record();
+    expect(fields.nativeUnitSetFirstWord(value,0x12345)).toBe(0x2345);
     expect(fields.nativeUnitSetByte0f(value,0x123)).toBe(0x23);
     expect(fields.nativeConfigSetByte00(value,0x45)).toBe(0x45);
     expect(fields.nativeConfigSetByte01(value,0x67)).toBe(0x67);
@@ -240,5 +241,9 @@ describe('direct native record field ports',()=>{
     ]);
     fields.nativePresentationSetDword0c(value,0x11223344);
     expect([...value.bytes.slice(0x0c,0x10)]).toEqual([0x44,0x33,0x22,0x11]);
+    const terrain=Uint8Array.from({length:18},(_,index)=>index);
+    fields.nativeSetUiTerrainPointer(value,1,terrain);
+    expect([...value.bytes.slice(0x34,0x38)]).toEqual([0x29,0xb9,0x48,0x00]);
+    expect([...value.bytes.slice(0x2a,0x2c)]).toEqual([10,0]);
   });
 });

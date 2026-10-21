@@ -157,6 +157,7 @@ export const nativeDialogDword34=dwordGetter('0x00455F7C','FUN_00455f7c',0x34);
 export const nativeDialogDword38=dwordGetter('0x00455FA3','FUN_00455fa3',0x38);
 
 export const nativeUnitSetByte0f=byteSetter('0x00406670','FUN_00406670',0x0f);
+export const nativeUnitSetFirstWord=wordSetter('0x0040E180','FUN_0040e180',0x00);
 export const nativeConfigSetByte00=byteSetter('0x0040BE00','FUN_0040be00',0x00);
 export const nativeConfigSetByte01=byteSetter('0x0040BE20','FUN_0040be20',0x01);
 export const nativeConfigSetByte2a=byteSetter('0x0040DFB0','FUN_0040dfb0',0x2a);
@@ -375,6 +376,19 @@ export const nativeUiSetWord3e=wordSetter('0x0042AF10','FUN_0042af10',0x3e);
 export const nativeUiSetWord2c=wordSetter('0x0042AF30','FUN_0042af30',0x2c);
 export const nativeUiSetWord2e=wordSetter('0x0042AF50','FUN_0042af50',0x2e);
 export const nativeUiSetWord30=wordSetter('0x0042AF90','FUN_0042af90',0x30);
+
+/** Original 0x42A4B0: point +0x34 at terrain record and copy its first class byte. */
+export const nativeSetUiTerrainPointer=defineNativeFunction(
+  {address:'0x0042A4B0',name:'FUN_0042a4b0',evidence:evidence('0x0042A4B0')},
+  (record:NativeRecord,index:number,table:Uint8Array):void=>{
+    const entry=index&0xffff;
+    const pointer=0x0048b920+entry*9;
+    writeU32(record,0x34,pointer);
+    const value=table[entry*9+1];
+    if(value===undefined)throw new RangeError('Missing native terrain class byte');
+    writeU16(record,0x2a,value);
+  }
+);
 export const nativeConfigSetByte05b=byteSetter('0x0042C410','FUN_0042c410',0x05);
 export const nativeOuterSetDword68=dwordSetter('0x004350F0','FUN_004350f0',0x68);
 export const nativeOuterSetDword38=dwordSetter('0x00435110','FUN_00435110',0x38);

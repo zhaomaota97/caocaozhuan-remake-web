@@ -9,8 +9,6 @@ export const NATIVE_BATTLE_SAVE_ACTOR_SIZE=26;
 export const NATIVE_BATTLE_SAVE_OCCUPANCY_OFFSET=0x10c3;
 export const NATIVE_BATTLE_SAVE_OCCUPANCY_SIZE=0x640;
 export const NATIVE_E_PARTITION_SIZE=10330;
-export const NATIVE_E_BATTLE_OFFSET=0x23;
-export const NATIVE_E_BATTLE_ACTOR_OFFSET=NATIVE_E_BATTLE_OFFSET+NATIVE_BATTLE_SAVE_STATE_SIZE;
 
 export interface NativeBattleSaveActor {
   slot:number;
@@ -109,16 +107,10 @@ export const nativeWriteBattleSave=defineNativeFunction(
   }
 );
 
-export interface NativeBattleEPartition {
+export interface NativeBattleState {
   state:Uint8Array;
   actors:NativeBattleSaveActor[];
   occupancy:Uint8Array;
-}
-
-function validateEPartition(buffer:Uint8Array){
-  if(buffer.length!==NATIVE_E_PARTITION_SIZE){
-    throw new RangeError(`Native E partition must be ${NATIVE_E_PARTITION_SIZE} bytes`);
-  }
 }
 
 function readActorRecords(buffer:Uint8Array,baseOffset:number):NativeBattleSaveActor[]{
@@ -140,33 +132,33 @@ function readActorRecords(buffer:Uint8Array,baseOffset:number):NativeBattleSaveA
   return actors;
 }
 
-/** Native E-partition battle bridge consumed by 0x44F384. */
-export const nativeReadBattleEPartition=defineNativeFunction(
+/** Native S-partition battle bridge consumed by 0x44F384. */
+export const nativeReadBattleState=defineNativeFunction(
   {
     address:'0x0044F384',
     name:'FUN_0044f384',
     status:'partial',
     evidence:'docs/reverse-engineering/save-e-partition-format.md'
   },
-  (buffer:Uint8Array):NativeBattleEPartition=>{
-    validateEPartition(buffer);
+  (buffer:Uint8Array):NativeBattleState=>{
+    validateBattleSave(buffer);
     return {
       state:Uint8Array.from(buffer.subarray(
-        NATIVE_E_BATTLE_OFFSET,
-        NATIVE_E_BATTLE_OFFSET+NATIVE_BATTLE_SAVE_STATE_SIZE
+        NATIVE_BATTLE_SAVE_STATE_OFFSET,
+        NATIVE_BATTLE_SAVE_STATE_OFFSET+NATIVE_BATTLE_SAVE_STATE_SIZE
       )),
-      actors:readActorRecords(buffer,NATIVE_E_BATTLE_ACTOR_OFFSET),
+      actors:readActorRecords(buffer,NATIVE_BATTLE_SAVE_ACTOR_OFFSET),
       occupancy:Uint8Array.from(buffer.subarray(
-        NATIVE_E_BATTLE_ACTOR_OFFSET+NATIVE_BATTLE_SAVE_ACTOR_COUNT*NATIVE_BATTLE_SAVE_ACTOR_SIZE,
-        NATIVE_E_BATTLE_ACTOR_OFFSET+NATIVE_BATTLE_SAVE_ACTOR_COUNT*NATIVE_BATTLE_SAVE_ACTOR_SIZE
+        NATIVE_BATTLE_SAVE_OCCUPANCY_OFFSET,
+        NATIVE_BATTLE_SAVE_OCCUPANCY_OFFSET
           +NATIVE_BATTLE_SAVE_OCCUPANCY_SIZE
       ))
     };
   }
 );
 
-/** Native E-partition battle bridge constructed by 0x44F5BE. */
-export const nativeWriteBattleEPartition=defineNativeFunction(
+/** Native S-partition battle bridge constructed by 0x44F5BE. */
+export const nativeWriteBattleState=defineNativeFunction(
   {
     address:'0x0044F5BE',
     name:'FUN_0044f5be',
@@ -174,14 +166,14 @@ export const nativeWriteBattleEPartition=defineNativeFunction(
     evidence:'docs/reverse-engineering/save-e-partition-format.md'
   },
   (source:Uint8Array,patches:readonly NativeBattleSavePatch[],occupancy?:Uint8Array):Uint8Array=>{
-    validateEPartition(source);
+    validateBattleSave(source);
     const output=Uint8Array.from(source);
     const view=new DataView(output.buffer,output.byteOffset,output.byteLength);
     for(const patch of patches){
       if(!Number.isInteger(patch.slot)||patch.slot<0||patch.slot>=NATIVE_BATTLE_SAVE_ACTOR_COUNT){
-        throw new RangeError(`Invalid native E actor slot ${patch.slot}`);
+        throw new RangeError(`Invalid native S actor slot ${patch.slot}`);
       }
-      const offset=NATIVE_E_BATTLE_ACTOR_OFFSET+patch.slot*NATIVE_BATTLE_SAVE_ACTOR_SIZE;
+      const offset=NATIVE_BATTLE_SAVE_ACTOR_OFFSET+patch.slot*NATIVE_BATTLE_SAVE_ACTOR_SIZE;
       if(patch.hp!==undefined)view.setUint16(offset+2,patch.hp&0xffff,true);
       if(patch.mp!==undefined)view.setUint16(offset+4,patch.mp&0xffff,true);
       if(patch.x!==undefined)output[offset+8]=patch.x&0xff;
@@ -190,10 +182,9 @@ export const nativeWriteBattleEPartition=defineNativeFunction(
     }
     if(occupancy){
       if(occupancy.length!==NATIVE_BATTLE_SAVE_OCCUPANCY_SIZE){
-        throw new RangeError(`Native E occupancy must be ${NATIVE_BATTLE_SAVE_OCCUPANCY_SIZE} bytes`);
+        throw new RangeError(`Native S occupancy must be ${NATIVE_BATTLE_SAVE_OCCUPANCY_SIZE} bytes`);
       }
-      output.set(occupancy,NATIVE_E_BATTLE_ACTOR_OFFSET
-        +NATIVE_BATTLE_SAVE_ACTOR_COUNT*NATIVE_BATTLE_SAVE_ACTOR_SIZE);
+      output.set(occupancy,NATIVE_BATTLE_SAVE_OCCUPANCY_OFFSET);
     }
     return output;
   }

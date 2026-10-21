@@ -1,7 +1,12 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 560,
+  "portedCount": 571,
   "entries": [
+    {
+      "address": "0x00403340",
+      "file": "src/native/functions/clock.ts",
+      "name": "FUN_00403340"
+    },
     {
       "address": "0x00403360",
       "file": "src/native/functions/miscNativeFunctions.ts",
@@ -213,6 +218,11 @@
       "name": "FUN_0040b8b0"
     },
     {
+      "address": "0x0040b922",
+      "file": "src/native/functions/accessors.ts",
+      "name": "FUN_0040b922"
+    },
+    {
       "address": "0x0040be00",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_0040be00"
@@ -348,6 +358,11 @@
       "name": "FUN_0040e070"
     },
     {
+      "address": "0x0040e180",
+      "file": "src/native/functions/recordFields.ts",
+      "name": "FUN_0040e180"
+    },
+    {
       "address": "0x0040e1a0",
       "file": "src/native/script/scenarioConfigCommand.ts",
       "name": "FUN_0040e1a0"
@@ -436,6 +451,16 @@
       "address": "0x004100a1",
       "file": "src/native/script/eex.ts",
       "name": "FUN_004100a1"
+    },
+    {
+      "address": "0x00410470",
+      "file": "src/native/save/scenarioObject.ts",
+      "name": "FUN_00410470"
+    },
+    {
+      "address": "0x00410506",
+      "file": "src/native/save/scenarioObject.ts",
+      "name": "FUN_00410506"
     },
     {
       "address": "0x00410598",
@@ -1008,6 +1033,16 @@
       "name": "FUN_004179a5"
     },
     {
+      "address": "0x00417a54",
+      "file": "src/native/save/scenarioObject.ts",
+      "name": "FUN_00417a54"
+    },
+    {
+      "address": "0x00417c84",
+      "file": "src/native/save/scenarioObject.ts",
+      "name": "FUN_00417c84"
+    },
+    {
       "address": "0x004183f7",
       "file": "src/native/script/eex.ts",
       "name": "FUN_004183f7"
@@ -1503,6 +1538,11 @@
       "name": "FUN_004284bc"
     },
     {
+      "address": "0x0042a4b0",
+      "file": "src/native/functions/recordFields.ts",
+      "name": "FUN_0042a4b0"
+    },
+    {
       "address": "0x0042a4e7",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0042a4e7"
@@ -1746,6 +1786,21 @@
       "address": "0x0042c45a",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0042c45a"
+    },
+    {
+      "address": "0x0042c45f",
+      "file": "src/native/functions/clock.ts",
+      "name": "FUN_0042c45f"
+    },
+    {
+      "address": "0x0042c479",
+      "file": "src/native/functions/clock.ts",
+      "name": "FUN_0042c479"
+    },
+    {
+      "address": "0x0042f7f0",
+      "file": "src/native/functions/clock.ts",
+      "name": "FUN_0042f7f0"
     },
     {
       "address": "0x004327a0",

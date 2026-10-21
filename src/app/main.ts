@@ -5,9 +5,12 @@ import {BattleCanvas} from '../host/battleCanvas';
 import {DialogueHost} from '../host/dialogue';
 import {nativeFunctions} from '../native/registry';
 import {
-  nativeReadBattleEPartition,nativeReadBattleSave,
-  nativeWriteBattleEPartition,nativeWriteBattleSave
+  nativeReadBattleSave,nativeReadBattleState,
+  nativeWriteBattleSave,nativeWriteBattleState
 } from '../native/save/battleSave';
+import {
+  nativeReadScenarioObject,nativeWriteScenarioObject
+} from '../native/save/scenarioObject';
 import {loadS00State,type S00UnitView} from '../native/state/s00';
 import {loadNativeScenarioState} from '../native/state/scenario';
 import {S00Session} from './session';
@@ -141,9 +144,14 @@ const base64ToBytes=(text:string)=>{
 
 const saveToSlot=async(slot:number)=>{
   const base=await loadNativeSavePartitions(slot);
-  const saved=session!.patchNativeBattleSave(base.s);
-  const savedE=nativeWriteBattleEPartition(
-    base.e,session!.battleSavePatches(),session!.nativeSaveOccupancy()
+  const saved=nativeWriteBattleState(
+    base.s,session!.battleSavePatches(),session!.nativeSaveOccupancy()
+  );
+  const scenarioObject={bytes:new Uint8Array(0x3e91)};
+  nativeReadScenarioObject(scenarioObject,base.e);
+  const savedE=new Uint8Array(base.e.length);
+  nativeWriteScenarioObject(
+    scenarioObject,savedE
   );
   localStorage.setItem(saveSlotKey(slot),JSON.stringify({
     s:bytesToBase64(saved),
@@ -159,7 +167,7 @@ const loadFromSlot=async(slot:number)=>{
   const bundle=JSON.parse(stored) as {s:string;d:string;e:string};
   session!.loadNativeBattleSave(base64ToBytes(bundle.s));
   session!.setNativeOccupancy(
-    nativeReadBattleEPartition(base64ToBytes(bundle.e)).occupancy
+    nativeReadBattleState(base64ToBytes(bundle.s)).occupancy
   );
   details.textContent=`读取完成。已恢复 Sv${String(slot).padStart(2,'0')} 的原生演员快照。`;
   updateStatus();
@@ -241,7 +249,7 @@ endTurn.addEventListener('click',async()=>{
 
 Object.assign(window,{nativePort:{
   state,session,renderer,nativeFunctions,
-  saveTools:{nativeReadBattleEPartition,nativeReadBattleSave,nativeWriteBattleEPartition,nativeWriteBattleSave}
+  saveTools:{nativeReadBattleState,nativeReadBattleSave,nativeWriteBattleState,nativeWriteBattleSave}
 }});
 
 updateStatus();
@@ -250,9 +258,10 @@ void renderer.load().then(async()=>{
   await audio.prepare([23,24,25,26,27,28,29]);
   if(requestedScenario===0){
     const nativePartitions=await loadNativeSavePartitions(0);
-    session!.setNativeOccupancy(nativeReadBattleEPartition(nativePartitions.e).occupancy);
+    session!.setNativeOccupancy(nativeReadBattleState(nativePartitions.s).occupancy);
   }else if(requestedScenario<=9){
     const nativePartitions=await loadNativeSavePartitions(requestedScenario);
+    session!.setNativeOccupancy(nativeReadBattleState(nativePartitions.s).occupancy);
     session!.setNativeScenarioLookup(nativePartitions.e);
   }
   const response=await fetch(`/assets/native-extracted/runtime-game/S_${scenarioSuffix}.eex`);

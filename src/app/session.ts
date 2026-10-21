@@ -62,7 +62,7 @@ import {
   s00CostActors,type S00State,type S00UnitView
 } from '../native/state/s00';
 import {
-  nativeBuildBattleOccupancy,nativeReadBattleEPartition,nativeReadBattleSave,nativeWriteBattleSave,
+  nativeBuildBattleOccupancy,nativeReadBattleSave,nativeWriteBattleSave,
   type NativeBattleSaveActor,type NativeBattleSavePatch
 } from '../native/save/battleSave';
 import {

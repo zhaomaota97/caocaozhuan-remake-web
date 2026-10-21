@@ -54,3 +54,9 @@ export const nativeUnitFlagMask=defineNativeFunction(
     return (nativeByte(record,0x0d)&value)===value;
   }
 );
+
+/** Original 0x40B922: DAT_004AC63C is the runtime display-mode byte. */
+export const nativeRuntimeModeIsThree=defineNativeFunction(
+  {address:'0x0040B922',name:'FUN_0040b922',evidence:'docs/native-main/pseudocode/0040b922.c'},
+  (runtimeMode:NativeByteRecord):boolean=>nativeByte(runtimeMode,0)===3
+);

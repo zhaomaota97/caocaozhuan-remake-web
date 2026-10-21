@@ -566,7 +566,7 @@ test('Cao Cao death executes the native defeat branch',async({page})=>{
   expect(errors).toEqual([]);
 });
 
-test('browser save and load rewrite native S and E actor fields across ten slots',async({page})=>{
+test('browser save and load rewrite native S actors and round-trip E codec',async({page})=>{
   test.setTimeout(60_000);
   await page.goto('/');
   await expect.poll(async()=>{
@@ -605,17 +605,17 @@ test('browser save and load rewrite native S and E actor fields across ten slots
     const port=(window as any).nativePort;
     const unit=port.state.units.find((row:any)=>row.slot===0);
     const bundle=JSON.parse(localStorage.getItem('native-port:Sv00')!);
-    const eBytes=Uint8Array.from(atob(bundle.e),char=>char.charCodeAt(0));
-    const eActor=port.saveTools.nativeReadBattleEPartition(eBytes).actors[0];
+    const sBytes=Uint8Array.from(atob(bundle.s),char=>char.charCodeAt(0));
+    const sActor=port.saveTools.nativeReadBattleState(sBytes).actors[0];
     return {
       hp:unit.hp,mp:unit.mp,x:unit.x,y:unit.y,state:unit.nativeSaveStateByte,
-      eActor:{hp:eActor.hp,mp:eActor.mp,x:eActor.x,y:eActor.y,state:eActor.stateByte},
+      sActor:{hp:sActor.hp,mp:sActor.mp,x:sActor.x,y:sActor.y,state:sActor.stateByte},
       lengths:[atob(bundle.s).length,atob(bundle.d).length,atob(bundle.e).length]
     };
   });
   expect(result).toEqual({
     hp:77,mp:13,x:10,y:6,state:0x31,
-    eActor:{hp:77,mp:13,x:10,y:6,state:0x31},lengths:[5891,21724,10330]
+    sActor:{hp:77,mp:13,x:10,y:6,state:0x31},lengths:[5891,21724,10330]
   });
 });
 

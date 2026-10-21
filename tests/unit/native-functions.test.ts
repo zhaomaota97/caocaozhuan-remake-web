@@ -1,9 +1,12 @@
 import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
-import {nativeDeadline,nativeTick,nativeTickWaitMs} from '../../src/native/functions/clock';
+import {
+  nativeDeadline,nativeRemainingWaitTicks,nativeScheduleWait,
+  nativeSetWaitDeadline,nativeTick,nativeTickWaitMs,nativeWaitExpired
+} from '../../src/native/functions/clock';
 import {
   nativeEffectRelation,nativeEffectShape,nativeRecordByte0c,nativeRecordByte0e,
-  nativeUnitByte2b,nativeUnitFlagMask,nativeUnitStateMask
+  nativeRuntimeModeIsThree,nativeUnitByte2b,nativeUnitFlagMask,nativeUnitStateMask
 } from '../../src/native/functions/accessors';
 import {nativeMovementFrames,nativeMovementType} from '../../src/native/functions/movement';
 import {
@@ -12,8 +15,7 @@ import {
 import {
   NATIVE_BATTLE_SAVE_ACTOR_COUNT,NATIVE_BATTLE_SAVE_ACTOR_OFFSET,
   NATIVE_BATTLE_SAVE_SIZE,nativeReadBattleSave,nativeWriteBattleSave,
-  NATIVE_E_PARTITION_SIZE,NATIVE_E_BATTLE_ACTOR_OFFSET,
-  nativeReadBattleEPartition,nativeWriteBattleEPartition,nativeBuildBattleOccupancy
+  nativeReadBattleState,nativeWriteBattleState,nativeBuildBattleOccupancy
 } from '../../src/native/save/battleSave';
 
 describe('direct native function ports',()=>{
@@ -30,6 +32,8 @@ describe('direct native function ports',()=>{
     expect(nativeUnitStateMask(record,0x2a)).toBe(0x2a);
     expect(nativeUnitFlagMask(record,0x05)).toBe(true);
     expect(nativeUnitFlagMask(record,0x02)).toBe(false);
+    bytes[0]=3;expect(nativeRuntimeModeIsThree(record)).toBe(true);
+    bytes[0]=2;expect(nativeRuntimeModeIsThree(record)).toBe(false);
   });
 
   it('uses the 50ms native clock',()=>{
@@ -37,6 +41,15 @@ describe('direct native function ports',()=>{
     expect(nativeDeadline(74,1)).toBe(100);
     expect(nativeDeadline(120,4)).toBe(300);
     expect(nativeTickWaitMs(120,4)).toBe(180);
+    const timer={value:0};
+    expect(nativeSetWaitDeadline(timer,1,74)).toBe(2);
+    expect(timer.value).toBe(2);
+    expect(nativeScheduleWait(timer,4,120)).toBe(6);
+    expect(timer.value).toBe(6);
+    expect(nativeRemainingWaitTicks(6,120,260)).toBe(1);
+    expect(nativeRemainingWaitTicks(6,300,0)).toBe(0);
+    expect(nativeWaitExpired(6,120,260)).toBe(false);
+    expect(nativeWaitExpired(6,300,0)).toBe(true);
   });
 
   it('maps movement types with native boundaries',()=>{
@@ -110,35 +123,35 @@ describe('direct native function ports',()=>{
     expect(Buffer.from(output.subarray(untouched))).toEqual(source.subarray(untouched));
   });
 
-  it('round-trips and patches every native E-partition battle bridge',()=>{
+  it('round-trips and patches every native S-partition battle bridge',()=>{
     for(let slot=0;slot<10;slot++){
       const source=readFileSync(
-        `public/assets/native-extracted/runtime-game/Sv${String(slot).padStart(2,'0')}e.e5s`
+        `public/assets/native-extracted/runtime-game/Sv${String(slot).padStart(2,'0')}s.e5s`
       );
-      expect(source).toHaveLength(NATIVE_E_PARTITION_SIZE);
-      const partition=nativeReadBattleEPartition(source);
+      expect(source).toHaveLength(NATIVE_BATTLE_SAVE_SIZE);
+      const partition=nativeReadBattleState(source);
       expect(partition.state).toHaveLength(1266);
       expect(partition.actors).toHaveLength(115);
       expect(partition.occupancy).toHaveLength(0x640);
-      expect(Buffer.from(nativeWriteBattleEPartition(source,[]))).toEqual(source);
+      expect(Buffer.from(nativeWriteBattleState(source,[]))).toEqual(source);
     }
-    const source=readFileSync('public/assets/native-extracted/runtime-game/Sv00e.e5s');
-    const patched=nativeWriteBattleEPartition(source,[{slot:0,hp:31,mp:7,x:3,y:9,stateByte:0x24}]);
-    expect(nativeReadBattleEPartition(patched).actors[0])
+    const source=readFileSync('public/assets/native-extracted/runtime-game/Sv00s.e5s');
+    const patched=nativeWriteBattleState(source,[{slot:0,hp:31,mp:7,x:3,y:9,stateByte:0x24}]);
+    expect(nativeReadBattleState(patched).actors[0])
       .toMatchObject({hp:31,mp:7,x:3,y:9,stateByte:0x24});
-    expect(Buffer.from(patched.subarray(0,NATIVE_E_BATTLE_ACTOR_OFFSET)))
-      .toEqual(source.subarray(0,NATIVE_E_BATTLE_ACTOR_OFFSET));
+    expect(Buffer.from(patched.subarray(0,NATIVE_BATTLE_SAVE_ACTOR_OFFSET)))
+      .toEqual(source.subarray(0,NATIVE_BATTLE_SAVE_ACTOR_OFFSET));
   });
 
   it('writes slot-number occupancy through the native E bridge',()=>{
-    const source=readFileSync('public/assets/native-extracted/runtime-game/Sv00e.e5s');
+    const source=readFileSync('public/assets/native-extracted/runtime-game/Sv00s.e5s');
     const occupancy=nativeBuildBattleOccupancy([
       {slot:3,hp:10,hidden:false,x:2,y:1},
       {slot:35,hp:10,hidden:false,x:3,y:1},
       {slot:4,hp:0,hidden:false,x:4,y:1}
     ],20,20);
-    const output=nativeWriteBattleEPartition(source,[],occupancy);
-    const updated=nativeReadBattleEPartition(output).occupancy;
+    const output=nativeWriteBattleState(source,[],occupancy);
+    const updated=nativeReadBattleState(output).occupancy;
     expect([updated[22],updated[23]]).toEqual([3,35]);
   });
 });
