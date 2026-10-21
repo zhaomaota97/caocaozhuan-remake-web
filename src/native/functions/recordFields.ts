@@ -326,6 +326,15 @@ export const nativeDialogDword64=dwordGetter('0x00451C19','FUN_00451c19',0x64);
 export const nativeDialogByte1b6f=byteGetter('0x00451EB9','FUN_00451eb9',0x1b6f);
 export const nativeDialogDword04c=dwordGetter('0x004560F0','FUN_004560f0',0x04);
 
+export const nativeWindowDword14=dwordGetter('0x00472840','FUN_00472840',0x14);
+export const nativeWindowByte13=byteGetter('0x00472C70','FUN_00472c70',0x13);
+export const nativeWindowDword10=dwordGetter('0x00472C90','FUN_00472c90',0x10);
+export const nativeWindowDword20=dwordGetter('0x00472F30','FUN_00472f30',0x20);
+export const nativeWindowDword18=dwordGetter('0x00473140','FUN_00473140',0x18);
+export const nativeStreamDword18=dwordGetter('0x0047C534','FUN_0047c534',0x18);
+export const nativeStreamDword1c=dwordGetter('0x0047C545','FUN_0047c545',0x1c);
+export const nativeStreamDword20=dwordGetter('0x0047C556','FUN_0047c556',0x20);
+
 export const nativeConfigSetWord02=wordSetter('0x0040D277','FUN_0040d277',0x02);
 export const nativePresentationSetDword20=dwordSetter('0x0040ECF4','FUN_0040ecf4',0x20);
 export const nativePresentationSetDword34=dwordSetter('0x0040ED0A','FUN_0040ed0a',0x34);

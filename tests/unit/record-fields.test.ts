@@ -23,7 +23,7 @@ const byteGetters:[ByteGetter,number][]=[
   [fields.nativeBattleByte0f,0x0f],[fields.nativeSceneByte01,1],
   [fields.nativeSceneByte28,0x28],[fields.nativeUiRecordByte09,9],
   [fields.nativeCharacterByte18,0x18],[fields.nativeSceneByte3d0e,0x3d0e],
-  [fields.nativeDialogByte1b6f,0x1b6f]
+  [fields.nativeDialogByte1b6f,0x1b6f],[fields.nativeWindowByte13,0x13]
 ];
 
 const wordGetters:[WordGetter,number][]=[
@@ -55,7 +55,11 @@ const dwordGetters:[DwordGetter,number][]=[
   [fields.nativeConfigDword10c,0x10c],[fields.nativeRuntimeDword0x2038,0x2038],
   [fields.nativeRuntimeDword0x203c,0x203c],[fields.nativeSceneDword520,0x520],
   [fields.nativeDialogDword04b,0x04],[fields.nativeDialogDword08b,0x08],
-  [fields.nativeDialogDword64,0x64],[fields.nativeDialogDword04c,0x04]
+  [fields.nativeDialogDword64,0x64],[fields.nativeDialogDword04c,0x04],
+  [fields.nativeWindowDword14,0x14],[fields.nativeWindowDword10,0x10],
+  [fields.nativeWindowDword20,0x20],[fields.nativeWindowDword18,0x18],
+  [fields.nativeStreamDword18,0x18],[fields.nativeStreamDword1c,0x1c],
+  [fields.nativeStreamDword20,0x20]
 ];
 
 type ByteSetter=(record:NativeRecord,value:number)=>number;

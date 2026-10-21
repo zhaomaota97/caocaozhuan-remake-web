@@ -6,7 +6,20 @@ import {
   nativeIndexedResourceBase,nativeItemCategoryClass,nativeItemDefinitionIdentity,
   nativeItemDefinitionPointer,nativeItemDualFlag,nativeMapCellInBounds,
   nativeRecordPointer3d10,nativeTerrainGroupA,nativeTerrainGroupB,
-  nativeTwoBitCombination
+  nativeTwoBitCombination,nativeProduct2428,nativeActorIndexedByte11,
+  nativeActorIndexedByte02,nativeActorIndexedByte09,
+  nativePointerFirstDwordEqualsOne,nativeItemRecordIndex,
+  nativeActorPercentByte12,nativeInterpreterArrayDword,
+  nativeInterpreterArrayLength,nativeConfigRecordPointer2044,
+  nativeConfigBit10Clear,nativeTerrainRecordPointer,nativeIndexEqualsZero,
+  nativeRosterRecordPointer,nativePackedWordShift3,nativePointerWord00,
+  nativeMapRecordOffset,nativeActorIndexedByte1e,nativeActorIndexedByte00,
+  nativeSceneGlobalPointer,nativeBattleAtOrAboveTwoThirds,
+  nativeGridCellOffset,nativePointerArrayDword,nativeWindowPointer508,
+  nativeWindowPointer50c,nativeSubclassWindowClassName,
+  nativeHeaderControlClassName,nativeWindowIndexedByte08,
+  nativeWindowIndexedByte18,nativeSignedNonNegative,
+  nativeActorByte16NonZero,nativeGdrvControlClassName,nativeToolbarClassName
 } from '../../src/native/functions/miscNativeFunctions';
 
 describe('additional misc native functions',()=>{
@@ -44,5 +57,74 @@ describe('additional misc native functions',()=>{
       .toEqual([true,true,true,true,false]);
     expect([0,0x15,0x16,0x21,0x26,0x40,0x42].map(nativeEffectFamilyMask))
       .toEqual([true,true,false,true,true,true,false]);
+  });
+
+  it('preserves direct arithmetic, pointer, and indexed accessors',()=>{
+    const record={bytes:new Uint8Array(0x200),base:0x1000};
+    record.bytes.set([7,0,0,0],0x24);
+    record.bytes.set([6,0,0,0],0x28);
+    expect(nativeProduct2428(record)).toBe(42);
+    record.bytes[0x11+3]=0x31;record.bytes[2+3]=0x32;record.bytes[9+3]=0x33;
+    expect(nativeActorIndexedByte11(record,3)).toBe(0x31);
+    expect(nativeActorIndexedByte02(record,3)).toBe(0x32);
+    expect(nativeActorIndexedByte09(record,3)).toBe(0x33);
+    record.bytes.set([1,0,0,0]);
+    expect(nativePointerFirstDwordEqualsOne(record)).toBe(true);
+    expect(nativeItemRecordIndex(0x004a1b68+3*0x48)).toBe(3);
+    record.bytes[0x12]=5;expect(nativeActorPercentByte12(record)).toBe(500);
+
+    record.bytes.set([0x00,0x11,0,0],0x20);
+    record.bytes.set([0x20,0,0,0],0x30);
+    record.bytes.set([3,0,0,0],4);
+    record.bytes.set([0x78,0x56,0x34,0x12],0x12c);
+    expect(nativeInterpreterArrayDword(record)).toBe(0x12345678);
+    record.bytes.set([0x58,0,0,0],0x120);
+    expect(nativeInterpreterArrayLength(record)).toBe(14);
+
+    expect(nativeConfigRecordPointer2044(0x1000,2)).toBe(0x30c4);
+    record.bytes[0x10]=0b1010;
+    expect(nativeConfigBit10Clear(record,2)).toBe(true);
+    expect(nativeConfigBit10Clear(record,3)).toBe(false);
+    expect(nativeTerrainRecordPointer(0x10002)).toBe(0x0048b920+2*9);
+    expect(nativeIndexEqualsZero(0)).toBe(true);
+    expect(nativeIndexEqualsZero(1)).toBe(false);
+    expect(nativeRosterRecordPointer(3)).toBe(0x0049cf68+3*0x40);
+    expect(nativePackedWordShift3(0x1238)).toBe(0x247);
+    record.bytes.set([0x34,0x12]);
+    expect(nativePointerWord00(record)).toBe(0x1234);
+    record.bytes.set([0x78,0x56,0x34,0x12],0x10);
+    record.bytes.set([3,0,0,0],0x2a);
+    record.bytes.set([2,0,0,0],0x2e);
+    expect(nativeMapRecordOffset(record)).toBe(0x12345678+(2*0x14+3)*0xc00);
+    record.bytes[0x1e+2]=0x41;record.bytes[2]=0x42;
+    expect(nativeActorIndexedByte1e(record,2)).toBe(0x41);
+    expect(nativeActorIndexedByte00(record,2)).toBe(0x42);
+    expect(nativeSceneGlobalPointer()).toBe(0x004b0758);
+  });
+
+  it('preserves UI direct accessors and fixed class names',()=>{
+    const record={bytes:new Uint8Array(0x200),base:0x1000};
+    record.bytes.set([4,0,0,0],0x108);
+    record.bytes.set([6,0,0,0],0x10c);
+    expect(nativeBattleAtOrAboveTwoThirds(record)).toBe(true);
+    record.bytes.set([3,0,0,0],0x108);
+    expect(nativeBattleAtOrAboveTwoThirds(record)).toBe(false);
+    expect(nativeGridCellOffset(14)).toBe(0x12d);
+
+    record.bytes.set([0x00,0x11,0,0],0);
+    record.bytes.set([0x11,0x22,0x33,0x44],0x100+2*4);
+    expect(nativePointerArrayDword(record,2)).toBe(0x44332211);
+    expect(nativeWindowPointer508(0x1000)).toBe(0x1508);
+    expect(nativeWindowPointer50c(0x1000)).toBe(0x150c);
+    expect(nativeSubclassWindowClassName()).toBe('SUBCLASS_WND');
+    expect(nativeHeaderControlClassName()).toBe('HEADER_CTRL');
+    record.bytes[8+3]=0x51;record.bytes[0x18+3]=0x52;record.bytes[0x16]=1;
+    expect(nativeWindowIndexedByte08(record,0x103)).toBe(0x51);
+    expect(nativeWindowIndexedByte18(record,0x103)).toBe(0x52);
+    expect(nativeSignedNonNegative(0)).toBe(true);
+    expect(nativeSignedNonNegative(-1)).toBe(false);
+    expect(nativeActorByte16NonZero(record)).toBe(true);
+    expect(nativeGdrvControlClassName()).toBe('GDRV_CTRL');
+    expect(nativeToolbarClassName()).toBe('TOOLBAR');
   });
 });

@@ -19,7 +19,13 @@ import {
   nativeRecordPointer44,nativeRecordPointer46,nativeWordAt09,
   nativePixelRowOffset,nativeRecordPointerIndex,nativePointerPositiveValue,
   nativeSetBoundedEffectState,nativeItemGridAttribute,nativeItemTypeNotThree,
-  nativeItemTypeLessTwo
+  nativeItemTypeLessTwo,nativeConstantZero4758a0,nativeConstantZero47f96c,
+  nativeNoop47c29f,nativeNoop47c5a9,nativeNoop47f96b,
+  nativeThunk195a0,nativeThunk2b0a0,nativeThunk2b2e9,nativeThunk2b4d0,
+  nativeThunk2c450,nativeThunk327e0,nativeThunk449ac0,nativeThunk4fa10,
+  nativeThunk55fd0,nativeThunk5f880,nativeThunk5f8bf,nativeThunk7c50e,
+  nativeThunk7c638,nativeThunk2b07f,nativeThunk2b2c8,nativeThunk33340,
+  nativeThunk35150,nativeThunk35169,nativeThunk449acf
 } from '../../src/native/functions/miscNativeFunctions';
 
 describe('miscellaneous native functions',()=>{
@@ -32,6 +38,8 @@ describe('miscellaneous native functions',()=>{
     expect(nativeConstantOne4108fb()).toBe(1);
     expect(nativeConstantZero()).toBe(0);
     expect(nativeConstantZero42a4e7()).toBe(0);
+    expect(nativeConstantZero4758a0()).toBe(0);
+    expect(nativeConstantZero47f96c()).toBe(0);
     expect(nativeIdentity45f710('native')).toBe('native');
     expect(nativePointerIsNull(0)).toBe(true);
     expect(nativePointerIsNull(1)).toBe(false);
@@ -45,6 +53,20 @@ describe('miscellaneous native functions',()=>{
     expect(nativeDwordBitTest(0x80,0x80)).toBe(true);
     expect(nativePointerSecondDword(0,123)).toBe(0);
     expect(nativePointerSecondDword(1,123)).toBe(123);
+  });
+
+  it('preserves proven no-op thunks',()=>{
+    expect(nativeNoop47c29f()).toBeUndefined();
+    expect(nativeNoop47c5a9()).toBeUndefined();
+    expect(nativeNoop47f96b()).toBeUndefined();
+    const thunks=[
+      nativeThunk195a0,nativeThunk2b0a0,nativeThunk2b2e9,nativeThunk2b4d0,
+      nativeThunk2c450,nativeThunk327e0,nativeThunk449ac0,nativeThunk4fa10,
+      nativeThunk55fd0,nativeThunk5f880,nativeThunk5f8bf,nativeThunk7c50e,
+      nativeThunk7c638,nativeThunk2b07f,nativeThunk2b2c8,nativeThunk33340,
+      nativeThunk35150,nativeThunk35169,nativeThunk449acf
+    ];
+    for(const thunk of thunks)expect(thunk()).toBeUndefined();
   });
 
   it('preserves indexed byte accessors and writers',()=>{
