@@ -219,6 +219,16 @@ function writeAttackU32(context:NativeAttackContext,offset:number,value:number){
   for(let index=0;index<4;index++)context.bytes[offset+index]=value>>>(index*8);
 }
 
+function readAttackU32(context:NativeAttackContext,offset:number):number{
+  requireAttackBytes(context,offset,4);
+  return (
+    context.bytes[offset]|
+    (context.bytes[offset+1]<<8)|
+    (context.bytes[offset+2]<<16)|
+    (context.bytes[offset+3]<<24)
+  )>>>0;
+}
+
 export interface NativeAttackInitializeHost {
   unitIdForSlot(slot:number):number;
   classByteForUnit(unitId:number):number;
@@ -361,6 +371,123 @@ export const nativeRunAttackTail=defineNativeFunction(
     host.runtimeCounter=((host.runtimeCounter|0)+1)&0xff;
     host.call('435829',defenderSlot,context.bytes[0]);
     host.runAttack(context,defenderSlot,context.bytes[0]);
+  }
+);
+
+export interface NativeAttackResultHost {
+  runtimeCounter:number;
+  chance(percent:number):boolean;
+  call(address:string,...args:number[]):number;
+}
+
+/** Original 0x405E03 per-target damage and experience generation. */
+export const nativeGenerateAttackResults=defineNativeFunction(
+  {
+    address:'0x00405E03',
+    name:'FUN_00405e03',
+    evidence:'docs/native-main/pseudocode/00405e03.c'
+  },
+  (context:NativeAttackContext,host:NativeAttackResultHost):void=>{
+    requireAttackBytes(context,0,0x60d);
+    context.bytes.fill(0,0x84,0x84+0x74);
+    context.bytes.fill(0,0x254,0x254+0x74);
+    for(let index=0;index<0x74;index++){
+      const slot=context.bytes[0x10+index];
+      if(slot===0xff)return;
+      writeAttackU8(context,1,slot);
+      const unitId=host.call('45f670',slot)&0xffff;
+      let damage=host.call(
+        '43bc4b',slot,unitId,1,(host.runtimeCounter|0)!==0?1:0
+      )>>>0;
+      if(index===0&&host.call('472c90',slot)!==0){
+        if(host.chance(host.call('405d69')&0xff)){
+          if(host.call('407a09',unitId,0,0x39)===0)damage=Math.floor(damage*3/2)>>>0;
+          else damage=0;
+          writeAttackU32(context,0x84,damage);
+          writeAttackU32(context,0x604,1);
+        }
+      }
+      let markerState=0;
+      if(context.bytes[0x608]!==0){
+        markerState=context.bytes[0x608];
+        if(host.call('407a09',unitId,markerState,0x3a)!==0)damage=0;
+      }
+      if(host.call('407a09',unitId,markerState,0x3c)===0){
+        const currentHp=host.call('472c90',slot)>>>0;
+        if(currentHp<damage)damage=currentHp;
+        writeAttackU32(context,0x84+index*4,damage);
+      }else{
+        const currentMp=host.call('472840',slot)>>>0;
+        if(currentMp===0){
+          const currentHp=host.call('472c90',slot)>>>0;
+          if(currentHp<damage)damage=currentHp;
+          writeAttackU32(context,0x84+index*4,damage);
+        }else{
+          const mpDamage=Math.min(currentMp,damage);
+          writeAttackU32(context,0x254+index*4,mpDamage);
+          writeAttackU32(context,0x84+index*4,0);
+        }
+      }
+      const unitAward=host.call('40379b',index)>>>0;
+      writeAttackU32(context,0x428,Math.max(readAttackU32(context,0x428),unitAward));
+      const weaponAward=host.call('40397d',index)>>>0;
+      writeAttackU32(context,0x42c,Math.max(readAttackU32(context,0x42c),weaponAward));
+      writeAttackU32(context,0x430+index*4,host.call('403a85',index)>>>0);
+    }
+  }
+);
+
+/** Original 0x405889 damage, status and experience writeback. */
+export const nativeWritebackAttackResults=defineNativeFunction(
+  {
+    address:'0x00405889',
+    name:'FUN_00405889',
+    evidence:'docs/native-main/pseudocode/00405889.c'
+  },
+  (context:NativeAttackContext,host:NativeAttackResultHost):void=>{
+    requireAttackBytes(context,0,0x614);
+    const friendlyMode=context.bytes[0x424];
+    for(let index=0;index<0x74;index++){
+      const slot=context.bytes[0x10+index];
+      if(slot===0xff)return;
+      writeAttackU8(context,1,slot);
+      const hpDamage=readAttackU32(context,0x84+index*4);
+      const mpDamage=readAttackU32(context,0x254+index*4);
+      if(hpDamage!==0||mpDamage!==0){
+        if(host.call('407a09',slot,0,0x23)!==0)host.call('4066c0',slot,8);
+        if((host.call('406610',slot)&0xff)===0x32&&host.chance(0x3c)){
+          host.call('4066c0',slot,8);
+        }
+        if(host.call('407a09',slot,0,0x24)!==0)host.call('4066c0',slot,0x10);
+        if((host.call('406610',slot)&0xff)===0x31&&host.chance(0x3c)){
+          host.call('4066c0',slot,0x10);
+        }
+        if(host.call('407a09',slot,0,0x25)!==0)host.call('4066c0',slot,2);
+        if((host.call('406610',slot)&0xff)===0x2a&&host.chance(0x3c)){
+          host.call('4066c0',slot,2);
+        }
+        if(host.call('407a09',slot,0,0x26)!==0)host.call('4066c0',slot,4);
+      }
+      const extraAward=readAttackU32(context,0x430+index*4);
+      host.call(
+        '450984',slot,context.bytes[0],hpDamage,mpDamage,0,0,extraAward,
+        (friendlyMode?1:0)
+      );
+      const currentHp=host.call('472c90',slot)>>>0;
+      host.call('43f6cd',slot,context.bytes[0],(currentHp-hpDamage)>>>0);
+      const currentMp=host.call('472840',slot)>>>0;
+      host.call('43f70e',slot,context.bytes[0],(currentMp-mpDamage)>>>0);
+      host.call('4082d6',slot,1,extraAward);
+      if(hpDamage>0&&host.call('472c90',slot)!==0
+        &&host.call('407a09',slot,0,0x3e)!==0){
+        if(host.call('43ff54',slot)===0){
+          host.call('41dc43',0x57,slot,0,1);
+        }else if(host.call('40db3e',0x4b0770,0x57)!==0){
+          host.call('41dc43',0x57,slot,0,0);
+        }
+      }
+      host.call('406690',slot,0x20);
+    }
   }
 );
 

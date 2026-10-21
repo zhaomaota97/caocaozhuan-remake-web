@@ -1,7 +1,9 @@
 import {describe,expect,it} from 'vitest';
 import {
-  nativeDecideAttackRepeat,nativeInitializeAttackContext,
-  nativePresentAttackResults,nativePresentOrdinaryStrike,nativeRunAttackTail
+  nativeDecideAttackRepeat,nativeGenerateAttackResults,
+  nativeInitializeAttackContext,
+  nativePresentAttackResults,nativePresentOrdinaryStrike,nativeRunAttackTail,
+  nativeWritebackAttackResults
 } from '../../src/native/functions/combat';
 
 describe('native ordinary attack stages',()=>{
@@ -119,5 +121,65 @@ describe('native ordinary attack stages',()=>{
     nativeRunAttackTail(context,host);
     expect(host.runtimeCounter).toBe(0);
     expect(events).toEqual([]);
+  });
+
+  it('generates per-target damage and native award maxima',()=>{
+    const context={bytes:new Uint8Array(0x614)};
+    context.bytes[0]=2;context.bytes[0x10]=7;context.bytes[0x11]=0xff;
+    const calls:string[]=[];
+    nativeGenerateAttackResults(context,{
+      runtimeCounter:0,
+      chance:percent=>percent===50,
+      call:(address,...args)=>{
+        calls.push(`${address}:${args.join(',')}`);
+        if(address==='45f670')return 107;
+        if(address==='43bc4b')return 20;
+        if(address==='472c90')return 100;
+        if(address==='405d69')return 50;
+        if(address==='40379b')return 5;
+        if(address==='40397d')return 3;
+        if(address==='403a85')return 2;
+        return 0;
+      }
+    });
+    const view=new DataView(context.bytes.buffer);
+    expect(view.getUint32(0x84,true)).toBe(30);
+    expect(view.getUint32(0x428,true)).toBe(5);
+    expect(view.getUint32(0x42c,true)).toBe(3);
+    expect(view.getUint32(0x430,true)).toBe(2);
+    expect(view.getUint32(0x604,true)).toBe(1);
+    expect(calls).toContain('407a09:107,0,57');
+  });
+
+  it('writes damage, status masks and experience in native order',()=>{
+    const context={bytes:new Uint8Array(0x614)};
+    context.bytes[0]=2;context.bytes[1]=7;context.bytes[0x10]=7;context.bytes[0x11]=0xff;
+    context.bytes[0x424]=1;
+    const view=new DataView(context.bytes.buffer);
+    view.setUint32(0x84,12,true);view.setUint32(0x254,5,true);
+    view.setUint32(0x430,2,true);
+    const calls:string[]=[];
+    nativeWritebackAttackResults(context,{
+      runtimeCounter:0,
+      chance:()=>true,
+      call:(address,...args)=>{
+        calls.push(`${address}:${args.join(',')}`);
+        if(address==='472c90')return 100;
+        if(address==='472840')return 20;
+        if(address==='406610')return 0x32;
+        if(address==='407a09')return args[2]===0x23||args[2]===0x26?1:0;
+        if(address==='43ff54')return 0;
+        return 0;
+      }
+    });
+    expect(calls.slice(0,12)).toEqual([
+      '407a09:7,0,35','4066c0:7,8','406610:7','4066c0:7,8',
+      '407a09:7,0,36','406610:7','407a09:7,0,37','406610:7',
+      '407a09:7,0,38','4066c0:7,4','450984:7,2,12,5,0,0,2,1',
+      '472c90:7'
+    ]);
+    expect(calls).toContain('43f6cd:7,2,88');
+    expect(calls).toContain('43f70e:7,2,15');
+    expect(calls).toContain('406690:7,32');
   });
 });
