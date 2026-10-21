@@ -4,6 +4,7 @@ import {
   NATIVE_CHARACTER_RECORD_BASE,NATIVE_CHARACTER_RECORD_STRIDE,
   NATIVE_EFFECT_CONTROLLER_STATE_SIZE,
   nativeDispatchEffectController,nativeExecuteChargingEffect,
+  nativeExecuteChanceTargetEffect,
   nativeExecuteMultiTargetEffect,
   nativeExecuteSingleTargetEffect,nativeFilterEffectTargets,
   nativeInitializeEffectController,type NativeEffectControllerDependencies
@@ -380,6 +381,72 @@ describe('native strategy controller ports',()=>{
     expect([dword(state,0x2d8),dword(state,0x2dc)]).toEqual([20,24]);
     expect([state[0x255],state[0x256]]).toEqual([0x80,0x80]);
     expect([dword(state,0x84)|0,dword(state,0x88)|0]).toEqual([-25,-30]);
+    expect([...state.slice(0x4ac,0x4b0)]).toEqual([1,0,0,0]);
+  });
+
+  function chanceTargetInput(){
+    const setup=multiTargetInput();
+    const input=fixture(0x39,1);
+    input.battleRecords=setup.input.battleRecords;
+    nativeInitializeEffectController(input);
+    input.state[0x254]=0xb8;
+    input.state[0x255]=0xff;
+    input.state[0x256]=0xff;
+    return {...setup,input};
+  }
+
+  it('stops 0x423960 before target generation when eligibility fails',()=>{
+    const setup=chanceTargetInput(),calls:string[]=[];
+    nativeExecuteChanceTargetEffect({
+      state:setup.input.state,actorRecord:setup.actorRecord,
+      battleRecords:setup.input.battleRecords,
+      characterRecords:setup.characterRecords,
+      effectDefinitions:setup.input.effectDefinitions,
+      classRecords:setup.classRecords,activeUnitId:8,
+      attributeSlots:setup.attributeSlots,attributeItems:setup.attributeItems,
+      targetEquipmentValue:setup.targetEquipmentValue,
+      dependencies:{
+        selectCurrentTarget:()=>{calls.push('select');return 1;},
+        targetEligible:()=>{calls.push('eligible');return 0;},
+        generateTargets:()=>{calls.push('generate');return [1,2];},
+        targetChance:()=>{calls.push('chance');return false;},
+        prepareEffectPresentation:()=>calls.push('prepare'),
+        executeEffectTargets:()=>calls.push('execute')
+      }
+    });
+    expect(calls).toEqual(['select','eligible']);
+  });
+
+  it('preserves the 0x423960 chance and score loop',()=>{
+    const setup=chanceTargetInput(),calls:string[]=[];
+    const state=setup.input.state;
+    nativeExecuteChanceTargetEffect({
+      state,actorRecord:setup.actorRecord,
+      battleRecords:setup.input.battleRecords,
+      characterRecords:setup.characterRecords,
+      effectDefinitions:setup.input.effectDefinitions,
+      classRecords:setup.classRecords,activeUnitId:8,
+      attributeSlots:setup.attributeSlots,attributeItems:setup.attributeItems,
+      targetEquipmentValue:(slot)=>{calls.push(`equip:${slot}`);return setup.targetEquipmentValue(slot);},
+      dependencies:{
+        selectCurrentTarget:()=>{calls.push('select');return 1;},
+        targetEligible:()=>{calls.push('eligible');return 1;},
+        generateTargets:()=>{calls.push('generate');return [1,2];},
+        targetChance:(_slot,_effect,target)=>{
+          calls.push(`chance:${target}`);
+          return target===1;
+        },
+        prepareEffectPresentation:()=>calls.push('prepare'),
+        executeEffectTargets:()=>calls.push('execute')
+      }
+    });
+    expect(calls).toEqual([
+      'select','eligible','generate','chance:1','equip:1','chance:2','equip:2',
+      'prepare','execute'
+    ]);
+    expect([dword(state,0x2d0),dword(state,0x2d4)]).toEqual([10,3]);
+    expect([dword(state,0x2d8),dword(state,0x2dc)]).toEqual([0,0]);
+    expect([state[0x255],state[0x256]]).toEqual([0xb8,0]);
     expect([...state.slice(0x4ac,0x4b0)]).toEqual([1,0,0,0]);
   });
 });
