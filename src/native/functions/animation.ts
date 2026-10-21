@@ -1,5 +1,6 @@
 import {defineNativeFunction} from '../registry';
 import {nativeBattlePresentationGroup} from './strategyScoring';
+import {nativeAiTwoHandedWeaponGroup,nativeAiWeaponPathGroup} from './ai';
 
 export const NATIVE_ANIMATION_CONFIG_BASE=0x004b3d08;
 export const NATIVE_ATTACK_POSE_FRAMES=[7,8,6,8] as const;
@@ -132,3 +133,36 @@ export const nativeActorRenderOverlay=defineNativeFunction(
 /** Native idle controller 0x455CB2 waits eight 50ms ticks between phases. */
 export const NATIVE_IDLE_WAIT_TICKS=8;
 export const NATIVE_IDLE_WAIT_MS=NATIVE_IDLE_WAIT_TICKS*50;
+
+export interface NativeAttackSoundInput {
+  step:number;
+  attackerClassId:number;
+  targetHp:number;
+  hpDamage:number;
+  mpDamage:number;
+  resultFlag:number;
+}
+
+/**
+ * Sound branches from original 0x4044E9. Rendering, buffer composition and
+ * timer waits are host sinks; step numbers and selector order are native.
+ */
+export const nativeAttackSoundEvent=defineNativeFunction(
+  {
+    address:'0x004044E9',name:'FUN_004044e9',status:'partial',
+    evidence:'docs/native-main/pseudocode/004044e9.c'
+  },
+  (input:NativeAttackSoundInput):number|undefined=>{
+    if(input.step===2){
+      if(nativeAiWeaponPathGroup(input.attackerClassId))return 0x22;
+      return nativeAiTwoHandedWeaponGroup(input.attackerClassId)?0x25:0x20;
+    }
+    if(input.step===8)return input.resultFlag!==0?0x21:undefined;
+    if(input.step!==13)return undefined;
+    if(input.targetHp===0)return 7;
+    if(input.hpDamage===0&&input.mpDamage===0){
+      return 0x1e+(input.resultFlag!==0?1:0);
+    }
+    return 0x23+(input.resultFlag!==0?1:0);
+  }
+);

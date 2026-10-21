@@ -1,7 +1,8 @@
 import {describe,expect,it} from 'vitest';
 import {
   NATIVE_ATTACK_POSE_FRAMES,NATIVE_IDLE_WAIT_MS,NATIVE_IDLE_WAIT_TICKS,
-  nativeActorIdleFrame,nativeActorInjured,nativeActorRenderOverlay,nativeUnitSpecialIndex
+  nativeActorIdleFrame,nativeActorInjured,nativeActorRenderOverlay,
+  nativeAttackSoundEvent,nativeUnitSpecialIndex
 } from '../../src/native/functions/animation';
 
 describe('native actor animation selectors',()=>{
@@ -46,6 +47,19 @@ describe('native actor animation selectors',()=>{
     expect(nativeUnitSpecialIndex(0,1)).toBe(16);
     expect(nativeUnitSpecialIndex(0,3)).toBe(17);
     expect(nativeUnitSpecialIndex(46,0)).toBe(107);
+  });
+
+  it('selects 0x4044E9 attack sounds by native phase',()=>{
+    expect(nativeAttackSoundEvent({step:2,attackerClassId:0,targetHp:10,
+      hpDamage:4,mpDamage:0,resultFlag:0})).toBe(0x22);
+    expect(nativeAttackSoundEvent({step:8,attackerClassId:0,targetHp:10,
+      hpDamage:4,mpDamage:0,resultFlag:1})).toBe(0x21);
+    expect(nativeAttackSoundEvent({step:13,attackerClassId:0,targetHp:0,
+      hpDamage:10,mpDamage:0,resultFlag:0})).toBe(7);
+    expect(nativeAttackSoundEvent({step:13,attackerClassId:0,targetHp:10,
+      hpDamage:0,mpDamage:0,resultFlag:1})).toBe(0x1f);
+    expect(nativeAttackSoundEvent({step:13,attackerClassId:0,targetHp:10,
+      hpDamage:4,mpDamage:0,resultFlag:1})).toBe(0x24);
   });
 
   it('preserves 0x43EB1F acted-darkening and status-icon selection',()=>{

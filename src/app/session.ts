@@ -2541,17 +2541,23 @@ export class S00Session {
       await this.renderer.followActor(
         attacker.x,attacker.y,defender.x,defender.y
       );
-      this.sound.playWrapper(16);
       const hpDamage=(
         context.bytes[0x428]|(context.bytes[0x429]<<8)|
         (context.bytes[0x42a]<<16)|(context.bytes[0x42b]<<24)
       )>>>0;
-      await this.renderer.playAttack(attacker,direction,defender,hpDamage);
-      this.writebackNativeAttack(context,attacker,defender);
       const mpDamage=(
         context.bytes[0x254]|(context.bytes[0x255]<<8)|
         (context.bytes[0x256]<<16)|(context.bytes[0x257]<<24)
       )>>>0;
+      const resultFlag=(
+        context.bytes[0x604]|(context.bytes[0x605]<<8)|
+        (context.bytes[0x606]<<16)|(context.bytes[0x607]<<24)
+      )>>>0;
+      await this.renderer.playAttack(
+        attacker,direction,defender,hpDamage,mpDamage,resultFlag,
+        id=>this.sound.playWrapper(id)
+      );
+      this.writebackNativeAttack(context,attacker,defender);
       await this.renderer.showDamageText(defender,hpDamage,mpDamage);
       const repeat=nativeDecideAttackRepeat(context,{
         runtimeMode:0,

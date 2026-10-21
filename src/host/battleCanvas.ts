@@ -4,7 +4,8 @@ import {
 } from '../native/functions/movement';
 import {
   NATIVE_ANIMATION_CONFIG_BASE,NATIVE_ATTACK_POSE_FRAMES,NATIVE_IDLE_WAIT_MS,
-  nativeActorIdleFrame,nativeActorRenderOverlay,nativeUnitSpecialIndex
+  nativeActorIdleFrame,nativeActorRenderOverlay,nativeAttackSoundEvent,
+  nativeUnitSpecialIndex
 } from '../native/functions/animation';
 import {nativeDeadline} from '../native/functions/clock';
 import {
@@ -223,7 +224,10 @@ export class BattleCanvas {
     unit:S00UnitView,
     direction:number,
     defender?:S00UnitView,
-    damage=0
+    hpDamage=0,
+    mpDamage=0,
+    resultFlag=0,
+    onSound?:(id:number)=>void
   ){
     let movement=this.unitImage(unit);
     if(!movement){
@@ -257,6 +261,11 @@ export class BattleCanvas {
       this.hiddenUnits.add(unit);
       for(let step=0;step<27;step++){
         if(step===0||step===8)nativeIncrementActorByte05(this.configRecord());
+        const sound=nativeAttackSoundEvent({
+          step,attackerClassId:unit.classId,targetHp:defender?.hp??0,
+          hpDamage,mpDamage,resultFlag
+        });
+        if(sound!==undefined)onSound?.(sound);
         if(defender&&step>=13)this.hiddenUnits.add(defender);
         if(step>=25)this.hiddenUnits.delete(unit);
         this.draw();
@@ -267,7 +276,7 @@ export class BattleCanvas {
           TILE,TILE,this.mirrorsFrame(unit,attackFrame)
         );
         if(special&&defender&&step>=13){
-          const specialFrame=damage>0?3:([1,2,0,2][defenderDirection]??2);
+          const specialFrame=hpDamage>0||mpDamage>0?3:([1,2,0,2][defenderDirection]??2);
           this.drawFrame(
             special,specialFrame*TILE,0,TILE,TILE,
             defender.x*TILE-this.cameraX+hitOffset[0],
