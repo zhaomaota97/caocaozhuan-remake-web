@@ -3,7 +3,7 @@ import {
   NATIVE_BATTLE_RECORD_BASE,NATIVE_BATTLE_RECORD_STRIDE,
   NATIVE_CHARACTER_RECORD_BASE,NATIVE_CHARACTER_RECORD_STRIDE,
   NATIVE_EFFECT_CONTROLLER_STATE_SIZE,
-  nativeDispatchEffectController,nativeFilterEffectTargets,
+  nativeDispatchEffectController,nativeExecuteSingleTargetEffect,nativeFilterEffectTargets,
   nativeInitializeEffectController,type NativeEffectControllerDependencies
 } from '../../src/native/functions/strategyController';
 
@@ -165,5 +165,55 @@ describe('native strategy controller ports',()=>{
       expect([calls[0],input.state[0x254]],`effect ${effectId}`)
         .toEqual([`${address}:${argument}`,mask]);
     }
+  });
+
+  it('stops 0x423CC0 before presentation when target eligibility fails',()=>{
+    const input=fixture(0x3d,2);
+    nativeInitializeEffectController(input);
+    const state=input.state;
+    state[0x0c]=7;
+    state[0x0d]=8;
+    const calls:string[]=[];
+    nativeExecuteSingleTargetEffect(state,{
+      clearTargetCursor:()=>calls.push('clear'),
+      targetEligible:(...args)=>{
+        calls.push(`eligible:${args.join(',')}`);
+        return 0;
+      },
+      prepareEffectPresentation:()=>calls.push('prepare'),
+      executeEffectTargets:()=>calls.push('execute'),
+      scoreEffectTarget:()=>{calls.push('scoreTarget');return 1;},
+      scoreEffectAmbush:()=>{calls.push('scoreAmbush');return 2;}
+    });
+    expect([state[0x0c],state[0x0d]]).toEqual([2,2]);
+    expect(calls).toEqual(['clear','eligible:61,2,2,1']);
+  });
+
+  it('preserves the 0x423CC0 success call order and state writes',()=>{
+    const input=fixture(0x3f,3);
+    nativeInitializeEffectController(input);
+    const state=input.state;
+    state[0x0c]=6;
+    state[0x0d]=7;
+    state[0x254]=0xaf;
+    state[0x255]=0;
+    const calls:string[]=[];
+    nativeExecuteSingleTargetEffect(state,{
+      clearTargetCursor:()=>calls.push('clear'),
+      targetEligible:(...args)=>{
+        calls.push(`eligible:${args.join(',')}`);
+        return 1;
+      },
+      prepareEffectPresentation:()=>calls.push('prepare'),
+      executeEffectTargets:()=>calls.push('execute'),
+      scoreEffectTarget:()=>{calls.push('scoreTarget');return 0x1234;},
+      scoreEffectAmbush:()=>{calls.push('scoreAmbush');return 0x5678;}
+    });
+    expect(calls).toEqual([
+      'clear','eligible:63,3,3,1','prepare','execute','scoreTarget','scoreAmbush'
+    ]);
+    expect([state[0x0c],state[0x0d],state[0x255]]).toEqual([3,3,0xaf]);
+    expect([dword(state,0x2d0),dword(state,0x2d4)]).toEqual([0x1234,0x5678]);
+    expect([...state.slice(0x4ac,0x4b0)]).toEqual([1,0,0,0]);
   });
 });

@@ -10,6 +10,8 @@
 - `0x425627` preserves the native initialization and availability calls, the
   dispatch-code table, every switch mask and the order of controller, clip
   commit and result-writeback calls.
+- `0x423CC0` preserves the single-target current-target selection, eligibility
+  gate, presentation/execution order, score writes and success flags.
 
 Machine-code inspection of `0x4256BB..0x4256C9` confirms that the value
 returned by `0x4217FF` is stored at state `+0x4B0`; this is not a decompiler
@@ -20,10 +22,13 @@ artifact.
 - `0x425349` still receives its candidate list from the browser adapter that
   represents `0x43652E`. The list producer remains independently tested and is
   not replaced by scene-level targeting.
-- `0x425627` still requires explicit implementations for the thirteen effect
+- `0x425627` still requires explicit implementations for twelve of the thirteen effect
   entry controllers: `0x42313E`, `0x42335B`, `0x423549`, `0x42378D`,
-  `0x423960`, `0x423B2F`, `0x423CC0`, `0x423D6C`, `0x423EDC`, `0x42423A`,
+  `0x423960`, `0x423B2F`, `0x423D6C`, `0x423EDC`, `0x42423A`,
   `0x424513`, `0x424810` and `0x424E9E`.
+- `0x423CC0` still requires native implementations for its direct call
+  boundaries: `0x45461C`, `0x420422`, `0x4214BF`, `0x4224A8`, `0x420EFB` and
+  `0x42128B`.
 - The UI clip request selector `0x4217FF`, request commit `0x40269B` and
   resource writeback call `0x422F0D` are explicit adapters. The existing
   native resource matrix covers part of `0x422F0D`, but it does not make the

@@ -199,6 +199,49 @@ export interface NativeEffectControllerDispatchInput extends NativeEffectControl
   dependencies:NativeEffectControllerDependencies;
 }
 
+export interface NativeSingleTargetEffectControllerDependencies {
+  clearTargetCursor():void;
+  targetEligible(
+    effectId:number,targetSlot:number,currentTarget:number,availability:number
+  ):number;
+  prepareEffectPresentation(state:Uint8Array):void;
+  executeEffectTargets(state:Uint8Array):void;
+  scoreEffectTarget(state:Uint8Array,targetIndex:number):number;
+  scoreEffectAmbush(state:Uint8Array):number;
+}
+
+/**
+ * Original 0x423CC0 single-target controller used by effect IDs 0x3D and
+ * 0x3F. Direct native calls remain explicit dependency boundaries.
+ */
+export const nativeExecuteSingleTargetEffect=defineNativeFunction(
+  {
+    address:'0x00423CC0',
+    name:'FUN_00423cc0',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/00423cc0.c'
+  },
+  (state:Uint8Array,deps:NativeSingleTargetEffectControllerDependencies):void=>{
+    assertState(state);
+    state[0x0d]=state[1];
+    state[0x0c]=state[0x0d];
+    deps.clearTargetCursor();
+    const eligible=deps.targetEligible(
+      state[0],state[1],state[0x0c],readU32(state,0x4a8)
+    );
+    if(eligible===0)return;
+    state[0x255]=state[0x254];
+    deps.prepareEffectPresentation(state);
+    deps.executeEffectTargets(state);
+    writeU32(state,0x2d0,deps.scoreEffectTarget(state,0));
+    writeU32(state,0x2d4,deps.scoreEffectAmbush(state));
+    state[0x4ac]=1;
+    state[0x4ad]=0;
+    state[0x4ae]=0;
+    state[0x4af]=0;
+  }
+);
+
 const EFFECT_DISPATCH_CODES=new Map<number,number>(
   effectRuntime.map(row=>[row.effectId,row.dispatchCode&255])
 );
