@@ -29,6 +29,7 @@ import './functions/sound';
 import './functions/strategyController';
 import './functions/strategyPresentation';
 import './functions/strategyScoring';
+import './functions/strategySelection';
 import './functions/strategyStatus';
 import './functions/terrain';
 import './functions/thunks';
