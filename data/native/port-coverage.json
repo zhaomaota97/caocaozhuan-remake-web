@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 862,
+  "portedCount": 864,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -2631,6 +2631,16 @@
       "address": "0x0042c479",
       "file": "src/native/functions/clock.ts",
       "name": "FUN_0042c479"
+    },
+    {
+      "address": "0x0042c4ac",
+      "file": "src/native/functions/clock.ts",
+      "name": "FUN_0042c4ac"
+    },
+    {
+      "address": "0x0042c4bb",
+      "file": "src/native/functions/clock.ts",
+      "name": "FUN_0042c4bb"
     },
     {
       "address": "0x0042c4cb",

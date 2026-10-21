@@ -8,6 +8,33 @@ export const nativeTick=defineNativeFunction(
   (nowMs:number)=>Math.floor(nowMs/NATIVE_TICK_MS)
 );
 
+export interface NativeElapsedTimer {
+  startTick:number;
+}
+
+/** Original 0x42C4AC elapsed-timer start write. */
+export const nativeStartElapsedTimer=defineNativeFunction(
+  {
+    address:'0x0042C4AC',
+    name:'FUN_0042c4ac',
+    evidence:'docs/native-main/pseudocode/0042c4ac.c'
+  },
+  (timer:NativeElapsedTimer,nowMs:number):void=>{
+    timer.startTick=nativeTick(nowMs)>>>0;
+  }
+);
+
+/** Original 0x42C4BB elapsed native ticks. */
+export const nativeElapsedTicks=defineNativeFunction(
+  {
+    address:'0x0042C4BB',
+    name:'FUN_0042c4bb',
+    evidence:'docs/native-main/pseudocode/0042c4bb.c'
+  },
+  (timer:NativeElapsedTimer,nowMs:number):number=>
+    (nativeTick(nowMs)-(timer.startTick>>>0))|0
+);
+
 export interface NativeTimer {value:number;}
 
 /** Original 0x42C45F: timer deadline is current native tick plus requested steps. */
