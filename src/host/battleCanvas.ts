@@ -15,7 +15,8 @@ import {
 } from '../native/functions/recordFields';
 import {nativeSetRecordByte0dBits} from '../native/functions/recordLeaves';
 import {
-  nativeBuildPaletteLookup,nativeDarkenedColorPixel,nativeStatusColorPixel
+  nativeBuildPaletteLookup,nativeDarkenedColorPixel,nativeFlashColorPixel,
+  nativeStatusColorPixel
 } from '../native/functions/palette';
 import {
   nativeCameraFollowActor,nativeCenterCameraOnTile
@@ -65,11 +66,20 @@ function loadImage(src:string):Promise<HTMLImageElement>{
   });
 }
 
+async function loadBytes(src:string):Promise<Uint8Array|undefined>{
+  const response=await fetch(src);
+  return response.ok?new Uint8Array(await response.arrayBuffer()):undefined;
+}
+
 export class BattleCanvas {
   private readonly context:CanvasRenderingContext2D;
   private map?:HTMLImageElement;
   private readonly unitImages=new Map<number,HTMLImageElement>();
   private readonly attackImages=new Map<number,HTMLImageElement>();
+  private readonly rawAttackImages=new Map<number,Uint8Array>();
+  private readonly rawSpecialImages=new Map<number,Uint8Array>();
+  private readonly attackFlashImages=new Map<string,HTMLCanvasElement>();
+  private readonly specialFlashImages=new Map<string,HTMLCanvasElement>();
   private readonly actedUnitImages=new Map<number,HTMLImageElement>();
   private readonly statusIconImages=new Map<number,HTMLImageElement>();
   private readonly rawMovementImages=new Map<number,Uint8Array>();
@@ -256,7 +266,15 @@ export class BattleCanvas {
       );
       this.attackImages.set(attackBank.resourceIndex,attack);
     }
+    let rawAttack=this.rawAttackImages.get(attackBank.resourceIndex);
+    if(!rawAttack){
+      rawAttack=await loadBytes(
+        `/assets/native-extracted/Unit_atk/resource_${String(attackBank.resourceIndex).padStart(4,'0')}.bin`
+      );
+      if(rawAttack)this.rawAttackImages.set(attackBank.resourceIndex,rawAttack);
+    }
     let special:HTMLImageElement|undefined;
+    let rawSpecial:Uint8Array|undefined;
     if(defender){
       const specialIndex=nativeUnitSpecialIndex(
         defender.classId,this.unitRecord(defender).bytes[5]??0
@@ -267,6 +285,13 @@ export class BattleCanvas {
           `/assets/animations/spc/spc-${String(specialIndex).padStart(3,'0')}.png`
         );
         this.specialImages.set(specialIndex,special);
+      }
+      rawSpecial=this.rawSpecialImages.get(specialIndex);
+      if(!rawSpecial){
+        rawSpecial=await loadBytes(
+          `/assets/native-extracted/Unit_spc/resource_${String(specialIndex).padStart(4,'0')}.bin`
+        );
+        if(rawSpecial)this.rawSpecialImages.set(specialIndex,rawSpecial);
       }
     }
     const attackFrame=NATIVE_ATTACK_POSE_FRAMES[direction&3]??0;
@@ -290,7 +315,18 @@ export class BattleCanvas {
         if(step>=25)this.hiddenUnits.delete(unit);
         this.draw();
         const attackFrame=step>=25?3:step>=13?2:step>=8?1:0;
-        this.drawFrame(
+        const flashStrength=step>=8&&step<13?[1,1,2,2,3][step-8]??1:0;
+        const attackFlash=flashStrength&&rawAttack
+          ?this.attackFlashImage(
+            attackBank.resourceIndex,rawAttack,attackBank.bank,attackFrame,flashStrength
+          ):undefined;
+        if(attackFlash)this.drawFrame(
+          attackFlash,0,0,ATTACK_TILE,ATTACK_TILE,
+          unit.x*TILE-this.cameraX-8,
+          TOP+unit.y*TILE-this.cameraY-8,
+          ATTACK_TILE,ATTACK_TILE,attackBank.mirrored
+        );
+        else this.drawFrame(
           attack,attackBank.bank*ATTACK_TILE,attackFrame*ATTACK_TILE,
           ATTACK_TILE,ATTACK_TILE,
           unit.x*TILE-this.cameraX-8,
@@ -305,7 +341,18 @@ export class BattleCanvas {
         );
         if(special&&defender&&step>=13){
           const specialFrame=hpDamage>0||mpDamage>0?3:([1,2,0,2][defenderDirection]??2);
-          this.drawFrame(
+          const specialIndex=nativeUnitSpecialIndex(
+            defender.classId,this.unitRecord(defender).bytes[5]??0
+          );
+          const specialFlash=(hpDamage>0||mpDamage>0)&&rawSpecial
+            ?this.specialFlashImage(specialIndex,rawSpecial,specialFrame,12):undefined;
+          if(specialFlash)this.drawFrame(
+            specialFlash,0,0,TILE,TILE,
+            defender.x*TILE-this.cameraX+hitOffset[0],
+            TOP+defender.y*TILE-this.cameraY+hitOffset[1],
+            TILE,TILE,this.mirrorsFrame(defender,specialFrame)
+          );
+          else this.drawFrame(
             special,specialFrame*TILE,0,TILE,TILE,
             defender.x*TILE-this.cameraX+hitOffset[0],
             TOP+defender.y*TILE-this.cameraY+hitOffset[1],
@@ -673,6 +720,54 @@ export class BattleCanvas {
     }
     context.putImageData(pixels,0,0);
     this.statusUnitImages.set(key,canvas);
+    return canvas;
+  }
+
+  private attackFlashImage(
+    resourceIndex:number,source:Uint8Array,bank:number,frame:number,strength:number
+  ):HTMLCanvasElement|undefined{
+    const key=`${resourceIndex}:${bank}:${frame}:${strength}`;
+    return this.indexedFlashImage(
+      this.attackFlashImages,key,source,(frame*3+bank)*ATTACK_TILE*ATTACK_TILE,
+      ATTACK_TILE,ATTACK_TILE,strength
+    );
+  }
+
+  private specialFlashImage(
+    resourceIndex:number,source:Uint8Array,frame:number,strength:number
+  ):HTMLCanvasElement|undefined{
+    const key=`${resourceIndex}:${frame}:${strength}`;
+    return this.indexedFlashImage(
+      this.specialFlashImages,key,source,frame*TILE*TILE,TILE,TILE,strength
+    );
+  }
+
+  private indexedFlashImage(
+    cache:Map<string,HTMLCanvasElement>,key:string,source:Uint8Array,offset:number,
+    width:number,height:number,strength:number
+  ):HTMLCanvasElement|undefined{
+    const palette=this.scenePalette,lookup=this.paletteLookup;
+    if(!palette||!lookup||offset+width*height>source.length)return undefined;
+    const cached=cache.get(key);
+    if(cached)return cached;
+    const canvas=document.createElement('canvas');
+    canvas.width=width;canvas.height=height;
+    const context=canvas.getContext('2d');
+    if(!context)return undefined;
+    const pixels=context.createImageData(width,height);
+    for(let pixel=0;pixel<width*height;pixel++){
+      const index=nativeFlashColorPixel(
+        source[offset+pixel]??0,strength,palette,lookup
+      );
+      if(index===0)continue;
+      const target=pixel*4;
+      pixels.data[target]=(palette[index*3+1]??0)*16;
+      pixels.data[target+1]=(palette[index*3+2]??0)*16;
+      pixels.data[target+2]=(palette[index*3]??0)*16;
+      pixels.data[target+3]=255;
+    }
+    context.putImageData(pixels,0,0);
+    cache.set(key,canvas);
     return canvas;
   }
 

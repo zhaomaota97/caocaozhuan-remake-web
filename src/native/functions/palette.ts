@@ -44,3 +44,19 @@ export const nativeDarkenedColorPixel=defineNativeFunction(
     return lookup[Math.max(0,palette[index*3]!-amount)*256+Math.max(0,palette[index*3+1]!-amount)*16+Math.max(0,palette[index*3+2]!-amount)]!;
   }
 );
+
+/** Original 0x4303C0 indexed palette flash; transparency is preserved. */
+export const nativeFlashColorPixel=defineNativeFunction(
+  {
+    address:'0x004303C0',name:'FUN_004303c0',
+    evidence:'docs/native-main/pseudocode/004303c0.c'
+  },
+  (index:number,strength:number,palette:ArrayLike<number>,lookup:ArrayLike<number>):number=>{
+    if(index===0)return 0;
+    const amount=strength&255;
+    const a=Math.min(15,(palette[index*3]??0)+amount);
+    const b=Math.min(15,(palette[index*3+1]??0)+amount);
+    const c=Math.min(15,(palette[index*3+2]??0)+amount);
+    return lookup[a*256+b*16+c]!;
+  }
+);

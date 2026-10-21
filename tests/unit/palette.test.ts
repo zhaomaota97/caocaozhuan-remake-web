@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import {
-  nativeBuildPaletteLookup,nativeDarkenedColorPixel,nativePaletteColorIndex,
+  nativeBuildPaletteLookup,nativeDarkenedColorPixel,nativeFlashColorPixel,nativePaletteColorIndex,
   nativeStatusColorPixel
 } from '../../src/native/functions/palette';
 
@@ -16,7 +16,9 @@ describe('native palette transforms',()=>{
   it('preserves transparency and native status/darken channel order',()=>{
     expect(nativeStatusColorPixel(0,palette,lookup)).toBe(0);
     expect(nativeDarkenedColorPixel(0,4,palette,lookup)).toBe(0);
+    expect(nativeFlashColorPixel(0,4,palette,lookup)).toBe(0);
     expect(nativeStatusColorPixel(50,palette,lookup)).not.toBe(50);
     expect(nativeDarkenedColorPixel(50,4,palette,lookup)).not.toBe(50);
+    expect(nativeFlashColorPixel(50,4,palette,lookup)).not.toBe(50);
   });
 });
