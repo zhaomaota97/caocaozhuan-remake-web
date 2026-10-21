@@ -31,9 +31,20 @@ export const nativeBuildPaletteLookup=defineNativeFunction(
 
 export const nativeStatusColorPixel=defineNativeFunction(
   {address:'0x0043053E',name:'FUN_0043053e',evidence:'docs/reverse-engineering/actor-status-color.md'},
-  (index:number,palette:ArrayLike<number>,lookup:ArrayLike<number>):number=>{
+  (
+    index:number,palette:ArrayLike<number>,lookup:ArrayLike<number>,
+    param4=8,param5=4,param6=4
+  ):number=>{
     if(index===0)return 0;
-    return lookup[Math.max(0,palette[index*3]!-6)*256+Math.max(0,palette[index*3+1]!-6)*16+Math.min(15,palette[index*3+2]!+2)]!;
+    const adjust=(value:number,parameter:number)=>{
+      const amount=parameter&255;
+      return amount<8?Math.max(0,value-(7-amount)*2)
+        :Math.min(15,value+(amount*2-14));
+    };
+    const a=adjust(palette[index*3]??0,param6);
+    const b=adjust(palette[index*3+1]??0,param4);
+    const c=adjust(palette[index*3+2]??0,param5);
+    return lookup[a*256+b*16+c]!;
   }
 );
 
