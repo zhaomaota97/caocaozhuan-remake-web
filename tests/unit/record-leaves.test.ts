@@ -12,7 +12,8 @@ import {
   nativeSetRecordDwords00_04,nativeCopyFiveDwordsIn,nativeCopyFiveDwordsOut,
   nativeInitializeStringValue,nativeReadRecordWords1e20,
   nativeCopyRecordWords1e20,nativePositionsEqual,nativeDirectionBit,
-  nativeFindIndexedByte
+  nativeFindIndexedByte,nativeSetTripleByte2f,nativeSetTripleByte30,
+  nativeSetRecordDwords00_04_08,nativeDecrementRecordByte78
 } from '../../src/native/functions/recordLeaves';
 
 function dword(record:{bytes:Uint8Array},offset:number):number{
@@ -126,5 +127,21 @@ describe('zero-callee native record leaves',()=>{
     expect(nativeFindIndexedByte(record,8)).toBe(1);
     expect(nativeFindIndexedByte(record,9)).toBe(2);
     expect(nativeFindIndexedByte(record,6)).toBe(0xff);
+  });
+
+  it('preserves triplet setters, three-dword writes and bounded decrement',()=>{
+    const record={bytes:new Uint8Array(0x80)};
+    nativeSetTripleByte2f(record,1,0x22);
+    nativeSetTripleByte30(record,1,0x33);
+    expect(record.bytes[0x32]).toBe(0x22);
+    expect(record.bytes[0x33]).toBe(0x33);
+    nativeSetRecordDwords00_04_08(record,1,2,3);
+    expect([dword(record,0),dword(record,4),dword(record,8)]).toEqual([1,2,3]);
+    record.bytes[0x78]=2;
+    nativeDecrementRecordByte78(record);
+    expect(record.bytes[0x78]).toBe(1);
+    nativeDecrementRecordByte78(record);
+    nativeDecrementRecordByte78(record);
+    expect(record.bytes[0x78]).toBe(0);
   });
 });

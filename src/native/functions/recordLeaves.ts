@@ -274,6 +274,39 @@ export const nativeFindIndexedByte=defineNativeFunction(
   }
 );
 
+/** Original 0x409620 write the second byte of an indexed triplet. */
+export const nativeSetTripleByte2f=defineNativeFunction(
+  {address:'0x00409620',name:'FUN_00409620',evidence:'docs/native-main/pseudocode/00409620.c'},
+  (record:NativeLeafRecord,index:number,value:number):void=>
+    write8(record,(index&255)*3+0x2f,value)
+);
+
+/** Original 0x409650 write the third byte of an indexed triplet. */
+export const nativeSetTripleByte30=defineNativeFunction(
+  {address:'0x00409650',name:'FUN_00409650',evidence:'docs/native-main/pseudocode/00409650.c'},
+  (record:NativeLeafRecord,index:number,value:number):void=>
+    write8(record,(index&255)*3+0x30,value)
+);
+
+/** Original 0x461448 write three dwords at +0/+4/+8. */
+export const nativeSetRecordDwords00_04_08=defineNativeFunction(
+  {address:'0x00461448',name:'FUN_00461448',evidence:'docs/native-main/pseudocode/00461448.c'},
+  (record:NativeLeafRecord,first:number,second:number,third:number):void=>{
+    write32(record,0,first);
+    write32(record,4,second);
+    write32(record,8,third);
+  }
+);
+
+/** Original 0x4735FE decrement a nonzero byte at +0x78. */
+export const nativeDecrementRecordByte78=defineNativeFunction(
+  {address:'0x004735FE',name:'FUN_004735fe',evidence:'docs/native-main/pseudocode/004735fe.c'},
+  (record:NativeLeafRecord):void=>{
+    const value=read8(record,0x78);
+    if(value!==0)write8(record,0x78,value-1);
+  }
+);
+
 /** Original 0x407757 scenario-unit name formatter. */
 export const nativeFormatUnitName=defineNativeFunction(
   {address:'0x00407757',name:'FUN_00407757',evidence:'docs/native-main/pseudocode/00407757.c'},
