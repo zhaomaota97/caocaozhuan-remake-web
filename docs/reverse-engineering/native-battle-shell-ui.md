@@ -29,7 +29,9 @@ The battle shell visual baselines are:
 - `test-results/s00-strategy-menu.png` for the 322x382 strategy-list dialog;
 - `test-results/s00-unit-info.png` for the 372x414 unit-information dialog;
 - `test-results/s00-story-dialogue.png` for the native `640x80` message box
-  scaled from the `(0,360)` virtual viewport position.
+  scaled from the `(0,360)` virtual viewport position;
+- `test-results/s00-settings-dialog.png` for the 326-pixel settings surface;
+- `test-results/s00-save-dialog.png` for the 474x278 save/load dialog.
 
 The item and strategy menus are mutually exclusive with the action menu. A
 closed strategy/item list can no longer be followed by `refreshActionMenu`
