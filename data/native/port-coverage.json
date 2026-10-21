@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1016,
+  "portedCount": 1018,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -1776,6 +1776,16 @@
       "address": "0x0041b84f",
       "file": "src/native/functions/effectTable.ts",
       "name": "FUN_0041b84f"
+    },
+    {
+      "address": "0x0041b92d",
+      "file": "src/native/functions/settingsDialog.ts",
+      "name": "FUN_0041b92d"
+    },
+    {
+      "address": "0x0041bdb1",
+      "file": "src/native/functions/settingsDialog.ts",
+      "name": "FUN_0041bdb1"
     },
     {
       "address": "0x0041c2b0",

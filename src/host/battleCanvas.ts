@@ -3237,11 +3237,20 @@ export class BattleCanvas {
         :id===1006?view.keepDialogueOpen:false;
     const radioChecked=(id:number)=>
       [1033,1043,1035].includes(id)
-        ?view.movementSpeed===({1033:0,1043:1,1035:2} as Record<number,number>)[id]!
-        :view.messageSpeed===({1040:0,1044:1,1034:2} as Record<number,number>)[id]!;
+        ?view.messageSpeed===({1033:2,1043:1,1035:0} as Record<number,number>)[id]!
+        :view.movementSpeed===({1040:2,1044:1,1034:0} as Record<number,number>)[id]!;
+    const groupBoxes=template.controls.filter(
+      control=>((control.style??0)&0xf)===7
+    );
+    for(const control of groupBoxes){
+      this.drawNativeStaticControl(template,control,borderX,borderY);
+    }
     for(const control of template.controls){
-      if(control.id===1||control.id===2||!control.nativeRectPixels)continue;
-      const [x,y,width,height]=control.nativeRectPixels;
+      if(control.id===1||control.id===2||control.id===1488
+        ||groupBoxes.includes(control))continue;
+      const rect=this.nativeDialogControlRect(template,control);
+      if(!rect)continue;
+      const [x,y,width,height]=rect;
       if(checkboxIds.has(control.id)||radioIds.has(control.id)){
         const boxX=borderX+x+1;
         const boxY=borderY+y+Math.trunc((height-13)/2);
@@ -3287,17 +3296,9 @@ export class BattleCanvas {
           );
         }
       }else if(typeof control.text==='string'&&control.text){
-        if(control.id===1016){
-          c.font=font;
-          c.fillStyle='#000000';
-          c.fillText(
-            control.text,borderX+x,borderY+y+10
-          );
-        }else{
-          this.drawNativeDialogText(
-            control.text,borderX+x,borderY+y,width,height,template,'left'
-          );
-        }
+        this.drawNativeDialogText(
+          control.text,borderX+x,borderY+y,width,height,template,'left'
+        );
       }
     }
     const patternRect=controls.get(1488)?.nativeRectPixels;
@@ -4838,22 +4839,22 @@ export class BattleCanvas {
         };
         this.draw();
       }else if(inside(1033)){
-        this.settingsView={...view,movementSpeed:0};
+        this.settingsView={...view,messageSpeed:2};
         this.draw();
       }else if(inside(1043)){
-        this.settingsView={...view,movementSpeed:1};
-        this.draw();
-      }else if(inside(1035)){
-        this.settingsView={...view,movementSpeed:2};
-        this.draw();
-      }else if(inside(1040)){
-        this.settingsView={...view,messageSpeed:0};
-        this.draw();
-      }else if(inside(1044)){
         this.settingsView={...view,messageSpeed:1};
         this.draw();
+      }else if(inside(1035)){
+        this.settingsView={...view,messageSpeed:0};
+        this.draw();
+      }else if(inside(1040)){
+        this.settingsView={...view,movementSpeed:2};
+        this.draw();
+      }else if(inside(1044)){
+        this.settingsView={...view,movementSpeed:1};
+        this.draw();
       }else if(inside(1034)){
-        this.settingsView={...view,messageSpeed:2};
+        this.settingsView={...view,movementSpeed:0};
         this.draw();
       }
       return;

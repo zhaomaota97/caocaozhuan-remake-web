@@ -191,10 +191,12 @@ the discovery count from the catalog fixture instead of the previous
 - Environment settings use the original `KANKYOU` template at `326x411`
   client, including native checkbox/radio positions and text. The five
   checkboxes map to common-record bits `0x2000/0x1000/0x4000/0x8000/0x0800`;
-  movement-speed controls `1035/1043/1033` and message-speed controls
-  `1034/1044/1040` retain separate native radio groups. Canvas pointer hits
-  toggle the original controls, confirm writes the flags and speed bytes
-  through `applyNativeSettings`, and cancel leaves the record unchanged. The
+  message-speed controls `1035/1043/1033` and movement-speed controls
+  `1034/1044/1040` retain separate native radio groups. Native speed values
+  are `0=fast`, `1=normal`, and `2=slow`, matching the `0x48B4F8` and
+  `0x48B508` control arrays. Canvas pointer hits toggle the original controls;
+  `0x41B92D` re-reads the groups and writes the flags and speed bytes through
+  `applyNativeSettings`, while cancel leaves the record unchanged. The
   previous visible HTML form is no longer part of the normal presentation
   path. Dialog-pattern control `1488` is a five-item ComboBox populated by
   `0x41C3B0 -> 0x40AF14` with `花色１..４/无`; selection persists to the

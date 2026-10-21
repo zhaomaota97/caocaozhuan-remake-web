@@ -41,6 +41,9 @@ import {
   nativeDispatchActionMenuCommand,nativePositionActionMenu,
   nativeSetActionMenuCellPosition,nativeUpdateActionMenuControls
 } from '../native/functions/actionMenu';
+import {
+  nativeCommitEnvironmentSettings
+} from '../native/functions/settingsDialog';
 
 const canvas=document.querySelector<HTMLCanvasElement>('#battle');
 const inspector=document.querySelector<HTMLElement>('#inspector');
@@ -983,7 +986,23 @@ settingsBattle.addEventListener('click',()=>{
   renderer.showNativeSettings({
     ...settings,
     onConfirm:next=>{
-      session.applyNativeSettings(next);
+      nativeCommitEnvironmentSettings(next,{
+        isChecked:controlId=>{
+          if(controlId===1036)return next.music;
+          if(controlId===1037)return next.sound;
+          if(controlId===1038)return next.autoMaximize;
+          if(controlId===1005)return next.autoMinimap;
+          if(controlId===1006)return next.keepDialogueOpen;
+          if(controlId===1035)return next.messageSpeed===0;
+          if(controlId===1043)return next.messageSpeed===1;
+          if(controlId===1033)return next.messageSpeed===2;
+          if(controlId===1034)return next.movementSpeed===0;
+          if(controlId===1044)return next.movementSpeed===1;
+          if(controlId===1040)return next.movementSpeed===2;
+          return false;
+        },
+        apply:committed=>session.applyNativeSettings(committed)
+      });
       details.textContent='原生环境设置已写入公共记录。';
     },
     onCancel:()=>{}
