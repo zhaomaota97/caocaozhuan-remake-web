@@ -61,8 +61,15 @@ export interface S00State {
   terrain:number[];
   occupancy:number[];
   terrainOverlay:Map<number,{original:number;replacement:number;token?:number}>;
+  markers:Array<{x:number;y:number;kind:number}>;
   units:S00UnitView[];
 }
+
+const S00_NATIVE_MARKERS=[
+  [13,5],[6,4],[7,5],[14,4],[14,5],[15,5],[15,6],[15,7],[13,6],
+  [14,6],[14,7],[14,8],[12,6],[12,7],[13,7],[13,8],[13,9],
+  [6,5],[6,6],[5,6],[5,7],[5,8],[7,6],[7,7],[6,7],[6,8],[6,9]
+].map(([x,y])=>({x,y,kind:0}));
 
 export function initializeNativeCommonState(memory:NativeMemory):void{
   const offset=NATIVE_COMMON_RECORD_BASE-memory.base;
@@ -155,7 +162,7 @@ export function loadS00State():S00State{
   });
   return {
     mapId:0,memory,width,height,terrain:terrainData.terrain.slice(),
-    occupancy,terrainOverlay:new Map(),units
+    occupancy,terrainOverlay:new Map(),markers:S00_NATIVE_MARKERS,units
   };
 }
 

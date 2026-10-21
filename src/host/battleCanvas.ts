@@ -706,6 +706,7 @@ export class BattleCanvas {
     c.fillRect(0,0,VIEW_W,VIEW_H);
     if(this.map)c.drawImage(this.map,-this.cameraX,TOP-this.cameraY);
     this.drawReachOverlay();
+    this.drawBattleMarkers();
     for(const unit of this.state.units){
       if(unit.hidden||unit.hp<=0||this.hiddenUnits.has(unit))continue;
       const image=this.unitImage(unit);
@@ -770,6 +771,7 @@ export class BattleCanvas {
     c.fillRect(0,TOP,VIEW_W,VIEW_H-TOP);
     if(this.map)c.drawImage(this.map,-this.cameraX,TOP-this.cameraY);
     this.drawReachOverlay();
+    this.drawBattleMarkers();
     for(const other of this.state.units){
       if(other.hidden||other.hp<=0||other===unit)continue;
       const image=this.unitImage(other);
@@ -1032,6 +1034,16 @@ export class BattleCanvas {
       this.markerImage,index*TILE,0,TILE,TILE,
       x*TILE-this.cameraX,TOP+y*TILE-this.cameraY,TILE,TILE,false
     );
+  }
+
+  private drawBattleMarkers(){
+    const phase=this.animationPhase();
+    for(const marker of this.state.markers){
+      const index=marker.kind===0?3+(phase&3)
+        :marker.kind===1?7+(phase&1)
+        :marker.kind===2?9+(phase&1):MARKER_CURSOR;
+      this.drawMarker(marker.x,marker.y,index);
+    }
   }
 
   private drawDebugCoordinates(){
