@@ -307,6 +307,111 @@ export const nativeDecrementRecordByte78=defineNativeFunction(
   }
 );
 
+/** Original 0x40DC60 copy two bytes to the target and advance the source cursor. */
+export const nativeCopyTwoBytes=defineNativeFunction(
+  {address:'0x0040DC60',name:'FUN_0040dc60',evidence:'docs/native-main/pseudocode/0040dc60.c'},
+  (target:NativeLeafRecord,source:NativeLeafRecord,sourceOffset=0):number=>{
+    write8(target,0,read8(source,sourceOffset));
+    write8(target,1,read8(source,sourceOffset+1));
+    return sourceOffset+2;
+  }
+);
+
+/** Original 0x40DC97 write two bytes to the target and advance its cursor. */
+export const nativeWriteTwoBytes=defineNativeFunction(
+  {address:'0x0040DC97',name:'FUN_0040dc97',evidence:'docs/native-main/pseudocode/0040dc97.c'},
+  (source:NativeLeafRecord,target:NativeLeafRecord,targetOffset=0):number=>{
+    write8(target,targetOffset,read8(source,0));
+    write8(target,targetOffset+1,read8(source,1));
+    return targetOffset+2;
+  }
+);
+
+/** Original 0x40E030 copy one three-byte equipment triplet. */
+export const nativeReadTriplet=defineNativeFunction(
+  {address:'0x0040E030',name:'FUN_0040e030',evidence:'docs/native-main/pseudocode/0040e030.c'},
+  (record:NativeLeafRecord,output:NativeLeafRecord,index:number):NativeLeafRecord=>{
+    const offset=(index&255)*3+0x2e;
+    write8(output,0,read8(record,offset));
+    write8(output,1,read8(record,offset+1));
+    write8(output,2,read8(record,offset+2));
+    return output;
+  }
+);
+
+/** Original 0x40FB00 lowercase ASCII to uppercase. */
+export const nativeUppercaseAscii=defineNativeFunction(
+  {address:'0x0040FB00',name:'FUN_0040fb00',evidence:'docs/native-main/pseudocode/0040fb00.c'},
+  (value:number):number=>{
+    const byte=value&255;
+    return byte>0x60&&byte<0x7b?byte-0x20:byte;
+  }
+);
+
+/** Original 0x41A130 clear four dwords and byte +0x10. */
+export const nativeClearRecord10=defineNativeFunction(
+  {address:'0x0041A130',name:'FUN_0041a130',evidence:'docs/native-main/pseudocode/0041a130.c'},
+  (record:NativeLeafRecord):NativeLeafRecord=>{
+    for(let index=0;index<4;index++)write32(record,index*4,0);
+    write8(record,0x10,0);
+    return record;
+  }
+);
+
+/** Original 0x4269F6 round a word down to a divisor multiple. */
+export const nativeFloorToMultiple=defineNativeFunction(
+  {address:'0x004269F6',name:'FUN_004269f6',evidence:'docs/native-main/pseudocode/004269f6.c'},
+  (divisor:number,value:number):number=>{
+    const left=divisor&0xffff,right=value&0xffff;
+    const remainder=left===0?NaN:right%left;
+    return Number.isNaN(remainder)?right:(right-remainder)&0xffff;
+  }
+);
+
+/** Original 0x426A3C fill byte destination. */
+export const nativeFillBytes=defineNativeFunction(
+  {address:'0x00426A3C',name:'FUN_00426a3c',evidence:'docs/native-main/pseudocode/00426a3c.c'},
+  (destination:Uint8Array,count:number,value:number):void=>{
+    destination.fill(value&255,0,Math.min(destination.length,count>>>0));
+  }
+);
+
+/** Original 0x426A71 fill word destination. */
+export const nativeFillWords=defineNativeFunction(
+  {address:'0x00426A71',name:'FUN_00426a71',evidence:'docs/native-main/pseudocode/00426a71.c'},
+  (destination:Uint16Array,count:number,value:number):void=>{
+    destination.fill(value&0xffff,0,Math.min(destination.length,count>>>0));
+  }
+);
+
+/** Original 0x427837 low-word divide-by-eight ceiling. */
+export const nativeWordDiv8Ceil=defineNativeFunction(
+  {address:'0x00427837',name:'FUN_00427837',evidence:'docs/native-main/pseudocode/00427837.c'},
+  (value:number):number=>{
+    const word=value&0xffff;
+    const base=word>>3;
+    return word&7?base+1:base;
+  }
+);
+
+/** Original 0x42A9B0 masked word write at +0. */
+export const nativeSetMaskedWord00=defineNativeFunction(
+  {address:'0x0042A9B0',name:'FUN_0042a9b0',evidence:'docs/native-main/pseudocode/0042a9b0.c'},
+  (record:NativeLeafRecord,value:number,mask:number):void=>{
+    const current=read16(record,0),bits=mask&0xffff;
+    write16(record,0,(current&~bits)|(value&bits));
+  }
+);
+
+/** Original 0x42AE10 masked word write at +0x28. */
+export const nativeSetMaskedWord28=defineNativeFunction(
+  {address:'0x0042AE10',name:'FUN_0042ae10',evidence:'docs/native-main/pseudocode/0042ae10.c'},
+  (record:NativeLeafRecord,value:number,mask:number):void=>{
+    const current=read16(record,0x28),bits=mask&0xffff;
+    write16(record,0x28,(current&~bits)|(value&bits));
+  }
+);
+
 /** Original 0x407757 scenario-unit name formatter. */
 export const nativeFormatUnitName=defineNativeFunction(
   {address:'0x00407757',name:'FUN_00407757',evidence:'docs/native-main/pseudocode/00407757.c'},

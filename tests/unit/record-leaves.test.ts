@@ -13,7 +13,11 @@ import {
   nativeInitializeStringValue,nativeReadRecordWords1e20,
   nativeCopyRecordWords1e20,nativePositionsEqual,nativeDirectionBit,
   nativeFindIndexedByte,nativeSetTripleByte2f,nativeSetTripleByte30,
-  nativeSetRecordDwords00_04_08,nativeDecrementRecordByte78
+  nativeSetRecordDwords00_04_08,nativeDecrementRecordByte78,
+  nativeCopyTwoBytes,nativeWriteTwoBytes,nativeReadTriplet,
+  nativeUppercaseAscii,nativeClearRecord10,nativeFloorToMultiple,
+  nativeFillBytes,nativeFillWords,nativeWordDiv8Ceil,
+  nativeSetMaskedWord00,nativeSetMaskedWord28
 } from '../../src/native/functions/recordLeaves';
 
 function dword(record:{bytes:Uint8Array},offset:number):number{
@@ -143,5 +147,39 @@ describe('zero-callee native record leaves',()=>{
     nativeDecrementRecordByte78(record);
     nativeDecrementRecordByte78(record);
     expect(record.bytes[0x78]).toBe(0);
+  });
+
+  it('preserves cursors, triplet reads, fills and masked words',()=>{
+    const source={bytes:Uint8Array.from([1,2,3,4])};
+    const target={bytes:new Uint8Array(8)};
+    expect(nativeCopyTwoBytes(target,source,1)).toBe(3);
+    expect([...target.bytes.slice(0,2)]).toEqual([2,3]);
+    expect(nativeWriteTwoBytes(source,target,4)).toBe(6);
+    expect([...target.bytes.slice(4,6)]).toEqual([1,2]);
+    const character={bytes:new Uint8Array(0x40)};
+    character.bytes.set([5,6,7],0x31);
+    expect([...nativeReadTriplet(character,target,1).bytes.slice(0,3)])
+      .toEqual([5,6,7]);
+    expect([0x60,0x61,0x7a,0x7b].map(nativeUppercaseAscii))
+      .toEqual([0x60,0x41,0x5a,0x7b]);
+    const cleared={bytes:new Uint8Array(0x40).fill(0xaa)};
+    expect(nativeClearRecord10(cleared)).toBe(cleared);
+    expect([...cleared.bytes.slice(0,0x11)]).toEqual([
+      0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+    ]);
+    expect(nativeFloorToMultiple(7,23)).toBe(21);
+    expect(nativeFloorToMultiple(0,23)).toBe(23);
+    const bytes=new Uint8Array(5);
+    nativeFillBytes(bytes,3,9);
+    expect([...bytes]).toEqual([9,9,9,0,0]);
+    const words=new Uint16Array(4);
+    nativeFillWords(words,2,0x1234);
+    expect([...words]).toEqual([0x1234,0x1234,0,0]);
+    expect([0,1,7,8,9,-1].map(nativeWordDiv8Ceil))
+      .toEqual([0,1,1,1,2,8192]);
+    nativeSetMaskedWord00(cleared,0x1234,0xff00);
+    expect(cleared.bytes[0]|(cleared.bytes[1]<<8)).toBe(0x1200);
+    nativeSetMaskedWord28(cleared,0x5678,0x00ff);
+    expect(cleared.bytes[0x28]|(cleared.bytes[0x29]<<8)).toBe(0xaa78);
   });
 });
