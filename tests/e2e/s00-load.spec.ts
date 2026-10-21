@@ -1507,35 +1507,107 @@ test('attack and strategy selection render native range cells',async({page})=>{
     port.state.memory.writeU8(0x004b2c50+target.slot*0x24+6,target.x);
     port.state.memory.writeU8(0x004b2c50+target.slot*0x24+7,target.y);
     port.renderer.cameraX=0;port.renderer.cameraY=0;
-    port.session.debugSelectSlot(owner.slot);
-    const movementKind=port.renderer.reachKind;
+    port.renderer.setSelection(undefined);
     const base=canvas.toDataURL();
+    port.session.debugSelectSlot(owner.slot);
+    const selectionKind=port.renderer.reachKind;
+    const selectionInfluence=port.renderer.influence;
+    const selectionCursor=port.renderer.reach;
+    const selectionPaletteIndex=port.renderer.influencePaletteIndex;
     const attackStarted=port.session.beginAttackSelection();
     const attackReach=port.renderer.reach;
     const attackKind=port.renderer.reachKind;
     const attack={cells:attackReach.filter((value:number)=>value!==255&&value!==0).length,
       image:canvas.toDataURL()};
+    target.x=12;
+    port.state.memory.writeU8(0x004b2c50+target.slot*0x24+6,target.x);
+    await port.session.clickTile(target.x,target.y);
+    const farAttackRejected=port.session.actionMode==='attack'
+      &&port.session.selected===owner&&!owner.acted;
+    target.x=9;
+    port.state.memory.writeU8(0x004b2c50+target.slot*0x24+6,target.x);
     port.session.cancelSelection();
     owner.classId=46;owner.nativeLevel=1;owner.acted=false;
     port.session.debugSelectSlot(owner.slot);
     const strategyStarted=port.session.beginStrategySelection(58);
     const strategyReach=port.renderer.reach;
+    const strategyKind=port.renderer.reachKind;
+    const strategy={cells:strategyReach.filter(
+      (value:number)=>value!==255&&value!==0).length,
+      hasOrigin:strategyReach[owner.y*port.state.width+owner.x]!==255,
+      image:canvas.toDataURL()};
     const mpBefore=owner.mp;
     target.x=12;
     port.state.memory.writeU8(0x004b2c50+target.slot*0x24+6,target.x);
     await port.session.clickTile(target.x,target.y);
-    return {attackStarted,attack,movementKind,strategyStarted,
-      attackKind,strategyKind:port.renderer.reachKind,
+    const rangedActor=(slot:number,x:number,y:number)=>{
+      const unit=port.state.units.find((row:any)=>row.slot===slot);
+      unit.hidden=false;unit.hp=Math.max(1,unit.hp);unit.acted=false;
+      unit.x=x;unit.y=y;
+      port.state.memory.writeU8(0x004b2c50+slot*0x24+6,x);
+      port.state.memory.writeU8(0x004b2c50+slot*0x24+7,y);
+      return unit;
+    };
+    const inspectRange=(unit:any,controller:'manual'|'ai')=>{
+      port.selected=unit;
+      port.session.showUnitSelection(unit,controller);
+      const influence=(port.renderer.influence as number[]).flatMap(
+        (value:number,index:number)=>value===255?[]:[
+          `${index%port.state.width-unit.x},${Math.floor(index/port.state.width)-unit.y}:${value}`
+        ]
+      );
+      const cursor=(port.renderer.reach as number[]).flatMap(
+        (value:number,index:number)=>value===255||value===0?[]:[
+          `${index%port.state.width-unit.x},${Math.floor(index/port.state.width)-unit.y}`
+        ]
+      );
+      return {
+        influenceCells:influence.length,cursorCells:cursor.length,
+        paletteIndex:port.renderer.influencePaletteIndex,
+        influenceSignature:influence.sort().join('|'),
+        cursorSignature:cursor.sort().join('|')
+      };
+    };
+    const ally=rangedActor(18,3,15);
+    const enemy=rangedActor(37,15,15);
+    const screenRanges={
+      player:inspectRange(owner,'manual'),
+      ally:inspectRange(ally,'ai'),
+      enemy:inspectRange(enemy,'ai')
+    };
+    const sideRangeSignaturesDiffer=
+      screenRanges.player.influenceSignature!==screenRanges.ally.influenceSignature
+      &&screenRanges.ally.influenceSignature!==screenRanges.enemy.influenceSignature
+      &&screenRanges.player.influenceSignature!==screenRanges.enemy.influenceSignature
+      &&screenRanges.player.cursorSignature!==screenRanges.ally.cursorSignature;
+    return {attackStarted,attack,selectionKind,strategyStarted,
+      attackKind,strategyKind,
+      selection:{influenceCells:selectionInfluence.filter(
+        (value:number)=>value!==255).length,
+        cursorCells:selectionCursor.filter((value:number)=>value!==255&&value!==0).length,
+        influenceHasOrigin:selectionInfluence[owner.y*port.state.width+owner.x]!==255,
+        cursorHasOrigin:selectionCursor[owner.y*port.state.width+owner.x]!==255,
+        paletteIndex:selectionPaletteIndex},
+      farAttackRejected,
+      screenRanges,sideRangeSignaturesDiffer,
       farTargetRejected:port.session.actionMode==='strategy'
         &&port.session.selected===owner&&owner.mp===mpBefore,
-      strategy:{cells:strategyReach.filter((value:number)=>value!==255&&value!==0).length,
-        hasOrigin:strategyReach[owner.y*port.state.width+owner.x]!==255,
-        image:canvas.toDataURL()},base};
+      strategy,base};
   });
   expect(result.attackStarted).toBe(true);
   expect(result.strategyStarted).toBe(true);
-  expect(result.movementKind).toBe('move');
+  expect(result.selectionKind).toBe('attack');
   expect(result.attackKind).toBe('attack');
+  expect(result.selection.influenceHasOrigin).toBe(true);
+  expect(result.selection.cursorHasOrigin).toBe(false);
+  expect(result.selection.influenceCells).toBeGreaterThan(result.selection.cursorCells);
+  expect([0x3c,0x5a]).toContain(result.selection.paletteIndex);
+  expect(result.screenRanges.ally.paletteIndex).toBe(0x3c);
+  expect(result.screenRanges.enemy.paletteIndex).toBe(0x3c);
+  expect(result.screenRanges.ally.cursorCells).toBeGreaterThan(0);
+  expect(result.screenRanges.enemy.cursorCells).toBeGreaterThan(0);
+  expect(result.sideRangeSignaturesDiffer).toBe(true);
+  expect(result.farAttackRejected).toBe(true);
   expect(result.attack.cells).toBe(4);
   expect(result.strategyKind).toBe('strategy');
   expect(result.strategy.cells).toBe(4);

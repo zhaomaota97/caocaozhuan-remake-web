@@ -28,6 +28,18 @@ palette index `0x28`. They are not Mark resource frames selected by relation.
 The red `0x0CC0` overlay belongs to the `0x45218F` influence/cursor branch and
 must not be used as a generic strategy-range colour.
 
+Unit selection keeps the native movement and attack layers separate. `0x438308`
+writes per-cell movement costs into `0x12C0`; `0x43F8BE` supplies the actor's
+equipment-adjusted attack shape to `0x4539DC`, which writes the `0x4AF4A8`
+cursor mask. The browser renders the movement layer with the `0x3C/0x5A`
+hatches and draws the attack cursor with Mark `0x0CC0`.
+
+The geometry is actor-specific rather than faction-specific: movement budget,
+movement type, terrain cost, class range and equipped items all come from that
+actor. Player selection follows the `0x43D538` manual palette branch, while
+the `0x433BC8` AI branch uses palette `0x3C`. Allied and enemy AI turns still
+show each acting unit's own movement and attack ranges before the action runs.
+
 The S00 marker coordinates come from the native saved-unit-scene fixture, not
 from visual approximation. They are rendered above the map/range layer and
 below actors, matching `0x45218F`'s cell draw order.

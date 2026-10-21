@@ -144,7 +144,9 @@ export class BattleCanvas {
   private selected?:S00UnitView;
   private reach?:number[];
   private reachKind:SelectionOverlayKind='move';
-  private strategyHatch?:HTMLCanvasElement;
+  private influence?:number[];
+  private influencePaletteIndex=0x3c;
+  private readonly rangeHatches=new Map<number,HTMLCanvasElement>();
   private animating=false;
   private readonly hiddenUnits=new Set<S00UnitView>();
   private readonly presentationUnits=new Set<S00UnitView>();
@@ -225,11 +227,14 @@ export class BattleCanvas {
   }
 
   setSelection(
-    unit?:S00UnitView,reach?:number[],reachKind:SelectionOverlayKind='move'
+    unit?:S00UnitView,reach?:number[],reachKind:SelectionOverlayKind='move',
+    influence?:number[],influencePaletteIndex=0x3c
   ){
     this.selected=unit;
     this.reach=reach;
     this.reachKind=reachKind;
+    this.influence=influence;
+    this.influencePaletteIndex=influencePaletteIndex;
     this.draw();
   }
 
@@ -1027,17 +1032,12 @@ export class BattleCanvas {
   }
 
   private drawReachOverlay(){
+    if(this.influence){
+      this.drawRangeHatch(this.influence,this.influencePaletteIndex,true);
+    }
     if(!this.reach)return;
     if(this.reachKind==='strategy'){
-      const hatch=this.strategyRangeHatch();
-      if(!hatch)return;
-      for(let index=0;index<this.reach.length;index++){
-        if(this.reach[index]===255||this.reach[index]===0)continue;
-        const x=index%this.state.width,y=Math.floor(index/this.state.width);
-        this.context.drawImage(
-          hatch,x*TILE-this.cameraX,TOP+y*TILE-this.cameraY
-        );
-      }
+      this.drawRangeHatch(this.reach,0x28,false);
       return;
     }
     if(!this.markerImage)return;
@@ -1050,19 +1050,35 @@ export class BattleCanvas {
     }
   }
 
-  private strategyRangeHatch():HTMLCanvasElement|undefined{
-    if(this.strategyHatch)return this.strategyHatch;
+  private drawRangeHatch(
+    range:number[],paletteIndex:number,includeZero:boolean
+  ):void{
+    const hatch=this.rangeHatch(paletteIndex);
+    if(!hatch)return;
+    for(let index=0;index<range.length;index++){
+      const value=range[index];
+      if(value===255||(!includeZero&&value===0))continue;
+      const x=index%this.state.width,y=Math.floor(index/this.state.width);
+      this.context.drawImage(
+        hatch,x*TILE-this.cameraX,TOP+y*TILE-this.cameraY
+      );
+    }
+  }
+
+  private rangeHatch(paletteIndex:number):HTMLCanvasElement|undefined{
+    const cached=this.rangeHatches.get(paletteIndex);
+    if(cached)return cached;
     const palette=this.scenePalette;
     if(!palette)return undefined;
-    const mask=nativeRangeHatchMask({size:TILE,paletteIndex:0x28});
+    const mask=nativeRangeHatchMask({size:TILE,paletteIndex});
     const canvas=document.createElement('canvas');
     canvas.width=TILE;canvas.height=TILE;
     const context=canvas.getContext('2d');
     if(!context)return undefined;
     const image=context.createImageData(TILE,TILE);
-    const red=(palette[0x28*3]??0)*17;
-    const green=(palette[0x28*3+1]??0)*17;
-    const blue=(palette[0x28*3+2]??0)*17;
+    const red=(palette[paletteIndex*3]??0)*17;
+    const green=(palette[paletteIndex*3+1]??0)*17;
+    const blue=(palette[paletteIndex*3+2]??0)*17;
     for(let pixel=0;pixel<mask.length;pixel++){
       if(mask[pixel]===0)continue;
       const target=pixel*4;
@@ -1072,7 +1088,7 @@ export class BattleCanvas {
       image.data[target+3]=255;
     }
     context.putImageData(image,0,0);
-    this.strategyHatch=canvas;
+    this.rangeHatches.set(paletteIndex,canvas);
     return canvas;
   }
 

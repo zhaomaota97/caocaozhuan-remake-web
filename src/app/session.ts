@@ -45,6 +45,7 @@ import {
 import {
   nativeAggregateAiCellScore,nativeAiActionOrder,nativeAiCandidates,
   nativeAiOrdinaryAttackScore,nativeAiPhaseOrder,nativeAiTerrainScore,
+  nativeActorClassByte5Empty,
   nativeConsumeAiActionResult,selectNativeAiCandidate,nativeRangeCells
 } from '../native/functions/ai';
 import {NativeGameRng} from '../native/functions/rng';
@@ -254,15 +255,16 @@ export class S00Session {
       return;
     }
     if(this.actionMode==='attack'){
-      if(this.selected&&unit&&this.areHostile(unit)){
+      if(this.selected&&unit&&this.areHostile(unit)
+        &&this.attackTargetsFor(this.selected)
+          .some(target=>target.slot===unit.slot)){
         await this.executeAttack(unit);
       }
       return;
     }
     if(unit){
       this.selected=unit;
-      this.reach=unit.side==='player'?this.costsFor(unit):undefined;
-      this.renderer.setSelection(unit,this.reach);
+      this.showUnitSelection(unit);
       this.onChange();
       return;
     }
@@ -280,8 +282,7 @@ export class S00Session {
         const soundId=nativeMovementSound(nativeMovementType(this.selected!.classId),terrain);
         if(soundId!==undefined)this.sound.playWrapper(soundId);
       });
-      this.reach=this.costsFor(this.selected);
-      this.renderer.setSelection(this.selected,this.reach);
+      this.showUnitSelection(this.selected);
       this.onChange();
     }finally{
       this.busy=false;
@@ -297,9 +298,7 @@ export class S00Session {
       return false;
     }
     this.actionMode='attack';
-    this.renderer.setSelection(
-      this.selected,this.attackRangeOverlay(this.selected),'attack'
-    );
+    this.showUnitSelection(this.selected);
     this.onChange();
     return true;
   }
@@ -1497,7 +1496,7 @@ export class S00Session {
     if(!unit)return false;
     this.selected=unit;
     this.reach=this.costsFor(unit);
-    this.renderer.setSelection(unit,this.reach);
+    this.showUnitSelection(unit);
     this.onChange();
     return true;
   }
@@ -2136,8 +2135,7 @@ export class S00Session {
         const unit=this.unitByUnitId(unitId);
         if(!unit)return;
         this.selected=unit;
-        this.reach=unit.side==='player'?this.costsFor(unit):undefined;
-        this.renderer.setSelection(unit,this.reach);
+        this.showUnitSelection(unit);
         this.onChange();
       },
       applyUiParameter:(value)=>{this.nativeUiParameter=value;this.onChange();},
@@ -2213,6 +2211,10 @@ export class S00Session {
     const actors=slotOrder.map(slot=>this.state.units.find(unit=>unit.slot===slot))
       .filter((unit):unit is S00UnitView=>Boolean(unit&&unit.side===side));
     for(const actor of actors){
+      this.selected=actor;
+      this.showUnitSelection(actor,'ai');
+      this.onChange();
+      await this.waitTicks(4);
       const candidates=nativeAiCandidates(
         {id:this.unitId(actor),side:actor.side,hp:actor.hp,x:actor.x,y:actor.y,nativeHidden:actor.hidden},
         this.state.units.filter(unit=>!unit.hidden&&unit.hp>0).map(unit=>({
@@ -2225,6 +2227,8 @@ export class S00Session {
       const plan=this.chooseAiAction(actor,candidates.map(candidate=>views.get(candidate.id)!));
       if(!plan)continue;
       if(plan.path.length)await this.animateNativeMove(actor,plan.path);
+      this.showUnitSelection(actor,'ai');
+      await this.waitTicks(2);
       const attackTarget=plan.target;
       const range=nativeAttackRange(this.costActor(actor),itemCategories,classRanges);
       if(!nativeInAttackRange(this.costActor(actor),attackTarget,range,targetShapes.shapes))continue;
@@ -2246,6 +2250,10 @@ export class S00Session {
         }
       }
     }
+    this.selected=undefined;
+    this.reach=undefined;
+    this.renderer.setSelection(undefined);
+    this.onChange();
   }
 
   private async animateNativeMove(unit:S00UnitView,path:number[]){
@@ -2844,6 +2852,29 @@ export class S00Session {
     const range=nativeAttackRange(this.costActor(unit),itemCategories,classRanges);
     if(range===255)return new Array(this.state.width*this.state.height).fill(255);
     return this.rangeOverlay(unit,range,false);
+  }
+
+  private showUnitSelection(
+    unit:S00UnitView,controller:'manual'|'ai'='manual'
+  ):void{
+    if(controller==='ai'&&!unit.hidden&&unit.hp>0){
+      this.reach=this.costsFor(unit);
+      this.renderer.setSelection(
+        unit,this.attackRangeOverlay(unit),'attack',this.reach,0x3c
+      );
+      return;
+    }
+    if(unit.side==='player'){
+      this.reach=this.costsFor(unit);
+      const paletteIndex=!nativeActorClassByte5Empty(unit.classByte5)
+        &&unit.attackMode!==7?0x5a:0x3c;
+      this.renderer.setSelection(
+        unit,this.attackRangeOverlay(unit),'attack',this.reach,paletteIndex
+      );
+      return;
+    }
+    this.reach=undefined;
+    this.renderer.setSelection(unit);
   }
 
   private strategyRangeOverlay(
