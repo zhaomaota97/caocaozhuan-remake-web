@@ -1,6 +1,6 @@
 import {defineNativeFunction} from '../registry';
 import {nativeAsciiDigit} from './miscNativeFunctions';
-import {nativeUppercaseAscii} from './recordLeaves';
+import {nativeStringLength,nativeUppercaseAscii} from './recordLeaves';
 
 export interface NativeTextState {
   bytes:Uint8Array;
@@ -268,5 +268,64 @@ export const nativeProcessTextByte=defineNativeFunction(
       ?4:(code<0x200?1:2)*((flags&0x40)!==0?2:1);
     writeI32(state,4,readI32(state,4)+advance);
     return result;
+  }
+);
+
+export interface NativeTextNestingHost {
+  begin():void;
+  end():void;
+}
+
+/** Original 0x40F9CF process a NUL-terminated text byte string. */
+export const nativeProcessTextString=defineNativeFunction(
+  {
+    address:'0x0040F9CF',name:'FUN_0040f9cf',status:'partial',
+    evidence:'docs/native-main/pseudocode/0040f9cf.c'
+  },
+  (
+    state:NativeTextState,bytes:Uint8Array,host:NativeTextStateHost
+  ):number=>{
+    let result=0;
+    for(const value of bytes){
+      if(value===0)return result;
+      result=nativeProcessTextByte(state,value,host);
+      if(result!==0)return result;
+    }
+    return result;
+  }
+);
+
+/** Original 0x40FA1A nested text-string entry. */
+export const nativeProcessTextStringNested=defineNativeFunction(
+  {
+    address:'0x0040FA1A',name:'FUN_0040fa1a',status:'partial',
+    evidence:'docs/native-main/pseudocode/0040fa1a.c'
+  },
+  (
+    state:NativeTextState,bytes:Uint8Array,host:NativeTextStateHost,
+    nesting:NativeTextNestingHost
+  ):number=>{
+    nesting.begin();
+    try{
+      return nativeProcessTextString(state,bytes,host);
+    }finally{
+      nesting.end();
+    }
+  }
+);
+
+/** Original 0x40FA39 center a byte string in a native text box. */
+export const nativeProcessCenteredTextString=defineNativeFunction(
+  {
+    address:'0x0040FA39',name:'FUN_0040fa39',status:'partial',
+    evidence:'docs/native-main/pseudocode/0040fa39.c'
+  },
+  (
+    state:NativeTextState,width:number,bytes:Uint8Array,host:NativeTextStateHost
+  ):number=>{
+    const length=nativeStringLength(bytes);
+    const offset=(length>>>0)<(width>>>0)?(width-length)>>1:0;
+    nativeTextSetX(state,readI32(state,4)+offset);
+    return nativeProcessTextString(state,bytes,host);
   }
 );

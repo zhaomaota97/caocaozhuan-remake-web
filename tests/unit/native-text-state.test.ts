@@ -1,6 +1,8 @@
 import {expect,it} from 'vitest';
 import {
   createNativeTextState,nativeProcessTextByte,
+  nativeProcessCenteredTextString,nativeProcessTextString,
+  nativeProcessTextStringNested,
   nativeTextNewLine,nativeTextSetLineX,nativeTextSetX,nativeTextSetY,
   type NativeTextStateHost
 } from '../../src/native/functions/textState';
@@ -99,4 +101,40 @@ it('preserves ESC shadow, line-origin and sound-control branches',()=>{
   expect(integer(state,0x1c)).toBe(1);
   for(const value of [0x1b,0x57])nativeProcessTextByte(state,value,host(calls));
   expect(calls).toEqual(['sound:1']);
+});
+
+it('processes NUL-terminated strings and centers by native byte length',()=>{
+  const calls:string[]=[];
+  const state=createNativeTextState();
+  setInteger(state,0xc,0);
+  setInteger(state,0x10,100);
+  setInteger(state,0x18,100);
+  setInteger(state,0x1c,0);
+  state.bytes[0x24]=16;
+  nativeProcessTextString(state,Uint8Array.from([0x41,0,0x42]),host(calls));
+  expect(calls).toEqual(['glyph:41:0:0:0:0:0']);
+  setInteger(state,4,10);
+  nativeProcessCenteredTextString(
+    state,10,Uint8Array.from([0x41,0x42,0x43,0x44]),host(calls)
+  );
+  expect(calls.slice(1)).toEqual([
+    'glyph:41:13:0:0:0:0',
+    'glyph:42:14:0:0:0:0',
+    'glyph:43:15:0:0:0:0',
+    'glyph:44:16:0:0:0:0'
+  ]);
+});
+
+it('preserves the 0x40FA1A nested entry ordering',()=>{
+  const order:string[]=[];
+  const textHost=host([]);
+  const state=createNativeTextState();
+  setInteger(state,0x10,100);
+  nativeProcessTextStringNested(
+    state,Uint8Array.from([0x41]),textHost,{
+      begin:()=>order.push('begin'),
+      end:()=>order.push('end')
+    }
+  );
+  expect(order).toEqual(['begin','end']);
 });
