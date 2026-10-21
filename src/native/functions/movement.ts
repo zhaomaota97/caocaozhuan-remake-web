@@ -8,6 +8,15 @@ export const nativeMovementType=defineNativeFunction(
   (classId:number)=>classId<39?Math.floor(classId/3):classId<53?classId-26:27
 );
 
+/** Original 0x406906 class-byte to ordered movement type accessor. */
+export const nativeClassMovementType=defineNativeFunction(
+  {address:'0x00406906',name:'FUN_00406906',evidence:'docs/native-main/pseudocode/00406906.c'},
+  (classId:number):number=>{
+    const value=classId&255;
+    return value<0x27?Math.floor(value/3):value<0x35?value-0x1a:0x1b;
+  }
+);
+
 /** Original 0x43FF6E: selects the `[0x30,0x18,0x0c]` movement table. */
 export const nativeMovementUsesLongFrames=defineNativeFunction(
   {address:'0x0043FF6E',name:'FUN_0043FF6E',evidence:'docs/native-main/pseudocode/0043ff6e.c'},

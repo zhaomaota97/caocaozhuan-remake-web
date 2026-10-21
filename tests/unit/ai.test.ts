@@ -5,7 +5,7 @@ import {
   nativeAggregateAiCellScore,nativeAiClassFiltered,nativeAiOrdinaryAttackScore,nativeAiPhaseOrder,
   nativeActorClassByte5Empty,nativeActorClassFiltered,nativeActorLowHealth,nativeActorMovementType,
   nativeAiTerrainScore,nativeConsumeAiActionResult,nativeRangeCells,nativeRangeTargetSlots,
-  nativeTargetRelation,
+  nativeAiWeaponGroup,nativeSetAiOrderByte,nativeTargetRelation,
   selectNativeAiCandidate,type NativeTurnActor
 } from '../../src/native/functions/ai';
 
@@ -25,6 +25,8 @@ describe('native AI target selection',()=>{
     expect(nativeActorLowHealth({unitId:200,hp:1,maxHp:100,classByte2b:0,movementType:50})).toBe(false);
     expect(nativeActorClassByte5Empty(0)).toBe(true);
     expect(nativeActorClassByte5Empty(1)).toBe(false);
+    expect([6,7,8,9,10,11,12,15,18].map(nativeAiWeaponGroup))
+      .toEqual([true,true,true,true,true,true,true,true,false]);
   });
 
   it('matches all 256 class-filter and 2880 score cases',()=>{
@@ -144,9 +146,19 @@ describe('native AI target selection',()=>{
     });
     const actors=[actor(10,24),actor(3,6),actor(2,9),actor(1,0),actor(0,39)];
     const order=nativeAiActionOrder(actors);
+    expect(actors.map(actor=>actor.aiOrderByte)).toEqual([0,1,2,3,4]);
     expect([...order.entries()]).toEqual([
       [10,0],[3,1],[2,2],[1,3],[0,4]
     ]);
+  });
+
+  it('writes the native actor order byte at +0x0B',()=>{
+    const actor:NativeTurnActor={
+      slot:1,unitId:1,hp:10,maxHp:10,classId:0,attackMode:0,
+      actorFlags:0,nativeHidden:false
+    };
+    expect(nativeSetAiOrderByte(actor,0x1ff)).toBe(0xff);
+    expect(actor.aiOrderByte).toBe(0xff);
   });
 
   it('uses native HP thresholds for the second AI ordering pass',()=>{

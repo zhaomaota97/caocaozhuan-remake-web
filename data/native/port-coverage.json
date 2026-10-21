@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 254,
+  "portedCount": 295,
   "entries": [
     {
       "address": "0x0040379b",
@@ -51,6 +51,11 @@
       "address": "0x00406783",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_00406783"
+    },
+    {
+      "address": "0x00406906",
+      "file": "src/native/functions/movement.ts",
+      "name": "FUN_00406906"
     },
     {
       "address": "0x00406e17",
@@ -123,6 +128,11 @@
       "name": "FUN_00409560"
     },
     {
+      "address": "0x00409600",
+      "file": "src/native/functions/recordFields.ts",
+      "name": "FUN_00409600"
+    },
+    {
       "address": "0x0040be00",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_0040be00"
@@ -146,6 +156,11 @@
       "address": "0x0040c7a9",
       "file": "src/native/functions/items.ts",
       "name": "FUN_0040c7a9"
+    },
+    {
+      "address": "0x0040d261",
+      "file": "src/native/functions/recordFields.ts",
+      "name": "FUN_0040d261"
     },
     {
       "address": "0x0040d2a9",
@@ -488,6 +503,16 @@
       "name": "FUN_004183f7"
     },
     {
+      "address": "0x00418504",
+      "file": "src/native/functions/recordFields.ts",
+      "name": "FUN_00418504"
+    },
+    {
+      "address": "0x00418531",
+      "file": "src/native/functions/recordFields.ts",
+      "name": "FUN_00418531"
+    },
+    {
       "address": "0x0041856a",
       "file": "src/native/script/partySelectionCommand.ts",
       "name": "FUN_0041856a"
@@ -496,6 +521,11 @@
       "address": "0x00418c30",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_00418c30"
+    },
+    {
+      "address": "0x00418c50",
+      "file": "src/native/functions/recordFields.ts",
+      "name": "FUN_00418c50"
     },
     {
       "address": "0x00418c70",
@@ -516,6 +546,21 @@
       "address": "0x00418d00",
       "file": "src/native/script/scenarioConfigCommand.ts",
       "name": "FUN_00418d00"
+    },
+    {
+      "address": "0x00418d20",
+      "file": "src/native/functions/recordFields.ts",
+      "name": "FUN_00418d20"
+    },
+    {
+      "address": "0x00418d40",
+      "file": "src/native/functions/recordFields.ts",
+      "name": "FUN_00418d40"
+    },
+    {
+      "address": "0x00418d60",
+      "file": "src/native/functions/recordFields.ts",
+      "name": "FUN_00418d60"
     },
     {
       "address": "0x00418d80",
@@ -583,6 +628,11 @@
       "name": "FUN_0041c2d0"
     },
     {
+      "address": "0x0041c2f0",
+      "file": "src/native/functions/recordFields.ts",
+      "name": "FUN_0041c2f0"
+    },
+    {
       "address": "0x0041c310",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_0041c310"
@@ -618,14 +668,54 @@
       "name": "FUN_0041dd70"
     },
     {
+      "address": "0x0041dd90",
+      "file": "src/native/functions/recordFields.ts",
+      "name": "FUN_0041dd90"
+    },
+    {
       "address": "0x0041ddb0",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_0041ddb0"
     },
     {
+      "address": "0x0041ddd0",
+      "file": "src/native/functions/recordFields.ts",
+      "name": "FUN_0041ddd0"
+    },
+    {
       "address": "0x0041ddf0",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_0041ddf0"
+    },
+    {
+      "address": "0x0041de10",
+      "file": "src/native/functions/recordFields.ts",
+      "name": "FUN_0041de10"
+    },
+    {
+      "address": "0x0041de50",
+      "file": "src/native/functions/recordFields.ts",
+      "name": "FUN_0041de50"
+    },
+    {
+      "address": "0x0041de90",
+      "file": "src/native/functions/recordFields.ts",
+      "name": "FUN_0041de90"
+    },
+    {
+      "address": "0x0041ded0",
+      "file": "src/native/functions/recordFields.ts",
+      "name": "FUN_0041ded0"
+    },
+    {
+      "address": "0x0041df10",
+      "file": "src/native/functions/recordFields.ts",
+      "name": "FUN_0041df10"
+    },
+    {
+      "address": "0x0041df50",
+      "file": "src/native/functions/recordFields.ts",
+      "name": "FUN_0041df50"
     },
     {
       "address": "0x0041df90",
@@ -823,6 +913,11 @@
       "name": "FUN_0042aff0"
     },
     {
+      "address": "0x0042c410",
+      "file": "src/native/functions/recordFields.ts",
+      "name": "FUN_0042c410"
+    },
+    {
       "address": "0x0042c430",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_0042c430"
@@ -1013,6 +1108,11 @@
       "name": "FUN_0043ffed"
     },
     {
+      "address": "0x0044005d",
+      "file": "src/native/functions/ai.ts",
+      "name": "FUN_0044005d"
+    },
+    {
       "address": "0x0044171e",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_0044171e"
@@ -1021,6 +1121,31 @@
       "address": "0x0044201b",
       "file": "src/native/functions/movement.ts",
       "name": "FUN_0044201b"
+    },
+    {
+      "address": "0x00443100",
+      "file": "src/native/functions/recordFields.ts",
+      "name": "FUN_00443100"
+    },
+    {
+      "address": "0x00443120",
+      "file": "src/native/functions/recordFields.ts",
+      "name": "FUN_00443120"
+    },
+    {
+      "address": "0x00443140",
+      "file": "src/native/functions/recordFields.ts",
+      "name": "FUN_00443140"
+    },
+    {
+      "address": "0x00443160",
+      "file": "src/native/functions/recordFields.ts",
+      "name": "FUN_00443160"
+    },
+    {
+      "address": "0x00443180",
+      "file": "src/native/functions/recordFields.ts",
+      "name": "FUN_00443180"
     },
     {
       "address": "0x00449c55",
@@ -1078,6 +1203,21 @@
       "name": "FUN_0044f7f0"
     },
     {
+      "address": "0x0044f900",
+      "file": "src/native/functions/recordFields.ts",
+      "name": "FUN_0044f900"
+    },
+    {
+      "address": "0x0044f920",
+      "file": "src/native/functions/recordFields.ts",
+      "name": "FUN_0044f920"
+    },
+    {
+      "address": "0x0044f980",
+      "file": "src/native/functions/ai.ts",
+      "name": "FUN_0044f980"
+    },
+    {
       "address": "0x0044f9a0",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_0044f9a0"
@@ -1098,6 +1238,21 @@
       "name": "FUN_00451a60"
     },
     {
+      "address": "0x00451a93",
+      "file": "src/native/functions/recordFields.ts",
+      "name": "FUN_00451a93"
+    },
+    {
+      "address": "0x00451aa4",
+      "file": "src/native/functions/recordFields.ts",
+      "name": "FUN_00451aa4"
+    },
+    {
+      "address": "0x00451c19",
+      "file": "src/native/functions/recordFields.ts",
+      "name": "FUN_00451c19"
+    },
+    {
       "address": "0x00451cd8",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_00451cd8"
@@ -1106,6 +1261,11 @@
       "address": "0x00451dab",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_00451dab"
+    },
+    {
+      "address": "0x00451eb9",
+      "file": "src/native/functions/recordFields.ts",
+      "name": "FUN_00451eb9"
     },
     {
       "address": "0x00453e97",
@@ -1126,6 +1286,11 @@
       "address": "0x00455719",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_00455719"
+    },
+    {
+      "address": "0x00455d54",
+      "file": "src/native/functions/recordFields.ts",
+      "name": "FUN_00455d54"
     },
     {
       "address": "0x00455da8",
@@ -1198,6 +1363,11 @@
       "name": "FUN_00455fa3"
     },
     {
+      "address": "0x004560f0",
+      "file": "src/native/functions/recordFields.ts",
+      "name": "FUN_004560f0"
+    },
+    {
       "address": "0x00456140",
       "file": "src/native/script/terrainCommands.ts",
       "name": "FUN_00456140"
@@ -1231,6 +1401,41 @@
       "address": "0x0045b4a5",
       "file": "src/native/script/scenarioPredicates.ts",
       "name": "FUN_0045b4a5"
+    },
+    {
+      "address": "0x0045b850",
+      "file": "src/native/functions/recordFields.ts",
+      "name": "FUN_0045b850"
+    },
+    {
+      "address": "0x0045b870",
+      "file": "src/native/functions/recordFields.ts",
+      "name": "FUN_0045b870"
+    },
+    {
+      "address": "0x0045b890",
+      "file": "src/native/functions/recordFields.ts",
+      "name": "FUN_0045b890"
+    },
+    {
+      "address": "0x0045b8b0",
+      "file": "src/native/functions/recordFields.ts",
+      "name": "FUN_0045b8b0"
+    },
+    {
+      "address": "0x0045b8d0",
+      "file": "src/native/functions/recordFields.ts",
+      "name": "FUN_0045b8d0"
+    },
+    {
+      "address": "0x0045b8f0",
+      "file": "src/native/functions/recordFields.ts",
+      "name": "FUN_0045b8f0"
+    },
+    {
+      "address": "0x0045ba9e",
+      "file": "src/native/functions/recordFields.ts",
+      "name": "FUN_0045ba9e"
     },
     {
       "address": "0x0045f7b0",

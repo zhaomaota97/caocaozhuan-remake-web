@@ -68,6 +68,20 @@ function byteSetter(address:string,name:string,offset:number){
   );
 }
 
+function wordSetter(address:string,name:string,offset:number){
+  return defineNativeFunction(
+    {address, name, evidence:evidence(address)},
+    (record:NativeRecord,value:number):number=>writeU16(record,offset,value)
+  );
+}
+
+function dwordSetter(address:string,name:string,offset:number){
+  return defineNativeFunction(
+    {address, name, evidence:evidence(address)},
+    (record:NativeRecord,value:number):number=>writeU32(record,offset,value)
+  );
+}
+
 export const nativeActorByte2c=byteGetter('0x004065D0','FUN_004065d0',0x2c);
 export const nativeActorByte2d=byteGetter('0x00406650','FUN_00406650',0x2d);
 export const nativeCharacterByte14=byteGetter('0x00409520','FUN_00409520',0x14);
@@ -298,3 +312,93 @@ export const nativeAddCursorDelta=defineNativeFunction(
 
 /** Original 0x40BE40: config dword +0x10C. */
 export const nativeConfigDword10c=dwordGetter('0x0040BE40','FUN_0040be40',0x10c);
+
+export const nativeCharacterByte18=byteGetter('0x00409600','FUN_00409600',0x18);
+export const nativeConfigWord02=wordGetter('0x0040D261','FUN_0040d261',0x02);
+export const nativeRuntimeDword0x2038=dwordGetter('0x00418504','FUN_00418504',0x2038);
+export const nativeRuntimeDword0x203c=dwordGetter('0x00418531','FUN_00418531',0x203c);
+export const nativeSceneByte3d0e=byteGetter('0x0044F900','FUN_0044f900',0x3d0e);
+export const nativeSceneDword520=dwordGetter('0x0044F920','FUN_0044f920',0x520);
+export const nativeDialogDword04b= dwordGetter('0x00451A93','FUN_00451a93',0x04);
+export const nativeDialogDword08b= dwordGetter('0x00451AA4','FUN_00451aa4',0x08);
+export const nativeDialogDword64=dwordGetter('0x00451C19','FUN_00451c19',0x64);
+export const nativeDialogByte1b6f=byteGetter('0x00451EB9','FUN_00451eb9',0x1b6f);
+export const nativeDialogDword04c=dwordGetter('0x004560F0','FUN_004560f0',0x04);
+
+export const nativeConfigSetWord02=wordSetter('0x0040D277','FUN_0040d277',0x02);
+export const nativePresentationSetDword20=dwordSetter('0x0040ECF4','FUN_0040ecf4',0x20);
+export const nativePresentationSetDword34=dwordSetter('0x0040ED0A','FUN_0040ed0a',0x34);
+export const nativePresentationSetDword38=dwordSetter('0x0040ED20','FUN_0040ed20',0x38);
+export const nativeRuntimeSetDword2038=dwordSetter('0x004184EB','FUN_004184eb',0x2038);
+export const nativeRuntimeSetDword203c=dwordSetter('0x00418518','FUN_00418518',0x203c);
+export const nativeConfigSetByte02=byteSetter('0x00418C50','FUN_00418c50',0x02);
+export const nativeConfigSetByte04=byteSetter('0x00418D20','FUN_00418d20',0x04);
+export const nativeConfigSetByte11=byteSetter('0x00418D40','FUN_00418d40',0x11);
+export const nativeConfigSetByte07=byteSetter('0x00418D60','FUN_00418d60',0x07);
+export const nativeConfigSetByte10b=byteSetter('0x0041C2F0','FUN_0041c2f0',0x10);
+export const nativeMenuSetByte15=byteSetter('0x0041DD90','FUN_0041dd90',0x15);
+export const nativeMenuSetByte16=byteSetter('0x0041DDD0','FUN_0041ddd0',0x16);
+export const nativeMenuSetByte17=byteSetter('0x0041DE10','FUN_0041de10',0x17);
+export const nativeMenuSetByte21=byteSetter('0x0041DE50','FUN_0041de50',0x21);
+export const nativeMenuSetByte22=byteSetter('0x0041DE90','FUN_0041de90',0x22);
+export const nativeMenuSetByte23=byteSetter('0x0041DED0','FUN_0041ded0',0x23);
+export const nativeMenuSetByte25=byteSetter('0x0041DF10','FUN_0041df10',0x25);
+export const nativeMenuSetByte24=byteSetter('0x0041DF50','FUN_0041df50',0x24);
+export const nativePresentationSetDword38b=dwordSetter('0x00426759','FUN_00426759',0x38);
+export const nativeUiSetWord08=wordSetter('0x0042AA40','FUN_0042aa40',0x08);
+export const nativeUiSetWord0c=wordSetter('0x0042AA60','FUN_0042aa60',0x0c);
+export const nativeUiSetWord16=wordSetter('0x0042AC10','FUN_0042ac10',0x16);
+export const nativeUiSetWord18=wordSetter('0x0042AC30','FUN_0042ac30',0x18);
+export const nativeUiSetWord02=wordSetter('0x0042AC50','FUN_0042ac50',0x02);
+export const nativeUiSetWord3a=wordSetter('0x0042AC70','FUN_0042ac70',0x3a);
+export const nativeUiSetWord1a=wordSetter('0x0042ACB0','FUN_0042acb0',0x1a);
+export const nativeUiSetWord0a=wordSetter('0x0042ACD0','FUN_0042acd0',0x0a);
+export const nativeUiSetWord0e=wordSetter('0x0042AD30','FUN_0042ad30',0x0e);
+export const nativeUiSetWord26=wordSetter('0x0042AD50','FUN_0042ad50',0x26);
+export const nativeUiSetWord04=wordSetter('0x0042AD90','FUN_0042ad90',0x04);
+export const nativeUiSetWord06=wordSetter('0x0042ADB0','FUN_0042adb0',0x06);
+export const nativeUiSetWord1e=wordSetter('0x0042AE60','FUN_0042ae60',0x1e);
+export const nativeUiSetWord22=wordSetter('0x0042AEC0','FUN_0042aec0',0x22);
+export const nativeUiSetWord3c=wordSetter('0x0042AEF0','FUN_0042aef0',0x3c);
+export const nativeUiSetWord3e=wordSetter('0x0042AF10','FUN_0042af10',0x3e);
+export const nativeUiSetWord2c=wordSetter('0x0042AF30','FUN_0042af30',0x2c);
+export const nativeUiSetWord2e=wordSetter('0x0042AF50','FUN_0042af50',0x2e);
+export const nativeUiSetWord30=wordSetter('0x0042AF90','FUN_0042af90',0x30);
+export const nativeConfigSetByte05b=byteSetter('0x0042C410','FUN_0042c410',0x05);
+export const nativeOuterSetDword68=dwordSetter('0x004350F0','FUN_004350f0',0x68);
+export const nativeOuterSetDword38=dwordSetter('0x00435110','FUN_00435110',0x38);
+export const nativeOuterSetDword40=dwordSetter('0x00435130','FUN_00435130',0x40);
+export const nativeBattleSetDword34=dwordSetter('0x0043E440','FUN_0043e440',0x34);
+export const nativeBattleSetDword3c=dwordSetter('0x0043E460','FUN_0043e460',0x3c);
+export const nativeActorSetByte29=byteSetter('0x00443100','FUN_00443100',0x29);
+export const nativeActorSetClass0c=byteSetter('0x00443120','FUN_00443120',0x0c);
+export const nativeActorSetMirror08=byteSetter('0x00443140','FUN_00443140',0x08);
+export const nativeActorSetByte27=byteSetter('0x00443160','FUN_00443160',0x27);
+export const nativeActorSetByte28=byteSetter('0x00443180','FUN_00443180',0x28);
+export const nativeSceneSetDword04=dwordSetter('0x0044F960','FUN_0044f960',0x04);
+export const nativeDialogSetDword64=dwordSetter('0x00451C03','FUN_00451c03',0x64);
+export const nativeDialogSetDword50=dwordSetter('0x00453E81','FUN_00453e81',0x50);
+export const nativeDialogSetByte61=byteSetter('0x00455D54','FUN_00455d54',0x61);
+export const nativeDialogSetDword1b78=dwordSetter('0x00455D6A','FUN_00455d6a',0x1b78);
+export const nativeDialogSetDword04b=dwordSetter('0x00455DB9','FUN_00455db9',0x04);
+export const nativeDialogSetDword08b=dwordSetter('0x00455DE0','FUN_00455de0',0x08);
+export const nativeDialogSetDword0c=dwordSetter('0x00455E07','FUN_00455e07',0x0c);
+export const nativeDialogSetDword10=dwordSetter('0x00455E2E','FUN_00455e2e',0x10);
+export const nativeDialogSetDword14=dwordSetter('0x00455E55','FUN_00455e55',0x14);
+export const nativeDialogSetDword18=dwordSetter('0x00455E7C','FUN_00455e7c',0x18);
+export const nativeDialogSetDword1c=dwordSetter('0x00455EA3','FUN_00455ea3',0x1c);
+export const nativeDialogSetDword20=dwordSetter('0x00455ECA','FUN_00455eca',0x20);
+export const nativeDialogSetDword24=dwordSetter('0x00455EF1','FUN_00455ef1',0x24);
+export const nativeDialogSetDword28=dwordSetter('0x00455F18','FUN_00455f18',0x28);
+export const nativeDialogSetDword2c=dwordSetter('0x00455F3F','FUN_00455f3f',0x2c);
+export const nativeDialogSetDword30=dwordSetter('0x00455F66','FUN_00455f66',0x30);
+export const nativeDialogSetDword34=dwordSetter('0x00455F8D','FUN_00455f8d',0x34);
+export const nativeDialogSetDword38=dwordSetter('0x00455FB4','FUN_00455fb4',0x38);
+export const nativeDialogSetByte18=byteSetter('0x0045B850','FUN_0045b850',0x18);
+export const nativeDialogSetByte19=byteSetter('0x0045B870','FUN_0045b870',0x19);
+export const nativeDialogSetByte1a=byteSetter('0x0045B890','FUN_0045b890',0x1a);
+export const nativeDialogSetByte1b=byteSetter('0x0045B8B0','FUN_0045b8b0',0x1b);
+export const nativeDialogSetByte1c=byteSetter('0x0045B8D0','FUN_0045b8d0',0x1c);
+export const nativeDialogSetByte1d=byteSetter('0x0045B8F0','FUN_0045b8f0',0x1d);
+export const nativeDialogSetByte04=byteSetter('0x0045BA9E','FUN_0045ba9e',0x04);
+export const nativePresentationSetDword0c=dwordSetter('0x0046367B','FUN_0046367b',0x0c);

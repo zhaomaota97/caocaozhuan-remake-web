@@ -104,6 +104,7 @@ export interface NativeTurnActor {
   statusClass?:number;
   occupancyMarker?:number;
   nativeUnitByte2b?:number;
+  aiOrderByte?:number;
 }
 
 function nativeAiClassType(classId:number):number{
@@ -179,9 +180,24 @@ function nativeAiWeaponGroupFilter(classId:number):boolean{
   return type===2||type===3||type===4||type===5;
 }
 
+/** Original 0x44005D weapon-group actor predicate. */
+export const nativeAiWeaponGroup=defineNativeFunction(
+  {address:'0x0044005D',name:'FUN_0044005d',evidence:'docs/native-main/pseudocode/0044005d.c'},
+  (classId:number):boolean=>nativeAiWeaponGroupFilter(classId)
+);
+
 function nativeAiMovementGroupFilter(classId:number):boolean{
   return [0,3,4,11,13,17,20].includes(nativeAiClassType(classId));
 }
+
+/** Original 0x44F980 actor AI-order byte +0x0B write. */
+export const nativeSetAiOrderByte=defineNativeFunction(
+  {address:'0x0044F980',name:'FUN_0044f980',evidence:'docs/native-main/pseudocode/0044f980.c'},
+  (actor:NativeTurnActor,order:number):number=>{
+    actor.aiOrderByte=order&255;
+    return actor.aiOrderByte;
+  }
+);
 
 /**
  * Original 0x44DA7A. Six ordered passes assign actor byte +0x0B. Inputs
@@ -203,7 +219,7 @@ export const nativeAiActionOrder=defineNativeFunction(
       actor=>(actor.occupancyMarker??0xff)>=18&&(actor.occupancyMarker??0xff)<=22,
       nativeAiState10Filter,
       actor=>nativeAiClassGroupFilter(actor.classId)&&nativeAiClassType(actor.classId)!==9,
-      actor=>nativeAiWeaponGroupFilter(actor.classId),
+      actor=>nativeAiWeaponGroup(actor.classId),
       actor=>nativeAiMovementGroupFilter(actor.classId),
       ()=>true
     ];
@@ -212,6 +228,7 @@ export const nativeAiActionOrder=defineNativeFunction(
         if(order.has(actor.slot)||actor.hp<=0||actor.nativeHidden
           ||(actor.statusClass??2)!==2)continue;
         if(!pass(actor))continue;
+        nativeSetAiOrderByte(actor,next);
         order.set(actor.slot,next++);
       }
     }

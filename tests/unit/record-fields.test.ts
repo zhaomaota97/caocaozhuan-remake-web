@@ -21,7 +21,9 @@ const byteGetters:[ByteGetter,number][]=[
   [fields.nativeEffectByte1d,0x1d],[fields.nativeUiRecordByte02,2],
   [fields.nativeUnitByte27,0x27],[fields.nativeUnitByte29,0x29],
   [fields.nativeBattleByte0f,0x0f],[fields.nativeSceneByte01,1],
-  [fields.nativeSceneByte28,0x28],[fields.nativeUiRecordByte09,9]
+  [fields.nativeSceneByte28,0x28],[fields.nativeUiRecordByte09,9],
+  [fields.nativeCharacterByte18,0x18],[fields.nativeSceneByte3d0e,0x3d0e],
+  [fields.nativeDialogByte1b6f,0x1b6f]
 ];
 
 const wordGetters:[WordGetter,number][]=[
@@ -32,7 +34,7 @@ const wordGetters:[WordGetter,number][]=[
   [fields.nativeUiWord26,0x26],[fields.nativeUiWord06,6],
   [fields.nativeUiWord08,8],[fields.nativeUiWord2e,0x2e],
   [fields.nativeUiWord3c,0x3c],[fields.nativeUiWord0e,0x0e],
-  [fields.nativeUiWord2c,0x2c]
+  [fields.nativeUiWord2c,0x2c],[fields.nativeConfigWord02,0x02]
 ];
 
 const dwordGetters:[DwordGetter,number][]=[
@@ -49,11 +51,81 @@ const dwordGetters:[DwordGetter,number][]=[
   [fields.nativeDialogDword24,0x24],[fields.nativeDialogDword28,0x28],
   [fields.nativeDialogDword2c,0x2c],[fields.nativeDialogDword30,0x30],
   [fields.nativeDialogDword34,0x34],[fields.nativeDialogDword38,0x38],
-  [fields.nativeConfigDword10c,0x10c]
+  [fields.nativeConfigDword10c,0x10c],[fields.nativeRuntimeDword0x2038,0x2038],
+  [fields.nativeRuntimeDword0x203c,0x203c],[fields.nativeSceneDword520,0x520],
+  [fields.nativeDialogDword04b,0x04],[fields.nativeDialogDword08b,0x08],
+  [fields.nativeDialogDword64,0x64],[fields.nativeDialogDword04c,0x04]
+];
+
+type ByteSetter=(record:NativeRecord,value:number)=>number;
+type WordSetter=(record:NativeRecord,value:number)=>number;
+type DwordSetter=(record:NativeRecord,value:number)=>number;
+
+const byteSetters:[ByteSetter,number][]=[
+  [fields.nativeConfigSetByte02,0x02],[fields.nativeConfigSetByte04,0x04],
+  [fields.nativeConfigSetByte11,0x11],[fields.nativeConfigSetByte07,0x07],
+  [fields.nativeConfigSetByte10b,0x10],[fields.nativeMenuSetByte15,0x15],
+  [fields.nativeMenuSetByte16,0x16],[fields.nativeMenuSetByte17,0x17],
+  [fields.nativeMenuSetByte21,0x21],[fields.nativeMenuSetByte22,0x22],
+  [fields.nativeMenuSetByte23,0x23],[fields.nativeMenuSetByte25,0x25],
+  [fields.nativeMenuSetByte24,0x24],[fields.nativeConfigSetByte05b,0x05],
+  [fields.nativeActorSetByte29,0x29],[fields.nativeActorSetClass0c,0x0c],
+  [fields.nativeActorSetMirror08,0x08],[fields.nativeActorSetByte27,0x27],
+  [fields.nativeActorSetByte28,0x28],[fields.nativeDialogSetByte61,0x61],
+  [fields.nativeDialogSetByte18,0x18],[fields.nativeDialogSetByte19,0x19],
+  [fields.nativeDialogSetByte1a,0x1a],[fields.nativeDialogSetByte1b,0x1b],
+  [fields.nativeDialogSetByte1c,0x1c],[fields.nativeDialogSetByte1d,0x1d],
+  [fields.nativeDialogSetByte04,0x04]
+];
+
+const wordSetters:[WordSetter,number][]=[
+  [fields.nativeConfigSetWord02,0x02],[fields.nativeUiSetWord08,0x08],
+  [fields.nativeUiSetWord0c,0x0c],[fields.nativeUiSetWord16,0x16],
+  [fields.nativeUiSetWord18,0x18],[fields.nativeUiSetWord02,0x02],
+  [fields.nativeUiSetWord3a,0x3a],[fields.nativeUiSetWord1a,0x1a],
+  [fields.nativeUiSetWord0a,0x0a],[fields.nativeUiSetWord0e,0x0e],
+  [fields.nativeUiSetWord26,0x26],[fields.nativeUiSetWord04,0x04],
+  [fields.nativeUiSetWord06,0x06],[fields.nativeUiSetWord1e,0x1e],
+  [fields.nativeUiSetWord22,0x22],[fields.nativeUiSetWord3c,0x3c],
+  [fields.nativeUiSetWord3e,0x3e],[fields.nativeUiSetWord2c,0x2c],
+  [fields.nativeUiSetWord2e,0x2e],[fields.nativeUiSetWord30,0x30]
+];
+
+const dwordSetters:[DwordSetter,number][]=[
+  [fields.nativePresentationSetDword20,0x20],
+  [fields.nativePresentationSetDword34,0x34],
+  [fields.nativePresentationSetDword38,0x38],
+  [fields.nativeRuntimeSetDword2038,0x2038],
+  [fields.nativeRuntimeSetDword203c,0x203c],
+  [fields.nativePresentationSetDword38b,0x38],
+  [fields.nativeOuterSetDword68,0x68],
+  [fields.nativeOuterSetDword38,0x38],
+  [fields.nativeOuterSetDword40,0x40],
+  [fields.nativeBattleSetDword34,0x34],
+  [fields.nativeBattleSetDword3c,0x3c],
+  [fields.nativeSceneSetDword04,0x04],
+  [fields.nativeDialogSetDword64,0x64],
+  [fields.nativeDialogSetDword50,0x50],
+  [fields.nativeDialogSetDword1b78,0x1b78],
+  [fields.nativeDialogSetDword04b,0x04],
+  [fields.nativeDialogSetDword08b,0x08],
+  [fields.nativeDialogSetDword0c,0x0c],
+  [fields.nativeDialogSetDword10,0x10],
+  [fields.nativeDialogSetDword14,0x14],
+  [fields.nativeDialogSetDword18,0x18],
+  [fields.nativeDialogSetDword1c,0x1c],
+  [fields.nativeDialogSetDword20,0x20],
+  [fields.nativeDialogSetDword24,0x24],
+  [fields.nativeDialogSetDword28,0x28],
+  [fields.nativeDialogSetDword2c,0x2c],
+  [fields.nativeDialogSetDword30,0x30],
+  [fields.nativeDialogSetDword34,0x34],
+  [fields.nativeDialogSetDword38,0x38],
+  [fields.nativePresentationSetDword0c,0x0c]
 ];
 
 function record():NativeRecord{
-  return {bytes:new Uint8Array(0x110)};
+  return {bytes:new Uint8Array(0x4000)};
 }
 
 describe('direct native record field ports',()=>{
@@ -84,6 +156,19 @@ describe('direct native record field ports',()=>{
     expect(Array.from(value.bytes.slice(0,2))).toEqual([0x45,0x67]);
     expect(Array.from(value.bytes.slice(0x0f,0x10))).toEqual([0x23]);
     expect(Array.from(value.bytes.slice(0x2a,0x2d))).toEqual([0x89,0xab,0xcd]);
+    for(const [write,offset] of byteSetters){
+      const expected=(offset+0x47)&255;
+      expect(write(value,expected),`byte +0x${offset.toString(16)}`).toBe(expected);
+      expect(value.bytes[offset],`byte +0x${offset.toString(16)}`).toBe(expected);
+    }
+    for(const [write,offset] of wordSetters){
+      expect(write(value,0x1357),`word +0x${offset.toString(16)}`).toBe(0x1357);
+      expect([...value.bytes.slice(offset,offset+2)]).toEqual([0x57,0x13]);
+    }
+    for(const [write,offset] of dwordSetters){
+      expect(write(value,0x89abcdef),`dword +0x${offset.toString(16)}`).toBe(0x89abcdef);
+      expect([...value.bytes.slice(offset,offset+4)]).toEqual([0xef,0xcd,0xab,0x89]);
+    }
   });
 
   it('preserves masks, predicates, and fixed arithmetic',()=>{
