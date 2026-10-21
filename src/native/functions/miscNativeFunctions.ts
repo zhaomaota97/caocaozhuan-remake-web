@@ -232,3 +232,88 @@ export const nativeDialogInitByte6c=defineNativeFunction(
   {address:'0x00451C2A',name:'FUN_00451c2a',evidence:'docs/native-main/pseudocode/00451c2a.c'},
   (record:NativeIndexedRecord,variant:number):number=>write8(record,0x6c,variant)
 );
+
+export const nativeReadFirstByte=defineNativeFunction(
+  {address:'0x0040B8B0',name:'FUN_0040b8b0',evidence:'docs/native-main/pseudocode/0040b8b0.c'},
+  (record:NativeIndexedRecord):number=>read8(record,0)
+);
+export const nativeReadFirstDword=defineNativeFunction(
+  {address:'0x00419320',name:'FUN_00419320',evidence:'docs/native-main/pseudocode/00419320.c'},
+  (record:NativeIndexedRecord):number=>nativeReadU32(record,0)
+);
+export const nativeReadFirstDwordAlt=defineNativeFunction(
+  {address:'0x00455D83',name:'FUN_00455d83',evidence:'docs/native-main/pseudocode/00455d83.c'},
+  (record:NativeIndexedRecord):number=>nativeReadU32(record,0)
+);
+export const nativeReadFirstDwordActor=defineNativeFunction(
+  {address:'0x0045F670',name:'FUN_0045f670',evidence:'docs/native-main/pseudocode/0045f670.c'},
+  (record:NativeIndexedRecord):number=>nativeReadU32(record,0)
+);
+export const nativeRecordPointer06=defineNativeFunction(
+  {address:'0x00403360',name:'FUN_00403360',evidence:'docs/native-main/pseudocode/00403360.c'},
+  (pointer:number):number=>(pointer+6)|0
+);
+export const nativeRecordPointer08=defineNativeFunction(
+  {address:'0x0041EF20',name:'FUN_0041ef20',evidence:'docs/native-main/pseudocode/0041ef20.c'},
+  (pointer:number):number=>(pointer+8)|0
+);
+export const nativeRecordPointer04=defineNativeFunction(
+  {address:'0x0042AAD0',name:'FUN_0042aad0',evidence:'docs/native-main/pseudocode/0042aad0.c'},
+  (pointer:number):number=>(pointer+4)|0
+);
+export const nativeRecordPointer44=defineNativeFunction(
+  {address:'0x00451A71',name:'FUN_00451a71',evidence:'docs/native-main/pseudocode/00451a71.c'},
+  (pointer:number):number=>(pointer+0x44)|0
+);
+export const nativeRecordPointer46=defineNativeFunction(
+  {address:'0x00451A82',name:'FUN_00451a82',evidence:'docs/native-main/pseudocode/00451a82.c'},
+  (pointer:number):number=>(pointer+0x46)|0
+);
+export const nativeWordAt09=defineNativeFunction(
+  {address:'0x0043B490',name:'FUN_0043b490',evidence:'docs/native-main/pseudocode/0043b490.c'},
+  (record:NativeIndexedRecord):number=>{
+    if(record.bytes.length<11)throw new RangeError('Missing native word at +9');
+    return record.bytes[9]|(record.bytes[10]<<8);
+  }
+);
+export const nativePixelRowOffset=defineNativeFunction(
+  {address:'0x0045D415',name:'FUN_0045d415',evidence:'docs/native-main/pseudocode/0045d415.c'},
+  (index:number):number=>Math.floor((index>>>3))*0x40+1
+);
+export const nativeRecordPointerIndex=defineNativeFunction(
+  {address:'0x0042689A',name:'FUN_0042689a',evidence:'docs/native-main/pseudocode/0042689a.c'},
+  (pointer:number):number=>(pointer-0x0049cf68)>>6
+);
+export const nativePointerPositiveValue=defineNativeFunction(
+  {address:'0x0040A778',name:'FUN_0040a778',evidence:'docs/native-main/pseudocode/0040a778.c'},
+  (pointer:number,value:number):boolean=>(pointer>>>0)!==0&&value>0
+);
+export const nativeSetBoundedEffectState=defineNativeFunction(
+  {address:'0x00442669',name:'FUN_00442669',evidence:'docs/native-main/pseudocode/00442669.c'},
+  (record:NativeIndexedRecord,value:number):void=>{
+    if((value&255)<8)write8(record,0x0e,value);
+  }
+);
+export const nativeItemGridAttribute=defineNativeFunction(
+  {address:'0x0044A1D4',name:'FUN_0044a1d4',evidence:'docs/native-main/pseudocode/0044a1d4.c'},
+  (record:NativeIndexedRecord,table:Uint8Array):number=>{
+    const index=read8(record,4)+read8(record,0x11)*6;
+    const value=table[index];
+    if(value===undefined)throw new RangeError('Missing native item attribute');
+    return value;
+  }
+);
+export const nativeItemTypeNotThree=defineNativeFunction(
+  {address:'0x0040C72A',name:'FUN_0040c72a',evidence:'docs/native-main/pseudocode/0040c72a.c'},
+  (type:number):boolean=>(type&255)!==3
+);
+export const nativeItemTypeLessTwo=defineNativeFunction(
+  {address:'0x0040C74C',name:'FUN_0040c74c',evidence:'docs/native-main/pseudocode/0040c74c.c'},
+  (type:number):boolean=>(type&255)<2
+);
+
+function nativeReadU32(record:NativeIndexedRecord,offset:number):number{
+  if(offset+3>=record.bytes.length)throw new RangeError('Missing native dword');
+  const bytes=record.bytes;
+  return (bytes[offset]|(bytes[offset+1]<<8)|(bytes[offset+2]<<16)|(bytes[offset+3]<<24))>>>0;
+}

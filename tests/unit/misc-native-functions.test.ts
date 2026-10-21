@@ -13,7 +13,13 @@ import {
   nativeIndexedDword38,nativeIndexedDword8c,nativeIndexedFlag38,
   nativeInitTwoWordsFfff,nativeListViewClassName,nativeRosterMaskF000,
   nativeSetBoundedByte24,nativeSetBoundedDword10,nativeSetIndexedDword8c,
-  nativeTabControlClassName,nativeUiOpenByte78
+  nativeTabControlClassName,nativeUiOpenByte78,nativeReadFirstByte,
+  nativeReadFirstDword,nativeReadFirstDwordAlt,nativeReadFirstDwordActor,
+  nativeRecordPointer06,nativeRecordPointer08,nativeRecordPointer04,
+  nativeRecordPointer44,nativeRecordPointer46,nativeWordAt09,
+  nativePixelRowOffset,nativeRecordPointerIndex,nativePointerPositiveValue,
+  nativeSetBoundedEffectState,nativeItemGridAttribute,nativeItemTypeNotThree,
+  nativeItemTypeLessTwo
 } from '../../src/native/functions/miscNativeFunctions';
 
 describe('miscellaneous native functions',()=>{
@@ -83,5 +89,36 @@ describe('miscellaneous native functions',()=>{
     nativeSetBoundedDword10(record,0xa0);
     expect([...record.bytes.slice(0x10,0x14)]).toEqual([0x7b,0,0,0]);
     expect(nativeDialogInitByte6c(record,0xab)).toBe(0xab);
+  });
+
+  it('preserves pointer, row and item utility functions',()=>{
+    const record={bytes:new Uint8Array(64)};
+    record.bytes.set([0x78,0x56,0x34,0x12]);
+    expect(nativeReadFirstByte(record)).toBe(0x78);
+    expect(nativeReadFirstDword(record)).toBe(0x12345678);
+    expect(nativeReadFirstDwordAlt(record)).toBe(0x12345678);
+    expect(nativeReadFirstDwordActor(record)).toBe(0x12345678);
+    expect(nativeRecordPointer06(0x100)).toBe(0x106);
+    expect(nativeRecordPointer08(0x100)).toBe(0x108);
+    expect(nativeRecordPointer04(0x100)).toBe(0x104);
+    expect(nativeRecordPointer44(0x100)).toBe(0x144);
+    expect(nativeRecordPointer46(0x100)).toBe(0x146);
+    record.bytes[9]=0x34;record.bytes[10]=0x12;
+    expect(nativeWordAt09(record)).toBe(0x1234);
+    expect(nativePixelRowOffset(16)).toBe(0x81);
+    expect(nativeRecordPointerIndex(0x0049cf68+128)).toBe(2);
+    expect(nativePointerPositiveValue(0,10)).toBe(false);
+    expect(nativePointerPositiveValue(1,10)).toBe(true);
+    nativeSetBoundedEffectState(record,7);
+    expect(record.bytes[0x0e]).toBe(7);
+    nativeSetBoundedEffectState(record,8);
+    expect(record.bytes[0x0e]).toBe(7);
+    record.bytes[4]=2;record.bytes[0x11]=1;
+    const table=Uint8Array.from({length:16},(_,index)=>index+10);
+    expect(nativeItemGridAttribute(record,table)).toBe(18);
+    expect(nativeItemTypeNotThree(2)).toBe(true);
+    expect(nativeItemTypeNotThree(3)).toBe(false);
+    expect(nativeItemTypeLessTwo(1)).toBe(true);
+    expect(nativeItemTypeLessTwo(2)).toBe(false);
   });
 });
