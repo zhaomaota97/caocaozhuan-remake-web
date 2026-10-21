@@ -138,9 +138,12 @@ describe('miscellaneous native functions',()=>{
     record.bytes[4]=2;record.bytes[0x11]=1;
     const table=Uint8Array.from({length:16},(_,index)=>index+10);
     expect(nativeItemGridAttribute(record,table)).toBe(18);
-    expect(nativeItemTypeNotThree(2)).toBe(true);
-    expect(nativeItemTypeNotThree(3)).toBe(false);
-    expect(nativeItemTypeLessTwo(1)).toBe(true);
-    expect(nativeItemTypeLessTwo(2)).toBe(false);
+    expect(nativeItemTypeNotThree(record)).toBe(true);
+    expect(nativeItemTypeLessTwo(record)).toBe(true);
+    record.bytes[0x11]=0x12;
+    expect(nativeItemTypeNotThree(record)).toBe(true);
+    expect(nativeItemTypeLessTwo(record)).toBe(false);
+    record.bytes[0x11]=0x3f;
+    expect(nativeItemTypeNotThree(record)).toBe(false);
   });
 });

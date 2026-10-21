@@ -1,4 +1,8 @@
 import {defineNativeFunction} from '../registry';
+import {
+  nativeItemDualFlag,nativeItemSlotClass,type NativeIndexedRecord
+} from './miscNativeFunctions';
+import {nativeMovementType} from './movement';
 
 export interface ItemCategory {
   id:number;
@@ -9,6 +13,214 @@ export interface ItemCategory {
 }
 
 export interface EquipmentSlot {slot?:number;itemId:number;byte1?:number;byte2?:number;}
+
+export interface NativeEquipmentTables {
+  itemRecord(index:number):NativeIndexedRecord;
+  characterRecord(index:number):NativeIndexedRecord;
+  classGrowth(classId:number,category:number):number;
+}
+
+function readByte(record:NativeIndexedRecord,offset:number):number{
+  const value=record.bytes[offset];
+  if(value===undefined)throw new RangeError(`Native record byte +0x${offset.toString(16)} is missing`);
+  return value;
+}
+
+function readWord(record:NativeIndexedRecord,offset:number):number{
+  return readByte(record,offset)|(readByte(record,offset+1)<<8);
+}
+
+function readDword(record:NativeIndexedRecord,offset:number):number{
+  return (
+    readByte(record,offset)
+    |(readByte(record,offset+1)<<8)
+    |(readByte(record,offset+2)<<16)
+    |(readByte(record,offset+3)<<24)
+  )>>>0;
+}
+
+/** Original 0x407D78 equipment triplet writer. */
+export const nativeWriteEquipmentSlotTriplet=defineNativeFunction(
+  {
+    address:'0x00407D78',
+    name:'FUN_00407d78',
+    evidence:'docs/native-main/pseudocode/00407d78.c'
+  },
+  (
+    character:NativeIndexedRecord,slot:number,
+    itemId:number,level:number,third:number
+  ):void=>{
+    const offset=0x2e+(slot&255)*3;
+    if(offset+2>=character.bytes.length){
+      throw new RangeError('Native character equipment slots are truncated');
+    }
+    character.bytes[offset]=itemId&255;
+    character.bytes[offset+1]=level&255;
+    character.bytes[offset+2]=third&255;
+  }
+);
+
+/** Original 0x407907 equipment eligibility/class-growth value. */
+export const nativeEquipmentSlotEligibility=defineNativeFunction(
+  {
+    address:'0x00407907',
+    name:'FUN_00407907',
+    evidence:'docs/native-main/pseudocode/00407907.c'
+  },
+  (
+    character:NativeIndexedRecord,itemIndex:number,
+    item:NativeIndexedRecord,tables:NativeEquipmentTables
+  ):number=>{
+    if((itemIndex&255)===0xff)return 1;
+    const itemSlot=nativeItemSlotClass(item);
+    if(itemSlot===3)return 0;
+    if(itemSlot===2){
+      const required=readByte(item,0x17);
+      if(required!==0xff){
+        const actual=nativeMovementType(readByte(character,0x2b));
+        if(required!==actual)return 0;
+      }
+      return 1;
+    }
+    return tables.classGrowth(readByte(character,0x2b),readByte(item,0x11))&255;
+  }
+);
+
+/** Original 0x407DC4 clear one character equipment triplet. */
+export const nativeClearEquipmentSlot=defineNativeFunction(
+  {
+    address:'0x00407DC4',
+    name:'FUN_00407dc4',
+    evidence:'docs/native-main/pseudocode/00407dc4.c'
+  },
+  (character:NativeIndexedRecord,slot:number):void=>
+    nativeWriteEquipmentSlotTriplet(character,slot,0xff,0xff,0xff)
+);
+
+/**
+ * Original 0x407FE7 automatic equipment selection. The two candidate arrays
+ * and the class-growth compatibility table are preserved in native order.
+ */
+export const nativeAutoEquipCharacterSlot=defineNativeFunction(
+  {
+    address:'0x00407FE7',
+    name:'FUN_00407fe7',
+    evidence:'docs/native-main/pseudocode/00407fe7.c'
+  },
+  (
+    character:NativeIndexedRecord,slot:number,lowerTier:number,
+    tables:NativeEquipmentTables
+  ):void=>{
+    const nativeSlot=slot&255;
+    if(nativeSlot!==0&&nativeSlot!==1)return;
+    const level=readByte(character,0x2c);
+    let rank=level/0x0c<3?Math.floor(level/0x0c):2;
+    let tier=level<0x24?((level%0x0c>>2)+1):3;
+    if(lowerTier!==0){
+      const fallback=tier>1?tier-1:0;
+      if(fallback===0){
+        tier=1;
+        rank=0;
+      }else{
+        tier=3;
+        rank=Math.max(0,rank-1);
+      }
+    }
+
+    const classId=readByte(character,0x2b);
+    const first=nativeSlot===0?0:0x0e;
+    const end=nativeSlot===0?0x0e:0x12;
+    for(let index=first;index<end;index++){
+      if(tables.classGrowth(classId,index)===0)continue;
+      const itemId=nativeSlot===0
+        ?rank+Math.floor(index/2)*3
+        :0x26+rank+Math.floor((index-0x0e)/2)*3;
+      nativeWriteEquipmentSlotTriplet(
+        character,nativeSlot,itemId&255,tier,tier<3?0:0xff
+      );
+      return;
+    }
+  }
+);
+
+/**
+ * Original 0x407DEC equipment write. The input item id is converted to the
+ * native item-table index before validation and storage.
+ */
+export const nativeWriteCharacterEquipment=defineNativeFunction(
+  {
+    address:'0x00407DEC',
+    name:'FUN_00407dec',
+    evidence:'docs/native-main/pseudocode/00407dec.c'
+  },
+  (
+    character:NativeIndexedRecord,slot:number,itemId:number,parameter:number,
+    tables:NativeEquipmentTables,markItemDiscovered:(itemIndex:number)=>void
+  ):void=>{
+    const nativeSlot=slot&255;
+    const offsets=[-2,0x24,0x33];
+    const indexOffset=offsets[nativeSlot];
+    if(indexOffset===undefined)return;
+    const itemIndex=(itemId|0)+indexOffset;
+    const item=tables.itemRecord(itemIndex);
+    if(nativeItemSlotClass(item)!==nativeSlot)return;
+    if(nativeEquipmentSlotEligibility(character,itemIndex,item,tables)===0)return;
+
+    const requiredRank=nativeItemDualFlag(item)?9:3;
+    let stored=parameter&255;
+    if(stored===0){
+      const level=readByte(character,0x2c);
+      if(nativeItemDualFlag(item)){
+        const candidate=(level>>2)+1;
+        stored=candidate<10?candidate:9;
+      }else{
+        stored=level<0x24?((level%0x0c>>2)+1):3;
+      }
+    }else if(stored!==0xff&&requiredRank<stored){
+      stored=requiredRank;
+    }
+    const belowRequired=stored<requiredRank;
+    if(nativeSlot===2)stored=0xff;
+    nativeWriteEquipmentSlotTriplet(
+      character,nativeSlot,itemIndex&255,stored,belowRequired?0:0xff
+    );
+
+    const unitId=readWord(character,0)&0xfff;
+    if(readByte(tables.characterRecord(unitId),0x2a)===0
+      &&readByte(item,0x18)!==0){
+      markItemDiscovered((itemIndex+3)&255);
+    }
+  }
+);
+
+/**
+ * Original 0x4429F9 battle actor equipment command. The actor record gates
+ * the operation; the selected character record receives the actual write.
+ */
+export const nativeWriteBattleActorEquipment=defineNativeFunction(
+  {
+    address:'0x004429F9',
+    name:'FUN_004429f9',
+    evidence:'docs/native-main/pseudocode/004429f9.c'
+  },
+  (
+    actor:NativeIndexedRecord,slot:number,itemId:number,parameter:number,
+    tables:NativeEquipmentTables,markItemDiscovered:(itemIndex:number)=>void,
+    refreshUnit:(unitId:number)=>void
+  ):0|1=>{
+    if(itemId===0xff||itemId>0x67||slot>2)return 0;
+    if(readByte(actor,0x0c)===0||readDword(actor,0)===0xffff)return 0;
+    const unitId=readDword(actor,0)&0xffff;
+    const character=tables.characterRecord(unitId);
+    if(itemId===0)nativeAutoEquipCharacterSlot(character,slot,0,tables);
+    else if(itemId===1)nativeClearEquipmentSlot(character,slot);
+    else nativeWriteCharacterEquipment(
+      character,slot,itemId,parameter,tables,markItemDiscovered
+    );
+    refreshUnit(unitId);
+    return 1;
+  }
+);
 
 /** Original 0x407A09. */
 export const nativeHasEquipmentCategory=defineNativeFunction(

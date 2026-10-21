@@ -84,7 +84,7 @@ export const nativeEexMapSceneHandler=defineNativeFunction(
 
 export interface NativeItemSlotCommand {
   unitId:number;
-  slots:Array<{slot:number;itemId:number;value:number}>;
+  slots:Array<{slot:number;itemId:number;parameter:number}>;
 }
 
 /** Original 0x416319 opcode 62 character equipment/item attribute command. */
@@ -102,9 +102,9 @@ export const nativeEexItemSlotHandler=defineNativeFunction(
       command:{
         unitId,
         slots:[
-          {slot:0,itemId:one(values[1]),value:one(values[2])},
-          {slot:1,itemId:one(values[3]),value:one(values[4])},
-          {slot:2,itemId:one(values[5]),value:255}
+          {slot:0,itemId:one(values[1]),parameter:one(values[2])},
+          {slot:1,itemId:one(values[3]),parameter:one(values[4])},
+          {slot:2,itemId:one(values[5]),parameter:255}
         ]
       }
     };

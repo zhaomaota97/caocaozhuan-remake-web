@@ -8,6 +8,7 @@ import {
 
 export const NATIVE_EFFECT_RECORD_COUNT=0x80;
 export const NATIVE_EFFECT_RESOURCE_BASE=0x0048b920;
+export const NATIVE_EFFECT_SAVE_STRIDE=0x24;
 
 /** Original 0x42AAF0: initialize one native effect-table record. */
 export const nativeInitializeEffectRecord=defineNativeFunction(
@@ -62,6 +63,78 @@ export function createNativeEffectTable():NativeRecord[]{
     nativeInitializeEffectRecord(record);
     return record;
   });
+}
+
+/** Original 0x42A5C3: load one sparse 18-word effect record from a save. */
+export const nativeReadRuntimeEffectRecord=defineNativeFunction(
+  {
+    address:'0x0042A5C3',
+    name:'FUN_0042a5c3',
+    evidence:'docs/native-main/pseudocode/0042a5c3.c'
+  },
+  (record:NativeRecord,input:Uint8Array,cursor=0):number=>{
+    if(cursor<0||cursor+NATIVE_EFFECT_SAVE_STRIDE>input.length){
+      throw new RangeError('Native effect save record is truncated');
+    }
+    if(record.bytes.length<0x40)throw new RangeError('Native effect record is truncated');
+    const offsets=[0x00,0x02,0x04,0x06,0x08,0x0a,0x0c,0x0e,
+      0x16,0x18,0x1a,0x1c,0x28,0x2c,0x2e,0x30,0x38,0x3a];
+    for(let index=0;index<offsets.length;index++){
+      const source=cursor+index*2,destination=offsets[index];
+      record.bytes[destination]=input[source];
+      record.bytes[destination+1]=input[source+1];
+    }
+    return cursor+NATIVE_EFFECT_SAVE_STRIDE;
+  }
+);
+
+/** Save-loader loop at 0x41AD06 immediately after the two runtime mode bytes. */
+export function loadNativeEffectTableFromSave(
+  input:Uint8Array,table:NativeRecord[]
+):void{
+  if(table.length<NATIVE_EFFECT_RECORD_COUNT){
+    throw new RangeError('Native effect table is truncated');
+  }
+  let cursor=2;
+  for(let index=0;index<NATIVE_EFFECT_RECORD_COUNT;index++){
+    cursor=nativeReadRuntimeEffectRecord(table[index],input,cursor);
+  }
+}
+
+/** Original 0x42A766: write one sparse 18-word effect record to a save. */
+export const nativeWriteRuntimeEffectRecord=defineNativeFunction(
+  {
+    address:'0x0042A766',
+    name:'FUN_0042a766',
+    evidence:'docs/native-main/pseudocode/0042a766.c'
+  },
+  (record:NativeRecord,output:Uint8Array,cursor=0):number=>{
+    if(cursor<0||cursor+NATIVE_EFFECT_SAVE_STRIDE>output.length){
+      throw new RangeError('Native effect save record is truncated');
+    }
+    if(record.bytes.length<0x40)throw new RangeError('Native effect record is truncated');
+    const offsets=[0x00,0x02,0x04,0x06,0x08,0x0a,0x0c,0x0e,
+      0x16,0x18,0x1a,0x1c,0x28,0x2c,0x2e,0x30,0x38,0x3a];
+    for(let index=0;index<offsets.length;index++){
+      const source=offsets[index],destination=cursor+index*2;
+      output[destination]=record.bytes[source];
+      output[destination+1]=record.bytes[source+1];
+    }
+    return cursor+NATIVE_EFFECT_SAVE_STRIDE;
+  }
+);
+
+/** Save path at 0x41B16A immediately after the two runtime mode bytes. */
+export function writeNativeEffectTableToSave(
+  output:Uint8Array,table:NativeRecord[]
+):void{
+  if(table.length<NATIVE_EFFECT_RECORD_COUNT){
+    throw new RangeError('Native effect table is truncated');
+  }
+  let cursor=2;
+  for(let index=0;index<NATIVE_EFFECT_RECORD_COUNT;index++){
+    cursor=nativeWriteRuntimeEffectRecord(table[index],output,cursor);
+  }
 }
 
 export const NATIVE_EFFECT_RESOURCE_DEFINITIONS=Uint8Array.from(

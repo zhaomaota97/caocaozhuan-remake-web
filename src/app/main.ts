@@ -224,6 +224,7 @@ const saveToSlot=async(slot:number)=>{
   );
   const savedD=new Uint8Array(base.d);
   session!.writeNativeCommonData(savedD);
+  session!.writeNativeEffectData(savedD);
   session!.writeNativeCharacterData(savedD);
   const scenarioObject={bytes:new Uint8Array(0x3e91)};
   nativeReadScenarioObject(scenarioObject,base.e);

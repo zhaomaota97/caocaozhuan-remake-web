@@ -2,7 +2,9 @@ import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
 import {
   createNativeEffectTable,nativeDispatchEffect,nativeResolveEffectIndex,
-  nativeInitializeEffectRecord,NATIVE_EFFECT_RECORD_COUNT
+  loadNativeEffectTableFromSave,nativeInitializeEffectRecord,
+  nativeReadRuntimeEffectRecord,writeNativeEffectTableToSave,
+  NATIVE_EFFECT_RECORD_COUNT
 } from '../../src/native/functions/effectDispatch';
 import type {NativeRecord} from '../../src/native/functions/recordFields';
 
@@ -58,6 +60,29 @@ function table():NativeRecord[]{
 }
 
 describe('native effect-table dispatch',()=>{
+  it('loads the sparse 18-word save record at native destination offsets',()=>{
+    const input=Uint8Array.from({length:0x24},(_,index)=>index);
+    const record={bytes:new Uint8Array(0x40).fill(0xaa)};
+    expect(nativeReadRuntimeEffectRecord(record,input)).toBe(0x24);
+    const offsets=[0x00,0x02,0x04,0x06,0x08,0x0a,0x0c,0x0e,
+      0x16,0x18,0x1a,0x1c,0x28,0x2c,0x2e,0x30,0x38,0x3a];
+    for(const [index,offset] of offsets.entries()){
+      expect([record.bytes[offset],record.bytes[offset+1]])
+        .toEqual([index*2,index*2+1]);
+    }
+    expect(record.bytes[0x10]).toBe(0xaa);
+  });
+
+  it('round-trips the captured runtime mode and 128 save effect records',()=>{
+    const save=readFileSync('public/assets/native-extracted/runtime-game/Sv00d.e5s');
+    const table=createNativeEffectTable();
+    loadNativeEffectTableFromSave(save.subarray(0x2da),table);
+    const output=new Uint8Array(save);
+    writeNativeEffectTableToSave(output.subarray(0x2da),table);
+    expect([...output.subarray(0x2da,0x14dc)])
+      .toEqual([...save.subarray(0x2da,0x14dc)]);
+  });
+
   it('initializes the captured native effect records and resource table',()=>{
     const records=createNativeEffectTable();
     expect(records).toHaveLength(NATIVE_EFFECT_RECORD_COUNT);

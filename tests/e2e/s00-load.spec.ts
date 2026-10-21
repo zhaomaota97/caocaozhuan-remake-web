@@ -46,7 +46,7 @@ test('the story selector runs the captured R_00 event through the battle host',a
   const unsupported=await page.evaluate(()=>[
     ...new Set<number>((window as any).nativePort.session.lastUnsupported)
   ].sort((a,b)=>a-b));
-  expect(unsupported).toEqual([62]);
+  expect(unsupported).toEqual([]);
   expect(errors).toEqual([]);
 });
 

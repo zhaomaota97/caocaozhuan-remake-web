@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 704,
+  "portedCount": 713,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -213,6 +213,11 @@
       "name": "FUN_00407818"
     },
     {
+      "address": "0x00407907",
+      "file": "src/native/functions/equipment.ts",
+      "name": "FUN_00407907"
+    },
+    {
       "address": "0x00407a09",
       "file": "src/native/functions/equipment.ts",
       "name": "FUN_00407a09"
@@ -221,6 +226,26 @@
       "address": "0x00407c0e",
       "file": "src/native/functions/attributes.ts",
       "name": "FUN_00407c0e"
+    },
+    {
+      "address": "0x00407d78",
+      "file": "src/native/functions/equipment.ts",
+      "name": "FUN_00407d78"
+    },
+    {
+      "address": "0x00407dc4",
+      "file": "src/native/functions/equipment.ts",
+      "name": "FUN_00407dc4"
+    },
+    {
+      "address": "0x00407dec",
+      "file": "src/native/functions/equipment.ts",
+      "name": "FUN_00407dec"
+    },
+    {
+      "address": "0x00407fe7",
+      "file": "src/native/functions/equipment.ts",
+      "name": "FUN_00407fe7"
     },
     {
       "address": "0x004082d6",
@@ -406,6 +431,11 @@
       "address": "0x0040c674",
       "file": "src/native/functions/attributes.ts",
       "name": "FUN_0040c674"
+    },
+    {
+      "address": "0x0040c6ea",
+      "file": "src/native/functions/miscNativeFunctions.ts",
+      "name": "FUN_0040c6ea"
     },
     {
       "address": "0x0040c72a",
@@ -1868,6 +1898,16 @@
       "name": "FUN_0042a4e7"
     },
     {
+      "address": "0x0042a5c3",
+      "file": "src/native/functions/effectDispatch.ts",
+      "name": "FUN_0042a5c3"
+    },
+    {
+      "address": "0x0042a766",
+      "file": "src/native/functions/effectDispatch.ts",
+      "name": "FUN_0042a766"
+    },
+    {
       "address": "0x0042a910",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0042a910"
@@ -2571,6 +2611,11 @@
       "address": "0x00442669",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_00442669"
+    },
+    {
+      "address": "0x004429f9",
+      "file": "src/native/functions/equipment.ts",
+      "name": "FUN_004429f9"
     },
     {
       "address": "0x00442bf6",

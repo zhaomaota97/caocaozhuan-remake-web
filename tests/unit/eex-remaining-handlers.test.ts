@@ -44,9 +44,9 @@ describe('remaining native EEX handlers',()=>{
       command:{
         unitId:17,
         slots:[
-          {slot:0,itemId:5,value:1},
-          {slot:1,itemId:6,value:2},
-          {slot:2,itemId:7,value:255}
+          {slot:0,itemId:5,parameter:1},
+          {slot:1,itemId:6,parameter:2},
+          {slot:2,itemId:7,parameter:255}
         ]
       }
     });

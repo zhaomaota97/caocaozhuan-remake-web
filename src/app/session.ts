@@ -16,7 +16,12 @@ import {
   nativeOrdinaryDamage,nativeOrdinaryStrike,
   nativeWritebackAttackResults,type ExchangeActor
 } from '../native/functions/combat';
-import {nativeHasEquipmentCategory} from '../native/functions/equipment';
+import {
+  nativeClearEquipmentSlot,nativeHasEquipmentCategory,
+  nativeWriteBattleActorEquipment,nativeWriteCharacterEquipment,
+  type NativeEquipmentTables
+} from '../native/functions/equipment';
+import {nativeRuntimeModeIsThree} from '../native/functions/accessors';
 import {nativeActorRangeTargetSlots} from '../native/functions/effects';
 import {
   nativeArmorExperienceAward,nativeUnitExperienceAward,nativeWeaponExperienceAward
@@ -76,7 +81,8 @@ import {
   nativeConfigSetByte10b,nativeUnitSetFirstWord,type NativeRecord
 } from '../native/functions/recordFields';
 import {
-  createNativeEffectTable,NATIVE_EFFECT_RESOURCE_DEFINITIONS
+  createNativeEffectTable,loadNativeEffectTableFromSave,
+  NATIVE_EFFECT_RESOURCE_DEFINITIONS,writeNativeEffectTableToSave
 } from '../native/functions/effectDispatch';
 import {nativeEexConfigCompareHandler} from '../native/script/eexAdvancedHandlers';
 import {nativeEexCharacterStateCommand} from '../native/script/characterCommands';
@@ -102,6 +108,12 @@ import {
   NATIVE_CHARACTER_SAVE_SIZE,nativeReadCharacterRecord,
   nativeWriteCharacterRecord
 } from '../native/save/characterTable';
+import type {NativeItemSlotCommand} from '../native/script/eexRemainingHandlers';
+import {
+  NATIVE_CLASS_GROWTH_BASE,NATIVE_CLASS_GROWTH_RECORD_SIZE,
+  NATIVE_ITEM_RECORD_SIZE,NATIVE_ITEM_TABLE_BASE,
+  NATIVE_RUNTIME_MODE_BASE
+} from '../native/state/tables';
 
 export class S00Session {
   selected?:S00UnitView;
@@ -149,6 +161,7 @@ export class S00Session {
   private preparedMcallIndex?:number;
   private nativeCommonRecord?:NativeCommonRecord;
   private readonly nativeEffectTable=createNativeEffectTable();
+  private readonly nativeItemDiscovery=new Uint8Array(0x6c);
 
   constructor(
     private readonly state:S00State,
@@ -265,11 +278,109 @@ export class S00Session {
     };
     nativeReadCommonRecord(record,commonInput);
     this.nativeCommonRecord=record;
+    this.state.memory.writeU8(NATIVE_RUNTIME_MODE_BASE,input[0x2da]);
+    this.state.memory.writeU8(NATIVE_RUNTIME_MODE_BASE+1,input[0x2db]);
+    loadNativeEffectTableFromSave(input.subarray(0x2da),this.nativeEffectTable);
   }
 
   writeNativeCommonData(output:Uint8Array):void{
     if(!this.nativeCommonRecord)throw new Error('Native common record is not loaded');
     nativeWriteCommonRecord(this.nativeCommonRecord,output.subarray(0x32,0x32+654));
+  }
+
+  writeNativeEffectData(output:Uint8Array):void{
+    output[0x2da]=this.state.memory.readU8(NATIVE_RUNTIME_MODE_BASE);
+    output[0x2db]=this.state.memory.readU8(NATIVE_RUNTIME_MODE_BASE+1);
+    writeNativeEffectTableToSave(output.subarray(0x2da),this.nativeEffectTable);
+  }
+
+  private equipmentTables():NativeEquipmentTables{
+    const memory=this.state.memory;
+    const recordAt=(address:number,size:number)=>{
+      const offset=address-memory.base;
+      return {bytes:memory.bytes.subarray(offset,offset+size)};
+    };
+    return {
+      itemRecord:(index)=>recordAt(
+        NATIVE_ITEM_TABLE_BASE+index*NATIVE_ITEM_RECORD_SIZE,NATIVE_ITEM_RECORD_SIZE
+      ),
+      characterRecord:(index)=>recordAt(
+        NATIVE_CHARACTER_BASE+index*NATIVE_CHARACTER_SIZE,NATIVE_CHARACTER_SIZE
+      ),
+      classGrowth:(classId,category)=>memory.readU8(
+        NATIVE_CLASS_GROWTH_BASE+classId*NATIVE_CLASS_GROWTH_RECORD_SIZE+9+category
+      )
+    };
+  }
+
+  private syncEquippedSlots(unit:S00UnitView):void{
+    const characterAddress=NATIVE_CHARACTER_BASE+unit.unitId*NATIVE_CHARACTER_SIZE;
+    unit.equipmentSlots=Array.from({length:3},(_,slot)=>{
+      const offset=characterAddress+0x2e+slot*3;
+      return {
+        slot,itemId:this.state.memory.readU8(offset),
+        byte1:this.state.memory.readU8(offset+1),
+        byte2:this.state.memory.readU8(offset+2)
+      };
+    });
+    this.refreshNativeUnitAttributes(unit);
+  }
+
+  private applyNativeItemSlotCommand(command:NativeItemSlotCommand):boolean{
+    const mode={bytes:this.state.memory.bytes.subarray(
+      NATIVE_RUNTIME_MODE_BASE-this.state.memory.base,
+      NATIVE_RUNTIME_MODE_BASE-this.state.memory.base+2
+    )};
+    const tables=this.equipmentTables();
+    const markItemDiscovered=(index:number)=>{
+      this.nativeItemDiscovery[index&255]=1;
+    };
+    if(nativeRuntimeModeIsThree(mode)){
+      let actorIndex=0;
+      while(actorIndex<0x73){
+        const address=S00_ACTOR_BASE+actorIndex*NATIVE_ACTOR_SIZE;
+        if(this.state.memory.readU8(address+0x0c)!==0
+          &&this.state.memory.readU16(address)===command.unitId)break;
+        if(actorIndex===0x72)return true;
+        actorIndex++;
+      }
+      const actorAddress=S00_ACTOR_BASE+actorIndex*NATIVE_ACTOR_SIZE;
+      const actor={bytes:this.state.memory.bytes.subarray(
+        actorAddress-this.state.memory.base,
+        actorAddress-this.state.memory.base+NATIVE_ACTOR_SIZE
+      )};
+      for(const slot of command.slots){
+        if(slot.itemId===0)continue;
+        nativeWriteBattleActorEquipment(
+          actor,slot.slot,slot.itemId,slot.parameter,tables,markItemDiscovered,
+          unitId=>{
+            const unit=this.unitByUnitId(unitId);
+            if(unit)this.syncEquippedSlots(unit);
+          }
+        );
+      }
+    }else{
+      const characterAddress=NATIVE_CHARACTER_BASE
+        +command.unitId*NATIVE_CHARACTER_SIZE;
+      const character={bytes:this.state.memory.bytes.subarray(
+        characterAddress-this.state.memory.base,
+        characterAddress-this.state.memory.base+NATIVE_CHARACTER_SIZE
+      )};
+      const primaryItem=command.slots[0]?.itemId??0;
+      for(const slot of command.slots){
+        if(slot.itemId===0)continue;
+        if(primaryItem===1)nativeClearEquipmentSlot(character,slot.slot);
+        else nativeWriteCharacterEquipment(
+          character,slot.slot,slot.itemId,slot.parameter,
+          tables,markItemDiscovered
+        );
+      }
+      const unit=this.unitByUnitId(command.unitId);
+      if(unit)this.syncEquippedSlots(unit);
+    }
+    this.renderer.refresh();
+    this.onChange();
+    return true;
   }
 
   writeNativeCharacterData(output:Uint8Array):void{
@@ -990,6 +1101,7 @@ export class S00Session {
           this.onChange();
         }
       }),
+      applyItemSlotCommand:(command)=>this.applyNativeItemSlotCommand(command),
       applyCharacterFlagCommand:(command)=>{
         nativeEexCharacterStateCommand(command.unitId,command.field,command.value,{
           call:(address,...args)=>{

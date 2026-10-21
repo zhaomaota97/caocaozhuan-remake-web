@@ -1,0 +1,55 @@
+import itemsCsv from '../../../data/mappings/items.csv?raw';
+import classGrowthCsv from '../../../data/mappings/class-growth.csv?raw';
+import type {NativeMemory} from '../memory';
+
+export const NATIVE_ITEM_TABLE_BASE=0x004a1140;
+export const NATIVE_ITEM_RECORD_SIZE=0x19;
+export const NATIVE_ITEM_RECORD_COUNT=0x68;
+export const NATIVE_CLASS_GROWTH_BASE=0x004abfa0;
+export const NATIVE_CLASS_GROWTH_RECORD_SIZE=0x1b;
+export const NATIVE_CLASS_GROWTH_RECORD_COUNT=0x35;
+export const NATIVE_RUNTIME_MODE_BASE=0x004ac63c;
+
+function hexBytes(hex:string):Uint8Array{
+  const clean=hex.trim().replaceAll(' ','');
+  if(clean.length%2!==0||!/^[0-9a-f]*$/i.test(clean)){
+    throw new Error(`Invalid native table fixture: ${hex}`);
+  }
+  return Uint8Array.from(clean.match(/../g)??[],value=>Number.parseInt(value,16));
+}
+
+function lastColumnHex(csv:string):string[]{
+  return csv.replace(/^\uFEFF/,'').split(/\r?\n/).slice(1).filter(Boolean).map(line=>{
+    const columns=line.split(',');
+    return columns[columns.length-1];
+  });
+}
+
+function concatenate(records:Uint8Array[]):Uint8Array{
+  const output=new Uint8Array(records.reduce((size,record)=>size+record.length,0));
+  let cursor=0;
+  for(const record of records){
+    output.set(record,cursor);
+    cursor+=record.length;
+  }
+  return output;
+}
+
+export const NATIVE_ITEM_TABLE=concatenate(lastColumnHex(itemsCsv).map(hexBytes));
+export const NATIVE_CLASS_GROWTH_TABLE=concatenate(
+  lastColumnHex(classGrowthCsv).map(hexBytes)
+);
+
+if(NATIVE_ITEM_TABLE.length!==NATIVE_ITEM_RECORD_COUNT*NATIVE_ITEM_RECORD_SIZE){
+  throw new Error('Captured native item table has an unexpected size');
+}
+if(NATIVE_CLASS_GROWTH_TABLE.length
+  !==NATIVE_CLASS_GROWTH_RECORD_COUNT*NATIVE_CLASS_GROWTH_RECORD_SIZE){
+  throw new Error('Captured native class-growth table has an unexpected size');
+}
+
+/** Writes the captured DATA.E5 item and class-growth records into native RAM. */
+export function loadNativeRuleTables(memory:NativeMemory):void{
+  memory.writeBytes(NATIVE_ITEM_TABLE_BASE,NATIVE_ITEM_TABLE);
+  memory.writeBytes(NATIVE_CLASS_GROWTH_BASE,NATIVE_CLASS_GROWTH_TABLE);
+}

@@ -335,13 +335,20 @@ export const nativeItemGridAttribute=defineNativeFunction(
     return value;
   }
 );
+export const nativeItemSlotClass=defineNativeFunction(
+  {address:'0x0040C6EA',name:'FUN_0040c6ea',evidence:'docs/native-main/pseudocode/0040c6ea.c'},
+  (record:NativeIndexedRecord):number=>{
+    const category=read8(record,0x11);
+    return category<0x0e?0:category<0x12?1:category<0x3f?2:3;
+  }
+);
 export const nativeItemTypeNotThree=defineNativeFunction(
   {address:'0x0040C72A',name:'FUN_0040c72a',evidence:'docs/native-main/pseudocode/0040c72a.c'},
-  (type:number):boolean=>(type&255)!==3
+  (record:NativeIndexedRecord):boolean=>nativeItemSlotClass(record)!==3
 );
 export const nativeItemTypeLessTwo=defineNativeFunction(
   {address:'0x0040C74C',name:'FUN_0040c74c',evidence:'docs/native-main/pseudocode/0040c74c.c'},
-  (type:number):boolean=>(type&255)<2
+  (record:NativeIndexedRecord):boolean=>nativeItemSlotClass(record)<2
 );
 
 export const nativeIndexedResourceBase=defineNativeFunction(
@@ -358,14 +365,15 @@ export const nativeItemDefinitionIdentity=defineNativeFunction(
 );
 export const nativeItemCategoryClass=defineNativeFunction(
   {address:'0x0040C63A',name:'FUN_0040c63a',evidence:'docs/native-main/pseudocode/0040c63a.c'},
-  (category:number):number=>{
-    const value=category&255;
+  (record:NativeIndexedRecord):number=>{
+    const value=read8(record,0x11);
     return value<0x12?value>>1:value<0x3f?9:10;
   }
 );
 export const nativeItemDualFlag=defineNativeFunction(
   {address:'0x0040C76E',name:'FUN_0040c76e',evidence:'docs/native-main/pseudocode/0040c76e.c'},
-  (type:number,category:number):boolean=>(type&255)<2&&((category&255)&1)===1
+  (record:NativeIndexedRecord):boolean=>
+    nativeItemTypeLessTwo(record)&&(read8(record,0x11)&1)===1
 );
 export const nativeActorBoundedByte05=defineNativeFunction(
   {address:'0x0043FC1A',name:'FUN_0043fc1a',evidence:'docs/native-main/pseudocode/0043fc1a.c'},

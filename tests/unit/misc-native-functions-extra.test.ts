@@ -29,9 +29,15 @@ describe('additional misc native functions',()=>{
     expect(nativeItemDefinitionPointer(0)).toBe(0x004a1140);
     expect(nativeItemDefinitionPointer(0x68)).toBe(0);
     expect(nativeItemDefinitionIdentity(1)).toBe(0x004a1159);
-    expect([0x11,0x12,0x3e,0x3f].map(nativeItemCategoryClass)).toEqual([8,9,9,10]);
-    expect(nativeItemDualFlag(1,3)).toBe(true);
-    expect(nativeItemDualFlag(2,3)).toBe(false);
+    const itemRecord={bytes:new Uint8Array(0x19)};
+    expect([0x11,0x12,0x3e,0x3f].map(category=>{
+      itemRecord.bytes[0x11]=category;
+      return nativeItemCategoryClass(itemRecord);
+    })).toEqual([8,9,9,10]);
+    itemRecord.bytes[0x11]=3;
+    expect(nativeItemDualFlag(itemRecord)).toBe(true);
+    itemRecord.bytes[0x11]=4;
+    expect(nativeItemDualFlag(itemRecord)).toBe(false);
     const record={bytes:new Uint8Array(16)};
     record.bytes[5]=3;expect(nativeActorBoundedByte05(record)).toBe(3);
     record.bytes[5]=4;expect(nativeActorBoundedByte05(record)).toBe(0);
