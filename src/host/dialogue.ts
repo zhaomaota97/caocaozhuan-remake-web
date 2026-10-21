@@ -6,6 +6,7 @@ export class DialogueHost {
   private readonly text:HTMLElement;
   private readonly next:HTMLButtonElement;
   private readonly choices:HTMLElement;
+  private readonly canvas:HTMLCanvasElement;
   private skipPresentation:boolean;
   private pendingClose?:()=>void;
   private pendingChoice?:{resolve:(choice:number)=>void;defaultChoice:number};
@@ -16,9 +17,26 @@ export class DialogueHost {
     const text=document.querySelector<HTMLElement>('#dialogue-text');
     const next=document.querySelector<HTMLButtonElement>('#dialogue-next');
     const choices=document.querySelector<HTMLElement>('#dialogue-choices');
-    if(!root||!speaker||!text||!next||!choices)throw new Error('Dialogue host markup is missing');
+    const canvas=document.querySelector<HTMLCanvasElement>('#battle');
+    if(!root||!speaker||!text||!next||!choices||!canvas){
+      throw new Error('Dialogue host markup is missing');
+    }
     this.root=root;this.speaker=speaker;this.text=text;this.next=next;this.choices=choices;
+    this.canvas=canvas;
     this.skipPresentation=options.skipPresentation??false;
+    window.addEventListener('resize',()=>{
+      if(!this.root.hidden)this.position();
+    });
+  }
+
+  private position(){
+    const rect=this.canvas.getBoundingClientRect();
+    this.root.style.left=`${rect.left}px`;
+    this.root.style.top=`${rect.top+rect.height*0.75}px`;
+    this.root.style.width=`${rect.width}px`;
+    this.root.style.height=`${rect.height/6}px`;
+    this.root.style.transform='none';
+    this.root.style.bottom='auto';
   }
 
   setSkipPresentation(skip:boolean){
@@ -48,6 +66,7 @@ export class DialogueHost {
       this.text.textContent=line.text;
       this.choices.replaceChildren();
       this.next.hidden=false;
+      this.position();
       this.root.hidden=false;
       const close=()=>{
         this.next.removeEventListener('click',close);
@@ -85,6 +104,7 @@ export class DialogueHost {
         return button;
       }));
       this.pendingChoice={resolve,defaultChoice};
+      this.position();
       this.root.hidden=false;
     });
   }

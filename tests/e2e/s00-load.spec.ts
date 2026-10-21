@@ -321,6 +321,18 @@ test('the story selector runs the captured R_00 event through the battle host',a
   expect(errors).toEqual([]);
 });
 
+test('story dialogue uses the native bottom message box',async({page})=>{
+  test.setTimeout(60_000);
+  await page.goto('/?story=0');
+  await expect(page.locator('#dialogue')).toBeVisible({timeout:30_000});
+  const canvasBox=(await page.locator('#battle').boundingBox())!;
+  const dialogueBox=(await page.locator('#dialogue').boundingBox())!;
+  expect(Math.abs(dialogueBox.width-canvasBox.width)).toBeLessThan(1);
+  expect(Math.abs(dialogueBox.height-canvasBox.height/6)).toBeLessThan(1);
+  expect(Math.abs(dialogueBox.y-(canvasBox.y+canvasBox.height*0.75))).toBeLessThan(1);
+  await page.screenshot({path:'test-results/s00-story-dialogue.png'});
+});
+
 test('R_01 renders native story portraits, movement and text',async({page})=>{
   test.setTimeout(60_000);
   const errors:string[]=[];
