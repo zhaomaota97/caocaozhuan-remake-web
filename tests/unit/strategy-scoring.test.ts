@@ -1,4 +1,4 @@
-import {describe,expect,it} from 'vitest';
+import {describe,expect,it,vi} from 'vitest';
 import {
   nativeEquipmentAttributeSlotScore,nativeEquipmentClassAttribute,
   type NativeItemAttribute
@@ -6,6 +6,8 @@ import {
 import {
   nativeEffectAmbushScore,nativeEffectPrimaryScore,nativeEffectSupportScore
 } from '../../src/native/functions/strategyScoring';
+import {nativeReverseEffectValue} from '../../src/native/functions/strategyScoring';
+import {NativeGameRng} from '../../src/native/functions/rng';
 
 function classRecords(){
   return Array.from({length:40},()=>({bytes:new Uint8Array(0x19)}));
@@ -94,5 +96,28 @@ describe('native strategy scoring leaves',()=>{
     expect(nativeEffectSupportScore({...base,effectRelation:1,targetScore:1})).toBe(0);
     expect(nativeEffectSupportScore({...base,targetClassByte5Empty:false})).toBe(0);
     expect(nativeEffectSupportScore({...base,available:0})).toBe(0);
+  });
+
+  it('preserves 0x43C548 reverse value formulas and RNG order',()=>{
+    const rng=new NativeGameRng(1);
+    const draws=[50,4];
+    let drawIndex=0;
+    vi.spyOn(rng,'bounded').mockImplementation(()=>draws[drawIndex++]??0);
+    const base={
+      effectId:0x26,targetSlot:1,noRandom:0,targetHp:50,targetMp:10,
+      targetPower:100,procThreshold:100,effectRelation:0,
+      maximumHp:(argument:number)=>argument===0?200:300,
+      maximumMp:()=>20,rng
+    };
+    expect(nativeReverseEffectValue(base)).toBe(150);
+    expect(nativeReverseEffectValue({...base,effectId:0x42})).toBe(250);
+    expect(nativeReverseEffectValue({...base,effectId:0x27,targetHp:100,noRandom:1}))
+      .toBe(50);
+    expect(nativeReverseEffectValue({...base,effectId:0x27,targetHp:100}))
+      .toBe(59);
+    expect(nativeReverseEffectValue({...base,effectId:0x28,targetHp:100,noRandom:1}))
+      .toBe(120);
+    expect(nativeReverseEffectValue({...base,effectId:0x2c,targetHp:100,
+      targetMp:18,effectRelation:5})).toBe(2);
   });
 });

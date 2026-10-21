@@ -50,6 +50,8 @@
   counter gates and per-target character refresh.
 - `0x45533D` preserves grid setup, mode-based cursor size, polling, side
   validation and the complete selection cleanup/error order.
+- `0x43C548` preserves reverse-value effect groups, 200/6 RNG bonuses and
+  HP/MP cap corrections.
 - `0x40681A` and `0x4072BD` preserve the shared equipment classification and
   attribute-8 score leaves consumed by strategy scoring.
 - `0x420EFB` and `0x42128B` preserve relation, level, target-HP, active-unit,

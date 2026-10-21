@@ -4,6 +4,7 @@ import {nativeUnsignedFloorSubtract} from './recordLeaves';
 import {
   nativeEquipmentClassAttribute,type NativeEquipmentClassRecord
 } from './attributes';
+import {NativeGameRng,nativeRandomBounded} from './rng';
 
 export interface NativeEffectPrimaryScoreInput {
   available:number;
@@ -134,5 +135,66 @@ export const nativeEffectSupportScore=defineNativeFunction(
       if(actorLevel<=targetLevel&&actorLevel<targetLevel)multiplier=3;
     }
     return Math.floor(((input.targetEquipmentValue&255)*multiplier)/10)>>>0;
+  }
+);
+
+export interface NativeReverseEffectValueInput {
+  effectId:number;
+  targetSlot:number;
+  noRandom:number;
+  targetHp:number;
+  targetMp:number;
+  targetPower:number;
+  procThreshold:number;
+  effectRelation:number;
+  maximumHp:(argument:number)=>number;
+  maximumMp:(argument:number)=>number;
+  rng:NativeGameRng;
+}
+
+/**
+ * Original 0x43C548 reverse resource/value selector used by strategy target
+ * controllers. Character maxima, target strength and proc threshold are
+ * explicit record adapters; formulas and RNG draw order are native.
+ */
+export const nativeReverseEffectValue=defineNativeFunction(
+  {
+    address:'0x0043C548',
+    name:'FUN_0043c548',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0043c548.c'
+  },
+  (input:NativeReverseEffectValueInput):number=>{
+    const effect=input.effectId&255;
+    let value=0;
+    if(effect===0x26||effect===0x42){
+      value=input.maximumHp(effect-0x26)-(input.targetHp|0);
+    }else if(effect===0x27||effect===0x29){
+      const power=input.targetPower>>>0;
+      value=Math.floor(power/10)+0x28;
+      if((input.noRandom|0)===0&&nativeRandomBounded(input.rng,200)<input.procThreshold){
+        value=Math.floor(power/10)+0x2d+nativeRandomBounded(input.rng,6);
+      }
+    }else if(effect===0x28||effect===0x2a||effect===0x2b||effect===0x43){
+      const power=input.targetPower>>>0;
+      value=(power>>1)+0x46;
+      if((input.noRandom|0)===0&&nativeRandomBounded(input.rng,200)<input.procThreshold){
+        value=(power>>1)+0x4b+nativeRandomBounded(input.rng,6);
+      }
+    }else if(effect===0x2c||effect===0x2d){
+      value=input.effectRelation&255;
+    }
+    if(effect===0x2c||effect===0x2d){
+      const maximum=input.maximumMp(effect)>>>0;
+      if(maximum<(input.targetMp>>>0)+(value>>>0)){
+        value=maximum-(input.targetMp>>>0);
+      }
+    }else{
+      const maximum=input.maximumHp(effect)>>>0;
+      if(maximum<(input.targetHp>>>0)+(value>>>0)){
+        value=maximum-(input.targetHp>>>0);
+      }
+    }
+    return value>>>0;
   }
 );
