@@ -18,6 +18,8 @@
   all three score channels, per-target masks and maximum writebacks.
 - `0x423960` preserves the chance-gated effect `0x39` loop and its native
   `0xB8/0` per-target masks.
+- `0x423B2F` preserves weather selectors `2/0/1`, masks `0xC0/0xC1/0xC2`,
+  current-value comparison and primary/ambush score writes.
 - `0x40681A` and `0x4072BD` preserve the shared equipment classification and
   attribute-8 score leaves consumed by strategy scoring.
 - `0x420EFB` and `0x42128B` preserve relation, level, target-HP, active-unit,
@@ -34,9 +36,9 @@ artifact.
 - `0x425349` still receives its candidate list from the browser adapter that
   represents `0x43652E`. The list producer remains independently tested and is
   not replaced by scene-level targeting.
-- `0x425627` still requires explicit implementations for nine of the thirteen effect
+- `0x425627` still requires explicit implementations for eight of the thirteen effect
   entry controllers: `0x42313E`, `0x42335B`, `0x423549`,
-  `0x423B2F`, `0x423EDC`, `0x42423A`,
+  `0x423EDC`, `0x42423A`,
   `0x424513`, `0x424810` and `0x424E9E`.
 - `0x423CC0` still requires native implementations for its direct call
   boundaries: `0x45461C`, `0x420422`, `0x4214BF`, `0x4224A8`, `0x420EFB` and

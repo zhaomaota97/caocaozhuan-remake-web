@@ -7,6 +7,7 @@ import {
   nativeExecuteChanceTargetEffect,
   nativeExecuteMultiTargetEffect,
   nativeExecuteSingleTargetEffect,nativeFilterEffectTargets,
+  nativeExecuteWeatherEffect,
   nativeInitializeEffectController,type NativeEffectControllerDependencies
 } from '../../src/native/functions/strategyController';
 import {nativeEquipmentAttributeSlotScore} from '../../src/native/functions/attributes';
@@ -448,5 +449,44 @@ describe('native strategy controller ports',()=>{
     expect([dword(state,0x2d8),dword(state,0x2dc)]).toEqual([0,0]);
     expect([state[0x255],state[0x256]]).toEqual([0xb8,0]);
     expect([...state.slice(0x4ac,0x4b0)]).toEqual([1,0,0,0]);
+  });
+
+  function weatherInput(effectId:number){
+    const template=multiTargetInput();
+    const input=fixture(effectId,1);
+    input.battleRecords=template.input.battleRecords;
+    nativeInitializeEffectController(input);
+    input.state[0x255]=0xff;
+    return {...template,input};
+  }
+
+  it('preserves the 0x423B2F weather selectors, masks and branches',()=>{
+    for(const [effectId,selector,mask,selected,current] of [
+      [0x3a,2,0xc0,55,55],[0x3b,0,0xc1,60,55],[0x3c,1,0xc2,70,70]
+    ] as const){
+      const setup=weatherInput(effectId),calls:string[]=[];
+      const state=setup.input.state;
+      nativeExecuteWeatherEffect({
+        state,actorRecord:setup.actorRecord,
+        battleRecords:setup.input.battleRecords,
+        characterRecords:setup.characterRecords,
+        effectDefinitions:setup.input.effectDefinitions,
+        classRecords:setup.classRecords,activeUnitId:8,
+        attributeSlots:setup.attributeSlots,attributeItems:setup.attributeItems,
+        currentWeatherValue:current,
+        dependencies:{
+          lookupWeatherState:(value)=>{calls.push(`lookup:${value}`);return selected;},
+          prepareEffectPresentation:()=>calls.push('prepare'),
+          showDefaultWeatherEffect:()=>calls.push('default'),
+          applyWeatherEffect:(_state,value)=>calls.push(`apply:${value}`)
+        }
+      });
+      expect(calls).toEqual([
+        `lookup:${selector}`,'prepare',selected===current?'default':`apply:${selected}`
+      ]);
+      expect([state[0x255],dword(state,0x84)]).toEqual([mask,selected]);
+      expect([dword(state,0x2d0),dword(state,0x2d4)]).toEqual([5,2]);
+      expect([...state.slice(0x4ac,0x4b0)]).toEqual([1,0,0,0]);
+    }
   });
 });

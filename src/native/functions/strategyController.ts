@@ -583,6 +583,93 @@ export const nativeExecuteChanceTargetEffect=defineNativeFunction(
   }
 );
 
+export interface NativeWeatherEffectControllerDependencies {
+  lookupWeatherState(selector:number):number;
+  prepareEffectPresentation(state:Uint8Array):void;
+  showDefaultWeatherEffect(state:Uint8Array):void;
+  applyWeatherEffect(state:Uint8Array,value:number):void;
+}
+
+export interface NativeWeatherEffectControllerInput {
+  state:Uint8Array;
+  actorRecord:NativeLeafRecord;
+  battleRecords:readonly NativeLeafRecord[];
+  characterRecords:readonly NativeLeafRecord[];
+  effectDefinitions:readonly NativeLeafRecord[];
+  classRecords:readonly NativeEquipmentClassRecord[];
+  activeUnitId:number;
+  attributeSlots:readonly NativeAttributeSlot[];
+  attributeItems:readonly NativeItemAttribute[];
+  currentWeatherValue:number;
+  dependencies:NativeWeatherEffectControllerDependencies;
+}
+
+/**
+ * Original 0x423B2F weather controller for effect IDs 0x3A..0x3C. The global
+ * weather-table lookup and either presentation/application branch are explicit
+ * host boundaries; comparison, masks and scores remain native.
+ */
+export const nativeExecuteWeatherEffect=defineNativeFunction(
+  {
+    address:'0x00423B2F',
+    name:'FUN_00423b2f',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/00423b2f.c'
+  },
+  (input:NativeWeatherEffectControllerInput):void=>{
+    const state=input.state,deps=input.dependencies;
+    assertState(state);
+    const effectId=state[0],targetSlot=state[1]&255;
+    state[0x255]=0;
+    let selector:number|undefined;
+    let mask=0;
+    if(effectId===0x3a){selector=2;mask=0xc0;}
+    else if(effectId===0x3b){selector=0;mask=0xc1;}
+    else if(effectId===0x3c){selector=1;mask=0xc2;}
+    if(selector!==undefined){
+      writeU32(state,0x84,deps.lookupWeatherState(selector)&255);
+      state[0x255]=mask;
+    }
+    deps.prepareEffectPresentation(state);
+    const selected=readU32(state,0x84);
+    if(state[0x255]===0||selected===(input.currentWeatherValue&255)){
+      deps.showDefaultWeatherEffect(state);
+    }else{
+      deps.applyWeatherEffect(state,selected);
+    }
+
+    const effectDefinition=input.effectDefinitions[effectId];
+    if(!effectDefinition)throw new RangeError(`Missing native effect definition ${effectId}`);
+    const battleRecord=input.battleRecords[targetSlot];
+    if(!battleRecord)throw new RangeError(`Missing native battle record ${targetSlot}`);
+    const targetUnitId=nativeReadFirstDwordActor(battleRecord);
+    const targetCharacter=input.characterRecords[targetUnitId];
+    if(!targetCharacter)throw new RangeError(`Missing native character record ${targetUnitId}`);
+    const relation=nativeEffectRelation(effectDefinition);
+    const actorLevel=readByte(input.actorRecord,0x2c);
+    const targetLevel=readByte(targetCharacter,0x2c);
+    const actorEquipmentValue=nativeEquipmentAttributeSlotScore(
+      input.attributeSlots,input.attributeItems
+    );
+    writeU32(state,0x2d0,nativeEffectPrimaryScore({
+      available:readU32(state,0x4a8),effectRelation:relation,effectId,
+      actorLevel,targetLevel,targetHp:nativeWindowDword10(battleRecord),
+      targetScore:selected,targetUnitId,activeUnitId:input.activeUnitId,
+      equipmentValue:actorEquipmentValue
+    }));
+    writeU32(state,0x2d4,nativeEffectAmbushScore({
+      available:readU32(state,0x4a8),effectRelation:relation,
+      slot0ItemId:input.attributeSlots[0]?.itemId??255,
+      classRecords:input.classRecords,actorLevel,targetLevel,
+      equipmentValue:actorEquipmentValue
+    }));
+    state[0x4ac]=1;
+    state[0x4ad]=0;
+    state[0x4ae]=0;
+    state[0x4af]=0;
+  }
+);
+
 const EFFECT_DISPATCH_CODES=new Map<number,number>(
   effectRuntime.map(row=>[row.effectId,row.dispatchCode&255])
 );
