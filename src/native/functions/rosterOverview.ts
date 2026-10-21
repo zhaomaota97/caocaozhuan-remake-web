@@ -1,4 +1,5 @@
 import {defineNativeFunction} from '../registry';
+import {nativeActorFriendlyByte04} from './miscNativeFunctions';
 
 export const NATIVE_ROSTER_COLUMN_TYPES=[
   0,1,2,3,4,5,6,7,8,9,10
@@ -19,6 +20,7 @@ export const NATIVE_ROSTER_COLUMN_LABELS=[
 ] as const;
 
 export interface NativeRosterRow {
+  battleSlot:number;
   name:string;
   className:string;
   level:number;
@@ -32,6 +34,13 @@ export interface NativeRosterRow {
   defense:number;
   agility:number;
   luck:number;
+}
+
+/** The friendly/enemy split used by original 0x47980D. */
+export function nativeRosterRowFriendly(row:NativeRosterRow):boolean{
+  const bytes=new Uint8Array(5);
+  bytes[4]=row.battleSlot&255;
+  return nativeActorFriendlyByte04({bytes});
 }
 
 export interface NativeRosterRowRect {

@@ -210,6 +210,7 @@ test('battle toolbar commands open their native information surfaces',async({pag
   )).toBeUndefined();
   await clickCommand(106);
   const roster=await state();
+  await page.screenshot({path:'test-results/s00-roster-overview.png'});
   expect(await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeViewMetrics()
   )).toMatchObject({width:792,height:480});
@@ -227,18 +228,78 @@ test('battle toolbar commands open their native information surfaces',async({pag
     maxHp:expect.any(Number),
     attack:expect.any(Number)
   });
-  let currentCanvasBox=(await page.locator('#battle').boundingBox())!;
-  await page.mouse.move(
-    currentCanvasBox.x+currentCanvasBox.width/2,
-    currentCanvasBox.y+currentCanvasBox.height/2
-  );
-  await page.mouse.wheel(0,100);
+  expect(roster).toMatchObject({rosterFriendly:true});
+  const enemyRadio=await page.evaluate(()=>{
+    const renderer=(window as any).nativePort.renderer;
+    const template=renderer.toolbarDialogTemplates.get(186);
+    const rect=template.controls.find(
+      (control:any)=>control.id===1043
+    ).nativeRectPixels;
+    const metrics=renderer.nativeViewMetrics();
+    const [windowWidth,windowHeight]=template.nativeWindowPixels;
+    const [clientWidth,clientHeight]=template.nativeClientPixels;
+    return {
+      x:Math.trunc((metrics.width-windowWidth)/2)
+        +Math.trunc((windowWidth-clientWidth)/2)+rect[0]+rect[2]/2,
+      y:Math.trunc((metrics.height-windowHeight)/2)
+        +Math.trunc((windowHeight-clientHeight)/2)+rect[1]+rect[3]/2
+    };
+  });
+  await clickCanvas(enemyRadio.x,enemyRadio.y);
+  expect(await state()).toMatchObject({
+    rosterFriendly:false,listScroll:0
+  });
+  await page.screenshot({path:'test-results/s00-roster-enemy.png'});
+  const scrollbar=await page.evaluate(()=>{
+    const renderer=(window as any).nativePort.renderer;
+    const template=renderer.toolbarDialogTemplates.get(186);
+    const list=template.controls.find(
+      (control:any)=>control.id===1026
+    ).nativeRectPixels;
+    const metrics=renderer.nativeViewMetrics();
+    const [windowWidth,windowHeight]=template.nativeWindowPixels;
+    const [clientWidth,clientHeight]=template.nativeClientPixels;
+    return {
+      x:Math.trunc((metrics.width-windowWidth)/2)
+        +Math.trunc((windowWidth-clientWidth)/2)+list[0]+list[2]-9,
+      y:Math.trunc((metrics.height-windowHeight)/2)
+        +Math.trunc((windowHeight-clientHeight)/2)
+        +list[1]+1+20+list[3]-2-20-8
+    };
+  });
+  await clickCanvas(scrollbar.x,scrollbar.y);
   expect(await state()).toMatchObject({listScroll:1});
+  const rosterRow=await page.evaluate(()=>{
+    const renderer=(window as any).nativePort.renderer;
+    const template=renderer.toolbarDialogTemplates.get(186);
+    const list=template.controls.find(
+      (control:any)=>control.id===1026
+    ).nativeRectPixels;
+    const metrics=renderer.nativeViewMetrics();
+    const [windowWidth,windowHeight]=template.nativeWindowPixels;
+    const [clientWidth,clientHeight]=template.nativeClientPixels;
+    return {
+      x:Math.trunc((metrics.width-windowWidth)/2)
+        +Math.trunc((windowWidth-clientWidth)/2)+list[0]+20,
+      y:Math.trunc((metrics.height-windowHeight)/2)
+        +Math.trunc((windowHeight-clientHeight)/2)+list[1]+1+20+9
+    };
+  });
+  const rosterMetrics=await page.evaluate(
+    ()=>(window as any).nativePort.renderer.nativeViewMetrics()
+  );
+  await page.mouse.dblclick(
+    rosterMetrics.rect.left+rosterRow.x*rosterMetrics.rect.width/rosterMetrics.width,
+    rosterMetrics.rect.top+rosterRow.y*rosterMetrics.rect.height/rosterMetrics.height
+  );
+  await expect(page.locator('#unit-info-dialog')).toBeVisible();
+  await page.locator('#unit-info-dialog button').click();
   await page.evaluate(
     ()=>(window as any).nativePort.renderer.hideNativeToolbarDialog()
   );
   await clickCommand(156);
   const terrain=await state();
+  await page.screenshot({path:'test-results/s00-terrain-overview.png'});
   expect(await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeViewMetrics()
   )).toMatchObject({width:804,height:521});
@@ -255,7 +316,7 @@ test('battle toolbar commands open their native information surfaces',async({pag
     terrainId:0,
     costs:expect.arrayContaining([expect.any(Number)])
   });
-  currentCanvasBox=(await page.locator('#battle').boundingBox())!;
+  const currentCanvasBox=(await page.locator('#battle').boundingBox())!;
   await page.mouse.move(
     currentCanvasBox.x+currentCanvasBox.width/2,
     currentCanvasBox.y+currentCanvasBox.height/2
@@ -267,6 +328,7 @@ test('battle toolbar commands open their native information surfaces',async({pag
   );
   await clickCommand(131);
   const weapons=await state();
+  await page.screenshot({path:'test-results/s00-item-overview.png'});
   expect(await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeViewMetrics()
   )).toMatchObject({width:654,height:480});
@@ -1657,6 +1719,7 @@ test('native environment settings write common flags and speeds',async({page})=>
   await expect(page.locator('#settings-battle')).toBeEnabled();
   await page.locator('#settings-battle').click();
   await expect(page.locator('#settings-dialog')).toBeHidden();
+  await page.screenshot({path:'test-results/s00-settings-dialog.png'});
   expect(await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeSettingsBounds()
   )).toEqual({width:344,height:458});

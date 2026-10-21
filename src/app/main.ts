@@ -460,6 +460,7 @@ const openNativeRosterOverview=()=>{
     .filter(unit=>!unit.hidden)
     .sort((first,second)=>first.slot-second.slot)
     .map(unit=>({
+      battleSlot:unit.slot,
       name:unit.name,
       className:nativeClassNames.rows.find(
         row=>row.classId===unit.classId
@@ -475,7 +476,13 @@ const openNativeRosterOverview=()=>{
   renderer.showNativeToolbarDialog({
     templateId:186,title:'部队情报一览',
     headers:['武将','兵种','Lv','Exp','HP','MP','攻击','精神','防御','爆发','士气'],
-    rows:[],rosterRows
+    rows:[],rosterRows,
+    onRosterUnit:(battleSlot)=>{
+      const unit=state.units.find(candidate=>candidate.slot===battleSlot);
+      if(!unit)return;
+      renderer.hideNativeToolbarDialog();
+      showUnitInfo(unit);
+    }
   });
 };
 const openNativeVictoryConditions=()=>{

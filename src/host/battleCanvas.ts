@@ -61,7 +61,7 @@ import {
 } from '../native/save/list';
 import {
   NATIVE_ROSTER_COLUMN_LABELS,nativePaintRosterRow,
-  nativeRosterColumnWidth,type NativeRosterRow
+  nativeRosterColumnWidth,nativeRosterRowFriendly,type NativeRosterRow
 } from '../native/functions/rosterOverview';
 import {
   NATIVE_TERRAIN_COLUMN_LABELS,nativePaintTerrainRow,
@@ -295,6 +295,8 @@ interface NativeToolbarDialog {
   headers:string[];
   rows:string[][];
   rosterRows?:readonly NativeRosterRow[];
+  rosterFriendly?:boolean;
+  onRosterUnit?(battleSlot:number):void;
   terrainRows?:readonly NativeTerrainRow[];
   itemViews?:{
     weapons:readonly NativeItemOverviewRow[];
@@ -493,6 +495,7 @@ export class BattleCanvas {
     });
     if(created!==1)throw new Error('Native battle HUD creation failed');
     canvas.addEventListener('pointerdown',event=>this.handlePointer(event));
+    canvas.addEventListener('dblclick',event=>this.handleDoubleClick(event));
     canvas.addEventListener('wheel',event=>{
       event.preventDefault();
       if(
@@ -522,7 +525,7 @@ export class BattleCanvas {
         const dialog=this.toolbarDialog;
         const itemTab=dialog.itemTab??0;
         const rows=dialog.templateId===186
-          ?dialog.rosterRows
+          ?this.nativeRosterRowsForDialog(dialog)
           :dialog.templateId===325
             ?dialog.itemViews?.[itemTab===0?'weapons':'items']
             :dialog.terrainRows;
@@ -881,7 +884,8 @@ export class BattleCanvas {
   showNativeToolbarDialog(dialog:NativeToolbarDialog){
     this.toolbarDialog={
       ...dialog,itemTab:0,treasurePage:0,treasureSelectedItemId:undefined,
-      listScroll:0
+      listScroll:0,
+      rosterFriendly:dialog.templateId===186?true:dialog.rosterFriendly
     };
     if(dialog.treasureEntries){
       void Promise.all(dialog.treasureEntries.map(async entry=>{
@@ -909,12 +913,13 @@ export class BattleCanvas {
     const itemRows=this.toolbarDialog.itemViews
       ?this.toolbarDialog.itemViews[itemTab===0?'weapons':'items']
       :undefined;
+    const rosterRows=this.nativeRosterRowsForDialog(this.toolbarDialog);
     return {
       templateId:this.toolbarDialog.templateId,
       title:this.toolbarDialog.title,
       rowCount:itemRows?.length
         ??this.toolbarDialog.treasureEntries?.length
-        ??this.toolbarDialog.rosterRows?.length
+        ??rosterRows?.length
         ??this.toolbarDialog.terrainRows?.length
         ??this.toolbarDialog.rows.length,
       columns:this.toolbarDialog.templateId===186
@@ -922,7 +927,7 @@ export class BattleCanvas {
         :this.toolbarDialog.templateId===335
           ?[...NATIVE_TERRAIN_COLUMN_LABELS]
           :itemTypes?.map(nativeItemColumnLabel),
-      firstRosterRow:this.toolbarDialog.rosterRows?.[0],
+      firstRosterRow:rosterRows?.[0],
       firstTerrainRow:this.toolbarDialog.terrainRows?.[0],
       itemTab:this.toolbarDialog.itemViews?itemTab:undefined,
       firstItemRow:itemRows?.[0],
@@ -930,8 +935,20 @@ export class BattleCanvas {
         ?this.toolbarDialog.treasurePage??0:undefined,
       firstTreasureEntry:this.toolbarDialog.treasureEntries?.[0],
       treasureSelectedItemId:this.toolbarDialog.treasureSelectedItemId,
-      listScroll:this.toolbarDialog.listScroll??0
+      listScroll:this.toolbarDialog.listScroll??0,
+      rosterFriendly:this.toolbarDialog.templateId===186
+        ?this.toolbarDialog.rosterFriendly:undefined
     };
+  }
+
+  private nativeRosterRowsForDialog(
+    dialog:NativeToolbarDialog
+  ):readonly NativeRosterRow[]|undefined{
+    if(!dialog.rosterRows)return undefined;
+    const friendly=dialog.rosterFriendly!==false;
+    return dialog.rosterRows.filter(
+      row=>nativeRosterRowFriendly(row)===friendly
+    );
   }
 
   showNativeConfirm(
@@ -3419,7 +3436,8 @@ export class BattleCanvas {
         dialog.templateId===345?[8,8,clientWidth-16,clientHeight-16]:
         [8,28,clientWidth-16,clientHeight-82]);
     const [listX,listY,listWidth,listHeight]=listRect;
-    if(dialog.templateId===186&&dialog.rosterRows){
+    const rosterRows=this.nativeRosterRowsForDialog(dialog);
+    if(dialog.templateId===186&&rosterRows){
       const font=this.nativeDialogFont(template);
       const measure=(text:string)=>
         this.measureNativeDialogText(text,template).width;
@@ -3457,7 +3475,7 @@ export class BattleCanvas {
       const firstRow=borderY+listY+1+headerHeight;
       const scroll=dialog.listScroll??0;
       const visibleRows=Math.min(
-        Math.max(0,dialog.rosterRows.length-scroll),
+        Math.max(0,rosterRows.length-scroll),
         Math.floor((listHeight-2-headerHeight)/19)
       );
       for(let rowIndex=0;rowIndex<visibleRows;rowIndex++){
@@ -3465,7 +3483,7 @@ export class BattleCanvas {
         const y=firstRow+rowIndex*19;
         c.fillStyle='#ffffff';
         c.fillRect(rowLeft,y,listWidth-2,19);
-        nativePaintRosterRow(dialog.rosterRows[row]!,{
+        nativePaintRosterRow(rosterRows[row]!,{
           rowRect:()=>({
             left:rowLeft,top:y,right:rowLeft+listWidth-2,bottom:y+19
           }),
@@ -3491,16 +3509,42 @@ export class BattleCanvas {
           }
         });
       }
+      this.drawNativeVerticalScrollbar(
+        borderX+listX+listWidth-17,
+        borderY+listY+1+headerHeight,
+        listHeight-2-headerHeight,
+        rosterRows.length,
+        Math.floor((listHeight-2-headerHeight)/19),
+        scroll
+      );
       for(const id of [1033,1043]){
         const rect=controls.get(id)?.nativeRectPixels;
         const text=controls.get(id)?.text;
         if(!rect||typeof text!=='string')continue;
+        const checked=id===1033
+          ?dialog.rosterFriendly!==false
+          :dialog.rosterFriendly===false;
+        const boxX=borderX+rect[0]+1;
+        const boxY=borderY+rect[1]+Math.trunc((rect[3]-13)/2);
+        c.beginPath();
+        c.arc(boxX+6,boxY+6,6,0,Math.PI*2);
+        c.fillStyle='#ffffff';
+        c.fill();
+        c.strokeStyle='#808080';
+        c.lineWidth=1;
+        c.stroke();
+        if(checked){
+          c.beginPath();
+          c.arc(boxX+6,boxY+6,2,0,Math.PI*2);
+          c.fillStyle='#000000';
+          c.fill();
+        }
         c.font=font;
         c.fillStyle='#000000';
         c.textAlign='left';
         c.textBaseline='middle';
         c.fillText(
-          text,borderX+rect[0],borderY+rect[1]+rect[3]/2
+          text,boxX+17,borderY+rect[1]+rect[3]/2
         );
       }
       const confirmRect=controls.get(2)?.nativeRectPixels;
@@ -3627,6 +3671,14 @@ export class BattleCanvas {
           }
         });
       }
+      this.drawNativeVerticalScrollbar(
+        borderX+listX+listWidth-17,
+        borderY+listY+1+headerHeight,
+        listHeight-2-headerHeight,
+        dialog.terrainRows.length,
+        Math.floor((listHeight-2-headerHeight)/48),
+        scroll
+      );
       const confirmRect=controls.get(2)?.nativeRectPixels;
       const confirmLabel=controls.get(2)?.text;
       if(confirmRect)this.drawNativeDialogButton(
@@ -3768,6 +3820,14 @@ export class BattleCanvas {
           }
         });
       }
+      this.drawNativeVerticalScrollbar(
+        borderX+listX+listWidth-17,
+        borderY+listY+1+headerHeight,
+        listHeight-2-headerHeight,
+        rows.length,
+        Math.floor((listHeight-2-headerHeight)/19),
+        scroll
+      );
       const confirmRect=controls.get(2)?.nativeRectPixels;
       const confirmLabel=controls.get(2)?.text;
       if(confirmRect)this.drawNativeDialogButton(
@@ -4516,6 +4576,71 @@ export class BattleCanvas {
     c.fillRect(x+width-1,y,1,height);
   }
 
+  private drawNativeVerticalScrollbar(
+    x:number,y:number,height:number,totalRows:number,
+    visibleRows:number,scroll:number
+  ):void{
+    if(height<=0||totalRows<=visibleRows)return;
+    const c=this.context;
+    const width=16;
+    const arrowHeight=16;
+    c.fillStyle='#c0c0c0';
+    c.fillRect(x,y,width,height);
+    const arrow=(top:number,up:boolean)=>{
+      c.fillStyle='#c0c0c0';
+      c.fillRect(x,top,width,arrowHeight);
+      c.fillStyle='#ffffff';
+      c.fillRect(x,top,width,1);
+      c.fillRect(x,top,1,arrowHeight);
+      c.fillStyle='#000000';
+      c.fillRect(x,top+arrowHeight-1,width,1);
+      c.fillRect(x+width-1,top,1,arrowHeight);
+      const centerX=x+8;
+      const centerY=top+8;
+      c.beginPath();
+      if(up){
+        c.moveTo(centerX,centerY-4);
+        c.lineTo(centerX+4,centerY+3);
+        c.lineTo(centerX-4,centerY+3);
+      }else{
+        c.moveTo(centerX,centerY+4);
+        c.lineTo(centerX+4,centerY-3);
+        c.lineTo(centerX-4,centerY-3);
+      }
+      c.closePath();
+      c.fill();
+    };
+    arrow(y,true);
+    arrow(y+height-arrowHeight,false);
+    const trackY=y+arrowHeight;
+    const trackHeight=Math.max(0,height-arrowHeight*2);
+    if(trackHeight===0)return;
+    c.fillStyle='#c0c0c0';
+    c.fillRect(x,trackY,width,trackHeight);
+    c.fillStyle='#808080';
+    for(let row=0;row<trackHeight;row++){
+      c.fillRect(x+1+((row&1)*2),trackY+row,1,1);
+      c.fillRect(x+6+((row&1)*2),trackY+row,1,1);
+      c.fillRect(x+11+((row&1)*2),trackY+row,1,1);
+    }
+    const maximum=Math.max(1,totalRows-visibleRows);
+    const thumbHeight=Math.max(
+      16,Math.trunc(trackHeight*visibleRows/totalRows)
+    );
+    const thumbY=trackY+Math.min(
+      trackHeight-thumbHeight,
+      Math.trunc((trackHeight-thumbHeight)*scroll/maximum)
+    );
+    c.fillStyle='#c0c0c0';
+    c.fillRect(x+1,thumbY,width-2,thumbHeight);
+    c.fillStyle='#ffffff';
+    c.fillRect(x+1,thumbY,width-2,1);
+    c.fillRect(x+1,thumbY,1,thumbHeight);
+    c.fillStyle='#000000';
+    c.fillRect(x+1,thumbY+thumbHeight-1,width-2,1);
+    c.fillRect(x+width-2,thumbY,1,thumbHeight);
+  }
+
   private wrapNativeText(text:string,maxWidth:number){
     const c=this.context;
     const lines:string[]=[];
@@ -4735,6 +4860,79 @@ export class BattleCanvas {
           this.hideNativeToolbarDialog();
           return;
         }
+        if(this.toolbarDialog.templateId===186){
+          const hitControl=(id:number)=>{
+            const rect=template.controls.find(
+              control=>control.id===id
+            )?.nativeRectPixels;
+            return Boolean(
+              rect&&pixelX>=originX+borderX+rect[0]
+              &&pixelX<originX+borderX+rect[0]+rect[2]
+              &&pixelY>=originY+borderY+rect[1]
+              &&pixelY<originY+borderY+rect[1]+rect[3]
+            );
+          };
+          if(hitControl(1033)){
+            this.toolbarDialog={
+              ...this.toolbarDialog,rosterFriendly:true,listScroll:0
+            };
+            this.draw();
+            return;
+          }
+          if(hitControl(1043)){
+            this.toolbarDialog={
+              ...this.toolbarDialog,rosterFriendly:false,listScroll:0
+            };
+            this.draw();
+            return;
+          }
+        }
+        const listRows=this.toolbarDialog.templateId===186
+          ?this.nativeRosterRowsForDialog(this.toolbarDialog)
+          :this.toolbarDialog.templateId===325
+            ?this.toolbarDialog.itemViews?.[
+              (this.toolbarDialog.itemTab??0)===0?'weapons':'items'
+            ]
+            :this.toolbarDialog.templateId===335
+              ?this.toolbarDialog.terrainRows
+              :undefined;
+        if(listRows){
+          const list=template.controls.find(control=>
+            control.id===1457||control.id===1026||control.id===1027
+          )?.nativeRectPixels;
+          const listRect=list??(
+            this.toolbarDialog.templateId===335
+              ?[16,32,760,405]
+              :this.toolbarDialog.templateId===325
+                ?[4,28,614,324]
+                :[8,4,758,287]
+          );
+          const scrollbarX=originX+borderX+listRect[0]+listRect[2]-17;
+          const listTop=originY+borderY+listRect[1]+1+20;
+          const listBottom=listTop+listRect[3]-2-20;
+          if(
+            pixelX>=scrollbarX&&pixelX<scrollbarX+16
+            &&pixelY>=listTop&&pixelY<listBottom
+          ){
+            const rowHeight=this.toolbarDialog.templateId===335?48:19;
+            const visible=Math.max(
+              1,Math.floor((listRect[3]-2-20)/rowHeight)
+            );
+            const maximum=Math.max(0,listRows.length-visible);
+            const scroll=this.toolbarDialog.listScroll??0;
+            const delta=pixelY<listTop+16?-1
+              :pixelY>=listBottom-16?1
+                :pixelY<(listTop+listBottom)/2?-visible:visible;
+            const next=Math.max(0,Math.min(maximum,scroll+delta));
+            if(next!==scroll){
+              this.toolbarDialog={
+                ...this.toolbarDialog,listScroll:next
+              };
+              this.draw();
+            }
+            return;
+          }
+        }
         if(this.toolbarDialog.templateId===333&&this.toolbarDialog.treasureEntries){
           if(this.toolbarDialog.treasureSelectedItemId!==undefined){
             const detail=this.toolbarDialogTemplates.get(167);
@@ -4888,6 +5086,37 @@ export class BattleCanvas {
     const x=Math.floor((pixelX+this.cameraX)/TILE);
     const y=Math.floor((pixelY-TOP+this.cameraY)/TILE);
     this.onTile(x,y);
+  }
+
+  private handleDoubleClick(event:MouseEvent):void{
+    const dialog=this.toolbarDialog;
+    const template=dialog&&this.toolbarDialogTemplates.get(dialog.templateId);
+    if(dialog?.templateId!==186||!template||!dialog.onRosterUnit)return;
+    const rows=this.nativeRosterRowsForDialog(dialog);
+    if(!rows)return;
+    const rect=this.canvas.getBoundingClientRect();
+    const pixelX=(event.clientX-rect.left)*VIEW_W/rect.width;
+    const pixelY=(event.clientY-rect.top)*VIEW_H/rect.height;
+    const [windowWidth,windowHeight]=template.nativeWindowPixels??[792,379];
+    const [clientWidth,clientHeight]=template.nativeClientPixels??[774,332];
+    const originX=Math.trunc((VIEW_W-windowWidth)/2);
+    const originY=Math.trunc((VIEW_H-windowHeight)/2);
+    const borderX=Math.trunc((windowWidth-clientWidth)/2);
+    const borderY=Math.trunc((windowHeight-clientHeight)/2);
+    const list=template.controls.find(
+      control=>control.id===1026
+    )?.nativeRectPixels??[8,4,758,287];
+    const listLeft=originX+borderX+list[0];
+    const firstRow=originY+borderY+list[1]+1+20;
+    const visibleRows=Math.floor((list[3]-22)/19);
+    const row=Math.floor((pixelY-firstRow)/19);
+    if(
+      pixelX<listLeft||pixelX>=listLeft+list[2]-17
+      ||row<0||row>=visibleRows
+    )return;
+    const index=(dialog.listScroll??0)+row;
+    const target=rows[index];
+    if(target)dialog.onRosterUnit(target.battleSlot);
   }
 
   private toolbarCommandAt(x:number,y:number):number|undefined{
