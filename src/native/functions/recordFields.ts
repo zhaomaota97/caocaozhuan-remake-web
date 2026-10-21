@@ -314,6 +314,7 @@ export const nativeAddCursorDelta=defineNativeFunction(
 export const nativeConfigDword10c=dwordGetter('0x0040BE40','FUN_0040be40',0x10c);
 
 export const nativeCharacterByte18=byteGetter('0x00409600','FUN_00409600',0x18);
+export const nativeCharacterWord3d06=wordGetter('0x00406630','FUN_00406630',0x3d06);
 export const nativeConfigWord02=wordGetter('0x0040D261','FUN_0040d261',0x02);
 export const nativeRuntimeDword0x2038=dwordGetter('0x00418504','FUN_00418504',0x2038);
 export const nativeRuntimeDword0x203c=dwordGetter('0x00418531','FUN_00418531',0x203c);
@@ -334,6 +335,7 @@ export const nativeRuntimeSetDword203c=dwordSetter('0x00418518','FUN_00418518',0
 export const nativeConfigSetByte02=byteSetter('0x00418C50','FUN_00418c50',0x02);
 export const nativeConfigSetByte04=byteSetter('0x00418D20','FUN_00418d20',0x04);
 export const nativeConfigSetByte11=byteSetter('0x00418D40','FUN_00418d40',0x11);
+export const nativeRuntimeSetByte3d0e=byteSetter('0x00418DF0','FUN_00418df0',0x3d0e);
 export const nativeConfigSetByte07=byteSetter('0x00418D60','FUN_00418d60',0x07);
 export const nativeConfigSetByte10b=byteSetter('0x0041C2F0','FUN_0041c2f0',0x10);
 export const nativeMenuSetByte15=byteSetter('0x0041DD90','FUN_0041dd90',0x15);
@@ -402,3 +404,31 @@ export const nativeDialogSetByte1c=byteSetter('0x0045B8D0','FUN_0045b8d0',0x1c);
 export const nativeDialogSetByte1d=byteSetter('0x0045B8F0','FUN_0045b8f0',0x1d);
 export const nativeDialogSetByte04=byteSetter('0x0045BA9E','FUN_0045ba9e',0x04);
 export const nativePresentationSetDword0c=dwordSetter('0x0046367B','FUN_0046367b',0x0c);
+
+/** Original 0x442613 actor record slot reset. */
+export const nativeResetActorRecord=defineNativeFunction(
+  {address:'0x00442613',name:'FUN_00442613',evidence:'docs/native-main/pseudocode/00442613.c'},
+  (record:NativeRecord,slot:number):number=>{
+    writeU32(record,0,0xffff);
+    writeU8(record,4,slot);
+    writeU8(record,6,0xff);
+    writeU8(record,7,0xff);
+    writeU8(record,8,0xff);
+    writeU8(record,0x0e,0);
+    writeU8(record,0x0c,0);
+    writeU8(record,0x0d,0);
+    writeU32(record,0x20,1);
+    return 1;
+  }
+);
+
+/** Original 0x4624A4 generic three-dword record initializer. */
+export const nativeInitDwordPairRecord=defineNativeFunction(
+  {address:'0x004624A4',name:'FUN_004624a4',evidence:'docs/native-main/pseudocode/004624a4.c'},
+  (record:NativeRecord,first:number,second:number):NativeRecord=>{
+    writeU32(record,0,0);
+    writeU32(record,4,first);
+    writeU32(record,8,second);
+    return record;
+  }
+);

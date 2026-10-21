@@ -34,7 +34,8 @@ const wordGetters:[WordGetter,number][]=[
   [fields.nativeUiWord26,0x26],[fields.nativeUiWord06,6],
   [fields.nativeUiWord08,8],[fields.nativeUiWord2e,0x2e],
   [fields.nativeUiWord3c,0x3c],[fields.nativeUiWord0e,0x0e],
-  [fields.nativeUiWord2c,0x2c],[fields.nativeConfigWord02,0x02]
+  [fields.nativeUiWord2c,0x2c],[fields.nativeConfigWord02,0x02],
+  [fields.nativeCharacterWord3d06,0x3d06]
 ];
 
 const dwordGetters:[DwordGetter,number][]=[
@@ -217,5 +218,23 @@ describe('direct native record field ports',()=>{
     fields.nativeAddCursorDelta(value,-1);
     expect(fields.nativeSceneDword08(value)).toBe(0);
     expect(fields.nativeConfigDword0c(value)).toBe(1);
+  });
+
+  it('initializes and resets native actor/window records',()=>{
+    const value=record();
+    fields.nativeRuntimeSetByte3d0e(value,0xab);
+    expect(value.bytes[0x3d0e]).toBe(0xab);
+    expect(fields.nativeResetActorRecord(value,7)).toBe(1);
+    expect([...value.bytes.slice(0,9)]).toEqual([0xff,0xff,0,0,7,0,0xff,0xff,0xff]);
+    expect(value.bytes[0x0c]).toBe(0);
+    expect(value.bytes[0x0d]).toBe(0);
+    expect(value.bytes[0x0e]).toBe(0);
+    expect([...value.bytes.slice(0x20,0x24)]).toEqual([1,0,0,0]);
+    fields.nativeInitDwordPairRecord(value,0x12345678,0x9abcdef0);
+    expect([...value.bytes.slice(0,12)]).toEqual([
+      0,0,0,0,0x78,0x56,0x34,0x12,0xf0,0xde,0xbc,0x9a
+    ]);
+    fields.nativePresentationSetDword0c(value,0x11223344);
+    expect([...value.bytes.slice(0x0c,0x10)]).toEqual([0x44,0x33,0x22,0x11]);
   });
 });
