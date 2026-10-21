@@ -201,3 +201,130 @@ export const nativeOrdinaryAttackController=defineNativeFunction(
   }
 );
 
+export interface NativeAttackContext {bytes:Uint8Array;}
+
+function requireAttackBytes(context:NativeAttackContext,offset:number,length:number){
+  if(offset<0||offset+length>context.bytes.length){
+    throw new RangeError(`Native attack-context range +0x${offset.toString(16)} is truncated`);
+  }
+}
+
+function writeAttackU8(context:NativeAttackContext,offset:number,value:number){
+  requireAttackBytes(context,offset,1);
+  context.bytes[offset]=value&0xff;
+}
+
+function writeAttackU32(context:NativeAttackContext,offset:number,value:number){
+  requireAttackBytes(context,offset,4);
+  for(let index=0;index<4;index++)context.bytes[offset+index]=value>>>(index*8);
+}
+
+export interface NativeAttackInitializeHost {
+  unitIdForSlot(slot:number):number;
+  classByteForUnit(unitId:number):number;
+  defenderPosition(slot:number):{x:number;y:number};
+  fillTargetList(attackerSlot:number,defenderSlot:number,classByte:number,output:Uint8Array):void;
+  isFriendly(attackerSlot:number):boolean;
+  selectCurrentUnit(unitId:number):void;
+}
+
+/** Original 0x4061FC attack-context initializer. */
+export const nativeInitializeAttackContext=defineNativeFunction(
+  {
+    address:'0x004061FC',
+    name:'FUN_004061fc',
+    evidence:'docs/native-main/pseudocode/004061fc.c'
+  },
+  (
+    context:NativeAttackContext,
+    attackerSlot:number,
+    defenderSlot:number,
+    host:NativeAttackInitializeHost
+  ):void=>{
+    requireAttackBytes(context,0,0x614);
+    writeAttackU8(context,0,attackerSlot);
+    writeAttackU8(context,1,defenderSlot);
+    const attackerAddress=(0x004b2c50+attackerSlot*0x24)>>>0;
+    writeAttackU32(context,0x0c,attackerAddress);
+    const unitId=host.unitIdForSlot(attackerSlot)&0xffff;
+    writeAttackU32(context,4,unitId);
+    writeAttackU32(context,8,(0x004a1b68+unitId*0x48)>>>0);
+    const position=host.defenderPosition(defenderSlot);
+    writeAttackU8(context,0x425,position.x);
+    writeAttackU8(context,0x426,position.y);
+    const classByte=host.classByteForUnit(unitId)&0xff;
+    writeAttackU8(context,0x424,classByte);
+    context.bytes.fill(0xff,0x10,0x10+0x74);
+    context.bytes.fill(0,0x84,0x84+0x74);
+    context.bytes.fill(0,0x254,0x254+0x74);
+    writeAttackU8(context,0x10,defenderSlot);
+    const targets=new Uint8Array(0x74).fill(0xff);
+    if(targets.length>1)targets[0]=defenderSlot;
+    host.fillTargetList(attackerSlot,defenderSlot,classByte,targets);
+    context.bytes.set(targets.subarray(1),0x11);
+    writeAttackU32(context,0x428,0);
+    writeAttackU32(context,0x42c,0);
+    context.bytes.fill(0,0x430,0x430+0x74);
+    writeAttackU32(context,0x600,host.isFriendly(attackerSlot)?1:0);
+    writeAttackU32(context,0x604,0);
+    writeAttackU32(context,0x60c,0);
+    writeAttackU32(context,0x610,0);
+    if(host.isFriendly(attackerSlot))host.selectCurrentUnit(unitId);
+  }
+);
+
+export interface NativeAttackPresentationHost {
+  call(address:string,...args:number[]):number;
+}
+
+/** Original 0x405C6C final attack presentation. */
+export const nativePresentAttackResults=defineNativeFunction(
+  {
+    address:'0x00405C6C',
+    name:'FUN_00405c6c',
+    evidence:'docs/native-main/pseudocode/00405c6c.c'
+  },
+  (context:NativeAttackContext,host:NativeAttackPresentationHost):void=>{
+    requireAttackBytes(context,0,0x430);
+    const attacker=context.bytes[0],defender=context.bytes[1];
+    const hp=context.bytes[0x428]|(context.bytes[0x429]<<8)
+      |(context.bytes[0x42a]<<16)|(context.bytes[0x42b]<<24);
+    const mp=context.bytes[0x42c]|(context.bytes[0x42d]<<8)
+      |(context.bytes[0x42e]<<16)|(context.bytes[0x42f]<<24);
+    host.call('450984',attacker,defender,0,0,hp>>>0,mp>>>0,0,1);
+    const unitByte=host.call('406650',context.bytes[8]
+      |(context.bytes[9]<<8)|(context.bytes[10]<<16)|(context.bytes[11]<<24))&0xff;
+    host.call('408950',context.bytes[8]
+      |(context.bytes[9]<<8)|(context.bytes[10]<<16)|(context.bytes[11]<<24),unitByte+hp,1);
+    host.call('4082d6',context.bytes[8]
+      |(context.bytes[9]<<8)|(context.bytes[10]<<16)|(context.bytes[11]<<24),0,mp);
+  }
+);
+
+export interface NativeAttackRepeatHost {
+  runtimeMode:number;
+  repeatPercent():number;
+  chance(percent:number):boolean;
+}
+
+/** Original 0x406181 repeat/continue decision. */
+export const nativeDecideAttackRepeat=defineNativeFunction(
+  {
+    address:'0x00406181',
+    name:'FUN_00406181',
+    evidence:'docs/native-main/pseudocode/00406181.c'
+  },
+  (context:NativeAttackContext,host:NativeAttackRepeatHost):boolean=>{
+    requireAttackBytes(context,0,0x609);
+    writeAttackU8(context,1,context.bytes[0x10]);
+    let result=true;
+    if((host.runtimeMode|0)===0){
+      if(context.bytes[0x608]===0){
+        result=host.chance(host.repeatPercent()&0xff);
+      }else result=false;
+    }else result=false;
+    writeAttackU32(context,0x604,0);
+    return result;
+  }
+);
+

@@ -35,12 +35,15 @@ export function aggregateNativeExperience(totals:ExperienceTotals,targetId:strin
   return {unit:Math.max(totals.unit,unit),weapon:Math.max(totals.weapon,weapon),armorByTarget:{...totals.armorByTarget,[targetId]:armor}};
 }
 
-/** Original 0x405C6C writeback after the attack callback. */
-export const nativeAttackerRewards=defineNativeFunction(
-  {address:'0x00405C6C',name:'FUN_00405C6C',evidence:'native-attack-reward-controller.json'},
-  (unit:NativeGrowthInput,equipment:NativeEquipmentSlot[],awards:{unit:number;weapon:number})=>({
+/** Host-level growth projection used by the full 0x405C6C controller. */
+export function nativeAttackerRewards(
+  unit:NativeGrowthInput,
+  equipment:NativeEquipmentSlot[],
+  awards:{unit:number;weapon:number}
+){
+  return {
     growth:nativeUnitGrowth(unit,unit.experience+awards.unit),
     equipment:updateNativeEquipmentSlots(equipment,0,awards.weapon)
-  })
-);
+  };
+}
 
