@@ -377,6 +377,10 @@ document.addEventListener('keydown',event=>{
 
 const refreshActionMenu=()=>{
   const current=session;
+  if(!strategyMenu.hidden||!itemMenu.hidden){
+    actionMenu.hidden=true;
+    return;
+  }
   if(!current?.canShowActionMenu()||!current.selected){
     actionMenu.hidden=true;
     if(current?.actionMode!=='item')itemMenu.hidden=true;

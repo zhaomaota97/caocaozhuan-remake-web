@@ -25,4 +25,10 @@ The battle shell visual baselines are:
 - `test-results/s00-native-port.png` for pre-opening state;
 - `test-results/s00-battle-shell.png` for the loaded battle surface;
 - `test-results/s00-action-menu.png` for the 110x154 native action layout
-  positioned through `0x45B930` and `0x45B9BB`.
+  positioned through `0x45B930` and `0x45B9BB`;
+- `test-results/s00-strategy-menu.png` for the 322x382 strategy-list dialog;
+- `test-results/s00-unit-info.png` for the 372x414 unit-information dialog.
+
+The item and strategy menus are mutually exclusive with the action menu. A
+closed strategy/item list can no longer be followed by `refreshActionMenu`
+redrawing both dialogs at once.

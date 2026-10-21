@@ -53,6 +53,24 @@ test('battle shell uses the native toolbar without debug chrome',async({page})=>
     width:110,height:154
   });
   await page.screenshot({path:'test-results/s00-action-menu.png'});
+  await page.locator('#action-menu button[data-command="1288"]').click();
+  await expect(page.locator('#strategy-menu')).toBeVisible();
+  await expect(page.locator('#action-menu')).toBeHidden();
+  expect(await page.locator('#strategy-menu').boundingBox()).toMatchObject({
+    width:322,height:382
+  });
+  await page.screenshot({path:'test-results/s00-strategy-menu.png'});
+  await page.locator('#strategy-menu-cancel').click();
+  await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    port.session.debugSelectSlot(0);
+    document.querySelector<HTMLButtonElement>('#unit-info')!.click();
+  });
+  await expect(page.locator('#unit-info-dialog')).toBeVisible();
+  expect(await page.locator('#unit-info-dialog').boundingBox()).toMatchObject({
+    width:372
+  });
+  await page.screenshot({path:'test-results/s00-unit-info.png'});
 });
 
 test('debug mode skips story presentation and preloads critical combat audio',async({page})=>{
