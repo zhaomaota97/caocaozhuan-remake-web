@@ -524,9 +524,12 @@ const openNativeTreasureCatalog=()=>{
     templateId:333,title:'宝物图鉴',headers:[],rows:[],
     treasureEntries:treasureCatalog.entries.map(entry=>({
       number:entry.number,itemId:entry.itemId,name:entry.name,
+      categoryLabel:entry.categoryLabel,price:entry.price,
       discovered:entry.discovered,iconUrl:entry.iconUrl,
+      description:entry.description,
       effectText:entry.effectText,
-      additionalEffectText:entry.additionalEffectText
+      additionalEffectText:entry.additionalEffectText,
+      equipGroups:entry.equipGroups
     }))
   });
 };

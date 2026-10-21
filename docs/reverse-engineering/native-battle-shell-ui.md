@@ -130,6 +130,13 @@ six-item page; `0x470B00` owns grid reflow and scrolling; `0x470493` formats
 six native entry cards per page with the captured `Itemicon.dll` artwork and
 the discovery count from the catalog fixture instead of the previous
 `No./宝物/ID` HTML-style table.
+- Treasure-card capture follows `0x47026D -> 0x47024B`. A released click
+  sends `0x40BEF7(hwnd,itemId,1,0)`, whose `0x4700C4` path opens dialog
+  `0xA7/167`. The Canvas now uses the `402x272` detail client, item icon,
+  category/price/effect/additional-effect fields, description area, the
+  thirteen equipment-class labels, and the native `确认` button. Wheel input
+  over the catalog scrolls the six-entry pages; it no longer moves the battle
+  camera.
 
 ## Remaining UI boundaries
 

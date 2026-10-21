@@ -273,6 +273,7 @@ interface NativeToolbarDialog {
   itemTab?:0|1;
   treasureEntries?:readonly NativeTreasureEntry[];
   treasurePage?:number;
+  treasureSelectedItemId?:number;
 }
 
 interface NativeConfirmView {
@@ -463,6 +464,26 @@ export class BattleCanvas {
     canvas.addEventListener('pointerdown',event=>this.handlePointer(event));
     canvas.addEventListener('wheel',event=>{
       event.preventDefault();
+      if(
+        this.toolbarDialog?.templateId===333
+        &&this.toolbarDialog.treasureEntries
+        &&this.toolbarDialog.treasureSelectedItemId===undefined
+      ){
+        const pages=Math.ceil(
+          this.toolbarDialog.treasureEntries.length
+          /NATIVE_TREASURE_VISIBLE_ENTRIES
+        );
+        const page=Math.max(
+          0,Math.min(
+            pages-1,
+            (this.toolbarDialog.treasurePage??0)
+              +(event.deltaY>0?1:-1)
+          )
+        );
+        this.toolbarDialog={...this.toolbarDialog,treasurePage:page};
+        this.draw();
+        return;
+      }
       this.cameraY=Math.max(0,Math.min(this.state.height*TILE-VIEW_H+TOP,this.cameraY+event.deltaY));
       this.draw();
     },{passive:false});
@@ -536,7 +557,7 @@ export class BattleCanvas {
       }
       this.partySetupSlotBackgrounds.set(background.index,bytes);
     }
-    for(const resourceId of [186,325,333,335,339,340,345]){
+    for(const resourceId of [167,186,325,333,335,339,340,345]){
       const template=templates.dialogs.find(dialog=>dialog.resourceId===resourceId);
       if(!template){
         throw new Error(`Native toolbar dialog resource ${resourceId} is missing`);
@@ -782,7 +803,9 @@ export class BattleCanvas {
   }
 
   showNativeToolbarDialog(dialog:NativeToolbarDialog){
-    this.toolbarDialog={...dialog,itemTab:0,treasurePage:0};
+    this.toolbarDialog={
+      ...dialog,itemTab:0,treasurePage:0,treasureSelectedItemId:undefined
+    };
     if(dialog.treasureEntries){
       void Promise.all(dialog.treasureEntries.map(async entry=>{
         if(this.nativeTreasureIcons.has(entry.iconUrl))return;
@@ -828,7 +851,8 @@ export class BattleCanvas {
       firstItemRow:itemRows?.[0],
       treasurePage:this.toolbarDialog.treasureEntries
         ?this.toolbarDialog.treasurePage??0:undefined,
-      firstTreasureEntry:this.toolbarDialog.treasureEntries?.[0]
+      firstTreasureEntry:this.toolbarDialog.treasureEntries?.[0],
+      treasureSelectedItemId:this.toolbarDialog.treasureSelectedItemId
     };
   }
 
@@ -2755,6 +2779,85 @@ export class BattleCanvas {
     });
   }
 
+  private drawNativeTreasureDetail(entry:NativeTreasureEntry){
+    const template=this.toolbarDialogTemplates.get(167);
+    if(!template)return;
+    const controls=new Map(template.controls.map(control=>[control.id,control]));
+    const [windowWidth,windowHeight]=template.nativeWindowPixels??[408,278];
+    const [clientWidth,clientHeight]=template.nativeClientPixels??[402,272];
+    const originX=Math.trunc((VIEW_W-windowWidth)/2);
+    const originY=Math.trunc((VIEW_H-windowHeight)/2);
+    const borderX=Math.trunc((windowWidth-clientWidth)/2);
+    const borderY=Math.trunc((windowHeight-clientHeight)/2);
+    const font=this.nativeDialogFont(template);
+    const c=this.context;
+    c.save();
+    c.translate(originX,originY);
+    c.fillStyle='#c0c0c0';
+    c.fillRect(0,0,windowWidth,windowHeight);
+    c.fillStyle='#ffffff';
+    c.fillRect(0,0,windowWidth,1);
+    c.fillRect(0,0,1,windowHeight);
+    c.fillStyle='#808080';
+    c.fillRect(0,windowHeight-1,windowWidth,1);
+    c.fillRect(windowWidth-1,0,1,windowHeight);
+    c.fillStyle='#c0c0c0';
+    c.fillRect(borderX,borderY,clientWidth,clientHeight);
+    c.fillStyle='#808080';
+    c.fillRect(borderX,borderY,clientWidth,1);
+    c.fillRect(borderX,borderY,1,clientHeight);
+    c.fillStyle='#ffffff';
+    c.fillRect(borderX,borderY+clientHeight-1,clientWidth,1);
+    c.fillRect(borderX+clientWidth-1,borderY,1,clientHeight);
+    const icon=this.nativeTreasureIcons.get(entry.iconUrl);
+    if(icon)c.drawImage(icon,borderX+24,borderY+12,32,32);
+    this.drawNativeDialogText(
+      entry.name,borderX+80,borderY+9,128,15,template,'left'
+    );
+    this.drawNativeDialogText(
+      entry.categoryLabel,borderX+62,borderY+71,46,15,template,'left'
+    );
+    this.drawNativeDialogText(
+      entry.price===null?'--':String(entry.price),
+      borderX+62,borderY+94,46,15,template,'left'
+    );
+    this.drawNativeDialogText(
+      entry.effectText,borderX+132,borderY+71,140,15,template,'left'
+    );
+    this.drawNativeDialogText(
+      entry.additionalEffectText,
+      borderX+132,borderY+94,140,15,template,'left'
+    );
+    c.font=font;
+    const description=this.wrapNativeText(entry.description,360);
+    c.fillStyle='#000000';
+    c.textAlign='left';
+    c.textBaseline='top';
+    description.slice(0,7).forEach((line,index)=>{
+      c.fillText(line,borderX+16,borderY+128+index*15);
+    });
+    const equipLabels=[1472,1473,1474,1475,1476,1477,1478,1479,1480,1481,1482,1483,1484];
+    for(let index=0;index<equipLabels.length;index++){
+      const control=controls.get(equipLabels[index]!);
+      const rect=control?.nativeRectPixels;
+      if(!rect||typeof control.text!=='string')continue;
+      c.font=font;
+      c.fillStyle=entry.equipGroups[index]?'#000000':'#808080';
+      c.fillText(
+        control.text,borderX+rect[0],borderY+rect[1]+3
+      );
+    }
+    const confirmRect=controls.get(2)?.nativeRectPixels;
+    const confirmLabel=controls.get(2)?.text;
+    if(confirmRect)this.drawNativeDialogButton(
+      borderX+confirmRect[0],borderY+confirmRect[1],
+      confirmRect[2],confirmRect[3],
+      typeof confirmLabel==='string'?confirmLabel:'',true,
+      undefined,font
+    );
+    c.restore();
+  }
+
   private drawNativeToolbarDialog(){
     const dialog=this.toolbarDialog;
     if(!dialog)return;
@@ -2892,6 +2995,16 @@ export class BattleCanvas {
         typeof confirmLabel==='string'?confirmLabel:'',true,
         undefined,font
       );
+      const treasureEntries=dialog.treasureEntries!;
+      const selected=dialog.treasureSelectedItemId===undefined
+        ?undefined:treasureEntries.find(
+          entry=>entry.itemId===dialog.treasureSelectedItemId
+        );
+      if(selected){
+        c.restore();
+        this.drawNativeTreasureDetail(selected);
+        return;
+      }
       c.restore();
       return;
     }
@@ -3975,6 +4088,67 @@ export class BattleCanvas {
         const originY=Math.trunc((VIEW_H-windowHeight)/2);
         const borderX=Math.trunc((windowWidth-clientWidth)/2);
         const borderY=Math.trunc((windowHeight-clientHeight)/2);
+        if(this.toolbarDialog.templateId===333&&this.toolbarDialog.treasureEntries){
+          if(this.toolbarDialog.treasureSelectedItemId!==undefined){
+            const detail=this.toolbarDialogTemplates.get(167);
+            const confirm=detail?.controls.find(
+              control=>control.id===2
+            )?.nativeRectPixels;
+            if(detail&&confirm){
+              const [detailWindowWidth,detailWindowHeight]=
+                detail.nativeWindowPixels??[408,278];
+              const [detailClientWidth,detailClientHeight]=
+                detail.nativeClientPixels??[402,272];
+              const detailOriginX=Math.trunc(
+                (VIEW_W-detailWindowWidth)/2
+              );
+              const detailOriginY=Math.trunc(
+                (VIEW_H-detailWindowHeight)/2
+              );
+              const detailBorderX=Math.trunc(
+                (detailWindowWidth-detailClientWidth)/2
+              );
+              const detailBorderY=Math.trunc(
+                (detailWindowHeight-detailClientHeight)/2
+              );
+              const x=detailOriginX+detailBorderX+confirm[0];
+              const y=detailOriginY+detailBorderY+confirm[1];
+              if(
+                pixelX>=x&&pixelX<x+confirm[2]
+                &&pixelY>=y&&pixelY<y+confirm[3]
+              ){
+                this.toolbarDialog={
+                  ...this.toolbarDialog,treasureSelectedItemId:undefined
+                };
+                this.draw();
+              }
+            }
+            return;
+          }
+          const gridLeft=originX+borderX+8;
+          const gridTop=originY+borderY+8;
+          const cardWidth=Math.trunc((clientWidth-16)/NATIVE_TREASURE_COLUMNS);
+          const cardHeight=Math.trunc(
+            125/(NATIVE_TREASURE_VISIBLE_ENTRIES/NATIVE_TREASURE_COLUMNS)
+          );
+          if(
+            pixelX>=gridLeft&&pixelX<gridLeft+cardWidth*NATIVE_TREASURE_COLUMNS
+            &&pixelY>=gridTop&&pixelY<gridTop+cardHeight*2
+          ){
+            const column=Math.trunc((pixelX-gridLeft)/cardWidth);
+            const row=Math.trunc((pixelY-gridTop)/cardHeight);
+            const index=(this.toolbarDialog.treasurePage??0)
+              *NATIVE_TREASURE_VISIBLE_ENTRIES+row*NATIVE_TREASURE_COLUMNS+column;
+            const entry=this.toolbarDialog.treasureEntries[index];
+            if(entry){
+              this.toolbarDialog={
+                ...this.toolbarDialog,treasureSelectedItemId:entry.itemId
+              };
+              this.draw();
+            }
+            return;
+          }
+        }
         if(this.toolbarDialog.templateId===325&&this.toolbarDialog.itemViews){
           for(let index=0;index<2;index++){
             const rect=this.nativeItemTabRects(template)[index]!.rect;

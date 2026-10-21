@@ -270,6 +270,14 @@ test('battle toolbar commands open their native information surfaces',async({pag
       effectText:'\u653b\u51fb\u529b +16'
     }
   });
+  await clickCanvas(300,260);
+  expect(await state()).toMatchObject({
+    treasureSelectedItemId:21
+  });
+  await clickCanvas(628,436);
+  expect(await state()).toMatchObject({
+    treasureSelectedItemId:undefined
+  });
   await page.evaluate(
     ()=>(window as any).nativePort.renderer.hideNativeToolbarDialog()
   );

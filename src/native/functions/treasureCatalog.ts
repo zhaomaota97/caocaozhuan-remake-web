@@ -7,10 +7,14 @@ export interface NativeTreasureEntry {
   number:number;
   itemId:number;
   name:string;
+  categoryLabel:string;
+  price:number|null;
   discovered:boolean;
   iconUrl:string;
+  description:string;
   effectText:string;
   additionalEffectText:string;
+  equipGroups:readonly boolean[];
 }
 
 export interface NativeTreasureCardRect {
