@@ -206,6 +206,12 @@ interface NativeConfirmView {
   onAccept():void;
 }
 
+interface NativeDialogueView {
+  speaker:string;
+  text:string;
+  choices?:string[];
+}
+
 export type SelectionOverlayKind='move'|'attack'|'strategy';
 
 function decodeBase64Bytes(value:string):Uint8Array{
@@ -301,6 +307,7 @@ export class BattleCanvas {
   private readonly toolbarDialogTemplates=new Map<number,NativeDialogTemplate>();
   private toolbarDialog?:NativeToolbarDialog;
   private confirmView?:NativeConfirmView;
+  private dialogueView?:NativeDialogueView;
 
   constructor(
     private readonly canvas:HTMLCanvasElement,
@@ -644,6 +651,31 @@ export class BattleCanvas {
   nativeConfirmState(){
     if(!this.confirmView)return undefined;
     return {title:this.confirmView.title,message:this.confirmView.message};
+  }
+
+  showNativeDialogueLine(speaker:string,text:string){
+    this.dialogueView={speaker,text};
+    this.draw();
+  }
+
+  showNativeDialogueChoices(choices:string[]){
+    this.dialogueView={speaker:'',text:'请选择',choices};
+    this.draw();
+  }
+
+  hideNativeDialogue(){
+    if(!this.dialogueView)return;
+    this.dialogueView=undefined;
+    this.draw();
+  }
+
+  nativeDialogueState(){
+    if(!this.dialogueView)return undefined;
+    return {
+      speaker:this.dialogueView.speaker,
+      text:this.dialogueView.text,
+      choices:this.dialogueView.choices?.length??0
+    };
   }
 
   showNativeTurnNotice(text:string,ticks=15){
@@ -1187,6 +1219,7 @@ export class BattleCanvas {
     this.drawNativeToolbarDialog();
     this.drawNativeConfirm();
     this.drawNativeSmallMap();
+    this.drawNativeDialogue();
   }
 
   private drawNativeBattleHud(){
@@ -2022,6 +2055,78 @@ export class BattleCanvas {
     c.restore();
   }
 
+  private drawNativeDialogue(){
+    const view=this.dialogueView;
+    if(!view)return;
+    const x=0;
+    const y=Math.trunc(VIEW_H*0.75);
+    const width=VIEW_W;
+    const height=Math.trunc(VIEW_H/6);
+    const c=this.context;
+    c.save();
+    c.fillStyle='#c2c2c2';
+    c.fillRect(x,y,width,height);
+    c.fillStyle='#ffffff';
+    c.fillRect(x,y,width,1);
+    c.fillRect(x,y,1,height);
+    c.fillStyle='#808080';
+    c.fillRect(x,y+height-1,width,1);
+    c.fillRect(x+width-1,y,1,height);
+    c.fillStyle='#f0f0f0';
+    c.fillRect(x+1,y+1,width-2,1);
+    c.fillRect(x+1,y+1,1,height-2);
+    c.fillStyle='#000000';
+    c.fillRect(x+1,y+height-2,width-2,1);
+    c.fillRect(x+width-2,y+1,1,height-2);
+    c.font='13px SimSun,serif';
+    c.textAlign='left';
+    c.textBaseline='middle';
+    if(view.choices){
+      const columnWidth=Math.trunc((width-24)/2);
+      for(let index=0;index<view.choices.length;index++){
+        const column=index%2;
+        const row=Math.trunc(index/2);
+        const buttonX=8+column*(columnWidth+8);
+        const buttonY=y+8+row*30;
+        if(buttonY+26>y+height)break;
+        this.drawNativeDialogButton(
+          buttonX,buttonY,columnWidth,24,
+          `${index+1}. ${view.choices[index]}`,true
+        );
+      }
+    }else{
+      if(view.speaker){
+        c.fillStyle='#800000';
+        c.fillText(view.speaker,x+14,y+14);
+      }
+      c.fillStyle='#000000';
+      const lines=this.wrapNativeText(view.text,width-28);
+      lines.slice(0,3).forEach((line,index)=>{
+        c.fillText(line,x+14,y+34+index*20);
+      });
+    }
+    c.restore();
+  }
+
+  private wrapNativeText(text:string,maxWidth:number){
+    const c=this.context;
+    const lines:string[]=[];
+    for(const paragraph of text.split(/\r?\n/)){
+      let line='';
+      for(const character of paragraph){
+        const candidate=line+character;
+        if(line&&c.measureText(candidate).width>maxWidth){
+          lines.push(line);
+          line=character;
+        }else{
+          line=candidate;
+        }
+      }
+      lines.push(line);
+    }
+    return lines;
+  }
+
   private handlePointer(event:PointerEvent){
     const rect=this.canvas.getBoundingClientRect();
     const pixelX=(event.clientX-rect.left)*VIEW_W/rect.width;
@@ -2152,6 +2257,7 @@ export class BattleCanvas {
     this.drawNativeToolbarDialog();
     this.drawNativeConfirm();
     this.drawNativeSmallMap();
+    this.drawNativeDialogue();
   }
 
   private drawAttackPresentation(){

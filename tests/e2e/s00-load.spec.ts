@@ -430,6 +430,18 @@ test('story dialogue uses the native bottom message box',async({page})=>{
   expect(Math.abs(dialogueBox.width-canvasBox.width)).toBeLessThan(1);
   expect(Math.abs(dialogueBox.height-canvasBox.height/6)).toBeLessThan(1);
   expect(Math.abs(dialogueBox.y-(canvasBox.y+canvasBox.height*0.75))).toBeLessThan(1);
+  expect(await page.evaluate(()=>{
+    const renderer=(window as any).nativePort.renderer;
+    const context=document.querySelector<HTMLCanvasElement>('#battle')!
+      .getContext('2d')!;
+    return {
+      state:renderer.nativeDialogueState(),
+      pixel:Array.from(context.getImageData(0,480,1,1).data)
+    };
+  })).toMatchObject({
+    state:{text:expect.stringMatching(/\S/)},
+    pixel:[255,255,255,255]
+  });
   await page.screenshot({path:'test-results/s00-story-dialogue.png'});
 });
 

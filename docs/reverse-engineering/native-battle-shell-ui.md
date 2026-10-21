@@ -97,9 +97,12 @@ legend interactions remain separate UI-controller work.
   still come from browser persistence rather than decoded native save headers.
 - Environment settings use the original `KANKYOU` template at `326x411`
   client, including native checkbox/radio positions and text.
-- The story dialogue, save confirmation and party setup surfaces still use
-  HTML presentation. Their extracted dialog resources and native call paths
-  are recorded, but they are not claimed as pixel-parity.
+- Story dialogue is now rendered into the battle canvas at the recovered
+  `(0,360,640,80)` overlay mapping; HTML remains only as the transparent input
+  and choice-hit surface.
+- Save confirmation and party setup still use HTML presentation. Their
+  extracted dialog resources and native call paths are recorded, but they are
+  not claimed as pixel-parity.
 - Canvas text currently uses the browser's SimSun rasterization. Exact GDI
   font metrics and palette-indexed text are not claimed until the font asset
   path is ported.

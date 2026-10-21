@@ -1,5 +1,11 @@
 import type {NativeDialogueSegment} from '../native/script/dialogue';
 
+export interface NativeDialoguePresentation {
+  show(speaker:string,text:string):void;
+  choose(options:string[]):void;
+  hide():void;
+}
+
 export class DialogueHost {
   private readonly root:HTMLElement;
   private readonly speaker:HTMLElement;
@@ -10,8 +16,12 @@ export class DialogueHost {
   private skipPresentation:boolean;
   private pendingClose?:()=>void;
   private pendingChoice?:{resolve:(choice:number)=>void;defaultChoice:number};
+  private readonly presentation?:NativeDialoguePresentation;
 
-  constructor(options:{skipPresentation?:boolean}={}){
+  constructor(options:{
+    skipPresentation?:boolean;
+    presentation?:NativeDialoguePresentation;
+  }={}){
     const root=document.querySelector<HTMLElement>('#dialogue');
     const speaker=document.querySelector<HTMLElement>('#dialogue-speaker');
     const text=document.querySelector<HTMLElement>('#dialogue-text');
@@ -24,6 +34,7 @@ export class DialogueHost {
     this.root=root;this.speaker=speaker;this.text=text;this.next=next;this.choices=choices;
     this.canvas=canvas;
     this.skipPresentation=options.skipPresentation??false;
+    this.presentation=options.presentation;
     window.addEventListener('resize',()=>{
       if(!this.root.hidden)this.position();
     });
@@ -43,6 +54,7 @@ export class DialogueHost {
     this.skipPresentation=skip;
     if(!skip)return;
     this.root.hidden=true;
+    this.presentation?.hide();
     const pendingClose=this.pendingClose;
     this.pendingClose=undefined;
     pendingClose?.();
@@ -59,6 +71,7 @@ export class DialogueHost {
   show(line:NativeDialogueSegment){
     if(this.skipPresentation){
       this.root.hidden=true;
+      this.presentation?.hide();
       return Promise.resolve();
     }
     return new Promise<void>(resolve=>{
@@ -68,10 +81,14 @@ export class DialogueHost {
       this.next.hidden=false;
       this.position();
       this.root.hidden=false;
+      this.presentation?.show(
+        this.speaker.textContent??'',line.text
+      );
       const close=()=>{
         this.next.removeEventListener('click',close);
         if(this.pendingClose===close)this.pendingClose=undefined;
         this.root.hidden=true;
+        this.presentation?.hide();
         resolve();
       };
       this.pendingClose=close;
@@ -82,6 +99,7 @@ export class DialogueHost {
   choose(text:string,defaultChoice=0xffff){
     if(this.skipPresentation){
       this.root.hidden=true;
+      this.presentation?.hide();
       return Promise.resolve(defaultChoice!==0xffff?defaultChoice:1);
     }
     return new Promise<number>(resolve=>{
@@ -99,6 +117,7 @@ export class DialogueHost {
           this.choices.replaceChildren();
           this.next.hidden=false;
           this.root.hidden=true;
+          this.presentation?.hide();
           resolve(index+1);
         },{once:true});
         return button;
@@ -106,6 +125,7 @@ export class DialogueHost {
       this.pendingChoice={resolve,defaultChoice};
       this.position();
       this.root.hidden=false;
+      this.presentation?.choose(options);
     });
   }
 }

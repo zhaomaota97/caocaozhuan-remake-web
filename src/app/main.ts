@@ -86,7 +86,14 @@ const debugSkipStory=query.get('skipStory')==='1'
   ||(debugMode&&localStorage.getItem(debugSkipStoryKey)!=='0');
 const debugCoordinates=query.get('coords')==='1'
   ||(debugMode&&localStorage.getItem(debugCoordinatesKey)==='1');
-const dialogue=new DialogueHost({skipPresentation:debugSkipStory});
+const dialogue=new DialogueHost({
+  skipPresentation:debugSkipStory,
+  presentation:{
+    show:(speaker,text)=>renderer.showNativeDialogueLine(speaker,text),
+    choose:(options)=>renderer.showNativeDialogueChoices(options),
+    hide:()=>renderer.hideNativeDialogue()
+  }
+});
 const storyValue=query.get('story');
 const requestedStory=storyValue===null?undefined:Number(storyValue);
 if(requestedStory!==undefined
