@@ -32,6 +32,9 @@ const ATTACK_TILE=64;
 const TOP=0x38;
 const VIEW_W=960;
 const VIEW_H=640;
+const MARKER_RED=0;
+const MARKER_GREEN=1;
+const MARKER_CURSOR=2;
 
 interface AttackPresentationState {
   step:number;
@@ -114,6 +117,7 @@ async function loadBytes(src:string):Promise<Uint8Array|undefined>{
 export class BattleCanvas {
   private readonly context:CanvasRenderingContext2D;
   private map?:HTMLImageElement;
+  private markerImage?:HTMLImageElement;
   private readonly unitImages=new Map<number,HTMLImageElement>();
   private readonly attackImages=new Map<number,HTMLImageElement>();
   private readonly rawAttackImages=new Map<number,Uint8Array>();
@@ -187,6 +191,7 @@ export class BattleCanvas {
     this.map=await loadImage(
       `/assets/maps/battle-${String(this.state.mapId).padStart(2,'0')}.png`
     );
+    this.markerImage=await loadImage('/assets/markers/native-markers.png');
     const arts=[...new Set(this.state.units.map(unit=>unit.art))];
     await Promise.all(arts.map(async art=>{
       this.unitImages.set(art,await loadImage(`/assets/animations/movement/mov-${String(art).padStart(3,'0')}.png`));
@@ -714,10 +719,7 @@ export class BattleCanvas {
         TILE,TILE,this.mirrorsFrame(unit,frame)
       );
       if(unit===this.selected){
-        c.strokeStyle='#f4dc79';c.lineWidth=2;
-        c.strokeRect(
-          unit.x*TILE-this.cameraX+1,TOP+unit.y*TILE-this.cameraY+1,TILE-2,TILE-2
-        );
+        this.drawMarker(unit.x,unit.y,MARKER_CURSOR);
       }
     }
     this.drawAttackPresentation();
@@ -1015,21 +1017,21 @@ export class BattleCanvas {
   }
 
   private drawReachOverlay(){
-    if(!this.reach)return;
-    const context=this.context;
-    context.save();
-    context.fillStyle='rgba(76,194,118,.46)';
-    context.strokeStyle='rgba(238,250,184,.85)';
-    context.lineWidth=1;
+    if(!this.reach||!this.markerImage)return;
     for(let index=0;index<this.reach.length;index++){
       const value=this.reach[index];
       if(value===255||value===0)continue;
       const x=index%this.state.width,y=Math.floor(index/this.state.width);
-      const left=x*TILE-this.cameraX,top=TOP+y*TILE-this.cameraY;
-      context.fillRect(left,top,TILE,TILE);
-      context.strokeRect(left+.5,top+.5,TILE-1,TILE-1);
+      this.drawMarker(x,y,MARKER_GREEN);
     }
-    context.restore();
+  }
+
+  private drawMarker(x:number,y:number,index:number){
+    if(!this.markerImage)return;
+    this.drawFrame(
+      this.markerImage,index*TILE,0,TILE,TILE,
+      x*TILE-this.cameraX,TOP+y*TILE-this.cameraY,TILE,TILE,false
+    );
   }
 
   private drawDebugCoordinates(){
