@@ -23,6 +23,7 @@ import {
 } from '../native/functions/actionMenu';
 
 const canvas=document.querySelector<HTMLCanvasElement>('#battle');
+const inspector=document.querySelector<HTMLElement>('#inspector');
 const status=document.querySelector<HTMLElement>('#status');
 const details=document.querySelector<HTMLElement>('#details');
 const scenarioSelect=document.querySelector<HTMLSelectElement>('#scenario-select');
@@ -54,7 +55,7 @@ const settingsSound=document.querySelector<HTMLInputElement>('#settings-sound');
 const settingsMusic=document.querySelector<HTMLInputElement>('#settings-music');
 const settingsConfirm=document.querySelector<HTMLButtonElement>('#settings-confirm');
 const settingsCancel=document.querySelector<HTMLButtonElement>('#settings-cancel');
-if(!canvas||!status||!details||!scenarioSelect||!storySelect||!endTurn||!saveBattle||!loadBattle||!settingsBattle
+if(!canvas||!inspector||!status||!details||!scenarioSelect||!storySelect||!endTurn||!saveBattle||!loadBattle||!settingsBattle
   ||!phaseBanner||!phaseLabel||!actionMenu||!saveDialog||!saveDialogTitle
   ||!itemMenu||!itemList||!itemMenuCancel
   ||!strategyMenu||!strategyList||!strategyMenuCancel
@@ -69,6 +70,9 @@ document.addEventListener('pointerdown',()=>audio.resume(),{once:true});
 
 const query=new URLSearchParams(location.search);
 const debugMode=query.get('debug')==='1';
+const debugChrome=query.get('chrome')==='1';
+inspector.hidden=!debugChrome;
+document.body.classList.toggle('debug-chrome',debugChrome);
 const debugSkipStoryKey='native-port:debug:skip-story';
 const debugCoordinatesKey='native-port:debug:coordinates';
 const debugSkipStory=query.get('skipStory')==='1'
@@ -223,7 +227,8 @@ const updateNativeHud=()=>{
   const phase=session?.battleStarted&&session.currentSide
     ?nativeHudPhaseNames[session.currentSide]:'\u5267\u60c5\u9636\u6bb5';
   renderer.setNativeHud(
-    mapName,`${phase}  \u7b2c ${(session?.currentTurn??0)+1} \u56de\u5408`
+    mapName,`${phase}  \u7b2c ${(session?.currentTurn??0)+1} \u56de\u5408`,
+    Boolean(session?.openingComplete)
   );
   let hudUpdated=false;
   nativeRefreshBattleHud({
@@ -289,7 +294,14 @@ const renderer=new BattleCanvas(canvas,state,(x,y)=>void session!.clickTile(x,y)
   if(session?.actionMode!=='item')itemMenu.hidden=true;
   if(session?.actionMode!=='strategy')strategyMenu.hidden=true;
   refreshActionMenu();
-}));
+}),(command)=>{
+  if(command===101)saveBattle.click();
+  else if(command===102)loadBattle.click();
+  else if(command===104)details.textContent='\u7ed3\u675f\u6e38\u620f\u547d\u4ee4\u5c1a\u672a\u63a5\u5165\u3002';
+  else if(command===105)unitInfoButton.click();
+  else if(command===107)settingsBattle.click();
+  else if(command===109)endTurn.click();
+});
 renderer.setDebugCoordinates(debugCoordinates);
 renderer.setNativeHud(
   requestedStory===undefined?`S_${scenarioSuffix}`:`R_${String(requestedStory).padStart(2,'0')}`,

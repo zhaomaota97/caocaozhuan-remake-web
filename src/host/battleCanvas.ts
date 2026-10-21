@@ -32,6 +32,7 @@ import {
   nativeCameraFollowActor,nativeCenterCameraOnTile
 } from '../native/functions/camera';
 import {selectPortraitPalette} from './portraitPalette';
+import battleToolbar from '../../data/mappings/battle-toolbar.json';
 
 const TILE=48;
 const ATTACK_TILE=64;
@@ -101,6 +102,12 @@ interface MeffLayout {
   timeline:Array<{image:number;x:number;y:number}>;
 }
 
+interface BattleToolbarDefinition {
+  width:number;
+  height:number;
+  buttons:Array<{commandId:number;separator:boolean}>;
+}
+
 export type SelectionOverlayKind='move'|'attack'|'strategy';
 
 function decodeBase64Bytes(value:string):Uint8Array{
@@ -125,6 +132,7 @@ async function loadBytes(src:string):Promise<Uint8Array|undefined>{
 export class BattleCanvas {
   private readonly context:CanvasRenderingContext2D;
   private map?:HTMLImageElement;
+  private toolbarImage?:HTMLImageElement;
   private markerImage?:HTMLImageElement;
   private readonly unitImages=new Map<number,HTMLImageElement>();
   private readonly attackImages=new Map<number,HTMLImageElement>();
@@ -166,6 +174,7 @@ export class BattleCanvas {
   private storyTextLines:string[]=[];
   private hudMapName='S_00';
   private hudTurnName='';
+  private hudBattleActive=false;
   private turnNotice?:string;
   private turnNoticeTimer?:number;
   private readonly nativeHudControls=new Map<number,NativeBattleHudControl>();
@@ -174,7 +183,8 @@ export class BattleCanvas {
   constructor(
     private readonly canvas:HTMLCanvasElement,
     private readonly state:S00State,
-    private readonly onTile:(x:number,y:number)=>void
+    private readonly onTile:(x:number,y:number)=>void,
+    private readonly onCommand:(commandId:number)=>void=()=>{}
   ){
     const context=canvas.getContext('2d');
     if(!context)throw new Error('Canvas 2D is unavailable');
@@ -229,6 +239,7 @@ export class BattleCanvas {
     this.map=await loadImage(
       `/assets/maps/battle-${String(this.state.mapId).padStart(2,'0')}.png`
     );
+    this.toolbarImage=await loadImage('/assets/ui/battle-toolbar/strip.png');
     this.markerImage=await loadImage('/assets/markers/native-markers.png');
     const arts=[...new Set(this.state.units.map(unit=>unit.art))];
     await Promise.all(arts.map(async art=>{
@@ -269,9 +280,10 @@ export class BattleCanvas {
     this.draw();
   }
 
-  setNativeHud(mapName:string,turnName:string){
+  setNativeHud(mapName:string,turnName:string,battleActive=false){
     this.hudMapName=mapName;
     this.hudTurnName=turnName;
+    this.hudBattleActive=battleActive;
     this.draw();
   }
 
@@ -803,8 +815,17 @@ export class BattleCanvas {
   private drawNativeBattleHud(){
     const c=this.context;
     const {mapName,headerTurnName,noticeTurnName}=NATIVE_BATTLE_HUD_LAYOUT;
-    c.fillStyle='#000';
+    c.fillStyle=this.hudBattleActive?'#c7c7bd':'#000';
     c.fillRect(0,0,VIEW_W,TOP);
+    if(this.hudBattleActive){
+      if(this.map){
+        c.save();
+        c.beginPath();c.rect(384,0,288,TOP);c.clip();
+        c.drawImage(this.map,384,0,288,TOP);
+        c.restore();
+      }
+      if(this.toolbarImage)c.drawImage(this.toolbarImage,0,0);
+    }
     this.drawHudWindow(mapName,this.hudMapName,'13px SimSun','left');
     this.drawHudWindow(headerTurnName,this.hudTurnName,'13px SimSun','center');
     if(this.turnNotice){
@@ -840,9 +861,26 @@ export class BattleCanvas {
 
   private handlePointer(event:PointerEvent){
     const rect=this.canvas.getBoundingClientRect();
-    const x=Math.floor(((event.clientX-rect.left)*VIEW_W/rect.width+this.cameraX)/TILE);
-    const y=Math.floor(((event.clientY-rect.top)*VIEW_H/rect.height-TOP+this.cameraY)/TILE);
+    const pixelX=(event.clientX-rect.left)*VIEW_W/rect.width;
+    const pixelY=(event.clientY-rect.top)*VIEW_H/rect.height;
+    const command=this.toolbarCommandAt(pixelX,pixelY);
+    if(command!==undefined){this.onCommand(command);return;}
+    if(pixelY<TOP)return;
+    const x=Math.floor((pixelX+this.cameraX)/TILE);
+    const y=Math.floor((pixelY-TOP+this.cameraY)/TILE);
     this.onTile(x,y);
+  }
+
+  private toolbarCommandAt(x:number,y:number):number|undefined{
+    if(!this.hudBattleActive||y<0||y>=24)return undefined;
+    const definition=battleToolbar as BattleToolbarDefinition;
+    let cursor=0;
+    for(const button of definition.buttons){
+      if(button.separator){cursor+=8;continue;}
+      if(x>=cursor&&x<cursor+definition.width)return button.commandId;
+      cursor+=definition.width;
+    }
+    return undefined;
   }
 
   private drawUnitAt(

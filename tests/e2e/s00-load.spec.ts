@@ -15,6 +15,26 @@ test('new native port loads S00 from addressable actor memory',async({page})=>{
   await page.screenshot({path:'test-results/s00-native-port.png'});
 });
 
+test('battle shell uses the native toolbar without debug chrome',async({page})=>{
+  test.setTimeout(60_000);
+  await page.goto('/?debug=1&skipStory=1');
+  await expect.poll(
+    ()=>page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete)),
+    {timeout:30_000}
+  ).toBe(true);
+  await expect(page.locator('#inspector')).toBeHidden();
+  const toolbar=await page.evaluate(()=>(
+    window as any
+  ).nativePort.renderer.toolbarImage?.naturalWidth??0);
+  expect(toolbar).toBe(288);
+  expect(await page.evaluate(()=>[
+    0,24,48,72,104,128,152,176,208,232,256,280
+  ].map(x=>(window as any).nativePort.renderer.toolbarCommandAt(x,4)))).toEqual([
+    104,101,102,107,105,40147,40150,40151,109,106,108,110
+  ]);
+  await page.screenshot({path:'test-results/s00-battle-shell.png'});
+});
+
 test('debug mode skips story presentation and preloads critical combat audio',async({page})=>{
   test.setTimeout(60_000);
   await page.goto('/?debug=1');
@@ -224,7 +244,7 @@ test('strategy effect 10 plays the mapped native Meff clip',async({page})=>{
 });
 
 test('the scenario selector exposes every captured scenario',async({page})=>{
-  await page.goto('/');
+  await page.goto('/?chrome=1');
   await expect(page.locator('#scenario-select option')).toHaveCount(58);
   await page.locator('#scenario-select').selectOption('1');
   await expect(page).toHaveURL(/scenario=1/);
@@ -371,7 +391,7 @@ test('S01 opens the native-derived unit information dialog',async({page})=>{
   test.setTimeout(60_000);
   const errors:string[]=[];
   page.on('pageerror',error=>errors.push(error.message));
-  await page.goto('/?scenario=1');
+  await page.goto('/?scenario=1&chrome=1');
   await page.evaluate(()=>{
     (window as any).__dialogueTimer=setInterval(()=>{
       const next=document.querySelector<HTMLButtonElement>('#dialogue-next');
@@ -1199,7 +1219,7 @@ test('effect 58 executes the native weather controller and updates config memory
 
 test('native environment settings write common flags and speeds',async({page})=>{
   test.setTimeout(60_000);
-  await page.goto('/');
+  await page.goto('/?chrome=1');
   await expect.poll(async()=>{
     const complete=await page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete));
     const next=page.locator('#dialogue-next');
@@ -1626,7 +1646,7 @@ test('turn two executes the native branch and reveals every staged actor',async(
   test.setTimeout(120_000);
   const errors:string[]=[];
   page.on('pageerror',error=>errors.push(error.message));
-  await page.goto('/');
+  await page.goto('/?chrome=1');
   await expect(page.locator('#status')).toContainText('19 / 26');
 
   await expect.poll(async()=>{
@@ -1721,7 +1741,7 @@ test('killing both S00 bosses executes the native victory branch',async({page})=
   test.setTimeout(120_000);
   const errors:string[]=[];
   page.on('pageerror',error=>errors.push(error.message));
-  await page.goto('/');
+  await page.goto('/?chrome=1');
   await expect.poll(async()=>{
     const complete=await page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete));
     const next=page.locator('#dialogue-next');
@@ -1788,7 +1808,7 @@ test('allied AI attack resolves S00 victory before the enemy phase',async({page}
   test.setTimeout(120_000);
   const errors:string[]=[];
   page.on('pageerror',error=>errors.push(error.message));
-  await page.goto('/');
+  await page.goto('/?chrome=1');
   await expect.poll(async()=>{
     const complete=await page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete));
     const next=page.locator('#dialogue-next');
@@ -1841,7 +1861,7 @@ test('Cao Cao death executes the native defeat branch',async({page})=>{
   test.setTimeout(60_000);
   const errors:string[]=[];
   page.on('pageerror',error=>errors.push(error.message));
-  await page.goto('/');
+  await page.goto('/?chrome=1');
   await expect.poll(async()=>{
     const complete=await page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete));
     const next=page.locator('#dialogue-next');
@@ -1882,7 +1902,7 @@ test('Cao Cao death executes the native defeat branch',async({page})=>{
 
 test('browser save and load rewrite native S actors and round-trip E codec',async({page})=>{
   test.setTimeout(60_000);
-  await page.goto('/');
+  await page.goto('/?chrome=1');
   await expect.poll(async()=>{
     const complete=await page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete));
     const next=page.locator('#dialogue-next');
