@@ -17,7 +17,7 @@ test('new native port loads S00 from addressable actor memory',async({page})=>{
 
 test('battle shell uses the native toolbar without debug chrome',async({page})=>{
   test.setTimeout(60_000);
-  await page.goto('/?debug=1&skipStory=1');
+  await page.goto('/?skipStory=1');
   await expect.poll(
     ()=>page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete)),
     {timeout:30_000}
@@ -27,6 +27,12 @@ test('battle shell uses the native toolbar without debug chrome',async({page})=>
     {timeout:10_000}
   ).toBe(true);
   await expect(page.locator('#inspector')).toBeHidden();
+  expect(await page.evaluate(()=>({
+    map:(window as any).nativePort.renderer.hudMapName,
+    turn:(window as any).nativePort.renderer.hudTurnName
+  }))).toMatchObject({
+    map:'颍川之战',turn:expect.stringMatching(/^回合数 1\//)
+  });
   const toolbar=await page.evaluate(()=>(
     window as any
   ).nativePort.renderer.toolbarImage?.naturalWidth??0);
@@ -50,15 +56,46 @@ test('battle shell uses the native toolbar without debug chrome',async({page})=>
   });
   await expect(page.locator('#action-menu')).toBeVisible();
   expect(await page.locator('#action-menu').boundingBox()).toMatchObject({
-    width:110,height:154
+    width:116,height:150
+  });
+  expect(await page.evaluate(()=>{
+    const renderer=(window as any).nativePort.renderer;
+    const bounds=renderer.nativeActionMenuBounds();
+    const context=document.querySelector<HTMLCanvasElement>('#battle')!
+      .getContext('2d')!;
+    const framePixel=Array.from(context.getImageData(
+      Math.round(bounds.x),Math.round(bounds.y),1,1
+    ).data);
+    const domEnabled=(command:number)=>!document.querySelector<HTMLButtonElement>(
+      `#action-menu button[data-command="${command}"]`
+    )!.disabled;
+    return bounds&&{
+      width:bounds.width,height:bounds.height,
+      framePixel,
+      iconWidths:renderer.actionMenuIcons.map(
+        (icon:HTMLImageElement)=>icon.naturalWidth
+      ),
+      controlsMatch:
+        bounds.enabled[0x507]===domEnabled(0x507)
+        &&bounds.enabled[0x508]===domEnabled(0x508)
+        &&bounds.enabled[0x509]===domEnabled(0x509)
+        &&bounds.enabled[0x50b]===domEnabled(0x50b),
+      strategy:bounds.enabled[0x508],wait:bounds.enabled[0x50b]
+    };
+  })).toEqual({
+    width:116,height:150,framePixel:[255,255,255,255],
+    iconWidths:[16,16,16,16],controlsMatch:true,strategy:true,wait:true
   });
   await page.screenshot({path:'test-results/s00-action-menu.png'});
   await page.locator('#action-menu button[data-command="1288"]').click();
   await expect(page.locator('#strategy-menu')).toBeVisible();
   await expect(page.locator('#action-menu')).toBeHidden();
   expect(await page.locator('#strategy-menu').boundingBox()).toMatchObject({
-    width:322,height:382
+    width:328,height:364
   });
+  expect(await page.evaluate(
+    ()=>(window as any).nativePort.renderer.nativeStrategyMenuBounds()
+  )).toMatchObject({width:328,height:364});
   await page.screenshot({path:'test-results/s00-strategy-menu.png'});
   await page.locator('#strategy-menu-cancel').click();
   await page.evaluate(()=>{
@@ -848,6 +885,12 @@ test('the battle item menu routes a selected unit through native HP restore',asy
   await expect(page.locator('#action-menu button[data-command="1289"]')).toBeEnabled();
   await page.locator('#action-menu button[data-command="1289"]').click();
   await expect(page.locator('#item-menu')).toBeVisible();
+  expect(await page.locator('#item-menu').boundingBox()).toMatchObject({
+    width:346,height:345
+  });
+  expect(await page.evaluate(
+    ()=>(window as any).nativePort.renderer.nativeItemMenuBounds()
+  )).toMatchObject({width:346,height:345,rowCount:1});
   await expect(page.locator('#item-list button[data-item-id="87"]')).toContainText('x1');
   await page.locator('#item-list button[data-item-id="87"]').click();
   await expect(page.locator('#item-menu')).toBeHidden();
@@ -1746,7 +1789,7 @@ test('turn two executes the native branch and reveals every staged actor',async(
   expect(result.unsupported).toEqual([]);
   expect(result.southFacingStatus).toBe(true);
   expect(await page.evaluate(()=>(window as any).nativePort.renderer.hudTurnName))
-    .toContain('\u6211\u65b9\u56de\u5408');
+    .toMatch(/^\u56de\u5408\u6570 2\/20$/);
   await expect(page.locator('#end-turn')).toBeEnabled();
 
   const caoPoint=await page.evaluate(()=>{

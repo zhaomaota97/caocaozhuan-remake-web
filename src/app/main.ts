@@ -5,6 +5,8 @@ import {BattleCanvas} from '../host/battleCanvas';
 import {DialogueHost} from '../host/dialogue';
 import {nativeFunctions} from '../native/registry';
 import {nativeRefreshBattleHud} from '../native/functions/battleHud';
+import battleMapNames from '../../data/rules/battle-map-names.json';
+import battleTurnLimits from '../../data/rules/battle-turn-limits.json';
 import {
   nativeReadBattleSave,readNativeBattleStatePartition,
   nativeWriteBattleSave,writeNativeBattleStatePartition
@@ -149,7 +151,9 @@ const writeNativeActionViewDword=(offset:number,value:number)=>{
   ).setUint32(offset,value,true);
 };
 
+const nativeActionEnabled:Record<number,boolean>={2:true};
 const setActionControlEnabled=(controlId:number,enabled:boolean)=>{
+  nativeActionEnabled[controlId]=enabled;
   const button=actionMenu.querySelector<HTMLButtonElement>(`[data-command="${controlId}"]`);
   if(button)button.disabled=!enabled;
 };
@@ -231,11 +235,17 @@ const nativeHudPhaseNames={
 
 const updateNativeHud=()=>{
   const mapName=requestedStory===undefined
-    ?`S_${scenarioSuffix}`:`R_${String(requestedStory).padStart(2,'0')}`;
+    ?(battleMapNames[requestedScenario]??`S_${scenarioSuffix}`)
+    :`R_${String(requestedStory).padStart(2,'0')}`;
   const phase=session?.battleStarted&&session.currentSide
     ?nativeHudPhaseNames[session.currentSide]:'\u5267\u60c5\u9636\u6bb5';
+  const turn=session?.currentTurn??0;
+  const turnLimit=session?.turnLimit||battleTurnLimits[requestedScenario]||0;
+  const turnName=turnLimit
+    ?`\u56de\u5408\u6570 ${turn+1}/${turnLimit}`
+    :`\u56de\u5408\u6570 ${turn+1}`;
   renderer.setNativeHud(
-    mapName,`${phase}  \u7b2c ${(session?.currentTurn??0)+1} \u56de\u5408`,
+    mapName,turnName,
     Boolean(session?.openingComplete)
   );
   let hudUpdated=false;
@@ -299,8 +309,8 @@ const showUnit=(unit:S00UnitView)=>{
 
 const renderer=new BattleCanvas(canvas,state,(x,y)=>void session!.clickTile(x,y).then(()=>{
   if(session?.selected)showUnit(session.selected);
-  if(session?.actionMode!=='item')itemMenu.hidden=true;
-  if(session?.actionMode!=='strategy')strategyMenu.hidden=true;
+  if(session?.actionMode!=='item')hideItemMenuOverlay();
+  if(session?.actionMode!=='strategy')hideStrategyMenuOverlay();
   refreshActionMenu();
 }),(command)=>{
   if(command===101)saveBattle.click();
@@ -311,6 +321,26 @@ const renderer=new BattleCanvas(canvas,state,(x,y)=>void session!.clickTile(x,y)
   else if(command===109)endTurn.click();
 });
 renderer.setDebugCoordinates(debugCoordinates);
+const hideActionMenuOverlay=()=>{
+  actionMenu.hidden=true;
+  renderer.hideNativeActionMenu();
+};
+const hideStrategyMenuOverlay=()=>{
+  strategyMenu.hidden=true;
+  renderer.hideNativeStrategyMenu();
+};
+const hideItemMenuOverlay=()=>{
+  itemMenu.hidden=true;
+  renderer.hideNativeItemMenu();
+};
+const positionCanvasModal=(
+  element:HTMLElement,width:number,height:number
+)=>{
+  const rect=canvas.getBoundingClientRect();
+  element.style.left=`${rect.left+(rect.width-width)/2}px`;
+  element.style.top=`${rect.top+(rect.height-height)/2}px`;
+  element.style.transform='none';
+};
 renderer.setNativeHud(
   requestedStory===undefined?`S_${scenarioSuffix}`:`R_${String(requestedStory).padStart(2,'0')}`,
   requestedStory===undefined?'原生场景 + 函数级运行时':'原生剧情画面 + 函数级运行时'
@@ -378,12 +408,12 @@ document.addEventListener('keydown',event=>{
 const refreshActionMenu=()=>{
   const current=session;
   if(!strategyMenu.hidden||!itemMenu.hidden){
-    actionMenu.hidden=true;
+    hideActionMenuOverlay();
     return;
   }
   if(!current?.canShowActionMenu()||!current.selected){
-    actionMenu.hidden=true;
-    if(current?.actionMode!=='item')itemMenu.hidden=true;
+    hideActionMenuOverlay();
+    if(current?.actionMode!=='item')hideItemMenuOverlay();
     return;
   }
   const view=renderer.nativeViewMetrics();
@@ -401,16 +431,19 @@ const refreshActionMenu=()=>{
     0x38,current.availableStrategies().some(row=>current.strategyEffectSupported(row.effectId))?1:0
   );
   writeNativeActionDword(0x3c,current.availableManualItems().length?1:0);
+  let nativeMenuX=0,nativeMenuY=0;
   nativeUpdateActionMenuControls(nativeActionFrame,0,{
     initializeDialog:()=>{},
     positionDialog:()=>nativePositionActionMenu(
       nativeActionFrame,nativeActionView,{
-        windowRect:()=>({left:0,top:0,right:110,bottom:154}),
+        windowRect:()=>({left:0,top:0,right:116,bottom:150}),
         parentClientToScreen:(x,y)=>({
           x:view.rect.left+x*view.rect.width/view.width,
           y:view.rect.top+y*view.rect.height/view.height
         }),
         setWindowPosition:(x,y)=>{
+          nativeMenuX=x;
+          nativeMenuY=y;
           actionMenu.style.left=`${x}px`;
           actionMenu.style.top=`${y}px`;
         }
@@ -420,11 +453,13 @@ const refreshActionMenu=()=>{
     endDialog:()=>{}
   });
   actionMenu.hidden=false;
+  renderer.showNativeActionMenu(nativeMenuX,nativeMenuY,nativeActionEnabled);
 };
 
 const refreshItemMenu=()=>{
   if(!session)return;
   const items=session.availableManualItems();
+  const rows=items.map(item=>({name:item.name,stock:item.stock}));
   itemList.replaceChildren(...items.map(item=>{
     const button=document.createElement('button');
     button.type='button';
@@ -432,21 +467,38 @@ const refreshItemMenu=()=>{
     button.textContent=`${item.name}  x${item.stock}`;
     return button;
   }));
-  itemMenu.hidden=items.length===0;
+  if(items.length===0){
+    hideItemMenuOverlay();
+    return;
+  }
+  positionCanvasModal(itemMenu,346,345);
+  itemMenu.hidden=false;
+  renderer.showNativeItemMenu(rows);
 };
 
 const refreshStrategyMenu=()=>{
   if(!session)return;
   const strategies=session.availableStrategies();
-  strategyList.replaceChildren(...strategies.map(strategy=>{
+  const rows=strategies.map(strategy=>({
+    name:strategy.name,
+    cost:strategy.cost,
+    supported:session!.strategyEffectSupported(strategy.effectId)
+  }));
+  strategyList.replaceChildren(...strategies.map((strategy,index)=>{
     const button=document.createElement('button');
     button.type='button';
     button.dataset.effectId=String(strategy.effectId);
-    button.disabled=!session?.strategyEffectSupported(strategy.effectId);
+    button.disabled=!rows[index].supported;
     button.textContent=`${strategy.name}  ${strategy.cost}`;
     return button;
   }));
-  strategyMenu.hidden=strategies.length===0;
+  if(strategies.length===0){
+    hideStrategyMenuOverlay();
+    return;
+  }
+  positionCanvasModal(strategyMenu,328,364);
+  strategyMenu.hidden=false;
+  renderer.showNativeStrategyMenu(rows,session.selected?.mp??0);
 };
 
 session=new S00Session(
@@ -637,10 +689,10 @@ actionMenu.addEventListener('click',event=>{
   if(choice===1&&session.beginAttackSelection()){
     details.textContent='选择攻击目标。';
   }else if(choice===2){
-    actionMenu.hidden=true;
+    hideActionMenuOverlay();
     refreshStrategyMenu();
   }else if(choice===3){
-    actionMenu.hidden=true;
+    hideActionMenuOverlay();
     refreshItemMenu();
   }else if(choice===4&&session.waitSelected()){
     details.textContent='该部队进入待命。';
@@ -659,31 +711,31 @@ itemList.addEventListener('click',event=>{
   const button=(event.target as HTMLElement).closest<HTMLButtonElement>('button[data-item-id]');
   if(!button||!session)return;
   if(session.beginItemSelection(Number(button.dataset.itemId))){
-    itemMenu.hidden=true;
-    actionMenu.hidden=true;
+    hideItemMenuOverlay();
+    hideActionMenuOverlay();
     details.textContent='选择道具目标。';
   }
 });
 itemMenuCancel.addEventListener('click',()=>{
-  itemMenu.hidden=true;
+  hideItemMenuOverlay();
   session?.cancelSelection();
 });
 strategyList.addEventListener('click',event=>{
   const button=(event.target as HTMLElement).closest<HTMLButtonElement>('button[data-effect-id]');
   if(!button||!session||button.disabled)return;
   if(session.beginStrategySelection(Number(button.dataset.effectId))){
-    strategyMenu.hidden=true;
-    actionMenu.hidden=true;
+    hideStrategyMenuOverlay();
+    hideActionMenuOverlay();
     details.textContent='选择策略目标。';
   }
 });
 strategyMenuCancel.addEventListener('click',()=>{
-  strategyMenu.hidden=true;
+  hideStrategyMenuOverlay();
   session?.cancelSelection();
 });
 
 endTurn.addEventListener('click',async()=>{
-  actionMenu.hidden=true;
+  hideActionMenuOverlay();
   endTurn.disabled=true;
   status.textContent='正在执行友军与敌军阶段...';
   try{

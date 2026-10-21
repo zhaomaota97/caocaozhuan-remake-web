@@ -41,3 +41,37 @@ The story dialogue host derives its fixed overlay from the live battle-canvas
 rectangle: left and width follow the canvas, top is `75%` of canvas height and
 height is `1/6` of canvas height. This maps the native `(0,360,640,80)` message
 box into the current canvas instead of attaching it to the browser viewport.
+
+## Resource-backed dialogs
+
+The action, strategy and item menus are now rendered into the battle canvas
+from the original Win32 dialog resources instead of visible HTML controls:
+
+| Surface | Resource | Client geometry | Drawing source |
+| --- | ---: | --- | --- |
+| Action menu | `279` | `110x144` client, `116x150` window | `0x45BD05`, `0x4719B4` |
+| Strategy list | `282` | `322x358` client, `328x364` window | `SysListView32 (2,24,318,300)` |
+| Item list | `242` | `340x339` client, `346x345` window | `SysListView32 (0,4,336,300)` |
+
+Action buttons use the four original `CmdIcon.dll` image-list entries mapped by
+`0x45BD05` to attack, strategy, item and wait. HTML remains only as a
+transparent pointer-hit surface and accessibility fallback. The previous
+beige cards, CSS borders and guessed outer heights are no longer part of the
+normal presentation path.
+
+The HUD static surfaces also use the captured classic Windows colors:
+`#f0f0f0` field background, `#808080`/`#ffffff` sunken edges, navy map text and
+dark-red header turn text. The map name and turn counter remain sourced from
+the native HUD rectangles and session state.
+
+## Remaining UI boundaries
+
+- Unit information still uses an HTML shell. The original opening controller is
+  `0x479B59` with callback `0x479164` and dialog resource `166`; its tab pages
+  and GDI field drawing are not yet represented by a native renderer.
+- The story dialogue, save/load, environment settings, confirmation and party
+  setup surfaces still use HTML presentation. Their extracted dialog resources
+  and native call paths are recorded, but they are not claimed as pixel-parity.
+- Canvas text currently uses the browser's SimSun rasterization. Exact GDI
+  font metrics and palette-indexed text are not claimed until the font asset
+  path is ported.

@@ -32,15 +32,17 @@ and final position call. The browser host supplies measured window and viewport
 rectangles only.
 
 The Web action-menu refresh now invokes `0x45B930` and `0x45B9BB` directly.
-The previous `+8/-24` positioning estimate has been removed. The menu's CSS
-footprint follows the original dialog pixels: `110x154`, with controls at
+The previous `+8/-24` positioning estimate has been removed. Resource `279`
+measures `110x144` client and `116x150` window pixels, with controls at
 `y=2/28/54/86/118` and a height of `26`.
 
 `0x45BD05` owner-draw dispatch is now ported. Controls `0x507`, `0x508`,
 `0x509` and `0x50B` map to native resource indices `0`, `1`, `2` and `3`;
 control `2` delegates directly to the common button painter. Unknown control
 IDs remain an explicit unsupported boundary instead of passing an
-uninitialized value.
+uninitialized value. The canvas renderer loads dialog resource `279` and the
+four original `CmdIcon.dll` images, while the transparent HTML controls only
+provide pointer hit testing.
 
 ## Remaining boundaries
 
@@ -54,5 +56,6 @@ uninitialized value.
   effects.
 - `0x423B2F` weather strategies now execute through the browser session
   adapter. `0x424810` remains a partial presentation boundary.
-- Painting and hover color selection behind `0x45BD05` remain browser host
-  work.
+- Exact GDI text rasterization and hover/pressed state transitions still need
+  a dedicated native control-state host; the default unhovered/unpressed
+  owner-draw state and original icon resources are implemented.

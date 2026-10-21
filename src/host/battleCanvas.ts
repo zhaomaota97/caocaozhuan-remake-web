@@ -33,6 +33,7 @@ import {
 } from '../native/functions/camera';
 import {selectPortraitPalette} from './portraitPalette';
 import battleToolbar from '../../data/mappings/battle-toolbar.json';
+import nativeUiTemplates from '../../data/mappings/native-ui-templates.json';
 
 const TILE=48;
 const ATTACK_TILE=64;
@@ -108,6 +109,40 @@ interface BattleToolbarDefinition {
   buttons:Array<{commandId:number;separator:boolean}>;
 }
 
+interface NativeDialogControl {
+  id:number;
+  nativeRectPixels?:[number,number,number,number];
+  text:string|{ordinal:number};
+}
+
+interface NativeDialogTemplate {
+  resourceId:number|null;
+  nativeClientPixels?:[number,number];
+  nativeWindowPixels?:[number,number];
+  controls:NativeDialogControl[];
+}
+
+interface NativeUiTemplateDocument {
+  dialogs:NativeDialogTemplate[];
+}
+
+interface NativeActionMenuPlacement {
+  x:number;
+  y:number;
+  enabled:Readonly<Record<number,boolean>>;
+}
+
+interface NativeStrategyRow {
+  name:string;
+  cost:number;
+  supported:boolean;
+}
+
+interface NativeItemRow {
+  name:string;
+  stock:number;
+}
+
 export type SelectionOverlayKind='move'|'attack'|'strategy';
 
 function decodeBase64Bytes(value:string):Uint8Array{
@@ -179,6 +214,14 @@ export class BattleCanvas {
   private turnNoticeTimer?:number;
   private readonly nativeHudControls=new Map<number,NativeBattleHudControl>();
   private readonly nativeHudClassRecords:NativeWindowClassRegistration[]=[];
+  private actionMenuTemplate?:NativeDialogTemplate;
+  private readonly actionMenuIcons:HTMLImageElement[]=[];
+  private actionMenuPlacement?:NativeActionMenuPlacement;
+  private strategyMenuTemplate?:NativeDialogTemplate;
+  private strategyMenuRows?:readonly NativeStrategyRow[];
+  private strategyMenuMp=0;
+  private itemMenuTemplate?:NativeDialogTemplate;
+  private itemMenuRows?:readonly NativeItemRow[];
 
   constructor(
     private readonly canvas:HTMLCanvasElement,
@@ -235,6 +278,24 @@ export class BattleCanvas {
       import('../../data/mappings/scene-palettes.json'),
       import('../../data/mappings/meff-layouts.json')
     ]);
+    const templates=nativeUiTemplates as NativeUiTemplateDocument;
+    this.actionMenuTemplate=templates.dialogs.find(dialog=>dialog.resourceId===279);
+    if(!this.actionMenuTemplate){
+      throw new Error('Native action-menu dialog resource 279 is missing');
+    }
+    this.strategyMenuTemplate=templates.dialogs.find(dialog=>dialog.resourceId===282);
+    if(!this.strategyMenuTemplate){
+      throw new Error('Native strategy-menu dialog resource 282 is missing');
+    }
+    this.itemMenuTemplate=templates.dialogs.find(dialog=>dialog.resourceId===242);
+    if(!this.itemMenuTemplate){
+      throw new Error('Native item-menu dialog resource 242 is missing');
+    }
+    this.actionMenuIcons.push(...await Promise.all(
+      Array.from({length:4},(_,index)=>loadImage(
+        `/assets/ui/dll/cmdicon/${String(index).padStart(4,'0')}.png`
+      ))
+    ));
     this.meffLayouts=meffLayouts as MeffLayout[];
     this.map=await loadImage(
       `/assets/maps/battle-${String(this.state.mapId).padStart(2,'0')}.png`
@@ -285,6 +346,66 @@ export class BattleCanvas {
     this.hudTurnName=turnName;
     this.hudBattleActive=battleActive;
     this.draw();
+  }
+
+  showNativeActionMenu(
+    screenX:number,screenY:number,
+    enabled:Readonly<Record<number,boolean>>
+  ){
+    const rect=this.canvas.getBoundingClientRect();
+    this.actionMenuPlacement={
+      x:(screenX-rect.left)*VIEW_W/rect.width,
+      y:(screenY-rect.top)*VIEW_H/rect.height,
+      enabled
+    };
+    this.draw();
+  }
+
+  hideNativeActionMenu(){
+    if(!this.actionMenuPlacement)return;
+    this.actionMenuPlacement=undefined;
+    this.draw();
+  }
+
+  nativeActionMenuBounds(){
+    if(!this.actionMenuPlacement||!this.actionMenuTemplate)return undefined;
+    const [width,height]=this.actionMenuTemplate.nativeWindowPixels??[116,150];
+    return {...this.actionMenuPlacement,width,height};
+  }
+
+  showNativeStrategyMenu(rows:readonly NativeStrategyRow[],mp=0){
+    this.strategyMenuRows=rows;
+    this.strategyMenuMp=mp;
+    this.draw();
+  }
+
+  hideNativeStrategyMenu(){
+    if(!this.strategyMenuRows)return;
+    this.strategyMenuRows=undefined;
+    this.draw();
+  }
+
+  nativeStrategyMenuBounds(){
+    if(!this.strategyMenuRows||!this.strategyMenuTemplate)return undefined;
+    const [width,height]=this.strategyMenuTemplate.nativeWindowPixels??[328,364];
+    return {width,height,rowCount:this.strategyMenuRows.length};
+  }
+
+  showNativeItemMenu(rows:readonly NativeItemRow[]){
+    this.itemMenuRows=rows;
+    this.draw();
+  }
+
+  hideNativeItemMenu(){
+    if(!this.itemMenuRows)return;
+    this.itemMenuRows=undefined;
+    this.draw();
+  }
+
+  nativeItemMenuBounds(){
+    if(!this.itemMenuRows||!this.itemMenuTemplate)return undefined;
+    const [width,height]=this.itemMenuTemplate.nativeWindowPixels??[346,345];
+    return {width,height,rowCount:this.itemMenuRows.length};
   }
 
   showNativeTurnNotice(text:string,ticks=15){
@@ -819,12 +940,15 @@ export class BattleCanvas {
     c.fillStyle='#d8c78d';
     c.fillText('原生内存 + 函数级运行时',18,43);
     this.drawNativeBattleHud();
+    this.drawNativeActionMenu();
+    this.drawNativeStrategyMenu();
+    this.drawNativeItemMenu();
   }
 
   private drawNativeBattleHud(){
     const c=this.context;
     const {mapName,headerTurnName,noticeTurnName}=NATIVE_BATTLE_HUD_LAYOUT;
-    c.fillStyle=this.hudBattleActive?'#c7c7bd':'#000';
+    c.fillStyle=this.hudBattleActive?'#f0f0f0':'#000';
     c.fillRect(0,0,VIEW_W,TOP);
     if(this.hudBattleActive){
       if(this.map){
@@ -835,35 +959,247 @@ export class BattleCanvas {
       }
       if(this.toolbarImage)c.drawImage(this.toolbarImage,0,0);
     }
-    this.drawHudWindow(mapName,this.hudMapName,'13px SimSun','left');
-    this.drawHudWindow(headerTurnName,this.hudTurnName,'13px SimSun','center');
+    this.drawHudWindow(mapName,this.hudMapName,'13px SimSun','left','#000080');
+    this.drawHudWindow(
+      headerTurnName,this.hudTurnName,'13px SimSun','center','#900000'
+    );
     if(this.turnNotice){
-      this.drawHudWindow(noticeTurnName,this.turnNotice,'26px SimSun','center',true);
+      this.drawHudWindow(
+        noticeTurnName,this.turnNotice,'26px SimSun','center','#000000',true
+      );
     }
   }
 
   private drawHudWindow(
     rect:{x:number;y:number;width:number;height:number},text:string,
-    font:string,align:'left'|'center',raised=false
+    font:string,align:'left'|'center',color='#000000',raised=false
   ){
     if(!text)return;
     const c=this.context;
     c.save();
-    c.fillStyle='#c7c7bd';
+    c.fillStyle='#f0f0f0';
     c.fillRect(rect.x,rect.y,rect.width,rect.height);
-    c.strokeStyle=raised?'#f0ead0':'#555';
-    c.lineWidth=raised?3:1;
-    c.strokeRect(rect.x,rect.y,rect.width,rect.height);
+    c.fillStyle=raised?'#ffffff':'#808080';
+    c.fillRect(rect.x,rect.y,rect.width,1);
+    c.fillRect(rect.x,rect.y,1,rect.height);
+    c.fillStyle=raised?'#808080':'#ffffff';
+    c.fillRect(rect.x,rect.y+rect.height-1,rect.width,1);
+    c.fillRect(rect.x+rect.width-1,rect.y,1,rect.height);
     c.beginPath();
     c.rect(rect.x+3,rect.y+3,rect.width-6,rect.height-6);
     c.clip();
-    c.fillStyle='#111';
+    c.fillStyle=color;
     c.font=font;
     c.textBaseline='middle';
     c.textAlign=align;
     c.fillText(
       text,align==='center'?rect.x+rect.width/2:rect.x+8,
       rect.y+rect.height/2
+    );
+    c.restore();
+  }
+
+  private drawNativeActionMenu(){
+    const placement=this.actionMenuPlacement;
+    const template=this.actionMenuTemplate;
+    if(!placement||!template)return;
+    const [windowWidth,windowHeight]=template.nativeWindowPixels??[116,150];
+    const [clientWidth,clientHeight]=template.nativeClientPixels??[110,144];
+    const borderX=Math.trunc((windowWidth-clientWidth)/2);
+    const borderY=Math.trunc((windowHeight-clientHeight)/2);
+    const c=this.context;
+    c.save();
+    c.translate(placement.x,placement.y);
+    c.imageSmoothingEnabled=false;
+    c.fillStyle='#c2c2c2';
+    c.fillRect(0,0,windowWidth,windowHeight);
+    c.fillStyle='#ffffff';
+    c.fillRect(0,0,windowWidth,1);
+    c.fillRect(0,0,1,windowHeight);
+    c.fillStyle='#808080';
+    c.fillRect(0,windowHeight-1,windowWidth,1);
+    c.fillRect(windowWidth-1,0,1,windowHeight);
+    c.fillStyle='#000000';
+    c.fillRect(borderX,borderY,clientWidth,1);
+    c.fillRect(borderX,borderY,1,clientHeight);
+    c.fillStyle='#ffffff';
+    c.fillRect(borderX,clientHeight-1,clientWidth,1);
+    c.fillRect(clientWidth-1,borderY,1,clientHeight);
+    const iconByControl:Record<number,number>={0x507:0,0x508:1,0x509:2,0x50b:3};
+    for(const control of template.controls){
+      if(!control.nativeRectPixels)continue;
+      const [x,y,width,height]=control.nativeRectPixels;
+      const label=typeof control.text==='string'?control.text:'';
+      const iconIndex=iconByControl[control.id];
+      this.drawNativeDialogButton(
+        borderX+x,borderY+y,width,height,label,
+        placement.enabled[control.id]!==false,
+        iconIndex===undefined?undefined:this.actionMenuIcons[iconIndex]
+      );
+    }
+    c.restore();
+  }
+
+  private drawNativeDialogButton(
+    x:number,y:number,width:number,height:number,label:string,
+    enabled:boolean,icon?:HTMLImageElement
+  ){
+    const c=this.context;
+    c.fillStyle='#c2c2c2';
+    c.fillRect(x,y,width,height);
+    c.fillStyle='#ffffff';
+    c.fillRect(x,y,width,1);
+    c.fillRect(x,y,1,height);
+    c.fillStyle='#808080';
+    c.fillRect(x,y+height-1,width,1);
+    c.fillRect(x+width-1,y,1,height);
+    c.fillStyle='#f0f0f0';
+    c.fillRect(x+1,y+1,width-2,1);
+    c.fillRect(x+1,y+1,1,height-2);
+    c.fillStyle='#000000';
+    c.fillRect(x+1,y+height-2,width-2,1);
+    c.fillRect(x+width-2,y+1,1,height-2);
+    if(icon){
+      c.save();
+      c.globalAlpha=enabled?1:0.45;
+      c.drawImage(icon,x+4,y+Math.trunc((height-icon.height)/2));
+      c.restore();
+    }
+    c.save();
+    c.beginPath();
+    c.rect(x+2,y+2,width-4,height-4);
+    c.clip();
+    c.fillStyle=enabled?'#000000':'#808080';
+    c.font='13px SimSun,serif';
+    c.textAlign='center';
+    c.textBaseline='middle';
+    c.fillText(label,x+width/2+(icon?8:0),y+height/2);
+    c.restore();
+  }
+
+  private drawNativeStrategyMenu(){
+    const rows=this.strategyMenuRows;
+    const template=this.strategyMenuTemplate;
+    if(!rows||!template)return;
+    const [windowWidth,windowHeight]=template.nativeWindowPixels??[328,364];
+    const [clientWidth,clientHeight]=template.nativeClientPixels??[322,358];
+    const originX=Math.trunc((VIEW_W-windowWidth)/2);
+    const originY=Math.trunc((VIEW_H-windowHeight)/2);
+    const borderX=Math.trunc((windowWidth-clientWidth)/2);
+    const borderY=Math.trunc((windowHeight-clientHeight)/2);
+    const controls=new Map(template.controls.map(control=>[control.id,control]));
+    const listRect=controls.get(1313)?.nativeRectPixels;
+    const cancelRect=controls.get(2)?.nativeRectPixels;
+    if(!listRect||!cancelRect)return;
+    const c=this.context;
+    c.save();
+    c.translate(originX,originY);
+    c.imageSmoothingEnabled=false;
+    c.fillStyle='#c2c2c2';
+    c.fillRect(0,0,windowWidth,windowHeight);
+    c.fillStyle='#ffffff';
+    c.fillRect(0,0,windowWidth,1);
+    c.fillRect(0,0,1,windowHeight);
+    c.fillStyle='#808080';
+    c.fillRect(0,windowHeight-1,windowWidth,1);
+    c.fillRect(windowWidth-1,0,1,windowHeight);
+    c.fillStyle='#000000';
+    c.fillRect(borderX,borderY,clientWidth,1);
+    c.fillRect(borderX,borderY,1,clientHeight);
+    c.fillStyle='#ffffff';
+    c.fillRect(borderX,clientHeight-1,clientWidth,1);
+    c.fillRect(clientWidth-1,borderY,1,clientHeight);
+    const [listX,listY,listWidth,listHeight]=listRect;
+    c.fillStyle='#ffffff';
+    c.fillRect(borderX+listX,borderY+listY,listWidth,listHeight);
+    c.fillStyle='#808080';
+    c.fillRect(borderX+listX,borderY+listY,listWidth,1);
+    c.fillRect(borderX+listX,borderY+listY,1,listHeight);
+    c.fillStyle='#ffffff';
+    c.fillRect(borderX+listX,borderY+listY+listHeight-1,listWidth,1);
+    c.fillRect(borderX+listX+listWidth-1,borderY+listY,1,listHeight);
+    c.fillStyle='#000000';
+    c.font='13px SimSun,serif';
+    c.textBaseline='middle';
+    c.textAlign='left';
+    c.fillText('策略',borderX+6,borderY+11);
+    c.fillText('MP',borderX+76,borderY+11);
+    c.fillText(String(this.strategyMenuMp),borderX+100,borderY+11);
+    const rowHeight=22;
+    const visibleRows=Math.min(rows.length,Math.floor((listHeight-4)/rowHeight));
+    for(let index=0;index<visibleRows;index++){
+      const row=rows[index];
+      const y=borderY+listY+2+index*rowHeight+Math.trunc(rowHeight/2);
+      c.fillStyle=row.supported?'#000000':'#808080';
+      c.textAlign='left';
+      c.fillText(row.name,borderX+listX+7,y);
+      c.textAlign='right';
+      c.fillText(String(row.cost),borderX+listX+listWidth-9,y);
+    }
+    this.drawNativeDialogButton(
+      borderX+cancelRect[0],borderY+cancelRect[1],
+      cancelRect[2],cancelRect[3],'取消',true
+    );
+    c.restore();
+  }
+
+  private drawNativeItemMenu(){
+    const rows=this.itemMenuRows;
+    const template=this.itemMenuTemplate;
+    if(!rows||!template)return;
+    const [windowWidth,windowHeight]=template.nativeWindowPixels??[346,345];
+    const [clientWidth,clientHeight]=template.nativeClientPixels??[340,339];
+    const originX=Math.trunc((VIEW_W-windowWidth)/2);
+    const originY=Math.trunc((VIEW_H-windowHeight)/2);
+    const borderX=Math.trunc((windowWidth-clientWidth)/2);
+    const borderY=Math.trunc((windowHeight-clientHeight)/2);
+    const controls=new Map(template.controls.map(control=>[control.id,control]));
+    const listRect=controls.get(1313)?.nativeRectPixels;
+    const cancelRect=controls.get(2)?.nativeRectPixels;
+    if(!listRect||!cancelRect)return;
+    const c=this.context;
+    c.save();
+    c.translate(originX,originY);
+    c.imageSmoothingEnabled=false;
+    c.fillStyle='#c2c2c2';
+    c.fillRect(0,0,windowWidth,windowHeight);
+    c.fillStyle='#ffffff';
+    c.fillRect(0,0,windowWidth,1);
+    c.fillRect(0,0,1,windowHeight);
+    c.fillStyle='#808080';
+    c.fillRect(0,windowHeight-1,windowWidth,1);
+    c.fillRect(windowWidth-1,0,1,windowHeight);
+    c.fillStyle='#000000';
+    c.fillRect(borderX,borderY,clientWidth,1);
+    c.fillRect(borderX,borderY,1,clientHeight);
+    c.fillStyle='#ffffff';
+    c.fillRect(borderX,clientHeight-1,clientWidth,1);
+    c.fillRect(clientWidth-1,borderY,1,clientHeight);
+    const [listX,listY,listWidth,listHeight]=listRect;
+    c.fillStyle='#ffffff';
+    c.fillRect(borderX+listX,borderY+listY,listWidth,listHeight);
+    c.fillStyle='#808080';
+    c.fillRect(borderX+listX,borderY+listY,listWidth,1);
+    c.fillRect(borderX+listX,borderY+listY,1,listHeight);
+    c.fillStyle='#ffffff';
+    c.fillRect(borderX+listX,borderY+listY+listHeight-1,listWidth,1);
+    c.fillRect(borderX+listX+listWidth-1,borderY+listY,1,listHeight);
+    c.fillStyle='#000000';
+    c.font='13px SimSun,serif';
+    c.textBaseline='middle';
+    const rowHeight=22;
+    const visibleRows=Math.min(rows.length,Math.floor((listHeight-4)/rowHeight));
+    for(let index=0;index<visibleRows;index++){
+      const row=rows[index];
+      const y=borderY+listY+2+index*rowHeight+Math.trunc(rowHeight/2);
+      c.textAlign='left';
+      c.fillText(row.name,borderX+listX+7,y);
+      c.textAlign='right';
+      c.fillText(String(row.stock),borderX+listX+listWidth-9,y);
+    }
+    this.drawNativeDialogButton(
+      borderX+cancelRect[0],borderY+cancelRect[1],
+      cancelRect[2],cancelRect[3],'取消',true
     );
     c.restore();
   }
@@ -920,6 +1256,9 @@ export class BattleCanvas {
     );
     this.drawStatusIcons();
     this.drawNativeBattleHud();
+    this.drawNativeActionMenu();
+    this.drawNativeStrategyMenu();
+    this.drawNativeItemMenu();
   }
 
   private drawAttackPresentation(){
