@@ -114,7 +114,9 @@ test('battle shell uses the native toolbar without debug chrome',async({page})=>
     };
   });
   expect(strategyMenuState.bounds).toMatchObject({
-    width:328,height:364,rowCount:1,mp:30
+    width:328,height:364,rowCount:1,mp:30,
+    columns:['策略名','效果','MP'],
+    firstRow:{name:'旋风',effectText:'攻击(风)',cost:6}
   });
   expect(strategyMenuState.bounds.unitName).toBe(strategyMenuState.name);
   expect(strategyMenuState.mp).toBe(30);
@@ -816,7 +818,10 @@ test('S01 opens the native-derived unit information dialog',async({page})=>{
   expect(await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeUnitInfoBounds()
   )).toMatchObject({tab:4,pageResourceId:284});
-  await page.locator('#unit-info-dialog button').click();
+  const nativeClose=canvasPoint(
+    unitInfoOriginX+390-12,unitInfoOriginY+11
+  );
+  await page.mouse.click(nativeClose.x,nativeClose.y);
   await expect(page.locator('#unit-info-dialog')).toBeHidden();
   expect(errors).toEqual([]);
 });

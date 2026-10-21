@@ -772,7 +772,9 @@ export class BattleCanvas {
     const [width,height]=this.strategyMenuTemplate.nativeWindowPixels??[328,364];
     return {
       width,height,rowCount:this.strategyMenuRows.length,
-      unitName:this.strategyMenuName,mp:this.strategyMenuMp
+      unitName:this.strategyMenuName,mp:this.strategyMenuMp,
+      columns:[...NATIVE_STRATEGY_COLUMN_LABELS],
+      firstRow:this.strategyMenuRows[0]
     };
   }
 
