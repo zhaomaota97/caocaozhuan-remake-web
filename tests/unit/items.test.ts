@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
-import {decrementNativeConsumable,grantNativeConsumable,nativeConsumableByteIndex,nativeConsumableCount,nativeConsumableStockCount,nativeDecrementConsumableInventory,nativeInitializeManualItemAction,nativeManualHpController,nativeManualMpController,nativeItemResale,nativeItemRestoreAmount,nativeItemRestoreWriteback,nativeManualItemEligible,nativeManualRestoreDispatch,nativeReadCommonRecord,nativeSetConsumableStock,nativeStatFruitWriteback,nativeStatusItemWriteback,nativeWriteCommonRecord} from '../../src/native/functions/items';
+import {decrementNativeConsumable,grantNativeConsumable,nativeConsumableByteIndex,nativeConsumableCount,nativeConsumableStockCount,nativeDecrementConsumableInventory,nativeInitializeManualItemAction,nativeManualHpController,nativeManualItemDispatch,nativeManualMpController,nativeItemResale,nativeItemRestoreAmount,nativeItemRestoreWriteback,nativeManualItemEligible,nativeManualRestoreStateResult,nativeReadCommonRecord,nativeSetConsumableStock,nativeStatFruitController,nativeStatFruitWriteback,nativeStatusItemWriteback,nativeStatusRemovalController,nativeWriteCommonRecord} from '../../src/native/functions/items';
 import {
   nativeActorRangeTargetSlots,
   nativeEffectAvailable,nativeEffectClassGroup,nativeEffectEligible,
@@ -61,7 +61,7 @@ describe('native consumables',()=>{
     new DataView(action.bytes.buffer).setUint32(4,0x004b2c50+4*0x24,true);
     new DataView(action.bytes.buffer).setUint32(0x0c,0x004a1b68+2*0x48,true);
     const calls:string[]=[];
-    const host={call:(address:string,...args:number[])=>{
+    const host:{call:(address:string,...args:number[])=>number}={call:(address:string,...args:number[])=>{
       calls.push(`${address}:${args.join(',')}`);
       if(address==='41c4e9')return 1;
       if(address==='45533d')return 4;
@@ -101,12 +101,54 @@ describe('native consumables',()=>{
     ]);
   });
 
+  it('routes the native dispatcher through controller success, stock and refresh',()=>{
+    const action={bytes:new Uint8Array(0x40)};
+    const common={bytes:new Uint8Array(0x2a8)};
+    common.bytes[0x26b]=2;
+    const calls:string[]=[];
+    const host:{
+      categoryForItem:(itemId:number)=>number;
+      unitIdAtSlot:(slot:number)=>number;
+      call:(address:string,...args:number[])=>number;
+    }={
+      categoryForItem:(itemId:number)=>itemId===87?63:66,
+      unitIdAtSlot:()=>7,
+      call:(address:string,...args:number[])=>{
+        calls.push(`${address}:${args.join(',')}`);
+        if(address==='45533d')return 4;
+        if(address==='45f670')return 7;
+        if(address==='41c4e9')return 1;
+        if(address==='43c42e')return 30;
+        if(address==='403360')return 0x0908;
+        if(address==='472c90')return 70;
+        return 0;
+      }
+    };
+    expect(nativeManualItemDispatch(action,87,4,0,0,host,common)).toBe(1);
+    expect(common.bytes[0x26b]).toBe(1);
+    expect(action.bytes[1]).toBe(63);
+    expect(calls).toContain('479a01:7');
+
+    calls.length=0;
+    common.bytes[0x26b+5]=1;
+    const cancelled={bytes:new Uint8Array(0x40)};
+    host.call=(address:string,...args:number[])=>{
+      calls.push(`${address}:${args.join(',')}`);
+      if(address==='45533d')return 255;
+      if(address==='45f670')return 7;
+      return 0;
+    };
+    expect(nativeManualItemDispatch(cancelled,92,4,1,0,host,common)).toBe(0);
+    expect(common.bytes[0x26b+5]).toBe(1);
+    expect(calls).toEqual(['45533d:4,1,4,92']);
+  });
+
   it('binds an externally selected HP target and preserves cancellation',()=>{
     const action={bytes:new Uint8Array(0x40)};
     action.bytes[0]=100;action.bytes[2]=4;action.bytes[0x18]=1;
     const calls:string[]=[];
     let selected=9;
-    const host={call:(address:string,...args:number[])=>{
+    const host:{call:(address:string,...args:number[])=>number}={call:(address:string,...args:number[])=>{
       calls.push(`${address}:${args.join(',')}`);
       if(address==='45533d')return selected;
       if(address==='45f670')return 7;
@@ -380,7 +422,7 @@ describe('native consumables',()=>{
     for(const row of resale.rows)expect(nativeItemResale(prices[row.id],row.level)).toBe(row.value);
     const dispatch=read('docs/reverse-engineering/native-manual-item-dispatch-inventory.json');
     for(const row of dispatch.rows){
-      const result=nativeManualRestoreDispatch({category:row.category,itemId:87,value:30,targetSelected:row.target!==255,
+      const result=nativeManualRestoreStateResult({category:row.category,itemId:87,value:30,targetSelected:row.target!==255,
         presentationCompleted:row.success,freeUse:row.free!==0,stock:[row.stock],
         target:{hp:50,maxHp:100,mp:50,maxMp:100}});
       expect({hp:result.hp,mp:result.mp,completed:Number(result.completed),stock:result.stock[0]})
@@ -390,6 +432,63 @@ describe('native consumables',()=>{
 });
 
 describe('native status and stat items',()=>{
+  it('runs native status removal selection, presentation and flag clear order',()=>{
+    const action={bytes:new Uint8Array(0x40)};
+    action.bytes[0]=92;action.bytes[1]=65;action.bytes[2]=4;action.bytes[0x18]=1;
+    const calls:string[]=[];
+    const host:{call:(address:string,...args:number[])=>number}={call:(address:string,...args:number[])=>{
+      calls.push(`${address}:${args.join(',')}`);
+      if(address==='45533d')return 4;
+      if(address==='45f670')return 7;
+      if(address==='41c4e9')return 1;
+      return 0;
+    }};
+    nativeStatusRemovalController(action,host);
+    expect(action.bytes[3]).toBe(4);
+    expect(new DataView(action.bytes.buffer).getUint32(0x1c,true)).toBe(1);
+    expect(calls).toEqual([
+      '45533d:4,1,4,92','45f670:4','41c4e9:92,4,0',
+      '41c762:92,44','418da0:4,8'
+    ]);
+    calls.length=0;
+    host.call=(address:string,...args:number[])=>{
+      calls.push(`${address}:${args.join(',')}`);
+      return address==='45533d'?255:0;
+    };
+    nativeStatusRemovalController(action,host);
+    expect(calls).toEqual(['45533d:4,1,4,92']);
+  });
+
+  it('runs every native stat-fruit getter, setter and state update branch',()=>{
+    const cases=[
+      {category:70,setStat:'41dd90',setRank:'41de50',state:0},
+      {category:71,setStat:'41de10',setRank:'41ded0',state:2},
+      {category:72,setStat:'41ddd0',setRank:'41de90',state:1},
+      {category:73,setStat:'45b850',setRank:'41df50',state:3},
+      {category:74,setStat:'45b870',setRank:'41df10',state:4}
+    ];
+    for(const row of cases){
+      const action={bytes:new Uint8Array(0x40)};
+      action.bytes[0]=98;action.bytes[1]=row.category;action.bytes[2]=4;action.bytes[0x18]=1;
+      const calls:string[]=[];
+      const host:{call:(address:string,...args:number[])=>number}={call:(address:string,...args:number[])=>{
+        calls.push(`${address}:${args.join(',')}`);
+        if(address==='45533d')return 4;
+        if(address==='45f670')return 7;
+        if(address==='41c4e9')return 1;
+        if(address==='41dd70')return args[0]===98?2:10;
+        if(['41de30','41deb0','41de70','41df30','41def0'].includes(address))return 5;
+        if(address==='41df90'||address==='41dfb0'||address==='41ddf0'||address==='41ddb0')return 10;
+        return 0;
+      }};
+      nativeStatFruitController(action,host);
+      expect(new DataView(action.bytes.buffer).getUint32(0x1c,true)).toBe(1);
+      expect(calls).toContain(`${row.setStat}:4,11`);
+      expect(calls).toContain(`${row.setRank}:4,6`);
+      expect(calls).toContain(`43f98e:4,${row.state},1`);
+    }
+  });
+
   it('matches 13328 eligibility and 2560 status writebacks',()=>{
     for(const row of read('docs/reverse-engineering/native-manual-item-eligibility.json').rows){
       expect(nativeManualItemEligible(row.category,{statusFlags:row.status,classId:row.classId,nativeLevel:row.level},row.mode!==0)).toBe(row.eligible);

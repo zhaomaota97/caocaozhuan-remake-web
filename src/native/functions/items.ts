@@ -107,6 +107,18 @@ function copyActorPosition(
   return position;
 }
 
+function selectManualItemTarget(
+  action:NativeManualItemAction,
+  host:NativeManualRestoreHost
+):number{
+  const selected=host.call(
+    '45533d',action.bytes[2],action.bytes[0x18],4,action.bytes[0]
+  )&255;
+  writeItemU8(action,3,selected);
+  if(selected!==0xff)bindRestoreTarget(action,selected,host,true);
+  return selected;
+}
+
 /** Original 0x41CCDF manual HP restoration controller. */
 export const nativeManualHpController=defineNativeFunction(
   {
@@ -401,40 +413,214 @@ export const nativeManualItemEligible=defineNativeFunction(
   }
 );
 
-/** State path of original 0x41DC43. */
-export const nativeManualRestoreDispatch=defineNativeFunction(
-  {address:'0x0041DC43',name:'FUN_0041DC43',status:'partial',evidence:'native-manual-item-dispatch-inventory.json'},
-  (input:{category:63|64;itemId:number;value:number;targetSelected:boolean;presentationCompleted:boolean;freeUse:boolean;stock:readonly number[];target:{hp:number;maxHp:number;mp:number;maxMp:number}})=>{
-    const resources=input.targetSelected?nativeItemRestoreWriteback(input.category,input.value,input.target):{hp:input.target.hp,mp:input.target.mp};
-    const completed=input.targetSelected&&input.presentationCompleted;
-    const stock=completed&&!input.freeUse?decrementNativeConsumable(input.stock,input.itemId):input.stock.slice();
-    return {...resources,completed,stock};
+/** Original 0x47FAB5 byte addition saturated at a byte maximum. */
+export const nativeSaturatingByteAdd=defineNativeFunction(
+  {address:'0x0047FAB5',name:'FUN_0047fab5',evidence:'docs/native-main/pseudocode/0047fab5.c'},
+  (value:number,add:number,maximum:number):number=>{
+    const sum=(value&255)+(add&255);
+    return Math.min(maximum&255,sum)&255;
   }
 );
 
-/** Original 0x41CF61 -> 0x418DA0 status byte writeback. */
-export const nativeStatusItemWriteback=defineNativeFunction(
+/** State-path oracle for categories 63/64. */
+export function nativeManualRestoreStateResult(
+  input:{
+    category:63|64;itemId:number;value:number;targetSelected:boolean;
+    presentationCompleted:boolean;freeUse:boolean;stock:readonly number[];
+    target:{hp:number;maxHp:number;mp:number;maxMp:number};
+  }
+){
+  const resources=input.targetSelected
+    ?nativeItemRestoreWriteback(input.category,input.value,input.target)
+    :{hp:input.target.hp,mp:input.target.mp};
+  const completed=input.targetSelected&&input.presentationCompleted;
+  const stock=completed&&!input.freeUse
+    ?decrementNativeConsumable(input.stock,input.itemId)
+    :input.stock.slice();
+  return {...resources,completed,stock};
+}
+
+export function nativeStatusItemWriteback(
+  category:number,
+  statusFlags:number,
+  targetSelected:boolean
+):number{
+  if(!targetSelected)return statusFlags;
+  const mask=({65:8,66:16,67:2,68:4,69:30} as Record<number,number>)[category];
+  if(mask===undefined)throw new RangeError(`Not a native status-item category: ${category}`);
+  return statusFlags&~mask&255;
+}
+
+/** Original 0x41CF61 status-removal controller. */
+export const nativeStatusRemovalController=defineNativeFunction(
   {address:'0x0041CF61',name:'FUN_0041CF61',evidence:'native-status-item-controller.json'},
-  (category:number,statusFlags:number,targetSelected:boolean):number=>{
-    if(!targetSelected)return statusFlags;
-    const mask=({65:8,66:16,67:2,68:4,69:30} as Record<number,number>)[category];
-    if(mask===undefined)throw new RangeError(`Not a native status-item category: ${category}`);
-    return statusFlags&~mask&255;
+  (action:NativeManualItemAction,host:NativeManualRestoreHost):void=>{
+    requireItemBytes(action,0,0x20);
+    const target=selectManualItemTarget(action,host);
+    if(target===0xff)return;
+    if(host.call('41c4e9',action.bytes[0],target,0)===0)return;
+    host.call('41c762',action.bytes[0],0x2c);
+    writeItemU32(action,0x1c,1);
+    const mask=({65:8,66:16,67:2,68:4,69:30} as Record<number,number>)[action.bytes[1]];
+    if(mask===undefined)return;
+    host.call('418da0',target,mask);
   }
 );
 
-/** Original 0x41D080 state portion. */
-export const nativeStatFruitWriteback=defineNativeFunction(
+export function nativeStatFruitWriteback(
+  category:number,
+  value:number,
+  stats:readonly number[],
+  ranks:readonly number[],
+  states:readonly number[]
+){
+  const index=({70:0,71:2,72:1,73:3,74:4} as Record<number,number>)[category];
+  if(index===undefined)throw new RangeError('Not a native stat fruit');
+  const nextStats=stats.slice(),nextRanks=ranks.slice(),nextStates=states.slice();
+  const gain=Math.floor((value&255)/2);
+  nextStats[index]=Math.min(255,stats[index]+gain);
+  nextRanks[index]=Math.min(50,ranks[index]+gain);
+  nextStates[index]=states[index]<3?3:6;
+  return {stats:nextStats,ranks:nextRanks,states:nextStates};
+}
+
+/** Original 0x41D080 stat-fruit controller. */
+export const nativeStatFruitController=defineNativeFunction(
   {address:'0x0041D080',name:'FUN_0041D080',evidence:'native-stat-fruit-controller.json'},
-  (category:number,value:number,stats:readonly number[],ranks:readonly number[],states:readonly number[])=>{
-    const index=({70:0,71:2,72:1,73:3,74:4} as Record<number,number>)[category];
-    if(index===undefined)throw new RangeError('Not a native stat fruit');
-    const nextStats=stats.slice(),nextRanks=ranks.slice(),nextStates=states.slice();
-    const gain=Math.floor((value&255)/2);
-    nextStats[index]=Math.min(255,stats[index]+gain);
-    nextRanks[index]=Math.min(50,ranks[index]+gain);
-    nextStates[index]=states[index]<3?3:6;
-    return {stats:nextStats,ranks:nextRanks,states:nextStates};
+  (action:NativeManualItemAction,host:NativeManualRestoreHost):void=>{
+    requireItemBytes(action,0,0x20);
+    const growth=host.call('41dd70',action.bytes[0])&255;
+    let statValue=0,rankValue=0,marker=0xff;
+    const target=selectManualItemTarget(action,host);
+    if(target===0xff)return;
+    if(host.call('41c4e9',action.bytes[0],target,0)===0)return;
+    switch(action.bytes[1]){
+      case 0x46:
+        statValue=host.call('41dd70',target)&255;
+        rankValue=host.call('41de30',target,0)&255;
+        host.call('41df90',target);
+        marker=0x22;
+        break;
+      case 0x47:
+        statValue=host.call('41ddf0',target)&255;
+        rankValue=host.call('41deb0',target,0)&255;
+        host.call('41dfd0',target);
+        marker=0x22;
+        break;
+      case 0x48:
+        statValue=host.call('41ddb0',target)&255;
+        rankValue=host.call('41de70',target,0)&255;
+        host.call('41dfb0',target);
+        marker=0x23;
+        break;
+      case 0x49:
+        statValue=host.call('41df90',target)&255;
+        rankValue=host.call('41df30',target,0)&255;
+        host.call('41dff0',target);
+        marker=0x24;
+        break;
+      case 0x4a:
+        statValue=host.call('41dfb0',target)&255;
+        rankValue=host.call('41def0',target,0)&255;
+        host.call('41e010',target);
+        marker=0x25;
+        break;
+      default:
+        return;
+    }
+    const statGain=nativeSaturatingByteAdd(statValue,Math.floor(growth/2),0xff);
+    const rankGain=nativeSaturatingByteAdd(rankValue,Math.floor(growth/2),0x32);
+    host.call('41c762',action.bytes[0],marker);
+    writeItemU32(action,0x1c,1);
+    switch(action.bytes[1]){
+      case 0x46:
+        host.call('41dd90',target,statGain);
+        host.call('41de50',target,rankGain);
+        host.call('43f98e',target,0,1);
+        break;
+      case 0x47:
+        host.call('41de10',target,statGain);
+        host.call('41ded0',target,rankGain);
+        host.call('43f98e',target,2,1);
+        break;
+      case 0x48:
+        host.call('41ddd0',target,statGain);
+        host.call('41de90',target,rankGain);
+        host.call('43f98e',target,1,1);
+        break;
+      case 0x49:
+        host.call('45b850',target,statGain);
+        host.call('41df50',target,rankGain);
+        host.call('43f98e',target,3,1);
+        break;
+      case 0x4a:
+        host.call('45b870',target,statGain);
+        host.call('41df10',target,rankGain);
+        host.call('43f98e',target,4,1);
+        break;
+    }
+  }
+);
+
+export interface NativeManualItemDispatchHost extends NativeManualRestoreHost {
+  categoryForItem(itemId:number):number;
+  unitIdAtSlot(slot:number):number;
+}
+
+/** Original 0x41DC43 category dispatcher, stock gate and target/owner refresh. */
+export const nativeManualItemDispatch=defineNativeFunction(
+  {
+    address:'0x0041DC43',
+    name:'FUN_0041DC43',
+    status:'partial',
+    evidence:'native-manual-item-dispatch-inventory.json'
+  },
+  (
+    action:NativeManualItemAction,
+    itemId:number,
+    targetSlot:number,
+    targetMode:number,
+    freeUse:number,
+    host:NativeManualItemDispatchHost,
+    common:NativeCommonRecord
+  ):number=>{
+    nativeInitializeManualItemAction(
+      action,itemId,targetSlot,
+      {categoryByte:host.categoryForItem(itemId)},
+      host.unitIdAtSlot
+    );
+    switch(action.bytes[1]){
+      case 63:
+        nativeManualHpController(action,targetMode===0,host);
+        break;
+      case 64:
+        nativeManualMpController(action,host);
+        break;
+      case 65:
+      case 66:
+      case 67:
+      case 68:
+      case 69:
+        nativeStatusRemovalController(action,host);
+        break;
+      case 70:
+      case 71:
+      case 72:
+      case 73:
+      case 74:
+        nativeStatFruitController(action,host);
+        break;
+      default:
+        return 0;
+    }
+    const success=readItemU32(action,0x1c);
+    if(success!==0){
+      if(freeUse===0)nativeDecrementConsumableInventory(common,itemId);
+      const selected=action.bytes[3];
+      host.call('479a01',host.call('45f670',selected));
+      host.call('479a01',host.call('45f670',action.bytes[2]));
+    }
+    return success;
   }
 );
 

@@ -117,13 +117,13 @@ const refreshActionMenu=()=>{
   const attack=actionMenu.querySelector<HTMLButtonElement>('[data-command="1287"]');
   if(attack)attack.disabled=!current.canAttackSelected();
   const item=actionMenu.querySelector<HTMLButtonElement>('[data-command="1289"]');
-  if(item)item.disabled=current.availableManualRestoreItems().length===0;
+  if(item)item.disabled=current.availableManualItems().length===0;
   actionMenu.hidden=false;
 };
 
 const refreshItemMenu=()=>{
   if(!session)return;
-  const items=session.availableManualRestoreItems();
+  const items=session.availableManualItems();
   itemList.replaceChildren(...items.map(item=>{
     const button=document.createElement('button');
     button.type='button';

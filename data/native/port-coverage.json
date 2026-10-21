@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 614,
+  "portedCount": 615,
   "entries": [
     {
       "address": "0x00403340",
@@ -3061,6 +3061,11 @@
       "address": "0x0047fa89",
       "file": "src/native/script/scenarioConfigCommand.ts",
       "name": "FUN_0047fa89"
+    },
+    {
+      "address": "0x0047fab5",
+      "file": "src/native/functions/items.ts",
+      "name": "FUN_0047fab5"
     },
     {
       "address": "0x0047fad0",

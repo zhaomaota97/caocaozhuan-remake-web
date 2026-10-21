@@ -284,6 +284,8 @@ test('manual HP and MP items use the native common record and controllers',async
     unit.hidden=false;
     port.session.debugSetConsumableStock(87,1);
     port.session.debugSetConsumableStock(91,1);
+    port.session.debugSetConsumableStock(92,1);
+    port.session.debugSetConsumableStock(98,1);
     unit.hp=Math.max(1,unit.maxHp-5);
     unit.mp=Math.max(0,unit.maxMp-5);
     const beforeMp=unit.mp;
@@ -300,17 +302,39 @@ test('manual HP and MP items use the native common record and controllers',async
       currentSide:port.session.currentSide,
       openingComplete:port.session.openingComplete
     };
-    const hp=port.session.useManualRestoreItem(87,unit.slot);
+    const hp=port.session.useManualItem(87,unit.slot);
     unit.acted=false;
     port.session.debugSelectSlot(unit.slot);
-    const mp=port.session.useManualRestoreItem(91,unit.slot);
+    const mp=port.session.useManualItem(91,unit.slot);
+    unit.acted=false;
+    unit.statusFlags=16;
+    port.state.memory.writeU8(0x004b2c50+unit.slot*0x24+0x1e,16);
+    port.session.debugSelectSlot(unit.slot);
+    const status=port.session.useManualItem(92,unit.slot);
+    const characterAddress=0x004a1b68+unit.unitId*0x48;
+    const previousStat=port.state.memory.readU8(characterAddress+0x15);
+    port.state.memory.writeU8(characterAddress+0x21,5);
+    port.state.memory.writeU8(0x004b2c50+unit.slot*0x24+0x18,0);
+    const beforeAttack=unit.attack;
+    unit.acted=false;
+    port.session.debugSelectSlot(unit.slot);
+    const stat=port.session.useManualItem(98,unit.slot);
     return {
-      hp,mp,
+      hp,mp,status,stat,
       before,
       beforeMp,
+      beforeAttack,
       finalHp:unit.hp,finalMp:unit.mp,maxHp:unit.maxHp,maxMp:unit.maxMp,
       stock87:port.session.consumableStockCount(87),
       stock91:port.session.consumableStockCount(91),
+      stock92:port.session.consumableStockCount(92),
+      stock98:port.session.consumableStockCount(98),
+      statusFlags:unit.statusFlags,
+      statValue:port.state.memory.readU8(characterAddress+0x15),
+      expectedStat:Math.min(255,previousStat+1),
+      rankValue:port.state.memory.readU8(characterAddress+0x21),
+      stateValue:port.state.memory.readU8(0x004b2c50+unit.slot*0x24+0x18),
+      attack:unit.attack,
       acted:unit.acted
     };
   });
@@ -322,6 +346,15 @@ test('manual HP and MP items use the native common record and controllers',async
   expect(result.finalMp).toBe(result.maxMp);
   expect(result.stock87).toBe(0);
   expect(result.stock91).toBe(0);
+  expect(result.status).toEqual({completed:true,hp:result.maxHp,mp:result.maxMp,stock:0});
+  expect(result.stat).toEqual({completed:true,hp:result.maxHp,mp:result.maxMp,stock:0});
+  expect(result.stock92).toBe(0);
+  expect(result.stock98).toBe(0);
+  expect(result.statusFlags).toBe(0);
+  expect(result.statValue).toBe(result.expectedStat);
+  expect(result.rankValue).toBe(6);
+  expect(result.stateValue).toBe(3);
+  expect(result.attack).toBeGreaterThan(result.beforeAttack);
   expect(result.acted).toBe(true);
 });
 
