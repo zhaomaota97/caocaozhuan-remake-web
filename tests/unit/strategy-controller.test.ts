@@ -8,6 +8,7 @@ import {
   nativeExecuteMagnitudeTargetEffect,
   nativeExecuteMagnitudeStatusTargetEffect,
   nativeExecuteMultiTargetEffect,
+  nativeExecuteRandomTargetEffect,
   nativeExecuteSameSideEffect,
   nativeExecuteScannedTargetEffect,
   nativeExecuteSingleTargetEffect,nativeFilterEffectTargets,
@@ -17,6 +18,7 @@ import {
 } from '../../src/native/functions/strategyController';
 import {nativeEquipmentAttributeSlotScore} from '../../src/native/functions/attributes';
 import {nativeEffectPrimaryScore} from '../../src/native/functions/strategyScoring';
+import {NativeGameRng,nativeRandomBounded,nativeRandomChance} from '../../src/native/functions/rng';
 
 function dword(bytes:Uint8Array,offset:number):number{
   return (
@@ -809,5 +811,63 @@ describe('native strategy controller ports',()=>{
     expect(dword(setup.input.battleRecords[2].bytes,0x10)).toBe(125);
     expect(dword(setup.input.battleRecords[3].bytes,0x10)).toBe(200);
     expect(dword(state,0x4ac)).toBe(1);
+  });
+
+  it('ports both native random draw leaves',()=>{
+    class FixedRng extends NativeGameRng {
+      constructor(private readonly value:number){super(1);}
+      override bounded(bound:number):number{
+        expect(bound).toBe(100);
+        return this.value;
+      }
+    }
+    expect(nativeRandomChance(new FixedRng(42),43)).toBe(true);
+    expect(nativeRandomChance(new FixedRng(43),43)).toBe(false);
+    expect(nativeRandomBounded(new NativeGameRng(1),0)).toBe(0);
+    expect(nativeRandomBounded(new NativeGameRng(1),1)).toBe(0);
+  });
+
+  it('preserves all eight 0x423EDC random target modes',()=>{
+    const mappings:[number,number,number][]=[
+      [0,0x40,25],[1,0x71,0],[2,0x72,0],[3,0x74,0],
+      [4,0x70,25],[5,0x6f,0],[6,0xaf,0],[7,0x80,(-25)>>>0]
+    ];
+    for(const [mode,mask,targetValue] of mappings){
+      const template=multiTargetInput();
+      const input=fixture(0x26,1);
+      input.battleRecords=template.input.battleRecords;
+      nativeInitializeEffectController(input);
+      input.state[0x254]=0xff;
+      const actions:string[]=[];
+      const rng=new NativeGameRng(1);
+      vi.spyOn(rng,'bounded').mockReturnValue(mode);
+      nativeExecuteRandomTargetEffect({
+        state:input.state,actorRecord:template.actorRecord,
+        battleRecords:input.battleRecords,
+        characterRecords:template.characterRecords,
+        effectDefinitions:input.effectDefinitions,
+        classRecords:template.classRecords,activeUnitId:8,
+        attributeSlots:template.attributeSlots,attributeItems:template.attributeItems,
+        targetEquipmentValue:template.targetEquipmentValue,rng,
+        dependencies:{
+          selectCurrentTarget:()=>1,
+          targetEligible:()=>1,
+          generateTargets:()=>[1],
+          effectMagnitude:(_slot,_target,effect)=>{
+            actions.push(`magnitude:${effect}`);return 25;
+          },
+          reverseEffectValue:()=>{actions.push('reverse');return 25;},
+          prepareEffectPresentation:()=>actions.push('prepare'),
+          executeEffectTargets:()=>actions.push('execute')
+        }
+      });
+      expect(input.state[0x255],`mode ${mode}`).toBe(mask);
+      expect(dword(input.state,0x84),`mode ${mode}`).toBe(targetValue);
+      expect(actions.at(-2),`mode ${mode}`).toBe('prepare');
+      expect(actions.at(-1),`mode ${mode}`).toBe('execute');
+      if(mode===0)expect(actions).toContain('magnitude:38');
+      if(mode===4)expect(actions).toContain('magnitude:33');
+      if(mode===7)expect(actions).toContain('reverse');
+    }
   });
 });

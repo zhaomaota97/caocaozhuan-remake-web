@@ -18,3 +18,24 @@ export class NativeGameRng {
   chance(percent:number):boolean{return this.bounded(100)<percent;}
 }
 
+/** Original 0x47FB13 bounded draw; bounds of zero or one return zero. */
+export const nativeRandomBounded=defineNativeFunction(
+  {
+    address:'0x0047FB13',
+    name:'FUN_0047fb13',
+    evidence:'docs/native-main/pseudocode/0047fb13.c'
+  },
+  (rng:NativeGameRng,bound:number):number=>rng.bounded(bound>>>0)
+);
+
+/** Original 0x47FB32 percentage draw. */
+export const nativeRandomChance=defineNativeFunction(
+  {
+    address:'0x0047FB32',
+    name:'FUN_0047fb32',
+    evidence:'docs/native-main/pseudocode/0047fb32.c'
+  },
+  (rng:NativeGameRng,percent:number):boolean=>
+    nativeRandomBounded(rng,100)<(percent>>>0)
+);
+
