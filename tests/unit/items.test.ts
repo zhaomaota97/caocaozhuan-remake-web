@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
-import {decrementNativeConsumable,grantNativeConsumable,nativeConsumableByteIndex,nativeConsumableCount,nativeConsumableStockCount,nativeDecrementConsumableInventory,nativeExperienceItemController,nativeInitializeManualItemAction,nativeManualHpController,nativeManualItemDispatch,nativeManualMpController,nativeItemResale,nativeItemRestoreAmount,nativeItemRestoreWriteback,nativeManualItemEligible,nativeManualRestoreStateResult,nativeReadCommonRecord,nativeSetConsumableStock,nativeStatFruitController,nativeStatFruitWriteback,nativeStatusItemWriteback,nativeStatusRemovalController,nativeWriteCommonRecord} from '../../src/native/functions/items';
+import {decrementNativeConsumable,grantNativeConsumable,nativeConsumableByteIndex,nativeConsumableCount,nativeConsumableStockCount,nativeDecrementConsumableInventory,nativeExperienceItemController,nativeInitializeCommonRecord,nativeInitializeManualItemAction,nativeManualHpController,nativeManualItemDispatch,nativeManualMpController,nativeItemResale,nativeItemRestoreAmount,nativeItemRestoreWriteback,nativeManualItemEligible,nativeManualRestoreStateResult,nativeReadCommonRecord,nativeSetConsumableStock,nativeStatFruitController,nativeStatFruitWriteback,nativeStatusItemWriteback,nativeStatusRemovalController,nativeWriteCommonRecord} from '../../src/native/functions/items';
 import {
   nativeActorRangeTargetSlots,
   nativeEffectAvailable,nativeEffectClassGroup,nativeEffectEligible,
@@ -15,6 +15,20 @@ import {NativeGameRng} from '../../src/native/functions/rng';
 const read=(path:string)=>JSON.parse(readFileSync(path,'utf8'));
 
 describe('native consumables',()=>{
+  it('initializes the native common record and movement configuration',()=>{
+    const record={bytes:new Uint8Array(0x2a8)};
+    nativeInitializeCommonRecord(record);
+    expect([...record.bytes.slice(0,0x13)]).toEqual([
+      0,0xf8,1,0,0xff,0,0,0,1,0,0,0,0,0,0,0,1,0,0
+    ]);
+    expect([...record.bytes.slice(0x13,0x19)]).toEqual(Array(6).fill(0xff));
+    expect([...record.bytes.slice(0x26b,0x26b+17)]).toEqual(Array(17).fill(0));
+    expect([...record.bytes.slice(0x280,0x294)]).toEqual(Array(20).fill(0xff));
+    expect([...record.bytes.slice(0x294,0x2a8)]).toEqual(Array(20).fill(0xff));
+    expect(record.bytes[0x27c]).toBe(1);
+    expect(record.bytes[8]).toBe(1);
+  });
+
   it('loads the common record and reads stock through the native byte index',()=>{
     const input=readFileSync('public/assets/native-extracted/runtime-game/Sv08d.e5s');
     const source=input.subarray(0x32,0x32+654);

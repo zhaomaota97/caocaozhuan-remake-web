@@ -75,6 +75,7 @@ import {
   nativeClampActorHp,nativeClampActorMp,type NativeRecord
 } from '../native/functions/recordFields';
 import {
+  NATIVE_COMMON_RECORD_BASE,
   nativeConsumableByteIndex,nativeConsumableStockCount,
   nativeItemRestoreAmount,
   nativeManualItemDispatch,
@@ -245,7 +246,10 @@ export class S00Session {
   setNativeCommonData(input:Uint8Array):void{
     const commonInput=input.subarray(0x32,0x32+654);
     if(commonInput.length!==654)throw new RangeError('Native common partition is truncated');
-    const record:NativeCommonRecord={bytes:new Uint8Array(0x2a8)};
+    const offset=NATIVE_COMMON_RECORD_BASE-this.state.memory.base;
+    const record:NativeCommonRecord={
+      bytes:this.state.memory.bytes.subarray(offset,offset+0x2a8)
+    };
     nativeReadCommonRecord(record,commonInput);
     this.nativeCommonRecord=record;
   }

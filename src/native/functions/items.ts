@@ -230,6 +230,8 @@ export interface NativeCommonRecord {
   bytes:Uint8Array;
 }
 
+export const NATIVE_COMMON_RECORD_BASE=0x004b0770;
+
 function requireCommonBytes(record:NativeCommonRecord,offset:number,length:number){
   if(offset<0||offset+length>record.bytes.length){
     throw new RangeError(`Native common record +0x${offset.toString(16)} is truncated`);
@@ -271,6 +273,62 @@ function readCommonU32(record:NativeCommonRecord,offset:number):number{
     |(record.bytes[offset+3]<<24)
   )>>>0;
 }
+
+/** Original 0x40D4A7 three-byte equipment entry writer. */
+export const nativeWriteEquipmentTriplet=defineNativeFunction(
+  {
+    address:'0x0040D4A7',
+    name:'FUN_0040d4a7',
+    evidence:'docs/native-main/pseudocode/0040d4a7.c'
+  },
+  (
+    record:NativeCommonRecord,index:number,
+    first:number,second:number,third:number
+  ):void=>{
+    const offset=0x13+(index&255)*3;
+    writeCommonU8(record,offset,first);
+    writeCommonU8(record,offset+1,second);
+    writeCommonU8(record,offset+2,third);
+  }
+);
+
+/** Original 0x40D4F3 FF equipment entry reset. */
+export const nativeResetEquipmentTriplet=defineNativeFunction(
+  {
+    address:'0x0040D4F3',
+    name:'FUN_0040d4f3',
+    evidence:'docs/native-main/pseudocode/0040d4f3.c'
+  },
+  (record:NativeCommonRecord,index:number):void=>
+    nativeWriteEquipmentTriplet(record,index,0xff,0xff,0xff)
+);
+
+/** Original 0x40CB81 common-record initializer. */
+export const nativeInitializeCommonRecord=defineNativeFunction(
+  {
+    address:'0x0040CB81',
+    name:'FUN_0040cb81',
+    evidence:'docs/native-main/pseudocode/0040cb81.c'
+  },
+  (record:NativeCommonRecord):void=>{
+    requireCommonBytes(record,0,0x2a8);
+    writeCommonU32(record,0x0c,0);
+    writeCommonU8(record,8,1);
+    writeCommonU8(record,0x10,1);
+    writeCommonU16(record,0,0xf800);
+    writeCommonU16(record,2,1);
+    writeCommonU8(record,4,0xff);
+    writeCommonU8(record,6,0);
+    writeCommonU8(record,5,0);
+    writeCommonU8(record,7,0);
+    writeCommonU8(record,18,0);
+    for(let index=0;index<200;index++)nativeResetEquipmentTriplet(record,index);
+    for(let index=0;index<17;index++)writeCommonU8(record,0x26b+index,0);
+    writeCommonU8(record,0x27c,1);
+    record.bytes.fill(0xff,0x280,0x280+20);
+    record.bytes.fill(0xff,0x294,0x294+20);
+  }
+);
 
 /** Original 0x40CC65 common-record loader. Returns the first unconsumed byte. */
 export const nativeReadCommonRecord=defineNativeFunction(

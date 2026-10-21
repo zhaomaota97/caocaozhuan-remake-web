@@ -170,7 +170,8 @@ export class BattleCanvas {
       for(const direction of directions){
         const [dx,dy]=NATIVE_DIRECTIONS[direction];
         const startX=unit.x,startY=unit.y;
-        for(const sample of nativeMovementFrames(unit.classId,direction,1)){
+        const setting=this.state.memory.readU8(0x004b0778);
+        for(const sample of nativeMovementFrames(unit.classId,direction,setting)){
           this.drawUnitAt(unit,startX*TILE+dx*sample.progress,startY*TILE+dy*sample.progress,sample.frame);
           await waitUntil(nativeDeadline(performance.now(),1));
         }

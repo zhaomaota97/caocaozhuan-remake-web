@@ -3,7 +3,7 @@ import terrainIndex from '../../../data/scenarios/native-terrain-index.json';
 import {NativeMemory} from '../memory';
 import {
   NATIVE_ACTOR_SIZE,NATIVE_CHARACTER_BASE,NATIVE_CHARACTER_SIZE,
-  S00_ACTOR_BASE,type S00State,type S00UnitView
+  S00_ACTOR_BASE,initializeNativeCommonState,type S00State,type S00UnitView
 } from './s00';
 
 interface NativeScenarioUnit {
@@ -61,6 +61,7 @@ export async function loadNativeScenarioState(scenario:number):Promise<S00State>
     terrain:{value:number[]}}>)[String(document.mapId)];
   if(!map)throw new RangeError(`Missing native terrain map ${document.mapId}`);
   const memory=new NativeMemory();
+  initializeNativeCommonState(memory);
   const units:S00UnitView[]=document.units.map(unit=>{
     const address=S00_ACTOR_BASE+unit.slot*NATIVE_ACTOR_SIZE;
     memory.writeHex(address,unit.actorHex);
