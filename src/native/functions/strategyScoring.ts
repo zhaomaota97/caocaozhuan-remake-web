@@ -20,13 +20,20 @@ import {
   nativeHasEquipmentCategory,nativeEquipmentEffectValue,
   type NativeEquipmentTables
 } from './equipment';
-import {nativeAiWeaponGroup} from './ai';
+import {
+  nativeActorClassFiltered,nativeActorMovementType,nativeAiWeaponGroup
+} from './ai';
 import {NativeGameRng,nativeRandomBounded,nativeRandomChance} from './rng';
 import type {NativeLeafRecord} from './recordLeaves';
 import {nativeCharacterMaxHp,nativeCharacterMaxMp} from './growth';
 import {
-  nativeEffectAccuracy,type NativeEffectAccuracyInput
+  nativeEffectTargetEligible,type NativeEffectTargetInput
 } from './effects';
+import {
+  nativeBattleByte0f,nativeWindowDword10,nativeWindowDword14
+} from './recordFields';
+import {nativeRecordByte0e} from './accessors';
+import {nativeMapTerrainAt} from './movement';
 
 function readByte(record:NativeLeafRecord,offset:number):number{
   const value=record.bytes[offset];
@@ -361,13 +368,26 @@ export interface NativeTargetChanceInput {
   rng:NativeGameRng;
 }
 
-export interface NativeAttackChanceInput {
+export interface NativeBattlePairInput {
   direction:number;
-  actorCharacter:NativeLeafRecord;
+  actorBattleRecord:NativeLeafRecord;
   targetBattleRecord:NativeLeafRecord;
   battleRecords:readonly NativeLeafRecord[];
   characterRecords:readonly NativeLeafRecord[];
+}
+
+export interface NativeAttackChanceInput extends NativeBattlePairInput {
   items:readonly NativeItemAttribute[];
+}
+
+export interface NativeEffectAccuracyInput extends NativeBattlePairInput {
+  effectId:number;
+  effectDefinitions:readonly NativeLeafRecord[];
+  items:readonly NativeItemAttribute[];
+  width:number;
+  height:number;
+  terrain:ArrayLike<number>;
+  leaderCharacterId:number;
 }
 
 function nativeCharacterEquipmentSlots(
@@ -429,9 +449,54 @@ function nativeEquipmentEffectOf(
 
 function nativeDivide(numerator:number,denominator:number):number{
   if(denominator===0){
-    throw new RangeError('Native 0x43B50D division by zero');
+    throw new RangeError('Native hit-chance division by zero');
   }
   return Math.floor((numerator>>>0)/(denominator>>>0));
+}
+
+function nativeStrengthBandChance(
+  firstStrength:number,secondStrength:number
+):number{
+  if(firstStrength>=secondStrength*2)return 100;
+  if(firstStrength<secondStrength){
+    if(firstStrength<(secondStrength>>1)){
+      const divisor=nativeDivide(secondStrength,3);
+      const difference=nativeUnsignedFloorSubtract(firstStrength,divisor);
+      return nativeDivide(difference*0x1e,divisor)+0x1e;
+    }
+    const divisor=secondStrength>>1;
+    const difference=nativeUnsignedFloorSubtract(firstStrength,divisor);
+    return nativeDivide(difference*0x1e,divisor)+0x3c;
+  }
+  const difference=nativeUnsignedFloorSubtract(firstStrength,secondStrength);
+  return nativeDivide(difference*10,secondStrength)+0x5a;
+}
+
+interface NativeBattlePair {
+  firstBattle:NativeLeafRecord;
+  secondBattle:NativeLeafRecord;
+  firstCharacter:NativeLeafRecord;
+  secondCharacter:NativeLeafRecord;
+}
+
+function nativeBattlePair(input:NativeBattlePairInput):NativeBattlePair{
+  const actorIndex=readByte(input.actorBattleRecord,4);
+  const targetIndex=readByte(input.targetBattleRecord,4);
+  const firstIndex=(input.direction&0xffffffff)===0?actorIndex:targetIndex;
+  const secondIndex=(input.direction&0xffffffff)===0?targetIndex:actorIndex;
+  const firstBattle=input.battleRecords[firstIndex];
+  const secondBattle=input.battleRecords[secondIndex];
+  if(!firstBattle||!secondBattle){
+    throw new RangeError('Native battle-record pair is missing');
+  }
+  const firstCharacterId=nativeReadFirstDwordActor(firstBattle);
+  const secondCharacterId=nativeReadFirstDwordActor(secondBattle);
+  const firstCharacter=input.characterRecords[firstCharacterId];
+  const secondCharacter=input.characterRecords[secondCharacterId];
+  if(!firstCharacter||!secondCharacter){
+    throw new RangeError('Native character-record pair is missing');
+  }
+  return {firstBattle,secondBattle,firstCharacter,secondCharacter};
 }
 
 /**
@@ -445,25 +510,8 @@ export const nativeAttackChance=defineNativeFunction(
     evidence:'docs/native-main/pseudocode/0043b50d.c'
   },
   (input:NativeAttackChanceInput):number=>{
-    const actorIndex=input.actorCharacter.bytes[4];
-    const targetIndex=readByte(input.targetBattleRecord,4);
-    if(actorIndex===undefined){
-      throw new RangeError('Native 0x43B50D actor character byte +0x04 is missing');
-    }
-    const firstIndex=(input.direction&0xffffffff)===0?actorIndex:targetIndex;
-    const secondIndex=(input.direction&0xffffffff)===0?targetIndex:actorIndex;
-    const firstBattle=input.battleRecords[firstIndex];
-    const secondBattle=input.battleRecords[secondIndex];
-    if(!firstBattle||!secondBattle){
-      throw new RangeError('Native 0x43B50D battle-record pair is missing');
-    }
-    const firstCharacterId=nativeReadFirstDwordActor(firstBattle);
-    const secondCharacterId=nativeReadFirstDwordActor(secondBattle);
-    const firstCharacter=input.characterRecords[firstCharacterId];
-    const secondCharacter=input.characterRecords[secondCharacterId];
-    if(!firstCharacter||!secondCharacter){
-      throw new RangeError('Native 0x43B50D character-record pair is missing');
-    }
+    const {firstBattle,secondBattle,firstCharacter,secondCharacter}=
+      nativeBattlePair(input);
 
     const firstClassId=readByte(firstCharacter,0x2b);
     if(nativeAiWeaponGroup(firstClassId)
@@ -484,25 +532,7 @@ export const nativeAttackChance=defineNativeFunction(
       slots:nativeCharacterEquipmentSlots(secondCharacter),
       items:input.items
     });
-    let chance:number;
-    if(firstStrength<secondStrength*2){
-      if(firstStrength<secondStrength){
-        if(firstStrength<(secondStrength>>1)){
-          const divisor=nativeDivide(secondStrength,3);
-          const difference=nativeUnsignedFloorSubtract(firstStrength,divisor);
-          chance=nativeDivide(difference*0x1e,divisor)+0x1e;
-        }else{
-          const divisor=secondStrength>>1;
-          const difference=nativeUnsignedFloorSubtract(firstStrength,divisor);
-          chance=nativeDivide(difference*0x1e,divisor)+0x3c;
-        }
-      }else{
-        const difference=nativeUnsignedFloorSubtract(firstStrength,secondStrength);
-        chance=nativeDivide(difference*10,secondStrength)+0x5a;
-      }
-    }else{
-      chance=100;
-    }
+    let chance=nativeStrengthBandChance(firstStrength,secondStrength);
 
     if(nativeEquipmentCategoryOf(firstCharacter,input.items,0x27)){
       chance=nativeClampAdd(
@@ -520,6 +550,170 @@ export const nativeAttackChance=defineNativeFunction(
       );
     }
     return chance;
+  }
+);
+
+function nativeCharacterMaximumHp(
+  character:NativeLeafRecord,items:readonly NativeItemAttribute[]
+):number{
+  const slots=nativeCharacterEquipmentSlots(character);
+  return nativeCharacterMaxHp(
+    readDword(character,0x1c),
+    nativeEquipmentAttributeTotal(slots,items,5)
+  );
+}
+
+function nativeCharacterMaximumMp(
+  character:NativeLeafRecord,items:readonly NativeItemAttribute[]
+):number{
+  const slots=nativeCharacterEquipmentSlots(character);
+  return nativeCharacterMaxMp(
+    readByte(character,0x20),
+    nativeEquipmentAttributeTotal(slots,items,6)
+  );
+}
+
+/**
+ * Original 0x43B73F effect-side hit chance. The direction argument preserves
+ * the native pair swap; terrain and the global leader character remain
+ * explicit memory inputs.
+ */
+export const nativeEffectAccuracy=defineNativeFunction(
+  {
+    address:'0x0043B73F',
+    name:'FUN_0043b73f',
+    evidence:'data/mappings/native-skill-accuracy-validation.json'
+  },
+  (input:NativeEffectAccuracyInput):number=>{
+    const effect=input.effectId&255;
+    const definition=input.effectDefinitions[effect];
+    if(!definition){
+      throw new RangeError(`Missing native effect definition ${effect}`);
+    }
+    const {firstBattle,secondBattle,firstCharacter,secondCharacter}=
+      nativeBattlePair(input);
+    nativeBattleByte0f(definition);
+
+    const firstSlots=nativeCharacterEquipmentSlots(firstCharacter);
+    const secondSlots=nativeCharacterEquipmentSlots(secondCharacter);
+    const targetTerrain=nativeMapTerrainAt(
+      readByte(secondBattle,6),readByte(secondBattle,7),
+      input.width,input.height,input.terrain
+    );
+    const targetEligibility:NativeEffectTargetInput={
+      effectId:effect,
+      actorActionMode:nativeRecordByte0e(firstBattle),
+      actorHp:nativeWindowDword10(firstBattle),
+      actorMaxHp:nativeCharacterMaximumHp(firstCharacter,input.items),
+      actorMp:nativeWindowDword14(firstBattle),
+      actorMaxMp:nativeCharacterMaximumMp(firstCharacter,input.items),
+      actorSlot:readByte(firstBattle,4),
+      targetSlot:readByte(secondBattle,4),
+      targetTerrainMarker:targetTerrain,
+      targetFlags:readByte(secondBattle,0x1e),
+      targetHp:nativeWindowDword10(secondBattle),
+      targetMaxHp:nativeCharacterMaximumHp(secondCharacter,input.items),
+      targetMp:nativeWindowDword14(secondBattle),
+      targetMaxMp:nativeCharacterMaximumMp(secondCharacter,input.items),
+      targetStateBytes:{
+        byte18:readByte(secondBattle,0x18),
+        byte19:readByte(secondBattle,0x19),
+        byte1a:readByte(secondBattle,0x1a),
+        byte1b:readByte(secondBattle,0x1b),
+        byte1c:readByte(secondBattle,0x1c),
+        byte1d:readByte(secondBattle,0x1d)
+      },
+      targetClassFiltered:nativeActorClassFiltered(
+        readByte(secondCharacter,0x2b)
+      ),
+      targetClassByte5:readByte(secondBattle,5),
+      targetNativeState:readByte(secondBattle,0x0d),
+      targetMenuByte1e:readByte(secondBattle,0x1e)
+    };
+    if(!nativeEffectTargetEligible(targetEligibility)){
+      return 0;
+    }
+    if((readByte(secondBattle,0x1e)&8)!==0
+      &&effect!==9&&effect!==0x15)return 100;
+
+    const firstStrength=nativeTargetPower({
+      battleRecord:firstBattle,
+      characterRecord:firstCharacter,
+      slots:firstSlots,
+      items:input.items
+    });
+    const secondStrength=nativeTargetPower({
+      battleRecord:secondBattle,
+      characterRecord:secondCharacter,
+      slots:secondSlots,
+      items:input.items
+    });
+    const firstThreshold=nativeTargetProcThreshold({
+      battleRecord:firstBattle,
+      characterRecord:firstCharacter,
+      slots:firstSlots,
+      items:input.items
+    });
+    const secondThreshold=nativeTargetProcThreshold({
+      battleRecord:secondBattle,
+      characterRecord:secondCharacter,
+      slots:secondSlots,
+      items:input.items
+    });
+    let chance=nativeStrengthBandChance(
+      firstStrength+firstThreshold,
+      secondStrength+secondThreshold
+    );
+
+    if(nativeEquipmentCategoryOf(firstCharacter,input.items,0x34)){
+      chance=nativeClampAdd(
+        chance,nativeEquipmentEffectOf(firstCharacter,input.items,0x34),100
+      );
+    }
+    if(nativeEquipmentCategoryOf(secondCharacter,input.items,0x36)){
+      chance=nativeUnsignedFloorSubtract(
+        chance,nativeEquipmentEffectOf(secondCharacter,input.items,0x36)
+      );
+    }
+    if(nativeEquipmentCategoryOf(secondCharacter,input.items,0x37)){
+      chance=nativeUnsignedFloorSubtract(
+        chance,nativeEquipmentEffectOf(secondCharacter,input.items,0x37)
+      );
+    }
+
+    if([1,2,6,7,0x0b,0x0d,0x0e,0x10,0x16,0x17,0x19,0x21,0x32,0x34]
+      .includes(effect)){
+      chance=Math.floor(chance*9/10);
+    }else if([3,8,0x12,0x18,0x1a,0x1b,0x1d,0x1f,0x22,0x23,0x25,0x36,0x38]
+      .includes(effect)){
+      chance=Math.floor(chance*4/5);
+    }else if([4,0x14,0x1c,0x1e,0x24].includes(effect)){
+      chance=Math.floor(chance*3/5);
+    }else if(effect===9||effect===0x15){
+      if(readByte(secondBattle,4)!==0
+        &&nativeReadFirstDwordActor(secondBattle)
+          !==(input.leaderCharacterId&0xffff)){
+        chance=effect===9?Math.floor(chance/3):(chance>>1);
+      }else{
+        chance=0;
+      }
+    }else if(effect===0x20){
+      chance>>=1;
+    }else if([0x26,0x27,0x28,0x29,0x2a,0x2b,0x2c,0x2d,0x30,0x35,0x37,0x39,0x43]
+      .includes(effect)){
+      chance=100;
+    }else if(effect===0x2e){
+      chance=input.direction===0||readByte(secondBattle,0x1e)!==0?100:0;
+    }else if(effect===0x2f){
+      chance=input.direction===0||readByte(secondBattle,0x1e)!==0
+        ?Math.floor(chance*9/10):0;
+    }
+
+    if(effect===0x14
+      &&nativeActorMovementType(readByte(firstCharacter,0x2b))===0x0c){
+      chance=(chance*3)>>1;
+    }
+    return Math.min(100,chance);
   }
 );
 

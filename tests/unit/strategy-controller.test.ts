@@ -32,6 +32,15 @@ function setDword(bytes:Uint8Array,offset:number,value:number):void{
   for(let index=0;index<4;index++)bytes[offset+index]=value>>>(index*8);
 }
 
+class SequenceRng extends NativeGameRng {
+  private index=0;
+  constructor(private readonly values:number[]){super(1);}
+  override bounded(bound:number):number{
+    expect(bound).toBe(100);
+    return this.values[this.index++]??0;
+  }
+}
+
 function fixture(effectId=0,targetSlot=1,classByte5=0,relation=0){
   const battleRecords=Array.from({length:4},()=>({bytes:new Uint8Array(0x24)}));
   battleRecords[targetSlot].bytes[0]=7;
@@ -349,6 +358,8 @@ describe('native strategy controller ports',()=>{
       classRecords:setup.classRecords,activeUnitId:8,
       attributeSlots:setup.attributeSlots,attributeItems:setup.attributeItems,
       targetEquipmentValue:setup.targetEquipmentValue,
+      rng:new NativeGameRng(1),terrainWidth:1,terrainHeight:1,
+      terrain:[0],leaderCharacterId:0,
       dependencies:{
         selectCurrentTarget:()=>{calls.push('select');return 1;},
         targetEligible:()=>{calls.push('eligible');return 0;},
@@ -402,6 +413,10 @@ describe('native strategy controller ports',()=>{
     const input=fixture(0x39,1);
     input.battleRecords=setup.input.battleRecords;
     nativeInitializeEffectController(input);
+    input.battleRecords[1].bytes[4]=1;
+    input.battleRecords[2].bytes[4]=2;
+    input.battleRecords[2].bytes[5]=1;
+    input.battleRecords[2].bytes[0x1e]=2;
     input.state[0x254]=0xb8;
     input.state[0x255]=0xff;
     input.state[0x256]=0xff;
@@ -422,7 +437,6 @@ describe('native strategy controller ports',()=>{
         selectCurrentTarget:()=>{calls.push('select');return 1;},
         targetEligible:()=>{calls.push('eligible');return 0;},
         generateTargets:()=>{calls.push('generate');return [1,2];},
-        targetChance:()=>{calls.push('chance');return false;},
         prepareEffectPresentation:()=>calls.push('prepare'),
         executeEffectTargets:()=>calls.push('execute')
       }
@@ -441,25 +455,23 @@ describe('native strategy controller ports',()=>{
       classRecords:setup.classRecords,activeUnitId:8,
       attributeSlots:setup.attributeSlots,attributeItems:setup.attributeItems,
       targetEquipmentValue:(slot)=>{calls.push(`equip:${slot}`);return setup.targetEquipmentValue(slot);},
+      rng:new NativeGameRng(1),terrainWidth:1,terrainHeight:1,
+      terrain:[0],leaderCharacterId:0,
       dependencies:{
         selectCurrentTarget:()=>{calls.push('select');return 1;},
         targetEligible:()=>{calls.push('eligible');return 1;},
         generateTargets:()=>{calls.push('generate');return [1,2];},
-        targetChance:(_slot,_effect,target)=>{
-          calls.push(`chance:${target}`);
-          return target===1;
-        },
         prepareEffectPresentation:()=>calls.push('prepare'),
         executeEffectTargets:()=>calls.push('execute')
       }
     });
     expect(calls).toEqual([
-      'select','eligible','generate','chance:1','equip:1','chance:2','equip:2',
+      'select','eligible','generate','equip:1','equip:2',
       'prepare','execute'
     ]);
     expect([dword(state,0x2d0),dword(state,0x2d4)]).toEqual([10,3]);
     expect([dword(state,0x2d8),dword(state,0x2dc)]).toEqual([0,0]);
-    expect([state[0x255],state[0x256]]).toEqual([0xb8,0]);
+    expect([state[0x255],state[0x256]]).toEqual([0,0xb8]);
     expect([...state.slice(0x4ac,0x4b0)]).toEqual([1,0,0,0]);
   });
 
@@ -468,6 +480,8 @@ describe('native strategy controller ports',()=>{
     const input=fixture(effectId,1);
     input.battleRecords=template.input.battleRecords;
     nativeInitializeEffectController(input);
+    input.battleRecords[1].bytes[4]=1;
+    input.battleRecords[2].bytes[4]=2;
     input.state[0x255]=0xff;
     return {...template,input};
   }
@@ -574,6 +588,8 @@ describe('native strategy controller ports',()=>{
     const input=fixture(effectId,1);
     input.battleRecords=template.input.battleRecords;
     nativeInitializeEffectController(input);
+    input.battleRecords[1].bytes[4]=1;
+    input.battleRecords[2].bytes[4]=2;
     input.state[0x255]=0xff;
     input.state[0x256]=0xff;
     return {...template,input};
@@ -591,6 +607,8 @@ describe('native strategy controller ports',()=>{
       classRecords:setup.classRecords,activeUnitId:8,
       attributeSlots:setup.attributeSlots,attributeItems:setup.attributeItems,
       targetEquipmentValue:(slot)=>{calls.push(`equip:${slot}`);return setup.targetEquipmentValue(slot);},
+      rng:new SequenceRng([0,99]),terrainWidth:1,terrainHeight:1,
+      terrain:[0],leaderCharacterId:0,
       dependencies:{
         selectCurrentTarget:(_effect,_slot,_shape,mode)=>{
           calls.push(`select:${mode}`);return 1;
@@ -599,16 +617,13 @@ describe('native strategy controller ports',()=>{
         generateTargets:(context)=>{
           calls.push(`generate:${context.filterMode}`);return [1,2];
         },
-        targetChance:(_slot,_effect,target)=>{
-          calls.push(`chance:${target}`);return target===1;
-        },
         prepareEffectPresentation:()=>calls.push('prepare'),
         executeEffectTargets:()=>calls.push('execute')
       }
     });
     expect(calls).toEqual([
-      'select:3','eligible','generate:1','chance:1','equip:1',
-      'chance:2','equip:2','prepare','execute'
+      'select:3','eligible','generate:1','equip:1','equip:2',
+      'prepare','execute'
     ]);
     expect([dword(state,0x2d0),dword(state,0x2d4)]).toEqual([10,3]);
     expect([dword(state,0x2d8),dword(state,0x2dc)]).toEqual([0,0]);
@@ -628,6 +643,8 @@ describe('native strategy controller ports',()=>{
       classRecords:setup.classRecords,activeUnitId:8,
       attributeSlots:setup.attributeSlots,attributeItems:setup.attributeItems,
       targetEquipmentValue:(slot)=>{calls.push(`equip:${slot}`);return setup.targetEquipmentValue(slot);},
+      rng:new SequenceRng([0,99]),terrainWidth:1,terrainHeight:1,
+      terrain:[0],leaderCharacterId:0,
       dependencies:{
         selectCurrentTarget:(_effect,_slot,_shape,mode)=>{
           calls.push(`select:${mode}`);return 1;
@@ -635,9 +652,6 @@ describe('native strategy controller ports',()=>{
         targetEligible:()=>{calls.push('eligible');return 1;},
         generateTargets:(context)=>{
           calls.push(`generate:${context.filterMode}`);return [1,2];
-        },
-        targetChance:(_slot,_effect,target)=>{
-          calls.push(`chance:${target}`);return target===1;
         },
         effectMagnitude:(_slot,target,_effect)=>{
           calls.push(`magnitude:${target}`);return target===1?25:0;
@@ -647,8 +661,8 @@ describe('native strategy controller ports',()=>{
       }
     });
     expect(calls).toEqual([
-      'select:2','eligible','generate:0','chance:1','magnitude:1','equip:1',
-      'chance:2','magnitude:2','equip:2','prepare','execute'
+      'select:2','eligible','generate:0','magnitude:1','equip:1',
+      'magnitude:2','equip:2','prepare','execute'
     ]);
     expect([dword(state,0x2d0),dword(state,0x2d4)]).toEqual([10,3]);
     expect([dword(state,0x2d8),dword(state,0x2dc)]).toEqual([20,0]);
@@ -768,6 +782,9 @@ describe('native strategy controller ports',()=>{
     const input=fixture(0x43,1);
     input.battleRecords=battleRecords;
     nativeInitializeEffectController(input);
+    input.battleRecords[1].bytes[4]=1;
+    input.battleRecords[2].bytes[4]=2;
+    input.battleRecords[3].bytes[4]=3;
     input.state[0x254]=0xbf;
     const classRecords=Array.from({length:8},()=>({bytes:new Uint8Array(0x19)}));
     classRecords[0].bytes[0x11]=10;
@@ -795,12 +812,11 @@ describe('native strategy controller ports',()=>{
       classRecords:setup.classRecords,activeUnitId:8,
       attributeSlots:setup.attributeSlots,attributeItems:setup.attributeItems,
       targetEquipmentValue:(slot)=>{calls.push(`equip:${slot}`);return setup.targetEquipmentValue(slot);},
+      rng:new NativeGameRng(1),terrainWidth:1,terrainHeight:1,
+      terrain:[0],leaderCharacterId:0,
       dependencies:{
         targetEligible:(_effect,current)=>{
           calls.push(`eligible:${current}`);return true;
-        },
-        targetChance:(_slot,_effect,target)=>{
-          calls.push(`chance:${target}`);return target===2;
         },
         maximumHp:(target)=>{calls.push(`maxhp:${target}`);return 200;},
         applyEffectTargetState:(effect,target)=>calls.push(`apply:${effect}:${target}`),
@@ -808,12 +824,12 @@ describe('native strategy controller ports',()=>{
       }
     });
     expect(calls).toEqual([
-      'eligible:255','eligible:255','chance:2','equip:2',
-      'chance:3','equip:3','prepare','maxhp:2','apply:67:2'
+      'eligible:255','eligible:255','equip:2','equip:3',
+      'prepare','maxhp:2','apply:67:2','maxhp:3','apply:67:3'
     ]);
     expect([dword(state,0x2d0),dword(state,0x2d4)]).toEqual([10,3]);
     expect([dword(state,0x2d8),dword(state,0x2dc)]).toEqual([20,0]);
-    expect([state[0x255],state[0x256]]).toEqual([0xbf,0]);
+    expect([state[0x255],state[0x256]]).toEqual([0xbf,0xbf]);
     expect(dword(setup.input.battleRecords[2].bytes,0x10)).toBe(170);
     expect(dword(setup.input.battleRecords[3].bytes,0x10)).toBe(200);
     expect(dword(state,0x4ac)).toBe(1);

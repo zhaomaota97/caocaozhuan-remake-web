@@ -201,7 +201,7 @@ function nativeOrdinaryAttackChanceInput(
   );
   return {
     direction:0,
-    actorCharacter,
+    actorBattleRecord:battleRecords[attackerSlot],
     targetBattleRecord:battleRecords[defenderSlot],
     battleRecords,
     characterRecords,

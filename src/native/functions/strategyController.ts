@@ -18,7 +18,7 @@ import {
 import {nativeClearActorFlag0d} from './recordFields';
 import {
   nativeEffectAmbushScore,nativeEffectPrimaryScore,
-  nativeEffectSupportScore,nativeReverseEffectValue
+  nativeEffectSupportScore,nativeReverseEffectValue,nativeTargetChance
 } from './strategyScoring';
 import {nativeRandomBounded,NativeGameRng} from './rng';
 import {
@@ -398,6 +398,10 @@ export interface NativeMultiTargetEffectControllerInput {
   attributeItems:readonly NativeItemAttribute[];
   targetEquipmentValue:(targetSlot:number)=>number;
   rng?:NativeGameRng;
+  terrainWidth?:number;
+  terrainHeight?:number;
+  terrain?:ArrayLike<number>;
+  leaderCharacterId?:number;
   targetAttributeSlots?:(targetSlot:number)=>readonly NativeAttributeSlot[];
   dependencies:NativeMultiTargetEffectControllerDependencies;
 }
@@ -432,6 +436,45 @@ function controllerReverseEffectValue(
     items:input.attributeItems,
     effectRelation:nativeEffectRelation(effectDefinition),
     rng:input.rng??new NativeGameRng(0)
+  });
+}
+
+interface NativeControllerEffectChanceMemory {
+  battleRecords:readonly NativeLeafRecord[];
+  characterRecords:readonly NativeLeafRecord[];
+  effectDefinitions:readonly NativeLeafRecord[];
+  attributeItems:readonly NativeItemAttribute[];
+  rng?:NativeGameRng;
+  terrainWidth?:number;
+  terrainHeight?:number;
+  terrain?:ArrayLike<number>;
+  leaderCharacterId?:number;
+}
+
+function controllerEffectChance(
+  input:NativeControllerEffectChanceMemory,
+  actorBattleRecord:NativeLeafRecord,
+  targetBattleRecord:NativeLeafRecord,
+  effectId:number
+):boolean{
+  if(!input.rng||input.terrainWidth===undefined
+    ||input.terrainHeight===undefined||!input.terrain
+    ||input.leaderCharacterId===undefined){
+    throw new RangeError('Native 0x43B73F runtime memory context is incomplete');
+  }
+  return nativeTargetChance({
+    mode:2,
+    accuracy:{
+      direction:0,
+      actorBattleRecord,targetBattleRecord,
+      battleRecords:input.battleRecords,
+      characterRecords:input.characterRecords,
+      effectId,effectDefinitions:input.effectDefinitions,
+      items:input.attributeItems,
+      width:input.terrainWidth,height:input.terrainHeight,
+      terrain:input.terrain,leaderCharacterId:input.leaderCharacterId
+    },
+    rng:input.rng
   });
 }
 
@@ -530,9 +573,6 @@ export interface NativeChanceTargetEffectControllerDependencies {
     effectId:number,targetSlot:number,currentTarget:number,availability:number
   ):number;
   generateTargets(context:NativeGeneratedEffectTargets):readonly number[];
-  targetChance(
-    targetSlot:number,effectId:number,currentTarget:number
-  ):boolean;
   prepareEffectPresentation(state:Uint8Array):void;
   executeEffectTargets(state:Uint8Array):void;
 }
@@ -580,8 +620,9 @@ export const nativeExecuteChanceTargetEffect=defineNativeFunction(
     while(state[0x0d+targetIndex]!==0xff){
       const currentTarget=state[0x0d+targetIndex]&255;
       state[0x0c]=currentTarget;
-      state[0x255+targetIndex]=deps.targetChance(
-        targetSlot,effectId,currentTarget
+      state[0x255+targetIndex]=controllerEffectChance(
+        input,input.battleRecords[targetSlot],input.battleRecords[currentTarget],
+        effectId
       )?0xb8:0;
 
       const battleRecord=input.battleRecords[currentTarget];
@@ -828,9 +869,6 @@ export interface NativeStatusTargetEffectControllerDependencies {
     effectId:number,targetSlot:number,currentTarget:number,availability:number
   ):number;
   generateTargets(context:NativeGeneratedEffectTargets):readonly number[];
-  targetChance(
-    targetSlot:number,effectId:number,currentTarget:number
-  ):boolean;
   prepareEffectPresentation(state:Uint8Array):void;
   executeEffectTargets(state:Uint8Array):void;
 }
@@ -881,8 +919,9 @@ export const nativeExecuteStatusTargetEffect=defineNativeFunction(
     while(state[0x0d+targetIndex]!==0xff){
       const currentTarget=state[0x0d+targetIndex]&255;
       state[0x0c]=currentTarget;
-      state[0x255+targetIndex]=deps.targetChance(
-        targetSlot,effectId,currentTarget
+      state[0x255+targetIndex]=controllerEffectChance(
+        input,input.battleRecords[targetSlot],input.battleRecords[currentTarget],
+        effectId
       )?state[0x254]:0;
       const battleRecord=input.battleRecords[currentTarget];
       if(!battleRecord)throw new RangeError(`Missing native battle record ${currentTarget}`);
@@ -976,8 +1015,9 @@ export const nativeExecuteMagnitudeStatusTargetEffect=defineNativeFunction(
     while(state[0x0d+targetIndex]!==0xff){
       const currentTarget=state[0x0d+targetIndex]&255;
       state[0x0c]=currentTarget;
-      state[0x255+targetIndex]=deps.targetChance(
-        targetSlot,effectId,currentTarget
+      state[0x255+targetIndex]=controllerEffectChance(
+        input,input.battleRecords[targetSlot],input.battleRecords[currentTarget],
+        effectId
       )?state[0x254]:0;
       const magnitude=deps.effectMagnitude(
         targetSlot,currentTarget,effectId
@@ -1155,9 +1195,6 @@ export const nativeExecuteScannedTargetEffect=defineNativeFunction(
 
 export interface NativeSameSideEffectControllerDependencies {
   targetEligible(effectId:number,currentTarget:number):boolean;
-  targetChance(
-    targetSlot:number,effectId:number,currentTarget:number
-  ):boolean;
   maximumHp(targetSlot:number):number;
   applyEffectTargetState(effectId:number,targetSlot:number):void;
   prepareEffectPresentation(state:Uint8Array):void;
@@ -1175,6 +1212,10 @@ export interface NativeSameSideEffectControllerInput {
   attributeItems:readonly NativeItemAttribute[];
   targetEquipmentValue:(targetSlot:number)=>number;
   rng?:NativeGameRng;
+  terrainWidth?:number;
+  terrainHeight?:number;
+  terrain?:ArrayLike<number>;
+  leaderCharacterId?:number;
   targetAttributeSlots?:(targetSlot:number)=>readonly NativeAttributeSlot[];
   dependencies:NativeSameSideEffectControllerDependencies;
 }
@@ -1223,8 +1264,9 @@ export const nativeExecuteSameSideEffect=defineNativeFunction(
         input,effectDefinition,effectId,targetSlot,currentTarget
       )>>>0;
       writeU32(state,0x84+targetIndex*4,-reversed);
-      state[0x255+targetIndex]=deps.targetChance(
-        targetSlot,effectId,currentTarget
+      state[0x255+targetIndex]=controllerEffectChance(
+        input,input.battleRecords[targetSlot],input.battleRecords[currentTarget],
+        effectId
       )?state[0x254]:0;
       const battleRecord=input.battleRecords[currentTarget];
       if(!battleRecord)throw new RangeError(`Missing native battle record ${currentTarget}`);

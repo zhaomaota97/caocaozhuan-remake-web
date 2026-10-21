@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import {describe,expect,it,vi} from 'vitest';
 import {
   nativeEquipmentAttribute2Value,nativeEquipmentAttribute4Value,
@@ -11,7 +12,7 @@ import {
 } from '../../src/native/functions/strategyScoring';
 import {
   nativeCombatAttackValue,nativeCombatDefenseValue,
-  nativeAttackChance,
+  nativeAttackChance,nativeEffectAccuracy,
   nativeReverseEffectValue,nativeTargetChance,nativeTargetLevel,
   nativeTargetPower,nativeTargetProcThreshold,nativeTargetStrength
 } from '../../src/native/functions/strategyScoring';
@@ -237,7 +238,7 @@ describe('native strategy scoring leaves',()=>{
 
     const base={
       direction:0,
-      actorCharacter:characterRecords[0],
+      actorBattleRecord:battleRecords[0],
       targetBattleRecord:battleRecords[1],
       battleRecords,characterRecords,items
     };
@@ -278,9 +279,32 @@ describe('native strategy scoring leaves',()=>{
         return this.value;
       }
     }
+    const effectCharacters=[
+      {bytes:new Uint8Array(0x48)},
+      {bytes:new Uint8Array(0x48)}
+    ];
+    effectCharacters[0].bytes[0x17]=100;
+    effectCharacters[1].bytes[0x19]=10;
+    for(const character of effectCharacters){
+      character.bytes[0x2e]=0xff;
+      character.bytes[0x31]=0xff;
+      character.bytes[0x34]=0xff;
+    }
+    const effectBattles=[
+      {bytes:new Uint8Array(0x24)},
+      {bytes:new Uint8Array(0x24)}
+    ];
+    effectBattles[1].bytes[0]=1;
+    effectBattles[0].bytes[4]=0;
+    effectBattles[1].bytes[4]=1;
+    effectBattles[0].bytes[0x1a]=3;
+    effectBattles[1].bytes[0x1c]=3;
     const accuracy={
-      attack:100,defend:10,effectId:0,targetStatus:0,terrain:0,
-      bonus:0,reduction:0
+      direction:0,actorBattleRecord:effectBattles[0],
+      targetBattleRecord:effectBattles[1],
+      battleRecords:effectBattles,characterRecords:effectCharacters,
+      effectId:0,effectDefinitions:[{bytes:new Uint8Array(0x46)}],
+      items:[],width:1,height:1,terrain:[0],leaderCharacterId:0
     };
     expect(nativeTargetChance({mode:2,accuracy,rng:new FixedRng(99)})).toBe(true);
     expect(nativeTargetChance({mode:2,accuracy,rng:new FixedRng(100)})).toBe(false);
@@ -308,7 +332,7 @@ describe('native strategy scoring leaves',()=>{
     expect(nativeTargetChance({
       mode:1,
       attackChance:{
-        direction:0,actorCharacter:characterRecords[0],
+        direction:0,actorBattleRecord:battleRecords[0],
         targetBattleRecord:battleRecords[1],
         battleRecords,characterRecords,items:[]
       },
@@ -317,7 +341,7 @@ describe('native strategy scoring leaves',()=>{
     expect(nativeTargetChance({
       mode:1,
       attackChance:{
-        direction:0,actorCharacter:characterRecords[0],
+        direction:0,actorBattleRecord:battleRecords[0],
         targetBattleRecord:battleRecords[1],
         battleRecords,characterRecords,items:[]
       },
@@ -331,5 +355,62 @@ describe('native strategy scoring leaves',()=>{
     characters.push({bytes:new Uint8Array(0x48)});
     characters[3].bytes[0x2c]=23;
     expect(nativeTargetLevel(battleRecord,characters)).toBe(23);
+  });
+
+  it('matches every native 0x43B73F skill-accuracy probe row',()=>{
+    const rows=JSON.parse(readFileSync(
+      'data/mappings/native-skill-accuracy-validation.json','utf8'
+    )) as Array<{
+      attack:number;defend:number;effect:number;status:number;terrain:number;
+      bonus:number;reduction:number;reduction_code:number;expected:number;
+    }>;
+    for(const row of rows){
+      const characterRecords=[
+        {bytes:new Uint8Array(0x48)},
+        {bytes:new Uint8Array(0x48)}
+      ];
+      const battleRecords=[
+        {bytes:new Uint8Array(0x24)},
+        {bytes:new Uint8Array(0x24)}
+      ];
+      for(const character of characterRecords){
+        character.bytes[0x2e]=0xff;
+        character.bytes[0x31]=0xff;
+        character.bytes[0x34]=0xff;
+      }
+      characterRecords[0].bytes[0x17]=row.attack;
+      characterRecords[1].bytes[0x19]=row.defend;
+      battleRecords[1].bytes[0]=1;
+      battleRecords[0].bytes[4]=0;
+      battleRecords[1].bytes[4]=1;
+      battleRecords[0].bytes[0x1a]=3;
+      battleRecords[1].bytes[0x1c]=3;
+      battleRecords[1].bytes[0x1e]=row.status;
+      const items:NativeItemAttribute[]=[
+        {
+          id:0,categoryByte:0x34,baseValue:row.bonus,growthValue:0,
+          equipmentEffectCategory:255,secondaryValue:0
+        },
+        {
+          id:1,categoryByte:row.reduction_code||0x36,
+          baseValue:row.reduction,growthValue:0,
+          equipmentEffectCategory:255,secondaryValue:0
+        }
+      ];
+      if(row.bonus)characterRecords[0].bytes[0x34]=0;
+      if(row.reduction)characterRecords[1].bytes[0x34]=1;
+      const terrain=new Uint8Array(0x641);
+      terrain[0]=row.terrain;
+      expect(nativeEffectAccuracy({
+        direction:0,actorBattleRecord:battleRecords[0],
+        targetBattleRecord:battleRecords[1],
+        battleRecords,characterRecords,
+        effectId:row.effect,
+        effectDefinitions:Array.from({length:5},()=>({
+          bytes:new Uint8Array(0x46)
+        })),
+        items,width:0x641,height:1,terrain,leaderCharacterId:0
+      }),JSON.stringify(row)).toBe(row.expected);
+    }
   });
 });

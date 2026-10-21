@@ -38,7 +38,9 @@
 - `0x45461C` preserves cursor clearing, mode-selected rectangle sizes and
   coordinate clamping; `0x421879` preserves screen-position, wait and present.
 - `0x420422` now includes the native full-HP exclusions for effect `0x28..0x2B`
-  and the target `+0x1E` exclusion for effect `0x2E/0x2F`.
+  and the target `+0x1E` exclusion for effect `0x2E/0x2F`. Its effect `0x39`
+  self-target, status-flag and class-byte exclusions now use the native hex
+  case rather than decimal 39.
 - `0x425452` preserves target Y/X insertion sorting and all four parallel
   array swaps; `0x40269B` and `0x4217FF` preserve request advance and MCALL
   filename/resource selection.
@@ -54,6 +56,10 @@
   HP/MP cap corrections.
 - `0x43B4B0` preserves the fixed-direction `0x43B50D` mode-1 branch, the
   `0x43B73F` fallback branch and the single `0x47FB32` draw.
+- `0x43B73F` preserves native battle-pair direction, `0x420422` eligibility,
+  all strength bands, `4/6/7` equipment modifiers, every effect multiplier,
+  effects `0x09/0x15` leader rules, `0x2E/0x2F` status gates and the final
+  `0x14` movement-type multiplier. All 512 probe rows match.
 - `0x43B50D` preserves direction reversal, weapon-group/category `8`, target
   status bit 8, all strength bands and the `'`, `5`, `7` equipment modifiers.
   `0x43F631` preserves its capped strength calculation and battle-record
@@ -70,6 +76,9 @@
   classification and equipment-score branches.
 - `0x4213A3` preserves the tertiary target-side, selected-result, level and
   target-equipment scoring branches.
+- The chance controllers `0x423960`, `0x42335B`, `0x423549` and `0x424513`
+  now call `0x43B4B0/0x43B73F` directly rather than accepting a target-chance
+  callback.
 
 Machine-code inspection of `0x4256BB..0x4256C9` confirms that the value
 returned by `0x4217FF` is stored at state `+0x4B0`; this is not a decompiler

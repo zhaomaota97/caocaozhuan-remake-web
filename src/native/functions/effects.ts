@@ -249,7 +249,7 @@ export const nativeStrategyResourceWriteback=defineNativeFunction(
   }
 );
 
-export interface NativeEffectAccuracyInput {
+export interface NativeEffectAccuracyValuesInput {
   attack:number;
   defend:number;
   effectId:number;
@@ -259,32 +259,27 @@ export interface NativeEffectAccuracyInput {
   reduction:number;
 }
 
-/** Original 0x43B73F elemental hit chance. */
-export const nativeEffectAccuracy=defineNativeFunction(
-  {
-    address:'0x0043B73F',
-    name:'FUN_0043b73f',
-    evidence:'data/mappings/native-skill-accuracy-validation.json'
-  },
-  (input:NativeEffectAccuracyInput):number=>{
-    if((input.terrain&255)===0xff)return 0;
-    if((input.targetStatus&8)!==0)return 100;
-    const attack=(input.attack&255)*2,defend=(input.defend&255)*2;
-    let chance:number;
-    if(attack>=defend*2)chance=100;
-    else if(attack>=defend)chance=90+Math.floor((attack-defend)*10/defend);
-    else if(attack>=Math.floor(defend/2)){
-      chance=60+Math.floor(Math.max(attack-Math.floor(defend/2),0)*30/Math.floor(defend/2));
-    }else{
-      chance=30+Math.floor(Math.max(attack-Math.floor(defend/3),0)*30/Math.floor(defend/3));
-    }
-    chance=Math.max(Math.min(chance+(input.bonus&255),100)-(input.reduction&255),0);
-    const [numerator,denominator]=({0:[1,1],1:[9,10],3:[4,5],4:[3,5]} as const)[
-      (input.effectId&255) as 0|1|3|4
-    ]??[1,1];
-    return Math.min(100,Math.floor(chance*numerator/denominator));
+/** Native 0x43B73F strength-band and effect-multiplier arithmetic. */
+export function nativeEffectAccuracyValues(
+  input:NativeEffectAccuracyValuesInput
+):number{
+  if((input.terrain&255)===0xff)return 0;
+  if((input.targetStatus&8)!==0)return 100;
+  const attack=(input.attack&255)*2,defend=(input.defend&255)*2;
+  let chance:number;
+  if(attack>=defend*2)chance=100;
+  else if(attack>=defend)chance=90+Math.floor((attack-defend)*10/defend);
+  else if(attack>=Math.floor(defend/2)){
+    chance=60+Math.floor(Math.max(attack-Math.floor(defend/2),0)*30/Math.floor(defend/2));
+  }else{
+    chance=30+Math.floor(Math.max(attack-Math.floor(defend/3),0)*30/Math.floor(defend/3));
   }
-);
+  chance=Math.max(Math.min(chance+(input.bonus&255),100)-(input.reduction&255),0);
+  const [numerator,denominator]=({0:[1,1],1:[9,10],3:[4,5],4:[3,5]} as const)[
+    (input.effectId&255) as 0|1|3|4
+  ]??[1,1];
+  return Math.min(100,Math.floor(chance*numerator/denominator));
+}
 
 export interface NativeEffectMagnitudeInput {
   effectId:number;
@@ -359,7 +354,7 @@ export const nativeEffectMagnitude=defineNativeFunction(
       }
     }
     if(!rng)return result;
-    const accuracy=nativeEffectAccuracy({
+    const accuracy=nativeEffectAccuracyValues({
       attack:input.attack,defend:input.defend,effectId:effect,
       targetStatus:input.targetStatus??0,terrain:input.terrain,
       bonus:input.accuracyBonus??0,reduction:input.accuracyReduction??0
@@ -495,7 +490,7 @@ export const nativeEffectTargetEligible=defineNativeFunction(
     if(effect===33||effect===34)return !(actorActive&&(targetFlags&16)!==0);
     if(effect===35||effect===36)return !(actorActive&&(targetFlags&2)!==0);
     if(effect===37)return !(actorActive&&(targetFlags&4)!==0);
-    if(effect===39){
+    if(effect===0x39){
       if(input.actorSlot===input.targetSlot)return false;
       if(actorActive&&(targetFlags&4)===0&&(targetFlags&2)===0)return false;
       if(actorActive&&(input.targetClassByte5&255)===0)return false;

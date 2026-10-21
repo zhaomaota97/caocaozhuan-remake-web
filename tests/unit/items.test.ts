@@ -4,7 +4,7 @@ import {decrementNativeConsumable,grantNativeConsumable,nativeConsumableByteInde
 import {
   nativeActorRangeTargetSlots,
   nativeEffectAvailable,nativeEffectClassGroup,nativeEffectEligible,
-  nativeEffectAccuracy,nativeEffectMagnitude,
+  nativeEffectAccuracyValues,nativeEffectMagnitude,
   nativeEffectRangeTargetSlots,nativeEffectTargetSlots,
   nativeEffectScore,nativeEffectStatusGroup,nativeEffectTargetEligible,nativeEffectTargetKind,
   nativeEffectTargetTerrainEligible,
@@ -260,7 +260,7 @@ describe('native consumables',()=>{
   it('matches all 512 native elemental accuracy rows',()=>{
     const rows=read('data/mappings/native-skill-accuracy-validation.json');
     for(const row of rows){
-      expect(nativeEffectAccuracy({
+      expect(nativeEffectAccuracyValues({
         attack:row.attack,defend:row.defend,effectId:row.effect,
         targetStatus:row.status,terrain:row.terrain,bonus:row.bonus,
         reduction:row.reduction
@@ -309,7 +309,13 @@ describe('native consumables',()=>{
     expect(nativeEffectTargetEligible({...input,effectId:20,actorHp:20})).toBe(false);
     expect(nativeEffectTargetEligible({...input,effectId:31,targetFlags:8})).toBe(false);
     expect(nativeEffectTargetEligible({...input,effectId:35,targetFlags:2})).toBe(false);
-    expect(nativeEffectTargetEligible({...input,effectId:39,targetSlot:0})).toBe(false);
+    expect(nativeEffectTargetEligible({...input,effectId:0x39,targetSlot:0})).toBe(false);
+    expect(nativeEffectTargetEligible({
+      ...input,effectId:0x39,targetFlags:0,targetClassByte5:1
+    })).toBe(false);
+    expect(nativeEffectTargetEligible({
+      ...input,effectId:0x39,targetFlags:2,targetClassByte5:1
+    })).toBe(true);
     expect(nativeEffectTargetEligible({...input,effectId:40,targetHp:20})).toBe(false);
     expect(nativeEffectTargetEligible({...input,effectId:40,targetHp:19})).toBe(true);
     expect(nativeEffectTargetEligible({...input,effectId:44,targetMp:10})).toBe(false);

@@ -2864,7 +2864,7 @@
     },
     {
       "address": "0x0043b73f",
-      "file": "src/native/functions/effects.ts",
+      "file": "src/native/functions/strategyScoring.ts",
       "name": "FUN_0043b73f"
     },
     {
