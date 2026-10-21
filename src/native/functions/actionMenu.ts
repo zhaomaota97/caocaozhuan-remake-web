@@ -4,6 +4,10 @@ import {
   nativeDialogDword40,nativeDialogDword04b,nativeDialogDword08b,
   nativeDialogSetByte04
 } from './recordFields';
+import {nativeReadFirstDwordActor} from './miscNativeFunctions';
+import {
+  nativeSetRecordDwords00_04,type NativeLeafRecord
+} from './recordLeaves';
 
 export interface NativeActionMenuBytes {
   bytes:Uint8Array;
@@ -30,6 +34,63 @@ export interface NativeActionMenuPositionDependencies {
   parentClientToScreen(x:number,y:number):{x:number;y:number};
   setWindowPosition(x:number,y:number):void;
 }
+
+export interface NativeActionMenuResourceState {
+  bytes:Uint8Array;
+}
+
+export interface NativeActionMenuDrawParameters {
+  resource:number;
+  controlIndex:number;
+}
+
+export interface NativeActionMenuPaintDependencies {
+  controlId(window:unknown):number;
+  drawDefault(
+    context:unknown,window:unknown,value:number,
+    parameters:NativeActionMenuDrawParameters|undefined
+  ):void;
+  drawButton(
+    context:unknown,window:unknown,value:number,
+    parameters:NativeActionMenuDrawParameters
+  ):void;
+}
+
+/**
+ * Original 0x45BD05 action-menu owner-draw dispatch. Known controls map in
+ * native ID order; control 2 delegates directly to the common button painter.
+ */
+export const nativePaintActionMenuControl=defineNativeFunction(
+  {
+    address:'0x0045BD05',name:'FUN_0045bd05',status:'partial',
+    evidence:'docs/native-main/pseudocode/0045bd05.c'
+  },
+  (
+    state:NativeActionMenuResourceState,context:unknown,window:unknown,
+    dependencies:NativeActionMenuPaintDependencies
+  ):void=>{
+    const controlId=dependencies.controlId(window);
+    if(controlId===2){
+      dependencies.drawDefault(context,window,1,undefined);
+      return;
+    }
+    let controlIndex:number;
+    if(controlId===0x507)controlIndex=0;
+    else if(controlId===0x508)controlIndex=1;
+    else if(controlId===0x509)controlIndex=2;
+    else if(controlId===0x50b)controlIndex=3;
+    else throw new RangeError(`Unsupported native action-menu control ${controlId}`);
+    const parameterRecord={bytes:new Uint8Array(8)} as NativeLeafRecord;
+    nativeSetRecordDwords00_04(
+      parameterRecord,nativeReadFirstDwordActor({bytes:state.bytes}),controlIndex
+    );
+    const parameters:NativeActionMenuDrawParameters={
+      resource:readU32(parameterRecord,0),
+      controlIndex:readU32(parameterRecord,4)
+    };
+    dependencies.drawButton(context,window,1,parameters);
+  }
+);
 
 function readU32(record:NativeActionMenuBytes,offset:number):number{
   if(offset+3>=record.bytes.length){

@@ -1,6 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {
   nativeCancelActionMenu,nativeCloseActionMenu,nativeDispatchActionMenuCommand,
+  nativePaintActionMenuControl,
   nativePositionActionMenu,nativeRefreshActionMenuControls,
   nativeSetActionMenuCellPosition,
   nativeUpdateActionMenuControls,type NativeActionMenuFrame
@@ -140,5 +141,33 @@ describe('native action-menu state and command mapping',()=>{
       setWindowPosition:(x,y)=>calls.push(`set:${x}:${y}`)
     });
     expect(calls).toEqual(['client:204:240','set:204:240']);
+  });
+
+  it('preserves 0x45BD05 owner-draw control indexing',()=>{
+    const resource={bytes:new Uint8Array(4)};
+    writeDword(resource.bytes,0,0x492e1c);
+    for(const [id,index] of [[0x507,0],[0x508,1],[0x509,2],[0x50b,3]] as const){
+      const calls:string[]=[];
+      nativePaintActionMenuControl(resource,'dc','window',{
+        controlId:()=>id,
+        drawDefault:()=>calls.push('default'),
+        drawButton:(_context,_window,value,parameters)=>
+          calls.push(`button:${value}:${parameters.resource.toString(16)}:${parameters.controlIndex}`)
+      });
+      expect(calls).toEqual([`button:1:492e1c:${index}`]);
+    }
+    const calls:string[]=[];
+    nativePaintActionMenuControl(resource,'dc','window',{
+      controlId:()=>2,
+      drawDefault:(_context,_window,value,parameters)=>
+        calls.push(`default:${value}:${parameters===undefined}`),
+      drawButton:()=>{throw new Error('control 2 must not use owner draw');}
+    });
+    expect(calls).toEqual(['default:1:true']);
+    expect(()=>nativePaintActionMenuControl(resource,'dc','window',{
+      controlId:()=>0x506,
+      drawDefault:()=>{},
+      drawButton:()=>{}
+    })).toThrow('Unsupported native action-menu control 1286');
   });
 });

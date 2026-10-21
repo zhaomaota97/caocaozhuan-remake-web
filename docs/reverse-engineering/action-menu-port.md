@@ -36,6 +36,12 @@ The previous `+8/-24` positioning estimate has been removed. The menu's CSS
 footprint follows the original dialog pixels: `110x154`, with controls at
 `y=2/28/54/86/118` and a height of `26`.
 
+`0x45BD05` owner-draw dispatch is now ported. Controls `0x507`, `0x508`,
+`0x509` and `0x50B` map to native resource indices `0`, `1`, `2` and `3`;
+control `2` delegates directly to the common button painter. Unknown control
+IDs remain an explicit unsupported boundary instead of passing an
+uninitialized value.
+
 ## Remaining boundaries
 
 - Strategy is enabled when the native class/level table yields a supported
