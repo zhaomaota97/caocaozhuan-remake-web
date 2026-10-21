@@ -34,6 +34,11 @@ import {
 import {
   NATIVE_WEATHER_CONFIG_BASE,nativeWeatherDisplayIndex
 } from '../native/functions/weather';
+import {
+  NATIVE_PARTY_SETUP_OFFSETS,nativePartySetupCandidateX,
+  nativePartySetupCandidateY,nativePartySetupConfirmationEnabled,
+  nativePartySetupSelectedCandidate,type NativePartySetupState
+} from '../native/functions/partySetup';
 import {selectPortraitPalette} from './portraitPalette';
 import battleToolbar from '../../data/mappings/battle-toolbar.json';
 import nativeUiTemplates from '../../data/mappings/native-ui-templates.json';
@@ -213,17 +218,31 @@ interface NativeDialogueView {
 }
 
 interface NativePartySetupView {
+  state:NativePartySetupState;
+  limit:number;
   forced:number[];
   excluded:number[];
-  limit:number;
   roster:Array<{
     unitId:number;
     name:string;
     className:string;
     level:number;
+    experience:number;
+    portraitIndex:number;
     hp:number;
+    maxHp:number;
     mp:number;
+    maxMp:number;
+    attack:number;
+    spirit:number;
+    defense:number;
+    agility:number;
+    luck:number;
   }>;
+  onCandidate(x:number,y:number):unknown;
+  onSelected(x:number,y:number):unknown;
+  onConfirm():unknown;
+  onCancel():unknown;
 }
 
 export type SelectionOverlayKind='move'|'attack'|'strategy';
@@ -2146,7 +2165,7 @@ export class BattleCanvas {
     c.restore();
   }
 
-  private drawNativePartySetup(){
+  private drawNativePartySetupLegacy(){
     const view=this.partySetupView;
     const template=this.partySetupTemplate;
     if(!view||!template)return;
@@ -2252,6 +2271,185 @@ export class BattleCanvas {
     c.restore();
   }
 
+  private drawNativePartySetup(){
+    const view=this.partySetupView;
+    const template=this.partySetupTemplate;
+    if(!view||!template)return;
+    const state=view.state;
+    const data=new DataView(state.bytes.buffer,state.bytes.byteOffset,state.bytes.byteLength);
+    const candidateCount=data.getUint32(NATIVE_PARTY_SETUP_OFFSETS.candidateCount,true);
+    const selectedLength=data.getUint32(NATIVE_PARTY_SETUP_OFFSETS.selectedLength,true);
+    const required=data.getUint32(NATIVE_PARTY_SETUP_OFFSETS.required,true);
+    const hovered=state.bytes[NATIVE_PARTY_SETUP_OFFSETS.hovered]??0xff;
+    const rosterByUnit=new Map(view.roster.map(row=>[row.unitId,row]));
+    const [windowWidth,windowHeight]=template.nativeWindowPixels??[816,615];
+    const [clientWidth,clientHeight]=template.nativeClientPixels??[798,568];
+    const originX=Math.trunc((VIEW_W-windowWidth)/2);
+    const originY=Math.trunc((VIEW_H-windowHeight)/2);
+    const borderX=Math.trunc((windowWidth-clientWidth)/2);
+    const borderY=Math.trunc((windowHeight-clientHeight)/2);
+    const controls=new Map(template.controls.map(control=>[control.id,control]));
+    const c=this.context;
+    c.save();
+    c.translate(originX,originY);
+    c.imageSmoothingEnabled=false;
+    c.fillStyle='#c2c2c2';
+    c.fillRect(0,0,windowWidth,windowHeight);
+    c.fillStyle='#ffffff';
+    c.fillRect(0,0,windowWidth,1);
+    c.fillRect(0,0,1,windowHeight);
+    c.fillStyle='#808080';
+    c.fillRect(0,windowHeight-1,windowWidth,1);
+    c.fillRect(windowWidth-1,0,1,windowHeight);
+    c.fillStyle='#000000';
+    c.fillRect(borderX,borderY,clientWidth,1);
+    c.fillRect(borderX,borderY,1,clientHeight);
+    c.fillStyle='#ffffff';
+    c.fillRect(borderX,clientHeight-1,clientWidth,1);
+    c.fillRect(clientWidth-1,borderY,1,clientHeight);
+
+    const rosterRect=controls.get(1087)?.nativeRectPixels??[8,9,532,383];
+    this.drawNativeSunkenPanel(
+      borderX+rosterRect[0],borderY+rosterRect[1],rosterRect[2],rosterRect[3]
+    );
+    c.font='12px SimSun,serif';
+    c.textAlign='center';
+    c.textBaseline='middle';
+    for(let candidate=0;candidate<Math.min(candidateCount,30);candidate++){
+      const x=borderX+rosterRect[0]+nativePartySetupCandidateX(state,candidate);
+      const y=borderY+rosterRect[1]+nativePartySetupCandidateY(state,candidate);
+      const identity=state.candidates[candidate];
+      const row=identity===undefined?undefined:rosterByUnit.get(identity);
+      const selected=(
+        data.getUint32(
+          NATIVE_PARTY_SETUP_OFFSETS.candidateStates+candidate*4,true
+        )!==0
+      );
+      c.fillStyle=selected?'#000000':'#ffffff';
+      c.fillRect(x,y,0x37,0x47);
+      const portrait=this.portraitImage(row?.portraitIndex??0xff);
+      if(portrait)c.drawImage(portrait,x+4,y+2,48,60);
+      if(candidate>=required){
+        c.fillStyle='rgba(0,0,0,0.38)';
+        c.fillRect(x+4,y+2,48,60);
+      }
+      c.fillStyle=selected?'#ffffff':'#000000';
+      c.fillText(row?.name??'',x+28,y+67,52);
+      if(candidate===hovered){
+        c.strokeStyle='#000080';
+        c.strokeRect(x+0.5,y+0.5,0x36,0x46);
+      }
+    }
+
+    const selectedRect=controls.get(1089)?.nativeRectPixels??[8,413,532,135];
+    this.drawNativeSunkenPanel(
+      borderX+selectedRect[0],borderY+selectedRect[1],
+      selectedRect[2],selectedRect[3]
+    );
+    c.font='11px SimSun,serif';
+    for(let slot=0;slot<Math.min(selectedLength,15);slot++){
+      const candidate=nativePartySetupSelectedCandidate(state,slot);
+      if(candidate===0xff)continue;
+      const identity=state.candidates[candidate];
+      const row=identity===undefined?undefined:rosterByUnit.get(identity);
+      const x=borderX+selectedRect[0]+(slot%8)*0x32;
+      const y=borderY+selectedRect[1]+Math.trunc(slot/8)*0x40+0x0d;
+      c.fillStyle='#000080';
+      c.fillRect(x,y,0x32,0x32);
+      const portrait=this.portraitImage(row?.portraitIndex??0xff);
+      if(portrait)c.drawImage(portrait,x+1,y+1,0x30,0x30);
+      c.fillStyle='#000000';
+      c.fillText(row?.name??'',x+25,y+0x3a,0x32);
+    }
+
+    c.font='13px SimSun,serif';
+    c.fillStyle='#000000';
+    c.fillText(
+      `Count   ( ${selectedLength} / ${view.limit} )`,
+      borderX+139,borderY+402
+    );
+
+    const detailsIdentity=hovered<candidateCount?state.candidates[hovered]:undefined;
+    const details=detailsIdentity===undefined
+      ?undefined:rosterByUnit.get(detailsIdentity);
+    const detailsPortrait=this.portraitImage(details?.portraitIndex??0xff);
+    if(detailsPortrait)c.drawImage(detailsPortrait,borderX+554,borderY+23,80,100);
+    c.textAlign='left';
+    if(details){
+      c.fillText(details.name,borderX+640,borderY+33,108);
+      c.fillText(details.className,borderX+640,borderY+52,74);
+      c.fillText('Lv',borderX+734,borderY+52);
+      c.textAlign='right';
+      c.fillText(String(details.level),borderX+776,borderY+52);
+      c.textAlign='left';
+      const attributes:[string,number,number][]=[
+        ['\u6b66\u529b',details.attack,640],
+        ['\u667a\u529b',details.spirit,640],
+        ['\u7edf\u7387\u529b',details.defense,640],
+        ['\u654f\u6377',details.agility,716],
+        ['\u8fd0\u6c14',details.luck,716]
+      ];
+      const positions=[71,92,113,71,92];
+      attributes.forEach(([label,value,x],index)=>{
+        c.fillText(label,borderX+x,borderY+positions[index]!+7);
+        c.textAlign='right';
+        c.fillText(String(value),borderX+776,borderY+positions[index]!+7);
+        c.textAlign='left';
+      });
+      const bars:[string,number,number,number][]=[
+        ['HP',details.hp,details.maxHp||1,159],
+        ['MP',details.mp,details.maxMp||1,203],
+        ['Exp',details.experience,255,246],
+        ['\u653b\u51fb\u529b',details.attack,400,289],
+        ['\u7cbe\u795e\u529b',details.spirit,400,332],
+        ['\u9632\u5fa1\u529b',details.defense,400,375],
+        ['\u7206\u53d1\u529b',details.agility,400,418],
+        ['\u58eb\u6c14',details.luck,400,461],
+        ['\u79fb\u52a8\u529b',0,99,504]
+      ];
+      for(const [label,value,maximum,y] of bars){
+        c.fillStyle='#808080';
+        c.fillRect(borderX+562,borderY+y+2,174,13);
+        c.fillStyle='#000080';
+        c.fillRect(
+          borderX+563,borderY+y+3,
+          Math.trunc(172*Math.max(0,Math.min(1,value/maximum))),11
+        );
+        c.fillStyle='#000000';
+        c.fillText(label,borderX+568,borderY+y+8);
+        c.textAlign='right';
+        c.fillText(String(value),borderX+780,borderY+y+7);
+        c.textAlign='left';
+      }
+    }
+
+    c.textAlign='center';
+    for(const [id,label] of [
+      [1,'\u51b3\u5b9a'],[2,'\u53d6\u6d88']
+    ] as const){
+      const rect=controls.get(id)?.nativeRectPixels;
+      if(rect)this.drawNativeDialogButton(
+        borderX+rect[0],borderY+rect[1],rect[2],rect[3],label,
+        id===1?nativePartySetupConfirmationEnabled(state):true
+      );
+    }
+    c.restore();
+  }
+
+  private drawNativeSunkenPanel(
+    x:number,y:number,width:number,height:number
+  ):void{
+    const c=this.context;
+    c.fillStyle='#ffffff';
+    c.fillRect(x,y,width,height);
+    c.fillStyle='#808080';
+    c.fillRect(x,y,width,1);
+    c.fillRect(x,y,1,height);
+    c.fillStyle='#000000';
+    c.fillRect(x,y+height-1,width,1);
+    c.fillRect(x+width-1,y,1,height);
+  }
+
   private wrapNativeText(text:string,maxWidth:number){
     const c=this.context;
     const lines:string[]=[];
@@ -2275,6 +2473,39 @@ export class BattleCanvas {
     const rect=this.canvas.getBoundingClientRect();
     const pixelX=(event.clientX-rect.left)*VIEW_W/rect.width;
     const pixelY=(event.clientY-rect.top)*VIEW_H/rect.height;
+    if(this.partySetupView&&this.partySetupTemplate){
+      const template=this.partySetupTemplate;
+      const [windowWidth,windowHeight]=template.nativeWindowPixels??[816,615];
+      const [clientWidth,clientHeight]=template.nativeClientPixels??[798,568];
+      const originX=Math.trunc((VIEW_W-windowWidth)/2);
+      const originY=Math.trunc((VIEW_H-windowHeight)/2);
+      const borderX=Math.trunc((windowWidth-clientWidth)/2);
+      const borderY=Math.trunc((windowHeight-clientHeight)/2);
+      const clientX=pixelX-originX-borderX;
+      const clientY=pixelY-originY-borderY;
+      const inside=(control:NativeDialogControl|undefined)=>{
+        const r=control?.nativeRectPixels;
+        return Boolean(
+          r&&clientX>=r[0]&&clientX<r[0]+r[2]
+          &&clientY>=r[1]&&clientY<r[1]+r[3]
+        );
+      };
+      const controls=new Map(template.controls.map(control=>[control.id,control]));
+      if(inside(controls.get(1087))){
+        const r=controls.get(1087)!.nativeRectPixels!;
+        this.partySetupView.onCandidate(clientX-r[0],clientY-r[1]);
+      }else if(inside(controls.get(1089))){
+        const r=controls.get(1089)!.nativeRectPixels!;
+        this.partySetupView.onSelected(clientX-r[0],clientY-r[1]);
+      }else if(inside(controls.get(1))){
+        if(nativePartySetupConfirmationEnabled(this.partySetupView.state)){
+          this.partySetupView.onConfirm();
+        }
+      }else if(inside(controls.get(2))){
+        this.partySetupView.onCancel();
+      }
+      return;
+    }
     if(this.confirmView){
       const template=this.toolbarDialogTemplates.get(340);
       if(template){

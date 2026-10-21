@@ -28,6 +28,7 @@ import './functions/menu';
 import './functions/movement';
 import './functions/path';
 import './functions/palette';
+import './functions/partySetup';
 import './functions/portraits';
 import './functions/recordFields';
 import './functions/recordLeaves';

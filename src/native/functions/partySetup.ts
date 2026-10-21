@@ -1,0 +1,387 @@
+import {defineNativeFunction} from '../registry';
+import {
+  nativeBattleAtOrAboveTwoThirds,nativeGridColumnCoordinate,
+  nativeGridRowCoordinate,nativeIndexedDword8c,nativePointerArrayDword,
+  nativeSetIndexedByte28,nativeSetIndexedDword8c
+} from './miscNativeFunctions';
+import {
+  nativeDeriveRecordByte09,nativeFindIndexedByte,nativeFindLongIndexedByte
+} from './recordLeaves';
+import {nativeUiRecordByte09} from './recordFields';
+
+export const NATIVE_PARTY_SETUP_SIZE=0x214;
+export const NATIVE_PARTY_SETUP_VISIBLE_COUNT=30;
+export const NATIVE_PARTY_SETUP_SELECTED_COUNT=15;
+export const NATIVE_PARTY_SETUP_NONE=0xff;
+
+const CANDIDATE_COUNT=0x04;
+const HOVERED_CANDIDATE=0x08;
+const CLICKED_CANDIDATE=0x09;
+const VISIBLE_CANDIDATE_BASE=0x0a;
+const SELECTED_CANDIDATE_BASE=0x28;
+const DIALOG_WINDOW=0x88;
+const CANDIDATE_STATE_BASE=0x8c;
+const SELECTED_LENGTH=0x108;
+const LIMIT=0x10c;
+const REQUIRED=0x110;
+
+export interface NativePartySetupState {
+  /** Original 0x214-byte object allocated at 0x45E6B3. */
+  readonly bytes:Uint8Array;
+  /** The external pointer array addressed through object +0 and FUN_0045f830. */
+  candidates:readonly number[];
+}
+
+export interface NativePartySetupMutationHost {
+  playSelectionSound(sound:number,index:number):void;
+  redrawSelectedSlot(index:number):void;
+  redrawCandidate(index:number):void;
+  updateDerivedView():void;
+}
+
+export interface NativePartySetupHoverHost {
+  redrawCandidate(index:number):void;
+  updateDetails():void;
+  showTooltip(index:number):void;
+  restoreTooltip():void;
+}
+
+function dataView(state:NativePartySetupState):DataView{
+  return new DataView(
+    state.bytes.buffer,state.bytes.byteOffset,state.bytes.byteLength
+  );
+}
+
+function readU8(state:NativePartySetupState,offset:number):number{
+  return state.bytes[offset]!;
+}
+
+function writeU8(state:NativePartySetupState,offset:number,value:number):void{
+  state.bytes[offset]=value&0xff;
+}
+
+function readU32(state:NativePartySetupState,offset:number):number{
+  return dataView(state).getUint32(offset,true);
+}
+
+function writeU32(state:NativePartySetupState,offset:number,value:number):void{
+  dataView(state).setUint32(offset,value>>>0,true);
+}
+
+function readI32(state:NativePartySetupState,offset:number):number{
+  return dataView(state).getInt32(offset,true);
+}
+
+function writeI32(state:NativePartySetupState,offset:number,value:number):void{
+  dataView(state).setInt32(offset,value|0,true);
+}
+
+function requireCandidateSlot(index:number):number{
+  if(index<0||index>=NATIVE_PARTY_SETUP_VISIBLE_COUNT){
+    throw new RangeError(`Native party-setup candidate ${index} is outside 0..29`);
+  }
+  return index;
+}
+
+function requireSelectedSlot(index:number):number{
+  if(index<0||index>=NATIVE_PARTY_SETUP_SELECTED_COUNT){
+    throw new RangeError(`Native party-setup slot ${index} is outside 0..14`);
+  }
+  return index;
+}
+
+/**
+ * Original 0x45BE6D object constructor. Resource handles and GDI objects are
+ * host-owned; all selection fields are created at their native offsets.
+ */
+export const nativeCreatePartySetupState=defineNativeFunction(
+  {
+    address:'0x0045BE6D',name:'FUN_0045be6d',status:'partial',
+    evidence:'docs/native-main/pseudocode/0045be6d.c'
+  },
+  (candidates:readonly number[]=[]):NativePartySetupState=>{
+    const state:NativePartySetupState={
+      bytes:new Uint8Array(NATIVE_PARTY_SETUP_SIZE),candidates:[...candidates]
+    };
+    writeU8(state,HOVERED_CANDIDATE,NATIVE_PARTY_SETUP_NONE);
+    writeU8(state,CLICKED_CANDIDATE,NATIVE_PARTY_SETUP_NONE);
+    writeU32(state,DIALOG_WINDOW,0);
+    return state;
+  }
+);
+
+/** Original 0x45D7F4 selection-state reset. */
+export const nativeResetPartySetupSelection=defineNativeFunction(
+  {
+    address:'0x0045D7F4',name:'FUN_0045d7f4',status:'ported',
+    evidence:'docs/native-main/pseudocode/0045d7f4.c'
+  },
+  (state:NativePartySetupState):void=>{
+    for(let index=0;index<NATIVE_PARTY_SETUP_VISIBLE_COUNT;index++){
+      writeU32(state,CANDIDATE_STATE_BASE+index*4,0);
+    }
+    for(let index=0;index<NATIVE_PARTY_SETUP_SELECTED_COUNT;index++){
+      writeU8(state,SELECTED_CANDIDATE_BASE+index,NATIVE_PARTY_SETUP_NONE);
+    }
+    writeI32(state,SELECTED_LENGTH,0);
+  }
+);
+
+/**
+ * Original 0x45C119 initialization after the constructor. The native routine
+ * also rebuilds cached candidate surfaces from U_SELECT.E5 and fonts; those
+ * host-side resource mutations are not selection decisions and remain outside
+ * this function.
+ */
+export const nativeInitializePartySetup=defineNativeFunction(
+  {
+    address:'0x0045C119',name:'FUN_0045c119',status:'partial',
+    evidence:'docs/native-main/pseudocode/0045c119.c'
+  },
+  (
+    state:NativePartySetupState,candidates:readonly number[],
+    required:number,limit:number
+  ):NativePartySetupState=>{
+    const count=candidates.length;
+    if(required>NATIVE_PARTY_SETUP_VISIBLE_COUNT){
+      throw new RangeError(`Native party setup requires ${required} candidate flags`);
+    }
+    if(required>NATIVE_PARTY_SETUP_SELECTED_COUNT){
+      throw new RangeError(`Native party setup requires ${required} selected slots`);
+    }
+    state.candidates=[...candidates];
+    writeU8(state,HOVERED_CANDIDATE,0);
+    writeU8(state,CLICKED_CANDIDATE,NATIVE_PARTY_SETUP_NONE);
+    writeU32(state,DIALOG_WINDOW,0);
+    writeU32(state,CANDIDATE_COUNT,count);
+    nativeResetPartySetupSelection(state);
+    for(let index=0;index<NATIVE_PARTY_SETUP_VISIBLE_COUNT;index++){
+      writeU8(
+        state,VISIBLE_CANDIDATE_BASE+index,
+        index<count?index:NATIVE_PARTY_SETUP_NONE
+      );
+    }
+    for(let index=0;index<NATIVE_PARTY_SETUP_SELECTED_COUNT;index++){
+      writeU8(
+        state,SELECTED_CANDIDATE_BASE+index,
+        index<required?index:NATIVE_PARTY_SETUP_NONE
+      );
+    }
+    writeI32(state,LIMIT,Math.min(limit,count));
+    writeU32(state,REQUIRED,required);
+    for(let index=0;index<required;index++){
+      writeU32(state,CANDIDATE_STATE_BASE+index*4,1);
+    }
+    writeI32(state,SELECTED_LENGTH,required);
+    return state;
+  }
+);
+
+/** Wrapper for the registered original 0x45F7B0 getter. */
+export const nativePartySetupClickedCandidate=(state:NativePartySetupState):number=>
+  nativeUiRecordByte09(state);
+
+/** Wrapper for the registered original 0x45F7F0 getter. */
+export const nativePartySetupCandidateState=(
+  state:NativePartySetupState,candidate:number
+):number=>nativeIndexedDword8c(state,requireCandidateSlot(candidate));
+
+/** Wrapper for the registered original 0x45F810 setter. */
+export const nativeSetPartySetupCandidateState=(
+  state:NativePartySetupState,candidate:number,value:number
+):void=>{
+  nativeSetIndexedDword8c(state,requireCandidateSlot(candidate),value);
+};
+
+/** Wrapper for the registered original 0x45F790 getter. */
+export const nativePartySetupSelectedCandidate=(
+  state:NativePartySetupState,slot:number
+):number=>nativeSetIndexedByte28(state,slot);
+
+/** Wrapper for the registered original 0x45F830 external array getter. */
+export const nativePartySetupCandidateIdentity=(
+  state:NativePartySetupState,index:number
+):number=>{
+  if(state.candidates[index]===undefined){
+    throw new RangeError(`Native party-setup candidate pointer ${index} is absent`);
+  }
+  return nativePointerArrayDword(state,index);
+};
+
+/** Wrapper for the registered original 0x45D2BD visible-array lookup. */
+export const nativePartySetupVisiblePosition=(
+  state:NativePartySetupState,candidate:number
+):number=>nativeFindIndexedByte(state,candidate);
+
+/** Wrapper for the registered original 0x45D305 selected-slot lookup. */
+export const nativePartySetupSelectedPosition=(
+  state:NativePartySetupState,candidate:number
+):number=>nativeFindLongIndexedByte(state,candidate);
+
+/** Wrapper for 0x45D350 after its original 0x45D2BD index lookup. */
+export const nativePartySetupCandidateX=(
+  state:NativePartySetupState,candidate:number
+):number=>nativeGridColumnCoordinate(
+  nativePartySetupVisiblePosition(state,candidate)
+);
+
+/** Wrapper for 0x45D37A after its original 0x45D2BD index lookup. */
+export const nativePartySetupCandidateY=(
+  state:NativePartySetupState,candidate:number
+):number=>nativeGridRowCoordinate(
+  nativePartySetupVisiblePosition(state,candidate)
+);
+
+/** Original 0x45C57A candidate-area hit test. */
+export const nativePartySetupCandidateAt=defineNativeFunction(
+  {
+    address:'0x0045C57A',name:'FUN_0045c57a',status:'ported',
+    evidence:'docs/native-main/pseudocode/0045c57a.c'
+  },
+  (state:NativePartySetupState,x:number,y:number):number=>{
+    const column=Math.trunc(((x-8)>>>0)/0x38);
+    const row=Math.trunc(((y-8)>>>0)/0x48);
+    if(column>=7||row>=4)return NATIVE_PARTY_SETUP_NONE;
+    const visible=column+row*7;
+    if(visible>=readU32(state,CANDIDATE_COUNT))return NATIVE_PARTY_SETUP_NONE;
+    return readU8(state,VISIBLE_CANDIDATE_BASE+visible);
+  }
+);
+
+/** Original 0x45C614 selected-area hit test. */
+export const nativePartySetupSelectedAt=defineNativeFunction(
+  {
+    address:'0x0045C614',name:'FUN_0045c614',status:'ported',
+    evidence:'docs/native-main/pseudocode/0045c614.c'
+  },
+  (state:NativePartySetupState,x:number,y:number):number=>{
+    const column=Math.trunc((x>>>0)/0x32);
+    const row=(y>>>0)>>6;
+    if(column>=8||row>=2)return NATIVE_PARTY_SETUP_NONE;
+    const slot=column+row*8;
+    if(slot>=readU32(state,SELECTED_LENGTH))return NATIVE_PARTY_SETUP_NONE;
+    return readU8(state,SELECTED_CANDIDATE_BASE+slot);
+  }
+);
+
+/** Original 0x45CAE9 hovered-candidate update. */
+export const nativeHoverPartySetupCandidate=defineNativeFunction(
+  {
+    address:'0x0045CAE9',name:'FUN_0045cae9',status:'partial',
+    evidence:'docs/native-main/pseudocode/0045cae9.c'
+  },
+  (
+    state:NativePartySetupState,candidateValue:number,
+    host:NativePartySetupHoverHost
+  ):number=>{
+    const candidate=candidateValue&0xff;
+    const previous=readU8(state,HOVERED_CANDIDATE);
+    if(previous!==NATIVE_PARTY_SETUP_NONE&&previous!==candidate){
+      host.redrawCandidate(previous);
+    }
+    if(candidate===NATIVE_PARTY_SETUP_NONE){
+      writeU8(state,HOVERED_CANDIDATE,NATIVE_PARTY_SETUP_NONE);
+      return candidate;
+    }
+    if(candidate>=readU32(state,REQUIRED)){
+      host.showTooltip(candidate);
+    }
+    if(previous!==candidate){
+      writeU8(state,HOVERED_CANDIDATE,candidate);
+      host.updateDetails();
+    }
+    return candidate;
+  }
+);
+
+/** Original 0x45D7AF hover-tooltip restoration on WM_MOUSELEAVE. */
+export const nativeRestorePartySetupHover=defineNativeFunction(
+  {
+    address:'0x0045D7AF',name:'FUN_0045d7af',status:'partial',
+    evidence:'docs/native-main/pseudocode/0045d7af.c'
+  },
+  (
+    state:NativePartySetupState,host:NativePartySetupHoverHost
+  ):void=>{
+    if(readU8(state,HOVERED_CANDIDATE)!==NATIVE_PARTY_SETUP_NONE){
+      host.restoreTooltip();
+    }
+  }
+);
+
+/**
+ * Original 0x45C0EE confirmation threshold. The native expression compares
+ * the selected dword against the integer division of twice the limit.
+ */
+export const nativePartySetupConfirmationEnabled=(
+  state:NativePartySetupState
+):boolean=>nativeBattleAtOrAboveTwoThirds(state);
+
+/** Wrapper for the registered original 0x45C052 cursor derivation. */
+export const nativeClearPartySetupClickedCandidate=(
+  state:NativePartySetupState
+):void=>nativeDeriveRecordByte09(state);
+
+/**
+ * Original 0x45D85D selection toggle and selected-slot compaction.
+ *
+ * Sound presentation and the cursor-dependent hover/detail refresh are invoked
+ * through the host at the same points as the native side effects.
+ */
+export const nativeTogglePartySetupCandidate=defineNativeFunction(
+  {
+    address:'0x0045D85D',name:'FUN_0045d85d',status:'partial',
+    evidence:'docs/native-main/pseudocode/0045d85d.c'
+  },
+  (
+    state:NativePartySetupState,candidateValue:number,
+    host:NativePartySetupMutationHost
+  ):boolean=>{
+    const candidate=candidateValue&0xff;
+    if(nativePartySetupCandidateState(state,candidate)===0){
+      if(readU32(state,SELECTED_LENGTH)>=readU32(state,LIMIT))return false;
+      const slot=readI32(state,SELECTED_LENGTH);
+      requireSelectedSlot(slot);
+      host.playSelectionSound(0x0f,1);
+      nativeSetPartySetupCandidateState(state,candidate,1);
+      writeU8(state,SELECTED_CANDIDATE_BASE+slot,candidate);
+      host.redrawSelectedSlot(slot);
+      writeI32(state,SELECTED_LENGTH,slot+1);
+    }else{
+      host.playSelectionSound(1,1);
+      nativeSetPartySetupCandidateState(state,candidate,0);
+      let slot=nativePartySetupSelectedPosition(state,candidate);
+      if(slot===NATIVE_PARTY_SETUP_NONE)return false;
+      const selectedLength=readU32(state,SELECTED_LENGTH);
+      for(;slot<selectedLength-1;slot++){
+        writeU8(
+          state,SELECTED_CANDIDATE_BASE+slot,
+          readU8(state,SELECTED_CANDIDATE_BASE+slot+1)
+        );
+        host.redrawSelectedSlot(slot);
+      }
+      writeI32(state,SELECTED_LENGTH,selectedLength-1);
+      writeU8(
+        state,SELECTED_CANDIDATE_BASE+(selectedLength-1),
+        NATIVE_PARTY_SETUP_NONE
+      );
+      host.redrawSelectedSlot(selectedLength-1);
+    }
+    host.updateDerivedView();
+    return true;
+  }
+);
+
+export const NATIVE_PARTY_SETUP_OFFSETS={
+  candidates:0x00,
+  candidateCount:0x04,
+  hovered:0x08,
+  clicked:0x09,
+  visible:0x0a,
+  selected:0x28,
+  dialogWindow:0x88,
+  candidateStates:0x8c,
+  selectedLength:0x108,
+  limit:0x10c,
+  required:0x110
+} as const;

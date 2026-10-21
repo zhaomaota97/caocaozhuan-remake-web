@@ -1,0 +1,129 @@
+import {describe,expect,it} from 'vitest';
+import {
+  NATIVE_PARTY_SETUP_NONE,NATIVE_PARTY_SETUP_OFFSETS,
+  nativeClearPartySetupClickedCandidate,nativeCreatePartySetupState,
+  nativeInitializePartySetup,nativePartySetupCandidateAt,
+  nativePartySetupCandidateIdentity,nativePartySetupCandidateState,
+  nativePartySetupCandidateX,nativePartySetupCandidateY,
+  nativePartySetupClickedCandidate,nativePartySetupConfirmationEnabled,
+  nativePartySetupSelectedAt,nativePartySetupSelectedCandidate,
+  nativePartySetupSelectedPosition,nativePartySetupVisiblePosition,
+  nativeResetPartySetupSelection,nativeSetPartySetupCandidateState,
+  nativeTogglePartySetupCandidate,type NativePartySetupMutationHost
+} from '../../src/native/functions/partySetup';
+
+function mutationHost(calls:string[]):NativePartySetupMutationHost{
+  return {
+    playSelectionSound:(sound,index)=>calls.push(`sound:${sound}:${index}`),
+    redrawSelectedSlot:index=>calls.push(`slot:${index}`),
+    redrawCandidate:index=>calls.push(`candidate:${index}`),
+    updateDerivedView:()=>calls.push('derived')
+  };
+}
+
+describe('native 0x45E6B3 party-setup controller',()=>{
+  it('initializes the exact 0x214-byte visibility and selection layout',()=>{
+    const state=nativeCreatePartySetupState();
+    nativeInitializePartySetup(state,[10,20,30,40,50,60,70,80,90],3,6);
+    expect(state.bytes).toHaveLength(0x214);
+    expect(new DataView(state.bytes.buffer).getUint32(
+      NATIVE_PARTY_SETUP_OFFSETS.candidateCount,true
+    )).toBe(9);
+    expect(state.bytes[NATIVE_PARTY_SETUP_OFFSETS.hovered]).toBe(0);
+    expect(state.bytes[NATIVE_PARTY_SETUP_OFFSETS.clicked]).toBe(0xff);
+    expect([...state.bytes.slice(0x0a,0x0d)]).toEqual([0,1,2]);
+    expect([...state.bytes.slice(0x28,0x2b)]).toEqual([0,1,2]);
+    expect(new DataView(state.bytes.buffer).getUint32(0x108,true)).toBe(3);
+    expect(new DataView(state.bytes.buffer).getUint32(0x10c,true)).toBe(6);
+    expect(new DataView(state.bytes.buffer).getUint32(0x110,true)).toBe(3);
+    expect(nativePartySetupCandidateState(state,0)).toBe(1);
+    expect(nativePartySetupCandidateState(state,2)).toBe(1);
+    expect(nativePartySetupCandidateState(state,3)).toBe(0);
+  });
+
+  it('preserves candidate and selected-slot lookup and geometry',()=>{
+    const state=nativeCreatePartySetupState();
+    nativeInitializePartySetup(state,[4,8,15,16,23,42,64,81],2,5);
+    expect(nativePartySetupVisiblePosition(state,2)).toBe(2);
+    expect(nativePartySetupCandidateX(state,2)).toBe(2*0x38+8);
+    expect(nativePartySetupCandidateY(state,2)).toBe(8);
+    expect(nativePartySetupCandidateX(state,7)).toBe(8);
+    expect(nativePartySetupCandidateY(state,7)).toBe(0x48+8);
+    expect(nativePartySetupVisiblePosition(state,99)).toBe(0xff);
+    expect(nativePartySetupSelectedPosition(state,1)).toBe(1);
+    expect(nativePartySetupSelectedPosition(state,2)).toBe(0xff);
+  });
+
+  it('uses the 7x4 and 8x2 native hit-test rectangles',()=>{
+    const state=nativeCreatePartySetupState();
+    nativeInitializePartySetup(
+      state,Array.from({length:30},(_,index)=>index),8,30
+    );
+    expect(nativePartySetupCandidateAt(state,8,8)).toBe(0);
+    expect(nativePartySetupCandidateAt(state,8+6*0x38,8+3*0x48)).toBe(27);
+    expect(nativePartySetupCandidateAt(state,8+7*0x38,8)).toBe(0xff);
+    expect(nativePartySetupCandidateAt(state,7,8)).toBe(0xff);
+    expect(nativePartySetupSelectedAt(state,0,0)).toBe(0);
+    expect(nativePartySetupSelectedAt(state,7*0x32,0)).toBe(7);
+    expect(nativePartySetupSelectedAt(state,0,0x80)).toBe(0xff);
+  });
+
+  it('toggles, deduplicates and compacts selected slots in native order',()=>{
+    const calls:string[]=[];
+    const host=mutationHost(calls);
+    const state=nativeCreatePartySetupState();
+    nativeInitializePartySetup(state,[0,1,2,3,4,5],1,4);
+    expect(nativeTogglePartySetupCandidate(state,2,host)).toBe(true);
+    expect(nativePartySetupSelectedPosition(state,2)).toBe(1);
+    expect(nativeTogglePartySetupCandidate(state,3,host)).toBe(true);
+    expect(nativePartySetupSelectedPosition(state,3)).toBe(2);
+    expect(nativeTogglePartySetupCandidate(state,2,host)).toBe(true);
+    expect(nativePartySetupSelectedPosition(state,3)).toBe(1);
+    expect(nativePartySetupSelectedCandidate(state,1)).toBe(3);
+    expect(nativePartySetupSelectedCandidate(state,2)).toBe(0xff);
+    expect(nativePartySetupCandidateState(state,2)).toBe(0);
+    expect(calls).toEqual([
+      'sound:15:1','slot:1','derived',
+      'sound:15:1','slot:2','derived',
+      'sound:1:1','slot:1','slot:2','derived'
+    ]);
+  });
+
+  it('enforces the native limit with integer two-thirds confirmation',()=>{
+    const host=mutationHost([]);
+    const state=nativeCreatePartySetupState();
+    nativeInitializePartySetup(state,[0,1,2],0,2);
+    expect(nativeTogglePartySetupCandidate(state,0,host)).toBe(true);
+    expect(nativeTogglePartySetupCandidate(state,1,host)).toBe(true);
+    expect(nativeTogglePartySetupCandidate(state,2,host)).toBe(false);
+    expect(nativePartySetupSelectedCandidate(state,0)).toBe(0);
+    expect(nativePartySetupSelectedCandidate(state,1)).toBe(1);
+
+    nativeResetPartySetupSelection(state);
+    nativeSetPartySetupCandidateState(state,0,1);
+    new DataView(state.bytes.buffer).setUint32(0x108,1,true);
+    new DataView(state.bytes.buffer).setUint32(0x10c,2,true);
+    expect(nativePartySetupConfirmationEnabled(state)).toBe(true);
+    new DataView(state.bytes.buffer).setUint32(0x10c,4,true);
+    expect(nativePartySetupConfirmationEnabled(state)).toBe(false);
+  });
+
+  it('clears only clickable non-required candidates',()=>{
+    const state=nativeCreatePartySetupState();
+    nativeInitializePartySetup(state,[7,8,9],1,3);
+    state.bytes[NATIVE_PARTY_SETUP_OFFSETS.hovered]=0;
+    nativeClearPartySetupClickedCandidate(state);
+    expect(nativePartySetupClickedCandidate(state)).toBe(NATIVE_PARTY_SETUP_NONE);
+    state.bytes[NATIVE_PARTY_SETUP_OFFSETS.hovered]=2;
+    nativeClearPartySetupClickedCandidate(state);
+    expect(nativePartySetupClickedCandidate(state)).toBe(2);
+  });
+
+  it('reads committed identities through the original pointer-array access',()=>{
+    const state=nativeCreatePartySetupState();
+    nativeInitializePartySetup(state,[500,0xffffffff],1,2);
+    expect(nativePartySetupCandidateIdentity(state,0)).toBe(500);
+    expect(nativePartySetupCandidateIdentity(state,1)).toBe(0xffffffff);
+    expect(()=>nativePartySetupCandidateIdentity(state,2)).toThrow(RangeError);
+  });
+});

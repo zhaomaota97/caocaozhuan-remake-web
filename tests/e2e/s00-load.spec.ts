@@ -509,6 +509,15 @@ test('R_28 applies the native party setup command',async({page})=>{
       unsupported:port.session.lastUnsupported,
       setup:port.session.partySetup,
       visible:port.session.nativePartySetupVisible,
+      nativeSetup:port.session.partySetupState
+        ?{
+          candidates:[...port.session.partySetupState.candidates],
+          count:new DataView(port.session.partySetupState.bytes.buffer).getUint32(4,true),
+          required:new DataView(port.session.partySetupState.bytes.buffer).getUint32(0x110,true),
+          selected:new DataView(port.session.partySetupState.bytes.buffer).getUint32(0x108,true),
+          limit:new DataView(port.session.partySetupState.bytes.buffer).getInt32(0x10c,true)
+        }
+        :undefined,
       panelHidden:document.querySelector<HTMLElement>('#party-setup')?.hidden
     };
   });
@@ -518,6 +527,9 @@ test('R_28 applies the native party setup command',async({page})=>{
     excluded:[0xffff,0xffff,0xffff,0xffff,0xffff]
   });
   expect(state.visible).toBe(true);
+  expect(state.nativeSetup).toEqual({
+    candidates:[0],count:1,required:1,selected:1,limit:1
+  });
   expect(state.panelHidden).toBe(false);
   await expect(page.locator('#party-setup')).toBeVisible();
   expect(await page.locator('#party-setup').boundingBox()).toMatchObject({
@@ -525,8 +537,24 @@ test('R_28 applies the native party setup command',async({page})=>{
   });
   expect(await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativePartySetupBounds()
-  )).toMatchObject({width:816,height:615,limit:15});
-  await page.screenshot({path:'test-results/s00-party-setup.png'});
+  )).toMatchObject({width:816,height:615,limit:1});
+  const metrics=await page.evaluate(
+    ()=>(window as any).nativePort.renderer.nativeViewMetrics()
+  );
+  const canvasPoint=(x:number,y:number)=>({
+    x:metrics.rect.left+x*metrics.rect.width/metrics.width,
+    y:metrics.rect.top+y*metrics.rect.height/metrics.height
+  });
+  const selectedCell=canvasPoint(72+9+8+25,12+23+413+20);
+  await page.mouse.click(selectedCell.x,selectedCell.y);
+  await expect.poll(
+    ()=>page.evaluate(()=>new DataView(
+      (window as any).nativePort.session.partySetupState.bytes.buffer
+    ).getUint32(0x108,true))
+  ).toBe(0);
+  const cancel=canvasPoint(72+9+674+57,12+23+538+13);
+  await page.mouse.click(cancel.x,cancel.y);
+  await expect(page.locator('#party-setup')).toBeHidden();
   expect(errors).toEqual([]);
 });
 

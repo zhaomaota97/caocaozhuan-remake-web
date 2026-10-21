@@ -558,7 +558,7 @@ export const nativeSceneGlobalPointer=defineNativeFunction(
 export const nativeBattleAtOrAboveTwoThirds=defineNativeFunction(
   {address:'0x0045C0EE',name:'FUN_0045c0ee',evidence:'docs/native-main/pseudocode/0045c0ee.c'},
   (record:NativeIndexedRecord):boolean=>{
-    const threshold=((nativeReadI32(record,0x10c)<<1)>>>0)/3;
+    const threshold=Math.trunc(((nativeReadI32(record,0x10c)<<1)>>>0)/3);
     return nativeReadU32(record,0x108)>=threshold;
   }
 );
@@ -568,7 +568,12 @@ export const nativeGridCellOffset=defineNativeFunction(
 );
 export const nativePointerArrayDword=defineNativeFunction(
   {address:'0x0045F830',name:'FUN_0045f830',evidence:'docs/native-main/pseudocode/0045f830.c'},
-  (record:NativeIndexedRecord,index:number):number=>{
+  (record:NativeIndexedRecord&{candidates?:readonly number[]},index:number):number=>{
+    if(record.candidates){
+      const value=record.candidates[index|0];
+      if(value===undefined)throw new RangeError('Missing native pointer-array entry');
+      return value>>>0;
+    }
     const base=nativeReadU32(record,0);
     return nativeReadU32(record,base-recordBase(record)+(index|0)*4);
   }

@@ -72,8 +72,19 @@ import {
   nativeEexScenarioConfigCommand,type NativeConfigState
 } from '../native/script/scenarioConfigCommand';
 import {
-  nativeEexPartySelectionCommand,type NativePartyRecord,type NativePartySelection
+  nativeEexPartySelectionCommand,nativePartyAvailable,nativePartyIdentity,
+  nativeSelectParty,type NativePartyRecord,type NativePartySelection
 } from '../native/script/partySelectionCommand';
+import {
+  nativeClearPartySetupClickedCandidate,nativeCreatePartySetupState,
+  nativeHoverPartySetupCandidate,
+  nativeInitializePartySetup,nativePartySetupCandidateAt,
+  nativePartySetupCandidateIdentity,nativePartySetupClickedCandidate,
+  nativePartySetupConfirmationEnabled,nativePartySetupSelectedAt,
+  nativePartySetupSelectedCandidate,nativeResetPartySetupSelection,
+  nativeTogglePartySetupCandidate,type NativePartySetupHoverHost,
+  type NativePartySetupMutationHost,type NativePartySetupState
+} from '../native/functions/partySetup';
 import type {NativePartySetupCommand} from '../native/script/eexRemainingHandlers';
 import {
   nativeSelectBattleCleanupActors,type NativeBattleActorIdentity
@@ -186,6 +197,7 @@ export class S00Session {
   private nativeConfigByte12=0;
   private nativePartyLimit=1;
   partySetup?:NativePartySetupCommand;
+  partySetupState?:NativePartySetupState;
   nativePartySetupVisible=false;
   partySelection?:NativePartySelection;
   menuCursor?:{x:number;y:number};
@@ -228,6 +240,98 @@ export class S00Session {
   }
 
   get inTransition(){return this.busy;}
+
+  private nativePartySetupHost():NativePartySetupMutationHost&NativePartySetupHoverHost{
+    return {
+      playSelectionSound:()=>{},
+      redrawSelectedSlot:()=>{},
+      redrawCandidate:()=>{},
+      updateDerivedView:()=>this.onChange(),
+      updateDetails:()=>this.onChange(),
+      showTooltip:()=>{},
+      restoreTooltip:()=>{}
+    };
+  }
+
+  private nativePartySetupRecords():Array<NativePartyRecord|undefined>{
+    const records=new Array<NativePartyRecord|undefined>(512);
+    for(let index=0;index<512;index++){
+      const address=NATIVE_CHARACTER_BASE+index*NATIVE_CHARACTER_SIZE;
+      const identity=nativePartyIdentity(this.state.memory.readU16(address));
+      records[identity]={
+        identity,
+        available:nativePartyAvailable({
+          byte2a:this.state.memory.readU8(address+0x2a)
+        })
+      };
+    }
+    return records;
+  }
+
+  clickPartySetupCandidateAt(x:number,y:number):boolean{
+    const state=this.partySetupState;
+    if(!state)return false;
+    const candidate=nativePartySetupCandidateAt(state,x,y);
+    const host=this.nativePartySetupHost();
+    nativeHoverPartySetupCandidate(state,candidate,host);
+    nativeClearPartySetupClickedCandidate(state);
+    const clicked=nativePartySetupClickedCandidate(state);
+    if(clicked===0xff)return false;
+    const changed=nativeTogglePartySetupCandidate(state,clicked,host);
+    this.onChange();
+    return changed;
+  }
+
+  clickPartySetupSelectedAt(x:number,y:number):boolean{
+    const state=this.partySetupState;
+    if(!state)return false;
+    const candidate=nativePartySetupSelectedAt(state,x,y);
+    if(candidate===0xff)return false;
+    const changed=nativeTogglePartySetupCandidate(
+      state,candidate,this.nativePartySetupHost()
+    );
+    this.onChange();
+    return changed;
+  }
+
+  partySetupCanConfirm():boolean{
+    return Boolean(
+      this.partySetupState
+      &&this.partySetupState.bytes[0x108]!==0
+      &&nativePartySetupConfirmationEnabled(this.partySetupState)
+    );
+  }
+
+  confirmPartySetup():readonly number[]{
+    const state=this.partySetupState;
+    if(!state||!this.partySetupCanConfirm())return [];
+    const selected:number[]=[];
+    for(let slot=0;slot<15;slot++){
+      const candidate=nativePartySetupSelectedCandidate(state,slot);
+      if(candidate===0xff)continue;
+      selected.push(nativePartySetupCandidateIdentity(state,candidate));
+    }
+    this.partySelection={
+      status:selected.length!==0,
+      limit:new DataView(state.bytes.buffer).getInt32(0x10c,true),
+      required:new DataView(state.bytes.buffer).getUint32(0x110,true),
+      candidates:[...state.candidates],
+      selected,
+      requiredChoice:true
+    };
+    this.nativePartySetupVisible=false;
+    this.partySetupState=undefined;
+    this.onChange();
+    return selected;
+  }
+
+  cancelPartySetup():void{
+    if(!this.partySetupState)return;
+    nativeResetPartySetupSelection(this.partySetupState);
+    this.nativePartySetupVisible=false;
+    this.partySetupState=undefined;
+    this.onChange();
+  }
 
   async clickTile(x:number,y:number){
     if(this.busy)return;
@@ -2048,7 +2152,18 @@ export class S00Session {
       applyPartySetupCommand:(command)=>{
         this.partySetup={...command,forced:[...command.forced],excluded:[...command.excluded]};
         this.nativePartyLimit=command.limit;
-        this.nativePartySetupVisible=command.mode!==0;
+        const selection=nativeSelectParty(
+          command.forced,command.excluded,command.limit,
+          this.nativePartySetupRecords(),()=>[]
+        );
+        this.partySelection=selection;
+        this.partySetupState=selection.requiredChoice
+          ?nativeInitializePartySetup(
+            nativeCreatePartySetupState(),
+            selection.candidates,selection.required,selection.limit
+          )
+          :undefined;
+        this.nativePartySetupVisible=command.mode!==0&&selection.requiredChoice;
         this.onChange();
         return true;
       },

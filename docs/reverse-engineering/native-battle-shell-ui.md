@@ -100,10 +100,20 @@ legend interactions remain separate UI-controller work.
 - Story dialogue is now rendered into the battle canvas at the recovered
   `(0,360,640,80)` overlay mapping; HTML remains only as the transparent input
   and choice-hit surface.
-- Party setup now uses dialog resource `236`, native client/window geometry and
-  character records for its roster and forced slots. The interactive selection
-  controller behind `0x45C119..0x45E87D` is not yet ported, so selecting units
-  from this surface remains an explicit boundary.
+- Party setup uses dialog resource `236`, its `798x568` client and `816x615`
+  window geometry, and the native `0x214`-byte controller object. The
+  `0x45C119` initialization, `0x45D2BD/0x45D305` index lookup,
+  `0x45D350/0x45D37A` cell placement, `0x45C57A/0x45C614` hit tests,
+  `0x45C052/0x45CAE9` hover/click state, `0x45D85D` add/remove compaction,
+  and the integer `0x45C0EE` confirmation threshold are shared by session and
+  Canvas input. The native selected identities are read through
+  `0x45F790/0x45F830`.
+- Party-setup rendering still uses host font rasterization and a recovered
+  portrait approximation instead of replaying every `U_SELECT.E5` surface-cache
+  blit in `0x45BE6D/0x45C119`; the hover tooltip at `+0x104` and exact GDI
+  control skin are not yet claimed as pixel parity. Collected identities are
+  not yet written through the `0x4B5E08 -> 0x48B350` boundary into the
+  scenario roster.
 - Save confirmation still uses HTML presentation. Its extracted dialog
   resource and native call path are recorded, but it is not claimed as
   pixel-parity.

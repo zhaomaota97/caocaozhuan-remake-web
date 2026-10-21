@@ -220,11 +220,52 @@ unitInfoClose.textContent='关闭';
 unitInfoDialog.append(unitInfoHeading,unitInfoBody,unitInfoClose);
 document.body.append(unitInfoDialog);
 
+const nativePartyRoster=(candidates:readonly number[])=>{
+  const commonOffset=0x004b0770-state.memory.base;
+  const common={bytes:state.memory.bytes.subarray(commonOffset,commonOffset+0x2a8)};
+  const actors=Array.from({length:0x73},(_,slot)=>{
+    const address=0x004b2c50+slot*0x24;
+    const affiliation=state.memory.readU8(address+5);
+    return {
+      slot,unitId:state.memory.readU16(address),
+      statusClass:state.memory.readU8(address+0x0c),
+      affiliation:affiliation<4?affiliation:0
+    };
+  });
+  return candidates.map(identity=>{
+    const address=0x004a1b68+identity*0x48;
+    const offset=address-state.memory.base;
+    const character={bytes:state.memory.bytes.subarray(offset,offset+0x48)};
+    const unit=state.units.find(candidate=>candidate.unitId===identity);
+    const snapshot=nativeUnitInfoSnapshot(
+      character,common,actors,state.memory.readU8(0x004ac63c)===3
+    );
+    return {
+      unitId:identity,
+      name:snapshot.name||unit?.name||`unit ${identity}`,
+      className:snapshot.className,
+      level:state.memory.readU8(address+0x2c),
+      experience:state.memory.readU8(address+0x2d),
+      portraitIndex:snapshot.portraitIndex,
+      hp:unit?.hp??state.memory.readU32(address+0x1c),
+      maxHp:unit?.maxHp??state.memory.readU32(address+0x1c),
+      mp:unit?.mp??state.memory.readU8(address+0x20),
+      maxMp:unit?.maxMp??state.memory.readU8(address+0x20),
+      attack:unit?.attack??state.memory.readU8(address+0x15),
+      spirit:unit?.spirit??state.memory.readU8(address+0x16),
+      defense:unit?.defense??state.memory.readU8(address+0x17),
+      agility:unit?.agility??state.memory.readU8(address+0x18),
+      luck:unit?.luck??state.memory.readU8(address+0x19)
+    };
+  });
+};
+
 const updatePartySetup=()=>{
   const setup=session?.partySetup;
-  const visible=Boolean(session?.nativePartySetupVisible&&setup);
+  const setupState=session?.partySetupState;
+  const visible=Boolean(session?.nativePartySetupVisible&&setup&&setupState);
   partySetupPanel.hidden=!visible;
-  if(!visible||!setup){
+  if(!visible||!setup||!setupState){
     renderer.hideNativePartySetup();
     return;
   }
@@ -262,10 +303,15 @@ const updatePartySetup=()=>{
     };
   }).filter((row):row is NonNullable<typeof row>=>Boolean(row));
   renderer.showNativePartySetup({
+    state:setupState,
+    limit:new DataView(setupState.bytes.buffer).getInt32(0x10c,true),
     forced:[...setup.forced],
     excluded:[...setup.excluded],
-    limit:setup.limit,
-    roster
+    roster:nativePartyRoster(setupState.candidates),
+    onCandidate:(x,y)=>session?.clickPartySetupCandidateAt(x,y),
+    onSelected:(x,y)=>session?.clickPartySetupSelectedAt(x,y),
+    onConfirm:()=>session?.confirmPartySetup(),
+    onCancel:()=>session?.cancelPartySetup()
   });
 };
 
