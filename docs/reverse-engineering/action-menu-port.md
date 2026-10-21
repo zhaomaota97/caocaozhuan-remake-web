@@ -36,6 +36,8 @@ rectangles only.
 - Strategy is enabled when the native class/level table yields a supported
   effect. The first-level class-0 list currently resolves and executes effect
   `10` through `0x425627 -> 0x42313E -> 0x43BFAA -> 0x4214BF -> 0x4224A8`.
-- The other twelve effect controllers remain explicit boundaries.
+- At class level 6, effect `39` executes through
+  `0x425627 -> 0x42378D -> 0x4214BF -> 0x4224A8` on a native same-side slot.
+- The other eleven effect controllers remain explicit boundaries.
 - Painting and hover color selection behind `0x45BD05` remain browser host
   work.

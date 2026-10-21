@@ -630,6 +630,54 @@ test('the first native strategy executes effect 10 through the controller chain'
   expect(errors).toEqual([]);
 });
 
+test('effect 39 executes the native multi-target controller on an allied slot',async({page})=>{
+  test.setTimeout(60_000);
+  const errors:string[]=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.goto('/');
+  await expect.poll(async()=>{
+    const complete=await page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete));
+    const next=page.locator('#dialogue-next');
+    if(!complete&&await next.isVisible())await next.click();
+    return complete;
+  },{timeout:30_000}).toBe(true);
+  const ownerPoint=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const owner=port.state.units.find((unit:any)=>unit.slot===0);
+    port.session.currentSide='player';
+    port.session.rng.state=0;
+    owner.nativeLevel=6;
+    port.state.memory.writeU8(0x004a1b68+owner.unitId*0x48+0x2c,6);
+    owner.acted=false;
+    owner.hidden=false;
+    await port.renderer.focusCell(owner.x,owner.y);
+    return port.renderer.tileClientPoint(owner.x,owner.y);
+  });
+  await page.mouse.click(ownerPoint.x,ownerPoint.y);
+  await expect(page.locator('#action-menu')).toBeVisible();
+  await page.locator('#action-menu button[data-command="1288"]').click();
+  await expect(page.locator('#strategy-menu')).toBeVisible();
+  await expect(page.locator('#strategy-list button[data-effect-id="39"]')).toBeEnabled();
+  await page.locator('#strategy-list button[data-effect-id="39"]').click();
+  const targetPoint=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const target=port.state.units.find((unit:any)=>unit.slot===15);
+    await port.renderer.focusCell(target.x,target.y);
+    return port.renderer.tileClientPoint(target.x,target.y);
+  });
+  await page.mouse.click(targetPoint.x,targetPoint.y);
+  await expect.poll(()=>page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const owner=port.state.units.find((unit:any)=>unit.slot===0);
+    const target=port.state.units.find((unit:any)=>unit.slot===15);
+    return {
+      ownerMp:owner.mp,targetHp:target.hp,ownerActed:owner.acted,
+      memoryOwnerMp:port.state.memory.readU32(0x004b2c50+0x14)
+    };
+  })).toEqual({ownerMp:24,targetHp:130,ownerActed:true,memoryOwnerMp:24});
+  expect(errors).toEqual([]);
+});
+
 test('native environment settings write common flags and speeds',async({page})=>{
   test.setTimeout(60_000);
   await page.goto('/');

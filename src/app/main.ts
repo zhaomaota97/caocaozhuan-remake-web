@@ -324,7 +324,7 @@ const refreshActionMenu=()=>{
   actionMenu.style.top=`${Math.min(window.innerHeight-156,Math.max(4,point.y-24))}px`;
   writeNativeActionDword(0x34,current.canAttackSelected()?1:0);
   writeNativeActionDword(
-    0x38,current.availableStrategies().some(row=>row.effectId===10)?1:0
+    0x38,current.availableStrategies().some(row=>[10,39].includes(row.effectId))?1:0
   );
   writeNativeActionDword(0x3c,current.availableManualItems().length?1:0);
   nativeUpdateActionMenuControls(nativeActionFrame,0,{
@@ -356,7 +356,7 @@ const refreshStrategyMenu=()=>{
     const button=document.createElement('button');
     button.type='button';
     button.dataset.effectId=String(strategy.effectId);
-    button.disabled=strategy.effectId!==10;
+    button.disabled=![10,39].includes(strategy.effectId);
     button.textContent=`${strategy.name}  ${strategy.cost}`;
     return button;
   }));

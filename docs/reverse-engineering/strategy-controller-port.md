@@ -114,6 +114,11 @@ The first playable strategy chain is now wired:
 The browser regression `S_00` fixture verifies owner MP `30 -> 24`, target HP
 `90 -> 70`, and identical values in actor memory.
 
+At class-0 level 6, effect `39` now executes through `0x42378D`. Its target
+relation uses the native `0x406710` slot test (`battle slot +4 < 0x23`), so the
+primary and auxiliary slots are both same-side. The browser fixture verifies
+owner MP `30 -> 24`, unchanged ally HP, and the acted state.
+
 ## Explicit remaining boundaries
 
 - `0x435D06` uses the recovered `DAT_0048DF68` ordered offset table. Modes
