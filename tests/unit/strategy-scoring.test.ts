@@ -106,9 +106,13 @@ describe('native strategy scoring leaves',()=>{
     const draws=[50,4];
     let drawIndex=0;
     vi.spyOn(rng,'bounded').mockImplementation(()=>draws[drawIndex++]??0);
+    const characterRecord={bytes:new Uint8Array(0x48)};
+    characterRecord.bytes[0x17]=100;characterRecord.bytes[0x19]=100;
+    const battleRecord={bytes:new Uint8Array(0x24)};
+    battleRecord.bytes[0x1a]=3;battleRecord.bytes[7]=3;
     const base={
       effectId:0x26,targetSlot:1,noRandom:0,targetHp:50,targetMp:10,
-      targetPower:100,procThreshold:100,effectRelation:0,
+      battleRecord,characterRecord,slots:[],items:[],effectRelation:0,
       maximumHp:(argument:number)=>argument===0?200:300,
       maximumMp:()=>20,rng
     };

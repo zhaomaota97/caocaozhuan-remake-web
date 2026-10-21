@@ -153,8 +153,10 @@ export interface NativeReverseEffectValueInput {
   noRandom:number;
   targetHp:number;
   targetMp:number;
-  targetPower:number;
-  procThreshold:number;
+  battleRecord:NativeLeafRecord;
+  characterRecord:NativeLeafRecord;
+  slots:readonly NativeAttributeSlot[];
+  items:readonly NativeItemAttribute[];
   effectRelation:number;
   maximumHp:(argument:number)=>number;
   maximumMp:(argument:number)=>number;
@@ -175,19 +177,25 @@ export const nativeReverseEffectValue=defineNativeFunction(
   },
   (input:NativeReverseEffectValueInput):number=>{
     const effect=input.effectId&255;
+    const powerInput={
+      battleRecord:input.battleRecord,characterRecord:input.characterRecord,
+      slots:input.slots,items:input.items
+    };
     let value=0;
     if(effect===0x26||effect===0x42){
       value=input.maximumHp(effect-0x26)-(input.targetHp|0);
     }else if(effect===0x27||effect===0x29){
-      const power=input.targetPower>>>0;
+      const power=nativeTargetPower(powerInput)>>>0;
+      const procThreshold=nativeTargetProcThreshold(powerInput);
       value=Math.floor(power/10)+0x28;
-      if((input.noRandom|0)===0&&nativeRandomBounded(input.rng,200)<input.procThreshold){
+      if((input.noRandom|0)===0&&nativeRandomBounded(input.rng,200)<procThreshold){
         value=Math.floor(power/10)+0x2d+nativeRandomBounded(input.rng,6);
       }
     }else if(effect===0x28||effect===0x2a||effect===0x2b||effect===0x43){
-      const power=input.targetPower>>>0;
+      const power=nativeTargetPower(powerInput)>>>0;
+      const procThreshold=nativeTargetProcThreshold(powerInput);
       value=(power>>1)+0x46;
-      if((input.noRandom|0)===0&&nativeRandomBounded(input.rng,200)<input.procThreshold){
+      if((input.noRandom|0)===0&&nativeRandomBounded(input.rng,200)<procThreshold){
         value=(power>>1)+0x4b+nativeRandomBounded(input.rng,6);
       }
     }else if(effect===0x2c||effect===0x2d){
