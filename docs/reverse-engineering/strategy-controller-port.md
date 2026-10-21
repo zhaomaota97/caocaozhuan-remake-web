@@ -52,6 +52,8 @@
   validation and the complete selection cleanup/error order.
 - `0x43C548` preserves reverse-value effect groups, 200/6 RNG bonuses and
   HP/MP cap corrections.
+- `0x407188`/`0x4071EA` preserve equipment attributes 2/4; `0x43F5E3` and
+  `0x43F67F` preserve target strength and proc-threshold state modifiers.
 - `0x40681A` and `0x4072BD` preserve the shared equipment classification and
   attribute-8 score leaves consumed by strategy scoring.
 - `0x420EFB` and `0x42128B` preserve relation, level, target-HP, active-unit,

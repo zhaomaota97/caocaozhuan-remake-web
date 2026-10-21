@@ -2,9 +2,18 @@ import {defineNativeFunction} from '../registry';
 import {nativeEffectFamilyMask} from './miscNativeFunctions';
 import {nativeUnsignedFloorSubtract} from './recordLeaves';
 import {
-  nativeEquipmentClassAttribute,type NativeEquipmentClassRecord
+  nativeActorStatModifier,nativeEquipmentAttribute2Value,
+  nativeEquipmentAttribute4Value,nativeEquipmentClassAttribute,
+  type NativeAttributeSlot,type NativeEquipmentClassRecord,type NativeItemAttribute
 } from './attributes';
 import {NativeGameRng,nativeRandomBounded} from './rng';
+import type {NativeLeafRecord} from './recordLeaves';
+
+function readByte(record:NativeLeafRecord,offset:number):number{
+  const value=record.bytes[offset];
+  if(value===undefined)throw new RangeError(`Native scoring byte +0x${offset.toString(16)} is missing`);
+  return value;
+}
 
 export interface NativeEffectPrimaryScoreInput {
   available:number;
@@ -197,4 +206,47 @@ export const nativeReverseEffectValue=defineNativeFunction(
     }
     return value>>>0;
   }
+);
+
+export interface NativeTargetPowerInput {
+  battleRecord:NativeLeafRecord;
+  characterRecord:NativeLeafRecord;
+  slots:readonly NativeAttributeSlot[];
+  items:readonly NativeItemAttribute[];
+}
+
+/** Original 0x43F5E3 target strength before reverse-value selection. */
+export const nativeTargetPower=defineNativeFunction(
+  {
+    address:'0x0043F5E3',
+    name:'FUN_0043f5e3',
+    evidence:'docs/native-main/pseudocode/0043f5e3.c'
+  },
+  (input:NativeTargetPowerInput):number=>Math.min(
+    400,
+    nativeActorStatModifier(
+      nativeEquipmentAttribute2Value(
+        input.characterRecord,input.slots,input.items
+      ),
+      readByte(input.battleRecord,0x1a)
+    )
+  )
+);
+
+/** Original 0x43F67F target proc threshold. */
+export const nativeTargetProcThreshold=defineNativeFunction(
+  {
+    address:'0x0043F67F',
+    name:'FUN_0043f67f',
+    evidence:'docs/native-main/pseudocode/0043f67f.c'
+  },
+  (input:NativeTargetPowerInput):number=>Math.min(
+    400,
+    nativeActorStatModifier(
+      nativeEquipmentAttribute4Value(
+        input.characterRecord,input.slots,input.items
+      ),
+      readByte(input.battleRecord,7)
+    )
+  )
 );

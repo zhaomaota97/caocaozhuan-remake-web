@@ -1,5 +1,7 @@
 import {defineNativeFunction} from '../registry';
 import {nativeCharacterByte11} from './recordFields';
+import {nativeClampAdd} from '../script/scenarioConfigCommand';
+import type {NativeLeafRecord} from './recordLeaves';
 
 /** Original 0x43F54C. */
 export const nativeActorStatModifier=defineNativeFunction(
@@ -80,6 +82,48 @@ export const nativeEquipmentAttributeSlotScore=defineNativeFunction(
   (slots:readonly NativeAttributeSlot[],items:readonly NativeItemAttribute[]):number=>
     Math.max(10,nativeEquipmentAttributeTotal(slots,items,8))
 );
+
+/** Original 0x407188 character byte +0x17 plus equipment attribute 2, cap 400. */
+export const nativeEquipmentAttribute2Value=defineNativeFunction(
+  {
+    address:'0x00407188',
+    name:'FUN_00407188',
+    evidence:'docs/native-main/pseudocode/00407188.c'
+  },
+  (
+    character:NativeLeafRecord,
+    slots:readonly NativeAttributeSlot[],
+    items:readonly NativeItemAttribute[]
+  ):number=>nativeClampAdd(
+    readCharacterByte(character,0x17),
+    nativeEquipmentAttributeTotal(slots,items,2)&255,
+    400
+  )
+);
+
+/** Original 0x4071EA character byte +0x19 plus equipment attribute 4, cap 300. */
+export const nativeEquipmentAttribute4Value=defineNativeFunction(
+  {
+    address:'0x004071EA',
+    name:'FUN_004071ea',
+    evidence:'docs/native-main/pseudocode/004071ea.c'
+  },
+  (
+    character:NativeLeafRecord,
+    slots:readonly NativeAttributeSlot[],
+    items:readonly NativeItemAttribute[]
+  ):number=>nativeClampAdd(
+    readCharacterByte(character,0x19),
+    nativeEquipmentAttributeTotal(slots,items,4)&255,
+    300
+  )
+);
+
+function readCharacterByte(character:NativeLeafRecord,offset:number):number{
+  const value=character.bytes[offset];
+  if(value===undefined)throw new RangeError(`Native character byte +0x${offset.toString(16)} is missing`);
+  return value;
+}
 
 export function nativeBattleAttributes(baseStats:number[],states:number[],slots:NativeAttributeSlot[],items:NativeItemAttribute[]){
   const values=baseStats.map((base,index)=>nativeBattleStat(Math.min(index<3?400:300,base+nativeEquipmentAttributeTotal(slots,items,index)),states[index]));

@@ -1,12 +1,15 @@
 import {describe,expect,it,vi} from 'vitest';
 import {
+  nativeEquipmentAttribute2Value,nativeEquipmentAttribute4Value,
   nativeEquipmentAttributeSlotScore,nativeEquipmentClassAttribute,
   type NativeItemAttribute
 } from '../../src/native/functions/attributes';
 import {
   nativeEffectAmbushScore,nativeEffectPrimaryScore,nativeEffectSupportScore
 } from '../../src/native/functions/strategyScoring';
-import {nativeReverseEffectValue} from '../../src/native/functions/strategyScoring';
+import {
+  nativeReverseEffectValue,nativeTargetPower,nativeTargetProcThreshold
+} from '../../src/native/functions/strategyScoring';
 import {NativeGameRng} from '../../src/native/functions/rng';
 
 function classRecords(){
@@ -119,5 +122,24 @@ describe('native strategy scoring leaves',()=>{
       .toBe(120);
     expect(nativeReverseEffectValue({...base,effectId:0x2c,targetHp:100,
       targetMp:18,effectRelation:5})).toBe(2);
+  });
+
+  it('preserves 0x43F5E3/0x43F67F target strength and proc thresholds',()=>{
+    const character={bytes:new Uint8Array(0x48)};
+    character.bytes[0x17]=100;character.bytes[0x19]=100;
+    const items:NativeItemAttribute[]=[
+      {id:0,categoryByte:10,baseValue:50,growthValue:0,equipmentEffectCategory:255,secondaryValue:0},
+      {id:1,categoryByte:28,baseValue:50,growthValue:0,equipmentEffectCategory:255,secondaryValue:0}
+    ];
+    const slots=[{slot:0,itemId:0,byte1:0},{slot:1,itemId:1,byte1:0}];
+    expect(nativeEquipmentAttribute2Value(character,slots,items)).toBe(150);
+    expect(nativeEquipmentAttribute4Value(character,slots,items)).toBe(150);
+    const battleRecord={bytes:new Uint8Array(0x24)};
+    battleRecord.bytes[0x1a]=2;
+    battleRecord.bytes[7]=4;
+    expect(nativeTargetPower({battleRecord,characterRecord:character,slots,items}))
+      .toBe(105);
+    expect(nativeTargetProcThreshold({battleRecord,characterRecord:character,slots,items}))
+      .toBe(180);
   });
 });
