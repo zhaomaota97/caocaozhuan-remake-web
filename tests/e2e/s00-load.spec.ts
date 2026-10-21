@@ -1607,9 +1607,14 @@ test('native environment settings write common flags and speeds',async({page})=>
   await clickCanvas(347,219);
   await clickCanvas(567,352);
   await clickCanvas(567,406);
+  await clickCanvas(492,451);
+  await clickCanvas(492,519);
   expect(await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeSettingsState()
-  )).toMatchObject({sound:false,music:true,movementSpeed:2,messageSpeed:0});
+  )).toMatchObject({
+    sound:false,music:true,movementSpeed:2,messageSpeed:0,
+    dialoguePattern:3
+  });
   await clickCanvas(411,495);
   await expect(page.locator('#settings-dialog')).toBeHidden();
   expect(await page.evaluate(
@@ -1619,11 +1624,12 @@ test('native environment settings write common flags and speeds',async({page})=>
     const port=(window as any).nativePort;
     return {
       settings:port.session.nativeSettings(),
-      word:port.state.memory.readU16(0x004b0770)
+      word:port.state.memory.readU16(0x004b0770),
+      dialoguePattern:port.session.nativeEnvironmentSettings().dialoguePattern
     };
   })).toEqual({
     settings:{sound:false,music:true,movementSpeed:2,messageSpeed:0},
-    word:0xe800
+    word:0xe800,dialoguePattern:3
   });
 });
 

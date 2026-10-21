@@ -179,8 +179,10 @@ the discovery count from the catalog fixture instead of the previous
   toggle the original controls, confirm writes the flags and speed bytes
   through `applyNativeSettings`, and cancel leaves the record unchanged. The
   previous visible HTML form is no longer part of the normal presentation
-  path. The `1488` dialogue-pattern child control remains an explicit
-  unsupported boundary until its source list is wired.
+  path. Dialog-pattern control `1488` is a five-item ComboBox populated by
+  `0x41C3B0 -> 0x40AF14` with `花色１..４/无`; selection persists to the
+  native `0x492E20` byte. Its `0x40AF77` resource reload is represented by the
+  native byte write in the browser port.
 - Story dialogue is now rendered into the battle canvas at the recovered
   `(0,360,640,80)` overlay mapping; HTML remains only as the transparent input
   and choice-hit surface.

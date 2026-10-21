@@ -76,6 +76,9 @@ import {
   NATIVE_TREASURE_COLUMNS,NATIVE_TREASURE_VISIBLE_ENTRIES,
   nativeTreasureGridPage,type NativeTreasureEntry
 } from '../native/functions/treasureCatalog';
+import {
+  NATIVE_DIALOGUE_PATTERN_LABELS,nativeDialoguePatternLabel
+} from '../native/functions/settingsDialog';
 import {selectPortraitPalette} from './portraitPalette';
 import battleToolbar from '../../data/mappings/battle-toolbar.json';
 import nativeUiTemplates from '../../data/mappings/native-ui-templates.json';
@@ -260,9 +263,12 @@ interface NativeSettingsView {
   autoMaximize:boolean;
   autoMinimap:boolean;
   keepDialogueOpen:boolean;
+  dialoguePattern:number;
+  dialogueDropdownOpen?:boolean;
   onConfirm(settings:{
     sound:boolean;music:boolean;movementSpeed:number;messageSpeed:number;
     autoMaximize:boolean;autoMinimap:boolean;keepDialogueOpen:boolean;
+    dialoguePattern:number;
   }):void;
   onCancel():void;
 }
@@ -794,7 +800,7 @@ export class BattleCanvas {
   }
 
   showNativeSettings(view:NativeSettingsView){
-    this.settingsView=view;
+    this.settingsView={...view,dialogueDropdownOpen:false};
     this.draw();
   }
 
@@ -814,11 +820,11 @@ export class BattleCanvas {
     if(!this.settingsView)return undefined;
     const {
       sound,music,movementSpeed,messageSpeed,
-      autoMaximize,autoMinimap,keepDialogueOpen
+      autoMaximize,autoMinimap,keepDialogueOpen,dialoguePattern
     }=this.settingsView;
     return {
       sound,music,movementSpeed,messageSpeed,
-      autoMaximize,autoMinimap,keepDialogueOpen
+      autoMaximize,autoMinimap,keepDialogueOpen,dialoguePattern
     };
   }
 
@@ -2897,6 +2903,48 @@ export class BattleCanvas {
         }
       }
     }
+    const patternRect=controls.get(1488)?.nativeRectPixels;
+    const patternLabels=NATIVE_DIALOGUE_PATTERN_LABELS;
+    if(patternRect){
+      const [x,y,width,height]=patternRect;
+      c.fillStyle='#ffffff';
+      c.fillRect(borderX+x,borderY+y,width-16,height);
+      c.fillStyle='#808080';
+      c.fillRect(borderX+x,borderY+y,width-16,1);
+      c.fillRect(borderX+x,borderY+y,1,height);
+      c.fillStyle='#c0c0c0';
+      c.fillRect(borderX+x+width-16,borderY+y,16,height);
+      c.fillStyle='#000000';
+      c.beginPath();
+      c.moveTo(borderX+x+width-12,borderY+y+9);
+      c.lineTo(borderX+x+width-5,borderY+y+9);
+      c.lineTo(borderX+x+width-8,borderY+y+14);
+      c.closePath();
+      c.fill();
+      c.font=font;
+      c.textAlign='left';
+      c.textBaseline='middle';
+      c.fillStyle='#000000';
+      c.fillText(
+        nativeDialoguePatternLabel(view.dialoguePattern),
+        borderX+x+4,borderY+y+height/2
+      );
+      if(view.dialogueDropdownOpen){
+        const optionHeight=16;
+        for(let option=0;option<patternLabels.length;option++){
+          const optionY=borderY+y+height+option*optionHeight;
+          c.fillStyle=option===view.dialoguePattern?'#000080':'#ffffff';
+          c.fillRect(
+            borderX+x,optionY,width-16,optionHeight
+          );
+          c.fillStyle=option===view.dialoguePattern?'#ffffff':'#000000';
+          c.font=font;
+          c.fillText(
+            patternLabels[option]!,borderX+x+4,optionY+optionHeight/2
+          );
+        }
+      }
+    }
     for(const id of [1,2]){
       const rect=controls.get(id)?.nativeRectPixels;
       const label=controls.get(id)?.text;
@@ -4218,12 +4266,36 @@ export class BattleCanvas {
         );
       };
       const view=this.settingsView;
-      if(inside(1)){
+      const patternRect=controls.get(1488)?.nativeRectPixels;
+      if(view.dialogueDropdownOpen&&patternRect){
+        const [x,y,width,height]=patternRect;
+        for(let option=0;option<5;option++){
+          const optionY=y+height+option*16;
+          if(
+            clientX>=x&&clientX<x+width-16
+            &&clientY>=optionY&&clientY<optionY+16
+          ){
+            this.settingsView={
+              ...view,dialoguePattern:option,dialogueDropdownOpen:false
+            };
+            this.draw();
+            return;
+          }
+        }
+        this.settingsView={...view,dialogueDropdownOpen:false};
+        this.draw();
+        return;
+      }
+      if(inside(1488)){
+        this.settingsView={...view,dialogueDropdownOpen:true};
+        this.draw();
+      }else if(inside(1)){
         view.onConfirm({
           sound:view.sound,music:view.music,
           movementSpeed:view.movementSpeed,messageSpeed:view.messageSpeed,
           autoMaximize:view.autoMaximize,autoMinimap:view.autoMinimap,
-          keepDialogueOpen:view.keepDialogueOpen
+          keepDialogueOpen:view.keepDialogueOpen,
+          dialoguePattern:view.dialoguePattern
         });
         this.hideNativeSettings();
       }else if(inside(2)){

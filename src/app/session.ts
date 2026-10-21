@@ -175,6 +175,8 @@ import {
   NATIVE_RUNTIME_MODE_BASE
 } from '../native/state/tables';
 
+const NATIVE_DIALOGUE_PATTERN_BASE=0x00492e20;
+
 export class S00Session {
   selected?:S00UnitView;
   private reach?:number[];
@@ -654,6 +656,7 @@ export class S00Session {
   nativeEnvironmentSettings():{
     sound:boolean;music:boolean;movementSpeed:number;messageSpeed:number;
     autoMaximize:boolean;autoMinimap:boolean;keepDialogueOpen:boolean;
+    dialoguePattern:number;
   }{
     const settings=this.nativeSettings();
     const word=this.state.memory.readU16(NATIVE_COMMON_RECORD_BASE);
@@ -661,13 +664,15 @@ export class S00Session {
       ...settings,
       autoMaximize:(word&0x4000)!==0,
       autoMinimap:(word&0x8000)!==0,
-      keepDialogueOpen:(word&0x0800)!==0
+      keepDialogueOpen:(word&0x0800)!==0,
+      dialoguePattern:this.state.memory.readU8(NATIVE_DIALOGUE_PATTERN_BASE)
     };
   }
 
   applyNativeSettings(settings:{
     sound:boolean;music:boolean;movementSpeed:number;messageSpeed:number;
     autoMaximize?:boolean;autoMinimap?:boolean;keepDialogueOpen?:boolean;
+    dialoguePattern?:number;
   }):void{
     const offset=NATIVE_COMMON_RECORD_BASE-this.state.memory.base;
     const common:NativeCommonRecord={
@@ -686,6 +691,11 @@ export class S00Session {
     nativeUnitSetFirstWord(common,nextWord);
     nativeActorSetMirror08(common,settings.movementSpeed);
     nativeConfigSetByte10b(common,settings.messageSpeed);
+    if(settings.dialoguePattern!==undefined){
+      this.state.memory.writeU8(
+        NATIVE_DIALOGUE_PATTERN_BASE,settings.dialoguePattern&0xff
+      );
+    }
     this.audio.setEffectsEnabled(settings.sound);
     this.audio.setMusicEnabled(settings.music);
     this.renderer.refresh();

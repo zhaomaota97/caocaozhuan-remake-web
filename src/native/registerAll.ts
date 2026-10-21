@@ -39,6 +39,7 @@ import './functions/recordLeaves';
 import './functions/rewards';
 import './functions/rosterOverview';
 import './functions/rng';
+import './functions/settingsDialog';
 import './functions/sound';
 import './functions/strategyController';
 import './functions/strategyPresentation';
