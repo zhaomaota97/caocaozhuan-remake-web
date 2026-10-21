@@ -1,0 +1,140 @@
+import {defineNativeFunction} from '../registry';
+
+export interface NativeSurfaceRectBuffer {
+  x:number[];
+  y:number[];
+  width:number[];
+  height:number[];
+}
+
+export interface NativeSurfaceDrawState {
+  currentSurface:number;
+  deferred:boolean;
+  surfaceWidth:number[];
+  surfaceHeight:number[];
+  dirty:NativeSurfaceRectBuffer;
+  drawModes:number[];
+  drawMasks:number[];
+  drawValues:number[];
+  drawParametersA:number[];
+  drawParametersB:number[];
+}
+
+function currentIndex(state:NativeSurfaceDrawState):number{
+  if(state.currentSurface<0||state.currentSurface>=state.surfaceWidth.length){
+    throw new RangeError(`Native surface index ${state.currentSurface} is out of range`);
+  }
+  return state.currentSurface;
+}
+
+export interface NativeSurfaceFlushHost {
+  flush(
+    surface:number,x:number,y:number,width:number,height:number
+  ):void;
+}
+
+/**
+ * Original 0x47C883 immediate draw or deferred dirty-rectangle union. The
+ * native x/y/width/height arrays are updated in their two independent pairs.
+ */
+export const nativeAccumulateSurfaceRect=defineNativeFunction(
+  {
+    address:'0x0047C883',name:'FUN_0047c883',status:'partial',
+    evidence:'docs/native-main/pseudocode/0047c883.c'
+  },
+  (
+    state:NativeSurfaceDrawState,x:number,y:number,width:number,height:number,
+    host:NativeSurfaceFlushHost
+  ):void=>{
+    const index=currentIndex(state);
+    if(width===0||height===0)return;
+    if(!state.deferred){
+      host.flush(index,x,y,width,height);
+      return;
+    }
+    const {dirty}=state;
+    if(dirty.width[index]===0){
+      dirty.width[index]=width;
+      dirty.x[index]=x;
+    }else{
+      const oldX=dirty.x[index]!;
+      if(dirty.width[index]!+oldX<width+x){
+        dirty.width[index]=(width+x)-oldX;
+      }
+      if(x<oldX){
+        dirty.x[index]=x;
+        dirty.width[index]=dirty.width[index]!+(oldX-x);
+      }
+    }
+    if(dirty.height[index]===0){
+      dirty.height[index]=height;
+      dirty.y[index]=y;
+    }else{
+      const oldY=dirty.y[index]!;
+      if(oldY+dirty.height[index]!<height+y){
+        dirty.height[index]=(height+y)-oldY;
+      }
+      if(y<oldY){
+        dirty.y[index]=y;
+        dirty.height[index]=dirty.height[index]!+(oldY-y);
+      }
+    }
+  }
+);
+
+export interface NativeSurfaceDimensions {
+  width:number;
+  height:number;
+}
+
+/** Original 0x47D1A5 current-surface width/height getter. */
+export const nativeCurrentSurfaceSize=defineNativeFunction(
+  {
+    address:'0x0047D1A5',name:'FUN_0047d1a5',
+    evidence:'docs/native-main/pseudocode/0047d1a5.c'
+  },
+  (state:NativeSurfaceDrawState):NativeSurfaceDimensions=>{
+    const index=currentIndex(state);
+    return {
+      width:state.surfaceWidth[index]!,
+      height:state.surfaceHeight[index]!
+    };
+  }
+);
+
+/** Original 0x47D1CA draw-mode and sub-4-bit mask selection. */
+export const nativeSetSurfaceDrawMode=defineNativeFunction(
+  {
+    address:'0x0047D1CA',name:'FUN_0047d1ca',
+    evidence:'docs/native-main/pseudocode/0047d1ca.c'
+  },
+  (state:NativeSurfaceDrawState,mode:number):void=>{
+    const index=currentIndex(state);
+    state.drawModes[index]=mode;
+    if(mode<4){
+      state.drawMasks[index]=0x0f>>((3-mode)&0x1f);
+    }
+  }
+);
+
+/** Original 0x47D239 secondary draw state with 4-bit mode adjustment. */
+export const nativeSetSurfaceDrawState=defineNativeFunction(
+  {
+    address:'0x0047D239',name:'FUN_0047d239',
+    evidence:'docs/native-main/pseudocode/0047d239.c'
+  },
+  (
+    state:NativeSurfaceDrawState,value:number,
+    parameterA:number,parameterB:number
+  ):void=>{
+    const index=currentIndex(state);
+    state.drawValues[index]=value;
+    if(state.drawModes[index]!<4){
+      state.drawParametersA[index]=(parameterA&0x0f)+0x10;
+      parameterB=(parameterB&0x0f)+0x10;
+    }else{
+      state.drawParametersA[index]=parameterA;
+    }
+    state.drawParametersB[index]=parameterB;
+  }
+);
