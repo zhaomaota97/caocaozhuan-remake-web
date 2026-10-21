@@ -83,6 +83,42 @@ export const nativeEquipmentAttributeSlotScore=defineNativeFunction(
     Math.max(10,nativeEquipmentAttributeTotal(slots,items,8))
 );
 
+/** Original 0x407126 character byte +0x15 plus equipment attribute 0, cap 400. */
+export const nativeEquipmentAttribute0Value=defineNativeFunction(
+  {
+    address:'0x00407126',
+    name:'FUN_00407126',
+    evidence:'docs/native-main/pseudocode/00407126.c'
+  },
+  (
+    character:NativeLeafRecord,
+    slots:readonly NativeAttributeSlot[],
+    items:readonly NativeItemAttribute[]
+  ):number=>nativeClampAdd(
+    readCharacterByte(character,0x15),
+    nativeEquipmentAttributeTotal(slots,items,0)&255,
+    400
+  )
+);
+
+/** Original 0x407157 character byte +0x16 plus equipment attribute 1, cap 400. */
+export const nativeEquipmentAttribute1Value=defineNativeFunction(
+  {
+    address:'0x00407157',
+    name:'FUN_00407157',
+    evidence:'docs/native-main/pseudocode/00407157.c'
+  },
+  (
+    character:NativeLeafRecord,
+    slots:readonly NativeAttributeSlot[],
+    items:readonly NativeItemAttribute[]
+  ):number=>nativeClampAdd(
+    readCharacterByte(character,0x16),
+    nativeEquipmentAttributeTotal(slots,items,1)&255,
+    400
+  )
+);
+
 /** Original 0x407188 character byte +0x17 plus equipment attribute 2, cap 400. */
 export const nativeEquipmentAttribute2Value=defineNativeFunction(
   {

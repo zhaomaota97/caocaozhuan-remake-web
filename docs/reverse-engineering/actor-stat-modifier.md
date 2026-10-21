@@ -15,6 +15,8 @@ Actor runtime offsets are attack `+0x18`, defense `+0x19`, agility `+0x1B`,
 luck `+0x1C`. Outer native getters `0x43F4FE`, `0x43F595`, `0x43F631`,
 `0x43F67F` call this helper and then clamp to 400. That outer clamp is
 statically established; the dynamic matrix executes the modifier leaf only.
+The modifier bytes are read from the battle record paired with the character
+record; these are not character-record status-mask offsets.
 
 Unit base getters add equipment contributions before applying the actor
 modifier. Attack/defense unit getters clamp their sums to 400; agility/luck

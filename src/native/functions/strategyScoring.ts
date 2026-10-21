@@ -10,6 +10,7 @@ import {
 } from './recordLeaves';
 import {
   nativeActorStatModifier,nativeEquipmentAttribute2Value,
+  nativeEquipmentAttribute0Value,nativeEquipmentAttribute1Value,
   nativeEquipmentAttribute3Value,
   nativeEquipmentAttribute4Value,nativeEquipmentAttributeTotal,
   nativeEquipmentClassAttribute,
@@ -273,10 +274,49 @@ export const nativeTargetPower=defineNativeFunction(
 );
 
 export interface NativeTargetStrengthInput {
+  battleRecord:NativeLeafRecord;
   characterRecord:NativeLeafRecord;
   slots:readonly NativeAttributeSlot[];
   items:readonly NativeItemAttribute[];
 }
+
+export interface NativeCombatAttributeInput extends NativeTargetStrengthInput {}
+
+/** Original 0x43F4FE attack value from character +0x15 and battle +0x18. */
+export const nativeCombatAttackValue=defineNativeFunction(
+  {
+    address:'0x0043F4FE',
+    name:'FUN_0043f4fe',
+    evidence:'docs/native-main/pseudocode/0043f4fe.c'
+  },
+  (input:NativeCombatAttributeInput):number=>Math.min(
+    400,
+    nativeActorStatModifier(
+      nativeEquipmentAttribute0Value(
+        input.characterRecord,input.slots,input.items
+      ),
+      readByte(input.battleRecord,0x18)
+    )
+  )
+);
+
+/** Original 0x43F595 defense value from character +0x16 and battle +0x19. */
+export const nativeCombatDefenseValue=defineNativeFunction(
+  {
+    address:'0x0043F595',
+    name:'FUN_0043f595',
+    evidence:'docs/native-main/pseudocode/0043f595.c'
+  },
+  (input:NativeCombatAttributeInput):number=>Math.min(
+    400,
+    nativeActorStatModifier(
+      nativeEquipmentAttribute1Value(
+        input.characterRecord,input.slots,input.items
+      ),
+      readByte(input.battleRecord,0x19)
+    )
+  )
+);
 
 /** Original 0x43F631 target strength after the native state modifier. */
 export const nativeTargetStrength=defineNativeFunction(
@@ -291,7 +331,7 @@ export const nativeTargetStrength=defineNativeFunction(
       nativeEquipmentAttribute3Value(
         input.characterRecord,input.slots,input.items
       ),
-      readByte(input.characterRecord,0x1b)
+      readByte(input.battleRecord,0x1b)
     )
   )
 );
@@ -309,7 +349,7 @@ export const nativeTargetProcThreshold=defineNativeFunction(
       nativeEquipmentAttribute4Value(
         input.characterRecord,input.slots,input.items
       ),
-      readByte(input.battleRecord,7)
+      readByte(input.battleRecord,0x1c)
     )
   )
 );
@@ -433,11 +473,13 @@ export const nativeAttackChance=defineNativeFunction(
     if((readByte(secondBattle,0x1e)&8)!==0)return 100;
 
     const firstStrength=nativeTargetStrength({
+      battleRecord:firstBattle,
       characterRecord:firstCharacter,
       slots:nativeCharacterEquipmentSlots(firstCharacter),
       items:input.items
     });
     const secondStrength=nativeTargetStrength({
+      battleRecord:secondBattle,
       characterRecord:secondCharacter,
       slots:nativeCharacterEquipmentSlots(secondCharacter),
       items:input.items

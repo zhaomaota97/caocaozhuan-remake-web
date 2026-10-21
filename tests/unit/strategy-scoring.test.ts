@@ -1,6 +1,7 @@
 import {describe,expect,it,vi} from 'vitest';
 import {
   nativeEquipmentAttribute2Value,nativeEquipmentAttribute4Value,
+  nativeEquipmentAttribute0Value,nativeEquipmentAttribute1Value,
   nativeEquipmentAttribute3Value,nativeEquipmentAttributeSlotScore,
   nativeEquipmentClassAttribute,
   type NativeItemAttribute
@@ -9,6 +10,7 @@ import {
   nativeEffectAmbushScore,nativeEffectPrimaryScore,nativeEffectSupportScore
 } from '../../src/native/functions/strategyScoring';
 import {
+  nativeCombatAttackValue,nativeCombatDefenseValue,
   nativeAttackChance,
   nativeReverseEffectValue,nativeTargetChance,nativeTargetLevel,
   nativeTargetPower,nativeTargetProcThreshold,nativeTargetStrength
@@ -144,7 +146,7 @@ describe('native strategy scoring leaves',()=>{
     expect(nativeEquipmentAttribute4Value(character,slots,items)).toBe(150);
     const battleRecord={bytes:new Uint8Array(0x24)};
     battleRecord.bytes[0x1a]=2;
-    battleRecord.bytes[7]=4;
+    battleRecord.bytes[0x1c]=4;
     expect(nativeTargetPower({battleRecord,characterRecord:character,slots,items}))
       .toBe(105);
     expect(nativeTargetProcThreshold({battleRecord,characterRecord:character,slots,items}))
@@ -154,7 +156,8 @@ describe('native strategy scoring leaves',()=>{
   it('preserves 0x4071B9 and 0x43F631 target-strength branches',()=>{
     const character={bytes:new Uint8Array(0x48)};
     character.bytes[0x18]=100;
-    character.bytes[0x1b]=3;
+    const battleRecord={bytes:new Uint8Array(0x24)};
+    battleRecord.bytes[0x1b]=3;
     const items:NativeItemAttribute[]=[
       {
         id:0,categoryByte:27,baseValue:50,growthValue:0,
@@ -164,12 +167,29 @@ describe('native strategy scoring leaves',()=>{
     const slots=[{slot:0,itemId:0,byte1:0}];
     expect(nativeEquipmentAttribute3Value(character,slots,items)).toBe(150);
     expect(nativeTargetStrength({
-      characterRecord:character,slots,items
+      battleRecord,characterRecord:character,slots,items
     })).toBe(150);
-    character.bytes[0x1b]=1;
+    battleRecord.bytes[0x1b]=1;
     expect(nativeTargetStrength({
-      characterRecord:character,slots,items
+      battleRecord,characterRecord:character,slots,items
     })).toBe(105);
+  });
+
+  it('preserves 0x407126/0x407157 and 0x43F4FE/0x43F595 battle modifiers',()=>{
+    const character={bytes:new Uint8Array(0x48)};
+    character.bytes[0x15]=90;
+    character.bytes[0x16]=80;
+    const battleRecord={bytes:new Uint8Array(0x24)};
+    battleRecord.bytes[0x18]=3;
+    battleRecord.bytes[0x19]=1;
+    expect(nativeEquipmentAttribute0Value(character,[],[])).toBe(90);
+    expect(nativeEquipmentAttribute1Value(character,[],[])).toBe(80);
+    expect(nativeCombatAttackValue({
+      battleRecord,characterRecord:character,slots:[],items:[]
+    })).toBe(90);
+    expect(nativeCombatDefenseValue({
+      battleRecord,characterRecord:character,slots:[],items:[]
+    })).toBe(56);
   });
 
   it('preserves every 0x43B50D strength, direction, status and equipment branch',()=>{
@@ -200,11 +220,9 @@ describe('native strategy scoring leaves',()=>{
     }));
     characterRecords[0].bytes[4]=0;
     characterRecords[0].bytes[0x18]=100;
-    characterRecords[0].bytes[0x1b]=3;
     characterRecords[0].bytes[0x2b]=6;
     characterRecords[1].bytes[4]=1;
     characterRecords[1].bytes[0x18]=100;
-    characterRecords[1].bytes[0x1b]=3;
     for(const character of characterRecords){
       character.bytes[0x2e]=0xff;
       character.bytes[0x31]=0xff;
@@ -214,6 +232,8 @@ describe('native strategy scoring leaves',()=>{
     battleRecords[1].bytes[0]=1;
     battleRecords[0].bytes[4]=0;
     battleRecords[1].bytes[4]=1;
+    battleRecords[0].bytes[0x1b]=3;
+    battleRecords[1].bytes[0x1b]=3;
 
     const base={
       direction:0,
@@ -274,9 +294,7 @@ describe('native strategy scoring leaves',()=>{
     }));
     characterRecords[0].bytes[4]=0;
     characterRecords[0].bytes[0x18]=100;
-    characterRecords[0].bytes[0x1b]=3;
     characterRecords[1].bytes[0x18]=100;
-    characterRecords[1].bytes[0x1b]=3;
     characterRecords[0].bytes[0x2e]=0xff;
     characterRecords[0].bytes[0x31]=0xff;
     characterRecords[0].bytes[0x34]=0xff;
@@ -285,6 +303,8 @@ describe('native strategy scoring leaves',()=>{
     characterRecords[1].bytes[0x34]=0xff;
     battleRecords[1].bytes[0]=1;
     battleRecords[1].bytes[4]=1;
+    battleRecords[0].bytes[0x1b]=3;
+    battleRecords[1].bytes[0x1b]=3;
     expect(nativeTargetChance({
       mode:1,
       attackChance:{

@@ -1724,7 +1724,8 @@ export class S00Session {
     const terrain=this.state.terrain[unit.y*this.state.width+unit.x];
     const rawAdaptation=terrainMovement.find(row=>row.movementType===movementKind)?.adaptation?.[terrain]??0;
     return {
-      id:this.unitId(unit),x:unit.x,y:unit.y,hp:unit.hp,mp:unit.mp,actorFlags:unit.actorFlags,
+      id:this.unitId(unit),slot:unit.slot,x:unit.x,y:unit.y,
+      hp:unit.hp,mp:unit.mp,actorFlags:unit.actorFlags,
       statusFlags:unit.statusFlags,attack:unit.attack,defense:unit.defense,agility:unit.agility,
       luck:unit.luck,adaptation:rawAdaptation===255?0:rawAdaptation,nativeLevel:unit.nativeLevel,
       classId:unit.classId,equipmentSlots:unit.equipmentSlots

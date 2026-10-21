@@ -56,11 +56,14 @@
   `0x43B73F` fallback branch and the single `0x47FB32` draw.
 - `0x43B50D` preserves direction reversal, weapon-group/category `8`, target
   status bit 8, all strength bands and the `'`, `5`, `7` equipment modifiers.
-  `0x43F631` preserves its capped strength/state calculation.
+  `0x43F631` preserves its capped strength calculation and battle-record
+  state byte `+0x1B`; `0x43F67F` reads the native dword-pointer state byte
+  `+0x1C`.
 - `0x43E3F0` preserves target battle-record to character-level lookup.
-- `0x407188`/`0x4071B9`/`0x4071EA` preserve equipment attributes 2/3/4;
-  `0x43F5E3` and `0x43F67F` preserve target strength and proc-threshold state
-  modifiers.
+- `0x407126`/`0x407157`/`0x407188`/`0x4071B9`/`0x4071EA` preserve equipment
+  attributes 0/1/2/3/4. `0x43F4FE` and `0x43F595` preserve attack/defense
+  battle modifiers; `0x43F5E3` and `0x43F67F` preserve target strength and
+  proc-threshold state modifiers.
 - `0x40681A` and `0x4072BD` preserve the shared equipment classification and
   attribute-8 score leaves consumed by strategy scoring.
 - `0x420EFB` and `0x42128B` preserve relation, level, target-HP, active-unit,

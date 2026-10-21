@@ -1,9 +1,16 @@
 import {defineNativeFunction} from '../registry';
 import {nativeHasEquipmentCategory,type EquipmentSlot,type ItemCategory} from './equipment';
+import {nativeEquipmentAttributeTotal} from './attributes';
 import {NativeGameRng} from './rng';
 import {nativeAttackRange,nativeInAttackRange,type RangeActor,type RangeClass,type TargetShape} from './attackRange';
+import {
+  nativeAttackChance,nativeTargetChance,type NativeAttackChanceInput
+} from './strategyScoring';
+import type {NativeLeafRecord} from './recordLeaves';
+import type {NativeItemAttribute} from './attributes';
 
 export interface CombatStats {
+  slot?:number;
   attack:number;
   defense:number;
   adaptation:number;
@@ -130,26 +137,96 @@ export function nativeCriticalChance(attacker:CombatStats,defender:CombatStats,i
   return followupChance(attacker.luck,defender.luck);
 }
 
-/** Original 0x43B50D attack-side mode 0. */
+function writeChanceDword(record:{bytes:Uint8Array},offset:number,value:number):void{
+  for(let index=0;index<4;index++)record.bytes[offset+index]=value>>>(index*8);
+}
+
+function chanceCharacterRecord(
+  actor:CombatStats,slot:number,items:NativeItemAttribute[]
+):NativeLeafRecord{
+  const bytes=new Uint8Array(0x48);
+  const equipmentStrength=nativeEquipmentAttributeTotal(
+    actor.equipmentSlots.map((row,index)=>({
+      slot:row.slot??index,itemId:row.itemId,
+      byte1:row.byte1??0
+    })),
+    items,3
+  );
+  bytes[4]=slot&255;
+  bytes[0x18]=Math.max(0,Math.min(255,(actor.agility&255)-equipmentStrength));
+  bytes[0x1b]=3;
+  bytes[0x2b]=actor.classId&255;
+  for(let equipmentSlot=0;equipmentSlot<3;equipmentSlot++){
+    const equipment=actor.equipmentSlots[equipmentSlot];
+    const offset=0x2e+equipmentSlot*3;
+    bytes[offset]=equipment?.itemId??0xff;
+    bytes[offset+1]=equipment?.byte1??0xff;
+    bytes[offset+2]=equipment?.byte2??0xff;
+  }
+  return {bytes};
+}
+
+function chanceBattleRecord(
+  slot:number,characterIndex:number,statusFlags:number
+):NativeLeafRecord{
+  const record={bytes:new Uint8Array(0x24)};
+  writeChanceDword(record,0,characterIndex&255);
+  record.bytes[4]=slot&255;
+  record.bytes[0x1b]=3;
+  record.bytes[0x1e]=statusFlags&255;
+  return record;
+}
+
+function nativeOrdinaryAttackChanceInput(
+  attacker:CombatStats,defender:CombatStats,items:ItemCategory[]
+):NativeAttackChanceInput{
+  const itemAttributes:NativeItemAttribute[]=items.map(item=>({
+    ...item,growthValue:0
+  }));
+  const attackerSlot=attacker.slot??0;
+  const defenderSlot=defender.slot??(attackerSlot===0?1:0);
+  const recordCount=Math.max(attackerSlot,defenderSlot)+1;
+  const actorCharacter=chanceCharacterRecord(attacker,attackerSlot,itemAttributes);
+  const targetCharacter=chanceCharacterRecord(defender,defenderSlot,itemAttributes);
+  const characterRecords:NativeLeafRecord[]=Array.from({length:recordCount},()=>({
+    bytes:new Uint8Array(0x48)
+  }));
+  const battleRecords:NativeLeafRecord[]=Array.from({length:recordCount},(_,slot)=>
+    chanceBattleRecord(slot,slot,0)
+  );
+  characterRecords[attackerSlot]=actorCharacter;
+  characterRecords[defenderSlot]=targetCharacter;
+  battleRecords[defenderSlot]=chanceBattleRecord(
+    defenderSlot,defenderSlot,defender.statusFlags
+  );
+  return {
+    direction:0,
+    actorCharacter,
+    targetBattleRecord:battleRecords[defenderSlot],
+    battleRecords,
+    characterRecords,
+    items:itemAttributes
+  };
+}
+
+/**
+ * Compatibility entry for the ordinary-combat view. The hit rule itself is
+ * the native 0x43B50D function reached by 0x43B4B0 mode 1.
+ */
 export function nativeOrdinaryAccuracy(attacker:CombatStats,defender:CombatStats,items:ItemCategory[]):number{
-  const type=attacker.classId<39?Math.floor(attacker.classId/3):attacker.classId-26;
-  if([2,4,5].includes(type)&&nativeHasEquipmentCategory(defender.equipmentSlots,items,56))return 0;
-  if(defender.statusFlags&8)return 100;
-  const a=attacker.agility,d=defender.agility;
-  let chance:number;
-  if(a>=d*2)chance=100;
-  else if(a>=d)chance=90+Math.floor((a-d)*10/d);
-  else if(a>=Math.floor(d/2))chance=60+Math.floor(Math.max(0,a-Math.floor(d/2))*30/Math.floor(d/2));
-  else chance=30+Math.floor(Math.max(0,a-Math.floor(d/3))*30/Math.floor(d/3));
-  chance=Math.min(100,chance+modifier(attacker,items,39));
-  chance=Math.max(0,chance-modifier(defender,items,53));
-  return Math.max(0,chance-modifier(defender,items,55));
+  return nativeAttackChance(
+    nativeOrdinaryAttackChanceInput(attacker,defender,items)
+  );
 }
 
 export const nativeOrdinaryStrike=defineNativeFunction(
   {address:'0x0043BC4B',name:'FUN_0043BC4B mode 1',status:'partial',evidence:'tests/fixtures/native-ordinary-damage.json'},
   (attacker:CombatStats,defender:CombatStats,items:ItemCategory[],rng:NativeGameRng,counter=false):number=>{
-    if(!rng.chance(nativeOrdinaryAccuracy(attacker,defender,items)))return 0;
+    if(!nativeTargetChance({
+      mode:1,
+      attackChance:nativeOrdinaryAttackChanceInput(attacker,defender,items),
+      rng
+    }))return 0;
     const value=baseDamage(attacker,defender,items,counter),draw=rng.bounded(7);
     const varied=draw<3?Math.max(1,value-draw):value-2+draw;
     return Math.min(varied,defender.hp);
