@@ -216,6 +216,11 @@ the discovery count from the catalog fixture instead of the previous
   threshold and required states. Collected identities are written through the
   `0x41856A` tail to `0x48B350`, with `0xffff` termination; cancel writes the
   empty result.
+- Party-setup details now use resource-`236` controls directly instead of a
+  hand-positioned stat panel. `0x45C697` supplies name/class/level, the five
+  visible attributes and the HP/MP/Exp/combat bars;
+  `0x45D2BD/0x45D305` remain the selected-record lookup. The native bar
+  maxima are `500/250/100/400` and movement uses the class movement table.
 - Party-setup Count now uses the original GBK format bytes at `0x48E460`
   through the ported `0x40E56B/0x40FAA0` formatter. This covers native
   `%C/%D/%U/%S`, width, precision, left alignment and zero padding.

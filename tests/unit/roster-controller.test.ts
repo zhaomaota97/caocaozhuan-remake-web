@@ -1,0 +1,89 @@
+import {describe,expect,it} from 'vitest';
+import {
+  nativeActivateRosterRow,nativeDispatchRosterDialogMessage,
+  nativeInitializeRosterDialog,nativeRebuildRosterList,
+  nativeSelectRosterGroup,
+  type NativeRosterActorRecord,type NativeRosterListState
+} from '../../src/native/functions/rosterController';
+
+function actor(slot:number,unitId:number,statusClass=2):NativeRosterActorRecord{
+  const bytes=new Uint8Array(5);
+  bytes[4]=slot;
+  return {bytes,unitId,statusClass};
+}
+
+function state():NativeRosterListState{
+  return {runtimeModeThree:true,friendlyGroup:true,rows:[]};
+}
+
+describe('native roster controller',()=>{
+  it('rebuilds friendly and enemy rows from actor +4 and status class',()=>{
+    const actors=[actor(0,10),actor(20,11),actor(34,12),actor(35,20),
+      actor(40,21),actor(5,30,3)];
+    const roster=state();
+    expect(nativeRebuildRosterList(roster,actors,true)).toBe(3);
+    expect(roster.rows).toEqual([10,11,12]);
+    expect(nativeRebuildRosterList(roster,actors,false)).toBe(2);
+    expect(roster.rows).toEqual([20,21]);
+  });
+
+  it('preserves group-switch side-effect and no-op ordering',()=>{
+    const roster=state();
+    const calls:string[]=[];
+    const host={
+      clearListSelection:()=>calls.push('clear'),
+      refreshList:()=>calls.push('refresh')
+    };
+    expect(nativeSelectRosterGroup(roster,true,host)).toBe(1);
+    expect(calls).toEqual([]);
+    expect(nativeSelectRosterGroup(roster,false,host)).toBe(1);
+    expect(calls).toEqual(['clear','refresh']);
+    expect(roster.friendlyGroup).toBe(false);
+  });
+
+  it('installs the eleven native columns and runtime radio branch',()=>{
+    const roster=state();
+    const calls:string[]=[];
+    nativeInitializeRosterDialog(roster,true,{
+      setGroupCheck:(id,checked)=>calls.push(`check:${id}:${checked}`),
+      setColumn:(index,type,label,format)=>
+        calls.push(`column:${index}:${type}:${label}:${format}`),
+      showGroupControls:visible=>calls.push(`visible:${visible}`),
+      createImageList:()=>calls.push('image-list'),
+      refreshList:()=>calls.push('refresh')
+    });
+    expect(calls[0]).toBe('check:1033:true');
+    expect(calls.slice(1,12)[0]).toBe('column:0:0:武将名:0');
+    expect(calls).toContain('column:10:10:士气:1');
+    expect(calls.slice(-3)).toEqual(['visible:true','image-list','refresh']);
+    expect(roster).toMatchObject({runtimeModeThree:true,friendlyGroup:true});
+  });
+
+  it('dispatches only unhandled roster dialog commands',()=>{
+    const calls:string[]=[];
+    const host={
+      invokeBase:(message:number,wParam:number)=>
+        message===0x100&&wParam===1,
+      endDialog:()=>calls.push('end'),
+      selectGroup:(group:boolean)=>calls.push(`group:${group}`)
+    };
+    expect(nativeDispatchRosterDialogMessage(0x100,1,0,host)).toBe(1);
+    expect(calls).toEqual([]);
+    expect(nativeDispatchRosterDialogMessage(0x111,0x409,0,host)).toBe(0);
+    expect(nativeDispatchRosterDialogMessage(0x111,0x413,0,host)).toBe(0);
+    expect(nativeDispatchRosterDialogMessage(0x111,2,0,host)).toBe(0);
+    expect(calls).toEqual(['group:true','group:false','end']);
+  });
+
+  it('activates a selected row and preserves map-controller side effects',()=>{
+    const calls:string[]=[];
+    nativeActivateRosterRow(3,{
+      rowRecord:row=>({unitId:row+10}),
+      openUnitInfo:unitId=>calls.push(`open:${unitId}`),
+      mapControllerActive:true,
+      selectBattleUnit:unitId=>calls.push(`select:${unitId}`),
+      activateMainWindow:()=>calls.push('activate')
+    });
+    expect(calls).toEqual(['open:13','select:13','activate']);
+  });
+});

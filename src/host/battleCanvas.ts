@@ -45,7 +45,8 @@ import {
   NATIVE_PARTY_SETUP_COUNT_FORMAT,NATIVE_PARTY_SETUP_OFFSETS,
   nativePartySetupCandidateX,
   nativePartySetupCandidateY,nativePartySetupConfirmationEnabled,
-  nativePartySetupSelectedCandidate,type NativePartySetupState
+  nativePartySetupSelectedCandidate,nativeRefreshPartySetupDetails,
+  type NativePartySetupState
 } from '../native/functions/partySetup';
 import {nativeFormatTextVarargs} from '../native/functions/textFormat';
 import {
@@ -61,8 +62,14 @@ import {
 } from '../native/save/list';
 import {
   NATIVE_ROSTER_COLUMN_LABELS,nativePaintRosterRow,
-  nativeRosterColumnWidth,nativeRosterRowFriendly,type NativeRosterRow
+  nativeRosterColumnWidth,type NativeRosterRow
 } from '../native/functions/rosterOverview';
+import {
+  nativeActivateRosterRow,nativeDispatchRosterDialogMessage,
+  nativeInitializeRosterDialog,nativeRebuildRosterList,
+  nativeSelectRosterGroup,
+  type NativeRosterListState
+} from '../native/functions/rosterController';
 import {
   NATIVE_TERRAIN_COLUMN_LABELS,nativePaintTerrainRow,
   nativeTerrainColumnWidth,type NativeTerrainRow
@@ -296,7 +303,8 @@ interface NativeToolbarDialog {
   rows:string[][];
   rosterRows?:readonly NativeRosterRow[];
   rosterFriendly?:boolean;
-  onRosterUnit?(battleSlot:number):void;
+  rosterGroupControls?:boolean;
+  onRosterUnit?(unitId:number):void;
   terrainRows?:readonly NativeTerrainRow[];
   itemViews?:{
     weapons:readonly NativeItemOverviewRow[];
@@ -345,6 +353,7 @@ interface NativePartySetupView {
     defense:number;
     agility:number;
     luck:number;
+    move:number;
   }>;
   onCandidate(x:number,y:number):unknown;
   onSelected(x:number,y:number):unknown;
@@ -887,6 +896,26 @@ export class BattleCanvas {
       listScroll:0,
       rosterFriendly:dialog.templateId===186?true:dialog.rosterFriendly
     };
+    if(dialog.templateId===186){
+      const rosterState:NativeRosterListState={
+        runtimeModeThree:false,friendlyGroup:true,rows:[]
+      };
+      nativeInitializeRosterDialog(
+        rosterState,
+        this.state.memory.readU8(0x004ac63c)===3,
+        {
+          setGroupCheck:()=>{},
+          setColumn:()=>{},
+          showGroupControls:visible=>{
+            this.toolbarDialog={
+              ...this.toolbarDialog!,rosterGroupControls:visible
+            };
+          },
+          createImageList:()=>{},
+          refreshList:()=>{}
+        }
+      );
+    }
     if(dialog.treasureEntries){
       void Promise.all(dialog.treasureEntries.map(async entry=>{
         if(this.nativeTreasureIcons.has(entry.iconUrl))return;
@@ -937,7 +966,9 @@ export class BattleCanvas {
       treasureSelectedItemId:this.toolbarDialog.treasureSelectedItemId,
       listScroll:this.toolbarDialog.listScroll??0,
       rosterFriendly:this.toolbarDialog.templateId===186
-        ?this.toolbarDialog.rosterFriendly:undefined
+        ?this.toolbarDialog.rosterFriendly:undefined,
+      rosterGroupControls:this.toolbarDialog.templateId===186
+        ?this.toolbarDialog.rosterGroupControls:undefined
     };
   }
 
@@ -945,10 +976,26 @@ export class BattleCanvas {
     dialog:NativeToolbarDialog
   ):readonly NativeRosterRow[]|undefined{
     if(!dialog.rosterRows)return undefined;
+    if(dialog.rosterGroupControls===false)return dialog.rosterRows;
     const friendly=dialog.rosterFriendly!==false;
-    return dialog.rosterRows.filter(
-      row=>nativeRosterRowFriendly(row)===friendly
+    const state:NativeRosterListState={
+      runtimeModeThree:true,friendlyGroup:friendly,rows:[]
+    };
+    nativeRebuildRosterList(
+      state,dialog.rosterRows.map(row=>{
+        const bytes=new Uint8Array(5);
+        bytes[4]=row.battleSlot&255;
+        return {
+          bytes,unitId:row.unitId,statusClass:row.statusClass
+        };
+      }),friendly
     );
+    return state.rows.flatMap(unitId=>{
+      const row=dialog.rosterRows!.find(candidate=>
+        candidate.unitId===unitId
+      );
+      return row?[row]:[];
+    });
   }
 
   showNativeConfirm(
@@ -1958,7 +2005,8 @@ export class BattleCanvas {
 
   private drawNativeStaticControl(
     template:NativeDialogTemplate,control:NativeDialogControl,
-    x:number,y:number,text?:string
+    x:number,y:number,text?:string,
+    align:'left'|'center'='left'
   ):void{
     const rect=this.nativeDialogControlRect(template,control);
     if(!rect)return;
@@ -1975,7 +2023,7 @@ export class BattleCanvas {
     }
     if(!value)return;
     this.drawNativeDialogText(
-      value,x+controlX,y+controlY,width,height,template,'left'
+      value,x+controlX,y+controlY,width,height,template,align
     );
   }
 
@@ -3517,35 +3565,37 @@ export class BattleCanvas {
         Math.floor((listHeight-2-headerHeight)/19),
         scroll
       );
-      for(const id of [1033,1043]){
-        const rect=controls.get(id)?.nativeRectPixels;
-        const text=controls.get(id)?.text;
-        if(!rect||typeof text!=='string')continue;
-        const checked=id===1033
-          ?dialog.rosterFriendly!==false
-          :dialog.rosterFriendly===false;
-        const boxX=borderX+rect[0]+1;
-        const boxY=borderY+rect[1]+Math.trunc((rect[3]-13)/2);
-        c.beginPath();
-        c.arc(boxX+6,boxY+6,6,0,Math.PI*2);
-        c.fillStyle='#ffffff';
-        c.fill();
-        c.strokeStyle='#808080';
-        c.lineWidth=1;
-        c.stroke();
-        if(checked){
+      if(dialog.rosterGroupControls!==false){
+        for(const id of [1033,1043]){
+          const rect=controls.get(id)?.nativeRectPixels;
+          const text=controls.get(id)?.text;
+          if(!rect||typeof text!=='string')continue;
+          const checked=id===1033
+            ?dialog.rosterFriendly!==false
+            :dialog.rosterFriendly===false;
+          const boxX=borderX+rect[0]+1;
+          const boxY=borderY+rect[1]+Math.trunc((rect[3]-13)/2);
           c.beginPath();
-          c.arc(boxX+6,boxY+6,2,0,Math.PI*2);
-          c.fillStyle='#000000';
+          c.arc(boxX+6,boxY+6,6,0,Math.PI*2);
+          c.fillStyle='#ffffff';
           c.fill();
+          c.strokeStyle='#808080';
+          c.lineWidth=1;
+          c.stroke();
+          if(checked){
+            c.beginPath();
+            c.arc(boxX+6,boxY+6,2,0,Math.PI*2);
+            c.fillStyle='#000000';
+            c.fill();
+          }
+          c.font=font;
+          c.fillStyle='#000000';
+          c.textAlign='left';
+          c.textBaseline='middle';
+          c.fillText(
+            text,boxX+17,borderY+rect[1]+rect[3]/2
+          );
         }
-        c.font=font;
-        c.fillStyle='#000000';
-        c.textAlign='left';
-        c.textBaseline='middle';
-        c.fillText(
-          text,boxX+17,borderY+rect[1]+rect[3]/2
-        );
       }
       const confirmRect=controls.get(2)?.nativeRectPixels;
       const confirmLabel=controls.get(2)?.text;
@@ -4478,73 +4528,66 @@ export class BattleCanvas {
       );
     }
 
-    c.font='13px SimSun,serif';
-    c.fillStyle='#000000';
     const countText=new TextDecoder('gbk').decode(nativeFormatTextVarargs(
       NATIVE_PARTY_SETUP_COUNT_FORMAT,[selectedLength,view.limit]
     ));
-    this.drawNativeFontText(
-      countText,
-      borderX+139,borderY+402,{align:'center'}
-    );
 
     const detailsIdentity=hovered<candidateCount?state.candidates[hovered]:undefined;
     const details=detailsIdentity===undefined
       ?undefined:rosterByUnit.get(detailsIdentity);
-    const detailsPortrait=this.portraitImage(details?.portraitIndex??0xff);
-    if(detailsPortrait)c.drawImage(detailsPortrait,borderX+554,borderY+23,80,100);
-    c.textAlign='left';
+    const detailValues=new Map<number,string>();
+    const detailBars=new Map<number,{value:number;maximum:number}>();
     if(details){
-      this.drawNativeFontText(details.name,borderX+640,borderY+33,{
-        maxWidth:108
+      nativeRefreshPartySetupDetails(details,{
+        drawPortrait:(portraitIndex)=>{
+          const portrait=this.portraitImage(portraitIndex);
+          if(portrait)c.drawImage(portrait,borderX+554,borderY+23,80,100);
+        },
+        setText:(controlId,text)=>detailValues.set(controlId,text),
+        setBar:(controlId,value,minimum,maximum)=>{
+          detailBars.set(controlId,{value:value-minimum,maximum});
+        }
       });
-      this.drawNativeFontText(details.className,borderX+640,borderY+52,{
-        maxWidth:74
-      });
-      c.fillText('Lv',borderX+734,borderY+52);
-      this.drawNativeFontText(String(details.level),borderX+776,borderY+52,{
-        align:'right'
-      });
-      const attributes:[string,number,number][]=[
-        ['\u6b66\u529b',details.attack,640],
-        ['\u667a\u529b',details.spirit,640],
-        ['\u7edf\u7387\u529b',details.defense,640],
-        ['\u654f\u6377',details.agility,716],
-        ['\u8fd0\u6c14',details.luck,716]
-      ];
-      const positions=[71,92,113,71,92];
-      attributes.forEach(([label,value,x],index)=>{
-        c.fillText(label,borderX+x,borderY+positions[index]!+7);
-        this.drawNativeFontText(
-          String(value),borderX+776,borderY+positions[index]!+7,
-          {align:'right'}
+      detailValues.set(1388,countText);
+      const barControls=new Set([1376,1380,1381,1382,1383,1384,1385,1386]);
+      const groupBoxes=template.controls.filter(
+        control=>((control.style??0)&0xf)===7
+      );
+      for(const control of groupBoxes){
+        this.drawNativeStaticControl(template,control,borderX,borderY);
+      }
+      for(const control of template.controls){
+        if(
+          control.id===1||control.id===2||control.id===1076
+          ||control.id===1087||control.id===1089
+          ||barControls.has(control.id)
+          ||groupBoxes.includes(control)
+        )continue;
+        const value=detailValues.get(control.id);
+        if(
+          control.id>=0x3e0&&control.id<0x600&&value===undefined
+          &&((control.style??0)&0xf)!==7
+        )continue;
+        this.drawNativeStaticControl(
+          template,control,borderX,borderY,value,
+          control.id===1388?'center':'left'
         );
-      });
-      const bars:[string,number,number,number][]=[
-        ['HP',details.hp,details.maxHp||1,159],
-        ['MP',details.mp,details.maxMp||1,203],
-        ['Exp',details.experience,255,246],
-        ['\u653b\u51fb\u529b',details.attack,400,289],
-        ['\u7cbe\u795e\u529b',details.spirit,400,332],
-        ['\u9632\u5fa1\u529b',details.defense,400,375],
-        ['\u7206\u53d1\u529b',details.agility,400,418],
-        ['\u58eb\u6c14',details.luck,400,461],
-        ['\u79fb\u52a8\u529b',0,99,504]
-      ];
-      for(const [label,value,maximum,y] of bars){
+      }
+      for(const [id,bar] of detailBars){
+        const control=controls.get(id);
+        if(!control)continue;
+        const rect=this.nativeDialogControlRect(template,control);
+        if(!rect)continue;
+        const [x,y,width,height]=rect;
         c.fillStyle='#808080';
-        c.fillRect(borderX+562,borderY+y+2,174,13);
+        c.fillRect(borderX+x,borderY+y,width,height);
         c.fillStyle='#000080';
         c.fillRect(
-          borderX+563,borderY+y+3,
-          Math.trunc(172*Math.max(0,Math.min(1,value/maximum))),11
-        );
-        c.fillStyle='#000000';
-        this.drawNativeFontText(
-          label,borderX+568,borderY+y+8,{maxWidth:90}
-        );
-        this.drawNativeFontText(
-          String(value),borderX+780,borderY+y+7,{align:'right'}
+          borderX+x+1,borderY+y+1,
+          Math.trunc((width-2)*Math.max(
+            0,Math.min(1,bar.value/(bar.maximum||1))
+          )),
+          height-2
         );
       }
     }
@@ -4860,7 +4903,10 @@ export class BattleCanvas {
           this.hideNativeToolbarDialog();
           return;
         }
-        if(this.toolbarDialog.templateId===186){
+        if(
+          this.toolbarDialog.templateId===186
+          &&this.toolbarDialog.rosterGroupControls!==false
+        ){
           const hitControl=(id:number)=>{
             const rect=template.controls.find(
               control=>control.id===id
@@ -4872,18 +4918,29 @@ export class BattleCanvas {
               &&pixelY<originY+borderY+rect[1]+rect[3]
             );
           };
-          if(hitControl(1033)){
-            this.toolbarDialog={
-              ...this.toolbarDialog,rosterFriendly:true,listScroll:0
+          const selectGroup=(friendly:boolean)=>{
+            const state:NativeRosterListState={
+              runtimeModeThree:true,
+              friendlyGroup:this.toolbarDialog!.rosterFriendly!==false,
+              rows:[]
             };
+            nativeSelectRosterGroup(state,friendly,{
+              clearListSelection:()=>{},
+              refreshList:()=>{
+                this.toolbarDialog={
+                  ...this.toolbarDialog!,rosterFriendly:friendly,listScroll:0
+                };
+              }
+            });
             this.draw();
-            return;
-          }
-          if(hitControl(1043)){
-            this.toolbarDialog={
-              ...this.toolbarDialog,rosterFriendly:false,listScroll:0
-            };
-            this.draw();
+          };
+          for(const command of [1033,1043]){
+            if(!hitControl(command))continue;
+            nativeDispatchRosterDialogMessage(0x111,command,0,{
+              invokeBase:()=>false,
+              endDialog:()=>this.hideNativeToolbarDialog(),
+              selectGroup
+            });
             return;
           }
         }
@@ -5116,7 +5173,16 @@ export class BattleCanvas {
     )return;
     const index=(dialog.listScroll??0)+row;
     const target=rows[index];
-    if(target)dialog.onRosterUnit(target.battleSlot);
+    if(target)nativeActivateRosterRow(index,{
+      rowRecord:rowIndex=>{
+        const record=rows[rowIndex];
+        return record?{unitId:record.unitId}:undefined;
+      },
+      openUnitInfo:unitId=>dialog.onRosterUnit!(unitId),
+      mapControllerActive:false,
+      selectBattleUnit:()=>{},
+      activateMainWindow:()=>{}
+    });
   }
 
   private toolbarCommandAt(x:number,y:number):number|undefined{

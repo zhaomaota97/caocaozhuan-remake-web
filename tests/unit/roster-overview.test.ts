@@ -35,7 +35,8 @@ it('formats the eleven native roster cells',()=>{
     }
   };
   nativePaintRosterRow({
-    battleSlot:0,name:'\u5218\u5907',className:'\u6b65\u5175',
+    battleSlot:0,unitId:0,statusClass:2,
+    name:'\u5218\u5907',className:'\u6b65\u5175',
     level:39,experience:42,
     hp:77,maxHp:100,mp:13,maxMp:30,attack:88,spirit:33,
     defense:17,agility:42,luck:51
@@ -50,7 +51,8 @@ it('formats the eleven native roster cells',()=>{
 
 it('uses the native actor +4 split for friendly and enemy rows',()=>{
   const row=(battleSlot:number)=>({
-    battleSlot,name:'',className:'',level:1,experience:0,
+    battleSlot,unitId:battleSlot,statusClass:2,
+    name:'',className:'',level:1,experience:0,
     hp:1,maxHp:1,mp:0,maxMp:0,attack:0,spirit:0,
     defense:0,agility:0,luck:0
   });

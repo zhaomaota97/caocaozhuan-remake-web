@@ -38,6 +38,7 @@ import './functions/recordFields';
 import './functions/recordLeaves';
 import './functions/rewards';
 import './functions/rosterOverview';
+import './functions/rosterController';
 import './functions/rng';
 import './functions/settingsDialog';
 import './functions/sound';

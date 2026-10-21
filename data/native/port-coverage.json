@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1008,
+  "portedCount": 1014,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -4088,6 +4088,11 @@
       "name": "FUN_0045c614"
     },
     {
+      "address": "0x0045c697",
+      "file": "src/native/functions/partySetup.ts",
+      "name": "FUN_0045c697"
+    },
+    {
       "address": "0x0045cae9",
       "file": "src/native/functions/partySetup.ts",
       "name": "FUN_0045cae9"
@@ -4753,14 +4758,39 @@
       "name": "FUN_004790da"
     },
     {
+      "address": "0x0047980d",
+      "file": "src/native/functions/rosterController.ts",
+      "name": "FUN_0047980d"
+    },
+    {
       "address": "0x00479da1",
       "file": "src/native/functions/rosterOverview.ts",
       "name": "FUN_00479da1"
     },
     {
+      "address": "0x0047a3cc",
+      "file": "src/native/functions/rosterController.ts",
+      "name": "FUN_0047a3cc"
+    },
+    {
       "address": "0x0047a64f",
       "file": "src/native/functions/rosterOverview.ts",
       "name": "FUN_0047a64f"
+    },
+    {
+      "address": "0x0047ade4",
+      "file": "src/native/functions/rosterController.ts",
+      "name": "FUN_0047ade4"
+    },
+    {
+      "address": "0x0047ae51",
+      "file": "src/native/functions/rosterController.ts",
+      "name": "FUN_0047ae51"
+    },
+    {
+      "address": "0x0047ae9c",
+      "file": "src/native/functions/rosterController.ts",
+      "name": "FUN_0047ae9c"
     },
     {
       "address": "0x0047b340",

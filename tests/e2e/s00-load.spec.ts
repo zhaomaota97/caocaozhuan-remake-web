@@ -740,6 +740,7 @@ test('R_28 applies the native party setup command',async({page})=>{
   });
   expect(state.panelHidden).toBe(false);
   await expect(page.locator('#party-setup')).toBeVisible();
+  await page.screenshot({path:'test-results/s00-party-setup.png'});
   expect(await page.locator('#party-setup').boundingBox()).toMatchObject({
     width:816,height:615
   });

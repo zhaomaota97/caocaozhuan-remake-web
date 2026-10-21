@@ -21,6 +21,8 @@ export const NATIVE_ROSTER_COLUMN_LABELS=[
 
 export interface NativeRosterRow {
   battleSlot:number;
+  unitId:number;
+  statusClass:number;
   name:string;
   className:string;
   level:number;

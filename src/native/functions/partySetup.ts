@@ -357,6 +357,74 @@ export const nativePartySetupConfirmationEnabled=(
   state:NativePartySetupState
 ):boolean=>nativeBattleAtOrAboveTwoThirds(state);
 
+export interface NativePartySetupDetailRow {
+  name:string;
+  className:string;
+  portraitIndex:number;
+  level:number;
+  attack:number;
+  spirit:number;
+  defense:number;
+  agility:number;
+  luck:number;
+  hp:number;
+  mp:number;
+  experience:number;
+  move:number;
+}
+
+export interface NativePartySetupDetailHost {
+  drawPortrait(portraitIndex:number):void;
+  setText(controlId:number,text:string):void;
+  setBar(controlId:number,value:number,minimum:number,maximum:number):void;
+}
+
+/**
+ * Original 0x45C697 selected-candidate detail refresh.
+ *
+ * The routine writes portrait, name, class, level, five attributes and the
+ * HP/MP/exp/combat bars in native control-id and call order. The HP control
+ * uses the native 500-unit bar rather than the character's current maximum.
+ */
+export const nativeRefreshPartySetupDetails=defineNativeFunction(
+  {
+    address:'0x0045C697',
+    name:'FUN_0045c697',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0045c697.c'
+  },
+  (
+    row:NativePartySetupDetailRow,host:NativePartySetupDetailHost
+  ):void=>{
+    host.drawPortrait(row.portraitIndex);
+    host.setText(1139,row.name);
+    host.setText(1141,row.className);
+    host.setText(1017,String(row.level));
+    host.setText(1018,String(row.attack));
+    host.setText(1377,String(row.spirit));
+    host.setText(1009,String(row.defense));
+    host.setText(1378,String(row.agility));
+    host.setText(1379,String(row.luck));
+    host.setText(1022,String(row.hp));
+    host.setBar(1376,row.hp,0,500);
+    host.setText(1011,String(row.mp));
+    host.setBar(1380,row.mp,0,250);
+    host.setText(1013,row.experience<0?'--':String(row.experience));
+    host.setBar(1381,row.experience<0?100:row.experience,0,100);
+    host.setText(1006,String(row.attack));
+    host.setBar(1382,row.attack,0,400);
+    host.setText(1023,String(row.spirit));
+    host.setBar(1383,row.spirit,0,400);
+    host.setText(1024,String(row.defense));
+    host.setBar(1384,row.defense,0,400);
+    host.setText(1012,String(row.agility));
+    host.setBar(1385,row.agility,0,400);
+    host.setText(1007,String(row.luck));
+    host.setBar(1386,row.luck,0,400);
+    host.setText(1008,String(row.move));
+  }
+);
+
 /** Wrapper for the registered original 0x45C052 cursor derivation. */
 export const nativeClearPartySetupClickedCandidate=(
   state:NativePartySetupState

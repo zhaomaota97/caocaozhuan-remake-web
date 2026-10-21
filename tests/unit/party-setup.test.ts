@@ -7,6 +7,7 @@ import {
   nativePartySetupCandidateIdentity,nativePartySetupCandidateState,
   nativePartySetupCandidateX,nativePartySetupCandidateY,
   nativePartySetupClickedCandidate,nativePartySetupConfirmationEnabled,
+  nativeRefreshPartySetupDetails,
   nativePartySetupSelectedAt,nativePartySetupSelectedCandidate,
   nativePartySetupSelectedPosition,nativePartySetupVisiblePosition,
   nativeResetPartySetupSelection,nativeSetPartySetupCandidateState,
@@ -29,6 +30,27 @@ function mutationHost(calls:string[]):NativePartySetupMutationHost{
 }
 
 describe('native 0x45E6B3 party-setup controller',()=>{
+  it('writes party details in the original control and bar order',()=>{
+    const calls:string[]=[];
+    nativeRefreshPartySetupDetails({
+      name:'曹操',className:'群雄',portraitIndex:9,level:3,
+      attack:42,spirit:38,defense:47,agility:34,luck:35,
+      hp:102,mp:30,experience:6,move:6
+    },{
+      drawPortrait:index=>calls.push(`portrait:${index}`),
+      setText:(id,text)=>calls.push(`text:${id}:${text}`),
+      setBar:(id,value,minimum,maximum)=>
+        calls.push(`bar:${id}:${value}:${minimum}:${maximum}`)
+    });
+    expect(calls.slice(0,11)).toEqual([
+      'portrait:9','text:1139:曹操','text:1141:群雄','text:1017:3',
+      'text:1018:42','text:1377:38','text:1009:47','text:1378:34',
+      'text:1379:35','text:1022:102','bar:1376:102:0:500'
+    ]);
+    expect(calls.at(-1)).toBe('text:1008:6');
+    expect(calls).toContain('bar:1381:6:0:100');
+  });
+
   it('formats the exact 0x48E460 party count text',()=>{
     expect(new TextDecoder('gbk').decode(nativeFormatTextVarargs(
       NATIVE_PARTY_SETUP_COUNT_FORMAT,[1,15]

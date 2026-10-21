@@ -241,6 +241,7 @@ const nativePartyRoster=(candidates:readonly number[])=>{
     const snapshot=nativeUnitInfoSnapshot(
       character,common,actors,state.memory.readU8(0x004ac63c)===3
     );
+    const classId=state.memory.readU8(address+0x2b);
     return {
       unitId:identity,
       name:snapshot.name||unit?.name||`unit ${identity}`,
@@ -257,7 +258,8 @@ const nativePartyRoster=(candidates:readonly number[])=>{
       spirit:unit?.spirit??state.memory.readU8(address+0x16),
       defense:unit?.defense??state.memory.readU8(address+0x17),
       agility:unit?.agility??state.memory.readU8(address+0x18),
-      luck:unit?.luck??state.memory.readU8(address+0x19)
+      luck:unit?.luck??state.memory.readU8(address+0x19),
+      move:classMovement.find(row=>row.id===classId)?.baseMove??0
     };
   });
 };
@@ -461,6 +463,8 @@ const openNativeRosterOverview=()=>{
     .sort((first,second)=>first.slot-second.slot)
     .map(unit=>({
       battleSlot:unit.slot,
+      unitId:unit.unitId,
+      statusClass:2,
       name:unit.name,
       className:nativeClassNames.rows.find(
         row=>row.classId===unit.classId
@@ -477,8 +481,8 @@ const openNativeRosterOverview=()=>{
     templateId:186,title:'部队情报一览',
     headers:['武将','兵种','Lv','Exp','HP','MP','攻击','精神','防御','爆发','士气'],
     rows:[],rosterRows,
-    onRosterUnit:(battleSlot)=>{
-      const unit=state.units.find(candidate=>candidate.slot===battleSlot);
+    onRosterUnit:(unitId)=>{
+      const unit=state.units.find(candidate=>candidate.unitId===unitId);
       if(!unit)return;
       renderer.hideNativeToolbarDialog();
       showUnitInfo(unit);
