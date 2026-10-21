@@ -426,6 +426,13 @@ export const nativeRecordPointer3d10=defineNativeFunction(
   {address:'0x0041C370',name:'FUN_0041c370',evidence:'docs/native-main/pseudocode/0041c370.c'},
   (pointer:number):number=>(pointer+0x3d10)|0
 );
+export const nativeInterpreterIndexedByte=defineNativeFunction(
+  {address:'0x0040FD82',name:'FUN_0040fd82',evidence:'docs/native-main/pseudocode/0040fd82.c'},
+  (record:NativeIndexedRecord,index:number):number=>{
+    const address=nativeReadU32(record,0x0c);
+    return read8(record,address-recordBase(record)+(index|0));
+  }
+);
 
 export const nativeProduct2428=defineNativeFunction(
   {address:'0x004036C0',name:'FUN_004036c0',evidence:'docs/native-main/pseudocode/004036c0.c'},

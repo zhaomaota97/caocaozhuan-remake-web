@@ -6,6 +6,7 @@ import {
   nativeIndexedResourceBase,nativeItemCategoryClass,nativeItemDefinitionIdentity,
   nativeItemDefinitionPointer,nativeItemDualFlag,nativeMapCellInBounds,
   nativeRecordPointer3d10,nativeTerrainGroupA,nativeTerrainGroupB,
+  nativeInterpreterIndexedByte,
   nativeTwoBitCombination,nativeProduct2428,nativeActorIndexedByte11,
   nativeActorIndexedByte02,nativeActorIndexedByte09,
   nativePointerFirstDwordEqualsOne,nativeItemRecordIndex,
@@ -46,6 +47,10 @@ describe('additional misc native functions',()=>{
     expect(nativeGridRowCoordinateAlt(14)).toBe(0x98);
     expect(nativeGridColumnCoordinateAlt(13)).toBe(0x158);
     expect(nativeRecordPointer3d10(0x1000)).toBe(0x4d10);
+    const interpreter={bytes:new Uint8Array(0x120),base:0x1000};
+    interpreter.bytes.set([0x00,0x11,0,0],0x0c);
+    interpreter.bytes[0x103]=0xa7;
+    expect(nativeInterpreterIndexedByte(interpreter,3)).toBe(0xa7);
   });
 
   it('preserves terrain, digit and effect family predicates',()=>{

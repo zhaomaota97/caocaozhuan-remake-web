@@ -39,6 +39,32 @@ export const nativeWaitExpired=defineNativeFunction(
     nativeRemainingWaitTicks(deadline,nowMs,retryNowMs)===0
 );
 
+/** Original 0x42C4CB: native waits are scheduled as twice the requested ticks. */
+export const nativeScheduleScaledWait=defineNativeFunction(
+  {address:'0x0042C4CB',name:'FUN_0042c4cb',evidence:'docs/native-main/pseudocode/0042c4cb.c'},
+  (timer:NativeTimer,ticks:number,nowMs:number):number=>
+    nativeScheduleWait(timer,ticks<<1,nowMs)
+);
+
+/** Original 0x42C4E0: pump until 0x42F7F0 reports the timer expired. */
+export const nativeWaitForTimer=defineNativeFunction(
+  {address:'0x0042C4E0',name:'FUN_0042c4e0',evidence:'docs/native-main/pseudocode/0042c4e0.c'},
+  (timer:NativeTimer,nowMs:()=>number,pump:()=>void):void=>{
+    while(!nativeWaitExpired(timer.value,nowMs(),nowMs()))pump();
+  }
+);
+
+/** Original 0x42C522: schedule and pump only for a nonzero wait. */
+export const nativeWaitTicks=defineNativeFunction(
+  {address:'0x0042C522',name:'FUN_0042c522',evidence:'docs/native-main/pseudocode/0042c522.c'},
+  (timer:NativeTimer,ticks:number,nowMs:()=>number,pump:()=>void):void=>{
+    if(ticks!==0){
+      nativeScheduleScaledWait(timer,ticks,nowMs());
+      nativeWaitForTimer(timer,nowMs,pump);
+    }
+  }
+);
+
 /** Original 0x403340 thunk into 0x42C45F. */
 export const nativeScheduleWait=defineNativeFunction(
   {address:'0x00403340',name:'FUN_00403340',evidence:'docs/native-main/pseudocode/00403340.c'},

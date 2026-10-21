@@ -245,5 +245,16 @@ describe('direct native record field ports',()=>{
     fields.nativeSetUiTerrainPointer(value,1,terrain);
     expect([...value.bytes.slice(0x34,0x38)]).toEqual([0x29,0xb9,0x48,0x00]);
     expect([...value.bytes.slice(0x2a,0x2c)]).toEqual([10,0]);
+    const runtimeMode={bytes:new Uint8Array([2])};
+    let refreshed=0;
+    expect(fields.nativeSetRuntimeWord02(
+      value,0x1357,runtimeMode,()=>{refreshed++;}
+    )).toBe(0);
+    expect([...value.bytes.slice(2,4)]).toEqual([0x57,0x13]);
+    expect(refreshed).toBe(1);
+    runtimeMode.bytes[0]=1;
+    fields.nativeSetRuntimeWord02(value,0x2468,runtimeMode,()=>{refreshed++;});
+    expect([...value.bytes.slice(2,4)]).toEqual([0x68,0x24]);
+    expect(refreshed).toBe(1);
   });
 });

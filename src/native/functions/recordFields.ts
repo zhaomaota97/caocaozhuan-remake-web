@@ -428,6 +428,16 @@ export const nativeDialogSetByte1d=byteSetter('0x0045B8F0','FUN_0045b8f0',0x1d);
 export const nativeDialogSetByte04=byteSetter('0x0045BA9E','FUN_0045ba9e',0x04);
 export const nativePresentationSetDword0c=dwordSetter('0x0046367B','FUN_0046367b',0x0c);
 
+/** Original 0x42C858: write config word 2 and refresh the mode-2 presentation leaf. */
+export const nativeSetRuntimeWord02=defineNativeFunction(
+  {address:'0x0042C858',name:'FUN_0042c858',evidence:evidence('0x0042C858')},
+  (config:NativeRecord,value:number,runtimeMode:NativeRecord,refreshModeTwo:()=>void):0=>{
+    nativeConfigSetWord02(config,value);
+    if(readU8(runtimeMode,0)===2)refreshModeTwo();
+    return 0;
+  }
+);
+
 /** Original 0x442613 actor record slot reset. */
 export const nativeResetActorRecord=defineNativeFunction(
   {address:'0x00442613',name:'FUN_00442613',evidence:'docs/native-main/pseudocode/00442613.c'},

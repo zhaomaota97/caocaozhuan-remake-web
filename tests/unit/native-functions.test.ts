@@ -2,7 +2,8 @@ import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
 import {
   nativeDeadline,nativeRemainingWaitTicks,nativeScheduleWait,
-  nativeSetWaitDeadline,nativeTick,nativeTickWaitMs,nativeWaitExpired
+  nativeScheduleScaledWait,nativeSetWaitDeadline,nativeTick,nativeTickWaitMs,
+  nativeWaitExpired,nativeWaitForTimer,nativeWaitTicks
 } from '../../src/native/functions/clock';
 import {
   nativeEffectRelation,nativeEffectShape,nativeRecordByte0c,nativeRecordByte0e,
@@ -56,6 +57,27 @@ describe('direct native function ports',()=>{
     expect(nativeRemainingWaitTicks(6,300,0)).toBe(0);
     expect(nativeWaitExpired(6,120,260)).toBe(false);
     expect(nativeWaitExpired(6,300,0)).toBe(true);
+  });
+
+  it('preserves the native timer wait loop and doubled wait ticks',()=>{
+    let currentTick=0;
+    let pumps=0;
+    const now=()=>currentTick*50;
+    const pump=()=>{currentTick++;pumps++;};
+    const timer={value:0};
+    expect(nativeScheduleScaledWait(timer,2,0)).toBe(4);
+    nativeWaitForTimer(timer,now,pump);
+    expect(pumps).toBe(4);
+
+    currentTick=0;pumps=0;
+    nativeWaitTicks(timer,3,now,pump);
+    expect(timer.value).toBe(6);
+    expect(pumps).toBe(6);
+
+    currentTick=0;pumps=0;timer.value=99;
+    nativeWaitTicks(timer,0,now,pump);
+    expect(timer.value).toBe(99);
+    expect(pumps).toBe(0);
   });
 
   it('maps movement types with native boundaries',()=>{
