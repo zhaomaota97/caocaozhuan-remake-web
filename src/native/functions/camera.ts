@@ -1,4 +1,5 @@
 import {defineNativeFunction} from '../registry';
+import {nativeClampDifference} from '../script/scenarioConfigCommand';
 
 export interface NativeCamera {
   x:number;
@@ -52,3 +53,66 @@ export const nativeCameraSteps=defineNativeFunction(
   }
 );
 
+function toInt8(value:number):number{
+  return (value&255)>127?(value&255)-256:value&255;
+}
+
+/** Original 0x47FAD0 non-negative low-byte difference. */
+export function nativeCameraOffsetDelta(target:number,originHalf:number):number{
+  return nativeClampDifference(target&255,originHalf&255)&255;
+}
+
+/** Stateful path of original 0x454CEF over the shared step algorithm. */
+export function nativeCameraStepTo(
+  camera:NativeCamera,targetX:number,targetY:number,
+  commit:(camera:NativeCamera,step:{x:number;y:number})=>void
+):Array<{x:number;y:number}>{
+  const steps=nativeCameraSteps(
+    {x:Math.trunc(camera.x/0x30),y:Math.trunc(camera.y/0x30)},
+    {x:targetX&255,y:targetY&255}
+  );
+  for(const step of steps){
+    nativeCameraSetPosition(camera,step.x,step.y,0);
+    commit(camera,step);
+  }
+  return steps;
+}
+
+/** Original 0x455123 actor-follow target calculation and discrete camera motion. */
+export const nativeCameraFollowActor=defineNativeFunction(
+  {
+    address:'0x00455123',
+    name:'FUN_00455123',
+    evidence:'docs/native-main/pseudocode/00455123.c'
+  },
+  (
+    camera:NativeCamera,
+    targetX:number,
+    targetY:number,
+    mapWidth:number,
+    mapHeight:number,
+    commit:(camera:NativeCamera,step:{x:number;y:number})=>void
+  ):Array<{x:number;y:number}>=>{
+    const currentX=Math.trunc(camera.x/0x30)&255;
+    const currentY=Math.trunc(camera.y/0x30)&255;
+    let offsetX=nativeCameraOffsetDelta(targetX,Math.trunc(currentX/2));
+    let offsetY=nativeCameraOffsetDelta(targetY,Math.trunc(currentY/2));
+    if((mapWidth&255)<((offsetX+currentX)&255)){
+      offsetX=(mapWidth-currentX)&255;
+    }
+    if((mapHeight&255)<((offsetY+currentY)&255)){
+      offsetY=(mapHeight-currentY)&255;
+    }
+    let signedX=toInt8(targetX);
+    let signedOffsetX=toInt8(offsetX);
+    while(signedX-signedOffsetX<0)signedOffsetX=toInt8(signedOffsetX-1);
+    while(currentX<=signedX-signedOffsetX)signedOffsetX=toInt8(signedOffsetX+1);
+    let signedY=toInt8(targetY);
+    let signedOffsetY=toInt8(offsetY);
+    while(signedY-signedOffsetY<0)signedOffsetY=toInt8(signedOffsetY-1);
+    while(currentY<=signedY-signedOffsetY)signedOffsetY=toInt8(signedOffsetY+1);
+    return nativeCameraStepTo(
+      camera,signedOffsetX&255,signedOffsetY&255,commit
+    );
+  }
+);

@@ -157,6 +157,35 @@ export const nativeDialogDword34=dwordGetter('0x00455F7C','FUN_00455f7c',0x34);
 export const nativeDialogDword38=dwordGetter('0x00455FA3','FUN_00455fa3',0x38);
 
 export const nativeUnitSetByte0f=byteSetter('0x00406670','FUN_00406670',0x0f);
+/** Original 0x4065A0 two-byte record copy. */
+export const nativeCopyRecordWord=defineNativeFunction(
+  {address:'0x004065A0',name:'FUN_004065a0',evidence:evidence('0x004065A0')},
+  (
+    destination:NativeRecord,destinationOffset:number,
+    source:NativeRecord,sourceOffset:number
+  ):NativeRecord=>{
+    writeU8(destination,destinationOffset,readU8(source,sourceOffset));
+    writeU8(destination,destinationOffset+1,readU8(source,sourceOffset+1));
+    return destination;
+  }
+);
+/** Original 0x418CD0 two-byte record writer. */
+export const nativeWriteRecordWord=defineNativeFunction(
+  {address:'0x00418CD0',name:'FUN_00418cd0',evidence:evidence('0x00418CD0')},
+  (record:NativeRecord,offset:number,first:number,second:number):NativeRecord=>{
+    writeU8(record,offset,first);
+    writeU8(record,offset+1,second);
+    return record;
+  }
+);
+/** Original 0x403320 dword clear. */
+export const nativeClearRecordDword=defineNativeFunction(
+  {address:'0x00403320',name:'FUN_00403320',evidence:evidence('0x00403320')},
+  (record:NativeRecord,offset:number):NativeRecord=>{
+    writeU32(record,offset,0);
+    return record;
+  }
+);
 export const nativeUnitSetFirstWord=wordSetter('0x0040E180','FUN_0040e180',0x00);
 export const nativeConfigSetByte00=byteSetter('0x0040BE00','FUN_0040be00',0x00);
 export const nativeConfigSetByte01=byteSetter('0x0040BE20','FUN_0040be20',0x01);

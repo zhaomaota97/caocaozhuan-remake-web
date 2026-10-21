@@ -1,7 +1,9 @@
 import type {S00State,S00UnitView} from '../native/state/s00';
 import {nativeMovementFrames,NATIVE_DIRECTIONS} from '../native/functions/movement';
 import {nativeDeadline} from '../native/functions/clock';
-import {nativeCameraSetPosition,nativeCameraSteps} from '../native/functions/camera';
+import {
+  nativeCameraFollowActor,nativeCameraSetPosition,nativeCameraStepTo
+} from '../native/functions/camera';
 
 const TILE=48;
 const TOP=52;
@@ -70,7 +72,7 @@ export class BattleCanvas {
   tileClientPoint(x:number,y:number){
     const rect=this.canvas.getBoundingClientRect();
     return {
-      x:rect.left+(x*TILE+TILE/2)*rect.width/VIEW_W,
+      x:rect.left+(x*TILE-this.cameraX+TILE/2)*rect.width/VIEW_W,
       y:rect.top+(TOP+y*TILE-this.cameraY+TILE/2)*rect.height/VIEW_H
     };
   }
@@ -94,7 +96,7 @@ export class BattleCanvas {
       this.draw();
       this.context.drawImage(
         image,frame*TILE,row*TILE,TILE,TILE,
-        unit.x*TILE,TOP+unit.y*TILE-this.cameraY,TILE,TILE
+        unit.x*TILE-this.cameraX,TOP+unit.y*TILE-this.cameraY,TILE,TILE
       );
       await waitUntil(nativeDeadline(performance.now(),1));
     }
@@ -119,7 +121,7 @@ export class BattleCanvas {
     const image=this.mcallImages.get(this.preparedMcall);
     if(!image)return false;
     if(focus)await this.focusCell(x,y);
-    const centerX=x*TILE+TILE/2;
+    const centerX=x*TILE-this.cameraX+TILE/2;
     const centerY=TOP+y*TILE-this.cameraY+TILE/2;
     for(let frame=0;frame<30;frame++){
       this.draw();
@@ -131,17 +133,33 @@ export class BattleCanvas {
   }
 
   async focusCell(x:number,y:number){
-    const from={x:0,y:Math.floor(this.cameraY/TILE)};
-    const maxTileY=Math.max(0,Math.floor((this.state.height*TILE-(VIEW_H-TOP))/TILE));
-    const steps=nativeCameraSteps(from,{x:0,y:Math.min(maxTileY,Math.max(0,y))});
-    if(!steps.length)return;
-    for(const step of steps){
-      const camera={x:this.cameraX,y:this.cameraY,width:VIEW_W,height:VIEW_H};
-      nativeCameraSetPosition(camera,step.x,step.y,0,this.state.width,this.state.height);
-      this.cameraX=camera.x;
-      this.cameraY=camera.y;
+    const camera={x:this.cameraX,y:this.cameraY,width:VIEW_W,height:VIEW_H};
+    let previous=performance.now();
+    const commits:Array<{camera:typeof camera;step:{x:number;y:number}}>=[];
+    nativeCameraStepTo(camera,x,y,(_camera,step)=>commits.push({camera:{...camera},step}));
+    for(const commit of commits){
+      this.cameraX=commit.camera.x;
+      this.cameraY=commit.camera.y;
       this.draw();
-      await waitUntil(nativeDeadline(performance.now(),1));
+      previous=nativeDeadline(previous,1);
+      await waitUntil(previous);
+    }
+  }
+
+  async followActor(x:number,y:number){
+    const camera={x:this.cameraX,y:this.cameraY,width:VIEW_W,height:VIEW_H};
+    let previous=performance.now();
+    const commits:Array<{camera:typeof camera;step:{x:number;y:number}}>=[];
+    nativeCameraFollowActor(
+      camera,x,y,this.state.width,this.state.height,
+      (_camera,step)=>commits.push({camera:{...camera},step})
+    );
+    for(const commit of commits){
+      this.cameraX=commit.camera.x;
+      this.cameraY=commit.camera.y;
+      this.draw();
+      previous=nativeDeadline(previous,1);
+      await waitUntil(previous);
     }
   }
 
@@ -172,13 +190,15 @@ export class BattleCanvas {
     const c=this.context;
     c.fillStyle='#000';
     c.fillRect(0,0,VIEW_W,VIEW_H);
-    if(this.map)c.drawImage(this.map,0,TOP-this.cameraY);
+    if(this.map)c.drawImage(this.map,-this.cameraX,TOP-this.cameraY);
     if(this.reach){
       this.context.fillStyle='rgba(70,175,145,0.38)';
       for(let index=0;index<this.reach.length;index++){
         if(this.reach[index]===255||this.reach[index]===0)continue;
         const x=index%this.state.width,y=Math.floor(index/this.state.width);
-        this.context.fillRect(x*TILE,TOP+y*TILE-this.cameraY,TILE,TILE);
+        this.context.fillRect(
+          x*TILE-this.cameraX,TOP+y*TILE-this.cameraY,TILE,TILE
+        );
       }
     }
     for(const unit of this.state.units){
@@ -187,10 +207,15 @@ export class BattleCanvas {
       if(!image)continue;
       const bank=[1,2,0,2][unit.direction]??2;
       const frame=bank*2;
-      c.drawImage(image,frame*TILE,0,TILE,TILE,unit.x*TILE,TOP+unit.y*TILE-this.cameraY,TILE,TILE);
+      c.drawImage(
+        image,frame*TILE,0,TILE,TILE,
+        unit.x*TILE-this.cameraX,TOP+unit.y*TILE-this.cameraY,TILE,TILE
+      );
       if(unit===this.selected){
         c.strokeStyle='#f4dc79';c.lineWidth=2;
-        c.strokeRect(unit.x*TILE+1,TOP+unit.y*TILE-this.cameraY+1,TILE-2,TILE-2);
+        c.strokeRect(
+          unit.x*TILE-this.cameraX+1,TOP+unit.y*TILE-this.cameraY+1,TILE-2,TILE-2
+        );
       }
     }
     if(this.battleText)this.drawBattleText(this.battleText.unit,this.battleText.text);
@@ -206,7 +231,7 @@ export class BattleCanvas {
 
   private handlePointer(event:PointerEvent){
     const rect=this.canvas.getBoundingClientRect();
-    const x=Math.floor((event.clientX-rect.left)*VIEW_W/rect.width/TILE);
+    const x=Math.floor(((event.clientX-rect.left)*VIEW_W/rect.width+this.cameraX)/TILE);
     const y=Math.floor(((event.clientY-rect.top)*VIEW_H/rect.height-TOP+this.cameraY)/TILE);
     this.onTile(x,y);
   }
@@ -215,23 +240,29 @@ export class BattleCanvas {
     const c=this.context;
     c.fillStyle='#000';
     c.fillRect(0,TOP,VIEW_W,VIEW_H-TOP);
-    if(this.map)c.drawImage(this.map,0,TOP-this.cameraY);
+    if(this.map)c.drawImage(this.map,-this.cameraX,TOP-this.cameraY);
     if(this.reach){
       c.fillStyle='rgba(70,175,145,0.38)';
       for(let index=0;index<this.reach.length;index++){
         if(this.reach[index]===255||this.reach[index]===0)continue;
         const x=index%this.state.width,y=Math.floor(index/this.state.width);
-        c.fillRect(x*TILE,TOP+y*TILE-this.cameraY,TILE,TILE);
+        c.fillRect(x*TILE-this.cameraX,TOP+y*TILE-this.cameraY,TILE,TILE);
       }
     }
     for(const other of this.state.units){
       if(other.hidden||other.hp<=0||other===unit)continue;
       const image=this.unitImages.get(other.art);
       const bank=[1,2,0,2][other.direction]??2;
-      if(image)c.drawImage(image,bank*2*TILE,0,TILE,TILE,other.x*TILE,TOP+other.y*TILE-this.cameraY,TILE,TILE);
+      if(image)c.drawImage(
+        image,bank*2*TILE,0,TILE,TILE,
+        other.x*TILE-this.cameraX,TOP+other.y*TILE-this.cameraY,TILE,TILE
+      );
     }
     const image=this.unitImages.get(unit.art);
-    if(image)c.drawImage(image,frame*TILE,0,TILE,TILE,pixelX,TOP+pixelY-this.cameraY,TILE,TILE);
+    if(image)c.drawImage(
+      image,frame*TILE,0,TILE,TILE,
+      pixelX-this.cameraX,TOP+pixelY-this.cameraY,TILE,TILE
+    );
     this.drawHeader();
   }
 
@@ -253,7 +284,9 @@ export class BattleCanvas {
     c.font='16px SimSun,serif';
     const width=Math.max(...lines.map(line=>c.measureText(line).width))+22;
     const height=lines.length*24+16;
-    const x=Math.max(6,Math.min(VIEW_W-width-6,unit.x*TILE+TILE/2-width/2));
+    const x=Math.max(6,Math.min(
+      VIEW_W-width-6,unit.x*TILE-this.cameraX+TILE/2-width/2
+    ));
     const y=Math.max(TOP+4,unit.y*TILE+TOP-this.cameraY-height-8);
     c.fillStyle='rgba(199,199,189,0.96)';
     c.fillRect(x,y,width,height);
@@ -265,10 +298,13 @@ export class BattleCanvas {
   }
 
   private ensureVisible(unit:S00UnitView){
-    const top=unit.y*TILE;
-    const bottom=top+TILE;
-    if(top<this.cameraY)this.cameraY=top;
-    if(bottom>this.cameraY+VIEW_H-TOP)this.cameraY=bottom-(VIEW_H-TOP);
+    const camera={x:this.cameraX,y:this.cameraY,width:VIEW_W,height:VIEW_H};
+    nativeCameraFollowActor(
+      camera,unit.x,unit.y,this.state.width,this.state.height,()=>{}
+    );
+    this.cameraX=camera.x;
+    this.cameraY=camera.y;
+    this.cameraX=Math.max(0,Math.min(this.state.width*TILE-VIEW_W,this.cameraX));
     this.cameraY=Math.max(0,Math.min(this.state.height*TILE-VIEW_H+TOP,this.cameraY));
   }
 

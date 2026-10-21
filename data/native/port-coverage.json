@@ -1,7 +1,12 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 618,
+  "portedCount": 622,
   "entries": [
+    {
+      "address": "0x00403320",
+      "file": "src/native/functions/recordFields.ts",
+      "name": "FUN_00403320"
+    },
     {
       "address": "0x00403340",
       "file": "src/native/functions/clock.ts",
@@ -71,6 +76,11 @@
       "address": "0x004064f1",
       "file": "src/native/functions/combat.ts",
       "name": "FUN_004064f1"
+    },
+    {
+      "address": "0x004065a0",
+      "file": "src/native/functions/recordFields.ts",
+      "name": "FUN_004065a0"
     },
     {
       "address": "0x004065d0",
@@ -1201,6 +1211,11 @@
       "address": "0x00418cb0",
       "file": "src/native/script/additionalHandlers.ts",
       "name": "FUN_00418cb0"
+    },
+    {
+      "address": "0x00418cd0",
+      "file": "src/native/functions/recordFields.ts",
+      "name": "FUN_00418cd0"
     },
     {
       "address": "0x00418d00",
@@ -2566,6 +2581,11 @@
       "address": "0x00454cef",
       "file": "src/native/functions/camera.ts",
       "name": "FUN_00454cef"
+    },
+    {
+      "address": "0x00455123",
+      "file": "src/native/functions/camera.ts",
+      "name": "FUN_00455123"
     },
     {
       "address": "0x00455719",

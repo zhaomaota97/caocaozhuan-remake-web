@@ -386,7 +386,7 @@ test('the battle item menu routes a selected unit through native HP restore',asy
     if(!complete&&await next.isVisible())await next.click();
     return complete;
   },{timeout:30_000}).toBe(true);
-  const setup=await page.evaluate(()=>{
+  const setup=await page.evaluate(async()=>{
     const port=(window as any).nativePort;
     const unit=port.state.units.find((row:any)=>row.slot===0);
     port.session.currentSide='player';
@@ -395,6 +395,7 @@ test('the battle item menu routes a selected unit through native HP restore',asy
     unit.hp=Math.max(1,unit.maxHp-5);
     port.state.memory.writeU32(0x004b2c50+unit.slot*0x24+0x10,unit.hp);
     port.session.debugSetConsumableStock(87,1);
+    await port.renderer.focusCell(unit.x,unit.y);
     return {...port.renderer.tileClientPoint(unit.x,unit.y),maxHp:unit.maxHp};
   });
   await page.mouse.click(setup.x,setup.y);

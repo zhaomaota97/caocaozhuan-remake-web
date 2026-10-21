@@ -1529,6 +1529,7 @@ export class S00Session {
       const direction=nativeFacingBetween(attacker,defender,false);
       this.writeActorDirection(attacker,direction);
       this.sound.playWrapper(16);
+      await this.renderer.followActor(defender.x,defender.y);
       await this.renderer.playAttack(attacker,direction);
       this.writebackNativeAttack(context,attacker,defender);
       const repeat=nativeDecideAttackRepeat(context,{

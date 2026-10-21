@@ -134,6 +134,16 @@ function record():NativeRecord{
 }
 
 describe('direct native record field ports',()=>{
+  it('copies and writes native words at explicit record offsets',()=>{
+    const source={bytes:Uint8Array.from([0x10,0x20,0x30,0x40])};
+    const destination={bytes:new Uint8Array(4)};
+    fields.nativeWriteRecordWord(destination,1,source.bytes[2],source.bytes[3]);
+    expect([...destination.bytes]).toEqual([0,0x30,0x40,0]);
+    fields.nativeCopyRecordWord(destination,0,source,0);
+    fields.nativeClearRecordDword(destination,0);
+    expect([...destination.bytes]).toEqual([0,0,0,0]);
+  });
+
   it('reads every registered byte, word, and dword offset',()=>{
     const value=record();
     for(const [read,offset] of byteGetters){
