@@ -229,6 +229,28 @@ export const nativeScenarioLookupMatches=defineNativeFunction(
   }
 );
 
+/** Original 0x44F7D0: query the victory target block at object +0x3D04. */
+export const nativeScenarioVictoryLookup=defineNativeFunction(
+  {
+    address:'0x0044F7D0',
+    name:'FUN_0044f7d0',
+    evidence:'docs/native-main/pseudocode/0044f7d0.c'
+  },
+  (block:Uint8Array,unitId:number):boolean=>
+    nativeScenarioLookupMatches(block,unitId)
+);
+
+/** Original 0x44F860: query the defeat target block at object +0x3D08. */
+export const nativeScenarioDefeatLookup=defineNativeFunction(
+  {
+    address:'0x0044F860',
+    name:'FUN_0044f860',
+    evidence:'docs/native-main/pseudocode/0044f860.c'
+  },
+  (block:Uint8Array,unitId:number):boolean=>
+    nativeScenarioLookupMatches(block,unitId)
+);
+
 export function readNativeScenarioLookup(source:Uint8Array):NativeScenarioLookup{
   if(source.length!==NATIVE_E_PARTITION_SIZE){
     throw new RangeError(`Native E partition must be ${NATIVE_E_PARTITION_SIZE} bytes`);

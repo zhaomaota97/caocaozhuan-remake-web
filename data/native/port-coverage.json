@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 588,
+  "portedCount": 592,
   "entries": [
     {
       "address": "0x00403340",
@@ -2228,6 +2228,16 @@
       "name": "FUN_0044a421"
     },
     {
+      "address": "0x0044c658",
+      "file": "src/native/functions/battleTurn.ts",
+      "name": "FUN_0044c658"
+    },
+    {
+      "address": "0x0044c74d",
+      "file": "src/native/functions/battleTurn.ts",
+      "name": "FUN_0044c74d"
+    },
+    {
       "address": "0x0044c8e6",
       "file": "src/native/script/scenarioPredicates.ts",
       "name": "FUN_0044c8e6"
@@ -2273,9 +2283,19 @@
       "name": "FUN_0044f7b0"
     },
     {
+      "address": "0x0044f7d0",
+      "file": "src/native/save/scenarioObject.ts",
+      "name": "FUN_0044f7d0"
+    },
+    {
       "address": "0x0044f7f0",
       "file": "src/native/save/scenarioObject.ts",
       "name": "FUN_0044f7f0"
+    },
+    {
+      "address": "0x0044f860",
+      "file": "src/native/save/scenarioObject.ts",
+      "name": "FUN_0044f860"
     },
     {
       "address": "0x0044f8f0",
