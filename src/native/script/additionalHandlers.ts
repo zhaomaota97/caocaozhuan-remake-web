@@ -17,12 +17,17 @@ export interface NativeBattleActorIdentity {
   slot:number;
   unitId:number;
   statusClass:number;
+  affiliation?:number;
 }
 
 /** Original 0x477ADC unit identity to battle actor slot lookup. */
 export const nativeActorSlotForUnit=defineNativeFunction(
   {address:'0x00477ADC',name:'FUN_00477adc',evidence:'docs/native-main/pseudocode/00477adc.c'},
-  (unitId:number,actors:readonly NativeBattleActorIdentity[]):number=>{
+  (
+    unitId:number,actors:readonly NativeBattleActorIdentity[],
+    runtimeModeIsThree=true
+  ):number=>{
+    if(!runtimeModeIsThree)return 0xff;
     const identity=unitId&0xfff;
     for(let slot=0;slot<0x73;slot++){
       const actor=actors.find(row=>row.slot===slot);

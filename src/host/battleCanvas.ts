@@ -96,6 +96,10 @@ export class BattleCanvas {
     this.draw();
   }
 
+  portraitDataUrl(index:number):string|undefined{
+    return this.portraitImage(index)?.toDataURL('image/png');
+  }
+
   refresh(){this.draw();}
 
   tileClientPoint(x:number,y:number){

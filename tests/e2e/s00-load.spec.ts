@@ -154,6 +154,47 @@ test('scenario query launches S01 from its native snapshot and EEX opening',asyn
   expect(errors).toEqual([]);
 });
 
+test('S01 opens the native-derived unit information dialog',async({page})=>{
+  test.setTimeout(60_000);
+  const errors:string[]=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.goto('/?scenario=1');
+  await page.evaluate(()=>{
+    (window as any).__dialogueTimer=setInterval(()=>{
+      const next=document.querySelector<HTMLButtonElement>('#dialogue-next');
+      const root=document.querySelector<HTMLElement>('#dialogue');
+      if(next&&root&&!root.hidden)next.click();
+    },15);
+  });
+  await expect.poll(
+    ()=>page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete)),
+    {timeout:45_000}
+  ).toBe(true);
+  await page.evaluate(()=>{
+    clearInterval((window as any).__dialogueTimer);
+    (window as any).nativePort.session.debugSelectSlot(0);
+  });
+  await expect(page.locator('#unit-info')).toBeEnabled();
+  await page.locator('#unit-info').click();
+  await expect(page.locator('#unit-info-dialog')).toBeVisible();
+  await expect(page.locator('#unit-info-dialog h2')).toHaveText('曹操');
+  const fields=await page.evaluate(()=>Object.fromEntries(
+    [...document.querySelectorAll<HTMLElement>('#unit-info-dialog dt')].map((term,index)=>[
+      term.textContent,
+      document.querySelectorAll<HTMLElement>('#unit-info-dialog dd')[index].textContent
+    ])
+  ));
+  expect(fields).toEqual(expect.objectContaining({
+    '职业':'霸王','等级':'39','经验':'65','HP':'102 / 317',
+    'MP':'30 / 73','战场槽':'0','阵营代码':'0','单位 ID':'0','坐标':'19, 9'
+  }));
+  await expect(page.locator('#unit-info-dialog img'))
+    .toHaveAttribute('src',/^data:image\/png;base64,/);
+  await page.locator('#unit-info-dialog button').click();
+  await expect(page.locator('#unit-info-dialog')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
 test('S02 launches through the same native scenario host',async({page})=>{
   await page.goto('/?scenario=2');
   await expect(page.locator('#inspector h1')).toHaveText('S_02');

@@ -28,6 +28,7 @@ import './functions/rng';
 import './functions/sound';
 import './functions/terrain';
 import './functions/thunks';
+import './functions/unitInfo';
 import './save/battleSave';
 import './save/characterTable';
 import './save/dialog';

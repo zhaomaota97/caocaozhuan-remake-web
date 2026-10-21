@@ -13,6 +13,7 @@ body{background:#111820}
 .battle-commands{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 14px}
 .battle-commands button{padding:5px 12px;font:15px SimSun,serif;background:#c7c7bd;border:2px solid #f0ead0;color:#111}
 .battle-commands button:disabled{opacity:.45}
+#unit-info{font-weight:700}
 @media(max-width:1000px){.shell{flex-direction:column;align-items:center}#battle{width:100%}#inspector{width:min(960px,100%);min-height:0}}
 .dialogue{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);width:min(640px,calc(100vw - 32px));min-height:148px;padding:18px 20px;background:#c7c7bd;color:#111;border:2px solid #f0ead0;box-shadow:0 4px 24px #000a}
 .dialogue[hidden]{display:none}
@@ -29,6 +30,15 @@ body{background:#111820}
 .party-setup-slots{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .party-setup-slots div{min-height:42px;padding:7px;border:1px solid #777;background:#dad9cf}
 .party-setup-slots p{grid-column:1/-1;margin:2px 0 0;font-size:13px;text-align:center}
+.native-unit-info{position:fixed;left:50%;top:50%;z-index:34;width:min(510px,calc(100vw - 24px));padding:30px 16px 16px;transform:translate(-50%,-50%);background:#c7c7bd;color:#111;border:3px double #f0ead0;box-shadow:0 10px 40px #000e;font:15px SimSun,serif}
+.native-unit-info[hidden]{display:none}
+.native-unit-info h2{margin:-18px 0 14px;padding-bottom:8px;border-bottom:1px solid #777;text-align:center;font-size:20px}
+.native-unit-info-body{display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:start}
+.native-unit-info img{width:96px;height:120px;object-fit:contain;image-rendering:pixelated;border:1px solid #777;background:#9a9a91}
+.native-unit-info dl{display:grid;grid-template-columns:88px 1fr;gap:5px 10px;margin:0;min-height:180px}
+.native-unit-info dt{color:#5d2e23;font-weight:700}
+.native-unit-info dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.native-unit-info>button{display:block;width:110px;height:28px;margin:14px auto 0;font:15px SimSun,serif}
 .action-menu{position:fixed;z-index:18;width:116px;height:150px;background:#c7c7bd;border:3px double #f0ead0;box-shadow:0 4px 16px #000c}
 .action-menu[hidden]{display:none}
 .action-menu button{position:absolute;left:3px;width:110px;height:26px;padding:0;border:1px solid #8f9189;background:#d6d5cb;color:#111;font:15px SimSun,serif;text-align:center}

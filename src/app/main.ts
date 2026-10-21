@@ -16,6 +16,7 @@ import {loadS00State,type S00UnitView} from '../native/state/s00';
 import {loadNativeScenarioState} from '../native/state/scenario';
 import {S00Session} from './session';
 import {nativeFormatUnitName} from '../native/functions/recordLeaves';
+import {nativeUnitInfoSnapshot} from '../native/functions/unitInfo';
 
 const canvas=document.querySelector<HTMLCanvasElement>('#battle');
 const status=document.querySelector<HTMLElement>('#status');
@@ -125,6 +126,33 @@ partySetupTitle.textContent='队伍编成';
 partySetupPanel.append(partySetupTitle,partySetupSlots);
 document.body.append(partySetupPanel);
 
+const unitInfoButton=document.createElement('button');
+unitInfoButton.id='unit-info';
+unitInfoButton.type='button';
+unitInfoButton.textContent='武将情报';
+unitInfoButton.disabled=true;
+endTurn.parentElement?.insertBefore(unitInfoButton,endTurn);
+
+const unitInfoDialog=document.createElement('section');
+unitInfoDialog.id='unit-info-dialog';
+unitInfoDialog.className='native-unit-info';
+unitInfoDialog.hidden=true;
+unitInfoDialog.setAttribute('role','dialog');
+unitInfoDialog.setAttribute('aria-modal','true');
+unitInfoDialog.setAttribute('aria-label','武将情报');
+const unitInfoHeading=document.createElement('h2');
+const unitInfoBody=document.createElement('div');
+unitInfoBody.className='native-unit-info-body';
+const unitInfoPortrait=document.createElement('img');
+unitInfoPortrait.alt='武将头像';
+const unitInfoFields=document.createElement('dl');
+unitInfoBody.append(unitInfoPortrait,unitInfoFields);
+const unitInfoClose=document.createElement('button');
+unitInfoClose.type='button';
+unitInfoClose.textContent='关闭';
+unitInfoDialog.append(unitInfoHeading,unitInfoBody,unitInfoClose);
+document.body.append(unitInfoDialog);
+
 const updatePartySetup=()=>{
   const setup=session?.partySetup;
   partySetupPanel.hidden=!session?.nativePartySetupVisible||!setup;
@@ -155,6 +183,7 @@ const updateStatus=()=>{
   saveBattle.disabled=!session?.openingComplete||Boolean(session?.inTransition);
   loadBattle.disabled=!session?.openingComplete||Boolean(session?.inTransition);
   settingsBattle.disabled=!session?.openingComplete;
+  unitInfoButton.disabled=!session?.selected||Boolean(session?.inTransition);
   updatePartySetup();
   if(session?.inTransition&&session.openingComplete&&shownPhase!==session.currentSide){
     shownPhase=session.currentSide;
@@ -193,6 +222,65 @@ renderer.setHeader(
   requestedStory===undefined?`S_${scenarioSuffix}`:`R_${String(requestedStory).padStart(2,'0')}`,
   requestedStory===undefined?'原生场景 + 函数级运行时':'原生剧情画面 + 函数级运行时'
 );
+
+const showUnitInfo=(unit:S00UnitView)=>{
+  const characterAddress=0x004a1b68+unit.unitId*0x48;
+  const characterOffset=characterAddress-state.memory.base;
+  const commonOffset=0x004b0770-state.memory.base;
+  const actors=Array.from({length:0x73},(_,slot)=>{
+    const address=0x004b2c50+slot*0x24;
+    const affiliation=state.memory.readU8(address+5);
+    return {
+      slot,unitId:state.memory.readU16(address),
+      statusClass:state.memory.readU8(address+0x0c),
+      affiliation:affiliation<4?affiliation:0
+    };
+  });
+  const snapshot=nativeUnitInfoSnapshot(
+    {bytes:state.memory.bytes.subarray(characterOffset,characterOffset+0x48)},
+    {bytes:state.memory.bytes.subarray(commonOffset,commonOffset+0x2a8)},
+    actors,state.memory.readU8(0x004ac63c)===3
+  );
+  unitInfoHeading.textContent=snapshot.name||unit.name;
+  const portrait=renderer.portraitDataUrl(snapshot.portraitIndex);
+  unitInfoPortrait.hidden=!portrait;
+  if(portrait)unitInfoPortrait.src=portrait;
+  const rows:[string,string][]=[
+    ['职业',snapshot.className],
+    ['等级',String(snapshot.level)],
+    ['经验',String(snapshot.experience)],
+    ['HP',`${unit.hp} / ${unit.maxHp}`],
+    ['MP',`${unit.mp} / ${unit.maxMp}`],
+    ['攻击',String(unit.attack)],
+    ['防御',String(unit.defense)],
+    ['敏捷',String(unit.agility)],
+    ['幸运',String(unit.luck)],
+    ['精神',String(unit.spirit)],
+    ['战场槽',snapshot.actorSlot===0xff?'未出场':String(snapshot.actorSlot)],
+    ['阵营代码',String(snapshot.affiliation)],
+    ['单位 ID',String(snapshot.unitId)],
+    ['坐标',`${unit.x}, ${unit.y}`],
+    ['装备',unit.equipmentSlots.map(slot=>
+      `${slot.slot}:${slot.itemId}(${slot.byte1},${slot.byte2})`
+    ).join('  ')]
+  ];
+  unitInfoFields.replaceChildren(...rows.flatMap(([label,value])=>{
+    const term=document.createElement('dt');
+    const description=document.createElement('dd');
+    term.textContent=label;
+    description.textContent=value;
+    return [term,description];
+  }));
+  unitInfoDialog.hidden=false;
+};
+
+unitInfoButton.addEventListener('click',()=>{
+  if(session?.selected)showUnitInfo(session.selected);
+});
+unitInfoClose.addEventListener('click',()=>{unitInfoDialog.hidden=true;});
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape')unitInfoDialog.hidden=true;
+});
 
 const refreshActionMenu=()=>{
   const current=session;

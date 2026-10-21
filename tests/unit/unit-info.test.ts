@@ -1,0 +1,54 @@
+import {describe,expect,it} from 'vitest';
+import {
+  nativeUnitClassLabel,nativeUnitInfoSnapshot
+} from '../../src/native/functions/unitInfo';
+import {nativeActorSlotForUnit} from '../../src/native/script/additionalHandlers';
+
+function record(size:number):{bytes:Uint8Array}{return {bytes:new Uint8Array(size)};}
+
+describe('native unit information snapshot',()=>{
+  it('resolves the original class-name table by class byte',()=>{
+    expect(nativeUnitClassLabel(0)).toBe('群雄');
+    expect(nativeUnitClassLabel(1)).toBe('英雄');
+    expect(nativeUnitClassLabel(52)).toBe('百姓');
+    expect(nativeUnitClassLabel(53)).toBe('');
+  });
+
+  it('matches actor slots only in runtime mode using +0x0C and unit id',()=>{
+    const character=record(0x48);
+    character.bytes[0]=23;
+    const actors=Array.from({length:0x73},()=>record(0x24));
+    actors[7].bytes[0]=23;actors[7].bytes[0x0c]=3;
+    actors[9].bytes[0]=23;actors[9].bytes[0x0c]=0;
+    const identities=actors.map((actor,slot)=>({
+      slot,unitId:(actor.bytes[0]|(actor.bytes[1]<<8))&0xfff,
+      statusClass:actor.bytes[0x0c],
+      affiliation:actor.bytes[5]%4
+    }));
+    expect(nativeActorSlotForUnit(23,identities,true)).toBe(7);
+    expect(nativeActorSlotForUnit(23,identities,false)).toBe(0xff);
+  });
+
+  it('combines native name, class, level, experience, portrait and affiliation',()=>{
+    const character=record(0x48);
+    character.bytes[0]=7;
+    character.bytes.set([0xb2,0xdc,0x31,0xb2,0xd9,0],8);
+    character.bytes[4]=2;
+    character.bytes[0x2b]=1;
+    character.bytes[0x2c]=19;
+    character.bytes[0x2d]=42;
+    const common=record(0x2a8);
+    common.bytes[6]=0;
+    common.bytes[0x11]=0;
+    const actors=Array.from({length:0x73},(_,slot)=>({
+      slot,unitId:slot===4?7:0xffff,statusClass:slot===4?1:0,
+      affiliation:slot===4?2:0
+    }));
+    expect(nativeUnitInfoSnapshot(character,common,actors,true)).toEqual({
+      unitId:7,name:'曹操',className:'英雄',level:19,experience:42,
+      portraitIndex:9,actorSlot:4,affiliation:2
+    });
+    expect([...character.bytes.slice(0x37,0x3c)])
+      .toEqual([0xb2,0xdc,0xb2,0xd9,0]);
+  });
+});

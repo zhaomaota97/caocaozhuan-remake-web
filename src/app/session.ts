@@ -927,7 +927,11 @@ export class S00Session {
       },
       actorIdentities:():NativeBattleActorIdentity[]=>this.state.units.map(unit=>({
         slot:unit.slot,unitId:unit.unitId,
-        statusClass:this.state.memory.readU8(0x004b2c50+unit.slot*0x24+0x0c)
+        statusClass:this.state.memory.readU8(0x004b2c50+unit.slot*0x24+0x0c),
+        affiliation:(()=>{
+          const value=this.state.memory.readU8(0x004b2c50+unit.slot*0x24+5);
+          return value<4?value:0;
+        })()
       })),
       actorsForEex:()=>this.state.units.filter(unit=>!unit.hidden&&unit.hp>0).map(unit=>this.eexActor(unit)),
       currentActorSlot:()=>this.selected?.slot??0,
