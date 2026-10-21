@@ -48,6 +48,10 @@ import {
   nativeEexConfigByte11Handler,nativeEexConfigTextHandler,
   nativeEexActorActionHandler,nativeEexFlashActorHandler,nativeEexUiParameterHandler
 } from './eexAdvancedHandlers';
+import {
+  nativeEexPreapply69Handler,nativeEexPreapply70Handler,
+  nativeEexPreapply71Handler,nativeEexPreapply72Handler
+} from './eexRemainingHandlers';
 
 export interface EexEventHost {
   evaluate(condition:EexCommand):boolean;
@@ -441,13 +445,24 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
         break;
       }
       case 68:
-      case 69:
-      case 70:
-      case 71:
-      case 72:
       case 75:{
         const values=command.parameters.map(parameter=>Number(parameter.value));
         if(!host.acceptPreappliedScenarioSetup?.(command.opcode,values))unsupported.push(command.opcode);
+        break;
+      }
+      case 69:
+      case 70:
+      case 71:
+      case 72:{
+        const values=command.parameters.map(parameter=>Number(parameter.value));
+        const result=command.opcode===69?nativeEexPreapply69Handler(values)
+          :command.opcode===70?nativeEexPreapply70Handler(values)
+          :command.opcode===71?nativeEexPreapply71Handler(values)
+          :nativeEexPreapply72Handler(values);
+        if(result.status===5
+          ||!host.acceptPreappliedScenarioSetup?.(command.opcode,values)){
+          unsupported.push(command.opcode);
+        }
         break;
       }
       case 73:{

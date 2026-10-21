@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 343,
+  "portedCount": 353,
   "entries": [
     {
       "address": "0x0040379b",
@@ -283,6 +283,11 @@
       "name": "FUN_00411748"
     },
     {
+      "address": "0x004117a1",
+      "file": "src/native/script/eexRemainingHandlers.ts",
+      "name": "FUN_004117a1"
+    },
+    {
       "address": "0x004118d4",
       "file": "src/native/script/eexAdvancedHandlers.ts",
       "name": "FUN_004118d4"
@@ -348,6 +353,31 @@
       "name": "FUN_00412230"
     },
     {
+      "address": "0x004122f1",
+      "file": "src/native/script/eexRemainingHandlers.ts",
+      "name": "FUN_004122f1"
+    },
+    {
+      "address": "0x004125c5",
+      "file": "src/native/script/eexRemainingHandlers.ts",
+      "name": "FUN_004125c5"
+    },
+    {
+      "address": "0x004129a4",
+      "file": "src/native/script/eexRemainingHandlers.ts",
+      "name": "FUN_004129a4"
+    },
+    {
+      "address": "0x00412dd6",
+      "file": "src/native/script/eexRemainingHandlers.ts",
+      "name": "FUN_00412dd6"
+    },
+    {
+      "address": "0x00413010",
+      "file": "src/native/script/eexRemainingHandlers.ts",
+      "name": "FUN_00413010"
+    },
+    {
       "address": "0x0041311c",
       "file": "src/native/script/handlers.ts",
       "name": "FUN_0041311c"
@@ -376,6 +406,11 @@
       "address": "0x00413652",
       "file": "src/native/script/eexExtendedHandlers.ts",
       "name": "FUN_00413652"
+    },
+    {
+      "address": "0x00413661",
+      "file": "src/native/script/dialogue.ts",
+      "name": "FUN_00413661"
     },
     {
       "address": "0x00413911",
@@ -421,6 +456,11 @@
       "address": "0x00413c56",
       "file": "src/native/script/additionalHandlers.ts",
       "name": "FUN_00413c56"
+    },
+    {
+      "address": "0x00413d13",
+      "file": "src/native/script/eexRemainingHandlers.ts",
+      "name": "FUN_00413d13"
     },
     {
       "address": "0x00413ebd",
@@ -583,6 +623,11 @@
       "name": "FUN_00415b0f"
     },
     {
+      "address": "0x00415b45",
+      "file": "src/native/script/eexRemainingHandlers.ts",
+      "name": "FUN_00415b45"
+    },
+    {
       "address": "0x00415c46",
       "file": "src/native/script/eexExtendedHandlers.ts",
       "name": "FUN_00415c46"
@@ -621,6 +666,11 @@
       "address": "0x0041626a",
       "file": "src/native/script/handlers.ts",
       "name": "FUN_0041626a"
+    },
+    {
+      "address": "0x00416319",
+      "file": "src/native/script/eexRemainingHandlers.ts",
+      "name": "FUN_00416319"
     },
     {
       "address": "0x004166eb",

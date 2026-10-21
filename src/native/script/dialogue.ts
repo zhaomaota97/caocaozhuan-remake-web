@@ -1,4 +1,5 @@
 import type {EexCommandParameter} from './eex';
+import {defineNativeFunction} from '../registry';
 
 export interface NativeDialogueSegment {speakerToken?:string;speakerId?:number;text:string;}
 
@@ -17,8 +18,22 @@ export function parseNativeDialogueSegments(raw:Uint8Array|string):NativeDialogu
   return segments;
 }
 
+export interface NativeDialogueResult {
+  status:1|5;
+  segments:NativeDialogueSegment[];
+}
+
+/** Original 0x413661 opcode 20 dialogue parser and speaker resolution. */
+export const nativeEexDialogueHandler=defineNativeFunction(
+  {address:'0x00413661',name:'FUN_00413661',evidence:'docs/native-main/pseudocode/00413661.c'},
+  (raw:number|Uint8Array):NativeDialogueResult=>
+    typeof raw==='number'
+      ?{status:5,segments:[]}
+      :{status:1,segments:parseNativeDialogueSegments(raw)}
+);
+
 export function dialogueParameter(parameters:EexCommandParameter[]):NativeDialogueSegment[]{
   const parameter=parameters.find(row=>row.tag===5);
-  return parameter&&typeof parameter.value!=='number'?parseNativeDialogueSegments(parameter.value):[];
+  return parameter?nativeEexDialogueHandler(parameter.value).segments:[];
 }
 
