@@ -8,6 +8,7 @@ import {
   nativeExecuteMagnitudeTargetEffect,
   nativeExecuteMagnitudeStatusTargetEffect,
   nativeExecuteMultiTargetEffect,
+  nativeExecuteScannedTargetEffect,
   nativeExecuteSingleTargetEffect,nativeFilterEffectTargets,
   nativeExecuteStatusTargetEffect,
   nativeExecuteWeatherEffect,
@@ -645,6 +646,98 @@ describe('native strategy controller ports',()=>{
     expect([dword(state,0x2d8),dword(state,0x2dc)]).toEqual([20,0]);
     expect([state[0x255],state[0x256]]).toEqual([0x71,0]);
     expect([dword(state,0x84),dword(state,0x88)]).toEqual([25,0]);
+    expect(dword(state,0x4ac)).toBe(1);
+  });
+
+  function scannedTargetInput(withTargets:boolean){
+    const battleRecords=Array.from({length:0x73},()=>({bytes:new Uint8Array(0x24)}));
+    const characterRecords=Array.from({length:10},()=>({bytes:new Uint8Array(0x48)}));
+    characterRecords[7].bytes[0x2c]=10;
+    characterRecords[8].bytes[0x2c]=10;
+    characterRecords[9].bytes[0x2c]=20;
+    setDword(battleRecords[1].bytes,0,7);
+    setDword(battleRecords[1].bytes,0x10,100);
+    if(withTargets){
+      for(const slot of [2,3]){
+        battleRecords[slot].bytes[0x0c]=2;
+        battleRecords[slot].bytes[4]=40;
+        setDword(battleRecords[slot].bytes,0,slot+6);
+        setDword(battleRecords[slot].bytes,0x10,slot===2?100:200);
+      }
+    }
+    const input=fixture(0x0e,1);
+    input.battleRecords=battleRecords;
+    nativeInitializeEffectController(input);
+    const classRecords=Array.from({length:8},()=>({bytes:new Uint8Array(0x19)}));
+    classRecords[0].bytes[0x11]=10;
+    return {
+      input,
+      actorRecord:{bytes:Uint8Array.from({length:0x48},(_,index)=>index===0x2c?20:0)},
+      characterRecords,classRecords,
+      attributeSlots:[{slot:0,itemId:0,byte1:0}],
+      attributeItems:[{
+        id:0,categoryByte:30,baseValue:0,growthValue:0,
+        equipmentEffectCategory:255,secondaryValue:0
+      }],
+      targetEquipmentValue:(slot:number)=>slot===2?50:60
+    };
+  }
+
+  it('preserves 0x42423A scanned targets, magnitude masks and scores',()=>{
+    const setup=scannedTargetInput(true),calls:string[]=[];
+    const state=setup.input.state;
+    nativeExecuteScannedTargetEffect({
+      state,actorRecord:setup.actorRecord,
+      battleRecords:setup.input.battleRecords,
+      characterRecords:setup.characterRecords,
+      effectDefinitions:setup.input.effectDefinitions,
+      classRecords:setup.classRecords,activeUnitId:8,
+      attributeSlots:setup.attributeSlots,attributeItems:setup.attributeItems,
+      targetEquipmentValue:(slot)=>{calls.push(`equip:${slot}`);return setup.targetEquipmentValue(slot);},
+      dependencies:{
+        targetEligible:(_effect,slot)=>{calls.push(`eligible:${slot}`);return true;},
+        effectMagnitude:(_slot,target,_effect)=>{
+          calls.push(`magnitude:${target}`);return target===2?25:0;
+        },
+        fallbackPresentation:()=>calls.push('fallback'),
+        prepareEffectPresentation:()=>calls.push('prepare'),
+        executeEffectTargets:()=>calls.push('execute')
+      }
+    });
+    expect(calls).toEqual([
+      'eligible:2','eligible:3','magnitude:2','equip:2',
+      'magnitude:3','equip:3','prepare','execute'
+    ]);
+    expect([dword(state,0x2d0),dword(state,0x2d4)]).toEqual([10,3]);
+    expect([dword(state,0x2d8),dword(state,0x2dc)]).toEqual([20,0]);
+    expect([state[0x255],state[0x256]]).toEqual([0x40,0]);
+    expect(dword(state,0x4ac)).toBe(1);
+  });
+
+  it('preserves the 0x42423A no-target fallback',()=>{
+    const setup=scannedTargetInput(false),calls:string[]=[];
+    const state=setup.input.state;
+    setDword(state,0x84,123);
+    state[0x2c8]=0xff;
+    nativeExecuteScannedTargetEffect({
+      state,actorRecord:setup.actorRecord,
+      battleRecords:setup.input.battleRecords,
+      characterRecords:setup.characterRecords,
+      effectDefinitions:setup.input.effectDefinitions,
+      classRecords:setup.classRecords,activeUnitId:8,
+      attributeSlots:setup.attributeSlots,attributeItems:setup.attributeItems,
+      targetEquipmentValue:setup.targetEquipmentValue,
+      dependencies:{
+        targetEligible:()=>{calls.push('eligible');return true;},
+        effectMagnitude:()=>{calls.push('magnitude');return 1;},
+        fallbackPresentation:()=>calls.push('fallback'),
+        prepareEffectPresentation:()=>calls.push('prepare'),
+        executeEffectTargets:()=>calls.push('execute')
+      }
+    });
+    expect(calls).toEqual(['fallback','execute']);
+    expect([dword(state,0x84),state[0x2c8]]).toEqual([0,0]);
+    expect(dword(state,0x2d0)).toBe(5);
     expect(dword(state,0x4ac)).toBe(1);
   });
 });
