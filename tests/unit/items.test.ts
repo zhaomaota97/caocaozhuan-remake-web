@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
-import {decrementNativeConsumable,grantNativeConsumable,nativeConsumableCount,nativeItemResale,nativeItemRestoreAmount,nativeItemRestoreWriteback,nativeManualItemEligible,nativeManualRestoreDispatch,nativeStatFruitWriteback,nativeStatusItemWriteback} from '../../src/native/functions/items';
+import {decrementNativeConsumable,grantNativeConsumable,nativeConsumableCount,nativeDecrementConsumableInventory,nativeInitializeManualItemAction,nativeItemResale,nativeItemRestoreAmount,nativeItemRestoreWriteback,nativeManualItemEligible,nativeManualRestoreDispatch,nativeStatFruitWriteback,nativeStatusItemWriteback} from '../../src/native/functions/items';
 import {
   nativeActorRangeTargetSlots,
   nativeEffectAvailable,nativeEffectClassGroup,nativeEffectEligible,
@@ -15,6 +15,22 @@ import {NativeGameRng} from '../../src/native/functions/rng';
 const read=(path:string)=>JSON.parse(readFileSync(path,'utf8'));
 
 describe('native consumables',()=>{
+  it('initializes manual item actions and decrements inventory in native layout',()=>{
+    const action={bytes:new Uint8Array(0x1000)};
+    nativeInitializeManualItemAction(action,100,4,{categoryByte:63},()=>17);
+    const view=new DataView(action.bytes.buffer);
+    expect([...action.bytes.slice(0,3)]).toEqual([100,63,4]);
+    expect(view.getUint32(0x14,true)).toBe(0x004a1140+100*0x19);
+    expect(view.getUint32(4,true)).toBe(0x004b2c50+4*0x24);
+    expect(view.getUint32(0x0c,true)).toBe(0x004a1b68+17*0x48);
+    expect(action.bytes[0x18]).toBe(1);
+    action.bytes[100+0xa9]=2;
+    expect(nativeDecrementConsumableInventory(action,100)).toBe(true);
+    expect(action.bytes[100+0xa9]).toBe(1);
+    expect(nativeDecrementConsumableInventory(action,86)).toBe(false);
+    expect(nativeDecrementConsumableInventory(action,101)).toBe(false);
+  });
+
   it('maps effect class and target-kind boundaries',()=>{
     expect(nativeEffectClassGroup(0x26)).toBe(0);
     expect(nativeEffectClassGroup(0x27)).toBe(1);

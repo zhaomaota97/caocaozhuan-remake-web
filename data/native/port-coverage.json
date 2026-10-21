@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 606,
+  "portedCount": 608,
   "entries": [
     {
       "address": "0x00403340",
@@ -356,6 +356,11 @@
       "address": "0x0040d3ae",
       "file": "src/native/script/scenarioConfigCommand.ts",
       "name": "FUN_0040d3ae"
+    },
+    {
+      "address": "0x0040d955",
+      "file": "src/native/functions/items.ts",
+      "name": "FUN_0040d955"
     },
     {
       "address": "0x0040d9c4",
@@ -1331,6 +1336,11 @@
       "address": "0x0041d080",
       "file": "src/native/functions/items.ts",
       "name": "FUN_0041d080"
+    },
+    {
+      "address": "0x0041dbbc",
+      "file": "src/native/functions/items.ts",
+      "name": "FUN_0041dbbc"
     },
     {
       "address": "0x0041dc43",

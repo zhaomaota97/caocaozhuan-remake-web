@@ -1,5 +1,68 @@
 import {defineNativeFunction} from '../registry';
 
+export interface NativeManualItemAction {bytes:Uint8Array;}
+
+function requireItemBytes(action:NativeManualItemAction,offset:number,length:number){
+  if(offset<0||offset+length>action.bytes.length){
+    throw new RangeError(`Native item action +0x${offset.toString(16)} is truncated`);
+  }
+}
+
+function writeItemU8(action:NativeManualItemAction,offset:number,value:number){
+  requireItemBytes(action,offset,1);
+  action.bytes[offset]=value&255;
+}
+
+function writeItemU32(action:NativeManualItemAction,offset:number,value:number){
+  requireItemBytes(action,offset,4);
+  for(let index=0;index<4;index++)action.bytes[offset+index]=value>>>(index*8);
+}
+
+/** Original 0x41DBBC manual-item action initializer. */
+export const nativeInitializeManualItemAction=defineNativeFunction(
+  {
+    address:'0x0041DBBC',
+    name:'FUN_0041dbbc',
+    evidence:'docs/native-main/pseudocode/0041dbbc.c'
+  },
+  (
+    action:NativeManualItemAction,
+    itemId:number,
+    targetSlot:number,
+    item:{categoryByte:number},
+    unitIdAtSlot:(slot:number)=>number
+  ):void=>{
+    requireItemBytes(action,0,0x20);
+    const id=itemId&255,slot=targetSlot&255;
+    writeItemU8(action,0,id);
+    writeItemU32(action,0x14,(0x004a1140+id*0x19)>>>0);
+    writeItemU8(action,1,item.categoryByte);
+    writeItemU8(action,2,slot);
+    writeItemU32(action,4,(0x004b2c50+slot*0x24)>>>0);
+    writeItemU32(action,0x0c,(0x004a1b68+(unitIdAtSlot(slot)&0xffff)*0x48)>>>0);
+    writeItemU8(action,0x18,1);
+    writeItemU32(action,0x1c,0);
+  }
+);
+
+/** Original 0x40D955 consumable inventory decrement. */
+export const nativeDecrementConsumableInventory=defineNativeFunction(
+  {
+    address:'0x0040D955',
+    name:'FUN_0040d955',
+    evidence:'docs/native-main/pseudocode/0040d955.c'
+  },
+  (inventory:NativeManualItemAction,itemId:number):boolean=>{
+    const id=itemId&255;
+    if(id<0x57)return false;
+    const offset=id+0xa9;
+    requireItemBytes(inventory,offset,1);
+    if(inventory.bytes[offset]===0)return false;
+    inventory.bytes[offset]=(inventory.bytes[offset]-1)&255;
+    return true;
+  }
+);
+
 /** Original 0x40D9C4 byte ID to inventory index. */
 export function nativeConsumableIndex(itemId:number):number|undefined{
   const id=itemId&255;
