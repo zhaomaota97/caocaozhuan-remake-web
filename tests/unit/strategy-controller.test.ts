@@ -5,6 +5,7 @@ import {
   NATIVE_EFFECT_CONTROLLER_STATE_SIZE,
   nativeDispatchEffectController,nativeExecuteChargingEffect,
   nativeExecuteChanceTargetEffect,
+  nativeExecuteFinalEffect,
   nativeExecuteMagnitudeTargetEffect,
   nativeExecuteMagnitudeStatusTargetEffect,
   nativeExecuteMultiTargetEffect,
@@ -917,5 +918,57 @@ describe('native strategy controller ports',()=>{
     expect([dword(input.state,0x2d0),dword(input.state,0x2d4),dword(input.state,0x2d8)])
       .toEqual([10,3,24]);
     expect(dword(input.state,0x4ac)).toBe(1);
+  });
+
+  it('preserves all seven 0x424810 random mask and apply branches',()=>{
+    const masks=[0x71,0x72,0x74,0x70,0x6f,0xaf,0x80];
+    for(let mode=0;mode<7;mode++){
+      const battleRecords=Array.from({length:0x73},()=>({bytes:new Uint8Array(0x24)}));
+      battleRecords[2].bytes[0x0c]=2;
+      setDword(battleRecords[2].bytes,0,8);
+      setDword(battleRecords[2].bytes,0x10,100);
+      const input=fixture(0x42,1);
+      input.battleRecords=battleRecords;
+      nativeInitializeEffectController(input);
+      const characterRecords=Array.from({length:10},()=>({bytes:new Uint8Array(0x48)}));
+      characterRecords[8].bytes[0x2c]=10;
+      const classRecords=Array.from({length:8},()=>({bytes:new Uint8Array(0x19)}));
+      classRecords[0].bytes[0x11]=10;
+      const calls:string[]=[];
+      const rng=new NativeGameRng(1);
+      vi.spyOn(rng,'bounded').mockReturnValue(mode);
+      nativeExecuteFinalEffect({
+        state:input.state,
+        actorRecord:{bytes:Uint8Array.from({length:0x48},(_,index)=>index===0x2c?20:0)},
+        battleRecords,characterRecords,
+        effectDefinitions:input.effectDefinitions,
+        classRecords,activeUnitId:8,
+        attributeSlots:[{slot:0,itemId:0,byte1:0}],
+        attributeItems:[{
+          id:0,categoryByte:30,baseValue:0,growthValue:0,
+          equipmentEffectCategory:255,secondaryValue:0
+        }],
+        targetEquipmentValue:()=>50,rng,
+        dependencies:{
+          targetEligible:()=>true,
+          reverseEffectValue:()=>{calls.push('reverse');return 25;},
+          maximumHp:()=>{calls.push('maxhp');return 200;},
+          applyStatusMask:(mask,target)=>calls.push(`status:${mask}:${target}`),
+          showTargetEffect:(target)=>calls.push(`show:${target}`),
+          prepareEffectPresentation:()=>calls.push('prepare'),
+          prepareControllerPresentation:()=>calls.push('controller')
+        }
+      });
+      expect(input.state[0x255],`mode ${mode}`).toBe(masks[mode]);
+      if(mode===6){
+        expect(dword(input.state,0x84)).toBe((-25)>>>0);
+        expect([...calls]).toEqual(['reverse','prepare','controller','maxhp','show:2']);
+        expect(dword(battleRecords[2].bytes,0x10)).toBe(125);
+      }else{
+        expect([...calls]).toEqual([
+          'prepare','controller',`status:${masks[mode]}:2`,'show:2'
+        ]);
+      }
+    }
   });
 });

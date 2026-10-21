@@ -1492,6 +1492,137 @@ export const nativeExecuteRandomSelectionEffect=defineNativeFunction(
   }
 );
 
+export interface NativeFinalEffectControllerDependencies {
+  targetEligible(effectId:number,currentTarget:number):boolean;
+  reverseEffectValue(
+    targetSlot:number,effectId:number,currentTarget:number
+  ):number;
+  maximumHp(targetSlot:number):number;
+  applyStatusMask(mask:number,targetSlot:number):void;
+  showTargetEffect(targetSlot:number):void;
+  prepareEffectPresentation(state:Uint8Array):void;
+  prepareControllerPresentation(state:Uint8Array):void;
+}
+
+export interface NativeFinalEffectControllerInput {
+  state:Uint8Array;
+  actorRecord:NativeLeafRecord;
+  battleRecords:readonly NativeLeafRecord[];
+  characterRecords:readonly NativeLeafRecord[];
+  effectDefinitions:readonly NativeLeafRecord[];
+  classRecords:readonly NativeEquipmentClassRecord[];
+  activeUnitId:number;
+  attributeSlots:readonly NativeAttributeSlot[];
+  attributeItems:readonly NativeItemAttribute[];
+  targetEquipmentValue:(targetSlot:number)=>number;
+  rng:NativeGameRng;
+  dependencies:NativeFinalEffectControllerDependencies;
+}
+
+/**
+ * Original 0x424810 final random-mask effect controller. It scans every
+ * runtime byte +0x0C==2 target and chooses one of seven fixed masks per target.
+ */
+export const nativeExecuteFinalEffect=defineNativeFunction(
+  {
+    address:'0x00424810',
+    name:'FUN_00424810',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/00424810.c'
+  },
+  (input:NativeFinalEffectControllerInput):void=>{
+    const state=input.state,deps=input.dependencies;
+    assertState(state);
+    const targetSlot=state[1]&255,effectId=state[0];
+    const effectDefinition=input.effectDefinitions[effectId];
+    if(!effectDefinition)throw new RangeError(`Missing native effect definition ${effectId}`);
+    let targetCount=0;
+    for(let slot=0;slot<0x73;slot++){
+      const battleRecord=input.battleRecords[slot];
+      if(!battleRecord)throw new RangeError(`Missing native battle record ${slot}`);
+      if(nativeRecordByte0c(battleRecord)!==2)continue;
+      if(!deps.targetEligible(effectId,state[0x0c]))continue;
+      state[0x0d+targetCount]=slot;
+      targetCount++;
+    }
+
+    const relation=nativeEffectRelation(effectDefinition);
+    const actorLevel=readByte(input.actorRecord,0x2c);
+    const actorEquipmentValue=nativeEquipmentAttributeSlotScore(
+      input.attributeSlots,input.attributeItems
+    );
+    let targetIndex=0;
+    while(state[0x0d+targetIndex]!==0xff){
+      const currentTarget=state[0x0d+targetIndex]&255;
+      state[0x0c]=currentTarget;
+      const mode=nativeRandomBounded(input.rng,7);
+      state[0x255+targetIndex]=mode===0?0x71:mode===1?0x72:mode===2?0x74
+        :mode===3?0x70:mode===4?0x6f:mode===5?0xaf:0x80;
+      if(mode===6){
+        writeU32(state,0x84+targetIndex*4,-deps.reverseEffectValue(
+          targetSlot,effectId,currentTarget
+        ));
+      }
+      const battleRecord=input.battleRecords[currentTarget];
+      if(!battleRecord)throw new RangeError(`Missing native battle record ${currentTarget}`);
+      const targetUnitId=nativeReadFirstDwordActor(battleRecord);
+      const targetCharacter=input.characterRecords[targetUnitId];
+      if(!targetCharacter){
+        throw new RangeError(`Missing native character record ${targetUnitId}`);
+      }
+      const targetLevel=readByte(targetCharacter,0x2c);
+      const targetScore=readU32(state,0x84+targetIndex*4);
+      const primary=nativeEffectPrimaryScore({
+        available:readU32(state,0x4a8),effectRelation:relation,effectId,
+        actorLevel,targetLevel,targetHp:nativeWindowDword10(battleRecord),
+        targetScore,targetUnitId,activeUnitId:input.activeUnitId,
+        equipmentValue:actorEquipmentValue
+      });
+      writeU32(state,0x2d0,Math.max(readU32(state,0x2d0),primary));
+      const ambush=nativeEffectAmbushScore({
+        available:readU32(state,0x4a8),effectRelation:relation,
+        slot0ItemId:input.attributeSlots[0]?.itemId??255,
+        classRecords:input.classRecords,actorLevel,targetLevel,
+        equipmentValue:actorEquipmentValue
+      });
+      writeU32(state,0x2d4,Math.max(readU32(state,0x2d4),ambush));
+      writeU32(state,0x2d8+targetIndex*4,nativeEffectSupportScore({
+        available:readU32(state,0x4a8),effectRelation:relation,
+        actorLevel,targetLevel,targetScore,
+        targetClassByte5Empty:nativeActorClassByte5Empty(readByte(battleRecord,5)),
+        targetEquipmentValue:input.targetEquipmentValue(currentTarget)
+      }));
+      targetIndex++;
+      if(targetIndex>=NATIVE_EFFECT_TARGET_CAPACITY){
+        throw new RangeError('Native effect target list is not terminated');
+      }
+    }
+    deps.prepareEffectPresentation(state);
+    deps.prepareControllerPresentation(state);
+    for(let index=0;state[0x0d+index]!==0xff;index++){
+      const mask=state[0x255+index];
+      const currentTarget=state[0x0d+index]&255;
+      if(mask===0x80){
+        const battleRecord=input.battleRecords[currentTarget];
+        if(!battleRecord)throw new RangeError(`Missing native battle record ${currentTarget}`);
+        const requestedHp=(
+          (nativeWindowDword10(battleRecord)|0)-readI32(state,0x84+index*4)
+        )|0;
+        nativeClampActorHp(
+          battleRecord,deps.maximumHp(currentTarget)>>>0,requestedHp>>>0
+        );
+      }else if(mask!==0){
+        deps.applyStatusMask(mask,currentTarget);
+      }
+      if(mask!==0)deps.showTargetEffect(currentTarget);
+    }
+    state[0x4ac]=1;
+    state[0x4ad]=0;
+    state[0x4ae]=0;
+    state[0x4af]=0;
+  }
+);
+
 const EFFECT_DISPATCH_CODES=new Map<number,number>(
   effectRuntime.map(row=>[row.effectId,row.dispatchCode&255])
 );
