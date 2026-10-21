@@ -1,7 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {
   nativeDecideAttackRepeat,nativeInitializeAttackContext,
-  nativePresentAttackResults
+  nativePresentAttackResults,nativePresentOrdinaryStrike,nativeRunAttackTail
 } from '../../src/native/functions/combat';
 
 describe('native ordinary attack stages',()=>{
@@ -59,5 +59,65 @@ describe('native ordinary attack stages',()=>{
     expect(nativeDecideAttackRepeat(context,{
       runtimeMode:0,repeatPercent:()=>50,chance:()=>true
     })).toBe(false);
+  });
+
+  it('preserves the native attack presentation and optional dialogue order',()=>{
+    const context={bytes:new Uint8Array(0x614)};
+    context.bytes[0]=2;context.bytes[0x10]=7;
+    context.bytes[0x425]=8;context.bytes[0x426]=9;context.bytes[0x604]=1;
+    const events:string[]=[];
+    nativePresentOrdinaryStrike(context,{
+      chance:percent=>percent===0x19,
+      call:(address,...args)=>{
+        events.push(`${address}:${args.join(',')}`);
+        return address==='43e320'?3:0;
+      }
+    });
+    expect(events).toEqual([
+      '403b8f:2','43e320:7','435829:7,2','403d85:2,0','406670:7,3',
+      '435829:7,255','455123:4932176,8,9,7','40c02f:0,0',
+      '43fcc9:2','45965d:0,0','4044e9:'
+    ]);
+  });
+
+  it('preserves attack-tail recursion, vetoes and counter reset',()=>{
+    const context={bytes:new Uint8Array(0x614)};
+    context.bytes[0]=2;context.bytes[0x10]=7;
+    const events:string[]=[];
+    const host={
+      runtimeCounter:0,
+      actorPosition:()=>({x:8,y:9}),
+      storeTargetSlot:(slot:number)=>events.push(`store-target-slot:${slot}`),
+      call:(address:string,...args:number[])=>{
+        events.push(`${address}:${args.join(',')}`);
+        if(address==='45f670')return 19;
+        if(address==='43f8be')return 4;
+        if(address==='472c90')return 10;
+        if(address==='436586')return 2;
+        return 0;
+      },
+      runAttack:(_context:any,defender:number,attacker:number)=>
+        events.push(`run:${defender}:${attacker}`)
+    };
+    nativeRunAttackTail(context,host);
+    expect(host.runtimeCounter).toBe(1);
+    expect(events).toEqual([
+      '45f670:7','store-target-slot:2','43f8be:7','472c90:7',
+      '4066e0:7,8','407a09:19,0,44','436586:7,2312,4,0,0',
+      '435829:7,2','run:7:2'
+    ]);
+
+    host.runtimeCounter=1;events.length=0;
+    nativeRunAttackTail(context,host);
+    expect(host.runtimeCounter).toBe(2);
+    expect(events).toEqual([
+      '45f670:7','407a09:19,0,40','store-target-slot:2','43f8be:7',
+      '472c90:7','4066e0:7,8','407a09:19,0,44','436586:7,2312,4,0,0',
+      '435829:7,2','run:7:2'
+    ]);
+    host.runtimeCounter=2;events.length=0;
+    nativeRunAttackTail(context,host);
+    expect(host.runtimeCounter).toBe(0);
+    expect(events).toEqual([]);
   });
 });

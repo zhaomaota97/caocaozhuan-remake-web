@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 597,
+  "portedCount": 599,
   "entries": [
     {
       "address": "0x00403340",
@@ -23,6 +23,11 @@
       "name": "FUN_0040379b"
     },
     {
+      "address": "0x00405744",
+      "file": "src/native/functions/combat.ts",
+      "name": "FUN_00405744"
+    },
+    {
       "address": "0x00405c6c",
       "file": "src/native/functions/combat.ts",
       "name": "FUN_00405c6c"
@@ -36,6 +41,11 @@
       "address": "0x004061fc",
       "file": "src/native/functions/combat.ts",
       "name": "FUN_004061fc"
+    },
+    {
+      "address": "0x0040639a",
+      "file": "src/native/functions/combat.ts",
+      "name": "FUN_0040639a"
     },
     {
       "address": "0x004064f1",

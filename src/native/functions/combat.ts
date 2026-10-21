@@ -277,6 +277,93 @@ export interface NativeAttackPresentationHost {
   call(address:string,...args:number[]):number;
 }
 
+/** Original 0x405744 facing, damage presentation and optional dialogue path. */
+export const nativePresentOrdinaryStrike=defineNativeFunction(
+  {
+    address:'0x00405744',
+    name:'FUN_00405744',
+    evidence:'docs/native-main/pseudocode/00405744.c'
+  },
+  (
+    context:NativeAttackContext,
+    host:NativeAttackPresentationHost&{chance(percent:number):boolean}
+  ):void=>{
+    requireAttackBytes(context,0,0x605);
+    writeAttackU8(context,1,context.bytes[0x10]);
+    host.call('403b8f',context.bytes[0]);
+    const targetSlot=context.bytes[1];
+    const previousMode=host.call('43e320',targetSlot)&0xff;
+    host.call('435829',targetSlot,context.bytes[0]);
+    host.call('403d85',context.bytes[0],0);
+    host.call('406670',targetSlot,previousMode);
+    host.call('435829',targetSlot,0xff);
+    host.call('455123',0x004b4250,context.bytes[0x425],context.bytes[0x426],targetSlot);
+    const resultFlag=context.bytes[0x604]|(context.bytes[0x605]<<8)
+      |(context.bytes[0x606]<<16)|(context.bytes[0x607]<<24);
+    if(resultFlag!==0&&host.chance(0x19)){
+      const attackerUnit=context.bytes[4]|(context.bytes[5]<<8)
+        |(context.bytes[6]<<16)|(context.bytes[7]<<24);
+      host.call('40c02f',0,attackerUnit);
+      host.call('43fcc9',context.bytes[0]);
+      host.call('45965d',0,attackerUnit);
+    }
+    host.call('4044e9');
+  }
+);
+
+export interface NativeAttackTailHost {
+  runtimeCounter:number;
+  actorPosition(slot:number):{x:number;y:number};
+  storeTargetSlot(slot:number):void;
+  call(address:string,...args:number[]):number;
+  runAttack(context:NativeAttackContext,defenderSlot:number,attackerSlot:number):void;
+}
+
+/** Original 0x40639A attack-tail recursion/termination gate. */
+export const nativeRunAttackTail=defineNativeFunction(
+  {
+    address:'0x0040639A',
+    name:'FUN_0040639a',
+    evidence:'docs/native-main/pseudocode/0040639a.c'
+  },
+  (context:NativeAttackContext,host:NativeAttackTailHost):void=>{
+    requireAttackBytes(context,0,0x614);
+    const defenderSlot=context.bytes[0x10];
+    writeAttackU8(context,1,defenderSlot);
+    if((host.runtimeCounter|0)>=2){
+      host.runtimeCounter=0;
+      return;
+    }
+    const unitId=host.call('45f670',defenderSlot)&0xffff;
+    if((host.runtimeCounter|0)!==0&&host.call('407a09',unitId,0,0x28)!==0){
+      host.runtimeCounter=0;
+      return;
+    }
+    let eligible=true;
+    const position=host.actorPosition(defenderSlot);
+    writeAttackU8(context,0x425,position.x);
+    writeAttackU8(context,0x426,position.y);
+    host.storeTargetSlot(context.bytes[0]);
+    const range=host.call('43f8be',defenderSlot)&0xff;
+    if(host.call('472c90',defenderSlot)===0)eligible=false;
+    else if(host.call('4066e0',defenderSlot,8)!==0)eligible=false;
+    else if(host.call('407a09',unitId,0,0x2c)!==0)eligible=false;
+    else{
+      const packed=position.x&0xff|((position.y&0xff)<<8);
+      if((host.call('436586',defenderSlot,packed,range,0,0)&0xff)!==(context.bytes[0]&0xff)){
+        eligible=false;
+      }
+    }
+    if(!eligible){
+      host.runtimeCounter=0;
+      return;
+    }
+    host.runtimeCounter=((host.runtimeCounter|0)+1)&0xff;
+    host.call('435829',defenderSlot,context.bytes[0]);
+    host.runAttack(context,defenderSlot,context.bytes[0]);
+  }
+);
+
 /** Original 0x405C6C final attack presentation. */
 export const nativePresentAttackResults=defineNativeFunction(
   {
