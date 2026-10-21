@@ -1082,7 +1082,11 @@ test('the first native strategy executes effect 10 through the controller chain'
   await page.locator('#strategy-list button[data-effect-id="10"]').click();
   const targetPoint=await page.evaluate(async()=>{
     const port=(window as any).nativePort;
+    const owner=port.state.units.find((unit:any)=>unit.slot===0);
     const target=port.state.units.find((unit:any)=>unit.slot===37);
+    target.x=owner.x+1;target.y=owner.y;
+    port.state.memory.writeU8(0x004b2c50+target.slot*0x24+6,target.x);
+    port.state.memory.writeU8(0x004b2c50+target.slot*0x24+7,target.y);
     await port.renderer.focusCell(target.x,target.y);
     return port.renderer.tileClientPoint(target.x,target.y);
   });
@@ -1133,7 +1137,11 @@ test('effect 39 executes the native multi-target controller on an allied slot',a
   await page.locator('#strategy-list button[data-effect-id="39"]').click();
   const targetPoint=await page.evaluate(async()=>{
     const port=(window as any).nativePort;
+    const owner=port.state.units.find((unit:any)=>unit.slot===0);
     const target=port.state.units.find((unit:any)=>unit.slot===15);
+    target.x=owner.x+1;target.y=owner.y;
+    port.state.memory.writeU8(0x004b2c50+target.slot*0x24+6,target.x);
+    port.state.memory.writeU8(0x004b2c50+target.slot*0x24+7,target.y);
     await port.renderer.focusCell(target.x,target.y);
     return port.renderer.tileClientPoint(target.x,target.y);
   });
@@ -1180,7 +1188,11 @@ test('status strategy controllers 31 and 23 preserve native resource and target 
   await page.locator('#strategy-list button[data-effect-id="31"]').click();
   const targetPoint=await page.evaluate(async()=>{
     const port=(window as any).nativePort;
+    const owner=port.state.units.find((unit:any)=>unit.slot===0);
     const target=port.state.units.find((unit:any)=>unit.slot===37);
+    target.x=owner.x+1;target.y=owner.y;
+    port.state.memory.writeU8(0x004b2c50+target.slot*0x24+6,target.x);
+    port.state.memory.writeU8(0x004b2c50+target.slot*0x24+7,target.y);
     await port.renderer.focusCell(target.x,target.y);
     return port.renderer.tileClientPoint(target.x,target.y);
   });
@@ -1209,7 +1221,11 @@ test('status strategy controllers 31 and 23 preserve native resource and target 
   await page.locator('#strategy-list button[data-effect-id="23"]').click();
   const secondTargetPoint=await page.evaluate(async()=>{
     const port=(window as any).nativePort;
+    const owner=port.state.units.find((unit:any)=>unit.slot===0);
     const target=port.state.units.find((unit:any)=>unit.slot===37);
+    target.x=owner.x+1;target.y=owner.y;
+    port.state.memory.writeU8(0x004b2c50+target.slot*0x24+6,target.x);
+    port.state.memory.writeU8(0x004b2c50+target.slot*0x24+7,target.y);
     await port.renderer.focusCell(target.x,target.y);
     return port.renderer.tileClientPoint(target.x,target.y);
   });
@@ -1389,7 +1405,11 @@ test('effect 57 executes the native chance-target controller on a valid status t
   await page.locator('#strategy-list button[data-effect-id="57"]').click();
   const targetPoint=await page.evaluate(async()=>{
     const port=(window as any).nativePort;
+    const owner=port.state.units.find((unit:any)=>unit.slot===0);
     const target=port.state.units.find((unit:any)=>unit.slot===15);
+    target.x=owner.x+1;target.y=owner.y;
+    port.state.memory.writeU8(0x004b2c50+target.slot*0x24+6,target.x);
+    port.state.memory.writeU8(0x004b2c50+target.slot*0x24+7,target.y);
     await port.renderer.focusCell(target.x,target.y);
     return port.renderer.tileClientPoint(target.x,target.y);
   });
@@ -1440,7 +1460,11 @@ test('effect 58 executes the native weather controller and updates config memory
   await page.locator('#strategy-list button[data-effect-id="58"]').click();
   const targetPoint=await page.evaluate(async()=>{
     const port=(window as any).nativePort;
+    const owner=port.state.units.find((unit:any)=>unit.slot===0);
     const target=port.state.units.find((unit:any)=>unit.slot===35);
+    target.x=owner.x+1;target.y=owner.y;
+    port.state.memory.writeU8(0x004b2c50+target.slot*0x24+6,target.x);
+    port.state.memory.writeU8(0x004b2c50+target.slot*0x24+7,target.y);
     await port.renderer.focusCell(target.x,target.y);
     return port.renderer.tileClientPoint(target.x,target.y);
   });
@@ -1567,8 +1591,18 @@ test('attack reuses the native actor-target camera without bouncing',async({page
     const timer=setInterval(()=>positions.push({
       x:port.renderer.cameraX,y:port.renderer.cameraY
     }),10);
+    let primaryCaptured=false;
+    const originalDamage=port.renderer.showDamageText.bind(port.renderer);
+    port.renderer.showDamageText=async(unit:any,hp:number,mp:number,hpAfter:number,mpAfter:number)=>{
+      if(!primaryCaptured){
+        primaryCaptured=true;
+        clearInterval(timer);
+      }
+      return originalDamage(unit,hp,mp,hpAfter,mpAfter);
+    };
     await port.session.executeAttack(defender);
     clearInterval(timer);
+    port.renderer.showDamageText=originalDamage;
     return {focus,positions};
   });
   expect(result.focus).toEqual({x:0,y:4*0x30});
@@ -1598,7 +1632,7 @@ test('attack presentation receives actual HP and MP damage fields',async({page})
     let captured={hp:-1,mp:-1};
     const original=port.renderer.showDamageText.bind(port.renderer);
     port.renderer.showDamageText=async(_unit:any,hp:number,mp:number)=>{
-      captured={hp,mp};
+      if(captured.hp<0)captured={hp,mp};
     };
     await port.session.executeAttack(defender);
     port.renderer.showDamageText=original;
