@@ -29,12 +29,18 @@ export const nativeBuildPaletteLookup=defineNativeFunction(
   }
 );
 
-export function nativeStatusColorPixel(index:number,palette:ArrayLike<number>,lookup:ArrayLike<number>):number{
-  if(index===0)return 0;
-  return lookup[Math.max(0,palette[index*3]!-6)*256+Math.max(0,palette[index*3+1]!-6)*16+Math.min(15,palette[index*3+2]!+2)]!;
-}
+export const nativeStatusColorPixel=defineNativeFunction(
+  {address:'0x0043053E',name:'FUN_0043053e',evidence:'docs/reverse-engineering/actor-status-color.md'},
+  (index:number,palette:ArrayLike<number>,lookup:ArrayLike<number>):number=>{
+    if(index===0)return 0;
+    return lookup[Math.max(0,palette[index*3]!-6)*256+Math.max(0,palette[index*3+1]!-6)*16+Math.min(15,palette[index*3+2]!+2)]!;
+  }
+);
 
-export function nativeDarkenedColorPixel(index:number,amount:number,palette:ArrayLike<number>,lookup:ArrayLike<number>):number{
-  if(index===0)return 0;
-  return lookup[Math.max(0,palette[index*3]!-amount)*256+Math.max(0,palette[index*3+1]!-amount)*16+Math.max(0,palette[index*3+2]!-amount)]!;
-}
+export const nativeDarkenedColorPixel=defineNativeFunction(
+  {address:'0x00430480',name:'FUN_00430480',evidence:'docs/reverse-engineering/acted-darkening.md'},
+  (index:number,amount:number,palette:ArrayLike<number>,lookup:ArrayLike<number>):number=>{
+    if(index===0)return 0;
+    return lookup[Math.max(0,palette[index*3]!-amount)*256+Math.max(0,palette[index*3+1]!-amount)*16+Math.max(0,palette[index*3+2]!-amount)]!;
+  }
+);
