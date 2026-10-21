@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 813,
+  "portedCount": 816,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -1823,6 +1823,16 @@
       "name": "FUN_00420bbd"
     },
     {
+      "address": "0x00420cb2",
+      "file": "src/native/functions/strategyStatus.ts",
+      "name": "FUN_00420cb2"
+    },
+    {
+      "address": "0x00420e25",
+      "file": "src/native/functions/strategyStatus.ts",
+      "name": "FUN_00420e25"
+    },
+    {
       "address": "0x00420efb",
       "file": "src/native/functions/strategyScoring.ts",
       "name": "FUN_00420efb"
@@ -2881,6 +2891,11 @@
       "address": "0x0043f8be",
       "file": "src/native/functions/attackRange.ts",
       "name": "FUN_0043f8be"
+    },
+    {
+      "address": "0x0043f98e",
+      "file": "src/native/functions/strategyStatus.ts",
+      "name": "FUN_0043f98e"
     },
     {
       "address": "0x0043fc1a",
