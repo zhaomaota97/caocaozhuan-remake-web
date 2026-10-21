@@ -74,6 +74,18 @@ export function nativeDoubleAttackChance(attacker:CombatStats,defender:CombatSta
   return followupChance(attacker.agility,defender.agility);
 }
 
+function nativeFollowupChanceValues(attackerValue:number,defenderValue:number):number{
+  const attack=attackerValue>>>0,defense=defenderValue>>>0;
+  if(attack<defense*3){
+    if(attack<defense*2){
+      if(attack<defense)return 1;
+      return Math.floor((attack-defense)*0x12/defense)+2;
+    }
+    return Math.floor((attack-defense*2)*0x50/defense)+0x14;
+  }
+  return 100;
+}
+
 /** Original 0x405D69 follow-up probability with the ')' equipment override. */
 export const nativeAttackFollowupChance=defineNativeFunction(
   {
@@ -83,16 +95,19 @@ export const nativeAttackFollowupChance=defineNativeFunction(
   },
   (attackerValue:number,defenderValue:number,hasOverride:boolean):number=>{
     if(hasOverride)return 100;
-    const attack=attackerValue>>>0,defense=defenderValue>>>0;
-    if(attack<defense*3){
-      if(attack<defense*2){
-        if(attack<defense)return 1;
-        return Math.floor((attack-defense)*0x12/defense)+2;
-      }
-      return Math.floor((attack-defense*2)*0x50/defense)+0x14;
-    }
-    return 100;
+    return nativeFollowupChanceValues(attackerValue,defenderValue);
   }
+);
+
+/** Original 0x405CE6 repeat-attack probability without the 0x405D69 override. */
+export const nativeAttackRepeatChance=defineNativeFunction(
+  {
+    address:'0x00405CE6',
+    name:'FUN_00405ce6',
+    evidence:'docs/native-main/pseudocode/00405ce6.c'
+  },
+  (attackerValue:number,defenderValue:number):number=>
+    nativeFollowupChanceValues(attackerValue,defenderValue)
 );
 
 export function nativeCriticalChance(attacker:CombatStats,defender:CombatStats,items:ItemCategory[]):number{
