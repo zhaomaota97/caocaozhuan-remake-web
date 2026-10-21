@@ -18,6 +18,8 @@
   attribute-8 score leaves consumed by strategy scoring.
 - `0x420EFB` and `0x42128B` preserve relation, level, target-HP, active-unit,
   classification and equipment-score branches.
+- `0x4213A3` preserves the tertiary target-side, selected-result, level and
+  target-equipment scoring branches.
 
 Machine-code inspection of `0x4256BB..0x4256C9` confirms that the value
 returned by `0x4217FF` is stored at state `+0x4B0`; this is not a decompiler

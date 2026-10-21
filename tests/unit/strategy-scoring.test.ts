@@ -4,7 +4,7 @@ import {
   type NativeItemAttribute
 } from '../../src/native/functions/attributes';
 import {
-  nativeEffectAmbushScore,nativeEffectPrimaryScore
+  nativeEffectAmbushScore,nativeEffectPrimaryScore,nativeEffectSupportScore
 } from '../../src/native/functions/strategyScoring';
 
 function classRecords(){
@@ -81,5 +81,18 @@ describe('native strategy scoring leaves',()=>{
     expect(nativeEffectAmbushScore({...base,available:0})).toBe(0);
     records[3].bytes[0x11]=18;
     expect(nativeEffectAmbushScore({...base,effectRelation:0})).toBe(0);
+  });
+
+  it('preserves 0x4213A3 tertiary score branches',()=>{
+    const base={
+      available:1,effectRelation:0,actorLevel:10,targetLevel:20,
+      targetScore:1,targetClassByte5Empty:true,targetEquipmentValue:50
+    };
+    expect(nativeEffectSupportScore(base)).toBe(15);
+    expect(nativeEffectSupportScore({...base,actorLevel:20})).toBe(20);
+    expect(nativeEffectSupportScore({...base,targetScore:0})).toBe(0);
+    expect(nativeEffectSupportScore({...base,effectRelation:1,targetScore:1})).toBe(0);
+    expect(nativeEffectSupportScore({...base,targetClassByte5Empty:false})).toBe(0);
+    expect(nativeEffectSupportScore({...base,available:0})).toBe(0);
   });
 });

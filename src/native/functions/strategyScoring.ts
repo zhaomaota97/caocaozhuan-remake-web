@@ -103,3 +103,36 @@ export const nativeEffectAmbushScore=defineNativeFunction(
     return Math.floor(((input.equipmentValue&255)*score)/10)>>>0;
   }
 );
+
+export interface NativeEffectSupportScoreInput {
+  available:number;
+  effectRelation:number;
+  actorLevel:number;
+  targetLevel:number;
+  targetScore:number;
+  targetClassByte5Empty:boolean;
+  targetEquipmentValue:number;
+}
+
+/**
+ * Original 0x4213A3 tertiary effect score. The selected result and the target
+ * class-side predicate gate the level comparison and equipment multiplier.
+ */
+export const nativeEffectSupportScore=defineNativeFunction(
+  {
+    address:'0x004213A3',
+    name:'FUN_004213a3',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/004213a3.c'
+  },
+  (input:NativeEffectSupportScoreInput):number=>{
+    if((input.available>>>0)===0||!input.targetClassByte5Empty)return 0;
+    let multiplier=0;
+    if((input.effectRelation&255)===0&&(input.targetScore|0)!==0){
+      multiplier=4;
+      const actorLevel=input.actorLevel&255,targetLevel=input.targetLevel&255;
+      if(actorLevel<=targetLevel&&actorLevel<targetLevel)multiplier=3;
+    }
+    return Math.floor(((input.targetEquipmentValue&255)*multiplier)/10)>>>0;
+  }
+);
