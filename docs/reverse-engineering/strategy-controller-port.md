@@ -35,6 +35,8 @@
   removal, replacement semantics and per-draw presentation/execution order.
 - `0x424810` preserves the 0x73-record scan, 0x47FB13(7) mask selection,
   score channels, status/HP apply pass and per-target presentation.
+- `0x45461C` preserves cursor clearing, mode-selected rectangle sizes and
+  coordinate clamping; `0x421879` preserves screen-position, wait and present.
 - `0x40681A` and `0x4072BD` preserve the shared equipment classification and
   attribute-8 score leaves consumed by strategy scoring.
 - `0x420EFB` and `0x42128B` preserve relation, level, target-HP, active-unit,
