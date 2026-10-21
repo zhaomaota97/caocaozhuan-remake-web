@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 769,
+  "portedCount": 777,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -2533,6 +2533,11 @@
       "name": "FUN_00435173"
     },
     {
+      "address": "0x00435182",
+      "file": "src/native/functions/recordLeaves.ts",
+      "name": "FUN_00435182"
+    },
+    {
       "address": "0x004351da",
       "file": "src/native/functions/facing.ts",
       "name": "FUN_004351da"
@@ -2693,6 +2698,11 @@
       "name": "FUN_0043c42e"
     },
     {
+      "address": "0x0043d0b1",
+      "file": "src/native/functions/recordLeaves.ts",
+      "name": "FUN_0043d0b1"
+    },
+    {
       "address": "0x0043e320",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_0043e320"
@@ -2788,6 +2798,11 @@
       "name": "FUN_00442669"
     },
     {
+      "address": "0x00442718",
+      "file": "src/native/functions/recordLeaves.ts",
+      "name": "FUN_00442718"
+    },
+    {
       "address": "0x004429f9",
       "file": "src/native/functions/equipment.ts",
       "name": "FUN_004429f9"
@@ -2861,6 +2876,11 @@
       "address": "0x00449acf",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_00449acf"
+    },
+    {
+      "address": "0x00449ae8",
+      "file": "src/native/functions/recordLeaves.ts",
+      "name": "FUN_00449ae8"
     },
     {
       "address": "0x00449b27",
@@ -3138,6 +3158,11 @@
       "name": "FUN_00455719"
     },
     {
+      "address": "0x00455c3a",
+      "file": "src/native/functions/recordLeaves.ts",
+      "name": "FUN_00455c3a"
+    },
+    {
       "address": "0x00455d54",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_00455d54"
@@ -3388,6 +3413,11 @@
       "name": "FUN_0045ba9e"
     },
     {
+      "address": "0x0045c052",
+      "file": "src/native/functions/recordLeaves.ts",
+      "name": "FUN_0045c052"
+    },
+    {
       "address": "0x0045c0ee",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0045c0ee"
@@ -3396,6 +3426,11 @@
       "address": "0x0045d2bd",
       "file": "src/native/functions/recordLeaves.ts",
       "name": "FUN_0045d2bd"
+    },
+    {
+      "address": "0x0045d305",
+      "file": "src/native/functions/recordLeaves.ts",
+      "name": "FUN_0045d305"
     },
     {
       "address": "0x0045d350",
@@ -3501,6 +3536,11 @@
       "address": "0x00461448",
       "file": "src/native/functions/recordLeaves.ts",
       "name": "FUN_00461448"
+    },
+    {
+      "address": "0x00461c40",
+      "file": "src/native/functions/recordLeaves.ts",
+      "name": "FUN_00461c40"
     },
     {
       "address": "0x00461c70",

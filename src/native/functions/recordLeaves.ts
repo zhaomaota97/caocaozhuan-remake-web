@@ -412,6 +412,97 @@ export const nativeSetMaskedWord28=defineNativeFunction(
   }
 );
 
+/** Original 0x435182 effect target-relation class predicate. */
+export const nativeEffectRelationClass=defineNativeFunction(
+  {address:'0x00435182',name:'FUN_00435182',evidence:'docs/native-main/pseudocode/00435182.c'},
+  (value:number):0|1=>{
+    const byte=value&255;
+    return byte>=0x12&&byte<=0x16?1:0;
+  }
+);
+
+/** Original 0x43D0B1 effect category radius mapping. */
+export const nativeEffectRadius=defineNativeFunction(
+  {address:'0x0043D0B1',name:'FUN_0043d0b1',evidence:'docs/native-main/pseudocode/0043d0b1.c'},
+  (value:number):number=>{
+    switch(value&255){
+      case 0x12:return 0x19;
+      case 0x13:
+      case 0x14:
+      case 0x16:return 0x14;
+      case 0x15:return 0x0f;
+      default:return 0;
+    }
+  }
+);
+
+/** Original 0x442718 set the supplied bits at +0x0D. */
+export const nativeSetRecordByte0dBits=defineNativeFunction(
+  {address:'0x00442718',name:'FUN_00442718',evidence:'docs/native-main/pseudocode/00442718.c'},
+  (record:NativeLeafRecord,value:number):void=>{
+    const byte=value&255;
+    write8(record,0x0d,(read8(record,0x0d)&~byte)|byte);
+  }
+);
+
+/** Original 0x449AE8 flag byte to direction selector. */
+export const nativeFlagsToDirection=defineNativeFunction(
+  {address:'0x00449AE8',name:'FUN_00449ae8',evidence:'docs/native-main/pseudocode/00449ae8.c'},
+  (flags:number):number=>{
+    const value=flags>>>0;
+    if((value&8)!==0)return 1;
+    if((value&0x10)!==0)return 3;
+    if((value&0x20)!==0)return 0;
+    return 2;
+  }
+);
+
+/** Original 0x455C3A effect category single-target predicate. */
+export const nativeEffectSingleTarget=defineNativeFunction(
+  {address:'0x00455C3A',name:'FUN_00455c3a',evidence:'docs/native-main/pseudocode/00455c3a.c'},
+  (value:number):0|1=>[5,6,0x0b,0x0c,0x0e,0x0f,0x11,0x19,0x1a,0x1b,0x1c,0x1d]
+    .includes(value&255)?1:0
+);
+
+/** Original 0x45C052 derived cursor byte at +9 from +8 and +0x110. */
+export const nativeDeriveRecordByte09=defineNativeFunction(
+  {address:'0x0045C052',name:'FUN_0045c052',evidence:'docs/native-main/pseudocode/0045c052.c'},
+  (record:NativeLeafRecord):void=>{
+    const value=read8(record,8);
+    const limit=(
+      read8(record,0x110)|(read8(record,0x111)<<8)
+      |(read8(record,0x112)<<16)|(read8(record,0x113)<<24)
+    )>>>0;
+    write8(record,9,value<limit?0xff:value);
+  }
+);
+
+/** Original 0x45D305 lookup in the byte list at +0x28. */
+export const nativeFindLongIndexedByte=defineNativeFunction(
+  {address:'0x0045D305',name:'FUN_0045d305',evidence:'docs/native-main/pseudocode/0045d305.c'},
+  (record:NativeLeafRecord,value:number):number=>{
+    const count=(
+      read8(record,0x108)|(read8(record,0x109)<<8)
+      |(read8(record,0x10a)<<16)|(read8(record,0x10b)<<24)
+    )>>>0;
+    for(let index=0;index<count;index++){
+      if(read8(record,index+0x28)===(value&255))return index;
+    }
+    return 0xff;
+  }
+);
+
+/** Original 0x461C40 three-dword state constructor. */
+export const nativeInitializeThreeDwords=defineNativeFunction(
+  {address:'0x00461C40',name:'FUN_00461c40',evidence:'docs/native-main/pseudocode/00461c40.c'},
+  (record:NativeLeafRecord):NativeLeafRecord=>{
+    write32(record,8,1);
+    write32(record,0,0);
+    write32(record,4,0);
+    return record;
+  }
+);
+
 /** Original 0x407757 scenario-unit name formatter. */
 export const nativeFormatUnitName=defineNativeFunction(
   {address:'0x00407757',name:'FUN_00407757',evidence:'docs/native-main/pseudocode/00407757.c'},

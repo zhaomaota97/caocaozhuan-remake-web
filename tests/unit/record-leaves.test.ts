@@ -17,7 +17,10 @@ import {
   nativeCopyTwoBytes,nativeWriteTwoBytes,nativeReadTriplet,
   nativeUppercaseAscii,nativeClearRecord10,nativeFloorToMultiple,
   nativeFillBytes,nativeFillWords,nativeWordDiv8Ceil,
-  nativeSetMaskedWord00,nativeSetMaskedWord28
+  nativeSetMaskedWord00,nativeSetMaskedWord28,nativeEffectRelationClass,
+  nativeEffectRadius,nativeSetRecordByte0dBits,nativeFlagsToDirection,
+  nativeEffectSingleTarget,nativeDeriveRecordByte09,
+  nativeFindLongIndexedByte,nativeInitializeThreeDwords
 } from '../../src/native/functions/recordLeaves';
 
 function dword(record:{bytes:Uint8Array},offset:number):number{
@@ -181,5 +184,32 @@ describe('zero-callee native record leaves',()=>{
     expect(cleared.bytes[0]|(cleared.bytes[1]<<8)).toBe(0x1200);
     nativeSetMaskedWord28(cleared,0x5678,0x00ff);
     expect(cleared.bytes[0x28]|(cleared.bytes[0x29]<<8)).toBe(0xaa78);
+  });
+
+  it('preserves native effect category and selector predicates',()=>{
+    expect([0x11,0x12,0x16,0x17].map(nativeEffectRelationClass))
+      .toEqual([0,1,1,0]);
+    expect([0x11,0x12,0x13,0x15,0x16,0x17].map(nativeEffectRadius))
+      .toEqual([0,0x19,0x14,0x0f,0x14,0]);
+    expect([0,8,0x10,0x20,0x40].map(nativeFlagsToDirection))
+      .toEqual([2,1,3,0,2]);
+    expect([4,5,6,0x0b,0x0d,0x1d,0x1e].map(nativeEffectSingleTarget))
+      .toEqual([0,1,1,1,0,1,0]);
+    const record={bytes:new Uint8Array(0x114)};
+    record.bytes[0x0d]=0xaa;
+    nativeSetRecordByte0dBits(record,0x40);
+    expect(record.bytes[0x0d]).toBe(0xea);
+    record.bytes[8]=3;record.bytes[0x110]=4;
+    nativeDeriveRecordByte09(record);
+    expect(record.bytes[9]).toBe(0xff);
+    record.bytes[8]=4;
+    nativeDeriveRecordByte09(record);
+    expect(record.bytes[9]).toBe(4);
+    record.bytes[0x108]=3;
+    record.bytes.set([7,8,9],0x28);
+    expect(nativeFindLongIndexedByte(record,8)).toBe(1);
+    expect(nativeFindLongIndexedByte(record,6)).toBe(0xff);
+    expect(nativeInitializeThreeDwords(record)).toBe(record);
+    expect([dword(record,0),dword(record,4),dword(record,8)]).toEqual([0,0,1]);
   });
 });
