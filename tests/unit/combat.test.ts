@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
 import {NativeGameRng} from '../../src/native/functions/rng';
 import {nativeAttackRange,nativeInAttackRange} from '../../src/native/functions/attackRange';
-import {nativeOrdinaryDamage,nativeOrdinaryAccuracy,nativeOrdinaryStrike,nativeCriticalChance,nativeDoubleAttackChance,nativeOrdinaryResult,nativeRepeatsAttack,nativeOrdinaryWriteback,nativeOrdinaryExchange} from '../../src/native/functions/combat';
+import {nativeOrdinaryDamage,nativeOrdinaryAccuracy,nativeOrdinaryStrike,nativeCriticalChance,nativeDoubleAttackChance,nativeOrdinaryResult,nativeRepeatsAttack,nativeOrdinaryWriteback,nativeOrdinaryExchange,nativeOrdinaryAttackController} from '../../src/native/functions/combat';
 import itemCategories from '../../data/rules/item-categories.json';
 import classRanges from '../../data/rules/class-attack-ranges.json';
 import targetShapes from '../../data/rules/target-shapes.json';
@@ -22,6 +22,39 @@ describe('native random generator',()=>{
 });
 
 describe('native ordinary combat',()=>{
+  it('preserves the two-pass attack controller and break order',()=>{
+    const events:string[]=[];
+    let calls=0;
+    const host={
+      iteration:0,
+      initialize:(attacker:number,defender:number)=>
+        events.push(`initialize:${attacker}:${defender}`),
+      applyResult:()=>events.push('result'),
+      applyGrowth:()=>events.push('growth'),
+      writeback:()=>events.push('writeback'),
+      continueExchange:()=>{
+        calls++;
+        events.push(`continue:${calls}`);
+        return calls===1;
+      },
+      present:()=>events.push('present'),
+      finish:()=>events.push('finish')
+    };
+    nativeOrdinaryAttackController(3,7,host);
+    expect(host.iteration).toBe(1);
+    expect(events).toEqual([
+      'initialize:3:7','result','growth','writeback','continue:1',
+      'result','growth','writeback','continue:2','present','finish'
+    ]);
+
+    events.length=0;calls=0;
+    host.continueExchange=()=>{calls++;return true;};
+    nativeOrdinaryAttackController(3,7,host);
+    expect(host.iteration).toBe(2);
+    expect(calls).toBe(2);
+    expect(events.slice(-2)).toEqual(['present','finish']);
+  });
+
   it('matches all 1984 saved-unit damage and random cases',()=>{
     const actor=(slot:number)=>damageFixture.actors.find((row:{slot:number})=>row.slot===slot);
     for(const row of damageFixture.rows){

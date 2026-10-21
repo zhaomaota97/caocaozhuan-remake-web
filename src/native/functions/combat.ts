@@ -161,3 +161,43 @@ export function nativeOrdinaryExchange(attacker:ExchangeActor,defender:ExchangeA
   return {supported:true as const,strikes};
 }
 
+export interface NativeOrdinaryAttackControllerHost {
+  iteration:number;
+  initialize(attacker:number,defender:number):void;
+  applyResult():void;
+  applyGrowth():void;
+  writeback():void;
+  continueExchange():boolean;
+  present():void;
+  finish():void;
+}
+
+/**
+ * Original 0x4064F1 ordinary-attack controller. The native loop bound is the
+ * byte at +0x608 and remains strictly less than two.
+ */
+export const nativeOrdinaryAttackController=defineNativeFunction(
+  {
+    address:'0x004064F1',
+    name:'FUN_004064f1',
+    evidence:'docs/native-main/pseudocode/004064f1.c'
+  },
+  (
+    attacker:number,
+    defender:number,
+    host:NativeOrdinaryAttackControllerHost
+  ):void=>{
+    host.initialize(attacker,defender);
+    host.iteration=0;
+    while((host.iteration&255)<2){
+      host.applyResult();
+      host.applyGrowth();
+      host.writeback();
+      if(!host.continueExchange())break;
+      host.iteration=(host.iteration+1)&255;
+    }
+    host.present();
+    host.finish();
+  }
+);
+
