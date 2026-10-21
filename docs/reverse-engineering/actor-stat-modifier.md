@@ -18,6 +18,10 @@ statically established; the dynamic matrix executes the modifier leaf only.
 The modifier bytes are read from the battle record paired with the character
 record; these are not character-record status-mask offsets.
 
+The sort comparators `0x45DD81`, `0x45DDD0`, `0x45DE14` and `0x45DE58`
+return `value(second) - value(first)` for level and equipment attributes
+0/2/1 respectively. Comparator arguments use low-byte character indices.
+
 Unit base getters add equipment contributions before applying the actor
 modifier. Attack/defense unit getters clamp their sums to 400; agility/luck
 unit getters clamp to 300 before the actor modifier. Equipment contribution

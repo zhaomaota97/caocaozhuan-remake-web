@@ -1,6 +1,11 @@
 import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
-import {nativeActorStatModifier,nativeBattleAttributes,nativeBattleStat,nativeEquipmentAttribute,nativeEquipmentAttributeTotal} from '../../src/native/functions/attributes';
+import {
+  nativeActorStatModifier,nativeBattleAttributes,nativeBattleStat,
+  nativeCompareCharacterLevel,nativeCompareEquipmentAttribute0,
+  nativeCompareEquipmentAttribute1,nativeCompareEquipmentAttribute2,
+  nativeEquipmentAttribute,nativeEquipmentAttributeTotal
+} from '../../src/native/functions/attributes';
 import {
   nativeGrowthRank,nativeIncrementGrowthStat,nativeIncrementUnitLevels,
   nativeUnitGrowth,nativeEquipmentExperience,updateNativeEquipmentSlots
@@ -37,6 +42,31 @@ describe('native attributes',()=>{
           .toEqual(unit.combat);
       }
     }
+  });
+
+  it('preserves 0x45DD81/0x45DDD0/0x45DE14/0x45DE58 comparators',()=>{
+    const characters=[
+      {bytes:new Uint8Array(0x48)},
+      {bytes:new Uint8Array(0x48)}
+    ];
+    characters[0].bytes[0x15]=10;
+    characters[1].bytes[0x15]=30;
+    characters[0].bytes[0x16]=11;
+    characters[1].bytes[0x16]=31;
+    characters[0].bytes[0x17]=12;
+    characters[1].bytes[0x17]=32;
+    characters[0].bytes[0x2c]=7;
+    characters[1].bytes[0x2c]=9;
+    for(const character of characters){
+      character.bytes[0x2e]=0xff;
+      character.bytes[0x31]=0xff;
+      character.bytes[0x34]=0xff;
+    }
+    expect(nativeCompareEquipmentAttribute0(0,1,characters,[])).toBe(20);
+    expect(nativeCompareEquipmentAttribute1(0,1,characters,[])).toBe(20);
+    expect(nativeCompareEquipmentAttribute2(0,1,characters,[])).toBe(20);
+    expect(nativeCompareCharacterLevel(0,1,characters)).toBe(2);
+    expect(nativeCompareCharacterLevel(1,0,characters)).toBe(-2);
   });
 });
 

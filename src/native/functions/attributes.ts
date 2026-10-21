@@ -184,3 +184,85 @@ export function nativeBattleAttributes(baseStats:number[],states:number[],slots:
   return {attack:values[0],defense:values[1],agility:values[3],luck:values[4],spirit:values[2]};
 }
 
+function characterEquipmentSlots(
+  character:NativeLeafRecord
+):NativeAttributeSlot[]{
+  return Array.from({length:3},(_,slot)=>({
+    slot,itemId:readCharacterByte(character,0x2e+slot*3),
+    byte1:readCharacterByte(character,0x2f+slot*3)
+  }));
+}
+
+function compareCharacterAttribute(
+  first:number,second:number,characters:readonly NativeLeafRecord[],
+  value:(character:NativeLeafRecord)=>number
+):number{
+  const a=characters[first&255],b=characters[second&255];
+  if(!a||!b)throw new RangeError('Native character comparison record is missing');
+  return value(b)-value(a);
+}
+
+/** Original 0x45DDD0 equipment-attribute 0 comparator, second minus first. */
+export const nativeCompareEquipmentAttribute0=defineNativeFunction(
+  {
+    address:'0x0045DDD0',
+    name:'FUN_0045ddd0',
+    evidence:'docs/native-main/pseudocode/0045ddd0.c'
+  },
+  (
+    first:number,second:number,characters:readonly NativeLeafRecord[],
+    items:readonly NativeItemAttribute[]
+  ):number=>compareCharacterAttribute(first,second,characters,
+    character=>nativeEquipmentAttribute0Value(
+      character,characterEquipmentSlots(character),items
+    )
+  )
+);
+
+/** Original 0x45DE14 equipment-attribute 2 comparator, second minus first. */
+export const nativeCompareEquipmentAttribute2=defineNativeFunction(
+  {
+    address:'0x0045DE14',
+    name:'FUN_0045de14',
+    evidence:'docs/native-main/pseudocode/0045de14.c'
+  },
+  (
+    first:number,second:number,characters:readonly NativeLeafRecord[],
+    items:readonly NativeItemAttribute[]
+  ):number=>compareCharacterAttribute(first,second,characters,
+    character=>nativeEquipmentAttribute2Value(
+      character,characterEquipmentSlots(character),items
+    )
+  )
+);
+
+/** Original 0x45DE58 equipment-attribute 1 comparator, second minus first. */
+export const nativeCompareEquipmentAttribute1=defineNativeFunction(
+  {
+    address:'0x0045DE58',
+    name:'FUN_0045de58',
+    evidence:'docs/native-main/pseudocode/0045de58.c'
+  },
+  (
+    first:number,second:number,characters:readonly NativeLeafRecord[],
+    items:readonly NativeItemAttribute[]
+  ):number=>compareCharacterAttribute(first,second,characters,
+    character=>nativeEquipmentAttribute1Value(
+      character,characterEquipmentSlots(character),items
+    )
+  )
+);
+
+/** Original 0x45DD81 character level comparator, second minus first. */
+export const nativeCompareCharacterLevel=defineNativeFunction(
+  {
+    address:'0x0045DD81',
+    name:'FUN_0045dd81',
+    evidence:'docs/native-main/pseudocode/0045dd81.c'
+  },
+  (first:number,second:number,characters:readonly NativeLeafRecord[]):number=>
+    compareCharacterAttribute(first,second,characters,character=>
+      readCharacterByte(character,0x2c)
+    )
+);
+
