@@ -36,7 +36,8 @@ import {
   NATIVE_WEATHER_CONFIG_BASE,nativeWeatherDisplayIndex
 } from '../native/functions/weather';
 import {
-  NATIVE_DIGIT_HEIGHT,NATIVE_DIGIT_WIDTH,nativeDigitGlyph
+  NATIVE_DIGIT_HEIGHT,NATIVE_DIGIT_WIDTH,nativeDigitGlyph,
+  nativeExpandGlyphMask,nativeExpandShadowMask
 } from '../native/functions/font';
 import {
   NATIVE_PARTY_SETUP_COUNT_FORMAT,NATIVE_PARTY_SETUP_OFFSETS,
@@ -373,7 +374,8 @@ export class BattleCanvas {
   private readonly partySetupSlotImages=new Map<number,HTMLCanvasElement>();
   private readonly partySetupMovementFrames=new Map<string,HTMLCanvasElement>();
   private readonly partySetupMovementLoading=new Set<number>();
-  private readonly nativeDigitImages=new Map<string,HTMLCanvasElement>();
+  private readonly nativeGlyphMasks=new Map<string,Uint8Array>();
+  private readonly nativeGlyphMaskImages=new Map<string,HTMLCanvasElement>();
 
   constructor(
     private readonly canvas:HTMLCanvasElement,
@@ -1582,25 +1584,56 @@ export class BattleCanvas {
     c.restore();
   }
 
-  private nativeDigitImage(code:number,color:string):HTMLCanvasElement|undefined{
-    const key=`${code}:${color}`;
-    const cached=this.nativeDigitImages.get(key);
+  private nativeFallbackGlyphMask(
+    character:string,doubleByte:boolean
+  ):Uint8Array{
+    const key=`${doubleByte?'2':'1'}:${character}`;
+    const cached=this.nativeGlyphMasks.get(key);
     if(cached)return cached;
-    const mask=nativeDigitGlyph(code);
-    if(!mask)return undefined;
+    const width=doubleByte?16:8;
     const canvas=document.createElement('canvas');
-    canvas.width=NATIVE_DIGIT_WIDTH;
+    canvas.width=width;
     canvas.height=NATIVE_DIGIT_HEIGHT;
     const context=canvas.getContext('2d');
-    if(!context)return undefined;
-    context.fillStyle=color;
+    if(!context)throw new Error('Canvas 2D is unavailable');
+    context.font='12px SimSun,serif';
+    context.textAlign='left';
+    context.textBaseline='top';
+    context.fillStyle='#ffffff';
+    context.fillText(character,0,0);
+    const pixels=context.getImageData(0,0,width,NATIVE_DIGIT_HEIGHT).data;
+    const mask=new Uint8Array(doubleByte?0x20:0x10);
     for(let y=0;y<NATIVE_DIGIT_HEIGHT;y++){
-      const row=mask[y]!;
-      for(let x=0;x<NATIVE_DIGIT_WIDTH;x++){
-        if((row&(1<<(7-x)))!==0)context.fillRect(x,y,1,1);
+      for(let x=0;x<width;x++){
+        if(pixels[(y*width+x)*4+3]!>=0x80){
+          mask[y*(doubleByte?2:1)+Math.trunc(x/8)]|=1<<(7-(x&7));
+        }
       }
     }
-    this.nativeDigitImages.set(key,canvas);
+    this.nativeGlyphMasks.set(key,mask);
+    return mask;
+  }
+
+  private nativeGlyphMaskImage(
+    key:string,mask:Uint8Array,doubleByte:boolean,color:string
+  ):HTMLCanvasElement{
+    const cacheKey=`${key}:${doubleByte?'2':'1'}:${color}`;
+    const cached=this.nativeGlyphMaskImages.get(cacheKey);
+    if(cached)return cached;
+    const width=doubleByte?16:8;
+    const canvas=document.createElement('canvas');
+    canvas.width=width;
+    canvas.height=NATIVE_DIGIT_HEIGHT;
+    const context=canvas.getContext('2d');
+    if(!context)throw new Error('Canvas 2D is unavailable');
+    context.fillStyle=color;
+    for(let y=0;y<NATIVE_DIGIT_HEIGHT;y++){
+      for(let x=0;x<width;x++){
+        const row=mask[y*(doubleByte?2:1)+Math.trunc(x/8)]??0;
+        if((row&(1<<(7-(x&7))))!==0)context.fillRect(x,y,1,1);
+      }
+    }
+    this.nativeGlyphMaskImages.set(cacheKey,canvas);
     return canvas;
   }
 
@@ -1649,19 +1682,34 @@ export class BattleCanvas {
     const host={
       playControlSound:()=>{},
       drawGlyph:(input:{
-        code:number;x:number;y:number;
+        code:number;x:number;y:number;shadowMode:number;
       })=>{
         const character=unicodeGlyph??String.fromCharCode(input.code);
         unicodeGlyph=undefined;
         const glyphX=startX+input.x*NATIVE_DIGIT_WIDTH;
         const glyphY=topY+input.y;
-        const image=this.nativeDigitImage(input.code,color);
-        if(image){
-          c.drawImage(image,glyphX,glyphY);
-        }else{
-          c.fillStyle=color;
-          c.fillText(character,glyphX,glyphY+NATIVE_DIGIT_HEIGHT/2);
+        const doubleByte=input.code>=0x200;
+        const digitMask=nativeDigitGlyph(input.code);
+        const mask=digitMask
+          ?digitMask
+          :nativeExpandGlyphMask(
+            this.nativeFallbackGlyphMask(character,doubleByte),doubleByte
+          );
+        const key=digitMask
+          ?`digit:${input.code}`
+          :`text:${doubleByte?'2':'1'}:${character}`;
+        if(input.shadowMode!==0){
+          const shadow=nativeExpandShadowMask(mask,doubleByte);
+          c.drawImage(
+            this.nativeGlyphMaskImage(
+              `shadow:${key}`,shadow,doubleByte,'#707070'
+            ),glyphX,glyphY
+          );
         }
+        c.drawImage(
+          this.nativeGlyphMaskImage(key,mask,doubleByte,color),
+          glyphX,glyphY
+        );
         return 0;
       }
     };

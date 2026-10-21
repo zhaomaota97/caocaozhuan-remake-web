@@ -138,9 +138,11 @@ legend interactions remain separate UI-controller work.
   pixel-parity.
 - Numeric UI text now uses the original `0x30..0x39` branch of `0x40F548`:
   ten `8x16` row masks exported from `0x48B2A8` are cached and drawn by the
-  Canvas text helper. Non-digit characters still use browser SimSun
-  rasterization; the `0x47E79B/0x47E698` GDI glyph path and its exact metrics
-  remain an explicit boundary.
+  Canvas text helper. Non-digit characters are rasterized by the host into
+  matching `8x16/16x16` monochrome masks, then expanded through the native
+  `0x40F941` and shadow `0x40F279` algorithms. The exact Windows
+  `0x47E79B/0x47E698` GDI glyph raster and its metrics remain an explicit
+  boundary.
 - The text state object behind `0x40EB54..0x40EDC0` is ported for horizontal
   wrapping, vertical clamping, CR/LF, DBCS accumulation, ESC sub-states,
   foreground/secondary colors, shadow selector, line origin and native cursor

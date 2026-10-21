@@ -11,7 +11,7 @@ export interface NativeTextStateHost {
   drawGlyph(input:{
     code:number;x:number;y:number;
     foreground:number;green:number;blue:number;
-    shadow:number;state:NativeTextState;
+    shadow:number;shadowMode:number;state:NativeTextState;
   }):number;
 }
 
@@ -251,7 +251,8 @@ export const nativeProcessTextByte=defineNativeFunction(
       code,x:readI32(state,4),y:readI32(state,8),
       foreground:state.bytes[0]??0,
       green:state.bytes[1]??0,blue:state.bytes[2]??0,
-      shadow:readU32(state,0x20),state
+      shadow:readU32(state,0x20),shadowMode:readU32(state,0x34),
+      state
     });
     const flags=state.bytes[0]??0;
     if((flags&0x20)!==0){
