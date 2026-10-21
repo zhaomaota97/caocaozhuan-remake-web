@@ -129,6 +129,12 @@ native paths:
 | `14` | `0x42423A` | MP `30 -> 6`, target HP unchanged |
 | `38` | `0x423EDC` | MP `30 -> 10`, target HP `90 -> 49` |
 | `62` | `0x423D6C` | charging controller completes and advances the acted state |
+| `64` | `0x424E9E` | five-draw controller completes, MP `30 -> 0` |
+| `67` | `0x424513` | same-side controller completes, ally HP unchanged |
+
+The session adapter also guards `0x4214BF` when a scan controller produces an
+empty target list, and keeps `0x424E9E`'s random-selection preparation separate
+from effect presentation.
 
 ## Explicit remaining boundaries
 

@@ -309,7 +309,8 @@ export class S00Session {
   strategyEffectSupported(effectId:number):boolean{
     const id=effectId&255;
     return id<=13||(id>=15&&id<=22)||id===14||id===38||id===62
-      ||(id>=23&&id<=37)||(id>=39&&id<=45)||(id>=46&&id<=56)||id===65;
+      ||(id>=23&&id<=37)||(id>=39&&id<=45)||(id>=46&&id<=56)
+      ||id===64||id===65||id===67;
   }
 
   beginItemSelection(itemId:number):boolean{
@@ -970,6 +971,9 @@ export class S00Session {
         }
       });
     };
+    const prepareEffectPresentationForTargets=(presentationState:Uint8Array)=>{
+      if(presentationState[0x0d]!==0xff)prepareEffectPresentation(presentationState);
+    };
     const executeEffectTargets=(executionState:Uint8Array)=>{
       nativeExecuteEffectTargets({
         state:executionState,battleRecords,
@@ -1238,7 +1242,8 @@ export class S00Session {
               id,owner.slot,slot,state[0x4a8]??0
             )!==0,
             effectMagnitude,fallbackPresentation:()=>{},
-            prepareEffectPresentation,executeEffectTargets
+            prepareEffectPresentation:prepareEffectPresentationForTargets,
+            executeEffectTargets
           }
         }),
         controller24513:(controllerState)=>nativeExecuteSameSideEffect({
@@ -1255,7 +1260,7 @@ export class S00Session {
                 if(unit)this.refreshNativeUnitAttributes(unit);
               }}
             }),
-            prepareEffectPresentation
+            prepareEffectPresentation:prepareEffectPresentationForTargets
           }
         }),
         controller24810:(controllerState)=>nativeExecuteFinalEffect({
@@ -1270,8 +1275,8 @@ export class S00Session {
               if(unit)this.refreshNativeUnitAttributes(unit);
             },
             showTargetEffect:()=>{},
-            prepareEffectPresentation,
-            prepareControllerPresentation:prepareEffectPresentation
+            prepareEffectPresentation:prepareEffectPresentationForTargets,
+            prepareControllerPresentation:prepareEffectPresentationForTargets
           }
         }),
         controller24e9e:(controllerState)=>nativeExecuteRandomSelectionEffect({
@@ -1282,7 +1287,7 @@ export class S00Session {
               this.state.units.find(unit=>unit.slot===slot&&!unit.hidden&&unit.hp>0)
             ),
             effectMagnitude,fallbackPresentation:()=>{},
-            prepareRandomSelection:prepareEffectPresentation,
+            prepareRandomSelection:()=>{},
             prepareEffectPresentation,executeEffectTargets
           }
         }),
@@ -1298,7 +1303,7 @@ export class S00Session {
     if(result===0||selectionFailure){
       return {
         supported:false as const,reason:'Native strategy target rejected',
-        selectionFailure,targetList:[...state.slice(0x0d,0x15)],
+        selectionFailure,result,targetList:[...state.slice(0x0d,0x15)],
         masks:[...state.slice(0x255,0x25a)]
       };
     }

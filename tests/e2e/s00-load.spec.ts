@@ -795,6 +795,49 @@ test('scanned and random-target strategy controllers execute effects 14 and 38',
   expect(errors).toEqual([]);
 });
 
+test('random-selection and same-side controllers execute effects 64 and 67',async({page})=>{
+  test.setTimeout(90_000);
+  const errors:string[]=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.goto('/');
+  await expect.poll(async()=>{
+    const complete=await page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete));
+    const next=page.locator('#dialogue-next');
+    if(!complete&&await next.isVisible())await next.click();
+    return complete;
+  },{timeout:30_000}).toBe(true);
+  const first=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const owner=port.state.units.find((unit:any)=>unit.slot===0);
+    port.session.currentSide='player';
+    port.session.rng.state=0;
+    owner.classId=46;
+    owner.nativeLevel=1;
+    port.state.memory.writeU8(0x004a1b68+owner.unitId*0x48+0x2c,1);
+    owner.acted=false;
+    owner.hidden=false;
+    owner.mp=30;
+    port.state.memory.writeU32(0x004b2c50+0x14,30);
+    port.session.debugSelectSlot(0);
+    port.session.actionMode='strategy';
+    return port.session.executeNativeStrategy(64,37);
+  });
+  expect(first).toMatchObject({supported:true,effectId:64,hp:90,mp:0});
+  const second=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const owner=port.state.units.find((unit:any)=>unit.slot===0);
+    port.session.rng.state=0;
+    owner.acted=false;
+    owner.mp=30;
+    port.state.memory.writeU32(0x004b2c50+0x14,30);
+    port.session.debugSelectSlot(0);
+    port.session.actionMode='strategy';
+    return port.session.executeNativeStrategy(67,15);
+  });
+  expect(second).toMatchObject({supported:true,effectId:67,hp:130,mp:0});
+  expect(errors).toEqual([]);
+});
+
 test('native environment settings write common flags and speeds',async({page})=>{
   test.setTimeout(60_000);
   await page.goto('/');
