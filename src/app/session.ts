@@ -12,7 +12,7 @@ import {nativeDeadline} from '../native/functions/clock';
 import {nativeAttackRange,nativeInAttackRange} from '../native/functions/attackRange';
 import {
   nativeAttackFollowupChance,nativeGenerateAttackResults,nativeInitializeAttackContext,
-  nativeOrdinaryDamage,nativeOrdinaryExchange,nativeOrdinaryStrike,
+  nativeOrdinaryDamage,nativeOrdinaryStrike,
   nativeWritebackAttackResults,type ExchangeActor
 } from '../native/functions/combat';
 import {nativeHasEquipmentCategory} from '../native/functions/equipment';
@@ -809,23 +809,12 @@ export class S00Session {
       const range=nativeAttackRange(this.costActor(actor),itemCategories,classRanges);
       if(!nativeInAttackRange(this.costActor(actor),attackTarget,range,targetShapes.shapes))continue;
       await this.renderer.focusCell(attackTarget.x,attackTarget.y);
-      const result=nativeOrdinaryExchange(
-        this.combatActor(actor),this.combatActor(attackTarget),this.rng,
-        {items:itemCategories,classes:classRanges,shapes:targetShapes.shapes}
-      );
-      if(result.supported){
-        const direction=nativeFacingBetween(actor,attackTarget,false);
-        this.writeActorDirection(actor,direction);
-        this.sound.playWrapper(16);
-        await this.renderer.playAttack(actor,direction);
-        for(const strike of result.strikes){
-          const defender=strike.defender===this.unitId(attackTarget)?attackTarget
-            :strike.defender===this.unitId(actor)?actor:undefined;
-          if(!defender)continue;
-          defender.hp=strike.after.hp;defender.mp=strike.after.mp;
-          defender.statusFlags=strike.after.statusFlags;defender.actorFlags=strike.after.actorFlags;
-        }
-      }
+      const context=this.createNativeAttackContext(actor,attackTarget);
+      const direction=nativeFacingBetween(actor,attackTarget,false);
+      this.writeActorDirection(actor,direction);
+      this.sound.playWrapper(16);
+      await this.renderer.playAttack(actor,direction);
+      this.writebackNativeAttack(context,actor,attackTarget);
       actor.acted=true;actor.actorFlags=(actor.actorFlags|6)&255;
       this.state.memory.writeU8(
         S00_ACTOR_BASE+actor.slot*NATIVE_ACTOR_SIZE+0x0d,actor.actorFlags

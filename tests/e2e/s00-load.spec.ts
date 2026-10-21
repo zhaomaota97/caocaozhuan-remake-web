@@ -492,6 +492,7 @@ test('allied AI attack resolves S00 victory before the enemy phase',async({page}
     if(!ally||!bao||!liang)throw new Error('Missing AI victory fixture unit');
     ally.hidden=false;bao.hidden=false;liang.hidden=false;
     ally.x=9;ally.y=10;bao.x=9;bao.y=11;liang.x=12;liang.y=12;
+    port.state.memory.writeU8(0x004b2c50+ally.slot*0x24+0x0c,2);
     for(const unit of [ally,bao,liang]){
       port.state.memory.writeU8(0x004b2c50+unit.slot*0x24+6,unit.x);
       port.state.memory.writeU8(0x004b2c50+unit.slot*0x24+7,unit.y);
