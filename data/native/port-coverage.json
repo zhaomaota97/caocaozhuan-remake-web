@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 745,
+  "portedCount": 751,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -393,6 +393,11 @@
       "name": "FUN_0040b72f"
     },
     {
+      "address": "0x0040b73e",
+      "file": "src/native/functions/recordLeaves.ts",
+      "name": "FUN_0040b73e"
+    },
+    {
       "address": "0x0040b8b0",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0040b8b0"
@@ -693,9 +698,19 @@
       "name": "FUN_0040fb50"
     },
     {
+      "address": "0x0040fc1a",
+      "file": "src/native/functions/recordLeaves.ts",
+      "name": "FUN_0040fc1a"
+    },
+    {
       "address": "0x0040fc3b",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_0040fc3b"
+    },
+    {
+      "address": "0x0040fc66",
+      "file": "src/native/functions/recordLeaves.ts",
+      "name": "FUN_0040fc66"
     },
     {
       "address": "0x0040fc87",
@@ -1703,6 +1718,11 @@
       "name": "FUN_0041ef20"
     },
     {
+      "address": "0x0041f980",
+      "file": "src/native/functions/recordLeaves.ts",
+      "name": "_String_val<>"
+    },
+    {
       "address": "0x0041feb0",
       "file": "src/native/functions/thunks.ts",
       "name": "FUN_0041feb0"
@@ -2088,6 +2108,11 @@
       "name": "FUN_0042ae60"
     },
     {
+      "address": "0x0042ae90",
+      "file": "src/native/functions/recordLeaves.ts",
+      "name": "FUN_0042ae90"
+    },
+    {
       "address": "0x0042aec0",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_0042aec0"
@@ -2141,6 +2166,11 @@
       "address": "0x0042b010",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0042b010"
+    },
+    {
+      "address": "0x0042b040",
+      "file": "src/native/functions/recordLeaves.ts",
+      "name": "FUN_0042b040"
     },
     {
       "address": "0x0042b07f",

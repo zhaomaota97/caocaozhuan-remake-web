@@ -8,7 +8,10 @@ import {
   nativeSetRecordDword20,nativeSetRecordDword24,nativeSetRecordDword50,
   nativeSetRecordWord00Ffff,nativeTextByteNeedsSecond,
   nativeTripleRecordByte13,nativeTripleRecordByte14,nativeTripleRecordByte15,
-  nativeUnsignedFloorSubtract,nativeCopyNullTerminated,nativeFormatUnitName
+  nativeUnsignedFloorSubtract,nativeCopyNullTerminated,nativeFormatUnitName,
+  nativeSetRecordDwords00_04,nativeCopyFiveDwordsIn,nativeCopyFiveDwordsOut,
+  nativeInitializeStringValue,nativeReadRecordWords1e20,
+  nativeCopyRecordWords1e20
 } from '../../src/native/functions/recordLeaves';
 
 function dword(record:{bytes:Uint8Array},offset:number):number{
@@ -87,5 +90,24 @@ describe('zero-callee native record leaves',()=>{
     expect([...nativeFormatUnitName(record)]).toEqual([0x41,0xb2,0xdc,0x43]);
     expect([...record.bytes.slice(0x37,0x3c)])
       .toEqual([0x41,0xb2,0xdc,0x43,0]);
+  });
+
+  it('preserves five-dword copies and paired word operations',()=>{
+    const record={bytes:new Uint8Array(0x40)};
+    expect(nativeSetRecordDwords00_04(record,7,9)).toBe(record);
+    expect([dword(record,0),dword(record,4)]).toEqual([7,9]);
+    nativeCopyFiveDwordsIn(record,[1,2,3,4,5]);
+    const output=new Uint32Array(5);
+    nativeCopyFiveDwordsOut(record,output);
+    expect([...output]).toEqual([1,2,3,4,5]);
+    expect(nativeInitializeStringValue(record)).toBe(record);
+    expect([dword(record,0x10),dword(record,0x14)]).toEqual([0,0]);
+    record.bytes[0x1e]=0x34;record.bytes[0x1f]=0x12;
+    record.bytes[0x20]=0x78;record.bytes[0x21]=0x56;
+    expect(nativeReadRecordWords1e20(record)).toEqual([0x1234,0x5678]);
+    nativeCopyRecordWords1e20(record);
+    expect(nativeReadRecordWords1e20(record)).toEqual([0x1234,0x5678]);
+    expect([record.bytes[0x22]|(record.bytes[0x23]<<8),
+      record.bytes[0x24]|(record.bytes[0x25]<<8)]).toEqual([0x1234,0x5678]);
   });
 });

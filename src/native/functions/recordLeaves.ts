@@ -18,6 +18,10 @@ function write16(record:NativeLeafRecord,offset:number,value:number):void{
   write8(record,offset+1,value>>>8);
 }
 
+function read16(record:NativeLeafRecord,offset:number):number{
+  return read8(record,offset)|(read8(record,offset+1)<<8);
+}
+
 function write32(record:NativeLeafRecord,offset:number,value:number):void{
   for(let index=0;index<4;index++)write8(record,offset+index,value>>>(index*8));
 }
@@ -175,6 +179,63 @@ export const nativeCopyNullTerminated=defineNativeFunction(
 export const nativeTextByteNeedsSecond=defineNativeFunction(
   {address:'0x0047FC3C',name:'FUN_0047fc3c',evidence:'docs/native-main/pseudocode/0047fc3c.c'},
   (value:number):0|1=>(value>>>0)>=0x80&&(value>>>0)<=0xfe?1:0
+);
+
+/** Original 0x40B73E write two dwords and return the record. */
+export const nativeSetRecordDwords00_04=defineNativeFunction(
+  {address:'0x0040B73E',name:'FUN_0040b73e',evidence:'docs/native-main/pseudocode/0040b73e.c'},
+  (record:NativeLeafRecord,first:number,second:number):NativeLeafRecord=>{
+    write32(record,0,first);
+    write32(record,4,second);
+    return record;
+  }
+);
+
+/** Original 0x40FC1A copy five input dwords into the record. */
+export const nativeCopyFiveDwordsIn=defineNativeFunction(
+  {address:'0x0040FC1A',name:'FUN_0040fc1a',evidence:'docs/native-main/pseudocode/0040fc1a.c'},
+  (record:NativeLeafRecord,input:ArrayLike<number>):void=>{
+    for(let index=0;index<5;index++)write32(record,index*4,input[index]??0);
+  }
+);
+
+/** Original 0x40FC66 copy five record dwords to the output. */
+export const nativeCopyFiveDwordsOut=defineNativeFunction(
+  {address:'0x0040FC66',name:'FUN_0040fc66',evidence:'docs/native-main/pseudocode/0040fc66.c'},
+  (record:NativeLeafRecord,output:Uint32Array):void=>{
+    for(let index=0;index<5;index++){
+      let value=0;
+      for(let byteIndex=0;byteIndex<4;byteIndex++){
+        value|=read8(record,index*4+byteIndex)<<(byteIndex*8);
+      }
+      output[index]=value>>>0;
+    }
+  }
+);
+
+/** Original 0x41F980 standard string-value initializer. */
+export const nativeInitializeStringValue=defineNativeFunction(
+  {address:'0x0041F980',name:'_String_val<>',evidence:'docs/native-main/pseudocode/0041f980.c'},
+  (record:NativeLeafRecord):NativeLeafRecord=>{
+    write32(record,0x10,0);
+    write32(record,0x14,0);
+    return record;
+  }
+);
+
+/** Original 0x42AE90 read the two words at +0x1E and +0x20. */
+export const nativeReadRecordWords1e20=defineNativeFunction(
+  {address:'0x0042AE90',name:'FUN_0042ae90',evidence:'docs/native-main/pseudocode/0042ae90.c'},
+  (record:NativeLeafRecord):[number,number]=>[read16(record,0x1e),read16(record,0x20)]
+);
+
+/** Original 0x42B040 copy +0x1E/+0x20 into +0x22/+0x24. */
+export const nativeCopyRecordWords1e20=defineNativeFunction(
+  {address:'0x0042B040',name:'FUN_0042b040',evidence:'docs/native-main/pseudocode/0042b040.c'},
+  (record:NativeLeafRecord):void=>{
+    write16(record,0x22,read16(record,0x1e));
+    write16(record,0x24,read16(record,0x20));
+  }
 );
 
 /** Original 0x407757 scenario-unit name formatter. */
