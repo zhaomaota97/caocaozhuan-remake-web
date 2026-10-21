@@ -50,6 +50,6 @@ export function nullEexHost():EexEventHost{
     applyCharacterFlagCommand:()=>true,
     applyItemSlotCommand:()=>true,
     duelCommand:async()=>{},
-    setScriptFlag:()=>{},wait:async()=>{}
+    setScriptFlag:()=>{},setEexChoice:()=>{},wait:async()=>{}
   };
 }

@@ -129,6 +129,10 @@ export class S00Session {
   renderMode=0;
   readonly preexecutedSetupCommands:number[]=[];
   readonly scenarioEventUnsupported:number[]=[];
+  readonly interpreterTable=new Uint32Array(256);
+  readonly mapSceneCommands:Array<{
+    mode:number;x:number;y:number;first:number;second:number;
+  }>=[];
   private scenarioLookup:NativeScenarioLookup={};
   private readonly executedScenarioBranches=new Set<number>();
   private lastEexChoice=0;
@@ -145,7 +149,8 @@ export class S00Session {
     private readonly renderer:BattleCanvas,
     private readonly dialogue:DialogueHost,
     private readonly onChange:()=>void,
-    private readonly scenarioId=0
+    private readonly scenarioId=0,
+    private readonly storyMode=false
   ){
     this.sound=new NativeSoundState(audio);
   }
@@ -926,11 +931,23 @@ export class S00Session {
       showMessage:async(text:string)=>this.dialogue.show({text}),
       beginBattleTransition:async()=>this.onChange(),
       acceptPreappliedScenarioSetup:(opcode)=>{
-        if(this.scenarioId===0)return false;
+        if(this.scenarioId===0&&!this.storyMode)return false;
         this.preexecutedSetupCommands.push(opcode);
         return true;
       },
-      applyScenarioCommand:()=>this.scenarioId!==0,
+      applyScenarioCommand:()=>this.scenarioId!==0||this.storyMode,
+      clearInterpreterTable:()=>this.interpreterTable,
+      applyMapSceneCommand:(command)=>{
+        this.mapSceneCommands.push(command);
+        return true;
+      },
+      setCharacterByteValue:(unitId,value)=>{
+        if(unitId>=0x200)return false;
+        this.state.memory.writeU8(
+          NATIVE_CHARACTER_BASE+unitId*NATIVE_CHARACTER_SIZE+2,value
+        );
+        return true;
+      },
       setScenarioText:(text)=>{this.scenarioText=text;},
       setRenderMode:(mode)=>{this.renderMode=mode&0xffff;},
       applyRenderMode:(mode)=>{this.renderMode=nativeEexRenderModeCommand(mode,this.renderMode);},
@@ -1101,6 +1118,7 @@ export class S00Session {
       },
       fadeTransition:async()=>this.waitTicks(10),
       setScriptFlag:(index:number,value:number)=>{this.scriptFlags[index]=value;},
+      setEexChoice:(choice:number)=>{this.lastEexChoice=choice&0xff;},
       wait:async(ticks:number)=>this.waitTicks(ticks)
     };
   }

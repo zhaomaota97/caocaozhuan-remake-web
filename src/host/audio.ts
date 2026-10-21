@@ -102,11 +102,15 @@ export class BrowserNativeSoundHost implements NativeSoundHost {
   }
 
   private async load(id:number){
-    const context=this.context;
-    if(!context)return;
-    const response=await fetch(`/assets/audio/native/se${String(id).padStart(2,'0')}.wav`);
-    if(!response.ok)return;
-    this.buffers.set(id,await context.decodeAudioData(await response.arrayBuffer()));
+    try{
+      const context=this.context;
+      if(!context)return;
+      const response=await fetch(`/assets/audio/native/se${String(id).padStart(2,'0')}.wav`);
+      if(!response.ok)return;
+      this.buffers.set(id,await context.decodeAudioData(await response.arrayBuffer()));
+    }catch{
+      // A missing or browser-undecodable SE is an audio-host boundary.
+    }
   }
 }
 

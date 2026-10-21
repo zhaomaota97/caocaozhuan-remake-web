@@ -20,6 +20,7 @@ const canvas=document.querySelector<HTMLCanvasElement>('#battle');
 const status=document.querySelector<HTMLElement>('#status');
 const details=document.querySelector<HTMLElement>('#details');
 const scenarioSelect=document.querySelector<HTMLSelectElement>('#scenario-select');
+const storySelect=document.querySelector<HTMLSelectElement>('#story-select');
 const endTurn=document.querySelector<HTMLButtonElement>('#end-turn');
 const saveBattle=document.querySelector<HTMLButtonElement>('#save-battle');
 const loadBattle=document.querySelector<HTMLButtonElement>('#load-battle');
@@ -44,7 +45,7 @@ const settingsSound=document.querySelector<HTMLInputElement>('#settings-sound');
 const settingsMusic=document.querySelector<HTMLInputElement>('#settings-music');
 const settingsConfirm=document.querySelector<HTMLButtonElement>('#settings-confirm');
 const settingsCancel=document.querySelector<HTMLButtonElement>('#settings-cancel');
-if(!canvas||!status||!details||!scenarioSelect||!endTurn||!saveBattle||!loadBattle||!settingsBattle
+if(!canvas||!status||!details||!scenarioSelect||!storySelect||!endTurn||!saveBattle||!loadBattle||!settingsBattle
   ||!phaseBanner||!phaseLabel||!actionMenu||!saveDialog||!saveDialogTitle
   ||!itemMenu||!itemList||!itemMenuCancel
   ||!settingsDialog||!settingsSound||!settingsMusic||!settingsConfirm||!settingsCancel
@@ -56,7 +57,14 @@ if(!canvas||!status||!details||!scenarioSelect||!endTurn||!saveBattle||!loadBatt
 const audio=new BrowserNativeSoundHost();
 document.addEventListener('pointerdown',()=>audio.resume(),{once:true});
 
-const requestedScenario=Number(new URLSearchParams(location.search).get('scenario')??0);
+const query=new URLSearchParams(location.search);
+const storyValue=query.get('story');
+const requestedStory=storyValue===null?undefined:Number(storyValue);
+if(requestedStory!==undefined
+  &&(!Number.isInteger(requestedStory)||requestedStory<0||requestedStory>58)){
+  throw new Error(`Unsupported story ${requestedStory}`);
+}
+const requestedScenario=requestedStory===undefined?Number(query.get('scenario')??0):0;
 if(!Number.isInteger(requestedScenario)||requestedScenario<0||requestedScenario>57){
   throw new Error(`Unsupported scenario ${requestedScenario}`);
 }
@@ -69,12 +77,31 @@ scenarioSelect.replaceChildren(...Array.from({length:58},(_,scenario)=>{
 }));
 scenarioSelect.addEventListener('change',()=>{
   const url=new URL(location.href);
+  url.searchParams.delete('story');
   url.searchParams.set('scenario',scenarioSelect.value);
+  location.href=url.toString();
+});
+storySelect.replaceChildren(
+  Object.assign(document.createElement('option'),{value:'',textContent:'剧情模式'}),
+  ...Array.from({length:59},(_,story)=>{
+    const option=document.createElement('option');
+    option.value=String(story);
+    option.textContent=`R_${String(story).padStart(2,'0')}`;
+    option.selected=story===requestedStory;
+    return option;
+  })
+);
+storySelect.addEventListener('change',()=>{
+  const url=new URL(location.href);
+  if(storySelect.value==='')url.searchParams.delete('story');
+  else url.searchParams.set('story',storySelect.value);
+  url.searchParams.delete('scenario');
   location.href=url.toString();
 });
 const state=requestedScenario===0?loadS00State():await loadNativeScenarioState(requestedScenario);
 const scenarioSuffix=String(requestedScenario).padStart(2,'0');
-document.querySelector<HTMLElement>('#inspector h1')!.textContent=`S_${scenarioSuffix}`;
+document.querySelector<HTMLElement>('#inspector h1')!.textContent=
+  requestedStory===undefined?`S_${scenarioSuffix}`:`R_${String(requestedStory).padStart(2,'0')}`;
 let session:S00Session|undefined;
 let phaseTimer:number|undefined;
 let shownPhase:'ally'|'enemy'|'player'|undefined;
@@ -155,7 +182,10 @@ const refreshItemMenu=()=>{
   itemMenu.hidden=items.length===0;
 };
 
-session=new S00Session(state,audio,renderer,new DialogueHost(),updateStatus,requestedScenario);
+session=new S00Session(
+  state,audio,renderer,new DialogueHost(),updateStatus,requestedScenario,
+  requestedStory!==undefined
+);
 
 const saveSlotKey=(slot:number)=>`native-port:Sv${String(slot).padStart(2,'0')}`;
 const loadNativeSavePartitions=async(slot:number)=>{
@@ -373,10 +403,13 @@ void renderer.load().then(async()=>{
     session!.setNativeOccupancy(readNativeBattleStatePartition(nativePartitions.s).occupancy);
     session!.setNativeScenarioLookup(nativePartitions.e);
   }
-  const response=await fetch(`/assets/native-extracted/runtime-game/S_${scenarioSuffix}.eex`);
-  if(!response.ok)throw new Error(`Failed to load S_${scenarioSuffix}.eex`);
+  const scriptName=requestedStory===undefined?`S_${scenarioSuffix}`:`R_${String(requestedStory).padStart(2,'0')}`;
+  const response=await fetch(`/assets/native-extracted/runtime-game/${scriptName}.eex`);
+  if(!response.ok)throw new Error(`Failed to load ${scriptName}.eex`);
   const script=new Uint8Array(await response.arrayBuffer());
-  const result=requestedScenario===0
+  const result=requestedStory!==undefined
+    ?await session!.runOpeningEvent(script,0,0)
+    :requestedScenario===0
     ?await session!.runS00OpeningEvent(script)
     :await session!.runOpeningEvent(script,0,0);
   updateStatus();

@@ -142,6 +142,7 @@ export interface EexEventHost {
   setRenderMode?(mode:number):void;
   fadeTransition?():Promise<void>;
   setScriptFlag(index:number,value:number):void;
+  setEexChoice?(choice:number):void;
   wait(ticks:number):Promise<void>;
 }
 
@@ -184,6 +185,22 @@ export const nativeEexChoiceOptions=defineNativeFunction(
     };
   }
 );
+
+async function evaluateEexCondition(
+  condition:EexCommand,
+  host:EexEventHost
+):Promise<boolean>{
+  if(condition.opcode!==18||!host.choose)return host.evaluate(condition);
+  const text=condition.parameters[0]?.value;
+  if(typeof text==='number')return host.evaluate(condition);
+  const choice=nativeEexChoiceOptions(
+    new TextDecoder('gbk').decode(text),
+    Number(condition.parameters[1]?.value??0xffff)
+  );
+  const selected=await host.choose(choice.options.join('\n'),choice.defaultChoice??0xffff);
+  host.setEexChoice?.(selected);
+  return true;
+}
 
 /**
  * Original 0x414F42. Parameters are mode, actor ID (mode 0) or battle actor
@@ -241,7 +258,7 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
       case 0:return {unsupported,completed:true};
       case 1:{
         if(!command.condition||!command.body)throw new Error('Malformed EEX conditional node');
-        if(host.evaluate(command.condition)){
+        if(await evaluateEexCondition(command.condition,host)){
           const nested=await runEexProgram(command.body,host);
           unsupported.push(...nested.unsupported);
           if(nested.status!==undefined)return {unsupported,completed:true,status:nested.status};
@@ -344,7 +361,10 @@ export async function runEexProgram(commands:EexCommand[],host:EexEventHost):Pro
             new TextDecoder('gbk').decode(text),
             Number(command.parameters[1]?.value??0xffff)
           );
-          await host.choose(choice.options.join('\n'),choice.defaultChoice??0xffff);
+          const selected=await host.choose(
+            choice.options.join('\n'),choice.defaultChoice??0xffff
+          );
+          host.setEexChoice?.(selected);
         }
         break;
       }

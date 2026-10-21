@@ -19,6 +19,37 @@ test('the scenario selector exposes every captured scenario',async({page})=>{
   await expect(page.locator('#scenario-select')).toHaveValue('1');
 });
 
+test('the story selector runs the captured R_00 event through the battle host',async({page})=>{
+  test.setTimeout(120_000);
+  const errors:string[]=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.goto('/?story=0');
+  await expect(page.locator('#inspector h1')).toHaveText('R_00');
+  await expect(page.locator('#story-select')).toHaveValue('0');
+  await page.evaluate(()=>{
+    (window as any).__dialogueTimer=setInterval(()=>{
+      const choice=document.querySelector<HTMLButtonElement>('#dialogue-choices button');
+      const next=document.querySelector<HTMLButtonElement>('#dialogue-next');
+      const root=document.querySelector<HTMLElement>('#dialogue');
+      if(root&&!root.hidden&&choice)choice.click();
+      else if(next&&root&&!root.hidden)next.click();
+    },30);
+  });
+  try{
+    await expect.poll(
+      ()=>page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete)),
+      {timeout:90_000}
+    ).toBe(true);
+  }finally{
+    await page.evaluate(()=>clearInterval((window as any).__dialogueTimer));
+  }
+  const unsupported=await page.evaluate(()=>[
+    ...new Set<number>((window as any).nativePort.session.lastUnsupported)
+  ].sort((a,b)=>a-b));
+  expect(unsupported).toEqual([51,52,59,62]);
+  expect(errors).toEqual([]);
+});
+
 test('scenario query launches S01 from its native snapshot and EEX opening',async({page})=>{
   const errors:string[]=[];
   page.on('pageerror',error=>errors.push(error.message));
