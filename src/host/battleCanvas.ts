@@ -63,6 +63,10 @@ import {
   NATIVE_ROSTER_COLUMN_LABELS,nativePaintRosterRow,
   nativeRosterColumnWidth,type NativeRosterRow
 } from '../native/functions/rosterOverview';
+import {
+  NATIVE_TERRAIN_COLUMN_LABELS,nativePaintTerrainRow,
+  nativeTerrainColumnWidth,type NativeTerrainRow
+} from '../native/functions/terrainOverview';
 import {selectPortraitPalette} from './portraitPalette';
 import battleToolbar from '../../data/mappings/battle-toolbar.json';
 import nativeUiTemplates from '../../data/mappings/native-ui-templates.json';
@@ -252,6 +256,7 @@ interface NativeToolbarDialog {
   headers:string[];
   rows:string[][];
   rosterRows?:readonly NativeRosterRow[];
+  terrainRows?:readonly NativeTerrainRow[];
 }
 
 interface NativeConfirmView {
@@ -326,6 +331,7 @@ export class BattleCanvas {
   private toolbarImage?:HTMLImageElement;
   private markerImage?:HTMLImageElement;
   private nativeConfirmIcon?:HTMLImageElement;
+  private readonly nativeTerrainIcons=new Map<number,HTMLImageElement>();
   private readonly unitImages=new Map<number,HTMLImageElement>();
   private readonly attackImages=new Map<number,HTMLImageElement>();
   private readonly rawAttackImages=new Map<number,Uint8Array>();
@@ -537,6 +543,14 @@ export class BattleCanvas {
     this.nativeConfirmIcon=await loadImage(
       '/assets/ui/native-confirm-137.png'
     );
+    await Promise.all(Array.from({length:28},async(_,terrainId)=>{
+      this.nativeTerrainIcons.set(
+        terrainId,
+        await loadImage(
+          `/assets/ui/dll/mapatr/${String(terrainId).padStart(4,'0')}.png`
+        )
+      );
+    }));
     const arts=[...new Set(this.state.units.map(unit=>unit.art))];
     await Promise.all(arts.map(async art=>{
       this.unitImages.set(art,await loadImage(`/assets/animations/movement/mov-${String(art).padStart(3,'0')}.png`));
@@ -767,10 +781,14 @@ export class BattleCanvas {
       templateId:this.toolbarDialog.templateId,
       title:this.toolbarDialog.title,
       rowCount:this.toolbarDialog.rosterRows?.length
+        ??this.toolbarDialog.terrainRows?.length
         ??this.toolbarDialog.rows.length,
       columns:this.toolbarDialog.templateId===186
-        ?[...NATIVE_ROSTER_COLUMN_LABELS]:undefined,
-      firstRosterRow:this.toolbarDialog.rosterRows?.[0]
+        ?[...NATIVE_ROSTER_COLUMN_LABELS]
+        :this.toolbarDialog.templateId===335
+          ?[...NATIVE_TERRAIN_COLUMN_LABELS]:undefined,
+      firstRosterRow:this.toolbarDialog.rosterRows?.[0],
+      firstTerrainRow:this.toolbarDialog.terrainRows?.[0]
     };
   }
 
@@ -2808,6 +2826,118 @@ export class BattleCanvas {
         c.fillText(
           text,borderX+rect[0],borderY+rect[1]+rect[3]/2
         );
+      }
+      const confirmRect=controls.get(2)?.nativeRectPixels;
+      const confirmLabel=controls.get(2)?.text;
+      if(confirmRect)this.drawNativeDialogButton(
+        borderX+confirmRect[0],borderY+confirmRect[1],
+        confirmRect[2],confirmRect[3],
+        typeof confirmLabel==='string'?confirmLabel:'',true,
+        undefined,font
+      );
+      c.restore();
+      return;
+    }
+    if(dialog.templateId===335&&dialog.terrainRows){
+      const font=this.nativeDialogFont(template);
+      const measure=(text:string)=>
+        this.measureNativeDialogText(text,template).width;
+      const widths=NATIVE_TERRAIN_COLUMN_LABELS.map((_,column)=>
+        nativeTerrainColumnWidth(column,measure)
+      );
+      const alignments=[0,...Array.from({length:13},()=>2)];
+      const tabRect=controls.get(1029)?.nativeRectPixels;
+      if(tabRect){
+        c.fillStyle='#c0c0c0';
+        c.fillRect(
+          borderX+tabRect[0],borderY+tabRect[1],tabRect[2],tabRect[3]
+        );
+        c.fillStyle='#ffffff';
+        c.fillRect(
+          borderX+tabRect[0],borderY+tabRect[1],tabRect[2],1
+        );
+        c.fillRect(
+          borderX+tabRect[0],borderY+tabRect[1],1,tabRect[3]
+        );
+        c.fillStyle='#808080';
+        c.fillRect(
+          borderX+tabRect[0],borderY+tabRect[1]+tabRect[3]-1,
+          tabRect[2],1
+        );
+        c.fillRect(
+          borderX+tabRect[0]+tabRect[2]-1,borderY+tabRect[1],
+          1,tabRect[3]
+        );
+      }
+      this.drawNativeSunkenPanel(
+        borderX+listX,borderY+listY,listWidth,listHeight
+      );
+      const headerHeight=20;
+      c.fillStyle='#c0c0c0';
+      c.fillRect(
+        borderX+listX+1,borderY+listY+1,listWidth-2,headerHeight
+      );
+      let columnX=borderX+listX+1;
+      for(let column=0;column<widths.length;column++){
+        const width=widths[column]!;
+        const align=alignments[column]??0;
+        c.font=font;
+        c.fillStyle='#000000';
+        c.textAlign=align===1?'right':align===2?'center':'left';
+        c.textBaseline='middle';
+        c.fillText(
+          NATIVE_TERRAIN_COLUMN_LABELS[column]!,
+          align===1?columnX+width-5
+            :align===2?columnX+width/2:columnX+5,
+          borderY+listY+1+headerHeight/2
+        );
+        c.fillStyle='#808080';
+        c.fillRect(columnX+width-1,borderY+listY+1,1,headerHeight);
+        columnX+=width;
+      }
+      const rowLeft=borderX+listX+1;
+      const firstRow=borderY+listY+1+headerHeight;
+      const visibleRows=Math.min(
+        dialog.terrainRows.length,
+        Math.floor((listHeight-2-headerHeight)/48)
+      );
+      for(let rowIndex=0;rowIndex<visibleRows;rowIndex++){
+        const y=firstRow+rowIndex*48;
+        c.fillStyle='#ffffff';
+        c.fillRect(rowLeft,y,listWidth-2,48);
+        nativePaintTerrainRow(dialog.terrainRows[rowIndex]!,{
+          rowRect:()=>({
+            left:rowLeft,top:y,right:rowLeft+listWidth-2,bottom:y+48
+          }),
+          beginRow:()=>{},
+          columnWidth:column=>widths[column]??0,
+          columnState:column=>alignments[column]??0,
+          drawTerrainIcon:(terrainId,rect)=>{
+            const image=this.nativeTerrainIcons.get(terrainId);
+            if(image)c.drawImage(
+              image,rect.left,rect.top,
+              Math.min(48,rect.right-rect.left),
+              Math.min(48,rect.bottom-rect.top)
+            );
+          },
+          drawCell:(_column,text,rect,align)=>{
+            c.save();
+            c.beginPath();
+            c.rect(rect.left,rect.top,rect.right-rect.left,rect.bottom-rect.top);
+            c.clip();
+            c.font=font;
+            c.fillStyle='#000000';
+            c.textAlign=align;
+            c.textBaseline='middle';
+            c.fillText(
+              text,
+              align==='right'?rect.right
+                :align==='center'?(rect.left+rect.right)/2:rect.left,
+              (rect.top+rect.bottom)/2
+            );
+            c.restore();
+          }
+        });
       }
       const confirmRect=controls.get(2)?.nativeRectPixels;
       const confirmLabel=controls.get(2)?.text;

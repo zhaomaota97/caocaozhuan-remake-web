@@ -213,7 +213,25 @@ test('battle toolbar commands open their native information surfaces',async({pag
   await page.evaluate(
     ()=>(window as any).nativePort.renderer.hideNativeToolbarDialog()
   );
-  for(const [x,resource] of [[295,345],[163,325],[194,335],[225,333]]){
+  await clickCommand(194);
+  const terrain=await state();
+  expect(terrain).toMatchObject({
+    templateId:335,
+    columns:[
+      '\u5730\u5f62','\u541b\u4e3b','\u6b65\u5175','\u5f13\u5175',
+      '\u9a91\u5175','\u5f13\u9a91','\u70ae\u8f66','\u6b66\u672f',
+      '\u8d3c\u5175','\u7b56\u58eb','\u98ce\u6c34','\u9053\u58eb',
+      '\u9a91\u7b56','\u821e\u5a18'
+    ]
+  });
+  expect(terrain.firstTerrainRow).toMatchObject({
+    terrainId:0,
+    costs:expect.arrayContaining([expect.any(Number)])
+  });
+  await page.evaluate(
+    ()=>(window as any).nativePort.renderer.hideNativeToolbarDialog()
+  );
+  for(const [x,resource] of [[295,345],[163,325],[225,333]]){
     await clickCommand(x);
     expect(await state()).toMatchObject({templateId:resource});
     await page.evaluate(

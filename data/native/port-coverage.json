@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1000,
+  "portedCount": 1002,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -4471,6 +4471,16 @@
       "address": "0x0046a75c",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_0046a75c"
+    },
+    {
+      "address": "0x0046c4b9",
+      "file": "src/native/functions/terrainOverview.ts",
+      "name": "FUN_0046c4b9"
+    },
+    {
+      "address": "0x0046c7a0",
+      "file": "src/native/functions/terrainOverview.ts",
+      "name": "FUN_0046c7a0"
     },
     {
       "address": "0x0046d098",

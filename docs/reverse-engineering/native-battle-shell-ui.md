@@ -106,6 +106,13 @@ The header labels and alignments come from `0x486AB0..0x486B28` and the
 `0x47A3CC` column-format table. The browser again owns only the classic
 ListView/HDC drawing sink.
 
+The terrain overview follows `0x46C53B`: fourteen columns use the contiguous
+5-byte GBK labels at `0x486BA8`, `0x46C4B9` applies the native width rules,
+and `0x46C7A0` paints a 48x48 `MapAtr.dll` terrain image followed by the
+thirteen class movement costs. Cost `0xff` uses the original `--` branch from
+`0x48E77C`; costs and adaptation values are read from the captured
+`terrain-movement.json` table rather than being inferred in the host.
+
 ## Remaining UI boundaries
 
 - Superseded unit-information boundary:

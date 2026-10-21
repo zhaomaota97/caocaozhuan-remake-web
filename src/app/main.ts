@@ -10,6 +10,7 @@ import battleTurnLimits from '../../data/rules/battle-turn-limits.json';
 import classMovement from '../../data/rules/class-movement.json';
 import itemCategories from '../../data/rules/item-categories.json';
 import terrainNames from '../../data/mappings/terrain-names.json';
+import terrainMovement from '../../data/rules/terrain-movement.json';
 import treasureCatalog from '../../data/mappings/treasure-catalog.json';
 import nativeClassNames from '../../data/mappings/native-class-names.json';
 import {
@@ -497,11 +498,14 @@ const openNativeItemOverview=()=>{
   });
 };
 const openNativeTerrainOverview=()=>{
-  const counts=new Map<number,number>();
-  for(const terrain of state.terrain)counts.set(terrain,(counts.get(terrain)??0)+1);
+  const terrainRows=terrainNames.slice(0,28).map((name,terrainId)=>({
+    terrainId,name,
+    costs:Array.from({length:13},(_,column)=>
+      terrainMovement[column]?.costs[terrainId]??0xff
+    )
+  }));
   renderer.showNativeToolbarDialog({
-    templateId:335,title:'地形情报一览',headers:['ID','地形','数量'],
-    rows:terrainNames.map((name,id)=>[String(id),name,String(counts.get(id)??0)])
+    templateId:335,title:'地形情报一览',headers:[],rows:[],terrainRows
   });
 };
 const openNativeTreasureCatalog=()=>{

@@ -45,6 +45,7 @@ import './functions/strategyScoring';
 import './functions/strategySelection';
 import './functions/strategyStatus';
 import './functions/terrain';
+import './functions/terrainOverview';
 import './functions/textFormat';
 import './functions/textState';
 import './functions/thunks';
