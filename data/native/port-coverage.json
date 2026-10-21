@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 833,
+  "portedCount": 837,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -1786,6 +1786,16 @@
       "address": "0x0041e1f3",
       "file": "src/native/functions/thunks.ts",
       "name": "FUN_0041e1f3"
+    },
+    {
+      "address": "0x0041e5db",
+      "file": "src/native/functions/frameResource.ts",
+      "name": "FUN_0041e5db"
+    },
+    {
+      "address": "0x0041e5f6",
+      "file": "src/native/functions/frameResource.ts",
+      "name": "FUN_0041e5f6"
     },
     {
       "address": "0x0041ef20",
@@ -4103,6 +4113,11 @@
       "name": "FUN_0047f96c"
     },
     {
+      "address": "0x0047fa40",
+      "file": "src/native/functions/frameResource.ts",
+      "name": "FUN_0047fa40"
+    },
+    {
       "address": "0x0047fa78",
       "file": "src/native/functions/recordLeaves.ts",
       "name": "FUN_0047fa78"
@@ -4161,6 +4176,11 @@
       "address": "0x0047fcc3",
       "file": "src/native/functions/recordLeaves.ts",
       "name": "FUN_0047fcc3"
+    },
+    {
+      "address": "0x0047fcfd",
+      "file": "src/native/functions/frameResource.ts",
+      "name": "FUN_0047fcfd"
     },
     {
       "address": "0x0047fd13",

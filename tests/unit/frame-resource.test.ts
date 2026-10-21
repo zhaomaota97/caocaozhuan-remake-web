@@ -1,0 +1,47 @@
+import {describe,expect,it,vi} from 'vitest';
+import {
+  nativeBeginPresentationFrame,nativeCopyBytes,
+  nativeEndPresentationFrame,nativeResourceViewPointer
+} from '../../src/native/functions/frameResource';
+
+describe('native frame and resource helpers',()=>{
+  it('preserves all 0x47FA40 view modes and the limit clamp',()=>{
+    const allocate=vi.fn(()=>0x9000);
+    expect(nativeResourceViewPointer(
+      {limit:0x100,basePointer:0x4000,mode:1},0x180,4,0,{allocate}
+    )).toBe(0x4100);
+    expect(nativeResourceViewPointer(
+      {limit:0x100,basePointer:0x4000,mode:4},0x20,4,0,{allocate}
+    )).toBe(0x4020);
+    expect(nativeResourceViewPointer(
+      {limit:0x100,basePointer:0x4000,mode:2},0x180,8,3,{allocate}
+    )).toBe(0x9000);
+    expect(allocate).toHaveBeenCalledWith(0x100,8,3);
+    expect(nativeResourceViewPointer(
+      {limit:0x100,basePointer:0x4000,mode:3},0x20,4,0,{allocate}
+    )).toBe(0);
+  });
+
+  it('copies the exact native byte count including overlap-safe input',()=>{
+    const source=Uint8Array.from([1,2,3,4]);
+    const destination=Uint8Array.from([9,8,7,6]);
+    nativeCopyBytes(source.subarray(0,3),destination,2);
+    expect([...destination]).toEqual([1,2,7,6]);
+    expect(()=>nativeCopyBytes(source,destination,5)).toThrow(RangeError);
+  });
+
+  it('preserves byte-wrapped 0x41E5DB/0x41E5F6 nesting',()=>{
+    const state={depth:255},beginLayer=vi.fn(),endLayer=vi.fn();
+    nativeBeginPresentationFrame(state,{beginLayer,endLayer});
+    expect(state.depth).toBe(0);
+    expect(beginLayer).toHaveBeenCalledOnce();
+    nativeEndPresentationFrame(state,{beginLayer,endLayer});
+    expect(state.depth).toBe(0);
+    expect(endLayer).not.toHaveBeenCalled();
+
+    state.depth=2;
+    nativeEndPresentationFrame(state,{beginLayer,endLayer});
+    expect(state.depth).toBe(1);
+    expect(endLayer).toHaveBeenCalledOnce();
+  });
+});
