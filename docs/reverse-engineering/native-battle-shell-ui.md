@@ -87,11 +87,18 @@ legend interactions remain separate UI-controller work.
 
 ## Remaining UI boundaries
 
-- Unit information now uses resource `166` with the original outer/client
+- Superseded unit-information boundary:
   geometry and five tab labels from `0x48EC4C..0x48EC70`; the ability-page values and
   portrait are rendered into the canvas. Tabs `装备`, `策略`, `武将列传` and
   `部队特性` currently show the native tab frame but their individual child
   dialogs are not yet interactive.
+- Unit information uses resource `166` with the original outer/client
+  geometry and five tab labels from `0x48EC4C..0x48EC70`. The native resource
+  table at `0x487628` maps the tabs to child dialogs `178 / 179 / 200 / 205 /
+  284`; `0x478F7B` creates all five and `0x4790DA` switches visibility. Canvas
+  tab clicks now select the corresponding child template. Some dynamic
+  grade/effect/history fields still depend on controllers beyond the current
+  unit-info view model.
 - Save/load dialogs use resources `337` and `338` with the native
   `474x261` client, `458x191` list and `100x26` cancel button. The row labels
   still come from browser persistence rather than decoded native save headers.

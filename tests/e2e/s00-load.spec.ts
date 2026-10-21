@@ -624,6 +624,26 @@ test('S01 opens the native-derived unit information dialog',async({page})=>{
   }));
   await expect(page.locator('#unit-info-dialog img'))
     .toHaveAttribute('src',/^data:image\/png;base64,/);
+  expect(await page.evaluate(
+    ()=>(window as any).nativePort.renderer.nativeUnitInfoBounds()
+  )).toMatchObject({tab:0,pageResourceId:178});
+  const metrics=await page.evaluate(
+    ()=>(window as any).nativePort.renderer.nativeViewMetrics()
+  );
+  const canvasPoint=(x:number,y:number)=>({
+    x:metrics.rect.left+x*metrics.rect.width/metrics.width,
+    y:metrics.rect.top+y*metrics.rect.height/metrics.height
+  });
+  const strategyTab=canvasPoint(285+9+166+2*40+20,102+23+6+12);
+  await page.mouse.click(strategyTab.x,strategyTab.y);
+  await expect.poll(()=>page.evaluate(
+    ()=>(window as any).nativePort.renderer.nativeUnitInfoBounds().pageResourceId
+  )).toBe(200);
+  const traitsTab=canvasPoint(285+9+166+4*40+20,102+23+6+12);
+  await page.mouse.click(traitsTab.x,traitsTab.y);
+  await expect.poll(()=>page.evaluate(
+    ()=>(window as any).nativePort.renderer.nativeUnitInfoBounds().pageResourceId
+  )).toBe(284);
   await page.locator('#unit-info-dialog button').click();
   await expect(page.locator('#unit-info-dialog')).toBeHidden();
   expect(errors).toEqual([]);
