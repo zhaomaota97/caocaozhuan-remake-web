@@ -21,7 +21,9 @@ import {
   nativeHeaderControlClassName,nativeWindowIndexedByte08,
   nativeWindowIndexedByte18,nativeSignedNonNegative,
   nativeActorByte16NonZero,nativeGdrvControlClassName,nativeToolbarClassName,
-  nativeResetRecord10
+  nativeResetRecord10,nativeIdentityRecord425,nativeIdentityValue44f940,
+  nativeIdentityRecord04,nativeIdentityRecord2cb,nativeMapDimensionIdentity,
+  nativeResetRecordWordPair
 } from '../../src/native/functions/miscNativeFunctions';
 
 describe('additional misc native functions',()=>{
@@ -145,5 +147,17 @@ describe('additional misc native functions',()=>{
     expect(nativeActorByte16NonZero(record)).toBe(true);
     expect(nativeGdrvControlClassName()).toBe('GDRV_CTRL');
     expect(nativeToolbarClassName()).toBe('TOOLBAR');
+  });
+
+  it('preserves the remaining identity and word-pair wrappers',()=>{
+    const value={marker:1};
+    expect(nativeIdentityRecord425(value)).toBe(value);
+    expect(nativeIdentityValue44f940(value)).toBe(value);
+    expect(nativeIdentityRecord04(value)).toBe(value);
+    expect(nativeIdentityRecord2cb(value)).toBe(value);
+    expect(nativeMapDimensionIdentity()).toBeUndefined();
+    const record={bytes:Uint8Array.from([1,2,3,4])};
+    expect(nativeResetRecordWordPair(record)).toBe(record);
+    expect([...record.bytes]).toEqual([0xff,0xff,3,4]);
   });
 });

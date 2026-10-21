@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 848,
+  "portedCount": 854,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -111,6 +111,11 @@
       "address": "0x004064f1",
       "file": "src/native/functions/combat.ts",
       "name": "FUN_004064f1"
+    },
+    {
+      "address": "0x00406580",
+      "file": "src/native/functions/miscNativeFunctions.ts",
+      "name": "FUN_00406580"
     },
     {
       "address": "0x004065a0",
@@ -1443,6 +1448,11 @@
       "name": "FUN_0041856a"
     },
     {
+      "address": "0x00418ac0",
+      "file": "src/native/functions/miscNativeFunctions.ts",
+      "name": "FUN_00418ac0"
+    },
+    {
       "address": "0x00418c20",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_00418c20"
@@ -2001,6 +2011,11 @@
       "address": "0x00425627",
       "file": "src/native/functions/strategyController.ts",
       "name": "FUN_00425627"
+    },
+    {
+      "address": "0x00425a90",
+      "file": "src/native/functions/miscNativeFunctions.ts",
+      "name": "FUN_00425a90"
     },
     {
       "address": "0x00425ab0",
@@ -3093,6 +3108,11 @@
       "name": "FUN_00443090"
     },
     {
+      "address": "0x004430b0",
+      "file": "src/native/functions/miscNativeFunctions.ts",
+      "name": "FUN_004430b0"
+    },
+    {
       "address": "0x00443100",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_00443100"
@@ -3141,6 +3161,11 @@
       "address": "0x00449acf",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_00449acf"
+    },
+    {
+      "address": "0x00449ad9",
+      "file": "src/native/functions/miscNativeFunctions.ts",
+      "name": "FUN_00449ad9"
     },
     {
       "address": "0x00449ae8",
@@ -3276,6 +3301,11 @@
       "address": "0x0044f920",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_0044f920"
+    },
+    {
+      "address": "0x0044f940",
+      "file": "src/native/functions/miscNativeFunctions.ts",
+      "name": "FUN_0044f940"
     },
     {
       "address": "0x0044f960",

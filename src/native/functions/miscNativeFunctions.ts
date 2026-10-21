@@ -606,6 +606,70 @@ export const nativeToolbarClassName=defineNativeFunction(
   ():string=>'TOOLBAR'
 );
 
+/** Original 0x406580 identity wrapper at record +0x425. */
+export const nativeIdentityRecord425=defineNativeFunction(
+  {
+    address:'0x00406580',
+    name:'FUN_00406580',
+    evidence:'docs/native-main/pseudocode/00406580.c'
+  },
+  <T>(value:T):T=>value
+);
+
+/** Original 0x44F940 identity wrapper. */
+export const nativeIdentityValue44f940=defineNativeFunction(
+  {
+    address:'0x0044F940',
+    name:'FUN_0044f940',
+    evidence:'docs/native-main/pseudocode/0044f940.c'
+  },
+  <T>(value:T):T=>value
+);
+
+/** Original 0x418AC0 identity wrapper at record +0x04. */
+export const nativeIdentityRecord04=defineNativeFunction(
+  {
+    address:'0x00418AC0',
+    name:'FUN_00418ac0',
+    evidence:'docs/native-main/pseudocode/00418ac0.c'
+  },
+  <T>(value:T):T=>value
+);
+
+/** Original 0x425A90 identity wrapper at record +0x2CB. */
+export const nativeIdentityRecord2cb=defineNativeFunction(
+  {
+    address:'0x00425A90',
+    name:'FUN_00425a90',
+    evidence:'docs/native-main/pseudocode/00425a90.c'
+  },
+  <T>(value:T):T=>value
+);
+
+/** Original 0x449AD9 identity call on the map-dimension record. */
+export const nativeMapDimensionIdentity=defineNativeFunction(
+  {
+    address:'0x00449AD9',
+    name:'FUN_00449ad9',
+    evidence:'docs/native-main/pseudocode/00449ad9.c'
+  },
+  ():void=>{}
+);
+
+/** Original 0x4430B0 two identity calls followed by first-dword 0xFFFF. */
+export const nativeResetRecordWordPair=defineNativeFunction(
+  {
+    address:'0x004430B0',
+    name:'FUN_004430b0',
+    evidence:'docs/native-main/pseudocode/004430b0.c'
+  },
+  (record:NativeIndexedRecord):NativeIndexedRecord=>{
+    record.bytes[0]=0xff;
+    record.bytes[1]=0xff;
+    return record;
+  }
+);
+
 function nativeReadU32(record:NativeIndexedRecord,offset:number):number{
   if(offset+3>=record.bytes.length)throw new RangeError('Missing native dword');
   const bytes=record.bytes;
