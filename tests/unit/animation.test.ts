@@ -1,7 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {
   NATIVE_ATTACK_POSE_FRAMES,NATIVE_IDLE_WAIT_MS,NATIVE_IDLE_WAIT_TICKS,
-  nativeActorIdleFrame,nativeActorInjured,nativeActorRenderOverlay
+  nativeActorIdleFrame,nativeActorInjured,nativeActorRenderOverlay,nativeUnitSpecialIndex
 } from '../../src/native/functions/animation';
 
 describe('native actor animation selectors',()=>{
@@ -39,6 +39,13 @@ describe('native actor animation selectors',()=>{
 
   it('uses the native movement-sheet attack pose bank',()=>{
     expect(NATIVE_ATTACK_POSE_FRAMES).toEqual([7,8,6,8]);
+  });
+
+  it('maps battle classes to their UNIT_SPC resource index',()=>{
+    expect(nativeUnitSpecialIndex(0,0)).toBe(15);
+    expect(nativeUnitSpecialIndex(0,1)).toBe(16);
+    expect(nativeUnitSpecialIndex(0,3)).toBe(17);
+    expect(nativeUnitSpecialIndex(46,0)).toBe(107);
   });
 
   it('preserves 0x43EB1F acted-darkening and status-icon selection',()=>{

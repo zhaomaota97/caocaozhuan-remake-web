@@ -4,7 +4,7 @@ import {
 } from '../native/functions/movement';
 import {
   NATIVE_ANIMATION_CONFIG_BASE,NATIVE_ATTACK_POSE_FRAMES,NATIVE_IDLE_WAIT_MS,
-  nativeActorIdleFrame,nativeActorRenderOverlay
+  nativeActorIdleFrame,nativeActorRenderOverlay,nativeUnitSpecialIndex
 } from '../native/functions/animation';
 import {nativeDeadline} from '../native/functions/clock';
 import {
@@ -234,12 +234,15 @@ export class BattleCanvas {
     }
     let special:HTMLImageElement|undefined;
     if(defender){
-      special=this.specialImages.get(defender.art);
+      const specialIndex=nativeUnitSpecialIndex(
+        defender.classId,this.unitRecord(defender).bytes[5]??0
+      );
+      special=this.specialImages.get(specialIndex);
       if(!special){
         special=await loadImage(
-          `/assets/animations/spc/spc-${String(defender.art).padStart(3,'0')}.png`
+          `/assets/animations/spc/spc-${String(specialIndex).padStart(3,'0')}.png`
         );
-        this.specialImages.set(defender.art,special);
+        this.specialImages.set(specialIndex,special);
       }
     }
     const attackFrame=NATIVE_ATTACK_POSE_FRAMES[direction&3]??0;
