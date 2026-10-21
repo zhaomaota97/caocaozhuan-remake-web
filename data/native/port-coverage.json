@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 973,
+  "portedCount": 981,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -783,6 +783,36 @@
       "name": "FUN_0040ea71"
     },
     {
+      "address": "0x0040eb54",
+      "file": "src/native/functions/textState.ts",
+      "name": "FUN_0040eb54"
+    },
+    {
+      "address": "0x0040eb97",
+      "file": "src/native/functions/textState.ts",
+      "name": "FUN_0040eb97"
+    },
+    {
+      "address": "0x0040ebfc",
+      "file": "src/native/functions/textState.ts",
+      "name": "FUN_0040ebfc"
+    },
+    {
+      "address": "0x0040ec3f",
+      "file": "src/native/functions/textState.ts",
+      "name": "FUN_0040ec3f"
+    },
+    {
+      "address": "0x0040ec84",
+      "file": "src/native/functions/textState.ts",
+      "name": "FUN_0040ec84"
+    },
+    {
+      "address": "0x0040ecbc",
+      "file": "src/native/functions/textState.ts",
+      "name": "FUN_0040ecbc"
+    },
+    {
       "address": "0x0040ecf4",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_0040ecf4"
@@ -798,6 +828,11 @@
       "name": "FUN_0040ed20"
     },
     {
+      "address": "0x0040ed36",
+      "file": "src/native/functions/textState.ts",
+      "name": "FUN_0040ed36"
+    },
+    {
       "address": "0x0040ed6d",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0040ed6d"
@@ -811,6 +846,11 @@
       "address": "0x0040edab",
       "file": "src/native/functions/recordLeaves.ts",
       "name": "FUN_0040edab"
+    },
+    {
+      "address": "0x0040edc0",
+      "file": "src/native/functions/textState.ts",
+      "name": "FUN_0040edc0"
     },
     {
       "address": "0x0040f548",

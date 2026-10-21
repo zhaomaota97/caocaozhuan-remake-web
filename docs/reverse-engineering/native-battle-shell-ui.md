@@ -141,3 +141,8 @@ legend interactions remain separate UI-controller work.
   Canvas text helper. Non-digit characters still use browser SimSun
   rasterization; the `0x47E79B/0x47E698` GDI glyph path and its exact metrics
   remain an explicit boundary.
+- The text state object behind `0x40EB54..0x40EDC0` is ported for horizontal
+  wrapping, vertical clamping, CR/LF, DBCS accumulation, ESC sub-states,
+  foreground/secondary colors, shadow selector, line origin and native cursor
+  advances. Palette commits and glyph generation are host sinks; browser
+  Canvas does not yet drive every dialog string through this parser.

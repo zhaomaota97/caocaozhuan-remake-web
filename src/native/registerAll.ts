@@ -43,6 +43,7 @@ import './functions/strategySelection';
 import './functions/strategyStatus';
 import './functions/terrain';
 import './functions/textFormat';
+import './functions/textState';
 import './functions/thunks';
 import './functions/unitInfo';
 import './functions/weather';
