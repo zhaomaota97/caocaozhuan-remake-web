@@ -838,6 +838,48 @@ test('random-selection and same-side controllers execute effects 64 and 67',asyn
   expect(errors).toEqual([]);
 });
 
+test('single-target self effects 61 and 63 execute the native 0x423CC0 controller',async({page})=>{
+  test.setTimeout(90_000);
+  const errors:string[]=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.goto('/');
+  await expect.poll(async()=>{
+    const complete=await page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete));
+    const next=page.locator('#dialogue-next');
+    if(!complete&&await next.isVisible())await next.click();
+    return complete;
+  },{timeout:30_000}).toBe(true);
+  const first=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const owner=port.state.units.find((unit:any)=>unit.slot===0);
+    port.session.currentSide='player';
+    port.session.rng.state=0;
+    owner.classId=46;
+    owner.nativeLevel=1;
+    port.state.memory.writeU8(0x004a1b68+owner.unitId*0x48+0x2c,1);
+    owner.acted=false;
+    owner.hidden=false;
+    owner.mp=30;
+    port.state.memory.writeU32(0x004b2c50+0x14,30);
+    port.session.debugSelectSlot(0);
+    port.session.actionMode='strategy';
+    return port.session.executeNativeStrategy(61,0);
+  });
+  expect(first).toMatchObject({supported:true,effectId:61,hp:102,mp:27});
+  const second=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const owner=port.state.units.find((unit:any)=>unit.slot===0);
+    owner.acted=false;
+    owner.mp=30;
+    port.state.memory.writeU32(0x004b2c50+0x14,30);
+    port.session.debugSelectSlot(0);
+    port.session.actionMode='strategy';
+    return port.session.executeNativeStrategy(63,0);
+  });
+  expect(second).toMatchObject({supported:true,effectId:63,hp:102,mp:22});
+  expect(errors).toEqual([]);
+});
+
 test('native environment settings write common flags and speeds',async({page})=>{
   test.setTimeout(60_000);
   await page.goto('/');

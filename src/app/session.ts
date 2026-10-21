@@ -100,13 +100,16 @@ import {
   nativeExecuteFinalEffect,nativeExecuteRandomSelectionEffect,
   nativeExecuteRandomTargetEffect,nativeExecuteSameSideEffect,
   nativeExecuteScannedTargetEffect,nativeExecuteStatusTargetEffect,
-  nativeExecuteChargingEffect
+  nativeExecuteChargingEffect,nativeExecuteSingleTargetEffect
 } from '../native/functions/strategyController';
 import {nativeSelectStrategyTarget} from '../native/functions/strategySelection';
 import {
   nativeExecuteEffectTargets,nativePrepareEffectPresentation
 } from '../native/functions/strategyPresentation';
 import {nativeApplyEffectStatus} from '../native/functions/strategyStatus';
+import {
+  nativeEffectAmbushScore,nativeEffectPrimaryScore
+} from '../native/functions/strategyScoring';
 import {nativeEexConfigCompareHandler} from '../native/script/eexAdvancedHandlers';
 import {nativeEexCharacterStateCommand} from '../native/script/characterCommands';
 import {nativeClampAdd,nativeClampDifference} from '../native/script/scenarioConfigCommand';
@@ -310,7 +313,7 @@ export class S00Session {
     const id=effectId&255;
     return id<=13||(id>=15&&id<=22)||id===14||id===38||id===62
       ||(id>=23&&id<=37)||(id>=39&&id<=45)||(id>=46&&id<=56)
-      ||id===64||id===65||id===67;
+      ||id===61||id===63||id===64||id===65||id===67;
   }
 
   beginItemSelection(itemId:number):boolean{
@@ -883,27 +886,33 @@ export class S00Session {
     const state=new Uint8Array(NATIVE_EFFECT_CONTROLLER_STATE_SIZE);
     const uiState=new Uint8Array(0x1b90);
     let selectionFailure=false;
+    let selectionResult=0xff;
+    let eligibilityResult=0;
+    let eligibilityAvailability=0;
     // Browser input supplies the clicked target; 0x45533D still validates the
     // modal branch, target relation and selection cleanup.
-    const selectedTarget=(mode:number)=>nativeSelectStrategyTarget({
-      uiState,actorSlot:owner.slot,currentTarget:target.slot,mode,effectId,
-      battleRecords,globalSelectionFlag:true,
-      dependencies:{
-        createTargetGrid:()=>target.slot,
-        drawSelection:()=>{},
-        setGlobalTargetSlot:()=>{},
-        syncCursor:()=>{},
-        cursorMode:()=>owner.attackMode,
-        effectShape:()=>state[0x2ca]??0,
-        pollSelection:()=>0,
-        lookupGridTarget:()=>target.slot,
-        showTargetRejected:()=>{selectionFailure=true;},
-        showSelectionFailure:()=>{selectionFailure=true;},
-        applyCursorMove:()=>{},
-        flushCursor:()=>{},
-        resetEffectCursor:()=>{}
-      }
-    });
+    const selectedTarget=(mode:number)=>{
+      selectionResult=nativeSelectStrategyTarget({
+        uiState,actorSlot:owner.slot,currentTarget:target.slot,mode,effectId,
+        battleRecords,globalSelectionFlag:true,
+        dependencies:{
+          createTargetGrid:()=>target.slot,
+          drawSelection:()=>{},
+          setGlobalTargetSlot:()=>{},
+          syncCursor:()=>{},
+          cursorMode:()=>owner.attackMode,
+          effectShape:()=>state[0x2ca]??0,
+          pollSelection:()=>0,
+          lookupGridTarget:()=>target.slot,
+          showTargetRejected:()=>{selectionFailure=true;},
+          showSelectionFailure:()=>{selectionFailure=true;},
+          applyCursorMove:()=>{},
+          flushCursor:()=>{},
+          resetEffectCursor:()=>{}
+        }
+      });
+      return selectionResult;
+    };
     const targetTerrain=target.y*this.state.width+target.x;
     const resources=()=>nativeStrategyResourceWriteback({
       success:(state[0x4ac]??0)!==0,effectId:strategy.effectId,
@@ -915,10 +924,11 @@ export class S00Session {
     const targetEligible=(
       id:number,actorSlot:number,currentTarget:number,available:number
     )=>{
+      eligibilityAvailability=available;
       const current=this.state.units.find(unit=>unit.slot===currentTarget);
       if(!current)return 0;
       const marker=this.state.terrain[current.y*this.state.width+current.x]??0xff;
-      return nativeEffectTargetEligible({
+      eligibilityResult=nativeEffectTargetEligible({
         effectId:id,actorActionMode:owner.attackMode,actorHp:owner.hp,
         actorMaxHp:owner.maxHp,actorMp:owner.mp,actorMaxMp:owner.maxMp,
         actorSlot,targetSlot:currentTarget,targetTerrainMarker:marker,
@@ -937,6 +947,7 @@ export class S00Session {
           S00_ACTOR_BASE+current.slot*NATIVE_ACTOR_SIZE+0x1e
         )
       })?available&255:0;
+      return eligibilityResult;
     };
     const effectMagnitude=(
       _actorSlot:number,currentTarget:number,id:number
@@ -1013,6 +1024,8 @@ export class S00Session {
       terrain:this.state.terrain,occupants,leaderCharacterId:owner.unitId,
       classIds:this.state.units.map(unit=>unit.classId)
     };
+    const ownerBattleByte5=battleRecords[owner.slot]?.bytes[5]??0xff;
+    const ownerBattleByte0e=battleRecords[owner.slot]?.bytes[0x0e]??0xff;
 
     const result=nativeDispatchEffectController({
       state,effectId:strategy.effectId,targetSlot:owner.slot,battleRecords,
@@ -1222,7 +1235,54 @@ export class S00Session {
           }
         }),
         controller23b2f:()=>{throw new Error('Unsupported native strategy controller 0x423B2F');},
-        controller23cc0:()=>{throw new Error('Unsupported native strategy controller 0x423CC0');},
+        controller23cc0:(controllerState)=>{
+          const readStateDword=(offset:number)=>(
+            controllerState[offset]|(controllerState[offset+1]<<8)
+            |(controllerState[offset+2]<<16)|(controllerState[offset+3]<<24)
+          )>>>0;
+          const scoreInput=()=>{
+            const targetCharacter=actorRecord(owner);
+            const equipmentValue=nativeEquipmentAttributeSlotScore(
+              attributeSlots,equipmentAttributes
+            );
+            return {
+              available:readStateDword(0x4a8),
+              effectRelation:strategy.relation,
+              effectId:strategy.effectId,
+              actorLevel:owner.nativeLevel,
+              targetLevel:targetCharacter.bytes[0x2c]??0,
+              targetHp:this.state.memory.readU32(
+                S00_ACTOR_BASE+owner.slot*NATIVE_ACTOR_SIZE+0x10
+              ),
+              targetScore:readStateDword(0x84),
+              targetUnitId:owner.unitId,activeUnitId:owner.unitId,
+              equipmentValue,classRecords,slot0ItemId:attributeSlots[0]?.itemId??255
+            };
+          };
+          nativeExecuteSingleTargetEffect(controllerState,{
+            clearTargetCursor:()=>{},
+            targetEligible,prepareEffectPresentation,executeEffectTargets,
+            scoreEffectTarget:()=>{
+              const score=scoreInput();
+              return nativeEffectPrimaryScore({
+                available:score.available,effectRelation:score.effectRelation,
+                effectId:score.effectId,actorLevel:score.actorLevel,
+                targetLevel:score.targetLevel,targetHp:score.targetHp,
+                targetScore:score.targetScore,targetUnitId:score.targetUnitId,
+                activeUnitId:score.activeUnitId,equipmentValue:score.equipmentValue
+              });
+            },
+            scoreEffectAmbush:()=>{
+              const score=scoreInput();
+              return nativeEffectAmbushScore({
+                available:score.available,effectRelation:score.effectRelation,
+                slot0ItemId:score.slot0ItemId,classRecords:score.classRecords,
+                actorLevel:score.actorLevel,targetLevel:score.targetLevel,
+                equipmentValue:score.equipmentValue
+              });
+            }
+          });
+        },
         controller23d6c:(controllerState)=>nativeExecuteChargingEffect({
           ...controllerInput,state:controllerState,
           dependencies:{targetEligible,prepareEffectPresentation,executeEffectTargets}
@@ -1303,7 +1363,9 @@ export class S00Session {
     if(result===0||selectionFailure){
       return {
         supported:false as const,reason:'Native strategy target rejected',
-        selectionFailure,result,targetList:[...state.slice(0x0d,0x15)],
+        selectionFailure,result,selectionResult,eligibilityResult,
+        eligibilityAvailability,ownerBattleByte5,ownerBattleByte0e,
+        targetList:[...state.slice(0x0d,0x15)],
         masks:[...state.slice(0x255,0x25a)]
       };
     }

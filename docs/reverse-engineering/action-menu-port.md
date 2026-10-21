@@ -39,8 +39,8 @@ rectangles only.
 - At class level 6, effect `39` executes through
   `0x425627 -> 0x42378D -> 0x4214BF -> 0x4224A8` on a native same-side slot.
 - The shared controller framework now also executes `0x42335B`, `0x423549`,
-  `0x423EDC`, `0x42423A`, `0x423D6C`, `0x424513` and `0x424E9E` effects.
-- `0x423B2F`, `0x423CC0`, `0x423960` and `0x424810` remain explicit
-  boundaries.
+  `0x423EDC`, `0x42423A`, `0x423D6C`, `0x423CC0`, `0x424513` and `0x424E9E`
+  effects.
+- `0x423B2F`, `0x423960` and `0x424810` remain explicit boundaries.
 - Painting and hover color selection behind `0x45BD05` remain browser host
   work.
