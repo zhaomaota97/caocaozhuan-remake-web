@@ -1,6 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {
-  nativeCameraFollowActor,nativeCameraOffsetDelta,nativeCameraStepTo
+  nativeCameraFollowActor,nativeCameraOffsetDelta,nativeCameraStepTo,
+  nativeCenterCameraOnTile
 } from '../../src/native/functions/camera';
 
 describe('native camera chain',()=>{
@@ -41,5 +42,25 @@ describe('native camera chain',()=>{
     expect(second).toEqual([
       {x:8,y:8},{x:7,y:7},{x:6,y:6},{x:5,y:5}
     ]);
+  });
+
+  it('centers and clamps 0x45503F in native tile units',()=>{
+    const bytes=new Uint8Array(0x20);
+    const set=(offset:number,value:number)=>{
+      for(let index=0;index<4;index++)bytes[offset+index]=value>>>(index*8);
+    };
+    set(0x14,0x60);set(0x18,0x60);
+    const steps=nativeCenterCameraOnTile({
+      record:{bytes},x:3,y:4,mapWidth:10,mapHeight:10
+    });
+    expect(steps).toEqual([{x:1,y:1},{x:2,y:2},{x:2,y:3}]);
+    expect([bytes[4],bytes[8]]).toEqual([0x60,0x90]);
+
+    set(4,0);set(8,0);
+    nativeCenterCameraOnTile({
+      record:{bytes},x:9,y:9,mapWidth:10,mapHeight:10
+    });
+    expect(Math.trunc((bytes[4]|(bytes[5]<<8))/0x30)).toBe(8);
+    expect(Math.trunc((bytes[8]|(bytes[9]<<8))/0x30)).toBe(8);
   });
 });

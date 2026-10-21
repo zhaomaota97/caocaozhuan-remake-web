@@ -8,6 +8,23 @@ export interface NativeCamera {
   height:number;
 }
 
+function readDword(record:Uint8Array,offset:number):number{
+  if(offset+4>record.length){
+    throw new RangeError(`Native camera dword +0x${offset.toString(16)} is missing`);
+  }
+  return (
+    record[offset]|(record[offset+1]<<8)|
+    (record[offset+2]<<16)|(record[offset+3]<<24)
+  )>>>0;
+}
+
+function writeDword(record:Uint8Array,offset:number,value:number):void{
+  if(offset+4>record.length){
+    throw new RangeError(`Native camera dword +0x${offset.toString(16)} is missing`);
+  }
+  for(let index=0;index<4;index++)record[offset+index]=value>>>(index*8);
+}
+
 function truncDiv16(value:number):number{
   return Math.trunc(value/16);
 }
@@ -114,5 +131,47 @@ export const nativeCameraFollowActor=defineNativeFunction(
     return nativeCameraStepTo(
       camera,signedOffsetX&255,signedOffsetY&255,commit
     );
+  }
+);
+
+export interface NativeCenterCameraInput {
+  record:{bytes:Uint8Array};
+  x:number;
+  y:number;
+  mapWidth:number;
+  mapHeight:number;
+}
+
+/**
+ * Original 0x45503F center request. The target is clamped to the map in tile
+ * units, then every intermediate 0x454CEF camera commit is retained.
+ */
+export const nativeCenterCameraOnTile=defineNativeFunction(
+  {
+    address:'0x0045503F',
+    name:'FUN_0045503f',
+    evidence:'docs/native-main/pseudocode/0045503f.c'
+  },
+  (input:NativeCenterCameraInput):Array<{x:number;y:number}>=>{
+    const width=Math.trunc(readDword(input.record.bytes,0x14)/0x30)&255;
+    const height=Math.trunc(readDword(input.record.bytes,0x18)/0x30)&255;
+    let targetX=nativeCameraOffsetDelta(input.x&255,Math.trunc(width/2));
+    let targetY=nativeCameraOffsetDelta(input.y&255,Math.trunc(height/2));
+    if((input.mapWidth&255)<((targetX+width)&255)){
+      targetX=(input.mapWidth-width)&255;
+    }
+    if((input.mapHeight&255)<((targetY+height)&255)){
+      targetY=(input.mapHeight-height)&255;
+    }
+    const from={
+      x:Math.trunc(readDword(input.record.bytes,4)/0x30)&255,
+      y:Math.trunc(readDword(input.record.bytes,8)/0x30)&255
+    };
+    const steps=nativeCameraSteps(from,{x:targetX,y:targetY});
+    for(const step of steps){
+      writeDword(input.record.bytes,4,step.x*0x30);
+      writeDword(input.record.bytes,8,step.y*0x30);
+    }
+    return steps;
   }
 );

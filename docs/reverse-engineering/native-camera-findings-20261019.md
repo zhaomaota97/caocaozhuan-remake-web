@@ -4,6 +4,10 @@
 
 - `0x455123` computes a tile target from two direction/offset bytes and the current camera tile, then calls `0x454CEF`.
 - `0x454CEF` performs discrete per-loop stepping toward the target. Each axis advances by `min(4, floor(abs(delta)/4)+1)` tiles and calls `0x454B7E`.
+- `0x45503F` derives the viewport's half-size offset from record dwords
+  `+0x14/+0x18`, clamps the target tile by the map dimensions, then delegates
+  every intermediate step to `0x454CEF`. The Web port retains both the step list
+  and the final camera dwords at record `+0x04/+0x08`.
 - `0x454B7E(..., mode=0)` commits `scrollX = targetX * 0x30` and `scrollY = targetY * 0x30` and refreshes the viewport. It is not an easing function.
 - `0x454B7E(..., mode=1)` additionally clamps against the native map dimensions and current viewport.
 
