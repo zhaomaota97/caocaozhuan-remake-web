@@ -5,6 +5,7 @@ import './functions/ai';
 import './functions/animation';
 import './functions/attackRange';
 import './functions/attributes';
+import './functions/battlefieldRange';
 import './functions/battleTurn';
 import './functions/budget';
 import './functions/camera';

@@ -1493,7 +1493,7 @@ test('attack and strategy selection render native range cells',async({page})=>{
     if(!complete&&await next.isVisible())await next.click();
     return complete;
   },{timeout:30_000}).toBe(true);
-  const result=await page.evaluate(()=>{
+  const result=await page.evaluate(async()=>{
     const port=(window as any).nativePort;
     const owner=port.state.units.find((unit:any)=>unit.slot===0);
     const target=port.state.units.find((unit:any)=>unit.slot===35);
@@ -1508,9 +1508,11 @@ test('attack and strategy selection render native range cells',async({page})=>{
     port.state.memory.writeU8(0x004b2c50+target.slot*0x24+7,target.y);
     port.renderer.cameraX=0;port.renderer.cameraY=0;
     port.session.debugSelectSlot(owner.slot);
+    const movementKind=port.renderer.reachKind;
     const base=canvas.toDataURL();
     const attackStarted=port.session.beginAttackSelection();
     const attackReach=port.renderer.reach;
+    const attackKind=port.renderer.reachKind;
     const attack={cells:attackReach.filter((value:number)=>value!==255&&value!==0).length,
       image:canvas.toDataURL()};
     port.session.cancelSelection();
@@ -1518,14 +1520,27 @@ test('attack and strategy selection render native range cells',async({page})=>{
     port.session.debugSelectSlot(owner.slot);
     const strategyStarted=port.session.beginStrategySelection(58);
     const strategyReach=port.renderer.reach;
-    return {attackStarted,attack,strategyStarted,
+    const mpBefore=owner.mp;
+    target.x=12;
+    port.state.memory.writeU8(0x004b2c50+target.slot*0x24+6,target.x);
+    await port.session.clickTile(target.x,target.y);
+    return {attackStarted,attack,movementKind,strategyStarted,
+      attackKind,strategyKind:port.renderer.reachKind,
+      farTargetRejected:port.session.actionMode==='strategy'
+        &&port.session.selected===owner&&owner.mp===mpBefore,
       strategy:{cells:strategyReach.filter((value:number)=>value!==255&&value!==0).length,
+        hasOrigin:strategyReach[owner.y*port.state.width+owner.x]!==255,
         image:canvas.toDataURL()},base};
   });
   expect(result.attackStarted).toBe(true);
   expect(result.strategyStarted).toBe(true);
+  expect(result.movementKind).toBe('move');
+  expect(result.attackKind).toBe('attack');
   expect(result.attack.cells).toBe(4);
-  expect(result.strategy.cells).toBeGreaterThanOrEqual(5);
+  expect(result.strategyKind).toBe('strategy');
+  expect(result.strategy.cells).toBe(4);
+  expect(result.strategy.hasOrigin).toBe(false);
+  expect(result.farTargetRejected).toBe(true);
   expect(result.attack.image).not.toBe(result.base);
   expect(result.strategy.image).not.toBe(result.attack.image);
 });

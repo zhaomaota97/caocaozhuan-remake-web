@@ -1,0 +1,76 @@
+import {describe,expect,it} from 'vitest';
+import {
+  NATIVE_BATTLEFIELD_RANGE_CELLS,nativePrepareStrategyCursor,
+  nativeRangeCursorContains,nativeRangeHatchMask
+} from '../../src/native/functions/battlefieldRange';
+
+function cells(mode:number,includeOrigin=false):number[]{
+  const bytes=new Uint8Array(NATIVE_BATTLEFIELD_RANGE_CELLS);
+  nativePrepareStrategyCursor({
+    bytes,width:20,height:20,mode,origin:10|(10<<8),includeOrigin
+  });
+  return Array.from(bytes.keys()).filter(index=>bytes[index]!==0);
+}
+
+function relative(cell:number):[number,number]{
+  return [cell%20-10,Math.floor(cell/20)-10];
+}
+
+describe('native battlefield range cursor',()=>{
+  it('preserves every 0x452898 shape branch',()=>{
+    const counts=[4,8,8,20,36,8,12,16,36,4,400,0,24,40,12,20];
+    for(let shape=0;shape<counts.length;shape++){
+      expect(cells(shape),`shape ${shape}`).toHaveLength(counts[shape]!);
+    }
+  });
+
+  it('uses the include-origin flag before dispatching the shape',()=>{
+    const excluding=cells(0,false);
+    const including=cells(0,true);
+    expect(including).toHaveLength(excluding.length+1);
+    expect(excluding).not.toContain(10*20+10);
+    expect(including).toContain(10*20+10);
+  });
+
+  it('keeps shape-specific cells rather than treating all shapes as radius one',()=>{
+    expect(new Set(cells(2).map(relative).map(cell=>cell.join(',')))).toEqual(
+      new Set([
+        '-2,0','-1,-1','-1,1','0,-2','0,2',
+        '1,-1','1,1','2,0'
+      ])
+    );
+    expect(new Set(cells(7).map(relative).map(cell=>cell.join(',')))).toEqual(
+      new Set([
+        '-4,0','-3,-1','-3,1','-2,-2','-2,2',
+        '-1,-3','-1,3','0,-4','0,4','1,-3',
+        '1,3','2,-2','2,2','3,-1','3,1','4,0'
+      ])
+    );
+    expect(cells(11)).toEqual([]);
+    expect(cells(10)).toHaveLength(20*20);
+  });
+
+  it('preserves 0x451ECD cursor membership modes',()=>{
+    const input={bytes:new Uint8Array(NATIVE_BATTLEFIELD_RANGE_CELLS),
+      width:20,height:20,origin:10|(10<<8)};
+    expect(nativeRangeCursorContains({...input,mode:1,x:10,y:12})).toBe(false);
+    expect(nativeRangeCursorContains({...input,mode:1,x:10,y:11})).toBe(true);
+    expect(nativeRangeCursorContains({...input,mode:1,x:12,y:12})).toBe(false);
+    expect(nativeRangeCursorContains({...input,mode:2,x:12,y:12})).toBe(false);
+    expect(nativeRangeCursorContains({...input,mode:2,x:11,y:11})).toBe(true);
+    expect(nativeRangeCursorContains({...input,mode:3,x:12,y:10})).toBe(true);
+    expect(nativeRangeCursorContains({...input,mode:3,x:12,y:12})).toBe(false);
+    expect(nativeRangeCursorContains({...input,mode:0,x:10,y:10})).toBe(true);
+    expect(nativeRangeCursorContains({...input,mode:255,x:10,y:10})).toBe(true);
+  });
+
+  it('builds the 0x451DBD alternating-pixel mask',()=>{
+    const mask=nativeRangeHatchMask({size:4,paletteIndex:0x28});
+    expect([...mask]).toEqual([
+      0x28,0,0x28,0,
+      0,0x28,0,0x28,
+      0x28,0,0x28,0,
+      0,0x28,0,0x28
+    ]);
+  });
+});

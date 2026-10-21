@@ -8,6 +8,7 @@ import {
   nativeAttackAtlasFrameOffset,nativeAttackHitVisual,nativeAttackPresentationTimeline,
   nativeDamageDisplayFrames,nativeHitSpriteMirrored,nativeUnitVanishTimeline
 } from '../native/functions/animation';
+import {nativeRangeHatchMask} from '../native/functions/battlefieldRange';
 import type {
   NativeAdditionalAttackVisual,NativeAttackTimelineFrame,NativeAttackVisual,
   NativeAuxiliaryPresentation,NativeUnitVanishFrame,NativeUnitVanishMode
@@ -95,6 +96,8 @@ interface MeffLayout {
   timeline:Array<{image:number;x:number;y:number}>;
 }
 
+export type SelectionOverlayKind='move'|'attack'|'strategy';
+
 function decodeBase64Bytes(value:string):Uint8Array{
   const binary=atob(value);
   return Uint8Array.from(binary,character=>character.charCodeAt(0));
@@ -140,6 +143,8 @@ export class BattleCanvas {
   private cameraX=0;
   private selected?:S00UnitView;
   private reach?:number[];
+  private reachKind:SelectionOverlayKind='move';
+  private strategyHatch?:HTMLCanvasElement;
   private animating=false;
   private readonly hiddenUnits=new Set<S00UnitView>();
   private readonly presentationUnits=new Set<S00UnitView>();
@@ -219,9 +224,12 @@ export class BattleCanvas {
     this.draw();
   }
 
-  setSelection(unit?:S00UnitView,reach?:number[]){
+  setSelection(
+    unit?:S00UnitView,reach?:number[],reachKind:SelectionOverlayKind='move'
+  ){
     this.selected=unit;
     this.reach=reach;
+    this.reachKind=reachKind;
     this.draw();
   }
 
@@ -1019,13 +1027,53 @@ export class BattleCanvas {
   }
 
   private drawReachOverlay(){
-    if(!this.reach||!this.markerImage)return;
+    if(!this.reach)return;
+    if(this.reachKind==='strategy'){
+      const hatch=this.strategyRangeHatch();
+      if(!hatch)return;
+      for(let index=0;index<this.reach.length;index++){
+        if(this.reach[index]===255||this.reach[index]===0)continue;
+        const x=index%this.state.width,y=Math.floor(index/this.state.width);
+        this.context.drawImage(
+          hatch,x*TILE-this.cameraX,TOP+y*TILE-this.cameraY
+        );
+      }
+      return;
+    }
+    if(!this.markerImage)return;
+    const marker=this.reachKind==='attack'?MARKER_RED:MARKER_GREEN;
     for(let index=0;index<this.reach.length;index++){
       const value=this.reach[index];
       if(value===255||value===0)continue;
       const x=index%this.state.width,y=Math.floor(index/this.state.width);
-      this.drawMarker(x,y,MARKER_GREEN);
+      this.drawMarker(x,y,marker);
     }
+  }
+
+  private strategyRangeHatch():HTMLCanvasElement|undefined{
+    if(this.strategyHatch)return this.strategyHatch;
+    const palette=this.scenePalette;
+    if(!palette)return undefined;
+    const mask=nativeRangeHatchMask({size:TILE,paletteIndex:0x28});
+    const canvas=document.createElement('canvas');
+    canvas.width=TILE;canvas.height=TILE;
+    const context=canvas.getContext('2d');
+    if(!context)return undefined;
+    const image=context.createImageData(TILE,TILE);
+    const red=(palette[0x28*3]??0)*17;
+    const green=(palette[0x28*3+1]??0)*17;
+    const blue=(palette[0x28*3+2]??0)*17;
+    for(let pixel=0;pixel<mask.length;pixel++){
+      if(mask[pixel]===0)continue;
+      const target=pixel*4;
+      image.data[target]=red;
+      image.data[target+1]=green;
+      image.data[target+2]=blue;
+      image.data[target+3]=255;
+    }
+    context.putImageData(image,0,0);
+    this.strategyHatch=canvas;
+    return canvas;
   }
 
   private drawMarker(x:number,y:number,index:number){

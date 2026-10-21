@@ -24,6 +24,9 @@ import {
   nativeWriteBattleActorEquipment,nativeWriteCharacterEquipment,
   type NativeEquipmentTables
 } from '../native/functions/equipment';
+import {
+  NATIVE_BATTLEFIELD_RANGE_CELLS,nativePrepareStrategyCursor
+} from '../native/functions/battlefieldRange';
 import {nativeRuntimeModeIsThree} from '../native/functions/accessors';
 import {
   nativeActorRangeTargetSlots,nativeEffectMagnitude,nativeEffectTargetEligible,
@@ -228,25 +231,32 @@ export class S00Session {
   async clickTile(x:number,y:number){
     if(this.busy)return;
     const unit=this.state.units.find(candidate=>!candidate.hidden&&candidate.hp>0&&candidate.x===x&&candidate.y===y);
-    if(this.actionMode==='item'&&this.selected&&unit&&unit.side===this.selected.side
-      &&this.pendingItemId!==undefined){
-      this.useManualItem(this.pendingItemId,unit.slot);
+    if(this.actionMode==='item'){
+      if(this.selected&&unit&&unit.side===this.selected.side
+        &&this.pendingItemId!==undefined){
+        this.useManualItem(this.pendingItemId,unit.slot);
+      }
       return;
     }
-    if(this.actionMode==='strategy'&&this.selected&&unit
-      &&this.pendingStrategyEffectId!==undefined){
-      const strategy=this.availableStrategies()
-        .find(row=>row.effectId===this.pendingStrategyEffectId);
-      const validTarget=strategy?.relation===1
-        ?this.nativeSameSide(this.selected,unit)
-        :Boolean(strategy)&&!this.nativeSameSide(this.selected,unit);
-      if(validTarget){
-        await this.executeNativeStrategy(this.pendingStrategyEffectId,unit.slot);
-        return;
+    if(this.actionMode==='strategy'){
+      if(this.selected&&unit&&this.pendingStrategyEffectId!==undefined){
+        const strategy=this.availableStrategies()
+          .find(row=>row.effectId===this.pendingStrategyEffectId);
+        const validTarget=Boolean(strategy)&&this.strategyTargetInRange(
+          this.selected,strategy!.effectShape,strategy!.relation===1,x,y
+        )&&(strategy!.relation===1
+          ?this.nativeSameSide(this.selected,unit)
+          :!this.nativeSameSide(this.selected,unit));
+        if(validTarget){
+          await this.executeNativeStrategy(this.pendingStrategyEffectId,unit.slot);
+        }
       }
+      return;
     }
-    if(this.actionMode==='attack'&&this.selected&&unit&&this.areHostile(unit)){
-      await this.executeAttack(unit);
+    if(this.actionMode==='attack'){
+      if(this.selected&&unit&&this.areHostile(unit)){
+        await this.executeAttack(unit);
+      }
       return;
     }
     if(unit){
@@ -287,7 +297,9 @@ export class S00Session {
       return false;
     }
     this.actionMode='attack';
-    this.renderer.setSelection(this.selected,this.attackRangeOverlay(this.selected));
+    this.renderer.setSelection(
+      this.selected,this.attackRangeOverlay(this.selected),'attack'
+    );
     this.onChange();
     return true;
   }
@@ -351,7 +363,9 @@ export class S00Session {
     this.pendingStrategyEffectId=strategy.effectId;
     this.actionMode='strategy';
     this.renderer.setSelection(
-      this.selected,this.strategyRangeOverlay(this.selected,strategy.effectShape)
+      this.selected,this.strategyRangeOverlay(
+        this.selected,strategy.effectShape,strategy.relation===1
+      ),'strategy'
     );
     this.onChange();
     return true;
@@ -2832,8 +2846,30 @@ export class S00Session {
     return this.rangeOverlay(unit,range,false);
   }
 
-  private strategyRangeOverlay(unit:S00UnitView,shape:number){
-    return this.rangeOverlay(unit,shape,true);
+  private strategyRangeOverlay(
+    unit:S00UnitView,shape:number,includeOrigin:boolean
+  ){
+    const cursor=new Uint8Array(NATIVE_BATTLEFIELD_RANGE_CELLS);
+    nativePrepareStrategyCursor({
+      bytes:cursor,width:this.state.width,height:this.state.height,
+      mode:shape,origin:unit.x|(unit.y<<8),includeOrigin
+    });
+    const overlay=new Array<number>(this.state.width*this.state.height).fill(255);
+    const cellCount=this.state.width*this.state.height;
+    for(let index=0;index<cellCount;index++)overlay[index]=cursor[index]?1:255;
+    return overlay;
+  }
+
+  private strategyTargetInRange(
+    unit:S00UnitView,shape:number,includeOrigin:boolean,x:number,y:number
+  ):boolean{
+    if(x<0||y<0||x>=this.state.width||y>=this.state.height)return false;
+    const cursor=new Uint8Array(NATIVE_BATTLEFIELD_RANGE_CELLS);
+    nativePrepareStrategyCursor({
+      bytes:cursor,width:this.state.width,height:this.state.height,
+      mode:shape,origin:unit.x|(unit.y<<8),includeOrigin
+    });
+    return cursor[y*this.state.width+x]!==0;
   }
 
   private rangeOverlay(unit:S00UnitView,shape:number,includeOrigin:boolean){
