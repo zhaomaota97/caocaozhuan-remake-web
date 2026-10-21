@@ -17,7 +17,8 @@ import {
 } from './recordFields';
 import {nativeClearActorFlag0d} from './recordFields';
 import {
-  nativeEffectAmbushScore,nativeEffectPrimaryScore,nativeEffectSupportScore
+  nativeEffectAmbushScore,nativeEffectPrimaryScore,
+  nativeEffectSupportScore,nativeReverseEffectValue
 } from './strategyScoring';
 import {nativeRandomBounded,NativeGameRng} from './rng';
 import {
@@ -381,9 +382,6 @@ export interface NativeMultiTargetEffectControllerDependencies {
     effectId:number,targetSlot:number,currentTarget:number,availability:number
   ):number;
   generateTargets(context:NativeGeneratedEffectTargets):readonly number[];
-  reverseEffectValue(
-    targetSlot:number,effectId:number,currentTarget:number
-  ):number;
   prepareEffectPresentation(state:Uint8Array):void;
   executeEffectTargets(state:Uint8Array):void;
 }
@@ -399,7 +397,42 @@ export interface NativeMultiTargetEffectControllerInput {
   attributeSlots:readonly NativeAttributeSlot[];
   attributeItems:readonly NativeItemAttribute[];
   targetEquipmentValue:(targetSlot:number)=>number;
+  rng?:NativeGameRng;
+  targetAttributeSlots?:(targetSlot:number)=>readonly NativeAttributeSlot[];
   dependencies:NativeMultiTargetEffectControllerDependencies;
+}
+
+interface NativeReverseEffectMemory {
+  battleRecords:readonly NativeLeafRecord[];
+  characterRecords:readonly NativeLeafRecord[];
+  attributeItems:readonly NativeItemAttribute[];
+  rng?:NativeGameRng;
+  targetAttributeSlots?:(targetSlot:number)=>readonly NativeAttributeSlot[];
+}
+
+function controllerReverseEffectValue(
+  input:NativeReverseEffectMemory,
+  effectDefinition:NativeLeafRecord,
+  effectId:number,
+  targetSlot:number,
+  currentTarget:number
+):number{
+  const battleRecord=input.battleRecords[currentTarget];
+  if(!battleRecord)throw new RangeError(`Missing native battle record ${currentTarget}`);
+  const targetUnitId=nativeReadFirstDwordActor(battleRecord);
+  const characterRecord=input.characterRecords[targetUnitId];
+  if(!characterRecord)throw new RangeError(`Missing native character record ${targetUnitId}`);
+  return nativeReverseEffectValue({
+    effectId,
+    targetSlot,noRandom:0,
+    targetHp:nativeWindowDword10(battleRecord),
+    targetMp:nativeWindowDword14(battleRecord),
+    battleRecord,characterRecord,
+    slots:input.targetAttributeSlots?.(currentTarget)??[],
+    items:input.attributeItems,
+    effectRelation:nativeEffectRelation(effectDefinition),
+    rng:input.rng??new NativeGameRng(0)
+  });
 }
 
 /**
@@ -440,7 +473,9 @@ export const nativeExecuteMultiTargetEffect=defineNativeFunction(
     while(state[0x0d+targetIndex]!==0xff){
       const currentTarget=state[0x0d+targetIndex]&255;
       state[0x0c]=currentTarget;
-      const reversed=deps.reverseEffectValue(targetSlot,effectId,currentTarget)>>>0;
+      const reversed=controllerReverseEffectValue(
+        input,effectDefinition,effectId,targetSlot,currentTarget
+      )>>>0;
       writeU32(state,0x84+targetIndex*4,-reversed);
       state[0x255+targetIndex]=state[0x254];
 
@@ -1120,9 +1155,6 @@ export const nativeExecuteScannedTargetEffect=defineNativeFunction(
 
 export interface NativeSameSideEffectControllerDependencies {
   targetEligible(effectId:number,currentTarget:number):boolean;
-  reverseEffectValue(
-    targetSlot:number,effectId:number,currentTarget:number
-  ):number;
   targetChance(
     targetSlot:number,effectId:number,currentTarget:number
   ):boolean;
@@ -1142,6 +1174,8 @@ export interface NativeSameSideEffectControllerInput {
   attributeSlots:readonly NativeAttributeSlot[];
   attributeItems:readonly NativeItemAttribute[];
   targetEquipmentValue:(targetSlot:number)=>number;
+  rng?:NativeGameRng;
+  targetAttributeSlots?:(targetSlot:number)=>readonly NativeAttributeSlot[];
   dependencies:NativeSameSideEffectControllerDependencies;
 }
 
@@ -1185,8 +1219,8 @@ export const nativeExecuteSameSideEffect=defineNativeFunction(
     while(state[0x0d+targetIndex]!==0xff){
       const currentTarget=state[0x0d+targetIndex]&255;
       state[0x0c]=currentTarget;
-      const reversed=deps.reverseEffectValue(
-        targetSlot,effectId,currentTarget
+      const reversed=controllerReverseEffectValue(
+        input,effectDefinition,effectId,targetSlot,currentTarget
       )>>>0;
       writeU32(state,0x84+targetIndex*4,-reversed);
       state[0x255+targetIndex]=deps.targetChance(
@@ -1258,9 +1292,6 @@ export interface NativeRandomTargetEffectControllerDependencies {
   effectMagnitude(
     targetSlot:number,currentTarget:number,effectId:number
   ):number;
-  reverseEffectValue(
-    targetSlot:number,effectId:number,currentTarget:number
-  ):number;
   prepareEffectPresentation(state:Uint8Array):void;
   executeEffectTargets(state:Uint8Array):void;
 }
@@ -1326,8 +1357,8 @@ export const nativeExecuteRandomTargetEffect=defineNativeFunction(
       }else if(mode===5)state[0x255+targetIndex]=0x6f;
       else if(mode===6)state[0x255+targetIndex]=0xaf;
       else{
-        writeU32(state,0x84+targetIndex*4,-deps.reverseEffectValue(
-          targetSlot,effectId,currentTarget
+        writeU32(state,0x84+targetIndex*4,-controllerReverseEffectValue(
+          input,effectDefinition,effectId,targetSlot,currentTarget
         ));
         state[0x255+targetIndex]=0x80;
       }
@@ -1502,9 +1533,6 @@ export const nativeExecuteRandomSelectionEffect=defineNativeFunction(
 
 export interface NativeFinalEffectControllerDependencies {
   targetEligible(effectId:number,currentTarget:number):boolean;
-  reverseEffectValue(
-    targetSlot:number,effectId:number,currentTarget:number
-  ):number;
   maximumHp(targetSlot:number):number;
   refreshActor(actorIndex:number):void;
   showTargetEffect(targetSlot:number):void;
@@ -1568,8 +1596,8 @@ export const nativeExecuteFinalEffect=defineNativeFunction(
       state[0x255+targetIndex]=mode===0?0x71:mode===1?0x72:mode===2?0x74
         :mode===3?0x70:mode===4?0x6f:mode===5?0xaf:0x80;
       if(mode===6){
-        writeU32(state,0x84+targetIndex*4,-deps.reverseEffectValue(
-          targetSlot,effectId,currentTarget
+        writeU32(state,0x84+targetIndex*4,-controllerReverseEffectValue(
+          input,effectDefinition,effectId,targetSlot,currentTarget
         ));
       }
       const battleRecord=input.battleRecords[currentTarget];

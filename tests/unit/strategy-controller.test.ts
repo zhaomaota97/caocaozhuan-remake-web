@@ -318,6 +318,10 @@ describe('native strategy controller ports',()=>{
     const characterRecords=Array.from({length:10},()=>({bytes:new Uint8Array(0x48)}));
     characterRecords[8].bytes[0x2c]=10;
     characterRecords[9].bytes[0x2c]=20;
+    setDword(characterRecords[8].bytes,0x1c,200);
+    setDword(characterRecords[9].bytes,0x1c,200);
+    characterRecords[8].bytes[0x20]=20;
+    characterRecords[9].bytes[0x20]=20;
     setDword(input.battleRecords[1].bytes,0,8);
     setDword(input.battleRecords[1].bytes,0x10,100);
     setDword(input.battleRecords[2].bytes,0,9);
@@ -349,7 +353,6 @@ describe('native strategy controller ports',()=>{
         selectCurrentTarget:()=>{calls.push('select');return 1;},
         targetEligible:()=>{calls.push('eligible');return 0;},
         generateTargets:()=>{calls.push('generate');return [1,2];},
-        reverseEffectValue:()=>{calls.push('reverse');return 1;},
         prepareEffectPresentation:()=>calls.push('prepare'),
         executeEffectTargets:()=>calls.push('execute')
       }
@@ -380,22 +383,17 @@ describe('native strategy controller ports',()=>{
         selectCurrentTarget:()=>{calls.push('select');return 1;},
         targetEligible:()=>{calls.push('eligible');return 1;},
         generateTargets:()=>{calls.push('generate');return [1,2];},
-        reverseEffectValue:(_slot,_effect,target)=>{
-          calls.push(`reverse:${target}`);
-          return target===1?25:30;
-        },
         prepareEffectPresentation:()=>calls.push('prepare'),
         executeEffectTargets:()=>calls.push('execute')
       }
     });
     expect(calls).toEqual([
-      'select','eligible','generate','reverse:1','equip:1','reverse:2','equip:2',
-      'prepare','execute'
+      'select','eligible','generate','equip:1','equip:2','prepare','execute'
     ]);
     expect([dword(state,0x2d0),dword(state,0x2d4)]).toEqual([10,3]);
-    expect([dword(state,0x2d8),dword(state,0x2dc)]).toEqual([20,24]);
+    expect([dword(state,0x2d8),dword(state,0x2dc)]).toEqual([20,0]);
     expect([state[0x255],state[0x256]]).toEqual([0x80,0x80]);
-    expect([dword(state,0x84)|0,dword(state,0x88)|0]).toEqual([-25,-30]);
+    expect([dword(state,0x84)|0,dword(state,0x88)|0]).toEqual([-40,0]);
     expect([...state.slice(0x4ac,0x4b0)]).toEqual([1,0,0,0]);
   });
 
@@ -756,6 +754,10 @@ describe('native strategy controller ports',()=>{
     const characterRecords=Array.from({length:10},()=>({bytes:new Uint8Array(0x48)}));
     characterRecords[8].bytes[0x2c]=10;
     characterRecords[9].bytes[0x2c]=20;
+    setDword(characterRecords[8].bytes,0x1c,200);
+    setDword(characterRecords[9].bytes,0x1c,200);
+    characterRecords[8].bytes[0x20]=20;
+    characterRecords[9].bytes[0x20]=20;
     setDword(battleRecords[1].bytes,0,7);
     setDword(battleRecords[1].bytes,0x10,100);
     for(const slot of [2,3]){
@@ -797,9 +799,6 @@ describe('native strategy controller ports',()=>{
         targetEligible:(_effect,current)=>{
           calls.push(`eligible:${current}`);return true;
         },
-        reverseEffectValue:(_slot,_effect,target)=>{
-          calls.push(`reverse:${target}`);return target===2?25:30;
-        },
         targetChance:(_slot,_effect,target)=>{
           calls.push(`chance:${target}`);return target===2;
         },
@@ -809,13 +808,13 @@ describe('native strategy controller ports',()=>{
       }
     });
     expect(calls).toEqual([
-      'eligible:255','eligible:255','reverse:2','chance:2','equip:2',
-      'reverse:3','chance:3','equip:3','prepare','maxhp:2','apply:67:2'
+      'eligible:255','eligible:255','chance:2','equip:2',
+      'chance:3','equip:3','prepare','maxhp:2','apply:67:2'
     ]);
     expect([dword(state,0x2d0),dword(state,0x2d4)]).toEqual([10,3]);
-    expect([dword(state,0x2d8),dword(state,0x2dc)]).toEqual([20,24]);
+    expect([dword(state,0x2d8),dword(state,0x2dc)]).toEqual([20,0]);
     expect([state[0x255],state[0x256]]).toEqual([0xbf,0]);
-    expect(dword(setup.input.battleRecords[2].bytes,0x10)).toBe(125);
+    expect(dword(setup.input.battleRecords[2].bytes,0x10)).toBe(170);
     expect(dword(setup.input.battleRecords[3].bytes,0x10)).toBe(200);
     expect(dword(state,0x4ac)).toBe(1);
   });
@@ -837,7 +836,7 @@ describe('native strategy controller ports',()=>{
   it('preserves all eight 0x423EDC random target modes',()=>{
     const mappings:[number,number,number][]=[
       [0,0x40,25],[1,0x71,0],[2,0x72,0],[3,0x74,0],
-      [4,0x70,25],[5,0x6f,0],[6,0xaf,0],[7,0x80,(-25)>>>0]
+      [4,0x70,25],[5,0x6f,0],[6,0xaf,0],[7,0x80,(-100)>>>0]
     ];
     for(const [mode,mask,targetValue] of mappings){
       const template=multiTargetInput();
@@ -863,7 +862,6 @@ describe('native strategy controller ports',()=>{
           effectMagnitude:(_slot,_target,effect)=>{
             actions.push(`magnitude:${effect}`);return 25;
           },
-          reverseEffectValue:()=>{actions.push('reverse');return 25;},
           prepareEffectPresentation:()=>actions.push('prepare'),
           executeEffectTargets:()=>actions.push('execute')
         }
@@ -874,7 +872,7 @@ describe('native strategy controller ports',()=>{
       expect(actions.at(-1),`mode ${mode}`).toBe('execute');
       if(mode===0)expect(actions).toContain('magnitude:38');
       if(mode===4)expect(actions).toContain('magnitude:33');
-      if(mode===7)expect(actions).toContain('reverse');
+      if(mode===7)expect(actions).not.toContain('reverse');
     }
   });
 
@@ -937,6 +935,8 @@ describe('native strategy controller ports',()=>{
       nativeInitializeEffectController(input);
       const characterRecords=Array.from({length:10},()=>({bytes:new Uint8Array(0x48)}));
       characterRecords[8].bytes[0x2c]=10;
+      setDword(characterRecords[8].bytes,0x1c,200);
+      characterRecords[8].bytes[0x20]=20;
       const classRecords=Array.from({length:8},()=>({bytes:new Uint8Array(0x19)}));
       classRecords[0].bytes[0x11]=10;
       const calls:string[]=[];
@@ -956,7 +956,6 @@ describe('native strategy controller ports',()=>{
         targetEquipmentValue:()=>50,rng,
         dependencies:{
           targetEligible:()=>true,
-          reverseEffectValue:()=>{calls.push('reverse');return 25;},
           maximumHp:()=>{calls.push('maxhp');return 200;},
           refreshActor:(actor)=>calls.push(`refresh:${actor}`),
           showTargetEffect:(target)=>calls.push(`show:${target}`),
@@ -965,14 +964,12 @@ describe('native strategy controller ports',()=>{
         }
       });
       expect(input.state[0x255],`mode ${mode}`).toBe(masks[mode]);
-      expect(calls.slice(0,2)).toEqual(
-        mode===6?['reverse','prepare']:['prepare','controller']
-      );
+      expect(calls.slice(0,2)).toEqual(['prepare','controller']);
       expect(calls.at(-1)).toBe('show:2');
       if(mode===6){
-        expect(dword(input.state,0x84)).toBe((-25)>>>0);
-        expect([...calls]).toEqual(['reverse','prepare','controller','maxhp','show:2']);
-        expect(dword(battleRecords[2].bytes,0x10)).toBe(125);
+        expect(dword(input.state,0x84)).toBe((-100)>>>0);
+        expect([...calls]).toEqual(['prepare','controller','maxhp','show:2']);
+        expect(dword(battleRecords[2].bytes,0x10)).toBe(200);
       }else{
         const refreshCount=[1,1,1,1,4,5][mode];
         expect(calls.filter(value=>value==='refresh:8')).toHaveLength(refreshCount);
