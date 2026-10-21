@@ -257,6 +257,14 @@ interface NativeSettingsView {
   music:boolean;
   movementSpeed:number;
   messageSpeed:number;
+  autoMaximize:boolean;
+  autoMinimap:boolean;
+  keepDialogueOpen:boolean;
+  onConfirm(settings:{
+    sound:boolean;music:boolean;movementSpeed:number;messageSpeed:number;
+    autoMaximize:boolean;autoMinimap:boolean;keepDialogueOpen:boolean;
+  }):void;
+  onCancel():void;
 }
 
 interface NativeToolbarDialog {
@@ -800,6 +808,18 @@ export class BattleCanvas {
     if(!this.settingsView||!this.settingsTemplate)return undefined;
     const [width,height]=this.settingsTemplate.nativeWindowPixels??[344,458];
     return {width,height};
+  }
+
+  nativeSettingsState(){
+    if(!this.settingsView)return undefined;
+    const {
+      sound,music,movementSpeed,messageSpeed,
+      autoMaximize,autoMinimap,keepDialogueOpen
+    }=this.settingsView;
+    return {
+      sound,music,movementSpeed,messageSpeed,
+      autoMaximize,autoMinimap,keepDialogueOpen
+    };
   }
 
   showNativeToolbarDialog(dialog:NativeToolbarDialog){
@@ -2662,7 +2682,7 @@ export class BattleCanvas {
     c.restore();
   }
 
-  private drawNativeSettings(){
+  private drawNativeSettingsLegacy(){
     const view=this.settingsView;
     const template=this.settingsTemplate;
     if(!view||!template)return;
@@ -2757,6 +2777,132 @@ export class BattleCanvas {
       const rect=controls.get(id)?.nativeRectPixels;
       if(rect)this.drawNativeDialogButton(
         borderX+rect[0],borderY+rect[1],rect[2],rect[3],label,true
+      );
+    }
+    c.restore();
+  }
+
+  private drawNativeSettings(){
+    const view=this.settingsView;
+    const template=this.settingsTemplate;
+    if(!view||!template)return;
+    const [windowWidth,windowHeight]=template.nativeWindowPixels??[344,458];
+    const [clientWidth,clientHeight]=template.nativeClientPixels??[326,411];
+    const originX=Math.trunc((VIEW_W-windowWidth)/2);
+    const originY=Math.trunc((VIEW_H-windowHeight)/2);
+    const borderX=Math.trunc((windowWidth-clientWidth)/2);
+    const borderY=Math.trunc((windowHeight-clientHeight)/2);
+    const controls=new Map(template.controls.map(control=>[control.id,control]));
+    const font=this.nativeDialogFont(template);
+    const c=this.context;
+    c.save();
+    c.translate(originX,originY);
+    c.fillStyle='#c0c0c0';
+    c.fillRect(0,0,windowWidth,windowHeight);
+    c.fillStyle='#ffffff';
+    c.fillRect(0,0,windowWidth,1);
+    c.fillRect(0,0,1,windowHeight);
+    c.fillStyle='#808080';
+    c.fillRect(0,windowHeight-1,windowWidth,1);
+    c.fillRect(windowWidth-1,0,1,windowHeight);
+    c.fillStyle='#000080';
+    c.fillRect(3,3,windowWidth-6,Math.max(0,borderY-8));
+    c.fillStyle='#ffffff';
+    c.font=font;
+    c.textAlign='left';
+    c.textBaseline='middle';
+    c.fillText(
+      template.title??'\u73af\u5883\u8bbe\u5b9a',
+      8,3+Math.trunc((borderY-8)/2)
+    );
+    c.fillStyle='#c0c0c0';
+    c.fillRect(borderX,borderY,clientWidth,clientHeight);
+    c.fillStyle='#808080';
+    c.fillRect(borderX,borderY,clientWidth,1);
+    c.fillRect(borderX,borderY,1,clientHeight);
+    c.fillStyle='#ffffff';
+    c.fillRect(borderX,borderY+clientHeight-1,clientWidth,1);
+    c.fillRect(borderX+clientWidth-1,borderY,1,clientHeight);
+
+    const checkboxIds=new Set([1036,1037,1038,1005,1006]);
+    const radioIds=new Set([1033,1043,1035,1040,1044,1034]);
+    const checked=(id:number)=>
+      id===1036?view.music
+        :id===1037?view.sound
+        :id===1038?view.autoMaximize
+        :id===1005?view.autoMinimap
+        :id===1006?view.keepDialogueOpen:false;
+    const radioChecked=(id:number)=>
+      [1033,1043,1035].includes(id)
+        ?view.movementSpeed===({1033:0,1043:1,1035:2} as Record<number,number>)[id]!
+        :view.messageSpeed===({1040:0,1044:1,1034:2} as Record<number,number>)[id]!;
+    for(const control of template.controls){
+      if(control.id===1||control.id===2||!control.nativeRectPixels)continue;
+      const [x,y,width,height]=control.nativeRectPixels;
+      if(checkboxIds.has(control.id)||radioIds.has(control.id)){
+        const boxX=borderX+x+1;
+        const boxY=borderY+y+Math.trunc((height-13)/2);
+        if(radioIds.has(control.id)){
+          c.beginPath();
+          c.arc(boxX+6,boxY+6,6,0,Math.PI*2);
+          c.fillStyle='#ffffff';
+          c.fill();
+          c.strokeStyle='#808080';
+          c.stroke();
+          if(radioChecked(control.id)){
+            c.beginPath();
+            c.arc(boxX+6,boxY+6,2,0,Math.PI*2);
+            c.fillStyle='#000000';
+            c.fill();
+          }
+        }else{
+          c.fillStyle='#ffffff';
+          c.fillRect(boxX,boxY,13,13);
+          c.fillStyle='#808080';
+          c.fillRect(boxX,boxY,13,1);
+          c.fillRect(boxX,boxY,1,13);
+          c.fillStyle='#ffffff';
+          c.fillRect(boxX,boxY+12,13,1);
+          c.fillRect(boxX+12,boxY,1,13);
+          if(checked(control.id)){
+            c.strokeStyle='#000000';
+            c.lineWidth=2;
+            c.beginPath();
+            c.moveTo(boxX+3,boxY+7);
+            c.lineTo(boxX+6,boxY+10);
+            c.lineTo(boxX+11,boxY+3);
+            c.stroke();
+          }
+        }
+        if(typeof control.text==='string'){
+          c.font=font;
+          c.fillStyle='#000000';
+          c.textAlign='left';
+          c.textBaseline='middle';
+          c.fillText(
+            control.text,borderX+x+17,borderY+y+height/2
+          );
+        }
+      }else if(typeof control.text==='string'&&control.text){
+        if(control.id===1016){
+          c.font=font;
+          c.fillStyle='#000000';
+          c.fillText(
+            control.text,borderX+x,borderY+y+10
+          );
+        }else{
+          this.drawNativeDialogText(
+            control.text,borderX+x,borderY+y,width,height,template,'left'
+          );
+        }
+      }
+    }
+    for(const id of [1,2]){
+      const rect=controls.get(id)?.nativeRectPixels;
+      const label=controls.get(id)?.text;
+      if(rect)this.drawNativeDialogButton(
+        borderX+rect[0],borderY+rect[1],rect[2],rect[3],
+        typeof label==='string'?label:'',true,undefined,font
       );
     }
     c.restore();
@@ -4048,6 +4194,76 @@ export class BattleCanvas {
         }
       }else if(inside(controls.get(2))){
         this.partySetupView.onCancel();
+      }
+      return;
+    }
+    if(this.settingsView&&this.settingsTemplate){
+      const template=this.settingsTemplate;
+      const [windowWidth,windowHeight]=template.nativeWindowPixels??[344,458];
+      const [clientWidth,clientHeight]=template.nativeClientPixels??[326,411];
+      const originX=Math.trunc((VIEW_W-windowWidth)/2);
+      const originY=Math.trunc((VIEW_H-windowHeight)/2);
+      const borderX=Math.trunc((windowWidth-clientWidth)/2);
+      const borderY=Math.trunc((windowHeight-clientHeight)/2);
+      const clientX=pixelX-originX-borderX;
+      const clientY=pixelY-originY-borderY;
+      const controls=new Map(
+        template.controls.map(control=>[control.id,control])
+      );
+      const inside=(id:number)=>{
+        const rect=controls.get(id)?.nativeRectPixels;
+        return Boolean(
+          rect&&clientX>=rect[0]&&clientX<rect[0]+rect[2]
+          &&clientY>=rect[1]&&clientY<rect[1]+rect[3]
+        );
+      };
+      const view=this.settingsView;
+      if(inside(1)){
+        view.onConfirm({
+          sound:view.sound,music:view.music,
+          movementSpeed:view.movementSpeed,messageSpeed:view.messageSpeed,
+          autoMaximize:view.autoMaximize,autoMinimap:view.autoMinimap,
+          keepDialogueOpen:view.keepDialogueOpen
+        });
+        this.hideNativeSettings();
+      }else if(inside(2)){
+        view.onCancel();
+        this.hideNativeSettings();
+      }else if(inside(1036)){
+        this.settingsView={...view,music:!view.music};
+        this.draw();
+      }else if(inside(1037)){
+        this.settingsView={...view,sound:!view.sound};
+        this.draw();
+      }else if(inside(1038)){
+        this.settingsView={...view,autoMaximize:!view.autoMaximize};
+        this.draw();
+      }else if(inside(1005)){
+        this.settingsView={...view,autoMinimap:!view.autoMinimap};
+        this.draw();
+      }else if(inside(1006)){
+        this.settingsView={
+          ...view,keepDialogueOpen:!view.keepDialogueOpen
+        };
+        this.draw();
+      }else if(inside(1033)){
+        this.settingsView={...view,movementSpeed:0};
+        this.draw();
+      }else if(inside(1043)){
+        this.settingsView={...view,movementSpeed:1};
+        this.draw();
+      }else if(inside(1035)){
+        this.settingsView={...view,movementSpeed:2};
+        this.draw();
+      }else if(inside(1040)){
+        this.settingsView={...view,messageSpeed:0};
+        this.draw();
+      }else if(inside(1044)){
+        this.settingsView={...view,messageSpeed:1};
+        this.draw();
+      }else if(inside(1034)){
+        this.settingsView={...view,messageSpeed:2};
+        this.draw();
       }
       return;
     }

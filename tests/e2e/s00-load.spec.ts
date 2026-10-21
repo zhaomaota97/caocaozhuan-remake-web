@@ -1591,22 +1591,30 @@ test('native environment settings write common flags and speeds',async({page})=>
   },{timeout:30_000}).toBe(true);
   await expect(page.locator('#settings-battle')).toBeEnabled();
   await page.locator('#settings-battle').click();
-  await expect(page.locator('#settings-dialog')).toBeVisible();
-  expect(await page.locator('#settings-dialog').boundingBox()).toMatchObject({
-    width:344,height:458
-  });
+  await expect(page.locator('#settings-dialog')).toBeHidden();
   expect(await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeSettingsBounds()
   )).toEqual({width:344,height:458});
-  await page.screenshot({path:'test-results/s00-settings-dialog.png'});
-  await expect(page.locator('#settings-sound')).toBeChecked();
-  await expect(page.locator('#settings-music')).toBeChecked();
-  await expect(page.locator('input[name="movement-speed"][value="1"]')).toBeChecked();
-  await page.locator('#settings-sound').uncheck();
-  await page.locator('input[name="movement-speed"][value="2"]').check();
-  await page.locator('input[name="message-speed"][value="0"]').check();
-  await page.locator('#settings-confirm').click();
+  expect(await page.evaluate(
+    ()=>(window as any).nativePort.renderer.nativeSettingsState()
+  )).toMatchObject({sound:true,music:true,movementSpeed:1});
+  const box=(await page.locator('#battle').boundingBox())!;
+  const clickCanvas=async(x:number,y:number)=>{
+    await page.mouse.click(
+      box.x+x*box.width/960,box.y+y*box.height/640
+    );
+  };
+  await clickCanvas(347,219);
+  await clickCanvas(567,352);
+  await clickCanvas(567,406);
+  expect(await page.evaluate(
+    ()=>(window as any).nativePort.renderer.nativeSettingsState()
+  )).toMatchObject({sound:false,music:true,movementSpeed:2,messageSpeed:0});
+  await clickCanvas(411,495);
   await expect(page.locator('#settings-dialog')).toBeHidden();
+  expect(await page.evaluate(
+    ()=>(window as any).nativePort.renderer.nativeSettingsState()
+  )).toBeUndefined();
   expect(await page.evaluate(()=>{
     const port=(window as any).nativePort;
     return {

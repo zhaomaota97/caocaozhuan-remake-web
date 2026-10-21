@@ -63,16 +63,10 @@ const saveDialogTitle=document.querySelector<HTMLElement>('#save-dialog-title');
 const saveDialogPrompt=document.querySelector<HTMLElement>('#save-dialog-prompt');
 const saveSlotList=document.querySelector<HTMLElement>('#save-slot-list');
 const saveDialogCancel=document.querySelector<HTMLButtonElement>('#save-dialog-cancel');
-const settingsDialog=document.querySelector<HTMLElement>('#settings-dialog');
-const settingsSound=document.querySelector<HTMLInputElement>('#settings-sound');
-const settingsMusic=document.querySelector<HTMLInputElement>('#settings-music');
-const settingsConfirm=document.querySelector<HTMLButtonElement>('#settings-confirm');
-const settingsCancel=document.querySelector<HTMLButtonElement>('#settings-cancel');
 if(!canvas||!inspector||!status||!details||!scenarioSelect||!storySelect||!endTurn||!saveBattle||!loadBattle||!settingsBattle
   ||!phaseBanner||!phaseLabel||!actionMenu||!saveDialog||!saveDialogTitle
   ||!itemMenu||!itemList||!itemMenuCancel
   ||!strategyMenu||!strategyList||!strategyMenuCancel
-  ||!settingsDialog||!settingsSound||!settingsMusic||!settingsConfirm||!settingsCancel
   ||!saveDialogPrompt||!saveSlotList||!saveDialogCancel){
   throw new Error('Missing application shell');
 }
@@ -965,36 +959,15 @@ saveBattle.addEventListener('click',()=>openSaveDialog('save'));
 loadBattle.addEventListener('click',()=>openSaveDialog('load'));
 settingsBattle.addEventListener('click',()=>{
   if(!session)return;
-  const settings=session.nativeSettings();
-  settingsSound.checked=settings.sound;
-  settingsMusic.checked=settings.music;
-  for(const input of document.querySelectorAll<HTMLInputElement>('input[name="movement-speed"]')){
-    input.checked=Number(input.value)===settings.movementSpeed;
-  }
-  for(const input of document.querySelectorAll<HTMLInputElement>('input[name="message-speed"]')){
-    input.checked=Number(input.value)===settings.messageSpeed;
-  }
-  positionCanvasModal(settingsDialog,344,458);
-  settingsDialog.hidden=false;
-  renderer.showNativeSettings(settings);
-});
-settingsCancel.addEventListener('click',()=>{
-  settingsDialog.hidden=true;
-  renderer.hideNativeSettings();
-  renderer.hideNativeSettings();
-});
-settingsConfirm.addEventListener('click',()=>{
-  if(!session)return;
-  const selected=(name:string)=>{
-    const input=document.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`);
-    return input?Number(input.value):1;
-  };
-  session.applyNativeSettings({
-    sound:settingsSound.checked,music:settingsMusic.checked,
-    movementSpeed:selected('movement-speed'),messageSpeed:selected('message-speed')
+  const settings=session.nativeEnvironmentSettings();
+  renderer.showNativeSettings({
+    ...settings,
+    onConfirm:next=>{
+      session.applyNativeSettings(next);
+      details.textContent='原生环境设置已写入公共记录。';
+    },
+    onCancel:()=>{}
   });
-  settingsDialog.hidden=true;
-  details.textContent='原生环境设置已写入公共记录。';
 });
 saveDialogCancel.addEventListener('click',closeSaveDialogs);
 saveSlotList.addEventListener('click',event=>{

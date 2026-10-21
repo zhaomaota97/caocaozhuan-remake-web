@@ -172,7 +172,15 @@ the discovery count from the catalog fixture instead of the previous
   `未使用保存进度`. The previous Web-only title, alternating rows and
   “已保存/空” cells have been removed.
 - Environment settings use the original `KANKYOU` template at `326x411`
-  client, including native checkbox/radio positions and text.
+  client, including native checkbox/radio positions and text. The five
+  checkboxes map to common-record bits `0x2000/0x1000/0x4000/0x8000/0x0800`;
+  movement-speed controls `1035/1043/1033` and message-speed controls
+  `1034/1044/1040` retain separate native radio groups. Canvas pointer hits
+  toggle the original controls, confirm writes the flags and speed bytes
+  through `applyNativeSettings`, and cancel leaves the record unchanged. The
+  previous visible HTML form is no longer part of the normal presentation
+  path. The `1488` dialogue-pattern child control remains an explicit
+  unsupported boundary until its source list is wired.
 - Story dialogue is now rendered into the battle canvas at the recovered
   `(0,360,640,80)` overlay mapping; HTML remains only as the transparent input
   and choice-hit surface.

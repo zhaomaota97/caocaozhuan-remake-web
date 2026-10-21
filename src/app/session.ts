@@ -651,16 +651,38 @@ export class S00Session {
     };
   }
 
+  nativeEnvironmentSettings():{
+    sound:boolean;music:boolean;movementSpeed:number;messageSpeed:number;
+    autoMaximize:boolean;autoMinimap:boolean;keepDialogueOpen:boolean;
+  }{
+    const settings=this.nativeSettings();
+    const word=this.state.memory.readU16(NATIVE_COMMON_RECORD_BASE);
+    return {
+      ...settings,
+      autoMaximize:(word&0x4000)!==0,
+      autoMinimap:(word&0x8000)!==0,
+      keepDialogueOpen:(word&0x0800)!==0
+    };
+  }
+
   applyNativeSettings(settings:{
     sound:boolean;music:boolean;movementSpeed:number;messageSpeed:number;
+    autoMaximize?:boolean;autoMinimap?:boolean;keepDialogueOpen?:boolean;
   }):void{
     const offset=NATIVE_COMMON_RECORD_BASE-this.state.memory.base;
     const common:NativeCommonRecord={
       bytes:this.state.memory.bytes.subarray(offset,offset+0x2a8)
     };
-    const word=this.state.memory.readU16(NATIVE_COMMON_RECORD_BASE);
-    const nextWord=(settings.sound?word|0x1000:word&~0x1000)
-      &(settings.music?word|0x2000:word&~0x2000);
+    let nextWord=this.state.memory.readU16(NATIVE_COMMON_RECORD_BASE);
+    const setBit=(mask:number,enabled:boolean|undefined)=>{
+      if(enabled===undefined)return;
+      nextWord=enabled?nextWord|mask:nextWord&~mask;
+    };
+    setBit(0x1000,settings.sound);
+    setBit(0x2000,settings.music);
+    setBit(0x4000,settings.autoMaximize);
+    setBit(0x8000,settings.autoMinimap);
+    setBit(0x0800,settings.keepDialogueOpen);
     nativeUnitSetFirstWord(common,nextWord);
     nativeActorSetMirror08(common,settings.movementSpeed);
     nativeConfigSetByte10b(common,settings.messageSpeed);
