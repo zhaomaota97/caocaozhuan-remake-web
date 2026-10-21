@@ -15,6 +15,7 @@ import './functions/facing';
 import './functions/growth';
 import './functions/items';
 import './functions/miscNativeFunctions';
+import './functions/menu';
 import './functions/movement';
 import './functions/path';
 import './functions/recordFields';
