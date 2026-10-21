@@ -1,6 +1,13 @@
 import {defineNativeFunction} from '../registry';
 import {nativeClampDifference} from '../script/scenarioConfigCommand';
 import effectRuntime from '../../../data/mappings/effects-runtime.json';
+import {
+  nativeClearActorFlag0d,nativeClampActorHp,nativeClampActorMp,
+  nativeWindowDword10,nativeWindowDword14
+} from './recordFields';
+import {
+  nativeApplyActorStatusMask,nativeApplyEffectStatus
+} from './strategyStatus';
 
 function readByte(record:Uint8Array,offset:number):number{
   const value=record[offset];
@@ -296,5 +303,146 @@ export const nativePrepareEffectPresentation=defineNativeFunction(
     }
     deps.wait(Math.min(0x14,5+count*5));
     deps.present();
+  }
+);
+
+export interface NativeExecuteEffectTargetsInput {
+  state:Uint8Array;
+  battleRecords:readonly {bytes:Uint8Array}[];
+  classIds:readonly number[];
+  dependencies:{
+    rotateFacing():void;
+    focusTarget(targetSlot:number):void;
+    presentTargetEffect(code:number,targetSlot:number,state:Uint8Array):void;
+    wait(frames:number):void;
+    present():void;
+    maximumHp(targetSlot:number):number;
+    maximumMp(targetSlot:number):number;
+    applyTargetResource(
+      targetSlot:number,visualMode:number,hpDelta:number,mpDelta:number
+    ):void;
+    shouldTriggerCounter(targetSlot:number):boolean;
+    triggerCounter(targetSlot:number,interactive:boolean):void;
+    counterAllowed():boolean;
+    updateCharacterPresentation(actorIndex:number,value:number):void;
+    refreshActor(actorIndex:number):void;
+  };
+}
+
+function readDword(bytes:Uint8Array,offset:number):number{
+  if(offset+4>bytes.length)throw new RangeError('Native presentation dword is missing');
+  return (
+    bytes[offset]|(bytes[offset+1]<<8)|(bytes[offset+2]<<16)|(bytes[offset+3]<<24)
+  )>>>0;
+}
+
+function signedDword(bytes:Uint8Array,offset:number):number{
+  return readDword(bytes,offset)|0;
+}
+
+/**
+ * Original 0x4224A8 target result controller. Mask/status selection, HP/MP
+ * subtraction, counter gates and per-target refresh order are native; resource
+ * playback and low-level actor rendering remain host boundaries.
+ */
+export const nativeExecuteEffectTargets=defineNativeFunction(
+  {
+    address:'0x004224A8',
+    name:'FUN_004224a8',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/004224a8.c'
+  },
+  (input:NativeExecuteEffectTargetsInput):void=>{
+    const state=input.state,deps=input.dependencies;
+    const zeroMode=state[0x2ca]===0;
+    nativeSortEffectTargets({state,battleRecords:input.battleRecords});
+    deps.rotateFacing();
+    let targetIndex=0;
+    while(state[0x0d+targetIndex]!==0xff){
+      const targetSlot=state[0x0d+targetIndex];
+      if(targetSlot===undefined)throw new RangeError('Native target slot is missing');
+      state[0x0c]=targetSlot;
+      deps.focusTarget(targetSlot);
+      const mask=state[0x255+targetIndex],value=readDword(
+        state,0x84+targetIndex*4
+      );
+      if(mask===undefined)throw new RangeError('Native target mask is missing');
+      const battleRecord=input.battleRecords[targetSlot];
+      if(!battleRecord)throw new RangeError(`Missing native battle record ${targetSlot}`);
+      let code=0xff;
+      const status=(effectId:number)=>nativeApplyEffectStatus({
+        effectId,targetSlot,battleRecords:input.battleRecords,
+        classIds:input.classIds,dependencies:{refresh:deps.refreshActor}
+      });
+      if(mask===0)code=value===0?0x2d:0xff;
+      else if(mask===0x60){code=0x27;status(0x1b);}
+      else if(mask===0x61){code=0x28;status(0x1d);}
+      else if(mask===0x62){code=0x29;status(0x17);}
+      else if(mask===100){code=0x2a;status(0x19);}
+      else if(mask===0x6f){
+        code=0x2b;status(0x17);status(0x19);status(0x1b);status(0x1d);
+      }else if(mask===0x70||mask===0x71||mask===0x72||mask===0x74){
+        const below=value<nativeWindowDword10(battleRecord);
+        if(below){
+          code=mask===0x70?0x31:mask===0x71?0x30:mask===0x72?0x32:0x33;
+          const effect=mask===0x70?0x21:mask===0x71?0x1f:mask===0x72?0x23:0x25;
+          nativeApplyActorStatusMask(effect,targetSlot,input.battleRecords,{
+            refresh:deps.refreshActor
+          });
+        }
+      }else if(mask===0xa0){code=0x22;status(0x35);}
+      else if(mask===0xa1){code=0x23;status(0x37);}
+      else if(mask===0xa2){code=0x24;status(0x31);}
+      else if(mask===0xa4){code=0x25;status(0x33);}
+      else if(mask===0xa8){code=0x2e;status(0x30);}
+      else if(mask===0xaf){
+        code=0x26;status(0x31);status(0x33);status(0x35);status(0x37);
+      }else if(mask===0xb8){
+        code=0x2c;nativeClearActorFlag0d(battleRecord,6);
+      }else if(mask===0xbf){
+        code=0x2c;
+        nativeApplyActorStatusMask(0x2e,targetSlot,input.battleRecords,{
+          refresh:deps.refreshActor
+        });
+      }
+      if(code!==0xff)deps.presentTargetEffect(code,targetSlot,state);
+      if(value===0){
+        if(code!==0xff){deps.wait(8);deps.present();}
+      }else{
+        const effectId=state[0];
+        let hpDelta=0,mpDelta=0;
+        if(effectId===0x16||effectId===0x2c||effectId===0x2d)mpDelta=value|0;
+        else if(effectId===0x3e){
+          hpDelta=signedDword(state,0x88+targetIndex*4);
+          mpDelta=signedDword(state,0x84+targetIndex*4);
+        }else{
+          hpDelta=value|0;
+          const currentHp=nativeWindowDword10(battleRecord)|0;
+          if(currentHp<hpDelta)hpDelta=currentHp;
+        }
+        const thirdScore=readDword(state,0x2d8+targetIndex*4);
+        deps.applyTargetResource(targetSlot,state[1],hpDelta,mpDelta);
+        const currentHp=nativeWindowDword10(battleRecord)|0;
+        nativeClampActorHp(
+          battleRecord,deps.maximumHp(targetSlot)>>>0,
+          (currentHp-hpDelta)>>>0
+        );
+        const currentMp=nativeWindowDword14(battleRecord)|0;
+        nativeClampActorMp(
+          battleRecord,deps.maximumMp(targetSlot)>>>0,
+          (currentMp-mpDelta)>>>0
+        );
+        if(hpDelta>0&&nativeWindowDword10(battleRecord)!==0
+          &&deps.shouldTriggerCounter(targetSlot)){
+          deps.triggerCounter(targetSlot,deps.counterAllowed());
+        }
+      }
+      const thirdScore=readDword(state,0x2d8+targetIndex*4);
+      const actorIndex=readWord(battleRecord,0);
+      deps.updateCharacterPresentation(actorIndex,thirdScore);
+      deps.refreshActor(actorIndex);
+      targetIndex++;
+      if(targetIndex>=0x74)throw new RangeError('Native target list is not terminated');
+    }
   }
 );

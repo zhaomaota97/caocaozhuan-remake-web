@@ -46,6 +46,8 @@
   status-mask application and effect-to-status mapping.
 - `0x4214BF` preserves effect dispatch-code remapping, first-target
   coordinates, centered positioning, MEFF request flow, frame count and order.
+- `0x4224A8` preserves target sorting, status/mask mapping, HP/MP subtraction,
+  counter gates and per-target character refresh.
 - `0x40681A` and `0x4072BD` preserve the shared equipment classification and
   attribute-8 score leaves consumed by strategy scoring.
 - `0x420EFB` and `0x42128B` preserve relation, level, target-HP, active-unit,

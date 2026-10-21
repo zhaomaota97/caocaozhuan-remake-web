@@ -1,7 +1,9 @@
 import {describe,expect,it,vi} from 'vitest';
 import {
   nativeClearStrategyCursor,nativeCommitEffectRequest,nativeCommitScreenPosition,
-  nativePrepareEffectPresentation,nativeSelectEffectClip,nativeSortEffectTargets
+  nativeExecuteEffectTargets,nativePrepareEffectPresentation,
+  nativeSelectEffectClip,nativeSortEffectTargets,
+  type NativeExecuteEffectTargetsInput
 } from '../../src/native/functions/strategyPresentation';
 
 describe('native strategy presentation leaves',()=>{
@@ -147,5 +149,73 @@ describe('native strategy presentation leaves',()=>{
       'target:1','wait:10','present'
     ]);
     expect([...state.slice(0x4b0,0x4b4)]).toEqual([0,0,0,0]);
+  });
+
+  function targetDependencies(calls:string[]):NativeExecuteEffectTargetsInput['dependencies']{
+    return {
+      rotateFacing:()=>calls.push('rotate'),
+      focusTarget:(target)=>calls.push(`focus:${target}`),
+      presentTargetEffect:(code,target)=>{
+        calls.push(`effect:${code}:${target}`);
+      },
+      wait:(frames)=>calls.push(`wait:${frames}`),
+      present:()=>calls.push('present'),
+      maximumHp:()=>200,
+      maximumMp:()=>100,
+      applyTargetResource:(target,mode,hp,mp)=>{
+        calls.push(`resource:${target}:${mode}:${hp}:${mp}`);
+      },
+      shouldTriggerCounter:()=>false,
+      triggerCounter:(target,interactive)=>calls.push(`counter:${target}:${interactive}`),
+      counterAllowed:()=>false,
+      updateCharacterPresentation:(actor,value)=>
+        calls.push(`update:${actor}:${value}`),
+      refreshActor:(actor)=>calls.push(`refresh:${actor}`)
+    };
+  }
+
+  it('preserves 0x4224A8 zero-value presentation path',()=>{
+    const state=new Uint8Array(0x4b4);
+    state[0]=0;state[1]=1;state[0x0d]=1;state[0x0e]=0xff;
+    state[0x255]=0;state[0x2ca]=1;
+    const battleRecords=[{bytes:new Uint8Array(0x24)},{bytes:new Uint8Array(0x24)}];
+    battleRecords[1].bytes[0]=8;
+    for(let index=0;index<4;index++)state[0x2d8+index]=7>>>(index*8);
+    const calls:string[]=[];
+    nativeExecuteEffectTargets({
+      state,battleRecords,classIds:[0,0],
+      dependencies:targetDependencies(calls)
+    });
+    expect(calls).toEqual([
+      'rotate','focus:1','effect:45:1','wait:8','present','update:8:7','refresh:8'
+    ]);
+  });
+
+  it('preserves 0x4224A8 status, resource and HP/MP writeback',()=>{
+    const state=new Uint8Array(0x4b4);
+    state[0]=0;state[1]=1;state[0x0d]=1;state[0x0e]=0xff;
+    state[0x255]=0x71;
+    for(let index=0;index<4;index++){
+      state[0x84+index]=25>>>(index*8);
+      state[0x2d8+index]=9>>>(index*8);
+    }
+    const battleRecords=[{bytes:new Uint8Array(0x24)},{bytes:new Uint8Array(0x24)}];
+    battleRecords[1].bytes[0]=8;
+    for(let index=0;index<4;index++){
+      battleRecords[1].bytes[0x10+index]=100>>>(index*8);
+      battleRecords[1].bytes[0x14+index]=50>>>(index*8);
+    }
+    const calls:string[]=[];
+    nativeExecuteEffectTargets({
+      state,battleRecords,classIds:[0,0],
+      dependencies:targetDependencies(calls)
+    });
+    expect(calls).toEqual([
+      'rotate','focus:1','refresh:8','effect:48:1',
+      'resource:1:1:25:0','update:8:9','refresh:8'
+    ]);
+    expect(battleRecords[1].bytes[0x1e]&8).toBe(8);
+    expect(battleRecords[1].bytes[0x10]).toBe(75);
+    expect(battleRecords[1].bytes[0x14]).toBe(50);
   });
 });
