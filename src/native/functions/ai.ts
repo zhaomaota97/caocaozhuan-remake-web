@@ -101,6 +101,7 @@ export interface NativeTurnActor {
   attackMode:number;
   actorFlags:number;
   nativeHidden:boolean;
+  statusClass?:number;
   occupancyMarker?:number;
   nativeUnitByte2b?:number;
 }
@@ -208,7 +209,8 @@ export const nativeAiActionOrder=defineNativeFunction(
     ];
     for(const pass of passes){
       for(const actor of actors){
-        if(order.has(actor.slot)||actor.hp<=0||actor.nativeHidden)continue;
+        if(order.has(actor.slot)||actor.hp<=0||actor.nativeHidden
+          ||(actor.statusClass??2)!==2)continue;
         if(!pass(actor))continue;
         order.set(actor.slot,next++);
       }
@@ -228,6 +230,7 @@ export const nativeAiPhaseOrder=defineNativeFunction(
     const maximum=phase===0?0x23:0x73;
     const eligible=actors.filter(actor=>{
       if(actor.slot<minimum||actor.slot>=maximum||actor.hp<=0||actor.nativeHidden)return false;
+      if((actor.statusClass??2)!==2)return false;
       if(actor.attackMode===7)return false;
       if((actor.actorFlags&4)!==0||(actor.actorFlags&2)!==0)return false;
       return order.has(actor.slot);

@@ -758,6 +758,7 @@ export class S00Session {
       slot:unit.slot,unitId:unit.unitId,hp:unit.hp,maxHp:unit.maxHp,classId:unit.classId,
       attackMode:unit.attackMode,actorFlags:unit.actorFlags,nativeHidden:unit.hidden,
       nativeUnitByte2b:unit.nativeUnitByte2b,
+      statusClass:this.state.memory.readU8(0x004b2c50+unit.slot*0x24+0x0c),
       occupancyMarker:this.state.occupancy[unit.y*this.state.width+unit.x]??255
     }));
     const order=nativeAiActionOrder(turnActors);
@@ -800,6 +801,10 @@ export class S00Session {
       this.renderer.refresh();this.onChange();
       if(this.scenarioId===0){
         await this.runS00DeathEvents();
+        if(this.s00VictoryReady()&&!this.battleEnded){
+          await this.runS00Victory();
+          return;
+        }
         if(this.s00DefeatReady()){
           await this.runS00Defeat();
           return;

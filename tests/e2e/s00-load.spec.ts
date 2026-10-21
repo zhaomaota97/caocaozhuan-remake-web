@@ -471,6 +471,58 @@ test('killing both S00 bosses executes the native victory branch',async({page})=
   expect(errors).toEqual([]);
 });
 
+test('allied AI attack resolves S00 victory before the enemy phase',async({page})=>{
+  test.setTimeout(120_000);
+  const errors:string[]=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.goto('/');
+  await expect.poll(async()=>{
+    const complete=await page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete));
+    const next=page.locator('#dialogue-next');
+    if(!complete&&await next.isVisible())await next.click();
+    return complete;
+  },{timeout:30_000}).toBe(true);
+  await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const ally=port.state.units.find((unit:any)=>
+      unit.side==='ally'&&unit.hp>0&&!unit.hidden
+    );
+    const bao=port.state.units.find((unit:any)=>unit.unitId===146);
+    const liang=port.state.units.find((unit:any)=>unit.unitId===147);
+    if(!ally||!bao||!liang)throw new Error('Missing AI victory fixture unit');
+    ally.hidden=false;bao.hidden=false;liang.hidden=false;
+    ally.x=9;ally.y=10;bao.x=9;bao.y=11;liang.x=12;liang.y=12;
+    for(const unit of [ally,bao,liang]){
+      port.state.memory.writeU8(0x004b2c50+unit.slot*0x24+6,unit.x);
+      port.state.memory.writeU8(0x004b2c50+unit.slot*0x24+7,unit.y);
+    }
+    bao.hp=1;bao.statusFlags|=8;
+    liang.hp=0;
+    for(const unit of port.state.units){
+      if(unit.side==='player')unit.acted=true;
+    }
+    (window as any).__dialogueTimer=setInterval(()=>{
+      const next=document.querySelector<HTMLButtonElement>('#dialogue-next');
+      const root=document.querySelector<HTMLElement>('#dialogue');
+      if(next&&root&&!root.hidden)next.click();
+    },30);
+  });
+  await page.locator('#end-turn').click();
+  try{
+    await expect.poll(
+      ()=>page.evaluate(()=>Boolean((window as any).nativePort?.session?.battleEnded)),
+      {timeout:90_000}
+    ).toBe(true);
+  }finally{
+    await page.evaluate(()=>clearInterval((window as any).__dialogueTimer));
+  }
+  expect(await page.evaluate(()=>({
+    result:(window as any).nativePort.session.battleResult,
+    unsupported:(window as any).nativePort.session.lastUnsupported
+  }))).toEqual({result:'victory',unsupported:[]});
+  expect(errors).toEqual([]);
+});
+
 test('Cao Cao death executes the native defeat branch',async({page})=>{
   test.setTimeout(60_000);
   const errors:string[]=[];

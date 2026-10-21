@@ -175,4 +175,19 @@ describe('native AI target selection',()=>{
     expect(nativeAiPhaseOrder(actors,0,order)).toEqual([0,9]);
     expect(nativeAiPhaseOrder(actors,1,order)).toEqual([35]);
   });
+
+  it('excludes actors that are not in native status class 2',()=>{
+    const actors:NativeTurnActor[]=[
+      {slot:1,unitId:1,hp:10,maxHp:10,classId:0,attackMode:0,actorFlags:0,
+        nativeHidden:false,statusClass:1},
+      {slot:2,unitId:2,hp:10,maxHp:10,classId:0,attackMode:0,actorFlags:0,
+        nativeHidden:false,statusClass:2},
+      {slot:35,unitId:35,hp:10,maxHp:10,classId:0,attackMode:0,actorFlags:0,
+        nativeHidden:false,statusClass:3}
+    ];
+    const order=nativeAiActionOrder(actors);
+    expect([...order.keys()]).toEqual([2]);
+    expect(nativeAiPhaseOrder(actors,0,order)).toEqual([2]);
+    expect(nativeAiPhaseOrder(actors,1,order)).toEqual([]);
+  });
 });
