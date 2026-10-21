@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 816,
+  "portedCount": 817,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -1846,6 +1846,11 @@
       "address": "0x004213a3",
       "file": "src/native/functions/strategyScoring.ts",
       "name": "FUN_004213a3"
+    },
+    {
+      "address": "0x004214bf",
+      "file": "src/native/functions/strategyPresentation.ts",
+      "name": "FUN_004214bf"
     },
     {
       "address": "0x004217ff",

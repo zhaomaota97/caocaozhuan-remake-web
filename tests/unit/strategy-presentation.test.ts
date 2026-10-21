@@ -1,7 +1,7 @@
 import {describe,expect,it,vi} from 'vitest';
 import {
   nativeClearStrategyCursor,nativeCommitEffectRequest,nativeCommitScreenPosition,
-  nativeSelectEffectClip,nativeSortEffectTargets
+  nativePrepareEffectPresentation,nativeSelectEffectClip,nativeSortEffectTargets
 } from '../../src/native/functions/strategyPresentation';
 
 describe('native strategy presentation leaves',()=>{
@@ -84,5 +84,68 @@ describe('native strategy presentation leaves',()=>{
       })).toBe(code+1);
       expect(selected.at(-1)).toBe(expected);
     }
+  });
+
+  it('preserves 0x4214BF target coordinates, resource map, frame count and order',()=>{
+    const state=new Uint8Array(0x4b4);
+    state[0]=3;state[0x0d]=1;state[0x0e]=2;state[0x0f]=0xff;
+    const battleRecords=Array.from({length:3},()=>({bytes:new Uint8Array(0x24)}));
+    battleRecords[1].bytes.set([2,3],6);
+    const calls:string[]=[];
+    nativePrepareEffectPresentation({
+      state,battleRecords,
+      dependencies:{
+        fallbackPresentation:()=>calls.push('fallback'),
+        screenDimensions:()=>({width:400,height:300}),
+        prepareTargetOrigin:()=>calls.push('origin'),
+        targetScreenPosition:()=>({x:10,y:20}),
+        setScreenPosition:(x,y)=>calls.push(`position:${x}:${y}`),
+        wait:(frames)=>calls.push(`wait:${frames}`),
+        present:()=>calls.push('present'),
+        handleSpecialEffect:()=>calls.push('special'),
+        loadEffectResource:(code)=>calls.push(`resource:${code}`),
+        highlightEffectTargets:()=>{calls.push('highlight');return true;},
+        applyEffectTargets:()=>calls.push('apply'),
+        finishEffectRequest:()=>calls.push('finish'),
+        beginEffectFrame:()=>calls.push('begin'),
+        updateTargetPresentation:(target)=>calls.push(`target:${target}`)
+      }
+    });
+    expect([state[0x2cb],state[0x2cc]]).toEqual([2,3]);
+    expect(calls).toEqual([
+      'fallback','origin','resource:1','highlight','apply','finish',
+      'begin','target:1','target:2','wait:15','present'
+    ]);
+  });
+
+  it('preserves 0x4214BF centered flag path and 0xFF remap',()=>{
+    const state=new Uint8Array(0x4b4);
+    state[0]=0x42;state[0x0d]=1;state[0x0e]=0xff;state[0x10]=0xff;state[0x4b0]=1;
+    const battleRecords=[{bytes:new Uint8Array(0x24)},{bytes:new Uint8Array(0x24)}];
+    const calls:string[]=[];
+    nativePrepareEffectPresentation({
+      state,battleRecords,
+      dependencies:{
+        fallbackPresentation:()=>calls.push('fallback'),
+        screenDimensions:()=>({width:400,height:300}),
+        prepareTargetOrigin:()=>calls.push('origin'),
+        targetScreenPosition:()=>({x:0,y:0}),
+        setScreenPosition:(x,y)=>calls.push(`position:${x}:${y}`),
+        wait:(frames)=>calls.push(`wait:${frames}`),
+        present:()=>calls.push('present'),
+        handleSpecialEffect:()=>calls.push('special'),
+        loadEffectResource:(code)=>calls.push(`resource:${code}`),
+        highlightEffectTargets:()=>{calls.push('highlight');return false;},
+        applyEffectTargets:()=>calls.push('apply'),
+        finishEffectRequest:()=>calls.push('finish'),
+        beginEffectFrame:()=>calls.push('begin'),
+        updateTargetPresentation:(target)=>calls.push(`target:${target}`)
+      }
+    });
+    expect(calls).toEqual([
+      'fallback','position:200:206','wait:4','present','begin',
+      'target:1','wait:10','present'
+    ]);
+    expect([...state.slice(0x4b0,0x4b4)]).toEqual([0,0,0,0]);
   });
 });

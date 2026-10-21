@@ -1,5 +1,6 @@
 import {defineNativeFunction} from '../registry';
 import {nativeClampDifference} from '../script/scenarioConfigCommand';
+import effectRuntime from '../../../data/mappings/effects-runtime.json';
 
 function readByte(record:Uint8Array,offset:number):number{
   const value=record[offset];
@@ -183,5 +184,117 @@ export const nativeSelectEffectClip=defineNativeFunction(
   (code:number,deps:NativeEffectClipDependencies):number=>{
     const suffix=String((code&255)%100).padStart(2,'0');
     return deps.selectResource(`MCALL_${suffix}_E5`)>>>0;
+  }
+);
+
+export interface NativeEffectPresentationInput {
+  state:Uint8Array;
+  battleRecords:readonly {bytes:Uint8Array}[];
+  dependencies:{
+    fallbackPresentation(state:Uint8Array):void;
+    screenDimensions():{width:number;height:number};
+    prepareTargetOrigin(state:Uint8Array):void;
+    targetScreenPosition(
+      state:Uint8Array,position:number
+    ):{x:number;y:number};
+    setScreenPosition(x:number,y:number):void;
+    wait(frames:number):void;
+    present():void;
+    handleSpecialEffect(state:Uint8Array):void;
+    loadEffectResource(code:number):number;
+    highlightEffectTargets(state:Uint8Array):boolean;
+    applyEffectTargets(state:Uint8Array):void;
+    finishEffectRequest():void;
+    beginEffectFrame():void;
+    updateTargetPresentation(targetSlot:number):void;
+  };
+}
+
+const EFFECT_DISPATCH_CODES=new Map<number,number>(
+  effectRuntime.map(row=>[row.effectId,row.dispatchCode&255])
+);
+
+function readWord(record:{bytes:Uint8Array},offset:number):number{
+  const low=readByte(record.bytes,offset),high=readByte(record.bytes,offset+1);
+  return low|(high<<8);
+}
+
+function writeDwordZero(bytes:Uint8Array,offset:number):void{
+  for(let index=0;index<4;index++)bytes[offset+index]=0;
+}
+
+/**
+ * Original 0x4214BF effect presentation preparation. Native control flow,
+ * effect-code remapping, target-coordinate copy, frame formula and call order
+ * are preserved; rendering/resource I/O remains a host boundary.
+ */
+export const nativePrepareEffectPresentation=defineNativeFunction(
+  {
+    address:'0x004214BF',
+    name:'FUN_004214bf',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/004214bf.c'
+  },
+  (input:NativeEffectPresentationInput):void=>{
+    const state=input.state,deps=input.dependencies;
+    const effectId=state[0],firstTarget=state[0x0d];
+    if(effectId===undefined||firstTarget===undefined){
+      throw new RangeError('Native effect presentation state is truncated');
+    }
+    let code=EFFECT_DISPATCH_CODES.get(effectId);
+    if(code===undefined)throw new RangeError(`Missing native effect dispatch code ${effectId}`);
+    if(effectId!==0x40)deps.fallbackPresentation(state);
+    const firstBattle=input.battleRecords[firstTarget];
+    if(!firstBattle)throw new RangeError(`Missing native battle record ${firstTarget}`);
+    state[0x2cb]=readByte(firstBattle.bytes,6);
+    state[0x2cc]=readByte(firstBattle.bytes,7);
+    const positionFlag=(
+      state[0x4b0]|(state[0x4b1]<<8)|(state[0x4b2]<<16)|(state[0x4b3]<<24)
+    )>>>0;
+    if(positionFlag!==0){
+      let x:number,y:number;
+      if(effectId===0x42||effectId===0x43){
+        const dimensions=deps.screenDimensions();
+        x=Math.trunc(dimensions.width/2);
+        y=Math.trunc(dimensions.height/2)+0x38;
+      }else{
+        deps.prepareTargetOrigin(state);
+        ({x,y}=deps.targetScreenPosition(state,readWord(firstBattle,0)));
+        x+=0x18;y+=0x18;
+      }
+      nativeCommitScreenPosition(x,y,{
+        setScreenPosition:deps.setScreenPosition,
+        wait:deps.wait,
+        present:deps.present
+      });
+      writeDwordZero(state,0x4b0);
+    }
+    if(code>99&&code!==0xff){
+      if(effectId===3)code=1;
+      else if(effectId===8)code=3;
+      else if(effectId===0x0d)code=5;
+      else if(effectId===0x12)code=7;
+      else if(effectId===0x26){deps.handleSpecialEffect(state);code=0xff;}
+      else if(effectId===0x40)code=0x16;
+      else if(effectId===0x41)code=0x39;
+      else if(effectId===0x42)code=0xff;
+      else if(effectId===0x43)code=10;
+    }
+    if(code!==0xff){
+      deps.prepareTargetOrigin(state);
+      deps.loadEffectResource(code);
+      if(deps.highlightEffectTargets(state))deps.applyEffectTargets(state);
+      deps.finishEffectRequest();
+    }
+    deps.beginEffectFrame();
+    let count=0;
+    while(count<0x74&&state[0x0d+count]!==0xff){
+      const targetSlot=state[0x0d+count];
+      if(targetSlot===undefined)throw new RangeError('Native presentation target is missing');
+      deps.updateTargetPresentation(targetSlot);
+      count++;
+    }
+    deps.wait(Math.min(0x14,5+count*5));
+    deps.present();
   }
 );
