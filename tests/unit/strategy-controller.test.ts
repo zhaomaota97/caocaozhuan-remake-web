@@ -3,7 +3,8 @@ import {
   NATIVE_BATTLE_RECORD_BASE,NATIVE_BATTLE_RECORD_STRIDE,
   NATIVE_CHARACTER_RECORD_BASE,NATIVE_CHARACTER_RECORD_STRIDE,
   NATIVE_EFFECT_CONTROLLER_STATE_SIZE,
-  nativeDispatchEffectController,nativeExecuteSingleTargetEffect,nativeFilterEffectTargets,
+  nativeDispatchEffectController,nativeExecuteChargingEffect,
+  nativeExecuteSingleTargetEffect,nativeFilterEffectTargets,
   nativeInitializeEffectController,type NativeEffectControllerDependencies
 } from '../../src/native/functions/strategyController';
 
@@ -215,5 +216,75 @@ describe('native strategy controller ports',()=>{
     expect([state[0x0c],state[0x0d],state[0x255]]).toEqual([3,3,0xaf]);
     expect([dword(state,0x2d0),dword(state,0x2d4)]).toEqual([0x1234,0x5678]);
     expect([...state.slice(0x4ac,0x4b0)]).toEqual([1,0,0,0]);
+  });
+
+  function chargingInput(maximum:number,otherValue:number){
+    const input=fixture(0x3e,1);
+    nativeInitializeEffectController(input);
+    const actorRecord={bytes:new Uint8Array(0x48)};
+    actorRecord.bytes[0x2c]=20;
+    const characterRecords=Array.from({length:8},()=>({bytes:new Uint8Array(0x48)}));
+    characterRecords[7].bytes[0x2c]=10;
+    characterRecords[7].bytes[0x20]=20;
+    setDword(input.battleRecords[1].bytes,0x10,maximum);
+    setDword(input.battleRecords[1].bytes,0x14,otherValue);
+    const classRecords=Array.from({length:8},()=>({bytes:new Uint8Array(0x19)}));
+    classRecords[0].bytes[0x11]=10;
+    input.state[0x254]=0x90;
+    input.state[0x255]=0;
+    return {
+      input,actorRecord,characterRecords,classRecords,
+      attributeSlots:[{slot:0,itemId:0,byte1:0}],
+      attributeItems:[{
+        id:0,categoryByte:30,baseValue:0,growthValue:0,
+        equipmentEffectCategory:255,secondaryValue:0
+      }]
+    };
+  }
+
+  it('stops 0x423D6C before presentation when target eligibility fails',()=>{
+    const setup=chargingInput(50,30),calls:string[]=[];
+    nativeExecuteChargingEffect({
+      state:setup.input.state,actorRecord:setup.actorRecord,
+      battleRecords:setup.input.battleRecords,
+      characterRecords:setup.characterRecords,
+      effectDefinitions:setup.input.effectDefinitions,
+      classRecords:setup.classRecords,activeUnitId:7,
+      attributeSlots:setup.attributeSlots,attributeItems:setup.attributeItems,
+      dependencies:{
+        targetEligible:(...args)=>{calls.push(`eligible:${args.join(',')}`);return 0;},
+        prepareEffectPresentation:()=>calls.push('prepare'),
+        executeEffectTargets:()=>calls.push('execute')
+      }
+    });
+    expect(calls).toEqual(['eligible:62,1,1,1']);
+    expect(setup.input.state[0x255]).toBe(0);
+  });
+
+  it('preserves both 0x423D6C coordinate layouts and clamps',()=>{
+    for(const [maximum,otherValue,extent,charge] of [
+      [50,30,49,10],[51,40,50,20]
+    ] as const){
+      const setup=chargingInput(maximum,otherValue),calls:string[]=[];
+      const state=setup.input.state;
+      nativeExecuteChargingEffect({
+        state,actorRecord:setup.actorRecord,
+        battleRecords:setup.input.battleRecords,
+        characterRecords:setup.characterRecords,
+        effectDefinitions:setup.input.effectDefinitions,
+        classRecords:setup.classRecords,activeUnitId:7,
+        attributeSlots:setup.attributeSlots,attributeItems:setup.attributeItems,
+        dependencies:{
+          targetEligible:()=>1,
+          prepareEffectPresentation:()=>calls.push('prepare'),
+          executeEffectTargets:()=>calls.push('execute')
+        }
+      });
+      expect(calls).toEqual(['prepare','execute']);
+      expect([dword(state,0x88),state[0x255]]).toEqual([extent,0x90]);
+      expect(dword(state,0x84)|0).toBe(charge);
+      expect([dword(state,0x2d0),dword(state,0x2d4)]).toEqual([5,2]);
+      expect([...state.slice(0x4ac,0x4b0)]).toEqual([1,0,0,0]);
+    }
   });
 });

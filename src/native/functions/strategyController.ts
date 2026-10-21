@@ -1,13 +1,23 @@
 import {defineNativeFunction} from '../registry';
 import effectRuntime from '../../../data/mappings/effects-runtime.json';
 import {
-  nativeEffectShape,nativeRecordByte0c,nativeRecordByte0e
+  nativeEffectRelation,nativeEffectShape,nativeRecordByte0c,nativeRecordByte0e
 } from './accessors';
 import {nativeActorClassByte5Empty} from './ai';
 import {nativeEffectAvailable,nativeEffectTargetTerrainEligible} from './effects';
+import {
+  nativeEquipmentAttributeSlotScore,nativeEquipmentAttributeTotal,
+  type NativeAttributeSlot,type NativeEquipmentClassRecord,type NativeItemAttribute
+} from './attributes';
+import {nativeCharacterMaxMp} from './growth';
 import {nativeReadFirstDwordActor} from './miscNativeFunctions';
 import {nativeFillMemory,type NativeLeafRecord} from './recordLeaves';
-import {nativeSceneSetDword04} from './recordFields';
+import {
+  nativeSceneSetDword04,nativeWindowDword10,nativeWindowDword14
+} from './recordFields';
+import {
+  nativeEffectAmbushScore,nativeEffectPrimaryScore
+} from './strategyScoring';
 
 export const NATIVE_EFFECT_CONTROLLER_STATE_SIZE=0x4b4;
 export const NATIVE_EFFECT_TARGET_CAPACITY=0x74;
@@ -235,6 +245,118 @@ export const nativeExecuteSingleTargetEffect=defineNativeFunction(
     deps.executeEffectTargets(state);
     writeU32(state,0x2d0,deps.scoreEffectTarget(state,0));
     writeU32(state,0x2d4,deps.scoreEffectAmbush(state));
+    state[0x4ac]=1;
+    state[0x4ad]=0;
+    state[0x4ae]=0;
+    state[0x4af]=0;
+  }
+);
+
+export interface NativeChargingEffectControllerDependencies {
+  targetEligible(
+    effectId:number,targetSlot:number,currentTarget:number,availability:number
+  ):number;
+  prepareEffectPresentation(state:Uint8Array):void;
+  executeEffectTargets(state:Uint8Array):void;
+}
+
+export interface NativeChargingEffectControllerInput {
+  state:Uint8Array;
+  actorRecord:NativeLeafRecord;
+  battleRecords:readonly NativeLeafRecord[];
+  characterRecords:readonly NativeLeafRecord[];
+  effectDefinitions:readonly NativeLeafRecord[];
+  classRecords:readonly NativeEquipmentClassRecord[];
+  activeUnitId:number;
+  attributeSlots:readonly NativeAttributeSlot[];
+  attributeItems:readonly NativeItemAttribute[];
+  dependencies:NativeChargingEffectControllerDependencies;
+}
+
+function readI32(state:Uint8Array,offset:number):number{
+  return readU32(state,offset)|0;
+}
+
+/**
+ * Original 0x423D6C charging/assault controller. It preserves the two native
+ * coordinate layouts, both 0xFFFFFFFF lower clamps, and the presentation,
+ * primary-score, ambush-score, execution order.
+ */
+export const nativeExecuteChargingEffect=defineNativeFunction(
+  {
+    address:'0x00423D6C',
+    name:'FUN_00423d6c',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/00423d6c.c'
+  },
+  (input:NativeChargingEffectControllerInput):void=>{
+    const state=input.state,deps=input.dependencies;
+    assertState(state);
+    const targetSlot=state[1]&255;
+    state[0x0d]=targetSlot;
+    state[0x0c]=state[0x0d];
+    if(deps.targetEligible(state[0],targetSlot,state[0x0c],readU32(state,0x4a8))===0){
+      return;
+    }
+    state[0x255]=state[0x254];
+    const battleRecord=input.battleRecords[targetSlot];
+    if(!battleRecord)throw new RangeError(`Missing native battle record ${targetSlot}`);
+    const effectId=state[0];
+    const effectDefinition=input.effectDefinitions[effectId];
+    if(!effectDefinition)throw new RangeError(`Missing native effect definition ${effectId}`);
+    const maximum=nativeWindowDword10(battleRecord)>>>0;
+    let charge:number;
+    if(maximum<0x33){
+      const extent=(maximum|0)-1;
+      writeU32(state,0x88,extent);
+      charge=-(Math.trunc(extent/2));
+    }else{
+      writeU32(state,0x88,0x32);
+      charge=-0x19;
+    }
+    writeU32(state,0x84,charge);
+    const targetUnitId=nativeReadFirstDwordActor(battleRecord);
+    const characterRecord=input.characterRecords[targetUnitId];
+    if(!characterRecord){
+      throw new RangeError(`Missing native character record ${targetUnitId}`);
+    }
+    const displayValue=nativeCharacterMaxMp(
+      readByte(characterRecord,0x20),
+      nativeEquipmentAttributeTotal(
+        input.attributeSlots,input.attributeItems,6
+      )
+    );
+    const otherValue=nativeWindowDword14(battleRecord)>>>0;
+    const coordinateLimit=-((displayValue|0)-(otherValue|0));
+    if(readI32(state,0x84)<coordinateLimit)writeU32(state,0x84,coordinateLimit);
+
+    deps.prepareEffectPresentation(state);
+    writeU32(state,0x2d0,nativeEffectPrimaryScore({
+      available:readU32(state,0x4a8),
+      effectRelation:nativeEffectRelation(effectDefinition),
+      effectId,
+      actorLevel:readByte(input.actorRecord,0x2c),
+      targetLevel:readByte(characterRecord,0x2c),
+      targetHp:maximum,
+      targetScore:readU32(state,0x84),
+      targetUnitId,
+      activeUnitId:input.activeUnitId,
+      equipmentValue:nativeEquipmentAttributeSlotScore(
+        input.attributeSlots,input.attributeItems
+      )
+    }));
+    writeU32(state,0x2d4,nativeEffectAmbushScore({
+      available:readU32(state,0x4a8),
+      effectRelation:nativeEffectRelation(effectDefinition),
+      slot0ItemId:input.attributeSlots[0]?.itemId??255,
+      classRecords:input.classRecords,
+      actorLevel:readByte(input.actorRecord,0x2c),
+      targetLevel:readByte(characterRecord,0x2c),
+      equipmentValue:nativeEquipmentAttributeSlotScore(
+        input.attributeSlots,input.attributeItems
+      )
+    }));
+    deps.executeEffectTargets(state);
     state[0x4ac]=1;
     state[0x4ad]=0;
     state[0x4ae]=0;

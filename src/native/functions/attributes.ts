@@ -56,7 +56,7 @@ export const nativeEquipmentClassAttribute=defineNativeFunction(
 /** Original 0x407C0E. */
 export const nativeEquipmentAttributeTotal=defineNativeFunction(
   {address:'0x00407C0E',name:'FUN_00407C0E',evidence:'native-equipment-accumulator.json'},
-  (slots:NativeAttributeSlot[],items:NativeItemAttribute[],attribute:number):number=>{
+  (slots:readonly NativeAttributeSlot[],items:readonly NativeItemAttribute[],attribute:number):number=>{
     let total=0;
     for(const slot of slots){
       if(slot.slot<0||slot.slot>2||slot.itemId===255)continue;
@@ -77,7 +77,7 @@ export const nativeEquipmentAttributeSlotScore=defineNativeFunction(
     name:'FUN_004072bd',
     evidence:'docs/native-main/pseudocode/004072bd.c'
   },
-  (slots:NativeAttributeSlot[],items:NativeItemAttribute[]):number=>
+  (slots:readonly NativeAttributeSlot[],items:readonly NativeItemAttribute[]):number=>
     Math.max(10,nativeEquipmentAttributeTotal(slots,items,8))
 );
 
