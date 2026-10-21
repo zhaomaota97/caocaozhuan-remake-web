@@ -1,7 +1,9 @@
 import {describe,expect,it} from 'vitest';
 import {
   nativeCleanupWindowGraphics,nativeEnqueueWindowCommand,
-  nativeEnqueueWindowKey,nativeRootWindowProc,nativeTranslateWindowKey,
+  nativeEnqueueWindowKey,nativePumpWindowMessages,nativeReadWindowInput,
+  nativeRootWindowProc,nativeSetWindowPaintHook,nativeTranslateWindowKey,
+  nativeWindowInputPending,
   type NativeKeyQueue,type NativeRootWindowProcHost,
   type NativeRootWindowProcState
 } from '../../src/native/functions/windowMessages';
@@ -11,6 +13,33 @@ function queue():NativeKeyQueue{
 }
 
 describe('native root window messages',()=>{
+  it('preserves the 0x47EAC4/0x47EA6A/0x47EA7B pump loop',()=>{
+    const keys=queue();
+    const calls:string[]=[];
+    let pumped=0;
+    const host={pumpOne:()=>{
+      pumped++;
+      nativeEnqueueWindowKey(keys,0x4cff+pumped);
+    }};
+    expect(nativeWindowInputPending(keys,host)).toBe(true);
+    expect(pumped).toBe(1);
+    expect(nativeReadWindowInput(keys,0,host)).toEqual({value:0x4d00,prefix:0});
+    expect(keys.count).toBe(0);
+    expect(nativeReadWindowInput(keys,1,host)).toEqual({value:0x4d01,prefix:0});
+    expect(pumped).toBe(2);
+    nativePumpWindowMessages({pumpOne:()=>calls.push('pump')});
+    expect(calls).toEqual(['pump']);
+  });
+
+  it('preserves 0x47EABA paint-hook assignment',()=>{
+    const state:{paintHook:((visible:boolean)=>void)|undefined}={paintHook:undefined};
+    const hook=(visible:boolean)=>void visible;
+    nativeSetWindowPaintHook(state,hook);
+    expect(state.paintHook).toBe(hook);
+    nativeSetWindowPaintHook(state,undefined);
+    expect(state.paintHook).toBeUndefined();
+  });
+
   it('preserves the 0x47F220 bounded queue and wrapping',()=>{
     const keys=queue();
     for(let value=0;value<20;value++)nativeEnqueueWindowKey(keys,value);

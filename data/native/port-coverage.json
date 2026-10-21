@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 940,
+  "portedCount": 944,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -4576,6 +4576,26 @@
       "address": "0x0047d107",
       "file": "src/native/functions/windowMessages.ts",
       "name": "FUN_0047d107"
+    },
+    {
+      "address": "0x0047ea6a",
+      "file": "src/native/functions/windowMessages.ts",
+      "name": "FUN_0047ea6a"
+    },
+    {
+      "address": "0x0047ea7b",
+      "file": "src/native/functions/windowMessages.ts",
+      "name": "FUN_0047ea7b"
+    },
+    {
+      "address": "0x0047eaba",
+      "file": "src/native/functions/windowMessages.ts",
+      "name": "FUN_0047eaba"
+    },
+    {
+      "address": "0x0047eac4",
+      "file": "src/native/functions/windowMessages.ts",
+      "name": "FUN_0047eac4"
     },
     {
       "address": "0x0047eb97",

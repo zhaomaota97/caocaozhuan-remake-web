@@ -11,6 +11,9 @@ The battle UI's shared `WndProc` dependency is now represented directly:
 - `0x47F220` preserves the 16-entry keyboard FIFO and its `writeIndex & 0x0F`
   wraparound. The native capacity check drops writes after the queue is full.
 - `0x47D107` preserves graphics, object and palette cleanup order.
+- `0x47EAC4`, `0x47EA6A` and `0x47EA7B` preserve the message-pump gate,
+  pending-input test and blocking FIFO read/decrement behavior.
+- `0x47EABA` preserves assignment of the root paint callback.
 
 Window handles, device contexts, palette handles and paint callbacks remain
 host-owned. Their ordering and return values are asserted independently from

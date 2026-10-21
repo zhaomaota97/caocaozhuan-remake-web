@@ -60,6 +60,73 @@ export const nativeTranslateWindowKey=defineNativeFunction(
   }
 );
 
+export interface NativeMessagePumpHost {
+  pumpOne():void;
+}
+
+/** Original 0x47EAC4 peek/translate/dispatch gate. */
+export const nativePumpWindowMessages=defineNativeFunction(
+  {
+    address:'0x0047EAC4',name:'FUN_0047eac4',status:'partial',
+    evidence:'docs/native-main/pseudocode/0047eac4.c'
+  },
+  (host:NativeMessagePumpHost):void=>{
+    host.pumpOne();
+  }
+);
+
+/** Original 0x47EA6A non-blocking native input availability check. */
+export const nativeWindowInputPending=defineNativeFunction(
+  {
+    address:'0x0047EA6A',name:'FUN_0047ea6a',status:'partial',
+    evidence:'docs/native-main/pseudocode/0047ea6a.c'
+  },
+  (queue:NativeKeyQueue,host:NativeMessagePumpHost):boolean=>{
+    nativePumpWindowMessages(host);
+    return queue.count!==0;
+  }
+);
+
+export interface NativeWindowInputValue {
+  value:number;
+  prefix:number;
+}
+
+/**
+ * Original 0x47EA7B blocking queue read. The host message pump is the only
+ * browser-specific boundary; queue count and read-index arithmetic are native.
+ */
+export const nativeReadWindowInput=defineNativeFunction(
+  {
+    address:'0x0047EA7B',name:'FUN_0047ea7b',status:'partial',
+    evidence:'docs/native-main/pseudocode/0047ea7b.c'
+  },
+  (queue:NativeKeyQueue,readIndex:number,host:NativeMessagePumpHost):NativeWindowInputValue=>{
+    while(queue.count===0)nativePumpWindowMessages(host);
+    const value=queue.buffer[readIndex&0x0f];
+    if(value===undefined)throw new RangeError('Native key queue read is out of range');
+    queue.count--;
+    return {value,prefix:0};
+  }
+);
+
+export interface NativePaintHookState {
+  paintHook:((visible:boolean)=>void)|undefined;
+}
+
+/** Original 0x47EABA root-window paint callback assignment. */
+export const nativeSetWindowPaintHook=defineNativeFunction(
+  {
+    address:'0x0047EABA',name:'FUN_0047eaba',
+    evidence:'docs/native-main/pseudocode/0047eaba.c'
+  },
+  (
+    state:NativePaintHookState,hook:((visible:boolean)=>void)|undefined
+  ):void=>{
+    state.paintHook=hook;
+  }
+);
+
 export interface NativeGraphicsCleanupState {
   surfaces:ArrayLike<unknown>;
   palette:unknown|undefined;
