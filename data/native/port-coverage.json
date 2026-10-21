@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1004,
+  "portedCount": 1006,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -4531,6 +4531,16 @@
       "address": "0x0046f335",
       "file": "src/native/functions/confirmDialog.ts",
       "name": "FUN_0046f335"
+    },
+    {
+      "address": "0x00470493",
+      "file": "src/native/functions/treasureCatalog.ts",
+      "name": "FUN_00470493"
+    },
+    {
+      "address": "0x00470b00",
+      "file": "src/native/functions/treasureCatalog.ts",
+      "name": "FUN_00470b00"
     },
     {
       "address": "0x0047257e",

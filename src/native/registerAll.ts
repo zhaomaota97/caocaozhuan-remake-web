@@ -50,6 +50,7 @@ import './functions/terrainOverview';
 import './functions/textFormat';
 import './functions/textState';
 import './functions/thunks';
+import './functions/treasureCatalog';
 import './functions/unitInfo';
 import './functions/weather';
 import './functions/windowDrawingState';

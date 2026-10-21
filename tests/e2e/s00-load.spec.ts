@@ -257,7 +257,23 @@ test('battle toolbar commands open their native information surfaces',async({pag
   await page.evaluate(
     ()=>(window as any).nativePort.renderer.hideNativeToolbarDialog()
   );
-  for(const [x,resource] of [[295,345],[225,333]]){
+  await clickCommand(225);
+  const treasure=await state();
+  expect(treasure).toMatchObject({
+    templateId:333,
+    rowCount:50,
+    treasurePage:0,
+    firstTreasureEntry:{
+      number:1,
+      name:'\u96cc\u96c4\u53cc\u5251',
+      discovered:true,
+      effectText:'\u653b\u51fb\u529b +16'
+    }
+  });
+  await page.evaluate(
+    ()=>(window as any).nativePort.renderer.hideNativeToolbarDialog()
+  );
+  for(const [x,resource] of [[295,345]]){
     await clickCommand(x);
     expect(await state()).toMatchObject({templateId:resource});
     await page.evaluate(

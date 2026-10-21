@@ -72,6 +72,10 @@ import {
   nativeItemColumnWidth,nativePaintItemRow,
   type NativeItemRow as NativeItemOverviewRow
 } from '../native/functions/itemOverview';
+import {
+  NATIVE_TREASURE_COLUMNS,NATIVE_TREASURE_VISIBLE_ENTRIES,
+  nativeTreasureGridPage,type NativeTreasureEntry
+} from '../native/functions/treasureCatalog';
 import {selectPortraitPalette} from './portraitPalette';
 import battleToolbar from '../../data/mappings/battle-toolbar.json';
 import nativeUiTemplates from '../../data/mappings/native-ui-templates.json';
@@ -267,6 +271,8 @@ interface NativeToolbarDialog {
     items:readonly NativeItemOverviewRow[];
   };
   itemTab?:0|1;
+  treasureEntries?:readonly NativeTreasureEntry[];
+  treasurePage?:number;
 }
 
 interface NativeConfirmView {
@@ -342,6 +348,7 @@ export class BattleCanvas {
   private markerImage?:HTMLImageElement;
   private nativeConfirmIcon?:HTMLImageElement;
   private readonly nativeTerrainIcons=new Map<number,HTMLImageElement>();
+  private readonly nativeTreasureIcons=new Map<string,HTMLImageElement>();
   private readonly unitImages=new Map<number,HTMLImageElement>();
   private readonly attackImages=new Map<number,HTMLImageElement>();
   private readonly rawAttackImages=new Map<number,Uint8Array>();
@@ -775,7 +782,15 @@ export class BattleCanvas {
   }
 
   showNativeToolbarDialog(dialog:NativeToolbarDialog){
-    this.toolbarDialog={...dialog,itemTab:0};
+    this.toolbarDialog={...dialog,itemTab:0,treasurePage:0};
+    if(dialog.treasureEntries){
+      void Promise.all(dialog.treasureEntries.map(async entry=>{
+        if(this.nativeTreasureIcons.has(entry.iconUrl))return;
+        this.nativeTreasureIcons.set(
+          entry.iconUrl,await loadImage(entry.iconUrl)
+        );
+      })).then(()=>this.draw());
+    }
     this.draw();
   }
 
@@ -798,6 +813,7 @@ export class BattleCanvas {
       templateId:this.toolbarDialog.templateId,
       title:this.toolbarDialog.title,
       rowCount:itemRows?.length
+        ??this.toolbarDialog.treasureEntries?.length
         ??this.toolbarDialog.rosterRows?.length
         ??this.toolbarDialog.terrainRows?.length
         ??this.toolbarDialog.rows.length,
@@ -809,7 +825,10 @@ export class BattleCanvas {
       firstRosterRow:this.toolbarDialog.rosterRows?.[0],
       firstTerrainRow:this.toolbarDialog.terrainRows?.[0],
       itemTab:this.toolbarDialog.itemViews?itemTab:undefined,
-      firstItemRow:itemRows?.[0]
+      firstItemRow:itemRows?.[0],
+      treasurePage:this.toolbarDialog.treasureEntries
+        ?this.toolbarDialog.treasurePage??0:undefined,
+      firstTreasureEntry:this.toolbarDialog.treasureEntries?.[0]
     };
   }
 
@@ -3115,6 +3134,80 @@ export class BattleCanvas {
           }
         });
       }
+      const confirmRect=controls.get(2)?.nativeRectPixels;
+      const confirmLabel=controls.get(2)?.text;
+      if(confirmRect)this.drawNativeDialogButton(
+        borderX+confirmRect[0],borderY+confirmRect[1],
+        confirmRect[2],confirmRect[3],
+        typeof confirmLabel==='string'?confirmLabel:'',true,
+        undefined,font
+      );
+      c.restore();
+      return;
+    }
+    if(dialog.templateId===333&&dialog.treasureEntries){
+      const font=this.nativeDialogFont(template);
+      const page=dialog.treasurePage??0;
+      const left=8;
+      const top=8;
+      const width=clientWidth-16;
+      const height=125;
+      const cardWidth=Math.trunc(width/NATIVE_TREASURE_COLUMNS);
+      const cardHeight=Math.trunc(
+        height/(NATIVE_TREASURE_VISIBLE_ENTRIES/NATIVE_TREASURE_COLUMNS)
+      );
+      c.fillStyle='#c0c0c0';
+      c.fillRect(borderX+left,borderY+top,width,height);
+      nativeTreasureGridPage(
+        dialog.treasureEntries,page,cardWidth,cardHeight,{
+          drawIcon:(entry,rect)=>{
+            const image=this.nativeTreasureIcons.get(entry.iconUrl);
+            if(image)c.drawImage(
+              image,
+              borderX+left+rect.left+8,
+              borderY+top+rect.top+8,
+              32,32
+            );
+          },
+          drawTitle:(text,rect)=>{
+            c.font=font;
+            c.fillStyle='#000000';
+            c.textAlign='left';
+            c.textBaseline='top';
+            c.fillText(
+              text,borderX+left+rect.left+44,
+              borderY+top+rect.top+8
+            );
+          },
+          drawEffect:(text,rect)=>{
+            c.font=font;
+            c.fillStyle='#000080';
+            c.textAlign='left';
+            c.textBaseline='top';
+            c.fillText(
+              text,borderX+left+rect.left+44,
+              borderY+top+rect.top+25
+            );
+          },
+          drawAdditionalEffect:(text,rect)=>{
+            c.font=font;
+            c.fillStyle='#000000';
+            c.textAlign='left';
+            c.textBaseline='top';
+            c.fillText(
+              text,borderX+left+rect.left+44,
+              borderY+top+rect.top+40
+            );
+          }
+        }
+      );
+      const found=dialog.treasureEntries.filter(entry=>entry.discovered).length;
+      const findRect=controls.get(1437)?.nativeRectPixels??[8,146,278,15];
+      this.drawNativeDialogText(
+        `Find: ${found} / ${dialog.treasureEntries.length}`,
+        borderX+findRect[0],borderY+findRect[1],
+        findRect[2],findRect[3],template,'left'
+      );
       const confirmRect=controls.get(2)?.nativeRectPixels;
       const confirmLabel=controls.get(2)?.text;
       if(confirmRect)this.drawNativeDialogButton(

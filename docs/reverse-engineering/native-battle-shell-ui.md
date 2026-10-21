@@ -123,6 +123,14 @@ equipment state, sale price, special-effect state and owner. Fields not
 present in the current browser inventory model are rendered as the native
 `--`/`---` sentinel instead of guessed values.
 
+The treasure catalog uses dialog `333`, child window `347` and entry template
+`334`. `0x47072D` populates the fifty membership entries in a three-column,
+six-item page; `0x470B00` owns grid reflow and scrolling; `0x470493` formats
+`No.%2d: %s`, effect and additional-effect text. The Canvas view now renders
+six native entry cards per page with the captured `Itemicon.dll` artwork and
+the discovery count from the catalog fixture instead of the previous
+`No./宝物/ID` HTML-style table.
+
 ## Remaining UI boundaries
 
 - Superseded unit-information boundary:

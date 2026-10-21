@@ -521,10 +521,13 @@ const openNativeTerrainOverview=()=>{
 };
 const openNativeTreasureCatalog=()=>{
   renderer.showNativeToolbarDialog({
-    templateId:333,title:'宝物图鉴',headers:['No.','宝物','ID'],
-    rows:treasureCatalog.entries.map(entry=>[
-      String(entry.number),entry.name,String(entry.itemId)
-    ])
+    templateId:333,title:'宝物图鉴',headers:[],rows:[],
+    treasureEntries:treasureCatalog.entries.map(entry=>({
+      number:entry.number,itemId:entry.itemId,name:entry.name,
+      discovered:entry.discovered,iconUrl:entry.iconUrl,
+      effectText:entry.effectText,
+      additionalEffectText:entry.additionalEffectText
+    }))
   });
 };
 const requestNativeEndGame=()=>{
