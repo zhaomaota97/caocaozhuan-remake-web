@@ -95,6 +95,7 @@ export class BattleCanvas {
   private reach?:number[];
   private animating=false;
   private readonly hiddenUnits=new Set<S00UnitView>();
+  private readonly presentationUnits=new Set<S00UnitView>();
   private battleText?:{unit:S00UnitView;text:string};
   private portraitBank?:PortraitBank;
   private readonly portraitImages=new Map<number,HTMLCanvasElement>();
@@ -299,6 +300,8 @@ export class BattleCanvas {
     const hitOffset=[[0,8],[-8,0],[0,-8],[8,0]][defenderDirection]??[0,8];
     const wasAnimating=this.animating;
     this.animating=true;
+    this.presentationUnits.add(unit);
+    if(defender)this.presentationUnits.add(defender);
     let previous=performance.now();
     try{
       // Original 0x4044E9 retains 27 native presentation steps and advances
@@ -367,6 +370,8 @@ export class BattleCanvas {
     }finally{
       this.animating=wasAnimating;
       this.hiddenUnits.clear();
+      this.presentationUnits.delete(unit);
+      if(defender)this.presentationUnits.delete(defender);
       this.draw();
     }
   }
@@ -443,6 +448,7 @@ export class BattleCanvas {
   async animatePath(unit:S00UnitView,directions:number[],onStep:(x:number,y:number,direction:number)=>void){
     if(this.animating)return false;
     this.animating=true;
+    this.presentationUnits.add(unit);
     try{
       for(const direction of directions){
         const [dx,dy]=NATIVE_DIRECTIONS[direction];
@@ -476,6 +482,7 @@ export class BattleCanvas {
       return true;
     }finally{
       this.animating=false;
+      this.presentationUnits.delete(unit);
       this.draw();
     }
   }
@@ -514,21 +521,7 @@ export class BattleCanvas {
         );
       }
     }
-    if(!this.animating){
-      for(const unit of this.state.units){
-        if(unit.hidden||unit.hp<=0||this.hiddenUnits.has(unit))continue;
-        const overlay=nativeActorRenderOverlay(
-          this.unitRecord(unit),this.animationPhase(),unit.hp
-        );
-        if(!overlay.icon)continue;
-        const icon=this.statusIconImages.get(overlay.icon.offset);
-        if(!icon)continue;
-        c.drawImage(
-          icon,unit.x*TILE-this.cameraX+overlay.icon.x,
-          TOP+unit.y*TILE-this.cameraY+overlay.icon.y
-        );
-      }
-    }
+    this.drawStatusIcons();
     for(const actor of this.storyActors.values()){
       c.drawImage(actor.image,actor.x,actor.y);
     }
@@ -596,7 +589,26 @@ export class BattleCanvas {
       image,frame*TILE,0,TILE,TILE,
       pixelX-this.cameraX,TOP+pixelY-this.cameraY,TILE,TILE,flip
     );
+    this.drawStatusIcons();
     this.drawHeader();
+  }
+
+  private drawStatusIcons(){
+    const c=this.context;
+    for(const unit of this.state.units){
+      if(unit.hidden||unit.hp<=0||this.hiddenUnits.has(unit)
+        ||this.presentationUnits.has(unit))continue;
+      const overlay=nativeActorRenderOverlay(
+        this.unitRecord(unit),this.animationPhase(),unit.hp
+      );
+      if(!overlay.icon)continue;
+      const icon=this.statusIconImages.get(overlay.icon.offset);
+      if(!icon)continue;
+      c.drawImage(
+        icon,unit.x*TILE-this.cameraX+overlay.icon.x,
+        TOP+unit.y*TILE-this.cameraY+overlay.icon.y
+      );
+    }
   }
 
   private drawLegacyHeader(){
