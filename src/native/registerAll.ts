@@ -24,6 +24,7 @@ import './functions/rewards';
 import './functions/rng';
 import './functions/sound';
 import './functions/terrain';
+import './functions/thunks';
 import './save/battleSave';
 import './save/characterTable';
 import './save/dialog';
