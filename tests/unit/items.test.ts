@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
-import {decrementNativeConsumable,grantNativeConsumable,nativeConsumableCount,nativeDecrementConsumableInventory,nativeInitializeManualItemAction,nativeItemResale,nativeItemRestoreAmount,nativeItemRestoreWriteback,nativeManualItemEligible,nativeManualRestoreDispatch,nativeStatFruitWriteback,nativeStatusItemWriteback} from '../../src/native/functions/items';
+import {decrementNativeConsumable,grantNativeConsumable,nativeConsumableByteIndex,nativeConsumableCount,nativeConsumableStockCount,nativeDecrementConsumableInventory,nativeInitializeManualItemAction,nativeManualHpController,nativeManualMpController,nativeItemResale,nativeItemRestoreAmount,nativeItemRestoreWriteback,nativeManualItemEligible,nativeManualRestoreDispatch,nativeReadCommonRecord,nativeSetConsumableStock,nativeStatFruitWriteback,nativeStatusItemWriteback,nativeWriteCommonRecord} from '../../src/native/functions/items';
 import {
   nativeActorRangeTargetSlots,
   nativeEffectAvailable,nativeEffectClassGroup,nativeEffectEligible,
@@ -15,6 +15,29 @@ import {NativeGameRng} from '../../src/native/functions/rng';
 const read=(path:string)=>JSON.parse(readFileSync(path,'utf8'));
 
 describe('native consumables',()=>{
+  it('loads the common record and reads stock through the native byte index',()=>{
+    const input=readFileSync('public/assets/native-extracted/runtime-game/Sv08d.e5s');
+    const source=input.subarray(0x32,0x32+654);
+    const record={bytes:new Uint8Array(0x2a8)};
+    expect(nativeReadCommonRecord(record,source)).toBe(654);
+    const stock=record.bytes.subarray(0x26b,0x26b+17);
+    expect([...stock]).toEqual([22,8,5,1,0,5,4,5,1,0,13,0,5,2,4,4,0]);
+    expect(nativeConsumableByteIndex(0)).toBe(255);
+    expect(nativeConsumableByteIndex(86)).toBe(255);
+    expect(nativeConsumableByteIndex(87)).toBe(0);
+    expect(nativeConsumableByteIndex(103)).toBe(16);
+    expect(nativeConsumableStockCount([...stock],87)).toBe(22);
+    expect(nativeConsumableStockCount([...stock],97)).toBe(13);
+    expect(()=>nativeConsumableStockCount([...stock],104)).toThrow(/stock index 17/);
+    const serialized=new Uint8Array(654);
+    expect(nativeWriteCommonRecord(record,serialized)).toBe(654);
+    expect(serialized).toEqual(new Uint8Array(source));
+    nativeSetConsumableStock(record,87,1);
+    nativeSetConsumableStock(record,86,255);
+    expect(record.bytes[0x26b]).toBe(1);
+    expect(record.bytes[0x26b+1]).toBe(8);
+  });
+
   it('initializes manual item actions and decrements inventory in native layout',()=>{
     const action={bytes:new Uint8Array(0x1000)};
     nativeInitializeManualItemAction(action,100,4,{categoryByte:63},()=>17);
@@ -24,11 +47,81 @@ describe('native consumables',()=>{
     expect(view.getUint32(4,true)).toBe(0x004b2c50+4*0x24);
     expect(view.getUint32(0x0c,true)).toBe(0x004a1b68+17*0x48);
     expect(action.bytes[0x18]).toBe(1);
-    action.bytes[100+0xa9]=2;
-    expect(nativeDecrementConsumableInventory(action,100)).toBe(true);
-    expect(action.bytes[100+0xa9]).toBe(1);
-    expect(nativeDecrementConsumableInventory(action,86)).toBe(false);
-    expect(nativeDecrementConsumableInventory(action,101)).toBe(false);
+    const common={bytes:new Uint8Array(0x2a8)};
+    common.bytes[0x26b+nativeConsumableByteIndex(100)]=2;
+    expect(nativeDecrementConsumableInventory(common,100)).toBe(true);
+    expect(common.bytes[0x26b+nativeConsumableByteIndex(100)]).toBe(1);
+    expect(nativeDecrementConsumableInventory(common,86)).toBe(false);
+    expect(nativeDecrementConsumableInventory(common,101)).toBe(false);
+  });
+
+  it('runs HP and MP manual restoration controllers in native order',()=>{
+    const action={bytes:new Uint8Array(0x40)};
+    action.bytes[0]=100;action.bytes[2]=4;action.bytes[0x18]=1;
+    new DataView(action.bytes.buffer).setUint32(4,0x004b2c50+4*0x24,true);
+    new DataView(action.bytes.buffer).setUint32(0x0c,0x004a1b68+2*0x48,true);
+    const calls:string[]=[];
+    const host={call:(address:string,...args:number[])=>{
+      calls.push(`${address}:${args.join(',')}`);
+      if(address==='41c4e9')return 1;
+      if(address==='45533d')return 4;
+      if(address==='45f670')return 7;
+      if(address==='43c42e')return 0x1234;
+      if(address==='403360')return 0x0908;
+      if(address==='472c90')return 10;
+      if(address==='472840')return 20;
+      return 0;
+    }};
+    nativeManualHpController(action,true,host);
+    expect(action.bytes[3]).toBe(4);
+    expect(new DataView(action.bytes.buffer).getUint32(8,true)).toBe(0x004b2c50+4*0x24);
+    expect(new DataView(action.bytes.buffer).getUint32(0x10,true)).toBe(0x004a1b68+2*0x48);
+    expect(action.bytes[0x19]).toBe(8);
+    expect(action.bytes[0x1a]).toBe(9);
+    expect(new DataView(action.bytes.buffer).getUint32(0x1c,true)).toBe(1);
+    expect(calls).toEqual([
+      '41c4e9:100,4,0','43c42e:4,100','41c762:100,4294967295',
+      '403360:4','4065a0:2312','455123:4932176,8,9,4',
+      '450984:4,4,4294962636,0,0,0,0,1',
+      '472c90:4','43f6cd:4,0,4670'
+    ]);
+    calls.length=0;
+    action.bytes.fill(0,3,4);
+    action.bytes.fill(0,8,0x18);
+    nativeManualMpController(action,host);
+    expect(new DataView(action.bytes.buffer).getUint32(8,true)).toBe(0x004b2c50+4*0x24);
+    expect(new DataView(action.bytes.buffer).getUint32(0x10,true)).toBe(0);
+    expect(new DataView(action.bytes.buffer).getUint32(0x1c,true)).toBe(1);
+    expect(calls).toEqual([
+      '45533d:4,1,4,100','41c4e9:100,4,0','43c42e:4,100',
+      '41c762:100,4294967295','403360:4','4065a0:2312',
+      '455123:4932176,8,9,4',
+      '450984:4,4,0,4294967244,0,0,0,1',
+      '472840:4','43f70e:4,0,72'
+    ]);
+  });
+
+  it('binds an externally selected HP target and preserves cancellation',()=>{
+    const action={bytes:new Uint8Array(0x40)};
+    action.bytes[0]=100;action.bytes[2]=4;action.bytes[0x18]=1;
+    const calls:string[]=[];
+    let selected=9;
+    const host={call:(address:string,...args:number[])=>{
+      calls.push(`${address}:${args.join(',')}`);
+      if(address==='45533d')return selected;
+      if(address==='45f670')return 7;
+      return address==='41c4e9'?1:0;
+    }};
+    nativeManualHpController(action,false,host);
+    expect(action.bytes[3]).toBe(9);
+    expect(new DataView(action.bytes.buffer).getUint32(8,true)).toBe(0x004b2c50+9*0x24);
+    expect(new DataView(action.bytes.buffer).getUint32(0x10,true)).toBe(0x004a1b68+7*0x48);
+    calls.length=0;
+    selected=255;
+    action.bytes[3]=1;
+    nativeManualHpController(action,false,host);
+    expect(action.bytes[3]).toBe(255);
+    expect(calls).toEqual(['45533d:4,1,4,100']);
   });
 
   it('maps effect class and target-kind boundaries',()=>{

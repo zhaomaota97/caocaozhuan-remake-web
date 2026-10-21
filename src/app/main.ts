@@ -25,6 +25,9 @@ const loadBattle=document.querySelector<HTMLButtonElement>('#load-battle');
 const phaseBanner=document.querySelector<HTMLElement>('#phase-banner');
 const phaseLabel=document.querySelector<HTMLElement>('#phase-label');
 const actionMenu=document.querySelector<HTMLElement>('#action-menu');
+const itemMenu=document.querySelector<HTMLElement>('#item-menu');
+const itemList=document.querySelector<HTMLElement>('#item-list');
+const itemMenuCancel=document.querySelector<HTMLButtonElement>('#item-menu-cancel');
 const saveDialog=document.querySelector<HTMLElement>('#save-dialog');
 const saveDialogTitle=document.querySelector<HTMLElement>('#save-dialog-title');
 const saveDialogPrompt=document.querySelector<HTMLElement>('#save-dialog-prompt');
@@ -36,6 +39,7 @@ const saveConfirmYes=document.querySelector<HTMLButtonElement>('#save-confirm-ye
 const saveConfirmNo=document.querySelector<HTMLButtonElement>('#save-confirm-no');
 if(!canvas||!status||!details||!endTurn||!saveBattle||!loadBattle
   ||!phaseBanner||!phaseLabel||!actionMenu||!saveDialog||!saveDialogTitle
+  ||!itemMenu||!itemList||!itemMenuCancel
   ||!saveDialogPrompt||!saveSlotList||!saveDialogCancel||!saveConfirm
   ||!saveConfirmText||!saveConfirmYes||!saveConfirmNo){
   throw new Error('Missing application shell');
@@ -96,6 +100,7 @@ const showUnit=(unit:S00UnitView)=>{
 
 const renderer=new BattleCanvas(canvas,state,(x,y)=>void session!.clickTile(x,y).then(()=>{
   if(session?.selected)showUnit(session.selected);
+  if(session?.actionMode!=='item')itemMenu.hidden=true;
   refreshActionMenu();
 }));
 
@@ -103,6 +108,7 @@ const refreshActionMenu=()=>{
   const current=session;
   if(!current?.canShowActionMenu()||!current.selected){
     actionMenu.hidden=true;
+    if(current?.actionMode!=='item')itemMenu.hidden=true;
     return;
   }
   const point=renderer.tileClientPoint(current.selected.x,current.selected.y);
@@ -110,7 +116,22 @@ const refreshActionMenu=()=>{
   actionMenu.style.top=`${Math.min(window.innerHeight-156,Math.max(4,point.y-24))}px`;
   const attack=actionMenu.querySelector<HTMLButtonElement>('[data-command="1287"]');
   if(attack)attack.disabled=!current.canAttackSelected();
+  const item=actionMenu.querySelector<HTMLButtonElement>('[data-command="1289"]');
+  if(item)item.disabled=current.availableManualRestoreItems().length===0;
   actionMenu.hidden=false;
+};
+
+const refreshItemMenu=()=>{
+  if(!session)return;
+  const items=session.availableManualRestoreItems();
+  itemList.replaceChildren(...items.map(item=>{
+    const button=document.createElement('button');
+    button.type='button';
+    button.dataset.itemId=String(item.itemId);
+    button.textContent=`${item.name}  x${item.stock}`;
+    return button;
+  }));
+  itemMenu.hidden=items.length===0;
 };
 
 session=new S00Session(state,audio,renderer,new DialogueHost(),updateStatus,requestedScenario);
@@ -150,6 +171,8 @@ const saveToSlot=async(slot:number)=>{
   const saved=writeNativeBattleStatePartition(
     base.s,session!.battleSavePatches(),session!.nativeSaveOccupancy()
   );
+  const savedD=new Uint8Array(base.d);
+  session!.writeNativeCommonData(savedD);
   const scenarioObject={bytes:new Uint8Array(0x3e91)};
   nativeReadScenarioObject(scenarioObject,base.e);
   const savedE=new Uint8Array(base.e.length);
@@ -158,7 +181,7 @@ const saveToSlot=async(slot:number)=>{
   );
   localStorage.setItem(saveSlotKey(slot),JSON.stringify({
     s:bytesToBase64(saved),
-    d:bytesToBase64(base.d),
+    d:bytesToBase64(savedD),
     e:bytesToBase64(savedE)
   }));
   details.textContent=`保存完成。演员字段已写入原生 Sv${String(slot).padStart(2,'0')} S/E 分区。`;
@@ -169,6 +192,7 @@ const loadFromSlot=async(slot:number)=>{
   if(!stored)throw new Error(`Sv${String(slot).padStart(2,'0')} 没有已保存的原生快照`);
   const bundle=JSON.parse(stored) as {s:string;d:string;e:string};
   session!.loadNativeBattleSave(base64ToBytes(bundle.s));
+  session!.setNativeCommonData(base64ToBytes(bundle.d));
   session!.setNativeOccupancy(
     readNativeBattleStatePartition(base64ToBytes(bundle.s)).occupancy
   );
@@ -232,6 +256,9 @@ actionMenu.addEventListener('click',event=>{
   const command=Number(button.dataset.command);
   if(command===1287&&session.beginAttackSelection()){
     details.textContent='选择攻击目标。';
+  }else if(command===1289){
+    actionMenu.hidden=true;
+    refreshItemMenu();
   }else if(command===1291&&session.waitSelected()){
     details.textContent='该部队进入待命。';
   }else if(command===2){
@@ -243,6 +270,20 @@ actionMenu.addEventListener('click',event=>{
   renderer.refresh();
   updateStatus();
   refreshActionMenu();
+});
+
+itemList.addEventListener('click',event=>{
+  const button=(event.target as HTMLElement).closest<HTMLButtonElement>('button[data-item-id]');
+  if(!button||!session)return;
+  if(session.beginItemSelection(Number(button.dataset.itemId))){
+    itemMenu.hidden=true;
+    actionMenu.hidden=true;
+    details.textContent='选择道具目标。';
+  }
+});
+itemMenuCancel.addEventListener('click',()=>{
+  itemMenu.hidden=true;
+  session?.cancelSelection();
 });
 
 endTurn.addEventListener('click',async()=>{
@@ -272,9 +313,11 @@ void renderer.load().then(async()=>{
   await audio.prepare([23,24,25,26,27,28,29]);
   if(requestedScenario===0){
     const nativePartitions=await loadNativeSavePartitions(0);
+    session!.setNativeCommonData(nativePartitions.d);
     session!.setNativeOccupancy(readNativeBattleStatePartition(nativePartitions.s).occupancy);
   }else if(requestedScenario<=9){
     const nativePartitions=await loadNativeSavePartitions(requestedScenario);
+    session!.setNativeCommonData(nativePartitions.d);
     session!.setNativeOccupancy(readNativeBattleStatePartition(nativePartitions.s).occupancy);
     session!.setNativeScenarioLookup(nativePartitions.e);
   }

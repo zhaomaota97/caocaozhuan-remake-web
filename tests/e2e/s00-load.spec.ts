@@ -269,6 +269,104 @@ test('native movement path updates actor memory and step state',async({page})=>{
   expect(result.flags&4).toBe(4);
 });
 
+test('manual HP and MP items use the native common record and controllers',async({page})=>{
+  await page.goto('/');
+  await expect.poll(async()=>{
+    const complete=await page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete));
+    const next=page.locator('#dialogue-next');
+    if(!complete&&await next.isVisible())await next.click();
+    return complete;
+  },{timeout:30_000}).toBe(true);
+  const result=await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const unit=port.state.units.find((row:any)=>row.slot===0);
+    port.session.currentSide='player';
+    unit.hidden=false;
+    port.session.debugSetConsumableStock(87,1);
+    port.session.debugSetConsumableStock(91,1);
+    unit.hp=Math.max(1,unit.maxHp-5);
+    unit.mp=Math.max(0,unit.maxMp-5);
+    const beforeMp=unit.mp;
+    unit.acted=false;
+    port.state.memory.writeU32(0x004b2c50+unit.slot*0x24+0x10,unit.hp);
+    port.state.memory.writeU32(0x004b2c50+unit.slot*0x24+0x14,unit.mp);
+    port.session.debugSelectSlot(unit.slot);
+    const before={
+      stock87:port.session.consumableStockCount(87),
+      selected:port.session.selected?.slot,
+      acted:port.session.selected?.acted,
+      side:port.session.selected?.side,
+      hidden:unit.hidden,
+      currentSide:port.session.currentSide,
+      openingComplete:port.session.openingComplete
+    };
+    const hp=port.session.useManualRestoreItem(87,unit.slot);
+    unit.acted=false;
+    port.session.debugSelectSlot(unit.slot);
+    const mp=port.session.useManualRestoreItem(91,unit.slot);
+    return {
+      hp,mp,
+      before,
+      beforeMp,
+      finalHp:unit.hp,finalMp:unit.mp,maxHp:unit.maxHp,maxMp:unit.maxMp,
+      stock87:port.session.consumableStockCount(87),
+      stock91:port.session.consumableStockCount(91),
+      acted:unit.acted
+    };
+  });
+  expect(result.hp,JSON.stringify(result.before)).toEqual({
+    completed:true,hp:result.maxHp,mp:result.beforeMp,stock:0
+  });
+  expect(result.mp).toEqual({completed:true,hp:result.maxHp,mp:result.maxMp,stock:0});
+  expect(result.finalHp).toBe(result.maxHp);
+  expect(result.finalMp).toBe(result.maxMp);
+  expect(result.stock87).toBe(0);
+  expect(result.stock91).toBe(0);
+  expect(result.acted).toBe(true);
+});
+
+test('the battle item menu routes a selected unit through native HP restore',async({page})=>{
+  test.setTimeout(60_000);
+  const errors:string[]=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.goto('/');
+  await expect.poll(async()=>{
+    const complete=await page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete));
+    const next=page.locator('#dialogue-next');
+    if(!complete&&await next.isVisible())await next.click();
+    return complete;
+  },{timeout:30_000}).toBe(true);
+  const setup=await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const unit=port.state.units.find((row:any)=>row.slot===0);
+    port.session.currentSide='player';
+    unit.hidden=false;
+    unit.acted=false;
+    unit.hp=Math.max(1,unit.maxHp-5);
+    port.state.memory.writeU32(0x004b2c50+unit.slot*0x24+0x10,unit.hp);
+    port.session.debugSetConsumableStock(87,1);
+    return {...port.renderer.tileClientPoint(unit.x,unit.y),maxHp:unit.maxHp};
+  });
+  await page.mouse.click(setup.x,setup.y);
+  await expect(page.locator('#action-menu')).toBeVisible();
+  await expect(page.locator('#action-menu button[data-command="1289"]')).toBeEnabled();
+  await page.locator('#action-menu button[data-command="1289"]').click();
+  await expect(page.locator('#item-menu')).toBeVisible();
+  await expect(page.locator('#item-list button[data-item-id="87"]')).toContainText('x1');
+  await page.locator('#item-list button[data-item-id="87"]').click();
+  await expect(page.locator('#item-menu')).toBeHidden();
+  await page.mouse.click(setup.x,setup.y);
+  await expect.poll(()=>page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const unit=port.state.units.find((row:any)=>row.slot===0);
+    return {
+      hp:unit.hp,maxHp:unit.maxHp,acted:unit.acted,
+      stock:port.session.consumableStockCount(87)
+    };
+  })).toEqual({hp:setup.maxHp,maxHp:setup.maxHp,acted:true,stock:0});
+  expect(errors).toEqual([]);
+});
+
 test('native ordinary exchange writes back S00 target state',async({page})=>{
   await page.goto('/');
   for(let index=0;index<20;index++){
@@ -580,6 +678,7 @@ test('browser save and load rewrite native S actors and round-trip E codec',asyn
     const port=(window as any).nativePort;
     const unit=port.state.units.find((row:any)=>row.slot===0);
     unit.hp=77;unit.mp=13;unit.x=10;unit.y=6;unit.nativeSaveStateByte=0x31;
+    port.session.debugSetConsumableStock(87,7);
   });
   await page.locator('#save-battle').click();
   await expect(page.locator('#save-dialog')).toBeVisible();
@@ -593,6 +692,7 @@ test('browser save and load rewrite native S actors and round-trip E codec',asyn
     const port=(window as any).nativePort;
     const unit=port.state.units.find((row:any)=>row.slot===0);
     unit.hp=1;unit.mp=1;unit.x=1;unit.y=1;
+    port.session.debugSetConsumableStock(87,0);
   });
   await page.locator('#load-battle').click();
   await expect(page.locator('#save-dialog-title')).toHaveText('读取进度');
@@ -610,12 +710,13 @@ test('browser save and load rewrite native S actors and round-trip E codec',asyn
     const sActor=port.saveTools.readNativeBattleStatePartition(sBytes).actors[0];
     return {
       hp:unit.hp,mp:unit.mp,x:unit.x,y:unit.y,state:unit.nativeSaveStateByte,
+      stock87:port.session.consumableStockCount(87),
       sActor:{hp:sActor.hp,mp:sActor.mp,x:sActor.x,y:sActor.y,state:sActor.stateByte},
       lengths:[atob(bundle.s).length,atob(bundle.d).length,atob(bundle.e).length]
     };
   });
   expect(result).toEqual({
-    hp:77,mp:13,x:10,y:6,state:0x31,
+    hp:77,mp:13,x:10,y:6,state:0x31,stock87:7,
     sActor:{hp:77,mp:13,x:10,y:6,state:0x31},lengths:[5891,21724,10330]
   });
 });

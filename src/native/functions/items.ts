@@ -18,6 +18,22 @@ function writeItemU32(action:NativeManualItemAction,offset:number,value:number){
   for(let index=0;index<4;index++)action.bytes[offset+index]=value>>>(index*8);
 }
 
+function readItemU32(action:NativeManualItemAction,offset:number):number{
+  requireItemBytes(action,offset,4);
+  return (
+    action.bytes[offset]
+    |(action.bytes[offset+1]<<8)
+    |(action.bytes[offset+2]<<16)
+    |(action.bytes[offset+3]<<24)
+  )>>>0;
+}
+
+function writeItemWord(action:NativeManualItemAction,offset:number,value:number){
+  requireItemBytes(action,offset,2);
+  action.bytes[offset]=value&255;
+  action.bytes[offset+1]=(value>>>8)&255;
+}
+
 /** Original 0x41DBBC manual-item action initializer. */
 export const nativeInitializeManualItemAction=defineNativeFunction(
   {
@@ -45,45 +61,290 @@ export const nativeInitializeManualItemAction=defineNativeFunction(
   }
 );
 
-/** Original 0x40D955 consumable inventory decrement. */
+/** Original 0x40D955 common-record consumable inventory decrement. */
 export const nativeDecrementConsumableInventory=defineNativeFunction(
   {
     address:'0x0040D955',
     name:'FUN_0040d955',
     evidence:'docs/native-main/pseudocode/0040d955.c'
   },
-  (inventory:NativeManualItemAction,itemId:number):boolean=>{
-    const id=itemId&255;
-    if(id<0x57)return false;
-    const offset=id+0xa9;
-    requireItemBytes(inventory,offset,1);
-    if(inventory.bytes[offset]===0)return false;
-    inventory.bytes[offset]=(inventory.bytes[offset]-1)&255;
+  (common:NativeCommonRecord,itemId:number):boolean=>{
+    const index=nativeConsumableByteIndex(itemId);
+    if(index===255)return false;
+    const offset=0x26b+index;
+    requireCommonBytes(common,offset,1);
+    if(common.bytes[offset]===0)return false;
+    common.bytes[offset]=(common.bytes[offset]-1)&255;
     return true;
   }
 );
 
-/** Original 0x40D9C4 byte ID to inventory index. */
+export interface NativeManualRestoreHost {
+  call(address:string,...args:number[]):number;
+}
+
+function bindRestoreTarget(
+  action:NativeManualItemAction,
+  targetSlot:number,
+  host:NativeManualRestoreHost,
+  bindCharacter:boolean
+):void{
+  const slot=targetSlot&255;
+  writeItemU32(action,8,(0x004b2c50+slot*0x24)>>>0);
+  if(!bindCharacter)return;
+  const unitId=host.call('45f670',slot)&0xffff;
+  writeItemU32(action,0x10,(0x004a1b68+unitId*0x48)>>>0);
+}
+
+function copyActorPosition(
+  action:NativeManualItemAction,
+  targetSlot:number,
+  host:NativeManualRestoreHost
+):number{
+  const position=host.call('403360',targetSlot)&0xffff;
+  host.call('4065a0',position);
+  writeItemWord(action,0x19,position);
+  return position;
+}
+
+/** Original 0x41CCDF manual HP restoration controller. */
+export const nativeManualHpController=defineNativeFunction(
+  {
+    address:'0x0041CCDF',
+    name:'FUN_0041ccdf',
+    evidence:'docs/native-main/pseudocode/0041ccdf.c'
+  },
+  (action:NativeManualItemAction,selfTarget:boolean,host:NativeManualRestoreHost):void=>{
+    requireItemBytes(action,0,0x20);
+    if(selfTarget){
+      writeItemU8(action,3,action.bytes[2]);
+      writeItemU32(action,8,readItemU32(action,4));
+      writeItemU32(action,0x10,readItemU32(action,0x0c));
+    }else{
+      const selected=host.call(
+        '45533d',action.bytes[2],action.bytes[0x18],4,action.bytes[0]
+      )&255;
+      writeItemU8(action,3,selected);
+      if(selected===0xff)return;
+      bindRestoreTarget(action,selected,host,true);
+    }
+    const target=action.bytes[3];
+    if(host.call('41c4e9',action.bytes[0],target,0)===0)return;
+    const amount=host.call('43c42e',target,action.bytes[0])>>>0;
+    host.call('41c762',action.bytes[0],0xffffffff);
+    writeItemU32(action,0x1c,1);
+    const position=copyActorPosition(action,target,host);
+    host.call(
+      '455123',0x004b4250,position&255,(position>>>8)&255,action.bytes[2]
+    );
+    host.call(
+      '450984',target,action.bytes[2],(-amount)>>>0,0,0,0,0,1
+    );
+    const current=host.call('472c90',target)>>>0;
+    host.call('43f6cd',target,0,(current+amount)>>>0);
+  }
+);
+
+/** Original 0x41CE3D manual MP restoration controller. */
+export const nativeManualMpController=defineNativeFunction(
+  {
+    address:'0x0041CE3D',
+    name:'FUN_0041ce3d',
+    evidence:'docs/native-main/pseudocode/0041ce3d.c'
+  },
+  (action:NativeManualItemAction,host:NativeManualRestoreHost):void=>{
+    requireItemBytes(action,0,0x20);
+    const selected=host.call(
+      '45533d',action.bytes[2],action.bytes[0x18],4,action.bytes[0]
+    )&255;
+    writeItemU8(action,3,selected);
+    if(selected===0xff)return;
+    bindRestoreTarget(action,selected,host,false);
+    if(host.call('41c4e9',action.bytes[0],selected,0)===0)return;
+    const amount=host.call('43c42e',selected,action.bytes[0])&255;
+    host.call('41c762',action.bytes[0],0xffffffff);
+    writeItemU32(action,0x1c,1);
+    const position=copyActorPosition(action,selected,host);
+    host.call(
+      '455123',0x004b4250,position&255,(position>>>8)&255,action.bytes[2]
+    );
+    host.call('450984',selected,action.bytes[2],0,(-amount)>>>0,0,0,0,1);
+    const current=host.call('472840',selected)>>>0;
+    host.call('43f70e',selected,0,(current+amount)>>>0);
+  }
+);
+
+/** Native inventory index folding used by the stock helpers. */
 export function nativeConsumableIndex(itemId:number):number|undefined{
   const id=itemId&255;
   return id<87?undefined:id-87;
 }
 
-export const nativeConsumableCount=defineNativeFunction(
+/** Original 0x40D9C4 byte index into the common record stock block. */
+export const nativeConsumableByteIndex=defineNativeFunction(
   {address:'0x0040D9C4',name:'FUN_0040D9C4',evidence:'native-consumable-inventory.json'},
-  (stock:readonly number[],itemId:number):number=>{
-    const index=nativeConsumableIndex(itemId);
-    if(index===undefined)return 255;
+  (itemId:number):number=>{
+    const id=itemId&255;
+    return id<0x57?255:(id+0xa9)&255;
+  }
+);
+
+/** Original 0x40DB3E common-record consumable count. */
+export const nativeConsumableStockCount=defineNativeFunction(
+  {address:'0x0040DB3E',name:'FUN_0040db3e',evidence:'native-consumable-inventory.json'},
+  (stock:ArrayLike<number>,itemId:number):number=>{
+    const index=nativeConsumableByteIndex(itemId);
+    if(index===255)return 255;
     if(index>=stock.length)throw new RangeError(`Missing native stock index ${index}`);
     return stock[index]&255;
   }
 );
+
+/** Folded stock accessor used by category dispatch. */
+export function nativeConsumableCount(stock:readonly number[],itemId:number):number{
+  const index=nativeConsumableIndex(itemId);
+  if(index===undefined)return 255;
+  if(index>=stock.length)throw new RangeError(`Missing native stock index ${index}`);
+  return stock[index]&255;
+}
 
 export function decrementNativeConsumable(stock:readonly number[],itemId:number):number[]{
   const result=stock.slice(),index=nativeConsumableIndex(itemId);
   if(index!==undefined)result[index]=Math.max(0,nativeConsumableCount(stock,itemId)-1);
   return result;
 }
+
+export interface NativeCommonRecord {
+  bytes:Uint8Array;
+}
+
+function requireCommonBytes(record:NativeCommonRecord,offset:number,length:number){
+  if(offset<0||offset+length>record.bytes.length){
+    throw new RangeError(`Native common record +0x${offset.toString(16)} is truncated`);
+  }
+}
+
+function writeCommonU8(record:NativeCommonRecord,offset:number,value:number){
+  requireCommonBytes(record,offset,1);
+  record.bytes[offset]=value&255;
+}
+
+function readCommonU8(record:NativeCommonRecord,offset:number):number{
+  requireCommonBytes(record,offset,1);
+  return record.bytes[offset];
+}
+
+function writeCommonU16(record:NativeCommonRecord,offset:number,value:number){
+  requireCommonBytes(record,offset,2);
+  record.bytes[offset]=value&255;
+  record.bytes[offset+1]=(value>>>8)&255;
+}
+
+function readCommonU16(record:NativeCommonRecord,offset:number):number{
+  requireCommonBytes(record,offset,2);
+  return record.bytes[offset]|(record.bytes[offset+1]<<8);
+}
+
+function writeCommonU32(record:NativeCommonRecord,offset:number,value:number){
+  requireCommonBytes(record,offset,4);
+  for(let index=0;index<4;index++)record.bytes[offset+index]=value>>>(index*8);
+}
+
+function readCommonU32(record:NativeCommonRecord,offset:number):number{
+  requireCommonBytes(record,offset,4);
+  return (
+    record.bytes[offset]
+    |(record.bytes[offset+1]<<8)
+    |(record.bytes[offset+2]<<16)
+    |(record.bytes[offset+3]<<24)
+  )>>>0;
+}
+
+/** Original 0x40CC65 common-record loader. Returns the first unconsumed byte. */
+export const nativeReadCommonRecord=defineNativeFunction(
+  {address:'0x0040CC65',name:'FUN_0040cc65',evidence:'docs/native-main/pseudocode/0040cc65.c'},
+  (record:NativeCommonRecord,input:Uint8Array):number=>{
+    if(input.length<654)throw new RangeError('Native common input is truncated');
+    writeCommonU32(record,0x0c,input[0]|(input[1]<<8)|(input[2]<<16)|(input[3]<<24));
+    writeCommonU8(record,5,input[4]);
+    writeCommonU16(record,0,input[5]|(input[6]<<8));
+    writeCommonU16(record,2,input[7]|(input[8]<<8));
+    writeCommonU8(record,4,input[9]);
+    writeCommonU8(record,0x11,input[10]);
+    writeCommonU8(record,6,input[0x0b]);
+    writeCommonU8(record,7,input[0x0c]);
+    writeCommonU8(record,8,input[0x0d]);
+    writeCommonU8(record,0x10,input[0x0e]);
+    writeCommonU8(record,0x27c,input[0x0f]);
+    let cursor=0x10;
+    for(let index=0;index<5;index++,cursor+=2){
+      writeCommonU32(record,0x280+index*4,input[cursor]|(input[cursor+1]<<8));
+    }
+    for(let index=0;index<5;index++,cursor+=2){
+      writeCommonU32(record,0x294+index*4,input[cursor]|(input[cursor+1]<<8));
+    }
+    writeCommonU8(record,0x12,input[cursor++]);
+    requireCommonBytes(record,0x13,600);
+    record.bytes.set(input.subarray(cursor,cursor+600),0x13);
+    cursor+=600;
+    requireCommonBytes(record,0x26b,17);
+    record.bytes.set(input.subarray(cursor,cursor+17),0x26b);
+    return cursor+17;
+  }
+);
+
+/** Original 0x40CF6A common-record serializer. Returns the first output beyond the record. */
+export const nativeWriteCommonRecord=defineNativeFunction(
+  {address:'0x0040CF6A',name:'FUN_0040cf6a',evidence:'docs/native-main/pseudocode/0040cf6a.c'},
+  (record:NativeCommonRecord,output:Uint8Array):number=>{
+    if(output.length<654)throw new RangeError('Native common output is truncated');
+    const serialized=readCommonU32(record,0x0c);
+    output[0]=serialized;
+    output[1]=serialized>>>8;
+    output[2]=serialized>>>16;
+    output[3]=serialized>>>24;
+    output[4]=readCommonU8(record,5);
+    const word0=readCommonU16(record,0),word2=readCommonU16(record,2);
+    output[5]=word0;
+    output[6]=word0>>>8;
+    output[7]=word2;
+    output[8]=word2>>>8;
+    output[9]=readCommonU8(record,4);
+    output[10]=readCommonU8(record,0x11);
+    output[0x0b]=readCommonU8(record,6);
+    output[0x0c]=readCommonU8(record,7);
+    output[0x0d]=readCommonU8(record,8);
+    output[0x0e]=readCommonU8(record,0x10);
+    output[0x0f]=readCommonU8(record,0x27c);
+    let cursor=0x10;
+    for(let index=0;index<5;index++,cursor+=2){
+      const value=readCommonU32(record,0x280+index*4);
+      output[cursor]=value;
+      output[cursor+1]=value>>>8;
+    }
+    for(let index=0;index<5;index++,cursor+=2){
+      const value=readCommonU32(record,0x294+index*4);
+      output[cursor]=value;
+      output[cursor+1]=value>>>8;
+    }
+    output[cursor++]=readCommonU8(record,0x12);
+    requireCommonBytes(record,0x13,600);
+    output.set(record.bytes.subarray(0x13,0x13+600),cursor);
+    cursor+=600;
+    requireCommonBytes(record,0x26b,17);
+    output.set(record.bytes.subarray(0x26b,0x26b+17),cursor);
+    return cursor+17;
+  }
+);
+
+/** Original 0x40DAFB consumable stock byte writer. */
+export const nativeSetConsumableStock=defineNativeFunction(
+  {address:'0x0040DAFB',name:'FUN_0040dafb',evidence:'docs/native-main/pseudocode/0040dafb.c'},
+  (common:NativeCommonRecord,itemId:number,value:number):void=>{
+    const index=nativeConsumableByteIndex(itemId);
+    if(index!==255)writeCommonU8(common,0x26b+index,value);
+  }
+);
 
 /** Original 0x40DA45. */
 export const grantNativeConsumable=defineNativeFunction(

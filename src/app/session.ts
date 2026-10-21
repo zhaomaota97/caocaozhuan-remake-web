@@ -75,6 +75,13 @@ import {
   nativeClampActorHp,nativeClampActorMp,type NativeRecord
 } from '../native/functions/recordFields';
 import {
+  nativeConsumableByteIndex,nativeConsumableStockCount,
+  nativeDecrementConsumableInventory,nativeInitializeManualItemAction,
+  nativeItemRestoreAmount,nativeManualHpController,nativeManualMpController,
+  nativeReadCommonRecord,nativeSetConsumableStock,nativeWriteCommonRecord,
+  type NativeCommonRecord
+} from '../native/functions/items';
+import {
   nativeBuildBattleOccupancy,nativeReadBattleSave,nativeWriteBattleSave,
   type NativeBattleSaveActor,type NativeBattleSavePatch
 } from '../native/save/battleSave';
@@ -89,7 +96,8 @@ export class S00Session {
   private readonly sound:NativeSoundState;
   readonly scriptFlags:number[]=[];
   readonly rng=new NativeGameRng(0);
-  actionMode?:'attack';
+  actionMode?:'attack'|'item';
+  private pendingItemId?:number;
   currentTurn=0;
   turnLimit=0;
   currentSide:'ally'|'enemy'|'player'='ally';
@@ -121,6 +129,7 @@ export class S00Session {
   lastUnsupported:number[]=[];
   private battleScript?:Uint8Array;
   private preparedMcallIndex?:number;
+  private nativeCommonRecord?:NativeCommonRecord;
 
   constructor(
     private readonly state:S00State,
@@ -138,6 +147,11 @@ export class S00Session {
   async clickTile(x:number,y:number){
     if(this.busy)return;
     const unit=this.state.units.find(candidate=>!candidate.hidden&&candidate.hp>0&&candidate.x===x&&candidate.y===y);
+    if(this.actionMode==='item'&&this.selected&&unit&&unit.side===this.selected.side
+      &&this.pendingItemId!==undefined){
+      this.useManualRestoreItem(this.pendingItemId,unit.slot);
+      return;
+    }
     if(this.actionMode==='attack'&&this.selected&&unit&&this.areHostile(unit)){
       await this.executeAttack(unit);
       return;
@@ -194,6 +208,132 @@ export class S00Session {
 
   canAttackSelected(){
     return Boolean(this.selected&&this.attackTargetsFor(this.selected).length);
+  }
+
+  availableManualRestoreItems():Array<{
+    itemId:number;name:string;category:63|64;value:number;stock:number;
+  }>{
+    if(!this.nativeCommonRecord)return [];
+    return itemCategories.flatMap(item=>{
+      if(item.id<87||item.id>103
+        ||(item.categoryByte!==63&&item.categoryByte!==64))return [];
+      const stock=this.consumableStockCount(item.id);
+      return stock===0?[]:[{
+        itemId:item.id,name:item.name,category:item.categoryByte,
+        value:item.baseValue,stock
+      }];
+    });
+  }
+
+  beginItemSelection(itemId:number):boolean{
+    if(!this.canShowActionMenu()||!this.selected)return false;
+    const item=this.availableManualRestoreItems().find(row=>row.itemId===(itemId&255));
+    if(!item)return false;
+    this.pendingItemId=item.itemId;
+    this.actionMode='item';
+    this.renderer.setSelection(this.selected,undefined);
+    this.onChange();
+    return true;
+  }
+
+  setNativeCommonData(input:Uint8Array):void{
+    const commonInput=input.subarray(0x32,0x32+654);
+    if(commonInput.length!==654)throw new RangeError('Native common partition is truncated');
+    const record:NativeCommonRecord={bytes:new Uint8Array(0x2a8)};
+    nativeReadCommonRecord(record,commonInput);
+    this.nativeCommonRecord=record;
+  }
+
+  writeNativeCommonData(output:Uint8Array):void{
+    if(!this.nativeCommonRecord)throw new Error('Native common record is not loaded');
+    nativeWriteCommonRecord(this.nativeCommonRecord,output.subarray(0x32,0x32+654));
+  }
+
+  consumableStockCount(itemId:number):number{
+    if(!this.nativeCommonRecord)return 0;
+    const index=nativeConsumableByteIndex(itemId);
+    if(index===255)return 0;
+    return nativeConsumableStockCount(this.nativeCommonRecord.bytes.subarray(0x26b),itemId);
+  }
+
+  debugSetConsumableStock(itemId:number,count:number):void{
+    if(!this.nativeCommonRecord)throw new Error('Native common record is not loaded');
+    const index=nativeConsumableByteIndex(itemId);
+    if(index===255)throw new RangeError(`Not a native consumable ID: ${itemId}`);
+    nativeSetConsumableStock(this.nativeCommonRecord,itemId,count);
+    this.onChange();
+  }
+
+  useManualRestoreItem(
+    itemId:number,
+    targetSlot:number
+  ):{completed:boolean;hp:number;mp:number;stock:number}{
+    if(!this.nativeCommonRecord)throw new Error('Native common record is not loaded');
+    if(!this.openingComplete||this.battleEnded||this.currentSide!=='player'){
+      return {completed:false,hp:0,mp:0,stock:0};
+    }
+    const owner=this.selected;
+    const target=this.state.units.find(unit=>unit.slot===(targetSlot&255));
+    const item=itemCategories.find(row=>row.id===(itemId&255));
+    if(!owner||!target||!item||target.hidden||target.hp<=0
+      ||target.side!==owner.side||owner.hp<=0||owner.acted){
+      return {completed:false,hp:target?.hp??0,mp:target?.mp??0,stock:0};
+    }
+    if(item.categoryByte!==63&&item.categoryByte!==64){
+      throw new RangeError(`Native manual restore controller does not handle category ${item.categoryByte}`);
+    }
+    if(this.consumableStockCount(item.id)===0){
+      return {completed:false,hp:target.hp,mp:target.mp,stock:0};
+    }
+    const action={bytes:new Uint8Array(0x40)};
+    nativeInitializeManualItemAction(
+      action,item.id,target.slot,item,
+      slot=>this.state.units.find(unit=>unit.slot===slot)?.unitId??0xffff
+    );
+    const restoreHost={call:(address:string,...args:number[]):number=>{
+      const slot=args[0]??target.slot;
+      const unit=this.state.units.find(row=>row.slot===slot)??target;
+      if(address==='45533d')return target.slot;
+      if(address==='45f670')return unit.unitId;
+      if(address==='41c4e9')return 1;
+      if(address==='43c42e'){
+        const category=item.categoryByte;
+        return nativeItemRestoreAmount(
+          category,item.baseValue,category===63?unit.hp:unit.mp,category===63?unit.maxHp:unit.maxMp
+        );
+      }
+      if(address==='403360')return unit.x|(unit.y<<8);
+      if(address==='472c90')return unit.hp;
+      if(address==='472840')return unit.mp;
+      if(address==='43f6cd'){
+        unit.hp=nativeClampActorHp(this.actorRecord(unit),unit.maxHp,args[2]??0);
+        return unit.hp;
+      }
+      if(address==='43f70e'){
+        unit.mp=nativeClampActorMp(this.actorRecord(unit),unit.maxMp,args[2]??0);
+        return unit.mp;
+      }
+      return 0;
+    }};
+    if(item.categoryByte===63){
+      nativeManualHpController(action,target.slot===owner.slot,restoreHost);
+    }else{
+      nativeManualMpController(action,restoreHost);
+    }
+    const completed=new DataView(action.bytes.buffer).getUint32(0x1c,true)!==0;
+    if(completed){
+      nativeDecrementConsumableInventory(this.nativeCommonRecord,item.id);
+      owner.acted=true;
+      owner.actorFlags=(owner.actorFlags|6)&255;
+      this.state.memory.writeU8(S00_ACTOR_BASE+owner.slot*NATIVE_ACTOR_SIZE+13,owner.actorFlags);
+      this.clearNativeSelection();
+      this.renderer.refresh();
+      this.onChange();
+    }
+    return {
+      completed,hp:target.hp,mp:target.mp,
+      stock:this.consumableStockCount(item.id)
+    };
   }
 
   waitSelected(){
@@ -1268,6 +1408,7 @@ export class S00Session {
     this.selected=undefined;
     this.reach=undefined;
     this.actionMode=undefined;
+    this.pendingItemId=undefined;
     this.renderer.setSelection(undefined);
   }
 

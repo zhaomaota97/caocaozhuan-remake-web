@@ -31,6 +31,12 @@ body{background:#111820}
 .action-menu button[data-command="1289"]{top:55px}
 .action-menu button[data-command="1291"]{top:87px}
 .action-menu button[data-command="2"]{top:119px}
+.item-menu{position:fixed;left:50%;top:50%;z-index:19;width:min(360px,calc(100vw - 24px));max-height:min(520px,calc(100vh - 24px));padding:12px;overflow:auto;transform:translate(-50%,-50%);background:#c7c7bd;border:3px double #f0ead0;box-shadow:0 8px 32px #000c;font:15px SimSun,serif}
+.item-menu[hidden]{display:none}
+.item-menu h2{margin:0 0 8px;font-size:18px;text-align:center}
+.item-menu button{width:100%;min-height:30px;margin:2px 0;border:1px solid #8f9189;background:#d6d5cb;color:#111;font:15px SimSun,serif}
+.item-menu button:hover:not(:disabled){background:#eee8cf}
+#item-menu-cancel{margin-top:8px}
 .native-save-dialog{position:fixed;left:50%;top:50%;z-index:30;width:min(492px,calc(100vw - 20px));min-height:308px;padding:30px 10px 10px;transform:translate(-50%,-50%);background:#c7c7bd;color:#111;border:3px double #f0ead0;box-shadow:0 10px 36px #000d}
 .native-save-dialog[hidden],.native-confirm[hidden]{display:none}
 .native-save-dialog h2{margin:-18px 0 0;padding:0 4px 8px;border-bottom:1px solid #777;font:17px SimSun,serif}
