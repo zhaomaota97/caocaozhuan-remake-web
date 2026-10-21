@@ -311,6 +311,26 @@ export const nativeAddCursorDelta=defineNativeFunction(
   }
 );
 
+/** Original 0x43F6CD: write current HP as min(character maximum, requested HP). */
+export const nativeClampActorHp=defineNativeFunction(
+  {address:'0x0043F6CD',name:'FUN_0043f6cd',evidence:evidence('0x0043F6CD')},
+  (record:NativeRecord,maxHp:number,requestedHp:number):number=>{
+    const value=Math.min(maxHp>>>0,requestedHp>>>0)>>>0;
+    writeU32(record,0x10,value);
+    return value;
+  }
+);
+
+/** Original 0x43F70E: write current MP as min(character maximum, requested MP). */
+export const nativeClampActorMp=defineNativeFunction(
+  {address:'0x0043F70E',name:'FUN_0043f70e',evidence:evidence('0x0043F70E')},
+  (record:NativeRecord,maxMp:number,requestedMp:number):number=>{
+    const value=Math.min(maxMp>>>0,requestedMp>>>0)>>>0;
+    writeU32(record,0x14,value);
+    return value;
+  }
+);
+
 /** Original 0x40BE40: config dword +0x10C. */
 export const nativeConfigDword10c=dwordGetter('0x0040BE40','FUN_0040be40',0x10c);
 

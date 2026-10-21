@@ -152,6 +152,12 @@ describe('direct native record field ports',()=>{
 
   it('writes the native fixed-offset fields',()=>{
     const value=record();
+    expect(fields.nativeClampActorHp(value,50,70)).toBe(50);
+    expect(new DataView(value.bytes.buffer).getUint32(0x10,true)).toBe(50);
+    expect(fields.nativeClampActorHp(value,50,30)).toBe(30);
+    expect(fields.nativeClampActorMp(value,20,35)).toBe(20);
+    expect(fields.nativeClampActorMp(value,20,7)).toBe(7);
+    expect(new DataView(value.bytes.buffer).getUint32(0x14,true)).toBe(7);
     expect(fields.nativeUnitSetFirstWord(value,0x12345)).toBe(0x2345);
     expect(fields.nativeUnitSetByte0f(value,0x123)).toBe(0x23);
     expect(fields.nativeConfigSetByte00(value,0x45)).toBe(0x45);
