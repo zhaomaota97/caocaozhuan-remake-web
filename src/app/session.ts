@@ -11,7 +11,7 @@ import {nativeFacingBetween} from '../native/functions/facing';
 import {nativeDeadline} from '../native/functions/clock';
 import {nativeAttackRange,nativeInAttackRange} from '../native/functions/attackRange';
 import {
-  nativeDoubleAttackChance,nativeGenerateAttackResults,nativeInitializeAttackContext,
+  nativeAttackFollowupChance,nativeGenerateAttackResults,nativeInitializeAttackContext,
   nativeOrdinaryDamage,nativeOrdinaryExchange,nativeOrdinaryStrike,
   nativeWritebackAttackResults,type ExchangeActor
 } from '../native/functions/combat';
@@ -809,8 +809,10 @@ export class S00Session {
       const range=nativeAttackRange(this.costActor(actor),itemCategories,classRanges);
       if(!nativeInAttackRange(this.costActor(actor),attackTarget,range,targetShapes.shapes))continue;
       await this.renderer.focusCell(attackTarget.x,attackTarget.y);
-      const result=nativeOrdinaryExchange(this.combatActor(actor),this.combatActor(attackTarget),this.rng,
-        {items:itemCategories,classes:classRanges,shapes:targetShapes.shapes});
+      const result=nativeOrdinaryExchange(
+        this.combatActor(actor),this.combatActor(attackTarget),this.rng,
+        {items:itemCategories,classes:classRanges,shapes:targetShapes.shapes}
+      );
       if(result.supported){
         const direction=nativeFacingBetween(actor,attackTarget,false);
         this.writeActorDirection(actor,direction);
@@ -825,6 +827,9 @@ export class S00Session {
         }
       }
       actor.acted=true;actor.actorFlags=(actor.actorFlags|6)&255;
+      this.state.memory.writeU8(
+        S00_ACTOR_BASE+actor.slot*NATIVE_ACTOR_SIZE+0x0d,actor.actorFlags
+      );
       this.renderer.refresh();this.onChange();
       if(this.scenarioId===0){
         await this.runS00DeathEvents();
@@ -1139,8 +1144,9 @@ export class S00Session {
         }
         if(address==='472c90')return unit.hp;
         if(address==='472840')return unit.mp;
-        if(address==='405d69')return nativeDoubleAttackChance(
-          this.combatActor(attacker),this.combatActor(unit)
+        if(address==='405d69')return nativeAttackFollowupChance(
+          attacker.agility,unit.agility,
+          nativeHasEquipmentCategory(attacker.equipmentSlots,itemCategories,0x29)
         );
         if(address==='407a09'){
           return nativeHasEquipmentCategory(unit.equipmentSlots,itemCategories,args[2]&255)?1:0;

@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
 import {NativeGameRng} from '../../src/native/functions/rng';
 import {nativeAttackRange,nativeInAttackRange} from '../../src/native/functions/attackRange';
-import {nativeOrdinaryDamage,nativeOrdinaryAccuracy,nativeOrdinaryStrike,nativeCriticalChance,nativeDoubleAttackChance,nativeOrdinaryResult,nativeRepeatsAttack,nativeOrdinaryWriteback,nativeOrdinaryExchange,nativeOrdinaryAttackController} from '../../src/native/functions/combat';
+import {nativeOrdinaryDamage,nativeOrdinaryAccuracy,nativeOrdinaryStrike,nativeCriticalChance,nativeDoubleAttackChance,nativeAttackFollowupChance,nativeOrdinaryResult,nativeRepeatsAttack,nativeOrdinaryWriteback,nativeOrdinaryExchange,nativeOrdinaryAttackController} from '../../src/native/functions/combat';
 import itemCategories from '../../data/rules/item-categories.json';
 import classRanges from '../../data/rules/class-attack-ranges.json';
 import targetShapes from '../../data/rules/target-shapes.json';
@@ -22,6 +22,17 @@ describe('native random generator',()=>{
 });
 
 describe('native ordinary combat',()=>{
+  it('preserves the native follow-up probability boundaries',()=>{
+    expect(nativeAttackFollowupChance(9,10,false)).toBe(1);
+    expect(nativeAttackFollowupChance(10,10,false)).toBe(2);
+    expect(nativeAttackFollowupChance(15,10,false)).toBe(11);
+    expect(nativeAttackFollowupChance(20,10,false)).toBe(20);
+    expect(nativeAttackFollowupChance(25,10,false)).toBe(60);
+    expect(nativeAttackFollowupChance(29,10,false)).toBe(92);
+    expect(nativeAttackFollowupChance(30,10,false)).toBe(100);
+    expect(nativeAttackFollowupChance(1,999,true)).toBe(100);
+  });
+
   it('preserves the two-pass attack controller and break order',()=>{
     const events:string[]=[];
     let calls=0;
