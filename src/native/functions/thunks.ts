@@ -214,6 +214,21 @@ export const nativeThunk47439e=defineThunk(
 export const nativeThunk4743bf=defineThunk(
   '0x004743BF','FUN_004743bf','47463f',0x004b69b0
 );
+export const nativeThunk474380=defineThunk(
+  '0x00474380','FUN_00474380','4743ce',0x004b69b8
+);
+
+/** Original 0x474619 music stop thunk with a forwarded record pointer. */
+export const nativeThunk474619=defineNativeFunction(
+  {address:'0x00474619',name:'FUN_00474619',evidence:evidence('0x00474619')},
+  (record:number,host:NativeThunkHost):number=>host.call('4744d4',record)
+);
+
+/** Original 0x47462C music path thunk with a forwarded record pointer. */
+export const nativeThunk47462c=defineNativeFunction(
+  {address:'0x0047462C',name:'FUN_0047462c',evidence:evidence('0x0047462c')},
+  (record:number,host:NativeThunkHost):number=>host.call('474531',record)
+);
 
 /** Original 0x41E1F3 two-call sound/resource initializer. */
 export const nativeThunk41e1f3=defineNativeFunction(

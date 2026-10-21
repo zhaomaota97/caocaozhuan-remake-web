@@ -11,7 +11,8 @@ import {
   nativeThunk435173,nativeThunk449a9f,nativeThunk449c9f,
   nativeThunk44f9ef,nativeThunk45e66a,nativeThunk45e68b,
   nativeThunk45f85f,nativeThunk45f89e,nativeThunk47435f,
-  nativeThunk47439e,nativeThunk4743bf,
+  nativeThunk47439e,nativeThunk4743bf,nativeThunk474380,
+  nativeThunk474619,nativeThunk47462c,
   type NativeThunkHost,
   nativeThunk41c4da,nativeThunk41e1f3,nativeThunk41feba,
   nativeThunk426ba3,nativeThunk42b302,nativeThunk42b31b,
@@ -115,11 +116,15 @@ describe('native thunk functions',()=>{
       [nativeThunk45e66a,'45f6b0'], [nativeThunk45e68b,'45f720'],
       [nativeThunk45f85f,'461c20'], [nativeThunk45f89e,'461c40'],
       [nativeThunk47435f,'474a70'], [nativeThunk47439e,'474ac0'],
-      [nativeThunk4743bf,'47463f']
+      [nativeThunk4743bf,'47463f'], [nativeThunk474380,'4743ce']
     ];
     for(const [thunk] of thunks)thunk(host);
     expect(calls.map(call=>call.split(':')[0])).toEqual(
       thunks.map(([,target])=>target)
     );
+    calls.length=0;
+    nativeThunk474619(1234,host);
+    nativeThunk47462c(5678,host);
+    expect(calls).toEqual(['4744d4:1234','474531:5678']);
   });
 });

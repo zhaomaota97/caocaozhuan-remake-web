@@ -9,6 +9,49 @@ export interface NativeSoundHost {
   wait(ticks:number):void;
 }
 
+export interface NativeSoundRecord {
+  bytes:Uint8Array;
+}
+
+function writeSoundU8(record:NativeSoundRecord,offset:number,value:number){
+  if(offset>=record.bytes.length)throw new RangeError('Native sound record is truncated');
+  record.bytes[offset]=value&255;
+}
+
+function writeSoundU32(record:NativeSoundRecord,offset:number,value:number){
+  if(offset+4>record.bytes.length)throw new RangeError('Native sound record is truncated');
+  for(let index=0;index<4;index++)record.bytes[offset+index]=value>>>(index*8);
+}
+
+function writeSoundU16(record:NativeSoundRecord,offset:number,value:number){
+  writeSoundU8(record,offset,value);
+  writeSoundU8(record,offset+1,value>>>8);
+}
+
+/** Original 0x474A70 active sound-record initializer. */
+export const nativeInitializeActiveSoundRecord=defineNativeFunction(
+  {address:'0x00474A70',name:'FUN_00474a70',evidence:'docs/native-main/pseudocode/00474a70.c'},
+  (record:NativeSoundRecord):NativeSoundRecord=>{
+    writeSoundU32(record,0,1);
+    writeSoundU32(record,4,0xffffffff);
+    writeSoundU8(record,8,0x44);
+    writeSoundU32(record,0x0c,0);
+    writeSoundU32(record,0x10,0);
+    writeSoundU16(record,0x20,0xffff);
+    return record;
+  }
+);
+
+/** Original 0x474AC0 idle sound-record initializer. */
+export const nativeInitializeIdleSoundRecord=defineNativeFunction(
+  {address:'0x00474AC0',name:'FUN_00474ac0',evidence:'docs/native-main/pseudocode/00474ac0.c'},
+  (record:NativeSoundRecord):NativeSoundRecord=>{
+    writeSoundU32(record,0,0xffffffff);
+    writeSoundU32(record,4,0);
+    return record;
+  }
+);
+
 export class NativeSoundState {
   currentId=NATIVE_SOUND_NONE;
   private countFlag=0;
@@ -42,6 +85,34 @@ export class NativeSoundState {
     this.countFlag=0;
   }
 }
+
+/** Original 0x47467A force/retry flag adapter. */
+export const nativePlaySoundWrapper=defineNativeFunction(
+  {address:'0x0047467A',name:'FUN_0047467a',evidence:'docs/native-main/pseudocode/0047467a.c'},
+  (state:NativeSoundState,id:number,force:number):boolean=>
+    state.play(id,force!==0?0xffff:1)
+);
+
+/** Original 0x474777 sound dispatch over the single-channel state machine. */
+export const nativeDispatchSound=defineNativeFunction(
+  {address:'0x00474777',name:'FUN_00474777',evidence:'docs/native-main/pseudocode/00474777.c'},
+  (state:NativeSoundState,id:number,mode:number,retry:number):boolean=>{
+    void retry;
+    return state.play(id,mode);
+  }
+);
+
+/** Original 0x474652 sound stop wrapper. */
+export const nativeStopSound=defineNativeFunction(
+  {address:'0x00474652',name:'FUN_00474652',evidence:'docs/native-main/pseudocode/00474652.c'},
+  (state:NativeSoundState):void=>state.stop()
+);
+
+/** Original 0x47463F stop thunk. */
+export const nativeStopSoundThunk=defineNativeFunction(
+  {address:'0x0047463F',name:'FUN_0047463f',evidence:'docs/native-main/pseudocode/0047463f.c'},
+  (state:NativeSoundState):void=>nativeStopSound(state)
+);
 
 /** Original 0x474A07 script sound dispatch. */
 export const nativeScriptSoundCommand=defineNativeFunction(

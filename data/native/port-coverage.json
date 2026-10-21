@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2743,
-  "portedCount": 691,
+  "portedCount": 700,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -3343,6 +3343,11 @@
       "name": "FUN_0047435f"
     },
     {
+      "address": "0x00474380",
+      "file": "src/native/functions/thunks.ts",
+      "name": "FUN_00474380"
+    },
+    {
       "address": "0x0047439e",
       "file": "src/native/functions/thunks.ts",
       "name": "FUN_0047439e"
@@ -3353,9 +3358,49 @@
       "name": "FUN_004743bf"
     },
     {
+      "address": "0x00474619",
+      "file": "src/native/functions/thunks.ts",
+      "name": "FUN_00474619"
+    },
+    {
+      "address": "0x0047462c",
+      "file": "src/native/functions/thunks.ts",
+      "name": "FUN_0047462c"
+    },
+    {
+      "address": "0x0047463f",
+      "file": "src/native/functions/sound.ts",
+      "name": "FUN_0047463f"
+    },
+    {
+      "address": "0x00474652",
+      "file": "src/native/functions/sound.ts",
+      "name": "FUN_00474652"
+    },
+    {
+      "address": "0x0047467a",
+      "file": "src/native/functions/sound.ts",
+      "name": "FUN_0047467a"
+    },
+    {
+      "address": "0x00474777",
+      "file": "src/native/functions/sound.ts",
+      "name": "FUN_00474777"
+    },
+    {
       "address": "0x00474a07",
       "file": "src/native/functions/sound.ts",
       "name": "FUN_00474a07"
+    },
+    {
+      "address": "0x00474a70",
+      "file": "src/native/functions/sound.ts",
+      "name": "FUN_00474a70"
+    },
+    {
+      "address": "0x00474ac0",
+      "file": "src/native/functions/sound.ts",
+      "name": "FUN_00474ac0"
     },
     {
       "address": "0x004758a0",
