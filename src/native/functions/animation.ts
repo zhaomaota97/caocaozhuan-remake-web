@@ -23,6 +23,25 @@ export const nativeUnitSpecialIndex=defineNativeFunction(
   }
 );
 
+export interface NativeAttackBankSelection {
+  resourceIndex:number;
+  bank:number;
+  mirrored:boolean;
+}
+
+/** Original 0x403B8F UNIT_ATK bank selection before 0x4044E9 presentation. */
+export const nativeAttackBankSelection=defineNativeFunction(
+  {
+    address:'0x00403B8F',name:'FUN_00403b8f',status:'partial',
+    evidence:'docs/native-main/pseudocode/00403b8f.c; native-attack-bank-validation.json'
+  },
+  (classId:number,slot5:number,direction:number):NativeAttackBankSelection=>({
+    resourceIndex:nativeUnitSpecialIndex(classId,slot5),
+    bank:[1,2,0,2][direction&3]??0,
+    mirrored:(direction&3)===1
+  })
+);
+
 export interface NativeActorAnimationRecord {
   bytes:Uint8Array;
 }

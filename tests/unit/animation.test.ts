@@ -2,7 +2,8 @@ import {describe,expect,it} from 'vitest';
 import {
   NATIVE_ATTACK_POSE_FRAMES,NATIVE_IDLE_WAIT_MS,NATIVE_IDLE_WAIT_TICKS,
   nativeActorIdleFrame,nativeActorInjured,nativeActorRenderOverlay,
-  nativeAttackSoundEvent,nativeDamageDisplayFrames,nativeUnitSpecialIndex
+  nativeAttackBankSelection,nativeAttackSoundEvent,nativeDamageDisplayFrames,
+  nativeUnitSpecialIndex
 } from '../../src/native/functions/animation';
 
 describe('native actor animation selectors',()=>{
@@ -47,6 +48,21 @@ describe('native actor animation selectors',()=>{
     expect(nativeUnitSpecialIndex(0,1)).toBe(16);
     expect(nativeUnitSpecialIndex(0,3)).toBe(17);
     expect(nativeUnitSpecialIndex(46,0)).toBe(107);
+  });
+
+  it('preserves 0x403B8F attack bank and east mirroring',()=>{
+    expect(nativeAttackBankSelection(0,0,0)).toEqual({
+      resourceIndex:15,bank:1,mirrored:false
+    });
+    expect(nativeAttackBankSelection(0,0,1)).toEqual({
+      resourceIndex:15,bank:2,mirrored:true
+    });
+    expect(nativeAttackBankSelection(0,0,2)).toEqual({
+      resourceIndex:15,bank:0,mirrored:false
+    });
+    expect(nativeAttackBankSelection(0,0,3)).toEqual({
+      resourceIndex:15,bank:2,mirrored:false
+    });
   });
 
   it('selects 0x4044E9 attack sounds by native phase',()=>{

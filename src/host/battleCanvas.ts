@@ -4,7 +4,8 @@ import {
 } from '../native/functions/movement';
 import {
   NATIVE_ANIMATION_CONFIG_BASE,NATIVE_ATTACK_POSE_FRAMES,NATIVE_IDLE_WAIT_MS,
-  nativeActorIdleFrame,nativeActorRenderOverlay,nativeAttackSoundEvent,
+  nativeActorIdleFrame,nativeActorRenderOverlay,nativeAttackBankSelection,
+  nativeAttackSoundEvent,
   nativeDamageDisplayFrames,
   nativeUnitSpecialIndex
 } from '../native/functions/animation';
@@ -22,6 +23,7 @@ import {
 import {selectPortraitPalette} from './portraitPalette';
 
 const TILE=48;
+const ATTACK_TILE=64;
 const TOP=52;
 const VIEW_W=960;
 const VIEW_H=640;
@@ -67,6 +69,7 @@ export class BattleCanvas {
   private readonly context:CanvasRenderingContext2D;
   private map?:HTMLImageElement;
   private readonly unitImages=new Map<number,HTMLImageElement>();
+  private readonly attackImages=new Map<number,HTMLImageElement>();
   private readonly actedUnitImages=new Map<number,HTMLImageElement>();
   private readonly statusIconImages=new Map<number,HTMLImageElement>();
   private readonly rawMovementImages=new Map<number,Uint8Array>();
@@ -243,6 +246,16 @@ export class BattleCanvas {
       );
       this.unitImages.set(unit.art,movement);
     }
+    const attackBank=nativeAttackBankSelection(
+      unit.classId,this.unitRecord(unit).bytes[5]??0,direction
+    );
+    let attack=this.attackImages.get(attackBank.resourceIndex);
+    if(!attack){
+      attack=await loadImage(
+        `/assets/animations/atk/atk-${String(attackBank.resourceIndex).padStart(3,'0')}.png`
+      );
+      this.attackImages.set(attackBank.resourceIndex,attack);
+    }
     let special:HTMLImageElement|undefined;
     if(defender){
       const specialIndex=nativeUnitSpecialIndex(
@@ -276,6 +289,14 @@ export class BattleCanvas {
         if(defender&&step>=13)this.hiddenUnits.add(defender);
         if(step>=25)this.hiddenUnits.delete(unit);
         this.draw();
+        const attackFrame=step>=25?3:step>=13?2:step>=8?1:0;
+        this.drawFrame(
+          attack,attackBank.bank*ATTACK_TILE,attackFrame*ATTACK_TILE,
+          ATTACK_TILE,ATTACK_TILE,
+          unit.x*TILE-this.cameraX-8,
+          TOP+unit.y*TILE-this.cameraY-8,
+          ATTACK_TILE,ATTACK_TILE,attackBank.mirrored
+        );
         if(step<25)this.drawFrame(
           movement,attackFrame*TILE,0,TILE,TILE,
           unit.x*TILE-this.cameraX,
