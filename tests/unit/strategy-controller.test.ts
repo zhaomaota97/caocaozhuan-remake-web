@@ -1,0 +1,169 @@
+import {describe,expect,it,vi} from 'vitest';
+import {
+  NATIVE_BATTLE_RECORD_BASE,NATIVE_BATTLE_RECORD_STRIDE,
+  NATIVE_CHARACTER_RECORD_BASE,NATIVE_CHARACTER_RECORD_STRIDE,
+  NATIVE_EFFECT_CONTROLLER_STATE_SIZE,
+  nativeDispatchEffectController,nativeFilterEffectTargets,
+  nativeInitializeEffectController,type NativeEffectControllerDependencies
+} from '../../src/native/functions/strategyController';
+
+function dword(bytes:Uint8Array,offset:number):number{
+  return (
+    bytes[offset]|(bytes[offset+1]<<8)|(bytes[offset+2]<<16)|(bytes[offset+3]<<24)
+  )>>>0;
+}
+
+function setDword(bytes:Uint8Array,offset:number,value:number):void{
+  for(let index=0;index<4;index++)bytes[offset+index]=value>>>(index*8);
+}
+
+function fixture(effectId=0,targetSlot=1,classByte5=0,relation=0){
+  const battleRecords=Array.from({length:4},()=>({bytes:new Uint8Array(0x24)}));
+  battleRecords[targetSlot].bytes[0]=7;
+  battleRecords[targetSlot].bytes[5]=classByte5;
+  battleRecords[targetSlot].bytes[0x0e]=relation;
+  const effectDefinitions=Array.from({length:68},()=>({bytes:new Uint8Array(0x46)}));
+  effectDefinitions[effectId].bytes[0x0c]=0x34;
+  effectDefinitions[effectId].bytes[0x0d]=0x56;
+  return {
+    state:new Uint8Array(NATIVE_EFFECT_CONTROLLER_STATE_SIZE).fill(0xaa),
+    effectId,targetSlot,battleRecords,effectDefinitions,
+    sceneState:{bytes:new Uint8Array(0x20)}
+  };
+}
+
+function dependencies():NativeEffectControllerDependencies{
+  return {
+    controller2313e:vi.fn(),controller2335b:vi.fn(),controller23549:vi.fn(),
+    controller2378d:vi.fn(),controller23960:vi.fn(),controller23b2f:vi.fn(),
+    controller23cc0:vi.fn(),controller23d6c:vi.fn(),controller23edc:vi.fn(),
+    controller2423a:vi.fn(),controller24513:vi.fn(),controller24810:vi.fn(),
+    controller24e9e:vi.fn(),selectEffectClip:vi.fn(()=>0),
+    commitEffectClipRequest:vi.fn(),applyEffectResourceWriteback:vi.fn()
+  };
+}
+
+describe('native strategy controller ports',()=>{
+  it('initializes every 0x4251E1 state field and pointer slot',()=>{
+    const input=fixture(0x16,1,0,0x33);
+    nativeInitializeEffectController(input);
+    const state=input.state;
+    expect(state[0]).toBe(0x16);
+    expect(state[1]).toBe(1);
+    expect(state[0x0c]).toBe(0xff);
+    expect(dword(state,0x04))
+      .toBe(NATIVE_CHARACTER_RECORD_BASE+7*NATIVE_CHARACTER_RECORD_STRIDE);
+    expect(dword(state,0x08))
+      .toBe(NATIVE_BATTLE_RECORD_BASE+NATIVE_BATTLE_RECORD_STRIDE);
+    expect(dword(state,0x4a8)).toBe(1);
+    expect(dword(state,0x4ac)).toBe(0);
+    expect([state[0x2c9],state[0x2ca]]).toEqual([0x34,0x56]);
+    expect([dword(state,0x2d0),dword(state,0x2d4)]).toEqual([0,0]);
+    expect([...state.slice(0x0d,0x0d+0x74)]).toEqual(Array(0x74).fill(0xff));
+    expect([...state.slice(0x84,0x84+0x74)]).toEqual(Array(0x74).fill(0));
+    expect([...state.slice(0x255,0x255+0x74)]).toEqual(Array(0x74).fill(0));
+    expect([...state.slice(0x2d8,0x2d8+0x74)]).toEqual(Array(0x74).fill(0));
+    expect(dword(input.sceneState.bytes,4)).toBe(7);
+  });
+
+  it('preserves all three 0x4251E1 usability branches',()=>{
+    for(const [classByte5,relation,expected] of [
+      [0,0,1],[1,7,1],[1,6,0]
+    ] as const){
+      const input=fixture(1,1,classByte5,relation);
+      nativeInitializeEffectController(input);
+      expect(dword(input.state,0x4a8)).toBe(expected);
+    }
+  });
+
+  it('calls the 0x43652E boundary and compacts 0x425349 targets in order',()=>{
+    const input=fixture(15,1);
+    input.state[0x0c]=2;
+    input.state[0x0e]=0xab;
+    input.state[0x2ca]=0x77;
+    const generateTargets=vi.fn(()=>[0,1,3,4,2]);
+    nativeFilterEffectTargets({
+      state:input.state,effectId:15,filterMode:0,generateTargets
+    });
+    expect(generateTargets).toHaveBeenCalledWith({
+      state:input.state,currentTarget:2,effectShape:0x77,relationTable:0xab,filterMode:0
+    });
+    expect([...input.state.slice(0x0d,0x14)]).toEqual([3,4,0xff,0xff,0xff,0xff,0xff]);
+  });
+
+  it('does not dispatch unavailable effects and leaves UI clip state clear',()=>{
+    const input=fixture(0,1),deps=dependencies();
+    const result=nativeDispatchEffectController({
+      ...input,battleModeValue:2,actorHp:10,hasEffectSource:false,dependencies:deps
+    });
+    expect(result).toBe(0);
+    expect(deps.controller2313e).not.toHaveBeenCalled();
+    expect(deps.selectEffectClip).not.toHaveBeenCalled();
+    expect(deps.applyEffectResourceWriteback).not.toHaveBeenCalled();
+  });
+
+  it('writes the clip return and commits before the 0x422F0D boundary',()=>{
+    const input=fixture(3,1),deps=dependencies();
+    const order:string[]=[];
+    deps.selectEffectClip=vi.fn(()=>{order.push('clip');return 0x1234;});
+    deps.controller2313e=vi.fn(state=>{order.push('controller');setDword(state,0x4ac,9);});
+    deps.commitEffectClipRequest=vi.fn(()=>{order.push('commit');});
+    deps.applyEffectResourceWriteback=vi.fn(()=>{order.push('writeback');});
+    const result=nativeDispatchEffectController({
+      ...input,battleModeValue:0,actorHp:10,hasEffectSource:true,dependencies:deps
+    });
+    expect(result).toBe(9);
+    expect(dword(input.state,0x4b0)).toBe(0x1234);
+    expect(input.state[0x254]).toBe(0x40);
+    expect(order).toEqual(['clip','controller','commit','writeback']);
+  });
+
+  it('routes every captured effect through the 0x425627 native switch',()=>{
+    const routes:Record<number,[string,number,number]>={
+      0:['2313e',0,0x40],1:['2313e',0,0x40],2:['2313e',0,0x40],
+      3:['2313e',0,0x40],4:['2313e',0,0x40],5:['2313e',0,0x40],
+      6:['2313e',0,0x40],7:['2313e',0,0x40],8:['2313e',0,0x40],
+      9:['2313e',0,0x40],10:['2313e',0,0x40],11:['2313e',0,0x40],
+      12:['2313e',0,0x40],13:['2313e',0,0x40],14:['2423a',0,0x40],
+      15:['2313e',0,0x40],16:['2313e',0,0x40],17:['2313e',0,0x40],
+      18:['2313e',0,0x40],19:['2313e',0,0x40],20:['2313e',0,0x40],
+      21:['2313e',0,0x40],22:['2313e',0,0x50],23:['2335b',0,0x62],
+      24:['2335b',0,0x62],25:['2335b',0,0x64],26:['2335b',0,0x64],
+      27:['2335b',0,0x60],28:['2335b',0,0x60],29:['2335b',0,0x61],
+      30:['2335b',0,0x61],31:['23549',0,0x71],32:['23549',0,0x71],
+      33:['23549',0,0x70],34:['23549',0,0x70],35:['23549',0,0x72],
+      36:['23549',0,0x72],37:['23549',0,0x74],38:['23edc',0,0xff],
+      39:['2378d',0,0x80],40:['2378d',0,0x80],41:['2378d',0,0x80],
+      42:['2378d',0,0x80],43:['2378d',0,0x80],44:['2378d',0,0x90],
+      45:['2378d',0,0x90],46:['23549',1,0xbf],47:['23549',1,0xbf],
+      48:['2335b',1,0xa8],49:['2335b',1,0xa2],50:['2335b',1,0xa2],
+      51:['2335b',1,0xa4],52:['2335b',1,0xa4],53:['2335b',1,0xa0],
+      54:['2335b',1,0xa0],55:['2335b',1,0xa1],56:['2335b',1,0xa1],
+      57:['23960',0,0xb8],58:['23b2f',0,0xc0],59:['23b2f',0,0xc0],
+      60:['23b2f',0,0xc0],61:['23cc0',0,0xa0],62:['23d6c',0,0x90],
+      63:['23cc0',0,0xaf],64:['24e9e',0,0x40],65:['2313e',0,0x40],
+      66:['24810',0,0xff],67:['24513',0,0xbf]
+    };
+    for(let effectId=0;effectId<68;effectId++){
+      const input=fixture(effectId),deps=dependencies();
+      const calls:string[]=[];
+      for(const name of [
+        'controller2313e','controller2335b','controller23549','controller2378d',
+        'controller23960','controller23b2f','controller23cc0','controller23d6c',
+        'controller23edc','controller2423a','controller24513','controller24810',
+        'controller24e9e'
+      ] as const){
+        deps[name]=vi.fn((_state:Uint8Array,...args:number[])=>{
+          calls.push(`${name.slice('controller'.length)}:${args[0]??0}`);
+        });
+      }
+      nativeDispatchEffectController({
+        ...input,battleModeValue:effectId===0x42?1:0,actorHp:10,
+        hasEffectSource:true,dependencies:deps
+      });
+      const [address,argument,mask]=routes[effectId];
+      expect([calls[0],input.state[0x254]],`effect ${effectId}`)
+        .toEqual([`${address}:${argument}`,mask]);
+    }
+  });
+});

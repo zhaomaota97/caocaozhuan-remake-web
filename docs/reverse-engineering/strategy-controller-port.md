@@ -1,0 +1,33 @@
+# Native strategy controller port
+
+## Ported control flow
+
+- `0x4251E1` is a complete initializer port. It preserves the native state
+  offsets, pointer addresses, availability dword, effect definition bytes,
+  four `0x74`-byte fills and scene actor-id write.
+- `0x425349` preserves the native current-target copy, candidate iteration,
+  `0x42097A` terrain filtering, in-place compaction and `0xFF` sentinels.
+- `0x425627` preserves the native initialization and availability calls, the
+  dispatch-code table, every switch mask and the order of controller, clip
+  commit and result-writeback calls.
+
+Machine-code inspection of `0x4256BB..0x4256C9` confirms that the value
+returned by `0x4217FF` is stored at state `+0x4B0`; this is not a decompiler
+artifact.
+
+## Explicit remaining boundaries
+
+- `0x425349` still receives its candidate list from the browser adapter that
+  represents `0x43652E`. The list producer remains independently tested and is
+  not replaced by scene-level targeting.
+- `0x425627` still requires explicit implementations for the thirteen effect
+  entry controllers: `0x42313E`, `0x42335B`, `0x423549`, `0x42378D`,
+  `0x423960`, `0x423B2F`, `0x423CC0`, `0x423D6C`, `0x423EDC`, `0x42423A`,
+  `0x424513`, `0x424810` and `0x424E9E`.
+- The UI clip request selector `0x4217FF`, request commit `0x40269B` and
+  resource writeback call `0x422F0D` are explicit adapters. The existing
+  native resource matrix covers part of `0x422F0D`, but it does not make the
+  full controller chain complete.
+
+The strategy button remains disabled until these boundaries have native
+implementations and the full controller chain passes a browser fixture.

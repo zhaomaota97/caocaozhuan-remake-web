@@ -26,6 +26,7 @@ import './functions/recordLeaves';
 import './functions/rewards';
 import './functions/rng';
 import './functions/sound';
+import './functions/strategyController';
 import './functions/terrain';
 import './functions/thunks';
 import './functions/unitInfo';

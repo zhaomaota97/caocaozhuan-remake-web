@@ -1,0 +1,294 @@
+import {defineNativeFunction} from '../registry';
+import effectRuntime from '../../../data/mappings/effects-runtime.json';
+import {
+  nativeEffectShape,nativeRecordByte0c,nativeRecordByte0e
+} from './accessors';
+import {nativeActorClassByte5Empty} from './ai';
+import {nativeEffectAvailable,nativeEffectTargetTerrainEligible} from './effects';
+import {nativeReadFirstDwordActor} from './miscNativeFunctions';
+import {nativeFillMemory,type NativeLeafRecord} from './recordLeaves';
+import {nativeSceneSetDword04} from './recordFields';
+
+export const NATIVE_EFFECT_CONTROLLER_STATE_SIZE=0x4b4;
+export const NATIVE_EFFECT_TARGET_CAPACITY=0x74;
+export const NATIVE_BATTLE_RECORD_BASE=0x004b2c50;
+export const NATIVE_BATTLE_RECORD_STRIDE=0x24;
+export const NATIVE_CHARACTER_RECORD_BASE=0x004a1b68;
+export const NATIVE_CHARACTER_RECORD_STRIDE=0x48;
+
+function readByte(record:NativeLeafRecord,offset:number):number{
+  const value=record.bytes[offset];
+  if(value===undefined)throw new RangeError(`Native record byte +0x${offset.toString(16)} is missing`);
+  return value;
+}
+
+function assertState(state:Uint8Array):void{
+  if(state.length<NATIVE_EFFECT_CONTROLLER_STATE_SIZE){
+    throw new RangeError('Native effect-controller state is truncated');
+  }
+}
+
+function readU32(state:Uint8Array,offset:number):number{
+  if(offset<0||offset+4>state.length){
+    throw new RangeError(`Native effect-controller dword +0x${offset.toString(16)} is missing`);
+  }
+  return (
+    state[offset]|(state[offset+1]<<8)|(state[offset+2]<<16)|(state[offset+3]<<24)
+  )>>>0;
+}
+
+function writeU32(state:Uint8Array,offset:number,value:number):void{
+  if(offset<0||offset+4>state.length){
+    throw new RangeError(`Native effect-controller dword +0x${offset.toString(16)} is missing`);
+  }
+  for(let index=0;index<4;index++)state[offset+index]=value>>>(index*8);
+}
+
+function writeU8(state:Uint8Array,offset:number,value:number):void{
+  if(offset<0||offset>=state.length){
+    throw new RangeError(`Native effect-controller byte +0x${offset.toString(16)} is missing`);
+  }
+  state[offset]=value&255;
+}
+
+export interface NativeEffectControllerInitialization {
+  state:Uint8Array;
+  effectId:number;
+  targetSlot:number;
+  battleRecords:readonly NativeLeafRecord[];
+  effectDefinitions:readonly NativeLeafRecord[];
+  sceneState:NativeLeafRecord;
+}
+
+/**
+ * Original 0x4251E1 effect-controller initializer. The three native pointer
+ * slots retain their executable addresses while record objects are supplied
+ * as the browser memory adapter.
+ */
+export const nativeInitializeEffectController=defineNativeFunction(
+  {
+    address:'0x004251E1',
+    name:'FUN_004251e1',
+    evidence:'docs/native-main/pseudocode/004251e1.c'
+  },
+  (input:NativeEffectControllerInitialization):void=>{
+    const state=input.state,effectId=input.effectId&255,targetSlot=input.targetSlot&255;
+    assertState(state);
+    const battleRecord=input.battleRecords[targetSlot];
+    const effectDefinition=input.effectDefinitions[effectId];
+    if(!battleRecord)throw new RangeError(`Missing native battle record ${targetSlot}`);
+    if(!effectDefinition)throw new RangeError(`Missing native effect definition ${effectId}`);
+
+    const actorIndex=nativeReadFirstDwordActor(battleRecord);
+    const classByte5Empty=nativeActorClassByte5Empty(readByte(battleRecord,5));
+    let usable=1;
+    if(!classByte5Empty&&nativeRecordByte0e(battleRecord)!==7)usable=0;
+
+    writeU32(state,0x4ac,0);
+    writeU8(state,0,effectId);
+    writeU8(state,1,targetSlot);
+    writeU8(state,0x0c,0xff);
+    writeU32(
+      state,0x08,
+      NATIVE_BATTLE_RECORD_BASE+targetSlot*NATIVE_BATTLE_RECORD_STRIDE
+    );
+    writeU32(
+      state,0x04,
+      NATIVE_CHARACTER_RECORD_BASE+actorIndex*NATIVE_CHARACTER_RECORD_STRIDE
+    );
+    writeU32(state,0x4a8,usable);
+    writeU8(state,0x2c9,nativeRecordByte0c(effectDefinition));
+    writeU8(state,0x2ca,nativeEffectShape(effectDefinition));
+    writeU32(state,0x2d0,0);
+    writeU32(state,0x2d4,0);
+    nativeFillMemory(state.subarray(0x2d8,0x2d8+NATIVE_EFFECT_TARGET_CAPACITY),
+      NATIVE_EFFECT_TARGET_CAPACITY,0);
+    nativeFillMemory(state.subarray(0x0d,0x0d+NATIVE_EFFECT_TARGET_CAPACITY),
+      NATIVE_EFFECT_TARGET_CAPACITY,0xff);
+    nativeFillMemory(state.subarray(0x84,0x84+NATIVE_EFFECT_TARGET_CAPACITY),
+      NATIVE_EFFECT_TARGET_CAPACITY,0);
+    nativeFillMemory(state.subarray(0x255,0x255+NATIVE_EFFECT_TARGET_CAPACITY),
+      NATIVE_EFFECT_TARGET_CAPACITY,0);
+    nativeSceneSetDword04(input.sceneState,actorIndex);
+  }
+);
+
+export interface NativeGeneratedEffectTargets {
+  state:Uint8Array;
+  currentTarget:number;
+  effectShape:number;
+  relationTable:number;
+  filterMode:number;
+}
+
+export interface NativeEffectTargetFilterInput {
+  state:Uint8Array;
+  effectId:number;
+  filterMode:number;
+  generateTargets:(context:NativeGeneratedEffectTargets)=>readonly number[];
+}
+
+/**
+ * Original 0x425349 target-list filter. 0x43652E is retained as the explicit
+ * candidate-list generator boundary; filtering, compaction and sentinels are
+ * the original native control flow.
+ */
+export const nativeFilterEffectTargets=defineNativeFunction(
+  {
+    address:'0x00425349',
+    name:'FUN_00425349',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/00425349.c'
+  },
+  (input:NativeEffectTargetFilterInput):void=>{
+    const state=input.state;
+    assertState(state);
+    const currentTarget=state[0x0c];
+    if(currentTarget===undefined)throw new RangeError('Native current target is missing');
+    state[0x0d]=currentTarget;
+    const generated=input.generateTargets({
+      state,currentTarget,effectShape:state[0x2ca],relationTable:state[0x0e],
+      filterMode:input.filterMode&255
+    });
+    const maximum=NATIVE_EFFECT_TARGET_CAPACITY-1;
+    let sourceCount=0;
+    while(sourceCount<maximum&&sourceCount<generated.length
+      &&(generated[sourceCount]&255)!==0xff){
+      state[0x0d+sourceCount]=generated[sourceCount]&255;
+      sourceCount++;
+    }
+    const generatedEnd=sourceCount;
+    state[0x0d+generatedEnd]=0xff;
+    state.fill(0xff,0x0d+generatedEnd+1,0x0d+NATIVE_EFFECT_TARGET_CAPACITY);
+
+    let writeIndex=0;
+    for(let readIndex=0;readIndex<generatedEnd;readIndex++){
+      const target=state[0x0d+readIndex];
+      if(nativeEffectTargetTerrainEligible(input.effectId,target)){
+        state[0x0d+writeIndex]=target;
+        writeIndex++;
+      }
+    }
+    state.fill(0xff,0x0d+writeIndex,0x0d+generatedEnd);
+  }
+);
+
+export interface NativeEffectControllerDependencies {
+  controller2313e(state:Uint8Array):void;
+  controller2335b(state:Uint8Array,argument:number):void;
+  controller23549(state:Uint8Array,argument:number):void;
+  controller2378d(state:Uint8Array):void;
+  controller23960(state:Uint8Array):void;
+  controller23b2f(state:Uint8Array):void;
+  controller23cc0(state:Uint8Array):void;
+  controller23d6c(state:Uint8Array):void;
+  controller23edc(state:Uint8Array):void;
+  controller2423a(state:Uint8Array):void;
+  controller24513(state:Uint8Array):void;
+  controller24810(state:Uint8Array):void;
+  controller24e9e(state:Uint8Array):void;
+  selectEffectClip(effectId:number,dispatchCode:number):number;
+  commitEffectClipRequest(state:Uint8Array):void;
+  applyEffectResourceWriteback(state:Uint8Array):void;
+}
+
+export interface NativeEffectControllerDispatchInput extends NativeEffectControllerInitialization {
+  battleModeValue:number;
+  actorHp:number;
+  hasEffectSource:boolean;
+  dependencies:NativeEffectControllerDependencies;
+}
+
+const EFFECT_DISPATCH_CODES=new Map<number,number>(
+  effectRuntime.map(row=>[row.effectId,row.dispatchCode&255])
+);
+
+function nativeEffectDispatchCode(effectId:number):number{
+  const code=EFFECT_DISPATCH_CODES.get(effectId&255);
+  if(code===undefined)throw new RangeError(`Missing native effect dispatch code ${effectId&255}`);
+  return code;
+}
+
+/**
+ * Original 0x425627 effect-controller dispatch. The switch masks and controller
+ * call order are native; the 13 effect-entry controllers, clip selector,
+ * clip-request commit and resource writeback remain explicit dependencies.
+ */
+export const nativeDispatchEffectController=defineNativeFunction(
+  {
+    address:'0x00425627',
+    name:'FUN_00425627',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/00425627.c'
+  },
+  (input:NativeEffectControllerDispatchInput):number=>{
+    const state=input.state,deps=input.dependencies;
+    const effectId=input.effectId&255;
+    nativeInitializeEffectController(input);
+    const battleRecord=input.battleRecords[input.targetSlot&255];
+    if(!battleRecord)throw new RangeError(`Missing native battle record ${input.targetSlot&255}`);
+    const available=nativeEffectAvailable({
+      effectId,battleModeValue:input.battleModeValue,actorHp:input.actorHp,
+      hasEffectSource:input.hasEffectSource
+    });
+    if(!available)return readU32(state,0x4ac);
+
+    const dispatchCode=nativeEffectDispatchCode(effectId);
+    if(dispatchCode<100||dispatchCode===0xff)writeU32(state,0x4b0,0);
+    else writeU32(state,0x4b0,deps.selectEffectClip(effectId,dispatchCode));
+
+    const call=(address:'2313e'|'2335b'|'23549'|'2378d'|'23960'|'23b2f'
+      |'23cc0'|'23d6c'|'23edc'|'2423a'|'24513'|'24810'|'24e9e',
+    mask:number,argument?:number):void=>{
+      writeU8(state,0x254,mask);
+      if(address==='2313e')deps.controller2313e(state);
+      else if(address==='2335b')deps.controller2335b(state,argument??0);
+      else if(address==='23549')deps.controller23549(state,argument??0);
+      else if(address==='2378d')deps.controller2378d(state);
+      else if(address==='23960')deps.controller23960(state);
+      else if(address==='23b2f')deps.controller23b2f(state);
+      else if(address==='23cc0')deps.controller23cc0(state);
+      else if(address==='23d6c')deps.controller23d6c(state);
+      else if(address==='23edc')deps.controller23edc(state);
+      else if(address==='2423a')deps.controller2423a(state);
+      else if(address==='24513')deps.controller24513(state);
+      else if(address==='24810')deps.controller24810(state);
+      else deps.controller24e9e(state);
+    };
+
+    if((effectId<=0x0d)||(effectId>=0x0f&&effectId<=0x15)||effectId===0x41){
+      call('2313e',0x40);
+    }else if(effectId===0x0e)call('2423a',0x40);
+    else if(effectId===0x16)call('2313e',0x50);
+    else if(effectId===0x17||effectId===0x18)call('2335b',0x62,0);
+    else if(effectId===0x19||effectId===0x1a)call('2335b',0x64,0);
+    else if(effectId===0x1b||effectId===0x1c)call('2335b',0x60,0);
+    else if(effectId===0x1d||effectId===0x1e)call('2335b',0x61,0);
+    else if(effectId===0x1f||effectId===0x20)call('23549',0x71,0);
+    else if(effectId===0x21||effectId===0x22)call('23549',0x70,0);
+    else if(effectId===0x23||effectId===0x24)call('23549',0x72,0);
+    else if(effectId===0x25)call('23549',0x74,0);
+    else if(effectId===0x26)call('23edc',0xff);
+    else if(effectId>=0x27&&effectId<=0x2b)call('2378d',0x80);
+    else if(effectId===0x2c||effectId===0x2d)call('2378d',0x90);
+    else if(effectId===0x2e||effectId===0x2f)call('23549',0xbf,1);
+    else if(effectId===0x30)call('2335b',0xa8,1);
+    else if(effectId===0x31||effectId===0x32)call('2335b',0xa2,1);
+    else if(effectId===0x33||effectId===0x34)call('2335b',0xa4,1);
+    else if(effectId===0x35||effectId===0x36)call('2335b',0xa0,1);
+    else if(effectId===0x37||effectId===0x38)call('2335b',0xa1,1);
+    else if(effectId===0x39)call('23960',0xb8);
+    else if(effectId>=0x3a&&effectId<=0x3c)call('23b2f',0xc0);
+    else if(effectId===0x3d)call('23cc0',0xa0);
+    else if(effectId===0x3e)call('23d6c',0x90);
+    else if(effectId===0x3f)call('23cc0',0xaf);
+    else if(effectId===0x40)call('24e9e',0x40);
+    else if(effectId===0x42)call('24810',0xff);
+    else if(effectId===0x43)call('24513',0xbf);
+    else writeU8(state,0x254,0);
+
+    if(readU32(state,0x4b0)!==0)deps.commitEffectClipRequest(state);
+    deps.applyEffectResourceWriteback(state);
+    return readU32(state,0x4ac);
+  }
+);
