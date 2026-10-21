@@ -20,6 +20,7 @@ import './functions/effects';
 import './functions/equipment';
 import './functions/facing';
 import './functions/frameResource';
+import './functions/font';
 import './functions/growth';
 import './functions/indexSort';
 import './functions/items';

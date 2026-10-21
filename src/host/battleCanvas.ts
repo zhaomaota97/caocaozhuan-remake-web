@@ -36,6 +36,9 @@ import {
   NATIVE_WEATHER_CONFIG_BASE,nativeWeatherDisplayIndex
 } from '../native/functions/weather';
 import {
+  NATIVE_DIGIT_HEIGHT,NATIVE_DIGIT_WIDTH,nativeDigitGlyph
+} from '../native/functions/font';
+import {
   NATIVE_PARTY_SETUP_OFFSETS,nativePartySetupCandidateX,
   nativePartySetupCandidateY,nativePartySetupConfirmationEnabled,
   nativePartySetupSelectedCandidate,type NativePartySetupState
@@ -365,6 +368,7 @@ export class BattleCanvas {
   private readonly partySetupSlotImages=new Map<number,HTMLCanvasElement>();
   private readonly partySetupMovementFrames=new Map<string,HTMLCanvasElement>();
   private readonly partySetupMovementLoading=new Set<number>();
+  private readonly nativeDigitImages=new Map<string,HTMLCanvasElement>();
 
   constructor(
     private readonly canvas:HTMLCanvasElement,
@@ -1490,13 +1494,9 @@ export class BattleCanvas {
     c.beginPath();
     c.rect(rect.x+3,rect.y+3,rect.width-6,rect.height-6);
     c.clip();
-    c.fillStyle=color;
-    c.font=font;
-    c.textBaseline='middle';
-    c.textAlign=align;
-    c.fillText(
+    this.drawNativeFontText(
       text,align==='center'?rect.x+rect.width/2:rect.x+8,
-      rect.y+rect.height/2
+      rect.y+rect.height/2,{font,color,align}
     );
     c.restore();
   }
@@ -1571,11 +1571,77 @@ export class BattleCanvas {
     c.beginPath();
     c.rect(x+2,y+2,width-4,height-4);
     c.clip();
-    c.fillStyle=enabled?'#000000':'#808080';
-    c.font='13px SimSun,serif';
-    c.textAlign='center';
+    this.drawNativeFontText(label,x+width/2+(icon?8:0),y+height/2,{
+      align:'center',color:enabled?'#000000':'#808080'
+    });
+    c.restore();
+  }
+
+  private nativeDigitImage(code:number,color:string):HTMLCanvasElement|undefined{
+    const key=`${code}:${color}`;
+    const cached=this.nativeDigitImages.get(key);
+    if(cached)return cached;
+    const mask=nativeDigitGlyph(code);
+    if(!mask)return undefined;
+    const canvas=document.createElement('canvas');
+    canvas.width=NATIVE_DIGIT_WIDTH;
+    canvas.height=NATIVE_DIGIT_HEIGHT;
+    const context=canvas.getContext('2d');
+    if(!context)return undefined;
+    context.fillStyle=color;
+    for(let y=0;y<NATIVE_DIGIT_HEIGHT;y++){
+      const row=mask[y]!;
+      for(let x=0;x<NATIVE_DIGIT_WIDTH;x++){
+        if((row&(1<<(7-x)))!==0)context.fillRect(x,y,1,1);
+      }
+    }
+    this.nativeDigitImages.set(key,canvas);
+    return canvas;
+  }
+
+  private drawNativeFontText(
+    text:string,x:number,y:number,
+    options:{
+      font?:string;
+      color?:string;
+      align?:'left'|'center'|'right';
+      maxWidth?:number;
+    }={}
+  ):void{
+    if(!text)return;
+    const c=this.context;
+    const font=options.font??'13px SimSun,serif';
+    const color=options.color??'#000000';
+    const align=options.align??'left';
+    c.save();
+    c.font=font;
+    c.textAlign='left';
     c.textBaseline='middle';
-    c.fillText(label,x+width/2+(icon?8:0),y+height/2);
+    c.fillStyle=color;
+    const widths=Array.from(text).map(character=>
+      /^[0-9]$/.test(character)
+        ?NATIVE_DIGIT_WIDTH
+        :c.measureText(character).width
+    );
+    const width=widths.reduce((total,value)=>total+value,0);
+    let cursor=align==='center'
+      ?x-width/2
+      :align==='right'?x-width:x;
+    if(options.maxWidth!==undefined){
+      c.beginPath();
+      c.rect(cursor,y-NATIVE_DIGIT_HEIGHT/2,options.maxWidth,NATIVE_DIGIT_HEIGHT);
+      c.clip();
+    }
+    Array.from(text).forEach((character,index)=>{
+      const code=character.charCodeAt(0);
+      const image=this.nativeDigitImage(code,color);
+      if(image){
+        c.drawImage(image,cursor,y-NATIVE_DIGIT_HEIGHT/2);
+      }else{
+        c.fillText(character,cursor,y);
+      }
+      cursor+=widths[index]!;
+    });
     c.restore();
   }
 
@@ -1772,7 +1838,9 @@ export class BattleCanvas {
     c.font='14px SimSun,serif';
     c.textAlign='center';
     c.textBaseline='middle';
-    c.fillText(view.name,186,11);
+    this.drawNativeFontText(view.name,186,11,{
+      align:'center',font:'14px SimSun,serif',maxWidth:360
+    });
     c.fillStyle='#000000';
     c.fillRect(4,23,364,1);
     client(6,6,76,107,'#000000');
@@ -1781,18 +1849,32 @@ export class BattleCanvas {
     c.textAlign='left';
     c.font='12px SimSun,serif';
     c.fillStyle='#000000';
-    c.fillText(view.name,borderX+92,borderY+25);
-    c.fillText(view.className,borderX+92,borderY+47);
-    c.fillText(`Lv ${view.level}`,borderX+92,borderY+69);
-    c.fillText(`Exp ${view.experience}`,borderX+92,borderY+91);
-    c.fillText(`HP ${view.hp} / ${view.maxHp}`,borderX+12,borderY+127);
-    c.fillText(`MP ${view.mp} / ${view.maxMp}`,borderX+12,borderY+151);
+    this.drawNativeFontText(view.name,borderX+92,borderY+25,{
+      maxWidth:110,font:'12px SimSun,serif'
+    });
+    this.drawNativeFontText(view.className,borderX+92,borderY+47,{
+      maxWidth:110,font:'12px SimSun,serif'
+    });
+    this.drawNativeFontText(`Lv ${view.level}`,borderX+92,borderY+69,{
+      maxWidth:110,font:'12px SimSun,serif'
+    });
+    this.drawNativeFontText(`Exp ${view.experience}`,borderX+92,borderY+91,{
+      maxWidth:110,font:'12px SimSun,serif'
+    });
+    this.drawNativeFontText(
+      `HP ${view.hp} / ${view.maxHp}`,borderX+12,borderY+127,
+      {maxWidth:140,font:'12px SimSun,serif'}
+    );
+    this.drawNativeFontText(
+      `MP ${view.mp} / ${view.maxMp}`,borderX+12,borderY+151,
+      {maxWidth:140,font:'12px SimSun,serif'}
+    );
     c.fillText(`坐标 ${view.x}, ${view.y}`,borderX+12,borderY+185);
     c.fillText(`单位 ID ${view.unitId}`,borderX+12,borderY+209);
     c.fillText(`阵营 ${view.affiliation}`,borderX+12,borderY+233);
-    c.fillText(
+    this.drawNativeFontText(
       view.equipment.map(item=>item.name).join(' / '),
-      borderX+12,borderY+263
+      borderX+12,borderY+263,{maxWidth:140,font:'12px SimSun,serif'}
     );
     const tabX=borderX+166;
     const tabY=borderY+6;
@@ -1976,7 +2058,9 @@ export class BattleCanvas {
         c.textAlign='left';
         c.fillText(label,barX+4,barY+barHeight/2);
         c.textAlign='right';
-        c.fillText(String(value),barX+barWidth-4,barY+barHeight/2);
+        this.drawNativeFontText(
+          String(value),barX+barWidth-4,barY+barHeight/2,{align:'right'}
+        );
       }
       return;
     }
@@ -1998,10 +2082,10 @@ export class BattleCanvas {
         const row=view.strategies[index];
         const rowY=listY+8+index*23;
         c.fillStyle=row.supported?'#000000':'#808080';
-        c.fillText(row.name,listX+5,rowY);
-        c.textAlign='right';
-        c.fillText(String(row.cost),listX+listWidth-5,rowY);
-        c.textAlign='left';
+        this.drawNativeFontText(row.name,listX+5,rowY,{maxWidth:listWidth-40});
+        this.drawNativeFontText(
+          String(row.cost),listX+listWidth-5,rowY,{align:'right'}
+        );
       }
       return;
     }
@@ -2014,16 +2098,18 @@ export class BattleCanvas {
       const controlHeight=rect[3]*2;
       const value=valueFor(control.id);
       if(value!==undefined){
-        c.fillStyle='#000000';
-        c.textAlign='left';
-        c.fillText(value,controlX,controlY+controlHeight/2,controlWidth);
+        this.drawNativeFontText(
+          value,controlX,controlY+controlHeight/2,
+          {maxWidth:controlWidth}
+        );
         continue;
       }
       const label=labelFor(control);
       if(label){
-        c.fillStyle='#000000';
-        c.textAlign='left';
-        c.fillText(label,controlX,controlY+controlHeight/2,controlWidth);
+        this.drawNativeFontText(
+          label,controlX,controlY+controlHeight/2,
+          {maxWidth:controlWidth}
+        );
       }else if(controlWidth<=4||controlHeight<=4){
         c.fillStyle='#808080';
         c.fillRect(controlX,controlY,controlWidth,Math.max(1,controlHeight));
@@ -2615,8 +2701,13 @@ export class BattleCanvas {
       );
       if(sprite)c.drawImage(sprite,x,y,48,48);
       c.fillStyle=selected?'#000080':'#000000';
-      c.fillText(String(row?.level??''),x+28,y+35,52);
-      c.fillText(row?.name??'',x+28,y+52,52);
+      this.drawNativeFontText(String(row?.level??''),x+28,y+35,{
+        align:'center',maxWidth:52,font:'12px SimSun,serif'
+      });
+      this.drawNativeFontText(row?.name??'',x+28,y+52,{
+        align:'center',maxWidth:52,font:'12px SimSun,serif',
+        color:selected?'#000080':'#000000'
+      });
       if(candidate===hovered){
         c.strokeStyle='#000080';
         c.strokeRect(x+0.5,y+0.5,0x36,0x46);
@@ -2655,9 +2746,9 @@ export class BattleCanvas {
 
     c.font='13px SimSun,serif';
     c.fillStyle='#000000';
-    c.fillText(
+    this.drawNativeFontText(
       `Count   ( ${selectedLength} / ${view.limit} )`,
-      borderX+139,borderY+402
+      borderX+139,borderY+402,{align:'center'}
     );
 
     const detailsIdentity=hovered<candidateCount?state.candidates[hovered]:undefined;
@@ -2667,12 +2758,16 @@ export class BattleCanvas {
     if(detailsPortrait)c.drawImage(detailsPortrait,borderX+554,borderY+23,80,100);
     c.textAlign='left';
     if(details){
-      c.fillText(details.name,borderX+640,borderY+33,108);
-      c.fillText(details.className,borderX+640,borderY+52,74);
+      this.drawNativeFontText(details.name,borderX+640,borderY+33,{
+        maxWidth:108
+      });
+      this.drawNativeFontText(details.className,borderX+640,borderY+52,{
+        maxWidth:74
+      });
       c.fillText('Lv',borderX+734,borderY+52);
-      c.textAlign='right';
-      c.fillText(String(details.level),borderX+776,borderY+52);
-      c.textAlign='left';
+      this.drawNativeFontText(String(details.level),borderX+776,borderY+52,{
+        align:'right'
+      });
       const attributes:[string,number,number][]=[
         ['\u6b66\u529b',details.attack,640],
         ['\u667a\u529b',details.spirit,640],
@@ -2683,9 +2778,10 @@ export class BattleCanvas {
       const positions=[71,92,113,71,92];
       attributes.forEach(([label,value,x],index)=>{
         c.fillText(label,borderX+x,borderY+positions[index]!+7);
-        c.textAlign='right';
-        c.fillText(String(value),borderX+776,borderY+positions[index]!+7);
-        c.textAlign='left';
+        this.drawNativeFontText(
+          String(value),borderX+776,borderY+positions[index]!+7,
+          {align:'right'}
+        );
       });
       const bars:[string,number,number,number][]=[
         ['HP',details.hp,details.maxHp||1,159],
@@ -2707,10 +2803,12 @@ export class BattleCanvas {
           Math.trunc(172*Math.max(0,Math.min(1,value/maximum))),11
         );
         c.fillStyle='#000000';
-        c.fillText(label,borderX+568,borderY+y+8);
-        c.textAlign='right';
-        c.fillText(String(value),borderX+780,borderY+y+7);
-        c.textAlign='left';
+        this.drawNativeFontText(
+          label,borderX+568,borderY+y+8,{maxWidth:90}
+        );
+        this.drawNativeFontText(
+          String(value),borderX+780,borderY+y+7,{align:'right'}
+        );
       }
     }
 
