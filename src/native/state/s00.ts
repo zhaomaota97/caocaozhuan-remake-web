@@ -79,10 +79,14 @@ export function loadS00State():S00State{
   for(const unit of s00Units.units){
     const address=S00_ACTOR_BASE+unit.nativeBattleSlot*NATIVE_ACTOR_SIZE;
     memory.writeHex(address,unit.recordHex);
+    // 0x442613/0x44D427 write the expanded battle-slot index for 0x406710.
+    memory.writeU8(address+4,unit.nativeBattleSlot);
     // The recovered battle-table record stores x/y at +4/+5. Runtime actor
     // accessors 0x43E515/0x44201B consume the same bytes at +6/+7.
     memory.writeU8(address+6,unit.coordinateBytes[0]);
     memory.writeU8(address+7,unit.coordinateBytes[1]);
+    memory.writeU32(address+0x10,unit.controlledNativeExpansion.hp);
+    memory.writeU32(address+0x14,unit.controlledNativeExpansion.mp);
     memory.writeU8(address+15,unit.controlledNativeExpansion.facing);
     memory.writeHex(
       NATIVE_CHARACTER_BASE+unit.unitId16*NATIVE_CHARACTER_SIZE,

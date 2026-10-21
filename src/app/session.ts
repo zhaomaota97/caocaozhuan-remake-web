@@ -22,12 +22,15 @@ import {
   type NativeEquipmentTables
 } from '../native/functions/equipment';
 import {nativeRuntimeModeIsThree} from '../native/functions/accessors';
-import {nativeActorRangeTargetSlots} from '../native/functions/effects';
+import {
+  nativeActorRangeTargetSlots,nativeEffectMagnitude,nativeEffectTargetEligible,
+  nativeStrategyResourceWriteback
+} from '../native/functions/effects';
 import {
   nativeArmorExperienceAward,nativeUnitExperienceAward,nativeWeaponExperienceAward
 } from '../native/functions/rewards';
 import {
-  nativeBattleAttributes,nativeEquipmentAttributeTotal
+  nativeBattleAttributes,nativeEquipmentAttributeSlotScore,nativeEquipmentAttributeTotal
 } from '../native/functions/attributes';
 import {
   nativeCharacterMaxHp,nativeCharacterMaxMp,nativeIncrementUnitLevels,nativeUnitGrowth,
@@ -88,8 +91,16 @@ import {
   NATIVE_EFFECT_RESOURCE_DEFINITIONS,writeNativeEffectTableToSave
 } from '../native/functions/effectDispatch';
 import {
-  nativeLearnedStrategies,type NativeLearnedStrategy
+  nativeEffectDefinition,nativeLearnedStrategies,type NativeLearnedStrategy
 } from '../native/functions/effectTable';
+import {
+  NATIVE_EFFECT_CONTROLLER_STATE_SIZE,nativeDispatchEffectController,
+  nativeExecuteMagnitudeTargetEffect
+} from '../native/functions/strategyController';
+import {nativeSelectStrategyTarget} from '../native/functions/strategySelection';
+import {
+  nativeExecuteEffectTargets,nativePrepareEffectPresentation
+} from '../native/functions/strategyPresentation';
 import {nativeEexConfigCompareHandler} from '../native/script/eexAdvancedHandlers';
 import {nativeEexCharacterStateCommand} from '../native/script/characterCommands';
 import {nativeClampAdd,nativeClampDifference} from '../native/script/scenarioConfigCommand';
@@ -132,8 +143,9 @@ export class S00Session {
   private readonly sound:NativeSoundState;
   readonly scriptFlags:number[]=[];
   readonly rng=new NativeGameRng(0);
-  actionMode?:'attack'|'item';
+  actionMode?:'attack'|'item'|'strategy';
   private pendingItemId?:number;
+  private pendingStrategyEffectId?:number;
   currentTurn=0;
   turnLimit=0;
   currentSide:'ally'|'enemy'|'player'='ally';
@@ -195,6 +207,11 @@ export class S00Session {
     if(this.actionMode==='item'&&this.selected&&unit&&unit.side===this.selected.side
       &&this.pendingItemId!==undefined){
       this.useManualItem(this.pendingItemId,unit.slot);
+      return;
+    }
+    if(this.actionMode==='strategy'&&this.selected&&unit&&this.areHostile(unit)
+      &&this.pendingStrategyEffectId!==undefined){
+      await this.executeNativeStrategy(this.pendingStrategyEffectId,unit.slot);
       return;
     }
     if(this.actionMode==='attack'&&this.selected&&unit&&this.areHostile(unit)){
@@ -282,6 +299,18 @@ export class S00Session {
     if(!item)return false;
     this.pendingItemId=item.itemId;
     this.actionMode='item';
+    this.renderer.setSelection(this.selected,undefined);
+    this.onChange();
+    return true;
+  }
+
+  beginStrategySelection(effectId:number):boolean{
+    if(!this.canShowActionMenu()||!this.selected)return false;
+    const strategy=this.availableStrategies()
+      .find(row=>row.effectId===(effectId&255));
+    if(!strategy||strategy.effectId!==10)return false;
+    this.pendingStrategyEffectId=strategy.effectId;
+    this.actionMode='strategy';
     this.renderer.setSelection(this.selected,undefined);
     this.onChange();
     return true;
@@ -768,6 +797,7 @@ export class S00Session {
     );
     attacker.acted=true;
     this.actionMode=undefined;this.reach=undefined;
+    this.pendingStrategyEffectId=undefined;
     this.renderer.setSelection(attacker);
     this.onChange();
     if(this.scenarioId===0){
@@ -775,6 +805,228 @@ export class S00Session {
       if(this.s00VictoryReady()&&!this.battleEnded)await this.runS00Victory();
     }
     return {supported:true as const,strikes:[],reason:undefined};
+  }
+
+  /**
+   * Effect 10 is the first end-to-end strategy path. It preserves the native
+   * dispatch, magnitude, presentation and target-application calls; cursor
+   * grid movement is supplied by the browser target click.
+   */
+  async executeNativeStrategy(effectId:number,targetSlot:number){
+    const owner=this.selected;
+    if(!owner||owner.acted)return {supported:false as const,reason:'No strategy owner'};
+    const target=this.state.units.find(unit=>unit.slot===(targetSlot&255));
+    if(!target||target.hidden||target.hp<=0||target.side===owner.side){
+      return {supported:false as const,reason:'Invalid strategy target'};
+    }
+    const strategy=nativeLearnedStrategies(owner.classId,owner.nativeLevel)
+      .find(row=>row.effectId===(effectId&255));
+    if(!strategy)return {supported:false as const,reason:'Strategy is not learned'};
+    if((effectId&255)!==10){
+      return {supported:false as const,reason:'Native strategy controller boundary'};
+    }
+
+    const actorRecord=(unit:S00UnitView)=>{
+      const offset=NATIVE_CHARACTER_BASE+unit.unitId*NATIVE_CHARACTER_SIZE-this.state.memory.base;
+      return {bytes:this.state.memory.bytes.subarray(offset,offset+NATIVE_CHARACTER_SIZE)};
+    };
+    const battleRecords=Array.from({length:0x73},(_,slot)=>{
+      const offset=S00_ACTOR_BASE+slot*NATIVE_ACTOR_SIZE-this.state.memory.base;
+      return {bytes:this.state.memory.bytes.subarray(offset,offset+NATIVE_ACTOR_SIZE)};
+    });
+    const characterRecords=Array.from({length:0x400},(_,unitId)=>{
+      const offset=NATIVE_CHARACTER_BASE+unitId*NATIVE_CHARACTER_SIZE-this.state.memory.base;
+      return {bytes:this.state.memory.bytes.subarray(offset,offset+NATIVE_CHARACTER_SIZE)};
+    });
+    const classRecords=Array.from({length:0x35},(_,classId)=>{
+      const offset=NATIVE_CLASS_GROWTH_BASE+classId*NATIVE_CLASS_GROWTH_RECORD_SIZE-this.state.memory.base;
+      return {bytes:this.state.memory.bytes.subarray(
+        offset,offset+NATIVE_CLASS_GROWTH_RECORD_SIZE
+      )};
+    });
+    const effectDefinitions=Array.from({length:73},(_,id)=>{
+      const definition=nativeEffectDefinition(id);
+      if(!definition)throw new RangeError(`Missing native effect definition ${id}`);
+      return definition;
+    });
+    const attributeSlots=owner.equipmentSlots;
+    const targetEquipmentValue=(slot:number)=>{
+      const unit=this.state.units.find(row=>row.slot===(slot&255));
+      if(!unit)return 0;
+      return nativeEquipmentAttributeSlotScore(unit.equipmentSlots,equipmentAttributes);
+    };
+    const occupants=this.state.units.filter(unit=>!unit.hidden&&unit.hp>0)
+      .map(unit=>({slot:unit.slot,x:unit.x,y:unit.y,hp:unit.hp,nativeHidden:unit.hidden}));
+    const state=new Uint8Array(NATIVE_EFFECT_CONTROLLER_STATE_SIZE);
+    const uiState=new Uint8Array(0x1b90);
+    let selectionFailure=false;
+    // Browser input supplies the clicked target; 0x45533D still validates the
+    // modal branch, target relation and selection cleanup.
+    const selectedTarget=()=>nativeSelectStrategyTarget({
+      uiState,actorSlot:owner.slot,currentTarget:target.slot,mode:2,effectId,
+      battleRecords,globalSelectionFlag:true,
+      dependencies:{
+        createTargetGrid:()=>target.slot,
+        drawSelection:()=>{},
+        setGlobalTargetSlot:()=>{},
+        syncCursor:()=>{},
+        cursorMode:()=>owner.attackMode,
+        effectShape:()=>state[0x2ca]??0,
+        pollSelection:()=>0,
+        lookupGridTarget:()=>target.slot,
+        showTargetRejected:()=>{selectionFailure=true;},
+        showSelectionFailure:()=>{selectionFailure=true;},
+        applyCursorMove:()=>{},
+        flushCursor:()=>{},
+        resetEffectCursor:()=>{}
+      }
+    });
+    const targetTerrain=target.y*this.state.width+target.x;
+    const resources=()=>nativeStrategyResourceWriteback({
+      success:(state[0x4ac]??0)!==0,effectId:strategy.effectId,
+      currentHp:owner.hp,maxHp:owner.maxHp,currentMp:owner.mp,maxMp:owner.maxMp,
+      cost:strategy.cost,magnitude:(
+        state[0x84]|(state[0x85]<<8)|(state[0x86]<<16)|(state[0x87]<<24)
+      )>>>0
+    });
+
+    const result=nativeDispatchEffectController({
+      state,effectId:strategy.effectId,targetSlot:owner.slot,battleRecords,
+      effectDefinitions,sceneState:{bytes:new Uint8Array(0x20)},
+      battleModeValue:0,actorHp:owner.hp,hasEffectSource:true,
+      dependencies:{
+        controller2313e:(controllerState)=>nativeExecuteMagnitudeTargetEffect({
+          state:controllerState,actorRecord:actorRecord(owner),
+          battleRecords,characterRecords,effectDefinitions,classRecords,
+          activeUnitId:owner.unitId,attributeSlots,attributeItems:equipmentAttributes,
+          targetEquipmentValue,occupants,terrainWidth:this.state.width,
+          terrainHeight:this.state.height,terrain:this.state.terrain,
+          dependencies:{
+            selectCurrentTarget:selectedTarget,
+            targetEligible:(id,actorSlot,currentTarget,available)=>{
+              const current=this.state.units.find(unit=>unit.slot===currentTarget);
+              if(!current)return 0;
+              const marker=this.state.terrain[current.y*this.state.width+current.x]??0xff;
+              return nativeEffectTargetEligible({
+                effectId:id,actorActionMode:owner.attackMode,actorHp:owner.hp,
+                actorMaxHp:owner.maxHp,actorMp:owner.mp,actorMaxMp:owner.maxMp,
+                actorSlot, targetSlot:currentTarget,targetTerrainMarker:marker,
+                targetFlags:this.state.memory.readU8(
+                  S00_ACTOR_BASE+current.slot*NATIVE_ACTOR_SIZE+0x1e
+                ),
+                targetHp:current.hp,targetMaxHp:current.maxHp,
+                targetMp:current.mp,targetMaxMp:current.maxMp,
+                targetStateBytes:current.nativeStateBytes,
+                targetClassFiltered:current.classByte5>=0x23,
+                targetClassByte5:current.classByte5,
+                targetNativeState:this.state.memory.readU8(
+                  S00_ACTOR_BASE+current.slot*NATIVE_ACTOR_SIZE+0x0c
+                ),
+                targetMenuByte1e:this.state.memory.readU8(
+                  S00_ACTOR_BASE+current.slot*NATIVE_ACTOR_SIZE+0x1e
+                )
+              })?available&255:0;
+            },
+            effectMagnitude:(actorSlot,currentTarget,id)=>nativeEffectMagnitude({
+              effectId:id,attack:owner.attack,defend:target.defense,
+              level:owner.nativeLevel,attackTier:3,defendTier:3,
+              targetHp:target.hp,targetMp:target.mp,targetClassId:target.classId,
+              terrain:this.state.terrain[targetTerrain]??0xff,
+              targetStatus:this.state.memory.readU8(
+                S00_ACTOR_BASE+target.slot*NATIVE_ACTOR_SIZE+0x1e
+              )
+            },this.rng),
+            prepareEffectPresentation:(presentationState)=>{
+              nativePrepareEffectPresentation({
+                state:presentationState,battleRecords,
+                dependencies:{
+                  fallbackPresentation:()=>{},screenDimensions:()=>({
+                    width:this.state.width,height:this.state.height
+                  }),
+                  prepareTargetOrigin:()=>{},
+                  targetScreenPosition:(_state,position)=>this.renderer.tileClientPoint(
+                    position&255,(position>>>8)&255
+                  ),
+                  setScreenPosition:()=>{},wait:()=>{},present:()=>{},
+                  handleSpecialEffect:()=>{},loadEffectResource:()=>1,
+                  highlightEffectTargets:()=>true,applyEffectTargets:()=>{},
+                  finishEffectRequest:()=>{},beginEffectFrame:()=>{},
+                  updateTargetPresentation:()=>{}
+                }
+              });
+            },
+            executeEffectTargets:(executionState)=>{
+              nativeExecuteEffectTargets({
+                state:executionState,battleRecords,
+                classIds:this.state.units.map(unit=>unit.classId),
+                dependencies:{
+                  rotateFacing:()=>{
+                    owner.direction=nativeFacingBetween(owner,target,false);
+                    this.state.memory.writeU8(
+                      S00_ACTOR_BASE+owner.slot*NATIVE_ACTOR_SIZE+0x0f,owner.direction
+                    );
+                  },
+                  focusTarget:()=>{},presentTargetEffect:()=>{},
+                  wait:()=>{},present:()=>{},
+                  maximumHp:(slot)=>{
+                    const unit=this.state.units.find(row=>row.slot===slot);
+                    return unit?.maxHp??0;
+                  },
+                  maximumMp:(slot)=>{
+                    const unit=this.state.units.find(row=>row.slot===slot);
+                    return unit?.maxMp??0;
+                  },
+                  applyTargetResource:()=>{},
+                  shouldTriggerCounter:()=>false,triggerCounter:()=>{},
+                  counterAllowed:()=>false,updateCharacterPresentation:()=>{},
+                  refreshActor:(unitId)=>{
+                    const unit=this.unitByUnitId(unitId);
+                    if(unit)this.refreshNativeUnitAttributes(unit);
+                  }
+                }
+              });
+            }
+          }
+        }),
+        controller2335b:()=>{throw new Error('Unsupported native strategy controller 0x42335B');},
+        controller23549:()=>{throw new Error('Unsupported native strategy controller 0x423549');},
+        controller2378d:()=>{throw new Error('Unsupported native strategy controller 0x42378D');},
+        controller23960:()=>{throw new Error('Unsupported native strategy controller 0x423960');},
+        controller23b2f:()=>{throw new Error('Unsupported native strategy controller 0x423B2F');},
+        controller23cc0:()=>{throw new Error('Unsupported native strategy controller 0x423CC0');},
+        controller23d6c:()=>{throw new Error('Unsupported native strategy controller 0x423D6C');},
+        controller23edc:()=>{throw new Error('Unsupported native strategy controller 0x423EDC');},
+        controller2423a:()=>{throw new Error('Unsupported native strategy controller 0x42423A');},
+        controller24513:()=>{throw new Error('Unsupported native strategy controller 0x424513');},
+        controller24810:()=>{throw new Error('Unsupported native strategy controller 0x424810');},
+        controller24e9e:()=>{throw new Error('Unsupported native strategy controller 0x424E9E');},
+        selectResource:()=>1,setRequestState:()=>{},advanceRequest:()=>{},
+        applyEffectResourceWriteback:()=>{
+          const resource=resources();
+          this.state.memory.writeU32(S00_ACTOR_BASE+owner.slot*NATIVE_ACTOR_SIZE+0x10,resource.hp);
+          this.state.memory.writeU32(S00_ACTOR_BASE+owner.slot*NATIVE_ACTOR_SIZE+0x14,resource.mp);
+          owner.hp=resource.hp;owner.mp=resource.mp;
+        }
+      }
+    });
+    if(result===0||selectionFailure){
+      return {supported:false as const,reason:'Native strategy target rejected'};
+    }
+    target.hp=this.state.memory.readU32(S00_ACTOR_BASE+target.slot*NATIVE_ACTOR_SIZE+0x10);
+    target.mp=this.state.memory.readU32(S00_ACTOR_BASE+target.slot*NATIVE_ACTOR_SIZE+0x14);
+    owner.acted=true;
+    owner.actorFlags=(owner.actorFlags|6)&255;
+    this.state.memory.writeU8(S00_ACTOR_BASE+owner.slot*NATIVE_ACTOR_SIZE+0x0d,owner.actorFlags);
+    this.actionMode=undefined;this.reach=undefined;
+    this.pendingStrategyEffectId=undefined;
+    this.renderer.setSelection(owner);
+    this.renderer.refresh();
+    this.onChange();
+    if(this.scenarioId===0){
+      await this.runS00DeathEvents();
+      if(this.s00VictoryReady()&&!this.battleEnded)await this.runS00Victory();
+    }
+    return {supported:true as const,effectId:strategy.effectId,targetSlot:target.slot,hp:target.hp,mp:owner.mp};
   }
 
   debugSelectSlot(slot:number){
@@ -1921,6 +2173,7 @@ export class S00Session {
     this.reach=undefined;
     this.actionMode=undefined;
     this.pendingItemId=undefined;
+    this.pendingStrategyEffectId=undefined;
     this.renderer.setSelection(undefined);
   }
 

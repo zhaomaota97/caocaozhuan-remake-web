@@ -33,8 +33,9 @@ rectangles only.
 
 ## Remaining boundaries
 
-- Strategy remains disabled by writing `0` to `+0x38` until the effect
-  controller, target selection and resource request chain can execute a real
-  native strategy action.
+- Strategy is enabled when the native class/level table yields a supported
+  effect. The first-level class-0 list currently resolves and executes effect
+  `10` through `0x425627 -> 0x42313E -> 0x43BFAA -> 0x4214BF -> 0x4224A8`.
+- The other twelve effect controllers remain explicit boundaries.
 - Painting and hover color selection behind `0x45BD05` remain browser host
   work.

@@ -55,6 +55,12 @@ body{background:#111820}
 .item-menu button{width:100%;min-height:30px;margin:2px 0;border:1px solid #8f9189;background:#d6d5cb;color:#111;font:15px SimSun,serif}
 .item-menu button:hover:not(:disabled){background:#eee8cf}
 #item-menu-cancel{margin-top:8px}
+.strategy-menu{position:fixed;left:50%;top:50%;z-index:19;width:min(360px,calc(100vw - 24px));max-height:min(520px,calc(100vh - 24px));padding:12px;overflow:auto;transform:translate(-50%,-50%);background:#c7c7bd;border:3px double #f0ead0;box-shadow:0 8px 32px #000c;font:15px SimSun,serif}
+.strategy-menu[hidden]{display:none}
+.strategy-menu h2{margin:0 0 8px;font-size:18px;text-align:center}
+.strategy-menu button{width:100%;min-height:30px;margin:2px 0;border:1px solid #8f9189;background:#d6d5cb;color:#111;font:15px SimSun,serif}
+.strategy-menu button:hover:not(:disabled){background:#eee8cf}
+#strategy-menu-cancel{margin-top:8px}
 .native-settings-dialog{position:fixed;left:50%;top:50%;z-index:32;width:min(344px,calc(100vw - 20px));padding:16px;transform:translate(-50%,-50%);background:#c7c7bd;color:#111;border:3px double #f0ead0;box-shadow:0 10px 36px #000d;font:15px SimSun,serif}
 .native-settings-dialog[hidden]{display:none}
 .native-settings-dialog h2{margin:0 0 12px;padding-bottom:8px;border-bottom:1px solid #777;text-align:center}

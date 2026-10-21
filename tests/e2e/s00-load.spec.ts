@@ -561,7 +561,7 @@ test('the battle item menu routes a selected unit through native HP restore',asy
   expect(await page.evaluate(()=>(window as any).nativePort.session.availableStrategies()
     .map((row:any)=>({id:row.effectId,name:row.name,bytes:row.definition.bytes.length}))))
     .toEqual([{id:10,name:'旋风',bytes:70}]);
-  await expect(page.locator('#action-menu button[data-command="1288"]')).toBeDisabled();
+  await expect(page.locator('#action-menu button[data-command="1288"]')).toBeEnabled();
   await expect(page.locator('#action-menu button[data-command="1289"]')).toBeEnabled();
   await page.locator('#action-menu button[data-command="1289"]').click();
   await expect(page.locator('#item-menu')).toBeVisible();
@@ -577,6 +577,56 @@ test('the battle item menu routes a selected unit through native HP restore',asy
       stock:port.session.consumableStockCount(87)
     };
   })).toEqual({hp:setup.maxHp,maxHp:setup.maxHp,acted:true,stock:0});
+  expect(errors).toEqual([]);
+});
+
+test('the first native strategy executes effect 10 through the controller chain',async({page})=>{
+  test.setTimeout(60_000);
+  const errors:string[]=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.goto('/');
+  await expect.poll(async()=>{
+    const complete=await page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete));
+    const next=page.locator('#dialogue-next');
+    if(!complete&&await next.isVisible())await next.click();
+    return complete;
+  },{timeout:30_000}).toBe(true);
+  const ownerPoint=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const owner=port.state.units.find((unit:any)=>unit.slot===0);
+    port.session.currentSide='player';
+    port.session.rng.state=0;
+    owner.acted=false;
+    owner.hidden=false;
+    await port.renderer.focusCell(owner.x,owner.y);
+    return port.renderer.tileClientPoint(owner.x,owner.y);
+  });
+  await page.mouse.click(ownerPoint.x,ownerPoint.y);
+  await expect(page.locator('#action-menu')).toBeVisible();
+  await expect(page.locator('#action-menu button[data-command="1288"]')).toBeEnabled();
+  await page.locator('#action-menu button[data-command="1288"]').click();
+  await expect(page.locator('#strategy-menu')).toBeVisible();
+  await expect(page.locator('#strategy-list button[data-effect-id="10"]')).toContainText('旋风');
+  await page.locator('#strategy-list button[data-effect-id="10"]').click();
+  const targetPoint=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const target=port.state.units.find((unit:any)=>unit.slot===37);
+    await port.renderer.focusCell(target.x,target.y);
+    return port.renderer.tileClientPoint(target.x,target.y);
+  });
+  await page.mouse.click(targetPoint.x,targetPoint.y);
+  await expect.poll(()=>page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const owner=port.state.units.find((unit:any)=>unit.slot===0);
+    const target=port.state.units.find((unit:any)=>unit.slot===37);
+    return {
+      ownerMp:owner.mp,targetHp:target.hp,ownerActed:owner.acted,
+      memoryOwnerMp:port.state.memory.readU32(0x004b2c50+0x14),
+      memoryTargetHp:port.state.memory.readU32(0x004b2c50+37*0x24+0x10)
+    };
+  })).toEqual({
+    ownerMp:24,targetHp:70,ownerActed:true,memoryOwnerMp:24,memoryTargetHp:70
+  });
   expect(errors).toEqual([]);
 });
 
@@ -714,7 +764,7 @@ test('turn two executes the native branch and reveals every staged actor',async(
   });
   await page.mouse.click(caoPoint.x,caoPoint.y);
   await expect(page.locator('#action-menu')).toBeVisible();
-  await expect(page.locator('#action-menu button[data-command="1288"]')).toBeDisabled();
+  await expect(page.locator('#action-menu button[data-command="1288"]')).toBeEnabled();
   await expect(page.locator('#action-menu button[data-command="1289"]')).toBeDisabled();
   await page.locator('#action-menu button[data-command="1291"]').click();
   await expect(page.locator('#action-menu')).toBeHidden();

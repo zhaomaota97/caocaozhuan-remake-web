@@ -96,6 +96,24 @@ original bytes for controller inputs, and `nativeLearnedStrategies` resolves
 the native class/level order into named definitions. For the first class at
 level 1 this resolves effect `10` (`旋风`) with its captured definition.
 
+`0x425349` now preserves the native initial target write at `+0x0D`: the
+current target is retained first, candidates from `0x43652E` are appended from
+`+0x0E`, then the combined list is terrain-filtered and compacted. Earlier port
+coverage overwrote `+0x0D` with the generated list and omitted the selected
+target.
+
+The first playable strategy chain is now wired:
+
+- class 0 / level 1 resolves effect `10`;
+- `0x425627` dispatches to `0x42313E`;
+- `0x43BFAA` computes the target magnitude;
+- `0x4214BF` prepares presentation;
+- `0x4224A8` applies target state;
+- `0x422F0D` pays the native MP cost.
+
+The browser regression `S_00` fixture verifies owner MP `30 -> 24`, target HP
+`90 -> 70`, and identical values in actor memory.
+
 ## Explicit remaining boundaries
 
 - `0x435D06` uses the recovered `DAT_0048DF68` ordered offset table. Modes
@@ -116,6 +134,12 @@ level 1 this resolves effect `10` (`旋风`) with its captured definition.
   resource writeback call `0x422F0D` are explicit adapters. The existing
   native resource matrix covers part of `0x422F0D`, but it does not make the
   full controller chain complete.
+- The browser target picker currently supplies the clicked target to the
+  native `0x45533D` selector instead of reproducing its cursor-grid movement.
+  This is an input-host boundary; target relation, effect eligibility, target
+  list construction and effect execution remain native.
+- The remaining effect families still use explicit unsupported controller
+  boundaries.
 
 The strategy button remains disabled through native action-menu flag `+0x38`
 until these boundaries have native implementations and the full controller

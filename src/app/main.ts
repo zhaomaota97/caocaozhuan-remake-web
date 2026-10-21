@@ -36,6 +36,9 @@ const actionMenu=document.querySelector<HTMLElement>('#action-menu');
 const itemMenu=document.querySelector<HTMLElement>('#item-menu');
 const itemList=document.querySelector<HTMLElement>('#item-list');
 const itemMenuCancel=document.querySelector<HTMLButtonElement>('#item-menu-cancel');
+const strategyMenu=document.querySelector<HTMLElement>('#strategy-menu');
+const strategyList=document.querySelector<HTMLElement>('#strategy-list');
+const strategyMenuCancel=document.querySelector<HTMLButtonElement>('#strategy-menu-cancel');
 const saveDialog=document.querySelector<HTMLElement>('#save-dialog');
 const saveDialogTitle=document.querySelector<HTMLElement>('#save-dialog-title');
 const saveDialogPrompt=document.querySelector<HTMLElement>('#save-dialog-prompt');
@@ -53,6 +56,7 @@ const settingsCancel=document.querySelector<HTMLButtonElement>('#settings-cancel
 if(!canvas||!status||!details||!scenarioSelect||!storySelect||!endTurn||!saveBattle||!loadBattle||!settingsBattle
   ||!phaseBanner||!phaseLabel||!actionMenu||!saveDialog||!saveDialogTitle
   ||!itemMenu||!itemList||!itemMenuCancel
+  ||!strategyMenu||!strategyList||!strategyMenuCancel
   ||!settingsDialog||!settingsSound||!settingsMusic||!settingsConfirm||!settingsCancel
   ||!saveDialogPrompt||!saveSlotList||!saveDialogCancel||!saveConfirm
   ||!saveConfirmText||!saveConfirmYes||!saveConfirmNo){
@@ -241,6 +245,7 @@ const showUnit=(unit:S00UnitView)=>{
 const renderer=new BattleCanvas(canvas,state,(x,y)=>void session!.clickTile(x,y).then(()=>{
   if(session?.selected)showUnit(session.selected);
   if(session?.actionMode!=='item')itemMenu.hidden=true;
+  if(session?.actionMode!=='strategy')strategyMenu.hidden=true;
   refreshActionMenu();
 }));
 renderer.setHeader(
@@ -318,7 +323,9 @@ const refreshActionMenu=()=>{
   actionMenu.style.left=`${Math.min(window.innerWidth-122,Math.max(4,point.x+8))}px`;
   actionMenu.style.top=`${Math.min(window.innerHeight-156,Math.max(4,point.y-24))}px`;
   writeNativeActionDword(0x34,current.canAttackSelected()?1:0);
-  writeNativeActionDword(0x38,0);
+  writeNativeActionDword(
+    0x38,current.availableStrategies().some(row=>row.effectId===10)?1:0
+  );
   writeNativeActionDword(0x3c,current.availableManualItems().length?1:0);
   nativeUpdateActionMenuControls(nativeActionFrame,0,{
     initializeDialog:()=>{},
@@ -340,6 +347,20 @@ const refreshItemMenu=()=>{
     return button;
   }));
   itemMenu.hidden=items.length===0;
+};
+
+const refreshStrategyMenu=()=>{
+  if(!session)return;
+  const strategies=session.availableStrategies();
+  strategyList.replaceChildren(...strategies.map(strategy=>{
+    const button=document.createElement('button');
+    button.type='button';
+    button.dataset.effectId=String(strategy.effectId);
+    button.disabled=strategy.effectId!==10;
+    button.textContent=`${strategy.name}  ${strategy.cost}`;
+    return button;
+  }));
+  strategyMenu.hidden=strategies.length===0;
 };
 
 session=new S00Session(
@@ -498,6 +519,9 @@ actionMenu.addEventListener('click',event=>{
   const choice=dispatchActionChoice(command);
   if(choice===1&&session.beginAttackSelection()){
     details.textContent='选择攻击目标。';
+  }else if(choice===2){
+    actionMenu.hidden=true;
+    refreshStrategyMenu();
   }else if(choice===3){
     actionMenu.hidden=true;
     refreshItemMenu();
@@ -525,6 +549,19 @@ itemList.addEventListener('click',event=>{
 });
 itemMenuCancel.addEventListener('click',()=>{
   itemMenu.hidden=true;
+  session?.cancelSelection();
+});
+strategyList.addEventListener('click',event=>{
+  const button=(event.target as HTMLElement).closest<HTMLButtonElement>('button[data-effect-id]');
+  if(!button||!session||button.disabled)return;
+  if(session.beginStrategySelection(Number(button.dataset.effectId))){
+    strategyMenu.hidden=true;
+    actionMenu.hidden=true;
+    details.textContent='选择策略目标。';
+  }
+});
+strategyMenuCancel.addEventListener('click',()=>{
+  strategyMenu.hidden=true;
   session?.cancelSelection();
 });
 

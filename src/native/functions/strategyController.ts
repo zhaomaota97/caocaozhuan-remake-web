@@ -168,16 +168,16 @@ export const nativeFilterEffectTargets=defineNativeFunction(
       shape:state[0x2ca],relation:input.filterMode&255,
       occupants:input.occupants,width:input.width,height:input.height
     });
-    const maximum=NATIVE_EFFECT_TARGET_CAPACITY-1;
+    const maximum=NATIVE_EFFECT_TARGET_CAPACITY-2;
     let sourceCount=0;
     while(sourceCount<maximum&&sourceCount<generated.length
       &&(generated[sourceCount]&255)!==0xff){
-      state[0x0d+sourceCount]=generated[sourceCount]&255;
+      state[0x0e+sourceCount]=generated[sourceCount]&255;
       sourceCount++;
     }
-    const generatedEnd=sourceCount;
-    state[0x0d+generatedEnd]=0xff;
-    state.fill(0xff,0x0d+generatedEnd+1,0x0d+NATIVE_EFFECT_TARGET_CAPACITY);
+    const generatedEnd=sourceCount+1;
+    state[0x0e+sourceCount]=0xff;
+    state.fill(0xff,0x0e+sourceCount+1,0x0d+NATIVE_EFFECT_TARGET_CAPACITY);
 
     let writeIndex=0;
     for(let readIndex=0;readIndex<generatedEnd;readIndex++){

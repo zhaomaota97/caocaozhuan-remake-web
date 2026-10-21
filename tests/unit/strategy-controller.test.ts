@@ -112,7 +112,7 @@ describe('native strategy controller ports',()=>{
     }
   });
 
-  it('calls 0x43652E from 0x425349 and preserves native target order',()=>{
+  it('keeps the current target before 0x43652E candidates and preserves order',()=>{
     const input=fixture(15,1);
     input.state[1]=1;
     input.state[0x0c]=2;
@@ -137,7 +137,7 @@ describe('native strategy controller ports',()=>{
       ]
     });
     expect([...input.state.slice(0x0d,0x14)])
-      .toEqual([35,36,0xff,0xff,0xff,0xff,0xff]);
+      .toEqual([2,35,36,0xff,0xff,0xff,0xff]);
   });
 
   it('does not dispatch unavailable effects and leaves UI clip state clear',()=>{
@@ -436,12 +436,12 @@ describe('native strategy controller ports',()=>{
       }
     });
     expect(calls).toEqual([
-      'select','eligible','equip:2','equip:3','prepare','execute'
+      'select','eligible','equip:1','equip:2','equip:3','prepare','execute'
     ]);
     expect([dword(state,0x2d0),dword(state,0x2d4)]).toEqual([10,3]);
-    expect([dword(state,0x2d8),dword(state,0x2dc)]).toEqual([20,0]);
+    expect([dword(state,0x2d8),dword(state,0x2dc)]).toEqual([24,20]);
     expect([state[0x255],state[0x256]]).toEqual([0x80,0x80]);
-    expect([dword(state,0x84)|0,dword(state,0x88)|0]).toEqual([-40,0]);
+    expect([dword(state,0x84)|0,dword(state,0x88)|0]).toEqual([-40,-40]);
     expect([...state.slice(0x4ac,0x4b0)]).toEqual([1,0,0,0]);
   });
 
@@ -515,12 +515,12 @@ describe('native strategy controller ports',()=>{
       }
     });
     expect(calls).toEqual([
-      'select','eligible','equip:2','equip:3',
+      'select','eligible','equip:1','equip:2','equip:3',
       'prepare','execute'
     ]);
     expect([dword(state,0x2d0),dword(state,0x2d4)]).toEqual([10,3]);
     expect([dword(state,0x2d8),dword(state,0x2dc)]).toEqual([0,0]);
-    expect([state[0x255],state[0x256]]).toEqual([0xb8,0xb8]);
+    expect([state[0x255],state[0x256]]).toEqual([0,0xb8]);
     expect([...state.slice(0x4ac,0x4b0)]).toEqual([1,0,0,0]);
   });
 
@@ -624,13 +624,14 @@ describe('native strategy controller ports',()=>{
       }
     });
     expect(calls).toEqual([
-      'select','eligible','magnitude:35','equip:35',
+      'select','eligible','magnitude:1','equip:1',
+      'magnitude:35','equip:35',
       'magnitude:36','equip:36','prepare','execute'
     ]);
     expect([dword(state,0x2d0),dword(state,0x2d4)]).toEqual([10,3]);
-    expect([dword(state,0x2d8),dword(state,0x2dc)]).toEqual([24,0]);
-    expect([state[0x255],state[0x256]]).toEqual([0x40,0]);
-    expect([dword(state,0x84),dword(state,0x88)]).toEqual([25,0]);
+    expect([dword(state,0x2d8),dword(state,0x2dc)]).toEqual([0,24]);
+    expect([state[0x255],state[0x256]]).toEqual([0,0x40]);
+    expect([dword(state,0x84),dword(state,0x88)]).toEqual([0,25]);
     expect([...state.slice(0x4ac,0x4b0)]).toEqual([1,0,0,0]);
   });
 
@@ -683,7 +684,7 @@ describe('native strategy controller ports',()=>{
       }
     });
     expect(calls).toEqual([
-      'select:3','eligible','equip:2','equip:3',
+      'select:3','eligible','equip:1','equip:2','equip:3',
       'prepare','execute'
     ]);
     expect([dword(state,0x2d0),dword(state,0x2d4)]).toEqual([10,3]);
@@ -718,13 +719,14 @@ describe('native strategy controller ports',()=>{
       }
     });
     expect(calls).toEqual([
-      'select:2','eligible','magnitude:35','equip:35',
+      'select:2','eligible','magnitude:1','equip:1',
+      'magnitude:35','equip:35',
       'magnitude:36','equip:36','prepare','execute'
     ]);
     expect([dword(state,0x2d0),dword(state,0x2d4)]).toEqual([10,3]);
-    expect([dword(state,0x2d8),dword(state,0x2dc)]).toEqual([24,0]);
+    expect([dword(state,0x2d8),dword(state,0x2dc)]).toEqual([0,24]);
     expect([state[0x255],state[0x256]]).toEqual([0x71,0]);
-    expect([dword(state,0x84),dword(state,0x88)]).toEqual([25,0]);
+    expect([dword(state,0x84),dword(state,0x88)]).toEqual([0,25]);
     expect(dword(state,0x4ac)).toBe(1);
   });
 
@@ -995,7 +997,7 @@ describe('native strategy controller ports',()=>{
     expect(calls.filter(value=>value==='execute')).toHaveLength(5);
     expect(calls.filter(value=>value==='alive:36')).toHaveLength(5);
     expect(calls.slice(0,5)).toEqual([
-      'select','fallback','random-present','draw:2','alive:37'
+      'select','fallback','random-present','draw:3','alive:37'
     ]);
     expect([dword(input.state,0x84),input.state[0x255]])
       .toEqual([25,0x40]);
