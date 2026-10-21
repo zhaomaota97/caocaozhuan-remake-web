@@ -10,7 +10,15 @@ import {nativeMovementType} from '../native/functions/movement';
 import {nativeFacingBetween} from '../native/functions/facing';
 import {nativeDeadline} from '../native/functions/clock';
 import {nativeAttackRange,nativeInAttackRange} from '../native/functions/attackRange';
-import {nativeOrdinaryDamage,nativeOrdinaryExchange,type ExchangeActor} from '../native/functions/combat';
+import {
+  nativeDoubleAttackChance,nativeGenerateAttackResults,nativeInitializeAttackContext,
+  nativeOrdinaryDamage,nativeOrdinaryExchange,nativeOrdinaryStrike,
+  nativeWritebackAttackResults,type ExchangeActor
+} from '../native/functions/combat';
+import {nativeHasEquipmentCategory} from '../native/functions/equipment';
+import {
+  nativeArmorExperienceAward,nativeUnitExperienceAward,nativeWeaponExperienceAward
+} from '../native/functions/rewards';
 import {
   nativeBattleAttributes,nativeEquipmentAttributeTotal
 } from '../native/functions/attributes';
@@ -58,9 +66,12 @@ import type {BrowserNativeSoundHost} from '../host/audio';
 import type {BattleCanvas} from '../host/battleCanvas';
 import type {DialogueHost} from '../host/dialogue';
 import {
-  NATIVE_CHARACTER_BASE,NATIVE_CHARACTER_SIZE,
+  NATIVE_ACTOR_SIZE,NATIVE_CHARACTER_BASE,NATIVE_CHARACTER_SIZE,S00_ACTOR_BASE,
   s00CostActors,type S00State,type S00UnitView
 } from '../native/state/s00';
+import {
+  nativeClampActorHp,nativeClampActorMp,type NativeRecord
+} from '../native/functions/recordFields';
 import {
   nativeBuildBattleOccupancy,nativeReadBattleSave,nativeWriteBattleSave,
   type NativeBattleSaveActor,type NativeBattleSavePatch
@@ -247,31 +258,26 @@ export class S00Session {
       return {supported:false as const,strikes:[],reason:'No attack selection'};
     }
     await this.renderer.focusCell(target.x,target.y);
-    const result=nativeOrdinaryExchange(this.combatActor(this.selected),this.combatActor(target),this.rng,
-      {items:itemCategories,classes:classRanges,shapes:targetShapes.shapes});
-    if(result.supported){
-      const direction=nativeFacingBetween(this.selected,target,false);
-      this.writeActorDirection(this.selected,direction);
-      this.sound.playWrapper(16);
-      await this.renderer.playAttack(this.selected,direction);
-      for(const strike of result.strikes){
-        const defender=strike.defender===this.unitId(target)?target
-          :strike.defender===this.unitId(this.selected)?this.selected:undefined;
-        if(!defender)continue;
-        defender.hp=strike.after.hp;defender.mp=strike.after.mp;defender.statusFlags=strike.after.statusFlags;
-        defender.actorFlags=strike.after.actorFlags;
-      }
-      this.selected.actorFlags=(this.selected.actorFlags??0)|6;
-      this.selected.acted=true;
-      this.actionMode=undefined;this.reach=undefined;
-      this.renderer.setSelection(this.selected);
-      this.onChange();
-      if(this.scenarioId===0){
-        await this.runS00DeathEvents();
-        if(this.s00VictoryReady()&&!this.battleEnded)await this.runS00Victory();
-      }
+    const attacker=this.selected;
+    const context=this.createNativeAttackContext(attacker,target);
+    const direction=nativeFacingBetween(attacker,target,false);
+    this.writeActorDirection(attacker,direction);
+    this.sound.playWrapper(16);
+    await this.renderer.playAttack(attacker,direction);
+    this.writebackNativeAttack(context,attacker,target);
+    attacker.actorFlags=(attacker.actorFlags??0)|6;
+    this.state.memory.writeU8(
+      S00_ACTOR_BASE+attacker.slot*NATIVE_ACTOR_SIZE+0x0d,attacker.actorFlags
+    );
+    attacker.acted=true;
+    this.actionMode=undefined;this.reach=undefined;
+    this.renderer.setSelection(attacker);
+    this.onChange();
+    if(this.scenarioId===0){
+      await this.runS00DeathEvents();
+      if(this.s00VictoryReady()&&!this.battleEnded)await this.runS00Victory();
     }
-    return result;
+    return {supported:true as const,strikes:[],reason:undefined};
   }
 
   debugSelectSlot(slot:number){
@@ -1096,6 +1102,109 @@ export class S00Session {
       luck:unit.luck,adaptation:rawAdaptation===255?0:rawAdaptation,nativeLevel:unit.nativeLevel,
       classId:unit.classId,equipmentSlots:unit.equipmentSlots
     };
+  }
+
+  private actorRecord(unit:S00UnitView):NativeRecord{
+    const offset=S00_ACTOR_BASE+unit.slot*NATIVE_ACTOR_SIZE-this.state.memory.base;
+    return {bytes:this.state.memory.bytes.subarray(offset,offset+NATIVE_ACTOR_SIZE)};
+  }
+
+  private createNativeAttackContext(attacker:S00UnitView,defender:S00UnitView){
+    const context={bytes:new Uint8Array(0x614)};
+    nativeInitializeAttackContext(context,attacker.slot,defender.slot,{
+      unitIdForSlot:slot=>this.state.units.find(unit=>unit.slot===slot)?.unitId??0xffff,
+      classByteForUnit:unitId=>this.state.units.find(unit=>unit.unitId===unitId)?.classByte5??0,
+      defenderPosition:slot=>{
+        const unit=this.state.units.find(row=>row.slot===slot);
+        return {x:unit?.x??0xff,y:unit?.y??0xff};
+      },
+      fillTargetList:(_attackerSlot,defenderSlot,classByte,output)=>{
+        if(output.length>1)output[1]=0xff;
+        void defenderSlot;void classByte;
+      },
+      isFriendly:slot=>slot<35,
+      selectCurrentUnit:()=>{}
+    });
+    nativeGenerateAttackResults(context,{
+      runtimeCounter:0,
+      chance:percent=>this.rng.chance(percent),
+      call:(address,...args)=>{
+        const slot=args[0]??defender.slot;
+        const unit=this.state.units.find(row=>row.slot===slot)??defender;
+        if(address==='45f670')return unit.unitId;
+        if(address==='43bc4b'){
+          return nativeOrdinaryStrike(
+            this.combatActor(attacker),this.combatActor(unit),itemCategories,this.rng,false
+          );
+        }
+        if(address==='472c90')return unit.hp;
+        if(address==='472840')return unit.mp;
+        if(address==='405d69')return nativeDoubleAttackChance(
+          this.combatActor(attacker),this.combatActor(unit)
+        );
+        if(address==='407a09'){
+          return nativeHasEquipmentCategory(unit.equipmentSlots,itemCategories,args[2]&255)?1:0;
+        }
+        if(address==='40379b'){
+          return nativeUnitExperienceAward({
+            enabled:true,attackerLevel:attacker.nativeLevel,defenderLevel:unit.nativeLevel,
+            hpDamage:Math.min(unit.hp,context.bytes[0x84]),defenderHp:unit.hp,multiplier:10
+          });
+        }
+        if(address==='40397d'){
+          return nativeWeaponExperienceAward(
+            true,attacker.nativeLevel,unit.nativeLevel,context.bytes[0x84],0,10,0
+          );
+        }
+        if(address==='403a85'){
+          return nativeArmorExperienceAward(
+            attacker.nativeLevel,unit.nativeLevel,context.bytes[0x84],0,10,unit.classByte5
+          );
+        }
+        return 0;
+      }
+    });
+    return context;
+  }
+
+  private writebackNativeAttack(
+    context:{bytes:Uint8Array},
+    attacker:S00UnitView,
+    defender:S00UnitView
+  ){
+    nativeWritebackAttackResults(context,{
+      runtimeCounter:0,
+      chance:percent=>this.rng.chance(percent),
+      call:(address,...args)=>{
+        const slot=args[0]??defender.slot;
+        const unit=this.state.units.find(row=>row.slot===slot)??defender;
+        if(address==='407a09'){
+          return nativeHasEquipmentCategory(unit.equipmentSlots,itemCategories,args[2]&255)?1:0;
+        }
+        if(address==='406610')return unit.nativeUnitByte2b;
+        if(address==='4066c0'){
+          unit.statusFlags=(unit.statusFlags|(args[1]??0))&255;
+          this.state.memory.writeU8(S00_ACTOR_BASE+unit.slot*NATIVE_ACTOR_SIZE+0x1e,unit.statusFlags);
+          return unit.statusFlags;
+        }
+        if(address==='406690'){
+          unit.statusFlags=(unit.statusFlags&~(args[1]??0))&255;
+          this.state.memory.writeU8(S00_ACTOR_BASE+unit.slot*NATIVE_ACTOR_SIZE+0x1e,unit.statusFlags);
+          return unit.statusFlags;
+        }
+        if(address==='43f6cd'){
+          unit.hp=nativeClampActorHp(this.actorRecord(unit),unit.maxHp,args[2]??0);
+          return unit.hp;
+        }
+        if(address==='43f70e'){
+          unit.mp=nativeClampActorMp(this.actorRecord(unit),unit.maxMp,args[2]??0);
+          return unit.mp;
+        }
+        if(address==='43ff54')return unit.classByte5===0?1:0;
+        return 0;
+      }
+    });
+    void attacker;
   }
 
   private unitId(unit:S00UnitView){return `slot-${unit.slot}`;}
