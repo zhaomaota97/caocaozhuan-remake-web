@@ -14,6 +14,8 @@
   gate, presentation/execution order, score writes and success flags.
 - `0x423D6C` preserves both native coordinate layouts, `0x40724A` clamping,
   primary/ambush score writes and the presentation-then-execution call order.
+- `0x42378D` preserves effect `0x27..0x2D` target filtering, reversed values,
+  all three score channels, per-target masks and maximum writebacks.
 - `0x40681A` and `0x4072BD` preserve the shared equipment classification and
   attribute-8 score leaves consumed by strategy scoring.
 - `0x420EFB` and `0x42128B` preserve relation, level, target-HP, active-unit,
@@ -30,8 +32,8 @@ artifact.
 - `0x425349` still receives its candidate list from the browser adapter that
   represents `0x43652E`. The list producer remains independently tested and is
   not replaced by scene-level targeting.
-- `0x425627` still requires explicit implementations for eleven of the thirteen effect
-  entry controllers: `0x42313E`, `0x42335B`, `0x423549`, `0x42378D`,
+- `0x425627` still requires explicit implementations for ten of the thirteen effect
+  entry controllers: `0x42313E`, `0x42335B`, `0x423549`,
   `0x423960`, `0x423B2F`, `0x423EDC`, `0x42423A`,
   `0x424513`, `0x424810` and `0x424E9E`.
 - `0x423CC0` still requires native implementations for its direct call

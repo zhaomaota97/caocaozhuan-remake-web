@@ -4,9 +4,12 @@ import {
   NATIVE_CHARACTER_RECORD_BASE,NATIVE_CHARACTER_RECORD_STRIDE,
   NATIVE_EFFECT_CONTROLLER_STATE_SIZE,
   nativeDispatchEffectController,nativeExecuteChargingEffect,
+  nativeExecuteMultiTargetEffect,
   nativeExecuteSingleTargetEffect,nativeFilterEffectTargets,
   nativeInitializeEffectController,type NativeEffectControllerDependencies
 } from '../../src/native/functions/strategyController';
+import {nativeEquipmentAttributeSlotScore} from '../../src/native/functions/attributes';
+import {nativeEffectPrimaryScore} from '../../src/native/functions/strategyScoring';
 
 function dword(bytes:Uint8Array,offset:number):number{
   return (
@@ -286,5 +289,97 @@ describe('native strategy controller ports',()=>{
       expect([dword(state,0x2d0),dword(state,0x2d4)]).toEqual([5,2]);
       expect([...state.slice(0x4ac,0x4b0)]).toEqual([1,0,0,0]);
     }
+  });
+
+  function multiTargetInput(){
+    const input=fixture(0x27,1);
+    nativeInitializeEffectController(input);
+    input.state[0x254]=0x80;
+    input.state[0x255]=0;
+    input.state[0x256]=0;
+    const actorRecord={bytes:new Uint8Array(0x48)};
+    actorRecord.bytes[0x2c]=20;
+    const characterRecords=Array.from({length:10},()=>({bytes:new Uint8Array(0x48)}));
+    characterRecords[8].bytes[0x2c]=10;
+    characterRecords[9].bytes[0x2c]=20;
+    setDword(input.battleRecords[1].bytes,0,8);
+    setDword(input.battleRecords[1].bytes,0x10,100);
+    setDword(input.battleRecords[2].bytes,0,9);
+    setDword(input.battleRecords[2].bytes,0x10,200);
+    const classRecords=Array.from({length:8},()=>({bytes:new Uint8Array(0x19)}));
+    classRecords[0].bytes[0x11]=10;
+    return {
+      input,actorRecord,characterRecords,classRecords,
+      attributeSlots:[{slot:0,itemId:0,byte1:0}],
+      attributeItems:[{
+        id:0,categoryByte:30,baseValue:0,growthValue:0,
+        equipmentEffectCategory:255,secondaryValue:0
+      }],
+      targetEquipmentValue:(slot:number)=>slot===1?50:60
+    };
+  }
+
+  it('stops 0x42378D before target generation when eligibility fails',()=>{
+    const setup=multiTargetInput(),calls:string[]=[];
+    nativeExecuteMultiTargetEffect({
+      state:setup.input.state,actorRecord:setup.actorRecord,
+      battleRecords:setup.input.battleRecords,
+      characterRecords:setup.characterRecords,
+      effectDefinitions:setup.input.effectDefinitions,
+      classRecords:setup.classRecords,activeUnitId:8,
+      attributeSlots:setup.attributeSlots,attributeItems:setup.attributeItems,
+      targetEquipmentValue:setup.targetEquipmentValue,
+      dependencies:{
+        selectCurrentTarget:()=>{calls.push('select');return 1;},
+        targetEligible:()=>{calls.push('eligible');return 0;},
+        generateTargets:()=>{calls.push('generate');return [1,2];},
+        reverseEffectValue:()=>{calls.push('reverse');return 1;},
+        prepareEffectPresentation:()=>calls.push('prepare'),
+        executeEffectTargets:()=>calls.push('execute')
+      }
+    });
+    expect(calls).toEqual(['select','eligible']);
+  });
+
+  it('preserves the 0x42378D two-target score and mask loop',()=>{
+    const setup=multiTargetInput(),calls:string[]=[];
+    const state=setup.input.state;
+    expect(nativeEquipmentAttributeSlotScore(
+      setup.attributeSlots,setup.attributeItems
+    )).toBe(10);
+    expect(nativeEffectPrimaryScore({
+      available:1,effectRelation:0,effectId:0x27,actorLevel:20,targetLevel:10,
+      targetHp:100,targetScore:(-25)>>>0,targetUnitId:8,activeUnitId:8,
+      equipmentValue:10
+    })).toBe(5);
+    nativeExecuteMultiTargetEffect({
+      state,actorRecord:setup.actorRecord,
+      battleRecords:setup.input.battleRecords,
+      characterRecords:setup.characterRecords,
+      effectDefinitions:setup.input.effectDefinitions,
+      classRecords:setup.classRecords,activeUnitId:8,
+      attributeSlots:setup.attributeSlots,attributeItems:setup.attributeItems,
+      targetEquipmentValue:(slot)=>{calls.push(`equip:${slot}`);return setup.targetEquipmentValue(slot);},
+      dependencies:{
+        selectCurrentTarget:()=>{calls.push('select');return 1;},
+        targetEligible:()=>{calls.push('eligible');return 1;},
+        generateTargets:()=>{calls.push('generate');return [1,2];},
+        reverseEffectValue:(_slot,_effect,target)=>{
+          calls.push(`reverse:${target}`);
+          return target===1?25:30;
+        },
+        prepareEffectPresentation:()=>calls.push('prepare'),
+        executeEffectTargets:()=>calls.push('execute')
+      }
+    });
+    expect(calls).toEqual([
+      'select','eligible','generate','reverse:1','equip:1','reverse:2','equip:2',
+      'prepare','execute'
+    ]);
+    expect([dword(state,0x2d0),dword(state,0x2d4)]).toEqual([10,3]);
+    expect([dword(state,0x2d8),dword(state,0x2dc)]).toEqual([20,24]);
+    expect([state[0x255],state[0x256]]).toEqual([0x80,0x80]);
+    expect([dword(state,0x84)|0,dword(state,0x88)|0]).toEqual([-25,-30]);
+    expect([...state.slice(0x4ac,0x4b0)]).toEqual([1,0,0,0]);
   });
 });
