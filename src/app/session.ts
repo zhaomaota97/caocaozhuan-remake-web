@@ -75,6 +75,7 @@ import {
   nativeActorSetMirror08,nativeClampActorHp,nativeClampActorMp,
   nativeConfigSetByte10b,nativeUnitSetFirstWord,type NativeRecord
 } from '../native/functions/recordFields';
+import {nativeEexConfigCompareHandler} from '../native/script/eexAdvancedHandlers';
 import {
   NATIVE_COMMON_RECORD_BASE,
   nativeConsumableByteIndex,nativeConsumableStockCount,
@@ -753,6 +754,11 @@ export class S00Session {
           );
         }
         if(condition.opcode===19)return this.lastEexChoice===(number(0)&0xff);
+        if(condition.opcode===55){
+          const field=number(0)&0xffff,target=number(1)>>>0,operator=number(2)&0xffff;
+          const actual=field===0?this.money>>>0:field===2?this.nativeConfigByte12&255:0;
+          return nativeEexConfigCompareHandler(field,target,operator,actual)===1;
+        }
         if(condition.opcode===5){
           return (condition.required??[]).every(flag=>this.scriptFlags[flag]===1)
             &&(condition.forbidden??[]).every(flag=>this.scriptFlags[flag]!==1);
