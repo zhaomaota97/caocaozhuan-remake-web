@@ -16,6 +16,7 @@ import './functions/equipment';
 import './functions/facing';
 import './functions/frameResource';
 import './functions/growth';
+import './functions/indexSort';
 import './functions/items';
 import './functions/miscNativeFunctions';
 import './functions/menu';

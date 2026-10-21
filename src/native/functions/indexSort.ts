@@ -1,0 +1,94 @@
+import {defineNativeFunction} from '../registry';
+import type {NativeLeafRecord} from './recordLeaves';
+import {nativeCompareRecordFirstWords} from './miscNativeFunctions';
+import {
+  nativeCompareWeaponClassOrder
+} from './ai';
+import {
+  nativeCompareCharacterLevel,nativeCompareEquipmentAttribute0,
+  nativeCompareEquipmentAttribute1,nativeCompareEquipmentAttribute2
+} from './attributes';
+
+export interface NativeInsertionSortIndexesInput {
+  values:Uint8Array;
+  count:number;
+  descending:number;
+  compare(first:number,second:number):number;
+}
+
+/** Original 0x45BDC3 byte-index insertion sort. */
+export const nativeInsertionSortIndexes=defineNativeFunction(
+  {
+    address:'0x0045BDC3',
+    name:'FUN_0045bdc3',
+    evidence:'docs/native-main/pseudocode/0045bdc3.c'
+  },
+  (input:NativeInsertionSortIndexesInput):void=>{
+    const count=input.count|0;
+    if(count>input.values.length)throw new RangeError('Native sort array is truncated');
+    for(let current=1;current<count;current++){
+      let index=current;
+      while(index>0){
+        const comparison=input.compare(
+          input.values[index-1]!,input.values[index]!
+        );
+        const swap=input.descending!==0?comparison<0:comparison>0;
+        if(!swap)break;
+        const previous=input.values[index-1]!;
+        input.values[index-1]=input.values[index]!;
+        input.values[index]=previous;
+        index--;
+      }
+    }
+  }
+);
+
+export interface NativeCharacterSortInput {
+  indexes:Uint8Array;
+  count:number;
+  selector:number;
+  records:readonly NativeLeafRecord[];
+  items:Parameters<typeof nativeCompareEquipmentAttribute0>[3];
+}
+
+/** Original 0x45DE9C character-index sort selector. */
+export const nativeSortCharacterIndexes=defineNativeFunction(
+  {
+    address:'0x0045DE9C',
+    name:'FUN_0045de9c',
+    evidence:'docs/native-main/pseudocode/0045de9c.c'
+  },
+  (input:NativeCharacterSortInput):void=>{
+    const selector=input.selector&0xffffffff;
+    let compare:((first:number,second:number)=>number)|undefined;
+    if(selector===0){
+      compare=(first,second)=>nativeCompareRecordFirstWords(
+        first,second,input.records
+      );
+    }else if(selector===1){
+      compare=(first,second)=>nativeCompareWeaponClassOrder(
+        first,second,input.records
+      );
+    }else if(selector===2){
+      compare=(first,second)=>nativeCompareCharacterLevel(
+        first,second,input.records
+      );
+    }else if(selector===3){
+      compare=(first,second)=>nativeCompareEquipmentAttribute0(
+        first,second,input.records,input.items
+      );
+    }else if(selector===4){
+      compare=(first,second)=>nativeCompareEquipmentAttribute2(
+        first,second,input.records,input.items
+      );
+    }else if(selector===5){
+      compare=(first,second)=>nativeCompareEquipmentAttribute1(
+        first,second,input.records,input.items
+      );
+    }
+    if(!compare)return;
+    nativeInsertionSortIndexes({
+      values:input.indexes,count:input.count,descending:0,compare
+    });
+  }
+);
