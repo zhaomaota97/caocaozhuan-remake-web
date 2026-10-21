@@ -4549,8 +4549,7 @@ export class BattleCanvas {
         windowWidth,windowHeight,clientHeight,
         originX,originY,pixelX,pixelY
       )){
-        this.settingsView.onCancel();
-        this.hideNativeSettings();
+        this.partySetupView.onCancel();
         return;
       }
       const clientX=pixelX-originX-borderX;
@@ -4580,12 +4579,21 @@ export class BattleCanvas {
     }
     if(this.settingsView&&this.settingsTemplate){
       const template=this.settingsTemplate;
+      const view=this.settingsView;
       const [windowWidth,windowHeight]=template.nativeWindowPixels??[344,458];
       const [clientWidth,clientHeight]=template.nativeClientPixels??[326,411];
       const originX=Math.trunc((VIEW_W-windowWidth)/2);
       const originY=Math.trunc((VIEW_H-windowHeight)/2);
       const borderX=Math.trunc((windowWidth-clientWidth)/2);
       const borderY=Math.trunc((windowHeight-clientHeight)/2);
+      if(this.nativeDialogCaptionCloseHit(
+        windowWidth,windowHeight,clientHeight,
+        originX,originY,pixelX,pixelY
+      )){
+        view.onCancel();
+        this.hideNativeSettings();
+        return;
+      }
       const clientX=pixelX-originX-borderX;
       const clientY=pixelY-originY-borderY;
       const controls=new Map(
@@ -4598,7 +4606,6 @@ export class BattleCanvas {
           &&clientY>=rect[1]&&clientY<rect[1]+rect[3]
         );
       };
-      const view=this.settingsView;
       const patternRect=controls.get(1488)?.nativeRectPixels;
       if(view.dialogueDropdownOpen&&patternRect){
         const [x,y,width,height]=patternRect;
