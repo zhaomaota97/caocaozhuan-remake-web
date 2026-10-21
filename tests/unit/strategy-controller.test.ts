@@ -8,6 +8,7 @@ import {
   nativeExecuteMagnitudeTargetEffect,
   nativeExecuteMagnitudeStatusTargetEffect,
   nativeExecuteMultiTargetEffect,
+  nativeExecuteSameSideEffect,
   nativeExecuteScannedTargetEffect,
   nativeExecuteSingleTargetEffect,nativeFilterEffectTargets,
   nativeExecuteStatusTargetEffect,
@@ -738,6 +739,75 @@ describe('native strategy controller ports',()=>{
     expect(calls).toEqual(['fallback','execute']);
     expect([dword(state,0x84),state[0x2c8]]).toEqual([0,0]);
     expect(dword(state,0x2d0)).toBe(5);
+    expect(dword(state,0x4ac)).toBe(1);
+  });
+
+  function sameSideInput(){
+    const battleRecords=Array.from({length:0x73},()=>({bytes:new Uint8Array(0x24)}));
+    const characterRecords=Array.from({length:10},()=>({bytes:new Uint8Array(0x48)}));
+    characterRecords[8].bytes[0x2c]=10;
+    characterRecords[9].bytes[0x2c]=20;
+    setDword(battleRecords[1].bytes,0,7);
+    setDword(battleRecords[1].bytes,0x10,100);
+    for(const slot of [2,3]){
+      battleRecords[slot].bytes[0x0c]=2;
+      setDword(battleRecords[slot].bytes,0,slot+6);
+      setDword(battleRecords[slot].bytes,0x10,slot===2?100:200);
+    }
+    const input=fixture(0x43,1);
+    input.battleRecords=battleRecords;
+    nativeInitializeEffectController(input);
+    input.state[0x254]=0xbf;
+    const classRecords=Array.from({length:8},()=>({bytes:new Uint8Array(0x19)}));
+    classRecords[0].bytes[0x11]=10;
+    return {
+      input,
+      actorRecord:{bytes:Uint8Array.from({length:0x48},(_,index)=>index===0x2c?20:0)},
+      characterRecords,classRecords,
+      attributeSlots:[{slot:0,itemId:0,byte1:0}],
+      attributeItems:[{
+        id:0,categoryByte:30,baseValue:0,growthValue:0,
+        equipmentEffectCategory:255,secondaryValue:0
+      }],
+      targetEquipmentValue:(slot:number)=>slot===2?50:60
+    };
+  }
+
+  it('preserves 0x424513 same-side scoring and HP/state writeback',()=>{
+    const setup=sameSideInput(),calls:string[]=[];
+    const state=setup.input.state;
+    nativeExecuteSameSideEffect({
+      state,actorRecord:setup.actorRecord,
+      battleRecords:setup.input.battleRecords,
+      characterRecords:setup.characterRecords,
+      effectDefinitions:setup.input.effectDefinitions,
+      classRecords:setup.classRecords,activeUnitId:8,
+      attributeSlots:setup.attributeSlots,attributeItems:setup.attributeItems,
+      targetEquipmentValue:(slot)=>{calls.push(`equip:${slot}`);return setup.targetEquipmentValue(slot);},
+      dependencies:{
+        targetEligible:(_effect,current)=>{
+          calls.push(`eligible:${current}`);return true;
+        },
+        reverseEffectValue:(_slot,_effect,target)=>{
+          calls.push(`reverse:${target}`);return target===2?25:30;
+        },
+        targetChance:(_slot,_effect,target)=>{
+          calls.push(`chance:${target}`);return target===2;
+        },
+        maximumHp:(target)=>{calls.push(`maxhp:${target}`);return 200;},
+        applyEffectTargetState:(effect,target)=>calls.push(`apply:${effect}:${target}`),
+        prepareEffectPresentation:()=>calls.push('prepare')
+      }
+    });
+    expect(calls).toEqual([
+      'eligible:255','eligible:255','reverse:2','chance:2','equip:2',
+      'reverse:3','chance:3','equip:3','prepare','maxhp:2','apply:67:2'
+    ]);
+    expect([dword(state,0x2d0),dword(state,0x2d4)]).toEqual([10,3]);
+    expect([dword(state,0x2d8),dword(state,0x2dc)]).toEqual([20,24]);
+    expect([state[0x255],state[0x256]]).toEqual([0xbf,0]);
+    expect(dword(setup.input.battleRecords[2].bytes,0x10)).toBe(125);
+    expect(dword(setup.input.battleRecords[3].bytes,0x10)).toBe(200);
     expect(dword(state,0x4ac)).toBe(1);
   });
 });

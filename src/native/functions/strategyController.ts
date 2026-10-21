@@ -13,7 +13,7 @@ import {nativeCharacterMaxMp} from './growth';
 import {nativeReadFirstDwordActor} from './miscNativeFunctions';
 import {nativeFillMemory,type NativeLeafRecord} from './recordLeaves';
 import {
-  nativeSceneSetDword04,nativeWindowDword10,nativeWindowDword14
+  nativeClampActorHp,nativeSceneSetDword04,nativeWindowDword10,nativeWindowDword14
 } from './recordFields';
 import {
   nativeEffectAmbushScore,nativeEffectPrimaryScore,nativeEffectSupportScore
@@ -1102,6 +1102,135 @@ export const nativeExecuteScannedTargetEffect=defineNativeFunction(
       deps.prepareEffectPresentation(state);
     }
     deps.executeEffectTargets(state);
+    state[0x4ac]=1;
+    state[0x4ad]=0;
+    state[0x4ae]=0;
+    state[0x4af]=0;
+  }
+);
+
+export interface NativeSameSideEffectControllerDependencies {
+  targetEligible(effectId:number,currentTarget:number):boolean;
+  reverseEffectValue(
+    targetSlot:number,effectId:number,currentTarget:number
+  ):number;
+  targetChance(
+    targetSlot:number,effectId:number,currentTarget:number
+  ):boolean;
+  maximumHp(targetSlot:number):number;
+  applyEffectTargetState(effectId:number,targetSlot:number):void;
+  prepareEffectPresentation(state:Uint8Array):void;
+}
+
+export interface NativeSameSideEffectControllerInput {
+  state:Uint8Array;
+  actorRecord:NativeLeafRecord;
+  battleRecords:readonly NativeLeafRecord[];
+  characterRecords:readonly NativeLeafRecord[];
+  effectDefinitions:readonly NativeLeafRecord[];
+  classRecords:readonly NativeEquipmentClassRecord[];
+  activeUnitId:number;
+  attributeSlots:readonly NativeAttributeSlot[];
+  attributeItems:readonly NativeItemAttribute[];
+  targetEquipmentValue:(targetSlot:number)=>number;
+  dependencies:NativeSameSideEffectControllerDependencies;
+}
+
+/**
+ * Original 0x424513 same-side scan controller. It preserves the reversed-value
+ * score pass, chance mask, HP clamp by 0x43F6CD and the final 0x420E25 pass.
+ */
+export const nativeExecuteSameSideEffect=defineNativeFunction(
+  {
+    address:'0x00424513',
+    name:'FUN_00424513',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/00424513.c'
+  },
+  (input:NativeSameSideEffectControllerInput):void=>{
+    const state=input.state,deps=input.dependencies;
+    assertState(state);
+    const targetSlot=state[1]&255,effectId=state[0];
+    const effectDefinition=input.effectDefinitions[effectId];
+    if(!effectDefinition)throw new RangeError(`Missing native effect definition ${effectId}`);
+    const sourceBattle=input.battleRecords[targetSlot];
+    if(!sourceBattle)throw new RangeError(`Missing native battle record ${targetSlot}`);
+    const sourceSide=readByte(sourceBattle,4)<0x23;
+    let targetCount=0;
+    for(let slot=0;slot<0x73;slot++){
+      const battleRecord=input.battleRecords[slot];
+      if(!battleRecord)throw new RangeError(`Missing native battle record ${slot}`);
+      if(nativeRecordByte0c(battleRecord)!==2)continue;
+      if((readByte(battleRecord,4)<0x23)!==sourceSide)continue;
+      if(!deps.targetEligible(effectId,state[0x0c]))continue;
+      state[0x0d+targetCount]=slot;
+      targetCount++;
+    }
+
+    const relation=nativeEffectRelation(effectDefinition);
+    const actorLevel=readByte(input.actorRecord,0x2c);
+    const actorEquipmentValue=nativeEquipmentAttributeSlotScore(
+      input.attributeSlots,input.attributeItems
+    );
+    let targetIndex=0;
+    while(state[0x0d+targetIndex]!==0xff){
+      const currentTarget=state[0x0d+targetIndex]&255;
+      state[0x0c]=currentTarget;
+      const reversed=deps.reverseEffectValue(
+        targetSlot,effectId,currentTarget
+      )>>>0;
+      writeU32(state,0x84+targetIndex*4,-reversed);
+      state[0x255+targetIndex]=deps.targetChance(
+        targetSlot,effectId,currentTarget
+      )?state[0x254]:0;
+      const battleRecord=input.battleRecords[currentTarget];
+      if(!battleRecord)throw new RangeError(`Missing native battle record ${currentTarget}`);
+      const targetUnitId=nativeReadFirstDwordActor(battleRecord);
+      const targetCharacter=input.characterRecords[targetUnitId];
+      if(!targetCharacter){
+        throw new RangeError(`Missing native character record ${targetUnitId}`);
+      }
+      const targetLevel=readByte(targetCharacter,0x2c);
+      const targetScore=readU32(state,0x84+targetIndex*4);
+      const primary=nativeEffectPrimaryScore({
+        available:readU32(state,0x4a8),effectRelation:relation,effectId,
+        actorLevel,targetLevel,targetHp:nativeWindowDword10(battleRecord),
+        targetScore,targetUnitId,activeUnitId:input.activeUnitId,
+        equipmentValue:actorEquipmentValue
+      });
+      writeU32(state,0x2d0,Math.max(readU32(state,0x2d0),primary));
+      const ambush=nativeEffectAmbushScore({
+        available:readU32(state,0x4a8),effectRelation:relation,
+        slot0ItemId:input.attributeSlots[0]?.itemId??255,
+        classRecords:input.classRecords,actorLevel,targetLevel,
+        equipmentValue:actorEquipmentValue
+      });
+      writeU32(state,0x2d4,Math.max(readU32(state,0x2d4),ambush));
+      writeU32(state,0x2d8+targetIndex*4,nativeEffectSupportScore({
+        available:readU32(state,0x4a8),effectRelation:relation,
+        actorLevel,targetLevel,targetScore,
+        targetClassByte5Empty:nativeActorClassByte5Empty(readByte(battleRecord,5)),
+        targetEquipmentValue:input.targetEquipmentValue(currentTarget)
+      }));
+      targetIndex++;
+      if(targetIndex>=NATIVE_EFFECT_TARGET_CAPACITY){
+        throw new RangeError('Native effect target list is not terminated');
+      }
+    }
+    deps.prepareEffectPresentation(state);
+    for(let index=0;state[0x0d+index]!==0xff;index++){
+      if(state[0x255+index]===0)continue;
+      const currentTarget=state[0x0d+index]&255;
+      const battleRecord=input.battleRecords[currentTarget];
+      if(!battleRecord)throw new RangeError(`Missing native battle record ${currentTarget}`);
+      const requestedHp=(
+        (nativeWindowDword10(battleRecord)|0)-readI32(state,0x84+index*4)
+      )|0;
+      nativeClampActorHp(
+        battleRecord,deps.maximumHp(currentTarget)>>>0,requestedHp>>>0
+      );
+      deps.applyEffectTargetState(effectId,currentTarget);
+    }
     state[0x4ac]=1;
     state[0x4ad]=0;
     state[0x4ae]=0;
