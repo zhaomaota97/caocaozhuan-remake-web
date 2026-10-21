@@ -11,7 +11,8 @@ import {nativeFacingBetween} from '../native/functions/facing';
 import {nativeDeadline} from '../native/functions/clock';
 import {nativeAttackRange,nativeInAttackRange} from '../native/functions/attackRange';
 import {
-  nativeAttackFollowupChance,nativeAttackTargetShape,nativeGenerateAttackResults,nativeInitializeAttackContext,
+  nativeAttackFollowupChance,nativeAttackRepeatChance,nativeAttackTargetShape,
+  nativeDecideAttackRepeat,nativeGenerateAttackResults,nativeInitializeAttackContext,
   nativeOrdinaryDamage,nativeOrdinaryStrike,
   nativeWritebackAttackResults,type ExchangeActor
 } from '../native/functions/combat';
@@ -260,12 +261,7 @@ export class S00Session {
     }
     await this.renderer.focusCell(target.x,target.y);
     const attacker=this.selected;
-    const context=this.createNativeAttackContext(attacker,target);
-    const direction=nativeFacingBetween(attacker,target,false);
-    this.writeActorDirection(attacker,direction);
-    this.sound.playWrapper(16);
-    await this.renderer.playAttack(attacker,direction);
-    this.writebackNativeAttack(context,attacker,target);
+    await this.runNativeAttackRounds(attacker,target);
     attacker.actorFlags=(attacker.actorFlags??0)|6;
     this.state.memory.writeU8(
       S00_ACTOR_BASE+attacker.slot*NATIVE_ACTOR_SIZE+0x0d,attacker.actorFlags
@@ -810,12 +806,7 @@ export class S00Session {
       const range=nativeAttackRange(this.costActor(actor),itemCategories,classRanges);
       if(!nativeInAttackRange(this.costActor(actor),attackTarget,range,targetShapes.shapes))continue;
       await this.renderer.focusCell(attackTarget.x,attackTarget.y);
-      const context=this.createNativeAttackContext(actor,attackTarget);
-      const direction=nativeFacingBetween(actor,attackTarget,false);
-      this.writeActorDirection(actor,direction);
-      this.sound.playWrapper(16);
-      await this.renderer.playAttack(actor,direction);
-      this.writebackNativeAttack(context,actor,attackTarget);
+      await this.runNativeAttackRounds(actor,attackTarget);
       actor.acted=true;actor.actorFlags=(actor.actorFlags|6)&255;
       this.state.memory.writeU8(
         S00_ACTOR_BASE+actor.slot*NATIVE_ACTOR_SIZE+0x0d,actor.actorFlags
@@ -1145,6 +1136,15 @@ export class S00Session {
       isFriendly:slot=>slot<35,
       selectCurrentUnit:()=>{}
     });
+    this.generateNativeAttackResults(context,attacker,defender);
+    return context;
+  }
+
+  private generateNativeAttackResults(
+    context:{bytes:Uint8Array},
+    attacker:S00UnitView,
+    defender:S00UnitView
+  ){
     nativeGenerateAttackResults(context,{
       runtimeCounter:0,
       chance:percent=>this.rng.chance(percent),
@@ -1185,7 +1185,6 @@ export class S00Session {
         return 0;
       }
     });
-    return context;
   }
 
   private writebackNativeAttack(
@@ -1228,6 +1227,25 @@ export class S00Session {
       }
     });
     void attacker;
+  }
+
+  private async runNativeAttackRounds(attacker:S00UnitView,defender:S00UnitView){
+    const context=this.createNativeAttackContext(attacker,defender);
+    for(;;){
+      const direction=nativeFacingBetween(attacker,defender,false);
+      this.writeActorDirection(attacker,direction);
+      this.sound.playWrapper(16);
+      await this.renderer.playAttack(attacker,direction);
+      this.writebackNativeAttack(context,attacker,defender);
+      const repeat=nativeDecideAttackRepeat(context,{
+        runtimeMode:0,
+        repeatPercent:()=>nativeAttackRepeatChance(attacker.agility,defender.agility),
+        chance:percent=>this.rng.chance(percent)
+      });
+      if(!repeat||context.bytes[0x608]>=1)break;
+      context.bytes[0x608]=(context.bytes[0x608]+1)&0xff;
+      this.generateNativeAttackResults(context,attacker,defender);
+    }
   }
 
   private unitId(unit:S00UnitView){return `slot-${unit.slot}`;}
