@@ -166,3 +166,26 @@ export const nativeAttackSoundEvent=defineNativeFunction(
     return 0x23+(input.resultFlag!==0?1:0);
   }
 );
+
+export interface NativeDamageDisplayFrame {hp:number;mp:number;}
+
+/** Value sequence from original 0x450984 HP/MP rolling display. */
+export const nativeDamageDisplayFrames=defineNativeFunction(
+  {
+    address:'0x00450984',name:'FUN_00450984',status:'partial',
+    evidence:'docs/native-main/pseudocode/00450984.c'
+  },
+  (
+    currentHp:number,currentMp:number,hpDamage:number,mpDamage:number
+  ):NativeDamageDisplayFrame[]=>{
+    const hpQuarter=Math.trunc((hpDamage|0)/4);
+    const mpQuarter=Math.trunc((mpDamage|0)/4);
+    return Array.from({length:5},(_,index)=>{
+      const frame=4-index;
+      return {
+        hp:((currentHp|0)-(hpDamage|0)+hpQuarter*frame)|0,
+        mp:((currentMp|0)-(mpDamage|0)+mpQuarter*frame)|0
+      };
+    });
+  }
+);

@@ -2,7 +2,7 @@ import {describe,expect,it} from 'vitest';
 import {
   NATIVE_ATTACK_POSE_FRAMES,NATIVE_IDLE_WAIT_MS,NATIVE_IDLE_WAIT_TICKS,
   nativeActorIdleFrame,nativeActorInjured,nativeActorRenderOverlay,
-  nativeAttackSoundEvent,nativeUnitSpecialIndex
+  nativeAttackSoundEvent,nativeDamageDisplayFrames,nativeUnitSpecialIndex
 } from '../../src/native/functions/animation';
 
 describe('native actor animation selectors',()=>{
@@ -60,6 +60,13 @@ describe('native actor animation selectors',()=>{
       hpDamage:0,mpDamage:0,resultFlag:1})).toBe(0x1f);
     expect(nativeAttackSoundEvent({step:13,attackerClassId:0,targetHp:10,
       hpDamage:4,mpDamage:0,resultFlag:1})).toBe(0x24);
+  });
+
+  it('rolls 0x450984 HP and MP values over five frames',()=>{
+    expect(nativeDamageDisplayFrames(100,20,12,5)).toEqual([
+      {hp:100,mp:19},{hp:97,mp:18},{hp:94,mp:17},
+      {hp:91,mp:16},{hp:88,mp:15}
+    ]);
   });
 
   it('preserves 0x43EB1F acted-darkening and status-icon selection',()=>{

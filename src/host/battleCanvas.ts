@@ -5,6 +5,7 @@ import {
 import {
   NATIVE_ANIMATION_CONFIG_BASE,NATIVE_ATTACK_POSE_FRAMES,NATIVE_IDLE_WAIT_MS,
   nativeActorIdleFrame,nativeActorRenderOverlay,nativeAttackSoundEvent,
+  nativeDamageDisplayFrames,
   nativeUnitSpecialIndex
 } from '../native/functions/animation';
 import {nativeDeadline} from '../native/functions/clock';
@@ -183,10 +184,16 @@ export class BattleCanvas {
   }
 
   async showDamageText(unit:S00UnitView,hpDamage:number,mpDamage:number){
-    const values:string[]=[];
-    if(hpDamage!==0)values.push(`-${hpDamage}`);
-    if(mpDamage!==0)values.push(`MP -${mpDamage}`);
-    if(values.length)await this.showBattleText(unit,values.join('\n'),9);
+    if(hpDamage===0&&mpDamage===0)return;
+    const frames=nativeDamageDisplayFrames(unit.hp,unit.mp,hpDamage,mpDamage);
+    for(const frame of frames){
+      this.battleText={unit,text:`HP ${frame.hp}   MP ${frame.mp}`};
+      this.draw();
+      await waitUntil(nativeDeadline(performance.now(),1));
+    }
+    await waitUntil(nativeDeadline(performance.now(),4));
+    if(this.battleText?.unit===unit)this.battleText=undefined;
+    this.draw();
   }
 
   setStoryActor(slot:number,unitId:number,portraitIndex:number,x:number,y:number):boolean{

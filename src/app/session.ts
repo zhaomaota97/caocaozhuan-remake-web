@@ -2557,8 +2557,8 @@ export class S00Session {
         attacker,direction,defender,hpDamage,mpDamage,resultFlag,
         id=>this.sound.playWrapper(id)
       );
-      this.writebackNativeAttack(context,attacker,defender);
       await this.renderer.showDamageText(defender,hpDamage,mpDamage);
+      this.writebackNativeAttack(context,attacker,defender);
       const repeat=nativeDecideAttackRepeat(context,{
         runtimeMode:0,
         repeatPercent:()=>nativeAttackRepeatChance(attacker.agility,defender.agility),
