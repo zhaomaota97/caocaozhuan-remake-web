@@ -59,6 +59,12 @@ transparent pointer-hit surface and accessibility fallback. The previous
 beige cards, CSS borders and guessed outer heights are no longer part of the
 normal presentation path.
 
+The strategy list uses the resource-`282` header controls directly: control
+`1002` receives the selected unit name, `1485` is the MP label, and `1380` is
+the right-aligned MP value. Its list content uses the native 18-pixel row
+advance and the `2,24,318,300` ListView rectangle. Item rows use the same
+native row advance inside `242`'s `0,4,336,300` list.
+
 The HUD static surfaces also use the captured classic Windows colors:
 `#f0f0f0` field background, `#808080`/`#ffffff` sunken edges, navy map text and
 dark-red header turn text. The map name and turn counter remain sourced from

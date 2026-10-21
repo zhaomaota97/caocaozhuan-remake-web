@@ -354,6 +354,7 @@ export class BattleCanvas {
   private strategyMenuTemplate?:NativeDialogTemplate;
   private strategyMenuRows?:readonly NativeStrategyRow[];
   private strategyMenuMp=0;
+  private strategyMenuName='';
   private itemMenuTemplate?:NativeDialogTemplate;
   private itemMenuRows?:readonly NativeItemRow[];
   private unitInfoTemplate?:NativeDialogTemplate;
@@ -609,9 +610,12 @@ export class BattleCanvas {
     return {...this.actionMenuPlacement,width,height};
   }
 
-  showNativeStrategyMenu(rows:readonly NativeStrategyRow[],mp=0){
+  showNativeStrategyMenu(
+    rows:readonly NativeStrategyRow[],mp=0,name=''
+  ){
     this.strategyMenuRows=rows;
     this.strategyMenuMp=mp;
+    this.strategyMenuName=name;
     this.draw();
   }
 
@@ -624,7 +628,10 @@ export class BattleCanvas {
   nativeStrategyMenuBounds(){
     if(!this.strategyMenuRows||!this.strategyMenuTemplate)return undefined;
     const [width,height]=this.strategyMenuTemplate.nativeWindowPixels??[328,364];
-    return {width,height,rowCount:this.strategyMenuRows.length};
+    return {
+      width,height,rowCount:this.strategyMenuRows.length,
+      unitName:this.strategyMenuName,mp:this.strategyMenuMp
+    };
   }
 
   showNativeItemMenu(rows:readonly NativeItemRow[]){
@@ -1783,7 +1790,7 @@ export class BattleCanvas {
     return canvas;
   }
 
-  private drawNativeStrategyMenu(){
+  private drawNativeStrategyMenuLegacy(){
     const rows=this.strategyMenuRows;
     const template=this.strategyMenuTemplate;
     if(!rows||!template)return;
@@ -1849,6 +1856,99 @@ export class BattleCanvas {
     c.restore();
   }
 
+  private drawNativeStrategyMenu(){
+    const rows=this.strategyMenuRows;
+    const template=this.strategyMenuTemplate;
+    if(!rows||!template)return;
+    const [windowWidth,windowHeight]=template.nativeWindowPixels??[328,364];
+    const [clientWidth,clientHeight]=template.nativeClientPixels??[322,358];
+    const originX=Math.trunc((VIEW_W-windowWidth)/2);
+    const originY=Math.trunc((VIEW_H-windowHeight)/2);
+    const borderX=Math.trunc((windowWidth-clientWidth)/2);
+    const borderY=Math.trunc((windowHeight-clientHeight)/2);
+    const controls=new Map(template.controls.map(control=>[control.id,control]));
+    const listRect=controls.get(1313)?.nativeRectPixels;
+    const cancelRect=controls.get(2)?.nativeRectPixels;
+    if(!listRect||!cancelRect)return;
+    const c=this.context;
+    c.save();
+    c.translate(originX,originY);
+    c.imageSmoothingEnabled=false;
+    c.fillStyle='#c2c2c2';
+    c.fillRect(0,0,windowWidth,windowHeight);
+    c.fillStyle='#ffffff';
+    c.fillRect(0,0,windowWidth,1);
+    c.fillRect(0,0,1,windowHeight);
+    c.fillStyle='#808080';
+    c.fillRect(0,windowHeight-1,windowWidth,1);
+    c.fillRect(windowWidth-1,0,1,windowHeight);
+    c.fillStyle='#000000';
+    c.fillRect(borderX,borderY,clientWidth,1);
+    c.fillRect(borderX,borderY,1,clientHeight);
+    c.fillStyle='#ffffff';
+    c.fillRect(borderX,clientHeight-1,clientWidth,1);
+    c.fillRect(clientWidth-1,borderY,1,clientHeight);
+    const [listX,listY,listWidth,listHeight]=listRect;
+    this.drawNativeSunkenPanel(
+      borderX+listX,borderY+listY,listWidth,listHeight
+    );
+    const nameRect=controls.get(1002)?.nativeRectPixels??[6,4,56,15];
+    const mpLabelRect=controls.get(1485)?.nativeRectPixels??[76,4,20,15];
+    const mpValueRect=controls.get(1380)?.nativeRectPixels??[100,4,114,15];
+    this.drawNativeFontText(
+      this.strategyMenuName,borderX+nameRect[0],borderY+nameRect[1]+7,
+      {maxWidth:nameRect[2]}
+    );
+    const mpLabel=controls.get(1485)?.text;
+    this.drawNativeFontText(
+      typeof mpLabel==='string'?mpLabel:'MP',
+      borderX+mpLabelRect[0],borderY+mpLabelRect[1]+7,
+      {maxWidth:mpLabelRect[2]}
+    );
+    this.drawNativeFontText(
+      String(this.strategyMenuMp),
+      borderX+mpValueRect[0]+mpValueRect[2],
+      borderY+mpValueRect[1]+7,{align:'right'}
+    );
+    const headerHeight=18;
+    c.fillStyle='#f0f0f0';
+    c.fillRect(
+      borderX+listX+1,borderY+listY+1,listWidth-2,headerHeight
+    );
+    this.drawNativeFontText(
+      'Name',borderX+listX+5,borderY+listY+Math.trunc(headerHeight/2)
+    );
+    this.drawNativeFontText(
+      'MP',borderX+listX+listWidth-5,
+      borderY+listY+Math.trunc(headerHeight/2),{align:'right'}
+    );
+    c.fillStyle='#808080';
+    c.fillRect(borderX+listX+1,borderY+listY+headerHeight,listWidth-2,1);
+    const rowHeight=18;
+    const visibleRows=Math.min(
+      rows.length,Math.floor((listHeight-headerHeight-2)/rowHeight)
+    );
+    for(let index=0;index<visibleRows;index++){
+      const row=rows[index]!;
+      const y=borderY+listY+headerHeight+1
+        +index*rowHeight+Math.trunc(rowHeight/2);
+      this.drawNativeFontText(row.name,borderX+listX+5,y,{
+        color:row.supported?'#000000':'#808080',maxWidth:listWidth-48
+      });
+      this.drawNativeFontText(
+        String(row.cost),borderX+listX+listWidth-5,y,
+        {align:'right',color:row.supported?'#000000':'#808080'}
+      );
+    }
+    const cancelLabel=controls.get(2)?.text;
+    this.drawNativeDialogButton(
+      borderX+cancelRect[0],borderY+cancelRect[1],
+      cancelRect[2],cancelRect[3],
+      typeof cancelLabel==='string'?cancelLabel:'',true
+    );
+    c.restore();
+  }
+
   private drawNativeItemMenu(){
     const rows=this.itemMenuRows;
     const template=this.itemMenuTemplate;
@@ -1890,18 +1990,17 @@ export class BattleCanvas {
     c.fillStyle='#ffffff';
     c.fillRect(borderX+listX,borderY+listY+listHeight-1,listWidth,1);
     c.fillRect(borderX+listX+listWidth-1,borderY+listY,1,listHeight);
-    c.fillStyle='#000000';
-    c.font='13px SimSun,serif';
-    c.textBaseline='middle';
-    const rowHeight=22;
+    const rowHeight=18;
     const visibleRows=Math.min(rows.length,Math.floor((listHeight-4)/rowHeight));
     for(let index=0;index<visibleRows;index++){
-      const row=rows[index];
+      const row=rows[index]!;
       const y=borderY+listY+2+index*rowHeight+Math.trunc(rowHeight/2);
-      c.textAlign='left';
-      c.fillText(row.name,borderX+listX+7,y);
-      c.textAlign='right';
-      c.fillText(String(row.stock),borderX+listX+listWidth-9,y);
+      this.drawNativeFontText(
+        row.name,borderX+listX+5,y,{maxWidth:listWidth-48}
+      );
+      this.drawNativeFontText(
+        String(row.stock),borderX+listX+listWidth-5,y,{align:'right'}
+      );
     }
     this.drawNativeDialogButton(
       borderX+cancelRect[0],borderY+cancelRect[1],

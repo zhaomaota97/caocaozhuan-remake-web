@@ -105,6 +105,19 @@ test('battle shell uses the native toolbar without debug chrome',async({page})=>
   await page.screenshot({path:'test-results/s00-action-menu.png'});
   await page.locator('#action-menu button[data-command="1288"]').click();
   await expect(page.locator('#strategy-menu')).toBeVisible();
+  const strategyMenuState=await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    return {
+      bounds:port.renderer.nativeStrategyMenuBounds(),
+      name:port.session.selected?.name,
+      mp:port.session.selected?.mp
+    };
+  });
+  expect(strategyMenuState.bounds).toMatchObject({
+    width:328,height:364,rowCount:1,mp:30
+  });
+  expect(strategyMenuState.bounds.unitName).toBe(strategyMenuState.name);
+  expect(strategyMenuState.mp).toBe(30);
   await expect(page.locator('#action-menu')).toBeHidden();
   expect(await page.locator('#strategy-menu').boundingBox()).toMatchObject({
     width:328,height:364

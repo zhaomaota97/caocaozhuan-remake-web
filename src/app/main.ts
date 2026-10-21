@@ -714,7 +714,9 @@ const refreshStrategyMenu=()=>{
   }
   positionCanvasModal(strategyMenu,328,364);
   strategyMenu.hidden=false;
-  renderer.showNativeStrategyMenu(rows,session.selected?.mp??0);
+  renderer.showNativeStrategyMenu(
+    rows,session.selected?.mp??0,session.selected?.name??''
+  );
 };
 
 session=new S00Session(
