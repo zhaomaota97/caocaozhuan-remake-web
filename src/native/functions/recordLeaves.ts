@@ -176,3 +176,18 @@ export const nativeTextByteNeedsSecond=defineNativeFunction(
   {address:'0x0047FC3C',name:'FUN_0047fc3c',evidence:'docs/native-main/pseudocode/0047fc3c.c'},
   (value:number):0|1=>(value>>>0)>=0x80&&(value>>>0)<=0xfe?1:0
 );
+
+/** Original 0x407757 scenario-unit name formatter. */
+export const nativeFormatUnitName=defineNativeFunction(
+  {address:'0x00407757',name:'FUN_00407757',evidence:'docs/native-main/pseudocode/00407757.c'},
+  (record:NativeLeafRecord):Uint8Array=>{
+    let input=8,output=0x37;
+    while(read8(record,input)!==0){
+      const value=read8(record,input++);
+      if(value<0x30||value>0x39)write8(record,output++,value);
+      if(output-0x37>=15)break;
+    }
+    write8(record,output,0);
+    return record.bytes.subarray(0x37,output);
+  }
+);

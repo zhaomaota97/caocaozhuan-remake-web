@@ -8,7 +8,7 @@ import {
   nativeSetRecordDword20,nativeSetRecordDword24,nativeSetRecordDword50,
   nativeSetRecordWord00Ffff,nativeTextByteNeedsSecond,
   nativeTripleRecordByte13,nativeTripleRecordByte14,nativeTripleRecordByte15,
-  nativeUnsignedFloorSubtract,nativeCopyNullTerminated
+  nativeUnsignedFloorSubtract,nativeCopyNullTerminated,nativeFormatUnitName
 } from '../../src/native/functions/recordLeaves';
 
 function dword(record:{bytes:Uint8Array},offset:number):number{
@@ -78,5 +78,14 @@ describe('zero-callee native record leaves',()=>{
     const source=Uint8Array.from([0x41,0xb2,0xdc,0]);
     expect(nativeCopyNullTerminated(output,source)).toBe(output);
     expect([...output]).toEqual([0x41,0xb2,0xdc,0,0xaa,0xaa,0xaa,0xaa]);
+  });
+
+  it('formats the native unit name without ASCII digit bytes',()=>{
+    const record={bytes:new Uint8Array(0x48)};
+    record.bytes.set([0x41,0x31,0xb2,0xdc,0x32,0x43,0],8);
+    record.bytes.set([0xaa,0xaa],0x37);
+    expect([...nativeFormatUnitName(record)]).toEqual([0x41,0xb2,0xdc,0x43]);
+    expect([...record.bytes.slice(0x37,0x3c)])
+      .toEqual([0x41,0xb2,0xdc,0x43,0]);
   });
 });

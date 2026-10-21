@@ -15,6 +15,7 @@ import {nativeSaveListSelection} from '../native/save/dialog';
 import {loadS00State,type S00UnitView} from '../native/state/s00';
 import {loadNativeScenarioState} from '../native/state/scenario';
 import {S00Session} from './session';
+import {nativeFormatUnitName} from '../native/functions/recordLeaves';
 
 const canvas=document.querySelector<HTMLCanvasElement>('#battle');
 const status=document.querySelector<HTMLElement>('#status');
@@ -167,8 +168,12 @@ const updateStatus=()=>{
 
 const showUnit=(unit:S00UnitView)=>{
   const address=(0x004b2c50+unit.slot*0x24).toString(16).toUpperCase().padStart(8,'0');
+  const characterAddress=0x004a1b68+unit.unitId*0x48;
+  const characterOffset=characterAddress-state.memory.base;
+  const character={bytes:state.memory.bytes.subarray(characterOffset,characterOffset+0x48)};
+  const nativeName=new TextDecoder('gbk').decode(nativeFormatUnitName(character));
   details.textContent=[
-    `${unit.name}  slot ${unit.slot}`,
+    `${nativeName||unit.name}  slot ${unit.slot}`,
     `actor 0x${address}`,
     `unitId ${unit.unitId}`,
     `坐标 ${unit.x},${unit.y}`,
