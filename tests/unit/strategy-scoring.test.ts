@@ -108,22 +108,23 @@ describe('native strategy scoring leaves',()=>{
     vi.spyOn(rng,'bounded').mockImplementation(()=>draws[drawIndex++]??0);
     const characterRecord={bytes:new Uint8Array(0x48)};
     characterRecord.bytes[0x17]=100;characterRecord.bytes[0x19]=100;
+    for(let index=0;index<4;index++)characterRecord.bytes[0x1c+index]=200>>>(index*8);
+    characterRecord.bytes[0x20]=20;
     const battleRecord={bytes:new Uint8Array(0x24)};
     battleRecord.bytes[0x1a]=3;battleRecord.bytes[7]=3;
     const base={
       effectId:0x26,targetSlot:1,noRandom:0,targetHp:50,targetMp:10,
       battleRecord,characterRecord,slots:[],items:[],effectRelation:0,
-      maximumHp:(argument:number)=>argument===0?200:300,
-      maximumMp:()=>20,rng
+      rng
     };
     expect(nativeReverseEffectValue(base)).toBe(150);
-    expect(nativeReverseEffectValue({...base,effectId:0x42})).toBe(250);
+    expect(nativeReverseEffectValue({...base,effectId:0x42})).toBe(150);
     expect(nativeReverseEffectValue({...base,effectId:0x27,targetHp:100,noRandom:1}))
       .toBe(50);
     expect(nativeReverseEffectValue({...base,effectId:0x27,targetHp:100}))
       .toBe(59);
     expect(nativeReverseEffectValue({...base,effectId:0x28,targetHp:100,noRandom:1}))
-      .toBe(120);
+      .toBe(100);
     expect(nativeReverseEffectValue({...base,effectId:0x2c,targetHp:100,
       targetMp:18,effectRelation:5})).toBe(2);
   });

@@ -3,16 +3,25 @@ import {nativeEffectFamilyMask} from './miscNativeFunctions';
 import {nativeUnsignedFloorSubtract} from './recordLeaves';
 import {
   nativeActorStatModifier,nativeEquipmentAttribute2Value,
-  nativeEquipmentAttribute4Value,nativeEquipmentClassAttribute,
+  nativeEquipmentAttribute4Value,nativeEquipmentAttributeTotal,
+  nativeEquipmentClassAttribute,
   type NativeAttributeSlot,type NativeEquipmentClassRecord,type NativeItemAttribute
 } from './attributes';
 import {NativeGameRng,nativeRandomBounded} from './rng';
 import type {NativeLeafRecord} from './recordLeaves';
+import {nativeCharacterMaxHp,nativeCharacterMaxMp} from './growth';
 
 function readByte(record:NativeLeafRecord,offset:number):number{
   const value=record.bytes[offset];
   if(value===undefined)throw new RangeError(`Native scoring byte +0x${offset.toString(16)} is missing`);
   return value;
+}
+
+function readDword(record:NativeLeafRecord,offset:number):number{
+  return (
+    readByte(record,offset)|(readByte(record,offset+1)<<8)
+    |(readByte(record,offset+2)<<16)|(readByte(record,offset+3)<<24)
+  )>>>0;
 }
 
 export interface NativeEffectPrimaryScoreInput {
@@ -158,8 +167,6 @@ export interface NativeReverseEffectValueInput {
   slots:readonly NativeAttributeSlot[];
   items:readonly NativeItemAttribute[];
   effectRelation:number;
-  maximumHp:(argument:number)=>number;
-  maximumMp:(argument:number)=>number;
   rng:NativeGameRng;
 }
 
@@ -181,9 +188,17 @@ export const nativeReverseEffectValue=defineNativeFunction(
       battleRecord:input.battleRecord,characterRecord:input.characterRecord,
       slots:input.slots,items:input.items
     };
+    const maximumHp=()=>nativeCharacterMaxHp(
+      readDword(input.characterRecord,0x1c),
+      nativeEquipmentAttributeTotal(input.slots,input.items,5)
+    );
+    const maximumMp=()=>nativeCharacterMaxMp(
+      readByte(input.characterRecord,0x20),
+      nativeEquipmentAttributeTotal(input.slots,input.items,6)
+    );
     let value=0;
     if(effect===0x26||effect===0x42){
-      value=input.maximumHp(effect-0x26)-(input.targetHp|0);
+      value=maximumHp()-(input.targetHp|0);
     }else if(effect===0x27||effect===0x29){
       const power=nativeTargetPower(powerInput)>>>0;
       const procThreshold=nativeTargetProcThreshold(powerInput);
@@ -202,12 +217,12 @@ export const nativeReverseEffectValue=defineNativeFunction(
       value=input.effectRelation&255;
     }
     if(effect===0x2c||effect===0x2d){
-      const maximum=input.maximumMp(effect)>>>0;
+      const maximum=maximumMp()>>>0;
       if(maximum<(input.targetMp>>>0)+(value>>>0)){
         value=maximum-(input.targetMp>>>0);
       }
     }else{
-      const maximum=input.maximumHp(effect)>>>0;
+      const maximum=maximumHp()>>>0;
       if(maximum<(input.targetHp>>>0)+(value>>>0)){
         value=maximum-(input.targetHp>>>0);
       }
