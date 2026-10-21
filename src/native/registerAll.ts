@@ -3,6 +3,7 @@ import './functions/accessors';
 import './functions/ai';
 import './functions/attackRange';
 import './functions/attributes';
+import './functions/battleTurn';
 import './functions/budget';
 import './functions/camera';
 import './functions/clock';
