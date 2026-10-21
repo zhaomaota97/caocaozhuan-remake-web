@@ -1184,6 +1184,8 @@ export class S00Session {
       call:(address,...args)=>{
         const slot=args[0]??defender.slot;
         const unit=this.state.units.find(row=>row.slot===slot)??defender;
+        if(address==='472c90')return unit.hp;
+        if(address==='472840')return unit.mp;
         if(address==='407a09'){
           return nativeHasEquipmentCategory(unit.equipmentSlots,itemCategories,args[2]&255)?1:0;
         }
