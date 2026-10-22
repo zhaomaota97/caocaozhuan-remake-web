@@ -16,6 +16,7 @@ import {
   nativeRunMenuFlashLoop,nativeRunMenuDialogFlow,
   nativeUpdateMenuNumericValue,nativeDispatchMenuNumericMessage,
   nativeInitializeMenuNumericDialog,nativeEndMenuNumericDialog,
+  nativeSetFormattedDialogText,
   type NativeMenuController,
   type NativeMenuObjectHost
 } from '../../src/native/functions/menuDialog';
@@ -378,6 +379,19 @@ it('forwards 0x46DE9C numeric notifications through the base procedure',()=>{
   ]);
 });
 
+it('formats control text through 0x461DDC and the native byte formatter',()=>{
+  const calls:string[]=[];
+  nativeSetFormattedDialogText('control',0x1234,[7],{
+    formatText:(address,args)=>{
+      calls.push(`format:${address.toString(16)}:${args.join(',')}`);
+      return Uint8Array.from([0x25,0x64,0]);
+    },
+    setWindowText:(window,text)=>
+      calls.push(`text:${String(window)}:${String.fromCharCode(...text)}`)
+  });
+  expect(calls).toEqual(['format:1234:7','text:control:7']);
+});
+
 it('initializes and closes 0x46DFA0 numeric dialogs in native order',()=>{
   const controller:NativeMenuController={bytes:new Uint8Array(0x50)};
   const view=new DataView(controller.bytes.buffer);
@@ -403,8 +417,15 @@ it('initializes and closes 0x46DFA0 numeric dialogs in native order',()=>{
       calls.push(`int:${control}:${value}`),
     enableControl:(_window:unknown,control:number,enabled:boolean)=>
       calls.push(`enable:${control}:${enabled}`),
-    formatDlgItemText:(_window:unknown,control:number,address:number)=>
-      calls.push(`format-text:${control}:${address.toString(16)}`),
+    dialogItem:(_window:unknown,control:number)=>{
+      calls.push(`dialog:${control}`);return `control:${control}`;
+    },
+    formatText:(address:number)=>{
+      calls.push(`format-text:${address.toString(16)}`);
+      return Uint8Array.from([65,0]);
+    },
+    setWindowText:(window:unknown,text:Uint8Array)=>
+      calls.push(`window-text:${String(window)}:${String.fromCharCode(...text)}`),
     itemCategory:()=>0x63,
     invokeMode10:()=>calls.push('mode10'),
     hideCaret:()=>undefined,
@@ -418,7 +439,8 @@ it('initializes and closes 0x46DFA0 numeric dialogs in native order',()=>{
     'int:1437:1','send:1437:177:2:2',
     'item:12:1','format:486d68',
     'enable:1:true',
-    'format-text:1436:486e88','text:1:486e78',
+    'dialog:1436','format-text:486e88','window-text:control:1436:A',
+    'text:1:486e78',
     'format:486e18','enable:1437:false','enable:1436:false','mode10'
   ]);
   expect(controller.bytes[0x40]).toBe(0);

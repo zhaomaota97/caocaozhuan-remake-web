@@ -1,4 +1,7 @@
 import {defineNativeFunction} from '../registry';
+import {
+  nativeFormatTextVarargs,type NativeFormatArgument
+} from './textFormat';
 
 export interface NativeMenuController {
   bytes:Uint8Array;
@@ -318,6 +321,33 @@ function subController(
   return {bytes:controller.bytes.subarray(offset)};
 }
 
+export interface NativeDialogTextHost {
+  formatText(
+    formatAddress:number,args:readonly NativeFormatArgument[]
+  ):Uint8Array;
+  setWindowText(window:unknown,text:Uint8Array):void;
+}
+
+/**
+ * Original 0x461DDC formatted dialog-control text helper. The 0x40FAA0
+ * formatter owns byte output; SetWindowTextA remains the host sink.
+ */
+export const nativeSetFormattedDialogText=defineNativeFunction(
+  {
+    address:'0x00461DDC',
+    name:'FUN_00461ddc',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/00461ddc.c'
+  },
+  (
+    window:unknown,formatAddress:number,
+    args:readonly NativeFormatArgument[],host:NativeDialogTextHost
+  ):void=>{
+    const format=host.formatText(formatAddress,args);
+    host.setWindowText(window,nativeFormatTextVarargs(format,args));
+  }
+);
+
 export interface NativeMenuFlashMessage {
   hwnd:unknown;
   message:number;
@@ -573,11 +603,9 @@ export const nativeDispatchMenuNumericMessage=defineNativeFunction(
 );
 
 export interface NativeMenuNumericInitializeHost
-  extends NativeMenuNumericMessageHost, NativeMenuActivateHost {
-  formatDlgItemText(
-    window:unknown,control:number,formatAddress:number,
-    args:readonly number[]
-  ):void;
+  extends NativeMenuNumericMessageHost, NativeMenuActivateHost,
+    NativeDialogTextHost {
+  dialogItem(window:unknown,control:number):unknown;
   setDlgItemText(
     window:unknown,control:number,textAddress:number
   ):void;
@@ -610,11 +638,15 @@ export const nativeInitializeMenuNumericDialog=defineNativeFunction(
     nativeUpdateMenuNumericValue(controller,1,1,host);
     const mode=readU32(controller,0x3c);
     if(mode===0){
-      host.formatDlgItemText(window,0x59c,0x00486ea0,[]);
+      nativeSetFormattedDialogText(
+        host.dialogItem(window,0x59c),0x00486ea0,[],host
+      );
       host.setDlgItemText(window,1,0x00486e80);
       return;
     }
-    host.formatDlgItemText(window,0x59c,0x00486e88,[]);
+    nativeSetFormattedDialogText(
+      host.dialogItem(window,0x59c),0x00486e88,[],host
+    );
     host.setDlgItemText(window,1,0x00486e78);
     const itemId=readU32(controller,0x44);
     if(host.itemCategory(itemId&255)>0x62){
