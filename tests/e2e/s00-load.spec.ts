@@ -135,6 +135,52 @@ test('test arena exposes only Cao Cao and one immortal enemy with every strategy
   expect(afterTurn.currentSide).toBe('player');
 });
 
+test('battle popup scroll indexes drive the native canvas rows',async({page})=>{
+  test.setTimeout(60_000);
+  await page.goto('/?arena=1&debug=1&skipStory=1');
+  await expect.poll(()=>page.evaluate(()=>
+    Boolean((window as any).nativePort?.session?.openingComplete)
+  ),{timeout:30_000}).toBe(true);
+  const point=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const player=port.state.units.find((unit:any)=>unit.unitId===0);
+    port.session.debugSelectSlot(player.slot);
+    await port.renderer.focusCell(player.x,player.y);
+    return port.renderer.tileClientPoint(player.x,player.y);
+  });
+  await page.mouse.click(point.x,point.y);
+  await page.locator('#action-menu button[data-command="1288"]').click();
+  await expect(page.locator('#strategy-menu')).toBeVisible();
+  await page.evaluate(()=>{
+    const list=document.querySelector<HTMLElement>('#strategy-list')!;
+    list.scrollTop=160;
+    list.dispatchEvent(new Event('scroll'));
+  });
+  expect(await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    return {
+      bounds:port.renderer.nativeStrategyMenuBounds(),
+      expected:port.session.availableStrategies()[10]?.name
+    };
+  })).toMatchObject({
+    bounds:{scroll:10,firstVisibleRow:{name:'旋风'}},
+    expected:'旋风'
+  });
+  await page.locator('#strategy-menu-cancel').click();
+  await page.mouse.click(point.x,point.y);
+  await page.locator('#action-menu button[data-command="1289"]').click();
+  await expect(page.locator('#item-menu')).toBeVisible();
+  await page.evaluate(()=>{
+    const list=document.querySelector<HTMLElement>('#item-list')!;
+    list.scrollTop=80;
+    list.dispatchEvent(new Event('scroll'));
+  });
+  expect(await page.evaluate(()=>(window as any).nativePort
+    .renderer.nativeItemMenuBounds())).toMatchObject({
+      scroll:2,firstVisibleRow:{name:'恢复用桃',stock:255}
+    });
+});
+
 test('native application menus support keyboard and hover switching',async({page})=>{
   test.setTimeout(60_000);
   await page.goto('/?skipStory=1');

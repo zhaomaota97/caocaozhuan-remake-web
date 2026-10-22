@@ -985,6 +985,7 @@ const refreshItemMenu=()=>{
   }
   positionNativeBattlePopup(itemMenu,261,278);
   itemMenu.hidden=false;
+  itemList.scrollTop=0;
   renderer.showNativeItemMenu(rows);
   const metrics=renderer.nativeViewMetrics();
   applyNativeMenuControlLayout(
@@ -1035,6 +1036,7 @@ const refreshStrategyMenu=()=>{
   strategyMenu.style.left=`${metrics.rect.left+layout.window.x*scaleX}px`;
   strategyMenu.style.top=`${metrics.rect.top+layout.window.y*scaleY}px`;
   strategyMenu.hidden=false;
+  strategyList.scrollTop=0;
   renderer.showNativeStrategyMenu(
     rows,session.selected?.mp??0,session.selected?.name??'',layout
   );
@@ -1432,6 +1434,9 @@ itemList.addEventListener('click',event=>{
     details.textContent='选择道具目标。';
   }
 });
+itemList.addEventListener('scroll',()=>{
+  renderer.setNativeItemMenuScroll(Math.floor(itemList.scrollTop/16));
+});
 itemMenuCancel.addEventListener('click',()=>{
   hideItemMenuOverlay();
   session?.cancelSelection();
@@ -1444,6 +1449,9 @@ strategyList.addEventListener('click',event=>{
     hideActionMenuOverlay();
     details.textContent='选择策略目标。';
   }
+});
+strategyList.addEventListener('scroll',()=>{
+  renderer.setNativeStrategyMenuScroll(Math.floor(strategyList.scrollTop/16));
 });
 strategyMenuCancel.addEventListener('click',()=>{
   hideStrategyMenuOverlay();

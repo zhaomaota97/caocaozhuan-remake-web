@@ -554,8 +554,10 @@ export class BattleCanvas {
   private strategyMenuLayout?:NativeStrategyPopupLayout;
   private strategyMenuMp=0;
   private strategyMenuName='';
+  private strategyMenuScroll=0;
   private itemMenuTemplate?:NativeDialogTemplate;
   private itemMenuRows?:readonly NativeItemRow[];
+  private itemMenuScroll=0;
   private unitInfoTemplate?:NativeDialogTemplate;
   private readonly unitInfoPageTemplates=new Map<number,NativeDialogTemplate>();
   private unitInfoView?:NativeUnitInfoView;
@@ -1301,6 +1303,7 @@ export class BattleCanvas {
     this.strategyMenuLayout=layout;
     this.strategyMenuMp=mp;
     this.strategyMenuName=name;
+    this.strategyMenuScroll=0;
     this.draw();
   }
 
@@ -1308,6 +1311,22 @@ export class BattleCanvas {
     if(!this.strategyMenuRows)return;
     this.strategyMenuRows=undefined;
     this.strategyMenuLayout=undefined;
+    this.strategyMenuScroll=0;
+    this.draw();
+  }
+
+  setNativeStrategyMenuScroll(scroll:number):void{
+    const rows=this.strategyMenuRows?.length??0;
+    const listHeight=this.strategyMenuLayout?.list.height
+      ??this.strategyMenuTemplate?.controls.find(
+        control=>control.id===1313
+      )?.nativeRectPixels?.[3]??240;
+    const visibleRows=Math.max(0,Math.floor((listHeight-18)/16));
+    const next=Math.max(0,Math.min(
+      Math.max(0,rows-visibleRows),Math.trunc(scroll)
+    ));
+    if(next===this.strategyMenuScroll)return;
+    this.strategyMenuScroll=next;
     this.draw();
   }
 
@@ -1350,6 +1369,8 @@ export class BattleCanvas {
       width:this.strategyMenuLayout?.window.width??width,
       height:this.strategyMenuLayout?.window.height??height,
       rowCount:this.strategyMenuRows.length,
+      scroll:this.strategyMenuScroll,
+      firstVisibleRow:this.strategyMenuRows[this.strategyMenuScroll],
       unitName:this.strategyMenuName,mp:this.strategyMenuMp,
       columns:[...NATIVE_STRATEGY_COLUMN_LABELS],
       columnWidths:this.nativeStrategyMenuColumnWidths(listWidth),
@@ -1383,19 +1404,39 @@ export class BattleCanvas {
 
   showNativeItemMenu(rows:readonly NativeItemRow[]){
     this.itemMenuRows=rows;
+    this.itemMenuScroll=0;
     this.draw();
   }
 
   hideNativeItemMenu(){
     if(!this.itemMenuRows)return;
     this.itemMenuRows=undefined;
+    this.itemMenuScroll=0;
+    this.draw();
+  }
+
+  setNativeItemMenuScroll(scroll:number):void{
+    const rows=this.itemMenuRows?.length??0;
+    const listHeight=this.itemMenuTemplate?.controls.find(
+      control=>control.id===1313
+    )?.nativeRectPixels?.[3]??240;
+    const visibleRows=Math.max(0,Math.floor(listHeight/16));
+    const next=Math.max(0,Math.min(
+      Math.max(0,rows-visibleRows),Math.trunc(scroll)
+    ));
+    if(next===this.itemMenuScroll)return;
+    this.itemMenuScroll=next;
     this.draw();
   }
 
   nativeItemMenuBounds(){
     if(!this.itemMenuRows||!this.itemMenuTemplate)return undefined;
     const [width,height]=this.itemMenuTemplate.nativeWindowPixels??[261,278];
-    return {x:0x10,y:0x38,width,height,rowCount:this.itemMenuRows.length};
+    return {
+      x:0x10,y:0x38,width,height,rowCount:this.itemMenuRows.length,
+      scroll:this.itemMenuScroll,
+      firstVisibleRow:this.itemMenuRows[this.itemMenuScroll]
+    };
   }
 
   showNativeUnitInfo(view:NativeUnitInfoView,preserveTab=false){
@@ -3357,7 +3398,7 @@ export class BattleCanvas {
     c.fillText('MP',borderX+76,borderY+11);
     c.fillText(String(this.strategyMenuMp),borderX+100,borderY+11);
     const rowHeight=22;
-    const visibleRows=Math.min(rows.length,Math.floor((listHeight-4)/rowHeight));
+    const visibleRows=Math.min(rows.length,Math.floor(listHeight/rowHeight));
     for(let index=0;index<visibleRows;index++){
       const row=rows[index];
       const y=borderY+listY+2+index*rowHeight+Math.trunc(rowHeight/2);
@@ -3483,7 +3524,9 @@ export class BattleCanvas {
       rows.length,Math.floor((listHeight-headerHeight-2)/rowHeight)
     );
     for(let index=0;index<visibleRows;index++){
-      const row=rows[index]!;
+      const rowIndex=this.strategyMenuScroll+index;
+      const row=rows[rowIndex];
+      if(!row)break;
       const rowTop=borderY+listY+headerHeight+1+index*rowHeight;
       nativePaintStrategyListRow({
         rowRect:{
@@ -3493,7 +3536,9 @@ export class BattleCanvas {
         columnTypes:[0,1,2],columnWidths,columnStates:[0,0,0],
         iconIndex:row.iconIndex,name:row.name,effectText:row.effectText,
         cost:row.cost,costEnabled:row.supported
-          &&nativeStrategyCostAvailable(index,row.cost,this.strategyMenuMp)
+          &&nativeStrategyCostAvailable(
+            rowIndex,row.cost,this.strategyMenuMp
+          )
       },{
         prepareRow:()=>{},
         cellState:()=>0,
@@ -3565,7 +3610,8 @@ export class BattleCanvas {
     const rowHeight=16;
     const visibleRows=Math.min(rows.length,Math.floor((listHeight-4)/rowHeight));
     for(let index=0;index<visibleRows;index++){
-      const row=rows[index]!;
+      const row=rows[this.itemMenuScroll+index];
+      if(!row)break;
       const y=borderY+listY+2+index*rowHeight+Math.trunc(rowHeight/2);
       this.drawNativeFontText(
         row.name,borderX+listX+5,y,{maxWidth:listWidth-48}
