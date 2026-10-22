@@ -1,6 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {
-  NATIVE_BATTLEFIELD_RANGE_CELLS,nativePrepareStrategyCursor,
+  NATIVE_BATTLEFIELD_RANGE_CELLS,nativeBattleCellOverlayLayers,
+  nativePrepareStrategyCursor,
   nativeRangeCursorContains,nativeRangeHatchMask
 } from '../../src/native/functions/battlefieldRange';
 
@@ -72,5 +73,24 @@ describe('native battlefield range cursor',()=>{
       0x28,0,0x28,0,
       0,0x28,0,0x28
     ]);
+  });
+
+  it('preserves 0x45218F range layer selection and draw order',()=>{
+    expect(nativeBattleCellOverlayLayers({
+      movementLayerEnabled:true,movementCell:2,movementPaletteIndex:0x3c,
+      attackCell:1,attackKind:'attack'
+    })).toEqual(['movement-hatch','attack-mark']);
+    expect(nativeBattleCellOverlayLayers({
+      movementLayerEnabled:true,movementCell:0,movementPaletteIndex:0x5a,
+      attackCell:0,attackKind:'attack'
+    })).toEqual(['movement-hatch']);
+    expect(nativeBattleCellOverlayLayers({
+      movementLayerEnabled:false,movementCell:0xff,movementPaletteIndex:0x3c,
+      attackCell:1,attackKind:'strategy'
+    })).toEqual(['strategy-hatch']);
+    expect(nativeBattleCellOverlayLayers({
+      movementLayerEnabled:false,movementCell:0xff,movementPaletteIndex:0x3c,
+      attackCell:1,attackKind:'move'
+    })).toEqual([]);
   });
 });

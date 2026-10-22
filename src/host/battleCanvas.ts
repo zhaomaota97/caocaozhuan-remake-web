@@ -27,7 +27,9 @@ import {
   nativeRestoreBattleWindow,type NativeBattleHeaderPaintHost,
   type NativeWindowClassRegistration
 } from '../native/functions/battleHud';
-import {nativeRangeHatchMask} from '../native/functions/battlefieldRange';
+import {
+  nativeBattleCellOverlayLayers,nativeRangeHatchMask
+} from '../native/functions/battlefieldRange';
 import type {
   NativeAdditionalAttackVisual,NativeAttackTimelineFrame,NativeAttackVisual,
   NativeAuxiliaryPresentation,NativeUnitVanishFrame,NativeUnitVanishMode
@@ -6828,22 +6830,44 @@ export class BattleCanvas {
   }
 
   private drawReachOverlay(){
-    if(this.influence){
-      this.drawRangeHatch(this.influence,this.influencePaletteIndex,true);
-    }
-    if(!this.reach)return;
-    if(this.reachKind==='strategy'){
-      this.drawRangeHatch(this.reach,0x28,false);
-      return;
-    }
-    if(!this.markerImage)return;
-    const marker=this.reachKind==='attack'?MARKER_RED:MARKER_GREEN;
-    for(let index=0;index<this.reach.length;index++){
-      const value=this.reach[index];
-      if(value===255||value===0)continue;
+    const cellCount=this.state.width*this.state.height;
+    const movementEnabled=Boolean(this.influence);
+    for(let index=0;index<cellCount;index++){
       const x=index%this.state.width,y=Math.floor(index/this.state.width);
-      this.drawMarker(x,y,marker);
+      const layers=nativeBattleCellOverlayLayers({
+        movementLayerEnabled:movementEnabled,
+        movementCell:this.influence?.[index]??0xff,
+        movementPaletteIndex:this.influencePaletteIndex,
+        attackCell:this.reach?.[index]??0xff,
+        attackKind:this.reachKind
+      });
+      for(const layer of layers){
+        if(layer==='movement-hatch'){
+          if(this.influence&&this.influence[index]!==0xff){
+            this.drawRangeHatchCell(
+              x,y,this.influencePaletteIndex,true
+            );
+          }
+        }else if(layer==='strategy-hatch'){
+          const value=this.reach?.[index]??0xff;
+          if(value!==0xff&&value!==0){
+            this.drawRangeHatchCell(x,y,0x28,false);
+          }
+        }else if(this.markerImage){
+          this.drawMarker(x,y,MARKER_RED);
+        }
+      }
     }
+  }
+
+  private drawRangeHatchCell(
+    x:number,y:number,paletteIndex:number,_includeZero:boolean
+  ):void{
+    const hatch=this.rangeHatch(paletteIndex);
+    if(!hatch)return;
+    this.context.drawImage(
+      hatch,x*TILE-this.cameraX,TOP+y*TILE-this.cameraY
+    );
   }
 
   private drawRangeHatch(

@@ -34,6 +34,11 @@ equipment-adjusted attack shape to `0x4539DC`, which writes the `0x4AF4A8`
 cursor mask. The browser renders the movement layer with the `0x3C/0x5A`
 hatches and draws the attack cursor with Mark `0x0CC0`.
 
+Range layer selection is now driven directly by the `0x45218F` port. In the
+movement-enabled branch the native order is movement hatch followed by attack
+Mark, while the no-movement/strategy branch uses the `0x28` alternating hatch.
+The renderer no longer decides layer presence or ordering independently.
+
 The geometry is actor-specific rather than faction-specific: movement budget,
 movement type, terrain cost, class range and equipped items all come from that
 actor. Player selection follows the `0x43D538` manual palette branch, while

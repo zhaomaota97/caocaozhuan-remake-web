@@ -344,3 +344,42 @@ export const nativeRangeHatchMask=defineNativeFunction(
     return mask;
   }
 );
+
+export type NativeBattleCellOverlayLayer=
+  'movement-hatch'|'attack-mark'|'strategy-hatch';
+
+export interface NativeBattleCellOverlayInput {
+  movementLayerEnabled:boolean;
+  movementCell:number;
+  movementPaletteIndex:number;
+  attackCell:number;
+  attackKind:'move'|'attack'|'strategy';
+}
+
+/**
+ * Range-layer branches from original 0x45218F. Strategy selection uses the
+ * 0x28 hatch while the movement-enabled branch draws its 0x3C/0x5A hatch and
+ * then the Mark 0x0CC0 attack cursor.
+ */
+export const nativeBattleCellOverlayLayers=defineNativeFunction(
+  {
+    address:'0x0045218F',
+    name:'FUN_0045218f',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0045218f.c'
+  },
+  (input:NativeBattleCellOverlayInput):NativeBattleCellOverlayLayer[]=>{
+    if(!input.movementLayerEnabled){
+      return input.attackKind==='strategy'
+        &&input.attackCell!==0xff&&input.attackCell!==0
+        ?['strategy-hatch']:[];
+    }
+    const layers:NativeBattleCellOverlayLayer[]=[];
+    if(input.movementCell!==0xff)layers.push('movement-hatch');
+    if(input.attackKind==='attack'
+      &&input.attackCell!==0xff&&input.attackCell!==0){
+      layers.push('attack-mark');
+    }
+    return layers;
+  }
+);
