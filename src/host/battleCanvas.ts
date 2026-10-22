@@ -54,7 +54,9 @@ import {
 import {
   nativeFillSurfacePattern
 } from '../native/functions/surfaceBlit';
-import {nativeDrawButtonIcon} from '../native/functions/uiDrawingWrappers';
+import {
+  nativeDrawButtonIcon,nativeResolveButtonPaint
+} from '../native/functions/uiDrawingWrappers';
 import {
   nativeBattleCellToClient,nativeCameraFollowActor,nativeCenterCameraOnTile
 } from '../native/functions/camera';
@@ -2680,7 +2682,8 @@ export class BattleCanvas {
         undefined,
         this.actionMenuPointer?.controlId===control.id
           ?(this.actionMenuPointer.pressed?'pressed':'hover')
-          :'normal'
+          :'normal',
+        control.style
       );
     }
     c.restore();
@@ -2689,11 +2692,15 @@ export class BattleCanvas {
   private drawNativeDialogButton(
     x:number,y:number,width:number,height:number,label:string,
     enabled:boolean,icon?:HTMLImageElement,font?:string,
-    interaction:'normal'|'hover'|'pressed'='normal'
+    interaction:'normal'|'hover'|'pressed'='normal',
+    style?:number
   ){
     const c=this.context;
-    const pressed=interaction==='pressed';
-    const offset=pressed?1:0;
+    const nativePaint=style===undefined?undefined:nativeResolveButtonPaint(
+      style,interaction==='pressed'?4:0,enabled,
+      {left:x,top:y,right:x+width,bottom:y+height}
+    );
+    const pressed=nativePaint?.pressed??interaction==='pressed';
     // 0x4719B4 derives pressed state from BM_GETSTATE bit 4; it has no
     // separate hot-face fill. Keep the native system button face unchanged.
     c.fillStyle='#f0f0f0';
@@ -2710,13 +2717,13 @@ export class BattleCanvas {
     c.fillStyle=pressed?'#e3e3e3':'#696969';
     c.fillRect(x+1,y+height-2,width-2,1);
     c.fillRect(x+width-2,y+1,1,height-2);
+    const contentRect=nativePaint?.contentRect??{
+      left:x+2,top:y+2,right:x+width-2,bottom:y+height-2
+    };
     if(icon){
       c.save();
       c.globalAlpha=enabled?1:0.45;
-      nativeDrawButtonIcon(c,{
-        left:x+offset,top:y+offset,
-        right:x+width+offset,bottom:y+height+offset
-      },enabled,3,{
+      nativeDrawButtonIcon(c,contentRect,enabled,3,{
         iconSize:()=>({width:icon.width,height:icon.height}),
         drawIcon:(drawContext,iconX,iconY)=>{
           (drawContext as CanvasRenderingContext2D).drawImage(
@@ -2733,10 +2740,14 @@ export class BattleCanvas {
     }
     c.save();
     c.beginPath();
-    c.rect(x+2,y+2,width-4,height-4);
+    c.rect(
+      contentRect.left,contentRect.top,
+      contentRect.right-contentRect.left,
+      contentRect.bottom-contentRect.top
+    );
     c.clip();
-    const labelX=x+width/2+offset;
-    const labelY=y+height/2+offset;
+    const labelX=(contentRect.left+contentRect.right)/2;
+    const labelY=(contentRect.top+contentRect.bottom)/2;
     if(font){
       c.font=font;
       c.textAlign='center';

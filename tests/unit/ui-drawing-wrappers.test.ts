@@ -7,6 +7,7 @@ import {
   nativePaintSystemControl,nativeRenderControlText,
   nativePaintComboItem,
   nativeDrawButtonIcon,
+  nativeResolveButtonPaint,
   nativeRefreshTemporarySurface
 } from '../../src/native/functions/uiDrawingWrappers';
 
@@ -309,5 +310,22 @@ describe('native UI drawing wrappers',()=>{
       }
     );
     expect(calls).toEqual(['16:25:true','68:25:true']);
+  });
+
+  it('resolves 0x4719B4 button content and text flags',()=>{
+    expect(nativeResolveButtonPaint(
+      0x50010000,0,true,{left:0,top:0,right:83,bottom:21}
+    )).toEqual({
+      pressed:false,
+      contentRect:{left:2,top:2,right:81,bottom:19},
+      textFlags:0x25
+    });
+    expect(nativeResolveButtonPaint(
+      0x50010000,4,true,{left:0,top:0,right:83,bottom:21}
+    )).toEqual({
+      pressed:true,
+      contentRect:{left:3,top:3,right:82,bottom:20},
+      textFlags:0x25
+    });
   });
 });

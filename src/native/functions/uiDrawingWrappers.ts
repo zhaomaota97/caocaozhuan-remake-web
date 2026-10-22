@@ -395,6 +395,48 @@ export interface NativeTextRect {
   left:number;top:number;right:number;bottom:number;
 }
 
+export interface NativeButtonPaintState {
+  pressed:boolean;
+  contentRect:NativeTextRect;
+  textFlags:number;
+}
+
+/**
+ * Original 0x4719B4 button geometry/state selection. Theme painting and text
+ * rasterization remain host sinks; the button-state arithmetic is native.
+ */
+export const nativeResolveButtonPaint=defineNativeFunction(
+  {
+    address:'0x004719B4',
+    name:'FUN_004719b4',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/004719b4.c'
+  },
+  (
+    style:number,buttonState:number,enabled:boolean,rect:NativeTextRect
+  ):NativeButtonPaintState=>{
+    const kind=style&0xf;
+    const pressed=(buttonState&4)===4;
+    const offset=pressed&&(kind===0||kind===1)?1:0;
+    const contentRect={
+      left:rect.left+2+offset,top:rect.top+2+offset,
+      right:rect.right-2+offset,bottom:rect.bottom-2+offset
+    };
+    let flags=1;
+    const stateGroup=style&0x2f00;
+    if(stateGroup!==0x100){
+      if(stateGroup===0x200)flags|=2;
+      else if(stateGroup===0x300)flags|=1;
+      if(stateGroup===0x400)flags|=0x20;
+      else if(stateGroup===0x800)flags|=0x28;
+      else if(kind===7)flags|=0x20;
+      else flags|=0x24;
+    }
+    if(!enabled)flags|=0x100;
+    return {pressed,contentRect,textFlags:flags};
+  }
+);
+
 /** Original 0x47130C transparent-background text and shadow pass. */
 export const nativeDrawTextWithShadow=defineNativeFunction(
   {

@@ -23,6 +23,11 @@ from `BM_GETSTATE` bit `4`, there is no separate hot-face fill, and both the
 outer and inner highlight/shadow bevels invert while content moves by one
 pixel. Disabled text uses the native gray-text system role.
 
+`0x4719B4` is also registered for button content-rectangle and text-flag
+resolution. Canvas uses its `0x25` center/vertical-center/single-line flags,
+pressed content offset and enabled text state directly for action-dialog
+buttons.
+
 `0x4710C8` is registered as the themed control-background wrapper. It retains
 root-window traversal, the two one-time class initializers, the button-face
 color branch and the opaque non-face fallback. `0x4714E4` retains the 256-byte
