@@ -163,6 +163,26 @@ export const nativeResetSmallMapDrag=defineNativeFunction(
 );
 
 /**
+ * Original 0x461C20 drag-object constructor. The native mode field +0x04 is
+ * set to one before the common reset runs.
+ */
+export const nativeInitializeSmallMapDrag=defineNativeFunction(
+  {
+    address:'0x00461C20',name:'FUN_00461c20',
+    evidence:'docs/native-main/pseudocode/00461c20.c'
+  },
+  (
+    state:NativeSmallMapDragState,
+    configuration:{bytes:Uint8Array},
+    view:{bytes:Uint8Array}
+  ):NativeSmallMapDragState=>{
+    writeU32(state.bytes,4,1);
+    nativeResetSmallMapDrag(state,configuration,view);
+    return state;
+  }
+);
+
+/**
  * Original 0x460CB1 small-map drag start. The reset always runs first. A
  * point outside the CPane bounds triggers a second reset; a valid point
  * captures the window, records the start position and sets the active dword.

@@ -10,6 +10,7 @@ The shared controller registry used by self-drawn controls is now ported:
 | `0x4628BE` | remove the registry entry and restore the saved WndProc |
 | `0x463636` | controller attachment wrapper over `0x46280A` |
 | `0x4629DF` | call the saved WndProc with the controller's stored HWND |
+| `0x462904` | look up the controller for a window and return zero on failure |
 | `0x46364F` | destroy the embedded window, then clear controller dwords `+0x0C/+0x10` |
 | `0x46403F` | send `LVM_UPDATE (0x102A)` to the embedded control |
 
@@ -22,6 +23,10 @@ The window teardown helper destroys its stored window before clearing both
 embedded fields. The list refresh helper addresses the control at `+0x10` and
 passes zero `wParam`/`lParam` with `LVM_UPDATE`. Hosts provide only Win32
 window destruction and message delivery.
+
+`0x462AF9` detaches the child stored at `+0x0C`: it hides with command `0`,
+sets the parent to null, then clears the controller dword. `0x46305A` maps a
+zero argument to hide (`0`) and every nonzero argument to `SW_SHOW (5)`.
 
 Tests cover linked-list order, lazy registry creation, WndProc address
 `0x462934`, stored-procedure forwarding, destroy notification/order,

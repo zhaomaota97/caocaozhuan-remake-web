@@ -42,6 +42,8 @@ The native drag controller is registered on the same state layout:
 - `0x460D59` clears drag/start/current fields, copies the CPane selection and
   bound rectangles from `+0x50C/+0x508`, derives their extents, samples origin
   bytes `+0x508/+0x509`, and expands viewport cells through `*6/0x30`;
+- `0x461C20` sets drag-object dword `+0x04` to one before invoking
+  `0x460D59`;
 - `0x460CB1` always resets first, checks the low/high-word pointer coordinates
   against all four bounds, captures on success and resets again on rejection;
 - `0x460EC2` applies six-pixel cell snapping, clamps both edges, erases/draws

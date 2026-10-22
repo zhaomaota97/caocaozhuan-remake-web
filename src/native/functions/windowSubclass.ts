@@ -81,6 +81,17 @@ export const nativeAttachWindowController=defineNativeFunction(
   }
 );
 
+/** Original 0x462904 controller lookup with a null-object fallback. */
+export const nativeFindWindowControllerOrZero=defineNativeFunction(
+  {
+    address:'0x00462904',name:'FUN_00462904',
+    evidence:'docs/native-main/pseudocode/00462904.c'
+  },
+  (
+    registry:NativeWindowControllerRegistry,window:number
+  ):unknown=>nativeFindWindowController(registry,window)??0
+);
+
 export interface NativeWindowSubclassProcHost {
   dispatch(
     controller:unknown,message:number,wParam:unknown,lParam:unknown

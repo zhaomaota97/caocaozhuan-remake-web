@@ -44,6 +44,8 @@ The following entries use the same bases and record geometry:
 | Address | Constructor callback |
 | --- | ---: |
 | `0x42678F` | `0x42A970` |
+| `0x464994` | `0x40ACBC` |
+| `0x46A693` | `0x40ACBC` |
 | `0x426824` | `0x42AAF0` |
 | `0x42B0BE` | `0x42B4B0` |
 | `0x42B11A` | `0x42B4F0` |
@@ -56,6 +58,11 @@ The following entries use the same bases and record geometry:
 The constructor callback bodies remain explicit host/resource boundaries, so
 these entries retain partial status while iteration, geometry and callback
 order are native.
+
+The UI-side wrappers retain their original `0x10C` record stride and four/two
+element counts: `0x464994` uses base `0x4B6168`, and `0x46A693` uses base
+`0x4B66A8`. Both invoke constructor RVA `0x40ACBC` from the first record
+through the last before `0x4814E0`'s native tail.
 
 `0x43E410` specializes the `0x40E250` list-object constructor with vtable
 `0x486738` and clears dword `+0x50`. `0x43E480` runs the actor-table

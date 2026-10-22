@@ -35,6 +35,11 @@ color branch and the opaque non-face fallback. `0x4714E4` retains the 256-byte
 window-text read and forces system gray text plus shadow when the control is
 disabled.
 
+`0x47109E` supplies the native `GetSysColor(15)` button-face wrapper over
+`0x4710C8`. `0x462A0C` is registered on top of it and always reads the target
+window from stored object dword `+0x08`, passes flag `1`, and supplies null
+rectangle/origin pointers exactly as the original caller.
+
 `0x471411` now preserves the nine-point font calculation from device
 resolution, font select/restore/delete order, optional `COLOR_GRAYTEXT`
 shadow color and the returned horizontal text extent used by button layout.

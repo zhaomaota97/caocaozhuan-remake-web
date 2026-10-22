@@ -164,6 +164,23 @@ export const nativeDrawControlBackground=defineNativeFunction(
   }
 );
 
+/** Original 0x47109E button-face background wrapper over 0x4710C8. */
+export const nativeDrawSystemControlBackground=defineNativeFunction(
+  {
+    address:'0x0047109E',name:'FUN_0047109e',status:'partial',
+    evidence:'docs/native-main/pseudocode/0047109e.c'
+  },
+  (
+    state:NativeControlFrameState,drawContext:unknown,window:unknown,
+    rect:unknown|undefined,flags:number,
+    origin:{x:number;y:number}|undefined,host:NativeControlFrameHost
+  ):void=>{
+    nativeDrawControlBackground(
+      state,drawContext,window,host.systemColor(0x0f),rect,flags,origin,host
+    );
+  }
+);
+
 export interface NativeBackgroundResetHost extends NativeControlFrameHost {
   resetClip():void;
 }

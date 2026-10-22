@@ -75,6 +75,26 @@ export const nativeInitializeTable42678f=defineNativeFunction(
     initializeFixedTable(0x0049cef8,0x0e,8,0x0042a970,host)
 );
 
+/** Original 0x464994 four-record table construction. */
+export const nativeInitializeTable464994=defineNativeFunction(
+  {
+    address:'0x00464994',name:'FUN_00464994',status:'partial',
+    evidence:'docs/native-main/pseudocode/00464994.c'
+  },
+  (host:NativeArrayConstructionHost):void=>
+    initializeFixedTable(0x004b6168,0x10c,4,0x0040acbc,host)
+);
+
+/** Original 0x46A693 two-record table construction. */
+export const nativeInitializeTable46a693=defineNativeFunction(
+  {
+    address:'0x0046A693',name:'FUN_0046a693',status:'partial',
+    evidence:'docs/native-main/pseudocode/0046a693.c'
+  },
+  (host:NativeArrayConstructionHost):void=>
+    initializeFixedTable(0x004b66a8,0x10c,2,0x0040acbc,host)
+);
+
 /** Original 0x426824 129-record table construction. */
 export const nativeInitializeTable426824=defineNativeFunction(
   {

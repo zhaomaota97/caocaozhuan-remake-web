@@ -2,7 +2,8 @@ import {expect,it} from 'vitest';
 import {
   nativeActivateColumnListSelection,nativeCancelMenuListDialog,
   nativeMenuListSelectionEnabled,nativeQueryMenuListItemCount,
-  nativeRefreshColumnList,nativeSendMenuListIndexedMessage
+  nativeQueryMenuListTopIndex,nativeRefreshColumnList,
+  nativeSendMenuListIndexedMessage
 } from '../../src/native/functions/listController';
 
 it('preserves 0x4676EF selection message and column refresh order',()=>{
@@ -92,4 +93,25 @@ it('preserves 0x41C3C0/430/460/4B0 menu-list control flow',()=>{
   expect(nativeMenuListSelectionEnabled(record,0)).toBe(false);
   nativeCancelMenuListDialog(record,host);
   expect(calls.at(-1)).toBe('end:17:4294967295');
+});
+
+it('guards 0x46400E top-index lookup with the item count',()=>{
+  const record={bytes:new Uint8Array(0x14)};
+  new DataView(record.bytes.buffer).setUint32(0x10,0x44,true);
+  const calls:string[]=[];
+  let count=0;
+  const host={
+    sendMessage:(window:number,message:number,wParam:number,lParam:number)=>{
+      calls.push(`${window}:${message}:${wParam}:${lParam}`);
+      if(message===0x1004)return count;
+      return 6;
+    },
+    endDialog:()=>{}
+  };
+  expect(nativeQueryMenuListTopIndex(record,host)).toBe(0);
+  expect(calls).toEqual(['68:4100:0:0']);
+  calls.length=0;
+  count=3;
+  expect(nativeQueryMenuListTopIndex(record,host)).toBe(6);
+  expect(calls).toEqual(['68:4100:0:0','68:4135:0:0']);
 });

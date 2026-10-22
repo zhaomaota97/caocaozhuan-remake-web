@@ -40,8 +40,23 @@ export const nativeQueryMenuListItemCount=defineNativeFunction(
     name:'FUN_0041c3c0',
     evidence:'docs/native-main/pseudocode/0041c3c0.c'
   },
-  (record:NativeMenuListRecord,host:NativeMenuListHost):void=>{
-    host.sendMessage(menuListDword(record,0x10),0x1004,0,0);
+  (record:NativeMenuListRecord,host:NativeMenuListHost):number=>{
+    return host.sendMessage(menuListDword(record,0x10),0x1004,0,0);
+  }
+);
+
+/**
+ * Original 0x46400E guarded top-index query. A zero item count returns zero
+ * without sending LVM_GETTOPINDEX; otherwise the request targets control +0x10.
+ */
+export const nativeQueryMenuListTopIndex=defineNativeFunction(
+  {
+    address:'0x0046400E',name:'FUN_0046400e',
+    evidence:'docs/native-main/pseudocode/0046400e.c'
+  },
+  (record:NativeMenuListRecord,host:NativeMenuListHost):number=>{
+    if(nativeQueryMenuListItemCount(record,host)===0)return 0;
+    return host.sendMessage(menuListDword(record,0x10),0x1027,0,0);
   }
 );
 

@@ -2,7 +2,8 @@ import {describe,expect,it} from 'vitest';
 import {
   nativeAttachWindowController,nativeCallOriginalWindowProc,
   nativeBindWindowController,nativeDetachWindowController,
-  nativeFindWindowController,nativeWindowSubclassProc,
+  nativeFindWindowController,nativeFindWindowControllerOrZero,
+  nativeWindowSubclassProc,
   type NativeWindowControllerRegistry,NativeWindowSubclassState
 } from '../../src/native/functions/windowSubclass';
 
@@ -114,5 +115,13 @@ describe('native window subclass registry',()=>{
       }
     })).toBe(91);
     expect(calls).toEqual([[0x1234,77,0x200,'wparam','lparam']]);
+  });
+
+  it('returns zero from 0x462904 when no controller is registered',()=>{
+    const registry:NativeWindowControllerRegistry={
+      head:{window:9,controller:'controller'}
+    };
+    expect(nativeFindWindowControllerOrZero(registry,9)).toBe('controller');
+    expect(nativeFindWindowControllerOrZero(registry,10)).toBe(0);
   });
 });

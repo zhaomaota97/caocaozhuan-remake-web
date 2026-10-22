@@ -9,6 +9,7 @@ import {
   nativeCloseResource42b461,nativeCloseResource42b4a0,
   nativeInitializeResource42b401,nativeInitializeResource42b440,
   nativeInitializeArrayRecords,nativeInitializeTable42678f,
+  nativeInitializeTable464994,nativeInitializeTable46a693,
   nativeInitializeTable426824,nativeInitializeCharacterTable42b0be,
   nativeInitializeItemTable42b11a,nativeInitializeEffectTable42b170,
   nativeInitializeClassGrowthTable42b1c6,
@@ -59,6 +60,8 @@ it('initializes the 0x42B4B0 character element fields',()=>{
 it('uses all fixed construction table parameters',()=>{
   const cases:Array<[(host:any)=>void,number,string]>=[
     [nativeInitializeTable42678f,8,'42a970'],
+    [nativeInitializeTable464994,4,'40acbc'],
+    [nativeInitializeTable46a693,2,'40acbc'],
     [nativeInitializeTable426824,0x81,'42aaf0'],
     [nativeInitializeCharacterTable42b0be,0x200,'42b4b0'],
     [nativeInitializeItemTable42b11a,0x68,'42b4f0'],

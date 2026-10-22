@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1516,
+  "portedCount": 1525,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -5988,6 +5988,11 @@
       "name": "FUN_00461b6a"
     },
     {
+      "address": "0x00461c20",
+      "file": "src/native/functions/smallMap.ts",
+      "name": "FUN_00461c20"
+    },
+    {
       "address": "0x00461c40",
       "file": "src/native/functions/recordLeaves.ts",
       "name": "FUN_00461c40"
@@ -6063,6 +6068,11 @@
       "name": "FUN_004628be"
     },
     {
+      "address": "0x00462904",
+      "file": "src/native/functions/windowSubclass.ts",
+      "name": "FUN_00462904"
+    },
+    {
       "address": "0x00462934",
       "file": "src/native/functions/windowSubclass.ts",
       "name": "FUN_00462934"
@@ -6071,6 +6081,21 @@
       "address": "0x004629df",
       "file": "src/native/functions/windowSubclass.ts",
       "name": "FUN_004629df"
+    },
+    {
+      "address": "0x00462a0c",
+      "file": "src/native/functions/mfcWindowState.ts",
+      "name": "FUN_00462a0c"
+    },
+    {
+      "address": "0x00462af9",
+      "file": "src/native/functions/mfcWindowState.ts",
+      "name": "FUN_00462af9"
+    },
+    {
+      "address": "0x0046305a",
+      "file": "src/native/functions/mfcWindowState.ts",
+      "name": "FUN_0046305a"
     },
     {
       "address": "0x0046337d",
@@ -6148,6 +6173,11 @@
       "name": "FUN_00463f9c"
     },
     {
+      "address": "0x0046400e",
+      "file": "src/native/functions/listController.ts",
+      "name": "FUN_0046400e"
+    },
+    {
       "address": "0x0046403f",
       "file": "src/native/functions/windowMessages.ts",
       "name": "FUN_0046403f"
@@ -6166,6 +6196,11 @@
       "address": "0x004646af",
       "file": "src/native/functions/thunks.ts",
       "name": "FUN_004646af"
+    },
+    {
+      "address": "0x00464994",
+      "file": "src/native/functions/arrayLifecycle.ts",
+      "name": "FUN_00464994"
     },
     {
       "address": "0x00464d2b",
@@ -6236,6 +6271,11 @@
       "address": "0x0046a1a3",
       "file": "src/native/functions/thunks.ts",
       "name": "FUN_0046a1a3"
+    },
+    {
+      "address": "0x0046a693",
+      "file": "src/native/functions/arrayLifecycle.ts",
+      "name": "FUN_0046a693"
     },
     {
       "address": "0x0046a75c",
@@ -6581,6 +6621,11 @@
       "address": "0x00470b00",
       "file": "src/native/functions/treasureCatalog.ts",
       "name": "FUN_00470b00"
+    },
+    {
+      "address": "0x0047109e",
+      "file": "src/native/functions/uiDrawingWrappers.ts",
+      "name": "FUN_0047109e"
     },
     {
       "address": "0x004710c8",

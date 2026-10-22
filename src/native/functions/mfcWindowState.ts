@@ -5,6 +5,10 @@ import {
   type NativeItemObjectRecord
 } from './itemObjectState';
 import type {NativeControlLifecycleGlobal} from './toolbarControl';
+import {
+  nativeDrawSystemControlBackground,
+  type NativeControlFrameHost,type NativeControlFrameState
+} from './uiDrawingWrappers';
 
 export interface NativeMfcObjectRecord {
   bytes:Uint8Array;
@@ -47,6 +51,78 @@ export const nativeSetPaneBorders=defineNativeFunction(
     writeU32(pane,0x514,borders.right);
     writeU32(pane,0x510,borders.top);
     writeU32(pane,0x518,borders.bottom);
+  }
+);
+
+export interface NativeMfcBackgroundState {
+  window:unknown;
+}
+
+/**
+ * Original 0x462A0C stored-window system background call. It delegates to
+ * 0x47109E with flags one and null rectangle/origin pointers.
+ */
+export const nativeDrawMfcControlBackground=defineNativeFunction(
+  {
+    address:'0x00462A0C',name:'FUN_00462a0c',status:'partial',
+    evidence:'docs/native-main/pseudocode/00462a0c.c'
+  },
+  (
+    state:NativeMfcBackgroundState,frameState:NativeControlFrameState,
+    drawContext:unknown,host:NativeControlFrameHost
+  ):void=>{
+    nativeDrawSystemControlBackground(
+      frameState,drawContext,state.window,undefined,1,undefined,host
+    );
+  }
+);
+
+export interface NativeDetachedChildState {
+  window:unknown;
+  field0c:unknown;
+}
+
+export interface NativeDetachedChildHost {
+  showWindow(window:unknown,command:number):void;
+  setParent(window:unknown,parent:unknown):void;
+}
+
+/**
+ * Original 0x462AF9 child detach. The child is hidden, reparented to null and
+ * the controller dword +0x0C is cleared in that order.
+ */
+export const nativeDetachMfcChild=defineNativeFunction(
+  {
+    address:'0x00462AF9',name:'FUN_00462af9',
+    evidence:'docs/native-main/pseudocode/00462af9.c'
+  },
+  (
+    state:NativeDetachedChildState,host:NativeDetachedChildHost
+  ):void=>{
+    host.showWindow(state.window,0);
+    host.setParent(state.window,0);
+    state.field0c=0;
+  }
+);
+
+export interface NativeStoredWindowVisibilityState {
+  window:unknown;
+}
+
+/**
+ * Original 0x46305A stored-window visibility switch. Zero hides with command
+ * 0; every nonzero argument shows with SW_SHOW (5).
+ */
+export const nativeSetMfcWindowVisibility=defineNativeFunction(
+  {
+    address:'0x0046305A',name:'FUN_0046305a',
+    evidence:'docs/native-main/pseudocode/0046305a.c'
+  },
+  (
+    state:NativeStoredWindowVisibilityState,visible:number,
+    host:{showWindow(window:unknown,command:number):void}
+  ):void=>{
+    host.showWindow(state.window,visible===0?0:5);
   }
 );
 

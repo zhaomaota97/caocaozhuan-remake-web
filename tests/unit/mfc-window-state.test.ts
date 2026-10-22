@@ -1,7 +1,10 @@
 import {describe,expect,it} from 'vitest';
 import {
+  nativeDetachMfcChild,
+  nativeDrawMfcControlBackground,
   nativeInitializeMfcObject472d40,nativeInitializeMfcObject472d80,
-  nativeInvokeMfcVirtual38,nativeSetMfcNestedDword,nativeSetPaneBorders
+  nativeInvokeMfcVirtual38,nativeSetMfcNestedDword,nativeSetMfcWindowVisibility,
+  nativeSetPaneBorders
 } from '../../src/native/functions/mfcWindowState';
 import type {
   NativeItemCompositeLifecycleHost
@@ -27,6 +30,56 @@ describe('native MFC window state',()=>{
     const record={bytes:new Uint8Array(0x80)};
     nativeSetMfcNestedDword(record,0x12345678);
     expect(dword(record.bytes,0x74)).toBe(0x12345678);
+  });
+
+  it('routes 0x462A0C through the stored window and background wrapper',()=>{
+    const calls:string[]=[];
+    nativeDrawMfcControlBackground(
+      {window:'stored-window'},
+      {class8Initialized:true,class1Initialized:true},
+      'dc',{
+        beginControlDrawing:()=>calls.push('begin'),
+        rootWindow:window=>{calls.push(`root:${String(window)}`);return 'root';},
+        clientPointInRoot:()=>{calls.push('point');return{x:0,y:0};},
+        clientRect:()=>({left:0,top:0,right:1,bottom:1}),
+        systemColor:()=>15,
+        initializeClass8:()=>{},
+        initializeClass1:()=>{},
+        drawClass8:(_dc,_color,_rect,_point,flags)=>{
+          calls.push(`draw:${flags}`);return 1;
+        },
+        drawClass1:()=>0,fillRect:()=>{}
+      }
+    );
+    expect(calls).toEqual(['begin','root:stored-window','point','draw:1']);
+  });
+
+  it('detaches 0x462AF9 child before clearing its controller dword',()=>{
+    const state={window:'child',field0c:'controller'};
+    const calls:string[]=[];
+    nativeDetachMfcChild(state,{
+      showWindow:(window,command)=>{
+        calls.push(`show:${String(window)}:${command}`);
+        expect(state.field0c).toBe('controller');
+      },
+      setParent:(window,parent)=>{
+        calls.push(`parent:${String(window)}:${String(parent)}`);
+        expect(state.field0c).toBe('controller');
+      }
+    });
+    expect(calls).toEqual(['show:child:0','parent:child:0']);
+    expect(state.field0c).toBe(0);
+  });
+
+  it('maps 0x46305A nonzero visibility to SW_SHOW',()=>{
+    const calls:string[]=[];
+    nativeSetMfcWindowVisibility({window:'child'},0,{
+      showWindow:(_window,command)=>calls.push(`hide:${command}`)
+    });
+    nativeSetMfcWindowVisibility({window:'child'},7,{
+      showWindow:(_window,command)=>calls.push(`show:${command}`)
+    });
+    expect(calls).toEqual(['hide:0','show:5']);
   });
 
   it('dispatches 0x472B60 through vtable slot +0x38',()=>{

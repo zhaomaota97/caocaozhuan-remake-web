@@ -3,6 +3,7 @@ import {
   nativeDrawSystemBackground,nativeDrawSystemFrame,
   nativeDrawSystemFrameExtra,nativeDrawSystemPanel,
   nativeDrawControlBackground,nativeDrawControlText,
+  nativeDrawSystemControlBackground,
   nativeDrawTextWithShadow,nativeDrawTransparentControlBackground,
   nativePaintSystemControl,nativeRenderControlText,
   nativePaintComboItem,
@@ -93,6 +94,32 @@ describe('native UI drawing wrappers',()=>{
     )).toBe(1);
     expect(calls).toEqual([
       'begin','root:window','draw1','fill'
+    ]);
+  });
+
+  it('routes 0x47109E through color 15 and the native class-8 branch',()=>{
+    const state={class8Initialized:false,class1Initialized:false};
+    const calls:string[]=[];
+    nativeDrawSystemControlBackground(
+      state,'dc','window',undefined,1,undefined,{
+        beginControlDrawing:dc=>calls.push(`begin:${String(dc)}`),
+        rootWindow:window=>{calls.push(`root:${String(window)}`);return 'root';},
+        clientPointInRoot:()=>{calls.push('point');return{x:2,y:3};},
+        clientRect:()=>({left:1,top:2,right:3,bottom:4}),
+        systemColor:index=>{calls.push(`color:${index}`);return index;},
+        initializeClass8:()=>calls.push('class8'),
+        initializeClass1:()=>calls.push('class1'),
+        drawClass8:(_dc,color,_target,_point,flags)=>{
+          calls.push(`draw8:${color}:${flags}`);
+          return 1;
+        },
+        drawClass1:()=>{throw new Error('class1 must not draw');},
+        fillRect:()=>{throw new Error('fill must not run');}
+      }
+    );
+    expect(calls).toEqual([
+      'color:15','begin:dc','root:window','point','class8','class1',
+      'color:15','draw8:15:1'
     ]);
   });
 

@@ -5,6 +5,10 @@ list controllers. It reads the first dword of the selected record through
 `0x45F670`, sends `0x1003` with `wParam=1` and that value as `lParam` to the
 controller HWND at `+0x10`, then calls `0x466548`.
 
+`0x41C3C0` now returns the `LVM_GETITEMCOUNT (0x1004)` result instead of
+discarding it. `0x46400E` consumes that result and only sends
+`LVM_GETTOPINDEX (0x1027)` when the count is nonzero.
+
 `0x466548` supplies the original thirteen column types:
 
 | Type | Label | Align |

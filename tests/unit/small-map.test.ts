@@ -3,6 +3,7 @@ import {
   nativeBeginSmallMapDrag,
   nativeEndSmallMapDrag,
   nativeHideSmallMapWindows,
+  nativeInitializeSmallMapDrag,
   nativeInitializeSmallMapWindow,
   nativeMoveSmallMapDrag,
   nativePaintSmallMapUnits,nativeUpdateSmallMapViewport,
@@ -33,6 +34,19 @@ describe('native battle small map',()=>{
     expect([0x38,0x3c,0x40,0x44].map(read)).toEqual([10,100,80,0]);
     expect([0x48,0x4c,0x18,0x1c,0x20,0x24].map(read))
       .toEqual([95,70,5,0,64,29]);
+  });
+
+  it('constructs 0x461C20 with mode one before reset',()=>{
+    const configuration={bytes:new Uint8Array(0x51c)};
+    const view={bytes:new Uint8Array(0x3c)};
+    const state={bytes:new Uint8Array(0x50)};
+    const returned=nativeInitializeSmallMapDrag(state,configuration,view);
+    const data=new DataView(state.bytes.buffer);
+    expect(returned).toBe(state);
+    expect(data.getUint32(4,true)).toBe(1);
+    expect(data.getUint32(0,true)).toBe(0);
+    expect(data.getUint32(0x20,true)).toBe(0xffffffff);
+    expect(data.getUint32(0x24,true)).toBe(0xffffffff);
   });
 
   it('starts 0x460CB1 only inside the native drag bounds',()=>{
