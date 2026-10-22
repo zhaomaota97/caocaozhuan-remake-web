@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1696,
+  "portedCount": 1698,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -5403,6 +5403,11 @@
       "name": "FUN_0045be6d"
     },
     {
+      "address": "0x0045c01b",
+      "file": "src/native/functions/gdiWrappers.ts",
+      "name": "ClearAllCmdImages"
+    },
+    {
       "address": "0x0045c052",
       "file": "src/native/functions/recordLeaves.ts",
       "name": "FUN_0045c052"
@@ -7716,6 +7721,11 @@
       "address": "0x00477b62",
       "file": "src/native/functions/unitInfo.ts",
       "name": "FUN_00477b62"
+    },
+    {
+      "address": "0x004785d6",
+      "file": "src/native/functions/itemObjectState.ts",
+      "name": "FUN_004785d6"
     },
     {
       "address": "0x004785e5",

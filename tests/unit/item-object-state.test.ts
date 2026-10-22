@@ -33,7 +33,7 @@ import {
   nativeDestroyComposite472750,nativeDestroyArray472680,
   nativeDestroyComposite4726d0,nativeDestroyItemDescriptor472ef0,
   nativeDestroyItemControl475880,nativeConstructor47b2b0,
-  nativeConstructorGlobal47b2b0
+  nativeConstructorGlobal47b2b0,nativeConstructAndDestroyGlobal47b2b0
 } from '../../src/native/functions/itemObjectState';
 
 function dword(bytes:Uint8Array,offset:number):number{
@@ -229,6 +229,24 @@ it('preserves native constructor vtables including 0x47B2B0',()=>{
   const reset={bytes:new Uint8Array(0x80).fill(0xaa)};
   nativeConstructor473030(reset,global,host);
   expect(dword(reset.bytes,0x50)).toBe(0);
+});
+
+it('constructs and tears down 0x4785D6 global control state',()=>{
+  const record={bytes:new Uint8Array(0x60)};
+  const global={count:0};
+  nativeConstructAndDestroyGlobal47b2b0(
+    record,global,{
+      initializeControlExtension:()=>{},
+      setVtable:()=>{},
+      releaseExtra:()=>{},
+      destroyExtension:()=>{},
+      remove:()=>{},
+      setWindowProc:()=>0,
+      releaseRegistry:()=>{}
+    } as any
+  );
+  expect(global.count).toBe(0);
+  expect(dword(record.bytes,0)).toBe(0x486f00);
 });
 
 it('destroys a toolbar control through 0x472660',()=>{

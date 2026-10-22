@@ -167,6 +167,40 @@ export const nativeReleaseBitmapStorage=defineNativeFunction(
   }
 );
 
+export interface NativeCommandImageState {
+  bytes:Uint8Array;
+}
+
+/**
+ * Original 0x45C01B CCommandManager::ClearAllCmdImages. Four bitmap storage
+ * records at +0x38/+0x4C/+0x60/+0x74 are released in ascending order.
+ */
+export const nativeClearAllCommandImages=defineNativeFunction(
+  {
+    address:'0x0045C01B',
+    name:'ClearAllCmdImages',
+    evidence:'docs/native-main/pseudocode/0045c01b.c'
+  },
+  (
+    state:NativeCommandImageState,host:NativeBitmapStorageHost
+  ):void=>{
+    if(state.bytes.length<0x84){
+      throw new RangeError('Native command-image state is truncated');
+    }
+    const view=new DataView(
+      state.bytes.buffer,state.bytes.byteOffset,state.bytes.byteLength
+    );
+    for(const base of [0x38,0x4c,0x60,0x74]){
+      const storage:NativeBitmapStorage={
+        kind:state.bytes[base+0x10]!,
+        handle:view.getUint32(base+8,true)
+      };
+      nativeReleaseBitmapStorage(storage,host);
+      state.bytes[base+0x10]=storage.kind;
+    }
+  }
+);
+
 /**
  * Original 0x47F56C black 256-entry palette installation. PALETTEENTRY
  * channels are zero and flags are 4 (PC_NOCOLLAPSE).

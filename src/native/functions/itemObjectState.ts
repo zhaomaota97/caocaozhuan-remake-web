@@ -1,7 +1,7 @@
 import {defineNativeFunction} from '../registry';
 import {
   nativeDestroyControlLifecycle,nativeDestroyStaticControl,
-  nativeDestroyToolbarControl,
+  nativeDestroyGlobalToolbarControl,nativeDestroyToolbarControl,
   nativeDestroyToolbarControlInner,
   nativeInitializeControl463322,nativeInitializeControlLifecycle,
   type NativeControlConstructorState,
@@ -794,6 +794,25 @@ export const nativeConstructorGlobal47b2b0=defineNativeFunction(
     global:NativeControlLifecycleGlobal,
     host:NativeItemCompositeLifecycleHost
   ):NativeItemObjectRecord=>nativeConstructor47b2b0(record,global,host)
+);
+
+/** Original 0x4785D6 global constructor followed by 0x478606 teardown. */
+export const nativeConstructAndDestroyGlobal47b2b0=defineNativeFunction(
+  {
+    address:'0x004785D6',
+    name:'FUN_004785d6',
+    evidence:'docs/native-main/pseudocode/004785d6.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal,
+    host:NativeItemCompositeLifecycleHost
+  ):void=>{
+    nativeConstructorGlobal47b2b0(record,global,host);
+    const state=lifecycleState(record);
+    nativeDestroyGlobalToolbarControl(state,global,host);
+    commitLifecycleState(record,state);
+  }
 );
 
 /** Original 0x472940 specialized list-object constructor variant. */

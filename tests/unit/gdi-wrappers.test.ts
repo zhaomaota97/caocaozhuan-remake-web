@@ -4,6 +4,7 @@ import {
   nativeAllocateDibStorage,nativeNormalizeDibAllocationSize,
   nativeRequestProcessExit,
   nativeGetBitmapObjectDword,nativeReleaseBitmapStorage,
+  nativeClearAllCommandImages,
   nativeInitializeDibFormat,nativeInstallBlackPalette,
   nativeRepeatCallback,nativeResetGdiState,nativeSetDibColorTable,
   nativeSetGdiState
@@ -82,6 +83,27 @@ describe('native GDI and DIB wrappers',()=>{
     nativeReleaseBitmapStorage(second,host);
     expect(second.kind).toBe(0);
     expect(calls).toEqual(['unlock:global','free:global','release2']);
+  });
+
+  it('clears all four 0x45C01B command image records in order',()=>{
+    const record={bytes:new Uint8Array(0x88)};
+    const view=new DataView(record.bytes.buffer);
+    for(const [index,base] of [0x38,0x4c,0x60,0x74].entries()){
+      record.bytes[base+0x10]=index===3?2:1;
+      view.setUint32(base+8,0x100+index,true);
+    }
+    const calls:string[]=[];
+    nativeClearAllCommandImages(record,{
+      unlock:handle=>calls.push(`unlock:${String(handle)}`),
+      free:handle=>calls.push(`free:${String(handle)}`),
+      releaseKindTwo:()=>calls.push('release2')
+    });
+    expect(calls).toEqual([
+      'unlock:256','free:256','unlock:257','free:257',
+      'unlock:258','free:258','release2'
+    ]);
+    expect([0x48,0x5c,0x70,0x84]
+      .map(offset=>record.bytes[offset])).toEqual([0,0,0,0]);
   });
 
   it('installs the 0x47F56C black no-collapse palette in native order',()=>{
