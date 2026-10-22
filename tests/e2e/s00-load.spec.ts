@@ -2910,7 +2910,7 @@ test('attack and strategy selection render native range cells',async({page})=>{
   expect(result.selection.influenceHasOrigin).toBe(true);
   expect(result.selection.cursorHasOrigin).toBe(false);
   expect(result.selection.influenceCells).toBeGreaterThan(result.selection.cursorCells);
-  expect([0x3c,0x5a]).toContain(result.selection.paletteIndex);
+  expect(result.selection.paletteIndex).toBe(0x5a);
   expect(result.screenRanges.ally.paletteIndex).toBe(0x3c);
   expect(result.screenRanges.enemy.paletteIndex).toBe(0x3c);
   expect(result.screenRanges.ally.cursorCells).toBeGreaterThan(0);

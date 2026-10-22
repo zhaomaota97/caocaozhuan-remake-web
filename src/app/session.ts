@@ -46,7 +46,6 @@ import {
 import {
   nativeAggregateAiCellScore,nativeAiActionOrder,nativeAiCandidates,
   nativeAiOrdinaryAttackScore,nativeAiPhaseOrder,nativeAiTerrainScore,
-  nativeActorClassByte5Empty,
   nativeConsumeAiActionResult,selectNativeAiCandidate,nativeRangeCells
 } from '../native/functions/ai';
 import {NativeGameRng} from '../native/functions/rng';
@@ -3184,8 +3183,10 @@ export class S00Session {
     }
     if(unit.side==='player'){
       this.reach=this.costsFor(unit);
-      const paletteIndex=!nativeActorClassByte5Empty(unit.classByte5)
-        &&unit.attackMode!==7?0x5a:0x3c;
+      const attackMode=this.state.memory.readU8(
+        S00_ACTOR_BASE+unit.slot*NATIVE_ACTOR_SIZE+0x0e
+      );
+      const paletteIndex=attackMode!==7?0x5a:0x3c;
       this.renderer.setSelection(
         unit,this.attackRangeOverlay(unit),'attack',this.reach,paletteIndex
       );

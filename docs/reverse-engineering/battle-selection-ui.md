@@ -41,9 +41,13 @@ The renderer no longer decides layer presence or ordering independently.
 
 The geometry is actor-specific rather than faction-specific: movement budget,
 movement type, terrain cost, class range and equipped items all come from that
-actor. Player selection follows the `0x43D538` manual palette branch, while
-the `0x433BC8` AI branch uses palette `0x3C`. Allied and enemy AI turns still
-show each acting unit's own movement and attack ranges before the action runs.
+actor. Normal manual selection uses the `0x5A` movement hatch; actor byte
+`+0x0E == 7` and the AI turn controller use `0x3C`. In the current scene
+palette those indices decode to dark blue and dark red respectively, so the
+manual movement range must not use the red hatch. The palette decision is
+derived from the movement-controller state consumed by `0x45218F`, not from
+the character record's class byte. Allied and enemy AI turns still show each
+acting unit's own movement and attack ranges before the action runs.
 
 The S00 marker coordinates come from the native saved-unit-scene fixture, not
 from visual approximation. They are rendered above the map/range layer and
