@@ -1,8 +1,10 @@
 import {describe,expect,it} from 'vitest';
 import type {NativeSurfaceDrawState} from '../../src/native/functions/windowDrawingState';
 import {
+  nativeDrawScrollbarSurface,nativeDrawSurfaceLine,
   nativeDrawSurfaceOutline,nativeInitializeGraphicsSurface,
   nativeIntersectWindowRectangle,
+  nativePlotSurfacePixel,
   nativeRegisterGraphicsSurface,nativeResizeGraphicsSurface,
   nativeSelectGraphicsSurface,nativeSurfaceRasterAddress,
   nativeWriteSurfacePixel,
@@ -122,6 +124,40 @@ describe('native window surface state',()=>{
     expect(frame.depth).toBe(0);
   });
 
+  it('preserves 0x473AE5 scrollbar border geometry and draw values',()=>{
+    const state=surfaces(),drawState=drawing(),calls:string[]=[];
+    const rectangle={currentSurface:1,originX:[0,0],originY:[0,0]};
+    const frame={depth:0};
+    const record={bytes:new Uint8Array(0x20)};
+    const view=new DataView(record.bytes.buffer);
+    view.setInt32(0,10,true);view.setInt32(4,20,true);
+    view.setInt32(8,40,true);view.setInt32(0xc,0,true);
+    view.setInt32(0x10,100,true);
+    nativeDrawScrollbarSurface(
+      record,3,state,drawState,rectangle,frame,{
+        lockSurface:()=>0x2000,
+        beginLayer:()=>calls.push('begin'),
+        endLayer:()=>calls.push('end'),
+        directPattern:value=>
+          calls.push(
+            `rect:${value.x}:${value.y}:${value.right}:${value.bottom}`
+          ),
+        ditheredPattern:()=>{},
+        maskedPattern:()=>{},
+        setDither:()=>{}
+      }
+    );
+    expect(calls).toEqual([
+      'begin',
+      'rect:10:44:26:60',
+      'rect:12:46:26:60',
+      'rect:12:46:24:58',
+      'end'
+    ]);
+    expect(drawState.drawValues[0]).toBe(4);
+    expect(drawState.drawParametersA[0]).toBe(0x18);
+  });
+
   it('preserves 0x47DB25 bounds, blend modes and pixel writes',()=>{
     const state=surfaces();
     state.width[1]=640;
@@ -155,6 +191,59 @@ describe('native window surface state',()=>{
     calls.length=0;
     nativeWriteSurfacePixel(state,drawState,bounds,100,3,1,host);
     expect(calls).toEqual([]);
+
+    calls.length=0;
+    drawState.drawValues[1]=5;
+    drawState.drawParametersB[1]=0x33;
+    nativeWriteSurfacePixel(state,drawState,bounds,2,3,0x7f,host);
+    expect(calls).toEqual(['write:6018:51']);
+  });
+
+  it('preserves 0x47D3EB origin, color and dirty-rectangle order',()=>{
+    const state=surfaces();
+    state.width[1]=640;
+    state.height[1]=480;
+    state.flip[1]=-1;
+    const drawState=drawing();
+    const rectangle={currentSurface:1,originX:[2,3],originY:[4,5]};
+    const bounds={left:[0,0],top:[0,0],right:[99,99],bottom:[99,99]};
+    drawState.drawValues[1]=0;
+    drawState.drawParametersA[1]=0x27;
+    const calls:string[]=[];
+    nativePlotSurfacePixel(
+      state,drawState,rectangle,bounds,10,20,{
+        readByte:()=>0,
+        writeByte:(address,value)=>calls.push(`write:${address}:${value}`),
+        flush:()=>{}
+      }
+    );
+    expect(calls).toEqual([`write:${0x1000+13+25*640}:39`]);
+    expect(drawState.dirty).toEqual({
+      x:[0,13],y:[0,25],width:[0,1],height:[0,1]
+    });
+  });
+
+  it('preserves 0x47DA09 Bresenham normalization and palette cycle',()=>{
+    const state=surfaces();
+    state.current=0;
+    state.width[0]=10;
+    state.height[0]=10;
+    state.flip[0]=-1;
+    state.baseAddress=0;
+    const drawState=drawing();
+    drawState.currentSurface=0;
+    const bounds={left:[0],top:[0],right:[9],bottom:[9]};
+    const line=Int32Array.of(4,3,1,1);
+    const calls:string[]=[];
+    nativeDrawSurfaceLine(
+      state,drawState,bounds,line,
+      [0x20,0x21,0x22,0x23],{
+        readByte:()=>0,
+        writeByte:(address,value)=>calls.push(`${address}:${value}`)
+      }
+    );
+    expect([...line]).toEqual([1,1,4,3]);
+    expect(calls).toEqual(['11:32','22:33','23:34','34:35']);
   });
 
   it('preserves 0x47D340 initialization and full dirty rect',()=>{

@@ -2,12 +2,16 @@ import {defineNativeFunction} from '../registry';
 import {
   nativeAccumulateSurfaceRect,nativeDrawSurfaceRectangle,
   nativeSetSurfaceDrawParameters,type NativeSurfaceDrawState,
-  type NativeSurfaceRectangleHost,type NativeSurfaceRectangleState
+  type NativeSurfaceFlushHost,type NativeSurfaceRectangleHost,
+  type NativeSurfaceRectangleState
 } from './windowDrawingState';
 import {
   nativeBeginPresentationFrame,nativeEndPresentationFrame,
   type NativeFrameNestingDependencies,type NativeFrameNestingState
 } from './frameResource';
+import {
+  nativeScrollThumbOffset,type NativeIndexedRecord
+} from './miscNativeFunctions';
 
 export interface NativeGraphicsSurfaceState {
   count:number;
@@ -158,6 +162,59 @@ export const nativeDrawSurfaceOutline=defineNativeFunction(
   }
 );
 
+function readSurfaceRecordI32(record:NativeIndexedRecord,offset:number):number{
+  if(offset+4>record.bytes.length){
+    throw new RangeError('Native surface record is truncated');
+  }
+  return new DataView(
+    record.bytes.buffer,record.bytes.byteOffset,record.bytes.byteLength
+  ).getInt32(offset,true);
+}
+
+/**
+ * Original 0x473AE5 scrollbar surface border. Mode zero applies the native
+ * 0x474290 thumb offset; modes 3/4 use `+8 - 0x10`; all other modes use +4.
+ * Three rectangles are drawn with values 0x12/0x1F/0x18 in native order.
+ */
+export const nativeDrawScrollbarSurface=defineNativeFunction(
+  {
+    address:'0x00473AE5',
+    name:'FUN_00473ae5',
+    evidence:'docs/native-main/pseudocode/00473ae5.c'
+  },
+  (
+    record:NativeIndexedRecord,mode:number,
+    surface:NativeGraphicsSurfaceState,drawing:NativeSurfaceDrawState,
+    rectangle:NativeSurfaceRectangleState,frame:NativeFrameNestingState,
+    host:NativeSurfaceOutlineHost
+  ):void=>{
+    let y=readSurfaceRecordI32(record,4);
+    if(mode===0){
+      y+=nativeScrollThumbOffset(record);
+    }else if(mode===3||mode===4){
+      y+=readSurfaceRecordI32(record,8)-0x10;
+    }
+    const x=readSurfaceRecordI32(record,0);
+    nativeSelectGraphicsSurface(surface,0,host);
+    drawing.currentSurface=surface.current;
+    rectangle.currentSurface=surface.current;
+    nativeBeginPresentationFrame(frame,host);
+    nativeSetSurfaceDrawParameters(drawing,4,0x12,0);
+    nativeDrawSurfaceRectangle(
+      rectangle,x,y,x+0x10,y+0x10,0,host
+    );
+    nativeSetSurfaceDrawParameters(drawing,4,0x1f,0);
+    nativeDrawSurfaceRectangle(
+      rectangle,x+2,y+2,x+0x10,y+0x10,0,host
+    );
+    nativeSetSurfaceDrawParameters(drawing,4,0x18,0);
+    nativeDrawSurfaceRectangle(
+      rectangle,x+2,y+2,x+0x0e,y+0x0e,0,host
+    );
+    nativeEndPresentationFrame(frame,host);
+  }
+);
+
 export interface NativeSurfacePixelBounds {
   left:number[];
   top:number[];
@@ -168,6 +225,13 @@ export interface NativeSurfacePixelBounds {
 export interface NativeSurfacePixelHost {
   readByte(address:number):number;
   writeByte(address:number,value:number):void;
+}
+
+function pixelInBounds(
+  bounds:NativeSurfacePixelBounds,index:number,x:number,y:number
+):boolean{
+  return x>=bounds.left[index]!&&x<=bounds.right[index]!
+    &&y>=bounds.top[index]!&&y<=bounds.bottom[index]!;
 }
 
 /**
@@ -187,8 +251,7 @@ export const nativeWriteSurfacePixel=defineNativeFunction(
     host:NativeSurfacePixelHost
   ):void=>{
     const index=surface.current;
-    if(x<bounds.left[index]!||x>bounds.right[index]!
-      ||y<bounds.top[index]!||y>bounds.bottom[index]!)return;
+    if(!pixelInBounds(bounds,index,x,y))return;
     const address=nativeSurfaceRasterAddress(surface,x,y);
     const operation=drawing.drawValues[index]!;
     const mode=drawing.drawModes[index]!&0xff;
@@ -206,10 +269,123 @@ export const nativeWriteSurfacePixel=defineNativeFunction(
       return;
     }else if(operation===4){
       if(byte===0)return;
-    }else if(operation!==0&&operation!==5){
+    }else if(operation===5){
+      byte=drawing.drawParametersB[index]!&0xff;
+    }else if(operation!==0){
       return;
     }
     host.writeByte(address,byte);
+  }
+);
+
+export interface NativeSurfacePixelPlotHost
+  extends NativeSurfacePixelHost,NativeSurfaceFlushHost {}
+
+/**
+ * Original 0x47D3EB origin-adjusted pixel plot. The native draw color at
+ * +0x9C70 is used, then the single-pixel dirty rectangle is committed through
+ * 0x47C883 even when the selected blend operation performs no write.
+ */
+export const nativePlotSurfacePixel=defineNativeFunction(
+  {
+    address:'0x0047D3EB',
+    name:'FUN_0047d3eb',
+    evidence:'docs/native-main/pseudocode/0047d3eb.c'
+  },
+  (
+    surface:NativeGraphicsSurfaceState,drawing:NativeSurfaceDrawState,
+    rectangle:NativeSurfaceRectangleState,bounds:NativeSurfacePixelBounds,
+    x:number,y:number,host:NativeSurfacePixelPlotHost
+  ):void=>{
+    const index=surface.current;
+    drawing.currentSurface=surface.current;
+    const pixelX=x+rectangle.originX[index]!;
+    const pixelY=y+rectangle.originY[index]!;
+    if(!pixelInBounds(bounds,index,pixelX,pixelY))return;
+    nativeWriteSurfacePixel(
+      surface,drawing,bounds,pixelX,pixelY,
+      drawing.drawParametersA[index]!,host
+    );
+    nativeAccumulateSurfaceRect(
+      drawing,pixelX,pixelY,1,1,host
+    );
+  }
+);
+
+/**
+ * Original 0x47DA09 four-dword Bresenham line. The input dword order is
+ * x1/y1/x2/y2 and is normalized in place before the first pixel is written.
+ */
+export const nativeDrawSurfaceLine=defineNativeFunction(
+  {
+    address:'0x0047DA09',
+    name:'FUN_0047da09',
+    evidence:'docs/native-main/pseudocode/0047da09.c'
+  },
+  (
+    surface:NativeGraphicsSurfaceState,drawing:NativeSurfaceDrawState,
+    bounds:NativeSurfacePixelBounds,line:Int32Array,
+    colors:ArrayLike<number>,host:NativeSurfacePixelHost
+  ):void=>{
+    if(line.length<4)throw new RangeError('Native line rectangle is truncated');
+    drawing.currentSurface=surface.current;
+    let x1=line[0]!,y1=line[1]!,x2=line[2]!,y2=line[3]!;
+    const deltaX=Math.abs(x2-x1);
+    const deltaY=Math.abs(y2-y1);
+    let direction:number;
+    if(deltaY<deltaX){
+      direction=y2<=y1?-1:1;
+      if(x2<x1){
+        line[0]=x2;line[2]=x1;
+        line[1]=y2;line[3]=y1;
+        x1=line[0]!;y1=line[1]!;x2=line[2]!;y2=line[3]!;
+        direction=-direction;
+      }
+      nativeWriteSurfacePixel(
+        surface,drawing,bounds,x1,y1,colors[0]??0,host
+      );
+      let colorIndex=1;
+      let error=deltaX>>1;
+      while(true){
+        x1++;
+        if(x2<x1)break;
+        error-=deltaY;
+        if(error<0){
+          error+=deltaX;
+          y1+=direction;
+        }
+        nativeWriteSurfacePixel(
+          surface,drawing,bounds,x1,y1,colors[colorIndex&0x0f]??0,host
+        );
+        colorIndex++;
+      }
+      return;
+    }
+    direction=x2<=x1?-1:1;
+    if(y2<y1){
+      line[1]=y2;line[3]=y1;
+      line[0]=x2;line[2]=x1;
+      x1=line[0]!;y1=line[1]!;x2=line[2]!;y2=line[3]!;
+      direction=-direction;
+    }
+    nativeWriteSurfacePixel(
+      surface,drawing,bounds,x1,y1,colors[0]??0,host
+    );
+    let colorIndex=1;
+    let error=deltaY>>1;
+    while(true){
+      y1++;
+      if(y2<y1)break;
+      error-=deltaX;
+      if(error<0){
+        error+=deltaY;
+        x1+=direction;
+      }
+      nativeWriteSurfacePixel(
+        surface,drawing,bounds,x1,y1,colors[colorIndex&0x0f]??0,host
+      );
+      colorIndex++;
+    }
   }
 );
 

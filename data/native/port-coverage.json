@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1685,
+  "portedCount": 1688,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -7313,6 +7313,11 @@
       "name": "FUN_004735fe"
     },
     {
+      "address": "0x00473ae5",
+      "file": "src/native/functions/windowSurfaceState.ts",
+      "name": "FUN_00473ae5"
+    },
+    {
       "address": "0x00473bef",
       "file": "src/native/functions/windowSurfaceState.ts",
       "name": "FUN_00473bef"
@@ -7983,6 +7988,11 @@
       "name": "FUN_0047d38d"
     },
     {
+      "address": "0x0047d3eb",
+      "file": "src/native/functions/windowSurfaceState.ts",
+      "name": "FUN_0047d3eb"
+    },
+    {
       "address": "0x0047d689",
       "file": "src/native/functions/windowSurfaceState.ts",
       "name": "FUN_0047d689"
@@ -8001,6 +8011,11 @@
       "address": "0x0047d89b",
       "file": "src/native/functions/surfaceBlit.ts",
       "name": "FUN_0047d89b"
+    },
+    {
+      "address": "0x0047da09",
+      "file": "src/native/functions/windowSurfaceState.ts",
+      "name": "FUN_0047da09"
     },
     {
       "address": "0x0047db25",
