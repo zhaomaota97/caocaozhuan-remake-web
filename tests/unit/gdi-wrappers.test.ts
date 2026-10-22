@@ -1,6 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {
   nativeBitBlt,nativeCreateCompatibleDrawingContext,nativeCreateDibSection,
+  nativeGetDisplayBitDepth4096a0,
   nativeAllocateDibStorage,nativeNormalizeDibAllocationSize,
   nativeRequestProcessExit,
   nativeGetBitmapObjectDword,nativeReleaseBitmapStorage,
@@ -215,5 +216,24 @@ describe('native GDI and DIB wrappers',()=>{
       shutdownFlag:0,exiting:1,exitCode:7,mainWindow:'main'
     });
     expect(calls).toEqual([['destroy','main'],['exit',7]]);
+  });
+
+  it('queries 0x4096A0 display depth with a temporary DC',()=>{
+    const calls:string[]=[];
+    expect(nativeGetDisplayBitDepth4096a0(undefined,{
+      createDisplayDC:()=>{
+        calls.push('create');return 'dc';
+      },
+      deviceCaps:(dc,index)=>{
+        calls.push(`caps:${String(dc)}:${index}`);return 8;
+      },
+      deleteDC:(dc)=>calls.push(`delete:${String(dc)}`)
+    })).toBe(8);
+    expect(calls).toEqual(['create','caps:dc:12','delete:dc']);
+    expect(nativeGetDisplayBitDepth4096a0('existing',{
+      createDisplayDC:()=>{throw new Error('must not create');},
+      deviceCaps:()=>16,
+      deleteDC:()=>{throw new Error('must not delete');}
+    })).toBe(16);
   });
 });

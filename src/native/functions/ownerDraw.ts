@@ -192,6 +192,32 @@ export const nativeTileSourceHeight409c11=defineNativeFunction(
   }
 );
 
+/** Original 0x409EEC tile palette-entry count. */
+export const nativeTilePaletteSize409eec=defineNativeFunction(
+  {
+    address:'0x00409EEC',name:'FUN_00409eec',
+    evidence:'docs/native-main/pseudocode/00409eec.c'
+  },
+  (tile:NativeTileObject):number=>{
+    if(!tile.info||!tile.pixels)return 0;
+    const colorsUsed=readU32({bytes:tile.info},0x20);
+    if(colorsUsed===0){
+      const bits=readU16({bytes:tile.info},0x0e);
+      if(bits===1||bits===2||bits===4||bits===8)return (1<<bits)>>>0;
+    }
+    return colorsUsed;
+  }
+);
+
+function readU16(record:{bytes:Uint8Array},offset:number):number{
+  if(offset+2>record.bytes.length){
+    throw new RangeError('Native tile header is truncated');
+  }
+  return new DataView(
+    record.bytes.buffer,record.bytes.byteOffset,record.bytes.byteLength
+  ).getUint16(offset,true);
+}
+
 export interface NativeTileBufferHost {
   allocate(size:number):{handle:unknown;bytes:Uint8Array};
   free(handle:unknown):void;

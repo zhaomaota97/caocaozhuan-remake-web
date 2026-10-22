@@ -4,7 +4,7 @@ import {
   nativeInitializeTileObject40ac82,nativeResetTileObject40b830,
   nativeCleanupTile409caa,nativePrepareTile40a83b,
   nativeInitializeTileSurface40979d,nativeTileSourceHeight409c11,
-  nativeTilePaletteMismatch
+  nativeTilePaletteMismatch,nativeTilePaletteSize409eec
 } from '../../src/native/functions/ownerDraw';
 
 function gbkText(bytes:number[]):Uint8Array{
@@ -88,6 +88,16 @@ it('reads signed 0x409C11 DIB height as an absolute value',()=>{
   new DataView(header.bytes.buffer).setInt32(8,-48,true);
   expect(nativeTileSourceHeight409c11({header})).toBe(48);
   expect(nativeTileSourceHeight409c11({})).toBe(0);
+});
+
+it('derives 0x409EEC palette size from bit depth or explicit count',()=>{
+  const info=new Uint8Array(0x28);
+  const tile={bytes:new Uint8Array(1),info,pixels:new Uint8Array(1)};
+  new DataView(info.buffer).setUint16(0x0e,8,true);
+  expect(nativeTilePaletteSize409eec(tile)).toBe(256);
+  new DataView(info.buffer).setUint32(0x20,17,true);
+  expect(nativeTilePaletteSize409eec(tile)).toBe(17);
+  expect(nativeTilePaletteSize409eec({bytes:new Uint8Array(1)})).toBe(0);
 });
 
 it('builds the 0x40979D DIB header, palette and row padding',()=>{

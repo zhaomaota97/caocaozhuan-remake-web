@@ -58,6 +58,27 @@ export interface NativeDibFormatHost {
   releaseScreenDC(dc:unknown):void;
 }
 
+export interface NativeDisplayDepthHost {
+  createDisplayDC():unknown;
+  deviceCaps(dc:unknown,index:number):number;
+  deleteDC(dc:unknown):void;
+}
+
+/** Original 0x4096A0 display bit-depth query with temporary DC. */
+export const nativeGetDisplayBitDepth4096a0=defineNativeFunction(
+  {
+    address:'0x004096A0',name:'FUN_004096a0',
+    evidence:'docs/native-main/pseudocode/004096a0.c'
+  },
+  (dc:unknown|undefined,host:NativeDisplayDepthHost):number=>{
+    const temporary=dc===0||dc===undefined;
+    const context=temporary?host.createDisplayDC():dc;
+    const depth=host.deviceCaps(context,0x0c);
+    if(temporary)host.deleteDC(context);
+    return depth;
+  }
+);
+
 /** Original 0x47F402 palette table update. */
 export const nativeSetDibColorTable=defineNativeFunction(
   {
