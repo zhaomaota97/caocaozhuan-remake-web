@@ -482,6 +482,50 @@ export const nativeRenderControlText=defineNativeFunction(
   }
 );
 
+export interface NativeButtonIconHost {
+  iconSize():{width:number;height:number};
+  drawIcon(
+    drawContext:unknown,x:number,y:number,enabled:boolean
+  ):void;
+  drawDisabledIcon(
+    drawContext:unknown,x:number,y:number,width:number,height:number
+  ):void;
+}
+
+/** Original 0x472403 left/right button icon placement and DrawState state. */
+export const nativeDrawButtonIcon=defineNativeFunction(
+  {
+    address:'0x00472403',
+    name:'FUN_00472403',
+    evidence:'docs/native-main/pseudocode/00472403.c'
+  },
+  (
+    drawContext:unknown,rect:{left:number;top:number;right:number;bottom:number},
+    enabled:boolean,flags:number,host:NativeButtonIconHost
+  ):void=>{
+    const size=host.iconSize();
+    const y=Math.trunc((rect.bottom+rect.top-size.height)/2);
+    const left=rect.left+1+Math.trunc(
+      (rect.bottom-rect.top-size.height)/2
+    );
+    const right=(
+      rect.right-Math.trunc((rect.bottom-rect.top-size.height)/2)
+      -size.width-1
+    );
+    if(enabled){
+      host.drawIcon(drawContext,left,y,true);
+      if((flags&2)!==0)host.drawIcon(drawContext,right,y,true);
+    }else{
+      host.drawDisabledIcon(drawContext,left,y,size.width,size.width);
+      if((flags&2)!==0){
+        host.drawDisabledIcon(
+          drawContext,right,y,size.height,size.height
+        );
+      }
+    }
+  }
+);
+
 /**
  * Original 0x47252B temporary surface-21 repair pass. The surface returns to
  * the main window and surface zero even when the intermediate draw is host

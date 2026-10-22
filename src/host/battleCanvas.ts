@@ -54,6 +54,7 @@ import {
 import {
   nativeFillSurfacePattern
 } from '../native/functions/surfaceBlit';
+import {nativeDrawButtonIcon} from '../native/functions/uiDrawingWrappers';
 import {
   nativeBattleCellToClient,nativeCameraFollowActor,nativeCenterCameraOnTile
 } from '../native/functions/camera';
@@ -2712,16 +2713,22 @@ export class BattleCanvas {
     if(icon){
       c.save();
       c.globalAlpha=enabled?1:0.45;
-      const iconX=x+1+Math.trunc((height-icon.height)/2)+offset;
-      const iconY=y+Math.trunc((height-icon.height)/2)+offset;
-      c.drawImage(
-        icon,iconX,iconY
-      );
-      c.drawImage(
-        icon,
-        x+width-1-icon.width-Math.trunc((height-icon.height)/2)+offset,
-        iconY
-      );
+      nativeDrawButtonIcon(c,{
+        left:x+offset,top:y+offset,
+        right:x+width+offset,bottom:y+height+offset
+      },enabled,3,{
+        iconSize:()=>({width:icon.width,height:icon.height}),
+        drawIcon:(drawContext,iconX,iconY)=>{
+          (drawContext as CanvasRenderingContext2D).drawImage(
+            icon,iconX,iconY
+          );
+        },
+        drawDisabledIcon:(drawContext,iconX,iconY,iconWidth,iconHeight)=>{
+          (drawContext as CanvasRenderingContext2D).drawImage(
+            icon,iconX,iconY,iconWidth,iconHeight
+          );
+        }
+      });
       c.restore();
     }
     c.save();

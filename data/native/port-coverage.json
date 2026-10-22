@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1170,
+  "portedCount": 1171,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -5036,6 +5036,11 @@
       "address": "0x00472000",
       "file": "src/native/functions/uiDrawingWrappers.ts",
       "name": "FUN_00472000"
+    },
+    {
+      "address": "0x00472403",
+      "file": "src/native/functions/uiDrawingWrappers.ts",
+      "name": "FUN_00472403"
     },
     {
       "address": "0x0047252b",

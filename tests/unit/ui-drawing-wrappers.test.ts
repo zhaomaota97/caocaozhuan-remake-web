@@ -6,6 +6,7 @@ import {
   nativeDrawTextWithShadow,nativeDrawTransparentControlBackground,
   nativePaintSystemControl,nativeRenderControlText,
   nativePaintComboItem,
+  nativeDrawButtonIcon,
   nativeRefreshTemporarySurface
 } from '../../src/native/functions/uiDrawingWrappers';
 
@@ -286,5 +287,27 @@ describe('native UI drawing wrappers',()=>{
       'background:1','old','color:6','draw:3:4:9:10',
       'color:5','draw:2:3:8:9','color:7'
     ]);
+  });
+
+  it('places both 0x472403 button icons with native disabled dimensions',()=>{
+    const calls:string[]=[];
+    nativeDrawButtonIcon(
+      'dc',{left:10,top:20,right:90,bottom:46},false,3,{
+        iconSize:()=>({width:16,height:16}),
+        drawIcon:()=>{throw new Error('disabled icon must use DrawState');},
+        drawDisabledIcon:(_dc,x,y,width,height)=>
+          calls.push(`${x}:${y}:${width}:${height}`)
+      }
+    );
+    expect(calls).toEqual(['16:25:16:16','68:25:16:16']);
+    calls.length=0;
+    nativeDrawButtonIcon(
+      'dc',{left:10,top:20,right:90,bottom:46},true,3,{
+        iconSize:()=>({width:16,height:16}),
+        drawIcon:(_dc,x,y,enabled)=>calls.push(`${x}:${y}:${enabled}`),
+        drawDisabledIcon:()=>{throw new Error('enabled icon must draw normally');}
+      }
+    );
+    expect(calls).toEqual(['16:25:true','68:25:true']);
   });
 });
