@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
-import {decrementNativeConsumable,grantNativeConsumable,NATIVE_ITEM_FULL_MESSAGE,nativeAddItem,nativeClearCommonFlagBits,nativeConsumableByteIndex,nativeConsumableCanGainOne,nativeConsumableCount,nativeConsumableStockCount,nativeCountItemSlots,nativeCountOccupiedItemSlots,nativeDecrementConsumableInventory,nativeEquippedItemActionCode,nativeExperienceItemController,nativeFindItemPoolTriple,nativeFindPackedItemPoolTriple,nativeHasAnyConsumableStock,nativeInitializeCommonRecord,nativeInitializeManualItemAction,nativeItemStateAvailable,nativeManualHpController,nativeManualItemDispatch,nativeManualMpController,nativeItemResale,nativeItemRestoreAmount,nativeItemRestoreWriteback,nativeManualItemEligible,nativeManualRestoreStateResult,nativePromotionItemController,nativeReadCommonRecord,nativeSelectItemPoolSlot,nativeSelectPackedItemSlot,nativeSetCommonFlagBits,nativeSetConsumableStock,nativeSelectedItemCanResell,nativeSelectedItemCanResellAtStoredLevel,nativeSelectedItemRowEnabled,nativeStatFruitController,nativeStatFruitWriteback,nativeStatusItemWriteback,nativeStatusRemovalController,nativeWriteCommonRecord} from '../../src/native/functions/items';
+import {decrementNativeConsumable,grantNativeConsumable,NATIVE_ITEM_FULL_MESSAGE,nativeAddItem,nativeClearCommonFlagBits,nativeConsumableByteIndex,nativeConsumableCanGainOne,nativeConsumableCount,nativeConsumableStockCount,nativeCountItemSlots,nativeCountOccupiedItemSlots,nativeDecrementConsumableInventory,nativeEquippedItemActionCode,nativeExperienceItemController,nativeFindItemPoolTriple,nativeFindPackedItemPoolTriple,nativeHasAnyConsumableStock,nativeInitializeCommonRecord,nativeInitializeManualItemAction,nativeItemStateAvailable,nativeManualHpController,nativeManualItemDispatch,nativeManualMpController,nativeItemResale,nativeItemRestoreAmount,nativeItemRestoreWriteback,nativeManualItemEligible,nativeManualRestoreStateResult,nativePromotionItemController,nativeReadCommonRecord,nativeRemoveItem,nativeSelectItemPoolSlot,nativeSelectPackedItemSlot,nativeSetCommonFlagBits,nativeSetConsumableStock,nativeSelectedItemCanResell,nativeSelectedItemCanResellAtStoredLevel,nativeSelectedItemRowEnabled,nativeStatFruitController,nativeStatFruitWriteback,nativeStatusItemWriteback,nativeStatusRemovalController,nativeWriteCommonRecord} from '../../src/native/functions/items';
 import {nativeSelectedItemAffordable,nativeSelectedItemAffordableAlt} from '../../src/native/functions/items';
 import {
   nativeActorRangeTargetSlots,
@@ -808,6 +808,29 @@ describe('native status and stat items',()=>{
     expect(nativeAddItem(controller,item,baseHost as any)).toBe(200);
     expect(calls).toEqual([
       `text:${NATIVE_ITEM_FULL_MESSAGE.length}:0:1`
+    ]);
+  });
+
+  it('removes 0x468CDC item slots only through accepted callbacks',()=>{
+    const controller={bytes:new Uint8Array(4)};
+    const common={bytes:new Uint8Array(0x40)};
+    common.bytes.set([5,6,7],0x2e+2*3);
+    const calls:string[]=[];
+    const host={
+      commonRecord:()=>common,
+      callbackObject:()=>'callback',
+      invokeSlot58:(object:unknown,item:Uint8Array)=>{
+        calls.push(`${String(object)}:${[...item]}`);
+        return calls.length===1?200:199;
+      }
+    };
+    expect(nativeRemoveItem(controller,2,host)).toBe(0);
+    expect([...common.bytes.slice(0x34,0x37)]).toEqual([5,6,7]);
+    expect(nativeRemoveItem(controller,2,host)).toBe(1);
+    expect([...common.bytes.slice(0x34,0x37)]).toEqual([255,0,0]);
+    expect(nativeRemoveItem(controller,2,host)).toBe(1);
+    expect(calls).toEqual([
+      'callback:5,6,7','callback:5,6,7'
     ]);
   });
 });

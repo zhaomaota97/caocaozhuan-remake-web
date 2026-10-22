@@ -5,12 +5,14 @@ import {
 import {
   nativeConfigDerivedByte07,nativeItemDualFlag,nativeItemTypeLessTwo,
   nativeItemTypeNotThree,nativeReadFirstDwordActor,
+  nativeTripleByte2e,nativeTripleByte2f,nativeTripleByte30,
   type NativeIndexedRecord
 } from './miscNativeFunctions';
 import {nativeQueryToolbarState} from './toolbarControl';
 import {
   nativeDispatchMenuMainFlow,type NativeMenuMainFlowHost
 } from './menuDialog';
+import {nativeWriteEquipmentSlotTriplet} from './equipment';
 
 export interface NativeManualItemAction {bytes:Uint8Array;}
 
@@ -559,6 +561,38 @@ export const nativeAddItem=defineNativeFunction(
       host
     );
     return 200;
+  }
+);
+
+export interface NativeRemoveItemHost {
+  commonRecord(controller:NativeIndexedRecord):NativeCommonRecord;
+  callbackObject(controller:NativeIndexedRecord):unknown;
+  invokeSlot58(object:unknown,item:Uint8Array):number;
+}
+
+/** Original 0x468CDC conditional item-pool removal. */
+export const nativeRemoveItem=defineNativeFunction(
+  {
+    address:'0x00468CDC',
+    name:'FUN_00468cdc',
+    evidence:'docs/native-main/pseudocode/00468cdc.c'
+  },
+  (
+    controller:NativeIndexedRecord,
+    index:number,
+    host:NativeRemoveItemHost
+  ):0|1=>{
+    const common=host.commonRecord(controller);
+    if(nativeTripleByte2e(common,index)===0xff)return 1;
+    const item=Uint8Array.of(
+      nativeTripleByte2e(common,index),
+      nativeTripleByte2f(common,index),
+      nativeTripleByte30(common,index)
+    );
+    const result=host.invokeSlot58(host.callbackObject(controller),item)&0xff;
+    if(result>199)return 0;
+    nativeWriteEquipmentSlotTriplet(common,index,0xff,0,0);
+    return 1;
   }
 );
 

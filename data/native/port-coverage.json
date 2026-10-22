@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1651,
+  "portedCount": 1652,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -6421,6 +6421,11 @@
       "address": "0x00468c7d",
       "file": "src/native/functions/equipment.ts",
       "name": "FUN_00468c7d"
+    },
+    {
+      "address": "0x00468cdc",
+      "file": "src/native/functions/items.ts",
+      "name": "FUN_00468cdc"
     },
     {
       "address": "0x00468e1a",
