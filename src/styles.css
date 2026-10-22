@@ -4,14 +4,14 @@ html,body{margin:0;min-height:100%}
 body{background:#111820}
 .shell{display:flex;min-height:100vh;align-items:flex-start;justify-content:center;gap:18px;padding:8px}
 .native-window-frame{box-sizing:content-box;width:max-content;padding:0 2px;background:#f0f0f0;border:1px solid #6d6d6d;box-shadow:0 5px 24px #0008}
-.native-window-titlebar{display:flex;align-items:center;height:24px;padding:0 4px;background:linear-gradient(#f7f7f7,#d9d9d9);border-bottom:1px solid #8a8a8a;color:#111;font:12px "Microsoft YaHei",sans-serif}
+.native-window-titlebar{display:flex;align-items:center;height:24px;padding:0 4px;background:linear-gradient(#f7f7f7,#d9d9d9);border-bottom:1px solid #8a8a8a;color:#111;font:12px SimSun,serif}
 .native-window-icon{display:block;width:18px;height:18px;margin-right:5px;object-fit:contain;image-rendering:pixelated}
 .native-window-titlebar strong{font-weight:400}
 .native-window-controls{display:flex;align-items:stretch;align-self:stretch;margin-left:auto}
 .native-window-controls button{width:24px;padding:0;border:0;border-left:1px solid #bcbcbc;background:transparent;color:#222;font:13px Consolas,monospace}
 .native-window-controls button:hover{background:#e5e5e5}
 .native-window-frame[data-minimized=true] .native-menu-bar,.native-window-frame[data-minimized=true] .battle-stage{display:none}
-.native-menu-bar{display:flex;align-items:stretch;height:23px;background:#f0f0f0;border-bottom:1px solid #a0a0a0;color:#000;font:12px SimSun,serif}
+.native-menu-bar{display:flex;align-items:stretch;height:23px;padding-left:5px;background:#f0f0f0;border-bottom:1px solid #a0a0a0;color:#000;font:12px SimSun,serif}
 .native-menu-root{position:relative}
 .native-menu-root>button{height:22px;padding:0 9px;border:0;background:transparent;color:inherit;font:inherit}
 .native-menu-root[data-open=true]>button{background:#000080;color:#fff}

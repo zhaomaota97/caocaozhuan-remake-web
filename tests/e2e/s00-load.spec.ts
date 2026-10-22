@@ -74,20 +74,20 @@ test('battle shell uses the native toolbar without debug chrome',async({page})=>
     map:(window as any).nativePort.renderer.hudMapName,
     turn:(window as any).nativePort.renderer.hudTurnName
   }))).toMatchObject({
-    map:'颍川之战',turn:expect.stringMatching(/^回合数 1\//)
+    map:'颍川之战',turn:expect.stringMatching(/^回合数 {4}1\/20$/)
   });
   const toolbar=await page.evaluate(()=>(
     window as any
   ).nativePort.renderer.toolbarImage?.naturalWidth??0);
   expect(toolbar).toBe(288);
   expect(await page.evaluate(()=>[
-    0,25,50,75,108,133,158,183,216,241,266,291
+    4,29,54,79,112,137,162,187,220,245,270,295
   ].map(x=>(window as any).nativePort.renderer.toolbarCommandAt(x,4)))).toEqual([
     104,101,102,107,105,40147,40150,40151,109,106,108,110
   ]);
   const canvasBox=(await page.locator('#battle').boundingBox())!;
   await page.mouse.click(
-    canvasBox.x+266*canvasBox.width/logicalSize.width,
+    canvasBox.x+270*canvasBox.width/logicalSize.width,
     canvasBox.y+4*canvasBox.height/logicalSize.height
   );
   expect(await page.evaluate(
@@ -97,7 +97,7 @@ test('battle shell uses the native toolbar without debug chrome',async({page})=>
   });
   await page.screenshot({path:'test-results/s00-small-map.png'});
   await page.mouse.click(
-    canvasBox.x+266*canvasBox.width/logicalSize.width,
+    canvasBox.x+270*canvasBox.width/logicalSize.width,
     canvasBox.y+4*canvasBox.height/logicalSize.height
   );
   expect(await page.evaluate(
@@ -226,7 +226,7 @@ test('battle toolbar commands open their native information surfaces',async({pag
       ()=>(window as any).nativePort.renderer.nativeViewMetrics()
     );
     await page.mouse.click(
-      metrics.rect.left+(x+2)*metrics.rect.width/metrics.width,
+      metrics.rect.left+(x+6)*metrics.rect.width/metrics.width,
       metrics.rect.top+4*metrics.rect.height/metrics.height
     );
   };
@@ -2543,7 +2543,7 @@ test('turn two executes the native branch and reveals every staged actor',async(
   expect(result.unsupported).toEqual([]);
   expect(result.southFacingStatus).toBe(true);
   expect(await page.evaluate(()=>(window as any).nativePort.renderer.hudTurnName))
-    .toMatch(/^\u56de\u5408\u6570 2\/20$/);
+    .toMatch(/^\u56de\u5408\u6570 {4}2\/20$/);
   await expect(page.locator('#end-turn')).toBeEnabled();
 
   const caoPoint=await page.evaluate(()=>{

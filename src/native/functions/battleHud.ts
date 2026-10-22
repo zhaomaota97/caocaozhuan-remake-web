@@ -151,6 +151,39 @@ export const NATIVE_BATTLE_HUD_LAYOUT={
   noticeTurnName:hudControl(19)
 } as const;
 
+/**
+ * Runtime placement installed by 0x476063 after the 0x4867F0 controls are
+ * created. The map and turn surfaces are reparented into the toolbar. The
+ * recovered globals 0x486900..0x48691C contain (32,34,160,17),
+ * (240,34,128,17), and the weather wrapper at (406,1,216,50).
+ */
+export const NATIVE_BATTLE_HUD_SURFACE_LAYOUT={
+  mapName:{x:32,y:34,width:160,height:17},
+  headerTurnName:{x:240,y:34,width:128,height:17},
+  weather:{x:406,y:1,width:216,height:50}
+} as const;
+
+export const NATIVE_BATTLE_TURN_FORMAT='回合数  %3d/%2d';
+
+/**
+ * The wsprintfA input recovered at 0x48EBB0 for the renderer at 0x47631D.
+ * This is a partial boundary: screen-surface selection and blitting remain in
+ * the browser host, while the native minimum-width formatting is preserved.
+ */
+export const nativeFormatBattleTurnLabel=defineNativeFunction(
+  {
+    address:'0x0047631D',
+    name:'FUN_0047631d',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0047631d.c; Ekd5.exe:0x48EBB0'
+  },
+  (currentTurn:number,turnLimit:number):string=>{
+    const current=String(Math.trunc(currentTurn)).padStart(3,' ');
+    const limit=String(Math.trunc(turnLimit)).padStart(2,' ');
+    return `回合数  ${current}/${limit}`;
+  }
+);
+
 export const NATIVE_BATTLE_HUD_REGISTRATIONS=[
   '0x0045FBBE','0x0045FC27','0x0045FC90','0x0045FD04','0x0045FD6D',
   '0x0045FDD6','0x0045FE3F','0x0045FF11','0x0045FF71','0x0045FFD1',

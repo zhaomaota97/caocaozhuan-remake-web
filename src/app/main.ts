@@ -4,7 +4,9 @@ import {BrowserNativeSoundHost} from '../host/audio';
 import {BattleCanvas} from '../host/battleCanvas';
 import {DialogueHost} from '../host/dialogue';
 import {nativeFunctions} from '../native/registry';
-import {nativeRefreshBattleHud} from '../native/functions/battleHud';
+import {
+  nativeFormatBattleTurnLabel,nativeRefreshBattleHud
+} from '../native/functions/battleHud';
 import battleMapNames from '../../data/rules/battle-map-names.json';
 import battleTurnLimits from '../../data/rules/battle-turn-limits.json';
 import classMovement from '../../data/rules/class-movement.json';
@@ -353,9 +355,7 @@ const updateNativeHud=()=>{
     ?nativeHudPhaseNames[session.currentSide]:'\u5267\u60c5\u9636\u6bb5';
   const turn=session?.currentTurn??0;
   const turnLimit=session?.turnLimit||battleTurnLimits[requestedScenario]||0;
-  const turnName=turnLimit
-    ?`\u56de\u5408\u6570 ${turn+1}/${turnLimit}`
-    :`\u56de\u5408\u6570 ${turn+1}`;
+  const turnName=nativeFormatBattleTurnLabel(turn+1,turnLimit||0);
   renderer.setNativeHud(
     mapName,turnName,
     Boolean(session?.openingComplete)

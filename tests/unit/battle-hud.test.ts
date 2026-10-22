@@ -3,7 +3,8 @@ import {
   NATIVE_BATTLE_HUD_CHILD_WINDOW_COUNT,NATIVE_BATTLE_HUD_CLASS_REGISTRARS,
   NATIVE_BATTLE_HUD_CONTROLS,
   NATIVE_BATTLE_HUD_LAYOUT,NATIVE_BATTLE_HUD_REGISTRATIONS,
-  nativeCreateBattleHud,
+  NATIVE_BATTLE_HUD_SURFACE_LAYOUT,NATIVE_BATTLE_TURN_FORMAT,
+  nativeCreateBattleHud,nativeFormatBattleTurnLabel,
   nativeMaximizedBattleWindowSize,
   nativeRefreshBattleHud
 } from '../../src/native/functions/battleHud';
@@ -79,6 +80,17 @@ describe('native battle HUD',()=>{
     expect(NATIVE_BATTLE_HUD_LAYOUT.smallMap).toEqual(
       {index:2,windowClass:'SmallMap',x:0,y:0,width:288,height:240}
     );
+  });
+
+  it('uses the runtime parented surfaces and native turn formatting',()=>{
+    expect(NATIVE_BATTLE_HUD_SURFACE_LAYOUT).toEqual({
+      mapName:{x:32,y:34,width:160,height:17},
+      headerTurnName:{x:240,y:34,width:128,height:17},
+      weather:{x:406,y:1,width:216,height:50}
+    });
+    expect(NATIVE_BATTLE_TURN_FORMAT).toBe('回合数  %3d/%2d');
+    expect(nativeFormatBattleTurnLabel(2,20)).toBe('回合数    2/20');
+    expect(nativeFormatBattleTurnLabel(123,40)).toBe('回合数  123/40');
   });
 
   it('preserves 0x45F8CE registration, creation, sizing and finish order',()=>{

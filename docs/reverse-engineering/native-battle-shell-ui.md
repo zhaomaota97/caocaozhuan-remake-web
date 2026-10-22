@@ -54,9 +54,21 @@ load, unit information, environment settings and end-turn map to commands
 `101`, `102`, `105`, `107` and `109`.
 
 `HexMapName` and `HexTurnName` use their recovered native rectangles. The
-`SmallMap` popup is not part of the main client surface: `0x44A971` positions
-it outside the main window's right edge. The Canvas host renders it as a
-separate titled window whose dimensions follow each map's native minimap
+`0x476063` runtime paths reparent the surfaces into `ToolbarWindow32` and
+resize the turn surface from its initial `176` pixels to `128`; the weather
+wrapper is installed at `(406,1)` with a `216x50` client. The Canvas host uses
+these runtime values rather than the unreparented `0x4867F0` record directly.
+
+`0x47622D` centers the 16-pixel map-name raster inside the `160x17` surface.
+`0x47631D` formats the turn label from the recovered string
+`回合数  %3d/%2d` at `0x48EBB0` and draws at `(1,1)`. The old browser label
+dropped both the native minimum-width padding and the surface-relative origin.
+The raster font itself is the 16-pixel-high, 8-pixel-wide SimSun font created
+at `0x47CB16`; the fallback glyph raster now uses the same metrics.
+
+The `SmallMap` popup is not part of the main client surface: `0x44A971`
+positions it outside the main window's right edge. The Canvas host renders it
+as a separate titled window whose dimensions follow each map's native minimap
 resource.
 
 The previous HTML phase banner remains outside the normal presentation path.
@@ -114,9 +126,11 @@ notification, paint, owner-draw, reposition, refresh and base-dispatch order.
 `0x46EAFC/0x46EBA9` retain their strategy/item resource IDs `0x11A/0xF2`.
 
 The HUD static surfaces also use the captured classic Windows colors:
-`#f0f0f0` field background, `#808080`/`#ffffff` sunken edges, navy map text and
-dark-red header turn text. The map name and turn counter remain sourced from
-the native HUD rectangles and session state.
+`#f0f0f0` field background, `#808080`/`#ffffff` sunken edges and navy map/turn
+surfaces. The white raster text keeps the native colored outline: blue for the
+map name and dark red for the turn counter. The map name and turn counter
+remain sourced from the native HUD rectangles, `0x47622D`/`0x47631D`, and
+session state.
 
 ## Toolbar commands
 

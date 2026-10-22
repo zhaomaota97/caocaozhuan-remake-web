@@ -10,6 +10,7 @@ import {
 } from '../native/functions/animation';
 import {
   NATIVE_BATTLE_HUD_CLASS_REGISTRARS,NATIVE_BATTLE_HUD_LAYOUT,
+  NATIVE_BATTLE_HUD_SURFACE_LAYOUT,
   nativeCreateBattleHud,type NativeBattleHudControl,
   nativeMaximizeBattleWindow,nativeMaximizedBattleWindowSize,
   nativeMinimizeBattleWindow,
@@ -187,6 +188,7 @@ interface BattleToolbarDefinition {
 }
 
 const TOOLBAR_BUTTON_GAP=1;
+const TOOLBAR_LEFT=4;
 const TOOLBAR_TOP=2;
 
 interface NativeDialogControl {
@@ -2064,7 +2066,8 @@ export class BattleCanvas {
 
   private drawNativeBattleHud(){
     const c=this.context;
-    const {mapName,headerTurnName,noticeTurnName}=NATIVE_BATTLE_HUD_LAYOUT;
+    const {noticeTurnName}=NATIVE_BATTLE_HUD_LAYOUT;
+    const {mapName,headerTurnName}=NATIVE_BATTLE_HUD_SURFACE_LAYOUT;
     c.fillStyle=this.hudBattleActive?'#f0f0f0':'#000';
     c.fillRect(0,0,VIEW_W,TOP);
     if(this.hudBattleActive){
@@ -2072,10 +2075,12 @@ export class BattleCanvas {
       this.drawNativeWeather();
     }
     this.drawHudWindow(
-      mapName,this.hudMapName,'13px SimSun','left','#ffffff',false,'#000080'
+      mapName,this.hudMapName,'16px SimSun','center','#ffffff',
+      false,'#000080','#005080'
     );
     this.drawHudWindow(
-      headerTurnName,this.hudTurnName,'13px SimSun','center','#900000'
+      headerTurnName,this.hudTurnName,'16px SimSun','left','#ffffff',
+      false,'#000080','#800000'
     );
     if(this.turnNotice){
       this.drawHudWindow(
@@ -2134,7 +2139,7 @@ export class BattleCanvas {
     if(!image)return;
     const definition=battleToolbar as BattleToolbarDefinition;
     const c=this.context;
-    let x=0;
+    let x=TOOLBAR_LEFT;
     for(const button of definition.buttons){
       if(button.separator){
         x+=8;
@@ -2161,13 +2166,14 @@ export class BattleCanvas {
       });
     }catch{}
     const frame=this.weatherFrames[weatherIndex];
-    if(frame)this.context.drawImage(frame,406,0);
+    const weather=NATIVE_BATTLE_HUD_SURFACE_LAYOUT.weather;
+    if(frame)this.context.drawImage(frame,weather.x,weather.y);
   }
 
   private drawHudWindow(
     rect:{x:number;y:number;width:number;height:number},text:string,
     font:string,align:'left'|'center',color='#000000',raised=false,
-    background='#f0f0f0'
+    background='#f0f0f0',shadowColor?:string
   ){
     if(!text)return;
     const c=this.context;
@@ -2188,8 +2194,12 @@ export class BattleCanvas {
     c.rect(rect.x+3,rect.y+3,rect.width-6,rect.height-6);
     c.clip();
     this.drawNativeFontText(
-      text,align==='center'?rect.x+rect.width/2:rect.x+8,
-      rect.y+rect.height/2,{font,color,align}
+      text,align==='center'?rect.x+rect.width/2:rect.x+1,
+      rect.y+rect.height/2,{
+        font,color,align,
+        shadowMode:shadowColor!==undefined,
+        shadowColor
+      }
     );
     c.restore();
   }
@@ -2429,7 +2439,9 @@ export class BattleCanvas {
     canvas.height=NATIVE_DIGIT_HEIGHT;
     const context=canvas.getContext('2d');
     if(!context)throw new Error('Canvas 2D is unavailable');
-    context.font='12px SimSun,serif';
+    // Ekd5.exe:0x47CB16 creates the 16-pixel-high, 8-pixel-wide SimSun
+    // raster font used by 0x47E79B and 0x47E6B9.
+    context.font='16px SimSun,serif';
     context.textAlign='left';
     context.textBaseline='top';
     context.fillStyle='#ffffff';
@@ -2484,6 +2496,8 @@ export class BattleCanvas {
       color?:string;
       align?:'left'|'center'|'right';
       maxWidth?:number;
+      shadowMode?:boolean;
+      shadowColor?:string;
     }={}
   ):void{
     if(!text)return;
@@ -2508,6 +2522,7 @@ export class BattleCanvas {
     stateView.setInt32(0x10,columns-1,true);
     stateView.setInt32(0x14,0,true);
     stateView.setInt32(0x18,NATIVE_DIGIT_HEIGHT,true);
+    stateView.setUint32(0x34,options.shadowMode?1:0,true);
     state.bytes[0x24]=NATIVE_DIGIT_HEIGHT;
     nativeTextSetLineX(state,0);
     c.save();
@@ -2542,7 +2557,8 @@ export class BattleCanvas {
           const shadow=nativeExpandShadowMask(mask,doubleByte);
           c.drawImage(
             this.nativeGlyphMaskImage(
-              `shadow:${key}`,shadow,doubleByte,'#707070'
+              `shadow:${key}`,shadow,doubleByte,
+              options.shadowColor??'#707070'
             ),glyphX,glyphY
           );
         }
@@ -5820,12 +5836,13 @@ export class BattleCanvas {
       return undefined;
     }
     const definition=battleToolbar as BattleToolbarDefinition;
-    let cursor=0;
+    x-=TOOLBAR_LEFT;
+    let relative=0;
     for(const button of definition.buttons){
-      if(button.separator){cursor+=8;continue;}
+      if(button.separator){relative+=8;continue;}
       const width=definition.width+TOOLBAR_BUTTON_GAP;
-      if(x>=cursor&&x<cursor+width)return button.commandId;
-      cursor+=width;
+      if(x>=relative&&x<relative+width)return button.commandId;
+      relative+=width;
     }
     return undefined;
   }
