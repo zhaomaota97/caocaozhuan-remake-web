@@ -3,8 +3,10 @@ import {
   nativeCharacterByte11,nativeUnitSetFirstWord
 } from './recordFields';
 import {
-  nativeItemDualFlag,nativeItemTypeLessTwo
+  nativeItemDualFlag,nativeItemTypeLessTwo,nativeItemTypeNotThree,
+  type NativeIndexedRecord
 } from './miscNativeFunctions';
+import {nativeQueryToolbarState} from './toolbarControl';
 
 export interface NativeManualItemAction {bytes:Uint8Array;}
 
@@ -725,6 +727,82 @@ export const nativeItemResale=defineNativeFunction(
     if(item.priceByte===255)return 65535;
     const value=item.priceByte*75;
     return item.categoryByte<18?Math.floor(value*((level&255)+1)/2):value;
+  }
+);
+
+export interface NativeSelectedItemQueryHost {
+  send(message:number,wParam:number,state:Int32Array):number;
+  resolveEntry(pointer:number):{bytes:Uint8Array};
+  itemRecord(index:number):NativeIndexedRecord;
+}
+
+function querySelectedItemEntry(
+  index:number,host:NativeSelectedItemQueryHost
+):{bytes:Uint8Array}|undefined{
+  if(index<0)return undefined;
+  const pointer=nativeQueryToolbarState(host,index);
+  return host.resolveEntry(pointer);
+}
+
+/**
+ * Original 0x46B742 selected-item resale gate. The list-selected item id is
+ * priced at level zero; the native 0xFFFF sentinel rejects the row.
+ */
+export const nativeSelectedItemCanResell=defineNativeFunction(
+  {
+    address:'0x0046B742',name:'FUN_0046b742',
+    evidence:'docs/native-main/pseudocode/0046b742.c'
+  },
+  (index:number,host:NativeSelectedItemQueryHost):boolean=>{
+    const entry=querySelectedItemEntry(index,host);
+    if(!entry)return false;
+    const itemId=entry.bytes[0]??0xff;
+    const item=host.itemRecord(itemId);
+    return nativeItemResale({
+      categoryByte:item.bytes[0x11]??0,
+      priceByte:item.bytes[0x12]??0xff
+    },0)!==0xffff;
+  }
+);
+
+/**
+ * Original 0x46B41F selected-item resale gate using entry byte +2 as level.
+ */
+export const nativeSelectedItemCanResellAtStoredLevel=defineNativeFunction(
+  {
+    address:'0x0046B41F',name:'FUN_0046b41f',
+    evidence:'docs/native-main/pseudocode/0046b41f.c'
+  },
+  (index:number,host:NativeSelectedItemQueryHost):boolean=>{
+    const entry=querySelectedItemEntry(index,host);
+    if(!entry)return false;
+    const itemId=entry.bytes[0]??0xff;
+    const item=host.itemRecord(itemId);
+    return nativeItemResale({
+      categoryByte:item.bytes[0x11]??0,
+      priceByte:item.bytes[0x12]??0xff
+    },entry.bytes[2]??0)!==0xffff;
+  }
+);
+
+/**
+ * Original 0x467146 selected-item row enablement. A nonzero entry dword +4
+ * enables the row; otherwise type class 3 disables it.
+ */
+export const nativeSelectedItemRowEnabled=defineNativeFunction(
+  {
+    address:'0x00467146',name:'FUN_00467146',
+    evidence:'docs/native-main/pseudocode/00467146.c'
+  },
+  (index:number,host:NativeSelectedItemQueryHost):boolean=>{
+    const entry=querySelectedItemEntry(index,host);
+    if(!entry)return false;
+    const count=new DataView(
+      entry.bytes.buffer,entry.bytes.byteOffset,entry.bytes.byteLength
+    ).getUint32(4,true);
+    if(count!==0)return true;
+    const itemId=entry.bytes[0]??0xff;
+    return !nativeItemTypeNotThree(host.itemRecord(itemId));
   }
 );
 

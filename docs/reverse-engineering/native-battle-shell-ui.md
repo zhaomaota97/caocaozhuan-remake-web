@@ -178,6 +178,12 @@ the `0x48BD40` label table. Its list content uses the native 18-pixel row
 advance and the `2,24,318,300` ListView rectangle. Item rows use the same
 native row advance inside `242`'s `0,4,336,300` list.
 
+Item-list row validity now follows the original query chain. `0x46B742` and
+`0x46B41F` take the selected entry returned by `0x463F9C` and reject only the
+`0x40C7A9` resale sentinel `0xFFFF`; the latter passes entry byte `+2` as the
+stored level. `0x467146` enables a row when entry dword `+4` is nonzero,
+otherwise it disables item classes selected by `0x40C72A` as type three.
+
 The shared modal-menu controller is also ported: `0x46D098` resource dispatch,
 `0x46D0F8` window/controller binding, and `0x46D22E` initialization, cancel,
 notification, paint, owner-draw, reposition, refresh and base-dispatch order.
