@@ -361,3 +361,168 @@ export const nativeDestroyResourceSequence40b583=defineNativeFunction(
     host.invoke('40b5a1');
   }
 );
+
+export interface NativeIconImageListHost {
+  resolveLibraryName(pointer:number):string;
+  loadLibrary(name:string):number;
+  freeLibrary(handle:number):void;
+  createImageList(
+    record:NativeImageListRecord,size:number,hasMask:number,count:number
+  ):number;
+  destroyImageList(handle:number):void;
+  addImage(
+    handle:number,library:number,resourceId:number,
+    hasMask:number,size:number
+  ):void;
+  reportImageListFailure():void;
+}
+
+/** Original 0x40B19E DLL resource-to-ImageList loop. */
+export const nativeLoadIconImageList=defineNativeFunction(
+  {
+    address:'0x0040B19E',name:'FUN_0040b19e',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0040b19e.c'
+  },
+  (
+    record:NativeImageListRecord,library:number,count:number,
+    hasMask:number,sizeMode:number,start:number,
+    host:NativeIconImageListHost
+  ):number=>{
+    const size=sizeMode===0?0x10:sizeMode===1?0x20:sizeMode;
+    if(record.bytes.length>=4){
+      const old=new DataView(
+        record.bytes.buffer,record.bytes.byteOffset,record.bytes.byteLength
+      ).getUint32(0,true);
+      if(old!==0)host.destroyImageList(old);
+    }
+    const handle=host.createImageList(record,size,hasMask,count);
+    if(handle===0)host.reportImageListFailure();
+    const end=count+(start-100);
+    for(let index=start-100;index<end;index++){
+      const resourceId=sizeMode<2?sizeMode+100+index*2:index+100;
+      host.addImage(handle,library,resourceId,hasMask,size);
+    }
+    return handle;
+  }
+);
+
+/** Original 0x40B338 LoadLibrary/load/FreeLibrary wrapper. */
+export const nativeLoadIconLibrary=defineNativeFunction(
+  {
+    address:'0x0040B338',name:'FUN_0040b338',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0040b338.c'
+  },
+  (
+    record:NativeImageListRecord,libraryName:number,count:number,
+    hasMask:number,sizeMode:number,start:number,
+    host:NativeIconImageListHost
+  ):number=>{
+    const name=host.resolveLibraryName(libraryName);
+    const library=host.loadLibrary(name);
+    const handle=nativeLoadIconImageList(
+      record,library,count,hasMask,sizeMode,start,host
+    );
+    host.freeLibrary(library);
+    if(record.bytes.length>=4){
+      new DataView(
+        record.bytes.buffer,record.bytes.byteOffset,record.bytes.byteLength
+      ).setUint32(0,handle>>>0,true);
+    }
+    return handle;
+  }
+);
+
+/** Original 0x40B153 resource ImageList loading wrapper. */
+export const nativeLoadIconLibraryRecord=defineNativeFunction(
+  {
+    address:'0x0040B153',name:'FUN_0040b153',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0040b153.c'
+  },
+  (
+    record:NativeImageListRecord,libraryName:number,count:number,
+    hasMask:number,sizeMode:number,start:number,
+    host:NativeIconImageListHost
+  ):NativeImageListRecord=>{
+    nativeLoadIconLibrary(
+      record,libraryName,count,hasMask,sizeMode,start,host
+    );
+    return record;
+  }
+);
+
+export interface NativeFixedIconHost extends NativeIconImageListHost {
+  record(address:number):NativeImageListRecord;
+}
+
+/** Original 0x40B5D1 MgcIcon.dll ImageList initialization. */
+export const nativeLoadMgcIconList=defineNativeFunction(
+  {
+    address:'0x0040B5D1',name:'FUN_0040b5d1',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0040b5d1.c'
+  },
+  (host:NativeFixedIconHost):void=>{
+    nativeLoadIconLibraryRecord(
+      host.record(0x00492e0c),0x0048b1b0,0x1f,0,0,0,host
+    );
+  }
+);
+
+/** Original 0x40B61D masked MgcIcon.dll ImageList initialization. */
+export const nativeLoadMaskedMgcIconList=defineNativeFunction(
+  {
+    address:'0x0040B61D',name:'FUN_0040b61d',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0040b61d.c'
+  },
+  (host:NativeFixedIconHost):void=>{
+    nativeLoadIconLibraryRecord(
+      host.record(0x00492e10),0x0048b1bc,0x1f,1,1,1,host
+    );
+  }
+);
+
+/** Original 0x40B669 ItemIcon.dll ImageList initialization. */
+export const nativeLoadItemIconList=defineNativeFunction(
+  {
+    address:'0x0040B669',name:'FUN_0040b669',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0040b669.c'
+  },
+  (host:NativeFixedIconHost):void=>{
+    nativeLoadIconLibraryRecord(
+      host.record(0x00492e18),0x0048b1c8,0x69,1,0,1,host
+    );
+  }
+);
+
+/** Original 0x40B6B5 masked ItemIcon.dll ImageList initialization. */
+export const nativeLoadMaskedItemIconList=defineNativeFunction(
+  {
+    address:'0x0040B6B5',name:'FUN_0040b6b5',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0040b6b5.c'
+  },
+  (host:NativeFixedIconHost):void=>{
+    nativeLoadIconLibraryRecord(
+      host.record(0x00492e14),0x0048b1d8,0x69,1,1,1,host
+    );
+  }
+);
+
+/** Original 0x40B701 CmdIcon.dll ImageList initialization. */
+export const nativeLoadCommandIconList=defineNativeFunction(
+  {
+    address:'0x0040B701',name:'FUN_0040b701',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0040b701.c'
+  },
+  (host:NativeFixedIconHost):void=>{
+    nativeLoadIconLibraryRecord(
+      host.record(0x00492e1c),0x0048b1e8,4,1,0x10,0x10,host
+    );
+  }
+);

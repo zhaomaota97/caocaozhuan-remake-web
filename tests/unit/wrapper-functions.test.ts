@@ -10,7 +10,11 @@ import {
   nativeInitializeFourObjectFields,nativeClearCharacterStatusByte,
   nativeDestroyImageList,nativeDestroyGlobalImageList,
   nativeDestroyImageListSequence40b5c2,
-  nativeDestroyResourceSequence40b583
+  nativeDestroyResourceSequence40b583,nativeLoadIconImageList,
+  nativeLoadIconLibrary,nativeLoadIconLibraryRecord,
+  nativeLoadMgcIconList,nativeLoadMaskedMgcIconList,
+  nativeLoadItemIconList,nativeLoadMaskedItemIconList,
+  nativeLoadCommandIconList
 } from '../../src/native/functions/wrapperFunctions';
 
 it('sets the fixed runtime-mode byte and reads resource words',()=>{
@@ -156,4 +160,63 @@ it('preserves fixed global image/resource teardown order',()=>{
     'destroy:9','invoke:40b5d1','invoke:40b5ed',
     'invoke:40b592','invoke:40b5a1'
   ]);
+});
+
+function iconHost(events:string[]){
+  const records=new Map<number,{bytes:Uint8Array}>([
+    [0x492e0c,{bytes:new Uint8Array(4)}],
+    [0x492e10,{bytes:new Uint8Array(4)}],
+    [0x492e14,{bytes:new Uint8Array(4)}],
+    [0x492e18,{bytes:new Uint8Array(4)}],
+    [0x492e1c,{bytes:new Uint8Array(4)}]
+  ]);
+  return{
+    resolveLibraryName:(pointer:number)=>{
+      events.push(`name:${pointer.toString(16)}`);return `lib-${pointer.toString(16)}`;
+    },
+    loadLibrary:(name:string)=>{events.push(`load:${name}`);return 7;},
+    freeLibrary:(handle:number)=>events.push(`free:${handle}`),
+    createImageList:(record:any,size:number,mask:number,count:number)=>{
+      events.push(`create:${size}:${mask}:${count}`);return 9;
+    },
+    destroyImageList:(handle:number)=>events.push(`destroy:${handle}`),
+    addImage:(handle:number,_library:number,id:number,mask:number,size:number)=>
+      events.push(`add:${handle}:${id}:${mask}:${size}`),
+    reportImageListFailure:()=>events.push('failure'),
+    record:(address:number)=>records.get(address)!
+  };
+}
+
+it('implements the 0x40B19E icon resource id formulas',()=>{
+  const events:string[]=[];
+  nativeLoadIconImageList(
+    {bytes:new Uint8Array(4)},7,3,1,0,100,iconHost(events)
+  );
+  expect(events).toEqual([
+    'create:16:1:3','add:9:100:1:16','add:9:102:1:16','add:9:104:1:16'
+  ]);
+  events.length=0;
+  nativeLoadIconImageList(
+    {bytes:new Uint8Array(4)},7,2,1,0x10,0x10,iconHost(events)
+  );
+  expect(events.slice(1)).toEqual(['add:9:16:1:16','add:9:17:1:16']);
+});
+
+it('loads the five fixed DLL ImageList resources in order',()=>{
+  const cases:[((host:any)=>void),string,number,number,number,number][]=[
+    [nativeLoadMgcIconList,'48b1b0',0x1f,0,0,0],
+    [nativeLoadMaskedMgcIconList,'48b1bc',0x1f,1,1,1],
+    [nativeLoadItemIconList,'48b1c8',0x69,1,0,1],
+    [nativeLoadMaskedItemIconList,'48b1d8',0x69,1,1,1],
+    [nativeLoadCommandIconList,'48b1e8',4,1,0x10,0x10]
+  ];
+  for(const [run,address,count,mask,size,start] of cases){
+    const events:string[]=[];const host=iconHost(events);
+    const record={bytes:new Uint8Array(4)};
+    nativeLoadIconLibraryRecord(record,parseInt(address,16),count,mask,size,start,host);
+    expect(events[0]).toBe(`name:${address}`);
+    expect(events[1]).toBe(`load:lib-${address}`);
+    expect(events).toContain('free:7');
+    run(host);
+  }
 });

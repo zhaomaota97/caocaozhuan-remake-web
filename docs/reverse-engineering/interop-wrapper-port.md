@@ -26,6 +26,24 @@ function is already ported:
 | `0x40B5C2` | `40B5D1 -> 40B5ED` teardown sequence |
 | `0x40B583` | `40B592 -> 40B5A1` teardown sequence |
 
+## DLL ImageList loading
+
+`0x40B19E` owns the resource enumeration while bitmap decoding and Windows
+ImageList calls remain host operations. Size modes `0` and `1` map to 16 and
+32 pixels. For size modes below 2 the resource ID is
+`sizeMode + 100 + index * 2`; other modes use `index + 100`.
+
+| Address | DLL | Count | Mask | Size/start |
+| --- | --- | ---: | ---: | --- |
+| `0x40B5D1` | `MgcIcon.dll` | `0x1F` | 0 | 0 / 0 |
+| `0x40B61D` | `MgcIcon.dll` | `0x1F` | 1 | 1 / 1 |
+| `0x40B669` | `ItemIcon.dll` | `0x69` | 1 | 0 / 1 |
+| `0x40B6B5` | `ItemIcon.dll` | `0x69` | 1 | 1 / 1 |
+| `0x40B701` | `CmdIcon.dll` | `4` | 1 | `0x10` / `0x10` |
+
+`0x40B153/40B338` preserve the LoadLibrary, indexed load, FreeLibrary order and
+write the resulting handle back to the fixed record.
+
 `tests/unit/wrapper-functions.test.ts` checks threshold rejection, message
 offsets, interpreter pointer arithmetic, little-endian ordering and the
 close-before-delete call order.
