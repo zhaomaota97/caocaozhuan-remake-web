@@ -5,7 +5,7 @@ import {nativeMovementCosts,type CostActor} from '../native/functions/costs';
 import {nativeMovementPath} from '../native/functions/path';
 import {
   nativeMovementSound,nativeScriptSoundCommand,nativeSelectMusicTrack,
-  nativeStopMusic,NativeMusicState,NativeSoundState
+  nativeRefreshSoundUi,nativeStopMusic,NativeMusicState,NativeSoundState
 } from '../native/functions/sound';
 import {NATIVE_DIRECTIONS,nativeMovementType} from '../native/functions/movement';
 import {nativeFacingBetween} from '../native/functions/facing';
@@ -948,6 +948,14 @@ export class S00Session {
   cancelSelection(){
     this.clearNativeSelection();
     this.onChange();
+  }
+
+  playUiSelectionSound():void{
+    nativeRefreshSoundUi(this.sound);
+  }
+
+  playUiCancelSound():void{
+    this.sound.playWrapper(1);
   }
 
   battleSavePatches():NativeBattleSavePatch[]{

@@ -447,6 +447,41 @@ const renderer=new BattleCanvas(canvas,state,(x,y)=>void session!.clickTile(x,y)
   else if(command===40147)openNativeItemOverview();
   else if(command===40150)openNativeTerrainOverview();
   else if(command===40151)openNativeTreasureCatalog();
+},(x,y)=>{
+  if(!saveDialog.hidden){
+    closeSaveDialogs();
+    session?.playUiCancelSound();
+    return;
+  }
+  if(!itemMenu.hidden){
+    hideItemMenuOverlay();
+    session?.cancelSelection();
+    session?.playUiCancelSound();
+    return;
+  }
+  if(!strategyMenu.hidden){
+    hideStrategyMenuOverlay();
+    session?.cancelSelection();
+    session?.playUiCancelSound();
+    return;
+  }
+  if(session?.actionMode){
+    session.cancelSelection();
+    session.playUiCancelSound();
+    return;
+  }
+  const unit=x>=0&&y>=0
+    ?state.units.find(candidate=>
+      !candidate.hidden&&candidate.hp>0
+      &&candidate.x===x&&candidate.y===y
+    )
+    :undefined;
+  if(unit){
+    showUnitInfo(unit);
+    return;
+  }
+  session?.cancelSelection();
+  session?.playUiCancelSound();
 });
 renderer.setDebugCoordinates(debugCoordinates);
 const hideActionMenuOverlay=()=>{
@@ -1155,6 +1190,61 @@ saveSlotList.addEventListener('click',event=>{
   });
 });
 
+const actionMenuControl=(
+  event:Event
+):HTMLButtonElement|undefined=>{
+  const button=(event.target as HTMLElement).closest<HTMLButtonElement>(
+    'button[data-command]'
+  );
+  return button&&!button.disabled?button:undefined;
+};
+actionMenu.addEventListener('pointerover',event=>{
+  const button=actionMenuControl(event);
+  if(button)renderer.setNativeActionMenuPointer(Number(button.dataset.command));
+});
+actionMenu.addEventListener('pointerout',event=>{
+  const button=actionMenuControl(event);
+  if(button)renderer.setNativeActionMenuPointer();
+});
+actionMenu.addEventListener('pointerdown',event=>{
+  if(event.button!==0)return;
+  const button=actionMenuControl(event);
+  if(!button)return;
+  renderer.setNativeActionMenuPointer(Number(button.dataset.command),true);
+  session?.playUiSelectionSound();
+});
+actionMenu.addEventListener('pointerup',event=>{
+  if(event.button!==0)return;
+  const button=actionMenuControl(event);
+  renderer.setNativeActionMenuPointer(
+    button?Number(button.dataset.command):undefined
+  );
+});
+document.addEventListener('pointerup',event=>{
+  if(!actionMenuControl(event))renderer.setNativeActionMenuPointer();
+});
+actionMenu.addEventListener('contextmenu',event=>{
+  event.preventDefault();
+  event.stopPropagation();
+  hideActionMenuOverlay();
+  session?.cancelSelection();
+  session?.playUiCancelSound();
+});
+for(const overlay of [itemMenu,strategyMenu]){
+  overlay.addEventListener('contextmenu',event=>{
+    event.preventDefault();
+    event.stopPropagation();
+    if(overlay===itemMenu)hideItemMenuOverlay();
+    else hideStrategyMenuOverlay();
+    session?.cancelSelection();
+    session?.playUiCancelSound();
+  });
+}
+saveDialog.addEventListener('contextmenu',event=>{
+  event.preventDefault();
+  closeSaveDialogs();
+  session?.playUiCancelSound();
+});
 actionMenu.addEventListener('click',event=>{
   const button=(event.target as HTMLElement).closest<HTMLButtonElement>('button[data-command]');
   if(!button||!session||button.disabled)return;
@@ -1240,7 +1330,7 @@ void renderer.load().then(async()=>{
   // removal sounds so their first occurrence cannot be consumed by an
   // asynchronous resource load.
   await audio.prepare([
-    6,7,16,17,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37
+    0,1,2,6,7,16,17,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37
   ]);
   if(requestedScenario===0){
     const nativePartitions=await loadNativeSavePartitions(0);

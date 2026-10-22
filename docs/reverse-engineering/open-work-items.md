@@ -15,7 +15,7 @@ The verification manifest currently passes 57/57 evidence groups. The following 
 6. Add an unmodified UI save-then-load round-trip test; native serializers and UI loading are separately validated.
 7. Complete dynamic target-list validation for all actor contexts; actor offset 0 shapes 8-15 (`85/85`) and actor offset 2 shapes 0-15 (`128/128`) are validated, with additional offset 3/4/5/7 context evidence. Remaining failures are context-dependent higher-shape initialization boundaries.
 8. Wire the verified effect/resource/timeline tables into complete strategy and item result controllers; current remake support is target selection and state flow only.
-9. Correlate the 114 static `0x47467A` sound-wrapper callers with UI events to identify selected/cancelled menu sounds. The wrapper, control-flow wrappers, sound-ID ranges, flags and CD-audio controller are now ported; caller-to-UI role labels remain incomplete.
+9. Correlate the 114 static `0x47467A` sound-wrapper callers with UI events to identify selected/cancelled menu sounds. The wrapper, control-flow wrappers, sound-ID ranges, flags and CD-audio controller are now ported. Live evidence now maps native list activation to sound `0`; the target-selector cancellation tail uses sound `1`. Per-control right-click correlation remains incomplete.
 
 The shared `Ls12` resource reader is now ported at `0x41FB35/41FC89`: file
 access remains a host sink, while dictionary selection, indexed headers,

@@ -267,6 +267,90 @@ test('battle shell uses the native toolbar without debug chrome',async({page})=>
   await page.screenshot({path:'test-results/s00-unit-info.png'});
 });
 
+test('native mouse input separates hover, left press and right cancel',async({page})=>{
+  test.setTimeout(60_000);
+  await page.goto('/?skipStory=1');
+  await expect.poll(
+    ()=>page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete)),
+    {timeout:30_000}
+  ).toBe(true);
+  await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const cao=port.state.units.find((unit:any)=>unit.slot===0);
+    port.session.cancelSelection();
+    port.session.currentSide='player';
+    port.session.battleStarted=true;
+    cao.hidden=false;cao.hp=Math.max(1,cao.hp);cao.acted=false;
+    port.session.debugSelectSlot(0);
+    port.renderer.onTile(cao.x,cao.y);
+  });
+  const strategyButton=page.locator('#action-menu button[data-command="1288"]');
+  await expect(strategyButton).toBeVisible();
+  await strategyButton.hover();
+  expect(await page.evaluate(
+    ()=>(window as any).nativePort.renderer.actionMenuPointer
+  )).toEqual({controlId:0x508,pressed:false});
+
+  await page.evaluate(()=>{
+    const session=(window as any).nativePort.session;
+    (window as any).__mouseSounds=[];
+    session.playUiSelectionSound=()=>{
+      (window as any).__mouseSounds.push('select');
+    };
+    session.playUiCancelSound=()=>{
+      (window as any).__mouseSounds.push('cancel');
+    };
+  });
+  await strategyButton.click({button:'right'});
+  await expect(page.locator('#action-menu')).toBeHidden();
+  expect(await page.evaluate(()=>({
+    selected:Boolean((window as any).nativePort.session.selected),
+    sounds:(window as any).__mouseSounds
+  }))).toEqual({selected:false,sounds:['cancel']});
+
+  await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const cao=port.state.units.find((unit:any)=>unit.slot===0);
+    port.session.debugSelectSlot(0);
+    port.renderer.onTile(cao.x,cao.y);
+  });
+  await expect(strategyButton).toBeVisible();
+  const strategyBox=(await strategyButton.boundingBox())!;
+  await page.mouse.move(
+    strategyBox.x+strategyBox.width/2,
+    strategyBox.y+strategyBox.height/2
+  );
+  await page.mouse.down({button:'left'});
+  expect(await page.evaluate(()=>({
+    pointer:(window as any).nativePort.renderer.actionMenuPointer,
+    sounds:(window as any).__mouseSounds
+  }))).toEqual({
+    pointer:{controlId:0x508,pressed:true},
+    sounds:['cancel','select']
+  });
+  await page.mouse.up({button:'left'});
+  await expect(page.locator('#strategy-menu')).toBeVisible();
+  await page.locator('#strategy-menu-cancel').click();
+
+  await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    port.session.cancelSelection();
+    const cao=port.state.units.find((unit:any)=>unit.slot===0);
+    port.state.memory.writeU8(0x004b2c50+cao.slot*0x24+0x0c,2);
+  });
+  const unitPoint=await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const cao=port.state.units.find((unit:any)=>unit.slot===0);
+    return port.renderer.tileClientPoint(cao.x,cao.y);
+  });
+  await page.mouse.move(unitPoint.x,unitPoint.y);
+  expect(await page.evaluate(
+    ()=>(window as any).nativePort.renderer.hoveredUnit?.slot
+  )).toBe(0);
+  await page.mouse.click(unitPoint.x,unitPoint.y,{button:'right'});
+  await expect(page.locator('#unit-info-dialog')).toBeVisible();
+});
+
 test('debug mode skips story presentation and preloads critical combat audio',async({page})=>{
   test.setTimeout(60_000);
   await page.goto('/?debug=1');

@@ -470,6 +470,7 @@ export class BattleCanvas {
   private cameraY=0;
   private cameraX=0;
   private selected?:S00UnitView;
+  private hoveredUnit?:S00UnitView;
   private reach?:number[];
   private reachKind:SelectionOverlayKind='move';
   private influence?:number[];
@@ -500,6 +501,7 @@ export class BattleCanvas {
   private actionMenuTemplate?:NativeDialogTemplate;
   private readonly actionMenuIcons:HTMLImageElement[]=[];
   private actionMenuPlacement?:NativeActionMenuPlacement;
+  private actionMenuPointer?:{controlId:number;pressed:boolean};
   private strategyMenuTemplate?:NativeDialogTemplate;
   private strategyMenuRows?:readonly NativeStrategyRow[];
   private strategyMenuMp=0;
@@ -543,7 +545,8 @@ export class BattleCanvas {
     private readonly canvas:HTMLCanvasElement,
     private readonly state:S00State,
     private readonly onTile:(x:number,y:number)=>void,
-    private readonly onCommand:(commandId:number)=>void=()=>{}
+    private readonly onCommand:(commandId:number)=>void=()=>{},
+    private readonly onRightClick:(x:number,y:number)=>void=()=>{}
   ){
     const context=canvas.getContext('2d');
     if(!context)throw new Error('Canvas 2D is unavailable');
@@ -805,6 +808,12 @@ export class BattleCanvas {
     });
     if(created!==1)throw new Error('Native battle HUD creation failed');
     canvas.addEventListener('pointerdown',event=>this.handlePointer(event));
+    canvas.addEventListener('pointermove',event=>this.handlePointerMove(event));
+    canvas.addEventListener('pointerleave',()=>this.setHoveredUnit(undefined));
+    canvas.addEventListener('contextmenu',event=>{
+      event.preventDefault();
+      this.handleRightPointer(event);
+    });
     canvas.addEventListener('dblclick',event=>this.handleDoubleClick(event));
     canvas.addEventListener('wheel',event=>{
       event.preventDefault();
@@ -1137,6 +1146,17 @@ export class BattleCanvas {
   hideNativeActionMenu(){
     if(!this.actionMenuPlacement)return;
     this.actionMenuPlacement=undefined;
+    this.actionMenuPointer=undefined;
+    this.draw();
+  }
+
+  setNativeActionMenuPointer(controlId?:number,pressed=false){
+    const next=controlId===undefined?undefined:{controlId,pressed};
+    if(
+      this.actionMenuPointer?.controlId===next?.controlId
+      &&this.actionMenuPointer?.pressed===next?.pressed
+    )return;
+    this.actionMenuPointer=next;
     this.draw();
   }
 
@@ -2144,6 +2164,8 @@ export class BattleCanvas {
       );
       if(unit===this.selected){
         this.drawMarker(unit.x,unit.y,MARKER_CURSOR);
+      }else if(unit===this.hoveredUnit){
+        this.drawMarker(unit.x,unit.y,MARKER_CURSOR);
       }
     }
     this.drawAttackPresentation();
@@ -2550,7 +2572,11 @@ export class BattleCanvas {
       this.drawNativeDialogButton(
         borderX+x,borderY+y,width,height,label,
         placement.enabled[control.id]!==false,
-        iconIndex===undefined?undefined:this.actionMenuIcons[iconIndex]
+        iconIndex===undefined?undefined:this.actionMenuIcons[iconIndex],
+        undefined,
+        this.actionMenuPointer?.controlId===control.id
+          ?(this.actionMenuPointer.pressed?'pressed':'hover')
+          :'normal'
       );
     }
     c.restore();
@@ -2558,15 +2584,18 @@ export class BattleCanvas {
 
   private drawNativeDialogButton(
     x:number,y:number,width:number,height:number,label:string,
-    enabled:boolean,icon?:HTMLImageElement,font?:string
+    enabled:boolean,icon?:HTMLImageElement,font?:string,
+    interaction:'normal'|'hover'|'pressed'='normal'
   ){
     const c=this.context;
-    c.fillStyle='#f0f0f0';
+    const pressed=interaction==='pressed';
+    const offset=pressed?1:0;
+    c.fillStyle=interaction==='hover'?'#e8e8e8':'#f0f0f0';
     c.fillRect(x,y,width,height);
-    c.fillStyle='#ffffff';
+    c.fillStyle=pressed?'#808080':'#ffffff';
     c.fillRect(x,y,width,1);
     c.fillRect(x,y,1,height);
-    c.fillStyle='#a0a0a0';
+    c.fillStyle=pressed?'#ffffff':'#a0a0a0';
     c.fillRect(x,y+height-1,width,1);
     c.fillRect(x+width-1,y,1,height);
     c.fillStyle='#e3e3e3';
@@ -2578,15 +2607,17 @@ export class BattleCanvas {
     if(icon){
       c.save();
       c.globalAlpha=enabled?1:0.45;
-      c.drawImage(icon,x+4,y+Math.trunc((height-icon.height)/2));
+      c.drawImage(
+        icon,x+4+offset,y+Math.trunc((height-icon.height)/2)+offset
+      );
       c.restore();
     }
     c.save();
     c.beginPath();
     c.rect(x+2,y+2,width-4,height-4);
     c.clip();
-    const labelX=x+width/2+(icon?8:0);
-    const labelY=y+height/2;
+    const labelX=x+width/2+(icon?8:0)+offset;
+    const labelY=y+height/2+offset;
     if(font){
       c.font=font;
       c.textAlign='center';
@@ -5607,7 +5638,83 @@ export class BattleCanvas {
     return lines;
   }
 
+  private setHoveredUnit(unit:S00UnitView|undefined):void{
+    if(this.hoveredUnit===unit)return;
+    this.hoveredUnit=unit;
+    this.draw();
+  }
+
+  private handlePointerMove(event:PointerEvent):void{
+    if(
+      this.partySetupView||this.settingsView||this.confirmView
+      ||this.toolbarDialog||this.unitInfoView
+    ){
+      this.setHoveredUnit(undefined);
+      return;
+    }
+    const rect=this.canvas.getBoundingClientRect();
+    const pixelX=(event.clientX-rect.left)*VIEW_W/rect.width;
+    const pixelY=(event.clientY-rect.top)*VIEW_H/rect.height;
+    if(
+      pixelX<BATTLEFIELD_X
+      ||pixelX>=BATTLEFIELD_X+BATTLEFIELD_VIEW_W
+      ||pixelY>=BATTLEFIELD_Y+BATTLEFIELD_VIEW_H
+    ){
+      this.setHoveredUnit(undefined);
+      return;
+    }
+    const x=Math.floor((pixelX+this.cameraX)/TILE);
+    const y=Math.floor((pixelY-TOP+this.cameraY)/TILE);
+    const unit=this.state.units.find(candidate=>
+      !candidate.hidden&&candidate.hp>0&&candidate.x===x&&candidate.y===y
+    );
+    this.setHoveredUnit(unit);
+  }
+
+  private handleRightPointer(event:MouseEvent):void{
+    const rect=this.canvas.getBoundingClientRect();
+    const pixelX=(event.clientX-rect.left)*VIEW_W/rect.width;
+    const pixelY=(event.clientY-rect.top)*VIEW_H/rect.height;
+    if(this.partySetupView){
+      this.partySetupView.onCancel();
+      return;
+    }
+    if(this.settingsView){
+      this.settingsView.onCancel();
+      this.hideNativeSettings();
+      return;
+    }
+    if(this.confirmView){
+      const onCancel=this.confirmView.onCancel;
+      this.confirmView=undefined;
+      this.draw();
+      onCancel?.();
+      return;
+    }
+    if(this.toolbarDialog){
+      this.hideNativeToolbarDialog();
+      return;
+    }
+    if(this.unitInfoView){
+      this.unitInfoView.onClose();
+      return;
+    }
+    if(
+      pixelY<TOP
+      ||pixelX<BATTLEFIELD_X
+      ||pixelX>=BATTLEFIELD_X+BATTLEFIELD_VIEW_W
+      ||pixelY>=BATTLEFIELD_Y+BATTLEFIELD_VIEW_H
+    ){
+      this.onRightClick(-1,-1);
+      return;
+    }
+    const x=Math.floor((pixelX+this.cameraX)/TILE);
+    const y=Math.floor((pixelY-TOP+this.cameraY)/TILE);
+    this.onRightClick(x,y);
+  }
+
   private handlePointer(event:PointerEvent){
+    if(event.button!==0)return;
     const rect=this.canvas.getBoundingClientRect();
     const pixelX=(event.clientX-rect.left)*VIEW_W/rect.width;
     const pixelY=(event.clientY-rect.top)*VIEW_H/rect.height;
