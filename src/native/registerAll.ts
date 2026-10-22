@@ -26,6 +26,7 @@ import './functions/frameResource';
 import './functions/font';
 import './functions/growth';
 import './functions/indexSort';
+import './functions/imageControl';
 import './functions/itemOverview';
 import './functions/items';
 import './functions/listController';

@@ -1,0 +1,73 @@
+import {expect,it} from 'vitest';
+import {
+  nativeImageHeight,nativeImageWidth,nativeMoveImage,
+  nativeSetImageIndex,nativeSetImageList
+} from '../../src/native/functions/imageControl';
+
+function record(){
+  return {bytes:new Uint8Array(0x20)};
+}
+
+function write(bytes:Uint8Array,offset:number,value:number):void{
+  new DataView(bytes.buffer).setUint32(offset,value,true);
+}
+
+function read(bytes:Uint8Array,offset:number):number{
+  return new DataView(bytes.buffer).getUint32(offset,true);
+}
+
+it('queries ImageList width and height with zero fallback',()=>{
+  expect(nativeImageWidth(7,{
+    iconSize:()=>({width:16,height:18,success:true})
+  })).toBe(16);
+  expect(nativeImageHeight(7,{
+    iconSize:()=>({width:16,height:18,success:true})
+  })).toBe(18);
+  expect(nativeImageWidth(8,{
+    iconSize:()=>({width:16,height:18,success:false})
+  })).toBe(0);
+});
+
+it('selects 0x46337D image lists and performs 0x4633CF refresh',()=>{
+  const state=record();
+  write(state.bytes,8,0x55);
+  const calls:string[]=[];
+  const host={
+    iconSize:()=>({width:16,height:18,success:true}),
+    setWindowPosition:(
+      window:number,x:number,y:number,
+      width:number,height:number,flags:number
+    )=>calls.push(`size:${window}:${x}:${y}:${width}:${height}:${flags}`),
+    isWindowVisible:()=>true,
+    invalidateRect:(window:number,erase:boolean)=>
+      calls.push(`invalidate:${window}:${erase}`),
+    updateWindow:(window:number)=>calls.push(`update:${window}`)
+  };
+  nativeSetImageList(state,0x1234,host);
+  nativeSetImageIndex(state,9,host);
+  expect(calls).toEqual([
+    'size:85:0:0:18:20:6','invalidate:85:true','update:85'
+  ]);
+  expect(read(state.bytes,0xc)).toBe(0x1234);
+  expect(read(state.bytes,0x10)).toBe(9);
+});
+
+it('preserves 0x46341D MoveToXY list-before-index call order',()=>{
+  const state=record();
+  write(state.bytes,8,0x55);
+  const calls:string[]=[];
+  nativeMoveImage(state,0x1234,7,{
+    iconSize:()=>{
+      calls.push('icon-size');return {width:10,height:12,success:true};
+    },
+    setWindowPosition:()=>calls.push('resize'),
+    isWindowVisible:()=>true,
+    invalidateRect:()=>calls.push('invalidate'),
+    updateWindow:()=>calls.push('update')
+  });
+  expect(calls).toEqual([
+    'icon-size','icon-size','resize','invalidate','update'
+  ]);
+  expect(read(state.bytes,0xc)).toBe(0x1234);
+  expect(read(state.bytes,0x10)).toBe(7);
+});

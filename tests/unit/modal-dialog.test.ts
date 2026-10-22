@@ -1,6 +1,7 @@
 import {expect,it} from 'vitest';
 import {
   nativeAdjustListHeight,
+  nativeBuildItemDescription,
   nativeCloseModalOnCommand,nativeCopyColumnLabel,
   nativeDispatchItemDialogMessage,nativeDispatchResultPanelMessage,
   nativeForwardEmbeddedModalMessage,nativeInitializeItemDialog,
@@ -207,6 +208,25 @@ it('adjusts 0x4643DF list height and centers 0x4623A6 popups',()=>{
       calls.push(`position:${window}:${x}:${y}:${flags}`)
   });
   expect(calls).toEqual(['position:85:350:275:5']);
+});
+
+it('copies 0x40BF82 item description blocks below item 0x44',()=>{
+  const output=new Uint8Array(204);
+  const block=new Uint8Array(200);
+  block[0]=65;block[199]=66;
+  nativeBuildItemDescription(output,3,{
+    messageBlock:index=>{
+      expect(index).toBe(0x99);return block;
+    }
+  });
+  expect(output[0]).toBe(65);
+  expect(output[199]).toBe(66);
+  expect(output[200]).toBe(0);
+  output.fill(0);
+  nativeBuildItemDescription(output,0x44,{
+    messageBlock:()=>{throw new Error('out-of-range item');}
+  });
+  expect(output[0]).toBe(0);
 });
 
 it('initializes 0x46EEE5 embedded list and parent resize order',()=>{

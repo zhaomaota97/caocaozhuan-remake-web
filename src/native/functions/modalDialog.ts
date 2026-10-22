@@ -9,6 +9,9 @@ import {
   nativeCenterWindow,nativeChangeToolbarBitmap,
   type NativeCenterWindowHost
 } from './toolbarControl';
+import {
+  nativeCopyMessageBlock,type NativeUnitInfoMessageHost
+} from './unitInfo';
 
 export interface NativeModalRecord {
   bytes:Uint8Array;
@@ -408,6 +411,23 @@ export const nativeCopyColumnLabel=defineNativeFunction(
     }
     destination[offset]=0;
     return destination;
+  }
+);
+
+/** Original 0x40BF82 item-description block selection. */
+export const nativeBuildItemDescription=defineNativeFunction(
+  {
+    address:'0x0040BF82',
+    name:'FUN_0040bf82',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0040bf82.c'
+  },
+  (
+    output:Uint8Array,itemId:number,host:NativeUnitInfoMessageHost
+  ):void=>{
+    if((itemId&255)<0x44){
+      nativeCopyMessageBlock(output,(itemId&255)+0x96,host);
+    }
   }
 );
 

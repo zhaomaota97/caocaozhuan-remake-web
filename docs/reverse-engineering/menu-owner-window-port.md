@@ -46,6 +46,11 @@ The adjacent result-dialog chain is also registered in
   `-0x227` through message `0x130B` into the result-panel switch.
 - `0x46EC96` centers the dual-panel dialog, initializes controls
   `0x402/0x403/0x405`, binds the list subclass and selects the first panel.
+- `0x40BF82` selects item-description record blocks through the existing
+  `0x40BF56` message-copy implementation.
+- `0x40B78D/40B7BC` query ImageList dimensions, while
+  `0x46337D/4633CF/46341D` preserve image-list selection, refresh and the
+  two-step `MoveToXY` order.
 - `0x4643DF` preserves list row-height expansion and `0x4623A6` preserves
   parent/work-area centering.
 - `0x46EEE5` initializes the embedded list control and expands/resizes the

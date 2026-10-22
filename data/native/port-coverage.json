@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1230,
+  "portedCount": 1236,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -498,6 +498,16 @@
       "name": "FUN_0040b73e"
     },
     {
+      "address": "0x0040b78d",
+      "file": "src/native/functions/imageControl.ts",
+      "name": "FUN_0040b78d"
+    },
+    {
+      "address": "0x0040b7bc",
+      "file": "src/native/functions/imageControl.ts",
+      "name": "FUN_0040b7bc"
+    },
+    {
       "address": "0x0040b8b0",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0040b8b0"
@@ -551,6 +561,11 @@
       "address": "0x0040bf56",
       "file": "src/native/functions/unitInfo.ts",
       "name": "FUN_0040bf56"
+    },
+    {
+      "address": "0x0040bf82",
+      "file": "src/native/functions/modalDialog.ts",
+      "name": "FUN_0040bf82"
     },
     {
       "address": "0x0040bfc6",
@@ -4836,6 +4851,21 @@
       "address": "0x00462934",
       "file": "src/native/functions/windowSubclass.ts",
       "name": "FUN_00462934"
+    },
+    {
+      "address": "0x0046337d",
+      "file": "src/native/functions/imageControl.ts",
+      "name": "FUN_0046337d"
+    },
+    {
+      "address": "0x004633cf",
+      "file": "src/native/functions/imageControl.ts",
+      "name": "FUN_004633cf"
+    },
+    {
+      "address": "0x0046341d",
+      "file": "src/native/functions/imageControl.ts",
+      "name": "MoveToXY"
     },
     {
       "address": "0x0046367b",
