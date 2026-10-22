@@ -20,6 +20,7 @@ import './functions/effectDispatch';
 import './functions/effectTable';
 import './functions/effects';
 import './functions/equipment';
+import './functions/e5Container';
 import './functions/facing';
 import './functions/frameResource';
 import './functions/font';

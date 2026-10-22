@@ -17,6 +17,10 @@ The verification manifest currently passes 57/57 evidence groups. The following 
 8. Wire the verified effect/resource/timeline tables into complete strategy and item result controllers; current remake support is target selection and state flow only.
 9. Correlate the 114 static `0x47467A` sound-wrapper callers with UI events to identify selected/cancelled menu sounds. The wrapper, control-flow wrappers, sound-ID ranges, flags and CD-audio controller are now ported; caller-to-UI role labels remain incomplete.
 
+The shared `Ls12` resource reader is now ported at `0x41FB35/41FC89`: file
+access remains a host sink, while dictionary selection, indexed headers,
+bit-stream parsing and back-reference expansion stay in native state.
+
 These are scope boundaries, not claims that the corresponding systems are absent.
 
 `0x41A518` is now ported at function level for column setup and all ten D/S
