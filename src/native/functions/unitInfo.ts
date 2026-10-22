@@ -42,6 +42,65 @@ export const NATIVE_UNIT_INFO_TAB_LABELS=[
 /** Child dialog resources installed by original 0x478F7B. */
 export const NATIVE_UNIT_INFO_PAGE_RESOURCES=[178,179,200,205,284] as const;
 
+export interface NativeUnitInfoPortraitHost {
+  dialogItem(dialog:unknown,controlId:number):unknown;
+  setParent(window:unknown,parent:unknown):void;
+  clientRectInParent(window:unknown):{
+    left:number;top:number;right:number;bottom:number;
+  };
+  setWindowPosition(
+    window:unknown,x:number,y:number,
+    width:number,height:number,flags:number
+  ):void;
+  moveWindow(
+    window:unknown,x:number,y:number,width:number,height:number,
+    repaint:boolean
+  ):void;
+  showWindow(window:unknown,command:number):void;
+}
+
+/**
+ * Original 0x460863 unit-info portrait placement. The portrait window is
+ * parented to control 0x434, the control is centered around the portrait with
+ * a two-pixel margin, the portrait is moved to (0,0), and ShowWindow(5) runs.
+ */
+export const nativePositionUnitInfoPortrait=defineNativeFunction(
+  {
+    address:'0x00460863',name:'FUN_00460863',
+    evidence:'docs/native-main/pseudocode/00460863.c'
+  },
+  (
+    input:{
+      dialog:unknown;
+      portraitWindow:unknown;
+      portraitWidth:number;
+      portraitHeight:number;
+    },
+    host:NativeUnitInfoPortraitHost
+  ):void=>{
+    let target=host.dialogItem(input.dialog,0x434);
+    host.setParent(input.portraitWindow,target);
+    target=host.dialogItem(input.dialog,0x434);
+    const rect=host.clientRectInParent(target);
+    const windowWidth=(input.portraitWidth+2)|0;
+    const windowHeight=(input.portraitHeight+2)|0;
+    const x=Math.trunc((
+      rect.left-2+rect.right-input.portraitWidth
+    )/2);
+    const y=Math.trunc((
+      rect.top-2+rect.bottom-input.portraitHeight
+    )/2);
+    host.setWindowPosition(
+      target,x,y,windowWidth,windowHeight,0xc
+    );
+    host.moveWindow(
+      input.portraitWindow,0,0,
+      input.portraitWidth,input.portraitHeight,false
+    );
+    host.showWindow(input.portraitWindow,5);
+  }
+);
+
 const NATIVE_EQUIPMENT_EFFECT_LABELS=[
   '\u6bcf\u56de\u5408\u6062\u590dHP',
   '\u6bcf\u56de\u5408\u6062\u590dMP',

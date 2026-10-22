@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1509,
+  "portedCount": 1516,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -4593,6 +4593,11 @@
       "name": "FUN_0044a6db"
     },
     {
+      "address": "0x0044a842",
+      "file": "src/native/functions/mfcWindowState.ts",
+      "name": "SetBorders"
+    },
+    {
       "address": "0x0044a88a",
       "file": "src/native/functions/smallMap.ts",
       "name": "FUN_0044a88a"
@@ -5923,6 +5928,16 @@
       "name": "FUN_004607b4"
     },
     {
+      "address": "0x004607ff",
+      "file": "src/native/functions/smallMap.ts",
+      "name": "FUN_004607ff"
+    },
+    {
+      "address": "0x00460863",
+      "file": "src/native/functions/unitInfo.ts",
+      "name": "FUN_00460863"
+    },
+    {
       "address": "0x00460936",
       "file": "src/native/functions/nameTooltip.ts",
       "name": "FUN_00460936"
@@ -5941,6 +5956,26 @@
       "address": "0x00460c6c",
       "file": "src/native/functions/nameTooltip.ts",
       "name": "FUN_00460c6c"
+    },
+    {
+      "address": "0x00460cb1",
+      "file": "src/native/functions/smallMap.ts",
+      "name": "FUN_00460cb1"
+    },
+    {
+      "address": "0x00460d59",
+      "file": "src/native/functions/smallMap.ts",
+      "name": "FUN_00460d59"
+    },
+    {
+      "address": "0x00460ec2",
+      "file": "src/native/functions/smallMap.ts",
+      "name": "FUN_00460ec2"
+    },
+    {
+      "address": "0x00461157",
+      "file": "src/native/functions/smallMap.ts",
+      "name": "FUN_00461157"
     },
     {
       "address": "0x00461448",

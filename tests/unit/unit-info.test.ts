@@ -4,6 +4,7 @@ import {
   nativeCopyMessageBlock,nativeUnitClassLabel,nativeUnitInfoBiography,
   nativeUnitInfoClassDescription,
   nativeEquipmentAdditionalEffectText,nativeEquipmentEffectText,
+  nativePositionUnitInfoPortrait,
   nativeUnitInfoClassTraits,nativeUnitInfoEquipmentPage,nativeUnitInfoPageResource,
   nativeUnitInfoMoveText,nativeUnitInfoSnapshot,nativeUnitInfoStatusText
 } from '../../src/native/functions/unitInfo';
@@ -17,6 +18,39 @@ import {
 function record(size:number):{bytes:Uint8Array}{return {bytes:new Uint8Array(size)};}
 
 describe('native unit information snapshot',()=>{
+  it('centers and shows the 0x460863 portrait dialog child',()=>{
+    const calls:string[]=[];
+    nativePositionUnitInfoPortrait({
+      dialog:'dialog',portraitWindow:'portrait',
+      portraitWidth:64,portraitHeight:80
+    },{
+      dialogItem:(dialog,controlId)=>{
+        calls.push(`item:${String(dialog)}:${controlId}`);
+        return 'target';
+      },
+      setParent:(window,parent)=>
+        calls.push(`parent:${String(window)}:${String(parent)}`),
+      clientRectInParent:()=>{
+        calls.push('rect');return{left:10,top:20,right:100,bottom:120};
+      },
+      setWindowPosition:(window,x,y,width,height,flags)=>
+        calls.push(
+          `pos:${String(window)}:${x}:${y}:${width}:${height}:${flags}`
+        ),
+      moveWindow:(window,x,y,width,height,repaint)=>
+        calls.push(
+          `move:${String(window)}:${x}:${y}:${width}:${height}:${repaint}`
+        ),
+      showWindow:(window,command)=>
+        calls.push(`show:${String(window)}:${command}`)
+    });
+    expect(calls).toEqual([
+      'item:dialog:1076','parent:portrait:target','item:dialog:1076',
+      'rect','pos:target:22:29:66:82:12',
+      'move:portrait:0:0:64:80:false','show:portrait:5'
+    ]);
+  });
+
   it('resolves the original class-name table by class byte',()=>{
     expect(nativeUnitClassLabel(0)).toBe('群雄');
     expect(nativeUnitClassLabel(1)).toBe('英雄');

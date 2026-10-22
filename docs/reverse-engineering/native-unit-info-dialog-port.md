@@ -26,6 +26,11 @@ palette follows the battle scene path `0x44D092`: `SPALET.e5` entry
 `state.mapId`, falling back to the captured `PMPALET.e5` entry 0 only when that
 entry is unavailable.
 
+Portrait placement follows `0x460863`: the portrait window is parented to
+dialog control `0x434`, that control is centered around the 64x80 portrait
+with the native two-pixel margin, the portrait is moved to `(0,0)`, and
+`ShowWindow(5)` runs last. Win32 parent/position calls remain host adapters.
+
 Ability-page movement uses `0x476987 -> 0x40727B`. The `0x40727B` base is
 the class movement byte plus equipment attribute 7, capped at `255`. When the
 fielded actor's `+0x1D` tier is four or greater, the value is increased by two

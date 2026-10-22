@@ -1,7 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {
   nativeInitializeMfcObject472d40,nativeInitializeMfcObject472d80,
-  nativeInvokeMfcVirtual38,nativeSetMfcNestedDword
+  nativeInvokeMfcVirtual38,nativeSetMfcNestedDword,nativeSetPaneBorders
 } from '../../src/native/functions/mfcWindowState';
 import type {
   NativeItemCompositeLifecycleHost
@@ -12,6 +12,17 @@ function dword(bytes:Uint8Array,offset:number):number{
 }
 
 describe('native MFC window state',()=>{
+  it('writes 0x44A842 pane borders in native address order',()=>{
+    const record={bytes:new Uint8Array(0x520)};
+    nativeSetPaneBorders(record,{
+      left:11,top:22,right:33,bottom:44
+    });
+    expect(dword(record.bytes,0x50c)).toBe(11);
+    expect(dword(record.bytes,0x514)).toBe(33);
+    expect(dword(record.bytes,0x510)).toBe(22);
+    expect(dword(record.bytes,0x518)).toBe(44);
+  });
+
   it('forwards 0x472A10 to the nested +0x50 setter',()=>{
     const record={bytes:new Uint8Array(0x80)};
     nativeSetMfcNestedDword(record,0x12345678);

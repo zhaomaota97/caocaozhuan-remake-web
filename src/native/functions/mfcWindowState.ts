@@ -31,6 +31,26 @@ function writeU32(
 }
 
 /**
+ * Original 0x44A842 CPane border assignment. The native write order is
+ * left, right, top, bottom at object offsets +0x50C, +0x514, +0x510, +0x518.
+ */
+export const nativeSetPaneBorders=defineNativeFunction(
+  {
+    address:'0x0044A842',name:'CPane::SetBorders',
+    evidence:'docs/native-main/pseudocode/0044a842.c'
+  },
+  (
+    pane:NativeMfcObjectRecord,
+    borders:{left:number;top:number;right:number;bottom:number}
+  ):void=>{
+    writeU32(pane,0x50c,borders.left);
+    writeU32(pane,0x514,borders.right);
+    writeU32(pane,0x510,borders.top);
+    writeU32(pane,0x518,borders.bottom);
+  }
+);
+
+/**
  * Original 0x472A10 forwarding setter. The +0x24 subobject is passed to
  * 0x472A30, which writes its +0x50 field.
  */

@@ -37,6 +37,23 @@ docks the popup at the main client's right edge, computes its resource size as
 text-metric height when needed, and loads the `SMLMAP.E5` entry selected by the
 map index.
 
+The native drag controller is registered on the same state layout:
+
+- `0x460D59` clears drag/start/current fields, copies the CPane selection and
+  bound rectangles from `+0x50C/+0x508`, derives their extents, samples origin
+  bytes `+0x508/+0x509`, and expands viewport cells through `*6/0x30`;
+- `0x460CB1` always resets first, checks the low/high-word pointer coordinates
+  against all four bounds, captures on success and resets again on rejection;
+- `0x460EC2` applies six-pixel cell snapping, clamps both edges, erases/draws
+  the old and new frames, resets on an out-of-bounds point and releases
+  capture;
+- `0x461157` commits the selection through `CPane::SetBorders (0x44A842)`,
+  updates view dwords `+0x04/+0x08`, resets the drag and refreshes.
+
+`0x4607FF` closes the twenty-one small-map child windows in slot order:
+slot 2 receives `WM_COMMAND 0x9CBD`; every other slot is hidden. The drag,
+origin, frame and teardown sequences are covered by `small-map.test.ts`.
+
 The startup tail of `0x44F053` tests common-configuration bit `0x8000` after
 battle initialization. When set, it renders `0x44A88A`, shows the separate
 small-map window, clears the four viewport bytes at the parent `+0x51C` and
