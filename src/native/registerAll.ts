@@ -88,6 +88,7 @@ import './functions/treasureCatalog';
 import './functions/toolbarControl';
 import './functions/uiDrawingWrappers';
 import './functions/unitInfo';
+import './functions/unitInfoInteraction';
 import './functions/unitTerrain';
 import './functions/weather';
 import './functions/wrapperFunctions';
