@@ -1,7 +1,7 @@
 import {expect,it} from 'vitest';
 import {
   nativeRefreshEquipmentPreview,nativeRefreshEquipmentSlotPage,
-  nativeResetEquipmentPreview
+  nativeResetEquipmentPreview,nativeSelectEquipmentPreviewSlot
 } from '../../src/native/functions/equipmentPreview';
 import type {NativeItemAttribute} from '../../src/native/functions/attributes';
 
@@ -101,6 +101,34 @@ it('routes 0x4698AF through the native FIFO reset candidate',()=>{
     setWindowText:()=>true
   };
   nativeResetEquipmentPreview(state,host);
+});
+
+it('redraws old/new slots before the 0x46BE3B preview reset',()=>{
+  const {state}=previewFixture();
+  state.selectedSlot=0;
+  const calls:string[]=[];
+  const host={
+    dialogItem:(_dialog:unknown,id:number)=>{
+      calls.push(`item:${id}`);return id;
+    },
+    redrawWindow:(window:unknown,flags:number)=>
+      calls.push(`redraw:${String(window)}:${flags}`),
+    getInteger:(_window:unknown,id:number,signed:boolean)=>{
+      calls.push(`int:${id}:${signed}`);return {value:-1,success:false};
+    },
+    setInteger:(_window:unknown,id:number,value:number,signed:boolean)=>{
+      calls.push(`set:${id}:${value}:${signed}`);return true;
+    },
+    windowText:()=> '',
+    textBytes:()=>0,
+    setWindowText:()=>true
+  };
+  nativeSelectEquipmentPreviewSlot(state,1,host);
+  expect(state.selectedSlot).toBe(1);
+  expect(calls.slice(0,4)).toEqual([
+    'item:1391','redraw:1391:5','item:1394','redraw:1394:5'
+  ]);
+  expect(calls).toContain('int:1137:false');
 });
 
 it('refreshes 0x46942A empty and equipped slot pages in native order',()=>{

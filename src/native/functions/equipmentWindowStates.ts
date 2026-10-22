@@ -94,6 +94,35 @@ export const nativeInitializeResultListController=defineNativeFunction(
   }
 );
 
+/** Original 0x46B931 alternate result-list controller initialization. */
+export const nativeInitializeAlternateResultList=defineNativeFunction(
+  {
+    address:'0x0046B931',name:'FUN_0046b931',
+    evidence:'docs/native-main/pseudocode/0046b931.c'
+  },
+  (
+    state:NativeResultListControllerState,config:NativeConfigState,
+    host:NativeResultListControllerHost
+  ):void=>{
+    nativeCenterWindow(
+      state.rootWindow,state.ownerWindow,host.centerWindowHost()
+    );
+    host.setDlgItemInt(
+      state.rootWindow,0x475,nativeConfigMoney(config),false
+    );
+    const list=host.dialogItem(state.rootWindow,0x56e) as number;
+    nativeBindWindowController(
+      state.windowSubclass,state.extension,list,host
+    );
+    const controls=[0x5b1,0x3eb].map(id=>
+      Number(host.dialogItem(state.rootWindow,id))>>>0
+    );
+    nativeInitializeResultColumns(
+      list,0x00486c78,controls,host
+    );
+  }
+);
+
 function readU32(state:{bytes:Uint8Array},offset:number):number{
   if(offset+4>state.bytes.length){
     throw new RangeError('Native equipment page state is truncated');
@@ -142,6 +171,39 @@ export const nativeSwitchEquipmentPage=defineNativeFunction(
       nativeEnablePopupControls(state.popup,0,state.popupHost);
       host.showWindow(readU32(state,0x0c+0x10),0);
       host.showWindow(readU32(state,0xe0+0x10),5);
+    }
+    state.bytes[8]=mode;
+  }
+);
+
+export interface NativeAlternateEquipmentPageHost {
+  isWindowVisible(window:unknown):boolean;
+  showWindow(window:unknown,command:number):void;
+}
+
+/**
+ * Original 0x46B9DC alternate result/equipment page switch.
+ */
+export const nativeSwitchAlternateEquipmentPage=defineNativeFunction(
+  {
+    address:'0x0046B9DC',name:'FUN_0046b9dc',
+    evidence:'docs/native-main/pseudocode/0046b9dc.c'
+  },
+  (
+    state:{bytes:Uint8Array;sound:NativeSoundState},page:number,
+    host:NativeAlternateEquipmentPageHost
+  ):void=>{
+    const mode=page&0xff;
+    const previous=state.bytes[8]!;
+    if(
+      previous!==mode&&host.isWindowVisible(readU32(state,0))
+    )nativeSoundUpdateWrapper(state.sound,0);
+    if(mode===0){
+      host.showWindow(readU32(state,0x6a0+0x10),0);
+      host.showWindow(readU32(state,0x0c+0x10),5);
+    }else if(mode===1){
+      host.showWindow(readU32(state,0x0c+0x10),0);
+      host.showWindow(readU32(state,0x6a0+0x10),5);
     }
     state.bytes[8]=mode;
   }

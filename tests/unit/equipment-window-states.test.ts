@@ -1,7 +1,9 @@
 import {expect,it} from 'vitest';
 import {
+  nativeInitializeAlternateResultList,
   nativeInitializeEquipmentPageList,
-  nativeInitializeResultListController,nativeSwitchEquipmentPage
+  nativeInitializeResultListController,nativeSwitchAlternateEquipmentPage,
+  nativeSwitchEquipmentPage
 } from '../../src/native/functions/equipmentWindowStates';
 import {NativeSoundState} from '../../src/native/functions/sound';
 
@@ -69,6 +71,45 @@ it('initializes 0x46AEB8 result list before money and column updates',()=>{
   expect(calls.at(-1)).toBe('send:4876:0:0');
 });
 
+it('initializes 0x46B931 alternate result columns without final notify',()=>{
+  const calls:string[]=[];
+  const state={
+    rootWindow:0x1111,ownerWindow:0x2222,
+    extension:{window:0,oldWindowProc:0,controller:'list'},
+    windowSubclass:{} as any
+  };
+  nativeInitializeAlternateResultList(state,{
+    money:7,byte6:0,byte12:0
+  },{
+    centerWindowHost:()=>({
+      windowRect:()=>({left:0,top:0,right:100,bottom:100}),
+      isVisible:()=>true,isIconic:()=>false,
+      workArea:()=>({left:0,top:0,right:300,bottom:300}),
+      setWindowPosition:()=>calls.push('center')
+    }),
+    dialogItem:(_dialog:unknown,id:number)=>id,
+    setDlgItemInt:()=>{calls.push('money');return true;},
+    sendMessage:(_window:number,message:number)=>{
+      calls.push(`send:${message}`);return 0;
+    },
+    imageList:()=>0x700,
+    columnLabels:()=>[Uint8Array.of(65),Uint8Array.of(66)],
+    setColumn:()=>{},
+    childRect:()=>({left:0,top:0,right:100,bottom:20}),
+    setItemRect:()=>{},
+    dialogBaseUnits:()=>({x:8,y:16}),
+    isWindow:()=>false,
+    resizeControl:()=>{},
+    allocateRegistry:()=>({}),
+    initializeRegistry:()=>{},
+    setWindowProc:()=>1,
+    bind:()=>calls.push('bind')
+  } as any);
+  expect(calls).toEqual([
+    'center','money','bind','send:4907','send:4867'
+  ]);
+});
+
 it('switches 0x46AF6E pages and records the native mode byte',()=>{
   const bytes=new Uint8Array(0x100);
   const data=new DataView(bytes.buffer);
@@ -118,6 +159,33 @@ it('switches 0x46AF6E pages and records the native mode byte',()=>{
   expect(calls).toContain('popup-show:0');
   expect(calls).toContain('show:8738:0');
   expect(calls).toContain('show:13107:5');
+});
+
+it('switches 0x46B9DC alternate equipment pages',()=>{
+  const bytes=new Uint8Array(0x700);
+  const data=new DataView(bytes.buffer);
+  data.setUint32(0,0x1111,true);
+  data.setUint32(0x1c,0x2222,true);
+  data.setUint32(0x6b0,0x3333,true);
+  bytes[8]=1;
+  const calls:string[]=[];
+  const state={
+    bytes,sound:new NativeSoundState({
+      stop:()=>{},play:()=>false,wait:()=>{}
+    },{bytes:Uint8Array.of(0,0)})
+  };
+  nativeSwitchAlternateEquipmentPage(state,0,{
+    isWindowVisible:()=>true,
+    showWindow:(window,command)=>calls.push(`${window}:${command}`)
+  });
+  expect(calls).toEqual(['13107:0','8738:5']);
+  calls.length=0;
+  nativeSwitchAlternateEquipmentPage(state,1,{
+    isWindowVisible:()=>true,
+    showWindow:(window,command)=>calls.push(`${window}:${command}`)
+  });
+  expect(calls).toEqual(['8738:0','13107:5']);
+  expect(bytes[8]).toBe(1);
 });
 
 it('initializes the 0x46B32A command, item pool, selection and tab chain',()=>{

@@ -267,6 +267,42 @@ export const nativeResetEquipmentPreview=defineNativeFunction(
   }
 );
 
+export interface NativeEquipmentSlotSelectionHost
+  extends NativeEquipmentPreviewHost {
+  redrawWindow(window:unknown,flags:number):void;
+}
+
+const equipmentSelectionControls=[0x56f,0x572,0x575] as const;
+
+/** Original 0x46BE3B equipment-slot selection redraw and preview reset. */
+export const nativeSelectEquipmentPreviewSlot=defineNativeFunction(
+  {
+    address:'0x0046BE3B',name:'FUN_0046be3b',
+    evidence:'docs/native-main/pseudocode/0046be3b.c'
+  },
+  (
+    state:NativeEquipmentPreviewState,slot:number,
+    host:NativeEquipmentSlotSelectionHost
+  ):void=>{
+    const current=slot&0xff;
+    if(current===state.selectedSlot)return;
+    if(state.selectedSlot<3){
+      host.redrawWindow(host.dialogItem(
+        state.dialog,equipmentSelectionControls[state.selectedSlot]!
+      ),5);
+    }
+    state.selectedSlot=current;
+    if(current<3){
+      host.redrawWindow(host.dialogItem(
+        state.dialog,equipmentSelectionControls[current]!
+      ),5);
+    }
+    nativeRefreshEquipmentPreview(
+      state,{bytes:Uint8Array.of(0xff,0,0,1,0,0,0,0)},host
+    );
+  }
+);
+
 export interface NativeEquipmentSlotState {
   bytes:Uint8Array;
   character:NativeLeafRecord;
