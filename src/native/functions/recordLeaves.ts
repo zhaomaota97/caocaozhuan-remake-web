@@ -552,6 +552,20 @@ export const nativeClearFiveDwords=defineNativeFunction(
   }
 );
 
+/** Original 0x47C4DA vector value constructor. */
+export const nativeInitializeVectorValue=defineNativeFunction(
+  {
+    address:'0x0047C4DA',
+    name:'_Vector_val<>',
+    evidence:'docs/native-main/pseudocode/0047c4da.c'
+  },
+  (record:NativeLeafRecord):NativeLeafRecord=>{
+    nativeClearFiveDwords(record);
+    for(const offset of [0x18,0x1c,0x20])write32(record,offset,0);
+    return record;
+  }
+);
+
 /** Original 0x47FC5A NUL-terminated string length. */
 export const nativeStringLength=defineNativeFunction(
   {address:'0x0047FC5A',name:'FUN_0047fc5a',evidence:'docs/native-main/pseudocode/0047fc5a.c'},

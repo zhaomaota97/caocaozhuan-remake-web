@@ -1,5 +1,55 @@
 import {defineNativeFunction} from '../registry';
 
+export interface NativeMessageWaitState {
+  bytes:Uint8Array;
+}
+
+function writeMessageWaitDword(
+  state:NativeMessageWaitState,offset:number,value:number
+):void{
+  if(offset+4>state.bytes.length){
+    throw new RangeError('Native message-wait state is truncated');
+  }
+  new DataView(
+    state.bytes.buffer,state.bytes.byteOffset,state.bytes.byteLength
+  ).setInt32(offset,value|0,true);
+}
+
+function readMessageWaitDword(
+  state:NativeMessageWaitState,offset:number
+):number{
+  if(offset+4>state.bytes.length){
+    throw new RangeError('Native message-wait state is truncated');
+  }
+  return new DataView(
+    state.bytes.buffer,state.bytes.byteOffset,state.bytes.byteLength
+  ).getInt32(offset,true);
+}
+
+export interface NativeMessageWaitHost {
+  dispatchMessage():void;
+}
+
+/**
+ * Original 0x47C4A5 wait setter. A nonzero target with a nonzero +8 state
+ * pumps messages until the +0x14 completion field becomes nonzero.
+ */
+export const nativeSetMessageWaitTarget=defineNativeFunction(
+  {
+    address:'0x0047C4A5',
+    name:'FUN_0047c4a5',
+    evidence:'docs/native-main/pseudocode/0047c4a5.c'
+  },
+  (
+    state:NativeMessageWaitState,value:number,host:NativeMessageWaitHost
+  ):void=>{
+    writeMessageWaitDword(state,0x10,value);
+    if(readMessageWaitDword(state,8)!==0&&value!==0){
+      while(readMessageWaitDword(state,0x14)===0)host.dispatchMessage();
+    }
+  }
+);
+
 export interface NativeKeyQueue {
   buffer:Uint16Array;
   writeIndex:number;

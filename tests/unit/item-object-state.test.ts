@@ -32,7 +32,8 @@ import {
   nativeDestroyArray475730,nativeDestroyArray4726a0,
   nativeDestroyComposite472750,nativeDestroyArray472680,
   nativeDestroyComposite4726d0,nativeDestroyItemDescriptor472ef0,
-  nativeDestroyItemControl475880,nativeConstructor47b2b0
+  nativeDestroyItemControl475880,nativeConstructor47b2b0,
+  nativeConstructorGlobal47b2b0
 } from '../../src/native/functions/itemObjectState';
 
 function dword(bytes:Uint8Array,offset:number):number{
@@ -215,6 +216,7 @@ it('preserves native constructor vtables including 0x47B2B0',()=>{
   const constructors=[
     [nativeConstructor472b40,0x487090],
     [nativeConstructor47b2b0,0x487678],
+    [nativeConstructorGlobal47b2b0,0x487678],
     [nativeConstructor472940,0x486f90],
     [nativeConstructor473030,0x4872e8],
     [nativeConstructor473060,0x487348]

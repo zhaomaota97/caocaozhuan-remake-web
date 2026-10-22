@@ -21,7 +21,8 @@ import {
   nativeEffectRadius,nativeSetRecordByte0dBits,nativeFlagsToDirection,
   nativeEffectSingleTarget,nativeDeriveRecordByte09,
   nativeFindLongIndexedByte,nativeInitializeThreeDwords,
-  nativeSplitBy10000,nativeClearFiveDwords,nativeStringLength,
+  nativeSplitBy10000,nativeClearFiveDwords,nativeInitializeVectorValue,
+  nativeStringLength,
   nativeStringCompare,nativeFillMemory,nativeBlendRowsAnd,
   nativeBlendRowsOr,nativeBlendRowsXor
 } from '../../src/native/functions/recordLeaves';
@@ -223,6 +224,14 @@ describe('zero-callee native record leaves',()=>{
     expect(nativeClearFiveDwords(record)).toBe(record);
     expect([...record.bytes.slice(0,20)]).toEqual(Array(20).fill(0));
     expect(record.bytes[20]).toBe(0xaa);
+    const vector={bytes:new Uint8Array(0x24).fill(0xaa)};
+    expect(nativeInitializeVectorValue(vector)).toBe(vector);
+    expect([
+      dword(vector,0),dword(vector,4),dword(vector,8),
+      dword(vector,0xc),dword(vector,0x10),
+      dword(vector,0x18),dword(vector,0x1c),dword(vector,0x20)
+    ]).toEqual(Array(8).fill(0));
+    expect(dword(vector,0x14)).toBe(0xaaaaaaaa);
     expect(nativeStringLength(Uint8Array.from([1,2,0,3]))).toBe(2);
     expect(nativeStringCompare(
       Uint8Array.from([1,2,0]),Uint8Array.from([1,3,0])

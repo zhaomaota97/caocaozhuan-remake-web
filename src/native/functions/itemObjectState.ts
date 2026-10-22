@@ -782,6 +782,20 @@ export const nativeConstructor47b2b0=defineNativeFunction(
   }
 );
 
+/** Original 0x4785E5 global 0x47B2B0 constructor entry. */
+export const nativeConstructorGlobal47b2b0=defineNativeFunction(
+  {
+    address:'0x004785E5',
+    name:'FUN_004785e5',
+    evidence:'docs/native-main/pseudocode/004785e5.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal,
+    host:NativeItemCompositeLifecycleHost
+  ):NativeItemObjectRecord=>nativeConstructor47b2b0(record,global,host)
+);
+
 /** Original 0x472940 specialized list-object constructor variant. */
 export const nativeConstructor472940=defineNativeFunction(
   {

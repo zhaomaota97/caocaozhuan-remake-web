@@ -4,6 +4,7 @@ import {
   nativeDrainWindowMessages,nativeEnqueueWindowKey,
   nativePumpWindowMessages,nativeReadWindowInput,
   nativeRefreshChildList,nativeRootWindowProc,nativeSetWindowPaintHook,
+  nativeSetMessageWaitTarget,
   nativeTranslateWindowKey,
   nativeWindowInputPending,
   type NativeKeyQueue,type NativeRootWindowProcHost,
@@ -15,6 +16,24 @@ function queue():NativeKeyQueue{
 }
 
 describe('native root window messages',()=>{
+  it('preserves 0x47C4A5 wait pumping until +0x14 completes',()=>{
+    const state={bytes:new Uint8Array(0x20)};
+    const view=new DataView(state.bytes.buffer);
+    view.setInt32(8,1,true);
+    let pumps=0;
+    nativeSetMessageWaitTarget(state,0x55,{
+      dispatchMessage:()=>{
+        pumps++;
+        if(pumps===3)view.setInt32(0x14,1,true);
+      }
+    });
+    expect(view.getInt32(0x10,true)).toBe(0x55);
+    expect(pumps).toBe(3);
+    pumps=0;
+    nativeSetMessageWaitTarget(state,0,{dispatchMessage:()=>pumps++});
+    expect(pumps).toBe(0);
+  });
+
   it('preserves the 0x47EAC4/0x47EA6A/0x47EA7B pump loop',()=>{
     const keys=queue();
     const calls:string[]=[];

@@ -26,7 +26,7 @@ import {
   nativeResetRecordWordPair,nativeCompareRecordFirstWords,
   nativeIdentityValue418aa0,nativeHasFlaggedRecord,nativeScrollCoordinate,
   nativeScrollThumbOffset,nativeLookupGlobalDword,nativeLookupUnitRecordIndex,
-  nativeClearSixDwordGroups
+  nativeClearSixDwordGroups,nativeResetSixDwordGroups
 } from '../../src/native/functions/miscNativeFunctions';
 
 describe('additional misc native functions',()=>{
@@ -75,6 +75,9 @@ describe('additional misc native functions',()=>{
     }
     expect(record.bytes[0x78]).toBe(0);
     expect(record.bytes[0x79]).toBe(0xaa);
+    record.bytes[0]=0xaa;
+    expect(nativeResetSixDwordGroups(record)).toBe(record);
+    expect(record.bytes[0]).toBe(0);
   });
 
   it('preserves item and actor utility rules',()=>{

@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1689,
+  "portedCount": 1693,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -7308,6 +7308,11 @@
       "name": "FUN_00473179"
     },
     {
+      "address": "0x004731ec",
+      "file": "src/native/functions/miscNativeFunctions.ts",
+      "name": "FUN_004731ec"
+    },
+    {
       "address": "0x004735fe",
       "file": "src/native/functions/recordLeaves.ts",
       "name": "FUN_004735fe"
@@ -7703,6 +7708,11 @@
       "name": "FUN_00477b62"
     },
     {
+      "address": "0x004785e5",
+      "file": "src/native/functions/itemObjectState.ts",
+      "name": "FUN_004785e5"
+    },
+    {
       "address": "0x004785f4",
       "file": "src/native/functions/thunks.ts",
       "name": "FUN_004785f4"
@@ -7876,6 +7886,16 @@
       "address": "0x0047c29f",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0047c29f"
+    },
+    {
+      "address": "0x0047c4a5",
+      "file": "src/native/functions/windowMessages.ts",
+      "name": "FUN_0047c4a5"
+    },
+    {
+      "address": "0x0047c4da",
+      "file": "src/native/functions/recordLeaves.ts",
+      "name": "_Vector_val<>"
     },
     {
       "address": "0x0047c50e",

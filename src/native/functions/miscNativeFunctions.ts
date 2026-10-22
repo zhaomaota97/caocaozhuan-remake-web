@@ -810,6 +810,19 @@ export const nativeClearSixDwordGroups=defineNativeFunction(
   }
 );
 
+/** Original 0x4731EC reset-and-return wrapper over 0x473179. */
+export const nativeResetSixDwordGroups=defineNativeFunction(
+  {
+    address:'0x004731EC',
+    name:'FUN_004731ec',
+    evidence:'docs/native-main/pseudocode/004731ec.c'
+  },
+  (record:NativeIndexedRecord):NativeIndexedRecord=>{
+    nativeClearSixDwordGroups(record);
+    return record;
+  }
+);
+
 export const nativeGdrvControlClassName=defineNativeFunction(
   {address:'0x0047B340',name:'FUN_0047b340',evidence:'docs/native-main/pseudocode/0047b340.c'},
   ():string=>'GDRV_CTRL'
