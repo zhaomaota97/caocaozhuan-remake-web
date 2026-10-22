@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1498,
+  "portedCount": 1500,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -4743,9 +4743,19 @@
       "name": "FUN_00450984"
     },
     {
+      "address": "0x00450ed5",
+      "file": "src/native/functions/statusBar.ts",
+      "name": "FUN_00450ed5"
+    },
+    {
       "address": "0x0045111c",
       "file": "src/native/functions/statusBar.ts",
       "name": "FUN_0045111c"
+    },
+    {
+      "address": "0x0045119f",
+      "file": "src/native/functions/statusBar.ts",
+      "name": "FUN_0045119f"
     },
     {
       "address": "0x00451913",
