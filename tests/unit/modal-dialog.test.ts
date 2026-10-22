@@ -12,7 +12,8 @@ import {
   nativePositionModalNearCursor,nativeSelectModalResultPanel,
   nativeOpenIndexedDialog,nativeOpenParameterizedDialog,
   nativeOpenSelectorDialog,nativeDrawDialogBackground,
-  nativeDispatchDialogMessage,nativeReadDialogSvcmnByte
+  nativeDispatchDialogMessage,nativeReadDialogSvcmnByte,
+  nativeSetValidatedDialogValue
 } from '../../src/native/functions/modalDialog';
 import type {NativeMenuOwnerNode} from '../../src/native/functions/menuOwner';
 import {nativeCenterWindow} from '../../src/native/functions/toolbarControl';
@@ -492,6 +493,24 @@ it('reads 0x470664 SVCMN at dialog index + 3',()=>{
     loadSvcmn:()=>source,
     writeSvcmn:()=>{}
   })).toBe(0x7b);
+});
+
+it('writes dialog +0x14 only through the 0x47024B SVCMN gate',()=>{
+  const controller=record(0x20);
+  write(controller.bytes,0x10,1);
+  const source=new Uint8Array(0x6c);
+  source[4]=1;
+  nativeSetValidatedDialogValue(controller,0x55,{
+    loadSvcmn:()=>source,
+    writeSvcmn:()=>{}
+  });
+  expect(read(controller.bytes,0x14)).toBe(0x55);
+  source[4]=0;
+  nativeSetValidatedDialogValue(controller,0x77,{
+    loadSvcmn:()=>source,
+    writeSvcmn:()=>{}
+  });
+  expect(read(controller.bytes,0x14)).toBe(0x55);
 });
 
 it('dispatches 0x470686 messages through native vtable slots',()=>{

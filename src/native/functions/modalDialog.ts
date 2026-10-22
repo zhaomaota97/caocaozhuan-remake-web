@@ -206,6 +206,24 @@ export const nativeReadDialogSvcmnByte=defineNativeFunction(
   )
 );
 
+/** Original 0x47024B conditional write of dialog value +0x14. */
+export const nativeSetValidatedDialogValue=defineNativeFunction(
+  {
+    address:'0x0047024B',
+    name:'FUN_0047024b',
+    evidence:'docs/native-main/pseudocode/0047024b.c'
+  },
+  (
+    controller:NativeModalRecord,
+    value:number,
+    host:Pick<NativeDataInitializationHost,'loadSvcmn'|'writeSvcmn'>
+  ):void=>{
+    if(nativeReadDialogSvcmnByte(controller,host)!==0){
+      writeU32(controller,0x14,value);
+    }
+  }
+);
+
 export interface NativeDialogDispatchHost {
   invoke(
     controller:unknown,slot:number,...args:number[]

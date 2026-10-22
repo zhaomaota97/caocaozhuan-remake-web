@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1656,
+  "portedCount": 1659,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -6903,6 +6903,11 @@
       "name": "FUN_004701fb"
     },
     {
+      "address": "0x0047024b",
+      "file": "src/native/functions/modalDialog.ts",
+      "name": "FUN_0047024b"
+    },
+    {
       "address": "0x00470493",
       "file": "src/native/functions/treasureCatalog.ts",
       "name": "FUN_00470493"
@@ -7128,6 +7133,11 @@
       "name": "FUN_00472dc0"
     },
     {
+      "address": "0x00472de0",
+      "file": "src/native/functions/itemObjectState.ts",
+      "name": "FUN_00472de0"
+    },
+    {
       "address": "0x00472e50",
       "file": "src/native/functions/itemObjectState.ts",
       "name": "FUN_00472e50"
@@ -7146,6 +7156,11 @@
       "address": "0x00472ed0",
       "file": "src/native/functions/itemObjectState.ts",
       "name": "FUN_00472ed0"
+    },
+    {
+      "address": "0x00472f10",
+      "file": "src/native/functions/itemObjectState.ts",
+      "name": "~<>"
     },
     {
       "address": "0x00472f30",

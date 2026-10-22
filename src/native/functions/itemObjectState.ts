@@ -1,6 +1,7 @@
 import {defineNativeFunction} from '../registry';
 import {
-  nativeDestroyControlLifecycle,nativeDestroyToolbarControl,
+  nativeDestroyControlLifecycle,nativeDestroyStaticControl,
+  nativeDestroyToolbarControl,
   nativeDestroyToolbarControlInner,
   nativeInitializeControl463322,nativeInitializeControlLifecycle,
   type NativeControlConstructorState,
@@ -22,6 +23,9 @@ import {
   nativeDestroyArrayRecords,nativeInitializeArrayRecords,
   type NativeArrayConstructionHost,type NativeArrayLifecycleHost
 } from './arrayLifecycle';
+import {
+  nativeDestroyItemDescriptorBase,type NativeItemDescriptorLifecycleHost
+} from './itemRecordLifecycle';
 
 export interface NativeItemObjectRecord {
   bytes:Uint8Array;
@@ -910,6 +914,46 @@ export const nativeDestroyArray4757f0=defineNativeFunction(
       (baseAddress+0x1c)>>>0,0x34,0x32,0x00475880,host
     );
   }
+);
+
+/** Original 0x472DE0 nested UI-control destruction order. */
+export const nativeDestroyComposite472de0=defineNativeFunction(
+  {
+    address:'0x00472DE0',
+    name:'FUN_00472de0',
+    evidence:'docs/native-main/pseudocode/00472de0.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal,
+    host:NativeControlLifecycleHost
+  ):void=>{
+    nativeDestroyItemControl(subRecord(record,0xe8c),global,host);
+    for(const offset of [0xdb4,0x5c]){
+      const child=subRecord(record,offset);
+      const state=lifecycleState(child);
+      nativeDestroyToolbarControl(state,global,host);
+      commitLifecycleState(child,state);
+    }
+    const state=lifecycleState(record);
+    nativeDestroyStaticControl(state,global,host);
+    commitLifecycleState(record,state);
+  }
+);
+
+/** Original 0x472F10 item-descriptor base destruction at +0x0C. */
+export const nativeDestroyItemDescriptor472f10=defineNativeFunction(
+  {
+    address:'0x00472F10',
+    name:'FUN_00472f10',
+    evidence:'docs/native-main/pseudocode/00472f10.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    host:NativeItemDescriptorLifecycleHost
+  ):void=>nativeDestroyItemDescriptorBase(
+    {bytes:record.bytes.subarray(0xc)},host
+  )
 );
 
 /** Original 0x472ED0 embedded-control constructor variant. */

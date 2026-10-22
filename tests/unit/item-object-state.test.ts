@@ -23,7 +23,8 @@ import {
   nativeConstructor472e90,nativeConstructor472ed0,nativeConstructor473010,
   nativeConstructor4730b0,nativeDestroyComposite472b80,
   nativeDestroyComposite4756a0,nativeConstructor4757b0,
-  nativeDestroyArray4757f0
+  nativeDestroyArray4757f0,nativeDestroyComposite472de0,
+  nativeDestroyItemDescriptor472f10
 } from '../../src/native/functions/itemObjectState';
 
 function dword(bytes:Uint8Array,offset:number):number{
@@ -318,6 +319,36 @@ it('constructs and destroys the 0x4757B0 array at +0x1C',()=>{
   expect(calls[0]).toBe('destroy:1a10:475880');
   expect(calls[0x31]).toBe('destroy:101c:475880');
   expect(calls[0x32]).toBe('finish-destroy');
+});
+
+it('preserves the 0x472DE0 nested destruction order',()=>{
+  const record={bytes:new Uint8Array(0xea0)};
+  const global={count:4};
+  nativeDestroyComposite472de0(record,global,{
+    setVtable:()=>{},
+    releaseExtra:()=>{},
+    destroyExtension:()=>{},
+    remove:()=>{},
+    setWindowProc:()=>0,
+    releaseRegistry:()=>{}
+  });
+  expect(global.count).toBe(0);
+  expect([
+    dword(record.bytes,0),dword(record.bytes,0x5c),
+    dword(record.bytes,0xdb4),dword(record.bytes,0xe8c)
+  ]).toEqual([0x486f00,0x486f00,0x486f00,0x486f00]);
+});
+
+it('destroys the 0x472F10 descriptor at +0x0C',()=>{
+  const record={bytes:new Uint8Array(0x20)};
+  const calls:number[]=[];
+  nativeDestroyItemDescriptor472f10(record,{
+    initializeBase:()=>{},
+    initializeImage:()=>{},
+    destroyImage:()=>{},
+    destroyBase:value=>calls.push(value.bytes.byteOffset)
+  });
+  expect(calls).toEqual([0xc]);
 });
 
 it('preserves fixed menu-control construction and reverse destruction',()=>{
