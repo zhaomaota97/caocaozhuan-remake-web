@@ -17,3 +17,8 @@ default system values.
 `7`, draws at `(0,0)`, then restores the main-window parent and surface `0`.
 The temporary-parent refresh retains that cleanup order and is covered by a
 call-order test.
+
+Push-button painting follows the `0x4719B4` state split: pressed state comes
+from `BM_GETSTATE` bit `4`, there is no separate hot-face fill, and both the
+outer and inner highlight/shadow bevels invert while content moves by one
+pixel. Disabled text uses the native gray-text system role.

@@ -2703,10 +2703,10 @@ export class BattleCanvas {
     c.fillStyle=pressed?'#ffffff':'#a0a0a0';
     c.fillRect(x,y+height-1,width,1);
     c.fillRect(x+width-1,y,1,height);
-    c.fillStyle='#e3e3e3';
+    c.fillStyle=pressed?'#696969':'#e3e3e3';
     c.fillRect(x+1,y+1,width-2,1);
     c.fillRect(x+1,y+1,1,height-2);
-    c.fillStyle='#696969';
+    c.fillStyle=pressed?'#e3e3e3':'#696969';
     c.fillRect(x+1,y+height-2,width-2,1);
     c.fillRect(x+width-2,y+1,1,height-2);
     if(icon){
