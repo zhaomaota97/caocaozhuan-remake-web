@@ -1,0 +1,19 @@
+# Native UI drawing wrappers
+
+Several high-frequency dialog drawing entries are thin system-color wrappers:
+
+| Address | Native color inputs |
+| --- | --- |
+| `0x47128B` | `GetSysColor(15)` background |
+| `0x47158B` | `GetSysColor(8)` foreground, `15` background |
+| `0x471981` | `GetSysColor(8)` foreground, `15` background, extra state |
+| `0x471FDE` | `GetSysColor(15)` panel |
+
+The port preserves each color lookup and argument ordering. The host supplies
+the actual GDI/Canvas drawing sink; it does not choose colors or substitute
+default system values.
+
+`0x47252B` temporarily reparents surface `21`, selects it, sets render mode
+`7`, draws at `(0,0)`, then restores the main-window parent and surface `0`.
+The temporary-parent refresh retains that cleanup order and is covered by a
+call-order test.

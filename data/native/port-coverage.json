@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1088,
+  "portedCount": 1093,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -4726,6 +4726,31 @@
       "address": "0x00470b00",
       "file": "src/native/functions/treasureCatalog.ts",
       "name": "FUN_00470b00"
+    },
+    {
+      "address": "0x0047128b",
+      "file": "src/native/functions/uiDrawingWrappers.ts",
+      "name": "FUN_0047128b"
+    },
+    {
+      "address": "0x0047158b",
+      "file": "src/native/functions/uiDrawingWrappers.ts",
+      "name": "FUN_0047158b"
+    },
+    {
+      "address": "0x00471981",
+      "file": "src/native/functions/uiDrawingWrappers.ts",
+      "name": "FUN_00471981"
+    },
+    {
+      "address": "0x00471fde",
+      "file": "src/native/functions/uiDrawingWrappers.ts",
+      "name": "FUN_00471fde"
+    },
+    {
+      "address": "0x0047252b",
+      "file": "src/native/functions/uiDrawingWrappers.ts",
+      "name": "FUN_0047252b"
     },
     {
       "address": "0x0047257e",
