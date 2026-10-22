@@ -61,6 +61,7 @@ import './functions/nativeMessages';
 import './functions/movement';
 import './functions/path';
 import './functions/palette';
+import './functions/paletteFade';
 import './functions/partySetup';
 import './functions/portraits';
 import './functions/processCallbacks';

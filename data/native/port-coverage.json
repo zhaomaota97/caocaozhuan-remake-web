@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1831,
+  "portedCount": 1841,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -246,6 +246,11 @@
       "address": "0x00406e17",
       "file": "src/native/functions/growth.ts",
       "name": "FUN_00406e17"
+    },
+    {
+      "address": "0x0040709a",
+      "file": "src/native/functions/paletteFade.ts",
+      "name": "FUN_0040709a"
     },
     {
       "address": "0x00407126",
@@ -2793,9 +2798,19 @@
       "name": "FUN_0041de10"
     },
     {
+      "address": "0x0041de30",
+      "file": "src/native/functions/paletteFade.ts",
+      "name": "FUN_0041de30"
+    },
+    {
       "address": "0x0041de50",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_0041de50"
+    },
+    {
+      "address": "0x0041de70",
+      "file": "src/native/functions/paletteFade.ts",
+      "name": "FUN_0041de70"
     },
     {
       "address": "0x0041de90",
@@ -2803,14 +2818,29 @@
       "name": "FUN_0041de90"
     },
     {
+      "address": "0x0041deb0",
+      "file": "src/native/functions/paletteFade.ts",
+      "name": "FUN_0041deb0"
+    },
+    {
       "address": "0x0041ded0",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_0041ded0"
     },
     {
+      "address": "0x0041def0",
+      "file": "src/native/functions/paletteFade.ts",
+      "name": "FUN_0041def0"
+    },
+    {
       "address": "0x0041df10",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_0041df10"
+    },
+    {
+      "address": "0x0041df30",
+      "file": "src/native/functions/paletteFade.ts",
+      "name": "FUN_0041df30"
     },
     {
       "address": "0x0041df50",
@@ -2866,6 +2896,26 @@
       "address": "0x0041e1f3",
       "file": "src/native/functions/thunks.ts",
       "name": "FUN_0041e1f3"
+    },
+    {
+      "address": "0x0041e222",
+      "file": "src/native/functions/paletteFade.ts",
+      "name": "FUN_0041e222"
+    },
+    {
+      "address": "0x0041e231",
+      "file": "src/native/functions/paletteFade.ts",
+      "name": "FUN_0041e231"
+    },
+    {
+      "address": "0x0041e405",
+      "file": "src/native/functions/paletteFade.ts",
+      "name": "FUN_0041e405"
+    },
+    {
+      "address": "0x0041e5c2",
+      "file": "src/native/functions/paletteFade.ts",
+      "name": "FUN_0041e5c2"
     },
     {
       "address": "0x0041e5db",
