@@ -4,6 +4,7 @@ import {
   nativeCopyMessageBlock,nativeUnitClassLabel,nativeUnitInfoBiography,
   nativeUnitInfoClassDescription,
   nativeEquipmentAdditionalEffectText,nativeEquipmentEffectText,
+  nativeEquipmentCompactValueText,
   nativePositionUnitInfoPortrait,
   nativeUnitInfoClassTraits,nativeUnitInfoEquipmentPage,nativeUnitInfoPageResource,
   nativeUnitInfoMoveText,nativeUnitInfoSnapshot,nativeUnitInfoStatusText
@@ -170,6 +171,17 @@ describe('native unit information snapshot',()=>{
     expect(nativeEquipmentAdditionalEffectText(0xff)).toBe('');
     expect(()=>nativeEquipmentEffectText(0x68,0,equipmentAttributes))
       .toThrow(RangeError);
+  });
+
+  it('formats 0x4620FF compact equipment values',()=>{
+    expect(nativeEquipmentCompactValueText(0xff,0,equipmentAttributes))
+      .toBe('--');
+    expect(nativeEquipmentCompactValueText(0,3,[
+      {
+        id:0,categoryByte:11,equipmentEffectCategory:0,
+        baseValue:10,secondaryValue:0,growthValue:2
+      }
+    ])).toBe('+14');
   });
 
   it('builds the three 0x476EAB equipment controls from character bytes',()=>{

@@ -43,6 +43,10 @@ fixture contains 729 rows: every item at stored levels
 `0, 1, 2, 3, 9, 10, 255`, plus item index `0xFF`. The Web functions match
 the complete fixture in `tests/unit/unit-info.test.ts`.
 
+`0x4620FF` now provides the compact equipment value text. Item index `0xFF`
+returns `--`; non-slot attributes delegate to `0x4621BB`; slot classes use
+`0x40C674` at the supplied stored level and format the result as `+%d`.
+
 Synthetic effect-category indexes outside the native switch range are
 rejected explicitly. They do not occur in the 104 original definitions;
 the original default branch leaves its local output buffer uninitialized.

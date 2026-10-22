@@ -1,5 +1,6 @@
 import {expect,it} from 'vitest';
 import {
+  nativeCreateListImageList,
   nativeImageHeight,nativeImageWidth,nativeMoveImage,
   nativeReleaseSharedImageList,nativeSetImageIndex,nativeSetImageList
 } from '../../src/native/functions/imageControl';
@@ -86,4 +87,29 @@ it('releases 0x46CBC9 shared image lists at zero then resets the list',()=>{
   expect(calls).toEqual(['destroy:[object Object]','free:4660']);
   expect(data.getUint32(0x18,true)).toBe(0);
   expect(data.getUint32(0x1c,true)).toBe(0xffffffff);
+});
+
+it('creates 0x46436D list ImageLists with the native nine-point height',()=>{
+  const calls:string[]=[];
+  nativeCreateListImageList('list',{
+    acquireDC:window=>{
+      calls.push(`dc:${String(window)}`);return 'dc';
+    },
+    deviceVerticalResolution:dc=>{
+      calls.push(`caps:${String(dc)}`);return 96;
+    },
+    createImageList:(width,height,flags,initial,grow)=>{
+      calls.push(`create:${width}:${height}:${flags}:${initial}:${grow}`);
+      return 'images';
+    },
+    sendMessage:(window,message,wParam,lParam)=>
+      calls.push(
+        `send:${String(window)}:${message}:${wParam}:${String(lParam)}`
+      ),
+    releaseDC:(window,dc)=>calls.push(`release:${String(window)}:${String(dc)}`)
+  });
+  expect(calls).toEqual([
+    'dc:list','caps:dc','create:1:13:0:0:0',
+    'send:list:4099:1:images','release:list:dc'
+  ]);
 });

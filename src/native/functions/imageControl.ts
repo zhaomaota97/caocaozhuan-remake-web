@@ -166,3 +166,36 @@ export const nativeReleaseSharedImageList=defineNativeFunction(
     nativeResetMenuListState(record,{free:host.free});
   }
 );
+
+export interface NativeImageListCreateHost {
+  acquireDC(window:unknown):unknown;
+  deviceVerticalResolution(dc:unknown):number;
+  createImageList(
+    width:number,height:number,flags:number,initial:number,grow:number
+  ):unknown;
+  sendMessage(
+    window:unknown,message:number,wParam:number,lParam:unknown
+  ):unknown;
+  releaseDC(window:unknown,dc:unknown):void;
+}
+
+/**
+ * Original 0x46436D list ImageList creation. The height is the native
+ * nine-point MulDiv result plus one; creation precedes LVM_SETIMAGELIST (1),
+ * and the DC is released last.
+ */
+export const nativeCreateListImageList=defineNativeFunction(
+  {
+    address:'0x0046436D',name:'FUN_0046436d',
+    evidence:'docs/native-main/pseudocode/0046436d.c'
+  },
+  (window:unknown,host:NativeImageListCreateHost):void=>{
+    const dc=host.acquireDC(window);
+    const height=Math.round(
+      9*host.deviceVerticalResolution(dc)/0x48
+    )+1;
+    const imageList=host.createImageList(1,height,0,0,0);
+    host.sendMessage(window,0x1003,1,imageList);
+    host.releaseDC(window,dc);
+  }
+);

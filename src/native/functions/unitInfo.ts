@@ -11,6 +11,7 @@ import {
 } from './attributes';
 import {
   nativeActorIndexedByte02,nativeActorIndexedByte09,nativeItemDualFlag,
+  nativeItemTypeLessTwo,
   nativeItemEffectCategory,nativeReadFirstByte,nativeTripleByte2e,
   nativeTripleByte2f,nativeTripleByte30
 } from './miscNativeFunctions';
@@ -309,6 +310,31 @@ export const nativeEquipmentEffectText=defineNativeFunction(
       }`;
     }
     return nativeEquipmentSecondaryEffectText(index,item);
+  }
+);
+
+/**
+ * Original 0x4620FF compact equipment-value text. Empty item indexes use the
+ * native `--`; non-slot attributes use 0x4621BB, while slot attributes use the
+ * level-adjusted 0x40C674 value formatted as `+%d`.
+ */
+export const nativeEquipmentCompactValueText=defineNativeFunction(
+  {
+    address:'0x004620FF',name:'FUN_004620ff',
+    evidence:'docs/native-main/pseudocode/004620ff.c'
+  },
+  (
+    itemIndex:number,storedLevel:number,
+    items:readonly NativeItemAttribute[]
+  ):string=>{
+    const index=itemIndex&255;
+    if(index===0xff)return '--';
+    const item=items.find(candidate=>candidate.id===index);
+    if(!item)throw new RangeError(`Missing native item ${index}`);
+    if(!nativeItemTypeLessTwo(equipmentItemRecord(item))){
+      return nativeEquipmentEffectValueText(item).text;
+    }
+    return `+${nativeEquipmentAttribute(item,storedLevel)}`;
   }
 );
 

@@ -51,6 +51,9 @@ The adjacent result-dialog chain is also registered in
 - `0x40B78D/40B7BC` query ImageList dimensions, while
   `0x46337D/4633CF/46341D` preserve image-list selection, refresh and the
   two-step `MoveToXY` order.
+- `0x46436D` creates a one-pixel-wide ImageList using the native nine-point
+  device-height calculation plus one, sends `LVM_SETIMAGELIST(1)`, and
+  releases the device context last.
 - `0x46FA85` now initializes the item image controller, effect label, effect
   byte and message block, then invokes HitArea, EffArea and final layout in
   native order.

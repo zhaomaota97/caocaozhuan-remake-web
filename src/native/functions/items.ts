@@ -806,6 +806,44 @@ export const nativeSelectedItemRowEnabled=defineNativeFunction(
   }
 );
 
+export interface NativeSelectedItemAffordabilityHost
+  extends NativeSelectedItemQueryHost {
+  accountLimit():number;
+}
+
+function selectedItemCanBePurchased(
+  index:number,host:NativeSelectedItemAffordabilityHost
+):boolean{
+  if(index<0)return false;
+  const pointer=nativeQueryToolbarState(host,index);
+  const entry=host.resolveEntry(pointer);
+  if(!nativeSelectedItemRowEnabled(index,host))return false;
+  const itemId=entry.bytes[0]??0xff;
+  const item=host.itemRecord(itemId);
+  const price=(item.bytes[0x12]??0)*100;
+  return price<=(host.accountLimit()>>>0);
+}
+
+/** Original 0x468877 selected-item affordability predicate. */
+export const nativeSelectedItemAffordable=defineNativeFunction(
+  {
+    address:'0x00468877',name:'FUN_00468877',
+    evidence:'docs/native-main/pseudocode/00468877.c'
+  },
+  (index:number,host:NativeSelectedItemAffordabilityHost):boolean=>
+    selectedItemCanBePurchased(index,host)
+);
+
+/** Original 0x468C09 duplicate affordability predicate entry. */
+export const nativeSelectedItemAffordableAlt=defineNativeFunction(
+  {
+    address:'0x00468C09',name:'FUN_00468c09',
+    evidence:'docs/native-main/pseudocode/00468c09.c'
+  },
+  (index:number,host:NativeSelectedItemAffordabilityHost):boolean=>
+    selectedItemCanBePurchased(index,host)
+);
+
 /** Original 0x41C4E9. */
 export const nativeManualItemEligible=defineNativeFunction(
   {address:'0x0041C4E9',name:'FUN_0041C4E9',evidence:'native-manual-item-eligibility.json'},

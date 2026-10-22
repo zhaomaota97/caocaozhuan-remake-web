@@ -2,6 +2,7 @@ import {describe,expect,it} from 'vitest';
 import {NativeMemory} from '../../src/native/memory';
 import {
   nativeAutoEquipCharacterSlot,nativeClearEquipmentSlot,
+  nativeCountCharactersEquippingItem,
   nativeEquipmentEffectValue,nativeEquipmentTierThreshold,
   nativeRefreshSixteenEquipmentRows,nativeRefreshTwoHundredEquipmentRows,
   nativeWriteBattleActorEquipment,nativeWriteCharacterEquipment,
@@ -82,6 +83,22 @@ describe('native equipment slot controller',()=>{
         'owner:3','item:1','growth:0:0','send:68:4138:0:0'
       ]);
     }
+  });
+
+  it('counts active characters equipping 0x467676 item slots',()=>{
+    const characters=Array.from({length:0xae},()=>({
+      bytes:new Uint8Array(0x48)
+    }));
+    const item={bytes:new Uint8Array(0x19)};
+    item.bytes[0x11]=0;
+    characters[0]!.bytes[0x2a]=0;
+    characters[0]!.bytes[0x2e]=5;
+    characters[1]!.bytes[0x2a]=1;
+    characters[1]!.bytes[0x2e]=5;
+    characters[2]!.bytes[0x2a]=0;
+    characters[2]!.bytes[0x2e]=6;
+    expect(nativeCountCharactersEquippingItem(5,item,characters)).toBe(1);
+    expect(nativeCountCharactersEquippingItem(6,item,characters)).toBe(1);
   });
 
   it('loads the captured item and class-growth records into native memory',()=>{

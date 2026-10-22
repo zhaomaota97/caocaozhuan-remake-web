@@ -1,6 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
 import {decrementNativeConsumable,grantNativeConsumable,nativeClearCommonFlagBits,nativeConsumableByteIndex,nativeConsumableCanGainOne,nativeConsumableCount,nativeConsumableStockCount,nativeCountItemSlots,nativeCountOccupiedItemSlots,nativeDecrementConsumableInventory,nativeEquippedItemActionCode,nativeExperienceItemController,nativeFindItemPoolTriple,nativeFindPackedItemPoolTriple,nativeHasAnyConsumableStock,nativeInitializeCommonRecord,nativeInitializeManualItemAction,nativeItemStateAvailable,nativeManualHpController,nativeManualItemDispatch,nativeManualMpController,nativeItemResale,nativeItemRestoreAmount,nativeItemRestoreWriteback,nativeManualItemEligible,nativeManualRestoreStateResult,nativePromotionItemController,nativeReadCommonRecord,nativeSelectItemPoolSlot,nativeSelectPackedItemSlot,nativeSetCommonFlagBits,nativeSetConsumableStock,nativeSelectedItemCanResell,nativeSelectedItemCanResellAtStoredLevel,nativeSelectedItemRowEnabled,nativeStatFruitController,nativeStatFruitWriteback,nativeStatusItemWriteback,nativeStatusRemovalController,nativeWriteCommonRecord} from '../../src/native/functions/items';
+import {nativeSelectedItemAffordable,nativeSelectedItemAffordableAlt} from '../../src/native/functions/items';
 import {
   nativeActorRangeTargetSlots,
   nativeEffectAvailable,nativeEffectClassGroup,nativeEffectEligible,
@@ -43,6 +44,29 @@ describe('native consumables',()=>{
     expect(calls).toContain('entry:4660');
     expect(calls).toContain('item:3');
     expect(nativeSelectedItemCanResell(-1,host)).toBe(false);
+  });
+
+  it('checks 0x468877/468C09 item price against the native account limit',()=>{
+    const item={bytes:new Uint8Array(0x19)};
+    item.bytes[0x11]=0;
+    item.bytes[0x12]=2;
+    const entry={bytes:new Uint8Array(8)};
+    entry.bytes[0]=3;
+    new DataView(entry.bytes.buffer).setUint32(4,1,true);
+    let limit=200;
+    const host={
+      send:(_message:number,_wParam:number,state:Int32Array)=>{
+        state[3]=0x1234;return state[3]!;
+      },
+      resolveEntry:()=>entry,
+      itemRecord:()=>item,
+      accountLimit:()=>limit
+    };
+    expect(nativeSelectedItemAffordable(0,host)).toBe(true);
+    expect(nativeSelectedItemAffordableAlt(0,host)).toBe(true);
+    limit=199;
+    expect(nativeSelectedItemAffordable(0,host)).toBe(false);
+    expect(nativeSelectedItemAffordable(-1,host)).toBe(false);
   });
 
   it('selects and fills native item-pool slots through 0x40D79C',()=>{

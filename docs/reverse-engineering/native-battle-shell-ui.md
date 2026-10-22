@@ -183,6 +183,8 @@ Item-list row validity now follows the original query chain. `0x46B742` and
 `0x40C7A9` resale sentinel `0xFFFF`; the latter passes entry byte `+2` as the
 stored level. `0x467146` enables a row when entry dword `+4` is nonzero,
 otherwise it disables item classes selected by `0x40C72A` as type three.
+`0x468877/468C09` then compare item byte `+0x12 * 100` with the unsigned
+account limit and preserve both duplicate native entry points.
 
 The shared modal-menu controller is also ported: `0x46D098` resource dispatch,
 `0x46D0F8` window/controller binding, and `0x46D22E` initialization, cancel,

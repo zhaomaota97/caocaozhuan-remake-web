@@ -38,3 +38,8 @@ are populated in native save order, not as a contiguous 64-byte copy.
 200 rows at `+0x58/+0x5C`. Entries whose source byte is `0xFF` are skipped;
 the remaining values go through `0x407907`, followed by one `0x46403F`
 `LVM_UPDATE`.
+
+`0x467676` counts active characters equipping a requested item. It scans all
+`0xAE` character records, accepts only byte `+0x2A == 0`, maps the item
+through `0x40C6EA` to its slot class, and reads the native three-byte
+equipment triplet at `+0x2E`.

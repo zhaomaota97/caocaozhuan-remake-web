@@ -3,6 +3,7 @@ import {
   nativeItemDualFlag,nativeItemSlotClass,nativeTripleByte2e,
   type NativeIndexedRecord
 } from './miscNativeFunctions';
+import {nativeCharacterByte2a} from './recordFields';
 import {nativeMovementType} from './movement';
 import {
   nativeRefreshChildList,type NativeChildListRefreshHost
@@ -196,6 +197,34 @@ export const nativeRefreshSixteenEquipmentRows=defineNativeFunction(
   (
     record:{bytes:Uint8Array},host:NativeEquipmentEligibilityRefreshHost
   ):void=>refreshEquipmentEligibilityRows(record,16,0x54,0x58,host)
+);
+
+/**
+ * Original 0x467676 equipped-item counter. The item slot class selects the
+ * character equipment triplet; only characters with byte +0x2A equal to zero
+ * participate. The native return is the low signed byte of the count.
+ */
+export const nativeCountCharactersEquippingItem=defineNativeFunction(
+  {
+    address:'0x00467676',name:'FUN_00467676',
+    evidence:'docs/native-main/pseudocode/00467676.c'
+  },
+  (
+    itemIndex:number,item:NativeIndexedRecord,
+    characters:readonly NativeIndexedRecord[]
+  ):number=>{
+    if(characters.length<0xae){
+      throw new RangeError('Native character table is truncated');
+    }
+    const slot=nativeItemSlotClass(item);
+    let count=0;
+    for(let index=0;index<0xae;index++){
+      const character=characters[index]!;
+      if(nativeCharacterByte2a(character)!==0)continue;
+      if(nativeTripleByte2e(character,slot)===(itemIndex>>>0))count++;
+    }
+    return ((count&255)<<24)>>24;
+  }
 );
 
 /** Original 0x407DC4 clear one character equipment triplet. */
