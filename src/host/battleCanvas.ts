@@ -11,7 +11,8 @@ import {
 import {
   NATIVE_BATTLE_HUD_CLASS_REGISTRARS,NATIVE_BATTLE_HUD_LAYOUT,
   nativeCreateBattleHud,type NativeBattleHudControl,
-  type NativeWindowClassRegistration
+  nativeMaximizeBattleWindow,nativeMinimizeBattleWindow,
+  nativeRestoreBattleWindow,type NativeWindowClassRegistration
 } from '../native/functions/battleHud';
 import {nativeRangeHatchMask} from '../native/functions/battlefieldRange';
 import type {
@@ -505,6 +506,9 @@ export class BattleCanvas {
   private readonly menuRoots:Array<{
     root:HTMLElement;trigger:HTMLButtonElement;
   }>=[];
+  private readonly windowFrame:HTMLElement;
+  private nativeWindowMaximized=true;
+  private nativeWindowMinimized=false;
   private confirmView?:NativeConfirmView;
   private dialogueView?:NativeDialogueView;
   private partySetupTemplate?:NativeDialogTemplate;
@@ -530,6 +534,7 @@ export class BattleCanvas {
     if(!parent)throw new Error('Battle canvas parent is missing');
     const frame=document.createElement('section');
     frame.className='native-window-frame';
+    this.windowFrame=frame;
     const titlebar=document.createElement('div');
     titlebar.className='native-window-titlebar';
     const titleIcon=document.createElement('img');
@@ -540,7 +545,52 @@ export class BattleCanvas {
     titleText.textContent='\u4e09\u56fd\u5fd7\u66f9\u64cd\u4f20';
     const titleControls=document.createElement('span');
     titleControls.className='native-window-controls';
-    titleControls.textContent='\u2212  \u25a1  \u00d7';
+    const minimizeButton=document.createElement('button');
+    minimizeButton.type='button';
+    minimizeButton.textContent='\u2212';
+    minimizeButton.setAttribute('aria-label','\u6700\u5c0f\u5316');
+    const maximizeButton=document.createElement('button');
+    maximizeButton.type='button';
+    maximizeButton.textContent='\u25a1';
+    maximizeButton.setAttribute('aria-label','\u6700\u5927\u5316');
+    const closeButton=document.createElement('button');
+    closeButton.type='button';
+    closeButton.textContent='\u00d7';
+    closeButton.setAttribute('aria-label','\u5173\u95ed');
+    titleControls.append(minimizeButton,maximizeButton,closeButton);
+    const applyWindowMode=()=>{
+      this.windowFrame.dataset.minimized=String(this.nativeWindowMinimized);
+      this.draw();
+    };
+    const windowHost={
+      minimize:()=>{
+        this.nativeWindowMinimized=true;
+        applyWindowMode();
+      },
+      restore:()=>{
+        this.nativeWindowMinimized=false;
+        applyWindowMode();
+      },
+      maximize:()=>{
+        this.nativeWindowMaximized=true;
+        this.nativeWindowMinimized=false;
+        applyWindowMode();
+      }
+    };
+    minimizeButton.addEventListener('click',()=>{
+      if(this.nativeWindowMinimized)nativeRestoreBattleWindow(windowHost);
+      else nativeMinimizeBattleWindow(windowHost);
+    });
+    maximizeButton.addEventListener('click',()=>{
+      if(this.nativeWindowMaximized){
+        this.nativeWindowMaximized=false;
+        this.nativeWindowMinimized=false;
+        applyWindowMode();
+      }else{
+        nativeMaximizeBattleWindow(windowHost);
+      }
+    });
+    closeButton.addEventListener('click',()=>this.onCommand(104));
     titlebar.append(titleIcon,titleText,titleControls);
     const menubar=document.createElement('nav');
     menubar.className='native-menu-bar';
@@ -2034,13 +2084,17 @@ export class BattleCanvas {
   }
 
   private syncNativeWindowSize():void{
-    let width=Math.max(
-      BASE_WINDOW_W,
-      Math.min(this.state.width*TILE+8,Math.max(0,screen.availWidth))
-    );
-    let height=Math.max(
-      BASE_WINDOW_H,Math.min(832,Math.max(0,screen.availHeight-80))
-    );
+    let width=this.nativeWindowMaximized
+      ?Math.max(
+        BASE_WINDOW_W,
+        Math.min(this.state.width*TILE+8,Math.max(0,screen.availWidth))
+      )
+      :BASE_WINDOW_W;
+    let height=this.nativeWindowMaximized
+      ?Math.max(
+        BASE_WINDOW_H,Math.min(832,Math.max(0,screen.availHeight-80))
+      )
+      :BASE_WINDOW_H;
     const include=(template:NativeDialogTemplate|undefined)=>{
       const windowSize=template?.nativeWindowPixels;
       if(!windowSize)return;

@@ -20,6 +20,12 @@ window procedure. `0x4759BC` drives live menu/toolbar enable state from battle
 UI mode and the runtime-mode flag; the browser mirrors its top-level,
 environment-settings, turn and intelligence enable branches.
 
+Window-system commands `0x47BD26`, `0x47BD9D`, and `0x47BC6B` are registered
+for minimize, restore, and maximize. In the browser host, maximize uses the
+same map/screen client-size calculation, restore returns to the native
+`640x440` client, minimize collapses to the title bar, and close dispatches
+command `104` through the native end-game confirmation path.
+
 The battlefield uses the full client width minus the native `8`-pixel side
 border and the client height below the native 56-pixel toolbar. The logical
 canvas grows when an original modal is wider or taller than the battle client,

@@ -57,6 +57,19 @@ test('battle shell uses the native toolbar without debug chrome',async({page})=>
   )).toHaveText(['\u8bfb\u53d6','\u4fdd\u5b58','\u7ed3\u675f\u6e38\u620f']);
   await page.locator('.native-window-titlebar').click();
   await expect(page.locator('.native-menu-root[data-open="true"]')).toHaveCount(0);
+  const windowControls=page.locator('.native-window-controls button');
+  await windowControls.nth(1).click();
+  expect(await page.evaluate(
+    ()=>(window as any).nativePort.renderer.nativeViewMetrics()
+  )).toMatchObject({width:640,height:440});
+  await windowControls.nth(1).click();
+  expect(await page.evaluate(
+    ()=>(window as any).nativePort.renderer.nativeViewMetrics()
+  )).toMatchObject({width:968,height:logicalSize.height});
+  await windowControls.nth(0).click();
+  await expect(page.locator('.battle-stage')).toBeHidden();
+  await windowControls.nth(0).click();
+  await expect(page.locator('.battle-stage')).toBeVisible();
   expect(await page.evaluate(()=>({
     map:(window as any).nativePort.renderer.hudMapName,
     turn:(window as any).nativePort.renderer.hudTurnName

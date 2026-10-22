@@ -15,6 +15,39 @@ export interface NativeBattleHudRefreshInput {
   };
 }
 
+export interface NativeBattleWindowHost {
+  minimize():void;
+  restore():void;
+  maximize():void;
+}
+
+/** Original 0x47BD26 minimize system-command branch. */
+export const nativeMinimizeBattleWindow=defineNativeFunction(
+  {
+    address:'0x0047BD26',name:'FUN_0047bd26',status:'partial',
+    evidence:'docs/native-main/pseudocode/0047bd26.c'
+  },
+  (host:NativeBattleWindowHost):void=>host.minimize()
+);
+
+/** Original 0x47BD9D restore system-command branch. */
+export const nativeRestoreBattleWindow=defineNativeFunction(
+  {
+    address:'0x0047BD9D',name:'FUN_0047bd9d',status:'partial',
+    evidence:'docs/native-main/pseudocode/0047bd9d.c'
+  },
+  (host:NativeBattleWindowHost):void=>host.restore()
+);
+
+/** Original 0x47BC6B maximize command. */
+export const nativeMaximizeBattleWindow=defineNativeFunction(
+  {
+    address:'0x0047BC6B',name:'FUN_0047bc6b',
+    evidence:'docs/native-main/pseudocode/0047bc6b.c'
+  },
+  (host:NativeBattleWindowHost):void=>host.maximize()
+);
+
 /**
  * Original 0x47257E redraw pump. It always invalidates and updates the target
  * first, then repeats the pair for map name, turn name and small map when the
