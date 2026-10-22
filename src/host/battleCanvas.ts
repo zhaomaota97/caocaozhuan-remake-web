@@ -113,7 +113,8 @@ import {
   type NativeItemRow as NativeItemOverviewRow
 } from '../native/functions/itemOverview';
 import {
-  NATIVE_STRATEGY_COLUMN_LABELS,nativeStrategyColumnWidth
+  NATIVE_STRATEGY_COLUMN_LABELS,nativeStrategyColumnWidth,
+  nativeStrategyCostAvailable
 } from '../native/functions/effectTable';
 import {
   NATIVE_TREASURE_COLUMNS,NATIVE_TREASURE_VISIBLE_ENTRIES,
@@ -3408,7 +3409,9 @@ export class BattleCanvas {
       );
       this.drawNativeFontText(
         String(row.cost),columnX[2]!+columnWidths[2]!-3,y,
-        {align:'right',color:row.supported?'#000000':'#a0a0a0'}
+        {align:'right',color:row.supported
+          &&nativeStrategyCostAvailable(index,row.cost,this.strategyMenuMp)
+          ?'#000000':'#a0a0a0'}
       );
     }
     const cancelLabel=controls.get(2)?.text;

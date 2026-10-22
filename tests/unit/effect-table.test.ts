@@ -3,7 +3,7 @@ import {
   NATIVE_STRATEGY_COLUMN_LABELS,
   nativeEffectDefinition,nativeEffectRecord,nativeLearnedEffects,
   nativeInstallStrategyListColumns,nativeLearnedStrategies,
-  nativeStrategyColumnWidth,
+  nativeStrategyColumnWidth,nativeStrategyCostAvailable,
   nativeStrategyEffectLabel,nativeStrategyEffectType
 } from '../../src/native/functions/effectTable';
 
@@ -45,6 +45,13 @@ describe('native effect table',()=>{
     expect(()=>nativeInstallStrategyListColumns(record,[0,3,2],{
       setColumn:()=>{},fitColumnWidths:()=>{},selectFirstRow:()=>{}
     })).toThrow('Unsupported native strategy column type 3');
+  });
+
+  it('preserves 0x4659F9 slot and MP affordability boundaries',()=>{
+    expect(nativeStrategyCostAvailable(-1,0,30)).toBe(false);
+    expect(nativeStrategyCostAvailable(0,30,30)).toBe(true);
+    expect(nativeStrategyCostAvailable(1,31,30)).toBe(false);
+    expect(nativeStrategyCostAvailable(2,48,50)).toBe(true);
   });
 
   it('retains every runtime effect geometry, relation and cost field',()=>{

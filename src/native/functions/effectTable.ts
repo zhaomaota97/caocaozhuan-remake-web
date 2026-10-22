@@ -105,6 +105,23 @@ export const nativeInstallStrategyListColumns=defineNativeFunction(
   }
 );
 
+/**
+ * Original 0x4659F9 strategy-slot affordability predicate. The negative-slot
+ * branch returns false; otherwise the native strategy cost is compared with
+ * the current actor MP value.
+ */
+export const nativeStrategyCostAvailable=defineNativeFunction(
+  {
+    address:'0x004659F9',
+    name:'FUN_004659f9',
+    evidence:'docs/native-main/pseudocode/004659f9.c'
+  },
+  (slot:number,cost:number,currentMp:number):boolean=>{
+    if(slot<0)return false;
+    return (cost&0xffffffff)<=(currentMp&0xffffffff);
+  }
+);
+
 /** Original 0x43E320 strategy-definition effect byte. */
 export const nativeStrategyEffectType=nativeBattleByte0f;
 

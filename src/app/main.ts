@@ -35,7 +35,7 @@ import {
 import {nativeSaveListDescription} from '../native/save/list';
 import {nativePositionMenuPopup} from '../native/functions/menuDialog';
 import {
-  nativeStrategyEffectLabel,nativeStrategyEffectType
+  nativeStrategyCostAvailable,nativeStrategyEffectLabel,nativeStrategyEffectType
 } from '../native/functions/effectTable';
 import {loadS00State,type S00UnitView} from '../native/state/s00';
 import {loadNativeScenarioState} from '../native/state/scenario';
@@ -1007,7 +1007,10 @@ const refreshStrategyMenu=()=>{
     const button=document.createElement('button');
     button.type='button';
     button.dataset.effectId=String(strategy.effectId);
-    button.disabled=!rows[index].supported;
+    button.disabled=!rows[index].supported
+      ||!nativeStrategyCostAvailable(
+        index,rows[index].cost,session!.selected?.mp??0
+      );
     button.textContent=`${strategy.name}  ${strategy.cost}`;
     return button;
   }));
