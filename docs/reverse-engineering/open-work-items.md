@@ -25,6 +25,10 @@ The legacy `0x42F190/42F699` message formatter and dispatch chain is ported;
 GDI text rendering, message-box presentation and OS message delivery remain
 host adapters.
 
+The `0x443AED/443C1D` animation-layer wrappers are ported over the shared
+indexed-surface sink. Browser allocation supplies the native buffers; layer
+order, clipping, dimensions, draw parameters and record writes stay native.
+
 These are scope boundaries, not claims that the corresponding systems are absent.
 
 `0x41A518` is now ported at function level for column setup and all ten D/S

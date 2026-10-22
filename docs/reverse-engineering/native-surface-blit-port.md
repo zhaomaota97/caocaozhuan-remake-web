@@ -81,3 +81,22 @@ view and `0x38` for the alternate view. It calls `0x47D281` to add the surface
 origin and clamp the clip, sets ink, performs `0x47E09B`, then restores ink to
 zero. `0x47D281` clamps each inclusive edge against the current native surface
 dimensions.
+
+## Animation layer wrappers
+
+`0x443AED` now updates draw parameters `(4,0x12,0)`, submits the optional
+`0x270x0x80` background at view `(+0x78,+0x80-0x10)`, and then submits the
+record layer. Record byte `+0x0C == 0xFF` suppresses the second blit.
+Dimensions other than `0x60` subtract the native 16-pixel margin from both
+record `+0x20` and the view top. The allocation choice remains exactly
+`0x24000` for the background, `0x1C000` for record type `1`, and `0x20000`
+otherwise.
+
+`0x443C1D` clamps the screen x-coordinate to view `+0x78/+0x7C`, writes the
+source width to record `+0x24`, allocates the type-specific scratch buffer,
+copies `0x4000` bytes through `0x47FCFD`, sets draw parameters, and then
+submits the original source through `0x47E09B`.
+
+Both wrappers leave allocation and the final indexed surface in the host, but
+the host cannot alter layer order, clipping, dimensions, draw parameters or
+record writes.

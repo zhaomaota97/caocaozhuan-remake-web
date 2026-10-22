@@ -2,6 +2,7 @@ import {describe,expect,it} from 'vitest';
 import {
   nativeAndBlitRows,nativeBlitSurface,nativeCopyBlitRows,
   nativeBlitBattleLayer,nativeSetSurfaceClip,
+  nativeComposeBattleLayers,nativeSubmitAnimationLayer,
   nativeCopyStridedRows,
   nativeBlitMaskedSurface,nativeExpandMaskRows,nativeExpandMaskSurface,
   nativeExpandMaskTransparentRows,
@@ -21,6 +22,91 @@ describe('native indexed surface blit',()=>{
     )]).toEqual([
       0x11,0x12,0x13,0x15,0x16,0x17
     ]);
+  });
+
+  it('preserves 0x443AED background and record layer order',()=>{
+    const state={
+      currentSurface:0,
+      deferred:false,
+      surfaceWidth:[320],surfaceHeight:[256],
+      dirty:{x:[0],y:[0],width:[0],height:[0]},
+      originX:[0],originY:[0],
+      clipRects:[{x:0,y:0,right:319,bottom:255}],
+      drawModes:[7],drawMasks:[0],drawValues:[0],
+      drawParametersA:[0],drawParametersB:[0],strides:[320]
+    };
+    const view={bytes:new Uint8Array(0x84)};
+    const viewData=new DataView(view.bytes.buffer);
+    viewData.setInt32(0x78,10,true);
+    viewData.setInt32(0x7c,100,true);
+    viewData.setInt32(0x80,20,true);
+    const record={bytes:new Uint8Array(0x28)};
+    const recordData=new DataView(record.bytes.buffer);
+    record.bytes[0x0c]=0;
+    recordData.setInt32(0x20,20,true);
+    recordData.setInt32(0x24,4,true);
+    const surface=new Uint8Array(320*256);
+    const allocations:number[]=[];
+    const flushes:string[]=[];
+    nativeComposeBattleLayers(state,view,record,1,{
+      allocate:size=>{
+        allocations.push(size);
+        return new Uint8Array(size);
+      },
+      surfaceBytes:()=>surface,
+      surfaceOffset:(_index,x,y)=>x+y*320,
+      flush:(_index,x,y,width,height)=>{
+        flushes.push(`${x}:${y}:${width}:${height}`);
+      }
+    });
+    expect(allocations).toEqual([0x24000,0x20000]);
+    expect(flushes).toEqual(['10:4:310:128','4:4:4:4']);
+    expect([
+      state.drawValues[0],state.drawParametersA[0],state.drawParametersB[0]
+    ]).toEqual([4,0x12,0]);
+  });
+
+  it('preserves 0x443C1D clamping, record width and scratch copy',()=>{
+    const state={
+      currentSurface:0,
+      deferred:false,
+      surfaceWidth:[20],surfaceHeight:[20],
+      dirty:{x:[0],y:[0],width:[0],height:[0]},
+      originX:[0],originY:[0],
+      clipRects:[{x:0,y:0,right:19,bottom:19}],
+      drawModes:[7],drawMasks:[0],drawValues:[0],
+      drawParametersA:[0],drawParametersB:[0],strides:[20]
+    };
+    const view={bytes:new Uint8Array(0x84)};
+    const viewData=new DataView(view.bytes.buffer);
+    viewData.setInt32(0x78,5,true);
+    viewData.setInt32(0x7c,20,true);
+    const record={bytes:new Uint8Array(0x28)};
+    record.bytes[0x0c]=1;
+    const surface=new Uint8Array(400);
+    const allocations:number[]=[];
+    const flushes:string[]=[];
+    const host={
+      allocate:(size:number)=>{
+        allocations.push(size);
+        return new Uint8Array(size);
+      },
+      surfaceBytes:()=>surface,
+      surfaceOffset:(_index:number,x:number,y:number)=>x+y*20,
+      flush:(_index:number,x:number,y:number,width:number,height:number)=>{
+        flushes.push(`${x}:${y}:${width}:${height}`);
+      }
+    };
+    const source=new Uint8Array(0x4000).fill(1);
+    nativeSubmitAnimationLayer(
+      state,view,0,1,10,10,source,record,host
+    );
+    expect(new DataView(record.bytes.buffer).getUint32(0x24,true)).toBe(10);
+    nativeSubmitAnimationLayer(
+      state,view,15,1,10,10,source,record,host
+    );
+    expect(allocations).toEqual([0x1c000,0x1c000]);
+    expect(flushes).toEqual(['5:1:10:10','9:1:10:10']);
   });
 
   it('preserves the 0x47F649..0x47F740 row operations',()=>{

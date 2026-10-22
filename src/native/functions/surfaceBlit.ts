@@ -5,6 +5,10 @@ import {
 import {
   nativeIntersectWindowRectangle,type NativeRect
 } from './windowSurfaceState';
+import {nativeCopyBytes} from './frameResource';
+import {
+  nativeSetSurfaceDrawParameters,type NativeSurfaceDrawState
+} from './windowDrawingState';
 
 interface NativeBlendBuffers {
   source:Uint8Array;
@@ -245,6 +249,103 @@ export const nativeBlitSurface=defineNativeFunction(
       index,target.x,target.y,
       target.right-target.x+1,target.bottom-target.y+1
     );
+  }
+);
+
+export interface NativeLayeredRectRecord {
+  bytes:Uint8Array;
+}
+
+export interface NativeLayeredRectHost extends NativeSurfaceBlitHost {
+  allocate(size:number):Uint8Array;
+}
+
+type NativeLayeredSurfaceState=NativeSurfaceBlitState&NativeSurfaceDrawState;
+
+function layeredI32(record:NativeLayeredRectRecord,offset:number):number{
+  if(offset+4>record.bytes.length){
+    throw new RangeError('Native layered rectangle record is truncated');
+  }
+  return new DataView(
+    record.bytes.buffer,record.bytes.byteOffset,record.bytes.byteLength
+  ).getInt32(offset,true);
+}
+
+function writeLayeredU32(
+  record:NativeLayeredRectRecord,offset:number,value:number
+):void{
+  if(offset+4>record.bytes.length){
+    throw new RangeError('Native layered rectangle record is truncated');
+  }
+  new DataView(
+    record.bytes.buffer,record.bytes.byteOffset,record.bytes.byteLength
+  ).setUint32(offset,value>>>0,true);
+}
+
+/**
+ * Original 0x443AED battle-layer composition. View `+0x78/+0x7C/+0x80`
+ * provide left/right/top; record `+0x0C/+0x20/+0x24` provide type/x/size.
+ */
+export const nativeComposeBattleLayers=defineNativeFunction(
+  {
+    address:'0x00443AED',name:'FUN_00443aed',
+    evidence:'docs/native-main/pseudocode/00443aed.c'
+  },
+  (
+    state:NativeLayeredSurfaceState,view:NativeLayeredRectRecord,
+    record:NativeLayeredRectRecord|undefined,topLayer:number,
+    host:NativeLayeredRectHost
+  ):void=>{
+    nativeSetSurfaceDrawParameters(state,4,0x12,0);
+    const left=layeredI32(view,0x78);
+    const top=layeredI32(view,0x80);
+    if(topLayer!==0){
+      nativeBlitSurface(
+        state,left,top-0x10,0x270,0x80,
+        host.allocate(0x24000),host
+      );
+    }
+    if(!record)return;
+    const type=record.bytes[0x0c];
+    if(type===undefined)throw new RangeError('Native layered record is truncated');
+    if(type===0xff)return;
+    const size=layeredI32(record,0x24);
+    const recordX=layeredI32(record,0x20);
+    const adjustment=size===0x60?0:0x10;
+    nativeBlitSurface(
+      state,recordX-adjustment,top-adjustment,size,size,
+      host.allocate(type===1?0x1c000:0x20000),host
+    );
+  }
+);
+
+/**
+ * Original 0x443C1D clipped animation-layer submission. The horizontal span
+ * is clamped to view `+0x78/+0x7C`; record `+0x24` receives the source width.
+ */
+export const nativeSubmitAnimationLayer=defineNativeFunction(
+  {
+    address:'0x00443C1D',name:'FUN_00443c1d',
+    evidence:'docs/native-main/pseudocode/00443c1d.c'
+  },
+  (
+    state:NativeLayeredSurfaceState,view:NativeLayeredRectRecord,
+    screenX:number,screenY:number,width:number,height:number,
+    source:Uint8Array,record:NativeLayeredRectRecord,
+    host:NativeLayeredRectHost
+  ):void=>{
+    let x=screenX;
+    const left=layeredI32(view,0x78);
+    const right=layeredI32(view,0x7c);
+    if(x<left)x=left;
+    if(right<=x+width)x=right-width-1;
+    writeLayeredU32(record,0x24,width);
+    const type=record.bytes[0x0c];
+    if(type===undefined)throw new RangeError('Native layered record is truncated');
+    const scratch=host.allocate(type===1?0x1c000:0x20000);
+    nativeCopyBytes(source,scratch,0x4000);
+    nativeSetSurfaceDrawParameters(state,4,0x12,0);
+    nativeBlitSurface(state,x,screenY,width,height,source,host);
   }
 );
 
