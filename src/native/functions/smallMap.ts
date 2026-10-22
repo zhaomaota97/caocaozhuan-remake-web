@@ -161,3 +161,122 @@ export const nativeRenderSmallMap=defineNativeFunction(
     host.activateMainWindow();
   }
 );
+
+export interface NativeWorkArea {
+  left:number;
+  top:number;
+  right:number;
+  bottom:number;
+}
+
+export interface NativeWorkAreaClientSizeHost {
+  workArea():NativeWorkArea|undefined;
+  systemMetric(index:number):number;
+}
+
+/**
+ * Original 0x47EC2B work-area client extent. The menu and caption heights are
+ * removed from the vertical extent after reading SPI_GETWORKAREA.
+ */
+export const nativeWorkAreaClientSize=defineNativeFunction(
+  {
+    address:'0x0047EC2B',name:'FUN_0047ec2b',status:'partial',
+    evidence:'docs/native-main/pseudocode/0047ec2b.c'
+  },
+  (host:NativeWorkAreaClientSizeHost):{width:number;height:number}=>{
+    const area=host.workArea();
+    if(area===undefined){
+      return{
+        width:host.systemMetric(0),
+        height:host.systemMetric(1)
+          -(host.systemMetric(0x0f)+host.systemMetric(4))
+      };
+    }
+    return{
+      width:area.right-area.left,
+      height:area.bottom-area.top
+        -(host.systemMetric(0x0f)+host.systemMetric(4))
+    };
+  }
+);
+
+export interface NativeSmallMapWindowState {
+  x:number;
+  y:number;
+}
+
+export interface NativeSmallMapWindowHost
+  extends NativeWorkAreaClientSizeHost {
+  clientToScreen(point:NativeBattleCellPoint):NativeBattleCellPoint;
+  smallMapStyle():number;
+  adjustWindowRect(
+    rect:NativeWorkArea,style:number,menu:boolean
+  ):NativeWorkArea;
+  moveWindow(
+    x:number,y:number,width:number,height:number
+  ):void;
+  smallMapClientHeight():number;
+  textMetricsHeight():number;
+  loadSmallMap(mapIndex:number):void;
+}
+
+export interface NativeBattleCellPoint {
+  x:number;
+  y:number;
+}
+
+/**
+ * Original 0x44A971 small-map window initialization and resource load.
+ *
+ * Window placement begins at the main client's right edge. The map image size
+ * is `(pixelWidth - 1) * 6 / 0x30` in both axes before AdjustWindowRect. If
+ * the resulting client is shorter than `mapPixelHeight / 8`, the native text
+ * metric height is added and the window is moved again.
+ */
+export const nativeInitializeSmallMapWindow=defineNativeFunction(
+  {
+    address:'0x0044A971',name:'FUN_0044a971',status:'partial',
+    evidence:'docs/native-main/pseudocode/0044a971.c'
+  },
+  (
+    view:{bytes:Uint8Array},
+    mapIndex:number,
+    state:NativeSmallMapWindowState,
+    host:NativeSmallMapWindowHost
+  ):NativeWorkArea=>{
+    const work=nativeWorkAreaClientSize(host);
+    const point=host.clientToScreen({
+      x:readU32(view.bytes,0x14),y:0
+    });
+    let rect:NativeWorkArea={
+      left:0,top:0,
+      right:Math.trunc(
+        ((readU32(view.bytes,0x34)-1)*6)/0x30
+      ),
+      bottom:Math.trunc(
+        ((readU32(view.bytes,0x38)-1)*6)/0x30
+      )
+    };
+    rect=host.adjustWindowRect(rect,host.smallMapStyle(),false);
+    const width=rect.right-rect.left+1;
+    let height=rect.bottom-rect.top+1;
+    if(work.width<point.x+width+1){
+      point.x=(rect.left-rect.right)-1+work.width;
+    }
+    state.x=0;
+    state.y=0;
+    host.moveWindow(point.x,point.y,width,height);
+    if(
+      host.smallMapClientHeight()+1
+      <Math.trunc(readU32(view.bytes,0x38)/8)
+    ){
+      height+=host.textMetricsHeight();
+      host.moveWindow(point.x,point.y,width,height);
+    }
+    host.loadSmallMap(mapIndex);
+    return{
+      left:point.x,top:point.y,
+      right:point.x+width,bottom:point.y+height
+    };
+  }
+);

@@ -1,11 +1,68 @@
 import {describe,expect,it} from 'vitest';
 import {
+  nativeInitializeSmallMapWindow,
   nativePaintSmallMapUnits,nativeUpdateSmallMapViewport,
-  nativeRenderSmallMap,
+  nativeRenderSmallMap,nativeWorkAreaClientSize,
   type NativeSmallMapViewportState
 } from '../../src/native/functions/smallMap';
 
 describe('native battle small map',()=>{
+  it('derives work-area client size with native menu and caption removal',()=>{
+    const host={
+      workArea:()=>({left:10,top:20,right:1546,bottom:920}),
+      systemMetric:(index:number)=>index===0x0f?20:index===4?30:0
+    };
+    expect(nativeWorkAreaClientSize(host)).toEqual({
+      width:1536,height:850
+    });
+    expect(nativeWorkAreaClientSize({
+      workArea:()=>undefined,
+      systemMetric:index=>index===0?1536:index===1?960:
+        index===0x0f?20:index===4?30:0
+    })).toEqual({width:1536,height:910});
+  });
+
+  it('initializes the docked small-map window and its resource',()=>{
+    const bytes=new Uint8Array(0x3c);
+    const data=new DataView(bytes.buffer);
+    data.setUint32(0x14,960,true);
+    data.setUint32(0x34,960,true);
+    data.setUint32(0x38,1920,true);
+    const state={x:7,y:8};
+    const calls:string[]=[];
+    const host={
+      workArea:()=>({left:0,top:0,right:1000,bottom:900}),
+      systemMetric:(index:number)=>index===0x0f?20:index===4?30:0,
+      clientToScreen:(point:{x:number;y:number})=>{
+        calls.push(`screen:${point.x}:${point.y}`);
+        return {x:point.x+100,y:point.y+40};
+      },
+      smallMapStyle:()=>0x80000000,
+      adjustWindowRect:(rect:{left:number;top:number;right:number;bottom:number})=>{
+        calls.push(`adjust:${rect.right}:${rect.bottom}`);
+        return {
+          left:rect.left-3,top:rect.top-3,
+          right:rect.right+3,bottom:rect.bottom+3
+        };
+      },
+      moveWindow:(x:number,y:number,width:number,height:number)=>
+        calls.push(`move:${x}:${y}:${width}:${height}`),
+      smallMapClientHeight:()=>120,
+      textMetricsHeight:()=>18,
+      loadSmallMap:(index:number)=>calls.push(`load:${index}`)
+    };
+    expect(nativeInitializeSmallMapWindow(
+      {bytes},7,state,host
+    )).toEqual({left:874,top:40,right:1000,bottom:304});
+    expect(state).toEqual({x:0,y:0});
+    expect(calls).toEqual([
+      'screen:960:0','adjust:119:239',
+      'move:874:40:126:246',
+      'move:874:40:126:264',
+      'load:7'
+    ]);
+  });
+
   it('preserves the complete 0x44A88A render transaction order',()=>{
     const bytes=new Uint8Array(0x3c);
     const data=new DataView(bytes.buffer);

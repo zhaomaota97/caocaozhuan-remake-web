@@ -25,6 +25,13 @@ The browser now derives affiliation from the native unit side and
 rectangle is inclusive; a previous rectangle is erased before the current one
 is committed when the previous visible flag is set.
 
+`0x44A971` initializes the separate small-map window. It derives the client
+extent from `SPI_GETWORKAREA` after subtracting menu and caption metrics,
+docks the popup at the main client's right edge, computes its resource size as
+`(mapPixel - 1) * 6 / 0x30`, clamps it against the work area, adds the native
+text-metric height when needed, and loads the `SMLMAP.E5` entry selected by the
+map index.
+
 The parent `0x44A88A` is now ported as the common transaction around the
 extracted `Smlmap.e5` bitmap. It selects drawing surface 3, sets render mode 7
 and ink `0x12`, opens the nested layer, draws the scaled map, calls the unit

@@ -28,6 +28,13 @@ max-track and min-track fields in both view modes. Platform metrics and
 captured S_00 fallback until its view-metric fields are populated from the
 same native source; that adapter remains explicitly partial.
 
+`0x47B4F7` now ports the companion reset transaction: restore from
+iconic/zoomed state, clear camera fields `+0x04/+0x08`, clamp and write source
+and active view fields, update `WS_MAXIMIZEBOX`, recompute the main-window and
+toolbar rectangles, restore the title, and update the window. `0x47B739`
+retains the distinct source-size write pair used by callers. HWND creation and
+platform window operations remain host adapters.
+
 The outer shell now renders the native title and `APPMENU` menu
 `文件 / 功能 / 情报`; menu entries dispatch the same command IDs as the native
 window procedure. `0x4759BC` drives live menu/toolbar enable state from battle

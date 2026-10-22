@@ -9,8 +9,10 @@ import {
   nativeBattleWindowMinMaxInfo,nativeSetBattleWindowSourceSize,
   nativeCreateBattleHud,nativeFormatBattleTurnLabel,
   nativeMaximizedBattleWindowSize,
+  nativeResetBattleWindow,
   nativeRefreshBattleHud,nativeRenderBattleMapName,
   nativeRenderBattleTurnName,type NativeBattleHeaderPaintHost,
+  type NativeResetBattleWindowHost,
   type NativeBattleWindowMetricsHost,type NativeBattleWindowView,
   type NativeMinMaxInfoState
 } from '../../src/native/functions/battleHud';
@@ -77,6 +79,49 @@ describe('native battle HUD',()=>{
     const data=new DataView(view.bytes.buffer,view.bytes.byteOffset);
     expect([data.getUint32(0x2c,true),data.getUint32(0x30,true)])
       .toEqual([1344,960]);
+  });
+
+  it('preserves the 0x47B4F7 window reset transaction',()=>{
+    const bytes=new Uint8Array(0x40);
+    const data=new DataView(bytes.buffer);
+    data.setUint32(0x24,800,true);
+    data.setUint32(0x28,600,true);
+    data.setUint32(0x2c,1536,true);
+    data.setUint32(0x30,912,true);
+    const calls:string[]=[];
+    const host:NativeResetBattleWindowHost={
+      screenWidth:1536,screenHeight:960,
+      isIconic:()=>true,isZoomed:()=>true,
+      showWindow:command=>calls.push(`show:${command}`),
+      restoreWindow:()=>calls.push('restore'),
+      windowStyle:()=>0x100000,
+      setWindowStyle:style=>calls.push(`style:${style.toString(16)}`),
+      adjustWindowRect:rect=>{
+        calls.push(`adjust:${rect.right}:${rect.bottom}`);
+        return {
+          left:rect.left-7,top:rect.top-7,
+          right:rect.right+7,bottom:rect.bottom+7
+        };
+      },
+      resizeMainWindow:(width,height)=>calls.push(`main:${width}:${height}`),
+      resizeRenderer:(width,height)=>calls.push(`renderer:${width}:${height}`),
+      resizeToolbar:(width,height)=>calls.push(`toolbar:${width}:${height}`),
+      setWindowTitle:title=>calls.push(`title:${title}`),
+      updateWindow:()=>calls.push('update')
+    };
+    nativeResetBattleWindow({bytes},host);
+    expect(calls).toEqual([
+      'show:9','restore','style:20000',
+      'adjust:799:559','main:814:574',
+      'renderer:1536:920','toolbar:814:574',
+      'title:\u4e09\u56fd\u5fd7\u66f9\u64cd\u4f20','update'
+    ]);
+    expect([
+      data.getUint32(0x00,true),data.getUint32(0x04,true),
+      data.getUint32(0x08,true),data.getUint32(0x14,true),
+      data.getUint32(0x18,true),data.getUint32(0x34,true),
+      data.getUint32(0x38,true)
+    ]).toEqual([0,0,0,1536,920,1536,960]);
   });
 
   it('preserves the 0x47257E redraw order',()=>{

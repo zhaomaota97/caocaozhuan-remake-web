@@ -1,11 +1,17 @@
 import {defineNativeFunction} from '../registry';
 import battleHeaderPatterns from '../../../data/mappings/native-battle-header-patterns.json';
 import {nativeReadFirstDwordAlt} from './miscNativeFunctions';
+import {nativeClearRecordDword00} from './recordLeaves';
 import {
   nativeDialogDword14,nativeDialogDword18,
+  nativeDialogDword24,nativeDialogDword28,
   nativeDialogDword2c,nativeDialogDword30,nativeDialogDword34,
   nativeDialogDword38,nativeDialogDword40,
-  nativeDialogSetDword2c,nativeDialogSetDword30
+  nativeDialogSetDword04b,
+  nativeDialogSetDword08b,nativeDialogSetDword14,
+  nativeDialogSetDword18,
+  nativeDialogSetDword2c,nativeDialogSetDword30,
+  nativeDialogSetDword34,nativeDialogSetDword38
 } from './recordFields';
 
 export type NativeBattleHudWindow=
@@ -225,6 +231,74 @@ export const nativeSetBattleWindowSourceSize=defineNativeFunction(
   (view:NativeBattleWindowView,width:number,height:number):void=>{
     nativeDialogSetDword2c(view,width);
     nativeDialogSetDword30(view,height);
+  }
+);
+
+export interface NativeResetBattleWindowHost {
+  screenWidth:number;
+  screenHeight:number;
+  isIconic():boolean;
+  isZoomed():boolean;
+  showWindow(command:number):void;
+  restoreWindow():void;
+  windowStyle():number;
+  setWindowStyle(style:number):void;
+  adjustWindowRect(
+    rect:NativeBattleWindowRect,style:number,menu:boolean
+  ):NativeBattleWindowRect;
+  resizeMainWindow(width:number,height:number):void;
+  resizeRenderer(width:number,height:number):void;
+  resizeToolbar(width:number,height:number):void;
+  setWindowTitle(title:string):void;
+  updateWindow():void;
+}
+
+/**
+ * Original 0x47B4F7 restore/reinitialize window transaction.
+ *
+ * The function restores iconic/zoomed state, clears the camera, clamps and
+ * writes source/render dimensions, updates the overlapped-window style,
+ * recomputes main and toolbar sizes, restores the native title and updates the
+ * window. HWND operations remain typed host sinks.
+ */
+export const nativeResetBattleWindow=defineNativeFunction(
+  {
+    address:'0x0047B4F7',name:'FUN_0047b4f7',status:'partial',
+    evidence:'docs/native-main/pseudocode/0047b4f7.c'
+  },
+  (view:NativeBattleWindowView,host:NativeResetBattleWindowHost):void=>{
+    if(host.isIconic())host.showWindow(9);
+    if(host.isZoomed())host.restoreWindow();
+    nativeDialogSetDword04b(view,0);
+    nativeDialogSetDword08b(view,0);
+    const sourceWidth=nativeDialogDword2c(view);
+    nativeDialogSetDword14(
+      view,sourceWidth<host.screenWidth?sourceWidth:host.screenWidth
+    );
+    const sourceHeight=nativeDialogDword30(view);
+    nativeDialogSetDword18(
+      view,sourceHeight<host.screenHeight?sourceHeight:host.screenHeight
+    );
+    nativeDialogSetDword34(view,host.screenWidth);
+    nativeDialogSetDword38(view,host.screenHeight);
+    nativeDialogSetDword14(view,host.screenWidth);
+    nativeDialogSetDword18(view,host.screenHeight-0x28);
+    nativeClearRecordDword00(view);
+    host.setWindowStyle((host.windowStyle()&0xffcaffff)|0x20000);
+    const adjusted=host.adjustWindowRect({
+      left:0,top:0,
+      right:nativeDialogDword24(view)-1,
+      bottom:nativeDialogDword28(view)-0x29
+    },0x23f0000,false);
+    const width=adjusted.right-adjusted.left+1;
+    const height=adjusted.bottom-adjusted.top+1;
+    host.resizeMainWindow(width,height);
+    host.resizeRenderer(
+      nativeDialogDword14(view),nativeDialogDword18(view)
+    );
+    host.resizeToolbar(width,height);
+    host.setWindowTitle('\u4e09\u56fd\u5fd7\u66f9\u64cd\u4f20');
+    host.updateWindow();
   }
 );
 

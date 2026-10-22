@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1148,
+  "portedCount": 1151,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -3648,6 +3648,11 @@
       "name": "FUN_0044a88a"
     },
     {
+      "address": "0x0044a971",
+      "file": "src/native/functions/smallMap.ts",
+      "name": "FUN_0044a971"
+    },
+    {
       "address": "0x0044c658",
       "file": "src/native/functions/battleTurn.ts",
       "name": "FUN_0044c658"
@@ -5313,6 +5318,11 @@
       "name": "FUN_0047b400"
     },
     {
+      "address": "0x0047b4f7",
+      "file": "src/native/functions/battleHud.ts",
+      "name": "FUN_0047b4f7"
+    },
+    {
       "address": "0x0047b739",
       "file": "src/native/functions/battleHud.ts",
       "name": "FUN_0047b739"
@@ -5571,6 +5581,11 @@
       "address": "0x0047eb97",
       "file": "src/native/functions/clock.ts",
       "name": "FUN_0047eb97"
+    },
+    {
+      "address": "0x0047ec2b",
+      "file": "src/native/functions/smallMap.ts",
+      "name": "FUN_0047ec2b"
     },
     {
       "address": "0x0047ee0d",
