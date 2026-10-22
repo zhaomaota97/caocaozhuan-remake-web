@@ -3,6 +3,7 @@ import {
   nativeActivateRosterRow,nativeDispatchRosterDialogMessage,
   nativeInitializeRosterDialog,nativeRebuildRosterList,
   nativeRefreshRosterRows,nativeSelectRosterGroup,
+  nativeUpdateVisibleRosterUnit,
   type NativeRosterActorRecord,type NativeRosterListState
 } from '../../src/native/functions/rosterController';
 
@@ -108,5 +109,71 @@ describe('native roster controller',()=>{
       activateMainWindow:()=>calls.push('activate')
     });
     expect(calls).toEqual(['open:13','select:13','activate']);
+  });
+
+  it('preserves 0x479A01 visible-row removal branches',()=>{
+    const calls:string[]=[];
+    const rows=[5,6,7];
+    const roster={visible:true,count:2};
+    nativeUpdateVisibleRosterUnit(roster,7,{
+      runtimeModeThree:()=>true,
+      battleSlot:()=>3,
+      sideForSlot:()=>3,
+      actorFlagForSlot:slot=>{calls.push(`flag:${slot}`);return true;},
+      rebuildList:flag=>{
+        calls.push(`rebuild:${flag}`);
+        rows[1]=8;
+      },
+      findVisibleRow:()=>-1,
+      rowAt:index=>rows[index]??0xffffffff,
+      removeUnit:unit=>calls.push(`remove:${unit}`),
+      abortInvalidList:()=>calls.push('abort')
+    });
+    expect(roster.count).toBe(1);
+    expect(calls).toEqual(['flag:3','rebuild:true','remove:8']);
+
+    calls.length=0;
+    const second={visible:true,count:2};
+    nativeUpdateVisibleRosterUnit(second,7,{
+      runtimeModeThree:()=>true,
+      battleSlot:()=>4,
+      sideForSlot:()=>3,
+      actorFlagForSlot:()=>false,
+      rebuildList:flag=>calls.push(`rebuild:${flag}`),
+      findVisibleRow:()=>1,
+      rowAt:index=>index===1?7:0xffffffff,
+      removeUnit:unit=>calls.push(`remove:${unit}`),
+      abortInvalidList:()=>calls.push('abort')
+    });
+    expect(second.count).toBe(1);
+    expect(calls).toEqual(['rebuild:false','remove:7']);
+
+    calls.length=0;
+    const invalid={visible:true,count:0};
+    let rebuilt=false;
+    nativeUpdateVisibleRosterUnit(invalid,7,{
+      runtimeModeThree:()=>true,
+      battleSlot:()=>2,
+      sideForSlot:()=>3,
+      actorFlagForSlot:()=>true,
+      rebuildList:()=>{calls.push('rebuild');rebuilt=true;},
+      findVisibleRow:()=>-1,
+      rowAt:()=>rebuilt?0x200:7,
+      removeUnit:()=>calls.push('remove'),
+      abortInvalidList:()=>calls.push('abort')
+    });
+    expect(invalid.count).toBe(-1);
+    expect(calls).toEqual(['rebuild','abort']);
+
+    calls.length=0;
+    expect(nativeUpdateVisibleRosterUnit(
+      {visible:false,count:0},7,{
+        runtimeModeThree:()=>{throw new Error('must not query');},
+        battleSlot:()=>0,sideForSlot:()=>0,actorFlagForSlot:()=>false,
+        rebuildList:()=>{},findVisibleRow:()=>0,rowAt:()=>0,
+        removeUnit:()=>{},abortInvalidList:()=>{}
+      }
+    )).toBeUndefined();
+    expect(calls).toEqual([]);
   });
 });

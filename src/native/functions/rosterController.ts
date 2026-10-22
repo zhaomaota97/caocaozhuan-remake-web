@@ -227,3 +227,61 @@ export const nativeActivateRosterRow=defineNativeFunction(
     host.activateMainWindow();
   }
 );
+
+export interface NativeRosterRemovalState {
+  visible:boolean;
+  count:number;
+}
+
+export interface NativeRosterRemovalHost {
+  runtimeModeThree():boolean;
+  battleSlot(unitId:number):number;
+  sideForSlot(slot:number):number;
+  actorFlagForSlot(slot:number):boolean;
+  rebuildList(flag:boolean):void;
+  findVisibleRow(unitId:number):number;
+  rowAt(index:number):number;
+  removeUnit(unitId:number):void;
+  abortInvalidList():void;
+}
+
+/**
+ * Original 0x479A01 visibility/runtime branch for removing a unit from the
+ * live roster. The count is decremented before the post-removal row lookup;
+ * an out-of-range row enters the native invalid-list branch.
+ */
+export const nativeUpdateVisibleRosterUnit=defineNativeFunction(
+  {
+    address:'0x00479A01',name:'FUN_00479a01',status:'partial',
+    evidence:'docs/native-main/pseudocode/00479a01.c'
+  },
+  (
+    state:NativeRosterRemovalState,unitId:number,
+    host:NativeRosterRemovalHost
+  ):void=>{
+    if(!state.visible||state.count>=0x200)return;
+    if(host.runtimeModeThree()){
+      const slot=host.battleSlot(unitId)&0xff;
+      if(slot>0x72)return;
+      if(host.sideForSlot(slot)===3){
+        if(host.rowAt(state.count)===unitId){
+          if(state.count!==0)state.count=(state.count-1)|0;
+          host.rebuildList(host.actorFlagForSlot(slot));
+          unitId=host.rowAt(state.count);
+          if(unitId>0x1ff){
+            state.count=-1;
+            host.abortInvalidList();
+            return;
+          }
+        }else{
+          const row=host.findVisibleRow(unitId);
+          if(row<state.count){
+            host.rebuildList(host.actorFlagForSlot(slot));
+            state.count=(state.count-1)|0;
+          }
+        }
+      }
+    }
+    if(host.rowAt(state.count)===unitId)host.removeUnit(unitId);
+  }
+);

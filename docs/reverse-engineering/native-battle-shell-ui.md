@@ -211,6 +211,14 @@ information dialog through the same native unit-id lookup. Header sorting uses
 the original `0x479F91` second-minus-first comparator for the native unit id,
 class order, level, experience, HP/MP and five combat attributes.
 
+Live unit removal follows `0x479A01`. The port first checks visible/count
+limits, then applies the runtime slot `>0x72` and side-`3` filters. A matching
+current row decrements the count before looking up the post-removal row; an
+out-of-range result sets count `-1` and enters the invalid-list branch. Other
+listed units rebuild with the shared actor flag and decrement only when their
+row precedes the current count. The final native row check still runs when the
+runtime-side filters do not match.
+
 The terrain overview follows `0x46C53B`: fourteen columns use the contiguous
 5-byte GBK labels at `0x486BA8`, `0x46C4B9` applies the native width rules,
 and `0x46C7A0` paints a 48x48 `MapAtr.dll` terrain image followed by the
