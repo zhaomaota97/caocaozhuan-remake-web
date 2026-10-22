@@ -5,6 +5,7 @@ import {
   nativeBattleMarkerResourceOffset,
   nativeUpdateBattlefieldCursorCell,
   nativeInitializeBattlefieldRangeView,
+  nativeMirrorBattlefieldEffectState,
   nativePrepareStrategyCursor,
   nativeRangeCursorContains,nativeRangeHatchMask,
   nativeResetBattlefieldRangeSelection,
@@ -177,6 +178,19 @@ describe('native battlefield range cursor',()=>{
     expect(nativeUpdateBattlefieldCursorCell(
       state,{x:1,y:2},{drawRegion:()=>{}}
     )).toBe(false);
+  });
+
+  it('preserves 0x453EA8 preparation and effect dword mirrors',()=>{
+    const state={bytes:new Uint8Array(0x1b90)};
+    const effect={bytes:new Uint8Array(0x20)};
+    new DataView(effect.bytes.buffer).setUint32(0x18,0x11223344,true);
+    new DataView(effect.bytes.buffer).setUint32(0x1c,0x55667788,true);
+    const calls:string[]=[];
+    nativeMirrorBattlefieldEffectState(state,effect,()=>calls.push('prepare'));
+    const view=new DataView(state.bytes.buffer);
+    expect(calls).toEqual(['prepare']);
+    expect(view.getUint32(0x1b70,true)).toBe(0x11223344);
+    expect(view.getUint32(0x1b74,true)).toBe(0x55667788);
   });
 
   it('preserves 0x453A40 range reset and selected-cell branches',()=>{

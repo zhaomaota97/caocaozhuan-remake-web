@@ -64,6 +64,7 @@ import './functions/settingsLayout';
 import './functions/settingsArt';
 import './functions/smallMap';
 import './functions/sound';
+import './functions/statusBar';
 import './functions/strategyController';
 import './functions/strategyPresentation';
 import './functions/strategyScoring';

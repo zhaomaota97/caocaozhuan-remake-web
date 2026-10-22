@@ -533,6 +533,34 @@ export const nativeUpdateBattlefieldCursorCell=defineNativeFunction(
   }
 );
 
+/**
+ * Original 0x453EA8 effect-state mirror. The preparation callback precedes
+ * copying the object's +0x18/+0x1C dwords into battlefield +0x1B70/+0x1B74.
+ */
+export const nativeMirrorBattlefieldEffectState=defineNativeFunction(
+  {
+    address:'0x00453EA8',
+    name:'FUN_00453ea8',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/00453ea8.c'
+  },
+  (
+    state:NativeBattlefieldRangeViewState,effect:{bytes:Uint8Array},
+    prepare:()=>void
+  ):void=>{
+    const view=requireBattlefieldRangeView(state,0x1b78);
+    if(effect.bytes.length<0x20){
+      throw new RangeError('Native effect state is truncated');
+    }
+    const source=new DataView(
+      effect.bytes.buffer,effect.bytes.byteOffset,effect.bytes.byteLength
+    );
+    prepare();
+    view.setUint32(0x1b70,source.getUint32(0x18,true),true);
+    view.setUint32(0x1b74,source.getUint32(0x1c,true),true);
+  }
+);
+
 export interface NativeBattlefieldRangeSelectionInput {
   view:NativeBattlefieldRangeViewState;
   cursor:Uint8Array;
