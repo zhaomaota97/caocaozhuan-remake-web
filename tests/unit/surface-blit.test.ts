@@ -2,7 +2,7 @@ import {describe,expect,it} from 'vitest';
 import {
   nativeAndBlitRows,nativeBlitSurface,nativeCopyBlitRows,
   nativeCopyStridedRows,
-  nativeExpandPackedSurface,nativeOrBlitRows,
+  nativeExpandPackedSurface,nativeFillSurfacePattern,nativeOrBlitRows,
   nativePackSurface,nativeReadSurface,
   nativeTransparentBlitRows,nativeXorBlitRows,
   type NativeSurfaceBlitState
@@ -107,5 +107,39 @@ describe('native indexed surface blit',()=>{
     expect([...nativeReadSurface(
       state,0,0,2,2,new Uint8Array(2),host
     )]).toEqual([0x01,0x45]);
+  });
+
+  it('fills 0x47DD8F patterns with every native operation',()=>{
+    const fill=(operation:number,pattern:number[]):number[]=>{
+      const surface=new Uint8Array(8).fill(9);
+      const calls:string[]=[];
+      nativeFillSurfacePattern(
+        {
+          currentSurface:0,
+          clipRects:[{x:0,y:0,right:3,bottom:1}],
+          strides:[4],drawModes:[7],drawValues:[operation],
+          patternRows:1,pattern:Uint8Array.from(pattern)
+        },
+        {x:0,y:0,right:2,bottom:1},
+        {
+          surfaceBytes:()=>surface,
+          surfaceOffset:(_index,x,y)=>x+y*4,
+          flush:(index,x,y,width,height)=>
+            calls.push(`${index}:${x}:${y}:${width}:${height}`)
+        }
+      );
+      expect(calls).toEqual(['0:0:0:3:2']);
+      return [...surface];
+    };
+    expect(fill(0,[1,2,3,4,5,6,7,8]))
+      .toEqual([1,2,3,9,1,2,3,9]);
+    expect(fill(1,[1,2,3,4,5,6,7,8]))
+      .toEqual([8,11,10,9,8,11,10,9]);
+    expect(fill(2,[1,2,3,4,5,6,7,8]))
+      .toEqual([1,0,1,9,1,0,1,9]);
+    expect(fill(3,[1,2,4,8,5,6,7,8]))
+      .toEqual([9,11,13,9,9,11,13,9]);
+    expect(fill(4,[1,0,3,0,5,0,7,0]))
+      .toEqual([1,9,3,9,1,9,3,9]);
   });
 });

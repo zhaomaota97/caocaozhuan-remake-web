@@ -312,3 +312,79 @@ export const nativeReadSurface=defineNativeFunction(
     return nativePackSurface(width,height,temporary,destination);
   }
 );
+
+export interface NativeSurfacePatternFillState {
+  currentSurface:number;
+  clipRects:NativeRect[];
+  strides:number[];
+  drawModes:number[];
+  drawValues:number[];
+  patternRows:number;
+  pattern:Uint8Array;
+}
+
+export interface NativeSurfacePatternFillHost {
+  surfaceBytes(index:number):Uint8Array;
+  surfaceOffset(index:number,x:number,y:number):number;
+  flush(
+    surface:number,x:number,y:number,width:number,height:number
+  ):void;
+}
+
+/**
+ * Original 0x47DD8F patterned rectangle fill. The eight-byte pattern row is
+ * repeated by display row modulo patternRows; values 0 and 5 overwrite,
+ * 1 XORs, 2 ANDs, 3 ORs and 4 writes only nonzero pattern pixels.
+ */
+export const nativeFillSurfacePattern=defineNativeFunction(
+  {
+    address:'0x0047DD8F',name:'FUN_0047dd8f',status:'partial',
+    evidence:'docs/native-main/pseudocode/0047dd8f.c'
+  },
+  (
+    state:NativeSurfacePatternFillState,rect:NativeRect,
+    host:NativeSurfacePatternFillHost
+  ):void=>{
+    const index=state.currentSurface;
+    if(index<0||index>=state.clipRects.length){
+      throw new RangeError(`Native surface index ${index} is out of range`);
+    }
+    const clip=state.clipRects[index];
+    if(!clip)throw new RangeError(`Native surface ${index} clip is missing`);
+    if(state.patternRows<=0){
+      throw new RangeError('Native surface pattern row count is invalid');
+    }
+    const target=nativeIntersectWindowRectangle(rect,clip);
+    if(!target)return;
+    const destination=host.surfaceBytes(index);
+    let offset=host.surfaceOffset(index,target.x,target.y);
+    const stride=state.strides[index]!;
+    const mode=state.drawModes[index]??0;
+    const operation=state.drawValues[index]??0;
+    for(let y=target.y;y<=target.bottom;y++){
+      const patternRow=(y%state.patternRows)*8;
+      for(let x=target.x;x<=target.right;x++){
+        const ink=state.pattern[patternRow+(x&7)]??0;
+        if(operation===1){
+          let value=(destination[offset]??0)^ink;
+          if(mode!==7)value=(value&0x0f)|0x10;
+          destination[offset]=value;
+        }else if(operation===2){
+          destination[offset]=(destination[offset]??0)&ink;
+        }else if(operation===3){
+          destination[offset]=(destination[offset]??0)|ink;
+        }else if(operation===4){
+          if(ink!==0)destination[offset]=ink;
+        }else if(operation===0||operation===5){
+          destination[offset]=ink;
+        }
+        offset++;
+      }
+      offset+=stride-(target.right-target.x+1);
+    }
+    host.flush(
+      index,target.x,target.y,
+      target.right-target.x+1,target.bottom-target.y+1
+    );
+  }
+);

@@ -41,6 +41,9 @@ import {
   type NativeSurfacePatternState,type NativeSurfaceRectangleState
 } from '../native/functions/windowDrawingState';
 import {
+  nativeFillSurfacePattern
+} from '../native/functions/surfaceBlit';
+import {
   nativeCameraFollowActor,nativeCenterCameraOnTile
 } from '../native/functions/camera';
 import {
@@ -2151,11 +2154,37 @@ export class BattleCanvas {
         ?NATIVE_BATTLE_HUD_SURFACE_LAYOUT.mapName
         :NATIVE_BATTLE_HUD_SURFACE_LAYOUT.headerTurnName;
       if(width<=0||height<=0)return;
-      for(let row=0;row<height;row++){
-        const index=(row%rowCount)*rowWidth;
-        const value=patternState.pattern[index]??0;
-        c.fillStyle=colors[value]??'#000';
-        c.fillRect(rect.x+x,rect.y+y+row,width,1);
+      const surfacePixels=new Uint8Array(rect.width*rect.height);
+      const clipRects=new Array(rect.width>0?0x14:0).fill(undefined);
+      clipRects[surface]={x:0,y:0,right:rect.width-1,bottom:rect.height-1};
+      nativeFillSurfacePattern(
+        {
+          currentSurface:surface,clipRects,
+          strides:new Array<number>(0x14).fill(rect.width),
+          drawModes:drawState.drawModes,drawValues:drawState.drawValues,
+          patternRows:rowCount,pattern:patternState.pattern
+        },
+        {x,y,right:x+width-1,bottom:y+height-1},
+        {
+          surfaceBytes:()=>surfacePixels,
+          surfaceOffset:(_index,px,py)=>px+py*rect.width,
+          flush:(_index,left,top,flushWidth,flushHeight)=>{
+            for(let row=0;row<flushHeight;row++){
+              for(let column=0;column<flushWidth;column++){
+                const value=surfacePixels[
+                  left+column+(top+row)*rect.width
+                ]??0;
+                c.fillStyle=colors[value]??'#000';
+                c.fillRect(
+                  rect.x+left+column,rect.y+top+row,1,1
+                );
+              }
+            }
+          }
+        }
+      );
+      if(rowWidth!==8){
+        throw new RangeError('Native header pattern pitch is not eight');
       }
       c.fillStyle='#a0a0a0';
       c.fillRect(rect.x,rect.y,rect.width,1);
@@ -2199,7 +2228,7 @@ export class BattleCanvas {
             rect.x,rect.y,rect.right-rect.x,rect.bottom-rect.y
           ),
           maskedPattern:rect=>paintPatternRectangle(
-            rect.x,rect.y,rect.right-rect.x,rect.bottom-rect.y
+            rect.x,rect.y,rect.right-rect.x+1,rect.bottom-rect.y+1
           ),
           setDither:()=>{}
         }

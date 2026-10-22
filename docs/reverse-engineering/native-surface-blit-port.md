@@ -13,6 +13,7 @@ operations:
 | `0x47F905` | packed four-bit source expansion |
 | `0x47F794` | surface-to-buffer strided row copy |
 | `0x47F8AC` | indexed surface to packed four-bit output |
+| `0x47DD8F` | repeated 8-pixel pattern rectangle fill |
 
 `0x47E09B` applies the current surface origin, intersects the requested
 rectangle with the native clip rectangle, expands packed pixels only when the
@@ -36,3 +37,9 @@ modes below `4`. The original allocates the temporary surface without clearing
 it; the browser boundary currently supplies zeroes outside a clipped region.
 That uninitialized-memory difference is explicit and the function remains
 marked partial until a native capture confirms the reachable bytes.
+
+`0x47DD8F` now writes the battle header's indexed pixels itself. It repeats
+the pattern row by output row modulo the loaded row count, applies the current
+draw value per pixel, honors the current surface stride and emits the clipped
+dirty rectangle. The Canvas host only translates the resulting indices
+`0x27..0x2C` and `0x3A..0x3F` to the captured display colors.
