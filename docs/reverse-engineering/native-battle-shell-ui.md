@@ -81,6 +81,10 @@ fixture is `data/mappings/native-battle-header-patterns.json`, produced by
 `tools/export-native-battle-header-patterns.py`; the manifest records the
 original file hash. `0x47631D` computes the progress strip with
 `MulDiv(current & 0xff, 0x80, total & 0xff)` before drawing the second pattern.
+The drawing state is no longer simulated in Canvas: `0x47D1F1` selects the
+primary/secondary parameters with its original sub-4-bit bias, and `0x47D38D`
+performs either the eight-bytes-per-row mode-7 copy or the packed-nibble
+expansion used by other render modes.
 The active display palette resolver remains a browser host boundary because
 the original live `PAL` mapping is not yet part of the migrated fixture.
 

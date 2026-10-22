@@ -1,7 +1,9 @@
 import {describe,expect,it} from 'vitest';
 import {
   nativeAccumulateSurfaceRect,nativeCurrentSurfaceSize,
-  nativeSetSurfaceDrawMode,nativeSetSurfaceDrawState,
+  nativeSetSurfaceDrawMode,nativeSetSurfaceDrawParameters,
+  nativeSetSurfaceDrawState,nativeSetSurfacePattern,
+  type NativeSurfacePatternState,
   type NativeSurfaceDrawState
 } from '../../src/native/functions/windowDrawingState';
 
@@ -71,5 +73,39 @@ describe('native window drawing state',()=>{
     nativeSetSurfaceDrawState(drawing,8,0x25,0x2b);
     expect(drawing.drawParametersA[1]).toBe(0x25);
     expect(drawing.drawParametersB[1]).toBe(0x2b);
+  });
+
+  it('preserves 0x47D1F1 parameter selection',()=>{
+    const drawing=state();
+    nativeSetSurfaceDrawMode(drawing,3);
+    nativeSetSurfaceDrawParameters(drawing,4,0x1f,0x22);
+    expect(drawing.drawValues[1]).toBe(4);
+    expect(drawing.drawParametersA[1]).toBe(0x1f);
+    expect(drawing.drawParametersB[1]).toBe(0x12);
+    nativeSetSurfaceDrawMode(drawing,7);
+    nativeSetSurfaceDrawParameters(drawing,5,0x25,0x2b);
+    expect(drawing.drawValues[1]).toBe(5);
+    expect(drawing.drawParametersA[1]).toBe(0x25);
+    expect(drawing.drawParametersB[1]).toBe(0x2b);
+  });
+
+  it('preserves 0x47D38D packed and mode-7 pattern copies',()=>{
+    const patternState=(mode:number):NativeSurfacePatternState=>({
+      currentSurface:1,drawModes:[0,mode],
+      rowCount:0,pattern:new Uint8Array(0x120)
+    });
+    const packed=patternState(2);
+    nativeSetSurfacePattern(
+      packed,2,Uint8Array.from([0x12,0x34,0x56,0x78,0x9a,0xbc,0xde,0xf0])
+    );
+    expect(packed.rowCount).toBe(2);
+    expect([...packed.pattern.slice(0,16)]).toEqual([
+      0x11,0x12,0x13,0x14,0x15,0x16,0x17,0x18,
+      0x19,0x1a,0x1b,0x1c,0x1d,0x1e,0x1f,0x10
+    ]);
+    const direct=patternState(7);
+    const source=Uint8Array.from({length:16},(_,index)=>index+1);
+    nativeSetSurfacePattern(direct,2,source);
+    expect([...direct.pattern.slice(0,16)]).toEqual([...source]);
   });
 });

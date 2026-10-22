@@ -35,6 +35,11 @@ import {
   nativePaletteColorIndex,nativeStatusColorPixel
 } from '../native/functions/palette';
 import {
+  nativeSetSurfaceDrawMode,nativeSetSurfaceDrawParameters,
+  nativeSetSurfacePattern,type NativeSurfaceDrawState,
+  type NativeSurfacePatternState
+} from '../native/functions/windowDrawingState';
+import {
   nativeCameraFollowActor,nativeCenterCameraOnTile
 } from '../native/functions/camera';
 import {
@@ -2111,14 +2116,35 @@ export class BattleCanvas {
       0x3d:'#0000a3',0x3e:'#000070',0x3f:'#000050'
     };
     let surface=0x12;
-    let pattern:Uint8Array<ArrayBufferLike>=new Uint8Array();
     let rowCount=0,rowWidth=0;
     let textX=0,textY=0;
+    const drawState:NativeSurfaceDrawState={
+      currentSurface:surface,deferred:true,
+      surfaceWidth:new Array<number>(0x14).fill(0),
+      surfaceHeight:new Array<number>(0x14).fill(0),
+      dirty:{
+        x:new Array<number>(0x14).fill(0),
+        y:new Array<number>(0x14).fill(0),
+        width:new Array<number>(0x14).fill(0),
+        height:new Array<number>(0x14).fill(0)
+      },
+      drawModes:new Array<number>(0x14).fill(0),
+      drawMasks:new Array<number>(0x14).fill(0),
+      drawValues:new Array<number>(0x14).fill(0),
+      drawParametersA:new Array<number>(0x14).fill(0),
+      drawParametersB:new Array<number>(0x14).fill(0)
+    };
+    const patternState:NativeSurfacePatternState={
+      currentSurface:surface,drawModes:drawState.drawModes,
+      rowCount:0,pattern:new Uint8Array(0x120)
+    };
     const host:NativeBattleHeaderPaintHost={
       surfaceWidth:NATIVE_BATTLE_HUD_SURFACE_LAYOUT.mapName.width,
       surfaceHeight:NATIVE_BATTLE_HUD_SURFACE_LAYOUT.mapName.height,
       selectSurface:(index:number)=>{
         surface=index;
+        drawState.currentSurface=index;
+        patternState.currentSurface=index;
         const rect=index===0x12
           ?NATIVE_BATTLE_HUD_SURFACE_LAYOUT.mapName
           :index===0x13
@@ -2128,11 +2154,11 @@ export class BattleCanvas {
         host.surfaceHeight=rect?.height??0;
       },
       beginDrawing:()=>{},
-      setRenderMode:()=>{},
+      setRenderMode:(mode:number)=>nativeSetSurfaceDrawMode(drawState,mode),
       setPattern:(pitch:number,rows:number,ink:Uint8Array)=>{
         rowWidth=pitch;
         rowCount=rows;
-        pattern=ink;
+        nativeSetSurfacePattern(patternState,rows,ink);
       },
       fillRectangle:(
         x:number,y:number,width:number,height:number
@@ -2143,7 +2169,7 @@ export class BattleCanvas {
         if(width<=0||height<=0)return;
         for(let row=0;row<height;row++){
           const index=(row%rowCount)*rowWidth;
-          const value=pattern[index]??0;
+          const value=patternState.pattern[index]??0;
           c.fillStyle=colors[value]??'#000';
           c.fillRect(rect.x+x,rect.y+y+row,width,1);
         }
@@ -2154,7 +2180,10 @@ export class BattleCanvas {
         c.fillRect(rect.x,rect.y+rect.height-1,rect.width,1);
         c.fillRect(rect.x+rect.width-1,rect.y,1,rect.height);
       },
-      setInk:()=>{},
+      setInk:(foreground,first,second)=>
+        nativeSetSurfaceDrawParameters(
+          drawState,foreground,first,second
+        ),
       measureText:(text:string)=>this.nativeTextDisplayUnits(text),
       setTextRed:()=>{},
       setTextGreen:()=>{},

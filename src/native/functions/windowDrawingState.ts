@@ -138,3 +138,72 @@ export const nativeSetSurfaceDrawState=defineNativeFunction(
     state.drawParametersB[index]=parameterB;
   }
 );
+
+/**
+ * Original 0x47D1F1 primary/secondary draw-parameter selection.
+ * The two globals map to drawParametersA/B and DAT_004ba3e0 maps to
+ * drawValues in the five-array drawing state below.
+ */
+export const nativeSetSurfaceDrawParameters=defineNativeFunction(
+  {
+    address:'0x0047D1F1',name:'FUN_0047d1f1',
+    evidence:'docs/native-main/pseudocode/0047d1f1.c'
+  },
+  (
+    state:NativeSurfaceDrawState,value:number,
+    parameterA:number,parameterB:number
+  ):void=>{
+    const index=currentIndex(state);
+    state.drawValues[index]=value;
+    if(state.drawModes[index]!<4){
+      state.drawParametersA[index]=(parameterA&0x0f)+0x10;
+      parameterB=(parameterB&0x0f)+0x10;
+    }else{
+      state.drawParametersA[index]=parameterA;
+    }
+    state.drawParametersB[index]=parameterB;
+  }
+);
+
+export interface NativeSurfacePatternState {
+  currentSurface:number;
+  drawModes:number[];
+  rowCount:number;
+  pattern:Uint8Array;
+}
+
+/**
+ * Original 0x47D38D pattern loader. Render mode 7 copies eight bytes per
+ * pattern row; other modes expand four packed bytes into eight nibble values
+ * biased by 0x10.
+ */
+export const nativeSetSurfacePattern=defineNativeFunction(
+  {
+    address:'0x0047D38D',name:'FUN_0047d38d',
+    evidence:'docs/native-main/pseudocode/0047d38d.c'
+  },
+  (
+    state:NativeSurfacePatternState,rowCount:number,source:Uint8Array
+  ):void=>{
+    const index=state.currentSurface;
+    state.rowCount=rowCount;
+    if((state.drawModes[index]??0)!==7){
+      const packedRows=rowCount<<2;
+      const required=rowCount<<3;
+      if(state.pattern.length<required||source.length<packedRows){
+        throw new RangeError('Native surface pattern buffer is truncated');
+      }
+      for(let row=0,output=0;row<packedRows;row++){
+        const value=source[row]??0;
+        state.pattern[output++]=(value>>4)+0x10;
+        state.pattern[output++]=(value&0x0f)+0x10;
+      }
+      return;
+    }
+    const length=rowCount<<3;
+    if(state.pattern.length<length||source.length<length){
+      throw new RangeError('Native surface pattern buffer is truncated');
+    }
+    state.pattern.set(source.subarray(0,length),0);
+  }
+);

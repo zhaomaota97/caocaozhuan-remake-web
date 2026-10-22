@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1037,
+  "portedCount": 1039,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -5003,6 +5003,11 @@
       "name": "FUN_0047d1ca"
     },
     {
+      "address": "0x0047d1f1",
+      "file": "src/native/functions/windowDrawingState.ts",
+      "name": "FUN_0047d1f1"
+    },
+    {
       "address": "0x0047d239",
       "file": "src/native/functions/windowDrawingState.ts",
       "name": "FUN_0047d239"
@@ -5016,6 +5021,11 @@
       "address": "0x0047d340",
       "file": "src/native/functions/windowSurfaceState.ts",
       "name": "FUN_0047d340"
+    },
+    {
+      "address": "0x0047d38d",
+      "file": "src/native/functions/windowDrawingState.ts",
+      "name": "FUN_0047d38d"
     },
     {
       "address": "0x0047d689",
