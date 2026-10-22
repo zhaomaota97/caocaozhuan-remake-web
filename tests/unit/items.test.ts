@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
-import {decrementNativeConsumable,grantNativeConsumable,nativeClearCommonFlagBits,nativeConsumableByteIndex,nativeConsumableCanGainOne,nativeConsumableCount,nativeConsumableStockCount,nativeDecrementConsumableInventory,nativeExperienceItemController,nativeHasAnyConsumableStock,nativeInitializeCommonRecord,nativeInitializeManualItemAction,nativeItemStateAvailable,nativeManualHpController,nativeManualItemDispatch,nativeManualMpController,nativeItemResale,nativeItemRestoreAmount,nativeItemRestoreWriteback,nativeManualItemEligible,nativeManualRestoreStateResult,nativePromotionItemController,nativeReadCommonRecord,nativeSelectItemPoolSlot,nativeSelectPackedItemSlot,nativeSetCommonFlagBits,nativeSetConsumableStock,nativeStatFruitController,nativeStatFruitWriteback,nativeStatusItemWriteback,nativeStatusRemovalController,nativeWriteCommonRecord} from '../../src/native/functions/items';
+import {decrementNativeConsumable,grantNativeConsumable,nativeClearCommonFlagBits,nativeConsumableByteIndex,nativeConsumableCanGainOne,nativeConsumableCount,nativeConsumableStockCount,nativeCountItemSlots,nativeCountOccupiedItemSlots,nativeDecrementConsumableInventory,nativeExperienceItemController,nativeFindItemPoolTriple,nativeFindPackedItemPoolTriple,nativeHasAnyConsumableStock,nativeInitializeCommonRecord,nativeInitializeManualItemAction,nativeItemStateAvailable,nativeManualHpController,nativeManualItemDispatch,nativeManualMpController,nativeItemResale,nativeItemRestoreAmount,nativeItemRestoreWriteback,nativeManualItemEligible,nativeManualRestoreStateResult,nativePromotionItemController,nativeReadCommonRecord,nativeSelectItemPoolSlot,nativeSelectPackedItemSlot,nativeSetCommonFlagBits,nativeSetConsumableStock,nativeStatFruitController,nativeStatFruitWriteback,nativeStatusItemWriteback,nativeStatusRemovalController,nativeWriteCommonRecord} from '../../src/native/functions/items';
 import {
   nativeActorRangeTargetSlots,
   nativeEffectAvailable,nativeEffectClassGroup,nativeEffectEligible,
@@ -53,6 +53,24 @@ describe('native consumables',()=>{
       'create','initialize','suspend',
       'open:12:2:3','destroy'
     ]);
+  });
+
+  it('finds and counts item-pool triples with signed char results',()=>{
+    const record={bytes:new Uint8Array(0x26b)};
+    record.bytes.fill(0xff,0x13);
+    record.bytes.set([5,6,7],0x13);
+    record.bytes.set([5,8,9],0x16);
+    record.bytes.set([5,6,7],0x19);
+    expect(nativeFindItemPoolTriple(record,5,6,7)).toBe(0);
+    expect(nativeFindPackedItemPoolTriple(
+      record,5|(6<<8)|(7<<16)
+    )).toBe(0);
+    expect(nativeFindItemPoolTriple(record,7,6,5)).toBe(200);
+    expect(nativeCountOccupiedItemSlots(record)).toBe(3);
+    expect(nativeCountItemSlots(record,5)).toBe(3);
+    record.bytes.fill(5,0x13,0x13+200*3);
+    expect(nativeCountOccupiedItemSlots(record)).toBe(-56);
+    expect(nativeCountItemSlots(record,5)).toBe(-56);
   });
 
   it('preserves item-state, stock-any, gain and common-flag predicates',()=>{

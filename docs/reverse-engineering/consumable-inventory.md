@@ -60,3 +60,13 @@ common-record `+0x13`. It returns the first free slot, optionally writes
 controller before returning. If all 200 entries are occupied and the item ID
 is not `0xFF`, it suspends presentation, opens item detail and returns index
 `200`. `0x40D910` performs the packed low-byte extraction for the same call.
+
+Item-pool lookup/count helpers are also ported:
+
+- `0x40D623` returns the first exact three-byte match or `200`;
+- `0x40D6BF` applies the packed low-byte extraction to that lookup;
+- `0x40D6E0` counts non-`0xFF` occupied slots;
+- `0x40D73B` counts entries for one item ID.
+
+The two counters return native signed `char` values, so a fully occupied
+200-entry table is represented as `-56`, not `200`.

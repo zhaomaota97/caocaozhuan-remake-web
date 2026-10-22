@@ -507,6 +507,76 @@ export const nativeSelectPackedItemSlot=defineNativeFunction(
   )
 );
 
+/** Original 0x40D623 first matching item-pool triple, or 200. */
+export const nativeFindItemPoolTriple=defineNativeFunction(
+  {
+    address:'0x0040D623',
+    name:'FUN_0040d623',
+    evidence:'docs/native-main/pseudocode/0040d623.c'
+  },
+  (
+    record:NativeCommonRecord,itemId:number,
+    parameter2:number,parameter3:number
+  ):number=>{
+    requireCommonBytes(record,0x13,200*3);
+    const first=itemId&255,second=parameter2&255,third=parameter3&255;
+    for(let index=0;index<200;index++){
+      const offset=0x13+index*3;
+      if(record.bytes[offset]===first
+        &&record.bytes[offset+1]===second
+        &&record.bytes[offset+2]===third)return index;
+    }
+    return 200;
+  }
+);
+
+/** Original 0x40D6BF packed item-pool triple lookup. */
+export const nativeFindPackedItemPoolTriple=defineNativeFunction(
+  {
+    address:'0x0040D6BF',
+    name:'FUN_0040d6bf',
+    evidence:'docs/native-main/pseudocode/0040d6bf.c'
+  },
+  (record:NativeCommonRecord,packed:number):number=>
+    nativeFindItemPoolTriple(
+      record,packed&255,(packed>>>8)&255,(packed>>>16)&255
+    )
+);
+
+/** Original 0x40D6E0 occupied item-pool entry count with char return. */
+export const nativeCountOccupiedItemSlots=defineNativeFunction(
+  {
+    address:'0x0040D6E0',
+    name:'FUN_0040d6e0',
+    evidence:'docs/native-main/pseudocode/0040d6e0.c'
+  },
+  (record:NativeCommonRecord):number=>{
+    requireCommonBytes(record,0x13,200*3);
+    let count=0;
+    for(let index=0;index<200;index++){
+      if(record.bytes[0x13+index*3]!==0xff)count++;
+    }
+    return (count<<24)>>24;
+  }
+);
+
+/** Original 0x40D73B item-id occurrence count with char return. */
+export const nativeCountItemSlots=defineNativeFunction(
+  {
+    address:'0x0040D73B',
+    name:'FUN_0040d73b',
+    evidence:'docs/native-main/pseudocode/0040d73b.c'
+  },
+  (record:NativeCommonRecord,itemId:number):number=>{
+    requireCommonBytes(record,0x13,200*3);
+    let count=0;
+    for(let index=0;index<200;index++){
+      if(record.bytes[0x13+index*3]===(itemId&255))count++;
+    }
+    return (count<<24)>>24;
+  }
+);
+
 /** Original 0x40D9EE first nonzero inventory byte check. */
 export const nativeHasAnyConsumableStock=defineNativeFunction(
   {
