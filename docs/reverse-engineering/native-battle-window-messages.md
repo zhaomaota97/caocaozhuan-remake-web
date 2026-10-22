@@ -108,6 +108,14 @@ through `0x4759BC`; runtime mode 2 clears configuration bits 0-3, refreshes
 the mode-two presentation, and closes/zeros four dialog handles through
 `0x419FE2`, while runtime mode 3 writes byte `5` to `0x4B3D08 + 1`.
 
+The startup controller `0x41BF67` is now represented by one native loop:
+clear the 22-byte slot-header buffer, load DATA tables, initialize the
+`0x4B0770` common record, request music `0x12`, show resource `0xC1`, then
+dispatch selections `0/1/2/3` to new game/load/settings/exit. Options 1 and 2
+return to the menu while the result remains `0xFF`. A nonzero result runs the
+readiness check; failure reports and cleans up with `-1`, while success runs
+the final startup transition and returns the selected result.
+
 The toolbar tooltip visitor now resolves the native command through the
 migrated `0x48EA78` button table and assigns its label to the Canvas system
 tooltip. Leaving the toolbar or opening a modal removes the tooltip. Browser

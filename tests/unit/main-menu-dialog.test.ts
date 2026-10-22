@@ -3,8 +3,9 @@ import {
   nativeMainMenuDialogProc,nativeOpenStartupLoadMenu,
   nativeOpenStartupSaveMenu,type NativeMainMenuDialogHost,
   type NativeStartupSaveLoadHost,nativeCloseStartupDialogs,
-  nativeOpenStartupLoadWithRuntimeState
+  nativeOpenStartupLoadWithRuntimeState,nativeRunStartupController
 } from '../../src/native/functions/mainMenuDialog';
+import {NativeMusicState} from '../../src/native/functions/sound';
 
 function fixture(){
   const calls:string[]=[];
@@ -145,4 +146,57 @@ it('applies the 0x41A3F9 runtime branches after a successful load',()=>{
     endDialog:(window,result)=>events.push(`zero-close:${window}:${result}`)
   });
   expect(events.at(-1)).toBe('zero-close:0:0');
+});
+
+it('runs the 0x41BF67 startup menu loop in native order',()=>{
+  const events:string[]=[];const choices=[1,2,0];let index=0;
+  const dataInitialization={
+    scratchBuffer:new Uint8Array(0x4000),
+    logoMode:{value:0},
+    logoBuffer:{bytes:new Uint8Array(0x80)},
+    load:()=>undefined,
+    closeHandle:()=>true,
+    characterRecord:()=>({bytes:new Uint8Array(0x48)}),
+    itemRecord:()=>({bytes:new Uint8Array(0x19)}),
+    classGrowthRecord:()=>({bytes:new Uint8Array(0x1b)}),
+    equipmentRecord:()=>({bytes:new Uint8Array(0x3c)}),
+    itemDescriptorRecord:()=>({bytes:new Uint8Array(0x28)}),
+    effectRecord:()=>({bytes:new Uint8Array(0x46)}),
+    loadDataEntry:()=>new Uint8Array(4760),
+    loadSvcmn:()=>new Uint8Array(0x6c),
+    writeSvcmn:()=>{}
+  };
+  const saveLoad={
+    initializeControlExtension:()=>{},
+    setVtable:()=>{},releaseExtra:()=>{},destroyExtension:()=>{},
+    remove:()=>{},setWindowProc:()=>0,releaseRegistry:()=>{},
+    parentWindow:()=> 'parent',
+    dialogBox:()=>{events.push('load');return 3;}
+  };
+  const music=new NativeMusicState({
+    available:()=>true,isPlaying:()=>false,
+    stopMusic:()=>{},playTrack:(track,mode)=>{
+      events.push(`music:${track}:${mode}`);return true;
+    }
+  },{bytes:Uint8Array.of(0,0x20,0,0,0xff)});
+  const host={
+    dataInitialization,
+    commonRecord:{bytes:new Uint8Array(0x2a8)},
+    slotHeaderBuffer:new Uint8Array(0x16),
+    startupMenuState:{bytes:new Uint8Array(0x80)},
+    music,saveLoad,
+    settings:{openEnvironmentSettingsDialog:()=>events.push('settings')},
+    runStartupMenu:()=>events.push('menu'),
+    menuSelection:()=>choices[index++]??3,
+    checkStartupResult:()=>true,
+    reportStartupFailure:()=>events.push('failure'),
+    cleanupStartupWindows:()=>events.push('cleanup'),
+    completeStartup:()=>events.push('complete')
+  };
+  expect(nativeRunStartupController(host as any)).toBe(0);
+  expect(events).toEqual([
+    'music:18:1','menu','load','menu','settings','menu','complete'
+  ]);
+  expect(host.commonRecord.bytes[0]|(host.commonRecord.bytes[1]<<8)).toBe(0xf800);
+  expect(host.slotHeaderBuffer.every(value=>value===0)).toBe(true);
 });

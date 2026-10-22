@@ -7,6 +7,14 @@ import {
 import {nativeOpenSaveLoadDialog} from './menuDialog';
 import {nativeUiOpenByte78} from './miscNativeFunctions';
 import {nativeReadRuntimeModeByte} from './miscNativeFunctions';
+import {
+  nativeInitializeDataTables,type NativeDataInitializationHost
+} from './dataInitialization';
+import {nativeInitializeCommonRecord,type NativeCommonRecord} from './items';
+import {nativeFillMemory} from './recordLeaves';
+import {
+  nativeSelectMusicTrack,type NativeMusicState
+} from './sound';
 import type {
   NativeControlLifecycleGlobal,NativeControlLifecycleHost
 } from './toolbarControl';
@@ -17,6 +25,10 @@ import {nativeSetApplicationMenuState} from './menu';
 import {
   nativeClearConfigBits0Through3,nativeConfigSetByte01
 } from './recordFields';
+import {
+  nativeLaunchEnvironmentSettings,
+  type NativeEnvironmentDialogLaunchHost
+} from './settingsDialog';
 import type {NativeControlMessageHost} from './settingsDialog';
 import {
   nativeDrawSystemBackground,nativeDrawSystemFrame,
@@ -236,5 +248,70 @@ export const nativeOpenStartupLoadWithRuntimeState=defineNativeFunction(
       nativeConfigSetByte01(host.configRecord,5);
     }
     return true;
+  }
+);
+
+export interface NativeStartupControllerHost {
+  readonly dataInitialization:NativeDataInitializationHost;
+  readonly commonRecord:NativeCommonRecord;
+  readonly slotHeaderBuffer:Uint8Array;
+  readonly startupMenuState:NativeItemObjectRecord;
+  readonly music:NativeMusicState;
+  readonly saveLoad:NativeStartupSaveLoadHost;
+  readonly settings:NativeEnvironmentDialogLaunchHost;
+  runStartupMenu():void;
+  menuSelection():number;
+  checkStartupResult():boolean;
+  reportStartupFailure():void;
+  cleanupStartupWindows():void;
+  completeStartup():void;
+}
+
+/**
+ * Original 0x41BF67 startup controller. File allocation and the modal
+ * message pump are host sinks; table loading, menu dispatch order and the
+ * success/failure result semantics remain native.
+ */
+export const nativeRunStartupController=defineNativeFunction(
+  {
+    address:'0x0041BF67',
+    name:'FUN_0041bf67',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0041bf67.c'
+  },
+  (host:NativeStartupControllerHost):number=>{
+    let result=0xff;
+    nativeFillMemory(host.slotHeaderBuffer,0x16,0);
+    nativeInitializeDataTables(host.dataInitialization);
+    nativeInitializeCommonRecord(host.commonRecord);
+    nativeSelectMusicTrack(host.music,0x12);
+    do{
+      host.runStartupMenu();
+      switch(host.menuSelection()){
+        case 0:
+          result=0;
+          break;
+        case 1:
+          nativeOpenStartupLoadMenu(
+            host.startupMenuState,
+            host.saveLoad
+          );
+          break;
+        case 2:
+          nativeLaunchEnvironmentSettings(host.settings);
+          break;
+        case 3:
+          return -1;
+        default:
+          break;
+      }
+    }while(result===0xff);
+    if(!host.checkStartupResult()){
+      host.reportStartupFailure();
+      host.cleanupStartupWindows();
+      return -1;
+    }
+    host.completeStartup();
+    return result;
   }
 );
