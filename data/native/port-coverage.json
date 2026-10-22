@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1097,
+  "portedCount": 1105,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -4893,6 +4893,31 @@
       "name": "FUN_004743bf"
     },
     {
+      "address": "0x00474458",
+      "file": "src/native/functions/sound.ts",
+      "name": "FUN_00474458"
+    },
+    {
+      "address": "0x004744d4",
+      "file": "src/native/functions/sound.ts",
+      "name": "FUN_004744d4"
+    },
+    {
+      "address": "0x00474531",
+      "file": "src/native/functions/sound.ts",
+      "name": "FUN_00474531"
+    },
+    {
+      "address": "0x004745b1",
+      "file": "src/native/functions/sound.ts",
+      "name": "FUN_004745b1"
+    },
+    {
+      "address": "0x004745fe",
+      "file": "src/native/functions/sound.ts",
+      "name": "FUN_004745fe"
+    },
+    {
       "address": "0x00474619",
       "file": "src/native/functions/thunks.ts",
       "name": "FUN_00474619"
@@ -4916,6 +4941,21 @@
       "address": "0x0047467a",
       "file": "src/native/functions/sound.ts",
       "name": "FUN_0047467a"
+    },
+    {
+      "address": "0x004746ad",
+      "file": "src/native/functions/sound.ts",
+      "name": "OnUpdateCharBold"
+    },
+    {
+      "address": "0x004746ca",
+      "file": "src/native/functions/sound.ts",
+      "name": "FUN_004746ca"
+    },
+    {
+      "address": "0x004746ff",
+      "file": "src/native/functions/sound.ts",
+      "name": "FUN_004746ff"
     },
     {
       "address": "0x00474777",

@@ -4,7 +4,8 @@ import classMovement from '../../data/rules/class-movement.json';
 import {nativeMovementCosts,type CostActor} from '../native/functions/costs';
 import {nativeMovementPath} from '../native/functions/path';
 import {
-  nativeMovementSound,nativeScriptSoundCommand,NativeSoundState
+  nativeMovementSound,nativeScriptSoundCommand,nativeSelectMusicTrack,
+  nativeStopMusic,NativeMusicState,NativeSoundState
 } from '../native/functions/sound';
 import {NATIVE_DIRECTIONS,nativeMovementType} from '../native/functions/movement';
 import {nativeFacingBetween} from '../native/functions/facing';
@@ -182,6 +183,7 @@ export class S00Session {
   private reach?:number[];
   private busy=false;
   private readonly sound:NativeSoundState;
+  private readonly music:NativeMusicState;
   readonly scriptFlags:number[]=[];
   readonly rng=new NativeGameRng(0);
   actionMode?:'attack'|'item'|'strategy';
@@ -239,7 +241,14 @@ export class S00Session {
     private readonly scenarioId=0,
     private readonly storyMode=false
   ){
-    this.sound=new NativeSoundState(audio);
+    const audioSettings={
+      bytes:state.memory.bytes.subarray(
+        NATIVE_COMMON_RECORD_BASE-state.memory.base,
+        NATIVE_COMMON_RECORD_BASE-state.memory.base+0x2a8
+      )
+    };
+    this.sound=new NativeSoundState(audio,audioSettings);
+    this.music=new NativeMusicState(audio,audioSettings);
   }
 
   get inTransition(){return this.busy;}
@@ -1893,7 +1902,12 @@ export class S00Session {
         await this.renderer.playPreparedMcall(x,y,focus);
       },
       setMusic:async(track:number)=>{
-        this.audio.playMusic(track);
+        if(track===0){
+          this.state.memory.writeU8(NATIVE_COMMON_RECORD_BASE+4,0xff);
+          nativeStopMusic(this.music);
+        }else{
+          nativeSelectMusicTrack(this.music,track);
+        }
       },
       healAll:()=>{
         for(const unit of this.state.units){

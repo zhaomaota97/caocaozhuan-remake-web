@@ -1,6 +1,8 @@
-import {NATIVE_SOUND_NONE,type NativeSoundHost} from '../native/functions/sound';
+import {
+  NATIVE_SOUND_NONE,nativeSoundFile,type NativeMusicHost,type NativeSoundHost
+} from '../native/functions/sound';
 
-export class BrowserNativeSoundHost implements NativeSoundHost {
+export class BrowserNativeSoundHost implements NativeSoundHost,NativeMusicHost {
   private context?:AudioContext;
   private buffers=new Map<number,AudioBuffer>();
   private effectBuffers=new Map<number,AudioBuffer>();
@@ -41,24 +43,31 @@ export class BrowserNativeSoundHost implements NativeSoundHost {
     else if(this.music)void this.music.play().catch(()=>{});
   }
 
-  playNoStop(id:number):boolean{
+  play(id:number,flags:number):boolean{
     if(!this.effectsEnabled)return false;
-    if(this.activeId===id&&this.source)return false;
-    return this.start(id);
-  }
-
-  play(id:number):boolean{
-    if(!this.effectsEnabled)return false;
-    this.stop();
-    return this.start(id);
+    if((flags&0x10)!==0&&this.source)return false;
+    if((flags&0x10)===0)this.stop();
+    return this.start(id,(flags&8)!==0);
   }
 
   wait(_ticks:number):void{}
 
-  playMusic(track:number):boolean{
+  available():boolean{
+    return true;
+  }
+
+  isPlaying():boolean{
+    return Boolean(this.music&&!this.music.paused);
+  }
+
+  stopMusic():void{
+    this.music?.pause();
+    this.music=undefined;
+  }
+
+  playTrack(track:number,_mode=1):boolean{
     if(!this.musicEnabled||track<=0||track>=23){
-      this.music?.pause();
-      this.music=undefined;
+      this.stopMusic();
       return false;
     }
     const url=`/assets/audio/bgm/${String(track).padStart(2,'0')}-AudioTrack ${String(track).padStart(2,'0')}.mp3`;
@@ -89,7 +98,7 @@ export class BrowserNativeSoundHost implements NativeSoundHost {
     return true;
   }
 
-  private start(id:number):boolean{
+  private start(id:number,loop=false):boolean{
     const context=this.context;
     if(!context)return false;
     const buffer=this.buffers.get(id);
@@ -97,6 +106,7 @@ export class BrowserNativeSoundHost implements NativeSoundHost {
     this.stop();
     const source=context.createBufferSource();
     source.buffer=buffer;
+    source.loop=loop;
     source.connect(context.destination);
     source.onended=()=>{if(this.source===source)this.source=undefined;};
     this.source=source;
@@ -109,7 +119,11 @@ export class BrowserNativeSoundHost implements NativeSoundHost {
     try{
       const context=this.context;
       if(!context)return;
-      const response=await fetch(`/assets/audio/native/se${String(id).padStart(2,'0')}.wav`);
+      const file=nativeSoundFile(id);
+      if(!file)return;
+      const response=await fetch(
+        `/assets/audio/native/${file.toLowerCase()}`
+      );
       if(!response.ok)return;
       this.buffers.set(id,await context.decodeAudioData(await response.arrayBuffer()));
     }catch{

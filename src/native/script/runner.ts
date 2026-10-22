@@ -90,7 +90,7 @@ export interface EexEventHost {
   applyTerrainCommand?(command:NativeTerrainCommand):void;
   applyCameraCommand?(command:NativeCameraRectangleCommand):Promise<void>;
   applyTurnLimit?(mode:number,value:number):boolean;
-  playScriptSound?(id:number,mode:number):boolean;
+  playScriptSound?(id:number,mode:number):void;
   applyRenderMode?(mode:number):void;
   applyScenarioConfigCommand?(mode:number,operation:number,value:number):boolean;
   applyPartySelectionCommand?(values:readonly number[]):boolean;

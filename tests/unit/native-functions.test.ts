@@ -113,19 +113,24 @@ describe('direct native function ports',()=>{
     let playing=false;
     const host:NativeSoundHost={
       stop(){events.push('stop');playing=false;},
-      playNoStop(id){events.push(`nostop:${id}`);if(playing)return false;playing=true;return true;},
-      play(id){events.push(`play:${id}`);playing=true;return true;},
+      play(id,flags){
+        events.push(`play:${id}:${flags}`);
+        if((flags&0x10)!==0&&playing)return false;
+        playing=true;return true;
+      },
       wait(ticks){events.push(`wait:${ticks}`);}
     };
-    const state=new NativeSoundState(host);
+    const state=new NativeSoundState(host,{bytes:Uint8Array.of(0,0x10)});
     state.playWrapper(24);
     state.playWrapper(24);
     state.playWrapper(25);
-    expect(events).toEqual(['stop','play:24','nostop:24','stop','play:25']);
+    expect(events).toEqual([
+      'stop','play:24:3','play:24:19','stop','play:25:3'
+    ]);
     events.length=0;
-    expect(nativeScriptSoundCommand(state,20,0xff)).toBe(true);
-    expect(nativeScriptSoundCommand(state,20,1)).toBe(true);
-    expect(events).toEqual(['stop','stop','play:20']);
+    expect(nativeScriptSoundCommand(state,20,0xff)).toBeUndefined();
+    expect(nativeScriptSoundCommand(state,20,1)).toBeUndefined();
+    expect(events).toEqual(['stop','stop','play:20:3']);
   });
 
   it('round-trips every native S-partition while preserving unknown bytes',()=>{

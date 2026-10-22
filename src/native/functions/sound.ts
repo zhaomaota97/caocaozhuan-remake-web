@@ -4,13 +4,45 @@ export const NATIVE_SOUND_NONE=0xffffffff;
 
 export interface NativeSoundHost {
   stop():void;
-  playNoStop(id:number):boolean;
-  play(id:number):boolean;
+  play(id:number,flags:number):boolean;
   wait(ticks:number):void;
 }
 
 export interface NativeSoundRecord {
   bytes:Uint8Array;
+}
+
+export interface NativeAudioSettings {
+  bytes:Uint8Array;
+}
+
+function readAudioU16(settings:NativeAudioSettings,offset=0):number{
+  if(offset+2>settings.bytes.length){
+    throw new RangeError('Native audio settings record is truncated');
+  }
+  return settings.bytes[offset]!|(settings.bytes[offset+1]!<<8);
+}
+
+function writeAudioU8(
+  settings:NativeAudioSettings,offset:number,value:number
+):void{
+  if(offset>=settings.bytes.length){
+    throw new RangeError('Native audio settings record is truncated');
+  }
+  settings.bytes[offset]=value&255;
+}
+
+/** File selector embedded in 0x474777. */
+export function nativeSoundFile(id:number):string|undefined{
+  const value=id|0;
+  if(value>=0&&value<=42)return`SE${String(value).padStart(2,'0')}.WAV`;
+  if(value>=100&&value<=136){
+    return`SE_M_${String(value-100).padStart(2,'0')}.WAV`;
+  }
+  if(value>=200&&value<=208){
+    return`SE_E_${String(value-200).padStart(2,'0')}.WAV`;
+  }
+  return undefined;
 }
 
 function writeSoundU8(record:NativeSoundRecord,offset:number,value:number){
@@ -54,24 +86,33 @@ export const nativeInitializeIdleSoundRecord=defineNativeFunction(
 
 export class NativeSoundState {
   currentId=NATIVE_SOUND_NONE;
+  busy=false;
   private countFlag=0;
-  constructor(private readonly host:NativeSoundHost){}
+  constructor(
+    private readonly host:NativeSoundHost,
+    private readonly settings:NativeAudioSettings
+  ){}
 
   /** Original 0x47467A wrapper: mode is 1 or 0xffff. */
   playWrapper(id:number,force=false):boolean{return this.play(id,force?0xffff:1);}
 
   /** Original 0x474777 control flow and state writes. */
-  play(id:number,mode:number):boolean{
+  play(id:number,mode:number,retry=0):boolean{
+    if((readAudioU16(this.settings)&0x1000)===0)return false;
+    if(this.busy)return false;
+    if(nativeSoundFile(id)===undefined)return false;
     if(mode===1){
-      if(this.currentId===id){this.host.playNoStop(id);return true;}
-      this.stop();this.currentId=id;return this.host.play(id);
+      if(this.currentId===id||retry!==0){
+        return this.host.play(id,0x13);
+      }
+      this.stop();this.currentId=id;return this.host.play(id,3);
     }
-    if(mode===0xffff){this.stop();this.currentId=id;return this.host.play(id);}
+    if(mode===0xffff){this.stop();this.currentId=id;return this.host.play(id,3);}
     this.stop();this.currentId=id;
-    if(mode===0)return this.host.play(id);
+    if(mode===0)return this.host.play(id,0x0b);
     this.countFlag=0;
     do{
-      if(this.host.playNoStop(id))this.countFlag++;
+      if(this.host.play(id,0x13))this.countFlag++;
       this.host.wait(6);
     }while(this.countFlag<mode);
     this.currentId=NATIVE_SOUND_NONE;
@@ -82,6 +123,7 @@ export class NativeSoundState {
   stop():void{
     this.host.stop();
     this.currentId=NATIVE_SOUND_NONE;
+    this.busy=false;
     this.countFlag=0;
   }
 }
@@ -89,16 +131,53 @@ export class NativeSoundState {
 /** Original 0x47467A force/retry flag adapter. */
 export const nativePlaySoundWrapper=defineNativeFunction(
   {address:'0x0047467A',name:'FUN_0047467a',evidence:'docs/native-main/pseudocode/0047467a.c'},
-  (state:NativeSoundState,id:number,force:number):boolean=>
-    state.play(id,force!==0?0xffff:1)
+  (state:NativeSoundState,id:number,force:number):void=>{
+    state.play(id,force!==0?0xffff:1);
+  }
 );
 
 /** Original 0x474777 sound dispatch over the single-channel state machine. */
 export const nativeDispatchSound=defineNativeFunction(
   {address:'0x00474777',name:'FUN_00474777',evidence:'docs/native-main/pseudocode/00474777.c'},
-  (state:NativeSoundState,id:number,mode:number,retry:number):boolean=>{
-    void retry;
-    return state.play(id,mode);
+  (state:NativeSoundState,id:number,mode:number,retry:number):boolean=>
+    state.play(id,mode,retry)
+);
+
+/** Original 0x4746AD update wrapper; bit 1 always forces NOSTOP semantics. */
+export const nativeSoundUpdateWrapper=defineNativeFunction(
+  {
+    address:'0x004746AD',
+    name:'OnUpdateCharBold',
+    evidence:'docs/native-main/pseudocode/004746ad.c'
+  },
+  (state:NativeSoundState,id:number):void=>{
+    nativeDispatchSound(state,id,1,1);
+  }
+);
+
+/** Original 0x4746CA starts a sound and marks the native record busy. */
+export const nativePlaySoundAndSetBusy=defineNativeFunction(
+  {
+    address:'0x004746CA',
+    name:'FUN_004746ca',
+    evidence:'docs/native-main/pseudocode/004746ca.c'
+  },
+  (state:NativeSoundState,id:number):boolean=>{
+    const played=nativeDispatchSound(state,id,0,0);
+    if(played)state.busy=true;
+    return played;
+  }
+);
+
+/** Original 0x4746FF mode-forwarding wrapper. */
+export const nativePlaySoundModeWrapper=defineNativeFunction(
+  {
+    address:'0x004746FF',
+    name:'FUN_004746ff',
+    evidence:'docs/native-main/pseudocode/004746ff.c'
+  },
+  (state:NativeSoundState,id:number,mode:number):void=>{
+    nativeDispatchSound(state,id,mode,0);
   }
 );
 
@@ -121,12 +200,123 @@ export const nativeScriptSoundCommand=defineNativeFunction(
     name:'FUN_00474a07',
     evidence:'docs/native-main/pseudocode/00474a07.c'
   },
-  (state:NativeSoundState,id:number,mode:number):boolean=>{
-    const value=mode&255;
-    if(value===0)return state.play(id&255,0);
-    if(value===0xff){state.stop();return true;}
-    if(value===1)return state.play(id&255,1);
-    return state.play(id&255,value);
+  (state:NativeSoundState,id:number,mode:number):void=>{
+    if(mode===0){
+      nativeStopSound(state);
+      nativePlaySoundAndSetBusy(state,id);
+      return;
+    }
+    if(mode===0xff){
+      nativeStopSound(state);
+      return;
+    }
+    if(mode===1){
+      nativePlaySoundWrapper(state,id,1);
+      return;
+    }
+    nativePlaySoundModeWrapper(state,id,mode);
+  }
+);
+
+export interface NativeMusicHost {
+  available():boolean;
+  isPlaying():boolean;
+  stopMusic():void;
+  playTrack(track:number,mode:number):boolean;
+}
+
+export class NativeMusicState {
+  currentTrack=0;
+  constructor(
+    private readonly host:NativeMusicHost,
+    private readonly settings:NativeAudioSettings
+  ){}
+
+  /** Original 0x4745B1, including the pre-gate common-record write. */
+  setTrack(track:number,mode=1):void{
+    const value=track>>>0;
+    if(value>=0x16)return;
+    writeAudioU8(this.settings,4,value);
+    if((readAudioU16(this.settings)&0x2000)===0)return;
+    this.play(value,mode);
+  }
+
+  /** Original 0x474458 after the CD drive-letter gate. */
+  play(track:number,mode:number):boolean{
+    if(!this.host.available())return false;
+    if(this.host.isPlaying()){
+      if(this.currentTrack===track)return true;
+      this.stop();
+    }
+    if(!this.host.playTrack(track,mode))return false;
+    this.currentTrack=track;
+    return true;
+  }
+
+  /** Original 0x4744D4. */
+  stop():void{
+    this.host.stopMusic();
+    this.currentTrack=0;
+  }
+
+  /** Original 0x474531 query over the CD-audio host. */
+  isPlaying():boolean{
+    return this.host.isPlaying();
+  }
+}
+
+/** Original 0x474531 CD-audio playback query. */
+export const nativeQueryMusicPlaying=defineNativeFunction(
+  {
+    address:'0x00474531',
+    name:'FUN_00474531',
+    evidence:'docs/native-main/pseudocode/00474531.c'
+  },
+  (state:NativeMusicState):boolean=>state.isPlaying()
+);
+
+/** Original 0x4744D4 CD-audio stop and current-track reset. */
+export const nativeStopMusic=defineNativeFunction(
+  {
+    address:'0x004744D4',
+    name:'FUN_004744d4',
+    evidence:'docs/native-main/pseudocode/004744d4.c'
+  },
+  (state:NativeMusicState):void=>state.stop()
+);
+
+/** Original 0x474458 CD-audio track controller. */
+export const nativePlayMusicTrack=defineNativeFunction(
+  {
+    address:'0x00474458',
+    name:'FUN_00474458',
+    evidence:'docs/native-main/pseudocode/00474458.c'
+  },
+  (state:NativeMusicState,track:number,mode:number):boolean=>
+    state.play(track,mode)
+);
+
+/** Original 0x4745B1 music-selection gate and common-record write. */
+export const nativeSetMusicTrack=defineNativeFunction(
+  {
+    address:'0x004745B1',
+    name:'FUN_004745b1',
+    evidence:'docs/native-main/pseudocode/004745b1.c'
+  },
+  (state:NativeMusicState,track:number,mode:number):void=>{
+    state.setTrack(track,mode);
+  }
+);
+
+/** Original 0x4745FE one-shot music selection wrapper. */
+export const nativeSelectMusicTrack=defineNativeFunction(
+  {
+    address:'0x004745FE',
+    name:'FUN_004745fe',
+    evidence:'docs/native-main/pseudocode/004745fe.c'
+  },
+  (state:NativeMusicState,track:number):void=>{
+    nativeSetMusicTrack(state,track,1);
   }
 );
 
