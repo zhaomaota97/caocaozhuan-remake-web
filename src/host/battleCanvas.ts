@@ -532,9 +532,10 @@ export class BattleCanvas {
     frame.className='native-window-frame';
     const titlebar=document.createElement('div');
     titlebar.className='native-window-titlebar';
-    const titleIcon=document.createElement('span');
+    const titleIcon=document.createElement('img');
     titleIcon.className='native-window-icon';
-    titleIcon.textContent='\u66f9';
+    titleIcon.src='/assets/ui/native-confirm-137.png';
+    titleIcon.alt='';
     const titleText=document.createElement('strong');
     titleText.textContent='\u4e09\u56fd\u5fd7\u66f9\u64cd\u4f20';
     const titleControls=document.createElement('span');

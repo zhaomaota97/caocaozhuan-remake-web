@@ -38,6 +38,9 @@ test('battle shell uses the native toolbar without debug chrome',async({page})=>
   await expect(page.locator('.native-menu-root > button')).toHaveText([
     '\u6587\u4ef6','\u529f\u80fd','\u60c5\u62a5'
   ]);
+  await expect(page.locator('.native-window-icon')).toHaveAttribute(
+    'src','/assets/ui/native-confirm-137.png'
+  );
   expect(await page.locator('.native-menu-root > button').evaluateAll(
     buttons=>buttons.map(button=>(button as HTMLButtonElement).disabled)
   )).toEqual([false,false,false]);

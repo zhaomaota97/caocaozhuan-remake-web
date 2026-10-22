@@ -5,7 +5,7 @@ body{background:#111820}
 .shell{display:flex;min-height:100vh;align-items:flex-start;justify-content:center;gap:18px;padding:8px}
 .native-window-frame{width:max-content;background:#f0f0f0;border:1px solid #6d6d6d;box-shadow:0 5px 24px #0008}
 .native-window-titlebar{display:flex;align-items:center;height:26px;padding:0 4px;background:linear-gradient(#f7f7f7,#d9d9d9);border-bottom:1px solid #8a8a8a;color:#111;font:12px "Microsoft YaHei",sans-serif}
-.native-window-icon{display:grid;place-items:center;width:18px;height:18px;margin-right:5px;background:#000080;color:#fff;font:700 11px SimSun,serif}
+.native-window-icon{display:block;width:18px;height:18px;margin-right:5px;object-fit:contain;image-rendering:pixelated}
 .native-window-titlebar strong{font-weight:400}
 .native-window-controls{margin-left:auto;letter-spacing:8px;font:13px Consolas,monospace}
 .native-menu-bar{display:flex;align-items:stretch;height:23px;background:#f0f0f0;border-bottom:1px solid #a0a0a0;color:#000;font:12px SimSun,serif}
