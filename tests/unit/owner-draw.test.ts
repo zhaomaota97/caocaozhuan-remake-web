@@ -5,7 +5,9 @@ import {
   nativeCleanupTile409caa,nativePrepareTile40a83b,
   nativeInitializeTileSurface40979d,nativeTileSourceHeight409c11,
   nativeApplyTileColor40aa39,nativeTilePaletteMismatch,
-  nativeTilePaletteSize409eec
+  nativeTilePaletteSize409eec,nativeDrawTileCell40a1c2,
+  nativeTileBitmapByteSize409c47,nativeTilePixels40a4a2,
+  nativeCreateTileBitmap409b6d,nativeCreateTileDibBitmap409b08
 } from '../../src/native/functions/ownerDraw';
 
 function gbkText(bytes:number[]):Uint8Array{
@@ -143,6 +145,149 @@ it('scales high-depth 0x40AA39 DIB palette entries in place',()=>{
   expect([...tile.info.slice(0x28,0x2c)]).toEqual([0x12,0x34,0x56,0]);
 });
 
+it('computes 0x409C47 and mirrors positive-height rows for 0x40A4A2',()=>{
+  const info=new Uint8Array(0x428);
+  const header=new DataView(info.buffer);
+  header.setInt32(4,6,true);header.setInt32(8,3,true);
+  header.setUint16(0x0c,1,true);header.setUint16(0x0e,8,true);
+  header.setUint32(0x14,18,true);
+  const pixels=Uint8Array.from({length:18},(_,index)=>index+1);
+  const tile={bytes:new Uint8Array(0x38),info,pixels};
+  const data=new DataView(tile.bytes.buffer);
+  data.setUint32(0,0x1000,true);data.setUint32(4,0x2000,true);
+  expect(nativeTileBitmapByteSize409c47(tile)).toBe(18);
+  const calls:string[]=[];
+  const host={
+    allocate:(size:number)=>{
+      calls.push(`allocate:${size}`);
+      return {handle:0x900,bytes:new Uint8Array(size)};
+    },
+    free:(handle:unknown)=>calls.push(`free:${String(handle)}`),
+    showError:()=>calls.push('error')
+  };
+  expect(nativeTilePixels40a4a2(tile,0,host)).toBe(pixels);
+  expect(calls).toEqual([]);
+  expect([...nativeTilePixels40a4a2(tile,1,host)!]).toEqual([
+    13,14,15,16,17,18,7,8,9,10,11,12,1,2,3,4,5,6
+  ]);
+  expect(calls).toEqual(['free:0','allocate:18']);
+  expect(data.getUint32(8,true)).toBe(0x900);
+  header.setInt32(8,-3,true);
+  expect(nativeTilePixels40a4a2(tile,1,host)).toBe(pixels);
+});
+
+it('builds 0x409B6D CreateBitmap input from native rows',()=>{
+  const info=new Uint8Array(0x428);
+  const header=new DataView(info.buffer);
+  header.setInt32(4,6,true);header.setInt32(8,3,true);
+  header.setUint16(0x0c,1,true);header.setUint16(0x0e,8,true);
+  header.setUint32(0x14,18,true);
+  const pixels=Uint8Array.from({length:18},(_,index)=>index+1);
+  const tile={bytes:new Uint8Array(0x38),info,pixels};
+  const data=new DataView(tile.bytes.buffer);
+  data.setUint32(0,0x1000,true);data.setUint32(4,0x2000,true);
+  data.setUint32(0x10,0x111,true);
+  const calls:string[]=[];
+  expect(nativeCreateTileBitmap409b6d(tile,{
+    allocate:(size:number)=>{
+      calls.push(`allocate:${size}`);
+      return {handle:0x900,bytes:new Uint8Array(size)};
+    },
+    free:(handle:unknown)=>calls.push(`free:${String(handle)}`),
+    showError:()=>calls.push('error'),
+    deleteObject:(object:unknown)=>calls.push(`delete:${String(object)}`),
+    createBitmap:(w,h,planes,bits,source)=>{
+      calls.push(`bitmap:${w}:${h}:${planes}:${bits}:${source[0]}`);
+      return 0x700;
+    }
+  })).toBe(0x700);
+  expect(calls).toEqual([
+    'delete:273','free:0','allocate:18','bitmap:6:3:1:8:13','free:2304'
+  ]);
+  expect(data.getUint32(0x10,true)).toBe(0x700);
+});
+
+it('builds 0x409B08 CreateDIBitmap input with the source DIB',()=>{
+  const info=new Uint8Array(0x428);
+  const pixels=Uint8Array.from([1,2,3]);
+  const tile={bytes:new Uint8Array(0x38),info,pixels};
+  const data=new DataView(tile.bytes.buffer);
+  data.setUint32(0,0x1000,true);data.setUint32(4,0x2000,true);
+  data.setUint32(0x10,0x111,true);
+  const calls:string[]=[];
+  expect(nativeCreateTileDibBitmap409b08(tile,'dc',{
+    deleteObject:(object:unknown)=>calls.push(`delete:${String(object)}`),
+    createDibBitmap:(dc,header,source)=>{
+      calls.push(
+        `dib:${String(dc)}:${String(header===info)}:${source[0]}`
+      );
+      return 0x708;
+    }
+  })).toBe(0x708);
+  expect(calls).toEqual(['delete:273','dib:dc:true:1']);
+  expect(data.getUint32(0x10,true)).toBe(0x708);
+});
+
+it('generates the 0x40A58A mask and draws through 0x40A1C2',()=>{
+  const info=new Uint8Array(0x428);
+  const header=new DataView(info.buffer);
+  header.setInt32(4,5,true);header.setInt32(8,-3,true);
+  header.setUint16(0x0c,1,true);header.setUint16(0x0e,8,true);
+  header.setUint32(0x14,24,true);
+  const pixels=Uint8Array.from([
+    0,1,2,3,4,0,0,0,
+    5,6,7,8,9,0,0,0,
+    10,11,12,13,14,0,0,0
+  ]);
+  const tile={bytes:new Uint8Array(0x38),info,pixels};
+  const data=new DataView(tile.bytes.buffer);
+  data.setUint32(0,0x800,true);data.setUint32(4,0x801,true);
+  const calls:string[]=[];
+  expect(nativeDrawTileCell40a1c2(tile,'dc',7,8,3,1,{
+    createImageList:(w,h,flags,initial,grow)=>{
+      calls.push(`create:${w}:${h}:${flags}:${initial}:${grow}`);
+      return 'image-list';
+    },
+    addToImageList:()=>calls.push('add'),
+    drawImageList:()=>calls.push('draw'),
+    destroyImageList:()=>calls.push('destroy'),
+    showError:()=>calls.push('error'),
+    colorBitmapHost:()=>({
+      createDisplayDC:()=> 'display',
+      deviceCaps:()=>8,
+      deleteDC:()=>calls.push('delete-display'),
+      allocate:(size:number)=>({
+        handle:0x900,bytes:new Uint8Array(size)
+      }),
+      free:()=>{},
+      showError:()=>calls.push('color-error'),
+      deleteObject:()=>{},
+      createBitmap:(w:number,h:number,planes:number,bits:number,source:Uint8Array)=>{
+        calls.push(`color-bitmap:${w}:${h}:${planes}:${bits}:${source[0]}`);
+        return 0x700;
+      },
+      createDibBitmap:()=>0x700
+    }),
+    maskHost:()=>({
+      allocate:(size:number)=>({
+        handle:0x800,bytes:new Uint8Array(size)
+      }),
+      free:()=>{},
+      showError:()=>calls.push('mask-error'),
+      createMonoBitmap:(w:number,h:number,bits:Uint8Array)=>{
+        calls.push(`mask:${w}:${h}:${bits[0]}`);
+        return 0x701;
+      }
+    })
+  })).toBe(1);
+  expect(calls).toEqual([
+    'create:5:3:255:1:1','color-bitmap:5:3:1:8:0','delete-display',
+    'mask:5:3:16','add','draw','destroy'
+  ]);
+  expect(new DataView(tile.bytes.buffer).getUint32(0x10,true)).toBe(0x700);
+  expect(new DataView(tile.bytes.buffer).getUint32(0x14,true)).toBe(0x701);
+});
+
 it('builds the 0x40979D DIB header, palette and row padding',()=>{
   const tile={bytes:new Uint8Array(0x38)};
   const allocations:Array<{handle:number;bytes:Uint8Array}>=[];
@@ -215,9 +360,36 @@ it('prepares 0x40A83B tiles with native loop and cleanup order',()=>{
       calls.push('fill');return 'brush';
     },
     deleteObject:(object)=>calls.push(`delete:${String(object)}`),
-    drawCell:(_tile,_dc,x,y)=>{
-      calls.push(`cell:${x}:${y}`);return true;
-    },
+    tileImageHost:()=>({
+      createImageList:()=> 'image-list',
+      addToImageList:()=>calls.push('add-cell'),
+      drawImageList:(_list,_index,_dc,x,y)=>{
+        calls.push(`draw-cell:${x}:${y}`);
+      },
+      destroyImageList:()=>calls.push('destroy-cell'),
+      showError:()=>calls.push('error-cell'),
+      colorBitmapHost:()=>({
+        createDisplayDC:()=> 'display',
+        deviceCaps:()=>8,
+        deleteDC:()=>{},
+        allocate:(size:number)=>({
+          handle:0x804,bytes:new Uint8Array(size)
+        }),
+        free:()=>{},
+        showError:()=>calls.push('color-error'),
+        deleteObject:()=>{},
+        createBitmap:()=>0x801,
+        createDibBitmap:()=>0x801
+      }),
+      maskHost:()=>({
+        allocate:(size:number)=>({
+          handle:0x802,bytes:new Uint8Array(size)
+        }),
+        free:()=>{},
+        showError:()=>calls.push('mask-error'),
+        createMonoBitmap:()=>0x803
+      })
+    }),
     allocate:(size)=>{
       calls.push(`allocate:${size}`);
       return {handle:0x500+size,bytes:new Uint8Array(size)};
@@ -227,14 +399,14 @@ it('prepares 0x40A83B tiles with native loop and cleanup order',()=>{
     paletteBytes:()=>new Uint8Array(0x300).fill(1),
     showError:()=>calls.push('error')
   })).toBe(1);
-  expect(calls.filter(value=>value.startsWith('cell:')).length).toBe(4);
+  expect(calls.filter(value=>value.startsWith('draw-cell:')).length).toBe(4);
   expect(calls.slice(0,9)).toEqual([
     'resource:1abc0','ptr:0','allocate:1064','source:4660',
     'allocate:2304','expand:174:72','bitmap:96:96','select','fill'
   ]);
-  expect(calls).toContain('cell:48:48');
-  expect(calls.slice(-3)).toEqual([
-    'ptr:3584','ptr:2344','ptr:0'
+  expect(calls).toContain('draw-cell:48:48');
+  expect(calls.slice(-5)).toEqual([
+    'ptr:3584','ptr:2344','ptr:0','delete:2049','delete:2051'
   ]);
 });
 
