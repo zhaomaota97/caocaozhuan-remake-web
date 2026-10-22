@@ -2712,8 +2712,15 @@ export class BattleCanvas {
     if(icon){
       c.save();
       c.globalAlpha=enabled?1:0.45;
+      const iconX=x+1+Math.trunc((height-icon.height)/2)+offset;
+      const iconY=y+Math.trunc((height-icon.height)/2)+offset;
       c.drawImage(
-        icon,x+4+offset,y+Math.trunc((height-icon.height)/2)+offset
+        icon,iconX,iconY
+      );
+      c.drawImage(
+        icon,
+        x+width-1-icon.width-Math.trunc((height-icon.height)/2)+offset,
+        iconY
       );
       c.restore();
     }
@@ -2721,7 +2728,7 @@ export class BattleCanvas {
     c.beginPath();
     c.rect(x+2,y+2,width-4,height-4);
     c.clip();
-    const labelX=x+width/2+(icon?8:0)+offset;
+    const labelX=x+width/2+offset;
     const labelY=y+height/2+offset;
     if(font){
       c.font=font;

@@ -54,6 +54,11 @@ uninitialized value. The canvas renderer loads dialog resource `279` and the
 four original `CmdIcon.dll` images, while the transparent HTML controls only
 provide pointer hit testing.
 
+The action buttons pass extra-state flags `3` to `0x472403`, which places the
+same icon at both horizontal ends using the native vertical-centering formula.
+Canvas now draws both icons and keeps the label centered; the previous
+left-only icon plus `+8` text offset was a host approximation.
+
 `0x45BBA0` now performs the native action-menu reset before availability is
 computed. It clears all four flags, writes the null dialog handle and `0xFF`
 result into the embedded menu record, then calls the native cell-position
