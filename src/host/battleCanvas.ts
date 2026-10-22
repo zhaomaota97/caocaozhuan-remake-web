@@ -268,7 +268,8 @@ interface NativeUnitInfoView {
   x:number;
   y:number;
   equipment:Array<{
-    name:string;level:number;effectText:string;iconUrl?:string;
+    itemId:number;name:string;level:number;experience:number;
+    effectText:string;iconUrl?:string;
   }>;
   biography:string;
   battleSummary:string;
@@ -2990,6 +2991,26 @@ export class BattleCanvas {
         );
         c.restore();
       }
+      for(let index=0;index<2;index++){
+        const equipmentRow=equipment[index];
+        if(!equipmentRow||equipmentRow.itemId===0xff)continue;
+        const control=template.controls.find(
+          candidate=>candidate.id===1422+index
+        );
+        const rect=control?.nativeRectPixels;
+        if(!rect)continue;
+        const [barX,barY,barWidth,barHeight]=rect;
+        const ratio=Math.max(
+          0,Math.min(1,equipmentRow.experience/100)
+        );
+        c.fillStyle='#a0a0a0';
+        c.fillRect(x+barX,y+barY,barWidth,barHeight);
+        c.fillStyle='#000080';
+        c.fillRect(
+          x+barX+1,y+barY+1,
+          Math.trunc((barWidth-2)*ratio),barHeight-2
+        );
+      }
     }
     if(resourceId===284){
       const drawCentered=(
@@ -3028,10 +3049,15 @@ export class BattleCanvas {
           if(id===1008)return String(view.move);
           return undefined;
         case 179:
+          if(id===1391)return equipment[0]?.name;
+          if(id===1394)return equipment[1]?.name;
+          if(id===1397)return equipment[2]?.name;
           if(id===1392)return String(equipment[0]?.level??0);
           if(id===1395)return String(equipment[1]?.level??0);
-          if(id===1422)return equipment[0]?.name;
-          if(id===1423)return equipment[1]?.name;
+          if(id===1418)return equipment[0]?.itemId===0xff?'':'Lv';
+          if(id===1419)return equipment[0]?.itemId===0xff?'':'Exp';
+          if(id===1420)return equipment[1]?.itemId===0xff?'':'Lv';
+          if(id===1421)return equipment[1]?.itemId===0xff?'':'Exp';
           if(id===1401)return equipment[0]?.effectText;
           if(id===1400)return equipment[1]?.effectText;
           if(id===1402)return equipment[2]?.effectText;
@@ -3148,9 +3174,10 @@ export class BattleCanvas {
       dynamic.add(1382);dynamic.add(1383);dynamic.add(1384);
       dynamic.add(1385);dynamic.add(1386);dynamic.add(1008);
     }else if(resourceId===179){
-      dynamic.add(1392);dynamic.add(1395);dynamic.add(1422);
-      dynamic.add(1423);dynamic.add(1402);dynamic.add(1401);
-      dynamic.add(1400);
+      dynamic.add(1391);dynamic.add(1394);dynamic.add(1397);
+      dynamic.add(1392);dynamic.add(1395);dynamic.add(1418);
+      dynamic.add(1419);dynamic.add(1420);dynamic.add(1421);
+      dynamic.add(1402);dynamic.add(1401);dynamic.add(1400);
     }else if(resourceId===205){
       dynamic.add(1018);dynamic.add(1377);dynamic.add(1009);
       dynamic.add(1378);dynamic.add(1379);dynamic.add(1446);

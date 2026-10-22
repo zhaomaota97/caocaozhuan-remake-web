@@ -10,7 +10,8 @@ import {
   nativeEquipmentAttribute,type NativeItemAttribute
 } from './attributes';
 import {
-  nativeItemDualFlag,nativeItemEffectCategory
+  nativeItemDualFlag,nativeItemEffectCategory,nativeTripleByte2e,
+  nativeTripleByte2f,nativeTripleByte30
 } from './miscNativeFunctions';
 import {
   nativeUnitFlagMask,nativeUnitStateMask
@@ -251,6 +252,56 @@ export const nativeEquipmentAdditionalEffectText=defineNativeFunction(
     if(!item)throw new RangeError(`Missing native item ${index}`);
     if(!nativeItemDualFlag(equipmentItemRecord(item)))return '';
     return nativeEquipmentSecondaryEffectText(index,item);
+  }
+);
+
+export interface NativeUnitInfoEquipmentEntry {
+  slot:number;
+  itemId:number;
+  title:string;
+  level?:number;
+  experience?:number;
+  effectText:string;
+  iconIndex:number;
+}
+
+/**
+ * Original 0x476EAB equipment child-dialog control values. Image-list
+ * creation and GDI drawing remain host sinks; this port preserves slot reads,
+ * empty labels, level/experience presentation and effect formatting.
+ */
+export const nativeUnitInfoEquipmentPage=defineNativeFunction(
+  {
+    address:'0x00476EAB',
+    name:'FUN_00476eab',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/00476eab.c'
+  },
+  (
+    character:NativeRecord,
+    items:readonly NativeItemAttribute[],
+    itemName:(itemIndex:number)=>string
+  ):NativeUnitInfoEquipmentEntry[]=>{
+    const labels=['\u6b66\u5668','\u62a4\u5177','\u8f85\u52a9'] as const;
+    return Array.from({length:3},(_,slot)=>{
+      const itemId=nativeTripleByte2e(character,slot);
+      const level=nativeTripleByte2f(character,slot);
+      const experience=nativeTripleByte30(character,slot);
+      if(itemId===0xff){
+        return {
+          slot,itemId,title:`${labels[slot]}\u2236 \u65e0`,
+          effectText:'',iconIndex:0x68
+        };
+      }
+      const item=items.find(candidate=>candidate.id===itemId);
+      if(!item)throw new RangeError(`Missing native item ${itemId}`);
+      return {
+        slot,itemId,title:`${labels[slot]}\u2236 ${itemName(itemId)}`,
+        level,experience,
+        effectText:nativeEquipmentEffectText(itemId,level,items),
+        iconIndex:itemId
+      };
+    });
   }
 );
 

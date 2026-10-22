@@ -4,7 +4,8 @@ import {
   nativeCopyMessageBlock,nativeUnitClassLabel,nativeUnitInfoBiography,
   nativeUnitInfoClassDescription,
   nativeEquipmentAdditionalEffectText,nativeEquipmentEffectText,
-  nativeUnitInfoPageResource,nativeUnitInfoSnapshot,nativeUnitInfoStatusText
+  nativeUnitInfoEquipmentPage,nativeUnitInfoPageResource,
+  nativeUnitInfoSnapshot,nativeUnitInfoStatusText
 } from '../../src/native/functions/unitInfo';
 import {nativeActorSlotForUnit} from '../../src/native/script/additionalHandlers';
 import unitInfoMessages from '../../data/mappings/native-unit-info-messages.json';
@@ -132,6 +133,43 @@ describe('native unit information snapshot',()=>{
     expect(nativeEquipmentAdditionalEffectText(0xff)).toBe('');
     expect(()=>nativeEquipmentEffectText(0x68,0,equipmentAttributes))
       .toThrow(RangeError);
+  });
+
+  it('builds the three 0x476EAB equipment controls from character bytes',()=>{
+    const character=record(0x48);
+    character.bytes.set([0,2,57,38,1,0,255,255,255],0x2e);
+    expect(nativeUnitInfoEquipmentPage(
+      character,equipmentAttributes,
+      itemId=>itemId===0?'短剑':itemId===38?'铁铠':''
+    )).toEqual([
+      {
+        slot:0,itemId:0,title:'武器∶ 短剑',level:2,experience:57,
+        effectText:'攻击力 +20',iconIndex:0
+      },
+      {
+        slot:1,itemId:38,title:'护具∶ 铁铠',level:1,experience:0,
+        effectText:'防御力 +10',iconIndex:38
+      },
+      {
+        slot:2,itemId:255,title:'辅助∶ 无',effectText:'',iconIndex:0x68
+      }
+    ]);
+  });
+
+  it('uses the verified native icon byte for all 104 equipment images',()=>{
+    const rows=readFileSync('data/mappings/items.csv','utf8')
+      .replace(/^\uFEFF/,'')
+      .trim()
+      .split(/\r?\n/)
+      .slice(1);
+    expect(rows).toHaveLength(104);
+    for(const row of rows){
+      const fields=row.split(',');
+      const itemId=Number(fields[0]);
+      const runtimeHex=fields.at(-1)!;
+      const iconIndex=Number.parseInt(runtimeHex.split(/\s+/)[0x13]!,16);
+      expect(iconIndex,`native icon byte for item ${itemId}`).toBe(itemId);
+    }
   });
 
   it('matches every captured 0x478A0F status-control string',()=>{

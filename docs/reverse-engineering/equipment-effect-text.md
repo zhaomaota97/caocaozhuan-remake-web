@@ -14,6 +14,13 @@ The implementations are registered under those exact native addresses in
 `src/native/functions/miscNativeFunctions.ts` and
 `src/native/functions/unitInfo.ts`.
 
+The wrapping equipment-page controller `0x476EAB` is registered as a partial
+native port. It supplies the three full item labels, level/experience bytes,
+icon indexes, and effect text. ImageList creation and GDI painting remain host
+sinks. The two experience controls `1422/1423` come from `0x477697`, which
+uses `experience / 100` and the original bar renderer
+`0x4613F3/0x46146F`.
+
 The executable string table provides the following format strings:
 
 | Address | Bytes | Text |

@@ -41,11 +41,19 @@ row capacity. Unavailable rows use the native dark-red `0x00000080` text color.
 
 The equipment child page is resource `179`. `0x476EAB` reads the item id from
 character bytes `+0x2E + slot*3`, the level from
-`+0x2F + slot*3`, and the `Itemicon.dll` image-list index from item byte
-`+0x10` through `0x41C330`. The Canvas preloads those original `Itemicon.dll`
-resources and draws them centered in controls `1410`, `1411` and `1412`.
-Equipment names and levels continue to come from the native item and
-character records.
+`+0x2F + slot*3`, and equipment experience from `+0x30 + slot*3`.
+Controls `1391/1394/1397` receive the original full labels
+`武器∶ %s`, `护具∶ %s`, and `辅助∶ %s`; an empty slot uses the native `无`
+argument. The `Itemicon.dll` image-list index is item byte `+0x13` through
+`0x472C70` (all 104 original definitions store their item id in this byte).
+The Canvas now builds the icon URL from that index rather than the item
+category.
+
+Controls `1422/1423` are owner-drawn equipment experience bars, not item-name
+fields. `0x477697` feeds slot experience and denominator `100` into
+`0x4613F3/0x46146F`; the Canvas draws the measured bar rectangle from those
+native values. The exact GDI/ImageList sprite bank remains the host drawing
+boundary.
 
 The history child page is resource `205`. `0x4783C1` obtains the low twelve-bit
 unit id through `0x409500`, then `0x40BFE8 -> 0x40BF56` copies a fixed 200-byte

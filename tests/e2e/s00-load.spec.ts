@@ -983,14 +983,23 @@ test('S01 opens the native-derived unit information dialog',async({page})=>{
   )).toBe(179);
   expect(await page.evaluate(
     ()=>(window as any).nativePort.renderer.unitInfoView.equipment
-  )).toEqual(expect.arrayContaining([
-    expect.objectContaining({
-      name:expect.any(String),
-      level:expect.any(Number),
-      effectText:expect.any(String),
-      iconUrl:expect.stringMatching(/^\/assets\/ui\/dll\/itemicon\/\d{4}\.png$/)
-    })
-  ]));
+  )).toEqual([
+    {
+      itemId:21,name:'\u6b66\u5668\u2236 \u96cc\u96c4\u53cc\u5251',level:9,
+      experience:255,effectText:'\u653b\u51fb\u529b +88',
+      iconUrl:'/assets/ui/dll/itemicon/0021.png'
+    },
+    {
+      itemId:48,name:'\u62a4\u5177\u2236 \u9f99\u9cde\u94e0',level:9,
+      experience:255,effectText:'\u9632\u5fa1\u529b +88',
+      iconUrl:'/assets/ui/dll/itemicon/0048.png'
+    },
+    {
+      itemId:77,name:'\u8f85\u52a9\u2236 \u592a\u5e73\u8981\u672f',
+      level:255,experience:0,effectText:'\u6bcf\u56de\u5408\u6062\u590dMP',
+      iconUrl:'/assets/ui/dll/itemicon/0077.png'
+    }
+  ]);
   await page.screenshot({path:'test-results/s00-unit-info-equipment.png'});
   const strategyTab=await tabPoint(2);
   await page.mouse.click(strategyTab.x,strategyTab.y);

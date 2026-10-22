@@ -40,7 +40,7 @@ import {S00Session} from './session';
 import {nativeFormatUnitName} from '../native/functions/recordLeaves';
 import {
   nativeUnitInfoBiography,nativeUnitInfoClassDescription,
-  nativeEquipmentEffectText,nativeUnitInfoSnapshot,nativeUnitInfoStatusText
+  nativeUnitInfoEquipmentPage,nativeUnitInfoSnapshot,nativeUnitInfoStatusText
 } from '../native/functions/unitInfo';
 import {nativePartyAvailable} from '../native/script/partySelectionCommand';
 import {nativeUnitMovementArt} from '../native/functions/animation';
@@ -661,6 +661,10 @@ const showUnitInfo=(unit:S00UnitView,preserveTab=false)=>{
         actorAddress-state.memory.base,actorAddress-state.memory.base+0x24
       )
     };
+  const equipmentPage=nativeUnitInfoEquipmentPage(
+    character,equipmentAttributes,
+    itemId=>itemCategories.find(item=>item.id===itemId)?.name??''
+  );
   renderer.showNativeUnitInfo({
     name:snapshot.name||unit.name,className:snapshot.className,
     level:snapshot.level,experience:snapshot.experience,
@@ -673,22 +677,18 @@ const showUnitInfo=(unit:S00UnitView,preserveTab=false)=>{
     statusText:nativeUnitInfoStatusText(actorRecord),
     moneyVisible:snapshot.unitId===0,
     unitId:snapshot.unitId,x:unit.x,y:unit.y,
-    equipment:unit.equipmentSlots.map(slot=>{
-      const item=itemCategories.find(row=>row.id===slot.itemId);
-      const effectItem=equipmentAttributes.find(row=>row.id===slot.itemId);
-      return {
-        name:item?.name??'无',
-        level:slot.byte1??0,
-        effectText:effectItem
-          ?nativeEquipmentEffectText(
-            slot.itemId,slot.byte1??0,equipmentAttributes
-          )
-          :'',
-        iconUrl:item
-          ?`/assets/ui/dll/itemicon/${String(item.categoryByte).padStart(4,'0')}.png`
-          :undefined
-      };
-    }),
+    equipment:equipmentPage.map(entry=>({
+      itemId:entry.itemId,
+      name:entry.title,
+      level:entry.level??0,
+      experience:entry.experience??0,
+      effectText:entry.effectText,
+      iconUrl:entry.itemId===0xff
+        ?undefined
+        :`/assets/ui/dll/itemicon/${
+          String(entry.iconIndex).padStart(4,'0')
+        }.png`
+    })),
     biography,battleSummary,
     movementArt:nativeUnitMovementArt(character),
     attackRange:classAttackRanges.find(
