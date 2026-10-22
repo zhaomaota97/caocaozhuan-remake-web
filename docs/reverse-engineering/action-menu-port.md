@@ -63,6 +63,20 @@ the numeric editor thresholds, `0x46DDE0` selects item quantity formats
 `0x486D88/0x486D68`, and `0x46DCBB` bridges the native fixed formatter to the
 text renderer.
 
+The remaining shared menu flow is now registered with its native state layout:
+`0x46D4D7` owns the `0x300`-millisecond timer, cursor entries `10/11`, mouse
+button state, close-message gating and `TranslateMessage`/`DispatchMessageA`
+order. `0x46DC1C` keeps the nested flash controller at outer record `+0x0C`
+and the mode/cursor fields at `+0x3C/+0x38`. The numeric controller chain
+`0x46DE9C -> 0x46E1AC`, initialization `0x46DFA0` and result commit
+`0x46E32E` preserve dialog control IDs `0x59C/0x59D/0x59E`, value wrapping,
+digit limits, item-format selection and locked-item activation order.
+
+Win32 timer, cursor, message-queue, control-window and GDI text sinks remain
+host adapters. The browser currently has no generic numeric-dialog host wired
+to these functions, so registering this controller chain does not claim that
+every campaign numeric prompt is reachable in the Web presentation yet.
+
 `0x46D43A` now renders menu text lines on surface `20`, starting at y `0x1F`
 with a `0x14` stride and stopping at y `0x5B` or the first null byte. The host
 line sink returns the consumed GBK byte count used to advance the cursor.
