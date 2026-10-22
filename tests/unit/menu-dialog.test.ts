@@ -11,6 +11,7 @@ import {
   nativeDispatchMenuButton,nativeLookupMenuController,
   nativeCloseMenuDialog,nativeFormatMenuItemQuantity,
   nativeInitializeMenuNumeric,nativeRenderMenuFormat,
+  nativeRenderMenuLines,
   type NativeMenuController,
   type NativeMenuObjectHost
 } from '../../src/native/functions/menuDialog';
@@ -159,6 +160,29 @@ it('preserves numeric, close and format menu branches',()=>{
     renderText:text=>calls.push(`text:${text}`)
   });
   expect(calls).toEqual(['text:1234:5,6']);
+});
+
+it('draws 0x46D43A menu lines at native 20-pixel intervals',()=>{
+  const calls:string[]=[];
+  nativeRenderMenuLines(
+    Uint8Array.from([65,66,0,67,0]),500,{
+      selectSurface:index=>calls.push(`surface:${index}`),
+      beginDrawing:()=>calls.push('begin'),
+      preparePanel:(surface,x,width,y,first,second)=>
+        calls.push(`panel:${surface}:${x}:${width}:${y}:${first}:${second}`),
+      setTextColor:color=>calls.push(`color:${color}`),
+      drawLine:(y,text)=>{
+        const end=text.indexOf(0);
+        calls.push(`line:${y}:${String.fromCharCode(...text.subarray(0,end))}`);
+        return end+1;
+      },
+      endDrawing:()=>calls.push('end')
+    }
+  );
+  expect(calls).toEqual([
+    'surface:20','begin','panel:113:27:352:64:0:18','color:31',
+    'line:31:AB','line:51:C','end','surface:0'
+  ]);
 });
 
 it('places item and strategy popups at native client 0x10,0x38',()=>{

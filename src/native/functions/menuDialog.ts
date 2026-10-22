@@ -364,6 +364,41 @@ export const nativeRenderMenuFormat=defineNativeFunction(
   }
 );
 
+export interface NativeMenuTextLinesHost {
+  selectSurface(index:number):void;
+  beginDrawing():void;
+  preparePanel(
+    surface:number,x:number,width:number,y:number,
+    first:number,second:number
+  ):void;
+  setTextColor(color:number):void;
+  drawLine(y:number,text:Uint8Array):number;
+  endDrawing():void;
+}
+
+/** Original 0x46D43A 20-pixel menu line renderer. */
+export const nativeRenderMenuLines=defineNativeFunction(
+  {
+    address:'0x0046D43A',
+    name:'FUN_0046d43a',
+    evidence:'docs/native-main/pseudocode/0046d43a.c'
+  },
+  (text:Uint8Array,panelWidth:number,host:NativeMenuTextLinesHost):void=>{
+    host.selectSurface(0x14);
+    host.beginDrawing();
+    host.preparePanel(0x71,0x1b,(panelWidth|0)-0x94,0x40,0,0x12);
+    host.setTextColor(0x1f);
+    let offset=0;
+    for(let y=0x1f;offset<text.length&&text[offset]!==0&&y<0x5b;y+=0x14){
+      const consumed=host.drawLine(y,text.subarray(offset));
+      if(consumed<=0)break;
+      offset+=consumed;
+    }
+    host.endDrawing();
+    host.selectSurface(0);
+  }
+);
+
 export interface NativeMenuPopupPositionHost {
   clientToScreen(x:number,y:number):{x:number;y:number};
   setWindowPosition(
