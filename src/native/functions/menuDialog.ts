@@ -399,6 +399,71 @@ export const nativeRenderMenuLines=defineNativeFunction(
   }
 );
 
+export interface NativeMenuMainFlowHost {
+  legacyDialogMode():boolean;
+  alternateDialogMode():boolean;
+  createController():NativeMenuController;
+  createFlashDialog(
+    controller:NativeMenuController,parent:unknown,parameter:number
+  ):unknown;
+  renderLines(text:Uint8Array):void;
+  runFlash(controller:NativeMenuController):void;
+  destroyFlash(controller:NativeMenuController):void;
+  openNumeric(
+    resource:number,parent:unknown,text:Uint8Array,direction:number
+  ):number;
+  showText(
+    parent:unknown,text:Uint8Array,first:number,second:number
+  ):void;
+  showFormatted(
+    parent:unknown,text:Uint8Array,formatAddress:number,flag:number
+  ):boolean;
+}
+
+/**
+ * Original 0x46D9A4 menu flow selector. The two native global mode checks
+ * choose the legacy text path; otherwise mode 0 runs the flash controller and
+ * modes 1/2 run the numeric dialog around resource 0x15A.
+ */
+export const nativeDispatchMenuMainFlow=defineNativeFunction(
+  {
+    address:'0x0046D9A4',
+    name:'FUN_0046d9a4',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0046d9a4.c'
+  },
+  (
+    parent:unknown,parameter:number,text:Uint8Array,mode:number,
+    host:NativeMenuMainFlowHost
+  ):number=>{
+    if(!host.legacyDialogMode()&&!host.alternateDialogMode()){
+      if(mode===0){
+        const controller=host.createController();
+        host.createFlashDialog(controller,parent,parameter);
+        host.renderLines(text);
+        host.runFlash(controller);
+        host.destroyFlash(controller);
+        return 0;
+      }
+      if(mode===1||mode===2){
+        return host.openNumeric(0x15a,parent,text,mode===1?1:0);
+      }
+      return 0;
+    }
+    if(mode===0){
+      host.showText(parent,text,0,1);
+      return 0;
+    }
+    if(mode===1){
+      return host.showFormatted(parent,text,0x00486e78,1)?1:0;
+    }
+    if(mode===2){
+      return host.showFormatted(parent,text,0x00486e80,1)?1:0;
+    }
+    return 0;
+  }
+);
+
 export interface NativeMenuPopupPositionHost {
   clientToScreen(x:number,y:number):{x:number;y:number};
   setWindowPosition(

@@ -12,6 +12,7 @@ import {
   nativeCloseMenuDialog,nativeFormatMenuItemQuantity,
   nativeInitializeMenuNumeric,nativeRenderMenuFormat,
   nativeRenderMenuLines,
+  nativeDispatchMenuMainFlow,
   type NativeMenuController,
   type NativeMenuObjectHost
 } from '../../src/native/functions/menuDialog';
@@ -183,6 +184,46 @@ it('draws 0x46D43A menu lines at native 20-pixel intervals',()=>{
     'surface:20','begin','panel:113:27:352:64:0:18','color:31',
     'line:31:AB','line:51:C','end','surface:0'
   ]);
+});
+
+it('selects flash, numeric and legacy 0x46D9A4 menu flows',()=>{
+  const controller:NativeMenuController={bytes:new Uint8Array(0x40)};
+  const calls:string[]=[];
+  const host={
+    legacyDialogMode:()=>false,
+    alternateDialogMode:()=>false,
+    createController:()=>controller,
+    createFlashDialog:(_controller:NativeMenuController,_parent:unknown,parameter:number)=>{
+      calls.push(`create:${parameter}`);return 'flash';
+    },
+    renderLines:()=>calls.push('lines'),
+    runFlash:()=>calls.push('run'),
+    destroyFlash:()=>calls.push('destroy'),
+    openNumeric:(resource:number,_parent:unknown,_text:Uint8Array,direction:number)=>{
+      calls.push(`numeric:${resource}:${direction}`);return 7;
+    },
+    showText:(_parent:unknown,_text:Uint8Array,first:number,second:number)=>
+      calls.push(`text:${first}:${second}`),
+    showFormatted:(_parent:unknown,_text:Uint8Array,address:number,flag:number)=>{
+      calls.push(`format:${address.toString(16)}:${flag}`);return true;
+    }
+  };
+  const text=Uint8Array.from([65,0]);
+  expect(nativeDispatchMenuMainFlow('parent',9,text,0,host)).toBe(0);
+  expect(calls).toEqual(['create:9','lines','run','destroy']);
+  calls.length=0;
+  expect(nativeDispatchMenuMainFlow('parent',9,text,2,host)).toBe(7);
+  expect(calls).toEqual(['numeric:346:0']);
+  calls.length=0;
+  expect(nativeDispatchMenuMainFlow('parent',9,text,0,{
+    ...host,legacyDialogMode:()=>true
+  })).toBe(0);
+  expect(calls).toEqual(['text:0:1']);
+  calls.length=0;
+  expect(nativeDispatchMenuMainFlow('parent',9,text,2,{
+    ...host,alternateDialogMode:()=>true
+  })).toBe(1);
+  expect(calls).toEqual(['format:486e80:1']);
 });
 
 it('places item and strategy popups at native client 0x10,0x38',()=>{
