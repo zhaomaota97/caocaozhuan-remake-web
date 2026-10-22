@@ -5,12 +5,16 @@ The shared controller registry used by self-drawn controls is now ported:
 | Address | Behavior |
 | --- | --- |
 | `0x462650` | find a controller by walking the global linked list |
+| `0x46254D` | insert controller nodes, reject duplicate windows, append at tail |
+| `0x462696` | unlink the matching node, clear its next field, then release it |
 | `0x46280A` | lazily create/initialize the registry, install WndProc `0x462934`, and bind the controller |
 | `0x462934` | find the controller, dispatch the message, then remove on `WM_DESTROY` |
 | `0x4628BE` | remove the registry entry and restore the saved WndProc |
 | `0x463636` | controller attachment wrapper over `0x46280A` |
 | `0x4629DF` | call the saved WndProc with the controller's stored HWND |
 | `0x462904` | look up the controller for a window and return zero on failure |
+| `0x462987` | WM_ERASEBKGND slot `+8` with virtual `+4` fallback |
+| `0x462F3D` | detach on WM_DESTROY, then dispatch virtual slot `+4` |
 | `0x464A44` | query child at `(0,0)` and bind embedded controller `+0x40` |
 | `0x46364F` | destroy the embedded window, then clear controller dwords `+0x0C/+0x10` |
 | `0x46403F` | send `LVM_UPDATE (0x102A)` to the embedded control |
@@ -29,6 +33,7 @@ window destruction and message delivery.
 sets the parent to null, then clears the controller dword. `0x46305A` maps a
 zero argument to hide (`0`) and every nonzero argument to `SW_SHOW (5)`.
 
-Tests cover linked-list order, lazy registry creation, WndProc address
+Tests cover insertion/duplicate rejection, head/interior removal, linked-list
+order, lazy registry creation, WndProc address
 `0x462934`, stored-procedure forwarding, destroy notification/order,
 idempotent detach and the embedded list refresh message.

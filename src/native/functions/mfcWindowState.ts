@@ -126,6 +126,48 @@ export const nativeSetMfcWindowVisibility=defineNativeFunction(
   }
 );
 
+export interface NativeMfcVirtualDispatchHost {
+  detachChild():void;
+  invokeVirtual(offset:number,wParam:unknown,lParam:unknown):number;
+}
+
+/**
+ * Original 0x462F3D derived-window dispatcher. WM_DESTROY (2) detaches the
+ * child first, then virtual slot +4 handles every message.
+ */
+export const nativeDispatchMfcWindowMessage=defineNativeFunction(
+  {
+    address:'0x00462F3D',name:'FUN_00462f3d',
+    evidence:'docs/native-main/pseudocode/00462f3d.c'
+  },
+  (
+    message:number,wParam:unknown,lParam:unknown,
+    host:NativeMfcVirtualDispatchHost
+  ):number=>{
+    if(message===2)host.detachChild();
+    return host.invokeVirtual(4,wParam,lParam);
+  }
+);
+
+/**
+ * Original 0x462987 WM_ERASEBKGND specialization. Slot +8 runs first; its
+ * zero result falls back to the general slot +4 dispatcher.
+ */
+export const nativeDispatchMfcEraseBackground=defineNativeFunction(
+  {
+    address:'0x00462987',name:'FUN_00462987',
+    evidence:'docs/native-main/pseudocode/00462987.c'
+  },
+  (
+    message:number,wParam:unknown,lParam:unknown,
+    host:NativeMfcVirtualDispatchHost
+  ):number=>{
+    let result=message===0x14?host.invokeVirtual(8,wParam,lParam):0;
+    if(result===0)result=host.invokeVirtual(4,wParam,lParam);
+    return result;
+  }
+);
+
 /**
  * Original 0x472A10 forwarding setter. The +0x24 subobject is passed to
  * 0x472A30, which writes its +0x50 field.

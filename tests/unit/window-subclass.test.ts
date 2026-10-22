@@ -3,12 +3,50 @@ import {
   nativeAttachWindowController,nativeCallOriginalWindowProc,
   nativeBindChildWindowController,
   nativeBindWindowController,nativeDetachWindowController,
+  nativeInsertWindowController,nativeRemoveWindowController,
   nativeFindWindowController,nativeFindWindowControllerOrZero,
   nativeWindowSubclassProc,
   type NativeWindowControllerRegistry,NativeWindowSubclassState
 } from '../../src/native/functions/windowSubclass';
 
 describe('native window subclass registry',()=>{
+  it('preserves 0x46254D insertion and duplicate rejection',()=>{
+    const registry:NativeWindowControllerRegistry={};
+    const allocated:unknown[]=[];
+    const host={
+      allocateNode:(window:number,controller:unknown)=>{
+        allocated.push(controller);
+        return {window,controller};
+      },
+      releaseNode:()=>{}
+    };
+    expect(nativeInsertWindowController(registry,10,'a',host)).toBe(1);
+    expect(nativeInsertWindowController(registry,20,'b',host)).toBe(1);
+    expect(nativeInsertWindowController(registry,10,'duplicate',host)).toBe(0);
+    expect(allocated).toEqual(['a','b']);
+    expect(registry.head?.window).toBe(10);
+    expect(registry.head?.next?.window).toBe(20);
+  });
+
+  it('preserves 0x462696 head and interior removal order',()=>{
+    const released:number[]=[];
+    const host={
+      allocateNode:()=>undefined,
+      releaseNode:(node:{window:number;next?:unknown})=>{
+        expect(node.next).toBeUndefined();
+        released.push(node.window);
+      }
+    };
+    const registry:NativeWindowControllerRegistry={
+      head:{window:10,controller:'a',next:{window:20,controller:'b'}}
+    };
+    expect(nativeRemoveWindowController(registry,20,host)).toBe(1);
+    expect(registry.head?.next).toBeUndefined();
+    expect(nativeRemoveWindowController(registry,10,host)).toBe(1);
+    expect(nativeRemoveWindowController(registry,10,host)).toBe(0);
+    expect(released).toEqual([20,10]);
+  });
+
   it('walks the 0x462650 controller list in link order',()=>{
     const registry:NativeWindowControllerRegistry={
       head:{window:10,controller:'first',next:{window:20,controller:'second'}}

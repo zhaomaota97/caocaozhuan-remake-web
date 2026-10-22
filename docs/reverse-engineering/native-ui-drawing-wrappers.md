@@ -40,6 +40,11 @@ disabled.
 window from stored object dword `+0x08`, passes flag `1`, and supplies null
 rectangle/origin pointers exactly as the original caller.
 
+`0x4613F3` initializes the progress-text control fields used by equipment and
+experience bars: value/maximum/flags at `+0/+4/+8`, text flags at `+0x0C`,
+and the native defaults `0x80`, `0x02FF00FF`, `0`, `0x02FFFF00` at
+`+0x10/+0x14/+0x18/+0x1C`.
+
 `0x471411` now preserves the nine-point font calculation from device
 resolution, font select/restore/delete order, optional `COLOR_GRAYTEXT`
 shadow color and the returned horizontal text extent used by button layout.

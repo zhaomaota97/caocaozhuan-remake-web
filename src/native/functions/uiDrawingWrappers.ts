@@ -1,4 +1,39 @@
 import {defineNativeFunction} from '../registry';
+import {
+  nativeSetRecordDwords00_04_08,type NativeLeafRecord
+} from './recordLeaves';
+
+export interface NativeProgressTextRecord extends NativeLeafRecord {}
+
+/**
+ * Original 0x4613F3 progress-text control configuration. Current and maximum
+ * values plus draw flags occupy +0/+4/+8; text flags and the two gradient
+ * colors occupy +0x0C/+0x10/+0x14/+0x18/+0x1C.
+ */
+export const nativeInitializeProgressText=defineNativeFunction(
+  {
+    address:'0x004613F3',name:'FUN_004613f3',
+    evidence:'docs/native-main/pseudocode/004613f3.c'
+  },
+  (
+    record:NativeProgressTextRecord,current:number,maximum:number,
+    flags:number,textFlags:number
+  ):NativeProgressTextRecord=>{
+    nativeSetRecordDwords00_04_08(record,current,maximum,flags);
+    if(record.bytes.length<0x20){
+      throw new RangeError('Native progress-text record is truncated');
+    }
+    const data=new DataView(
+      record.bytes.buffer,record.bytes.byteOffset,record.bytes.byteLength
+    );
+    data.setUint32(0x0c,textFlags,true);
+    data.setUint32(0x10,0x80,true);
+    data.setUint32(0x14,0x2ff00ff,true);
+    data.setUint32(0x18,0,true);
+    data.setUint32(0x1c,0x2ffff00,true);
+    return record;
+  }
+);
 
 export interface NativeSystemDrawingHost {
   systemColor(index:number):number;

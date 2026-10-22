@@ -1,6 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {
   nativeDetachMfcChild,
+  nativeDispatchMfcEraseBackground,nativeDispatchMfcWindowMessage,
   nativeDrawMfcControlBackground,
   nativeInitializeMfcObject472d40,nativeInitializeMfcObject472d80,
   nativeInvokeMfcVirtual38,nativeSetMfcNestedDword,nativeSetMfcWindowVisibility,
@@ -80,6 +81,39 @@ describe('native MFC window state',()=>{
       showWindow:(_window,command)=>calls.push(`show:${command}`)
     });
     expect(calls).toEqual(['hide:0','show:5']);
+  });
+
+  it('dispatch 0x462F3D detaches on WM_DESTROY before slot +4',()=>{
+    const calls:string[]=[];
+    const result=nativeDispatchMfcWindowMessage(2,'w','l',{
+      detachChild:()=>calls.push('detach'),
+      invokeVirtual:(offset,wParam,lParam)=>{
+        calls.push(`virtual:${offset}:${String(wParam)}:${String(lParam)}`);
+        return 9;
+      }
+    });
+    expect(result).toBe(9);
+    expect(calls).toEqual(['detach','virtual:4:w:l']);
+  });
+
+  it('dispatch 0x462987 tries erase slot +8 before the base slot',()=>{
+    const calls:number[]=[];
+    let eraseResult=0;
+    const host={
+      detachChild:()=>{},
+      invokeVirtual:(offset:number)=>{
+        calls.push(offset);
+        return offset===8?eraseResult:7;
+      }
+    };
+    expect(nativeDispatchMfcEraseBackground(0x14,0,0,host)).toBe(7);
+    expect(calls).toEqual([8,4]);
+    calls.length=0;eraseResult=3;
+    expect(nativeDispatchMfcEraseBackground(0x14,0,0,host)).toBe(3);
+    expect(calls).toEqual([8]);
+    calls.length=0;
+    expect(nativeDispatchMfcEraseBackground(5,0,0,host)).toBe(7);
+    expect(calls).toEqual([4]);
   });
 
   it('dispatches 0x472B60 through vtable slot +0x38',()=>{

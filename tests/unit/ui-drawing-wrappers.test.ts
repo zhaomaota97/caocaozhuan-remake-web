@@ -8,11 +8,28 @@ import {
   nativePaintSystemControl,nativeRenderControlText,
   nativePaintComboItem,
   nativeDrawButtonIcon,
+  nativeInitializeProgressText,
   nativeResolveButtonPaint,
   nativeRefreshTemporarySurface
 } from '../../src/native/functions/uiDrawingWrappers';
 
 describe('native UI drawing wrappers',()=>{
+  it('initializes the 0x4613F3 progress-text fields',()=>{
+    const record={bytes:new Uint8Array(0x20).fill(0xaa)};
+    expect(nativeInitializeProgressText(
+      record,17,100,0x25,0x8024
+    )).toBe(record);
+    const data=new DataView(record.bytes.buffer);
+    expect([
+      data.getUint32(0,true),data.getUint32(4,true),
+      data.getUint32(8,true),data.getUint32(0x0c,true),
+      data.getUint32(0x10,true),data.getUint32(0x14,true),
+      data.getUint32(0x18,true),data.getUint32(0x1c,true)
+    ]).toEqual([
+      17,100,0x25,0x8024,0x80,0x2ff00ff,0,0x2ffff00
+    ]);
+  });
+
   it('preserves system color lookup and wrapper argument order',()=>{
     const calls:string[]=[];
     const host={

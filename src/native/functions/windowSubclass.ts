@@ -28,6 +28,79 @@ export const nativeFindWindowController=defineNativeFunction(
   }
 );
 
+export interface NativeControllerListHost {
+  allocateNode(
+    window:number,controller:unknown
+  ):NativeWindowControllerRecord|undefined;
+  releaseNode(node:NativeWindowControllerRecord):void;
+}
+
+/**
+ * Original 0x46254D controller-list insertion. Empty lists allocate the head.
+ * Existing lists append after the terminal node unless the window is already
+ * present. The native path returns one even when node allocation fails.
+ */
+export const nativeInsertWindowController=defineNativeFunction(
+  {
+    address:'0x0046254D',name:'FUN_0046254d',status:'partial',
+    evidence:'docs/native-main/pseudocode/0046254d.c'
+  },
+  (
+    registry:NativeWindowControllerRegistry,window:number,
+    controller:unknown,host:NativeControllerListHost
+  ):0|1=>{
+    if(!registry.head){
+      registry.head=host.allocateNode(window,controller);
+      return 1;
+    }
+    let node=registry.head;
+    while(node.window!==window){
+      if(!node.next){
+        node.next=host.allocateNode(window,controller);
+        return 1;
+      }
+      node=node.next;
+    }
+    return 0;
+  }
+);
+
+/**
+ * Original 0x462696 controller-list removal. Head removal replaces the head;
+ * interior removal links the predecessor to the successor. The detached node
+ * next pointer is cleared before the native node destructor runs.
+ */
+export const nativeRemoveWindowController=defineNativeFunction(
+  {
+    address:'0x00462696',name:'FUN_00462696',status:'partial',
+    evidence:'docs/native-main/pseudocode/00462696.c'
+  },
+  (
+    registry:NativeWindowControllerRegistry,window:number,
+    host:NativeControllerListHost
+  ):0|1=>{
+    let node=registry.head;
+    if(!node)return 0;
+    if(node.window===window){
+      registry.head=node.next;
+      node.next=undefined;
+      host.releaseNode(node);
+      return 1;
+    }
+    while(node.next){
+      if(node.next.window===window){
+        const detached=node.next;
+        node.next=detached.next;
+        detached.next=undefined;
+        host.releaseNode(detached);
+        return 1;
+      }
+      node=node.next;
+    }
+    return 0;
+  }
+);
+
 export interface NativeWindowSubclassState {
   window:number;
   oldWindowProc:number;

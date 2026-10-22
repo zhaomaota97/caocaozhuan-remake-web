@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1529,
+  "portedCount": 1534,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -5978,6 +5978,11 @@
       "name": "FUN_00461157"
     },
     {
+      "address": "0x004613f3",
+      "file": "src/native/functions/uiDrawingWrappers.ts",
+      "name": "FUN_004613f3"
+    },
+    {
       "address": "0x00461448",
       "file": "src/native/functions/recordLeaves.ts",
       "name": "FUN_00461448"
@@ -6043,9 +6048,19 @@
       "name": "FUN_004624a4"
     },
     {
+      "address": "0x0046254d",
+      "file": "src/native/functions/windowSubclass.ts",
+      "name": "FUN_0046254d"
+    },
+    {
       "address": "0x00462650",
       "file": "src/native/functions/windowSubclass.ts",
       "name": "FUN_00462650"
+    },
+    {
+      "address": "0x00462696",
+      "file": "src/native/functions/windowSubclass.ts",
+      "name": "FUN_00462696"
     },
     {
       "address": "0x00462765",
@@ -6078,6 +6093,11 @@
       "name": "FUN_00462934"
     },
     {
+      "address": "0x00462987",
+      "file": "src/native/functions/mfcWindowState.ts",
+      "name": "FUN_00462987"
+    },
+    {
       "address": "0x004629df",
       "file": "src/native/functions/windowSubclass.ts",
       "name": "FUN_004629df"
@@ -6091,6 +6111,11 @@
       "address": "0x00462af9",
       "file": "src/native/functions/mfcWindowState.ts",
       "name": "FUN_00462af9"
+    },
+    {
+      "address": "0x00462f3d",
+      "file": "src/native/functions/mfcWindowState.ts",
+      "name": "FUN_00462f3d"
     },
     {
       "address": "0x0046305a",
