@@ -25,7 +25,8 @@ import {
   nativeDestroyComposite4756a0,nativeConstructor4757b0,
   nativeDestroyArray4757f0,nativeDestroyComposite472de0,
   nativeDestroyItemDescriptor472f10,nativeConstructor472ab0,
-  nativeConstructor472960,nativeConstructor472cb0
+  nativeConstructor472960,nativeConstructor472cb0,
+  nativeDestroyComposite4729c0,nativeConstructor472a50
 } from '../../src/native/functions/itemObjectState';
 
 function dword(bytes:Uint8Array,offset:number):number{
@@ -316,6 +317,42 @@ it('constructs the 0x472CB0 nested list/control hierarchy',()=>{
   expect([dword(record.bytes,0x50),dword(record.bytes,0x54)])
     .toEqual([0,0]);
   expect(global.count).toBe(7);
+});
+
+it('constructs 0x472A50 around the 0x472AB0 child',()=>{
+  const record={bytes:new Uint8Array(0xc0)};
+  const global={count:0};
+  nativeConstructor472a50(record,global,{
+    initializeControlExtension:()=>{},
+    initializeBase:()=>{},
+    initializeImage:()=>{},
+    destroyImage:()=>{},
+    destroyBase:()=>{}
+  } as any);
+  expect([dword(record.bytes,0),dword(record.bytes,0x24)])
+    .toEqual([0x487010,0x487038]);
+  expect(global.count).toBe(3);
+});
+
+it('destroys the 0x472960/0x4729C0 pair at +0x2028',()=>{
+  const record={bytes:new Uint8Array(0x2040)};
+  const calls:string[]=[];
+  const global={count:1};
+  nativeDestroyComposite4729c0(record,global,{
+    setVtable:()=>{},
+    releaseExtra:()=>{},
+    destroyExtension:()=>{},
+    remove:()=>{},
+    setWindowProc:()=>0,
+    releaseRegistry:()=>{},
+    initializeBase:()=>{},
+    initializeImage:()=>{},
+    destroyImage:()=>{},
+    destroyBase:()=>calls.push('descriptor')
+  });
+  expect(global.count).toBe(0);
+  expect(dword(record.bytes,0x2028)).toBe(0x486f00);
+  expect(calls).toEqual(['descriptor']);
 });
 
 it('preserves the 0x4756A0 and 0x472B80 destruction order',()=>{

@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1662,
+  "portedCount": 1664,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -7063,6 +7063,11 @@
       "name": "FUN_00472960"
     },
     {
+      "address": "0x004729c0",
+      "file": "src/native/functions/itemObjectState.ts",
+      "name": "~CMiniDockFrameWnd"
+    },
+    {
       "address": "0x00472a10",
       "file": "src/native/functions/mfcWindowState.ts",
       "name": "FUN_00472a10"
@@ -7071,6 +7076,11 @@
       "address": "0x00472a30",
       "file": "src/native/functions/recordLeaves.ts",
       "name": "FUN_00472a30"
+    },
+    {
+      "address": "0x00472a50",
+      "file": "src/native/functions/itemObjectState.ts",
+      "name": "FUN_00472a50"
     },
     {
       "address": "0x00472ab0",

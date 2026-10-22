@@ -908,6 +908,42 @@ export const nativeConstructor472cb0=defineNativeFunction(
   }
 );
 
+/** Original 0x4729C0 embedded control and descriptor-base destruction. */
+export const nativeDestroyComposite4729c0=defineNativeFunction(
+  {
+    address:'0x004729C0',
+    name:'FUN_004729c0',
+    evidence:'docs/native-main/pseudocode/004729c0.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal,
+    host:NativeControlLifecycleHost&NativeItemDescriptorLifecycleHost
+  ):void=>{
+    nativeDestroyItemControl(subRecord(record,0x2028),global,host);
+    nativeDestroyItemDescriptorBase(record,host);
+  }
+);
+
+/** Original 0x472A50 outer object wrapping 0x472AB0 at +0x24. */
+export const nativeConstructor472a50=defineNativeFunction(
+  {
+    address:'0x00472A50',
+    name:'FUN_00472a50',
+    evidence:'docs/native-main/pseudocode/00472a50.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal,
+    host:NativeItemCompositeLifecycleHost&NativeItemDescriptorLifecycleHost
+  ):NativeItemObjectRecord=>{
+    nativeInitializeItemObjectWithControl(record,global);
+    nativeConstructor472ab0(subRecord(record,0x24),global,host);
+    writeU32(record,0,0x00487010);
+    return record;
+  }
+);
+
 /** Original 0x4756A0 composite-control destruction order. */
 export const nativeDestroyComposite4756a0=defineNativeFunction(
   {
