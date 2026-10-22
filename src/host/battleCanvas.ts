@@ -535,6 +535,9 @@ export class BattleCanvas {
   private readonly nativeHudClassRecords:NativeWindowClassRegistration[]=[];
   private actionMenuTemplate?:NativeDialogTemplate;
   private readonly actionMenuIcons:HTMLImageElement[]=[];
+  private readonly disabledActionMenuIcons=new Map<
+    HTMLImageElement,{highlight:HTMLCanvasElement;shadow:HTMLCanvasElement}
+  >();
   private actionMenuPlacement?:NativeActionMenuPlacement;
   private actionMenuPointer?:{controlId:number;pressed:boolean};
   private strategyMenuTemplate?:NativeDialogTemplate;
@@ -2752,7 +2755,7 @@ export class BattleCanvas {
     };
     if(icon){
       c.save();
-      c.globalAlpha=enabled?1:0.45;
+      c.globalAlpha=1;
       nativeDrawButtonIcon(c,contentRect,enabled,3,{
         iconSize:()=>({width:icon.width,height:icon.height}),
         drawIcon:(drawContext,iconX,iconY)=>{
@@ -2761,8 +2764,13 @@ export class BattleCanvas {
           );
         },
         drawDisabledIcon:(drawContext,iconX,iconY,iconWidth,iconHeight)=>{
-          (drawContext as CanvasRenderingContext2D).drawImage(
-            icon,iconX,iconY,iconWidth,iconHeight
+          const disabled=this.disabledActionMenuIcon(icon);
+          const context=drawContext as CanvasRenderingContext2D;
+          context.drawImage(
+            disabled.highlight,iconX+1,iconY+1,iconWidth,iconHeight
+          );
+          context.drawImage(
+            disabled.shadow,iconX,iconY,iconWidth,iconHeight
           );
         }
       });
@@ -2813,6 +2821,28 @@ export class BattleCanvas {
       }
     }
     c.restore();
+  }
+
+  private disabledActionMenuIcon(icon:HTMLImageElement){
+    const cached=this.disabledActionMenuIcons.get(icon);
+    if(cached)return cached;
+    const silhouette=(color:string)=>{
+      const canvas=document.createElement('canvas');
+      canvas.width=icon.width;
+      canvas.height=icon.height;
+      const context=canvas.getContext('2d')!;
+      context.drawImage(icon,0,0);
+      context.globalCompositeOperation='source-in';
+      context.fillStyle=color;
+      context.fillRect(0,0,canvas.width,canvas.height);
+      return canvas;
+    };
+    const result={
+      highlight:silhouette('#ffffff'),
+      shadow:silhouette('#a0a0a0')
+    };
+    this.disabledActionMenuIcons.set(icon,result);
+    return result;
   }
 
   private nativeDialogControlRect(

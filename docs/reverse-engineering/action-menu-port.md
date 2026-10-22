@@ -73,6 +73,10 @@ the separate disabled DrawState dimensions (including the native asymmetry
 between the two calls), enabled icon placement and the flags-bit-`2` right-side
 draw. Canvas invokes this function with the pressed rectangle offset.
 
+Disabled action icons now use cached white-highlight and gray-shadow
+silhouettes corresponding to `DrawStateA(..., DSS_DISABLED)`, replacing the
+previous uniform-alpha approximation.
+
 `0x45BBA0` now performs the native action-menu reset before availability is
 computed. It clears all four flags, writes the null dialog handle and `0xFF`
 result into the embedded menu record, then calls the native cell-position
