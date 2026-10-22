@@ -309,6 +309,350 @@ export const nativeInitializeMenuNumeric=defineNativeFunction(
   }
 );
 
+function subController(
+  controller:NativeMenuController,offset:number
+):NativeMenuController{
+  if(offset<0||offset>=controller.bytes.length){
+    throw new RangeError('Native menu sub-controller offset is outside the record');
+  }
+  return {bytes:controller.bytes.subarray(offset)};
+}
+
+export interface NativeMenuFlashMessage {
+  hwnd:unknown;
+  message:number;
+  wParam:number;
+  lParam:number;
+}
+
+export interface NativeMenuFlashLoopHost {
+  setTimer(window:unknown,id:number,elapsed:number):number;
+  cursor(index:number):unknown;
+  pressedCursor():unknown;
+  setCursor(cursor:unknown):unknown;
+  getMessage():NativeMenuFlashMessage|undefined;
+  translateMessage(message:NativeMenuFlashMessage):void;
+  dispatchMessage(message:NativeMenuFlashMessage):void;
+  killTimer(window:unknown,id:number):void;
+}
+
+/**
+ * Original 0x46D4D7 flash-menu message pump. Timer 0x300, button state,
+ * cursor table entries 10/11, close messages and dispatch gating are kept in
+ * native order. GetMessageA returning zero restores the original cursor and
+ * kills the timer.
+ */
+export const nativeRunMenuFlashLoop=defineNativeFunction(
+  {
+    address:'0x0046D4D7',
+    name:'FUN_0046d4d7',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0046d4d7.c'
+  },
+  (
+    controller:NativeMenuController,host:NativeMenuFlashLoopHost
+  ):void=>{
+    const window=readU32(controller,4);
+    const timer=host.setTimer(window,0,300);
+    writeU32(controller,0x28,1);
+    let buttonDown=false;
+    let cursorIndex=10;
+    const originalCursor=host.setCursor(host.cursor(cursorIndex));
+    while(readU32(controller,0x28)!==0){
+      const message=host.getMessage();
+      if(message===undefined)break;
+      let dispatch=true;
+      if(message.message<0xa3){
+        if(message.message===0xa2){
+          writeU32(controller,0x28,0);
+        }else if(message.message===0x20){
+          const notification=message.lParam>>>16;
+          if(notification===0x205||notification===0x202){
+            writeU32(controller,0x28,0);
+          }
+          host.setCursor(host.cursor(cursorIndex));
+          dispatch=false;
+        }
+      }else if(message.message<0x114){
+        if(message.message===0xa5){
+          writeU32(controller,0x28,0);
+        }else if(message.message===0x113&&message.hwnd===window&&!buttonDown){
+          cursorIndex=cursorIndex===10?11:10;
+          host.setCursor(host.cursor(cursorIndex));
+        }
+      }else if(message.message===0x200){
+        if((message.wParam&1)===1){
+          buttonDown=true;
+          cursorIndex=11;
+        }else if((message.wParam&2)===2){
+          buttonDown=true;
+          cursorIndex=10;
+        }else{
+          buttonDown=false;
+        }
+        host.setCursor(host.cursor(cursorIndex));
+      }else if(message.message===0x201){
+        if(!buttonDown){
+          buttonDown=true;
+          cursorIndex=11;
+          host.setCursor(host.pressedCursor());
+        }
+      }else if(message.message===0x202||message.message===0x205){
+        writeU32(controller,0x28,0);
+      }else if(message.message===0x204){
+        if(!buttonDown){
+          buttonDown=true;
+          cursorIndex=10;
+          host.setCursor(host.cursor(cursorIndex));
+        }
+      }
+      if(dispatch&&readU32(controller,0x28)!==0){
+        host.translateMessage(message);
+        host.dispatchMessage(message);
+      }
+    }
+    host.setCursor(originalCursor);
+    host.killTimer(window,timer);
+  }
+);
+
+export interface NativeMenuDialogFlowHost {
+  dialogParameter():number;
+  createFlashDialog(
+    controller:NativeMenuController,parent:unknown,parameter:number
+  ):unknown;
+  renderLines(text:Uint8Array):void;
+  openDialog(
+    controller:NativeMenuController,resource:number,parent:unknown
+  ):number;
+  runFlash(controller:NativeMenuController):void;
+  destroyFlash(controller:NativeMenuController):void;
+}
+
+/**
+ * Original 0x46DC1C flash/numeric dialog transaction. The nested controller
+ * starts at record +0x0C while this function's mode/cursor fields remain in
+ * the outer record at +0x3C and +0x38.
+ */
+export const nativeRunMenuDialogFlow=defineNativeFunction(
+  {
+    address:'0x0046DC1C',
+    name:'FUN_0046dc1c',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0046dc1c.c'
+  },
+  (
+    controller:NativeMenuController,resource:number,parent:unknown,
+    text:Uint8Array|undefined,mode:number,host:NativeMenuDialogFlowHost
+  ):number=>{
+    writeU32(controller,0x3c,mode);
+    const nested=subController(controller,0xc);
+    const parameter=host.dialogParameter();
+    const window=host.createFlashDialog(nested,parent,parameter);
+    if(text!==undefined)host.renderLines(text);
+    const result=host.openDialog(controller,resource,window);
+    if(readU32(controller,0x38)!==0){
+      host.runFlash(nested);
+      writeU32(controller,0x38,0);
+    }
+    host.destroyFlash(nested);
+    return result;
+  }
+);
+
+export interface NativeMenuNumericUpdateHost
+  extends NativeMenuItemFormatHost {
+  setDlgItemText(
+    window:unknown,control:number,textAddress:number
+  ):void;
+  setDlgItemInt(
+    window:unknown,control:number,value:number,signed:boolean
+  ):void;
+  enableControl(window:unknown,control:number,enabled:boolean):void;
+  sendDlgItemMessage(
+    window:unknown,control:number,message:number,
+    wParam:number,lParam:number
+  ):number;
+}
+
+/**
+ * Original 0x46E1AC numeric value update. Value wrapping, signed digit-limit
+ * reduction, success-byte storage, limit-text message and item formatting all
+ * preserve the native branch order.
+ */
+export const nativeUpdateMenuNumericValue=defineNativeFunction(
+  {
+    address:'0x0046E1AC',
+    name:'FUN_0046e1ac',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0046e1ac.c'
+  },
+  (
+    controller:NativeMenuController,value:number,valid:number,
+    host:NativeMenuNumericUpdateHost
+  ):void=>{
+    const divisor=readU32(controller,0x48)>>>0;
+    if(divisor===0)throw new RangeError('Native numeric menu divisor is zero');
+    value=(value>>>0)%divisor;
+    const window=readU32(controller,4);
+    if(valid===0||(value|0)<1){
+      host.setDlgItemText(window,0x59d,0x004b6928);
+      writeU8(controller,0x40,0);
+      host.enableControl(window,1,false);
+      const itemId=readU32(controller,0x44);
+      const mode=readU32(controller,0x3c);
+      host.modifyItem(itemId,mode);
+      host.renderFormat(
+        mode===0?0x00486dc0:0x00486da8,[itemId]
+      );
+      return;
+    }
+    const digitLimit=readU8(controller,0x41);
+    while(digitLimit<(value|0)){
+      value=(value-Math.trunc(divisor/10))>>>0;
+    }
+    writeU8(controller,0x40,value);
+    host.setDlgItemInt(window,0x59d,readU8(controller,0x40),false);
+    const limit=readU8(controller,0x4c);
+    host.sendDlgItemMessage(window,0x59d,0xb1,limit,limit);
+    nativeFormatMenuItemQuantity(controller,host);
+    host.enableControl(window,1,true);
+  }
+);
+
+export interface NativeMenuNumericMessageHost
+  extends NativeMenuNumericUpdateHost {
+  hideCaret(window:unknown):void;
+  getDlgItemInt(
+    window:unknown,control:number,signed:boolean
+  ):{value:number;valid:boolean};
+  dispatchBase(
+    controller:NativeMenuController,message:number,
+    wParam:number,lParam:unknown
+  ):void;
+}
+
+export interface NativeMenuNotification {
+  hwndFrom:unknown;
+  idFrom:number;
+  code:number;
+}
+
+/** Original 0x46DE9C numeric-edit notification forwarding. */
+export const nativeDispatchMenuNumericMessage=defineNativeFunction(
+  {
+    address:'0x0046DE9C',
+    name:'FUN_0046de9c',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0046de9c.c'
+  },
+  (
+    controller:NativeMenuController,message:number,wParam:number,
+    lParam:unknown,host:NativeMenuNumericMessageHost
+  ):void=>{
+    if(message===0x4e){
+      const notification=lParam as NativeMenuNotification;
+      if(notification.code===0x100)host.hideCaret(notification.hwndFrom);
+    }else if(message===0x111){
+      if((wParam&0xffff)===0x59d&&(wParam>>>16)===0x300){
+        const window=readU32(controller,4);
+        const result=host.getDlgItemInt(window,0x59d,true);
+        nativeUpdateMenuNumericValue(
+          controller,result.value,result.valid?1:0,host
+        );
+      }
+    }else if(message===0x115){
+      const window=readU32(controller,4);
+      const result=host.getDlgItemInt(window,0x59d,true);
+      nativeUpdateMenuNumericValue(
+        controller,result.value,result.valid?1:0,host
+      );
+    }
+    host.dispatchBase(controller,message,wParam,lParam);
+  }
+);
+
+export interface NativeMenuNumericInitializeHost
+  extends NativeMenuNumericMessageHost, NativeMenuActivateHost {
+  formatDlgItemText(
+    window:unknown,control:number,formatAddress:number,
+    args:readonly number[]
+  ):void;
+  setDlgItemText(
+    window:unknown,control:number,textAddress:number
+  ):void;
+  focusControl(window:unknown,control:number):void;
+  itemCategory(itemId:number):number;
+}
+
+/**
+ * Original 0x46DFA0 numeric-dialog initialization. Item category 0x63 and
+ * above takes the locked-item path after the common edit-control setup.
+ */
+export const nativeInitializeMenuNumericDialog=defineNativeFunction(
+  {
+    address:'0x0046DFA0',
+    name:'FUN_0046dfa0',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0046dfa0.c'
+  },
+  (
+    controller:NativeMenuController,host:NativeMenuNumericInitializeHost
+  ):void=>{
+    const window=readU32(controller,4);
+    const digitLimit=readU8(controller,0x41);
+    host.sendDlgItemMessage(window,0x59e,0x465,0,digitLimit);
+    host.sendDlgItemMessage(
+      window,0x59e,0x467,0,digitLimit<2?digitLimit:1
+    );
+    host.focusControl(window,0x59d);
+    host.sendDlgItemMessage(window,0x59d,0xb1,2,2);
+    nativeUpdateMenuNumericValue(controller,1,1,host);
+    const mode=readU32(controller,0x3c);
+    if(mode===0){
+      host.formatDlgItemText(window,0x59c,0x00486ea0,[]);
+      host.setDlgItemText(window,1,0x00486e80);
+      return;
+    }
+    host.formatDlgItemText(window,0x59c,0x00486e88,[]);
+    host.setDlgItemText(window,1,0x00486e78);
+    const itemId=readU32(controller,0x44);
+    if(host.itemCategory(itemId&255)>0x62){
+      host.renderFormat(0x00486e18,[itemId]);
+      host.enableControl(window,0x59d,false);
+      host.enableControl(window,0x59c,false);
+      writeU8(controller,0x40,0);
+      nativeActivateMenuDialog(controller,host);
+    }
+  }
+);
+
+export interface NativeMenuNumericEndHost {
+  commenceEffects():void;
+  playSound(sound:number):void;
+  endDialog(window:unknown,result:number):void;
+}
+
+/** Original 0x46E32E successful numeric-menu result commit. */
+export const nativeEndMenuNumericDialog=defineNativeFunction(
+  {
+    address:'0x0046E32E',
+    name:'FUN_0046e32e',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0046e32e.c'
+  },
+  (
+    controller:NativeMenuController,host:NativeMenuNumericEndHost
+  ):void=>{
+    const mode=readU32(controller,0x3c);
+    if(mode===0){
+      host.commenceEffects();
+      host.playSound(10);
+    }
+    host.endDialog(readU32(controller,4),readU8(controller,0x40));
+  }
+);
+
 function writeU8(controller:NativeMenuController,offset:number,value:number):void{
   if(offset>=controller.bytes.length)throw new RangeError('Native menu record is truncated');
   controller.bytes[offset]=value&255;

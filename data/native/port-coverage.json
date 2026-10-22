@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1188,
+  "portedCount": 1194,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -4983,6 +4983,11 @@
       "name": "FUN_0046d43a"
     },
     {
+      "address": "0x0046d4d7",
+      "file": "src/native/functions/menuDialog.ts",
+      "name": "FUN_0046d4d7"
+    },
+    {
       "address": "0x0046d749",
       "file": "src/native/functions/menuDialog.ts",
       "name": "FUN_0046d749"
@@ -5013,6 +5018,11 @@
       "name": "FUN_0046dbfc"
     },
     {
+      "address": "0x0046dc1c",
+      "file": "src/native/functions/menuDialog.ts",
+      "name": "FUN_0046dc1c"
+    },
+    {
       "address": "0x0046dcbb",
       "file": "src/native/functions/menuDialog.ts",
       "name": "FUN_0046dcbb"
@@ -5031,6 +5041,26 @@
       "address": "0x0046dde0",
       "file": "src/native/functions/menuDialog.ts",
       "name": "FUN_0046dde0"
+    },
+    {
+      "address": "0x0046de9c",
+      "file": "src/native/functions/menuDialog.ts",
+      "name": "FUN_0046de9c"
+    },
+    {
+      "address": "0x0046dfa0",
+      "file": "src/native/functions/menuDialog.ts",
+      "name": "FUN_0046dfa0"
+    },
+    {
+      "address": "0x0046e1ac",
+      "file": "src/native/functions/menuDialog.ts",
+      "name": "FUN_0046e1ac"
+    },
+    {
+      "address": "0x0046e32e",
+      "file": "src/native/functions/menuDialog.ts",
+      "name": "FUN_0046e32e"
     },
     {
       "address": "0x0046eafc",

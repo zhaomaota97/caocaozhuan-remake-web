@@ -13,6 +13,9 @@ import {
   nativeInitializeMenuNumeric,nativeRenderMenuFormat,
   nativeRenderMenuLines,
   nativeDispatchMenuMainFlow,
+  nativeRunMenuFlashLoop,nativeRunMenuDialogFlow,
+  nativeUpdateMenuNumericValue,nativeDispatchMenuNumericMessage,
+  nativeInitializeMenuNumericDialog,nativeEndMenuNumericDialog,
   type NativeMenuController,
   type NativeMenuObjectHost
 } from '../../src/native/functions/menuDialog';
@@ -224,6 +227,211 @@ it('selects flash, numeric and legacy 0x46D9A4 menu flows',()=>{
     ...host,alternateDialogMode:()=>true
   })).toBe(1);
   expect(calls).toEqual(['format:486e80:1']);
+});
+
+it('runs the 0x46D4D7 cursor, close and dispatch message loop',()=>{
+  const controller:NativeMenuController={bytes:new Uint8Array(0x30)};
+  new DataView(controller.bytes.buffer).setUint32(4,0x55,true);
+  const calls:string[]=[];
+  const messages=[
+    {hwnd:0x55,message:0x200,wParam:1,lParam:0},
+    {hwnd:0x55,message:0x200,wParam:0,lParam:0},
+    {hwnd:0x55,message:0x113,wParam:0,lParam:0},
+    {hwnd:0x55,message:0x201,wParam:0,lParam:0},
+    {hwnd:0x55,message:0x200,wParam:2,lParam:0},
+    {hwnd:0x55,message:0xa5,wParam:0,lParam:0}
+  ];
+  nativeRunMenuFlashLoop(controller,{
+    setTimer:(window,id,elapsed)=>{
+      calls.push(`timer:${String(window)}:${id}:${elapsed}`);return 9;
+    },
+    cursor:index=>{
+      calls.push(`cursor:${index}`);return `c${index}`;
+    },
+    pressedCursor:()=>{
+      calls.push('pressed');return 'pressed';
+    },
+    setCursor:cursor=>{
+      calls.push(`set:${String(cursor)}`);return 'original';
+    },
+    getMessage:()=>messages.shift(),
+    translateMessage:message=>calls.push(`translate:${message.message}`),
+    dispatchMessage:message=>calls.push(`dispatch:${message.message}`),
+    killTimer:(window,id)=>calls.push(`kill:${String(window)}:${id}`)
+  });
+  expect(calls).toEqual([
+    'timer:85:0:300','cursor:10','set:c10',
+    'cursor:11','set:c11','translate:512','dispatch:512',
+    'cursor:11','set:c11','translate:512','dispatch:512',
+    'cursor:10','set:c10','translate:275','dispatch:275',
+    'pressed','set:pressed','translate:513','dispatch:513',
+    'cursor:10','set:c10','translate:512','dispatch:512',
+    'set:original','kill:85:9'
+  ]);
+  expect(new DataView(controller.bytes.buffer).getUint32(0x28,true)).toBe(0);
+});
+
+it('preserves the 0x46DC1C nested-controller dialog transaction',()=>{
+  const controller:NativeMenuController={bytes:new Uint8Array(0x80)};
+  new DataView(controller.bytes.buffer).setUint32(0x38,1,true);
+  const calls:string[]=[];
+  const result=nativeRunMenuDialogFlow(
+    controller,0x140,'parent',Uint8Array.from([65,0]),1,{
+      dialogParameter:()=>0x1234,
+      createFlashDialog:(nested,parent,parameter)=>{
+        calls.push(`create:${nested.bytes.length}:${String(parent)}:${parameter}`);
+        return 'flash';
+      },
+      renderLines:text=>calls.push(`lines:${text[0]}`),
+      openDialog:(owner,resource,parent)=>{
+        calls.push(`open:${owner.bytes.length}:${resource}:${String(parent)}`);
+        return 17;
+      },
+      runFlash:nested=>calls.push(`run:${nested.bytes.length}`),
+      destroyFlash:nested=>calls.push(`destroy:${nested.bytes.length}`)
+    }
+  );
+  expect(result).toBe(17);
+  expect(calls).toEqual([
+    'create:116:parent:4660','lines:65',
+    'open:128:320:flash','run:116','destroy:116'
+  ]);
+  expect(new DataView(controller.bytes.buffer).getUint32(0x3c,true)).toBe(1);
+  expect(new DataView(controller.bytes.buffer).getUint32(0x38,true)).toBe(0);
+});
+
+it('wraps and reduces 0x46E1AC numeric values before formatting',()=>{
+  const controller:NativeMenuController={bytes:new Uint8Array(0x50)};
+  const view=new DataView(controller.bytes.buffer);
+  view.setUint32(4,0x55,true);
+  view.setUint32(0x44,12,true);
+  view.setUint32(0x48,100,true);
+  controller.bytes[0x41]=1;
+  controller.bytes[0x4c]=2;
+  const calls:string[]=[];
+  const host={
+    modifyItem:(id:number,mode:number)=>calls.push(`item:${id}:${mode}`),
+    renderFormat:(address:number,args:readonly number[])=>
+      calls.push(`format:${address.toString(16)}:${args.join(',')}`),
+    setDlgItemText:(window:unknown,control:number,address:number)=>
+      calls.push(`text:${String(window)}:${control}:${address.toString(16)}`),
+    setDlgItemInt:(window:unknown,control:number,value:number,signed:boolean)=>
+      calls.push(`int:${String(window)}:${control}:${value}:${signed}`),
+    enableControl:(window:unknown,control:number,enabled:boolean)=>
+      calls.push(`enable:${String(window)}:${control}:${enabled}`),
+    sendDlgItemMessage:(
+      window:unknown,control:number,message:number,
+      wParam:number,lParam:number
+    )=>{
+      calls.push(
+        `send:${String(window)}:${control}:${message}:${wParam}:${lParam}`
+      );
+      return 0;
+    }
+  };
+  nativeUpdateMenuNumericValue(controller,0,0,host);
+  expect(calls).toEqual([
+    'text:85:1437:4b6928',
+    'enable:85:1:false','item:12:0','format:486dc0:12'
+  ]);
+  expect(controller.bytes[0x40]).toBe(0);
+  calls.length=0;
+  nativeUpdateMenuNumericValue(controller,999,1,host);
+  expect(calls).toEqual([
+    'int:85:1437:255:false','send:85:1437:177:2:2',
+    'item:12:0','format:486d88:12','enable:85:1:true'
+  ]);
+  expect(controller.bytes[0x40]).toBe(0xff);
+});
+
+it('forwards 0x46DE9C numeric notifications through the base procedure',()=>{
+  const controller:NativeMenuController={bytes:new Uint8Array(0x50)};
+  const calls:string[]=[];
+  const host={
+    hideCaret:(window:unknown)=>calls.push(`caret:${String(window)}`),
+    getDlgItemInt:()=>({value:5,valid:true}),
+    modifyItem:(id:number,mode:number)=>calls.push(`item:${id}:${mode}`),
+    renderFormat:(address:number)=>calls.push(`format:${address.toString(16)}`),
+    setDlgItemText:()=>calls.push('text'),
+    setDlgItemInt:(_window:unknown,_control:number,value:number)=>
+      calls.push(`int:${value}`),
+    enableControl:(_window:unknown,_control:number,enabled:boolean)=>
+      calls.push(`enable:${enabled}`),
+    sendDlgItemMessage:()=>{
+      calls.push('send');return 0;
+    },
+    dispatchBase:(_controller:NativeMenuController,message:number)=>
+      calls.push(`base:${message}`)
+  };
+  new DataView(controller.bytes.buffer).setUint32(4,0x55,true);
+  new DataView(controller.bytes.buffer).setUint32(0x48,10,true);
+  controller.bytes[0x41]=2;
+  nativeDispatchMenuNumericMessage(controller,0x4e,0,{
+    hwndFrom:'edit',idFrom:0,code:0x100
+  },host);
+  nativeDispatchMenuNumericMessage(
+    controller,0x111,0x300059d,0,host
+  );
+  expect(calls).toEqual([
+    'caret:edit','base:78',
+    'int:2','send','item:0:0','format:486d88','enable:true','base:273'
+  ]);
+});
+
+it('initializes and closes 0x46DFA0 numeric dialogs in native order',()=>{
+  const controller:NativeMenuController={bytes:new Uint8Array(0x50)};
+  const view=new DataView(controller.bytes.buffer);
+  view.setUint32(4,0x55,true);
+  view.setUint32(0x3c,1,true);
+  view.setUint32(0x44,12,true);
+  view.setUint32(0x48,100,true);
+  controller.bytes[0x41]=2;
+  controller.bytes[0x4c]=2;
+  const calls:string[]=[];
+  const host={
+    sendDlgItemMessage:(_window:unknown,control:number,message:number,
+      wParam:number,lParam:number)=>{
+      calls.push(`send:${control}:${message}:${wParam}:${lParam}`);return 0;
+    },
+    focusControl:(_window:unknown,control:number)=>
+      calls.push(`focus:${control}`),
+    modifyItem:(id:number,mode:number)=>calls.push(`item:${id}:${mode}`),
+    renderFormat:(address:number)=>calls.push(`format:${address.toString(16)}`),
+    setDlgItemText:(_window:unknown,control:number,address:number)=>
+      calls.push(`text:${control}:${address.toString(16)}`),
+    setDlgItemInt:(_window:unknown,control:number,value:number)=>
+      calls.push(`int:${control}:${value}`),
+    enableControl:(_window:unknown,control:number,enabled:boolean)=>
+      calls.push(`enable:${control}:${enabled}`),
+    formatDlgItemText:(_window:unknown,control:number,address:number)=>
+      calls.push(`format-text:${control}:${address.toString(16)}`),
+    itemCategory:()=>0x63,
+    invokeMode10:()=>calls.push('mode10'),
+    hideCaret:()=>undefined,
+    getDlgItemInt:()=>({value:0,valid:false}),
+    dispatchBase:()=>undefined
+  };
+  nativeInitializeMenuNumericDialog(controller,host);
+  expect(calls).toEqual([
+    'send:1438:1125:0:2','send:1438:1127:0:1',
+    'focus:1437','send:1437:177:2:2',
+    'int:1437:1','send:1437:177:2:2',
+    'item:12:1','format:486d68',
+    'enable:1:true',
+    'format-text:1436:486e88','text:1:486e78',
+    'format:486e18','enable:1437:false','enable:1436:false','mode10'
+  ]);
+  expect(controller.bytes[0x40]).toBe(0);
+  expect(view.getUint32(0x38,true)).toBe(1);
+
+  view.setUint32(0x3c,0,true);
+  calls.length=0;
+  nativeEndMenuNumericDialog(controller,{
+    commenceEffects:()=>calls.push('effects'),
+    playSound:sound=>calls.push(`sound:${sound}`),
+    endDialog:(window,result)=>calls.push(`end:${String(window)}:${result}`)
+  });
+  expect(calls).toEqual(['effects','sound:10','end:85:0']);
 });
 
 it('places item and strategy popups at native client 0x10,0x38',()=>{
