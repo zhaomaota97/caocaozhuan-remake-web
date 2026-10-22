@@ -30,8 +30,9 @@ indexed-surface sink. Browser allocation supplies the native buffers; layer
 order, clipping, dimensions, draw parameters and record writes stay native.
 
 The active-unit cell refresh `0x43FCC9`, sound UI refresh `0x465392`, and
-column-selection activation `0x4676EF` are ported. The latter still invokes the
-unported GDI-backed `0x466548` column refresh through an explicit host sink.
+column-selection activation `0x4676EF` are ported. The column path now also
+includes the thirteen native headers and `0x466548` refresh loop, reusing
+`0x4640CD` width fitting; HWND and client-width operations remain host sinks.
 
 These are scope boundaries, not claims that the corresponding systems are absent.
 

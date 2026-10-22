@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1122,
+  "portedCount": 1123,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -4731,6 +4731,11 @@
       "address": "0x00465392",
       "file": "src/native/functions/sound.ts",
       "name": "FUN_00465392"
+    },
+    {
+      "address": "0x00466548",
+      "file": "src/native/functions/listController.ts",
+      "name": "FUN_00466548"
     },
     {
       "address": "0x00466eaf",

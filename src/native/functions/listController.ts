@@ -1,15 +1,18 @@
 import {defineNativeFunction} from '../registry';
 import {nativeReadFirstDwordActor} from './miscNativeFunctions';
+import {
+  nativeFitTabWidths,type NativeTabLayoutHost
+} from './toolbarControl';
 
 export interface NativeColumnListRecord {
   bytes:Uint8Array;
 }
 
-export interface NativeColumnListHost {
-  sendMessage(
-    window:number,message:number,wParam:number,lParam:number
+export interface NativeColumnListHost extends NativeTabLayoutHost {
+  setColumn(
+    window:number,column:number,label:string,
+    align:0|1|2
   ):void;
-  refreshColumns(record:NativeColumnListRecord):void;
 }
 
 function windowHandle(record:NativeColumnListRecord):number{
@@ -21,6 +24,46 @@ function windowHandle(record:NativeColumnListRecord):number{
   ).getUint32(0x10,true);
 }
 
+const NATIVE_COLUMN_LIST_HEADERS=[
+  {label:'\u540d\u79f0',align:0},
+  {label:'Lv',align:1},
+  {label:'Exp',align:1},
+  {label:'\u5c5e\u6027',align:2},
+  {label:'\u653b\u51fb',align:2},
+  {label:'\u6548\u679c',align:1},
+  {label:'\u4ef7\u683c',align:1},
+  {label:'\u603b\u6570',align:1},
+  {label:'\u88c5\u5907',align:2},
+  {label:'\u5356\u4ef7',align:1},
+  {label:'\u7279\u6b8a\u6548\u679c',align:2},
+  {label:'\u5e93\u5b58',align:1},
+  {label:'\u6301\u6709\u8005',align:2}
+] as const;
+
+/** Original 0x466548 native column-title and width-refresh pass. */
+export const nativeRefreshColumnList=defineNativeFunction(
+  {
+    address:'0x00466548',name:'FUN_00466548',
+    evidence:'docs/native-main/pseudocode/00466548.c'
+  },
+  (
+    record:NativeColumnListRecord,types:readonly number[],
+    host:NativeColumnListHost
+  ):void=>{
+    if(record.bytes.length<0x15){
+      throw new RangeError('Native column-list controller is truncated');
+    }
+    const window=windowHandle(record);
+    const count=record.bytes[0x14]!;
+    for(let column=0;column<count;column++){
+      const entry=NATIVE_COLUMN_LIST_HEADERS[types[column]??-1];
+      if(!entry)throw new RangeError(`Unknown native column type ${types[column]}`);
+      nativeFitTabWidths({window,count},host);
+      host.setColumn(window,column,entry.label,entry.align);
+    }
+  }
+);
+
 /** Original 0x4676EF current selection activation and column refresh. */
 export const nativeActivateColumnListSelection=defineNativeFunction(
   {
@@ -29,10 +72,11 @@ export const nativeActivateColumnListSelection=defineNativeFunction(
   },
   (
     record:NativeColumnListRecord,selected:{bytes:Uint8Array},
+    types:readonly number[],
     host:NativeColumnListHost
   ):void=>{
     const value=nativeReadFirstDwordActor(selected);
-    host.sendMessage(windowHandle(record),0x1003,1,value);
-    host.refreshColumns(record);
+    host.send(windowHandle(record),0x1003,1,value);
+    nativeRefreshColumnList(record,types,host);
   }
 );

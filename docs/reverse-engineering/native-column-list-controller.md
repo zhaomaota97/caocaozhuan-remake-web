@@ -3,11 +3,31 @@
 `0x4676EF` is the current-selection update path used by the native column
 list controllers. It reads the first dword of the selected record through
 `0x45F670`, sends `0x1003` with `wParam=1` and that value as `lParam` to the
-controller HWND at `+0x10`, then calls the native column refresh path
-`0x466548`.
+controller HWND at `+0x10`, then calls `0x466548`.
 
-The browser port retains the record lookup, message identifier and call order.
-The HWND dispatch and GDI column measurement sink remain host adapters. The
-shared `0x466548` column-state table and width redistribution are still listed
-as incomplete; this wrapper does not claim that the host refresh implements
-them.
+`0x466548` supplies the original thirteen column types:
+
+| Type | Label | Align |
+|---:|---|---:|
+| 0 | `名称` | left |
+| 1 | `Lv` | right |
+| 2 | `Exp` | right |
+| 3 | `属性` | center |
+| 4 | `攻击` | center |
+| 5 | `效果` | right |
+| 6 | `价格` | right |
+| 7 | `总数` | right |
+| 8 | `装备` | center |
+| 9 | `卖价` | right |
+| 10 | `特殊效果` | center |
+| 11 | `库存` | right |
+| 12 | `持有者` | center |
+
+Before each `LVM_SETCOLUMN` (`0x101B`), the native function calls the already
+ported `0x4640CD` width fitter. The latter samples each column through
+`LVM_GETITEMWIDTH` (`0x101D`), computes right-to-left `MulDiv` widths, assigns
+the remainder to column zero, and writes widths through `0x101E`.
+
+The browser port retains the table, HWND offset, message identifiers, repeated
+fit call and call order. Actual HWND dispatch, client-rectangle query and GDI
+measurement remain host adapters.
