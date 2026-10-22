@@ -1,10 +1,48 @@
 import {describe,expect,it} from 'vitest';
 import {
   nativePaintSmallMapUnits,nativeUpdateSmallMapViewport,
+  nativeRenderSmallMap,
   type NativeSmallMapViewportState
 } from '../../src/native/functions/smallMap';
 
 describe('native battle small map',()=>{
+  it('preserves the complete 0x44A88A render transaction order',()=>{
+    const bytes=new Uint8Array(0x3c);
+    const data=new DataView(bytes.buffer);
+    data.setUint32(0x14,96,true);
+    data.setUint32(0x18,48,true);
+    data.setUint32(0x34,48,true);
+    data.setUint32(0x38,144,true);
+    const viewport:NativeSmallMapViewportState={
+      visible:true,left:1,top:2,right:3,bottom:4
+    };
+    const calls:string[]=[];
+    nativeRenderSmallMap({bytes},3,4,[],viewport,{
+      selectSurface:index=>calls.push(`surface:${index}`),
+      setRenderMode:mode=>calls.push(`mode:${mode}`),
+      setInk:(mode,color,secondary)=>
+        calls.push(`ink:${mode}:${color}:${secondary}`),
+      beginLayer:()=>calls.push('begin'),
+      drawMap:(x,y,width,height)=>
+        calls.push(`map:${x}:${y}:${width}:${height}`),
+      drawRectangle:()=>{},
+      drawBorder:(left,top,right,bottom,operation)=>
+        calls.push(`border:${left}:${top}:${right}:${bottom}:${operation}`),
+      endLayer:()=>calls.push('end'),
+      activateMainWindow:()=>calls.push('activate')
+    });
+    expect(calls).toEqual([
+      'surface:3','mode:7','ink:0:18:0','begin',
+      'map:3:4:6:18',
+      'ink:4:31:0',
+      'border:3:4:14:9:0',
+      'surface:3','end','surface:0','ink:4:18:0','activate'
+    ]);
+    expect(viewport).toEqual({
+      visible:true,left:3,top:4,right:14,bottom:9
+    });
+  });
+
   it('uses native palette indexes and inclusive 5x5/3x3 rectangles',()=>{
     const calls:string[]=[];
     nativePaintSmallMapUnits([

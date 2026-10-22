@@ -110,3 +110,54 @@ export const nativeUpdateSmallMapViewport=defineNativeFunction(
     state.visible=true;
   }
 );
+
+export interface NativeSmallMapRenderHost
+  extends NativeSmallMapPaintHost,NativeSmallMapViewportHost {
+  selectSurface(index:number):void;
+  setRenderMode(mode:number):void;
+  beginLayer():void;
+  drawMap(
+    x:number,y:number,width:number,height:number
+  ):void;
+  endLayer():void;
+  activateMainWindow():void;
+}
+
+/**
+ * Original 0x44A88A complete small-map render transaction.
+ *
+ * The extracted Smlmap bitmap and draw surfaces are host sinks, while surface
+ * selection, mode 7, ink values, map cell scaling, unit overlay, viewport
+ * update and layer close order match the native function.
+ */
+export const nativeRenderSmallMap=defineNativeFunction(
+  {
+    address:'0x0044A88A',name:'FUN_0044a88a',status:'partial',
+    evidence:'docs/native-main/pseudocode/0044a88a.c'
+  },
+  (
+    view:{bytes:Uint8Array},
+    originX:number,originY:number,
+    units:readonly NativeSmallMapUnit[],
+    viewport:NativeSmallMapViewportState,
+    host:NativeSmallMapRenderHost
+  ):void=>{
+    const mapWidth=Math.trunc((readU32(view.bytes,0x34)/0x30)*6);
+    const mapHeight=Math.trunc((readU32(view.bytes,0x38)/0x30)*6);
+    host.selectSurface(3);
+    host.setRenderMode(7);
+    host.setInk(0,0x12,0);
+    host.beginLayer();
+    host.drawMap(originX,originY,mapWidth,mapHeight);
+    nativePaintSmallMapUnits(units,originX,originY,host);
+    viewport.visible=false;
+    nativeUpdateSmallMapViewport(
+      view,originX,originY,viewport,host
+    );
+    host.selectSurface(3);
+    host.endLayer();
+    host.selectSurface(0);
+    host.setInk(4,0x12,0);
+    host.activateMainWindow();
+  }
+);

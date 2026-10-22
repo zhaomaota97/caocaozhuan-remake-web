@@ -119,7 +119,7 @@ import {
   nativeSetApplicationMenuState
 } from '../native/functions/menu';
 import {
-  nativePaintSmallMapUnits,nativeUpdateSmallMapViewport,
+  nativeRenderSmallMap,
   type NativeSmallMapViewportState
 } from '../native/functions/smallMap';
 import {selectPortraitPalette} from './portraitPalette';
@@ -5238,7 +5238,6 @@ export class BattleCanvas {
     c.fillStyle='#a0a0a0';
     c.fillRect(0,height-1,width,1);
     c.fillRect(width-1,0,1,height);
-    c.drawImage(image,border,border);
     let ink=0x1f;
     const paletteColor=(index:number)=>{
       const palette=this.mapPalette;
@@ -5247,31 +5246,35 @@ export class BattleCanvas {
           +`${palette[index*3+2]})`
         :'#000000';
     };
-    nativePaintSmallMapUnits(
-      this.state.units.map(unit=>({
-        x:unit.x,y:unit.y,
-        affiliation:unit.side==='player'?0:unit.side==='ally'?1:2,
-        flags:unit.statusFlags,
-        active:!unit.hidden&&unit.hp>0
-      })),border,border,{
-        setInk:(_mode,color)=>{
-          ink=color;
-        },
-        drawRectangle:(left,top,right,bottom)=>{
-          c.fillStyle=paletteColor(ink);
-          c.fillRect(left,top,right-left+1,bottom-top+1);
-        }
-      }
-    );
-    const viewBytes=new Uint8Array(0x1c);
+    const viewBytes=new Uint8Array(0x3c);
     const viewData=new DataView(viewBytes.buffer);
     viewData.setUint32(0x04,this.cameraX,true);
     viewData.setUint32(0x08,this.cameraY,true);
     viewData.setUint32(0x14,BATTLEFIELD_VIEW_W,true);
     viewData.setUint32(0x18,BATTLEFIELD_VIEW_H,true);
-    this.smallMapViewport.visible=false;
-    nativeUpdateSmallMapViewport(
-      {bytes:viewBytes},border,border,this.smallMapViewport,{
+    viewData.setUint32(0x34,this.state.width*TILE,true);
+    viewData.setUint32(0x38,this.state.height*TILE,true);
+    nativeRenderSmallMap(
+      {bytes:viewBytes},border,border,
+      this.state.units.map(unit=>({
+        x:unit.x,y:unit.y,
+        affiliation:unit.side==='player'?0:unit.side==='ally'?1:2,
+        flags:unit.statusFlags,
+        active:!unit.hidden&&unit.hp>0
+      })),this.smallMapViewport,{
+        selectSurface:()=>{},
+        setRenderMode:()=>{},
+        setInk:(_mode,color)=>{
+          ink=color;
+        },
+        beginLayer:()=>{},
+        drawMap:(x,y,mapWidth,mapHeight)=>{
+          c.drawImage(image,x,y,mapWidth,mapHeight);
+        },
+        drawRectangle:(left,top,right,bottom)=>{
+          c.fillStyle=paletteColor(ink);
+          c.fillRect(left,top,right-left+1,bottom-top+1);
+        },
         drawBorder:(left,top,right,bottom,operation)=>{
           if(operation!==0)return;
           c.strokeStyle='#ffffff';
@@ -5281,7 +5284,9 @@ export class BattleCanvas {
             Math.max(1,right-left),
             Math.max(1,bottom-top)
           );
-        }
+        },
+        endLayer:()=>{},
+        activateMainWindow:()=>{}
       }
     );
     const scale=this.canvas.getBoundingClientRect().width/VIEW_W;

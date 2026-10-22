@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1145,
+  "portedCount": 1146,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -3641,6 +3641,11 @@
       "address": "0x0044a6db",
       "file": "src/native/functions/smallMap.ts",
       "name": "FUN_0044a6db"
+    },
+    {
+      "address": "0x0044a88a",
+      "file": "src/native/functions/smallMap.ts",
+      "name": "FUN_0044a88a"
     },
     {
       "address": "0x0044c658",

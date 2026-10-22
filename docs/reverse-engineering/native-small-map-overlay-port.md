@@ -25,7 +25,10 @@ The browser now derives affiliation from the native unit side and
 rectangle is inclusive; a previous rectangle is erased before the current one
 is committed when the previous visible flag is set.
 
-The parent `0x44A88A` remains partial: Canvas supplies the already extracted
-`Smlmap.e5` background and layer transaction, while the ported child functions
-own the unit and viewport overlays. The exact native palette and rectangle
-geometry are covered by `tests/unit/small-map.test.ts`.
+The parent `0x44A88A` is now ported as the common transaction around the
+extracted `Smlmap.e5` bitmap. It selects drawing surface 3, sets render mode 7
+and ink `0x12`, opens the nested layer, draws the scaled map, calls the unit
+overlay, resets and calls the viewport update, then restores surface 9→3→0 and
+activates the main window in native order. Canvas remains the bitmap and
+surface sink. The exact palette, rectangle geometry and parent call order are
+covered by `tests/unit/small-map.test.ts`.
