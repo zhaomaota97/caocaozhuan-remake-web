@@ -90,8 +90,8 @@ const wordSetters:[WordSetter,number][]=[
   [fields.nativeUiSetWord3a,0x3a],[fields.nativeUiSetWord1a,0x1a],
   [fields.nativeUiSetWord0a,0x0a],[fields.nativeUiSetWord0e,0x0e],
   [fields.nativeUiSetWord26,0x26],[fields.nativeUiSetWord04,0x04],
-  [fields.nativeUiSetWord06,0x06],[fields.nativeUiSetWord1e,0x1e],
-  [fields.nativeUiSetWord22,0x22],[fields.nativeUiSetWord3c,0x3c],
+  [fields.nativeUiSetWord06,0x06],
+  [fields.nativeUiSetWord3c,0x3c],
   [fields.nativeUiSetWord3e,0x3e],[fields.nativeUiSetWord2c,0x2c],
   [fields.nativeUiSetWord2e,0x2e],[fields.nativeUiSetWord30,0x30]
 ];
@@ -196,6 +196,11 @@ describe('direct native record field ports',()=>{
       expect(write(value,0x1357),`word +0x${offset.toString(16)}`).toBe(0x1357);
       expect([...value.bytes.slice(offset,offset+2)]).toEqual([0x57,0x13]);
     }
+    fields.nativeUiSetWord1e(value,0x1357,0x2468);
+    fields.nativeUiSetWord22(value,0x3579,0x468a);
+    expect([...value.bytes.slice(0x1e,0x26)]).toEqual([
+      0x57,0x13,0x68,0x24,0x79,0x35,0x8a,0x46
+    ]);
     for(const [write,offset] of dwordSetters){
       expect(write(value,0x89abcdef),`dword +0x${offset.toString(16)}`).toBe(0x89abcdef);
       expect([...value.bytes.slice(offset,offset+4)]).toEqual([0xef,0xcd,0xab,0x89]);

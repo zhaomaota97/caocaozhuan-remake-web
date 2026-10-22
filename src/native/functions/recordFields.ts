@@ -440,8 +440,26 @@ export const nativeUiSetWord0e=wordSetter('0x0042AD30','FUN_0042ad30',0x0e);
 export const nativeUiSetWord26=wordSetter('0x0042AD50','FUN_0042ad50',0x26);
 export const nativeUiSetWord04=wordSetter('0x0042AD90','FUN_0042ad90',0x04);
 export const nativeUiSetWord06=wordSetter('0x0042ADB0','FUN_0042adb0',0x06);
-export const nativeUiSetWord1e=wordSetter('0x0042AE60','FUN_0042ae60',0x1e);
-export const nativeUiSetWord22=wordSetter('0x0042AEC0','FUN_0042aec0',0x22);
+export const nativeUiSetWord1e=defineNativeFunction(
+  {
+    address:'0x0042AE60',name:'FUN_0042ae60',
+    evidence:evidence('0x0042AE60')
+  },
+  (record:NativeRecord,first:number,second:number):void=>{
+    writeU16(record,0x1e,first);
+    writeU16(record,0x20,second);
+  }
+);
+export const nativeUiSetWord22=defineNativeFunction(
+  {
+    address:'0x0042AEC0',name:'FUN_0042aec0',
+    evidence:evidence('0x0042AEC0')
+  },
+  (record:NativeRecord,first:number,second:number):void=>{
+    writeU16(record,0x22,first);
+    writeU16(record,0x24,second);
+  }
+);
 export const nativeUiSetWord3c=wordSetter('0x0042AEF0','FUN_0042aef0',0x3c);
 export const nativeUiSetWord3e=wordSetter('0x0042AF10','FUN_0042af10',0x3e);
 export const nativeUiSetWord2c=wordSetter('0x0042AF30','FUN_0042af30',0x2c);

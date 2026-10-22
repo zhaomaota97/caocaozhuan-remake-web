@@ -23,6 +23,7 @@ import './functions/dataInitialization';
 import './functions/dibLifecycle';
 import './functions/effectDispatch';
 import './functions/effectIndexOps';
+import './functions/effectRecordOps';
 import './functions/effectTable';
 import './functions/effects';
 import './functions/equipment';
