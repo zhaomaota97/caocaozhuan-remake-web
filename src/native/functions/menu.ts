@@ -1,4 +1,9 @@
 import {defineNativeFunction} from '../registry';
+import {
+  nativeClearConfigBits0Through3,nativeSetConfigBits0Through3,
+  type NativeRecord
+} from './recordFields';
+import {nativePointerIsNull} from './miscNativeFunctions';
 
 export interface NativeToolbarMenuHost {
   send(windowHandle:number,message:number,id:number,lparam:number):void;
@@ -64,6 +69,34 @@ export const nativeSetApplicationMenuState=defineNativeFunction(
       menu.setEnabled(2,0x6c,true);
     }
     menu.refresh();
+  }
+);
+
+export interface NativeTopMenuSyncHost
+  extends NativeToolbarMenuHost,NativeApplicationMenuHost {
+  menuChecked():boolean;
+  runtimeModeIsThree():boolean;
+  state():{value:number};
+  configRecord():NativeRecord;
+}
+
+/** Original 0x426B35 top-level menu/configuration synchronization. */
+export const nativeSynchronizeTopMenu426b35=defineNativeFunction(
+  {
+    address:'0x00426B35',name:'FUN_00426b35',
+    evidence:'docs/native-main/pseudocode/00426b35.c'
+  },
+  (mode:number,host:NativeTopMenuSyncHost):void=>{
+    const checked=host.menuChecked();
+    if(!checked&&mode===1)return;
+    if(checked&&mode===0)return;
+    nativeSetApplicationMenuState(
+      mode,host.runtimeModeIsThree,host,host
+    );
+    if(!nativePointerIsNull(host.state().value)){
+      if(mode===0)nativeSetConfigBits0Through3(host.configRecord());
+      else nativeClearConfigBits0Through3(host.configRecord());
+    }
   }
 );
 

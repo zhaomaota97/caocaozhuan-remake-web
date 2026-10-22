@@ -1,10 +1,33 @@
 import {describe,expect,it} from 'vitest';
 import {
   nativeClearMenuChecks,nativeLoadApplicationMenu,
-  nativeSetApplicationMenuState,nativeSetToolbarMenuState
+  nativeSetApplicationMenuState,nativeSetToolbarMenuState,
+  nativeSynchronizeTopMenu426b35
 } from '../../src/native/functions/menu';
 
 describe('native application menu state',()=>{
+  it('synchronizes 0x426B35 only when the menu check differs',()=>{
+    const calls:string[]=[];
+    const config={bytes:new Uint8Array(0x12)};
+    const host={
+      menuChecked:()=>false,
+      runtimeModeIsThree:()=>false,
+      state:()=>({value:1}),
+      configRecord:()=>config,
+      send:()=>calls.push('toolbar'),
+      setEnabled:()=>calls.push('enable'),
+      refresh:()=>calls.push('refresh')
+    };
+    nativeSynchronizeTopMenu426b35(0,host);
+    expect(calls).toContain('refresh');
+    expect(config.bytes[0x10]&0xf).toBe(0xf);
+    calls.length=0;
+    config.bytes[0x10]=0xff;
+    nativeSynchronizeTopMenu426b35(1,host);
+    expect(calls).toEqual([]);
+    expect(config.bytes[0x10]).toBe(0xff);
+  });
+
   it('replaces 0x475967 APPMENU before destroying the old menu',()=>{
     const calls:string[]=[];
     nativeLoadApplicationMenu('main','instance',{
