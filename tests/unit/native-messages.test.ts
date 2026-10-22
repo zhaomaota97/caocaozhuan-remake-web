@@ -2,7 +2,8 @@ import {describe,expect,it} from 'vitest';
 import {
   NATIVE_ERROR_MESSAGE_FLAGS,NATIVE_ERROR_MESSAGE_TITLE,
   nativeShowErrorMessage,nativeShowResourceConfirm,
-  nativeShowResourceNotice,nativeShowFormattedNativeMessage
+  nativeShowResourceNotice,nativeShowFormattedNativeMessage,
+  nativeShowFixedResourceConfirm,nativeShowFixedResourceNotice
 } from '../../src/native/functions/nativeMessages';
 import {createNativeTextState} from '../../src/native/functions/textState';
 
@@ -50,6 +51,31 @@ describe('native message and confirmation wrappers',()=>{
       'state:parent:param2:4778056:340:param4',
       'prepare',
       'state:parent:param2:text:339:param4'
+    ]);
+  });
+
+  it('preserves the 0x474AF0/474B59 fixed confirmation parent',()=>{
+    const calls:string[]=[];
+    const host={
+      confirmParent:()=>{calls.push('parent');return 'fixed';},
+      prepare:()=>{calls.push('prepare');return 'state';},
+      showConfirm:(
+        state:unknown,parent:unknown,param2:unknown,
+        text:unknown,resource:number,param4:unknown
+      )=>{
+        calls.push(
+          `${String(state)}:${String(parent)}:${String(param2)}:${String(text)}:${resource}:${String(param4)}`
+        );
+        return resource===0x154?6:2;
+      }
+    };
+    expect(nativeShowFixedResourceConfirm('p1','p2','p3',host)).toBe(true);
+    nativeShowFixedResourceNotice('p1','p2','p3',host);
+    expect(calls).toEqual([
+      'parent','prepare',
+      'state:fixed:p1:p2:340:p3',
+      'parent','prepare',
+      'state:fixed:p1:p2:339:p3'
     ]);
   });
 

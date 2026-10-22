@@ -78,6 +78,43 @@ export const nativeShowResourceNotice=defineNativeFunction(
   }
 );
 
+export interface NativeFixedResourceConfirmHost
+  extends NativeConfirmResourceHost {
+  confirmParent():unknown;
+}
+
+/**
+ * Original 0x474AF0 fixed-parent confirmation wrapper. The native body does
+ * not modify EAX after 0x474B0F, so its boolean return value is observable by
+ * caller 0x474BA7 even though Ghidra labels this function void.
+ */
+export const nativeShowFixedResourceConfirm=defineNativeFunction(
+  {
+    address:'0x00474AF0',name:'FUN_00474af0',
+    evidence:'docs/native-main/pseudocode/00474af0.c; Ekd5.exe:0x474AF0'
+  },
+  (
+    param1:unknown,param2:unknown,param3:unknown,
+    host:NativeFixedResourceConfirmHost
+  ):boolean=>nativeShowResourceConfirm(
+    host.confirmParent(),param1,param2,param3,host
+  )
+);
+
+/** Original 0x474B59 fixed-parent notice wrapper. */
+export const nativeShowFixedResourceNotice=defineNativeFunction(
+  {
+    address:'0x00474B59',name:'FUN_00474b59',
+    evidence:'docs/native-main/pseudocode/00474b59.c'
+  },
+  (
+    param1:unknown,param2:unknown,param3:unknown,
+    host:NativeFixedResourceConfirmHost
+  ):void=>nativeShowResourceNotice(
+    host.confirmParent(),param1,param2,param3,host
+  )
+);
+
 export interface NativeFormattedMessageHost {
   drainMessages():void;
   flushMessages():void;

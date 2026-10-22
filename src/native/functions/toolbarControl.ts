@@ -210,6 +210,24 @@ export const nativeInitializeControl463322=defineNativeFunction(
   }
 );
 
+/** Original 0x47B3C0 derived window-control constructor. */
+export const nativeInitializeWindowControl47b3c0=defineNativeFunction(
+  {
+    address:'0x0047B3C0',name:'FUN_0047b3c0',
+    evidence:'docs/native-main/pseudocode/0047b3c0.c'
+  },
+  (
+    state:NativeControlConstructorState,
+    global:NativeControlLifecycleGlobal
+  ):NativeControlConstructorState=>{
+    nativeInitializeControlLifecycle(state,global);
+    state.field0c=0;
+    state.field10=0;
+    state.currentVtable=0x4876f0;
+    return state;
+  }
+);
+
 /** Original 0x46279F base controller destructor. */
 export const nativeDestroyControlLifecycle=defineNativeFunction(
   {

@@ -15,7 +15,9 @@ import {
   nativeInitializeBattleItemListObject,nativeInitializeBattleObject43e340,
   nativeDestroyBattleObject43e3a0,nativeConstructor475600,
   nativeConstructor475620,nativeConstructor475750,nativeConstructor475770,
-  nativeConstructor475810,nativeConstructor475850
+  nativeConstructor475810,nativeConstructor475850,
+  nativeDestroyFixedMenuControls,nativeInitializeFixedMenuControlChain,
+  nativeInitializeFixedMenuControls
 } from '../../src/native/functions/itemObjectState';
 
 function dword(bytes:Uint8Array,offset:number):number{
@@ -190,6 +192,78 @@ it('constructs the 0x475620 embedded list hierarchy in native order',()=>{
   nativeConstructor475770(second,{count:0},host);
   expect(dword(first.bytes,0)).toBe(0x487488);
   expect(dword(second.bytes,0)).toBe(0x4874e8);
+});
+
+it('preserves fixed menu-control construction and reverse destruction',()=>{
+  const records=new Map<number,{bytes:Uint8Array}>([
+    [0x4b6cd8,{bytes:new Uint8Array(0x40)}],
+    [0x4b6a78,{bytes:new Uint8Array(0x40)}],
+    [0x4b74f0,{bytes:new Uint8Array(0x40)}]
+  ]);
+  const events:string[]=[];
+  const global={count:0};
+  const lifecycleHost={
+    setVtable:()=>{},
+    releaseExtra:()=>{},
+    destroyExtension:()=>{},
+    remove:()=>{},
+    setWindowProc:()=>0,
+    releaseRegistry:()=>{}
+  };
+  const host={
+    record(address:number){
+      events.push(`record:${address.toString(16)}`);
+      return records.get(address)!;
+    },
+    lifecycleGlobal:()=>global,
+    lifecycleHost:()=>lifecycleHost
+  };
+  nativeInitializeFixedMenuControls(host);
+  expect(global.count).toBe(3);
+  expect([...records.values()].map(record=>dword(record.bytes,0)))
+    .toEqual([0x486f10,0x486f10,0x486f10]);
+  expect(events).toEqual([
+    'record:4b6cd8','record:4b6a78','record:4b74f0'
+  ]);
+
+  events.length=0;
+  nativeDestroyFixedMenuControls(host);
+  expect(global.count).toBe(0);
+  expect(events).toEqual([
+    'record:4b74f0','record:4b6a78','record:4b6cd8'
+  ]);
+});
+
+it('registers the fixed-control teardown after construction at 0x476E44',()=>{
+  const records=new Map<number,{bytes:Uint8Array}>([
+    [0x4b6cd8,{bytes:new Uint8Array(0x40)}],
+    [0x4b6a78,{bytes:new Uint8Array(0x40)}],
+    [0x4b74f0,{bytes:new Uint8Array(0x40)}]
+  ]);
+  const calls:string[]=[];
+  const host={
+    record:(address:number)=>{
+      calls.push(`record:${address.toString(16)}`);
+      return records.get(address)!;
+    },
+    lifecycleGlobal:()=>({count:0}),
+    lifecycleHost:()=>({
+      setVtable:()=>{},
+      releaseExtra:()=>{},
+      destroyExtension:()=>{},
+      remove:()=>{},
+      setWindowProc:()=>0,
+      releaseRegistry:()=>{}
+    }),
+    call:(address:string,...args:number[]):number=>{
+      calls.push(`call:${address}:${args.join(',')}`);
+      return 0;
+    }
+  };
+  nativeInitializeFixedMenuControlChain(host);
+  expect(calls).toEqual([
+    'record:4b6cd8','record:4b6a78','record:4b74f0','call:476e88:'
+  ]);
 });
 
 it('constructs 0x41C260/41C3F0 and destroys only the +0x0C list',()=>{

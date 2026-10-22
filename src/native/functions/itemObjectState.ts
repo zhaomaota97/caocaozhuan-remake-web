@@ -17,6 +17,7 @@ import {
 } from './menuOwner';
 import type {NativeWindowControllerRegistry} from './windowSubclass';
 import {nativeIdentity45f710} from './miscNativeFunctions';
+import {nativeThunk476e76,type NativeThunkHost} from './thunks';
 
 export interface NativeItemObjectRecord {
   bytes:Uint8Array;
@@ -715,5 +716,64 @@ export const nativeConstructor475850=defineNativeFunction(
     commitConstructorState(subRecord(record,8),state);
     writeU32(record,0,0x004875e0);
     return record;
+  }
+);
+
+export interface NativeFixedMenuControlHost {
+  record(address:number):NativeItemObjectRecord;
+  lifecycleGlobal():NativeControlLifecycleGlobal;
+  lifecycleHost():NativeControlLifecycleHost;
+}
+
+const NATIVE_FIXED_MENU_CONTROL_ADDRESSES=[
+  0x004b6cd8,0x004b6a78,0x004b74f0
+] as const;
+
+/** Original 0x476E53 construction of the three fixed menu controls. */
+export const nativeInitializeFixedMenuControls=defineNativeFunction(
+  {
+    address:'0x00476E53',
+    name:'FUN_00476e53',
+    evidence:'docs/native-main/pseudocode/00476e53.c'
+  },
+  (host:NativeFixedMenuControlHost):void=>{
+    const global=host.lifecycleGlobal();
+    for(const address of NATIVE_FIXED_MENU_CONTROL_ADDRESSES){
+      const record=host.record(address);
+      const state=constructorState(record);
+      nativeInitializeControl463322(state,global);
+      commitConstructorState(record,state);
+    }
+  }
+);
+
+/** Original 0x476E88 reverse destruction of the fixed menu controls. */
+export const nativeDestroyFixedMenuControls=defineNativeFunction(
+  {
+    address:'0x00476E88',
+    name:'FUN_00476e88',
+    evidence:'docs/native-main/pseudocode/00476e88.c'
+  },
+  (host:NativeFixedMenuControlHost):void=>{
+    const global=host.lifecycleGlobal();
+    const lifecycleHost=host.lifecycleHost();
+    for(const address of [...NATIVE_FIXED_MENU_CONTROL_ADDRESSES].reverse()){
+      nativeDestroyItemControl(host.record(address),global,lifecycleHost);
+    }
+  }
+);
+
+/** Original 0x476E44 fixed-control construction and callback registration. */
+export const nativeInitializeFixedMenuControlChain=defineNativeFunction(
+  {
+    address:'0x00476E44',
+    name:'FUN_00476e44',
+    evidence:'docs/native-main/pseudocode/00476e44.c'
+  },
+  (
+    host:NativeFixedMenuControlHost&NativeThunkHost
+  ):void=>{
+    nativeInitializeFixedMenuControls(host);
+    nativeThunk476e76(host);
   }
 );

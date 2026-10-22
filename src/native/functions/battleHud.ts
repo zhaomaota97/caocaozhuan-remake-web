@@ -10,6 +10,7 @@ import {
   nativeDialogSetDword04b,
   nativeDialogSetDword08b,nativeDialogSetDword14,
   nativeDialogSetDword18,
+  nativeDialogSetDword1c,nativeDialogSetDword20,
   nativeDialogSetDword2c,nativeDialogSetDword30,
   nativeDialogSetDword34,nativeDialogSetDword38
 } from './recordFields';
@@ -296,6 +297,18 @@ export const nativeRestoreBattleWindow=defineNativeFunction(
     evidence:'docs/native-main/pseudocode/0047bd9d.c'
   },
   (host:NativeBattleWindowHost):void=>host.restore()
+);
+
+/** Original 0x47BD6E restore of the view extents used for renderer sizing. */
+export const nativeRestoreBattleViewExtent=defineNativeFunction(
+  {
+    address:'0x0047BD6E',name:'FUN_0047bd6e',
+    evidence:'docs/native-main/pseudocode/0047bd6e.c'
+  },
+  (view:NativeBattleWindowView):void=>{
+    nativeDialogSetDword1c(view,nativeDialogDword14(view));
+    nativeDialogSetDword20(view,nativeDialogDword18(view));
+  }
 );
 
 /** Original 0x47BC6B maximize command. */

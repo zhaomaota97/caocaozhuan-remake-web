@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1611,
+  "portedCount": 1618,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -7243,9 +7243,19 @@
       "name": "FUN_00474ac0"
     },
     {
+      "address": "0x00474af0",
+      "file": "src/native/functions/nativeMessages.ts",
+      "name": "FUN_00474af0"
+    },
+    {
       "address": "0x00474b0f",
       "file": "src/native/functions/nativeMessages.ts",
       "name": "FUN_00474b0f"
+    },
+    {
+      "address": "0x00474b59",
+      "file": "src/native/functions/nativeMessages.ts",
+      "name": "FUN_00474b59"
     },
     {
       "address": "0x00474b78",
@@ -7363,9 +7373,24 @@
       "name": "FUN_00476987"
     },
     {
+      "address": "0x00476e44",
+      "file": "src/native/functions/itemObjectState.ts",
+      "name": "FUN_00476e44"
+    },
+    {
+      "address": "0x00476e53",
+      "file": "src/native/functions/itemObjectState.ts",
+      "name": "FUN_00476e53"
+    },
+    {
       "address": "0x00476e76",
       "file": "src/native/functions/thunks.ts",
       "name": "FUN_00476e76"
+    },
+    {
+      "address": "0x00476e88",
+      "file": "src/native/functions/itemObjectState.ts",
+      "name": "FUN_00476e88"
     },
     {
       "address": "0x00476eab",
@@ -7458,6 +7483,11 @@
       "name": "FUN_0047b340"
     },
     {
+      "address": "0x0047b3c0",
+      "file": "src/native/functions/toolbarControl.ts",
+      "name": "FUN_0047b3c0"
+    },
+    {
       "address": "0x0047b400",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0047b400"
@@ -7491,6 +7521,11 @@
       "address": "0x0047bd26",
       "file": "src/native/functions/battleHud.ts",
       "name": "FUN_0047bd26"
+    },
+    {
+      "address": "0x0047bd6e",
+      "file": "src/native/functions/battleHud.ts",
+      "name": "FUN_0047bd6e"
     },
     {
       "address": "0x0047bd9d",

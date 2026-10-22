@@ -8,7 +8,7 @@ import {
   nativeBattleMaximumWindowRect,nativeBattleNormalWindowRect,
   nativeBattleWindowMinMaxInfo,nativeSetBattleWindowSourceSize,
   nativeCreateBattleHud,nativeFormatBattleTurnLabel,
-  nativeResetBattleWindow,
+  nativeResetBattleWindow,nativeRestoreBattleViewExtent,
   nativeRefreshBattleHud,nativeRenderBattleMapName,
   nativeRenderBattleTurnName,type NativeBattleHeaderPaintHost,
   type NativeResetBattleWindowHost,
@@ -78,6 +78,16 @@ describe('native battle HUD',()=>{
     const data=new DataView(view.bytes.buffer,view.bytes.byteOffset);
     expect([data.getUint32(0x2c,true),data.getUint32(0x30,true)])
       .toEqual([1344,960]);
+  });
+
+  it('restores the 0x47BD6E view extents in native order',()=>{
+    const view=windowView();
+    const data=new DataView(view.bytes.buffer,view.bytes.byteOffset);
+    data.setUint32(0x1c,0xaaaaaaaa,true);
+    data.setUint32(0x20,0xbbbbbbbb,true);
+    nativeRestoreBattleViewExtent(view);
+    expect([data.getUint32(0x1c,true),data.getUint32(0x20,true)])
+      .toEqual([640,440]);
   });
 
   it('preserves the 0x47B4F7 window reset transaction',()=>{

@@ -6,6 +6,7 @@ import {
   nativeDestroyToolbarControl,nativeDestroyToolbarControlInner,
   nativeEndWindowUpdate,nativeFitTabWidths,nativeIncrementCaptureCounter,
   nativeInitializeControl463322,nativeInitializeControlLifecycle,
+  nativeInitializeWindowControl47b3c0,
   nativeQueryToolbarState,nativeReleaseCommandReference,
   nativeSetToolbarCommandArray,nativeSetSelectedCommand,
   nativeDrawToolbarText
@@ -24,6 +25,20 @@ describe('native toolbar control helpers',()=>{
       controller:'controller',field0c:0,field10:0
     });
     expect(global.count).toBe(5);
+  });
+
+  it('constructs the 0x47B3C0 derived window-control fields',()=>{
+    const state={
+      currentVtable:0,window:99,oldWindowProc:88,controller:'controller',
+      field0c:'a',field10:'b'
+    };
+    const global={count:1};
+    expect(nativeInitializeWindowControl47b3c0(state,global)).toBe(state);
+    expect(state).toEqual({
+      currentVtable:0x4876f0,window:0,oldWindowProc:0,
+      controller:'controller',field0c:0,field10:0
+    });
+    expect(global.count).toBe(2);
   });
 
   it('preserves the 0x463F9C and 0x463D83 message packets',()=>{
