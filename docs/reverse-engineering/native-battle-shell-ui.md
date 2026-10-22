@@ -334,6 +334,12 @@ the discovery count from the catalog fixture instead of the previous
   `0xFF` sentinel and threshold gate, while `0x45C528` commits a nonzero
   dialog handle and conditionally enables control `1`; only the Win32
   `EnableWindow` sink remains host-owned.
+- Party-setup dialog procedure `0x45E87D` is now registered as a typed native
+  translation. It preserves the `WM_INITDIALOG`, `WM_COMMAND`,
+  `WM_CTLCOLOR*`, `WM_DRAWITEM`, `WM_SETTINGCHANGE`, temporary-surface and
+  refresh branch order, including control `1` confirm, control `2` cancellation
+  and the `0x45C085/0x45D7F4/0x45F0E0/0x4768C0` cleanup call sequence.
+  Window creation, painting and dialog termination remain host adapters.
 - Party-setup candidate cells now follow `0x45C119/0x45CE6D`: `0x406947`
   selects a `UNIT_MOV.E5` bank, the first `48x48` frame is rendered, and
   entries below the required count are darkened through `0x430480` with

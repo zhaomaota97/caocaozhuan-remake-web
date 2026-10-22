@@ -59,6 +59,28 @@ export interface NativePartySetupControlHost {
   enableControl(controlId:number,enabled:boolean):void;
 }
 
+export interface NativePartySetupDialogProcHost extends NativePartySetupControlHost {
+  initializeLayout(window:number):void;
+  prepareCandidateSurfaces():void;
+  renderCandidates():void;
+  renderSelectedSlots():void;
+  renderTabs():void;
+  refreshDetails():void;
+  referenceWindow():number;
+  centerWindow(window:number,reference:number):void;
+  drawPanel(window:number):void;
+  drawFrameExtra(window:number):void;
+  drawBackground(window:number):void;
+  drawFrame(window:number):void;
+  drawOwnerItem(state:NativePartySetupState,window:number):void;
+  refreshTemporarySurface(window:number):void;
+  refreshWindow(window:number):void;
+  cleanupSurfaces():void;
+  finishConfirm():void;
+  finishCancel():void;
+  endDialog(window:number,result:number):void;
+}
+
 function dataView(state:NativePartySetupState):DataView{
   return new DataView(
     state.bytes.buffer,state.bytes.byteOffset,state.bytes.byteLength
@@ -396,6 +418,71 @@ export const nativeApplyPartySetupDialogWindow=defineNativeFunction(
     if(readU32(state,SELECTED_LENGTH)===0)return;
     if(!nativePartySetupConfirmationEnabled(state))return;
     host.enableControl(1,true);
+  }
+);
+
+/**
+ * Original 0x45E87D party-setup dialog procedure.
+ *
+ * Window painting, control enabling, surface ownership and dialog termination
+ * are host sinks. The branch order and all native helper call points remain in
+ * this function.
+ */
+export const nativePartySetupDialogProc=defineNativeFunction(
+  {
+    address:'0x0045E87D',
+    name:'FUN_0045e87d',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0045e87d.c'
+  },
+  (
+    state:NativePartySetupState,window:number,message:number,
+    wParam:number,lParam:number,host:NativePartySetupDialogProcHost
+  ):number=>{
+    if(message<0x111){
+      if(message===0x110){
+        host.initializeLayout(window);
+        nativeApplyPartySetupDialogWindow(state,window,host);
+        host.prepareCandidateSurfaces();
+        host.renderCandidates();
+        host.renderSelectedSlots();
+        host.renderTabs();
+        host.refreshDetails();
+        host.centerWindow(window,host.referenceWindow());
+      }else if(message===0x2b){
+        host.drawPanel(lParam);
+      }
+    }else if(message<0x136){
+      if(message===0x135){
+        host.drawFrameExtra(lParam);
+      }else if(message===0x111){
+        const control=wParam&0xffff;
+        if(control===1){
+          host.finishConfirm();
+          host.endDialog(window,0);
+        }else if(control===2){
+          nativeUpdatePartySetupClickedCandidate(
+            state,NATIVE_PARTY_SETUP_NONE,host
+          );
+          nativeResetPartySetupSelection(state);
+          host.finishCancel();
+          host.cleanupSurfaces();
+          host.endDialog(window,0);
+        }
+      }
+    }else if(message<0x310){
+      if(message===0x30f){
+        host.refreshTemporarySurface(window);
+      }else if(message===0x136){
+        host.drawBackground(lParam);
+      }else if(message===0x138){
+        host.drawFrame(lParam);
+        host.drawOwnerItem(state,lParam);
+      }
+    }else if(message===0x311){
+      host.refreshWindow(window);
+    }
+    return 0;
   }
 );
 

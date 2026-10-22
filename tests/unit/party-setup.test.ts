@@ -8,13 +8,14 @@ import {
   nativePartySetupCandidateX,nativePartySetupCandidateY,
   nativePartySetupClickedCandidate,nativePartySetupConfirmationEnabled,
   nativeApplyPartySetupDialogWindow,
+  nativePartySetupDialogProc,
   nativeRefreshPartySetupDetails,
   nativePartySetupSelectedAt,nativePartySetupSelectedCandidate,
   nativePartySetupSelectedPosition,nativePartySetupVisiblePosition,
   nativeResetPartySetupSelection,nativeSetPartySetupCandidateState,
   nativeRunPartySetupDialog,nativeTogglePartySetupCandidate,
   nativeUpdatePartySetupClickedCandidate,
-  type NativePartySetupMutationHost
+  type NativePartySetupDialogProcHost,type NativePartySetupMutationHost
 } from '../../src/native/functions/partySetup';
 import {
   nativeUnitMovementArt,nativeUnitMovementSelector
@@ -197,6 +198,61 @@ describe('native 0x45E6B3 party-setup controller',()=>{
       NATIVE_PARTY_SETUP_OFFSETS.dialogWindow,true
     )).toBe(0x1234);
     expect(enabled).toEqual([true,false,true]);
+  });
+
+  it('dispatches the native party-setup dialog messages in branch order',()=>{
+    const state=nativeCreatePartySetupState();
+    nativeInitializePartySetup(state,[0,1,2],1,3);
+    const calls:string[]=[];
+    const host:NativePartySetupDialogProcHost={
+      enableControl:(id,enabled)=>calls.push(`enable:${id}:${enabled}`),
+      initializeLayout:window=>calls.push(`layout:${window}`),
+      prepareCandidateSurfaces:()=>calls.push('prepare'),
+      renderCandidates:()=>calls.push('candidates'),
+      renderSelectedSlots:()=>calls.push('selected'),
+      renderTabs:()=>calls.push('tabs'),
+      refreshDetails:()=>calls.push('details'),
+      referenceWindow:()=>0x5678,
+      centerWindow:(window,reference)=>
+        calls.push(`center:${window}:${reference}`),
+      drawPanel:window=>calls.push(`panel:${window}`),
+      drawFrameExtra:window=>calls.push(`frame-extra:${window}`),
+      drawBackground:window=>calls.push(`background:${window}`),
+      drawFrame:window=>calls.push(`frame:${window}`),
+      drawOwnerItem:(_state,window)=>calls.push(`owner:${window}`),
+      refreshTemporarySurface:window=>calls.push(`temporary:${window}`),
+      refreshWindow:window=>calls.push(`refresh:${window}`),
+      cleanupSurfaces:()=>calls.push('cleanup'),
+      finishConfirm:()=>calls.push('confirm'),
+      finishCancel:()=>calls.push('cancel'),
+      endDialog:(window,result)=>calls.push(`end:${window}:${result}`)
+    };
+    nativePartySetupDialogProc(state,0x1234,0x110,0,0,host);
+    expect(calls).toEqual([
+      'layout:4660','prepare','candidates','selected','tabs','details',
+      'center:4660:22136'
+    ]);
+    expect(new DataView(state.bytes.buffer).getUint32(
+      NATIVE_PARTY_SETUP_OFFSETS.dialogWindow,true
+    )).toBe(0x1234);
+
+    calls.length=0;
+    nativePartySetupDialogProc(state,0x1234,0x136,0,0x88,host);
+    nativePartySetupDialogProc(state,0x1234,0x138,0,0x99,host);
+    expect(calls).toEqual(['background:136','frame:153','owner:153']);
+
+    calls.length=0;
+    nativePartySetupDialogProc(state,0x1234,0x111,1,0,host);
+    expect(calls).toEqual(['confirm','end:4660:0']);
+
+    calls.length=0;
+    nativePartySetupDialogProc(state,0x1234,0x111,2,0,host);
+    expect(calls).toEqual([
+      'enable:1:false','cancel','cleanup','end:4660:0'
+    ]);
+    expect(state.bytes[NATIVE_PARTY_SETUP_OFFSETS.clicked])
+      .toBe(NATIVE_PARTY_SETUP_NONE);
+    expect(new DataView(state.bytes.buffer).getUint32(0x108,true)).toBe(0);
   });
 
   it('clears only clickable non-required candidates',()=>{
