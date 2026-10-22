@@ -3,6 +3,7 @@ import {
   NATIVE_STRATEGY_COLUMN_LABELS,
   nativeEffectDefinition,nativeEffectRecord,nativeLearnedEffects,
   nativeInstallStrategyListColumns,nativeLearnedStrategies,
+  nativePaintStrategyListRow,
   nativeStrategyColumnWidth,nativeStrategyCostAvailable,
   nativeStrategyEffectLabel,nativeStrategyEffectType
 } from '../../src/native/functions/effectTable';
@@ -52,6 +53,31 @@ describe('native effect table',()=>{
     expect(nativeStrategyCostAvailable(0,30,30)).toBe(true);
     expect(nativeStrategyCostAvailable(1,31,30)).toBe(false);
     expect(nativeStrategyCostAvailable(2,48,50)).toBe(true);
+  });
+
+  it('preserves 0x4655E5 row cell order, icon offset and cost color',()=>{
+    const calls:string[]=[];
+    nativePaintStrategyListRow({
+      rowRect:{left:0,top:0,right:0,bottom:16},
+      columnTypes:[0,1,2],columnWidths:[95,104,38],
+      columnStates:[0,1,2],iconIndex:3,name:'旋风',
+      effectText:'攻击(风)',cost:6,costEnabled:false
+    },{
+      prepareRow:()=>calls.push('prepare'),
+      cellState:column=>column,
+      drawImage:(index,x,y,style)=>
+        calls.push(`image:${index}:${x}:${y}:${style}`),
+      drawText:(column,text,rect,style,color)=>
+        calls.push(
+          `text:${column}:${text}:${rect.left}:${rect.right}:${style}:${color}`
+        )
+    });
+    expect(calls).toEqual([
+      'prepare','image:3:1:0:1',
+      'text:0:旋风:17:90:32804:undefined',
+      'text:1:攻击(风):95:194:32806:undefined',
+      'text:2:6:199:232:32805:128'
+    ]);
   });
 
   it('retains every runtime effect geometry, relation and cost field',()=>{

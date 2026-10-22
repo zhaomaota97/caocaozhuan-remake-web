@@ -122,6 +122,78 @@ export const nativeStrategyCostAvailable=defineNativeFunction(
   }
 );
 
+export interface NativeStrategyRowPaintInput {
+  rowRect:{left:number;top:number;right:number;bottom:number};
+  columnTypes:readonly number[];
+  columnWidths:readonly number[];
+  columnStates:readonly number[];
+  iconIndex:number;
+  name:string;
+  effectText:string;
+  cost:number;
+  costEnabled:boolean;
+}
+
+export interface NativeStrategyRowPaintHost {
+  prepareRow():void;
+  cellState(column:number):number;
+  drawImage(imageIndex:number,x:number,y:number,style:number):void;
+  drawText(
+    column:number,text:string,
+    rect:{left:number;top:number;right:number;bottom:number},
+    style:number,color:number|undefined
+  ):void;
+}
+
+function nativeListTextStyle(state:number):number{
+  const style=state&3;
+  return style===1?0x8026:style===2?0x8025:0x8024;
+}
+
+/**
+ * Original 0x4655E5 strategy-row painter. Each column first publishes state
+ * zero with mask one, then uses its native text style. Type zero consumes a
+ * 17-pixel small-image cell, type one writes the effect label, and type two
+ * writes cost with color 0x80 when unavailable.
+ */
+export const nativePaintStrategyListRow=defineNativeFunction(
+  {
+    address:'0x004655E5',
+    name:'FUN_004655e5',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/004655e5.c'
+  },
+  (
+    input:NativeStrategyRowPaintInput,
+    host:NativeStrategyRowPaintHost
+  ):void=>{
+    host.prepareRow();
+    let left=input.rowRect.left;
+    const top=input.rowRect.top,bottom=input.rowRect.bottom;
+    for(let column=0;column<input.columnTypes.length;column++){
+      const state=host.cellState(column);
+      const style=nativeListTextStyle(state);
+      const right=left-5+(input.columnWidths[column]??0);
+      const rect={left,top,right,bottom};
+      const type=input.columnTypes[column];
+      if(type===0){
+        host.drawImage(input.iconIndex,left+1,Math.trunc((top-16+bottom)/2),1);
+        left+=0x11;
+        rect.left=left;
+        host.drawText(column,input.name,rect,style,undefined);
+      }else if(type===1){
+        host.drawText(column,input.effectText,rect,style,undefined);
+      }else if(type===2){
+        host.drawText(
+          column,String(input.cost&255),rect,style,
+          input.costEnabled?undefined:0x80
+        );
+      }
+      left=right+5;
+    }
+  }
+);
+
 /** Original 0x43E320 strategy-definition effect byte. */
 export const nativeStrategyEffectType=nativeBattleByte0f;
 

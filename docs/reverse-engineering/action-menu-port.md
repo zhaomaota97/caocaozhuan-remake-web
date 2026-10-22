@@ -103,6 +103,9 @@ right-to-left. Rendering uses the native three-pixel text inset.
 first-row activation order; unknown column types remain an explicit boundary.
 `0x4659F9` now gates strategy rows by slot validity and current MP, so the
 Canvas cost column and HTML activation use the same affordability result.
+`0x4655E5` now owns strategy-row cell order, the 16px MgcIcon small-image
+offset, `0x17`-pixel text advance, per-column `0x8024/0x8025/0x8026` styles
+and palette-`0x80` unavailable MP color.
 
 Canvas rendering for both popups now uses the same `0x46D749` parent-client
 origin `(0x10,0x38)` as their transparent HTML hit targets. The previous

@@ -114,7 +114,7 @@ import {
 } from '../native/functions/itemOverview';
 import {
   NATIVE_STRATEGY_COLUMN_LABELS,nativeStrategyColumnWidth,
-  nativeStrategyCostAvailable
+  nativeStrategyCostAvailable,nativePaintStrategyListRow
 } from '../native/functions/effectTable';
 import {
   NATIVE_TREASURE_COLUMNS,NATIVE_TREASURE_VISIBLE_ENTRIES,
@@ -285,6 +285,7 @@ interface NativeStrategyRow {
   effectText:string;
   cost:number;
   supported:boolean;
+  iconIndex:number;
 }
 
 interface NativeItemRow {
@@ -541,6 +542,7 @@ export class BattleCanvas {
   private readonly nativeHudClassRecords:NativeWindowClassRegistration[]=[];
   private actionMenuTemplate?:NativeDialogTemplate;
   private readonly actionMenuIcons:HTMLImageElement[]=[];
+  private readonly strategyIcons=new Map<number,HTMLImageElement>();
   private readonly disabledActionMenuIcons=new Map<
     HTMLImageElement,{highlight:HTMLCanvasElement;shadow:HTMLCanvasElement}
   >();
@@ -1026,6 +1028,14 @@ export class BattleCanvas {
         `/assets/ui/dll/cmdicon/${String(index).padStart(4,'0')}.png`
       ))
     ));
+    const strategyIcons=await Promise.all(
+      Array.from({length:31},(_,index)=>loadImage(
+        `/assets/ui/dll/mgcicon/${String(index*2).padStart(4,'0')}.png`
+      ))
+    );
+    for(const [index,icon] of strategyIcons.entries()){
+      this.strategyIcons.set(index*2,icon);
+    }
     this.meffLayouts=meffLayouts as MeffLayout[];
     this.map=await loadImage(
       `/assets/maps/battle-${String(this.state.mapId).padStart(2,'0')}.png`
@@ -3399,20 +3409,34 @@ export class BattleCanvas {
     );
     for(let index=0;index<visibleRows;index++){
       const row=rows[index]!;
-      const y=borderY+listY+headerHeight+1
-        +index*rowHeight+Math.trunc(rowHeight/2);
-      this.drawNativeFontText(
-        row.name,columnX[0]!+3,y,{maxWidth:columnWidths[0]!-6}
-      );
-      this.drawNativeFontText(
-        row.effectText,columnX[1]!+3,y,{maxWidth:columnWidths[1]!-6}
-      );
-      this.drawNativeFontText(
-        String(row.cost),columnX[2]!+columnWidths[2]!-3,y,
-        {align:'right',color:row.supported
+      const rowTop=borderY+listY+headerHeight+1+index*rowHeight;
+      nativePaintStrategyListRow({
+        rowRect:{
+          left:columnX[0]!,top:rowTop,
+          right:columnX[2]!+columnWidths[2]!,bottom:rowTop+rowHeight
+        },
+        columnTypes:[0,1,2],columnWidths,columnStates:[0,0,0],
+        iconIndex:row.iconIndex,name:row.name,effectText:row.effectText,
+        cost:row.cost,costEnabled:row.supported
           &&nativeStrategyCostAvailable(index,row.cost,this.strategyMenuMp)
-          ?'#000000':'#a0a0a0'}
-      );
+      },{
+        prepareRow:()=>{},
+        cellState:()=>0,
+        drawImage:(imageIndex,x,y)=>{
+          const icon=this.strategyIcons.get(imageIndex);
+          if(icon)c.drawImage(icon,x,y,16,16);
+        },
+        drawText:(column,text,rect,_style,color)=>{
+          this.drawNativeFontText(
+            text,column===2?rect.right-3:rect.left,
+            rect.top+Math.trunc(rowHeight/2),{
+              align:column===2?'right':'left',
+              maxWidth:rect.right-rect.left,
+              color:color===0x80?'#808080':'#000000'
+            }
+          );
+        }
+      });
     }
     const cancelLabel=controls.get(2)?.text;
     this.drawNativeDialogButton(

@@ -1001,7 +1001,8 @@ const refreshStrategyMenu=()=>{
       nativeStrategyEffectType(strategy.definition)
     ),
     cost:strategy.cost,
-    supported:session!.strategyEffectSupported(strategy.effectId)
+    supported:session!.strategyEffectSupported(strategy.effectId),
+    iconIndex:strategy.definition.bytes[0x10]??255
   }));
   strategyList.replaceChildren(...strategies.map((strategy,index)=>{
     const button=document.createElement('button');
