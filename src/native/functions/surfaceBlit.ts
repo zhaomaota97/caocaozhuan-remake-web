@@ -73,6 +73,8 @@ import {
   nativeDrawSurfaceRectangle,type NativeSurfaceRectangleHost,
   type NativeSurfaceRectangleState
 } from './windowDrawingState';
+import type {NativeE5Container} from './e5Container';
+import {nativeReadCharacterContainerResource} from './wrapperFunctions';
 
 interface NativeBlendBuffers {
   source:Uint8Array;
@@ -418,6 +420,58 @@ export const nativeBlitSelectedSurface64x80=defineNativeFunction(
     nativeSelectGraphicsSurface(surface,0,host);
     blit.currentSurface=surface.current;
     nativeBlitSurface(blit,x,y,0x40,0x50,source,host);
+  }
+);
+
+export interface NativeAlternatingSpriteState {
+  container:NativeE5Container;
+  buffers:[Uint8Array,Uint8Array];
+  firstIndex:number;
+  secondIndex:number;
+  active:number;
+}
+
+/**
+ * Original 0x41E8E1 alternating sprite cache. Repeated first/second indexes
+ * reuse their buffers; all other indexes alternate between the two slots.
+ */
+export const nativeDrawAlternatingE5Sprite=defineNativeFunction(
+  {
+    address:'0x0041E8E1',
+    name:'FUN_0041e8e1',
+    evidence:'docs/native-main/pseudocode/0041e8e1.c'
+  },
+  (
+    state:NativeAlternatingSpriteState,
+    surface:NativeGraphicsSurfaceState,blit:NativeSurfaceBlitState,
+    x:number,y:number,rawIndex:number,host:NativeSelectedBlitHost
+  ):void=>{
+    const index=rawIndex>0xe3?rawIndex%0xe4:rawIndex;
+    let buffer:number;
+    if(index===state.firstIndex){
+      state.active=1;
+      buffer=0;
+    }else if(index===state.secondIndex){
+      state.active=0;
+      buffer=1;
+    }else if(state.active===0){
+      buffer=0;
+      nativeReadCharacterContainerResource(
+        state.container,index,state.buffers[0]
+      );
+      state.firstIndex=index;
+      state.active=1;
+    }else{
+      buffer=1;
+      nativeReadCharacterContainerResource(
+        state.container,index,state.buffers[1]
+      );
+      state.secondIndex=index;
+      state.active=0;
+    }
+    nativeBlitSelectedSurface64x80(
+      surface,blit,x,y,state.buffers[buffer],host
+    );
   }
 );
 

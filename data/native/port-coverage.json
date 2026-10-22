@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1717,
+  "portedCount": 1718,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -2621,6 +2621,11 @@
       "address": "0x0041e8ba",
       "file": "src/native/functions/surfaceBlit.ts",
       "name": "FUN_0041e8ba"
+    },
+    {
+      "address": "0x0041e8e1",
+      "file": "src/native/functions/surfaceBlit.ts",
+      "name": "FUN_0041e8e1"
     },
     {
       "address": "0x0041edf7",

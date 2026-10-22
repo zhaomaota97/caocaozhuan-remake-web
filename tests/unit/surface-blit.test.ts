@@ -13,12 +13,15 @@ import {
   nativeReadSurfaceMode7,nativeBlitSelectedSurface,
   nativeInitializeSelectedSurface,nativeSetAndDrawRectangle,
   nativeBlitSelectedSurface64x80,
+  nativeDrawAlternatingE5Sprite,
   nativeDrawDitherBorder,nativeDrawDitherLine,nativeDrawVerticalDitherLine,
   nativeDrawSurfaceBorder,
   nativeSelectDitherMask,
   nativeTransparentBlitRows,nativeXorBlitRows,
   type NativeSurfaceBlitState
 } from '../../src/native/functions/surfaceBlit';
+import {nativeReadCharacterContainerResource}
+  from '../../src/native/functions/wrapperFunctions';
 
 describe('native indexed surface blit',()=>{
   it('draws 0x4611FA four-edge borders in copy and blit modes',()=>{
@@ -351,6 +354,63 @@ describe('native indexed surface blit',()=>{
       }
     );
     expect(calls.at(-1)).toBe('fixed:0:0:0:64:80');
+  });
+
+  it('preserves 0x41E6E2 and 0x41E8E1 alternating E5 sprite buffers',()=>{
+    const size=0x40*0x50;
+    const payloadStart=0x200;
+    const bytes=new Uint8Array(payloadStart+size*2);
+    const write32=(offset:number,value:number)=>{
+      bytes[offset]=value>>>24;bytes[offset+1]=value>>>16;
+      bytes[offset+2]=value>>>8;bytes[offset+3]=value;
+    };
+    for(let index=0;index<2;index++){
+      write32(0x110+index*0xc,size);
+      write32(0x114+index*0xc,size);
+      write32(0x118+index*0xc,payloadStart+index*size);
+      bytes.fill(
+        0x11+index*0x11,
+        payloadStart+index*size,payloadStart+(index+1)*size
+      );
+    }
+    const container={bytes,dictionary:new Uint8Array()};
+    const destination=new Uint8Array(size);
+    expect(nativeReadCharacterContainerResource(container,0,destination))
+      .toBe(size);
+    expect(destination[0]).toBe(0x11);
+    expect(destination[size-1]).toBe(0x11);
+
+    const state={
+      container,
+      buffers:[new Uint8Array(size),new Uint8Array(size)] as
+        [Uint8Array,Uint8Array],
+      firstIndex:-1,secondIndex:-1,active:0
+    };
+    const surface={
+      count:1,current:1,handles:['surface'],width:[80],height:[90],
+      flip:[-1],bases:[0],baseAddress:0
+    };
+    const blit:NativeSurfaceBlitState={
+      currentSurface:1,originX:[0],originY:[0],
+      clipRects:[{x:0,y:0,right:79,bottom:89}],
+      drawModes:[7],drawValues:[0],strides:[80]
+    };
+    const host={
+      lockSurface:()=>0,
+      surfaceBytes:()=>new Uint8Array(80*90),
+      surfaceOffset:(_index:number,x:number,y:number)=>y*80+x,
+      flush:()=>{}
+    };
+    nativeDrawAlternatingE5Sprite(state,surface,blit,0,0,0,host);
+    expect([state.firstIndex,state.active]).toEqual([0,1]);
+    expect(state.buffers[0]![0]).toBe(0x11);
+    nativeDrawAlternatingE5Sprite(state,surface,blit,0,0,0xe4,host);
+    expect([state.firstIndex,state.active]).toEqual([0,1]);
+    nativeDrawAlternatingE5Sprite(state,surface,blit,0,0,1,host);
+    expect([state.secondIndex,state.active]).toEqual([1,0]);
+    expect(state.buffers[1]![0]).toBe(0x22);
+    nativeDrawAlternatingE5Sprite(state,surface,blit,0,0,1,host);
+    expect([state.secondIndex,state.active]).toEqual([1,0]);
   });
 
   it('preserves 0x47F794 and 0x47F8AC readback layouts',()=>{
