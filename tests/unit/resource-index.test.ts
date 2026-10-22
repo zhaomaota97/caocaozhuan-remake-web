@@ -1,6 +1,7 @@
 import {expect,it} from 'vitest';
 import {
   nativeDispatchResourceIndex426923,
+  nativeInitializeThunks425b70,
   nativeRosterRecordHighBit426af3,
   nativeRoundWordToMultiple4269a5
 } from '../../src/native/functions/resourceIndex';
@@ -37,4 +38,14 @@ it('reads the current roster high bit through 0x426AF3',()=>{
   expect(nativeRosterRecordHighBit426af3(
     {value:0xffff},{characterRecord:()=>record}
   )).toBe(0);
+});
+
+it('runs the 0x425B70 thunk order',()=>{
+  const calls:string[]=[];
+  nativeInitializeThunks425b70({
+    call:(address:string)=>{
+      calls.push(address);return 0;
+    }
+  });
+  expect(calls).toEqual(['41f8e0','425ba0']);
 });

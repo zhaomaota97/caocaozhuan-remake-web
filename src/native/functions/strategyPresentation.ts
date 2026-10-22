@@ -79,6 +79,24 @@ export const nativeCommitScreenPosition=defineNativeFunction(
   }
 );
 
+export interface NativeEffectPositionHost
+  extends NativeScreenPositionDependencies,NativeEffectClipDependencies {}
+
+/** Original 0x4218A9 effect-file selection followed by screen commit. */
+export const nativePresentEffectAt4218a9=defineNativeFunction(
+  {
+    address:'0x004218A9',name:'FUN_004218a9',
+    evidence:'docs/native-main/pseudocode/004218a9.c'
+  },
+  (
+    code:number,x:number,y:number,host:NativeEffectPositionHost
+  ):void=>{
+    if(nativeSelectEffectClip(code,host)!==0){
+      nativeCommitScreenPosition(x,y,host);
+    }
+  }
+);
+
 export interface NativeSortTargetsInput {
   state:Uint8Array;
   battleRecords:readonly {bytes:Uint8Array}[];

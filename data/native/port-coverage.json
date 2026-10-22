@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1899,
+  "portedCount": 1904,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -3398,6 +3398,11 @@
       "name": "FUN_00421879"
     },
     {
+      "address": "0x004218a9",
+      "file": "src/native/functions/strategyPresentation.ts",
+      "name": "FUN_004218a9"
+    },
+    {
       "address": "0x004224a8",
       "file": "src/native/functions/strategyPresentation.ts",
       "name": "FUN_004224a8"
@@ -3521,6 +3526,11 @@
       "address": "0x00425b50",
       "file": "src/native/functions/accessors.ts",
       "name": "FUN_00425b50"
+    },
+    {
+      "address": "0x00425b70",
+      "file": "src/native/functions/resourceIndex.ts",
+      "name": "FUN_00425b70"
     },
     {
       "address": "0x00425b7f",
@@ -3786,6 +3796,11 @@
       "address": "0x0042979e",
       "file": "src/native/functions/thunks.ts",
       "name": "FUN_0042979e"
+    },
+    {
+      "address": "0x004297a8",
+      "file": "src/native/functions/gdiWrappers.ts",
+      "name": "FUN_004297a8"
     },
     {
       "address": "0x00429d71",
@@ -4388,6 +4403,11 @@
       "name": "FUN_0042b520"
     },
     {
+      "address": "0x0042b57d",
+      "file": "src/native/functions/gdiWrappers.ts",
+      "name": "FUN_0042b57d"
+    },
+    {
       "address": "0x0042b5cd",
       "file": "src/native/functions/gdiWrappers.ts",
       "name": "FUN_0042b5cd"
@@ -4466,6 +4486,11 @@
       "address": "0x0042c89c",
       "file": "src/native/functions/windowMessages.ts",
       "name": "FUN_0042c89c"
+    },
+    {
+      "address": "0x0042e42b",
+      "file": "src/native/functions/gdiWrappers.ts",
+      "name": "FUN_0042e42b"
     },
     {
       "address": "0x0042f090",

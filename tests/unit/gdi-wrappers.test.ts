@@ -7,12 +7,49 @@ import {
   nativeGetBitmapObjectDword,nativeReleaseBitmapStorage,
   nativeClearAllCommandImages,
   nativeClearCommandBitmapSet,
+  nativeClearGlobalBitmapStores42b57d,nativeRecolorImageBytes42e42b,
+  nativeClearPresentationGlobals4297a8,
   nativeInitializeDibFormat,nativeInstallBlackPalette,
   nativeRepeatCallback,nativeResetGdiState,nativeSetDibColorTable,
   nativeSetGdiState
 } from '../../src/native/functions/gdiWrappers';
 
 describe('native GDI and DIB wrappers',()=>{
+  it('clears 0x42B57D bitmap stores in the captured address order',()=>{
+    const addresses=[
+      0x004af478,0x004a1110,0x004aab68,0x004af4a8,
+      0x004ae4c8,0x004af490,0x004aeb50,0x004ae4a8,
+      0x004aab80,0x004aeb38
+    ];
+    const records=new Map(addresses.map(address=>
+      [address,{kind:1,handle:address}]
+    ));
+    const freed:number[]=[];
+    nativeClearGlobalBitmapStores42b57d({
+      bitmapStorage:(address)=>records.get(address)!,
+      unlock:(handle)=>freed.push(Number(handle)),
+      free:(handle)=>freed.push(Number(handle)),
+      releaseKindTwo:()=>{}
+    });
+    expect(freed).toEqual(addresses.flatMap(address=>[address,address]));
+    expect([...records.values()].every(record=>record.kind===0)).toBe(true);
+  });
+
+  it('preserves both 0x42E42B recolor branches',()=>{
+    const flagBytes=Uint8Array.from([0x12,0x28,0x1f]);
+    nativeRecolorImageBytes42e42b(flagBytes,3,1,1);
+    expect([...flagBytes]).toEqual([0x12,0x28,0x28]);
+    const normalBytes=Uint8Array.from([0x1f,0x12,0]);
+    nativeRecolorImageBytes42e42b(normalBytes,2,1,0);
+    expect([...normalBytes]).toEqual([0x12,0x3a,0]);
+  });
+
+  it('clears the three 0x4297A8 presentation globals',()=>{
+    const state={first:1,second:2,third:3};
+    nativeClearPresentationGlobals4297a8(state);
+    expect(state).toEqual({first:0,second:0,third:0});
+  });
+
   it('preserves global state, palette and bitmap calls',()=>{
     const state={value:9};
     expect(nativeResetGdiState(state)).toBe(0);

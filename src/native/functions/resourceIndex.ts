@@ -7,6 +7,9 @@ import {
   nativeCharacterRecordPointer,nativeFormatUnitName,
   type NativeLeafRecord
 } from './recordLeaves';
+import {
+  nativeThunk425b7f,nativeThunk425b8e,type NativeThunkHost
+} from './thunks';
 
 export interface NativeResourceIndexHost {
   characterRecord(pointer:number):NativeLeafRecord;
@@ -65,5 +68,17 @@ export const nativeRosterRecordHighBit426af3=defineNativeFunction(
     const pointer=nativeCurrentRosterRecord(state);
     const value=nativeCharacterWord28(host.characterRecord(pointer));
     return (value&0x8000)!==0?1:0;
+  }
+);
+
+/** Original 0x425B70 two-thunk initialization wrapper. */
+export const nativeInitializeThunks425b70=defineNativeFunction(
+  {
+    address:'0x00425B70',name:'FUN_00425b70',
+    evidence:'docs/native-main/pseudocode/00425b70.c'
+  },
+  (host:NativeThunkHost):void=>{
+    nativeThunk425b7f(host);
+    nativeThunk425b8e(host);
   }
 );

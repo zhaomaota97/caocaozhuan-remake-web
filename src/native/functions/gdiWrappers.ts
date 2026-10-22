@@ -238,6 +238,69 @@ export const nativeClearCommandBitmapSet=defineNativeFunction(
   }
 );
 
+export interface NativeGlobalBitmapStorageHost
+  extends NativeBitmapStorageHost {
+  bitmapStorage(address:number):NativeBitmapStorage;
+}
+
+/** Original 0x42B57D ten global bitmap-storage releases. */
+export const nativeClearGlobalBitmapStores42b57d=defineNativeFunction(
+  {
+    address:'0x0042B57D',name:'FUN_0042b57d',
+    evidence:'docs/native-main/pseudocode/0042b57d.c'
+  },
+  (host:NativeGlobalBitmapStorageHost):void=>{
+    for(const address of [
+      0x004af478,0x004a1110,0x004aab68,0x004af4a8,
+      0x004ae4c8,0x004af490,0x004aeb50
+    ]){
+      nativeReleaseBitmapStorage(host.bitmapStorage(address),host);
+    }
+    nativeClearCommandBitmapSet([
+      host.bitmapStorage(0x004ae4a8),
+      host.bitmapStorage(0x004aab80),
+      host.bitmapStorage(0x004aeb38)
+    ],host);
+  }
+);
+
+export interface NativeImageByteState {
+  bytes:Uint8Array;
+}
+
+/** Original 0x42E42B palette-index image recolor loop. */
+export const nativeRecolorImageBytes42e42b=defineNativeFunction(
+  {
+    address:'0x0042E42B',name:'FUN_0042e42b',
+    evidence:'docs/native-main/pseudocode/0042e42b.c'
+  },
+  (
+    image:Uint8Array,width:number,height:number,flag:number
+  ):void=>{
+    const matching=(flag!==0?0x12:0x1f)&0xff;
+    const replacement=(flag!==0?0x28:0x3a)&0xff;
+    for(let row=0;row<height;row++){
+      for(let column=0;column<width;column++){
+        const offset=row*width+column;
+        image[offset]=image[offset]===matching?0x12:replacement;
+      }
+    }
+  }
+);
+
+/** Original 0x4297A8 three-global dword clear. */
+export const nativeClearPresentationGlobals4297a8=defineNativeFunction(
+  {
+    address:'0x004297A8',name:'FUN_004297a8',
+    evidence:'docs/native-main/pseudocode/004297a8.c'
+  },
+  (state:{first:number;second:number;third:number}):void=>{
+    state.first=0;
+    state.second=0;
+    state.third=0;
+  }
+);
+
 /**
  * Original 0x47F56C black 256-entry palette installation. PALETTEENTRY
  * channels are zero and flags are 4 (PC_NOCOLLAPSE).

@@ -3,10 +3,28 @@ import {
   nativeClearStrategyCursor,nativeCommitEffectRequest,nativeCommitScreenPosition,
   nativeExecuteEffectTargets,nativePrepareEffectPresentation,
   nativeSelectEffectClip,nativeSortEffectTargets,
+  nativePresentEffectAt4218a9,
   type NativeExecuteEffectTargetsInput
 } from '../../src/native/functions/strategyPresentation';
 
 describe('native strategy presentation leaves',()=>{
+  it('commits 0x4218A9 position only after a selected effect clip',()=>{
+    const calls:string[]=[];
+    const host={
+      selectResource:(name:string)=>{calls.push(name);return 0;},
+      setScreenPosition:(x:number,y:number)=>calls.push(`position:${x}:${y}`),
+      wait:(ticks:number)=>calls.push(`wait:${ticks}`),
+      present:()=>calls.push('present')
+    };
+    nativePresentEffectAt4218a9(3,10,20,host);
+    expect(calls).toEqual(['MCALL_03_E5']);
+    calls.length=0;
+    nativePresentEffectAt4218a9(4,10,20,{
+      ...host,selectResource:()=>1
+    });
+    expect(calls).toEqual(['position:10:20','wait:4','present']);
+  });
+
   it('preserves all 0x45461C cursor size and coordinate branches',()=>{
     for(const [mode,x,y,expected] of [
       [0,18,20,[18,20,1,1]],
