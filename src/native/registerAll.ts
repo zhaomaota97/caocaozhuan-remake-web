@@ -25,6 +25,7 @@ import './functions/effects';
 import './functions/equipment';
 import './functions/equipmentPreview';
 import './functions/equipmentSelection';
+import './functions/equipmentSale';
 import './functions/equipmentDialog';
 import './functions/equipmentWindowProc';
 import './functions/equipmentWindowStates';
