@@ -1,5 +1,6 @@
 import {defineNativeFunction} from '../registry';
 import {
+  nativeDialogDword04b,nativeDialogDword08b,
   nativeDialogDword50,nativeDialogSetDword50
 } from './recordFields';
 
@@ -86,5 +87,35 @@ export const nativeRefreshPendingBattleView=defineNativeFunction(
     host.clearBattlefield(0);
     nativeDrawBattlefieldView(state,host);
     host.endDrawing();
+  }
+);
+
+export interface NativeUnitCellRefreshHost {
+  drawCells(x:number,y:number,width:number,height:number):void;
+}
+
+function signedByte(value:number):number{
+  return value>0x7f?value-0x100:value;
+}
+
+/** Original 0x43FCC9 refresh the selected active unit's 48x48 cell. */
+export const nativeRefreshUnitCell=defineNativeFunction(
+  {
+    address:'0x0043FCC9',name:'FUN_0043fcc9',
+    evidence:'docs/native-main/pseudocode/0043fcc9.c'
+  },
+  (
+    unit:{bytes:Uint8Array},view:{bytes:Uint8Array},
+    host:NativeUnitCellRefreshHost
+  ):void=>{
+    if(unit.bytes[0x0c]!==2)return;
+    if(unit.bytes[6]===undefined||unit.bytes[7]===undefined){
+      throw new RangeError('Native unit cell record is truncated');
+    }
+    const cameraY=signedByte(Math.trunc(nativeDialogDword08b(view)/0x30)&255);
+    const relativeY=(signedByte(unit.bytes[7]!)-cameraY)&255;
+    const cameraX=signedByte(Math.trunc(nativeDialogDword04b(view)/0x30)&255);
+    const relativeX=(signedByte(unit.bytes[6]!)-cameraX)&255;
+    host.drawCells(relativeX,relativeY,1,1);
   }
 );

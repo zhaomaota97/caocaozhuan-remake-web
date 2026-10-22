@@ -43,6 +43,10 @@ The wrappers retain their native call order:
 `NOSTOP`, loop and stop flags over one Web Audio source and resolves IDs
 through the native filename table above.
 
+`0x465392` is ported as the UI refresh wrapper over `0x4746AD`: it invokes
+the shared sound object with ID `0` and the native `NOSTOP` retry path without
+writing the current-sound field.
+
 ## CD-audio controller
 
 `0x4745B1` rejects tracks at or above `0x16`, writes the selection byte to

@@ -17,3 +17,8 @@ view rectangle and ends the scope. A false pending flag causes no host calls.
 
 The host boundary receives only the final battlefield draw sink and drawing
 scope callbacks. It does not choose the view rectangle or pending state.
+
+`0x43FCC9` is also ported. For active records (`status byte +0x0C == 2`) it
+reads unit bytes `+0x06/+0x07`, subtracts the signed view cell origins from
+`0x451A93/0x451AA4` divided by `0x30`, and requests a one-cell refresh through
+the same draw sink. Other record states cause no host call.

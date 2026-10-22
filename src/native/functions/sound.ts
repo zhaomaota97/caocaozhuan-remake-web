@@ -155,6 +155,17 @@ export const nativeSoundUpdateWrapper=defineNativeFunction(
   }
 );
 
+/** Original 0x465392 update the shared sound object with sound id zero. */
+export const nativeRefreshSoundUi=defineNativeFunction(
+  {
+    address:'0x00465392',name:'FUN_00465392',
+    evidence:'docs/native-main/pseudocode/00465392.c'
+  },
+  (state:NativeSoundState):void=>{
+    nativeSoundUpdateWrapper(state,0);
+  }
+);
+
 /** Original 0x4746CA starts a sound and marks the native record busy. */
 export const nativePlaySoundAndSetBusy=defineNativeFunction(
   {

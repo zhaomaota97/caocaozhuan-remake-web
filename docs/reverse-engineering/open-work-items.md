@@ -29,6 +29,10 @@ The `0x443AED/443C1D` animation-layer wrappers are ported over the shared
 indexed-surface sink. Browser allocation supplies the native buffers; layer
 order, clipping, dimensions, draw parameters and record writes stay native.
 
+The active-unit cell refresh `0x43FCC9`, sound UI refresh `0x465392`, and
+column-selection activation `0x4676EF` are ported. The latter still invokes the
+unported GDI-backed `0x466548` column refresh through an explicit host sink.
+
 These are scope boundaries, not claims that the corresponding systems are absent.
 
 `0x41A518` is now ported at function level for column setup and all ten D/S

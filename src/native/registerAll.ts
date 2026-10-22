@@ -28,6 +28,7 @@ import './functions/growth';
 import './functions/indexSort';
 import './functions/itemOverview';
 import './functions/items';
+import './functions/listController';
 import './functions/miscNativeFunctions';
 import './functions/menu';
 import './functions/menuDialog';

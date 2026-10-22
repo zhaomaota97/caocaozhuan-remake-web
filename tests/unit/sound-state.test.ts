@@ -4,8 +4,9 @@ import {
   NativeSoundState,nativeDispatchSound,nativeInitializeActiveSoundRecord,
   nativeInitializeIdleSoundRecord,nativePlayMusicTrack,nativePlaySoundAndSetBusy,
   nativePlaySoundWrapper,nativeQueryMusicPlaying,nativeSelectMusicTrack,
-  nativeSetMusicTrack,nativeSoundFile,nativeSoundUpdateWrapper,nativeStopMusic,
-  nativeStopSound,nativeStopSoundThunk,
+  nativeRefreshSoundUi,nativeSetMusicTrack,nativeSoundFile,
+  nativeSoundUpdateWrapper,nativeStopMusic,nativeStopSound,
+  nativeStopSoundThunk,
   type NativeMusicHost,type NativeSoundHost
 } from '../../src/native/functions/sound';
 
@@ -96,6 +97,17 @@ describe('native sound record and dispatch',()=>{
       'play:24:19','wait:6'
     ]);
     expect(state.currentId).toBe(0xffffffff);
+  });
+
+  it('preserves the 0x465392 sound-zero UI update',()=>{
+    const events:string[]=[];
+    const state=new NativeSoundState({
+      stop(){events.push('stop');},
+      play(id,flags){events.push(`play:${id}:${flags}`);return true;},
+      wait(){}
+    },{bytes:Uint8Array.of(0,0x10)});
+    nativeRefreshSoundUi(state);
+    expect(events).toEqual(['play:0:19']);
   });
 });
 

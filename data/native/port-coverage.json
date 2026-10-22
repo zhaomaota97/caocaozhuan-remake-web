@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1119,
+  "portedCount": 1122,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -3348,6 +3348,11 @@
       "name": "FUN_0043fc48"
     },
     {
+      "address": "0x0043fcc9",
+      "file": "src/native/functions/battleView.ts",
+      "name": "FUN_0043fcc9"
+    },
+    {
       "address": "0x0043ff54",
       "file": "src/native/functions/ai.ts",
       "name": "FUN_0043ff54"
@@ -4723,9 +4728,19 @@
       "name": "FUN_00464e1f"
     },
     {
+      "address": "0x00465392",
+      "file": "src/native/functions/sound.ts",
+      "name": "FUN_00465392"
+    },
+    {
       "address": "0x00466eaf",
       "file": "src/native/functions/itemOverview.ts",
       "name": "FUN_00466eaf"
+    },
+    {
+      "address": "0x004676ef",
+      "file": "src/native/functions/listController.ts",
+      "name": "FUN_004676ef"
     },
     {
       "address": "0x0046776a",
