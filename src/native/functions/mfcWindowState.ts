@@ -405,6 +405,90 @@ export const nativeMeasureListControl=defineNativeFunction(
   }
 );
 
+export interface NativeCaptureHitState {
+  bytes:Uint8Array;
+  controlIds:readonly [number,number,number];
+}
+
+export interface NativeCaptureHitHost {
+  cursorPosition():{x:number;y:number};
+  windowFromPoint(x:number,y:number):unknown;
+  windowStyle(window:unknown):number;
+  parentWindow(window:unknown):unknown;
+  dialogItem(parent:unknown,controlId:number):unknown;
+  isWindowEnabled(window:unknown):boolean;
+  windowRect(window:unknown):{
+    left:number;top:number;right:number;bottom:number;
+  };
+  pointInRect(
+    rect:{left:number;top:number;right:number;bottom:number},
+    point:{x:number;y:number}
+  ):boolean;
+}
+
+/**
+ * Original 0x469B7E three-control capture hit test. The child hierarchy is
+ * walked to its root, then control IDs are tested in native order.
+ */
+export const nativeHitTestCaptureControls=defineNativeFunction(
+  {
+    address:'0x00469B7E',
+    name:'FUN_00469b7e',
+    evidence:'docs/native-main/pseudocode/00469b7e.c'
+  },
+  (state:NativeCaptureHitState,host:NativeCaptureHitHost):0|1|2|3=>{
+    if(state.bytes.length<8){
+      throw new RangeError('Native capture hit state is truncated');
+    }
+    const parentWindow=new DataView(
+      state.bytes.buffer,state.bytes.byteOffset,state.bytes.byteLength
+    ).getUint32(4,true);
+    const point=host.cursorPosition();
+    let root=host.windowFromPoint(point.x,point.y);
+    while((host.windowStyle(root)&0x40000000)===0x40000000){
+      root=host.parentWindow(root);
+    }
+    const enabledControl=host.dialogItem(parentWindow,state.controlIds[0]);
+    if(!host.isWindowEnabled(enabledControl)||root!==parentWindow)return 3;
+    for(let index=0;index<3;index++){
+      const control=host.dialogItem(parentWindow,state.controlIds[index]!);
+      if(host.pointInRect(host.windowRect(control),point)){
+        return index as 0|1|2;
+      }
+    }
+    return 3;
+  }
+);
+
+export interface NativeCaptureReleaseHost extends NativeCaptureHitHost {
+  captureWindow():unknown;
+  invokeCaptureSlot4(value:number):void;
+  releaseCapture():void;
+}
+
+/** Original 0x46A852 captured mouse-up hit dispatch. */
+export const nativeDispatchCapturedMouseUp=defineNativeFunction(
+  {
+    address:'0x0046A852',
+    name:'FUN_0046a852',
+    evidence:'docs/native-main/pseudocode/0046a852.c'
+  },
+  (state:NativeCaptureHitState,host:NativeCaptureReleaseHost):number=>{
+    if(state.bytes.length<8){
+      throw new RangeError('Native capture hit state is truncated');
+    }
+    const window=new DataView(
+      state.bytes.buffer,state.bytes.byteOffset,state.bytes.byteLength
+    ).getUint32(4,true);
+    if(host.captureWindow()===window){
+      const hit=nativeHitTestCaptureControls(state,host);
+      host.invokeCaptureSlot4(hit);
+      if(hit>2)host.releaseCapture();
+    }
+    return 0;
+  }
+);
+
 /**
  * Original 0x472A10 forwarding setter. The +0x24 subobject is passed to
  * 0x472A30, which writes its +0x50 field.

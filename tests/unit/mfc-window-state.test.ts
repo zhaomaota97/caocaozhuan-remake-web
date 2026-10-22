@@ -10,7 +10,8 @@ import {
   nativeInitializeMfcObject472d40,nativeInitializeMfcObject472d80,
   nativeInvokeMfcVirtual38,nativeSetMfcNestedDword,nativeSetMfcWindowVisibility,
   nativeInvalidateDialogRegions,nativeSetPaneBorders,nativeSynchronizeDialogInteger,
-  nativeResetProgressText,nativeSynchronizeDialogText,nativeMeasureListControl
+  nativeResetProgressText,nativeSynchronizeDialogText,nativeMeasureListControl,
+  nativeHitTestCaptureControls,nativeDispatchCapturedMouseUp
 } from '../../src/native/functions/mfcWindowState';
 import type {
   NativeItemCompositeLifecycleHost
@@ -278,6 +279,69 @@ describe('native MFC window state',()=>{
     expect(dword(measurement.bytes,0x10)).toBe(13);
     expect(calls).toEqual(['item:4660:1098','rect:list','dc:4660','release:4660:dc']);
     expect(nativeMeasureListControl(state,1,measurement,{} as any)).toBe(false);
+  });
+
+  it('preserves 0x469B7E ordered control hit testing',()=>{
+    const state={bytes:new Uint8Array(8),controlIds:[100,101,102] as
+      [number,number,number]};
+    new DataView(state.bytes.buffer).setUint32(4,0x1234,true);
+    const calls:string[]=[];
+    const host={
+      cursorPosition:()=>({x:30,y:40}),
+      windowFromPoint:(x:number,y:number)=>{
+        calls.push(`point:${x}:${y}`);return 'child';
+      },
+      windowStyle:(window:unknown)=>window==='child'?0x40000000:0x80000000,
+      parentWindow:()=>0x1234,
+      dialogItem:(parent:unknown,id:number)=>{
+        calls.push(`item:${parent}:${id}`);return id;
+      },
+      isWindowEnabled:()=>true,
+      windowRect:(window:number)=>({
+        left:window===101?20:0,top:window===101?30:0,
+        right:window===101?40:10,bottom:window===101?50:10
+      }),
+      pointInRect:(
+        rect:{left:number;top:number;right:number;bottom:number},
+        point:{x:number;y:number}
+      )=>
+        point.x>=rect.left&&point.x<rect.right
+        &&point.y>=rect.top&&point.y<rect.bottom
+    };
+    expect(nativeHitTestCaptureControls(state,host)).toBe(1);
+    expect(calls).toEqual([
+      'point:30:40','item:4660:100','item:4660:100',
+      'item:4660:101'
+    ]);
+    (host as any).isWindowEnabled=()=>false;
+    expect(nativeHitTestCaptureControls(state,host)).toBe(3);
+  });
+
+  it('preserves 0x46A852 capture and slot-four dispatch',()=>{
+    const state={bytes:new Uint8Array(8),controlIds:[0,1,2] as
+      [number,number,number]};
+    new DataView(state.bytes.buffer).setUint32(4,0x1234,true);
+    const calls:string[]=[];
+    const makeHost=(hit:number)=>({
+      captureWindow:()=>0x1234,
+      cursorPosition:()=>({x:1,y:1}),
+      windowFromPoint:()=>0x1234,
+      windowStyle:()=>0x80000000,
+      parentWindow:()=>0,
+      dialogItem:(_parent:unknown,id:number)=>id,
+      isWindowEnabled:()=>true,
+      windowRect:(window:number)=>({
+        left:window===hit?0:10,top:0,right:10,bottom:10
+      }),
+      pointInRect:(rect:{left:number})=>rect.left===0,
+      invokeCaptureSlot4:(value:number)=>calls.push(`slot:${value}`),
+      releaseCapture:()=>calls.push('release')
+    });
+    expect(nativeDispatchCapturedMouseUp(state,makeHost(1))).toBe(0);
+    expect(calls).toEqual(['slot:1']);
+    calls.length=0;
+    expect(nativeDispatchCapturedMouseUp(state,makeHost(3))).toBe(0);
+    expect(calls).toEqual(['slot:3','release']);
   });
 
   it('constructs both 0x472D40/0x472D80 object layouts',()=>{
