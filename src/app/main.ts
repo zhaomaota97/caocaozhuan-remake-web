@@ -100,8 +100,13 @@ const audio=new BrowserNativeSoundHost();
 document.addEventListener('pointerdown',()=>audio.resume(),{once:true});
 
 const query=new URLSearchParams(location.search);
-const debugMode=query.get('debug')==='1';
-const debugChrome=query.get('chrome')==='1';
+const debugModeKey='native-port:debug:enabled';
+const debugQuery=query.get('debug');
+const debugMode=debugQuery==='1'
+  ||(debugQuery!=='0'&&localStorage.getItem(debugModeKey)==='1');
+const chromeRequested=query.get('chrome')==='1';
+const chromeSuppressed=query.get('chrome')==='0';
+const debugChrome=chromeRequested||(debugMode&&!chromeSuppressed);
 inspector.hidden=!debugChrome;
 document.body.classList.toggle('debug-chrome',debugChrome);
 const debugSkipStoryKey='native-port:debug:skip-story';
@@ -866,36 +871,62 @@ session=new S00Session(
   requestedStory!==undefined
 );
 
-if(debugMode){
-  const panel=document.createElement('section');
-  panel.id='debug-tools';
-  panel.setAttribute('aria-label','开发调试');
-  const heading=document.createElement('strong');
-  heading.textContent='开发调试';
-  const skipLabel=document.createElement('label');
-  const skipInput=document.createElement('input');
-  skipInput.type='checkbox';
-  skipInput.checked=debugSkipStory;
-  skipLabel.append(skipInput,document.createTextNode(' 跳过剧情画面与对话'));
-  const note=document.createElement('small');
-  note.textContent='剧情命令和选择结果仍会执行；无默认选项时选择第 1 项。';
-  const coordinateLabel=document.createElement('label');
-  const coordinateInput=document.createElement('input');
-  coordinateInput.type='checkbox';
-  coordinateInput.checked=debugCoordinates;
-  coordinateLabel.append(coordinateInput,document.createTextNode(' 显示槽位、动画索引和坐标'));
-  skipInput.addEventListener('change',()=>{
-    dialogue.setSkipPresentation(skipInput.checked);
-    if(skipInput.checked)renderer.clearStoryPresentation();
-    localStorage.setItem(debugSkipStoryKey,skipInput.checked?'1':'0');
-  });
-  coordinateInput.addEventListener('change',()=>{
-    renderer.setDebugCoordinates(coordinateInput.checked);
-    localStorage.setItem(debugCoordinatesKey,coordinateInput.checked?'1':'0');
-  });
-  panel.append(heading,skipLabel,coordinateLabel,note);
-  document.body.append(panel);
-}
+const debugPanel=document.createElement('section');
+debugPanel.id='debug-tools';
+debugPanel.hidden=!debugMode;
+debugPanel.setAttribute('aria-label','开发调试');
+const debugHeading=document.createElement('strong');
+debugHeading.textContent='开发调试';
+const skipLabel=document.createElement('label');
+const skipInput=document.createElement('input');
+skipInput.type='checkbox';
+skipInput.checked=debugSkipStory;
+skipLabel.append(skipInput,document.createTextNode(' 跳过剧情画面与对话'));
+const note=document.createElement('small');
+note.textContent='剧情命令和选择结果仍会执行；无默认选项时选择第 1 项。';
+const coordinateLabel=document.createElement('label');
+const coordinateInput=document.createElement('input');
+coordinateInput.type='checkbox';
+coordinateInput.checked=debugCoordinates;
+coordinateLabel.append(
+  coordinateInput,document.createTextNode(' 显示槽位、动画索引和坐标')
+);
+const shortcutNote=document.createElement('small');
+shortcutNote.textContent='选关面板与调试控制台：Ctrl+Alt+D';
+skipInput.addEventListener('change',()=>{
+  dialogue.setSkipPresentation(skipInput.checked);
+  if(skipInput.checked)renderer.clearStoryPresentation();
+  localStorage.setItem(debugSkipStoryKey,skipInput.checked?'1':'0');
+});
+coordinateInput.addEventListener('change',()=>{
+  renderer.setDebugCoordinates(coordinateInput.checked);
+  localStorage.setItem(debugCoordinatesKey,coordinateInput.checked?'1':'0');
+});
+debugPanel.append(
+  debugHeading,skipLabel,coordinateLabel,note,shortcutNote
+);
+document.body.append(debugPanel);
+const setDebugMode=(enabled:boolean)=>{
+  localStorage.setItem(debugModeKey,enabled?'1':'0');
+  debugPanel.hidden=!enabled;
+  const showInspector=enabled||chromeRequested;
+  inspector.hidden=!showInspector;
+  document.body.classList.toggle('debug-chrome',showInspector);
+  const url=new URL(location.href);
+  url.searchParams.set('debug',enabled?'1':'0');
+  if(enabled){
+    if(!chromeSuppressed)url.searchParams.set('chrome','1');
+  }else if(!chromeRequested){
+    url.searchParams.set('chrome','0');
+  }
+  history.replaceState(null,'',url);
+};
+document.addEventListener('keydown',event=>{
+  if(event.ctrlKey&&event.altKey&&event.code==='KeyD'){
+    event.preventDefault();
+    setDebugMode(debugPanel.hidden);
+  }
+});
 
 const saveSlotKey=(slot:number)=>`native-port:Sv${String(slot).padStart(2,'0')}`;
 const saveHeaderManifest=nativeSaveHeaders as NativeSaveHeaderManifest;
@@ -1192,7 +1223,10 @@ endTurn.addEventListener('click',async()=>{
 
 Object.assign(window,{nativePort:{
   state,session,renderer,audio,dialogue,nativeFunctions,
-  debug:{enabled:debugMode},
+  debug:{
+    get enabled(){return !debugPanel.hidden;},
+    setEnabled:setDebugMode
+  },
   saveTools:{
     nativeReadBattleSave,nativeWriteBattleSave,
     readNativeBattleStatePartition,writeNativeBattleStatePartition

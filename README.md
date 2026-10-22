@@ -24,14 +24,15 @@ npm run dev
 
 The development server uses `http://127.0.0.1:5175/`.
 
-For battle debugging, open `http://127.0.0.1:5175/?debug=1`. The debug panel
-can skip story/dialogue presentation without skipping the underlying EEX
-commands, and can overlay actor slots, animation indices and coordinates.
-The same behavior can be requested directly with `?skipStory=1` and
-`?coords=1`.
+For battle debugging, open `http://127.0.0.1:5175/?debug=1`. This restores the
+scenario/story selectors and the debug console. The debug panel can skip
+story/dialogue presentation without skipping the underlying EEX commands, and
+can overlay actor slots, animation indices and coordinates. The same behavior
+can be requested directly with `?skipStory=1` and `?coords=1`.
 
-The native shell hides the scenario/story selectors during normal play. Add
-`?chrome=1` to restore that inspector, or combine all temporary controls with:
+The native shell hides development controls during normal play. Press
+`Ctrl+Alt+D` at any time to toggle both the selector inspector and debug
+console, or add `?chrome=1` to restore only the inspector:
 
 ```text
 http://127.0.0.1:5175/?debug=1&chrome=1&skipStory=1

@@ -16,12 +16,25 @@ test('new native port loads S00 from addressable actor memory',async({page})=>{
 });
 
 test('debug query restores scenario selectors and the debug console',async({page})=>{
-  await page.goto('/?skipStory=1&chrome=1&debug=1');
+  await page.goto('/?skipStory=1&debug=1');
   await expect(page.locator('#inspector')).toBeVisible();
   await expect(page.locator('#scenario-select')).toBeVisible();
   await expect(page.locator('#story-select')).toBeVisible();
   await expect(page.locator('#debug-tools')).toBeVisible();
   await expect(page.locator('#debug-tools strong')).toContainText('开发调试');
+});
+
+test('debug shortcut restores scenario selectors and the debug console',async({page})=>{
+  await page.goto('/?skipStory=1');
+  await expect(page.locator('#inspector')).toBeHidden();
+  await expect(page.locator('#debug-tools')).toBeHidden();
+  await page.keyboard.press('Control+Alt+KeyD');
+  await expect(page.locator('#inspector')).toBeVisible();
+  await expect(page.locator('#scenario-select')).toBeVisible();
+  await expect(page.locator('#debug-tools')).toBeVisible();
+  await page.keyboard.press('Control+Alt+KeyD');
+  await expect(page.locator('#inspector')).toBeHidden();
+  await expect(page.locator('#debug-tools')).toBeHidden();
 });
 
 test('native application menus support keyboard and hover switching',async({page})=>{
