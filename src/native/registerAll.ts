@@ -76,6 +76,7 @@ import './functions/resourcePresentation';
 import './functions/rewards';
 import './functions/rosterOverview';
 import './functions/rosterController';
+import './functions/rosterScan';
 import './functions/rng';
 import './functions/runtimeScreenState';
 import './functions/settingsDialog';
