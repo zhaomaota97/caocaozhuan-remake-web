@@ -118,6 +118,10 @@ import {
 import {
   nativeSetApplicationMenuState
 } from '../native/functions/menu';
+import {
+  nativePaintSmallMapUnits,nativeUpdateSmallMapViewport,
+  type NativeSmallMapViewportState
+} from '../native/functions/smallMap';
 import {selectPortraitPalette} from './portraitPalette';
 import battleToolbar from '../../data/mappings/battle-toolbar.json';
 import nativeUiTemplates from '../../data/mappings/native-ui-templates.json';
@@ -516,6 +520,9 @@ export class BattleCanvas {
   private hudTurnLimit=0;
   private hudBattleActive=false;
   private nativeSmallMapVisible=false;
+  private readonly smallMapViewport:NativeSmallMapViewportState={
+    visible:false,left:0,top:0,right:0,bottom:0
+  };
   private turnNotice?:string;
   private turnNoticeTimer?:number;
   private readonly nativeHudControls=new Map<number,NativeBattleHudControl>();
@@ -5232,30 +5239,50 @@ export class BattleCanvas {
     c.fillRect(0,height-1,width,1);
     c.fillRect(width-1,0,1,height);
     c.drawImage(image,border,border);
-    for(const unit of this.state.units){
-      if(unit.hidden||unit.hp<=0)continue;
-      const x=border+(unit.x+1)*6-2;
-      const y=border+(unit.y+1)*6-2;
-      c.fillStyle=unit.side==='enemy'?'#c00000':'#001070';
-      c.fillRect(x,y,4,4);
-      if((unit.statusFlags&(2|4))===0)continue;
-      c.fillStyle='#c00000';
-      c.fillRect(x+1,y+1,2,2);
-    }
-    const viewportLeft=border+Math.trunc(this.cameraX*6/TILE);
-    const viewportTop=border+Math.trunc(this.cameraY*6/TILE);
-    const viewportRight=viewportLeft-1+Math.trunc(
-      BATTLEFIELD_VIEW_W*6/TILE
+    let ink=0x1f;
+    const paletteColor=(index:number)=>{
+      const palette=this.mapPalette;
+      return palette&&index*3+2<palette.length
+        ?`rgb(${palette[index*3]},${palette[index*3+1]},`
+          +`${palette[index*3+2]})`
+        :'#000000';
+    };
+    nativePaintSmallMapUnits(
+      this.state.units.map(unit=>({
+        x:unit.x,y:unit.y,
+        affiliation:unit.side==='player'?0:unit.side==='ally'?1:2,
+        flags:unit.statusFlags,
+        active:!unit.hidden&&unit.hp>0
+      })),border,border,{
+        setInk:(_mode,color)=>{
+          ink=color;
+        },
+        drawRectangle:(left,top,right,bottom)=>{
+          c.fillStyle=paletteColor(ink);
+          c.fillRect(left,top,right-left+1,bottom-top+1);
+        }
+      }
     );
-    const viewportBottom=viewportTop-1+Math.trunc(
-      BATTLEFIELD_VIEW_H*6/TILE
-    );
-    c.strokeStyle='#ffffff';
-    c.lineWidth=1;
-    c.strokeRect(
-      viewportLeft,viewportTop,
-      Math.max(1,viewportRight-viewportLeft),
-      Math.max(1,viewportBottom-viewportTop)
+    const viewBytes=new Uint8Array(0x1c);
+    const viewData=new DataView(viewBytes.buffer);
+    viewData.setUint32(0x04,this.cameraX,true);
+    viewData.setUint32(0x08,this.cameraY,true);
+    viewData.setUint32(0x14,BATTLEFIELD_VIEW_W,true);
+    viewData.setUint32(0x18,BATTLEFIELD_VIEW_H,true);
+    this.smallMapViewport.visible=false;
+    nativeUpdateSmallMapViewport(
+      {bytes:viewBytes},border,border,this.smallMapViewport,{
+        drawBorder:(left,top,right,bottom,operation)=>{
+          if(operation!==0)return;
+          c.strokeStyle='#ffffff';
+          c.lineWidth=1;
+          c.strokeRect(
+            left,top,
+            Math.max(1,right-left),
+            Math.max(1,bottom-top)
+          );
+        }
+      }
     );
     const scale=this.canvas.getBoundingClientRect().width/VIEW_W;
     this.minimapWindow.hidden=false;
