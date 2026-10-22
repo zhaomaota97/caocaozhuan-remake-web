@@ -33,7 +33,8 @@ import {
   nativeDestroyComposite472750,nativeDestroyArray472680,
   nativeDestroyComposite4726d0,nativeDestroyItemDescriptor472ef0,
   nativeDestroyItemControl475880,nativeConstructor47b2b0,
-  nativeConstructorGlobal47b2b0,nativeConstructAndDestroyGlobal47b2b0
+  nativeConstructorGlobal47b2b0,nativeConstructAndDestroyGlobal47b2b0,
+  nativeConstructor479c45
 } from '../../src/native/functions/itemObjectState';
 
 function dword(bytes:Uint8Array,offset:number):number{
@@ -247,6 +248,26 @@ it('constructs and tears down 0x4785D6 global control state',()=>{
   );
   expect(global.count).toBe(0);
   expect(dword(record.bytes,0)).toBe(0x486f00);
+});
+
+it('constructs the 0x479C45 toolbar command table',()=>{
+  const record={bytes:new Uint8Array(0x60)};
+  const toolbar={count:0,values:undefined as Uint32Array|undefined};
+  const global={count:0};
+  expect(nativeConstructor479c45(
+    record,global,toolbar,{
+      initializeControlExtension:()=>{},
+      release:()=>{}
+    } as any
+  )).toBe(record);
+  expect(dword(record.bytes,0)).toBe(0x487700);
+  expect([dword(record.bytes,0x1c),dword(record.bytes,0x54),
+    dword(record.bytes,0x58)]).toEqual([0,0,1]);
+  expect(toolbar.count).toBe(11);
+  expect([...(toolbar.values??[])]).toEqual(
+    [0,1,2,3,4,5,6,7,8,9,10]
+  );
+  expect(global.count).toBe(2);
 });
 
 it('destroys a toolbar control through 0x472660',()=>{

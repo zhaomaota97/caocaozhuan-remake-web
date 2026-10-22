@@ -4,9 +4,11 @@ import {
   nativeDestroyGlobalToolbarControl,nativeDestroyToolbarControl,
   nativeDestroyToolbarControlInner,
   nativeInitializeControl463322,nativeInitializeControlLifecycle,
+  nativeSetToolbarCommandArray,
   type NativeControlConstructorState,
   type NativeControlLifecycleGlobal,type NativeControlLifecycleHost,
-  type NativeControlLifecycleState
+  type NativeControlLifecycleState,type NativeToolbarArrayHost,
+  type NativeToolbarArrayState
 } from './toolbarControl';
 import {
   nativeDrawSystemBackground,nativeDrawSystemFrame,
@@ -812,6 +814,31 @@ export const nativeConstructAndDestroyGlobal47b2b0=defineNativeFunction(
     const state=lifecycleState(record);
     nativeDestroyGlobalToolbarControl(state,global,host);
     commitLifecycleState(record,state);
+  }
+);
+
+/** Original 0x479C45 toolbar-derived control constructor. */
+export const nativeConstructor479c45=defineNativeFunction(
+  {
+    address:'0x00479C45',
+    name:'FUN_00479c45',
+    evidence:'docs/native-main/pseudocode/00479c45.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal,
+    toolbar:NativeToolbarArrayState,
+    host:NativeItemCompositeLifecycleHost&NativeToolbarArrayHost
+  ):NativeItemObjectRecord=>{
+    nativeInitializeItemStaticControl(record,global,host);
+    writeU32(record,0,0x00487700);
+    writeU32(record,0x54,0);
+    writeU32(record,0x58,1);
+    nativeSetToolbarCommandArray(
+      toolbar,0x0b,[0,1,2,3,4,5,6,7,8,9,10],host
+    );
+    writeU32(record,0x1c,0);
+    return record;
   }
 );
 
