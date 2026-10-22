@@ -255,6 +255,22 @@ export const nativeDispatchDialogMessage=defineNativeFunction(
   }
 );
 
+export interface NativeFixedDialogHost extends NativeMenuDialogOpenHost {
+  parentWindow():unknown;
+}
+
+/** Original 0x471080 resource-0x14D fixed-parent dialog open. */
+export const nativeOpenFixedDialog471080=defineNativeFunction(
+  {
+    address:'0x00471080',
+    name:'FUN_00471080',
+    evidence:'docs/native-main/pseudocode/00471080.c'
+  },
+  (_controller:unknown,host:NativeFixedDialogHost):void=>{
+    nativeOpenMenuDialog(0x14d,host.parentWindow(),host);
+  }
+);
+
 /** Original 0x46EE76 resource-0x14F menu result dialog. */
 export const nativeOpenMenuResultDialog=defineNativeFunction(
   {

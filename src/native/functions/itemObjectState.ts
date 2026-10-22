@@ -1092,6 +1092,18 @@ export const nativeDestroyArray4726a0=defineNativeFunction(
   }
 );
 
+/** Original 0x472680 wrapper around the +0x90 three-element array. */
+export const nativeDestroyArray472680=defineNativeFunction(
+  {
+    address:'0x00472680',
+    name:'FUN_00472680',
+    evidence:'docs/native-main/pseudocode/00472680.c'
+  },
+  (baseAddress:number,host:NativeArrayLifecycleHost):void=>{
+    nativeDestroyArray4726a0(baseAddress,host);
+  }
+);
+
 /** Original 0x472750 nested control destruction order. */
 export const nativeDestroyComposite472750=defineNativeFunction(
   {
@@ -1111,6 +1123,29 @@ export const nativeDestroyComposite472750=defineNativeFunction(
       nativeDestroyToolbarControl(state,global,host);
       commitLifecycleState(child,state);
     }
+  }
+);
+
+/** Original 0x4726D0 nested control/array destruction order. */
+export const nativeDestroyComposite4726d0=defineNativeFunction(
+  {
+    address:'0x004726D0',
+    name:'FUN_004726d0',
+    evidence:'docs/native-main/pseudocode/004726d0.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    baseAddress:number,
+    global:NativeControlLifecycleGlobal,
+    host:NativeControlLifecycleHost&NativeArrayLifecycleHost
+  ):void=>{
+    nativeDestroyItemControl(subRecord(record,0x27c),global,host);
+    nativeDestroyArray4726a0((baseAddress+0x1b0)>>>0,host);
+    const toolbar=subRecord(record,0xe0);
+    const state=lifecycleState(toolbar);
+    nativeDestroyToolbarControl(state,global,host);
+    commitLifecycleState(toolbar,state);
+    nativeDestroyToolbarControl472660(subRecord(record,0xc),global,host);
   }
 );
 

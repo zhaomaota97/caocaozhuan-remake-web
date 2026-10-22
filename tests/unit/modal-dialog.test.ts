@@ -13,7 +13,7 @@ import {
   nativeOpenIndexedDialog,nativeOpenParameterizedDialog,
   nativeOpenSelectorDialog,nativeDrawDialogBackground,
   nativeDispatchDialogMessage,nativeReadDialogSvcmnByte,
-  nativeSetValidatedDialogValue
+  nativeSetValidatedDialogValue,nativeOpenFixedDialog471080
 } from '../../src/native/functions/modalDialog';
 import type {NativeMenuOwnerNode} from '../../src/native/functions/menuOwner';
 import {nativeCenterWindow} from '../../src/native/functions/toolbarControl';
@@ -511,6 +511,18 @@ it('writes dialog +0x14 only through the 0x47024B SVCMN gate',()=>{
     writeSvcmn:()=>{}
   });
   expect(read(controller.bytes,0x14)).toBe(0x55);
+});
+
+it('opens 0x471080 resource 0x14D through the fixed parent',()=>{
+  const calls:string[]=[];
+  nativeOpenFixedDialog471080('controller',{
+    parentWindow:()=>0x77,
+    dialogBox:(resource,parent)=>{
+      calls.push(`${resource}:${String(parent)}`);
+      return 0;
+    }
+  });
+  expect(calls).toEqual(['333:119']);
 });
 
 it('dispatches 0x470686 messages through native vtable slots',()=>{

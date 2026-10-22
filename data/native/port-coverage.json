@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1669,
+  "portedCount": 1672,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -6933,6 +6933,11 @@
       "name": "FUN_00470b00"
     },
     {
+      "address": "0x00471080",
+      "file": "src/native/functions/modalDialog.ts",
+      "name": "FUN_00471080"
+    },
+    {
       "address": "0x0047109e",
       "file": "src/native/functions/uiDrawingWrappers.ts",
       "name": "FUN_0047109e"
@@ -7023,9 +7028,19 @@
       "name": "FUN_00472660"
     },
     {
+      "address": "0x00472680",
+      "file": "src/native/functions/itemObjectState.ts",
+      "name": "FUN_00472680"
+    },
+    {
       "address": "0x004726a0",
       "file": "src/native/functions/itemObjectState.ts",
       "name": "FUN_004726a0"
+    },
+    {
+      "address": "0x004726d0",
+      "file": "src/native/functions/itemObjectState.ts",
+      "name": "FUN_004726d0"
     },
     {
       "address": "0x00472750",
