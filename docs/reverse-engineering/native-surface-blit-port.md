@@ -14,6 +14,9 @@ operations:
 | `0x47F794` | surface-to-buffer strided row copy |
 | `0x47F8AC` | indexed surface to packed four-bit output |
 | `0x47DD8F` | repeated 8-pixel pattern rectangle fill |
+| `0x47DC50` | direct primary/secondary rectangle fill |
+| `0x47D723` | 16-bit primary/secondary dither selection |
+| `0x47F61D` | repeated color-bar fill |
 
 `0x47E09B` applies the current surface origin, intersects the requested
 rectangle with the native clip rectangle, expands packed pixels only when the
@@ -43,3 +46,10 @@ the pattern row by output row modulo the loaded row count, applies the current
 draw value per pixel, honors the current surface stride and emits the clipped
 dirty rectangle. The Canvas host only translates the resulting indices
 `0x27..0x2C` and `0x3A..0x3F` to the captured display colors.
+
+The direct no-pattern branch is also ported. `0x47DC50` performs operation
+`0/4` with the primary draw parameter, operation `5` with the secondary value,
+and operations `1/2/3` as XOR/AND/OR. Outside mode `7`, XOR results are
+normalized to `(value & 0x0f) | 0x10`. `0x47D723` builds the native sixteen-bit
+dither bar used by the border branch, and `0x47F61D` performs the corresponding
+strided color fill.

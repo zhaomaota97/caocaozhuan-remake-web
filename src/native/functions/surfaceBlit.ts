@@ -388,3 +388,121 @@ export const nativeFillSurfacePattern=defineNativeFunction(
     );
   }
 );
+
+export interface NativeDitherState {
+  currentSurface:number;
+  drawValues:number[];
+  drawParametersA:number[];
+  drawParametersB:number[];
+}
+
+/** Original 0x47D723 sixteen-bit primary/secondary dither selection. */
+export const nativeSelectDitherMask=defineNativeFunction(
+  {
+    address:'0x0047D723',name:'FUN_0047d723',
+    evidence:'docs/native-main/pseudocode/0047d723.c'
+  },
+  (state:NativeDitherState,mask:number):Uint8Array=>{
+    const index=state.currentSurface;
+    const operation=state.drawValues[index]??0;
+    const primary=state.drawParametersA[index]??0;
+    const secondary=state.drawParametersB[index]??0;
+    let first:number,second:number;
+    if(operation===5){
+      first=secondary;
+      second=primary;
+    }else{
+      first=primary;
+      second=operation===4?0:secondary;
+    }
+    const output=new Uint8Array(16);
+    let bits=mask>>>0;
+    for(let index=0;index<16;index++){
+      output[index]=(bits&0x8000)!==0?first:second;
+      bits=(bits<<1)&0xffff;
+    }
+    return output;
+  }
+);
+
+/** Original 0x47F61D repeated color-bar fill. */
+export const nativeFillColorRows=defineNativeFunction(
+  {
+    address:'0x0047F61D',name:'FUN_0047f61d',
+    evidence:'docs/native-main/pseudocode/0047f61d.c'
+  },
+  (
+    width:number,height:number,stride:number,color:number,
+    destination:Uint8Array,destinationOffset=0
+  ):Uint8Array=>{
+    let offset=destinationOffset;
+    for(let row=0;row<height;row++){
+      destination.fill(color&0xff,offset,offset+width);
+      offset+=stride;
+    }
+    return destination;
+  }
+);
+
+export interface NativeFilledRectangleState {
+  currentSurface:number;
+  clipRects:NativeRect[];
+  strides:number[];
+  drawModes:number[];
+  drawValues:number[];
+  drawParametersA:number[];
+  drawParametersB:number[];
+}
+
+/**
+ * Original 0x47DC50 direct/no-pattern rectangle fill. Operations 0/4 use the
+ * primary color, 5 uses secondary, and 1/2/3 perform XOR/AND/OR.
+ */
+export const nativeFillSurfaceRectangle=defineNativeFunction(
+  {
+    address:'0x0047DC50',name:'FUN_0047dc50',
+    evidence:'docs/native-main/pseudocode/0047dc50.c'
+  },
+  (
+    state:NativeFilledRectangleState,rect:NativeRect,
+    host:NativeSurfacePatternFillHost
+  ):void=>{
+    const index=state.currentSurface;
+    if(index<0||index>=state.clipRects.length){
+      throw new RangeError(`Native surface index ${index} is out of range`);
+    }
+    const clip=state.clipRects[index];
+    if(!clip)throw new RangeError(`Native surface ${index} clip is missing`);
+    const target=nativeIntersectWindowRectangle(rect,clip);
+    if(!target)return;
+    const destination=host.surfaceBytes(index);
+    let offset=host.surfaceOffset(index,target.x,target.y);
+    const stride=state.strides[index]!;
+    const mode=state.drawModes[index]??0;
+    const operation=state.drawValues[index]??0;
+    const primary=state.drawParametersA[index]??0;
+    const color=operation===5
+      ?state.drawParametersB[index]??0:primary;
+    for(let y=target.y;y<=target.bottom;y++){
+      for(let x=target.x;x<=target.right;x++){
+        if(operation===1){
+          let value=(destination[offset]??0)^color;
+          if(mode!==7)value=(value&0x0f)|0x10;
+          destination[offset]=value;
+        }else if(operation===2){
+          destination[offset]=(destination[offset]??0)&color;
+        }else if(operation===3){
+          destination[offset]=(destination[offset]??0)|color;
+        }else if(operation===0||operation===4||operation===5){
+          destination[offset]=color;
+        }
+        offset++;
+      }
+      offset+=stride-(target.right-target.x+1);
+    }
+    host.flush(
+      index,target.x,target.y,
+      target.right-target.x+1,target.bottom-target.y+1
+    );
+  }
+);

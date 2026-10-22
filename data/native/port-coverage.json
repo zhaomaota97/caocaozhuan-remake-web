@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1048,
+  "portedCount": 1051,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -5033,9 +5033,19 @@
       "name": "FUN_0047d689"
     },
     {
+      "address": "0x0047d723",
+      "file": "src/native/functions/surfaceBlit.ts",
+      "name": "FUN_0047d723"
+    },
+    {
       "address": "0x0047dbc3",
       "file": "src/native/functions/windowDrawingState.ts",
       "name": "FUN_0047dbc3"
+    },
+    {
+      "address": "0x0047dc50",
+      "file": "src/native/functions/surfaceBlit.ts",
+      "name": "FUN_0047dc50"
     },
     {
       "address": "0x0047dd8f",
@@ -5116,6 +5126,11 @@
       "address": "0x0047f24b",
       "file": "src/native/functions/windowMessages.ts",
       "name": "FUN_0047f24b"
+    },
+    {
+      "address": "0x0047f61d",
+      "file": "src/native/functions/surfaceBlit.ts",
+      "name": "FUN_0047f61d"
     },
     {
       "address": "0x0047f649",

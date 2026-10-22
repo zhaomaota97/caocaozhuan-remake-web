@@ -2,8 +2,10 @@ import {describe,expect,it} from 'vitest';
 import {
   nativeAndBlitRows,nativeBlitSurface,nativeCopyBlitRows,
   nativeCopyStridedRows,
-  nativeExpandPackedSurface,nativeFillSurfacePattern,nativeOrBlitRows,
+  nativeExpandPackedSurface,nativeFillColorRows,nativeFillSurfacePattern,
+  nativeFillSurfaceRectangle,nativeOrBlitRows,
   nativePackSurface,nativeReadSurface,
+  nativeSelectDitherMask,
   nativeTransparentBlitRows,nativeXorBlitRows,
   type NativeSurfaceBlitState
 } from '../../src/native/functions/surfaceBlit';
@@ -141,5 +143,52 @@ describe('native indexed surface blit',()=>{
       .toEqual([9,11,13,9,9,11,13,9]);
     expect(fill(4,[1,0,3,0,5,0,7,0]))
       .toEqual([1,9,3,9,1,9,3,9]);
+  });
+
+  it('selects 0x47D723 primary and secondary dither values',()=>{
+    const state=(operation:number)=>({
+      currentSurface:0,drawValues:[operation],
+      drawParametersA:[0x12],drawParametersB:[0x34]
+    });
+    expect([...nativeSelectDitherMask(state(0),0xa5a5)]).toEqual([
+      0x12,0x34,0x12,0x34,0x34,0x12,0x34,0x12,
+      0x12,0x34,0x12,0x34,0x34,0x12,0x34,0x12
+    ]);
+    expect([...nativeSelectDitherMask(state(4),0x8000)]).toEqual([
+      0x12,...new Array<number>(15).fill(0)
+    ]);
+    expect([...nativeSelectDitherMask(state(5),0x8000)]).toEqual([
+      0x34,...new Array<number>(15).fill(0x12)
+    ]);
+  });
+
+  it('preserves 0x47F61D and 0x47DC50 rectangle fills',()=>{
+    expect([...nativeFillColorRows(
+      2,2,3,0x2a,new Uint8Array(6)
+    )]).toEqual([0x2a,0x2a,0,0x2a,0x2a,0]);
+    const fill=(operation:number):number[]=>{
+      const surface=new Uint8Array(4).fill(9);
+      nativeFillSurfaceRectangle(
+        {
+          currentSurface:0,
+          clipRects:[{x:0,y:0,right:1,bottom:1}],
+          strides:[2],drawModes:[7],drawValues:[operation],
+          drawParametersA:[0x21],drawParametersB:[0x42]
+        },
+        {x:0,y:0,right:1,bottom:1},
+        {
+          surfaceBytes:()=>surface,
+          surfaceOffset:(_index,x,y)=>x+y*2,
+          flush:()=>{}
+        }
+      );
+      return [...surface];
+    };
+    expect(fill(0)).toEqual([0x21,0x21,0x21,0x21]);
+    expect(fill(1)).toEqual([0x28,0x28,0x28,0x28]);
+    expect(fill(2)).toEqual([1,1,1,1]);
+    expect(fill(3)).toEqual([0x29,0x29,0x29,0x29]);
+    expect(fill(4)).toEqual([0x21,0x21,0x21,0x21]);
+    expect(fill(5)).toEqual([0x42,0x42,0x42,0x42]);
   });
 });
