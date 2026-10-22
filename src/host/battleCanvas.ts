@@ -508,6 +508,7 @@ export class BattleCanvas {
   private readonly statusUnitImages=new Map<string,HTMLCanvasElement>();
   private readonly unitTerrainMaskRows=new Map<string,boolean[]>();
   private readonly terrainClippedUnitImages=new Map<string,HTMLCanvasElement>();
+  private readonly terrainClippedAttackImages=new Map<string,HTMLCanvasElement>();
   private readonly meffRaw=new Map<number,Uint8Array>();
   private readonly meffFrames=new Map<string,HTMLCanvasElement>();
   private meffLayouts:MeffLayout[]=[];
@@ -7140,7 +7141,16 @@ export class BattleCanvas {
         bank.resourceIndex,raw,bank.bank,visual.frame,visual.flashStages
       ):undefined;
       if(indexed){
-        this.drawFrame(
+        const clipped=this.terrainClippedAttackFrame(
+          unit,indexed,0,0,bank.mirrored,
+          `${bank.resourceIndex}:${bank.bank}:${visual.frame}:${visual.flashStages.join(',')}`
+        );
+        if(clipped)this.context.drawImage(
+          clipped,
+          unit.x*TILE-this.cameraX-8,
+          TOP+unit.y*TILE-this.cameraY-8
+        );
+        else this.drawFrame(
           indexed,0,0,ATTACK_TILE,ATTACK_TILE,
           unit.x*TILE-this.cameraX-8,TOP+unit.y*TILE-this.cameraY-8,
           ATTACK_TILE,ATTACK_TILE,bank.mirrored
@@ -7148,12 +7158,24 @@ export class BattleCanvas {
         return;
       }
       const image=this.attackImages.get(bank.resourceIndex);
-      if(image)this.drawFrame(
-        image,bank.bank*ATTACK_TILE,visual.frame*ATTACK_TILE,
-        ATTACK_TILE,ATTACK_TILE,
-        unit.x*TILE-this.cameraX-8,TOP+unit.y*TILE-this.cameraY-8,
-        ATTACK_TILE,ATTACK_TILE,bank.mirrored
-      );
+      if(image){
+        const clipped=this.terrainClippedAttackFrame(
+          unit,image,bank.bank*ATTACK_TILE,visual.frame*ATTACK_TILE,
+          bank.mirrored,
+          `${bank.resourceIndex}:${bank.bank}:${visual.frame}:fallback`
+        );
+        if(clipped)this.context.drawImage(
+          clipped,
+          unit.x*TILE-this.cameraX-8,
+          TOP+unit.y*TILE-this.cameraY-8
+        );
+        else this.drawFrame(
+          image,bank.bank*ATTACK_TILE,visual.frame*ATTACK_TILE,
+          ATTACK_TILE,ATTACK_TILE,
+          unit.x*TILE-this.cameraX-8,TOP+unit.y*TILE-this.cameraY-8,
+          ATTACK_TILE,ATTACK_TILE,bank.mirrored
+        );
+      }
       return;
     }
     const hit=nativeAttackHitVisual(
@@ -7565,6 +7587,48 @@ export class BattleCanvas {
     }
     context.putImageData(pixels,0,0);
     this.terrainClippedUnitImages.set(key,canvas);
+    return canvas;
+  }
+
+  private terrainClippedAttackFrame(
+    unit:S00UnitView,image:CanvasImageSource,sourceX:number,sourceY:number,
+    mirrored:boolean,keySuffix:string
+  ):HTMLCanvasElement|undefined{
+    const terrain=this.state.terrain[
+      unit.y*this.state.width+unit.x
+    ]??0xff;
+    const offset=nativeUnitTerrainMaskOffset(terrain,ATTACK_TILE);
+    if(offset===undefined)return undefined;
+    const blocked=this.unitTerrainMaskRows.get(
+      `${offset}:${ATTACK_TILE}`
+    );
+    if(!blocked)return undefined;
+    const key=`${keySuffix}:${terrain}:${Number(mirrored)}`;
+    const cached=this.terrainClippedAttackImages.get(key);
+    if(cached)return cached;
+    const canvas=document.createElement('canvas');
+    canvas.width=ATTACK_TILE;canvas.height=ATTACK_TILE;
+    const context=canvas.getContext('2d');
+    if(!context)return undefined;
+    if(mirrored){
+      context.translate(ATTACK_TILE,0);
+      context.scale(-1,1);
+    }
+    context.drawImage(
+      image,sourceX,sourceY,ATTACK_TILE,ATTACK_TILE,
+      0,0,ATTACK_TILE,ATTACK_TILE
+    );
+    const pixels=context.getImageData(0,0,ATTACK_TILE,ATTACK_TILE);
+    for(let y=0;y<ATTACK_TILE;y++){
+      for(let x=0;x<ATTACK_TILE;x++){
+        const maskX=mirrored?ATTACK_TILE-1-x:x;
+        if(blocked[y*ATTACK_TILE+maskX]){
+          pixels.data[(y*ATTACK_TILE+x)*4+3]=0;
+        }
+      }
+    }
+    context.putImageData(pixels,0,0);
+    this.terrainClippedAttackImages.set(key,canvas);
     return canvas;
   }
 
