@@ -2,6 +2,7 @@ import {expect,it} from 'vitest';
 import {
   nativeDrawEquipmentListItem,nativeDrawTiledBackground40ad27,
   nativeInitializeTileObject40ac82,nativeResetTileObject40b830,
+  nativeCleanupTile409caa,nativePrepareTile40a83b,
   nativeTilePaletteMismatch
 } from '../../src/native/functions/ownerDraw';
 
@@ -61,6 +62,65 @@ it('checks 0x40A79D tile palette bytes against indexed source rows',()=>{
   expect(nativeTilePaletteMismatch(tile,expansion)).toBe(0);
   tile.bytes[0x34+5*3+1]^=1;
   expect(nativeTilePaletteMismatch(tile,expansion)).toBe(1);
+});
+
+it('cleans 0x409CAA tile pointers, aux storage and GDI objects',()=>{
+  const tile={bytes:new Uint8Array(0x38)};
+  const data=new DataView(tile.bytes.buffer);
+  data.setUint32(0,11,true);data.setUint32(4,12,true);
+  data.setUint32(0x18,1,true);data.setUint32(0x0c,13,true);
+  data.setUint32(0x10,14,true);data.setUint32(0x14,15,true);
+  const calls:string[]=[];
+  nativeCleanupTile409caa(tile,{
+    releaseAux:()=>calls.push('aux'),
+    releasePointer:(pointer)=>calls.push(`ptr:${pointer}`),
+    deleteObject:(object)=>calls.push(`delete:${object}`)
+  });
+  expect(calls).toEqual(['ptr:12','ptr:11','aux','delete:13','delete:14','delete:15']);
+  expect([...tile.bytes.slice(0,8)]).toEqual(Array(8).fill(0));
+});
+
+it('prepares 0x40A83B tiles with native loop and cleanup order',()=>{
+  const tile={bytes:new Uint8Array(0x34+0x48*3)};
+  const data=new DataView(tile.bytes.buffer);
+  data.setUint32(0x24,96,true);data.setUint32(0x28,96,true);
+  data.setUint32(0x2c,0,true);data.setUint32(0x30,0,true);
+  const mode={bytes:new Uint8Array(4)};
+  new DataView(mode.bytes.buffer).setUint32(0,1,true);
+  const expansion={drawMode:7,shift:0,
+    source:new Uint8Array((0xae+0x48)*4+4),sourceBase:0};
+  const calls:string[]=[];
+  expect(nativePrepareTile40a83b(tile,'dc',3,1,mode,expansion,{
+    resourcePointer:(selector)=>{
+      calls.push(`resource:${selector.toString(16)}`);return 0x1234;
+    },
+    prepareSurface:(_tile,pointer,w,h)=>{
+      calls.push(`surface:${pointer}:${w}:${h}`);return true;
+    },
+    prepareColorPalette:()=>{
+      calls.push('palette');return true;
+    },
+    expandPalette:(_tile,start,count)=>
+      calls.push(`expand:${start}:${count}`),
+    createCompatibleBitmap:(_dc,w,h)=>{
+      calls.push(`bitmap:${w}:${h}`);return 'bitmap';
+    },
+    selectObject:()=>calls.push('select'),
+    fillRect:()=>{
+      calls.push('fill');return 'brush';
+    },
+    deleteObject:(object)=>calls.push(`delete:${String(object)}`),
+    drawCell:(_tile,_dc,x,y)=>{
+      calls.push(`cell:${x}:${y}`);return true;
+    },
+    cleanup:()=>calls.push('cleanup')
+  })).toBe(1);
+  expect(calls.filter(value=>value.startsWith('cell:')).length).toBe(4);
+  expect(calls.slice(0,7)).toEqual([
+    'resource:1abc0','surface:4660:48:48','palette',
+    'expand:174:72','bitmap:96:96','select','fill'
+  ]);
+  expect(calls.slice(-3)).toEqual(['cell:48:48','delete:brush','cleanup']);
 });
 
 it('draws 0x46A1A3 selected-row tile, texts and separator in order',()=>{

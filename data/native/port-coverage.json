@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1775,
+  "portedCount": 1777,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -468,6 +468,11 @@
       "name": "FUN_00409bf2"
     },
     {
+      "address": "0x00409caa",
+      "file": "src/native/functions/ownerDraw.ts",
+      "name": "FUN_00409caa"
+    },
+    {
       "address": "0x0040a778",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0040a778"
@@ -476,6 +481,11 @@
       "address": "0x0040a79d",
       "file": "src/native/functions/ownerDraw.ts",
       "name": "FUN_0040a79d"
+    },
+    {
+      "address": "0x0040a83b",
+      "file": "src/native/functions/ownerDraw.ts",
+      "name": "FUN_0040a83b"
     },
     {
       "address": "0x0040ac82",

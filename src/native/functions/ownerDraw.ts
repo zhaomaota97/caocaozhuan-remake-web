@@ -120,6 +120,132 @@ export const nativeTilePaletteMismatch=defineNativeFunction(
   }
 );
 
+export interface NativeTileCleanupHost {
+  releaseAux(record:NativeTileObject):void;
+  releasePointer(pointer:unknown):void;
+  deleteObject(object:unknown):void;
+}
+
+function tileDword(tile:NativeTileObject,offset:number):number{
+  return readU32(tile,offset);
+}
+
+function writeTileDword(
+  tile:NativeTileObject,offset:number,value:number
+):void{
+  writeU32(tile,offset,value);
+}
+
+/** Original 0x409CAA tile/DIB object cleanup. */
+export const nativeCleanupTile409caa=defineNativeFunction(
+  {
+    address:'0x00409CAA',name:'FUN_00409caa',
+    evidence:'docs/native-main/pseudocode/00409caa.c'
+  },
+  (tile:NativeTileObject,host:NativeTileCleanupHost):void=>{
+    if(tileDword(tile,0x18)!==0){
+      host.releasePointer(tileDword(tile,4));
+      host.releasePointer(tileDword(tile,0));
+    }
+    writeTileDword(tile,0x18,0);
+    writeTileDword(tile,4,0);
+    host.releaseAux(tile);
+    writeTileDword(tile,0,0);
+    for(const offset of [0x0c,0x10,0x14]){
+      if(tileDword(tile,offset)!==0){
+        host.deleteObject(tileDword(tile,offset));
+        writeTileDword(tile,offset,0);
+      }
+    }
+  }
+);
+
+export interface NativeTilePreparationHost {
+  resourcePointer(selector:number):number;
+  prepareSurface(
+    tile:NativeTileObject,pointer:number,width:number,height:number
+  ):boolean;
+  prepareColorPalette(
+    tile:NativeTileObject,color:number,mode:number
+  ):boolean;
+  expandPalette(tile:NativeTileObject,start:number,count:number):void;
+  createCompatibleBitmap(
+    dc:unknown,width:number,height:number
+  ):unknown;
+  selectObject(dc:unknown,object:unknown):unknown;
+  fillRect(
+    dc:unknown,left:number,top:number,right:number,bottom:number,
+    color:number
+  ):unknown;
+  deleteObject(object:unknown):void;
+  drawCell(
+    tile:NativeTileObject,dc:unknown,x:number,y:number,
+    transparent:number,flag:number
+  ):boolean;
+  cleanup(tile:NativeTileObject):void;
+}
+
+/**
+ * Original 0x40A83B tile surface preparation. The dirty-state comparisons,
+ * resource selection, 48-pixel tile loops and cleanup order are native. The
+ * uncaptured DIB fill code at 0x40979D/0x40AA39 and cell ImageList path at
+ * 0x40A1C2 remain explicit host boundaries.
+ */
+export const nativePrepareTile40a83b=defineNativeFunction(
+  {
+    address:'0x0040A83B',name:'FUN_0040a83b',status:'partial',
+    evidence:'docs/native-main/pseudocode/0040a83b.c'
+  },
+  (
+    tile:NativeTileObject,dc:unknown,color:number,mode:number,
+    modeRecord:{bytes:Uint8Array},paletteState:NativeIndexedRowExpansionState,
+    host:NativeTilePreparationHost
+  ):0|1=>{
+    const paletteMismatch=nativeTilePaletteMismatch(tile,paletteState);
+    const stale=tileDword(tile,0x20)===0
+      ||tileDword(tile,0x1c)!==color
+      ||(tileDword(tile,0x2c)!==0&&mode===0)
+      ||(tileDword(tile,0x2c)===0&&mode!==0)
+      ||paletteMismatch!==0
+      ||tileDword(tile,0x30)!==(modeRecord.bytes[0]??0);
+    if(!stale)return 1;
+    writeTileDword(tile,0x30,modeRecord.bytes[0]??0);
+    const selector=nativeIndexedResourceBase(readU32(modeRecord,0));
+    if(selector===-1)return 0;
+    const pointer=host.resourcePointer(selector);
+    if(!host.prepareSurface(tile,pointer,0x30,0x30))return 0;
+    if(!host.prepareColorPalette(tile,color,mode)){
+      host.cleanup(tile);
+      return 0;
+    }
+    writeTileDword(tile,0x1c,color);
+    writeTileDword(tile,0x2c,mode);
+    host.expandPalette(tile,0xae,0x48);
+    if(tileDword(tile,0x20)===0){
+      const bitmap=host.createCompatibleBitmap(
+        dc,tileDword(tile,0x24),tileDword(tile,0x28)
+      );
+      writeTileDword(tile,0x20,Number(bitmap)>>>0);
+      if(!bitmap){
+        host.cleanup(tile);
+        return 0;
+      }
+    }
+    host.selectObject(dc,tileDword(tile,0x20));
+    const brush=host.fillRect(
+      dc,0,0,tileDword(tile,0x24),tileDword(tile,0x28),color
+    );
+    for(let y=0;y<tileDword(tile,0x28);y+=0x30){
+      for(let x=0;x<tileDword(tile,0x24);x+=0x30){
+        host.drawCell(tile,dc,x,y,0,1);
+      }
+    }
+    host.deleteObject(brush);
+    host.cleanup(tile);
+    return 1;
+  }
+);
+
 export interface NativeTileDrawHost {
   createCompatibleContext(context:unknown):unknown;
   prepareTile(
