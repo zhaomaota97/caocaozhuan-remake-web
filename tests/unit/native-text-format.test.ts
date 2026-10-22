@@ -2,7 +2,8 @@ import {expect,it} from 'vitest';
 import {
   nativeAppendLegacyDecimal,nativeAppendLegacyWideDecimal,
   nativeFormatLegacyMessage,nativeFormatSignedDecimal,
-  nativeParseFieldWidth,nativeParseLengthModifier,
+  nativeParseCInteger,nativeParseFieldWidth,nativeParseLeadingFraction,
+  nativeParseLengthModifier,
   nativeParsePrintfFlags,nativeWriteOptionalCharacter,
   nativeWritePaddedText,
   nativeFormatText,nativeFormatTextVarargs,
@@ -17,6 +18,20 @@ it('formats 0x4693CD signed decimal text',()=>{
   expect(nativeFormatSignedDecimal(0)).toBe('');
   expect(nativeFormatSignedDecimal(-7)).toBe('-7');
   expect(nativeFormatSignedDecimal(7)).toBe('+7');
+});
+
+it('parses C integer bases and leading decimal fractions',()=>{
+  expect(nativeParseCInteger(bytes('123'))).toBe(123);
+  expect(nativeParseCInteger(bytes('-42'))).toBe(-42);
+  expect(nativeParseCInteger(bytes('+7'))).toBe(7);
+  expect(nativeParseCInteger(bytes('010'))).toBe(8);
+  expect(nativeParseCInteger(bytes('0x1f'))).toBe(31);
+  const cursor={offset:0};
+  expect(nativeParseLeadingFraction(bytes('.123x'),cursor)).toBe(123);
+  expect(cursor.offset).toBe(4);
+  const unchanged={offset:1};
+  expect(nativeParseLeadingFraction(bytes('x123'),unchanged)).toBe(0);
+  expect(unchanged.offset).toBe(1);
 });
 
 it('preserves the 0x47FD40/DFF/DA3 printf parser order',()=>{

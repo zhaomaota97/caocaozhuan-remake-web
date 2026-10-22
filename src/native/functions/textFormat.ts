@@ -89,6 +89,58 @@ export const nativeParseFieldWidth=defineNativeFunction(
   }
 );
 
+/** Original 0x47FB4C signed base-8/10/16 integer parser. */
+export const nativeParseCInteger=defineNativeFunction(
+  {
+    address:'0x0047FB4C',name:'FUN_0047fb4c',
+    evidence:'docs/native-main/pseudocode/0047fb4c.c'
+  },
+  (text:ArrayLike<number>):number=>{
+    let index=0;
+    let base=10;
+    let negative=false;
+    const first=text[0]??0;
+    if(first===0x2b)index=1;
+    else if(first===0x2d){
+      negative=true;
+      index=1;
+    }else if(first===0x30){
+      base=8;
+      index=1;
+      const prefix=text[index]??0;
+      if(prefix===0x78||prefix===0x58){
+        base=16;
+        index++;
+      }
+    }
+    let value=0;
+    while(true){
+      const byte=text[index++]??0;
+      if(byte===0)break;
+      let digit=byte-0x30;
+      if(digit>9){
+        digit=byte-0x37;
+        if(digit>0x0f)digit=byte-0x57;
+      }
+      value=(Math.imul(base,value)+digit)|0;
+    }
+    return negative?(-value)|0:value;
+  }
+);
+
+/** Original 0x47FDE2 leading-dot fraction width parser. */
+export const nativeParseLeadingFraction=defineNativeFunction(
+  {
+    address:'0x0047FDE2',name:'FUN_0047fde2',
+    evidence:'docs/native-main/pseudocode/0047fde2.c'
+  },
+  (text:ArrayLike<number>,cursor:NativeTextCursor):number=>{
+    if(peekTextByte(text,cursor)!==0x2e)return 0;
+    cursor.offset++;
+    return nativeParseFieldWidth(text,cursor);
+  }
+);
+
 /**
  * Original 0x47FE3C left-padding and byte writer. It emits the requested
  * number of ASCII zeroes, then the complete source string, returning the
