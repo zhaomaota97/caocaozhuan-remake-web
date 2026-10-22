@@ -12,6 +12,11 @@ function is already ported:
 | `0x40FD9B` | return two indexed bytes as little-endian word |
 | `0x426BB6` | read one word through resource view `0x4AEB38` |
 | `0x419301` | close the resource handle before deleting the named file |
+| `0x41DD50` | initialize object field `+0x19` through `0x45F710` and return the same object |
+| `0x41DF70` | resolve character record by object first dword and call `0x406610` |
+| `0x4430E0` | resolve character record and run name formatter `0x407757` |
+| `0x40BC1A` | read actor resource indexes below `0x73` |
+| `0x41E6E2` | read through the fixed `0x4AC538` container convention |
 
 `tests/unit/wrapper-functions.test.ts` checks threshold rejection, message
 offsets, interpreter pointer arithmetic, little-endian ordering and the

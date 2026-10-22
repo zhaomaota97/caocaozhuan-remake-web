@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1451,
+  "portedCount": 1456,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -601,6 +601,11 @@
       "address": "0x0040b922",
       "file": "src/native/functions/accessors.ts",
       "name": "FUN_0040b922"
+    },
+    {
+      "address": "0x0040bc1a",
+      "file": "src/native/functions/wrapperFunctions.ts",
+      "name": "FUN_0040bc1a"
     },
     {
       "address": "0x0040be00",
@@ -2388,6 +2393,11 @@
       "name": "FUN_0041dc43"
     },
     {
+      "address": "0x0041dd50",
+      "file": "src/native/functions/wrapperFunctions.ts",
+      "name": "FUN_0041dd50"
+    },
+    {
       "address": "0x0041dd70",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_0041dd70"
@@ -2443,6 +2453,11 @@
       "name": "FUN_0041df50"
     },
     {
+      "address": "0x0041df70",
+      "file": "src/native/functions/wrapperFunctions.ts",
+      "name": "FUN_0041df70"
+    },
+    {
       "address": "0x0041df90",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_0041df90"
@@ -2496,6 +2511,11 @@
       "address": "0x0041e5f6",
       "file": "src/native/functions/frameResource.ts",
       "name": "FUN_0041e5f6"
+    },
+    {
+      "address": "0x0041e6e2",
+      "file": "src/native/functions/wrapperFunctions.ts",
+      "name": "FUN_0041e6e2"
     },
     {
       "address": "0x0041edf7",
@@ -4296,6 +4316,11 @@
       "address": "0x004430b0",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_004430b0"
+    },
+    {
+      "address": "0x004430e0",
+      "file": "src/native/functions/wrapperFunctions.ts",
+      "name": "FUN_004430e0"
     },
     {
       "address": "0x00443100",

@@ -3,7 +3,9 @@ import {
   nativeCloseAndDeleteFile,nativeCopyBattleMessageBlock,
   nativeCopyStrategyMessageBlock,nativeReadInterpreterWord,
   nativeReadResourceWord426bb6,nativeSetRuntimeModeByte,
-  nativeUpdateInterpreterRow
+  nativeUpdateInterpreterRow,nativeInitializeObjectIdentity,
+  nativeQueryObjectClass,nativeFormatObjectUnitName,
+  nativeReadActorResource,nativeReadCharacterContainerResource
 } from '../../src/native/functions/wrapperFunctions';
 
 it('sets the fixed runtime-mode byte and reads resource words',()=>{
@@ -54,4 +56,39 @@ it('closes the handle before deleting the file',()=>{
     deleteFile:(path)=>calls.push(`delete:${path.toString(16)}`)
   });
   expect(calls).toEqual(['close:7','delete:1234']);
+});
+
+it('initializes object identity and resolves character records',()=>{
+  const calls:number[]=[];
+  expect(nativeInitializeObjectIdentity(0x1000,address=>{
+    calls.push(address);return address;
+  })).toBe(0x1000);
+  expect(calls).toEqual([0x1019]);
+  const character={bytes:new Uint8Array(0x48)};
+  character.bytes.set([0x41,0x42,0x43,0x44],8);
+  character.bytes[0x2b]=9;
+  const object={bytes:Uint8Array.of(3,0,0,0)};
+  const host={characterRecord:(index:number)=>{
+    expect(index).toBe(3);return character;
+  }};
+  nativeQueryObjectClass(object,host);
+  nativeFormatObjectUnitName(object,host);
+  expect([...character.bytes.slice(0x37,0x3b)])
+    .toEqual([0x41,0x42,0x43,0x44]);
+});
+
+it('rejects actor resource indexes at 0x73 and forwards lower indexes',()=>{
+  const source=new Uint8Array(0x11d);
+  source[0x10]=0x41;
+  const header=0x110;
+  source[header]=0;source[header+1]=0;source[header+2]=0;source[header+3]=1;
+  source[header+4]=0;source[header+5]=0;source[header+6]=0;source[header+7]=1;
+  source[header+8]=0;source[header+9]=0;source[header+10]=1;source[header+11]=0x1c;
+  source[0x11c]=0x41;
+  const container={bytes:source,dictionary:source.slice(0x10,0x110)};
+  const destination=new Uint8Array(1);
+  expect(nativeReadActorResource(container,0x73,destination)).toBe(0);
+  expect(destination[0]).toBe(0);
+  expect(nativeReadCharacterContainerResource(container,0,destination)).toBe(1);
+  expect(destination[0]).toBe(0x41);
 });
