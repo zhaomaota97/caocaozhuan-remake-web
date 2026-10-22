@@ -1,6 +1,11 @@
 import {defineNativeFunction} from '../registry';
 import {nativeMovementType} from './movement';
 import targetShapes from '../../../data/rules/target-shapes.json';
+import {
+  runBattleSelectionLoop,
+  type NativeBattleSelectionLoopHost,
+  type NativeBattleSelectionState
+} from './battleSelectionLoop';
 
 export interface NativeAiAttackScoreInput {
   currentHp:number;maxHp:number;predictedDamage:number;attackerMode:number;targetFlags:number;
@@ -305,7 +310,18 @@ export const nativeAiActionOrder=defineNativeFunction(
  */
 export const nativeAiPhaseOrder=defineNativeFunction(
   {address:'0x0044E851',name:'FUN_0044e851',status:'partial',evidence:'docs/native-main/pseudocode/0044e851.c'},
-  (actors:readonly NativeTurnActor[],phase:0|1,order:ReadonlyMap<number,number>):number[]=>{
+  (
+    actors:readonly NativeTurnActor[],phase:0|1,
+    order:ReadonlyMap<number,number>,
+    control?:{
+      state:NativeBattleSelectionState;
+      host:NativeBattleSelectionLoopHost;
+    }
+  ):number[]=>{
+    if(control){
+      runBattleSelectionLoop(control.state,control.host);
+      return [];
+    }
     const minimum=phase===0?0:0x23;
     const maximum=phase===0?0x23:0x73;
     const eligible=actors.filter(actor=>{
