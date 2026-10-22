@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1877,
+  "portedCount": 1880,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -3188,6 +3188,11 @@
       "name": "FUN_0041f0cb"
     },
     {
+      "address": "0x0041f13b",
+      "file": "src/native/functions/mediaControls.ts",
+      "name": "FUN_0041f13b"
+    },
+    {
       "address": "0x0041f2da",
       "file": "src/native/functions/mediaControls.ts",
       "name": "FUN_0041f2da"
@@ -3231,6 +3236,16 @@
       "address": "0x0041f7fe",
       "file": "src/native/functions/mediaLifecycle.ts",
       "name": "FUN_0041f7fe"
+    },
+    {
+      "address": "0x0041f838",
+      "file": "src/native/functions/mediaControls.ts",
+      "name": "FUN_0041f838"
+    },
+    {
+      "address": "0x0041f84f",
+      "file": "src/native/functions/mediaControls.ts",
+      "name": "FUN_0041f84f"
     },
     {
       "address": "0x0041f8ba",

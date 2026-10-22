@@ -1,6 +1,7 @@
 import {expect,it} from 'vitest';
 import {
   nativeCloseMediaOverlay41f0cb,nativeMediaNotification41f480,
+  nativeInitializeMediaDevice41f13b,
   nativeMediaStatusAvailable41f707,nativeMediaStatusIs21141f6b3,
   nativeMouseHook41efbe,nativePositionMediaWindow41f2da,
   nativeRestartMediaWindow41f3e4,type NativeMciWindowState
@@ -39,6 +40,21 @@ function host(events:string[],status=0){
     )=>events.push(`position:${window}:${x}:${y}:${width}:${height}:${flags}`),
     queryStatus:(device:number)=>{
       events.push(`status:${device}`);return status;
+    },
+    openDevice:()=>{
+      events.push('open');return {success:true,deviceId:0x10005};
+    },
+    showDeviceError:()=>events.push('error'),
+    queryWindow:(device:number)=>{
+      events.push(`window:${device}`);return 0x2234;
+    },
+    setActiveWindow:(window:unknown)=>
+      events.push(`active:${String(window)}`),
+    windowThreadId:(window:number)=>{
+      events.push(`thread:${window}`);return 42;
+    },
+    installMouseHook:(type:number,thread:number)=>{
+      events.push(`hook:${type}:${thread}`);return 7;
     }
   };
 }
@@ -111,4 +127,48 @@ it('maps 0x41F6B3/707 status results exactly',()=>{
   add.deviceId=0xffffffff;
   expect(nativeMediaStatusIs21141f6b3(add,host([]))).toBe(0);
   expect(nativeMediaStatusAvailable41f707(add,host([]))).toBe(1);
+});
+
+it('initializes 0x41F13B after failures and wires the video hook',()=>{
+  const events:string[]=[];
+  const base=host(events);
+  let attempts=0;
+  const value=state();
+  value.active=0;
+  expect(nativeInitializeMediaDevice41f13b(
+    value,'parent','source',{
+      ...base,
+      openDevice:()=>{
+        events.push('open');
+        attempts++;
+        return attempts<3
+          ?{success:false,deviceId:0}
+          :{success:true,deviceId:0x10005};
+      }
+    }
+  )).toBe(true);
+  expect(attempts).toBe(3);
+  expect(value.deviceId).toBe(5);
+  expect(value.active).toBe(1);
+  expect(value.videoWindow).toBe(0x2234);
+  expect(value.hookHandle).toBe(7);
+  expect(events).toContain('mci:5:2113:262144:0,0,5,0');
+  expect(events).toContain('hook:3:42');
+});
+
+it('tries five 0x41F13B opens before showing the device error',()=>{
+  const events:string[]=[];
+  const value=state();
+  value.active=0;
+  expect(nativeInitializeMediaDevice41f13b(
+    value,'parent','source',{
+      ...host(events),
+      openDevice:()=>{
+        events.push('open');return {success:false,deviceId:0};
+      }
+    }
+  )).toBe(false);
+  expect(events.filter(value=>value==='open')).toHaveLength(5);
+  expect(events.at(-1)).toBe('error');
+  expect(value.active).toBe(0);
 });

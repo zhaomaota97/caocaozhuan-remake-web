@@ -16,7 +16,7 @@ export interface NativeMciWindowState extends NativeMciDeviceState {
 
 export interface NativeMciControlHost {
   sendCommand(
-    deviceId:number,message:number,flags:number,parameter?:number
+    deviceId:number,message:number,flags:number,parameter?:number|unknown
   ):number;
   callNextHook(
     hook:number,code:number,wParam:number,parameters:readonly number[]
@@ -35,6 +35,16 @@ export interface NativeMciControlHost {
     window:number,x:number,y:number,width:number,height:number,flags:number
   ):void;
   queryStatus(deviceId:number):number;
+  openDevice(
+    parameters:{parentWindow:number;source:unknown}
+  ):{success:boolean;deviceId:number};
+  showDeviceError(parent:unknown):void;
+  queryWindow(deviceId:number):number;
+  setActiveWindow(window:unknown):void;
+  windowThreadId(window:number):number;
+  installMouseHook(
+    hookType:number,threadId:number
+  ):number;
 }
 
 /** Original 0x41EFBE mouse hook callback. */
@@ -174,5 +184,73 @@ export const nativeMediaStatusAvailable41f707=defineNativeFunction(
     if(!nativeMciDeviceOpen(state))return 1;
     const status=host.queryStatus(state.deviceId);
     return status===0x20e||status===0x211?0:1;
+  }
+);
+
+/** Original 0x41F13B MCI video device initialization. */
+export const nativeInitializeMediaDevice41f13b=defineNativeFunction(
+  {
+    address:'0x0041F13B',name:'FUN_0041f13b',
+    evidence:'docs/native-main/pseudocode/0041f13b.c'
+  },
+  (
+    state:NativeMciWindowState,parent:unknown,source:unknown,
+    host:NativeMciControlHost
+  ):boolean=>{
+    if(state.active!==0)nativeCloseMediaOverlay41f0cb(state,parent,host);
+    let opened=false;
+    let deviceId=0;
+    for(let attempt=0;attempt<=4;attempt++){
+      const result=host.openDevice({parentWindow:state.parentWindow,source});
+      if(result.success){
+        opened=true;
+        deviceId=result.deviceId&0xffff;
+        break;
+      }
+      if(attempt===4)break;
+    }
+    if(!opened){
+      host.showDeviceError(parent);
+      state.active=0;
+      return false;
+    }
+    state.deviceId=deviceId;
+    state.active=1;
+    host.sendCommand(state.deviceId,0x0841,0x40000,[0,0,5,0]);
+    state.videoWindow=host.queryWindow(state.deviceId);
+    nativePositionMediaWindow41f2da(state,parent,host);
+    host.invalidateRect(parent,0);
+    host.updateWindow(parent);
+    host.setActiveWindow(state.parentWindow);
+    const threadId=host.windowThreadId(state.videoWindow);
+    state.hookHandle=host.installMouseHook(3,threadId);
+    return true;
+  }
+);
+
+/** Original 0x41F838 global media notification wrapper. */
+export const nativeMediaNotificationWrapper41f838=defineNativeFunction(
+  {
+    address:'0x0041F838',name:'FUN_0041f838',
+    evidence:'docs/native-main/pseudocode/0041f838.c'
+  },
+  (
+    state:NativeMciWindowState,notification:number,deviceId:number
+  ):void=>{
+    nativeMediaNotification41f480(state,notification,deviceId);
+  }
+);
+
+/** Original 0x41F84F global video position wrapper. */
+export const nativePositionMediaWrapper41f84f=defineNativeFunction(
+  {
+    address:'0x0041F84F',name:'FUN_0041f84f',
+    evidence:'docs/native-main/pseudocode/0041f84f.c'
+  },
+  (
+    state:NativeMciWindowState,window:unknown,
+    host:NativeMciControlHost
+  ):void=>{
+    nativePositionMediaWindow41f2da(state,window,host);
   }
 );
