@@ -11,7 +11,8 @@ import {
 import {
   NATIVE_BATTLE_HUD_CLASS_REGISTRARS,NATIVE_BATTLE_HUD_LAYOUT,
   nativeCreateBattleHud,type NativeBattleHudControl,
-  nativeMaximizeBattleWindow,nativeMinimizeBattleWindow,
+  nativeMaximizeBattleWindow,nativeMaximizedBattleWindowSize,
+  nativeMinimizeBattleWindow,
   nativeRestoreBattleWindow,type NativeWindowClassRegistration
 } from '../native/functions/battleHud';
 import {nativeRangeHatchMask} from '../native/functions/battlefieldRange';
@@ -2084,17 +2085,14 @@ export class BattleCanvas {
   }
 
   private syncNativeWindowSize():void{
-    let width=this.nativeWindowMaximized
-      ?Math.max(
-        BASE_WINDOW_W,
-        Math.min(this.state.width*TILE+8,Math.max(0,screen.availWidth))
-      )
-      :BASE_WINDOW_W;
-    let height=this.nativeWindowMaximized
-      ?Math.max(
-        BASE_WINDOW_H,Math.min(832,Math.max(0,screen.availHeight-80))
-      )
-      :BASE_WINDOW_H;
+    const maximized=this.nativeWindowMaximized
+      ?nativeMaximizedBattleWindowSize({
+        screenWidth:screen.availWidth,screenHeight:screen.availHeight,
+        mapPixelWidth:this.state.width*TILE
+      })
+      :{width:BASE_WINDOW_W,height:BASE_WINDOW_H};
+    let width=maximized.width;
+    let height=maximized.height;
     const include=(template:NativeDialogTemplate|undefined)=>{
       const windowSize=template?.nativeWindowPixels;
       if(!windowSize)return;

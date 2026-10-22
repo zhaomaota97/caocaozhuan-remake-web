@@ -13,6 +13,9 @@ view fields `+0x2C` (screen width), `+0x30` (screen height), `+0x34` (map pixel
 width), and `+0x38` (map pixel height). A live S_00 snapshot read the exact
 values `1536, 912, 960, 960`, yielding the measured `968x832` client. This
 confirms that the larger window is a native sizing rule, not browser zoom.
+`0x47BDE5` is registered as a partial native size function; its maximized
+client branch is shared by every stage while the host consumes no map-specific
+width decision of its own.
 
 The outer shell now renders the native title and `APPMENU` menu
 `文件 / 功能 / 情报`; menu entries dispatch the same command IDs as the native

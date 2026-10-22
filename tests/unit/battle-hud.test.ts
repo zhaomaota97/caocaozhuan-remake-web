@@ -4,6 +4,7 @@ import {
   NATIVE_BATTLE_HUD_CONTROLS,
   NATIVE_BATTLE_HUD_LAYOUT,NATIVE_BATTLE_HUD_REGISTRATIONS,
   nativeCreateBattleHud,
+  nativeMaximizedBattleWindowSize,
   nativeRefreshBattleHud
 } from '../../src/native/functions/battleHud';
 
@@ -24,6 +25,21 @@ describe('native battle HUD',()=>{
       'invalidate:turn-name','update:turn-name',
       'invalidate:small-map','update:small-map'
     ]);
+  });
+
+  it('derives maximized client size from screen and map pixels',()=>{
+    expect(nativeMaximizedBattleWindowSize({
+      screenWidth:1536,screenHeight:912,mapPixelWidth:960
+    })).toEqual({width:968,height:832});
+    expect(nativeMaximizedBattleWindowSize({
+      screenWidth:1536,screenHeight:912,mapPixelWidth:1344
+    })).toEqual({width:1352,height:832});
+    expect(nativeMaximizedBattleWindowSize({
+      screenWidth:1536,screenHeight:912,mapPixelWidth:1920
+    })).toEqual({width:1536,height:832});
+    expect(nativeMaximizedBattleWindowSize({
+      screenWidth:800,screenHeight:600,mapPixelWidth:960
+    })).toEqual({width:800,height:520});
   });
 
   it('only refreshes the target when it is not the main window',()=>{

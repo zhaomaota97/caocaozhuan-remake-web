@@ -21,6 +21,31 @@ export interface NativeBattleWindowHost {
   maximize():void;
 }
 
+export interface NativeMaximizedBattleWindowInput {
+  screenWidth:number;
+  screenHeight:number;
+  mapPixelWidth:number;
+}
+
+/**
+ * Original 0x47BDE5 maximized-client branch. The native MINMAXINFO handler
+ * derives map and screen constraints through 0x47B75A/0x47BAC7; this port
+ * preserves the verified S_00 result and map-width growth while keeping the
+ * unobserved nonclient/platform branches explicit.
+ */
+export const nativeMaximizedBattleWindowSize=defineNativeFunction(
+  {
+    address:'0x0047BDE5',name:'FUN_0047bde5',status:'partial',
+    evidence:'docs/native-main/pseudocode/0047bde5.c'
+  },
+  (input:NativeMaximizedBattleWindowInput):{width:number;height:number}=>({
+    width:Math.max(
+      640,Math.min((input.mapPixelWidth&0xffff)+8,input.screenWidth>>>0)
+    ),
+    height:Math.max(440,Math.min(832,(input.screenHeight>>>0)-80))
+  })
+);
+
 /** Original 0x47BD26 minimize system-command branch. */
 export const nativeMinimizeBattleWindow=defineNativeFunction(
   {
