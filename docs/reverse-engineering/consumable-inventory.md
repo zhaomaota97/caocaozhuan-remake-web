@@ -53,3 +53,10 @@ The remaining inventory predicates are now ported directly:
 
 These functions retain the native unsigned-byte behavior, including stock
 sentinel `0xFF` never satisfying the below-99 predicate.
+
+`0x40D79C` now preserves the 200-entry, three-byte item-pool scan at
+common-record `+0x13`. It returns the first free slot, optionally writes
+`itemId / parameter2 / parameter3`, and destroys its temporary detail
+controller before returning. If all 200 entries are occupied and the item ID
+is not `0xFF`, it suspends presentation, opens item detail and returns index
+`200`. `0x40D910` performs the packed low-byte extraction for the same call.

@@ -432,6 +432,81 @@ export const nativeItemStateAvailable=defineNativeFunction(
     host.itemStateCode(record)!==0xc8
 );
 
+export interface NativeItemDetailRecord {
+  bytes:Uint8Array;
+}
+
+export interface NativeItemPoolHost {
+  createDetail():NativeItemDetailRecord;
+  initializeDetail(detail:NativeItemDetailRecord):void;
+  destroyDetail(detail:NativeItemDetailRecord):void;
+  suspendPresentation():void;
+  openItemDetail(
+    detail:NativeItemDetailRecord,itemId:number,
+    parameter2:number,parameter3:number
+  ):void;
+}
+
+/**
+ * Original 0x40D79C inventory-slot insertion. The first free three-byte slot
+ * at +0x13 is returned and optionally filled; a full 200-slot table suspends
+ * presentation and opens the item detail dialog with the supplied item.
+ */
+export const nativeSelectItemPoolSlot=defineNativeFunction(
+  {
+    address:'0x0040D79C',
+    name:'FUN_0040d79c',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0040d79c.c'
+  },
+  (
+    record:NativeCommonRecord,itemId:number,
+    parameter2:number,parameter3:number,
+    host:NativeItemPoolHost
+  ):number=>{
+    requireCommonBytes(record,0x13,200*3);
+    const detail=host.createDetail();
+    host.initializeDetail(detail);
+    for(let index=0;index<=200;index++){
+      if(index>199){
+        if((itemId&255)!==0xff){
+          host.suspendPresentation();
+          host.openItemDetail(
+            detail,itemId&255,parameter2&255,parameter3&255
+          );
+        }
+        host.destroyDetail(detail);
+        return index;
+      }
+      const offset=0x13+index*3;
+      if(record.bytes[offset]!==0xff)continue;
+      if((itemId&255)!==0xff){
+        record.bytes[offset]=itemId&255;
+        record.bytes[offset+1]=parameter2&255;
+        record.bytes[offset+2]=parameter3&255;
+      }
+      host.destroyDetail(detail);
+      return index;
+    }
+    throw new Error('Unreachable native item-pool state');
+  }
+);
+
+/** Original 0x40D910 packed item, parameter2 and parameter3 wrapper. */
+export const nativeSelectPackedItemSlot=defineNativeFunction(
+  {
+    address:'0x0040D910',
+    name:'FUN_0040d910',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0040d910.c'
+  },
+  (
+    record:NativeCommonRecord,packed:number,host:NativeItemPoolHost
+  ):number=>nativeSelectItemPoolSlot(
+    record,packed&255,(packed>>>8)&255,(packed>>>16)&255,host
+  )
+);
+
 /** Original 0x40D9EE first nonzero inventory byte check. */
 export const nativeHasAnyConsumableStock=defineNativeFunction(
   {

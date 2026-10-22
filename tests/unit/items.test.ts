@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
-import {decrementNativeConsumable,grantNativeConsumable,nativeClearCommonFlagBits,nativeConsumableByteIndex,nativeConsumableCanGainOne,nativeConsumableCount,nativeConsumableStockCount,nativeDecrementConsumableInventory,nativeExperienceItemController,nativeHasAnyConsumableStock,nativeInitializeCommonRecord,nativeInitializeManualItemAction,nativeItemStateAvailable,nativeManualHpController,nativeManualItemDispatch,nativeManualMpController,nativeItemResale,nativeItemRestoreAmount,nativeItemRestoreWriteback,nativeManualItemEligible,nativeManualRestoreStateResult,nativePromotionItemController,nativeReadCommonRecord,nativeSetCommonFlagBits,nativeSetConsumableStock,nativeStatFruitController,nativeStatFruitWriteback,nativeStatusItemWriteback,nativeStatusRemovalController,nativeWriteCommonRecord} from '../../src/native/functions/items';
+import {decrementNativeConsumable,grantNativeConsumable,nativeClearCommonFlagBits,nativeConsumableByteIndex,nativeConsumableCanGainOne,nativeConsumableCount,nativeConsumableStockCount,nativeDecrementConsumableInventory,nativeExperienceItemController,nativeHasAnyConsumableStock,nativeInitializeCommonRecord,nativeInitializeManualItemAction,nativeItemStateAvailable,nativeManualHpController,nativeManualItemDispatch,nativeManualMpController,nativeItemResale,nativeItemRestoreAmount,nativeItemRestoreWriteback,nativeManualItemEligible,nativeManualRestoreStateResult,nativePromotionItemController,nativeReadCommonRecord,nativeSelectItemPoolSlot,nativeSelectPackedItemSlot,nativeSetCommonFlagBits,nativeSetConsumableStock,nativeStatFruitController,nativeStatFruitWriteback,nativeStatusItemWriteback,nativeStatusRemovalController,nativeWriteCommonRecord} from '../../src/native/functions/items';
 import {
   nativeActorRangeTargetSlots,
   nativeEffectAvailable,nativeEffectClassGroup,nativeEffectEligible,
@@ -15,6 +15,46 @@ import {NativeGameRng} from '../../src/native/functions/rng';
 const read=(path:string)=>JSON.parse(readFileSync(path,'utf8'));
 
 describe('native consumables',()=>{
+  it('selects and fills native item-pool slots through 0x40D79C',()=>{
+    const record={bytes:new Uint8Array(0x26b)};
+    record.bytes.fill(0xff,0x13);
+    const calls:string[]=[];
+    const detail={bytes:new Uint8Array(0x6c4)};
+    const host={
+      createDetail:()=>{
+        calls.push('create');return detail;
+      },
+      initializeDetail:()=>calls.push('initialize'),
+      destroyDetail:()=>calls.push('destroy'),
+      suspendPresentation:()=>calls.push('suspend'),
+      openItemDetail:(_detail:unknown,item:number,second:number,third:number)=>
+        calls.push(`open:${item}:${second}:${third}`)
+    };
+    expect(nativeSelectPackedItemSlot(
+      record,5|(6<<8)|(7<<16),host
+    )).toBe(0);
+    expect([...record.bytes.slice(0x13,0x16)]).toEqual([5,6,7]);
+    expect(calls).toEqual(['create','initialize','destroy']);
+
+    record.bytes[0x13]=9;
+    calls.length=0;
+    expect(nativeSelectItemPoolSlot(
+      record,0xff,6,7,host
+    )).toBe(1);
+    expect([...record.bytes.slice(0x16,0x19)]).toEqual([0xff,0xff,0xff]);
+    expect(calls).toEqual(['create','initialize','destroy']);
+
+    record.bytes.fill(0,0x13);
+    calls.length=0;
+    expect(nativeSelectItemPoolSlot(
+      record,12,2,3,host
+    )).toBe(200);
+    expect(calls).toEqual([
+      'create','initialize','suspend',
+      'open:12:2:3','destroy'
+    ]);
+  });
+
   it('preserves item-state, stock-any, gain and common-flag predicates',()=>{
     const record={bytes:new Uint8Array(0x2a8)};
     expect(nativeItemStateAvailable(record,{
