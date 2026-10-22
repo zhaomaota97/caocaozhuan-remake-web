@@ -43,9 +43,9 @@ export class DialogueHost {
   private position(){
     const rect=this.canvas.getBoundingClientRect();
     this.root.style.left=`${rect.left}px`;
-    this.root.style.top=`${rect.top+rect.height*0.75}px`;
+    this.root.style.top=`${rect.top+rect.height-80}px`;
     this.root.style.width=`${rect.width}px`;
-    this.root.style.height=`${rect.height/6}px`;
+    this.root.style.height='80px';
     this.root.style.transform='none';
     this.root.style.bottom='auto';
   }

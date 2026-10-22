@@ -3,8 +3,28 @@
 html,body{margin:0;min-height:100%}
 body{background:#111820}
 .shell{display:flex;min-height:100vh;align-items:flex-start;justify-content:center;gap:18px;padding:8px}
-#battle{width:640px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);height:auto;image-rendering:pixelated;background:#000;border:1px solid #536270}
-.debug-chrome #battle{max-width:calc(100vw - 330px)}
+.native-window-frame{width:max-content;background:#f0f0f0;border:1px solid #6d6d6d;box-shadow:0 5px 24px #0008}
+.native-window-titlebar{display:flex;align-items:center;height:26px;padding:0 4px;background:linear-gradient(#f7f7f7,#d9d9d9);border-bottom:1px solid #8a8a8a;color:#111;font:12px "Microsoft YaHei",sans-serif}
+.native-window-icon{display:grid;place-items:center;width:18px;height:18px;margin-right:5px;background:#000080;color:#fff;font:700 11px SimSun,serif}
+.native-window-titlebar strong{font-weight:400}
+.native-window-controls{margin-left:auto;letter-spacing:8px;font:13px Consolas,monospace}
+.native-menu-bar{display:flex;align-items:stretch;height:23px;background:#f0f0f0;border-bottom:1px solid #a0a0a0;color:#000;font:12px SimSun,serif}
+.native-menu-root{position:relative}
+.native-menu-root>button{height:22px;padding:0 9px;border:0;background:transparent;color:inherit;font:inherit}
+.native-menu-root[data-open=true]>button{background:#000080;color:#fff}
+.native-menu-popup{position:absolute;left:0;top:22px;z-index:80;display:none;min-width:170px;padding:2px;background:#f0f0f0;border:1px solid #000;box-shadow:2px 2px 5px #0008}
+.native-menu-root[data-open=true] .native-menu-popup{display:block}
+.native-menu-popup button{display:block;width:100%;height:21px;padding:0 22px 0 22px;border:0;background:transparent;color:#000;font:12px SimSun,serif;text-align:left;white-space:nowrap}
+.native-menu-popup button:hover:not(:disabled){background:#000080;color:#fff}
+.native-menu-popup button:disabled{color:#808080}
+.native-menu-separator{height:1px;margin:3px 2px;background:#a0a0a0}
+.battle-stage{position:relative;display:block;width:max-content;min-width:0}
+#battle{width:640px;height:440px;max-width:none;max-height:none;image-rendering:pixelated;background:#000;border:1px solid #536270}
+#native-small-map-window{position:absolute;left:100%;top:0;width:max-content;background:#f0f0f0;border:1px solid #000;box-shadow:2px 2px 8px #000a;color:#000;font:12px SimSun,serif}
+#native-small-map-window[hidden]{display:none}
+.native-small-map-caption{display:flex;align-items:center;justify-content:space-between;height:18px;padding-left:4px;background:#000080;color:#fff;font-weight:700}
+.native-small-map-caption button{width:18px;height:16px;padding:0;border:0;background:#f0f0f0;color:#000;font:700 12px/16px SimSun,serif}
+#native-small-map-canvas{display:block;image-rendering:pixelated}
 #inspector{width:280px;padding:14px 16px;background:#1b2833;border:1px solid #536270;min-height:480px}
 #inspector[hidden]{display:none}
 #inspector h1{margin:0 0 10px;font-size:22px}
@@ -16,7 +36,7 @@ body{background:#111820}
 .battle-commands button{padding:5px 12px;font:15px SimSun,serif;background:#c7c7bd;border:2px solid #f0ead0;color:#111}
 .battle-commands button:disabled{opacity:.45}
 #unit-info{font-weight:700}
-@media(max-width:1000px){.shell{flex-direction:column;align-items:center}#battle{width:100%}#inspector{width:min(640px,100%);min-height:0}}
+@media(max-width:1000px){.shell{flex-direction:column;align-items:center}#inspector{width:min(640px,100%);min-height:0}}
 .dialogue{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);width:min(640px,calc(100vw - 16px));height:80px;min-height:0;padding:0;background:transparent;color:transparent;border:0;box-shadow:none;box-sizing:border-box}
 .debug-chrome .dialogue{width:min(640px,calc(100vw - 330px))}
 .dialogue[hidden]{display:none}

@@ -27,6 +27,23 @@ test('battle shell uses the native toolbar without debug chrome',async({page})=>
     {timeout:10_000}
   ).toBe(true);
   await expect(page.locator('#inspector')).toBeHidden();
+  const displayBox=(await page.locator('#battle').boundingBox())!;
+  const logicalSize=await page.evaluate(()=>({
+    width:(window as any).nativePort.renderer.canvas.width,
+    height:(window as any).nativePort.renderer.canvas.height
+  }));
+  expect(logicalSize.width).toBe(968);
+  expect(displayBox.width).toBe(logicalSize.width);
+  expect(displayBox.height).toBe(logicalSize.height);
+  await expect(page.locator('.native-menu-root > button')).toHaveText([
+    '\u6587\u4ef6','\u529f\u80fd','\u60c5\u62a5'
+  ]);
+  await page.locator('.native-menu-root > button').first().click();
+  await expect(page.locator(
+    '.native-menu-root[data-open="true"] .native-menu-popup button'
+  )).toHaveText(['\u8bfb\u53d6','\u4fdd\u5b58','\u7ed3\u675f\u6e38\u620f']);
+  await page.locator('.native-window-titlebar').click();
+  await expect(page.locator('.native-menu-root[data-open="true"]')).toHaveCount(0);
   expect(await page.evaluate(()=>({
     map:(window as any).nativePort.renderer.hudMapName,
     turn:(window as any).nativePort.renderer.hudTurnName
@@ -44,16 +61,18 @@ test('battle shell uses the native toolbar without debug chrome',async({page})=>
   ]);
   const canvasBox=(await page.locator('#battle').boundingBox())!;
   await page.mouse.click(
-    canvasBox.x+266*canvasBox.width/640,
-    canvasBox.y+4*canvasBox.height/480
+    canvasBox.x+266*canvasBox.width/logicalSize.width,
+    canvasBox.y+4*canvasBox.height/logicalSize.height
   );
   expect(await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeSmallMapState()
-  )).toEqual({visible:true,width:120,height:120});
+  )).toMatchObject({
+    visible:true,width:120,height:120,outsideMain:true
+  });
   await page.screenshot({path:'test-results/s00-small-map.png'});
   await page.mouse.click(
-    canvasBox.x+266*canvasBox.width/640,
-    canvasBox.y+4*canvasBox.height/480
+    canvasBox.x+266*canvasBox.width/logicalSize.width,
+    canvasBox.y+4*canvasBox.height/logicalSize.height
   );
   expect(await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeSmallMapState().visible
@@ -177,9 +196,12 @@ test('battle toolbar commands open their native information surfaces',async({pag
   ).toBe(true);
   const canvasBox=(await page.locator('#battle').boundingBox())!;
   const clickCommand=async(x:number)=>{
+    const metrics=await page.evaluate(
+      ()=>(window as any).nativePort.renderer.nativeViewMetrics()
+    );
     await page.mouse.click(
-      canvasBox.x+(x+2)*canvasBox.width/640,
-      canvasBox.y+4*canvasBox.height/480
+      metrics.rect.left+(x+2)*metrics.rect.width/metrics.width,
+      metrics.rect.top+4*metrics.rect.height/metrics.height
     );
   };
   const clickCanvas=async(x:number,y:number)=>{
@@ -211,9 +233,19 @@ test('battle toolbar commands open their native information surfaces',async({pag
   await clickCommand(106);
   const roster=await state();
   await page.screenshot({path:'test-results/s00-roster-overview.png'});
-  expect(await page.evaluate(
-    ()=>(window as any).nativePort.renderer.nativeViewMetrics()
-  )).toMatchObject({width:640,height:480});
+  const displayMetrics=await page.evaluate(()=>{
+    const renderer=(window as any).nativePort.renderer;
+    const metrics=renderer.nativeViewMetrics();
+    return {
+      width:metrics.width,height:metrics.height,
+      logicalWidth:renderer.canvas.width,logicalHeight:renderer.canvas.height
+    };
+  });
+  expect(displayMetrics).toMatchObject({
+    width:expect.any(Number),height:expect.any(Number)
+  });
+  expect(displayMetrics.width).toBe(displayMetrics.logicalWidth);
+  expect(displayMetrics.height).toBe(displayMetrics.logicalHeight);
   expect(roster).toMatchObject({
     templateId:186,
     columns:[
@@ -324,9 +356,16 @@ test('battle toolbar commands open their native information surfaces',async({pag
   await clickCommand(156);
   const terrain=await state();
   await page.screenshot({path:'test-results/s00-terrain-overview.png'});
-  expect(await page.evaluate(
-    ()=>(window as any).nativePort.renderer.nativeViewMetrics()
-  )).toMatchObject({width:640,height:480});
+  const terrainMetrics=await page.evaluate(()=>{
+    const renderer=(window as any).nativePort.renderer;
+    const metrics=renderer.nativeViewMetrics();
+    return {
+      width:metrics.width,height:metrics.height,
+      logicalWidth:renderer.canvas.width,logicalHeight:renderer.canvas.height
+    };
+  });
+  expect(terrainMetrics.width).toBe(terrainMetrics.logicalWidth);
+  expect(terrainMetrics.height).toBe(terrainMetrics.logicalHeight);
   expect(terrain).toMatchObject({
     templateId:335,
     columns:[
@@ -353,9 +392,16 @@ test('battle toolbar commands open their native information surfaces',async({pag
   await clickCommand(131);
   const weapons=await state();
   await page.screenshot({path:'test-results/s00-item-overview.png'});
-  expect(await page.evaluate(
-    ()=>(window as any).nativePort.renderer.nativeViewMetrics()
-  )).toMatchObject({width:640,height:480});
+  const itemViewMetrics=await page.evaluate(()=>{
+    const renderer=(window as any).nativePort.renderer;
+    const metrics=renderer.nativeViewMetrics();
+    return {
+      width:metrics.width,height:metrics.height,
+      logicalWidth:renderer.canvas.width,logicalHeight:renderer.canvas.height
+    };
+  });
+  expect(itemViewMetrics.width).toBe(itemViewMetrics.logicalWidth);
+  expect(itemViewMetrics.height).toBe(itemViewMetrics.logicalHeight);
   expect(weapons).toMatchObject({
     templateId:325,
     itemTab:0,
@@ -702,15 +748,20 @@ test('story dialogue uses the native bottom message box',async({page})=>{
   const canvasBox=(await page.locator('#battle').boundingBox())!;
   const dialogueBox=(await page.locator('#dialogue').boundingBox())!;
   expect(Math.abs(dialogueBox.width-canvasBox.width)).toBeLessThan(1);
-  expect(Math.abs(dialogueBox.height-canvasBox.height/6)).toBeLessThan(1);
-  expect(Math.abs(dialogueBox.y-(canvasBox.y+canvasBox.height*0.75))).toBeLessThan(1);
+  expect(Math.abs(dialogueBox.height-80)).toBeLessThan(1);
+  expect(Math.abs(
+    dialogueBox.y-(canvasBox.y+canvasBox.height-80)
+  )).toBeLessThan(1);
   expect(await page.evaluate(()=>{
     const renderer=(window as any).nativePort.renderer;
     const context=document.querySelector<HTMLCanvasElement>('#battle')!
       .getContext('2d')!;
+    const metrics=renderer.nativeViewMetrics();
     return {
       state:renderer.nativeDialogueState(),
-      pixel:Array.from(context.getImageData(0,360,1,1).data)
+      pixel:Array.from(context.getImageData(
+        0,metrics.height-80,1,1
+      ).data)
     };
   })).toMatchObject({
     state:{text:expect.stringMatching(/\S/)},
@@ -816,7 +867,8 @@ test('R_28 applies the native party setup command',async({page})=>{
   const metrics=await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeViewMetrics()
   );
-  expect(metrics).toMatchObject({width:640,height:494});
+  expect(metrics.width).toBeGreaterThanOrEqual(615);
+  expect(metrics.height).toBeGreaterThanOrEqual(494);
   const canvasPoint=(x:number,y:number)=>({
     x:metrics.rect.left+x*metrics.rect.width/metrics.width,
     y:metrics.rect.top+y*metrics.rect.height/metrics.height
@@ -927,8 +979,11 @@ test('S01 opens the native-derived unit information dialog',async({page})=>{
   )).toMatchObject({tab:0,pageResourceId:178});
   expect(await page.evaluate(()=>{
     const view=(window as any).nativePort.renderer.unitInfoView;
-    return {statusText:view.statusText,moneyVisible:view.moneyVisible};
-  })).toEqual({statusText:'\u6b63\u5e38',moneyVisible:true});
+    return {
+      statusText:view.statusText,moneyVisible:view.moneyVisible,
+      moveText:view.moveText
+    };
+  })).toEqual({statusText:'\u6b63\u5e38',moneyVisible:true,moveText:'7'});
   const metrics=await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeViewMetrics()
   );
@@ -2066,9 +2121,29 @@ test('attack reuses the native actor-target camera without bouncing',async({page
     await port.session.executeAttack(defender);
     clearInterval(timer);
     port.renderer.showDamageText=originalDamage;
-    return {focus,positions};
+    const metrics=port.renderer.nativeViewMetrics();
+    return {
+      focus,positions,
+      map:{width:port.state.width,height:port.state.height},
+      viewport:{
+        width:metrics.battlefieldWidth,height:metrics.battlefieldHeight
+      }
+    };
   });
-  expect(result.focus).toEqual({x:3*0x30,y:6*0x30});
+  const focusAxis=(
+    source:number,target:number,viewport:number,map:number
+  ):number=>{
+    const tiles=Math.trunc(viewport/0x30);
+    let origin=Math.max(0,source-Math.trunc(tiles/2));
+    if(map<origin+tiles)origin=map-tiles;
+    while(target-origin<0)origin--;
+    while(tiles<=target-origin)origin++;
+    return origin*0x30;
+  };
+  expect(result.focus).toEqual({
+    x:focusAxis(9,9,result.viewport.width,result.map.width),
+    y:focusAxis(10,11,result.viewport.height,result.map.height)
+  });
   expect(result.positions.length).toBeGreaterThan(0);
   expect(new Set(result.positions.map(({x,y})=>`${x},${y}`)))
     .toEqual(new Set([`${result.focus.x},${result.focus.y}`]));
@@ -2128,11 +2203,16 @@ test('movement scrolls only at the native viewport edge',async({page})=>{
     return {
       interior,
       edge:{x:port.renderer.cameraX,y:port.renderer.cameraY},
-      position:{x:unit.x,y:unit.y}
+      position:{x:unit.x,y:unit.y},
+      viewportHeight:port.renderer.nativeViewMetrics().battlefieldHeight
     };
   });
   expect(result.interior).toEqual({x:0,y:0});
-  expect(result.edge).toEqual({x:0,y:0x30});
+  expect(result.edge).toEqual({
+    x:0,
+    y:result.position.y+1>=Math.trunc(result.viewportHeight/0x30)
+      ?0x30:0
+  });
   expect(result.position).toEqual({x:5,y:13});
 });
 
@@ -2695,10 +2775,14 @@ test('browser save and load rewrite native S actors and round-trip E codec',asyn
     resourceId:340
   });
   const canvasBox=(await page.locator('#battle').boundingBox())!;
+  const logicalSize=await page.evaluate(()=>({
+    width:(window as any).nativePort.renderer.canvas.width,
+    height:(window as any).nativePort.renderer.canvas.height
+  }));
   const clickCanvas=async(x:number,y:number)=>{
     await page.mouse.click(
-      canvasBox.x+x*canvasBox.width/640,
-      canvasBox.y+y*canvasBox.height/480
+      canvasBox.x+x*canvasBox.width/logicalSize.width,
+      canvasBox.y+y*canvasBox.height/logicalSize.height
     );
   };
   let confirmBounds=await page.evaluate(

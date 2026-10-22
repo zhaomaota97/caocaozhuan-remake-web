@@ -1,11 +1,28 @@
 # Native battle shell UI
 
-The default Web presentation now uses the native `640x440` client surface. The
-battlefield is clipped to the recovered `(0,56,624,384)` viewport from
-`0x451AB5`; it is no longer stretched to `960x640`. The logical canvas grows
-when an original modal is wider or taller than the battle client, matching the
-native window behavior. The DPI-unaware roster, item and terrain dialogs fit
-within the battle surface; party setup grows the canvas to `640x494`. The
+The live maximized S_00 window was measured at a `968x832` client with an outer
+`974x881` frame. Its width follows the map pixel width plus the native side
+border (`20*48 + 8 = 968`), while the height uses the available screen extent
+up to the measured native maximum `832`. The browser canvas now uses those
+logical dimensions directly and applies no CSS scaling. Other stages use their
+own map widths (`24`, `28`, or `32` tiles), producing the different native
+window widths.
+
+The native `WM_GETMINMAXINFO` path `0x47BDE5 -> 0x47B75A/0x47BAC7` consumes
+view fields `+0x2C` (screen width), `+0x30` (screen height), `+0x34` (map pixel
+width), and `+0x38` (map pixel height). A live S_00 snapshot read the exact
+values `1536, 912, 960, 960`, yielding the measured `968x832` client. This
+confirms that the larger window is a native sizing rule, not browser zoom.
+
+The outer shell now renders the native title and `APPMENU` menu
+`文件 / 功能 / 情报`; menu entries dispatch the same command IDs as the native
+window procedure.
+
+The battlefield uses the full client width minus the native `8`-pixel side
+border and the client height below the native 56-pixel toolbar. The logical
+canvas grows when an original modal is wider or taller than the battle client,
+matching native window behavior. The DPI-unaware roster, item and terrain
+dialogs fit within the battle surface. The
 non-native inspector, scenario selectors and HTML command buttons are hidden
 unless the page is opened with `?chrome=1` for debugging.
 
@@ -25,9 +42,11 @@ Toolbar hit regions are 24 pixels per button and 8 pixels per separator. Save,
 load, unit information, environment settings and end-turn map to commands
 `101`, `102`, `105`, `107` and `109`.
 
-The battle map preview occupies `(384,0,288,56)` in the Web surface to match
-the captured original first-scene window. `HexMapName` and `HexTurnName` use
-their recovered native rectangles below it.
+`HexMapName` and `HexTurnName` use their recovered native rectangles. The
+`SmallMap` popup is not part of the main client surface: `0x44A971` positions
+it outside the main window's right edge. The Canvas host renders it as a
+separate titled window whose dimensions follow each map's native minimap
+resource.
 
 The previous HTML phase banner remains outside the normal presentation path.
 The battle shell visual baselines are:
@@ -48,9 +67,10 @@ closed strategy/item list can no longer be followed by `refreshActionMenu`
 redrawing both dialogs at once.
 
 The story dialogue host derives its fixed overlay from the live battle-canvas
-rectangle: left and width follow the canvas, top is `75%` of canvas height and
-height is `1/6` of canvas height. This maps the native `(0,360,640,80)` message
-box into the current canvas instead of attaching it to the browser viewport.
+rectangle: left and width follow the canvas, and the native `80`-pixel message
+box is anchored to the bottom. On the original `640x440` client this is exactly
+`(0,360,640,80)`; on the maximized `968x832` client it remains at the bottom
+instead of being detached from the browser viewport.
 
 ## Resource-backed dialogs
 

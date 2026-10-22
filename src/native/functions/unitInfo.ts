@@ -7,7 +7,7 @@ import {
   nativeActorSlotForUnit,type NativeBattleActorIdentity
 } from '../script/additionalHandlers';
 import {
-  nativeEquipmentAttribute,type NativeItemAttribute
+  nativeEquipmentAttribute,nativeEquipmentAttributeTotal,type NativeItemAttribute
 } from './attributes';
 import {
   nativeActorIndexedByte02,nativeActorIndexedByte09,nativeItemDualFlag,
@@ -19,7 +19,7 @@ import {
 } from './accessors';
 import {
   nativeMenuByte18,nativeMenuByte19,nativeMenuByte1a,nativeMenuByte1b,
-  nativeMenuByte1c
+  nativeMenuByte1c,nativeEffectByte1d
 } from './recordFields';
 
 const classLabels=new Map<number,string>(
@@ -316,6 +316,53 @@ export const nativeUnitInfoEquipmentPage=defineNativeFunction(
         iconIndex:itemId
       };
     });
+  }
+);
+
+/** Original 0x40727B base movement plus equipment movement contribution. */
+export const nativeUnitInfoBaseMove=defineNativeFunction(
+  {
+    address:'0x0040727B',
+    name:'FUN_0040727b',
+    evidence:'docs/native-main/pseudocode/0040727b.c'
+  },
+  (
+    character:NativeRecord,
+    items:readonly NativeItemAttribute[],
+    classMove:number
+  ):number=>{
+    const slots=Array.from({length:3},(_,slot)=>({
+      slot,itemId:character.bytes[0x2e+slot*3]??0xff,
+      byte1:character.bytes[0x2f+slot*3]??0
+    }));
+    return Math.min(
+      255,(classMove&255)+nativeEquipmentAttributeTotal(slots,items,7)
+    );
+  }
+);
+
+/**
+ * Original 0x476987 movement-value control. Status tier four or above adds
+ * two movement points and formats the annotated native text.
+ */
+export const nativeUnitInfoMoveText=defineNativeFunction(
+  {
+    address:'0x00476987',
+    name:'FUN_00476987',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/00476987.c'
+  },
+  (
+    character:NativeRecord,
+    actor:NativeRecord|undefined,
+    items:readonly NativeItemAttribute[],
+    classMove:number
+  ):string=>{
+    const base=nativeUnitInfoBaseMove(character,items,classMove);
+    if(actor&&nativeEffectByte1d(actor)>=4){
+      return `${Math.min(255,base+2)} ( +2 )`;
+    }
+    return String(base);
   }
 );
 

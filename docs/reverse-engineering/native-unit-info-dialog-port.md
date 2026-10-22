@@ -26,6 +26,11 @@ palette follows the battle scene path `0x44D092`: `SPALET.e5` entry
 `state.mapId`, falling back to the captured `PMPALET.e5` entry 0 only when that
 entry is unavailable.
 
+Ability-page movement uses `0x476987 -> 0x40727B`. The `0x40727B` base is
+the class movement byte plus equipment attribute 7, capped at `255`. When the
+fielded actor's `+0x1D` tier is four or greater, the value is increased by two
+and rendered with the original `%u ( +%d )` form rather than a plain number.
+
 The strategy child page is resource `200`; its `SysListView32` control `1313`
 occupies `(12,2,119,228)` inside the `144x231` child dialog. It uses the same
 three columns as the native strategy menu:

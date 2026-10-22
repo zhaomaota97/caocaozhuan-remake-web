@@ -37,6 +37,10 @@ those recovered rectangles. Phase text is sourced from the session side:
 我方回合, 友军回合, or 敌军回合. The prior HTML phase banner is no longer used
 for battle phase presentation.
 
+The native map-name control is painted as white text on the classic navy
+`#000080` field, matching the original maximized window; the turn-name control
+keeps its white field and dark-red text.
+
 The complete 21-entry control order and rectangles are recorded in
 `src/native/functions/battleHud.ts`, sourced from class pointers at
 `0x48E4C8` and records at `0x4867F0` in `Ekd5.exe`. This confirms `SmallMap`
@@ -58,10 +62,17 @@ divided by eight, rather than sharing one fixed viewport size:
 
 Toolbar command `108` toggles the `SmallMap` surface. Drawing follows
 `0x44A971` for the native resource, `0x44A436` for the 4x4 unit markers and
-`0x44A6DB` for the visible-camera rectangle. The battlefield viewport itself is
-still the native `0x44D092 -> 0x451AB5(0, 0x38, 0x270, 0x180)` surface;
-different map dimensions change scrolling and minimap size, not that viewport
-constant.
+`0x44A6DB` for the visible-camera rectangle. The captured maximized S_00
+client is `968x832`, so the live viewport below the `56`-pixel toolbar spans
+the map width minus the native side border. The earlier `0x270x0x180`
+rectangle remains the initial view allocation used before the maximized
+client is applied.
+
+`0x44A971` computes the popup client from the selected map and places it at
+the main window's right edge (`ClientToScreen(main, x, 0)`). It is not drawn
+inside the `640x440` main client. The Web host now uses a separate titled
+minimap surface to the right of the battle canvas; toggling it does not resize
+or move the main battle window.
 
 Regenerate all 58 resources with `npm run export:minimaps`. The manifests are
 `data/mappings/native-minimaps.json` and `data/mappings/map-palettes.json`.

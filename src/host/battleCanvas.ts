@@ -101,13 +101,13 @@ const TILE=48;
 const ATTACK_TILE=64;
 const TOP=0x38;
 const BASE_WINDOW_W=640;
-const BASE_WINDOW_H=480;
+const BASE_WINDOW_H=440;
 let VIEW_W=BASE_WINDOW_W;
 let VIEW_H=BASE_WINDOW_H;
 const BATTLEFIELD_X=0;
 const BATTLEFIELD_Y=TOP;
-const BATTLEFIELD_VIEW_W=0x270;
-const BATTLEFIELD_VIEW_H=0x180;
+let BATTLEFIELD_VIEW_W=0x270;
+let BATTLEFIELD_VIEW_H=0x180;
 const MARKER_RED=0;
 const MARKER_GREEN=1;
 const MARKER_CURSOR=2;
@@ -213,6 +213,17 @@ interface NativeDialogTemplate {
 
 interface NativeUiTemplateDocument {
   dialogs:NativeDialogTemplate[];
+  menus?:Array<{
+    resourceName?:string|null;
+    items:Array<NativeMenuEntry>;
+  }>;
+}
+
+interface NativeMenuEntry {
+  flags:number;
+  text:string;
+  id?:number;
+  children?:NativeMenuEntry[];
 }
 
 interface NativePartySetupArtDocument {
@@ -259,6 +270,7 @@ interface NativeUnitInfoView {
   luck:number;
   spirit:number;
   move:number;
+  moveText:string;
   money:number;
   actorSlot:number;
   affiliation:number;
@@ -404,6 +416,9 @@ async function loadBytes(src:string):Promise<Uint8Array|undefined>{
 
 export class BattleCanvas {
   private readonly context:CanvasRenderingContext2D;
+  private readonly minimapWindow:HTMLElement;
+  private readonly minimapCanvas:HTMLCanvasElement;
+  private readonly minimapContext:CanvasRenderingContext2D;
   private map?:HTMLImageElement;
   private minimapImage?:HTMLImageElement;
   private readonly weatherFrames:HTMLCanvasElement[]=[];
@@ -505,6 +520,105 @@ export class BattleCanvas {
     if(!context)throw new Error('Canvas 2D is unavailable');
     this.context=context;
     context.imageSmoothingEnabled=false;
+    const parent=canvas.parentElement;
+    if(!parent)throw new Error('Battle canvas parent is missing');
+    const frame=document.createElement('section');
+    frame.className='native-window-frame';
+    const titlebar=document.createElement('div');
+    titlebar.className='native-window-titlebar';
+    const titleIcon=document.createElement('span');
+    titleIcon.className='native-window-icon';
+    titleIcon.textContent='\u66f9';
+    const titleText=document.createElement('strong');
+    titleText.textContent='\u4e09\u56fd\u5fd7\u66f9\u64cd\u4f20';
+    const titleControls=document.createElement('span');
+    titleControls.className='native-window-controls';
+    titleControls.textContent='\u2212  \u25a1  \u00d7';
+    titlebar.append(titleIcon,titleText,titleControls);
+    const menubar=document.createElement('nav');
+    menubar.className='native-menu-bar';
+    menubar.setAttribute('aria-label','\u6e38\u620f\u83dc\u5355');
+    const appMenu=(nativeUiTemplates as unknown as NativeUiTemplateDocument)
+      .menus?.find(menu=>menu.resourceName==='APPMENU');
+    let openMenu:HTMLElement|undefined;
+    const closeMenus=()=>{
+      openMenu?.removeAttribute('data-open');
+      openMenu=undefined;
+    };
+    for(const entry of appMenu?.items??[]){
+      if(!entry.children)continue;
+      const root=document.createElement('div');
+      root.className='native-menu-root';
+      const trigger=document.createElement('button');
+      trigger.type='button';
+      trigger.textContent=entry.text;
+      const popup=document.createElement('div');
+      popup.className='native-menu-popup';
+      for(const child of entry.children){
+        if(!child.id&&!child.text){
+          const separator=document.createElement('div');
+          separator.className='native-menu-separator';
+          popup.append(separator);
+          continue;
+        }
+        const item=document.createElement('button');
+        item.type='button';
+        item.textContent=child.text;
+        item.disabled=(child.flags&1)!==0;
+        item.addEventListener('click',()=>{
+          closeMenus();
+          if(child.id)this.onCommand(child.id);
+        });
+        popup.append(item);
+      }
+      trigger.addEventListener('click',event=>{
+        event.stopPropagation();
+        if(openMenu===root){
+          closeMenus();
+        }else{
+          closeMenus();
+          openMenu=root;
+          root.dataset.open='true';
+        }
+      });
+      root.append(trigger,popup);
+      menubar.append(root);
+    }
+    document.addEventListener('pointerdown',event=>{
+      if(!menubar.contains(event.target as Node))closeMenus();
+    });
+    const stage=document.createElement('div');
+    stage.className='battle-stage';
+    frame.append(titlebar,menubar,stage);
+    parent.insertBefore(frame,canvas);
+    const minimapWindow=document.createElement('section');
+    minimapWindow.id='native-small-map-window';
+    minimapWindow.hidden=true;
+    minimapWindow.setAttribute('role','dialog');
+    minimapWindow.setAttribute('aria-label','\u6218\u573a\u7f29\u5c0f\u56fe');
+    const minimapCaption=document.createElement('div');
+    minimapCaption.className='native-small-map-caption';
+    minimapCaption.textContent='\u6218\u573a\u7f29\u5c0f\u56fe';
+    const minimapClose=document.createElement('button');
+    minimapClose.type='button';
+    minimapClose.textContent='\u00d7';
+    minimapClose.setAttribute('aria-label','\u5173\u95ed\u5c0f\u5730\u56fe');
+    minimapCaption.append(minimapClose);
+    const minimapCanvas=document.createElement('canvas');
+    minimapCanvas.width=126;
+    minimapCanvas.height=126;
+    minimapWindow.append(minimapCaption,minimapCanvas);
+    stage.append(canvas,minimapWindow);
+    const minimapContext=minimapCanvas.getContext('2d');
+    if(!minimapContext)throw new Error('Minimap 2D is unavailable');
+    minimapContext.imageSmoothingEnabled=false;
+    this.minimapWindow=minimapWindow;
+    this.minimapCanvas=minimapCanvas;
+    this.minimapContext=minimapContext;
+    minimapClose.addEventListener('click',()=>{
+      this.nativeSmallMapVisible=false;
+      this.draw();
+    });
     const created=nativeCreateBattleHud({
       parent:this.canvas,
       dependencies:{
@@ -610,6 +724,7 @@ export class BattleCanvas {
       );
       this.draw();
     },{passive:false});
+    window.addEventListener('resize',()=>this.draw());
     window.setInterval(()=>{
       if(this.animating)return;
       nativeIncrementActorByte05(this.configRecord());
@@ -781,10 +896,21 @@ export class BattleCanvas {
 
   nativeSmallMapState(){
     const image=this.minimapImage;
+    const canvasRect=this.canvas.getBoundingClientRect();
+    const minimapRect=this.minimapWindow.hidden
+      ?undefined
+      :this.minimapWindow.getBoundingClientRect();
     return {
       visible:this.nativeSmallMapVisible,
       width:image?.naturalWidth??0,
-      height:image?.naturalHeight??0
+      height:image?.naturalHeight??0,
+      outsideMain:Boolean(
+        minimapRect&&minimapRect.left>=canvasRect.right-1
+      ),
+      bounds:minimapRect?{
+        x:minimapRect.x,y:minimapRect.y,
+        width:minimapRect.width,height:minimapRect.height
+      }:undefined
     };
   }
 
@@ -1322,6 +1448,8 @@ export class BattleCanvas {
     return {
       cameraX:this.cameraX,cameraY:this.cameraY,
       width:VIEW_W,height:VIEW_H,
+      battlefieldWidth:BATTLEFIELD_VIEW_W,
+      battlefieldHeight:BATTLEFIELD_VIEW_H,
       rect:{left:rect.left,top:rect.top,width:rect.width,height:rect.height}
     };
   }
@@ -1853,7 +1981,9 @@ export class BattleCanvas {
       this.drawNativeToolbar();
       this.drawNativeWeather();
     }
-    this.drawHudWindow(mapName,this.hudMapName,'13px SimSun','left','#000080');
+    this.drawHudWindow(
+      mapName,this.hudMapName,'13px SimSun','left','#ffffff',false,'#000080'
+    );
     this.drawHudWindow(
       headerTurnName,this.hudTurnName,'13px SimSun','center','#900000'
     );
@@ -1865,8 +1995,13 @@ export class BattleCanvas {
   }
 
   private syncNativeWindowSize():void{
-    let width=BASE_WINDOW_W;
-    let height=BASE_WINDOW_H;
+    let width=Math.max(
+      BASE_WINDOW_W,
+      Math.min(this.state.width*TILE+8,Math.max(0,screen.availWidth))
+    );
+    let height=Math.max(
+      BASE_WINDOW_H,Math.min(832,Math.max(0,screen.availHeight-80))
+    );
     const include=(template:NativeDialogTemplate|undefined)=>{
       const windowSize=template?.nativeWindowPixels;
       if(!windowSize)return;
@@ -1886,13 +2021,21 @@ export class BattleCanvas {
     if(this.toolbarDialog){
       include(this.toolbarDialogTemplates.get(this.toolbarDialog.templateId));
     }
-    if(width===VIEW_W&&height===VIEW_H)return;
-    VIEW_W=width;
-    VIEW_H=height;
-    this.canvas.width=width;
-    this.canvas.height=height;
-    this.canvas.style.width=`${width}px`;
-    this.context.imageSmoothingEnabled=false;
+    if(width!==VIEW_W||height!==VIEW_H){
+      VIEW_W=width;
+      VIEW_H=height;
+      BATTLEFIELD_VIEW_W=Math.max(1,VIEW_W-8);
+      BATTLEFIELD_VIEW_H=Math.max(1,VIEW_H-TOP);
+      this.canvas.width=width;
+      this.canvas.height=height;
+      this.context.imageSmoothingEnabled=false;
+    }
+    this.syncCanvasDisplaySize();
+  }
+
+  private syncCanvasDisplaySize():void{
+    this.canvas.style.width=`${VIEW_W}px`;
+    this.canvas.style.height=`${VIEW_H}px`;
   }
 
   private drawNativeToolbar(){
@@ -1932,17 +2075,22 @@ export class BattleCanvas {
 
   private drawHudWindow(
     rect:{x:number;y:number;width:number;height:number},text:string,
-    font:string,align:'left'|'center',color='#000000',raised=false
+    font:string,align:'left'|'center',color='#000000',raised=false,
+    background='#f0f0f0'
   ){
     if(!text)return;
     const c=this.context;
     c.save();
-    c.fillStyle='#f0f0f0';
+    c.fillStyle=background;
     c.fillRect(rect.x,rect.y,rect.width,rect.height);
-    c.fillStyle=raised?'#ffffff':'#a0a0a0';
+    c.fillStyle=background==='#000080'
+      ?'#808080'
+      :raised?'#ffffff':'#a0a0a0';
     c.fillRect(rect.x,rect.y,rect.width,1);
     c.fillRect(rect.x,rect.y,1,rect.height);
-    c.fillStyle=raised?'#a0a0a0':'#ffffff';
+    c.fillStyle=background==='#000080'
+      ?'#ffffff'
+      :raised?'#a0a0a0':'#ffffff';
     c.fillRect(rect.x,rect.y+rect.height-1,rect.width,1);
     c.fillRect(rect.x+rect.width-1,rect.y,1,rect.height);
     c.beginPath();
@@ -3052,7 +3200,7 @@ export class BattleCanvas {
           if(id===1384)return String(view.defense);
           if(id===1385)return String(view.agility);
           if(id===1386)return String(view.luck);
-          if(id===1008)return String(view.move);
+          if(id===1008)return view.moveText;
           return undefined;
         case 179:
           if(id===1391)return equipment[0]?.name;
@@ -4534,16 +4682,18 @@ export class BattleCanvas {
 
   private drawNativeSmallMap(){
     const image=this.minimapImage;
-    if(!this.nativeSmallMapVisible||!image)return;
+    if(!this.nativeSmallMapVisible||!image){
+      this.minimapWindow.hidden=true;
+      return;
+    }
     const border=3;
     const width=image.naturalWidth+border*2;
     const height=image.naturalHeight+border*2;
-    const originX=VIEW_W-width;
-    const originY=0;
-    const c=this.context;
-    c.save();
-    c.translate(originX,originY);
+    if(this.minimapCanvas.width!==width)this.minimapCanvas.width=width;
+    if(this.minimapCanvas.height!==height)this.minimapCanvas.height=height;
+    const c=this.minimapContext;
     c.imageSmoothingEnabled=false;
+    c.clearRect(0,0,width,height);
     c.fillStyle='#f0f0f0';
     c.fillRect(0,0,width,height);
     c.fillStyle='#ffffff';
@@ -4578,16 +4728,32 @@ export class BattleCanvas {
       Math.max(1,viewportRight-viewportLeft),
       Math.max(1,viewportBottom-viewportTop)
     );
-    c.restore();
+    const scale=this.canvas.getBoundingClientRect().width/VIEW_W;
+    this.minimapWindow.hidden=false;
+    this.minimapCanvas.style.width=`${Math.floor(width*scale)}px`;
+    this.minimapCanvas.style.height=`${Math.floor(height*scale)}px`;
+    const caption=this.minimapWindow.querySelector<HTMLElement>(
+      '.native-small-map-caption'
+    );
+    if(caption){
+      caption.style.height=`${Math.max(16,Math.floor(18*scale))}px`;
+      caption.style.fontSize=`${Math.max(10,Math.floor(12*scale))}px`;
+    }
+    const close=this.minimapWindow.querySelector<HTMLButtonElement>('button');
+    if(close){
+      close.style.width=`${Math.max(16,Math.floor(18*scale))}px`;
+      close.style.height=`${Math.max(14,Math.floor(16*scale))}px`;
+      close.style.fontSize=`${Math.max(10,Math.floor(12*scale))}px`;
+    }
   }
 
   private drawNativeDialogue(){
     const view=this.dialogueView;
     if(!view)return;
     const x=0;
-    const y=Math.trunc(VIEW_H*0.75);
-    const width=VIEW_W;
-    const height=Math.trunc(VIEW_H/6);
+    const y=Math.max(0,VIEW_H-80);
+    const width=Math.min(VIEW_W,640);
+    const height=80;
     const c=this.context;
     c.save();
     c.fillStyle='#f0f0f0';

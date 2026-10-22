@@ -41,7 +41,7 @@ import {nativeFormatUnitName} from '../native/functions/recordLeaves';
 import {
   nativeUnitInfoBiography,nativeUnitInfoClassDescription,
   nativeUnitInfoClassTraits,nativeUnitInfoEquipmentPage,
-  nativeUnitInfoSnapshot,nativeUnitInfoStatusText
+  nativeUnitInfoMoveText,nativeUnitInfoSnapshot,nativeUnitInfoStatusText
 } from '../native/functions/unitInfo';
 import {nativePartyAvailable} from '../native/script/partySelectionCommand';
 import {nativeUnitMovementArt} from '../native/functions/animation';
@@ -674,6 +674,9 @@ const showUnitInfo=(unit:S00UnitView,preserveTab=false)=>{
       classRecordAddress-state.memory.base+0x1b
     )
   });
+  const abilityMoveText=nativeUnitInfoMoveText(
+    character,actorRecord,equipmentAttributes,classTraits.move
+  );
   renderer.showNativeUnitInfo({
     name:snapshot.name||unit.name,className:snapshot.className,
     level:snapshot.level,experience:snapshot.experience,
@@ -681,6 +684,7 @@ const showUnitInfo=(unit:S00UnitView,preserveTab=false)=>{
     mp:unit.mp,maxMp:unit.maxMp,attack:unit.attack,defense:unit.defense,
     agility:unit.agility,luck:unit.luck,spirit:unit.spirit,
     move:classMovement.find(row=>row.id===unit.classId)?.baseMove??0,
+    moveText:abilityMoveText,
     money:session?.money??0,
     actorSlot:snapshot.actorSlot,affiliation:snapshot.affiliation,
     statusText:nativeUnitInfoStatusText(actorRecord),

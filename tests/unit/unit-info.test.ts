@@ -5,7 +5,7 @@ import {
   nativeUnitInfoClassDescription,
   nativeEquipmentAdditionalEffectText,nativeEquipmentEffectText,
   nativeUnitInfoClassTraits,nativeUnitInfoEquipmentPage,nativeUnitInfoPageResource,
-  nativeUnitInfoSnapshot,nativeUnitInfoStatusText
+  nativeUnitInfoMoveText,nativeUnitInfoSnapshot,nativeUnitInfoStatusText
 } from '../../src/native/functions/unitInfo';
 import {nativeActorSlotForUnit} from '../../src/native/script/additionalHandlers';
 import unitInfoMessages from '../../data/mappings/native-unit-info-messages.json';
@@ -169,6 +169,21 @@ describe('native unit information snapshot',()=>{
       attackRank:'A',spiritRank:'A',defenseRank:'A',
       agilityRank:'A',luckRank:'A',move:6
     });
+  });
+
+  it('adds native equipment and actor movement modifiers to control 1008',()=>{
+    const character=record(0x48);
+    character.bytes[0x2e]=59;
+    character.bytes[0x2f]=1;
+    const actor=record(0x24);
+    actor.bytes[0x1d]=3;
+    expect(nativeUnitInfoMoveText(
+      character,actor,equipmentAttributes,6
+    )).toBe('8');
+    actor.bytes[0x1d]=4;
+    expect(nativeUnitInfoMoveText(
+      character,actor,equipmentAttributes,6
+    )).toBe('10 ( +2 )');
   });
 
   it('uses the verified native icon byte for all 104 equipment images',()=>{
