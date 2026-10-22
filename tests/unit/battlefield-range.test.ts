@@ -1,9 +1,13 @@
 import {describe,expect,it} from 'vitest';
 import {
   NATIVE_BATTLEFIELD_RANGE_CELLS,nativeBattleCellOverlayLayers,
+  nativeBattlefieldCellVisible,
   nativeBattleMarkerResourceOffset,
+  nativeInitializeBattlefieldRangeView,
   nativePrepareStrategyCursor,
-  nativeRangeCursorContains,nativeRangeHatchMask
+  nativeRangeCursorContains,nativeRangeHatchMask,
+  nativeResetBattlefieldRangeSelection,
+  nativeSetBattlefieldOverlayMask
 } from '../../src/native/functions/battlefieldRange';
 
 function cells(mode:number,includeOrigin=false):number[]{
@@ -89,6 +93,83 @@ describe('native battlefield range cursor',()=>{
     expect(nativeBattleMarkerResourceOffset(3,255)).toBe(0x1ec0);
     expect(nativeBattleMarkerResourceOffset(4,0)).toBeUndefined();
     expect(nativeBattleMarkerResourceOffset(255,3)).toBeUndefined();
+  });
+
+  it('preserves 0x451AB5 view fields and constrained dimensions',()=>{
+    const state={bytes:new Uint8Array(0x1b90)};
+    const data=new DataView(state.bytes.buffer);
+    data.setInt32(0x2c,700,true);
+    data.setInt32(0x30,500,true);
+    nativeInitializeBattlefieldRangeView(
+      state,0,0x38,640,400,20,32
+    );
+    expect(data.getInt32(0x00,true)).toBe(1);
+    expect(data.getInt32(0x14,true)).toBe(640);
+    expect(data.getInt32(0x18,true)).toBe(400);
+    expect(data.getInt32(0x24,true)).toBe(700);
+    expect(data.getInt32(0x28,true)).toBe(500);
+    expect(data.getInt32(0x34,true)).toBe(960);
+    expect(data.getInt32(0x38,true)).toBe(1536);
+    expect(data.getInt32(0x3c,true)).toBe(0);
+    expect(data.getInt32(0x40,true)).toBe(0x38);
+    expect(state.bytes[0x1b85]).toBe(0xff);
+    data.setInt32(0x2c,800,true);
+    data.setInt32(0x30,400,true);
+    nativeInitializeBattlefieldRangeView(
+      state,1,2,640,400,20,32
+    );
+    expect(data.getInt32(0x24,true)).toBe(800);
+    expect(data.getInt32(0x28,true)).toBe(400);
+  });
+
+  it('preserves 0x451CEA overlay-mask substitution and parity',()=>{
+    const state={bytes:new Uint8Array(0x1b90)};
+    nativeSetBattlefieldOverlayMask(state,0);
+    expect(state.bytes[0x6d]).toBe(0);
+    expect(state.bytes[0x96f]).toBe(0x1f);
+    expect(state.bytes[0x970]).toBe(0);
+    expect(state.bytes[0x971]).toBe(0x1f);
+    nativeSetBattlefieldOverlayMask(state,0x2e);
+    expect(state.bytes[0x6d]).toBe(0x2e);
+    expect(state.bytes[0x96f]).toBe(0x2e);
+  });
+
+  it('preserves 0x453B6D viewport enable and byte boundaries',()=>{
+    const state={bytes:new Uint8Array(0x1b90)};
+    const data=new DataView(state.bytes.buffer);
+    data.setInt32(0x50,1,true);
+    state.bytes[0x44]=2;
+    state.bytes[0x45]=3;
+    state.bytes[0x46]=4;
+    state.bytes[0x47]=5;
+    expect(nativeBattlefieldCellVisible(state,95,143)).toBe(false);
+    expect(nativeBattlefieldCellVisible(state,96,144)).toBe(true);
+    expect(nativeBattlefieldCellVisible(state,287,383)).toBe(true);
+    expect(nativeBattlefieldCellVisible(state,288,384)).toBe(false);
+    data.setInt32(0x50,0,true);
+    expect(nativeBattlefieldCellVisible(state,96,144)).toBe(false);
+  });
+
+  it('preserves 0x453A40 range reset and selected-cell branches',()=>{
+    const view={bytes:new Uint8Array(0x1b90)};
+    const cursor=new Uint8Array(NATIVE_BATTLEFIELD_RANGE_CELLS).fill(7);
+    nativeResetBattlefieldRangeSelection(
+      {view,cursor,actor:{x:3,y:2},mapWidth:20,mapHeight:32},4
+    );
+    expect(view.bytes[0x1b85]).toBe(0);
+    expect(cursor[2*20+3]).toBe(1);
+    expect(cursor[0]).toBe(0);
+    cursor.fill(9);
+    nativeResetBattlefieldRangeSelection(
+      {view,cursor,mapWidth:20,mapHeight:32},0xff
+    );
+    expect(view.bytes[0x1b85]).toBe(0xff);
+    expect([...cursor]).toEqual(new Array(NATIVE_BATTLEFIELD_RANGE_CELLS).fill(0));
+    cursor.fill(9);
+    nativeResetBattlefieldRangeSelection(
+      {view,cursor,actor:{x:0xff,y:0xff},mapWidth:20,mapHeight:32},5
+    );
+    expect([...cursor]).toEqual(new Array(NATIVE_BATTLEFIELD_RANGE_CELLS).fill(0));
   });
 
   it('preserves 0x45218F range layer selection and draw order',()=>{

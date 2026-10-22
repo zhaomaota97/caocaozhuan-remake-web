@@ -28,8 +28,11 @@ import {
   type NativeWindowClassRegistration
 } from '../native/functions/battleHud';
 import {
-    nativeBattleCellOverlayLayers,nativeBattleMarkerResourceOffset,
-    nativeRangeHatchMask
+    NATIVE_RANGE_TILE_SIZE,
+    nativeBattleCellOverlayLayers,nativeBattlefieldCellVisible,
+    nativeBattleMarkerResourceOffset,
+    nativeInitializeBattlefieldRangeView,nativeRangeHatchMask,
+    nativeSetBattlefieldOverlayMask
 } from '../native/functions/battlefieldRange';
 import type {
   NativeAdditionalAttackVisual,NativeAttackTimelineFrame,NativeAttackVisual,
@@ -506,6 +509,9 @@ export class BattleCanvas {
   private influenceContext0x64=0;
   private influenceManual0x68=0;
   private readonly rangeHatches=new Map<number,HTMLCanvasElement>();
+  private readonly battlefieldRangeView={bytes:new Uint8Array(0x1b90)};
+  private battlefieldRangeViewWidth=-1;
+  private battlefieldRangeViewHeight=-1;
   private animating=false;
   private readonly hiddenUnits=new Set<S00UnitView>();
   private readonly presentationUnits=new Set<S00UnitView>();
@@ -2564,6 +2570,32 @@ export class BattleCanvas {
       this.context.imageSmoothingEnabled=false;
     }
     this.syncCanvasDisplaySize();
+    this.syncNativeBattlefieldRangeView();
+  }
+
+  private syncNativeBattlefieldRangeView():void{
+    if(
+      this.battlefieldRangeViewWidth===BATTLEFIELD_VIEW_W
+      &&this.battlefieldRangeViewHeight===BATTLEFIELD_VIEW_H
+    )return;
+    this.battlefieldRangeViewWidth=BATTLEFIELD_VIEW_W;
+    this.battlefieldRangeViewHeight=BATTLEFIELD_VIEW_H;
+    const view=new DataView(this.battlefieldRangeView.bytes.buffer);
+    view.setInt32(0x2c,VIEW_W,true);
+    view.setInt32(0x30,VIEW_H,true);
+    nativeInitializeBattlefieldRangeView(
+      this.battlefieldRangeView,0,TOP,
+      BATTLEFIELD_VIEW_W,BATTLEFIELD_VIEW_H,
+      this.state.width,this.state.height
+    );
+    nativeSetBattlefieldOverlayMask(this.battlefieldRangeView,0x1f);
+    view.setInt32(0x50,1,true);
+    this.battlefieldRangeView.bytes[0x44]=0;
+    this.battlefieldRangeView.bytes[0x45]=0;
+    this.battlefieldRangeView.bytes[0x46]=
+      Math.trunc(BATTLEFIELD_VIEW_W/NATIVE_RANGE_TILE_SIZE);
+    this.battlefieldRangeView.bytes[0x47]=
+      Math.trunc(BATTLEFIELD_VIEW_H/NATIVE_RANGE_TILE_SIZE);
   }
 
   private syncCanvasDisplaySize():void{
@@ -6980,6 +7012,10 @@ export class BattleCanvas {
     const cellCount=this.state.width*this.state.height;
     for(let index=0;index<cellCount;index++){
       const x=index%this.state.width,y=Math.floor(index/this.state.width);
+      if(!nativeBattlefieldCellVisible(
+        this.battlefieldRangeView,
+        x*TILE-this.cameraX,y*TILE-this.cameraY
+      ))continue;
       const layers=nativeBattleCellOverlayLayers({
         movementCell:this.influence?.[index]??0xff,
         movementContext0x64:this.influenceContext0x64,

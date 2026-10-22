@@ -20,6 +20,15 @@ markers, the selected/hovered-unit cursor, and the `0x45218F` attack overlay.
 The phase masks and all four resource-base branches are covered by unit tests;
 unknown marker kinds remain a no-draw branch, matching the original switch.
 
+The movement/attack range renderer now also consumes the native battlefield
+view state. `0x451AB5` initializes the same dimensions, camera origin, pending
+flags and sentinel fields as the original; the existing `0x451A4F/0x451A60`
+getters expose its client origin; `0x451CEA` builds the alternating 48x48
+overlay mask; `0x453B6D` gates each range cell using the native `+0x50` enable
+flag and unsigned `+0x44..+0x47` viewport rectangle. `0x453A40` clears the
+`0x640` cursor layer and marks the selected actor's native cell when the slot
+is not `0xFF`. Boundary tests cover all four new functions.
+
 Strategy selection uses the separate native range state from `0x4539DC` and
 `0x452898`. `0x45533D` clears the `0x12C0` influence layer, fills it through
 `0x436586`, then builds the `0x4AF4A8` cursor mask from the effect shape.

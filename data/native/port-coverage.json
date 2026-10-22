@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1480,
+  "portedCount": 1484,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -4793,6 +4793,11 @@
       "name": "FUN_00451aa4"
     },
     {
+      "address": "0x00451ab5",
+      "file": "src/native/functions/battlefieldRange.ts",
+      "name": "FUN_00451ab5"
+    },
+    {
       "address": "0x00451c03",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_00451c03"
@@ -4811,6 +4816,11 @@
       "address": "0x00451cd8",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_00451cd8"
+    },
+    {
+      "address": "0x00451cea",
+      "file": "src/native/functions/battlefieldRange.ts",
+      "name": "FUN_00451cea"
     },
     {
       "address": "0x00451dab",
@@ -4878,6 +4888,11 @@
       "name": "FUN_004539dc"
     },
     {
+      "address": "0x00453a40",
+      "file": "src/native/functions/battlefieldRange.ts",
+      "name": "FUN_00453a40"
+    },
+    {
       "address": "0x00453b13",
       "file": "src/native/functions/battleView.ts",
       "name": "FUN_00453b13"
@@ -4886,6 +4901,11 @@
       "address": "0x00453b48",
       "file": "src/native/functions/battleView.ts",
       "name": "FUN_00453b48"
+    },
+    {
+      "address": "0x00453b6d",
+      "file": "src/native/functions/battlefieldRange.ts",
+      "name": "FUN_00453b6d"
     },
     {
       "address": "0x00453e32",

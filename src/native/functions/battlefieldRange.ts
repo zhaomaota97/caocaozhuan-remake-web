@@ -369,6 +369,164 @@ export const nativeBattleMarkerResourceOffset=defineNativeFunction(
   }
 );
 
+export interface NativeBattlefieldRangeViewState {
+  bytes:Uint8Array;
+}
+
+function requireBattlefieldRangeView(
+  state:NativeBattlefieldRangeViewState,length=0x1b86
+):DataView{
+  if(state.bytes.length<length){
+    throw new RangeError('Native battlefield range view is truncated');
+  }
+  return new DataView(
+    state.bytes.buffer,state.bytes.byteOffset,state.bytes.byteLength
+  );
+}
+
+/**
+ * Original 0x451AB5 battlefield range-view initializer. The caller's existing
+ * client limits at +0x2C/+0x30 constrain the visible width and the +0x38
+ * capture offset constrains the height. All other fields are reset in the
+ * same order as the original function.
+ */
+export const nativeInitializeBattlefieldRangeView=defineNativeFunction(
+  {
+    address:'0x00451AB5',
+    name:'FUN_00451ab5',
+    evidence:'docs/native-main/pseudocode/00451ab5.c'
+  },
+  (
+    state:NativeBattlefieldRangeViewState,x:number,y:number,
+    width:number,height:number,mapWidth:number,mapHeight:number
+  ):void=>{
+    const view=requireBattlefieldRangeView(state);
+    view.setInt32(0x3c,x,true);
+    view.setInt32(0x40,y,true);
+    view.setInt32(0x14,width,true);
+    view.setInt32(0x18,height,true);
+    view.setInt32(0x04,0,true);
+    view.setInt32(0x08,0,true);
+    view.setInt32(0x48,0,true);
+    view.setInt32(0x4c,0,true);
+    view.setInt32(0x50,0,true);
+    view.setUint8(0x54,0xff);
+    view.setUint8(0x55,0xff);
+    view.setInt32(0x58,0xffff,true);
+    view.setInt32(0x5c,0xffff,true);
+    view.setUint8(0x60,0);
+    view.setUint8(0x61,0);
+    view.setInt32(0x00,1,true);
+    view.setInt32(0x64,0,true);
+    view.setInt32(0x68,0,true);
+    view.setUint8(0x6c,0xff);
+    view.setUint8(0x6d,0xff);
+    view.setUint8(0x6e,0xff);
+    view.setInt32(0x34,mapWidth*NATIVE_RANGE_TILE_SIZE,true);
+    view.setInt32(0x38,mapHeight*NATIVE_RANGE_TILE_SIZE,true);
+    view.setInt32(
+      0x24,Math.min(view.getInt32(0x2c,true),view.getInt32(0x34,true)),true
+    );
+    view.setInt32(
+      0x28,
+      Math.min(
+        view.getInt32(0x30,true),
+        view.getInt32(0x38,true)+0x38
+      ),
+      true
+    );
+    view.setUint8(0x1b85,0xff);
+  }
+);
+
+/**
+ * Original 0x451CEA overlay-mask constructor. A zero palette byte is replaced
+ * by 0x1F before the alternating 48x48 mask is written at +0x96F.
+ */
+export const nativeSetBattlefieldOverlayMask=defineNativeFunction(
+  {
+    address:'0x00451CEA',
+    name:'FUN_00451cea',
+    evidence:'docs/native-main/pseudocode/00451cea.c'
+  },
+  (state:NativeBattlefieldRangeViewState,paletteIndex:number):void=>{
+    requireBattlefieldRangeView(state,0x126f);
+    const requested=paletteIndex&0xff;
+    state.bytes[0x6d]=requested;
+    const ink=requested===0?0x1f:requested;
+    for(let y=0;y<NATIVE_RANGE_TILE_SIZE;y++){
+      for(let x=0;x<NATIVE_RANGE_TILE_SIZE;x++){
+        state.bytes[0x96f+y*NATIVE_RANGE_TILE_SIZE+x]=
+          ((x+y)&1)===0?ink:0;
+      }
+    }
+  }
+);
+
+/**
+ * Original 0x453B6D visible-cell predicate. The function first requires the
+ * viewport-enabled dword at +0x50, then applies unsigned byte comparisons to
+ * the native viewport rectangle at +0x44..+0x47.
+ */
+export const nativeBattlefieldCellVisible=defineNativeFunction(
+  {
+    address:'0x00453B6D',
+    name:'FUN_00453b6d',
+    evidence:'docs/native-main/pseudocode/00453b6d.c'
+  },
+  (state:NativeBattlefieldRangeViewState,x:number,y:number):boolean=>{
+    const view=requireBattlefieldRangeView(state,0x51);
+    if(view.getInt32(0x50,true)===0)return false;
+    const cellX=Math.trunc(x/NATIVE_RANGE_TILE_SIZE)&0xff;
+    const cellY=Math.trunc(y/NATIVE_RANGE_TILE_SIZE)&0xff;
+    const left=state.bytes[0x44]!;
+    const top=state.bytes[0x45]!;
+    return left<=cellX&&cellX<left+state.bytes[0x46]!
+      &&top<=cellY&&cellY<top+state.bytes[0x47]!;
+  }
+);
+
+export interface NativeBattlefieldRangeSelectionInput {
+  view:NativeBattlefieldRangeViewState;
+  cursor:Uint8Array;
+  actor?:{x:number;y:number};
+  mapWidth:number;
+  mapHeight:number;
+}
+
+/**
+ * Original 0x453A40 range-selection reset. It clears all 0x640 cursor cells,
+ * toggles view field +0x1B85, and marks an in-bounds selected actor cell.
+ */
+export const nativeResetBattlefieldRangeSelection=defineNativeFunction(
+  {
+    address:'0x00453A40',
+    name:'FUN_00453a40',
+    evidence:'docs/native-main/pseudocode/00453a40.c'
+  },
+  (input:NativeBattlefieldRangeSelectionInput,actorSlot:number):void=>{
+    const view=requireBattlefieldRangeView(input.view);
+    if(input.cursor.length<NATIVE_BATTLEFIELD_RANGE_CELLS){
+      throw new RangeError('Native battlefield range buffer is truncated');
+    }
+    if(input.mapWidth<=0||input.mapHeight<=0
+      ||input.mapWidth*input.mapHeight>NATIVE_BATTLEFIELD_RANGE_CELLS){
+      throw new RangeError('Native battlefield dimensions exceed range buffer');
+    }
+    input.cursor.fill(0,0,NATIVE_BATTLEFIELD_RANGE_CELLS);
+    if((actorSlot&0xff)===0xff){
+      view.setUint8(0x1b85,0xff);
+      return;
+    }
+    view.setUint8(0x1b85,0);
+    if(!input.actor)throw new RangeError('Native selected actor is missing');
+    const x=input.actor.x&0xff,y=input.actor.y&0xff;
+    if(x<input.mapWidth&&y<input.mapHeight){
+      input.cursor[y*input.mapWidth+x]=1;
+    }
+  }
+);
+
 export type NativeBattleCellOverlayLayer=
   |{kind:'movement-hatch';paletteIndex:number}
   |{kind:'attack-mark';resourceOffset:0x0cc0}
