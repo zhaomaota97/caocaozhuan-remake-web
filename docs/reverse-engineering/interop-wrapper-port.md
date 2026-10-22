@@ -17,6 +17,10 @@ function is already ported:
 | `0x4430E0` | resolve character record and run name formatter `0x407757` |
 | `0x40BC1A` | read actor resource indexes below `0x73` |
 | `0x41E6E2` | read through the fixed `0x4AC538` container convention |
+| `0x43F917` | character class/equipment attack target-shape selection |
+| `0x449ECA` | progress current `+2 + 1` and maximum `+3` write |
+| `0x451A07` | identity initialize fields `+0x44/+0x46/+0x54/+0x1B86` |
+| `0x43F935` | conditionally clear character status byte `+0x2A` |
 
 `tests/unit/wrapper-functions.test.ts` checks threshold rejection, message
 offsets, interpreter pointer arithmetic, little-endian ordering and the

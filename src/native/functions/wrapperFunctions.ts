@@ -13,6 +13,10 @@ import {
 import {nativeUnitByte2b} from './accessors';
 import {nativeFormatUnitName} from './recordLeaves';
 import {
+  nativeCharacterByte2a,nativeConfigSetByte2a
+} from './recordFields';
+import {nativeAttackTargetShape} from './combat';
+import {
   nativeReadE5Resource,type NativeE5Container,type NativeE5ReadState
 } from './e5Container';
 
@@ -207,5 +211,88 @@ export const nativeReadCharacterContainerResource=defineNativeFunction(
     state?:NativeE5ReadState
   ):number=>{
     return nativeReadActorResource(container,index,destination,state);
+  }
+);
+
+export interface NativeTargetShapeRecordHost {
+  hasPlusEquipment(record:{bytes:Uint8Array}):boolean;
+  plusValue(record:{bytes:Uint8Array}):number;
+}
+
+/** Original 0x43F917 character-record attack target-shape selection. */
+export const nativeCharacterAttackTargetShape=defineNativeFunction(
+  {
+    address:'0x0043F917',name:'FUN_0043f917',
+    evidence:'docs/native-main/pseudocode/0043f917.c'
+  },
+  (
+    object:{bytes:Uint8Array},host:NativeCharacterRecordHost&NativeTargetShapeRecordHost
+  ):number=>{
+    if(object.bytes.length<4)throw new RangeError('Native object id is truncated');
+    const unitId=new DataView(
+      object.bytes.buffer,object.bytes.byteOffset,object.bytes.byteLength
+    ).getInt32(0,true);
+    const character=host.characterRecord(unitId);
+    const status=nativeUnitByte2b(character);
+    const hasPlus=host.hasPlusEquipment(character);
+    return nativeAttackTargetShape(
+      status,hasPlus,hasPlus?host.plusValue(character):0
+    );
+  }
+);
+
+export interface NativeProgressBarHost {
+  setProgress(current:number,maximum:number):void;
+}
+
+/** Original 0x449ECA progress value and maximum write. */
+export const nativeWriteProgressBar=defineNativeFunction(
+  {
+    address:'0x00449ECA',name:'FUN_00449eca',
+    evidence:'docs/native-main/pseudocode/00449eca.c'
+  },
+  (
+    record:{bytes:Uint8Array},host:NativeProgressBarHost
+  ):void=>{
+    if(record.bytes.length<4)throw new RangeError('Native progress record is truncated');
+    host.setProgress((record.bytes[2]+1)&0xff,record.bytes[3]);
+  }
+);
+
+/** Original 0x451A07 four-field object identity initialization. */
+export const nativeInitializeFourObjectFields=defineNativeFunction(
+  {
+    address:'0x00451A07',name:'FUN_00451a07',
+    evidence:'docs/native-main/pseudocode/00451a07.c'
+  },
+  (
+    object:number,identity:(address:number)=>number
+  ):number=>{
+    for(const offset of [0x44,0x46,0x54,0x1b86]){
+      identity((object+offset)>>>0);
+    }
+    return object;
+  }
+);
+
+export interface NativeCharacterStateHost extends NativeCharacterRecordHost {}
+
+/** Original 0x43F935 conditional character status-byte clear. */
+export const nativeClearCharacterStatusByte=defineNativeFunction(
+  {
+    address:'0x0043F935',name:'FUN_0043f935',
+    evidence:'docs/native-main/pseudocode/0043f935.c'
+  },
+  (
+    object:{bytes:Uint8Array},host:NativeCharacterStateHost
+  ):number=>{
+    if(object.bytes.length<4)throw new RangeError('Native object id is truncated');
+    const unitId=new DataView(
+      object.bytes.buffer,object.bytes.byteOffset,object.bytes.byteLength
+    ).getInt32(0,true);
+    const character=host.characterRecord(unitId);
+    const value=nativeCharacterByte2a(character);
+    if(value!==0&&value!==0xff)nativeConfigSetByte2a(character,0xff);
+    return value!==0&&value!==0xff?0xff:value;
   }
 );

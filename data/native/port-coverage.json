@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1460,
+  "portedCount": 1464,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -4213,6 +4213,16 @@
       "name": "FUN_0043f8be"
     },
     {
+      "address": "0x0043f917",
+      "file": "src/native/functions/wrapperFunctions.ts",
+      "name": "FUN_0043f917"
+    },
+    {
+      "address": "0x0043f935",
+      "file": "src/native/functions/wrapperFunctions.ts",
+      "name": "FUN_0043f935"
+    },
+    {
       "address": "0x0043f98e",
       "file": "src/native/functions/strategyStatus.ts",
       "name": "FUN_0043f98e"
@@ -4473,6 +4483,11 @@
       "name": "FUN_00449d96"
     },
     {
+      "address": "0x00449eca",
+      "file": "src/native/functions/wrapperFunctions.ts",
+      "name": "FUN_00449eca"
+    },
+    {
       "address": "0x00449f91",
       "file": "src/native/functions/weather.ts",
       "name": "FUN_00449f91"
@@ -4661,6 +4676,11 @@
       "address": "0x004519e6",
       "file": "src/native/functions/surfaceBlit.ts",
       "name": "FUN_004519e6"
+    },
+    {
+      "address": "0x00451a07",
+      "file": "src/native/functions/wrapperFunctions.ts",
+      "name": "FUN_00451a07"
     },
     {
       "address": "0x00451a44",

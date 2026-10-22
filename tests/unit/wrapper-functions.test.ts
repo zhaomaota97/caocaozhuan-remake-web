@@ -5,7 +5,9 @@ import {
   nativeReadResourceWord426bb6,nativeSetRuntimeModeByte,
   nativeUpdateInterpreterRow,nativeInitializeObjectIdentity,
   nativeQueryObjectClass,nativeFormatObjectUnitName,
-  nativeReadActorResource,nativeReadCharacterContainerResource
+  nativeReadActorResource,nativeReadCharacterContainerResource,
+  nativeCharacterAttackTargetShape,nativeWriteProgressBar,
+  nativeInitializeFourObjectFields,nativeClearCharacterStatusByte
 } from '../../src/native/functions/wrapperFunctions';
 
 it('sets the fixed runtime-mode byte and reads resource words',()=>{
@@ -91,4 +93,36 @@ it('rejects actor resource indexes at 0x73 and forwards lower indexes',()=>{
   expect(destination[0]).toBe(0);
   expect(nativeReadCharacterContainerResource(container,0,destination)).toBe(1);
   expect(destination[0]).toBe(0x41);
+});
+
+it('preserves attack-shape and character status wrappers',()=>{
+  const object={bytes:Uint8Array.of(3,0,0,0)};
+  const character={bytes:new Uint8Array(0x48)};
+  character.bytes[0x2b]=0x10;
+  const host={
+    characterRecord:()=>character,
+    hasPlusEquipment:()=>true,
+    plusValue:()=>5
+  };
+  expect(nativeCharacterAttackTargetShape(object,host)).toBe(1);
+  character.bytes[0x2b]=0x20;
+  expect(nativeCharacterAttackTargetShape(object,host)).toBe(5);
+  character.bytes[0x2a]=7;
+  expect(nativeClearCharacterStatusByte(object,host)).toBe(0xff);
+  expect(character.bytes[0x2a]).toBe(0xff);
+  expect(nativeClearCharacterStatusByte(object,host)).toBe(0xff);
+});
+
+it('writes progress and initializes four object identity fields',()=>{
+  const progress:string[]=[];
+  nativeWriteProgressBar(
+    {bytes:Uint8Array.of(0,0,4,10)},
+    {setProgress:(current,maximum)=>progress.push(`${current}:${maximum}`)}
+  );
+  expect(progress).toEqual(['5:10']);
+  const identities:number[]=[];
+  expect(nativeInitializeFourObjectFields(0x1000,address=>{
+    identities.push(address);return address;
+  })).toBe(0x1000);
+  expect(identities).toEqual([0x1044,0x1046,0x1054,0x2b86]);
 });
