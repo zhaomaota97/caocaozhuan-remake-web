@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
-import {decrementNativeConsumable,grantNativeConsumable,nativeClearCommonFlagBits,nativeConsumableByteIndex,nativeConsumableCanGainOne,nativeConsumableCount,nativeConsumableStockCount,nativeCountItemSlots,nativeCountOccupiedItemSlots,nativeDecrementConsumableInventory,nativeExperienceItemController,nativeFindItemPoolTriple,nativeFindPackedItemPoolTriple,nativeHasAnyConsumableStock,nativeInitializeCommonRecord,nativeInitializeManualItemAction,nativeItemStateAvailable,nativeManualHpController,nativeManualItemDispatch,nativeManualMpController,nativeItemResale,nativeItemRestoreAmount,nativeItemRestoreWriteback,nativeManualItemEligible,nativeManualRestoreStateResult,nativePromotionItemController,nativeReadCommonRecord,nativeSelectItemPoolSlot,nativeSelectPackedItemSlot,nativeSetCommonFlagBits,nativeSetConsumableStock,nativeStatFruitController,nativeStatFruitWriteback,nativeStatusItemWriteback,nativeStatusRemovalController,nativeWriteCommonRecord} from '../../src/native/functions/items';
+import {decrementNativeConsumable,grantNativeConsumable,nativeClearCommonFlagBits,nativeConsumableByteIndex,nativeConsumableCanGainOne,nativeConsumableCount,nativeConsumableStockCount,nativeCountItemSlots,nativeCountOccupiedItemSlots,nativeDecrementConsumableInventory,nativeEquippedItemActionCode,nativeExperienceItemController,nativeFindItemPoolTriple,nativeFindPackedItemPoolTriple,nativeHasAnyConsumableStock,nativeInitializeCommonRecord,nativeInitializeManualItemAction,nativeItemStateAvailable,nativeManualHpController,nativeManualItemDispatch,nativeManualMpController,nativeItemResale,nativeItemRestoreAmount,nativeItemRestoreWriteback,nativeManualItemEligible,nativeManualRestoreStateResult,nativePromotionItemController,nativeReadCommonRecord,nativeSelectItemPoolSlot,nativeSelectPackedItemSlot,nativeSetCommonFlagBits,nativeSetConsumableStock,nativeStatFruitController,nativeStatFruitWriteback,nativeStatusItemWriteback,nativeStatusRemovalController,nativeWriteCommonRecord} from '../../src/native/functions/items';
 import {
   nativeActorRangeTargetSlots,
   nativeEffectAvailable,nativeEffectClassGroup,nativeEffectEligible,
@@ -71,6 +71,43 @@ describe('native consumables',()=>{
     record.bytes.fill(5,0x13,0x13+200*3);
     expect(nativeCountOccupiedItemSlots(record)).toBe(-56);
     expect(nativeCountItemSlots(record,5)).toBe(-56);
+  });
+
+  it('maps 0x40D51B equipped items and clears the slot first',()=>{
+    const record={bytes:new Uint8Array(0x26b)};
+    record.bytes.fill(0xff,0x13);
+    record.bytes.set([12,3,1],0x13);
+    const item={bytes:new Uint8Array(0x19)};
+    item.bytes[0x11]=0;
+    expect(nativeEquippedItemActionCode(record,0,{
+      itemRecord:()=>item
+    })).toBe(0x67);
+    expect([...record.bytes.slice(0x13,0x16)]).toEqual([0xff,0xff,0xff]);
+    const expected=new Map([
+      [0,0x67],[2,0x62],[8,0x62],[4,0x66],[6,0x66],
+      [10,0x63],[12,0x63],[14,0x64],[16,0x65]
+    ]);
+    for(const [value,code] of expected){
+      record.bytes.set([12,3,1],0x13);
+      item.bytes[0x11]=value;
+      expect(nativeEquippedItemActionCode(record,0,{
+        itemRecord:()=>item
+      })).toBe(code);
+    }
+    record.bytes.set([12,3,1],0x13);
+    item.bytes[0x11]=4;
+    expect(nativeEquippedItemActionCode(record,0,{
+      itemRecord:()=>item
+    })).toBe(0x66);
+    record.bytes.set([12,2,1],0x13);
+    expect(nativeEquippedItemActionCode(record,0,{
+      itemRecord:()=>item
+    })).toBe(0xff);
+    record.bytes.set([12,3,1],0x13);
+    item.bytes[0x11]=3;
+    expect(nativeEquippedItemActionCode(record,0,{
+      itemRecord:()=>item
+    })).toBe(0xff);
   });
 
   it('preserves item-state, stock-any, gain and common-flag predicates',()=>{

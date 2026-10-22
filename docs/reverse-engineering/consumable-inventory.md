@@ -70,3 +70,14 @@ Item-pool lookup/count helpers are also ported:
 
 The two counters return native signed `char` values, so a fully occupied
 200-entry table is represented as `-56`, not `200`.
+
+`0x40D51B` now selects the action code for an equipped item slot. It snapshots
+slot bytes `item/mode/inventory-type`, clears the slot with `0x40D4F3`, then
+returns an action code only when the item class is below two, it is not a dual
+class flag, and the slot mode is `3`. Character byte `+0x11` maps to codes:
+
+| Character byte | Action code |
+| ---: | ---: |
+| `0`, `2/8`, `4/6`, `10/12`, `14`, `16` | `0x67`, `0x62`, `0x66`, `0x63`, `0x64`, `0x65` |
+
+All other values return `0xFF`; the slot is still cleared before that result.

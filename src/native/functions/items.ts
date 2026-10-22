@@ -1,5 +1,10 @@
 import {defineNativeFunction} from '../registry';
-import {nativeUnitSetFirstWord} from './recordFields';
+import {
+  nativeCharacterByte11,nativeUnitSetFirstWord
+} from './recordFields';
+import {
+  nativeItemDualFlag,nativeItemTypeLessTwo
+} from './miscNativeFunctions';
 
 export interface NativeManualItemAction {bytes:Uint8Array;}
 
@@ -574,6 +579,49 @@ export const nativeCountItemSlots=defineNativeFunction(
       if(record.bytes[0x13+index*3]===(itemId&255))count++;
     }
     return (count<<24)>>24;
+  }
+);
+
+export interface NativeConsumableActionCodeHost {
+  itemRecord(itemId:number):{bytes:Uint8Array};
+}
+
+/**
+ * Original 0x40D51B equipped-item action selection. The selected three-byte
+ * slot is cleared before unit-use eligibility and character +0x11 mapping.
+ */
+export const nativeEquippedItemActionCode=defineNativeFunction(
+  {
+    address:'0x0040D51B',
+    name:'FUN_0040d51b',
+    evidence:'docs/native-main/pseudocode/0040d51b.c'
+  },
+  (
+    record:NativeCommonRecord,slot:number,
+    host:NativeConsumableActionCodeHost
+  ):number=>{
+    requireCommonBytes(record,0x13,200*3);
+    const index=slot&255;
+    const offset=0x13+index*3;
+    const itemId=record.bytes[offset]!;
+    const mode=record.bytes[offset+1]!;
+    const item=host.itemRecord(itemId);
+    nativeResetEquipmentTriplet(record,index);
+    if(!nativeItemTypeLessTwo(item)
+      ||nativeItemDualFlag(item)
+      ||mode!==3)return 0xff;
+    switch(nativeCharacterByte11(item)){
+      case 0:return 0x67;
+      case 2:
+      case 8:return 0x62;
+      case 4:
+      case 6:return 0x66;
+      case 10:
+      case 12:return 0x63;
+      case 14:return 0x64;
+      case 16:return 0x65;
+      default:return 0xff;
+    }
   }
 );
 
