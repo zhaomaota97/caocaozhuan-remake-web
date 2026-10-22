@@ -669,3 +669,31 @@ export const nativeGoButaiSlctWindowProc=defineNativeFunction(
     return host.dispatch(window,message,wParam,lParam);
   }
 );
+
+export interface NativeDestroyableWindowState {
+  window:unknown;
+  field0c:unknown;
+  field10:unknown;
+}
+
+export interface NativeDestroyableWindowHost {
+  destroyWindow(window:unknown):void;
+}
+
+/**
+ * Original 0x46364F window teardown. DestroyWindow runs before both embedded
+ * handle/state dwords are cleared to zero.
+ */
+export const nativeDestroyEmbeddedWindow=defineNativeFunction(
+  {
+    address:'0x0046364F',name:'FUN_0046364f',
+    evidence:'docs/native-main/pseudocode/0046364f.c'
+  },
+  (
+    state:NativeDestroyableWindowState,host:NativeDestroyableWindowHost
+  ):void=>{
+    host.destroyWindow(state.window);
+    state.field0c=0;
+    state.field10=0;
+  }
+);

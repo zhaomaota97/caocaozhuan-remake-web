@@ -2,6 +2,7 @@ import {describe,expect,it} from 'vitest';
 import {
   nativeButaiSlctWindowProc,nativeGoButaiSlctWindowProc,
   nativeDispatchBattleCommand,
+  nativeDestroyEmbeddedWindow,
   nativeEndTurnCommand,
   nativeHexMapNameWindowProc,nativeMainBattleWindowProc,
   nativeNextUnexecutedUnitCommand,nativeOpenSmallMapCommand,
@@ -338,5 +339,19 @@ describe('native battle window procedures',()=>{
       'cancel','dispatch:514:0:0',
       'hoverLost','dispatch:517:0:0'
     ]);
+  });
+
+  it('destroys 0x46364F window before clearing embedded fields',()=>{
+    const calls:string[]=[];
+    const state={window:'window',field0c:'a',field10:'b'};
+    nativeDestroyEmbeddedWindow(state,{
+      destroyWindow:(window)=>{
+        calls.push(`destroy:${String(window)}`);
+        expect(state.field0c).toBe('a');
+        expect(state.field10).toBe('b');
+      }
+    });
+    expect(calls).toEqual(['destroy:window']);
+    expect(state).toEqual({window:'window',field0c:0,field10:0});
   });
 });

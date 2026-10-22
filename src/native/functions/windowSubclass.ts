@@ -67,6 +67,20 @@ export const nativeBindWindowController=defineNativeFunction(
   }
 );
 
+/** Original 0x463636 controller attachment wrapper. */
+export const nativeAttachWindowController=defineNativeFunction(
+  {
+    address:'0x00463636',name:'FUN_00463636',
+    evidence:'docs/native-main/pseudocode/00463636.c'
+  },
+  (
+    global:NativeWindowSubclassGlobal,state:NativeWindowSubclassState,
+    window:number,host:NativeWindowSubclassHost
+  ):void=>{
+    nativeBindWindowController(global,state,window,host);
+  }
+);
+
 export interface NativeWindowSubclassProcHost {
   dispatch(
     controller:unknown,message:number,wParam:unknown,lParam:unknown
@@ -121,4 +135,28 @@ export const nativeDetachWindowController=defineNativeFunction(
     host.setWindowProc(state.window,state.oldWindowProc);
     state.oldWindowProc=0;
   }
+);
+
+export interface NativeOriginalWindowProcHost {
+  callWindowProc(
+    procedure:number,window:number,message:number,
+    wParam:unknown,lParam:unknown
+  ):number;
+}
+
+/**
+ * Original 0x4629DF stored-window-proc call. The controller fields, not the
+ * caller's window argument, supply both the procedure and destination HWND.
+ */
+export const nativeCallOriginalWindowProc=defineNativeFunction(
+  {
+    address:'0x004629DF',name:'FUN_004629df',status:'partial',
+    evidence:'docs/native-main/pseudocode/004629df.c'
+  },
+  (
+    state:NativeWindowSubclassState,message:number,wParam:unknown,
+    lParam:unknown,host:NativeOriginalWindowProcHost
+  ):number=>host.callWindowProc(
+    state.oldWindowProc,state.window,message,wParam,lParam
+  )
 );

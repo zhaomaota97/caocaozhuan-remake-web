@@ -14,6 +14,10 @@ The battle actor utilities around `0x45B6D0` are implemented in
 | `0x45B5FE` | selected actor `unitId, x, y` triplet and overlay refresh |
 | `0x411B50` | event parameter sentinel checks, event range filter and `0x45B371` actor predicate |
 | `0x45B2A8` | attack-shape override, range-cell side effect and action-table scan |
+| `0x456079` | inclusive slots `0x00..0x72` unit-id lookup with nonzero status gate |
+| `0x45602B` | live status-2 and nonzero-HP unit-id resolution with `0xFFFF` failure |
+| `0x45A6BF` | unit-id move, global bounds gate, `+0x0D` bit-7 clear, then `0x44268C` |
+| `0x45A751` | unit-id mirror copy from source byte `+0x04`, after clearing destination bit 7 |
 
 `0x45B700` chooses mode `7` only when the destination actor is friendly and
 character byte `+0x2A` is zero; all other cases use mode `3`. The actor source
@@ -32,6 +36,12 @@ previous command-decoding behavior used by static handler tests.
 forces shape one for movement types 2/4/5, applies the `0x436586` range-cell
 side effect and only then scans `DAT_004AC748` to its signed `-1` terminator.
 This preserves the range mutation even when the requested action is absent.
+
+`0x456079` compares the full first dword, not a truncated display-unit field,
+and continues through slot `0x72` inclusive. `0x45602B` reuses that lookup and
+then requires status byte `+0x0C == 2` and a nonzero `+0x10` value. The move
+and mirror wrappers retain their distinct failure paths: out-of-map or missing
+records return `0xFFFFFFFF` before any actor byte changes.
 
 ## 45B5FE varargs evidence
 

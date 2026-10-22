@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1501,
+  "portedCount": 1509,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -5208,6 +5208,16 @@
       "name": "FUN_00455fdf"
     },
     {
+      "address": "0x0045602b",
+      "file": "src/native/functions/battleActorUtility.ts",
+      "name": "FUN_0045602b"
+    },
+    {
+      "address": "0x00456079",
+      "file": "src/native/functions/battleActorUtility.ts",
+      "name": "FUN_00456079"
+    },
+    {
       "address": "0x004560f0",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_004560f0"
@@ -5226,6 +5236,16 @@
       "address": "0x0045a0ce",
       "file": "src/native/script/cameraCommands.ts",
       "name": "FUN_0045a0ce"
+    },
+    {
+      "address": "0x0045a6bf",
+      "file": "src/native/functions/battleActorUtility.ts",
+      "name": "FUN_0045a6bf"
+    },
+    {
+      "address": "0x0045a751",
+      "file": "src/native/functions/battleActorUtility.ts",
+      "name": "FUN_0045a751"
     },
     {
       "address": "0x0045a80f",
@@ -6013,6 +6033,11 @@
       "name": "FUN_00462934"
     },
     {
+      "address": "0x004629df",
+      "file": "src/native/functions/windowSubclass.ts",
+      "name": "FUN_004629df"
+    },
+    {
       "address": "0x0046337d",
       "file": "src/native/functions/imageControl.ts",
       "name": "FUN_0046337d"
@@ -6026,6 +6051,16 @@
       "address": "0x0046341d",
       "file": "src/native/functions/imageControl.ts",
       "name": "MoveToXY"
+    },
+    {
+      "address": "0x00463636",
+      "file": "src/native/functions/windowSubclass.ts",
+      "name": "FUN_00463636"
+    },
+    {
+      "address": "0x0046364f",
+      "file": "src/native/functions/battleWindowProcedures.ts",
+      "name": "FUN_0046364f"
     },
     {
       "address": "0x0046367b",
@@ -6076,6 +6111,11 @@
       "address": "0x00463f9c",
       "file": "src/native/functions/toolbarControl.ts",
       "name": "FUN_00463f9c"
+    },
+    {
+      "address": "0x0046403f",
+      "file": "src/native/functions/windowMessages.ts",
+      "name": "FUN_0046403f"
     },
     {
       "address": "0x004640cd",

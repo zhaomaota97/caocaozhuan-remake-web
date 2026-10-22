@@ -8,11 +8,21 @@ The shared controller registry used by self-drawn controls is now ported:
 | `0x46280A` | lazily create/initialize the registry, install WndProc `0x462934`, and bind the controller |
 | `0x462934` | find the controller, dispatch the message, then remove on `WM_DESTROY` |
 | `0x4628BE` | remove the registry entry and restore the saved WndProc |
+| `0x463636` | controller attachment wrapper over `0x46280A` |
+| `0x4629DF` | call the saved WndProc with the controller's stored HWND |
+| `0x46364F` | destroy the embedded window, then clear controller dwords `+0x0C/+0x10` |
+| `0x46403F` | send `LVM_UPDATE (0x102A)` to the embedded control |
 
 The global allocation and `SetWindowLongA` are host boundaries. The native
 order is preserved: WndProc replacement occurs before registry insertion;
 message dispatch occurs before destruction cleanup; detach restores the old
 procedure only when a nonzero saved procedure exists.
 
+The window teardown helper destroys its stored window before clearing both
+embedded fields. The list refresh helper addresses the control at `+0x10` and
+passes zero `wParam`/`lParam` with `LVM_UPDATE`. Hosts provide only Win32
+window destruction and message delivery.
+
 Tests cover linked-list order, lazy registry creation, WndProc address
-`0x462934`, destroy notification order and idempotent detach.
+`0x462934`, stored-procedure forwarding, destroy notification/order,
+idempotent detach and the embedded list refresh message.

@@ -36,6 +36,32 @@ export const nativeEnqueueWindowCommand=defineNativeFunction(
   }
 );
 
+export interface NativeChildListRefreshState {
+  control:unknown;
+}
+
+export interface NativeChildListRefreshHost {
+  sendMessage(
+    control:unknown,message:number,wParam:number,lParam:number
+  ):unknown;
+}
+
+/**
+ * Original 0x46403F list refresh. The embedded control at +0x10 receives
+ * LVM_UPDATE with all message arguments zero.
+ */
+export const nativeRefreshChildList=defineNativeFunction(
+  {
+    address:'0x0046403F',name:'FUN_0046403f',
+    evidence:'docs/native-main/pseudocode/0046403f.c'
+  },
+  (
+    state:NativeChildListRefreshState,host:NativeChildListRefreshHost
+  ):void=>{
+    host.sendMessage(state.control,0x102a,0,0);
+  }
+);
+
 const NATIVE_VIRTUAL_KEYS=new Map<number,number>([
   [0x21,0x4900],[0x22,0x5100],[0x23,0x4f00],[0x24,0x4700],
   [0x25,0x4b00],[0x26,0x4800],[0x27,0x4d00],[0x28,0x5000],

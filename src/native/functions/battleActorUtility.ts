@@ -3,7 +3,8 @@ import {
   nativeActorFriendlyByte04,nativeReadFirstDwordActor
 } from './miscNativeFunctions';
 import {
-  nativeCharacterByte2a,nativeCopyRecordWord,nativeWindowDword10
+  nativeActorSetMirror08,nativeCharacterByte2a,nativeClearActorFlag0d,
+  nativeConfigByte04,nativeCopyRecordWord,nativeWindowDword10
 } from './recordFields';
 import {nativeRecordByte0c} from './accessors';
 import {nativeActorMovementType,nativeRangeCells} from './ai';
@@ -164,6 +165,111 @@ export const nativeBattleCellMatchesActor=defineNativeFunction(
     if(selectionId===0x401)return nativeActorFriendlyByte04(actor)?1:0;
     if(selectionId===0x402)return nativeActorFriendlyByte04(actor)?0:1;
     return nativeReadFirstDwordActor(actor)===selectionId?1:0;
+  }
+);
+
+/**
+ * Original 0x456079 unit-id lookup. The native loop examines actor slots
+ * 0x00..0x72 and returns the first record with the requested id whose +0x0C
+ * status byte is nonzero. Failure is the native 0xFFFFFFFF sentinel.
+ */
+export const nativeFindLivingActorByUnitId=defineNativeFunction(
+  {
+    address:'0x00456079',
+    name:'FUN_00456079',
+    evidence:'docs/native-main/pseudocode/00456079.c'
+  },
+  (
+    unitId:number,battleRecords:readonly NativeBattleActorRecord[]
+  ):NativeBattleActorRecord|undefined=>{
+    const requested=unitId>>>0;
+    for(let slot=0;slot<=0x72;slot++){
+      const actor=battleRecords[slot];
+      if(
+        actor
+        &&nativeReadFirstDwordActor(actor)===requested
+        &&nativeRecordByte0c(actor)!==0
+      )return actor;
+    }
+    return undefined;
+  }
+);
+
+/**
+ * Original 0x45602B current-unit-id resolver. The selected actor must still
+ * have status byte +0x0C equal to 2 and nonzero HP at +0x10; otherwise the
+ * native return value is 0xFFFF.
+ */
+export const nativeResolveLiveUnitId=defineNativeFunction(
+  {
+    address:'0x0045602B',
+    name:'FUN_0045602b',
+    evidence:'docs/native-main/pseudocode/0045602b.c'
+  },
+  (
+    unitId:number,battleRecords:readonly NativeBattleActorRecord[]
+  ):number=>{
+    const actor=nativeFindLivingActorByUnitId(unitId,battleRecords);
+    if(
+      !actor
+      ||nativeRecordByte0c(actor)!==2
+      ||nativeWindowDword10(actor)===0
+    )return 0xffff;
+    return unitId>>>0;
+  }
+);
+
+/**
+ * Original 0x45A6BF move-by-unit-id wrapper. The global battlefield bounds
+ * are checked before the destination cache flag is cleared and 0x44268C runs.
+ */
+export const nativeMoveActorById=defineNativeFunction(
+  {
+    address:'0x0045A6BF',
+    name:'FUN_0045a6bf',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0045a6bf.c'
+  },
+  (
+    unitId:number,x:number,y:number,
+    battleRecords:readonly NativeBattleActorRecord[],
+    host:NativeBattleCoordinateHost
+  ):number=>{
+    const actor=nativeFindLivingActorByUnitId(unitId,battleRecords);
+    const targetX=x&255,targetY=y&255;
+    if(
+      !actor
+      ||targetX>=host.battlefieldWidth()
+      ||targetY>=host.battlefieldHeight()
+    )return 0xffffffff;
+    nativeClearActorFlag0d(actor,0x80);
+    nativeUpdateActorMoveCoordinates(actor,targetX,targetY,host);
+    return 1;
+  }
+);
+
+/**
+ * Original 0x45A751 mirror-by-unit-id wrapper. The destination flag byte is
+ * cleared before source actor byte +0x04 is copied through 0x443140.
+ */
+export const nativeMirrorActorById=defineNativeFunction(
+  {
+    address:'0x0045A751',
+    name:'FUN_0045a751',
+    evidence:'docs/native-main/pseudocode/0045a751.c'
+  },
+  (
+    unitId:number,sourceUnitId:number,
+    battleRecords:readonly NativeBattleActorRecord[]
+  ):number=>{
+    const actor=nativeFindLivingActorByUnitId(unitId,battleRecords);
+    const source=nativeFindLivingActorByUnitId(
+      sourceUnitId,battleRecords
+    );
+    if(!actor||!source)return 0xffffffff;
+    nativeClearActorFlag0d(actor,0x80);
+    nativeActorSetMirror08(actor,nativeConfigByte04(source));
+    return 1;
   }
 );
 

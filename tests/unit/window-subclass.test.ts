@@ -1,5 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import {
+  nativeAttachWindowController,nativeCallOriginalWindowProc,
   nativeBindWindowController,nativeDetachWindowController,
   nativeFindWindowController,nativeWindowSubclassProc,
   type NativeWindowControllerRegistry,NativeWindowSubclassState
@@ -82,5 +83,36 @@ describe('native window subclass registry',()=>{
     expect(state.oldWindowProc).toBe(0);
     nativeDetachWindowController(registry,state,host);
     expect(calls).toEqual(['remove:5','restore:5:39030']);
+  });
+
+  it('routes 0x463636 through the native controller binding',()=>{
+    const calls:string[]=[];
+    const global:{registry?:NativeWindowControllerRegistry}={};
+    const state:NativeWindowSubclassState={
+      window:0,oldWindowProc:0,controller:'controller'
+    };
+    nativeAttachWindowController(global,state,12,{
+      allocateRegistry:()=>({}),
+      initializeRegistry:()=>calls.push('init'),
+      setWindowProc:(_window,procedure)=>{
+        calls.push(`proc:${procedure}`);return 0x1234;
+      },
+      bind:(_registry,window,controller)=>
+        calls.push(`bind:${window}:${String(controller)}`)
+    });
+    expect(calls).toEqual(['init','proc:4598068','bind:12:controller']);
+    expect(global.registry).toBeDefined();
+  });
+
+  it('calls 0x4629DF with stored procedure and window fields',()=>{
+    const calls:unknown[][]=[];
+    expect(nativeCallOriginalWindowProc({
+      window:77,oldWindowProc:0x1234,controller:undefined
+    },0x200,'wparam','lparam',{
+      callWindowProc:(...args)=>{
+        calls.push(args);return 91;
+      }
+    })).toBe(91);
+    expect(calls).toEqual([[0x1234,77,0x200,'wparam','lparam']]);
   });
 });

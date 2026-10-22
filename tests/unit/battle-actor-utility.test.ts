@@ -3,6 +3,8 @@ import {
   nativeActionModeAvailable,
   nativeBattleCellMatchesActor,
   nativeCopyBattleActor,nativeCopyObjectSlot,
+  nativeFindLivingActorByUnitId,nativeMirrorActorById,
+  nativeMoveActorById,nativeResolveLiveUnitId,
   nativeMoveActorToPair,nativeSetBattleSelectionTriplet,
   nativeShowSelectedActorTriplet,nativeUpdateActorMoveCoordinates
 } from '../../src/native/functions/battleActorUtility';
@@ -101,6 +103,70 @@ it('queries 0x45B371 any/friendly/enemy/identity cell actors',()=>{
   expect(nativeBattleCellMatchesActor(0x400,3,4,{
     ...host,runtimeModeThree:()=>false
   })).toBe(0);
+});
+
+it('looks up 0x456079 slots through inclusive slot 0x72',()=>{
+  const records=Array.from({length:0x73},()=>makeActor());
+  const actor=records[0x72]!;
+  new DataView(actor.bytes.buffer).setUint32(0,0x2345,true);
+  actor.bytes[0xc]=1;
+  expect(nativeFindLivingActorByUnitId(0x2345,records)).toBe(actor);
+  expect(nativeFindLivingActorByUnitId(0x1234,records)).toBeUndefined();
+  actor.bytes[0xc]=0;
+  expect(nativeFindLivingActorByUnitId(0x2345,records)).toBeUndefined();
+});
+
+it('preserves 0x45602B live status, HP and 0xFFFF result',()=>{
+  const records=[makeActor()];
+  const actor=records[0]!;
+  new DataView(actor.bytes.buffer).setUint32(0,0x2345,true);
+  actor.bytes[0xc]=2;
+  new DataView(actor.bytes.buffer).setUint32(0x10,18,true);
+  expect(nativeResolveLiveUnitId(0x2345,records)).toBe(0x2345);
+  expect(nativeResolveLiveUnitId(0x12345,records)).toBe(0xffff);
+  new DataView(actor.bytes.buffer).setUint32(0x10,0,true);
+  expect(nativeResolveLiveUnitId(0x2345,records)).toBe(0xffff);
+  new DataView(actor.bytes.buffer).setUint32(0x10,18,true);
+  actor.bytes[0xc]=1;
+  expect(nativeResolveLiveUnitId(0x2345,records)).toBe(0xffff);
+});
+
+it('moves 0x45A6BF records after native bounds and flag order',()=>{
+  const records=[makeActor()];
+  const actor=records[0]!;
+  new DataView(actor.bytes.buffer).setUint32(0,7,true);
+  actor.bytes[0xc]=1;actor.bytes[0xd]=0xff;
+  const calls:number[][]=[];
+  const host={
+    validateMove:(_actor:any,x:number,y:number)=>{
+      calls.push([x,y]);return false;
+    },
+    battlefieldWidth:()=>10,
+    battlefieldHeight:()=>20
+  };
+  expect(nativeMoveActorById(7,3,4,records,host)).toBe(1);
+  expect(calls).toEqual([[3,4]]);
+  expect(actor.bytes[0xd]).toBe(0x7f);
+  expect([...actor.bytes.slice(8,11)]).toEqual([0xff,3,4]);
+  actor.bytes[0xd]=0xff;
+  expect(nativeMoveActorById(7,10,4,records,host)).toBe(0xffffffff);
+  expect(nativeMoveActorById(8,4,4,records,host)).toBe(0xffffffff);
+  expect(actor.bytes[0xd]).toBe(0xff);
+});
+
+it('copies 0x45A751 source byte +4 into destination mirror byte',()=>{
+  const destination=makeActor(),source=makeActor();
+  const records=[destination,source];
+  new DataView(destination.bytes.buffer).setUint32(0,7,true);
+  destination.bytes[0xc]=1;destination.bytes[0xd]=0x81;
+  new DataView(source.bytes.buffer).setUint32(0,8,true);
+  source.bytes[0xc]=1;source.bytes[4]=3;
+  expect(nativeMirrorActorById(7,8,records)).toBe(1);
+  expect(destination.bytes[0xd]).toBe(1);
+  expect(destination.bytes[8]).toBe(3);
+  destination.bytes[0xd]=0x80;
+  expect(nativeMirrorActorById(7,9,records)).toBe(0xffffffff);
+  expect(destination.bytes[0xd]).toBe(0x80);
 });
 
 it('copies 12-byte object slots through 0x410077 and 0x45B910',()=>{

@@ -2,7 +2,8 @@ import {describe,expect,it} from 'vitest';
 import {
   nativeCleanupWindowGraphics,nativeEnqueueWindowCommand,
   nativeEnqueueWindowKey,nativePumpWindowMessages,nativeReadWindowInput,
-  nativeRootWindowProc,nativeSetWindowPaintHook,nativeTranslateWindowKey,
+  nativeRefreshChildList,nativeRootWindowProc,nativeSetWindowPaintHook,
+  nativeTranslateWindowKey,
   nativeWindowInputPending,
   type NativeKeyQueue,type NativeRootWindowProcHost,
   type NativeRootWindowProcState
@@ -38,6 +39,16 @@ describe('native root window messages',()=>{
     expect(state.paintHook).toBe(hook);
     nativeSetWindowPaintHook(state,undefined);
     expect(state.paintHook).toBeUndefined();
+  });
+
+  it('sends 0x102A to the embedded 0x46403F list control',()=>{
+    const calls:unknown[][]=[];
+    nativeRefreshChildList({control:'list'},{
+      sendMessage:(control,message,wParam,lParam)=>{
+        calls.push([control,message,wParam,lParam]);
+      }
+    });
+    expect(calls).toEqual([['list',0x102a,0,0]]);
   });
 
   it('preserves the 0x47F220 bounded queue and wrapping',()=>{
