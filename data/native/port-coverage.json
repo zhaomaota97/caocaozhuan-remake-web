@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1749,
+  "portedCount": 1751,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -6676,6 +6676,16 @@
       "address": "0x0046a9cd",
       "file": "src/native/functions/menuDialog.ts",
       "name": "FUN_0046a9cd"
+    },
+    {
+      "address": "0x0046aeb8",
+      "file": "src/native/functions/equipmentWindowStates.ts",
+      "name": "FUN_0046aeb8"
+    },
+    {
+      "address": "0x0046af6e",
+      "file": "src/native/functions/equipmentWindowStates.ts",
+      "name": "FUN_0046af6e"
     },
     {
       "address": "0x0046b41f",

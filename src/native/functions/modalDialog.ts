@@ -751,7 +751,7 @@ export const nativeInitializeResultColumns=defineNativeFunction(
     for(let index=0;index<2;index++){
       const source=labels[index]??Uint8Array.from([0]);
       const label=nativeCopyColumnLabel(
-        new Uint8Array(Math.max(1,source.length)),source
+        new Uint8Array(Math.max(1,source.length+1)),source
       );
       host.setColumn(list,index,label,3);
     }
