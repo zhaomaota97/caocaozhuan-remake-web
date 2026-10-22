@@ -171,6 +171,23 @@ export const nativeInitializeActorTable43e48f=defineNativeFunction(
     initializeFixedTable(0x004b2c50,0x24,0x73,0x004430b0,host)
 );
 
+/** Original 0x43E480 actor-table construction and cleanup sequence. */
+export const nativeRebuildActorTable43e480=defineNativeFunction(
+  {
+    address:'0x0043E480',
+    name:'FUN_0043e480',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0043e480.c'
+  },
+  (
+    host:NativeArrayConstructionHost,
+    invoke:(address:string)=>number
+  ):void=>{
+    nativeInitializeActorTable43e48f(host);
+    invoke('43e4ac');
+  }
+);
+
 /**
  * Original 0x4814E0 reverse array-destruction loop. The callback address is
  * forwarded explicitly because the browser represents native memory

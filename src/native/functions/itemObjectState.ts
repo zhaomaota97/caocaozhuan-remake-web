@@ -340,6 +340,25 @@ export const nativeInitializeItemListObject=defineNativeFunction(
   }
 );
 
+/** Original 0x43E410 specialized 0x40E250 list-object constructor. */
+export const nativeInitializeBattleItemListObject=defineNativeFunction(
+  {
+    address:'0x0043E410',
+    name:'FUN_0043e410',
+    evidence:'docs/native-main/pseudocode/0043e410.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal,
+    host:NativeItemCompositeLifecycleHost
+  ):NativeItemObjectRecord=>{
+    nativeInitializeItemListObject(record,global,host);
+    writeU32(record,0,0x00486738);
+    writeU32(record,0x50,0);
+    return record;
+  }
+);
+
 /** Original 0x40E210 item list vtable wrapper. */
 export const nativeInitializeItemListObjectVariant=defineNativeFunction(
   {

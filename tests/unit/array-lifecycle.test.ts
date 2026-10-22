@@ -13,8 +13,8 @@ import {
   nativeInitializeItemTable42b11a,nativeInitializeEffectTable42b170,
   nativeInitializeClassGrowthTable42b1c6,
   nativeInitializeEquipmentTable42b21c,
-  nativeInitializeDescriptorTable42b272,nativeInitializeActorTable43e48f
-  ,nativeInitializeCharacterElement
+  nativeInitializeDescriptorTable42b272,nativeInitializeActorTable43e48f,
+  nativeInitializeCharacterElement,nativeRebuildActorTable43e480
 } from '../../src/native/functions/arrayLifecycle';
 
 function host(){
@@ -79,6 +79,18 @@ it('uses all fixed construction table parameters',()=>{
     expect(calls[0]).toMatch(new RegExp(`:${callback}$`));
     expect(calls.at(-1)).toBe('finish');
   }
+});
+
+it('preserves the 0x43E480 construct then cleanup order',()=>{
+  const calls:string[]=[];
+  nativeRebuildActorTable43e480({
+    initializeRecord:(address,callback)=>
+      calls.push(`${address.toString(16)}:${callback.toString(16)}`),
+    finishConstruction:()=>calls.push('finish')
+  },address=>{calls.push(`invoke:${address}`);return 0;});
+  expect(calls[0]).toBe('4b2c50:4430b0');
+  expect(calls.at(-3)).toBe('4b3c58:4430b0');
+  expect(calls.slice(-2)).toEqual(['finish','invoke:43e4ac']);
 });
 
 it('uses the captured table bases, strides, counts and callbacks',()=>{

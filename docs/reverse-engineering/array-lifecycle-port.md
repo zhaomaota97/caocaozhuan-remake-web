@@ -56,3 +56,7 @@ The following entries use the same bases and record geometry:
 The constructor callback bodies remain explicit host/resource boundaries, so
 these entries retain partial status while iteration, geometry and callback
 order are native.
+
+`0x43E410` specializes the `0x40E250` list-object constructor with vtable
+`0x486738` and clears dword `+0x50`. `0x43E480` runs the actor-table
+constructor `0x43E48F` before the fixed `0x43E4AC` cleanup call.

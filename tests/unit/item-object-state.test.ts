@@ -11,7 +11,8 @@ import {
   nativeInitializeItemListObjectVariant,nativeInitializeItemObjectBase,
   nativeInitializeItemObjectWithControl,nativeInitializeItemStaticControl,
   nativeInitializeActionDialogObject,nativeInitializeStartupMenuDialog,
-  nativeInitializeStartupMenuList,nativeDestroyStartupMenuDialog
+  nativeInitializeStartupMenuList,nativeDestroyStartupMenuDialog,
+  nativeInitializeBattleItemListObject
 } from '../../src/native/functions/itemObjectState';
 
 function dword(bytes:Uint8Array,offset:number):number{
@@ -185,6 +186,17 @@ it('constructs the standalone 0x41C3F0 list without the outer vtable',()=>{
   expect(dword(list.bytes,0)).toBe(0x486668);
   expect(dword(list.bytes,0x2c)).toBe(0x1000013);
   expect(dword(list.bytes,0x34)).toBe(0x100001e);
+});
+
+it('constructs the specialized 0x43E410 battle item list object',()=>{
+  const global={count:0};
+  const record={bytes:new Uint8Array(0x60)};
+  nativeInitializeBattleItemListObject(
+    record,global,{initializeControlExtension:()=>{}} as any
+  );
+  expect(dword(record.bytes,0)).toBe(0x486738);
+  expect(dword(record.bytes,0x50)).toBe(0);
+  expect(dword(record.bytes,0x2c)).toBe(0x1000013);
 });
 
 it('destroys aggregate item objects in reverse 0x40E120 order',()=>{
