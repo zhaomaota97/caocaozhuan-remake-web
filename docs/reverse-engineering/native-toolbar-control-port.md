@@ -16,6 +16,7 @@ The toolbar/control layer now ports the high-frequency `0x46xxxx` helpers:
 | `0x463C83` | self-drawn static-control destructor |
 | `0x475830` | toolbar-control inner destructor |
 | `0x475790` | toolbar-control destructor entry |
+| `0x4640CD` | proportional tab-width fitting |
 
 Message IDs, packet fields, masks, counter thresholds and call order are fixed
 in `src/native/functions/toolbarControl.ts`. The host supplies only the actual
@@ -30,3 +31,10 @@ order. The last controller decrements the global count to zero, releases the
 registry and clears the global pointer. `0x475790` and `0x475830` remain thin
 native wrappers around `0x463C83`; their addresses and call levels are retained
 rather than collapsed in host code.
+
+Tab fitting follows `0x4640CD`. Initial `TCM_GETITEMRECT` values and logical
+item widths are sampled once. If they differ from the client width, the tab
+control is hidden, width messages are sent from the last item down to zero
+using `MulDiv`, accumulated remainder is assigned to item zero, client width
+is read again, and the control is finally shown. The second client-width read
+is retained even though normal Common Controls sizing converges in one pass.

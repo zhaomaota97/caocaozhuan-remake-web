@@ -253,3 +253,55 @@ export const nativeDestroyToolbarControl=defineNativeFunction(
     nativeDestroyToolbarControlInner(state,global,host);
   }
 );
+
+export interface NativeTabLayoutState {
+  window:number;
+  count:number;
+}
+
+export interface NativeTabLayoutHost {
+  clientWidth(window:number):number;
+  itemWidth(index:number):number;
+  send(window:number,message:number,wParam:number,lParam:number):number;
+  showWindow(window:number,visible:boolean):void;
+  mulDiv(value:number,numerator:number,denominator:number):number;
+}
+
+/**
+ * Original 0x4640CD tab-width fitting pass. The requested item widths are
+ * sampled once; every resize pass calculates right-to-left MulDiv widths and
+ * gives the accumulated remainder to item zero.
+ */
+export const nativeFitTabWidths=defineNativeFunction(
+  {
+    address:'0x004640CD',name:'FUN_004640cd',
+    evidence:'docs/native-main/pseudocode/004640cd.c'
+  },
+  (state:NativeTabLayoutState,host:NativeTabLayoutHost):void=>{
+    let currentTotal=0;
+    let requestedTotal=0;
+    for(let index=0;index<(state.count&0xff);index++){
+      currentTotal+=host.send(state.window,0x101d,index,0);
+      requestedTotal+=host.itemWidth(index);
+    }
+    let clientWidth=host.clientWidth(state.window);
+    if(currentTotal===clientWidth)return;
+    host.showWindow(state.window,false);
+    let remaining=clientWidth-currentTotal;
+    while(remaining!==0){
+      let available=clientWidth;
+      for(let index=(state.count&0xff)-1;index>=0;index--){
+        let width=host.mulDiv(
+          host.itemWidth(index),clientWidth,requestedTotal
+        );
+        available-=width;
+        if(index===0)width+=available;
+        host.send(state.window,0x101e,index,width&0xffff);
+      }
+      currentTotal+=remaining;
+      clientWidth=host.clientWidth(state.window);
+      remaining=clientWidth-currentTotal;
+    }
+    host.showWindow(state.window,true);
+  }
+);

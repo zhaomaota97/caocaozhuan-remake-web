@@ -3,7 +3,7 @@ import {
   nativeBeginWindowUpdate,nativeChangeToolbarBitmap,
   nativeDestroyControlLifecycle,nativeDestroyStaticControl,
   nativeDestroyToolbarControl,nativeDestroyToolbarControlInner,
-  nativeEndWindowUpdate,nativeIncrementCaptureCounter,
+  nativeEndWindowUpdate,nativeFitTabWidths,nativeIncrementCaptureCounter,
   nativeInitializeControlLifecycle,
   nativeQueryToolbarState,nativeReleaseCommandReference,
   nativeSetToolbarCommandArray
@@ -122,5 +122,28 @@ describe('native toolbar control helpers',()=>{
     nativeDestroyStaticControl(state,global,host);
     nativeDestroyControlLifecycle(state,global,host);
     expect(calls.length).toBeGreaterThan(0);
+  });
+
+  it('preserves 0x4640CD tab fitting order and item-zero remainder',()=>{
+    const calls:string[]=[];
+    const widths=[20,30,50];
+    nativeFitTabWidths({window:9,count:3},{
+      clientWidth:()=>120,
+      itemWidth:index=>widths[index]!,
+      send:(window,message,wParam,lParam)=>{
+        calls.push(`send:${window}:${message}:${wParam}:${lParam}`);
+        return message===0x101d?widths[wParam]!:0;
+      },
+      showWindow:(window,visible)=>
+        calls.push(`show:${window}:${visible}`),
+      mulDiv:(value,numerator,denominator)=>
+        Math.floor(value*numerator/denominator)
+    });
+    expect(calls).toEqual([
+      'send:9:4125:0:0','send:9:4125:1:0','send:9:4125:2:0',
+      'show:9:false',
+      'send:9:4126:2:60','send:9:4126:1:36','send:9:4126:0:24',
+      'show:9:true'
+    ]);
   });
 });

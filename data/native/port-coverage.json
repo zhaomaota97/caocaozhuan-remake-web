@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1080,
+  "portedCount": 1081,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -4606,6 +4606,11 @@
       "address": "0x00463f9c",
       "file": "src/native/functions/toolbarControl.ts",
       "name": "FUN_00463f9c"
+    },
+    {
+      "address": "0x004640cd",
+      "file": "src/native/functions/toolbarControl.ts",
+      "name": "FUN_004640cd"
     },
     {
       "address": "0x00464e1f",
