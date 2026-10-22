@@ -4,9 +4,81 @@ import {
   nativeOpenItemMenuDialog,nativeOpenMenuDialog,
   nativeOpenSaveLoadDialog,nativeOpenStrategyMenuDialog,
   nativePositionMenuPopup,
+  nativeCreateMenuDialog,nativeDestroyMenuFlashDialog,
+  nativeInitializeMenuFlashDialog,nativeMenuFlashDialogProc,
+  nativeReleaseMenuController,nativeRestoreMenuCompanion,
   type NativeMenuController,
   type NativeMenuObjectHost
 } from '../../src/native/functions/menuDialog';
+
+it('preserves native menu flash dialog lifecycle calls',()=>{
+  const controller:NativeMenuController={bytes:new Uint8Array(0x30)};
+  const calls:string[]=[];
+  const createHost={
+    createDialog:(resource:number,parent:unknown,value:NativeMenuController)=>{
+      calls.push(`create:${resource}:${String(parent)}:${value.bytes.length}`);
+      return 'dialog';
+    }
+  };
+  expect(nativeCreateMenuDialog(controller,'parent',createHost)).toBe('dialog');
+  expect(nativeInitializeMenuFlashDialog(
+    controller,'parent',0x1234,createHost
+  )).toBe('dialog');
+  expect(new DataView(controller.bytes.buffer).getUint32(0x24,true))
+    .toBe(0x1234);
+  expect(calls).toEqual([
+    'create:345:parent:48','create:345:parent:48'
+  ]);
+
+  new DataView(controller.bytes.buffer).setUint32(4,0x5678,true);
+  const state:{controller:unknown|undefined}={controller:undefined};
+  const flashHost={
+    attachController:(value:unknown)=>calls.push(`attach:${String(value)}`),
+    close:(
+      _controller:unknown,_window:unknown,message:number,
+      wParam:number,lParam:number
+    )=>
+      calls.push(`close:${message}:${wParam}:${lParam}`),
+    dispatch:()=>{calls.push('dispatch');return 9;}
+  };
+  expect(nativeMenuFlashDialogProc(
+    state,'dialog',0x110,1,2,flashHost
+  )).toBe(9);
+  expect(nativeMenuFlashDialogProc(
+    state,'dialog',2,3,4,flashHost
+  )).toBe(0);
+  expect(calls.slice(-4)).toEqual([
+    'attach:dialog','dispatch','close:2:3:4','attach:undefined'
+  ]);
+});
+
+it('preserves native menu dialog teardown and companion restoration',()=>{
+  const controller:NativeMenuController={bytes:new Uint8Array(0x30)};
+  new DataView(controller.bytes.buffer).setUint32(4,0x5678,true);
+  const calls:string[]=[];
+  const host={
+    parentWindow:(window:unknown)=>{calls.push(`parent:${window}`);return 'main';},
+    activateWindow:(window:unknown)=>calls.push(`active:${window}`),
+    destroyWindow:(window:unknown)=>calls.push(`destroy:${window}`),
+    destroyController:(_controller:NativeMenuController,value:number)=>
+      calls.push(`controller:${value}`),
+    hideWindow:(window:unknown)=>calls.push(`hide:${window}`),
+    setParent:(window:unknown,parent:unknown)=>
+      calls.push(`set-parent:${window}:${parent}`),
+    finish:()=>calls.push('finish')
+  };
+  nativeDestroyMenuFlashDialog(controller,host);
+  nativeReleaseMenuController(controller,host);
+  nativeRestoreMenuCompanion(
+    controller,'companion','main',host
+  );
+  expect(calls).toEqual([
+    'parent:22136','active:main','destroy:22136',
+    'controller:22136','hide:companion',
+    'set-parent:companion:main','finish'
+  ]);
+  expect(new DataView(controller.bytes.buffer).getUint32(4,true)).toBe(0);
+});
 
 it('places item and strategy popups at native client 0x10,0x38',()=>{
   const calls:number[][]=[];

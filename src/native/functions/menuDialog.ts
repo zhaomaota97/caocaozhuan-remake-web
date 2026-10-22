@@ -38,6 +38,133 @@ export interface NativeMenuDialogOpenHost {
   dialogBox(resource:number,parent:unknown):number;
 }
 
+export interface NativeMenuFlashDialogHost {
+  attachController(controller:unknown):void;
+  close(
+    controller:unknown,window:unknown,message:number,
+    wParam:number,lParam:number
+  ):void;
+  dispatch(
+    controller:unknown,window:unknown,message:number,
+    wParam:number,lParam:number
+  ):number;
+}
+
+export interface NativeMenuCreateHost {
+  createDialog(
+    resource:number,parent:unknown,controller:NativeMenuController
+  ):unknown;
+}
+
+export interface NativeMenuDestroyHost {
+  parentWindow(window:unknown):unknown;
+  activateWindow(window:unknown):void;
+  destroyWindow(window:unknown):void;
+  destroyController(controller:NativeMenuController,value:number):void;
+  hideWindow(window:unknown):void;
+  setParent(window:unknown,parent:unknown):void;
+  finish(controller:NativeMenuController):void;
+}
+
+/** Original 0x46D00B flash-dialog procedure and global controller lifetime. */
+export const nativeMenuFlashDialogProc=defineNativeFunction(
+  {
+    address:'0x0046D00B',
+    name:'FUN_0046d00b',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0046d00b.c'
+  },
+  (
+    state:{controller:unknown|undefined},window:unknown,message:number,
+    wParam:number,lParam:number,host:NativeMenuFlashDialogHost
+  ):number=>{
+    if(message===0x110){
+      state.controller=window;
+      host.attachController(window);
+    }else if(message===2){
+      host.close(state.controller,window,2,wParam,lParam);
+      host.attachController(undefined);
+      state.controller=undefined;
+      return 0;
+    }
+    return state.controller===undefined
+      ?0:host.dispatch(state.controller,window,message,wParam,lParam);
+  }
+);
+
+/** Original 0x46D0C8 CreateDialogParamA wrapper for resource 0x159. */
+export const nativeCreateMenuDialog=defineNativeFunction(
+  {
+    address:'0x0046D0C8',
+    name:'FUN_0046d0c8',
+    evidence:'docs/native-main/pseudocode/0046d0c8.c'
+  },
+  (
+    controller:NativeMenuController,parent:unknown,host:NativeMenuCreateHost
+  ):unknown=>host.createDialog(0x159,parent,controller)
+);
+
+/** Original 0x46D3D2 controller dialog parameter and creation. */
+export const nativeInitializeMenuFlashDialog=defineNativeFunction(
+  {
+    address:'0x0046D3D2',
+    name:'FUN_0046d3d2',
+    evidence:'docs/native-main/pseudocode/0046d3d2.c'
+  },
+  (
+    controller:NativeMenuController,parent:unknown,parameter:number,
+    host:NativeMenuCreateHost
+  ):unknown=>{
+    writeU32(controller,0x24,parameter);
+    return nativeCreateMenuDialog(controller,parent,host);
+  }
+);
+
+/** Original 0x46D3F9 dialog-window teardown. */
+export const nativeDestroyMenuFlashDialog=defineNativeFunction(
+  {
+    address:'0x0046D3F9',
+    name:'FUN_0046d3f9',
+    evidence:'docs/native-main/pseudocode/0046d3f9.c'
+  },
+  (controller:NativeMenuController,host:NativeMenuDestroyHost):void=>{
+    writeU32(controller,0x28,0);
+    const window=readU32(controller,4);
+    host.activateWindow(host.parentWindow(window));
+    host.destroyWindow(window);
+  }
+);
+
+/** Original 0x46D207 associated controller release. */
+export const nativeReleaseMenuController=defineNativeFunction(
+  {
+    address:'0x0046D207',
+    name:'FUN_0046d207',
+    evidence:'docs/native-main/pseudocode/0046d207.c'
+  },
+  (controller:NativeMenuController,host:NativeMenuDestroyHost):void=>{
+    host.destroyController(controller,readU32(controller,4));
+    writeU32(controller,4,0);
+  }
+);
+
+/** Original 0x46D96F companion-window hide and parent restoration. */
+export const nativeRestoreMenuCompanion=defineNativeFunction(
+  {
+    address:'0x0046D96F',
+    name:'FUN_0046d96f',
+    evidence:'docs/native-main/pseudocode/0046d96f.c'
+  },
+  (
+    controller:NativeMenuController,companionWindow:unknown,
+    mainWindow:unknown,host:NativeMenuDestroyHost
+  ):void=>{
+    host.hideWindow(companionWindow);
+    host.setParent(companionWindow,mainWindow);
+    host.finish(controller);
+  }
+);
+
 export interface NativeMenuPopupPositionHost {
   clientToScreen(x:number,y:number):{x:number;y:number};
   setWindowPosition(

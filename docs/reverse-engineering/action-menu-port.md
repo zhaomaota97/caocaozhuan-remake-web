@@ -46,6 +46,13 @@ The browser also now passes the embedded menu record (`frame + 0x24`) to
 `0x45B9BB`. Passing the whole frame made the function read unrelated zero
 fields at `+8/+0xC`, so the menu always fell into the left/top fallback.
 
+The surrounding menu dialog lifecycle is now registered as well:
+`0x46D00B` owns the flash controller lifetime, `0x46D0C8/0x46D3D2` create
+resource `0x159`, `0x46D3F9` restores/destroys the transient dialog,
+`0x46D207` releases the associated controller and `0x46D96F` restores the
+companion window's parent. HWND creation/destruction and message dispatch
+remain host services.
+
 Transparent HTML hit targets are now derived from resource `279`'s measured
 `nativeRectPixels` plus `nativeClientOriginPixels`. Their CSS coordinates use
 the same Canvas scale as rendering, removing the previous duplicated
