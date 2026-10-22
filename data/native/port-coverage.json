@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1500,
+  "portedCount": 1501,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -4756,6 +4756,11 @@
       "address": "0x0045119f",
       "file": "src/native/functions/statusBar.ts",
       "name": "FUN_0045119f"
+    },
+    {
+      "address": "0x0045137c",
+      "file": "src/native/functions/unitTerrain.ts",
+      "name": "FUN_0045137c"
     },
     {
       "address": "0x00451913",

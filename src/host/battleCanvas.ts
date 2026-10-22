@@ -129,6 +129,9 @@ import {
   nativeUnitInfoPageResource
 } from '../native/functions/unitInfo';
 import {
+  nativeUnitTerrainMaskOffset
+} from '../native/functions/unitTerrain';
+import {
   nativeSetApplicationMenuState
 } from '../native/functions/menu';
 import {
@@ -138,6 +141,7 @@ import {
 import {selectPortraitPalette} from './portraitPalette';
 import battleToolbar from '../../data/mappings/battle-toolbar.json';
 import nativeUiTemplates from '../../data/mappings/native-ui-templates.json';
+import unitTerrainMasks from '../../data/mappings/unit-terrain-masks.json';
 
 const TILE=48;
 const ATTACK_TILE=64;
@@ -287,6 +291,18 @@ interface NativeStrategyRow {
   cost:number;
   supported:boolean;
   iconIndex:number;
+}
+
+interface UnitTerrainMaskRow {
+  size:number;
+  terrain:number;
+  offset:number;
+  blocked:boolean[];
+}
+
+interface UnitTerrainMaskDocument {
+  source:string;
+  rows:UnitTerrainMaskRow[];
 }
 
 interface NativeItemRow {
@@ -490,6 +506,8 @@ export class BattleCanvas {
   private readonly hitareaLoading=new Set<number>();
   private readonly hitareaFrames=new Map<string,HTMLCanvasElement>();
   private readonly statusUnitImages=new Map<string,HTMLCanvasElement>();
+  private readonly unitTerrainMaskRows=new Map<string,boolean[]>();
+  private readonly terrainClippedUnitImages=new Map<string,HTMLCanvasElement>();
   private readonly meffRaw=new Map<number,Uint8Array>();
   private readonly meffFrames=new Map<string,HTMLCanvasElement>();
   private meffLayouts:MeffLayout[]=[];
@@ -1070,6 +1088,9 @@ export class BattleCanvas {
     }));
     this.scenePalette=(scenePalettes as ScenePalettes).scenes[String(this.state.mapId)];
     if(this.scenePalette)this.paletteLookup=nativeBuildPaletteLookup(this.scenePalette);
+    for(const row of (unitTerrainMasks as UnitTerrainMaskDocument).rows){
+      this.unitTerrainMaskRows.set(`${row.offset}:${row.size}`,row.blocked);
+    }
     const weatherResources=await Promise.all(
       Array.from({length:5},(_,index)=>loadBytes(
         `/assets/native-extracted/Weather/resource_${String(index).padStart(4,'0')}.bin`
@@ -2412,11 +2433,23 @@ export class BattleCanvas {
       const frame=nativeActorIdleFrame(
         this.unitRecord(unit),this.animationPhase(),unit.maxHp
       );
-      this.drawFrame(
-        image,frame*TILE,0,TILE,TILE,
-        unit.x*TILE-this.cameraX,TOP+unit.y*TILE-this.cameraY,
-        TILE,TILE,this.mirrorsFrame(unit,frame)
+      const mirrored=this.mirrorsFrame(unit,frame);
+      const clipped=this.terrainClippedUnitFrame(
+        unit,image,frame,mirrored
       );
+      if(clipped){
+        c.drawImage(
+          clipped,
+          unit.x*TILE-this.cameraX,
+          TOP+unit.y*TILE-this.cameraY
+        );
+      }else{
+        this.drawFrame(
+          image,frame*TILE,0,TILE,TILE,
+          unit.x*TILE-this.cameraX,TOP+unit.y*TILE-this.cameraY,
+          TILE,TILE,mirrored
+        );
+      }
       if(unit===this.selected){
         this.drawMarkerResourceOffset(
           unit.x,unit.y,nativeBattleMarkerResourceOffset(3,this.animationPhase())
@@ -7492,6 +7525,46 @@ export class BattleCanvas {
     }
     context.putImageData(pixels,0,0);
     this.statusUnitImages.set(key,canvas);
+    return canvas;
+  }
+
+  private terrainClippedUnitFrame(
+    unit:S00UnitView,image:CanvasImageSource,frame:number,mirrored:boolean
+  ):HTMLCanvasElement|undefined{
+    const terrain=this.state.terrain[
+      unit.y*this.state.width+unit.x
+    ]??0xff;
+    const offset=nativeUnitTerrainMaskOffset(terrain,TILE);
+    if(offset===undefined)return undefined;
+    const blocked=this.unitTerrainMaskRows.get(`${offset}:${TILE}`);
+    if(!blocked)return undefined;
+    const overlay=nativeActorRenderOverlay(
+      this.unitRecord(unit),this.animationPhase(),unit.hp
+    );
+    const key=`${unit.art}:${frame}:${terrain}:${Number(mirrored)}:`
+      +`${Number(overlay.darkened)}:${Number(overlay.statusColor)}`;
+    const cached=this.terrainClippedUnitImages.get(key);
+    if(cached)return cached;
+    const canvas=document.createElement('canvas');
+    canvas.width=TILE;canvas.height=TILE;
+    const context=canvas.getContext('2d');
+    if(!context)return undefined;
+    if(mirrored){
+      context.translate(TILE,0);
+      context.scale(-1,1);
+    }
+    context.drawImage(
+      image,frame*TILE,0,TILE,TILE,0,0,TILE,TILE
+    );
+    const pixels=context.getImageData(0,0,TILE,TILE);
+    for(let y=0;y<TILE;y++){
+      for(let x=0;x<TILE;x++){
+        const maskX=mirrored?TILE-1-x:x;
+        if(blocked[y*TILE+maskX])pixels.data[(y*TILE+x)*4+3]=0;
+      }
+    }
+    context.putImageData(pixels,0,0);
+    this.terrainClippedUnitImages.set(key,canvas);
     return canvas;
   }
 
