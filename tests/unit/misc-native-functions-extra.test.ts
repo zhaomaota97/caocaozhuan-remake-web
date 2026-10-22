@@ -25,7 +25,7 @@ import {
   nativeIdentityRecord04,nativeIdentityRecord2cb,nativeMapDimensionIdentity,
   nativeResetRecordWordPair,nativeCompareRecordFirstWords,
   nativeIdentityValue418aa0,nativeHasFlaggedRecord,nativeScrollCoordinate,
-  nativeScrollThumbOffset
+  nativeScrollThumbOffset,nativeLookupGlobalDword,nativeLookupUnitRecordIndex
 } from '../../src/native/functions/miscNativeFunctions';
 
 describe('additional misc native functions',()=>{
@@ -50,6 +50,18 @@ describe('additional misc native functions',()=>{
     expect(nativeHasFlaggedRecord(record)).toBe(1);
     record.bytes[0]=0;
     expect(nativeHasFlaggedRecord(record)).toBe(0);
+  });
+
+  it('looks up every 0x479694 and 0x4796DC fixed-table boundary',()=>{
+    const dwords={address:0x4b6cf0,bytes:new Uint8Array(0x200*4)};
+    new DataView(dwords.bytes.buffer).setUint32(0x1ff*4,123,true);
+    expect(nativeLookupGlobalDword(123,dwords)).toBe(0x1ff);
+    expect(nativeLookupGlobalDword(124,dwords)).toBe(0xffff);
+
+    const units={address:0x4b2c50,bytes:new Uint8Array(0x73*0x24)};
+    new DataView(units.bytes.buffer).setUint32(0x72*0x24,77,true);
+    expect(nativeLookupUnitRecordIndex(77,units)).toBe(0x72);
+    expect(nativeLookupUnitRecordIndex(78,units)).toBe(0xffff);
   });
 
   it('preserves item and actor utility rules',()=>{

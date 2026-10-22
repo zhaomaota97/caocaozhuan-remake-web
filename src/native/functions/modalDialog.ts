@@ -12,6 +12,10 @@ import {
 import {
   nativeCopyMessageBlock,type NativeUnitInfoMessageHost
 } from './unitInfo';
+import {
+  nativeOpenMenuDialog,type NativeMenuDialogOpenHost
+} from './menuDialog';
+import {nativeSetRecordDword08} from './recordLeaves';
 
 export interface NativeModalRecord {
   bytes:Uint8Array;
@@ -89,6 +93,74 @@ export interface NativeModalOpenHost {
     controller:NativeModalRecord,resource:number,parent:unknown
   ):number;
 }
+
+/** Original 0x47008D bounded selector dialog entry. */
+export const nativeOpenSelectorDialog=defineNativeFunction(
+  {
+    address:'0x0047008D',
+    name:'FUN_0047008d',
+    evidence:'docs/native-main/pseudocode/0047008d.c'
+  },
+  (
+    controller:NativeModalRecord,
+    parent:unknown,
+    selector:number,
+    host:NativeMenuDialogOpenHost
+  ):void=>{
+    if((selector&0xff)<0x44){
+      writeU8(controller,0x2024,selector);
+      nativeOpenMenuDialog(0x11d,parent,host);
+    }
+  }
+);
+
+/** Original 0x4700C4 bounded indexed dialog entry. */
+export const nativeOpenIndexedDialog=defineNativeFunction(
+  {
+    address:'0x004700C4',
+    name:'FUN_004700c4',
+    evidence:'docs/native-main/pseudocode/004700c4.c'
+  },
+  (
+    controller:NativeModalRecord,
+    parent:unknown,
+    index:number,
+    first:number,
+    second:number,
+    host:NativeMenuDialogOpenHost
+  ):void=>{
+    if(index<0x68){
+      writeU32(controller,0x24,index);
+      writeU8(controller,0x28,first);
+      writeU8(controller,0x29,second);
+      nativeOpenMenuDialog(0xa7,parent,host);
+    }
+  }
+);
+
+/** Original 0x4701FB resource-0x14E parameterized dialog entry. */
+export const nativeOpenParameterizedDialog=defineNativeFunction(
+  {
+    address:'0x004701FB',
+    name:'FUN_004701fb',
+    evidence:'docs/native-main/pseudocode/004701fb.c'
+  },
+  (
+    controller:NativeModalRecord,
+    first:number,
+    second:number,
+    parent:unknown,
+    host:NativeMenuDialogOpenHost
+  ):number=>{
+    writeU32(controller,0xc,first);
+    writeU32(controller,0x10,second);
+    writeU32(controller,0x14,0);
+    nativeSetRecordDword08(controller,0);
+    const result=nativeOpenMenuDialog(0x14e,parent,host);
+    writeU32(controller,4,result);
+    return readU32(controller,4);
+  }
+);
 
 /** Original 0x46EE76 resource-0x14F menu result dialog. */
 export const nativeOpenMenuResultDialog=defineNativeFunction(

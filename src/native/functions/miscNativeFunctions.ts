@@ -736,6 +736,59 @@ export const nativeHasFlaggedRecord=defineNativeFunction(
   }
 );
 
+export interface NativeGlobalLookupMemory {
+  address:number;
+  bytes:Uint8Array;
+}
+
+function nativeGlobalDword(
+  memory:NativeGlobalLookupMemory,address:number
+):number{
+  const offset=(address-memory.address)|0;
+  if(offset<0||offset+4>memory.bytes.length){
+    throw new RangeError('Native global lookup memory is truncated');
+  }
+  return new DataView(
+    memory.bytes.buffer,memory.bytes.byteOffset,memory.bytes.byteLength
+  ).getUint32(offset,true);
+}
+
+/** Original 0x479694 lookup across the 512-dword global table. */
+export const nativeLookupGlobalDword=defineNativeFunction(
+  {
+    address:'0x00479694',
+    name:'FUN_00479694',
+    evidence:'docs/native-main/pseudocode/00479694.c'
+  },
+  (value:number,memory:NativeGlobalLookupMemory):number=>{
+    for(let index=0;index<=0x1ff;index++){
+      if(nativeGlobalDword(memory,0x004b6cf0+index*4)===value)return index;
+    }
+    return 0xffff;
+  }
+);
+
+/** Original 0x4796DC lookup across 0x73 unit records at 0x24-byte stride. */
+export const nativeLookupUnitRecordIndex=defineNativeFunction(
+  {
+    address:'0x004796DC',
+    name:'FUN_004796dc',
+    evidence:'docs/native-main/pseudocode/004796dc.c'
+  },
+  (value:number,memory:NativeGlobalLookupMemory):number=>{
+    for(let index=0;index<=0x72;index++){
+      const offset=(0x004b2c50-memory.address)+index*0x24;
+      if(offset<0||offset+0x24>memory.bytes.length){
+        throw new RangeError('Native unit-record lookup memory is truncated');
+      }
+      if(nativeReadFirstDwordActor({
+        bytes:memory.bytes.subarray(offset,offset+0x24)
+      })===value)return index;
+    }
+    return 0xffff;
+  }
+);
+
 export const nativeGdrvControlClassName=defineNativeFunction(
   {address:'0x0047B340',name:'FUN_0047b340',evidence:'docs/native-main/pseudocode/0047b340.c'},
   ():string=>'GDRV_CTRL'

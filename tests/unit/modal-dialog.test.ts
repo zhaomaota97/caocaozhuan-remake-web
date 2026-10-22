@@ -9,7 +9,9 @@ import {
   nativeInitializeDualPanelDialog,
   nativeInitializeResultColumns,nativeInitializeResultList,
   nativeOpenMenuResultDialog,
-  nativePositionModalNearCursor,nativeSelectModalResultPanel
+  nativePositionModalNearCursor,nativeSelectModalResultPanel,
+  nativeOpenIndexedDialog,nativeOpenParameterizedDialog,
+  nativeOpenSelectorDialog
 } from '../../src/native/functions/modalDialog';
 import type {NativeMenuOwnerNode} from '../../src/native/functions/menuOwner';
 import {nativeCenterWindow} from '../../src/native/functions/toolbarControl';
@@ -421,6 +423,41 @@ it('switches 0x46EBC7 result panels from list notification -0x227',()=>{
     }
   })).toBe(1);
   expect(calls).toEqual(['modal:17:85:1']);
+});
+
+it('preserves the 0x47008D and 0x4700C4 bounded dialog entries',()=>{
+  const calls:string[]=[];
+  const host={dialogBox:(resource:number,parent:unknown)=>{
+    calls.push(`dialog:${resource}:${String(parent)}`);
+    return 0;
+  }};
+  const selector=record(0x2030);
+  nativeOpenSelectorDialog(selector,'p',0x43,host);
+  nativeOpenSelectorDialog(selector,'ignored',0x44,host);
+  expect(selector.bytes[0x2024]).toBe(0x43);
+  const indexed=record(0x30);
+  nativeOpenIndexedDialog(indexed,'p',0x67,0x11,0x22,host);
+  nativeOpenIndexedDialog(indexed,'ignored',0x68,0x33,0x44,host);
+  expect([
+    read(indexed.bytes,0x24),indexed.bytes[0x28],indexed.bytes[0x29]
+  ]).toEqual([0x67,0x11,0x22]);
+  expect(calls).toEqual(['dialog:285:p','dialog:167:p']);
+});
+
+it('opens 0x4701FB resource 0x14E and commits the returned handle',()=>{
+  const controller=record(0x20);
+  const calls:string[]=[];
+  expect(nativeOpenParameterizedDialog(controller,1,2,'parent',{
+    dialogBox:(resource,parent)=>{
+      calls.push(`dialog:${resource}:${String(parent)}`);
+      return 0x77;
+    }
+  })).toBe(0x77);
+  expect([
+    read(controller.bytes,4),read(controller.bytes,8),read(controller.bytes,0xc),
+    read(controller.bytes,0x10),read(controller.bytes,0x14)
+  ]).toEqual([0x77,0,1,2,0]);
+  expect(calls).toEqual(['dialog:334:parent']);
 });
 
 it('initializes 0x46EC96 dual panels and binds result list',()=>{
