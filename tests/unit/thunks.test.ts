@@ -1,4 +1,9 @@
 import {describe,expect,it} from 'vitest';
+import * as allThunks from '../../src/native/functions/thunks';
+import {
+  nativeConstantMinusOne480619,nativeConstantTrue4805c9,
+  nativeConstantZero480612,nativeConstantZero48061d
+} from '../../src/native/functions/miscNativeFunctions';
 import {
   nativeThunk4036e0,nativeThunk40b10e,nativeThunk40e480,
   nativeThunk4036ea,nativeThunk40b118,nativeThunk40e48a,
@@ -29,6 +34,46 @@ import {
 } from '../../src/native/functions/thunks';
 
 describe('native thunk functions',()=>{
+  it('preserves the recovered 481100 zero-argument wrappers',()=>{
+    const entries:[((host:NativeThunkHost)=>number),string][]=[
+      [allThunks.nativeThunk40b5a1,'40b5b3'],
+      [allThunks.nativeThunk40b5ed,'40b5ff'],
+      [allThunks.nativeThunk40b639,'40b64b'],
+      [allThunks.nativeThunk40b685,'40b697'],
+      [allThunks.nativeThunk40b6d1,'40b6e3'],
+      [allThunks.nativeThunk40b71d,'40b72f'],
+      [allThunks.nativeThunk4109ce,'4109e0'],
+      [allThunks.nativeThunk41958e,'4195a0'],
+      [allThunks.nativeThunk4267ac,'4267be'],
+      [allThunks.nativeThunk4267f4,'426806'],
+      [allThunks.nativeThunk426844,'426856'],
+      [allThunks.nativeThunk43e4ac,'43e4be'],
+      [allThunks.nativeThunk449aae,'449ac0'],
+      [allThunks.nativeThunk44f9fe,'44fa10'],
+      [allThunks.nativeThunk47436e,'474380'],
+      [allThunks.nativeThunk4743ad,'4743bf'],
+      [allThunks.nativeThunk475907,'475919'],
+      [allThunks.nativeThunk475946,'475958'],
+      [allThunks.nativeThunk476e76,'476e88'],
+      [allThunks.nativeThunk4785f4,'478606'],
+      [allThunks.nativeThunk47c626,'47c638']
+    ];
+    for(const [thunk,target] of entries){
+      const calls:string[]=[];
+      expect(thunk({call:(address,...args)=>{
+        calls.push(`${address}:${args.join(',')}`);return 7;
+      }})).toBe(7);
+      expect(calls).toEqual([`${target}:`]);
+    }
+  });
+
+  it('returns the captured constant leaf values',()=>{
+    expect(nativeConstantTrue4805c9()).toBe(1);
+    expect(nativeConstantZero480612()).toBe(0);
+    expect(nativeConstantMinusOne480619()).toBe(-1);
+    expect(nativeConstantZero48061d()).toBe(0);
+  });
+
   it('preserves each original jump target',()=>{
     const calls:string[]=[];
     const host={call:(address:string,...args:number[]):number=>{

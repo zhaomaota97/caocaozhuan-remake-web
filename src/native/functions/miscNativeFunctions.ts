@@ -722,6 +722,42 @@ export const nativeIdentityValue418aa0=defineNativeFunction(
   <T>(value:T):T=>value
 );
 
+/** Original 0x4805C9 constant true result. */
+export const nativeConstantTrue4805c9=defineNativeFunction(
+  {
+    address:'0x004805C9',name:'FUN_004805c9',
+    evidence:'docs/native-main/pseudocode/004805c9.c'
+  },
+  ():number=>1
+);
+
+/** Original 0x480612 constant zero result. */
+export const nativeConstantZero480612=defineNativeFunction(
+  {
+    address:'0x00480612',name:'FUN_00480612',
+    evidence:'docs/native-main/pseudocode/00480612.c'
+  },
+  ():number=>0
+);
+
+/** Original 0x480619 constant negative-one result. */
+export const nativeConstantMinusOne480619=defineNativeFunction(
+  {
+    address:'0x00480619',name:'FUN_00480619',
+    evidence:'docs/native-main/pseudocode/00480619.c'
+  },
+  ():number=>-1
+);
+
+/** Original 0x48061D constant zero result. */
+export const nativeConstantZero48061d=defineNativeFunction(
+  {
+    address:'0x0048061D',name:'FUN_0048061d',
+    evidence:'docs/native-main/pseudocode/0048061d.c'
+  },
+  ():number=>0
+);
+
 function nativeReadU32(record:NativeIndexedRecord,offset:number):number{
   if(offset+3>=record.bytes.length)throw new RangeError('Missing native dword');
   const bytes=record.bytes;

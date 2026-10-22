@@ -20,7 +20,7 @@ for(const file of files(join(root,'src/native'))){
       .map(match=>match[1]),
     ...[...text.matchAll(/\b(?:byteGetter|wordGetter|dwordGetter|byteSetter|wordSetter|dwordSetter|noOp)\(\s*['"]0x([0-9a-fA-F]{8})['"]/g)]
       .map(match=>match[1]),
-    ...[...text.matchAll(/\bdefineThunk\(\s*['"]0x([0-9a-fA-F]{8})['"]/g)]
+    ...[...text.matchAll(/\b(?:defineThunk|definePartialThunk)\(\s*['"]0x([0-9a-fA-F]{8})['"]/g)]
       .map(match=>match[1])
   ];
   for(const match of addresses){
