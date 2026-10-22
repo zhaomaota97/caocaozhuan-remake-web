@@ -481,3 +481,16 @@ export const nativeFormatLegacyMessage=defineNativeFunction(
     return state.bytes;
   }
 );
+
+/** Original 0x42F422 varargs entry around 0x42F190. */
+export const nativeFormatLegacyMessageEntry=defineNativeFunction(
+  {
+    address:'0x0042F422',
+    name:'FUN_0042f422',
+    evidence:'docs/native-main/pseudocode/0042f422.c'
+  },
+  (
+    state:NativeTextState,format:Uint8Array,
+    args:readonly NativeFormatArgument[]=[]
+  ):Uint8Array=>nativeFormatLegacyMessage(state,format,args)
+);

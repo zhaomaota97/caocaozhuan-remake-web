@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1707,
+  "portedCount": 1711,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -2633,6 +2633,11 @@
       "name": "FUN_0041ee53"
     },
     {
+      "address": "0x0041eec0",
+      "file": "src/native/functions/listController.ts",
+      "name": "FUN_0041eec0"
+    },
+    {
       "address": "0x0041ef20",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0041ef20"
@@ -3843,6 +3848,11 @@
       "name": "FUN_0042f190"
     },
     {
+      "address": "0x0042f422",
+      "file": "src/native/functions/textFormat.ts",
+      "name": "FUN_0042f422"
+    },
+    {
       "address": "0x0042f699",
       "file": "src/native/functions/nativeMessages.ts",
       "name": "FUN_0042f699"
@@ -3853,9 +3863,19 @@
       "name": "FUN_0042f7f0"
     },
     {
+      "address": "0x0042f840",
+      "file": "src/native/functions/miscNativeFunctions.ts",
+      "name": "FUN_0042f840"
+    },
+    {
       "address": "0x0042fa20",
       "file": "src/native/functions/arrayLifecycle.ts",
       "name": "FUN_0042fa20"
+    },
+    {
+      "address": "0x0042fab0",
+      "file": "src/native/functions/miscNativeFunctions.ts",
+      "name": "FUN_0042fab0"
     },
     {
       "address": "0x0042fb10",

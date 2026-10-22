@@ -1,7 +1,8 @@
 import {expect,it} from 'vitest';
 import {
   nativeAppendLegacyDecimal,nativeAppendLegacyWideDecimal,
-  nativeFormatLegacyMessage,nativeFormatSignedDecimal,
+  nativeFormatLegacyMessage,nativeFormatLegacyMessageEntry,
+  nativeFormatSignedDecimal,
   nativeParseCInteger,nativeParseFieldWidth,nativeParseLeadingFraction,
   nativeParseLengthModifier,
   nativeParsePrintfFlags,nativeWriteOptionalCharacter,
@@ -104,4 +105,11 @@ it('preserves the legacy %s/%u/%w formatter and unknown percent branch',()=>{
     0x41,0x42,0x43,0x3a,0x20,0x20,0x37,0x3a,
     0xa2,0xb0,0xa2,0xb1,0x3a,0x3a,0
   ]);
+});
+
+it('forwards the 0x42F422 legacy formatter entry',()=>{
+  const state=createNativeTextState(0x400);
+  expect(text(nativeFormatLegacyMessageEntry(
+    state,bytes('A%2s:%3u'),[bytes('BC'),7]
+  ).slice(0,7))).toBe('ABC:  7');
 });

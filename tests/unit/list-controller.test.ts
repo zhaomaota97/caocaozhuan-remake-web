@@ -11,6 +11,7 @@ import {
   nativeSendMenuListIndexedMessage,nativeSetToolbarBitmapFromList,
   nativeSetIndexedToolbarBitmap,nativeAddItemToList,
   nativeCompareItemListRows,
+  nativeFindActorName,
   nativeBuildClassToolbarButtons,nativeBuildConsumableToolbarButtons,
   nativeBuildItemToolbarButtons,nativeBuildCharacterToolbarButtons,
   nativeBuildIndexedItemPoolToolbarButtons,nativeBuildItemPoolToolbarButtons
@@ -303,6 +304,16 @@ it('preserves all thirteen 0x4671A5 item comparison modes',()=>{
   )).toEqual([
     -99,-4,-5,-47,-47,3,-1000,2,-15,0,1,4,20
   ]);
+});
+
+it('finds 0x41EEC0 actor names at record +8',()=>{
+  const actors=Array.from({length:0x200},()=>({
+    bytes:new Uint8Array(0x20)
+  }));
+  actors[3]!.bytes.set([0x61,0x62,0x63,0],8);
+  expect(nativeFindActorName(Uint8Array.from([0x61,0x62,0x63,0]),actors))
+    .toBe(3);
+  expect(nativeFindActorName(Uint8Array.from([0x78,0]),actors)).toBe(0xffff);
 });
 
 it('preserves 0x4676EF selection message and column refresh order',()=>{

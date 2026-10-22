@@ -810,6 +810,74 @@ export const nativeClearSixDwordGroups=defineNativeFunction(
   }
 );
 
+export interface NativeRectangleConstructorRecord {
+  bytes:Uint8Array;
+}
+
+function writeRectangleConstructorDword(
+  record:NativeRectangleConstructorRecord,offset:number,value:number
+):void{
+  if(offset+4>record.bytes.length){
+    throw new RangeError('Native rectangle constructor record is truncated');
+  }
+  new DataView(
+    record.bytes.buffer,record.bytes.byteOffset,record.bytes.byteLength
+  ).setInt32(offset,value|0,true);
+}
+
+function writeRectangleConstructorByte(
+  record:NativeRectangleConstructorRecord,offset:number,value:number
+):void{
+  if(offset>=record.bytes.length){
+    throw new RangeError('Native rectangle constructor record is truncated');
+  }
+  record.bytes[offset]=value&0xff;
+}
+
+/** Original 0x42FAB0 text rectangle constructor with shifted x/x2. */
+export const nativeInitializeTextRectangle=defineNativeFunction(
+  {
+    address:'0x0042FAB0',
+    name:'FUN_0042fab0',
+    evidence:'docs/native-main/pseudocode/0042fab0.c'
+  },
+  (
+    record:NativeRectangleConstructorRecord,
+    x:number,y:number,x2:number,y2:number,value:number,
+    byte14:number,byte15:number
+  ):NativeRectangleConstructorRecord=>{
+    writeRectangleConstructorDword(record,0,x<<3);
+    writeRectangleConstructorDword(record,4,y);
+    writeRectangleConstructorDword(record,8,x2<<3);
+    writeRectangleConstructorDword(record,0xc,y2);
+    writeRectangleConstructorDword(record,0x10,value);
+    writeRectangleConstructorByte(record,0x14,byte14);
+    writeRectangleConstructorByte(record,0x15,byte15);
+    return record;
+  }
+);
+
+/** Original 0x42F840 text rectangle constructor with direct endpoint writes. */
+export const nativeInitializeTextRectangle840=defineNativeFunction(
+  {
+    address:'0x0042F840',
+    name:'FUN_0042f840',
+    evidence:'docs/native-main/pseudocode/0042f840.c'
+  },
+  (
+    record:NativeRectangleConstructorRecord,
+    x:number,y:number,x2:number,y2:number,value:number
+  ):NativeRectangleConstructorRecord=>{
+    writeRectangleConstructorDword(record,0,x<<3);
+    writeRectangleConstructorDword(record,4,y);
+    writeRectangleConstructorDword(record,8,x2);
+    writeRectangleConstructorDword(record,0xc,y2);
+    writeRectangleConstructorDword(record,0x10,value);
+    writeRectangleConstructorDword(record,0x14,0);
+    return record;
+  }
+);
+
 /** Original 0x4731EC reset-and-return wrapper over 0x473179. */
 export const nativeResetSixDwordGroups=defineNativeFunction(
   {

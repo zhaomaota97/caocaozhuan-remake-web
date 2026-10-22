@@ -23,7 +23,7 @@ import {nativeCharacterByte11} from './recordFields';
 import {nativePartyAvailable} from '../script/partySelectionCommand';
 import {
   nativeTripleRecordByte13,nativeTripleRecordByte14,
-  nativeTripleRecordByte15
+  nativeTripleRecordByte15,nativeStringCompare
 } from './recordLeaves';
 import {
   nativeChangeToolbarBitmap,nativeFitTabWidths,
@@ -211,6 +211,30 @@ export const nativeCompareItemListRows=defineNativeFunction(
     default:
       return 0;
     }
+  }
+);
+
+/**
+ * Original 0x41EEC0 actor-name lookup over 512 native records. The compared
+ * name field begins at record +8; exhaustion returns 0xFFFF.
+ */
+export const nativeFindActorName=defineNativeFunction(
+  {
+    address:'0x0041EEC0',
+    name:'FUN_0041eec0',
+    evidence:'docs/native-main/pseudocode/0041eec0.c'
+  },
+  (
+    name:Uint8Array,actors:readonly NativeIndexedRecord[]
+  ):number=>{
+    for(let index=0;index<0x200;index++){
+      const actor=actors[index];
+      if(!actor||actor.bytes.length<8){
+        throw new RangeError(`Native actor name record ${index} is missing`);
+      }
+      if(nativeStringCompare(name,actor.bytes.subarray(8))===0)return index;
+    }
+    return 0xffff;
   }
 );
 

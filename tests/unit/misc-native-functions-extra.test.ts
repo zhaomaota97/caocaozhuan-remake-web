@@ -26,7 +26,8 @@ import {
   nativeResetRecordWordPair,nativeCompareRecordFirstWords,
   nativeIdentityValue418aa0,nativeHasFlaggedRecord,nativeScrollCoordinate,
   nativeScrollThumbOffset,nativeLookupGlobalDword,nativeLookupUnitRecordIndex,
-  nativeClearSixDwordGroups,nativeResetSixDwordGroups
+  nativeClearSixDwordGroups,nativeResetSixDwordGroups,
+  nativeInitializeTextRectangle,nativeInitializeTextRectangle840
 } from '../../src/native/functions/miscNativeFunctions';
 
 describe('additional misc native functions',()=>{
@@ -78,6 +79,27 @@ describe('additional misc native functions',()=>{
     record.bytes[0]=0xaa;
     expect(nativeResetSixDwordGroups(record)).toBe(record);
     expect(record.bytes[0]).toBe(0);
+  });
+
+  it('initializes 0x42FAB0 and 0x42F840 text rectangles',()=>{
+    const first={bytes:new Uint8Array(0x18).fill(0xaa)};
+    expect(nativeInitializeTextRectangle(
+      first,3,4,5,6,7,8,9
+    )).toBe(first);
+    const firstView=new DataView(first.bytes.buffer);
+    expect(Array.from({length:5},(_,index)=>
+      firstView.getInt32(index*4,true)
+    )).toEqual([24,4,40,6,7]);
+    expect([first.bytes[0x14],first.bytes[0x15]]).toEqual([8,9]);
+
+    const second={bytes:new Uint8Array(0x18).fill(0xaa)};
+    expect(nativeInitializeTextRectangle840(
+      second,3,4,5,6,7
+    )).toBe(second);
+    const secondView=new DataView(second.bytes.buffer);
+    expect(Array.from({length:6},(_,index)=>
+      secondView.getInt32(index*4,true)
+    )).toEqual([24,4,5,6,7,0]);
   });
 
   it('preserves item and actor utility rules',()=>{
