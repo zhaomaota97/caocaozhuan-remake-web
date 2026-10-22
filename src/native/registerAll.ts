@@ -53,6 +53,7 @@ import './functions/strategySelection';
 import './functions/strategyStatus';
 import './functions/surfaceBlit';
 import './functions/terrain';
+import './functions/terrainBlend';
 import './functions/terrainOverview';
 import './functions/textFormat';
 import './functions/textState';

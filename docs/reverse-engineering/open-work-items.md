@@ -34,6 +34,10 @@ column-selection activation `0x4676EF` are ported. The column path now also
 includes the thirteen native headers and `0x466548` refresh loop, reusing
 `0x4640CD` width fitting; HWND and client-width operations remain host sinks.
 
+`0x430A76` terrain-edge expansion is ported, including the native four-pixel
+cell layout, neighbour/diagonal blending order, palette averaging and captured
+color-index lookup tables.
+
 These are scope boundaries, not claims that the corresponding systems are absent.
 
 `0x41A518` is now ported at function level for column setup and all ten D/S
