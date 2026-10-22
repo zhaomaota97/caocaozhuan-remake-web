@@ -267,7 +267,7 @@ interface NativeUnitInfoView {
   unitId:number;
   x:number;
   y:number;
-  equipment:Array<{name:string;level:number}>;
+  equipment:Array<{name:string;level:number;iconUrl?:string}>;
   strategies:Array<{
     name:string;effectText:string;cost:number;supported:boolean;
   }>;
@@ -398,7 +398,7 @@ export class BattleCanvas {
   private markerImage?:HTMLImageElement;
   private nativeConfirmIcon?:HTMLImageElement;
   private readonly nativeTerrainIcons=new Map<number,HTMLImageElement>();
-  private readonly nativeTreasureIcons=new Map<string,HTMLImageElement>();
+  private readonly nativeItemIcons=new Map<string,HTMLImageElement>();
   private readonly unitImages=new Map<number,HTMLImageElement>();
   private readonly attackImages=new Map<number,HTMLImageElement>();
   private readonly rawAttackImages=new Map<number,Uint8Array>();
@@ -843,6 +843,12 @@ export class BattleCanvas {
   showNativeUnitInfo(view:NativeUnitInfoView,preserveTab=false){
     this.unitInfoView=view;
     if(!preserveTab)this.unitInfoTab=0;
+    void Promise.all(view.equipment.map(async equipment=>{
+      if(!equipment.iconUrl||this.nativeItemIcons.has(equipment.iconUrl))return;
+      this.nativeItemIcons.set(
+        equipment.iconUrl,await loadImage(equipment.iconUrl)
+      );
+    })).then(()=>this.draw());
     this.draw();
   }
 
@@ -955,8 +961,8 @@ export class BattleCanvas {
     }
     if(dialog.treasureEntries){
       void Promise.all(dialog.treasureEntries.map(async entry=>{
-        if(this.nativeTreasureIcons.has(entry.iconUrl))return;
-        this.nativeTreasureIcons.set(
+        if(this.nativeItemIcons.has(entry.iconUrl))return;
+        this.nativeItemIcons.set(
           entry.iconUrl,await loadImage(entry.iconUrl)
         );
       })).then(()=>this.draw());
@@ -2912,6 +2918,28 @@ export class BattleCanvas {
     c.fillStyle='#f0f0f0';
     c.fillRect(x,y,width,height);
     const equipment=view.equipment;
+    if(resourceId===179){
+      for(let index=0;index<3;index++){
+        const control=template.controls.find(
+          candidate=>candidate.id===1410+index
+        );
+        const rect=control?.nativeRectPixels;
+        const iconUrl=equipment[index]?.iconUrl;
+        const icon=iconUrl?this.nativeItemIcons.get(iconUrl):undefined;
+        if(!rect||!icon)continue;
+        const [iconX,iconY,iconWidth,iconHeight]=rect;
+        c.save();
+        c.beginPath();
+        c.rect(x+iconX,y+iconY,iconWidth,iconHeight);
+        c.clip();
+        c.drawImage(
+          icon,
+          x+iconX+Math.trunc((iconWidth-icon.width)/2),
+          y+iconY+Math.trunc((iconHeight-icon.height)/2)
+        );
+        c.restore();
+      }
+    }
     const valueFor=(id:number):string|undefined=>{
       switch(resourceId){
         case 178:
@@ -3554,7 +3582,7 @@ export class BattleCanvas {
     c.fillStyle='#ffffff';
     c.fillRect(borderX,borderY+clientHeight-1,clientWidth,1);
     c.fillRect(borderX+clientWidth-1,borderY,1,clientHeight);
-    const icon=this.nativeTreasureIcons.get(entry.iconUrl);
+    const icon=this.nativeItemIcons.get(entry.iconUrl);
     if(icon)c.drawImage(icon,borderX+24,borderY+12,32,32);
     this.drawNativeDialogText(
       entry.name,borderX+80,borderY+9,128,15,template,'left'
@@ -4067,7 +4095,7 @@ export class BattleCanvas {
       nativeTreasureGridPage(
         dialog.treasureEntries,page,cardWidth,cardHeight,{
           drawIcon:(entry,rect)=>{
-            const image=this.nativeTreasureIcons.get(entry.iconUrl);
+            const image=this.nativeItemIcons.get(entry.iconUrl);
             if(image)c.drawImage(
               image,
               borderX+left+rect.left+8,

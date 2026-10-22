@@ -962,6 +962,21 @@ test('S01 opens the native-derived unit information dialog',async({page})=>{
         +unitInfoTabs.tabRect[1]+tab.y+tab.height/2
     );
   };
+  const equipmentTab=tabPoint(1);
+  await page.mouse.click(equipmentTab.x,equipmentTab.y);
+  await expect.poll(()=>page.evaluate(
+    ()=>(window as any).nativePort.renderer.nativeUnitInfoBounds().pageResourceId
+  )).toBe(179);
+  expect(await page.evaluate(
+    ()=>(window as any).nativePort.renderer.unitInfoView.equipment
+  )).toEqual(expect.arrayContaining([
+    expect.objectContaining({
+      name:expect.any(String),
+      level:expect.any(Number),
+      iconUrl:expect.stringMatching(/^\/assets\/ui\/dll\/itemicon\/\d{4}\.png$/)
+    })
+  ]));
+  await page.screenshot({path:'test-results/s00-unit-info-equipment.png'});
   const strategyTab=tabPoint(2);
   await page.mouse.click(strategyTab.x,strategyTab.y);
   await expect.poll(()=>page.evaluate(

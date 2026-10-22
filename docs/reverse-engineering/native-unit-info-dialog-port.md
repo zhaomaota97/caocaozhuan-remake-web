@@ -39,6 +39,14 @@ scroll offset, accepts wheel input only while the pointer is over the list,
 and draws the native scrollbar only when the strategy count exceeds the visible
 row capacity. Unavailable rows use the native dark-red `0x00000080` text color.
 
+The equipment child page is resource `179`. `0x476EAB` reads the item id from
+character bytes `+0x2E + slot*3`, the level from
+`+0x2F + slot*3`, and the `Itemicon.dll` image-list index from item byte
+`+0x10` through `0x41C330`. The Canvas preloads those original `Itemicon.dll`
+resources and draws them centered in controls `1410`, `1411` and `1412`.
+Equipment names and levels continue to come from the native item and
+character records.
+
 Opening and closing remain host behavior. Exact GDI stock-control metrics and
 the dynamic status/equipment-effect text controllers remain explicit
 boundaries; they are not replaced with invented strings.

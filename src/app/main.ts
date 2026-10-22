@@ -617,10 +617,16 @@ const showUnitInfo=(unit:S00UnitView,preserveTab=false)=>{
     actorSlot:snapshot.actorSlot,affiliation:snapshot.affiliation,
     statusFlags:unit.statusFlags,actorFlags:unit.actorFlags,
     unitId:snapshot.unitId,x:unit.x,y:unit.y,
-    equipment:unit.equipmentSlots.map(slot=>({
-      name:itemCategories.find(row=>row.id===slot.itemId)?.name??'无',
-      level:slot.byte1??0
-    })),
+    equipment:unit.equipmentSlots.map(slot=>{
+      const item=itemCategories.find(row=>row.id===slot.itemId);
+      return {
+        name:item?.name??'无',
+        level:slot.byte1??0,
+        iconUrl:item
+          ?`/assets/ui/dll/itemicon/${String(item.categoryByte).padStart(4,'0')}.png`
+          :undefined
+      };
+    }),
     strategies:(session?.availableStrategies()??[]).map(strategy=>({
       name:strategy.name,
       effectText:nativeStrategyEffectLabel(
