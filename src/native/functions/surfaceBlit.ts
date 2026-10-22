@@ -490,6 +490,20 @@ export const nativeReadSurface=defineNativeFunction(
   }
 );
 
+/** Original 0x4519E6 surface-read forwarding wrapper. */
+export const nativeReadSurfaceWrapper4519e6=defineNativeFunction(
+  {
+    address:'0x004519E6',name:'FUN_004519e6',
+    evidence:'docs/native-main/pseudocode/004519e6.c'
+  },
+  (
+    state:NativeSurfaceReadState,x:number,y:number,width:number,height:number,
+    destination:Uint8Array,host:NativeSurfaceReadHost
+  ):Uint8Array=>nativeReadSurface(
+    state,x,y,width,height,destination,host
+  )
+);
+
 export interface NativeSurfacePatternFillState {
   currentSurface:number;
   clipRects:NativeRect[];

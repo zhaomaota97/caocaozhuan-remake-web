@@ -270,6 +270,20 @@ export const nativeCloseResource42b4a0=defineNativeFunction(
   }
 );
 
+/** Original 0x42FA20 twelve-object viewport destruction. */
+export const nativeDestroyViewportObjects=defineNativeFunction(
+  {
+    address:'0x0042FA20',
+    name:'FUN_0042fa20',
+    evidence:'docs/native-main/pseudocode/0042fa20.c'
+  },
+  (base:number,host:NativeArrayLifecycleHost):void=>{
+    nativeDestroyArrayRecords(
+      (base+8)>>>0,0x18,0x0c,0x0042b510,host
+    );
+  }
+);
+
 function destroyFixedTable(
   base:number,recordSize:number,count:number,callback:number,
   host:NativeTableDestructionHost

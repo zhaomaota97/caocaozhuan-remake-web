@@ -115,6 +115,34 @@ export const nativeCameraSteps=defineNativeFunction(
   }
 );
 
+/** Original 0x45573C camera step using record +0x48/+0x4C targets. */
+export const nativeCameraStepFromRecord=defineNativeFunction(
+  {
+    address:'0x0045573C',name:'FUN_0045573c',
+    evidence:'docs/native-main/pseudocode/0045573c.c'
+  },
+  (
+    record:{bytes:Uint8Array},
+    commit:(point:NativeBattleCellPoint)=>void
+  ):Array<NativeBattleCellPoint>=>{
+    if(record.bytes.length<0x50)throw new RangeError('Native camera record is truncated');
+    const view=new DataView(
+      record.bytes.buffer,record.bytes.byteOffset,record.bytes.byteLength
+    );
+    const from={x:Math.trunc(view.getInt32(4,true)/0x30)&255,
+      y:Math.trunc(view.getInt32(8,true)/0x30)&255};
+    const to={x:Math.trunc(view.getInt32(0x48,true)/0x30)&255,
+      y:Math.trunc(view.getInt32(0x4c,true)/0x30)&255};
+    const steps=nativeCameraSteps(from,to);
+    for(const step of steps){
+      view.setInt32(4,step.x*0x30,true);
+      view.setInt32(8,step.y*0x30,true);
+      commit(step);
+    }
+    return steps;
+  }
+);
+
 function toInt8(value:number):number{
   return (value&255)>127?(value&255)-256:value&255;
 }

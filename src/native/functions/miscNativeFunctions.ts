@@ -1,4 +1,5 @@
 import {defineNativeFunction} from '../registry';
+import {nativeCharacterRecordPointer} from './recordLeaves';
 
 function noOp(address:string,name:string,evidenceFile:string){
   return defineNativeFunction(
@@ -540,6 +541,40 @@ export const nativeIndexEqualsZero=defineNativeFunction(
 export const nativeRosterRecordPointer=defineNativeFunction(
   {address:'0x00426AA8',name:'FUN_00426aa8',evidence:'docs/native-main/pseudocode/00426aa8.c'},
   (index:number):number=>0x0049cf68+(index&0xffff)*0x40
+);
+
+/** Original 0x42C88D common-record word-at-offset-2 query. */
+export const nativeQueryCommonWord02=defineNativeFunction(
+  {
+    address:'0x0042C88D',
+    name:'FUN_0042c88d',
+    evidence:'docs/native-main/pseudocode/0042c88d.c'
+  },
+  (record:NativeIndexedRecord):number=>nativeReadU16(record,2)
+);
+
+/** Original 0x4268CC identity-to-character-record selector. */
+export const nativeIdentityRecordPointer=defineNativeFunction(
+  {
+    address:'0x004268CC',
+    name:'FUN_004268cc',
+    evidence:'docs/native-main/pseudocode/004268cc.c'
+  },
+  (identity:number):number=>(identity&0xf000)===0x1000
+    ?nativeCharacterRecordPointer(identity&0x0fff)
+    :0x004a1100
+);
+
+/** Original 0x426ABD current roster index selection and pointer lookup. */
+export const nativeCurrentRosterRecord=defineNativeFunction(
+  {
+    address:'0x00426ABD',
+    name:'FUN_00426abd',
+    evidence:'docs/native-main/pseudocode/00426abd.c'
+  },
+  (state:{value:number}):number=>nativeRosterRecordPointer(
+    (state.value&0xffff)===0xffff?0x80:state.value&0xffff
+  )
 );
 export const nativePackedWordShift3=defineNativeFunction(
   {address:'0x0042787C',name:'FUN_0042787c',evidence:'docs/native-main/pseudocode/0042787c.c'},

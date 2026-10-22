@@ -65,6 +65,23 @@ export const nativeSetRecordWord00Ffff=defineNativeFunction(
   }
 );
 
+/** Original 0x42AA80 roster element initialization and 0x3000 tag. */
+export const nativeInitializeRosterElement=defineNativeFunction(
+  {
+    address:'0x0042AA80',
+    name:'FUN_0042aa80',
+    evidence:'docs/native-main/pseudocode/0042aa80.c'
+  },
+  (record:NativeLeafRecord):NativeLeafRecord=>{
+    nativeSetRecordWord00Ffff(record);
+    if(record.bytes.length<5)throw new RangeError('Native roster element is truncated');
+    record.bytes[4]=0;
+    record.bytes[0]=0;
+    record.bytes[1]=0x30;
+    return record;
+  }
+);
+
 /** Original 0x42B4F0 clear the first byte and return the record. */
 export const nativeClearRecordByte00=defineNativeFunction(
   {address:'0x0042B4F0',name:'FUN_0042b4f0',evidence:'docs/native-main/pseudocode/0042b4f0.c'},
