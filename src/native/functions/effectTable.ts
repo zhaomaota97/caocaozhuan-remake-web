@@ -194,6 +194,76 @@ export const nativePaintStrategyListRow=defineNativeFunction(
   }
 );
 
+export interface NativeStrategyPopupLayoutInput {
+  view:{
+    originX:number;originY:number;
+    cameraX:number;cameraY:number;
+    width:number;height:number;
+  };
+  actor:{x:number;y:number};
+  rowCount:number;
+  itemHeight:number;
+  itemTop:number;
+  list:{width:number;height:number};
+  window:{width:number;height:number};
+  cancel:{x:number;y:number;width:number;height:number};
+}
+
+export interface NativeStrategyPopupLayout {
+  rows:number;
+  scroll:boolean;
+  window:{x:number;y:number;width:number;height:number};
+  list:{width:number;height:number};
+  cancel:{x:number;y:number;width:number;height:number};
+}
+
+/**
+ * Original 0x465FF9 strategy-popup resize and actor-relative placement.
+ * At most 25 rows are requested, fewer than five still reserves five, and a
+ * vertical scrollbar reduces the item width by 0x10. The final popup appears
+ * 0x40 pixels to the right of the actor or width+0x10 to the left.
+ */
+export const nativeLayoutStrategyPopup=defineNativeFunction(
+  {
+    address:'0x00465FF9',
+    name:'FUN_00465ff9',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/00465ff9.c'
+  },
+  (input:NativeStrategyPopupLayoutInput):NativeStrategyPopupLayout=>{
+    const maximumRows=Math.trunc(400/input.itemHeight);
+    let rows=input.rowCount;
+    let scroll=false;
+    if(maximumRows<rows){rows=maximumRows;scroll=true;}
+    if(rows<5)rows=5;
+    const clientWidth=Math.max(0,input.list.width-2);
+    const clientHeight=Math.max(0,input.list.height-2);
+    const itemWidth=clientWidth-(scroll?0x10:0);
+    const deltaX=itemWidth-clientWidth;
+    const deltaY=rows*input.itemHeight+input.itemTop-clientHeight;
+    const windowWidth=input.window.width+deltaX;
+    const windowHeight=input.window.height+deltaY;
+    let x=input.view.originX
+      +(input.actor.x-Math.trunc(input.view.cameraX/0x30))*0x30;
+    let y=input.view.originY
+      +(input.actor.y-Math.trunc(input.view.cameraY/0x30))*0x30;
+    if(x<input.view.width/2)x+=0x40;
+    else x-=(windowWidth+0x10);
+    y-=Math.trunc((windowHeight-0x30)/2);
+    if(y+windowHeight>input.view.height)y=input.view.height-windowHeight;
+    if(y<0)y=0;
+    return{
+      rows,scroll,
+      window:{x,y,width:windowWidth,height:windowHeight},
+      list:{width:input.list.width+deltaX,height:input.list.height+deltaY},
+      cancel:{
+        x:input.cancel.x+deltaX,y:input.cancel.y+deltaY,
+        width:input.cancel.width,height:input.cancel.height
+      }
+    };
+  }
+);
+
 /** Original 0x43E320 strategy-definition effect byte. */
 export const nativeStrategyEffectType=nativeBattleByte0f;
 

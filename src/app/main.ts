@@ -1020,15 +1020,27 @@ const refreshStrategyMenu=()=>{
     hideStrategyMenuOverlay();
     return;
   }
-  positionNativeBattlePopup(strategyMenu,248,293);
-  strategyMenu.hidden=false;
   const metrics=renderer.nativeViewMetrics();
+  const layout=renderer.nativeStrategyMenuLayout(
+    strategies.length,session.selected?.x??0,session.selected?.y??0
+  );
+  if(!layout){
+    hideStrategyMenuOverlay();
+    return;
+  }
+  const scaleX=metrics.rect.width/metrics.width;
+  const scaleY=metrics.rect.height/metrics.height;
+  strategyMenu.style.width=`${layout.window.width*scaleX}px`;
+  strategyMenu.style.height=`${layout.window.height*scaleY}px`;
+  strategyMenu.style.left=`${metrics.rect.left+layout.window.x*scaleX}px`;
+  strategyMenu.style.top=`${metrics.rect.top+layout.window.y*scaleY}px`;
+  strategyMenu.hidden=false;
+  renderer.showNativeStrategyMenu(
+    rows,session.selected?.mp??0,session.selected?.name??'',layout
+  );
   applyNativeMenuControlLayout(
     strategyMenu,renderer.nativeStrategyMenuControlLayout(),
-    metrics.rect.width/metrics.width,metrics.rect.height/metrics.height
-  );
-  renderer.showNativeStrategyMenu(
-    rows,session.selected?.mp??0,session.selected?.name??''
+    scaleX,scaleY
   );
 };
 

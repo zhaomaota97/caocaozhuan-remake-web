@@ -108,11 +108,14 @@ offset, `0x17`-pixel text advance, per-column `0x8024/0x8025/0x8026` styles
 and palette-`0x80` unavailable MP color.
 The unit-information strategy page now consumes the same `0x4655E5` row
 painter and `0x4659F9` MP predicate as the battle strategy popup.
+`0x465FF9` now preserves popup row sizing and final actor-relative placement:
+at least five rows, at most 25 requested rows, a 16-pixel scrollbar width
+deduction, right/left anchor selection and vertical viewport clamping.
 
-Canvas rendering for both popups now uses the same `0x46D749` parent-client
-origin `(0x10,0x38)` as their transparent HTML hit targets. The previous
-centered Canvas positions were a host-only mismatch between visible geometry
-and input geometry.
+Item popup Canvas and HTML geometry uses the `0x46D749` parent-client origin
+`(0x10,0x38)`. Strategy popup starts there but then executes the final
+`0x465FF9` actor-relative placement; Canvas and HTML consume the same resulting
+window/list/cancel rectangles.
 
 Browser E2E assertions compare both DOM rectangles against the resource-derived
 layout and require zero logical delta for controls `1313` and `2` in each popup.

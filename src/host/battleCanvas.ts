@@ -114,7 +114,8 @@ import {
 } from '../native/functions/itemOverview';
 import {
   NATIVE_STRATEGY_COLUMN_LABELS,nativeStrategyColumnWidth,
-  nativeStrategyCostAvailable,nativePaintStrategyListRow
+  nativeStrategyCostAvailable,nativeLayoutStrategyPopup,
+  nativePaintStrategyListRow,type NativeStrategyPopupLayout
 } from '../native/functions/effectTable';
 import {
   NATIVE_TREASURE_COLUMNS,NATIVE_TREASURE_VISIBLE_ENTRIES,
@@ -550,6 +551,7 @@ export class BattleCanvas {
   private actionMenuPointer?:{controlId:number;pressed:boolean};
   private strategyMenuTemplate?:NativeDialogTemplate;
   private strategyMenuRows?:readonly NativeStrategyRow[];
+  private strategyMenuLayout?:NativeStrategyPopupLayout;
   private strategyMenuMp=0;
   private strategyMenuName='';
   private itemMenuTemplate?:NativeDialogTemplate;
@@ -1260,7 +1262,23 @@ export class BattleCanvas {
   nativeStrategyMenuControlLayout(){
     const template=this.strategyMenuTemplate;
     if(!template)return [];
-    return this.nativeDialogControlLayout(template);
+    const controls=this.nativeDialogControlLayout(template);
+    const layout=this.strategyMenuLayout;
+    if(!layout)return controls;
+    const [borderX,borderY]=this.nativeDialogClientOrigin(template);
+    return controls.map(control=>{
+      if(control.controlId===1313){
+        return {...control,width:layout.list.width,height:layout.list.height};
+      }
+      if(control.controlId===2){
+        return {
+          ...control,
+          left:borderX+layout.cancel.x,top:borderY+layout.cancel.y,
+          width:layout.cancel.width,height:layout.cancel.height
+        };
+      }
+      return control;
+    });
   }
 
   private nativeDialogControlLayout(template:NativeDialogTemplate){
@@ -1276,9 +1294,11 @@ export class BattleCanvas {
   }
 
   showNativeStrategyMenu(
-    rows:readonly NativeStrategyRow[],mp=0,name=''
+    rows:readonly NativeStrategyRow[],mp=0,name='',
+    layout?:NativeStrategyPopupLayout
   ){
     this.strategyMenuRows=rows;
+    this.strategyMenuLayout=layout;
     this.strategyMenuMp=mp;
     this.strategyMenuName=name;
     this.draw();
@@ -1287,17 +1307,49 @@ export class BattleCanvas {
   hideNativeStrategyMenu(){
     if(!this.strategyMenuRows)return;
     this.strategyMenuRows=undefined;
+    this.strategyMenuLayout=undefined;
     this.draw();
+  }
+
+  nativeStrategyMenuLayout(
+    rowCount:number,actorX:number,actorY:number
+  ):NativeStrategyPopupLayout|undefined{
+    const template=this.strategyMenuTemplate;
+    if(!template)return undefined;
+    const controls=new Map(template.controls.map(control=>[control.id,control]));
+    const list=controls.get(1313);
+    const cancel=controls.get(2);
+    if(!list?.nativeRectPixels||!cancel?.nativeRectPixels)return undefined;
+    const [listX,listY,listWidth,listHeight]=list.nativeRectPixels;
+    const [cancelX,cancelY,cancelWidth,cancelHeight]=cancel.nativeRectPixels;
+    const [windowWidth,windowHeight]=template.nativeWindowPixels??[248,293];
+    return nativeLayoutStrategyPopup({
+      view:{
+        originX:0,originY:TOP,
+        cameraX:this.cameraX,cameraY:this.cameraY,
+        width:BATTLEFIELD_VIEW_W,height:BATTLEFIELD_VIEW_H
+      },
+      actor:{x:actorX,y:actorY},rowCount,
+      itemHeight:list.nativeItemHeightPixels??16,itemTop:0,
+      list:{width:listWidth,height:listHeight},
+      window:{width:windowWidth,height:windowHeight},
+      cancel:{x:cancelX,y:cancelY,width:cancelWidth,height:cancelHeight}
+    });
   }
 
   nativeStrategyMenuBounds(){
     if(!this.strategyMenuRows||!this.strategyMenuTemplate)return undefined;
     const [width,height]=this.strategyMenuTemplate.nativeWindowPixels??[248,293];
-    const listWidth=this.strategyMenuTemplate.controls.find(
-      control=>control.id===1313
-    )?.nativeRectPixels?.[2]??239;
+    const listWidth=this.strategyMenuLayout?.list.width
+      ??this.strategyMenuTemplate.controls.find(
+        control=>control.id===1313
+      )?.nativeRectPixels?.[2]??239;
     return {
-      x:0x10,y:0x38,width,height,rowCount:this.strategyMenuRows.length,
+      x:this.strategyMenuLayout?.window.x??0x10,
+      y:this.strategyMenuLayout?.window.y??0x38,
+      width:this.strategyMenuLayout?.window.width??width,
+      height:this.strategyMenuLayout?.window.height??height,
+      rowCount:this.strategyMenuRows.length,
       unitName:this.strategyMenuName,mp:this.strategyMenuMp,
       columns:[...NATIVE_STRATEGY_COLUMN_LABELS],
       columnWidths:this.nativeStrategyMenuColumnWidths(listWidth),
@@ -3258,7 +3310,10 @@ export class BattleCanvas {
     const template=this.strategyMenuTemplate;
     if(!rows||!template)return;
     const [windowWidth,windowHeight]=template.nativeWindowPixels??[248,293];
-    const [clientWidth,clientHeight]=template.nativeClientPixels??[242,287];
+    const clientWidth=windowWidth-(template.nativeWindowPixels?.[0]??248)
+      +(template.nativeClientPixels?.[0]??242);
+    const clientHeight=windowHeight-(template.nativeWindowPixels?.[1]??293)
+      +(template.nativeClientPixels?.[1]??287);
     const originX=0x10;
     const originY=0x38;
     const borderX=Math.trunc((windowWidth-clientWidth)/2);
@@ -3323,14 +3378,34 @@ export class BattleCanvas {
     const rows=this.strategyMenuRows;
     const template=this.strategyMenuTemplate;
     if(!rows||!template)return;
-    const [windowWidth,windowHeight]=template.nativeWindowPixels??[248,293];
+    const [windowWidth,windowHeight]=[
+      this.strategyMenuLayout?.window.width
+        ??template.nativeWindowPixels?.[0]??248,
+      this.strategyMenuLayout?.window.height
+        ??template.nativeWindowPixels?.[1]??293
+    ];
     const [clientWidth,clientHeight]=template.nativeClientPixels??[242,287];
-    const originX=0x10;
-    const originY=0x38;
+    const originX=this.strategyMenuLayout?.window.x??0x10;
+    const originY=this.strategyMenuLayout?.window.y??0x38;
     const [borderX,borderY]=this.nativeDialogClientOrigin(template);
     const controls=new Map(template.controls.map(control=>[control.id,control]));
-    const listRect=controls.get(1313)?.nativeRectPixels;
-    const cancelRect=controls.get(2)?.nativeRectPixels;
+    const baseListRect=controls.get(1313)?.nativeRectPixels;
+    const baseCancelRect=controls.get(2)?.nativeRectPixels;
+    const listRect=baseListRect&&this.strategyMenuLayout
+      ?[
+        baseListRect[0],baseListRect[1],
+        this.strategyMenuLayout.list.width,
+        this.strategyMenuLayout.list.height
+      ] as [number,number,number,number]
+      :baseListRect;
+    const cancelRect=this.strategyMenuLayout
+      ?[
+        this.strategyMenuLayout.cancel.x,
+        this.strategyMenuLayout.cancel.y,
+        this.strategyMenuLayout.cancel.width,
+        this.strategyMenuLayout.cancel.height
+      ] as [number,number,number,number]
+      :baseCancelRect;
     if(!listRect||!cancelRect)return;
     const c=this.context;
     c.save();

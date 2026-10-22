@@ -401,9 +401,10 @@ test('battle shell uses the native toolbar without debug chrome',async({page})=>
     const menu=document.querySelector<HTMLElement>('#strategy-menu')!
       .getBoundingClientRect();
     const metrics=port.renderer.nativeViewMetrics();
+    const bounds=port.renderer.nativeStrategyMenuBounds();
     return {
-      x:menu.left-(metrics.rect.left+0x10*metrics.rect.width/metrics.width),
-      y:menu.top-(metrics.rect.top+0x38*metrics.rect.height/metrics.height)
+      x:menu.left-(metrics.rect.left+bounds.x*metrics.rect.width/metrics.width),
+      y:menu.top-(metrics.rect.top+bounds.y*metrics.rect.height/metrics.height)
     };
   });
   expect(strategyMenuOrigin.x).toBeCloseTo(0,0);
@@ -435,7 +436,7 @@ test('battle shell uses the native toolbar without debug chrome',async({page})=>
     };
   });
   expect(strategyMenuState.bounds).toMatchObject({
-    x:16,y:56,width:248,height:293,rowCount:1,mp:30,
+    x:400,y:13,width:248,height:135,rowCount:1,mp:30,
     columns:['策略名','效果','MP'],
     columnWidths:[95,104,38],
     firstRow:{name:'旋风',effectText:'攻击(风)',cost:6}
@@ -444,11 +445,11 @@ test('battle shell uses the native toolbar without debug chrome',async({page})=>
   expect(strategyMenuState.mp).toBe(30);
   await expect(page.locator('#action-menu')).toBeHidden();
   expect(await page.locator('#strategy-menu').boundingBox()).toMatchObject({
-    width:248,height:293
+    width:248,height:135
   });
   expect(await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeStrategyMenuBounds()
-  )).toMatchObject({width:248,height:293});
+  )).toMatchObject({width:248,height:135});
   await page.screenshot({path:'test-results/s00-strategy-menu.png'});
   await page.locator('#strategy-menu-cancel').click();
   await page.evaluate(()=>{

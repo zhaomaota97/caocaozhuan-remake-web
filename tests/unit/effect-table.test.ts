@@ -3,7 +3,7 @@ import {
   NATIVE_STRATEGY_COLUMN_LABELS,
   nativeEffectDefinition,nativeEffectRecord,nativeLearnedEffects,
   nativeInstallStrategyListColumns,nativeLearnedStrategies,
-  nativePaintStrategyListRow,
+  nativeLayoutStrategyPopup,nativePaintStrategyListRow,
   nativeStrategyColumnWidth,nativeStrategyCostAvailable,
   nativeStrategyEffectLabel,nativeStrategyEffectType
 } from '../../src/native/functions/effectTable';
@@ -78,6 +78,27 @@ describe('native effect table',()=>{
       'text:1:攻击(风):95:194:32806:undefined',
       'text:2:6:199:232:32805:128'
     ]);
+  });
+
+  it('preserves 0x465FF9 row sizing and actor-relative placement',()=>{
+    const input={
+      view:{originX:0,originY:56,cameraX:0,cameraY:0,width:960,height:776},
+      actor:{x:8,y:9},itemHeight:16,itemTop:0,
+      list:{width:239,height:240},window:{width:248,height:293},
+      cancel:{x:165,y:264,width:75,height:21}
+    };
+    expect(nativeLayoutStrategyPopup({...input,rowCount:1})).toEqual({
+      rows:5,scroll:false,
+      window:{x:448,y:445,width:248,height:135},
+      list:{width:239,height:82},
+      cancel:{x:165,y:106,width:75,height:21}
+    });
+    expect(nativeLayoutStrategyPopup({...input,rowCount:68})).toEqual({
+      rows:25,scroll:true,
+      window:{x:448,y:285,width:232,height:455},
+      list:{width:223,height:402},
+      cancel:{x:149,y:426,width:75,height:21}
+    });
   });
 
   it('retains every runtime effect geometry, relation and cost field',()=>{
