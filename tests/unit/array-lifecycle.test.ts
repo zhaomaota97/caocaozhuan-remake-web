@@ -20,7 +20,8 @@ import {
   nativeWrapper42b070,nativeWrapper42b0af,nativeWrapper42b10b,
   nativeWrapper42b161,nativeWrapper42b1b7,nativeWrapper42b20d,
   nativeWrapper42b263,nativeWrapper42b2b9,nativeWrapper42b3f2,
-  nativeWrapper42b431,nativeWrapper42b470
+  nativeWrapper42b431,nativeWrapper42b470,nativeTableWrapper426780,
+  nativeTableWrapper4267d6,nativeTableWrapper426815
 } from '../../src/native/functions/arrayLifecycle';
 
 function host(){
@@ -203,4 +204,27 @@ it('preserves the 0x42B3F2/431/470 resource wrappers',()=>{
   nativeWrapper42b470(host);
   expect(events).toEqual(['call:42b422','call:42b461','call:42b4a0']);
   expect([...records.get(0x004ae4bc)!.bytes]).toEqual([0,0,0,0]);
+});
+
+it('preserves the 0x426780/7D6/815 table wrapper order',()=>{
+  const constructionEvents:string[]=[];
+  nativeTableWrapper426780({
+    initializeRecord:()=>constructionEvents.push('initialize'),
+    finishConstruction:()=>constructionEvents.push('finish'),
+    call:(address:string)=>constructionEvents.push(`call:${address}`)
+  });
+  expect(constructionEvents[0]).toBe('initialize');
+  expect(constructionEvents.at(-1)).toBe('call:4267be');
+  const thunkEvents:string[]=[];
+  nativeTableWrapper4267d6({
+    call:(address:string)=>thunkEvents.push(address)
+  });
+  expect(thunkEvents).toEqual(['42aa80','426806']);
+  constructionEvents.length=0;
+  nativeTableWrapper426815({
+    initializeRecord:()=>constructionEvents.push('initialize'),
+    finishConstruction:()=>constructionEvents.push('finish'),
+    call:(address:string)=>constructionEvents.push(`call:${address}`)
+  });
+  expect(constructionEvents.at(-1)).toBe('call:426856');
 });

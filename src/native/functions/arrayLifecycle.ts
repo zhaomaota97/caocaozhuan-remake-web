@@ -15,7 +15,9 @@ import {
   nativeThunk42b08e,nativeThunk42b0de,nativeThunk42b137,
   nativeThunk42b18d,nativeThunk42b1e3,nativeThunk42b239,
   nativeThunk42b28f,nativeThunk42b2d7,nativeThunk42b410,
-  nativeThunk42b44f,nativeThunk42b48e,type NativeThunkHost
+  nativeThunk42b44f,nativeThunk42b48e,nativeThunk4267ac,
+  nativeThunk4267e5,nativeThunk4267f4,nativeThunk426844,
+  type NativeThunkHost
 } from './thunks';
 
 export interface NativeArrayLifecycleHost {
@@ -129,6 +131,46 @@ export const nativeInitializeTable426824=defineNativeFunction(
   },
   (host:NativeArrayConstructionHost):void=>
     initializeFixedTable(0x0049cf68,0x40,0x81,0x0042aaf0,host)
+);
+
+/** Original 0x426780 eight-record construction plus cleanup thunk. */
+export const nativeTableWrapper426780=defineNativeFunction(
+  {
+    address:'0x00426780',name:'FUN_00426780',
+    evidence:'docs/native-main/pseudocode/00426780.c'
+  },
+  (
+    host:NativeArrayConstructionHost&NativeThunkHost
+  ):void=>{
+    nativeInitializeTable42678f(host);
+    nativeThunk4267ac(host);
+  }
+);
+
+/** Original 0x4267D6 table thunk pair. */
+export const nativeTableWrapper4267d6=defineNativeFunction(
+  {
+    address:'0x004267D6',name:'FUN_004267d6',
+    evidence:'docs/native-main/pseudocode/004267d6.c'
+  },
+  (host:NativeThunkHost):void=>{
+    nativeThunk4267e5(host);
+    nativeThunk4267f4(host);
+  }
+);
+
+/** Original 0x426815 129-record construction plus cleanup thunk. */
+export const nativeTableWrapper426815=defineNativeFunction(
+  {
+    address:'0x00426815',name:'FUN_00426815',
+    evidence:'docs/native-main/pseudocode/00426815.c'
+  },
+  (
+    host:NativeArrayConstructionHost&NativeThunkHost
+  ):void=>{
+    nativeInitializeTable426824(host);
+    nativeThunk426844(host);
+  }
 );
 
 /** Original 0x42B0BE character-record table construction. */

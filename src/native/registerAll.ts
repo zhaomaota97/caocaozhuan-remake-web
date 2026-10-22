@@ -69,6 +69,7 @@ import './functions/processCallbacks';
 import './functions/recordFields';
 import './functions/recordLeaves';
 import './functions/resourceIo';
+import './functions/resourceIndex';
 import './functions/resourcePresentation';
 import './functions/rewards';
 import './functions/rosterOverview';

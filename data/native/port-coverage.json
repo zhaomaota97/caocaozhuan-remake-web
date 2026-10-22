@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1893,
+  "portedCount": 1899,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -3603,6 +3603,11 @@
       "name": "FUN_00426759"
     },
     {
+      "address": "0x00426780",
+      "file": "src/native/functions/arrayLifecycle.ts",
+      "name": "FUN_00426780"
+    },
+    {
       "address": "0x0042678f",
       "file": "src/native/functions/arrayLifecycle.ts",
       "name": "FUN_0042678f"
@@ -3618,6 +3623,11 @@
       "name": "FUN_004267be"
     },
     {
+      "address": "0x004267d6",
+      "file": "src/native/functions/arrayLifecycle.ts",
+      "name": "FUN_004267d6"
+    },
+    {
       "address": "0x004267e5",
       "file": "src/native/functions/thunks.ts",
       "name": "FUN_004267e5"
@@ -3631,6 +3641,11 @@
       "address": "0x00426806",
       "file": "src/native/functions/thunks.ts",
       "name": "FUN_00426806"
+    },
+    {
+      "address": "0x00426815",
+      "file": "src/native/functions/arrayLifecycle.ts",
+      "name": "FUN_00426815"
     },
     {
       "address": "0x00426824",
@@ -3678,9 +3693,19 @@
       "name": "FUN_004268cc"
     },
     {
+      "address": "0x00426923",
+      "file": "src/native/functions/resourceIndex.ts",
+      "name": "FUN_00426923"
+    },
+    {
       "address": "0x0042697e",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_0042697e"
+    },
+    {
+      "address": "0x004269a5",
+      "file": "src/native/functions/resourceIndex.ts",
+      "name": "FUN_004269a5"
     },
     {
       "address": "0x004269f6",
@@ -3706,6 +3731,11 @@
       "address": "0x00426abd",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_00426abd"
+    },
+    {
+      "address": "0x00426af3",
+      "file": "src/native/functions/resourceIndex.ts",
+      "name": "FUN_00426af3"
     },
     {
       "address": "0x00426ba3",
