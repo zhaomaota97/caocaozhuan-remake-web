@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1567,
+  "portedCount": 1572,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -5983,6 +5983,11 @@
       "name": "FUN_00461157"
     },
     {
+      "address": "0x004611fa",
+      "file": "src/native/functions/surfaceBlit.ts",
+      "name": "FUN_004611fa"
+    },
+    {
       "address": "0x004613f3",
       "file": "src/native/functions/uiDrawingWrappers.ts",
       "name": "FUN_004613f3"
@@ -6313,6 +6318,11 @@
       "name": "FUN_00465392"
     },
     {
+      "address": "0x004653a9",
+      "file": "src/native/functions/effects.ts",
+      "name": "FUN_004653a9"
+    },
+    {
       "address": "0x00465453",
       "file": "src/native/functions/effectTable.ts",
       "name": "FUN_00465453"
@@ -6403,6 +6413,16 @@
       "name": "FUN_00468e67"
     },
     {
+      "address": "0x004693cd",
+      "file": "src/native/functions/textFormat.ts",
+      "name": "FUN_004693cd"
+    },
+    {
+      "address": "0x00469a5e",
+      "file": "src/native/functions/mfcWindowState.ts",
+      "name": "FUN_00469a5e"
+    },
+    {
       "address": "0x00469e77",
       "file": "src/native/functions/mfcWindowState.ts",
       "name": "FUN_00469e77"
@@ -6491,6 +6511,11 @@
       "address": "0x0046cd5e",
       "file": "src/native/functions/battleActorUtility.ts",
       "name": "FUN_0046cd5e"
+    },
+    {
+      "address": "0x0046cd90",
+      "file": "src/native/functions/listController.ts",
+      "name": "FUN_0046cd90"
     },
     {
       "address": "0x0046cfc3",

@@ -3,7 +3,7 @@ import {
   nativeActivateColumnListSelection,nativeCancelMenuListDialog,
   nativeActivateFirstListItem,nativeFindFirstListItemState,nativeFindMenuListItem,
   nativeFindAndRedrawListItem,nativeCompareMenuListValues,
-  nativeDeleteFoundListItem,
+  nativeFormatMenuComparison,nativeDeleteFoundListItem,
   nativeMenuListOwnerEnabled,nativeMenuListOwnerEnabled2c,
   nativeMenuListSelectionEnabled,nativeQueryMenuListItemCount,
   nativeQueryMenuListTopIndex,nativeRefreshColumnList,
@@ -250,6 +250,19 @@ it('preserves 0x46CB68 sentinel and virtual comparison order',()=>{
     }
   })).toBe(5);
   expect(calls).toEqual(['4660:4','52:9']);
+});
+
+it('maps 0x46CD90 comparison text and state masks',()=>{
+  const record={bytes:new Uint8Array(1)};
+  for(const [index,text,stateMask] of [
+    [255,'--',0x100001e],
+    [1,'1',0x100003d],[2,'2',0x100005b],
+    [3,'3',0x1000026],[8,'8',0x100001e]
+  ] as const){
+    expect(nativeFormatMenuComparison(record,2,3,{
+      invokeSlot54:()=>index
+    })).toEqual({text,stateMask});
+  }
 });
 
 it('deletes 0x463DFA found rows inside the native lock sequence',()=>{

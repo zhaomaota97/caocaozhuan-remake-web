@@ -47,6 +47,9 @@ the complete fixture in `tests/unit/unit-info.test.ts`.
 returns `--`; non-slot attributes delegate to `0x4621BB`; slot classes use
 `0x40C674` at the supplied stored level and format the result as `+%d`.
 
+`0x4693CD` formats signed values for other UI fields: zero produces an empty
+string, non-positive values use `%d`, and positive values use `+%d`.
+
 Synthetic effect-category indexes outside the native switch range are
 rejected explicitly. They do not occur in the 104 original definitions;
 the original default branch leaves its local output buffer uninitialized.

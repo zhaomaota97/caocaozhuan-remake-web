@@ -1,4 +1,20 @@
 import {defineNativeFunction} from '../registry';
+
+/**
+ * Original 0x4693CD signed decimal formatter. Zero writes an empty string,
+ * negative and other non-positive values use `%d`, positive values use `+%d`.
+ */
+export const nativeFormatSignedDecimal=defineNativeFunction(
+  {
+    address:'0x004693CD',name:'FUN_004693cd',
+    evidence:'docs/native-main/pseudocode/004693cd.c'
+  },
+  (value:number):string=>{
+    const signed=value|0;
+    if(signed===0)return '';
+    return signed<1?String(signed):`+${signed}`;
+  }
+);
 import {
   nativeAppendNullTerminated,nativeStringLength
 } from './recordLeaves';

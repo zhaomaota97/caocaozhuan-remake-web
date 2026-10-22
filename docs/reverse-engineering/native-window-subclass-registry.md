@@ -43,6 +43,9 @@ then runs the `0x464FEF` list reset.
 the current surface frame, sets ink `(0,0x1F,0)`, refreshes mode `0`, then
 restores the stored parent.
 
+`0x469A5E` converts controls `0x58E` and `0x58F` into parent coordinates,
+invalidates both regions without erase, then calls `UpdateWindow` once.
+
 Tests cover insertion/duplicate rejection, head/interior removal, linked-list
 order, lazy registry creation, WndProc address
 `0x462934`, stored-procedure forwarding, destroy notification/order,

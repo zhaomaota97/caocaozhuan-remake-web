@@ -1,5 +1,36 @@
 import {defineNativeFunction} from '../registry';
 import {
+  nativeBattleByte0f
+} from './recordFields';
+import {nativeRecordByte0e} from './accessors';
+
+/**
+ * Original 0x4653A9 effect-record field comparison. Mode zero compares raw
+ * indexes; modes one and two compare bytes +0x0F and +0x0E respectively.
+ */
+export const nativeCompareEffectRecordField=defineNativeFunction(
+  {
+    address:'0x004653A9',name:'FUN_004653a9',
+    evidence:'docs/native-main/pseudocode/004653a9.c'
+  },
+  (
+    records:readonly {bytes:Uint8Array}[],first:number,second:number,
+    mode:number
+  ):number=>{
+    if(mode===0)return ((first|0)-(second|0))|0;
+    const a=records[first];
+    const b=records[second];
+    if(!a||!b)throw new RangeError('Native effect record index is missing');
+    if(mode===1){
+      return (nativeBattleByte0f(a)-nativeBattleByte0f(b))|0;
+    }
+    if(mode===2){
+      return (nativeRecordByte0e(a)-nativeRecordByte0e(b))|0;
+    }
+    return 0;
+  }
+);
+import {
   nativeActorLowHealth,nativeRangeTargetSlots,nativeShapeTargetSlots,
   type NativeRangeOccupant
 } from './ai';

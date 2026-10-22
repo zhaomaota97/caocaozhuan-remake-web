@@ -39,6 +39,10 @@ for non-sentinel values.
 invokes comparator slot `+0x1C` and negates the result only when its reverse
 dword is nonzero.
 
+`0x46CD90` formats virtual slot `+0x54` comparison results: `0xFF` becomes
+`--`, other results use decimal text, and results `1/2/3` select state masks
+`0x100003D/0x100005B/0x1000026` before the default `0x100001E`.
+
 `0x466548` supplies the original thirteen column types:
 
 | Type | Label | Align |

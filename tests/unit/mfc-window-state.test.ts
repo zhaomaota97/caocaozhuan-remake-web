@@ -7,7 +7,7 @@ import {
   nativeHideAndDetachWindow,
   nativeInitializeMfcObject472d40,nativeInitializeMfcObject472d80,
   nativeInvokeMfcVirtual38,nativeSetMfcNestedDword,nativeSetMfcWindowVisibility,
-  nativeSetPaneBorders,nativeSynchronizeDialogInteger,
+  nativeInvalidateDialogRegions,nativeSetPaneBorders,nativeSynchronizeDialogInteger,
   nativeSynchronizeDialogText
 } from '../../src/native/functions/mfcWindowState';
 import type {
@@ -189,6 +189,27 @@ describe('native MFC window state',()=>{
     expect(calls).toEqual([
       'show:popup:0','refresh:16','frame','ink:0:31:0',
       'refresh:0','parent:popup:main'
+    ]);
+  });
+
+  it('invalidates 0x469A5E controls 0x58E then 0x58F',()=>{
+    const calls:string[]=[];
+    nativeInvalidateDialogRegions('dialog',{
+      dialogItem:(_dialog,id)=>{
+        calls.push(`item:${id}`);return id;
+      },
+      clientRectInParent:control=>{
+        calls.push(`rect:${String(control)}`);
+        return{left:1,top:2,right:3,bottom:4};
+      },
+      invalidate:(window,rect,erase)=>
+        calls.push(`invalidate:${String(window)}:${rect.right}:${erase}`),
+      updateWindow:window=>calls.push(`update:${String(window)}`)
+    });
+    expect(calls).toEqual([
+      'item:1422','rect:1422','invalidate:dialog:3:false',
+      'item:1423','rect:1423','invalidate:dialog:3:false',
+      'update:dialog'
     ]);
   });
 

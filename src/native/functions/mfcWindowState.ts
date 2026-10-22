@@ -285,6 +285,39 @@ export const nativeHideAndDetachWindow=defineNativeFunction(
   }
 );
 
+export interface NativeDialogRegionHost {
+  dialogItem(dialog:unknown,controlId:number):unknown;
+  clientRectInParent(window:unknown):{
+    left:number;top:number;right:number;bottom:number;
+  };
+  invalidate(
+    window:unknown,
+    rect:{left:number;top:number;right:number;bottom:number},
+    erase:boolean
+  ):void;
+  updateWindow(window:unknown):void;
+}
+
+/**
+ * Original 0x469A5E control-region invalidation. Controls 0x58E and 0x58F are
+ * converted to parent coordinates and invalidated in order before one update.
+ */
+export const nativeInvalidateDialogRegions=defineNativeFunction(
+  {
+    address:'0x00469A5E',name:'FUN_00469a5e',
+    evidence:'docs/native-main/pseudocode/00469a5e.c'
+  },
+  (dialog:unknown,host:NativeDialogRegionHost):void=>{
+    for(const controlId of [0x58e,0x58f]){
+      const control=host.dialogItem(dialog,controlId);
+      host.invalidate(
+        dialog,host.clientRectInParent(control),false
+      );
+    }
+    host.updateWindow(dialog);
+  }
+);
+
 /**
  * Original 0x472A10 forwarding setter. The +0x24 subobject is passed to
  * 0x472A30, which writes its +0x50 field.

@@ -1,13 +1,20 @@
 import {expect,it} from 'vitest';
 import {
   nativeAppendLegacyDecimal,nativeAppendLegacyWideDecimal,
-  nativeFormatLegacyMessage,nativeFormatText,nativeFormatTextVarargs,
+  nativeFormatLegacyMessage,nativeFormatSignedDecimal,
+  nativeFormatText,nativeFormatTextVarargs,
   nativeParseDecimal
 } from '../../src/native/functions/textFormat';
 import {createNativeTextState} from '../../src/native/functions/textState';
 
 const bytes=(value:string)=>Uint8Array.from(value,character=>character.charCodeAt(0));
 const text=(value:Uint8Array)=>String.fromCharCode(...value);
+
+it('formats 0x4693CD signed decimal text',()=>{
+  expect(nativeFormatSignedDecimal(0)).toBe('');
+  expect(nativeFormatSignedDecimal(-7)).toBe('-7');
+  expect(nativeFormatSignedDecimal(7)).toBe('+7');
+});
 
 it('parses native decimal width and precision prefixes',()=>{
   expect(nativeParseDecimal(bytes('039.5'),0)).toEqual({value:39,offset:3});

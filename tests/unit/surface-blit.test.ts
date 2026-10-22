@@ -10,12 +10,38 @@ import {
   nativeFillSurfaceRectangle,nativeOrBlitRows,
   nativePackSurface,nativeReadSurface,
   nativeDrawDitherBorder,nativeDrawDitherLine,nativeDrawVerticalDitherLine,
+  nativeDrawSurfaceBorder,
   nativeSelectDitherMask,
   nativeTransparentBlitRows,nativeXorBlitRows,
   type NativeSurfaceBlitState
 } from '../../src/native/functions/surfaceBlit';
 
 describe('native indexed surface blit',()=>{
+  it('draws 0x4611FA four-edge borders in copy and blit modes',()=>{
+    for(const mode of [0,1]){
+      const calls:string[]=[];
+      nativeDrawSurfaceBorder('window',10,20,40,60,mode,{
+        isVisible:()=>true,
+        begin:()=>calls.push('begin'),
+        setDrawParameters:(value,primary,secondary)=>
+          calls.push(`ink:${value}:${primary}:${secondary}`),
+        copyRectangle:(left,top,right,bottom)=>
+          calls.push(`copy:${left}:${top}:${right}:${bottom}`),
+        blitRectangle:(left,top,right,bottom)=>
+          calls.push(`blit:${left}:${top}:${right}:${bottom}`),
+        drawRectangle:(left,top,right,bottom)=>
+          calls.push(`rect:${left}:${top}:${right}:${bottom}`),
+        end:()=>calls.push('end')
+      });
+      expect(calls[0]).toBe('begin');
+      expect(calls[1]).toBe('ink:0:18:0');
+      expect(calls.slice(2,6).every(call=>call.startsWith(mode===0?'copy:':'blit:')))
+        .toBe(true);
+      if(mode===0)expect(calls).toContain('rect:10:20:40:60');
+      expect(calls.slice(-2)).toEqual(['ink:0:31:0','end']);
+    }
+  });
+
   it('expands packed four-bit rows at 0x47F905',()=>{
     expect([...nativeExpandPackedSurface(
       3,2,Uint8Array.from([0x12,0x34,0x56,0x78])

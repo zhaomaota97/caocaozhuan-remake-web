@@ -291,6 +291,34 @@ export const nativeCompareMenuListValues=defineNativeFunction(
 );
 
 /**
+ * Original 0x46CD90 comparison-result text and style selector. Virtual slot
+ * +0x54 supplies the result; result 0xFF formats `--`, other values `%d`, and
+ * results 1/2/3 map to their native state masks before the default mask.
+ */
+export const nativeFormatMenuComparison=defineNativeFunction(
+  {
+    address:'0x0046CD90',name:'FUN_0046cd90',
+    evidence:'docs/native-main/pseudocode/0046cd90.c'
+  },
+  (
+    object:NativeMenuListRecord,first:number,second:number,
+    host:{
+      invokeSlot54(
+        object:NativeMenuListRecord,first:number,second:number
+      ):number;
+    }
+  ):{text:string;stateMask:number}=>{
+    const result=host.invokeSlot54(object,first,second)|0;
+    const text=result===0xff?'--':String(result);
+    const stateMask=result===1
+      ?0x100003d
+      :result===2?0x100005b
+        :result===3?0x1000026:0x100001e;
+    return {text,stateMask};
+  }
+);
+
+/**
  * Original 0x463DFA find-and-delete row operation. The find result is checked
  * before nested window locking, LVM_DELETEITEM (0x1008), LVM_UPDATE (0x102A)
  * and lock release.

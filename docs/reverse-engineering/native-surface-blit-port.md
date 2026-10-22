@@ -50,6 +50,11 @@ it; the browser boundary currently supplies zeroes outside a clipped region.
 That uninitialized-memory difference is explicit and the function remains
 marked partial until a native capture confirms the reachable bytes.
 
+`0x4611FA` preserves the small-map border order: top, bottom, left, right.
+Mode zero uses the indexed copy primitive and then draws the inner rectangle;
+other modes use the indexed blit primitive. Draw parameters change from
+`(0,0x12,0)` to `(0,0x1F,0)` around the surface guard.
+
 `0x47DD8F` now writes the battle header's indexed pixels itself. It repeats
 the pattern row by output row modulo the loaded row count, applies the current
 draw value per pixel, honors the current surface stride and emits the clipped

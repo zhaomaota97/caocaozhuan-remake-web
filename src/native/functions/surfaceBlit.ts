@@ -1,4 +1,53 @@
 import {defineNativeFunction} from '../registry';
+
+export interface NativeBorderRectangleHost {
+  isVisible(window:unknown):boolean;
+  begin():void;
+  setDrawParameters(value:number,primary:number,secondary:number):void;
+  copyRectangle(
+    left:number,top:number,right:number,bottom:number
+  ):void;
+  blitRectangle(
+    left:number,top:number,right:number,bottom:number
+  ):void;
+  drawRectangle(
+    left:number,top:number,right:number,bottom:number
+  ):void;
+  end():void;
+}
+
+/**
+ * Original 0x4611FA four-edge surface border. Copy mode also draws the inner
+ * rectangle; non-copy mode only blits the four one-pixel edges. Both paths
+ * reset draw parameters from 0x12 to 0x1F before leaving the surface guard.
+ */
+export const nativeDrawSurfaceBorder=defineNativeFunction(
+  {
+    address:'0x004611FA',name:'FUN_004611fa',
+    evidence:'docs/native-main/pseudocode/004611fa.c'
+  },
+  (
+    window:unknown,
+    left:number,top:number,right:number,bottom:number,
+    mode:number,host:NativeBorderRectangleHost
+  ):void=>{
+    if(!host.isVisible(window))return;
+    host.begin();
+    host.setDrawParameters(0,0x12,0);
+    const width=right+(1-left);
+    const height=bottom+(1-top);
+    const draw=mode===0
+      ?host.copyRectangle.bind(host)
+      :host.blitRectangle.bind(host);
+    draw(left,top,width,1);
+    draw(left,bottom,width,1);
+    draw(left,top,1,height);
+    draw(right,top,1,height);
+    if(mode===0)host.drawRectangle(left,top,right,bottom);
+    host.setDrawParameters(0,0x1f,0);
+    host.end();
+  }
+);
 import {
   nativeBlendRowsAnd,nativeBlendRowsOr,nativeBlendRowsXor
 } from './recordLeaves';
