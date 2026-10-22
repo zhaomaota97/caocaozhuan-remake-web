@@ -7,7 +7,10 @@ import {
   nativeQueryObjectClass,nativeFormatObjectUnitName,
   nativeReadActorResource,nativeReadCharacterContainerResource,
   nativeCharacterAttackTargetShape,nativeWriteProgressBar,
-  nativeInitializeFourObjectFields,nativeClearCharacterStatusByte
+  nativeInitializeFourObjectFields,nativeClearCharacterStatusByte,
+  nativeDestroyImageList,nativeDestroyGlobalImageList,
+  nativeDestroyImageListSequence40b5c2,
+  nativeDestroyResourceSequence40b583
 } from '../../src/native/functions/wrapperFunctions';
 
 it('sets the fixed runtime-mode byte and reads resource words',()=>{
@@ -125,4 +128,32 @@ it('writes progress and initializes four object identity fields',()=>{
     identities.push(address);return address;
   })).toBe(0x1000);
   expect(identities).toEqual([0x1044,0x1046,0x1054,0x2b86]);
+});
+
+it('destroys only nonzero image-list handles',()=>{
+  const destroyed:number[]=[];
+  const host={destroyImageList:(handle:number)=>destroyed.push(handle)};
+  nativeDestroyImageList({bytes:Uint8Array.of(0,0,0,0)},host);
+  expect(destroyed).toEqual([]);
+  nativeDestroyImageList({bytes:Uint8Array.of(7,0,0,0)},host);
+  expect(destroyed).toEqual([7]);
+});
+
+it('preserves fixed global image/resource teardown order',()=>{
+  const calls:string[]=[];
+  const records=new Map<number,{bytes:Uint8Array}>([
+    [0x492e0c,{bytes:Uint8Array.of(9,0,0,0)}]
+  ]);
+  const host={
+    record:(address:number)=>records.get(address)!,
+    destroyImageList:(handle:number)=>calls.push(`destroy:${handle}`),
+    invoke:(address:string)=>{calls.push(`invoke:${address}`);return 0;}
+  };
+  nativeDestroyGlobalImageList(host);
+  nativeDestroyImageListSequence40b5c2(host);
+  nativeDestroyResourceSequence40b583(host);
+  expect(calls).toEqual([
+    'destroy:9','invoke:40b5d1','invoke:40b5ed',
+    'invoke:40b592','invoke:40b5a1'
+  ]);
 });

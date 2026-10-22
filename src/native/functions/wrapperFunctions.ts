@@ -296,3 +296,68 @@ export const nativeClearCharacterStatusByte=defineNativeFunction(
     return value!==0&&value!==0xff?0xff:value;
   }
 );
+
+export interface NativeImageListRecord {
+  bytes:Uint8Array;
+}
+
+export interface NativeImageListHost {
+  destroyImageList(handle:number):void;
+}
+
+/** Original 0x40B17F ImageList handle destruction. */
+export const nativeDestroyImageList=defineNativeFunction(
+  {
+    address:'0x0040B17F',name:'FUN_0040b17f',
+    evidence:'docs/native-main/pseudocode/0040b17f.c'
+  },
+  (record:NativeImageListRecord,host:NativeImageListHost):void=>{
+    if(record.bytes.length<4)throw new RangeError('Native image-list record is truncated');
+    const handle=new DataView(
+      record.bytes.buffer,record.bytes.byteOffset,record.bytes.byteLength
+    ).getUint32(0,true);
+    if(handle!==0)host.destroyImageList(handle);
+  }
+);
+
+export interface NativeGlobalImageListHost extends NativeImageListHost {
+  record(address:number):NativeImageListRecord;
+  invoke(address:string):number;
+}
+
+/** Original 0x40B5FF fixed 0x492E0C image-list destruction. */
+export const nativeDestroyGlobalImageList=defineNativeFunction(
+  {
+    address:'0x0040B5FF',name:'FUN_0040b5ff',
+    evidence:'docs/native-main/pseudocode/0040b5ff.c'
+  },
+  (host:NativeGlobalImageListHost):void=>{
+    nativeDestroyImageList(host.record(0x00492e0c),host);
+  }
+);
+
+/** Original 0x40B5C2 two-step image-list teardown sequence. */
+export const nativeDestroyImageListSequence40b5c2=defineNativeFunction(
+  {
+    address:'0x0040B5C2',name:'FUN_0040b5c2',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0040b5c2.c'
+  },
+  (host:NativeGlobalImageListHost):void=>{
+    host.invoke('40b5d1');
+    host.invoke('40b5ed');
+  }
+);
+
+/** Original 0x40B583 two-step resource teardown sequence. */
+export const nativeDestroyResourceSequence40b583=defineNativeFunction(
+  {
+    address:'0x0040B583',name:'FUN_0040b583',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0040b583.c'
+  },
+  (host:NativeGlobalImageListHost):void=>{
+    host.invoke('40b592');
+    host.invoke('40b5a1');
+  }
+);

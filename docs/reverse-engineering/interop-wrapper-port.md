@@ -21,6 +21,10 @@ function is already ported:
 | `0x449ECA` | progress current `+2 + 1` and maximum `+3` write |
 | `0x451A07` | identity initialize fields `+0x44/+0x46/+0x54/+0x1B86` |
 | `0x43F935` | conditionally clear character status byte `+0x2A` |
+| `0x40B17F` | destroy a nonzero ImageList handle through the host |
+| `0x40B5FF` | destroy fixed ImageList object `0x492E0C` |
+| `0x40B5C2` | `40B5D1 -> 40B5ED` teardown sequence |
+| `0x40B583` | `40B592 -> 40B5A1` teardown sequence |
 
 `tests/unit/wrapper-functions.test.ts` checks threshold rejection, message
 offsets, interpreter pointer arithmetic, little-endian ordering and the
