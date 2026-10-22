@@ -52,6 +52,7 @@ import './functions/miscUiControllers';
 import './functions/menu';
 import './functions/mainMenuDialog';
 import './functions/mediaLifecycle';
+import './functions/mediaControls';
 import './functions/mfcWindowState';
 import './functions/menuDialog';
 import './functions/menuOwner';

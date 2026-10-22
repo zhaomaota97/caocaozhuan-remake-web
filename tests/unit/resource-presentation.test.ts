@@ -1,7 +1,9 @@
 import {expect,it} from 'vitest';
 import {
   nativeBranchSelected418174,nativeDestroyResourceObject418b40,
+  nativeDestroyResourceObject418a10,
   nativeDrainWindowMessages419eed,nativeInitializeResourceObject418ae0,
+  nativeInitializeBranchSlot418194,nativeDrainInputRanges419ec4,
   nativeInitializeResourceThunks419570,nativeLoadResourceBitmap4196cc,
   nativeMoveFloatingWindow419f22,nativeOpenResourceFile4190bb,
   nativeReverseRows41ed5c,nativeSeekAndReadResourceFile419184
@@ -10,6 +12,19 @@ import {
 it('wraps 0x418174 native branch selection',()=>{
   expect(nativeBranchSelected418174([[1,2],[3,3]],3)).toBe(true);
   expect(nativeBranchSelected418174([[1,2]],3)).toBe(false);
+});
+
+it('writes the 0x418194 branch slot and clears bit five of word zero',()=>{
+  const record={bytes:new Uint8Array(0x30)};
+  new DataView(record.bytes.buffer).setUint16(0,0xffff,true);
+  const copied:string[]=[];
+  expect(nativeInitializeBranchSlot418194(record,{
+    copyObjectSlot:(_object,index,bytes)=>{
+      copied.push(`${index}:${[...bytes].join('.')}`);
+    }
+  })).toBe(0);
+  expect(new DataView(record.bytes.buffer).getUint16(0,true)).toBe(0xffdf);
+  expect(copied).toEqual(['1:255.255.255.255']);
 });
 
 it('initializes the 0x418AE0 resource object and nested state',()=>{
@@ -39,6 +54,15 @@ it('destroys 0x418B40 entries, arrays and extra storage in order',()=>{
   });
   expect(state.vtable).toBe(0x00486628);
   expect(free).toEqual(['1','2','3','4']);
+});
+
+it('routes 0x418A10 through the resource destructor wrapper',()=>{
+  const free:string[]=[];
+  nativeDestroyResourceObject418a10({
+    vtable:0,count:1,entries:[{handle:9}],
+    arrayHandle:10,extraHandle:11
+  },{free:(handle)=>free.push(String(handle))});
+  expect(free).toEqual(['9','10','11']);
 });
 
 it('opens files and performs the 0x419184 seek/read sequence',()=>{
@@ -128,6 +152,16 @@ it('drains messages and positions floating windows with native offsets',()=>{
     }
   );
   expect(moved).toEqual(['d:0:50:50:50:1']);
+});
+
+it('drains the two fixed 0x419EC4 message ranges',()=>{
+  const ranges:string[]=[];
+  nativeDrainInputRanges419ec4('window',{
+    peekMessage:(_window,minimum,maximum,remove)=>{
+      ranges.push(`${minimum}:${maximum}:${remove}`);return false;
+    }
+  });
+  expect(ranges).toEqual(['512:521:1','256:264:1']);
 });
 
 it('reverses 0x41ED5C rows in place',()=>{

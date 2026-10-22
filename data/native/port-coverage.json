@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1867,
+  "portedCount": 1877,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -2283,6 +2283,11 @@
       "name": "FUN_00418174"
     },
     {
+      "address": "0x00418194",
+      "file": "src/native/functions/resourcePresentation.ts",
+      "name": "FUN_00418194"
+    },
+    {
       "address": "0x004183f7",
       "file": "src/native/script/eex.ts",
       "name": "FUN_004183f7"
@@ -2321,6 +2326,11 @@
       "address": "0x0041856a",
       "file": "src/native/script/partySelectionCommand.ts",
       "name": "FUN_0041856a"
+    },
+    {
+      "address": "0x00418a10",
+      "file": "src/native/functions/resourcePresentation.ts",
+      "name": "FUN_00418a10"
     },
     {
       "address": "0x00418aa0",
@@ -2546,6 +2556,11 @@
       "address": "0x004196cc",
       "file": "src/native/functions/resourcePresentation.ts",
       "name": "FUN_004196cc"
+    },
+    {
+      "address": "0x00419ec4",
+      "file": "src/native/functions/resourcePresentation.ts",
+      "name": "FUN_00419ec4"
     },
     {
       "address": "0x00419eed",
@@ -3153,6 +3168,11 @@
       "name": "FUN_0041efaf"
     },
     {
+      "address": "0x0041efbe",
+      "file": "src/native/functions/mediaControls.ts",
+      "name": "FUN_0041efbe"
+    },
+    {
       "address": "0x0041f05f",
       "file": "src/native/functions/mediaLifecycle.ts",
       "name": "FUN_0041f05f"
@@ -3163,9 +3183,39 @@
       "name": "FUN_0041f072"
     },
     {
+      "address": "0x0041f0cb",
+      "file": "src/native/functions/mediaControls.ts",
+      "name": "FUN_0041f0cb"
+    },
+    {
+      "address": "0x0041f2da",
+      "file": "src/native/functions/mediaControls.ts",
+      "name": "FUN_0041f2da"
+    },
+    {
+      "address": "0x0041f3e4",
+      "file": "src/native/functions/mediaControls.ts",
+      "name": "FUN_0041f3e4"
+    },
+    {
+      "address": "0x0041f480",
+      "file": "src/native/functions/mediaControls.ts",
+      "name": "FUN_0041f480"
+    },
+    {
       "address": "0x0041f690",
       "file": "src/native/functions/mediaLifecycle.ts",
       "name": "FUN_0041f690"
+    },
+    {
+      "address": "0x0041f6b3",
+      "file": "src/native/functions/mediaControls.ts",
+      "name": "FUN_0041f6b3"
+    },
+    {
+      "address": "0x0041f707",
+      "file": "src/native/functions/mediaControls.ts",
+      "name": "FUN_0041f707"
     },
     {
       "address": "0x0041f76b",

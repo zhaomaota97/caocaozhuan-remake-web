@@ -329,12 +329,12 @@ export const nativeCopyObjectSlot=defineNativeFunction(
   },
   (
     object:unknown,index:number,values:Uint8Array,
-    host:NativeObjectSlotHost
+    host:NativeObjectSlotHost,count=0x0c
   ):void=>{
-    if(values.length<0xc){
-      throw new RangeError('Native object-slot source needs 12 bytes');
+    if(values.length<count){
+      throw new RangeError(`Native object-slot source needs ${count} bytes`);
     }
-    host.copyObjectSlot(object,index,values.subarray(0,0xc));
+    host.copyObjectSlot(object,index,values.subarray(0,count));
   }
 );
 

@@ -1,0 +1,114 @@
+import {expect,it} from 'vitest';
+import {
+  nativeCloseMediaOverlay41f0cb,nativeMediaNotification41f480,
+  nativeMediaStatusAvailable41f707,nativeMediaStatusIs21141f6b3,
+  nativeMouseHook41efbe,nativePositionMediaWindow41f2da,
+  nativeRestartMediaWindow41f3e4,type NativeMciWindowState
+} from '../../src/native/functions/mediaControls';
+
+function state():NativeMciWindowState{
+  return {
+    deviceId:5,hookHandle:7,parentWindow:0x12345678,
+    videoWindow:0x2234,overlayMode:0,stopRequested:0,
+    active:1,mode:1,
+    rect:{left:0,top:0,right:0,bottom:0}
+  };
+}
+
+function host(events:string[],status=0){
+  return {
+    sendCommand:(device:number,message:number,flags:number,parameter=0)=>{
+      events.push(`mci:${device}:${message}:${flags}:${parameter}`);
+      return 0;
+    },
+    callNextHook:(hook:number,code:number,wParam:number)=>
+      events.push(`next:${hook}:${code}:${wParam}`),
+    unhook:(hook:number)=>events.push(`unhook:${hook}`),
+    invalidateRect:(_window:unknown,repaint:number)=>
+      events.push(`invalidate:${repaint}`),
+    updateWindow:()=>events.push('update'),
+    clientRect:()=>({left:0,top:0,right:640,bottom:400}),
+    getVideoSize:(device:number)=>{
+      events.push(`size:${device}`);return {width:320,height:200};
+    },
+    clientToScreen:(_window:unknown,x:number,y:number)=>{
+      events.push(`screen:${x}:${y}`);return {x:x+10,y:y+20};
+    },
+    setWindowPosition:(
+      window:number,x:number,y:number,width:number,height:number,flags:number
+    )=>events.push(`position:${window}:${x}:${y}:${width}:${height}:${flags}`),
+    queryStatus:(device:number)=>{
+      events.push(`status:${device}`);return status;
+    }
+  };
+}
+
+it('handles 0x41EFBE left click and always calls the next hook',()=>{
+  const events:string[]=[];
+  const value=state();
+  nativeMouseHook41efbe(1,2,[3,0x201],value,host(events));
+  expect(events).toEqual([
+    'mci:5:2054:1:22136','next:7:1:2'
+  ]);
+  events.length=0;value.overlayMode=1;
+  nativeMouseHook41efbe(0,0,[value.videoWindow,0x201],value,host(events));
+  expect(value.stopRequested).toBe(1);
+  expect(events).toEqual(['next:7:0:0']);
+});
+
+it('tears down 0x41F0CB media overlay state in order',()=>{
+  const events:string[]=[];
+  const value=state();
+  expect(nativeCloseMediaOverlay41f0cb(
+    value,'window',host(events)
+  )).toBe(1);
+  expect(events).toEqual([
+    'unhook:7','mci:5:2052:0:0','invalidate:1','update'
+  ]);
+  expect(value.active).toBe(0);
+  expect(value.mode).toBe(0);
+});
+
+it('centers 0x41F2DA video and offsets the final Y by 16',()=>{
+  const events:string[]=[];
+  const value=state();
+  nativePositionMediaWindow41f2da(value,'window',host(events));
+  expect(events).toEqual([
+    'size:5','screen:160:100','position:8756:170:136:320:200:0'
+  ]);
+  expect(value.rect).toEqual({left:170,top:120,right:480,bottom:300});
+});
+
+it('preserves 0x41F3E4 restart and 0x41F480 notification state',()=>{
+  const events:string[]=[];
+  const value=state();
+  nativeRestartMediaWindow41f3e4(value,0x3344,host(events));
+  expect(events).toEqual([
+    'mci:5:2055:256:0','mci:5:2054:1:13124'
+  ]);
+  expect(nativeMediaNotification41f480(value,1,5)).toBe(1);
+  expect(value.mode).toBe(0);
+  expect(nativeMediaNotification41f480(value,1,6)).toBe(0);
+});
+
+it('maps 0x41F6B3/707 status results exactly',()=>{
+  const add=state();const remove=state();
+  expect(nativeMediaStatusIs21141f6b3(
+    add,host([],0x211)
+  )).toBe(1);
+  expect(nativeMediaStatusIs21141f6b3(
+    add,host([],0x20e)
+  )).toBe(0);
+  expect(nativeMediaStatusAvailable41f707(
+    remove,host([],0x20e)
+  )).toBe(0);
+  expect(nativeMediaStatusAvailable41f707(
+    remove,host([],0x211)
+  )).toBe(0);
+  expect(nativeMediaStatusAvailable41f707(
+    remove,host([],0)
+  )).toBe(1);
+  add.deviceId=0xffffffff;
+  expect(nativeMediaStatusIs21141f6b3(add,host([]))).toBe(0);
+  expect(nativeMediaStatusAvailable41f707(add,host([]))).toBe(1);
+});

@@ -5,6 +5,11 @@ import {
   nativeThunk41957f,nativeThunk41958e,type NativeThunkHost
 } from './thunks';
 import {
+  nativeCopyObjectSlot,type NativeObjectSlotHost
+} from './battleActorUtility';
+import {nativePointerWord00} from './miscNativeFunctions';
+import {nativeUnitSetFirstWord} from './recordFields';
+import {
   nativeSeekResourceFile4191af,nativeReadResourceFile419102,
   nativeInitializeResourceState410910,
   type NativeFileHandle,NativeResourceFileHost
@@ -25,6 +30,24 @@ export const nativeBranchSelected418174=defineNativeFunction(
   },
   (predicates:number[][],choice:number):boolean=>
     nativeSelectEexBranch(predicates,choice).selected!==undefined
+);
+
+/** Original 0x418194 branch-slot initializer. */
+export const nativeInitializeBranchSlot418194=defineNativeFunction(
+  {
+    address:'0x00418194',name:'FUN_00418194',
+    evidence:'docs/native-main/pseudocode/00418194.c'
+  },
+  (
+    record:{bytes:Uint8Array},host:NativeObjectSlotHost
+  ):0=>{
+    const word=nativePointerWord00({bytes:record.bytes});
+    nativeUnitSetFirstWord(record,word&0xffdf);
+    nativeCopyObjectSlot(
+      record,1,Uint8Array.from([0xff,0xff,0xff,0xff]),host,4
+    );
+    return 0;
+  }
 );
 
 export interface NativeResourceObjectState {
@@ -84,6 +107,19 @@ export const nativeDestroyResourceObject418b40=defineNativeFunction(
     if(state.arrayHandle!==undefined)host.free(state.arrayHandle);
     if(state.extraHandle!==undefined)host.free(state.extraHandle);
     nativeNoop42b510();
+  }
+);
+
+/** Original 0x418A10 destructor wrapper. */
+export const nativeDestroyResourceObject418a10=defineNativeFunction(
+  {
+    address:'0x00418A10',name:'FUN_00418a10',
+    evidence:'docs/native-main/pseudocode/00418a10.c'
+  },
+  (
+    state:NativeResourceCollectionState,host:NativeResourceCollectionHost
+  ):void=>{
+    nativeDestroyResourceObject418b40(state,host);
   }
 );
 
@@ -184,6 +220,18 @@ export const nativeDrainWindowMessages419eed=defineNativeFunction(
     host:NativeWindowMessageHost
   ):void=>{
     while(host.peekMessage(window,minimum,maximum,1)){}
+  }
+);
+
+/** Original 0x419EC4 fixed mouse and keyboard message-range drain. */
+export const nativeDrainInputRanges419ec4=defineNativeFunction(
+  {
+    address:'0x00419EC4',name:'FUN_00419ec4',
+    evidence:'docs/native-main/pseudocode/00419ec4.c'
+  },
+  (window:unknown,host:NativeWindowMessageHost):void=>{
+    nativeDrainWindowMessages419eed(window,0x200,0x209,host);
+    nativeDrainWindowMessages419eed(window,0x100,0x108,host);
   }
 );
 
