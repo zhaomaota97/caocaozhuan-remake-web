@@ -10,7 +10,7 @@ import {
   nativeDrawButtonIcon,
   nativeInitializeProgressText,
   nativeResolveButtonPaint,
-  nativeRefreshTemporarySurface
+  nativeRefreshTemporarySurface,nativeDrawPositionedChildFrame
 } from '../../src/native/functions/uiDrawingWrappers';
 
 describe('native UI drawing wrappers',()=>{
@@ -62,6 +62,37 @@ describe('native UI drawing wrappers',()=>{
       'color:8','color:15',
       'extra:dc:window:271:264:5:extra:rect',
       'color:15','panel:context:271:6:rect'
+    ]);
+  });
+
+  it('preserves 0x4705FA child-to-parent frame placement',()=>{
+    const record={bytes:new Uint8Array(0x20)};
+    const view=new DataView(record.bytes.buffer);
+    view.setUint32(4,0x1234,true);
+    view.setInt32(0x18,3,true);
+    view.setInt32(0x1c,4,true);
+    const calls:string[]=[];
+    nativeDrawPositionedChildFrame(record,'dc','child',{
+      clientToScreen:(window,x,y)=>{
+        calls.push(`client:${String(window)}:${x}:${y}`);return{x:100,y:200};
+      },
+      screenToClient:(window,x,y)=>{
+        calls.push(`screen:${String(window)}:${x}:${y}`);return{x:10,y:20};
+      },
+      systemColor:index=>index,
+      drawBackground:()=>{},
+      drawFrame:(dc,window,background,foreground,mode,rect)=>{
+        calls.push(
+          `frame:${String(dc)}:${String(window)}:${background}:${foreground}:`
+          +`${mode}:${(rect as any).left}:${(rect as any).top}`
+        );
+      },
+      drawFrameExtra:()=>{},
+      drawPanel:()=>{}
+    });
+    expect(calls).toEqual([
+      'client:child:0:0','screen:4660:100:200',
+      'frame:dc:child:15:8:1:13:24'
     ]);
   });
 

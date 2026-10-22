@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1711,
+  "portedCount": 1713,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -6993,6 +6993,11 @@
       "name": "FUN_0047024b"
     },
     {
+      "address": "0x004703f5",
+      "file": "src/native/functions/modalDialog.ts",
+      "name": "FUN_004703f5"
+    },
+    {
       "address": "0x00470493",
       "file": "src/native/functions/treasureCatalog.ts",
       "name": "FUN_00470493"
@@ -7001,6 +7006,11 @@
       "address": "0x004705d4",
       "file": "src/native/functions/modalDialog.ts",
       "name": "FUN_004705d4"
+    },
+    {
+      "address": "0x004705fa",
+      "file": "src/native/functions/uiDrawingWrappers.ts",
+      "name": "FUN_004705fa"
     },
     {
       "address": "0x00470664",

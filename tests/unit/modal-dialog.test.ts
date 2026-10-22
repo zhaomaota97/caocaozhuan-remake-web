@@ -14,7 +14,7 @@ import {
   nativeOpenSelectorDialog,nativeDrawDialogBackground,
   nativeDispatchDialogMessage,nativeReadDialogSvcmnByte,
   nativeSetValidatedDialogValue,nativeOpenFixedDialog471080
-  ,nativeOpenDialogResourceBa
+  ,nativeOpenDialogResourceBa,nativeSetDialogPosition
 } from '../../src/native/functions/modalDialog';
 import type {NativeMenuOwnerNode} from '../../src/native/functions/menuOwner';
 import {nativeCenterWindow} from '../../src/native/functions/toolbarControl';
@@ -542,6 +542,19 @@ it('stores parent +0x50 before opening resource 0xBA',()=>{
     }
   )).toBe(7);
   expect(calls).toEqual(['instance:ba:4660:47ae9c:4660:true']);
+});
+
+it('writes 0x4703F5 relative position and invokes window placement',()=>{
+  const controller=record(0x24);
+  write(controller.bytes,4,0x1234);
+  const calls:string[]=[];
+  nativeSetDialogPosition(controller,-3,17,{
+    setWindowPosition:(window,x,y,width,height,flags)=>
+      calls.push(`${window}:${x}:${y}:${width}:${height}:${flags}`)
+  });
+  expect([read(controller.bytes,0x18),read(controller.bytes,0x1c)])
+    .toEqual([0xfffffffd,17]);
+  expect(calls).toEqual(['4660:-3:17:0:0:5']);
 });
 
 it('dispatches 0x470686 messages through native vtable slots',()=>{

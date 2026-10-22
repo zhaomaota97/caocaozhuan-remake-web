@@ -297,6 +297,30 @@ export const nativeOpenDialogResourceBa=defineNativeFunction(
   }
 );
 
+export interface NativeDialogPositionHost {
+  setWindowPosition(
+    window:number,x:number,y:number,width:number,height:number,
+    flags:number
+  ):void;
+}
+
+/** Original 0x4703F5 dialog relative-position write and window placement. */
+export const nativeSetDialogPosition=defineNativeFunction(
+  {
+    address:'0x004703F5',
+    name:'FUN_004703f5',
+    evidence:'docs/native-main/pseudocode/004703f5.c'
+  },
+  (
+    record:NativeModalRecord,x:number,y:number,
+    host:NativeDialogPositionHost
+  ):void=>{
+    writeU32(record,0x18,x);
+    writeU32(record,0x1c,y);
+    host.setWindowPosition(readU32(record,4),x|0,y|0,0,0,5);
+  }
+);
+
 /** Original 0x46EE76 resource-0x14F menu result dialog. */
 export const nativeOpenMenuResultDialog=defineNativeFunction(
   {

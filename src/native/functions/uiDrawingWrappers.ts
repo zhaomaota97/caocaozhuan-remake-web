@@ -88,6 +88,46 @@ export const nativeDrawSystemFrame=defineNativeFunction(
   }
 );
 
+export interface NativeChildFramePositionRecord {
+  bytes:Uint8Array;
+}
+
+export interface NativeChildFramePositionHost extends NativeSystemDrawingHost {
+  clientToScreen(window:unknown,x:number,y:number):{x:number;y:number};
+  screenToClient(window:unknown,x:number,y:number):{x:number;y:number};
+}
+
+/**
+ * Original 0x4705FA child frame placement. The child origin is converted to
+ * screen and back into parent-client coordinates before adding +0x18/+0x1C.
+ */
+export const nativeDrawPositionedChildFrame=defineNativeFunction(
+  {
+    address:'0x004705FA',
+    name:'FUN_004705fa',
+    evidence:'docs/native-main/pseudocode/004705fa.c'
+  },
+  (
+    record:NativeChildFramePositionRecord,drawContext:unknown,window:unknown,
+    host:NativeChildFramePositionHost
+  ):void=>{
+    if(record.bytes.length<0x20){
+      throw new RangeError('Native child-frame position record is truncated');
+    }
+    const view=new DataView(
+      record.bytes.buffer,record.bytes.byteOffset,record.bytes.byteLength
+    );
+    const parent=view.getUint32(4,true);
+    const screen=host.clientToScreen(window,0,0);
+    const client=host.screenToClient(parent,screen.x,screen.y);
+    const rect={
+      left:client.x+view.getInt32(0x18,true),
+      top:client.y+view.getInt32(0x1c,true)
+    };
+    nativeDrawSystemFrame(drawContext,window,1,rect,host);
+  }
+);
+
 /** Original 0x471981 system frame drawing wrapper with extra state. */
 export const nativeDrawSystemFrameExtra=defineNativeFunction(
   {
