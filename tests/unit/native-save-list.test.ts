@@ -1,6 +1,7 @@
 import {expect,it} from 'vitest';
 import {
   nativeFormatSaveSlotFilename,nativePaintSaveListRow,
+  nativeInitializeSaveList,
   type NativeSaveListPaintHost
 } from '../../src/native/save/list';
 
@@ -62,4 +63,50 @@ it('uses the native unused label and turn suffix',()=>{
   expect(texts[2]).toBe(
     '\u5218\u5907\u5efa\u7acb\u7684\u56fd\u5bb6 - \u6210\u90fd\u5165\u4fb5\u6218 - (\u7b2c 1\u56de\u5408)'
   );
+});
+
+it('initializes all ten d/s slots and native list columns',()=>{
+  const data=new Uint8Array(53);
+  data[0]=5;data[1]=12;data[2]=4;data[4]=7;
+  data.set(new TextEncoder().encode('Save Title'),5);
+  data.set(new TextEncoder().encode('Battle'),27);
+  const battle=new Uint8Array(50);battle[2]=9;
+  const state={
+    columns:{count:0,values:undefined as Uint32Array|undefined},
+    slotLevels:[] as number[],descriptions:[] as string[]
+  };
+  const calls:string[]=[];
+  nativeInitializeSaveList(state,{
+    dialogWindow:7,
+    releaseColumnArray:values=>calls.push(`release:${String(values)}`),
+    clientWidth:()=>{calls.push('width');return 474;},
+    measureColumnText:kind=>{calls.push(`measure:${kind}`);return kind===0?30:25;},
+    setColumn:(index,align,width,key)=>
+      calls.push(`column:${index}:${align}:${width}:${key}`),
+    readSlot:(slot,part)=>{
+      calls.push(`read:${slot}:${part}`);
+      if(slot!==0)return undefined;
+      return part===0?data:battle;
+    },
+    createImageList:()=>calls.push('image-list'),
+    currentSelection:()=>3,
+    sendToolbar:(message,wParam,packet)=>{
+      calls.push(`send:${message}:${wParam}:${[...packet]}`);
+      return 1;
+    }
+  });
+  expect(state.columns).toMatchObject({count:3});
+  expect([...state.columns.values!]).toEqual([0,1,2]);
+  expect(calls.slice(0,5)).toEqual([
+    'width',
+    'measure:0','column:0:0:42:0x48B518',
+    'measure:1','column:1:2:37:0x48B520'
+  ]);
+  expect(calls).toContain('column:2:0:395:');
+  expect(state.slotLevels).toEqual([12,0,0,0,0,0,0,0,0,0]);
+  expect(state.descriptions[0])
+    .toBe('Save Title - Battle - \u6218\u6597\u7ed3\u675f');
+  expect(state.descriptions[1]).toBe('\u672a\u4f7f\u7528\u4fdd\u5b58\u8fdb\u5ea6');
+  expect(calls).toContain('image-list');
+  expect(calls.filter(value=>value.startsWith('send:'))).toHaveLength(10);
 });

@@ -1,4 +1,9 @@
 import {defineNativeFunction} from '../registry';
+import {
+  nativeChangeToolbarBitmap,nativeSetToolbarCommandArray,
+  type NativeToolbarArrayState
+} from '../functions/toolbarControl';
+import {nativeDecodeSaveHeader} from './header';
 
 export interface NativeSaveListHeader {
   version:number;
@@ -106,6 +111,100 @@ export const nativePaintSaveListRow=defineNativeFunction(
       }
       host.drawCell(column,text,cell,align);
       rect.left=cell.right+5;
+    }
+  }
+);
+
+export interface NativeSaveListInitializationState {
+  columns:NativeToolbarArrayState;
+  slotLevels:number[];
+  descriptions:string[];
+}
+
+export interface NativeSaveListInitializationHost {
+  dialogWindow:number;
+  releaseColumnArray(values:Uint32Array|undefined):void;
+  clientWidth():number;
+  measureColumnText(kind:0|1):number;
+  setColumn(
+    index:number,align:number,width:number,textKey:string
+  ):void;
+  readSlot(slot:number,part:0|1|2):Uint8Array|undefined;
+  createImageList():void;
+  currentSelection():number;
+  sendToolbar(
+    message:number,wParam:number,state:Int32Array
+  ):number;
+}
+
+/**
+ * Original 0x41A518 save-list initialization.
+ *
+ * Columns are installed as `[0,1,2]`. Column 0/1 use native sample text
+ * `No.99` and `Lv.99` plus 12 pixels; column 2 consumes the remaining client
+ * width. All ten D/S headers are then read, decoded and formatted before the
+ * image list is created and the native bitmap notifications are sent.
+ */
+export const nativeInitializeSaveList=defineNativeFunction(
+  {
+    address:'0x0041A518',name:'FUN_0041a518',status:'partial',
+    evidence:'docs/native-main/pseudocode/0041a518.c'
+  },
+  (
+    state:NativeSaveListInitializationState,
+    host:NativeSaveListInitializationHost
+  ):void=>{
+    nativeSetToolbarCommandArray(
+      state.columns,3,[0,1,2],{release:host.releaseColumnArray}
+    );
+    let remaining=host.clientWidth();
+    for(let index=0;index<state.columns.count;index++){
+      const type=state.columns.values?.[index]??0;
+      let align=0;
+      let width=remaining;
+      let textKey='';
+      if(type===0){
+        textKey='0x48B518';
+        width=host.measureColumnText(0)+0x0c;
+        remaining-=width;
+      }else if(type===1){
+        align=2;
+        textKey='0x48B520';
+        width=host.measureColumnText(1)+0x0c;
+        remaining-=width;
+      }
+      host.setColumn(index,align,width,textKey);
+    }
+    state.slotLevels.length=10;
+    state.descriptions.length=10;
+    for(let slot=0;slot<10;slot++){
+      const data=host.readSlot(slot,0);
+      const battle=host.readSlot(slot,2);
+      let version=0;
+      let level=0;
+      let description='';
+      if(data&&battle&&data.length>=0x31&&battle.length>=0x32){
+        const header=nativeDecodeSaveHeader(data,battle,{
+          title:[5,27],battleName:[27,53]
+        });
+        version=header.version;
+        level=header.level;
+        description=version===0
+          ?'\u672a\u4f7f\u7528\u4fdd\u5b58\u8fdb\u5ea6'
+          :nativeSaveListDescription(header);
+      }else{
+        description='\u672a\u4f7f\u7528\u4fdd\u5b58\u8fdb\u5ea6';
+      }
+      state.slotLevels[slot]=version===0?0:level;
+      state.descriptions[slot]=description;
+    }
+    host.createImageList();
+    for(let slot=0;slot<10;slot++){
+      nativeChangeToolbarBitmap(
+        {send:host.sendToolbar},
+        host.currentSelection(),
+        slot
+      );
     }
   }
 );

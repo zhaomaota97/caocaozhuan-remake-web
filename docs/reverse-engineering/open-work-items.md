@@ -19,10 +19,10 @@ The verification manifest currently passes 57/57 evidence groups. The following 
 
 These are scope boundaries, not claims that the corresponding systems are absent.
 
-`0x41A518` also remains a partial save-list boundary. The description-string
-branch is available to the host, but the complete function must still initialize
-the three list columns, read all ten D/E/S partitions, populate the headers, and
-commit the original ListView contents before it is registered as ported.
+`0x41A518` is now ported at function level for column setup and all ten D/S
+headers. File I/O, font measurement and the actual ListView/ImageList sinks
+remain host adapters. The E partition is not read by this function and remains
+part of the separate scenario/event load path.
 
 ## Aggregation note
 
