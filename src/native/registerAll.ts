@@ -44,6 +44,7 @@ import './functions/itemObjectState';
 import './functions/items';
 import './functions/listController';
 import './functions/miscNativeFunctions';
+import './functions/miscWindowFunctions';
 import './functions/menu';
 import './functions/mainMenuDialog';
 import './functions/mediaLifecycle';

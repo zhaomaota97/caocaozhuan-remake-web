@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1752,
+  "portedCount": 1758,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -7123,6 +7123,11 @@
       "name": "FUN_004703f5"
     },
     {
+      "address": "0x00470431",
+      "file": "src/native/functions/miscWindowFunctions.ts",
+      "name": "FUN_00470431"
+    },
+    {
       "address": "0x00470493",
       "file": "src/native/functions/treasureCatalog.ts",
       "name": "FUN_00470493"
@@ -7653,6 +7658,11 @@
       "name": "FUN_00474531"
     },
     {
+      "address": "0x0047454c",
+      "file": "src/native/functions/miscWindowFunctions.ts",
+      "name": "FUN_0047454c"
+    },
+    {
       "address": "0x00474596",
       "file": "src/native/functions/sound.ts",
       "name": "FUN_00474596"
@@ -7761,6 +7771,11 @@
       "address": "0x00474bd7",
       "file": "src/native/functions/nativeMessages.ts",
       "name": "FUN_00474bd7"
+    },
+    {
+      "address": "0x00474c11",
+      "file": "src/native/functions/miscWindowFunctions.ts",
+      "name": "FUN_00474c11"
     },
     {
       "address": "0x00474c59",
@@ -7988,6 +8003,11 @@
       "name": "FUN_00479155"
     },
     {
+      "address": "0x0047963c",
+      "file": "src/native/functions/miscWindowFunctions.ts",
+      "name": "FUN_0047963c"
+    },
+    {
       "address": "0x00479694",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_00479694"
@@ -8003,9 +8023,19 @@
       "name": "FUN_0047980d"
     },
     {
+      "address": "0x0047993a",
+      "file": "src/native/functions/miscWindowFunctions.ts",
+      "name": "FUN_0047993a"
+    },
+    {
       "address": "0x00479a01",
       "file": "src/native/functions/rosterController.ts",
       "name": "FUN_00479a01"
+    },
+    {
+      "address": "0x00479b59",
+      "file": "src/native/functions/miscWindowFunctions.ts",
+      "name": "FUN_00479b59"
     },
     {
       "address": "0x00479c45",
