@@ -49,6 +49,13 @@ computed. It clears all four flags, writes the null dialog handle and `0xFF`
 result into the embedded menu record, then calls the native cell-position
 function `0x45B930`. The browser no longer resets those fields piecemeal.
 
+Right-click handling follows the native dialog procedures. `0x45BC23` handles
+only `WM_COMMAND` and forwards every other message to its base procedure;
+`0x46D22E` likewise sends pointer messages through `base`. The browser now
+suppresses its own context menu without closing the action, item, strategy or
+save dialog. The previous host-side right-click cancellation and cancel sound
+were not present in those native paths.
+
 ## Remaining boundaries
 
 - Strategy is enabled when the native class/level table yields a supported

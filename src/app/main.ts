@@ -1282,24 +1282,16 @@ document.addEventListener('pointerup',event=>{
 actionMenu.addEventListener('contextmenu',event=>{
   event.preventDefault();
   event.stopPropagation();
-  hideActionMenuOverlay();
-  session?.cancelSelection();
-  session?.playUiCancelSound();
+  renderer.setNativeActionMenuPointer();
 });
 for(const overlay of [itemMenu,strategyMenu]){
   overlay.addEventListener('contextmenu',event=>{
     event.preventDefault();
     event.stopPropagation();
-    if(overlay===itemMenu)hideItemMenuOverlay();
-    else hideStrategyMenuOverlay();
-    session?.cancelSelection();
-    session?.playUiCancelSound();
   });
 }
 saveDialog.addEventListener('contextmenu',event=>{
   event.preventDefault();
-  closeSaveDialogs();
-  session?.playUiCancelSound();
 });
 actionMenu.addEventListener('click',event=>{
   const button=(event.target as HTMLElement).closest<HTMLButtonElement>('button[data-command]');
