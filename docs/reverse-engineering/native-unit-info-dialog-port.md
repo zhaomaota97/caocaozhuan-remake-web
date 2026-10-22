@@ -58,6 +58,14 @@ Controls `+0x27` and `+0x29` are formatted with the original GBK string
 `出击数 %2d  撤退数 %2d` into control `1486`; otherwise the field remains
 empty.
 
+The traits child page is resource `284`. `0x477B62` draws the `UNIT_MOV.E5`
+class/unit frame in control `1018`, and reads the class hit-area index from
+class byte `+0x01` through `0x44F9A0`. All sixteen 64x64 8-bit indexed
+`HITAREA.E5` masks are exported under `public/assets/native-extracted/Hitarea`;
+the selected palette-rendered mask is centered in control `1449`. The class
+description comes from `0x40BFC6 -> 0x40BF56`, IMSG block
+`classId + 0x15E`, and is drawn with native wrapping in control `1446`.
+
 Opening and closing remain host behavior. Exact GDI stock-control metrics and
 the dynamic status/equipment-effect text controllers remain explicit
 boundaries; they are not replaced with invented strings.

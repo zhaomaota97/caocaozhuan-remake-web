@@ -83,6 +83,21 @@ export const nativeUnitInfoBiography=defineNativeFunction(
   }
 );
 
+/** Original 0x40BFC6 class-description selection. */
+export const nativeUnitInfoClassDescription=defineNativeFunction(
+  {
+    address:'0x0040BFC6',
+    name:'FUN_0040bfc6',
+    evidence:'docs/native-main/pseudocode/0040bfc6.c'
+  },
+  (
+    output:Uint8Array,classId:number,host:NativeUnitInfoMessageHost
+  ):void=>{
+    if((classId&0xff)>=0x35)return;
+    nativeCopyMessageBlock(output,(classId&0xff)+0x15e,host);
+  }
+);
+
 export function nativeUnitClassLabel(classId:number):string{
   return classLabels.get(classId&255)??'';
 }

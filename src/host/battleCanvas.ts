@@ -270,6 +270,9 @@ interface NativeUnitInfoView {
   equipment:Array<{name:string;level:number;iconUrl?:string}>;
   biography:string;
   battleSummary:string;
+  movementArt:number;
+  attackRange:number;
+  classDescription:string;
   strategies:Array<{
     name:string;effectText:string;cost:number;supported:boolean;
   }>;
@@ -410,6 +413,9 @@ export class BattleCanvas {
   private readonly actedUnitImages=new Map<number,HTMLImageElement>();
   private readonly statusIconImages=new Map<number,HTMLImageElement>();
   private readonly rawMovementImages=new Map<number,Uint8Array>();
+  private readonly rawHitareaImages=new Map<number,Uint8Array>();
+  private readonly hitareaLoading=new Set<number>();
+  private readonly hitareaFrames=new Map<string,HTMLCanvasElement>();
   private readonly statusUnitImages=new Map<string,HTMLCanvasElement>();
   private readonly meffRaw=new Map<number,Uint8Array>();
   private readonly meffFrames=new Map<string,HTMLCanvasElement>();
@@ -845,6 +851,8 @@ export class BattleCanvas {
   showNativeUnitInfo(view:NativeUnitInfoView,preserveTab=false){
     this.unitInfoView=view;
     if(!preserveTab)this.unitInfoTab=0;
+    void this.ensurePartySetupMovementArt([view.movementArt]);
+    void this.ensureHitareaArt(view.attackRange);
     void Promise.all(view.equipment.map(async equipment=>{
       if(!equipment.iconUrl||this.nativeItemIcons.has(equipment.iconUrl))return;
       this.nativeItemIcons.set(
@@ -1150,7 +1158,51 @@ export class BattleCanvas {
         this.partySetupMovementLoading.delete(art);
       }
     }));
-    if(this.partySetupView)this.draw();
+    if(this.partySetupView||this.unitInfoView)this.draw();
+  }
+
+  private async ensureHitareaArt(index:number):Promise<void>{
+    if(
+      !Number.isInteger(index)||index<0||index>15
+      ||this.rawHitareaImages.has(index)||this.hitareaLoading.has(index)
+    )return;
+    this.hitareaLoading.add(index);
+    try{
+      const bytes=await loadBytes(
+        `/assets/native-extracted/Hitarea/resource_${String(index).padStart(4,'0')}.bin`
+      );
+      if(bytes&&bytes.length>=0x1000){
+        this.rawHitareaImages.set(index,bytes.subarray(0,0x1000));
+      }
+    }finally{
+      this.hitareaLoading.delete(index);
+    }
+    if(this.unitInfoView)this.draw();
+  }
+
+  private hitareaFrame(index:number):HTMLCanvasElement|undefined{
+    const raw=this.rawHitareaImages.get(index);
+    const palette=this.scenePalette;
+    if(!raw||!palette)return undefined;
+    const key=String(index);
+    const cached=this.hitareaFrames.get(key);
+    if(cached)return cached;
+    const canvas=document.createElement('canvas');
+    canvas.width=64;canvas.height=64;
+    const context=canvas.getContext('2d');
+    if(!context)return undefined;
+    const image=context.createImageData(64,64);
+    for(let pixel=0;pixel<64*64;pixel++){
+      const value=raw[pixel]??0;
+      const target=pixel*4;
+      image.data[target]=(palette[value*3]??0)*17;
+      image.data[target+1]=(palette[value*3+1]??0)*17;
+      image.data[target+2]=(palette[value*3+2]??0)*17;
+      image.data[target+3]=255;
+    }
+    context.putImageData(image,0,0);
+    this.hitareaFrames.set(key,canvas);
+    return canvas;
   }
 
   private partySetupMovementFrame(
@@ -2942,6 +2994,32 @@ export class BattleCanvas {
         c.restore();
       }
     }
+    if(resourceId===284){
+      const drawCentered=(
+        controlId:number,image:HTMLCanvasElement|undefined
+      )=>{
+        const control=template.controls.find(
+          candidate=>candidate.id===controlId
+        );
+        const rect=control?.nativeRectPixels;
+        if(!rect||!image)return;
+        const [imageX,imageY,imageWidth,imageHeight]=rect;
+        c.save();
+        c.beginPath();
+        c.rect(x+imageX,y+imageY,imageWidth,imageHeight);
+        c.clip();
+        c.drawImage(
+          image,
+          x+imageX+Math.trunc((imageWidth-image.width)/2),
+          y+imageY+Math.trunc((imageHeight-image.height)/2)
+        );
+        c.restore();
+      };
+      drawCentered(
+        1018,this.partySetupMovementFrame(view.movementArt,false)
+      );
+      drawCentered(1449,this.hitareaFrame(view.attackRange));
+    }
     const valueFor=(id:number):string|undefined=>{
       switch(resourceId){
         case 178:
@@ -2978,6 +3056,7 @@ export class BattleCanvas {
           if(id===1378)return String(view.agility);
           if(id===1379)return String(view.luck);
           if(id===1380)return String(view.move);
+          if(id===1446)return view.classDescription;
           return undefined;
         default:
           return undefined;
@@ -3081,6 +3160,7 @@ export class BattleCanvas {
       dynamic.add(1016);dynamic.add(1448);dynamic.add(1447);
       dynamic.add(1140);dynamic.add(1377);dynamic.add(1009);
       dynamic.add(1378);dynamic.add(1379);dynamic.add(1380);
+      dynamic.add(1446);
     }
     const controls=[...template.controls].sort((first,second)=>
       Number(((first.style??0)&0xf)!==7)
@@ -3090,7 +3170,7 @@ export class BattleCanvas {
       if(typeof control.windowClass==='string')continue;
       const value=valueFor(control.id);
       if(dynamic.has(control.id)&&value===undefined)continue;
-      if(resourceId===205&&control.id===1446&&value){
+      if((resourceId===205||resourceId===284)&&control.id===1446&&value){
         const rect=this.nativeDialogControlRect(template,control);
         if(rect){
           const wrapped=this.wrapNativeText(value,rect[2]-4).join('\n');

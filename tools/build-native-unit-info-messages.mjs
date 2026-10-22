@@ -4,8 +4,10 @@ import {join,resolve} from 'node:path';
 const root=resolve(import.meta.dirname,'..');
 const sourcePath=join(root,'data/mappings/imsg.csv');
 const outputPath=join(root,'data/mappings/native-unit-info-messages.json');
-const blockBase=0x1c2;
+const unitBlockBase=0x1c2;
 const unitCount=0xae;
+const classBlockBase=0x15e;
+const classCount=0x35;
 const entries=[];
 
 for(const line of readFileSync(sourcePath,'utf8').split(/\r?\n/)){
@@ -15,10 +17,13 @@ for(const line of readFileSync(sourcePath,'utf8').split(/\r?\n/)){
   if(first<0||last<=first)throw new Error(`Malformed IMSG row: ${line}`);
   const index=Number(line.slice(0,first));
   if(!Number.isInteger(index))continue;
-  if(index<blockBase||index>=blockBase+unitCount)continue;
+  const isUnit=index>=unitBlockBase&&index<unitBlockBase+unitCount;
+  const isClass=index>=classBlockBase&&index<classBlockBase+classCount;
+  if(!isUnit&&!isClass)continue;
   entries.push({
     index,
-    unitId:index-blockBase,
+    kind:isUnit?'unit':'class',
+    localId:index-(isUnit?unitBlockBase:classBlockBase),
     text:line.slice(first+1,last),
     gbkHex:line.slice(last+1)
   });
@@ -27,9 +32,13 @@ for(const line of readFileSync(sourcePath,'utf8').split(/\r?\n/)){
 writeFileSync(outputPath,JSON.stringify({
   source:'data/mappings/imsg.csv',
   nativeAddress:'0x0040BFE8',
-  blockBase,
-  blockSize:200,
+  unitBlockBase,
   unitCount,
+  classBlockBase,
+  classCount,
+  blockSize:200,
   entries
 },null,2)+'\n');
-console.log(`Exported ${entries.length}/${unitCount} native unit-info messages.`);
+console.log(
+  `Exported ${entries.length}/${unitCount+classCount} native unit-info messages.`
+);

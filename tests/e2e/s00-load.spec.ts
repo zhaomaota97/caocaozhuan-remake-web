@@ -1024,6 +1024,25 @@ test('S01 opens the native-derived unit information dialog',async({page})=>{
   await expect.poll(()=>page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeUnitInfoBounds().pageResourceId
   )).toBe(284);
+  expect(await page.evaluate(()=>{
+    const renderer=(window as any).nativePort.renderer;
+    return {
+      movementArt:renderer.unitInfoView.movementArt,
+      attackRange:renderer.unitInfoView.attackRange,
+      classDescription:renderer.unitInfoView.classDescription
+    };
+  })).toMatchObject({
+    movementArt:expect.any(Number),
+    attackRange:expect.any(Number),
+    classDescription:expect.stringMatching(
+      /\u541b\u4e3b\u7c7b\u5175\u79cd/
+    )
+  });
+  await expect.poll(()=>page.evaluate(()=>({
+    movement:(window as any).nativePort.renderer.rawMovementImages.size,
+    hitarea:(window as any).nativePort.renderer.rawHitareaImages.size
+  }))).toMatchObject({movement:expect.any(Number),hitarea:1});
+  await page.screenshot({path:'test-results/s00-unit-info-traits.png'});
   const beforeNext=await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeUnitInfoBounds()
   );

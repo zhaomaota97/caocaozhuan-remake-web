@@ -8,6 +8,7 @@ import {nativeRefreshBattleHud} from '../native/functions/battleHud';
 import battleMapNames from '../../data/rules/battle-map-names.json';
 import battleTurnLimits from '../../data/rules/battle-turn-limits.json';
 import classMovement from '../../data/rules/class-movement.json';
+import classAttackRanges from '../../data/rules/class-attack-ranges.json';
 import itemCategories from '../../data/rules/item-categories.json';
 import itemCatalog from '../../data/mappings/item-catalog.json';
 import terrainNames from '../../data/mappings/terrain-names.json';
@@ -37,7 +38,8 @@ import {loadNativeScenarioState} from '../native/state/scenario';
 import {S00Session} from './session';
 import {nativeFormatUnitName} from '../native/functions/recordLeaves';
 import {
-  nativeUnitInfoBiography,nativeUnitInfoSnapshot
+  nativeUnitInfoBiography,nativeUnitInfoClassDescription,
+  nativeUnitInfoSnapshot
 } from '../native/functions/unitInfo';
 import {nativePartyAvailable} from '../native/script/partySelectionCommand';
 import {nativeUnitMovementArt} from '../native/functions/animation';
@@ -601,6 +603,18 @@ const showUnitInfo=(unit:S00UnitView,preserveTab=false)=>{
   const biography=new TextDecoder('gbk').decode(
     biographyBytes.subarray(0,biographyEnd<0?200:biographyEnd)
   );
+  const classDescriptionBytes=new Uint8Array(201);
+  nativeUnitInfoClassDescription(
+    classDescriptionBytes,character.bytes[0x2b]??0,{
+      messageBlock:index=>nativeUnitInfoMessageBlocks.get(index)
+    }
+  );
+  const classDescriptionEnd=classDescriptionBytes.indexOf(0);
+  const classDescription=new TextDecoder('gbk').decode(
+    classDescriptionBytes.subarray(
+      0,classDescriptionEnd<0?200:classDescriptionEnd
+    )
+  );
   const battleSummary=nativePartyAvailable({
     byte2a:character.bytes[0x2a]??0
   })
@@ -658,6 +672,11 @@ const showUnitInfo=(unit:S00UnitView,preserveTab=false)=>{
       };
     }),
     biography,battleSummary,
+    movementArt:nativeUnitMovementArt(character),
+    attackRange:classAttackRanges.find(
+      row=>row.id===unit.classId
+    )?.range??0,
+    classDescription,
     strategies:(session?.availableStrategies()??[]).map(strategy=>({
       name:strategy.name,
       effectText:nativeStrategyEffectLabel(

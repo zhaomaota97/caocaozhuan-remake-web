@@ -1,6 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {
   nativeCopyMessageBlock,nativeUnitClassLabel,nativeUnitInfoBiography,
+  nativeUnitInfoClassDescription,
   nativeUnitInfoPageResource,nativeUnitInfoSnapshot
 } from '../../src/native/functions/unitInfo';
 import {nativeActorSlotForUnit} from '../../src/native/script/additionalHandlers';
@@ -84,11 +85,22 @@ describe('native unit information snapshot',()=>{
   });
 
   it('exports every native unit biography from IMSG.E5',()=>{
-    expect(unitInfoMessages.entries).toHaveLength(174);
-    expect(unitInfoMessages.entries[0]).toMatchObject({
+    expect(unitInfoMessages.entries).toHaveLength(227);
+    expect(unitInfoMessages.entries.find(
+      entry=>entry.kind==='unit'&&entry.localId===0
+    )).toMatchObject({
       index:450,
-      unitId:0,
       text:expect.stringMatching(/^\u5b57\u5b5f\u5fb7/)
     });
+  });
+
+  it('copies class descriptions from the native IMSG class block',()=>{
+    const output=new Uint8Array(201);
+    nativeUnitInfoClassDescription(output,0,{
+      messageBlock:index=>index===350
+        ?Uint8Array.from([0x43,0x4c,0x41,0x53,0x53])
+        :undefined
+    });
+    expect([...output.slice(0,6)]).toEqual([0x43,0x4c,0x41,0x53,0x53,0]);
   });
 });
