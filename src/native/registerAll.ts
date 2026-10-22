@@ -33,6 +33,7 @@ import './functions/miscNativeFunctions';
 import './functions/menu';
 import './functions/menuDialog';
 import './functions/menuOwner';
+import './functions/modalDialog';
 import './functions/nameTooltip';
 import './functions/nativeMessages';
 import './functions/movement';

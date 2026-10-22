@@ -28,6 +28,21 @@ the `0x80000000` child-window style bit, owner-chain allocation, owned and
 top-level parent selection, the right-button message branch, capture-relative
 dragging and nested-modal message order.
 
+The adjacent result-dialog chain is also registered in
+`src/native/functions/modalDialog.ts`:
+
+- `0x46EDBA` switches the two result panels and keeps the `0x746AD` bold-state
+  update before either window is hidden.
+- `0x46EE76` opens result resource `0x14F`.
+- `0x46EE94` forwards nested modal messages before the base procedure.
+- `0x46F2E7` ends the dialog with the low word of `WM_COMMAND`.
+- `0x46F982` stores the nested-controller fields at `+0x0C/+0x10/+0x14` before
+  opening the requested resource.
+- `0x46F9BA` restores owner activation, applies the cursor-half/MulDiv
+  positioning rule and clamps before `SetWindowPos(...,0x0D)`.
+- `0x46F034` initializes item selection and opens resource `0x149`.
+- `0x46F0AC` preserves image-list, selection-result and base-dispatch branches.
+
 Win32 window enumeration, capture, cursors, GDI drawing, process window styles
 and allocation remain host sinks. The browser host does not decide which
 window owns a child or which message falls through to `DefDlgProc`; those
@@ -35,7 +50,7 @@ decisions remain in the native functions.
 
 Two adjacent boundaries remain explicit:
 
-- `0x46EDBA` list-view selection handling is not yet connected to this owner
-  chain.
+- The large result-dialog setup `0x46EEE5/46F161` still requires a complete
+  host adapter for the embedded image lists and GDI layout calls.
 - Browser dialogs currently use independent overlays for several resources;
   they do not yet expose the full native child-window hierarchy.

@@ -1,0 +1,173 @@
+import {expect,it} from 'vitest';
+import {
+  nativeCloseModalOnCommand,nativeDispatchItemDialogMessage,
+  nativeForwardEmbeddedModalMessage,nativeInitializeItemDialog,
+  nativeInitializeModalDialog,nativeOpenMenuResultDialog,
+  nativePositionModalNearCursor,nativeSelectModalResultPanel
+} from '../../src/native/functions/modalDialog';
+import type {NativeMenuOwnerNode} from '../../src/native/functions/menuOwner';
+
+function record(size=0x80,offset=0):NativeMenuOwnerNode{
+  return {bytes:new Uint8Array(size)};
+}
+
+function write(bytes:Uint8Array,offset:number,value:number):void{
+  new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength)
+    .setUint32(offset,value,true);
+}
+
+function read(bytes:Uint8Array,offset:number):number{
+  return new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength)
+    .getUint32(offset,true);
+}
+
+it('toggles 0x46EDBA result panels through the native visibility branches',()=>{
+  const controller=record();
+  write(controller.bytes,0x28,0x11);
+  write(controller.bytes,0x78,0x22);
+  const calls:string[]=[];
+  const host={
+    isWindowVisible:(window:number)=>window===0x22,
+    updateCharBold:()=>calls.push('bold'),
+    showWindow:(window:number,command:number)=>
+      calls.push(`show:${window}:${command}`)
+  };
+  nativeSelectModalResultPanel(controller,0,host);
+  nativeSelectModalResultPanel(controller,1,host);
+  expect(calls).toEqual([
+    'bold','show:34:0','show:17:5',
+    'show:17:0','show:34:5'
+  ]);
+});
+
+it('opens result resource 0x14F and initializes generic modal fields',()=>{
+  const controller=record();
+  const calls:string[]=[];
+  const host={
+    openDialog:(_controller:unknown,resource:number,parent:unknown)=>{
+      calls.push(`${resource.toString(16)}:${String(parent)}`);return resource;
+    }
+  };
+  expect(nativeOpenMenuResultDialog(controller,'main',host)).toBe(0x14f);
+  expect(nativeInitializeModalDialog(
+    controller,'parent',0x11,0x22,0x149,0x33,host
+  )).toBe(0x149);
+  expect(calls).toEqual(['14f:main','149:parent']);
+  expect([0xc,0x10,0x14].map(offset=>read(controller.bytes,offset)))
+    .toEqual([0x33,0x11,0x22]);
+});
+
+it('forwards 0x46EE94 only when the embedded modal declines',()=>{
+  const controller=record();
+  write(controller.bytes,4,0x55);
+  write(controller.bytes,0xc,0x77);
+  const calls:string[]=[];
+  let modalResult=0;
+  const host={
+    dispatchModal:(modal:number,window:number,message:number)=>{
+      calls.push(`modal:${modal}:${window}:${message}`);return modalResult;
+    },
+    base:(message:number)=>{
+      calls.push(`base:${message}`);return message;
+    }
+  };
+  expect(nativeForwardEmbeddedModalMessage(
+    controller,0x100,1,2,host
+  )).toBe(0x100);
+  modalResult=1;
+  expect(nativeForwardEmbeddedModalMessage(
+    controller,0x101,1,2,host
+  )).toBe(1);
+  expect(calls).toEqual([
+    'modal:119:85:256','base:256','modal:119:85:257'
+  ]);
+});
+
+it('closes 0x46F2E7 WM_COMMAND with the low word before base dispatch',()=>{
+  const controller=record();
+  write(controller.bytes,4,0x55);
+  const calls:string[]=[];
+  nativeCloseModalOnCommand(controller,0x111,0x12340007,9,{
+    endDialog:(window,result)=>calls.push(`end:${window}:${result}`),
+    base:(message)=>calls.push(`base:${message}`),
+    dispatchModal:()=>0
+  });
+  nativeCloseModalOnCommand(controller,0x100,1,2,{
+    endDialog:()=>calls.push('unexpected'),
+    base:(message)=>calls.push(`base:${message}`),
+    dispatchModal:()=>0
+  });
+  expect(calls).toEqual(['end:85:7','base:273','base:256']);
+});
+
+it('positions 0x46F9BA after owner restoration with native clamps',()=>{
+  const owner=record();
+  write(owner.bytes,4,0x55);
+  const calls:string[]=[];
+  nativePositionModalNearCursor(owner,{},{
+    updateCharBold:()=>calls.push('bold'),
+    parentWindow:()=>0x44,
+    enableWindow:()=>undefined,
+    activateOwner:()=>undefined,
+    cursor:(kind:number)=>`cursor:${kind}`,
+    setCursor:()=>undefined,
+    cursorPosition:()=>({x:900,y:500}),
+    windowRect:()=>({left:0,top:0,right:100,bottom:50}),
+    screenMetric:(index:number)=>index===0?1000:600,
+    setWindowPosition:(window:number,x:number,y:number,flags:number)=>
+      calls.push(`position:${window}:${x}:${y}:${flags}`),
+    isWindowEnabled:()=>true,
+    removeWindowController:()=>undefined,
+    setWindowProc:()=>0
+  } as any);
+  expect(calls).toEqual(['bold','position:85:800:459:13']);
+});
+
+it('initializes 0x46F034 item detail fields and resource 0x149',()=>{
+  const controller=record();
+  const calls:string[]=[];
+  const host={
+    itemSubtype:(itemId:number)=>itemId===3?1:5,
+    openDialog:(_controller:unknown,resource:number,parent:unknown)=>{
+      calls.push(`open:${resource.toString(16)}:${String(parent)}`);return 1;
+    }
+  };
+  nativeInitializeItemDialog(controller,3,4,5,'main',host);
+  expect([...controller.bytes.slice(0xc,0x10)]).toEqual([3,200,4,5]);
+  expect(read(controller.bytes,0x10)).toBe(1);
+  nativeInitializeItemDialog(controller,9,4,5,'main',host);
+  expect([...controller.bytes.slice(0xe,0x10)]).toEqual([0xff,0xff]);
+  expect(calls).toEqual(['open:149:main','open:149:main']);
+});
+
+it('dispatches 0x46F0AC image-list and item-selection branches',()=>{
+  const controller=record();
+  write(controller.bytes,4,0x55);
+  write(controller.bytes,0x14,0x77);
+  controller.bytes[0xc]=1;
+  controller.bytes[0xe]=2;
+  controller.bytes[0xf]=3;
+  const calls:string[]=[];
+  const host={
+    dispatchModal:(_modal:number,_window:number,message:number)=>{
+      calls.push(`modal:${message}`);return 0;
+    },
+    initializeImageList:(value:number,index:number)=>
+      calls.push(`list:${value}:${index}`),
+    commitItemSelection:(selected:number,second:number,third:number)=>
+      calls.push(`select:${selected}:${second}:${third}`),
+    endDialog:(window:number,result:number)=>
+      calls.push(`end:${window}:${result}`),
+    base:(message:number)=>{
+      calls.push(`base:${message}`);return message;
+    }
+  };
+  nativeDispatchItemDialogMessage(controller,0x2b,0,0x123,host);
+  nativeDispatchItemDialogMessage(controller,0x405,0,10,host);
+  nativeDispatchItemDialogMessage(controller,0x405,0,300,host);
+  expect(calls).toEqual([
+    'modal:43','list:291:1','base:43',
+    'modal:1029','select:1:2:3','end:85:10','base:1029',
+    'modal:1029','end:85:300','base:1029'
+  ]);
+});

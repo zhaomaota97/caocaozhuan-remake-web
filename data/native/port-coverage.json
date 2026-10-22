@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1215,
+  "portedCount": 1223,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -5173,14 +5173,54 @@
       "name": "FUN_0046eba9"
     },
     {
+      "address": "0x0046edba",
+      "file": "src/native/functions/modalDialog.ts",
+      "name": "FUN_0046edba"
+    },
+    {
+      "address": "0x0046ee76",
+      "file": "src/native/functions/modalDialog.ts",
+      "name": "FUN_0046ee76"
+    },
+    {
+      "address": "0x0046ee94",
+      "file": "src/native/functions/modalDialog.ts",
+      "name": "FUN_0046ee94"
+    },
+    {
       "address": "0x0046efdc",
       "file": "src/native/functions/menuDialog.ts",
       "name": "FUN_0046efdc"
     },
     {
+      "address": "0x0046f034",
+      "file": "src/native/functions/modalDialog.ts",
+      "name": "FUN_0046f034"
+    },
+    {
+      "address": "0x0046f0ac",
+      "file": "src/native/functions/modalDialog.ts",
+      "name": "FUN_0046f0ac"
+    },
+    {
+      "address": "0x0046f2e7",
+      "file": "src/native/functions/modalDialog.ts",
+      "name": "FUN_0046f2e7"
+    },
+    {
       "address": "0x0046f335",
       "file": "src/native/functions/confirmDialog.ts",
       "name": "FUN_0046f335"
+    },
+    {
+      "address": "0x0046f982",
+      "file": "src/native/functions/modalDialog.ts",
+      "name": "FUN_0046f982"
+    },
+    {
+      "address": "0x0046f9ba",
+      "file": "src/native/functions/modalDialog.ts",
+      "name": "FUN_0046f9ba"
     },
     {
       "address": "0x00470493",
