@@ -134,6 +134,15 @@ function record():NativeRecord{
 }
 
 describe('direct native record field ports',()=>{
+  it('sets and clears native configuration bits 0 through 3',()=>{
+    const value=record();
+    value.bytes[0x10]=0xf0;
+    fields.nativeSetConfigBits0Through3(value);
+    expect(value.bytes[0x10]).toBe(0xff);
+    fields.nativeClearConfigBits0Through3(value);
+    expect(value.bytes[0x10]).toBe(0xf0);
+  });
+
   it('copies and writes native words at explicit record offsets',()=>{
     const source={bytes:Uint8Array.from([0x10,0x20,0x30,0x40])};
     const destination={bytes:new Uint8Array(4)};

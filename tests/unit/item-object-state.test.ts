@@ -10,7 +10,8 @@ import {
   nativeInitializeItemListControl,nativeInitializeItemListObject,
   nativeInitializeItemListObjectVariant,nativeInitializeItemObjectBase,
   nativeInitializeItemObjectWithControl,nativeInitializeItemStaticControl,
-  nativeInitializeActionDialogObject
+  nativeInitializeActionDialogObject,nativeInitializeStartupMenuDialog,
+  nativeInitializeStartupMenuList,nativeDestroyStartupMenuDialog
 } from '../../src/native/functions/itemObjectState';
 
 function dword(bytes:Uint8Array,offset:number):number{
@@ -144,6 +145,46 @@ it('covers 0x40E210/250/463BAD and 472820 standalone constructors',()=>{
   const specialized={bytes:new Uint8Array(0x60)};
   nativeInitializeItemListObject(specialized,global,host);
   expect(dword(specialized.bytes,0)).toBe(0x486528);
+});
+
+it('constructs 0x41C260/41C3F0 and destroys only the +0x0C list',()=>{
+  const global={count:0};
+  const host={initializeControlExtension:()=>{}} as any;
+  const main={bytes:new Uint8Array(0x100)};
+  nativeInitializeStartupMenuDialog(main,global,host);
+  expect(dword(main.bytes,0)).toBe(0x486640);
+  expect([4,8].map(offset=>dword(main.bytes,offset))).toEqual([0,1]);
+  expect(dword(main.bytes,0xc)).toBe(0x486668);
+  expect(dword(main.bytes,0xc+0x40)).toBe(0x486f78);
+  expect(dword(main.bytes,0xc+0x28)).toBe(0x1000013);
+  expect(dword(main.bytes,0xc+0x2c)).toBe(0x1000013);
+  expect(dword(main.bytes,0xc+0x30)).toBe(0x100001e);
+  expect(dword(main.bytes,0xc+0x34)).toBe(0x100001e);
+  expect(global.count).toBe(2);
+
+  const calls:string[]=[];
+  nativeDestroyStartupMenuDialog(main,global,{
+    setVtable:(_state:any,address:number)=>
+      calls.push(`vtable:${address.toString(16)}`),
+    releaseExtra:()=>calls.push('extra'),
+    destroyExtension:()=>calls.push('extension'),
+    remove:()=>calls.push('remove'),
+    setWindowProc:()=>calls.push('proc'),
+    releaseRegistry:()=>calls.push('registry')
+  });
+  expect(calls.slice(0,2)).toEqual(['vtable:486f20','extension']);
+  expect(global.count).toBe(1);
+});
+
+it('constructs the standalone 0x41C3F0 list without the outer vtable',()=>{
+  const global={count:0};
+  const list={bytes:new Uint8Array(0x60)};
+  nativeInitializeStartupMenuList(
+    list,global,{initializeControlExtension:()=>{}} as any
+  );
+  expect(dword(list.bytes,0)).toBe(0x486668);
+  expect(dword(list.bytes,0x2c)).toBe(0x1000013);
+  expect(dword(list.bytes,0x34)).toBe(0x100001e);
 });
 
 it('destroys aggregate item objects in reverse 0x40E120 order',()=>{

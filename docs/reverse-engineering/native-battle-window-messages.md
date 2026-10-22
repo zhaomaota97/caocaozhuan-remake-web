@@ -87,6 +87,16 @@ selected entry or the global override enables confirmation, and `0x41C4B0`
 ends the dialog with `-1`. Window handles remain the `+0x10` and `+0x04`
 record fields rather than browser-side constants.
 
+The same startup object hierarchy now preserves `0x41C260 -> 40E3A0 +
+41C3F0` construction and `0x41C290 -> 475830(+0x0C)` destruction.
+`0x41C3F0` calls the shared `0x463BAD` static-control constructor, publishes
+vtable `0x486668`, and copies `+0x28/+0x30` into `+0x2C/+0x34`.
+
+Save/load row activation `0x41AC86` now executes the native virtual gate at
+vtable offset `+0x20`, refreshes the shared sound state through `0x465392`,
+selects `0x41AD06` or `0x41B16A` from record `+0x26C`, and only calls
+`EndDialog` with the selected slot when that mode-specific operation succeeds.
+
 The toolbar tooltip visitor now resolves the native command through the
 migrated `0x48EA78` button table and assigns its label to the Canvas system
 tooltip. Leaving the toolbar or opening a modal removes the tooltip. Browser

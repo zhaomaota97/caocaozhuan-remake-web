@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1333,
+  "portedCount": 1339,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -1993,6 +1993,16 @@
       "name": "FUN_0041a0a4"
     },
     {
+      "address": "0x0041a0c0",
+      "file": "src/native/functions/recordFields.ts",
+      "name": "FUN_0041a0c0"
+    },
+    {
+      "address": "0x0041a0f3",
+      "file": "src/native/functions/recordFields.ts",
+      "name": "FUN_0041a0f3"
+    },
+    {
       "address": "0x0041a130",
       "file": "src/native/functions/recordLeaves.ts",
       "name": "FUN_0041a130"
@@ -2031,6 +2041,11 @@
       "address": "0x0041aa4d",
       "file": "src/native/save/list.ts",
       "name": "FUN_0041aa4d"
+    },
+    {
+      "address": "0x0041ac86",
+      "file": "src/native/save/dialog.ts",
+      "name": "FUN_0041ac86"
     },
     {
       "address": "0x0041ad06",
@@ -2128,6 +2143,16 @@
       "name": "FUN_0041c069"
     },
     {
+      "address": "0x0041c260",
+      "file": "src/native/functions/itemObjectState.ts",
+      "name": "FUN_0041c260"
+    },
+    {
+      "address": "0x0041c290",
+      "file": "src/native/functions/itemObjectState.ts",
+      "name": "what"
+    },
+    {
       "address": "0x0041c2b0",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_0041c2b0"
@@ -2176,6 +2201,11 @@
       "address": "0x0041c3c0",
       "file": "src/native/functions/listController.ts",
       "name": "FUN_0041c3c0"
+    },
+    {
+      "address": "0x0041c3f0",
+      "file": "src/native/functions/itemObjectState.ts",
+      "name": "FUN_0041c3f0"
     },
     {
       "address": "0x0041c430",

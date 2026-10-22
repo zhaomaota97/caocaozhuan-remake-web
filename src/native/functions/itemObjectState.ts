@@ -1,6 +1,7 @@
 import {defineNativeFunction} from '../registry';
 import {
   nativeDestroyControlLifecycle,nativeDestroyToolbarControl,
+  nativeDestroyToolbarControlInner,
   nativeInitializeControlLifecycle,
   type NativeControlLifecycleGlobal,type NativeControlLifecycleHost,
   type NativeControlLifecycleState
@@ -257,6 +258,65 @@ export const nativeInitializeItemStaticControl=defineNativeFunction(
     writeU32(record,0x34,0);
     writeU32(record,0x38,0x10000aa);
     writeU32(record,0x4c,0);
+  }
+);
+
+/** Original 0x41C3F0 startup-menu list constructor. */
+export const nativeInitializeStartupMenuList=defineNativeFunction(
+  {
+    address:'0x0041C3F0',
+    name:'FUN_0041c3f0',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0041c3f0.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal,
+    host:NativeItemCompositeLifecycleHost
+  ):NativeItemObjectRecord=>{
+    nativeInitializeItemStaticControl(record,global,host);
+    writeU32(record,0,0x00486668);
+    writeU32(record,0x2c,readU32(record,0x28));
+    writeU32(record,0x34,readU32(record,0x30));
+    return record;
+  }
+);
+
+/** Original 0x41C260 startup-menu dialog constructor. */
+export const nativeInitializeStartupMenuDialog=defineNativeFunction(
+  {
+    address:'0x0041C260',
+    name:'FUN_0041c260',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0041c260.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal,
+    host:NativeItemCompositeLifecycleHost
+  ):NativeItemObjectRecord=>{
+    nativeInitializeItemObjectBase(record);
+    nativeInitializeStartupMenuList(subRecord(record,0xc),global,host);
+    writeU32(record,0,0x00486640);
+    return record;
+  }
+);
+
+/** Original 0x41C290 startup-menu dialog destructor. */
+export const nativeDestroyStartupMenuDialog=defineNativeFunction(
+  {
+    address:'0x0041C290',
+    name:'FUN_0041c290',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0041c290.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal,
+    host:NativeControlLifecycleHost
+  ):void=>{
+    const list=subRecord(record,0xc);
+    nativeDestroyToolbarControlInner(lifecycleState(list),global,host);
   }
 );
 

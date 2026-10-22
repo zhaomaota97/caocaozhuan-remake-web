@@ -1,4 +1,5 @@
 import {defineNativeFunction} from '../registry';
+import {nativeRefreshSoundUi,type NativeSoundState} from '../functions/sound';
 
 export interface NativeDialogRecord {bytes:Uint8Array;}
 export interface NativeSaveListNotification {
@@ -59,5 +60,35 @@ export const nativeSaveListSelection=defineNativeFunction(
     };
     send(readU32(dialog,0x10),0x1030,notification,0x0046cfc3);
     writeU32(dialog,0x1c,deselect?0xffffffff:index>>>0);
+  }
+);
+
+export interface NativeSaveLoadActivationHost {
+  invokeVirtual(record:NativeDialogRecord,offset:number,argument:number):number;
+  load(slot:number):boolean;
+  save(slot:number):boolean;
+  endDialog(window:number,result:number):void;
+}
+
+/**
+ * Original 0x41AC86 save/load row activation. The native virtual gate and
+ * mode-selected load/save chain run before EndDialog.
+ */
+export const nativeActivateSaveLoadRow=defineNativeFunction(
+  {
+    address:'0x0041AC86',
+    name:'FUN_0041ac86',
+    evidence:'docs/native-main/pseudocode/0041ac86.c'
+  },
+  (
+    record:NativeDialogRecord,slot:number,sound:NativeSoundState,
+    host:NativeSaveLoadActivationHost
+  ):void=>{
+    if(host.invokeVirtual(record,0x20,slot)===0)return;
+    nativeRefreshSoundUi(sound);
+    const completed=readU32(record,0x26c)===0
+      ?host.load(slot)
+      :host.save(slot);
+    if(completed)host.endDialog(readU32(record,0xc),slot);
   }
 );

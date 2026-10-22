@@ -283,6 +283,28 @@ export const nativeClearConfigBit10=defineNativeFunction(
     writeU8(record,0x10,readU8(record,0x10)&~(1<<(value&31)))
 );
 
+/** Original 0x41A0C0 four-bit configuration setter. */
+export const nativeSetConfigBits0Through3=defineNativeFunction(
+  {
+    address:'0x0041A0C0',name:'FUN_0041a0c0',
+    evidence:evidence('0x0041A0C0')
+  },
+  (record:NativeRecord):void=>{
+    for(let bit=0;bit<4;bit++)nativeSetConfigBit10(record,bit);
+  }
+);
+
+/** Original 0x41A0F3 four-bit configuration clear loop. */
+export const nativeClearConfigBits0Through3=defineNativeFunction(
+  {
+    address:'0x0041A0F3',name:'FUN_0041a0f3',
+    evidence:evidence('0x0041A0F3')
+  },
+  (record:NativeRecord):void=>{
+    for(let bit=0;bit<4;bit++)nativeClearConfigBit10(record,bit);
+  }
+);
+
 /** Original 0x42C430: clear UI state byte +0x78. */
 export const nativeClearUiByte78=defineNativeFunction(
   {address:'0x0042C430',name:'FUN_0042c430',evidence:evidence('0x0042C430')},
