@@ -121,7 +121,6 @@ export const nativeTilePaletteMismatch=defineNativeFunction(
 );
 
 export interface NativeTileCleanupHost {
-  releaseAux(record:NativeTileObject):void;
   releasePointer(pointer:unknown):void;
   deleteObject(object:unknown):void;
 }
@@ -149,7 +148,7 @@ export const nativeCleanupTile409caa=defineNativeFunction(
     }
     writeTileDword(tile,0x18,0);
     writeTileDword(tile,4,0);
-    host.releaseAux(tile);
+    nativeReleaseTileAux40a4f0(tile,{free:host.releasePointer});
     writeTileDword(tile,0,0);
     for(const offset of [0x0c,0x10,0x14]){
       if(tileDword(tile,offset)!==0){
@@ -157,6 +156,35 @@ export const nativeCleanupTile409caa=defineNativeFunction(
         writeTileDword(tile,offset,0);
       }
     }
+  }
+);
+
+export interface NativeTileAuxReleaseHost {
+  free(pointer:unknown):void;
+}
+
+/** Original 0x40A4F0 tile auxiliary pointer release. */
+export const nativeReleaseTileAux40a4f0=defineNativeFunction(
+  {
+    address:'0x0040A4F0',name:'FUN_0040a4f0',
+    evidence:'docs/native-main/pseudocode/0040a4f0.c'
+  },
+  (tile:NativeTileObject,host:NativeTileAuxReleaseHost):void=>{
+    host.free(tileDword(tile,8));
+    writeTileDword(tile,8,0);
+  }
+);
+
+/** Original 0x409C11 DIB-info absolute height accessor. */
+export const nativeTileSourceHeight409c11=defineNativeFunction(
+  {
+    address:'0x00409C11',name:'FUN_00409c11',
+    evidence:'docs/native-main/pseudocode/00409c11.c'
+  },
+  (state:{header?:NativeTileObject}):number=>{
+    if(!state.header)return 0;
+    const height=readI32(state.header,8);
+    return height<0?-height:height;
   }
 );
 

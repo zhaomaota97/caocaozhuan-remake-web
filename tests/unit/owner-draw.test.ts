@@ -3,7 +3,7 @@ import {
   nativeDrawEquipmentListItem,nativeDrawTiledBackground40ad27,
   nativeInitializeTileObject40ac82,nativeResetTileObject40b830,
   nativeCleanupTile409caa,nativePrepareTile40a83b,
-  nativeTilePaletteMismatch
+  nativeTileSourceHeight409c11,nativeTilePaletteMismatch
 } from '../../src/native/functions/ownerDraw';
 
 function gbkText(bytes:number[]):Uint8Array{
@@ -68,16 +68,25 @@ it('cleans 0x409CAA tile pointers, aux storage and GDI objects',()=>{
   const tile={bytes:new Uint8Array(0x38)};
   const data=new DataView(tile.bytes.buffer);
   data.setUint32(0,11,true);data.setUint32(4,12,true);
+  data.setUint32(8,19,true);
   data.setUint32(0x18,1,true);data.setUint32(0x0c,13,true);
   data.setUint32(0x10,14,true);data.setUint32(0x14,15,true);
   const calls:string[]=[];
   nativeCleanupTile409caa(tile,{
-    releaseAux:()=>calls.push('aux'),
     releasePointer:(pointer)=>calls.push(`ptr:${pointer}`),
     deleteObject:(object)=>calls.push(`delete:${object}`)
   });
-  expect(calls).toEqual(['ptr:12','ptr:11','aux','delete:13','delete:14','delete:15']);
+  expect(calls).toEqual([
+    'ptr:12','ptr:11','ptr:19','delete:13','delete:14','delete:15'
+  ]);
   expect([...tile.bytes.slice(0,8)]).toEqual(Array(8).fill(0));
+});
+
+it('reads signed 0x409C11 DIB height as an absolute value',()=>{
+  const header={bytes:new Uint8Array(0x10)};
+  new DataView(header.bytes.buffer).setInt32(8,-48,true);
+  expect(nativeTileSourceHeight409c11({header})).toBe(48);
+  expect(nativeTileSourceHeight409c11({})).toBe(0);
 });
 
 it('prepares 0x40A83B tiles with native loop and cleanup order',()=>{
