@@ -1367,6 +1367,14 @@ export class BattleCanvas {
     };
   }
 
+  nativeSaveDialogControlLayout(){
+    if(!this.saveDialogMode)return [];
+    const resourceId=this.saveDialogMode==='save'?338:337;
+    const template=this.saveDialogTemplates.get(resourceId);
+    if(!template)return [];
+    return this.nativeDialogControlLayout(template);
+  }
+
   showNativeSettings(view:NativeSettingsView){
     this.settingsView={...view,dialogueDropdownOpen:false};
     this.draw();

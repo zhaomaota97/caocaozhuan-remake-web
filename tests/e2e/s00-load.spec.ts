@@ -3209,6 +3209,24 @@ test('browser save and load rewrite native S actors and round-trip E codec',asyn
   });
   await page.locator('#save-battle').click();
   await expect(page.locator('#save-dialog')).toBeVisible();
+  expect(await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const metrics=port.renderer.nativeViewMetrics();
+    const dialog=document.querySelector<HTMLElement>('#save-dialog')!
+      .getBoundingClientRect();
+    return port.renderer.nativeSaveDialogControlLayout()
+      .filter((control:any)=>control.controlId===1487||control.controlId===2)
+      .map((control:any)=>{
+        const element=document.querySelector<HTMLElement>(
+          `#save-dialog [data-native-control="${control.controlId}"]`
+        )!.getBoundingClientRect();
+        return {
+          id:control.controlId,
+          dx:element.left-dialog.left-control.left*metrics.rect.width/metrics.width,
+          dy:element.top-dialog.top-control.top*metrics.rect.height/metrics.height
+        };
+      });
+  })).toEqual([{id:2,dx:0,dy:0},{id:1487,dx:0,dy:0}]);
   expect(await page.locator('#save-dialog').boundingBox()).toMatchObject({
     width:372,height:248
   });

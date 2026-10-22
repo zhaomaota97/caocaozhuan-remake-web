@@ -16,6 +16,14 @@ python tools/verify_ui_save_chain.py
 ```
 
 Current static command-chain gate: `dialog_dispatcher`, `load_branch`, `save_branch`, `save_command_101`, `load_command_102`, and `settings_command_107` all PASS. This verifies command routing and labels, not a completed UI save/load round trip. The latter remains deliberately open because the native confirmation path has not yet yielded a stable post-confirmation main-buffer read.
+
+The browser-side save/load E2E now performs a real UI save, mutates actor,
+inventory and settings state, then performs a UI load and verifies the native
+S/D/E partitions, actor record, character record, occupancy and consumable
+stock. Save-dialog hit targets `1487` and `2` are also derived from resources
+`337/338` rather than fixed CSS. This closes the browser integration path;
+a live native-process post-confirmation save trace remains separate reverse
+engineering evidence.
 # Command-level dispatch
 
 The dialog command dispatcher is `0x41AC86(this, command_id)`. It validates the command through the dialog vtable; when `this+0x26C == 0` it routes to load handler `0x41AD06`, and when nonzero it routes to save handler `0x41B16A(this, command_id)`. A successful handler result closes the dialog. Menu-state routine `0x4759BC` enables or disables save-related command IDs `0x6B`, `0x6D`, and `0x6E` according to battle/main-mode state. This provides the exact command-level path required for future UI automation, independent of toolbar icon order.

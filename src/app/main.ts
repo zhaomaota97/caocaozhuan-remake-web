@@ -571,10 +571,11 @@ const applyNativeMenuControlLayout=(
   controls:Array<{
     controlId:number;left:number;top:number;width:number;height:number;
   }>,
-  scaleX:number,scaleY:number
+  scaleX:number,scaleY:number,
+  controlIds:readonly number[]=[1313,2]
 )=>{
   for(const control of controls){
-    if(control.controlId!==1313&&control.controlId!==2)continue;
+    if(!controlIds.includes(control.controlId))continue;
     const element=menu.querySelector<HTMLElement>(
       `[data-native-control="${control.controlId}"]`
     );
@@ -1240,6 +1241,12 @@ const openSaveDialog=(mode:'save'|'load')=>{
   positionCanvasModal(saveDialog,372,248);
   saveDialog.hidden=false;
   renderer.showNativeSaveDialog(mode,nativeSaveRows());
+  const metrics=renderer.nativeViewMetrics();
+  applyNativeMenuControlLayout(
+    saveDialog,renderer.nativeSaveDialogControlLayout(),
+    metrics.rect.width/metrics.width,metrics.rect.height/metrics.height,
+    [1487,2]
+  );
 };
 
 const showSaveConfirmation=(slot:number)=>{
