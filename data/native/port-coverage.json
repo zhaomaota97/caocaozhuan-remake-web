@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1534,
+  "portedCount": 1538,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -6188,6 +6188,11 @@
       "name": "FUN_00463e95"
     },
     {
+      "address": "0x00463ecd",
+      "file": "src/native/functions/listController.ts",
+      "name": "FUN_00463ecd"
+    },
+    {
       "address": "0x00463f36",
       "file": "src/native/functions/toolbarControl.ts",
       "name": "FUN_00463f36"
@@ -6201,6 +6206,11 @@
       "address": "0x00463f9c",
       "file": "src/native/functions/toolbarControl.ts",
       "name": "FUN_00463f9c"
+    },
+    {
+      "address": "0x00463fda",
+      "file": "src/native/functions/listController.ts",
+      "name": "FUN_00463fda"
     },
     {
       "address": "0x0046400e",
@@ -6221,6 +6231,11 @@
       "address": "0x004643df",
       "file": "src/native/functions/modalDialog.ts",
       "name": "FUN_004643df"
+    },
+    {
+      "address": "0x00464535",
+      "file": "src/native/functions/listController.ts",
+      "name": "FUN_00464535"
     },
     {
       "address": "0x004646af",
@@ -6251,6 +6266,11 @@
       "address": "0x00464e1f",
       "file": "src/native/save/dialog.ts",
       "name": "FUN_00464e1f"
+    },
+    {
+      "address": "0x00464f8e",
+      "file": "src/native/functions/listController.ts",
+      "name": "FUN_00464f8e"
     },
     {
       "address": "0x00464fef",

@@ -94,6 +94,129 @@ export const nativeResetMenuListState=defineNativeFunction(
   }
 );
 
+export interface NativeMenuListOwnerHost {
+  windowStyle(window:unknown):number;
+  parentWindow(window:unknown):unknown;
+  modalOwner(window:unknown):unknown;
+}
+
+/**
+ * Original 0x463ECD list owner gate. The stored window is walked upward while
+ * WS_CHILD (0x40000000) remains set. Lazy suppression field +0x20 must be zero
+ * and the root must not have a modal owner for the list to be actionable.
+ */
+export const nativeMenuListOwnerEnabled=defineNativeFunction(
+  {
+    address:'0x00463ECD',name:'FUN_00463ecd',
+    evidence:'docs/native-main/pseudocode/00463ecd.c'
+  },
+  (
+    record:NativeMenuListRecord,host:NativeMenuListOwnerHost
+  ):boolean=>{
+    let window:unknown=readMenuListPointer(record,0x0c);
+    while(
+      ((host.windowStyle(window)>>>0)&0x40000000)===0x40000000
+    )window=host.parentWindow(window);
+    if(menuListDword(record,0x20)!==0)return false;
+    return !host.modalOwner(window);
+  }
+);
+
+export interface NativeMenuListSelectionHost {
+  sendMessage(
+    window:unknown,message:number,wParam:number,lParam:unknown
+  ):number;
+  invokeSlot30(object:NativeMenuListRecord,value:number):number;
+}
+
+/**
+ * Original 0x464535 first-item state scan. LVM_GETITEMSTATE (0x102C) is sent
+ * with state mask 2 until a match or the count is exhausted. The native count
+ * is queried again after the loop; exhaustion returns 0xFFFFFFFF.
+ */
+export const nativeFindFirstListItemState=defineNativeFunction(
+  {
+    address:'0x00464535',name:'FUN_00464535',
+    evidence:'docs/native-main/pseudocode/00464535.c'
+  },
+  (
+    record:NativeMenuListRecord,
+    host:{sendMessage(window:unknown,message:number,wParam:number,lParam:number):number}
+  ):number=>{
+    const window=readMenuListPointer(record,0x10);
+    let index=0;
+    while(true){
+      const count=host.sendMessage(window,0x1004,0,0)|0;
+      if(index>=count)break;
+      if(host.sendMessage(window,0x102c,index,2)!==2)break;
+      index++;
+    }
+    return index===(host.sendMessage(window,0x1004,0,0)|0)
+      ?0xffffffff:index;
+  }
+);
+
+/**
+ * Original 0x464F8E first matching list selection. Owner checks and state
+ * lookup precede LVM_SETITEMSTATE (0x102B) with state 0/mask 3, followed by
+ * virtual slot +0x30 with value 0xFFFFFFFF.
+ */
+export const nativeActivateFirstListItem=defineNativeFunction(
+  {
+    address:'0x00464F8E',name:'FUN_00464f8e',
+    evidence:'docs/native-main/pseudocode/00464f8e.c'
+  },
+  (
+    record:NativeMenuListRecord,
+    ownerHost:NativeMenuListOwnerHost,
+    selectionHost:NativeMenuListSelectionHost
+  ):void=>{
+    if(!nativeMenuListOwnerEnabled(record,ownerHost))return;
+    const index=nativeFindFirstListItemState(record,selectionHost);
+    if((index|0)<0)return;
+    selectionHost.sendMessage(
+      readMenuListPointer(record,0x10),0x102b,index,{
+        state:0,stateMask:3
+      }
+    );
+    selectionHost.invokeSlot30(record,0xffffffff);
+  }
+);
+
+/**
+ * Original 0x463FDA LVM_FINDITEM request. The native LVFINDINFO supplies
+ * flags 1 and the caller's text pointer; the untouched padding dword is not
+ * part of the message contract.
+ */
+export const nativeFindMenuListItem=defineNativeFunction(
+  {
+    address:'0x00463FDA',name:'FUN_00463fda',
+    evidence:'docs/native-main/pseudocode/00463fda.c'
+  },
+  (
+    record:NativeMenuListRecord,text:unknown,
+    host:{sendMessage(
+      window:unknown,message:number,wParam:number,
+      findInfo:{flags:number;text:unknown}
+    ):number}
+  ):number=>host.sendMessage(
+    readMenuListPointer(record,0x10),0x100d,0xffffffff,{
+      flags:1,text
+    }
+  )
+);
+
+function readMenuListPointer(
+  record:NativeMenuListRecord,offset:number
+):unknown{
+  if(offset+4>record.bytes.length){
+    throw new RangeError('Native menu-list record is truncated');
+  }
+  return new DataView(
+    record.bytes.buffer,record.bytes.byteOffset,record.bytes.byteLength
+  ).getUint32(offset,true);
+}
+
 /** Original 0x41C430 indexed list message dispatch. */
 export const nativeSendMenuListIndexedMessage=defineNativeFunction(
   {

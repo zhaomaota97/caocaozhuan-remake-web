@@ -1,6 +1,8 @@
 import {expect,it} from 'vitest';
 import {
   nativeActivateColumnListSelection,nativeCancelMenuListDialog,
+  nativeActivateFirstListItem,nativeFindFirstListItemState,nativeFindMenuListItem,
+  nativeMenuListOwnerEnabled,
   nativeMenuListSelectionEnabled,nativeQueryMenuListItemCount,
   nativeQueryMenuListTopIndex,nativeRefreshColumnList,
   nativeResetMenuListState,
@@ -139,4 +141,62 @@ it('resets 0x464FEF fields around the heap release',()=>{
     data.getUint32(0x18,true),data.getUint32(0x1c,true),
     data.getUint32(0x20,true)
   ]).toEqual([0,0,0,0,0xffffffff,0]);
+});
+
+it('preserves 0x463ECD WS_CHILD root and modal-owner gate',()=>{
+  const record={bytes:new Uint8Array(0x24)};
+  const data=new DataView(record.bytes.buffer);
+  data.setUint32(0x0c,10,true);
+  const calls:number[]=[];
+  const host={
+    windowStyle:(window:unknown)=>window===10?0x40000000:0x80000000,
+    parentWindow:()=>20,
+    modalOwner:(window:unknown)=>{calls.push(window as number);return 0;}
+  };
+  expect(nativeMenuListOwnerEnabled(record,host)).toBe(true);
+  expect(calls).toEqual([20]);
+  data.setUint32(0x20,1,true);
+  expect(nativeMenuListOwnerEnabled(record,host)).toBe(false);
+});
+
+it('scans and activates the first matching 0x464535/0x464F8E row',()=>{
+  const record={bytes:new Uint8Array(0x24)};
+  const data=new DataView(record.bytes.buffer);
+  data.setUint32(0x10,55,true);
+  const calls:string[]=[];
+  const count=4,states=[2,2,4,2];
+  const host={
+    sendMessage:(window:unknown,message:number,wParam:number,lParam:unknown)=>{
+      calls.push(
+        `send:${String(window)}:${message}:${wParam}:`
+        +(typeof lParam==='object'?JSON.stringify(lParam):String(lParam))
+      );
+      return message===0x1004?count:states[wParam]??2;
+    },
+    invokeSlot30:(object:{bytes:Uint8Array},value:number)=>{
+      calls.push(`slot:${object===record}:${value}`);return 0;
+    }
+  };
+  expect(nativeFindFirstListItemState(record,host)).toBe(2);
+  expect(nativeActivateFirstListItem(record,{
+    windowStyle:()=>0x80000000,
+    parentWindow:()=>0,
+    modalOwner:()=>0
+  },host)).toBeUndefined();
+  expect(calls).toContain(
+    'send:55:4139:2:{"state":0,"stateMask":3}'
+  );
+  expect(calls.at(-1)).toBe('slot:true:4294967295');
+});
+
+it('builds 0x463FDA find-info and ignores padding storage',()=>{
+  const record={bytes:new Uint8Array(0x14)};
+  new DataView(record.bytes.buffer).setUint32(0x10,77,true);
+  const calls:unknown[][]=[];
+  expect(nativeFindMenuListItem(record,'needle',{
+    sendMessage:(...args)=>{
+      calls.push(args);return 5;
+    }
+  })).toBe(5);
+  expect(calls).toEqual([[77,0x100d,0xffffffff,{flags:1,text:'needle'}]]);
 });

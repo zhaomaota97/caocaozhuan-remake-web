@@ -14,6 +14,20 @@ fields `+0x18/+0x1C/+0x20`. A nonzero former `+0x18` value is released through
 `0x481020` after the first three resets and before the allocation fields are
 cleared.
 
+List selection now follows the original state/notification chain:
+
+- `0x463ECD` walks parent windows while `WS_CHILD` is set, rejects a nonzero
+  suppression field `+0x20`, and requires no modal owner on the root;
+- `0x464535` scans `LVM_GETITEMSTATE (0x102C)` with mask `2`, re-queries
+  `LVM_GETITEMCOUNT`, and returns `0xFFFFFFFF` on exhaustion;
+- `0x464F8E` sends `LVM_SETITEMSTATE (0x102B)` with state `0`/mask `3`, then
+  calls virtual slot `+0x30` with `0xFFFFFFFF`;
+- `0x463FDA` sends `LVM_FINDITEM (0x100D)` with `LVFI_STRING` and the original
+  text pointer.
+
+The browser host supplies only window ownership queries, common-control
+message delivery and the virtual dispatch sink.
+
 `0x466548` supplies the original thirteen column types:
 
 | Type | Label | Align |
