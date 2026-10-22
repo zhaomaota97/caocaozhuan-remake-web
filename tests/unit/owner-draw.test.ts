@@ -7,7 +7,11 @@ import {
   nativeApplyTileColor40aa39,nativeTilePaletteMismatch,
   nativeTilePaletteSize409eec,nativeDrawTileCell40a1c2,
   nativeTileBitmapByteSize409c47,nativeTilePixels40a4a2,
-  nativeCreateTileBitmap409b6d,nativeCreateTileDibBitmap409b08
+  nativeCreateTileBitmap409b6d,nativeCreateTileDibBitmap409b08,
+  nativeDetachTileBitmap4096f2,nativeLoadTileResource40971d,
+  nativeResizeTileRows40995f,nativeCreateTilePalette409d6e,
+  nativeApplyTilePalette409f80,nativeStretchTile40a154,
+  nativeDrawTileCellEx40a28b,type NativeTileObject
 } from '../../src/native/functions/ownerDraw';
 
 function gbkText(bytes:number[]):Uint8Array{
@@ -226,6 +230,196 @@ it('builds 0x409B08 CreateDIBitmap input with the source DIB',()=>{
   })).toBe(0x708);
   expect(calls).toEqual(['delete:273','dib:dc:true:1']);
   expect(data.getUint32(0x10,true)).toBe(0x708);
+});
+
+it('detaches 0x4096F2 bitmap ownership before native cleanup',()=>{
+  const tile={bytes:new Uint8Array(0x38)};
+  const data=new DataView(tile.bytes.buffer);
+  data.setUint32(0x0c,0x601,true);
+  data.setUint32(0x10,0x602,true);
+  data.setUint32(0x14,0x603,true);
+  const calls:string[]=[];
+  expect(nativeDetachTileBitmap4096f2(tile,{
+    releasePointer:(pointer)=>calls.push(`free:${String(pointer)}`),
+    deleteObject:(object)=>calls.push(`delete:${String(object)}`)
+  })).toBe(0x602);
+  expect(calls).toEqual(['free:0','delete:1537','delete:1539']);
+  expect(data.getUint32(0x10,true)).toBe(0);
+});
+
+it('loads 0x40971D bitmap resource headers and palette-relative pixels',()=>{
+  const data=new Uint8Array(0x430);
+  const view=new DataView(data.buffer);
+  view.setUint32(4,3,true);view.setInt32(8,-2,true);
+  view.setUint16(0x0e,8,true);view.setUint32(0x14,8,true);
+  view.setUint32(0x20,0x100,true);
+  data.fill(0x5a,0x428-0x10);
+  const tile:NativeTileObject={bytes:new Uint8Array(0x38)};
+  let loaded=0;
+  expect(nativeLoadTileResource40971d(tile,'module',0x91ab,{
+    releasePointer:()=>{},
+    deleteObject:()=>{},
+    loadBitmapResource:(module,id)=>{
+      loaded++;
+      expect(module).toBe('module');expect(id).toBe(0x91ab);
+      return {data,infoHandle:0x991, pixelHandle:0x992};
+    }
+  })).toBe(true);
+  expect(loaded).toBe(1);
+  expect(tile.info).toBe(data);
+  expect(tile.pixels?.byteOffset).toBe(data.byteOffset+0x28+0x100*4);
+  const raw=new DataView(tile.bytes.buffer);
+  expect([raw.getUint32(0,true),raw.getUint32(4,true)]).toEqual([
+    0x991,0x992
+  ]);
+});
+
+it('resizes 0x40995F DIB rows with four-byte source alignment',()=>{
+  const info=new Uint8Array(0x428);
+  const header=new DataView(info.buffer);
+  header.setUint16(0x0e,8,true);header.setUint32(0x14,8,true);
+  const tile:NativeTileObject={bytes:new Uint8Array(0x38),info};
+  new DataView(tile.bytes.buffer).setUint32(0x18,1,true);
+  expect(nativeResizeTileRows40995f(
+    tile,Uint8Array.from([1,2,3,4,5,6,7,8]),4,2,
+    {
+      allocate:(size)=>({handle:0x900,bytes:new Uint8Array(size)}),
+      free:()=>{}
+    }
+  )).toBe(1);
+  expect([...tile.pixels!]).toEqual([1,2,3,4,5,6,7,8]);
+  expect([
+    header.getInt32(4,true),header.getInt32(8,true),
+    header.getUint32(0x14,true)
+  ]).toEqual([4,-2,8]);
+});
+
+it('builds 0x409D6E LOGPALETTE entries in native RGB order',()=>{
+  const info=new Uint8Array(0x428);
+  new DataView(info.buffer).setUint32(0x20,2,true);
+  info.set([0x30,0x20,0x10,0,0x60,0x50,0x40,0],0x28);
+  const tile={bytes:new Uint8Array(0x38),info,pixels:new Uint8Array(1)};
+  let entries:Uint8Array|undefined;
+  const calls:string[]=[];
+  expect(nativeCreateTilePalette409d6e(tile,'dc',{
+    allocate:(size)=>({handle:0x700,bytes:new Uint8Array(size)}),
+    free:(handle)=>calls.push(`free:${String(handle)}`),
+    createHalftonePalette:()=>0,
+    createPalette:(bytes)=>{
+      entries=bytes.slice();calls.push('palette');return 0x500;
+    },
+    selectPalette:()=>0,
+    realizePalette:()=>0
+  })).toBe(1);
+  expect(calls).toEqual(['palette','free:1792']);
+  expect([...entries!]).toEqual([
+    0,3,2,0,0x10,0x20,0x30,0,0x40,0x50,0x60,0
+  ]);
+  expect(new DataView(tile.bytes.buffer).getUint32(0x0c,true)).toBe(0x500);
+});
+
+it('selects and realizes native tile palettes through 0x409F80',()=>{
+  const info=new Uint8Array(0x428);
+  const tile={bytes:new Uint8Array(0x38),info,pixels:new Uint8Array(1)};
+  new DataView(tile.bytes.buffer).setUint32(0x0c,0x500,true);
+  const calls:string[]=[];
+  expect(nativeApplyTilePalette409f80(tile,'dc',{
+    createDisplayDC:()=> 'display',deviceCaps:()=>8,
+    deleteDC:()=>calls.push('delete-display'),
+    allocate:()=>({handle:0,bytes:new Uint8Array(0)}),
+    free:()=>{},
+    createHalftonePalette:()=>0,
+    createPalette:()=>0,
+    selectPalette:(dc,palette,background)=>
+      calls.push(`select:${String(dc)}:${String(palette)}:${background}`),
+    realizePalette:(dc)=>{calls.push(`realize:${String(dc)}`);return 7;}
+  })).toBe(7);
+  expect(calls).toEqual(['select:dc:1280:0','realize:dc']);
+});
+
+it('dispatches native tile stretches by display depth',()=>{
+  const info=new Uint8Array(0x428);
+  const header=new DataView(info.buffer);
+  header.setInt32(4,4,true);header.setInt32(8,-2,true);
+  header.setUint16(0x0c,1,true);header.setUint16(0x0e,8,true);
+  header.setUint32(0x14,8,true);
+  const tile={
+    bytes:new Uint8Array(0x38),info,pixels:Uint8Array.from([1,2,3,4,5,6,7,8])
+  };
+  const data=new DataView(tile.bytes.buffer);
+  data.setUint32(0,0x1000,true);data.setUint32(4,0x2000,true);
+  const calls:string[]=[];
+  const host={
+    createDisplayDC:()=> 'display',
+    deviceCaps:()=>8,
+    deleteDC:(dc:unknown)=>calls.push(`delete-dc:${String(dc)}`),
+    allocate:(size:number)=>({handle:0x900,bytes:new Uint8Array(size)}),
+    free:()=>{},
+    showError:()=>{},
+    createBitmap:()=>0x700,
+    deleteObject:()=>{},
+    createCompatibleDC:()=> 'source',
+    selectObject:()=>{},
+    setStretchBltMode:(_dc:unknown,mode:number)=>calls.push(`mode:${mode}`),
+    stretchDibBits:(
+      _dc:unknown,_x:number,_y:number,w:number,h:number,
+      _sx:number,_sy:number,sw:number,sh:number,source:Uint8Array
+    )=>calls.push(`dib:${w}:${h}:${sw}:${sh}:${source[0]}`),
+    stretchBlt:(
+      _dc:unknown,_x:number,_y:number,w:number,h:number,
+      _source:unknown,_sx:number,_sy:number,sw:number,sh:number
+    )=>calls.push(`bitmap:${w}:${h}:${sw}:${sh}`),
+    createHalftonePalette:()=>0,
+    createPalette:()=>0,
+    selectPalette:()=>0,
+    realizePalette:()=>0
+  };
+  expect(nativeStretchTile40a154(
+    tile,'dest',10,20,-1,-1,host
+  )).toBe(1);
+  expect(data.getUint32(0x10,true)).toBe(0x700);
+  expect(calls).toEqual([
+    'mode:3','bitmap:4:2:4:2','delete-dc:source'
+  ]);
+  calls.length=0;
+  header.setUint16(0x0e,4,true);
+  expect(nativeStretchTile40a154(
+    tile,'dest',10,20,-1,-1,host
+  )).toBe(1);
+  expect(calls).toEqual(['mode:3','dib:4:2:4:2:1']);
+});
+
+it('draws 0x40A28B ImageList DrawEx with native color argument order',()=>{
+  const info=new Uint8Array(0x428);
+  const header=new DataView(info.buffer);
+  header.setInt32(4,5,true);header.setInt32(8,-3,true);
+  const tile={bytes:new Uint8Array(0x38),info};
+  const data=new DataView(tile.bytes.buffer);
+  data.setUint32(0x10,0x801,true);data.setUint32(0x14,0x803,true);
+  const calls:string[]=[];
+  expect(nativeDrawTileCellEx40a28b(
+    tile,'dc',7,8,0x10203,0x40506,0x20,3,{
+      createImageList:(w,h,flags,initial,grow)=>{
+        calls.push(`create:${w}:${h}:${flags}:${initial}:${grow}`);
+        return 'list';
+      },
+      addToImageList:(list,color,mask)=>
+        calls.push(`add:${String(list)}:${String(color)}:${String(mask)}`),
+      drawImageListEx:(list,index,dc,x,y,w,h,background,foreground,flags)=>
+        calls.push(
+          `draw-ex:${String(list)}:${index}:${String(dc)}:${x}:${y}:`
+          +`${w}:${h}:${background}:${foreground}:${flags}`
+        ),
+      destroyImageList:(list)=>calls.push(`destroy:${String(list)}`),
+      showError:()=>calls.push('error'),
+      colorBitmapHost:()=>{throw new Error('unexpected color bitmap');},
+      maskHost:()=>{throw new Error('unexpected mask');}
+    }
+  )).toBe(1);
+  expect(calls).toEqual([
+    'create:5:3:255:1:1','add:list:2049:2051',
+    'draw-ex:list:0:dc:7:8:0:0:263430:66051:32','destroy:list'
+  ]);
 });
 
 it('generates the 0x40A58A mask and draws through 0x40A1C2',()=>{

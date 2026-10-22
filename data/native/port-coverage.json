@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1795,
+  "portedCount": 1804,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -468,9 +468,24 @@
       "name": "FUN_004096a0"
     },
     {
+      "address": "0x004096f2",
+      "file": "src/native/functions/ownerDraw.ts",
+      "name": "FUN_004096f2"
+    },
+    {
+      "address": "0x0040971d",
+      "file": "src/native/functions/ownerDraw.ts",
+      "name": "FUN_0040971d"
+    },
+    {
       "address": "0x0040979d",
       "file": "src/native/functions/ownerDraw.ts",
       "name": "FUN_0040979d"
+    },
+    {
+      "address": "0x0040995f",
+      "file": "src/native/functions/ownerDraw.ts",
+      "name": "FUN_0040995f"
     },
     {
       "address": "0x004099f5",
@@ -508,14 +523,44 @@
       "name": "FUN_00409caa"
     },
     {
+      "address": "0x00409d6e",
+      "file": "src/native/functions/ownerDraw.ts",
+      "name": "FUN_00409d6e"
+    },
+    {
       "address": "0x00409eec",
       "file": "src/native/functions/ownerDraw.ts",
       "name": "FUN_00409eec"
     },
     {
+      "address": "0x00409f80",
+      "file": "src/native/functions/ownerDraw.ts",
+      "name": "FUN_00409f80"
+    },
+    {
+      "address": "0x00409fe8",
+      "file": "src/native/functions/ownerDraw.ts",
+      "name": "FUN_00409fe8"
+    },
+    {
+      "address": "0x0040a095",
+      "file": "src/native/functions/ownerDraw.ts",
+      "name": "FUN_0040a095"
+    },
+    {
+      "address": "0x0040a154",
+      "file": "src/native/functions/ownerDraw.ts",
+      "name": "FUN_0040a154"
+    },
+    {
       "address": "0x0040a1c2",
       "file": "src/native/functions/ownerDraw.ts",
       "name": "FUN_0040a1c2"
+    },
+    {
+      "address": "0x0040a28b",
+      "file": "src/native/functions/ownerDraw.ts",
+      "name": "FUN_0040a28b"
     },
     {
       "address": "0x0040a363",

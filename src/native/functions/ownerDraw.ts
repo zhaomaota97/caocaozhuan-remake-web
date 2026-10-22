@@ -37,6 +37,7 @@ export interface NativeTileObject {
   pixels?:Uint8Array;
   infoHandle?:unknown;
   pixelHandle?:unknown;
+  paletteHandle?:unknown;
   colorBitmapHandle?:unknown;
   maskBitmapHandle?:unknown;
 }
@@ -166,6 +167,58 @@ export const nativeCleanupTile409caa=defineNativeFunction(
         writeTileDword(tile,offset,0);
       }
     }
+  }
+);
+
+/** Original 0x4096F2 detach-and-cleanup tile bitmap ownership. */
+export const nativeDetachTileBitmap4096f2=defineNativeFunction(
+  {
+    address:'0x004096F2',name:'FUN_004096f2',
+    evidence:'docs/native-main/pseudocode/004096f2.c'
+  },
+  (tile:NativeTileObject,host:NativeTileCleanupHost):number=>{
+    const bitmap=tileDword(tile,0x10);
+    writeTileDword(tile,0x10,0);
+    nativeCleanupTile409caa(tile,host);
+    return bitmap;
+  }
+);
+
+export interface NativeTileResourceHost extends NativeTileCleanupHost {
+  loadBitmapResource(
+    module:unknown,resourceId:number
+  ):{
+    data:Uint8Array;
+    infoHandle:unknown;
+    pixelHandle:unknown;
+  }|undefined;
+}
+
+/** Original 0x40971D bitmap-resource loading and DIB section split. */
+export const nativeLoadTileResource40971d=defineNativeFunction(
+  {
+    address:'0x0040971D',name:'FUN_0040971d',
+    evidence:'docs/native-main/pseudocode/0040971d.c'
+  },
+  (
+    tile:NativeTileObject,module:unknown,resourceId:number,
+    host:NativeTileResourceHost
+  ):boolean=>{
+    nativeCleanupTile409caa(tile,host);
+    const resource=host.loadBitmapResource(
+      module,resourceId&0xffff
+    );
+    if(!resource)return false;
+    tile.info=resource.data;
+    tile.pixels=resource.data;
+    tile.infoHandle=resource.infoHandle;
+    tile.pixelHandle=resource.pixelHandle;
+    writeTileDword(tile,0,Number(resource.infoHandle)>>>0);
+    const paletteSize=nativeTilePaletteSize409eec(tile)&0xffff;
+    const pixelOffset=0x28+paletteSize*4;
+    tile.pixels=resource.data.subarray(pixelOffset);
+    writeTileDword(tile,4,Number(resource.pixelHandle)>>>0);
+    return true;
   }
 );
 
@@ -375,6 +428,207 @@ export const nativeTilePaletteSize409eec=defineNativeFunction(
   }
 );
 
+export interface NativeTilePaletteHost extends NativeTileBufferHost {
+  createHalftonePalette(dc:unknown):unknown;
+  createPalette(entries:Uint8Array):unknown;
+  selectPalette(dc:unknown,palette:unknown,background:number):unknown;
+  realizePalette(dc:unknown):number;
+}
+
+/** Original 0x409D6E LOGPALETTE construction or halftone fallback. */
+export const nativeCreateTilePalette409d6e=defineNativeFunction(
+  {
+    address:'0x00409D6E',name:'FUN_00409d6e',
+    evidence:'docs/native-main/pseudocode/00409d6e.c'
+  },
+  (tile:NativeTileObject,dc:unknown,host:NativeTilePaletteHost):0|1=>{
+    const count=nativeTilePaletteSize409eec(tile)&0xffff;
+    if(count===0){
+      if(dc===0||dc===undefined)return 0;
+      const palette=host.createHalftonePalette(dc);
+      writeTileDword(tile,0x0c,Number(palette)>>>0);
+      tile.paletteHandle=palette;
+      return palette?1:0;
+    }
+    const allocation=host.allocate(count*4+4);
+    if(!allocation.handle)return 0;
+    const entries=allocation.bytes;
+    const data=new DataView(
+      entries.buffer,entries.byteOffset,entries.byteLength
+    );
+    data.setUint16(0,0x0300,true);
+    data.setUint16(2,count,true);
+    for(let index=0;index<count;index++){
+      const destination=4+index*4;
+      const source=0x28+index*4;
+      entries[destination]=tile.info![source+2]!;
+      entries[destination+1]=tile.info![source+1]!;
+      entries[destination+2]=tile.info![source]!;
+      entries[destination+3]=0;
+    }
+    const palette=host.createPalette(entries);
+    writeTileDword(tile,0x0c,Number(palette)>>>0);
+    tile.paletteHandle=palette;
+    host.free(allocation.handle);
+    return palette?1:0;
+  }
+);
+
+export interface NativeTilePaletteUseHost
+  extends NativeTilePaletteHost,NativeDisplayDepthHost {}
+
+/** Original 0x409F80 palette selection and realization for low-depth DCs. */
+export const nativeApplyTilePalette409f80=defineNativeFunction(
+  {
+    address:'0x00409F80',name:'FUN_00409f80',
+    evidence:'docs/native-main/pseudocode/00409f80.c'
+  },
+  (tile:NativeTileObject,dc:unknown,host:NativeTilePaletteUseHost):number=>{
+    const depth=nativeGetDisplayBitDepth4096a0(dc,host);
+    if(depth>=9)return 0;
+    if(tileDword(tile,0x0c)===0){
+      nativeCreateTilePalette409d6e(tile,dc,host);
+    }
+    if(tileDword(tile,0x0c)===0)return 0;
+    host.selectPalette(dc,tileDword(tile,0x0c),0);
+    return host.realizePalette(dc);
+  }
+);
+
+export interface NativeTileStretchDibHost extends NativeTilePaletteUseHost {
+  setStretchBltMode(dc:unknown,mode:number):void;
+  stretchDibBits(
+    destination:unknown,destinationX:number,destinationY:number,
+    destinationWidth:number,destinationHeight:number,
+    sourceX:number,sourceY:number,sourceWidth:number,sourceHeight:number,
+    pixels:Uint8Array,info:Uint8Array,usage:number,operation:number
+  ):void;
+}
+
+/** Original 0x409FE8 StretchDIBits path. */
+export const nativeStretchTileDib409fe8=defineNativeFunction(
+  {
+    address:'0x00409FE8',name:'FUN_00409fe8',
+    evidence:'docs/native-main/pseudocode/00409fe8.c'
+  },
+  (
+    tile:NativeTileObject,dc:unknown,destinationX:number,destinationY:number,
+    destinationWidth:number,destinationHeight:number,
+    host:NativeTileStretchDibHost
+  ):0|1=>{
+    if(tileDword(tile,0)===0||tileDword(tile,4)===0)return 0;
+    if(!tile.info||!tile.pixels)return 0;
+    if(destinationWidth<0){
+      destinationWidth=nativePointerSecondDword(
+        tileDword(tile,0),readU32({bytes:tile.info},4)|0
+      );
+    }
+    if(destinationHeight<0){
+      destinationHeight=nativeTileSourceHeight409c11({
+        header:{bytes:tile.info}
+      });
+    }
+    nativeApplyTilePalette409f80(tile,dc,host);
+    host.setStretchBltMode(dc,3);
+    const sourceHeight=nativeTileSourceHeight409c11({
+      header:{bytes:tile.info}
+    });
+    const sourceWidth=nativePointerSecondDword(
+      tileDword(tile,0),readU32({bytes:tile.info},4)|0
+    );
+    host.stretchDibBits(
+      dc,destinationX,destinationY,destinationWidth,destinationHeight,
+      0,0,sourceWidth,sourceHeight,tile.pixels,tile.info,0,0xcc0020
+    );
+    return 1;
+  }
+);
+
+export interface NativeTileBitmapStretchHost extends NativeTileBitmapHost {
+  createCompatibleDC(dc:unknown):unknown;
+  selectObject(dc:unknown,object:unknown):unknown;
+  setStretchBltMode(dc:unknown,mode:number):void;
+  stretchBlt(
+    destination:unknown,destinationX:number,destinationY:number,
+    destinationWidth:number,destinationHeight:number,
+    source:unknown,sourceX:number,sourceY:number,
+    sourceWidth:number,sourceHeight:number,operation:number
+  ):void;
+  deleteDC(dc:unknown):void;
+}
+
+/** Original 0x40A095 same-depth bitmap StretchBlt path. */
+export const nativeStretchTileBitmap40a095=defineNativeFunction(
+  {
+    address:'0x0040A095',name:'FUN_0040a095',
+    evidence:'docs/native-main/pseudocode/0040a095.c'
+  },
+  (
+    tile:NativeTileObject,dc:unknown,destinationX:number,destinationY:number,
+    destinationWidth:number,destinationHeight:number,
+    host:NativeTileBitmapStretchHost
+  ):0|1=>{
+    if(tileDword(tile,0x10)===0&&nativeCreateTileBitmap409b6d(tile,host)===0){
+      return 0;
+    }
+    if(!tile.info)return 0;
+    if(destinationWidth<0){
+      destinationWidth=nativePointerSecondDword(
+        tileDword(tile,0),readU32({bytes:tile.info},4)|0
+      );
+    }
+    if(destinationHeight<0){
+      destinationHeight=nativeTileSourceHeight409c11({
+        header:{bytes:tile.info}
+      });
+    }
+    const source=host.createCompatibleDC(dc);
+    host.selectObject(source,tileDword(tile,0x10));
+    host.setStretchBltMode(dc,3);
+    const sourceHeight=nativeTileSourceHeight409c11({
+      header:{bytes:tile.info}
+    });
+    const sourceWidth=nativePointerSecondDword(
+      tileDword(tile,0),readU32({bytes:tile.info},4)|0
+    );
+    host.stretchBlt(
+      dc,destinationX,destinationY,destinationWidth,destinationHeight,
+      source,0,0,sourceWidth,sourceHeight,0xcc0020
+    );
+    host.deleteDC(source);
+    return 1;
+  }
+);
+
+export interface NativeTileStretchHost
+  extends NativeTileStretchDibHost,NativeTileBitmapStretchHost {}
+
+/** Original 0x40A154 depth-based tile stretch dispatch. */
+export const nativeStretchTile40a154=defineNativeFunction(
+  {
+    address:'0x0040A154',name:'FUN_0040a154',
+    evidence:'docs/native-main/pseudocode/0040a154.c'
+  },
+  (
+    tile:NativeTileObject,dc:unknown,destinationX:number,destinationY:number,
+    destinationWidth:number,destinationHeight:number,
+    host:NativeTileStretchHost
+  ):0|1=>{
+    if(tileDword(tile,0)===0||!tile.info)return 0;
+    const depth=nativeGetDisplayBitDepth4096a0(dc,host);
+    if(depth===readU16({bytes:tile.info},0x0e)){
+      return nativeStretchTileBitmap40a095(
+        tile,dc,destinationX,destinationY,
+        destinationWidth,destinationHeight,host
+      ) as 0|1;
+    }
+    return nativeStretchTileDib409fe8(
+      tile,dc,destinationX,destinationY,
+      destinationWidth,destinationHeight,host
+    );
+  }
+);
+
 export interface NativeTileColorHost {
   paletteBytes():ArrayLike<number>;
   depthHost():NativeDisplayDepthHost;
@@ -528,15 +782,12 @@ export const nativeCreateTileMask40a58a=defineNativeFunction(
   }
 );
 
-export interface NativeTileImageListHost {
+export interface NativeTileImageListBaseHost {
   createImageList(
     width:number,height:number,flags:number,initial:number,grow:number
   ):unknown;
   addToImageList(
     imageList:unknown,colorBitmap:unknown,maskBitmap:unknown
-  ):void;
-  drawImageList(
-    imageList:unknown,index:number,dc:unknown,x:number,y:number,flags:number
   ):void;
   destroyImageList(imageList:unknown):void;
   showError():void;
@@ -544,10 +795,17 @@ export interface NativeTileImageListHost {
   maskHost():NativeTileMaskHost;
 }
 
+export interface NativeTileImageListHost
+  extends NativeTileImageListBaseHost {
+  drawImageList(
+    imageList:unknown,index:number,dc:unknown,x:number,y:number,flags:number
+  ):void;
+}
+
 /** Original 0x40A1C2 single-tile ImageList draw path. */
 export const nativeDrawTileCell40a1c2=defineNativeFunction(
   {
-    address:'0x0040A1C2',name:'FUN_0040a1c2',status:'partial',
+    address:'0x0040A1C2',name:'FUN_0040a1c2',
     evidence:'docs/native-main/pseudocode/0040a1c2.c'
   },
   (
@@ -578,6 +836,57 @@ export const nativeDrawTileCell40a1c2=defineNativeFunction(
       imageList,tileDword(tile,0x10),tileDword(tile,0x14)
     );
     host.drawImageList(imageList,0,dc,x,y,flags);
+    host.destroyImageList(imageList);
+    return 1;
+  }
+);
+
+export interface NativeTileImageListExHost
+  extends NativeTileImageListBaseHost {
+  drawImageListEx(
+    imageList:unknown,index:number,dc:unknown,x:number,y:number,
+    width:number,height:number,background:number,foreground:number,
+    flags:number
+  ):void;
+}
+
+/** Original 0x40A28B ImageList_DrawEx path with background/foreground colors. */
+export const nativeDrawTileCellEx40a28b=defineNativeFunction(
+  {
+    address:'0x0040A28B',name:'FUN_0040a28b',
+    evidence:'docs/native-main/pseudocode/0040a28b.c'
+  },
+  (
+    tile:NativeTileObject,dc:unknown,x:number,y:number,
+    foreground:number,background:number,flags:number,transparent:number,
+    host:NativeTileImageListExHost
+  ):0|1=>{
+    if(!tile.info)return 0;
+    const height=nativeTileSourceHeight409c11({
+      header:{bytes:tile.info}
+    });
+    const width=readU32({bytes:tile.info},4)|0;
+    const imageList=host.createImageList(width,height,0xff,1,1);
+    if(!imageList){
+      host.showError();
+      return 0;
+    }
+    if(tileDword(tile,0x10)===0){
+      nativePrepareTileColorBitmap40a51c(tile,host.colorBitmapHost());
+    }
+    if(tileDword(tile,0x14)===0){
+      nativeCreateTileMask40a58a(tile,transparent,host.maskHost());
+    }
+    if(tileDword(tile,0x10)===0||tileDword(tile,0x14)===0){
+      host.destroyImageList(imageList);
+      return 0;
+    }
+    host.addToImageList(
+      imageList,tileDword(tile,0x10),tileDword(tile,0x14)
+    );
+    host.drawImageListEx(
+      imageList,0,dc,x,y,0,0,background,foreground,flags
+    );
     host.destroyImageList(imageList);
     return 1;
   }
@@ -644,6 +953,34 @@ export const nativeCopyTileRows4099f5=defineNativeFunction(
       );
     }
     return allocation.handle;
+  }
+);
+
+/**
+ * Original 0x40995F resizes an existing eight-bit DIB and copies source rows.
+ * Header writes are rolled back when the 0x4099F5 allocation/copy fails.
+ */
+export const nativeResizeTileRows40995f=defineNativeFunction(
+  {
+    address:'0x0040995F',name:'FUN_0040995f',
+    evidence:'docs/native-main/pseudocode/0040995f.c'
+  },
+  (
+    tile:NativeTileObject,source:Uint8Array,width:number,height:number,
+    host:NativeTileBufferHost
+  ):0|1=>{
+    if(tileDword(tile,0x18)===0||!tile.info)return 0;
+    if(readU16({bytes:tile.info},0x0e)!==8)return 0;
+    writeU32({bytes:tile.info},4,width);
+    writeU32({bytes:tile.info},8,-height);
+    const sum=(width+3)|0;
+    const stride=((sum+((sum>>31)&3))>>2)*4;
+    writeU32({bytes:tile.info},0x14,stride*height);
+    if(nativeCopyTileRows4099f5(tile,source,host))return 1;
+    writeU32({bytes:tile.info},4,0);
+    writeU32({bytes:tile.info},8,0);
+    writeU32({bytes:tile.info},0x14,0);
+    return 0;
   }
 );
 
@@ -735,9 +1072,9 @@ export interface NativeTilePreparationHost
 
 /**
  * Original 0x40A83B tile surface preparation. The dirty-state comparisons,
- * resource selection, 48-pixel tile loops and cleanup order are native. The
- * uncaptured DIB fill code at 0x40979D/0x40AA39 and cell ImageList path at
- * 0x40A1C2 remain explicit host boundaries.
+ * resource selection, 48-pixel tile loops, ImageList cell path and cleanup
+ * order are native. Only the low-depth 0x4306AA pixel remap reached through
+ * 0x40AA39 remains an explicit host boundary.
  */
 export const nativePrepareTile40a83b=defineNativeFunction(
   {
