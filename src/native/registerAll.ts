@@ -53,6 +53,7 @@ import './functions/miscWindowFunctions';
 import './functions/miscUiControllers';
 import './functions/menu';
 import './functions/mainMenuDialog';
+import './functions/mapProjection';
 import './functions/mediaLifecycle';
 import './functions/mediaControls';
 import './functions/mfcWindowState';
