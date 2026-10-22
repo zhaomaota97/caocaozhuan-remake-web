@@ -1160,14 +1160,12 @@ export class S00Session {
     let preparedEffectCode=0xff;
     let effectPlaybackStarted=false;
     let effectPlaybackTask:Promise<boolean>|undefined;
+    const targetEffectRequests:Array<{code:number;slot:number}>= [];
     const effectRuntime=effectsRuntime.find(row=>row.effectId===strategy.effectId);
     const effectSoundMatch=effectRuntime?.sound?.match(/Se_m_(\d+)\.wav/i);
     const effectSoundIndex=effectSoundMatch?Number(effectSoundMatch[1]):undefined;
     const configureEffectResource=(code:number)=>{
       preparedEffectCode=code;
-      if(code>=100&&code<=108){
-        if(!this.renderer.selectMcall(code%100))void this.renderer.prepareMcall(code%100);
-      }
       if(code!==0xff&&!effectPlaybackStarted)presentStrategyEffect(target.slot);
       return code;
     };
@@ -1176,15 +1174,14 @@ export class S00Session {
       effectPlaybackStarted=true;
       const effectTarget=this.state.units.find(unit=>unit.slot===(targetSlot&255))??target;
       if(effectSoundIndex!==undefined)void this.audio.playMcallSound(effectSoundIndex);
-      if(preparedEffectCode>=100&&preparedEffectCode<=108){
-        effectPlaybackTask=this.renderer.playPreparedMcall(
-          effectTarget.x,effectTarget.y,true
-        );
-      }else if(preparedEffectCode<100){
+      if(preparedEffectCode!==0xff){
         effectPlaybackTask=this.renderer.playMeffClip(
           preparedEffectCode,effectTarget.x,effectTarget.y,true
         );
       }
+    };
+    const presentTargetEffect=(code:number,targetSlot:number)=>{
+      if(code!==0xff)targetEffectRequests.push({code:code&255,slot:targetSlot&255});
     };
 
     const actorRecord=(unit:S00UnitView)=>{
@@ -1335,7 +1332,7 @@ export class S00Session {
             );
           },
           focusTarget:()=>{},
-          presentTargetEffect:(_code,targetSlot)=>presentStrategyEffect(targetSlot),
+          presentTargetEffect,
           wait:()=>{},present:()=>{},
           maximumHp:(slot)=>{
             const unit=this.state.units.find(row=>row.slot===slot);
@@ -1450,7 +1447,7 @@ export class S00Session {
                     );
                   },
                   focusTarget:()=>{},
-                  presentTargetEffect:(_code,targetSlot)=>presentStrategyEffect(targetSlot),
+                  presentTargetEffect,
                   wait:()=>{},present:()=>{},
                   maximumHp:(slot)=>{
                     const unit=this.state.units.find(row=>row.slot===slot);
@@ -1563,7 +1560,7 @@ export class S00Session {
                     );
                   },
                   focusTarget:()=>{},
-                  presentTargetEffect:(_code,targetSlot)=>presentStrategyEffect(targetSlot),
+                  presentTargetEffect,
                   wait:()=>{},present:()=>{},
                   maximumHp:(slot)=>{
                     const unit=this.state.units.find(row=>row.slot===slot);
@@ -1744,6 +1741,14 @@ export class S00Session {
       };
     }
     if(effectPlaybackTask)await effectPlaybackTask;
+    for(const request of targetEffectRequests){
+      const effectTarget=this.state.units.find(
+        unit=>unit.slot===request.slot
+      )??target;
+      await this.renderer.playMeffClip(
+        request.code,effectTarget.x,effectTarget.y,false
+      );
+    }
     target.hp=this.state.memory.readU32(S00_ACTOR_BASE+target.slot*NATIVE_ACTOR_SIZE+0x10);
     target.mp=this.state.memory.readU32(S00_ACTOR_BASE+target.slot*NATIVE_ACTOR_SIZE+0x14);
     await this.renderer.showDamageText(

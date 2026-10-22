@@ -8,6 +8,7 @@ import {
   nativeDeriveRecordByte09,nativeFindIndexedByte,nativeFindLongIndexedByte
 } from './recordLeaves';
 import {nativeUiRecordByte09} from './recordFields';
+import {nativeFormatTextVarargs} from './textFormat';
 
 export const NATIVE_PARTY_SETUP_SIZE=0x214;
 export const NATIVE_PARTY_SETUP_VISIBLE_COUNT=30;
@@ -89,6 +90,15 @@ export interface NativePartySetupBarDrawHost {
     drawContext:unknown,rect:{left:number;top:number;right:number;bottom:number},
     labelAddress:number,mode:number
   ):void;
+}
+
+export interface NativePartySetupRefreshHost {
+  beginDrawing():void;
+  endDrawing():void;
+  selectSurface(index:number):void;
+  redrawCandidate(index:number):void;
+  redrawSelectedSlot(index:number):void;
+  setControlText(controlId:number,text:Uint8Array):void;
 }
 
 function dataView(state:NativePartySetupState):DataView{
@@ -531,6 +541,66 @@ export const nativeDrawPartySetupBar=defineNativeFunction(
         return;
     }
     host.drawBar(state,stateOffset,drawContext,rect,labelAddress,mode);
+  }
+);
+
+/**
+ * Original 0x45D217 candidate refresh loop. The native surface selection and
+ * per-candidate drawing sink stay host-owned; loop order remains native.
+ */
+export const nativeRefreshPartySetupCandidates=defineNativeFunction(
+  {
+    address:'0x0045D217',
+    name:'FUN_0045d217',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0045d217.c'
+  },
+  (state:NativePartySetupState,host:NativePartySetupRefreshHost):void=>{
+    host.beginDrawing();
+    const count=readU32(state,CANDIDATE_COUNT);
+    for(let index=0;index<count;index++){
+      host.redrawCandidate(index);
+    }
+    host.selectSurface(7);
+    host.endDrawing();
+    host.selectSurface(0);
+    nativeUpdatePartySetupCount(state,host);
+  }
+);
+
+/** Original 0x45CE20 selected-slot refresh loop. */
+export const nativeRefreshPartySetupSelected=defineNativeFunction(
+  {
+    address:'0x0045CE20',
+    name:'FUN_0045ce20',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0045ce20.c'
+  },
+  (state:NativePartySetupState,host:NativePartySetupRefreshHost):void=>{
+    host.beginDrawing();
+    const count=readU32(state,SELECTED_LENGTH);
+    for(let index=0;index<count;index++){
+      host.redrawSelectedSlot(index);
+    }
+    host.endDrawing();
+    nativeUpdatePartySetupCount(state,host);
+  }
+);
+
+/** Original 0x45DAA5 count control text write. */
+export const nativeUpdatePartySetupCount=defineNativeFunction(
+  {
+    address:'0x0045DAA5',
+    name:'FUN_0045daa5',
+    evidence:'docs/native-main/pseudocode/0045daa5.c'
+  },
+  (state:NativePartySetupState,host:NativePartySetupRefreshHost):void=>{
+    host.setControlText(
+      0x056c,
+      nativeFormatTextVarargs(NATIVE_PARTY_SETUP_COUNT_FORMAT,[
+        readU32(state,SELECTED_LENGTH),readU32(state,LIMIT)
+      ])
+    );
   }
 );
 

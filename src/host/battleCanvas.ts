@@ -2691,7 +2691,9 @@ export class BattleCanvas {
     const c=this.context;
     const pressed=interaction==='pressed';
     const offset=pressed?1:0;
-    c.fillStyle=interaction==='hover'?'#e8e8e8':'#f0f0f0';
+    // 0x4719B4 derives pressed state from BM_GETSTATE bit 4; it has no
+    // separate hot-face fill. Keep the native system button face unchanged.
+    c.fillStyle='#f0f0f0';
     c.fillRect(x,y,width,height);
     c.fillStyle=pressed?'#808080':'#ffffff';
     c.fillRect(x,y,width,1);

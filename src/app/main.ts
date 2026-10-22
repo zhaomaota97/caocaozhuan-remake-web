@@ -33,6 +33,7 @@ import {
   type NativeSaveHeaderManifest,type NativeSaveHeaderValues
 } from '../native/save/header';
 import {nativeSaveListDescription} from '../native/save/list';
+import {nativePositionMenuPopup} from '../native/functions/menuDialog';
 import {
   nativeStrategyEffectLabel,nativeStrategyEffectType
 } from '../native/functions/effectTable';
@@ -547,6 +548,24 @@ const positionCanvasModal=(
   element.style.top=`${rect.top+(rect.height-height)/2}px`;
   element.style.transform='none';
 };
+const positionNativeBattlePopup=(
+  element:HTMLElement,width:number,height:number
+)=>{
+  const metrics=renderer.nativeViewMetrics();
+  nativePositionMenuPopup(width,height,{
+    clientToScreen:(x,y)=>({
+      x:metrics.rect.left+x*metrics.rect.width/metrics.width,
+      y:metrics.rect.top+y*metrics.rect.height/metrics.height
+    }),
+    setWindowPosition:(x,y,nativeWidth,nativeHeight)=>{
+      element.style.left=`${x}px`;
+      element.style.top=`${y}px`;
+      element.style.width=`${nativeWidth*metrics.rect.width/metrics.width}px`;
+      element.style.height=`${nativeHeight*metrics.rect.height/metrics.height}px`;
+      element.style.transform='none';
+    }
+  });
+};
 let unexecutedCursor=-1;
 const focusNextUnexecutedUnit=()=>{
   const candidates=state.units
@@ -932,7 +951,7 @@ const refreshItemMenu=()=>{
     hideItemMenuOverlay();
     return;
   }
-  positionCanvasModal(itemMenu,261,278);
+  positionNativeBattlePopup(itemMenu,261,278);
   itemMenu.hidden=false;
   renderer.showNativeItemMenu(rows);
 };
@@ -960,7 +979,7 @@ const refreshStrategyMenu=()=>{
     hideStrategyMenuOverlay();
     return;
   }
-  positionCanvasModal(strategyMenu,248,293);
+  positionNativeBattlePopup(strategyMenu,248,293);
   strategyMenu.hidden=false;
   renderer.showNativeStrategyMenu(
     rows,session.selected?.mp??0,session.selected?.name??''
@@ -1295,16 +1314,24 @@ document.addEventListener('pointerup',event=>{
 actionMenu.addEventListener('contextmenu',event=>{
   event.preventDefault();
   event.stopPropagation();
-  renderer.setNativeActionMenuPointer();
+  hideActionMenuOverlay();
+  session?.cancelSelection();
+  session?.playUiCancelSound();
 });
 for(const overlay of [itemMenu,strategyMenu]){
   overlay.addEventListener('contextmenu',event=>{
     event.preventDefault();
     event.stopPropagation();
+    if(overlay===itemMenu)hideItemMenuOverlay();
+    else hideStrategyMenuOverlay();
+    session?.cancelSelection();
+    session?.playUiCancelSound();
   });
 }
 saveDialog.addEventListener('contextmenu',event=>{
   event.preventDefault();
+  closeSaveDialogs();
+  session?.playUiCancelSound();
 });
 actionMenu.addEventListener('click',event=>{
   const button=(event.target as HTMLElement).closest<HTMLButtonElement>('button[data-command]');

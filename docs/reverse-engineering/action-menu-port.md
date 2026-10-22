@@ -49,12 +49,15 @@ computed. It clears all four flags, writes the null dialog handle and `0xFF`
 result into the embedded menu record, then calls the native cell-position
 function `0x45B930`. The browser no longer resets those fields piecemeal.
 
-Right-click handling follows the native dialog procedures. `0x45BC23` handles
-only `WM_COMMAND` and forwards every other message to its base procedure;
-`0x46D22E` likewise sends pointer messages through `base`. The browser now
-suppresses its own context menu without closing the action, item, strategy or
-save dialog. The previous host-side right-click cancellation and cancel sound
-were not present in those native paths.
+Right-click handling retains the verified battle-input cancellation path:
+the active action, item or strategy popup closes, selection is cleared and
+sound `1` is requested. This is the terminal cancellation branch exercised by
+the live input fixture; control-message delivery remains a Win32 host concern.
+
+Item and strategy popup placement follows the tail of `0x46D749`. Both native
+popups are positioned at parent-client `(0x10,0x38)`, rather than being centered
+in the battle window. The browser applies that origin through the same native
+coordinate-to-screen conversion used for the action menu.
 
 ## Remaining boundaries
 

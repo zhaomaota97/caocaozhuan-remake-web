@@ -38,6 +38,13 @@ export interface NativeMenuDialogOpenHost {
   dialogBox(resource:number,parent:unknown):number;
 }
 
+export interface NativeMenuPopupPositionHost {
+  clientToScreen(x:number,y:number):{x:number;y:number};
+  setWindowPosition(
+    x:number,y:number,width:number,height:number,flags:number
+  ):void;
+}
+
 function readU32(controller:NativeMenuController,offset:number):number{
   if(offset+4>controller.bytes.length){
     throw new RangeError('Native menu controller is truncated');
@@ -160,6 +167,25 @@ export const nativeOpenItemMenuDialog=defineNativeFunction(
   },
   (parent:unknown,host:NativeMenuDialogOpenHost):number=>
     nativeOpenMenuDialog(0xf2,parent,host)
+);
+
+/**
+ * Placement tail of original 0x46D749. Item and strategy popup windows use
+ * the fixed parent-client origin (0x10,0x38), not cursor-relative centering.
+ */
+export const nativePositionMenuPopup=defineNativeFunction(
+  {
+    address:'0x0046D749',
+    name:'FUN_0046d749',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0046d749.c'
+  },
+  (
+    width:number,height:number,host:NativeMenuPopupPositionHost
+  ):void=>{
+    const screen=host.clientToScreen(0x10,0x38);
+    host.setWindowPosition(screen.x,screen.y,width|0,height|0,4);
+  }
 );
 
 /** Original 0x46EFDC save/load dialog mode selection. */

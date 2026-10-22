@@ -3,9 +3,26 @@ import {
   nativeDispatchMenuObjectMessage,nativeMenuDialogWindowProc,
   nativeOpenItemMenuDialog,nativeOpenMenuDialog,
   nativeOpenSaveLoadDialog,nativeOpenStrategyMenuDialog,
+  nativePositionMenuPopup,
   type NativeMenuController,
   type NativeMenuObjectHost
 } from '../../src/native/functions/menuDialog';
+
+it('places item and strategy popups at native client 0x10,0x38',()=>{
+  const calls:number[][]=[];
+  nativePositionMenuPopup(248,293,{
+    clientToScreen:(x,y)=>{
+      calls.push([x,y]);
+      return {x:x+100,y:y+200};
+    },
+    setWindowPosition:(x,y,width,height,flags)=>{
+      calls.push([x,y,width,height,flags]);
+    }
+  });
+  expect(calls).toEqual([
+    [16,56],[116,256,248,293,4]
+  ]);
+});
 
 function objectHost(calls:string[]):NativeMenuObjectHost{
   return {

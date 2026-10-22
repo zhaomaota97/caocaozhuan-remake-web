@@ -10,13 +10,15 @@ import {
   nativeApplyPartySetupDialogWindow,
   nativePartySetupDialogProc,
   nativeDrawPartySetupBar,
+  nativeRefreshPartySetupCandidates,nativeRefreshPartySetupSelected,
+  nativeUpdatePartySetupCount,
   nativeRefreshPartySetupDetails,
   nativePartySetupSelectedAt,nativePartySetupSelectedCandidate,
   nativePartySetupSelectedPosition,nativePartySetupVisiblePosition,
   nativeResetPartySetupSelection,nativeSetPartySetupCandidateState,
   nativeRunPartySetupDialog,nativeTogglePartySetupCandidate,
   nativeUpdatePartySetupClickedCandidate,
-  type NativePartySetupBarDrawHost,
+  type NativePartySetupBarDrawHost,type NativePartySetupRefreshHost,
   type NativePartySetupDialogProcHost,type NativePartySetupMutationHost
 } from '../../src/native/functions/partySetup';
 import {
@@ -289,6 +291,37 @@ describe('native 0x45E6B3 party-setup controller',()=>{
       drawBar:()=>{calls++;}
     });
     expect(calls).toBe(0);
+  });
+
+  it('runs candidate and selected refresh loops with the native count text',()=>{
+    const state=nativeCreatePartySetupState();
+    nativeInitializePartySetup(state,[0,1,2,3,4,5],2,6);
+    const calls:string[]=[];
+    const host:NativePartySetupRefreshHost={
+      beginDrawing:()=>calls.push('begin'),
+      endDrawing:()=>calls.push('end'),
+      selectSurface:index=>calls.push(`surface:${index}`),
+      redrawCandidate:index=>calls.push(`candidate:${index}`),
+      redrawSelectedSlot:index=>calls.push(`selected:${index}`),
+      setControlText:(id,text)=>calls.push(
+        `text:${id}:${new TextDecoder('gbk').decode(text)}`
+      )
+    };
+    nativeRefreshPartySetupCandidates(state,host);
+    expect(calls).toEqual([
+      'begin','candidate:0','candidate:1','candidate:2','candidate:3',
+      'candidate:4','candidate:5','surface:7','end','surface:0',
+      'text:1388:出阵武将  -  2/ 6'
+    ]);
+    calls.length=0;
+    nativeRefreshPartySetupSelected(state,host);
+    expect(calls).toEqual([
+      'begin','selected:0','selected:1','end',
+      'text:1388:出阵武将  -  2/ 6'
+    ]);
+    calls.length=0;
+    nativeUpdatePartySetupCount(state,host);
+    expect(calls).toEqual(['text:1388:出阵武将  -  2/ 6']);
   });
 
   it('clears only clickable non-required candidates',()=>{

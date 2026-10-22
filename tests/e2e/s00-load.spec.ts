@@ -89,6 +89,33 @@ test('test arena exposes only Cao Cao and one immortal enemy with every strategy
   expect(afterAttack.playerHp).toBe(afterAttack.playerMaxHp);
   expect(afterAttack.enemyHp).toBe(afterAttack.enemyMaxHp);
 
+  const strategyResources=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const player=port.state.units.find((unit:any)=>unit.unitId===0);
+    const enemy=port.state.units.find((unit:any)=>unit.side==='enemy');
+    const entries:number[]=[];
+    const originalMeff=port.renderer.playMeffClip.bind(port.renderer);
+    const originalMcall=port.renderer.selectMcall.bind(port.renderer);
+    port.renderer.playMeffClip=async(entry:number)=>{
+      entries.push(entry);
+      return true;
+    };
+    port.renderer.selectMcall=()=>{
+      throw new Error('Strategy presentation must not use MCALL');
+    };
+    player.acted=false;
+    port.session.debugSelectSlot(player.slot);
+    const started=port.session.beginStrategySelection(10);
+    const result=await port.session.executeNativeStrategy(10,enemy.slot);
+    port.renderer.playMeffClip=originalMeff;
+    port.renderer.selectMcall=originalMcall;
+    return {started,result,entries};
+  });
+  expect(strategyResources.started).toBe(true);
+  expect(strategyResources.result.supported).toBe(true);
+  expect(strategyResources.entries[0]).toBe(4);
+  expect(strategyResources.entries.every((entry:number)=>entry<=57)).toBe(true);
+
   const afterTurn=await page.evaluate(async()=>{
     const port=(window as any).nativePort;
     await port.session.endTurn();
@@ -328,6 +355,18 @@ test('battle shell uses the native toolbar without debug chrome',async({page})=>
   await page.screenshot({path:'test-results/s00-action-menu.png'});
   await page.locator('#action-menu button[data-command="1288"]').click();
   await expect(page.locator('#strategy-menu')).toBeVisible();
+  const strategyMenuOrigin=await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const menu=document.querySelector<HTMLElement>('#strategy-menu')!
+      .getBoundingClientRect();
+    const metrics=port.renderer.nativeViewMetrics();
+    return {
+      x:menu.left-(metrics.rect.left+0x10*metrics.rect.width/metrics.width),
+      y:menu.top-(metrics.rect.top+0x38*metrics.rect.height/metrics.height)
+    };
+  });
+  expect(strategyMenuOrigin.x).toBeCloseTo(0,0);
+  expect(strategyMenuOrigin.y).toBeCloseTo(0,0);
   const strategyMenuState=await page.evaluate(()=>{
     const port=(window as any).nativePort;
     return {
@@ -1835,6 +1874,8 @@ test('the battle item menu routes a selected unit through native HP restore',asy
   await page.locator('#action-menu button[data-command="1289"]').click({
     button:'right'
   });
+  await expect(page.locator('#action-menu')).toBeHidden();
+  await page.mouse.click(setup.x,setup.y);
   await expect(page.locator('#action-menu')).toBeVisible();
   expect(await page.evaluate(()=>(window as any).nativePort.session.availableStrategies()
     .map((row:any)=>({id:row.effectId,name:row.name,bytes:row.definition.bytes.length}))))
@@ -1843,9 +1884,25 @@ test('the battle item menu routes a selected unit through native HP restore',asy
   await expect(page.locator('#action-menu button[data-command="1289"]')).toBeEnabled();
   await page.locator('#action-menu button[data-command="1289"]').click();
   await expect(page.locator('#item-menu')).toBeVisible();
+  const itemMenuOrigin=await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const menu=document.querySelector<HTMLElement>('#item-menu')!
+      .getBoundingClientRect();
+    const metrics=port.renderer.nativeViewMetrics();
+    return {
+      x:menu.left-(metrics.rect.left+0x10*metrics.rect.width/metrics.width),
+      y:menu.top-(metrics.rect.top+0x38*metrics.rect.height/metrics.height)
+    };
+  });
+  expect(itemMenuOrigin.x).toBeCloseTo(0,0);
+  expect(itemMenuOrigin.y).toBeCloseTo(0,0);
   await page.locator('#item-list button[data-item-id="87"]').click({
     button:'right'
   });
+  await expect(page.locator('#item-menu')).toBeHidden();
+  await page.mouse.click(setup.x,setup.y);
+  await expect(page.locator('#action-menu')).toBeVisible();
+  await page.locator('#action-menu button[data-command="1289"]').click();
   await expect(page.locator('#item-menu')).toBeVisible();
   expect(await page.locator('#item-menu').boundingBox()).toMatchObject({
     width:261,height:278

@@ -140,6 +140,13 @@ The session adapter also guards `0x4214BF` when a scan controller produces an
 empty target list, and keeps `0x424E9E`'s random-selection preparation separate
 from effect presentation.
 
+Effect playback now follows the `MEFF.E5` origin used by both controller
+stages. `0x4214BF` loads the main dispatch entry from `MEFF.E5`, including
+entries above `99`; `0x4224A8` loads each per-target result entry from the same
+archive. The browser adapter previously misclassified entries above `99` as
+`MCALL` resources. It now plays the main MEFF entry first and then the native
+per-target MEFF entries in sorted target order.
+
 ## Explicit remaining boundaries
 
 - `0x435D06` uses the recovered `DAT_0048DF68` ordered offset table. Modes

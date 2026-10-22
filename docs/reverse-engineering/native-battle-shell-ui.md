@@ -344,6 +344,10 @@ the discovery count from the catalog fixture instead of the previous
   `0x560/0x564/0x565/0x566/0x567/0x568/0x569/0x56A` select state offsets
   `0x114/0x134/0x154/0x174/0x194/0x1B4/0x1D4/0x1F4` and painter modes
   `1/3/5/6/6/6/6/6`. The GDI bar painter remains a host rendering sink.
+- Candidate refresh `0x45D217` and selected-slot refresh `0x45CE20` now
+  execute their native candidate-count loops and surface transitions. Count
+  text `0x45DAA5` writes control `0x56C` through the captured `0x48E460`
+  format and `0x40FAA0` formatter.
 - Party-setup candidate cells now follow `0x45C119/0x45CE6D`: `0x406947`
   selects a `UNIT_MOV.E5` bank, the first `48x48` frame is rendered, and
   entries below the required count are darkened through `0x430480` with

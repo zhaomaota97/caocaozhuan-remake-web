@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1157,
+  "portedCount": 1161,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -4338,6 +4338,16 @@
       "name": "FUN_0045cae9"
     },
     {
+      "address": "0x0045ce20",
+      "file": "src/native/functions/partySetup.ts",
+      "name": "FUN_0045ce20"
+    },
+    {
+      "address": "0x0045d217",
+      "file": "src/native/functions/partySetup.ts",
+      "name": "FUN_0045d217"
+    },
+    {
       "address": "0x0045d2bd",
       "file": "src/native/functions/recordLeaves.ts",
       "name": "FUN_0045d2bd"
@@ -4396,6 +4406,11 @@
       "address": "0x0045d85d",
       "file": "src/native/functions/partySetup.ts",
       "name": "FUN_0045d85d"
+    },
+    {
+      "address": "0x0045daa5",
+      "file": "src/native/functions/partySetup.ts",
+      "name": "FUN_0045daa5"
     },
     {
       "address": "0x0045dcee",
@@ -4921,6 +4936,11 @@
       "address": "0x0046d42f",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0046d42f"
+    },
+    {
+      "address": "0x0046d749",
+      "file": "src/native/functions/menuDialog.ts",
+      "name": "FUN_0046d749"
     },
     {
       "address": "0x0046eafc",
