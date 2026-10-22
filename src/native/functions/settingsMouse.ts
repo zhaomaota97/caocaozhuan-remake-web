@@ -144,3 +144,113 @@ export const nativeReleaseSettingsRow=defineNativeFunction(
     return row;
   }
 );
+
+export interface NativeSettingsRowRenderHost {
+  rowRect(row:number):NativeSettingsRect;
+  lockGraphics():unknown;
+  restoreGraphicsLock(state:unknown):void;
+  allocateBuffer(width:number,height:number):unknown;
+  releaseBuffer(buffer:unknown):void;
+  renderPattern(
+    row:number,xOffset:number,yOffset:number,destination:unknown
+  ):void;
+  blit(
+    destination:unknown,x:number,y:number,
+    width:number,height:number,source:unknown
+  ):void;
+  setDrawingParameters(value:number,first:number,second:number):void;
+  setInk(ink:number):void;
+  moveText(x:number,y:number):void;
+  drawText(text:Uint8Array):void;
+}
+
+/**
+ * Original 0x45E158 one-row speed rendering. When requested, two 0x58x0x10
+ * buffers are prepared and the primary/secondary surfaces are swapped around
+ * the text draw in the exact native order.
+ */
+export const nativeRenderSettingsRow=defineNativeFunction(
+  {
+    address:'0x0045E158',
+    name:'FUN_0045e158',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0045e158.c'
+  },
+  (
+    row:number,text:Uint8Array,ink:number,drawBackground:boolean,
+    host:NativeSettingsRowRenderHost
+  ):void=>{
+    let primary:unknown,secondary:unknown;
+    let graphicsLock:unknown;
+    if(drawBackground){
+      graphicsLock=host.lockGraphics();
+      primary=host.allocateBuffer(0x58,0x10);
+      secondary=host.allocateBuffer(0x58,0x10);
+      host.restoreGraphicsLock(graphicsLock);
+      if(primary!==undefined&&secondary!==undefined){
+        host.renderPattern(row,0,0,primary);
+        host.renderPattern(row,2,4,secondary);
+        const rect=host.rowRect(row);
+        host.blit(undefined,rect.left,rect.top,0x58,0x10,secondary);
+      }
+    }
+    host.setDrawingParameters(0,0x1f,0);
+    host.setInk(ink);
+    const rect=host.rowRect(row);
+    const xWithBias=rect.left+4;
+    host.moveText(
+      (xWithBias+((xWithBias>>31)&7))>>3,
+      rect.top
+    );
+    host.drawText(text);
+    host.setInk(0x12);
+    if(drawBackground&&primary!==undefined&&secondary!==undefined){
+      host.renderPattern(row,0,0,secondary);
+      host.blit(undefined,rect.left,rect.top,0x58,0x10,primary);
+      host.blit(undefined,rect.left+2,rect.top+4,0x58,0x10,secondary);
+    }
+    if(primary!==undefined)host.releaseBuffer(primary);
+    if(secondary!==undefined)host.releaseBuffer(secondary);
+  }
+);
+
+export interface NativeSettingsPageRenderHost extends NativeSettingsRowRenderHost {
+  selectSurface(index:number):void;
+  beginDrawing():void;
+  endDrawing():void;
+  blitPage(destination:unknown,x:number,y:number,width:number,height:number):void;
+  currentSpeed():number;
+  rowSpeedValue(row:number):number;
+  rowText(row:number):Uint8Array;
+}
+
+/** Original 0x45E3F9 speed-page surface and row-selection renderer. */
+export const nativeRenderSettingsPage=defineNativeFunction(
+  {
+    address:'0x0045E3F9',
+    name:'FUN_0045e3f9',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0045e3f9.c'
+  },
+  (
+    record:{bytes:Uint8Array},host:NativeSettingsPageRenderHost
+  ):void=>{
+    host.selectSurface(7);
+    host.beginDrawing();
+    host.blitPage(record.bytes.subarray(0x74),0x12c,0xf4,0x5a,0x2a);
+    host.blitPage(record.bytes.subarray(0x74),0x12c,0xf4,0x5a,0x2a);
+    const selected=record.bytes[0x104]!;
+    const current=host.currentSpeed();
+    for(let row=0;row<2;row++){
+      const ink=host.rowSpeedValue(row)===current?0x12:0x18;
+      if(row===selected){
+        nativeRenderSettingsRow(row,host.rowText(row),ink,true,host);
+      }else{
+        nativeRenderSettingsRow(row,host.rowText(row),0x1f,true,host);
+        nativeRenderSettingsRow(row,host.rowText(row),ink,false,host);
+      }
+    }
+    host.endDrawing();
+    host.selectSurface(0);
+  }
+);

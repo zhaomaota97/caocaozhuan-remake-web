@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1294,
+  "portedCount": 1296,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -4696,6 +4696,16 @@
       "address": "0x0045e063",
       "file": "src/native/functions/settingsMouse.ts",
       "name": "FUN_0045e063"
+    },
+    {
+      "address": "0x0045e158",
+      "file": "src/native/functions/settingsMouse.ts",
+      "name": "FUN_0045e158"
+    },
+    {
+      "address": "0x0045e3f9",
+      "file": "src/native/functions/settingsMouse.ts",
+      "name": "FUN_0045e3f9"
     },
     {
       "address": "0x0045e65b",
