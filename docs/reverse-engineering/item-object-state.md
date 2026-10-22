@@ -19,3 +19,15 @@ The `0x40E` item-dialog base objects are implemented in
 port. `0x40E1F0` reuses `0x46279F`; window removal and registry teardown remain
 host sinks. Constructors publish their vtable only after the nested lifecycle
 constructor returns, matching the native order.
+
+The aggregate hierarchy is now also complete:
+
+- `0x472820` initializes the embedded control extension and vtable
+  `0x486F78`.
+- `0x463BAD` builds the static item-list control, initializes extension
+  `+0x40`, and initializes fields through `+0x4C`.
+- `0x40E250/40E210` publish list vtables `0x486528/0x4864D0` and copy
+  fields `+0x28/+0x30` to `+0x2C/+0x34`.
+- `0x40E0B0` builds the outer object plus subobjects at `+0x14` and `+0x6A8`.
+- `0x40E120` tears down `+0x6A8` before the toolbar control at `+0x14`.
+- `0x40E460` destroys the menu-owner object embedded at `+0x0C`.

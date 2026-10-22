@@ -1,11 +1,14 @@
 import {expect,it} from 'vitest';
 import {
   nativeCancelItemDialog,nativeDestroyItemControl,
+  nativeDestroyItemDialogObject,nativeDestroyItemOwnerObject,
   nativeDispatchItemObjectCallback,nativeDrawItemBackground,
   nativeDrawItemFrame,nativeDrawItemFrameExtra,
   nativeInitializeItemControl,nativeInitializeItemDialogState,
-  nativeInitializeItemListControl,nativeInitializeItemObjectBase,
-  nativeInitializeItemObjectWithControl
+  nativeInitializeItemControlExtension,nativeInitializeItemDialogObject,
+  nativeInitializeItemListControl,nativeInitializeItemListObject,
+  nativeInitializeItemListObjectVariant,nativeInitializeItemObjectBase,
+  nativeInitializeItemObjectWithControl,nativeInitializeItemStaticControl
 } from '../../src/native/functions/itemObjectState';
 
 function dword(bytes:Uint8Array,offset:number):number{
@@ -104,4 +107,74 @@ it('forwards 0x40E310/340/370 through one system drawing host',()=>{
     'color:8','color:15','frame:15:8:1',
     'color:8','color:15','extra:15:8:1'
   ]);
+});
+
+it('constructs the complete 0x40E0B0 item-dialog object hierarchy',()=>{
+  const record={bytes:new Uint8Array(0x6c4)};
+  const global={count:0};
+  const host={
+    initializeControlExtension:()=>{}
+  } as any;
+  nativeInitializeItemDialogObject(record,global,host);
+  expect(dword(record.bytes,0)).toBe(0x4864a8);
+  expect(dword(record.bytes,0x14)).toBe(0x4864d0);
+  expect(dword(record.bytes,0x14+0x40)).toBe(0x486f78);
+  expect(dword(record.bytes,0x6a8)).toBe(0x486580);
+  expect(global.count).toBe(3);
+  expect(dword(record.bytes,0x40)).toBe(0x1000013);
+  expect(dword(record.bytes,0x48)).toBe(0x100001e);
+});
+
+it('covers 0x40E210/250/463BAD and 472820 standalone constructors',()=>{
+  const global={count:0};
+  const host={initializeControlExtension:()=>{}} as any;
+  const extension={bytes:new Uint8Array(0x30)};
+  nativeInitializeItemControlExtension(extension,global);
+  expect(dword(extension.bytes,0)).toBe(0x486f78);
+  const staticControl={bytes:new Uint8Array(0x60)};
+  nativeInitializeItemStaticControl(staticControl,global,host);
+  expect(dword(staticControl.bytes,0)).toBe(0x486f20);
+  expect(dword(staticControl.bytes,0x40)).toBe(0x486f78);
+  const list={bytes:new Uint8Array(0x60)};
+  nativeInitializeItemListObjectVariant(list,global,host);
+  expect(dword(list.bytes,0)).toBe(0x4864d0);
+  expect(dword(list.bytes,0x2c)).toBe(0x1000013);
+  const specialized={bytes:new Uint8Array(0x60)};
+  nativeInitializeItemListObject(specialized,global,host);
+  expect(dword(specialized.bytes,0)).toBe(0x486528);
+});
+
+it('destroys aggregate item objects in reverse 0x40E120 order',()=>{
+  const record={bytes:new Uint8Array(0x6c4)};
+  const global={count:3};
+  const calls:string[]=[];
+  nativeDestroyItemDialogObject(record,global,{
+    setVtable:(state:any,address:number)=>
+      calls.push(`vtable:${address.toString(16)}`),
+    setWindowProc:()=>0,
+    remove:()=>undefined,
+    releaseExtra:()=>undefined,
+    destroyExtension:()=>undefined,
+    releaseRegistry:()=>undefined,
+    initializeControlExtension:()=>undefined
+  } as any);
+  expect(calls).toEqual(['vtable:486f20']);
+  expect(global.count).toBe(1);
+});
+
+it('routes 0x40E460 owner destruction to the embedded +0x0C object',()=>{
+  const record={bytes:new Uint8Array(0x40)};
+  new DataView(record.bytes.buffer).setUint32(0xc,0xaa,true);
+  const calls:string[]=[];
+  nativeDestroyItemOwnerObject(record,{},{
+    resolveChild:()=>undefined,
+    releaseChild:()=>undefined,
+    isWindowEnabled:()=>true,
+    removeWindowController:()=>undefined,
+    setWindowProc:()=>0,
+    destroyOwnerBase:(value:{bytes:Uint8Array})=>
+      calls.push(`base:${value.bytes.byteOffset}`)
+  } as any);
+  expect(calls).toEqual(['base:12']);
+  expect(dword(record.bytes,0xc)).toBe(0x4865e0);
 });

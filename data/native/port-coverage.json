@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1283,
+  "portedCount": 1290,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -848,6 +848,16 @@
       "name": "FUN_0040e090"
     },
     {
+      "address": "0x0040e0b0",
+      "file": "src/native/functions/itemObjectState.ts",
+      "name": "FUN_0040e0b0"
+    },
+    {
+      "address": "0x0040e120",
+      "file": "src/native/functions/itemObjectState.ts",
+      "name": "FUN_0040e120"
+    },
+    {
       "address": "0x0040e180",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_0040e180"
@@ -868,6 +878,11 @@
       "name": "FUN_0040e1f0"
     },
     {
+      "address": "0x0040e210",
+      "file": "src/native/functions/itemObjectState.ts",
+      "name": "FUN_0040e210"
+    },
+    {
       "address": "0x0040e230",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0040e230"
@@ -876,6 +891,11 @@
       "address": "0x0040e240",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0040e240"
+    },
+    {
+      "address": "0x0040e250",
+      "file": "src/native/functions/itemObjectState.ts",
+      "name": "FUN_0040e250"
     },
     {
       "address": "0x0040e290",
@@ -936,6 +956,11 @@
       "address": "0x0040e450",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0040e450"
+    },
+    {
+      "address": "0x0040e460",
+      "file": "src/native/functions/itemObjectState.ts",
+      "name": "FUN_0040e460"
     },
     {
       "address": "0x0040e480",
@@ -5078,6 +5103,11 @@
       "name": "FUN_0046367b"
     },
     {
+      "address": "0x00463bad",
+      "file": "src/native/functions/itemObjectState.ts",
+      "name": "FUN_00463bad"
+    },
+    {
       "address": "0x00463c83",
       "file": "src/native/functions/toolbarControl.ts",
       "name": "FUN_00463c83"
@@ -5591,6 +5621,11 @@
       "address": "0x0047257e",
       "file": "src/native/functions/battleHud.ts",
       "name": "FUN_0047257e"
+    },
+    {
+      "address": "0x00472820",
+      "file": "src/native/functions/itemObjectState.ts",
+      "name": "FUN_00472820"
     },
     {
       "address": "0x00472840",

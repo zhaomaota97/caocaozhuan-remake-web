@@ -1,6 +1,7 @@
 import {defineNativeFunction} from '../registry';
 import {
-  nativeDestroyControlLifecycle,nativeInitializeControlLifecycle,
+  nativeDestroyControlLifecycle,nativeDestroyToolbarControl,
+  nativeInitializeControlLifecycle,
   type NativeControlLifecycleGlobal,type NativeControlLifecycleHost,
   type NativeControlLifecycleState
 } from './toolbarControl';
@@ -9,6 +10,10 @@ import {
   nativeDrawSystemFrameExtra,type NativeSystemDrawingHost
 } from './uiDrawingWrappers';
 import {nativeFillMemory} from './recordLeaves';
+import {
+  nativeDestroyMenuOwner,type NativeMenuSubclassHost
+} from './menuOwner';
+import type {NativeWindowControllerRegistry} from './windowSubclass';
 
 export interface NativeItemObjectRecord {
   bytes:Uint8Array;
@@ -188,6 +193,168 @@ export interface NativeItemObjectCallbackHost {
   ):void;
   endDialog(window:number,result:number):void;
 }
+
+export interface NativeItemCompositeLifecycleHost
+  extends NativeControlLifecycleHost {
+  initializeControlExtension(record:NativeItemObjectRecord):void;
+}
+
+/**
+ * Original 0x472820 embedded control extension constructor.
+ */
+export const nativeInitializeItemControlExtension=defineNativeFunction(
+  {
+    address:'0x00472820',
+    name:'FUN_00472820',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/00472820.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal
+  ):void=>{
+    const state=lifecycleState(record);
+    nativeInitializeControlLifecycle(state,global);
+    commitLifecycleState(record,state);
+    writeU32(record,0,0x00486f78);
+  }
+);
+
+/**
+ * Original 0x463BAD static item-list control constructor. The embedded
+ * extension at +0x40 is initialized before the public vtable is published.
+ */
+export const nativeInitializeItemStaticControl=defineNativeFunction(
+  {
+    address:'0x00463BAD',
+    name:'FUN_00463bad',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/00463bad.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal,
+    host:NativeItemCompositeLifecycleHost
+  ):void=>{
+    const state=lifecycleState(record);
+    nativeInitializeControlLifecycle(state,global);
+    commitLifecycleState(record,state);
+    nativeInitializeItemControlExtension(
+      subRecord(record,0x40),global
+    );
+    writeU32(record,0,0x00486f20);
+    writeU32(record,0xc,0);
+    writeU32(record,0x10,0);
+    writeU8(record,0x14,0);
+    writeU32(record,0x18,0);
+    writeU32(record,0x1c,0xffffffff);
+    writeU32(record,0x20,0);
+    writeU32(record,0x24,0);
+    writeU32(record,0x28,0x1000013);
+    writeU32(record,0x2c,0x1000015);
+    writeU32(record,0x30,0x100001e);
+    writeU32(record,0x34,0);
+    writeU32(record,0x38,0x10000aa);
+    writeU32(record,0x4c,0);
+  }
+);
+
+/** Original 0x40E250 specialized item list constructor. */
+export const nativeInitializeItemListObject=defineNativeFunction(
+  {
+    address:'0x0040E250',
+    name:'FUN_0040e250',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0040e250.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal,
+    host:NativeItemCompositeLifecycleHost
+  ):void=>{
+    nativeInitializeItemStaticControl(record,global,host);
+    writeU32(record,0,0x00486528);
+    writeU32(record,0x2c,readU32(record,0x28));
+    writeU32(record,0x34,readU32(record,0x30));
+  }
+);
+
+/** Original 0x40E210 item list vtable wrapper. */
+export const nativeInitializeItemListObjectVariant=defineNativeFunction(
+  {
+    address:'0x0040E210',
+    name:'FUN_0040e210',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0040e210.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal,
+    host:NativeItemCompositeLifecycleHost
+  ):void=>{
+    nativeInitializeItemListObject(record,global,host);
+    writeU32(record,0,0x004864d0);
+  }
+);
+
+/** Original 0x40E0B0 aggregate item-dialog constructor. */
+export const nativeInitializeItemDialogObject=defineNativeFunction(
+  {
+    address:'0x0040E0B0',
+    name:'FUN_0040e0b0',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0040e0b0.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal,
+    host:NativeItemCompositeLifecycleHost
+  ):void=>{
+    nativeInitializeItemObjectBase(record);
+    nativeInitializeItemListObjectVariant(
+      subRecord(record,0x14),global,host
+    );
+    nativeInitializeItemListControl(
+      subRecord(record,0x6a8),global
+    );
+    writeU32(record,0,0x004864a8);
+  }
+);
+
+/** Original 0x40E120 aggregate item-dialog destructor. */
+export const nativeDestroyItemDialogObject=defineNativeFunction(
+  {
+    address:'0x0040E120',
+    name:'FUN_0040e120',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0040e120.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal,
+    host:NativeItemCompositeLifecycleHost
+  ):void=>{
+    nativeDestroyItemControl(subRecord(record,0x6a8),global,host);
+    const state=lifecycleState(subRecord(record,0x14));
+    nativeDestroyToolbarControl(state,global,host);
+    commitLifecycleState(subRecord(record,0x14),state);
+  }
+);
+
+/** Original 0x40E460 embedded menu-owner destructor. */
+export const nativeDestroyItemOwnerObject=defineNativeFunction(
+  {
+    address:'0x0040E460',
+    name:'FUN_0040e460',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0040e460.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:{registry?:NativeWindowControllerRegistry},
+    host:NativeMenuSubclassHost
+  ):void=>nativeDestroyMenuOwner(subRecord(record,0xc),global,host)
+);
 
 /** Original 0x40E2C0 virtual callback +0x04 dispatch. */
 export const nativeDispatchItemObjectCallback=defineNativeFunction(
