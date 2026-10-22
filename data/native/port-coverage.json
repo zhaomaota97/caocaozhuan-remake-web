@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1054,
+  "portedCount": 1058,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -5078,6 +5078,16 @@
       "name": "FUN_0047e251"
     },
     {
+      "address": "0x0047e382",
+      "file": "src/native/functions/surfaceBlit.ts",
+      "name": "FUN_0047e382"
+    },
+    {
+      "address": "0x0047e621",
+      "file": "src/native/functions/surfaceBlit.ts",
+      "name": "FUN_0047e621"
+    },
+    {
       "address": "0x0047e698",
       "file": "src/native/functions/font.ts",
       "name": "FUN_0047e698"
@@ -5176,6 +5186,16 @@
       "address": "0x0047f794",
       "file": "src/native/functions/surfaceBlit.ts",
       "name": "FUN_0047f794"
+    },
+    {
+      "address": "0x0047f7c2",
+      "file": "src/native/functions/surfaceBlit.ts",
+      "name": "FUN_0047f7c2"
+    },
+    {
+      "address": "0x0047f83b",
+      "file": "src/native/functions/surfaceBlit.ts",
+      "name": "FUN_0047f83b"
     },
     {
       "address": "0x0047f8ac",

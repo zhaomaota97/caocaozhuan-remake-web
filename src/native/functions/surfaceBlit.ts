@@ -646,3 +646,176 @@ export const nativeDrawDitherBorder=defineNativeFunction(
     }
   }
 );
+
+function expandMaskRows(
+  width:number,height:number,mask:Uint8Array,
+  foreground:number,background:number,
+  destination:Uint8Array,destinationStride:number=width,
+  destinationOffset=0,transparentZero=false
+):Uint8Array{
+  let maskOffset=0;
+  let output=destinationOffset;
+  const fullBytes=Math.trunc(width/8);
+  const remainder=width&7;
+  for(let row=0;row<height;row++){
+    for(let byte=0;byte<fullBytes;byte++){
+      let bits=mask[maskOffset++]??0;
+      for(let bit=0;bit<8;bit++){
+        if((bits&0x80)!==0)destination[output]=foreground;
+        else if(!transparentZero)destination[output]=background;
+        output++;
+        bits=(bits<<1)&0xff;
+      }
+    }
+    if(remainder!==0){
+      let bits=mask[maskOffset++]??0;
+      for(let bit=0;bit<remainder;bit++){
+        if((bits&0x80)!==0)destination[output]=foreground;
+        else if(!transparentZero)destination[output]=background;
+        output++;
+        bits=(bits<<1)&0xff;
+      }
+    }
+    output+=destinationStride-width;
+  }
+  return destination;
+}
+
+/** Original 0x47E621 one-bit mask expansion into contiguous rows. */
+export const nativeExpandMaskSurface=defineNativeFunction(
+  {
+    address:'0x0047E621',name:'FUN_0047e621',
+    evidence:'docs/native-main/pseudocode/0047e621.c'
+  },
+  (
+    width:number,height:number,mask:Uint8Array,
+    foreground:number,background:number
+  ):Uint8Array=>expandMaskRows(
+    width,height,mask,foreground,background,
+    new Uint8Array(width*height)
+  )
+);
+
+/** Original 0x47F7C2 direct two-color mask expansion with destination stride. */
+export const nativeExpandMaskRows=defineNativeFunction(
+  {
+    address:'0x0047F7C2',name:'FUN_0047f7c2',
+    evidence:'docs/native-main/pseudocode/0047f7c2.c'
+  },
+  (
+    width:number,height:number,destinationStride:number,
+    foreground:number,background:number,mask:Uint8Array,
+    destination:Uint8Array,destinationOffset=0
+  ):Uint8Array=>expandMaskRows(
+    width,height,mask,foreground,background,
+    destination,destinationStride,destinationOffset
+  )
+);
+
+/** Original 0x47F83B transparent-zero mask expansion with destination stride. */
+export const nativeExpandMaskTransparentRows=defineNativeFunction(
+  {
+    address:'0x0047F83B',name:'FUN_0047f83b',
+    evidence:'docs/native-main/pseudocode/0047f83b.c'
+  },
+  (
+    width:number,height:number,destinationStride:number,
+    foreground:number,mask:Uint8Array,
+    destination:Uint8Array,destinationOffset=0
+  ):Uint8Array=>expandMaskRows(
+    width,height,mask,foreground,0,
+    destination,destinationStride,destinationOffset,true
+  )
+);
+
+export interface NativeMaskedSurfaceState {
+  currentSurface:number;
+  originX:number[];
+  originY:number[];
+  clipRects:NativeRect[];
+  strides:number[];
+  drawModes:number[];
+  drawValues:number[];
+  drawParametersA:number[];
+  drawParametersB:number[];
+}
+
+/**
+ * Original 0x47E382 one-bit masked sprite blit. The fully-contained copy and
+ * transparent fast paths expand directly into the destination surface; the
+ * clipped general path expands into a temporary contiguous surface first.
+ */
+export const nativeBlitMaskedSurface=defineNativeFunction(
+  {
+    address:'0x0047E382',name:'FUN_0047e382',status:'partial',
+    evidence:'docs/native-main/pseudocode/0047e382.c'
+  },
+  (
+    state:NativeMaskedSurfaceState,x:number,y:number,
+    width:number,height:number,mask:Uint8Array,
+    host:NativeSurfaceBlitHost
+  ):void=>{
+    const index=state.currentSurface;
+    if(index<0||index>=state.originX.length){
+      throw new RangeError(`Native surface index ${index} is out of range`);
+    }
+    const left=x+state.originX[index]!;
+    const top=y+state.originY[index]!;
+    const right=left+width-1;
+    const bottom=top+height-1;
+    const clip=state.clipRects[index];
+    if(!clip)throw new RangeError(`Native surface ${index} clip is missing`);
+    const target=nativeIntersectWindowRectangle(
+      {x:left,y:top,right,bottom},clip
+    );
+    if(!target)return;
+    const operation=state.drawValues[index]??0;
+    const primary=state.drawParametersA[index]??0;
+    const secondary=state.drawParametersB[index]??0;
+    const foreground=operation===5?secondary:primary;
+    const background=operation===4?0:operation===5?primary:secondary;
+    const destination=host.surfaceBytes(index);
+    const destinationOffset=host.surfaceOffset(index,target.x,target.y);
+    const destinationStride=state.strides[index]!;
+    const fullyContained=(
+      target.x===left&&target.y===top
+      &&target.right===right&&target.bottom===bottom
+    );
+    if(fullyContained&&(operation===0||operation===5)){
+      nativeExpandMaskRows(
+        width,height,destinationStride,foreground,background,
+        mask,destination,destinationOffset
+      );
+      host.flush(index,left,top,width,height);
+      return;
+    }
+    if(fullyContained&&operation===4){
+      nativeExpandMaskTransparentRows(
+        width,height,destinationStride,foreground,mask,
+        destination,destinationOffset
+      );
+      host.flush(index,left,top,width,height);
+      return;
+    }
+    const expanded=nativeExpandMaskSurface(
+      width,height,mask,foreground,background
+    );
+    const sourceOffset=(target.y-top)*width+(target.x-left);
+    const buffers:NativeBlendBuffers={
+      source:expanded,sourceOffset,sourceStride:width,
+      destination,destinationOffset,destinationStride,
+      width:target.right-target.x+1,
+      height:target.bottom-target.y+1,
+      mode:state.drawModes[index]??0
+    };
+    if(operation===0||operation===5)nativeCopyBlitRows(buffers);
+    else if(operation===1)nativeXorBlitRows(buffers);
+    else if(operation===2)nativeAndBlitRows(buffers);
+    else if(operation===3)nativeOrBlitRows(buffers);
+    else if(operation===4)nativeTransparentBlitRows(buffers);
+    host.flush(
+      index,target.x,target.y,
+      target.right-target.x+1,target.bottom-target.y+1
+    );
+  }
+);

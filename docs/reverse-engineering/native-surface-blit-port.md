@@ -20,6 +20,10 @@ operations:
 | `0x47D77B` | horizontal dithered line |
 | `0x47D89B` | vertical dithered line |
 | `0x47DF7B` | clipped four-edge dithered border |
+| `0x47E382` | clipped one-bit masked sprite blit |
+| `0x47E621` | contiguous one-bit mask expansion |
+| `0x47F7C2` | two-color mask expansion with destination stride |
+| `0x47F83B` | nonzero-transparent mask expansion with destination stride |
 
 `0x47E09B` applies the current surface origin, intersects the requested
 rectangle with the native clip rectangle, expands packed pixels only when the
@@ -62,3 +66,10 @@ Operation `1` of `0x47DBC3` now dispatches through `0x47D723` and
 native clip region, draws top, left, bottom and right edges in that order, and
 flushes each surviving edge separately. Dither indices restart at zero for each
 line, matching the shared `0x47D77B/47D89B` loops.
+
+Masked sprites use `0x47E382`. Its fully contained operation `0/5` and `4`
+branches expand directly through `0x47F7C2` and `0x47F83B`; clipped and other
+operations expand through `0x47E621`, apply the clipped source offset and then
+use the existing `0x47F649..0x47F740` row operations. Operation `5` maps the
+secondary parameter to foreground and primary to background, while operation
+`4` uses primary foreground with a zero background.

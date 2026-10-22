@@ -2,6 +2,8 @@ import {describe,expect,it} from 'vitest';
 import {
   nativeAndBlitRows,nativeBlitSurface,nativeCopyBlitRows,
   nativeCopyStridedRows,
+  nativeBlitMaskedSurface,nativeExpandMaskRows,nativeExpandMaskSurface,
+  nativeExpandMaskTransparentRows,
   nativeExpandPackedSurface,nativeFillColorRows,nativeFillSurfacePattern,
   nativeFillSurfaceRectangle,nativeOrBlitRows,
   nativePackSurface,nativeReadSurface,
@@ -230,6 +232,56 @@ describe('native indexed surface blit',()=>{
     expect(flushes).toEqual([
       '0:0:0:5:1','0:0:0:1:5',
       '0:0:4:5:1','0:4:0:1:5'
+    ]);
+  });
+
+  it('expands and blits 0x47E621/47E382 one-bit masks',()=>{
+    expect([...nativeExpandMaskSurface(
+      3,2,Uint8Array.from([0xa0,0x40]),5,7
+    )]).toEqual([5,7,5,7,5,7]);
+    const direct=new Uint8Array(8);
+    nativeExpandMaskRows(
+      3,2,4,5,7,Uint8Array.from([0xa0,0x40]),direct
+    );
+    expect([...direct]).toEqual([5,7,5,0,7,5,7,0]);
+    const transparent=Uint8Array.from({length:8},()=>9);
+    nativeExpandMaskTransparentRows(
+      3,2,4,5,Uint8Array.from([0xa0,0x40]),transparent
+    );
+    expect([...transparent]).toEqual([5,9,5,9,9,5,9,9]);
+  });
+
+  it('preserves 0x47E382 fast and clipped masked surface branches',()=>{
+    const state={
+      currentSurface:0,originX:[0],originY:[0],
+      clipRects:[{x:0,y:0,right:4,bottom:3}],
+      strides:[4],drawModes:[7],drawValues:[0],
+      drawParametersA:[5],drawParametersB:[7]
+    };
+    const surface=new Uint8Array(16);
+    const flushes:string[]=[];
+    const host={
+      surfaceBytes:()=>surface,
+      surfaceOffset:(_index:number,x:number,y:number)=>x+y*4,
+      flush:(index:number,x:number,y:number,width:number,height:number)=>
+        flushes.push(`${index}:${x}:${y}:${width}:${height}`)
+    };
+    nativeBlitMaskedSurface(
+      state,0,0,3,2,Uint8Array.from([0xa0,0x40]),host
+    );
+    expect([...surface]).toEqual([
+      5,7,5,0,7,5,7,0,0,0,0,0,0,0,0,0
+    ]);
+    surface.fill(0);
+    state.clipRects[0]={x:1,y:0,right:2,bottom:1};
+    nativeBlitMaskedSurface(
+      state,0,0,3,2,Uint8Array.from([0xa0,0x40]),host
+    );
+    expect([...surface.slice(0,8)]).toEqual([
+      0,7,5,0,0,5,7,0
+    ]);
+    expect(flushes).toEqual([
+      '0:0:0:3:2','0:1:0:2:2'
     ]);
   });
 });
