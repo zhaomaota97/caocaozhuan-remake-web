@@ -34,3 +34,25 @@ The adjacent fixed-global resource wrappers are also preserved:
 | `0x42B461` | close handle record `0x4AC640` through `0x4032D0` |
 | `0x42B47F` | clear first dword at `0x4AE4BC` |
 | `0x42B4A0` | close record `0x4AE4BC` through `0x418F49` |
+
+## Construction pair
+
+`0x481440` is the forward counterpart to `0x4814E0`. It invokes the record
+constructor from the first element through the last, then runs `0x4814B8`.
+The following entries use the same bases and record geometry:
+
+| Address | Constructor callback |
+| --- | ---: |
+| `0x42678F` | `0x42A970` |
+| `0x426824` | `0x42AAF0` |
+| `0x42B0BE` | `0x42B4B0` |
+| `0x42B11A` | `0x42B4F0` |
+| `0x42B170` | `0x42B4F0` |
+| `0x42B1C6` | `0x45F710` |
+| `0x42B21C` | `0x45F710` |
+| `0x42B272` | `0x45F710` |
+| `0x43E48F` | `0x4430B0` |
+
+The constructor callback bodies remain explicit host/resource boundaries, so
+these entries retain partial status while iteration, geometry and callback
+order are native.

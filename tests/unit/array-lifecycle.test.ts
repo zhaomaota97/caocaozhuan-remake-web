@@ -7,7 +7,13 @@ import {
   nativeDestroyTable4267be,nativeDestroyTable426856
   ,nativeClearResourceDword42b47f,nativeCloseResource42b422,
   nativeCloseResource42b461,nativeCloseResource42b4a0,
-  nativeInitializeResource42b401,nativeInitializeResource42b440
+  nativeInitializeResource42b401,nativeInitializeResource42b440,
+  nativeInitializeArrayRecords,nativeInitializeTable42678f,
+  nativeInitializeTable426824,nativeInitializeCharacterTable42b0be,
+  nativeInitializeItemTable42b11a,nativeInitializeEffectTable42b170,
+  nativeInitializeClassGrowthTable42b1c6,
+  nativeInitializeEquipmentTable42b21c,
+  nativeInitializeDescriptorTable42b272,nativeInitializeActorTable43e48f
 } from '../../src/native/functions/arrayLifecycle';
 
 function host(){
@@ -28,6 +34,43 @@ it('preserves the 0x4814E0 reverse destruction order',()=>{
   expect(fixture.calls).toEqual([
     '1008:2000','1004:2000','1000:2000','finish'
   ]);
+});
+
+it('preserves the 0x481440 forward construction order',()=>{
+  const calls:string[]=[];
+  nativeInitializeArrayRecords(0x1000,4,3,0x2000,{
+    initializeRecord:(address,callback)=>
+      calls.push(`${address.toString(16)}:${callback.toString(16)}`),
+    finishConstruction:()=>calls.push('finish')
+  });
+  expect(calls).toEqual([
+    '1000:2000','1004:2000','1008:2000','finish'
+  ]);
+});
+
+it('uses all fixed construction table parameters',()=>{
+  const cases:Array<[(host:any)=>void,number,string]>=[
+    [nativeInitializeTable42678f,8,'42a970'],
+    [nativeInitializeTable426824,0x81,'42aaf0'],
+    [nativeInitializeCharacterTable42b0be,0x200,'42b4b0'],
+    [nativeInitializeItemTable42b11a,0x68,'42b4f0'],
+    [nativeInitializeEffectTable42b170,0x44,'42b4f0'],
+    [nativeInitializeClassGrowthTable42b1c6,0x35,'45f710'],
+    [nativeInitializeEquipmentTable42b21c,0x1b,'45f710'],
+    [nativeInitializeDescriptorTable42b272,0x3a,'45f710'],
+    [nativeInitializeActorTable43e48f,0x73,'4430b0']
+  ];
+  for(const [run,count,callback] of cases){
+    const calls:string[]=[];
+    run({
+      initializeRecord:(address:number,actual:number)=>
+        calls.push(`${address.toString(16)}:${actual.toString(16)}`),
+      finishConstruction:()=>calls.push('finish')
+    });
+    expect(calls).toHaveLength(count+1);
+    expect(calls[0]).toMatch(new RegExp(`:${callback}$`));
+    expect(calls.at(-1)).toBe('finish');
+  }
 });
 
 it('uses the captured table bases, strides, counts and callbacks',()=>{

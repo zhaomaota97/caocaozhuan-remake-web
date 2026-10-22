@@ -11,6 +11,148 @@ export interface NativeArrayLifecycleHost {
   finishDestruction():void;
 }
 
+export interface NativeArrayConstructionHost {
+  initializeRecord(address:number,callback:number):void;
+  finishConstruction():void;
+}
+
+/**
+ * Original 0x481440 forward array-construction loop. Each fixed callback is
+ * invoked from the first element to the last before the native tail.
+ */
+export const nativeInitializeArrayRecords=defineNativeFunction(
+  {
+    address:'0x00481440',
+    name:'FUN_00481440',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/00481440.c'
+  },
+  (
+    base:number,recordSize:number,count:number,callback:number,
+    host:NativeArrayConstructionHost
+  ):void=>{
+    for(let index=0;index<(count|0);index++){
+      host.initializeRecord((base+index*recordSize)>>>0,callback);
+    }
+    host.finishConstruction();
+  }
+);
+
+function initializeFixedTable(
+  base:number,recordSize:number,count:number,callback:number,
+  host:NativeArrayConstructionHost
+):void{
+  nativeInitializeArrayRecords(base,recordSize,count,callback,host);
+}
+
+/** Original 0x42678F eight-record table construction. */
+export const nativeInitializeTable42678f=defineNativeFunction(
+  {
+    address:'0x0042678F',
+    name:'FUN_0042678f',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0042678f.c'
+  },
+  (host:NativeArrayConstructionHost):void=>
+    initializeFixedTable(0x0049cef8,0x0e,8,0x0042a970,host)
+);
+
+/** Original 0x426824 129-record table construction. */
+export const nativeInitializeTable426824=defineNativeFunction(
+  {
+    address:'0x00426824',
+    name:'FUN_00426824',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/00426824.c'
+  },
+  (host:NativeArrayConstructionHost):void=>
+    initializeFixedTable(0x0049cf68,0x40,0x81,0x0042aaf0,host)
+);
+
+/** Original 0x42B0BE character-record table construction. */
+export const nativeInitializeCharacterTable42b0be=defineNativeFunction(
+  {
+    address:'0x0042B0BE',
+    name:'FUN_0042b0be',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0042b0be.c'
+  },
+  (host:NativeArrayConstructionHost):void=>
+    initializeFixedTable(0x004a1b68,0x48,0x200,0x0042b4b0,host)
+);
+
+/** Original 0x42B11A item-record table construction. */
+export const nativeInitializeItemTable42b11a=defineNativeFunction(
+  {
+    address:'0x0042B11A',
+    name:'FUN_0042b11a',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0042b11a.c'
+  },
+  (host:NativeArrayConstructionHost):void=>
+    initializeFixedTable(0x004a1140,0x19,0x68,0x0042b4f0,host)
+);
+
+/** Original 0x42B170 effect-record table construction. */
+export const nativeInitializeEffectTable42b170=defineNativeFunction(
+  {
+    address:'0x0042B170',
+    name:'FUN_0042b170',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0042b170.c'
+  },
+  (host:NativeArrayConstructionHost):void=>
+    initializeFixedTable(0x004af4c0,0x46,0x44,0x0042b4f0,host)
+);
+
+/** Original 0x42B1C6 class-growth table construction. */
+export const nativeInitializeClassGrowthTable42b1c6=defineNativeFunction(
+  {
+    address:'0x0042B1C6',
+    name:'FUN_0042b1c6',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0042b1c6.c'
+  },
+  (host:NativeArrayConstructionHost):void=>
+    initializeFixedTable(0x004abfa0,0x1b,0x35,0x0045f710,host)
+);
+
+/** Original 0x42B21C equipment-record table construction. */
+export const nativeInitializeEquipmentTable42b21c=defineNativeFunction(
+  {
+    address:'0x0042B21C',
+    name:'FUN_0042b21c',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0042b21c.c'
+  },
+  (host:NativeArrayConstructionHost):void=>
+    initializeFixedTable(0x004ae4e0,0x3c,0x1b,0x0045f710,host)
+);
+
+/** Original 0x42B272 descriptor-table construction. */
+export const nativeInitializeDescriptorTable42b272=defineNativeFunction(
+  {
+    address:'0x0042B272',
+    name:'FUN_0042b272',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0042b272.c'
+  },
+  (host:NativeArrayConstructionHost):void=>
+    initializeFixedTable(0x004aeb68,0x28,0x3a,0x0045f710,host)
+);
+
+/** Original 0x43E48F battle-actor table construction. */
+export const nativeInitializeActorTable43e48f=defineNativeFunction(
+  {
+    address:'0x0043E48F',
+    name:'FUN_0043e48f',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0043e48f.c'
+  },
+  (host:NativeArrayConstructionHost):void=>
+    initializeFixedTable(0x004b2c50,0x24,0x73,0x004430b0,host)
+);
+
 /**
  * Original 0x4814E0 reverse array-destruction loop. The callback address is
  * forwarded explicitly because the browser represents native memory
