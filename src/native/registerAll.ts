@@ -3,6 +3,7 @@ import './functions/accessors';
 import './functions/actionMenu';
 import './functions/ai';
 import './functions/animation';
+import './functions/arrayLifecycle';
 import './functions/attackRange';
 import './functions/attributes';
 import './functions/battleHud';

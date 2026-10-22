@@ -1,0 +1,25 @@
+# Native table destruction port
+
+`0x4814E0` is the shared reverse array-destruction loop. It decrements the
+count to zero, calls the supplied record destructor once per element from the
+last element toward the first, then runs the native cleanup tail
+`0x481559`.
+
+The browser port receives a callback RVA and record address through
+`NativeArrayLifecycleHost`. All table geometry stays native:
+
+| Address | Base | Stride | Count | Element callback |
+| --- | ---: | ---: | ---: | ---: |
+| `0x42B0F0` | `0x4A1B68` | `0x48` | `0x200` | `0x42B4D0` |
+| `0x42B149` | `0x4A1140` | `0x19` | `0x68` | `0x42B510` |
+| `0x42B19F` | `0x4AF4C0` | `0x46` | `0x44` | `0x42B510` |
+| `0x42B1F5` | `0x4ABFA0` | `0x1B` | `0x35` | `0x42B510` |
+| `0x42B24B` | `0x4AE4E0` | `0x3C` | `0x1B` | `0x42B510` |
+| `0x42B2A1` | `0x4AEB68` | `0x28` | `0x3A` | `0x42B510` |
+| `0x43E4BE` | `0x4B2C50` | `0x24` | `0x73` | `0x42B510` |
+| `0x4267BE` | `0x49CEF8` | `0x0E` | `8` | `0x42B510` |
+| `0x426856` | `0x49CF68` | `0x40` | `0x81` | `0x42B510` |
+
+`0x42B510` is an empty destructor and `0x42B4D0` only forwards to it.
+`tests/unit/array-lifecycle.test.ts` verifies reverse order, callback RVAs,
+record counts and the final cleanup call.
