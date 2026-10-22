@@ -1,0 +1,16 @@
+{
+  "source": "MARK.E5",
+  "sourceSha256": "c182371ea2478721bf64962f206eb4b984bda2c28107ecc0bdd5526d94f120a9",
+  "length": 144,
+  "renderMode": 7,
+  "patternRows": 18,
+  "patternWidth": 8,
+  "background": {
+    "offset": "0x1B4C0",
+    "bytesHex": "3a3a3a3a3a3a3a3a3b3b3b3b3b3b3b3b3c3c3c3c3c3c3c3c3d3d3d3d3d3d3d3d3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3d3d3d3d3d3d3d3d3c3c3c3c3c3c3c3c3b3b3b3b3b3b3b3b3a3a3a3a3a3a3a3a"
+  },
+  "turnProgress": {
+    "offset": "0x1B550",
+    "bytesHex": "2727272727272727282828282828282829292929292929292a2a2a2a2a2a2a2a2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2a2a2a2a2a2a2a2a292929292929292928282828282828282727272727272727"
+  }
+}

@@ -1,4 +1,5 @@
 import {describe,expect,it} from 'vitest';
+import battleHeaderPatterns from '../../data/mappings/native-battle-header-patterns.json';
 import {
   NATIVE_BATTLE_HUD_CHILD_WINDOW_COUNT,NATIVE_BATTLE_HUD_CLASS_REGISTRARS,
   NATIVE_BATTLE_HUD_CONTROLS,
@@ -6,7 +7,8 @@ import {
   NATIVE_BATTLE_HUD_SURFACE_LAYOUT,NATIVE_BATTLE_TURN_FORMAT,
   nativeCreateBattleHud,nativeFormatBattleTurnLabel,
   nativeMaximizedBattleWindowSize,
-  nativeRefreshBattleHud
+  nativeRefreshBattleHud,nativeRenderBattleMapName,
+  nativeRenderBattleTurnName,type NativeBattleHeaderPaintHost
 } from '../../src/native/functions/battleHud';
 
 describe('native battle HUD',()=>{
@@ -91,6 +93,62 @@ describe('native battle HUD',()=>{
     expect(NATIVE_BATTLE_TURN_FORMAT).toBe('回合数  %3d/%2d');
     expect(nativeFormatBattleTurnLabel(2,20)).toBe('回合数    2/20');
     expect(nativeFormatBattleTurnLabel(123,40)).toBe('回合数  123/40');
+  });
+
+  it('preserves the 0x47622D and 0x47631D header draw order',()=>{
+    const calls:string[]=[];
+    const host:NativeBattleHeaderPaintHost={
+      surfaceWidth:160,surfaceHeight:17,
+      selectSurface:index=>calls.push(`surface:${index}`),
+      beginDrawing:()=>calls.push('begin'),
+      setRenderMode:mode=>calls.push(`mode:${mode}`),
+      setPattern:(pitch,rows,pattern)=>
+        calls.push(`pattern:${pitch}:${rows}:${pattern.length}`),
+      fillRectangle:(x,y,width,height,operation)=>
+        calls.push(`fill:${x}:${y}:${width}:${height}:${operation}`),
+      setInk:(a,b,c)=>calls.push(`ink:${a}:${b}:${c}`),
+      measureText:text=>{calls.push(`measure:${text}`);return 8;},
+      setTextRed:value=>calls.push(`red:${value}`),
+      setTextGreen:value=>calls.push(`green:${value}`),
+      setTextBlue:value=>calls.push(`blue:${value}`),
+      moveText:(x,y)=>calls.push(`move:${x}:${y}`),
+      drawText:text=>calls.push(`text:${text}`),
+      mulDiv:(value,numerator,denominator)=>{
+        calls.push(`muldiv:${value}:${numerator}:${denominator}`);
+        return 13;
+      },
+      endDrawing:()=>calls.push('end')
+    };
+    nativeRenderBattleMapName('颍川之战',host);
+    expect(calls).toEqual([
+      'surface:18','begin','mode:7','pattern:8:18:144',
+      'fill:0:0:159:16:2','ink:4:31:0','measure:颍川之战',
+      'red:4','move:6:1','green:18','blue:0','text:颍川之战',
+      'end','surface:0'
+    ]);
+    calls.length=0;
+    nativeRenderBattleTurnName(2,20,host);
+    expect(calls).toEqual([
+      'muldiv:2:128:20','surface:19','begin','mode:7',
+      'pattern:8:18:144','fill:0:0:127:16:2',
+      'pattern:8:18:144','fill:0:0:12:16:2',
+      'ink:4:31:0','red:4','move:1:1','green:18','blue:0',
+      'text:回合数    2/20','end','surface:0'
+    ]);
+  });
+
+  it('retains the two MARK.E5 header patterns byte-for-byte',()=>{
+    expect(battleHeaderPatterns.source).toBe('MARK.E5');
+    expect(battleHeaderPatterns.sourceSha256).toHaveLength(64);
+    expect(battleHeaderPatterns.renderMode).toBe(7);
+    expect(battleHeaderPatterns.patternRows).toBe(18);
+    expect(battleHeaderPatterns.patternWidth).toBe(8);
+    expect(battleHeaderPatterns.background.offset).toBe('0x1B4C0');
+    expect(battleHeaderPatterns.turnProgress.offset).toBe('0x1B550');
+    expect(Buffer.from(battleHeaderPatterns.background.bytesHex,'hex'))
+      .toHaveLength(144);
+    expect(Buffer.from(battleHeaderPatterns.turnProgress.bytesHex,'hex'))
+      .toHaveLength(144);
   });
 
   it('preserves 0x45F8CE registration, creation, sizing and finish order',()=>{

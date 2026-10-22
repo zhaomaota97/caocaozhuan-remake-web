@@ -358,7 +358,8 @@ const updateNativeHud=()=>{
   const turnName=nativeFormatBattleTurnLabel(turn+1,turnLimit||0);
   renderer.setNativeHud(
     mapName,turnName,
-    Boolean(session?.openingComplete)
+    Boolean(session?.openingComplete),
+    turn+1,turnLimit
   );
   let hudUpdated=false;
   nativeRefreshBattleHud({

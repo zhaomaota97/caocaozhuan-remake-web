@@ -30,6 +30,13 @@ commands, and can overlay actor slots, animation indices and coordinates.
 The same behavior can be requested directly with `?skipStory=1` and
 `?coords=1`.
 
+The native shell hides the scenario/story selectors during normal play. Add
+`?chrome=1` to restore that inspector, or combine all temporary controls with:
+
+```text
+http://127.0.0.1:5175/?debug=1&chrome=1&skipStory=1
+```
+
 ```powershell
 npm run verify
 ```

@@ -1,4 +1,5 @@
 import {defineNativeFunction} from '../registry';
+import battleHeaderPatterns from '../../../data/mappings/native-battle-header-patterns.json';
 
 export type NativeBattleHudWindow=
   'main'|'map-name'|'turn-name'|'small-map';
@@ -165,22 +166,132 @@ export const NATIVE_BATTLE_HUD_SURFACE_LAYOUT={
 
 export const NATIVE_BATTLE_TURN_FORMAT='回合数  %3d/%2d';
 
+const NATIVE_BATTLE_HEADER_PATTERN_ROWS=18;
+const NATIVE_BATTLE_HEADER_PATTERN_WIDTH=8;
+const nativeBattleHeaderPattern=(value:string):Uint8Array=>
+  Uint8Array.from(
+    value.match(/../g)?.map(byte=>Number.parseInt(byte,16))??[]
+  );
+const NATIVE_BATTLE_HEADER_BACKGROUND=nativeBattleHeaderPattern(
+  battleHeaderPatterns.background.bytesHex
+);
+const NATIVE_BATTLE_HEADER_TURN_PROGRESS=nativeBattleHeaderPattern(
+  battleHeaderPatterns.turnProgress.bytesHex
+);
+
 /**
  * The wsprintfA input recovered at 0x48EBB0 for the renderer at 0x47631D.
- * This is a partial boundary: screen-surface selection and blitting remain in
- * the browser host, while the native minimum-width formatting is preserved.
+ * Both arguments are truncated with `& 0xff` before wsprintfA.
  */
-export const nativeFormatBattleTurnLabel=defineNativeFunction(
+export const nativeFormatBattleTurnLabel=(
+  currentTurn:number,turnLimit:number
+):string=>{
+  const current=String((currentTurn&0xff)).padStart(3,' ');
+  const limit=String((turnLimit&0xff)).padStart(2,' ');
+  return `回合数  ${current}/${limit}`;
+};
+
+export interface NativeBattleHeaderPaintHost {
+  surfaceWidth:number;
+  surfaceHeight:number;
+  selectSurface(index:number):void;
+  beginDrawing():void;
+  setRenderMode(mode:number):void;
+  setPattern(rowPitch:number,rowCount:number,pattern:Uint8Array):void;
+  fillRectangle(
+    x:number,y:number,width:number,height:number,operation:number
+  ):void;
+  setInk(foreground:number,first:number,second:number):void;
+  measureText(text:string):number;
+  setTextRed(value:number):void;
+  setTextGreen(value:number):void;
+  setTextBlue(value:number):void;
+  moveText(x:number,y:number):void;
+  drawText(text:string):void;
+  mulDiv(value:number,numerator:number,denominator:number):number;
+  endDrawing():void;
+}
+
+/** Original 0x47622D map-name surface renderer. */
+export const nativeRenderBattleMapName=defineNativeFunction(
+  {
+    address:'0x0047622D',
+    name:'FUN_0047622d',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0047622d.c; Ekd5.exe:0x1B4C0'
+  },
+  (mapName:string,host:NativeBattleHeaderPaintHost):void=>{
+    const halfWidth=Math.trunc(host.surfaceWidth/2);
+    host.selectSurface(0x12);
+    host.beginDrawing();
+    host.setRenderMode(7);
+    host.setPattern(
+      NATIVE_BATTLE_HEADER_PATTERN_WIDTH,
+      NATIVE_BATTLE_HEADER_PATTERN_ROWS,
+      NATIVE_BATTLE_HEADER_BACKGROUND
+    );
+    host.fillRectangle(
+      0,0,host.surfaceWidth-1,host.surfaceHeight-1,2
+    );
+    host.setInk(4,0x1f,0);
+    const textUnits=host.measureText(mapName);
+    host.setTextRed(4);
+    host.moveText(
+      ((halfWidth+((halfWidth>>31)&7))>>3)-(textUnits>>1),1
+    );
+    host.setTextGreen(0x12);
+    host.setTextBlue(0);
+    host.drawText(mapName);
+    host.endDrawing();
+    host.selectSurface(0);
+  }
+);
+
+/**
+ * Original 0x47631D turn surface renderer. MARK.E5 0x1B4C0 supplies the base
+ * pattern and 0x1B550 supplies the current/turn progress strip.
+ */
+export const nativeRenderBattleTurnName=defineNativeFunction(
   {
     address:'0x0047631D',
     name:'FUN_0047631d',
     status:'partial',
-    evidence:'docs/native-main/pseudocode/0047631d.c; Ekd5.exe:0x48EBB0'
+    evidence:'docs/native-main/pseudocode/0047631d.c; Ekd5.exe:0x1B550'
   },
-  (currentTurn:number,turnLimit:number):string=>{
-    const current=String(Math.trunc(currentTurn)).padStart(3,' ');
-    const limit=String(Math.trunc(turnLimit)).padStart(2,' ');
-    return `回合数  ${current}/${limit}`;
+  (
+    currentTurn:number,turnLimit:number,host:NativeBattleHeaderPaintHost
+  ):void=>{
+    const current=currentTurn&0xff;
+    const limit=turnLimit&0xff;
+    const text=nativeFormatBattleTurnLabel(current,limit);
+    const progressWidth=host.mulDiv(current,0x80,limit);
+    host.selectSurface(0x13);
+    host.beginDrawing();
+    host.setRenderMode(7);
+    host.setPattern(
+      NATIVE_BATTLE_HEADER_PATTERN_WIDTH,
+      NATIVE_BATTLE_HEADER_PATTERN_ROWS,
+      NATIVE_BATTLE_HEADER_BACKGROUND
+    );
+    host.fillRectangle(
+      0,0,0x7f,host.surfaceHeight-1,2
+    );
+    host.setPattern(
+      NATIVE_BATTLE_HEADER_PATTERN_WIDTH,
+      NATIVE_BATTLE_HEADER_PATTERN_ROWS,
+      NATIVE_BATTLE_HEADER_TURN_PROGRESS
+    );
+    host.fillRectangle(
+      0,0,progressWidth-1,host.surfaceHeight-1,2
+    );
+    host.setInk(4,0x1f,0);
+    host.setTextRed(4);
+    host.moveText(1,1);
+    host.setTextGreen(0x12);
+    host.setTextBlue(0);
+    host.drawText(text);
+    host.endDrawing();
+    host.selectSurface(0);
   }
 );
 

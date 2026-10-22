@@ -14,7 +14,9 @@ import {
   nativeCreateBattleHud,type NativeBattleHudControl,
   nativeMaximizeBattleWindow,nativeMaximizedBattleWindowSize,
   nativeMinimizeBattleWindow,
-  nativeRestoreBattleWindow,type NativeWindowClassRegistration
+  nativeRenderBattleMapName,nativeRenderBattleTurnName,
+  nativeRestoreBattleWindow,type NativeBattleHeaderPaintHost,
+  type NativeWindowClassRegistration
 } from '../native/functions/battleHud';
 import {nativeRangeHatchMask} from '../native/functions/battlefieldRange';
 import type {
@@ -478,6 +480,8 @@ export class BattleCanvas {
   private storyTextLines:string[]=[];
   private hudMapName='S_00';
   private hudTurnName='';
+  private hudTurnCurrent=0;
+  private hudTurnLimit=0;
   private hudBattleActive=false;
   private nativeSmallMapVisible=false;
   private turnNotice?:string;
@@ -522,6 +526,9 @@ export class BattleCanvas {
   private readonly partySetupMovementLoading=new Set<number>();
   private readonly nativeGlyphMasks=new Map<string,Uint8Array>();
   private readonly nativeGlyphMaskImages=new Map<string,HTMLCanvasElement>();
+  private readonly nativeToolbarEnabledCommands=new Map<number,boolean>();
+  private readonly nativeToolbarDisabledImages=
+    new Map<string,HTMLCanvasElement>();
 
   constructor(
     private readonly canvas:HTMLCanvasElement,
@@ -939,9 +946,14 @@ export class BattleCanvas {
     this.draw();
   }
 
-  setNativeHud(mapName:string,turnName:string,battleActive=false){
+  setNativeHud(
+    mapName:string,turnName:string,battleActive=false,
+    currentTurn=0,turnLimit=0
+  ){
     this.hudMapName=mapName;
     this.hudTurnName=turnName;
+    this.hudTurnCurrent=currentTurn;
+    this.hudTurnLimit=turnLimit;
     this.hudBattleActive=battleActive;
     this.draw();
   }
@@ -957,7 +969,11 @@ export class BattleCanvas {
   ):void{
     nativeSetApplicationMenuState(
       mode,()=>runtimeModeIsThree,
-      {send:()=>{}},
+      {
+        send:(_window,_message,id,lparam)=>{
+          this.nativeToolbarEnabledCommands.set(id,(lparam&0xffff)!==0);
+        }
+      },
       {
         setEnabled:(group,item,enabled)=>{
           if(group===0){
@@ -980,6 +996,11 @@ export class BattleCanvas {
         refresh:()=>{}
       }
     );
+    this.draw();
+  }
+
+  nativeToolbarCommandEnabled(commandId:number):boolean{
+    return this.nativeToolbarEnabledCommands.get(commandId)!==false;
   }
 
   toggleNativeSmallMap(){
@@ -2067,26 +2088,103 @@ export class BattleCanvas {
   private drawNativeBattleHud(){
     const c=this.context;
     const {noticeTurnName}=NATIVE_BATTLE_HUD_LAYOUT;
-    const {mapName,headerTurnName}=NATIVE_BATTLE_HUD_SURFACE_LAYOUT;
     c.fillStyle=this.hudBattleActive?'#f0f0f0':'#000';
     c.fillRect(0,0,VIEW_W,TOP);
     if(this.hudBattleActive){
       this.drawNativeToolbar();
       this.drawNativeWeather();
     }
-    this.drawHudWindow(
-      mapName,this.hudMapName,'16px SimSun','center','#ffffff',
-      false,'#000080','#005080'
-    );
-    this.drawHudWindow(
-      headerTurnName,this.hudTurnName,'16px SimSun','left','#ffffff',
-      false,'#000080','#800000'
-    );
+    this.drawNativeBattleHeader();
     if(this.turnNotice){
       this.drawHudWindow(
         noticeTurnName,this.turnNotice,'26px SimSun','center','#000000',true
       );
     }
+  }
+
+  private drawNativeBattleHeader():void{
+    const c=this.context;
+    const colors:Readonly<Record<number,string>>={
+      0x27:'#000030',0x28:'#000040',0x29:'#000050',
+      0x2a:'#000060',0x2b:'#000070',0x2c:'#000080',
+      0x3a:'#0000e8',0x3b:'#0000d6',0x3c:'#0000bd',
+      0x3d:'#0000a3',0x3e:'#000070',0x3f:'#000050'
+    };
+    let surface=0x12;
+    let pattern:Uint8Array<ArrayBufferLike>=new Uint8Array();
+    let rowCount=0,rowWidth=0;
+    let textX=0,textY=0;
+    const host:NativeBattleHeaderPaintHost={
+      surfaceWidth:NATIVE_BATTLE_HUD_SURFACE_LAYOUT.mapName.width,
+      surfaceHeight:NATIVE_BATTLE_HUD_SURFACE_LAYOUT.mapName.height,
+      selectSurface:(index:number)=>{
+        surface=index;
+        const rect=index===0x12
+          ?NATIVE_BATTLE_HUD_SURFACE_LAYOUT.mapName
+          :index===0x13
+            ?NATIVE_BATTLE_HUD_SURFACE_LAYOUT.headerTurnName
+            :undefined;
+        host.surfaceWidth=rect?.width??0;
+        host.surfaceHeight=rect?.height??0;
+      },
+      beginDrawing:()=>{},
+      setRenderMode:()=>{},
+      setPattern:(pitch:number,rows:number,ink:Uint8Array)=>{
+        rowWidth=pitch;
+        rowCount=rows;
+        pattern=ink;
+      },
+      fillRectangle:(
+        x:number,y:number,width:number,height:number
+      )=>{
+        const rect=surface===0x12
+          ?NATIVE_BATTLE_HUD_SURFACE_LAYOUT.mapName
+          :NATIVE_BATTLE_HUD_SURFACE_LAYOUT.headerTurnName;
+        if(width<=0||height<=0)return;
+        for(let row=0;row<height;row++){
+          const index=(row%rowCount)*rowWidth;
+          const value=pattern[index]??0;
+          c.fillStyle=colors[value]??'#000';
+          c.fillRect(rect.x+x,rect.y+y+row,width,1);
+        }
+        c.fillStyle='#a0a0a0';
+        c.fillRect(rect.x,rect.y,rect.width,1);
+        c.fillRect(rect.x,rect.y,1,rect.height);
+        c.fillStyle='#ffffff';
+        c.fillRect(rect.x,rect.y+rect.height-1,rect.width,1);
+        c.fillRect(rect.x+rect.width-1,rect.y,1,rect.height);
+      },
+      setInk:()=>{},
+      measureText:(text:string)=>this.nativeTextDisplayUnits(text),
+      setTextRed:()=>{},
+      setTextGreen:()=>{},
+      setTextBlue:()=>{},
+      moveText:(x:number,y:number)=>{textX=x;textY=y;},
+      drawText:(text:string)=>{
+        const rect=surface===0x12
+          ?NATIVE_BATTLE_HUD_SURFACE_LAYOUT.mapName
+          :NATIVE_BATTLE_HUD_SURFACE_LAYOUT.headerTurnName;
+        this.drawNativeFontText(
+          text,rect.x+textX*8,rect.y+textY+8,
+          {
+            color:'#ffffff',
+            shadowMode:true,
+            shadowColor:surface===0x12?'#005080':'#800000'
+          }
+        );
+      },
+      mulDiv:(value:number,numerator:number,denominator:number)=>
+        denominator===0
+          ?-1
+          :Math.floor(
+            (value*numerator+Math.trunc(denominator/2))/denominator
+          ),
+      endDrawing:()=>{}
+    };
+    nativeRenderBattleMapName(this.hudMapName,host);
+    nativeRenderBattleTurnName(
+      this.hudTurnCurrent,this.hudTurnLimit,host
+    );
   }
 
   private syncNativeWindowSize():void{
@@ -2147,12 +2245,59 @@ export class BattleCanvas {
       }
       const width=definition.width;
       const height=definition.height;
-      c.drawImage(
-        image,button.bitmapIndex*definition.width,0,
-        definition.width,definition.height,x,TOOLBAR_TOP,width,height
-      );
+      if(this.nativeToolbarCommandEnabled(button.commandId)){
+        c.drawImage(
+          image,button.bitmapIndex*definition.width,0,
+          definition.width,definition.height,x,TOOLBAR_TOP,width,height
+        );
+      }else{
+        c.drawImage(
+          this.nativeDisabledToolbarImage(button.bitmapIndex,image),
+          x,TOOLBAR_TOP
+        );
+      }
       x+=width+TOOLBAR_BUTTON_GAP;
     }
+  }
+
+  private nativeDisabledToolbarImage(
+    bitmapIndex:number,image:HTMLImageElement
+  ):HTMLCanvasElement{
+    const key=`${bitmapIndex}:${image.currentSrc}`;
+    const cached=this.nativeToolbarDisabledImages.get(key);
+    if(cached)return cached;
+    const definition=battleToolbar as BattleToolbarDefinition;
+    const canvas=document.createElement('canvas');
+    canvas.width=definition.width;
+    canvas.height=definition.height;
+    const context=canvas.getContext('2d');
+    if(!context)throw new Error('Canvas 2D is unavailable');
+    context.drawImage(
+      image,bitmapIndex*definition.width,0,
+      definition.width,definition.height,
+      0,0,definition.width,definition.height
+    );
+    const pixels=context.getImageData(
+      0,0,definition.width,definition.height
+    );
+    for(let offset=0;offset<pixels.data.length;offset+=4){
+      const red=pixels.data[offset]!;
+      const green=pixels.data[offset+1]!;
+      const blue=pixels.data[offset+2]!;
+      if(
+        Math.abs(red-0xc0)<=4
+        &&Math.abs(green-0xc0)<=4
+        &&Math.abs(blue-0xc0)<=4
+      )continue;
+      const luminance=Math.round(red*0.299+green*0.587+blue*0.114);
+      const gray=Math.round(0xc0*0.55+luminance*0.45);
+      pixels.data[offset]=gray;
+      pixels.data[offset+1]=gray;
+      pixels.data[offset+2]=gray;
+    }
+    context.putImageData(pixels,0,0);
+    this.nativeToolbarDisabledImages.set(key,canvas);
+    return canvas;
   }
 
   private drawNativeWeather(){
@@ -5780,7 +5925,12 @@ export class BattleCanvas {
       return;
     }
     const command=this.toolbarCommandAt(pixelX,pixelY);
-    if(command!==undefined){this.onCommand(command);return;}
+    if(
+      command!==undefined&&this.nativeToolbarCommandEnabled(command)
+    ){
+      this.onCommand(command);
+      return;
+    }
     if(pixelY<TOP)return;
     if(
       pixelX<BATTLEFIELD_X

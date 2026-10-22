@@ -53,6 +53,13 @@ Toolbar hit regions are 24 pixels per button and 8 pixels per separator. Save,
 load, unit information, environment settings and end-turn map to commands
 `101`, `102`, `105`, `107` and `109`.
 
+The browser host now consumes the `TB_ENABLEBUTTON` messages emitted by
+`0x475B17`. Command `104` is intentionally absent from that native list and
+therefore remains enabled when the other controls are disabled. Disabled icon
+cells keep the original `C0C0C0` button face while their icon pixels are
+converted to the native-style muted gray; hit testing also ignores disabled
+commands instead of invoking a browser-only fallback.
+
 `HexMapName` and `HexTurnName` use their recovered native rectangles. The
 `0x476063` runtime paths reparent the surfaces into `ToolbarWindow32` and
 resize the turn surface from its initial `176` pixels to `128`; the weather
@@ -65,6 +72,17 @@ these runtime values rather than the unreparented `0x4867F0` record directly.
 dropped both the native minimum-width padding and the surface-relative origin.
 The raster font itself is the 16-pixel-high, 8-pixel-wide SimSun font created
 at `0x47CB16`; the fallback glyph raster now uses the same metrics.
+
+Both renderers use raw `MARK.E5` ink patterns rather than flat CSS colors.
+`0x1B4C0` supplies the 144-byte background gradient and `0x1B550` supplies the
+turn-progress gradient. `renderMode=7`, `rowPitch=8`, `rowCount=18` and fill
+operation `2` come directly from the two native functions. The extracted
+fixture is `data/mappings/native-battle-header-patterns.json`, produced by
+`tools/export-native-battle-header-patterns.py`; the manifest records the
+original file hash. `0x47631D` computes the progress strip with
+`MulDiv(current & 0xff, 0x80, total & 0xff)` before drawing the second pattern.
+The active display palette resolver remains a browser host boundary because
+the original live `PAL` mapping is not yet part of the migrated fixture.
 
 The `SmallMap` popup is not part of the main client surface: `0x44A971`
 positions it outside the main window's right edge. The Canvas host renders it

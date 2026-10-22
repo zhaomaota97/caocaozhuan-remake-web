@@ -15,6 +15,15 @@ test('new native port loads S00 from addressable actor memory',async({page})=>{
   await page.screenshot({path:'test-results/s00-native-port.png'});
 });
 
+test('debug query restores scenario selectors and the debug console',async({page})=>{
+  await page.goto('/?skipStory=1&chrome=1&debug=1');
+  await expect(page.locator('#inspector')).toBeVisible();
+  await expect(page.locator('#scenario-select')).toBeVisible();
+  await expect(page.locator('#story-select')).toBeVisible();
+  await expect(page.locator('#debug-tools')).toBeVisible();
+  await expect(page.locator('#debug-tools strong')).toContainText('开发调试');
+});
+
 test('battle shell uses the native toolbar without debug chrome',async({page})=>{
   test.setTimeout(60_000);
   await page.goto('/?skipStory=1');
@@ -57,6 +66,22 @@ test('battle shell uses the native toolbar without debug chrome',async({page})=>
   )).toHaveText(['\u8bfb\u53d6','\u4fdd\u5b58','\u7ed3\u675f\u6e38\u620f']);
   await page.locator('.native-window-titlebar').click();
   await expect(page.locator('.native-menu-root[data-open="true"]')).toHaveCount(0);
+  expect(await page.evaluate(()=>{
+    const renderer=(window as any).nativePort.renderer;
+    renderer.setNativeApplicationMenuMode(0,false);
+    const opening=renderer.nativeToolbarCommandEnabled(101);
+    const endGame=renderer.nativeToolbarCommandEnabled(104);
+    renderer.setNativeApplicationMenuMode(1,false);
+    const turnCommands=[
+      renderer.nativeToolbarCommandEnabled(108),
+      renderer.nativeToolbarCommandEnabled(109),
+      renderer.nativeToolbarCommandEnabled(110)
+    ];
+    renderer.setNativeApplicationMenuMode(1,true);
+    return {opening,endGame,turnCommands};
+  })).toEqual({
+    opening:false,endGame:true,turnCommands:[false,false,false]
+  });
   const windowControls=page.locator('.native-window-controls button');
   await windowControls.nth(1).click();
   expect(await page.evaluate(
