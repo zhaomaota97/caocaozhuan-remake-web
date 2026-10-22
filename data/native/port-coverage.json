@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1880,
+  "portedCount": 1882,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -2323,9 +2323,19 @@
       "name": "FUN_00418531"
     },
     {
+      "address": "0x00418545",
+      "file": "src/native/functions/resourcePresentation.ts",
+      "name": "FUN_00418545"
+    },
+    {
       "address": "0x0041856a",
       "file": "src/native/script/partySelectionCommand.ts",
       "name": "FUN_0041856a"
+    },
+    {
+      "address": "0x0041885a",
+      "file": "src/native/functions/resourcePresentation.ts",
+      "name": "FUN_0041885a"
     },
     {
       "address": "0x00418a10",

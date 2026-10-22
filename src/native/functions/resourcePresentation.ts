@@ -7,8 +7,12 @@ import {
 import {
   nativeCopyObjectSlot,type NativeObjectSlotHost
 } from './battleActorUtility';
-import {nativePointerWord00} from './miscNativeFunctions';
-import {nativeUnitSetFirstWord} from './recordFields';
+import {
+  nativePointerWord00,type NativeIndexedRecord
+} from './miscNativeFunctions';
+import {
+  nativeActorByte2c,nativeUnitSetFirstWord
+} from './recordFields';
 import {
   nativeSeekResourceFile4191af,nativeReadResourceFile419102,
   nativeInitializeResourceState410910,
@@ -47,6 +51,66 @@ export const nativeInitializeBranchSlot418194=defineNativeFunction(
       record,1,Uint8Array.from([0xff,0xff,0xff,0xff]),host,4
     );
     return 0;
+  }
+);
+
+/** Original 0x418545 write branch slot zero and run branch selection. */
+export const nativeSelectBranchSlot418545=defineNativeFunction(
+  {
+    address:'0x00418545',name:'FUN_00418545',
+    evidence:'docs/native-main/pseudocode/00418545.c'
+  },
+  (
+    program:{predicates:number[][];choice:number},object:unknown,
+    value:number,host:NativeObjectSlotHost
+  ):void=>{
+    const bytes=new Uint8Array(4);
+    new DataView(bytes.buffer).setUint32(0,value>>>0,true);
+    nativeCopyObjectSlot(object,0,bytes,host,4);
+    nativeSelectEexBranch(program.predicates,program.choice);
+  }
+);
+
+export interface NativeActorThresholdHost {
+  itemIndices():readonly number[];
+  itemDefinition(index:number):NativeIndexedRecord;
+}
+
+/** Original 0x41885A byte-sorted actor threshold average. */
+export const nativeActorThresholdAverage41885a=defineNativeFunction(
+  {
+    address:'0x0041885A',name:'FUN_0041885a',
+    evidence:'docs/native-main/pseudocode/0041885a.c'
+  },
+  (host:NativeActorThresholdHost):number=>{
+    const indices=[...host.itemIndices()];
+    const count=indices.length&0xff;
+    const quarter=count>>2;
+    const values=indices.slice(0,count).map(
+      index=>nativeActorByte2c(host.itemDefinition(index))
+    );
+    let cursor=quarter;
+    for(let pass=0;pass<count;pass++){
+      cursor=0;
+      while(cursor<count-1){
+        if(values[cursor]!<values[cursor+1]!){
+          const temporary=values[cursor]!;
+          values[cursor]=values[cursor+1]!;
+          values[cursor+1]=temporary;
+        }
+        cursor=(cursor+1)&0xff;
+      }
+    }
+    let total=0;
+    while(cursor<count-quarter){
+      total=(total+values[cursor]!)>>>0;
+      cursor=(cursor+1)&0xff;
+    }
+    const divisor=(count-quarter*2)>>>0;
+    if(divisor===0){
+      throw new RangeError('Native 0x41885A divisor is zero');
+    }
+    return Math.floor(total/divisor);
   }
 );
 

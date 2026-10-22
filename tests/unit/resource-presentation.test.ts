@@ -4,6 +4,7 @@ import {
   nativeDestroyResourceObject418a10,
   nativeDrainWindowMessages419eed,nativeInitializeResourceObject418ae0,
   nativeInitializeBranchSlot418194,nativeDrainInputRanges419ec4,
+  nativeSelectBranchSlot418545,nativeActorThresholdAverage41885a,
   nativeInitializeResourceThunks419570,nativeLoadResourceBitmap4196cc,
   nativeMoveFloatingWindow419f22,nativeOpenResourceFile4190bb,
   nativeReverseRows41ed5c,nativeSeekAndReadResourceFile419184
@@ -25,6 +26,37 @@ it('writes the 0x418194 branch slot and clears bit five of word zero',()=>{
   })).toBe(0);
   expect(new DataView(record.bytes.buffer).getUint16(0,true)).toBe(0xffdf);
   expect(copied).toEqual(['1:255.255.255.255']);
+});
+
+it('writes branch slot zero before 0x418545 selection',()=>{
+  const copied:number[][]=[];
+  nativeSelectBranchSlot418545(
+    {predicates:[[1,2]],choice:2},'object',0x12345678,{
+      copyObjectSlot:(_object,index,bytes)=>{
+        expect(index).toBe(0);copied.push([...bytes]);
+      }
+    }
+  );
+  expect(copied).toEqual([[0x78,0x56,0x34,0x12]]);
+});
+
+it('preserves the 0x41885A byte-cursor threshold averages',()=>{
+  const item=(value:number)=>({
+    bytes:new Uint8Array(0x48).fill(0,0,0x2c)
+  });
+  const makeHost=(values:number[])=>{
+    const records=values.map(value=>{
+      const record=item(value);record.bytes[0x2c]=value;return record;
+    });
+    return {
+      itemIndices:()=>values.map((_,index)=>index),
+      itemDefinition:(index:number)=>records[index]!
+    };
+  };
+  expect(nativeActorThresholdAverage41885a(makeHost([5]))).toBe(5);
+  expect(nativeActorThresholdAverage41885a(makeHost([4,8]))).toBe(2);
+  expect(nativeActorThresholdAverage41885a(makeHost([8,4,2]))).toBe(0);
+  expect(nativeActorThresholdAverage41885a(makeHost([8,4,2,1]))).toBe(0);
 });
 
 it('initializes the 0x418AE0 resource object and nested state',()=>{
