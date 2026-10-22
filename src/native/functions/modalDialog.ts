@@ -6,8 +6,10 @@ import {
   type NativeWindowSubclassHost
 } from './windowSubclass';
 import {
-  nativeCenterWindow,nativeChangeToolbarBitmap,
-  type NativeCenterWindowHost
+  nativeCenterWindow,nativeChangeToolbarBitmap,nativeDestroyToolbarControlInner,
+  type NativeCenterWindowHost,type NativeControlLifecycleGlobal,
+  type NativeControlLifecycleHost,type NativeToolbarArrayHost,
+  type NativeToolbarArrayState
 } from './toolbarControl';
 import {
   nativeCopyMessageBlock,type NativeUnitInfoMessageHost
@@ -22,6 +24,10 @@ import {
 import {
   nativeReadSvcmnByte,type NativeDataInitializationHost
 } from './dataInitialization';
+import {
+  nativeConstructor479c45,type NativeItemCompositeLifecycleHost,
+  type NativeItemObjectRecord
+} from './itemObjectState';
 
 export interface NativeModalRecord {
   bytes:Uint8Array;
@@ -318,6 +324,44 @@ export const nativeSetDialogPosition=defineNativeFunction(
     writeU32(record,0x18,x);
     writeU32(record,0x1c,y);
     host.setWindowPosition(readU32(record,4),x|0,y|0,0,0,5);
+  }
+);
+
+export interface NativeFixedDialogBaHost
+  extends NativeItemCompositeLifecycleHost,NativeToolbarArrayHost,
+    NativeFixedDialogParameterHost,NativeControlLifecycleHost {}
+
+/**
+ * Original 0x47AF8A fixed resource-0xBA dialog lifetime. A 0x5C-byte local
+ * toolbar-derived control is constructed, passed to the modal procedure, then
+ * destroyed by 0x475830 in the C++ cleanup scope.
+ */
+export const nativeRunFixedDialogBa=defineNativeFunction(
+  {
+    address:'0x0047AF8A',
+    name:'FUN_0047af8a',
+    evidence:'docs/native-main/pseudocode/0047af8a.c'
+  },
+  (
+    instance:unknown,parent:unknown,global:NativeControlLifecycleGlobal,
+    toolbar:NativeToolbarArrayState,host:NativeFixedDialogBaHost
+  ):void=>{
+    const local:NativeItemObjectRecord={bytes:new Uint8Array(0x5c)};
+    nativeConstructor479c45(local,global,toolbar,host);
+    try{
+      nativeOpenDialogResourceBa(local,instance,parent,host);
+    }finally{
+      const state={
+        currentVtable:readU32(local,0),
+        window:readU32(local,4),
+        oldWindowProc:readU32(local,8),
+        controller:local
+      };
+      nativeDestroyToolbarControlInner(state,global,host);
+      writeU32(local,0,state.currentVtable);
+      writeU32(local,4,state.window);
+      writeU32(local,8,state.oldWindowProc);
+    }
   }
 );
 

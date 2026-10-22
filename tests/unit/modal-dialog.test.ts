@@ -14,7 +14,7 @@ import {
   nativeOpenSelectorDialog,nativeDrawDialogBackground,
   nativeDispatchDialogMessage,nativeReadDialogSvcmnByte,
   nativeSetValidatedDialogValue,nativeOpenFixedDialog471080
-  ,nativeOpenDialogResourceBa,nativeSetDialogPosition
+  ,nativeOpenDialogResourceBa,nativeSetDialogPosition,nativeRunFixedDialogBa
 } from '../../src/native/functions/modalDialog';
 import type {NativeMenuOwnerNode} from '../../src/native/functions/menuOwner';
 import {nativeCenterWindow} from '../../src/native/functions/toolbarControl';
@@ -542,6 +542,42 @@ it('stores parent +0x50 before opening resource 0xBA',()=>{
     }
   )).toBe(7);
   expect(calls).toEqual(['instance:ba:4660:47ae9c:4660:true']);
+});
+
+it('runs the complete 0x47AF8A fixed dialog lifetime',()=>{
+  const global={count:0};
+  const toolbar={count:0,values:undefined as Uint32Array|undefined};
+  let local:NativeMenuOwnerNode|undefined;
+  const calls:string[]=[];
+  nativeRunFixedDialogBa('instance',0x1234,global,toolbar,{
+    initializeControlExtension:()=>{},
+    release:()=>{},
+    setVtable:()=>{},
+    releaseExtra:()=>{},
+    destroyExtension:()=>{},
+    remove:()=>{},
+    setWindowProc:()=>0,
+    releaseRegistry:()=>{},
+    dialogBox:(
+      instance:unknown,resource:number,parent:unknown,
+      procedure:number,parameter:{bytes:Uint8Array}
+    )=>{
+      local=parameter;
+      calls.push(
+        `${String(instance)}:${resource.toString(16)}:${parent}:`
+        +`${procedure.toString(16)}:${read(parameter.bytes,0x50)}`
+      );
+      return 0;
+    }
+  } as any);
+  expect(calls).toEqual(['instance:ba:4660:47ae9c:4660']);
+  expect(local).toBeDefined();
+  expect(read(local!.bytes,0)).toBe(0x486f00);
+  expect(global.count).toBe(0);
+  expect(toolbar.count).toBe(11);
+  expect([...(toolbar.values??[])]).toEqual(
+    [0,1,2,3,4,5,6,7,8,9,10]
+  );
 });
 
 it('writes 0x4703F5 relative position and invokes window placement',()=>{
