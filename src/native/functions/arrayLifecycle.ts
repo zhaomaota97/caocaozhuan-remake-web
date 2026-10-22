@@ -5,11 +5,29 @@ import {
   type NativeHandleDependencies,type NativeHandleRecord
 } from './frameResource';
 import {nativeClearRecordDword} from './recordFields';
+import {
+  nativeSetRecordWord00Ffff,type NativeLeafRecord
+} from './recordLeaves';
 
 export interface NativeArrayLifecycleHost {
   destroyRecord(address:number,callback:number):void;
   finishDestruction():void;
 }
+
+/** Original 0x42B4B0 character-table element constructor. */
+export const nativeInitializeCharacterElement=defineNativeFunction(
+  {
+    address:'0x0042B4B0',
+    name:'FUN_0042b4b0',
+    evidence:'docs/native-main/pseudocode/0042b4b0.c'
+  },
+  (record:NativeLeafRecord):NativeLeafRecord=>{
+    nativeSetRecordWord00Ffff(record);
+    if(record.bytes.length<9)throw new RangeError('Native character element is truncated');
+    record.bytes[8]=0;
+    return record;
+  }
+);
 
 export interface NativeArrayConstructionHost {
   initializeRecord(address:number,callback:number):void;

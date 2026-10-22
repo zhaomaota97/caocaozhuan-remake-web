@@ -39,6 +39,7 @@ import './functions/listController';
 import './functions/miscNativeFunctions';
 import './functions/menu';
 import './functions/mainMenuDialog';
+import './functions/mediaLifecycle';
 import './functions/menuDialog';
 import './functions/menuOwner';
 import './functions/modalDialog';

@@ -14,6 +14,7 @@ import {
   nativeInitializeClassGrowthTable42b1c6,
   nativeInitializeEquipmentTable42b21c,
   nativeInitializeDescriptorTable42b272,nativeInitializeActorTable43e48f
+  ,nativeInitializeCharacterElement
 } from '../../src/native/functions/arrayLifecycle';
 
 function host(){
@@ -46,6 +47,13 @@ it('preserves the 0x481440 forward construction order',()=>{
   expect(calls).toEqual([
     '1000:2000','1004:2000','1008:2000','finish'
   ]);
+});
+
+it('initializes the 0x42B4B0 character element fields',()=>{
+  const record={bytes:new Uint8Array(9).fill(0xff)};
+  nativeInitializeCharacterElement(record);
+  expect([...record.bytes.slice(0,3)]).toEqual([0xff,0xff,0xff]);
+  expect(record.bytes[8]).toBe(0);
 });
 
 it('uses all fixed construction table parameters',()=>{

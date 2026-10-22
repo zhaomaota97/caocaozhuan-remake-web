@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1418,
+  "portedCount": 1429,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -2488,9 +2488,44 @@
       "name": "FUN_0041ef5e"
     },
     {
+      "address": "0x0041ef70",
+      "file": "src/native/functions/mediaLifecycle.ts",
+      "name": "FUN_0041ef70"
+    },
+    {
       "address": "0x0041ef9d",
       "file": "src/native/functions/thunks.ts",
       "name": "FUN_0041ef9d"
+    },
+    {
+      "address": "0x0041efaf",
+      "file": "src/native/functions/mediaLifecycle.ts",
+      "name": "FUN_0041efaf"
+    },
+    {
+      "address": "0x0041f05f",
+      "file": "src/native/functions/mediaLifecycle.ts",
+      "name": "FUN_0041f05f"
+    },
+    {
+      "address": "0x0041f072",
+      "file": "src/native/functions/mediaLifecycle.ts",
+      "name": "FUN_0041f072"
+    },
+    {
+      "address": "0x0041f690",
+      "file": "src/native/functions/mediaLifecycle.ts",
+      "name": "FUN_0041f690"
+    },
+    {
+      "address": "0x0041f76b",
+      "file": "src/native/functions/mediaLifecycle.ts",
+      "name": "FUN_0041f76b"
+    },
+    {
+      "address": "0x0041f7fe",
+      "file": "src/native/functions/mediaLifecycle.ts",
+      "name": "FUN_0041f7fe"
     },
     {
       "address": "0x0041f980",
@@ -2753,6 +2788,16 @@
       "name": "FUN_00425b8e"
     },
     {
+      "address": "0x00425ba0",
+      "file": "src/native/functions/mediaLifecycle.ts",
+      "name": "FUN_00425ba0"
+    },
+    {
+      "address": "0x00425baf",
+      "file": "src/native/functions/mediaLifecycle.ts",
+      "name": "FUN_00425baf"
+    },
+    {
       "address": "0x00425c26",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_00425c26"
@@ -2761,6 +2806,11 @@
       "address": "0x00425c37",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_00425c37"
+    },
+    {
+      "address": "0x00425fa8",
+      "file": "src/native/functions/mediaLifecycle.ts",
+      "name": "FUN_00425fa8"
     },
     {
       "address": "0x004260b2",
@@ -3461,6 +3511,11 @@
       "address": "0x0042b4a0",
       "file": "src/native/functions/arrayLifecycle.ts",
       "name": "FUN_0042b4a0"
+    },
+    {
+      "address": "0x0042b4b0",
+      "file": "src/native/functions/arrayLifecycle.ts",
+      "name": "FUN_0042b4b0"
     },
     {
       "address": "0x0042b4d0",
