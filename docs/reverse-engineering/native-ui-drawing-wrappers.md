@@ -26,7 +26,8 @@ pixel. Disabled text uses the native gray-text system role.
 `0x4719B4` is also registered for button content-rectangle and text-flag
 resolution. Canvas uses its `0x25` center/vertical-center/single-line flags,
 pressed content offset and enabled text state directly for action-dialog
-buttons.
+buttons. Left/right/center text placement is now derived from the returned
+`DT_CENTER`/`DT_RIGHT` bits instead of being fixed to the center.
 
 `0x4710C8` is registered as the themed control-background wrapper. It retains
 root-window traversal, the two one-time class initializers, the button-face

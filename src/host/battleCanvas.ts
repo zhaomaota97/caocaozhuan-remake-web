@@ -2746,7 +2746,14 @@ export class BattleCanvas {
       contentRect.bottom-contentRect.top
     );
     c.clip();
-    const labelX=(contentRect.left+contentRect.right)/2;
+    const textAlign:'left'|'center'|'right'=nativePaint===undefined
+      ?'center'
+      :(nativePaint.textFlags&2)!==0?'right'
+        :(nativePaint.textFlags&1)!==0?'center':'left';
+    const labelX=textAlign==='right'
+      ?contentRect.right-1
+      :textAlign==='left'?contentRect.left+1
+        :(contentRect.left+contentRect.right)/2;
     const labelY=(contentRect.top+contentRect.bottom)/2;
     if(font){
       c.font=font;
@@ -2764,14 +2771,14 @@ export class BattleCanvas {
     }else{
       if(enabled){
         this.drawNativeFontText(label,labelX,labelY,{
-          align:'center',color:'#000000'
+          align:textAlign,color:'#000000'
         });
       }else{
         this.drawNativeFontText(label,labelX+1,labelY+1,{
-          align:'center',color:'#ffffff'
+          align:textAlign,color:'#ffffff'
         });
         this.drawNativeFontText(label,labelX,labelY,{
-          align:'center',color:'#6d6d6d'
+          align:textAlign,color:'#6d6d6d'
         });
       }
     }
