@@ -80,6 +80,7 @@ import './functions/toolbarControl';
 import './functions/uiDrawingWrappers';
 import './functions/unitInfo';
 import './functions/weather';
+import './functions/wrapperFunctions';
 import './functions/windowDrawingState';
 import './functions/windowMessages';
 import './functions/windowSurfaceState';

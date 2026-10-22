@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1444,
+  "portedCount": 1451,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -588,6 +588,11 @@
       "name": "FUN_0040b8c0"
     },
     {
+      "address": "0x0040b900",
+      "file": "src/native/functions/wrapperFunctions.ts",
+      "name": "FUN_0040b900"
+    },
+    {
       "address": "0x0040b913",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0040b913"
@@ -643,6 +648,11 @@
       "name": "FUN_0040bf82"
     },
     {
+      "address": "0x0040bfa4",
+      "file": "src/native/functions/wrapperFunctions.ts",
+      "name": "FUN_0040bfa4"
+    },
+    {
       "address": "0x0040bfc6",
       "file": "src/native/functions/unitInfo.ts",
       "name": "FUN_0040bfc6"
@@ -651,6 +661,11 @@
       "address": "0x0040bfe8",
       "file": "src/native/functions/unitInfo.ts",
       "name": "FUN_0040bfe8"
+    },
+    {
+      "address": "0x0040c00d",
+      "file": "src/native/functions/wrapperFunctions.ts",
+      "name": "FUN_0040c00d"
     },
     {
       "address": "0x0040c28c",
@@ -1203,6 +1218,11 @@
       "name": "FUN_0040fb50"
     },
     {
+      "address": "0x0040fb78",
+      "file": "src/native/functions/wrapperFunctions.ts",
+      "name": "FUN_0040fb78"
+    },
+    {
       "address": "0x0040fc1a",
       "file": "src/native/functions/recordLeaves.ts",
       "name": "FUN_0040fc1a"
@@ -1226,6 +1246,11 @@
       "address": "0x0040fd82",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0040fd82"
+    },
+    {
+      "address": "0x0040fd9b",
+      "file": "src/native/functions/wrapperFunctions.ts",
+      "name": "FUN_0040fd9b"
     },
     {
       "address": "0x0040fe0e",
@@ -2001,6 +2026,11 @@
       "address": "0x004192c5",
       "file": "src/native/functions/frameResource.ts",
       "name": "FUN_004192c5"
+    },
+    {
+      "address": "0x00419301",
+      "file": "src/native/functions/wrapperFunctions.ts",
+      "name": "FUN_00419301"
     },
     {
       "address": "0x00419320",
@@ -3006,6 +3036,11 @@
       "address": "0x00426ba3",
       "file": "src/native/functions/thunks.ts",
       "name": "FUN_00426ba3"
+    },
+    {
+      "address": "0x00426bb6",
+      "file": "src/native/functions/wrapperFunctions.ts",
+      "name": "FUN_00426bb6"
     },
     {
       "address": "0x00427837",
