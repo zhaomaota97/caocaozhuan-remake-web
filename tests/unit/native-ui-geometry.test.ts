@@ -8,10 +8,15 @@ interface GeometryDialog {
   nativeWindowPixels?:[number,number];
   nativeClientOriginPixels?:[number,number];
   dialogBasePixels?:[number,number];
-  controls:Array<{id:number;nativeItemHeightPixels?:number}>;
+  controls:Array<{
+    id:number;
+    nativeItemHeightPixels?:number;
+    nativeTabSelectionRects?:[number,number,number,number][][];
+    nativeTabDisplayRect?:[number,number,number,number];
+  }>;
 }
 
-const dialogs=templates.dialogs as GeometryDialog[];
+const dialogs=templates.dialogs as unknown as GeometryDialog[];
 
 it('uses the measured client origin for native framed dialogs',()=>{
   const byResource=new Map(
@@ -47,6 +52,24 @@ it('matches the original Win32 control colors',()=>{
     buttonLight:0xe3e3e3,
     grayText:0x6d6d6d
   });
+});
+
+it('measures every top-level and child dialog resource',()=>{
+  expect(dialogs).toHaveLength(32);
+  for(const dialog of dialogs){
+    expect(dialog.nativeClientPixels).toBeDefined();
+    expect(dialog.nativeWindowPixels).toBeDefined();
+    expect(dialog.nativeClientOriginPixels).toBeDefined();
+  }
+});
+
+it('uses the native unit-info tab state rectangles',()=>{
+  const unitInfo=dialogs.find(dialog=>dialog.resourceId===166)!;
+  const tabs=unitInfo.controls.find(control=>control.id===1029)!;
+  expect(tabs.nativeTabSelectionRects?.[0]?.[0]).toEqual([2,20,49,18]);
+  expect(tabs.nativeTabSelectionRects?.[0]?.[3]).toEqual([2,2,73,18]);
+  expect(tabs.nativeTabSelectionRects?.[4]?.[3]).toEqual([2,20,73,18]);
+  expect(tabs.nativeTabDisplayRect).toEqual([4,40,142,229]);
 });
 
 it('keeps measured client and window rectangles consistent',()=>{

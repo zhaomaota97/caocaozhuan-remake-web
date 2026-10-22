@@ -190,6 +190,8 @@ interface NativeDialogControl {
   windowClass?:string|{ordinal:number};
   rectDlu?:[number,number,number,number];
   nativeRectPixels?:[number,number,number,number];
+  nativeTabSelectionRects?:[number,number,number,number][][];
+  nativeTabDisplayRect?:[number,number,number,number];
   text:string|{ordinal:number};
 }
 
@@ -2779,9 +2781,12 @@ export class BattleCanvas {
       c.clip();
       c.fillStyle=active?'#f0f0f0':'#f0f0f0';
       c.fillRect(x,y,tab.width,tab.height);
-      c.fillStyle=active?'#ffffff':'#a0a0a0';
+      c.fillStyle='#ffffff';
       c.fillRect(x,y,tab.width,1);
       c.fillRect(x,y,1,tab.height);
+      c.fillStyle='#a0a0a0';
+      c.fillRect(x+tab.width-1,y,1,tab.height);
+      if(!active)c.fillRect(x,y+tab.height-1,tab.width,1);
       c.fillStyle='#000000';
       c.font=font;
       c.textAlign='center';
@@ -2791,10 +2796,13 @@ export class BattleCanvas {
       );
       c.restore();
     }
-    const tabHeaderHeight=Math.max(...tabs.map(tab=>tab.y+tab.height));
+    const tabDisplayRect=controls.get(1029)?.nativeTabDisplayRect??[
+      1,Math.max(...tabs.map(tab=>tab.y+tab.height)),
+      tabWidth-2,tabHeight-Math.max(...tabs.map(tab=>tab.y+tab.height))-1
+    ];
     this.drawNativeUnitInfoPage(
-      borderX+tabX+1,borderY+tabY+tabHeaderHeight,
-      tabWidth-2,tabHeight-tabHeaderHeight-1
+      borderX+tabX+tabDisplayRect[0],borderY+tabY+tabDisplayRect[1],
+      tabDisplayRect[2],tabDisplayRect[3]
     );
     for(const id of [1027,1028,2]){
       const rect=controls.get(id)?.nativeRectPixels;
@@ -2810,9 +2818,14 @@ export class BattleCanvas {
   }
 
   private nativeUnitInfoTabRects(template:NativeDialogTemplate){
-    const tabRect=template.controls.find(
-      control=>control.id===1029
-    )?.nativeRectPixels??[125,5,150,273];
+    const control=template.controls.find(control=>control.id===1029);
+    const measured=control?.nativeTabSelectionRects?.[this.unitInfoTab];
+    if(measured&&measured.length===NATIVE_UNIT_INFO_TAB_LABELS.length){
+      return measured.map(rect=>({
+        x:rect[0],y:rect[1],width:rect[2],height:rect[3]
+      }));
+    }
+    const tabRect=control?.nativeRectPixels??[125,5,150,273];
     const available=tabRect[2];
     const itemHeight=22;
     let x=0;
