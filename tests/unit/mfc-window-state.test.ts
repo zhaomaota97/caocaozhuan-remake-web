@@ -2,10 +2,11 @@ import {describe,expect,it} from 'vitest';
 import {
   nativeDetachMfcChild,
   nativeDispatchMfcEraseBackground,nativeDispatchMfcWindowMessage,
+  nativeIncrementMfcCaptureCounter,
   nativeDrawMfcControlBackground,
   nativeInitializeMfcObject472d40,nativeInitializeMfcObject472d80,
   nativeInvokeMfcVirtual38,nativeSetMfcNestedDword,nativeSetMfcWindowVisibility,
-  nativeSetPaneBorders
+  nativeSetPaneBorders,nativeSynchronizeDialogInteger
 } from '../../src/native/functions/mfcWindowState';
 import type {
   NativeItemCompositeLifecycleHost
@@ -114,6 +115,45 @@ describe('native MFC window state',()=>{
     calls.length=0;
     expect(nativeDispatchMfcEraseBackground(5,0,0,host)).toBe(7);
     expect(calls).toEqual([4]);
+  });
+
+  it('increments 0x46A72E counter before conditional capture release',()=>{
+    const state={captureWindow:'captured',counter:4};
+    const calls:string[]=[];
+    const host={
+      captureWindow:()=>{
+        calls.push(`counter:${state.counter}`);
+        return 'captured';
+      },
+      releaseCapture:()=>calls.push('release')
+    };
+    nativeIncrementMfcCaptureCounter(state,host);
+    expect(calls).toEqual(['counter:5','release']);
+    state.captureWindow='other';
+    nativeIncrementMfcCaptureCounter(state,{
+      captureWindow:()=> 'captured',releaseCapture:()=>calls.push('bad')
+    });
+    expect(state.counter).toBe(6);
+    expect(calls).not.toContain('bad');
+  });
+
+  it('synchronizes 0x468E1A dialog integers only when needed',()=>{
+    const calls:string[]=[];
+    const host={
+      getInteger:(_window:unknown,controlId:number,signed:boolean)=>{
+        calls.push(`get:${controlId}:${signed}`);
+        return{value:7,success:true};
+      },
+      setInteger:(
+        _window:unknown,controlId:number,value:number,signed:boolean
+      )=>{
+        calls.push(`set:${controlId}:${value}:${signed}`);return false;
+      }
+    };
+    expect(nativeSynchronizeDialogInteger('dialog',9,7,false,host)).toBe(true);
+    expect(calls).toEqual(['get:9:false']);
+    expect(nativeSynchronizeDialogInteger('dialog',9,8,true,host)).toBe(false);
+    expect(calls).toEqual(['get:9:false','get:9:true','set:9:8:true']);
   });
 
   it('dispatches 0x472B60 through vtable slot +0x38',()=>{

@@ -2,7 +2,7 @@ import {describe,expect,it} from 'vitest';
 import {NativeMemory} from '../../src/native/memory';
 import {
   nativeAutoEquipCharacterSlot,nativeClearEquipmentSlot,
-  nativeEquipmentEffectValue,
+  nativeEquipmentEffectValue,nativeEquipmentTierThreshold,
   nativeWriteBattleActorEquipment,nativeWriteCharacterEquipment,
   type NativeEquipmentTables
 } from '../../src/native/functions/equipment';
@@ -36,6 +36,15 @@ function fixture(){
 }
 
 describe('native equipment slot controller',()=>{
+  it('preserves the 0x468C7D class-tier threshold rule',()=>{
+    expect(nativeEquipmentTierThreshold(0,15)).toBe(true);
+    expect(nativeEquipmentTierThreshold(1,30)).toBe(true);
+    expect(nativeEquipmentTierThreshold(1,99)).toBe(true);
+    expect(nativeEquipmentTierThreshold(2,15)).toBe(false);
+    expect(nativeEquipmentTierThreshold(3,30)).toBe(true);
+    expect(nativeEquipmentTierThreshold(0x27,255)).toBe(false);
+  });
+
   it('loads the captured item and class-growth records into native memory',()=>{
     const {memory}=fixture();
     expect(NATIVE_ITEM_TABLE).toHaveLength(NATIVE_ITEM_RECORD_COUNT*NATIVE_ITEM_RECORD_SIZE);

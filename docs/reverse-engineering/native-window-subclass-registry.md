@@ -33,6 +33,11 @@ window destruction and message delivery.
 sets the parent to null, then clears the controller dword. `0x46305A` maps a
 zero argument to hide (`0`) and every nonzero argument to `SW_SHOW (5)`.
 
+`0x468E1A` compares `GetDlgItemInt` text and conversion success with the
+requested value before falling back to `SetDlgItemInt`. `0x46CBC9` decrements
+the shared image-list reference count, destroys the list exactly at zero, and
+then runs the `0x464FEF` list reset.
+
 Tests cover insertion/duplicate rejection, head/interior removal, linked-list
 order, lazy registry creation, WndProc address
 `0x462934`, stored-procedure forwarding, destroy notification/order,

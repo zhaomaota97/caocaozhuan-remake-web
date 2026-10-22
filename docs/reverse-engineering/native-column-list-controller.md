@@ -28,6 +28,12 @@ List selection now follows the original state/notification chain:
 The browser host supplies only window ownership queries, common-control
 message delivery and the virtual dispatch sink.
 
+`0x46A77F` is the sibling owner gate using counter field `+0x2C`.
+`0x464060` sends `LVM_FINDITEM`, then `LVM_REDRAWITEMS (0x1015)` with the
+found index in both arguments before `UpdateWindow`. `0x46CB68` preserves the
+`0xFFFFFFFF` direct-difference branch and the virtual slot `+0x54` call order
+for non-sentinel values.
+
 `0x466548` supplies the original thirteen column types:
 
 | Type | Label | Align |

@@ -2,7 +2,8 @@ import {expect,it} from 'vitest';
 import {
   nativeActivateColumnListSelection,nativeCancelMenuListDialog,
   nativeActivateFirstListItem,nativeFindFirstListItemState,nativeFindMenuListItem,
-  nativeMenuListOwnerEnabled,
+  nativeFindAndRedrawListItem,nativeCompareMenuListValues,
+  nativeMenuListOwnerEnabled,nativeMenuListOwnerEnabled2c,
   nativeMenuListSelectionEnabled,nativeQueryMenuListItemCount,
   nativeQueryMenuListTopIndex,nativeRefreshColumnList,
   nativeResetMenuListState,
@@ -199,4 +200,53 @@ it('builds 0x463FDA find-info and ignores padding storage',()=>{
     }
   })).toBe(5);
   expect(calls).toEqual([[77,0x100d,0xffffffff,{flags:1,text:'needle'}]]);
+});
+
+it('checks the 0x46A77F +0x2C owner gate',()=>{
+  const record={bytes:new Uint8Array(0x30)};
+  const data=new DataView(record.bytes.buffer);
+  data.setUint32(4,5,true);
+  const host={
+    windowStyle:()=>0x80000000,
+    parentWindow:()=>0,
+    modalOwner:()=>0
+  };
+  expect(nativeMenuListOwnerEnabled2c(record,host)).toBe(true);
+  data.setUint32(0x2c,1,true);
+  expect(nativeMenuListOwnerEnabled2c(record,host)).toBe(false);
+});
+
+it('finds and redraws 0x464060 list rows in native order',()=>{
+  const record={bytes:new Uint8Array(0x14)};
+  new DataView(record.bytes.buffer).setUint32(0x10,0x31,true);
+  const calls:string[]=[];
+  const host={
+    sendMessage:(window:unknown,message:number,wParam:number,lParam:unknown)=>{
+      calls.push(
+        `send:${String(window)}:${message}:${wParam}:`
+        +(typeof lParam==='object'?JSON.stringify(lParam):String(lParam))
+      );
+      return message===0x100d?4:-1;
+    },
+    updateWindow:(window:unknown)=>calls.push(`update:${String(window)}`)
+  };
+  expect(nativeFindAndRedrawListItem(record,'item',host)).toBe(true);
+  expect(calls).toEqual([
+    'send:49:4109:4294967295:{"flags":1,"text":"item"}',
+    'send:49:4117:4:4','update:49'
+  ]);
+});
+
+it('preserves 0x46CB68 sentinel and virtual comparison order',()=>{
+  const object={bytes:new Uint8Array(1)};
+  expect(nativeCompareMenuListValues(object,9,4,0xffffffff,{
+    invokeSlot54:()=>{throw new Error('sentinel must not dispatch');}
+  })).toBe(5);
+  const calls:string[]=[];
+  expect(nativeCompareMenuListValues(object,9,4,0x1234,{
+    invokeSlot54:(_object,first,second)=>{
+      calls.push(`${first}:${second}`);return first===0x1234?7:2;
+    }
+  })).toBe(5);
+  expect(calls).toEqual(['4660:4','52:9']);
 });

@@ -36,3 +36,7 @@ class-record byte `+0x14`, using the same attribute indexes as `0x40681A`.
 slot-class items use `0x40C674`, other classes use stored `+0x15`, and the
 dual-category flag may add stored `+0x16` when the requested 32-bit attribute
 matches the secondary selector.
+
+`0x468C7D` preserves the class-tier threshold gate: class IDs below `0x27`
+whose remainder modulo three is 0 or 1 compare against
+`((class % 3) + 1) * 15`; other classes never match.

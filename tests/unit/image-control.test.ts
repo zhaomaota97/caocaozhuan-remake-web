@@ -1,7 +1,7 @@
 import {expect,it} from 'vitest';
 import {
   nativeImageHeight,nativeImageWidth,nativeMoveImage,
-  nativeSetImageIndex,nativeSetImageList
+  nativeReleaseSharedImageList,nativeSetImageIndex,nativeSetImageList
 } from '../../src/native/functions/imageControl';
 
 function record(){
@@ -70,4 +70,20 @@ it('preserves 0x46341D MoveToXY list-before-index call order',()=>{
   ]);
   expect(read(state.bytes,0xc)).toBe(0x1234);
   expect(read(state.bytes,0x10)).toBe(7);
+});
+
+it('releases 0x46CBC9 shared image lists at zero then resets the list',()=>{
+  const shared={count:1,imageList:{id:7} as unknown};
+  const state={bytes:new Uint8Array(0x24)};
+  const data=new DataView(state.bytes.buffer);
+  data.setUint32(0x18,0x1234,true);
+  const calls:string[]=[];
+  nativeReleaseSharedImageList(shared,state,{
+    destroyImageList:image=>calls.push(`destroy:${String(image)}`),
+    free:pointer=>calls.push(`free:${String(pointer)}`)
+  });
+  expect(shared).toEqual({count:0,imageList:undefined});
+  expect(calls).toEqual(['destroy:[object Object]','free:4660']);
+  expect(data.getUint32(0x18,true)).toBe(0);
+  expect(data.getUint32(0x1c,true)).toBe(0xffffffff);
 });

@@ -1,4 +1,7 @@
 import {defineNativeFunction} from '../registry';
+import {
+  nativeResetMenuListState,type NativeMenuListRecord
+} from './listController';
 
 export interface NativeImageListSizeHost {
   iconSize(imageList:number):{
@@ -128,5 +131,38 @@ export const nativeMoveImage=defineNativeFunction(
   ):void=>{
     nativeSetImageList(record,imageList,host);
     nativeSetImageIndex(record,index,host);
+  }
+);
+
+export interface NativeSharedImageListState {
+  count:number;
+  imageList:unknown;
+}
+
+/**
+ * Original 0x46CBC9 shared image-list release. A positive reference count is
+ * decremented, and reaching zero destroys the image list before clearing its
+ * handle. The caller's list state then resets through 0x464FEF.
+ */
+export const nativeReleaseSharedImageList=defineNativeFunction(
+  {
+    address:'0x0046CBC9',name:'FUN_0046cbc9',
+    evidence:'docs/native-main/pseudocode/0046cbc9.c'
+  },
+  (
+    shared:NativeSharedImageListState,record:NativeMenuListRecord,
+    host:{
+      destroyImageList(imageList:unknown):void;
+      free(pointer:unknown):void;
+    }
+  ):void=>{
+    if(shared.count>0){
+      shared.count--;
+      if(shared.count===0){
+        host.destroyImageList(shared.imageList);
+        shared.imageList=undefined;
+      }
+    }
+    nativeResetMenuListState(record,{free:host.free});
   }
 );

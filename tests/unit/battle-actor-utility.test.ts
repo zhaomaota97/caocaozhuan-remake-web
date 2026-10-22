@@ -4,7 +4,8 @@ import {
   nativeBattleCellMatchesActor,
   nativeCopyBattleActor,nativeCopyObjectSlot,
   nativeFindLivingActorByUnitId,nativeMirrorActorById,
-  nativeMoveActorById,nativeResolveLiveUnitId,
+  nativeMoveActorById,nativeActorTableByte00,nativeActorTableByte1e,
+  nativeResolveLiveUnitId,
   nativeMoveActorToPair,nativeSetBattleSelectionTriplet,
   nativeShowSelectedActorTriplet,nativeUpdateActorMoveCoordinates
 } from '../../src/native/functions/battleActorUtility';
@@ -167,6 +168,32 @@ it('copies 0x45A751 source byte +4 into destination mirror byte',()=>{
   destination.bytes[0xd]=0x80;
   expect(nativeMirrorActorById(7,9,records)).toBe(0xffffffff);
   expect(destination.bytes[0xd]).toBe(0x80);
+});
+
+it('reads the 0x46CD5E actor-table indexed +0x1E byte',()=>{
+  const records=Array.from({length:4},()=>makeActor());
+  records[2]!.bytes[0x1e]=7;
+  records[2]!.bytes[0x1f]=9;
+  const calls:number[]=[];
+  expect(nativeActorTableByte1e(0x102,1,{
+    actorRecord:index=>{
+      calls.push(index);return records[index]!;
+    }
+  })).toBe(9);
+  expect(calls).toEqual([2]);
+});
+
+it('falls back from 0xFF +0x1E to the 0x46CC12 indexed byte',()=>{
+  const records=Array.from({length:2},()=>makeActor());
+  records[1]!.bytes[0x1e]=4;
+  records[1]!.bytes[0]=9;
+  expect(nativeActorTableByte00(1,0,{
+    actorRecord:index=>records[index]!
+  })).toBe(9);
+  records[1]!.bytes[0x1e]=0xff;
+  expect(nativeActorTableByte00(1,0,{
+    actorRecord:index=>records[index]!
+  })).toBe(0);
 });
 
 it('copies 12-byte object slots through 0x410077 and 0x45B910',()=>{

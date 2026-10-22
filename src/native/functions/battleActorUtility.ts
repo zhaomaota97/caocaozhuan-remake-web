@@ -1,6 +1,7 @@
 import {defineNativeFunction} from '../registry';
 import {
-  nativeActorFriendlyByte04,nativeReadFirstDwordActor
+  nativeActorFriendlyByte04,nativeActorIndexedByte00,
+  nativeActorIndexedByte1e,nativeReadFirstDwordActor
 } from './miscNativeFunctions';
 import {
   nativeActorSetMirror08,nativeCharacterByte2a,nativeClearActorFlag0d,
@@ -270,6 +271,45 @@ export const nativeMirrorActorById=defineNativeFunction(
     nativeClearActorFlag0d(actor,0x80);
     nativeActorSetMirror08(actor,nativeConfigByte04(source));
     return 1;
+  }
+);
+
+/**
+ * Original 0x46CD5E actor-table attribute lookup. It selects record
+ * `0x4AE4E0 + (id & 0xFF) * 0x3C` and forwards the low-byte index to 0x443070,
+ * which reads byte `index + 0x1E`.
+ */
+export const nativeActorTableByte1e=defineNativeFunction(
+  {
+    address:'0x0046CD5E',name:'FUN_0046cd5e',
+    evidence:'docs/native-main/pseudocode/0046cd5e.c'
+  },
+  (
+    id:number,index:number,
+    host:{actorRecord(index:number):NativeBattleActorRecord}
+  ):number=>{
+    const record=host.actorRecord(id&255);
+    return nativeActorIndexedByte1e(record,index&255)&255;
+  }
+);
+
+/**
+ * Original 0x46CC12 actor-table attribute lookup. Byte +0x1E equal to 0xFF
+ * selects zero; otherwise the native function returns byte +0x00 at the
+ * requested index.
+ */
+export const nativeActorTableByte00=defineNativeFunction(
+  {
+    address:'0x0046CC12',name:'FUN_0046cc12',
+    evidence:'docs/native-main/pseudocode/0046cc12.c'
+  },
+  (
+    id:number,index:number,
+    host:{actorRecord(index:number):NativeBattleActorRecord}
+  ):number=>{
+    const record=host.actorRecord(id&255);
+    if((nativeActorIndexedByte1e(record,index&255)&255)===0xff)return 0;
+    return nativeActorIndexedByte00(record,index&255)&255;
   }
 );
 

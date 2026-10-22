@@ -117,6 +117,25 @@ export const nativeEquipmentEffectValue=defineNativeFunction(
   }
 );
 
+/**
+ * Original 0x468C7D equipment tier threshold predicate. For class IDs below
+ * 0x27 whose remainder modulo three is 0 or 1, the native threshold is
+ * `((class % 3) + 1) * 15`; equality and values at or above it match.
+ */
+export const nativeEquipmentTierThreshold=defineNativeFunction(
+  {
+    address:'0x00468C7D',name:'FUN_00468c7d',
+    evidence:'docs/native-main/pseudocode/00468c7d.c'
+  },
+  (classId:number,value:number):boolean=>{
+    const classByte=classId&255;
+    const remainder=classByte%3;
+    if(classByte>=0x27||remainder>=2)return false;
+    const threshold=(remainder+1)*15;
+    return threshold===(value&255)||threshold<(value&255);
+  }
+);
+
 /** Original 0x407DC4 clear one character equipment triplet. */
 export const nativeClearEquipmentSlot=defineNativeFunction(
   {

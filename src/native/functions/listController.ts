@@ -206,6 +206,86 @@ export const nativeFindMenuListItem=defineNativeFunction(
   )
 );
 
+/**
+ * Original 0x46A77F window-owner gate. It walks WS_CHILD parents, rejects a
+ * nonzero counter at +0x2C, and requires no modal owner on the root.
+ */
+export const nativeMenuListOwnerEnabled2c=defineNativeFunction(
+  {
+    address:'0x0046A77F',name:'FUN_0046a77f',
+    evidence:'docs/native-main/pseudocode/0046a77f.c'
+  },
+  (
+    record:NativeMenuListRecord,host:NativeMenuListOwnerHost
+  ):boolean=>{
+    let window:unknown=readMenuListPointer(record,0x04);
+    while(
+      ((host.windowStyle(window)>>>0)&0x40000000)===0x40000000
+    )window=host.parentWindow(window);
+    if(menuListDword(record,0x2c)!==0)return false;
+    return !host.modalOwner(window);
+  }
+);
+
+/**
+ * Original 0x464060 list-find and full-row redraw. A nonnegative find result
+ * receives LVM_REDRAWITEMS (0x1015) with the same index in both arguments,
+ * followed by UpdateWindow.
+ */
+export const nativeFindAndRedrawListItem=defineNativeFunction(
+  {
+    address:'0x00464060',name:'FUN_00464060',
+    evidence:'docs/native-main/pseudocode/00464060.c'
+  },
+  (
+    record:NativeMenuListRecord,text:unknown,
+    host:{
+      sendMessage(
+        window:unknown,message:number,wParam:number,lParam:unknown
+      ):number;
+      updateWindow(window:unknown):void;
+    }
+  ):boolean=>{
+    const window=readMenuListPointer(record,0x10);
+    const index=host.sendMessage(window,0x100d,0xffffffff,{
+      flags:1,text
+    });
+    if(index===-1)return false;
+    host.sendMessage(window,0x1015,index,index);
+    host.updateWindow(window);
+    return true;
+  }
+);
+
+/**
+ * Original 0x46CB68 list comparison through virtual slot +0x54. The
+ * 0xFFFFFFFF sentinel returns the raw first-second difference; otherwise the
+ * native calls are evaluated in second-then-first order and subtracted.
+ */
+export const nativeCompareMenuListValues=defineNativeFunction(
+  {
+    address:'0x0046CB68',name:'FUN_0046cb68',
+    evidence:'docs/native-main/pseudocode/0046cb68.c'
+  },
+  (
+    object:NativeMenuListRecord,first:number,second:number,third:number,
+    host:{
+      invokeSlot54(object:NativeMenuListRecord,a:number,b:number):number;
+    }
+  ):number=>{
+    if((third>>>0)===0xffffffff){
+      return ((first|0)-(second|0))|0;
+    }
+    const secondValue=host.invokeSlot54(
+      object,third>>>0,second&255
+    );
+    const firstValue=host.invokeSlot54(
+      object,third&255,first&255
+    );
+    return ((secondValue|0)-(firstValue|0))|0;
+  }
+);
+
 function readMenuListPointer(
   record:NativeMenuListRecord,offset:number
 ):unknown{

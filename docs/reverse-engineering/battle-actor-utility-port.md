@@ -18,6 +18,7 @@ The battle actor utilities around `0x45B6D0` are implemented in
 | `0x45602B` | live status-2 and nonzero-HP unit-id resolution with `0xFFFF` failure |
 | `0x45A6BF` | unit-id move, global bounds gate, `+0x0D` bit-7 clear, then `0x44268C` |
 | `0x45A751` | unit-id mirror copy from source byte `+0x04`, after clearing destination bit 7 |
+| `0x46CC12` | actor-table `+0x1E` sentinel followed by indexed `+0x00` byte |
 
 `0x45B700` chooses mode `7` only when the destination actor is friendly and
 character byte `+0x2A` is zero; all other cases use mode `3`. The actor source
@@ -42,6 +43,9 @@ and continues through slot `0x72` inclusive. `0x45602B` reuses that lookup and
 then requires status byte `+0x0C == 2` and a nonzero `+0x10` value. The move
 and mirror wrappers retain their distinct failure paths: out-of-map or missing
 records return `0xFFFFFFFF` before any actor byte changes.
+
+`0x46CC12` returns zero when actor-table byte `+0x1E` at the requested index
+is `0xFF`; otherwise it returns the indexed byte at record offset zero.
 
 ## 45B5FE varargs evidence
 

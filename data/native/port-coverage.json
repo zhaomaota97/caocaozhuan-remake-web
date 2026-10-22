@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1544,
+  "portedCount": 1553,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -6233,6 +6233,11 @@
       "name": "FUN_0046403f"
     },
     {
+      "address": "0x00464060",
+      "file": "src/native/functions/listController.ts",
+      "name": "FUN_00464060"
+    },
+    {
       "address": "0x004640cd",
       "file": "src/native/functions/toolbarControl.ts",
       "name": "FUN_004640cd"
@@ -6343,6 +6348,16 @@
       "name": "FUN_004680b2"
     },
     {
+      "address": "0x00468c7d",
+      "file": "src/native/functions/equipment.ts",
+      "name": "FUN_00468c7d"
+    },
+    {
+      "address": "0x00468e1a",
+      "file": "src/native/functions/mfcWindowState.ts",
+      "name": "FUN_00468e1a"
+    },
+    {
       "address": "0x0046a1a3",
       "file": "src/native/functions/thunks.ts",
       "name": "FUN_0046a1a3"
@@ -6353,9 +6368,19 @@
       "name": "FUN_0046a693"
     },
     {
+      "address": "0x0046a72e",
+      "file": "src/native/functions/mfcWindowState.ts",
+      "name": "FUN_0046a72e"
+    },
+    {
       "address": "0x0046a75c",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_0046a75c"
+    },
+    {
+      "address": "0x0046a77f",
+      "file": "src/native/functions/listController.ts",
+      "name": "FUN_0046a77f"
     },
     {
       "address": "0x0046a9cd",
@@ -6381,6 +6406,26 @@
       "address": "0x0046c7a0",
       "file": "src/native/functions/terrainOverview.ts",
       "name": "FUN_0046c7a0"
+    },
+    {
+      "address": "0x0046cb68",
+      "file": "src/native/functions/listController.ts",
+      "name": "FUN_0046cb68"
+    },
+    {
+      "address": "0x0046cbc9",
+      "file": "src/native/functions/imageControl.ts",
+      "name": "FUN_0046cbc9"
+    },
+    {
+      "address": "0x0046cc12",
+      "file": "src/native/functions/battleActorUtility.ts",
+      "name": "FUN_0046cc12"
+    },
+    {
+      "address": "0x0046cd5e",
+      "file": "src/native/functions/battleActorUtility.ts",
+      "name": "FUN_0046cd5e"
     },
     {
       "address": "0x0046d00b",

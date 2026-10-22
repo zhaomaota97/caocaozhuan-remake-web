@@ -168,6 +168,62 @@ export const nativeDispatchMfcEraseBackground=defineNativeFunction(
   }
 );
 
+export interface NativeCaptureCounterState {
+  captureWindow:unknown;
+  counter:number;
+}
+
+export interface NativeCaptureCounterHost {
+  captureWindow():unknown;
+  releaseCapture():void;
+}
+
+/**
+ * Original 0x46A72E capture counter update. The stored counter increments
+ * first; capture is released only when it currently belongs to +0x04.
+ */
+export const nativeIncrementMfcCaptureCounter=defineNativeFunction(
+  {
+    address:'0x0046A72E',name:'FUN_0046a72e',
+    evidence:'docs/native-main/pseudocode/0046a72e.c'
+  },
+  (
+    state:NativeCaptureCounterState,host:NativeCaptureCounterHost
+  ):void=>{
+    state.counter=(state.counter+1)|0;
+    if(host.captureWindow()===state.captureWindow)host.releaseCapture();
+  }
+);
+
+export interface NativeDialogIntegerHost {
+  getInteger(
+    window:unknown,controlId:number,signed:boolean
+  ):{value:number;success:boolean};
+  setInteger(
+    window:unknown,controlId:number,value:number,signed:boolean
+  ):boolean;
+}
+
+/**
+ * Original 0x468E1A dialog integer synchronization. Equal text with a
+ * successful conversion is a no-op true; every other result writes the value
+ * through SetDlgItemInt and returns that API result.
+ */
+export const nativeSynchronizeDialogInteger=defineNativeFunction(
+  {
+    address:'0x00468E1A',name:'FUN_00468e1a',
+    evidence:'docs/native-main/pseudocode/00468e1a.c'
+  },
+  (
+    window:unknown,controlId:number,desired:number,signed:boolean,
+    host:NativeDialogIntegerHost
+  ):boolean=>{
+    const current=host.getInteger(window,controlId,signed);
+    if(current.value===desired&&current.success)return true;
+    return host.setInteger(window,controlId,desired,signed);
+  }
+);
+
 /**
  * Original 0x472A10 forwarding setter. The +0x24 subobject is passed to
  * 0x472A30, which writes its +0x50 field.
