@@ -3,10 +3,14 @@ import {
   nativeCharacterByte11,nativeUnitSetFirstWord
 } from './recordFields';
 import {
-  nativeItemDualFlag,nativeItemTypeLessTwo,nativeItemTypeNotThree,
+  nativeConfigDerivedByte07,nativeItemDualFlag,nativeItemTypeLessTwo,
+  nativeItemTypeNotThree,nativeReadFirstDwordActor,
   type NativeIndexedRecord
 } from './miscNativeFunctions';
 import {nativeQueryToolbarState} from './toolbarControl';
+import {
+  nativeDispatchMenuMainFlow,type NativeMenuMainFlowHost
+} from './menuDialog';
 
 export interface NativeManualItemAction {bytes:Uint8Array;}
 
@@ -512,6 +516,50 @@ export const nativeSelectPackedItemSlot=defineNativeFunction(
   ):number=>nativeSelectItemPoolSlot(
     record,packed&255,(packed>>>8)&255,(packed>>>16)&255,host
   )
+);
+
+export const NATIVE_ITEM_FULL_MESSAGE=Uint8Array.from([
+  0x91,0x71,0x8c,0xc9,0x82,0xaa,0x82,0xa2,0x82,0xc1,
+  0x82,0xcf,0x82,0xa2,0x82,0xc5,0x82,0xb7,0x81,0x42
+]);
+
+export interface NativeAddItemHost
+  extends NativeItemPoolHost,NativeMenuMainFlowHost {
+  commonRecord():NativeCommonRecord;
+  classRecord(index:number):NativeIndexedRecord;
+}
+
+/** Original 0x468448 item insertion with the full-inventory message path. */
+export const nativeAddItem=defineNativeFunction(
+  {
+    address:'0x00468448',
+    name:'FUN_00468448',
+    evidence:'docs/native-main/pseudocode/00468448.c; Ekd5.exe:0x48E708'
+  },
+  (
+    controller:NativeIndexedRecord,
+    item:NativeIndexedRecord,
+    host:NativeAddItemHost
+  ):number=>{
+    if(item.bytes.length<4)throw new RangeError('Native item descriptor is truncated');
+    const common=host.commonRecord();
+    if((nativeCountOccupiedItemSlots(common)&0xff)<200){
+      return nativeSelectItemPoolSlot(
+        common,item.bytes[0]!,item.bytes[2]!,item.bytes[3]!,host
+      );
+    }
+    const classRecord=host.classRecord(
+      nativeConfigDerivedByte07(common)&0xff
+    );
+    nativeDispatchMenuMainFlow(
+      readItemU32(controller,0xc),
+      nativeReadFirstDwordActor(classRecord),
+      NATIVE_ITEM_FULL_MESSAGE,
+      0,
+      host
+    );
+    return 200;
+  }
 );
 
 /** Original 0x40D623 first matching item-pool triple, or 200. */

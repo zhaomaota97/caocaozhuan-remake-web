@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
-import {decrementNativeConsumable,grantNativeConsumable,nativeClearCommonFlagBits,nativeConsumableByteIndex,nativeConsumableCanGainOne,nativeConsumableCount,nativeConsumableStockCount,nativeCountItemSlots,nativeCountOccupiedItemSlots,nativeDecrementConsumableInventory,nativeEquippedItemActionCode,nativeExperienceItemController,nativeFindItemPoolTriple,nativeFindPackedItemPoolTriple,nativeHasAnyConsumableStock,nativeInitializeCommonRecord,nativeInitializeManualItemAction,nativeItemStateAvailable,nativeManualHpController,nativeManualItemDispatch,nativeManualMpController,nativeItemResale,nativeItemRestoreAmount,nativeItemRestoreWriteback,nativeManualItemEligible,nativeManualRestoreStateResult,nativePromotionItemController,nativeReadCommonRecord,nativeSelectItemPoolSlot,nativeSelectPackedItemSlot,nativeSetCommonFlagBits,nativeSetConsumableStock,nativeSelectedItemCanResell,nativeSelectedItemCanResellAtStoredLevel,nativeSelectedItemRowEnabled,nativeStatFruitController,nativeStatFruitWriteback,nativeStatusItemWriteback,nativeStatusRemovalController,nativeWriteCommonRecord} from '../../src/native/functions/items';
+import {decrementNativeConsumable,grantNativeConsumable,NATIVE_ITEM_FULL_MESSAGE,nativeAddItem,nativeClearCommonFlagBits,nativeConsumableByteIndex,nativeConsumableCanGainOne,nativeConsumableCount,nativeConsumableStockCount,nativeCountItemSlots,nativeCountOccupiedItemSlots,nativeDecrementConsumableInventory,nativeEquippedItemActionCode,nativeExperienceItemController,nativeFindItemPoolTriple,nativeFindPackedItemPoolTriple,nativeHasAnyConsumableStock,nativeInitializeCommonRecord,nativeInitializeManualItemAction,nativeItemStateAvailable,nativeManualHpController,nativeManualItemDispatch,nativeManualMpController,nativeItemResale,nativeItemRestoreAmount,nativeItemRestoreWriteback,nativeManualItemEligible,nativeManualRestoreStateResult,nativePromotionItemController,nativeReadCommonRecord,nativeSelectItemPoolSlot,nativeSelectPackedItemSlot,nativeSetCommonFlagBits,nativeSetConsumableStock,nativeSelectedItemCanResell,nativeSelectedItemCanResellAtStoredLevel,nativeSelectedItemRowEnabled,nativeStatFruitController,nativeStatFruitWriteback,nativeStatusItemWriteback,nativeStatusRemovalController,nativeWriteCommonRecord} from '../../src/native/functions/items';
 import {nativeSelectedItemAffordable,nativeSelectedItemAffordableAlt} from '../../src/native/functions/items';
 import {
   nativeActorRangeTargetSlots,
@@ -770,5 +770,44 @@ describe('native status and stat items',()=>{
       expect(nativeStatFruitWriteback(row.category,row.value,Array(5).fill(row.stat),Array(5).fill(row.rank),Array(5).fill(row.state)))
         .toEqual({stats:row.stats,ranks:row.ranks,states:row.states});
     }
+  });
+
+  it('inserts items and routes the 0x468448 full-inventory message',()=>{
+    const controller={bytes:new Uint8Array(0x10)};
+    new DataView(controller.bytes.buffer).setUint32(0xc,0x1234,true);
+    const item={bytes:Uint8Array.of(5,0,2,3)};
+    const common={bytes:new Uint8Array(0x26b).fill(0xff)};
+    const calls:string[]=[];
+    const baseHost={
+      commonRecord:()=>common,
+      classRecord:()=>({bytes:Uint8Array.of(77,0,0,0)}),
+      createDetail:()=>({bytes:new Uint8Array()}),
+      initializeDetail:()=>calls.push('detail-init'),
+      destroyDetail:()=>calls.push('detail-destroy'),
+      suspendPresentation:()=>calls.push('suspend'),
+      openItemDetail:()=>calls.push('open-detail'),
+      legacyDialogMode:()=>true,
+      alternateDialogMode:()=>false,
+      createController:()=>{throw new Error('unused');},
+      createFlashDialog:()=>{throw new Error('unused');},
+      renderLines:()=>{},
+      runFlash:()=>{},
+      destroyFlash:()=>{},
+      openNumeric:()=>0,
+      showText:(_parent:unknown,text:Uint8Array,first:number,second:number)=>{
+        calls.push(`text:${text.length}:${first}:${second}`);
+      },
+      showFormatted:()=>false
+    };
+    expect(nativeAddItem(controller,item,baseHost as any)).toBe(0);
+    expect([...common.bytes.slice(0x13,0x16)]).toEqual([5,2,3]);
+    expect(calls).toEqual(['detail-init','detail-destroy']);
+
+    common.bytes.fill(0);
+    calls.length=0;
+    expect(nativeAddItem(controller,item,baseHost as any)).toBe(200);
+    expect(calls).toEqual([
+      `text:${NATIVE_ITEM_FULL_MESSAGE.length}:0:1`
+    ]);
   });
 });
