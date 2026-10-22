@@ -899,8 +899,8 @@ const refreshActionMenu=()=>{
   const view=renderer.nativeViewMetrics();
   writeNativeActionViewDword(0x04,view.cameraX);
   writeNativeActionViewDword(0x08,view.cameraY);
-  writeNativeActionViewDword(0x14,view.width);
-  writeNativeActionViewDword(0x18,view.height);
+  writeNativeActionViewDword(0x14,view.battlefieldWidth);
+  writeNativeActionViewDword(0x18,view.battlefieldHeight);
   writeNativeActionViewDword(0x3c,0);
   writeNativeActionViewDword(0x40,0);
   nativeResetActionMenu(

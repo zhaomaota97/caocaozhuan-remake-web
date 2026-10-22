@@ -262,6 +262,92 @@ export const nativePaintSystemControl=defineNativeFunction(
   }
 );
 
+export interface NativeComboPaintControl {
+  kind:number;
+  itemIndex:number;
+  window:unknown;
+  drawContext:unknown;
+  background:number;
+  rect:{left:number;top:number;right:number;bottom:number};
+}
+
+export interface NativeComboPaintHost extends NativeControlFrameHost {
+  itemText(itemIndex:number):string;
+  textExtent(text:string):{width:number;height:number};
+  itemRect(itemIndex:number):{
+    left:number;top:number;right:number;bottom:number;
+  };
+  drawItemIcon(
+    drawContext:unknown,window:unknown,itemIndex:number,
+    x:number,y:number,width:number,height:number,enabled:boolean
+  ):void;
+  isEnabled(window:unknown):boolean;
+  legacyTextShadowEnabled():boolean;
+  renderText(
+    drawContext:unknown,text:string,length:number,flags:number,color:number,
+    rect:{left:number;top:number;right:number;bottom:number},shadow:number
+  ):void;
+}
+
+/** Original 0x472000 owner-draw-fixed ComboBox paint path. */
+export const nativePaintComboItem=defineNativeFunction(
+  {
+    address:'0x00472000',
+    name:'FUN_00472000',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/00472000.c'
+  },
+  (
+    state:NativeControlFrameState,control:NativeComboPaintControl,
+    drawFlags:number,origin:{x:number;y:number}|undefined,
+    host:NativeComboPaintHost
+  ):number=>{
+    if(control.kind!==0x65)return 0;
+    let textFlags=0x25;
+    if(nativeDrawControlBackground(
+      state,control.drawContext,control.window,control.background,
+      control.rect,drawFlags,origin,host
+    )===0){
+      host.fillRect(
+        control.drawContext,control.background,control.rect
+      );
+    }
+    const text=host.itemText(control.itemIndex);
+    const extent=host.textExtent(text);
+    const lineHeight=Math.max(0x10,extent.height);
+    const itemHeight=lineHeight+2;
+    const itemWidth=extent.width+0x12+Math.trunc((itemHeight-extent.height)/2);
+    const bounds=host.itemRect(control.itemIndex);
+    const x=Math.trunc((control.rect.left+control.rect.right-itemWidth)/2);
+    const y=control.rect.top+Math.trunc(
+      (bounds.bottom-bounds.top-itemHeight+1)/2
+    );
+    const target={
+      left:x,top:y,
+      right:Math.trunc((control.rect.left+control.rect.right+1+itemWidth)/2),
+      bottom:control.rect.top+itemHeight+Math.trunc(
+        (bounds.bottom-bounds.top-itemHeight)/2
+      )
+    };
+    if(control.itemIndex>=0){
+      host.drawItemIcon(
+        control.drawContext,control.window,control.itemIndex,
+        target.left,target.top,target.right-target.left,
+        target.bottom-target.top,host.isEnabled(control.window)
+      );
+      textFlags=0x26;
+    }
+    const shadow=host.legacyTextShadowEnabled()
+      ?1
+      :Number((host.systemColor(8)>>>0)===(host.systemColor(0x10)>>>0));
+    host.renderText(
+      control.drawContext,text,-1,textFlags,host.systemColor(8),
+      target,shadow
+    );
+    return 1;
+  }
+);
+
 export interface NativeControlTextHost {
   clientRect(window:unknown):{
     left:number;top:number;right:number;bottom:number;

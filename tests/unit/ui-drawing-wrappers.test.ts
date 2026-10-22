@@ -5,6 +5,7 @@ import {
   nativeDrawControlBackground,nativeDrawControlText,
   nativeDrawTextWithShadow,nativeDrawTransparentControlBackground,
   nativePaintSystemControl,nativeRenderControlText,
+  nativePaintComboItem,
   nativeRefreshTemporarySurface
 } from '../../src/native/functions/uiDrawingWrappers';
 
@@ -228,6 +229,45 @@ describe('native UI drawing wrappers',()=>{
       'draw:abc:3:1:4:params',
       'text-color:5','draw:abc:3:0:4:params','text-color:7',
       'extent','restore:old','delete:font'
+    ]);
+  });
+
+  it('preserves 0x472000 ComboBox item geometry and selected flags',()=>{
+    const calls:string[]=[];
+    const result=nativePaintComboItem(
+      {class8Initialized:false,class1Initialized:false},{
+        kind:0x65,itemIndex:2,window:'window',drawContext:'dc',background:15,
+        rect:{left:0,top:0,right:100,bottom:30}
+      },4,undefined,{
+        beginControlDrawing:()=>calls.push('begin'),
+        rootWindow:()=> 'root',
+        clientPointInRoot:()=>({x:0,y:0}),
+        clientRect:()=>({left:0,top:0,right:100,bottom:30}),
+        systemColor:index=>{calls.push(`color:${index}`);return index;},
+        initializeClass8:()=>calls.push('class8'),
+        initializeClass1:()=>calls.push('class1'),
+        drawClass8:()=>{calls.push('draw8');return 1;},
+        drawClass1:()=>{calls.push('draw1');return 1;},
+        fillRect:()=>calls.push('fill'),
+        itemText:()=> 'abc',
+        textExtent:()=>({width:20,height:10}),
+        itemRect:()=>({left:0,top:0,right:100,bottom:20}),
+        drawItemIcon:(_dc,_window,index,x,y,width,height,enabled)=>
+          calls.push(`icon:${index}:${x}:${y}:${width}:${height}:${enabled}`),
+        isEnabled:()=>true,
+        legacyTextShadowEnabled:()=>true,
+        renderText:(_dc,text,length,flags,color,rect,shadow)=>
+          calls.push(
+            `text:${text}:${length}:${flags}:${color}:`
+            +`${rect.left}:${rect.top}:${rect.right}:${rect.bottom}:${shadow}`
+          )
+      }
+    );
+    expect(result).toBe(1);
+    expect(calls).toEqual([
+      'begin','class8','class1','color:15','draw8',
+      'icon:2:29:1:42:18:true',
+      'color:8','text:abc:-1:38:8:29:1:71:19:1'
     ]);
   });
 

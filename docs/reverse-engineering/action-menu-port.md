@@ -32,9 +32,15 @@ and final position call. The browser host supplies measured window and viewport
 rectangles only.
 
 The Web action-menu refresh now invokes `0x45B930` and `0x45B9BB` directly.
-The previous `+8/-24` positioning estimate has been removed. Resource `279`
-measures `110x144` client and `116x150` window pixels, with controls at
-`y=2/28/54/86/118` and a height of `26`.
+The previous `+8/-24` positioning estimate has been removed. The hidden
+DPI-unaware resource measurement gives `83x116` client and `89x122` window
+pixels, with controls at `y=2/23/44/69/95` and a height of `21`. The
+`110x144/116x150` figures from an earlier report came from a DPI-aware
+measurement and are not the canonical game-process geometry.
+
+`0x45B9BB` reads the battlefield viewport width/height at view fields
+`+0x14/+0x18`. The browser now supplies `BATTLEFIELD_VIEW_W/H`; using the full
+Canvas dimensions changed the left/right anchor branch and bottom clamp.
 
 `0x45BD05` owner-draw dispatch is now ported. Controls `0x507`, `0x508`,
 `0x509` and `0x50B` map to native resource indices `0`, `1`, `2` and `3`;

@@ -45,3 +45,8 @@ boundary after themed control painting.
 `STATIC` styles in their original order. It preserves the special styles
 `7/8/9/0x12`, icon styles `3/4/5/6/0xE/0xF`, left/center/right text flags and
 the legacy shadow-color branch before resetting the clip region.
+
+`0x472000` now reproduces the owner-draw-fixed ComboBox branch for kind
+`0x65`: background fallback, item text extent, minimum 16-pixel line height,
+centered item rectangle, selected-item flags `0x26`, icon placement and the
+legacy shadow-color branch. GDI icon and text sinks remain host-owned.
