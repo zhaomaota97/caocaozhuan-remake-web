@@ -20,6 +20,11 @@ The browser now derives affiliation from the native unit side and
 `statusFlags` from actor byte `+0x0D`; fixed red/blue colors and the previous
 4x4/2x2 rectangles are removed.
 
+The 3-pixel black frame belongs to the separate small-map window, not the
+120x120 client surface. Canvas no longer draws a second inner border or
+expands the content surface to 126x126. The browser outer window is
+`126x144`, matching the native client plus frame/caption metrics.
+
 `0x44A6DB` maps camera fields `+0x04/+0x08` and active view dimensions
 `+0x14/+0x18` into the same six-pixel minimap coordinate system. Its viewport
 rectangle is inclusive; a previous rectangle is erased before the current one

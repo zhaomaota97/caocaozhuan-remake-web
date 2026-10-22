@@ -5283,22 +5283,16 @@ export class BattleCanvas {
       this.minimapWindow.hidden=true;
       return;
     }
-    const border=3;
-    const width=image.naturalWidth+border*2;
-    const height=image.naturalHeight+border*2;
+    const border=0;
+    const width=image.naturalWidth;
+    const height=image.naturalHeight;
     if(this.minimapCanvas.width!==width)this.minimapCanvas.width=width;
     if(this.minimapCanvas.height!==height)this.minimapCanvas.height=height;
     const c=this.minimapContext;
     c.imageSmoothingEnabled=false;
     c.clearRect(0,0,width,height);
-    c.fillStyle='#f0f0f0';
-    c.fillRect(0,0,width,height);
     c.fillStyle='#ffffff';
-    c.fillRect(0,0,width,1);
-    c.fillRect(0,0,1,height);
-    c.fillStyle='#a0a0a0';
-    c.fillRect(0,height-1,width,1);
-    c.fillRect(width-1,0,1,height);
+    c.fillRect(0,0,width,height);
     let ink=0x1f;
     const paletteColor=(index:number)=>{
       const palette=this.mapPalette;
@@ -5352,6 +5346,8 @@ export class BattleCanvas {
     );
     const scale=this.canvas.getBoundingClientRect().width/VIEW_W;
     this.minimapWindow.hidden=false;
+    this.minimapWindow.style.width=`${Math.floor((width+6)*scale)}px`;
+    this.minimapWindow.style.height=`${Math.floor((height+24)*scale)}px`;
     this.minimapCanvas.style.width=`${Math.floor(width*scale)}px`;
     this.minimapCanvas.style.height=`${Math.floor(height*scale)}px`;
     const caption=this.minimapWindow.querySelector<HTMLElement>(

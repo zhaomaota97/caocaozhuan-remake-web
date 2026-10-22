@@ -23,9 +23,9 @@ body{background:#111820}
 .native-menu-separator{height:1px;margin:3px 2px;background:#a0a0a0}
 .battle-stage{position:relative;display:block;width:max-content;min-width:0}
 #battle{display:block;width:640px;height:440px;max-width:none;max-height:none;image-rendering:pixelated;background:#000;border:0}
-#native-small-map-window{position:absolute;left:100%;top:0;width:max-content;background:#f0f0f0;border:1px solid #000;box-shadow:2px 2px 8px #000a;color:#000;font:12px SimSun,serif}
+#native-small-map-window{position:absolute;left:100%;top:0;width:max-content;background:#f0f0f0;border:3px solid #000;box-shadow:2px 2px 8px #000a;color:#000;font:12px SimSun,serif}
 #native-small-map-window[hidden]{display:none}
-.native-small-map-caption{display:flex;align-items:center;justify-content:space-between;height:18px;padding-left:4px;background:#000080;color:#fff;font-weight:700}
+.native-small-map-caption{display:flex;flex:none;align-items:center;justify-content:space-between;height:18px;min-height:0;padding-left:4px;overflow:hidden;background:#000080;color:#fff;font-weight:700;line-height:18px}
 .native-small-map-caption button{width:18px;height:16px;padding:0;border:0;background:#f0f0f0;color:#000;font:700 12px/16px SimSun,serif}
 #native-small-map-canvas{display:block;image-rendering:pixelated}
 #inspector{width:280px;padding:14px 16px;background:#1b2833;border:1px solid #536270;min-height:480px}

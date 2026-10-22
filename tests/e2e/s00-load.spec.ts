@@ -200,7 +200,8 @@ test('battle shell uses the native toolbar without debug chrome',async({page})=>
   expect(await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeSmallMapState()
   )).toMatchObject({
-    visible:true,width:120,height:120,outsideMain:true
+    visible:true,width:120,height:120,outsideMain:true,
+    bounds:{width:126,height:144}
   });
   await page.screenshot({path:'test-results/s00-small-map.png'});
   await page.locator(
