@@ -2824,6 +2824,33 @@ test('attack and strategy selection render native range cells',async({page})=>{
     const selectionCursor=port.renderer.reach;
     const selectionContext0x64=port.renderer.influenceContext0x64;
     const selectionManual0x68=port.renderer.influenceManual0x68;
+    const movementBlue=(()=>{
+      const palette=port.renderer.scenePalette;
+      const context=canvas.getContext('2d')!;
+      for(let index=0;index<selectionInfluence.length;index++){
+        if(selectionInfluence[index]===255||selectionCursor[index]!==255)continue;
+        const cellX=index%port.state.width,cellY=Math.floor(index/port.state.width);
+        const pixels=context.getImageData(cellX*48,56+cellY*48,48,48).data;
+        let blue=0,red=0;
+        for(let pixel=0;pixel<48*48;pixel++){
+          const pixelX=pixel%48,pixelY=Math.floor(pixel/48);
+          if((pixelX&1)!==(pixelY&1))continue;
+          const offset=pixel*4;
+          if(
+            pixels[offset]===(palette[0x5a*3]??0)*17
+            &&pixels[offset+1]===(palette[0x5a*3+1]??0)*17
+            &&pixels[offset+2]===(palette[0x5a*3+2]??0)*17
+          )blue++;
+          if(
+            pixels[offset]===(palette[0x3c*3]??0)*17
+            &&pixels[offset+1]===(palette[0x3c*3+1]??0)*17
+            &&pixels[offset+2]===(palette[0x3c*3+2]??0)*17
+          )red++;
+        }
+        if(blue!==0)return {blue,red};
+      }
+      return {blue:0,red:0};
+    })();
     const attackStarted=port.session.beginAttackSelection();
     const attackReach=port.renderer.reach;
     const attackKind=port.renderer.reachKind;
@@ -2898,7 +2925,8 @@ test('attack and strategy selection render native range cells',async({page})=>{
         cursorCells:selectionCursor.filter((value:number)=>value!==255&&value!==0).length,
         influenceHasOrigin:selectionInfluence[owner.y*port.state.width+owner.x]!==255,
         cursorHasOrigin:selectionCursor[owner.y*port.state.width+owner.x]!==255,
-        context0x64:selectionContext0x64,manual0x68:selectionManual0x68},
+        context0x64:selectionContext0x64,manual0x68:selectionManual0x68,
+        movementBlue},
       farAttackRejected,
       screenRanges,sideRangeSignaturesDiffer,
       farTargetRejected:port.session.actionMode==='strategy'
@@ -2914,6 +2942,8 @@ test('attack and strategy selection render native range cells',async({page})=>{
   expect(result.selection.influenceCells).toBeGreaterThan(result.selection.cursorCells);
   expect(result.selection.context0x64).toBe(0);
   expect(result.selection.manual0x68).toBe(1);
+  expect(result.selection.movementBlue.blue).toBeGreaterThan(0);
+  expect(result.selection.movementBlue.red).toBe(0);
   expect(result.screenRanges.ally.context0x64).toBe(1);
   expect(result.screenRanges.ally.manual0x68).toBe(0);
   expect(result.screenRanges.enemy.context0x64).toBe(1);

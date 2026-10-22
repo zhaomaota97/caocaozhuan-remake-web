@@ -345,6 +345,30 @@ export const nativeRangeHatchMask=defineNativeFunction(
   }
 );
 
+/**
+ * Original 0x452744 marker resource selector. Kinds zero through two use
+ * the animation phase low bits to select their native Mark.e5 frames; kind
+ * three always selects the selected-cell cursor. Other kinds return without
+ * drawing in the original switch.
+ */
+export const nativeBattleMarkerResourceOffset=defineNativeFunction(
+  {
+    address:'0x00452744',
+    name:'FUN_00452744',
+    evidence:'docs/native-main/pseudocode/00452744.c'
+  },
+  (kind:number,phase:number):number|undefined=>{
+    const animationPhase=phase&0xff;
+    switch(kind&0xff){
+      case 0:return 0x8bc0+(animationPhase&3)*0x900;
+      case 1:return 0xafc0+(animationPhase&1)*0x900;
+      case 2:return 0x1b5e0+(animationPhase&1)*0x900;
+      case 3:return 0x1ec0;
+      default:return undefined;
+    }
+  }
+);
+
 export type NativeBattleCellOverlayLayer=
   |{kind:'movement-hatch';paletteIndex:number}
   |{kind:'attack-mark';resourceOffset:0x0cc0}

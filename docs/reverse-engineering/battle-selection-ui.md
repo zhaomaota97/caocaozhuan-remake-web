@@ -15,6 +15,10 @@ HTML-style rectangles.
 The draw branches follow `0x452744`; grid-cell selection follows `0x451ECD`.
 `public/assets/markers/native-markers.png` is a lossless indexed export using
 the native map-31 palette with palette index zero converted to transparency.
+The Web renderer now calls the registered `0x452744` selector for all state
+markers, the selected/hovered-unit cursor, and the `0x45218F` attack overlay.
+The phase masks and all four resource-base branches are covered by unit tests;
+unknown marker kinds remain a no-draw branch, matching the original switch.
 
 Strategy selection uses the separate native range state from `0x4539DC` and
 `0x452898`. `0x45533D` clears the `0x12C0` influence layer, fills it through

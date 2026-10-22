@@ -28,7 +28,8 @@ import {
   type NativeWindowClassRegistration
 } from '../native/functions/battleHud';
 import {
-  nativeBattleCellOverlayLayers,nativeRangeHatchMask
+    nativeBattleCellOverlayLayers,nativeBattleMarkerResourceOffset,
+    nativeRangeHatchMask
 } from '../native/functions/battlefieldRange';
 import type {
   NativeAdditionalAttackVisual,NativeAttackTimelineFrame,NativeAttackVisual,
@@ -143,10 +144,6 @@ const BATTLEFIELD_X=0;
 const BATTLEFIELD_Y=TOP;
 let BATTLEFIELD_VIEW_W=0x270;
 let BATTLEFIELD_VIEW_H=0x180;
-const MARKER_RED=0;
-const MARKER_GREEN=1;
-const MARKER_CURSOR=2;
-
 interface AttackPresentationState {
   step:number;
   attackingUnit:S00UnitView;
@@ -2282,9 +2279,13 @@ export class BattleCanvas {
         TILE,TILE,this.mirrorsFrame(unit,frame)
       );
       if(unit===this.selected){
-        this.drawMarker(unit.x,unit.y,MARKER_CURSOR);
+        this.drawMarkerResourceOffset(
+          unit.x,unit.y,nativeBattleMarkerResourceOffset(3,this.animationPhase())
+        );
       }else if(unit===this.hoveredUnit){
-        this.drawMarker(unit.x,unit.y,MARKER_CURSOR);
+        this.drawMarkerResourceOffset(
+          unit.x,unit.y,nativeBattleMarkerResourceOffset(3,this.animationPhase())
+        );
       }
     }
     this.drawAttackPresentation();
@@ -6999,7 +7000,7 @@ export class BattleCanvas {
             this.drawRangeHatchCell(x,y,layer.paletteIndex,false);
           }
         }else if(this.markerImage){
-          this.drawMarker(x,y,MARKER_RED);
+          this.drawMarkerResourceOffset(x,y,layer.resourceOffset);
         }
       }
     }
@@ -7057,7 +7058,21 @@ export class BattleCanvas {
     return canvas;
   }
 
-  private drawMarker(x:number,y:number,index:number){
+  private drawMarkerResourceOffset(
+    x:number,y:number,resourceOffset:number|undefined
+  ){
+    if(resourceOffset===undefined)return;
+    let index:number;
+    if(resourceOffset===0x0cc0)index=0;
+    else if(resourceOffset===0x15c0)index=1;
+    else if(resourceOffset===0x1ec0)index=2;
+    else if(resourceOffset>=0x8bc0&&resourceOffset<0xafc0){
+      index=3+Math.trunc((resourceOffset-0x8bc0)/0x900);
+    }else if(resourceOffset>=0xafc0&&resourceOffset<0x1b5e0){
+      index=7+Math.trunc((resourceOffset-0xafc0)/0x900);
+    }else if(resourceOffset>=0x1b5e0&&resourceOffset<0x1bfe0){
+      index=9+Math.trunc((resourceOffset-0x1b5e0)/0x900);
+    }else return;
     if(!this.markerImage)return;
     this.drawFrame(
       this.markerImage,index*TILE,0,TILE,TILE,
@@ -7068,10 +7083,10 @@ export class BattleCanvas {
   private drawBattleMarkers(){
     const phase=this.animationPhase();
     for(const marker of this.state.markers){
-      const index=marker.kind===0?3+(phase&3)
-        :marker.kind===1?7+(phase&1)
-        :marker.kind===2?9+(phase&1):MARKER_CURSOR;
-      this.drawMarker(marker.x,marker.y,index);
+      this.drawMarkerResourceOffset(
+        marker.x,marker.y,
+        nativeBattleMarkerResourceOffset(marker.kind,phase)
+      );
     }
   }
 

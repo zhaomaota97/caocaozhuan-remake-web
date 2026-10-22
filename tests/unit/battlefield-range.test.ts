@@ -1,6 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {
   NATIVE_BATTLEFIELD_RANGE_CELLS,nativeBattleCellOverlayLayers,
+  nativeBattleMarkerResourceOffset,
   nativePrepareStrategyCursor,
   nativeRangeCursorContains,nativeRangeHatchMask
 } from '../../src/native/functions/battlefieldRange';
@@ -73,6 +74,21 @@ describe('native battlefield range cursor',()=>{
       0x28,0,0x28,0,
       0,0x28,0,0x28
     ]);
+  });
+
+  it('preserves every 0x452744 marker resource branch',()=>{
+    expect(nativeBattleMarkerResourceOffset(0,0)).toBe(0x8bc0);
+    expect(nativeBattleMarkerResourceOffset(0,3)).toBe(0xa6c0);
+    expect(nativeBattleMarkerResourceOffset(0,4)).toBe(0x8bc0);
+    expect(nativeBattleMarkerResourceOffset(1,0)).toBe(0xafc0);
+    expect(nativeBattleMarkerResourceOffset(1,1)).toBe(0xb8c0);
+    expect(nativeBattleMarkerResourceOffset(1,2)).toBe(0xafc0);
+    expect(nativeBattleMarkerResourceOffset(2,0)).toBe(0x1b5e0);
+    expect(nativeBattleMarkerResourceOffset(2,1)).toBe(0x1bee0);
+    expect(nativeBattleMarkerResourceOffset(3,0)).toBe(0x1ec0);
+    expect(nativeBattleMarkerResourceOffset(3,255)).toBe(0x1ec0);
+    expect(nativeBattleMarkerResourceOffset(4,0)).toBeUndefined();
+    expect(nativeBattleMarkerResourceOffset(255,3)).toBeUndefined();
   });
 
   it('preserves 0x45218F range layer selection and draw order',()=>{
