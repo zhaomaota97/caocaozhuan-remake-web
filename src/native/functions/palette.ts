@@ -1,4 +1,10 @@
 import {defineNativeFunction} from '../registry';
+import defaultDisplayPalette from '../../../data/mappings/native-default-display-palette.json';
+
+const nativeDefaultDisplayPalette=Uint8Array.from(
+  defaultDisplayPalette.entriesHex.match(/../g)
+    ?.map(value=>Number.parseInt(value,16))??[]
+);
 
 /**
  * Original 0x47CD4F fallback palette construction before 0x47F445 merges the
@@ -10,45 +16,7 @@ export const nativeBuildDefaultPalette=defineNativeFunction(
     address:'0x0047CD4F',name:'FUN_0047cd4f',status:'partial',
     evidence:'docs/native-main/pseudocode/0047cd4f.c'
   },
-  ():Uint8Array=>{
-    const entries=new Uint8Array(0x100*4);
-    const set=(index:number,red:number,green:number,blue:number)=>{
-      const offset=index*4;
-      entries[offset]=red;
-      entries[offset+1]=green;
-      entries[offset+2]=blue;
-    };
-    for(let block=0;block<0x20;block++){
-      const base=block*8;
-      const value=block*8;
-      const bright=value+7;
-      set(base,value,value,value);
-      set(base+1,bright,0,0);
-      set(base+2,0,0,bright);
-      set(base+3,bright,0,0);
-      set(base+4,0,bright,0);
-      set(base+5,bright,0,0);
-      set(base+6,0,0,bright);
-      set(base+7,0,bright,0);
-    }
-    set(16,0x00,0x00,0x00);
-    set(17,0xa0,0x00,0x00);
-    set(18,0x00,0x00,0xa0);
-    set(19,0xa0,0x00,0x00);
-    set(20,0x00,0x00,0xa0);
-    set(21,0xa0,0x00,0x00);
-    set(22,0x00,0x00,0xa0);
-    set(23,0xa0,0x00,0xa0);
-    set(24,0x80,0x80,0x80);
-    set(25,0xff,0x00,0x00);
-    set(26,0x00,0xff,0x00);
-    set(27,0xff,0xff,0x00);
-    set(28,0x00,0x00,0xff);
-    set(29,0xff,0x00,0xff);
-    set(30,0x00,0xff,0xff);
-    set(31,0xff,0xff,0xff);
-    return entries;
-  }
+  ():Uint8Array=>nativeDefaultDisplayPalette.slice()
 );
 
 export const nativePaletteColorIndex=defineNativeFunction(

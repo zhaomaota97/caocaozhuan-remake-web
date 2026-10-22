@@ -22,15 +22,9 @@ describe('native palette transforms',()=>{
     expect([...entries.slice(0,8)]).toEqual([
       0,0,0,0,7,0,0,0
     ]);
-    expect([...entries.slice(16*4,32*4)]).toEqual([
-      0,0,0,0, 0xa0,0,0,0, 0,0,0xa0,0, 0xa0,0,0,0,
-      0,0,0xa0,0, 0xa0,0,0,0, 0,0,0xa0,0, 0xa0,0,0xa0,0,
-      0x80,0x80,0x80,0, 0xff,0,0,0, 0,0xff,0,0, 0xff,0xff,0,0,
-      0,0,0xff,0, 0xff,0,0xff,0, 0,0xff,0xff,0, 0xff,0xff,0xff,0
-    ]);
     expect([...entries.slice(0x3a*4,0x40*4)]).toEqual([
-      0,0,63,0, 63,0,0,0, 0,63,0,0,
-      63,0,0,0, 0,0,63,0, 0,63,0,0
+      0,0,63,0, 63,0,63,0, 0,63,0,0,
+      63,63,0,0, 0,63,63,0, 63,63,63,0
     ]);
   });
 

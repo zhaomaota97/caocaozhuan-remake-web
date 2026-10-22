@@ -1,10 +1,10 @@
 # Native fallback palette construction
 
 `0x47CD4F` initializes the 256-entry fallback `PALETTEENTRY` table at
-`0x4B9548` before `0x47F445` merges the Windows-reserved palette entries.
+`0x4B9548`, then `0x47F445` merges the current Windows system palette.
 
-The port preserves the native 32-block layout. Each block advances the base
-channel by eight and writes:
+The source routine's static block layout advances the base channel by eight and
+writes:
 
 - one gray entry `(value, value, value)`;
 - alternating primary red, blue and green entries using `value + 7`;
@@ -12,13 +12,20 @@ channel by eight and writes:
   leaves them.
 
 Entries `16..31` are then overwritten with the explicit black, dark
-red/blue/magenta, gray, and full primary/secondary color table from the native
-routine. The resulting array is 1024 bytes (`256 × RGBA`).
+red/blue/magenta, gray, and full primary/secondary color table. `0x47F445`
+subsequently preserves Windows-reserved entries and remaps the live palette.
+Because that remap depends on `GetSystemPaletteEntries`, inspecting only the
+static writes produces incorrect indices after merge.
 
-`nativeBuildDefaultPalette` is marked partial because the subsequent
-`0x47F445` operation depends on the live Windows system palette returned by
-`GetSystemPaletteEntries`; that GDI-owned portion is not replaced by guessed
-colors. The browser's active scene palette remains a separate resolver.
+The port therefore uses a direct hidden-process capture of the final
+`0x4B9548` array from `0x47CD4F -> 0x47F445`. It is stored in
+`data/mappings/native-default-display-palette.json` with a SHA-256 checksum and
+the explicit `systemDependent: true` marker. Regenerate it with
+`tools/probe-native-default-palette.py`.
+
+The browser's active scene palette remains a separate resolver; this fixture
+represents the original Windows-owned fallback/display context, not a claim
+that every battlefield keeps the same palette.
 
 Evidence: `docs/native-main/pseudocode/0047cd4f.c` and
 `docs/native-main/pseudocode/0047f445.c`.
