@@ -1,6 +1,7 @@
 import {expect,it} from 'vitest';
 import {
   nativeDispatchMenuObjectMessage,nativeMenuDialogWindowProc,
+  nativeOpenDialog145,nativeOpenDialog147,nativeOpenDialog148,nativeOpenDialog149,
   nativeOpenItemMenuDialog,nativeOpenMenuDialog,
   nativeOpenSaveLoadDialog,nativeOpenStrategyMenuDialog,
   nativePositionMenuPopup,
@@ -20,6 +21,37 @@ import {
   type NativeMenuController,
   type NativeMenuObjectHost
 } from '../../src/native/functions/menuDialog';
+
+it('opens 0x145/147/148/149 modal resources with native callbacks',()=>{
+  const calls:string[]=[];
+  const cases=[
+    [nativeOpenDialog145,0x54,0x145,0x0046d00b],
+    [nativeOpenDialog147,0x04,0x147,0x0046ce1c],
+    [nativeOpenDialog148,0x04,0x148,0x0046cf36],
+    [nativeOpenDialog149,0x04,0x149,0x0046cea9]
+  ] as const;
+  for(const [open,offset,resource,procedure] of cases){
+    const controller:NativeMenuController={bytes:new Uint8Array(0x60)};
+    expect(open(controller,'instance',0x1234,{
+      dialogBox:(instance,actualResource,parent,actualProcedure,parameter)=>{
+        const value=new DataView(controller.bytes.buffer)
+          .getUint32(offset,true);
+        calls.push(
+          `${String(instance)}:${actualResource.toString(16)}:`
+          +`${String(parent)}:${actualProcedure.toString(16)}:`
+          +`${value}:${parameter===controller}`
+        );
+        return actualResource;
+      }
+    })).toBe(resource);
+  }
+  expect(calls).toEqual([
+    'instance:145:4660:46d00b:4660:true',
+    'instance:147:4660:46ce1c:4660:true',
+    'instance:148:4660:46cf36:4660:true',
+    'instance:149:4660:46cea9:4660:true'
+  ]);
+});
 
 it('preserves native menu flash dialog lifecycle calls',()=>{
   const controller:NativeMenuController={bytes:new Uint8Array(0x30)};

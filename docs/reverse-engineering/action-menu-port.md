@@ -36,6 +36,19 @@ rectangles only.
 configuration byte `+0x04`. The browser remains event-driven, so the Win32
 modal `DialogBoxParamA` call itself remains a host adapter boundary.
 
+Four additional modal entries retain their exact parent fields, resources and
+native dialog procedures:
+
+| Address | Parent field | Resource | Procedure |
+| --- | ---: | ---: | ---: |
+| `0x4680B2` | `+0x54` | `0x145` | `0x46D00B` |
+| `0x46A9CD` | `+0x04` | `0x147` | `0x46CE1C` |
+| `0x46B799` | `+0x04` | `0x149` | `0x46CEA9` |
+| `0x46C030` | `+0x04` | `0x148` | `0x46CF36` |
+
+Each wrapper writes the parent dword before invoking `DialogBoxParamA` with
+the controller itself as `lParam`.
+
 The Web action-menu refresh now invokes `0x45B930` and `0x45B9BB` directly.
 The previous `+8/-24` positioning estimate has been removed. The hidden
 DPI-unaware resource measurement gives `83x116` client and `89x122` window

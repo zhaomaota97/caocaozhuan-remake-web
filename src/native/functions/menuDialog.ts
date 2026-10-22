@@ -951,6 +951,80 @@ export const nativeOpenMenuDialog=defineNativeFunction(
     host.dialogBox(resource&0xffff,parent)
 );
 
+export interface NativeDialogBoxParameterHost {
+  dialogBox(
+    instance:unknown,resource:number,parent:unknown,
+    procedure:number,parameter:NativeMenuController
+  ):number;
+}
+
+function openNativeDialogResource(
+  controller:NativeMenuController,parentOffset:number,
+  instance:unknown,parent:unknown,resource:number,procedure:number,
+  host:NativeDialogBoxParameterHost
+):number{
+  writeU32(controller,parentOffset,Number(parent)>>>0);
+  return host.dialogBox(
+    instance,resource,parent,procedure,controller
+  );
+}
+
+/** Original 0x4680B2 resource-0x145 modal entry. */
+export const nativeOpenDialog145=defineNativeFunction(
+  {
+    address:'0x004680B2',name:'FUN_004680b2',
+    evidence:'docs/native-main/pseudocode/004680b2.c'
+  },
+  (
+    controller:NativeMenuController,instance:unknown,parent:unknown,
+    host:NativeDialogBoxParameterHost
+  ):number=>openNativeDialogResource(
+    controller,0x54,instance,parent,0x145,0x0046d00b,host
+  )
+);
+
+/** Original 0x46A9CD resource-0x147 modal entry. */
+export const nativeOpenDialog147=defineNativeFunction(
+  {
+    address:'0x0046A9CD',name:'FUN_0046a9cd',
+    evidence:'docs/native-main/pseudocode/0046a9cd.c'
+  },
+  (
+    controller:NativeMenuController,instance:unknown,parent:unknown,
+    host:NativeDialogBoxParameterHost
+  ):number=>openNativeDialogResource(
+    controller,0x04,instance,parent,0x147,0x0046ce1c,host
+  )
+);
+
+/** Original 0x46B799 resource-0x149 modal entry. */
+export const nativeOpenDialog149=defineNativeFunction(
+  {
+    address:'0x0046B799',name:'FUN_0046b799',
+    evidence:'docs/native-main/pseudocode/0046b799.c'
+  },
+  (
+    controller:NativeMenuController,instance:unknown,parent:unknown,
+    host:NativeDialogBoxParameterHost
+  ):number=>openNativeDialogResource(
+    controller,0x04,instance,parent,0x149,0x0046cea9,host
+  )
+);
+
+/** Original 0x46C030 resource-0x148 modal entry. */
+export const nativeOpenDialog148=defineNativeFunction(
+  {
+    address:'0x0046C030',name:'FUN_0046c030',
+    evidence:'docs/native-main/pseudocode/0046c030.c'
+  },
+  (
+    controller:NativeMenuController,instance:unknown,parent:unknown,
+    host:NativeDialogBoxParameterHost
+  ):number=>openNativeDialogResource(
+    controller,0x04,instance,parent,0x148,0x0046cf36,host
+  )
+);
+
 /** Original 0x46EAFC strategy-list dialog opener. */
 export const nativeOpenStrategyMenuDialog=defineNativeFunction(
   {
