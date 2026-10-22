@@ -1,6 +1,7 @@
 import {expect,it} from 'vitest';
 import {
-  nativeHitTestUnitInfoEquipment,nativeRedrawUnitInfoValues,
+  nativeBeginUnitInfoEquipmentCapture,nativeHitTestUnitInfoEquipment,
+  nativeRedrawUnitInfoValues,nativeUpdateUnitInfoEquipmentHover,
   nativeSetUnitInfoScrollRange
 } from '../../src/native/functions/unitInfoInteraction';
 
@@ -65,4 +66,49 @@ it('joins 0x47733C effect/footer rectangles and returns 0xFF on miss',()=>{
   ]);
   host.cursorPosition=()=>({x:100,y:100});
   expect(nativeHitTestUnitInfoEquipment('dialog',host)).toBe(0xff);
+});
+
+it('captures 0x477442 only for a valid equipment hit',()=>{
+  const calls:string[]=[];
+  const host={
+    cursorPosition:()=>({x:1,y:1}),windowFromPoint:()=> 'dialog',
+    parentWindow:()=>0,dialogItem:(_dialog:unknown,id:number)=>id,
+    windowRect:()=>({left:0,top:0,right:2,bottom:2}),
+    pointInRect:()=>true,
+    setCapture:(window:unknown)=>calls.push(`capture:${String(window)}`)
+  };
+  expect(nativeBeginUnitInfoEquipmentCapture('dialog',0,host)).toBe(1);
+  expect(nativeBeginUnitInfoEquipmentCapture('dialog',0xffff,host)).toBe(0);
+  expect(calls).toEqual(['capture:dialog']);
+});
+
+it('redraws old and new 0x47748B hover slots in native order',()=>{
+  const calls:string[]=[];
+  const slot={value:0};
+  const host={
+    cursorPosition:()=>({x:25,y:25}),
+    windowFromPoint:()=> 'dialog',parentWindow:()=>0,
+    dialogItem:(_dialog:unknown,id:number)=>{
+      calls.push(`item:${id}`);return id;
+    },
+    windowRect:(window:number)=>({
+      left:window===0x572?20:0,top:window===0x572?20:0,
+      right:window===0x578?30:10,bottom:window===0x578?30:10
+    }),
+    pointInRect:(
+      rect:{left:number;top:number;right:number;bottom:number},
+      point:{x:number;y:number}
+    )=>point.x>=rect.left&&point.x<rect.right
+      &&point.y>=rect.top&&point.y<rect.bottom,
+    redrawWindow:(window:unknown,flags:number)=>
+      calls.push(`redraw:${String(window)}:${flags}`),
+    captureWindow:()=> 'dialog',
+    releaseCapture:()=>calls.push('release')
+  };
+  nativeUpdateUnitInfoEquipmentHover('dialog',slot,host);
+  expect(slot.value).toBe(1);
+  expect(calls).toEqual([
+    'item:1391','item:1401','item:1394','item:1400',
+    'item:1391','redraw:1391:5','item:1394','redraw:1394:5'
+  ]);
 });

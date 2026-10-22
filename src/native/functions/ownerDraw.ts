@@ -10,6 +10,11 @@ import {
   type NativePaletteRecord
 } from './wrapperFunctions';
 import {
+  nativeInitializeControlLifecycle,
+  type NativeControlLifecycleGlobal,
+  type NativeControlLifecycleState
+} from './toolbarControl';
+import {
   nativeActorByte2c
 } from './recordFields';
 import {nativeUnitByte2b} from './accessors';
@@ -310,5 +315,49 @@ export const nativeDrawEquipmentListItem=defineNativeFunction(
       host.deleteObject(region);
     }
     return 0;
+  }
+);
+
+export interface NativeTileControlConstructorState
+  extends NativeControlLifecycleState {
+  tile:NativeTileObject;
+  field0c:unknown;
+  field14?:unknown;
+}
+
+/** Original 0x47B2D0 six-dword tile-control constructor. */
+export const nativeInitializeTileControl47b2d0=defineNativeFunction(
+  {
+    address:'0x0047B2D0',name:'FUN_0047b2d0',
+    evidence:'docs/native-main/pseudocode/0047b2d0.c'
+  },
+  (
+    state:NativeTileControlConstructorState,
+    global:NativeControlLifecycleGlobal
+  ):NativeTileControlConstructorState=>{
+    nativeInitializeControlLifecycle(state,global);
+    nativeResetTileObject40b830(state.tile);
+    state.currentVtable=0x004876d0;
+    state.field0c=0;
+    state.field14=0;
+    return state;
+  }
+);
+
+/** Original 0x47B350 four-dword tile-control constructor. */
+export const nativeInitializeTileControl47b350=defineNativeFunction(
+  {
+    address:'0x0047B350',name:'FUN_0047b350',
+    evidence:'docs/native-main/pseudocode/0047b350.c'
+  },
+  (
+    state:NativeTileControlConstructorState,
+    global:NativeControlLifecycleGlobal
+  ):NativeTileControlConstructorState=>{
+    nativeInitializeControlLifecycle(state,global);
+    nativeResetTileObject40b830(state.tile);
+    state.currentVtable=0x004876e0;
+    state.field0c=0;
+    return state;
   }
 );

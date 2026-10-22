@@ -87,3 +87,60 @@ export const nativeHitTestUnitInfoEquipment=defineNativeFunction(
     return 0xff;
   }
 );
+
+export interface NativeUnitInfoHoverCaptureHost
+  extends NativeUnitInfoHoverHost {
+  setCapture(window:unknown):void;
+}
+
+/** Original 0x477442 equipment hover capture start. */
+export const nativeBeginUnitInfoEquipmentCapture=defineNativeFunction(
+  {
+    address:'0x00477442',name:'FUN_00477442',
+    evidence:'docs/native-main/pseudocode/00477442.c'
+  },
+  (
+    dialog:unknown,lowWord:number,host:NativeUnitInfoHoverCaptureHost
+  ):0|1=>{
+    if((lowWord&0xffff)===0xffff)return 0;
+    if(nativeHitTestUnitInfoEquipment(dialog,host)<3){
+      host.setCapture(dialog);
+      return 1;
+    }
+    return 0;
+  }
+);
+
+export interface NativeUnitInfoHoverUpdateHost
+  extends NativeUnitInfoHoverHost {
+  redrawWindow(window:unknown,flags:number):void;
+  captureWindow():unknown;
+  releaseCapture():void;
+}
+
+/** Original 0x47748B previous/current equipment hover redraw. */
+export const nativeUpdateUnitInfoEquipmentHover=defineNativeFunction(
+  {
+    address:'0x0047748B',name:'FUN_0047748b',
+    evidence:'docs/native-main/pseudocode/0047748b.c'
+  },
+  (
+    dialog:unknown,slot:{value:number},host:NativeUnitInfoHoverUpdateHost
+  ):void=>{
+    const current=nativeHitTestUnitInfoEquipment(dialog,host);
+    if(current===slot.value)return;
+    if(slot.value<3){
+      host.redrawWindow(
+        host.dialogItem(dialog,unitInfoEffectControls[slot.value]!),5
+      );
+    }
+    if(current<3){
+      host.redrawWindow(
+        host.dialogItem(dialog,unitInfoEffectControls[current]!),5
+      );
+    }else if(host.captureWindow()===dialog){
+      host.releaseCapture();
+    }
+    slot.value=current;
+  }
+);
