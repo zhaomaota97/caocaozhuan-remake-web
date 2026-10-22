@@ -506,3 +506,143 @@ export const nativeFillSurfaceRectangle=defineNativeFunction(
     );
   }
 );
+
+export interface NativeDitherDrawState {
+  currentSurface:number;
+  strides:number[];
+  drawModes:number[];
+  drawValues:number[];
+  dither:Uint8Array;
+}
+
+export interface NativeDitherLineHost {
+  surfaceBytes(index:number):Uint8Array;
+  surfaceOffset(index:number,x:number,y:number):number;
+}
+
+function drawDitherLine(
+  state:NativeDitherDrawState,rect:NativeRect,horizontal:boolean,
+  host:NativeDitherLineHost
+):void{
+  const index=state.currentSurface;
+  const destination=host.surfaceBytes(index);
+  let offset=host.surfaceOffset(index,rect.x,rect.y);
+  const operation=state.drawValues[index]??0;
+  const mode=state.drawModes[index]??0;
+  const count=horizontal?rect.right-rect.x:rect.bottom-rect.y;
+  if(count<0)return;
+  for(let step=0;step<=count;step++){
+    const ink=state.dither[step&0x0f]??0;
+    if(operation===1){
+      let value=(destination[offset]??0)^ink;
+      if(mode!==7)value=(value&0x0f)|0x10;
+      destination[offset]=value;
+    }else if(operation===2){
+      destination[offset]=(destination[offset]??0)&ink;
+    }else if(operation===3){
+      destination[offset]=(destination[offset]??0)|ink;
+    }else if(operation===4){
+      if(ink!==0)destination[offset]=ink;
+    }else if(operation===0||operation===5){
+      destination[offset]=ink;
+    }
+    offset+=horizontal?1:state.strides[index]!;
+  }
+}
+
+/** Original 0x47D77B horizontal dither line. */
+export const nativeDrawDitherLine=defineNativeFunction(
+  {
+    address:'0x0047D77B',name:'FUN_0047d77b',
+    evidence:'docs/native-main/pseudocode/0047d77b.c'
+  },
+  (
+    state:NativeDitherDrawState,rect:NativeRect,host:NativeDitherLineHost
+  ):void=>drawDitherLine(state,rect,true,host)
+);
+
+/** Original 0x47D89B vertical dither line. */
+export const nativeDrawVerticalDitherLine=defineNativeFunction(
+  {
+    address:'0x0047D89B',name:'FUN_0047d89b',
+    evidence:'docs/native-main/pseudocode/0047d89b.c'
+  },
+  (
+    state:NativeDitherDrawState,rect:NativeRect,host:NativeDitherLineHost
+  ):void=>drawDitherLine(state,rect,false,host)
+);
+
+export interface NativeDitherBorderState extends NativeDitherDrawState {
+  clipRects:NativeRect[];
+}
+
+export interface NativeDitherBorderHost extends NativeDitherLineHost {
+  flush(
+    surface:number,x:number,y:number,width:number,height:number
+  ):void;
+}
+
+/**
+ * Original 0x47DF7B clipped border dispatcher. Edge tests use the original
+ * rectangle while pixel writes use the clipped rectangle.
+ */
+export const nativeDrawDitherBorder=defineNativeFunction(
+  {
+    address:'0x0047DF7B',name:'FUN_0047df7b',
+    evidence:'docs/native-main/pseudocode/0047df7b.c'
+  },
+  (
+    state:NativeDitherBorderState,rect:NativeRect,
+    host:NativeDitherBorderHost
+  ):void=>{
+    const index=state.currentSurface;
+    const clip=state.clipRects[index];
+    if(!clip)throw new RangeError(`Native surface ${index} clip is missing`);
+    const target=nativeIntersectWindowRectangle(rect,clip);
+    if(!target)return;
+    const width=target.right-target.x+1;
+    const height=target.bottom-target.y+1;
+    if(
+      rect.y===target.y&&rect.x<=target.x&&target.right<=rect.right
+    ){
+      nativeDrawDitherLine(
+        state,{x:target.x,y:target.y,right:target.right,bottom:target.y},
+        host
+      );
+      host.flush(index,target.x,target.y,width,1);
+    }
+    if(
+      rect.x===target.x&&rect.y<=target.y&&(
+        rect.bottom<target.bottom
+        ||target.bottom<=rect.bottom
+      )
+    ){
+      nativeDrawVerticalDitherLine(
+        state,{x:target.x,y:target.y,right:target.x,bottom:target.bottom},
+        host
+      );
+      host.flush(index,target.x,target.y,1,height);
+    }
+    if(
+      rect.bottom===target.bottom&&rect.x<=target.x
+      &&target.right<=rect.right
+    ){
+      if(rect.right<target.right)return;
+      nativeDrawDitherLine(
+        state,{x:target.x,y:target.bottom,right:target.right,bottom:target.bottom},
+        host
+      );
+      host.flush(index,target.x,target.bottom,width,1);
+    }
+    if(
+      rect.right===target.right&&rect.y<=target.y
+      &&target.bottom<=rect.bottom
+    ){
+      nativeDrawVerticalDitherLine(
+        state,{x:target.right,y:target.y,right:target.right,bottom:target.bottom},
+        host
+      );
+      host.flush(index,target.right,target.y,1,height);
+    }
+  }
+);

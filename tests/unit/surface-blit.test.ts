@@ -5,6 +5,7 @@ import {
   nativeExpandPackedSurface,nativeFillColorRows,nativeFillSurfacePattern,
   nativeFillSurfaceRectangle,nativeOrBlitRows,
   nativePackSurface,nativeReadSurface,
+  nativeDrawDitherBorder,nativeDrawDitherLine,nativeDrawVerticalDitherLine,
   nativeSelectDitherMask,
   nativeTransparentBlitRows,nativeXorBlitRows,
   type NativeSurfaceBlitState
@@ -190,5 +191,45 @@ describe('native indexed surface blit',()=>{
     expect(fill(3)).toEqual([0x29,0x29,0x29,0x29]);
     expect(fill(4)).toEqual([0x21,0x21,0x21,0x21]);
     expect(fill(5)).toEqual([0x42,0x42,0x42,0x42]);
+  });
+
+  it('draws 0x47D77B/47D89B/47DF7B dither borders',()=>{
+    const surface=new Uint8Array(25);
+    const state={
+      currentSurface:0,
+      clipRects:[{x:0,y:0,right:4,bottom:4}],
+      strides:[5],drawModes:[7],drawValues:[0],
+      dither:Uint8Array.from({length:16},(_,index)=>index+1)
+    };
+    const host={
+      surfaceBytes:()=>surface,
+      surfaceOffset:(_index:number,x:number,y:number)=>x+y*5
+    };
+    nativeDrawDitherLine(
+      state,{x:0,y:1,right:2,bottom:1},host
+    );
+    expect([...surface.slice(5,8)]).toEqual([1,2,3]);
+    nativeDrawVerticalDitherLine(
+      state,{x:3,y:1,right:3,bottom:2},host
+    );
+    expect([surface[8],surface[13]]).toEqual([1,2]);
+    surface.fill(0);
+    const flushes:string[]=[];
+    nativeDrawDitherBorder(state,{x:0,y:0,right:4,bottom:4},{
+      ...host,
+      flush:(index,x,y,width,height)=>
+        flushes.push(`${index}:${x}:${y}:${width}:${height}`)
+    });
+    expect([...surface]).toEqual([
+      1,2,3,4,1,
+      2,0,0,0,2,
+      3,0,0,0,3,
+      4,0,0,0,4,
+      1,2,3,4,5
+    ]);
+    expect(flushes).toEqual([
+      '0:0:0:5:1','0:0:0:1:5',
+      '0:0:4:5:1','0:4:0:1:5'
+    ]);
   });
 });

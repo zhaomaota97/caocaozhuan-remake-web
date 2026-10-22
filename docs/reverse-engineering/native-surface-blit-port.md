@@ -17,6 +17,9 @@ operations:
 | `0x47DC50` | direct primary/secondary rectangle fill |
 | `0x47D723` | 16-bit primary/secondary dither selection |
 | `0x47F61D` | repeated color-bar fill |
+| `0x47D77B` | horizontal dithered line |
+| `0x47D89B` | vertical dithered line |
+| `0x47DF7B` | clipped four-edge dithered border |
 
 `0x47E09B` applies the current surface origin, intersects the requested
 rectangle with the native clip rectangle, expands packed pixels only when the
@@ -53,3 +56,9 @@ and operations `1/2/3` as XOR/AND/OR. Outside mode `7`, XOR results are
 normalized to `(value & 0x0f) | 0x10`. `0x47D723` builds the native sixteen-bit
 dither bar used by the border branch, and `0x47F61D` performs the corresponding
 strided color fill.
+
+Operation `1` of `0x47DBC3` now dispatches through `0x47D723` and
+`0x47DF7B`. The border function intersects the original rectangle with the
+native clip region, draws top, left, bottom and right edges in that order, and
+flushes each surviving edge separately. Dither indices restart at zero for each
+line, matching the shared `0x47D77B/47D89B` loops.
