@@ -1,6 +1,8 @@
 import {describe,expect,it} from 'vitest';
 import {
   nativeBitBlt,nativeCreateCompatibleDrawingContext,nativeCreateDibSection,
+  nativeAllocateDibStorage,nativeNormalizeDibAllocationSize,
+  nativeRequestProcessExit,
   nativeGetBitmapObjectDword,nativeReleaseBitmapStorage,
   nativeInitializeDibFormat,nativeInstallBlackPalette,
   nativeRepeatCallback,nativeResetGdiState,nativeSetDibColorTable,
@@ -134,5 +136,43 @@ describe('native GDI and DIB wrappers',()=>{
       new Array(0x19).fill(0)
     );
     expect([...record.bytes.slice(0x29,0x2c)]).toEqual([0,0,0]);
+  });
+
+  it('allocates 0x47F975 DIB storage only once',()=>{
+    const state={size:0,handle:undefined as unknown,pointer:undefined as unknown,kind:0};
+    expect(nativeAllocateDibStorage(state,0x1200,0,{
+      allocateAndLock:()=>{throw new Error('flags zero must not allocate');}
+    })).toBe(false);
+    expect(nativeAllocateDibStorage(state,0x1200,7,{
+      allocateAndLock:size=>({
+        handle:`global:${size}`,pointer:`pointer:${size}`
+      })
+    })).toBe(true);
+    expect(state).toEqual({
+      size:0x1200,handle:'global:4608',pointer:'pointer:4608',kind:1
+    });
+    expect(nativeAllocateDibStorage(state,2,7,{
+      allocateAndLock:()=>{throw new Error('existing storage must stay');}
+    })).toBe(false);
+  });
+
+  it('normalizes 0x47F9E2 allocation blocks',()=>{
+    expect(nativeNormalizeDibAllocationSize(0x8123,2,3)).toBe(0x123);
+    expect(nativeNormalizeDibAllocationSize(0x4000,4,9)).toBe(0);
+  });
+
+  it('runs 0x47F304 process exit only once',()=>{
+    const state={shutdownFlag:1,exiting:0,exitCode:0,mainWindow:'main'};
+    const calls:unknown[][]=[];
+    const host={
+      destroyWindow:(window:unknown)=>calls.push(['destroy',window]),
+      exitProcess:(code:number)=>calls.push(['exit',code])
+    };
+    nativeRequestProcessExit(state,7,host);
+    nativeRequestProcessExit(state,9,host);
+    expect(state).toEqual({
+      shutdownFlag:0,exiting:1,exitCode:7,mainWindow:'main'
+    });
+    expect(calls).toEqual([['destroy','main'],['exit',7]]);
   });
 });

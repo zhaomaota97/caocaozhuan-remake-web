@@ -327,3 +327,51 @@ export const nativeRootWindowProc=defineNativeFunction(
     return 0;
   }
 );
+
+export interface NativeMessagePumpMode2Host extends NativeMessagePumpHost {
+  peekMessage():
+    |{message:number;wParam:unknown;lParam:number}
+    |undefined;
+  translateMessage(message:{message:number;wParam:unknown;lParam:number}):void;
+  dispatchMessage(message:{message:number;wParam:unknown;lParam:number}):void;
+}
+
+/**
+ * Original 0x47EAF5 message-pump mode dispatcher. Mode one drains the native
+ * key queue; mode two peeks/translates/dispatches until empty while folding
+ * mouse press/release messages into the persistent mouse flag dword.
+ */
+export const nativeDrainWindowMessages=defineNativeFunction(
+  {
+    address:'0x0047EAF5',name:'FUN_0047eaf5',
+    evidence:'docs/native-main/pseudocode/0047eaf5.c'
+  },
+  (
+    mode:number,queue:NativeKeyQueue,mouse:{flags:number},
+    host:NativeMessagePumpMode2Host
+  ):void=>{
+    if(mode===1){
+      while(nativeWindowInputPending(queue,host)){
+        const readIndex=(queue.writeIndex-queue.count)&0x0f;
+        nativeReadWindowInput(queue,readIndex,host);
+      }
+      return;
+    }
+    if(mode!==2)return;
+    while(true){
+      const message=host.peekMessage();
+      if(!message)break;
+      const forwarded={...message};
+      if(message.message===0x201)mouse.flags|=1;
+      else if(message.message===0x202)mouse.flags&=~1;
+      else if(message.message===0x204)mouse.flags|=2;
+      else if(message.message===0x205)mouse.flags&=~2;
+      if(
+        message.message===0x201||message.message===0x202
+        ||message.message===0x204||message.message===0x205
+      )forwarded.message=0;
+      host.translateMessage(forwarded);
+      host.dispatchMessage(forwarded);
+    }
+  }
+);

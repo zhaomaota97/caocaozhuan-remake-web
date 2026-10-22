@@ -139,3 +139,7 @@ values retain these writes:
 Unit and browser tests cover command routing, the version dialog, the main
 message branch order and pointer state writeback. Win32 tooltip window
 creation and control-specific hit testing remain explicit host boundaries.
+`0x47EAF5` now preserves both message-drain modes. Mode one repeatedly checks
+and consumes the native keyboard FIFO. Mode two peeks, folds mouse
+press/release messages into bits `1/2`, forwards those messages with their
+message id cleared to `0`, and translates/dispatches every queued message.

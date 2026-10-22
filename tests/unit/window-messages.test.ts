@@ -1,7 +1,8 @@
 import {describe,expect,it} from 'vitest';
 import {
   nativeCleanupWindowGraphics,nativeEnqueueWindowCommand,
-  nativeEnqueueWindowKey,nativePumpWindowMessages,nativeReadWindowInput,
+  nativeDrainWindowMessages,nativeEnqueueWindowKey,
+  nativePumpWindowMessages,nativeReadWindowInput,
   nativeRefreshChildList,nativeRootWindowProc,nativeSetWindowPaintHook,
   nativeTranslateWindowKey,
   nativeWindowInputPending,
@@ -49,6 +50,41 @@ describe('native root window messages',()=>{
       }
     });
     expect(calls).toEqual([['list',0x102a,0,0]]);
+  });
+
+  it('drains both 0x47EAF5 message-pump modes',()=>{
+    const keys=queue();
+    let pumped=0;
+    nativeDrainWindowMessages(1,keys,{flags:0},{
+      pumpOne:()=>{
+        pumped++;
+        if(pumped<=2)nativeEnqueueWindowKey(keys,0x4c00+pumped);
+      },
+      peekMessage:()=>undefined,
+      translateMessage:()=>{},
+      dispatchMessage:()=>{}
+    });
+    expect(pumped).toBe(3);
+    expect(keys.count).toBe(0);
+
+    const messages=[
+      {message:0x201,wParam:1,lParam:2},
+      {message:0x100,wParam:65,lParam:3},
+      {message:0x204,wParam:2,lParam:4}
+    ];
+    const calls:string[]=[];
+    const mouse={flags:0};
+    nativeDrainWindowMessages(2,keys,mouse,{
+      pumpOne:()=>{},
+      peekMessage:()=>messages.shift(),
+      translateMessage:message=>calls.push(`translate:${message.message}`),
+      dispatchMessage:message=>calls.push(`dispatch:${message.message}`)
+    });
+    expect(mouse.flags).toBe(3);
+    expect(calls).toEqual([
+      'translate:0','dispatch:0','translate:256','dispatch:256',
+      'translate:0','dispatch:0'
+    ]);
   });
 
   it('preserves the 0x47F220 bounded queue and wrapping',()=>{

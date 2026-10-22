@@ -1,4 +1,7 @@
 import {defineNativeFunction} from '../registry';
+import {
+  nativeConstantZero480612,nativeConstantZero47f96c
+} from './miscNativeFunctions';
 
 /** Original 0x47F961 global GDI-state clear. */
 export const nativeResetGdiState=defineNativeFunction(
@@ -216,5 +219,94 @@ export const nativeInitializeDibFormat=defineNativeFunction(
     data.setUint32(8,1,true);
     data.setUint16(0x0c,1,true);
     data.setUint16(0x0e,8,true);
+  }
+);
+
+export interface NativeDibStorageState {
+  size:number;
+  handle:unknown;
+  pointer:unknown;
+  kind:number;
+}
+
+export interface NativeDibAllocationHost {
+  allocateAndLock(size:number):{handle:unknown;pointer:unknown}|undefined;
+}
+
+/**
+ * Original 0x47F975 one-shot DIB backing allocation. The requested size is
+ * stored before allocation; kind becomes one only after GlobalAlloc and
+ * GlobalLock both succeed.
+ */
+export const nativeAllocateDibStorage=defineNativeFunction(
+  {
+    address:'0x0047F975',name:'FUN_0047f975',
+    evidence:'docs/native-main/pseudocode/0047f975.c'
+  },
+  (
+    state:NativeDibStorageState,size:number,flags:number,
+    host:NativeDibAllocationHost
+  ):boolean=>{
+    if(state.kind!==0)return false;
+    state.size=size>>>0;
+    if((flags&7)===0)return false;
+    const allocation=host.allocateAndLock(size>>>0);
+    if(!allocation)return false;
+    state.handle=allocation.handle;
+    state.pointer=allocation.pointer;
+    state.kind=1;
+    return true;
+  }
+);
+
+/**
+ * Original 0x47F9E2 0x4000-block size normalization and allocator warm-up.
+ * Both called helper entries are the verified constant-zero functions.
+ */
+export const nativeNormalizeDibAllocationSize=defineNativeFunction(
+  {
+    address:'0x0047F9E2',name:'FUN_0047f9e2',
+    evidence:'docs/native-main/pseudocode/0047f9e2.c'
+  },
+  (size:number,slot:number,count:number):number=>{
+    let normalized=size>>>0;
+    if(normalized>0x3fff)normalized%=0x4000;
+    let current=slot|0;
+    let remaining=count|0;
+    while(remaining!==0&&current<4){
+      nativeConstantZero47f96c();
+      remaining--;
+      current++;
+    }
+    return (nativeConstantZero480612()+normalized)|0;
+  }
+);
+
+export interface NativeProcessExitState {
+  shutdownFlag:number;
+  exiting:number;
+  exitCode:number;
+  mainWindow:unknown;
+}
+
+/**
+ * Original 0x47F304 first-exit gate. It clears state dword +0x14, marks the
+ * process exiting, stores the code, destroys the main window and exits.
+ */
+export const nativeRequestProcessExit=defineNativeFunction(
+  {
+    address:'0x0047F304',name:'FUN_0047f304',
+    evidence:'docs/native-main/pseudocode/0047f304.c'
+  },
+  (
+    state:NativeProcessExitState,code:number,
+    host:{destroyWindow(window:unknown):void;exitProcess(code:number):void}
+  ):void=>{
+    if(state.exiting!==0)return;
+    state.shutdownFlag=0;
+    state.exitCode=code>>>0;
+    state.exiting=1;
+    host.destroyWindow(state.mainWindow);
+    host.exitProcess(code>>>0);
   }
 );
