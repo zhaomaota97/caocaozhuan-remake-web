@@ -18,6 +18,10 @@ test('new native port loads S00 from addressable actor memory',async({page})=>{
 test('battle shell uses the native toolbar without debug chrome',async({page})=>{
   test.setTimeout(60_000);
   await page.goto('/?skipStory=1');
+  await expect(page).toHaveTitle('\u4e09\u56fd\u5fd7\u66f9\u64cd\u4f20');
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute(
+    'href','/assets/ui/native-confirm-137.png'
+  );
   await expect.poll(
     ()=>page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete)),
     {timeout:30_000}
