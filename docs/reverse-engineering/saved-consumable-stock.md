@@ -25,5 +25,7 @@ nonzero actual stock, and target previews reject unavailable stock. Browser
 coverage checks every menu ID and all 17 stored counts. Scene restart resets
 the fixture stock. Other scenarios no longer receive the full item catalog
 as invented available inventory; their campaign stock initialization is still
-missing. Actual item result/presentation and successful stock decrement are
-not yet connected to the live preview, so this is not complete item use.
+missing. Live item actions now execute the native category controllers and
+decrement the common-record stock only after presentation success. Item
+presentation remains a host callback boundary rather than a complete native
+renderer.

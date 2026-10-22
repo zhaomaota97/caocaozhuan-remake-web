@@ -57,6 +57,32 @@ export interface NativeActionMenuPaintDependencies {
 }
 
 /**
+ * Original 0x45BBA0 action-menu state reset. It clears all four availability
+ * flags, writes the null dialog handle and 0xFF result in the embedded
+ * 0x24-byte menu record, then applies the native cell position.
+ */
+export const nativeResetActionMenu=defineNativeFunction(
+  {
+    address:'0x0045BBA0',
+    name:'FUN_0045bba0',
+    evidence:'docs/native-main/pseudocode/0045bba0.c'
+  },
+  (
+    frame:NativeActionMenuFrame,x:number,y:number,
+    view:NativeActionMenuBytes
+  ):void=>{
+    if(frame.bytes.length<0x44)throw new RangeError('Native action-menu frame is truncated');
+    writeU32(frame,0x34,0);
+    writeU32(frame,0x38,0);
+    writeU32(frame,0x3c,0);
+    writeU32(frame,0x40,0);
+    writeU32(frame,0x24,0);
+    frame.bytes[0x28]=0xff;
+    nativeSetActionMenuCellPosition(menuRecord(frame),x,y,view);
+  }
+);
+
+/**
  * Original 0x45BD05 action-menu owner-draw dispatch. Known controls map in
  * native ID order; control 2 delegates directly to the common button painter.
  */

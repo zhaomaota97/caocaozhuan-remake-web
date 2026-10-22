@@ -44,6 +44,11 @@ uninitialized value. The canvas renderer loads dialog resource `279` and the
 four original `CmdIcon.dll` images, while the transparent HTML controls only
 provide pointer hit testing.
 
+`0x45BBA0` now performs the native action-menu reset before availability is
+computed. It clears all four flags, writes the null dialog handle and `0xFF`
+result into the embedded menu record, then calls the native cell-position
+function `0x45B930`. The browser no longer resets those fields piecemeal.
+
 ## Remaining boundaries
 
 - Strategy is enabled when the native class/level table yields a supported

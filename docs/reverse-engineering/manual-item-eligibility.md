@@ -13,8 +13,9 @@ and any status byte for category 69. Mode zero skips those tests. Category
 class modulo three zero or one. Other categories pass this leaf.
 
 This is one eligibility helper, not complete eligibility: target range,
-faction, life/type, inventory availability and effects are separate. It is
-not yet wired to the incomplete Web item preview as a complete controller.
+faction, life/type, inventory availability and effects are separate. The
+live item controller now calls it with the category, native target record and
+controller mode instead of returning an unconditional success value.
 Readable rule: `src/rules/manualItemEligibility.ts`. Raw native evidence:
 `native-manual-item-eligibility.json`. Reproduce in the reverse workspace:
 `python tools/verify_manual_item_eligibility.py`.

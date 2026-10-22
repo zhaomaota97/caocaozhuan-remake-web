@@ -17,10 +17,11 @@ The presentation callback sets success in the real code. If this probe
 suppresses that assignment but returns normally, restoration still runs,
 while stock and return-success remain unchanged. This artificial boundary
 does not prove actual UI animation cancellation/failure behaves that way.
-The Web helper preserves the measured ordering and is not yet called by
-the live item preview until inventory initialization and presentation flow
-are connected. MP category here deliberately uses controlled item 87 with
-a changed in-memory category; original files are never modified.
+The Web dispatcher preserves the measured ordering and is called by the live
+item action. The browser host supplies selection and a presentation-success
+boundary; inventory checks and the final stock decrement remain in the native
+dispatch path. MP category here deliberately uses controlled item 87 with a
+changed in-memory category; original files are never modified.
 
 Reproduce: `python tools/verify_manual_item_dispatch_inventory.py` in the
 reverse workspace. Raw results: `native-manual-item-dispatch-inventory.json`.

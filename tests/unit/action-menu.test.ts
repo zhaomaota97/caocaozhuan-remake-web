@@ -3,7 +3,7 @@ import {
   nativeCancelActionMenu,nativeCloseActionMenu,nativeDispatchActionMenuCommand,
   nativePaintActionMenuControl,
   nativePositionActionMenu,nativeRefreshActionMenuControls,
-  nativeSetActionMenuCellPosition,
+  nativeResetActionMenu,nativeSetActionMenuCellPosition,
   nativeUpdateActionMenuControls,type NativeActionMenuFrame
 } from '../../src/native/functions/actionMenu';
 import {
@@ -27,6 +27,19 @@ function readDword(bytes:Uint8Array,offset:number):number{
 }
 
 describe('native action-menu state and command mapping',()=>{
+  it('resets flags, dialog state and result before applying native position',()=>{
+    const state=frame();
+    state.bytes.fill(0xaa);
+    const view={bytes:new Uint8Array(0x44)};
+    nativeResetActionMenu(state,0xff,4,view);
+    expect([0x34,0x38,0x3c,0x40].map(offset=>readDword(state.bytes,offset)))
+      .toEqual([0,0,0,0]);
+    expect(readDword(state.bytes,0x24)).toBe(0);
+    expect(state.bytes[0x28]).toBe(0xff);
+    expect([readDword(state.bytes,0x2c),readDword(state.bytes,0x30)])
+      .toEqual([0x30,0x30]);
+  });
+
   it('writes every native result byte and preserves the menu choice before close',()=>{
     const record={bytes:new Uint8Array(0x20)};
     nativeDialogSetByte18(record,1);

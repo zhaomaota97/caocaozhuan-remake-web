@@ -49,7 +49,7 @@ import {nativePartyAvailable} from '../native/script/partySelectionCommand';
 import {nativeUnitMovementArt} from '../native/functions/animation';
 import {
   nativeDispatchActionMenuCommand,nativePositionActionMenu,
-  nativeSetActionMenuCellPosition,nativeUpdateActionMenuControls
+  nativeResetActionMenu,nativeUpdateActionMenuControls
 } from '../native/functions/actionMenu';
 import {
   nativeCommitEnvironmentSettings
@@ -874,7 +874,7 @@ const refreshActionMenu=()=>{
   writeNativeActionViewDword(0x18,view.height);
   writeNativeActionViewDword(0x3c,0);
   writeNativeActionViewDword(0x40,0);
-  nativeSetActionMenuCellPosition(
+  nativeResetActionMenu(
     nativeActionFrame,current.selected.x,current.selected.y,nativeActionView
   );
   writeNativeActionDword(0x34,current.canAttackSelected()?1:0);
