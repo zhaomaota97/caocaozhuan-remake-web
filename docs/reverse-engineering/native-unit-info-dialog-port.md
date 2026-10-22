@@ -66,6 +66,12 @@ the selected palette-rendered mask is centered in control `1449`. The class
 description comes from `0x40BFC6 -> 0x40BF56`, IMSG block
 `classId + 0x15E`, and is drawn with native wrapping in control `1446`.
 
-Opening and closing remain host behavior. Exact GDI stock-control metrics and
-the dynamic status/equipment-effect text controllers remain explicit
-boundaries; they are not replaced with invented strings.
+The status control uses `0x478A0F` directly, including status-mask order,
+attribute modifiers, action-complete state, and its exact spaces. See
+`unit-info-status-text.md`. Equipment effect text uses the verified
+`0x40C812 -> 0x4621BB -> 0x461EF3 -> 0x462005` chain from
+`equipment-effect-text.md`.
+
+Opening and closing remain host behavior. Exact GDI stock-control metrics
+remain an explicit host drawing boundary; dynamic status and equipment-effect
+strings are no longer invented in the Canvas.

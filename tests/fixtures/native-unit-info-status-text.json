@@ -1,0 +1,554 @@
+[
+  {
+    "slot": 255,
+    "stateMask": 0,
+    "modifierOffset": -1,
+    "value": 0,
+    "flags": 0,
+    "text": "正常"
+  },
+  {
+    "slot": 0,
+    "stateMask": 0,
+    "modifierOffset": -1,
+    "value": 3,
+    "flags": 0,
+    "text": "攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 0,
+    "modifierOffset": -1,
+    "value": 3,
+    "flags": 2,
+    "text": "攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少  行动完毕"
+  },
+  {
+    "slot": 0,
+    "stateMask": 1,
+    "modifierOffset": -1,
+    "value": 3,
+    "flags": 0,
+    "text": "攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 1,
+    "modifierOffset": -1,
+    "value": 3,
+    "flags": 2,
+    "text": "攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少  行动完毕"
+  },
+  {
+    "slot": 0,
+    "stateMask": 2,
+    "modifierOffset": -1,
+    "value": 3,
+    "flags": 0,
+    "text": "麻痹 攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 2,
+    "modifierOffset": -1,
+    "value": 3,
+    "flags": 2,
+    "text": "麻痹 攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少  行动完毕"
+  },
+  {
+    "slot": 0,
+    "stateMask": 3,
+    "modifierOffset": -1,
+    "value": 3,
+    "flags": 0,
+    "text": "麻痹 攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 3,
+    "modifierOffset": -1,
+    "value": 3,
+    "flags": 2,
+    "text": "麻痹 攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少  行动完毕"
+  },
+  {
+    "slot": 0,
+    "stateMask": 4,
+    "modifierOffset": -1,
+    "value": 3,
+    "flags": 0,
+    "text": "禁咒 攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 4,
+    "modifierOffset": -1,
+    "value": 3,
+    "flags": 2,
+    "text": "禁咒 攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少  行动完毕"
+  },
+  {
+    "slot": 0,
+    "stateMask": 5,
+    "modifierOffset": -1,
+    "value": 3,
+    "flags": 0,
+    "text": "禁咒 攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 5,
+    "modifierOffset": -1,
+    "value": 3,
+    "flags": 2,
+    "text": "禁咒 攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少  行动完毕"
+  },
+  {
+    "slot": 0,
+    "stateMask": 6,
+    "modifierOffset": -1,
+    "value": 3,
+    "flags": 0,
+    "text": "麻痹 禁咒 攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 6,
+    "modifierOffset": -1,
+    "value": 3,
+    "flags": 2,
+    "text": "麻痹 禁咒 攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少  行动完毕"
+  },
+  {
+    "slot": 0,
+    "stateMask": 7,
+    "modifierOffset": -1,
+    "value": 3,
+    "flags": 0,
+    "text": "麻痹 禁咒 攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 7,
+    "modifierOffset": -1,
+    "value": 3,
+    "flags": 2,
+    "text": "麻痹 禁咒 攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少  行动完毕"
+  },
+  {
+    "slot": 0,
+    "stateMask": 8,
+    "modifierOffset": -1,
+    "value": 3,
+    "flags": 0,
+    "text": "混乱 攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 8,
+    "modifierOffset": -1,
+    "value": 3,
+    "flags": 2,
+    "text": "混乱 攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少  行动完毕"
+  },
+  {
+    "slot": 0,
+    "stateMask": 9,
+    "modifierOffset": -1,
+    "value": 3,
+    "flags": 0,
+    "text": "混乱 攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 9,
+    "modifierOffset": -1,
+    "value": 3,
+    "flags": 2,
+    "text": "混乱 攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少  行动完毕"
+  },
+  {
+    "slot": 0,
+    "stateMask": 10,
+    "modifierOffset": -1,
+    "value": 3,
+    "flags": 0,
+    "text": "混乱 麻痹 攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 10,
+    "modifierOffset": -1,
+    "value": 3,
+    "flags": 2,
+    "text": "混乱 麻痹 攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少  行动完毕"
+  },
+  {
+    "slot": 0,
+    "stateMask": 11,
+    "modifierOffset": -1,
+    "value": 3,
+    "flags": 0,
+    "text": "混乱 麻痹 攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 11,
+    "modifierOffset": -1,
+    "value": 3,
+    "flags": 2,
+    "text": "混乱 麻痹 攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少  行动完毕"
+  },
+  {
+    "slot": 0,
+    "stateMask": 12,
+    "modifierOffset": -1,
+    "value": 3,
+    "flags": 0,
+    "text": "混乱 禁咒 攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 12,
+    "modifierOffset": -1,
+    "value": 3,
+    "flags": 2,
+    "text": "混乱 禁咒 攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少  行动完毕"
+  },
+  {
+    "slot": 0,
+    "stateMask": 13,
+    "modifierOffset": -1,
+    "value": 3,
+    "flags": 0,
+    "text": "混乱 禁咒 攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 13,
+    "modifierOffset": -1,
+    "value": 3,
+    "flags": 2,
+    "text": "混乱 禁咒 攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少  行动完毕"
+  },
+  {
+    "slot": 0,
+    "stateMask": 14,
+    "modifierOffset": -1,
+    "value": 3,
+    "flags": 0,
+    "text": "混乱 麻痹 禁咒 攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 14,
+    "modifierOffset": -1,
+    "value": 3,
+    "flags": 2,
+    "text": "混乱 麻痹 禁咒 攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少  行动完毕"
+  },
+  {
+    "slot": 0,
+    "stateMask": 15,
+    "modifierOffset": -1,
+    "value": 3,
+    "flags": 0,
+    "text": "混乱 麻痹 禁咒 攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 15,
+    "modifierOffset": -1,
+    "value": 3,
+    "flags": 2,
+    "text": "混乱 麻痹 禁咒 攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少  行动完毕"
+  },
+  {
+    "slot": 0,
+    "stateMask": 0,
+    "modifierOffset": 24,
+    "value": 0,
+    "flags": 0,
+    "text": "攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 0,
+    "modifierOffset": 24,
+    "value": 1,
+    "flags": 0,
+    "text": "攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 0,
+    "modifierOffset": 24,
+    "value": 2,
+    "flags": 0,
+    "text": "攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 0,
+    "modifierOffset": 24,
+    "value": 3,
+    "flags": 0,
+    "text": "精神力减少 防御力减少 爆发力减少 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 0,
+    "modifierOffset": 24,
+    "value": 4,
+    "flags": 0,
+    "text": "攻击力增加 精神力减少 防御力减少 爆发力减少 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 0,
+    "modifierOffset": 24,
+    "value": 5,
+    "flags": 0,
+    "text": "攻击力增加 精神力减少 防御力减少 爆发力减少 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 0,
+    "modifierOffset": 24,
+    "value": 255,
+    "flags": 0,
+    "text": "攻击力增加 精神力减少 防御力减少 爆发力减少 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 0,
+    "modifierOffset": 26,
+    "value": 0,
+    "flags": 0,
+    "text": "攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 0,
+    "modifierOffset": 26,
+    "value": 1,
+    "flags": 0,
+    "text": "攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 0,
+    "modifierOffset": 26,
+    "value": 2,
+    "flags": 0,
+    "text": "攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 0,
+    "modifierOffset": 26,
+    "value": 3,
+    "flags": 0,
+    "text": "攻击力减少 防御力减少 爆发力减少 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 0,
+    "modifierOffset": 26,
+    "value": 4,
+    "flags": 0,
+    "text": "攻击力减少 精神力增加 防御力减少 爆发力减少 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 0,
+    "modifierOffset": 26,
+    "value": 5,
+    "flags": 0,
+    "text": "攻击力减少 精神力增加 防御力减少 爆发力减少 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 0,
+    "modifierOffset": 26,
+    "value": 255,
+    "flags": 0,
+    "text": "攻击力减少 精神力增加 防御力减少 爆发力减少 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 0,
+    "modifierOffset": 25,
+    "value": 0,
+    "flags": 0,
+    "text": "攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 0,
+    "modifierOffset": 25,
+    "value": 1,
+    "flags": 0,
+    "text": "攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 0,
+    "modifierOffset": 25,
+    "value": 2,
+    "flags": 0,
+    "text": "攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 0,
+    "modifierOffset": 25,
+    "value": 3,
+    "flags": 0,
+    "text": "攻击力减少 精神力减少 爆发力减少 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 0,
+    "modifierOffset": 25,
+    "value": 4,
+    "flags": 0,
+    "text": "攻击力减少 精神力减少 防御力增加 爆发力减少 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 0,
+    "modifierOffset": 25,
+    "value": 5,
+    "flags": 0,
+    "text": "攻击力减少 精神力减少 防御力增加 爆发力减少 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 0,
+    "modifierOffset": 25,
+    "value": 255,
+    "flags": 0,
+    "text": "攻击力减少 精神力减少 防御力增加 爆发力减少 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 0,
+    "modifierOffset": 27,
+    "value": 0,
+    "flags": 0,
+    "text": "攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 0,
+    "modifierOffset": 27,
+    "value": 1,
+    "flags": 0,
+    "text": "攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 0,
+    "modifierOffset": 27,
+    "value": 2,
+    "flags": 0,
+    "text": "攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 0,
+    "modifierOffset": 27,
+    "value": 3,
+    "flags": 0,
+    "text": "攻击力减少 精神力减少 防御力减少 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 0,
+    "modifierOffset": 27,
+    "value": 4,
+    "flags": 0,
+    "text": "攻击力减少 精神力减少 防御力减少 爆发力增加 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 0,
+    "modifierOffset": 27,
+    "value": 5,
+    "flags": 0,
+    "text": "攻击力减少 精神力减少 防御力减少 爆发力增加 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 0,
+    "modifierOffset": 27,
+    "value": 255,
+    "flags": 0,
+    "text": "攻击力减少 精神力减少 防御力减少 爆发力增加 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 0,
+    "modifierOffset": 28,
+    "value": 0,
+    "flags": 0,
+    "text": "攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 0,
+    "modifierOffset": 28,
+    "value": 1,
+    "flags": 0,
+    "text": "攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 0,
+    "modifierOffset": 28,
+    "value": 2,
+    "flags": 0,
+    "text": "攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 0,
+    "modifierOffset": 28,
+    "value": 3,
+    "flags": 0,
+    "text": "攻击力减少 精神力减少 防御力减少 爆发力减少 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 0,
+    "modifierOffset": 28,
+    "value": 4,
+    "flags": 0,
+    "text": "攻击力减少 精神力减少 防御力减少 爆发力减少 士气增加 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 0,
+    "modifierOffset": 28,
+    "value": 5,
+    "flags": 0,
+    "text": "攻击力减少 精神力减少 防御力减少 爆发力减少 士气增加 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 0,
+    "modifierOffset": 28,
+    "value": 255,
+    "flags": 0,
+    "text": "攻击力减少 精神力减少 防御力减少 爆发力减少 士气增加 "
+  },
+  {
+    "slot": 0,
+    "stateMask": 30,
+    "modifierOffset": -1,
+    "value": 3,
+    "flags": 2,
+    "text": "混乱 麻痹 中毒 禁咒 攻击力减少 精神力减少 防御力减少 爆发力减少 士气减少  行动完毕"
+  }
+]

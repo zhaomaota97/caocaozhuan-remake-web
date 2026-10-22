@@ -173,9 +173,9 @@ the discovery count from the catalog fixture instead of the previous
   geometry and five tab labels from `0x48EC4C..0x48EC70`. The native resource
   table at `0x487628` maps the tabs to child dialogs `178 / 179 / 200 / 205 /
   284`; `0x478F7B` creates all five and `0x4790DA` switches visibility. Canvas
-  tab clicks now select the corresponding child template. Some dynamic
-  grade/effect/history fields still depend on controllers beyond the current
-  unit-info view model.
+  tab clicks now select the corresponding child template. Status text follows
+  `0x478A0F`, and equipment effect text follows `0x462005`; their complete
+  captured fixtures are checked before Canvas drawing.
 - Unit-information `0x403`, `0x404` and `1/2` controls now use the native
   `80x24` / `90x24` button rectangles. Previous/next clamp at the friendly-unit
   list boundaries and preserve the selected child-dialog page while refreshing

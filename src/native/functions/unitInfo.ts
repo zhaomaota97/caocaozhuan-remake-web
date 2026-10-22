@@ -12,6 +12,13 @@ import {
 import {
   nativeItemDualFlag,nativeItemEffectCategory
 } from './miscNativeFunctions';
+import {
+  nativeUnitFlagMask,nativeUnitStateMask
+} from './accessors';
+import {
+  nativeMenuByte18,nativeMenuByte19,nativeMenuByte1a,nativeMenuByte1b,
+  nativeMenuByte1c
+} from './recordFields';
 
 const classLabels=new Map<number,string>(
   classNames.rows.map(row=>[
@@ -244,6 +251,45 @@ export const nativeEquipmentAdditionalEffectText=defineNativeFunction(
     if(!item)throw new RangeError(`Missing native item ${index}`);
     if(!nativeItemDualFlag(equipmentItemRecord(item)))return '';
     return nativeEquipmentSecondaryEffectText(index,item);
+  }
+);
+
+/**
+ * Original 0x478A0F actor status text. Each present status and changed stat
+ * appends its label plus one space in native order; the completed-action flag
+ * then appends another space before its label.
+ */
+export const nativeUnitInfoStatusText=defineNativeFunction(
+  {
+    address:'0x00478A0F',
+    name:'FUN_00478a0f',
+    evidence:'docs/native-main/pseudocode/00478a0f.c'
+  },
+  (actor:NativeRecord|undefined):string=>{
+    if(!actor)return '\u6b63\u5e38';
+    let text='';
+    const append=(value:string)=>{text+=`${value} `;};
+    if(nativeUnitStateMask(actor,8))append('\u6df7\u4e71');
+    if(nativeUnitStateMask(actor,2))append('\u9ebb\u75f9');
+    if(nativeUnitStateMask(actor,0x10))append('\u4e2d\u6bd2');
+    if(nativeUnitStateMask(actor,4))append('\u7981\u5492');
+    const modifiers:[number,string][]=[
+      [nativeMenuByte18(actor),'\u653b\u51fb\u529b'],
+      [nativeMenuByte1a(actor),'\u7cbe\u795e\u529b'],
+      [nativeMenuByte19(actor),'\u9632\u5fa1\u529b'],
+      [nativeMenuByte1b(actor),'\u7206\u53d1\u529b'],
+      [nativeMenuByte1c(actor),'\u58eb\u6c14']
+    ];
+    for(const [value,label] of modifiers){
+      if(value<4){
+        if(value<3)append(`${label}\u51cf\u5c11`);
+      }else{
+        append(`${label}\u589e\u52a0`);
+      }
+    }
+    if(text==='')text='\u6b63\u5e38';
+    if(nativeUnitFlagMask(actor,2))text+=' \u884c\u52a8\u5b8c\u6bd5';
+    return text;
   }
 );
 

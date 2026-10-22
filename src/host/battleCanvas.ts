@@ -262,8 +262,8 @@ interface NativeUnitInfoView {
   money:number;
   actorSlot:number;
   affiliation:number;
-  statusFlags:number;
-  actorFlags:number;
+  statusText:string;
+  moneyVisible:boolean;
   unitId:number;
   x:number;
   y:number;
@@ -2824,26 +2824,21 @@ export class BattleCanvas {
     ];
     const valueFor=(id:number):string|undefined=>{
       if(id===1002)return view.name;
-      if(id===1015)return affiliationLabels[view.affiliation];
+      if(id===1015)return view.actorSlot===0xff
+        ?undefined
+        :affiliationLabels[view.affiliation];
       if(id===1016)return view.className;
       if(id===1017)return String(view.level);
       if(id===1381)return String(view.experience);
       if(id===1376)return `${view.hp}/${view.maxHp}`;
       if(id===1380)return `${view.mp}/${view.maxMp}`;
-      if(id===1074)return String(view.money);
-      if(id===1443){
-        const states:string[]=[];
-        if(view.statusFlags&8)states.push('\u6df7\u4e71');
-        if(view.statusFlags&2)states.push('\u9ebb\u75f9');
-        if(view.statusFlags&0x10)states.push('\u4e2d\u6bd2');
-        if(view.statusFlags&4)states.push('\u7981\u5492');
-        if(states.length===0)states.push('\u6b63\u5e38');
-        if(view.actorFlags&2)states.push('\u884c\u52a8\u5b8c\u6bd5');
-        return states.join(' ');
-      }
+      if(id===1074)return view.moneyVisible?String(view.money):undefined;
+      if(id===1443)return view.statusText;
       return undefined;
     };
-    const dynamic=new Set([1002,1015,1016,1017,1381,1376,1380,1443,1074,1003]);
+    const dynamic=new Set([
+      1002,1015,1016,1017,1381,1376,1380,1443,1323,1074,1003
+    ]);
     const controlsInPaintOrder=[...template.controls].sort((first,second)=>
       Number(((first.style??0)&0xf)!==7)
       -Number(((second.style??0)&0xf)!==7)

@@ -40,7 +40,7 @@ import {S00Session} from './session';
 import {nativeFormatUnitName} from '../native/functions/recordLeaves';
 import {
   nativeUnitInfoBiography,nativeUnitInfoClassDescription,
-  nativeEquipmentEffectText,nativeUnitInfoSnapshot
+  nativeEquipmentEffectText,nativeUnitInfoSnapshot,nativeUnitInfoStatusText
 } from '../native/functions/unitInfo';
 import {nativePartyAvailable} from '../native/script/partySelectionCommand';
 import {nativeUnitMovementArt} from '../native/functions/animation';
@@ -651,6 +651,16 @@ const showUnitInfo=(unit:S00UnitView,preserveTab=false)=>{
   const unitInfoIndex=unitInfoUnits.findIndex(candidate=>candidate.slot===unit.slot);
   const previous=unitInfoIndex>0?unitInfoUnits[unitInfoIndex-1]:undefined;
   const next=unitInfoIndex>=0?unitInfoUnits[unitInfoIndex+1]:undefined;
+  const actorAddress=snapshot.actorSlot===0xff
+    ?undefined
+    :0x004b2c50+snapshot.actorSlot*0x24;
+  const actorRecord=actorAddress===undefined
+    ?undefined
+    :{
+      bytes:state.memory.bytes.subarray(
+        actorAddress-state.memory.base,actorAddress-state.memory.base+0x24
+      )
+    };
   renderer.showNativeUnitInfo({
     name:snapshot.name||unit.name,className:snapshot.className,
     level:snapshot.level,experience:snapshot.experience,
@@ -660,7 +670,8 @@ const showUnitInfo=(unit:S00UnitView,preserveTab=false)=>{
     move:classMovement.find(row=>row.id===unit.classId)?.baseMove??0,
     money:session?.money??0,
     actorSlot:snapshot.actorSlot,affiliation:snapshot.affiliation,
-    statusFlags:unit.statusFlags,actorFlags:unit.actorFlags,
+    statusText:nativeUnitInfoStatusText(actorRecord),
+    moneyVisible:snapshot.unitId===0,
     unitId:snapshot.unitId,x:unit.x,y:unit.y,
     equipment:unit.equipmentSlots.map(slot=>{
       const item=itemCategories.find(row=>row.id===slot.itemId);

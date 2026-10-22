@@ -925,6 +925,10 @@ test('S01 opens the native-derived unit information dialog',async({page})=>{
   expect(await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeUnitInfoBounds()
   )).toMatchObject({tab:0,pageResourceId:178});
+  expect(await page.evaluate(()=>{
+    const view=(window as any).nativePort.renderer.unitInfoView;
+    return {statusText:view.statusText,moneyVisible:view.moneyVisible};
+  })).toEqual({statusText:'\u6b63\u5e38',moneyVisible:true});
   const metrics=await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeViewMetrics()
   );

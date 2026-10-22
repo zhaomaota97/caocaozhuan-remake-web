@@ -4,7 +4,7 @@ import {
   nativeCopyMessageBlock,nativeUnitClassLabel,nativeUnitInfoBiography,
   nativeUnitInfoClassDescription,
   nativeEquipmentAdditionalEffectText,nativeEquipmentEffectText,
-  nativeUnitInfoPageResource,nativeUnitInfoSnapshot
+  nativeUnitInfoPageResource,nativeUnitInfoSnapshot,nativeUnitInfoStatusText
 } from '../../src/native/functions/unitInfo';
 import {nativeActorSlotForUnit} from '../../src/native/script/additionalHandlers';
 import unitInfoMessages from '../../data/mappings/native-unit-info-messages.json';
@@ -132,5 +132,31 @@ describe('native unit information snapshot',()=>{
     expect(nativeEquipmentAdditionalEffectText(0xff)).toBe('');
     expect(()=>nativeEquipmentEffectText(0x68,0,equipmentAttributes))
       .toThrow(RangeError);
+  });
+
+  it('matches every captured 0x478A0F status-control string',()=>{
+    const rows=JSON.parse(readFileSync(
+      'tests/fixtures/native-unit-info-status-text.json','utf8'
+    )) as Array<{
+      slot:number;stateMask:number;modifierOffset:number;value:number;
+      flags:number;text:string;
+    }>;
+    expect(rows).toHaveLength(69);
+    for(const row of rows){
+      if(row.slot===0xff){
+        expect(nativeUnitInfoStatusText(undefined),'0x478A0F no actor')
+          .toBe(row.text);
+        continue;
+      }
+      const actor=record(0x24);
+      actor.bytes[0x1e]=row.stateMask;
+      actor.bytes[0x0d]=row.flags;
+      if(row.modifierOffset>=0)actor.bytes[row.modifierOffset]=row.value;
+      expect(
+        nativeUnitInfoStatusText(actor),
+        `0x478A0F state ${row.stateMask} offset ${row.modifierOffset} `
+          +`value ${row.value} flags ${row.flags}`
+      ).toBe(row.text);
+    }
   });
 });
