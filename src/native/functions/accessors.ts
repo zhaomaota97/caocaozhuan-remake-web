@@ -1,4 +1,6 @@
 import {defineNativeFunction} from '../registry';
+import {nativeConfigSetByte01} from './recordFields';
+import type {NativeRecord} from './recordFields';
 
 export interface NativeByteRecord {
   bytes:Uint8Array;
@@ -59,4 +61,23 @@ export const nativeUnitFlagMask=defineNativeFunction(
 export const nativeRuntimeModeIsThree=defineNativeFunction(
   {address:'0x0040B922',name:'FUN_0040b922',evidence:'docs/native-main/pseudocode/0040b922.c'},
   (runtimeMode:NativeByteRecord):boolean=>nativeByte(runtimeMode,0)===3
+);
+
+/**
+ * Original 0x455FFD configuration gate. Runtime mode three allows the byte
+ * write to configuration +1 and returns one; other modes return -1 unchanged.
+ */
+export const nativeConfigureRuntimeMode=defineNativeFunction(
+  {
+    address:'0x00455FFD',
+    name:'FUN_00455ffd',
+    evidence:'docs/native-main/pseudocode/00455ffd.c'
+  },
+  (
+    runtimeMode:NativeByteRecord,config:NativeRecord,value:number
+  ):1|-1=>{
+    if(!nativeRuntimeModeIsThree(runtimeMode))return -1;
+    nativeConfigSetByte01(config,value);
+    return 1;
+  }
 );

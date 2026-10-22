@@ -7,7 +7,8 @@ import {
 } from '../../src/native/functions/clock';
 import {
   nativeEffectRelation,nativeEffectShape,nativeRecordByte0c,nativeRecordByte0e,
-  nativeRuntimeModeIsThree,nativeUnitByte2b,nativeUnitFlagMask,nativeUnitStateMask
+  nativeRuntimeModeIsThree,nativeUnitByte2b,nativeUnitFlagMask,
+  nativeUnitStateMask,nativeConfigureRuntimeMode
 } from '../../src/native/functions/accessors';
 import {nativeMovementFrames,nativeMovementType} from '../../src/native/functions/movement';
 import {
@@ -41,6 +42,12 @@ describe('direct native function ports',()=>{
     expect(nativeUnitFlagMask(record,0x02)).toBe(false);
     bytes[0]=3;expect(nativeRuntimeModeIsThree(record)).toBe(true);
     bytes[0]=2;expect(nativeRuntimeModeIsThree(record)).toBe(false);
+    const config={bytes:new Uint8Array(4)};
+    expect(nativeConfigureRuntimeMode(record,config,0x5a)).toBe(-1);
+    expect(config.bytes[1]).toBe(0);
+    bytes[0]=3;
+    expect(nativeConfigureRuntimeMode(record,config,0x5a)).toBe(1);
+    expect(config.bytes[1]).toBe(0x5a);
   });
 
   it('uses the 50ms native clock',()=>{

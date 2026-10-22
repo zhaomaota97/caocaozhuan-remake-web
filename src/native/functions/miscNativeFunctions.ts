@@ -857,6 +857,22 @@ export const nativeInitializeTextRectangle=defineNativeFunction(
   }
 );
 
+/** Original 0x42FA70 self-returning 0x42FAB0 constructor wrapper. */
+export const nativeInitializeTextRectangleFa70=defineNativeFunction(
+  {
+    address:'0x0042FA70',
+    name:'FUN_0042fa70',
+    evidence:'docs/native-main/pseudocode/0042fa70.c'
+  },
+  (
+    record:NativeRectangleConstructorRecord,
+    x:number,y:number,x2:number,y2:number,value:number,
+    byte14:number,byte15:number
+  ):NativeRectangleConstructorRecord=>nativeInitializeTextRectangle(
+    record,x,y,x2,y2,value,byte14,byte15
+  )
+);
+
 /** Original 0x42F840 text rectangle constructor with direct endpoint writes. */
 export const nativeInitializeTextRectangle840=defineNativeFunction(
   {
@@ -876,6 +892,21 @@ export const nativeInitializeTextRectangle840=defineNativeFunction(
     writeRectangleConstructorDword(record,0x14,0);
     return record;
   }
+);
+
+/** Original 0x42F810 self-returning 0x42F840 constructor wrapper. */
+export const nativeInitializeTextRectangle810=defineNativeFunction(
+  {
+    address:'0x0042F810',
+    name:'FUN_0042f810',
+    evidence:'docs/native-main/pseudocode/0042f810.c'
+  },
+  (
+    record:NativeRectangleConstructorRecord,
+    x:number,y:number,x2:number,y2:number,value:number
+  ):NativeRectangleConstructorRecord=>nativeInitializeTextRectangle840(
+    record,x,y,x2,y2,value
+  )
 );
 
 /** Original 0x4731EC reset-and-return wrapper over 0x473179. */

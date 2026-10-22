@@ -27,7 +27,8 @@ import {
   nativeIdentityValue418aa0,nativeHasFlaggedRecord,nativeScrollCoordinate,
   nativeScrollThumbOffset,nativeLookupGlobalDword,nativeLookupUnitRecordIndex,
   nativeClearSixDwordGroups,nativeResetSixDwordGroups,
-  nativeInitializeTextRectangle,nativeInitializeTextRectangle840
+  nativeInitializeTextRectangle,nativeInitializeTextRectangle840,
+  nativeInitializeTextRectangleFa70,nativeInitializeTextRectangle810
 } from '../../src/native/functions/miscNativeFunctions';
 
 describe('additional misc native functions',()=>{
@@ -100,6 +101,15 @@ describe('additional misc native functions',()=>{
     expect(Array.from({length:6},(_,index)=>
       secondView.getInt32(index*4,true)
     )).toEqual([24,4,5,6,7,0]);
+
+    expect(nativeInitializeTextRectangleFa70(
+      first,1,2,3,4,5,6,7
+    )).toBe(first);
+    expect(firstView.getInt32(0,true)).toBe(8);
+    expect(nativeInitializeTextRectangle810(
+      second,2,3,4,5,6
+    )).toBe(second);
+    expect(secondView.getInt32(0,true)).toBe(16);
   });
 
   it('preserves item and actor utility rules',()=>{
