@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1223,
+  "portedCount": 1226,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -4888,6 +4888,11 @@
       "name": "FUN_004640cd"
     },
     {
+      "address": "0x004643df",
+      "file": "src/native/functions/modalDialog.ts",
+      "name": "FUN_004643df"
+    },
+    {
       "address": "0x00464d2b",
       "file": "src/native/functions/toolbarControl.ts",
       "name": "FUN_00464d2b"
@@ -5188,6 +5193,11 @@
       "name": "FUN_0046ee94"
     },
     {
+      "address": "0x0046eee5",
+      "file": "src/native/functions/modalDialog.ts",
+      "name": "FUN_0046eee5"
+    },
+    {
       "address": "0x0046efdc",
       "file": "src/native/functions/menuDialog.ts",
       "name": "FUN_0046efdc"
@@ -5201,6 +5211,11 @@
       "address": "0x0046f0ac",
       "file": "src/native/functions/modalDialog.ts",
       "name": "FUN_0046f0ac"
+    },
+    {
+      "address": "0x0046f161",
+      "file": "src/native/functions/modalDialog.ts",
+      "name": "FUN_0046f161"
     },
     {
       "address": "0x0046f2e7",

@@ -42,6 +42,13 @@ The adjacent result-dialog chain is also registered in
   positioning rule and clamps before `SetWindowPos(...,0x0D)`.
 - `0x46F034` initializes item selection and opens resource `0x149`.
 - `0x46F0AC` preserves image-list, selection-result and base-dispatch branches.
+- `0x4643DF` preserves list row-height expansion and `0x4623A6` preserves
+  parent/work-area centering.
+- `0x46EEE5` initializes the embedded list control and expands/resizes the
+  owner dialog before centering it.
+- `0x46F161` preserves result-list subclass binding, column control order,
+  `0x130C` update, nested modal initialization, close-menu disable and final
+  centering.
 
 Win32 window enumeration, capture, cursors, GDI drawing, process window styles
 and allocation remain host sinks. The browser host does not decide which
@@ -50,7 +57,7 @@ decisions remain in the native functions.
 
 Two adjacent boundaries remain explicit:
 
-- The large result-dialog setup `0x46EEE5/46F161` still requires a complete
-  host adapter for the embedded image lists and GDI layout calls.
+- The result-list presentation helpers `0x472281/463D83` and their image-list
+  drawing sinks are not yet connected to the browser presentation.
 - Browser dialogs currently use independent overlays for several resources;
   they do not yet expose the full native child-window hierarchy.

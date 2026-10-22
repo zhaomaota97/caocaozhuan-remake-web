@@ -1,6 +1,13 @@
 import {defineNativeFunction} from '../registry';
 import {nativeRestoreMenuOwnerActivation,type NativeMenuOwnerNode}
   from './menuOwner';
+import {
+  nativeBindWindowController,type NativeWindowControllerRegistry,
+  type NativeWindowSubclassHost
+} from './windowSubclass';
+import {
+  nativeCenterWindow,type NativeCenterWindowHost
+} from './toolbarControl';
 
 export interface NativeModalRecord {
   bytes:Uint8Array;
@@ -268,5 +275,185 @@ export const nativeDispatchItemDialogMessage=defineNativeFunction(
       host.endDialog(readU32(controller,4),lParam);
     }
     return host.base(message,wParam,lParam);
+  }
+);
+
+export interface NativeListHeightHost {
+  showScrollBar(window:number,show:boolean):void;
+  clientRect(window:number):{
+    left:number;top:number;right:number;bottom:number;
+  };
+  rowRect(controller:NativeModalRecord):{
+    left:number;top:number;right:number;bottom:number;
+  }|undefined;
+  windowRect(window:number):{
+    left:number;top:number;right:number;bottom:number;
+  };
+  resizeWindow(
+    window:number,x:number,y:number,width:number,height:number,flags:number
+  ):void;
+}
+
+/** Original 0x4643DF list-view row-height adjustment and resize. */
+export const nativeAdjustListHeight=defineNativeFunction(
+  {
+    address:'0x004643DF',
+    name:'FUN_004643df',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/004643df.c'
+  },
+  (
+    controller:NativeModalRecord,requestedRows:number,
+    host:NativeListHeightHost
+  ):number=>{
+    const window=readU32(controller,0x10);
+    host.showScrollBar(window,false);
+    const client=host.clientRect(window);
+    const row=host.rowRect(controller);
+    if(row===undefined)return 0;
+    const rowHeight=row.bottom-row.top;
+    const clientHeight=client.bottom-client.top;
+    let adjustment:number;
+    if(requestedRows<1){
+      adjustment=Math.trunc((clientHeight-row.top)/rowHeight)*rowHeight
+        -(clientHeight-row.top);
+    }else{
+      adjustment=requestedRows*rowHeight-(clientHeight-row.top);
+    }
+    const rect=host.windowRect(window);
+    host.resizeWindow(
+      window,0,0,rect.right-rect.left,
+      rect.bottom-rect.top+adjustment,0xe
+    );
+    return adjustment;
+  }
+);
+
+export interface NativeEmbeddedModalInitializeHost
+  extends NativeEmbeddedModalHost, NativeCenterWindowHost,
+    NativeListHeightHost {
+  dialogItem(window:number,control:number):number;
+  screenToClient(
+    window:number,point:{x:number;y:number}
+  ):{x:number;y:number};
+  mainWindow():number;
+}
+
+/** Original 0x46EEE5 embedded control expansion and parent resize. */
+export const nativeInitializeEmbeddedModal=defineNativeFunction(
+  {
+    address:'0x0046EEE5',
+    name:'FUN_0046eee5',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0046eee5.c'
+  },
+  (
+    controller:NativeModalRecord,
+    host:NativeEmbeddedModalInitializeHost
+  ):void=>{
+    const window=readU32(controller,4);
+    const list=host.dialogItem(window,0x5cf);
+    host.dispatchModal(
+      readU32(controller,0xc),window,0x110,list,0x5cf
+    );
+    const adjustment=nativeAdjustListHeight(
+      {bytes:controller.bytes.subarray(0xc)},10,host
+    );
+    const cancel=host.dialogItem(window,2);
+    const cancelRect=host.windowRect(cancel);
+    const point=host.screenToClient(window,{
+      x:cancelRect.left,y:cancelRect.top
+    });
+    host.resizeWindow(
+      cancel,point.x,point.y+adjustment,0,0,0xd
+    );
+    const dialogRect=host.windowRect(window);
+    host.resizeWindow(
+      window,0,0,
+      dialogRect.right-dialogRect.left,
+      dialogRect.bottom-dialogRect.top+adjustment,0xe
+    );
+    nativeCenterWindow(window,host.mainWindow(),host);
+  }
+);
+
+function subRecord(
+  record:NativeModalRecord,offset:number
+):NativeModalRecord{
+  if(offset<0||offset>=record.bytes.length){
+    throw new RangeError('Native modal sub-record is outside the allocation');
+  }
+  return {bytes:record.bytes.subarray(offset)};
+}
+
+export interface NativeResultListInitializeHost
+  extends NativeWindowSubclassHost, NativeCenterWindowHost {
+  currency():number;
+  dialogItem(window:number,control:number):number;
+  setDlgItemInt(
+    window:number,control:number,value:number,signed:boolean
+  ):void;
+  initializeColumns(
+    list:number,formatAddress:number,controls:readonly number[]
+  ):void;
+  sendMessage(
+    window:number,message:number,wParam:number,lParam:number
+  ):number;
+  dispatchModal(
+    modal:number,window:number,message:number,wParam:number,lParam:number
+  ):number;
+  setListItemData(modal:NativeModalRecord,index:number,value:number):void;
+  enableWindow(window:number,enabled:boolean):void;
+  showWindow(window:number,command:number):void;
+  systemMenu(window:number):unknown;
+  enableMenuItem(menu:unknown,command:number,flags:number):void;
+  parentWindow(window:number):number;
+}
+
+/**
+ * Original 0x46F161 result-list initialization. The embedded subclass state
+ * at +0x6A8 and nested modal controller at +0x14 retain their native offsets.
+ */
+export const nativeInitializeResultList=defineNativeFunction(
+  {
+    address:'0x0046F161',
+    name:'FUN_0046f161',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0046f161.c'
+  },
+  (
+    controller:NativeModalRecord,
+    global:{registry?:NativeWindowControllerRegistry},
+    host:NativeResultListInitializeHost
+  ):void=>{
+    const window=readU32(controller,4);
+    host.setDlgItemInt(window,0x475,host.currency(),false);
+    const list=host.dialogItem(window,0x56e);
+    const subclass=subRecord(controller,0x6a8);
+    const state={
+      window:readU32(subclass,8),
+      oldWindowProc:readU32(subclass,4),
+      controller:subclass
+    };
+    nativeBindWindowController(global,state,list,host);
+    writeU32(subclass,8,state.window);
+    writeU32(subclass,4,state.oldWindowProc);
+    const controls=[
+      host.dialogItem(window,0x5b1),
+      host.dialogItem(window,0x3eb)
+    ] as const;
+    host.initializeColumns(list,0x00486c78,controls);
+    host.sendMessage(list,0x130c,0,0);
+    host.enableWindow(list,false);
+    host.showWindow(controls[1],0);
+    host.showWindow(controls[0],5);
+    const modal=readU32(controller,0x14);
+    host.dispatchModal(modal,window,0x110,controls[0],0x5b1);
+    host.setListItemData(
+      subRecord(controller,0x14),0,readU32(controller,0xc)
+    );
+    host.enableWindow(host.dialogItem(window,2),false);
+    host.enableMenuItem(host.systemMenu(window),0xf060,1);
+    nativeCenterWindow(window,host.parentWindow(window),host);
   }
 );

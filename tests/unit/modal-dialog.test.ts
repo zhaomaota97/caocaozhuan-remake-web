@@ -1,11 +1,14 @@
 import {expect,it} from 'vitest';
 import {
+  nativeAdjustListHeight,
   nativeCloseModalOnCommand,nativeDispatchItemDialogMessage,
   nativeForwardEmbeddedModalMessage,nativeInitializeItemDialog,
-  nativeInitializeModalDialog,nativeOpenMenuResultDialog,
+  nativeInitializeEmbeddedModal,nativeInitializeModalDialog,
+  nativeInitializeResultList,nativeOpenMenuResultDialog,
   nativePositionModalNearCursor,nativeSelectModalResultPanel
 } from '../../src/native/functions/modalDialog';
 import type {NativeMenuOwnerNode} from '../../src/native/functions/menuOwner';
+import {nativeCenterWindow} from '../../src/native/functions/toolbarControl';
 
 function record(size=0x80,offset=0):NativeMenuOwnerNode{
   return {bytes:new Uint8Array(size)};
@@ -169,5 +172,135 @@ it('dispatches 0x46F0AC image-list and item-selection branches',()=>{
     'modal:43','list:291:1','base:43',
     'modal:1029','select:1:2:3','end:85:10','base:1029',
     'modal:1029','end:85:300','base:1029'
+  ]);
+});
+
+it('adjusts 0x4643DF list height and centers 0x4623A6 popups',()=>{
+  const controller=record(0x20);
+  write(controller.bytes,0x10,0x55);
+  const calls:string[]=[];
+  const listHost={
+    showScrollBar:(window:number,show:boolean)=>
+      calls.push(`scroll:${window}:${show}`),
+    clientRect:()=>({left:0,top:0,right:100,bottom:100}),
+    rowRect:()=>({left:0,top:0,right:10,bottom:20}),
+    windowRect:()=>({left:0,top:0,right:50,bottom:60}),
+    resizeWindow:(
+      window:number,x:number,y:number,width:number,height:number,flags:number
+    )=>calls.push(`size:${window}:${x}:${y}:${width}:${height}:${flags}`)
+  };
+  expect(nativeAdjustListHeight(controller,10,listHost)).toBe(100);
+  expect(calls).toEqual(['scroll:85:false','size:85:0:0:50:160:14']);
+
+  calls.length=0;
+  nativeCenterWindow(0x55,0x44,{
+    windowRect:(window:number)=>window===0x55
+      ?{left:0,top:0,right:100,bottom:50}
+      :{left:0,top:0,right:800,bottom:600},
+    isVisible:()=>true,
+    isIconic:()=>false,
+    workArea:()=>({left:0,top:0,right:1000,bottom:800}),
+    setWindowPosition:(window:number,x:number,y:number,flags:number)=>
+      calls.push(`position:${window}:${x}:${y}:${flags}`)
+  });
+  expect(calls).toEqual(['position:85:350:275:5']);
+});
+
+it('initializes 0x46EEE5 embedded list and parent resize order',()=>{
+  const controller=record(0x40);
+  write(controller.bytes,4,0x55);
+  write(controller.bytes,0x1c,0x55);
+  const calls:string[]=[];
+  let dialogHeight=100;
+  nativeInitializeEmbeddedModal(controller,{
+    dialogItem:(_window:number,control:number)=>{
+      calls.push(`item:${control}`);return control===0x5cf?0x11:0x22;
+    },
+    dispatchModal:(_modal,window,message,wParam,lParam)=>
+      calls.push(`modal:${window}:${message}:${wParam}:${lParam}`),
+    showScrollBar:()=>calls.push('scroll'),
+    clientRect:()=>({left:0,top:0,right:100,bottom:100}),
+    rowRect:()=>({left:0,top:0,right:10,bottom:20}),
+    windowRect:(window:number)=>window===0x22
+      ?{left:10,top:20,right:30,bottom:40}
+      :window===0x44
+        ?{left:0,top:0,right:800,bottom:600}
+        :{left:0,top:0,right:200,bottom:dialogHeight},
+    screenToClient:()=>({x:5,y:6}),
+    resizeWindow:(
+      window:number,x:number,y:number,width:number,height:number,flags:number
+    )=>{
+      if(window===0x55)dialogHeight=height;
+      calls.push(`size:${window}:${x}:${y}:${width}:${height}:${flags}`);
+    },
+    mainWindow:()=>0x44,
+    base:()=>0,
+    isVisible:()=>true,
+    isIconic:()=>false,
+    workArea:()=>({left:0,top:0,right:1000,bottom:800}),
+    setWindowPosition:(window:number,x:number,y:number,flags:number)=>
+      calls.push(`position:${window}:${x}:${y}:${flags}`)
+  });
+  expect(calls).toEqual([
+    'item:1487','modal:85:272:17:1487',
+    'scroll','size:85:0:0:200:200:14',
+    'item:2','size:34:5:106:0:0:13',
+    'size:85:0:0:200:300:14',
+    'position:85:300:150:5'
+  ]);
+});
+
+it('initializes 0x46F161 result list in native control order',()=>{
+  const controller=record(0x700);
+  write(controller.bytes,4,0x55);
+  write(controller.bytes,0xc,0x33);
+  write(controller.bytes,0x14,0x77);
+  const calls:string[]=[];
+  const host={
+    currency:()=>123,
+    setDlgItemInt:(window:number,control:number,value:number,signed:boolean)=>
+      calls.push(`int:${window}:${control}:${value}:${signed}`),
+    dialogItem:(_window:number,control:number)=>{
+      calls.push(`item:${control}`);return control;
+    },
+    allocateRegistry:()=>({head:undefined}),
+    initializeRegistry:()=>calls.push('registry'),
+    setWindowProc:()=>0x111,
+    bind:(_registry:unknown,window:number)=>calls.push(`bind:${window}`),
+    initializeColumns:(list:number,address:number,controls:readonly number[])=>
+      calls.push(`columns:${list}:${address.toString(16)}:${controls.join(',')}`),
+    sendMessage:(window:number,message:number)=>
+      calls.push(`send:${window}:${message}`),
+    dispatchModal:(modal:number,window:number,message:number,wParam:number,lParam:number)=>
+      calls.push(`modal:${modal}:${window}:${message}:${wParam}:${lParam}`),
+    setListItemData:(_modal:unknown,index:number,value:number)=>
+      calls.push(`list-data:${index}:${value}`),
+    enableWindow:(window:number,enabled:boolean)=>
+      calls.push(`enable:${window}:${enabled}`),
+    showWindow:(window:number,command:number)=>
+      calls.push(`show:${window}:${command}`),
+    systemMenu:()=>calls.push('menu') ?? 'menu',
+    enableMenuItem:(_menu:unknown,command:number,flags:number)=>{
+      calls.push(`menu-enable:${command.toString(16)}:${flags}`);
+    },
+    parentWindow:()=>0x44,
+    windowRect:(window:number)=>window===0x44
+      ?{left:0,top:0,right:800,bottom:600}
+      :{left:0,top:0,right:200,bottom:100},
+    isVisible:()=>true,
+    isIconic:()=>false,
+    workArea:()=>({left:0,top:0,right:1000,bottom:800}),
+    setWindowPosition:(window:number,x:number,y:number,flags:number)=>
+      calls.push(`position:${window}:${x}:${y}:${flags}`)
+  } as any;
+  nativeInitializeResultList(controller,{},host);
+  expect(calls).toEqual([
+    'int:85:1141:123:false','item:1390','registry','bind:1390',
+    'item:1457','item:1003',
+    'columns:1390:486c78:1457,1003','send:1390:4876',
+    'enable:1390:false','show:1003:0','show:1457:5',
+    'modal:119:85:272:1457:1457',
+    'list-data:0:51','item:2','enable:2:false',
+    'menu','menu-enable:f060:1','position:85:300:250:5'
   ]);
 });
