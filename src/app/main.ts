@@ -566,6 +566,25 @@ const positionNativeBattlePopup=(
     }
   });
 };
+const applyNativeMenuControlLayout=(
+  menu:HTMLElement,
+  controls:Array<{
+    controlId:number;left:number;top:number;width:number;height:number;
+  }>,
+  scaleX:number,scaleY:number
+)=>{
+  for(const control of controls){
+    if(control.controlId!==1313&&control.controlId!==2)continue;
+    const element=menu.querySelector<HTMLElement>(
+      `[data-native-control="${control.controlId}"]`
+    );
+    if(!element)continue;
+    element.style.left=`${control.left*scaleX}px`;
+    element.style.top=`${control.top*scaleY}px`;
+    element.style.width=`${control.width*scaleX}px`;
+    element.style.height=`${control.height*scaleY}px`;
+  }
+};
 let unexecutedCursor=-1;
 const focusNextUnexecutedUnit=()=>{
   const candidates=state.units
@@ -965,6 +984,11 @@ const refreshItemMenu=()=>{
   positionNativeBattlePopup(itemMenu,261,278);
   itemMenu.hidden=false;
   renderer.showNativeItemMenu(rows);
+  const metrics=renderer.nativeViewMetrics();
+  applyNativeMenuControlLayout(
+    itemMenu,renderer.nativeItemMenuControlLayout(),
+    metrics.rect.width/metrics.width,metrics.rect.height/metrics.height
+  );
 };
 
 const refreshStrategyMenu=()=>{
@@ -992,6 +1016,11 @@ const refreshStrategyMenu=()=>{
   }
   positionNativeBattlePopup(strategyMenu,248,293);
   strategyMenu.hidden=false;
+  const metrics=renderer.nativeViewMetrics();
+  applyNativeMenuControlLayout(
+    strategyMenu,renderer.nativeStrategyMenuControlLayout(),
+    metrics.rect.width/metrics.width,metrics.rect.height/metrics.height
+  );
   renderer.showNativeStrategyMenu(
     rows,session.selected?.mp??0,session.selected?.name??''
   );

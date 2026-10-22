@@ -51,6 +51,10 @@ Transparent HTML hit targets are now derived from resource `279`'s measured
 the same Canvas scale as rendering, removing the previous duplicated
 hand-positioned control rectangles.
 
+The same resource-driven layout now applies to item popup `242` and strategy
+popup `282`: list control `1313` and cancel control `2` receive their measured
+client rectangles at runtime, including Canvas scaling.
+
 `0x45BD05` owner-draw dispatch is now ported. Controls `0x507`, `0x508`,
 `0x509` and `0x50B` map to native resource indices `0`, `1`, `2` and `3`;
 control `2` delegates directly to the common button painter. Unknown control
