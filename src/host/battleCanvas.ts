@@ -1225,6 +1225,20 @@ export class BattleCanvas {
     return {...this.actionMenuPlacement,width,height};
   }
 
+  nativeActionMenuControlLayout(){
+    const template=this.actionMenuTemplate;
+    if(!template)return [];
+    const [borderX,borderY]=this.nativeDialogClientOrigin(template);
+    return template.controls.flatMap(control=>{
+      const rect=control.nativeRectPixels;
+      return rect?[{
+        controlId:control.id,
+        left:borderX+rect[0],top:borderY+rect[1],
+        width:rect[2],height:rect[3]
+      }]:[];
+    });
+  }
+
   showNativeStrategyMenu(
     rows:readonly NativeStrategyRow[],mp=0,name=''
   ){

@@ -46,6 +46,11 @@ The browser also now passes the embedded menu record (`frame + 0x24`) to
 `0x45B9BB`. Passing the whole frame made the function read unrelated zero
 fields at `+8/+0xC`, so the menu always fell into the left/top fallback.
 
+Transparent HTML hit targets are now derived from resource `279`'s measured
+`nativeRectPixels` plus `nativeClientOriginPixels`. Their CSS coordinates use
+the same Canvas scale as rendering, removing the previous duplicated
+hand-positioned control rectangles.
+
 `0x45BD05` owner-draw dispatch is now ported. Controls `0x507`, `0x508`,
 `0x509` and `0x50B` map to native resource indices `0`, `1`, `2` and `3`;
 control `2` delegates directly to the common button painter. Unknown control

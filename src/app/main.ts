@@ -934,6 +934,17 @@ const refreshActionMenu=()=>{
   });
   actionMenu.hidden=false;
   renderer.showNativeActionMenu(nativeMenuX,nativeMenuY,nativeActionEnabled);
+  const scaleX=view.rect.width/view.width,scaleY=view.rect.height/view.height;
+  for(const control of renderer.nativeActionMenuControlLayout()){
+    const button=actionMenu.querySelector<HTMLButtonElement>(
+      `button[data-command="${control.controlId}"]`
+    );
+    if(!button)continue;
+    button.style.left=`${control.left*scaleX}px`;
+    button.style.top=`${control.top*scaleY}px`;
+    button.style.width=`${control.width*scaleX}px`;
+    button.style.height=`${control.height*scaleY}px`;
+  }
 };
 
 const refreshItemMenu=()=>{
