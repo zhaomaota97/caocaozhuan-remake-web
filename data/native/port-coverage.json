@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1733,
+  "portedCount": 1735,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -6568,6 +6568,11 @@
       "name": "FUN_004693cd"
     },
     {
+      "address": "0x004698dd",
+      "file": "src/native/functions/mfcWindowState.ts",
+      "name": "FUN_004698dd"
+    },
+    {
       "address": "0x00469a5e",
       "file": "src/native/functions/mfcWindowState.ts",
       "name": "FUN_00469a5e"
@@ -6611,6 +6616,11 @@
       "address": "0x0046a77f",
       "file": "src/native/functions/listController.ts",
       "name": "FUN_0046a77f"
+    },
+    {
+      "address": "0x0046a7e8",
+      "file": "src/native/functions/listController.ts",
+      "name": "FUN_0046a7e8"
     },
     {
       "address": "0x0046a852",

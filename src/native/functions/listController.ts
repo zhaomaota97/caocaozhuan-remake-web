@@ -36,6 +36,10 @@ import {
   nativeBeginWindowUpdate,nativeEndWindowUpdate,
   type NativeWindowUpdateHost
 } from './toolbarControl';
+import {
+  nativeHitTestCaptureControls,
+  type NativeCaptureHitHost,type NativeCaptureHitState
+} from './mfcWindowState';
 
 export interface NativeColumnListRecord {
   bytes:Uint8Array;
@@ -302,6 +306,12 @@ export interface NativeMenuListOwnerHost {
   modalOwner(window:unknown):unknown;
 }
 
+export interface NativeMenuListMouseDownHost
+  extends NativeMenuListOwnerHost,NativeCaptureHitHost {
+  invokeSlot4(value:number):void;
+  setCapture(window:unknown):void;
+}
+
 /**
  * Original 0x463ECD list owner gate. The stored window is walked upward while
  * WS_CHILD (0x40000000) remains set. Lazy suppression field +0x20 must be zero
@@ -426,6 +436,32 @@ export const nativeMenuListOwnerEnabled2c=defineNativeFunction(
     )window=host.parentWindow(window);
     if(menuListDword(record,0x2c)!==0)return false;
     return !host.modalOwner(window);
+  }
+);
+
+/**
+ * Original 0x46A7E8 menu-list mouse-down entry. The low word is checked
+ * before the owner gate; the hit is always dispatched through vtable +0x04,
+ * and capture starts only for hits zero through two.
+ */
+export const nativeBeginMenuListMouseCapture=defineNativeFunction(
+  {
+    address:'0x0046A7E8',name:'FUN_0046a7e8',
+    evidence:'docs/native-main/pseudocode/0046a7e8.c'
+  },
+  (
+    record:NativeMenuListRecord&NativeCaptureHitState,
+    _unused:unknown,lowWord:number,host:NativeMenuListMouseDownHost
+  ):0|1=>{
+    if((lowWord&0xffff)===0xffff)return 0;
+    if(!nativeMenuListOwnerEnabled2c(record,host))return 0;
+    const hit=nativeHitTestCaptureControls(record,host);
+    host.invokeSlot4(hit);
+    if(hit<3){
+      host.setCapture(readMenuListPointer(record,0x04));
+      return 1;
+    }
+    return 0;
   }
 );
 

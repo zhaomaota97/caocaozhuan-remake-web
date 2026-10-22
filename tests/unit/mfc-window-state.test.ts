@@ -11,7 +11,8 @@ import {
   nativeInvokeMfcVirtual38,nativeSetMfcNestedDword,nativeSetMfcWindowVisibility,
   nativeInvalidateDialogRegions,nativeSetPaneBorders,nativeSynchronizeDialogInteger,
   nativeResetProgressText,nativeSynchronizeDialogText,nativeMeasureListControl,
-  nativeHitTestCaptureControls,nativeDispatchCapturedMouseUp
+  nativeHitTestCaptureControls,nativeDispatchCapturedMouseUp,
+  nativeEnablePopupControls
 } from '../../src/native/functions/mfcWindowState';
 import type {
   NativeItemCompositeLifecycleHost
@@ -282,8 +283,7 @@ describe('native MFC window state',()=>{
   });
 
   it('preserves 0x469B7E ordered control hit testing',()=>{
-    const state={bytes:new Uint8Array(8),controlIds:[100,101,102] as
-      [number,number,number]};
+    const state={bytes:new Uint8Array(8)};
     new DataView(state.bytes.buffer).setUint32(4,0x1234,true);
     const calls:string[]=[];
     const host={
@@ -298,8 +298,8 @@ describe('native MFC window state',()=>{
       },
       isWindowEnabled:()=>true,
       windowRect:(window:number)=>({
-        left:window===101?20:0,top:window===101?30:0,
-        right:window===101?40:10,bottom:window===101?50:10
+        left:window===0x591?20:0,top:window===0x591?30:0,
+        right:window===0x591?40:10,bottom:window===0x591?50:10
       }),
       pointInRect:(
         rect:{left:number;top:number;right:number;bottom:number},
@@ -310,16 +310,15 @@ describe('native MFC window state',()=>{
     };
     expect(nativeHitTestCaptureControls(state,host)).toBe(1);
     expect(calls).toEqual([
-      'point:30:40','item:4660:100','item:4660:100',
-      'item:4660:101'
+      'point:30:40','item:4660:1424','item:4660:1424',
+      'item:4660:1425'
     ]);
     (host as any).isWindowEnabled=()=>false;
     expect(nativeHitTestCaptureControls(state,host)).toBe(3);
   });
 
   it('preserves 0x46A852 capture and slot-four dispatch',()=>{
-    const state={bytes:new Uint8Array(8),controlIds:[0,1,2] as
-      [number,number,number]};
+    const state={bytes:new Uint8Array(8)};
     new DataView(state.bytes.buffer).setUint32(4,0x1234,true);
     const calls:string[]=[];
     const makeHost=(hit:number)=>({
@@ -331,7 +330,8 @@ describe('native MFC window state',()=>{
       dialogItem:(_parent:unknown,id:number)=>id,
       isWindowEnabled:()=>true,
       windowRect:(window:number)=>({
-        left:window===hit?0:10,top:0,right:10,bottom:10
+        left:window===[0x590,0x591,0x592][hit]?0:10,
+        top:0,right:10,bottom:10
       }),
       pointInRect:(rect:{left:number})=>rect.left===0,
       invokeCaptureSlot4:(value:number)=>calls.push(`slot:${value}`),
@@ -342,6 +342,44 @@ describe('native MFC window state',()=>{
     calls.length=0;
     expect(nativeDispatchCapturedMouseUp(state,makeHost(3))).toBe(0);
     expect(calls).toEqual(['slot:3','release']);
+  });
+
+  it('enables all 0x4698DD popup controls in native table order',()=>{
+    const state={
+      bytes:new Uint8Array(8),statusWindow:'status'
+    };
+    new DataView(state.bytes.buffer).setUint32(4,0x1234,true);
+    const calls:string[]=[];
+    const host={
+      dialogItem:(_parent:unknown,id:number)=>id,
+      enableWindow:(window:unknown,enabled:boolean)=>
+        calls.push(`enable:${String(window)}:${enabled}`),
+      showWindow:(window:unknown,command:number)=>
+        calls.push(`show:${String(window)}:${command}`),
+      sendMessage:(_window:unknown,message:number)=>
+        message===0x147?2:5,
+      clientRectInParent:(window:unknown)=>({
+        left:Number(window),top:0,right:Number(window)+1,bottom:1
+      }),
+      invalidate:(_window:unknown,rect:{left:number})=>
+        calls.push(`invalidate:${rect.left}`),
+      updateWindow:(window:unknown)=>calls.push(`update:${String(window)}`)
+    };
+    nativeEnablePopupControls(state,1,host);
+    expect(calls.slice(0,50)).toHaveLength(50);
+    expect(calls.slice(0,3)).toEqual([
+      'enable:1098:true','enable:1098:true','enable:1173:true'
+    ]);
+    expect(calls.slice(50)).toEqual([
+      'show:status:5','invalidate:1422','invalidate:1423','update:4660',
+      'enable:1027:true','enable:1028:true'
+    ]);
+    calls.length=0;
+    nativeEnablePopupControls(state,0,host);
+    expect(calls.slice(0,50)).toHaveLength(50);
+    expect(calls.slice(50)).toEqual([
+      'show:status:0','enable:1027:false','enable:1028:false'
+    ]);
   });
 
   it('constructs both 0x472D40/0x472D80 object layouts',()=>{

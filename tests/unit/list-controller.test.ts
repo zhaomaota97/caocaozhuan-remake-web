@@ -12,6 +12,7 @@ import {
   nativeSetIndexedToolbarBitmap,nativeAddItemToList,
   nativeCompareItemListRows,
   nativeFindActorName,
+  nativeBeginMenuListMouseCapture,
   nativeBuildClassToolbarButtons,nativeBuildConsumableToolbarButtons,
   nativeBuildItemToolbarButtons,nativeBuildCharacterToolbarButtons,
   nativeBuildIndexedItemPoolToolbarButtons,nativeBuildItemPoolToolbarButtons
@@ -520,6 +521,50 @@ it('checks the 0x46A77F +0x2C owner gate',()=>{
   expect(nativeMenuListOwnerEnabled2c(record,host)).toBe(true);
   data.setUint32(0x2c,1,true);
   expect(nativeMenuListOwnerEnabled2c(record,host)).toBe(false);
+});
+
+it('preserves 0x46A7E8 mouse-down gate, slot-four dispatch and capture',()=>{
+  const record={
+    bytes:new Uint8Array(0x30)
+  };
+  new DataView(record.bytes.buffer).setUint32(4,0x1234,true);
+  const calls:string[]=[];
+  let hit=1;
+  const host={
+    windowStyle:()=>0x80000000,
+    parentWindow:()=>0,
+    modalOwner:()=>0,
+    cursorPosition:()=>({x:5,y:5}),
+    windowFromPoint:()=>0x1234,
+    dialogItem:(_parent:unknown,id:number)=>id,
+    isWindowEnabled:()=>true,
+    windowRect:(window:number)=>window===[0x590,0x591,0x592][hit]
+      ?{left:0,top:0,right:10,bottom:10}
+      :{left:20,top:20,right:30,bottom:30},
+    pointInRect:(rect:{left:number})=>rect.left===0,
+    invokeSlot4:(value:number)=>calls.push(`slot:${value}`),
+    setCapture:(window:unknown)=>calls.push(`capture:${String(window)}`)
+  };
+  expect(nativeBeginMenuListMouseCapture(
+    record,0,0x1234,host
+  )).toBe(1);
+  expect(calls).toEqual(['slot:1','capture:4660']);
+  calls.length=0;
+  hit=3;
+  expect(nativeBeginMenuListMouseCapture(
+    record,0,0x1234,host
+  )).toBe(0);
+  expect(calls).toEqual(['slot:3']);
+  calls.length=0;
+  expect(nativeBeginMenuListMouseCapture(
+    record,0,0xffff,host
+  )).toBe(0);
+  expect(calls).toEqual([]);
+  (host as any).modalOwner=()=>1;
+  expect(nativeBeginMenuListMouseCapture(
+    record,0,0x1234,host
+  )).toBe(0);
+  expect(calls).toEqual([]);
 });
 
 it('finds and redraws 0x464060 list rows in native order',()=>{

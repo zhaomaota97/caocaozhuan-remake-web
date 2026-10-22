@@ -405,9 +405,10 @@ export const nativeMeasureListControl=defineNativeFunction(
   }
 );
 
+const nativeCaptureControlIds=[0x590,0x591,0x592] as const;
+
 export interface NativeCaptureHitState {
   bytes:Uint8Array;
-  controlIds:readonly [number,number,number];
 }
 
 export interface NativeCaptureHitHost {
@@ -448,10 +449,14 @@ export const nativeHitTestCaptureControls=defineNativeFunction(
     while((host.windowStyle(root)&0x40000000)===0x40000000){
       root=host.parentWindow(root);
     }
-    const enabledControl=host.dialogItem(parentWindow,state.controlIds[0]);
+    const enabledControl=host.dialogItem(
+      parentWindow,nativeCaptureControlIds[0]
+    );
     if(!host.isWindowEnabled(enabledControl)||root!==parentWindow)return 3;
     for(let index=0;index<3;index++){
-      const control=host.dialogItem(parentWindow,state.controlIds[index]!);
+      const control=host.dialogItem(
+        parentWindow,nativeCaptureControlIds[index]!
+      );
       if(host.pointInRect(host.windowRect(control),point)){
         return index as 0|1|2;
       }
@@ -486,6 +491,65 @@ export const nativeDispatchCapturedMouseUp=defineNativeFunction(
       if(hit>2)host.releaseCapture();
     }
     return 0;
+  }
+);
+
+const nativePopupControlIds=[
+  0x44a,0x44a,0x495,0x3f8,0x496,0x3f9,0x49b,0x49a,0x49d,0x498,
+  0x49c,0x499,0x487,0x3fb,0x49e,0x3f7,0x49f,0x3fa,0x471,0x590,
+  0x56f,0x582,0x58a,0x570,0x58b,0x58e,0x579,0x588,0x591,0x572,
+  0x583,0x58c,0x573,0x58d,0x58f,0x578,0x589,0x592,0x575,0x584,
+  0x57a,0x5b2,0x5b3,0x5b4,0x5b5,0x5b6,0x5b7,0x5b8,0x5b9,0x5ba
+] as const;
+
+export interface NativePopupEnableState {
+  bytes:Uint8Array;
+  statusWindow:unknown;
+}
+
+export interface NativePopupEnableHost extends NativeDialogRegionHost {
+  enableWindow(window:unknown,enabled:boolean):void;
+  showWindow(window:unknown,command:number):void;
+  sendMessage(
+    window:unknown,message:number,wParam:number,lParam:number
+  ):number;
+}
+
+/**
+ * Original 0x4698DD popup-control enablement. The fifty control IDs are the
+ * dwords at native 0x486998; disabling also hides 0x4B600C and disables the
+ * two navigation buttons without querying the list.
+ */
+export const nativeEnablePopupControls=defineNativeFunction(
+  {
+    address:'0x004698DD',name:'FUN_004698dd',
+    evidence:'docs/native-main/pseudocode/004698dd.c; Ekd5.exe:0x486998'
+  },
+  (state:NativePopupEnableState,enabled:number,host:NativePopupEnableHost):void=>{
+    if(state.bytes.length<8){
+      throw new RangeError('Native popup control state is truncated');
+    }
+    const parent=new DataView(
+      state.bytes.buffer,state.bytes.byteOffset,state.bytes.byteLength
+    ).getUint32(4,true);
+    for(const controlId of nativePopupControlIds){
+      host.enableWindow(host.dialogItem(parent,controlId),enabled!==0);
+    }
+    if(enabled===0){
+      host.showWindow(state.statusWindow,0);
+      host.enableWindow(host.dialogItem(parent,0x403),false);
+      host.enableWindow(host.dialogItem(parent,0x404),false);
+      return;
+    }
+    host.showWindow(state.statusWindow,5);
+    nativeInvalidateDialogRegions(parent,host);
+    const list=host.dialogItem(parent,0x44a);
+    const selected=host.sendMessage(list,0x147,0,0);
+    const count=host.sendMessage(list,0x146,0,0);
+    host.enableWindow(host.dialogItem(parent,0x403),selected>=1);
+    host.enableWindow(
+      host.dialogItem(parent,0x404),selected<count-1
+    );
   }
 );
 
