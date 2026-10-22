@@ -15,15 +15,35 @@ import {
 } from './growth';
 import {
   nativeItemSlotClass,nativeTripleByte2e,nativeTripleByte2f
+  ,nativeTripleByte30
 } from './miscNativeFunctions';
 import {
   nativeSynchronizeDialogInteger,nativeSynchronizeDialogText,
   type NativeDialogIntegerHost,type NativeDialogTextHost
 } from './mfcWindowState';
-import {nativeActorByte2c} from './recordFields';
-import type {NativeLeafRecord} from './recordLeaves';
-import {nativeFormatSignedDecimal} from './textFormat';
-import {nativeUnitInfoBaseMove} from './unitInfo';
+import {nativeActorByte2c,nativeWindowByte13} from './recordFields';
+import {
+  nativeSetRecordDwords00_04_08,
+  type NativeLeafRecord
+} from './recordLeaves';
+import {
+  nativeFormatSignedDecimal,type NativeFormatArgument
+} from './textFormat';
+import {
+  nativeEquipmentAdditionalEffectText,nativeEquipmentEffectText,
+  nativeUnitInfoBaseMove
+} from './unitInfo';
+import {
+  nativeSetImageIndex,type NativeImageControlHost
+} from './imageControl';
+import {nativeIdentity45f710} from './miscNativeFunctions';
+import {
+  nativeSetFormattedDialogText
+} from './menuDialog';
+import {
+  nativeChildClientRect,type NativeChildRectHost,
+  type NativeRectValue
+} from './toolbarControl';
 
 export interface NativeEquipmentPreviewState {
   character:NativeLeafRecord;
@@ -244,5 +264,186 @@ export const nativeResetEquipmentPreview=defineNativeFunction(
     host:NativeEquipmentPreviewHost
   ):void=>{
     nativeRefreshEquipmentPreview(state,resetCandidate,host);
+  }
+);
+
+export interface NativeEquipmentSlotState {
+  bytes:Uint8Array;
+  character:NativeLeafRecord;
+  items:readonly NativeItemAttribute[];
+  tables:NativeEquipmentTables;
+  dialog:unknown;
+}
+
+export interface NativeEquipmentSlotHost {
+  dialogItem(dialog:unknown,controlId:number):unknown;
+  textAt(address:number):string;
+  bytesAt(address:number):Uint8Array;
+  formatText(
+    formatAddress:number,args:readonly NativeFormatArgument[]
+  ):Uint8Array;
+  setWindowText(window:unknown,text:string):void;
+  setWindowTextBytes(window:unknown,text:Uint8Array):void;
+  showWindow(window:unknown,command:number):void;
+  invalidateWindow(
+    window:unknown,rect:NativeRectValue,erase:boolean
+  ):void;
+  iconSize(imageList:number):{
+    width:number;height:number;success:boolean;
+  };
+  setWindowPosition(
+    window:number,x:number,y:number,
+    width:number,height:number,flags:number
+  ):void;
+  isWindowVisible(window:number):boolean;
+  invalidateControl(window:number,erase:boolean):void;
+  updateWindow(window:unknown):void;
+  parent(window:number):number;
+  clientToScreen(window:number,point:{x:number;y:number}):boolean;
+  screenToClient(window:number,point:{x:number;y:number}):boolean;
+  clientRect(window:number):NativeRectValue|undefined;
+}
+
+const equipmentLabelControls=[0x58a,0x58c] as const;
+const equipmentMainControls=[0x570,0x573,0x588,0x589,0x58e,0x58f] as const;
+const equipmentEffectControls=[0x58b,0x58d,0x56f,0x572,0x575] as const;
+const equipmentFooterControls=[0x579,0x578,0x57a] as const;
+const equipmentLabelFormats=[0x486cd0,0x486ce0,0x486cf0] as const;
+
+/**
+ * Original 0x46942A equipment-slot page refresh. Empty and equipped slots
+ * follow distinct text, progress, image-index and redraw branches; image
+ * controls remain the native +0x90/+0x14 records and progress remains the
+ * native +0x30/+0x20 records.
+ */
+export const nativeRefreshEquipmentSlotPage=defineNativeFunction(
+  {
+    address:'0x0046942A',name:'FUN_0046942a',
+    evidence:'docs/native-main/pseudocode/0046942a.c'
+  },
+  (
+    state:NativeEquipmentSlotState,slot:number,host:NativeEquipmentSlotHost
+  ):void=>{
+    const index=slot&0xff;
+    if(index>2||state.bytes.length<0xcc){
+      throw new RangeError('Native equipment-slot state is truncated');
+    }
+    const itemId=nativeTripleByte2e(state.character,index);
+    let showCommand=0;
+    if(index<2){
+      if(itemId===0xff){
+        host.setWindowText(
+          host.dialogItem(state.dialog,equipmentLabelControls[index]!),
+          host.textAt(0x4b6914)
+        );
+        host.setWindowText(
+          host.dialogItem(state.dialog,equipmentMainControls[index]!),
+          host.textAt(0x4b6918)
+        );
+        host.setWindowText(
+          host.dialogItem(state.dialog,equipmentEffectControls[index]!),
+          host.textAt(0x4b691c)
+        );
+        host.setWindowText(
+          host.dialogItem(state.dialog,equipmentMainControls[index+2]!),
+          host.textAt(0x4b6920)
+        );
+      }else{
+        const level=nativeTripleByte2f(state.character,index);
+        const experience=nativeTripleByte30(state.character,index);
+        host.setWindowText(
+          host.dialogItem(state.dialog,equipmentLabelControls[index]!),
+          'Lv'
+        );
+        nativeSetFormattedDialogText(
+          host.dialogItem(state.dialog,equipmentMainControls[index]!),
+          0x48e740,[level],{
+            formatText:host.formatText,
+            setWindowText:host.setWindowTextBytes
+          }
+        );
+        host.setWindowText(
+          host.dialogItem(state.dialog,equipmentEffectControls[index]!),
+          'Exp'
+        );
+        nativeSetRecordDwords00_04_08({
+          bytes:state.bytes.subarray(
+            0x30+index*0x20,0x30+(index+1)*0x20
+          )
+        },experience,100,0);
+        const region=host.dialogItem(
+          state.dialog,equipmentMainControls[index+4]!
+        );
+        const childRect=nativeChildClientRect(
+          region as number,host as NativeChildRectHost
+        );
+        host.invalidateWindow(state.dialog,childRect.rect,false);
+        host.updateWindow(state.dialog);
+        showCommand=5;
+        const item=state.items.find(candidate=>candidate.id===itemId);
+        host.setWindowText(
+          host.dialogItem(state.dialog,equipmentMainControls[index+2]!),
+          nativeEquipmentAdditionalEffectText(itemId,item)
+        );
+      }
+      host.showWindow(
+        host.dialogItem(
+          state.dialog,equipmentMainControls[index+4]!
+        ),showCommand
+      );
+    }
+    const imageControl={
+      bytes:state.bytes.subarray(
+        0x90+index*0x14,0x90+(index+1)*0x14
+      )
+    };
+    const imageHost:NativeImageControlHost={
+      iconSize:host.iconSize,
+      setWindowPosition:host.setWindowPosition,
+      isWindowVisible:host.isWindowVisible,
+      invalidateRect:host.invalidateControl,
+      updateWindow:host.updateWindow
+    };
+    if(itemId===0xff){
+      nativeSetImageIndex(imageControl,0x68,imageHost);
+      nativeSetFormattedDialogText(
+        host.dialogItem(
+          state.dialog,equipmentEffectControls[index+2]!
+        ),
+        0x486cfc,[],{
+          formatText:host.formatText,
+          setWindowText:host.setWindowTextBytes
+        }
+      );
+      host.setWindowText(
+        host.dialogItem(
+          state.dialog,equipmentFooterControls[index]!
+        ),
+        host.textAt(0x4b6924)
+      );
+      return;
+    }
+    const itemRecord=state.tables.itemRecord(itemId);
+    const iconIndex=nativeWindowByte13(itemRecord);
+    nativeSetImageIndex(imageControl,iconIndex,imageHost);
+    const itemPointer=nativeIdentity45f710(
+      0x004a1140+itemId*0x19
+    );
+    nativeSetFormattedDialogText(
+      host.dialogItem(
+        state.dialog,equipmentEffectControls[index+2]!
+      ),
+      equipmentLabelFormats[index]!,[host.bytesAt(itemPointer)],{
+        formatText:host.formatText,
+        setWindowText:host.setWindowTextBytes
+      }
+    );
+    const level=nativeTripleByte2f(state.character,index);
+    host.setWindowText(
+      host.dialogItem(
+        state.dialog,equipmentFooterControls[index]!
+      ),
+      nativeEquipmentEffectText(itemId,level,state.items)
+    );
   }
 );

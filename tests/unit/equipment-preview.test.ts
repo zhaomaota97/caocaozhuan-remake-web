@@ -1,6 +1,7 @@
 import {expect,it} from 'vitest';
 import {
-  nativeRefreshEquipmentPreview,nativeResetEquipmentPreview
+  nativeRefreshEquipmentPreview,nativeRefreshEquipmentSlotPage,
+  nativeResetEquipmentPreview
 } from '../../src/native/functions/equipmentPreview';
 import type {NativeItemAttribute} from '../../src/native/functions/attributes';
 
@@ -100,4 +101,100 @@ it('routes 0x4698AF through the native FIFO reset candidate',()=>{
     setWindowText:()=>true
   };
   nativeResetEquipmentPreview(state,host);
+});
+
+it('refreshes 0x46942A empty and equipped slot pages in native order',()=>{
+  const character=record({
+    0x2e:0xff,0x31:10,0x32:4,0x33:30,0x34:11,0x35:1
+  },0x40);
+  const item10=record({0x11:0x12,0x13:7,0x15:20,0x17:1});
+  const item11=record({0x11:0x12,0x13:8,0x15:22,0x17:1});
+  const items:NativeItemAttribute[]=[
+    {id:10,categoryByte:0x12,baseValue:20,growthValue:1,
+      equipmentEffectCategory:0,secondaryValue:0},
+    {id:11,categoryByte:0x12,baseValue:22,growthValue:1,
+      equipmentEffectCategory:0,secondaryValue:0}
+  ];
+  const state={
+    bytes:new Uint8Array(0xcc),character,items,dialog:'dialog',
+    tables:{
+      itemRecord:(id:number)=>id===11?item11:item10,
+      characterRecord:()=>character,
+      classGrowth:()=>1
+    }
+  };
+  const calls:string[]=[];
+  const text=new Map<number,string>([
+    [0x4b6914,'slot-label'],[0x4b6918,'empty-main'],
+    [0x4b691c,'empty-effect'],[0x4b6920,'empty-additional'],
+    [0x4b6924,'empty-footer']
+  ]);
+  const encoder=new TextEncoder();
+  const host={
+    dialogItem:(_dialog:unknown,id:number)=>{
+      calls.push(`item:${id}`);return id;
+    },
+    textAt:(address:number)=>text.get(address)??'',
+    bytesAt:(address:number)=>{
+      calls.push(`bytes:${address.toString(16)}`);
+      return encoder.encode('ITEM');
+    },
+    formatText:(address:number)=>{
+      calls.push(`format:${address.toString(16)}`);
+      return encoder.encode(
+        address===0x48e740?'%u':
+          address===0x486cfc?'none':'%s'
+      );
+    },
+    setWindowText:(window:unknown,value:string)=>
+      calls.push(`text:${String(window)}:${value}`),
+    setWindowTextBytes:(window:unknown,value:Uint8Array)=>
+      calls.push(`text:${String(window)}:${new TextDecoder().decode(value)}`),
+    showWindow:(window:unknown,command:number)=>
+      calls.push(`show:${String(window)}:${command}`),
+    invalidateWindow:(_window:unknown,rect:{left:number})=>
+      calls.push(`invalidate:${rect.left}`),
+    iconSize:()=>({width:0,height:0,success:false}),
+    setWindowPosition:()=>{},
+    isWindowVisible:()=>false,
+    invalidateControl:()=>{},
+    updateWindow:(window:unknown)=>calls.push(`update:${String(window)}`),
+    parent:()=>1,
+    clientToScreen:()=>true,
+    screenToClient:()=>true,
+    clientRect:()=>({left:2,top:3,right:12,bottom:13})
+  };
+  nativeRefreshEquipmentSlotPage(state,0,host);
+  expect(calls).toEqual([
+    'item:1418','text:1418:slot-label',
+    'item:1392','text:1392:empty-main',
+    'item:1419','text:1419:empty-effect',
+    'item:1416','text:1416:empty-additional',
+    'item:1422','show:1422:0',
+    'item:1391','format:486cfc','text:1391:none',
+    'item:1401','text:1401:empty-footer'
+  ]);
+  expect(new DataView(state.bytes.buffer).getUint32(0xa0,true)).toBe(0x68);
+  calls.length=0;
+  nativeRefreshEquipmentSlotPage(state,1,host);
+  expect(calls.slice(0,8)).toEqual([
+    'item:1420','text:1420:Lv',
+    'item:1395','format:48e740','text:1395:4',
+    'item:1421','text:1421:Exp',
+    'item:1423'
+  ]);
+  expect(calls).toContain('invalidate:2');
+  expect(calls).toContain('update:dialog');
+  expect(calls).toContain('show:1423:5');
+  expect(calls).toContain('format:486ce0');
+  expect(calls).toContain('bytes:4a123a');
+  expect(calls.at(-1)).toMatch(/^text:1400:/);
+  const progress=new DataView(
+    state.bytes.buffer,state.bytes.byteOffset,state.bytes.byteLength
+  );
+  expect([
+    progress.getUint32(0x50,true),progress.getUint32(0x54,true),
+    progress.getUint32(0x58,true)
+  ]).toEqual([30,100,0]);
+  expect(progress.getUint32(0xb4,true)).toBe(7);
 });
