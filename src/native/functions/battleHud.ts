@@ -1,16 +1,19 @@
 import {defineNativeFunction} from '../registry';
 import battleHeaderPatterns from '../../../data/mappings/native-battle-header-patterns.json';
 import {nativeReadFirstDwordAlt} from './miscNativeFunctions';
-import {nativeClearRecordDword00} from './recordLeaves';
+import {
+  nativeClearRecordDword00,nativeSetRecordDword00_455d93
+} from './recordLeaves';
 import {
   nativeDialogDword14,nativeDialogDword18,
   nativeDialogDword24,nativeDialogDword28,
   nativeDialogDword2c,nativeDialogDword30,nativeDialogDword34,
   nativeDialogDword38,nativeDialogDword40,
   nativeDialogSetDword04b,
-  nativeDialogSetDword08b,nativeDialogSetDword14,
-  nativeDialogSetDword18,
-  nativeDialogSetDword1c,nativeDialogSetDword20,
+  nativeDialogSetDword08b,nativeDialogSetDword0c,
+  nativeDialogSetDword10,nativeDialogSetDword14,
+  nativeDialogSetDword18,nativeDialogSetDword1c,
+  nativeDialogSetDword20,nativeDialogSetDword24,nativeDialogSetDword28,
   nativeDialogSetDword2c,nativeDialogSetDword30,
   nativeDialogSetDword34,nativeDialogSetDword38
 } from './recordFields';
@@ -308,6 +311,32 @@ export const nativeRestoreBattleViewExtent=defineNativeFunction(
   (view:NativeBattleWindowView):void=>{
     nativeDialogSetDword1c(view,nativeDialogDword14(view));
     nativeDialogSetDword20(view,nativeDialogDword18(view));
+  }
+);
+
+/** Original 0x47B410 0x30-grid battlefield viewport geometry update. */
+export const nativeSetBattleViewGeometry=defineNativeFunction(
+  {
+    address:'0x0047B410',name:'FUN_0047b410',
+    evidence:'docs/native-main/pseudocode/0047b410.c; Ekd5.exe:0x48E858'
+  },
+  (view:NativeBattleWindowView,left:number,top:number):void=>{
+    const alignedLeft=(Math.trunc((left|0)/0x30)*0x30)|0;
+    const alignedBottom=(
+      Math.trunc(((top|0)-0x28)/0x30)*0x30+0x28
+    )|0;
+    nativeDialogSetDword2c(view,alignedLeft);
+    nativeDialogSetDword24(view,alignedLeft);
+    nativeDialogSetDword34(view,alignedLeft);
+    nativeDialogSetDword30(view,alignedBottom);
+    nativeDialogSetDword28(view,alignedBottom);
+    nativeDialogSetDword38(view,alignedBottom);
+    nativeDialogSetDword0c(view,0);
+    nativeDialogSetDword10(view,0);
+    nativeSetRecordDword00_455d93(view,0);
+    nativeDialogSetDword14(view,0x280);
+    const height=(top|0)<0x1e0?(top|0):0x1e0;
+    nativeDialogSetDword18(view,height-0x28);
   }
 );
 

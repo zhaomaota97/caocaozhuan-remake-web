@@ -9,6 +9,7 @@ import {
   nativeBattleWindowMinMaxInfo,nativeSetBattleWindowSourceSize,
   nativeCreateBattleHud,nativeFormatBattleTurnLabel,
   nativeResetBattleWindow,nativeRestoreBattleViewExtent,
+  nativeSetBattleViewGeometry,
   nativeRefreshBattleHud,nativeRenderBattleMapName,
   nativeRenderBattleTurnName,type NativeBattleHeaderPaintHost,
   type NativeResetBattleWindowHost,
@@ -88,6 +89,20 @@ describe('native battle HUD',()=>{
     nativeRestoreBattleViewExtent(view);
     expect([data.getUint32(0x1c,true),data.getUint32(0x20,true)])
       .toEqual([640,440]);
+  });
+
+  it('applies the 0x47B410 48-pixel viewport geometry fields',()=>{
+    const view=windowView();
+    nativeSetBattleViewGeometry(view,100,600);
+    const data=new DataView(view.bytes.buffer,view.bytes.byteOffset);
+    expect([
+      data.getUint32(0,true),data.getUint32(0xc,true),
+      data.getUint32(0x10,true),data.getUint32(0x14,true),
+      data.getUint32(0x18,true),data.getUint32(0x24,true),
+      data.getUint32(0x28,true),data.getUint32(0x2c,true),
+      data.getUint32(0x30,true),data.getUint32(0x34,true),
+      data.getUint32(0x38,true)
+    ]).toEqual([0,0,0,640,440,96,568,96,568,96,568]);
   });
 
   it('preserves the 0x47B4F7 window reset transaction',()=>{

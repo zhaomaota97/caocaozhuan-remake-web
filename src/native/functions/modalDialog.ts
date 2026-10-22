@@ -16,6 +16,12 @@ import {
   nativeOpenMenuDialog,type NativeMenuDialogOpenHost
 } from './menuDialog';
 import {nativeSetRecordDword08} from './recordLeaves';
+import {
+  nativeDrawSystemBackground,type NativeSystemDrawingHost
+} from './uiDrawingWrappers';
+import {
+  nativeReadSvcmnByte,type NativeDataInitializationHost
+} from './dataInitialization';
 
 export interface NativeModalRecord {
   bytes:Uint8Array;
@@ -159,6 +165,75 @@ export const nativeOpenParameterizedDialog=defineNativeFunction(
     const result=nativeOpenMenuDialog(0x14e,parent,host);
     writeU32(controller,4,result);
     return readU32(controller,4);
+  }
+);
+
+/** Original 0x4705D4 dialog background draw over the rectangle at +0x18. */
+export const nativeDrawDialogBackground=defineNativeFunction(
+  {
+    address:'0x004705D4',
+    name:'FUN_004705d4',
+    evidence:'docs/native-main/pseudocode/004705d4.c'
+  },
+  (
+    controller:NativeModalRecord,
+    drawContext:unknown,
+    window:unknown,
+    host:NativeSystemDrawingHost
+  ):void=>{
+    if(0x18+0x10>controller.bytes.length){
+      throw new RangeError('Native modal rectangle is truncated');
+    }
+    nativeDrawSystemBackground(
+      drawContext,window,1,
+      controller.bytes.subarray(0x18,0x28),host
+    );
+  }
+);
+
+/** Original 0x470664 read SVCMN.E5S at the dialog index plus three. */
+export const nativeReadDialogSvcmnByte=defineNativeFunction(
+  {
+    address:'0x00470664',
+    name:'FUN_00470664',
+    evidence:'docs/native-main/pseudocode/00470664.c'
+  },
+  (
+    controller:NativeModalRecord,
+    host:Pick<NativeDataInitializationHost,'loadSvcmn'|'writeSvcmn'>
+  ):number=>nativeReadSvcmnByte(
+    (readU32(controller,0x10)+3)|0,host
+  )
+);
+
+export interface NativeDialogDispatchHost {
+  invoke(
+    controller:unknown,slot:number,...args:number[]
+  ):number;
+}
+
+/** Original 0x470686 virtual dialog-message dispatch order. */
+export const nativeDispatchDialogMessage=defineNativeFunction(
+  {
+    address:'0x00470686',
+    name:'FUN_00470686',
+    evidence:'docs/native-main/pseudocode/00470686.c'
+  },
+  (
+    controller:unknown,
+    message:number,
+    wParam:number,
+    lParam:number,
+    host:NativeDialogDispatchHost
+  ):number=>{
+    if(message===5&&(wParam===2||wParam===0)){
+      host.invoke(controller,0x2c,lParam&0xffff,lParam>>>0x10);
+    }else if(message===0x115){
+      host.invoke(controller,0x30,wParam&0xffff,wParam>>>0x10);
+    }else if(message===0x214){
+      return host.invoke(controller,0x28,wParam,lParam);
+    }
+    return host.invoke(controller,4,message,wParam,lParam);
   }
 );
 

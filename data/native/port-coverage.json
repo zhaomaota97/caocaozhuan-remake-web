@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1635,
+  "portedCount": 1639,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -6863,6 +6863,21 @@
       "name": "FUN_00470493"
     },
     {
+      "address": "0x004705d4",
+      "file": "src/native/functions/modalDialog.ts",
+      "name": "FUN_004705d4"
+    },
+    {
+      "address": "0x00470664",
+      "file": "src/native/functions/modalDialog.ts",
+      "name": "FUN_00470664"
+    },
+    {
+      "address": "0x00470686",
+      "file": "src/native/functions/modalDialog.ts",
+      "name": "FUN_00470686"
+    },
+    {
       "address": "0x00470b00",
       "file": "src/native/functions/treasureCatalog.ts",
       "name": "FUN_00470b00"
@@ -7576,6 +7591,11 @@
       "address": "0x0047b400",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0047b400"
+    },
+    {
+      "address": "0x0047b410",
+      "file": "src/native/functions/battleHud.ts",
+      "name": "FUN_0047b410"
     },
     {
       "address": "0x0047b4f7",

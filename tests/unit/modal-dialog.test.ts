@@ -11,7 +11,8 @@ import {
   nativeOpenMenuResultDialog,
   nativePositionModalNearCursor,nativeSelectModalResultPanel,
   nativeOpenIndexedDialog,nativeOpenParameterizedDialog,
-  nativeOpenSelectorDialog
+  nativeOpenSelectorDialog,nativeDrawDialogBackground,
+  nativeDispatchDialogMessage,nativeReadDialogSvcmnByte
 } from '../../src/native/functions/modalDialog';
 import type {NativeMenuOwnerNode} from '../../src/native/functions/menuOwner';
 import {nativeCenterWindow} from '../../src/native/functions/toolbarControl';
@@ -458,6 +459,57 @@ it('opens 0x4701FB resource 0x14E and commits the returned handle',()=>{
     read(controller.bytes,0x10),read(controller.bytes,0x14)
   ]).toEqual([0x77,0,1,2,0]);
   expect(calls).toEqual(['dialog:334:parent']);
+});
+
+it('draws the 0x4705D4 rectangle through system color 15',()=>{
+  const controller=record(0x30);
+  write(controller.bytes,0x18,0x10);
+  write(controller.bytes,0x1c,0x20);
+  write(controller.bytes,0x20,0x30);
+  write(controller.bytes,0x24,0x40);
+  const calls:string[]=[];
+  nativeDrawDialogBackground(controller,'dc','window',{
+    systemColor:index=>{calls.push(`color:${index}`);return 0x2a;},
+    drawBackground:(_context,_window,color,mode,rect)=>{
+      const bytes=rect as Uint8Array;
+      calls.push(`draw:${color}:${mode}:${[...bytes]}`);
+    },
+    drawFrame:()=>{},
+    drawFrameExtra:()=>{},
+    drawPanel:()=>{}
+  });
+  expect(calls).toEqual([
+    'color:15','draw:42:1:16,0,0,0,32,0,0,0,48,0,0,0,64,0,0,0'
+  ]);
+});
+
+it('reads 0x470664 SVCMN at dialog index + 3',()=>{
+  const controller=record(0x20);
+  write(controller.bytes,0x10,0x101);
+  const source=new Uint8Array(0x6c);
+  source[4]=0x7b;
+  expect(nativeReadDialogSvcmnByte(controller,{
+    loadSvcmn:()=>source,
+    writeSvcmn:()=>{}
+  })).toBe(0x7b);
+});
+
+it('dispatches 0x470686 messages through native vtable slots',()=>{
+  const calls:string[]=[];
+  const host={
+    invoke:(_controller:unknown,slot:number,...args:number[])=>{
+      calls.push(`${slot}:${args.join(':')}`);
+      return slot;
+    }
+  };
+  expect(nativeDispatchDialogMessage('c',5,2,0x12345678,host)).toBe(4);
+  expect(nativeDispatchDialogMessage('c',0x115,0x00020003,0,host)).toBe(4);
+  expect(nativeDispatchDialogMessage('c',0x214,7,8,host)).toBe(0x28);
+  expect(calls).toEqual([
+    '44:22136:4660','4:5:2:305419896',
+    '48:3:2','4:277:131075:0',
+    '40:7:8'
+  ]);
 });
 
 it('initializes 0x46EC96 dual panels and binds result list',()=>{
