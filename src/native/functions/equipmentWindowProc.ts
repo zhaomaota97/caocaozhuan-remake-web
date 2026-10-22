@@ -22,7 +22,8 @@ import {
   nativeBeginMenuListMouseCapture,
   type NativeMenuListMouseDownHost
 } from './listController';
-import {nativeThunk46a1a3} from './thunks';
+import {nativeDrawEquipmentListItem,type NativeOwnerDrawState,
+  type NativeOwnerDrawHost} from './ownerDraw';
 import type {NativeCaptureReleaseHost,NativeCaptureHitState} from './mfcWindowState';
 import type {NativeMenuListRecord} from './listController';
 
@@ -30,6 +31,7 @@ export interface NativeEquipmentWindowProcState
   extends NativeEquipmentDialogControllerState {
   measurement:NativeControlMeasureState;
   hideDetach:NativeHideDetachWindowState;
+  ownerDraw:NativeOwnerDrawState;
 }
 
 export interface NativeEquipmentWindowProcHost
@@ -67,6 +69,7 @@ export interface NativeEquipmentWindowProcHost
   drawSurfaceFrame():void;
   setInk(value:number,primary:number,secondary:number):void;
   call(address:string,...args:number[]):number;
+  ownerDrawHost():NativeOwnerDrawHost;
 }
 
 function readU32(record:{bytes:Uint8Array},offset:number):number{
@@ -186,7 +189,9 @@ export const nativeEquipmentWindowProc=defineNativeFunction(
           );
         }
       }else if(message===0x2b){
-        return nativeThunk46a1a3(host);
+        return nativeDrawEquipmentListItem(
+          state.ownerDraw,state.ownerDraw.drawItem(lParam),host.ownerDrawHost()
+        );
       }else if(message===0x2c){
         nativeMeasureListControl(
           state.equipment,wParam,state.measurement,

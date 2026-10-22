@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1743,
+  "portedCount": 1746,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -473,6 +473,16 @@
       "name": "FUN_0040a778"
     },
     {
+      "address": "0x0040ac82",
+      "file": "src/native/functions/ownerDraw.ts",
+      "name": "FUN_0040ac82"
+    },
+    {
+      "address": "0x0040ad27",
+      "file": "src/native/functions/ownerDraw.ts",
+      "name": "FUN_0040ad27"
+    },
+    {
       "address": "0x0040af14",
       "file": "src/native/functions/settingsDialog.ts",
       "name": "FUN_0040af14"
@@ -656,6 +666,11 @@
       "address": "0x0040b7bc",
       "file": "src/native/functions/imageControl.ts",
       "name": "FUN_0040b7bc"
+    },
+    {
+      "address": "0x0040b830",
+      "file": "src/native/functions/ownerDraw.ts",
+      "name": "FUN_0040b830"
     },
     {
       "address": "0x0040b8b0",
@@ -6624,7 +6639,7 @@
     },
     {
       "address": "0x0046a1a3",
-      "file": "src/native/functions/thunks.ts",
+      "file": "src/native/functions/ownerDraw.ts",
       "name": "FUN_0046a1a3"
     },
     {

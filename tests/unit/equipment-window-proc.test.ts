@@ -47,7 +47,19 @@ function fixture(){
     rootWindow:0x1111,ownerWindow:0x2222,
     extension:{bytes:extension},equipment,
     measurement:{bytes:new Uint8Array(0x14)},
-    hideDetach:{window:0x3333,parent:0x5555}
+    hideDetach:{window:0x3333,parent:0x5555},
+    ownerDraw:{
+      equipment,initialized:true,
+      drawItem:()=>({
+        bytes:new Uint8Array(0x30),context:'draw-dc'
+      }),
+      tiles:[
+        {bytes:new Uint8Array(0x38)},
+        {bytes:new Uint8Array(0x38)}
+      ] as const,
+      modeRecord:{bytes:new Uint8Array(4)},
+      palette:{bytes:new Uint8Array(4)}
+    }
   };
   const calls:string[]=[];
   let capture:unknown=0;
@@ -100,7 +112,14 @@ function fixture(){
     showWindow:()=>{},
     call:(address:string)=>{
       calls.push(`call:${address}`);return 9;
-    }
+    },
+    ownerDrawHost:()=>({
+      dialogItem:()=>0x1111,
+      sendMessage:()=>0,
+      cursorPosition:()=>({x:0,y:0}),
+      isWindowEnabled:()=>true,
+      pointInRect:()=>false
+    })
   } as unknown as NativeEquipmentWindowProcHost;
   return {state,host,calls,setCapture:(value:unknown)=>{capture=value;}};
 }
@@ -132,8 +151,7 @@ it('routes 0x46C065 base, commands, close and draw messages',()=>{
   calls.length=0;
   expect(nativeEquipmentWindowProc(
     state,0x1111,0x2b,0,0,host
-  )).toBe(9);
-  expect(calls[1]).toBe('call:46a693');
+  )).toBe(0);
 });
 
 it('routes 0x46C065 set-cursor and captured button messages',()=>{

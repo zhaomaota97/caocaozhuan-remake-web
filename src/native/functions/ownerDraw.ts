@@ -1,0 +1,314 @@
+import {defineNativeFunction} from '../registry';
+import {
+  nativeRegisterProcessCallback,type NativeCallbackHost
+} from './processCallbacks';
+import {
+  nativeDrawTextWithShadow,type NativeCoreTextHost,type NativeTextRect
+} from './uiDrawingWrappers';
+import {
+  nativeSelectPalette40b540,type NativePaletteHost,
+  type NativePaletteRecord
+} from './wrapperFunctions';
+import {
+  nativeActorByte2c
+} from './recordFields';
+import {nativeUnitByte2b} from './accessors';
+import {nativeFormatUnitName} from './recordLeaves';
+import {nativeEquipmentTierThreshold} from './equipment';
+import {
+  nativeIndexedResourceBase,nativePointerFirstDwordEqualsOne
+} from './miscNativeFunctions';
+
+export interface NativeTileObject {
+  bytes:Uint8Array;
+}
+
+function readU32(record:{bytes:Uint8Array},offset:number):number{
+  if(offset+4>record.bytes.length){
+    throw new RangeError('Native tile object is truncated');
+  }
+  return new DataView(
+    record.bytes.buffer,record.bytes.byteOffset,record.bytes.byteLength
+  ).getUint32(offset,true);
+}
+
+function writeU32(
+  record:{bytes:Uint8Array},offset:number,value:number
+):void{
+  if(offset+4>record.bytes.length){
+    throw new RangeError('Native tile object is truncated');
+  }
+  new DataView(
+    record.bytes.buffer,record.bytes.byteOffset,record.bytes.byteLength
+  ).setUint32(offset,value>>>0,true);
+}
+
+function readI32(record:{bytes:Uint8Array},offset:number):number{
+  if(offset+4>record.bytes.length){
+    throw new RangeError('Native tile object is truncated');
+  }
+  return new DataView(
+    record.bytes.buffer,record.bytes.byteOffset,record.bytes.byteLength
+  ).getInt32(offset,true);
+}
+
+/** Original 0x40B830 seven-dword tile-object reset. */
+export const nativeResetTileObject40b830=defineNativeFunction(
+  {
+    address:'0x0040B830',name:'FUN_0040b830',
+    evidence:'docs/native-main/pseudocode/0040b830.c'
+  },
+  (record:NativeTileObject):NativeTileObject=>{
+    for(let offset=0;offset<7;offset++)writeU32(record,offset*4,0);
+    return record;
+  }
+);
+
+/** Original 0x40AC82 tile-object dimensions in native 0x30 units. */
+export const nativeInitializeTileObject40ac82=defineNativeFunction(
+  {
+    address:'0x0040AC82',name:'FUN_0040ac82',
+    evidence:'docs/native-main/pseudocode/0040ac82.c'
+  },
+  (
+    record:NativeTileObject,widthTiles:number,heightTiles:number
+  ):NativeTileObject=>{
+    nativeResetTileObject40b830(record);
+    writeU32(record,0x24,widthTiles*0x30);
+    writeU32(record,0x28,heightTiles*0x30);
+    writeU32(record,0x20,0);
+    return record;
+  }
+);
+
+export interface NativeTileDrawHost {
+  createCompatibleContext(context:unknown):unknown;
+  prepareTile(
+    tile:NativeTileObject,context:unknown,color:number,mode:number
+  ):boolean;
+  blitTile(
+    context:unknown,destinationX:number,destinationY:number,
+    width:number,height:number,sourceX:number,sourceY:number
+  ):void;
+}
+
+/**
+ * Original 0x40AD27 tiled 48-pixel background fill. Tile generation through
+ * 0x40A83B and BitBlt remain host sinks; clipping, modulo and iteration order
+ * stay native.
+ */
+export const nativeDrawTiledBackground40ad27=defineNativeFunction(
+  {
+    address:'0x0040AD27',name:'FUN_0040ad27',status:'partial',
+    evidence:'docs/native-main/pseudocode/0040ad27.c'
+  },
+  (
+    tile:NativeTileObject,context:unknown,color:number,
+    rect:NativeTextRect,origin:{x:number;y:number},mode:number,
+    modeRecord:{bytes:Uint8Array},host:NativeTileDrawHost
+  ):0|1=>{
+    if(nativeIndexedResourceBase(readU32(modeRecord,0))===-1)return 0;
+    host.createCompatibleContext(context);
+    if(!host.prepareTile(tile,context,color,mode))return 0;
+    const width=readU32(tile,0x24)|0;
+    const height=readU32(tile,0x28)|0;
+    let sourceX=(origin.x+rect.left)%0x30;
+    if(sourceX<0)sourceX+=0x30;
+    let sourceY=(origin.y+rect.top)%0x30;
+    if(sourceY<0)sourceY+=0x30;
+    for(let y=rect.top;y<rect.bottom;){
+      const copyHeight=Math.min(rect.bottom-y,height-sourceY);
+      for(let x=rect.left;x<rect.right;){
+        const copyWidth=Math.min(rect.right-x,width-sourceX);
+        host.blitTile(
+          context,x,y,copyWidth,copyHeight,sourceX,sourceY
+        );
+        x+=width-sourceX;
+        sourceX=0;
+      }
+      y+=height-sourceY;
+      sourceY=0;
+    }
+    return 1;
+  }
+);
+
+export interface NativeOwnerDrawState {
+  equipment:{
+    bytes:Uint8Array;
+    dialog:unknown;
+  };
+  drawItem(address:number):NativeDrawItemRecord;
+  tiles:readonly [NativeTileObject,NativeTileObject];
+  initialized:boolean;
+  modeRecord:{bytes:Uint8Array};
+  palette:NativePaletteRecord;
+}
+
+export interface NativeOwnerDrawHost
+  extends NativeCoreTextHost,NativePaletteHost,NativeCallbackHost,
+    NativeTileDrawHost {
+  dialogItem(dialog:unknown,controlId:number):unknown;
+  sendMessage(
+    window:unknown,message:number,wParam:number,lParam:unknown
+  ):number;
+  recordAt(address:number):{bytes:Uint8Array};
+  cursorPosition():{x:number;y:number};
+  isWindowEnabled(window:unknown):boolean;
+  pointInRect(
+    rect:NativeTextRect,point:{x:number;y:number}
+  ):boolean;
+  textExtent(
+    context:unknown,text:string,length:number
+  ):{width:number;height:number};
+  createRectRegion(rect:NativeTextRect):unknown;
+  selectClipRegion(context:unknown,region:unknown):unknown;
+  fillRect(context:unknown,rect:NativeTextRect,color:number):void;
+  createPen(color:number):unknown;
+  selectObject(context:unknown,object:unknown):unknown;
+  moveTo(context:unknown,x:number,y:number):void;
+  lineTo(context:unknown,x:number,y:number):void;
+  deleteObject(object:unknown):void;
+  className(index:number):string;
+  textLength(text:string):number;
+}
+
+export interface NativeDrawItemRecord {
+  bytes:Uint8Array;
+  context:unknown;
+}
+
+const OWNER_NORMAL_COLOR=0x1000013;
+const OWNER_SELECTED_COLOR=0x10000aa;
+const OWNER_NORMAL_TEXT=0x100001e;
+const OWNER_DISABLED_TEXT=0x1000018;
+const OWNER_FIRST_LABEL='\u6700\u591a\u6b66\u5c06\u6570';
+const OWNER_SECOND_LABEL='\u90e8\u961f\u5c5e\u6027';
+
+/**
+ * Original 0x46A1A3 owner-draw for the equipment/party list. The selected-row
+ * tile, hover detection, one-pixel clip expansion, two-pass text shadow,
+ * separator pens and class-name color rule follow the native branch order.
+ */
+export const nativeDrawEquipmentListItem=defineNativeFunction(
+  {
+    address:'0x0046A1A3',name:'FUN_0046a1a3',status:'partial',
+    evidence:'docs/native-main/pseudocode/0046a1a3.c'
+  },
+  (
+    state:NativeOwnerDrawState,drawItem:NativeDrawItemRecord,
+    host:NativeOwnerDrawHost
+  ):number=>{
+    if(!state.initialized){
+      state.initialized=true;
+      nativeInitializeTileObject40ac82(state.tiles[0],2,5);
+      nativeInitializeTileObject40ac82(state.tiles[1],2,5);
+      nativeRegisterProcessCallback(0x0046a693,host);
+    }
+    let tile=state.tiles[0];
+    let backgroundColor=OWNER_NORMAL_COLOR;
+    let textColor=OWNER_NORMAL_TEXT;
+    let shadowColor=nativePointerFirstDwordEqualsOne(state.modeRecord)
+      ?0x00ffffff:0xffffffff;
+    const itemIndex=readU32(drawItem,8);
+    const itemWindow=readU32(drawItem,0x14);
+    const context=drawItem.context;
+    const paintRect={
+      left:readI32(drawItem,0x1c),top:readI32(drawItem,0x20),
+      right:readI32(drawItem,0x24),bottom:readI32(drawItem,0x28)
+    };
+    const list=host.dialogItem(state.equipment.dialog,0x44a);
+    const listRect={left:0,top:0,right:0,bottom:0};
+    host.sendMessage(list,0x152,0,listRect);
+    const cursor=host.cursorPosition();
+    cursor.x-=listRect.left+1;
+    cursor.y-=(
+      listRect.top+paintRect.bottom-paintRect.top+7
+    );
+    const hover=host.pointInRect(paintRect,cursor)
+      &&host.sendMessage(list,0x157,0,0)!==0;
+    if(hover){
+      tile=state.tiles[1];
+      backgroundColor=OWNER_SELECTED_COLOR;
+      textColor=0x00ffffff;
+      shadowColor=0xffffffff;
+    }
+    const enabled=host.isWindowEnabled(list);
+    if(!enabled){
+      textColor=OWNER_DISABLED_TEXT;
+      shadowColor=0x00ffffff;
+    }
+    if(itemWindow===list){
+      nativeSelectPalette40b540(state.palette,context as number,1,host);
+      let offsetY=0;
+      const topIndex=host.sendMessage(list,0x15b,0,0);
+      const itemHeight=host.sendMessage(list,0x154,0,0);
+      if(topIndex!==-1&&itemHeight!==-1)offsetY=topIndex*itemHeight;
+      if(paintRect.left>0){
+        paintRect.left--;
+        paintRect.right++;
+        paintRect.top--;
+        paintRect.bottom++;
+      }
+      const region=host.createRectRegion(paintRect);
+      host.selectClipRegion(context,region);
+      if(nativeDrawTiledBackground40ad27(
+        tile,context,backgroundColor,paintRect,{x:0,y:offsetY},0,
+        state.modeRecord,host
+      )===0){
+        host.fillRect(context,paintRect,backgroundColor);
+      }
+      const itemData=host.sendMessage(
+        list,0x148,itemIndex,0
+      );
+      if(itemData!==-1){
+        const record=host.recordAt(itemData);
+        const textRect={...paintRect};
+        textRect.left=paintRect.left+(paintRect.left>0?4:5);
+        const firstNameBytes=nativeFormatUnitName(record);
+        const firstName=new TextDecoder('gbk').decode(firstNameBytes);
+        textRect.right=textRect.left+host.textExtent(
+          context,OWNER_FIRST_LABEL,host.textLength(OWNER_FIRST_LABEL)
+        ).width;
+        nativeDrawTextWithShadow(
+          context,firstName,firstNameBytes.length,textRect,0x25,
+          textColor,shadowColor,undefined,host
+        );
+        textRect.left=textRect.right+5;
+        textRect.right=textRect.left+7+host.textExtent(
+          context,OWNER_SECOND_LABEL,host.textLength(OWNER_SECOND_LABEL)
+        ).width;
+        const light=host.createPen(0x00ffffff);
+        const gray=host.createPen(0x00c0c0c0);
+        const prior=host.selectObject(context,gray);
+        host.moveTo(context,textRect.left,textRect.top);
+        host.lineTo(context,textRect.left,textRect.bottom);
+        textRect.left++;
+        host.selectObject(context,light);
+        host.moveTo(context,textRect.left,textRect.top);
+        host.lineTo(context,textRect.left,textRect.bottom);
+        textRect.left++;
+        host.selectObject(context,prior);
+        host.deleteObject(light);
+        host.deleteObject(gray);
+        textRect.left+=5;
+        if(!hover&&host.isWindowEnabled(list)){
+          const classIndex=nativeUnitByte2b(record);
+          if(nativeEquipmentTierThreshold(
+            classIndex,nativeActorByte2c(record)
+          )){
+            textColor=0x80;
+          }
+        }
+        const classIndex=nativeUnitByte2b(record);
+        const className=host.className(classIndex);
+        nativeDrawTextWithShadow(
+          context,className,host.textLength(className),
+          textRect,0x25,textColor,shadowColor,undefined,host
+        );
+      }
+      host.deleteObject(region);
+    }
+    return 0;
+  }
+);

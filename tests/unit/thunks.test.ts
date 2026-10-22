@@ -89,7 +89,6 @@ describe('native thunk functions',()=>{
       [allThunks.nativeThunk454003,'45418a'],
       [allThunks.nativeThunk4541a9,'4544ce'],
       [allThunks.nativeThunk4646af,'464994'],
-      [allThunks.nativeThunk46a1a3,'46a693'],
       [allThunks.nativeThunk478f7b,'479155']
     ];
     for(const [thunk,target] of entries){

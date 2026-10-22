@@ -87,9 +87,6 @@ export const nativeThunk4541a9=defineThunk(
 export const nativeThunk4646af=definePartialThunk(
   '0x004646AF','FUN_004646af','464994'
 );
-export const nativeThunk46a1a3=definePartialThunk(
-  '0x0046A1A3','FUN_0046a1a3','46a693'
-);
 export const nativeThunk478f7b=definePartialThunk(
   '0x00478F7B','FUN_00478f7b','479155'
 );

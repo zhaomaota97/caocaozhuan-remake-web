@@ -1,0 +1,146 @@
+import {expect,it} from 'vitest';
+import {
+  nativeDrawEquipmentListItem,nativeDrawTiledBackground40ad27,
+  nativeInitializeTileObject40ac82,nativeResetTileObject40b830
+} from '../../src/native/functions/ownerDraw';
+
+function gbkText(bytes:number[]):Uint8Array{
+  return Uint8Array.from(bytes);
+}
+
+it('initializes native tile objects at 0x40B830 and 0x40AC82',()=>{
+  const tile={bytes:new Uint8Array(0x38).fill(0xff)};
+  nativeResetTileObject40b830(tile);
+  expect(tile.bytes.slice(0,28).every(value=>value===0)).toBe(true);
+  expect(tile.bytes[28]).toBe(0xff);
+  nativeInitializeTileObject40ac82(tile,2,5);
+  const data=new DataView(tile.bytes.buffer);
+  expect([
+    data.getUint32(0x20,true),data.getUint32(0x24,true),
+    data.getUint32(0x28,true)
+  ]).toEqual([0,96,240]);
+});
+
+it('preserves 0x40AD27 modulo and tiled blit order',()=>{
+  const tile={bytes:new Uint8Array(0x38)};
+  nativeInitializeTileObject40ac82(tile,2,5);
+  const mode={bytes:new Uint8Array(4)};
+  new DataView(mode.bytes.buffer).setUint32(0,1,true);
+  const calls:string[]=[];
+  expect(nativeDrawTiledBackground40ad27(
+    tile,'dest',3,{left:-1,top:-2,right:100,bottom:50},
+    {x:4,y:7},0,mode,{
+      createCompatibleContext:()=> 'source',
+      prepareTile:()=>true,
+      blitTile:(
+        _context,_x,_y,width,height,sourceX,sourceY
+      )=>calls.push(`${width}:${height}:${sourceX}:${sourceY}`)
+    }
+  )).toBe(1);
+  expect(calls[0]).toBe('93:52:3:5');
+  expect(calls[1]).toBe('8:52:0:5');
+});
+
+it('draws 0x46A1A3 selected-row tile, texts and separator in order',()=>{
+  const characterBytes=new Uint8Array(0x60);
+  characterBytes.set(gbkText([0xb2,0xdc,0xb2,0xd9]),0x08);
+  characterBytes[0x2b]=1;
+  characterBytes[0x2c]=30;
+  const character={bytes:characterBytes};
+  const drawBytes=new Uint8Array(0x30);
+  const drawData=new DataView(drawBytes.buffer);
+  drawData.setUint32(8,3,true);
+  drawData.setUint32(0x14,0x44a,true);
+  drawData.setInt32(0x1c,0,true);
+  drawData.setInt32(0x20,10,true);
+  drawData.setInt32(0x24,100,true);
+  drawData.setInt32(0x28,30,true);
+  const mode={bytes:new Uint8Array(4)};
+  new DataView(mode.bytes.buffer).setUint32(0,1,true);
+  const tiles=[
+    {bytes:new Uint8Array(0x38)},
+    {bytes:new Uint8Array(0x38)}
+  ] as const;
+  nativeInitializeTileObject40ac82(tiles[0],2,5);
+  nativeInitializeTileObject40ac82(tiles[1],2,5);
+  const state={
+    equipment:{
+      dialog:0x1111,bytes:new Uint8Array(0xcc)
+    },
+    initialized:true,tiles,modeRecord:mode,
+    palette:{bytes:new Uint8Array(4)},
+    drawItem:()=>({bytes:drawBytes,context:0x500001})
+  };
+  const calls:string[]=[];
+  const currentColor={value:1};
+  const host={
+    dialogItem:()=>0x44a,
+    sendMessage:(_window:unknown,message:number,_w:number,lParam:unknown)=>{
+      if(message===0x152){
+        Object.assign(lParam as object,{
+          left:10,top:15,right:110,bottom:35
+        });
+        return 1;
+      }
+      calls.push(`send:${message}`);
+      if(message===0x157)return 1;
+      if(message===0x15b)return 2;
+      if(message===0x154)return 16;
+      if(message===0x148)return 0x004a1b68;
+      return 0;
+    },
+    recordAt:()=>character,
+    cursorPosition:()=>({x:20,y:55}),
+    isWindowEnabled:()=>true,
+    pointInRect:(rect:{left:number;top:number;right:number;bottom:number},
+      point:{x:number;y:number})=>
+      point.x>=rect.left&&point.x<rect.right
+      &&point.y>=rect.top&&point.y<rect.bottom,
+    textExtent:(_context:unknown,text:string)=>({
+      width:text=== '\u6700\u591a\u6b66\u5c06\u6570'?30:20,height:12
+    }),
+    createRectRegion:()=>({region:1}),
+    selectClipRegion:()=>{},
+    fillRect:()=>calls.push('fill'),
+    createPen:(color:number)=>{
+      calls.push(`pen:${color.toString(16)}`);return color;
+    },
+    selectObject:(_context:unknown,object:unknown)=>object,
+    moveTo:(_context:unknown,x:number,y:number)=>calls.push(`move:${x}:${y}`),
+    lineTo:(_context:unknown,x:number,y:number)=>calls.push(`line:${x}:${y}`),
+    deleteObject:(object:unknown)=>calls.push(`delete:${String(object)}`),
+    className:(index:number)=>`class-${index}`,
+    textLength:(text:string)=>new TextEncoder().encode(text).length,
+    setBackgroundMode:()=>{},
+    textColor:()=>currentColor.value,
+    setTextColor:(color:number)=>{
+      currentColor.value=color;calls.push(`color:${color.toString(16)}`);
+    },
+    drawText:(
+      _context:unknown,text:string,_length:number,
+      _rect:unknown,_flags:number
+    )=>calls.push(`text:${text}`),
+    colorDepth:()=>16,
+    paletteBytes:()=>new Uint8Array(0x300),
+    createPalette:()=>0x900,
+    selectPalette:()=>calls.push('palette'),
+    realizePalette:()=>calls.push('realize'),
+    destroyPalette:()=>{},
+    initializeRecord:()=>{},
+    finishConstruction:()=>{},
+    appendCallback:()=>true,
+    createCompatibleContext:()=> 'source',
+    prepareTile:()=>true,
+    blitTile:()=>calls.push('blit')
+  };
+  expect(nativeDrawEquipmentListItem(state,state.drawItem(),host)).toBe(0);
+  expect(calls.slice(0,8)).toEqual([
+    'send:343','palette','realize','send:347','send:340',
+    'blit','blit','send:328'
+  ]);
+  expect(calls).toContain('text:\u66f9\u64cd');
+  expect(calls).toContain('pen:c0c0c0');
+  expect(calls).toContain('pen:ffffff');
+  expect(calls.at(-3)).toBe('text:class-1');
+  expect(calls.at(-1)).toBe('delete:[object Object]');
+});
