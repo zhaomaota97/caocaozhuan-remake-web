@@ -20,7 +20,9 @@ import {
   nativeInitializeFixedMenuControls,nativeConstructor472b40,
   nativeConstructor472940,nativeConstructor473030,nativeConstructor473060,
   nativeDestroyToolbarControl472660,nativeConstructor472e50,
-  nativeConstructor472e90,nativeConstructor472ed0
+  nativeConstructor472e90,nativeConstructor472ed0,nativeConstructor473010,
+  nativeConstructor4730b0,nativeDestroyComposite472b80,
+  nativeDestroyComposite4756a0
 } from '../../src/native/functions/itemObjectState';
 
 function dword(bytes:Uint8Array,offset:number):number{
@@ -249,6 +251,47 @@ it('constructs the 0x472E50/472E90/472ED0 control hierarchy',()=>{
   expect(dword(outer.bytes,0)).toBe(0x4871f0);
   expect(dword(outer.bytes,0xc)).toBe(0x487250);
   expect(global.count).toBe(3);
+});
+
+it('constructs the 0x473010 and 0x4730B0 list variants',()=>{
+  const global={count:0};
+  const host={initializeControlExtension:()=>{}} as any;
+  const first={bytes:new Uint8Array(0x80).fill(0xaa)};
+  const second={bytes:new Uint8Array(0x80).fill(0xaa)};
+  nativeConstructor473010(first,global,host);
+  nativeConstructor4730b0(second,global,host);
+  expect(dword(first.bytes,0)).toBe(0x487288);
+  expect(dword(second.bytes,0)).toBe(0x4873a0);
+  expect([dword(first.bytes,0x50),dword(second.bytes,0x50)])
+    .toEqual([0,0]);
+});
+
+it('preserves the 0x4756A0 and 0x472B80 destruction order',()=>{
+  const calls:string[]=[];
+  const host={
+    setVtable:()=>{},
+    releaseExtra:()=>{},
+    destroyExtension:()=>{},
+    remove:()=>{},
+    setWindowProc:()=>0,
+    releaseRegistry:()=>{},
+    destroyOwnerBase:(node:{bytes:Uint8Array})=>
+      calls.push(`owner:${dword(node.bytes,0).toString(16)}`)
+  } as any;
+  const composite={bytes:new Uint8Array(0x80)};
+  const global={count:3};
+  nativeDestroyComposite4756a0(composite,global,host);
+  expect(global.count).toBe(0);
+  expect([
+    dword(composite.bytes,0xc),dword(composite.bytes,0x18),
+    dword(composite.bytes,0x68)
+  ]).toEqual([0x486f00,0x486f00,0x486f00]);
+
+  const owner={bytes:new Uint8Array(0x40)};
+  nativeDestroyComposite472b80(owner,{count:1},host);
+  expect(dword(owner.bytes,0x24)).toBe(0x486f00);
+  expect(dword(owner.bytes,0xc)).toBe(0x4865e0);
+  expect(calls).toEqual(['owner:4865e0']);
 });
 
 it('preserves fixed menu-control construction and reverse destruction',()=>{

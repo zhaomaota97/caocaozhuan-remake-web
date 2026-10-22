@@ -792,6 +792,84 @@ export const nativeConstructor473060=defineNativeFunction(
   }
 );
 
+/** Original 0x473010 list-object constructor variant. */
+export const nativeConstructor473010=defineNativeFunction(
+  {
+    address:'0x00473010',
+    name:'FUN_00473010',
+    evidence:'docs/native-main/pseudocode/00473010.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal,
+    host:NativeItemCompositeLifecycleHost
+  ):NativeItemObjectRecord=>{
+    nativeConstructor473030(record,global,host);
+    writeU32(record,0,0x00487288);
+    return record;
+  }
+);
+
+/** Original 0x4730B0 list-object constructor variant. */
+export const nativeConstructor4730b0=defineNativeFunction(
+  {
+    address:'0x004730B0',
+    name:'FUN_004730b0',
+    evidence:'docs/native-main/pseudocode/004730b0.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal,
+    host:NativeItemCompositeLifecycleHost
+  ):NativeItemObjectRecord=>{
+    nativeConstructor473030(record,global,host);
+    writeU32(record,0,0x004873a0);
+    return record;
+  }
+);
+
+/** Original 0x4756A0 composite-control destruction order. */
+export const nativeDestroyComposite4756a0=defineNativeFunction(
+  {
+    address:'0x004756A0',
+    name:'FUN_004756a0',
+    evidence:'docs/native-main/pseudocode/004756a0.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal,
+    host:NativeControlLifecycleHost
+  ):void=>{
+    for(const offset of [0x68,0x18]){
+      const child=subRecord(record,offset);
+      const state=lifecycleState(child);
+      nativeDestroyToolbarControl(state,global,host);
+      commitLifecycleState(child,state);
+    }
+    nativeDestroyItemControl(subRecord(record,0xc),global,host);
+  }
+);
+
+/** Original 0x472B80 toolbar and menu-owner destruction order. */
+export const nativeDestroyComposite472b80=defineNativeFunction(
+  {
+    address:'0x00472B80',
+    name:'FUN_00472b80',
+    evidence:'docs/native-main/pseudocode/00472b80.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal,
+    host:NativeControlLifecycleHost&NativeMenuSubclassHost
+  ):void=>{
+    const child=subRecord(record,0x24);
+    const state=lifecycleState(child);
+    nativeDestroyToolbarControl(state,global,host);
+    commitLifecycleState(child,state);
+    nativeDestroyItemOwnerObject(record,global,host);
+  }
+);
+
 /** Original 0x472ED0 embedded-control constructor variant. */
 export const nativeConstructor472ed0=defineNativeFunction(
   {
