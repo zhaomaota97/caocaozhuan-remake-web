@@ -24,10 +24,34 @@ import {
   nativeResetRecord10,nativeIdentityRecord425,nativeIdentityValue44f940,
   nativeIdentityRecord04,nativeIdentityRecord2cb,nativeMapDimensionIdentity,
   nativeResetRecordWordPair,nativeCompareRecordFirstWords,
-  nativeIdentityValue418aa0
+  nativeIdentityValue418aa0,nativeHasFlaggedRecord,nativeScrollCoordinate,
+  nativeScrollThumbOffset
 } from '../../src/native/functions/miscNativeFunctions';
 
 describe('additional misc native functions',()=>{
+  it('preserves 0x474290/4742C0 scroll geometry and clamps',()=>{
+    const record={bytes:new Uint8Array(0x18)};
+    const view=new DataView(record.bytes.buffer);
+    view.setInt32(4,20,true);
+    view.setInt32(8,0x60,true);
+    view.setInt32(0xc,50,true);
+    view.setInt32(0x10,200,true);
+    view.setInt32(0x14,100,true);
+    expect(nativeScrollThumbOffset(record)).toBe(48);
+    expect(nativeScrollCoordinate(record,56)).toBe(62);
+    expect(nativeScrollCoordinate(record,1000)).toBe(150);
+  });
+
+  it('scans 0x474237 records for byte +0x16',()=>{
+    const record={bytes:new Uint8Array(0x40)};
+    record.bytes[0]=2;
+    expect(nativeHasFlaggedRecord(record)).toBe(0);
+    record.bytes[8+1*0x18+0x16]=1;
+    expect(nativeHasFlaggedRecord(record)).toBe(1);
+    record.bytes[0]=0;
+    expect(nativeHasFlaggedRecord(record)).toBe(0);
+  });
+
   it('preserves item and actor utility rules',()=>{
     expect([0,3,4].map(nativeIndexedResourceBase)).toEqual([0x1abc0,0x1abc0,0xffffffff]);
     expect(nativeItemDefinitionPointer(0)).toBe(0x004a1140);

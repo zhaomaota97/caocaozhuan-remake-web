@@ -19,7 +19,8 @@ import {
   nativeDestroyFixedMenuControls,nativeInitializeFixedMenuControlChain,
   nativeInitializeFixedMenuControls,nativeConstructor472b40,
   nativeConstructor472940,nativeConstructor473030,nativeConstructor473060,
-  nativeDestroyToolbarControl472660
+  nativeDestroyToolbarControl472660,nativeConstructor472e50,
+  nativeConstructor472e90,nativeConstructor472ed0
 } from '../../src/native/functions/itemObjectState';
 
 function dword(bytes:Uint8Array,offset:number):number{
@@ -228,6 +229,26 @@ it('destroys a toolbar control through 0x472660',()=>{
   });
   expect(global.count).toBe(0);
   expect(dword(record.bytes,0)).toBe(0x486f00);
+});
+
+it('constructs the 0x472E50/472E90/472ED0 control hierarchy',()=>{
+  const global={count:0};
+  const embedded={bytes:new Uint8Array(0x60)};
+  nativeConstructor472ed0(embedded,global);
+  expect(dword(embedded.bytes,0)).toBe(0x487250);
+  expect(global.count).toBe(1);
+
+  const middle={bytes:new Uint8Array(0x60)};
+  nativeConstructor472e90(middle,global);
+  expect(dword(middle.bytes,0)).toBe(0x487220);
+  expect(dword(middle.bytes,0xc)).toBe(0x487250);
+  expect(dword(middle.bytes,0x38)).toBe(0);
+
+  const outer={bytes:new Uint8Array(0x60)};
+  nativeConstructor472e50(outer,global);
+  expect(dword(outer.bytes,0)).toBe(0x4871f0);
+  expect(dword(outer.bytes,0xc)).toBe(0x487250);
+  expect(global.count).toBe(3);
 });
 
 it('preserves fixed menu-control construction and reverse destruction',()=>{

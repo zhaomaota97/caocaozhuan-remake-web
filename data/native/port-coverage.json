@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1624,
+  "portedCount": 1630,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -7048,9 +7048,24 @@
       "name": "FUN_00472dc0"
     },
     {
+      "address": "0x00472e50",
+      "file": "src/native/functions/itemObjectState.ts",
+      "name": "FUN_00472e50"
+    },
+    {
       "address": "0x00472e70",
       "file": "src/native/functions/mfcWindowState.ts",
       "name": "FUN_00472e70"
+    },
+    {
+      "address": "0x00472e90",
+      "file": "src/native/functions/itemObjectState.ts",
+      "name": "FUN_00472e90"
+    },
+    {
+      "address": "0x00472ed0",
+      "file": "src/native/functions/itemObjectState.ts",
+      "name": "FUN_00472ed0"
     },
     {
       "address": "0x00472f30",
@@ -7111,6 +7126,21 @@
       "address": "0x004735fe",
       "file": "src/native/functions/recordLeaves.ts",
       "name": "FUN_004735fe"
+    },
+    {
+      "address": "0x00474237",
+      "file": "src/native/functions/miscNativeFunctions.ts",
+      "name": "FUN_00474237"
+    },
+    {
+      "address": "0x00474290",
+      "file": "src/native/functions/miscNativeFunctions.ts",
+      "name": "FUN_00474290"
+    },
+    {
+      "address": "0x004742c0",
+      "file": "src/native/functions/miscNativeFunctions.ts",
+      "name": "FUN_004742c0"
     },
     {
       "address": "0x00474330",

@@ -658,6 +658,84 @@ export const nativeActorByte16NonZero=defineNativeFunction(
   {address:'0x00474330',name:'FUN_00474330',evidence:'docs/native-main/pseudocode/00474330.c'},
   (record:NativeIndexedRecord):boolean=>read8(record,0x16)!==0
 );
+
+function nativeSignedDword(
+  record:NativeIndexedRecord,offset:number
+):number{
+  if(offset<0||offset+4>record.bytes.length){
+    throw new RangeError('Native geometry record is truncated');
+  }
+  return new DataView(
+    record.bytes.buffer,record.bytes.byteOffset,record.bytes.byteLength
+  ).getInt32(offset,true);
+}
+
+/** Original 0x474290 unsigned scrollbar thumb offset calculation. */
+export const nativeScrollThumbOffset=defineNativeFunction(
+  {
+    address:'0x00474290',
+    name:'FUN_00474290',
+    evidence:'docs/native-main/pseudocode/00474290.c'
+  },
+  (record:NativeIndexedRecord):number=>{
+    const product=BigInt(nativeSignedDword(record,8)-0x30)
+      *BigInt(nativeSignedDword(record,0x14));
+    const numerator=BigInt.asUintN(32,product);
+    const denominator=BigInt.asUintN(
+      32,BigInt(nativeSignedDword(record,0x10)-nativeSignedDword(record,0xc))
+    );
+    if(denominator===0n)throw new RangeError('Native scroll range is zero');
+    return (Number(numerator/denominator)+0x10)|0;
+  }
+);
+
+/** Original 0x4742C0 unsigned scrollbar coordinate clamp. */
+export const nativeScrollCoordinate=defineNativeFunction(
+  {
+    address:'0x004742C0',
+    name:'FUN_004742c0',
+    evidence:'docs/native-main/pseudocode/004742c0.c'
+  },
+  (record:NativeIndexedRecord,coordinate:number):number=>{
+    const range=nativeSignedDword(record,0x10)-nativeSignedDword(record,0xc);
+    const offset=(coordinate-nativeSignedDword(record,4)-0x10)|0;
+    const product=BigInt(offset)*BigInt(range);
+    const numerator=BigInt.asUintN(32,product);
+    const denominator=BigInt.asUintN(
+      32,BigInt(nativeSignedDword(record,8)-0x30)
+    );
+    if(denominator===0n){
+      throw new RangeError('Native scrollbar source range is zero');
+    }
+    let value=Number(numerator/denominator)>>>0;
+    const signedRange=range|0;
+    if(signedRange<=(value|0))value=signedRange>>>0;
+    return value;
+  }
+);
+
+/** Original 0x474237 scan for a non-zero actor-record byte at +0x16. */
+export const nativeHasFlaggedRecord=defineNativeFunction(
+  {
+    address:'0x00474237',
+    name:'FUN_00474237',
+    evidence:'docs/native-main/pseudocode/00474237.c'
+  },
+  (record:NativeIndexedRecord):number=>{
+    const count=read8(record,0);
+    for(let index=0;index<count;index++){
+      const offset=8+index*0x18;
+      if(offset+0x18>record.bytes.length){
+        throw new RangeError('Native flagged-record array is truncated');
+      }
+      if(nativeActorByte16NonZero({
+        bytes:record.bytes.subarray(offset,offset+0x18)
+      }))return 1;
+    }
+    return 0;
+  }
+);
+
 export const nativeGdrvControlClassName=defineNativeFunction(
   {address:'0x0047B340',name:'FUN_0047b340',evidence:'docs/native-main/pseudocode/0047b340.c'},
   ():string=>'GDRV_CTRL'

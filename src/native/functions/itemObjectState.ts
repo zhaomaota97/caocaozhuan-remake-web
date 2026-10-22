@@ -792,6 +792,59 @@ export const nativeConstructor473060=defineNativeFunction(
   }
 );
 
+/** Original 0x472ED0 embedded-control constructor variant. */
+export const nativeConstructor472ed0=defineNativeFunction(
+  {
+    address:'0x00472ED0',
+    name:'FUN_00472ed0',
+    evidence:'docs/native-main/pseudocode/00472ed0.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal
+  ):NativeItemObjectRecord=>{
+    nativeInitializeItemObjectWithControl(record,global);
+    writeU32(record,0,0x00487250);
+    return record;
+  }
+);
+
+/** Original 0x472E90 outer object constructor with control at +0x0C. */
+export const nativeConstructor472e90=defineNativeFunction(
+  {
+    address:'0x00472E90',
+    name:'FUN_00472e90',
+    evidence:'docs/native-main/pseudocode/00472e90.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal
+  ):NativeItemObjectRecord=>{
+    nativeInitializeItemObjectBase(record);
+    nativeConstructor472ed0(subRecord(record,0xc),global);
+    writeU32(record,0x38,0);
+    writeU32(record,0,0x00487220);
+    return record;
+  }
+);
+
+/** Original 0x472E50 final constructor vtable replacement. */
+export const nativeConstructor472e50=defineNativeFunction(
+  {
+    address:'0x00472E50',
+    name:'FUN_00472e50',
+    evidence:'docs/native-main/pseudocode/00472e50.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal
+  ):NativeItemObjectRecord=>{
+    nativeConstructor472e90(record,global);
+    writeU32(record,0,0x004871f0);
+    return record;
+  }
+);
+
 /** Original 0x472660 toolbar-control destructor wrapper. */
 export const nativeDestroyToolbarControl472660=defineNativeFunction(
   {
