@@ -1,10 +1,12 @@
 import {expect,it} from 'vitest';
 import {
   nativeAdjustListHeight,
-  nativeCloseModalOnCommand,nativeDispatchItemDialogMessage,
+  nativeCloseModalOnCommand,nativeCopyColumnLabel,
+  nativeDispatchItemDialogMessage,
   nativeForwardEmbeddedModalMessage,nativeInitializeItemDialog,
   nativeInitializeEmbeddedModal,nativeInitializeModalDialog,
-  nativeInitializeResultList,nativeOpenMenuResultDialog,
+  nativeInitializeResultColumns,nativeInitializeResultList,
+  nativeOpenMenuResultDialog,
   nativePositionModalNearCursor,nativeSelectModalResultPanel
 } from '../../src/native/functions/modalDialog';
 import type {NativeMenuOwnerNode} from '../../src/native/functions/menuOwner';
@@ -250,6 +252,48 @@ it('initializes 0x46EEE5 embedded list and parent resize order',()=>{
   ]);
 });
 
+it('initializes 0x472281 columns and resizes both header controls',()=>{
+  expect([...nativeCopyColumnLabel(
+    new Uint8Array(8),Uint8Array.from([65,66,0,67])
+  )]).toEqual([65,66,0,0,0,0,0,0]);
+  const calls:string[]=[];
+  nativeInitializeResultColumns(0x56e,0x486c78,[0x5b1,0x3eb],{
+    sendMessage:(window:number,message:number,wParam:number,lParam:number)=>{
+      calls.push(`send:${window}:${message}:${wParam}:${lParam}`);
+      return 0;
+    },
+    imageList:()=>{
+      calls.push('image-list');return 0xabc;
+    },
+    columnLabels:()=>{
+      calls.push('labels');
+      return [Uint8Array.from([65,0]),Uint8Array.from([66,0])];
+    },
+    setColumn:(window:number,index:number,label:Uint8Array,mask:number)=>{
+      calls.push(
+        `column:${window}:${index}:${String.fromCharCode(label[0]!)}:${mask}`
+      );
+    },
+    childRect:()=>{
+      calls.push('child-rect');return {left:10,top:20,right:110,bottom:70};
+    },
+    setItemRect:()=>calls.push('item-rect'),
+    dialogBaseUnits:()=>{
+      calls.push('units');return {x:8,y:16};
+    },
+    isWindow:()=>true,
+    resizeControl:(
+      window:number,x:number,y:number,width:number,height:number,flags:number
+    )=>calls.push(`resize:${window}:${x}:${y}:${width}:${height}:${flags}`)
+  });
+  expect(calls).toEqual([
+    'send:1390:4907:0:262150','image-list','send:1390:4867:0:2748',
+    'labels','column:1390:0:A:3','column:1390:1:B:3',
+    'child-rect','item-rect','units',
+    'resize:1457:9:21:101:49:12','resize:1003:9:21:101:49:12'
+  ]);
+});
+
 it('initializes 0x46F161 result list in native control order',()=>{
   const controller=record(0x700);
   write(controller.bytes,4,0x55);
@@ -267,14 +311,26 @@ it('initializes 0x46F161 result list in native control order',()=>{
     initializeRegistry:()=>calls.push('registry'),
     setWindowProc:()=>0x111,
     bind:(_registry:unknown,window:number)=>calls.push(`bind:${window}`),
-    initializeColumns:(list:number,address:number,controls:readonly number[])=>
-      calls.push(`columns:${list}:${address.toString(16)}:${controls.join(',')}`),
-    sendMessage:(window:number,message:number)=>
-      calls.push(`send:${window}:${message}`),
+    sendMessage:(window:number,message:number,wParam:number,lParam:number)=>{
+      calls.push(`send:${window}:${message}:${wParam}:${lParam}`);return 0;
+    },
+    imageList:()=>0xabc,
+    columnLabels:()=>[Uint8Array.from([65,0]),Uint8Array.from([66,0])],
+    setColumn:(window:number,index:number,label:Uint8Array,mask:number)=>
+      calls.push(`column:${window}:${index}:${String.fromCharCode(label[0]!)}:${mask}`),
+    childRect:()=>({left:0,top:0,right:100,bottom:50}),
+    setItemRect:()=>calls.push('item-rect'),
+    dialogBaseUnits:()=>({x:8,y:16}),
+    isWindow:()=>true,
+    resizeControl:(
+      window:number,x:number,y:number,width:number,height:number,flags:number
+    )=>calls.push(`resize:${window}:${x}:${y}:${width}:${height}:${flags}`),
     dispatchModal:(modal:number,window:number,message:number,wParam:number,lParam:number)=>
       calls.push(`modal:${modal}:${window}:${message}:${wParam}:${lParam}`),
-    setListItemData:(_modal:unknown,index:number,value:number)=>
-      calls.push(`list-data:${index}:${value}`),
+    sendToolbarMessage:(message:number,wParam:number,state:Int32Array)=>{
+      calls.push(`toolbar:${message}:${wParam}:${state[1]}:${state[7]}`);
+      return 1;
+    },
     enableWindow:(window:number,enabled:boolean)=>
       calls.push(`enable:${window}:${enabled}`),
     showWindow:(window:number,command:number)=>
@@ -297,10 +353,14 @@ it('initializes 0x46F161 result list in native control order',()=>{
   expect(calls).toEqual([
     'int:85:1141:123:false','item:1390','registry','bind:1390',
     'item:1457','item:1003',
-    'columns:1390:486c78:1457,1003','send:1390:4876',
+    'send:1390:4907:0:262150','send:1390:4867:0:2748',
+    'column:1390:0:A:3','column:1390:1:B:3',
+    'item-rect','resize:1457:-1:1:101:49:12',
+    'resize:1003:-1:1:101:49:12',
+    'send:1390:4876:0:0',
     'enable:1390:false','show:1003:0','show:1457:5',
     'modal:119:85:272:1457:1457',
-    'list-data:0:51','item:2','enable:2:false',
+    'toolbar:4103:0:0:51','item:2','enable:2:false',
     'menu','menu-enable:f060:1','position:85:300:250:5'
   ]);
 });

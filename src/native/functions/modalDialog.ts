@@ -6,7 +6,8 @@ import {
   type NativeWindowSubclassHost
 } from './windowSubclass';
 import {
-  nativeCenterWindow,type NativeCenterWindowHost
+  nativeCenterWindow,nativeChangeToolbarBitmap,
+  type NativeCenterWindowHost
 } from './toolbarControl';
 
 export interface NativeModalRecord {
@@ -386,23 +387,112 @@ function subRecord(
   return {bytes:record.bytes.subarray(offset)};
 }
 
+/** Original 0x481190 optimized NUL-terminated byte-string copy. */
+export const nativeCopyColumnLabel=defineNativeFunction(
+  {
+    address:'0x00481190',
+    name:'FUN_00481190',
+    evidence:'docs/native-main/pseudocode/00481190.c'
+  },
+  (destination:Uint8Array,source:Uint8Array):Uint8Array=>{
+    let offset=0;
+    while(offset<source.length&&source[offset]!==0){
+      if(offset>=destination.length){
+        throw new RangeError('Native column-label destination is truncated');
+      }
+      destination[offset]=source[offset]!;
+      offset++;
+    }
+    if(offset>=destination.length){
+      throw new RangeError('Native column-label destination is truncated');
+    }
+    destination[offset]=0;
+    return destination;
+  }
+);
+
+export interface NativeResultColumnHost {
+  sendMessage(
+    window:number,message:number,wParam:number,lParam:number
+  ):number;
+  imageList():number;
+  columnLabels(formatAddress:number):readonly Uint8Array[];
+  setColumn(
+    window:number,index:number,label:Uint8Array,mask:number
+  ):void;
+  childRect(window:number):{
+    left:number;top:number;right:number;bottom:number;
+  };
+  setItemRect(
+    window:number,rect:{
+      left:number;top:number;right:number;bottom:number;
+    }
+  ):void;
+  dialogBaseUnits():{x:number;y:number};
+  isWindow(window:number):boolean;
+  resizeControl(
+    window:number,x:number,y:number,width:number,height:number,flags:number
+  ):void;
+}
+
+/**
+ * Original 0x472281 result-list column setup. The two column label pointers
+ * begin at 0x486C78; control handles are passed separately for resizing.
+ */
+export const nativeInitializeResultColumns=defineNativeFunction(
+  {
+    address:'0x00472281',
+    name:'FUN_00472281',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/00472281.c'
+  },
+  (
+    list:number,formatAddress:number,
+    controls:readonly number[],host:NativeResultColumnHost
+  ):void=>{
+    host.sendMessage(list,0x132b,0,0x40006);
+    host.sendMessage(list,0x1303,0,host.imageList());
+    const labels=host.columnLabels(formatAddress);
+    for(let index=0;index<2;index++){
+      const source=labels[index]??Uint8Array.from([0]);
+      const label=nativeCopyColumnLabel(
+        new Uint8Array(Math.max(1,source.length)),source
+      );
+      host.setColumn(list,index,label,3);
+    }
+    const rect=host.childRect(list);
+    host.setItemRect(list,rect);
+    const units=host.dialogBaseUnits();
+    const insetX=Math.trunc(units.x/4)-2;
+    const insetY=Math.trunc(units.y/8)-1;
+    for(let index=0;index<2;index++){
+      const window=controls[index]??0;
+      if(window===0||!host.isWindow(window))continue;
+      host.resizeControl(
+        window,
+        rect.left-1+insetX,
+        rect.top+insetY,
+        rect.right-rect.left-insetX*2+1,
+        rect.bottom-rect.top-insetY*2+1,0xc
+      );
+    }
+  }
+);
+
 export interface NativeResultListInitializeHost
-  extends NativeWindowSubclassHost, NativeCenterWindowHost {
+  extends NativeWindowSubclassHost, NativeCenterWindowHost,
+    NativeResultColumnHost {
   currency():number;
   dialogItem(window:number,control:number):number;
   setDlgItemInt(
     window:number,control:number,value:number,signed:boolean
   ):void;
-  initializeColumns(
-    list:number,formatAddress:number,controls:readonly number[]
-  ):void;
-  sendMessage(
-    window:number,message:number,wParam:number,lParam:number
-  ):number;
   dispatchModal(
     modal:number,window:number,message:number,wParam:number,lParam:number
   ):number;
-  setListItemData(modal:NativeModalRecord,index:number,value:number):void;
+  sendToolbarMessage(
+    message:number,wParam:number,state:Int32Array
+  ):number;
   enableWindow(window:number,enabled:boolean):void;
   showWindow(window:number,command:number):void;
   systemMenu(window:number):unknown;
@@ -442,15 +532,15 @@ export const nativeInitializeResultList=defineNativeFunction(
       host.dialogItem(window,0x5b1),
       host.dialogItem(window,0x3eb)
     ] as const;
-    host.initializeColumns(list,0x00486c78,controls);
+    nativeInitializeResultColumns(list,0x00486c78,controls,host);
     host.sendMessage(list,0x130c,0,0);
     host.enableWindow(list,false);
     host.showWindow(controls[1],0);
     host.showWindow(controls[0],5);
     const modal=readU32(controller,0x14);
     host.dispatchModal(modal,window,0x110,controls[0],0x5b1);
-    host.setListItemData(
-      subRecord(controller,0x14),0,readU32(controller,0xc)
+    nativeChangeToolbarBitmap(
+      {send:host.sendToolbarMessage},0,readU32(controller,0xc)
     );
     host.enableWindow(host.dialogItem(window,2),false);
     host.enableMenuItem(host.systemMenu(window),0xf060,1);

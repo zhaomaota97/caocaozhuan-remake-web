@@ -46,9 +46,12 @@ The adjacent result-dialog chain is also registered in
   parent/work-area centering.
 - `0x46EEE5` initializes the embedded list control and expands/resizes the
   owner dialog before centering it.
-- `0x46F161` preserves result-list subclass binding, column control order,
-  `0x130C` update, nested modal initialization, close-menu disable and final
-  centering.
+- `0x472281` configures the two result columns with messages `0x132B`,
+  `0x1303` and `0x1307`, applies `0x1328`, then resizes both header controls
+  from dialog base units.
+- `0x46F161` preserves result-list subclass binding, native column control
+  order, `0x130C` update, the existing `0x463D83` toolbar bitmap update,
+  nested modal initialization, close-menu disable and final centering.
 
 Win32 window enumeration, capture, cursors, GDI drawing, process window styles
 and allocation remain host sinks. The browser host does not decide which
@@ -57,7 +60,7 @@ decisions remain in the native functions.
 
 Two adjacent boundaries remain explicit:
 
-- The result-list presentation helpers `0x472281/463D83` and their image-list
-  drawing sinks are not yet connected to the browser presentation.
+- The `0x481190` column-label copy and the actual ListView/toolbar/GDI sinks
+  are not yet connected to the browser presentation.
 - Browser dialogs currently use independent overlays for several resources;
   they do not yet expose the full native child-window hierarchy.

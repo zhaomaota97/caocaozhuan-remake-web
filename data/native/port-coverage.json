@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1226,
+  "portedCount": 1228,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -5308,6 +5308,11 @@
       "name": "FUN_00472000"
     },
     {
+      "address": "0x00472281",
+      "file": "src/native/functions/modalDialog.ts",
+      "name": "FUN_00472281"
+    },
+    {
       "address": "0x00472403",
       "file": "src/native/functions/uiDrawingWrappers.ts",
       "name": "FUN_00472403"
@@ -6131,6 +6136,11 @@
       "address": "0x0047fd13",
       "file": "src/native/functions/recordLeaves.ts",
       "name": "FUN_0047fd13"
+    },
+    {
+      "address": "0x00481190",
+      "file": "src/native/functions/modalDialog.ts",
+      "name": "FUN_00481190"
     }
   ]
 }
