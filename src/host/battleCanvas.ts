@@ -989,7 +989,7 @@ export class BattleCanvas {
       }
       this.partySetupSlotBackgrounds.set(background.index,bytes);
     }
-    for(const resourceId of [167,186,325,333,335,339,340,345]){
+    for(const resourceId of [167,186,325,333,335,339,340,345,348]){
       const template=templates.dialogs.find(dialog=>dialog.resourceId===resourceId);
       if(!template){
         throw new Error(`Native toolbar dialog resource ${resourceId} is missing`);
@@ -4425,6 +4425,52 @@ export class BattleCanvas {
     c.fillRect(borderX,borderY+clientHeight-1,clientWidth,1);
     c.fillRect(borderX+clientWidth-1,borderY,1,clientHeight);
     const controls=new Map(template.controls.map(control=>[control.id,control]));
+    if(dialog.templateId===348){
+      const font=this.nativeDialogFont(template);
+      const [baseX,baseY]=template.dialogBasePixels??[6,12];
+      const iconControl=template.controls.find(
+        control=>control.id===65535
+          &&typeof control.text!=='string'
+          &&control.text.ordinal===137
+      );
+      if(iconControl&&this.nativeConfirmIcon){
+        const dlu=iconControl.rectDlu??[7,7,21,21];
+        const iconX=borderX+Math.round(dlu[0]*baseX/4);
+        const iconY=borderY+Math.round(dlu[1]*baseY/8);
+        const iconWidth=Math.round(dlu[2]*baseX/4);
+        const iconHeight=Math.round(dlu[3]*baseY/8);
+        c.drawImage(
+          this.nativeConfirmIcon,
+          iconX+Math.trunc((iconWidth-this.nativeConfirmIcon.width)/2),
+          iconY+Math.trunc((iconHeight-this.nativeConfirmIcon.height)/2)
+        );
+      }
+      for(const control of template.controls){
+        if(control.id===2||typeof control.text!=='string'||!control.rectDlu){
+          continue;
+        }
+        const [left,top,width,height]=control.rectDlu;
+        const align=(control.style??0)&0xf;
+        this.drawNativeDialogText(
+          control.text,
+          borderX+Math.round(left*baseX/4),
+          borderY+Math.round(top*baseY/8),
+          Math.round(width*baseX/4),
+          Math.round(height*baseY/8),
+          template,align===1?'center':align===2?'right':'left'
+        );
+      }
+      const confirmRect=controls.get(2)?.nativeRectPixels;
+      const confirmLabel=controls.get(2)?.text;
+      if(confirmRect)this.drawNativeDialogButton(
+        borderX+confirmRect[0],borderY+confirmRect[1],
+        confirmRect[2],confirmRect[3],
+        typeof confirmLabel==='string'?confirmLabel:'',true,
+        undefined,font
+      );
+      c.restore();
+      return;
+    }
     const listRect=controls.get(1457)?.nativeRectPixels
       ??controls.get(1026)?.nativeRectPixels
       ??controls.get(1027)?.nativeRectPixels
@@ -5000,7 +5046,7 @@ export class BattleCanvas {
 
   private drawNativeDialogText(
     text:string,x:number,y:number,width:number,height:number,
-    template:NativeDialogTemplate,align:'left'|'center'='center'
+    template:NativeDialogTemplate,align:'left'|'center'|'right'='center'
   ){
     const c=this.context;
     const font=this.nativeDialogFont(template);
@@ -5011,7 +5057,7 @@ export class BattleCanvas {
     c.fillStyle='#000000';
     c.textAlign=align;
     c.textBaseline='top';
-    const textX=align==='center'?x+width/2:x;
+    const textX=align==='center'?x+width/2:align==='right'?x+width:x;
     for(let index=0;index<lines.length;index++){
       c.fillText(lines[index]!,textX,y+index*lineHeight);
     }

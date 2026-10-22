@@ -22,7 +22,10 @@
 
 The browser previously omitted command `0x9C89`. It now routes through
 `nativeDispatchBattleCommand` and opens the original resource-348 template at
-its native `315x146` window size and `299x107` client size.
+its native `315x146` window size and `299x107` client size. Resource 348 is a
+static dialog: it contains the group-icon-137 image, centered version and
+copyright strings, and a single `65x21` confirmation button. It must not use
+the generic empty-list panel that the other information dialogs require.
 
 ## Main window procedure
 

@@ -79,6 +79,14 @@ test('native application menus support keyboard and hover switching',async({page
   expect(await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeToolbarDialogState()
   )).toMatchObject({templateId:348,title:'\u7248\u672c\u60c5\u62a5'});
+  expect(await page.evaluate(()=>{
+    const renderer=(window as any).nativePort.renderer;
+    const metrics=renderer.nativeViewMetrics();
+    const context=renderer.canvas.getContext('2d');
+    const x=Math.trunc((metrics.width-315)/2)+250;
+    const y=Math.trunc((metrics.height-146)/2)+70;
+    return [...context.getImageData(x,y,1,1).data];
+  })).toEqual([240,240,240,255]);
 });
 
 test('battle shell uses the native toolbar without debug chrome',async({page})=>{
