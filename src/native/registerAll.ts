@@ -30,6 +30,7 @@ import './functions/items';
 import './functions/miscNativeFunctions';
 import './functions/menu';
 import './functions/menuDialog';
+import './functions/nativeMessages';
 import './functions/movement';
 import './functions/path';
 import './functions/palette';

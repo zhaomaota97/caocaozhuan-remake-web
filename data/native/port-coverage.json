@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1094,
+  "portedCount": 1097,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -4936,6 +4936,21 @@
       "address": "0x00474ac0",
       "file": "src/native/functions/sound.ts",
       "name": "FUN_00474ac0"
+    },
+    {
+      "address": "0x00474b0f",
+      "file": "src/native/functions/nativeMessages.ts",
+      "name": "FUN_00474b0f"
+    },
+    {
+      "address": "0x00474b78",
+      "file": "src/native/functions/nativeMessages.ts",
+      "name": "FUN_00474b78"
+    },
+    {
+      "address": "0x00474bd7",
+      "file": "src/native/functions/nativeMessages.ts",
+      "name": "FUN_00474bd7"
     },
     {
       "address": "0x00475790",
