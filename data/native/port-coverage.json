@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1429,
+  "portedCount": 1437,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -2483,6 +2483,16 @@
       "name": "FUN_0041ef20"
     },
     {
+      "address": "0x0041ef40",
+      "file": "src/native/functions/mediaLifecycle.ts",
+      "name": "FUN_0041ef40"
+    },
+    {
+      "address": "0x0041ef4f",
+      "file": "src/native/functions/mediaLifecycle.ts",
+      "name": "FUN_0041ef4f"
+    },
+    {
       "address": "0x0041ef5e",
       "file": "src/native/functions/thunks.ts",
       "name": "FUN_0041ef5e"
@@ -2491,6 +2501,16 @@
       "address": "0x0041ef70",
       "file": "src/native/functions/mediaLifecycle.ts",
       "name": "FUN_0041ef70"
+    },
+    {
+      "address": "0x0041ef7f",
+      "file": "src/native/functions/mediaLifecycle.ts",
+      "name": "FUN_0041ef7f"
+    },
+    {
+      "address": "0x0041ef8e",
+      "file": "src/native/functions/mediaLifecycle.ts",
+      "name": "FUN_0041ef8e"
     },
     {
       "address": "0x0041ef9d",
@@ -2523,9 +2543,29 @@
       "name": "FUN_0041f76b"
     },
     {
+      "address": "0x0041f7a1",
+      "file": "src/native/functions/mediaLifecycle.ts",
+      "name": "FUN_0041f7a1"
+    },
+    {
       "address": "0x0041f7fe",
       "file": "src/native/functions/mediaLifecycle.ts",
       "name": "FUN_0041f7fe"
+    },
+    {
+      "address": "0x0041f8ba",
+      "file": "src/native/functions/mediaLifecycle.ts",
+      "name": "FUN_0041f8ba"
+    },
+    {
+      "address": "0x0041f8c9",
+      "file": "src/native/functions/mediaLifecycle.ts",
+      "name": "FUN_0041f8c9"
+    },
+    {
+      "address": "0x0041f8e0",
+      "file": "src/native/functions/mediaLifecycle.ts",
+      "name": "FUN_0041f8e0"
     },
     {
       "address": "0x0041f980",
