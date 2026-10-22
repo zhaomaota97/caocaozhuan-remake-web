@@ -32,3 +32,7 @@ disabled.
 `0x471411` now preserves the nine-point font calculation from device
 resolution, font select/restore/delete order, optional `COLOR_GRAYTEXT`
 shadow color and the returned horizontal text extent used by button layout.
+
+`0x47130C` now owns the transparent background mode, saved text color, shifted
+one-pixel shadow draw and foreground restoration. The browser host only
+executes the final `DrawTextExA`-equivalent call.

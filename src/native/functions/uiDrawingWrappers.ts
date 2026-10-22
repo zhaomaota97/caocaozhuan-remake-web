@@ -183,16 +183,60 @@ export interface NativeControlTextRenderHost {
   createControlFont(height:number):unknown;
   selectFont(font:unknown):unknown;
   systemColor(index:number):number;
-  drawText(
-    drawContext:unknown,text:string,length:number,rect:unknown,flags:number,
-    color:number,shadowColor:number,parameters:unknown
-  ):void;
   textExtent(
     drawContext:unknown,text:string,length:number
   ):{width:number;height:number};
   restoreFont(previous:unknown):void;
   deleteFont(font:unknown):void;
+  setBackgroundMode(mode:number):void;
+  textColor():number;
+  setTextColor(color:number):void;
+  drawCoreText(
+    drawContext:unknown,text:string,length:number,rect:NativeTextRect,flags:number,
+    parameters:unknown
+  ):void;
 }
+
+export interface NativeCoreTextHost {
+  setBackgroundMode(mode:number):void;
+  textColor():number;
+  setTextColor(color:number):void;
+  drawText(
+    drawContext:unknown,text:string,length:number,rect:NativeTextRect,flags:number,
+    parameters:unknown
+  ):void;
+}
+
+export interface NativeTextRect {
+  left:number;top:number;right:number;bottom:number;
+}
+
+/** Original 0x47130C transparent-background text and shadow pass. */
+export const nativeDrawTextWithShadow=defineNativeFunction(
+  {
+    address:'0x0047130C',
+    name:'FUN_0047130c',
+    evidence:'docs/native-main/pseudocode/0047130c.c'
+  },
+  (
+    drawContext:unknown,text:string,length:number,rect:NativeTextRect,
+    flags:number,color:number,shadowColor:number,
+    parameters:unknown,host:NativeCoreTextHost
+  ):void=>{
+    host.setBackgroundMode(1);
+    const previous=host.textColor();
+    if((shadowColor>>>0)!==0xffffffff){
+      host.setTextColor(shadowColor);
+      host.drawText(drawContext,text,length,{
+        left:rect.left+1,top:rect.top+1,
+        right:rect.right+1,bottom:rect.bottom+1
+      },flags,parameters);
+    }
+    host.setTextColor(color);
+    host.drawText(drawContext,text,length,rect,flags,parameters);
+    host.setTextColor(previous);
+  }
+);
 
 /** Original 0x4714E4 control text and disabled-color/shadow selection. */
 export const nativeDrawControlText=defineNativeFunction(
@@ -238,8 +282,14 @@ export const nativeRenderControlText=defineNativeFunction(
     const font=host.createControlFont(height);
     const previous=host.selectFont(font);
     const shadowColor=shadow!==0?host.systemColor(0x14):0xffffffff;
-    host.drawText(
-      drawContext,text,length,rect,flags,color,shadowColor,parameters
+    nativeDrawTextWithShadow(
+      drawContext,text,length,rect as NativeTextRect,flags,color,
+      shadowColor,parameters,{
+        setBackgroundMode:host.setBackgroundMode,
+        textColor:host.textColor,
+        setTextColor:host.setTextColor,
+        drawText:host.drawCoreText
+      }
     );
     const extent=host.textExtent(drawContext,text,length);
     host.restoreFont(previous);

@@ -3,7 +3,7 @@ import {
   nativeDrawSystemBackground,nativeDrawSystemFrame,
   nativeDrawSystemFrameExtra,nativeDrawSystemPanel,
   nativeDrawControlBackground,nativeDrawControlText,
-  nativeRenderControlText,
+  nativeDrawTextWithShadow,nativeRenderControlText,
   nativeRefreshTemporarySurface
 } from '../../src/native/functions/uiDrawingWrappers';
 
@@ -108,7 +108,7 @@ describe('native UI drawing wrappers',()=>{
   it('creates the native nine-point font and restores text state',()=>{
     const calls:string[]=[];
     const width=nativeRenderControlText(
-      'dc','abc',3,4,5,'rect','params',1,{
+      'dc','abc',3,4,5,{left:0,top:0,right:10,bottom:10},'params',1,{
         deviceCapsVerticalResolution:()=>96,
         createControlFont:height=>{
           calls.push(`font:${height}`);
@@ -122,10 +122,11 @@ describe('native UI drawing wrappers',()=>{
           calls.push(`color:${index}`);
           return 20;
         },
-        drawText:(_dc,text,length,_rect,flags,color,shadow,parameters)=>
-          calls.push(
-            `draw:${text}:${length}:${flags}:${color}:${shadow}:${String(parameters)}`
-          ),
+        setBackgroundMode:mode=>calls.push(`background:${mode}`),
+        textColor:()=>{calls.push('old-color');return 7;},
+        setTextColor:color=>calls.push(`text-color:${color}`),
+        drawCoreText:(_dc,text,length,rect,flags,parameters)=>
+          calls.push(`draw:${text}:${length}:${rect.left}:${flags}:${String(parameters)}`),
         textExtent:()=>{
           calls.push('extent');
           return {width:17,height:12};
@@ -137,8 +138,27 @@ describe('native UI drawing wrappers',()=>{
     expect(width).toBe(17);
     expect(calls).toEqual([
       'font:12','select:font','color:20',
-      'draw:abc:3:4:5:20:params',
+      'background:1','old-color','text-color:20',
+      'draw:abc:3:1:4:params',
+      'text-color:5','draw:abc:3:0:4:params','text-color:7',
       'extent','restore:old','delete:font'
+    ]);
+  });
+
+  it('draws shadow and foreground through native 0x47130C order',()=>{
+    const calls:string[]=[];
+    nativeDrawTextWithShadow(
+      'dc','x',1,{left:2,top:3,right:8,bottom:9},4,5,6,'params',{
+        setBackgroundMode:mode=>calls.push(`background:${mode}`),
+        textColor:()=>{calls.push('old');return 7;},
+        setTextColor:color=>calls.push(`color:${color}`),
+        drawText:(_dc,_text,_length,rect,_flags,_parameters)=>
+          calls.push(`draw:${rect.left}:${rect.top}:${rect.right}:${rect.bottom}`)
+      }
+    );
+    expect(calls).toEqual([
+      'background:1','old','color:6','draw:3:4:9:10',
+      'color:5','draw:2:3:8:9','color:7'
     ]);
   });
 });
