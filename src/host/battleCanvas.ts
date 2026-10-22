@@ -20,7 +20,8 @@ import {
   NATIVE_BATTLE_HUD_CLASS_REGISTRARS,NATIVE_BATTLE_HUD_LAYOUT,
   NATIVE_BATTLE_HUD_SURFACE_LAYOUT,
   nativeCreateBattleHud,type NativeBattleHudControl,
-  nativeMaximizeBattleWindow,nativeMaximizedBattleWindowSize,
+  nativeMaximizeBattleWindow,
+  nativeBattleWindowMinMaxInfo,
   nativeMinimizeBattleWindow,
   nativeRenderBattleMapName,nativeRenderBattleTurnName,
   nativeRestoreBattleWindow,type NativeBattleHeaderPaintHost,
@@ -2448,12 +2449,41 @@ export class BattleCanvas {
   }
 
   private syncNativeWindowSize():void{
-    const maximized=this.nativeWindowMaximized
-      ?nativeMaximizedBattleWindowSize({
-        screenWidth:screen.availWidth,screenHeight:screen.availHeight,
-        mapPixelWidth:this.state.width*TILE
-      })
-      :{width:BASE_WINDOW_W,height:BASE_WINDOW_H};
+    let maximized={width:BASE_WINDOW_W,height:BASE_WINDOW_H};
+    if(this.nativeWindowMaximized){
+      const viewBytes=new Uint8Array(0x44);
+      const viewData=new DataView(viewBytes.buffer);
+      viewData.setUint32(0x00,1,true);
+      viewData.setUint32(0x2c,screen.availWidth,true);
+      viewData.setUint32(0x30,screen.availHeight,true);
+      viewData.setUint32(0x34,this.state.width*TILE,true);
+      viewData.setUint32(0x38,this.state.height*TILE,true);
+      viewData.setUint32(0x40,8,true);
+      const info={
+        maxSizeWidth:0,maxSizeHeight:0,maxTrackWidth:0,maxTrackHeight:0,
+        minTrackWidth:0,minTrackHeight:0
+      };
+      nativeBattleWindowMinMaxInfo(
+        {bytes:viewBytes},this.canvas,info,{
+          systemMetric:index=>index===0
+            ?screen.width:index===1?screen.height:
+            index===0x0f?20:index===4?23:index===0x37?19:0,
+          workArea:()=>({
+            left:0,top:0,
+            right:screen.availWidth,bottom:screen.availHeight
+          }),
+          adjustWindowRect:rect=>({
+            left:rect.left-7,top:rect.top-7,
+            right:rect.right+7,bottom:rect.bottom+7
+          }),
+          windowStyle:()=>0x23f0000
+        }
+      );
+      maximized={
+        width:info.maxSizeWidth-6,
+        height:info.maxSizeHeight-49
+      };
+    }
     let width=maximized.width;
     let height=maximized.height;
     const include=(template:NativeDialogTemplate|undefined)=>{

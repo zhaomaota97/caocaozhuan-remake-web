@@ -35,12 +35,6 @@ export interface NativeBattleWindowHost {
   maximize():void;
 }
 
-export interface NativeMaximizedBattleWindowInput {
-  screenWidth:number;
-  screenHeight:number;
-  mapPixelWidth:number;
-}
-
 export interface NativeBattleWindowRect {
   left:number;
   top:number;
@@ -69,22 +63,6 @@ export interface NativeMinMaxInfoState {
 
 export interface NativeBattleWindowView {
   bytes:Uint8Array;
-}
-
-/**
- * Compatibility adapter for the previously captured maximized S_00 client
- * result. It is not a native function registration; exact size control flow
- * is provided by 0x47BDE5 below.
- */
-export function nativeObservedBattleWindowSize(
-  input:NativeMaximizedBattleWindowInput
-):{width:number;height:number}{
-  return{
-    width:Math.max(
-      640,Math.min((input.mapPixelWidth&0xffff)+8,input.screenWidth>>>0)
-    ),
-    height:Math.max(440,Math.min(832,(input.screenHeight>>>0)-80))
-  };
 }
 
 /** Original 0x47B75A centered normal battle-window rectangle. */
@@ -301,12 +279,6 @@ export const nativeResetBattleWindow=defineNativeFunction(
     host.updateWindow();
   }
 );
-
-/**
- * The browser currently consumes the captured S_00 client result until view
- * metric snapshots are supplied to the exact 0x47BDE5 host adapter.
- */
-export const nativeMaximizedBattleWindowSize=nativeObservedBattleWindowSize;
 
 /** Original 0x47BD26 minimize system-command branch. */
 export const nativeMinimizeBattleWindow=defineNativeFunction(

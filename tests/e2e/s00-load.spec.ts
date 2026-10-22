@@ -111,6 +111,7 @@ test('battle shell uses the native toolbar without debug chrome',async({page})=>
     height:(window as any).nativePort.renderer.canvas.height
   }));
   expect(logicalSize.width).toBe(968);
+  expect(logicalSize.height).toBe(832);
   expect(displayBox.width).toBe(logicalSize.width);
   expect(displayBox.height).toBe(logicalSize.height);
   const frameBox=(await page.locator('.native-window-frame').boundingBox())!;

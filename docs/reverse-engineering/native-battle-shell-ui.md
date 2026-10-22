@@ -17,16 +17,18 @@ confirms that the larger window is a native sizing rule, not browser zoom.
 client branch is shared by every stage while the host consumes no map-specific
 width decision of its own.
 
-The complete `0x47BDE5` branch is now represented separately from the captured
-browser fallback. `0x47B75A` computes the centered normal window rectangle
+The complete `0x47BDE5` branch is now used by the browser host. `0x47B75A`
+computes the centered normal window rectangle
 from the view fields `+0x2C/+0x30/+0x34/+0x38/+0x40`, the work area and the
 original 48-pixel cell quantization. `0x47BAC7` computes the maximum-track
 rectangle from the screen height and the `0x180`/`0x270` limits.
 `0x47BDE5` then writes the native `MINMAXINFO` max-size, max-position,
 max-track and min-track fields in both view modes. Platform metrics and
-`AdjustWindowRect` are typed host adapters. The browser still consumes the
-captured S_00 fallback until its view-metric fields are populated from the
-same native source; that adapter remains explicitly partial.
+`AdjustWindowRect` are typed host adapters. The browser supplies the captured
+DPI-unaware system metrics, work area and view fields to the exact function,
+then removes the measured six-pixel horizontal and 49-pixel vertical shell
+extents to obtain the Canvas client size. S_00 therefore resolves through the
+native path to `968x832`.
 
 `0x47B4F7` now ports the companion reset transaction: restore from
 iconic/zoomed state, clear camera fields `+0x04/+0x08`, clamp and write source
