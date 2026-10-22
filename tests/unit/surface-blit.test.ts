@@ -4,6 +4,7 @@ import {
   nativeBlitBattleLayer,nativeSetSurfaceClip,
   nativeComposeBattleLayers,nativeSubmitAnimationLayer,
   nativeCopyStridedRows,
+  nativeDrawIndexedLayer,
   nativeBlitMaskedSurface,nativeExpandMaskRows,nativeExpandMaskSurface,
   nativeExpandMaskTransparentRows,
   nativeExpandPackedSurface,nativeFillColorRows,nativeFillSurfacePattern,
@@ -188,6 +189,58 @@ describe('native indexed surface blit',()=>{
       0,1,2,3,0,4,5,6,0,0,0,0,0,0,0,0
     ]);
     expect(calls).toEqual(['1:1:0:3:2']);
+  });
+
+  it('draws 0x473623 indexed layers after decrementing +0x78',()=>{
+    const record={bytes:new Uint8Array(0x80)};
+    const data=new DataView(record.bytes.buffer);
+    record.bytes[0x78]=2;
+    data.setInt32(4,4,true);
+    data.setInt32(0x1c,2,true);
+    data.setInt32(0x34,3,true);
+    data.setInt32(0x4c,2,true);
+    data.setInt32(0x60,6,true);
+    const surface={
+      count:1,current:0,handles:['surface'],width:[10],height:[10],
+      flip:[-1],bases:[0],baseAddress:0
+    };
+    const drawing={
+      currentSurface:0,deferred:false,surfaceWidth:[10],surfaceHeight:[10],
+      dirty:{x:[0],y:[0],width:[0],height:[0]},
+      drawModes:[7],drawMasks:[0],drawValues:[0],
+      drawParametersA:[0],drawParametersB:[0]
+    };
+    const blit:NativeSurfaceBlitState={
+      currentSurface:0,originX:[0],originY:[0],
+      clipRects:[{x:0,y:0,right:9,bottom:9}],
+      drawModes:[7],drawValues:[0],strides:[10]
+    };
+    const frame={depth:0};
+    const destination=new Uint8Array(100);
+    const calls:string[]=[];
+    nativeDrawIndexedLayer(record,surface,drawing,blit,frame,{
+      lockSurface:index=>{
+        calls.push(`lock:${index}`);return 0;
+      },
+      beginLayer:()=>calls.push('begin'),
+      endLayer:()=>calls.push('end'),
+      resource:length=>{
+        calls.push(`resource:${length}`);
+        return Uint8Array.from([1,2,3,4,5,6]);
+      },
+      surfaceBytes:()=>destination,
+      surfaceOffset:(_index,x,y)=>y*10+x,
+      flush:(_index,x,y,width,height)=>
+        calls.push(`flush:${x}:${y}:${width}:${height}`)
+    });
+    expect(record.bytes[0x78]).toBe(1);
+    expect(calls).toEqual([
+      'lock:0','begin','resource:6','flush:4:2:3:2','end'
+    ]);
+    expect([...destination.slice(24,27)]).toEqual([1,2,3]);
+    expect([...destination.slice(34,37)]).toEqual([4,5,6]);
+    expect(drawing.drawValues[0]).toBe(4);
+    expect(drawing.drawParametersA[0]).toBe(0x1f);
   });
 
   it('preserves 0x47F794 and 0x47F8AC readback layouts',()=>{

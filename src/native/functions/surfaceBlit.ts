@@ -58,6 +58,14 @@ import {nativeCopyBytes} from './frameResource';
 import {
   nativeSetSurfaceDrawParameters,type NativeSurfaceDrawState
 } from './windowDrawingState';
+import {
+  nativeSelectGraphicsSurface,type NativeGraphicsSurfaceState
+} from './windowSurfaceState';
+import {
+  nativeBeginPresentationFrame,nativeEndPresentationFrame,
+  type NativeFrameNestingDependencies,type NativeFrameNestingState
+} from './frameResource';
+import {nativeDecrementRecordByte78} from './recordLeaves';
 
 interface NativeBlendBuffers {
   source:Uint8Array;
@@ -298,6 +306,74 @@ export const nativeBlitSurface=defineNativeFunction(
       index,target.x,target.y,
       target.right-target.x+1,target.bottom-target.y+1
     );
+  }
+);
+
+export interface NativeIndexedLayerRecord {
+  bytes:Uint8Array;
+}
+
+export interface NativeIndexedLayerHost
+  extends NativeSurfaceBlitHost,NativeFrameNestingDependencies {
+  lockSurface(index:number):number;
+  resource(byteLength:number):Uint8Array;
+}
+
+function readLayerI32(record:NativeIndexedLayerRecord,offset:number):number{
+  if(offset+4>record.bytes.length){
+    throw new RangeError('Native indexed layer is truncated');
+  }
+  return new DataView(
+    record.bytes.buffer,record.bytes.byteOffset,record.bytes.byteLength
+  ).getInt32(offset,true);
+}
+
+function readLayerU32(record:NativeIndexedLayerRecord,offset:number):number{
+  return readLayerI32(record,offset)>>>0;
+}
+
+/**
+ * Original 0x473623 indexed-layer draw. 0x4735FE first decrements the nonzero
+ * +0x78 index; the selected layer's x/y/width/height are then read from the
+ * four parallel native arrays and blitted over one presentation layer.
+ */
+export const nativeDrawIndexedLayer=defineNativeFunction(
+  {
+    address:'0x00473623',
+    name:'FUN_00473623',
+    evidence:'docs/native-main/pseudocode/00473623.c'
+  },
+  (
+    record:NativeIndexedLayerRecord,
+    surface:NativeGraphicsSurfaceState,
+    drawing:NativeSurfaceDrawState,
+    blit:NativeSurfaceBlitState,
+    frame:NativeFrameNestingState,
+    host:NativeIndexedLayerHost
+  ):void=>{
+    nativeDecrementRecordByte78(record);
+    const index=record.bytes[0x78]??0;
+    let byteLength=0;
+    for(let layer=0;layer<index;layer++){
+      byteLength=(byteLength+readLayerI32(record,0x60+layer*4))>>>0;
+    }
+    nativeSelectGraphicsSurface(surface,0,host);
+    drawing.currentSurface=surface.current;
+    blit.currentSurface=surface.current;
+    nativeSetSurfaceDrawParameters(drawing,4,0x1f,0);
+    blit.drawValues[surface.current]=drawing.drawValues[surface.current]!;
+    blit.drawModes[surface.current]=drawing.drawModes[surface.current]!;
+    nativeBeginPresentationFrame(frame,host);
+    const source=host.resource(byteLength);
+    nativeBlitSurface(
+      blit,
+      readLayerI32(record,index*4),
+      readLayerI32(record,0x18+index*4),
+      readLayerU32(record,0x30+index*4),
+      readLayerI32(record,0x48+index*4),
+      source,host
+    );
+    nativeEndPresentationFrame(frame,host);
   }
 );
 

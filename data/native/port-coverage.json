@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1688,
+  "portedCount": 1689,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -7311,6 +7311,11 @@
       "address": "0x004735fe",
       "file": "src/native/functions/recordLeaves.ts",
       "name": "FUN_004735fe"
+    },
+    {
+      "address": "0x00473623",
+      "file": "src/native/functions/surfaceBlit.ts",
+      "name": "FUN_00473623"
     },
     {
       "address": "0x00473ae5",
