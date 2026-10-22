@@ -51,6 +51,15 @@ The adjacent result-dialog chain is also registered in
 - `0x40B78D/40B7BC` query ImageList dimensions, while
   `0x46337D/4633CF/46341D` preserve image-list selection, refresh and the
   two-step `MoveToXY` order.
+- `0x46FA85` now initializes the item image controller, effect label, effect
+  byte and message block, then invokes HitArea, EffArea and final layout in
+  native order.
+- `0x46FC40/46FD6F` select `HITAREA.E5` entry `+0x0C` (fallback `0x10`) and
+  `EFFAREA.E5` entry `+0x0D` (fallback `1`) through the existing E5 reader,
+  then preserve surface `11`, draw mode `7`, blit and surface `0` order.
+- `0x46FE96` centres controls `0x527/0x528` from their parent-client
+  rectangles and the loaded image dimensions, then parents and shows both
+  area windows.
 - `0x4643DF` preserves list row-height expansion and `0x4623A6` preserves
   parent/work-area centering.
 - `0x46EEE5` initializes the embedded list control and expands/resizes the
@@ -69,7 +78,7 @@ decisions remain in the native functions.
 
 Two adjacent boundaries remain explicit:
 
-- The `0x481190` column-label copy and the actual ListView/toolbar/GDI sinks
-  are not yet connected to the browser presentation.
+- The ListView/toolbar shims and indexed surface blits remain host sinks, and
+  the item-detail controller is not yet wired into the browser overlay.
 - Browser dialogs currently use independent overlays for several resources;
   they do not yet expose the full native child-window hierarchy.
