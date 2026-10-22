@@ -40,3 +40,8 @@ executes the final `DrawTextExA`-equivalent call.
 `0x4712B1` now resets the drawing clip region when the underlying
 `0x4710C8` background pass reports success, preserving the native cleanup
 boundary after themed control painting.
+
+`0x4715BA` now dispatches `BUTTON` directly to the button painter and handles
+`STATIC` styles in their original order. It preserves the special styles
+`7/8/9/0x12`, icon styles `3/4/5/6/0xE/0xF`, left/center/right text flags and
+the legacy shadow-color branch before resetting the clip region.

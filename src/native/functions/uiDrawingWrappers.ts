@@ -188,6 +188,80 @@ export const nativeDrawTransparentControlBackground=defineNativeFunction(
   }
 );
 
+export interface NativeSystemControlPaintHost
+  extends NativeBackgroundResetHost, NativeControlTextHost {
+  className(window:unknown):string;
+  windowStyle(window:unknown):number;
+  sendMessage(window:unknown,message:number,wParam:number,lParam:number):number;
+  legacyTextShadowEnabled():boolean;
+  drawButton(
+    drawContext:unknown,window:unknown,background:number,foreground:number,
+    mode:number,rect:unknown
+  ):void;
+  drawStaticIcon(
+    drawContext:unknown,window:unknown,style:number,rect:unknown
+  ):void;
+}
+
+/** Original 0x4715BA Button/Static system-control paint dispatcher. */
+export const nativePaintSystemControl=defineNativeFunction(
+  {
+    address:'0x004715BA',
+    name:'FUN_004715ba',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/004715ba.c'
+  },
+  (
+    state:NativeControlFrameState,drawContext:unknown,window:unknown,
+    background:number,foreground:number,mode:number,rect:unknown|undefined,
+    origin:{x:number;y:number}|undefined,host:NativeSystemControlPaintHost
+  ):void=>{
+    const className=host.className(window).toUpperCase();
+    if(className==='BUTTON'){
+      host.drawButton(
+        drawContext,window,background,foreground,mode,rect
+      );
+      return;
+    }
+    if(className!=='STATIC')return;
+    const style=host.windowStyle(window)>>>0;
+    const kind=style&0x1f;
+    let textOn=host.isEnabled(window)?0:1;
+    if(kind===7||kind===8||kind===9||kind===0x12){
+      textOn=0;
+    }else{
+      textOn=1;
+    }
+    if(kind===0x0e){
+      if(host.sendMessage(window,0x173,0,0)===0)textOn=1;
+    }else if(kind===0x0f){
+      if(host.sendMessage(window,0x173,3,0)===0)textOn=1;
+    }
+    if(!textOn)return;
+    if(nativeDrawControlBackground(
+      state,drawContext,window,background,undefined,mode,origin,host
+    )===0)return;
+    if(kind===3){
+      host.drawStaticIcon(drawContext,window,style,rect);
+    }else if(
+      kind!==4&&kind!==5&&kind!==6&&kind!==0x0e&&kind!==0x0f
+    ){
+      let flags=0;
+      const alignment=style&0xf;
+      if(alignment===0)flags=0x10;
+      else if(alignment===1)flags=0x11;
+      else if(alignment===2)flags=0x12;
+      const shadow=host.legacyTextShadowEnabled()
+        ?Number((background>>>0)===(host.systemColor(0x0f)>>>0))
+        :0;
+      nativeDrawControlText(
+        drawContext,window,flags,foreground,undefined,undefined,shadow,host
+      );
+    }
+    host.resetClip();
+  }
+);
+
 export interface NativeControlTextHost {
   clientRect(window:unknown):{
     left:number;top:number;right:number;bottom:number;
