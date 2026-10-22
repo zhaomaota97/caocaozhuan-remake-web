@@ -1,11 +1,14 @@
 import {describe,expect,it} from 'vitest';
+import {readFileSync} from 'node:fs';
 import {
   nativeCopyMessageBlock,nativeUnitClassLabel,nativeUnitInfoBiography,
   nativeUnitInfoClassDescription,
+  nativeEquipmentAdditionalEffectText,nativeEquipmentEffectText,
   nativeUnitInfoPageResource,nativeUnitInfoSnapshot
 } from '../../src/native/functions/unitInfo';
 import {nativeActorSlotForUnit} from '../../src/native/script/additionalHandlers';
 import unitInfoMessages from '../../data/mappings/native-unit-info-messages.json';
+import equipmentAttributes from '../../data/rules/native-equipment-attributes.json';
 
 function record(size:number):{bytes:Uint8Array}{return {bytes:new Uint8Array(size)};}
 
@@ -102,5 +105,32 @@ describe('native unit information snapshot',()=>{
         :undefined
     });
     expect([...output.slice(0,6)]).toEqual([0x43,0x4c,0x41,0x53,0x53,0]);
+  });
+
+  it('matches all captured 0x462005 and 0x462174 equipment text rows',()=>{
+    const rows=JSON.parse(readFileSync(
+      'tests/fixtures/native-equipment-effect-text.json','utf8'
+    )) as Array<{
+      itemId:number;level:number;effectText:string;additionalEffectText:string;
+    }>;
+    expect(rows).toHaveLength(729);
+    for(const row of rows){
+      const item=equipmentAttributes.find(candidate=>candidate.id===row.itemId);
+      expect(
+        nativeEquipmentEffectText(row.itemId,row.level,equipmentAttributes),
+        `0x462005 item ${row.itemId} level ${row.level}`
+      ).toBe(row.effectText);
+      expect(
+        nativeEquipmentAdditionalEffectText(row.itemId,item),
+        `0x462174 item ${row.itemId} level ${row.level}`
+      ).toBe(row.additionalEffectText);
+    }
+  });
+
+  it('preserves no-item and missing-item equipment text boundaries',()=>{
+    expect(nativeEquipmentEffectText(0xff,0,equipmentAttributes)).toBe('');
+    expect(nativeEquipmentAdditionalEffectText(0xff)).toBe('');
+    expect(()=>nativeEquipmentEffectText(0x68,0,equipmentAttributes))
+      .toThrow(RangeError);
   });
 });

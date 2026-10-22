@@ -394,6 +394,11 @@ export const nativeItemDualFlag=defineNativeFunction(
   (record:NativeIndexedRecord):boolean=>
     nativeItemTypeLessTwo(record)&&(read8(record,0x11)&1)===1
 );
+export const nativeItemEffectCategory=defineNativeFunction(
+  {address:'0x0040C812',name:'FUN_0040c812',evidence:'docs/native-main/pseudocode/0040c812.c'},
+  (record:NativeIndexedRecord):number=>
+    (nativeItemDualFlag(record)?read8(record,0x14):read8(record,0x11))-0x12
+);
 export const nativeActorBoundedByte05=defineNativeFunction(
   {address:'0x0043FC1A',name:'FUN_0043fc1a',evidence:'docs/native-main/pseudocode/0043fc1a.c'},
   (record:NativeIndexedRecord):number=>{

@@ -1,0 +1,4376 @@
+[
+  {
+    "itemId": 0,
+    "level": 0,
+    "effectText": "攻击力 +10",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 1,
+    "level": 0,
+    "effectText": "攻击力 +45",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 2,
+    "level": 0,
+    "effectText": "攻击力 +80",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 3,
+    "level": 0,
+    "effectText": "攻击力 +12",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 4,
+    "level": 0,
+    "effectText": "攻击力 +48",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 5,
+    "level": 0,
+    "effectText": "攻击力 +80",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 6,
+    "level": 0,
+    "effectText": "攻击力 +8",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 7,
+    "level": 0,
+    "effectText": "攻击力 +40",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 8,
+    "level": 0,
+    "effectText": "攻击力 +70",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 9,
+    "level": 0,
+    "effectText": "攻击力 +10",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 10,
+    "level": 0,
+    "effectText": "攻击力 +42",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 11,
+    "level": 0,
+    "effectText": "攻击力 +75",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 12,
+    "level": 0,
+    "effectText": "攻击力 +10",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 13,
+    "level": 0,
+    "effectText": "攻击力 +45",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 14,
+    "level": 0,
+    "effectText": "攻击力 +80",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 15,
+    "level": 0,
+    "effectText": "精神力 +12",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 16,
+    "level": 0,
+    "effectText": "精神力 +48",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 17,
+    "level": 0,
+    "effectText": "精神力 +80",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 18,
+    "level": 0,
+    "effectText": "精神力 +10",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 19,
+    "level": 0,
+    "effectText": "精神力 +42",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 20,
+    "level": 0,
+    "effectText": "精神力 +75",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 21,
+    "level": 0,
+    "effectText": "攻击力 +16",
+    "additionalEffectText": "遇反击后反击"
+  },
+  {
+    "itemId": 22,
+    "level": 0,
+    "effectText": "攻击力 +18",
+    "additionalEffectText": "骑马攻击"
+  },
+  {
+    "itemId": 23,
+    "level": 0,
+    "effectText": "攻击力 +16",
+    "additionalEffectText": "辅助攻击防御 +15%"
+  },
+  {
+    "itemId": 24,
+    "level": 0,
+    "effectText": "攻击力 +18",
+    "additionalEffectText": "辅助爆发力 +10"
+  },
+  {
+    "itemId": 25,
+    "level": 0,
+    "effectText": "攻击力 +18",
+    "additionalEffectText": "无反击攻击"
+  },
+  {
+    "itemId": 26,
+    "level": 0,
+    "effectText": "攻击力 +18",
+    "additionalEffectText": "穿透攻击"
+  },
+  {
+    "itemId": 27,
+    "level": 0,
+    "effectText": "攻击力 +18",
+    "additionalEffectText": "引导攻击"
+  },
+  {
+    "itemId": 28,
+    "level": 0,
+    "effectText": "攻击力 +12",
+    "additionalEffectText": "麻痹攻击"
+  },
+  {
+    "itemId": 29,
+    "level": 0,
+    "effectText": "攻击力 +14",
+    "additionalEffectText": "封杀策略"
+  },
+  {
+    "itemId": 30,
+    "level": 0,
+    "effectText": "攻击力 +12",
+    "additionalEffectText": "混乱攻击"
+  },
+  {
+    "itemId": 31,
+    "level": 0,
+    "effectText": "攻击力 +14",
+    "additionalEffectText": "遇反击后反击"
+  },
+  {
+    "itemId": 32,
+    "level": 0,
+    "effectText": "攻击力 +16",
+    "additionalEffectText": "中毒攻击"
+  },
+  {
+    "itemId": 33,
+    "level": 0,
+    "effectText": "精神力 +18",
+    "additionalEffectText": "辅助风类策略"
+  },
+  {
+    "itemId": 34,
+    "level": 0,
+    "effectText": "精神力 +18",
+    "additionalEffectText": "辅助火类策略"
+  },
+  {
+    "itemId": 35,
+    "level": 0,
+    "effectText": "精神力 +16",
+    "additionalEffectText": "节约MP"
+  },
+  {
+    "itemId": 36,
+    "level": 0,
+    "effectText": "精神力 +14",
+    "additionalEffectText": "辅助策略命中 +15%"
+  },
+  {
+    "itemId": 37,
+    "level": 0,
+    "effectText": "精神力 +14",
+    "additionalEffectText": "辅助MP +20"
+  },
+  {
+    "itemId": 38,
+    "level": 0,
+    "effectText": "防御力 +10",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 39,
+    "level": 0,
+    "effectText": "防御力 +45",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 40,
+    "level": 0,
+    "effectText": "防御力 +80",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 41,
+    "level": 0,
+    "effectText": "防御力 +8",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 42,
+    "level": 0,
+    "effectText": "防御力 +40",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 43,
+    "level": 0,
+    "effectText": "防御力 +70",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 44,
+    "level": 0,
+    "effectText": "防御力 +16",
+    "additionalEffectText": "防御远距攻击"
+  },
+  {
+    "itemId": 45,
+    "level": 0,
+    "effectText": "防御力 +18",
+    "additionalEffectText": "防御致命一击"
+  },
+  {
+    "itemId": 46,
+    "level": 0,
+    "effectText": "防御力 +18",
+    "additionalEffectText": "防御两次攻击"
+  },
+  {
+    "itemId": 47,
+    "level": 0,
+    "effectText": "防御力 +18",
+    "additionalEffectText": "减轻策略损伤 -50%"
+  },
+  {
+    "itemId": 48,
+    "level": 0,
+    "effectText": "防御力 +16",
+    "additionalEffectText": "MP辅助防御"
+  },
+  {
+    "itemId": 49,
+    "level": 0,
+    "effectText": "防御力 +14",
+    "additionalEffectText": "辅助爆发力 +10"
+  },
+  {
+    "itemId": 50,
+    "level": 0,
+    "effectText": "防御力 +14",
+    "additionalEffectText": "辅助精神力 +10"
+  },
+  {
+    "itemId": 51,
+    "level": 0,
+    "effectText": "防御力 +12",
+    "additionalEffectText": "辅助MP +20"
+  },
+  {
+    "itemId": 52,
+    "level": 0,
+    "effectText": "防御力 +12",
+    "additionalEffectText": "每回合恢复HP"
+  },
+  {
+    "itemId": 53,
+    "level": 0,
+    "effectText": "辅助攻击防御 +10%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 54,
+    "level": 0,
+    "effectText": "辅助攻击防御 +15%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 55,
+    "level": 0,
+    "effectText": "辅助策略防御 +15%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 56,
+    "level": 0,
+    "effectText": "辅助全防御 +15%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 57,
+    "level": 0,
+    "effectText": "减轻远距损伤 -30%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 58,
+    "level": 0,
+    "effectText": "减轻远距损伤 -50%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 59,
+    "level": 0,
+    "effectText": "辅助移动力 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 60,
+    "level": 0,
+    "effectText": "辅助移动力 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 61,
+    "level": 0,
+    "effectText": "辅助移动力 +1",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 62,
+    "level": 0,
+    "effectText": "突击移动",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 63,
+    "level": 0,
+    "effectText": "恶路移动",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 64,
+    "level": 0,
+    "effectText": "辅助HP +15",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 65,
+    "level": 0,
+    "effectText": "辅助HP +30",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 66,
+    "level": 0,
+    "effectText": "辅助HP +45",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 67,
+    "level": 0,
+    "effectText": "辅助MP +15",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 68,
+    "level": 0,
+    "effectText": "辅助MP +30",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 69,
+    "level": 0,
+    "effectText": "辅助MP +45",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 70,
+    "level": 0,
+    "effectText": "辅助攻击命中 +10%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 71,
+    "level": 0,
+    "effectText": "辅助攻击命中 +15%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 72,
+    "level": 0,
+    "effectText": "远距攻击",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 73,
+    "level": 0,
+    "effectText": "每回合获得Exp",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 74,
+    "level": 0,
+    "effectText": "辅助获得Exp",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 75,
+    "level": 0,
+    "effectText": "每回合恢复HP",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 76,
+    "level": 0,
+    "effectText": "每回合恢复状态",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 77,
+    "level": 0,
+    "effectText": "每回合恢复MP",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 78,
+    "level": 0,
+    "effectText": "策略模仿",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 79,
+    "level": 0,
+    "effectText": "每回合获得武器Exp",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 80,
+    "level": 0,
+    "effectText": "每回合获得护具Exp",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 81,
+    "level": 0,
+    "effectText": "自动使用豆",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 82,
+    "level": 0,
+    "effectText": "致命一击攻击",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 83,
+    "level": 0,
+    "effectText": "可以禁咒",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 84,
+    "level": 0,
+    "effectText": "可以禁咒",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 85,
+    "level": 0,
+    "effectText": "可以禁咒",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 86,
+    "level": 0,
+    "effectText": "可以禁咒",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 87,
+    "level": 0,
+    "effectText": "恢复HP +30",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 88,
+    "level": 0,
+    "effectText": "恢复HP +80",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 89,
+    "level": 0,
+    "effectText": "恢复HP (ALL)",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 90,
+    "level": 0,
+    "effectText": "恢复MP +30",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 91,
+    "level": 0,
+    "effectText": "恢复MP +80",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 92,
+    "level": 0,
+    "effectText": "治疗中毒",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 93,
+    "level": 0,
+    "effectText": "治疗混乱",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 94,
+    "level": 0,
+    "effectText": "治疗麻痹",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 95,
+    "level": 0,
+    "effectText": "治疗禁咒",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 96,
+    "level": 0,
+    "effectText": "恢复状态",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 97,
+    "level": 0,
+    "effectText": "兵种上升",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 98,
+    "level": 0,
+    "effectText": "武力上升 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 99,
+    "level": 0,
+    "effectText": "智力上升 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 100,
+    "level": 0,
+    "effectText": "统率力上升 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 101,
+    "level": 0,
+    "effectText": "敏捷上升 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 102,
+    "level": 0,
+    "effectText": "运气上升 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 103,
+    "level": 0,
+    "effectText": "等级上升",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 0,
+    "level": 1,
+    "effectText": "攻击力 +10",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 1,
+    "level": 1,
+    "effectText": "攻击力 +45",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 2,
+    "level": 1,
+    "effectText": "攻击力 +80",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 3,
+    "level": 1,
+    "effectText": "攻击力 +12",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 4,
+    "level": 1,
+    "effectText": "攻击力 +48",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 5,
+    "level": 1,
+    "effectText": "攻击力 +80",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 6,
+    "level": 1,
+    "effectText": "攻击力 +8",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 7,
+    "level": 1,
+    "effectText": "攻击力 +40",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 8,
+    "level": 1,
+    "effectText": "攻击力 +70",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 9,
+    "level": 1,
+    "effectText": "攻击力 +10",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 10,
+    "level": 1,
+    "effectText": "攻击力 +42",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 11,
+    "level": 1,
+    "effectText": "攻击力 +75",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 12,
+    "level": 1,
+    "effectText": "攻击力 +10",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 13,
+    "level": 1,
+    "effectText": "攻击力 +45",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 14,
+    "level": 1,
+    "effectText": "攻击力 +80",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 15,
+    "level": 1,
+    "effectText": "精神力 +12",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 16,
+    "level": 1,
+    "effectText": "精神力 +48",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 17,
+    "level": 1,
+    "effectText": "精神力 +80",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 18,
+    "level": 1,
+    "effectText": "精神力 +10",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 19,
+    "level": 1,
+    "effectText": "精神力 +42",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 20,
+    "level": 1,
+    "effectText": "精神力 +75",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 21,
+    "level": 1,
+    "effectText": "攻击力 +16",
+    "additionalEffectText": "遇反击后反击"
+  },
+  {
+    "itemId": 22,
+    "level": 1,
+    "effectText": "攻击力 +18",
+    "additionalEffectText": "骑马攻击"
+  },
+  {
+    "itemId": 23,
+    "level": 1,
+    "effectText": "攻击力 +16",
+    "additionalEffectText": "辅助攻击防御 +15%"
+  },
+  {
+    "itemId": 24,
+    "level": 1,
+    "effectText": "攻击力 +18",
+    "additionalEffectText": "辅助爆发力 +10"
+  },
+  {
+    "itemId": 25,
+    "level": 1,
+    "effectText": "攻击力 +18",
+    "additionalEffectText": "无反击攻击"
+  },
+  {
+    "itemId": 26,
+    "level": 1,
+    "effectText": "攻击力 +18",
+    "additionalEffectText": "穿透攻击"
+  },
+  {
+    "itemId": 27,
+    "level": 1,
+    "effectText": "攻击力 +18",
+    "additionalEffectText": "引导攻击"
+  },
+  {
+    "itemId": 28,
+    "level": 1,
+    "effectText": "攻击力 +12",
+    "additionalEffectText": "麻痹攻击"
+  },
+  {
+    "itemId": 29,
+    "level": 1,
+    "effectText": "攻击力 +14",
+    "additionalEffectText": "封杀策略"
+  },
+  {
+    "itemId": 30,
+    "level": 1,
+    "effectText": "攻击力 +12",
+    "additionalEffectText": "混乱攻击"
+  },
+  {
+    "itemId": 31,
+    "level": 1,
+    "effectText": "攻击力 +14",
+    "additionalEffectText": "遇反击后反击"
+  },
+  {
+    "itemId": 32,
+    "level": 1,
+    "effectText": "攻击力 +16",
+    "additionalEffectText": "中毒攻击"
+  },
+  {
+    "itemId": 33,
+    "level": 1,
+    "effectText": "精神力 +18",
+    "additionalEffectText": "辅助风类策略"
+  },
+  {
+    "itemId": 34,
+    "level": 1,
+    "effectText": "精神力 +18",
+    "additionalEffectText": "辅助火类策略"
+  },
+  {
+    "itemId": 35,
+    "level": 1,
+    "effectText": "精神力 +16",
+    "additionalEffectText": "节约MP"
+  },
+  {
+    "itemId": 36,
+    "level": 1,
+    "effectText": "精神力 +14",
+    "additionalEffectText": "辅助策略命中 +15%"
+  },
+  {
+    "itemId": 37,
+    "level": 1,
+    "effectText": "精神力 +14",
+    "additionalEffectText": "辅助MP +20"
+  },
+  {
+    "itemId": 38,
+    "level": 1,
+    "effectText": "防御力 +10",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 39,
+    "level": 1,
+    "effectText": "防御力 +45",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 40,
+    "level": 1,
+    "effectText": "防御力 +80",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 41,
+    "level": 1,
+    "effectText": "防御力 +8",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 42,
+    "level": 1,
+    "effectText": "防御力 +40",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 43,
+    "level": 1,
+    "effectText": "防御力 +70",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 44,
+    "level": 1,
+    "effectText": "防御力 +16",
+    "additionalEffectText": "防御远距攻击"
+  },
+  {
+    "itemId": 45,
+    "level": 1,
+    "effectText": "防御力 +18",
+    "additionalEffectText": "防御致命一击"
+  },
+  {
+    "itemId": 46,
+    "level": 1,
+    "effectText": "防御力 +18",
+    "additionalEffectText": "防御两次攻击"
+  },
+  {
+    "itemId": 47,
+    "level": 1,
+    "effectText": "防御力 +18",
+    "additionalEffectText": "减轻策略损伤 -50%"
+  },
+  {
+    "itemId": 48,
+    "level": 1,
+    "effectText": "防御力 +16",
+    "additionalEffectText": "MP辅助防御"
+  },
+  {
+    "itemId": 49,
+    "level": 1,
+    "effectText": "防御力 +14",
+    "additionalEffectText": "辅助爆发力 +10"
+  },
+  {
+    "itemId": 50,
+    "level": 1,
+    "effectText": "防御力 +14",
+    "additionalEffectText": "辅助精神力 +10"
+  },
+  {
+    "itemId": 51,
+    "level": 1,
+    "effectText": "防御力 +12",
+    "additionalEffectText": "辅助MP +20"
+  },
+  {
+    "itemId": 52,
+    "level": 1,
+    "effectText": "防御力 +12",
+    "additionalEffectText": "每回合恢复HP"
+  },
+  {
+    "itemId": 53,
+    "level": 1,
+    "effectText": "辅助攻击防御 +10%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 54,
+    "level": 1,
+    "effectText": "辅助攻击防御 +15%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 55,
+    "level": 1,
+    "effectText": "辅助策略防御 +15%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 56,
+    "level": 1,
+    "effectText": "辅助全防御 +15%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 57,
+    "level": 1,
+    "effectText": "减轻远距损伤 -30%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 58,
+    "level": 1,
+    "effectText": "减轻远距损伤 -50%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 59,
+    "level": 1,
+    "effectText": "辅助移动力 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 60,
+    "level": 1,
+    "effectText": "辅助移动力 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 61,
+    "level": 1,
+    "effectText": "辅助移动力 +1",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 62,
+    "level": 1,
+    "effectText": "突击移动",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 63,
+    "level": 1,
+    "effectText": "恶路移动",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 64,
+    "level": 1,
+    "effectText": "辅助HP +15",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 65,
+    "level": 1,
+    "effectText": "辅助HP +30",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 66,
+    "level": 1,
+    "effectText": "辅助HP +45",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 67,
+    "level": 1,
+    "effectText": "辅助MP +15",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 68,
+    "level": 1,
+    "effectText": "辅助MP +30",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 69,
+    "level": 1,
+    "effectText": "辅助MP +45",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 70,
+    "level": 1,
+    "effectText": "辅助攻击命中 +10%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 71,
+    "level": 1,
+    "effectText": "辅助攻击命中 +15%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 72,
+    "level": 1,
+    "effectText": "远距攻击",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 73,
+    "level": 1,
+    "effectText": "每回合获得Exp",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 74,
+    "level": 1,
+    "effectText": "辅助获得Exp",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 75,
+    "level": 1,
+    "effectText": "每回合恢复HP",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 76,
+    "level": 1,
+    "effectText": "每回合恢复状态",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 77,
+    "level": 1,
+    "effectText": "每回合恢复MP",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 78,
+    "level": 1,
+    "effectText": "策略模仿",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 79,
+    "level": 1,
+    "effectText": "每回合获得武器Exp",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 80,
+    "level": 1,
+    "effectText": "每回合获得护具Exp",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 81,
+    "level": 1,
+    "effectText": "自动使用豆",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 82,
+    "level": 1,
+    "effectText": "致命一击攻击",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 83,
+    "level": 1,
+    "effectText": "可以禁咒",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 84,
+    "level": 1,
+    "effectText": "可以禁咒",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 85,
+    "level": 1,
+    "effectText": "可以禁咒",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 86,
+    "level": 1,
+    "effectText": "可以禁咒",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 87,
+    "level": 1,
+    "effectText": "恢复HP +30",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 88,
+    "level": 1,
+    "effectText": "恢复HP +80",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 89,
+    "level": 1,
+    "effectText": "恢复HP (ALL)",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 90,
+    "level": 1,
+    "effectText": "恢复MP +30",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 91,
+    "level": 1,
+    "effectText": "恢复MP +80",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 92,
+    "level": 1,
+    "effectText": "治疗中毒",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 93,
+    "level": 1,
+    "effectText": "治疗混乱",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 94,
+    "level": 1,
+    "effectText": "治疗麻痹",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 95,
+    "level": 1,
+    "effectText": "治疗禁咒",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 96,
+    "level": 1,
+    "effectText": "恢复状态",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 97,
+    "level": 1,
+    "effectText": "兵种上升",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 98,
+    "level": 1,
+    "effectText": "武力上升 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 99,
+    "level": 1,
+    "effectText": "智力上升 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 100,
+    "level": 1,
+    "effectText": "统率力上升 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 101,
+    "level": 1,
+    "effectText": "敏捷上升 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 102,
+    "level": 1,
+    "effectText": "运气上升 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 103,
+    "level": 1,
+    "effectText": "等级上升",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 0,
+    "level": 2,
+    "effectText": "攻击力 +20",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 1,
+    "level": 2,
+    "effectText": "攻击力 +55",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 2,
+    "level": 2,
+    "effectText": "攻击力 +90",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 3,
+    "level": 2,
+    "effectText": "攻击力 +22",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 4,
+    "level": 2,
+    "effectText": "攻击力 +58",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 5,
+    "level": 2,
+    "effectText": "攻击力 +90",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 6,
+    "level": 2,
+    "effectText": "攻击力 +18",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 7,
+    "level": 2,
+    "effectText": "攻击力 +50",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 8,
+    "level": 2,
+    "effectText": "攻击力 +80",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 9,
+    "level": 2,
+    "effectText": "攻击力 +20",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 10,
+    "level": 2,
+    "effectText": "攻击力 +52",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 11,
+    "level": 2,
+    "effectText": "攻击力 +85",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 12,
+    "level": 2,
+    "effectText": "攻击力 +20",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 13,
+    "level": 2,
+    "effectText": "攻击力 +55",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 14,
+    "level": 2,
+    "effectText": "攻击力 +90",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 15,
+    "level": 2,
+    "effectText": "精神力 +22",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 16,
+    "level": 2,
+    "effectText": "精神力 +58",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 17,
+    "level": 2,
+    "effectText": "精神力 +90",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 18,
+    "level": 2,
+    "effectText": "精神力 +20",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 19,
+    "level": 2,
+    "effectText": "精神力 +52",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 20,
+    "level": 2,
+    "effectText": "精神力 +85",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 21,
+    "level": 2,
+    "effectText": "攻击力 +25",
+    "additionalEffectText": "遇反击后反击"
+  },
+  {
+    "itemId": 22,
+    "level": 2,
+    "effectText": "攻击力 +27",
+    "additionalEffectText": "骑马攻击"
+  },
+  {
+    "itemId": 23,
+    "level": 2,
+    "effectText": "攻击力 +25",
+    "additionalEffectText": "辅助攻击防御 +15%"
+  },
+  {
+    "itemId": 24,
+    "level": 2,
+    "effectText": "攻击力 +27",
+    "additionalEffectText": "辅助爆发力 +10"
+  },
+  {
+    "itemId": 25,
+    "level": 2,
+    "effectText": "攻击力 +27",
+    "additionalEffectText": "无反击攻击"
+  },
+  {
+    "itemId": 26,
+    "level": 2,
+    "effectText": "攻击力 +27",
+    "additionalEffectText": "穿透攻击"
+  },
+  {
+    "itemId": 27,
+    "level": 2,
+    "effectText": "攻击力 +27",
+    "additionalEffectText": "引导攻击"
+  },
+  {
+    "itemId": 28,
+    "level": 2,
+    "effectText": "攻击力 +21",
+    "additionalEffectText": "麻痹攻击"
+  },
+  {
+    "itemId": 29,
+    "level": 2,
+    "effectText": "攻击力 +23",
+    "additionalEffectText": "封杀策略"
+  },
+  {
+    "itemId": 30,
+    "level": 2,
+    "effectText": "攻击力 +21",
+    "additionalEffectText": "混乱攻击"
+  },
+  {
+    "itemId": 31,
+    "level": 2,
+    "effectText": "攻击力 +23",
+    "additionalEffectText": "遇反击后反击"
+  },
+  {
+    "itemId": 32,
+    "level": 2,
+    "effectText": "攻击力 +25",
+    "additionalEffectText": "中毒攻击"
+  },
+  {
+    "itemId": 33,
+    "level": 2,
+    "effectText": "精神力 +27",
+    "additionalEffectText": "辅助风类策略"
+  },
+  {
+    "itemId": 34,
+    "level": 2,
+    "effectText": "精神力 +27",
+    "additionalEffectText": "辅助火类策略"
+  },
+  {
+    "itemId": 35,
+    "level": 2,
+    "effectText": "精神力 +25",
+    "additionalEffectText": "节约MP"
+  },
+  {
+    "itemId": 36,
+    "level": 2,
+    "effectText": "精神力 +23",
+    "additionalEffectText": "辅助策略命中 +15%"
+  },
+  {
+    "itemId": 37,
+    "level": 2,
+    "effectText": "精神力 +23",
+    "additionalEffectText": "辅助MP +20"
+  },
+  {
+    "itemId": 38,
+    "level": 2,
+    "effectText": "防御力 +20",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 39,
+    "level": 2,
+    "effectText": "防御力 +55",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 40,
+    "level": 2,
+    "effectText": "防御力 +90",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 41,
+    "level": 2,
+    "effectText": "防御力 +18",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 42,
+    "level": 2,
+    "effectText": "防御力 +50",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 43,
+    "level": 2,
+    "effectText": "防御力 +80",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 44,
+    "level": 2,
+    "effectText": "防御力 +25",
+    "additionalEffectText": "防御远距攻击"
+  },
+  {
+    "itemId": 45,
+    "level": 2,
+    "effectText": "防御力 +27",
+    "additionalEffectText": "防御致命一击"
+  },
+  {
+    "itemId": 46,
+    "level": 2,
+    "effectText": "防御力 +27",
+    "additionalEffectText": "防御两次攻击"
+  },
+  {
+    "itemId": 47,
+    "level": 2,
+    "effectText": "防御力 +27",
+    "additionalEffectText": "减轻策略损伤 -50%"
+  },
+  {
+    "itemId": 48,
+    "level": 2,
+    "effectText": "防御力 +25",
+    "additionalEffectText": "MP辅助防御"
+  },
+  {
+    "itemId": 49,
+    "level": 2,
+    "effectText": "防御力 +23",
+    "additionalEffectText": "辅助爆发力 +10"
+  },
+  {
+    "itemId": 50,
+    "level": 2,
+    "effectText": "防御力 +23",
+    "additionalEffectText": "辅助精神力 +10"
+  },
+  {
+    "itemId": 51,
+    "level": 2,
+    "effectText": "防御力 +21",
+    "additionalEffectText": "辅助MP +20"
+  },
+  {
+    "itemId": 52,
+    "level": 2,
+    "effectText": "防御力 +21",
+    "additionalEffectText": "每回合恢复HP"
+  },
+  {
+    "itemId": 53,
+    "level": 2,
+    "effectText": "辅助攻击防御 +10%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 54,
+    "level": 2,
+    "effectText": "辅助攻击防御 +15%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 55,
+    "level": 2,
+    "effectText": "辅助策略防御 +15%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 56,
+    "level": 2,
+    "effectText": "辅助全防御 +15%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 57,
+    "level": 2,
+    "effectText": "减轻远距损伤 -30%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 58,
+    "level": 2,
+    "effectText": "减轻远距损伤 -50%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 59,
+    "level": 2,
+    "effectText": "辅助移动力 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 60,
+    "level": 2,
+    "effectText": "辅助移动力 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 61,
+    "level": 2,
+    "effectText": "辅助移动力 +1",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 62,
+    "level": 2,
+    "effectText": "突击移动",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 63,
+    "level": 2,
+    "effectText": "恶路移动",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 64,
+    "level": 2,
+    "effectText": "辅助HP +15",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 65,
+    "level": 2,
+    "effectText": "辅助HP +30",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 66,
+    "level": 2,
+    "effectText": "辅助HP +45",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 67,
+    "level": 2,
+    "effectText": "辅助MP +15",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 68,
+    "level": 2,
+    "effectText": "辅助MP +30",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 69,
+    "level": 2,
+    "effectText": "辅助MP +45",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 70,
+    "level": 2,
+    "effectText": "辅助攻击命中 +10%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 71,
+    "level": 2,
+    "effectText": "辅助攻击命中 +15%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 72,
+    "level": 2,
+    "effectText": "远距攻击",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 73,
+    "level": 2,
+    "effectText": "每回合获得Exp",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 74,
+    "level": 2,
+    "effectText": "辅助获得Exp",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 75,
+    "level": 2,
+    "effectText": "每回合恢复HP",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 76,
+    "level": 2,
+    "effectText": "每回合恢复状态",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 77,
+    "level": 2,
+    "effectText": "每回合恢复MP",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 78,
+    "level": 2,
+    "effectText": "策略模仿",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 79,
+    "level": 2,
+    "effectText": "每回合获得武器Exp",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 80,
+    "level": 2,
+    "effectText": "每回合获得护具Exp",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 81,
+    "level": 2,
+    "effectText": "自动使用豆",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 82,
+    "level": 2,
+    "effectText": "致命一击攻击",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 83,
+    "level": 2,
+    "effectText": "可以禁咒",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 84,
+    "level": 2,
+    "effectText": "可以禁咒",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 85,
+    "level": 2,
+    "effectText": "可以禁咒",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 86,
+    "level": 2,
+    "effectText": "可以禁咒",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 87,
+    "level": 2,
+    "effectText": "恢复HP +30",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 88,
+    "level": 2,
+    "effectText": "恢复HP +80",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 89,
+    "level": 2,
+    "effectText": "恢复HP (ALL)",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 90,
+    "level": 2,
+    "effectText": "恢复MP +30",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 91,
+    "level": 2,
+    "effectText": "恢复MP +80",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 92,
+    "level": 2,
+    "effectText": "治疗中毒",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 93,
+    "level": 2,
+    "effectText": "治疗混乱",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 94,
+    "level": 2,
+    "effectText": "治疗麻痹",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 95,
+    "level": 2,
+    "effectText": "治疗禁咒",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 96,
+    "level": 2,
+    "effectText": "恢复状态",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 97,
+    "level": 2,
+    "effectText": "兵种上升",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 98,
+    "level": 2,
+    "effectText": "武力上升 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 99,
+    "level": 2,
+    "effectText": "智力上升 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 100,
+    "level": 2,
+    "effectText": "统率力上升 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 101,
+    "level": 2,
+    "effectText": "敏捷上升 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 102,
+    "level": 2,
+    "effectText": "运气上升 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 103,
+    "level": 2,
+    "effectText": "等级上升",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 0,
+    "level": 3,
+    "effectText": "攻击力 +30",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 1,
+    "level": 3,
+    "effectText": "攻击力 +65",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 2,
+    "level": 3,
+    "effectText": "攻击力 +100",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 3,
+    "level": 3,
+    "effectText": "攻击力 +32",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 4,
+    "level": 3,
+    "effectText": "攻击力 +68",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 5,
+    "level": 3,
+    "effectText": "攻击力 +100",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 6,
+    "level": 3,
+    "effectText": "攻击力 +28",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 7,
+    "level": 3,
+    "effectText": "攻击力 +60",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 8,
+    "level": 3,
+    "effectText": "攻击力 +90",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 9,
+    "level": 3,
+    "effectText": "攻击力 +30",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 10,
+    "level": 3,
+    "effectText": "攻击力 +62",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 11,
+    "level": 3,
+    "effectText": "攻击力 +95",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 12,
+    "level": 3,
+    "effectText": "攻击力 +30",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 13,
+    "level": 3,
+    "effectText": "攻击力 +65",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 14,
+    "level": 3,
+    "effectText": "攻击力 +100",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 15,
+    "level": 3,
+    "effectText": "精神力 +32",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 16,
+    "level": 3,
+    "effectText": "精神力 +68",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 17,
+    "level": 3,
+    "effectText": "精神力 +100",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 18,
+    "level": 3,
+    "effectText": "精神力 +30",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 19,
+    "level": 3,
+    "effectText": "精神力 +62",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 20,
+    "level": 3,
+    "effectText": "精神力 +95",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 21,
+    "level": 3,
+    "effectText": "攻击力 +34",
+    "additionalEffectText": "遇反击后反击"
+  },
+  {
+    "itemId": 22,
+    "level": 3,
+    "effectText": "攻击力 +36",
+    "additionalEffectText": "骑马攻击"
+  },
+  {
+    "itemId": 23,
+    "level": 3,
+    "effectText": "攻击力 +34",
+    "additionalEffectText": "辅助攻击防御 +15%"
+  },
+  {
+    "itemId": 24,
+    "level": 3,
+    "effectText": "攻击力 +36",
+    "additionalEffectText": "辅助爆发力 +10"
+  },
+  {
+    "itemId": 25,
+    "level": 3,
+    "effectText": "攻击力 +36",
+    "additionalEffectText": "无反击攻击"
+  },
+  {
+    "itemId": 26,
+    "level": 3,
+    "effectText": "攻击力 +36",
+    "additionalEffectText": "穿透攻击"
+  },
+  {
+    "itemId": 27,
+    "level": 3,
+    "effectText": "攻击力 +36",
+    "additionalEffectText": "引导攻击"
+  },
+  {
+    "itemId": 28,
+    "level": 3,
+    "effectText": "攻击力 +30",
+    "additionalEffectText": "麻痹攻击"
+  },
+  {
+    "itemId": 29,
+    "level": 3,
+    "effectText": "攻击力 +32",
+    "additionalEffectText": "封杀策略"
+  },
+  {
+    "itemId": 30,
+    "level": 3,
+    "effectText": "攻击力 +30",
+    "additionalEffectText": "混乱攻击"
+  },
+  {
+    "itemId": 31,
+    "level": 3,
+    "effectText": "攻击力 +32",
+    "additionalEffectText": "遇反击后反击"
+  },
+  {
+    "itemId": 32,
+    "level": 3,
+    "effectText": "攻击力 +34",
+    "additionalEffectText": "中毒攻击"
+  },
+  {
+    "itemId": 33,
+    "level": 3,
+    "effectText": "精神力 +36",
+    "additionalEffectText": "辅助风类策略"
+  },
+  {
+    "itemId": 34,
+    "level": 3,
+    "effectText": "精神力 +36",
+    "additionalEffectText": "辅助火类策略"
+  },
+  {
+    "itemId": 35,
+    "level": 3,
+    "effectText": "精神力 +34",
+    "additionalEffectText": "节约MP"
+  },
+  {
+    "itemId": 36,
+    "level": 3,
+    "effectText": "精神力 +32",
+    "additionalEffectText": "辅助策略命中 +15%"
+  },
+  {
+    "itemId": 37,
+    "level": 3,
+    "effectText": "精神力 +32",
+    "additionalEffectText": "辅助MP +20"
+  },
+  {
+    "itemId": 38,
+    "level": 3,
+    "effectText": "防御力 +30",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 39,
+    "level": 3,
+    "effectText": "防御力 +65",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 40,
+    "level": 3,
+    "effectText": "防御力 +100",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 41,
+    "level": 3,
+    "effectText": "防御力 +28",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 42,
+    "level": 3,
+    "effectText": "防御力 +60",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 43,
+    "level": 3,
+    "effectText": "防御力 +90",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 44,
+    "level": 3,
+    "effectText": "防御力 +34",
+    "additionalEffectText": "防御远距攻击"
+  },
+  {
+    "itemId": 45,
+    "level": 3,
+    "effectText": "防御力 +36",
+    "additionalEffectText": "防御致命一击"
+  },
+  {
+    "itemId": 46,
+    "level": 3,
+    "effectText": "防御力 +36",
+    "additionalEffectText": "防御两次攻击"
+  },
+  {
+    "itemId": 47,
+    "level": 3,
+    "effectText": "防御力 +36",
+    "additionalEffectText": "减轻策略损伤 -50%"
+  },
+  {
+    "itemId": 48,
+    "level": 3,
+    "effectText": "防御力 +34",
+    "additionalEffectText": "MP辅助防御"
+  },
+  {
+    "itemId": 49,
+    "level": 3,
+    "effectText": "防御力 +32",
+    "additionalEffectText": "辅助爆发力 +10"
+  },
+  {
+    "itemId": 50,
+    "level": 3,
+    "effectText": "防御力 +32",
+    "additionalEffectText": "辅助精神力 +10"
+  },
+  {
+    "itemId": 51,
+    "level": 3,
+    "effectText": "防御力 +30",
+    "additionalEffectText": "辅助MP +20"
+  },
+  {
+    "itemId": 52,
+    "level": 3,
+    "effectText": "防御力 +30",
+    "additionalEffectText": "每回合恢复HP"
+  },
+  {
+    "itemId": 53,
+    "level": 3,
+    "effectText": "辅助攻击防御 +10%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 54,
+    "level": 3,
+    "effectText": "辅助攻击防御 +15%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 55,
+    "level": 3,
+    "effectText": "辅助策略防御 +15%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 56,
+    "level": 3,
+    "effectText": "辅助全防御 +15%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 57,
+    "level": 3,
+    "effectText": "减轻远距损伤 -30%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 58,
+    "level": 3,
+    "effectText": "减轻远距损伤 -50%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 59,
+    "level": 3,
+    "effectText": "辅助移动力 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 60,
+    "level": 3,
+    "effectText": "辅助移动力 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 61,
+    "level": 3,
+    "effectText": "辅助移动力 +1",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 62,
+    "level": 3,
+    "effectText": "突击移动",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 63,
+    "level": 3,
+    "effectText": "恶路移动",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 64,
+    "level": 3,
+    "effectText": "辅助HP +15",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 65,
+    "level": 3,
+    "effectText": "辅助HP +30",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 66,
+    "level": 3,
+    "effectText": "辅助HP +45",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 67,
+    "level": 3,
+    "effectText": "辅助MP +15",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 68,
+    "level": 3,
+    "effectText": "辅助MP +30",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 69,
+    "level": 3,
+    "effectText": "辅助MP +45",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 70,
+    "level": 3,
+    "effectText": "辅助攻击命中 +10%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 71,
+    "level": 3,
+    "effectText": "辅助攻击命中 +15%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 72,
+    "level": 3,
+    "effectText": "远距攻击",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 73,
+    "level": 3,
+    "effectText": "每回合获得Exp",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 74,
+    "level": 3,
+    "effectText": "辅助获得Exp",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 75,
+    "level": 3,
+    "effectText": "每回合恢复HP",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 76,
+    "level": 3,
+    "effectText": "每回合恢复状态",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 77,
+    "level": 3,
+    "effectText": "每回合恢复MP",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 78,
+    "level": 3,
+    "effectText": "策略模仿",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 79,
+    "level": 3,
+    "effectText": "每回合获得武器Exp",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 80,
+    "level": 3,
+    "effectText": "每回合获得护具Exp",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 81,
+    "level": 3,
+    "effectText": "自动使用豆",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 82,
+    "level": 3,
+    "effectText": "致命一击攻击",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 83,
+    "level": 3,
+    "effectText": "可以禁咒",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 84,
+    "level": 3,
+    "effectText": "可以禁咒",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 85,
+    "level": 3,
+    "effectText": "可以禁咒",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 86,
+    "level": 3,
+    "effectText": "可以禁咒",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 87,
+    "level": 3,
+    "effectText": "恢复HP +30",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 88,
+    "level": 3,
+    "effectText": "恢复HP +80",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 89,
+    "level": 3,
+    "effectText": "恢复HP (ALL)",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 90,
+    "level": 3,
+    "effectText": "恢复MP +30",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 91,
+    "level": 3,
+    "effectText": "恢复MP +80",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 92,
+    "level": 3,
+    "effectText": "治疗中毒",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 93,
+    "level": 3,
+    "effectText": "治疗混乱",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 94,
+    "level": 3,
+    "effectText": "治疗麻痹",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 95,
+    "level": 3,
+    "effectText": "治疗禁咒",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 96,
+    "level": 3,
+    "effectText": "恢复状态",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 97,
+    "level": 3,
+    "effectText": "兵种上升",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 98,
+    "level": 3,
+    "effectText": "武力上升 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 99,
+    "level": 3,
+    "effectText": "智力上升 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 100,
+    "level": 3,
+    "effectText": "统率力上升 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 101,
+    "level": 3,
+    "effectText": "敏捷上升 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 102,
+    "level": 3,
+    "effectText": "运气上升 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 103,
+    "level": 3,
+    "effectText": "等级上升",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 0,
+    "level": 9,
+    "effectText": "攻击力 +90",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 1,
+    "level": 9,
+    "effectText": "攻击力 +125",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 2,
+    "level": 9,
+    "effectText": "攻击力 +160",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 3,
+    "level": 9,
+    "effectText": "攻击力 +92",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 4,
+    "level": 9,
+    "effectText": "攻击力 +128",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 5,
+    "level": 9,
+    "effectText": "攻击力 +160",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 6,
+    "level": 9,
+    "effectText": "攻击力 +88",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 7,
+    "level": 9,
+    "effectText": "攻击力 +120",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 8,
+    "level": 9,
+    "effectText": "攻击力 +150",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 9,
+    "level": 9,
+    "effectText": "攻击力 +90",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 10,
+    "level": 9,
+    "effectText": "攻击力 +122",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 11,
+    "level": 9,
+    "effectText": "攻击力 +155",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 12,
+    "level": 9,
+    "effectText": "攻击力 +90",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 13,
+    "level": 9,
+    "effectText": "攻击力 +125",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 14,
+    "level": 9,
+    "effectText": "攻击力 +160",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 15,
+    "level": 9,
+    "effectText": "精神力 +92",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 16,
+    "level": 9,
+    "effectText": "精神力 +128",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 17,
+    "level": 9,
+    "effectText": "精神力 +160",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 18,
+    "level": 9,
+    "effectText": "精神力 +90",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 19,
+    "level": 9,
+    "effectText": "精神力 +122",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 20,
+    "level": 9,
+    "effectText": "精神力 +155",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 21,
+    "level": 9,
+    "effectText": "攻击力 +88",
+    "additionalEffectText": "遇反击后反击"
+  },
+  {
+    "itemId": 22,
+    "level": 9,
+    "effectText": "攻击力 +90",
+    "additionalEffectText": "骑马攻击"
+  },
+  {
+    "itemId": 23,
+    "level": 9,
+    "effectText": "攻击力 +88",
+    "additionalEffectText": "辅助攻击防御 +15%"
+  },
+  {
+    "itemId": 24,
+    "level": 9,
+    "effectText": "攻击力 +90",
+    "additionalEffectText": "辅助爆发力 +10"
+  },
+  {
+    "itemId": 25,
+    "level": 9,
+    "effectText": "攻击力 +90",
+    "additionalEffectText": "无反击攻击"
+  },
+  {
+    "itemId": 26,
+    "level": 9,
+    "effectText": "攻击力 +90",
+    "additionalEffectText": "穿透攻击"
+  },
+  {
+    "itemId": 27,
+    "level": 9,
+    "effectText": "攻击力 +90",
+    "additionalEffectText": "引导攻击"
+  },
+  {
+    "itemId": 28,
+    "level": 9,
+    "effectText": "攻击力 +84",
+    "additionalEffectText": "麻痹攻击"
+  },
+  {
+    "itemId": 29,
+    "level": 9,
+    "effectText": "攻击力 +86",
+    "additionalEffectText": "封杀策略"
+  },
+  {
+    "itemId": 30,
+    "level": 9,
+    "effectText": "攻击力 +84",
+    "additionalEffectText": "混乱攻击"
+  },
+  {
+    "itemId": 31,
+    "level": 9,
+    "effectText": "攻击力 +86",
+    "additionalEffectText": "遇反击后反击"
+  },
+  {
+    "itemId": 32,
+    "level": 9,
+    "effectText": "攻击力 +88",
+    "additionalEffectText": "中毒攻击"
+  },
+  {
+    "itemId": 33,
+    "level": 9,
+    "effectText": "精神力 +90",
+    "additionalEffectText": "辅助风类策略"
+  },
+  {
+    "itemId": 34,
+    "level": 9,
+    "effectText": "精神力 +90",
+    "additionalEffectText": "辅助火类策略"
+  },
+  {
+    "itemId": 35,
+    "level": 9,
+    "effectText": "精神力 +88",
+    "additionalEffectText": "节约MP"
+  },
+  {
+    "itemId": 36,
+    "level": 9,
+    "effectText": "精神力 +86",
+    "additionalEffectText": "辅助策略命中 +15%"
+  },
+  {
+    "itemId": 37,
+    "level": 9,
+    "effectText": "精神力 +86",
+    "additionalEffectText": "辅助MP +20"
+  },
+  {
+    "itemId": 38,
+    "level": 9,
+    "effectText": "防御力 +90",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 39,
+    "level": 9,
+    "effectText": "防御力 +125",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 40,
+    "level": 9,
+    "effectText": "防御力 +160",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 41,
+    "level": 9,
+    "effectText": "防御力 +88",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 42,
+    "level": 9,
+    "effectText": "防御力 +120",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 43,
+    "level": 9,
+    "effectText": "防御力 +150",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 44,
+    "level": 9,
+    "effectText": "防御力 +88",
+    "additionalEffectText": "防御远距攻击"
+  },
+  {
+    "itemId": 45,
+    "level": 9,
+    "effectText": "防御力 +90",
+    "additionalEffectText": "防御致命一击"
+  },
+  {
+    "itemId": 46,
+    "level": 9,
+    "effectText": "防御力 +90",
+    "additionalEffectText": "防御两次攻击"
+  },
+  {
+    "itemId": 47,
+    "level": 9,
+    "effectText": "防御力 +90",
+    "additionalEffectText": "减轻策略损伤 -50%"
+  },
+  {
+    "itemId": 48,
+    "level": 9,
+    "effectText": "防御力 +88",
+    "additionalEffectText": "MP辅助防御"
+  },
+  {
+    "itemId": 49,
+    "level": 9,
+    "effectText": "防御力 +86",
+    "additionalEffectText": "辅助爆发力 +10"
+  },
+  {
+    "itemId": 50,
+    "level": 9,
+    "effectText": "防御力 +86",
+    "additionalEffectText": "辅助精神力 +10"
+  },
+  {
+    "itemId": 51,
+    "level": 9,
+    "effectText": "防御力 +84",
+    "additionalEffectText": "辅助MP +20"
+  },
+  {
+    "itemId": 52,
+    "level": 9,
+    "effectText": "防御力 +84",
+    "additionalEffectText": "每回合恢复HP"
+  },
+  {
+    "itemId": 53,
+    "level": 9,
+    "effectText": "辅助攻击防御 +10%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 54,
+    "level": 9,
+    "effectText": "辅助攻击防御 +15%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 55,
+    "level": 9,
+    "effectText": "辅助策略防御 +15%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 56,
+    "level": 9,
+    "effectText": "辅助全防御 +15%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 57,
+    "level": 9,
+    "effectText": "减轻远距损伤 -30%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 58,
+    "level": 9,
+    "effectText": "减轻远距损伤 -50%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 59,
+    "level": 9,
+    "effectText": "辅助移动力 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 60,
+    "level": 9,
+    "effectText": "辅助移动力 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 61,
+    "level": 9,
+    "effectText": "辅助移动力 +1",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 62,
+    "level": 9,
+    "effectText": "突击移动",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 63,
+    "level": 9,
+    "effectText": "恶路移动",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 64,
+    "level": 9,
+    "effectText": "辅助HP +15",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 65,
+    "level": 9,
+    "effectText": "辅助HP +30",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 66,
+    "level": 9,
+    "effectText": "辅助HP +45",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 67,
+    "level": 9,
+    "effectText": "辅助MP +15",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 68,
+    "level": 9,
+    "effectText": "辅助MP +30",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 69,
+    "level": 9,
+    "effectText": "辅助MP +45",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 70,
+    "level": 9,
+    "effectText": "辅助攻击命中 +10%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 71,
+    "level": 9,
+    "effectText": "辅助攻击命中 +15%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 72,
+    "level": 9,
+    "effectText": "远距攻击",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 73,
+    "level": 9,
+    "effectText": "每回合获得Exp",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 74,
+    "level": 9,
+    "effectText": "辅助获得Exp",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 75,
+    "level": 9,
+    "effectText": "每回合恢复HP",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 76,
+    "level": 9,
+    "effectText": "每回合恢复状态",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 77,
+    "level": 9,
+    "effectText": "每回合恢复MP",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 78,
+    "level": 9,
+    "effectText": "策略模仿",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 79,
+    "level": 9,
+    "effectText": "每回合获得武器Exp",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 80,
+    "level": 9,
+    "effectText": "每回合获得护具Exp",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 81,
+    "level": 9,
+    "effectText": "自动使用豆",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 82,
+    "level": 9,
+    "effectText": "致命一击攻击",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 83,
+    "level": 9,
+    "effectText": "可以禁咒",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 84,
+    "level": 9,
+    "effectText": "可以禁咒",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 85,
+    "level": 9,
+    "effectText": "可以禁咒",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 86,
+    "level": 9,
+    "effectText": "可以禁咒",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 87,
+    "level": 9,
+    "effectText": "恢复HP +30",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 88,
+    "level": 9,
+    "effectText": "恢复HP +80",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 89,
+    "level": 9,
+    "effectText": "恢复HP (ALL)",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 90,
+    "level": 9,
+    "effectText": "恢复MP +30",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 91,
+    "level": 9,
+    "effectText": "恢复MP +80",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 92,
+    "level": 9,
+    "effectText": "治疗中毒",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 93,
+    "level": 9,
+    "effectText": "治疗混乱",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 94,
+    "level": 9,
+    "effectText": "治疗麻痹",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 95,
+    "level": 9,
+    "effectText": "治疗禁咒",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 96,
+    "level": 9,
+    "effectText": "恢复状态",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 97,
+    "level": 9,
+    "effectText": "兵种上升",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 98,
+    "level": 9,
+    "effectText": "武力上升 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 99,
+    "level": 9,
+    "effectText": "智力上升 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 100,
+    "level": 9,
+    "effectText": "统率力上升 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 101,
+    "level": 9,
+    "effectText": "敏捷上升 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 102,
+    "level": 9,
+    "effectText": "运气上升 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 103,
+    "level": 9,
+    "effectText": "等级上升",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 0,
+    "level": 10,
+    "effectText": "攻击力 +100",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 1,
+    "level": 10,
+    "effectText": "攻击力 +135",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 2,
+    "level": 10,
+    "effectText": "攻击力 +170",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 3,
+    "level": 10,
+    "effectText": "攻击力 +102",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 4,
+    "level": 10,
+    "effectText": "攻击力 +138",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 5,
+    "level": 10,
+    "effectText": "攻击力 +170",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 6,
+    "level": 10,
+    "effectText": "攻击力 +98",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 7,
+    "level": 10,
+    "effectText": "攻击力 +130",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 8,
+    "level": 10,
+    "effectText": "攻击力 +160",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 9,
+    "level": 10,
+    "effectText": "攻击力 +100",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 10,
+    "level": 10,
+    "effectText": "攻击力 +132",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 11,
+    "level": 10,
+    "effectText": "攻击力 +165",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 12,
+    "level": 10,
+    "effectText": "攻击力 +100",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 13,
+    "level": 10,
+    "effectText": "攻击力 +135",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 14,
+    "level": 10,
+    "effectText": "攻击力 +170",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 15,
+    "level": 10,
+    "effectText": "精神力 +102",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 16,
+    "level": 10,
+    "effectText": "精神力 +138",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 17,
+    "level": 10,
+    "effectText": "精神力 +170",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 18,
+    "level": 10,
+    "effectText": "精神力 +100",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 19,
+    "level": 10,
+    "effectText": "精神力 +132",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 20,
+    "level": 10,
+    "effectText": "精神力 +165",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 21,
+    "level": 10,
+    "effectText": "攻击力 +97",
+    "additionalEffectText": "遇反击后反击"
+  },
+  {
+    "itemId": 22,
+    "level": 10,
+    "effectText": "攻击力 +99",
+    "additionalEffectText": "骑马攻击"
+  },
+  {
+    "itemId": 23,
+    "level": 10,
+    "effectText": "攻击力 +97",
+    "additionalEffectText": "辅助攻击防御 +15%"
+  },
+  {
+    "itemId": 24,
+    "level": 10,
+    "effectText": "攻击力 +99",
+    "additionalEffectText": "辅助爆发力 +10"
+  },
+  {
+    "itemId": 25,
+    "level": 10,
+    "effectText": "攻击力 +99",
+    "additionalEffectText": "无反击攻击"
+  },
+  {
+    "itemId": 26,
+    "level": 10,
+    "effectText": "攻击力 +99",
+    "additionalEffectText": "穿透攻击"
+  },
+  {
+    "itemId": 27,
+    "level": 10,
+    "effectText": "攻击力 +99",
+    "additionalEffectText": "引导攻击"
+  },
+  {
+    "itemId": 28,
+    "level": 10,
+    "effectText": "攻击力 +93",
+    "additionalEffectText": "麻痹攻击"
+  },
+  {
+    "itemId": 29,
+    "level": 10,
+    "effectText": "攻击力 +95",
+    "additionalEffectText": "封杀策略"
+  },
+  {
+    "itemId": 30,
+    "level": 10,
+    "effectText": "攻击力 +93",
+    "additionalEffectText": "混乱攻击"
+  },
+  {
+    "itemId": 31,
+    "level": 10,
+    "effectText": "攻击力 +95",
+    "additionalEffectText": "遇反击后反击"
+  },
+  {
+    "itemId": 32,
+    "level": 10,
+    "effectText": "攻击力 +97",
+    "additionalEffectText": "中毒攻击"
+  },
+  {
+    "itemId": 33,
+    "level": 10,
+    "effectText": "精神力 +99",
+    "additionalEffectText": "辅助风类策略"
+  },
+  {
+    "itemId": 34,
+    "level": 10,
+    "effectText": "精神力 +99",
+    "additionalEffectText": "辅助火类策略"
+  },
+  {
+    "itemId": 35,
+    "level": 10,
+    "effectText": "精神力 +97",
+    "additionalEffectText": "节约MP"
+  },
+  {
+    "itemId": 36,
+    "level": 10,
+    "effectText": "精神力 +95",
+    "additionalEffectText": "辅助策略命中 +15%"
+  },
+  {
+    "itemId": 37,
+    "level": 10,
+    "effectText": "精神力 +95",
+    "additionalEffectText": "辅助MP +20"
+  },
+  {
+    "itemId": 38,
+    "level": 10,
+    "effectText": "防御力 +100",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 39,
+    "level": 10,
+    "effectText": "防御力 +135",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 40,
+    "level": 10,
+    "effectText": "防御力 +170",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 41,
+    "level": 10,
+    "effectText": "防御力 +98",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 42,
+    "level": 10,
+    "effectText": "防御力 +130",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 43,
+    "level": 10,
+    "effectText": "防御力 +160",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 44,
+    "level": 10,
+    "effectText": "防御力 +97",
+    "additionalEffectText": "防御远距攻击"
+  },
+  {
+    "itemId": 45,
+    "level": 10,
+    "effectText": "防御力 +99",
+    "additionalEffectText": "防御致命一击"
+  },
+  {
+    "itemId": 46,
+    "level": 10,
+    "effectText": "防御力 +99",
+    "additionalEffectText": "防御两次攻击"
+  },
+  {
+    "itemId": 47,
+    "level": 10,
+    "effectText": "防御力 +99",
+    "additionalEffectText": "减轻策略损伤 -50%"
+  },
+  {
+    "itemId": 48,
+    "level": 10,
+    "effectText": "防御力 +97",
+    "additionalEffectText": "MP辅助防御"
+  },
+  {
+    "itemId": 49,
+    "level": 10,
+    "effectText": "防御力 +95",
+    "additionalEffectText": "辅助爆发力 +10"
+  },
+  {
+    "itemId": 50,
+    "level": 10,
+    "effectText": "防御力 +95",
+    "additionalEffectText": "辅助精神力 +10"
+  },
+  {
+    "itemId": 51,
+    "level": 10,
+    "effectText": "防御力 +93",
+    "additionalEffectText": "辅助MP +20"
+  },
+  {
+    "itemId": 52,
+    "level": 10,
+    "effectText": "防御力 +93",
+    "additionalEffectText": "每回合恢复HP"
+  },
+  {
+    "itemId": 53,
+    "level": 10,
+    "effectText": "辅助攻击防御 +10%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 54,
+    "level": 10,
+    "effectText": "辅助攻击防御 +15%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 55,
+    "level": 10,
+    "effectText": "辅助策略防御 +15%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 56,
+    "level": 10,
+    "effectText": "辅助全防御 +15%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 57,
+    "level": 10,
+    "effectText": "减轻远距损伤 -30%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 58,
+    "level": 10,
+    "effectText": "减轻远距损伤 -50%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 59,
+    "level": 10,
+    "effectText": "辅助移动力 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 60,
+    "level": 10,
+    "effectText": "辅助移动力 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 61,
+    "level": 10,
+    "effectText": "辅助移动力 +1",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 62,
+    "level": 10,
+    "effectText": "突击移动",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 63,
+    "level": 10,
+    "effectText": "恶路移动",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 64,
+    "level": 10,
+    "effectText": "辅助HP +15",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 65,
+    "level": 10,
+    "effectText": "辅助HP +30",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 66,
+    "level": 10,
+    "effectText": "辅助HP +45",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 67,
+    "level": 10,
+    "effectText": "辅助MP +15",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 68,
+    "level": 10,
+    "effectText": "辅助MP +30",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 69,
+    "level": 10,
+    "effectText": "辅助MP +45",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 70,
+    "level": 10,
+    "effectText": "辅助攻击命中 +10%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 71,
+    "level": 10,
+    "effectText": "辅助攻击命中 +15%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 72,
+    "level": 10,
+    "effectText": "远距攻击",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 73,
+    "level": 10,
+    "effectText": "每回合获得Exp",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 74,
+    "level": 10,
+    "effectText": "辅助获得Exp",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 75,
+    "level": 10,
+    "effectText": "每回合恢复HP",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 76,
+    "level": 10,
+    "effectText": "每回合恢复状态",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 77,
+    "level": 10,
+    "effectText": "每回合恢复MP",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 78,
+    "level": 10,
+    "effectText": "策略模仿",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 79,
+    "level": 10,
+    "effectText": "每回合获得武器Exp",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 80,
+    "level": 10,
+    "effectText": "每回合获得护具Exp",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 81,
+    "level": 10,
+    "effectText": "自动使用豆",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 82,
+    "level": 10,
+    "effectText": "致命一击攻击",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 83,
+    "level": 10,
+    "effectText": "可以禁咒",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 84,
+    "level": 10,
+    "effectText": "可以禁咒",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 85,
+    "level": 10,
+    "effectText": "可以禁咒",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 86,
+    "level": 10,
+    "effectText": "可以禁咒",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 87,
+    "level": 10,
+    "effectText": "恢复HP +30",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 88,
+    "level": 10,
+    "effectText": "恢复HP +80",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 89,
+    "level": 10,
+    "effectText": "恢复HP (ALL)",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 90,
+    "level": 10,
+    "effectText": "恢复MP +30",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 91,
+    "level": 10,
+    "effectText": "恢复MP +80",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 92,
+    "level": 10,
+    "effectText": "治疗中毒",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 93,
+    "level": 10,
+    "effectText": "治疗混乱",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 94,
+    "level": 10,
+    "effectText": "治疗麻痹",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 95,
+    "level": 10,
+    "effectText": "治疗禁咒",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 96,
+    "level": 10,
+    "effectText": "恢复状态",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 97,
+    "level": 10,
+    "effectText": "兵种上升",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 98,
+    "level": 10,
+    "effectText": "武力上升 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 99,
+    "level": 10,
+    "effectText": "智力上升 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 100,
+    "level": 10,
+    "effectText": "统率力上升 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 101,
+    "level": 10,
+    "effectText": "敏捷上升 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 102,
+    "level": 10,
+    "effectText": "运气上升 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 103,
+    "level": 10,
+    "effectText": "等级上升",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 0,
+    "level": 255,
+    "effectText": "攻击力 +255",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 1,
+    "level": 255,
+    "effectText": "攻击力 +255",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 2,
+    "level": 255,
+    "effectText": "攻击力 +255",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 3,
+    "level": 255,
+    "effectText": "攻击力 +255",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 4,
+    "level": 255,
+    "effectText": "攻击力 +255",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 5,
+    "level": 255,
+    "effectText": "攻击力 +255",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 6,
+    "level": 255,
+    "effectText": "攻击力 +255",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 7,
+    "level": 255,
+    "effectText": "攻击力 +255",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 8,
+    "level": 255,
+    "effectText": "攻击力 +255",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 9,
+    "level": 255,
+    "effectText": "攻击力 +255",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 10,
+    "level": 255,
+    "effectText": "攻击力 +255",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 11,
+    "level": 255,
+    "effectText": "攻击力 +255",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 12,
+    "level": 255,
+    "effectText": "攻击力 +255",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 13,
+    "level": 255,
+    "effectText": "攻击力 +255",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 14,
+    "level": 255,
+    "effectText": "攻击力 +255",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 15,
+    "level": 255,
+    "effectText": "精神力 +255",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 16,
+    "level": 255,
+    "effectText": "精神力 +255",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 17,
+    "level": 255,
+    "effectText": "精神力 +255",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 18,
+    "level": 255,
+    "effectText": "精神力 +255",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 19,
+    "level": 255,
+    "effectText": "精神力 +255",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 20,
+    "level": 255,
+    "effectText": "精神力 +255",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 21,
+    "level": 255,
+    "effectText": "攻击力 +255",
+    "additionalEffectText": "遇反击后反击"
+  },
+  {
+    "itemId": 22,
+    "level": 255,
+    "effectText": "攻击力 +255",
+    "additionalEffectText": "骑马攻击"
+  },
+  {
+    "itemId": 23,
+    "level": 255,
+    "effectText": "攻击力 +255",
+    "additionalEffectText": "辅助攻击防御 +15%"
+  },
+  {
+    "itemId": 24,
+    "level": 255,
+    "effectText": "攻击力 +255",
+    "additionalEffectText": "辅助爆发力 +10"
+  },
+  {
+    "itemId": 25,
+    "level": 255,
+    "effectText": "攻击力 +255",
+    "additionalEffectText": "无反击攻击"
+  },
+  {
+    "itemId": 26,
+    "level": 255,
+    "effectText": "攻击力 +255",
+    "additionalEffectText": "穿透攻击"
+  },
+  {
+    "itemId": 27,
+    "level": 255,
+    "effectText": "攻击力 +255",
+    "additionalEffectText": "引导攻击"
+  },
+  {
+    "itemId": 28,
+    "level": 255,
+    "effectText": "攻击力 +255",
+    "additionalEffectText": "麻痹攻击"
+  },
+  {
+    "itemId": 29,
+    "level": 255,
+    "effectText": "攻击力 +255",
+    "additionalEffectText": "封杀策略"
+  },
+  {
+    "itemId": 30,
+    "level": 255,
+    "effectText": "攻击力 +255",
+    "additionalEffectText": "混乱攻击"
+  },
+  {
+    "itemId": 31,
+    "level": 255,
+    "effectText": "攻击力 +255",
+    "additionalEffectText": "遇反击后反击"
+  },
+  {
+    "itemId": 32,
+    "level": 255,
+    "effectText": "攻击力 +255",
+    "additionalEffectText": "中毒攻击"
+  },
+  {
+    "itemId": 33,
+    "level": 255,
+    "effectText": "精神力 +255",
+    "additionalEffectText": "辅助风类策略"
+  },
+  {
+    "itemId": 34,
+    "level": 255,
+    "effectText": "精神力 +255",
+    "additionalEffectText": "辅助火类策略"
+  },
+  {
+    "itemId": 35,
+    "level": 255,
+    "effectText": "精神力 +255",
+    "additionalEffectText": "节约MP"
+  },
+  {
+    "itemId": 36,
+    "level": 255,
+    "effectText": "精神力 +255",
+    "additionalEffectText": "辅助策略命中 +15%"
+  },
+  {
+    "itemId": 37,
+    "level": 255,
+    "effectText": "精神力 +255",
+    "additionalEffectText": "辅助MP +20"
+  },
+  {
+    "itemId": 38,
+    "level": 255,
+    "effectText": "防御力 +255",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 39,
+    "level": 255,
+    "effectText": "防御力 +255",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 40,
+    "level": 255,
+    "effectText": "防御力 +255",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 41,
+    "level": 255,
+    "effectText": "防御力 +255",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 42,
+    "level": 255,
+    "effectText": "防御力 +255",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 43,
+    "level": 255,
+    "effectText": "防御力 +255",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 44,
+    "level": 255,
+    "effectText": "防御力 +255",
+    "additionalEffectText": "防御远距攻击"
+  },
+  {
+    "itemId": 45,
+    "level": 255,
+    "effectText": "防御力 +255",
+    "additionalEffectText": "防御致命一击"
+  },
+  {
+    "itemId": 46,
+    "level": 255,
+    "effectText": "防御力 +255",
+    "additionalEffectText": "防御两次攻击"
+  },
+  {
+    "itemId": 47,
+    "level": 255,
+    "effectText": "防御力 +255",
+    "additionalEffectText": "减轻策略损伤 -50%"
+  },
+  {
+    "itemId": 48,
+    "level": 255,
+    "effectText": "防御力 +255",
+    "additionalEffectText": "MP辅助防御"
+  },
+  {
+    "itemId": 49,
+    "level": 255,
+    "effectText": "防御力 +255",
+    "additionalEffectText": "辅助爆发力 +10"
+  },
+  {
+    "itemId": 50,
+    "level": 255,
+    "effectText": "防御力 +255",
+    "additionalEffectText": "辅助精神力 +10"
+  },
+  {
+    "itemId": 51,
+    "level": 255,
+    "effectText": "防御力 +255",
+    "additionalEffectText": "辅助MP +20"
+  },
+  {
+    "itemId": 52,
+    "level": 255,
+    "effectText": "防御力 +255",
+    "additionalEffectText": "每回合恢复HP"
+  },
+  {
+    "itemId": 53,
+    "level": 255,
+    "effectText": "辅助攻击防御 +10%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 54,
+    "level": 255,
+    "effectText": "辅助攻击防御 +15%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 55,
+    "level": 255,
+    "effectText": "辅助策略防御 +15%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 56,
+    "level": 255,
+    "effectText": "辅助全防御 +15%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 57,
+    "level": 255,
+    "effectText": "减轻远距损伤 -30%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 58,
+    "level": 255,
+    "effectText": "减轻远距损伤 -50%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 59,
+    "level": 255,
+    "effectText": "辅助移动力 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 60,
+    "level": 255,
+    "effectText": "辅助移动力 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 61,
+    "level": 255,
+    "effectText": "辅助移动力 +1",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 62,
+    "level": 255,
+    "effectText": "突击移动",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 63,
+    "level": 255,
+    "effectText": "恶路移动",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 64,
+    "level": 255,
+    "effectText": "辅助HP +15",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 65,
+    "level": 255,
+    "effectText": "辅助HP +30",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 66,
+    "level": 255,
+    "effectText": "辅助HP +45",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 67,
+    "level": 255,
+    "effectText": "辅助MP +15",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 68,
+    "level": 255,
+    "effectText": "辅助MP +30",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 69,
+    "level": 255,
+    "effectText": "辅助MP +45",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 70,
+    "level": 255,
+    "effectText": "辅助攻击命中 +10%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 71,
+    "level": 255,
+    "effectText": "辅助攻击命中 +15%",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 72,
+    "level": 255,
+    "effectText": "远距攻击",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 73,
+    "level": 255,
+    "effectText": "每回合获得Exp",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 74,
+    "level": 255,
+    "effectText": "辅助获得Exp",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 75,
+    "level": 255,
+    "effectText": "每回合恢复HP",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 76,
+    "level": 255,
+    "effectText": "每回合恢复状态",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 77,
+    "level": 255,
+    "effectText": "每回合恢复MP",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 78,
+    "level": 255,
+    "effectText": "策略模仿",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 79,
+    "level": 255,
+    "effectText": "每回合获得武器Exp",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 80,
+    "level": 255,
+    "effectText": "每回合获得护具Exp",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 81,
+    "level": 255,
+    "effectText": "自动使用豆",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 82,
+    "level": 255,
+    "effectText": "致命一击攻击",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 83,
+    "level": 255,
+    "effectText": "可以禁咒",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 84,
+    "level": 255,
+    "effectText": "可以禁咒",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 85,
+    "level": 255,
+    "effectText": "可以禁咒",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 86,
+    "level": 255,
+    "effectText": "可以禁咒",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 87,
+    "level": 255,
+    "effectText": "恢复HP +30",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 88,
+    "level": 255,
+    "effectText": "恢复HP +80",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 89,
+    "level": 255,
+    "effectText": "恢复HP (ALL)",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 90,
+    "level": 255,
+    "effectText": "恢复MP +30",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 91,
+    "level": 255,
+    "effectText": "恢复MP +80",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 92,
+    "level": 255,
+    "effectText": "治疗中毒",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 93,
+    "level": 255,
+    "effectText": "治疗混乱",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 94,
+    "level": 255,
+    "effectText": "治疗麻痹",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 95,
+    "level": 255,
+    "effectText": "治疗禁咒",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 96,
+    "level": 255,
+    "effectText": "恢复状态",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 97,
+    "level": 255,
+    "effectText": "兵种上升",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 98,
+    "level": 255,
+    "effectText": "武力上升 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 99,
+    "level": 255,
+    "effectText": "智力上升 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 100,
+    "level": 255,
+    "effectText": "统率力上升 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 101,
+    "level": 255,
+    "effectText": "敏捷上升 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 102,
+    "level": 255,
+    "effectText": "运气上升 +2",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 103,
+    "level": 255,
+    "effectText": "等级上升",
+    "additionalEffectText": ""
+  },
+  {
+    "itemId": 255,
+    "level": 0,
+    "effectText": "",
+    "additionalEffectText": ""
+  }
+]

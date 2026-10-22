@@ -983,6 +983,7 @@ test('S01 opens the native-derived unit information dialog',async({page})=>{
     expect.objectContaining({
       name:expect.any(String),
       level:expect.any(Number),
+      effectText:expect.any(String),
       iconUrl:expect.stringMatching(/^\/assets\/ui\/dll\/itemicon\/\d{4}\.png$/)
     })
   ]));

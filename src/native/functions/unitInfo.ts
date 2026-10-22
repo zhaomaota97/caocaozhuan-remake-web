@@ -6,6 +6,12 @@ import {nativePortraitIndex} from './portraits';
 import {
   nativeActorSlotForUnit,type NativeBattleActorIdentity
 } from '../script/additionalHandlers';
+import {
+  nativeEquipmentAttribute,type NativeItemAttribute
+} from './attributes';
+import {
+  nativeItemDualFlag,nativeItemEffectCategory
+} from './miscNativeFunctions';
 
 const classLabels=new Map<number,string>(
   classNames.rows.map(row=>[
@@ -26,6 +32,220 @@ export const NATIVE_UNIT_INFO_TAB_LABELS=[
 
 /** Child dialog resources installed by original 0x478F7B. */
 export const NATIVE_UNIT_INFO_PAGE_RESOURCES=[178,179,200,205,284] as const;
+
+const NATIVE_EQUIPMENT_EFFECT_LABELS=[
+  '\u6bcf\u56de\u5408\u6062\u590dHP',
+  '\u6bcf\u56de\u5408\u6062\u590dMP',
+  '\u6bcf\u56de\u5408\u6062\u590d\u72b6\u6001',
+  '\u6bcf\u56de\u5408\u83b7\u5f97Exp',
+  '\u6bcf\u56de\u5408\u83b7\u5f97\u6b66\u5668Exp',
+  '\u6bcf\u56de\u5408\u83b7\u5f97\u62a4\u5177Exp',
+  '\u8f85\u52a9\u653b\u51fb\u529b',
+  '\u8f85\u52a9\u7cbe\u795e\u529b',
+  '\u8f85\u52a9\u9632\u5fa1\u529b',
+  '\u8f85\u52a9\u7206\u53d1\u529b',
+  '\u8f85\u52a9\u58eb\u6c14',
+  '\u8f85\u52a9HP',
+  '\u8f85\u52a9MP',
+  '\u8f85\u52a9\u83b7\u5f97Exp',
+  '\u8f85\u52a9\u79fb\u52a8\u529b',
+  '\u7a81\u51fb\u79fb\u52a8',
+  '\u6076\u8def\u79fb\u52a8',
+  '\u6df7\u4e71\u653b\u51fb',
+  '\u4e2d\u6bd2\u653b\u51fb',
+  '\u9ebb\u75f9\u653b\u51fb',
+  '\u5c01\u6740\u7b56\u7565',
+  '\u8f85\u52a9\u653b\u51fb\u547d\u4e2d',
+  '\u9047\u53cd\u51fb\u540e\u53cd\u51fb',
+  '\u81f4\u547d\u4e00\u51fb\u653b\u51fb',
+  '\u8fdc\u8ddd\u653b\u51fb',
+  '\u7a7f\u900f\u653b\u51fb',
+  '\u65e0\u53cd\u51fb\u653b\u51fb',
+  '\u9a91\u9a6c\u653b\u51fb',
+  '\u5f15\u5bfc\u653b\u51fb',
+  '\u8f85\u52a9\u706b\u7c7b\u7b56\u7565',
+  '\u8f85\u52a9\u98ce\u7c7b\u7b56\u7565',
+  '\u8282\u7ea6MP',
+  '\u53ef\u4ee5\u7981\u5492',
+  '\u7b56\u7565\u6a21\u4eff',
+  '\u8f85\u52a9\u7b56\u7565\u547d\u4e2d',
+  '\u8f85\u52a9\u653b\u51fb\u9632\u5fa1',
+  '\u8f85\u52a9\u7b56\u7565\u9632\u5fa1',
+  '\u8f85\u52a9\u5168\u9632\u5fa1',
+  '\u9632\u5fa1\u8fdc\u8ddd\u653b\u51fb',
+  '\u9632\u5fa1\u81f4\u547d\u4e00\u51fb',
+  '\u9632\u5fa1\u4e24\u6b21\u653b\u51fb',
+  '\u51cf\u8f7b\u7b56\u7565\u635f\u4f24',
+  'MP\u8f85\u52a9\u9632\u5fa1',
+  '\u51cf\u8f7b\u8fdc\u8ddd\u635f\u4f24',
+  '\u81ea\u52a8\u4f7f\u7528\u8c46',
+  '\u6062\u590dHP',
+  '\u6062\u590dMP',
+  '\u6cbb\u7597\u6df7\u4e71',
+  '\u6cbb\u7597\u4e2d\u6bd2',
+  '\u6cbb\u7597\u9ebb\u75f9',
+  '\u6cbb\u7597\u7981\u5492',
+  '\u6062\u590d\u72b6\u6001',
+  '\u6b66\u529b\u4e0a\u5347',
+  '\u667a\u529b\u4e0a\u5347',
+  '\u7edf\u7387\u529b\u4e0a\u5347',
+  '\u654f\u6377\u4e0a\u5347',
+  '\u8fd0\u6c14\u4e0a\u5347',
+  '\u7b49\u7ea7\u4e0a\u5347',
+  '\u5175\u79cd\u4e0a\u5347'
+] as const;
+
+const NATIVE_EQUIPMENT_PRIMARY_LABELS=[
+  '\u653b\u51fb\u529b','\u9632\u5fa1\u529b','\u7cbe\u795e\u529b'
+] as const;
+
+function equipmentItemRecord(item:NativeItemAttribute):{bytes:Uint8Array}{
+  const bytes=new Uint8Array(0x19);
+  bytes[0x11]=item.categoryByte&255;
+  bytes[0x14]=item.equipmentEffectCategory&255;
+  bytes[0x15]=item.baseValue&255;
+  bytes[0x16]=item.secondaryValue&255;
+  bytes[0x17]=item.growthValue&255;
+  return {bytes};
+}
+
+function equipmentPrimaryGroup(categoryByte:number):number{
+  const category=categoryByte&255;
+  if(category<10||category===0x18)return 0;
+  if(category<14||category===0x19)return 2;
+  if(category<18||category===0x1a)return 1;
+  return ({
+    0x1b:3,0x1c:4,0x1d:5,0x1e:6,0x20:7,0x1f:8
+  } as Record<number,number>)[category]??0xff;
+}
+
+const NATIVE_EFFECT_ZERO_CATEGORIES=new Set([
+  0,1,2,3,4,5,0x0d,0x0f,0x10,0x11,0x12,0x13,0x14,
+  0x16,0x17,0x18,0x19,0x1a,0x1b,0x1c,0x1d,0x1e,0x1f,0x20,0x21,
+  0x26,0x27,0x28,0x2a,0x2c,0x2f,0x30,0x31,0x32,0x33,0x39,0x3a
+]);
+const NATIVE_EFFECT_COMPACT_CATEGORIES=new Set([
+  6,7,8,9,10,0x0b,0x0c,0x0e,0x2d,0x2e,0x34,0x35,0x36,0x37,0x38
+]);
+const NATIVE_EFFECT_POSITIVE_PERCENT_CATEGORIES=new Set([
+  0x15,0x22,0x23,0x24,0x25
+]);
+const NATIVE_EFFECT_NEGATIVE_PERCENT_CATEGORIES=new Set([0x29,0x2b]);
+
+export interface NativeEquipmentEffectValue {
+  value:number;
+  text:string;
+}
+
+/**
+ * Original 0x4621BB effect-value and local-text formatter. The original
+ * switch has no local-string write for synthetic category indexes above 0x3A;
+ * those inputs are rejected instead of returning uninitialized stack bytes.
+ */
+export const nativeEquipmentEffectValueText=defineNativeFunction(
+  {
+    address:'0x004621BB',
+    name:'FUN_004621bb',
+    evidence:'docs/native-main/pseudocode/004621bb.c'
+  },
+  (item:NativeItemAttribute):NativeEquipmentEffectValue=>{
+    const record=equipmentItemRecord(item);
+    const value=nativeItemDualFlag(record)
+      ?record.bytes[0x16]!
+      :record.bytes[0x15]!;
+    const category=(nativeItemEffectCategory(record)&255);
+    if(NATIVE_EFFECT_ZERO_CATEGORIES.has(category)){
+      return {value:0,text:'--'};
+    }
+    if(NATIVE_EFFECT_COMPACT_CATEGORIES.has(category)){
+      if(value===0xff)return {value,text:'ALL'};
+      if(value===0)return {value,text:'--'};
+      return {value,text:value>0?`+${value}`:String(value)};
+    }
+    if(NATIVE_EFFECT_POSITIVE_PERCENT_CATEGORIES.has(category)){
+      return {value,text:`+${value}%`};
+    }
+    if(NATIVE_EFFECT_NEGATIVE_PERCENT_CATEGORIES.has(category)){
+      return {value,text:`-${value}%`};
+    }
+    throw new RangeError(
+      `Native equipment effect category 0x${category.toString(16)} has no local-text branch`
+    );
+  }
+);
+
+/**
+ * Original 0x461EF3 secondary-effect presentation. The 0x4B68FC fallback
+ * buffer is zero-initialized in Ekd5.exe, so no-item and non-effect equipment
+ * produce an empty string.
+ */
+export const nativeEquipmentSecondaryEffectText=defineNativeFunction(
+  {
+    address:'0x00461EF3',
+    name:'FUN_00461ef3',
+    evidence:'docs/native-main/pseudocode/00461ef3.c'
+  },
+  (itemIndex:number,item?:NativeItemAttribute):string=>{
+    const index=itemIndex&255;
+    if(index===0xff)return '';
+    if(!item)throw new RangeError(`Missing native item ${index}`);
+    const record=equipmentItemRecord(item);
+    if(!nativeItemDualFlag(record)&&record.bytes[0x11]!<0x12)return '';
+    const result=nativeEquipmentEffectValueText(item);
+    const labelIndex=nativeItemEffectCategory(record)&255;
+    const label=NATIVE_EQUIPMENT_EFFECT_LABELS[labelIndex];
+    if(label===undefined){
+      throw new RangeError(
+        `Native equipment effect label 0x${labelIndex.toString(16)} is unavailable`
+      );
+    }
+    if(result.value===0)return label;
+    if(result.value===0xff)return `${label} (${result.text})`;
+    return `${label} ${result.text}`;
+  }
+);
+
+/**
+ * Original 0x462005 equipment effect presentation used by the unit-info
+ * dialog. Primary weapon, armor and spirit attributes use the native
+ * equipment contribution recurrence; other items use 0x461EF3.
+ */
+export const nativeEquipmentEffectText=defineNativeFunction(
+  {
+    address:'0x00462005',
+    name:'FUN_00462005',
+    evidence:'docs/native-main/pseudocode/00462005.c'
+  },
+  (itemIndex:number,storedLevel:number,items:readonly NativeItemAttribute[]):string=>{
+    const index=itemIndex&255;
+    if(index===0xff)return '';
+    const item=items.find(candidate=>candidate.id===index);
+    if(!item)throw new RangeError(`Missing native item ${index}`);
+    const group=equipmentPrimaryGroup(item.categoryByte);
+    if(group>=0&&group<=2){
+      return `${NATIVE_EQUIPMENT_PRIMARY_LABELS[group]} +${
+        nativeEquipmentAttribute(item,storedLevel)
+      }`;
+    }
+    return nativeEquipmentSecondaryEffectText(index,item);
+  }
+);
+
+/** Original 0x462174 additional-effect formatter for dual equipment items. */
+export const nativeEquipmentAdditionalEffectText=defineNativeFunction(
+  {
+    address:'0x00462174',
+    name:'FUN_00462174',
+    evidence:'docs/native-main/pseudocode/00462174.c'
+  },
+  (itemIndex:number,item?:NativeItemAttribute):string=>{
+    const index=itemIndex&255;
+    if(index===0xff)return '';
+    if(!item)throw new RangeError(`Missing native item ${index}`);
+    if(!nativeItemDualFlag(equipmentItemRecord(item)))return '';
+    return nativeEquipmentSecondaryEffectText(index,item);
+  }
+);
 
 /** Original 0x4790DA page selection; -1 maps to page zero. */
 export const nativeUnitInfoPageResource=defineNativeFunction(

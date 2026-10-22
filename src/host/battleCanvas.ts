@@ -267,7 +267,9 @@ interface NativeUnitInfoView {
   unitId:number;
   x:number;
   y:number;
-  equipment:Array<{name:string;level:number;iconUrl?:string}>;
+  equipment:Array<{
+    name:string;level:number;effectText:string;iconUrl?:string;
+  }>;
   biography:string;
   battleSummary:string;
   movementArt:number;
@@ -3035,7 +3037,9 @@ export class BattleCanvas {
           if(id===1395)return String(equipment[1]?.level??0);
           if(id===1422)return equipment[0]?.name;
           if(id===1423)return equipment[1]?.name;
-          if(id===1402)return equipment[2]?.name;
+          if(id===1401)return equipment[0]?.effectText;
+          if(id===1400)return equipment[1]?.effectText;
+          if(id===1402)return equipment[2]?.effectText;
           return undefined;
         case 205:
           if(id===1018)return String(view.attack);

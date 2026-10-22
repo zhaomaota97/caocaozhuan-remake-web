@@ -10,6 +10,7 @@ import battleTurnLimits from '../../data/rules/battle-turn-limits.json';
 import classMovement from '../../data/rules/class-movement.json';
 import classAttackRanges from '../../data/rules/class-attack-ranges.json';
 import itemCategories from '../../data/rules/item-categories.json';
+import equipmentAttributes from '../../data/rules/native-equipment-attributes.json';
 import itemCatalog from '../../data/mappings/item-catalog.json';
 import terrainNames from '../../data/mappings/terrain-names.json';
 import terrainMovement from '../../data/rules/terrain-movement.json';
@@ -39,7 +40,7 @@ import {S00Session} from './session';
 import {nativeFormatUnitName} from '../native/functions/recordLeaves';
 import {
   nativeUnitInfoBiography,nativeUnitInfoClassDescription,
-  nativeUnitInfoSnapshot
+  nativeEquipmentEffectText,nativeUnitInfoSnapshot
 } from '../native/functions/unitInfo';
 import {nativePartyAvailable} from '../native/script/partySelectionCommand';
 import {nativeUnitMovementArt} from '../native/functions/animation';
@@ -663,9 +664,15 @@ const showUnitInfo=(unit:S00UnitView,preserveTab=false)=>{
     unitId:snapshot.unitId,x:unit.x,y:unit.y,
     equipment:unit.equipmentSlots.map(slot=>{
       const item=itemCategories.find(row=>row.id===slot.itemId);
+      const effectItem=equipmentAttributes.find(row=>row.id===slot.itemId);
       return {
         name:item?.name??'无',
         level:slot.byte1??0,
+        effectText:effectItem
+          ?nativeEquipmentEffectText(
+            slot.itemId,slot.byte1??0,equipmentAttributes
+          )
+          :'',
         iconUrl:item
           ?`/assets/ui/dll/itemicon/${String(item.categoryByte).padStart(4,'0')}.png`
           :undefined
