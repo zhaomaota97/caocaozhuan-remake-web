@@ -2,7 +2,8 @@ import {expect,it} from 'vitest';
 import {
   nativeMainMenuDialogProc,nativeOpenStartupLoadMenu,
   nativeOpenStartupSaveMenu,type NativeMainMenuDialogHost,
-  type NativeStartupSaveLoadHost
+  type NativeStartupSaveLoadHost,nativeCloseStartupDialogs,
+  nativeOpenStartupLoadWithRuntimeState
 } from '../../src/native/functions/mainMenuDialog';
 
 function fixture(){
@@ -91,4 +92,57 @@ it('opens the 0x41A347/41A466 save-load menus and tears down the object',()=>{
   state.bytes[0x78]=1;calls.length=0;
   expect(nativeOpenStartupLoadMenu(state,host)).toBe(false);
   expect(calls).toEqual([]);
+});
+
+it('applies the 0x41A3F9 runtime branches after a successful load',()=>{
+  const events:string[]=[];
+  const base={
+    initializeControlExtension:()=>{},
+    setVtable:()=>{},
+    releaseExtra:()=>{},
+    destroyExtension:()=>{},
+    remove:()=>{},
+    setWindowProc:()=>0,
+    releaseRegistry:()=>{},
+    parentWindow:()=> 'parent',
+    dialogBox:()=>2,
+    toolbar:{send:(window:number,message:number,id:number,value:number):void=>{
+      events.push(`toolbar:${window}:${message}:${id}:${value}`);
+    }},
+    menu:{
+      setEnabled:(group:number,item:number,enabled:boolean)=>
+        events.push(`menu:${group}:${item}:${enabled}`),
+      refresh:()=>events.push('refresh')
+    },
+    restoreRuntimeModeTwoPresentation:()=>events.push('restore-runtime-two')
+  };
+  const menuState={bytes:new Uint8Array(0x80)};
+  const runtimeMode={bytes:Uint8Array.of(2)};
+  const configRecord={bytes:new Uint8Array(0x20)};
+  configRecord.bytes[0x10]=0xff;
+  const dialogHandles={bytes:new Uint8Array(0x10)};
+  new DataView(dialogHandles.bytes.buffer).setUint32(0,0x11,true);
+  new DataView(dialogHandles.bytes.buffer).setUint32(4,0x22,true);
+  const host={
+    ...base,runtimeMode,configRecord,dialogHandles,
+    endDialog:(window:number,result:number)=>
+      events.push(`end-dialog:${window}:${result}`)
+  };
+  expect(nativeOpenStartupLoadWithRuntimeState(menuState,host)).toBe(true);
+  expect(events).toContain('restore-runtime-two');
+  expect(events).toContain('end-dialog:17:0');
+  expect(events).toContain('end-dialog:34:0');
+  expect(configRecord.bytes[0x10]).toBe(0xf0);
+  expect([...dialogHandles.bytes]).toEqual(new Array(16).fill(0));
+
+  runtimeMode.bytes[0]=3;events.length=0;
+  expect(nativeOpenStartupLoadWithRuntimeState(menuState,host)).toBe(true);
+  expect(configRecord.bytes[1]).toBe(5);
+  expect(events).not.toContain('restore-runtime-two');
+
+  const handles={bytes:new Uint8Array(0x10)};
+  nativeCloseStartupDialogs(handles,{
+    endDialog:(window,result)=>events.push(`zero-close:${window}:${result}`)
+  });
+  expect(events.at(-1)).toBe('zero-close:0:0');
 });

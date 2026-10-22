@@ -102,6 +102,12 @@ object on a 0x27C-byte stack record, reject an already-active menu through
 `0x41C390`, open resource 337 or 338 through `0x46EFDC`, accept only returned
 slots `0..9`, and always run the `0x41C290` teardown after the modal returns.
 
+`0x41A3F9` reads the current runtime-mode byte through `0x40B913 -> 40B8B0`
+before opening the load menu. On success it disables the application menu
+through `0x4759BC`; runtime mode 2 clears configuration bits 0-3, refreshes
+the mode-two presentation, and closes/zeros four dialog handles through
+`0x419FE2`, while runtime mode 3 writes byte `5` to `0x4B3D08 + 1`.
+
 The toolbar tooltip visitor now resolves the native command through the
 migrated `0x48EA78` button table and assigns its label to the Canvas system
 tooltip. Leaving the toolbar or opening a modal removes the tooltip. Browser

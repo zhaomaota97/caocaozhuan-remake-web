@@ -6,9 +6,17 @@ import {
 } from './itemObjectState';
 import {nativeOpenSaveLoadDialog} from './menuDialog';
 import {nativeUiOpenByte78} from './miscNativeFunctions';
+import {nativeReadRuntimeModeByte} from './miscNativeFunctions';
 import type {
   NativeControlLifecycleGlobal,NativeControlLifecycleHost
 } from './toolbarControl';
+import type {
+  NativeApplicationMenuHost,NativeToolbarMenuHost
+} from './menu';
+import {nativeSetApplicationMenuState} from './menu';
+import {
+  nativeClearConfigBits0Through3,nativeConfigSetByte01
+} from './recordFields';
 import type {NativeControlMessageHost} from './settingsDialog';
 import {
   nativeDrawSystemBackground,nativeDrawSystemFrame,
@@ -160,4 +168,73 @@ export const nativeOpenStartupSaveMenu=defineNativeFunction(
   (
     menuState:NativeItemObjectRecord,host:NativeStartupSaveLoadHost
   ):boolean=>nativeOpenStartupSaveLoadMenu(1,menuState,host)
+);
+
+export interface NativeDialogHandleRecord {
+  bytes:Uint8Array;
+}
+
+export interface NativeDialogHandleHost {
+  endDialog(window:number,result:number):void;
+}
+
+/** Original 0x419FE2 four-dialog close-and-zero loop. */
+export const nativeCloseStartupDialogs=defineNativeFunction(
+  {
+    address:'0x00419FE2',
+    name:'FUN_00419fe2',
+    evidence:'docs/native-main/pseudocode/00419fe2.c'
+  },
+  (record:NativeDialogHandleRecord,host:NativeDialogHandleHost):void=>{
+    if(record.bytes.length<0x10){
+      throw new RangeError('Native dialog-handle record is truncated');
+    }
+    const view=new DataView(
+      record.bytes.buffer,record.bytes.byteOffset,record.bytes.byteLength
+    );
+    for(let index=0;index<4;index++){
+      host.endDialog(view.getUint32(index*4,true),0);
+      view.setUint32(index*4,0,true);
+    }
+  }
+);
+
+export interface NativeStartupLoadHost
+  extends NativeStartupSaveLoadHost,NativeDialogHandleHost {
+  readonly runtimeMode:NativeItemObjectRecord;
+  readonly configRecord:NativeItemObjectRecord;
+  readonly dialogHandles:NativeDialogHandleRecord;
+  readonly toolbar:NativeToolbarMenuHost;
+  readonly menu:NativeApplicationMenuHost;
+  restoreRuntimeModeTwoPresentation():void;
+}
+
+/**
+ * Original 0x41A3F9 startup load entry and post-load menu/runtime branches.
+ */
+export const nativeOpenStartupLoadWithRuntimeState=defineNativeFunction(
+  {
+    address:'0x0041A3F9',
+    name:'FUN_0041a3f9',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0041a3f9.c'
+  },
+  (
+    menuState:NativeItemObjectRecord,host:NativeStartupLoadHost
+  ):boolean=>{
+    const runtimeMode=nativeReadRuntimeModeByte(host.runtimeMode);
+    const loaded=nativeOpenStartupLoadMenu(menuState,host);
+    if(!loaded)return false;
+    nativeSetApplicationMenuState(
+      0,()=>runtimeMode===3,host.toolbar,host.menu
+    );
+    if(runtimeMode===2){
+      nativeClearConfigBits0Through3(host.configRecord);
+      host.restoreRuntimeModeTwoPresentation();
+      nativeCloseStartupDialogs(host.dialogHandles,host);
+    }else if(runtimeMode===3){
+      nativeConfigSetByte01(host.configRecord,5);
+    }
+    return true;
+  }
 );

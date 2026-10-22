@@ -288,6 +288,14 @@ export const nativeReadFirstByte=defineNativeFunction(
   {address:'0x0040B8B0',name:'FUN_0040b8b0',evidence:'docs/native-main/pseudocode/0040b8b0.c'},
   (record:NativeIndexedRecord):number=>read8(record,0)
 );
+/** Original 0x40B913 runtime-mode byte read. */
+export const nativeReadRuntimeModeByte=defineNativeFunction(
+  {
+    address:'0x0040B913',name:'FUN_0040b913',
+    evidence:'docs/native-main/pseudocode/0040b913.c'
+  },
+  (record:NativeIndexedRecord):number=>nativeReadFirstByte(record)&0xff
+);
 export const nativeReadFirstDword=defineNativeFunction(
   {address:'0x00419320',name:'FUN_00419320',evidence:'docs/native-main/pseudocode/00419320.c'},
   (record:NativeIndexedRecord):number=>nativeReadU32(record,0)
