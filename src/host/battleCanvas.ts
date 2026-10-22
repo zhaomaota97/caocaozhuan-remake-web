@@ -762,7 +762,7 @@ export class BattleCanvas {
 
   nativeActionMenuBounds(){
     if(!this.actionMenuPlacement||!this.actionMenuTemplate)return undefined;
-    const [width,height]=this.actionMenuTemplate.nativeWindowPixels??[116,150];
+    const [width,height]=this.actionMenuTemplate.nativeWindowPixels??[89,122];
     return {...this.actionMenuPlacement,width,height};
   }
 
@@ -783,7 +783,7 @@ export class BattleCanvas {
 
   nativeStrategyMenuBounds(){
     if(!this.strategyMenuRows||!this.strategyMenuTemplate)return undefined;
-    const [width,height]=this.strategyMenuTemplate.nativeWindowPixels??[328,364];
+    const [width,height]=this.strategyMenuTemplate.nativeWindowPixels??[248,293];
     return {
       width,height,rowCount:this.strategyMenuRows.length,
       unitName:this.strategyMenuName,mp:this.strategyMenuMp,
@@ -805,7 +805,7 @@ export class BattleCanvas {
 
   nativeItemMenuBounds(){
     if(!this.itemMenuRows||!this.itemMenuTemplate)return undefined;
-    const [width,height]=this.itemMenuTemplate.nativeWindowPixels??[346,345];
+    const [width,height]=this.itemMenuTemplate.nativeWindowPixels??[261,278];
     return {width,height,rowCount:this.itemMenuRows.length};
   }
 
@@ -823,7 +823,7 @@ export class BattleCanvas {
 
   nativeUnitInfoBounds(){
     if(!this.unitInfoView||!this.unitInfoTemplate)return undefined;
-    const [width,height]=this.unitInfoTemplate.nativeWindowPixels??[390,435];
+    const [width,height]=this.unitInfoTemplate.nativeWindowPixels??[295,350];
     return {
       width,height,tab:this.unitInfoTab,
       pageResourceId:nativeUnitInfoPageResource(this.unitInfoTab),
@@ -856,7 +856,7 @@ export class BattleCanvas {
     const resourceId=this.saveDialogMode==='save'?338:337;
     const template=this.saveDialogTemplates.get(resourceId);
     if(!template)return undefined;
-    const [width,height]=template.nativeWindowPixels??[492,308];
+    const [width,height]=template.nativeWindowPixels??[372,248];
     return {
       width,height,rowCount:this.saveDialogRows?.length??0,
       labels:this.saveDialogRows?.map(row=>row.label)??[]
@@ -876,7 +876,7 @@ export class BattleCanvas {
 
   nativeSettingsBounds(){
     if(!this.settingsView||!this.settingsTemplate)return undefined;
-    const [width,height]=this.settingsTemplate.nativeWindowPixels??[344,458];
+    const [width,height]=this.settingsTemplate.nativeWindowPixels??[261,368];
     return {width,height};
   }
 
@@ -1085,7 +1085,7 @@ export class BattleCanvas {
 
   nativePartySetupBounds(){
     if(!this.partySetupView||!this.partySetupTemplate)return undefined;
-    const [width,height]=this.partySetupTemplate.nativeWindowPixels??[816,615];
+    const [width,height]=this.partySetupTemplate.nativeWindowPixels??[615,494];
     return {width,height,limit:this.partySetupView.limit};
   }
 
@@ -1856,8 +1856,8 @@ export class BattleCanvas {
     const placement=this.actionMenuPlacement;
     const template=this.actionMenuTemplate;
     if(!placement||!template)return;
-    const [windowWidth,windowHeight]=template.nativeWindowPixels??[116,150];
-    const [clientWidth,clientHeight]=template.nativeClientPixels??[110,144];
+    const [windowWidth,windowHeight]=template.nativeWindowPixels??[89,122];
+    const [clientWidth,clientHeight]=template.nativeClientPixels??[83,116];
     const [borderX,borderY]=this.nativeDialogClientOrigin(template);
     const c=this.context;
     c.save();
@@ -1941,7 +1941,7 @@ export class BattleCanvas {
     if(control.nativeRectPixels)return control.nativeRectPixels;
     const rect=control.rectDlu;
     if(!rect)return undefined;
-    const [baseX,baseY]=template.dialogBasePixels??[8,15];
+    const [baseX,baseY]=template.dialogBasePixels??[6,12];
     return [
       Math.round(rect[0]*baseX/4),
       Math.round(rect[1]*baseY/8),
@@ -2258,8 +2258,8 @@ export class BattleCanvas {
     const rows=this.strategyMenuRows;
     const template=this.strategyMenuTemplate;
     if(!rows||!template)return;
-    const [windowWidth,windowHeight]=template.nativeWindowPixels??[328,364];
-    const [clientWidth,clientHeight]=template.nativeClientPixels??[322,358];
+    const [windowWidth,windowHeight]=template.nativeWindowPixels??[248,293];
+    const [clientWidth,clientHeight]=template.nativeClientPixels??[242,287];
     const originX=Math.trunc((VIEW_W-windowWidth)/2);
     const originY=Math.trunc((VIEW_H-windowHeight)/2);
     const borderX=Math.trunc((windowWidth-clientWidth)/2);
@@ -2324,8 +2324,8 @@ export class BattleCanvas {
     const rows=this.strategyMenuRows;
     const template=this.strategyMenuTemplate;
     if(!rows||!template)return;
-    const [windowWidth,windowHeight]=template.nativeWindowPixels??[328,364];
-    const [clientWidth,clientHeight]=template.nativeClientPixels??[322,358];
+    const [windowWidth,windowHeight]=template.nativeWindowPixels??[248,293];
+    const [clientWidth,clientHeight]=template.nativeClientPixels??[242,287];
     const originX=Math.trunc((VIEW_W-windowWidth)/2);
     const originY=Math.trunc((VIEW_H-windowHeight)/2);
     const [borderX,borderY]=this.nativeDialogClientOrigin(template);
@@ -2373,12 +2373,12 @@ export class BattleCanvas {
       borderX+mpValueRect[0]+mpValueRect[2],
       borderY+mpValueRect[1]+7,{align:'right'}
     );
-    const headerHeight=20;
+    const headerHeight=16;
     c.fillStyle='#c0c0c0';
     c.fillRect(
       borderX+listX+1,borderY+listY+1,listWidth-2,headerHeight
     );
-    const columnWidths=[120,150,listWidth-2-270];
+    const columnWidths=[90,113,listWidth-2-203];
     const columnX=[
       borderX+listX+1,
       borderX+listX+1+columnWidths[0]!,
@@ -2404,7 +2404,7 @@ export class BattleCanvas {
     }
     c.fillStyle='#808080';
     c.fillRect(borderX+listX+1,borderY+listY+headerHeight,listWidth-2,1);
-    const rowHeight=18;
+    const rowHeight=14;
     const visibleRows=Math.min(
       rows.length,Math.floor((listHeight-headerHeight-2)/rowHeight)
     );
@@ -2436,8 +2436,8 @@ export class BattleCanvas {
     const rows=this.itemMenuRows;
     const template=this.itemMenuTemplate;
     if(!rows||!template)return;
-    const [windowWidth,windowHeight]=template.nativeWindowPixels??[346,345];
-    const [clientWidth,clientHeight]=template.nativeClientPixels??[340,339];
+    const [windowWidth,windowHeight]=template.nativeWindowPixels??[261,278];
+    const [clientWidth,clientHeight]=template.nativeClientPixels??[255,272];
     const originX=Math.trunc((VIEW_W-windowWidth)/2);
     const originY=Math.trunc((VIEW_H-windowHeight)/2);
     const [borderX,borderY]=this.nativeDialogClientOrigin(template);
@@ -2472,7 +2472,7 @@ export class BattleCanvas {
     c.fillStyle='#ffffff';
     c.fillRect(borderX+listX,borderY+listY+listHeight-1,listWidth,1);
     c.fillRect(borderX+listX+listWidth-1,borderY+listY,1,listHeight);
-    const rowHeight=18;
+    const rowHeight=14;
     const visibleRows=Math.min(rows.length,Math.floor((listHeight-4)/rowHeight));
     for(let index=0;index<visibleRows;index++){
       const row=rows[index]!;
@@ -2495,8 +2495,8 @@ export class BattleCanvas {
     const view=this.unitInfoView!;
     const template=this.unitInfoTemplate;
     if(!view||!template)return;
-    const [windowWidth,windowHeight]=template.nativeWindowPixels??[390,435];
-    const [clientWidth,clientHeight]=template.nativeClientPixels??[372,388];
+    const [windowWidth,windowHeight]=template.nativeWindowPixels??[295,350];
+    const [clientWidth,clientHeight]=template.nativeClientPixels??[279,311];
     const originX=Math.trunc((VIEW_W-windowWidth)/2);
     const originY=Math.trunc((VIEW_H-windowHeight)/2);
     const borderX=Math.trunc((windowWidth-clientWidth)/2);
@@ -2668,8 +2668,8 @@ export class BattleCanvas {
     const view=this.unitInfoView;
     const template=this.unitInfoTemplate;
     if(!view||!template)return;
-    const [windowWidth,windowHeight]=template.nativeWindowPixels??[390,435];
-    const [clientWidth,clientHeight]=template.nativeClientPixels??[372,388];
+    const [windowWidth,windowHeight]=template.nativeWindowPixels??[295,350];
+    const [clientWidth,clientHeight]=template.nativeClientPixels??[279,311];
     const originX=Math.trunc((VIEW_W-windowWidth)/2);
     const originY=Math.trunc((VIEW_H-windowHeight)/2);
     const [borderX,borderY]=this.nativeDialogClientOrigin(template);
@@ -2743,7 +2743,7 @@ export class BattleCanvas {
       );
     }
 
-    const tabRect=controls.get(1029)?.nativeRectPixels??[166,6,200,341];
+    const tabRect=controls.get(1029)?.nativeRectPixels??[125,5,150,273];
     const [tabX,tabY,tabWidth,tabHeight]=tabRect;
     c.fillStyle='#808080';
     c.fillRect(borderX+tabX,borderY+tabY,tabWidth,tabHeight);
@@ -2794,7 +2794,7 @@ export class BattleCanvas {
   private nativeUnitInfoTabRects(template:NativeDialogTemplate){
     const tabRect=template.controls.find(
       control=>control.id===1029
-    )?.nativeRectPixels??[166,6,200,341];
+    )?.nativeRectPixels??[125,5,150,273];
     const available=tabRect[2];
     const itemHeight=22;
     let x=0;
@@ -2886,7 +2886,7 @@ export class BattleCanvas {
       c.textAlign='left';
       for(let index=0;index<Math.min(12,view.strategies.length);index++){
         const row=view.strategies[index];
-        const rowY=listY+8+index*23;
+        const rowY=listY+6+index*14;
         c.fillStyle=row.supported?'#000000':'#808080';
         this.drawNativeFontText(row.name,listX+5,rowY,{maxWidth:listWidth-40});
         this.drawNativeFontText(
@@ -2932,15 +2932,15 @@ export class BattleCanvas {
     if(!mode||!rows)return;
     const template=this.saveDialogTemplates.get(mode==='save'?338:337);
     if(!template)return;
-    const [windowWidth,windowHeight]=template.nativeWindowPixels??[492,308];
-    const [clientWidth,clientHeight]=template.nativeClientPixels??[474,261];
+    const [windowWidth,windowHeight]=template.nativeWindowPixels??[372,248];
+    const [clientWidth,clientHeight]=template.nativeClientPixels??[356,209];
     const originX=Math.trunc((VIEW_W-windowWidth)/2);
     const originY=Math.trunc((VIEW_H-windowHeight)/2);
     const borderX=Math.trunc((windowWidth-clientWidth)/2);
     const borderY=Math.trunc((windowHeight-clientHeight)/2);
     const controls=new Map(template.controls.map(control=>[control.id,control]));
-    const listRect=controls.get(1487)?.nativeRectPixels??[8,28,458,191];
-    const cancelRect=controls.get(2)?.nativeRectPixels??[366,227,100,26];
+    const listRect=controls.get(1487)?.nativeRectPixels??[6,23,344,153];
+    const cancelRect=controls.get(2)?.nativeRectPixels??[275,182,75,21];
     const c=this.context;
     c.save();
     c.translate(originX,originY);
@@ -2976,7 +2976,7 @@ export class BattleCanvas {
     c.fillStyle='#ffffff';
     c.fillRect(borderX+listX,borderY+listY+listHeight-1,listWidth,1);
     c.fillRect(borderX+listX+listWidth-1,borderY+listY,1,listHeight);
-    const rowHeight=19;
+    const rowHeight=14;
     for(let index=0;index<Math.min(10,rows.length);index++){
       const y=borderY+listY+index*rowHeight;
       if(index===this.saveDialogSelected){
@@ -3007,14 +3007,14 @@ export class BattleCanvas {
     if(!mode||!rows)return;
     const template=this.saveDialogTemplates.get(mode==='save'?338:337);
     if(!template)return;
-    const [windowWidth,windowHeight]=template.nativeWindowPixels??[492,308];
-    const [clientWidth,clientHeight]=template.nativeClientPixels??[474,261];
+    const [windowWidth,windowHeight]=template.nativeWindowPixels??[372,248];
+    const [clientWidth,clientHeight]=template.nativeClientPixels??[356,209];
     const originX=Math.trunc((VIEW_W-windowWidth)/2);
     const originY=Math.trunc((VIEW_H-windowHeight)/2);
     const [borderX,borderY]=this.nativeDialogClientOrigin(template);
     const controls=new Map(template.controls.map(control=>[control.id,control]));
-    const listRect=controls.get(1487)?.nativeRectPixels??[8,28,458,191];
-    const cancelRect=controls.get(2)?.nativeRectPixels??[366,227,100,26];
+    const listRect=controls.get(1487)?.nativeRectPixels??[6,23,344,153];
+    const cancelRect=controls.get(2)?.nativeRectPixels??[275,182,75,21];
     const c=this.context;
     c.save();
     c.translate(originX,originY);
@@ -3043,7 +3043,7 @@ export class BattleCanvas {
     const prompt=controls.get(65535)?.text;
     if(typeof prompt==='string'){
       const dlu=controls.get(65535)?.rectDlu??[4,4,229,8];
-      const [baseX,baseY]=template.dialogBasePixels??[8,15];
+      const [baseX,baseY]=template.dialogBasePixels??[6,12];
       const promptX=Math.round(dlu[0]*baseX/4);
       const promptY=Math.round(dlu[1]*baseY/8);
       const promptWidth=Math.round(dlu[2]*baseX/4);
@@ -3068,7 +3068,7 @@ export class BattleCanvas {
       0
     ];
     columnWidths[2]=innerWidth-columnWidths[0]!-columnWidths[1]!;
-    const rowHeight=19;
+    const rowHeight=14;
     for(let index=0;index<Math.min(10,rows.length);index++){
       const y=innerTop+index*rowHeight;
       const selected=index===this.saveDialogSelected;
@@ -3113,8 +3113,8 @@ export class BattleCanvas {
     const view=this.settingsView;
     const template=this.settingsTemplate;
     if(!view||!template)return;
-    const [windowWidth,windowHeight]=template.nativeWindowPixels??[344,458];
-    const [clientWidth,clientHeight]=template.nativeClientPixels??[326,411];
+    const [windowWidth,windowHeight]=template.nativeWindowPixels??[261,368];
+    const [clientWidth,clientHeight]=template.nativeClientPixels??[245,329];
     const originX=Math.trunc((VIEW_W-windowWidth)/2);
     const originY=Math.trunc((VIEW_H-windowHeight)/2);
     const borderX=Math.trunc((windowWidth-clientWidth)/2);
@@ -3213,8 +3213,8 @@ export class BattleCanvas {
     const view=this.settingsView;
     const template=this.settingsTemplate;
     if(!view||!template)return;
-    const [windowWidth,windowHeight]=template.nativeWindowPixels??[344,458];
-    const [clientWidth,clientHeight]=template.nativeClientPixels??[326,411];
+    const [windowWidth,windowHeight]=template.nativeWindowPixels??[261,368];
+    const [clientWidth,clientHeight]=template.nativeClientPixels??[245,329];
     const originX=Math.trunc((VIEW_W-windowWidth)/2);
     const originY=Math.trunc((VIEW_H-windowHeight)/2);
     const [borderX,borderY]=this.nativeDialogClientOrigin(template);
@@ -3391,8 +3391,8 @@ export class BattleCanvas {
     const template=this.toolbarDialogTemplates.get(167);
     if(!template)return;
     const controls=new Map(template.controls.map(control=>[control.id,control]));
-    const [windowWidth,windowHeight]=template.nativeWindowPixels??[408,278];
-    const [clientWidth,clientHeight]=template.nativeClientPixels??[402,272];
+    const [windowWidth,windowHeight]=template.nativeWindowPixels??[308,224];
+    const [clientWidth,clientHeight]=template.nativeClientPixels??[302,218];
     const originX=Math.trunc((VIEW_W-windowWidth)/2);
     const originY=Math.trunc((VIEW_H-windowHeight)/2);
     const [borderX,borderY]=this.nativeDialogClientOrigin(template);
@@ -3520,7 +3520,7 @@ export class BattleCanvas {
       this.drawNativeSunkenPanel(
         borderX+listX,borderY+listY,listWidth,listHeight
       );
-      const headerHeight=20;
+      const headerHeight=16;
       c.fillStyle='#c0c0c0';
       c.fillRect(
         borderX+listX+1,borderY+listY+1,listWidth-2,headerHeight
@@ -3548,16 +3548,16 @@ export class BattleCanvas {
       const scroll=dialog.listScroll??0;
       const visibleRows=Math.min(
         Math.max(0,rosterRows.length-scroll),
-        Math.floor((listHeight-2-headerHeight)/19)
+        Math.floor((listHeight-2-headerHeight)/16)
       );
       for(let rowIndex=0;rowIndex<visibleRows;rowIndex++){
         const row=scroll+rowIndex;
-        const y=firstRow+rowIndex*19;
+        const y=firstRow+rowIndex*16;
         c.fillStyle='#ffffff';
-        c.fillRect(rowLeft,y,listWidth-2,19);
+        c.fillRect(rowLeft,y,listWidth-2,16);
         nativePaintRosterRow(rosterRows[row]!,{
           rowRect:()=>({
-            left:rowLeft,top:y,right:rowLeft+listWidth-2,bottom:y+19
+            left:rowLeft,top:y,right:rowLeft+listWidth-2,bottom:y+16
           }),
           beginRow:()=>{},
           columnWidth:column=>widths[column]??0,
@@ -3586,7 +3586,7 @@ export class BattleCanvas {
         borderY+listY+1+headerHeight,
         listHeight-2-headerHeight,
         rosterRows.length,
-        Math.floor((listHeight-2-headerHeight)/19),
+        Math.floor((listHeight-2-headerHeight)/16),
         scroll
       );
       if(dialog.rosterGroupControls!==false){
@@ -3676,7 +3676,7 @@ export class BattleCanvas {
       this.drawNativeSunkenPanel(
         borderX+listX,borderY+listY,listWidth,listHeight
       );
-      const headerHeight=20;
+      const headerHeight=16;
       c.fillStyle='#c0c0c0';
       c.fillRect(
         borderX+listX+1,borderY+listY+1,listWidth-2,headerHeight
@@ -3822,7 +3822,7 @@ export class BattleCanvas {
       this.drawNativeSunkenPanel(
         borderX+listX,borderY+listY,listWidth,listHeight
       );
-      const headerHeight=20;
+      const headerHeight=16;
       const measure=(text:string)=>
         this.measureNativeDialogText(text,template).width;
       const widths=new Map<number,number>();
@@ -3858,16 +3858,16 @@ export class BattleCanvas {
       const scroll=dialog.listScroll??0;
       const visibleRows=Math.min(
         Math.max(0,rows.length-scroll),
-        Math.floor((listHeight-2-headerHeight)/19)
+        Math.floor((listHeight-2-headerHeight)/16)
       );
       for(let rowIndex=0;rowIndex<visibleRows;rowIndex++){
         const row=scroll+rowIndex;
-        const y=firstRow+rowIndex*19;
+        const y=firstRow+rowIndex*16;
         c.fillStyle='#ffffff';
-        c.fillRect(rowLeft,y,listWidth-2,19);
+        c.fillRect(rowLeft,y,listWidth-2,16);
         nativePaintItemRow(types,rows[row]!,{
           rowRect:()=>({
-            left:rowLeft,top:y,right:rowLeft+listWidth-2,bottom:y+19
+            left:rowLeft,top:y,right:rowLeft+listWidth-2,bottom:y+16
           }),
           beginRow:()=>{},
           columnWidth:type=>widths.get(type)??0,
@@ -3899,7 +3899,7 @@ export class BattleCanvas {
         borderY+listY+1+headerHeight,
         listHeight-2-headerHeight,
         rows.length,
-        Math.floor((listHeight-2-headerHeight)/19),
+        Math.floor((listHeight-2-headerHeight)/16),
         scroll
       );
       const confirmRect=controls.get(2)?.nativeRectPixels;
@@ -4101,10 +4101,10 @@ export class BattleCanvas {
     const template=this.toolbarDialogTemplates.get(resourceId);
     if(!template)return undefined;
     const [initialClientWidth,initialClientHeight]=
-      template.nativeClientPixels??[resourceId===339?126:242,107];
+      template.nativeClientPixels??[resourceId===339?95:182,86];
     const [initialWindowWidth,initialWindowHeight]=
       template.nativeWindowPixels??[
-        initialClientWidth+18,initialClientHeight+47
+        initialClientWidth+16,initialClientHeight+39
       ];
     let clientWidth=initialClientWidth;
     let clientHeight=initialClientHeight;
@@ -4208,7 +4208,7 @@ export class BattleCanvas {
 
     const controls=new Map(template.controls.map(control=>[control.id,control]));
     const iconControl=controls.get(65535);
-    const [baseX,baseY]=template.dialogBasePixels??[8,15];
+    const [baseX,baseY]=template.dialogBasePixels??[6,12];
     if(iconControl&&this.nativeConfirmIcon){
       const dlu=iconControl.rectDlu??[7,7,18,20];
       const iconX=borderX+Math.round(dlu[0]*baseX/4);
@@ -4345,8 +4345,8 @@ export class BattleCanvas {
     const view=this.partySetupView;
     const template=this.partySetupTemplate;
     if(!view||!template)return;
-    const [windowWidth,windowHeight]=template.nativeWindowPixels??[816,615];
-    const [clientWidth,clientHeight]=template.nativeClientPixels??[798,568];
+    const [windowWidth,windowHeight]=template.nativeWindowPixels??[615,494];
+    const [clientWidth,clientHeight]=template.nativeClientPixels??[599,455];
     const originX=Math.trunc((VIEW_W-windowWidth)/2);
     const originY=Math.trunc((VIEW_H-windowHeight)/2);
     const borderX=Math.trunc((windowWidth-clientWidth)/2);
@@ -4458,8 +4458,8 @@ export class BattleCanvas {
     const required=data.getUint32(NATIVE_PARTY_SETUP_OFFSETS.required,true);
     const hovered=state.bytes[NATIVE_PARTY_SETUP_OFFSETS.hovered]??0xff;
     const rosterByUnit=new Map(view.roster.map(row=>[row.unitId,row]));
-    const [windowWidth,windowHeight]=template.nativeWindowPixels??[816,615];
-    const [clientWidth,clientHeight]=template.nativeClientPixels??[798,568];
+    const [windowWidth,windowHeight]=template.nativeWindowPixels??[615,494];
+    const [clientWidth,clientHeight]=template.nativeClientPixels??[599,455];
     const originX=Math.trunc((VIEW_W-windowWidth)/2);
     const originY=Math.trunc((VIEW_H-windowHeight)/2);
     const [borderX,borderY]=this.nativeDialogClientOrigin(template);
@@ -4735,8 +4735,8 @@ export class BattleCanvas {
     const pixelY=(event.clientY-rect.top)*VIEW_H/rect.height;
     if(this.partySetupView&&this.partySetupTemplate){
       const template=this.partySetupTemplate;
-      const [windowWidth,windowHeight]=template.nativeWindowPixels??[816,615];
-      const [clientWidth,clientHeight]=template.nativeClientPixels??[798,568];
+      const [windowWidth,windowHeight]=template.nativeWindowPixels??[615,494];
+      const [clientWidth,clientHeight]=template.nativeClientPixels??[599,455];
       const originX=Math.trunc((VIEW_W-windowWidth)/2);
       const originY=Math.trunc((VIEW_H-windowHeight)/2);
       const [borderX,borderY]=this.nativeDialogClientOrigin(template);
@@ -4774,8 +4774,8 @@ export class BattleCanvas {
     if(this.settingsView&&this.settingsTemplate){
       const template=this.settingsTemplate;
       const view=this.settingsView;
-      const [windowWidth,windowHeight]=template.nativeWindowPixels??[344,458];
-      const [clientWidth,clientHeight]=template.nativeClientPixels??[326,411];
+      const [windowWidth,windowHeight]=template.nativeWindowPixels??[261,368];
+      const [clientWidth,clientHeight]=template.nativeClientPixels??[245,329];
       const originX=Math.trunc((VIEW_W-windowWidth)/2);
       const originY=Math.trunc((VIEW_H-windowHeight)/2);
       const [borderX,borderY]=this.nativeDialogClientOrigin(template);
@@ -4969,7 +4969,7 @@ export class BattleCanvas {
           const headerLeft=originX+borderX+list[0]+1;
           const headerTop=originY+borderY+list[1]+1;
           if(
-            pixelY>=headerTop&&pixelY<headerTop+20
+            pixelY>=headerTop&&pixelY<headerTop+16
             &&pixelX>=headerLeft&&pixelX<headerLeft+list[2]-2
           ){
             const widths=NATIVE_ROSTER_COLUMN_LABELS.map((_,column)=>
@@ -5020,15 +5020,15 @@ export class BattleCanvas {
                 :[8,4,758,287]
           );
           const scrollbarX=originX+borderX+listRect[0]+listRect[2]-17;
-          const listTop=originY+borderY+listRect[1]+1+20;
-          const listBottom=listTop+listRect[3]-2-20;
+          const listTop=originY+borderY+listRect[1]+1+16;
+          const listBottom=listTop+listRect[3]-2-16;
           if(
             pixelX>=scrollbarX&&pixelX<scrollbarX+16
             &&pixelY>=listTop&&pixelY<listBottom
           ){
-            const rowHeight=this.toolbarDialog.templateId===335?48:19;
+            const rowHeight=this.toolbarDialog.templateId===335?48:16;
             const visible=Math.max(
-              1,Math.floor((listRect[3]-2-20)/rowHeight)
+              1,Math.floor((listRect[3]-2-16)/rowHeight)
             );
             const maximum=Math.max(0,listRows.length-visible);
             const scroll=this.toolbarDialog.listScroll??0;
@@ -5053,9 +5053,9 @@ export class BattleCanvas {
             )?.nativeRectPixels;
             if(detail&&confirm){
               const [detailWindowWidth,detailWindowHeight]=
-                detail.nativeWindowPixels??[408,278];
+                detail.nativeWindowPixels??[308,224];
               const [detailClientWidth,detailClientHeight]=
-                detail.nativeClientPixels??[402,272];
+                detail.nativeClientPixels??[302,218];
               const detailOriginX=Math.trunc(
                 (VIEW_W-detailWindowWidth)/2
               );
@@ -5137,8 +5137,8 @@ export class BattleCanvas {
       return;
     }
     if(this.unitInfoView&&this.unitInfoTemplate){
-      const [windowWidth,windowHeight]=this.unitInfoTemplate.nativeWindowPixels??[390,435];
-      const [clientWidth,clientHeight]=this.unitInfoTemplate.nativeClientPixels??[372,388];
+      const [windowWidth,windowHeight]=this.unitInfoTemplate.nativeWindowPixels??[295,350];
+      const [clientWidth,clientHeight]=this.unitInfoTemplate.nativeClientPixels??[279,311];
       const originX=Math.trunc((VIEW_W-windowWidth)/2);
       const originY=Math.trunc((VIEW_H-windowHeight)/2);
       const [borderX,borderY]=this.nativeDialogClientOrigin(this.unitInfoTemplate);
@@ -5172,8 +5172,9 @@ export class BattleCanvas {
         this.unitInfoView.onClose();
         return;
       }
-      const tabX=originX+borderX+166;
-      const tabY=originY+borderY+6;
+      const tabRect=controls.get(1029)?.nativeRectPixels??[125,5,150,273];
+      const tabX=originX+borderX+tabRect[0];
+      const tabY=originY+borderY+tabRect[1];
       const tab=this.nativeUnitInfoTabRects(this.unitInfoTemplate)
         .findIndex(rect=>
           pixelX>=tabX+rect.x&&pixelX<tabX+rect.x+rect.width
@@ -5207,18 +5208,18 @@ export class BattleCanvas {
     const rect=this.canvas.getBoundingClientRect();
     const pixelX=(event.clientX-rect.left)*VIEW_W/rect.width;
     const pixelY=(event.clientY-rect.top)*VIEW_H/rect.height;
-    const [windowWidth,windowHeight]=template.nativeWindowPixels??[792,379];
-    const [clientWidth,clientHeight]=template.nativeClientPixels??[774,332];
+    const [windowWidth,windowHeight]=template.nativeWindowPixels??[597,305];
+    const [clientWidth,clientHeight]=template.nativeClientPixels??[581,266];
     const originX=Math.trunc((VIEW_W-windowWidth)/2);
     const originY=Math.trunc((VIEW_H-windowHeight)/2);
     const [borderX,borderY]=this.nativeDialogClientOrigin(template);
     const list=template.controls.find(
       control=>control.id===1026
-    )?.nativeRectPixels??[8,4,758,287];
+    )?.nativeRectPixels??[6,3,569,230];
     const listLeft=originX+borderX+list[0];
-    const firstRow=originY+borderY+list[1]+1+20;
-    const visibleRows=Math.floor((list[3]-22)/19);
-    const row=Math.floor((pixelY-firstRow)/19);
+    const firstRow=originY+borderY+list[1]+1+16;
+    const visibleRows=Math.floor((list[3]-18)/16);
+    const row=Math.floor((pixelY-firstRow)/16);
     if(
       pixelX<listLeft||pixelX>=listLeft+list[2]-17
       ||row<0||row>=visibleRows

@@ -7,6 +7,7 @@ interface GeometryDialog {
   nativeClientPixels?:[number,number];
   nativeWindowPixels?:[number,number];
   nativeClientOriginPixels?:[number,number];
+  dialogBasePixels?:[number,number];
 }
 
 const dialogs=templates.dialogs as GeometryDialog[];
@@ -15,11 +16,20 @@ it('uses the measured client origin for native framed dialogs',()=>{
   const byResource=new Map(
     dialogs.map(dialog=>[dialog.resourceId??dialog.resourceName,dialog])
   );
-  expect(byResource.get('KANKYOU')?.nativeClientOriginPixels).toEqual([9,38]);
-  expect(byResource.get(166)?.nativeClientOriginPixels).toEqual([9,38]);
-  expect(byResource.get(337)?.nativeClientOriginPixels).toEqual([9,38]);
-  expect(byResource.get(338)?.nativeClientOriginPixels).toEqual([9,38]);
-  expect(byResource.get(339)?.nativeClientOriginPixels).toEqual([9,38]);
+  expect(byResource.get('KANKYOU')?.nativeClientOriginPixels).toEqual([8,31]);
+  expect(byResource.get(166)?.nativeClientOriginPixels).toEqual([8,31]);
+  expect(byResource.get(337)?.nativeClientOriginPixels).toEqual([8,31]);
+  expect(byResource.get(338)?.nativeClientOriginPixels).toEqual([8,31]);
+  expect(byResource.get(339)?.nativeClientOriginPixels).toEqual([8,31]);
+});
+
+it('stays on the original DPI-unaware dialog-unit scale',()=>{
+  const byResource=new Map(
+    dialogs.map(dialog=>[dialog.resourceId??dialog.resourceName,dialog])
+  );
+  expect(byResource.get('KANKYOU')?.dialogBasePixels).toEqual([6,12]);
+  expect(byResource.get(338)?.nativeClientPixels).toEqual([356,209]);
+  expect(byResource.get(338)?.nativeWindowPixels).toEqual([372,248]);
 });
 
 it('keeps measured client and window rectangles consistent',()=>{

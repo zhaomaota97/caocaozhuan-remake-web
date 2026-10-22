@@ -12,9 +12,10 @@ parser.add_argument(
  '--source',type=Path,default=REPO/'data/mappings/native-ui-templates.json'
 )
 parser.add_argument('--output',type=Path)
+parser.add_argument('--dpi-aware',action='store_true')
 args=parser.parse_args()
 user=c.windll.user32;kernel=c.windll.kernel32;common=c.windll.comctl32
-user.SetProcessDPIAware()
+if args.dpi_aware:user.SetProcessDPIAware()
 class Init(c.Structure):_fields_=[('size',w.DWORD),('classes',w.DWORD)]
 init=Init(c.sizeof(Init),0xffff);common.InitCommonControlsEx(c.byref(init))
 callbackType=c.WINFUNCTYPE(c.c_ssize_t,w.HWND,w.UINT,w.WPARAM,w.LPARAM)
@@ -26,6 +27,8 @@ user.GetWindowRect.argtypes=[w.HWND,c.POINTER(w.RECT)];user.GetClientRect.argtyp
 user.MapDialogRect.argtypes=[w.HWND,c.POINTER(w.RECT)];user.DestroyWindow.argtypes=[w.HWND]
 user.ScreenToClient.argtypes=[w.HWND,c.POINTER(w.POINT)]
 user.ClientToScreen.argtypes=[w.HWND,c.POINTER(w.POINT)]
+user.SendMessageW.argtypes=[w.HWND,w.UINT,w.WPARAM,w.LPARAM]
+user.SendMessageW.restype=c.c_ssize_t
 pe=pefile.PE(str(args.exe));doc=json.loads(args.source.read_text(encoding='utf-8'))
 resources={}
 for kind in pe.DIRECTORY_ENTRY_RESOURCE.entries:
@@ -54,6 +57,10 @@ for dialog in doc['dialogs']:
    if child:
     rect=w.RECT();user.GetWindowRect(child,c.byref(rect));point=w.POINT(rect.left,rect.top);user.ScreenToClient(hwnd,c.byref(point))
     control['nativeRectPixels']=[point.x,point.y,rect.right-rect.left,rect.bottom-rect.top]
+    if control.get('windowClass')=='SysListView32':
+     user.SendMessageW(child,0x102f,10,0)
+     spacing=user.SendMessageW(child,0x1033,0,0)
+     control['nativeItemSpacingPixels']=[spacing&0xffff,(spacing>>16)&0xffff]
  finally:user.DestroyWindow(hwnd)
 for path in [args.output or args.source]:
  path.write_text(json.dumps(doc,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')

@@ -1,16 +1,16 @@
 # Native battle shell UI
 
-The default Web presentation now uses the native `640x480` client surface. The
+The default Web presentation now uses the native `640x440` client surface. The
 battlefield is clipped to the recovered `(0,56,624,384)` viewport from
 `0x451AB5`; it is no longer stretched to `960x640`. The logical canvas grows
 when an original modal is wider or taller than the battle client, matching the
-native window behavior (`792x480` roster, `654x480` item overview,
-`804x521` terrain overview and `816x615` party setup). The non-native
-inspector, scenario selectors and HTML command buttons are hidden unless the
-page is opened with `?chrome=1` for debugging.
+native window behavior. The DPI-unaware roster, item and terrain dialogs fit
+within the battle surface; party setup grows the canvas to `640x494`. The
+non-native inspector, scenario selectors and HTML command buttons are hidden
+unless the page is opened with `?chrome=1` for debugging.
 
 Win32 modal client origins are measured directly from hidden instances of the
-original dialog resources. Framed dialogs use `(9,38)` rather than a symmetric
+original dialog resources. Framed dialogs use `(8,31)` rather than a symmetric
 frame split; see `native-dialog-geometry.md`. This geometry drives both Canvas
 drawing and pointer hit-testing.
 
@@ -34,14 +34,14 @@ The battle shell visual baselines are:
 
 - `test-results/s00-native-port.png` for pre-opening state;
 - `test-results/s00-battle-shell.png` for the loaded battle surface;
-- `test-results/s00-action-menu.png` for the 110x154 native action layout
+- `test-results/s00-action-menu.png` for the 89x122 native action window
   positioned through `0x45B930` and `0x45B9BB`;
-- `test-results/s00-strategy-menu.png` for the 322x382 strategy-list dialog;
-- `test-results/s00-unit-info.png` for the 372x414 unit-information dialog;
+- `test-results/s00-strategy-menu.png` for the 248x293 strategy-list dialog;
+- `test-results/s00-unit-info.png` for the 295x350 unit-information dialog;
 - `test-results/s00-story-dialogue.png` for the native `640x80` message box
   scaled from the `(0,360)` virtual viewport position;
-- `test-results/s00-settings-dialog.png` for the 326-pixel settings surface;
-- `test-results/s00-save-dialog.png` for the 474x278 save/load dialog.
+- `test-results/s00-settings-dialog.png` for the 261x368 settings surface;
+- `test-results/s00-save-dialog.png` for the 372x248 save/load dialog.
 
 The item and strategy menus are mutually exclusive with the action menu. A
 closed strategy/item list can no longer be followed by `refreshActionMenu`
@@ -59,9 +59,9 @@ from the original Win32 dialog resources instead of visible HTML controls:
 
 | Surface | Resource | Client geometry | Drawing source |
 | --- | ---: | --- | --- |
-| Action menu | `279` | `110x144` client, `116x150` window | `0x45BD05`, `0x4719B4` |
-| Strategy list | `282` | `322x358` client, `328x364` window | `SysListView32 (2,24,318,300)` |
-| Item list | `242` | `340x339` client, `346x345` window | `SysListView32 (0,4,336,300)` |
+| Action menu | `279` | `83x116` client, `89x122` window | `0x45BD05`, `0x4719B4` |
+| Strategy list | `282` | `242x287` client, `248x293` window | `SysListView32 (2,20,239,240)` |
+| Item list | `242` | `255x272` client, `261x278` window | `SysListView32 (0,3,252,240)` |
 
 Action buttons use the four original `CmdIcon.dll` image-list entries mapped by
 `0x45BD05` to attack, strategy, item and wait. HTML remains only as a

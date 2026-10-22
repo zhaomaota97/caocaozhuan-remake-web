@@ -23,27 +23,36 @@ The original process is not launched and no window is shown. This run measured
 `200`, `205`, `284`, `297`, `334` and `347`, which require their owning dialog
 and remain explicit measurement boundaries.
 
+The game process is DPI-unaware. The measurement process therefore must not
+call `SetProcessDPIAware`; on the 120-DPI host it otherwise inflates every
+dialog by 25 percent. The live save dialog occupied a `362x229` outer window
+with a `356x200` visible client capture, while the hidden DPI-unaware resource
+instance measured a `372x248` outer window and `356x209` client. The width and
+dialog-unit scale agree; the remaining visible-capture height difference is
+retained as a host capture boundary.
+
 ## Recovered geometry
 
-Framed dialogs use client origin `(9,38)` inside their outer window. Their
+Framed dialogs use client origin `(8,31)` inside their outer window. Their
 frame is therefore not symmetric:
 
 | Resource | Dialog | Window | Client | Client origin |
 | --- | --- | ---: | ---: | ---: |
-| `KANKYOU` | Environment settings | `344x458` | `326x411` | `(9,38)` |
-| `166` | Unit information | `390x435` | `372x388` | `(9,38)` |
-| `186` | Roster overview | `792x379` | `774x332` | `(9,38)` |
-| `236` | Party setup | `816x615` | `798x568` | `(9,38)` |
-| `325` | Item overview | `654x439` | `636x392` | `(9,38)` |
-| `333` | Treasure catalog | `422x221` | `404x174` | `(9,38)` |
-| `335` | Terrain overview | `804x521` | `786x474` | `(9,38)` |
-| `337/338` | Load/save progress | `492x308` | `474x261` | `(9,38)` |
+| `KANKYOU` | Environment settings | `261x368` | `245x329` | `(8,31)` |
+| `166` | Unit information | `295x350` | `279x311` | `(8,31)` |
+| `186` | Roster overview | `597x305` | `581x266` | `(8,31)` |
+| `236` | Party setup | `615x494` | `599x455` | `(8,31)` |
+| `325` | Item overview | `493x353` | `477x314` | `(8,31)` |
+| `333` | Treasure catalog | `319x179` | `303x140` | `(8,31)` |
+| `335` | Terrain overview | `606x419` | `590x380` | `(8,31)` |
+| `337/338` | Load/save progress | `372x248` | `356x209` | `(8,31)` |
 
 Borderless popup dialogs `167`, `242`, `279`, `282` and `285` use client
-origin `(3,3)`. `345` uses `(0,0)`.
+origin `(3,3)`. Their canonical outer sizes are `308x224`, `261x278`,
+`89x122`, `248x293` and `269x222` respectively. `345` uses `(0,0)`.
 
-The previous renderer calculated `(window-client)/2`, which gave `(9,23)` for
-framed dialogs and shifted every child control upward by 15 pixels. Rendering
-and pointer hit-testing now consume `nativeClientOriginPixels` from the measured
-fixture. The symmetric calculation remains only as a fallback for templates
-without measured geometry.
+The previous renderer calculated `(window-client)/2`, which gave `(8,23)` for
+framed dialogs and shifted every child control upward by eight pixels. Rendering
+and pointer hit-testing now consume `nativeClientOriginPixels` from the
+DPI-unaware fixture. The symmetric calculation remains only as a fallback for
+templates without measured geometry.

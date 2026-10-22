@@ -319,7 +319,7 @@ const updatePartySetup=()=>{
     onConfirm:()=>session?.confirmPartySetup(),
     onCancel:()=>session?.cancelPartySetup()
   });
-  positionCanvasModal(partySetupPanel,816,615);
+  positionCanvasModal(partySetupPanel,615,494);
 };
 
 const nativeHudPhaseNames={
@@ -645,7 +645,7 @@ const showUnitInfo=(unit:S00UnitView,preserveTab=false)=>{
     description.textContent=value;
     return [term,description];
   }));
-  positionCanvasModal(unitInfoDialog,390,435);
+  positionCanvasModal(unitInfoDialog,295,350);
   unitInfoDialog.hidden=false;
 };
 
@@ -694,7 +694,7 @@ const refreshActionMenu=()=>{
     initializeDialog:()=>{},
     positionDialog:()=>nativePositionActionMenu(
       nativeActionFrame,nativeActionView,{
-        windowRect:()=>({left:0,top:0,right:116,bottom:150}),
+        windowRect:()=>({left:0,top:0,right:89,bottom:122}),
         parentClientToScreen:(x,y)=>({
           x:view.rect.left+x*view.rect.width/view.width,
           y:view.rect.top+y*view.rect.height/view.height
@@ -729,7 +729,7 @@ const refreshItemMenu=()=>{
     hideItemMenuOverlay();
     return;
   }
-  positionCanvasModal(itemMenu,346,345);
+  positionCanvasModal(itemMenu,261,278);
   itemMenu.hidden=false;
   renderer.showNativeItemMenu(rows);
 };
@@ -757,7 +757,7 @@ const refreshStrategyMenu=()=>{
     hideStrategyMenuOverlay();
     return;
   }
-  positionCanvasModal(strategyMenu,328,364);
+  positionCanvasModal(strategyMenu,248,293);
   strategyMenu.hidden=false;
   renderer.showNativeStrategyMenu(
     rows,session.selected?.mp??0,session.selected?.name??''
@@ -946,7 +946,7 @@ const openSaveDialog=(mode:'save'|'load')=>{
     return button;
   }));
   renderer.hideNativeConfirm();
-  positionCanvasModal(saveDialog,492,308);
+  positionCanvasModal(saveDialog,372,248);
   saveDialog.hidden=false;
   renderer.showNativeSaveDialog(mode,nativeSaveRows());
 };

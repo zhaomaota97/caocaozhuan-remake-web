@@ -41,10 +41,10 @@
           "text": "确定",
           "creationData": "",
           "nativeRectPixels": [
-            44,
-            368,
-            100,
-            26
+            33,
+            294,
+            75,
+            21
           ]
         },
         {
@@ -64,10 +64,10 @@
           "text": "取消",
           "creationData": "",
           "nativeRectPixels": [
-            182,
-            368,
-            100,
-            26
+            137,
+            294,
+            75,
+            21
           ]
         },
         {
@@ -121,10 +121,10 @@
           "text": "听背景音乐",
           "creationData": "",
           "nativeRectPixels": [
-            18,
-            64,
-            288,
-            26
+            14,
+            51,
+            216,
+            21
           ]
         },
         {
@@ -144,10 +144,10 @@
           "text": "听音效",
           "creationData": "",
           "nativeRectPixels": [
-            18,
-            92,
-            288,
-            26
+            14,
+            74,
+            216,
+            21
           ]
         },
         {
@@ -167,10 +167,10 @@
           "text": "战斗时，窗口自动最大化",
           "creationData": "",
           "nativeRectPixels": [
-            18,
-            120,
-            288,
-            28
+            14,
+            96,
+            216,
+            23
           ]
         },
         {
@@ -190,10 +190,10 @@
           "text": "快",
           "creationData": "",
           "nativeRectPixels": [
-            58,
-            285,
-            64,
-            15
+            44,
+            228,
+            48,
+            12
           ]
         },
         {
@@ -213,10 +213,10 @@
           "text": "普通",
           "creationData": "",
           "nativeRectPixels": [
-            138,
-            285,
-            62,
-            15
+            104,
+            228,
+            47,
+            12
           ]
         },
         {
@@ -236,10 +236,10 @@
           "text": "慢",
           "creationData": "",
           "nativeRectPixels": [
-            218,
-            285,
-            64,
-            15
+            164,
+            228,
+            48,
+            12
           ]
         },
         {
@@ -259,10 +259,10 @@
           "text": "武将移动速度",
           "creationData": "",
           "nativeRectPixels": [
-            18,
-            266,
-            288,
-            41
+            14,
+            213,
+            216,
+            33
           ]
         },
         {
@@ -282,10 +282,10 @@
           "text": "慢",
           "creationData": "",
           "nativeRectPixels": [
-            58,
-            231,
-            64,
-            15
+            44,
+            185,
+            48,
+            12
           ]
         },
         {
@@ -305,10 +305,10 @@
           "text": "普通",
           "creationData": "",
           "nativeRectPixels": [
-            138,
-            231,
-            62,
-            15
+            104,
+            185,
+            47,
+            12
           ]
         },
         {
@@ -328,10 +328,10 @@
           "text": "快",
           "creationData": "",
           "nativeRectPixels": [
-            218,
-            231,
-            64,
-            15
+            164,
+            185,
+            48,
+            12
           ]
         },
         {
@@ -368,10 +368,10 @@
           "text": "战斗时，自动显示战场缩小图",
           "creationData": "",
           "nativeRectPixels": [
-            18,
-            148,
-            288,
-            28
+            14,
+            119,
+            216,
+            23
           ]
         },
         {
@@ -391,10 +391,10 @@
           "text": "会话窗口不自动关闭",
           "creationData": "",
           "nativeRectPixels": [
-            18,
-            176,
-            288,
-            28
+            14,
+            141,
+            216,
+            23
           ]
         },
         {
@@ -431,10 +431,10 @@
           "text": "",
           "creationData": "",
           "nativeRectPixels": [
-            122,
-            326,
-            122,
-            23
+            92,
+            261,
+            92,
+            20
           ]
         }
       ],
@@ -445,20 +445,20 @@
       "resourceName": "KANKYOU",
       "language": 2052,
       "nativeClientPixels": [
-        326,
-        411
+        245,
+        329
       ],
       "nativeWindowPixels": [
-        344,
-        458
+        261,
+        368
       ],
       "nativeClientOriginPixels": [
-        9,
-        38
+        8,
+        31
       ],
       "dialogBasePixels": [
-        8,
-        15
+        6,
+        12
       ]
     },
     {
@@ -500,10 +500,10 @@
           "text": "确定",
           "creationData": "",
           "nativeRectPixels": [
-            228,
-            354,
-            90,
-            24
+            171,
+            284,
+            68,
+            20
           ]
         },
         {
@@ -523,10 +523,10 @@
           "text": "上一武将",
           "creationData": "",
           "nativeRectPixels": [
-            8,
-            354,
-            80,
-            24
+            6,
+            284,
+            60,
+            20
           ]
         },
         {
@@ -546,10 +546,10 @@
           "text": "下一武将",
           "creationData": "",
           "nativeRectPixels": [
-            88,
-            354,
-            80,
-            24
+            66,
+            284,
+            60,
+            20
           ]
         },
         {
@@ -567,10 +567,10 @@
           "text": "Tab1",
           "creationData": "",
           "nativeRectPixels": [
-            166,
-            6,
-            200,
-            341
+            125,
+            5,
+            150,
+            273
           ]
         },
         {
@@ -590,10 +590,10 @@
           "text": "Name",
           "creationData": "",
           "nativeRectPixels": [
-            92,
-            17,
-            70,
-            15
+            69,
+            14,
+            53,
+            12
           ]
         },
         {
@@ -613,10 +613,10 @@
           "text": "Belong",
           "creationData": "",
           "nativeRectPixels": [
-            92,
-            39,
-            72,
-            15
+            69,
+            32,
+            54,
+            12
           ]
         },
         {
@@ -636,10 +636,10 @@
           "text": "",
           "creationData": "",
           "nativeRectPixels": [
-            6,
-            6,
-            76,
-            107
+            5,
+            5,
+            57,
+            86
           ]
         },
         {
@@ -659,10 +659,10 @@
           "text": "Attribute",
           "creationData": "",
           "nativeRectPixels": [
-            12,
-            143,
-            64,
-            15
+            9,
+            114,
+            48,
+            12
           ]
         },
         {
@@ -682,10 +682,10 @@
           "text": "99",
           "creationData": "",
           "nativeRectPixels": [
-            36,
-            167,
-            16,
-            15
+            27,
+            134,
+            12,
+            12
           ]
         },
         {
@@ -722,10 +722,10 @@
           "text": "",
           "creationData": "",
           "nativeRectPixels": [
-            88,
-            167,
-            62,
-            15
+            66,
+            134,
+            47,
+            12
           ]
         },
         {
@@ -779,10 +779,10 @@
           "text": "",
           "creationData": "",
           "nativeRectPixels": [
-            36,
-            221,
-            114,
-            15
+            27,
+            177,
+            86,
+            12
           ]
         },
         {
@@ -819,10 +819,10 @@
           "text": "",
           "creationData": "",
           "nativeRectPixels": [
-            36,
-            246,
-            114,
-            15
+            27,
+            197,
+            86,
+            12
           ]
         },
         {
@@ -859,10 +859,10 @@
           "text": "Status",
           "creationData": "",
           "nativeRectPixels": [
-            14,
-            274,
-            134,
-            62
+            11,
+            219,
+            101,
+            50
           ]
         },
         {
@@ -899,10 +899,10 @@
           "text": "现金",
           "creationData": "",
           "nativeRectPixels": [
-            92,
-            68,
-            68,
-            38
+            69,
+            54,
+            51,
+            30
           ]
         },
         {
@@ -922,10 +922,10 @@
           "text": "65535",
           "creationData": "",
           "nativeRectPixels": [
-            98,
-            84,
-            54,
-            15
+            74,
+            68,
+            41,
+            12
           ]
         },
         {
@@ -945,10 +945,10 @@
           "text": "Rubi",
           "creationData": "",
           "nativeRectPixels": [
-            88,
-            8,
-            70,
-            15
+            66,
+            6,
+            53,
+            12
           ]
         }
       ],
@@ -959,20 +959,20 @@
       "resourceName": null,
       "language": 2052,
       "nativeClientPixels": [
-        372,
-        388
+        279,
+        311
       ],
       "nativeWindowPixels": [
-        390,
-        435
+        295,
+        350
       ],
       "nativeClientOriginPixels": [
-        9,
-        38
+        8,
+        31
       ],
       "dialogBasePixels": [
-        8,
-        15
+        6,
+        12
       ]
     },
     {
@@ -1014,10 +1014,10 @@
           "text": "Item Name",
           "creationData": "",
           "nativeRectPixels": [
-            80,
-            9,
-            128,
-            15
+            60,
+            8,
+            96,
+            12
           ]
         },
         {
@@ -1037,10 +1037,10 @@
           "text": "99",
           "creationData": "",
           "nativeRectPixels": [
-            114,
-            32,
-            16,
-            15
+            86,
+            26,
+            12,
+            12
           ]
         },
         {
@@ -1060,10 +1060,10 @@
           "text": "Lv",
           "creationData": "",
           "nativeRectPixels": [
-            92,
-            32,
-            16,
-            15
+            69,
+            26,
+            12,
+            12
           ]
         },
         {
@@ -1083,10 +1083,10 @@
           "text": "",
           "creationData": "",
           "nativeRectPixels": [
-            174,
-            32,
-            80,
-            15
+            131,
+            26,
+            60,
+            12
           ]
         },
         {
@@ -1106,10 +1106,10 @@
           "text": "Exp",
           "creationData": "",
           "nativeRectPixels": [
-            146,
-            32,
-            24,
-            15
+            110,
+            26,
+            18,
+            12
           ]
         },
         {
@@ -1129,10 +1129,10 @@
           "text": "",
           "creationData": "",
           "nativeRectPixels": [
-            20,
-            9,
-            40,
-            38
+            15,
+            8,
+            30,
+            30
           ]
         },
         {
@@ -1152,10 +1152,10 @@
           "text": "Atr.",
           "creationData": "",
           "nativeRectPixels": [
-            62,
-            71,
-            46,
-            15
+            47,
+            57,
+            35,
+            12
           ]
         },
         {
@@ -1192,10 +1192,10 @@
           "text": "9999",
           "creationData": "",
           "nativeRectPixels": [
-            62,
-            94,
-            46,
-            15
+            47,
+            75,
+            35,
+            12
           ]
         },
         {
@@ -1249,10 +1249,10 @@
           "text": "Effect",
           "creationData": "",
           "nativeRectPixels": [
-            132,
-            71,
-            140,
-            15
+            99,
+            57,
+            105,
+            12
           ]
         },
         {
@@ -1272,10 +1272,10 @@
           "text": "Additional Effect",
           "creationData": "",
           "nativeRectPixels": [
-            132,
-            94,
-            140,
-            15
+            99,
+            75,
+            105,
+            12
           ]
         },
         {
@@ -1312,10 +1312,10 @@
           "text": "Description",
           "creationData": "",
           "nativeRectPixels": [
-            16,
-            128,
-            258,
-            105
+            12,
+            102,
+            194,
+            84
           ]
         },
         {
@@ -1335,10 +1335,10 @@
           "text": "君主类",
           "creationData": "",
           "nativeRectPixels": [
-            300,
-            30,
-            84,
-            15
+            225,
+            24,
+            63,
+            12
           ]
         },
         {
@@ -1358,10 +1358,10 @@
           "text": "步兵类",
           "creationData": "",
           "nativeRectPixels": [
-            300,
-            45,
-            84,
-            15
+            225,
+            36,
+            63,
+            12
           ]
         },
         {
@@ -1381,10 +1381,10 @@
           "text": "弓兵类",
           "creationData": "",
           "nativeRectPixels": [
-            300,
-            60,
-            84,
-            15
+            225,
+            48,
+            63,
+            12
           ]
         },
         {
@@ -1404,10 +1404,10 @@
           "text": "骑兵类",
           "creationData": "",
           "nativeRectPixels": [
-            300,
-            75,
-            84,
-            15
+            225,
+            60,
+            63,
+            12
           ]
         },
         {
@@ -1427,10 +1427,10 @@
           "text": "弓骑兵类",
           "creationData": "",
           "nativeRectPixels": [
-            300,
-            90,
-            84,
-            15
+            225,
+            72,
+            63,
+            12
           ]
         },
         {
@@ -1450,10 +1450,10 @@
           "text": "炮车类",
           "creationData": "",
           "nativeRectPixels": [
-            300,
-            105,
+            225,
             84,
-            15
+            63,
+            12
           ]
         },
         {
@@ -1473,10 +1473,10 @@
           "text": "武术家类",
           "creationData": "",
           "nativeRectPixels": [
-            300,
-            120,
-            84,
-            15
+            225,
+            96,
+            63,
+            12
           ]
         },
         {
@@ -1496,10 +1496,10 @@
           "text": "贼兵类",
           "creationData": "",
           "nativeRectPixels": [
-            300,
-            135,
-            84,
-            15
+            225,
+            108,
+            63,
+            12
           ]
         },
         {
@@ -1519,10 +1519,10 @@
           "text": "策士类",
           "creationData": "",
           "nativeRectPixels": [
-            300,
-            150,
-            84,
-            15
+            225,
+            120,
+            63,
+            12
           ]
         },
         {
@@ -1542,10 +1542,10 @@
           "text": "风水士类",
           "creationData": "",
           "nativeRectPixels": [
-            300,
-            165,
-            84,
-            15
+            225,
+            132,
+            63,
+            12
           ]
         },
         {
@@ -1565,10 +1565,10 @@
           "text": "道士类",
           "creationData": "",
           "nativeRectPixels": [
-            300,
-            180,
-            84,
-            15
+            225,
+            144,
+            63,
+            12
           ]
         },
         {
@@ -1588,10 +1588,10 @@
           "text": "骑马策士类",
           "creationData": "",
           "nativeRectPixels": [
-            300,
-            195,
-            84,
-            15
+            225,
+            156,
+            63,
+            12
           ]
         },
         {
@@ -1611,10 +1611,10 @@
           "text": "舞娘类",
           "creationData": "",
           "nativeRectPixels": [
-            300,
-            210,
-            84,
-            15
+            225,
+            168,
+            63,
+            12
           ]
         },
         {
@@ -1651,10 +1651,10 @@
           "text": "确认",
           "creationData": "",
           "nativeRectPixels": [
-            304,
-            240,
-            90,
-            24
+            228,
+            192,
+            68,
+            20
           ]
         },
         {
@@ -1674,10 +1674,10 @@
           "text": "Rubi",
           "creationData": "",
           "nativeRectPixels": [
-            80,
-            8,
-            128,
-            15
+            60,
+            6,
+            96,
+            12
           ]
         }
       ],
@@ -1688,20 +1688,20 @@
       "resourceName": null,
       "language": 2052,
       "nativeClientPixels": [
-        402,
-        272
+        302,
+        218
       ],
       "nativeWindowPixels": [
-        408,
-        278
+        308,
+        224
       ],
       "nativeClientOriginPixels": [
         3,
         3
       ],
       "dialogBasePixels": [
-        8,
-        15
+        6,
+        12
       ]
     },
     {
@@ -2326,10 +2326,10 @@
           "text": "确定",
           "creationData": "",
           "nativeRectPixels": [
-            676,
-            300,
-            90,
-            24
+            507,
+            240,
+            68,
+            20
           ]
         },
         {
@@ -2347,10 +2347,14 @@
           "text": "List2",
           "creationData": "",
           "nativeRectPixels": [
-            8,
-            4,
-            758,
-            287
+            6,
+            3,
+            569,
+            230
+          ],
+          "nativeItemSpacingPixels": [
+            43,
+            43
           ]
         },
         {
@@ -2370,10 +2374,10 @@
           "text": "我军",
           "creationData": "",
           "nativeRectPixels": [
-            26,
-            308,
-            70,
-            17
+            20,
+            246,
+            53,
+            14
           ]
         },
         {
@@ -2393,10 +2397,10 @@
           "text": "敌军",
           "creationData": "",
           "nativeRectPixels": [
-            106,
-            308,
-            60,
-            17
+            80,
+            246,
+            45,
+            14
           ]
         }
       ],
@@ -2407,20 +2411,20 @@
       "resourceName": null,
       "language": 2052,
       "nativeClientPixels": [
-        774,
-        332
+        581,
+        266
       ],
       "nativeWindowPixels": [
-        792,
-        379
+        597,
+        305
       ],
       "nativeClientOriginPixels": [
-        9,
-        38
+        8,
+        31
       ],
       "dialogBasePixels": [
-        8,
-        15
+        6,
+        12
       ]
     },
     {
@@ -2459,10 +2463,10 @@
           "text": "开始新游戏",
           "creationData": "",
           "nativeRectPixels": [
-            16,
-            13,
-            234,
-            38
+            12,
+            11,
+            176,
+            30
           ]
         },
         {
@@ -2482,10 +2486,10 @@
           "text": "读取保存进度",
           "creationData": "",
           "nativeRectPixels": [
-            16,
-            51,
-            234,
-            38
+            12,
+            41,
+            176,
+            30
           ]
         },
         {
@@ -2505,10 +2509,10 @@
           "text": "环境设定",
           "creationData": "",
           "nativeRectPixels": [
-            16,
-            88,
-            234,
-            38
+            12,
+            71,
+            176,
+            30
           ]
         },
         {
@@ -2528,10 +2532,10 @@
           "text": "结束游戏",
           "creationData": "",
           "nativeRectPixels": [
-            16,
-            126,
-            234,
-            38
+            12,
+            101,
+            176,
+            30
           ]
         }
       ],
@@ -2542,20 +2546,20 @@
       "resourceName": null,
       "language": 2052,
       "nativeClientPixels": [
-        270,
-        178
+        203,
+        143
       ],
       "nativeWindowPixels": [
-        288,
-        225
+        219,
+        182
       ],
       "nativeClientOriginPixels": [
-        9,
-        38
+        8,
+        31
       ],
       "dialogBasePixels": [
-        8,
-        15
+        6,
+        12
       ]
     },
     {
@@ -2892,10 +2896,10 @@
           "text": "决定",
           "creationData": "",
           "nativeRectPixels": [
-            552,
-            538,
-            114,
-            26
+            414,
+            431,
+            86,
+            21
           ]
         },
         {
@@ -2915,10 +2919,10 @@
           "text": "取消",
           "creationData": "",
           "nativeRectPixels": [
-            674,
-            538,
-            114,
-            26
+            506,
+            431,
+            86,
+            21
           ]
         },
         {
@@ -2938,10 +2942,10 @@
           "text": "",
           "creationData": "",
           "nativeRectPixels": [
+            6,
             8,
-            9,
-            532,
-            383
+            399,
+            306
           ]
         },
         {
@@ -2961,10 +2965,10 @@
           "text": "Count   ( 99 / 99 )",
           "creationData": "",
           "nativeRectPixels": [
-            54,
-            394,
-            170,
-            17
+            41,
+            315,
+            128,
+            14
           ]
         },
         {
@@ -2984,10 +2988,10 @@
           "text": "",
           "creationData": "",
           "nativeRectPixels": [
-            8,
-            413,
-            532,
-            135
+            6,
+            330,
+            399,
+            108
           ]
         },
         {
@@ -3007,10 +3011,10 @@
           "text": "Name",
           "creationData": "",
           "nativeRectPixels": [
-            640,
-            24,
-            108,
-            19
+            480,
+            20,
+            81,
+            15
           ]
         },
         {
@@ -3030,10 +3034,10 @@
           "text": "Attribute",
           "creationData": "",
           "nativeRectPixels": [
-            640,
-            45,
-            74,
-            15
+            480,
+            36,
+            56,
+            12
           ]
         },
         {
@@ -3053,10 +3057,10 @@
           "text": "99",
           "creationData": "",
           "nativeRectPixels": [
-            762,
-            45,
-            18,
-            15
+            572,
+            36,
+            14,
+            12
           ]
         },
         {
@@ -3093,10 +3097,10 @@
           "text": "",
           "creationData": "",
           "nativeRectPixels": [
-            554,
-            23,
-            80,
-            107
+            416,
+            18,
+            60,
+            86
           ]
         },
         {
@@ -3116,10 +3120,10 @@
           "text": "100",
           "creationData": "",
           "nativeRectPixels": [
-            688,
-            71,
-            22,
-            15
+            516,
+            57,
+            17,
+            12
           ]
         },
         {
@@ -3156,10 +3160,10 @@
           "text": "100",
           "creationData": "",
           "nativeRectPixels": [
-            688,
-            92,
-            22,
-            15
+            516,
+            74,
+            17,
+            12
           ]
         },
         {
@@ -3196,10 +3200,10 @@
           "text": "100",
           "creationData": "",
           "nativeRectPixels": [
-            688,
-            113,
-            22,
-            15
+            516,
+            90,
+            17,
+            12
           ]
         },
         {
@@ -3236,10 +3240,10 @@
           "text": "100",
           "creationData": "",
           "nativeRectPixels": [
-            762,
-            71,
-            22,
-            15
+            572,
+            57,
+            17,
+            12
           ]
         },
         {
@@ -3276,10 +3280,10 @@
           "text": "100",
           "creationData": "",
           "nativeRectPixels": [
-            762,
-            92,
-            22,
-            15
+            572,
+            74,
+            17,
+            12
           ]
         },
         {
@@ -3316,10 +3320,10 @@
           "text": "",
           "creationData": "",
           "nativeRectPixels": [
-            562,
-            159,
-            174,
-            13
+            422,
+            128,
+            131,
+            11
           ]
         },
         {
@@ -3339,10 +3343,10 @@
           "text": "1000",
           "creationData": "",
           "nativeRectPixels": [
-            744,
-            159,
-            36,
-            15
+            558,
+            128,
+            27,
+            12
           ]
         },
         {
@@ -3379,10 +3383,10 @@
           "text": "",
           "creationData": "",
           "nativeRectPixels": [
-            562,
-            203,
-            174,
-            13
+            422,
+            162,
+            131,
+            11
           ]
         },
         {
@@ -3402,10 +3406,10 @@
           "text": "1000",
           "creationData": "",
           "nativeRectPixels": [
-            744,
-            203,
-            36,
-            15
+            558,
+            162,
+            27,
+            12
           ]
         },
         {
@@ -3442,10 +3446,10 @@
           "text": "",
           "creationData": "",
           "nativeRectPixels": [
-            562,
-            246,
-            174,
-            13
+            422,
+            197,
+            131,
+            11
           ]
         },
         {
@@ -3465,10 +3469,10 @@
           "text": "1000",
           "creationData": "",
           "nativeRectPixels": [
-            744,
-            246,
-            36,
-            15
+            558,
+            197,
+            27,
+            12
           ]
         },
         {
@@ -3505,10 +3509,10 @@
           "text": "",
           "creationData": "",
           "nativeRectPixels": [
-            562,
-            289,
-            174,
-            13
+            422,
+            231,
+            131,
+            11
           ]
         },
         {
@@ -3528,10 +3532,10 @@
           "text": "1000",
           "creationData": "",
           "nativeRectPixels": [
-            744,
-            289,
-            36,
-            15
+            558,
+            231,
+            27,
+            12
           ]
         },
         {
@@ -3568,10 +3572,10 @@
           "text": "",
           "creationData": "",
           "nativeRectPixels": [
-            562,
-            332,
-            174,
-            13
+            422,
+            266,
+            131,
+            11
           ]
         },
         {
@@ -3591,10 +3595,10 @@
           "text": "1000",
           "creationData": "",
           "nativeRectPixels": [
-            744,
-            332,
-            36,
-            15
+            558,
+            266,
+            27,
+            12
           ]
         },
         {
@@ -3631,10 +3635,10 @@
           "text": "",
           "creationData": "",
           "nativeRectPixels": [
-            562,
-            375,
-            174,
-            13
+            422,
+            300,
+            131,
+            11
           ]
         },
         {
@@ -3654,10 +3658,10 @@
           "text": "1000",
           "creationData": "",
           "nativeRectPixels": [
-            744,
-            375,
-            36,
-            15
+            558,
+            300,
+            27,
+            12
           ]
         },
         {
@@ -3694,10 +3698,10 @@
           "text": "",
           "creationData": "",
           "nativeRectPixels": [
-            562,
-            418,
-            174,
-            13
+            422,
+            335,
+            131,
+            11
           ]
         },
         {
@@ -3717,10 +3721,10 @@
           "text": "1000",
           "creationData": "",
           "nativeRectPixels": [
-            744,
-            418,
-            36,
-            15
+            558,
+            335,
+            27,
+            12
           ]
         },
         {
@@ -3757,10 +3761,10 @@
           "text": "",
           "creationData": "",
           "nativeRectPixels": [
-            562,
-            461,
-            174,
-            13
+            422,
+            369,
+            131,
+            11
           ]
         },
         {
@@ -3780,10 +3784,10 @@
           "text": "1000",
           "creationData": "",
           "nativeRectPixels": [
-            744,
-            461,
-            36,
-            15
+            558,
+            369,
+            27,
+            12
           ]
         },
         {
@@ -3820,10 +3824,10 @@
           "text": "99",
           "creationData": "",
           "nativeRectPixels": [
-            744,
-            504,
-            36,
-            15
+            558,
+            404,
+            27,
+            12
           ]
         },
         {
@@ -3868,20 +3872,20 @@
       "resourceName": null,
       "language": 2052,
       "nativeClientPixels": [
-        798,
-        568
+        599,
+        455
       ],
       "nativeWindowPixels": [
-        816,
-        615
+        615,
+        494
       ],
       "nativeClientOriginPixels": [
-        9,
-        38
+        8,
+        31
       ],
       "dialogBasePixels": [
-        8,
-        15
+        6,
+        12
       ]
     },
     {
@@ -3920,10 +3924,10 @@
           "text": "取消",
           "creationData": "",
           "nativeRectPixels": [
-            236,
-            311,
-            100,
-            26
+            177,
+            249,
+            75,
+            21
           ]
         },
         {
@@ -3942,9 +3946,13 @@
           "creationData": "",
           "nativeRectPixels": [
             0,
-            4,
-            336,
-            300
+            3,
+            252,
+            240
+          ],
+          "nativeItemSpacingPixels": [
+            43,
+            43
           ]
         }
       ],
@@ -3955,20 +3963,20 @@
       "resourceName": null,
       "language": 2052,
       "nativeClientPixels": [
-        340,
-        339
+        255,
+        272
       ],
       "nativeWindowPixels": [
-        346,
-        345
+        261,
+        278
       ],
       "nativeClientOriginPixels": [
         3,
         3
       ],
       "dialogBasePixels": [
-        8,
-        15
+        6,
+        12
       ]
     },
     {
@@ -4008,9 +4016,9 @@
           "creationData": "",
           "nativeRectPixels": [
             0,
-            118,
-            110,
-            26
+            95,
+            83,
+            21
           ]
         },
         {
@@ -4032,8 +4040,8 @@
           "nativeRectPixels": [
             0,
             2,
-            110,
-            26
+            83,
+            21
           ]
         },
         {
@@ -4054,9 +4062,9 @@
           "creationData": "",
           "nativeRectPixels": [
             0,
-            28,
-            110,
-            26
+            23,
+            83,
+            21
           ]
         },
         {
@@ -4077,9 +4085,9 @@
           "creationData": "",
           "nativeRectPixels": [
             0,
-            54,
-            110,
-            26
+            44,
+            83,
+            21
           ]
         },
         {
@@ -4100,9 +4108,9 @@
           "creationData": "",
           "nativeRectPixels": [
             0,
-            86,
-            110,
-            26
+            69,
+            83,
+            21
           ]
         }
       ],
@@ -4113,20 +4121,20 @@
       "resourceName": null,
       "language": 2052,
       "nativeClientPixels": [
-        110,
-        144
+        83,
+        116
       ],
       "nativeWindowPixels": [
-        116,
-        150
+        89,
+        122
       ],
       "nativeClientOriginPixels": [
         3,
         3
       ],
       "dialogBasePixels": [
-        8,
-        15
+        6,
+        12
       ]
     },
     {
@@ -4165,10 +4173,10 @@
           "text": "取消",
           "creationData": "",
           "nativeRectPixels": [
-            220,
-            330,
-            100,
-            26
+            165,
+            264,
+            75,
+            21
           ]
         },
         {
@@ -4188,10 +4196,10 @@
           "text": "",
           "creationData": "",
           "nativeRectPixels": [
-            100,
-            4,
-            114,
-            15
+            75,
+            3,
+            86,
+            12
           ]
         },
         {
@@ -4211,10 +4219,10 @@
           "text": "MP",
           "creationData": "",
           "nativeRectPixels": [
-            76,
-            4,
-            20,
-            15
+            57,
+            3,
+            15,
+            12
           ]
         },
         {
@@ -4234,10 +4242,10 @@
           "text": "Name",
           "creationData": "",
           "nativeRectPixels": [
-            6,
-            4,
-            56,
-            15
+            5,
+            3,
+            42,
+            12
           ]
         },
         {
@@ -4256,9 +4264,13 @@
           "creationData": "",
           "nativeRectPixels": [
             2,
-            24,
-            318,
-            300
+            20,
+            239,
+            240
+          ],
+          "nativeItemSpacingPixels": [
+            43,
+            43
           ]
         }
       ],
@@ -4269,20 +4281,20 @@
       "resourceName": null,
       "language": 2052,
       "nativeClientPixels": [
-        322,
-        358
+        242,
+        287
       ],
       "nativeWindowPixels": [
-        328,
-        364
+        248,
+        293
       ],
       "nativeClientOriginPixels": [
         3,
         3
       ],
       "dialogBasePixels": [
-        8,
-        15
+        6,
+        12
       ]
     },
     {
@@ -4709,10 +4721,10 @@
           "text": "Magic Name",
           "creationData": "",
           "nativeRectPixels": [
-            78,
-            23,
-            128,
-            15
+            59,
+            18,
+            96,
+            12
           ]
         },
         {
@@ -4732,10 +4744,10 @@
           "text": "",
           "creationData": "",
           "nativeRectPixels": [
-            24,
-            11,
-            40,
-            38
+            18,
+            9,
+            30,
+            30
           ]
         },
         {
@@ -4755,10 +4767,10 @@
           "text": "Effect",
           "creationData": "",
           "nativeRectPixels": [
-            96,
-            71,
-            70,
-            15
+            72,
+            57,
+            53,
+            12
           ]
         },
         {
@@ -4812,10 +4824,10 @@
           "text": "99",
           "creationData": "",
           "nativeRectPixels": [
-            142,
-            94,
-            24,
-            15
+            107,
+            75,
+            18,
+            12
           ]
         },
         {
@@ -4852,10 +4864,10 @@
           "text": "",
           "creationData": "",
           "nativeRectPixels": [
-            262,
-            26,
-            72,
-            81
+            197,
+            21,
+            54,
+            65
           ]
         },
         {
@@ -4892,10 +4904,10 @@
           "text": "",
           "creationData": "",
           "nativeRectPixels": [
-            262,
-            143,
-            72,
-            81
+            197,
+            114,
+            54,
+            65
           ]
         },
         {
@@ -4932,10 +4944,10 @@
           "text": "Description",
           "creationData": "",
           "nativeRectPixels": [
-            8,
-            128,
-            236,
-            105
+            6,
+            102,
+            177,
+            84
           ]
         },
         {
@@ -4955,10 +4967,10 @@
           "text": "确认",
           "creationData": "",
           "nativeRectPixels": [
-            252,
-            238,
-            90,
-            24
+            189,
+            191,
+            68,
+            20
           ]
         },
         {
@@ -5012,10 +5024,10 @@
           "text": "Rubi",
           "creationData": "",
           "nativeRectPixels": [
-            78,
-            8,
-            128,
-            15
+            59,
+            6,
+            96,
+            12
           ]
         }
       ],
@@ -5026,20 +5038,20 @@
       "resourceName": null,
       "language": 2052,
       "nativeClientPixels": [
-        350,
-        270
+        263,
+        216
       ],
       "nativeWindowPixels": [
-        356,
-        276
+        269,
+        222
       ],
       "nativeClientOriginPixels": [
         3,
         3
       ],
       "dialogBasePixels": [
-        8,
-        15
+        6,
+        12
       ]
     },
     {
@@ -5126,10 +5138,10 @@
           "text": "OK",
           "creationData": "",
           "nativeRectPixels": [
-            30,
-            60,
-            100,
-            26
+            23,
+            48,
+            75,
+            21
           ]
         },
         {
@@ -5149,10 +5161,10 @@
           "text": "取消",
           "creationData": "",
           "nativeRectPixels": [
-            146,
-            60,
-            100,
-            26
+            110,
+            48,
+            75,
+            21
           ]
         },
         {
@@ -5172,10 +5184,10 @@
           "text": "",
           "creationData": "",
           "nativeRectPixels": [
-            164,
-            13,
-            58,
-            30
+            123,
+            11,
+            44,
+            24
           ]
         },
         {
@@ -5193,10 +5205,10 @@
           "text": "Spin1",
           "creationData": "",
           "nativeRectPixels": [
-            224,
-            13,
-            21,
-            30
+            168,
+            11,
+            17,
+            24
           ]
         },
         {
@@ -5216,10 +5228,10 @@
           "text": "Count ( 1- 99 )∶",
           "creationData": "",
           "nativeRectPixels": [
-            22,
-            21,
-            138,
-            15
+            17,
+            17,
+            104,
+            12
           ]
         }
       ],
@@ -5230,20 +5242,20 @@
       "resourceName": null,
       "language": 2052,
       "nativeClientPixels": [
-        280,
-        99
+        210,
+        80
       ],
       "nativeWindowPixels": [
-        298,
-        146
+        226,
+        119
       ],
       "nativeClientOriginPixels": [
-        9,
-        38
+        8,
+        31
       ],
       "dialogBasePixels": [
-        8,
-        15
+        6,
+        12
       ]
     },
     {
@@ -5282,10 +5294,10 @@
           "text": "确定",
           "creationData": "",
           "nativeRectPixels": [
-            534,
-            362,
-            100,
-            26
+            401,
+            290,
+            75,
+            21
           ]
         },
         {
@@ -5303,10 +5315,14 @@
           "text": "List1",
           "creationData": "",
           "nativeRectPixels": [
-            4,
-            28,
-            614,
-            324
+            3,
+            23,
+            461,
+            260
+          ],
+          "nativeItemSpacingPixels": [
+            43,
+            43
           ]
         },
         {
@@ -5324,10 +5340,14 @@
           "text": "List1",
           "creationData": "",
           "nativeRectPixels": [
-            4,
-            28,
-            506,
-            324
+            3,
+            23,
+            380,
+            260
+          ],
+          "nativeItemSpacingPixels": [
+            43,
+            43
           ]
         },
         {
@@ -5347,8 +5367,8 @@
           "nativeRectPixels": [
             2,
             2,
-            632,
-            356
+            474,
+            285
           ]
         }
       ],
@@ -5359,20 +5379,20 @@
       "resourceName": null,
       "language": 2052,
       "nativeClientPixels": [
-        636,
-        392
+        477,
+        314
       ],
       "nativeWindowPixels": [
-        654,
-        439
+        493,
+        353
       ],
       "nativeClientOriginPixels": [
-        9,
-        38
+        8,
+        31
       ],
       "dialogBasePixels": [
-        8,
-        15
+        6,
+        12
       ]
     },
     {
@@ -5414,10 +5434,10 @@
           "text": "结束",
           "creationData": "",
           "nativeRectPixels": [
-            382,
-            394,
-            82,
-            28
+            287,
+            315,
+            62,
+            23
           ]
         },
         {
@@ -5437,10 +5457,10 @@
           "text": "999999",
           "creationData": "",
           "nativeRectPixels": [
-            310,
-            399,
-            54,
-            19
+            233,
+            320,
+            41,
+            15
           ]
         },
         {
@@ -5475,10 +5495,14 @@
           "text": "List1",
           "creationData": "",
           "nativeRectPixels": [
-            18,
-            51,
-            448,
-            324
+            14,
+            41,
+            336,
+            260
+          ],
+          "nativeItemSpacingPixels": [
+            43,
+            43
           ]
         },
         {
@@ -5496,10 +5520,14 @@
           "text": "List1",
           "creationData": "",
           "nativeRectPixels": [
-            18,
-            51,
-            448,
-            324
+            14,
+            41,
+            336,
+            260
+          ],
+          "nativeItemSpacingPixels": [
+            43,
+            43
           ]
         },
         {
@@ -5517,10 +5545,10 @@
           "text": "Tab1",
           "creationData": "",
           "nativeRectPixels": [
-            12,
-            23,
-            452,
-            360
+            9,
+            18,
+            339,
+            288
           ]
         },
         {
@@ -5557,10 +5585,10 @@
           "text": "",
           "creationData": "",
           "nativeRectPixels": [
-            506,
-            11,
-            200,
-            28
+            380,
+            9,
+            150,
+            24
           ]
         },
         {
@@ -5580,10 +5608,10 @@
           "text": "99",
           "creationData": "",
           "nativeRectPixels": [
-            744,
-            15,
-            18,
-            17
+            558,
+            12,
+            14,
+            14
           ]
         },
         {
@@ -5603,10 +5631,10 @@
           "text": "Lv",
           "creationData": "",
           "nativeRectPixels": [
-            720,
-            15,
-            16,
-            15
+            540,
+            12,
+            12,
+            12
           ]
         },
         {
@@ -5626,10 +5654,10 @@
           "text": "1000",
           "creationData": "",
           "nativeRectPixels": [
-            550,
-            158,
-            36,
-            19
+            413,
+            126,
+            27,
+            15
           ]
         },
         {
@@ -5649,10 +5677,10 @@
           "text": "+999",
           "creationData": "",
           "nativeRectPixels": [
-            590,
-            158,
-            34,
-            19
+            443,
+            126,
+            26,
+            15
           ]
         },
         {
@@ -5672,10 +5700,10 @@
           "text": "HP",
           "creationData": "",
           "nativeRectPixels": [
-            492,
-            158,
-            48,
-            15
+            369,
+            126,
+            36,
+            12
           ]
         },
         {
@@ -5695,10 +5723,10 @@
           "text": "1000",
           "creationData": "",
           "nativeRectPixels": [
-            550,
-            186,
-            36,
-            19
+            413,
+            149,
+            27,
+            15
           ]
         },
         {
@@ -5718,10 +5746,10 @@
           "text": "+999",
           "creationData": "",
           "nativeRectPixels": [
-            590,
-            186,
-            34,
-            19
+            443,
+            149,
+            26,
+            15
           ]
         },
         {
@@ -5741,10 +5769,10 @@
           "text": "MP",
           "creationData": "",
           "nativeRectPixels": [
-            492,
-            186,
-            48,
-            15
+            369,
+            149,
+            36,
+            12
           ]
         },
         {
@@ -5764,10 +5792,10 @@
           "text": "1000",
           "creationData": "",
           "nativeRectPixels": [
-            550,
-            221,
-            36,
-            19
+            413,
+            177,
+            27,
+            15
           ]
         },
         {
@@ -5787,10 +5815,10 @@
           "text": "+999",
           "creationData": "",
           "nativeRectPixels": [
-            590,
-            221,
-            34,
-            19
+            443,
+            177,
+            26,
+            15
           ]
         },
         {
@@ -5810,10 +5838,10 @@
           "text": "攻击力",
           "creationData": "",
           "nativeRectPixels": [
-            492,
-            225,
-            50,
-            15
+            369,
+            180,
+            38,
+            12
           ]
         },
         {
@@ -5833,10 +5861,10 @@
           "text": "1000",
           "creationData": "",
           "nativeRectPixels": [
-            550,
-            249,
-            36,
-            19
+            413,
+            200,
+            27,
+            15
           ]
         },
         {
@@ -5856,10 +5884,10 @@
           "text": "+999",
           "creationData": "",
           "nativeRectPixels": [
-            590,
-            249,
-            34,
-            19
+            443,
+            200,
+            26,
+            15
           ]
         },
         {
@@ -5879,10 +5907,10 @@
           "text": "精神力",
           "creationData": "",
           "nativeRectPixels": [
-            492,
-            253,
-            50,
-            15
+            369,
+            203,
+            38,
+            12
           ]
         },
         {
@@ -5902,10 +5930,10 @@
           "text": "1000",
           "creationData": "",
           "nativeRectPixels": [
-            550,
-            276,
-            36,
-            19
+            413,
+            221,
+            27,
+            15
           ]
         },
         {
@@ -5925,10 +5953,10 @@
           "text": "+999",
           "creationData": "",
           "nativeRectPixels": [
-            590,
-            276,
-            34,
-            19
+            443,
+            221,
+            26,
+            15
           ]
         },
         {
@@ -5948,10 +5976,10 @@
           "text": "防御力",
           "creationData": "",
           "nativeRectPixels": [
-            492,
-            279,
-            50,
-            15
+            369,
+            224,
+            38,
+            12
           ]
         },
         {
@@ -5971,10 +5999,10 @@
           "text": "1000",
           "creationData": "",
           "nativeRectPixels": [
-            550,
-            302,
-            36,
-            19
+            413,
+            242,
+            27,
+            15
           ]
         },
         {
@@ -5994,10 +6022,10 @@
           "text": "+999",
           "creationData": "",
           "nativeRectPixels": [
-            590,
-            302,
-            34,
-            19
+            443,
+            242,
+            26,
+            15
           ]
         },
         {
@@ -6017,10 +6045,10 @@
           "text": "爆发力",
           "creationData": "",
           "nativeRectPixels": [
-            492,
-            306,
-            50,
-            15
+            369,
+            245,
+            38,
+            12
           ]
         },
         {
@@ -6040,10 +6068,10 @@
           "text": "1000",
           "creationData": "",
           "nativeRectPixels": [
-            550,
-            328,
-            36,
-            19
+            413,
+            263,
+            27,
+            15
           ]
         },
         {
@@ -6063,10 +6091,10 @@
           "text": "+999",
           "creationData": "",
           "nativeRectPixels": [
-            590,
-            328,
-            34,
-            19
+            443,
+            263,
+            26,
+            15
           ]
         },
         {
@@ -6086,10 +6114,10 @@
           "text": "士气",
           "creationData": "",
           "nativeRectPixels": [
-            492,
-            332,
-            48,
-            15
+            369,
+            266,
+            36,
+            12
           ]
         },
         {
@@ -6109,10 +6137,10 @@
           "text": "1000",
           "creationData": "",
           "nativeRectPixels": [
-            550,
-            354,
-            36,
-            19
+            413,
+            284,
+            27,
+            15
           ]
         },
         {
@@ -6132,10 +6160,10 @@
           "text": "+999",
           "creationData": "",
           "nativeRectPixels": [
-            590,
-            354,
-            34,
-            19
+            443,
+            284,
+            26,
+            15
           ]
         },
         {
@@ -6155,10 +6183,10 @@
           "text": "移动力",
           "creationData": "",
           "nativeRectPixels": [
-            492,
-            358,
-            52,
-            15
+            369,
+            287,
+            39,
+            12
           ]
         },
         {
@@ -6178,10 +6206,10 @@
           "text": "Wepon:",
           "creationData": "",
           "nativeRectPixels": [
-            636,
-            51,
-            126,
-            15
+            477,
+            41,
+            95,
+            12
           ]
         },
         {
@@ -6201,10 +6229,10 @@
           "text": "",
           "creationData": "",
           "nativeRectPixels": [
-            636,
-            73,
-            40,
-            38
+            477,
+            59,
+            30,
+            30
           ]
         },
         {
@@ -6224,10 +6252,10 @@
           "text": "99",
           "creationData": "",
           "nativeRectPixels": [
-            712,
-            77,
-            16,
-            15
+            534,
+            62,
+            12,
+            12
           ]
         },
         {
@@ -6247,10 +6275,10 @@
           "text": "Lv",
           "creationData": "",
           "nativeRectPixels": [
-            684,
-            77,
-            16,
-            15
+            513,
+            62,
+            12,
+            12
           ]
         },
         {
@@ -6270,10 +6298,10 @@
           "text": "",
           "creationData": "",
           "nativeRectPixels": [
-            710,
-            96,
-            62,
-            15
+            533,
+            77,
+            47,
+            12
           ]
         },
         {
@@ -6293,10 +6321,10 @@
           "text": "Exp",
           "creationData": "",
           "nativeRectPixels": [
-            684,
-            96,
-            24,
-            15
+            513,
+            77,
+            18,
+            12
           ]
         },
         {
@@ -6316,10 +6344,10 @@
           "text": "Effect",
           "creationData": "",
           "nativeRectPixels": [
-            636,
-            122,
-            126,
-            15
+            477,
+            98,
+            95,
+            12
           ]
         },
         {
@@ -6339,10 +6367,10 @@
           "text": "Additional Effect",
           "creationData": "",
           "nativeRectPixels": [
-            636,
-            141,
-            126,
-            15
+            477,
+            113,
+            95,
+            12
           ]
         },
         {
@@ -6362,10 +6390,10 @@
           "text": "",
           "creationData": "",
           "nativeRectPixels": [
-            630,
-            43,
-            150,
-            118
+            473,
+            35,
+            113,
+            95
           ]
         },
         {
@@ -6385,10 +6413,10 @@
           "text": "Armor:",
           "creationData": "",
           "nativeRectPixels": [
-            638,
-            171,
-            126,
-            15
+            479,
+            137,
+            95,
+            12
           ]
         },
         {
@@ -6408,10 +6436,10 @@
           "text": "",
           "creationData": "",
           "nativeRectPixels": [
-            638,
-            193,
-            40,
-            38
+            479,
+            155,
+            30,
+            30
           ]
         },
         {
@@ -6431,10 +6459,10 @@
           "text": "99",
           "creationData": "",
           "nativeRectPixels": [
-            714,
-            197,
-            16,
-            15
+            536,
+            158,
+            12,
+            12
           ]
         },
         {
@@ -6454,10 +6482,10 @@
           "text": "Lv",
           "creationData": "",
           "nativeRectPixels": [
-            686,
-            197,
-            16,
-            15
+            515,
+            158,
+            12,
+            12
           ]
         },
         {
@@ -6477,10 +6505,10 @@
           "text": "",
           "creationData": "",
           "nativeRectPixels": [
-            710,
-            216,
-            62,
-            15
+            533,
+            173,
+            47,
+            12
           ]
         },
         {
@@ -6500,10 +6528,10 @@
           "text": "Exp",
           "creationData": "",
           "nativeRectPixels": [
-            686,
-            216,
-            24,
-            15
+            515,
+            173,
+            18,
+            12
           ]
         },
         {
@@ -6523,10 +6551,10 @@
           "text": "Effect",
           "creationData": "",
           "nativeRectPixels": [
-            636,
-            242,
-            126,
-            15
+            477,
+            194,
+            95,
+            12
           ]
         },
         {
@@ -6546,10 +6574,10 @@
           "text": "Additional Effect",
           "creationData": "",
           "nativeRectPixels": [
-            636,
-            261,
-            126,
-            15
+            477,
+            209,
+            95,
+            12
           ]
         },
         {
@@ -6569,10 +6597,10 @@
           "text": "",
           "creationData": "",
           "nativeRectPixels": [
-            630,
-            163,
-            150,
-            118
+            473,
+            131,
+            113,
+            95
           ]
         },
         {
@@ -6592,10 +6620,10 @@
           "text": "Sub Item:",
           "creationData": "",
           "nativeRectPixels": [
-            638,
-            291,
-            126,
-            15
+            479,
+            233,
+            95,
+            12
           ]
         },
         {
@@ -6615,10 +6643,10 @@
           "text": "",
           "creationData": "",
           "nativeRectPixels": [
-            638,
-            313,
-            40,
-            38
+            479,
+            251,
+            30,
+            30
           ]
         },
         {
@@ -6638,10 +6666,10 @@
           "text": "Effect",
           "creationData": "",
           "nativeRectPixels": [
-            636,
-            358,
-            126,
-            15
+            477,
+            287,
+            95,
+            12
           ]
         },
         {
@@ -6661,10 +6689,10 @@
           "text": "",
           "creationData": "",
           "nativeRectPixels": [
-            630,
-            283,
-            150,
-            99
+            473,
+            227,
+            113,
+            80
           ]
         },
         {
@@ -6684,10 +6712,10 @@
           "text": "",
           "creationData": "",
           "nativeRectPixels": [
-            524,
-            41,
-            80,
-            107
+            393,
+            33,
+            60,
+            86
           ]
         },
         {
@@ -6724,10 +6752,10 @@
           "text": "上一武将",
           "creationData": "",
           "nativeRectPixels": [
-            504,
-            394,
-            80,
-            26
+            378,
+            315,
+            60,
+            21
           ]
         },
         {
@@ -6747,10 +6775,10 @@
           "text": "下一武将",
           "creationData": "",
           "nativeRectPixels": [
-            584,
-            394,
-            80,
-            26
+            438,
+            315,
+            60,
+            21
           ]
         }
       ],
@@ -6761,20 +6789,20 @@
       "resourceName": null,
       "language": 2052,
       "nativeClientPixels": [
-        786,
-        426
+        590,
+        341
       ],
       "nativeWindowPixels": [
-        804,
-        473
+        606,
+        380
       ],
       "nativeClientOriginPixels": [
-        9,
-        38
+        8,
+        31
       ],
       "dialogBasePixels": [
-        8,
-        15
+        6,
+        12
       ]
     },
     {
@@ -6816,10 +6844,10 @@
           "text": "",
           "creationData": "",
           "nativeRectPixels": [
-            508,
-            11,
-            200,
-            28
+            381,
+            9,
+            150,
+            24
           ]
         },
         {
@@ -6839,10 +6867,10 @@
           "text": "99",
           "creationData": "",
           "nativeRectPixels": [
-            746,
-            15,
-            18,
-            17
+            560,
+            12,
+            14,
+            14
           ]
         },
         {
@@ -6862,10 +6890,10 @@
           "text": "Lv",
           "creationData": "",
           "nativeRectPixels": [
-            722,
-            15,
-            16,
-            15
+            542,
+            12,
+            12,
+            12
           ]
         },
         {
@@ -6885,10 +6913,10 @@
           "text": "1000",
           "creationData": "",
           "nativeRectPixels": [
-            536,
-            159,
-            40,
-            19
+            402,
+            128,
+            30,
+            15
           ]
         },
         {
@@ -6908,10 +6936,10 @@
           "text": "+999",
           "creationData": "",
           "nativeRectPixels": [
-            580,
-            159,
-            36,
-            19
+            435,
+            128,
+            27,
+            15
           ]
         },
         {
@@ -6931,10 +6959,10 @@
           "text": "HP",
           "creationData": "",
           "nativeRectPixels": [
-            480,
-            159,
-            48,
-            15
+            360,
+            128,
+            36,
+            12
           ]
         },
         {
@@ -6954,10 +6982,10 @@
           "text": "1000",
           "creationData": "",
           "nativeRectPixels": [
-            536,
-            186,
-            40,
-            19
+            402,
+            149,
+            30,
+            15
           ]
         },
         {
@@ -6977,10 +7005,10 @@
           "text": "+999",
           "creationData": "",
           "nativeRectPixels": [
-            580,
-            186,
-            36,
-            19
+            435,
+            149,
+            27,
+            15
           ]
         },
         {
@@ -7000,10 +7028,10 @@
           "text": "MP",
           "creationData": "",
           "nativeRectPixels": [
-            480,
-            186,
-            48,
-            15
+            360,
+            149,
+            36,
+            12
           ]
         },
         {
@@ -7023,10 +7051,10 @@
           "text": "1000",
           "creationData": "",
           "nativeRectPixels": [
-            536,
-            223,
-            40,
-            19
+            402,
+            179,
+            30,
+            15
           ]
         },
         {
@@ -7046,10 +7074,10 @@
           "text": "+999",
           "creationData": "",
           "nativeRectPixels": [
-            580,
-            223,
-            36,
-            19
+            435,
+            179,
+            27,
+            15
           ]
         },
         {
@@ -7069,10 +7097,10 @@
           "text": "攻击力",
           "creationData": "",
           "nativeRectPixels": [
-            480,
-            227,
-            50,
-            15
+            360,
+            182,
+            38,
+            12
           ]
         },
         {
@@ -7092,10 +7120,10 @@
           "text": "1000",
           "creationData": "",
           "nativeRectPixels": [
-            536,
-            249,
-            40,
-            19
+            402,
+            200,
+            30,
+            15
           ]
         },
         {
@@ -7115,10 +7143,10 @@
           "text": "+999",
           "creationData": "",
           "nativeRectPixels": [
-            580,
-            249,
-            36,
-            19
+            435,
+            200,
+            27,
+            15
           ]
         },
         {
@@ -7138,10 +7166,10 @@
           "text": "精神力",
           "creationData": "",
           "nativeRectPixels": [
-            480,
-            253,
-            50,
-            15
+            360,
+            203,
+            38,
+            12
           ]
         },
         {
@@ -7161,10 +7189,10 @@
           "text": "1000",
           "creationData": "",
           "nativeRectPixels": [
-            536,
-            276,
-            40,
-            19
+            402,
+            221,
+            30,
+            15
           ]
         },
         {
@@ -7184,10 +7212,10 @@
           "text": "+999",
           "creationData": "",
           "nativeRectPixels": [
-            580,
-            276,
-            36,
-            19
+            435,
+            221,
+            27,
+            15
           ]
         },
         {
@@ -7207,10 +7235,10 @@
           "text": "防御力",
           "creationData": "",
           "nativeRectPixels": [
-            480,
-            279,
-            50,
-            15
+            360,
+            224,
+            38,
+            12
           ]
         },
         {
@@ -7230,10 +7258,10 @@
           "text": "1000",
           "creationData": "",
           "nativeRectPixels": [
-            536,
-            302,
-            40,
-            19
+            402,
+            242,
+            30,
+            15
           ]
         },
         {
@@ -7253,10 +7281,10 @@
           "text": "+999",
           "creationData": "",
           "nativeRectPixels": [
-            580,
-            302,
-            36,
-            19
+            435,
+            242,
+            27,
+            15
           ]
         },
         {
@@ -7276,10 +7304,10 @@
           "text": "爆发力",
           "creationData": "",
           "nativeRectPixels": [
-            480,
-            306,
-            50,
-            15
+            360,
+            245,
+            38,
+            12
           ]
         },
         {
@@ -7299,10 +7327,10 @@
           "text": "1000",
           "creationData": "",
           "nativeRectPixels": [
-            536,
-            328,
-            40,
-            19
+            402,
+            263,
+            30,
+            15
           ]
         },
         {
@@ -7322,10 +7350,10 @@
           "text": "+999",
           "creationData": "",
           "nativeRectPixels": [
-            580,
-            328,
-            36,
-            19
+            435,
+            263,
+            27,
+            15
           ]
         },
         {
@@ -7345,10 +7373,10 @@
           "text": "士气",
           "creationData": "",
           "nativeRectPixels": [
-            480,
-            332,
-            48,
-            15
+            360,
+            266,
+            36,
+            12
           ]
         },
         {
@@ -7368,10 +7396,10 @@
           "text": "1000",
           "creationData": "",
           "nativeRectPixels": [
-            536,
-            354,
-            40,
-            19
+            402,
+            284,
+            30,
+            15
           ]
         },
         {
@@ -7391,10 +7419,10 @@
           "text": "+999",
           "creationData": "",
           "nativeRectPixels": [
-            580,
-            354,
-            36,
-            19
+            435,
+            284,
+            27,
+            15
           ]
         },
         {
@@ -7414,10 +7442,10 @@
           "text": "移动力",
           "creationData": "",
           "nativeRectPixels": [
-            480,
-            358,
-            52,
-            15
+            360,
+            287,
+            39,
+            12
           ]
         },
         {
@@ -7437,10 +7465,10 @@
           "text": "Wepon:",
           "creationData": "",
           "nativeRectPixels": [
-            632,
-            51,
-            136,
-            15
+            474,
+            41,
+            102,
+            12
           ]
         },
         {
@@ -7460,10 +7488,10 @@
           "text": "",
           "creationData": "",
           "nativeRectPixels": [
-            632,
-            73,
-            42,
-            39
+            474,
+            59,
+            32,
+            32
           ]
         },
         {
@@ -7483,10 +7511,10 @@
           "text": "99",
           "creationData": "",
           "nativeRectPixels": [
-            708,
-            77,
-            16,
-            15
+            531,
+            62,
+            12,
+            12
           ]
         },
         {
@@ -7506,10 +7534,10 @@
           "text": "Lv",
           "creationData": "",
           "nativeRectPixels": [
-            680,
-            77,
-            16,
-            15
+            510,
+            62,
+            12,
+            12
           ]
         },
         {
@@ -7529,10 +7557,10 @@
           "text": "",
           "creationData": "",
           "nativeRectPixels": [
-            708,
-            96,
-            62,
-            15
+            531,
+            77,
+            47,
+            12
           ]
         },
         {
@@ -7552,10 +7580,10 @@
           "text": "Exp",
           "creationData": "",
           "nativeRectPixels": [
-            680,
-            96,
-            24,
-            15
+            510,
+            77,
+            18,
+            12
           ]
         },
         {
@@ -7575,10 +7603,10 @@
           "text": "Effect",
           "creationData": "",
           "nativeRectPixels": [
-            632,
-            122,
-            136,
-            15
+            474,
+            98,
+            102,
+            12
           ]
         },
         {
@@ -7598,10 +7626,10 @@
           "text": "Additional Effect",
           "creationData": "",
           "nativeRectPixels": [
-            632,
-            141,
-            136,
-            15
+            474,
+            113,
+            102,
+            12
           ]
         },
         {
@@ -7621,10 +7649,10 @@
           "text": "",
           "creationData": "",
           "nativeRectPixels": [
-            628,
-            43,
-            150,
-            118
+            471,
+            35,
+            113,
+            95
           ]
         },
         {
@@ -7644,10 +7672,10 @@
           "text": "Armor",
           "creationData": "",
           "nativeRectPixels": [
-            636,
-            171,
-            138,
-            15
+            477,
+            137,
+            104,
+            12
           ]
         },
         {
@@ -7667,10 +7695,10 @@
           "text": "",
           "creationData": "",
           "nativeRectPixels": [
-            636,
-            193,
-            42,
-            39
+            477,
+            155,
+            32,
+            32
           ]
         },
         {
@@ -7690,10 +7718,10 @@
           "text": "99",
           "creationData": "",
           "nativeRectPixels": [
-            712,
-            197,
-            16,
-            15
+            534,
+            158,
+            12,
+            12
           ]
         },
         {
@@ -7713,10 +7741,10 @@
           "text": "Lv",
           "creationData": "",
           "nativeRectPixels": [
-            684,
-            197,
-            16,
-            15
+            513,
+            158,
+            12,
+            12
           ]
         },
         {
@@ -7736,10 +7764,10 @@
           "text": "",
           "creationData": "",
           "nativeRectPixels": [
-            708,
-            216,
-            62,
-            15
+            531,
+            173,
+            47,
+            12
           ]
         },
         {
@@ -7759,10 +7787,10 @@
           "text": "Exp",
           "creationData": "",
           "nativeRectPixels": [
-            684,
-            216,
-            24,
-            15
+            513,
+            173,
+            18,
+            12
           ]
         },
         {
@@ -7782,10 +7810,10 @@
           "text": "Effct",
           "creationData": "",
           "nativeRectPixels": [
-            632,
-            242,
-            136,
-            15
+            474,
+            194,
+            102,
+            12
           ]
         },
         {
@@ -7805,10 +7833,10 @@
           "text": "Additional Effect",
           "creationData": "",
           "nativeRectPixels": [
-            632,
-            261,
-            136,
-            15
+            474,
+            209,
+            102,
+            12
           ]
         },
         {
@@ -7828,10 +7856,10 @@
           "text": "",
           "creationData": "",
           "nativeRectPixels": [
-            628,
-            163,
-            150,
-            118
+            471,
+            131,
+            113,
+            95
           ]
         },
         {
@@ -7851,10 +7879,10 @@
           "text": "Sub Item:",
           "creationData": "",
           "nativeRectPixels": [
-            636,
-            291,
-            136,
-            15
+            477,
+            233,
+            102,
+            12
           ]
         },
         {
@@ -7874,10 +7902,10 @@
           "text": "",
           "creationData": "",
           "nativeRectPixels": [
-            636,
-            313,
-            42,
-            39
+            477,
+            251,
+            32,
+            32
           ]
         },
         {
@@ -7897,10 +7925,10 @@
           "text": "Effect",
           "creationData": "",
           "nativeRectPixels": [
-            632,
-            362,
-            136,
-            15
+            474,
+            290,
+            102,
+            12
           ]
         },
         {
@@ -7920,10 +7948,10 @@
           "text": "",
           "creationData": "",
           "nativeRectPixels": [
-            628,
-            283,
-            150,
-            99
+            471,
+            227,
+            113,
+            80
           ]
         },
         {
@@ -7943,10 +7971,10 @@
           "text": "",
           "creationData": "",
           "nativeRectPixels": [
-            496,
-            43,
-            80,
-            107
+            372,
+            35,
+            60,
+            86
           ]
         },
         {
@@ -7983,10 +8011,10 @@
           "text": "上一武将",
           "creationData": "",
           "nativeRectPixels": [
-            484,
-            390,
-            80,
-            26
+            363,
+            312,
+            60,
+            21
           ]
         },
         {
@@ -8006,10 +8034,10 @@
           "text": "下一武将",
           "creationData": "",
           "nativeRectPixels": [
-            564,
-            390,
-            80,
-            26
+            423,
+            312,
+            60,
+            21
           ]
         },
         {
@@ -8029,10 +8057,10 @@
           "text": "结束",
           "creationData": "",
           "nativeRectPixels": [
-            374,
-            390,
-            82,
-            28
+            281,
+            312,
+            62,
+            23
           ]
         },
         {
@@ -8050,10 +8078,14 @@
           "text": "List1",
           "creationData": "",
           "nativeRectPixels": [
-            10,
-            23,
-            442,
-            351
+            8,
+            18,
+            332,
+            281
+          ],
+          "nativeItemSpacingPixels": [
+            43,
+            43
           ]
         },
         {
@@ -8081,20 +8113,20 @@
       "resourceName": null,
       "language": 2052,
       "nativeClientPixels": [
-        786,
-        422
+        590,
+        338
       ],
       "nativeWindowPixels": [
-        804,
-        469
+        606,
+        377
       ],
       "nativeClientOriginPixels": [
-        9,
-        38
+        8,
+        31
       ],
       "dialogBasePixels": [
-        8,
-        15
+        6,
+        12
       ]
     },
     {
@@ -8136,10 +8168,10 @@
           "text": "结束",
           "creationData": "",
           "nativeRectPixels": [
-            534,
-            392,
-            82,
-            28
+            401,
+            314,
+            62,
+            23
           ]
         },
         {
@@ -8159,10 +8191,10 @@
           "text": "999999",
           "creationData": "",
           "nativeRectPixels": [
-            270,
-            398,
-            56,
-            19
+            203,
+            318,
+            42,
+            15
           ]
         },
         {
@@ -8197,10 +8229,14 @@
           "text": "List1",
           "creationData": "",
           "nativeRectPixels": [
-            14,
-            49,
-            604,
-            328
+            11,
+            39,
+            453,
+            263
+          ],
+          "nativeItemSpacingPixels": [
+            43,
+            43
           ]
         },
         {
@@ -8218,10 +8254,14 @@
           "text": "List1",
           "creationData": "",
           "nativeRectPixels": [
-            14,
-            49,
-            574,
-            328
+            11,
+            39,
+            431,
+            263
+          ],
+          "nativeItemSpacingPixels": [
+            43,
+            43
           ]
         },
         {
@@ -8239,10 +8279,10 @@
           "text": "Tab1",
           "creationData": "",
           "nativeRectPixels": [
-            12,
-            21,
-            608,
-            360
+            9,
+            17,
+            456,
+            288
           ]
         },
         {
@@ -8270,20 +8310,20 @@
       "resourceName": null,
       "language": 2052,
       "nativeClientPixels": [
-        634,
-        426
+        476,
+        341
       ],
       "nativeWindowPixels": [
-        652,
-        473
+        492,
+        380
       ],
       "nativeClientOriginPixels": [
-        9,
-        38
+        8,
+        31
       ],
       "dialogBasePixels": [
-        8,
-        15
+        6,
+        12
       ]
     },
     {
@@ -8322,10 +8362,10 @@
           "text": "确定",
           "creationData": "",
           "nativeRectPixels": [
-            296,
-            141,
-            100,
-            26
+            222,
+            113,
+            75,
+            21
           ]
         },
         {
@@ -8345,10 +8385,10 @@
           "text": "Find: 50 / 50",
           "creationData": "",
           "nativeRectPixels": [
-            8,
-            146,
-            278,
-            15
+            6,
+            117,
+            209,
+            12
           ]
         }
       ],
@@ -8359,20 +8399,20 @@
       "resourceName": null,
       "language": 2052,
       "nativeClientPixels": [
-        404,
-        174
+        303,
+        140
       ],
       "nativeWindowPixels": [
-        422,
-        221
+        319,
+        179
       ],
       "nativeClientOriginPixels": [
-        9,
-        38
+        8,
+        31
       ],
       "dialogBasePixels": [
-        8,
-        15
+        6,
+        12
       ]
     },
     {
@@ -8490,10 +8530,10 @@
           "text": "确定",
           "creationData": "",
           "nativeRectPixels": [
-            690,
-            444,
-            88,
-            26
+            518,
+            356,
+            66,
+            21
           ]
         },
         {
@@ -8511,10 +8551,14 @@
           "text": "List1",
           "creationData": "",
           "nativeRectPixels": [
-            16,
-            32,
-            760,
-            405
+            12,
+            26,
+            570,
+            324
+          ],
+          "nativeItemSpacingPixels": [
+            43,
+            43
           ]
         },
         {
@@ -8532,10 +8576,14 @@
           "text": "List1",
           "creationData": "",
           "nativeRectPixels": [
-            16,
-            32,
-            760,
-            405
+            12,
+            26,
+            570,
+            324
+          ],
+          "nativeItemSpacingPixels": [
+            43,
+            43
           ]
         },
         {
@@ -8553,10 +8601,10 @@
           "text": "Tab1",
           "creationData": "",
           "nativeRectPixels": [
-            8,
-            4,
-            774,
-            437
+            6,
+            3,
+            581,
+            350
           ]
         }
       ],
@@ -8567,20 +8615,20 @@
       "resourceName": null,
       "language": 2052,
       "nativeClientPixels": [
-        786,
-        474
+        590,
+        380
       ],
       "nativeWindowPixels": [
-        804,
-        521
+        606,
+        419
       ],
       "nativeClientOriginPixels": [
-        9,
-        38
+        8,
+        31
       ],
       "dialogBasePixels": [
-        8,
-        15
+        6,
+        12
       ]
     },
     {
@@ -8619,10 +8667,10 @@
           "text": "取消",
           "creationData": "",
           "nativeRectPixels": [
-            366,
-            227,
-            100,
-            26
+            275,
+            182,
+            75,
+            21
           ]
         },
         {
@@ -8640,10 +8688,14 @@
           "text": "List1",
           "creationData": "",
           "nativeRectPixels": [
-            8,
-            28,
-            458,
-            191
+            6,
+            23,
+            344,
+            153
+          ],
+          "nativeItemSpacingPixels": [
+            43,
+            43
           ]
         },
         {
@@ -8671,20 +8723,20 @@
       "resourceName": null,
       "language": 2052,
       "nativeClientPixels": [
-        474,
-        261
+        356,
+        209
       ],
       "nativeWindowPixels": [
-        492,
-        308
+        372,
+        248
       ],
       "nativeClientOriginPixels": [
-        9,
-        38
+        8,
+        31
       ],
       "dialogBasePixels": [
-        8,
-        15
+        6,
+        12
       ]
     },
     {
@@ -8723,10 +8775,10 @@
           "text": "取消",
           "creationData": "",
           "nativeRectPixels": [
-            366,
-            227,
-            100,
-            26
+            275,
+            182,
+            75,
+            21
           ]
         },
         {
@@ -8761,10 +8813,14 @@
           "text": "List1",
           "creationData": "",
           "nativeRectPixels": [
-            8,
-            28,
-            458,
-            191
+            6,
+            23,
+            344,
+            153
+          ],
+          "nativeItemSpacingPixels": [
+            43,
+            43
           ]
         }
       ],
@@ -8775,20 +8831,20 @@
       "resourceName": null,
       "language": 2052,
       "nativeClientPixels": [
-        474,
-        261
+        356,
+        209
       ],
       "nativeWindowPixels": [
-        492,
-        308
+        372,
+        248
       ],
       "nativeClientOriginPixels": [
-        9,
-        38
+        8,
+        31
       ],
       "dialogBasePixels": [
-        8,
-        15
+        6,
+        12
       ]
     },
     {
@@ -8827,10 +8883,10 @@
           "text": "OK",
           "creationData": "",
           "nativeRectPixels": [
-            14,
-            68,
-            100,
-            26
+            11,
+            54,
+            75,
+            21
           ]
         },
         {
@@ -8869,10 +8925,10 @@
           "text": "",
           "creationData": "",
           "nativeRectPixels": [
-            64,
-            13,
             48,
-            39
+            11,
+            36,
+            32
           ]
         }
       ],
@@ -8883,20 +8939,20 @@
       "resourceName": null,
       "language": 2052,
       "nativeClientPixels": [
-        126,
-        107
+        95,
+        86
       ],
       "nativeWindowPixels": [
-        144,
-        154
+        111,
+        125
       ],
       "nativeClientOriginPixels": [
-        9,
-        38
+        8,
+        31
       ],
       "dialogBasePixels": [
-        8,
-        15
+        6,
+        12
       ]
     },
     {
@@ -8935,10 +8991,10 @@
           "text": "是",
           "creationData": "",
           "nativeRectPixels": [
-            14,
-            68,
-            100,
-            26
+            11,
+            54,
+            75,
+            21
           ]
         },
         {
@@ -8958,10 +9014,10 @@
           "text": "否",
           "creationData": "",
           "nativeRectPixels": [
-            128,
-            68,
-            100,
-            26
+            96,
+            54,
+            75,
+            21
           ]
         },
         {
@@ -9000,10 +9056,10 @@
           "text": "",
           "creationData": "",
           "nativeRectPixels": [
-            64,
-            13,
-            164,
-            39
+            48,
+            11,
+            123,
+            32
           ]
         }
       ],
@@ -9014,20 +9070,20 @@
       "resourceName": null,
       "language": 2052,
       "nativeClientPixels": [
-        242,
-        107
+        182,
+        86
       ],
       "nativeWindowPixels": [
-        260,
-        154
+        198,
+        125
       ],
       "nativeClientOriginPixels": [
-        9,
-        38
+        8,
+        31
       ],
       "dialogBasePixels": [
-        8,
-        15
+        6,
+        12
       ]
     },
     {
@@ -9056,20 +9112,20 @@
       "resourceName": null,
       "language": 2052,
       "nativeClientPixels": [
-        374,
-        167
+        281,
+        134
       ],
       "nativeWindowPixels": [
-        374,
-        167
+        281,
+        134
       ],
       "nativeClientOriginPixels": [
         0,
         0
       ],
       "dialogBasePixels": [
-        8,
-        15
+        6,
+        12
       ]
     },
     {
@@ -9108,10 +9164,10 @@
           "text": "是",
           "creationData": "",
           "nativeRectPixels": [
-            14,
-            13,
-            100,
-            26
+            11,
+            11,
+            75,
+            21
           ]
         },
         {
@@ -9131,10 +9187,10 @@
           "text": "否",
           "creationData": "",
           "nativeRectPixels": [
-            128,
-            13,
-            100,
-            26
+            96,
+            11,
+            75,
+            21
           ]
         }
       ],
@@ -9145,20 +9201,20 @@
       "resourceName": null,
       "language": 2052,
       "nativeClientPixels": [
-        244,
-        53
+        183,
+        42
       ],
       "nativeWindowPixels": [
-        262,
-        100
+        199,
+        81
       ],
       "nativeClientOriginPixels": [
-        9,
-        38
+        8,
+        31
       ],
       "dialogBasePixels": [
-        8,
-        15
+        6,
+        12
       ]
     },
     {
@@ -9227,10 +9283,10 @@
           "text": "确定",
           "creationData": "",
           "nativeRectPixels": [
-            144,
-            94,
-            86,
-            26
+            108,
+            75,
+            65,
+            21
           ]
         },
         {
@@ -9294,20 +9350,20 @@
       "resourceName": null,
       "language": 2052,
       "nativeClientPixels": [
-        398,
-        133
+        299,
+        107
       ],
       "nativeWindowPixels": [
-        416,
-        180
+        315,
+        146
       ],
       "nativeClientOriginPixels": [
-        9,
-        38
+        8,
+        31
       ],
       "dialogBasePixels": [
-        8,
-        15
+        6,
+        12
       ]
     }
   ],

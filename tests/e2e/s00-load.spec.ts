@@ -72,7 +72,7 @@ test('battle shell uses the native toolbar without debug chrome',async({page})=>
   });
   await expect(page.locator('#action-menu')).toBeVisible();
   expect(await page.locator('#action-menu').boundingBox()).toMatchObject({
-    width:116,height:150
+    width:89,height:122
   });
   expect(await page.evaluate(()=>{
     const renderer=(window as any).nativePort.renderer;
@@ -99,7 +99,7 @@ test('battle shell uses the native toolbar without debug chrome',async({page})=>
       strategy:bounds.enabled[0x508],wait:bounds.enabled[0x50b]
     };
   })).toEqual({
-    width:116,height:150,framePixel:[255,255,255,255],
+    width:89,height:122,framePixel:[255,255,255,255],
     iconWidths:[16,16,16,16],controlsMatch:true,strategy:true,wait:true
   });
   await page.screenshot({path:'test-results/s00-action-menu.png'});
@@ -114,7 +114,7 @@ test('battle shell uses the native toolbar without debug chrome',async({page})=>
     };
   });
   expect(strategyMenuState.bounds).toMatchObject({
-    width:328,height:364,rowCount:1,mp:30,
+    width:248,height:293,rowCount:1,mp:30,
     columns:['策略名','效果','MP'],
     firstRow:{name:'旋风',effectText:'攻击(风)',cost:6}
   });
@@ -122,11 +122,11 @@ test('battle shell uses the native toolbar without debug chrome',async({page})=>
   expect(strategyMenuState.mp).toBe(30);
   await expect(page.locator('#action-menu')).toBeHidden();
   expect(await page.locator('#strategy-menu').boundingBox()).toMatchObject({
-    width:328,height:364
+    width:248,height:293
   });
   expect(await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeStrategyMenuBounds()
-  )).toMatchObject({width:328,height:364});
+  )).toMatchObject({width:248,height:293});
   await page.screenshot({path:'test-results/s00-strategy-menu.png'});
   await page.locator('#strategy-menu-cancel').click();
   await page.evaluate(()=>{
@@ -136,11 +136,11 @@ test('battle shell uses the native toolbar without debug chrome',async({page})=>
   });
   await expect(page.locator('#unit-info-dialog')).toBeVisible();
   expect(await page.locator('#unit-info-dialog').boundingBox()).toMatchObject({
-    width:390,height:435
+    width:295,height:350
   });
   expect(await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeUnitInfoBounds()
-  )).toMatchObject({width:390,height:435,tab:0});
+  )).toMatchObject({width:295,height:350,tab:0});
   await page.screenshot({path:'test-results/s00-unit-info.png'});
 });
 
@@ -213,7 +213,7 @@ test('battle toolbar commands open their native information surfaces',async({pag
   await page.screenshot({path:'test-results/s00-roster-overview.png'});
   expect(await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeViewMetrics()
-  )).toMatchObject({width:792,height:480});
+  )).toMatchObject({width:640,height:480});
   expect(roster).toMatchObject({
     templateId:186,
     columns:[
@@ -326,7 +326,7 @@ test('battle toolbar commands open their native information surfaces',async({pag
   await page.screenshot({path:'test-results/s00-terrain-overview.png'});
   expect(await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeViewMetrics()
-  )).toMatchObject({width:804,height:521});
+  )).toMatchObject({width:640,height:480});
   expect(terrain).toMatchObject({
     templateId:335,
     columns:[
@@ -355,7 +355,7 @@ test('battle toolbar commands open their native information surfaces',async({pag
   await page.screenshot({path:'test-results/s00-item-overview.png'});
   expect(await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeViewMetrics()
-  )).toMatchObject({width:654,height:480});
+  )).toMatchObject({width:640,height:480});
   expect(weapons).toMatchObject({
     templateId:325,
     itemTab:0,
@@ -374,11 +374,23 @@ test('battle toolbar commands open their native information surfaces',async({pag
   const itemMetrics=await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeViewMetrics()
   );
-  const itemOriginX=Math.trunc((itemMetrics.width-654)/2);
-  const itemOriginY=Math.trunc((itemMetrics.height-439)/2);
+  const itemGeometry=await page.evaluate(()=>{
+    const template=(window as any).nativePort.renderer.toolbarDialogTemplates
+      .get(325);
+    return {
+      window:template.nativeWindowPixels,
+      origin:template.nativeClientOriginPixels
+    };
+  });
+  const itemOriginX=Math.trunc(
+    (itemMetrics.width-itemGeometry.window[0])/2
+  );
+  const itemOriginY=Math.trunc(
+    (itemMetrics.height-itemGeometry.window[1])/2
+  );
   await clickCanvas(
-    itemOriginX+9+itemTab[0]+itemTab[2]/2,
-    itemOriginY+38+itemTab[1]+itemTab[3]/2
+    itemOriginX+itemGeometry.origin[0]+itemTab[0]+itemTab[2]/2,
+    itemOriginY+itemGeometry.origin[1]+itemTab[1]+itemTab[3]/2
   );
   expect(await state()).toMatchObject({
     itemTab:1,
@@ -402,11 +414,41 @@ test('battle toolbar commands open their native information surfaces',async({pag
       effectText:'\u653b\u51fb\u529b +16'
     }
   });
-  await clickCanvas(140,180);
+  const treasureCard=await page.evaluate(()=>{
+    const renderer=(window as any).nativePort.renderer;
+    const template=renderer.toolbarDialogTemplates.get(333);
+    const metrics=renderer.nativeViewMetrics();
+    const [windowWidth,windowHeight]=template.nativeWindowPixels;
+    const [borderX,borderY]=template.nativeClientOriginPixels;
+    const [clientWidth]=template.nativeClientPixels;
+    return {
+      x:Math.trunc((metrics.width-windowWidth)/2)
+        +borderX+8+(clientWidth-16)/6,
+      y:Math.trunc((metrics.height-windowHeight)/2)
+        +borderY+8+31
+    };
+  });
+  await clickCanvas(treasureCard.x,treasureCard.y);
   expect(await state()).toMatchObject({
     treasureSelectedItemId:21
   });
-  await clickCanvas(468,356);
+  const treasureConfirm=await page.evaluate(()=>{
+    const renderer=(window as any).nativePort.renderer;
+    const template=renderer.toolbarDialogTemplates.get(167);
+    const control=template.controls.find(
+      (entry:any)=>entry.id===2
+    ).nativeRectPixels;
+    const metrics=renderer.nativeViewMetrics();
+    const [windowWidth,windowHeight]=template.nativeWindowPixels;
+    const [borderX,borderY]=template.nativeClientOriginPixels;
+    return {
+      x:Math.trunc((metrics.width-windowWidth)/2)
+        +borderX+control[0]+control[2]/2,
+      y:Math.trunc((metrics.height-windowHeight)/2)
+        +borderY+control[1]+control[3]/2
+    };
+  });
+  await clickCanvas(treasureConfirm.x,treasureConfirm.y);
   expect(await state()).toMatchObject({
     treasureSelectedItemId:undefined
   });
@@ -766,27 +808,49 @@ test('R_28 applies the native party setup command',async({page})=>{
   await expect(page.locator('#party-setup')).toBeVisible();
   await page.screenshot({path:'test-results/s00-party-setup.png'});
   expect(await page.locator('#party-setup').boundingBox()).toMatchObject({
-    width:816,height:615
+    width:615,height:494
   });
   expect(await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativePartySetupBounds()
-  )).toMatchObject({width:816,height:615,limit:1});
+  )).toMatchObject({width:615,height:494,limit:1});
   const metrics=await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeViewMetrics()
   );
-  expect(metrics).toMatchObject({width:816,height:615});
+  expect(metrics).toMatchObject({width:640,height:494});
   const canvasPoint=(x:number,y:number)=>({
     x:metrics.rect.left+x*metrics.rect.width/metrics.width,
     y:metrics.rect.top+y*metrics.rect.height/metrics.height
   });
-  const selectedCell=canvasPoint(9+8+25,38+413+20);
+  const partyGeometry=await page.evaluate(()=>{
+    const template=(window as any).nativePort.renderer.partySetupTemplate;
+    const control=(id:number)=>template.controls.find(
+      (entry:any)=>entry.id===id
+    ).nativeRectPixels;
+    return {
+      window:template.nativeWindowPixels,
+      origin:template.nativeClientOriginPixels,
+      selected:control(1089),
+      cancel:control(2)
+    };
+  });
+  const dialogX=Math.trunc((metrics.width-partyGeometry.window[0])/2);
+  const dialogY=Math.trunc((metrics.height-partyGeometry.window[1])/2);
+  const selectedCell=canvasPoint(
+    dialogX+partyGeometry.origin[0]+partyGeometry.selected[0]+25,
+    dialogY+partyGeometry.origin[1]+partyGeometry.selected[1]+20
+  );
   await page.mouse.click(selectedCell.x,selectedCell.y);
   await expect.poll(
     ()=>page.evaluate(()=>new DataView(
       (window as any).nativePort.session.partySetupState.bytes.buffer
     ).getUint32(0x108,true))
   ).toBe(0);
-  const cancel=canvasPoint(9+674+57,38+538+13);
+  const cancel=canvasPoint(
+    dialogX+partyGeometry.origin[0]
+      +partyGeometry.cancel[0]+partyGeometry.cancel[2]/2,
+    dialogY+partyGeometry.origin[1]
+      +partyGeometry.cancel[1]+partyGeometry.cancel[3]/2
+  );
   await page.mouse.click(cancel.x,cancel.y);
   await expect(page.locator('#party-setup')).toBeHidden();
   expect(await page.evaluate(
@@ -870,15 +934,32 @@ test('S01 opens the native-derived unit information dialog',async({page})=>{
   });
   const unitInfoTabs=await page.evaluate(()=>{
     const renderer=(window as any).nativePort.renderer;
-    return renderer.nativeUnitInfoTabRects(renderer.unitInfoTemplate);
+    const template=renderer.unitInfoTemplate;
+    return {
+      tabs:renderer.nativeUnitInfoTabRects(template),
+      window:template.nativeWindowPixels,
+      origin:template.nativeClientOriginPixels,
+      tabRect:template.controls.find(
+        (control:any)=>control.id===1029
+      ).nativeRectPixels,
+      next:template.controls.find(
+        (control:any)=>control.id===1028
+      ).nativeRectPixels
+    };
   });
-  const unitInfoOriginX=Math.trunc((metrics.width-390)/2);
-  const unitInfoOriginY=Math.trunc((metrics.height-435)/2);
+  const unitInfoOriginX=Math.trunc(
+    (metrics.width-unitInfoTabs.window[0])/2
+  );
+  const unitInfoOriginY=Math.trunc(
+    (metrics.height-unitInfoTabs.window[1])/2
+  );
   const tabPoint=(index:number)=>{
-    const tab=unitInfoTabs[index];
+    const tab=unitInfoTabs.tabs[index];
     return canvasPoint(
-      unitInfoOriginX+9+166+tab.x+tab.width/2,
-      unitInfoOriginY+38+6+tab.y+tab.height/2
+      unitInfoOriginX+unitInfoTabs.origin[0]
+        +unitInfoTabs.tabRect[0]+tab.x+tab.width/2,
+      unitInfoOriginY+unitInfoTabs.origin[1]
+        +unitInfoTabs.tabRect[1]+tab.y+tab.height/2
     );
   };
   const strategyTab=tabPoint(2);
@@ -896,7 +977,10 @@ test('S01 opens the native-derived unit information dialog',async({page})=>{
   );
   expect(beforeNext.canNext).toBe(true);
   const nextUnit=canvasPoint(
-    unitInfoOriginX+9+88+40,unitInfoOriginY+38+354+12
+    unitInfoOriginX+unitInfoTabs.origin[0]
+      +unitInfoTabs.next[0]+unitInfoTabs.next[2]/2,
+    unitInfoOriginY+unitInfoTabs.origin[1]
+      +unitInfoTabs.next[1]+unitInfoTabs.next[3]/2
   );
   await page.mouse.click(nextUnit.x,nextUnit.y);
   await expect.poll(()=>page.evaluate(
@@ -906,7 +990,8 @@ test('S01 opens the native-derived unit information dialog',async({page})=>{
     ()=>(window as any).nativePort.renderer.nativeUnitInfoBounds()
   )).toMatchObject({tab:4,pageResourceId:284});
   const nativeClose=canvasPoint(
-    unitInfoOriginX+390-12,unitInfoOriginY+19
+    unitInfoOriginX+unitInfoTabs.window[0]-12,
+    unitInfoOriginY+19
   );
   await page.mouse.click(nativeClose.x,nativeClose.y);
   await expect(page.locator('#unit-info-dialog')).toBeHidden();
@@ -1284,11 +1369,11 @@ test('the battle item menu routes a selected unit through native HP restore',asy
   await page.locator('#action-menu button[data-command="1289"]').click();
   await expect(page.locator('#item-menu')).toBeVisible();
   expect(await page.locator('#item-menu').boundingBox()).toMatchObject({
-    width:346,height:345
+    width:261,height:278
   });
   expect(await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeItemMenuBounds()
-  )).toMatchObject({width:346,height:345,rowCount:1});
+  )).toMatchObject({width:261,height:278,rowCount:1});
   await expect(page.locator('#item-list button[data-item-id="87"]')).toContainText('x1');
   await page.locator('#item-list button[data-item-id="87"]').click();
   await expect(page.locator('#item-menu')).toBeHidden();
@@ -1747,28 +1832,48 @@ test('native environment settings write common flags and speeds',async({page})=>
   await page.screenshot({path:'test-results/s00-settings-dialog.png'});
   expect(await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeSettingsBounds()
-  )).toEqual({width:344,height:458});
+  )).toEqual({width:261,height:368});
   expect(await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeSettingsState()
   )).toMatchObject({sound:true,music:true,movementSpeed:1});
-  const box=(await page.locator('#battle').boundingBox())!;
-  const clickCanvas=async(x:number,y:number)=>{
-    await page.mouse.click(
-      box.x+x*box.width/640,box.y+y*box.height/480
-    );
+  const settingsPoint=async(
+    id:number,option?:number
+  )=>page.evaluate(({id,option})=>{
+    const renderer=(window as any).nativePort.renderer;
+    const template=renderer.settingsTemplate;
+    const rect=template.controls.find(
+      (control:any)=>control.id===id
+    ).nativeRectPixels;
+    const metrics=renderer.nativeViewMetrics();
+    const [originX,originY]=template.nativeClientOriginPixels;
+    const x=rect[0]+rect[2]/2;
+    const y=option===undefined
+      ?rect[1]+rect[3]/2
+      :rect[1]+rect[3]+option*16+8;
+    return {
+      x:metrics.rect.left
+        +(Math.trunc((metrics.width-template.nativeWindowPixels[0])/2)
+          +originX+x)*metrics.rect.width/metrics.width,
+      y:metrics.rect.top
+        +(Math.trunc((metrics.height-template.nativeWindowPixels[1])/2)
+          +originY+y)*metrics.rect.height/metrics.height
+    };
+  },{id,option});
+  const clickPoint=async(point:{x:number;y:number})=>{
+    await page.mouse.click(point.x,point.y);
   };
-  await clickCanvas(187,154);
-  await clickCanvas(407,287);
-  await clickCanvas(407,341);
-  await clickCanvas(332,386);
-  await clickCanvas(332,454);
+  await clickPoint(await settingsPoint(1037));
+  await clickPoint(await settingsPoint(1035));
+  await clickPoint(await settingsPoint(1040));
+  await clickPoint(await settingsPoint(1488));
+  await clickPoint(await settingsPoint(1488,3));
   expect(await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeSettingsState()
   )).toMatchObject({
     sound:false,music:true,movementSpeed:2,messageSpeed:0,
     dialoguePattern:3
   });
-  await clickCanvas(251,430);
+  await clickPoint(await settingsPoint(1));
   await expect(page.locator('#settings-dialog')).toBeHidden();
   expect(await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeSettingsState()
@@ -2473,12 +2578,12 @@ test('browser save and load rewrite native S actors and round-trip E codec',asyn
   await page.locator('#save-battle').click();
   await expect(page.locator('#save-dialog')).toBeVisible();
   expect(await page.locator('#save-dialog').boundingBox()).toMatchObject({
-    width:492,height:308
+    width:372,height:248
   });
   const saveBounds=await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeSaveDialogBounds()
   );
-  expect(saveBounds).toMatchObject({width:492,height:308,rowCount:10});
+  expect(saveBounds).toMatchObject({width:372,height:248,rowCount:10});
   expect(saveBounds.labels.slice(0,4)).toEqual([
     ' - \u988d\u5ddd\u4e4b\u6218 - (\u7b2c 2\u56de\u5408)',
     '\u5218\u5907\u5efa\u7acb\u7684\u56fd\u5bb6 - \u6210\u90fd\u5165\u4fb5\u6218 - (\u7b2c 1\u56de\u5408)',
