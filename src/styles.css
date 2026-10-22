@@ -49,13 +49,13 @@ body{background:#111820}
 .item-menu[hidden]{display:none}
 .item-menu h2{display:none}
 #item-list{position:absolute;left:3px;top:6px;width:252px;height:240px;overflow:auto;background:transparent}
-.item-menu button{display:block;width:100%;height:14px;margin:0;padding:0 7px;border:0;background:transparent;color:transparent;font-size:0;text-align:left}
+.item-menu button{display:block;width:100%;height:16px;margin:0;padding:0 7px;border:0;background:transparent;color:transparent;font-size:0;text-align:left}
 #item-menu-cancel{position:absolute;left:180px;top:252px;width:75px;height:21px;color:transparent;font-size:0}
 .strategy-menu{position:fixed;z-index:19;width:248px;height:293px;padding:0;background:transparent;border:0;box-shadow:none}
 .strategy-menu[hidden]{display:none}
 .strategy-menu h2{display:none}
 #strategy-list{position:absolute;left:5px;top:23px;width:239px;height:240px;overflow:auto;background:transparent}
-.strategy-menu button{display:block;width:100%;height:14px;margin:0;padding:0 7px;border:0;background:transparent;color:transparent;font-size:0;text-align:left}
+.strategy-menu button{display:block;width:100%;height:16px;margin:0;padding:0 7px;border:0;background:transparent;color:transparent;font-size:0;text-align:left}
 #strategy-menu-cancel{position:absolute;left:168px;top:267px;width:75px;height:21px;color:transparent;font-size:0}
 .native-settings-dialog{position:fixed;z-index:32;width:261px;height:368px;padding:0;background:transparent;color:#111;border:0;box-shadow:none;font:14px SimSun,serif}
 .native-settings-dialog[hidden]{display:none}
@@ -70,7 +70,7 @@ body{background:#111820}
 .native-save-dialog[hidden]{display:none}
 .native-save-dialog h2,.native-save-dialog p{display:none}
 .save-slot-list{position:absolute;left:14px;top:54px;width:344px;height:153px;overflow:auto;border:0;background:transparent}
-.save-slot-list button{display:block;width:100%;height:14px;padding:0;border:0;background:transparent;color:transparent;font-size:0;text-align:left}
+.save-slot-list button{display:block;width:100%;height:16px;padding:0;border:0;background:transparent;color:transparent;font-size:0;text-align:left}
 #save-dialog-cancel{position:absolute;left:283px;top:213px;width:75px;height:21px;padding:0;color:transparent;background:transparent;border:0;font-size:0}
 #debug-tools{position:fixed;left:14px;bottom:14px;z-index:40;display:grid;gap:7px;width:min(340px,calc(100vw - 28px));padding:10px 12px;background:#17232df0;color:#edf2f5;border:1px solid #60717f;box-shadow:0 6px 22px #000a;font:13px/1.45 Consolas,"Microsoft YaHei",monospace}
 #debug-tools strong{color:#d8c78d;font:14px SimSun,serif}

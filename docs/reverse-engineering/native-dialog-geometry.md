@@ -8,7 +8,9 @@ resource bytes with `CreateDialogIndirectParamW`, keeps it hidden, and queries:
 - `GetWindowRect` for the outer window size;
 - `ClientToScreen` for the exact client origin inside the outer window;
 - `GetWindowRect` plus `ScreenToClient` for each child control;
-- `MapDialogRect` for the original font-derived dialog base units.
+- `MapDialogRect` for the original font-derived dialog base units;
+- `LVM_SETIMAGELIST`, `LVM_INSERTITEMW` and `LVM_GETITEMRECT` for the native
+  report-row height after installing the original small image list.
 
 Run:
 
@@ -50,6 +52,27 @@ frame is therefore not symmetric:
 Borderless popup dialogs `167`, `242`, `279`, `282` and `285` use client
 origin `(3,3)`. Their canonical outer sizes are `308x224`, `261x278`,
 `89x122`, `248x293` and `269x222` respectively. `345` uses `(0,0)`.
+
+All measured report-mode `SysListView32` controls use a 16-pixel native row
+height with the 13-pixel small image list created by `0x46436D`. This includes
+the save/load list `1487`, strategy list `1313`, item lists and roster list
+`1026`. The Canvas and transparent HTML hit surfaces consume the same row
+height.
+
+The fixture also records `GetSysColor` values so the host uses the same control
+palette as the original process rather than hard-coded Windows 95 greys:
+
+| Role | System index | BGR value |
+| --- | ---: | ---: |
+| Button face | `COLOR_BTNFACE` 15 | `0xF0F0F0` |
+| Button shadow | `COLOR_BTNSHADOW` 16 | `0xA0A0A0` |
+| Dark shadow | `COLOR_3DDKSHADOW` 21 | `0x696969` |
+| Button light | `COLOR_3DLIGHT` 22 | `0xE3E3E3` |
+| Disabled text | `COLOR_GRAYTEXT` 17 | `0x6D6D6D` |
+
+The button renderer uses a white outer highlight, button-face fill, 3D-light
+inner highlight, dark-shadow inner edge and disabled text with a white
+one-pixel drop shadow.
 
 The previous renderer calculated `(window-client)/2`, which gave `(8,23)` for
 framed dialogs and shifted every child control upward by eight pixels. Rendering

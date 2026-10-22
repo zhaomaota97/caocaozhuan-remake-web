@@ -14,9 +14,17 @@ parser.add_argument(
 parser.add_argument('--output',type=Path)
 parser.add_argument('--dpi-aware',action='store_true')
 args=parser.parse_args()
-user=c.windll.user32;kernel=c.windll.kernel32;common=c.windll.comctl32
+user=c.windll.user32;kernel=c.windll.kernel32;common=c.windll.comctl32;gdi=c.windll.gdi32
 if args.dpi_aware:user.SetProcessDPIAware()
 class Init(c.Structure):_fields_=[('size',w.DWORD),('classes',w.DWORD)]
+class LVITEMW(c.Structure):
+ _fields_=[
+  ('mask',w.UINT),('iItem',c.c_int),('iSubItem',c.c_int),
+  ('state',w.UINT),('stateMask',w.UINT),('pszText',w.LPWSTR),
+  ('cchTextMax',c.c_int),('iImage',c.c_int),('lParam',w.LPARAM),
+  ('iIndent',c.c_int),('iGroupId',c.c_int),('cColumns',w.UINT),
+  ('puColumns',c.c_void_p),('piColFmt',c.c_void_p),('iGroup',c.c_int)
+ ]
 init=Init(c.sizeof(Init),0xffff);common.InitCommonControlsEx(c.byref(init))
 callbackType=c.WINFUNCTYPE(c.c_ssize_t,w.HWND,w.UINT,w.WPARAM,w.LPARAM)
 @callbackType
@@ -29,7 +37,19 @@ user.ScreenToClient.argtypes=[w.HWND,c.POINTER(w.POINT)]
 user.ClientToScreen.argtypes=[w.HWND,c.POINTER(w.POINT)]
 user.SendMessageW.argtypes=[w.HWND,w.UINT,w.WPARAM,w.LPARAM]
 user.SendMessageW.restype=c.c_ssize_t
+common.ImageList_Create.argtypes=[c.c_int,c.c_int,w.UINT,c.c_int,c.c_int]
+common.ImageList_Create.restype=c.c_void_p
+common.ImageList_Destroy.argtypes=[c.c_void_p]
 pe=pefile.PE(str(args.exe));doc=json.loads(args.source.read_text(encoding='utf-8'))
+doc['systemColors']={name:user.GetSysColor(index) for index,name in {
+ 0:'scrollbar',1:'background',2:'activeCaption',3:'inactiveCaption',
+ 4:'menu',5:'window',6:'windowFrame',7:'menuText',8:'windowText',
+ 9:'captionText',10:'activeBorder',11:'inactiveBorder',
+ 12:'appWorkspace',13:'highlight',14:'highlightText',15:'buttonFace',
+ 16:'buttonShadow',17:'grayText',18:'buttonText',
+ 19:'inactiveCaptionText',20:'buttonHighlight',21:'buttonDarkShadow',
+ 22:'buttonLight',23:'infoText',24:'infoBackground'
+}.items()}
 resources={}
 for kind in pe.DIRECTORY_ENTRY_RESOURCE.entries:
  if kind.id==5:
@@ -58,9 +78,23 @@ for dialog in doc['dialogs']:
     rect=w.RECT();user.GetWindowRect(child,c.byref(rect));point=w.POINT(rect.left,rect.top);user.ScreenToClient(hwnd,c.byref(point))
     control['nativeRectPixels']=[point.x,point.y,rect.right-rect.left,rect.bottom-rect.top]
     if control.get('windowClass')=='SysListView32':
-     user.SendMessageW(child,0x102f,10,0)
-     spacing=user.SendMessageW(child,0x1033,0,0)
-     control['nativeItemSpacingPixels']=[spacing&0xffff,(spacing>>16)&0xffff]
+     child_dc=user.GetDC(child)
+     image_height=(9*gdi.GetDeviceCaps(child_dc,90))//72+1
+     image_list=common.ImageList_Create(1,image_height,0,0,0)
+     image_pointer=c.cast(image_list,c.c_void_p).value or 0
+     user.SendMessageW(child,0x1003,1,image_pointer)
+     user.ReleaseDC(child,child_dc)
+     label=c.create_unicode_buffer('X')
+     item=LVITEMW();item.mask=1;item.iItem=0;item.pszText=c.cast(label,w.LPWSTR)
+     item_pointer=c.cast(c.byref(item),c.c_void_p).value or 0
+     inserted=user.SendMessageW(child,0x104d,0,item_pointer)
+     if inserted>=0:
+      item_rect=w.RECT();item_rect.left=0
+      rect_pointer=c.cast(c.byref(item_rect),c.c_void_p).value or 0
+      measured=user.SendMessageW(child,0x100e,0,rect_pointer)
+      if measured:
+       control['nativeItemHeightPixels']=item_rect.bottom-item_rect.top
+      if image_list:common.ImageList_Destroy(image_list)
  finally:user.DestroyWindow(hwnd)
 for path in [args.output or args.source]:
  path.write_text(json.dumps(doc,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')

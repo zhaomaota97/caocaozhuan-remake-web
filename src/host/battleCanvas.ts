@@ -1836,10 +1836,10 @@ export class BattleCanvas {
     c.save();
     c.fillStyle='#f0f0f0';
     c.fillRect(rect.x,rect.y,rect.width,rect.height);
-    c.fillStyle=raised?'#ffffff':'#808080';
+    c.fillStyle=raised?'#ffffff':'#a0a0a0';
     c.fillRect(rect.x,rect.y,rect.width,1);
     c.fillRect(rect.x,rect.y,1,rect.height);
-    c.fillStyle=raised?'#808080':'#ffffff';
+    c.fillStyle=raised?'#a0a0a0':'#ffffff';
     c.fillRect(rect.x,rect.y+rect.height-1,rect.width,1);
     c.fillRect(rect.x+rect.width-1,rect.y,1,rect.height);
     c.beginPath();
@@ -1863,12 +1863,12 @@ export class BattleCanvas {
     c.save();
     c.translate(placement.x,placement.y);
     c.imageSmoothingEnabled=false;
-    c.fillStyle='#c0c0c0';
+    c.fillStyle='#f0f0f0';
     c.fillRect(0,0,windowWidth,windowHeight);
     c.fillStyle='#ffffff';
     c.fillRect(0,0,windowWidth,1);
     c.fillRect(0,0,1,windowHeight);
-    c.fillStyle='#808080';
+    c.fillStyle='#a0a0a0';
     c.fillRect(0,windowHeight-1,windowWidth,1);
     c.fillRect(windowWidth-1,0,1,windowHeight);
     c.fillStyle='#000000';
@@ -1897,18 +1897,18 @@ export class BattleCanvas {
     enabled:boolean,icon?:HTMLImageElement,font?:string
   ){
     const c=this.context;
-    c.fillStyle='#c2c2c2';
+    c.fillStyle='#f0f0f0';
     c.fillRect(x,y,width,height);
     c.fillStyle='#ffffff';
     c.fillRect(x,y,width,1);
     c.fillRect(x,y,1,height);
-    c.fillStyle='#808080';
+    c.fillStyle='#a0a0a0';
     c.fillRect(x,y+height-1,width,1);
     c.fillRect(x+width-1,y,1,height);
-    c.fillStyle='#f0f0f0';
+    c.fillStyle='#e3e3e3';
     c.fillRect(x+1,y+1,width-2,1);
     c.fillRect(x+1,y+1,1,height-2);
-    c.fillStyle='#000000';
+    c.fillStyle='#696969';
     c.fillRect(x+1,y+height-2,width-2,1);
     c.fillRect(x+width-2,y+1,1,height-2);
     if(icon){
@@ -1921,16 +1921,34 @@ export class BattleCanvas {
     c.beginPath();
     c.rect(x+2,y+2,width-4,height-4);
     c.clip();
+    const labelX=x+width/2+(icon?8:0);
+    const labelY=y+height/2;
     if(font){
       c.font=font;
-      c.fillStyle=enabled?'#000000':'#808080';
       c.textAlign='center';
       c.textBaseline='middle';
-      c.fillText(label,x+width/2+(icon?8:0),y+height/2);
+      if(enabled){
+        c.fillStyle='#000000';
+        c.fillText(label,labelX,labelY);
+      }else{
+        c.fillStyle='#ffffff';
+        c.fillText(label,labelX+1,labelY+1);
+        c.fillStyle='#6d6d6d';
+        c.fillText(label,labelX,labelY);
+      }
     }else{
-      this.drawNativeFontText(label,x+width/2+(icon?8:0),y+height/2,{
-        align:'center',color:enabled?'#000000':'#808080'
-      });
+      if(enabled){
+        this.drawNativeFontText(label,labelX,labelY,{
+          align:'center',color:'#000000'
+        });
+      }else{
+        this.drawNativeFontText(label,labelX+1,labelY+1,{
+          align:'center',color:'#ffffff'
+        });
+        this.drawNativeFontText(label,labelX,labelY,{
+          align:'center',color:'#6d6d6d'
+        });
+      }
     }
     c.restore();
   }
@@ -1985,7 +2003,7 @@ export class BattleCanvas {
     if(height<12)return;
     const x=windowWidth-20;
     const y=4+Math.trunc((height-14)/2);
-    c.fillStyle='#c0c0c0';
+    c.fillStyle='#f0f0f0';
     c.fillRect(x,y,16,14);
     c.fillStyle='#ffffff';
     c.fillRect(x,y,16,1);
@@ -2019,14 +2037,14 @@ export class BattleCanvas {
     template:NativeDialogTemplate
   ):void{
     const c=this.context;
-    c.fillStyle='#808080';
+    c.fillStyle='#a0a0a0';
     c.fillRect(x,y,width,1);
     c.fillRect(x,y+height-1,width,1);
     c.fillRect(x,y+7,1,Math.max(0,height-7));
     c.fillRect(x+width-1,y+7,1,Math.max(0,height-7));
     if(!label)return;
     const textWidth=this.measureNativeDialogText(label,template).width;
-    c.fillStyle='#c0c0c0';
+    c.fillStyle='#f0f0f0';
     c.fillRect(x+5,y,textWidth+6,1);
     this.drawNativeDialogText(
       label,x+8,y+1,textWidth+2,Math.max(15,height-1),template,'left'
@@ -2272,12 +2290,12 @@ export class BattleCanvas {
     c.save();
     c.translate(originX,originY);
     c.imageSmoothingEnabled=false;
-    c.fillStyle='#c2c2c2';
+    c.fillStyle='#f0f0f0';
     c.fillRect(0,0,windowWidth,windowHeight);
     c.fillStyle='#ffffff';
     c.fillRect(0,0,windowWidth,1);
     c.fillRect(0,0,1,windowHeight);
-    c.fillStyle='#808080';
+    c.fillStyle='#a0a0a0';
     c.fillRect(0,windowHeight-1,windowWidth,1);
     c.fillRect(windowWidth-1,0,1,windowHeight);
     c.fillStyle='#000000';
@@ -2289,7 +2307,7 @@ export class BattleCanvas {
     const [listX,listY,listWidth,listHeight]=listRect;
     c.fillStyle='#ffffff';
     c.fillRect(borderX+listX,borderY+listY,listWidth,listHeight);
-    c.fillStyle='#808080';
+    c.fillStyle='#a0a0a0';
     c.fillRect(borderX+listX,borderY+listY,listWidth,1);
     c.fillRect(borderX+listX,borderY+listY,1,listHeight);
     c.fillStyle='#ffffff';
@@ -2307,7 +2325,7 @@ export class BattleCanvas {
     for(let index=0;index<visibleRows;index++){
       const row=rows[index];
       const y=borderY+listY+2+index*rowHeight+Math.trunc(rowHeight/2);
-      c.fillStyle=row.supported?'#000000':'#808080';
+      c.fillStyle=row.supported?'#000000':'#a0a0a0';
       c.textAlign='left';
       c.fillText(row.name,borderX+listX+7,y);
       c.textAlign='right';
@@ -2337,12 +2355,12 @@ export class BattleCanvas {
     c.save();
     c.translate(originX,originY);
     c.imageSmoothingEnabled=false;
-    c.fillStyle='#c2c2c2';
+    c.fillStyle='#f0f0f0';
     c.fillRect(0,0,windowWidth,windowHeight);
     c.fillStyle='#ffffff';
     c.fillRect(0,0,windowWidth,1);
     c.fillRect(0,0,1,windowHeight);
-    c.fillStyle='#808080';
+    c.fillStyle='#a0a0a0';
     c.fillRect(0,windowHeight-1,windowWidth,1);
     c.fillRect(windowWidth-1,0,1,windowHeight);
     c.fillStyle='#000000';
@@ -2374,7 +2392,7 @@ export class BattleCanvas {
       borderY+mpValueRect[1]+7,{align:'right'}
     );
     const headerHeight=16;
-    c.fillStyle='#c0c0c0';
+    c.fillStyle='#f0f0f0';
     c.fillRect(
       borderX+listX+1,borderY+listY+1,listWidth-2,headerHeight
     );
@@ -2391,7 +2409,7 @@ export class BattleCanvas {
       c.fillRect(
         columnX[index]!,borderY+listY+1,1,headerHeight
       );
-      c.fillStyle='#808080';
+      c.fillStyle='#a0a0a0';
       c.fillRect(
         columnX[index]!+1,borderY+listY+1,1,headerHeight
       );
@@ -2402,9 +2420,9 @@ export class BattleCanvas {
         index===2?{align:'right'}:{maxWidth:columnWidths[index]!-10}
       );
     }
-    c.fillStyle='#808080';
+    c.fillStyle='#a0a0a0';
     c.fillRect(borderX+listX+1,borderY+listY+headerHeight,listWidth-2,1);
-    const rowHeight=14;
+    const rowHeight=16;
     const visibleRows=Math.min(
       rows.length,Math.floor((listHeight-headerHeight-2)/rowHeight)
     );
@@ -2420,7 +2438,7 @@ export class BattleCanvas {
       );
       this.drawNativeFontText(
         String(row.cost),columnX[2]!+columnWidths[2]!-5,y,
-        {align:'right',color:row.supported?'#000000':'#808080'}
+        {align:'right',color:row.supported?'#000000':'#a0a0a0'}
       );
     }
     const cancelLabel=controls.get(2)?.text;
@@ -2449,12 +2467,12 @@ export class BattleCanvas {
     c.save();
     c.translate(originX,originY);
     c.imageSmoothingEnabled=false;
-    c.fillStyle='#c2c2c2';
+    c.fillStyle='#f0f0f0';
     c.fillRect(0,0,windowWidth,windowHeight);
     c.fillStyle='#ffffff';
     c.fillRect(0,0,windowWidth,1);
     c.fillRect(0,0,1,windowHeight);
-    c.fillStyle='#808080';
+    c.fillStyle='#a0a0a0';
     c.fillRect(0,windowHeight-1,windowWidth,1);
     c.fillRect(windowWidth-1,0,1,windowHeight);
     c.fillStyle='#000000';
@@ -2466,13 +2484,13 @@ export class BattleCanvas {
     const [listX,listY,listWidth,listHeight]=listRect;
     c.fillStyle='#ffffff';
     c.fillRect(borderX+listX,borderY+listY,listWidth,listHeight);
-    c.fillStyle='#808080';
+    c.fillStyle='#a0a0a0';
     c.fillRect(borderX+listX,borderY+listY,listWidth,1);
     c.fillRect(borderX+listX,borderY+listY,1,listHeight);
     c.fillStyle='#ffffff';
     c.fillRect(borderX+listX,borderY+listY+listHeight-1,listWidth,1);
     c.fillRect(borderX+listX+listWidth-1,borderY+listY,1,listHeight);
-    const rowHeight=14;
+    const rowHeight=16;
     const visibleRows=Math.min(rows.length,Math.floor((listHeight-4)/rowHeight));
     for(let index=0;index<visibleRows;index++){
       const row=rows[index]!;
@@ -2505,12 +2523,12 @@ export class BattleCanvas {
     c.save();
     c.translate(originX,originY);
     c.imageSmoothingEnabled=false;
-    c.fillStyle='#c2c2c2';
+    c.fillStyle='#f0f0f0';
     c.fillRect(0,0,windowWidth,windowHeight);
     c.fillStyle='#ffffff';
     c.fillRect(0,0,windowWidth,1);
     c.fillRect(0,0,1,windowHeight);
-    c.fillStyle='#808080';
+    c.fillStyle='#a0a0a0';
     c.fillRect(0,windowHeight-1,windowWidth,1);
     c.fillRect(windowWidth-1,0,1,windowHeight);
     c.fillStyle='#000000';
@@ -2520,7 +2538,7 @@ export class BattleCanvas {
     c.fillRect(borderX,clientHeight-1,clientWidth,1);
     c.fillRect(clientWidth-1,borderY,1,clientHeight);
     const client=(
-      x:number,y:number,width:number,height:number,color='#c2c2c2'
+      x:number,y:number,width:number,height:number,color='#f0f0f0'
     )=>{
       c.fillStyle=color;
       c.fillRect(borderX+x,borderY+y,width,height);
@@ -2572,19 +2590,19 @@ export class BattleCanvas {
     const tabY=borderY+6;
     const tabWidth=200;
     const tabHeight=24;
-    c.fillStyle='#808080';
+    c.fillStyle='#a0a0a0';
     c.fillRect(tabX,tabY,tabWidth,tabHeight+317);
     c.fillStyle='#ffffff';
     c.fillRect(tabX+1,tabY+1,tabWidth-2,tabHeight+315);
     const tabs=['能力','装备','策略','武将列传','部队特性'];
     for(let index=0;index<tabs.length;index++){
       const x=tabX+index*40;
-      c.fillStyle=index===this.unitInfoTab?'#c2c2c2':'#f0f0f0';
+      c.fillStyle=index===this.unitInfoTab?'#f0f0f0':'#f0f0f0';
       c.fillRect(x,tabY,40,tabHeight);
-      c.fillStyle=index===this.unitInfoTab?'#ffffff':'#808080';
+      c.fillStyle=index===this.unitInfoTab?'#ffffff':'#a0a0a0';
       c.fillRect(x,tabY,40,1);
       c.fillRect(x,tabY,1,tabHeight);
-      c.fillStyle=index===this.unitInfoTab?'#000000':'#808080';
+      c.fillStyle=index===this.unitInfoTab?'#000000':'#a0a0a0';
       c.fillRect(x+1,tabY+tabHeight-1,39,1);
       c.fillStyle='#000000';
       c.font='9px SimSun,serif';
@@ -2632,7 +2650,7 @@ export class BattleCanvas {
       for(let index=0;index<Math.min(10,view.strategies.length);index++){
         const row=view.strategies[index];
         const y=tabY+tabHeight+45+index*24;
-        c.fillStyle=row.supported?'#000000':'#808080';
+        c.fillStyle=row.supported?'#000000':'#a0a0a0';
         c.fillText(row.name,tabX+14,y);
         c.textAlign='right';
         c.fillText(String(row.cost),tabX+174,y);
@@ -2678,20 +2696,20 @@ export class BattleCanvas {
     const c=this.context;
     c.save();
     c.translate(originX,originY);
-    c.fillStyle='#c0c0c0';
+    c.fillStyle='#f0f0f0';
     c.fillRect(0,0,windowWidth,windowHeight);
     c.fillStyle='#ffffff';
     c.fillRect(0,0,windowWidth,1);
     c.fillRect(0,0,1,windowHeight);
-    c.fillStyle='#808080';
+    c.fillStyle='#a0a0a0';
     c.fillRect(0,windowHeight-1,windowWidth,1);
     c.fillRect(windowWidth-1,0,1,windowHeight);
     this.drawNativeCaption(
       windowWidth,borderY,template.title??'\u6b66\u5c06\u60c5\u62a5',font
     );
-    c.fillStyle='#c0c0c0';
+    c.fillStyle='#f0f0f0';
     c.fillRect(borderX,borderY,clientWidth,clientHeight);
-    c.fillStyle='#808080';
+    c.fillStyle='#a0a0a0';
     c.fillRect(borderX,borderY,clientWidth,1);
     c.fillRect(borderX,borderY,1,clientHeight);
     c.fillStyle='#ffffff';
@@ -2745,7 +2763,7 @@ export class BattleCanvas {
 
     const tabRect=controls.get(1029)?.nativeRectPixels??[125,5,150,273];
     const [tabX,tabY,tabWidth,tabHeight]=tabRect;
-    c.fillStyle='#808080';
+    c.fillStyle='#a0a0a0';
     c.fillRect(borderX+tabX,borderY+tabY,tabWidth,tabHeight);
     c.fillStyle='#ffffff';
     c.fillRect(borderX+tabX+1,borderY+tabY+1,tabWidth-2,tabHeight-2);
@@ -2759,9 +2777,9 @@ export class BattleCanvas {
       c.beginPath();
       c.rect(x,y,tab.width,tab.height);
       c.clip();
-      c.fillStyle=active?'#c0c0c0':'#f0f0f0';
+      c.fillStyle=active?'#f0f0f0':'#f0f0f0';
       c.fillRect(x,y,tab.width,tab.height);
-      c.fillStyle=active?'#ffffff':'#808080';
+      c.fillStyle=active?'#ffffff':'#a0a0a0';
       c.fillRect(x,y,tab.width,1);
       c.fillRect(x,y,1,tab.height);
       c.fillStyle='#000000';
@@ -2823,7 +2841,7 @@ export class BattleCanvas {
       ?undefined:this.unitInfoPageTemplates.get(resourceId);
     if(!template)return;
     const c=this.context;
-    c.fillStyle='#c0c0c0';
+    c.fillStyle='#f0f0f0';
     c.fillRect(x,y,width,height);
     const equipment=view.equipment;
     const valueFor=(id:number):string|undefined=>{
@@ -2879,15 +2897,15 @@ export class BattleCanvas {
       ];
       c.fillStyle='#ffffff';
       c.fillRect(listX,listY,listWidth,listHeight);
-      c.fillStyle='#808080';
+      c.fillStyle='#a0a0a0';
       c.fillRect(listX,listY,listWidth,1);
       c.fillRect(listX,listY,1,listHeight);
       c.fillStyle='#000000';
       c.textAlign='left';
       for(let index=0;index<Math.min(12,view.strategies.length);index++){
         const row=view.strategies[index];
-        const rowY=listY+6+index*14;
-        c.fillStyle=row.supported?'#000000':'#808080';
+        const rowY=listY+6+index*16;
+        c.fillStyle=row.supported?'#000000':'#a0a0a0';
         this.drawNativeFontText(row.name,listX+5,rowY,{maxWidth:listWidth-40});
         this.drawNativeFontText(
           String(row.cost),listX+listWidth-5,rowY,{align:'right'}
@@ -2945,12 +2963,12 @@ export class BattleCanvas {
     c.save();
     c.translate(originX,originY);
     c.imageSmoothingEnabled=false;
-    c.fillStyle='#c2c2c2';
+    c.fillStyle='#f0f0f0';
     c.fillRect(0,0,windowWidth,windowHeight);
     c.fillStyle='#ffffff';
     c.fillRect(0,0,windowWidth,1);
     c.fillRect(0,0,1,windowHeight);
-    c.fillStyle='#808080';
+    c.fillStyle='#a0a0a0';
     c.fillRect(0,windowHeight-1,windowWidth,1);
     c.fillRect(windowWidth-1,0,1,windowHeight);
     c.fillStyle='#000000';
@@ -2970,13 +2988,13 @@ export class BattleCanvas {
     const [listX,listY,listWidth,listHeight]=listRect;
     c.fillStyle='#ffffff';
     c.fillRect(borderX+listX,borderY+listY,listWidth,listHeight);
-    c.fillStyle='#808080';
+    c.fillStyle='#a0a0a0';
     c.fillRect(borderX+listX,borderY+listY,listWidth,1);
     c.fillRect(borderX+listX,borderY+listY,1,listHeight);
     c.fillStyle='#ffffff';
     c.fillRect(borderX+listX,borderY+listY+listHeight-1,listWidth,1);
     c.fillRect(borderX+listX+listWidth-1,borderY+listY,1,listHeight);
-    const rowHeight=14;
+    const rowHeight=16;
     for(let index=0;index<Math.min(10,rows.length);index++){
       const y=borderY+listY+index*rowHeight;
       if(index===this.saveDialogSelected){
@@ -3019,21 +3037,21 @@ export class BattleCanvas {
     c.save();
     c.translate(originX,originY);
     c.imageSmoothingEnabled=false;
-    c.fillStyle='#c0c0c0';
+    c.fillStyle='#f0f0f0';
     c.fillRect(0,0,windowWidth,windowHeight);
     c.fillStyle='#ffffff';
     c.fillRect(0,0,windowWidth,1);
     c.fillRect(0,0,1,windowHeight);
-    c.fillStyle='#808080';
+    c.fillStyle='#a0a0a0';
     c.fillRect(0,windowHeight-1,windowWidth,1);
     c.fillRect(windowWidth-1,0,1,windowHeight);
     this.drawNativeCaption(
       windowWidth,borderY,template.title??'',this.nativeDialogFont(template)
     );
 
-    c.fillStyle='#c0c0c0';
+    c.fillStyle='#f0f0f0';
     c.fillRect(borderX,borderY,clientWidth,clientHeight);
-    c.fillStyle='#808080';
+    c.fillStyle='#a0a0a0';
     c.fillRect(borderX,borderY,clientWidth,1);
     c.fillRect(borderX,borderY,1,clientHeight);
     c.fillStyle='#ffffff';
@@ -3068,7 +3086,7 @@ export class BattleCanvas {
       0
     ];
     columnWidths[2]=innerWidth-columnWidths[0]!-columnWidths[1]!;
-    const rowHeight=14;
+    const rowHeight=16;
     for(let index=0;index<Math.min(10,rows.length);index++){
       const y=innerTop+index*rowHeight;
       const selected=index===this.saveDialogSelected;
@@ -3123,12 +3141,12 @@ export class BattleCanvas {
     c.save();
     c.translate(originX,originY);
     c.imageSmoothingEnabled=false;
-    c.fillStyle='#c2c2c2';
+    c.fillStyle='#f0f0f0';
     c.fillRect(0,0,windowWidth,windowHeight);
     c.fillStyle='#ffffff';
     c.fillRect(0,0,windowWidth,1);
     c.fillRect(0,0,1,windowHeight);
-    c.fillStyle='#808080';
+    c.fillStyle='#a0a0a0';
     c.fillRect(0,windowHeight-1,windowWidth,1);
     c.fillRect(windowWidth-1,0,1,windowHeight);
     c.fillStyle='#000000';
@@ -3169,7 +3187,7 @@ export class BattleCanvas {
       if(checkboxIds.has(control.id)||radioIds.has(control.id)){
         c.fillStyle='#ffffff';
         c.fillRect(borderX+x,borderY+y+3,12,12);
-        c.fillStyle='#808080';
+        c.fillStyle='#a0a0a0';
         c.fillRect(borderX+x,borderY+y+3,12,1);
         c.fillRect(borderX+x,borderY+y+3,1,12);
         c.fillStyle='#ffffff';
@@ -3223,20 +3241,20 @@ export class BattleCanvas {
     const c=this.context;
     c.save();
     c.translate(originX,originY);
-    c.fillStyle='#c0c0c0';
+    c.fillStyle='#f0f0f0';
     c.fillRect(0,0,windowWidth,windowHeight);
     c.fillStyle='#ffffff';
     c.fillRect(0,0,windowWidth,1);
     c.fillRect(0,0,1,windowHeight);
-    c.fillStyle='#808080';
+    c.fillStyle='#a0a0a0';
     c.fillRect(0,windowHeight-1,windowWidth,1);
     c.fillRect(windowWidth-1,0,1,windowHeight);
     this.drawNativeCaption(
       windowWidth,borderY,template.title??'\u73af\u5883\u8bbe\u5b9a',font
     );
-    c.fillStyle='#c0c0c0';
+    c.fillStyle='#f0f0f0';
     c.fillRect(borderX,borderY,clientWidth,clientHeight);
-    c.fillStyle='#808080';
+    c.fillStyle='#a0a0a0';
     c.fillRect(borderX,borderY,clientWidth,1);
     c.fillRect(borderX,borderY,1,clientHeight);
     c.fillStyle='#ffffff';
@@ -3275,7 +3293,7 @@ export class BattleCanvas {
           c.arc(boxX+6,boxY+6,6,0,Math.PI*2);
           c.fillStyle='#ffffff';
           c.fill();
-          c.strokeStyle='#808080';
+          c.strokeStyle='#a0a0a0';
           c.stroke();
           if(radioChecked(control.id)){
             c.beginPath();
@@ -3286,7 +3304,7 @@ export class BattleCanvas {
         }else{
           c.fillStyle='#ffffff';
           c.fillRect(boxX,boxY,13,13);
-          c.fillStyle='#808080';
+          c.fillStyle='#a0a0a0';
           c.fillRect(boxX,boxY,13,1);
           c.fillRect(boxX,boxY,1,13);
           c.fillStyle='#ffffff';
@@ -3323,10 +3341,10 @@ export class BattleCanvas {
       const [x,y,width,height]=patternRect;
       c.fillStyle='#ffffff';
       c.fillRect(borderX+x,borderY+y,width-16,height);
-      c.fillStyle='#808080';
+      c.fillStyle='#a0a0a0';
       c.fillRect(borderX+x,borderY+y,width-16,1);
       c.fillRect(borderX+x,borderY+y,1,height);
-      c.fillStyle='#c0c0c0';
+      c.fillStyle='#f0f0f0';
       c.fillRect(borderX+x+width-16,borderY+y,16,height);
       c.fillStyle='#000000';
       c.beginPath();
@@ -3400,17 +3418,17 @@ export class BattleCanvas {
     const c=this.context;
     c.save();
     c.translate(originX,originY);
-    c.fillStyle='#c0c0c0';
+    c.fillStyle='#f0f0f0';
     c.fillRect(0,0,windowWidth,windowHeight);
     c.fillStyle='#ffffff';
     c.fillRect(0,0,windowWidth,1);
     c.fillRect(0,0,1,windowHeight);
-    c.fillStyle='#808080';
+    c.fillStyle='#a0a0a0';
     c.fillRect(0,windowHeight-1,windowWidth,1);
     c.fillRect(windowWidth-1,0,1,windowHeight);
-    c.fillStyle='#c0c0c0';
+    c.fillStyle='#f0f0f0';
     c.fillRect(borderX,borderY,clientWidth,clientHeight);
-    c.fillStyle='#808080';
+    c.fillStyle='#a0a0a0';
     c.fillRect(borderX,borderY,clientWidth,1);
     c.fillRect(borderX,borderY,1,clientHeight);
     c.fillStyle='#ffffff';
@@ -3449,7 +3467,7 @@ export class BattleCanvas {
       const rect=control?.nativeRectPixels;
       if(!rect||typeof control.text!=='string')continue;
       c.font=font;
-      c.fillStyle=entry.equipGroups[index]?'#000000':'#808080';
+      c.fillStyle=entry.equipGroups[index]?'#000000':'#a0a0a0';
       c.fillText(
         control.text,borderX+rect[0],borderY+rect[1]+3
       );
@@ -3479,12 +3497,12 @@ export class BattleCanvas {
     c.save();
     c.translate(originX,originY);
     c.imageSmoothingEnabled=false;
-    c.fillStyle='#c0c0c0';
+    c.fillStyle='#f0f0f0';
     c.fillRect(0,0,windowWidth,windowHeight);
     c.fillStyle='#ffffff';
     c.fillRect(0,0,windowWidth,1);
     c.fillRect(0,0,1,windowHeight);
-    c.fillStyle='#808080';
+    c.fillStyle='#a0a0a0';
     c.fillRect(0,windowHeight-1,windowWidth,1);
     c.fillRect(windowWidth-1,0,1,windowHeight);
     this.drawNativeCaption(
@@ -3492,9 +3510,9 @@ export class BattleCanvas {
       this.nativeDialogFont(template)
     );
 
-    c.fillStyle='#c0c0c0';
+    c.fillStyle='#f0f0f0';
     c.fillRect(borderX,borderY,clientWidth,clientHeight);
-    c.fillStyle='#808080';
+    c.fillStyle='#a0a0a0';
     c.fillRect(borderX,borderY,clientWidth,1);
     c.fillRect(borderX,borderY,1,clientHeight);
     c.fillStyle='#ffffff';
@@ -3521,7 +3539,7 @@ export class BattleCanvas {
         borderX+listX,borderY+listY,listWidth,listHeight
       );
       const headerHeight=16;
-      c.fillStyle='#c0c0c0';
+      c.fillStyle='#f0f0f0';
       c.fillRect(
         borderX+listX+1,borderY+listY+1,listWidth-2,headerHeight
       );
@@ -3539,7 +3557,7 @@ export class BattleCanvas {
             :align===2?columnX+width/2:columnX+5,
           borderY+listY+1+headerHeight/2
         );
-        c.fillStyle='#808080';
+        c.fillStyle='#a0a0a0';
         c.fillRect(columnX+width-1,borderY+listY+1,1,headerHeight);
         columnX+=width;
       }
@@ -3603,7 +3621,7 @@ export class BattleCanvas {
           c.arc(boxX+6,boxY+6,6,0,Math.PI*2);
           c.fillStyle='#ffffff';
           c.fill();
-          c.strokeStyle='#808080';
+          c.strokeStyle='#a0a0a0';
           c.lineWidth=1;
           c.stroke();
           if(checked){
@@ -3652,7 +3670,7 @@ export class BattleCanvas {
       const alignments=[0,...Array.from({length:13},()=>2)];
       const tabRect=controls.get(1029)?.nativeRectPixels;
       if(tabRect){
-        c.fillStyle='#c0c0c0';
+        c.fillStyle='#f0f0f0';
         c.fillRect(
           borderX+tabRect[0],borderY+tabRect[1],tabRect[2],tabRect[3]
         );
@@ -3663,7 +3681,7 @@ export class BattleCanvas {
         c.fillRect(
           borderX+tabRect[0],borderY+tabRect[1],1,tabRect[3]
         );
-        c.fillStyle='#808080';
+        c.fillStyle='#a0a0a0';
         c.fillRect(
           borderX+tabRect[0],borderY+tabRect[1]+tabRect[3]-1,
           tabRect[2],1
@@ -3677,7 +3695,7 @@ export class BattleCanvas {
         borderX+listX,borderY+listY,listWidth,listHeight
       );
       const headerHeight=16;
-      c.fillStyle='#c0c0c0';
+      c.fillStyle='#f0f0f0';
       c.fillRect(
         borderX+listX+1,borderY+listY+1,listWidth-2,headerHeight
       );
@@ -3695,7 +3713,7 @@ export class BattleCanvas {
             :align===2?columnX+width/2:columnX+5,
           borderY+listY+1+headerHeight/2
         );
-        c.fillStyle='#808080';
+        c.fillStyle='#a0a0a0';
         c.fillRect(columnX+width-1,borderY+listY+1,1,headerHeight);
         columnX+=width;
       }
@@ -3773,12 +3791,12 @@ export class BattleCanvas {
       for(let index=0;index<tabRects.length;index++){
         const {label,rect}=tabRects[index]!;
         const active=index===tab;
-        c.fillStyle=active?'#c0c0c0':'#ffffff';
+        c.fillStyle=active?'#f0f0f0':'#ffffff';
         c.fillRect(borderX+rect[0],borderY+rect[1],rect[2],rect[3]+2);
         c.fillStyle='#ffffff';
         c.fillRect(borderX+rect[0],borderY+rect[1],rect[2],1);
         c.fillRect(borderX+rect[0],borderY+rect[1],1,rect[3]);
-        c.fillStyle='#808080';
+        c.fillStyle='#a0a0a0';
         c.fillRect(
           borderX+rect[0],borderY+rect[1]+rect[3]-1,rect[2],1
         );
@@ -3793,7 +3811,7 @@ export class BattleCanvas {
           label,borderX+rect[0]+rect[2]/2,borderY+rect[1]+rect[3]/2
         );
         if(active){
-          c.fillStyle='#c0c0c0';
+          c.fillStyle='#f0f0f0';
           c.fillRect(
             borderX+rect[0]+1,borderY+rect[1]+rect[3]-1,
             rect[2]-2,2
@@ -3810,7 +3828,7 @@ export class BattleCanvas {
         borderX+tabRect[0],borderY+tabRect[1]+22,
         1,tabRect[3]-22
       );
-      c.fillStyle='#808080';
+      c.fillStyle='#a0a0a0';
       c.fillRect(
         borderX+tabRect[0],borderY+tabRect[1]+tabRect[3]-1,
         tabRect[2],1
@@ -3830,7 +3848,7 @@ export class BattleCanvas {
         widths.set(type,nativeItemColumnWidth(type,measure));
       }
       const alignments=[0,1,1,2,2,1,1,1,2,1,2,1,2];
-      c.fillStyle='#c0c0c0';
+      c.fillStyle='#f0f0f0';
       c.fillRect(
         borderX+listX+1,borderY+listY+1,listWidth-2,headerHeight
       );
@@ -3849,7 +3867,7 @@ export class BattleCanvas {
             :align===2?columnX+width/2:columnX+5,
           borderY+listY+1+headerHeight/2
         );
-        c.fillStyle='#808080';
+        c.fillStyle='#a0a0a0';
         c.fillRect(columnX+width-1,borderY+listY+1,1,headerHeight);
         columnX+=width;
       }
@@ -3924,7 +3942,7 @@ export class BattleCanvas {
       const cardHeight=Math.trunc(
         height/(NATIVE_TREASURE_VISIBLE_ENTRIES/NATIVE_TREASURE_COLUMNS)
       );
-      c.fillStyle='#c0c0c0';
+      c.fillStyle='#f0f0f0';
       c.fillRect(borderX+left,borderY+top,width,height);
       nativeTreasureGridPage(
         dialog.treasureEntries,page,cardWidth,cardHeight,{
@@ -3989,7 +4007,7 @@ export class BattleCanvas {
     }
     c.fillStyle='#ffffff';
     c.fillRect(borderX+listX,borderY+listY,listWidth,listHeight);
-    c.fillStyle='#808080';
+    c.fillStyle='#a0a0a0';
     c.fillRect(borderX+listX,borderY+listY,listWidth,1);
     c.fillRect(borderX+listX,borderY+listY,1,listHeight);
     c.fillStyle='#ffffff';
@@ -3998,7 +4016,7 @@ export class BattleCanvas {
     const columns=Math.max(1,dialog.headers.length);
     const columnWidth=Math.trunc(listWidth/columns);
     if(dialog.headers.length){
-      c.fillStyle='#c2c2c2';
+      c.fillStyle='#f0f0f0';
       c.fillRect(borderX+listX+1,borderY+listY+1,listWidth-2,20);
       c.fillStyle='#000000';
       c.font='12px SimSun,serif';
@@ -4185,21 +4203,21 @@ export class BattleCanvas {
     c.save();
     c.translate(originX,originY);
     c.imageSmoothingEnabled=false;
-    c.fillStyle='#c0c0c0';
+    c.fillStyle='#f0f0f0';
     c.fillRect(0,0,windowWidth,windowHeight);
     c.fillStyle='#ffffff';
     c.fillRect(0,0,windowWidth,1);
     c.fillRect(0,0,1,windowHeight);
-    c.fillStyle='#808080';
+    c.fillStyle='#a0a0a0';
     c.fillRect(0,windowHeight-1,windowWidth,1);
     c.fillRect(windowWidth-1,0,1,windowHeight);
     this.drawNativeCaption(
       windowWidth,borderY,view.title,this.nativeDialogFont(template)
     );
 
-    c.fillStyle='#c0c0c0';
+    c.fillStyle='#f0f0f0';
     c.fillRect(borderX,borderY,clientWidth,clientHeight);
-    c.fillStyle='#808080';
+    c.fillStyle='#a0a0a0';
     c.fillRect(borderX,borderY,clientWidth,1);
     c.fillRect(borderX,borderY,1,clientHeight);
     c.fillStyle='#ffffff';
@@ -4251,12 +4269,12 @@ export class BattleCanvas {
     c.save();
     c.translate(originX,originY);
     c.imageSmoothingEnabled=false;
-    c.fillStyle='#c2c2c2';
+    c.fillStyle='#f0f0f0';
     c.fillRect(0,0,width,height);
     c.fillStyle='#ffffff';
     c.fillRect(0,0,width,1);
     c.fillRect(0,0,1,height);
-    c.fillStyle='#808080';
+    c.fillStyle='#a0a0a0';
     c.fillRect(0,height-1,width,1);
     c.fillRect(width-1,0,1,height);
     c.drawImage(image,border,border);
@@ -4297,12 +4315,12 @@ export class BattleCanvas {
     const height=Math.trunc(VIEW_H/6);
     const c=this.context;
     c.save();
-    c.fillStyle='#c2c2c2';
+    c.fillStyle='#f0f0f0';
     c.fillRect(x,y,width,height);
     c.fillStyle='#ffffff';
     c.fillRect(x,y,width,1);
     c.fillRect(x,y,1,height);
-    c.fillStyle='#808080';
+    c.fillStyle='#a0a0a0';
     c.fillRect(x,y+height-1,width,1);
     c.fillRect(x+width-1,y,1,height);
     c.fillStyle='#f0f0f0';
@@ -4356,12 +4374,12 @@ export class BattleCanvas {
     c.save();
     c.translate(originX,originY);
     c.imageSmoothingEnabled=false;
-    c.fillStyle='#c2c2c2';
+    c.fillStyle='#f0f0f0';
     c.fillRect(0,0,windowWidth,windowHeight);
     c.fillStyle='#ffffff';
     c.fillRect(0,0,windowWidth,1);
     c.fillRect(0,0,1,windowHeight);
-    c.fillStyle='#808080';
+    c.fillStyle='#a0a0a0';
     c.fillRect(0,windowHeight-1,windowWidth,1);
     c.fillRect(windowWidth-1,0,1,windowHeight);
     c.fillStyle='#000000';
@@ -4376,7 +4394,7 @@ export class BattleCanvas {
       borderX+rosterRect[0],borderY+rosterRect[1],
       rosterRect[2],rosterRect[3]
     );
-    c.fillStyle='#808080';
+    c.fillStyle='#a0a0a0';
     c.fillRect(
       borderX+rosterRect[0],borderY+rosterRect[1],
       rosterRect[2],1
@@ -4468,12 +4486,12 @@ export class BattleCanvas {
     c.save();
     c.translate(originX,originY);
     c.imageSmoothingEnabled=false;
-    c.fillStyle='#c2c2c2';
+    c.fillStyle='#f0f0f0';
     c.fillRect(0,0,windowWidth,windowHeight);
     c.fillStyle='#ffffff';
     c.fillRect(0,0,windowWidth,1);
     c.fillRect(0,0,1,windowHeight);
-    c.fillStyle='#808080';
+    c.fillStyle='#a0a0a0';
     c.fillRect(0,windowHeight-1,windowWidth,1);
     c.fillRect(windowWidth-1,0,1,windowHeight);
     this.drawNativeCaption(
@@ -4605,7 +4623,7 @@ export class BattleCanvas {
         const rect=this.nativeDialogControlRect(template,control);
         if(!rect)continue;
         const [x,y,width,height]=rect;
-        c.fillStyle='#808080';
+        c.fillStyle='#a0a0a0';
         c.fillRect(borderX+x,borderY+y,width,height);
         c.fillStyle='#000080';
         c.fillRect(
@@ -4637,7 +4655,7 @@ export class BattleCanvas {
     const c=this.context;
     c.fillStyle='#ffffff';
     c.fillRect(x,y,width,height);
-    c.fillStyle='#808080';
+    c.fillStyle='#a0a0a0';
     c.fillRect(x,y,width,1);
     c.fillRect(x,y,1,height);
     c.fillStyle='#000000';
@@ -4653,10 +4671,10 @@ export class BattleCanvas {
     const c=this.context;
     const width=16;
     const arrowHeight=16;
-    c.fillStyle='#c0c0c0';
+    c.fillStyle='#f0f0f0';
     c.fillRect(x,y,width,height);
     const arrow=(top:number,up:boolean)=>{
-      c.fillStyle='#c0c0c0';
+      c.fillStyle='#f0f0f0';
       c.fillRect(x,top,width,arrowHeight);
       c.fillStyle='#ffffff';
       c.fillRect(x,top,width,1);
@@ -4684,9 +4702,9 @@ export class BattleCanvas {
     const trackY=y+arrowHeight;
     const trackHeight=Math.max(0,height-arrowHeight*2);
     if(trackHeight===0)return;
-    c.fillStyle='#c0c0c0';
+    c.fillStyle='#f0f0f0';
     c.fillRect(x,trackY,width,trackHeight);
-    c.fillStyle='#808080';
+    c.fillStyle='#a0a0a0';
     for(let row=0;row<trackHeight;row++){
       c.fillRect(x+1+((row&1)*2),trackY+row,1,1);
       c.fillRect(x+6+((row&1)*2),trackY+row,1,1);
@@ -4700,7 +4718,7 @@ export class BattleCanvas {
       trackHeight-thumbHeight,
       Math.trunc((trackHeight-thumbHeight)*scroll/maximum)
     );
-    c.fillStyle='#c0c0c0';
+    c.fillStyle='#f0f0f0';
     c.fillRect(x+1,thumbY,width-2,thumbHeight);
     c.fillStyle='#ffffff';
     c.fillRect(x+1,thumbY,width-2,1);

@@ -8,6 +8,7 @@ interface GeometryDialog {
   nativeWindowPixels?:[number,number];
   nativeClientOriginPixels?:[number,number];
   dialogBasePixels?:[number,number];
+  controls:Array<{id:number;nativeItemHeightPixels?:number}>;
 }
 
 const dialogs=templates.dialogs as GeometryDialog[];
@@ -30,6 +31,22 @@ it('stays on the original DPI-unaware dialog-unit scale',()=>{
   expect(byResource.get('KANKYOU')?.dialogBasePixels).toEqual([6,12]);
   expect(byResource.get(338)?.nativeClientPixels).toEqual([356,209]);
   expect(byResource.get(338)?.nativeWindowPixels).toEqual([372,248]);
+});
+
+it('measures report-list row height with the original small image list',()=>{
+  const save=dialogs.find(dialog=>dialog.resourceId===338)!;
+  expect(save.controls.find(control=>control.id===1487))
+    .toMatchObject({nativeItemHeightPixels:16});
+});
+
+it('matches the original Win32 control colors',()=>{
+  expect(templates.systemColors).toMatchObject({
+    buttonFace:0xf0f0f0,
+    buttonShadow:0xa0a0a0,
+    buttonDarkShadow:0x696969,
+    buttonLight:0xe3e3e3,
+    grayText:0x6d6d6d
+  });
 });
 
 it('keeps measured client and window rectangles consistent',()=>{

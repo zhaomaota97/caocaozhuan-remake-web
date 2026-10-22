@@ -2346,15 +2346,16 @@
           "windowClass": "SysListView32",
           "text": "List2",
           "creationData": "",
+          "nativeItemSpacingPixels": [
+            43,
+            43
+          ],
+          "nativeItemHeightPixels": 16,
           "nativeRectPixels": [
             6,
             3,
             569,
             230
-          ],
-          "nativeItemSpacingPixels": [
-            43,
-            43
           ]
         },
         {
@@ -3944,15 +3945,16 @@
           "windowClass": "SysListView32",
           "text": "List1",
           "creationData": "",
+          "nativeItemSpacingPixels": [
+            43,
+            43
+          ],
+          "nativeItemHeightPixels": 16,
           "nativeRectPixels": [
             0,
             3,
             252,
             240
-          ],
-          "nativeItemSpacingPixels": [
-            43,
-            43
           ]
         }
       ],
@@ -4262,15 +4264,16 @@
           "windowClass": "SysListView32",
           "text": "List1",
           "creationData": "",
+          "nativeItemSpacingPixels": [
+            43,
+            43
+          ],
+          "nativeItemHeightPixels": 16,
           "nativeRectPixels": [
             2,
             20,
             239,
             240
-          ],
-          "nativeItemSpacingPixels": [
-            43,
-            43
           ]
         }
       ],
@@ -5314,15 +5317,16 @@
           "windowClass": "SysListView32",
           "text": "List1",
           "creationData": "",
+          "nativeItemSpacingPixels": [
+            43,
+            43
+          ],
+          "nativeItemHeightPixels": 16,
           "nativeRectPixels": [
             3,
             23,
             461,
             260
-          ],
-          "nativeItemSpacingPixels": [
-            43,
-            43
           ]
         },
         {
@@ -5339,15 +5343,16 @@
           "windowClass": "SysListView32",
           "text": "List1",
           "creationData": "",
+          "nativeItemSpacingPixels": [
+            43,
+            43
+          ],
+          "nativeItemHeightPixels": 16,
           "nativeRectPixels": [
             3,
             23,
             380,
             260
-          ],
-          "nativeItemSpacingPixels": [
-            43,
-            43
           ]
         },
         {
@@ -5494,15 +5499,16 @@
           "windowClass": "SysListView32",
           "text": "List1",
           "creationData": "",
+          "nativeItemSpacingPixels": [
+            43,
+            43
+          ],
+          "nativeItemHeightPixels": 16,
           "nativeRectPixels": [
             14,
             41,
             336,
             260
-          ],
-          "nativeItemSpacingPixels": [
-            43,
-            43
           ]
         },
         {
@@ -5519,15 +5525,16 @@
           "windowClass": "SysListView32",
           "text": "List1",
           "creationData": "",
+          "nativeItemSpacingPixels": [
+            43,
+            43
+          ],
+          "nativeItemHeightPixels": 16,
           "nativeRectPixels": [
             14,
             41,
             336,
             260
-          ],
-          "nativeItemSpacingPixels": [
-            43,
-            43
           ]
         },
         {
@@ -8077,15 +8084,16 @@
           "windowClass": "SysListView32",
           "text": "List1",
           "creationData": "",
+          "nativeItemSpacingPixels": [
+            43,
+            43
+          ],
+          "nativeItemHeightPixels": 16,
           "nativeRectPixels": [
             8,
             18,
             332,
             281
-          ],
-          "nativeItemSpacingPixels": [
-            43,
-            43
           ]
         },
         {
@@ -8228,15 +8236,16 @@
           "windowClass": "SysListView32",
           "text": "List1",
           "creationData": "",
+          "nativeItemSpacingPixels": [
+            43,
+            43
+          ],
+          "nativeItemHeightPixels": 16,
           "nativeRectPixels": [
             11,
             39,
             453,
             263
-          ],
-          "nativeItemSpacingPixels": [
-            43,
-            43
           ]
         },
         {
@@ -8253,15 +8262,16 @@
           "windowClass": "SysListView32",
           "text": "List1",
           "creationData": "",
+          "nativeItemSpacingPixels": [
+            43,
+            43
+          ],
+          "nativeItemHeightPixels": 16,
           "nativeRectPixels": [
             11,
             39,
             431,
             263
-          ],
-          "nativeItemSpacingPixels": [
-            43,
-            43
           ]
         },
         {
@@ -8550,15 +8560,16 @@
           "windowClass": "SysListView32",
           "text": "List1",
           "creationData": "",
+          "nativeItemSpacingPixels": [
+            43,
+            43
+          ],
+          "nativeItemHeightPixels": 16,
           "nativeRectPixels": [
             12,
             26,
             570,
             324
-          ],
-          "nativeItemSpacingPixels": [
-            43,
-            43
           ]
         },
         {
@@ -8575,15 +8586,16 @@
           "windowClass": "SysListView32",
           "text": "List1",
           "creationData": "",
+          "nativeItemSpacingPixels": [
+            43,
+            43
+          ],
+          "nativeItemHeightPixels": 16,
           "nativeRectPixels": [
             12,
             26,
             570,
             324
-          ],
-          "nativeItemSpacingPixels": [
-            43,
-            43
           ]
         },
         {
@@ -8687,15 +8699,16 @@
           "windowClass": "SysListView32",
           "text": "List1",
           "creationData": "",
+          "nativeItemSpacingPixels": [
+            43,
+            43
+          ],
+          "nativeItemHeightPixels": 16,
           "nativeRectPixels": [
             6,
             23,
             344,
             153
-          ],
-          "nativeItemSpacingPixels": [
-            43,
-            43
           ]
         },
         {
@@ -8812,15 +8825,16 @@
           "windowClass": "SysListView32",
           "text": "List1",
           "creationData": "",
+          "nativeItemSpacingPixels": [
+            43,
+            43
+          ],
+          "nativeItemHeightPixels": 16,
           "nativeRectPixels": [
             6,
             23,
             344,
             153
-          ],
-          "nativeItemSpacingPixels": [
-            43,
-            43
           ]
         }
       ],
@@ -9471,5 +9485,32 @@
       "resourceName": "APPMENU",
       "language": 2052
     }
-  ]
+  ],
+  "systemColors": {
+    "scrollbar": 13158600,
+    "background": 0,
+    "activeCaption": 13743257,
+    "inactiveCaption": 14405055,
+    "menu": 15790320,
+    "window": 16777215,
+    "windowFrame": 6579300,
+    "menuText": 0,
+    "windowText": 0,
+    "captionText": 0,
+    "activeBorder": 11842740,
+    "inactiveBorder": 16578548,
+    "appWorkspace": 11250603,
+    "highlight": 13924352,
+    "highlightText": 16777215,
+    "buttonFace": 15790320,
+    "buttonShadow": 10526880,
+    "grayText": 7171437,
+    "buttonText": 0,
+    "inactiveCaptionText": 0,
+    "buttonHighlight": 16777215,
+    "buttonDarkShadow": 6908265,
+    "buttonLight": 14935011,
+    "infoText": 0,
+    "infoBackground": 14811135
+  }
 }
