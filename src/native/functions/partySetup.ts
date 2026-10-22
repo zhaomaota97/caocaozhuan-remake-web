@@ -1,5 +1,13 @@
 import {defineNativeFunction} from '../registry';
 import {
+  nativeOpenE5Container,nativeReadE5Resource,type NativeE5Container
+} from './e5Container';
+import {
+  nativeCloseResourceHandle,nativeCloseResourceHandleWrapper4032,
+  nativeInitializeResourceHandle,type NativeHandleDependencies,
+  type NativeHandleRecord
+} from './frameResource';
+import {
   nativeBattleAtOrAboveTwoThirds,nativeGridColumnCoordinate,
   nativeGridCellOffset,nativeGridRowCoordinate,nativeIndexedDword8c,
   nativePixelRowOffset,nativePointerArrayDword,
@@ -56,6 +64,175 @@ export interface NativePartySetupHoverHost {
 export interface NativePartySetupDialogHost {
   runDialog(state:NativePartySetupState):void;
 }
+
+export interface NativePartySetupLayoutHost
+  extends NativeHandleDependencies {
+  loadContainer(name:string):Uint8Array|undefined;
+  hideNameWindow():void;
+  dialogClientRect():{left:number;top:number;right:number;bottom:number};
+  childClientRect(control:number):
+    {left:number;top:number;right:number;bottom:number};
+  moveWindow(control:number,x:number,y:number,width:number,height:number):void;
+  selectSurface(index:number):void;
+  setDrawingParameters(value:number,first:number,second:number):void;
+  blitCurrentSurface(
+    x:number,y:number,width:number,height:number,source:Uint8Array
+  ):void;
+  setParent(kind:'portrait'|'selected'|'name',parentControl:number):boolean;
+  showWindow(kind:'portrait'|'selected'|'name'):void;
+  setWindowPos(
+    control:number,x:number,y:number,width:number,height:number,flags:number
+  ):void;
+  reportParentFailure(kind:'portrait'|'selected'):void;
+  readonly resourceBuffer:Uint8Array;
+}
+
+export const NATIVE_PARTY_SETUP_LAYOUT={
+  portraitWidth:400,
+  portraitHeight:296,
+  selectedWidth:400,
+  selectedHeight:128,
+  nameWidth:58,
+  nameHeight:84,
+  slotWidth:50,
+  slotHeight:50,
+  slotStrideX:50,
+  slotStrideY:64,
+  slotOffsetY:13,
+  resourceSlotStride:0xc80,
+  portraitControl:0x43f,
+  selectedControl:0x441,
+  countControl:0x56c,
+  nameControl:0x434
+} as const;
+
+function emptyE5Container():NativeE5Container{
+  return{bytes:new Uint8Array(0),dictionary:new Uint8Array(0)};
+}
+
+/**
+ * Original 0x45EA9F party-setup surface and child-window layout. Surface
+ * allocation and drawing destinations are host sinks; resource indexes,
+ * geometry, parent order and slot-image selection remain native.
+ */
+export const nativeLayoutPartySetup=defineNativeFunction(
+  {
+    address:'0x0045EA9F',
+    name:'FUN_0045ea9f',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0045ea9f.c'
+  },
+  (state:NativePartySetupState,host:NativePartySetupLayoutHost):void=>{
+    const layout=NATIVE_PARTY_SETUP_LAYOUT;
+    host.hideNameWindow();
+    const dialog=host.dialogClientRect();
+    const countRect=host.childClientRect(layout.countControl);
+    let remaining=dialog.bottom
+      -(layout.portraitHeight+4+layout.selectedHeight)
+      -countRect.top-(countRect.bottom-countRect.top);
+    if(remaining<0)remaining=0;
+    const portraitRect=host.childClientRect(layout.portraitControl);
+    const x=Math.trunc(
+      (portraitRect.right+portraitRect.left-layout.portraitWidth-2)/2
+    );
+    let y=Math.trunc(remaining/2);
+    host.moveWindow(
+      layout.portraitControl,x,y,layout.portraitWidth+2,layout.portraitHeight+2
+    );
+    host.selectSurface(7);
+    host.setDrawingParameters(0,0x1f,0);
+
+    const handle:NativeHandleRecord={handle:0};
+    nativeInitializeResourceHandle(handle);
+    const container=emptyE5Container();
+    if(!nativeOpenE5Container(container,'U_SELECT.E5',{
+      load:name=>host.loadContainer(name)
+    })){
+      nativeCloseResourceHandleWrapper4032(handle,host);
+      throw new RangeError('Native party-setup U_SELECT.E5 container is missing');
+    }
+    handle.handle=1;
+    const loadResource=(index:number,offset:number):Uint8Array=>{
+      const result=nativeReadE5Resource(container,index);
+      if(!result.output||offset+result.output.length>host.resourceBuffer.length){
+        throw new RangeError('Native party-setup resource buffer is truncated');
+      }
+      host.resourceBuffer.set(result.output,offset);
+      return host.resourceBuffer.subarray(offset,offset+result.output.length);
+    };
+    try{
+      const portrait=loadResource(3,0);
+      host.blitCurrentSurface(
+        0,0,layout.portraitWidth,layout.portraitHeight,portrait
+      );
+      if(!host.setParent('portrait',layout.portraitControl)){
+        host.reportParentFailure('portrait');
+      }
+      host.moveWindow(
+        0,0,0,layout.portraitWidth,layout.portraitHeight
+      );
+
+      y+=2+layout.portraitHeight;
+      host.moveWindow(
+        layout.countControl,x,y,countRect.right,countRect.bottom
+      );
+      y+=countRect.bottom;
+      host.moveWindow(
+        layout.selectedControl,x,y,
+        layout.selectedWidth+2,layout.selectedHeight+2
+      );
+      host.selectSurface(8);
+      host.setDrawingParameters(0,0x1f,0);
+      const selected=loadResource(4,0);
+      host.blitCurrentSurface(
+        0,0,layout.selectedWidth,layout.selectedHeight,selected
+      );
+      host.setDrawingParameters(4,0x1f,0);
+
+      const limit=readU32(state,LIMIT);
+      const required=readU32(state,REQUIRED);
+      const threshold=Math.trunc((limit*2)/3);
+      for(let index=0;index<limit;index++){
+        const resourceIndex=index<required?2:index<threshold?1:0;
+        const slot=loadResource(
+          resourceIndex,resourceIndex*layout.resourceSlotStride
+        );
+        host.blitCurrentSurface(
+          (index%8)*layout.slotStrideX,
+          Math.trunc(index/8)*layout.slotStrideY+layout.slotOffsetY,
+          layout.slotWidth,layout.slotHeight,slot
+        );
+      }
+      nativeCloseResourceHandle(handle,host);
+      if(!host.setParent('selected',layout.selectedControl)){
+        host.reportParentFailure('selected');
+      }
+      host.moveWindow(
+        0,0,0,layout.selectedWidth,layout.selectedHeight
+      );
+      host.selectSurface(0);
+      host.showWindow('portrait');
+      host.showWindow('selected');
+
+      host.setParent('name',layout.nameControl);
+      const nameRect=host.childClientRect(layout.nameControl);
+      host.setWindowPos(
+        layout.nameControl,
+        Math.trunc(
+          (nameRect.left-2+nameRect.right-layout.nameWidth)/2
+        ),
+        Math.trunc(
+          (nameRect.top-2+nameRect.bottom-layout.nameHeight)/2
+        ),
+        layout.nameWidth+2,layout.nameHeight+2,0x0c
+      );
+      host.moveWindow(0,0,0,layout.nameWidth,layout.nameHeight);
+      host.showWindow('name');
+    }finally{
+      nativeCloseResourceHandleWrapper4032(handle,host);
+    }
+  }
+);
 
 export interface NativePartySetupControlHost {
   enableControl(controlId:number,enabled:boolean):void;

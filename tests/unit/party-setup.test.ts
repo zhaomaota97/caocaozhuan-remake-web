@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
 import {
   NATIVE_PARTY_SETUP_COUNT_FORMAT,NATIVE_PARTY_SETUP_NONE,
@@ -19,10 +20,12 @@ import {
   nativePartySetupSelectedPosition,nativePartySetupVisiblePosition,
   nativeResetPartySetupSelection,nativeSetPartySetupCandidateState,
   nativeRunPartySetupDialog,nativeTogglePartySetupCandidate,
-  nativeUpdatePartySetupClickedCandidate,
+  nativeUpdatePartySetupClickedCandidate,nativeLayoutPartySetup,
+  NATIVE_PARTY_SETUP_LAYOUT,
   type NativePartySetupBarDrawHost,type NativePartySetupRefreshHost,
   type NativePartySetupSelectedRedrawHost,
-  type NativePartySetupDialogProcHost,type NativePartySetupMutationHost
+  type NativePartySetupDialogProcHost,type NativePartySetupMutationHost,
+  type NativePartySetupLayoutHost
 } from '../../src/native/functions/partySetup';
 import {
   nativeUnitMovementArt,nativeUnitMovementSelector
@@ -353,6 +356,74 @@ describe('native 0x45E6B3 party-setup controller',()=>{
       'surface:8','begin','pattern:0','candidate:0:1:1',
       'pattern:4','emblem:0:1:1','pattern:0','end'
     ]);
+  });
+
+  it('lays out resource 236 and loads U_SELECT entries 3,4,0,1,2',()=>{
+    const source=readFileSync(
+      'public/assets/native-extracted/runtime-game/U_select.e5'
+    );
+    const calls:string[]=[];const resources:number[]=[];
+    const host:NativePartySetupLayoutHost={
+      resourceBuffer:new Uint8Array(128000),
+      loadContainer:name=>name==='U_SELECT.E5'?source:undefined,
+      closeHandle:()=>{calls.push('close-handle');return true;},
+      hideNameWindow:()=>calls.push('hide-name'),
+      dialogClientRect:()=>({left:0,top:0,right:599,bottom:455}),
+      childClientRect:(control:number)=>control===0x56c
+        ?{left:41,top:0,right:169,bottom:14}
+        :control===0x43f
+          ?{left:6,top:0,right:405,bottom:306}
+          :{left:416,top:18,right:476,bottom:104},
+      moveWindow:(control,x,y,width,height)=>
+        calls.push(`move:${control}:${x}:${y}:${width}:${height}`),
+      selectSurface:index=>calls.push(`surface:${index}`),
+      setDrawingParameters:(value,first,second)=>
+        calls.push(`params:${value}:${first}:${second}`),
+      blitCurrentSurface:(x,y,width,height)=>
+        calls.push(`blit:${x}:${y}:${width}:${height}`),
+      setParent:(kind,parent)=>{calls.push(`parent:${kind}:${parent}`);return true;},
+      showWindow:kind=>calls.push(`show:${kind}`),
+      setWindowPos:(control,x,y,width,height,flags)=>
+        calls.push(`pos:${control}:${x}:${y}:${width}:${height}:${flags}`),
+      reportParentFailure:kind=>calls.push(`parent-failure:${kind}`)
+    };
+    const state=nativeCreatePartySetupState();
+    nativeInitializePartySetup(state,[0,1,2,3,4],2,5);
+    const originalSet=host.resourceBuffer.set.bind(host.resourceBuffer);
+    host.resourceBuffer.set=(array:ArrayLike<number>,offset?:number)=>{
+      resources.push(array.length);
+      return originalSet(array,offset);
+    };
+    nativeLayoutPartySetup(state,host);
+    expect(NATIVE_PARTY_SETUP_LAYOUT).toMatchObject({
+      portraitWidth:400,portraitHeight:296,selectedWidth:400,
+      selectedHeight:128,nameWidth:58,nameHeight:84
+    });
+    expect(resources).toEqual([
+      118400,51200,
+      ...Array.from({length:5},()=>2500)
+    ]);
+    expect(calls.slice(0,12)).toEqual([
+      'hide-name',
+      'move:1087:4:6:402:298',
+      'surface:7','params:0:31:0',
+      'blit:0:0:400:296',
+      'parent:portrait:1087',
+      'move:0:0:0:400:296',
+      'move:1388:4:304:169:14',
+      'move:1089:4:318:402:130',
+      'surface:8','params:0:31:0',
+      'blit:0:0:400:128'
+    ]);
+    expect(calls).toContain('blit:0:13:50:50');
+    expect(calls).toContain('blit:200:13:50:50');
+    expect(calls).toContain('close-handle');
+    expect(calls.slice(-8)).toEqual([
+      'move:0:0:0:400:128','surface:0','show:portrait','show:selected',
+      'parent:name:1076','pos:1076:416:18:60:86:12',
+      'move:0:0:0:58:84','show:name'
+    ]);
+    expect(calls).not.toContain('parent-failure:portrait');
   });
 
   it('clears only clickable non-required candidates',()=>{
