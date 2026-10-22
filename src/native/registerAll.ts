@@ -6,6 +6,7 @@ import './functions/animation';
 import './functions/attackRange';
 import './functions/attributes';
 import './functions/battleHud';
+import './functions/battleActorUtility';
 import './functions/battlefieldRange';
 import './functions/battleWindowProcedures';
 import './functions/battleTurn';

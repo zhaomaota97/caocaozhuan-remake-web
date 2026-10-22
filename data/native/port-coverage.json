@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1240,
+  "portedCount": 1244,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -3473,6 +3473,11 @@
       "name": "FUN_00442669"
     },
     {
+      "address": "0x0044268c",
+      "file": "src/native/functions/battleActorUtility.ts",
+      "name": "FUN_0044268c"
+    },
+    {
       "address": "0x00442718",
       "file": "src/native/functions/recordLeaves.ts",
       "name": "FUN_00442718"
@@ -4218,9 +4223,24 @@
       "name": "FUN_0045afca"
     },
     {
+      "address": "0x0045b371",
+      "file": "src/native/functions/battleActorUtility.ts",
+      "name": "FUN_0045b371"
+    },
+    {
       "address": "0x0045b4a5",
       "file": "src/native/script/scenarioPredicates.ts",
       "name": "FUN_0045b4a5"
+    },
+    {
+      "address": "0x0045b6d0",
+      "file": "src/native/functions/battleActorUtility.ts",
+      "name": "FUN_0045b6d0"
+    },
+    {
+      "address": "0x0045b700",
+      "file": "src/native/functions/battleActorUtility.ts",
+      "name": "FUN_0045b700"
     },
     {
       "address": "0x0045b850",
