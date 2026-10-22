@@ -347,6 +347,16 @@ test('native mouse input separates hover, left press and right cancel',async({pa
   expect(await page.evaluate(
     ()=>(window as any).nativePort.renderer.hoveredUnit?.slot
   )).toBe(0);
+  expect(await page.evaluate(
+    ()=>(window as any).nativePort.renderer.nativeHoveredTerrain()
+  )).toMatchObject({
+    slot:0,
+    x:expect.any(Number),
+    y:expect.any(Number),
+    terrain:expect.any(Number),
+    name:expect.any(String),
+    tooltip:{visible:true,text:expect.any(String)}
+  });
   await page.mouse.click(unitPoint.x,unitPoint.y,{button:'right'});
   await expect(page.locator('#unit-info-dialog')).toBeVisible();
 });

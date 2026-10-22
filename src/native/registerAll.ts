@@ -32,6 +32,7 @@ import './functions/listController';
 import './functions/miscNativeFunctions';
 import './functions/menu';
 import './functions/menuDialog';
+import './functions/nameTooltip';
 import './functions/nativeMessages';
 import './functions/movement';
 import './functions/path';

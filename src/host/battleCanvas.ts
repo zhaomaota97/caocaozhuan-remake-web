@@ -1,4 +1,10 @@
 import type {S00State,S00UnitView} from '../native/state/s00';
+import terrainNames from '../../data/mappings/terrain-names.json';
+import {
+  nativeHideNameTooltip,nativeNameTooltipLayout,
+  nativeSelectHoveredTerrain,
+  type NativeNameTooltipState
+} from '../native/functions/nameTooltip';
 import {
   nativeMovementCameraStep,nativeMovementFrames,NATIVE_DIRECTIONS
 } from '../native/functions/movement';
@@ -321,6 +327,16 @@ interface NativeUnitInfoView {
   onClose():unknown;
 }
 
+interface HoveredTerrainHit {
+  slot:number;
+  x:number;
+  y:number;
+  terrain:number;
+  label:string;
+  anchorX:number;
+  anchorY:number;
+}
+
 interface NativeSaveDialogRow {
   label:string;
   present:boolean;
@@ -471,6 +487,10 @@ export class BattleCanvas {
   private cameraX=0;
   private selected?:S00UnitView;
   private hoveredUnit?:S00UnitView;
+  private hoveredTerrain?:HoveredTerrainHit;
+  private readonly nameTooltipState:NativeNameTooltipState={
+    visible:false,text:'',anchorX:0,anchorY:0
+  };
   private reach?:number[];
   private reachKind:SelectionOverlayKind='move';
   private influence?:number[];
@@ -809,7 +829,7 @@ export class BattleCanvas {
     if(created!==1)throw new Error('Native battle HUD creation failed');
     canvas.addEventListener('pointerdown',event=>this.handlePointer(event));
     canvas.addEventListener('pointermove',event=>this.handlePointerMove(event));
-    canvas.addEventListener('pointerleave',()=>this.setHoveredUnit(undefined));
+    canvas.addEventListener('pointerleave',()=>this.clearPointerHover());
     canvas.addEventListener('contextmenu',event=>{
       event.preventDefault();
       this.handleRightPointer(event);
@@ -1681,6 +1701,16 @@ export class BattleCanvas {
     };
   }
 
+  nativeHoveredTerrain(){
+    const hovered=this.hoveredTerrain;
+    if(!hovered)return undefined;
+    return {
+      ...hovered,
+      name:hovered.label,
+      tooltip:{...this.nameTooltipState}
+    };
+  }
+
   async showBattleText(unit:S00UnitView,text:string,ticks=24){
     this.battleText={unit,text};
     this.draw();
@@ -2173,6 +2203,7 @@ export class BattleCanvas {
     this.drawAuxiliaryPresentation();
     this.drawStatusIcons();
     this.drawDebugCoordinates();
+    this.drawHoveredTerrain();
     for(const actor of this.storyActors.values()){
       c.drawImage(actor.image,actor.x,actor.y);
     }
@@ -5644,12 +5675,35 @@ export class BattleCanvas {
     this.draw();
   }
 
+  private setHoveredTerrain(
+    terrain:HoveredTerrainHit|undefined
+  ):void{
+    if(
+      this.hoveredTerrain?.x===terrain?.x
+      &&this.hoveredTerrain?.y===terrain?.y
+      &&this.hoveredTerrain?.terrain===terrain?.terrain
+    ){
+      this.hoveredTerrain=terrain;
+      return;
+    }
+    this.hoveredTerrain=terrain;
+    this.draw();
+  }
+
+  private clearPointerHover():void{
+    nativeHideNameTooltip(this.nameTooltipState);
+    if(!this.hoveredUnit&&!this.hoveredTerrain)return;
+    this.hoveredUnit=undefined;
+    this.hoveredTerrain=undefined;
+    this.draw();
+  }
+
   private handlePointerMove(event:PointerEvent):void{
     if(
       this.partySetupView||this.settingsView||this.confirmView
       ||this.toolbarDialog||this.unitInfoView
     ){
-      this.setHoveredUnit(undefined);
+      this.clearPointerHover();
       return;
     }
     const rect=this.canvas.getBoundingClientRect();
@@ -5660,14 +5714,41 @@ export class BattleCanvas {
       ||pixelX>=BATTLEFIELD_X+BATTLEFIELD_VIEW_W
       ||pixelY>=BATTLEFIELD_Y+BATTLEFIELD_VIEW_H
     ){
-      this.setHoveredUnit(undefined);
+      this.clearPointerHover();
       return;
     }
-    const x=Math.floor((pixelX+this.cameraX)/TILE);
-    const y=Math.floor((pixelY-TOP+this.cameraY)/TILE);
-    const unit=this.state.units.find(candidate=>
-      !candidate.hidden&&candidate.hp>0&&candidate.x===x&&candidate.y===y
+    const hoverUnits=this.state.units
+      .filter(candidate=>!candidate.hidden&&candidate.hp>0)
+      .map(candidate=>{
+        const terrain=this.state.terrain[
+          candidate.y*this.state.width+candidate.x
+        ];
+        return {
+          slot:candidate.slot,
+          anchorX:candidate.x*TILE-this.cameraX,
+          anchorY:TOP+candidate.y*TILE-this.cameraY,
+          status:0x8001,
+          type:candidate.unitId,
+          terrain:terrain??0xffff,
+          label:terrain===undefined?'':terrainNames[terrain]??''
+        };
+      });
+    const selection=nativeSelectHoveredTerrain(
+      hoverUnits,pixelX,pixelY
     );
+    const unit=selection===undefined
+      ?undefined
+      :this.state.units.find(candidate=>candidate.slot===selection.slot);
+    const terrainHover=selection===undefined||unit===undefined
+      ||selection.label===''
+      ?undefined:{
+        slot:selection.slot,
+        x:unit.x,y:unit.y,
+        terrain:selection.terrain,
+        label:selection.label,
+        anchorX:selection.anchorX,anchorY:selection.anchorY
+      };
+    this.setHoveredTerrain(terrainHover);
     this.setHoveredUnit(unit);
   }
 
@@ -6543,6 +6624,38 @@ export class BattleCanvas {
       );
       this.drawStatusIcon(unit,overlay.icon);
     }
+  }
+
+  private drawHoveredTerrain(){
+    const hovered=this.hoveredTerrain;
+    if(!hovered){
+      nativeHideNameTooltip(this.nameTooltipState);
+      return;
+    }
+    const label=hovered.label;
+    const textBytes=Array.from(label).reduce(
+      (count,character)=>count+(character.charCodeAt(0)<0x80?1:2),0
+    );
+    const layout=nativeNameTooltipLayout(
+      this.nameTooltipState,
+      this.state.memory.readU16(0x004b0772)!==0,
+      label,textBytes,hovered.anchorX,hovered.anchorY,
+      VIEW_W,VIEW_H
+    );
+    if(!layout.visible)return;
+    const palette=this.mapPalette;
+    const background=palette&&0x12*3+2<palette.length
+      ?`rgb(${palette[0x12*3]},${palette[0x12*3+1]},`
+        +`${palette[0x12*3+2]})`
+      :'#ffffff';
+    const c=this.context;
+    c.save();
+    c.fillStyle=background;
+    c.fillRect(layout.x,layout.y,layout.width,layout.height);
+    this.drawNativeFontText(label,layout.x+8,layout.y+10,{
+      align:'left',color:'#000000'
+    });
+    c.restore();
   }
 
   private drawReachOverlay(){

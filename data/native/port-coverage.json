@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1128,
+  "portedCount": 1131,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -2453,6 +2453,11 @@
       "name": "FUN_0042979e"
     },
     {
+      "address": "0x00429d71",
+      "file": "src/native/functions/nameTooltip.ts",
+      "name": "FUN_00429d71"
+    },
+    {
       "address": "0x0042a4b0",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_0042a4b0"
@@ -4601,6 +4606,16 @@
       "address": "0x004607b4",
       "file": "src/native/functions/battleWindowProcedures.ts",
       "name": "FUN_004607b4"
+    },
+    {
+      "address": "0x00460936",
+      "file": "src/native/functions/nameTooltip.ts",
+      "name": "FUN_00460936"
+    },
+    {
+      "address": "0x00460b9e",
+      "file": "src/native/functions/nameTooltip.ts",
+      "name": "FUN_00460b9e"
     },
     {
       "address": "0x00461448",
