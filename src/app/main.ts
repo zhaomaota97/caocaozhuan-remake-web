@@ -915,7 +915,7 @@ const refreshActionMenu=()=>{
   nativeUpdateActionMenuControls(nativeActionFrame,0,{
     initializeDialog:()=>{},
     positionDialog:()=>nativePositionActionMenu(
-      nativeActionFrame,nativeActionView,{
+      {bytes:nativeActionFrame.bytes.subarray(0x24)},nativeActionView,{
         windowRect:()=>({left:0,top:0,right:89,bottom:122}),
         parentClientToScreen:(x,y)=>({
           x:view.rect.left+x*view.rect.width/view.width,

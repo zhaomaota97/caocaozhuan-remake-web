@@ -327,6 +327,16 @@ test('battle shell uses the native toolbar without debug chrome',async({page})=>
   expect(await page.evaluate(()=>{
     const renderer=(window as any).nativePort.renderer;
     const bounds=renderer.nativeActionMenuBounds();
+    const metrics=renderer.nativeViewMetrics();
+    const selected=(window as any).nativePort.session.selected;
+    const gridX=selected.x*0x30-metrics.cameraX;
+    const gridY=selected.y*0x30-metrics.cameraY;
+    const expectedX=gridX<metrics.battlefieldWidth/2
+      ?gridX+0x40:gridX-(bounds.width+0x10);
+    const expectedY=Math.min(
+      metrics.battlefieldHeight-bounds.height,
+      gridY-Math.trunc((bounds.height-0x30)/2)
+    );
     const context=document.querySelector<HTMLCanvasElement>('#battle')!
       .getContext('2d')!;
     const framePixel=Array.from(context.getImageData(
@@ -337,6 +347,10 @@ test('battle shell uses the native toolbar without debug chrome',async({page})=>
     )!.disabled;
     return bounds&&{
       width:bounds.width,height:bounds.height,
+      placementMatches:
+        bounds.x===expectedX&&bounds.y===Math.max(0,expectedY),
+      placementActual:{x:bounds.x,y:bounds.y},
+      placementExpected:{x:expectedX,y:Math.max(0,expectedY)},
       framePixel,
       iconWidths:renderer.actionMenuIcons.map(
         (icon:HTMLImageElement)=>icon.naturalWidth
@@ -349,7 +363,9 @@ test('battle shell uses the native toolbar without debug chrome',async({page})=>
       strategy:bounds.enabled[0x508],wait:bounds.enabled[0x50b]
     };
   })).toEqual({
-    width:89,height:122,framePixel:[255,255,255,255],
+    width:89,height:122,placementMatches:true,
+    placementActual:{x:400,y:0},placementExpected:{x:400,y:0},
+    framePixel:[255,255,255,255],
     iconWidths:[16,16,16,16],controlsMatch:true,strategy:true,wait:true
   });
   await page.screenshot({path:'test-results/s00-action-menu.png'});
