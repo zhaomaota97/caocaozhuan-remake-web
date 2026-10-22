@@ -14,6 +14,7 @@ import {
   nativeOpenSelectorDialog,nativeDrawDialogBackground,
   nativeDispatchDialogMessage,nativeReadDialogSvcmnByte,
   nativeSetValidatedDialogValue,nativeOpenFixedDialog471080
+  ,nativeOpenDialogResourceBa
 } from '../../src/native/functions/modalDialog';
 import type {NativeMenuOwnerNode} from '../../src/native/functions/menuOwner';
 import {nativeCenterWindow} from '../../src/native/functions/toolbarControl';
@@ -523,6 +524,24 @@ it('opens 0x471080 resource 0x14D through the fixed parent',()=>{
     }
   });
   expect(calls).toEqual(['333:119']);
+});
+
+it('stores parent +0x50 before opening resource 0xBA',()=>{
+  const controller=record(0x60);
+  const calls:string[]=[];
+  expect(nativeOpenDialogResourceBa(
+    controller,'instance',0x1234,{
+      dialogBox:(instance,resource,parent,procedure,parameter)=>{
+        calls.push(
+          `${String(instance)}:${resource.toString(16)}:${String(parent)}:`
+          +`${procedure.toString(16)}:${read(parameter.bytes,0x50)}:`
+          +`${parameter===controller}`
+        );
+        return 7;
+      }
+    }
+  )).toBe(7);
+  expect(calls).toEqual(['instance:ba:4660:47ae9c:4660:true']);
 });
 
 it('dispatches 0x470686 messages through native vtable slots',()=>{

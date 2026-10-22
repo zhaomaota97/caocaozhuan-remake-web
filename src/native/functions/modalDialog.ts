@@ -271,6 +271,32 @@ export const nativeOpenFixedDialog471080=defineNativeFunction(
   }
 );
 
+export interface NativeFixedDialogParameterHost {
+  dialogBox(
+    instance:unknown,resource:number,parent:unknown,
+    procedure:number,parameter:NativeModalRecord
+  ):number;
+}
+
+/**
+ * Original 0x479F5F fixed resource-0xBA modal entry. The controller parent
+ * handle is stored at +0x50 before DialogBoxParamA dispatches 0x47AE9C.
+ */
+export const nativeOpenDialogResourceBa=defineNativeFunction(
+  {
+    address:'0x00479F5F',
+    name:'FUN_00479f5f',
+    evidence:'docs/native-main/pseudocode/00479f5f.c'
+  },
+  (
+    record:NativeModalRecord,instance:unknown,parent:unknown,
+    host:NativeFixedDialogParameterHost
+  ):number=>{
+    writeU32(record,0x50,Number(parent)>>>0);
+    return host.dialogBox(instance,0xba,parent,0x0047ae9c,record);
+  }
+);
+
 /** Original 0x46EE76 resource-0x14F menu result dialog. */
 export const nativeOpenMenuResultDialog=defineNativeFunction(
   {

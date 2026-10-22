@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1675,
+  "portedCount": 1685,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -6353,6 +6353,11 @@
       "name": "FUN_00466446"
     },
     {
+      "address": "0x004664cb",
+      "file": "src/native/functions/menuDialog.ts",
+      "name": "FUN_004664cb"
+    },
+    {
       "address": "0x00466548",
       "file": "src/native/functions/listController.ts",
       "name": "FUN_00466548"
@@ -6416,6 +6421,11 @@
       "address": "0x004680b2",
       "file": "src/native/functions/menuDialog.ts",
       "name": "FUN_004680b2"
+    },
+    {
+      "address": "0x0046838c",
+      "file": "src/native/functions/menuDialog.ts",
+      "name": "FUN_0046838c"
     },
     {
       "address": "0x00468448",
@@ -6506,6 +6516,11 @@
       "address": "0x0046b41f",
       "file": "src/native/functions/items.ts",
       "name": "FUN_0046b41f"
+    },
+    {
+      "address": "0x0046b6b6",
+      "file": "src/native/functions/listController.ts",
+      "name": "FUN_0046b6b6"
     },
     {
       "address": "0x0046b742",
@@ -7298,6 +7313,11 @@
       "name": "FUN_004735fe"
     },
     {
+      "address": "0x00473bef",
+      "file": "src/native/functions/windowSurfaceState.ts",
+      "name": "FUN_00473bef"
+    },
+    {
       "address": "0x00474237",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_00474237"
@@ -7356,6 +7376,11 @@
       "address": "0x004743bf",
       "file": "src/native/functions/thunks.ts",
       "name": "FUN_004743bf"
+    },
+    {
+      "address": "0x004743ce",
+      "file": "src/native/functions/sound.ts",
+      "name": "FUN_004743ce"
     },
     {
       "address": "0x0047443f",
@@ -7673,6 +7698,11 @@
       "name": "FUN_004785f4"
     },
     {
+      "address": "0x00478606",
+      "file": "src/native/functions/toolbarControl.ts",
+      "name": "FUN_00478606"
+    },
+    {
       "address": "0x00478a0f",
       "file": "src/native/functions/unitInfo.ts",
       "name": "FUN_00478a0f"
@@ -7686,6 +7716,11 @@
       "address": "0x004790da",
       "file": "src/native/functions/unitInfo.ts",
       "name": "FUN_004790da"
+    },
+    {
+      "address": "0x00479155",
+      "file": "src/native/functions/itemObjectState.ts",
+      "name": "FUN_00479155"
     },
     {
       "address": "0x00479694",
@@ -7718,6 +7753,11 @@
       "name": "FUN_00479da1"
     },
     {
+      "address": "0x00479f5f",
+      "file": "src/native/functions/modalDialog.ts",
+      "name": "FUN_00479f5f"
+    },
+    {
       "address": "0x00479f91",
       "file": "src/native/functions/rosterOverview.ts",
       "name": "FUN_00479f91"
@@ -7746,6 +7786,11 @@
       "address": "0x0047ae9c",
       "file": "src/native/functions/rosterController.ts",
       "name": "FUN_0047ae9c"
+    },
+    {
+      "address": "0x0047b2b0",
+      "file": "src/native/functions/itemObjectState.ts",
+      "name": "FUN_0047b2b0"
     },
     {
       "address": "0x0047b340",
@@ -7956,6 +8001,11 @@
       "address": "0x0047d89b",
       "file": "src/native/functions/surfaceBlit.ts",
       "name": "FUN_0047d89b"
+    },
+    {
+      "address": "0x0047db25",
+      "file": "src/native/functions/windowSurfaceState.ts",
+      "name": "FUN_0047db25"
     },
     {
       "address": "0x0047dbc3",

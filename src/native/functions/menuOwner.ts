@@ -5,6 +5,11 @@ import {
   type NativeWindowControllerRegistry,type NativeWindowSubclassHost,
   type NativeWindowSubclassState
 } from './windowSubclass';
+import {
+  nativeDestroyControlLifecycle,
+  type NativeControlLifecycleGlobal,type NativeControlLifecycleHost,
+  type NativeControlLifecycleState
+} from './toolbarControl';
 
 export interface NativeMenuOwnerNode {
   bytes:Uint8Array;
@@ -81,12 +86,21 @@ export const nativeDestroyMenuOwner=defineNativeFunction(
   },
   (
     node:NativeMenuOwnerNode,
-    global:{registry?:NativeWindowControllerRegistry},
-    host:NativeMenuSubclassHost
+    global:NativeControlLifecycleGlobal,
+    host:NativeMenuOwnerDestroyHost
   ):void=>{
     writeU32(node,0,0x004865e0);
     nativeDestroyMenuOwnerChain(node,global,host);
-    host.destroyOwnerBase(node);
+    const state:NativeControlLifecycleState={
+      currentVtable:readU32(node,0),
+      window:readU32(node,8),
+      oldWindowProc:readU32(node,4),
+      controller:node
+    };
+    nativeDestroyControlLifecycle(state,global,host);
+    writeU32(node,0,state.currentVtable);
+    writeU32(node,4,state.window);
+    writeU32(node,8,state.oldWindowProc);
   }
 );
 
@@ -100,8 +114,8 @@ export const nativeReleaseMenuOwner=defineNativeFunction(
   },
   (
     node:NativeMenuOwnerNode,deleteFlag:number,
-    global:{registry?:NativeWindowControllerRegistry},
-    host:NativeMenuSubclassHost
+    global:NativeControlLifecycleGlobal,
+    host:NativeMenuOwnerDestroyHost
   ):void=>{
     nativeDestroyMenuOwner(node,global,host);
     if((deleteFlag&1)!==0)host.freeOwner(node);
@@ -115,6 +129,9 @@ export interface NativeMenuSubclassHost
   ):void;
   setWindowProc(window:number,procedure:number):number;
 }
+
+export interface NativeMenuOwnerDestroyHost
+  extends NativeMenuSubclassHost,NativeControlLifecycleHost {}
 
 function subclassState(
   node:NativeMenuOwnerNode,controller:unknown

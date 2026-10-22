@@ -1,6 +1,7 @@
 import {expect,it} from 'vitest';
 import {
   nativeCancelItemDialog,nativeDestroyActionDialogObject,
+  nativeDestroyGlobalItemControl,
   nativeDestroyItemControl,
   nativeDestroyItemDialogObject,nativeDestroyItemOwnerObject,
   nativeDispatchItemObjectCallback,nativeDrawItemBackground,
@@ -31,7 +32,7 @@ import {
   nativeDestroyArray475730,nativeDestroyArray4726a0,
   nativeDestroyComposite472750,nativeDestroyArray472680,
   nativeDestroyComposite4726d0,nativeDestroyItemDescriptor472ef0,
-  nativeDestroyItemControl475880
+  nativeDestroyItemControl475880,nativeConstructor47b2b0
 } from '../../src/native/functions/itemObjectState';
 
 function dword(bytes:Uint8Array,offset:number):number{
@@ -208,11 +209,12 @@ it('constructs the 0x475620 embedded list hierarchy in native order',()=>{
   expect(dword(second.bytes,0)).toBe(0x4874e8);
 });
 
-it('preserves the 0x472B40/472940/473030/473060 constructor vtables',()=>{
+it('preserves native constructor vtables including 0x47B2B0',()=>{
   const global={count:0};
   const host={initializeControlExtension:()=>{}} as any;
   const constructors=[
     [nativeConstructor472b40,0x487090],
+    [nativeConstructor47b2b0,0x487678],
     [nativeConstructor472940,0x486f90],
     [nativeConstructor473030,0x4872e8],
     [nativeConstructor473060,0x487348]
@@ -228,8 +230,8 @@ it('preserves the 0x472B40/472940/473030/473060 constructor vtables',()=>{
 });
 
 it('destroys a toolbar control through 0x472660',()=>{
-  const record={bytes:new Uint8Array(0x20)};
-  const global={count:1};
+  const record={bytes:new Uint8Array(0x60)};
+  const global={count:2};
   nativeDestroyToolbarControl472660(record,global,{
     setVtable:()=>{},
     releaseExtra:()=>{},
@@ -386,8 +388,8 @@ it('preserves the 0x4756A0 and 0x472B80 destruction order',()=>{
     destroyOwnerBase:(node:{bytes:Uint8Array})=>
       calls.push(`owner:${dword(node.bytes,0).toString(16)}`)
   } as any;
-  const composite={bytes:new Uint8Array(0x80)};
-  const global={count:3};
+  const composite={bytes:new Uint8Array(0xc0)};
+  const global={count:5};
   nativeDestroyComposite4756a0(composite,global,host);
   expect(global.count).toBe(0);
   expect([
@@ -395,11 +397,11 @@ it('preserves the 0x4756A0 and 0x472B80 destruction order',()=>{
     dword(composite.bytes,0x68)
   ]).toEqual([0x486f00,0x486f00,0x486f00]);
 
-  const owner={bytes:new Uint8Array(0x40)};
+  const owner={bytes:new Uint8Array(0x80)};
   nativeDestroyComposite472b80(owner,{count:1},host);
   expect(dword(owner.bytes,0x24)).toBe(0x486f00);
-  expect(dword(owner.bytes,0xc)).toBe(0x4865e0);
-  expect(calls).toEqual(['owner:4865e0']);
+  expect(dword(owner.bytes,0xc)).toBe(0x486f00);
+  expect(calls).toEqual([]);
 });
 
 it('constructs and destroys the 0x4757B0 array at +0x1C',()=>{
@@ -475,7 +477,7 @@ it('preserves the 0x472680 array wrapper',()=>{
 
 it('preserves the 0x4726D0 nested destruction order',()=>{
   const record={bytes:new Uint8Array(0x2a0)};
-  const global={count:6};
+  const global={count:8};
   const calls:string[]=[];
   nativeDestroyComposite4726d0(record,0x4000,global,{
     setVtable:()=>{},
@@ -500,7 +502,7 @@ it('preserves the 0x4726D0 nested destruction order',()=>{
 
 it('preserves the 0x472750 nested destruction order',()=>{
   const record={bytes:new Uint8Array(0x790)};
-  const global={count:3};
+  const global={count:5};
   nativeDestroyComposite472750(record,global,{
     setVtable:()=>{},
     releaseExtra:()=>{},
@@ -518,7 +520,7 @@ it('preserves the 0x472750 nested destruction order',()=>{
 
 it('preserves the 0x472DE0 nested destruction order',()=>{
   const record={bytes:new Uint8Array(0xea0)};
-  const global={count:4};
+  const global={count:7};
   nativeDestroyComposite472de0(record,global,{
     setVtable:()=>{},
     releaseExtra:()=>{},
@@ -546,7 +548,7 @@ it('destroys the 0x472F10 descriptor at +0x0C',()=>{
   expect(calls).toEqual([0xc]);
 });
 
-it('forwards 0x472EF0 and destroys 0x475880 at +0x20',()=>{
+it('forwards descriptor, +0x20 control and 0x479155 destruction wrappers',()=>{
   const descriptorCalls:number[]=[];
   const descriptor={bytes:new Uint8Array(0x20)};
   nativeDestroyItemDescriptor472ef0(descriptor,{
@@ -569,6 +571,17 @@ it('forwards 0x472EF0 and destroys 0x475880 at +0x20',()=>{
   });
   expect(global.count).toBe(0);
   expect(dword(control.bytes,0x20)).toBe(0x486f00);
+
+  const globalControl={count:1};
+  nativeDestroyGlobalItemControl(control,globalControl,{
+    setVtable:()=>{},
+    releaseExtra:()=>{},
+    destroyExtension:()=>{},
+    remove:()=>{},
+    setWindowProc:()=>0,
+    releaseRegistry:()=>{}
+  });
+  expect(globalControl.count).toBe(0);
 });
 
 it('preserves fixed menu-control construction and reverse destruction',()=>{
@@ -668,8 +681,8 @@ it('constructs 0x41C260/41C3F0 and destroys only the +0x0C list',()=>{
     setWindowProc:()=>calls.push('proc'),
     releaseRegistry:()=>calls.push('registry')
   });
-  expect(calls.slice(0,2)).toEqual(['vtable:486f20','extension']);
-  expect(global.count).toBe(1);
+  expect(calls.slice(0,1)).toEqual(['vtable:486f20']);
+  expect(global.count).toBe(0);
 });
 
 it('constructs the standalone 0x41C3F0 list without the outer vtable',()=>{
@@ -721,9 +734,9 @@ it('constructs and destroys the 0x43E340 composite battle object',()=>{
   expect(dword(record.bytes,0)).toBe(0x486710);
   expect(dword(record.bytes,0xc)).toBe(0x4865e0);
   expect(dword(record.bytes,0x24)).toBe(0x486738);
-  global.count=2;
+  global.count=3;
   nativeDestroyBattleObject43e3a0(record,global,host);
-  expect(global.count).toBe(1);
+  expect(global.count).toBe(0);
 });
 
 it('destroys aggregate item objects in reverse 0x40E120 order',()=>{
@@ -741,24 +754,22 @@ it('destroys aggregate item objects in reverse 0x40E120 order',()=>{
     initializeControlExtension:()=>undefined
   } as any);
   expect(calls).toEqual(['vtable:486f20']);
-  expect(global.count).toBe(1);
+  expect(global.count).toBe(0);
 });
 
 it('routes 0x40E460 owner destruction to the embedded +0x0C object',()=>{
   const record={bytes:new Uint8Array(0x40)};
   new DataView(record.bytes.buffer).setUint32(0xc,0xaa,true);
   const calls:string[]=[];
-  nativeDestroyItemOwnerObject(record,{},{
+  nativeDestroyItemOwnerObject(record,{count:1},{
     resolveChild:()=>undefined,
     releaseChild:()=>undefined,
     isWindowEnabled:()=>true,
     removeWindowController:()=>undefined,
-    setWindowProc:()=>0,
-    destroyOwnerBase:(value:{bytes:Uint8Array})=>
-      calls.push(`base:${value.bytes.byteOffset}`)
+    setWindowProc:()=>0
   } as any);
-  expect(calls).toEqual(['base:12']);
-  expect(dword(record.bytes,0xc)).toBe(0x4865e0);
+  expect(calls).toEqual([]);
+  expect(dword(record.bytes,0xc)).toBe(0x486f00);
 });
 
 it('constructs and destroys the 0x45F6B0/720 action-dialog object',()=>{
@@ -768,14 +779,13 @@ it('constructs and destroys the 0x45F6B0/720 action-dialog object',()=>{
   expect(dword(record.bytes,0)).toBe(0x4867c8);
   expect(global.count).toBe(1);
   const calls:string[]=[];
-  nativeDestroyActionDialogObject(record,{},{
+  nativeDestroyActionDialogObject(record,{count:1},{
     resolveChild:()=>undefined,
     releaseChild:()=>undefined,
     isWindowEnabled:()=>true,
     removeWindowController:()=>undefined,
     setWindowProc:()=>0,
-    destroyOwnerBase:()=>calls.push('base'),
     releaseBase:()=>calls.push('release')
   } as any);
-  expect(calls).toEqual(['base','release']);
+  expect(calls).toEqual(['release']);
 });

@@ -9,6 +9,7 @@ import {
   nativeQueryMenuListTopIndex,nativeRefreshColumnList,
   nativeResetMenuListState,
   nativeSendMenuListIndexedMessage,nativeSetToolbarBitmapFromList,
+  nativeSetIndexedToolbarBitmap,
   nativeBuildClassToolbarButtons,nativeBuildConsumableToolbarButtons,
   nativeBuildItemToolbarButtons,nativeBuildCharacterToolbarButtons,
   nativeBuildIndexedItemPoolToolbarButtons,nativeBuildItemPoolToolbarButtons
@@ -189,6 +190,30 @@ it('bridges list count to toolbar bitmap at 0x473080',()=>{
   expect(calls).toEqual([
     'query:4660:4100:0:0',
     'bitmap:4103:0:15,7,0,0,-1,32,-1,42'
+  ]);
+});
+
+it('builds 0x46B6B6 indexed bytes before changing the toolbar bitmap',()=>{
+  const record={bytes:new Uint8Array(0x600)};
+  new DataView(record.bytes.buffer).setUint32(0x10,0x1234,true);
+  const calls:string[]=[];
+  nativeSetIndexedToolbarBitmap(record,0,0x1000,{
+    sendMessage:(window,message,wParam,lParam)=>{
+      calls.push(`query:${window}:${message}:${wParam}:${lParam}`);
+      return 3;
+    },
+    endDialog:()=>{},
+    send:(message,wParam,state)=>{
+      calls.push(`bitmap:${message}:${wParam}:${state[7]}`);
+      return 1;
+    }
+  });
+  const offset=0xa9*8+0x50;
+  expect([...record.bytes.slice(offset,offset+8)])
+    .toEqual([0,0xa9,0,0,1,0,0,0]);
+  expect(calls).toEqual([
+    'query:4660:4100:0:0',
+    `bitmap:4103:0:${0x1000+offset}`
   ]);
 });
 

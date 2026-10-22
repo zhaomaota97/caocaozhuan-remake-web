@@ -3,6 +3,7 @@ import {
   nativeBeginWindowUpdate,nativeChangeToolbarBitmap,
   nativeCenterWindow,nativeChildClientRect,
   nativeDestroyControlLifecycle,nativeDestroyStaticControl,
+  nativeDestroyGlobalToolbarControl,
   nativeDestroyToolbarControl,nativeDestroyToolbarControlInner,
   nativeEndWindowUpdate,nativeFitTabWidths,nativeIncrementCaptureCounter,
   nativeInitializeControl463322,nativeInitializeControlLifecycle,
@@ -114,16 +115,18 @@ describe('native toolbar control helpers',()=>{
   it('preserves the 0x475790/475830/463C83/46279F destruction order',()=>{
     const calls:string[]=[];
     const registry={head:{window:7,controller:'controller'}};
-    const global={count:1,registry};
+    const global={count:2,registry};
+    const record={bytes:new Uint8Array(0x60)};
+    new DataView(record.bytes.buffer).setUint32(0x18,0x5151,true);
     const state={
       currentVtable:0,window:7,oldWindowProc:0x1234,
-      controller:'controller',extraBuffer:'extra',extension:'extension'
+      controller:record
     };
     nativeInitializeControlLifecycle(state,global);
     state.window=7;
     state.oldWindowProc=0x1234;
-    expect(global.count).toBe(2);
-    global.count=1;
+    expect(global.count).toBe(3);
+    global.count=2;
     const host={
       setVtable:(_state:typeof state,address:number)=>
         calls.push(`vtable:${address}`),
@@ -141,18 +144,37 @@ describe('native toolbar control helpers',()=>{
     };
     nativeDestroyToolbarControl(state,global,host);
     expect(calls).toEqual([
-      'vtable:4747040','extra:extra','extension:extension',
+      'vtable:4747040','extra:20817',
       'remove:7','wndproc:7:4660','registry:true'
     ]);
     expect(state.currentVtable).toBe(0x486f00);
     expect(global.registry).toBeUndefined();
     expect(state.oldWindowProc).toBe(0);
     calls.length=0;
-    global.count=1;
+    global.count=2;
     nativeDestroyToolbarControlInner(state,global,host);
     nativeDestroyStaticControl(state,global,host);
     nativeDestroyControlLifecycle(state,global,host);
     expect(calls.length).toBeGreaterThan(0);
+  });
+
+  it('forwards 0x478606 through global toolbar destruction',()=>{
+    const record={bytes:new Uint8Array(0x60)};
+    const state={
+      currentVtable:0x487420,window:0,oldWindowProc:0,
+      controller:record
+    };
+    const global={count:2};
+    nativeDestroyGlobalToolbarControl(state,global,{
+      setVtable:()=>{},
+      releaseExtra:()=>{},
+      destroyExtension:()=>{},
+      remove:()=>{},
+      setWindowProc:()=>0,
+      releaseRegistry:()=>{}
+    });
+    expect(state.currentVtable).toBe(0x486f00);
+    expect(global.count).toBe(0);
   });
 
   it('preserves 0x4640CD tab fitting order and item-zero remainder',()=>{

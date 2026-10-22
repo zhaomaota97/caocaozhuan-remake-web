@@ -1,7 +1,13 @@
 import {defineNativeFunction} from '../registry';
 import {
-  nativeAccumulateSurfaceRect,type NativeSurfaceDrawState
+  nativeAccumulateSurfaceRect,nativeDrawSurfaceRectangle,
+  nativeSetSurfaceDrawParameters,type NativeSurfaceDrawState,
+  type NativeSurfaceRectangleHost,type NativeSurfaceRectangleState
 } from './windowDrawingState';
+import {
+  nativeBeginPresentationFrame,nativeEndPresentationFrame,
+  type NativeFrameNestingDependencies,type NativeFrameNestingState
+} from './frameResource';
 
 export interface NativeGraphicsSurfaceState {
   count:number;
@@ -110,6 +116,100 @@ export const nativeSurfaceRasterAddress=defineNativeFunction(
     let row=y;
     if(state.flip[index]!>=0)row=(state.height[index]!-row)+0x0f;
     return state.width[index]!*row+x+state.baseAddress;
+  }
+);
+
+export interface NativeSurfaceOutline {
+  x:number;
+  y:number;
+  width:number;
+}
+
+export interface NativeSurfaceOutlineHost
+  extends NativeSurfaceSelectHost,NativeFrameNestingDependencies,
+    NativeSurfaceRectangleHost {}
+
+/**
+ * Original 0x473BEF outline draw. Surface zero is selected, a presentation
+ * layer is entered, draw value 4 with parameters 0x15/0 is installed, and the
+ * exact x+0x10/y+0x10 right/bottom rectangle is drawn with operation zero.
+ */
+export const nativeDrawSurfaceOutline=defineNativeFunction(
+  {
+    address:'0x00473BEF',
+    name:'FUN_00473bef',
+    evidence:'docs/native-main/pseudocode/00473bef.c'
+  },
+  (
+    outline:NativeSurfaceOutline,surface:NativeGraphicsSurfaceState,
+    drawing:NativeSurfaceDrawState,rectangle:NativeSurfaceRectangleState,
+    frame:NativeFrameNestingState,host:NativeSurfaceOutlineHost
+  ):void=>{
+    nativeSelectGraphicsSurface(surface,0,host);
+    drawing.currentSurface=surface.current;
+    rectangle.currentSurface=surface.current;
+    nativeBeginPresentationFrame(frame,host);
+    nativeSetSurfaceDrawParameters(drawing,4,0x15,0);
+    nativeDrawSurfaceRectangle(
+      rectangle,outline.x,outline.y+0x10,outline.x+0x10,
+      outline.y+outline.width-0x10,0,host
+    );
+    nativeEndPresentationFrame(frame,host);
+  }
+);
+
+export interface NativeSurfacePixelBounds {
+  left:number[];
+  top:number[];
+  right:number[];
+  bottom:number[];
+}
+
+export interface NativeSurfacePixelHost {
+  readByte(address:number):number;
+  writeByte(address:number,value:number):void;
+}
+
+/**
+ * Original 0x47DB25 bounded indexed-pixel write. The current draw value
+ * selects XOR/mask/OR/conditional/overwrite; mode 7 changes the post-XOR
+ * color encoding exactly as in the native branch.
+ */
+export const nativeWriteSurfacePixel=defineNativeFunction(
+  {
+    address:'0x0047DB25',
+    name:'FUN_0047db25',
+    evidence:'docs/native-main/pseudocode/0047db25.c'
+  },
+  (
+    surface:NativeGraphicsSurfaceState,drawing:NativeSurfaceDrawState,
+    bounds:NativeSurfacePixelBounds,x:number,y:number,value:number,
+    host:NativeSurfacePixelHost
+  ):void=>{
+    const index=surface.current;
+    if(x<bounds.left[index]!||x>bounds.right[index]!
+      ||y<bounds.top[index]!||y>bounds.bottom[index]!)return;
+    const address=nativeSurfaceRasterAddress(surface,x,y);
+    const operation=drawing.drawValues[index]!;
+    const mode=drawing.drawModes[index]!&0xff;
+    let byte=value&0xff;
+    if(operation===1){
+      const current=(host.readByte(address)^byte)&0xff;
+      host.writeByte(address,current);
+      if(mode===7)return;
+      byte=(current&0x0f)|0x10;
+    }else if(operation===2){
+      host.writeByte(address,host.readByte(address)&byte);
+      return;
+    }else if(operation===3){
+      host.writeByte(address,host.readByte(address)|byte);
+      return;
+    }else if(operation===4){
+      if(byte===0)return;
+    }else if(operation!==0&&operation!==5){
+      return;
+    }
+    host.writeByte(address,byte);
   }
 );
 

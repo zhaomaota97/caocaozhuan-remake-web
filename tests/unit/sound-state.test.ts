@@ -10,6 +10,7 @@ import {
   nativeSetMusicTrack,nativeSilenceBusySound,nativeSoundFile,
   nativeSoundUpdateWrapper,nativeStopMusic,nativeStopSound,
   nativeStopSoundThunk,nativeTerminateMusic,
+  nativeTerminateMusic4743ce,
   type NativeCdAudioDeviceHost,type NativeMusicHost,type NativeSoundHost
 } from '../../src/native/functions/sound';
 import type {NativeThunkHost} from '../../src/native/functions/thunks';
@@ -198,6 +199,22 @@ describe('native CD-audio controller',()=>{
     state.currentTrack=7;
     nativeTerminateMusic(state,host);
     expect(events).toEqual(['stop-music','terminate']);
+    expect(state.currentTrack).toBe(0);
+  });
+
+  it('forwards 0x4743CE through the 0x47443F termination chain',()=>{
+    const events:string[]=[];
+    const host={
+      available:()=>true,
+      isPlaying:()=>true,
+      stopMusic(){events.push('stop');},
+      playTrack(){return true;},
+      terminate(){events.push('terminate');}
+    };
+    const state=new NativeMusicState(host,{bytes:new Uint8Array(5)});
+    state.currentTrack=9;
+    nativeTerminateMusic4743ce(state,host);
+    expect(events).toEqual(['stop','terminate']);
     expect(state.currentTrack).toBe(0);
   });
 

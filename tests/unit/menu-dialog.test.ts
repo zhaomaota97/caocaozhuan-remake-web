@@ -18,6 +18,7 @@ import {
   nativeUpdateMenuNumericValue,nativeDispatchMenuNumericMessage,
   nativeInitializeMenuNumericDialog,nativeEndMenuNumericDialog,
   nativeSetFormattedDialogText,
+  nativeRunMenu145Dialog,nativeRunStrategyMenuWrapper,
   type NativeMenuController,
   type NativeMenuObjectHost
 } from '../../src/native/functions/menuDialog';
@@ -529,6 +530,40 @@ it('opens strategy and item resources through 0x46D098',()=>{
   expect(nativeOpenItemMenuDialog('parent',host)).toBe(7);
   expect(nativeOpenMenuDialog(0x10011a,'parent',host)).toBe(7);
   expect(opened).toEqual([0x11a,0xf2,0x11a]);
+});
+
+it('runs the 0x4664CB and 0x46838C stack modal wrappers',()=>{
+  const calls:string[]=[];
+  const host={
+    initializeControlExtension:()=>calls.push('extension'),
+    initializeBase:()=>calls.push('descriptor-base'),
+    initializeImage:()=>{},
+    destroyImage:()=>{},
+    destroyBase:()=>calls.push('descriptor-destroy'),
+    destroyOwnerBase:()=>calls.push('owner-destroy'),
+    setVtable:()=>{},
+    releaseExtra:()=>{},
+    destroyExtension:()=>{},
+    remove:()=>{},
+    setWindowProc:()=>0,
+    releaseRegistry:()=>{},
+    dialogBox:(...args:unknown[])=>{
+      calls.push(
+        `dialog:${args.length}:${String(args.length===2?args[1]:args[2])}`
+      );
+      return args.length===2?0x11a:0x145;
+    }
+  } as any;
+  const global={count:0};
+  expect(nativeRunStrategyMenuWrapper(
+    7,global,'menu-parent',host
+  )).toBe(0x1a);
+  nativeRunMenu145Dialog('instance','resource-parent',global,host);
+  expect(global.count).toBe(0);
+  expect(calls.filter(value=>value.startsWith('dialog:'))).toEqual([
+    'dialog:2:menu-parent',
+    'dialog:5:resource-parent'
+  ]);
 });
 
 it('selects 0x151/0x152 from the native save/load mode',()=>{

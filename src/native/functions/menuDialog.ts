@@ -2,6 +2,18 @@ import {defineNativeFunction} from '../registry';
 import {
   nativeFormatTextVarargs,type NativeFormatArgument
 } from './textFormat';
+import {
+  nativeConstructor472a50,nativeConstructor472cb0,
+  nativeDestroyComposite472b80,nativeDestroyComposite472de0,
+  type NativeItemCompositeLifecycleHost,type NativeItemObjectRecord
+} from './itemObjectState';
+import type {NativeItemDescriptorLifecycleHost}
+  from './itemRecordLifecycle';
+import {nativeSetMfcNestedDword} from './mfcWindowState';
+import type {NativeMenuSubclassHost} from './menuOwner';
+import type {
+  NativeControlLifecycleGlobal,NativeControlLifecycleHost
+} from './toolbarControl';
 
 export interface NativeMenuController {
   bytes:Uint8Array;
@@ -1033,6 +1045,64 @@ export const nativeOpenStrategyMenuDialog=defineNativeFunction(
   },
   (parent:unknown,host:NativeMenuDialogOpenHost):number=>
     nativeOpenMenuDialog(0x11a,parent,host)
+);
+
+export interface NativeStrategyMenuWrapperHost
+  extends NativeMenuDialogOpenHost,NativeItemCompositeLifecycleHost,
+    NativeItemDescriptorLifecycleHost,NativeMenuSubclassHost {}
+
+/**
+ * Original 0x4664CB stack strategy-menu wrapper. The local 0x98-byte native
+ * object is constructed, receives the argument through 0x472A10, opens
+ * resource 0x11A, then is destroyed in the C++ cleanup scope.
+ */
+export const nativeRunStrategyMenuWrapper=defineNativeFunction(
+  {
+    address:'0x004664CB',
+    name:'FUN_004664cb',
+    evidence:'docs/native-main/pseudocode/004664cb.c'
+  },
+  (
+    value:number,global:NativeControlLifecycleGlobal,parent:unknown,
+    host:NativeStrategyMenuWrapperHost
+  ):number=>{
+    const local:NativeItemObjectRecord={bytes:new Uint8Array(0x98)};
+    nativeConstructor472a50(local,global,host);
+    try{
+      nativeSetMfcNestedDword(local,value);
+      return nativeOpenStrategyMenuDialog(parent,host)&0xff;
+    }finally{
+      nativeDestroyComposite472b80(local,global,host);
+    }
+  }
+);
+
+export interface NativeMenu145WrapperHost
+  extends NativeDialogBoxParameterHost,NativeItemCompositeLifecycleHost,
+    NativeControlLifecycleHost {}
+
+/**
+ * Original 0x46838C stack resource-0x145 wrapper. The local 0xE98-byte
+ * hierarchy follows constructor, modal call and native destruction order.
+ */
+export const nativeRunMenu145Dialog=defineNativeFunction(
+  {
+    address:'0x0046838C',
+    name:'FUN_0046838c',
+    evidence:'docs/native-main/pseudocode/0046838c.c'
+  },
+  (
+    instance:unknown,parent:unknown,
+    global:NativeControlLifecycleGlobal,host:NativeMenu145WrapperHost
+  ):void=>{
+    const local:NativeItemObjectRecord={bytes:new Uint8Array(0xe98)};
+    nativeConstructor472cb0(local,global,host);
+    try{
+      nativeOpenDialog145(local,instance,parent,host);
+    }finally{
+      nativeDestroyComposite472de0(local,global,host);
+    }
+  }
 );
 
 /** Original 0x46EBA9 item-list dialog opener. */

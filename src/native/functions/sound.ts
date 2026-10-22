@@ -361,6 +361,18 @@ export const nativeTerminateMusic=defineNativeFunction(
   }
 );
 
+/** Original 0x4743CE forwarding termination wrapper. */
+export const nativeTerminateMusic4743ce=defineNativeFunction(
+  {
+    address:'0x004743CE',
+    name:'FUN_004743ce',
+    evidence:'docs/native-main/pseudocode/004743ce.c'
+  },
+  (
+    state:NativeMusicState,host:NativeCdAudioTerminateHost
+  ):void=>nativeTerminateMusic(state,host)
+);
+
 export interface NativeCdAudioDeviceRecord extends NativeAudioSettings {}
 
 export interface NativeCdAudioDeviceHost {

@@ -1,9 +1,11 @@
 import {describe,expect,it} from 'vitest';
 import type {NativeSurfaceDrawState} from '../../src/native/functions/windowDrawingState';
 import {
-  nativeInitializeGraphicsSurface,nativeIntersectWindowRectangle,
+  nativeDrawSurfaceOutline,nativeInitializeGraphicsSurface,
+  nativeIntersectWindowRectangle,
   nativeRegisterGraphicsSurface,nativeResizeGraphicsSurface,
   nativeSelectGraphicsSurface,nativeSurfaceRasterAddress,
+  nativeWriteSurfacePixel,
   type NativeGraphicsSurfaceState
 } from '../../src/native/functions/windowSurfaceState';
 
@@ -88,6 +90,71 @@ describe('native window surface state',()=>{
     expect(nativeSurfaceRasterAddress(state,2,3)).toBe(
       state.baseAddress+2+(state.height[1]!-3+15)*state.width[1]!
     );
+  });
+
+  it('preserves 0x473BEF surface selection and outline call order',()=>{
+    const state=surfaces(),drawState=drawing(),calls:string[]=[];
+    const rectangle={currentSurface:1,originX:[0,0],originY:[0,0]};
+    const frame={depth:0};
+    nativeDrawSurfaceOutline(
+      {x:10,y:20,width:80},state,drawState,rectangle,frame,{
+        lockSurface:index=>{
+          calls.push(`lock:${index}`);return 0x2000;
+        },
+        beginLayer:()=>calls.push('begin'),
+        endLayer:()=>calls.push('end'),
+        directPattern:value=>
+          calls.push(
+            `rect:${value.x}:${value.y}:${value.right}:${value.bottom}`
+          ),
+        ditheredPattern:()=>{},
+        maskedPattern:()=>{},
+        setDither:()=>{}
+      }
+    );
+    expect(calls).toEqual([
+      'lock:0','begin','rect:10:36:26:84','end'
+    ]);
+    expect([state.current,drawState.currentSurface,rectangle.currentSurface])
+      .toEqual([0,0,0]);
+    expect(drawState.drawValues[0]).toBe(4);
+    expect(drawState.drawParametersA[0]).toBe(0x15);
+    expect(frame.depth).toBe(0);
+  });
+
+  it('preserves 0x47DB25 bounds, blend modes and pixel writes',()=>{
+    const state=surfaces();
+    state.width[1]=640;
+    state.height[1]=480;
+    state.flip[1]=-1;
+    const drawState=drawing();
+    const bounds={
+      left:[0,0],top:[0,0],right:[99,99],bottom:[99,99]
+    };
+    const memory=new Map<number,number>();
+    const calls:string[]=[];
+    const host={
+      readByte:(address:number)=>{calls.push(`read:${address}`);return memory.get(address)??0;},
+      writeByte:(address:number,value:number)=>{
+        calls.push(`write:${address}:${value}`);memory.set(address,value&255);
+      }
+    };
+    drawState.drawValues[1]=1;
+    drawState.drawModes[1]=0;
+    memory.set(0x1000+2+3*640,0x21);
+    nativeWriteSurfacePixel(state,drawState,bounds,2,3,0x7f,host);
+    expect(calls).toEqual([
+      'read:6018','write:6018:94','write:6018:30'
+    ]);
+
+    calls.length=0;
+    drawState.drawModes[1]=7;
+    nativeWriteSurfacePixel(state,drawState,bounds,2,3,0x7f,host);
+    expect(calls).toEqual(['read:6018','write:6018:97']);
+
+    calls.length=0;
+    nativeWriteSurfacePixel(state,drawState,bounds,100,3,1,host);
+    expect(calls).toEqual([]);
   });
 
   it('preserves 0x47D340 initialization and full dirty rect',()=>{

@@ -165,6 +165,55 @@ export interface NativeControlLifecycleHost {
   releaseRegistry(registry:NativeWindowControllerRegistry):void;
 }
 
+function lifecycleRecord(
+  state:NativeControlLifecycleState
+):{bytes:Uint8Array}{
+  const record=state.controller as {bytes?:Uint8Array}|undefined;
+  if(!record?.bytes)throw new RangeError('Native lifecycle record is missing');
+  return record as {bytes:Uint8Array};
+}
+
+function readLifecycleU32(record:{bytes:Uint8Array},offset:number):number{
+  if(offset+4>record.bytes.length){
+    throw new RangeError('Native lifecycle record is truncated');
+  }
+  return new DataView(
+    record.bytes.buffer,record.bytes.byteOffset,record.bytes.byteLength
+  ).getUint32(offset,true);
+}
+
+function writeLifecycleU32(
+  record:{bytes:Uint8Array},offset:number,value:number
+):void{
+  if(offset+4>record.bytes.length){
+    throw new RangeError('Native lifecycle record is truncated');
+  }
+  new DataView(
+    record.bytes.buffer,record.bytes.byteOffset,record.bytes.byteLength
+  ).setUint32(offset,value>>>0,true);
+}
+
+function embeddedLifecycleState(
+  record:{bytes:Uint8Array},offset:number
+):NativeControlLifecycleState{
+  const embedded={bytes:record.bytes.subarray(offset)};
+  return {
+    window:readLifecycleU32(embedded,4),
+    oldWindowProc:readLifecycleU32(embedded,8),
+    currentVtable:readLifecycleU32(embedded,0),
+    controller:embedded
+  };
+}
+
+function commitEmbeddedLifecycle(
+  state:NativeControlLifecycleState
+):void{
+  const record=lifecycleRecord(state);
+  writeLifecycleU32(record,0,state.currentVtable);
+  writeLifecycleU32(record,4,state.window);
+  writeLifecycleU32(record,8,state.oldWindowProc);
+}
+
 /** Original 0x462765 base controller constructor fields. */
 export const nativeInitializeControlLifecycle=defineNativeFunction(
   {
@@ -263,11 +312,13 @@ export const nativeDestroyStaticControl=defineNativeFunction(
     state:NativeControlLifecycleState,
     global:NativeControlLifecycleGlobal,host:NativeControlLifecycleHost
   ):void=>{
+    const record=lifecycleRecord(state);
     host.setVtable(state,0x486f20);
-    if(state.extraBuffer!==undefined&&state.extraBuffer!==null){
-      host.releaseExtra(state.extraBuffer);
-    }
-    host.destroyExtension(state.extension);
+    const extraBuffer=readLifecycleU32(record,0x18);
+    if(extraBuffer!==0)host.releaseExtra(extraBuffer);
+    const embedded=embeddedLifecycleState(record,0x40);
+    nativeDestroyControlLifecycle(embedded,global,host);
+    commitEmbeddedLifecycle(embedded);
     nativeDestroyControlLifecycle(state,global,host);
   }
 );
@@ -298,6 +349,19 @@ export const nativeDestroyToolbarControl=defineNativeFunction(
   ):void=>{
     nativeDestroyToolbarControlInner(state,global,host);
   }
+);
+
+/** Original 0x478606 global toolbar-control destruction entry. */
+export const nativeDestroyGlobalToolbarControl=defineNativeFunction(
+  {
+    address:'0x00478606',
+    name:'FUN_00478606',
+    evidence:'docs/native-main/pseudocode/00478606.c'
+  },
+  (
+    state:NativeControlLifecycleState,global:NativeControlLifecycleGlobal,
+    host:NativeControlLifecycleHost
+  ):void=>nativeDestroyToolbarControl(state,global,host)
 );
 
 export interface NativeTabLayoutState {

@@ -14,7 +14,8 @@ import {
 } from './uiDrawingWrappers';
 import {nativeFillMemory} from './recordLeaves';
 import {
-  nativeDestroyMenuOwner,type NativeMenuSubclassHost
+  nativeDestroyMenuOwner,type NativeMenuOwnerDestroyHost,
+  type NativeMenuSubclassHost
 } from './menuOwner';
 import type {NativeWindowControllerRegistry} from './windowSubclass';
 import {nativeIdentity45f710} from './miscNativeFunctions';
@@ -204,6 +205,19 @@ export const nativeDestroyItemControl=defineNativeFunction(
     nativeDestroyControlLifecycle(state,global,host);
     commitLifecycleState(record,state);
   }
+);
+
+/** Original 0x479155 global item-control destruction entry. */
+export const nativeDestroyGlobalItemControl=defineNativeFunction(
+  {
+    address:'0x00479155',
+    name:'FUN_00479155',
+    evidence:'docs/native-main/pseudocode/00479155.c'
+  },
+  (
+    record:NativeItemObjectRecord,global:NativeControlLifecycleGlobal,
+    host:NativeControlLifecycleHost
+  ):void=>nativeDestroyItemControl(record,global,host)
 );
 
 /** Original 0x40EAB7 initialization of the shared item-dialog state. */
@@ -513,8 +527,8 @@ export const nativeDestroyItemOwnerObject=defineNativeFunction(
   },
   (
     record:NativeItemObjectRecord,
-    global:{registry?:NativeWindowControllerRegistry},
-    host:NativeMenuSubclassHost
+    global:NativeControlLifecycleGlobal,
+    host:NativeMenuOwnerDestroyHost
   ):void=>nativeDestroyMenuOwner(subRecord(record,0xc),global,host)
 );
 
@@ -537,7 +551,7 @@ export const nativeInitializeActionDialogObject=defineNativeFunction(
 );
 
 export interface NativeActionDialogDestroyHost
-  extends NativeMenuSubclassHost {
+  extends NativeMenuSubclassHost,NativeControlLifecycleHost {
   releaseBase():void;
 }
 
@@ -551,7 +565,7 @@ export const nativeDestroyActionDialogObject=defineNativeFunction(
   },
   (
     record:NativeItemObjectRecord,
-    global:{registry?:NativeWindowControllerRegistry},
+    global:NativeControlLifecycleGlobal,
     host:NativeActionDialogDestroyHost
   ):void=>{
     writeU32(record,0,0x004867c8);
@@ -746,6 +760,24 @@ export const nativeConstructor472b40=defineNativeFunction(
   ):NativeItemObjectRecord=>{
     nativeInitializeItemStaticControl(record,global,host);
     writeU32(record,0,0x00487090);
+    return record;
+  }
+);
+
+/** Original 0x47B2B0 derived constructor with vtable 0x487678. */
+export const nativeConstructor47b2b0=defineNativeFunction(
+  {
+    address:'0x0047B2B0',
+    name:'FUN_0047b2b0',
+    evidence:'docs/native-main/pseudocode/0047b2b0.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal,
+    host:NativeItemCompositeLifecycleHost
+  ):NativeItemObjectRecord=>{
+    nativeConstructor472b40(record,global,host);
+    writeU32(record,0,0x00487678);
     return record;
   }
 );

@@ -502,6 +502,39 @@ export const nativeSetToolbarBitmapFromList=defineNativeFunction(
   }
 );
 
+/**
+ * Original 0x46B6B6 indexed toolbar bitmap selector. The byte index is
+ * `(value + 0xA9) & 0xFF`, and the five-byte record starts at
+ * `this + index * 8 + 0x50`.
+ */
+export const nativeSetIndexedToolbarBitmap=defineNativeFunction(
+  {
+    address:'0x0046B6B6',
+    name:'FUN_0046b6b6',
+    evidence:'docs/native-main/pseudocode/0046b6b6.c'
+  },
+  (
+    record:NativeMenuListRecord,value:number,recordAddress:number,
+    host:NativeToolbarBitmapFromListHost
+  ):void=>{
+    const index=(value+0xa9)&0xff;
+    const offset=index*8+0x50;
+    if(offset+8>record.bytes.length){
+      throw new RangeError('Native indexed toolbar record is truncated');
+    }
+    record.bytes[offset]=value&0xff;
+    record.bytes[offset+1]=index;
+    record.bytes[offset+2]=0;
+    record.bytes[offset+3]=0;
+    new DataView(
+      record.bytes.buffer,record.bytes.byteOffset,record.bytes.byteLength
+    ).setUint32(offset+4,1,true);
+    nativeSetToolbarBitmapFromList(
+      record,(recordAddress+offset)>>>0,host
+    );
+  }
+);
+
 export interface NativeToolbarButtonBuilderHost
   extends NativeToolbarBitmapFromListHost {
   classToolbarRecord(classIndex:number):NativeIndexedRecord;

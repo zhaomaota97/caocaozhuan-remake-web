@@ -192,15 +192,14 @@ it('preserves 0x46E377 and 0x473110 destructor/delete ordering',()=>{
     enableWindow:()=>undefined,
     removeWindowController:()=>undefined,
     setWindowProc:()=>0,
-    destroyOwnerBase:()=>calls.push('base'),
     freeOwner:()=>calls.push('free')
   } as any;
-  nativeDestroyMenuOwner(owner,{},host);
-  expect(read(owner.bytes,0)).toBe(0x4865e0);
-  expect(calls).toEqual(['base']);
+  nativeDestroyMenuOwner(owner,{count:1},host);
+  expect(read(owner.bytes,0)).toBe(0x486f00);
+  expect(calls).toEqual([]);
   calls.length=0;
-  nativeReleaseMenuOwner(owner,1,{},host);
-  expect(calls).toEqual(['base','free']);
+  nativeReleaseMenuOwner(owner,1,{count:1},host);
+  expect(calls).toEqual(['free']);
 });
 
 it('restores 0x46E982 activation and 0x46E9DB controller release',()=>{
