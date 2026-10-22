@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1068,
+  "portedCount": 1072,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -4526,6 +4526,26 @@
       "address": "0x004624a4",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_004624a4"
+    },
+    {
+      "address": "0x00462650",
+      "file": "src/native/functions/windowSubclass.ts",
+      "name": "FUN_00462650"
+    },
+    {
+      "address": "0x0046280a",
+      "file": "src/native/functions/windowSubclass.ts",
+      "name": "FUN_0046280a"
+    },
+    {
+      "address": "0x004628be",
+      "file": "src/native/functions/windowSubclass.ts",
+      "name": "FUN_004628be"
+    },
+    {
+      "address": "0x00462934",
+      "file": "src/native/functions/windowSubclass.ts",
+      "name": "FUN_00462934"
     },
     {
       "address": "0x0046367b",

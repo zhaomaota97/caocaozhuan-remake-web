@@ -60,6 +60,7 @@ import './functions/weather';
 import './functions/windowDrawingState';
 import './functions/windowMessages';
 import './functions/windowSurfaceState';
+import './functions/windowSubclass';
 import './save/battleSave';
 import './save/characterTable';
 import './save/dialog';
