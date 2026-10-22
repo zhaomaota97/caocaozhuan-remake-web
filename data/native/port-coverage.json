@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1771,
+  "portedCount": 1773,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -8536,6 +8536,16 @@
       "address": "0x0047ee0d",
       "file": "src/native/functions/windowSurfaceState.ts",
       "name": "FUN_0047ee0d"
+    },
+    {
+      "address": "0x0047ee63",
+      "file": "src/native/functions/dibLifecycle.ts",
+      "name": "FUN_0047ee63"
+    },
+    {
+      "address": "0x0047ef1f",
+      "file": "src/native/functions/dibLifecycle.ts",
+      "name": "FUN_0047ef1f"
     },
     {
       "address": "0x0047ef5f",
