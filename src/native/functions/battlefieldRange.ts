@@ -346,12 +346,14 @@ export const nativeRangeHatchMask=defineNativeFunction(
 );
 
 export type NativeBattleCellOverlayLayer=
-  'movement-hatch'|'attack-mark'|'strategy-hatch';
+  |{kind:'movement-hatch';paletteIndex:number}
+  |{kind:'attack-mark';resourceOffset:0x0cc0}
+  |{kind:'strategy-hatch';paletteIndex:0x28};
 
 export interface NativeBattleCellOverlayInput {
-  movementLayerEnabled:boolean;
   movementCell:number;
-  movementPaletteIndex:number;
+  movementContext0x64:number;
+  manualMovement0x68:number;
   attackCell:number;
   attackKind:'move'|'attack'|'strategy';
 }
@@ -359,7 +361,9 @@ export interface NativeBattleCellOverlayInput {
 /**
  * Range-layer branches from original 0x45218F. Strategy selection uses the
  * 0x28 hatch while the movement-enabled branch draws its 0x3C/0x5A hatch and
- * then the Mark 0x0CC0 attack cursor.
+ * then the Mark 0x0CC0 attack cursor. The native test at control-object
+ * +0x64/+0x68 selects the no-movement branch only when both dwords are zero;
+ * +0x64 alone selects 0x3C, while the +0x68 manual branch selects 0x5A.
  */
 export const nativeBattleCellOverlayLayers=defineNativeFunction(
   {
@@ -369,16 +373,21 @@ export const nativeBattleCellOverlayLayers=defineNativeFunction(
     evidence:'docs/native-main/pseudocode/0045218f.c'
   },
   (input:NativeBattleCellOverlayInput):NativeBattleCellOverlayLayer[]=>{
-    if(!input.movementLayerEnabled){
+    if(input.movementContext0x64===0&&input.manualMovement0x68===0){
       return input.attackKind==='strategy'
         &&input.attackCell!==0xff&&input.attackCell!==0
-        ?['strategy-hatch']:[];
+        ?[{kind:'strategy-hatch',paletteIndex:0x28}]:[];
     }
     const layers:NativeBattleCellOverlayLayer[]=[];
-    if(input.movementCell!==0xff)layers.push('movement-hatch');
+    if(input.movementCell!==0xff){
+      layers.push({
+        kind:'movement-hatch',
+        paletteIndex:((input.movementContext0x64!==0?0xe2:0)+0x5a)&0xff
+      });
+    }
     if(input.attackKind==='attack'
       &&input.attackCell!==0xff&&input.attackCell!==0){
-      layers.push('attack-mark');
+      layers.push({kind:'attack-mark',resourceOffset:0x0cc0});
     }
     return layers;
   }

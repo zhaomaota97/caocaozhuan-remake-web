@@ -506,7 +506,8 @@ export class BattleCanvas {
   private reach?:number[];
   private reachKind:SelectionOverlayKind='move';
   private influence?:number[];
-  private influencePaletteIndex=0x3c;
+  private influenceContext0x64=0;
+  private influenceManual0x68=0;
   private readonly rangeHatches=new Map<number,HTMLCanvasElement>();
   private animating=false;
   private readonly hiddenUnits=new Set<S00UnitView>();
@@ -1080,13 +1081,14 @@ export class BattleCanvas {
 
   setSelection(
     unit?:S00UnitView,reach?:number[],reachKind:SelectionOverlayKind='move',
-    influence?:number[],influencePaletteIndex=0x3c
+    influence?:number[],influenceContext0x64=0,influenceManual0x68=0
   ){
     this.selected=unit;
     this.reach=reach;
     this.reachKind=reachKind;
     this.influence=influence;
-    this.influencePaletteIndex=influencePaletteIndex;
+    this.influenceContext0x64=influenceContext0x64;
+    this.influenceManual0x68=influenceManual0x68;
     this.draw();
   }
 
@@ -6975,27 +6977,26 @@ export class BattleCanvas {
 
   private drawReachOverlay(){
     const cellCount=this.state.width*this.state.height;
-    const movementEnabled=Boolean(this.influence);
     for(let index=0;index<cellCount;index++){
       const x=index%this.state.width,y=Math.floor(index/this.state.width);
       const layers=nativeBattleCellOverlayLayers({
-        movementLayerEnabled:movementEnabled,
         movementCell:this.influence?.[index]??0xff,
-        movementPaletteIndex:this.influencePaletteIndex,
+        movementContext0x64:this.influenceContext0x64,
+        manualMovement0x68:this.influenceManual0x68,
         attackCell:this.reach?.[index]??0xff,
         attackKind:this.reachKind
       });
       for(const layer of layers){
-        if(layer==='movement-hatch'){
+        if(layer.kind==='movement-hatch'){
           if(this.influence&&this.influence[index]!==0xff){
             this.drawRangeHatchCell(
-              x,y,this.influencePaletteIndex,true
+              x,y,layer.paletteIndex,true
             );
           }
-        }else if(layer==='strategy-hatch'){
+        }else if(layer.kind==='strategy-hatch'){
           const value=this.reach?.[index]??0xff;
           if(value!==0xff&&value!==0){
-            this.drawRangeHatchCell(x,y,0x28,false);
+            this.drawRangeHatchCell(x,y,layer.paletteIndex,false);
           }
         }else if(this.markerImage){
           this.drawMarker(x,y,MARKER_RED);

@@ -49,6 +49,13 @@ derived from the movement-controller state consumed by `0x45218F`, not from
 the character record's class byte. Allied and enemy AI turns still show each
 acting unit's own movement and attack ranges before the action runs.
 
+`0x43D538` writes control-object `+0x68 = 1` for the normal manual branch when
+battle actor `+0x05 == 0` and `+0x0E != 7`. It writes `+0x64 = 1` for the
+class-7/status branch; `0x433BC8` uses the same `+0x64` AI branch. `0x45218F`
+then uses `0x5A` when `+0x68` is set, `0x3C` when `+0x64` is set, and `0x28`
+only when both fields are zero. These fields and their precedence are now
+preserved directly rather than reconstructed from a red/blue faction rule.
+
 The S00 marker coordinates come from the native saved-unit-scene fixture, not
 from visual approximation. They are rendered above the map/range layer and
 below actors, matching `0x45218F`'s cell draw order.

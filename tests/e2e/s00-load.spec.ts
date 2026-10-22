@@ -2822,7 +2822,8 @@ test('attack and strategy selection render native range cells',async({page})=>{
     const selectionKind=port.renderer.reachKind;
     const selectionInfluence=port.renderer.influence;
     const selectionCursor=port.renderer.reach;
-    const selectionPaletteIndex=port.renderer.influencePaletteIndex;
+    const selectionContext0x64=port.renderer.influenceContext0x64;
+    const selectionManual0x68=port.renderer.influenceManual0x68;
     const attackStarted=port.session.beginAttackSelection();
     const attackReach=port.renderer.reach;
     const attackKind=port.renderer.reachKind;
@@ -2872,7 +2873,8 @@ test('attack and strategy selection render native range cells',async({page})=>{
       );
       return {
         influenceCells:influence.length,cursorCells:cursor.length,
-        paletteIndex:port.renderer.influencePaletteIndex,
+        context0x64:port.renderer.influenceContext0x64,
+        manual0x68:port.renderer.influenceManual0x68,
         influenceSignature:influence.sort().join('|'),
         cursorSignature:cursor.sort().join('|')
       };
@@ -2896,7 +2898,7 @@ test('attack and strategy selection render native range cells',async({page})=>{
         cursorCells:selectionCursor.filter((value:number)=>value!==255&&value!==0).length,
         influenceHasOrigin:selectionInfluence[owner.y*port.state.width+owner.x]!==255,
         cursorHasOrigin:selectionCursor[owner.y*port.state.width+owner.x]!==255,
-        paletteIndex:selectionPaletteIndex},
+        context0x64:selectionContext0x64,manual0x68:selectionManual0x68},
       farAttackRejected,
       screenRanges,sideRangeSignaturesDiffer,
       farTargetRejected:port.session.actionMode==='strategy'
@@ -2910,9 +2912,12 @@ test('attack and strategy selection render native range cells',async({page})=>{
   expect(result.selection.influenceHasOrigin).toBe(true);
   expect(result.selection.cursorHasOrigin).toBe(false);
   expect(result.selection.influenceCells).toBeGreaterThan(result.selection.cursorCells);
-  expect(result.selection.paletteIndex).toBe(0x5a);
-  expect(result.screenRanges.ally.paletteIndex).toBe(0x3c);
-  expect(result.screenRanges.enemy.paletteIndex).toBe(0x3c);
+  expect(result.selection.context0x64).toBe(0);
+  expect(result.selection.manual0x68).toBe(1);
+  expect(result.screenRanges.ally.context0x64).toBe(1);
+  expect(result.screenRanges.ally.manual0x68).toBe(0);
+  expect(result.screenRanges.enemy.context0x64).toBe(1);
+  expect(result.screenRanges.enemy.manual0x68).toBe(0);
   expect(result.screenRanges.ally.cursorCells).toBeGreaterThan(0);
   expect(result.screenRanges.enemy.cursorCells).toBeGreaterThan(0);
   expect(result.sideRangeSignaturesDiffer).toBe(true);

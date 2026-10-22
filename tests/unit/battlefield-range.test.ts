@@ -77,20 +77,31 @@ describe('native battlefield range cursor',()=>{
 
   it('preserves 0x45218F range layer selection and draw order',()=>{
     expect(nativeBattleCellOverlayLayers({
-      movementLayerEnabled:true,movementCell:2,movementPaletteIndex:0x3c,
+      movementCell:2,movementContext0x64:1,manualMovement0x68:0,
       attackCell:1,attackKind:'attack'
-    })).toEqual(['movement-hatch','attack-mark']);
+    })).toEqual([
+      {kind:'movement-hatch',paletteIndex:0x3c},
+      {kind:'attack-mark',resourceOffset:0x0cc0}
+    ]);
     expect(nativeBattleCellOverlayLayers({
-      movementLayerEnabled:true,movementCell:0,movementPaletteIndex:0x5a,
+      movementCell:0,movementContext0x64:0,manualMovement0x68:1,
       attackCell:0,attackKind:'attack'
-    })).toEqual(['movement-hatch']);
+    })).toEqual([{kind:'movement-hatch',paletteIndex:0x5a}]);
     expect(nativeBattleCellOverlayLayers({
-      movementLayerEnabled:false,movementCell:0xff,movementPaletteIndex:0x3c,
+      movementCell:0xff,movementContext0x64:0,manualMovement0x68:0,
       attackCell:1,attackKind:'strategy'
-    })).toEqual(['strategy-hatch']);
+    })).toEqual([{kind:'strategy-hatch',paletteIndex:0x28}]);
     expect(nativeBattleCellOverlayLayers({
-      movementLayerEnabled:false,movementCell:0xff,movementPaletteIndex:0x3c,
+      movementCell:0xff,movementContext0x64:0,manualMovement0x68:0,
       attackCell:1,attackKind:'move'
     })).toEqual([]);
+    expect(nativeBattleCellOverlayLayers({
+      movementCell:2,movementContext0x64:0,manualMovement0x68:0,
+      attackCell:1,attackKind:'attack'
+    })).toEqual([]);
+    expect(nativeBattleCellOverlayLayers({
+      movementCell:2,movementContext0x64:1,manualMovement0x68:1,
+      attackCell:1,attackKind:'attack'
+    })[0]).toEqual({kind:'movement-hatch',paletteIndex:0x3c});
   });
 });

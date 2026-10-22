@@ -3177,18 +3177,23 @@ export class S00Session {
     if(controller==='ai'&&!unit.hidden&&unit.hp>0){
       this.reach=this.costsFor(unit);
       this.renderer.setSelection(
-        unit,this.attackRangeOverlay(unit),'attack',this.reach,0x3c
+        unit,this.attackRangeOverlay(unit),'attack',this.reach,1,0
       );
       return;
     }
     if(unit.side==='player'){
       this.reach=this.costsFor(unit);
+      const actorRecord=S00_ACTOR_BASE+unit.slot*NATIVE_ACTOR_SIZE;
       const attackMode=this.state.memory.readU8(
-        S00_ACTOR_BASE+unit.slot*NATIVE_ACTOR_SIZE+0x0e
+        actorRecord+0x0e
       );
-      const paletteIndex=attackMode!==7?0x5a:0x3c;
+      // 0x43D538 sets +0x68 for the normal manual branch and +0x64 for
+      // class-7/status-byte-5 selections. 0x45218F consumes those fields.
+      const manual=this.state.memory.readU8(actorRecord+5)===0
+        &&attackMode!==7;
       this.renderer.setSelection(
-        unit,this.attackRangeOverlay(unit),'attack',this.reach,paletteIndex
+        unit,this.attackRangeOverlay(unit),'attack',this.reach,
+        manual?0:1,manual?1:0
       );
       return;
     }
