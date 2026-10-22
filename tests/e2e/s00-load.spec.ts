@@ -967,6 +967,17 @@ test('S01 opens the native-derived unit information dialog',async({page})=>{
   await expect.poll(()=>page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeUnitInfoBounds().pageResourceId
   )).toBe(200);
+  expect(await page.evaluate(()=>{
+    const renderer=(window as any).nativePort.renderer;
+    return {
+      bounds:renderer.nativeUnitInfoBounds(),
+      first:renderer.unitInfoView.strategies[0]
+    };
+  })).toMatchObject({
+    bounds:{pageResourceId:200,pageScroll:0},
+    first:{name:'\u65cb\u98ce',effectText:'\u653b\u51fb(\u98ce)',cost:6}
+  });
+  await page.screenshot({path:'test-results/s00-unit-info-strategy.png'});
   const traitsTab=tabPoint(4);
   await page.mouse.click(traitsTab.x,traitsTab.y);
   await expect.poll(()=>page.evaluate(

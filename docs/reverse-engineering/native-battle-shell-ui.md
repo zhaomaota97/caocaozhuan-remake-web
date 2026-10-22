@@ -164,9 +164,11 @@ the discovery count from the catalog fixture instead of the previous
 
 - Superseded unit-information boundary:
   geometry and five tab labels from `0x48EC4C..0x48EC70`; the ability-page values and
-  portrait are rendered into the canvas. Tabs `装备`, `策略`, `武将列传` and
-  `部队特性` currently show the native tab frame but their individual child
-  dialogs are not yet interactive.
+  portrait are rendered into the canvas. The strategy page uses its native
+  ListView `1313`, three-column header, 16-pixel rows and independent scroll
+  state. Tabs `装备`, `策略`, `武将列传` and `部队特性` use the measured child
+  dialog controls; page-specific controller side effects beyond this read-only
+  inspection surface remain partial.
 - Unit information uses resource `166` with the original outer/client
   geometry and five tab labels from `0x48EC4C..0x48EC70`. The native resource
   table at `0x487628` maps the tabs to child dialogs `178 / 179 / 200 / 205 /

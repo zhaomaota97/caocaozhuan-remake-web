@@ -190,6 +190,7 @@ interface NativeDialogControl {
   windowClass?:string|{ordinal:number};
   rectDlu?:[number,number,number,number];
   nativeRectPixels?:[number,number,number,number];
+  nativeItemHeightPixels?:number;
   nativeTabSelectionRects?:[number,number,number,number][][];
   nativeTabDisplayRect?:[number,number,number,number];
   text:string|{ordinal:number};
@@ -267,7 +268,9 @@ interface NativeUnitInfoView {
   x:number;
   y:number;
   equipment:Array<{name:string;level:number}>;
-  strategies:Array<{name:string;cost:number;supported:boolean}>;
+  strategies:Array<{
+    name:string;effectText:string;cost:number;supported:boolean;
+  }>;
   canPrevious:boolean;
   canNext:boolean;
   onPrevious():unknown;
@@ -456,6 +459,7 @@ export class BattleCanvas {
   private readonly unitInfoPageTemplates=new Map<number,NativeDialogTemplate>();
   private unitInfoView?:NativeUnitInfoView;
   private unitInfoTab=0;
+  private readonly unitInfoPageScroll=new Map<number,number>();
   private saveDialogTemplates=new Map<number,NativeDialogTemplate>();
   private saveDialogMode?:'save'|'load';
   private saveDialogRows?:readonly NativeSaveDialogRow[];
@@ -511,6 +515,31 @@ export class BattleCanvas {
     canvas.addEventListener('dblclick',event=>this.handleDoubleClick(event));
     canvas.addEventListener('wheel',event=>{
       event.preventDefault();
+      if(this.unitInfoView&&this.unitInfoTab===2){
+        const bounds=this.nativeUnitInfoPageListBounds(200);
+        const rect=canvas.getBoundingClientRect();
+        const pixelX=(event.clientX-rect.left)*VIEW_W/rect.width;
+        const pixelY=(event.clientY-rect.top)*VIEW_H/rect.height;
+        if(
+          bounds&&pixelX>=bounds.left
+          &&pixelX<bounds.left+bounds.width
+          &&pixelY>=bounds.top&&pixelY<bounds.top+bounds.height
+        ){
+          const visible=Math.max(
+            1,Math.floor((bounds.height-2-16)/bounds.rowHeight)
+          );
+          const maximum=Math.max(0,this.unitInfoView.strategies.length-visible);
+          const current=this.unitInfoPageScroll.get(200)??0;
+          const next=Math.max(
+            0,Math.min(maximum,current+(event.deltaY>0?1:-1))
+          );
+          if(next!==current){
+            this.unitInfoPageScroll.set(200,next);
+            this.draw();
+          }
+          return;
+        }
+      }
       if(
         this.toolbarDialog?.templateId===333
         &&this.toolbarDialog.treasureEntries
@@ -820,6 +849,7 @@ export class BattleCanvas {
   hideNativeUnitInfo(){
     if(!this.unitInfoView)return;
     this.unitInfoView=undefined;
+    this.unitInfoPageScroll.clear();
     this.draw();
   }
 
@@ -829,6 +859,9 @@ export class BattleCanvas {
     return {
       width,height,tab:this.unitInfoTab,
       pageResourceId:nativeUnitInfoPageResource(this.unitInfoTab),
+      pageScroll:this.unitInfoPageScroll.get(
+        nativeUnitInfoPageResource(this.unitInfoTab)??-1
+      )??0,
       unitId:this.unitInfoView.unitId,
       canPrevious:this.unitInfoView.canPrevious,
       canNext:this.unitInfoView.canNext
@@ -2844,6 +2877,28 @@ export class BattleCanvas {
     });
   }
 
+  private nativeUnitInfoPageListBounds(resourceId:number){
+    const template=this.unitInfoTemplate;
+    const page=this.unitInfoPageTemplates.get(resourceId);
+    const tab=template?.controls.find(control=>control.id===1029);
+    const list=page?.controls.find(control=>control.id===1313);
+    if(!template||!tab||!list?.nativeRectPixels)return undefined;
+    const [windowWidth,windowHeight]=template.nativeWindowPixels??[295,350];
+    const [borderX,borderY]=this.nativeDialogClientOrigin(template);
+    const tabRect=tab.nativeRectPixels??[125,5,150,273];
+    const display=tab.nativeTabDisplayRect;
+    if(!display)return undefined;
+    return {
+      left:Math.trunc((VIEW_W-windowWidth)/2)+borderX
+        +tabRect[0]+display[0]+list.nativeRectPixels[0],
+      top:Math.trunc((VIEW_H-windowHeight)/2)+borderY
+        +tabRect[1]+display[1]+list.nativeRectPixels[1],
+      width:list.nativeRectPixels[2],
+      height:list.nativeRectPixels[3],
+      rowHeight:list.nativeItemHeightPixels??16
+    };
+  }
+
   private drawNativeUnitInfoPage(
     x:number,y:number,width:number,height:number
   ):void{
@@ -2903,25 +2958,77 @@ export class BattleCanvas {
       const listControl=template.controls.find(control=>control.id===1313);
       const list=listControl
         ?this.nativeDialogControlRect(template,listControl)
-        :[16,2,158,285] as [number,number,number,number];
+        :[12,2,119,228] as [number,number,number,number];
       if(!list)return;
       const [listX,listY,listWidth,listHeight]=[
         x+list[0],y+list[1],list[2],list[3]
       ];
-      c.fillStyle='#ffffff';
-      c.fillRect(listX,listY,listWidth,listHeight);
-      c.fillStyle='#a0a0a0';
-      c.fillRect(listX,listY,listWidth,1);
-      c.fillRect(listX,listY,1,listHeight);
-      c.fillStyle='#000000';
-      c.textAlign='left';
-      for(let index=0;index<Math.min(12,view.strategies.length);index++){
-        const row=view.strategies[index];
-        const rowY=listY+6+index*16;
-        c.fillStyle=row.supported?'#000000':'#a0a0a0';
-        this.drawNativeFontText(row.name,listX+5,rowY,{maxWidth:listWidth-40});
+      this.drawNativeSunkenPanel(listX,listY,listWidth,listHeight);
+      const headerHeight=16;
+      const rowHeight=listControl?.nativeItemHeightPixels??16;
+      const innerLeft=listX+1;
+      const innerTop=listY+1;
+      const innerWidth=listWidth-2;
+      const innerHeight=listHeight-2;
+      const widths=[48,52,Math.max(1,innerWidth-100)];
+      const columnX=[
+        innerLeft,innerLeft+widths[0]!,innerLeft+widths[0]!+widths[1]!
+      ];
+      c.fillStyle='#f0f0f0';
+      c.fillRect(innerLeft,innerTop,innerWidth,headerHeight);
+      for(let column=0;column<widths.length;column++){
+        c.fillStyle='#ffffff';
+        c.fillRect(columnX[column]!,innerTop,1,headerHeight);
+        c.fillStyle='#a0a0a0';
+        c.fillRect(columnX[column]!+1,innerTop,1,headerHeight);
         this.drawNativeFontText(
-          String(row.cost),listX+listWidth-5,rowY,{align:'right'}
+          NATIVE_STRATEGY_COLUMN_LABELS[column]!,
+          column===2?columnX[column]!+widths[column]!-3:
+            columnX[column]!+3,
+          innerTop+Math.trunc(headerHeight/2),
+          column===2?{align:'right'}:{maxWidth:widths[column]!-6}
+        );
+      }
+      c.fillStyle='#a0a0a0';
+      c.fillRect(innerLeft,innerTop+headerHeight,innerWidth,1);
+      const visibleRows=Math.max(
+        1,Math.floor((innerHeight-headerHeight)/rowHeight)
+      );
+      const maximum=Math.max(0,view.strategies.length-visibleRows);
+      const scroll=Math.min(
+        maximum,this.unitInfoPageScroll.get(200)??0
+      );
+      if(scroll!==(this.unitInfoPageScroll.get(200)??0)){
+        this.unitInfoPageScroll.set(200,scroll);
+      }
+      const rowsTop=innerTop+headerHeight+1;
+      for(
+        let visible=0;
+        visible<visibleRows&&scroll+visible<view.strategies.length;
+        visible++
+      ){
+        const row=view.strategies[scroll+visible]!;
+        const rowY=rowsTop+visible*rowHeight;
+        c.fillStyle='#ffffff';
+        c.fillRect(innerLeft,rowY,innerWidth,rowHeight);
+        const color=row.supported?'#000000':'#800000';
+        this.drawNativeFontText(
+          row.name,columnX[0]!+3,rowY+Math.trunc(rowHeight/2),
+          {maxWidth:widths[0]!-6,color}
+        );
+        this.drawNativeFontText(
+          row.effectText,columnX[1]!+3,rowY+Math.trunc(rowHeight/2),
+          {maxWidth:widths[1]!-6,color}
+        );
+        this.drawNativeFontText(
+          String(row.cost),columnX[2]!+widths[2]!-3,
+          rowY+Math.trunc(rowHeight/2),{align:'right',color}
+        );
+      }
+      if(maximum>0){
+        this.drawNativeVerticalScrollbar(
+          listX+listWidth-17,rowsTop,innerHeight-headerHeight,
+          view.strategies.length,visibleRows,scroll
         );
       }
       return;
@@ -5202,6 +5309,33 @@ export class BattleCanvas {
       if(inside(2)){
         this.unitInfoView.onClose();
         return;
+      }
+      if(this.unitInfoTab===2){
+        const list=this.nativeUnitInfoPageListBounds(200);
+        if(list){
+          const visible=Math.max(
+            1,Math.floor((list.height-2-16)/list.rowHeight)
+          );
+          const maximum=Math.max(
+            0,this.unitInfoView.strategies.length-visible
+          );
+          const scrollbarX=list.left+list.width-17;
+          const listTop=list.top+1+16;
+          const listBottom=listTop+list.height-2-16;
+          if(
+            maximum>0&&pixelX>=scrollbarX&&pixelX<scrollbarX+16
+            &&pixelY>=listTop&&pixelY<listBottom
+          ){
+            const current=this.unitInfoPageScroll.get(200)??0;
+            const delta=pixelY<listTop+16?-1
+              :pixelY>=listBottom-16?1
+                :pixelY<(listTop+listBottom)/2?-visible:visible;
+            const next=Math.max(0,Math.min(maximum,current+delta));
+            if(next!==current)this.unitInfoPageScroll.set(200,next);
+            this.draw();
+            return;
+          }
+        }
       }
       const tabRect=controls.get(1029)?.nativeRectPixels??[125,5,150,273];
       const tabX=originX+borderX+tabRect[0];

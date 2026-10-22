@@ -26,6 +26,19 @@ palette follows the battle scene path `0x44D092`: `SPALET.e5` entry
 `state.mapId`, falling back to the captured `PMPALET.e5` entry 0 only when that
 entry is unavailable.
 
+The strategy child page is resource `200`; its `SysListView32` control `1313`
+occupies `(12,2,119,228)` inside the `144x231` child dialog. It uses the same
+three columns as the native strategy menu:
+
+- column 0: strategy name;
+- column 1: effect label resolved through `0x43E320`;
+- column 2: MP cost resolved through `0x425AD0`.
+
+Rows use the measured 16-pixel native report height. The page keeps its own
+scroll offset, accepts wheel input only while the pointer is over the list,
+and draws the native scrollbar only when the strategy count exceeds the visible
+row capacity. Unavailable rows use the native dark-red `0x00000080` text color.
+
 Opening and closing remain host behavior. Exact GDI stock-control metrics and
 the dynamic status/equipment-effect text controllers remain explicit
 boundaries; they are not replaced with invented strings.

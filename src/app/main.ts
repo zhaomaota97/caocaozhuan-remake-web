@@ -622,7 +622,11 @@ const showUnitInfo=(unit:S00UnitView,preserveTab=false)=>{
       level:slot.byte1??0
     })),
     strategies:(session?.availableStrategies()??[]).map(strategy=>({
-      name:strategy.name,cost:strategy.cost,
+      name:strategy.name,
+      effectText:nativeStrategyEffectLabel(
+        nativeStrategyEffectType(strategy.definition)
+      ),
+      cost:strategy.cost,
       supported:Boolean(session?.strategyEffectSupported(strategy.effectId))
     })),
     canPrevious:Boolean(previous),
