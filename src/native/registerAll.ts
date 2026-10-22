@@ -44,6 +44,7 @@ import './functions/path';
 import './functions/palette';
 import './functions/partySetup';
 import './functions/portraits';
+import './functions/processCallbacks';
 import './functions/recordFields';
 import './functions/recordLeaves';
 import './functions/rewards';

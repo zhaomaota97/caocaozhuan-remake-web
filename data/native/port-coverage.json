@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1247,
+  "portedCount": 1255,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -4513,9 +4513,19 @@
       "name": "FUN_0045de9c"
     },
     {
+      "address": "0x0045e65b",
+      "file": "src/native/functions/processCallbacks.ts",
+      "name": "FUN_0045e65b"
+    },
+    {
       "address": "0x0045e66a",
       "file": "src/native/functions/thunks.ts",
       "name": "FUN_0045e66a"
+    },
+    {
+      "address": "0x0045e679",
+      "file": "src/native/functions/processCallbacks.ts",
+      "name": "FUN_0045e679"
     },
     {
       "address": "0x0045e68b",
@@ -4593,9 +4603,19 @@
       "name": "FUN_0045f830"
     },
     {
+      "address": "0x0045f850",
+      "file": "src/native/functions/processCallbacks.ts",
+      "name": "FUN_0045f850"
+    },
+    {
       "address": "0x0045f85f",
       "file": "src/native/functions/thunks.ts",
       "name": "FUN_0045f85f"
+    },
+    {
+      "address": "0x0045f86e",
+      "file": "src/native/functions/processCallbacks.ts",
+      "name": "FUN_0045f86e"
     },
     {
       "address": "0x0045f880",
@@ -4603,9 +4623,19 @@
       "name": "FUN_0045f880"
     },
     {
+      "address": "0x0045f88f",
+      "file": "src/native/functions/processCallbacks.ts",
+      "name": "FUN_0045f88f"
+    },
+    {
       "address": "0x0045f89e",
       "file": "src/native/functions/thunks.ts",
       "name": "FUN_0045f89e"
+    },
+    {
+      "address": "0x0045f8ad",
+      "file": "src/native/functions/processCallbacks.ts",
+      "name": "FUN_0045f8ad"
     },
     {
       "address": "0x0045f8bf",
@@ -6231,6 +6261,16 @@
       "address": "0x0047fd13",
       "file": "src/native/functions/recordLeaves.ts",
       "name": "FUN_0047fd13"
+    },
+    {
+      "address": "0x00481080",
+      "file": "src/native/functions/processCallbacks.ts",
+      "name": "FUN_00481080"
+    },
+    {
+      "address": "0x00481100",
+      "file": "src/native/functions/processCallbacks.ts",
+      "name": "FUN_00481100"
     },
     {
       "address": "0x00481190",
