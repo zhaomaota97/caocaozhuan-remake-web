@@ -26,6 +26,7 @@ import './functions/equipment';
 import './functions/equipmentPreview';
 import './functions/equipmentSelection';
 import './functions/equipmentDialog';
+import './functions/equipmentWindowProc';
 import './functions/e5Container';
 import './functions/facing';
 import './functions/frameResource';

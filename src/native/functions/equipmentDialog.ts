@@ -16,9 +16,13 @@ import {
 } from './miscNativeFunctions';
 import {nativePartyAvailable} from '../script/partySelectionCommand';
 import {
-  nativeChildClientRect,type NativeChildRectHost,type NativeRectValue
+  nativeCenterWindow,nativeChildClientRect,
+  type NativeCenterWindowHost,type NativeChildRectHost,type NativeRectValue
 } from './toolbarControl';
-import type {NativeLeafRecord} from './recordLeaves';
+import {
+  nativeSetRecordDword0c,nativeSetRecordDword10,type NativeLeafRecord
+} from './recordLeaves';
+import {nativeSceneSetDword04} from './recordFields';
 
 export interface NativeEquipmentDialogState
   extends NativeEquipmentSelectionState {
@@ -156,5 +160,61 @@ export const nativeInitializeEquipmentDialog=defineNativeFunction(
     )+2;
     host.sendMessage(list,0x153,0xffffffff,height);
     host.releaseDC(list,dc);
+  }
+);
+
+export interface NativeEquipmentDialogControllerState {
+  rootWindow:number;
+  ownerWindow:number;
+  extension:NativeLeafRecord;
+  equipment:NativeEquipmentDialogState;
+}
+
+export interface NativeEquipmentDialogControllerHost
+  extends NativeEquipmentDialogHost {
+  invokeExtensionSlot28(extension:NativeLeafRecord):void;
+  windowRect(window:number):NativeRectValue;
+  isIconic(window:number):boolean;
+  workArea():NativeRectValue;
+  centerWindowPosition(
+    window:number,x:number,y:number,flags:number
+  ):void;
+}
+
+/**
+ * Original 0x46C43A equipment dialog controller initialization. The embedded
+ * extension receives the dialog and control 0x5B1 before its +0x28 virtual
+ * call; the equipment state then receives the dialog, initializes and centers
+ * the root window against its owner.
+ */
+export const nativeInitializeEquipmentDialogController=defineNativeFunction(
+  {
+    address:'0x0046C43A',name:'FUN_0046c43a',
+    evidence:'docs/native-main/pseudocode/0046c43a.c'
+  },
+  (
+    state:NativeEquipmentDialogControllerState,
+    host:NativeEquipmentDialogControllerHost
+  ):void=>{
+    nativeSetRecordDword0c(state.extension,state.rootWindow);
+    const control=host.dialogItem(state.rootWindow,0x5b1);
+    nativeSetRecordDword10(
+      state.extension,Number(control)>>>0
+    );
+    host.invokeExtensionSlot28(state.extension);
+    nativeSceneSetDword04(
+      {bytes:state.equipment.bytes},state.rootWindow
+    );
+    nativeInitializeEquipmentDialog(state.equipment,host);
+    const centerHost:NativeCenterWindowHost={
+      windowRect:host.windowRect,
+      isVisible:host.isWindowVisible,
+      isIconic:host.isIconic,
+      workArea:host.workArea,
+      setWindowPosition:host.centerWindowPosition
+    };
+    nativeCenterWindow(
+      state.rootWindow,state.ownerWindow,centerHost
+    );
   }
 );

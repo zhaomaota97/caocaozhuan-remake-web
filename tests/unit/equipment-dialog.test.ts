@@ -1,10 +1,11 @@
 import {expect,it} from 'vitest';
 import {
-  nativeInitializeEquipmentDialog
+  nativeInitializeEquipmentDialog,
+  nativeInitializeEquipmentDialogController
 } from '../../src/native/functions/equipmentDialog';
 import {NativeSoundState} from '../../src/native/functions/sound';
 
-it('initializes 0x469C60 image controls, portrait and party list in order',()=>{
+function makeFixture(){
   const character={bytes:new Uint8Array(0x40)};
   const common={bytes:new Uint8Array(0x12)};
   const imageListBytes=new Uint8Array(4);
@@ -12,7 +13,7 @@ it('initializes 0x469C60 image controls, portrait and party list in order',()=>{
   const state={
     bytes:new Uint8Array(0xcc),
     character,items:[],classes:[],classMove:5,selectedSlot:0,
-    dialog:'dialog',statusWindow:'status',currentItemId:10,
+    dialog:'dialog' as unknown,statusWindow:'status',currentItemId:10,
     tables:{
       itemRecord:()=>({bytes:new Uint8Array(0x19)}),
       characterRecord:()=>character,
@@ -127,6 +128,11 @@ it('initializes 0x469C60 image controls, portrait and party list in order',()=>{
       _registry:unknown,window:number,controller:unknown
     )=>calls.push(`bind:${window}:${controller!==null}`)
   };
+  return {state,host,calls};
+}
+
+it('initializes 0x469C60 image controls, portrait and party list in order',()=>{
+  const {state,host,calls}=makeFixture();
   nativeInitializeEquipmentDialog(state,host);
   expect(calls.slice(0,9)).toEqual([
     'item:1410','bind:1410:true','position:1410:18:18:6',
@@ -146,4 +152,36 @@ it('initializes 0x469C60 image controls, portrait and party list in order',()=>{
   expect(data.getUint32(0x94,true)).toBe(0x900+0x582);
   expect(data.getUint32(0x98,true)).toBe(0x582);
   expect(data.getUint32(0x9c,true)).toBe(0x700);
+});
+
+it('initializes and centers the 0x46C43A dialog controller',()=>{
+  const {state,host,calls}=makeFixture();
+  const extension={bytes:new Uint8Array(0x14)};
+  state.dialog=0x1111;
+  const controllerHost={
+    ...host,
+    invokeExtensionSlot28:(record:{bytes:Uint8Array})=>{
+      calls.push(`slot28:${record===extension}`);
+    },
+    windowRect:(window:number)=>window===0x1111
+      ?{left:100,top:100,right:300,bottom:200}
+      :{left:0,top:0,right:500,bottom:400},
+    isIconic:()=>false,
+    workArea:()=>({left:0,top:0,right:500,bottom:400}),
+    centerWindowPosition:(
+      window:number,x:number,y:number,flags:number
+    )=>calls.push(`center:${window}:${x}:${y}:${flags}`)
+  };
+  nativeInitializeEquipmentDialogController({
+    rootWindow:0x1111,ownerWindow:0x2222,extension,equipment:state
+  },controllerHost);
+  expect(calls[0]).toBe('item:1457');
+  expect(calls[1]).toBe('slot28:true');
+  const data=new DataView(extension.bytes.buffer);
+  expect(data.getUint32(0x0c,true)).toBe(0x1111);
+  expect(data.getUint32(0x10,true)).toBe(1457);
+  expect(new DataView(
+    state.bytes.buffer,state.bytes.byteOffset,state.bytes.byteLength
+  ).getUint32(4,true)).toBe(0x1111);
+  expect(calls.at(-1)).toBe('center:4369:150:150:5');
 });
