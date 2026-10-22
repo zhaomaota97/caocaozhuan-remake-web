@@ -1286,7 +1286,7 @@ export class BattleCanvas {
       control=>control.id===1313
     )?.nativeRectPixels?.[2]??239;
     return {
-      width,height,rowCount:this.strategyMenuRows.length,
+      x:0x10,y:0x38,width,height,rowCount:this.strategyMenuRows.length,
       unitName:this.strategyMenuName,mp:this.strategyMenuMp,
       columns:[...NATIVE_STRATEGY_COLUMN_LABELS],
       columnWidths:this.nativeStrategyMenuColumnWidths(listWidth),
@@ -1332,7 +1332,7 @@ export class BattleCanvas {
   nativeItemMenuBounds(){
     if(!this.itemMenuRows||!this.itemMenuTemplate)return undefined;
     const [width,height]=this.itemMenuTemplate.nativeWindowPixels??[261,278];
-    return {width,height,rowCount:this.itemMenuRows.length};
+    return {x:0x10,y:0x38,width,height,rowCount:this.itemMenuRows.length};
   }
 
   showNativeUnitInfo(view:NativeUnitInfoView,preserveTab=false){
@@ -3248,8 +3248,8 @@ export class BattleCanvas {
     if(!rows||!template)return;
     const [windowWidth,windowHeight]=template.nativeWindowPixels??[248,293];
     const [clientWidth,clientHeight]=template.nativeClientPixels??[242,287];
-    const originX=Math.trunc((VIEW_W-windowWidth)/2);
-    const originY=Math.trunc((VIEW_H-windowHeight)/2);
+    const originX=0x10;
+    const originY=0x38;
     const borderX=Math.trunc((windowWidth-clientWidth)/2);
     const borderY=Math.trunc((windowHeight-clientHeight)/2);
     const controls=new Map(template.controls.map(control=>[control.id,control]));
@@ -3314,8 +3314,8 @@ export class BattleCanvas {
     if(!rows||!template)return;
     const [windowWidth,windowHeight]=template.nativeWindowPixels??[248,293];
     const [clientWidth,clientHeight]=template.nativeClientPixels??[242,287];
-    const originX=Math.trunc((VIEW_W-windowWidth)/2);
-    const originY=Math.trunc((VIEW_H-windowHeight)/2);
+    const originX=0x10;
+    const originY=0x38;
     const [borderX,borderY]=this.nativeDialogClientOrigin(template);
     const controls=new Map(template.controls.map(control=>[control.id,control]));
     const listRect=controls.get(1313)?.nativeRectPixels;
@@ -3426,8 +3426,8 @@ export class BattleCanvas {
     if(!rows||!template)return;
     const [windowWidth,windowHeight]=template.nativeWindowPixels??[261,278];
     const [clientWidth,clientHeight]=template.nativeClientPixels??[255,272];
-    const originX=Math.trunc((VIEW_W-windowWidth)/2);
-    const originY=Math.trunc((VIEW_H-windowHeight)/2);
+    const originX=0x10;
+    const originY=0x38;
     const [borderX,borderY]=this.nativeDialogClientOrigin(template);
     const controls=new Map(template.controls.map(control=>[control.id,control]));
     const listRect=controls.get(1313)?.nativeRectPixels;

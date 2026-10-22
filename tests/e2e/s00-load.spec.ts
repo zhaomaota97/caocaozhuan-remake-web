@@ -435,7 +435,7 @@ test('battle shell uses the native toolbar without debug chrome',async({page})=>
     };
   });
   expect(strategyMenuState.bounds).toMatchObject({
-    width:248,height:293,rowCount:1,mp:30,
+    x:16,y:56,width:248,height:293,rowCount:1,mp:30,
     columns:['策略名','效果','MP'],
     columnWidths:[95,104,38],
     firstRow:{name:'旋风',effectText:'攻击(风)',cost:6}
@@ -1987,7 +1987,7 @@ test('the battle item menu routes a selected unit through native HP restore',asy
   });
   expect(await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeItemMenuBounds()
-  )).toMatchObject({width:261,height:278,rowCount:1});
+  )).toMatchObject({x:16,y:56,width:261,height:278,rowCount:1});
   await expect(page.locator('#item-list button[data-item-id="87"]')).toContainText('x1');
   await page.locator('#item-list button[data-item-id="87"]').click();
   await expect(page.locator('#item-menu')).toBeHidden();
