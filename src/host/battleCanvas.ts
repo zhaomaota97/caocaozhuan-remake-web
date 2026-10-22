@@ -55,7 +55,7 @@ import {
   nativeFillSurfacePattern
 } from '../native/functions/surfaceBlit';
 import {
-  nativeDrawButtonIcon,nativeResolveButtonPaint
+  nativeDrawButtonIcon,nativePaintComboItem,nativeResolveButtonPaint
 } from '../native/functions/uiDrawingWrappers';
 import {
   nativeBattleCellToClient,nativeCameraFollowActor,nativeCenterCameraOnTile
@@ -4379,11 +4379,63 @@ export class BattleCanvas {
     const patternLabels=NATIVE_DIALOGUE_PATTERN_LABELS;
     if(patternRect){
       const [x,y,width,height]=patternRect;
-      c.fillStyle='#ffffff';
-      c.fillRect(borderX+x,borderY+y,width-16,height);
-      c.fillStyle='#a0a0a0';
-      c.fillRect(borderX+x,borderY+y,width-16,1);
-      c.fillRect(borderX+x,borderY+y,1,height);
+      const comboRect={
+        left:borderX+x,top:borderY+y,
+        right:borderX+x+width,bottom:borderY+y+height
+      };
+      nativePaintComboItem(
+        {class8Initialized:true,class1Initialized:true},{
+          kind:0x65,itemIndex:view.dialoguePattern,window:'dialog-pattern',
+          drawContext:c,background:0x0f,rect:comboRect
+        },4,undefined,{
+          beginControlDrawing:()=>{},
+          rootWindow:()=> 'root',
+          clientPointInRoot:()=>({x:0,y:0}),
+          clientRect:()=>comboRect,
+          systemColor:index=>index,
+          initializeClass8:()=>{},
+          initializeClass1:()=>{},
+          drawClass8:(_dc,_color,target)=>{
+            const rect=target as {left:number;top:number;right:number;bottom:number};
+            c.fillStyle='#ffffff';
+            c.fillRect(
+              rect.left,rect.top,rect.right-rect.left,rect.bottom-rect.top
+            );
+            c.fillStyle='#a0a0a0';
+            c.fillRect(rect.left,rect.top,rect.right-rect.left,1);
+            c.fillRect(rect.left,rect.top,1,rect.bottom-rect.top);
+            return 1;
+          },
+          drawClass1:()=>1,
+          fillRect:(_dc,_color,target)=>{
+            const rect=target as {left:number;top:number;right:number;bottom:number};
+            c.fillStyle='#ffffff';
+            c.fillRect(
+              rect.left,rect.top,rect.right-rect.left,rect.bottom-rect.top
+            );
+          },
+          itemText:()=>nativeDialoguePatternLabel(view.dialoguePattern),
+          textExtent:text=>{
+            c.font=font;
+            const measured=c.measureText(text);
+            return {width:Math.ceil(measured.width),height:16};
+          },
+          itemRect:()=>({
+            left:0,top:0,right:width-16,bottom:height
+          }),
+          drawItemIcon:()=>{},
+          isEnabled:()=>true,
+          legacyTextShadowEnabled:()=>false,
+          renderText:(_dc,text,_length,flags,_color,target)=>{
+            const align=(flags&2)!==0?'right':(flags&1)!==0?'center':'left';
+            this.drawNativeDialogText(
+              text,target.left,target.top,
+              target.right-target.left,target.bottom-target.top,
+              template,align
+            );
+          }
+        }
+      );
       c.fillStyle='#f0f0f0';
       c.fillRect(borderX+x+width-16,borderY+y,16,height);
       c.fillStyle='#000000';
@@ -4393,14 +4445,6 @@ export class BattleCanvas {
       c.lineTo(borderX+x+width-8,borderY+y+14);
       c.closePath();
       c.fill();
-      c.font=font;
-      c.textAlign='left';
-      c.textBaseline='middle';
-      c.fillStyle='#000000';
-      c.fillText(
-        nativeDialoguePatternLabel(view.dialoguePattern),
-        borderX+x+4,borderY+y+height/2
-      );
       if(view.dialogueDropdownOpen){
         const optionHeight=16;
         for(let option=0;option<patternLabels.length;option++){

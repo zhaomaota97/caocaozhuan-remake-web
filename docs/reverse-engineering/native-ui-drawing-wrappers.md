@@ -56,3 +56,7 @@ the legacy shadow-color branch before resetting the clip region.
 `0x65`: background fallback, item text extent, minimum 16-pixel line height,
 centered item rectangle, selected-item flags `0x26`, icon placement and the
 legacy shadow-color branch. GDI icon and text sinks remain host-owned.
+
+The environment-settings Dialog Pattern control `1488` now invokes
+`0x472000` instead of manually positioning its selected item text. The
+dropdown arrow remains a host-drawn ComboBox component.
