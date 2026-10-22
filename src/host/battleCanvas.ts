@@ -268,6 +268,8 @@ interface NativeUnitInfoView {
   x:number;
   y:number;
   equipment:Array<{name:string;level:number;iconUrl?:string}>;
+  biography:string;
+  battleSummary:string;
   strategies:Array<{
     name:string;effectText:string;cost:number;supported:boolean;
   }>;
@@ -2963,6 +2965,8 @@ export class BattleCanvas {
           if(id===1009)return String(view.defense);
           if(id===1378)return String(view.agility);
           if(id===1379)return String(view.luck);
+          if(id===1446)return view.biography;
+          if(id===1486)return view.battleSummary;
           return undefined;
         case 284:
           if(id===1016)return view.className;
@@ -3071,7 +3075,8 @@ export class BattleCanvas {
       dynamic.add(1400);
     }else if(resourceId===205){
       dynamic.add(1018);dynamic.add(1377);dynamic.add(1009);
-      dynamic.add(1378);dynamic.add(1379);dynamic.add(1486);
+      dynamic.add(1378);dynamic.add(1379);dynamic.add(1446);
+      dynamic.add(1486);
     }else if(resourceId===284){
       dynamic.add(1016);dynamic.add(1448);dynamic.add(1447);
       dynamic.add(1140);dynamic.add(1377);dynamic.add(1009);
@@ -3085,6 +3090,16 @@ export class BattleCanvas {
       if(typeof control.windowClass==='string')continue;
       const value=valueFor(control.id);
       if(dynamic.has(control.id)&&value===undefined)continue;
+      if(resourceId===205&&control.id===1446&&value){
+        const rect=this.nativeDialogControlRect(template,control);
+        if(rect){
+          const wrapped=this.wrapNativeText(value,rect[2]-4).join('\n');
+          this.drawNativeDialogText(
+            wrapped,x+rect[0]+2,y+rect[1],rect[2]-4,rect[3],template,'left'
+          );
+        }
+        continue;
+      }
       this.drawNativeStaticControl(
         template,control,x,y,
         value??labelFor(control)

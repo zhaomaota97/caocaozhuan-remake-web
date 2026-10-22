@@ -953,16 +953,26 @@ test('S01 opens the native-derived unit information dialog',async({page})=>{
   const unitInfoOriginY=Math.trunc(
     (metrics.height-unitInfoTabs.window[1])/2
   );
-  const tabPoint=(index:number)=>{
-    const tab=unitInfoTabs.tabs[index];
+  const tabPoint=async(index:number)=>{
+    const current=await page.evaluate(()=>{
+      const renderer=(window as any).nativePort.renderer;
+      const template=renderer.unitInfoTemplate;
+      return {
+        tabs:renderer.nativeUnitInfoTabRects(template),
+        tabRect:template.controls.find(
+          (control:any)=>control.id===1029
+        ).nativeRectPixels
+      };
+    });
+    const tab=current.tabs[index];
     return canvasPoint(
       unitInfoOriginX+unitInfoTabs.origin[0]
-        +unitInfoTabs.tabRect[0]+tab.x+tab.width/2,
+        +current.tabRect[0]+tab.x+tab.width/2,
       unitInfoOriginY+unitInfoTabs.origin[1]
-        +unitInfoTabs.tabRect[1]+tab.y+tab.height/2
+        +current.tabRect[1]+tab.y+tab.height/2
     );
   };
-  const equipmentTab=tabPoint(1);
+  const equipmentTab=await tabPoint(1);
   await page.mouse.click(equipmentTab.x,equipmentTab.y);
   await expect.poll(()=>page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeUnitInfoBounds().pageResourceId
@@ -977,7 +987,7 @@ test('S01 opens the native-derived unit information dialog',async({page})=>{
     })
   ]));
   await page.screenshot({path:'test-results/s00-unit-info-equipment.png'});
-  const strategyTab=tabPoint(2);
+  const strategyTab=await tabPoint(2);
   await page.mouse.click(strategyTab.x,strategyTab.y);
   await expect.poll(()=>page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeUnitInfoBounds().pageResourceId
@@ -993,7 +1003,23 @@ test('S01 opens the native-derived unit information dialog',async({page})=>{
     first:{name:'\u65cb\u98ce',effectText:'\u653b\u51fb(\u98ce)',cost:6}
   });
   await page.screenshot({path:'test-results/s00-unit-info-strategy.png'});
-  const traitsTab=tabPoint(4);
+  const historyTab=await tabPoint(3);
+  await page.mouse.click(historyTab.x,historyTab.y);
+  await expect.poll(()=>page.evaluate(
+    ()=>(window as any).nativePort.renderer.nativeUnitInfoBounds().pageResourceId
+  )).toBe(205);
+  expect(await page.evaluate(()=>{
+    const view=(window as any).nativePort.renderer.unitInfoView;
+    return {
+      biography:view.biography,
+      battleSummary:view.battleSummary
+    };
+  })).toMatchObject({
+    biography:expect.stringMatching(/^\u5b57\u5b5f\u5fb7/),
+    battleSummary:expect.stringMatching(/^\u51fa\u51fb\u6570\s*\d+  \u64a4\u9000\u6570\s*\d+$/)
+  });
+  await page.screenshot({path:'test-results/s00-unit-info-history.png'});
+  const traitsTab=await tabPoint(4);
   await page.mouse.click(traitsTab.x,traitsTab.y);
   await expect.poll(()=>page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeUnitInfoBounds().pageResourceId

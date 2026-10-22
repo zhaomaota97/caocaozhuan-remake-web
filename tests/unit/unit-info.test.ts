@@ -1,8 +1,10 @@
 import {describe,expect,it} from 'vitest';
 import {
-  nativeUnitClassLabel,nativeUnitInfoPageResource,nativeUnitInfoSnapshot
+  nativeCopyMessageBlock,nativeUnitClassLabel,nativeUnitInfoBiography,
+  nativeUnitInfoPageResource,nativeUnitInfoSnapshot
 } from '../../src/native/functions/unitInfo';
 import {nativeActorSlotForUnit} from '../../src/native/script/additionalHandlers';
+import unitInfoMessages from '../../data/mappings/native-unit-info-messages.json';
 
 function record(size:number):{bytes:Uint8Array}{return {bytes:new Uint8Array(size)};}
 
@@ -57,5 +59,36 @@ describe('native unit information snapshot',()=>{
     });
     expect([...character.bytes.slice(0x37,0x3c)])
       .toEqual([0xb2,0xdc,0xb2,0xd9,0]);
+  });
+
+  it('copies the native 200-byte IMSG block for unit biographies',()=>{
+    const output=new Uint8Array(201);
+    nativeUnitInfoBiography(output,0,{
+      messageBlock:index=>index===450
+        ?Uint8Array.from([0x41,0x42,0x43])
+        :undefined
+    });
+    expect([...output.slice(0,4)]).toEqual([0x41,0x42,0x43,0]);
+    expect(output[200]).toBe(0);
+  });
+
+  it('preserves the out-of-range and output-size boundaries',()=>{
+    let requested=-1;
+    nativeUnitInfoBiography(new Uint8Array(201),0xae,{
+      messageBlock:index=>{requested=index;return new Uint8Array(200);}
+    });
+    expect(requested).toBe(-1);
+    expect(()=>nativeCopyMessageBlock(new Uint8Array(200),450,{
+      messageBlock:()=>new Uint8Array(200)
+    })).toThrow(RangeError);
+  });
+
+  it('exports every native unit biography from IMSG.E5',()=>{
+    expect(unitInfoMessages.entries).toHaveLength(174);
+    expect(unitInfoMessages.entries[0]).toMatchObject({
+      index:450,
+      unitId:0,
+      text:expect.stringMatching(/^\u5b57\u5b5f\u5fb7/)
+    });
   });
 });

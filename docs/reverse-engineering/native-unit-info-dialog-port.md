@@ -47,6 +47,17 @@ resources and draws them centered in controls `1410`, `1411` and `1412`.
 Equipment names and levels continue to come from the native item and
 character records.
 
+The history child page is resource `205`. `0x4783C1` obtains the low twelve-bit
+unit id through `0x409500`, then `0x40BFE8 -> 0x40BF56` copies a fixed 200-byte
+record from `IMSG.E5` entry `unitId + 0x1C2`. The generated
+`native-unit-info-messages.json` fixture preserves all 174 blocks and their GBK
+bytes. The Canvas draws the biography into control `1446` with native wrapping.
+
+When character byte `+0x2A` is zero, `0x41A190` enables the battle record.
+Controls `+0x27` and `+0x29` are formatted with the original GBK string
+`出击数 %2d  撤退数 %2d` into control `1486`; otherwise the field remains
+empty.
+
 Opening and closing remain host behavior. Exact GDI stock-control metrics and
 the dynamic status/equipment-effect text controllers remain explicit
 boundaries; they are not replaced with invented strings.

@@ -45,6 +45,44 @@ export const nativeUnitInfoPageResource=defineNativeFunction(
   }
 );
 
+export interface NativeUnitInfoMessageHost {
+  messageBlock(index:number):Uint8Array|undefined;
+}
+
+/** Original 0x40BF56 fixed 200-byte message-block copy plus NUL tail. */
+export const nativeCopyMessageBlock=defineNativeFunction(
+  {
+    address:'0x0040BF56',
+    name:'FUN_0040bf56',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0040bf56.c'
+  },
+  (
+    output:Uint8Array,index:number,host:NativeUnitInfoMessageHost
+  ):void=>{
+    if(output.length<201)throw new RangeError('Native message output needs 201 bytes');
+    const block=host.messageBlock(index);
+    if(!block)throw new RangeError(`Native message block ${index} is unavailable`);
+    output.set(block.subarray(0,200),0);
+    output[200]=0;
+  }
+);
+
+/** Original 0x40BFE8 unit-info biography selection. */
+export const nativeUnitInfoBiography=defineNativeFunction(
+  {
+    address:'0x0040BFE8',
+    name:'FUN_0040bfe8',
+    evidence:'docs/native-main/pseudocode/0040bfe8.c'
+  },
+  (
+    output:Uint8Array,unitId:number,host:NativeUnitInfoMessageHost
+  ):void=>{
+    if((unitId&0xff)>=0xae)return;
+    nativeCopyMessageBlock(output,(unitId&0xff)+0x1c2,host);
+  }
+);
+
 export function nativeUnitClassLabel(classId:number):string{
   return classLabels.get(classId&255)??'';
 }

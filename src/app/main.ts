@@ -14,6 +14,7 @@ import terrainNames from '../../data/mappings/terrain-names.json';
 import terrainMovement from '../../data/rules/terrain-movement.json';
 import treasureCatalog from '../../data/mappings/treasure-catalog.json';
 import nativeClassNames from '../../data/mappings/native-class-names.json';
+import nativeUnitInfoMessages from '../../data/mappings/native-unit-info-messages.json';
 import {
   nativeReadBattleSave,readNativeBattleStatePartition,
   nativeWriteBattleSave,writeNativeBattleStatePartition
@@ -35,7 +36,10 @@ import {loadS00State,type S00UnitView} from '../native/state/s00';
 import {loadNativeScenarioState} from '../native/state/scenario';
 import {S00Session} from './session';
 import {nativeFormatUnitName} from '../native/functions/recordLeaves';
-import {nativeUnitInfoSnapshot} from '../native/functions/unitInfo';
+import {
+  nativeUnitInfoBiography,nativeUnitInfoSnapshot
+} from '../native/functions/unitInfo';
+import {nativePartyAvailable} from '../native/script/partySelectionCommand';
 import {nativeUnitMovementArt} from '../native/functions/animation';
 import {
   nativeDispatchActionMenuCommand,nativePositionActionMenu,
@@ -44,6 +48,15 @@ import {
 import {
   nativeCommitEnvironmentSettings
 } from '../native/functions/settingsDialog';
+
+const nativeUnitInfoMessageBlocks=new Map<number,Uint8Array>(
+  nativeUnitInfoMessages.entries.map(entry=>[
+    entry.index,
+    Uint8Array.from(
+      entry.gbkHex.match(/../g)?.map(value=>Number.parseInt(value,16))??[]
+    )
+  ])
+);
 
 const canvas=document.querySelector<HTMLCanvasElement>('#battle');
 const inspector=document.querySelector<HTMLElement>('#inspector');
@@ -562,6 +575,9 @@ renderer.setNativeHud(
 const showUnitInfo=(unit:S00UnitView,preserveTab=false)=>{
   const characterAddress=0x004a1b68+unit.unitId*0x48;
   const characterOffset=characterAddress-state.memory.base;
+  const character={
+    bytes:state.memory.bytes.subarray(characterOffset,characterOffset+0x48)
+  };
   const commonOffset=0x004b0770-state.memory.base;
   const actors=Array.from({length:0x73},(_,slot)=>{
     const address=0x004b2c50+slot*0x24;
@@ -573,10 +589,24 @@ const showUnitInfo=(unit:S00UnitView,preserveTab=false)=>{
     };
   });
   const snapshot=nativeUnitInfoSnapshot(
-    {bytes:state.memory.bytes.subarray(characterOffset,characterOffset+0x48)},
+    character,
     {bytes:state.memory.bytes.subarray(commonOffset,commonOffset+0x2a8)},
     actors,state.memory.readU8(0x004ac63c)===3
   );
+  const biographyBytes=new Uint8Array(201);
+  nativeUnitInfoBiography(biographyBytes,snapshot.unitId,{
+    messageBlock:index=>nativeUnitInfoMessageBlocks.get(index)
+  });
+  const biographyEnd=biographyBytes.indexOf(0);
+  const biography=new TextDecoder('gbk').decode(
+    biographyBytes.subarray(0,biographyEnd<0?200:biographyEnd)
+  );
+  const battleSummary=nativePartyAvailable({
+    byte2a:character.bytes[0x2a]??0
+  })
+    ?`出击数 ${String(character.bytes[0x27]??0).padStart(2,' ')}  `
+      +`撤退数 ${String(character.bytes[0x29]??0).padStart(2,' ')}`
+    :'';
   unitInfoHeading.textContent=snapshot.name||unit.name;
   const portrait=renderer.portraitDataUrl(snapshot.portraitIndex);
   unitInfoPortrait.hidden=!portrait;
@@ -627,6 +657,7 @@ const showUnitInfo=(unit:S00UnitView,preserveTab=false)=>{
           :undefined
       };
     }),
+    biography,battleSummary,
     strategies:(session?.availableStrategies()??[]).map(strategy=>({
       name:strategy.name,
       effectText:nativeStrategyEffectLabel(

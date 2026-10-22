@@ -8,6 +8,7 @@
     "build":"tsc --noEmit && vite build",
     "index:native":"node tools/build-native-function-index.mjs",
     "index:effects":"node tools/build-native-effect-table.mjs",
+    "index:unit-info-messages":"node tools/build-native-unit-info-messages.mjs",
     "export:minimaps":"python tools/export-native-minimaps.py",
     "export:party-setup":"python tools/export-native-party-setup-art.py",
     "export:confirm-icon":"python tools/export-native-confirm-icon.py --exe ../sanguozhi/Ekd5.exe",
@@ -18,7 +19,7 @@
     "check:coverage":"node tools/check-port-coverage.mjs",
     "test":"vitest run",
     "test:e2e":"playwright test --workers=1",
-    "verify":"npm run index:native && npm run index:effects && npm run export:party-setup && npm run check:coverage && npm run test && npm run build && npm run test:e2e"
+    "verify":"npm run index:native && npm run index:effects && npm run index:unit-info-messages && npm run export:party-setup && npm run check:coverage && npm run test && npm run build && npm run test:e2e"
   },
   "devDependencies": {
     "@playwright/test":"^1.64.1",
