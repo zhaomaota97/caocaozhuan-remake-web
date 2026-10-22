@@ -16,7 +16,11 @@ import {
   nativeInitializeClassGrowthTable42b1c6,
   nativeInitializeEquipmentTable42b21c,
   nativeInitializeDescriptorTable42b272,nativeInitializeActorTable43e48f,
-  nativeInitializeCharacterElement,nativeRebuildActorTable43e480
+  nativeInitializeCharacterElement,nativeRebuildActorTable43e480,
+  nativeWrapper42b070,nativeWrapper42b0af,nativeWrapper42b10b,
+  nativeWrapper42b161,nativeWrapper42b1b7,nativeWrapper42b20d,
+  nativeWrapper42b263,nativeWrapper42b2b9,nativeWrapper42b3f2,
+  nativeWrapper42b431,nativeWrapper42b470
 } from '../../src/native/functions/arrayLifecycle';
 
 function host(){
@@ -150,4 +154,53 @@ it('preserves the shared resource record initialization and close wrappers',()=>
   expect([...records.get(0x004ae4bc)!.bytes]).toEqual([0,0,0,0]);
   nativeCloseResource42b4a0(host);
   expect(closed).toEqual([0x11,0x22,0x33]);
+});
+
+it('preserves the 0x42B construction-plus-thunk wrapper order',()=>{
+  const cases:Array<[((host:any)=>void),string]>=[
+    [nativeWrapper42b0af,'42b0f0'],
+    [nativeWrapper42b10b,'42b149'],
+    [nativeWrapper42b161,'42b19f'],
+    [nativeWrapper42b1b7,'42b1f5'],
+    [nativeWrapper42b20d,'42b24b'],
+    [nativeWrapper42b263,'42b2a1']
+  ];
+  for(const [run,target] of cases){
+    const events:string[]=[];
+    run({
+      initializeRecord:()=>events.push('initialize'),
+      finishConstruction:()=>events.push('finish'),
+      call:(address:string)=>events.push(`call:${address}`)
+    });
+    expect(events[0]).toBe('initialize');
+    expect(events).toContain('finish');
+    expect(events.at(-1)).toBe(`call:${target}`);
+  }
+});
+
+it('preserves the no-op 0x42B070/2B9 wrapper ordering',()=>{
+  const events:string[]=[];
+  const host={call:(address:string)=>events.push(address)};
+  nativeWrapper42b070(host);
+  nativeWrapper42b2b9(host);
+  expect(events).toEqual(['42b0a0','42b2e9']);
+});
+
+it('preserves the 0x42B3F2/431/470 resource wrappers',()=>{
+  const records=new Map<number,{handle:number;bytes:Uint8Array}>([
+    [0x004ac538,{handle:2,bytes:new Uint8Array(4)}],
+    [0x004ac640,{handle:3,bytes:new Uint8Array(4)}],
+    [0x004ae4bc,{handle:4,bytes:Uint8Array.of(1,2,3,4)}]
+  ]);
+  const events:string[]=[];
+  const host={
+    resourceRecord:(address:number)=>records.get(address)!,
+    closeHandle:()=>{events.push('close');return true;},
+    call:(address:string)=>events.push(`call:${address}`)
+  };
+  nativeWrapper42b3f2(host);
+  nativeWrapper42b431(host);
+  nativeWrapper42b470(host);
+  expect(events).toEqual(['call:42b422','call:42b461','call:42b4a0']);
+  expect([...records.get(0x004ae4bc)!.bytes]).toEqual([0,0,0,0]);
 });

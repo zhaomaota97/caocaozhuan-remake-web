@@ -8,6 +8,15 @@ import {nativeClearRecordDword} from './recordFields';
 import {
   nativeSetRecordWord00Ffff,type NativeLeafRecord
 } from './recordLeaves';
+import {
+  nativeThunk2b2c8,nativeThunk2b07f
+} from './miscNativeFunctions';
+import {
+  nativeThunk42b08e,nativeThunk42b0de,nativeThunk42b137,
+  nativeThunk42b18d,nativeThunk42b1e3,nativeThunk42b239,
+  nativeThunk42b28f,nativeThunk42b2d7,nativeThunk42b410,
+  nativeThunk42b44f,nativeThunk42b48e,type NativeThunkHost
+} from './thunks';
 
 export interface NativeArrayLifecycleHost {
   destroyRecord(address:number,callback:number):void;
@@ -308,6 +317,156 @@ export const nativeClearResourceDword42b47f=defineNativeFunction(
   },
   (host:NativeSharedResourceHost):void=>{
     nativeClearRecordDword(host.resourceRecord(0x004ae4bc),0);
+  }
+);
+
+/** Original 0x42B070 no-op plus 0x42B08E thunk. */
+export const nativeWrapper42b070=defineNativeFunction(
+  {
+    address:'0x0042B070',name:'FUN_0042b070',
+    evidence:'docs/native-main/pseudocode/0042b070.c'
+  },
+  (host:NativeThunkHost):void=>{
+    nativeThunk2b07f();
+    nativeThunk42b08e(host);
+  }
+);
+
+/** Original 0x42B0AF character-table construction plus thunk. */
+export const nativeWrapper42b0af=defineNativeFunction(
+  {
+    address:'0x0042B0AF',name:'FUN_0042b0af',
+    evidence:'docs/native-main/pseudocode/0042b0af.c'
+  },
+  (
+    host:NativeArrayConstructionHost&NativeThunkHost
+  ):void=>{
+    nativeInitializeCharacterTable42b0be(host);
+    nativeThunk42b0de(host);
+  }
+);
+
+/** Original 0x42B10B item-table construction plus thunk. */
+export const nativeWrapper42b10b=defineNativeFunction(
+  {
+    address:'0x0042B10B',name:'FUN_0042b10b',
+    evidence:'docs/native-main/pseudocode/0042b10b.c'
+  },
+  (
+    host:NativeArrayConstructionHost&NativeThunkHost
+  ):void=>{
+    nativeInitializeItemTable42b11a(host);
+    nativeThunk42b137(host);
+  }
+);
+
+/** Original 0x42B161 effect-table construction plus thunk. */
+export const nativeWrapper42b161=defineNativeFunction(
+  {
+    address:'0x0042B161',name:'FUN_0042b161',
+    evidence:'docs/native-main/pseudocode/0042b161.c'
+  },
+  (
+    host:NativeArrayConstructionHost&NativeThunkHost
+  ):void=>{
+    nativeInitializeEffectTable42b170(host);
+    nativeThunk42b18d(host);
+  }
+);
+
+/** Original 0x42B1B7 class-growth construction plus thunk. */
+export const nativeWrapper42b1b7=defineNativeFunction(
+  {
+    address:'0x0042B1B7',name:'FUN_0042b1b7',
+    evidence:'docs/native-main/pseudocode/0042b1b7.c'
+  },
+  (
+    host:NativeArrayConstructionHost&NativeThunkHost
+  ):void=>{
+    nativeInitializeClassGrowthTable42b1c6(host);
+    nativeThunk42b1e3(host);
+  }
+);
+
+/** Original 0x42B20D equipment construction plus thunk. */
+export const nativeWrapper42b20d=defineNativeFunction(
+  {
+    address:'0x0042B20D',name:'FUN_0042b20d',
+    evidence:'docs/native-main/pseudocode/0042b20d.c'
+  },
+  (
+    host:NativeArrayConstructionHost&NativeThunkHost
+  ):void=>{
+    nativeInitializeEquipmentTable42b21c(host);
+    nativeThunk42b239(host);
+  }
+);
+
+/** Original 0x42B263 descriptor construction plus thunk. */
+export const nativeWrapper42b263=defineNativeFunction(
+  {
+    address:'0x0042B263',name:'FUN_0042b263',
+    evidence:'docs/native-main/pseudocode/0042b263.c'
+  },
+  (
+    host:NativeArrayConstructionHost&NativeThunkHost
+  ):void=>{
+    nativeInitializeDescriptorTable42b272(host);
+    nativeThunk42b28f(host);
+  }
+);
+
+/** Original 0x42B2B9 no-op plus 0x42B2D7 thunk. */
+export const nativeWrapper42b2b9=defineNativeFunction(
+  {
+    address:'0x0042B2B9',name:'FUN_0042b2b9',
+    evidence:'docs/native-main/pseudocode/0042b2b9.c'
+  },
+  (host:NativeThunkHost):void=>{
+    nativeThunk2b2c8();
+    nativeThunk42b2d7(host);
+  }
+);
+
+/** Original 0x42B3F2 resource initialization plus thunk. */
+export const nativeWrapper42b3f2=defineNativeFunction(
+  {
+    address:'0x0042B3F2',name:'FUN_0042b3f2',
+    evidence:'docs/native-main/pseudocode/0042b3f2.c'
+  },
+  (
+    host:NativeSharedResourceHost&NativeThunkHost
+  ):void=>{
+    nativeInitializeResource42b401(host);
+    nativeThunk42b410(host);
+  }
+);
+
+/** Original 0x42B431 resource initialization plus thunk. */
+export const nativeWrapper42b431=defineNativeFunction(
+  {
+    address:'0x0042B431',name:'FUN_0042b431',
+    evidence:'docs/native-main/pseudocode/0042b431.c'
+  },
+  (
+    host:NativeSharedResourceHost&NativeThunkHost
+  ):void=>{
+    nativeInitializeResource42b440(host);
+    nativeThunk42b44f(host);
+  }
+);
+
+/** Original 0x42B470 resource clear plus thunk. */
+export const nativeWrapper42b470=defineNativeFunction(
+  {
+    address:'0x0042B470',name:'FUN_0042b470',
+    evidence:'docs/native-main/pseudocode/0042b470.c'
+  },
+  (
+    host:NativeSharedResourceHost&NativeThunkHost
+  ):void=>{
+    nativeClearResourceDword42b47f(host);
+    nativeThunk42b48e(host);
   }
 );
 
