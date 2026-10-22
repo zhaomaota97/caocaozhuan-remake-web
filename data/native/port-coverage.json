@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1495,
+  "portedCount": 1496,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -4971,6 +4971,11 @@
       "address": "0x00454cef",
       "file": "src/native/functions/camera.ts",
       "name": "FUN_00454cef"
+    },
+    {
+      "address": "0x00454f10",
+      "file": "src/native/functions/camera.ts",
+      "name": "FUN_00454f10"
     },
     {
       "address": "0x0045503f",

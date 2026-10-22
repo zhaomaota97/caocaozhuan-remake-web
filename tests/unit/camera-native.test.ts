@@ -1,7 +1,8 @@
 import {describe,expect,it} from 'vitest';
 import {
   nativeBattleCellToClient,nativeClientCellToBattleCell,
-  nativeCameraFollowActor,nativeCameraOffsetDelta,nativeCameraStepTo,
+  nativeCameraFocusActor,nativeCameraFollowActor,
+  nativeCameraOffsetDelta,nativeCameraStepTo,
   nativeCenterCameraOnTile
 } from '../../src/native/functions/camera';
 
@@ -81,5 +82,17 @@ describe('native camera chain',()=>{
     });
     expect(Math.trunc((bytes[4]|(bytes[5]<<8))/0x30)).toBe(8);
     expect(Math.trunc((bytes[8]|(bytes[9]<<8))/0x30)).toBe(8);
+  });
+
+  it('preserves 0x454F10 minimal and centered actor camera paths',()=>{
+    const camera={x:0,y:0,width:480,height:288};
+    expect(nativeCameraFocusActor(camera,12,4,0,20,32))
+      .toEqual([{x:1,y:0},{x:2,y:0},{x:3,y:0}]);
+    expect(camera).toMatchObject({x:3*48,y:0});
+    const centered={x:0,y:0,width:480,height:288};
+    expect(nativeCameraFocusActor(centered,12,12,1,20,32).at(-1))
+      .toEqual({x:7,y:9});
+    const unchanged={x:48,y:48,width:480,height:288};
+    expect(nativeCameraFocusActor(unchanged,5,5,0,20,32)).toEqual([]);
   });
 });

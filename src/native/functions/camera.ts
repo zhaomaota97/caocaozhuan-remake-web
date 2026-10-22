@@ -255,3 +255,52 @@ export const nativeCenterCameraOnTile=defineNativeFunction(
     return steps;
   }
 );
+
+/**
+ * Original 0x454F10 actor-visibility camera controller. The camera first
+ * shifts only until the actor cell enters the viewport. Mode zero commits
+ * that minimal shift; nonzero mode uses the centered 0x45503F target.
+ */
+export const nativeCameraFocusActor=defineNativeFunction(
+  {
+    address:'0x00454F10',
+    name:'FUN_00454f10',
+    evidence:'docs/native-main/pseudocode/00454f10.c'
+  },
+  (
+    camera:NativeCamera,actorX:number,actorY:number,mode:number,
+    mapWidth:number,mapHeight:number
+  ):Array<{x:number;y:number}>=>{
+    const width=Math.trunc(camera.width/0x30)&255;
+    const height=Math.trunc(camera.height/0x30)&255;
+    const from={
+      x:Math.trunc(camera.x/0x30)&255,
+      y:Math.trunc(camera.y/0x30)&255
+    };
+    const targetX=actorX&255,targetY=actorY&255;
+    let x=from.x,y=from.y;
+    while(toInt8(targetX)-toInt8(x)<0)x=(x-1)&255;
+    while(width<=toInt8(targetX)-toInt8(x))x=(x+1)&255;
+    while(toInt8(targetY)-toInt8(y)<0)y=(y-1)&255;
+    while(height<=toInt8(targetY)-toInt8(y))y=(y+1)&255;
+    if(x===from.x&&y===from.y)return[];
+    let destination={x,y};
+    if(mode!==0){
+      let centeredX=nativeCameraOffsetDelta(targetX,Math.trunc(width/2));
+      let centeredY=nativeCameraOffsetDelta(targetY,Math.trunc(height/2));
+      if((mapWidth&255)<(centeredX+width)){
+        centeredX=(mapWidth-width)&255;
+      }
+      if((mapHeight&255)<(centeredY+height)){
+        centeredY=(mapHeight-height)&255;
+      }
+      destination={x:centeredX,y:centeredY};
+    }
+    const steps=nativeCameraSteps(from,destination);
+    for(const step of steps){
+      camera.x=step.x*0x30;
+      camera.y=step.y*0x30;
+    }
+    return steps;
+  }
+);
