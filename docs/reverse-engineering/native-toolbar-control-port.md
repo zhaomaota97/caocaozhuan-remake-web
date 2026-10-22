@@ -11,6 +11,11 @@ The toolbar/control layer now ports the high-frequency `0x46xxxx` helpers:
 | `0x463E95` | decrement command references and invoke the virtual release callback only at zero |
 | `0x463F36` | nested `LockWindowUpdate` entry |
 | `0x463F67` | nested `LockWindowUpdate` exit and final unlock |
+| `0x462765` | base controller constructor fields |
+| `0x46279F` | base controller destructor and global registry release |
+| `0x463C83` | self-drawn static-control destructor |
+| `0x475830` | toolbar-control inner destructor |
+| `0x475790` | toolbar-control destructor entry |
 
 Message IDs, packet fields, masks, counter thresholds and call order are fixed
 in `src/native/functions/toolbarControl.ts`. The host supplies only the actual
@@ -18,3 +23,10 @@ window message sink, allocation release, capture APIs and update-lock sink.
 
 Tests assert the exact state/bitmap packets, command-array replacement,
 capture identity check, zero-reference callback and nested lock counts.
+
+The destructor chain preserves vtable replacement, extra-buffer release,
+extension destruction, subclass detach and global registry release in that
+order. The last controller decrements the global count to zero, releases the
+registry and clears the global pointer. `0x475790` and `0x475830` remain thin
+native wrappers around `0x463C83`; their addresses and call levels are retained
+rather than collapsed in host code.

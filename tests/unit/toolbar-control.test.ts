@@ -1,7 +1,10 @@
 import {describe,expect,it} from 'vitest';
 import {
   nativeBeginWindowUpdate,nativeChangeToolbarBitmap,
+  nativeDestroyControlLifecycle,nativeDestroyStaticControl,
+  nativeDestroyToolbarControl,nativeDestroyToolbarControlInner,
   nativeEndWindowUpdate,nativeIncrementCaptureCounter,
+  nativeInitializeControlLifecycle,
   nativeQueryToolbarState,nativeReleaseCommandReference,
   nativeSetToolbarCommandArray
 } from '../../src/native/functions/toolbarControl';
@@ -75,5 +78,49 @@ describe('native toolbar control helpers',()=>{
     nativeEndWindowUpdate(state,host);
     expect(state.lockCount).toBe(0);
     expect(calls).toEqual(['lock:window','unlock','unlock']);
+  });
+
+  it('preserves the 0x475790/475830/463C83/46279F destruction order',()=>{
+    const calls:string[]=[];
+    const registry={head:{window:7,controller:'controller'}};
+    const global={count:1,registry};
+    const state={
+      currentVtable:0,window:7,oldWindowProc:0x1234,
+      controller:'controller',extraBuffer:'extra',extension:'extension'
+    };
+    nativeInitializeControlLifecycle(state,global);
+    state.window=7;
+    state.oldWindowProc=0x1234;
+    expect(global.count).toBe(2);
+    global.count=1;
+    const host={
+      setVtable:(_state:typeof state,address:number)=>
+        calls.push(`vtable:${address}`),
+      releaseExtra:(value:unknown)=>calls.push(`extra:${String(value)}`),
+      destroyExtension:(value:unknown)=>
+        calls.push(`extension:${String(value)}`),
+      remove:(_registry:typeof registry,window:number)=>
+        calls.push(`remove:${window}`),
+      setWindowProc:(window:number,procedure:number)=>{
+        calls.push(`wndproc:${window}:${procedure}`);
+        return procedure;
+      },
+      releaseRegistry:(value:unknown)=>
+        calls.push(`registry:${value===registry}`)
+    };
+    nativeDestroyToolbarControl(state,global,host);
+    expect(calls).toEqual([
+      'vtable:4747040','extra:extra','extension:extension',
+      'remove:7','wndproc:7:4660','registry:true'
+    ]);
+    expect(state.currentVtable).toBe(0x486f00);
+    expect(global.registry).toBeUndefined();
+    expect(state.oldWindowProc).toBe(0);
+    calls.length=0;
+    global.count=1;
+    nativeDestroyToolbarControlInner(state,global,host);
+    nativeDestroyStaticControl(state,global,host);
+    nativeDestroyControlLifecycle(state,global,host);
+    expect(calls.length).toBeGreaterThan(0);
   });
 });

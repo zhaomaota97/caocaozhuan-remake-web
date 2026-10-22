@@ -1,4 +1,9 @@
 import {defineNativeFunction} from '../registry';
+import {
+  nativeDetachWindowController,type NativeWindowControllerRegistry,
+  type NativeWindowSubclassGlobal,
+  type NativeWindowSubclassState
+} from './windowSubclass';
 
 export interface NativeToolbarStateHost {
   send(message:number,wParam:number,state:Int32Array):number;
@@ -136,5 +141,115 @@ export const nativeEndWindowUpdate=defineNativeFunction(
       state.lockCount=0;
       host.unlock();
     }
+  }
+);
+
+export interface NativeControlLifecycleState extends NativeWindowSubclassState {
+  currentVtable:number;
+  extraBuffer?:unknown;
+  extension?:unknown;
+}
+
+export interface NativeControlLifecycleGlobal extends NativeWindowSubclassGlobal {
+  count:number;
+}
+
+export interface NativeControlLifecycleHost {
+  setVtable(state:NativeControlLifecycleState,address:number):void;
+  releaseExtra(value:unknown):void;
+  destroyExtension(value:unknown):void;
+  remove(
+    registry:NativeWindowControllerRegistry,window:number
+  ):void;
+  setWindowProc(window:number,procedure:number):number;
+  releaseRegistry(registry:NativeWindowControllerRegistry):void;
+}
+
+/** Original 0x462765 base controller constructor fields. */
+export const nativeInitializeControlLifecycle=defineNativeFunction(
+  {
+    address:'0x00462765',name:'FUN_00462765',
+    evidence:'docs/native-main/pseudocode/00462765.c'
+  },
+  (
+    state:NativeControlLifecycleState,
+    global:NativeControlLifecycleGlobal
+  ):void=>{
+    state.currentVtable=0x486f00;
+    global.count=(global.count+1)|0;
+    state.window=0;
+    state.oldWindowProc=0;
+  }
+);
+
+/** Original 0x46279F base controller destructor. */
+export const nativeDestroyControlLifecycle=defineNativeFunction(
+  {
+    address:'0x0046279F',name:'FUN_0046279f',status:'partial',
+    evidence:'docs/native-main/pseudocode/0046279f.c'
+  },
+  (
+    state:NativeControlLifecycleState,
+    global:NativeControlLifecycleGlobal,host:NativeControlLifecycleHost
+  ):void=>{
+    state.currentVtable=0x486f00;
+    if(global.registry){
+      nativeDetachWindowController(global.registry,state,{
+        remove:host.remove,
+        setWindowProc:host.setWindowProc
+      });
+    }
+    global.count=(global.count-1)|0;
+    if(global.count===0){
+      if(global.registry)host.releaseRegistry(global.registry);
+      global.registry=undefined;
+    }
+  }
+);
+
+/** Original 0x463C83 self-drawn static-control destructor. */
+export const nativeDestroyStaticControl=defineNativeFunction(
+  {
+    address:'0x00463C83',name:'FUN_00463c83',status:'partial',
+    evidence:'docs/native-main/pseudocode/00463c83.c'
+  },
+  (
+    state:NativeControlLifecycleState,
+    global:NativeControlLifecycleGlobal,host:NativeControlLifecycleHost
+  ):void=>{
+    host.setVtable(state,0x486f20);
+    if(state.extraBuffer!==undefined&&state.extraBuffer!==null){
+      host.releaseExtra(state.extraBuffer);
+    }
+    host.destroyExtension(state.extension);
+    nativeDestroyControlLifecycle(state,global,host);
+  }
+);
+
+/** Original 0x475830 toolbar-control inner destructor. */
+export const nativeDestroyToolbarControlInner=defineNativeFunction(
+  {
+    address:'0x00475830',name:'FUN_00475830',status:'partial',
+    evidence:'docs/native-main/pseudocode/00475830.c'
+  },
+  (
+    state:NativeControlLifecycleState,
+    global:NativeControlLifecycleGlobal,host:NativeControlLifecycleHost
+  ):void=>{
+    nativeDestroyStaticControl(state,global,host);
+  }
+);
+
+/** Original 0x475790 toolbar-control destructor entry. */
+export const nativeDestroyToolbarControl=defineNativeFunction(
+  {
+    address:'0x00475790',name:'FUN_00475790',status:'partial',
+    evidence:'docs/native-main/pseudocode/00475790.c'
+  },
+  (
+    state:NativeControlLifecycleState,
+    global:NativeControlLifecycleGlobal,host:NativeControlLifecycleHost
+  ):void=>{
+    nativeDestroyToolbarControlInner(state,global,host);
   }
 );

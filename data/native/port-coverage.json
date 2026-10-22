@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1074,
+  "portedCount": 1079,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -4538,6 +4538,16 @@
       "name": "FUN_00462650"
     },
     {
+      "address": "0x00462765",
+      "file": "src/native/functions/toolbarControl.ts",
+      "name": "FUN_00462765"
+    },
+    {
+      "address": "0x0046279f",
+      "file": "src/native/functions/toolbarControl.ts",
+      "name": "FUN_0046279f"
+    },
+    {
       "address": "0x0046280a",
       "file": "src/native/functions/windowSubclass.ts",
       "name": "FUN_0046280a"
@@ -4556,6 +4566,11 @@
       "address": "0x0046367b",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_0046367b"
+    },
+    {
+      "address": "0x00463c83",
+      "file": "src/native/functions/toolbarControl.ts",
+      "name": "FUN_00463c83"
     },
     {
       "address": "0x00463cfb",
@@ -4851,6 +4866,16 @@
       "address": "0x00474ac0",
       "file": "src/native/functions/sound.ts",
       "name": "FUN_00474ac0"
+    },
+    {
+      "address": "0x00475790",
+      "file": "src/native/functions/toolbarControl.ts",
+      "name": "FUN_00475790"
+    },
+    {
+      "address": "0x00475830",
+      "file": "src/native/functions/toolbarControl.ts",
+      "name": "FUN_00475830"
     },
     {
       "address": "0x004758a0",
