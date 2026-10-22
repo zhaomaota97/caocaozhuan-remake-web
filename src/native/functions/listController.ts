@@ -1,9 +1,16 @@
 import {defineNativeFunction} from '../registry';
 import {
   nativeConfigDerivedByte07,nativeReadFirstDwordActor,
-  nativeWindowIndexedByte18,type NativeIndexedRecord
+  nativeItemSlotClass,nativeWindowIndexedByte08,nativeWindowIndexedByte18,
+  nativeTripleByte2e,nativeTripleByte2f,nativeTripleByte30,
+  type NativeIndexedRecord
 } from './miscNativeFunctions';
 import {nativeConsumableStockCount} from './items';
+import {
+  nativeEquipmentSlotEligibility,
+  type NativeEquipmentTables
+} from './equipment';
+import {nativePartyAvailable} from '../script/partySelectionCommand';
 import {
   nativeChangeToolbarBitmap,nativeFitTabWidths,
   type NativeTabLayoutHost,type NativeToolbarStateHost
@@ -568,6 +575,109 @@ export const nativeBuildClassToolbarButtons=defineNativeFunction(
       writeButtonU8(output,offset+3,0);
       writeButtonU32(output,offset+4,1);
       if(value!==0xff){
+        const command=nativeQueryMenuListItemCount(controller,host);
+        nativeChangeToolbarBitmap(host,command,(outputAddress+offset)|0);
+        count++;
+      }
+    }
+    return count;
+  }
+);
+
+/** Original 0x466B2D typed item toolbar-button table builder. */
+export const nativeBuildItemToolbarButtons=defineNativeFunction(
+  {
+    address:'0x00466B2D',
+    name:'FUN_00466b2d',
+    evidence:'docs/native-main/pseudocode/00466b2d.c'
+  },
+  (
+    controller:NativeMenuListRecord,
+    output:Uint8Array,
+    outputAddress:number,
+    classConfig:NativeIndexedRecord,
+    filterType:number,
+    initializeEntries:boolean,
+    character:NativeIndexedRecord|undefined,
+    tables:NativeEquipmentTables,
+    host:NativeToolbarButtonBuilderHost
+  ):number=>{
+    const classRecord=host.classToolbarRecord(
+      nativeConfigDerivedByte07(classConfig)&0xff
+    );
+    if(initializeEntries){
+      for(let index=0;index<0x10;index++){
+        const id=nativeWindowIndexedByte08(classRecord,index);
+        const offset=index*8;
+        writeButtonU8(output,offset,id);
+        writeButtonU8(output,offset+1,index);
+        writeButtonU8(output,offset+2,1);
+        writeButtonU8(output,offset+3,0);
+        let eligibility=1;
+        if(character!==undefined){
+          eligibility=nativeEquipmentSlotEligibility(
+            character,id,tables.itemRecord(id),tables
+          );
+        }
+        writeButtonU32(output,offset+4,eligibility);
+      }
+    }
+    let count=0;
+    for(let index=0;index<0x10;index++){
+      const offset=index*8;
+      const id=output[offset]!;
+      if(id===0xff)continue;
+      const itemType=nativeItemSlotClass(tables.itemRecord(id));
+      if((filterType&0xff)!==0xff&&itemType!==(filterType&0xff))continue;
+      const command=nativeQueryMenuListItemCount(controller,host);
+      nativeChangeToolbarBitmap(host,command,(outputAddress+offset)|0);
+      count++;
+    }
+    return count;
+  }
+);
+
+export interface NativeCharacterToolbarHost
+  extends NativeToolbarBitmapFromListHost {
+  characterRecord(index:number):NativeIndexedRecord;
+}
+
+/** Original 0x466D5D character equipment toolbar-button table builder. */
+export const nativeBuildCharacterToolbarButtons=defineNativeFunction(
+  {
+    address:'0x00466D5D',
+    name:'FUN_00466d5d',
+    evidence:'docs/native-main/pseudocode/00466d5d.c'
+  },
+  (
+    controller:NativeMenuListRecord,
+    output:Uint8Array,
+    outputAddress:number,
+    slot:number,
+    selectedCharacter:NativeIndexedRecord|undefined,
+    tables:NativeEquipmentTables|undefined,
+    host:NativeCharacterToolbarHost
+  ):number=>{
+    let count=0;
+    for(let characterIndex=0;characterIndex<0xae;characterIndex++){
+      const character=host.characterRecord(characterIndex);
+      if(!nativePartyAvailable({byte2a:character.bytes[0x2a]??0}))continue;
+      const itemId=nativeTripleByte2e(character,slot);
+      const offset=count*0xc;
+      writeButtonU8(output,offset,itemId);
+      writeButtonU8(output,offset+1,count);
+      writeButtonU8(output,offset+2,nativeTripleByte2f(character,slot));
+      writeButtonU8(output,offset+3,nativeTripleByte30(character,slot));
+      let eligibility=1;
+      if(selectedCharacter!==undefined){
+        if(!tables)throw new TypeError('Native equipment tables are required');
+        eligibility=nativeEquipmentSlotEligibility(
+          selectedCharacter,itemId,tables.itemRecord(itemId),tables
+        );
+      }
+      writeButtonU32(output,offset+4,eligibility);
+      writeButtonU32(output,offset+8,characterIndex);
+      if(itemId!==0xff){
         const command=nativeQueryMenuListItemCount(controller,host);
         nativeChangeToolbarBitmap(host,command,(outputAddress+offset)|0);
         count++;

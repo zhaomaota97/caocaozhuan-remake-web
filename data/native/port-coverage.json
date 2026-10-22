@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1652,
+  "portedCount": 1654,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -6363,9 +6363,19 @@
       "name": "FUN_00466a73"
     },
     {
+      "address": "0x00466b2d",
+      "file": "src/native/functions/listController.ts",
+      "name": "FUN_00466b2d"
+    },
+    {
       "address": "0x00466c87",
       "file": "src/native/functions/listController.ts",
       "name": "FUN_00466c87"
+    },
+    {
+      "address": "0x00466d5d",
+      "file": "src/native/functions/listController.ts",
+      "name": "FUN_00466d5d"
     },
     {
       "address": "0x00466eaf",

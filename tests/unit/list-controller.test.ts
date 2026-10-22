@@ -9,7 +9,8 @@ import {
   nativeQueryMenuListTopIndex,nativeRefreshColumnList,
   nativeResetMenuListState,
   nativeSendMenuListIndexedMessage,nativeSetToolbarBitmapFromList,
-  nativeBuildClassToolbarButtons,nativeBuildConsumableToolbarButtons
+  nativeBuildClassToolbarButtons,nativeBuildConsumableToolbarButtons,
+  nativeBuildItemToolbarButtons,nativeBuildCharacterToolbarButtons
 } from '../../src/native/functions/listController';
 
 it('builds 0x466A73 consumable toolbar buttons in native order',()=>{
@@ -67,6 +68,67 @@ it('builds 0x466C87 class toolbar buttons from the native type table',()=>{
   expect(calls).toEqual([
     'class:2','bitmap:4103:0:8192','bitmap:4103:0:8200'
   ]);
+});
+
+it('builds and filters 0x466B2D item toolbar buttons',()=>{
+  const controller={bytes:new Uint8Array(0x14)};
+  new DataView(controller.bytes.buffer).setUint32(0x10,0x1234,true);
+  const config={bytes:new Uint8Array(8)};
+  config.bytes[7]=4;
+  const classRecord={bytes:new Uint8Array(0x40).fill(0xff)};
+  classRecord.bytes[8]=0x10;
+  const character={bytes:new Uint8Array(0x2c)};
+  const tables={
+    itemRecord:()=>({bytes:Uint8Array.of(0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3)}),
+    characterRecord:()=>character,
+    classGrowth:()=>5
+  };
+  const output=new Uint8Array(0x10*8);
+  const calls:string[]=[];
+  expect(nativeBuildItemToolbarButtons(
+    controller,output,0x3000,config,0,true,character,tables,{
+      sendMessage:()=>9,
+      endDialog:()=>{},
+      send:(message,wParam,state)=>{
+        calls.push(`bitmap:${message}:${wParam}:${state[7]}`);
+        return 1;
+      },
+      classToolbarRecord:index=>{
+        calls.push(`class:${index}`);
+        return classRecord;
+      }
+    }
+  )).toBe(1);
+  expect([...output.slice(0,8)]).toEqual([0x10,0,1,0,5,0,0,0]);
+  expect(calls).toEqual(['class:2','bitmap:4103:0:12288']);
+});
+
+it('builds 0x466D5D character equipment toolbar buttons',()=>{
+  const controller={bytes:new Uint8Array(0x14)};
+  new DataView(controller.bytes.buffer).setUint32(0x10,0x1234,true);
+  const records=Array.from({length:0xae},(_,index)=>{
+    const bytes=new Uint8Array(0x48);
+    bytes[0x2a]=index===3?0:1;
+    if(index===3)bytes.set([5,6,7],0x2e+2*3);
+    return {bytes};
+  });
+  const output=new Uint8Array(0xae*0xc);
+  const calls:string[]=[];
+  expect(nativeBuildCharacterToolbarButtons(
+    controller,output,0x4000,2,undefined,undefined,{
+      sendMessage:()=>6,
+      endDialog:()=>{},
+      send:(message,wParam,state)=>{
+        calls.push(`bitmap:${message}:${wParam}:${state[7]}`);
+        return 1;
+      },
+      characterRecord:index=>records[index]!
+    }
+  )).toBe(1);
+  expect([...output.slice(0,12)]).toEqual([
+    5,0,6,7,1,0,0,0,3,0,0,0
+  ]);
+  expect(calls).toEqual(['bitmap:4103:0:16384']);
 });
 
 it('bridges list count to toolbar bitmap at 0x473080',()=>{
