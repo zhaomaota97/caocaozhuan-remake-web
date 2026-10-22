@@ -41,6 +41,7 @@ import './functions/indexSort';
 import './functions/imageControl';
 import './functions/itemOverview';
 import './functions/itemDetail';
+import './functions/itemDescription';
 import './functions/itemRecordLifecycle';
 import './functions/itemObjectState';
 import './functions/items';
