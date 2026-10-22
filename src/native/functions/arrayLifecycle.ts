@@ -1,4 +1,10 @@
 import {defineNativeFunction} from '../registry';
+import {
+  nativeCloseResourceHandleWrapper,
+  nativeCloseResourceHandleWrapper4032,nativeInitializeResourceHandle,
+  type NativeHandleDependencies,type NativeHandleRecord
+} from './frameResource';
+import {nativeClearRecordDword} from './recordFields';
 
 export interface NativeArrayLifecycleHost {
   destroyRecord(address:number,callback:number):void;
@@ -29,6 +35,80 @@ export const nativeDestroyArrayRecords=defineNativeFunction(
 );
 
 export interface NativeTableDestructionHost extends NativeArrayLifecycleHost {}
+
+export interface NativeSharedResourceRecord extends NativeHandleRecord {
+  bytes:Uint8Array;
+}
+
+export interface NativeSharedResourceHost extends NativeHandleDependencies {
+  resourceRecord(address:number):NativeSharedResourceRecord;
+}
+
+/** Original 0x42B401 resource 0x4AC538 initialization. */
+export const nativeInitializeResource42b401=defineNativeFunction(
+  {
+    address:'0x0042B401',name:'FUN_0042b401',
+    evidence:'docs/native-main/pseudocode/0042b401.c'
+  },
+  (host:NativeSharedResourceHost):void=>{
+    nativeInitializeResourceHandle(host.resourceRecord(0x004ac538));
+  }
+);
+
+/** Original 0x42B422 resource 0x4AC538 close. */
+export const nativeCloseResource42b422=defineNativeFunction(
+  {
+    address:'0x0042B422',name:'FUN_0042b422',
+    evidence:'docs/native-main/pseudocode/0042b422.c'
+  },
+  (host:NativeSharedResourceHost):void=>{
+    nativeCloseResourceHandleWrapper4032(host.resourceRecord(0x004ac538),host);
+  }
+);
+
+/** Original 0x42B440 resource 0x4AC640 initialization. */
+export const nativeInitializeResource42b440=defineNativeFunction(
+  {
+    address:'0x0042B440',name:'FUN_0042b440',
+    evidence:'docs/native-main/pseudocode/0042b440.c'
+  },
+  (host:NativeSharedResourceHost):void=>{
+    nativeInitializeResourceHandle(host.resourceRecord(0x004ac640));
+  }
+);
+
+/** Original 0x42B461 resource 0x4AC640 close. */
+export const nativeCloseResource42b461=defineNativeFunction(
+  {
+    address:'0x0042B461',name:'FUN_0042b461',
+    evidence:'docs/native-main/pseudocode/0042b461.c'
+  },
+  (host:NativeSharedResourceHost):void=>{
+    nativeCloseResourceHandleWrapper4032(host.resourceRecord(0x004ac640),host);
+  }
+);
+
+/** Original 0x42B47F dword clear at 0x4AE4BC. */
+export const nativeClearResourceDword42b47f=defineNativeFunction(
+  {
+    address:'0x0042B47F',name:'FUN_0042b47f',
+    evidence:'docs/native-main/pseudocode/0042b47f.c'
+  },
+  (host:NativeSharedResourceHost):void=>{
+    nativeClearRecordDword(host.resourceRecord(0x004ae4bc),0);
+  }
+);
+
+/** Original 0x42B4A0 resource 0x4AE4BC close. */
+export const nativeCloseResource42b4a0=defineNativeFunction(
+  {
+    address:'0x0042B4A0',name:'FUN_0042b4a0',
+    evidence:'docs/native-main/pseudocode/0042b4a0.c'
+  },
+  (host:NativeSharedResourceHost):void=>{
+    nativeCloseResourceHandleWrapper(host.resourceRecord(0x004ae4bc),host);
+  }
+);
 
 function destroyFixedTable(
   base:number,recordSize:number,count:number,callback:number,

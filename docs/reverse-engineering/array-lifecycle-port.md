@@ -23,3 +23,14 @@ The browser port receives a callback RVA and record address through
 `0x42B510` is an empty destructor and `0x42B4D0` only forwards to it.
 `tests/unit/array-lifecycle.test.ts` verifies reverse order, callback RVAs,
 record counts and the final cleanup call.
+
+The adjacent fixed-global resource wrappers are also preserved:
+
+| Address | Operation |
+| --- | --- |
+| `0x42B401` | initialize handle record `0x4AC538` |
+| `0x42B422` | close handle record `0x4AC538` through `0x4032D0` |
+| `0x42B440` | initialize handle record `0x4AC640` |
+| `0x42B461` | close handle record `0x4AC640` through `0x4032D0` |
+| `0x42B47F` | clear first dword at `0x4AE4BC` |
+| `0x42B4A0` | close record `0x4AE4BC` through `0x418F49` |

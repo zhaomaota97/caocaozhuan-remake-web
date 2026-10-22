@@ -5,6 +5,9 @@ import {
   nativeDestroyDescriptorTable42b2a1,nativeDestroyEffectTable42b19f,
   nativeDestroyEquipmentTable42b24b,nativeDestroyItemTable42b149,
   nativeDestroyTable4267be,nativeDestroyTable426856
+  ,nativeClearResourceDword42b47f,nativeCloseResource42b422,
+  nativeCloseResource42b461,nativeCloseResource42b4a0,
+  nativeInitializeResource42b401,nativeInitializeResource42b440
 } from '../../src/native/functions/arrayLifecycle';
 
 function host(){
@@ -46,4 +49,29 @@ it('uses the captured table bases, strides, counts and callbacks',()=>{
     expect(fixture.calls[0]).toMatch(new RegExp(`:${callback}$`));
     expect(fixture.calls.at(-1)).toBe('finish');
   }
+});
+
+it('preserves the shared resource record initialization and close wrappers',()=>{
+  const records=new Map<number,{handle:number;bytes:Uint8Array}>([
+    [0x004ac538,{handle:0x11,bytes:new Uint8Array(4)}],
+    [0x004ac640,{handle:0x22,bytes:new Uint8Array(4)}],
+    [0x004ae4bc,{handle:0x33,bytes:Uint8Array.of(1,2,3,4)}]
+  ]);
+  const closed:number[]=[];
+  const host={
+    resourceRecord:(address:number)=>records.get(address)!,
+    closeHandle:(handle:number)=>{closed.push(handle);return true;}
+  };
+  nativeInitializeResource42b401(host);
+  expect(records.get(0x004ac538)!.handle).toBe(0);
+  records.get(0x004ac538)!.handle=0x11;
+  nativeCloseResource42b422(host);
+  nativeInitializeResource42b440(host);
+  expect(records.get(0x004ac640)!.handle).toBe(0);
+  records.get(0x004ac640)!.handle=0x22;
+  nativeCloseResource42b461(host);
+  nativeClearResourceDword42b47f(host);
+  expect([...records.get(0x004ae4bc)!.bytes]).toEqual([0,0,0,0]);
+  nativeCloseResource42b4a0(host);
+  expect(closed).toEqual([0x11,0x22,0x33]);
 });
