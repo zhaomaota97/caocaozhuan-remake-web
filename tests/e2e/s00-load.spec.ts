@@ -402,6 +402,24 @@ test('battle shell uses the native toolbar without debug chrome',async({page})=>
   });
   expect(strategyMenuOrigin.x).toBeCloseTo(0,0);
   expect(strategyMenuOrigin.y).toBeCloseTo(0,0);
+  expect(await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const metrics=port.renderer.nativeViewMetrics();
+    const menu=document.querySelector<HTMLElement>('#strategy-menu')!
+      .getBoundingClientRect();
+    return port.renderer.nativeStrategyMenuControlLayout()
+      .filter((control:any)=>control.controlId===1313||control.controlId===2)
+      .map((control:any)=>{
+        const element=document.querySelector<HTMLElement>(
+          `#strategy-menu [data-native-control="${control.controlId}"]`
+        )!.getBoundingClientRect();
+        return {
+          id:control.controlId,
+          dx:element.left-menu.left-control.left*metrics.rect.width/metrics.width,
+          dy:element.top-menu.top-control.top*metrics.rect.height/metrics.height
+        };
+      });
+  })).toEqual([{id:2,dx:0,dy:0},{id:1313,dx:0,dy:0}]);
   const strategyMenuState=await page.evaluate(()=>{
     const port=(window as any).nativePort;
     return {
@@ -1931,6 +1949,24 @@ test('the battle item menu routes a selected unit through native HP restore',asy
   });
   expect(itemMenuOrigin.x).toBeCloseTo(0,0);
   expect(itemMenuOrigin.y).toBeCloseTo(0,0);
+  expect(await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const metrics=port.renderer.nativeViewMetrics();
+    const menu=document.querySelector<HTMLElement>('#item-menu')!
+      .getBoundingClientRect();
+    return port.renderer.nativeItemMenuControlLayout()
+      .filter((control:any)=>control.controlId===1313||control.controlId===2)
+      .map((control:any)=>{
+        const element=document.querySelector<HTMLElement>(
+          `#item-menu [data-native-control="${control.controlId}"]`
+        )!.getBoundingClientRect();
+        return {
+          id:control.controlId,
+          dx:element.left-menu.left-control.left*metrics.rect.width/metrics.width,
+          dy:element.top-menu.top-control.top*metrics.rect.height/metrics.height
+        };
+      });
+  })).toEqual([{id:2,dx:0,dy:0},{id:1313,dx:0,dy:0}]);
   await page.locator('#item-list button[data-item-id="87"]').click({
     button:'right'
   });
