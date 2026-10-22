@@ -35,6 +35,9 @@ test('battle shell uses the native toolbar without debug chrome',async({page})=>
   expect(logicalSize.width).toBe(968);
   expect(displayBox.width).toBe(logicalSize.width);
   expect(displayBox.height).toBe(logicalSize.height);
+  const frameBox=(await page.locator('.native-window-frame').boundingBox())!;
+  expect(frameBox.width).toBe(logicalSize.width+6);
+  expect(frameBox.height).toBe(logicalSize.height+49);
   await expect(page.locator('.native-menu-root > button')).toHaveText([
     '\u6587\u4ef6','\u529f\u80fd','\u60c5\u62a5'
   ]);
