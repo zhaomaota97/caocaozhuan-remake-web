@@ -1,6 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {
   nativeAttachWindowController,nativeCallOriginalWindowProc,
+  nativeBindChildWindowController,
   nativeBindWindowController,nativeDetachWindowController,
   nativeFindWindowController,nativeFindWindowControllerOrZero,
   nativeWindowSubclassProc,
@@ -123,5 +124,32 @@ describe('native window subclass registry',()=>{
     };
     expect(nativeFindWindowControllerOrZero(registry,9)).toBe('controller');
     expect(nativeFindWindowControllerOrZero(registry,10)).toBe(0);
+  });
+
+  it('binds the 0x464A44 child without accepting null or self',()=>{
+    const global:{registry?:NativeWindowControllerRegistry}={};
+    const controller:NativeWindowSubclassState={
+      window:0,oldWindowProc:0,controller:'child-controller'
+    };
+    const host={
+      childWindowFromPoint:(parent:unknown,x:number,y:number)=>{
+        expect([parent,x,y]).toEqual(['parent',0,0]);
+        return 44;
+      },
+      allocateRegistry:()=>({}),
+      initializeRegistry:()=>{},
+      setWindowProc:(_window:number,procedure:number)=>procedure,
+      bind:()=>{}
+    };
+    nativeBindChildWindowController(
+      {parentWindow:'parent',controller},global,host
+    );
+    expect(controller.window).toBe(44);
+    nativeBindChildWindowController(
+      {parentWindow:'parent',controller},global,{
+        ...host,childWindowFromPoint:()=>0
+      }
+    );
+    expect(controller.window).toBe(44);
   });
 });

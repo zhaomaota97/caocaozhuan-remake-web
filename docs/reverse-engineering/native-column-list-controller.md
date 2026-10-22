@@ -9,6 +9,11 @@ controller HWND at `+0x10`, then calls `0x466548`.
 discarding it. `0x46400E` consumes that result and only sends
 `LVM_GETTOPINDEX (0x1027)` when the count is nonzero.
 
+`0x464FEF` resets list dwords `+0x0C/+0x10`, byte `+0x14`, and allocation
+fields `+0x18/+0x1C/+0x20`. A nonzero former `+0x18` value is released through
+`0x481020` after the first three resets and before the allocation fields are
+cleared.
+
 `0x466548` supplies the original thirteen column types:
 
 | Type | Label | Align |

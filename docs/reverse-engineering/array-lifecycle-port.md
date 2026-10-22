@@ -5,6 +5,10 @@ count to zero, calls the supplied record destructor once per element from the
 last element toward the first, then runs the native cleanup tail
 `0x481559`.
 
+`0x481020` is registered as the common non-null heap-release forwarder used
+by object destructors. Browser allocation ownership is the host sink; null
+pointers produce no call.
+
 The browser port receives a callback RVA and record address through
 `NativeArrayLifecycleHost`. All table geometry stays native:
 

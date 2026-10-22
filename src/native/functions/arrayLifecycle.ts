@@ -34,6 +34,21 @@ export interface NativeArrayConstructionHost {
   finishConstruction():void;
 }
 
+export interface NativeHeapFreeHost {
+  free(pointer:unknown):void;
+}
+
+/** Original 0x481020 heap-object release forwarder. */
+export const nativeFreeHeapAllocation481020=defineNativeFunction(
+  {
+    address:'0x00481020',name:'FUN_00481020',status:'partial',
+    evidence:'docs/native-main/pseudocode/00481020.c'
+  },
+  (pointer:unknown,host:NativeHeapFreeHost):void=>{
+    if(pointer!==0&&pointer!==undefined)host.free(pointer);
+  }
+);
+
 /**
  * Original 0x481440 forward array-construction loop. Each fixed callback is
  * invoked from the first element to the last before the native tail.

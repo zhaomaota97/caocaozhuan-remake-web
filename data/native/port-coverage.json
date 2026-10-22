@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1525,
+  "portedCount": 1529,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -6098,6 +6098,11 @@
       "name": "FUN_0046305a"
     },
     {
+      "address": "0x00463322",
+      "file": "src/native/functions/toolbarControl.ts",
+      "name": "FUN_00463322"
+    },
+    {
       "address": "0x0046337d",
       "file": "src/native/functions/imageControl.ts",
       "name": "FUN_0046337d"
@@ -6203,6 +6208,11 @@
       "name": "FUN_00464994"
     },
     {
+      "address": "0x00464a44",
+      "file": "src/native/functions/windowSubclass.ts",
+      "name": "FUN_00464a44"
+    },
+    {
       "address": "0x00464d2b",
       "file": "src/native/functions/toolbarControl.ts",
       "name": "FUN_00464d2b"
@@ -6216,6 +6226,11 @@
       "address": "0x00464e1f",
       "file": "src/native/save/dialog.ts",
       "name": "FUN_00464e1f"
+    },
+    {
+      "address": "0x00464fef",
+      "file": "src/native/functions/listController.ts",
+      "name": "FUN_00464fef"
     },
     {
       "address": "0x00465392",
@@ -7601,6 +7616,11 @@
       "address": "0x0048061d",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0048061d"
+    },
+    {
+      "address": "0x00481020",
+      "file": "src/native/functions/arrayLifecycle.ts",
+      "name": "FUN_00481020"
     },
     {
       "address": "0x00481080",

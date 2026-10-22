@@ -3,6 +3,9 @@ import {nativeReadFirstDwordActor} from './miscNativeFunctions';
 import {
   nativeFitTabWidths,type NativeTabLayoutHost
 } from './toolbarControl';
+import {
+  nativeFreeHeapAllocation481020,type NativeHeapFreeHost
+} from './arrayLifecycle';
 
 export interface NativeColumnListRecord {
   bytes:Uint8Array;
@@ -57,6 +60,37 @@ export const nativeQueryMenuListTopIndex=defineNativeFunction(
   (record:NativeMenuListRecord,host:NativeMenuListHost):number=>{
     if(nativeQueryMenuListItemCount(record,host)===0)return 0;
     return host.sendMessage(menuListDword(record,0x10),0x1027,0,0);
+  }
+);
+
+/**
+ * Original 0x464FEF list-state reset. Dwords +0x0C/+0x10, byte +0x14 and
+ * allocation fields +0x18/+0x1C/+0x20 are cleared in native order, with the
+ * former +0x18 allocation released through 0x481020 in between.
+ */
+export const nativeResetMenuListState=defineNativeFunction(
+  {
+    address:'0x00464FEF',name:'FUN_00464fef',
+    evidence:'docs/native-main/pseudocode/00464fef.c'
+  },
+  (
+    record:NativeMenuListRecord,
+    host:NativeHeapFreeHost
+  ):void=>{
+    if(record.bytes.length<0x24){
+      throw new RangeError('Native menu-list reset record is truncated');
+    }
+    const data=new DataView(
+      record.bytes.buffer,record.bytes.byteOffset,record.bytes.byteLength
+    );
+    data.setUint32(0x0c,0,true);
+    data.setUint32(0x10,0,true);
+    record.bytes[0x14]=0;
+    const allocation=data.getUint32(0x18,true);
+    if(allocation!==0)nativeFreeHeapAllocation481020(allocation,host);
+    data.setUint32(0x18,0,true);
+    data.setUint32(0x1c,0xffffffff,true);
+    data.setUint32(0x20,0,true);
   }
 );
 

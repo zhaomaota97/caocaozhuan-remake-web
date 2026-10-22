@@ -6,6 +6,7 @@ import {
   nativeDestroyEquipmentTable42b24b,nativeDestroyItemTable42b149,
   nativeDestroyTable4267be,nativeDestroyTable426856
   ,nativeClearResourceDword42b47f,nativeCloseResource42b422,
+  nativeFreeHeapAllocation481020,
   nativeCloseResource42b461,nativeCloseResource42b4a0,
   nativeInitializeResource42b401,nativeInitializeResource42b440,
   nativeInitializeArrayRecords,nativeInitializeTable42678f,
@@ -48,6 +49,15 @@ it('preserves the 0x481440 forward construction order',()=>{
   expect(calls).toEqual([
     '1000:2000','1004:2000','1008:2000','finish'
   ]);
+});
+
+it('forwards nonnull 0x481020 heap releases and skips null',()=>{
+  const released:unknown[]=[];
+  nativeFreeHeapAllocation481020(0,{free:pointer=>released.push(pointer)});
+  nativeFreeHeapAllocation481020(0x1234,{
+    free:pointer=>released.push(pointer)
+  });
+  expect(released).toEqual([0x1234]);
 });
 
 it('initializes the 0x42B4B0 character element fields',()=>{

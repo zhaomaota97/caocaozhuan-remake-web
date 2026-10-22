@@ -12,6 +12,7 @@ The toolbar/control layer now ports the high-frequency `0x46xxxx` helpers:
 | `0x463F36` | nested `LockWindowUpdate` entry |
 | `0x463F67` | nested `LockWindowUpdate` exit and final unlock |
 | `0x462765` | base controller constructor fields |
+| `0x463322` | derived-control constructor: base fields, `+0x0C/+0x10` clear, vtable `0x486F10` |
 | `0x46279F` | base controller destructor and global registry release |
 | `0x463C83` | self-drawn static-control destructor |
 | `0x475830` | toolbar-control inner destructor |

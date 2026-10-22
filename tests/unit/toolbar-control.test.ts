@@ -5,13 +5,27 @@ import {
   nativeDestroyControlLifecycle,nativeDestroyStaticControl,
   nativeDestroyToolbarControl,nativeDestroyToolbarControlInner,
   nativeEndWindowUpdate,nativeFitTabWidths,nativeIncrementCaptureCounter,
-  nativeInitializeControlLifecycle,
+  nativeInitializeControl463322,nativeInitializeControlLifecycle,
   nativeQueryToolbarState,nativeReleaseCommandReference,
   nativeSetToolbarCommandArray,nativeSetSelectedCommand,
   nativeDrawToolbarText
 } from '../../src/native/functions/toolbarControl';
 
 describe('native toolbar control helpers',()=>{
+  it('constructs 0x463322 derived-control fields in native order',()=>{
+    const state={
+      currentVtable:0,window:99,oldWindowProc:88,controller:'controller',
+      field0c:'a',field10:'b'
+    };
+    const global={count:4};
+    expect(nativeInitializeControl463322(state,global)).toBe(state);
+    expect(state).toEqual({
+      currentVtable:0x486f10,window:0,oldWindowProc:0,
+      controller:'controller',field0c:0,field10:0
+    });
+    expect(global.count).toBe(5);
+  });
+
   it('preserves the 0x463F9C and 0x463D83 message packets',()=>{
     const calls:string[]=[];
     expect(nativeQueryToolbarState({

@@ -3,6 +3,7 @@ import {
   nativeActivateColumnListSelection,nativeCancelMenuListDialog,
   nativeMenuListSelectionEnabled,nativeQueryMenuListItemCount,
   nativeQueryMenuListTopIndex,nativeRefreshColumnList,
+  nativeResetMenuListState,
   nativeSendMenuListIndexedMessage
 } from '../../src/native/functions/listController';
 
@@ -114,4 +115,28 @@ it('guards 0x46400E top-index lookup with the item count',()=>{
   count=3;
   expect(nativeQueryMenuListTopIndex(record,host)).toBe(6);
   expect(calls).toEqual(['68:4100:0:0','68:4135:0:0']);
+});
+
+it('resets 0x464FEF fields around the heap release',()=>{
+  const record={bytes:new Uint8Array(0x24)};
+  const data=new DataView(record.bytes.buffer);
+  data.setUint32(0x0c,11,true);
+  data.setUint32(0x10,22,true);
+  record.bytes[0x14]=3;
+  data.setUint32(0x18,0x1234,true);
+  data.setUint32(0x1c,7,true);
+  data.setUint32(0x20,9,true);
+  const calls:string[]=[];
+  nativeResetMenuListState(record,{
+    free:pointer=>{
+      calls.push(`free:${pointer}`);
+      expect(data.getUint32(0x18,true)).toBe(0x1234);
+    }
+  });
+  expect(calls).toEqual(['free:4660']);
+  expect([
+    data.getUint32(0x0c,true),data.getUint32(0x10,true),record.bytes[0x14],
+    data.getUint32(0x18,true),data.getUint32(0x1c,true),
+    data.getUint32(0x20,true)
+  ]).toEqual([0,0,0,0,0xffffffff,0]);
 });

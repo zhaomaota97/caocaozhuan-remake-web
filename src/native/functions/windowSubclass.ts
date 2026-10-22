@@ -92,6 +92,37 @@ export const nativeFindWindowControllerOrZero=defineNativeFunction(
   ):unknown=>nativeFindWindowController(registry,window)??0
 );
 
+export interface NativeChildControllerBindState {
+  parentWindow:unknown;
+  controller:NativeWindowSubclassState;
+}
+
+export interface NativeChildControllerBindHost
+  extends NativeWindowSubclassHost {
+  childWindowFromPoint(parent:unknown,x:number,y:number):number;
+}
+
+/**
+ * Original 0x464A44 child-controller bind. Point (0,0) is queried against the
+ * stored parent; null/self results are ignored, otherwise the embedded
+ * controller at +0x40 is bound through 0x46280A.
+ */
+export const nativeBindChildWindowController=defineNativeFunction(
+  {
+    address:'0x00464A44',name:'FUN_00464a44',status:'partial',
+    evidence:'docs/native-main/pseudocode/00464a44.c'
+  },
+  (
+    state:NativeChildControllerBindState,
+    global:NativeWindowSubclassGlobal,
+    host:NativeChildControllerBindHost
+  ):void=>{
+    const child=host.childWindowFromPoint(state.parentWindow,0,0);
+    if(child===0||child===state.parentWindow)return;
+    nativeBindWindowController(global,state.controller,child,host);
+  }
+);
+
 export interface NativeWindowSubclassProcHost {
   dispatch(
     controller:unknown,message:number,wParam:unknown,lParam:unknown

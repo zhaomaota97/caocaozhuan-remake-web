@@ -11,6 +11,7 @@ The shared controller registry used by self-drawn controls is now ported:
 | `0x463636` | controller attachment wrapper over `0x46280A` |
 | `0x4629DF` | call the saved WndProc with the controller's stored HWND |
 | `0x462904` | look up the controller for a window and return zero on failure |
+| `0x464A44` | query child at `(0,0)` and bind embedded controller `+0x40` |
 | `0x46364F` | destroy the embedded window, then clear controller dwords `+0x0C/+0x10` |
 | `0x46403F` | send `LVM_UPDATE (0x102A)` to the embedded control |
 

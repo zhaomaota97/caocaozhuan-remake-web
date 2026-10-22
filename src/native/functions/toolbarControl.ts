@@ -182,6 +182,34 @@ export const nativeInitializeControlLifecycle=defineNativeFunction(
   }
 );
 
+export interface NativeControlConstructorState
+  extends NativeControlLifecycleState {
+  field0c:unknown;
+  field10:unknown;
+}
+
+/**
+ * Original 0x463322 derived-control constructor. The base lifecycle fields
+ * are installed first, object dwords +0x0C/+0x10 are cleared, then vtable
+ * 0x486F10 replaces the base vtable.
+ */
+export const nativeInitializeControl463322=defineNativeFunction(
+  {
+    address:'0x00463322',name:'FUN_00463322',
+    evidence:'docs/native-main/pseudocode/00463322.c'
+  },
+  (
+    state:NativeControlConstructorState,
+    global:NativeControlLifecycleGlobal
+  ):NativeControlConstructorState=>{
+    nativeInitializeControlLifecycle(state,global);
+    state.field0c=0;
+    state.field10=0;
+    state.currentVtable=0x486f10;
+    return state;
+  }
+);
+
 /** Original 0x46279F base controller destructor. */
 export const nativeDestroyControlLifecycle=defineNativeFunction(
   {
