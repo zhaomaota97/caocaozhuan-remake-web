@@ -24,3 +24,11 @@ Four adjacent leaf functions have no state or arguments:
 `tests/unit/thunks.test.ts` verifies every wrapper target and result. The
 coverage audit recognizes the `definePartialThunk` declaration form so these
 registered partial wrappers remain visible in `port-coverage.json`.
+
+A second evidence batch adds `403188`, `4031C7`, `41EF5E`, `41EF9D`,
+`425B8E`, `42B08E`, `42B0DE`, `42B137`, `42B18D`, `42B1E3`, `42B239`,
+`42B28F`, `42B2D7`, `42B410`, `42B44F`, `42B48E`, `453EE3`, `454003`,
+`4541A9`, `4646AF`, `46A1A3`, and `478F7B`. `4031C7`, `42B08E`, `42B2D7`
+and the three `453EE3/454003/4541A9` targets are already covered; all other
+targets remain listed as partial forwarding boundaries until their bodies are
+ported.

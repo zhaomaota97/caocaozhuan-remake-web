@@ -67,6 +67,40 @@ describe('native thunk functions',()=>{
     }
   });
 
+  it('preserves the second recovered 481100 wrapper batch',()=>{
+    const entries:[((host:NativeThunkHost)=>number),string][]=[
+      [allThunks.nativeThunk403188,'40319a'],
+      [allThunks.nativeThunk4031c7,'4031d9'],
+      [allThunks.nativeThunk41ef5e,'41ef70'],
+      [allThunks.nativeThunk41ef9d,'41efaf'],
+      [allThunks.nativeThunk425b8e,'425ba0'],
+      [allThunks.nativeThunk42b08e,'42b0a0'],
+      [allThunks.nativeThunk42b0de,'42b0f0'],
+      [allThunks.nativeThunk42b137,'42b149'],
+      [allThunks.nativeThunk42b18d,'42b19f'],
+      [allThunks.nativeThunk42b1e3,'42b1f5'],
+      [allThunks.nativeThunk42b239,'42b24b'],
+      [allThunks.nativeThunk42b28f,'42b2a1'],
+      [allThunks.nativeThunk42b2d7,'42b2e9'],
+      [allThunks.nativeThunk42b410,'42b422'],
+      [allThunks.nativeThunk42b44f,'42b461'],
+      [allThunks.nativeThunk42b48e,'42b4a0'],
+      [allThunks.nativeThunk453ee3,'453ffe'],
+      [allThunks.nativeThunk454003,'45418a'],
+      [allThunks.nativeThunk4541a9,'4544ce'],
+      [allThunks.nativeThunk4646af,'464994'],
+      [allThunks.nativeThunk46a1a3,'46a693'],
+      [allThunks.nativeThunk478f7b,'479155']
+    ];
+    for(const [thunk,target] of entries){
+      const calls:string[]=[];
+      expect(thunk({call:(address,...args)=>{
+        calls.push(`${address}:${args.join(',')}`);return 9;
+      }})).toBe(9);
+      expect(calls).toEqual([`${target}:`]);
+    }
+  });
+
   it('returns the captured constant leaf values',()=>{
     expect(nativeConstantTrue4805c9()).toBe(1);
     expect(nativeConstantZero480612()).toBe(0);

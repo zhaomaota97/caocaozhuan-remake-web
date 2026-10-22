@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1370,
+  "portedCount": 1392,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -18,9 +18,19 @@
       "name": "FUN_00403179"
     },
     {
+      "address": "0x00403188",
+      "file": "src/native/functions/thunks.ts",
+      "name": "FUN_00403188"
+    },
+    {
       "address": "0x004031b8",
       "file": "src/native/functions/thunks.ts",
       "name": "FUN_004031b8"
+    },
+    {
+      "address": "0x004031c7",
+      "file": "src/native/functions/thunks.ts",
+      "name": "FUN_004031c7"
     },
     {
       "address": "0x004031d9",
@@ -2473,6 +2483,16 @@
       "name": "FUN_0041ef20"
     },
     {
+      "address": "0x0041ef5e",
+      "file": "src/native/functions/thunks.ts",
+      "name": "FUN_0041ef5e"
+    },
+    {
+      "address": "0x0041ef9d",
+      "file": "src/native/functions/thunks.ts",
+      "name": "FUN_0041ef9d"
+    },
+    {
       "address": "0x0041f980",
       "file": "src/native/functions/recordLeaves.ts",
       "name": "_String_val<>"
@@ -2726,6 +2746,11 @@
       "address": "0x00425b7f",
       "file": "src/native/functions/thunks.ts",
       "name": "FUN_00425b7f"
+    },
+    {
+      "address": "0x00425b8e",
+      "file": "src/native/functions/thunks.ts",
+      "name": "FUN_00425b8e"
     },
     {
       "address": "0x00425c26",
@@ -3158,14 +3183,54 @@
       "name": "FUN_0042b07f"
     },
     {
+      "address": "0x0042b08e",
+      "file": "src/native/functions/thunks.ts",
+      "name": "FUN_0042b08e"
+    },
+    {
       "address": "0x0042b0a0",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0042b0a0"
     },
     {
+      "address": "0x0042b0de",
+      "file": "src/native/functions/thunks.ts",
+      "name": "FUN_0042b0de"
+    },
+    {
+      "address": "0x0042b137",
+      "file": "src/native/functions/thunks.ts",
+      "name": "FUN_0042b137"
+    },
+    {
+      "address": "0x0042b18d",
+      "file": "src/native/functions/thunks.ts",
+      "name": "FUN_0042b18d"
+    },
+    {
+      "address": "0x0042b1e3",
+      "file": "src/native/functions/thunks.ts",
+      "name": "FUN_0042b1e3"
+    },
+    {
+      "address": "0x0042b239",
+      "file": "src/native/functions/thunks.ts",
+      "name": "FUN_0042b239"
+    },
+    {
+      "address": "0x0042b28f",
+      "file": "src/native/functions/thunks.ts",
+      "name": "FUN_0042b28f"
+    },
+    {
       "address": "0x0042b2c8",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0042b2c8"
+    },
+    {
+      "address": "0x0042b2d7",
+      "file": "src/native/functions/thunks.ts",
+      "name": "FUN_0042b2d7"
     },
     {
       "address": "0x0042b2e9",
@@ -3271,6 +3336,21 @@
       "address": "0x0042b3e3",
       "file": "src/native/functions/thunks.ts",
       "name": "FUN_0042b3e3"
+    },
+    {
+      "address": "0x0042b410",
+      "file": "src/native/functions/thunks.ts",
+      "name": "FUN_0042b410"
+    },
+    {
+      "address": "0x0042b44f",
+      "file": "src/native/functions/thunks.ts",
+      "name": "FUN_0042b44f"
+    },
+    {
+      "address": "0x0042b48e",
+      "file": "src/native/functions/thunks.ts",
+      "name": "FUN_0042b48e"
     },
     {
       "address": "0x0042b4d0",
@@ -4398,14 +4478,29 @@
       "name": "FUN_00453e97"
     },
     {
+      "address": "0x00453ee3",
+      "file": "src/native/functions/thunks.ts",
+      "name": "FUN_00453ee3"
+    },
+    {
       "address": "0x00453ffe",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_00453ffe"
     },
     {
+      "address": "0x00454003",
+      "file": "src/native/functions/thunks.ts",
+      "name": "FUN_00454003"
+    },
+    {
       "address": "0x0045418a",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0045418a"
+    },
+    {
+      "address": "0x004541a9",
+      "file": "src/native/functions/thunks.ts",
+      "name": "FUN_004541a9"
     },
     {
       "address": "0x004544ce",
@@ -5503,6 +5598,11 @@
       "name": "FUN_004643df"
     },
     {
+      "address": "0x004646af",
+      "file": "src/native/functions/thunks.ts",
+      "name": "FUN_004646af"
+    },
+    {
       "address": "0x00464d2b",
       "file": "src/native/functions/toolbarControl.ts",
       "name": "FUN_00464d2b"
@@ -5541,6 +5641,11 @@
       "address": "0x0046776a",
       "file": "src/native/functions/itemOverview.ts",
       "name": "FUN_0046776a"
+    },
+    {
+      "address": "0x0046a1a3",
+      "file": "src/native/functions/thunks.ts",
+      "name": "FUN_0046a1a3"
     },
     {
       "address": "0x0046a75c",
@@ -6306,6 +6411,11 @@
       "address": "0x00478a0f",
       "file": "src/native/functions/unitInfo.ts",
       "name": "FUN_00478a0f"
+    },
+    {
+      "address": "0x00478f7b",
+      "file": "src/native/functions/thunks.ts",
+      "name": "FUN_00478f7b"
     },
     {
       "address": "0x004790da",

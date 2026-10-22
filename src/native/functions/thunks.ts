@@ -27,6 +27,73 @@ function definePartialThunk(address:string,name:string,target:string){
   );
 }
 
+export const nativeThunk403188=definePartialThunk(
+  '0x00403188','FUN_00403188','40319a'
+);
+export const nativeThunk4031c7=defineThunk(
+  '0x004031C7','FUN_004031c7','4031d9'
+);
+export const nativeThunk41ef5e=definePartialThunk(
+  '0x0041EF5E','FUN_0041ef5e','41ef70'
+);
+export const nativeThunk41ef9d=definePartialThunk(
+  '0x0041EF9D','FUN_0041ef9d','41efaf'
+);
+export const nativeThunk425b8e=definePartialThunk(
+  '0x00425B8E','FUN_00425b8e','425ba0'
+);
+export const nativeThunk42b08e=defineThunk(
+  '0x0042B08E','FUN_0042b08e','42b0a0'
+);
+export const nativeThunk42b0de=definePartialThunk(
+  '0x0042B0DE','FUN_0042b0de','42b0f0'
+);
+export const nativeThunk42b137=definePartialThunk(
+  '0x0042B137','FUN_0042b137','42b149'
+);
+export const nativeThunk42b18d=definePartialThunk(
+  '0x0042B18D','FUN_0042b18d','42b19f'
+);
+export const nativeThunk42b1e3=definePartialThunk(
+  '0x0042B1E3','FUN_0042b1e3','42b1f5'
+);
+export const nativeThunk42b239=definePartialThunk(
+  '0x0042B239','FUN_0042b239','42b24b'
+);
+export const nativeThunk42b28f=definePartialThunk(
+  '0x0042B28F','FUN_0042b28f','42b2a1'
+);
+export const nativeThunk42b2d7=defineThunk(
+  '0x0042B2D7','FUN_0042b2d7','42b2e9'
+);
+export const nativeThunk42b410=definePartialThunk(
+  '0x0042B410','FUN_0042b410','42b422'
+);
+export const nativeThunk42b44f=definePartialThunk(
+  '0x0042B44F','FUN_0042b44f','42b461'
+);
+export const nativeThunk42b48e=definePartialThunk(
+  '0x0042B48E','FUN_0042b48e','42b4a0'
+);
+export const nativeThunk453ee3=defineThunk(
+  '0x00453EE3','FUN_00453ee3','453ffe'
+);
+export const nativeThunk454003=defineThunk(
+  '0x00454003','FUN_00454003','45418a'
+);
+export const nativeThunk4541a9=defineThunk(
+  '0x004541A9','FUN_004541a9','4544ce'
+);
+export const nativeThunk4646af=definePartialThunk(
+  '0x004646AF','FUN_004646af','464994'
+);
+export const nativeThunk46a1a3=definePartialThunk(
+  '0x0046A1A3','FUN_0046a1a3','46a693'
+);
+export const nativeThunk478f7b=definePartialThunk(
+  '0x00478F7B','FUN_00478f7b','479155'
+);
+
 export const nativeThunk40b5a1=defineThunk(
   '0x0040B5A1','FUN_0040b5a1','40b5b3'
 );
