@@ -1,4 +1,18 @@
 import {defineNativeFunction} from '../registry';
+import {nativeRefreshBattleHud} from './battleHud';
+import {
+  nativeSetLogoMode,type NativeLogoModeHost,type NativeLogoModeState
+} from './dataInitialization';
+import {
+  nativeClearCommonFlagBits,nativeSetCommonFlagBits,
+  type NativeCommonRecord
+} from './items';
+import {
+  nativeDrawSystemBackground,nativeDrawSystemFrame,
+  nativeDrawSystemFrameExtra,nativeDrawSystemPanel,
+  nativeRefreshTemporarySurface,type NativeSystemDrawingHost,
+  type NativeTemporarySurfaceHost,type NativeTemporarySurfaceState
+} from './uiDrawingWrappers';
 
 export const NATIVE_DIALOGUE_PATTERN_LABELS=[
   '\u82b1\u8272\uff11',
@@ -117,5 +131,168 @@ export const nativeCommitEnvironmentSettings=defineNativeFunction(
     );
     if(movementIndex>=0)next.movementSpeed=movementIndex;
     host.apply(next);
+  }
+);
+
+export interface NativeControlMessageHost {
+  getControl(window:unknown,controlId:number):unknown;
+  sendMessage(
+    control:unknown,message:number,wParam:number,lParam:number
+  ):number;
+}
+
+/** Original 0x41B8AF BM_GETCHECK predicate. */
+export const nativeEnvironmentCheckboxChecked=defineNativeFunction(
+  {
+    address:'0x0041B8AF',
+    name:'FUN_0041b8af',
+    evidence:'docs/native-main/pseudocode/0041b8af.c'
+  },
+  (control:unknown,host:NativeControlMessageHost):boolean=>
+    host.sendMessage(control,0x00f0,0,0)===1
+);
+
+/** Original 0x41B8CF BM_SETCHECK wrapper. */
+export const nativeSetEnvironmentCheckbox=defineNativeFunction(
+  {
+    address:'0x0041B8CF',
+    name:'FUN_0041b8cf',
+    evidence:'docs/native-main/pseudocode/0041b8cf.c'
+  },
+  (control:unknown,checked:number,host:NativeControlMessageHost):void=>{
+    host.sendMessage(control,0x00f1,checked!==0?1:0,0);
+  }
+);
+
+/** Original 0x41B8EF checkbox-to-common-record flag update. */
+export const nativeApplyEnvironmentCheckboxFlag=defineNativeFunction(
+  {
+    address:'0x0041B8EF',
+    name:'FUN_0041b8ef',
+    evidence:'docs/native-main/pseudocode/0041b8ef.c'
+  },
+  (
+    record:NativeCommonRecord,window:unknown,controlId:number,mask:number,
+    host:NativeControlMessageHost
+  ):void=>{
+    const control=host.getControl(window,controlId);
+    if(nativeEnvironmentCheckboxChecked(control,host)){
+      nativeSetCommonFlagBits(record,mask);
+    }else{
+      nativeClearCommonFlagBits(record,mask);
+    }
+  }
+);
+
+export interface NativeEnvironmentSettingsDialogHost
+  extends NativeControlMessageHost,NativeEnvironmentInitHost,
+    NativeEnvironmentCommitHost {
+  readonly drawing:NativeSystemDrawingHost;
+  readonly temporary:NativeTemporarySurfaceHost;
+  comboSelection(window:unknown,controlId:number):number;
+  endDialog(window:unknown,result:number):void;
+  invalidate(window:unknown,rect:null,erase:boolean):void;
+  update(window:unknown):void;
+  mainWindow():unknown;
+  mapNameWindow():unknown;
+  turnNameWindow():unknown;
+  smallMapWindow():unknown;
+  temporarySurface():NativeTemporarySurfaceState;
+}
+
+/**
+ * Original 0x41BADD KANKYOU dialog procedure.
+ *
+ * Control ownership, rendering and message pumping are host sinks. The native
+ * message dispatch order, combo state restoration and logo-mode selection stay
+ * in this function.
+ */
+export const nativeEnvironmentSettingsDialogProc=defineNativeFunction(
+  {
+    address:'0x0041BADD',
+    name:'FUN_0041badd',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0041badd.c'
+  },
+  (
+    state:NativeEnvironmentSettingsState,window:unknown,message:number,
+    wParam:number,lParam:unknown,
+    host:NativeEnvironmentSettingsDialogHost,
+    logoMode:NativeLogoModeState,logoHost:NativeLogoModeHost
+  ):number=>{
+    const withComboLogo=(draw:()=>void)=>{
+      const previous=nativeSetLogoMode(
+        logoMode,host.comboSelection(window,0x05d0),0,logoHost
+      );
+      draw();
+      nativeSetLogoMode(logoMode,previous,0,logoHost);
+    };
+    if(message<0x111){
+      if(message===0x110){
+        nativeInitializeEnvironmentSettings(state,host);
+        return 1;
+      }
+      if(message!==0x2b)return 0;
+      withComboLogo(()=>nativeDrawSystemPanel(lParam,1,null,host.drawing));
+    }else if(message<0x136){
+      if(message===0x135){
+        withComboLogo(()=>nativeDrawSystemFrameExtra(
+          wParam,lParam,1,null,null,host.drawing
+        ));
+      }else if(message===0x111){
+        const control=wParam&0xffff;
+        if(control===1){
+          nativeCommitEnvironmentSettings(state,host);
+          host.endDialog(window,1);
+        }else if(control===2){
+          host.endDialog(window,1);
+        }else if(control===0x05d0&&(wParam>>>16)===9){
+          host.invalidate(window,null,true);
+          host.update(window);
+        }
+      }
+    }else if(message<0x310){
+      withComboLogo(()=>{
+        if(message===0x30f){
+          nativeRefreshTemporarySurface(
+            host.temporarySurface(),window,host.temporary
+          );
+        }else if(message===0x136){
+          nativeDrawSystemBackground(wParam,lParam,1,null,host.drawing);
+        }else if(message===0x138){
+          nativeDrawSystemFrame(wParam,lParam,1,null,host.drawing);
+        }
+      });
+    }else if(message===0x311){
+      nativeRefreshBattleHud({
+        target:window,
+        mainWindow:host.mainWindow(),
+        mapName:host.mapNameWindow(),
+        turnName:host.turnNameWindow(),
+        smallMap:host.smallMapWindow(),
+        dependencies:{
+          invalidate:target=>host.invalidate(target,null,true),
+          update:target=>host.update(target)
+        }
+      });
+    }
+    return 0;
+  }
+);
+
+export interface NativeEnvironmentDialogLaunchHost {
+  openEnvironmentSettingsDialog():void;
+}
+
+/** Original 0x41BF43 KANKYOU modal launcher. */
+export const nativeLaunchEnvironmentSettings=defineNativeFunction(
+  {
+    address:'0x0041BF43',
+    name:'FUN_0041bf43',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0041bf43.c'
+  },
+  (host:NativeEnvironmentDialogLaunchHost):void=>{
+    host.openEnvironmentSettingsDialog();
   }
 );

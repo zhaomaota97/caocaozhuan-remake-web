@@ -74,6 +74,13 @@ window procedure itself remains a typed native translation while HWND
 creation, Win32 message-pump delivery and the legacy `0x47EF5F` processing
 stay host adapters.
 
+The startup-menu procedure `0x41C069` is also ported. Its `WM_COMMAND` cases
+write `DAT_0049773C = 0/1/2/3` for controls `0x403/0x404/0x422/0x423`, in that
+order, and end the dialog with result 1. Owner-draw, background, frame,
+temporary-surface and redraw messages dispatch through the already captured
+`0x47128B/0x47158B/0x471981/0x471FDE/0x47252B/0x47257E` functions. Only
+window creation and painting remain host sinks.
+
 The toolbar tooltip visitor now resolves the native command through the
 migrated `0x48EA78` button table and assigns its label to the Canvas system
 tooltip. Leaving the toolbar or opening a modal removes the tooltip. Browser

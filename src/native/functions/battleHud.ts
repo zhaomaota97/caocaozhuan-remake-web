@@ -17,15 +17,15 @@ import {
 export type NativeBattleHudWindow=
   'main'|'map-name'|'turn-name'|'small-map';
 
-export interface NativeBattleHudRefreshInput {
-  target:NativeBattleHudWindow;
-  mainWindow:NativeBattleHudWindow;
-  mapName:NativeBattleHudWindow;
-  turnName:NativeBattleHudWindow;
-  smallMap:NativeBattleHudWindow;
+export interface NativeBattleHudRefreshInput<Window=NativeBattleHudWindow> {
+  target:Window;
+  mainWindow:Window;
+  mapName:Window;
+  turnName:Window;
+  smallMap:Window;
   dependencies:{
-    invalidate(window:NativeBattleHudWindow):void;
-    update(window:NativeBattleHudWindow):void;
+    invalidate(window:Window):void;
+    update(window:Window):void;
   };
 }
 
@@ -318,7 +318,7 @@ export const nativeRefreshBattleHud=defineNativeFunction(
     name:'FUN_0047257e',
     evidence:'docs/native-main/pseudocode/0047257e.c'
   },
-  (input:NativeBattleHudRefreshInput):void=>{
+  <Window>(input:NativeBattleHudRefreshInput<Window>):void=>{
     const {dependencies}=input;
     dependencies.invalidate(input.target);
     dependencies.update(input.target);

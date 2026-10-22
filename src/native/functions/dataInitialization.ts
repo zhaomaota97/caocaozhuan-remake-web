@@ -401,6 +401,12 @@ export interface NativeLogoModeState {
   value:number;
 }
 
+export interface NativeLogoModeHost extends NativeDataResourceLoadHost {
+  readonly logoBuffer:NativeDataBytesRecord;
+  loadSvcmn():Uint8Array|undefined;
+  writeSvcmn(offset:number,bytes:Uint8Array):void;
+}
+
 /** Original 0x40AF77 logo resource/state selector. */
 export const nativeSetLogoMode=defineNativeFunction(
   {
@@ -410,7 +416,7 @@ export const nativeSetLogoMode=defineNativeFunction(
   },
   (
     state:NativeLogoModeState,requested:number,persist:number,
-    host:NativeDataInitializationHost
+    host:NativeLogoModeHost
   ):number=>{
     const previous=state.value&0xff;
     const next=requested&0xff;
