@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1296,
+  "portedCount": 1301,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -4578,6 +4578,16 @@
       "name": "FUN_0045d217"
     },
     {
+      "address": "0x0045d275",
+      "file": "src/native/functions/settingsLayout.ts",
+      "name": "FUN_0045d275"
+    },
+    {
+      "address": "0x0045d299",
+      "file": "src/native/functions/settingsLayout.ts",
+      "name": "FUN_0045d299"
+    },
+    {
       "address": "0x0045d2bd",
       "file": "src/native/functions/recordLeaves.ts",
       "name": "FUN_0045d2bd"
@@ -4621,6 +4631,11 @@
       "address": "0x0045d42e",
       "file": "src/native/functions/partySetup.ts",
       "name": "FUN_0045d42e"
+    },
+    {
+      "address": "0x0045d5a2",
+      "file": "src/native/functions/settingsLayout.ts",
+      "name": "FUN_0045d5a2"
     },
     {
       "address": "0x0045d7af",
@@ -4743,6 +4758,11 @@
       "name": "FUN_0045e87d"
     },
     {
+      "address": "0x0045f0e0",
+      "file": "src/native/functions/settingsLayout.ts",
+      "name": "FUN_0045f0e0"
+    },
+    {
       "address": "0x0045f201",
       "file": "src/native/functions/battleWindowProcedures.ts",
       "name": "FUN_0045f201"
@@ -4761,6 +4781,11 @@
       "address": "0x0045f670",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0045f670"
+    },
+    {
+      "address": "0x0045f680",
+      "file": "src/native/functions/settingsLayout.ts",
+      "name": "FUN_0045f680"
     },
     {
       "address": "0x0045f710",
