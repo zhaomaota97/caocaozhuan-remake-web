@@ -1,5 +1,6 @@
 import {expect,it} from 'vitest';
 import {
+  nativeActionModeAvailable,
   nativeBattleCellMatchesActor,
   nativeCopyBattleActor,nativeCopyObjectSlot,
   nativeMoveActorToPair,nativeSetBattleSelectionTriplet,
@@ -171,4 +172,26 @@ it('routes 0x411B50 event targets into 0x45B371 with an actor host',()=>{
   expect(nativeEexActorCoordinateHandler(
     0x404,3,4,true,host
   )).toEqual({status:0});
+});
+
+it('applies 0x45B2A8 range state before scanning the action table',()=>{
+  const calls:string[]=[];
+  const input={
+    actorSlot:0x105,actionMode:3,classId:6,origin:{x:5,y:6},
+    attackShape:7,mapWidth:20,mapHeight:32,
+    actionTable:[0,3,4,0xff]
+  };
+  expect(nativeActionModeAvailable(input,{
+    applyRangeCells:(slot,origin,shape,cells)=>
+      calls.push(`${slot}:${origin.x},${origin.y}:${shape}:${cells.length}`)
+  })).toBe(1);
+  expect(calls).toEqual(['5:5,6:1:8']);
+  calls.length=0;
+  expect(nativeActionModeAvailable({
+    ...input,classId:0,attackShape:7,actionMode:9
+  },{
+    applyRangeCells:(_slot,_origin,shape,cells)=>
+      calls.push(`${shape}:${cells.length}`)
+  })).toBe(0);
+  expect(calls).toEqual(['7:16']);
 });

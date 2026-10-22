@@ -13,6 +13,7 @@ The battle actor utilities around `0x45B6D0` are implemented in
 | `0x45B910` | 12-byte triplet write into object slot `3` |
 | `0x45B5FE` | selected actor `unitId, x, y` triplet and overlay refresh |
 | `0x411B50` | event parameter sentinel checks, event range filter and `0x45B371` actor predicate |
+| `0x45B2A8` | attack-shape override, range-cell side effect and action-table scan |
 
 `0x45B700` chooses mode `7` only when the destination actor is friendly and
 character byte `+0x2A` is zero; all other cases use mode `3`. The actor source
@@ -26,6 +27,11 @@ status byte `+0x0C == 2` and a nonzero `+0x10` handle before returning true.
 actor-host argument now completes the native path by forwarding event IDs below
 `0x201` and IDs `0x400..0x402` to `0x45B371`; the no-host mode retains the
 previous command-decoding behavior used by static handler tests.
+
+`0x45B2A8` reads the actor attack shape before the `0x43B470` movement type,
+forces shape one for movement types 2/4/5, applies the `0x436586` range-cell
+side effect and only then scans `DAT_004AC748` to its signed `-1` terminator.
+This preserves the range mutation even when the requested action is absent.
 
 ## 45B5FE varargs evidence
 

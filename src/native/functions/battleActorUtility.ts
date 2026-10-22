@@ -6,6 +6,7 @@ import {
   nativeCharacterByte2a,nativeCopyRecordWord,nativeWindowDword10
 } from './recordFields';
 import {nativeRecordByte0c} from './accessors';
+import {nativeActorMovementType,nativeRangeCells} from './ai';
 
 export interface NativeBattleActorRecord {
   bytes:Uint8Array;
@@ -239,5 +240,58 @@ export const nativeShowSelectedActorTriplet=defineNativeFunction(
     values[5]=readU8(actor,7);
     nativeSetBattleSelectionTriplet(host.selectedActorObject(),values,host);
     host.refreshOverlay();
+  }
+);
+
+export interface NativeActionAvailabilityInput {
+  actorSlot:number;
+  actionMode:number;
+  classId:number;
+  origin:{x:number;y:number};
+  attackShape:number;
+  mapWidth:number;
+  mapHeight:number;
+  actionTable:readonly number[];
+}
+
+export interface NativeActionAvailabilityHost {
+  applyRangeCells(
+    actorSlot:number,origin:{x:number;y:number},
+    shape:number,cells:readonly number[]
+  ):void;
+}
+
+/**
+ * Original 0x45B2A8 action availability probe. The actor's attack shape is
+ * read first, then movement types 2/4/5 force shape one. Its 0x436586 range
+ * side effect occurs before the `DAT_004AC748` action-table scan, which stops
+ * at the signed -1 terminator.
+ */
+export const nativeActionModeAvailable=defineNativeFunction(
+  {
+    address:'0x0045B2A8',
+    name:'FUN_0045b2a8',
+    evidence:'docs/native-main/pseudocode/0045b2a8.c'
+  },
+  (
+    input:NativeActionAvailabilityInput,
+    host:NativeActionAvailabilityHost
+  ):number=>{
+    let shape=input.attackShape&0xff;
+    const movementType=nativeActorMovementType(input.classId);
+    if(movementType===2||movementType===4||movementType===5)shape=1;
+    host.applyRangeCells(
+      input.actorSlot&0xff,input.origin,shape,
+      nativeRangeCells(
+        input.origin,shape,false,input.mapWidth,input.mapHeight
+      )
+    );
+    const actionMode=input.actionMode&0xff;
+    for(const value of input.actionTable){
+      const action=value&0xff;
+      if(action===0xff)break;
+      if(action===actionMode)return 1;
+    }
+    return 0;
   }
 );
