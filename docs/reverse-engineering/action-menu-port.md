@@ -31,6 +31,11 @@ window-height subtraction, viewport clamp, parent client-to-screen conversion
 and final position call. The browser host supplies measured window and viewport
 rectangles only.
 
+`0x45BC05` now owns the final `0x46D098` call for action-menu resource
+`0x117`, and `0x45E69A` preserves its completion tail through global
+configuration byte `+0x04`. The browser remains event-driven, so the Win32
+modal `DialogBoxParamA` call itself remains a host adapter boundary.
+
 The Web action-menu refresh now invokes `0x45B930` and `0x45B9BB` directly.
 The previous `+8/-24` positioning estimate has been removed. The hidden
 DPI-unaware resource measurement gives `83x116` client and `89x122` window

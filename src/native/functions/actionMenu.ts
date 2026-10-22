@@ -2,12 +2,13 @@ import {defineNativeFunction} from '../registry';
 import {
   nativeDialogDword14,nativeDialogDword18,nativeDialogDword3c,
   nativeDialogDword40,nativeDialogDword04b,nativeDialogDword08b,
-  nativeDialogSetByte04
+  nativeDialogSetByte04,nativeConfigByte04
 } from './recordFields';
 import {nativeReadFirstDwordActor} from './miscNativeFunctions';
 import {
   nativeSetRecordDwords00_04,type NativeLeafRecord
 } from './recordLeaves';
+import {nativeOpenMenuDialog} from './menuDialog';
 
 export interface NativeActionMenuBytes {
   bytes:Uint8Array;
@@ -38,6 +39,54 @@ export interface NativeActionMenuPositionDependencies {
 export interface NativeActionMenuResourceState {
   bytes:Uint8Array;
 }
+
+export interface NativeActionMenuDialogHost {
+  openDialog(
+    controller:NativeActionMenuBytes,resource:number,parent:unknown
+  ):number;
+}
+
+/** Original 0x45BC05 action menu resource-0x117 modal wrapper. */
+export const nativeOpenActionMenuDialog=defineNativeFunction(
+  {
+    address:'0x0045BC05',
+    name:'FUN_0045bc05',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0045bc05.c'
+  },
+  (
+    controller:NativeActionMenuBytes,parent:unknown,
+    host:NativeActionMenuDialogHost
+  ):number=>nativeOpenMenuDialog(0x117,parent,{
+    dialogBox:(resource,parentWindow)=>
+      host.openDialog(controller,resource,parentWindow)
+  })
+);
+
+export interface NativeActionMenuFlowHost extends NativeActionMenuDialogHost {
+  configRecord():NativeActionMenuBytes;
+}
+
+/**
+ * Original 0x45E69A action-menu completion tail: open resource 0x117 through
+ * 0x45BC05, then read global configuration byte +0x04.
+ */
+export const nativeRunActionMenuDialog=defineNativeFunction(
+  {
+    address:'0x0045E69A',
+    name:'FUN_0045e69a',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0045e69a.c'
+  },
+  (
+    controller:NativeActionMenuBytes,parent:unknown,
+    host:NativeActionMenuFlowHost
+  ):number=>{
+    const result=nativeOpenActionMenuDialog(controller,parent,host);
+    nativeConfigByte04(host.configRecord());
+    return result;
+  }
+);
 
 export interface NativeActionMenuDrawParameters {
   resource:number;

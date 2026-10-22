@@ -4,7 +4,8 @@ import {
   nativePaintActionMenuControl,
   nativePositionActionMenu,nativeRefreshActionMenuControls,
   nativeResetActionMenu,nativeSetActionMenuCellPosition,
-  nativeUpdateActionMenuControls,type NativeActionMenuFrame
+  nativeUpdateActionMenuControls,nativeOpenActionMenuDialog,
+  nativeRunActionMenuDialog,type NativeActionMenuFrame
 } from '../../src/native/functions/actionMenu';
 import {
   nativeDialogSetByte04,nativeDialogSetByte18,nativeDialogSetByte19,
@@ -27,6 +28,24 @@ function readDword(bytes:Uint8Array,offset:number):number{
 }
 
 describe('native action-menu state and command mapping',()=>{
+  it('runs 0x45E69A through the resource-0x117 dialog and config lookup',()=>{
+    const state={bytes:new Uint8Array(0x20)};
+    const config={bytes:Uint8Array.from([0,0,0,0,0x5a])};
+    const calls:string[]=[];
+    const host={
+      openDialog:(controller:{bytes:Uint8Array},resource:number,parent:unknown)=>{
+        calls.push(
+          `open:${controller===state}:${resource.toString(16)}:${String(parent)}`
+        );
+        return 17;
+      },
+      configRecord:()=>config
+    };
+    expect(nativeOpenActionMenuDialog(state,'main',host)).toBe(17);
+    expect(nativeRunActionMenuDialog(state,'main',host)).toBe(17);
+    expect(calls).toEqual(['open:true:117:main','open:true:117:main']);
+  });
+
   it('resets flags, dialog state and result before applying native position',()=>{
     const state=frame();
     state.bytes.fill(0xaa);
