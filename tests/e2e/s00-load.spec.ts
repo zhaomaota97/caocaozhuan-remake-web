@@ -3044,14 +3044,14 @@ test('attack and strategy selection render native range cells',async({page})=>{
           if((pixelX&1)!==(pixelY&1))continue;
           const offset=pixel*4;
           if(
-            pixels[offset]===(palette[0x5a*3]??0)*17
-            &&pixels[offset+1]===(palette[0x5a*3+1]??0)*17
-            &&pixels[offset+2]===(palette[0x5a*3+2]??0)*17
+            pixels[offset]===(palette[0x5a*3]??0)*16
+            &&pixels[offset+1]===(palette[0x5a*3+1]??0)*16
+            &&pixels[offset+2]===(palette[0x5a*3+2]??0)*16
           )blue++;
           if(
-            pixels[offset]===(palette[0x3c*3]??0)*17
-            &&pixels[offset+1]===(palette[0x3c*3+1]??0)*17
-            &&pixels[offset+2]===(palette[0x3c*3+2]??0)*17
+            pixels[offset]===(palette[0x3c*3]??0)*16
+            &&pixels[offset+1]===(palette[0x3c*3+1]??0)*16
+            &&pixels[offset+2]===(palette[0x3c*3+2]??0)*16
           )red++;
         }
         if(blue!==0)return {blue,red};

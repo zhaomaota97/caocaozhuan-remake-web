@@ -1832,9 +1832,9 @@ export class BattleCanvas {
     for(let pixel=0;pixel<64*64;pixel++){
       const value=raw[pixel]??0;
       const target=pixel*4;
-      image.data[target]=(palette[value*3]??0)*17;
-      image.data[target+1]=(palette[value*3+1]??0)*17;
-      image.data[target+2]=(palette[value*3+2]??0)*17;
+      image.data[target]=(palette[value*3]??0)*16;
+      image.data[target+1]=(palette[value*3+1]??0)*16;
+      image.data[target+2]=(palette[value*3+2]??0)*16;
       image.data[target+3]=255;
     }
     context.putImageData(image,0,0);
@@ -7360,9 +7360,9 @@ export class BattleCanvas {
     const context=canvas.getContext('2d');
     if(!context)return undefined;
     const image=context.createImageData(TILE,TILE);
-    const red=(palette[paletteIndex*3]??0)*17;
-    const green=(palette[paletteIndex*3+1]??0)*17;
-    const blue=(palette[paletteIndex*3+2]??0)*17;
+    const red=(palette[paletteIndex*3]??0)*16;
+    const green=(palette[paletteIndex*3+1]??0)*16;
+    const blue=(palette[paletteIndex*3+2]??0)*16;
     for(let pixel=0;pixel<mask.length;pixel++){
       if(mask[pixel]===0)continue;
       const target=pixel*4;

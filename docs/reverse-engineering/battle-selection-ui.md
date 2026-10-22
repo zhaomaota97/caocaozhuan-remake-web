@@ -62,6 +62,11 @@ derived from the movement-controller state consumed by `0x45218F`, not from
 the character record's class byte. Allied and enemy AI turns still show each
 acting unit's own movement and attack ranges before the action runs.
 
+Scene palette channels are four-bit values. The native palette upload at
+`0x47E867` applies the surface shift of four, so browser RGBA expansion uses
+`value * 16`, not a full-range `value * 17` rescale. Canvas range-hatch pixels
+and the browser pixel assertion consume the same native expansion.
+
 `0x43D538` writes control-object `+0x68 = 1` for the normal manual branch when
 battle actor `+0x05 == 0` and `+0x0E != 7`. It writes `+0x64 = 1` for the
 class-7/status branch; `0x433BC8` uses the same `+0x64` AI branch. `0x45218F`
