@@ -142,6 +142,7 @@ import {selectPortraitPalette} from './portraitPalette';
 import battleToolbar from '../../data/mappings/battle-toolbar.json';
 import nativeUiTemplates from '../../data/mappings/native-ui-templates.json';
 import unitTerrainMasks from '../../data/mappings/unit-terrain-masks.json';
+import specialTerrainLayers from '../../data/mappings/special-terrain-layers.json';
 
 const TILE=48;
 const ATTACK_TILE=64;
@@ -303,6 +304,21 @@ interface UnitTerrainMaskRow {
 interface UnitTerrainMaskDocument {
   source:string;
   rows:UnitTerrainMaskRow[];
+}
+
+interface SpecialTerrainLayerRow {
+  size:number;
+  direction:number;
+  phase:number;
+  maskOffset:number;
+  overlayOffset:number;
+  blocked:boolean[];
+  overlay:number[];
+}
+
+interface SpecialTerrainLayerDocument {
+  terrain:number;
+  rows:SpecialTerrainLayerRow[];
 }
 
 interface NativeItemRow {
@@ -7557,7 +7573,14 @@ export class BattleCanvas {
       unit.y*this.state.width+unit.x
     ]??0xff;
     const offset=nativeUnitTerrainMaskOffset(terrain,TILE);
-    if(offset===undefined)return undefined;
+    if(offset===undefined){
+      if(terrain===(specialTerrainLayers as SpecialTerrainLayerDocument).terrain){
+        return this.specialTerrainClippedUnitFrame(
+          unit,image,frame,mirrored
+        );
+      }
+      return undefined;
+    }
     const blocked=this.unitTerrainMaskRows.get(`${offset}:${TILE}`);
     if(!blocked)return undefined;
     const overlay=nativeActorRenderOverlay(
@@ -7583,6 +7606,59 @@ export class BattleCanvas {
       for(let x=0;x<TILE;x++){
         const maskX=mirrored?TILE-1-x:x;
         if(blocked[y*TILE+maskX])pixels.data[(y*TILE+x)*4+3]=0;
+      }
+    }
+    context.putImageData(pixels,0,0);
+    this.terrainClippedUnitImages.set(key,canvas);
+    return canvas;
+  }
+
+  private specialTerrainClippedUnitFrame(
+    unit:S00UnitView,image:CanvasImageSource,frame:number,mirrored:boolean
+  ):HTMLCanvasElement|undefined{
+    const direction=unit.direction&3;
+    const phase=this.animationPhase()&1;
+    const row=(specialTerrainLayers as SpecialTerrainLayerDocument).rows.find(
+      candidate=>candidate.size===TILE
+        &&candidate.direction===direction&&candidate.phase===phase
+    );
+    if(!row)return undefined;
+    const overlay=nativeActorRenderOverlay(
+      this.unitRecord(unit),this.animationPhase(),unit.hp
+    );
+    const key=`special:${unit.art}:${frame}:${direction}:${phase}:`
+      +`${Number(mirrored)}:${Number(overlay.darkened)}:`
+      +`${Number(overlay.statusColor)}`;
+    const cached=this.terrainClippedUnitImages.get(key);
+    if(cached)return cached;
+    const canvas=document.createElement('canvas');
+    canvas.width=TILE;canvas.height=TILE;
+    const context=canvas.getContext('2d');
+    if(!context)return undefined;
+    if(mirrored){
+      context.translate(TILE,0);
+      context.scale(-1,1);
+    }
+    context.drawImage(
+      image,frame*TILE,0,TILE,TILE,0,0,TILE,TILE
+    );
+    const pixels=context.getImageData(0,0,TILE,TILE);
+    const palette=this.scenePalette;
+    for(let y=0;y<TILE;y++){
+      for(let x=0;x<TILE;x++){
+        const sourceX=mirrored?TILE-1-x:x;
+        const pixel=y*TILE+x;
+        const target=pixel*4;
+        if(row.blocked[y*TILE+sourceX]){
+          pixels.data[target+3]=0;
+          continue;
+        }
+        const overlayIndex=row.overlay[y*TILE+sourceX]??0;
+        if(overlayIndex===0||!palette)continue;
+        pixels.data[target]=(palette[overlayIndex*3+1]??0)*16;
+        pixels.data[target+1]=(palette[overlayIndex*3+2]??0)*16;
+        pixels.data[target+2]=(palette[overlayIndex*3]??0)*16;
+        pixels.data[target+3]=255;
       }
     }
     context.putImageData(pixels,0,0);
