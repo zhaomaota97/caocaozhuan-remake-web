@@ -27,6 +27,15 @@ static dialog: it contains the group-icon-137 image, centered version and
 copyright strings, and a single `65x21` confirmation button. It must not use
 the generic empty-list panel that the other information dialogs require.
 
+Command `0x6A` follows `0x449CEC`: it is ignored unless runtime mode is 3 and
+the scenario index is below `0x3A`. Presentation is suspended, the scenario
+text is used when nonempty and its `lstrlenA` GBK length does not exceed
+`0xF9`, otherwise the bytes at `0x48E144` (`现在无法显示`) replace it.
+`0x474B59 -> 0x474B78` then opens resource `0x153` (`339`) with the title at
+`0x48E138` (`胜利条件`) and restores presentation after the nested presentation
+depth drains and the scenario camera is centered. Resource `345` is not used
+by this path.
+
 ## Main window procedure
 
 `0x474E57` preserves these branches in order:

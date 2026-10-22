@@ -989,7 +989,7 @@ export class BattleCanvas {
       }
       this.partySetupSlotBackgrounds.set(background.index,bytes);
     }
-    for(const resourceId of [167,186,325,333,335,339,340,345,348]){
+    for(const resourceId of [167,186,325,333,335,339,340,348]){
       const template=templates.dialogs.find(dialog=>dialog.resourceId===resourceId);
       if(!template){
         throw new Error(`Native toolbar dialog resource ${resourceId} is missing`);

@@ -3,10 +3,12 @@ import {
   nativeButaiSlctWindowProc,nativeGoButaiSlctWindowProc,
   nativeDispatchBattleCommand,
   nativeHexMapNameWindowProc,nativeMainBattleWindowProc,
+  nativeOpenVictoryConditions,
   nativeSmallMapWindowProc,nativeUpdatePointerInput,
   type NativeBattleCommandHost,
   type NativeMainBattleWindowProcHost,
   type NativePointerInputState,
+  type NativeVictoryConditionsHost,
   type NativeSmallMapWindowProcHost,
   type NativeUnitSelectorWindowProcHost,
   type NativeWindowProcHost
@@ -24,6 +26,41 @@ function baseHost(calls:string[]):NativeWindowProcHost{
 }
 
 describe('native battle window procedures',()=>{
+  it('preserves the 0x449CEC victory-condition guards and order',()=>{
+    const calls:string[]=[];
+    let runtime=true,index=0,text='';
+    const host:NativeVictoryConditionsHost={
+      runtimeModeThree:()=>runtime,
+      scenarioIndex:()=>index,
+      beginPresentationSuspension:()=>calls.push('begin'),
+      scenarioText:()=>text,
+      textBytes:value=>value.length,
+      fallbackText:()=>'\u73b0\u5728\u65e0\u6cd5\u663e\u793a',
+      title:()=>'\u80dc\u5229\u6761\u4ef6',
+      showTextDialog:(title,message)=>calls.push(`show:${title}:${message}`),
+      waitForPresentationDepth:()=>calls.push('wait'),
+      centerScenarioCamera:value=>calls.push(`center:${value}`),
+      endPresentationSuspension:()=>calls.push('end')
+    };
+    nativeOpenVictoryConditions(host);
+    runtime=false;
+    nativeOpenVictoryConditions(host);
+    runtime=true;
+    index=0x3a;
+    nativeOpenVictoryConditions(host);
+    index=0;
+    text='x'.repeat(250);
+    nativeOpenVictoryConditions(host);
+    expect(calls).toEqual([
+      'begin',
+      'show:\u80dc\u5229\u6761\u4ef6:\u73b0\u5728\u65e0\u6cd5\u663e\u793a',
+      'wait','center:0','end',
+      'begin',
+      'show:\u80dc\u5229\u6761\u4ef6:\u73b0\u5728\u65e0\u6cd5\u663e\u793a',
+      'wait','center:0','end'
+    ]);
+  });
+
   it('preserves 0x4260B2 pointer press/release fields',()=>{
     const state:NativePointerInputState={
       window:undefined,cursorX:0,cursorY:0,x:0,y:0,

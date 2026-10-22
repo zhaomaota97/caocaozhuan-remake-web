@@ -25,6 +25,46 @@ export interface NativeBattleCommandHost {
   treasureCatalog():void;
 }
 
+export interface NativeVictoryConditionsHost {
+  runtimeModeThree():boolean;
+  scenarioIndex():number;
+  beginPresentationSuspension():void;
+  scenarioText():string;
+  textBytes(text:string):number;
+  fallbackText():string;
+  title():string;
+  showTextDialog(title:string,text:string):void;
+  waitForPresentationDepth():void;
+  centerScenarioCamera(argument:number):void;
+  endPresentationSuspension():void;
+}
+
+/**
+ * Original 0x449CEC victory-condition command.
+ *
+ * The command is ignored outside runtime mode 3 or past scenario index 0x39.
+ * It suspends presentation, substitutes the original fallback for an empty
+ * value or a value above 0xF9 GBK bytes, opens the common text dialog, drains
+ * nested presentation work, centers the scenario and restores presentation.
+ */
+export const nativeOpenVictoryConditions=defineNativeFunction(
+  {
+    address:'0x00449CEC',name:'FUN_00449cec',status:'partial',
+    evidence:'docs/native-main/pseudocode/00449cec.c'
+  },
+  (host:NativeVictoryConditionsHost):void=>{
+    if(!host.runtimeModeThree()||host.scenarioIndex()>=0x3a)return;
+    host.beginPresentationSuspension();
+    const text=host.scenarioText();
+    const shownText=text.length===0||host.textBytes(text)>0xf9
+      ?host.fallbackText():text;
+    host.showTextDialog(host.title(),shownText);
+    host.waitForPresentationDepth();
+    host.centerScenarioCamera(0);
+    host.endPresentationSuspension();
+  }
+);
+
 export interface NativePointerInputState {
   window:unknown;
   cursorX:number;

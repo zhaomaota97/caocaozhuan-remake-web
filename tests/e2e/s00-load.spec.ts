@@ -715,13 +715,17 @@ test('battle toolbar commands open their native information surfaces',async({pag
   await page.evaluate(
     ()=>(window as any).nativePort.renderer.hideNativeToolbarDialog()
   );
-  for(const [x,resource] of [[239,345]]){
-    await clickCommand(x);
-    expect(await state()).toMatchObject({templateId:resource});
-    await page.evaluate(
-      ()=>(window as any).nativePort.renderer.hideNativeToolbarDialog()
-    );
-  }
+  await clickCommand(239);
+  expect(await page.evaluate(
+    ()=>(window as any).nativePort.renderer.nativeConfirmState()
+  )).toMatchObject({
+    title:'\u80dc\u5229\u6761\u4ef6',
+    message:expect.any(String),
+    resourceId:339
+  });
+  await page.evaluate(
+    ()=>(window as any).nativePort.renderer.hideNativeConfirm()
+  );
   await clickCommand(289);
   expect(await page.evaluate(()=>{
     const selected=(window as any).nativePort.session.selected;

@@ -55,7 +55,7 @@ import {
   nativeCommitEnvironmentSettings
 } from '../native/functions/settingsDialog';
 import {
-  nativeDispatchBattleCommand
+  nativeDispatchBattleCommand,nativeOpenVictoryConditions
 } from '../native/functions/battleWindowProcedures';
 
 const nativeUnitInfoMessageBlocks=new Map<number,Uint8Array>(
@@ -560,11 +560,22 @@ const openNativeRosterOverview=()=>{
   });
 };
 const openNativeVictoryConditions=()=>{
-  const text=(session?.scenarioText||'').trim();
-  renderer.showNativeToolbarDialog({
-    templateId:345,title:'胜利条件',headers:[],
-    rows:(text||'当前剧本未提供胜利条件文本。')
-      .split(/\r?\n/).filter(Boolean).map(line=>[line])
+  nativeOpenVictoryConditions({
+    runtimeModeThree:()=>state.memory.readU8(0x004ac63c)===3,
+    scenarioIndex:()=>state.memory.readU32(0x004b3d08),
+    beginPresentationSuspension:()=>{},
+    scenarioText:()=>(session?.scenarioText??'').trim(),
+    textBytes:text=>Array.from(text).reduce(
+      (count,character)=>count+(character.charCodeAt(0)<0x100?1:2),0
+    ),
+    fallbackText:()=>'\u73b0\u5728\u65e0\u6cd5\u663e\u793a',
+    title:()=>'\u80dc\u5229\u6761\u4ef6',
+    showTextDialog:(title,text)=>{
+      renderer.showNativeConfirm(title,text,()=>{},undefined,339);
+    },
+    waitForPresentationDepth:()=>{},
+    centerScenarioCamera:()=>{},
+    endPresentationSuspension:()=>{}
   });
 };
 const openNativeVersionInfo=()=>{

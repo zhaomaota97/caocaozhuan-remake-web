@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1139,
+  "portedCount": 1140,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -3591,6 +3591,11 @@
       "address": "0x00449c9f",
       "file": "src/native/functions/thunks.ts",
       "name": "FUN_00449c9f"
+    },
+    {
+      "address": "0x00449cec",
+      "file": "src/native/functions/battleWindowProcedures.ts",
+      "name": "FUN_00449cec"
     },
     {
       "address": "0x00449f91",
