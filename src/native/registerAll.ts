@@ -87,6 +87,7 @@ import './functions/terrain';
 import './functions/terrainBlend';
 import './functions/terrainOverview';
 import './functions/textFormat';
+import './functions/textInterpreter';
 import './functions/textState';
 import './functions/threadState';
 import './functions/thunks';

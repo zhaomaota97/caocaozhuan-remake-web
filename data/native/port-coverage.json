@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1819,
+  "portedCount": 1828,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -1483,6 +1483,11 @@
       "name": "FUN_0040f279"
     },
     {
+      "address": "0x0040f501",
+      "file": "src/native/functions/textInterpreter.ts",
+      "name": "FUN_0040f501"
+    },
+    {
       "address": "0x0040f548",
       "file": "src/native/functions/font.ts",
       "name": "FUN_0040f548"
@@ -1533,6 +1538,11 @@
       "name": "FUN_0040fb78"
     },
     {
+      "address": "0x0040fba9",
+      "file": "src/native/functions/textInterpreter.ts",
+      "name": "FUN_0040fba9"
+    },
+    {
       "address": "0x0040fc1a",
       "file": "src/native/functions/recordLeaves.ts",
       "name": "FUN_0040fc1a"
@@ -1553,6 +1563,26 @@
       "name": "FUN_0040fc87"
     },
     {
+      "address": "0x0040fcb1",
+      "file": "src/native/functions/textInterpreter.ts",
+      "name": "FUN_0040fcb1"
+    },
+    {
+      "address": "0x0040fce2",
+      "file": "src/native/functions/textInterpreter.ts",
+      "name": "FUN_0040fce2"
+    },
+    {
+      "address": "0x0040fd1a",
+      "file": "src/native/functions/textInterpreter.ts",
+      "name": "FUN_0040fd1a"
+    },
+    {
+      "address": "0x0040fd4a",
+      "file": "src/native/functions/textInterpreter.ts",
+      "name": "FUN_0040fd4a"
+    },
+    {
       "address": "0x0040fd82",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0040fd82"
@@ -1563,9 +1593,24 @@
       "name": "FUN_0040fd9b"
     },
     {
+      "address": "0x0040fdda",
+      "file": "src/native/functions/textInterpreter.ts",
+      "name": "FUN_0040fdda"
+    },
+    {
       "address": "0x0040fe0e",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_0040fe0e"
+    },
+    {
+      "address": "0x0040fe1f",
+      "file": "src/native/functions/textInterpreter.ts",
+      "name": "FUN_0040fe1f"
+    },
+    {
+      "address": "0x0040ff90",
+      "file": "src/native/functions/textInterpreter.ts",
+      "name": "FUN_0040ff90"
     },
     {
       "address": "0x00410077",
