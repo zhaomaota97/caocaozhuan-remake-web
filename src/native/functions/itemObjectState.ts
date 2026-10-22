@@ -1379,6 +1379,23 @@ export const nativeDestroyToolbarControl472660=defineNativeFunction(
   }
 );
 
+/** Original 0x472600 composite array then toolbar destruction order. */
+export const nativeDestroyComposite472600=defineNativeFunction(
+  {
+    address:'0x00472600',
+    name:'FUN_00472600',
+    evidence:'docs/native-main/pseudocode/00472600.c'
+  },
+  (
+    record:NativeItemObjectRecord,baseAddress:number,
+    global:NativeControlLifecycleGlobal,
+    host:NativeControlLifecycleHost&NativeArrayLifecycleHost
+  ):void=>{
+    nativeDestroyArray472680((baseAddress+0x6a0)>>>0,host);
+    nativeDestroyToolbarControl472660(subRecord(record,8),global,host);
+  }
+);
+
 export interface NativeFixedMenuControlHost {
   record(address:number):NativeItemObjectRecord;
   lifecycleGlobal():NativeControlLifecycleGlobal;

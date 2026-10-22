@@ -34,7 +34,7 @@ import {
   nativeDestroyComposite4726d0,nativeDestroyItemDescriptor472ef0,
   nativeDestroyItemControl475880,nativeConstructor47b2b0,
   nativeConstructorGlobal47b2b0,nativeConstructAndDestroyGlobal47b2b0,
-  nativeConstructor479c45
+  nativeConstructor479c45,nativeDestroyComposite472600
 } from '../../src/native/functions/itemObjectState';
 
 function dword(bytes:Uint8Array,offset:number):number{
@@ -539,6 +539,26 @@ it('preserves the 0x4726D0 nested destruction order',()=>{
     dword(record.bytes,0xc),dword(record.bytes,0xe0),
     dword(record.bytes,0x27c)
   ]).toEqual([0x486f00,0x486f00,0x486f00]);
+});
+
+it('preserves 0x472600 array-before-toolbar destruction',()=>{
+  const record={bytes:new Uint8Array(0x100)};
+  const global={count:2};
+  const calls:string[]=[];
+  nativeDestroyComposite472600(record,0x4000,global,{
+    destroyRecord:(address:number,callback:number)=>
+      calls.push(`${address.toString(16)}:${callback.toString(16)}`),
+    finishDestruction:()=>calls.push('finish'),
+    setVtable:()=>{},
+    releaseExtra:()=>{},
+    destroyExtension:()=>{},
+    remove:()=>{},
+    setWindowProc:()=>0,
+    releaseRegistry:()=>{}
+  });
+  expect(calls).toEqual(['4758:40e1f0','4744:40e1f0','4730:40e1f0','finish']);
+  expect(global.count).toBe(0);
+  expect(dword(record.bytes,8)).toBe(0x486f00);
 });
 
 it('preserves the 0x472750 nested destruction order',()=>{
