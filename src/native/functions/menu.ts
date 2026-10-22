@@ -66,3 +66,50 @@ export const nativeSetApplicationMenuState=defineNativeFunction(
     menu.refresh();
   }
 );
+
+export interface NativeMainMenuResourceHost {
+  getMenu(window:unknown):unknown;
+  loadMenu(instance:unknown,name:string):unknown;
+  setMenu(window:unknown,menu:unknown):void;
+  drawMenuBar(window:unknown):void;
+  destroyMenu(menu:unknown):void;
+}
+
+/**
+ * Original 0x475967 application-menu replacement. The previous menu is read
+ * first; APPMENU is loaded, installed and drawn before old-menu destruction.
+ */
+export const nativeLoadApplicationMenu=defineNativeFunction(
+  {
+    address:'0x00475967',name:'FUN_00475967',
+    evidence:'docs/native-main/pseudocode/00475967.c'
+  },
+  (
+    mainWindow:unknown,instance:unknown,host:NativeMainMenuResourceHost
+  ):void=>{
+    const previous=host.getMenu(mainWindow);
+    const loaded=host.loadMenu(instance,'APPMENU');
+    host.setMenu(mainWindow,loaded);
+    host.drawMenuBar(mainWindow);
+    host.destroyMenu(previous);
+  }
+);
+
+/**
+ * Original 0x475CEA positional menu-item uncheck loop. MF_BYPOSITION (0x400)
+ * is sent for every index in `0..count-1`.
+ */
+export const nativeClearMenuChecks=defineNativeFunction(
+  {
+    address:'0x00475CEA',name:'FUN_00475cea',
+    evidence:'docs/native-main/pseudocode/00475cea.c'
+  },
+  (
+    menu:unknown,count:number,
+    host:{checkMenuItem(menu:unknown,index:number,flags:number):void}
+  ):void=>{
+    for(let index=0;index<(count|0);index++){
+      host.checkMenuItem(menu,index,0x400);
+    }
+  }
+);

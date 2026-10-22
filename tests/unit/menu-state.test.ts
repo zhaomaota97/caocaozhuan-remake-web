@@ -1,9 +1,36 @@
 import {describe,expect,it} from 'vitest';
 import {
+  nativeClearMenuChecks,nativeLoadApplicationMenu,
   nativeSetApplicationMenuState,nativeSetToolbarMenuState
 } from '../../src/native/functions/menu';
 
 describe('native application menu state',()=>{
+  it('replaces 0x475967 APPMENU before destroying the old menu',()=>{
+    const calls:string[]=[];
+    nativeLoadApplicationMenu('main','instance',{
+      getMenu:window=>{calls.push(`get:${String(window)}`);return 'old';},
+      loadMenu:(instance,name)=>{
+        calls.push(`load:${String(instance)}:${name}`);return 'new';
+      },
+      setMenu:(window,menu)=>
+        calls.push(`set:${String(window)}:${String(menu)}`),
+      drawMenuBar:window=>calls.push(`draw:${String(window)}`),
+      destroyMenu:menu=>calls.push(`destroy:${String(menu)}`)
+    });
+    expect(calls).toEqual([
+      'get:main','load:instance:APPMENU','set:main:new',
+      'draw:main','destroy:old'
+    ]);
+  });
+
+  it('clears 0x475CEA menu checks by position',()=>{
+    const calls:string[]=[];
+    nativeClearMenuChecks('menu',3,{
+      checkMenuItem:(_menu,index,flags)=>calls.push(`${index}:${flags}`)
+    });
+    expect(calls).toEqual(['0:1024','1:1024','2:1024']);
+  });
+
   it('preserves toolbar command order and mode-2 exceptions',()=>{
     const events:string[]=[];
     const toolbar={send:(_window:number,_message:number,id:number,lparam:number)=>{

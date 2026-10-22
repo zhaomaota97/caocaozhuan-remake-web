@@ -26,3 +26,4 @@ final storage-kind clear are preserved.
 
 `0x472E70` closes an MFC dialog with result zero. `0x472FF0` resets the
 `0x4613F3` progress-text record to zero values with text flags `0x26`.
+`0x4758B0` is the corresponding dialog close path with result two.

@@ -1,6 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {
   nativeCloseMfcDialog,
+  nativeCloseMfcDialogResult2,
   nativeDetachMfcChild,
   nativeDispatchMfcEraseBackground,nativeDispatchMfcWindowMessage,
   nativeIncrementMfcCaptureCounter,
@@ -220,6 +221,14 @@ describe('native MFC window state',()=>{
       endDialog:(dialog,result)=>calls.push([dialog,result])
     });
     expect(calls).toEqual([['dialog',0]]);
+  });
+
+  it('closes 0x4758B0 dialogs with result two',()=>{
+    const calls:unknown[][]=[];
+    nativeCloseMfcDialogResult2({dialog:'dialog'},{
+      endDialog:(dialog,result)=>calls.push([dialog,result])
+    });
+    expect(calls).toEqual([['dialog',2]]);
   });
 
   it('resets 0x472FF0 progress-text fields',()=>{

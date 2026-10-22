@@ -264,6 +264,18 @@ export const nativeCloseMfcDialog=defineNativeFunction(
   ):void=>host.endDialog(state.dialog,0)
 );
 
+/** Original 0x4758B0 dialog close with native result two. */
+export const nativeCloseMfcDialogResult2=defineNativeFunction(
+  {
+    address:'0x004758B0',name:'FUN_004758b0',
+    evidence:'docs/native-main/pseudocode/004758b0.c'
+  },
+  (
+    state:{dialog:unknown},
+    host:{endDialog(dialog:unknown,result:number):void}
+  ):void=>host.endDialog(state.dialog,2)
+);
+
 /** Original 0x472FF0 progress-text field clear. */
 export const nativeResetProgressText=defineNativeFunction(
   {

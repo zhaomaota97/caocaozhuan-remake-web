@@ -41,6 +41,10 @@ The adjacent result-dialog chain is also registered in
 - `0x46F9BA` restores owner activation, applies the cursor-half/MulDiv
   positioning rule and clamps before `SetWindowPos(...,0x0D)`.
 - `0x46F034` initializes item selection and opens resource `0x149`.
+- `0x475967` reads the previous menu, loads and installs `APPMENU`, redraws
+  the menu bar, then destroys the previous menu.
+- `0x475CEA` clears menu checks from position zero through `count - 1` with
+  `MF_BYPOSITION (0x400)`.
 - `0x46F0AC` preserves image-list, selection-result and base-dispatch branches.
 - `0x46EBC7` dispatches both nested result owners and maps list notification
   `-0x227` through message `0x130B` into the result-panel switch.
