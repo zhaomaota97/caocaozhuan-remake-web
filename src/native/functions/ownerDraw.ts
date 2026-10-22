@@ -23,6 +23,9 @@ import {nativeEquipmentTierThreshold} from './equipment';
 import {
   nativeIndexedResourceBase,nativePointerFirstDwordEqualsOne
 } from './miscNativeFunctions';
+import {
+  nativeExpandIndexedRow,type NativeIndexedRowExpansionState
+} from './windowSurfaceState';
 
 export interface NativeTileObject {
   bytes:Uint8Array;
@@ -83,6 +86,37 @@ export const nativeInitializeTileObject40ac82=defineNativeFunction(
     writeU32(record,0x28,heightTiles*0x30);
     writeU32(record,0x20,0);
     return record;
+  }
+);
+
+/**
+ * Original 0x40A79D tile-palette mismatch probe. The 72 stored RGB triples at
+ * +0x34 are compared against indexed source entries 0xAE onward.
+ */
+export const nativeTilePaletteMismatch=defineNativeFunction(
+  {
+    address:'0x0040A79D',name:'FUN_0040a79d',
+    evidence:'docs/native-main/pseudocode/0040a79d.c'
+  },
+  (
+    tile:NativeTileObject,expansion:NativeIndexedRowExpansionState
+  ):0|1=>{
+    if(tile.bytes.length<0x34+0x48*3){
+      throw new RangeError('Native tile palette table is truncated');
+    }
+    const expanded=new Uint8Array(3);
+    for(let index=0;index<0x48;index++){
+      const row=nativeExpandIndexedRow(
+        expansion,0xae+index,1,expanded
+      );
+      const offset=0x34+index*3;
+      if(
+        tile.bytes[offset]!==row[0]
+        ||tile.bytes[offset+1]!==row[1]
+        ||tile.bytes[offset+2]!==row[2]
+      )return 1;
+    }
+    return 0;
   }
 );
 

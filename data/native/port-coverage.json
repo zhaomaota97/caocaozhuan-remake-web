@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1773,
+  "portedCount": 1775,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -471,6 +471,11 @@
       "address": "0x0040a778",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0040a778"
+    },
+    {
+      "address": "0x0040a79d",
+      "file": "src/native/functions/ownerDraw.ts",
+      "name": "FUN_0040a79d"
     },
     {
       "address": "0x0040ac82",
@@ -8336,6 +8341,11 @@
       "address": "0x0047c883",
       "file": "src/native/functions/windowDrawingState.ts",
       "name": "FUN_0047c883"
+    },
+    {
+      "address": "0x0047c966",
+      "file": "src/native/functions/dibLifecycle.ts",
+      "name": "FUN_0047c966"
     },
     {
       "address": "0x0047ca88",

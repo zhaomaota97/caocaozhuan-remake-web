@@ -1,7 +1,8 @@
 import {defineNativeFunction} from '../registry';
 import {
   nativeCreateCompatibleDrawingContext,nativeCreateDibSection,
-  nativeInitializeDibFormat,type NativeDibFormatHost,
+  nativeBitBlt,nativeInitializeDibFormat,nativeSetDibColorTable,
+  type NativeDibFormatHost,
   type NativeGdiDrawingHost
 } from './gdiWrappers';
 
@@ -87,5 +88,75 @@ export const nativeDestroyDibSurface=defineNativeFunction(
     host.selectObject(surface.dc,surface.previousObject);
     host.deleteObject(surface.bitmap);
     host.deleteDC(surface.dc);
+  }
+);
+
+export interface NativeIndexedSurfaceBlitState {
+  enabled:boolean;
+  paletteInitialized:boolean;
+  palette:unknown;
+  windows:unknown[];
+  contexts:unknown[];
+  widths:number[];
+  heights:number[];
+  paletteEntries:Uint8Array;
+}
+
+export interface NativeIndexedSurfaceBlitHost {
+  gdi():NativeGdiDrawingHost;
+  getPaletteEntries(
+    palette:unknown,start:number,count:number,
+    output:Uint8Array
+  ):void;
+  getDC(window:unknown):unknown;
+  releaseDC(window:unknown,dc:unknown):void;
+  selectPalette(dc:unknown,palette:unknown,background:number):void;
+  realizePalette(dc:unknown):void;
+}
+
+/**
+ * Original 0x47C966 indexed-window blit. The palette byte order is corrected
+ * once, dimensions are clamped to the indexed surface, then the window DC is
+ * selected into the palette and copied with an opaque SRCCOPY blit.
+ */
+export const nativeBlitIndexedSurfaceToWindow=defineNativeFunction(
+  {
+    address:'0x0047C966',name:'FUN_0047c966',
+    evidence:'docs/native-main/pseudocode/0047c966.c'
+  },
+  (
+    state:NativeIndexedSurfaceBlitState,index:number,x:number,y:number,
+    width:number,height:number,host:NativeIndexedSurfaceBlitHost
+  ):void=>{
+    const source=state.contexts[index];
+    if(!state.enabled||width===0||height===0||!source)return;
+    if(!state.paletteInitialized){
+      if(state.paletteEntries.length<0x400){
+        throw new RangeError('Native palette entry buffer is truncated');
+      }
+      const sourceEntries=new Uint8Array(0x400);
+      host.getPaletteEntries(
+        state.palette,0,0x100,sourceEntries
+      );
+      for(let entry=0;entry<0x100;entry++){
+        state.paletteEntries[entry*4]=sourceEntries[entry*4+2]!;
+        state.paletteEntries[entry*4+1]=sourceEntries[entry*4+1]!;
+        state.paletteEntries[entry*4+2]=sourceEntries[entry*4]!;
+        state.paletteEntries[entry*4+3]=0;
+      }
+      nativeSetDibColorTable(
+        source,0,0x100,state.paletteEntries,host.gdi()
+      );
+    }
+    if((state.widths[index]??0)<width)width=state.widths[index]!;
+    if((state.heights[index]??0)<height)height=state.heights[index]!;
+    const window=state.windows[index];
+    const dc=host.getDC(window);
+    host.selectPalette(dc,state.palette,0);
+    host.realizePalette(dc);
+    nativeBitBlt(
+      dc,x,y,width,height,source,x,y,host.gdi()
+    );
+    host.releaseDC(window,dc);
   }
 );

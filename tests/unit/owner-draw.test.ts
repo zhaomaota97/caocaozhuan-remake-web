@@ -1,7 +1,8 @@
 import {expect,it} from 'vitest';
 import {
   nativeDrawEquipmentListItem,nativeDrawTiledBackground40ad27,
-  nativeInitializeTileObject40ac82,nativeResetTileObject40b830
+  nativeInitializeTileObject40ac82,nativeResetTileObject40b830,
+  nativeTilePaletteMismatch
 } from '../../src/native/functions/ownerDraw';
 
 function gbkText(bytes:number[]):Uint8Array{
@@ -39,6 +40,27 @@ it('preserves 0x40AD27 modulo and tiled blit order',()=>{
   )).toBe(1);
   expect(calls[0]).toBe('93:52:3:5');
   expect(calls[1]).toBe('8:52:0:5');
+});
+
+it('checks 0x40A79D tile palette bytes against indexed source rows',()=>{
+  const source=new Uint8Array((0xae+0x48)*4+4);
+  const tile={bytes:new Uint8Array(0x34+0x48*3)};
+  for(let index=0;index<0x48;index++){
+    const sourceOffset=(0xae+index)*4;
+    source[sourceOffset-2]=index&255;
+    source[sourceOffset]=index+1;
+    source[sourceOffset-1]=index+2;
+    const tileOffset=0x34+index*3;
+    tile.bytes[tileOffset]=index;
+    tile.bytes[tileOffset+1]=index+1;
+    tile.bytes[tileOffset+2]=index+2;
+  }
+  const expansion={
+    drawMode:7,shift:0,source,sourceBase:0
+  };
+  expect(nativeTilePaletteMismatch(tile,expansion)).toBe(0);
+  tile.bytes[0x34+5*3+1]^=1;
+  expect(nativeTilePaletteMismatch(tile,expansion)).toBe(1);
 });
 
 it('draws 0x46A1A3 selected-row tile, texts and separator in order',()=>{

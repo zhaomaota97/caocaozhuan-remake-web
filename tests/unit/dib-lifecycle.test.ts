@@ -1,6 +1,7 @@
 import {expect,it} from 'vitest';
 import {
-  nativeCreateDibSurface,nativeDestroyDibSurface
+  nativeBlitIndexedSurfaceToWindow,nativeCreateDibSurface,
+  nativeDestroyDibSurface
 } from '../../src/native/functions/dibLifecycle';
 
 it('creates and releases 0x47EE63/0x47EF1F DIB surfaces in native order',()=>{
@@ -77,4 +78,45 @@ it('keeps 0x47EE63 direction state when compatible DC creation fails',()=>{
   expect(nativeCreateDibSurface(state,0,10,2,host as any)).toBe(0);
   expect(state.flip[0]).toBe(1);
   expect(state.heights[0]).toBe(-10);
+});
+
+it('corrects palette bytes and clips 0x47C966 indexed blits',()=>{
+  const calls:string[]=[];
+  const entries=new Uint8Array(0x400);
+  entries.set([10,20,30,40,50,60,70,80],0);
+  const gdi={
+    setDibColorTable:(
+      dc:unknown,start:number,count:number,colors:Uint8Array
+    )=>calls.push(`colors:${String(dc)}:${start}:${count}:${colors.slice(0,4).join(',')}`),
+    createDibSection:()=>{},
+    getObjectDword:()=>0,
+    bitBlt:(
+      dest:unknown,x:number,y:number,width:number,height:number,
+      source:unknown
+    )=>calls.push(`blit:${String(dest)}:${x}:${y}:${width}:${height}:${String(source)}`),
+    acquireScreenDC:()=>undefined,createCompatibleDC:()=>undefined,
+    setStretchBltMode:()=>{},releaseScreenDC:()=>{}
+  };
+  const state={
+    enabled:true,paletteInitialized:false,palette:'palette',
+    windows:['window'],contexts:['surface'],widths:[100],heights:[80],
+    paletteEntries:new Uint8Array(0x400)
+  };
+  nativeBlitIndexedSurfaceToWindow(state,0,10,20,120,90,{
+    gdi:()=>gdi,
+    getPaletteEntries:(_palette,start,count,output)=>{
+      calls.push(`entries:${start}:${count}`);output.set(entries);
+    },
+    getDC:(window)=>{calls.push(`dc:${String(window)}`);return 'window-dc';},
+    releaseDC:(window,dc)=>calls.push(`release:${String(window)}:${String(dc)}`),
+    selectPalette:()=>calls.push('select-palette'),
+    realizePalette:()=>calls.push('realize')
+  });
+  expect(calls).toEqual([
+    'entries:0:256',
+    'colors:surface:0:256:30,20,10,0',
+    'dc:window','select-palette','realize',
+    'blit:window-dc:10:20:100:80:surface',
+    'release:window:window-dc'
+  ]);
 });
