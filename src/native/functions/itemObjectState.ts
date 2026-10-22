@@ -18,6 +18,10 @@ import {
 import type {NativeWindowControllerRegistry} from './windowSubclass';
 import {nativeIdentity45f710} from './miscNativeFunctions';
 import {nativeThunk476e76,type NativeThunkHost} from './thunks';
+import {
+  nativeDestroyArrayRecords,nativeInitializeArrayRecords,
+  type NativeArrayConstructionHost,type NativeArrayLifecycleHost
+} from './arrayLifecycle';
 
 export interface NativeItemObjectRecord {
   bytes:Uint8Array;
@@ -867,6 +871,44 @@ export const nativeDestroyComposite472b80=defineNativeFunction(
     nativeDestroyToolbarControl(state,global,host);
     commitLifecycleState(child,state);
     nativeDestroyItemOwnerObject(record,global,host);
+  }
+);
+
+/** Original 0x4757B0 object constructor with an array at +0x1C. */
+export const nativeConstructor4757b0=defineNativeFunction(
+  {
+    address:'0x004757B0',
+    name:'FUN_004757b0',
+    evidence:'docs/native-main/pseudocode/004757b0.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    baseAddress:number,
+    host:NativeArrayConstructionHost
+  ):NativeItemObjectRecord=>{
+    nativeInitializeItemObjectBase(record);
+    nativeInitializeArrayRecords(
+      (baseAddress+0x1c)>>>0,0x34,0x32,0x00475850,host
+    );
+    writeU32(record,0,0x00487548);
+    return record;
+  }
+);
+
+/** Original 0x4757F0 array destruction at object offset +0x1C. */
+export const nativeDestroyArray4757f0=defineNativeFunction(
+  {
+    address:'0x004757F0',
+    name:'FUN_004757f0',
+    evidence:'docs/native-main/pseudocode/004757f0.c'
+  },
+  (
+    baseAddress:number,
+    host:NativeArrayLifecycleHost
+  ):void=>{
+    nativeDestroyArrayRecords(
+      (baseAddress+0x1c)>>>0,0x34,0x32,0x00475880,host
+    );
   }
 );
 

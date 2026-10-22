@@ -8,6 +8,9 @@ import {nativeMovementType} from './movement';
 import {
   nativeRefreshChildList,type NativeChildListRefreshHost
 } from './windowMessages';
+import {
+  nativeQueryToolbarState,type NativeToolbarStateHost
+} from './toolbarControl';
 
 export interface ItemCategory {
   id:number;
@@ -379,6 +382,51 @@ export const nativeHasEquipmentCategory=defineNativeFunction(
       }
     }
     return false;
+  }
+);
+
+export interface NativeEquipmentToolbarHost extends NativeToolbarStateHost {
+  toolbarRecord(index:number):NativeIndexedRecord;
+}
+
+/** Original 0x466446 equipment toolbar availability scaling. */
+export const nativeEquipmentToolbarAmount=defineNativeFunction(
+  {
+    address:'0x00466446',
+    name:'FUN_00466446',
+    evidence:'docs/native-main/pseudocode/00466446.c'
+  },
+  (
+    controller:NativeIndexedRecord,
+    command:number,
+    tables:NativeEquipmentTables,
+    host:NativeEquipmentToolbarHost
+  ):number=>{
+    const toolbarIndex=nativeQueryToolbarState(host,command);
+    let amount=readByte(host.toolbarRecord(toolbarIndex),0x0e);
+    const unitId=readDword(controller,0x50);
+    const firstCharacter=tables.characterRecord(unitId);
+    const slots:EquipmentSlot[]=[0,1,2].map(slot=>({
+      itemId:nativeTripleByte2e(firstCharacter,slot)
+    }));
+    const itemIds=[...new Set(slots.map(slot=>slot.itemId).filter(id=>id!==0xff))];
+    const categories=itemIds.map(id=>{
+      const item=tables.itemRecord(id);
+      return {
+        id,
+        categoryByte:readByte(item,0x11),
+        equipmentEffectCategory:readByte(item,0x14),
+        baseValue:readByte(item,0x15),
+        secondaryValue:readByte(item,0x16)
+      };
+    });
+    if(nativeHasEquipmentCategory(slots,categories,1)){
+      const secondCharacter=tables.characterRecord(unitId);
+      const divisor=nativeEquipmentEffectValue(secondCharacter,1,tables)&0xff;
+      if(divisor===0)throw new RangeError('Native equipment toolbar divisor is zero');
+      amount=Math.trunc((amount|0)/(divisor|0));
+    }
+    return amount&0xff;
   }
 );
 

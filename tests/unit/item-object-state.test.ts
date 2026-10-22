@@ -22,7 +22,8 @@ import {
   nativeDestroyToolbarControl472660,nativeConstructor472e50,
   nativeConstructor472e90,nativeConstructor472ed0,nativeConstructor473010,
   nativeConstructor4730b0,nativeDestroyComposite472b80,
-  nativeDestroyComposite4756a0
+  nativeDestroyComposite4756a0,nativeConstructor4757b0,
+  nativeDestroyArray4757f0
 } from '../../src/native/functions/itemObjectState';
 
 function dword(bytes:Uint8Array,offset:number):number{
@@ -292,6 +293,31 @@ it('preserves the 0x4756A0 and 0x472B80 destruction order',()=>{
   expect(dword(owner.bytes,0x24)).toBe(0x486f00);
   expect(dword(owner.bytes,0xc)).toBe(0x4865e0);
   expect(calls).toEqual(['owner:4865e0']);
+});
+
+it('constructs and destroys the 0x4757B0 array at +0x1C',()=>{
+  const record={bytes:new Uint8Array(0x40)};
+  const calls:string[]=[];
+  nativeConstructor4757b0(record,0x1000,{
+    initializeRecord:(address,callback)=>
+      calls.push(`init:${address.toString(16)}:${callback.toString(16)}`),
+    finishConstruction:()=>calls.push('finish-init')
+  });
+  expect(dword(record.bytes,0)).toBe(0x487548);
+  expect(calls).toHaveLength(0x33);
+  expect(calls[0]).toBe('init:101c:475850');
+  expect(calls[0x31]).toBe('init:1a10:475850');
+  expect(calls[0x32]).toBe('finish-init');
+
+  calls.length=0;
+  nativeDestroyArray4757f0(0x1000,{
+    destroyRecord:(address,callback)=>
+      calls.push(`destroy:${address.toString(16)}:${callback.toString(16)}`),
+    finishDestruction:()=>calls.push('finish-destroy')
+  });
+  expect(calls[0]).toBe('destroy:1a10:475880');
+  expect(calls[0x31]).toBe('destroy:101c:475880');
+  expect(calls[0x32]).toBe('finish-destroy');
 });
 
 it('preserves fixed menu-control construction and reverse destruction',()=>{

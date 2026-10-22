@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1647,
+  "portedCount": 1650,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -6348,6 +6348,11 @@
       "name": "FUN_00465ff9"
     },
     {
+      "address": "0x00466446",
+      "file": "src/native/functions/equipment.ts",
+      "name": "FUN_00466446"
+    },
+    {
       "address": "0x00466548",
       "file": "src/native/functions/listController.ts",
       "name": "FUN_00466548"
@@ -7421,6 +7426,16 @@
       "address": "0x00475790",
       "file": "src/native/functions/toolbarControl.ts",
       "name": "FUN_00475790"
+    },
+    {
+      "address": "0x004757b0",
+      "file": "src/native/functions/itemObjectState.ts",
+      "name": "FUN_004757b0"
+    },
+    {
+      "address": "0x004757f0",
+      "file": "src/native/functions/itemObjectState.ts",
+      "name": "FUN_004757f0"
     },
     {
       "address": "0x00475810",

@@ -4,6 +4,7 @@ import {
   nativeAutoEquipCharacterSlot,nativeClearEquipmentSlot,
   nativeCountCharactersEquippingItem,
   nativeEquipmentEffectValue,nativeEquipmentTierThreshold,
+  nativeEquipmentToolbarAmount,
   nativeRefreshSixteenEquipmentRows,nativeRefreshTwoHundredEquipmentRows,
   nativeWriteBattleActorEquipment,nativeWriteCharacterEquipment,
   type NativeEquipmentTables
@@ -180,5 +181,35 @@ describe('native equipment slot controller',()=>{
     expect(nativeEquipmentEffectValue(character,0x2b,synthetic)).toBe(7);
     character.bytes[0x31]=0xff;
     expect(nativeEquipmentEffectValue(character,0x2b,synthetic)).toBe(12);
+  });
+
+  it('scales 0x466446 toolbar availability by equipment effect',()=>{
+    const controller={bytes:new Uint8Array(0x54)};
+    new DataView(controller.bytes.buffer).setUint32(0x50,3,true);
+    const character={bytes:new Uint8Array(0x40)};
+    const item={bytes:new Uint8Array(0x19)};
+    item.bytes[0x11]=3;
+    item.bytes[0x14]=1;
+    item.bytes[0x16]=5;
+    const tables:NativeEquipmentTables={
+      characterRecord:()=>character,
+      itemRecord:()=>item,
+      classGrowth:()=>0
+    };
+    const toolbar={bytes:new Uint8Array(0x46)};
+    toolbar.bytes[0x0e]=100;
+    const calls:string[]=[];
+    expect(nativeEquipmentToolbarAmount(controller,9,tables,{
+      send:(message,wParam,state)=>{
+        calls.push(`query:${message}:${wParam}:${state[1]}`);
+        state[3]=4;
+        return 4;
+      },
+      toolbarRecord:index=>{
+        calls.push(`record:${index}`);
+        return toolbar;
+      }
+    })).toBe(20);
+    expect(calls).toEqual(['query:4101:0:9','record:4']);
   });
 });
