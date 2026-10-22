@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1740,
+  "portedCount": 1741,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -6601,6 +6601,11 @@
       "address": "0x00469b7e",
       "file": "src/native/functions/mfcWindowState.ts",
       "name": "FUN_00469b7e"
+    },
+    {
+      "address": "0x00469c60",
+      "file": "src/native/functions/equipmentDialog.ts",
+      "name": "FUN_00469c60"
     },
     {
       "address": "0x00469e77",
