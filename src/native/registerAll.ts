@@ -51,6 +51,7 @@ import './functions/itemObjectState';
 import './functions/items';
 import './functions/listController';
 import './functions/miscNativeFunctions';
+import './functions/miscStateOps';
 import './functions/miscWindowFunctions';
 import './functions/miscUiControllers';
 import './functions/menu';

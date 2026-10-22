@@ -55,9 +55,8 @@ export const nativeForwardThreadStatus=defineNativeFunction(
     name:'FUN_0047c521',
     evidence:'docs/native-main/pseudocode/0047c521.c'
   },
-  (state:NativeThreadState,host:NativeThreadHost):void=>{
-    nativeGetThreadStatus(state,host);
-  }
+  (state:NativeThreadState,host:NativeThreadHost):0|1=>
+    nativeGetThreadStatus(state,host)
 );
 
 /** Original 0x47C434 terminate-thread and clear state. */

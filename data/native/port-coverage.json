@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1934,
+  "portedCount": 1937,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -5343,6 +5343,11 @@
       "name": "FUN_00443c1d"
     },
     {
+      "address": "0x00449a90",
+      "file": "src/native/functions/miscStateOps.ts",
+      "name": "FUN_00449a90"
+    },
+    {
       "address": "0x00449a9f",
       "file": "src/native/functions/thunks.ts",
       "name": "FUN_00449a9f"
@@ -5448,6 +5453,11 @@
       "name": "FUN_0044a1f9"
     },
     {
+      "address": "0x0044a3f6",
+      "file": "src/native/functions/miscStateOps.ts",
+      "name": "FUN_0044a3f6"
+    },
+    {
       "address": "0x0044a421",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_0044a421"
@@ -5476,6 +5486,11 @@
       "address": "0x0044a971",
       "file": "src/native/functions/smallMap.ts",
       "name": "FUN_0044a971"
+    },
+    {
+      "address": "0x0044c36b",
+      "file": "src/native/functions/miscStateOps.ts",
+      "name": "FUN_0044c36b"
     },
     {
       "address": "0x0044c658",
