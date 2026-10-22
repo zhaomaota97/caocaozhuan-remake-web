@@ -1,0 +1,51 @@
+import {describe,expect,it} from 'vitest';
+import {
+  nativeInitializeMfcObject472d40,nativeInitializeMfcObject472d80,
+  nativeInvokeMfcVirtual38,nativeSetMfcNestedDword
+} from '../../src/native/functions/mfcWindowState';
+import type {
+  NativeItemCompositeLifecycleHost
+} from '../../src/native/functions/itemObjectState';
+
+function dword(bytes:Uint8Array,offset:number):number{
+  return new DataView(bytes.buffer).getUint32(offset,true);
+}
+
+describe('native MFC window state',()=>{
+  it('forwards 0x472A10 to the nested +0x50 setter',()=>{
+    const record={bytes:new Uint8Array(0x80)};
+    nativeSetMfcNestedDword(record,0x12345678);
+    expect(dword(record.bytes,0x74)).toBe(0x12345678);
+  });
+
+  it('dispatches 0x472B60 through vtable slot +0x38',()=>{
+    const record={bytes:new Uint8Array(4)};
+    new DataView(record.bytes.buffer).setUint32(0,0x00488000,true);
+    const calls:string[]=[];
+    nativeInvokeMfcVirtual38(record,7,{
+      invokeVirtual:(vtable,offset,object,value)=>
+        calls.push(`${vtable.toString(16)}:${offset}:${object===record}:${value}`)
+    });
+    expect(calls).toEqual(['488000:56:true:7']);
+  });
+
+  it('constructs both 0x472D40/0x472D80 object layouts',()=>{
+    for(const [initialize,vtable] of [
+      [nativeInitializeMfcObject472d40,0x00487140],
+      [nativeInitializeMfcObject472d80,0x00487198]
+    ] as const){
+      const record={bytes:new Uint8Array(0x80)};
+      const global={count:0};
+      const host={
+        setVtable:()=>{},releaseExtra:()=>{},destroyExtension:()=>{},
+        remove:()=>{},setWindowProc:()=>0,releaseRegistry:()=>{},
+        initializeControlExtension:()=>{}
+      } satisfies NativeItemCompositeLifecycleHost;
+      initialize(record,global,host);
+      expect(dword(record.bytes,0)).toBe(vtable);
+      expect(dword(record.bytes,0x2c)).toBe(0x1000015);
+      expect(dword(record.bytes,0x34)).toBe(0);
+      expect(global.count).toBe(2);
+    }
+  });
+});

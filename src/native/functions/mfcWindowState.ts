@@ -1,0 +1,115 @@
+import {defineNativeFunction} from '../registry';
+import {
+  nativeInitializeItemListObject,
+  type NativeItemCompositeLifecycleHost,
+  type NativeItemObjectRecord
+} from './itemObjectState';
+import type {NativeControlLifecycleGlobal} from './toolbarControl';
+
+export interface NativeMfcObjectRecord {
+  bytes:Uint8Array;
+}
+
+function readU32(record:NativeMfcObjectRecord,offset:number):number{
+  if(offset+4>record.bytes.length){
+    throw new RangeError('Native MFC object is truncated');
+  }
+  return new DataView(
+    record.bytes.buffer,record.bytes.byteOffset,record.bytes.byteLength
+  ).getUint32(offset,true);
+}
+
+function writeU32(
+  record:NativeMfcObjectRecord,offset:number,value:number
+):void{
+  if(offset+4>record.bytes.length){
+    throw new RangeError('Native MFC object is truncated');
+  }
+  new DataView(
+    record.bytes.buffer,record.bytes.byteOffset,record.bytes.byteLength
+  ).setUint32(offset,value>>>0,true);
+}
+
+/**
+ * Original 0x472A10 forwarding setter. The +0x24 subobject is passed to
+ * 0x472A30, which writes its +0x50 field.
+ */
+export const nativeSetMfcNestedDword=defineNativeFunction(
+  {
+    address:'0x00472A10',
+    name:'FUN_00472a10',
+    evidence:'docs/native-main/pseudocode/00472a10.c'
+  },
+  (record:NativeMfcObjectRecord,value:number):void=>{
+    writeU32(record,0x24+0x50,value);
+  }
+);
+
+export interface NativeMfcVirtualCallHost {
+  invokeVirtual(
+    vtable:number,offset:number,object:unknown,value:number
+  ):void;
+}
+
+/**
+ * Original 0x472B60 virtual slot +0x38 dispatch. The vtable pointer is read
+ * from object dword zero before the host invokes the selected entry.
+ */
+export const nativeInvokeMfcVirtual38=defineNativeFunction(
+  {
+    address:'0x00472B60',
+    name:'FUN_00472b60',
+    evidence:'docs/native-main/pseudocode/00472b60.c'
+  },
+  (
+    record:NativeMfcObjectRecord,value:number,
+    host:NativeMfcVirtualCallHost
+  ):void=>{
+    const vtable=readU32(record,0);
+    if(vtable===0)throw new RangeError('Native MFC object has no vtable');
+    host.invokeVirtual(vtable,0x38,record,value);
+  }
+);
+
+function initializeMfcObject(
+  record:NativeItemObjectRecord,
+  global:NativeControlLifecycleGlobal,
+  host:NativeItemCompositeLifecycleHost,
+  vtable:number
+):NativeMfcObjectRecord{
+  nativeInitializeItemListObject(record,global,host);
+  writeU32(record,0x2c,0x1000015);
+  writeU32(record,0x34,0);
+  writeU32(record,0,vtable);
+  return record;
+}
+
+/** Original 0x472D40 MFC derived-object constructor. */
+export const nativeInitializeMfcObject472d40=defineNativeFunction(
+  {
+    address:'0x00472D40',
+    name:'FUN_00472d40',
+    evidence:'docs/native-main/pseudocode/00472d40.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal,
+    host:NativeItemCompositeLifecycleHost
+  ):NativeMfcObjectRecord=>
+    initializeMfcObject(record,global,host,0x00487140)
+);
+
+/** Original 0x472D80 sibling MFC derived-object constructor. */
+export const nativeInitializeMfcObject472d80=defineNativeFunction(
+  {
+    address:'0x00472D80',
+    name:'FUN_00472d80',
+    evidence:'docs/native-main/pseudocode/00472d80.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal,
+    host:NativeItemCompositeLifecycleHost
+  ):NativeMfcObjectRecord=>
+    initializeMfcObject(record,global,host,0x00487198)
+);
