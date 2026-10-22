@@ -5,6 +5,7 @@ import {
 import {
   nativeSetRecordDword10,type NativeLeafRecord
 } from './recordLeaves';
+import {nativeFillBytes} from './recordLeaves';
 
 export interface NativeRosterRecordHost {
   record(pointer:number):NativeLeafRecord;
@@ -80,5 +81,86 @@ export const nativeClassifyDirection42855f=defineNativeFunction(
       direction=((left-right)&0xffff)<((top-bottom)&0xffff)?0:3;
     }
     return ((high<<16)|direction)>>>0;
+  }
+);
+
+export interface NativeClassTableState {
+  classes:Uint8Array;
+  ages:Uint8Array;
+  rosterIndex:{value:number};
+}
+
+/** Original 0x426C32 class/age table and roster initialization. */
+export const nativeInitializeClassTables426c32=defineNativeFunction(
+  {
+    address:'0x00426C32',name:'FUN_00426c32',
+    evidence:'docs/native-main/pseudocode/00426c32.c'
+  },
+  (
+    state:NativeClassTableState,host:NativeRosterRecordHost
+  ):void=>{
+    nativeFillBytes(state.classes,0xf,0xff);
+    nativeFillBytes(state.ages,0xf,0);
+    nativeInitializeRosterRecords426bd5(host);
+    state.rosterIndex.value=0xffff;
+  }
+);
+
+/** Original 0x426F52 update class ages around the selected index. */
+export const nativeUpdateClassAges426f52=defineNativeFunction(
+  {
+    address:'0x00426F52',name:'FUN_00426f52',
+    evidence:'docs/native-main/pseudocode/00426f52.c'
+  },
+  (state:NativeClassTableState,selected:number):void=>{
+    for(let index=0;index<0xf;index++){
+      if(index===selected){
+        state.ages[index]=0;
+      }else if(state.classes[index]!==0xff&&state.ages[index]!==0xff){
+        state.ages[index]=(state.ages[index]!+1)&0xff;
+      }
+    }
+  }
+);
+
+/** Original 0x427040 select the class with the greatest age. */
+export const nativeSelectOldestClass427040=defineNativeFunction(
+  {
+    address:'0x00427040',name:'FUN_00427040',
+    evidence:'docs/native-main/pseudocode/00427040.c'
+  },
+  (state:NativeClassTableState):number=>{
+    let selected=0;
+    let oldest=0;
+    for(let index=0;index<0xf;index++){
+      if(
+        state.classes[index]!==0xff
+        &&oldest<state.ages[index]!
+      ){
+        oldest=state.ages[index]!;
+        selected=index;
+      }
+    }
+    return selected;
+  }
+);
+
+/** Original 0x4276F3 fill 50 rows of 80 indices at a 200-short stride. */
+export const nativeFillMapIndices4276f3=defineNativeFunction(
+  {
+    address:'0x004276F3',name:'FUN_004276f3',
+    evidence:'docs/native-main/pseudocode/004276f3.c'
+  },
+  (values:Int16Array):void=>{
+    if(values.length<50*200){
+      throw new RangeError('Native 0x4276F3 map index buffer is truncated');
+    }
+    let value=0;
+    for(let row=0;row<0x32;row++){
+      const base=row*200;
+      for(let column=0;column<0x50;column++){
+        values[base+column]=(value++<<16)>>16;
+      }
+    }
   }
 );

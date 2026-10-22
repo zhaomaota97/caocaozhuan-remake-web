@@ -1,7 +1,9 @@
 import {expect,it} from 'vitest';
 import {
   nativeClassifyDirection42855f,nativeCollectRosterRecords427e77,
-  nativeInitializeRosterRecords426bd5
+  nativeInitializeClassTables426c32,nativeInitializeRosterRecords426bd5,
+  nativeSelectOldestClass427040,nativeUpdateClassAges426f52,
+  nativeFillMapIndices4276f3
 } from '../../src/native/functions/rosterScan';
 
 it('initializes all 128 roster records through 0x426BD5',()=>{
@@ -47,4 +49,46 @@ it('classifies the four 0x42855F direction branches',()=>{
   expect(nativeClassifyDirection42855f(10,0,0,20)).toBe(2);
   expect(nativeClassifyDirection42855f(20,0,0,10)).toBe(3);
   expect(nativeClassifyDirection42855f(10,-1,0,0)).toBe(0xffff0003);
+});
+
+it('initializes 0x426C32 class, age and roster state',()=>{
+  const state={
+    classes:new Uint8Array(0xf).fill(1),
+    ages:new Uint8Array(0xf).fill(2),
+    rosterIndex:{value:7}
+  };
+  const records=new Map<number,{bytes:Uint8Array}>();
+  nativeInitializeClassTables426c32(state,{
+    record:(pointer)=>{
+      const record={bytes:new Uint8Array(0x40)};
+      records.set(pointer,record);return record;
+    }
+  });
+  expect([...state.classes]).toEqual(new Array(0xf).fill(0xff));
+  expect([...state.ages]).toEqual(new Array(0xf).fill(0));
+  expect(state.rosterIndex.value).toBe(0xffff);
+  expect(records.size).toBe(0x80);
+});
+
+it('updates and selects 0x426F52/7040 class ages',()=>{
+  const state={
+    classes:new Uint8Array(0xf),
+    ages:Uint8Array.from([5,0xff,3]),
+    rosterIndex:{value:0}
+  };
+  nativeUpdateClassAges426f52(state,2);
+  expect([...state.ages.slice(0,3)]).toEqual([6,0xff,0]);
+  state.ages.set([1,9,4],0);
+  state.classes[1]=0xff;
+  expect(nativeSelectOldestClass427040(state)).toBe(2);
+});
+
+it('fills 0x4276F3 at a 200-word row stride',()=>{
+  const values=new Int16Array(50*200);
+  nativeFillMapIndices4276f3(values);
+  expect([...values.slice(0,4)]).toEqual([0,1,2,3]);
+  expect(values[79]).toBe(79);
+  expect([...values.slice(80,200)].every(value=>value===0)).toBe(true);
+  expect([...values.slice(200,204)]).toEqual([80,81,82,83]);
+  expect(values[200+79]).toBe(159);
 });

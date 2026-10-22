@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1917,
+  "portedCount": 1921,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -3788,9 +3788,29 @@
       "name": "FUN_00426bd5"
     },
     {
+      "address": "0x00426c32",
+      "file": "src/native/functions/rosterScan.ts",
+      "name": "FUN_00426c32"
+    },
+    {
       "address": "0x00426efe",
       "file": "src/native/functions/bitmapIndexOps.ts",
       "name": "FUN_00426efe"
+    },
+    {
+      "address": "0x00426f52",
+      "file": "src/native/functions/rosterScan.ts",
+      "name": "FUN_00426f52"
+    },
+    {
+      "address": "0x00427040",
+      "file": "src/native/functions/rosterScan.ts",
+      "name": "FUN_00427040"
+    },
+    {
+      "address": "0x004276f3",
+      "file": "src/native/functions/rosterScan.ts",
+      "name": "FUN_004276f3"
     },
     {
       "address": "0x00427837",
