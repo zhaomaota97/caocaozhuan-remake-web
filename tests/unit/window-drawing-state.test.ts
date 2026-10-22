@@ -1,6 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {
   nativeAccumulateSurfaceRect,nativeCurrentSurfaceSize,
+  nativeDrawSurfaceRectangle,
   nativeSetSurfaceDrawMode,nativeSetSurfaceDrawParameters,
   nativeSetSurfaceDrawState,nativeSetSurfacePattern,
   type NativeSurfacePatternState,
@@ -107,5 +108,27 @@ describe('native window drawing state',()=>{
     const source=Uint8Array.from({length:16},(_,index)=>index+1);
     nativeSetSurfacePattern(direct,2,source);
     expect([...direct.pattern.slice(0,16)]).toEqual([...source]);
+  });
+
+  it('preserves 0x47DBC3 surface offsets and operation dispatch',()=>{
+    const calls:string[]=[];
+    const state={
+      currentSurface:1,originX:[10,32],originY:[20,34]
+    };
+    const host={
+      directPattern:(rect:any)=>calls.push(`direct:${Object.values(rect)}`),
+      ditheredPattern:(rect:any)=>calls.push(`dither:${Object.values(rect)}`),
+      maskedPattern:(rect:any)=>calls.push(`mask:${Object.values(rect)}`),
+      setDither:(mask:number)=>calls.push(`maskvalue:${mask}`)
+    };
+    nativeDrawSurfaceRectangle(state,5,6,-2,8,0,host);
+    nativeDrawSurfaceRectangle(state,5,6,20,7,1,host);
+    nativeDrawSurfaceRectangle(state,5,6,20,7,2,host);
+    nativeDrawSurfaceRectangle(state,5,6,20,7,9,host);
+    expect(calls).toEqual([
+      'direct:30,40,37,42',
+      'maskvalue:65535','dither:37,40,52,41',
+      'mask:37,40,52,41'
+    ]);
   });
 });

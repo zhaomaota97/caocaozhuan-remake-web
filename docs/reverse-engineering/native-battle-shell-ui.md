@@ -85,6 +85,9 @@ The drawing state is no longer simulated in Canvas: `0x47D1F1` selects the
 primary/secondary parameters with its original sub-4-bit bias, and `0x47D38D`
 performs either the eight-bytes-per-row mode-7 copy or the packed-nibble
 expansion used by other render modes.
+`0x47DBC3` now applies the current surface origin, normalizes the target
+rectangle and dispatches operations `0/1/2` in their native order; the host
+only receives the resulting pattern rectangle.
 The active display palette resolver remains a browser host boundary because
 the original live `PAL` mapping is not yet part of the migrated fixture.
 

@@ -207,3 +207,57 @@ export const nativeSetSurfacePattern=defineNativeFunction(
     state.pattern.set(source.subarray(0,length),0);
   }
 );
+
+export interface NativeSurfaceRectangleState {
+  currentSurface:number;
+  originX:number[];
+  originY:number[];
+}
+
+export interface NativeSurfaceRectangle {
+  x:number;
+  y:number;
+  right:number;
+  bottom:number;
+}
+
+export interface NativeSurfaceRectangleHost {
+  directPattern(rect:NativeSurfaceRectangle):void;
+  ditheredPattern(rect:NativeSurfaceRectangle):void;
+  maskedPattern(rect:NativeSurfaceRectangle):void;
+  setDither(mask:number):void;
+}
+
+/**
+ * Original 0x47DBC3 rectangle drawing dispatch. Surface origins are applied
+ * before coordinate normalization, and the operation is selected only after
+ * the native ordering has been established.
+ */
+export const nativeDrawSurfaceRectangle=defineNativeFunction(
+  {
+    address:'0x0047DBC3',name:'FUN_0047dbc3',
+    evidence:'docs/native-main/pseudocode/0047dbc3.c'
+  },
+  (
+    state:NativeSurfaceRectangleState,
+    x:number,y:number,width:number,height:number,operation:number,
+    host:NativeSurfaceRectangleHost
+  ):void=>{
+    const index=state.currentSurface;
+    if(index<0||index>=state.originX.length){
+      throw new RangeError(`Native surface index ${index} is out of range`);
+    }
+    let left=x+state.originX[index]!;
+    let top=y+state.originY[index]!;
+    let right=state.originX[index]!+width;
+    let bottom=state.originY[index]!+height;
+    if(right<left)[left,right]=[right,left];
+    if(bottom<top)[top,bottom]=[bottom,top];
+    const rect={x:left,y:top,right,bottom};
+    if(operation===0)host.directPattern(rect);
+    else if(operation===1){
+      host.setDither(0xffff);
+      host.ditheredPattern(rect);
+    }else if(operation===2)host.maskedPattern(rect);
+  }
+);
