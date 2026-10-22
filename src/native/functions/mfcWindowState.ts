@@ -354,6 +354,57 @@ export const nativeInvalidateDialogRegions=defineNativeFunction(
   }
 );
 
+export interface NativeControlMeasureState {
+  bytes:Uint8Array;
+}
+
+export interface NativeControlMeasureHost {
+  dialogItem(parent:unknown,controlId:number):unknown;
+  clientRect(window:unknown):{
+    left:number;top:number;right:number;bottom:number;
+  };
+  getContext(window:unknown):unknown;
+  releaseContext(window:unknown,context:unknown):void;
+  verticalResolution(context:unknown):number;
+  mulDiv(value:number,numerator:number,denominator:number):number;
+}
+
+/**
+ * Original 0x46A118 list-control measurement. Control 0x44A writes its client
+ * width to +0x0C and `MulDiv(9,dpi,0x48)+2` to +0x10, then returns true.
+ */
+export const nativeMeasureListControl=defineNativeFunction(
+  {
+    address:'0x0046A118',
+    name:'FUN_0046a118',
+    evidence:'docs/native-main/pseudocode/0046a118.c'
+  },
+  (
+    state:NativeControlMeasureState,controlId:number,
+    measurement:{bytes:Uint8Array},host:NativeControlMeasureHost
+  ):boolean=>{
+    if(controlId!==0x44a)return false;
+    if(state.bytes.length<8||measurement.bytes.length<0x14){
+      throw new RangeError('Native control measurement is truncated');
+    }
+    const parent=new DataView(
+      state.bytes.buffer,state.bytes.byteOffset,state.bytes.byteLength
+    ).getUint32(4,true);
+    const control=host.dialogItem(parent,0x44a);
+    const rect=host.clientRect(control);
+    const view=new DataView(
+      measurement.bytes.buffer,measurement.bytes.byteOffset,
+      measurement.bytes.byteLength
+    );
+    view.setInt32(0x0c,rect.right-rect.left,true);
+    const context=host.getContext(parent);
+    const dpi=host.verticalResolution(context);
+    view.setInt32(0x10,host.mulDiv(9,dpi,0x48)+2,true);
+    host.releaseContext(parent,context);
+    return true;
+  }
+);
+
 /**
  * Original 0x472A10 forwarding setter. The +0x24 subobject is passed to
  * 0x472A30, which writes its +0x50 field.

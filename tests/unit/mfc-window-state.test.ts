@@ -10,7 +10,7 @@ import {
   nativeInitializeMfcObject472d40,nativeInitializeMfcObject472d80,
   nativeInvokeMfcVirtual38,nativeSetMfcNestedDword,nativeSetMfcWindowVisibility,
   nativeInvalidateDialogRegions,nativeSetPaneBorders,nativeSynchronizeDialogInteger,
-  nativeResetProgressText,nativeSynchronizeDialogText
+  nativeResetProgressText,nativeSynchronizeDialogText,nativeMeasureListControl
 } from '../../src/native/functions/mfcWindowState';
 import type {
   NativeItemCompositeLifecycleHost
@@ -250,6 +250,34 @@ describe('native MFC window state',()=>{
         calls.push(`${vtable.toString(16)}:${offset}:${object===record}:${value}`)
     });
     expect(calls).toEqual(['488000:56:true:7']);
+  });
+
+  it('measures the 0x46A118 list control width and row height',()=>{
+    const state={bytes:new Uint8Array(8)};
+    new DataView(state.bytes.buffer).setUint32(4,0x1234,true);
+    const measurement={bytes:new Uint8Array(0x14).fill(0xff)};
+    const calls:string[]=[];
+    expect(nativeMeasureListControl(state,0x44a,measurement,{
+      dialogItem:(parent,control)=>{
+        calls.push(`item:${parent}:${control}`);return 'list';
+      },
+      clientRect:window=>{
+        calls.push(`rect:${window}`);
+        return {left:10,top:0,right:130,bottom:200};
+      },
+      getContext:window=>{
+        calls.push(`dc:${window}`);return 'dc';
+      },
+      releaseContext:(window,context)=>
+        calls.push(`release:${window}:${context}`),
+      verticalResolution:()=>90,
+      mulDiv:(value,numerator,denominator)=>
+        Math.floor(value*numerator/denominator)
+    })).toBe(true);
+    expect(dword(measurement.bytes,0x0c)).toBe(120);
+    expect(dword(measurement.bytes,0x10)).toBe(13);
+    expect(calls).toEqual(['item:4660:1098','rect:list','dc:4660','release:4660:dc']);
+    expect(nativeMeasureListControl(state,1,measurement,{} as any)).toBe(false);
   });
 
   it('constructs both 0x472D40/0x472D80 object layouts',()=>{
