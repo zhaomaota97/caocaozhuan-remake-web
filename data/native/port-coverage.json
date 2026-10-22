@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1924,
+  "portedCount": 1928,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -3848,6 +3848,11 @@
       "name": "FUN_00427f04"
     },
     {
+      "address": "0x00427f2e",
+      "file": "src/native/functions/bitmapIndexOps.ts",
+      "name": "FUN_00427f2e"
+    },
+    {
       "address": "0x00427f54",
       "file": "src/native/functions/recordLeaves.ts",
       "name": "FUN_00427f54"
@@ -3883,9 +3888,24 @@
       "name": "FUN_0042896a"
     },
     {
+      "address": "0x004289f8",
+      "file": "src/native/functions/effectIndexOps.ts",
+      "name": "FUN_004289f8"
+    },
+    {
+      "address": "0x00428a69",
+      "file": "src/native/functions/effectIndexOps.ts",
+      "name": "FUN_00428a69"
+    },
+    {
       "address": "0x00428b05",
       "file": "src/native/functions/effectDispatch.ts",
       "name": "FUN_00428b05"
+    },
+    {
+      "address": "0x00428b22",
+      "file": "src/native/functions/effectIndexOps.ts",
+      "name": "FUN_00428b22"
     },
     {
       "address": "0x00428b87",

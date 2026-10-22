@@ -3,7 +3,8 @@ import {
   NATIVE_CLASS_ID_TABLE_49EFB0,NATIVE_INPUT_CLASS_TABLE_48B9D8,
   nativeAllocateFlagBit4284c5,nativeCompressWordFlags427f8e,
   nativeCopyAndClearImageWorkArea4266ed,nativeLookupClassId426efe,
-  nativeMapInputClass427f04,nativeReleaseFlagBit42852f
+  nativeMapInputClass427f04,nativeReleaseFlagBit42852f,
+  nativeAdvanceInputClass427f2e
 } from '../../src/native/functions/bitmapIndexOps';
 
 it('copies then clears the 0x4266ED image work area',()=>{
@@ -36,6 +37,8 @@ it('uses the captured 0x426AFE and 0x427F04 tables',()=>{
   expect(NATIVE_INPUT_CLASS_TABLE_48B9D8[16]).toBe(1);
   expect(NATIVE_INPUT_CLASS_TABLE_48B9D8[254]).toBe(1);
   expect(NATIVE_INPUT_CLASS_TABLE_48B9D8[8]).toBe(255);
+  expect([...nativeAdvanceInputClass427f2e(Uint8Array.from([1,2,3]))])
+    .toEqual([2,3]);
 });
 
 it('compresses the first 4000 0x427F8E words only',()=>{

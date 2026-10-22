@@ -71,6 +71,19 @@ export const nativeMapInputClass427f04=defineNativeFunction(
   }
 );
 
+/** Original 0x427F2E advance an input pointer by the mapped class value. */
+export const nativeAdvanceInputClass427f2e=defineNativeFunction(
+  {
+    address:'0x00427F2E',name:'FUN_00427f2e',
+    evidence:'docs/native-main/pseudocode/00427f2e.c'
+  },
+  (input:Uint8Array):Uint8Array=>{
+    const next={value:0};
+    nativeMapInputClass427f04(input,next);
+    return input.subarray(next.value&0xffff);
+  }
+);
+
 /** Original 0x427F8E compress 4000 words from bit 1 to bit 0. */
 export const nativeCompressWordFlags427f8e=defineNativeFunction(
   {
