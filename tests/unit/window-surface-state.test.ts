@@ -3,6 +3,7 @@ import type {NativeSurfaceDrawState} from '../../src/native/functions/windowDraw
 import {
   nativeDrawScrollbarGroup,nativeDrawScrollbarSurface,
   nativeDrawScrollbarTrack,nativeDrawSurfaceLine,
+  nativeSetScrollbarPosition,
   nativeDrawSurfaceOutline,nativeInitializeGraphicsSurface,
   nativeIntersectWindowRectangle,
   nativePlotSurfacePixel,
@@ -213,6 +214,38 @@ describe('native window surface state',()=>{
     ]);
     expect(calls.filter(value=>value==='lock')).toHaveLength(2);
     expect(calls.filter(value=>value.startsWith('rect:'))).toHaveLength(4);
+  });
+
+  it('preserves the 0x473A30 scroll-position gate',()=>{
+    const state=surfaces(),drawState=drawing();
+    const rectangle={currentSurface:1,originX:[0,0],originY:[0,0]};
+    const frame={depth:0};
+    const record={bytes:new Uint8Array(0x20)};
+    const view=new DataView(record.bytes.buffer);
+    view.setInt32(0,10,true);view.setInt32(4,20,true);
+    view.setInt32(8,40,true);view.setInt32(0xc,0,true);
+    view.setInt32(0x10,100,true);view.setInt32(0x14,1,true);
+    let locks=0;
+    const host={
+      lockSurface:()=>{locks++;return 0;},
+      beginLayer:()=>{},
+      endLayer:()=>{},
+      directPattern:()=>{},
+      ditheredPattern:()=>{},
+      maskedPattern:()=>{},
+      setDither:()=>{}
+    };
+    nativeSetScrollbarPosition(
+      record,5,state,drawState,rectangle,frame,host
+    );
+    expect([view.getInt32(0x10,true),view.getInt32(0x14,true)])
+      .toEqual([5,0]);
+    expect(locks).toBe(2);
+    locks=0;
+    nativeSetScrollbarPosition(
+      record,5,state,drawState,rectangle,frame,host
+    );
+    expect(locks).toBe(0);
   });
 
   it('preserves 0x47DB25 bounds, blend modes and pixel writes',()=>{

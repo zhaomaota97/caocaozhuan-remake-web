@@ -28,7 +28,8 @@ import {
   nativeScrollThumbOffset,nativeLookupGlobalDword,nativeLookupUnitRecordIndex,
   nativeClearSixDwordGroups,nativeResetSixDwordGroups,
   nativeInitializeTextRectangle,nativeInitializeTextRectangle840,
-  nativeInitializeTextRectangleFa70,nativeInitializeTextRectangle810
+  nativeInitializeTextRectangleFa70,nativeInitializeTextRectangle810,
+  nativeInitializeZeroTextRectangle
 } from '../../src/native/functions/miscNativeFunctions';
 
 describe('additional misc native functions',()=>{
@@ -110,6 +111,12 @@ describe('additional misc native functions',()=>{
       second,2,3,4,5,6
     )).toBe(second);
     expect(secondView.getInt32(0,true)).toBe(16);
+    const empty={bytes:new Uint8Array(0x18).fill(0xaa)};
+    expect(nativeInitializeZeroTextRectangle(empty)).toBe(empty);
+    expect([
+      ...new Int32Array(empty.bytes.buffer).slice(0,5),
+      empty.bytes[0x14],empty.bytes[0x15]
+    ]).toEqual([0,0,0,0,0,0,0]);
   });
 
   it('preserves item and actor utility rules',()=>{

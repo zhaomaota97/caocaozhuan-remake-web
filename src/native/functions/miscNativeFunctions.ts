@@ -873,6 +873,20 @@ export const nativeInitializeTextRectangleFa70=defineNativeFunction(
   )
 );
 
+/** Original 0x42FA40 zero-initialization wrapper over 0x42FA70. */
+export const nativeInitializeZeroTextRectangle=defineNativeFunction(
+  {
+    address:'0x0042FA40',
+    name:'FUN_0042fa40',
+    evidence:'docs/native-main/pseudocode/0042fa40.c'
+  },
+  (
+    record:NativeRectangleConstructorRecord
+  ):NativeRectangleConstructorRecord=>nativeInitializeTextRectangleFa70(
+    record,0,0,0,0,0,0,0
+  )
+);
+
 /** Original 0x42F840 text rectangle constructor with direct endpoint writes. */
 export const nativeInitializeTextRectangle840=defineNativeFunction(
   {

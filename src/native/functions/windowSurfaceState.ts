@@ -287,6 +287,29 @@ export const nativeDrawScrollbarTrack=defineNativeFunction(
   }
 );
 
+/** Original 0x473A30 scroll-position change gate. */
+export const nativeSetScrollbarPosition=defineNativeFunction(
+  {
+    address:'0x00473A30',
+    name:'FUN_00473a30',
+    evidence:'docs/native-main/pseudocode/00473a30.c'
+  },
+  (
+    record:NativeIndexedRecord,position:number,
+    surface:NativeGraphicsSurfaceState,drawing:NativeSurfaceDrawState,
+    rectangle:NativeSurfaceRectangleState,frame:NativeFrameNestingState,
+    host:NativeSurfaceOutlineHost
+  ):void=>{
+    if(readSurfaceRecordI32(record,0x10)===position)return;
+    nativeDrawScrollbarTrack(
+      record,0,surface,drawing,rectangle,frame,host
+    );
+    new DataView(
+      record.bytes.buffer,record.bytes.byteOffset,record.bytes.byteLength
+    ).setInt32(0x10,position,true);
+  }
+);
+
 export interface NativeSurfacePixelBounds {
   left:number[];
   top:number[];
