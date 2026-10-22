@@ -348,6 +348,10 @@ the discovery count from the catalog fixture instead of the previous
   execute their native candidate-count loops and surface transitions. Count
   text `0x45DAA5` writes control `0x56C` through the captured `0x48E460`
   format and `0x40FAA0` formatter.
+- Selected-slot redraw `0x45CD34` now uses the registered `0x45D3F4/0x45D415`
+  coordinates, selects surface `8`, writes the candidate cache under pattern
+  `0`, overlays the selected-state entry under pattern `4`, and restores
+  surface pattern `0` in native order.
 - Party-setup candidate cells now follow `0x45C119/0x45CE6D`: `0x406947`
   selects a `UNIT_MOV.E5` bank, the first `48x48` frame is rendered, and
   entries below the required count are darkened through `0x430480` with

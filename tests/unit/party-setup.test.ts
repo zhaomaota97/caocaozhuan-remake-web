@@ -11,6 +11,8 @@ import {
   nativePartySetupDialogProc,
   nativeDrawPartySetupBar,
   nativeRefreshPartySetupCandidates,nativeRefreshPartySetupSelected,
+  nativePartySetupSelectedCellX,nativePartySetupSelectedCellY,
+  nativeRedrawPartySetupSelectedSlot,
   nativeUpdatePartySetupCount,
   nativeRefreshPartySetupDetails,
   nativePartySetupSelectedAt,nativePartySetupSelectedCandidate,
@@ -19,6 +21,7 @@ import {
   nativeRunPartySetupDialog,nativeTogglePartySetupCandidate,
   nativeUpdatePartySetupClickedCandidate,
   type NativePartySetupBarDrawHost,type NativePartySetupRefreshHost,
+  type NativePartySetupSelectedRedrawHost,
   type NativePartySetupDialogProcHost,type NativePartySetupMutationHost
 } from '../../src/native/functions/partySetup';
 import {
@@ -322,6 +325,34 @@ describe('native 0x45E6B3 party-setup controller',()=>{
     calls.length=0;
     nativeUpdatePartySetupCount(state,host);
     expect(calls).toEqual(['text:1388:出阵武将  -  2/ 6']);
+  });
+
+  it('redraws one selected slot with native coordinates and pattern order',()=>{
+    const state=nativeCreatePartySetupState();
+    nativeInitializePartySetup(state,[0,1,2,3,4,5,6,7,8],1,8);
+    expect(Array.from({length:10},(_,slot)=>[
+      nativePartySetupSelectedCellX(slot),
+      nativePartySetupSelectedCellY(slot)
+    ])).toEqual([
+      [1,1],[51,1],[101,1],[151,1],[201,1],[251,1],[301,1],[351,1],
+      [1,65],[51,65]
+    ]);
+    const calls:string[]=[];
+    const host:NativePartySetupSelectedRedrawHost={
+      selectSurface:index=>calls.push(`surface:${index}`),
+      beginDrawing:()=>calls.push('begin'),
+      selectPattern:index=>calls.push(`pattern:${index}`),
+      drawCandidateCache:(slot,x,y)=>
+        calls.push(`candidate:${slot}:${x}:${y}`),
+      drawSelectedEmblem:(candidate,x,y)=>
+        calls.push(`emblem:${candidate}:${x}:${y}`),
+      endDrawing:()=>calls.push('end')
+    };
+    nativeRedrawPartySetupSelectedSlot(state,0,host);
+    expect(calls).toEqual([
+      'surface:8','begin','pattern:0','candidate:0:1:1',
+      'pattern:4','emblem:0:1:1','pattern:0','end'
+    ]);
   });
 
   it('clears only clickable non-required candidates',()=>{

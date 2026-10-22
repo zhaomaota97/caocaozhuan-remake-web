@@ -1,7 +1,8 @@
 import {defineNativeFunction} from '../registry';
 import {
   nativeBattleAtOrAboveTwoThirds,nativeGridColumnCoordinate,
-  nativeGridRowCoordinate,nativeIndexedDword8c,nativePointerArrayDword,
+  nativeGridCellOffset,nativeGridRowCoordinate,nativeIndexedDword8c,
+  nativePixelRowOffset,nativePointerArrayDword,
   nativeSetIndexedByte28,nativeSetIndexedDword8c
 } from './miscNativeFunctions';
 import {
@@ -99,6 +100,15 @@ export interface NativePartySetupRefreshHost {
   redrawCandidate(index:number):void;
   redrawSelectedSlot(index:number):void;
   setControlText(controlId:number,text:Uint8Array):void;
+}
+
+export interface NativePartySetupSelectedRedrawHost {
+  selectSurface(index:number):void;
+  beginDrawing():void;
+  selectPattern(index:number):void;
+  drawCandidateCache(slot:number,x:number,y:number):void;
+  drawSelectedEmblem(candidate:number,x:number,y:number):void;
+  endDrawing():void;
 }
 
 function dataView(state:NativePartySetupState):DataView{
@@ -584,6 +594,38 @@ export const nativeRefreshPartySetupSelected=defineNativeFunction(
     }
     host.endDrawing();
     nativeUpdatePartySetupCount(state,host);
+  }
+);
+
+/** Wrappers for registered 0x45D3F4/0x45D415 selected-slot coordinates. */
+export const nativePartySetupSelectedCellX=nativeGridCellOffset;
+export const nativePartySetupSelectedCellY=nativePixelRowOffset;
+
+/** Original 0x45CD34 one selected-slot cache and emblem redraw. */
+export const nativeRedrawPartySetupSelectedSlot=defineNativeFunction(
+  {
+    address:'0x0045CD34',
+    name:'FUN_0045cd34',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0045cd34.c'
+  },
+  (
+    state:NativePartySetupState,slotValue:number,
+    host:NativePartySetupSelectedRedrawHost
+  ):void=>{
+    const slot=requireSelectedSlot(slotValue);
+    const x=nativePartySetupSelectedCellX(slot);
+    const y=nativePartySetupSelectedCellY(slot);
+    host.selectSurface(8);
+    host.beginDrawing();
+    host.selectPattern(0);
+    host.drawCandidateCache(slot,x,y);
+    host.selectPattern(4);
+    host.drawSelectedEmblem(
+      readU8(state,SELECTED_CANDIDATE_BASE+slot),x,y
+    );
+    host.selectPattern(0);
+    host.endDrawing();
   }
 );
 
