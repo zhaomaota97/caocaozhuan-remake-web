@@ -43,6 +43,36 @@ export const nativeInsertionSortIndexes=defineNativeFunction(
   }
 );
 
+export interface NativeDoubleComparatorRecord {
+  object:NativeLeafRecord;
+  reverse:number;
+  extra:unknown;
+}
+
+/**
+ * Original 0x46CFC3 comparator wrapper. Virtual slot +0x1C runs before the
+ * reverse flag is applied to the signed result.
+ */
+export const nativeInvokeMenuComparator=defineNativeFunction(
+  {
+    address:'0x0046CFC3',name:'FUN_0046cfc3',
+    evidence:'docs/native-main/pseudocode/0046cfc3.c'
+  },
+  (
+    first:unknown,second:unknown,record:NativeDoubleComparatorRecord,
+    host:{
+      invokeSlot1c(
+        object:NativeLeafRecord,first:unknown,second:unknown,extra:unknown
+      ):number;
+    }
+  ):number=>{
+    const result=host.invokeSlot1c(
+      record.object,first,second,record.extra
+    )|0;
+    return record.reverse!==0?-result:result;
+  }
+);
+
 export interface NativeCharacterSortInput {
   indexes:Uint8Array;
   count:number;

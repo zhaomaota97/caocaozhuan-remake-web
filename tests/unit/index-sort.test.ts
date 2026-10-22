@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import {
-  nativeInsertionSortIndexes,nativeSortCharacterIndexes,
+  nativeInsertionSortIndexes,nativeInvokeMenuComparator,nativeSortCharacterIndexes,
   nativeSortCharacterIndexesDefault
 } from '../../src/native/functions/indexSort';
 
@@ -9,6 +9,28 @@ function positiveAttribute(bytes:Uint8Array,offset:number,value:number){
 }
 
 describe('native byte-index sorting',()=>{
+  it('preserves 0x46CFC3 virtual call and reverse flag',()=>{
+    const object={bytes:new Uint8Array(1)};
+    const calls:string[]=[];
+    const host={
+      invokeSlot1c:(
+        actual:typeof object,first:unknown,second:unknown,extra:unknown
+      )=>{
+        calls.push(
+          `${actual===object}:${String(first)}:${String(second)}:${String(extra)}`
+        );
+        return 7;
+      }
+    };
+    expect(nativeInvokeMenuComparator(
+      'a','b',{object,reverse:0,extra:'x'},host
+    )).toBe(7);
+    expect(nativeInvokeMenuComparator(
+      'a','b',{object,reverse:1,extra:'x'},host
+    )).toBe(-7);
+    expect(calls).toEqual(['true:a:b:x','true:a:b:x']);
+  });
+
   it('preserves 0x45BDC3 ascending and descending insertion branches',()=>{
     const ascending=Uint8Array.from([3,1,2]);
     nativeInsertionSortIndexes({

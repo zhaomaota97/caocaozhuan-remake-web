@@ -38,6 +38,11 @@ requested value before falling back to `SetDlgItemInt`. `0x46CBC9` decrements
 the shared image-list reference count, destroys the list exactly at zero, and
 then runs the `0x464FEF` list reset.
 
+`0x468E67` compares the 64-byte window text by length and bytes before
+`SetWindowTextA`. `0x469E77` hides the popup, refreshes mode `0x10`, redraws
+the current surface frame, sets ink `(0,0x1F,0)`, refreshes mode `0`, then
+restores the stored parent.
+
 Tests cover insertion/duplicate rejection, head/interior removal, linked-list
 order, lazy registry creation, WndProc address
 `0x462934`, stored-procedure forwarding, destroy notification/order,

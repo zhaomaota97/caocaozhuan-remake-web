@@ -4,6 +4,9 @@ import {
   type NativeIndexedRecord
 } from './miscNativeFunctions';
 import {nativeMovementType} from './movement';
+import {
+  nativeRefreshChildList,type NativeChildListRefreshHost
+} from './windowMessages';
 
 export interface ItemCategory {
   id:number;
@@ -134,6 +137,65 @@ export const nativeEquipmentTierThreshold=defineNativeFunction(
     const threshold=(remainder+1)*15;
     return threshold===(value&255)||threshold<(value&255);
   }
+);
+
+export interface NativeEquipmentEligibilityRefreshHost
+  extends NativeChildListRefreshHost {
+  ownerRecord(ownerId:number):NativeIndexedRecord;
+  itemRecord(index:number):NativeIndexedRecord;
+  classGrowth(classId:number,category:number):number;
+}
+
+function refreshEquipmentEligibilityRows(
+  record:{bytes:Uint8Array},count:number,sourceOffset:number,
+  targetOffset:number,host:NativeEquipmentEligibilityRefreshHost
+):void{
+  if(record.bytes.length<targetOffset+(count-1)*8+4){
+    throw new RangeError('Native equipment eligibility table is truncated');
+  }
+  const ownerId=new DataView(
+    record.bytes.buffer,record.bytes.byteOffset,record.bytes.byteLength
+  ).getUint32(0x50,true);
+  const owner=host.ownerRecord(ownerId);
+  const data=new DataView(
+    record.bytes.buffer,record.bytes.byteOffset,record.bytes.byteLength
+  );
+  const tables={
+    itemRecord:host.itemRecord,
+    characterRecord:()=>owner,
+    classGrowth:host.classGrowth
+  };
+  for(let index=0;index<count;index++){
+    const itemId=record.bytes[sourceOffset+index*8];
+    if(itemId===0xff||itemId===undefined)continue;
+    const value=nativeEquipmentSlotEligibility(
+      owner,itemId,host.itemRecord(itemId),tables
+    );
+    data.setUint32(targetOffset+index*8,value>>>0,true);
+  }
+  nativeRefreshChildList({control:data.getUint32(0x10,true)},host);
+}
+
+/** Original 0x46BB6F 200-row equipment eligibility refresh. */
+export const nativeRefreshTwoHundredEquipmentRows=defineNativeFunction(
+  {
+    address:'0x0046BB6F',name:'FUN_0046bb6f',
+    evidence:'docs/native-main/pseudocode/0046bb6f.c'
+  },
+  (
+    record:{bytes:Uint8Array},host:NativeEquipmentEligibilityRefreshHost
+  ):void=>refreshEquipmentEligibilityRows(record,200,0x58,0x5c,host)
+);
+
+/** Original 0x46871C 16-row equipment eligibility refresh. */
+export const nativeRefreshSixteenEquipmentRows=defineNativeFunction(
+  {
+    address:'0x0046871C',name:'FUN_0046871c',
+    evidence:'docs/native-main/pseudocode/0046871c.c'
+  },
+  (
+    record:{bytes:Uint8Array},host:NativeEquipmentEligibilityRefreshHost
+  ):void=>refreshEquipmentEligibilityRows(record,16,0x54,0x58,host)
 );
 
 /** Original 0x407DC4 clear one character equipment triplet. */

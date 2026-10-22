@@ -4,9 +4,11 @@ import {
   nativeDispatchMfcEraseBackground,nativeDispatchMfcWindowMessage,
   nativeIncrementMfcCaptureCounter,
   nativeDrawMfcControlBackground,
+  nativeHideAndDetachWindow,
   nativeInitializeMfcObject472d40,nativeInitializeMfcObject472d80,
   nativeInvokeMfcVirtual38,nativeSetMfcNestedDword,nativeSetMfcWindowVisibility,
-  nativeSetPaneBorders,nativeSynchronizeDialogInteger
+  nativeSetPaneBorders,nativeSynchronizeDialogInteger,
+  nativeSynchronizeDialogText
 } from '../../src/native/functions/mfcWindowState';
 import type {
   NativeItemCompositeLifecycleHost
@@ -154,6 +156,40 @@ describe('native MFC window state',()=>{
     expect(calls).toEqual(['get:9:false']);
     expect(nativeSynchronizeDialogInteger('dialog',9,8,true,host)).toBe(false);
     expect(calls).toEqual(['get:9:false','get:9:true','set:9:8:true']);
+  });
+
+  it('synchronizes 0x468E67 window text only when different',()=>{
+    const calls:string[]=[];
+    const host={
+      windowText:(_window:unknown,maximum:number)=>{
+        calls.push(`get:${maximum}`);return 'same';
+      },
+      textBytes:(text:string)=>text.length,
+      setWindowText:(_window:unknown,text:string)=>{
+        calls.push(`set:${text}`);return true;
+      }
+    };
+    expect(nativeSynchronizeDialogText('window','same',host)).toBe(true);
+    expect(nativeSynchronizeDialogText('window','next',host)).toBe(true);
+    expect(calls).toEqual(['get:64','get:64','set:next']);
+  });
+
+  it('hides and detaches 0x469E77 before restoring the parent',()=>{
+    const calls:string[]=[];
+    nativeHideAndDetachWindow({window:'popup',parent:'main'},{
+      showWindow:(window,command)=>
+        calls.push(`show:${String(window)}:${command}`),
+      refresh:(mode)=>calls.push(`refresh:${mode}`),
+      drawSurfaceFrame:()=>calls.push('frame'),
+      setInk:(value,primary,secondary)=>
+        calls.push(`ink:${value}:${primary}:${secondary}`),
+      setParent:(window,parent)=>
+        calls.push(`parent:${String(window)}:${String(parent)}`)
+    });
+    expect(calls).toEqual([
+      'show:popup:0','refresh:16','frame','ink:0:31:0',
+      'refresh:0','parent:popup:main'
+    ]);
   });
 
   it('dispatches 0x472B60 through vtable slot +0x38',()=>{

@@ -3,6 +3,7 @@ import {NativeMemory} from '../../src/native/memory';
 import {
   nativeAutoEquipCharacterSlot,nativeClearEquipmentSlot,
   nativeEquipmentEffectValue,nativeEquipmentTierThreshold,
+  nativeRefreshSixteenEquipmentRows,nativeRefreshTwoHundredEquipmentRows,
   nativeWriteBattleActorEquipment,nativeWriteCharacterEquipment,
   type NativeEquipmentTables
 } from '../../src/native/functions/equipment';
@@ -43,6 +44,44 @@ describe('native equipment slot controller',()=>{
     expect(nativeEquipmentTierThreshold(2,15)).toBe(false);
     expect(nativeEquipmentTierThreshold(3,30)).toBe(true);
     expect(nativeEquipmentTierThreshold(0x27,255)).toBe(false);
+  });
+
+  it('refreshes 0x46871C/46BB6F eligibility rows before LVM_UPDATE',()=>{
+    const character={bytes:new Uint8Array(0x48)};
+    character.bytes[0x2b]=0;
+    const item={bytes:new Uint8Array(0x19)};
+    item.bytes[0x11]=0;
+    for(const [refresh,size,count,source,target] of [
+      [nativeRefreshSixteenEquipmentRows,0xe0,16,0x54,0x58],
+      [nativeRefreshTwoHundredEquipmentRows,0x6a8,200,0x58,0x5c]
+    ] as const){
+      const state={bytes:new Uint8Array(size)};
+      const data=new DataView(state.bytes.buffer);
+      data.setUint32(0x10,0x44,true);
+      data.setUint32(0x50,3,true);
+      for(let index=0;index<count;index++)state.bytes[source+index*8]=0xff;
+      state.bytes[source]=1;
+      state.bytes[source+8]=0xff;
+      const calls:string[]=[];
+      refresh(state,{
+        ownerRecord:id=>{
+          calls.push(`owner:${id}`);return character;
+        },
+        itemRecord:id=>{
+          calls.push(`item:${id}`);return item;
+        },
+        classGrowth:(classId,category)=>{
+          calls.push(`growth:${classId}:${category}`);return 11;
+        },
+        sendMessage:(control,message,wParam,lParam)=>
+          calls.push(`send:${String(control)}:${message}:${wParam}:${lParam}`)
+      });
+      expect(data.getUint32(target,true)).toBe(11);
+      expect(data.getUint32(target+8,true)).toBe(0);
+      expect(calls).toEqual([
+        'owner:3','item:1','growth:0:0','send:68:4138:0:0'
+      ]);
+    }
   });
 
   it('loads the captured item and class-growth records into native memory',()=>{

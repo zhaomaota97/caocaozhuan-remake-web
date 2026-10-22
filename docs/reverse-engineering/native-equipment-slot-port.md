@@ -33,3 +33,8 @@ native dispatch, not an unsupported command.
 The runtime mode bytes and all 128 sparse `0x24`-byte effect records are loaded
 through `0x42A5C3` and written through `0x42A766`. The effect-record offsets
 are populated in native save order, not as a contiguous 64-byte copy.
+`0x46871C` refreshes 16 equipment eligibility rows from source bytes at
+`+0x54/8` into dword results at `+0x58/8`. `0x46BB6F` applies the same rule to
+200 rows at `+0x58/+0x5C`. Entries whose source byte is `0xFF` are skipped;
+the remaining values go through `0x407907`, followed by one `0x46403F`
+`LVM_UPDATE`.

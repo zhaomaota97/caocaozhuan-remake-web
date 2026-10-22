@@ -6,6 +6,10 @@ import {
 import {
   nativeFreeHeapAllocation481020,type NativeHeapFreeHost
 } from './arrayLifecycle';
+import {
+  nativeBeginWindowUpdate,nativeEndWindowUpdate,
+  type NativeWindowUpdateHost
+} from './toolbarControl';
 
 export interface NativeColumnListRecord {
   bytes:Uint8Array;
@@ -283,6 +287,38 @@ export const nativeCompareMenuListValues=defineNativeFunction(
       object,third&255,first&255
     );
     return ((secondValue|0)-(firstValue|0))|0;
+  }
+);
+
+/**
+ * Original 0x463DFA find-and-delete row operation. The find result is checked
+ * before nested window locking, LVM_DELETEITEM (0x1008), LVM_UPDATE (0x102A)
+ * and lock release.
+ */
+export const nativeDeleteFoundListItem=defineNativeFunction(
+  {
+    address:'0x00463DFA',name:'FUN_00463dfa',
+    evidence:'docs/native-main/pseudocode/00463dfa.c'
+  },
+  (
+    record:NativeMenuListRecord,text:unknown,
+    updateState:{lockCount:number},
+    host:NativeWindowUpdateHost&{
+      sendMessage(
+        window:unknown,message:number,wParam:number,lParam:unknown
+      ):number;
+    }
+  ):boolean=>{
+    const window=readMenuListPointer(record,0x10);
+    const index=host.sendMessage(window,0x100d,0xffffffff,{
+      flags:1,text
+    });
+    if(index===-1)return false;
+    nativeBeginWindowUpdate(updateState,window,host);
+    host.sendMessage(window,0x1008,index,0);
+    host.sendMessage(window,0x102a,index,0);
+    nativeEndWindowUpdate(updateState,host);
+    return true;
   }
 );
 

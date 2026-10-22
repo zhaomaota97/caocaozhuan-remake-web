@@ -224,6 +224,67 @@ export const nativeSynchronizeDialogInteger=defineNativeFunction(
   }
 );
 
+export interface NativeDialogTextHost {
+  windowText(window:unknown,maximum:number):string;
+  textBytes(text:string):number;
+  setWindowText(window:unknown,text:string):boolean;
+}
+
+/**
+ * Original 0x468E67 dialog text synchronization. The 64-byte GetWindowText
+ * result is compared by length and bytes before SetWindowText runs.
+ */
+export const nativeSynchronizeDialogText=defineNativeFunction(
+  {
+    address:'0x00468E67',name:'FUN_00468e67',
+    evidence:'docs/native-main/pseudocode/00468e67.c'
+  },
+  (
+    window:unknown,text:string,host:NativeDialogTextHost
+  ):boolean=>{
+    const current=host.windowText(window,0x40);
+    if(
+      host.textBytes(current)===host.textBytes(text)
+      &&current===text
+    )return true;
+    return host.setWindowText(window,text);
+  }
+);
+
+export interface NativeHideDetachWindowState {
+  window:unknown;
+  parent:unknown;
+}
+
+export interface NativeHideDetachWindowHost {
+  showWindow(window:unknown,command:number):void;
+  refresh(mode:number):void;
+  drawSurfaceFrame():void;
+  setInk(value:number,primary:number,secondary:number):void;
+  setParent(window:unknown,parent:unknown):void;
+}
+
+/**
+ * Original 0x469E77 popup hide/detach sequence. The surface-frame and ink
+ * passes occur between refresh modes 0x10 and 0 before restoring the parent.
+ */
+export const nativeHideAndDetachWindow=defineNativeFunction(
+  {
+    address:'0x00469E77',name:'FUN_00469e77',
+    evidence:'docs/native-main/pseudocode/00469e77.c'
+  },
+  (
+    state:NativeHideDetachWindowState,host:NativeHideDetachWindowHost
+  ):void=>{
+    host.showWindow(state.window,0);
+    host.refresh(0x10);
+    host.drawSurfaceFrame();
+    host.setInk(0,0x1f,0);
+    host.refresh(0);
+    host.setParent(state.window,state.parent);
+  }
+);
+
 /**
  * Original 0x472A10 forwarding setter. The +0x24 subobject is passed to
  * 0x472A30, which writes its +0x50 field.

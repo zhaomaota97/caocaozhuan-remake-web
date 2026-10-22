@@ -3,6 +3,7 @@ import {
   nativeActivateColumnListSelection,nativeCancelMenuListDialog,
   nativeActivateFirstListItem,nativeFindFirstListItemState,nativeFindMenuListItem,
   nativeFindAndRedrawListItem,nativeCompareMenuListValues,
+  nativeDeleteFoundListItem,
   nativeMenuListOwnerEnabled,nativeMenuListOwnerEnabled2c,
   nativeMenuListSelectionEnabled,nativeQueryMenuListItemCount,
   nativeQueryMenuListTopIndex,nativeRefreshColumnList,
@@ -249,4 +250,27 @@ it('preserves 0x46CB68 sentinel and virtual comparison order',()=>{
     }
   })).toBe(5);
   expect(calls).toEqual(['4660:4','52:9']);
+});
+
+it('deletes 0x463DFA found rows inside the native lock sequence',()=>{
+  const record={bytes:new Uint8Array(0x14)};
+  new DataView(record.bytes.buffer).setUint32(0x10,0x22,true);
+  const calls:string[]=[];
+  const state={lockCount:0};
+  expect(nativeDeleteFoundListItem(record,'row',state,{
+    lock:(window:unknown)=>calls.push(`lock:${String(window)}`),
+    unlock:()=>calls.push('unlock'),
+    sendMessage:(window:unknown,message:number,wParam:number,lParam:unknown)=>{
+      calls.push(
+        `send:${String(window)}:${message}:${wParam}:`
+        +(typeof lParam==='object'?JSON.stringify(lParam):String(lParam))
+      );
+      return message===0x100d?6:-1;
+    }
+  })).toBe(true);
+  expect(state.lockCount).toBe(0);
+  expect(calls).toEqual([
+    'send:34:4109:4294967295:{"flags":1,"text":"row"}',
+    'lock:34','send:34:4104:6:0','send:34:4138:6:0','unlock'
+  ]);
 });

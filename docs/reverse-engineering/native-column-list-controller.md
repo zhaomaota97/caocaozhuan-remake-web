@@ -34,6 +34,11 @@ found index in both arguments before `UpdateWindow`. `0x46CB68` preserves the
 `0xFFFFFFFF` direct-difference branch and the virtual slot `+0x54` call order
 for non-sentinel values.
 
+`0x463DFA` finds the requested text, locks the list, sends
+`LVM_DELETEITEM (0x1008)` and `LVM_UPDATE (0x102A)`, then unlocks. `0x46CFC3`
+invokes comparator slot `+0x1C` and negates the result only when its reverse
+dword is nonzero.
+
 `0x466548` supplies the original thirteen column types:
 
 | Type | Label | Align |
