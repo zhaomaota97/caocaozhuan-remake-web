@@ -24,8 +24,10 @@ import {
   type NativeArrayConstructionHost,type NativeArrayLifecycleHost
 } from './arrayLifecycle';
 import {
-  nativeDestroyItemDescriptorBase,type NativeItemDescriptorLifecycleHost
+  nativeDestroyItemDescriptorBase,nativeInitializeItemDescriptorBase,
+  type NativeItemDescriptorLifecycleHost
 } from './itemRecordLifecycle';
+import {nativeInitializeProgressText} from './uiDrawingWrappers';
 
 export interface NativeItemObjectRecord {
   bytes:Uint8Array;
@@ -832,6 +834,50 @@ export const nativeConstructor4730b0=defineNativeFunction(
   ):NativeItemObjectRecord=>{
     nativeConstructor473030(record,global,host);
     writeU32(record,0,0x004873a0);
+    return record;
+  }
+);
+
+/** Original 0x472AB0 list constructor with embedded progress text at +0x54. */
+export const nativeConstructor472ab0=defineNativeFunction(
+  {
+    address:'0x00472AB0',
+    name:'FUN_00472ab0',
+    evidence:'docs/native-main/pseudocode/00472ab0.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal,
+    host:NativeItemCompositeLifecycleHost&NativeItemDescriptorLifecycleHost
+  ):NativeItemObjectRecord=>{
+    nativeConstructor472b40(record,global,host);
+    nativeInitializeProgressText(subRecord(record,0x54),0,0,0,0x26);
+    writeU32(record,0,0x00487038);
+    writeU32(record,0x50,0);
+    writeU32(record,0x2c,readU32(record,0x28));
+    writeU32(record,0x34,readU32(record,0x30));
+    return record;
+  }
+);
+
+/** Original 0x472960 descriptor object with embedded control at +0x2028. */
+export const nativeConstructor472960=defineNativeFunction(
+  {
+    address:'0x00472960',
+    name:'FUN_00472960',
+    evidence:'docs/native-main/pseudocode/00472960.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal,
+    host:NativeItemDescriptorLifecycleHost
+  ):NativeItemObjectRecord=>{
+    nativeInitializeItemDescriptorBase(record,host);
+    const child=subRecord(record,0x2028);
+    const state=constructorState(child);
+    nativeInitializeControl463322(state,global);
+    commitConstructorState(child,state);
+    writeU32(record,0,0x00486fe8);
     return record;
   }
 );
