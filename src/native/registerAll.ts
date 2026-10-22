@@ -39,6 +39,7 @@ import './functions/gdiWrappers';
 import './functions/growth';
 import './functions/indexSort';
 import './functions/imageControl';
+import './functions/imageBufferOps';
 import './functions/itemOverview';
 import './functions/itemDetail';
 import './functions/itemDescription';

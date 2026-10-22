@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1904,
+  "portedCount": 1907,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -3606,6 +3606,21 @@
       "address": "0x004263a8",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_004263a8"
+    },
+    {
+      "address": "0x004265ae",
+      "file": "src/native/functions/imageBufferOps.ts",
+      "name": "FUN_004265ae"
+    },
+    {
+      "address": "0x004265e0",
+      "file": "src/native/functions/imageBufferOps.ts",
+      "name": "FUN_004265e0"
+    },
+    {
+      "address": "0x00426728",
+      "file": "src/native/functions/imageBufferOps.ts",
+      "name": "FUN_00426728"
     },
     {
       "address": "0x00426759",
