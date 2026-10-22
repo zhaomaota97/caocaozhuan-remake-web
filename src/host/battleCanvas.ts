@@ -32,7 +32,7 @@ import {
     nativeBattleCellOverlayLayers,nativeBattlefieldCellVisible,
     nativeBattleMarkerResourceOffset,
     nativeInitializeBattlefieldRangeView,nativeRangeHatchMask,
-    nativeSetBattlefieldOverlayMask
+    nativeSetBattlefieldOverlayMask,nativeUpdateBattlefieldCursorCell
 } from '../native/functions/battlefieldRange';
 import type {
   NativeAdditionalAttackVisual,NativeAttackTimelineFrame,NativeAttackVisual,
@@ -2729,6 +2729,13 @@ export class BattleCanvas {
       Math.trunc(BATTLEFIELD_VIEW_W/NATIVE_RANGE_TILE_SIZE);
     this.battlefieldRangeView.bytes[0x47]=
       Math.trunc(BATTLEFIELD_VIEW_H/NATIVE_RANGE_TILE_SIZE);
+  }
+
+  nativeBattlefieldCursorCell(){
+    return {
+      x:this.battlefieldRangeView.bytes[0x54]??0xff,
+      y:this.battlefieldRangeView.bytes[0x55]??0xff
+    };
   }
 
   private syncCanvasDisplaySize():void{
@@ -6236,6 +6243,17 @@ export class BattleCanvas {
       this.clearPointerHover();
       return;
     }
+    const view=new DataView(this.battlefieldRangeView.bytes.buffer);
+    view.setInt32(0x04,this.cameraX,true);
+    view.setInt32(0x08,this.cameraY,true);
+    nativeUpdateBattlefieldCursorCell(
+      this.battlefieldRangeView,
+      {
+        x:Math.floor((pixelX+this.cameraX)/TILE),
+        y:Math.floor((pixelY-TOP+this.cameraY)/TILE)
+      },
+      {drawRegion:()=>{}}
+    );
     const hoverUnits=this.state.units
       .filter(candidate=>!candidate.hidden&&candidate.hp>0)
       .map(candidate=>{

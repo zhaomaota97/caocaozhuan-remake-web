@@ -72,3 +72,7 @@ preserved directly rather than reconstructed from a red/blue faction rule.
 The S00 marker coordinates come from the native saved-unit-scene fixture, not
 from visual approximation. They are rendered above the map/range layer and
 below actors, matching `0x45218F`'s cell draw order.
+
+`0x4544D3` is now used for battlefield hover updates. Camera fields are
+converted to viewport-local cells, the result is written to `+0x54/+0x55`,
+and zoom modes select the original 1x1, 3x3 or 5x5 refresh region.

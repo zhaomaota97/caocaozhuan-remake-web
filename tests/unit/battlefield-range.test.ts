@@ -3,6 +3,7 @@ import {
   NATIVE_BATTLEFIELD_RANGE_CELLS,nativeBattleCellOverlayLayers,
   nativeBattlefieldCellVisible,
   nativeBattleMarkerResourceOffset,
+  nativeUpdateBattlefieldCursorCell,
   nativeInitializeBattlefieldRangeView,
   nativePrepareStrategyCursor,
   nativeRangeCursorContains,nativeRangeHatchMask,
@@ -148,6 +149,34 @@ describe('native battlefield range cursor',()=>{
     expect(nativeBattlefieldCellVisible(state,288,384)).toBe(false);
     data.setInt32(0x50,0,true);
     expect(nativeBattlefieldCellVisible(state,96,144)).toBe(false);
+  });
+
+  it('preserves 0x4544D3 hover-cell fields and zoom redraw regions',()=>{
+    const state={bytes:new Uint8Array(0x1b90)};
+    const data=new DataView(state.bytes.buffer);
+    data.setInt32(0x04,96,true);
+    data.setInt32(0x08,48,true);
+    data.setInt32(0x14,480,true);
+    data.setInt32(0x18,288,true);
+    const calls:number[][]=[];
+    expect(nativeUpdateBattlefieldCursorCell(
+      state,{x:5,y:3},{drawRegion:(...region)=>calls.push(region)}
+    )).toBe(true);
+    expect([state.bytes[0x54],state.bytes[0x55]]).toEqual([3,2]);
+    expect(calls).toEqual([[3,2,1,1]]);
+    state.bytes[0x61]=2;
+    nativeUpdateBattlefieldCursorCell(
+      state,{x:5,y:3},{drawRegion:(...region)=>calls.push(region)}
+    );
+    expect(calls[1]).toEqual([2,1,3,3]);
+    state.bytes[0x61]=3;
+    nativeUpdateBattlefieldCursorCell(
+      state,{x:5,y:3},{drawRegion:(...region)=>calls.push(region)}
+    );
+    expect(calls[2]).toEqual([1,0,5,5]);
+    expect(nativeUpdateBattlefieldCursorCell(
+      state,{x:1,y:2},{drawRegion:()=>{}}
+    )).toBe(false);
   });
 
   it('preserves 0x453A40 range reset and selected-cell branches',()=>{

@@ -486,6 +486,53 @@ export const nativeBattlefieldCellVisible=defineNativeFunction(
   }
 );
 
+export interface NativeBattlefieldCursorUpdateHost {
+  drawRegion(x:number,y:number,width:number,height:number):void;
+}
+
+function nativeSubtractFloor(value:number,subtract:number):number{
+  const first=value&0xff,second=subtract&0xff;
+  return second<first?first-second:0;
+}
+
+/**
+ * Original 0x4544D3 hover-cell update. The world cell is converted through
+ * the camera fields, rejected outside the native viewport, written to
+ * +0x54/+0x55, then the +0x61 zoom mode selects a 1/3/5-cell redraw.
+ */
+export const nativeUpdateBattlefieldCursorCell=defineNativeFunction(
+  {
+    address:'0x004544D3',
+    name:'FUN_004544d3',
+    evidence:'docs/native-main/pseudocode/004544d3.c'
+  },
+  (
+    state:NativeBattlefieldRangeViewState,cell:{x:number;y:number},
+    host:NativeBattlefieldCursorUpdateHost
+  ):boolean=>{
+    const view=requireBattlefieldRangeView(state,0x62);
+    let x=(cell.x&0xff)-Math.trunc(view.getInt32(0x04,true)/NATIVE_RANGE_TILE_SIZE);
+    let y=(cell.y&0xff)-Math.trunc(view.getInt32(0x08,true)/NATIVE_RANGE_TILE_SIZE);
+    if(x<0||Math.trunc(view.getInt32(0x14,true)/NATIVE_RANGE_TILE_SIZE)<=x
+      ||y<0||Math.trunc(view.getInt32(0x18,true)/NATIVE_RANGE_TILE_SIZE)<=y)return false;
+    state.bytes[0x54]=x;
+    state.bytes[0x55]=y;
+    const mode=state.bytes[0x61]!;
+    let width=1,height=1;
+    if(mode!==0&&mode<3){
+      x=nativeSubtractFloor(x,1);
+      y=nativeSubtractFloor(y,1);
+      width=3;height=3;
+    }else if(mode===3){
+      x=nativeSubtractFloor(x,2);
+      y=nativeSubtractFloor(y,2);
+      width=5;height=5;
+    }
+    host.drawRegion(x,y,width,height);
+    return true;
+  }
+);
+
 export interface NativeBattlefieldRangeSelectionInput {
   view:NativeBattlefieldRangeViewState;
   cursor:Uint8Array;
