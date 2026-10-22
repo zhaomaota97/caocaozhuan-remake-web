@@ -190,10 +190,9 @@ test('battle shell uses the native toolbar without debug chrome',async({page})=>
     visible:true,width:120,height:120,outsideMain:true
   });
   await page.screenshot({path:'test-results/s00-small-map.png'});
-  await page.mouse.click(
-    canvasBox.x+270*canvasBox.width/logicalSize.width,
-    canvasBox.y+4*canvasBox.height/logicalSize.height
-  );
+  await page.locator(
+    '#native-small-map-window .native-small-map-caption button'
+  ).click();
   expect(await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeSmallMapState().visible
   )).toBe(false);

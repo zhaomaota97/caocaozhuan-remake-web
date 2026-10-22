@@ -55,7 +55,9 @@ import {
   nativeCommitEnvironmentSettings
 } from '../native/functions/settingsDialog';
 import {
-  nativeDispatchBattleCommand,nativeOpenVictoryConditions
+  nativeDispatchBattleCommand,nativeEndTurnCommand,
+  nativeNextUnexecutedUnitCommand,nativeOpenSmallMapCommand,
+  nativeOpenVictoryConditions
 } from '../native/functions/battleWindowProcedures';
 
 const nativeUnitInfoMessageBlocks=new Map<number,Uint8Array>(
@@ -432,6 +434,19 @@ const showUnit=(unit:S00UnitView)=>{
   ].join('\n');
 };
 
+const nativeCommandState=()=>({
+  bytes:state.memory.bytes.subarray(
+    0x004b3d08-state.memory.base,
+    0x004b3d08-state.memory.base+0x20
+  )
+});
+const nativeBattleView=()=>({
+  bytes:state.memory.bytes.subarray(
+    0x004b4250-state.memory.base,
+    0x004b4250-state.memory.base+0x54
+  )
+});
+
 const renderer=new BattleCanvas(canvas,state,(x,y)=>void session!.clickTile(x,y).then(()=>{
   if(session?.selected)showUnit(session.selected);
   if(session?.actionMode!=='item')hideItemMenuOverlay();
@@ -445,9 +460,30 @@ const renderer=new BattleCanvas(canvas,state,(x,y)=>void session!.clickTile(x,y)
   roster:()=>openNativeRosterOverview(),
   victory:()=>openNativeVictoryConditions(),
   settings:()=>settingsBattle.click(),
-  smallMap:()=>renderer.toggleNativeSmallMap(),
-  endTurn:()=>endTurn.click(),
-  nextUnexecutedUnit:()=>focusNextUnexecutedUnit(),
+  smallMap:()=>nativeOpenSmallMapCommand({
+    runtimeModeThree:()=>state.memory.readU8(0x004ac63c)===3,
+    isVisible:()=>renderer.nativeSmallMapState().visible,
+    loadSmallMap:()=>{},
+    showSmallMap:()=>renderer.setNativeSmallMapVisible(true),
+    bringSmallMapToTop:()=>renderer.refresh()
+  }),
+  endTurn:()=>nativeEndTurnCommand(
+    nativeCommandState(),nativeBattleView(),{
+      beginDrawing:()=>{},
+      clearBattlefield:()=>{},
+      drawBattlefield:()=>{},
+      endDrawing:()=>{}
+    },{
+      runtimeModeThree:()=>state.memory.readU8(0x004ac63c)===3,
+      advanceTurn:()=>endTurn.click()
+    }
+  ),
+  nextUnexecutedUnit:()=>nativeNextUnexecutedUnitCommand(
+    nativeCommandState(),{
+      runtimeModeThree:()=>state.memory.readU8(0x004ac63c)===3,
+      focusNextUnit:()=>focusNextUnexecutedUnit()
+    }
+  ),
   itemOverview:()=>openNativeItemOverview(),
   terrainOverview:()=>openNativeTerrainOverview(),
   treasureCatalog:()=>openNativeTreasureCatalog()

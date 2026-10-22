@@ -36,6 +36,19 @@ text is used when nonempty and its `lstrlenA` GBK length does not exceed
 depth drains and the scenario camera is centered. Resource `345` is not used
 by this path.
 
+The remaining visible toolbar commands now enter their native wrappers:
+
+- `0x449D96` only opens the small map in runtime mode 3. On its first branch
+  it calls `0x44A88A`, shows the popup and calls `0x44A88A` again; when already
+  visible it brings the popup to the top. It does not toggle the popup closed.
+- `0x449CAE` writes command byte `6` and refreshes the pending battle view.
+- `0x449CD2` writes command byte `7`; the following native frame performs the
+  unexecuted-unit search.
+
+The browser hosts the actual turn engine and unit focus after those state
+writes. The small-map close button owns dismissal, matching the native
+separate popup window rather than the toolbar command.
+
 ## Main window procedure
 
 `0x474E57` preserves these branches in order:

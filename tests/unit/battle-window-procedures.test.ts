@@ -2,7 +2,9 @@ import {describe,expect,it} from 'vitest';
 import {
   nativeButaiSlctWindowProc,nativeGoButaiSlctWindowProc,
   nativeDispatchBattleCommand,
+  nativeEndTurnCommand,
   nativeHexMapNameWindowProc,nativeMainBattleWindowProc,
+  nativeNextUnexecutedUnitCommand,nativeOpenSmallMapCommand,
   nativeOpenVictoryConditions,
   nativeSmallMapWindowProc,nativeUpdatePointerInput,
   type NativeBattleCommandHost,
@@ -26,6 +28,55 @@ function baseHost(calls:string[]):NativeWindowProcHost{
 }
 
 describe('native battle window procedures',()=>{
+  it('preserves small-map, end-turn and next-unit command order',()=>{
+    const calls:string[]=[];
+    let runtime=true,visible=false;
+    const smallMapHost={
+      runtimeModeThree:()=>runtime,
+      isVisible:()=>visible,
+      loadSmallMap:()=>calls.push('load-map'),
+      showSmallMap:()=>{
+        visible=true;
+        calls.push('show-map');
+      },
+      bringSmallMapToTop:()=>calls.push('bring-map')
+    };
+    nativeOpenSmallMapCommand(smallMapHost);
+    nativeOpenSmallMapCommand(smallMapHost);
+    const commandState={bytes:new Uint8Array(0x20)};
+    const view={bytes:new Uint8Array(0x54)};
+    new DataView(view.bytes.buffer).setUint32(0x50,1,true);
+    view.bytes[0x44]=1;
+    view.bytes[0x45]=2;
+    view.bytes[0x46]=3;
+    view.bytes[0x47]=4;
+    const refreshHost={
+      beginDrawing:()=>calls.push('begin-draw'),
+      clearBattlefield:(mode:number)=>calls.push(`clear:${mode}`),
+      drawBattlefield:()=>calls.push('draw-field'),
+      endDrawing:()=>calls.push('end-draw')
+    };
+    nativeEndTurnCommand(commandState,view,refreshHost,{
+      runtimeModeThree:()=>runtime,
+      advanceTurn:()=>calls.push('advance')
+    });
+    nativeNextUnexecutedUnitCommand(commandState,{
+      runtimeModeThree:()=>runtime,
+      focusNextUnit:()=>calls.push('focus')
+    });
+    runtime=false;
+    nativeOpenSmallMapCommand({...smallMapHost,isVisible:()=>false});
+    nativeNextUnexecutedUnitCommand(commandState,{
+      runtimeModeThree:()=>runtime,focusNextUnit:()=>calls.push('bad-focus')
+    });
+    expect(calls).toEqual([
+      'load-map','show-map','load-map','bring-map',
+      'begin-draw','clear:0','draw-field','end-draw','advance',
+      'focus'
+    ]);
+    expect([commandState.bytes[1],view.bytes[0x50]]).toEqual([7,0]);
+  });
+
   it('preserves the 0x449CEC victory-condition guards and order',()=>{
     const calls:string[]=[];
     let runtime=true,index=0,text='';

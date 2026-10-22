@@ -1,4 +1,11 @@
 import {defineNativeFunction} from '../registry';
+import {
+  nativeRefreshPendingBattleView,
+  type NativeBattleViewRefreshHost,type NativeBattleViewState
+} from './battleView';
+import {
+  nativeConfigSetByte01,nativeDialogDword14,nativeDialogDword18
+} from './recordFields';
 
 export interface NativeWindowProcHost {
   defWindowProc(
@@ -62,6 +69,93 @@ export const nativeOpenVictoryConditions=defineNativeFunction(
     host.waitForPresentationDepth();
     host.centerScenarioCamera(0);
     host.endPresentationSuspension();
+  }
+);
+
+export interface NativeSmallMapCommandHost {
+  runtimeModeThree():boolean;
+  isVisible():boolean;
+  loadSmallMap():void;
+  showSmallMap():void;
+  bringSmallMapToTop():void;
+}
+
+/** Original 0x449D96 small-map toolbar command. */
+export const nativeOpenSmallMapCommand=defineNativeFunction(
+  {
+    address:'0x00449D96',name:'FUN_00449d96',status:'partial',
+    evidence:'docs/native-main/pseudocode/00449d96.c'
+  },
+  (host:NativeSmallMapCommandHost):void=>{
+    if(!host.runtimeModeThree())return;
+    if(!host.isVisible()){
+      host.loadSmallMap();
+      host.showSmallMap();
+      host.loadSmallMap();
+    }else{
+      host.bringSmallMapToTop();
+    }
+  }
+);
+
+export interface NativeTurnCommandHost {
+  runtimeModeThree():boolean;
+  advanceTurn():void;
+}
+
+/**
+ * Original 0x449CAE end-turn command. The native byte 6 write and pending
+ * battle-view refresh retain their order before the turn engine host runs.
+ */
+export const nativeEndTurnCommand=defineNativeFunction(
+  {
+    address:'0x00449CAE',name:'FUN_00449cae',status:'partial',
+    evidence:'docs/native-main/pseudocode/00449cae.c'
+  },
+  (
+    commandState:{bytes:Uint8Array},
+    view:{bytes:Uint8Array},
+    refreshHost:NativeBattleViewRefreshHost,
+    host:NativeTurnCommandHost
+  ):void=>{
+    if(!host.runtimeModeThree())return;
+    nativeConfigSetByte01(commandState,6);
+    const nativeView:NativeBattleViewState={
+      bytes:view.bytes,
+      x:view.bytes[0x44]??0,
+      y:view.bytes[0x45]??0,
+      width:view.bytes[0x46]??0,
+      height:view.bytes[0x47]??0,
+      cellWidth:nativeDialogDword14(view),
+      cellHeight:nativeDialogDword18(view)
+    };
+    nativeRefreshPendingBattleView(nativeView,refreshHost);
+    host.advanceTurn();
+  }
+);
+
+export interface NativeNextUnitCommandHost {
+  runtimeModeThree():boolean;
+  focusNextUnit():void;
+}
+
+/**
+ * Original 0x449CD2 next-unexecuted-unit command. The native loop consumes
+ * byte 7 on its next frame; the browser host starts its equivalent frame
+ * request after the byte has been committed.
+ */
+export const nativeNextUnexecutedUnitCommand=defineNativeFunction(
+  {
+    address:'0x00449CD2',name:'FUN_00449cd2',status:'partial',
+    evidence:'docs/native-main/pseudocode/00449cd2.c'
+  },
+  (
+    commandState:{bytes:Uint8Array},
+    host:NativeNextUnitCommandHost
+  ):void=>{
+    if(!host.runtimeModeThree())return;
+    nativeConfigSetByte01(commandState,7);
+    host.focusNextUnit();
   }
 );
 
