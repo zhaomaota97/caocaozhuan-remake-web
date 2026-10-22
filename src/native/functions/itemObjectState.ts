@@ -1,0 +1,253 @@
+import {defineNativeFunction} from '../registry';
+import {
+  nativeDestroyControlLifecycle,nativeInitializeControlLifecycle,
+  type NativeControlLifecycleGlobal,type NativeControlLifecycleHost,
+  type NativeControlLifecycleState
+} from './toolbarControl';
+import {
+  nativeDrawSystemBackground,nativeDrawSystemFrame,
+  nativeDrawSystemFrameExtra,type NativeSystemDrawingHost
+} from './uiDrawingWrappers';
+import {nativeFillMemory} from './recordLeaves';
+
+export interface NativeItemObjectRecord {
+  bytes:Uint8Array;
+}
+
+function readU32(record:NativeItemObjectRecord,offset:number):number{
+  if(offset+4>record.bytes.length){
+    throw new RangeError('Native item object is truncated');
+  }
+  return new DataView(
+    record.bytes.buffer,record.bytes.byteOffset,record.bytes.byteLength
+  ).getUint32(offset,true);
+}
+
+function writeU32(
+  record:NativeItemObjectRecord,offset:number,value:number
+):void{
+  if(offset+4>record.bytes.length){
+    throw new RangeError('Native item object is truncated');
+  }
+  new DataView(
+    record.bytes.buffer,record.bytes.byteOffset,record.bytes.byteLength
+  ).setUint32(offset,value>>>0,true);
+}
+
+function writeU8(
+  record:NativeItemObjectRecord,offset:number,value:number
+):void{
+  if(offset>=record.bytes.length){
+    throw new RangeError('Native item object is truncated');
+  }
+  record.bytes[offset]=value&255;
+}
+
+function subRecord(
+  record:NativeItemObjectRecord,offset:number
+):NativeItemObjectRecord{
+  if(offset<0||offset>=record.bytes.length){
+    throw new RangeError('Native item sub-object is outside the allocation');
+  }
+  return {bytes:record.bytes.subarray(offset)};
+}
+
+function lifecycleState(
+  record:NativeItemObjectRecord
+):NativeControlLifecycleState{
+  return {
+    window:readU32(record,4),
+    oldWindowProc:readU32(record,8),
+    currentVtable:readU32(record,0),
+    controller:record
+  };
+}
+
+function commitLifecycleState(
+  record:NativeItemObjectRecord,state:NativeControlLifecycleState
+):void{
+  writeU32(record,0,state.currentVtable);
+  writeU32(record,4,state.window);
+  writeU32(record,8,state.oldWindowProc);
+}
+
+/** Original 0x40E3A0 item-dialog base field initialization. */
+export const nativeInitializeItemObjectBase=defineNativeFunction(
+  {
+    address:'0x0040E3A0',
+    name:'FUN_0040e3a0',
+    evidence:'docs/native-main/pseudocode/0040e3a0.c'
+  },
+  (record:NativeItemObjectRecord):void=>{
+    writeU32(record,0,0x00486590);
+    writeU32(record,4,0);
+    writeU32(record,8,1);
+  }
+);
+
+/** Original 0x40E410 control/lifecycle subobject constructor. */
+export const nativeInitializeItemControl=defineNativeFunction(
+  {
+    address:'0x0040E410',
+    name:'FUN_0040e410',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0040e410.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal
+  ):void=>{
+    const state=lifecycleState(record);
+    nativeInitializeControlLifecycle(state,global);
+    commitLifecycleState(record,state);
+    writeU32(record,0,0x004865e0);
+    writeU32(record,0xc,0);
+    writeU32(record,0x10,0);
+    writeU32(record,0x14,0);
+  }
+);
+
+/** Original 0x40E3E0 item object with embedded control at +0x0C. */
+export const nativeInitializeItemObjectWithControl=defineNativeFunction(
+  {
+    address:'0x0040E3E0',
+    name:'FUN_0040e3e0',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0040e3e0.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal
+  ):void=>{
+    nativeInitializeItemObjectBase(record);
+    nativeInitializeItemControl(subRecord(record,0xc),global);
+    writeU32(record,0,0x004865b8);
+  }
+);
+
+/** Original 0x40E290 item-list control subclass constructor. */
+export const nativeInitializeItemListControl=defineNativeFunction(
+  {
+    address:'0x0040E290',
+    name:'FUN_0040e290',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0040e290.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal
+  ):void=>{
+    const state=lifecycleState(record);
+    nativeInitializeControlLifecycle(state,global);
+    commitLifecycleState(record,state);
+    writeU32(record,0,0x00486580);
+  }
+);
+
+/** Original 0x40E1F0 control lifecycle destructor. */
+export const nativeDestroyItemControl=defineNativeFunction(
+  {
+    address:'0x0040E1F0',
+    name:'FUN_0040e1f0',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0040e1f0.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal,
+    host:NativeControlLifecycleHost
+  ):void=>{
+    const state=lifecycleState(record);
+    nativeDestroyControlLifecycle(state,global,host);
+    commitLifecycleState(record,state);
+  }
+);
+
+/** Original 0x40EAB7 initialization of the shared item-dialog state. */
+export const nativeInitializeItemDialogState=defineNativeFunction(
+  {
+    address:'0x0040EAB7',
+    name:'FUN_0040eab7',
+    evidence:'docs/native-main/pseudocode/0040eab7.c'
+  },
+  (record:NativeItemObjectRecord):void=>{
+    if(record.bytes.length<0x4a)throw new RangeError('Native item-dialog state is truncated');
+    for(const offset of [4,8,0xc,0x14,0x20,0x34,0x38,0x3c])writeU32(record,offset,0);
+    writeU32(record,0x10,0x9f);
+    writeU32(record,0x18,0x3d8);
+    writeU32(record,0x1c,8);
+    writeU8(record,0x24,0x12);
+    writeU8(record,0x25,0);
+    nativeFillMemory(record.bytes.subarray(0x40),10,0);
+  }
+);
+
+export interface NativeItemObjectCallbackHost {
+  invokeCallback(
+    callbackOffset:number,first:unknown,second:unknown,third:unknown
+  ):void;
+  endDialog(window:number,result:number):void;
+}
+
+/** Original 0x40E2C0 virtual callback +0x04 dispatch. */
+export const nativeDispatchItemObjectCallback=defineNativeFunction(
+  {
+    address:'0x0040E2C0',
+    name:'FUN_0040e2c0',
+    evidence:'docs/native-main/pseudocode/0040e2c0.c'
+  },
+  (
+    record:NativeItemObjectRecord,first:unknown,second:unknown,third:unknown,
+    host:NativeItemObjectCallbackHost
+  ):void=>host.invokeCallback(4,first,second,third)
+);
+
+/** Original 0x40E2F0 cancel dialog with result 0xFF. */
+export const nativeCancelItemDialog=defineNativeFunction(
+  {
+    address:'0x0040E2F0',
+    name:'FUN_0040e2f0',
+    evidence:'docs/native-main/pseudocode/0040e2f0.c'
+  },
+  (
+    record:NativeItemObjectRecord,host:NativeItemObjectCallbackHost
+  ):void=>host.endDialog(readU32(record,4),0xff)
+);
+
+/** Original 0x40E310 system-background draw wrapper. */
+export const nativeDrawItemBackground=defineNativeFunction(
+  {
+    address:'0x0040E310',
+    name:'FUN_0040e310',
+    evidence:'docs/native-main/pseudocode/0040e310.c'
+  },
+  (
+    context:unknown,window:unknown,host:NativeSystemDrawingHost
+  ):void=>nativeDrawSystemBackground(context,window,1,undefined,host)
+);
+
+/** Original 0x40E340 system-frame draw wrapper. */
+export const nativeDrawItemFrame=defineNativeFunction(
+  {
+    address:'0x0040E340',
+    name:'FUN_0040e340',
+    evidence:'docs/native-main/pseudocode/0040e340.c'
+  },
+  (
+    context:unknown,window:unknown,host:NativeSystemDrawingHost
+  ):void=>nativeDrawSystemFrame(context,window,1,undefined,host)
+);
+
+/** Original 0x40E370 system-frame-extra draw wrapper. */
+export const nativeDrawItemFrameExtra=defineNativeFunction(
+  {
+    address:'0x0040E370',
+    name:'FUN_0040e370',
+    evidence:'docs/native-main/pseudocode/0040e370.c'
+  },
+  (
+    context:unknown,window:unknown,host:NativeSystemDrawingHost
+  ):void=>nativeDrawSystemFrameExtra(
+    context,window,1,undefined,undefined,host
+  )
+);

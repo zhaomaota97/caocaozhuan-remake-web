@@ -1,0 +1,21 @@
+# Native item-object state helpers
+
+The `0x40E` item-dialog base objects are implemented in
+`src/native/functions/itemObjectState.ts`.
+
+| Address | Preserved behavior |
+| --- | --- |
+| `0x40E3A0` | base vtable `0x486590`, fields `+0x04=0`, `+0x08=1` |
+| `0x40E410` | control lifecycle init, vtable `0x4865E0`, three zero fields at `+0x0C..+0x14` |
+| `0x40E3E0` | base init + embedded control at `+0x0C`, vtable `0x4865B8` |
+| `0x40E290` | control lifecycle init, vtable `0x486580` |
+| `0x40E1F0` | control lifecycle destroy and field writeback |
+| `0x40EAB7` | dialog state defaults and ten-byte tail clear |
+| `0x40E2C0` | virtual callback `+0x04` dispatch |
+| `0x40E2F0` | `EndDialog(...,0xFF)` |
+| `0x40E310/340/370` | system background/frame/frame-extra draw forwarding |
+
+`0x40E410` and `0x40E290` reuse the existing `0x462765` control lifecycle
+port. `0x40E1F0` reuses `0x46279F`; window removal and registry teardown remain
+host sinks. Constructors publish their vtable only after the nested lifecycle
+constructor returns, matching the native order.
