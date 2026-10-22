@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
-import {decrementNativeConsumable,grantNativeConsumable,nativeConsumableByteIndex,nativeConsumableCount,nativeConsumableStockCount,nativeDecrementConsumableInventory,nativeExperienceItemController,nativeInitializeCommonRecord,nativeInitializeManualItemAction,nativeManualHpController,nativeManualItemDispatch,nativeManualMpController,nativeItemResale,nativeItemRestoreAmount,nativeItemRestoreWriteback,nativeManualItemEligible,nativeManualRestoreStateResult,nativePromotionItemController,nativeReadCommonRecord,nativeSetConsumableStock,nativeStatFruitController,nativeStatFruitWriteback,nativeStatusItemWriteback,nativeStatusRemovalController,nativeWriteCommonRecord} from '../../src/native/functions/items';
+import {decrementNativeConsumable,grantNativeConsumable,nativeClearCommonFlagBits,nativeConsumableByteIndex,nativeConsumableCanGainOne,nativeConsumableCount,nativeConsumableStockCount,nativeDecrementConsumableInventory,nativeExperienceItemController,nativeHasAnyConsumableStock,nativeInitializeCommonRecord,nativeInitializeManualItemAction,nativeItemStateAvailable,nativeManualHpController,nativeManualItemDispatch,nativeManualMpController,nativeItemResale,nativeItemRestoreAmount,nativeItemRestoreWriteback,nativeManualItemEligible,nativeManualRestoreStateResult,nativePromotionItemController,nativeReadCommonRecord,nativeSetCommonFlagBits,nativeSetConsumableStock,nativeStatFruitController,nativeStatFruitWriteback,nativeStatusItemWriteback,nativeStatusRemovalController,nativeWriteCommonRecord} from '../../src/native/functions/items';
 import {
   nativeActorRangeTargetSlots,
   nativeEffectAvailable,nativeEffectClassGroup,nativeEffectEligible,
@@ -15,6 +15,28 @@ import {NativeGameRng} from '../../src/native/functions/rng';
 const read=(path:string)=>JSON.parse(readFileSync(path,'utf8'));
 
 describe('native consumables',()=>{
+  it('preserves item-state, stock-any, gain and common-flag predicates',()=>{
+    const record={bytes:new Uint8Array(0x2a8)};
+    expect(nativeItemStateAvailable(record,{
+      itemStateCode:()=>0xc8
+    })).toBe(false);
+    expect(nativeItemStateAvailable(record,{
+      itemStateCode:()=>0xc7
+    })).toBe(true);
+    expect(nativeHasAnyConsumableStock(record)).toBe(false);
+    record.bytes[0x26b+3]=2;
+    expect(nativeHasAnyConsumableStock(record)).toBe(true);
+    record.bytes[0x26b+3]=98;
+    expect(nativeConsumableCanGainOne(record,90)).toBe(true);
+    record.bytes[0x26b+3]=99;
+    expect(nativeConsumableCanGainOne(record,90)).toBe(false);
+    record.bytes[0]=0x10;record.bytes[1]=0x20;
+    nativeSetCommonFlagBits(record,0x0084);
+    expect([record.bytes[0],record.bytes[1]]).toEqual([0x94,0x20]);
+    nativeClearCommonFlagBits(record,0x0014);
+    expect([record.bytes[0],record.bytes[1]]).toEqual([0x80,0x20]);
+  });
+
   it('initializes the native common record and movement configuration',()=>{
     const record={bytes:new Uint8Array(0x2a8)};
     nativeInitializeCommonRecord(record);

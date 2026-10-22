@@ -42,3 +42,14 @@ price-leaf limitation for this original-item composition, while still not
 claiming complete opcode61/UI execution or campaign stock initialization.
 Reproduce: `python tools/verify_real_consumable_grant_native.py`.
 Evidence: `native-real-consumable-grant.json`.
+
+The remaining inventory predicates are now ported directly:
+
+- `0x40D931` compares the item-state byte against sentinel `0xC8`.
+- `0x40D9EE` scans the seventeen stock bytes at common-record `+0x26B`.
+- `0x40DAD3` permits another item only when the current stock is below `99`.
+- `0x40DBA3/40DBC6` set or clear a mask in the common record's first word
+  through the existing `0x40E180` word setter.
+
+These functions retain the native unsigned-byte behavior, including stock
+sentinel `0xFF` never satisfying the below-99 predicate.

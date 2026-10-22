@@ -1,4 +1,5 @@
 import {defineNativeFunction} from '../registry';
+import {nativeUnitSetFirstWord} from './recordFields';
 
 export interface NativeManualItemAction {bytes:Uint8Array;}
 
@@ -413,6 +414,82 @@ export const nativeSetConsumableStock=defineNativeFunction(
   (common:NativeCommonRecord,itemId:number,value:number):void=>{
     const index=nativeConsumableByteIndex(itemId);
     if(index!==255)writeCommonU8(common,0x26b+index,value);
+  }
+);
+
+export interface NativeItemStateHost {
+  itemStateCode(record:NativeCommonRecord):number;
+}
+
+/** Original 0x40D931 item-state sentinel predicate. */
+export const nativeItemStateAvailable=defineNativeFunction(
+  {
+    address:'0x0040D931',
+    name:'FUN_0040d931',
+    evidence:'docs/native-main/pseudocode/0040d931.c'
+  },
+  (record:NativeCommonRecord,host:NativeItemStateHost):boolean=>
+    host.itemStateCode(record)!==0xc8
+);
+
+/** Original 0x40D9EE first nonzero inventory byte check. */
+export const nativeHasAnyConsumableStock=defineNativeFunction(
+  {
+    address:'0x0040D9EE',
+    name:'FUN_0040d9ee',
+    evidence:'docs/native-main/pseudocode/0040d9ee.c'
+  },
+  (record:NativeCommonRecord):boolean=>{
+    requireCommonBytes(record,0x26b,17);
+    for(let index=0;index<17;index++){
+      if(record.bytes[0x26b+index]!==0)return true;
+    }
+    return false;
+  }
+);
+
+/** Original 0x40DAD3 consumable count below 99 predicate. */
+export const nativeConsumableCanGainOne=defineNativeFunction(
+  {
+    address:'0x0040DAD3',
+    name:'FUN_0040dad3',
+    evidence:'docs/native-main/pseudocode/0040dad3.c'
+  },
+  (record:NativeCommonRecord,itemId:number):boolean=>{
+    requireCommonBytes(record,0x26b,17);
+    return nativeConsumableStockCount(record.bytes.subarray(0x26b),itemId)<99;
+  }
+);
+
+/** Original 0x40DBA3 common word flag set. */
+export const nativeSetCommonFlagBits=defineNativeFunction(
+  {
+    address:'0x0040DBA3',
+    name:'FUN_0040dba3',
+    evidence:'docs/native-main/pseudocode/0040dba3.c'
+  },
+  (
+    record:NativeCommonRecord,mask:number
+  ):void=>{
+    requireCommonBytes(record,0,2);
+    const current=record.bytes[0]|(record.bytes[1]<<8);
+    nativeUnitSetFirstWord(record,current|(mask&0xffff));
+  }
+);
+
+/** Original 0x40DBC6 common word flag clear. */
+export const nativeClearCommonFlagBits=defineNativeFunction(
+  {
+    address:'0x0040DBC6',
+    name:'FUN_0040dbc6',
+    evidence:'docs/native-main/pseudocode/0040dbc6.c'
+  },
+  (
+    record:NativeCommonRecord,mask:number
+  ):void=>{
+    requireCommonBytes(record,0,2);
+    const current=record.bytes[0]|(record.bytes[1]<<8);
+    nativeUnitSetFirstWord(record,current&(~mask&0xffff));
   }
 );
 
