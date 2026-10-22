@@ -10,7 +10,8 @@ import {
   nativeEquipmentAttribute,type NativeItemAttribute
 } from './attributes';
 import {
-  nativeItemDualFlag,nativeItemEffectCategory,nativeTripleByte2e,
+  nativeActorIndexedByte02,nativeActorIndexedByte09,nativeItemDualFlag,
+  nativeItemEffectCategory,nativeReadFirstByte,nativeTripleByte2e,
   nativeTripleByte2f,nativeTripleByte30
 } from './miscNativeFunctions';
 import {
@@ -105,6 +106,19 @@ const NATIVE_EQUIPMENT_EFFECT_LABELS=[
 
 const NATIVE_EQUIPMENT_PRIMARY_LABELS=[
   '\u653b\u51fb\u529b','\u9632\u5fa1\u529b','\u7cbe\u795e\u529b'
+] as const;
+
+const NATIVE_CLASS_EQUIPMENT_LABELS=[
+  '\u5251','\u67aa','\u5f13','\u68cd','\u70ae\u8f66',
+  '\u6247','\u5b9d\u5251','\u94e0\u7532','\u8863\u670d',
+  '\u8f85\u52a9','\u9053\u5177'
+] as const;
+
+const NATIVE_CLASS_ATTRIBUTE_LABELS=[
+  '\u5730\u4e0b','C','B','A','S','\u541b\u4e3b','\u6b65\u5175',
+  '\u5f13\u5175','\u9a91\u5175','\u5f13\u9a91\u5175','\u70ae\u8f66',
+  '\u6b66\u672f\u5bb6','\u8d3c\u5175','\u7b56\u58eb','\u98ce\u6c34\u58eb',
+  '\u9053\u58eb'
 ] as const;
 
 function equipmentItemRecord(item:NativeItemAttribute):{bytes:Uint8Array}{
@@ -418,6 +432,61 @@ export const nativeUnitInfoClassDescription=defineNativeFunction(
 export function nativeUnitClassLabel(classId:number):string{
   return classLabels.get(classId&255)??'';
 }
+
+export interface NativeUnitInfoClassTraits {
+  className:string;
+  weaponType:string;
+  armorType:string;
+  attackRank:string;
+  spiritRank:string;
+  defenseRank:string;
+  agilityRank:string;
+  luckRank:string;
+  move:number;
+}
+
+/**
+ * Original 0x477B62 class-traits control values. Native GDI/ImageList work
+ * remains in the Canvas; equipment-type and aptitude controls come directly
+ * from the 0x1B-byte class-growth record.
+ */
+export const nativeUnitInfoClassTraits=defineNativeFunction(
+  {
+    address:'0x00477B62',
+    name:'FUN_00477b62',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/00477b62.c'
+  },
+  (classId:number,record:NativeRecord):NativeUnitInfoClassTraits=>{
+    const labelAt=(index:number,fallback:string):string=>
+      NATIVE_CLASS_EQUIPMENT_LABELS[index]??fallback;
+    let weaponType='--';
+    for(let index=0;index<7;index++){
+      if(nativeActorIndexedByte09(record,index<<1)!==0){
+        weaponType=labelAt(index,'--');
+        break;
+      }
+    }
+    let armorType='--';
+    for(let index=7;index<9;index++){
+      if(nativeActorIndexedByte09(record,index<<1)!==0){
+        armorType=labelAt(index,'--');
+        break;
+      }
+    }
+    const rank=(index:number):string=>
+      NATIVE_CLASS_ATTRIBUTE_LABELS[
+        nativeActorIndexedByte02(record,index)&255
+      ]??'';
+    return {
+      className:nativeUnitClassLabel(classId),
+      weaponType,armorType,
+      attackRank:rank(0),spiritRank:rank(2),defenseRank:rank(1),
+      agilityRank:rank(3),luckRank:rank(4),
+      move:nativeReadFirstByte(record)
+    };
+  }
+);
 
 function read8(record:NativeRecord,offset:number):number{
   const value=record.bytes[offset];

@@ -273,6 +273,11 @@ interface NativeUnitInfoView {
   }>;
   biography:string;
   battleSummary:string;
+  classTraits:{
+    className:string;weaponType:string;armorType:string;
+    attackRank:string;spiritRank:string;defenseRank:string;
+    agilityRank:string;luckRank:string;move:number;
+  };
   movementArt:number;
   attackRange:number;
   classDescription:string;
@@ -3072,15 +3077,15 @@ export class BattleCanvas {
           if(id===1486)return view.battleSummary;
           return undefined;
         case 284:
-          if(id===1016)return view.className;
-          if(id===1448)return equipment[0]?.name;
-          if(id===1447)return equipment[1]?.name;
-          if(id===1140)return String(view.attack);
-          if(id===1377)return String(view.spirit);
-          if(id===1009)return String(view.defense);
-          if(id===1378)return String(view.agility);
-          if(id===1379)return String(view.luck);
-          if(id===1380)return String(view.move);
+          if(id===1016)return view.classTraits.className;
+          if(id===1448)return view.classTraits.weaponType;
+          if(id===1447)return view.classTraits.armorType;
+          if(id===1140)return view.classTraits.attackRank;
+          if(id===1377)return view.classTraits.spiritRank;
+          if(id===1009)return view.classTraits.defenseRank;
+          if(id===1378)return view.classTraits.agilityRank;
+          if(id===1379)return view.classTraits.luckRank;
+          if(id===1380)return String(view.classTraits.move);
           if(id===1446)return view.classDescription;
           return undefined;
         default:

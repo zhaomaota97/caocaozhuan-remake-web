@@ -4,12 +4,15 @@ import {
   nativeCopyMessageBlock,nativeUnitClassLabel,nativeUnitInfoBiography,
   nativeUnitInfoClassDescription,
   nativeEquipmentAdditionalEffectText,nativeEquipmentEffectText,
-  nativeUnitInfoEquipmentPage,nativeUnitInfoPageResource,
+  nativeUnitInfoClassTraits,nativeUnitInfoEquipmentPage,nativeUnitInfoPageResource,
   nativeUnitInfoSnapshot,nativeUnitInfoStatusText
 } from '../../src/native/functions/unitInfo';
 import {nativeActorSlotForUnit} from '../../src/native/script/additionalHandlers';
 import unitInfoMessages from '../../data/mappings/native-unit-info-messages.json';
 import equipmentAttributes from '../../data/rules/native-equipment-attributes.json';
+import {
+  NATIVE_CLASS_GROWTH_RECORD_SIZE,NATIVE_CLASS_GROWTH_TABLE
+} from '../../src/native/state/tables';
 
 function record(size:number):{bytes:Uint8Array}{return {bytes:new Uint8Array(size)};}
 
@@ -154,6 +157,18 @@ describe('native unit information snapshot',()=>{
         slot:2,itemId:255,title:'辅助∶ 无',effectText:'',iconIndex:0x68
       }
     ]);
+  });
+
+  it('builds class aptitude and equipment controls from 0x477B62',()=>{
+    const character=record(NATIVE_CLASS_GROWTH_RECORD_SIZE);
+    character.bytes.set(NATIVE_CLASS_GROWTH_TABLE.subarray(
+      0,NATIVE_CLASS_GROWTH_RECORD_SIZE
+    ));
+    expect(nativeUnitInfoClassTraits(0,character)).toEqual({
+      className:'群雄',weaponType:'剑',armorType:'铠甲',
+      attackRank:'A',spiritRank:'A',defenseRank:'A',
+      agilityRank:'A',luckRank:'A',move:6
+    });
   });
 
   it('uses the verified native icon byte for all 104 equipment images',()=>{

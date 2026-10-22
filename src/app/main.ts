@@ -40,7 +40,8 @@ import {S00Session} from './session';
 import {nativeFormatUnitName} from '../native/functions/recordLeaves';
 import {
   nativeUnitInfoBiography,nativeUnitInfoClassDescription,
-  nativeUnitInfoEquipmentPage,nativeUnitInfoSnapshot,nativeUnitInfoStatusText
+  nativeUnitInfoClassTraits,nativeUnitInfoEquipmentPage,
+  nativeUnitInfoSnapshot,nativeUnitInfoStatusText
 } from '../native/functions/unitInfo';
 import {nativePartyAvailable} from '../native/script/partySelectionCommand';
 import {nativeUnitMovementArt} from '../native/functions/animation';
@@ -665,6 +666,14 @@ const showUnitInfo=(unit:S00UnitView,preserveTab=false)=>{
     character,equipmentAttributes,
     itemId=>itemCategories.find(item=>item.id===itemId)?.name??''
   );
+  const classId=character.bytes[0x2b]??0;
+  const classRecordAddress=0x004abfa0+classId*0x1b;
+  const classTraits=nativeUnitInfoClassTraits(classId,{
+    bytes:state.memory.bytes.subarray(
+      classRecordAddress-state.memory.base,
+      classRecordAddress-state.memory.base+0x1b
+    )
+  });
   renderer.showNativeUnitInfo({
     name:snapshot.name||unit.name,className:snapshot.className,
     level:snapshot.level,experience:snapshot.experience,
@@ -690,6 +699,7 @@ const showUnitInfo=(unit:S00UnitView,preserveTab=false)=>{
         }.png`
     })),
     biography,battleSummary,
+    classTraits,
     movementArt:nativeUnitMovementArt(character),
     attackRange:classAttackRanges.find(
       row=>row.id===unit.classId

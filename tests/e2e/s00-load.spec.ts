@@ -1043,14 +1043,20 @@ test('S01 opens the native-derived unit information dialog',async({page})=>{
     return {
       movementArt:renderer.unitInfoView.movementArt,
       attackRange:renderer.unitInfoView.attackRange,
-      classDescription:renderer.unitInfoView.classDescription
+      classDescription:renderer.unitInfoView.classDescription,
+      classTraits:renderer.unitInfoView.classTraits
     };
   })).toMatchObject({
     movementArt:expect.any(Number),
     attackRange:expect.any(Number),
     classDescription:expect.stringMatching(
       /\u541b\u4e3b\u7c7b\u5175\u79cd/
-    )
+    ),
+    classTraits:{
+      className:'\u9738\u738b',weaponType:'\u5251',
+      armorType:'\u94e0\u7532',attackRank:'A',spiritRank:'A',
+      defenseRank:'A',agilityRank:'A',luckRank:'A',move:7
+    }
   });
   await expect.poll(()=>page.evaluate(()=>({
     movement:(window as any).nativePort.renderer.rawMovementImages.size,

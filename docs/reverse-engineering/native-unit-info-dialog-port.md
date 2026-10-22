@@ -74,6 +74,16 @@ the selected palette-rendered mask is centered in control `1449`. The class
 description comes from `0x40BFC6 -> 0x40BF56`, IMSG block
 `classId + 0x15E`, and is drawn with native wrapping in control `1446`.
 
+The traits text controls come from the original `0x1B`-byte class-growth
+record. `0x4095C0` checks equipment capability bytes `+9 + index*2`;
+controls `1448/1447` use the original `剑/枪/弓/棍/炮车/扇/宝剑` and
+`铠甲/衣服` label table, with `--` when no class capability is present.
+`0x4095A0` supplies the five aptitude bytes `+2..+6`, rendered through
+`地下/C/B/A/S` in controls `1140/1377/1009/1378/1379`. `0x40B8B0` supplies
+class movement at record byte zero for control `1380`. The registered partial
+`0x477B62` port produces these values; GDI image composition remains in the
+Canvas drawing sink.
+
 The status control uses `0x478A0F` directly, including status-mask order,
 attribute modifiers, action-complete state, and its exact spaces. See
 `unit-info-status-text.md`. Equipment effect text uses the verified
