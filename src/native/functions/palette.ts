@@ -90,6 +90,52 @@ export const nativeUploadDisplayPalette=defineNativeFunction(
   }
 );
 
+export interface NativePaletteResourceState {
+  drawMode:number;
+  paletteBytes:Uint8Array;
+  lookupBytes:Uint8Array;
+}
+
+export interface NativePaletteResourceHost {
+  setPixelMode(mode:number):void;
+  openPalette(mode:number):boolean;
+  readPalette(index:number):Uint8Array|undefined;
+  closePalette():void;
+}
+
+/**
+ * Original 0x41E050 palette container selection and conversion.
+ *
+ * Modes 0/1/2 select Pmpalet.e5, Spalet.e5 and Logo_p.e5. The loaded 768-byte
+ * buffer is shifted right by four in place; a short resource preserves the
+ * preceding tail. The 4096-entry lookup is then rebuilt from the result.
+ */
+export const nativeLoadPaletteResource=defineNativeFunction(
+  {
+    address:'0x0041E050',name:'FUN_0041e050',
+    evidence:'docs/native-main/pseudocode/0041e050.c'
+  },
+  (
+    state:NativePaletteResourceState,index:number,mode:number,
+    host:NativePaletteResourceHost
+  ):void=>{
+    host.setPixelMode(7);
+    state.drawMode=7;
+    if(!host.openPalette(mode))return;
+    const loaded=host.readPalette(index);
+    host.closePalette();
+    if(loaded){
+      state.paletteBytes.set(
+        loaded.subarray(0,Math.min(768,loaded.length)),0
+      );
+    }
+    for(let index=0;index<0x300;index++){
+      state.paletteBytes[index]=(state.paletteBytes[index]??0)>>4;
+    }
+    state.lookupBytes.set(nativeBuildPaletteLookup(state.paletteBytes),0);
+  }
+);
+
 export const nativePaletteColorIndex=defineNativeFunction(
   {address:'0x0042FB10',name:'FUN_0042fb10',evidence:'docs/reverse-engineering/actor-status-color.md'},
   (color:ArrayLike<number>,palette:ArrayLike<number>):number=>{

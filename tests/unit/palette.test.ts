@@ -4,7 +4,7 @@ import {
   nativeBuildDefaultPalette,
   nativeDarkenedColorPixel,
   nativeFlashColorPixel,nativePaletteColorIndex,nativeStatusColorPixel,
-  nativeUploadDisplayPalette
+  nativeLoadPaletteResource,nativeUploadDisplayPalette
 } from '../../src/native/functions/palette';
 import blendFixture from '../../docs/reverse-engineering/native-item-blend-frames.json';
 
@@ -65,6 +65,38 @@ describe('native palette transforms',()=>{
       .toEqual([0x20,0x30,0x10,0xa5]);
     expect([...nonMode7.logicalPalette.slice(11*4,11*4+4)])
       .toEqual([0xa5,0xa5,0xa5,0xa5]);
+  });
+
+  it('preserves 0x41E050 container, shift and short-tail order',()=>{
+    const state={
+      drawMode:0,
+      paletteBytes:new Uint8Array(768).fill(0xa5),
+      lookupBytes:new Uint8Array(4096).fill(0xa5)
+    };
+    const events:string[]=[];
+    nativeLoadPaletteResource(state,3,1,{
+      setPixelMode:mode=>events.push(`mode:${mode}`),
+      openPalette:mode=>{events.push(`open:${mode}`);return true;},
+      readPalette:index=>{
+        events.push(`read:${index}`);
+        return Uint8Array.from([0x12,0x34,0x56,0x78,0x9a,0xbc]);
+      },
+      closePalette:()=>events.push('close')
+    });
+    expect(events).toEqual(['mode:7','open:1','read:3','close']);
+    expect(state.drawMode).toBe(7);
+    expect([...state.paletteBytes.slice(0,8)]).toEqual([
+      1,3,5,7,9,11,0x0a,0x0a
+    ]);
+    expect(state.lookupBytes.some(value=>value!==0xa5)).toBe(true);
+    events.length=0;
+    nativeLoadPaletteResource(state,9,3,{
+      setPixelMode:mode=>events.push(`mode:${mode}`),
+      openPalette:mode=>{events.push(`open:${mode}`);return false;},
+      readPalette:()=>{throw new Error('must not read');},
+      closePalette:()=>{throw new Error('must not close');}
+    });
+    expect(events).toEqual(['mode:7','open:3']);
   });
 
   it('preserves transparency and native status/darken channel order',()=>{

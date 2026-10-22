@@ -46,5 +46,17 @@ function then selects or uploads the logical palette, submits the clipped
 slice to `AnimatePalette`, and requests a redraw only when the native color
 depth is greater than eight.
 
+## Resource selection
+
+`0x41E050` is ported as `nativeLoadPaletteResource`. Before opening any
+container it sets pixel mode `7`. Modes `0`, `1` and `2` delegate to the host
+for `Pmpalet.e5`, `Spalet.e5` and `Logo_p.e5`; the host also owns file
+open/read/close and supplies the selected resource bytes.
+
+The native state keeps all 768 palette bytes. A short resource overwrites only
+its prefix, preserving the preceding tail, then every byte is shifted right by
+four. The 4096-entry lookup is rebuilt only after the selected container has
+been closed. Container-open failure exits after setting pixel mode `7`.
+
 Evidence: `docs/native-main/pseudocode/0047cd4f.c` and
 `docs/native-main/pseudocode/0047f445.c`.

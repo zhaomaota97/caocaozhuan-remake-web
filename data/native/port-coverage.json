@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1060,
+  "portedCount": 1061,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -1986,6 +1986,11 @@
       "address": "0x0041e030",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_0041e030"
+    },
+    {
+      "address": "0x0041e050",
+      "file": "src/native/functions/palette.ts",
+      "name": "FUN_0041e050"
     },
     {
       "address": "0x0041e1e9",
