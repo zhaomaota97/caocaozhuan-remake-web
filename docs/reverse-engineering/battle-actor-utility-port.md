@@ -9,6 +9,9 @@ The battle actor utilities around `0x45B6D0` are implemented in
 | `0x45B6D0` | first two coordinate bytes routed through `0x44268C` |
 | `0x45B700` | `0x24`-byte actor copy, intentionally preserving destination `+0x04`, derived `+0x0E` |
 | `0x45B371` | runtime-mode, coordinate, status, handle and friendly/enemy/identity cell predicates |
+| `0x410077` | fixed-length indexed object-slot copy |
+| `0x45B910` | 12-byte triplet write into object slot `3` |
+| `0x45B5FE` | selected actor `unitId, x, y` triplet and overlay refresh |
 
 `0x45B700` chooses mode `7` only when the destination actor is friendly and
 character byte `+0x2A` is zero; all other cases use mode `3`. The actor source
@@ -18,12 +21,23 @@ word is passed as the native unit-id argument to the character-table lookup.
 compares every other ID against the actor's first word. It also requires
 status byte `+0x0C == 2` and a nonzero `+0x10` handle before returning true.
 
-## Explicit boundary
+## 45B5FE varargs evidence
 
-`0x45B5FE -> 0x45B910 -> 0x410077` currently cannot be completed from the
-decompiled body alone. Ghidra loses the three varargs passed to `0x45B910`,
-while `0x410077` copies 12 bytes into object slot `3`. The field order is
-therefore unknown and is not guessed in the Web port.
+Ghidra omits the three varargs, so the call site was disassembled directly
+from the shipped `Ekd5.exe` with Capstone:
 
-Ghidra/Capstone disassembly or a controlled native probe must recover those
-three call-site arguments before this entry is registered.
+```text
+0045B6A0: sub esp, 0xC
+0045B6A5: mov ecx, [ebp-0x10]    ; actor unit ID
+0045B6A8: mov [eax], ecx
+0045B6AA: mov edx, [ebp-0x0C]    ; actor +0x06 (x)
+0045B6AD: mov [eax+4], edx
+0045B6B0: mov ecx, [ebp-0x08]    ; actor +0x07 (y)
+0045B6B3: mov [eax+8], ecx
+0045B6B6: mov ecx, 0x492F90
+0045B6BB: call 0x45B910
+```
+
+The callee passes 12 bytes from `[ebp+8]` through
+`0x45B910 -> 0x410077(object,3,source,12)` and returns with `ret 0xC`.
+The triplet order is therefore `unit ID, x, y`; no host-side guess remains.

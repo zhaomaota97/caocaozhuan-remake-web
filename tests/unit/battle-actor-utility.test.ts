@@ -1,7 +1,8 @@
 import {expect,it} from 'vitest';
 import {
-  nativeBattleCellMatchesActor,nativeCopyBattleActor,
-  nativeMoveActorToPair,nativeUpdateActorMoveCoordinates
+  nativeBattleCellMatchesActor,nativeCopyBattleActor,nativeCopyObjectSlot,
+  nativeMoveActorToPair,nativeSetBattleSelectionTriplet,
+  nativeShowSelectedActorTriplet,nativeUpdateActorMoveCoordinates
 } from '../../src/native/functions/battleActorUtility';
 
 function actor(){
@@ -95,4 +96,50 @@ it('queries 0x45B371 any/friendly/enemy/identity cell actors',()=>{
   expect(nativeBattleCellMatchesActor(0x400,3,4,{
     ...host,runtimeModeThree:()=>false
   })).toBe(0);
+});
+
+it('copies 12-byte object slots through 0x410077 and 0x45B910',()=>{
+  const values=Uint8Array.from([
+    1,2,3,4,5,6,7,8,9,10,11,12,13
+  ]);
+  const calls:Array<[unknown,number,Uint8Array]>=[];
+  const host={
+    copyObjectSlot:(object:unknown,index:number,bytes:Uint8Array)=>{
+      calls.push([object,index,bytes]);
+    }
+  };
+  nativeCopyObjectSlot('object',2,values,host);
+  nativeSetBattleSelectionTriplet('object',values,host);
+  expect(calls.map(call=>[call[1],[...call[2]]])).toEqual([
+    [2,[1,2,3,4,5,6,7,8,9,10,11,12]],
+    [3,[1,2,3,4,5,6,7,8,9,10,11,12]]
+  ]);
+});
+
+it('presents 0x45B5FE unitId,x,y only for active status-2 actors',()=>{
+  const target=actor();
+  new DataView(target.bytes.buffer).setUint32(0,0x1234,true);
+  target.bytes[6]=7;target.bytes[7]=8;target.bytes[0xc]=2;
+  const calls:string[]=[];
+  const host={
+    runtimePaused:()=>false,
+    selectedActorObject:()=>'object',
+    copyObjectSlot:(object:unknown,index:number,bytes:Uint8Array)=>{
+      calls.push(
+        `copy:${String(object)}:${index}:${[...bytes].join(',')}`
+      );
+    },
+    refreshOverlay:()=>calls.push('refresh')
+  };
+  nativeShowSelectedActorTriplet(target,host);
+  expect(calls).toEqual([
+    'copy:object:3:52,18,0,0,7,8,0,0,0,0,0,0','refresh'
+  ]);
+  calls.length=0;
+  nativeShowSelectedActorTriplet(target,{
+    ...host,runtimePaused:()=>true
+  });
+  target.bytes[0xc]=1;
+  nativeShowSelectedActorTriplet(target,host);
+  expect(calls).toEqual([]);
 });

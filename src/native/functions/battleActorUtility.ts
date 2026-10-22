@@ -166,3 +166,78 @@ export const nativeBattleCellMatchesActor=defineNativeFunction(
   }
 );
 
+export interface NativeObjectSlotHost {
+  copyObjectSlot(
+    object:unknown,index:number,bytes:Uint8Array
+  ):void;
+}
+
+/** Original 0x410077 fixed-length indexed object-slot copy. */
+export const nativeCopyObjectSlot=defineNativeFunction(
+  {
+    address:'0x00410077',
+    name:'FUN_00410077',
+    evidence:
+      'docs/native-main/pseudocode/00410077.c; docs/reverse-engineering/battle-actor-utility-port.md'
+  },
+  (
+    object:unknown,index:number,values:Uint8Array,
+    host:NativeObjectSlotHost
+  ):void=>{
+    if(values.length<0xc){
+      throw new RangeError('Native object-slot source needs 12 bytes');
+    }
+    host.copyObjectSlot(object,index,values.subarray(0,0xc));
+  }
+);
+
+/** Original 0x45B910 selection triplet copied into object slot 3. */
+export const nativeSetBattleSelectionTriplet=defineNativeFunction(
+  {
+    address:'0x0045B910',
+    name:'FUN_0045b910',
+    evidence:
+      'docs/native-main/pseudocode/0045b910.c; docs/reverse-engineering/battle-actor-utility-port.md'
+  },
+  (
+    object:unknown,values:Uint8Array,host:NativeObjectSlotHost
+  ):void=>{
+    nativeCopyObjectSlot(object,3,values,host);
+  }
+);
+
+export interface NativeSelectedActorPresentationHost
+  extends NativeObjectSlotHost {
+  runtimePaused():boolean;
+  selectedActorObject():unknown;
+  refreshOverlay():void;
+}
+
+/**
+ * Original 0x45B5FE selected actor triplet presentation. Static disassembly
+ * proves the three call-site arguments are actor unit-id, x and y; the native
+ * callee copies exactly 12 bytes into object slot 3.
+ */
+export const nativeShowSelectedActorTriplet=defineNativeFunction(
+  {
+    address:'0x0045B5FE',
+    name:'FUN_0045b5fe',
+    status:'partial',
+    evidence:
+      'docs/native-main/pseudocode/0045b5fe.c; docs/reverse-engineering/battle-actor-utility-port.md'
+  },
+  (
+    actor:NativeBattleActorRecord,
+    host:NativeSelectedActorPresentationHost
+  ):void=>{
+    if(host.runtimePaused()||nativeRecordByte0c(actor)!==2)return;
+    const values=new Uint8Array(12);
+    new DataView(values.buffer).setUint32(
+      0,nativeReadFirstDwordActor(actor),true
+    );
+    values[4]=readU8(actor,6);
+    values[5]=readU8(actor,7);
+    nativeSetBattleSelectionTriplet(host.selectedActorObject(),values,host);
+    host.refreshOverlay();
+  }
+);
