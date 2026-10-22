@@ -202,6 +202,12 @@ test('battle shell uses the native toolbar without debug chrome',async({page})=>
     ()=>page.evaluate(()=>!Boolean((window as any).nativePort?.session?.inTransition)),
     {timeout:10_000}
   ).toBe(true);
+  expect(await page.evaluate(
+    ()=>(window as any).nativePort.renderer.nativeSmallMapState()
+  )).toMatchObject({
+    visible:true,outsideMain:true,
+    bounds:{width:126,height:144}
+  });
   await expect(page.locator('#inspector')).toBeHidden();
   const displayBox=(await page.locator('#battle').boundingBox())!;
   const logicalSize=await page.evaluate(()=>({

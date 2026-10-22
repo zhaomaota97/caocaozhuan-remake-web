@@ -37,6 +37,14 @@ docks the popup at the main client's right edge, computes its resource size as
 text-metric height when needed, and loads the `SMLMAP.E5` entry selected by the
 map index.
 
+The startup tail of `0x44F053` tests common-configuration bit `0x8000` after
+battle initialization. When set, it renders `0x44A88A`, shows the separate
+small-map window, clears the four viewport bytes at the parent `+0x51C` and
+runs `0x44A6DB`. The browser now applies the same startup visibility from the
+native common record; the S_00 fixture resolves this bit to true and the
+battle-shell E2E test requires the popup to be visible and outside the main
+client before any toolbar command.
+
 The parent `0x44A88A` is now ported as the common transaction around the
 extracted `Smlmap.e5` bitmap. It selects drawing surface 3, sets render mode 7
 and ink `0x12`, opens the nested layer, draws the scaled map, calls the unit

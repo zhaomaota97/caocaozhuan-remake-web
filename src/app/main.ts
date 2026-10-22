@@ -1479,6 +1479,11 @@ void renderer.load().then(async()=>{
     session!.setNativeOccupancy(readNativeBattleStatePartition(nativePartitions.s).occupancy);
     session!.setNativeScenarioLookup(nativePartitions.e);
   }
+  // 0x44F053 renders and shows the separate small-map window when common
+  // configuration bit 0x8000 is set.
+  if(session!.nativeEnvironmentSettings().autoMinimap){
+    renderer.setNativeSmallMapVisible(true);
+  }
   if(arenaRequested){
     const arena=session!.startNativeTestArena();
     details.textContent=
