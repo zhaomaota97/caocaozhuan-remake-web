@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1758,
+  "portedCount": 1762,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -6763,6 +6763,11 @@
       "name": "FUN_0046cc12"
     },
     {
+      "address": "0x0046cc75",
+      "file": "src/native/functions/miscUiControllers.ts",
+      "name": "FUN_0046cc75"
+    },
+    {
       "address": "0x0046cd5e",
       "file": "src/native/functions/battleActorUtility.ts",
       "name": "FUN_0046cd5e"
@@ -6771,6 +6776,11 @@
       "address": "0x0046cd90",
       "file": "src/native/functions/listController.ts",
       "name": "FUN_0046cd90"
+    },
+    {
+      "address": "0x0046cf36",
+      "file": "src/native/functions/miscUiControllers.ts",
+      "name": "FUN_0046cf36"
     },
     {
       "address": "0x0046cfc3",
@@ -8176,6 +8186,16 @@
       "address": "0x0047c32a",
       "file": "src/native/functions/threadState.ts",
       "name": "FUN_0047c32a"
+    },
+    {
+      "address": "0x0047c368",
+      "file": "src/native/functions/miscUiControllers.ts",
+      "name": "FUN_0047c368"
+    },
+    {
+      "address": "0x0047c39a",
+      "file": "src/native/functions/miscUiControllers.ts",
+      "name": "FUN_0047c39a"
     },
     {
       "address": "0x0047c3cc",
