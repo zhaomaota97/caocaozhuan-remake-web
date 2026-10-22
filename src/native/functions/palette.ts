@@ -19,6 +19,77 @@ export const nativeBuildDefaultPalette=defineNativeFunction(
   ():Uint8Array=>nativeDefaultDisplayPalette.slice()
 );
 
+export interface NativePaletteUploadState {
+  currentSurface:number;
+  drawModes:number[];
+  shifts:number[];
+  platformMode:number;
+  colorDepth:number;
+  dibPalette:Uint8Array;
+  logicalPalette:Uint8Array;
+}
+
+export interface NativePaletteUploadHost {
+  selectPalette(entries:Uint8Array):void;
+  uploadPalette(entries:Uint8Array):void;
+  animatePalette(start:number,count:number,entries:Uint8Array):void;
+  redraw():void;
+}
+
+/**
+ * Original 0x47E867 palette upload. Resource bytes are three-byte triples;
+ * mode 7 starts at the requested index while other modes add four. Entries
+ * outside 10..245 are masked out. The channel orders below match the original
+ * 173-resource verification: DIB 0/2/1 and logical palette 1/2/0.
+ */
+export const nativeUploadDisplayPalette=defineNativeFunction(
+  {
+    address:'0x0047E867',name:'FUN_0047e867',
+    evidence:'docs/native-main/pseudocode/0047e867.c'
+  },
+  (
+    state:NativePaletteUploadState,requestedStart:number,
+    requestedCount:number,source:Uint8Array,
+    host:NativePaletteUploadHost
+  ):void=>{
+    const surface=state.currentSurface;
+    let start=requestedStart|0;
+    let count=requestedCount>>>0;
+    if((state.drawModes[surface]??0)!==7)start+=4;
+    let sourceOffset=0;
+    if(start<10){
+      sourceOffset=10-start;
+      count=(count-10+start)>>>0;
+      start=10;
+    }
+    if(start+count>0xf6)count=0xf6-start;
+    const shift=state.shifts[surface]??0;
+    const end=start+count;
+    for(let index=start,cursor=sourceOffset;index<end;index++,cursor+=3){
+      const first=(source[cursor]??0)<<shift;
+      const second=(source[cursor+1]??0)<<shift;
+      const third=(source[cursor+2]??0)<<shift;
+      const offset=index*4;
+      state.dibPalette[offset]=first&0xff;
+      state.dibPalette[offset+1]=third&0xff;
+      state.dibPalette[offset+2]=second&0xff;
+      state.logicalPalette[offset]=second&0xff;
+      state.logicalPalette[offset+1]=third&0xff;
+      state.logicalPalette[offset+2]=first&0xff;
+    }
+    if(state.platformMode===0){
+      host.selectPalette(state.logicalPalette);
+    }else{
+      host.uploadPalette(state.logicalPalette);
+    }
+    host.animatePalette(
+      start,count,
+      state.logicalPalette.subarray(start*4,end*4)
+    );
+    if(state.colorDepth>8)host.redraw();
+  }
+);
+
 export const nativePaletteColorIndex=defineNativeFunction(
   {address:'0x0042FB10',name:'FUN_0042fb10',evidence:'docs/reverse-engineering/actor-status-color.md'},
   (color:ArrayLike<number>,palette:ArrayLike<number>):number=>{

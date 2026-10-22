@@ -27,5 +27,24 @@ The browser's active scene palette remains a separate resolver; this fixture
 represents the original Windows-owned fallback/display context, not a claim
 that every battlefield keeps the same palette.
 
+## Palette upload
+
+`0x47E867` is ported as `nativeUploadDisplayPalette`. It preserves the native
+four-entry offset outside render mode `7`, the byte-based source adjustment
+when the resulting start is below index `10`, and the exclusive upper limit
+`0xF6` (index `245`).
+
+The channel order follows the existing native uploader corpus covering 173
+real `Pmpalet.e5`/`Spalet.e5` resources and two pixel contexts:
+
+- DIB entry: source bytes `0, 2, 1`;
+- logical palette entry: source bytes `1, 2, 0`;
+- the fourth byte is left unchanged.
+
+Each channel is shifted by the current surface's native palette shift. The
+function then selects or uploads the logical palette, submits the clipped
+slice to `AnimatePalette`, and requests a redraw only when the native color
+depth is greater than eight.
+
 Evidence: `docs/native-main/pseudocode/0047cd4f.c` and
 `docs/native-main/pseudocode/0047f445.c`.
