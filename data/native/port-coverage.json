@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1081,
+  "portedCount": 1084,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -3741,6 +3741,21 @@
       "address": "0x004539dc",
       "file": "src/native/functions/battlefieldRange.ts",
       "name": "FUN_004539dc"
+    },
+    {
+      "address": "0x00453b13",
+      "file": "src/native/functions/battleView.ts",
+      "name": "FUN_00453b13"
+    },
+    {
+      "address": "0x00453b48",
+      "file": "src/native/functions/battleView.ts",
+      "name": "FUN_00453b48"
+    },
+    {
+      "address": "0x00453e32",
+      "file": "src/native/functions/battleView.ts",
+      "name": "FUN_00453e32"
     },
     {
       "address": "0x00453e81",

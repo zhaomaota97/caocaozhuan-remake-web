@@ -9,6 +9,7 @@ import './functions/battleHud';
 import './functions/battlefieldRange';
 import './functions/battleWindowProcedures';
 import './functions/battleTurn';
+import './functions/battleView';
 import './functions/budget';
 import './functions/camera';
 import './functions/clock';
