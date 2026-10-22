@@ -248,6 +248,82 @@ export const nativeBlitSurface=defineNativeFunction(
   }
 );
 
+export interface NativeSurfaceClipState {
+  currentSurface:number;
+  originX:number[];
+  originY:number[];
+  surfaceWidth:number[];
+  surfaceHeight:number[];
+  clipRects:NativeRect[];
+}
+
+/**
+ * Original 0x47D281 clip rectangle update. Surface origins are added to the
+ * requested coordinates and each edge is clamped to the native surface.
+ */
+export const nativeSetSurfaceClip=defineNativeFunction(
+  {
+    address:'0x0047D281',name:'FUN_0047d281',
+    evidence:'docs/native-main/pseudocode/0047d281.c'
+  },
+  (
+    state:NativeSurfaceClipState,x:number,y:number,
+    width:number,height:number
+  ):void=>{
+    const index=state.currentSurface;
+    if(index<0||index>=state.originX.length){
+      throw new RangeError(`Native surface index ${index} is out of range`);
+    }
+    const originX=state.originX[index]!;
+    const originY=state.originY[index]!;
+    const left=Math.max(0,x+originX);
+    const right=Math.min(state.surfaceWidth[index]!-1,originX+width);
+    const top=Math.max(0,y+originY);
+    const bottom=Math.min(state.surfaceHeight[index]!-1,originY+height);
+    state.clipRects[index]={x:left,y:top,right,bottom};
+  }
+);
+
+export interface NativeBattleLayerState extends NativeSurfaceClipState {
+  drawMode:number;
+}
+
+export interface NativeBattleLayerHost {
+  alternateView():boolean;
+  viewWidth():number;
+  viewHeight():number;
+  setInk(value:number):void;
+  blit(
+    screenX:number,screenY:number,width:number,height:number,
+    source:Uint8Array
+  ):void;
+}
+
+/**
+ * Original 0x451913 battle-layer blit wrapper. Zero uses top 0x28; nonzero
+ * uses top 0x38. The clip and ink are established before the blit and ink is
+ * restored afterward.
+ */
+export const nativeBlitBattleLayer=defineNativeFunction(
+  {
+    address:'0x00451913',name:'FUN_00451913',
+    evidence:'docs/native-main/pseudocode/00451913.c'
+  },
+  (
+    state:NativeBattleLayerState,screenX:number,screenY:number,
+    width:number,height:number,source:Uint8Array,ink:number,
+    host:NativeBattleLayerHost
+  ):void=>{
+    const top=host.alternateView()?0x38:0x28;
+    nativeSetSurfaceClip(
+      state,0,top,host.viewWidth(),host.viewHeight()
+    );
+    host.setInk(ink);
+    host.blit(screenX,screenY,width,height,source);
+    host.setInk(0);
+  }
+);
+
 export interface NativeSurfaceReadState {
   currentSurface:number;
   originX:number[];

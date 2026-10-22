@@ -1,6 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {
   nativeAndBlitRows,nativeBlitSurface,nativeCopyBlitRows,
+  nativeBlitBattleLayer,nativeSetSurfaceClip,
   nativeCopyStridedRows,
   nativeBlitMaskedSurface,nativeExpandMaskRows,nativeExpandMaskSurface,
   nativeExpandMaskTransparentRows,
@@ -283,5 +284,38 @@ describe('native indexed surface blit',()=>{
     expect(flushes).toEqual([
       '0:0:0:3:2','0:1:0:2:2'
     ]);
+  });
+
+  it('preserves 0x47D281 clipping and 0x451913 layer order',()=>{
+    const state={
+      currentSurface:1,
+      originX:[0,2],originY:[0,3],
+      surfaceWidth:[20,10],surfaceHeight:[20,10],
+      clipRects:[
+        {x:0,y:0,right:19,bottom:19},
+        {x:0,y:0,right:9,bottom:9}
+      ],
+      drawMode:7
+    };
+    nativeSetSurfaceClip(state,-1,-2,20,8);
+    expect(state.clipRects[1]).toEqual({
+      x:1,y:1,right:9,bottom:9
+    });
+    const calls:string[]=[];
+    nativeBlitBattleLayer(
+      state,4,5,6,7,Uint8Array.from([1,2,3]),0x21,
+      {
+        alternateView:()=>false,
+        viewWidth:()=>320,
+        viewHeight:()=>200,
+        setInk:value=>calls.push(`ink:${value}`),
+        blit:(x,y,width,height,source)=>
+          calls.push(`blit:${x}:${y}:${width}:${height}:${source.length}`)
+      }
+    );
+    expect(state.clipRects[1]).toEqual({
+      x:2,y:43,right:9,bottom:9
+    });
+    expect(calls).toEqual(['ink:33','blit:4:5:6:7:3','ink:0']);
   });
 });

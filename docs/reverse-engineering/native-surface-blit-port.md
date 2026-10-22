@@ -24,6 +24,8 @@ operations:
 | `0x47E621` | contiguous one-bit mask expansion |
 | `0x47F7C2` | two-color mask expansion with destination stride |
 | `0x47F83B` | nonzero-transparent mask expansion with destination stride |
+| `0x47D281` | surface-origin clip rectangle update |
+| `0x451913` | battle-layer clip/ink/blit wrapper |
 
 `0x47E09B` applies the current surface origin, intersects the requested
 rectangle with the native clip rectangle, expands packed pixels only when the
@@ -73,3 +75,9 @@ operations expand through `0x47E621`, apply the clipped source offset and then
 use the existing `0x47F649..0x47F740` row operations. Operation `5` maps the
 secondary parameter to foreground and primary to background, while operation
 `4` uses primary foreground with a zero background.
+
+The shared battle-layer wrapper `0x451913` chooses top `0x28` for the normal
+view and `0x38` for the alternate view. It calls `0x47D281` to add the surface
+origin and clamp the clip, sets ink, performs `0x47E09B`, then restores ink to
+zero. `0x47D281` clamps each inclusive edge against the current native surface
+dimensions.
