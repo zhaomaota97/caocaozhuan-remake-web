@@ -15,6 +15,122 @@ export const nativeFormatSignedDecimal=defineNativeFunction(
     return signed<1?String(signed):`+${signed}`;
   }
 );
+
+export interface NativeTextCursor {
+  offset:number;
+}
+
+function peekTextByte(text:ArrayLike<number>,cursor:NativeTextCursor):number{
+  return text[cursor.offset]??0;
+}
+
+/**
+ * Original 0x47FD40 printf flag parser. It consumes space, #, +, -, zero and
+ * equal signs, then clears zero for `=`/`-` and clears space for `+`.
+ */
+export const nativeParsePrintfFlags=defineNativeFunction(
+  {
+    address:'0x0047FD40',name:'FUN_0047fd40',
+    evidence:'docs/native-main/pseudocode/0047fd40.c'
+  },
+  (text:ArrayLike<number>,cursor:NativeTextCursor):number=>{
+    let flags=0;
+    while(true){
+      const value=peekTextByte(text,cursor);
+      if(value===0x20)flags|=8;
+      else if(value===0x23)flags|=0x10;
+      else if(value===0x2b)flags|=2;
+      else if(value===0x2d)flags|=1;
+      else if(value===0x30)flags|=4;
+      else if(value===0x3d)flags|=0x80;
+      else break;
+      cursor.offset++;
+    }
+    if((flags&0x81)!==0)flags&=~4;
+    if((flags&2)!==0)flags&=~8;
+    return flags;
+  }
+);
+
+/** Original 0x47FDFF F/N/h/l length-modifier selector. */
+export const nativeParseLengthModifier=defineNativeFunction(
+  {
+    address:'0x0047FDFF',name:'FUN_0047fdff',
+    evidence:'docs/native-main/pseudocode/0047fdff.c'
+  },
+  (text:ArrayLike<number>,cursor:NativeTextCursor):number=>{
+    const value=peekTextByte(text,cursor);
+    if(value===0x46){cursor.offset++;return 2;}
+    if(value===0x4e){cursor.offset++;return 3;}
+    if(value===0x68)return 0;
+    if(value===0x6c){cursor.offset++;return 1;}
+    return 0;
+  }
+);
+
+/** Original 0x47FDA3 numeric width parser, including the `*` sentinel. */
+export const nativeParseFieldWidth=defineNativeFunction(
+  {
+    address:'0x0047FDA3',name:'FUN_0047fda3',
+    evidence:'docs/native-main/pseudocode/0047fda3.c'
+  },
+  (text:ArrayLike<number>,cursor:NativeTextCursor):number=>{
+    let value=0;
+    if(peekTextByte(text,cursor)===0x2a){
+      cursor.offset++;
+      return -1;
+    }
+    while(true){
+      const current=peekTextByte(text,cursor);
+      if(current<0x30||current>0x39)return value;
+      value=current-0x30+value*10;
+      cursor.offset++;
+    }
+  }
+);
+
+/**
+ * Original 0x47FE3C left-padding and byte writer. It emits the requested
+ * number of ASCII zeroes, then the complete source string, returning the
+ * original width plus the bytes consumed from the source.
+ */
+export const nativeWritePaddedText=defineNativeFunction(
+  {
+    address:'0x0047FE3C',name:'FUN_0047fe3c',
+    evidence:'docs/native-main/pseudocode/0047fe3c.c'
+  },
+  (
+    write:(value:number)=>void,text:ArrayLike<number>,width:number
+  ):number=>{
+    let consumed=width|0;
+    for(let remaining=width|0;remaining>0;remaining--)write(0x30);
+    let offset=0;
+    while((text[offset]??0)!==0){
+      write(text[offset]!);
+      offset++;consumed++;
+    }
+    return consumed;
+  }
+);
+
+/** Original 0x47FE77 optional character and space-flag padding writer. */
+export const nativeWriteOptionalCharacter=defineNativeFunction(
+  {
+    address:'0x0047FE77',name:'FUN_0047fe77',
+    evidence:'docs/native-main/pseudocode/0047fe77.c'
+  },
+  (
+    write:(value:number)=>void,value:number,flags:number,offset:number
+  ):number=>{
+    let count=value!==0?1:0;
+    if(count!==0)write(value&255);
+    if((flags&0x20)!==0){
+      write((offset+0x58)&255);
+      count++;
+    }
+    return count;
+  }
+);
 import {
   nativeAppendNullTerminated,nativeStringLength
 } from './recordLeaves';

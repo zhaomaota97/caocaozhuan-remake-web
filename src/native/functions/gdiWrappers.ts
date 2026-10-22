@@ -41,6 +41,20 @@ export interface NativeGdiDrawingHost {
   releaseScreenDC(dc:unknown):void;
 }
 
+export interface NativeGdiPaletteHost extends NativeGdiDrawingHost {
+  createPalette(entries:Uint8Array):unknown;
+  selectPalette(dc:unknown,palette:unknown):unknown;
+  realizePalette(dc:unknown):void;
+  restorePalette(dc:unknown,palette:unknown):unknown;
+  deleteObject(object:unknown):void;
+}
+
+export interface NativeDibFormatHost {
+  acquireScreenDC():unknown;
+  probeDeviceCaps(index:number):void;
+  releaseScreenDC(dc:unknown):void;
+}
+
 /** Original 0x47F402 palette table update. */
 export const nativeSetDibColorTable=defineNativeFunction(
   {
@@ -147,5 +161,60 @@ export const nativeReleaseBitmapStorage=defineNativeFunction(
       host.releaseKindTwo();
     }
     state.kind=0;
+  }
+);
+
+/**
+ * Original 0x47F56C black 256-entry palette installation. PALETTEENTRY
+ * channels are zero and flags are 4 (PC_NOCOLLAPSE).
+ */
+export const nativeInstallBlackPalette=defineNativeFunction(
+  {
+    address:'0x0047F56C',name:'FUN_0047f56c',
+    evidence:'docs/native-main/pseudocode/0047f56c.c'
+  },
+  (host:NativeGdiPaletteHost):void=>{
+    const entries=new Uint8Array(0x400);
+    for(let index=0;index<0x100;index++)entries[index*4+3]=4;
+    const dc=host.acquireScreenDC();
+    const created=host.createPalette(entries);
+    const previous=host.selectPalette(dc,created);
+    host.realizePalette(dc);
+    const selected=host.restorePalette(dc,previous);
+    host.deleteObject(selected);
+    host.releaseScreenDC(dc);
+  }
+);
+
+/** Original 0x47F36E DIB format initialization after GETBITSPIXEL access. */
+export const nativeInitializeDibFormat=defineNativeFunction(
+  {
+    address:'0x0047F36E',name:'FUN_0047f36e',
+    evidence:'docs/native-main/pseudocode/0047f36e.c'
+  },
+  (
+    record:{bytes:Uint8Array},host:NativeDibFormatHost
+  ):void=>{
+    if(record.bytes.length<0x2c){
+      throw new RangeError('Native DIB format record is truncated');
+    }
+    const dc=host.acquireScreenDC();
+    host.probeDeviceCaps(0x0c);
+    host.releaseScreenDC(dc);
+    const data=new DataView(
+      record.bytes.buffer,record.bytes.byteOffset,record.bytes.byteLength
+    );
+    for(const offset of [0x10,0x14,0x18,0x1c,0x20,0x24]){
+      data.setUint32(offset,0,true);
+    }
+    record.bytes[0x28]=0;
+    record.bytes[0x2a]=0;
+    record.bytes[0x29]=0;
+    record.bytes[0x2b]=0;
+    data.setUint32(0,0x28,true);
+    data.setUint32(4,1,true);
+    data.setUint32(8,1,true);
+    data.setUint16(0x0c,1,true);
+    data.setUint16(0x0e,8,true);
   }
 );

@@ -14,6 +14,8 @@ addresses:
 | `0x47FEB5` | invoke callback for positive count values |
 | `0x47F33E` | screen-compatible DC with stretch mode `3` |
 | `0x47F9B6` | unlock/free global bitmap storage or release section storage |
+| `0x47F56C` | install a 256-entry black `PC_NOCOLLAPSE` palette |
+| `0x47F36E` | probe `GETBITSPIXEL` and initialize DIB format fields |
 
 Canvas/DIB resources and Win32 entry points remain host sinks. Function
 argument order, SRCCOPY flags, callback count, unlock-before-free order and

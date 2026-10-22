@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1583,
+  "portedCount": 1590,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -7683,6 +7683,11 @@
       "name": "FUN_0047f33e"
     },
     {
+      "address": "0x0047f36e",
+      "file": "src/native/functions/gdiWrappers.ts",
+      "name": "FUN_0047f36e"
+    },
+    {
       "address": "0x0047f3cc",
       "file": "src/native/functions/gdiWrappers.ts",
       "name": "FUN_0047f3cc"
@@ -7701,6 +7706,11 @@
       "address": "0x0047f41b",
       "file": "src/native/functions/gdiWrappers.ts",
       "name": "FUN_0047f41b"
+    },
+    {
+      "address": "0x0047f56c",
+      "file": "src/native/functions/gdiWrappers.ts",
+      "name": "FUN_0047f56c"
     },
     {
       "address": "0x0047f61d",
@@ -7861,6 +7871,31 @@
       "address": "0x0047fd13",
       "file": "src/native/functions/recordLeaves.ts",
       "name": "FUN_0047fd13"
+    },
+    {
+      "address": "0x0047fd40",
+      "file": "src/native/functions/textFormat.ts",
+      "name": "FUN_0047fd40"
+    },
+    {
+      "address": "0x0047fda3",
+      "file": "src/native/functions/textFormat.ts",
+      "name": "FUN_0047fda3"
+    },
+    {
+      "address": "0x0047fdff",
+      "file": "src/native/functions/textFormat.ts",
+      "name": "FUN_0047fdff"
+    },
+    {
+      "address": "0x0047fe3c",
+      "file": "src/native/functions/textFormat.ts",
+      "name": "FUN_0047fe3c"
+    },
+    {
+      "address": "0x0047fe77",
+      "file": "src/native/functions/textFormat.ts",
+      "name": "FUN_0047fe77"
     },
     {
       "address": "0x0047feb5",

@@ -2,6 +2,7 @@ import {describe,expect,it} from 'vitest';
 import {
   nativeBitBlt,nativeCreateCompatibleDrawingContext,nativeCreateDibSection,
   nativeGetBitmapObjectDword,nativeReleaseBitmapStorage,
+  nativeInitializeDibFormat,nativeInstallBlackPalette,
   nativeRepeatCallback,nativeResetGdiState,nativeSetDibColorTable,
   nativeSetGdiState
 } from '../../src/native/functions/gdiWrappers';
@@ -79,5 +80,59 @@ describe('native GDI and DIB wrappers',()=>{
     nativeReleaseBitmapStorage(second,host);
     expect(second.kind).toBe(0);
     expect(calls).toEqual(['unlock:global','free:global','release2']);
+  });
+
+  it('installs the 0x47F56C black no-collapse palette in native order',()=>{
+    const calls:string[]=[];
+    nativeInstallBlackPalette({
+      acquireScreenDC:()=>{
+        calls.push('screen');return 'screen-dc';
+      },
+      createPalette:entries=>{
+        calls.push(
+          `create:${entries.length}:${entries[3]}:${entries[0x3ff]}`
+        );
+        return 'new';
+      },
+      selectPalette:(_dc,palette)=>{
+        calls.push(`select:${String(palette)}`);return 'old';
+      },
+      realizePalette:()=>calls.push('realize'),
+      restorePalette:(_dc,palette)=>{
+        calls.push(`restore:${String(palette)}`);return 'new';
+      },
+      deleteObject:object=>calls.push(`delete:${String(object)}`),
+      releaseScreenDC:dc=>calls.push(`release:${String(dc)}`),
+      setDibColorTable:()=>{},createDibSection:()=>{},
+      getObjectDword:()=>0,bitBlt:()=>{},createCompatibleDC:()=>0,
+      setStretchBltMode:()=>{}
+    });
+    expect(calls).toEqual([
+      'screen','create:1024:4:4','select:new','realize',
+      'restore:old','delete:new','release:screen-dc'
+    ]);
+  });
+
+  it('initializes the 0x47F36E DIB format fields',()=>{
+    const record={bytes:new Uint8Array(0x2c).fill(0xff)};
+    const calls:string[]=[];
+    nativeInitializeDibFormat(record,{
+      acquireScreenDC:()=>{
+        calls.push('screen');return 'dc';
+      },
+      probeDeviceCaps:index=>calls.push(`caps:${index}`),
+      releaseScreenDC:dc=>calls.push(`release:${String(dc)}`)
+    });
+    const data=new DataView(record.bytes.buffer);
+    expect(calls).toEqual(['screen','caps:12','release:dc']);
+    expect([
+      data.getUint32(0,true),data.getUint32(4,true),
+      data.getUint32(8,true),data.getUint16(0x0c,true),
+      data.getUint16(0x0e,true)
+    ]).toEqual([0x28,1,1,1,8]);
+    expect([...record.bytes.slice(0x10,0x29)]).toEqual(
+      new Array(0x19).fill(0)
+    );
+    expect([...record.bytes.slice(0x29,0x2c)]).toEqual([0,0,0]);
   });
 });

@@ -2,6 +2,9 @@ import {expect,it} from 'vitest';
 import {
   nativeAppendLegacyDecimal,nativeAppendLegacyWideDecimal,
   nativeFormatLegacyMessage,nativeFormatSignedDecimal,
+  nativeParseFieldWidth,nativeParseLengthModifier,
+  nativeParsePrintfFlags,nativeWriteOptionalCharacter,
+  nativeWritePaddedText,
   nativeFormatText,nativeFormatTextVarargs,
   nativeParseDecimal
 } from '../../src/native/functions/textFormat';
@@ -14,6 +17,33 @@ it('formats 0x4693CD signed decimal text',()=>{
   expect(nativeFormatSignedDecimal(0)).toBe('');
   expect(nativeFormatSignedDecimal(-7)).toBe('-7');
   expect(nativeFormatSignedDecimal(7)).toBe('+7');
+});
+
+it('preserves the 0x47FD40/DFF/DA3 printf parser order',()=>{
+  const cursor={offset:0};
+  expect(nativeParsePrintfFlags(bytes('#+x'),cursor)).toBe(0x12);
+  expect(cursor.offset).toBe(2);
+  expect(nativeParsePrintfFlags(bytes('0-'),{offset:0})).toBe(1);
+  const length={offset:0};
+  expect(nativeParseLengthModifier(bytes('N'),length)).toBe(3);
+  expect(length.offset).toBe(1);
+  expect(nativeParseLengthModifier(bytes('h'),{offset:0})).toBe(0);
+  expect(nativeParseFieldWidth(bytes('*7'),{offset:0})).toBe(-1);
+  expect(nativeParseFieldWidth(bytes('123x'),{offset:0})).toBe(123);
+});
+
+it('preserves 0x47FE3C/FE77 text writer callbacks',()=>{
+  const output:number[]=[];
+  expect(nativeWritePaddedText(
+    value=>output.push(value),bytes('ab'),3
+  )).toBe(5);
+  expect(output).toEqual([0x30,0x30,0x30,0x61,0x62]);
+  output.length=0;
+  expect(nativeWriteOptionalCharacter(value=>output.push(value),0,0,0))
+    .toBe(0);
+  expect(nativeWriteOptionalCharacter(value=>output.push(value),65,0x20,7))
+    .toBe(2);
+  expect(output).toEqual([65,0x5f]);
 });
 
 it('parses native decimal width and precision prefixes',()=>{
