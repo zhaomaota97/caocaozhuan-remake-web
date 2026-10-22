@@ -25,7 +25,7 @@ import {
   nativeDestroyComposite4756a0,nativeConstructor4757b0,
   nativeDestroyArray4757f0,nativeDestroyComposite472de0,
   nativeDestroyItemDescriptor472f10,nativeConstructor472ab0,
-  nativeConstructor472960
+  nativeConstructor472960,nativeConstructor472cb0
 } from '../../src/native/functions/itemObjectState';
 
 function dword(bytes:Uint8Array,offset:number):number{
@@ -301,6 +301,21 @@ it('constructs the 0x472960 embedded control at +0x2028',()=>{
   expect(dword(record.bytes,0)).toBe(0x486fe8);
   expect(dword(record.bytes,0x2028)).toBe(0x486f10);
   expect(global.count).toBe(1);
+});
+
+it('constructs the 0x472CB0 nested list/control hierarchy',()=>{
+  const record={bytes:new Uint8Array(0xeb0)};
+  const global={count:0};
+  nativeConstructor472cb0(record,global,{
+    initializeControlExtension:()=>{}
+  } as any);
+  expect([
+    dword(record.bytes,0),dword(record.bytes,0x5c),
+    dword(record.bytes,0xdb4),dword(record.bytes,0xe8c)
+  ]).toEqual([0x4870e8,0x487140,0x487198,0x486580]);
+  expect([dword(record.bytes,0x50),dword(record.bytes,0x54)])
+    .toEqual([0,0]);
+  expect(global.count).toBe(7);
 });
 
 it('preserves the 0x4756A0 and 0x472B80 destruction order',()=>{

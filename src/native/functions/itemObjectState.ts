@@ -28,6 +28,9 @@ import {
   type NativeItemDescriptorLifecycleHost
 } from './itemRecordLifecycle';
 import {nativeInitializeProgressText} from './uiDrawingWrappers';
+import {
+  nativeInitializeMfcObject472d40,nativeInitializeMfcObject472d80
+} from './mfcWindowState';
 
 export interface NativeItemObjectRecord {
   bytes:Uint8Array;
@@ -878,6 +881,29 @@ export const nativeConstructor472960=defineNativeFunction(
     nativeInitializeControl463322(state,global);
     commitConstructorState(child,state);
     writeU32(record,0,0x00486fe8);
+    return record;
+  }
+);
+
+/** Original 0x472CB0 nested list/control constructor hierarchy. */
+export const nativeConstructor472cb0=defineNativeFunction(
+  {
+    address:'0x00472CB0',
+    name:'FUN_00472cb0',
+    evidence:'docs/native-main/pseudocode/00472cb0.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal,
+    host:NativeItemCompositeLifecycleHost
+  ):NativeItemObjectRecord=>{
+    nativeInitializeItemListObject(record,global,host);
+    nativeInitializeMfcObject472d40(subRecord(record,0x5c),global,host);
+    nativeInitializeMfcObject472d80(subRecord(record,0xdb4),global,host);
+    nativeInitializeItemListControl(subRecord(record,0xe8c),global);
+    writeU32(record,0,0x004870e8);
+    writeU32(record,0x50,0);
+    writeU32(record,0x54,0);
     return record;
   }
 );
