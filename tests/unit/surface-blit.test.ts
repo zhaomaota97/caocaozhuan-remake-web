@@ -10,6 +10,9 @@ import {
   nativeExpandPackedSurface,nativeFillColorRows,nativeFillSurfacePattern,
   nativeFillSurfaceRectangle,nativeOrBlitRows,
   nativePackSurface,nativeReadSurface,
+  nativeReadSurfaceMode7,nativeBlitSelectedSurface,
+  nativeInitializeSelectedSurface,nativeSetAndDrawRectangle,
+  nativeBlitSelectedSurface64x80,
   nativeDrawDitherBorder,nativeDrawDitherLine,nativeDrawVerticalDitherLine,
   nativeDrawSurfaceBorder,
   nativeSelectDitherMask,
@@ -241,6 +244,113 @@ describe('native indexed surface blit',()=>{
     expect([...destination.slice(34,37)]).toEqual([4,5,6]);
     expect(drawing.drawValues[0]).toBe(4);
     expect(drawing.drawParametersA[0]).toBe(0x1f);
+  });
+
+  it('preserves 0x41E61F and 0x41E64A mode-7 surface copying',()=>{
+    const drawing={
+      currentSurface:0,deferred:false,surfaceWidth:[10],surfaceHeight:[10],
+      dirty:{x:[0],y:[0],width:[0],height:[0]},
+      drawModes:[0],drawMasks:[0],drawValues:[0],
+      drawParametersA:[0],drawParametersB:[0]
+    };
+    const readState={
+      currentSurface:0,originX:[0],originY:[0],
+      clipRects:[{x:0,y:0,right:2,bottom:1}],
+      drawModes:[0],strides:[4]
+    };
+    const source=Uint8Array.from([1,2,3,9,5,6,7,9]);
+    const destination=new Uint8Array(6);
+    nativeReadSurfaceMode7(
+      readState,drawing,0,0,3,2,destination,{
+        surfaceBytes:()=>source,
+        surfaceOffset:(_index,x,y)=>x+y*4
+      }
+    );
+    expect(drawing.drawModes[0]).toBe(7);
+    expect([...destination]).toEqual([1,2,3,5,6,7]);
+
+    const surface={
+      count:1,current:1,handles:['surface'],width:[10],height:[10],
+      flip:[-1],bases:[0],baseAddress:0
+    };
+    const blit:NativeSurfaceBlitState={
+      currentSurface:1,originX:[0],originY:[0],
+      clipRects:[{x:0,y:0,right:9,bottom:9}],
+      drawModes:[0],drawValues:[0],strides:[10]
+    };
+    const target=new Uint8Array(100);
+    const calls:string[]=[];
+    nativeBlitSelectedSurface(
+      surface,drawing,blit,2,3,2,2,0,
+      Uint8Array.from([1,2,3,4]),{
+        lockSurface:index=>{
+          calls.push(`lock:${index}`);return 0;
+        },
+        surfaceBytes:()=>target,
+        surfaceOffset:(_index,x,y)=>y*10+x,
+        flush:(_index,x,y,width,height)=>
+          calls.push(`flush:${x}:${y}:${width}:${height}`)
+      }
+    );
+    expect(calls).toEqual(['lock:0','flush:2:3:2:2']);
+    expect([...target.slice(32,34)]).toEqual([1,2]);
+    expect([...target.slice(42,44)]).toEqual([3,4]);
+  });
+
+  it('preserves 0x41E68F/6A3/8BA selected surface wrappers',()=>{
+    const surface={
+      count:1,current:1,handles:['surface'],width:[10],height:[10],
+      flip:[-1],bases:[0],baseAddress:0
+    };
+    const drawing={
+      currentSurface:1,deferred:false,surfaceWidth:[10],surfaceHeight:[10],
+      dirty:{x:[0],y:[0],width:[0],height:[0]},
+      drawModes:[0],drawMasks:[0],drawValues:[0],
+      drawParametersA:[0],drawParametersB:[0]
+    };
+    const calls:string[]=[];
+    nativeInitializeSelectedSurface(surface,drawing,{
+      lockSurface:index=>{
+        calls.push(`lock:${index}`);return 0x1000;
+      },
+      initializeSurface:(width,height,address,mode)=>
+        calls.push(`init:${width}:${height}:${address}:${mode}`),
+      flush:(index,x,y,width,height)=>
+        calls.push(`flush:${index}:${x}:${y}:${width}:${height}`)
+    });
+    expect(calls).toEqual(['lock:0','init:10:26:4096:-1','flush:0:0:0:10:10']);
+
+    const rectangle={currentSurface:1,originX:[0],originY:[0]};
+    calls.length=0;
+    nativeSetAndDrawRectangle(
+      drawing,rectangle,10,20,5,4,0,0x12,{
+        directPattern:value=>
+          calls.push(`rect:${value.x}:${value.y}:${value.right}:${value.bottom}`),
+        ditheredPattern:()=>{},
+        maskedPattern:()=>{},
+        setDither:()=>{}
+      }
+    );
+    expect(calls).toEqual(['rect:10:20:14:23']);
+    expect(drawing.drawValues[0]).toBe(0);
+    expect(drawing.drawParametersA[0]).toBe(0x12);
+
+    const blit:NativeSurfaceBlitState={
+      currentSurface:1,originX:[0],originY:[0],
+      clipRects:[{x:0,y:0,right:79,bottom:89}],
+      drawModes:[7],drawValues:[0],strides:[80]
+    };
+    calls.length=0;
+    nativeBlitSelectedSurface64x80(
+      surface,blit,0,0,new Uint8Array(0x40*0x50).fill(1),{
+        lockSurface:()=>0,
+        surfaceBytes:()=>new Uint8Array(80*90),
+        surfaceOffset:(_index,x,y)=>y*80+x,
+        flush:(index,x,y,width,height)=>
+          calls.push(`fixed:${index}:${x}:${y}:${width}:${height}`)
+      }
+    );
+    expect(calls.at(-1)).toBe('fixed:0:0:0:64:80');
   });
 
   it('preserves 0x47F794 and 0x47F8AC readback layouts',()=>{

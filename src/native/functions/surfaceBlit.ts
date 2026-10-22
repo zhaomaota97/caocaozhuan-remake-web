@@ -56,16 +56,23 @@ import {
 } from './windowSurfaceState';
 import {nativeCopyBytes} from './frameResource';
 import {
-  nativeSetSurfaceDrawParameters,type NativeSurfaceDrawState
+  nativeSetSurfaceDrawMode,nativeSetSurfaceDrawParameters,
+  type NativeSurfaceDrawState
 } from './windowDrawingState';
 import {
-  nativeSelectGraphicsSurface,type NativeGraphicsSurfaceState
+  nativeInitializeGraphicsSurface,nativeSelectGraphicsSurface,
+  type NativeGraphicsSurfaceState,type NativeSurfaceInitializeHost,
+  type NativeSurfaceSelectHost
 } from './windowSurfaceState';
 import {
   nativeBeginPresentationFrame,nativeEndPresentationFrame,
   type NativeFrameNestingDependencies,type NativeFrameNestingState
 } from './frameResource';
 import {nativeDecrementRecordByte78} from './recordLeaves';
+import {
+  nativeDrawSurfaceRectangle,type NativeSurfaceRectangleHost,
+  type NativeSurfaceRectangleState
+} from './windowDrawingState';
 
 interface NativeBlendBuffers {
   source:Uint8Array;
@@ -306,6 +313,111 @@ export const nativeBlitSurface=defineNativeFunction(
       index,target.x,target.y,
       target.right-target.x+1,target.bottom-target.y+1
     );
+  }
+);
+
+/** Original 0x41E61F mode-7 surface read wrapper. */
+export const nativeReadSurfaceMode7=defineNativeFunction(
+  {
+    address:'0x0041E61F',
+    name:'FUN_0041e61f',
+    evidence:'docs/native-main/pseudocode/0041e61f.c'
+  },
+  (
+    state:NativeSurfaceReadState,drawing:NativeSurfaceDrawState,
+    x:number,y:number,width:number,height:number,
+    destination:Uint8Array,host:NativeSurfaceReadHost
+  ):Uint8Array=>{
+    drawing.currentSurface=state.currentSurface;
+    nativeSetSurfaceDrawMode(drawing,7);
+    state.drawModes[drawing.currentSurface]=
+      drawing.drawModes[drawing.currentSurface]!;
+    return nativeReadSurface(
+      state,x,y,width,height,destination,host
+    );
+  }
+);
+
+export interface NativeSelectedBlitHost
+  extends NativeSurfaceSelectHost,NativeSurfaceBlitHost {}
+
+/** Original 0x41E64A selected-surface mode-7 blit wrapper. */
+export const nativeBlitSelectedSurface=defineNativeFunction(
+  {
+    address:'0x0041E64A',
+    name:'FUN_0041e64a',
+    evidence:'docs/native-main/pseudocode/0041e64a.c'
+  },
+  (
+    surface:NativeGraphicsSurfaceState,drawing:NativeSurfaceDrawState,
+    blit:NativeSurfaceBlitState,x:number,y:number,width:number,height:number,
+    operation:number,source:Uint8Array,host:NativeSelectedBlitHost
+  ):void=>{
+    nativeSelectGraphicsSurface(surface,0,host);
+    drawing.currentSurface=surface.current;
+    blit.currentSurface=surface.current;
+    nativeSetSurfaceDrawMode(drawing,7);
+    nativeSetSurfaceDrawParameters(drawing,operation,0,0);
+    blit.drawValues[surface.current]=drawing.drawValues[surface.current]!;
+    blit.drawModes[surface.current]=drawing.drawModes[surface.current]!;
+    nativeBlitSurface(blit,x,y,width,height,source,host);
+  }
+);
+
+export interface NativeSelectedSurfaceInitializeHost
+  extends NativeSurfaceSelectHost,NativeSurfaceInitializeHost {}
+
+/** Original 0x41E68F selected-surface initialization wrapper. */
+export const nativeInitializeSelectedSurface=defineNativeFunction(
+  {
+    address:'0x0041E68F',
+    name:'FUN_0041e68f',
+    evidence:'docs/native-main/pseudocode/0041e68f.c'
+  },
+  (
+    surface:NativeGraphicsSurfaceState,drawing:NativeSurfaceDrawState,
+    host:NativeSelectedSurfaceInitializeHost
+  ):void=>{
+    nativeSelectGraphicsSurface(surface,0,host);
+    drawing.currentSurface=surface.current;
+    nativeInitializeGraphicsSurface(surface,drawing,host);
+  }
+);
+
+/** Original 0x41E6A3 draw-state and inclusive-endpoint rectangle wrapper. */
+export const nativeSetAndDrawRectangle=defineNativeFunction(
+  {
+    address:'0x0041E6A3',
+    name:'FUN_0041e6a3',
+    evidence:'docs/native-main/pseudocode/0041e6a3.c'
+  },
+  (
+    drawing:NativeSurfaceDrawState,rectangle:NativeSurfaceRectangleState,
+    x:number,y:number,width:number,height:number,operation:number,
+    drawColor:number,host:NativeSurfaceRectangleHost
+  ):void=>{
+    rectangle.currentSurface=drawing.currentSurface;
+    nativeSetSurfaceDrawParameters(drawing,0,drawColor,0);
+    nativeDrawSurfaceRectangle(
+      rectangle,x,y,x-1+width,y-1+height,operation,host
+    );
+  }
+);
+
+/** Original 0x41E8BA fixed 64x80 selected-surface blit. */
+export const nativeBlitSelectedSurface64x80=defineNativeFunction(
+  {
+    address:'0x0041E8BA',
+    name:'FUN_0041e8ba',
+    evidence:'docs/native-main/pseudocode/0041e8ba.c'
+  },
+  (
+    surface:NativeGraphicsSurfaceState,blit:NativeSurfaceBlitState,
+    x:number,y:number,source:Uint8Array,host:NativeSelectedBlitHost
+  ):void=>{
+    nativeSelectGraphicsSurface(surface,0,host);
+    blit.currentSurface=surface.current;
+    nativeBlitSurface(blit,x,y,0x40,0x50,source,host);
   }
 );
 
