@@ -60,3 +60,8 @@ order are native.
 `0x43E410` specializes the `0x40E250` list-object constructor with vtable
 `0x486738` and clears dword `+0x50`. `0x43E480` runs the actor-table
 constructor `0x43E48F` before the fixed `0x43E4AC` cleanup call.
+
+`0x43E340` builds its base object through `0x40E3E0`, constructs the embedded
+`0x43E410` list at `+0x24`, and publishes vtable `0x486710`. Its paired
+destructor `0x43E3A0` destroys that embedded list through `0x475790` before
+running the `0x40E460` owner destructor.

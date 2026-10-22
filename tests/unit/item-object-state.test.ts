@@ -12,7 +12,8 @@ import {
   nativeInitializeItemObjectWithControl,nativeInitializeItemStaticControl,
   nativeInitializeActionDialogObject,nativeInitializeStartupMenuDialog,
   nativeInitializeStartupMenuList,nativeDestroyStartupMenuDialog,
-  nativeInitializeBattleItemListObject
+  nativeInitializeBattleItemListObject,nativeInitializeBattleObject43e340,
+  nativeDestroyBattleObject43e3a0
 } from '../../src/native/functions/itemObjectState';
 
 function dword(bytes:Uint8Array,offset:number):number{
@@ -197,6 +198,38 @@ it('constructs the specialized 0x43E410 battle item list object',()=>{
   expect(dword(record.bytes,0)).toBe(0x486738);
   expect(dword(record.bytes,0x50)).toBe(0);
   expect(dword(record.bytes,0x2c)).toBe(0x1000013);
+});
+
+it('constructs and destroys the 0x43E340 composite battle object',()=>{
+  const global={count:0};
+  const record={bytes:new Uint8Array(0x80)};
+  const host={
+    initializeControlExtension:()=>{},
+    setVtable:()=>{},
+    releaseExtra:()=>{},
+    destroyExtension:()=>{},
+    remove:()=>{},
+    setWindowProc:()=>0,
+    releaseRegistry:()=>{},
+    ownerForWindow:()=>undefined,
+    ownerClassName:()=>'',
+    resolveChild:()=>undefined,
+    releaseChild:()=>{},
+    isWindowEnabled:()=>true,
+    enableWindow:()=>{},
+    isWindow:()=>false,
+    lookupMenuController:()=>undefined,
+    isModalMenuController:()=>false,
+    destroyOwnerBase:()=>{},
+    freeOwner:()=>{}
+  } as any;
+  nativeInitializeBattleObject43e340(record,global,host);
+  expect(dword(record.bytes,0)).toBe(0x486710);
+  expect(dword(record.bytes,0xc)).toBe(0x4865e0);
+  expect(dword(record.bytes,0x24)).toBe(0x486738);
+  global.count=2;
+  nativeDestroyBattleObject43e3a0(record,global,host);
+  expect(global.count).toBe(1);
 });
 
 it('destroys aggregate item objects in reverse 0x40E120 order',()=>{

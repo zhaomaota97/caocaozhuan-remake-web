@@ -359,6 +359,52 @@ export const nativeInitializeBattleItemListObject=defineNativeFunction(
   }
 );
 
+/** Original 0x43E340 composite battle-object constructor. */
+export const nativeInitializeBattleObject43e340=defineNativeFunction(
+  {
+    address:'0x0043E340',
+    name:'FUN_0043e340',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0043e340.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal,
+    host:NativeItemCompositeLifecycleHost
+  ):NativeItemObjectRecord=>{
+    nativeInitializeItemObjectWithControl(record,global);
+    nativeInitializeBattleItemListObject(
+      subRecord(record,0x24),global,host
+    );
+    writeU32(record,0,0x00486710);
+    return record;
+  }
+);
+
+export interface NativeBattleObjectDestroyHost
+  extends NativeItemCompositeLifecycleHost,NativeMenuSubclassHost {}
+
+/** Original 0x43E3A0 composite battle-object destructor. */
+export const nativeDestroyBattleObject43e3a0=defineNativeFunction(
+  {
+    address:'0x0043E3A0',
+    name:'FUN_0043e3a0',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0043e3a0.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal,
+    host:NativeBattleObjectDestroyHost
+  ):void=>{
+    const list=subRecord(record,0x24);
+    const state=lifecycleState(list);
+    nativeDestroyToolbarControl(state,global,host);
+    commitLifecycleState(list,state);
+    nativeDestroyItemOwnerObject(record,global,host);
+  }
+);
+
 /** Original 0x40E210 item list vtable wrapper. */
 export const nativeInitializeItemListObjectVariant=defineNativeFunction(
   {
