@@ -69,6 +69,7 @@ import './functions/rewards';
 import './functions/rosterOverview';
 import './functions/rosterController';
 import './functions/rng';
+import './functions/runtimeScreenState';
 import './functions/settingsDialog';
 import './functions/settingsMouse';
 import './functions/settingsLayout';

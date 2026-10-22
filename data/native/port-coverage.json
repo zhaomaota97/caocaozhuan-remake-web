@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1816,
+  "portedCount": 1819,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -893,6 +893,11 @@
       "name": "FUN_0040b922"
     },
     {
+      "address": "0x0040bbd0",
+      "file": "src/native/functions/runtimeScreenState.ts",
+      "name": "FUN_0040bbd0"
+    },
+    {
       "address": "0x0040bc1a",
       "file": "src/native/functions/wrapperFunctions.ts",
       "name": "FUN_0040bc1a"
@@ -931,6 +936,16 @@
       "address": "0x0040beb8",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0040beb8"
+    },
+    {
+      "address": "0x0040bed8",
+      "file": "src/native/functions/runtimeScreenState.ts",
+      "name": "FUN_0040bed8"
+    },
+    {
+      "address": "0x0040bef7",
+      "file": "src/native/functions/runtimeScreenState.ts",
+      "name": "FUN_0040bef7"
     },
     {
       "address": "0x0040bf56",
