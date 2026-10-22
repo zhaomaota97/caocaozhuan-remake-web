@@ -3,7 +3,8 @@ import {
   nativeDrawEquipmentListItem,nativeDrawTiledBackground40ad27,
   nativeInitializeTileObject40ac82,nativeResetTileObject40b830,
   nativeCleanupTile409caa,nativePrepareTile40a83b,
-  nativeTileSourceHeight409c11,nativeTilePaletteMismatch
+  nativeInitializeTileSurface40979d,nativeTileSourceHeight409c11,
+  nativeTilePaletteMismatch
 } from '../../src/native/functions/ownerDraw';
 
 function gbkText(bytes:number[]):Uint8Array{
@@ -89,6 +90,44 @@ it('reads signed 0x409C11 DIB height as an absolute value',()=>{
   expect(nativeTileSourceHeight409c11({})).toBe(0);
 });
 
+it('builds the 0x40979D DIB header, palette and row padding',()=>{
+  const tile={bytes:new Uint8Array(0x38)};
+  const allocations:Array<{handle:number;bytes:Uint8Array}>=[];
+  const calls:string[]=[];
+  const source=Uint8Array.from({length:15},(_,index)=>index);
+  const host={
+    allocate:(size:number)=>{
+      const allocation={handle:0x500+size,bytes:new Uint8Array(size)};
+      allocations.push(allocation);return allocation;
+    },
+    free:(handle:unknown)=>calls.push(`free:${String(handle)}`),
+    releasePointer:(pointer:unknown)=>calls.push(`ptr:${String(pointer)}`),
+    deleteObject:(object:unknown)=>calls.push(`delete:${String(object)}`),
+    paletteBytes:()=>Uint8Array.from(
+      {length:0x300},(_,index)=>index&0xff
+    ),
+    showError:()=>calls.push('error')
+  };
+  expect(nativeInitializeTileSurface40979d(tile,0x1234,5,3,{
+    ...host,readSource:(pointer)=>{
+      expect(pointer).toBe(0x1234);return source;
+    }
+  })).toBe(1);
+  const info=allocations[0]!.bytes;
+  const header=new DataView(info.buffer);
+  expect(header.getInt32(4,true)).toBe(5);
+  expect(header.getInt32(8,true)).toBe(-3);
+  expect(header.getUint16(0x0e,true)).toBe(8);
+  expect(header.getUint32(0x14,true)).toBe(24);
+  expect([...info.slice(0x28,0x2c)]).toEqual([0,32,16,0]);
+  expect([...allocations[1]!.bytes]).toEqual([
+    0,1,2,3,4,0,0,0,
+    5,6,7,8,9,0,0,0,
+    10,11,12,13,14,0,0,0
+  ]);
+  expect(new DataView(tile.bytes.buffer).getUint32(0x18,true)).toBe(1);
+});
+
 it('prepares 0x40A83B tiles with native loop and cleanup order',()=>{
   const tile={bytes:new Uint8Array(0x34+0x48*3)};
   const data=new DataView(tile.bytes.buffer);
@@ -103,8 +142,8 @@ it('prepares 0x40A83B tiles with native loop and cleanup order',()=>{
     resourcePointer:(selector)=>{
       calls.push(`resource:${selector.toString(16)}`);return 0x1234;
     },
-    prepareSurface:(_tile,pointer,w,h)=>{
-      calls.push(`surface:${pointer}:${w}:${h}`);return true;
+    readSource:(pointer)=>{
+      calls.push(`source:${pointer}`);return new Uint8Array(48*48);
     },
     prepareColorPalette:()=>{
       calls.push('palette');return true;
@@ -122,14 +161,25 @@ it('prepares 0x40A83B tiles with native loop and cleanup order',()=>{
     drawCell:(_tile,_dc,x,y)=>{
       calls.push(`cell:${x}:${y}`);return true;
     },
-    cleanup:()=>calls.push('cleanup')
+    allocate:(size)=>{
+      calls.push(`allocate:${size}`);
+      return {handle:0x500+size,bytes:new Uint8Array(size)};
+    },
+    free:(handle)=>calls.push(`free:${String(handle)}`),
+    releasePointer:(pointer)=>calls.push(`ptr:${String(pointer)}`),
+    paletteBytes:()=>new Uint8Array(0x300),
+    showError:()=>calls.push('error')
   })).toBe(1);
   expect(calls.filter(value=>value.startsWith('cell:')).length).toBe(4);
-  expect(calls.slice(0,7)).toEqual([
-    'resource:1abc0','surface:4660:48:48','palette',
-    'expand:174:72','bitmap:96:96','select','fill'
+  expect(calls.slice(0,9)).toEqual([
+    'resource:1abc0','ptr:0','allocate:1064','source:4660',
+    'allocate:2304','palette','expand:174:72','bitmap:96:96','select'
   ]);
-  expect(calls.slice(-3)).toEqual(['cell:48:48','delete:brush','cleanup']);
+  expect(calls).toContain('fill');
+  expect(calls).toContain('cell:48:48');
+  expect(calls.slice(-3)).toEqual([
+    'ptr:3584','ptr:2344','ptr:0'
+  ]);
 });
 
 it('draws 0x46A1A3 selected-row tile, texts and separator in order',()=>{
