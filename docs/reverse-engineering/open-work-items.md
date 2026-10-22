@@ -38,6 +38,10 @@ includes the thirteen native headers and `0x466548` refresh loop, reusing
 cell layout, neighbour/diagonal blending order, palette averaging and captured
 color-index lookup tables.
 
+The `0x41EDF7/41EE53` indexed-row mirror, `0x40E090` resource-view base request
+and `0x4359F5` eight-direction map step are ported with their exact wrapping
+and boundary writes.
+
 These are scope boundaries, not claims that the corresponding systems are absent.
 
 `0x41A518` is now ported at function level for column setup and all ten D/S

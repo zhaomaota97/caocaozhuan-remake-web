@@ -1,6 +1,45 @@
 import {defineNativeFunction} from '../registry';
 
 export const NATIVE_DIRECTIONS=[[0,-1],[1,0],[0,1],[-1,0]] as const;
+export const NATIVE_EIGHT_DIRECTIONS=[
+  [0,-1],[1,0],[0,1],[-1,0],
+  [1,-1],[1,1],[-1,1],[-1,-1]
+] as const;
+
+export interface NativeMapPositionState {
+  initialized:boolean;
+  x:number;
+  y:number;
+}
+
+export interface NativeMapPositionHost {
+  initialize():void;
+}
+
+/** Original 0x4359F5 eight-direction map position advance. */
+export const nativeAdvanceMapPosition=defineNativeFunction(
+  {
+    address:'0x004359F5',
+    name:'FUN_004359f5',
+    evidence:'docs/native-main/pseudocode/004359f5.c'
+  },
+  (
+    state:NativeMapPositionState,input:{x:number;y:number},
+    direction:number,width:number,height:number,
+    host:NativeMapPositionHost
+  ):NativeMapPositionState=>{
+    if(!state.initialized){
+      state.initialized=true;
+      host.initialize();
+    }
+    const delta=NATIVE_EIGHT_DIRECTIONS[direction&0xff];
+    if(!delta)throw new RangeError(`Unsupported native direction ${direction}`);
+    state.x=(input.x+delta[0])&0xff;
+    state.y=(input.y+delta[1])&0xff;
+    if((width>>>0)<=state.x||(height>>>0)<=state.y)state.x=0xff;
+    return state;
+  }
+);
 
 /** Original 0x435884 map actor/occupancy lookup. */
 export const nativeMapOccupancyAt=defineNativeFunction(

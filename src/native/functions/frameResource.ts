@@ -38,6 +38,18 @@ export const nativeResourceViewPointer=defineNativeFunction(
   }
 );
 
+/** Original 0x40E090 resource-view base pointer request. */
+export const nativeResourceViewBase=defineNativeFunction(
+  {
+    address:'0x0040E090',
+    name:'FUN_0040e090',
+    evidence:'docs/native-main/pseudocode/0040e090.c'
+  },
+  (
+    view:NativeResourceView,dependencies:NativeResourceViewDependencies
+  ):number=>nativeResourceViewPointer(view,0,0,4,dependencies)
+);
+
 /** Original 0x47FCFD byte copy into the supplied native destination. */
 export const nativeCopyBytes=defineNativeFunction(
   {
@@ -55,6 +67,56 @@ export const nativeCopyBytes=defineNativeFunction(
     const held=new Uint8Array(count);
     for(let index=0;index<count;index++)held[index]=source[index]!;
     destination.set(held,0);
+  }
+);
+
+/** Original 0x41EDF7 reverse one indexed row. */
+export const nativeReverseIndexedRow=defineNativeFunction(
+  {
+    address:'0x0041EDF7',
+    name:'FUN_0041edf7',
+    evidence:'docs/native-main/pseudocode/0041edf7.c'
+  },
+  (
+    source:ArrayLike<number>,destination:Uint8Array,
+    sourceOffset:number,destinationOffset:number,width:number
+  ):void=>{
+    const count=width&0xffff;
+    if(
+      sourceOffset<0||destinationOffset<0
+      ||sourceOffset+count>source.length
+      ||destinationOffset+count>destination.length
+    ){
+      throw new RangeError('Native indexed row is truncated');
+    }
+    for(let index=0;index<count;index++){
+      destination[destinationOffset+index]=
+        source[sourceOffset+count-1-index]!&0xff;
+    }
+  }
+);
+
+/** Original 0x41EE53 horizontal mirror over contiguous rows. */
+export const nativeMirrorIndexedRows=defineNativeFunction(
+  {
+    address:'0x0041EE53',
+    name:'FUN_0041ee53',
+    evidence:'docs/native-main/pseudocode/0041ee53.c'
+  },
+  (
+    source:ArrayLike<number>,destination:Uint8Array,
+    sourceOffset:number,destinationOffset:number,
+    width:number,height:number
+  ):void=>{
+    const rowWidth=width&0xffff;
+    for(let row=0;row<(height|0);row++){
+      nativeReverseIndexedRow(
+        source,destination,
+        sourceOffset+rowWidth*row,
+        destinationOffset+rowWidth*row,
+        rowWidth
+      );
+    }
   }
 );
 

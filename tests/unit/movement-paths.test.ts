@@ -1,5 +1,5 @@
 import {readFileSync} from 'node:fs';
-import {describe,expect,it} from 'vitest';
+import {describe,expect,it,vi} from 'vitest';
 import itemCategories from '../../data/rules/item-categories.json';
 import terrainMovement from '../../data/rules/terrain-movement.json';
 import classMovement from '../../data/rules/class-movement.json';
@@ -7,7 +7,9 @@ import save from '../../data/saves/slot-08.json';
 import {nativeMovementCosts,type CostActor} from '../../src/native/functions/costs';
 import {nativeMovementPath} from '../../src/native/functions/path';
 import {nativeCameraSteps} from '../../src/native/functions/camera';
-import {nativeMovementCameraStep} from '../../src/native/functions/movement';
+import {
+  nativeAdvanceMapPosition,nativeMovementCameraStep
+} from '../../src/native/functions/movement';
 import {
   nativeMapOccupancyAt,nativeMapTerrainAt
 } from '../../src/native/functions/movement';
@@ -58,6 +60,23 @@ describe('native movement path and costs',()=>{
 });
 
 describe('native camera stepping',()=>{
+  it('preserves 0x4359F5 eight-direction map advances and bounds',()=>{
+    const state={initialized:false,x:0,y:0};
+    const initialize=vi.fn();
+    const input={x:4,y:5};
+    expect(nativeAdvanceMapPosition(
+      state,input,0,20,20,{initialize}
+    )).toMatchObject({x:4,y:4});
+    expect(initialize).toHaveBeenCalledOnce();
+    expect(nativeAdvanceMapPosition(
+      state,input,5,20,20,{initialize}
+    )).toMatchObject({x:5,y:6});
+    expect(nativeAdvanceMapPosition(
+      state,{x:19,y:19},5,20,20,{initialize}
+    )).toMatchObject({x:0xff,y:20});
+    expect(initialize).toHaveBeenCalledOnce();
+  });
+
   it('advances at most four tiles per axis per commit',()=>{
     expect(nativeCameraSteps({x:0,y:0},{x:10,y:9})).toEqual([
       {x:3,y:3},{x:5,y:5},{x:7,y:7},{x:8,y:8},{x:9,y:9},{x:10,y:9}

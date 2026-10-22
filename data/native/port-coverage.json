@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1124,
+  "portedCount": 1128,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -741,6 +741,11 @@
       "address": "0x0040e070",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0040e070"
+    },
+    {
+      "address": "0x0040e090",
+      "file": "src/native/functions/frameResource.ts",
+      "name": "FUN_0040e090"
     },
     {
       "address": "0x0040e180",
@@ -2023,6 +2028,16 @@
       "name": "FUN_0041e5f6"
     },
     {
+      "address": "0x0041edf7",
+      "file": "src/native/functions/frameResource.ts",
+      "name": "FUN_0041edf7"
+    },
+    {
+      "address": "0x0041ee53",
+      "file": "src/native/functions/frameResource.ts",
+      "name": "FUN_0041ee53"
+    },
+    {
       "address": "0x0041ef20",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0041ef20"
@@ -3066,6 +3081,11 @@
       "address": "0x00435991",
       "file": "src/native/functions/movement.ts",
       "name": "FUN_00435991"
+    },
+    {
+      "address": "0x004359f5",
+      "file": "src/native/functions/movement.ts",
+      "name": "FUN_004359f5"
     },
     {
       "address": "0x00435aa8",

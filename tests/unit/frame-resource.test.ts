@@ -3,7 +3,9 @@ import {
   nativeBeginPresentationFrame,nativeCopyBytes,
   nativeCloseResourceHandle,nativeCloseResourceHandleWrapper,
   nativeCloseResourceHandleWrapper4032,
-  nativeEndPresentationFrame,nativeResourceViewPointer
+  nativeEndPresentationFrame,nativeMirrorIndexedRows,
+  nativeResourceViewBase,nativeResourceViewPointer,
+  nativeReverseIndexedRow
 } from '../../src/native/functions/frameResource';
 
 describe('native frame and resource helpers',()=>{
@@ -30,6 +32,23 @@ describe('native frame and resource helpers',()=>{
     nativeCopyBytes(source.subarray(0,3),destination,2);
     expect([...destination]).toEqual([1,2,7,6]);
     expect(()=>nativeCopyBytes(source,destination,5)).toThrow(RangeError);
+  });
+
+  it('preserves 0x41EDF7/41EE53 row reversal order',()=>{
+    const source=Uint8Array.from([1,2,3,4,5,6]);
+    const destination=new Uint8Array(6);
+    nativeReverseIndexedRow(source,destination,0,0,3);
+    expect([...destination]).toEqual([3,2,1,0,0,0]);
+    nativeMirrorIndexedRows(source,destination,0,0,3,2);
+    expect([...destination]).toEqual([3,2,1,6,5,4]);
+  });
+
+  it('preserves 0x40E090 base-view dependency',()=>{
+    const allocate=vi.fn(()=>0x7700);
+    expect(nativeResourceViewBase(
+      {limit:0x200,basePointer:0x5000,mode:2},{allocate}
+    )).toBe(0x7700);
+    expect(allocate).toHaveBeenCalledWith(0,0,4);
   });
 
   it('preserves byte-wrapped 0x41E5DB/0x41E5F6 nesting',()=>{
