@@ -26,6 +26,9 @@ import {
 import {
   nativeExpandIndexedRow,type NativeIndexedRowExpansionState
 } from './windowSurfaceState';
+import {
+  nativeGetDisplayBitDepth4096a0,type NativeDisplayDepthHost
+} from './gdiWrappers';
 
 export interface NativeTileObject {
   bytes:Uint8Array;
@@ -209,6 +212,78 @@ export const nativeTilePaletteSize409eec=defineNativeFunction(
   }
 );
 
+export interface NativeTileColorHost {
+  paletteBytes():ArrayLike<number>;
+  depthHost():NativeDisplayDepthHost;
+  remapPixels(
+    tile:NativeTileObject,width:number,height:number,
+    channel0:number,channel1:number,channel2:number,
+    transparentIndex:number,mode:number
+  ):void;
+}
+
+/**
+ * Original 0x40AA39 tile color application. Low bit-depth output delegates
+ * only the 0x4306AA pixel remap; higher depth applies the native per-entry
+ * palette scaling in place.
+ */
+export const nativeApplyTileColor40aa39=defineNativeFunction(
+  {
+    address:'0x0040AA39',name:'FUN_0040aa39',status:'partial',
+    evidence:'docs/native-main/pseudocode/0040aa39.c'
+  },
+  (
+    tile:NativeTileObject,color:number,mode:number,
+    indexed:NativeIndexedRowExpansionState,host:NativeTileColorHost
+  ):0|1=>{
+    const indexedOutput=new Uint8Array(3);
+    nativeExpandIndexedRow(indexed,0x12,1,indexedOutput);
+    const palette=host.paletteBytes();
+    let channel2=(color>>>16)&0xff;
+    let channel1=(color>>>8)&0xff;
+    let channel0=color&0xff;
+    if((color&0x01000000)!==0){
+      const index=(color&0xff)*3;
+      channel0=(palette[index+1]??0)<<4;
+      channel2=(palette[index]??0)<<4;
+      channel1=(palette[index+2]??0)<<4;
+    }
+    const depth=nativeGetDisplayBitDepth4096a0(undefined,host.depthHost());
+    const valid=tileDword(tile,0x18)!==0;
+    if(depth<9||!valid){
+      if(indexedOutput[0]!>0x0e){
+        host.remapPixels(
+          tile,0x30,0x30,channel0,channel1,channel2,0x16,mode
+        );
+        return 1;
+      }
+      return 0;
+    }
+    if(!tile.info){
+      return 0;
+    }
+    const info=tile.info;
+    const total=(info[0x82]??0)+(info[0x81]??0)+(info[0x80]??0);
+    if(total===0)return 0;
+    const count=nativeTilePaletteSize409eec(tile);
+    for(let index=0;index<count;index++){
+      const offset=0x28+index*4;
+      const entryTotal=(info[offset]??0)+(info[offset+1]??0)
+        +(info[offset+2]??0);
+      info[offset]=Math.min(0xff,Math.trunc(
+        channel2*entryTotal/total
+      ));
+      info[offset+1]=Math.min(0xff,Math.trunc(
+        channel1*entryTotal/total
+      ));
+      info[offset+2]=Math.min(0xff,Math.trunc(
+        channel0*entryTotal/total
+      ));
+    }
+    return 1;
+  }
+);
+
 function readU16(record:{bytes:Uint8Array},offset:number):number{
   if(offset+2>record.bytes.length){
     throw new RangeError('Native tile header is truncated');
@@ -345,9 +420,7 @@ export const nativeInitializeTileSurface40979d=defineNativeFunction(
 export interface NativeTilePreparationHost
   extends NativeTileInitializationHost {
   resourcePointer(selector:number):number;
-  prepareColorPalette(
-    tile:NativeTileObject,color:number,mode:number
-  ):boolean;
+  tileColorHost():NativeTileColorHost;
   expandPalette(tile:NativeTileObject,start:number,count:number):void;
   createCompatibleBitmap(
     dc:unknown,width:number,height:number
@@ -395,7 +468,9 @@ export const nativePrepareTile40a83b=defineNativeFunction(
     if(!nativeInitializeTileSurface40979d(
       tile,pointer,0x30,0x30,host
     ))return 0;
-    if(!host.prepareColorPalette(tile,color,mode)){
+    if(!nativeApplyTileColor40aa39(
+      tile,color,mode,paletteState,host.tileColorHost()
+    )){
       nativeCleanupTile409caa(tile,host);
       return 0;
     }

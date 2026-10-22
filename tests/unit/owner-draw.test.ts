@@ -4,7 +4,8 @@ import {
   nativeInitializeTileObject40ac82,nativeResetTileObject40b830,
   nativeCleanupTile409caa,nativePrepareTile40a83b,
   nativeInitializeTileSurface40979d,nativeTileSourceHeight409c11,
-  nativeTilePaletteMismatch,nativeTilePaletteSize409eec
+  nativeApplyTileColor40aa39,nativeTilePaletteMismatch,
+  nativeTilePaletteSize409eec
 } from '../../src/native/functions/ownerDraw';
 
 function gbkText(bytes:number[]):Uint8Array{
@@ -100,6 +101,48 @@ it('derives 0x409EEC palette size from bit depth or explicit count',()=>{
   expect(nativeTilePaletteSize409eec({bytes:new Uint8Array(1)})).toBe(0);
 });
 
+it('remaps low-depth 0x40AA39 tile colors through 0x4306AA',()=>{
+  const tile={bytes:new Uint8Array(0x38),pixels:new Uint8Array(48*48)};
+  new DataView(tile.bytes.buffer).setUint32(0x18,1,true);
+  const indexed={drawMode:7,shift:0,
+    source:new Uint8Array((0x13)*4+4),sourceBase:0};
+  indexed.source[(0x12)*4-2]=0x20;
+  const calls:string[]=[];
+  expect(nativeApplyTileColor40aa39(tile,0x123456,2,indexed,{
+    paletteBytes:()=>new Uint8Array(0x300),
+    depthHost:()=>({
+      createDisplayDC:()=> 'dc',
+      deviceCaps:()=>8,
+      deleteDC:()=>{}
+    }),
+    remapPixels:(_tile,width,height,c0,c1,c2,transparent,mode)=>{
+      calls.push(`${width}:${height}:${c0}:${c1}:${c2}:${transparent}:${mode}`);
+    }
+  })).toBe(1);
+  expect(calls).toEqual(['48:48:86:52:18:22:2']);
+});
+
+it('scales high-depth 0x40AA39 DIB palette entries in place',()=>{
+  const tile={bytes:new Uint8Array(0x38),info:new Uint8Array(0x428),
+    pixels:new Uint8Array(1)};
+  new DataView(tile.bytes.buffer).setUint32(0x18,1,true);
+  const header=new DataView(tile.info.buffer);
+  header.setUint16(0x0e,8,true);
+  tile.info.set([16,32,48],0x80);
+  tile.info.set([16,32,48],0x28);
+  const indexed={drawMode:7,shift:0,
+    source:new Uint8Array((0x13)*4+4),sourceBase:0};
+  indexed.source[(0x12)*4-2]=0;
+  expect(nativeApplyTileColor40aa39(tile,0x123456,0,indexed,{
+    paletteBytes:()=>new Uint8Array(0x300),
+    depthHost:()=>({
+      createDisplayDC:()=> 'dc',deviceCaps:()=>16,deleteDC:()=>{}
+    }),
+    remapPixels:()=>{throw new Error('must not remap');}
+  })).toBe(1);
+  expect([...tile.info.slice(0x28,0x2c)]).toEqual([0x12,0x34,0x56,0]);
+});
+
 it('builds the 0x40979D DIB header, palette and row padding',()=>{
   const tile={bytes:new Uint8Array(0x38)};
   const allocations:Array<{handle:number;bytes:Uint8Array}>=[];
@@ -155,13 +198,17 @@ it('prepares 0x40A83B tiles with native loop and cleanup order',()=>{
     readSource:(pointer)=>{
       calls.push(`source:${pointer}`);return new Uint8Array(48*48);
     },
-    prepareColorPalette:()=>{
-      calls.push('palette');return true;
-    },
+    tileColorHost:()=>({
+      paletteBytes:()=>new Uint8Array(0x300).fill(1),
+      depthHost:()=>({
+        createDisplayDC:()=> 'dc',deviceCaps:()=>16,deleteDC:()=>{}
+      }),
+      remapPixels:()=>{}
+    }),
     expandPalette:(_tile,start,count)=>
       calls.push(`expand:${start}:${count}`),
     createCompatibleBitmap:(_dc,w,h)=>{
-      calls.push(`bitmap:${w}:${h}`);return 'bitmap';
+      calls.push(`bitmap:${w}:${h}`);return 0x777;
     },
     selectObject:()=>calls.push('select'),
     fillRect:()=>{
@@ -177,15 +224,14 @@ it('prepares 0x40A83B tiles with native loop and cleanup order',()=>{
     },
     free:(handle)=>calls.push(`free:${String(handle)}`),
     releasePointer:(pointer)=>calls.push(`ptr:${String(pointer)}`),
-    paletteBytes:()=>new Uint8Array(0x300),
+    paletteBytes:()=>new Uint8Array(0x300).fill(1),
     showError:()=>calls.push('error')
   })).toBe(1);
   expect(calls.filter(value=>value.startsWith('cell:')).length).toBe(4);
   expect(calls.slice(0,9)).toEqual([
     'resource:1abc0','ptr:0','allocate:1064','source:4660',
-    'allocate:2304','palette','expand:174:72','bitmap:96:96','select'
+    'allocate:2304','expand:174:72','bitmap:96:96','select','fill'
   ]);
-  expect(calls).toContain('fill');
   expect(calls).toContain('cell:48:48');
   expect(calls.slice(-3)).toEqual([
     'ptr:3584','ptr:2344','ptr:0'
