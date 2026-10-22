@@ -1045,6 +1045,39 @@ export const nativeDestroyArray4757f0=defineNativeFunction(
   }
 );
 
+/** Original 0x475700 outer object wrapping 0x4757B0 at +0x0C. */
+export const nativeConstructor475700=defineNativeFunction(
+  {
+    address:'0x00475700',
+    name:'FUN_00475700',
+    evidence:'docs/native-main/pseudocode/00475700.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    baseAddress:number,
+    host:NativeArrayConstructionHost
+  ):NativeItemObjectRecord=>{
+    nativeInitializeItemObjectBase(record);
+    nativeConstructor4757b0(
+      subRecord(record,0xc),(baseAddress+0xc)>>>0,host
+    );
+    writeU32(record,0,0x00487460);
+    return record;
+  }
+);
+
+/** Original 0x475730 wrapper destroying the +0x0C array object. */
+export const nativeDestroyArray475730=defineNativeFunction(
+  {
+    address:'0x00475730',
+    name:'FUN_00475730',
+    evidence:'docs/native-main/pseudocode/00475730.c'
+  },
+  (baseAddress:number,host:NativeArrayLifecycleHost):void=>{
+    nativeDestroyArray4757f0((baseAddress+0xc)>>>0,host);
+  }
+);
+
 /** Original 0x472DE0 nested UI-control destruction order. */
 export const nativeDestroyComposite472de0=defineNativeFunction(
   {

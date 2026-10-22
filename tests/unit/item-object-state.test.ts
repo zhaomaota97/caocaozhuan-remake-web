@@ -27,7 +27,8 @@ import {
   nativeDestroyItemDescriptor472f10,nativeConstructor472ab0,
   nativeConstructor472960,nativeConstructor472cb0,
   nativeDestroyComposite4729c0,nativeConstructor472a50,
-  nativeConstructor4728c0
+  nativeConstructor4728c0,nativeConstructor475700,
+  nativeDestroyArray475730
 } from '../../src/native/functions/itemObjectState';
 
 function dword(bytes:Uint8Array,offset:number):number{
@@ -421,6 +422,29 @@ it('constructs and destroys the 0x4757B0 array at +0x1C',()=>{
   expect(calls[0]).toBe('destroy:1a10:475880');
   expect(calls[0x31]).toBe('destroy:101c:475880');
   expect(calls[0x32]).toBe('finish-destroy');
+});
+
+it('wraps the 0x4757B0 array at outer offset +0x0C',()=>{
+  const record={bytes:new Uint8Array(0x80)};
+  const calls:string[]=[];
+  nativeConstructor475700(record,0x2000,{
+    initializeRecord:(address,callback)=>
+      calls.push(`init:${address.toString(16)}:${callback.toString(16)}`),
+    finishConstruction:()=>calls.push('finish-init')
+  });
+  expect(dword(record.bytes,0)).toBe(0x487460);
+  expect(dword(record.bytes,0xc)).toBe(0x487548);
+  expect(calls[0]).toBe('init:2028:475850');
+  expect(calls[0x31]).toBe('init:2a1c:475850');
+
+  calls.length=0;
+  nativeDestroyArray475730(0x2000,{
+    destroyRecord:(address,callback)=>
+      calls.push(`destroy:${address.toString(16)}:${callback.toString(16)}`),
+    finishDestruction:()=>calls.push('finish-destroy')
+  });
+  expect(calls[0]).toBe('destroy:2a1c:475880');
+  expect(calls[0x31]).toBe('destroy:2028:475880');
 });
 
 it('preserves the 0x472DE0 nested destruction order',()=>{
