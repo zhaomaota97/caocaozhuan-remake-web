@@ -2,7 +2,8 @@ import {describe,expect,it} from 'vitest';
 import {
   NATIVE_STRATEGY_COLUMN_LABELS,
   nativeEffectDefinition,nativeEffectRecord,nativeLearnedEffects,
-  nativeLearnedStrategies,nativeStrategyColumnWidth,
+  nativeInstallStrategyListColumns,nativeLearnedStrategies,
+  nativeStrategyColumnWidth,
   nativeStrategyEffectLabel,nativeStrategyEffectType
 } from '../../src/native/functions/effectTable';
 
@@ -25,6 +26,25 @@ describe('native effect table',()=>{
     expect([0,1,2,3].map(type=>nativeStrategyColumnWidth(type,host)))
       .toEqual([70,76,28,0]);
     expect(measured).toEqual(['策略名','能力上升','99']);
+  });
+
+  it('preserves 0x4654E1 column install, fit and first-row order',()=>{
+    const calls:string[]=[];
+    const record={bytes:new Uint8Array(0x15)};
+    record.bytes[0x14]=3;
+    nativeInstallStrategyListColumns(record,[0,1,2],{
+      setColumn:(index,label,flags)=>
+        calls.push(`column:${index}:${label}:${flags}`),
+      fitColumnWidths:()=>calls.push('fit'),
+      selectFirstRow:()=>calls.push('select')
+    });
+    expect(calls).toEqual([
+      'column:0:策略名:0','column:1:能力上升:2',
+      'column:2:99:1','fit','select'
+    ]);
+    expect(()=>nativeInstallStrategyListColumns(record,[0,3,2],{
+      setColumn:()=>{},fitColumnWidths:()=>{},selectFirstRow:()=>{}
+    })).toThrow('Unsupported native strategy column type 3');
   });
 
   it('retains every runtime effect geometry, relation and cost field',()=>{

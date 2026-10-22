@@ -99,6 +99,8 @@ Strategy-list columns now use `0x465453` rather than fixed host widths. Types
 zero/one/two measure the native `0x486C28/0x486C38/0x486C44` strings and add
 `0x16/0x0C/0x0C` pixels before `0x4640CD` distributes the `1313` client width
 right-to-left. Rendering uses the native three-pixel text inset.
+`0x4654E1` now preserves the column-type text/flag writes, width fit and
+first-row activation order; unknown column types remain an explicit boundary.
 
 Canvas rendering for both popups now uses the same `0x46D749` parent-client
 origin `(0x10,0x38)` as their transparent HTML hit targets. The previous

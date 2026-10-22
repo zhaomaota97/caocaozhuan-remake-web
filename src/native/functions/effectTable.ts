@@ -66,6 +66,45 @@ export const nativeStrategyColumnWidth=defineNativeFunction(
   }
 );
 
+export interface NativeStrategyListColumnHost {
+  setColumn(index:number,label:string,flags:number):void;
+  fitColumnWidths():void;
+  selectFirstRow():void;
+}
+
+/**
+ * Original 0x4654E1 strategy-list column installation. Column types zero
+ * through two select the native strings and flags, followed by the shared
+ * width-fitting pass and first-row activation.
+ */
+export const nativeInstallStrategyListColumns=defineNativeFunction(
+  {
+    address:'0x004654E1',
+    name:'FUN_004654e1',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/004654e1.c'
+  },
+  (
+    record:{bytes:Uint8Array},
+    types:readonly number[],
+    host:NativeStrategyListColumnHost
+  ):void=>{
+    if(record.bytes.length<0x15){
+      throw new RangeError('Native strategy-list controller is truncated');
+    }
+    const count=record.bytes[0x14]!;
+    for(let index=0;index<count;index++){
+      const type=types[index]??-1;
+      if(type===0)host.setColumn(index,'\u7b56\u7565\u540d',0);
+      else if(type===1)host.setColumn(index,'\u80fd\u529b\u4e0a\u5347',2);
+      else if(type===2)host.setColumn(index,'99',1);
+      else throw new RangeError(`Unsupported native strategy column type ${type}`);
+    }
+    host.fitColumnWidths();
+    host.selectFirstRow();
+  }
+);
+
 /** Original 0x43E320 strategy-definition effect byte. */
 export const nativeStrategyEffectType=nativeBattleByte0f;
 
