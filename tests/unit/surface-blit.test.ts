@@ -1,7 +1,9 @@
 import {describe,expect,it} from 'vitest';
 import {
   nativeAndBlitRows,nativeBlitSurface,nativeCopyBlitRows,
+  nativeCopyStridedRows,
   nativeExpandPackedSurface,nativeOrBlitRows,
+  nativePackSurface,nativeReadSurface,
   nativeTransparentBlitRows,nativeXorBlitRows,
   type NativeSurfaceBlitState
 } from '../../src/native/functions/surfaceBlit';
@@ -68,5 +70,42 @@ describe('native indexed surface blit',()=>{
       0,1,2,3,0,4,5,6,0,0,0,0,0,0,0,0
     ]);
     expect(calls).toEqual(['1:1:0:3:2']);
+  });
+
+  it('preserves 0x47F794 and 0x47F8AC readback layouts',()=>{
+    const destination=Uint8Array.from({length:8},()=>9);
+    nativeCopyStridedRows({
+      width:2,height:2,destinationStride:3,sourceStride:4,
+      destinationOffset:0,sourceOffset:0,
+      source:Uint8Array.from([1,2,3,4,5,6,7,8]),
+      destination
+    });
+    expect([...destination]).toEqual([1,2,9,5,6,9,9,9]);
+    expect([...nativePackSurface(
+      3,2,Uint8Array.from([0x12,0x34,0x56,0x78,0x9a,0xbc]),
+      new Uint8Array(4)
+    )]).toEqual([0x24,0x60,0x8a,0xc0]);
+  });
+
+  it('reads 0x47E251 across clipping and both pixel modes',()=>{
+    const surface=Uint8Array.from([
+      0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
+    ]);
+    const state={
+      currentSurface:0,originX:[0],originY:[0],
+      clipRects:[{x:0,y:0,right:2,bottom:1}],
+      drawModes:[7],strides:[4]
+    };
+    const host={
+      surfaceBytes:()=>surface,
+      surfaceOffset:(_index:number,x:number,y:number)=>x+y*4
+    };
+    expect([...nativeReadSurface(
+      state,1,0,2,2,new Uint8Array(4),host
+    )]).toEqual([1,2,5,6]);
+    state.drawModes[0]=2;
+    expect([...nativeReadSurface(
+      state,0,0,2,2,new Uint8Array(2),host
+    )]).toEqual([0x01,0x45]);
   });
 });

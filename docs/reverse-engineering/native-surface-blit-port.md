@@ -11,6 +11,8 @@ operations:
 | `0x47F6F7` | XOR, masking destination to four bits outside mode 7 |
 | `0x47F740` | nonzero-transparent copy |
 | `0x47F905` | packed four-bit source expansion |
+| `0x47F794` | surface-to-buffer strided row copy |
+| `0x47F8AC` | indexed surface to packed four-bit output |
 
 `0x47E09B` applies the current surface origin, intersects the requested
 rectangle with the native clip rectangle, expands packed pixels only when the
@@ -26,3 +28,11 @@ from destination strides, clipping and one-shot flush behavior. The original
 `GlobalAlloc`/`GlobalLock` lifetime remains a host allocation boundary; failure
 of a browser allocation is reported instead of being converted into a silent
 successful blit.
+
+The reverse direction is ported through `0x47E251`. It applies the same
+surface origin and clip rectangle, then uses `0x47F794` directly for modes
+`4+`, or copies into a temporary indexed surface and calls `0x47F8AC` for
+modes below `4`. The original allocates the temporary surface without clearing
+it; the browser boundary currently supplies zeroes outside a clipped region.
+That uninitialized-memory difference is explicit and the function remains
+marked partial until a native capture confirms the reachable bytes.

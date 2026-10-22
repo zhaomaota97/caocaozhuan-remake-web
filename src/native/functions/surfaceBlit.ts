@@ -107,6 +107,65 @@ export const nativeExpandPackedSurface=defineNativeFunction(
   }
 );
 
+export interface NativeStridedCopy {
+  width:number;
+  height:number;
+  destinationStride:number;
+  sourceStride:number;
+  destinationOffset:number;
+  sourceOffset:number;
+  source:Uint8Array;
+  destination:Uint8Array;
+}
+
+/** Original 0x47F794 surface-to-buffer strided row copy. */
+export const nativeCopyStridedRows=defineNativeFunction(
+  {
+    address:'0x0047F794',name:'FUN_0047f794',
+    evidence:'docs/native-main/pseudocode/0047f794.c'
+  },
+  (copy:NativeStridedCopy):void=>{
+    if(copy.width<=0||copy.height<=0)return;
+    let source=copy.sourceOffset;
+    let destination=copy.destinationOffset;
+    for(let row=0;row<copy.height;row++){
+      copy.destination.set(
+        copy.source.subarray(source,source+copy.width),destination
+      );
+      source+=copy.sourceStride;
+      destination+=copy.destinationStride;
+    }
+  }
+);
+
+/** Original 0x47F8AC packed four-bit output conversion. */
+export const nativePackSurface=defineNativeFunction(
+  {
+    address:'0x0047F8AC',name:'FUN_0047f8ac',
+    evidence:'docs/native-main/pseudocode/0047f8ac.c'
+  },
+  (
+    width:number,height:number,source:Uint8Array,
+    destination:Uint8Array,destinationOffset=0
+  ):Uint8Array=>{
+    let sourceOffset=0;
+    let output=destinationOffset;
+    const pairs=Math.trunc(width/2);
+    const remainder=width&1;
+    for(let row=0;row<height;row++){
+      for(let pair=0;pair<pairs;pair++){
+        const first=source[sourceOffset++]??0;
+        const second=source[sourceOffset++]??0;
+        destination[output++]=(first*0x10+(second&0x0f))&0xff;
+      }
+      if(remainder!==0){
+        destination[output++]=(source[sourceOffset++]??0)<<4;
+      }
+    }
+    return destination;
+  }
+);
+
 export interface NativeSurfaceBlitState {
   currentSurface:number;
   originX:number[];
@@ -186,5 +245,70 @@ export const nativeBlitSurface=defineNativeFunction(
       index,target.x,target.y,
       target.right-target.x+1,target.bottom-target.y+1
     );
+  }
+);
+
+export interface NativeSurfaceReadState {
+  currentSurface:number;
+  originX:number[];
+  originY:number[];
+  clipRects:NativeRect[];
+  drawModes:number[];
+  strides:number[];
+}
+
+export interface NativeSurfaceReadHost {
+  surfaceBytes(index:number):Uint8Array;
+  surfaceOffset(index:number,x:number,y:number):number;
+}
+
+/**
+ * Original 0x47E251 clipped surface read. Modes below 4 are copied into a
+ * temporary indexed surface and packed by 0x47F8AC; mode 4+ reads full bytes.
+ */
+export const nativeReadSurface=defineNativeFunction(
+  {
+    address:'0x0047E251',name:'FUN_0047e251',status:'partial',
+    evidence:'docs/native-main/pseudocode/0047e251.c'
+  },
+  (
+    state:NativeSurfaceReadState,x:number,y:number,
+    width:number,height:number,destination:Uint8Array,
+    host:NativeSurfaceReadHost
+  ):Uint8Array=>{
+    const index=state.currentSurface;
+    if(index<0||index>=state.originX.length){
+      throw new RangeError(`Native surface index ${index} is out of range`);
+    }
+    const left=x+state.originX[index]!;
+    const top=y+state.originY[index]!;
+    const right=left+width-1;
+    const bottom=top+height-1;
+    const clip=state.clipRects[index];
+    if(!clip)throw new RangeError(`Native surface ${index} clip is missing`);
+    const target=nativeIntersectWindowRectangle(
+      {x:left,y:top,right,bottom},clip
+    );
+    if(!target)return destination;
+    const source=host.surfaceBytes(index);
+    const sourceOffset=host.surfaceOffset(index,target.x,target.y);
+    const copy={
+      width:target.right-target.x+1,
+      height:target.bottom-target.y+1,
+      destinationStride:width,
+      sourceStride:state.strides[index]!,
+      destinationOffset:(target.y-top)*width+(target.x-left),
+      sourceOffset,
+      source,
+      destination
+    };
+    if((state.drawModes[index]??0)>=4){
+      nativeCopyStridedRows(copy);
+      return destination;
+    }
+    const temporary=new Uint8Array(width*height+1);
+    copy.destination=temporary;
+    nativeCopyStridedRows(copy);
+    return nativePackSurface(width,height,temporary,destination);
   }
 );
