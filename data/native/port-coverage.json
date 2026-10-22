@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1768,
+  "portedCount": 1771,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -7648,6 +7648,11 @@
       "name": "FUN_004743ce"
     },
     {
+      "address": "0x004743e1",
+      "file": "src/native/functions/windowLifecycle.ts",
+      "name": "FUN_004743e1"
+    },
+    {
       "address": "0x0047443f",
       "file": "src/native/functions/sound.ts",
       "name": "FUN_0047443f"
@@ -7983,6 +7988,11 @@
       "name": "FUN_0047748b"
     },
     {
+      "address": "0x0047774e",
+      "file": "src/native/functions/windowLifecycle.ts",
+      "name": "FUN_0047774e"
+    },
+    {
       "address": "0x00477adc",
       "file": "src/native/script/additionalHandlers.ts",
       "name": "FUN_00477adc"
@@ -8066,6 +8076,11 @@
       "address": "0x00479b59",
       "file": "src/native/functions/miscWindowFunctions.ts",
       "name": "FUN_00479b59"
+    },
+    {
+      "address": "0x00479bbd",
+      "file": "src/native/functions/windowLifecycle.ts",
+      "name": "FUN_00479bbd"
     },
     {
       "address": "0x00479c45",

@@ -98,6 +98,7 @@ import './functions/weather';
 import './functions/wrapperFunctions';
 import './functions/windowDrawingState';
 import './functions/windowMessages';
+import './functions/windowLifecycle';
 import './functions/windowSurfaceState';
 import './functions/windowSubclass';
 import './save/battleSave';
