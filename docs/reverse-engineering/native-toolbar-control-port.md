@@ -17,6 +17,10 @@ The toolbar/control layer now ports the high-frequency `0x46xxxx` helpers:
 | `0x475830` | toolbar-control inner destructor |
 | `0x475790` | toolbar-control destructor entry |
 | `0x4640CD` | proportional tab-width fitting |
+| `0x461B6A` | child client rectangle translated into parent coordinates |
+| `0x4623A6` | center window on parent/work area with clipping |
+| `0x464D2B` | selected command index and owner notification |
+| `0x464D62` | owner-draw text color and shadow selection |
 
 Message IDs, packet fields, masks, counter thresholds and call order are fixed
 in `src/native/functions/toolbarControl.ts`. The host supplies only the actual
@@ -38,3 +42,14 @@ control is hidden, width messages are sent from the last item down to zero
 using `MulDiv`, accumulated remainder is assigned to item zero, client width
 is read again, and the control is finally shown. The second client-width read
 is retained even though normal Common Controls sizing converges in one pass.
+
+Window placement helpers preserve the native point/rect mutation order:
+`ClientToScreen`, `ScreenToClient`, `GetClientRect`, then offset all four
+rectangle edges. Centering uses the visible/non-iconic reference window or
+`SPI_GETWORKAREA`, samples the work area again before clamping, and posts the
+final `SWP_NOZORDER|SWP_NOSIZE` position.
+
+Owner-draw text keeps the native special-mode branch and only applies the
+`0x1000013` shadow to command `0x1000015`; otherwise non-white text receives a
+white shadow. Selection changes notify the owner with the original argument,
+including the disable case that stores `-1`.

@@ -1,12 +1,14 @@
 import {describe,expect,it} from 'vitest';
 import {
   nativeBeginWindowUpdate,nativeChangeToolbarBitmap,
+  nativeCenterWindow,nativeChildClientRect,
   nativeDestroyControlLifecycle,nativeDestroyStaticControl,
   nativeDestroyToolbarControl,nativeDestroyToolbarControlInner,
   nativeEndWindowUpdate,nativeFitTabWidths,nativeIncrementCaptureCounter,
   nativeInitializeControlLifecycle,
   nativeQueryToolbarState,nativeReleaseCommandReference,
-  nativeSetToolbarCommandArray
+  nativeSetToolbarCommandArray,nativeSetSelectedCommand,
+  nativeDrawToolbarText
 } from '../../src/native/functions/toolbarControl';
 
 describe('native toolbar control helpers',()=>{
@@ -145,5 +147,55 @@ describe('native toolbar control helpers',()=>{
       'send:9:4126:2:60','send:9:4126:1:36','send:9:4126:0:24',
       'show:9:true'
     ]);
+  });
+
+  it('preserves child-rect and centered-window coordinate transforms',()=>{
+    const child=nativeChildClientRect(7,{
+      parent:()=>3,
+      clientToScreen:(_window,point)=>{
+        point.x+=10;point.y+=20;return true;
+      },
+      screenToClient:(_window,point)=>{
+        point.x-=3;point.y-=4;return true;
+      },
+      clientRect:()=>({left:0,top:0,right:100,bottom:50})
+    });
+    expect(child).toEqual({
+      rect:{left:7,top:16,right:107,bottom:66},result:1
+    });
+    const calls:string[]=[];
+    nativeCenterWindow(7,3,{
+      windowRect:window=>window===7
+        ?{left:300,top:200,right:400,bottom:280}
+        :{left:10,top:20,right:200,bottom:220},
+      isVisible:()=>true,
+      isIconic:()=>false,
+      workArea:()=>({left:0,top:0,right:500,bottom:500}),
+      setWindowPosition:(window,x,y,flags)=>
+        calls.push(`${window}:${x}:${y}:${flags}`)
+    });
+    expect(calls).toEqual(['7:55:80:5']);
+  });
+
+  it('preserves 0x464D2B and 0x464D62 owner state',()=>{
+    const selection={selected:4};
+    const calls:string[]=[];
+    nativeSetSelectedCommand(selection,8,true,value=>
+      calls.push(`notify:${value}`));
+    expect(selection.selected).toBe(8);
+    nativeSetSelectedCommand(selection,8,false,value=>
+      calls.push(`notify:${value}`));
+    expect(selection.selected).toBe(-1);
+    const draws:string[]=[];
+    nativeDrawToolbarText('text',{left:1,top:2,right:3,bottom:4},0x20,{
+      textColor:()=>0,
+      specialMode:()=>false,
+      itemEnabled:()=>false,
+      command:()=>0x1000015,
+      draw:(text,rect,flags,color,shadow)=>
+        draws.push(`${text}:${rect.left}:${flags}:${color}:${shadow}`)
+    });
+    expect(calls).toEqual(['notify:8','notify:8']);
+    expect(draws).toEqual(['text:1:32:0:16777235']);
   });
 });

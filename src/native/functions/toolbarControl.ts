@@ -305,3 +305,136 @@ export const nativeFitTabWidths=defineNativeFunction(
     host.showWindow(state.window,true);
   }
 );
+
+export interface NativeRectValue {
+  left:number;
+  top:number;
+  right:number;
+  bottom:number;
+}
+
+export interface NativeChildRectHost {
+  parent(window:number):number;
+  clientToScreen(window:number,point:{x:number;y:number}):boolean;
+  screenToClient(window:number,point:{x:number;y:number}):boolean;
+  clientRect(window:number):NativeRectValue|undefined;
+}
+
+export interface NativeChildRectResult {
+  rect:NativeRectValue;
+  result:number;
+}
+
+/** Original 0x461B6A child-client rectangle in parent coordinates. */
+export const nativeChildClientRect=defineNativeFunction(
+  {
+    address:'0x00461B6A',name:'FUN_00461b6a',
+    evidence:'docs/native-main/pseudocode/00461b6a.c'
+  },
+  (
+    window:number,host:NativeChildRectHost
+  ):NativeChildRectResult=>{
+    const parent=host.parent(window);
+    const point={x:0,y:0};
+    let result=1;
+    result*=host.clientToScreen(window,point)?1:0;
+    result*=host.screenToClient(parent,point)?1:0;
+    const rect=host.clientRect(window);
+    if(!rect)throw new Error('Native child client rectangle is unavailable');
+    const converted={
+      left:rect.left+point.x,right:rect.right+point.x,
+      top:rect.top+point.y,bottom:rect.bottom+point.y
+    };
+    return {rect:converted,result};
+  }
+);
+
+export interface NativeCenterWindowHost {
+  windowRect(window:number):NativeRectValue;
+  isVisible(window:number):boolean;
+  isIconic(window:number):boolean;
+  workArea():NativeRectValue;
+  setWindowPosition(window:number,x:number,y:number,flags:number):void;
+}
+
+/** Original 0x4623A6 center-window placement with work-area clamping. */
+export const nativeCenterWindow=defineNativeFunction(
+  {
+    address:'0x004623A6',name:'FUN_004623a6',
+    evidence:'docs/native-main/pseudocode/004623a6.c'
+  },
+  (
+    window:number,reference:number,host:NativeCenterWindowHost
+  ):void=>{
+    const source=host.windowRect(window);
+    const area=host.isVisible(reference)&&!host.isIconic(reference)
+      ?host.windowRect(reference)
+      :host.workArea();
+    const width=source.right-source.left;
+    const height=source.bottom-source.top;
+    let x=Math.trunc(
+      ((area.right+area.left)-width)/2
+    );
+    let y=Math.trunc(
+      ((area.bottom+area.top)-height)/2
+    );
+    const work=host.workArea();
+    x=Math.max(work.left,x);
+    y=Math.max(work.top,y);
+    if(work.right<x+width)x=work.right-width;
+    if(work.bottom<y+height)y=work.bottom-height;
+    host.setWindowPosition(window,x,y,5);
+  }
+);
+
+export interface NativeCommandSelectionState {
+  selected:number;
+}
+
+/** Original 0x464D2B selected command state and owner notification. */
+export const nativeSetSelectedCommand=defineNativeFunction(
+  {
+    address:'0x00464D2B',name:'FUN_00464d2b',
+    evidence:'docs/native-main/pseudocode/00464d2b.c'
+  },
+  (
+    state:NativeCommandSelectionState,value:number,notify:boolean,
+    onChange:(value:number)=>void
+  ):void=>{
+    state.selected=notify?value:-1;
+    onChange(value);
+  }
+);
+
+export interface NativeToolbarTextHost {
+  textColor():number;
+  specialMode():boolean;
+  itemEnabled():boolean;
+  command():number;
+  draw(
+    text:string,rect:NativeRectValue,flags:number,
+    color:number,shadow:number
+  ):void;
+}
+
+/** Original 0x464D62 owner-draw text color/shadow selection. */
+export const nativeDrawToolbarText=defineNativeFunction(
+  {
+    address:'0x00464D62',name:'FUN_00464d62',
+    evidence:'docs/native-main/pseudocode/00464d62.c'
+  },
+  (
+    text:string,rect:NativeRectValue,flags:number,
+    host:NativeToolbarTextHost
+  ):void=>{
+    const color=host.textColor();
+    let shadow=0xffffffff;
+    if(
+      (!host.specialMode()&&!host.itemEnabled()&&color!==0xffffff)
+      ||(host.specialMode()&&color!==0xffffff)
+    ){
+      shadow=host.command()===0x1000015?0x1000013:0xffffff;
+    }
+    host.draw(text,rect,flags,color,shadow);
+  }
+);
