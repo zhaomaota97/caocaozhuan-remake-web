@@ -106,6 +106,8 @@ Canvas cost column and HTML activation use the same affordability result.
 `0x4655E5` now owns strategy-row cell order, the 16px MgcIcon small-image
 offset, `0x17`-pixel text advance, per-column `0x8024/0x8025/0x8026` styles
 and palette-`0x80` unavailable MP color.
+The unit-information strategy page now consumes the same `0x4655E5` row
+painter and `0x4659F9` MP predicate as the battle strategy popup.
 
 Canvas rendering for both popups now uses the same `0x46D749` parent-client
 origin `(0x10,0x38)` as their transparent HTML hit targets. The previous

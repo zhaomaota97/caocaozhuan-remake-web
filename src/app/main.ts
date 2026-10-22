@@ -865,7 +865,8 @@ const showUnitInfo=(unit:S00UnitView,preserveTab=false)=>{
         nativeStrategyEffectType(strategy.definition)
       ),
       cost:strategy.cost,
-      supported:Boolean(session?.strategyEffectSupported(strategy.effectId))
+      supported:Boolean(session?.strategyEffectSupported(strategy.effectId)),
+      iconIndex:strategy.definition.bytes[0x10]??255
     })),
     canPrevious:Boolean(previous),
     canNext:Boolean(next),

@@ -333,7 +333,7 @@ interface NativeUnitInfoView {
   attackRange:number;
   classDescription:string;
   strategies:Array<{
-    name:string;effectText:string;cost:number;supported:boolean;
+    name:string;effectText:string;cost:number;supported:boolean;iconIndex:number;
   }>;
   canPrevious:boolean;
   canNext:boolean;
@@ -4006,7 +4006,7 @@ export class BattleCanvas {
       const innerTop=listY+1;
       const innerWidth=listWidth-2;
       const innerHeight=listHeight-2;
-      const widths=[48,52,Math.max(1,innerWidth-100)];
+      const widths=this.nativeStrategyMenuColumnWidths(listWidth);
       const columnX=[
         innerLeft,innerLeft+widths[0]!,innerLeft+widths[0]!+widths[1]!
       ];
@@ -4047,19 +4047,35 @@ export class BattleCanvas {
         const rowY=rowsTop+visible*rowHeight;
         c.fillStyle='#ffffff';
         c.fillRect(innerLeft,rowY,innerWidth,rowHeight);
-        const color=row.supported?'#000000':'#800000';
-        this.drawNativeFontText(
-          row.name,columnX[0]!+3,rowY+Math.trunc(rowHeight/2),
-          {maxWidth:widths[0]!-6,color}
-        );
-        this.drawNativeFontText(
-          row.effectText,columnX[1]!+3,rowY+Math.trunc(rowHeight/2),
-          {maxWidth:widths[1]!-6,color}
-        );
-        this.drawNativeFontText(
-          String(row.cost),columnX[2]!+widths[2]!-3,
-          rowY+Math.trunc(rowHeight/2),{align:'right',color}
-        );
+        nativePaintStrategyListRow({
+          rowRect:{
+            left:innerLeft,top:rowY,
+            right:innerLeft+innerWidth,bottom:rowY+rowHeight
+          },
+          columnTypes:[0,1,2],columnWidths:widths,columnStates:[0,0,0],
+          iconIndex:row.iconIndex,name:row.name,effectText:row.effectText,
+          cost:row.cost,costEnabled:row.supported
+            &&nativeStrategyCostAvailable(
+              scroll+visible,row.cost,view.mp
+            )
+        },{
+          prepareRow:()=>{},
+          cellState:()=>0,
+          drawImage:(imageIndex,imageX,imageY)=>{
+            const icon=this.strategyIcons.get(imageIndex);
+            if(icon)c.drawImage(icon,imageX,imageY,16,16);
+          },
+          drawText:(column,text,rect,_style,color)=>{
+            this.drawNativeFontText(
+              text,column===2?rect.right-3:rect.left,
+              rect.top+Math.trunc(rowHeight/2),{
+                align:column===2?'right':'left',
+                maxWidth:rect.right-rect.left,
+                color:color===0x80?'#808080':'#000000'
+              }
+            );
+          }
+        });
       }
       if(maximum>0){
         this.drawNativeVerticalScrollbar(
