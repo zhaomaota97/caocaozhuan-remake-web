@@ -17,6 +17,7 @@ import './functions/clock';
 import './functions/combat';
 import './functions/confirmDialog';
 import './functions/costs';
+import './functions/dataInitialization';
 import './functions/effectDispatch';
 import './functions/effectTable';
 import './functions/effects';

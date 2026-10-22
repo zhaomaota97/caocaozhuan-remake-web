@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1304,
+  "portedCount": 1322,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -26,6 +26,11 @@
       "address": "0x004031d9",
       "file": "src/native/functions/thunks.ts",
       "name": "FUN_004031d9"
+    },
+    {
+      "address": "0x004032b0",
+      "file": "src/native/functions/frameResource.ts",
+      "name": "FUN_004032b0"
     },
     {
       "address": "0x004032d0",
@@ -358,6 +363,11 @@
       "name": "FUN_00408950"
     },
     {
+      "address": "0x00408be3",
+      "file": "src/native/functions/dataInitialization.ts",
+      "name": "FUN_00408be3"
+    },
+    {
       "address": "0x00408f2e",
       "file": "src/native/save/characterTable.ts",
       "name": "FUN_00408f2e"
@@ -366,6 +376,16 @@
       "address": "0x00409188",
       "file": "src/native/save/characterTable.ts",
       "name": "FUN_00409188"
+    },
+    {
+      "address": "0x004093ef",
+      "file": "src/native/functions/dataInitialization.ts",
+      "name": "FUN_004093ef"
+    },
+    {
+      "address": "0x0040948a",
+      "file": "src/native/functions/dataInitialization.ts",
+      "name": "FUN_0040948a"
     },
     {
       "address": "0x00409500",
@@ -441,6 +461,16 @@
       "address": "0x0040af14",
       "file": "src/native/functions/settingsDialog.ts",
       "name": "FUN_0040af14"
+    },
+    {
+      "address": "0x0040af77",
+      "file": "src/native/functions/dataInitialization.ts",
+      "name": "FUN_0040af77"
+    },
+    {
+      "address": "0x0040b088",
+      "file": "src/native/functions/dataInitialization.ts",
+      "name": "FUN_0040b088"
     },
     {
       "address": "0x0040b0b8",
@@ -581,6 +611,11 @@
       "address": "0x0040c28c",
       "file": "src/native/script/characterCommands.ts",
       "name": "FUN_0040c28c"
+    },
+    {
+      "address": "0x0040c537",
+      "file": "src/native/functions/dataInitialization.ts",
+      "name": "FUN_0040c537"
     },
     {
       "address": "0x0040c63a",
@@ -1973,6 +2008,16 @@
       "name": "FUN_0041a190"
     },
     {
+      "address": "0x0041a1b0",
+      "file": "src/native/functions/dataInitialization.ts",
+      "name": "FUN_0041a1b0"
+    },
+    {
+      "address": "0x0041a284",
+      "file": "src/native/functions/dataInitialization.ts",
+      "name": "FUN_0041a284"
+    },
+    {
       "address": "0x0041a518",
       "file": "src/native/save/list.ts",
       "name": "FUN_0041a518"
@@ -1996,6 +2041,46 @@
       "address": "0x0041b16a",
       "file": "src/native/save/battleSave.ts",
       "name": "FUN_0041b16a"
+    },
+    {
+      "address": "0x0041b51e",
+      "file": "src/native/functions/dataInitialization.ts",
+      "name": "FUN_0041b51e"
+    },
+    {
+      "address": "0x0041b606",
+      "file": "src/native/functions/dataInitialization.ts",
+      "name": "FUN_0041b606"
+    },
+    {
+      "address": "0x0041b639",
+      "file": "src/native/functions/dataInitialization.ts",
+      "name": "FUN_0041b639"
+    },
+    {
+      "address": "0x0041b666",
+      "file": "src/native/functions/dataInitialization.ts",
+      "name": "FUN_0041b666"
+    },
+    {
+      "address": "0x0041b6cf",
+      "file": "src/native/functions/dataInitialization.ts",
+      "name": "FUN_0041b6cf"
+    },
+    {
+      "address": "0x0041b72f",
+      "file": "src/native/functions/dataInitialization.ts",
+      "name": "FUN_0041b72f"
+    },
+    {
+      "address": "0x0041b78f",
+      "file": "src/native/functions/dataInitialization.ts",
+      "name": "FUN_0041b78f"
+    },
+    {
+      "address": "0x0041b7ef",
+      "file": "src/native/functions/dataInitialization.ts",
+      "name": "FUN_0041b7ef"
     },
     {
       "address": "0x0041b84f",
@@ -2036,6 +2121,11 @@
       "address": "0x0041c330",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_0041c330"
+    },
+    {
+      "address": "0x0041c350",
+      "file": "src/native/functions/dataInitialization.ts",
+      "name": "FUN_0041c350"
     },
     {
       "address": "0x0041c370",

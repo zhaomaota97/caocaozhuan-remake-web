@@ -21,6 +21,10 @@ The shared `Ls12` resource reader is now ported at `0x41FB35/41FC89`: file
 access remains a host sink, while dictionary selection, indexed headers,
 bit-stream parsing and back-reference expansion stay in native state.
 
+The complete `0x41B639` initialization tail for `DATA.E5` entries 0-5 and
+`SVCMN.E5S` byte `0x6B` is now reconstructed in
+`data-initialization-port.md`. Entries 6-9 remain open as listed above.
+
 The legacy `0x42F190/42F699` message formatter and dispatch chain is ported;
 GDI text rendering, message-box presentation and OS message delivery remain
 host adapters.

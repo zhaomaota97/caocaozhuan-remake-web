@@ -164,6 +164,19 @@ export interface NativeHandleDependencies {
   closeHandle(handle:number):boolean;
 }
 
+/** Original 0x4032B0 handle-record initialization through 0x403320. */
+export const nativeInitializeResourceHandle=defineNativeFunction(
+  {
+    address:'0x004032B0',
+    name:'FUN_004032b0',
+    evidence:'docs/native-main/pseudocode/004032b0.c'
+  },
+  (record:NativeHandleRecord):NativeHandleRecord=>{
+    record.handle=0;
+    return record;
+  }
+);
+
 /** Original 0x4192C5 resource handle close and zero writeback. */
 export const nativeCloseResourceHandle=defineNativeFunction(
   {
