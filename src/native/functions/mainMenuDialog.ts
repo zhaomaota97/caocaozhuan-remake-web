@@ -1,5 +1,14 @@
 import {defineNativeFunction} from '../registry';
 import {nativeRefreshBattleHud} from './battleHud';
+import {
+  nativeDestroyStartupMenuDialog,nativeInitializeStartupMenuDialog,
+  type NativeItemCompositeLifecycleHost,type NativeItemObjectRecord
+} from './itemObjectState';
+import {nativeOpenSaveLoadDialog} from './menuDialog';
+import {nativeUiOpenByte78} from './miscNativeFunctions';
+import type {
+  NativeControlLifecycleGlobal,NativeControlLifecycleHost
+} from './toolbarControl';
 import type {NativeControlMessageHost} from './settingsDialog';
 import {
   nativeDrawSystemBackground,nativeDrawSystemFrame,
@@ -100,4 +109,55 @@ export const nativeMainMenuDialogProc=defineNativeFunction(
     }
     return 1;
   }
+);
+
+export interface NativeStartupSaveLoadHost
+  extends NativeItemCompositeLifecycleHost,NativeControlLifecycleHost {
+  parentWindow():unknown;
+  dialogBox(resource:number,parent:unknown):number;
+}
+
+function nativeOpenStartupSaveLoadMenu(
+  mode:0|1,menuState:NativeItemObjectRecord,
+  host:NativeStartupSaveLoadHost
+):boolean{
+  if(nativeUiOpenByte78(menuState))return false;
+  const record:NativeItemObjectRecord={bytes:new Uint8Array(0x27c)};
+  const global:NativeControlLifecycleGlobal={count:0};
+  nativeInitializeStartupMenuDialog(record,global,host);
+  let result=-1;
+  try{
+    result=nativeOpenSaveLoadDialog(
+      record,mode,host.parentWindow(),{dialogBox:host.dialogBox}
+    );
+  }finally{
+    nativeDestroyStartupMenuDialog(record,global,host);
+  }
+  return result>=0&&result<=9;
+}
+
+/** Original 0x41A347 startup load-slot menu entry. */
+export const nativeOpenStartupLoadMenu=defineNativeFunction(
+  {
+    address:'0x0041A347',
+    name:'FUN_0041a347',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0041a347.c'
+  },
+  (
+    menuState:NativeItemObjectRecord,host:NativeStartupSaveLoadHost
+  ):boolean=>nativeOpenStartupSaveLoadMenu(0,menuState,host)
+);
+
+/** Original 0x41A466 startup save-slot menu entry. */
+export const nativeOpenStartupSaveMenu=defineNativeFunction(
+  {
+    address:'0x0041A466',
+    name:'FUN_0041a466',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0041a466.c'
+  },
+  (
+    menuState:NativeItemObjectRecord,host:NativeStartupSaveLoadHost
+  ):boolean=>nativeOpenStartupSaveLoadMenu(1,menuState,host)
 );

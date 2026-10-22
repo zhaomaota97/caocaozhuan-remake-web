@@ -1,6 +1,8 @@
 import {expect,it} from 'vitest';
 import {
-  nativeMainMenuDialogProc,type NativeMainMenuDialogHost
+  nativeMainMenuDialogProc,nativeOpenStartupLoadMenu,
+  nativeOpenStartupSaveMenu,type NativeMainMenuDialogHost,
+  type NativeStartupSaveLoadHost
 } from '../../src/native/functions/mainMenuDialog';
 
 function fixture(){
@@ -61,4 +63,32 @@ it('dispatches 0x41C069 paint and redraw messages once',()=>{
     'parent:temporary:main','surface:0',
     'invalidate:dialog','update:dialog'
   ]);
+});
+
+it('opens the 0x41A347/41A466 save-load menus and tears down the object',()=>{
+  const calls:string[]=[];
+  const host:NativeStartupSaveLoadHost={
+    initializeControlExtension:()=>calls.push('extension'),
+    setVtable:(_state,address)=>calls.push(`vtable:${address.toString(16)}`),
+    releaseExtra:()=>calls.push('extra'),
+    destroyExtension:()=>calls.push('destroy-extension'),
+    remove:()=>calls.push('remove'),
+    setWindowProc:()=>calls.push('proc'),
+    releaseRegistry:()=>calls.push('registry'),
+    parentWindow:()=> 'parent',
+    dialogBox:(resource,parent)=>{
+      calls.push(`dialog:${resource}:${parent}`);return 3;
+    }
+  };
+  const state={bytes:new Uint8Array(0x80)};
+  expect(nativeOpenStartupLoadMenu(state,host)).toBe(true);
+  expect(nativeOpenStartupSaveMenu(state,host)).toBe(true);
+  expect(calls.filter(value=>value.startsWith('dialog:'))).toEqual([
+    'dialog:337:parent','dialog:338:parent'
+  ]);
+  expect(calls).toContain('vtable:486f20');
+
+  state.bytes[0x78]=1;calls.length=0;
+  expect(nativeOpenStartupLoadMenu(state,host)).toBe(false);
+  expect(calls).toEqual([]);
 });

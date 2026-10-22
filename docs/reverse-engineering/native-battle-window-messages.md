@@ -97,6 +97,11 @@ vtable offset `+0x20`, refreshes the shared sound state through `0x465392`,
 selects `0x41AD06` or `0x41B16A` from record `+0x26C`, and only calls
 `EndDialog` with the selected slot when that mode-specific operation succeeds.
 
+Startup load/save entries `0x41A347/41A466` now construct the `0x41C260`
+object on a 0x27C-byte stack record, reject an already-active menu through
+`0x41C390`, open resource 337 or 338 through `0x46EFDC`, accept only returned
+slots `0..9`, and always run the `0x41C290` teardown after the modal returns.
+
 The toolbar tooltip visitor now resolves the native command through the
 migrated `0x48EA78` button table and assigns its label to the Canvas system
 tooltip. Leaving the toolbar or opening a modal removes the tooltip. Browser
