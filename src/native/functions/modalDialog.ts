@@ -547,3 +547,107 @@ export const nativeInitializeResultList=defineNativeFunction(
     nativeCenterWindow(window,host.parentWindow(window),host);
   }
 );
+
+export interface NativeResultPanelMessageHost extends NativeModalPanelHost {
+  dispatchModal(
+    modal:number,window:number,message:number,
+    wParam:number,lParam:unknown
+  ):number;
+  sendMessage(
+    window:number,message:number,wParam:number,lParam:number
+  ):number;
+  base(message:number,wParam:number,lParam:unknown):number;
+}
+
+/**
+ * Original 0x46EBC7 nested-owner dispatch and list selection-panel switch.
+ * Notification code -0x227 maps to native list message 0x130B.
+ */
+export const nativeDispatchResultPanelMessage=defineNativeFunction(
+  {
+    address:'0x0046EBC7',
+    name:'FUN_0046ebc7',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0046ebc7.c'
+  },
+  (
+    controller:NativeModalRecord,message:number,wParam:number,lParam:unknown,
+    host:NativeResultPanelMessageHost
+  ):number=>{
+    const window=readU32(controller,4);
+    if(host.dispatchModal(
+      readU32(controller,0x18),window,message,wParam,lParam
+    )!==0)return 1;
+    if(host.dispatchModal(
+      readU32(controller,0x68),window,message,wParam,lParam
+    )!==0)return 1;
+    if(message===0x4e){
+      const notification=lParam as {
+        hwndFrom:number;idFrom:number;code:number;
+      };
+      if(notification.code===-0x227){
+        const selected=host.sendMessage(notification.hwndFrom,0x130b,0,0);
+        nativeSelectModalResultPanel(controller,selected&255,host);
+      }
+    }
+    return host.base(message,wParam,lParam);
+  }
+);
+
+export interface NativeDualPanelInitializeHost
+  extends NativeCenterWindowHost, NativeWindowSubclassHost,
+    NativeModalPanelHost {
+  mainWindow():number;
+  dialogItem(window:number,control:number):number;
+  dispatchModal(
+    modal:number,window:number,message:number,wParam:number,lParam:number
+  ):number;
+  resultColumnLabel(index:number):Uint8Array;
+  setColumn(
+    window:number,index:number,label:Uint8Array,mask:number
+  ):void;
+  sendMessage(
+    window:number,message:number,wParam:number,lParam:number
+  ):number;
+}
+
+/** Original 0x46EC96 dual result-panel dialog initialization. */
+export const nativeInitializeDualPanelDialog=defineNativeFunction(
+  {
+    address:'0x0046EC96',
+    name:'FUN_0046ec96',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0046ec96.c'
+  },
+  (
+    controller:NativeModalRecord,
+    global:{registry?:NativeWindowControllerRegistry},
+    host:NativeDualPanelInitializeHost
+  ):void=>{
+    const window=readU32(controller,4);
+    nativeCenterWindow(window,host.mainWindow(),host);
+    const previous=host.dialogItem(window,0x402);
+    host.dispatchModal(
+      readU32(controller,0x18),window,0x110,previous,0x402
+    );
+    const next=host.dialogItem(window,0x403);
+    host.dispatchModal(
+      readU32(controller,0x68),window,0x110,next,0x403
+    );
+    const list=host.dialogItem(window,0x405);
+    const subclass=subRecord(controller,0xc);
+    const state={
+      window:readU32(subclass,8),
+      oldWindowProc:readU32(subclass,4),
+      controller:subclass
+    };
+    nativeBindWindowController(global,state,list,host);
+    writeU32(subclass,8,state.window);
+    writeU32(subclass,4,state.oldWindowProc);
+    for(let index=0;index<2;index++){
+      host.setColumn(list,index,host.resultColumnLabel(index),1);
+    }
+    host.sendMessage(list,0x130c,0,0);
+    nativeSelectModalResultPanel(controller,0,host);
+  }
+);

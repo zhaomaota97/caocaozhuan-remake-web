@@ -2,9 +2,10 @@ import {expect,it} from 'vitest';
 import {
   nativeAdjustListHeight,
   nativeCloseModalOnCommand,nativeCopyColumnLabel,
-  nativeDispatchItemDialogMessage,
+  nativeDispatchItemDialogMessage,nativeDispatchResultPanelMessage,
   nativeForwardEmbeddedModalMessage,nativeInitializeItemDialog,
   nativeInitializeEmbeddedModal,nativeInitializeModalDialog,
+  nativeInitializeDualPanelDialog,
   nativeInitializeResultColumns,nativeInitializeResultList,
   nativeOpenMenuResultDialog,
   nativePositionModalNearCursor,nativeSelectModalResultPanel
@@ -362,5 +363,90 @@ it('initializes 0x46F161 result list in native control order',()=>{
     'modal:119:85:272:1457:1457',
     'toolbar:4103:0:0:51','item:2','enable:2:false',
     'menu','menu-enable:f060:1','position:85:300:250:5'
+  ]);
+});
+
+it('switches 0x46EBC7 result panels from list notification -0x227',()=>{
+  const controller=record();
+  write(controller.bytes,4,0x55);
+  write(controller.bytes,0x18,0x11);
+  write(controller.bytes,0x28,0x33);
+  write(controller.bytes,0x68,0x22);
+  write(controller.bytes,0x78,0x44);
+  const calls:string[]=[];
+  const host={
+    dispatchModal:(modal:number,window:number,message:number)=>{
+      calls.push(`modal:${modal}:${window}:${message}`);return 0;
+    },
+    sendMessage:(window:number,message:number)=>{
+      calls.push(`send:${window}:${message}`);return 1;
+    },
+    isWindowVisible:(window:number)=>window===0x33,
+    updateCharBold:()=>calls.push('bold'),
+    showWindow:(window:number,command:number)=>
+      calls.push(`show:${window}:${command}`),
+    base:(message:number)=>message
+  };
+  expect(nativeDispatchResultPanelMessage(
+    controller,0x4e,0,{hwndFrom:0x99,idFrom:1,code:-0x227},host
+  )).toBe(0x4e);
+  expect(calls).toEqual([
+    'modal:17:85:78','modal:34:85:78','send:153:4875',
+    'bold','show:51:0','show:68:5'
+  ]);
+  calls.length=0;
+  expect(nativeDispatchResultPanelMessage(controller,1,2,3,{
+    ...host,dispatchModal:(modal:number,window:number,message:number)=>{
+      calls.push(`modal:${modal}:${window}:${message}`);return 1;
+    }
+  })).toBe(1);
+  expect(calls).toEqual(['modal:17:85:1']);
+});
+
+it('initializes 0x46EC96 dual panels and binds result list',()=>{
+  const controller=record(0x80);
+  write(controller.bytes,4,0x55);
+  write(controller.bytes,0x18,0x11);
+  write(controller.bytes,0x28,0x33);
+  write(controller.bytes,0x68,0x22);
+  write(controller.bytes,0x78,0x44);
+  const calls:string[]=[];
+  const host={
+    mainWindow:()=>0x44,
+    windowRect:(window:number)=>window===0x44
+      ?{left:0,top:0,right:800,bottom:600}
+      :{left:0,top:0,right:200,bottom:100},
+    isVisible:()=>true,
+    isIconic:()=>false,
+    workArea:()=>({left:0,top:0,right:1000,bottom:800}),
+    setWindowPosition:(window:number,x:number,y:number,flags:number)=>
+      calls.push(`position:${window}:${x}:${y}:${flags}`),
+    dialogItem:(_window:number,control:number)=>{
+      calls.push(`item:${control}`);return control;
+    },
+    dispatchModal:(modal:number,_window:number,message:number,wParam:number,lParam:number)=>
+      calls.push(`modal:${modal}:${message}:${wParam}:${lParam}`),
+    allocateRegistry:()=>({head:undefined}),
+    initializeRegistry:()=>calls.push('registry'),
+    setWindowProc:()=>0x111,
+    bind:(_registry:unknown,window:number)=>calls.push(`bind:${window}`),
+    resultColumnLabel:(index:number)=>Uint8Array.from([65+index,0]),
+    setColumn:(window:number,index:number,label:Uint8Array,mask:number)=>
+      calls.push(`column:${window}:${index}:${String.fromCharCode(label[0]!)}:${mask}`),
+    sendMessage:(window:number,message:number)=>
+      calls.push(`send:${window}:${message}`),
+    isWindowVisible:(window:number)=>window===0x44,
+    updateCharBold:()=>calls.push('bold'),
+    showWindow:(window:number,command:number)=>
+      calls.push(`show:${window}:${command}`)
+  } as any;
+  nativeInitializeDualPanelDialog(controller,{},host);
+  expect(calls).toEqual([
+    'position:85:300:250:5',
+    'item:1026','modal:17:272:1026:1026',
+    'item:1027','modal:34:272:1027:1027',
+    'item:1029','registry','bind:1029',
+    'column:1029:0:A:1','column:1029:1:B:1',
+    'send:1029:4876','bold','show:68:0','show:51:5'
   ]);
 });

@@ -42,6 +42,10 @@ The adjacent result-dialog chain is also registered in
   positioning rule and clamps before `SetWindowPos(...,0x0D)`.
 - `0x46F034` initializes item selection and opens resource `0x149`.
 - `0x46F0AC` preserves image-list, selection-result and base-dispatch branches.
+- `0x46EBC7` dispatches both nested result owners and maps list notification
+  `-0x227` through message `0x130B` into the result-panel switch.
+- `0x46EC96` centers the dual-panel dialog, initializes controls
+  `0x402/0x403/0x405`, binds the list subclass and selects the first panel.
 - `0x4643DF` preserves list row-height expansion and `0x4623A6` preserves
   parent/work-area centering.
 - `0x46EEE5` initializes the embedded list control and expands/resizes the
