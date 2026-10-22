@@ -81,6 +81,16 @@ export interface NativePartySetupDialogProcHost extends NativePartySetupControlH
   endDialog(window:number,result:number):void;
 }
 
+export interface NativePartySetupBarDrawHost {
+  clientRect(window:number):{left:number;top:number;right:number;bottom:number};
+  controlId(window:number):number;
+  drawBar(
+    state:NativePartySetupState,stateOffset:number,
+    drawContext:unknown,rect:{left:number;top:number;right:number;bottom:number},
+    labelAddress:number,mode:number
+  ):void;
+}
+
 function dataView(state:NativePartySetupState):DataView{
   return new DataView(
     state.bytes.buffer,state.bytes.byteOffset,state.bytes.byteLength
@@ -483,6 +493,44 @@ export const nativePartySetupDialogProc=defineNativeFunction(
       host.refreshWindow(window);
     }
     return 0;
+  }
+);
+
+/** Original 0x45D42E party-setup status-bar owner-draw dispatch. */
+export const nativeDrawPartySetupBar=defineNativeFunction(
+  {
+    address:'0x0045D42E',
+    name:'FUN_0045d42e',
+    evidence:'docs/native-main/pseudocode/0045d42e.c'
+  },
+  (
+    state:NativePartySetupState,drawContext:unknown,window:number,
+    host:NativePartySetupBarDrawHost
+  ):void=>{
+    const rect=host.clientRect(window);
+    const controlId=host.controlId(window);
+    let stateOffset:number,mode:number,labelAddress:number;
+    switch(controlId){
+      case 0x560:
+        stateOffset=0x114;mode=1;labelAddress=0x004b5f5c;break;
+      case 0x564:
+        stateOffset=0x134;mode=3;labelAddress=0x004b5f60;break;
+      case 0x565:
+        stateOffset=0x154;mode=5;labelAddress=0x004b5f64;break;
+      case 0x566:
+        stateOffset=0x174;mode=6;labelAddress=0x004b5f68;break;
+      case 0x567:
+        stateOffset=0x194;mode=6;labelAddress=0x004b5f6c;break;
+      case 0x568:
+        stateOffset=0x1b4;mode=6;labelAddress=0x004b5f70;break;
+      case 0x569:
+        stateOffset=0x1d4;mode=6;labelAddress=0x004b5f74;break;
+      case 0x56a:
+        stateOffset=0x1f4;mode=6;labelAddress=0x004b5f78;break;
+      default:
+        return;
+    }
+    host.drawBar(state,stateOffset,drawContext,rect,labelAddress,mode);
   }
 );
 

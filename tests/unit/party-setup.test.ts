@@ -9,12 +9,14 @@ import {
   nativePartySetupClickedCandidate,nativePartySetupConfirmationEnabled,
   nativeApplyPartySetupDialogWindow,
   nativePartySetupDialogProc,
+  nativeDrawPartySetupBar,
   nativeRefreshPartySetupDetails,
   nativePartySetupSelectedAt,nativePartySetupSelectedCandidate,
   nativePartySetupSelectedPosition,nativePartySetupVisiblePosition,
   nativeResetPartySetupSelection,nativeSetPartySetupCandidateState,
   nativeRunPartySetupDialog,nativeTogglePartySetupCandidate,
   nativeUpdatePartySetupClickedCandidate,
+  type NativePartySetupBarDrawHost,
   type NativePartySetupDialogProcHost,type NativePartySetupMutationHost
 } from '../../src/native/functions/partySetup';
 import {
@@ -253,6 +255,40 @@ describe('native 0x45E6B3 party-setup controller',()=>{
     expect(state.bytes[NATIVE_PARTY_SETUP_OFFSETS.clicked])
       .toBe(NATIVE_PARTY_SETUP_NONE);
     expect(new DataView(state.bytes.buffer).getUint32(0x108,true)).toBe(0);
+  });
+
+  it('maps all eight native status-bar controls to record offsets and modes',()=>{
+    const state=nativeCreatePartySetupState();
+    const expected:Array<[number,number,number,number]>=[
+      [0x560,0x114,1,0x004b5f5c],
+      [0x564,0x134,3,0x004b5f60],
+      [0x565,0x154,5,0x004b5f64],
+      [0x566,0x174,6,0x004b5f68],
+      [0x567,0x194,6,0x004b5f6c],
+      [0x568,0x1b4,6,0x004b5f70],
+      [0x569,0x1d4,6,0x004b5f74],
+      [0x56a,0x1f4,6,0x004b5f78]
+    ];
+    for(const [controlId,stateOffset,mode,labelAddress] of expected){
+      const calls:number[]=[];
+      const host:NativePartySetupBarDrawHost={
+        clientRect:()=>({left:1,top:2,right:3,bottom:4}),
+        controlId:()=>controlId,
+        drawBar:(_state,offset,_drawContext,rect,label,actualMode)=>{
+          expect(rect).toEqual({left:1,top:2,right:3,bottom:4});
+          calls.push(offset,label,actualMode);
+        }
+      };
+      nativeDrawPartySetupBar(state,'dc',7,host);
+      expect(calls).toEqual([stateOffset,labelAddress,mode]);
+    }
+    let calls=0;
+    nativeDrawPartySetupBar(state,'dc',7,{
+      clientRect:()=>({left:0,top:0,right:0,bottom:0}),
+      controlId:()=>0x55f,
+      drawBar:()=>{calls++;}
+    });
+    expect(calls).toBe(0);
   });
 
   it('clears only clickable non-required candidates',()=>{
