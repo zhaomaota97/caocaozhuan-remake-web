@@ -176,3 +176,19 @@ export function nativeLearnedStrategies(
     }];
   });
 }
+
+/** Complete DATA effect table in native effect-id order for test fixtures. */
+export function nativeAllStrategies():NativeLearnedStrategy[]{
+  return [...effects.values()]
+    .sort((first,second)=>first.effectId-second.effectId)
+    .flatMap(effect=>{
+      const definition=nativeEffectDefinition(effect.effectId);
+      if(!definition)return [];
+      const runtime=effectRuntime.find(row=>row.effectId===effect.effectId);
+      return [{
+        ...effect,
+        name:runtime?.name??`绛栫暐 ${effect.effectId}`,
+        definition
+      }];
+    });
+}

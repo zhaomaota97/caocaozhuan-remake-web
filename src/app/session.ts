@@ -117,7 +117,8 @@ import {
   NATIVE_EFFECT_RESOURCE_DEFINITIONS,writeNativeEffectTableToSave
 } from '../native/functions/effectDispatch';
 import {
-  nativeEffectDefinition,nativeLearnedStrategies,type NativeLearnedStrategy
+  nativeAllStrategies,nativeEffectDefinition,nativeLearnedStrategies,
+  type NativeLearnedStrategy
 } from '../native/functions/effectTable';
 import {
   NATIVE_EFFECT_CONTROLLER_STATE_SIZE,nativeDispatchEffectController,
@@ -232,6 +233,7 @@ export class S00Session {
   private nativeCommonRecord?:NativeCommonRecord;
   private readonly nativeEffectTable=createNativeEffectTable();
   private readonly nativeItemDiscovery=new Uint8Array(0x6c);
+  private testArena=false;
 
   constructor(
     private readonly state:S00State,
@@ -457,6 +459,9 @@ export class S00Session {
   availableStrategies():NativeLearnedStrategy[]{
     const selected=this.selected;
     if(!selected)return [];
+    if(this.testArena){
+      return nativeAllStrategies().filter(strategy=>strategy.effectId<=67);
+    }
     return nativeLearnedStrategies(selected.classId,selected.nativeLevel);
   }
 
@@ -718,6 +723,66 @@ export class S00Session {
     if(index===255)throw new RangeError(`Not a native consumable ID: ${itemId}`);
     nativeSetConsumableStock(this.nativeCommonRecord,itemId,count);
     this.onChange();
+  }
+
+  startNativeTestArena():{player:S00UnitView;enemy:S00UnitView}{
+    const player=this.state.units.find(unit=>unit.unitId===0&&unit.side==='player');
+    const enemy=this.state.units.find(unit=>unit.side==='enemy');
+    if(!player||!enemy)throw new Error('Native test arena requires player and enemy units');
+    this.testArena=true;
+    this.battleEnded=false;
+    this.battleResult=undefined;
+    this.currentTurn=1;
+    this.currentSide='player';
+    this.selected=undefined;
+    this.actionMode=undefined;
+    this.reach=undefined;
+    this.state.occupancy.fill(255);
+    for(const unit of this.state.units){
+      const address=S00_ACTOR_BASE+unit.slot*NATIVE_ACTOR_SIZE;
+      const active=unit===player||unit===enemy;
+      unit.hidden=!active;
+      unit.acted=!active;
+      if(active){
+        unit.hp=unit.maxHp;
+        unit.actorFlags&=0xf9;
+      }else{
+        unit.hp=0;
+        unit.actorFlags|=6;
+        this.state.memory.writeU8(address+0x0c,0);
+      }
+      this.state.memory.writeU32(address+0x10,unit.hp);
+      this.state.memory.writeU8(address+0x0d,unit.actorFlags);
+    }
+    player.x=7;player.y=7;
+    enemy.x=8;enemy.y=7;
+    for(const unit of [player,enemy]){
+      const address=S00_ACTOR_BASE+unit.slot*NATIVE_ACTOR_SIZE;
+      this.state.memory.writeU8(address+6,unit.x);
+      this.state.memory.writeU8(address+7,unit.y);
+      this.state.memory.writeU32(address+0x10,unit.hp);
+      this.state.occupancy[unit.y*this.state.width+unit.x]=unit.slot;
+    }
+    if(this.nativeCommonRecord){
+      for(const item of itemCategories){
+        if(item.id>=87&&item.id<=103){
+          nativeSetConsumableStock(this.nativeCommonRecord,item.id,255);
+        }
+      }
+    }
+    this.openingComplete=true;
+    this.battleStarted=true;
+    this.renderer.refresh();
+    this.onChange();
+    return {player,enemy};
+  }
+
+  private restoreTestArenaHp(unit:S00UnitView):void{
+    if(!this.testArena)return;
+    unit.hp=unit.maxHp;
+    this.state.memory.writeU32(
+      S00_ACTOR_BASE+unit.slot*NATIVE_ACTOR_SIZE+0x10,unit.hp
+    );
   }
 
   useManualItem(
@@ -1063,7 +1128,7 @@ export class S00Session {
     this.pendingStrategyEffectId=undefined;
     this.renderer.setSelection(attacker);
     this.onChange();
-    if(this.scenarioId===0){
+    if(this.scenarioId===0&&!this.testArena){
       await this.runS00DeathEvents();
       if(this.s00VictoryReady()&&!this.battleEnded)await this.runS00Victory();
     }
@@ -1685,7 +1750,8 @@ export class S00Session {
       target,targetHpBefore-target.hp,targetMpBefore-target.mp,
       targetHpBefore,targetMpBefore
     );
-    if(target.hp===0)await this.presentNativeUnitRetirement(target);
+    if(this.testArena)this.restoreTestArenaHp(target);
+    else if(target.hp===0)await this.presentNativeUnitRetirement(target);
     owner.acted=true;
     owner.actorFlags=(owner.actorFlags|6)&255;
     this.state.memory.writeU8(S00_ACTOR_BASE+owner.slot*NATIVE_ACTOR_SIZE+0x0d,owner.actorFlags);
@@ -1694,7 +1760,7 @@ export class S00Session {
     this.renderer.setSelection(owner);
     this.renderer.refresh();
     this.onChange();
-    if(this.scenarioId===0){
+    if(this.scenarioId===0&&!this.testArena){
       await this.runS00DeathEvents();
       if(this.s00VictoryReady()&&!this.battleEnded)await this.runS00Victory();
     }
@@ -1771,6 +1837,23 @@ export class S00Session {
     if(this.busy||!this.openingComplete||this.currentSide!=='player')return false;
     this.busy=true;
     try{
+      if(this.testArena){
+        await this.runAiSide('enemy');
+        this.currentTurn++;
+        for(const unit of this.state.units){
+          if(unit.hidden)continue;
+          this.restoreTestArenaHp(unit);
+          unit.acted=false;
+          unit.actorFlags&=0xf9;
+          this.state.memory.writeU8(
+            S00_ACTOR_BASE+unit.slot*NATIVE_ACTOR_SIZE+0x0d,unit.actorFlags
+          );
+        }
+        this.currentSide='player';
+        this.renderer.refresh();
+        this.onChange();
+        return true;
+      }
       if(this.scenarioId===0&&this.s00DefeatReady()){
         await this.runS00Defeat();
         return true;
@@ -2467,7 +2550,7 @@ export class S00Session {
         S00_ACTOR_BASE+actor.slot*NATIVE_ACTOR_SIZE+0x0d,actor.actorFlags
       );
       this.renderer.refresh();this.onChange();
-      if(this.scenarioId===0){
+      if(this.scenarioId===0&&!this.testArena){
         await this.runS00DeathEvents();
         if(this.s00VictoryReady()&&!this.battleEnded){
           await this.runS00Victory();
@@ -2944,6 +3027,7 @@ export class S00Session {
         defender,hpDamage,mpDamage,defender.hp,defender.mp
       );
       this.writebackNativeAttack(context,attacker,defender);
+      this.restoreTestArenaHp(defender);
       await this.presentDefeatedAttackTargets(context);
       if(defender.hp<=0)break;
       const repeat=nativeDecideAttackRepeat(context,{

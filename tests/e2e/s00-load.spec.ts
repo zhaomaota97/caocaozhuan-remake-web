@@ -37,6 +37,77 @@ test('debug shortcut restores scenario selectors and the debug console',async({p
   await expect(page.locator('#debug-tools')).toBeHidden();
 });
 
+test('test arena exposes only Cao Cao and one immortal enemy with every strategy and item',async({page})=>{
+  test.setTimeout(120_000);
+  await page.goto('/?arena=1&debug=1&skipStory=1');
+  await expect.poll(()=>page.evaluate(()=>
+    Boolean((window as any).nativePort?.session?.openingComplete)
+  ),{timeout:30_000}).toBe(true);
+  const initial=await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const player=port.state.units.find((unit:any)=>unit.unitId===0);
+    const enemy=port.state.units.find((unit:any)=>unit.side==='enemy');
+    port.session.debugSelectSlot(player.slot);
+    return {
+      visible:port.state.units.filter((unit:any)=>!unit.hidden)
+        .map((unit:any)=>({name:unit.name,side:unit.side})),
+      strategies:port.session.availableStrategies()
+        .map((strategy:any)=>strategy.effectId),
+      items:port.session.availableManualItems()
+        .map((item:any)=>({id:item.itemId,stock:item.stock})),
+      player:{slot:player.slot,x:player.x,y:player.y,hp:player.hp,maxHp:player.maxHp},
+      enemy:{slot:enemy.slot,x:enemy.x,y:enemy.y,hp:enemy.hp,maxHp:enemy.maxHp},
+      currentTurn:port.session.currentTurn,
+      currentSide:port.session.currentSide
+    };
+  });
+  expect(initial.visible).toHaveLength(2);
+  expect(initial.visible[0]).toEqual({name:'曹操',side:'player'});
+  expect(initial.visible[1].side).toBe('enemy');
+  expect(initial.strategies).toEqual(Array.from({length:68},(_,index)=>index));
+  expect(initial.items).toHaveLength(17);
+  expect(initial.items.every((item:any)=>item.stock===255)).toBe(true);
+  expect(initial.player).toMatchObject({x:7,y:7});
+  expect(initial.enemy).toMatchObject({x:8,y:7});
+  expect(initial.player.hp).toBe(initial.player.maxHp);
+  expect(initial.enemy.hp).toBe(initial.enemy.maxHp);
+  expect(initial.currentTurn).toBe(1);
+  expect(initial.currentSide).toBe('player');
+
+  const afterAttack=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const player=port.state.units.find((unit:any)=>unit.unitId===0);
+    const enemy=port.state.units.find((unit:any)=>unit.side==='enemy');
+    port.session.debugSelectSlot(player.slot);
+    port.session.beginAttackSelection();
+    await port.session.executeAttack(enemy);
+    return {
+      playerHp:player.hp,playerMaxHp:player.maxHp,
+      enemyHp:enemy.hp,enemyMaxHp:enemy.maxHp
+    };
+  });
+  expect(afterAttack.playerHp).toBe(afterAttack.playerMaxHp);
+  expect(afterAttack.enemyHp).toBe(afterAttack.enemyMaxHp);
+
+  const afterTurn=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    await port.session.endTurn();
+    const player=port.state.units.find((unit:any)=>unit.unitId===0);
+    const enemy=port.state.units.find((unit:any)=>unit.side==='enemy');
+    return {
+      playerHp:player.hp,playerMaxHp:player.maxHp,playerActed:player.acted,
+      enemyHp:enemy.hp,enemyMaxHp:enemy.maxHp,enemyActed:enemy.acted,
+      currentTurn:port.session.currentTurn,currentSide:port.session.currentSide
+    };
+  });
+  expect(afterTurn.playerHp).toBe(afterTurn.playerMaxHp);
+  expect(afterTurn.enemyHp).toBe(afterTurn.enemyMaxHp);
+  expect(afterTurn.playerActed).toBe(false);
+  expect(afterTurn.enemyActed).toBe(false);
+  expect(afterTurn.currentTurn).toBe(2);
+  expect(afterTurn.currentSide).toBe('player');
+});
+
 test('native application menus support keyboard and hover switching',async({page})=>{
   test.setTimeout(60_000);
   await page.goto('/?skipStory=1');

@@ -105,6 +105,7 @@ const audio=new BrowserNativeSoundHost();
 document.addEventListener('pointerdown',()=>audio.resume(),{once:true});
 
 const query=new URLSearchParams(location.search);
+const arenaRequested=query.get('arena')==='1';
 const debugModeKey='native-port:debug:enabled';
 const debugQuery=query.get('debug');
 const debugMode=debugQuery==='1'
@@ -128,13 +129,14 @@ const dialogue=new DialogueHost({
     hide:()=>renderer.hideNativeDialogue()
   }
 });
-const storyValue=query.get('story');
+const storyValue=arenaRequested?null:query.get('story');
 const requestedStory=storyValue===null?undefined:Number(storyValue);
 if(requestedStory!==undefined
   &&(!Number.isInteger(requestedStory)||requestedStory<0||requestedStory>58)){
   throw new Error(`Unsupported story ${requestedStory}`);
 }
-const requestedScenario=requestedStory===undefined?Number(query.get('scenario')??0):0;
+const requestedScenario=arenaRequested?0
+  :requestedStory===undefined?Number(query.get('scenario')??0):0;
 if(!Number.isInteger(requestedScenario)||requestedScenario<0||requestedScenario>57){
   throw new Error(`Unsupported scenario ${requestedScenario}`);
 }
@@ -171,7 +173,8 @@ storySelect.addEventListener('change',()=>{
 const state=requestedScenario===0?loadS00State():await loadNativeScenarioState(requestedScenario);
 const scenarioSuffix=String(requestedScenario).padStart(2,'0');
 document.querySelector<HTMLElement>('#inspector h1')!.textContent=
-  requestedStory===undefined?`S_${scenarioSuffix}`:`R_${String(requestedStory).padStart(2,'0')}`;
+  arenaRequested?'TEST ARENA'
+    :requestedStory===undefined?`S_${scenarioSuffix}`:`R_${String(requestedStory).padStart(2,'0')}`;
 let session:S00Session|undefined;
 let phaseTimer:number|undefined;
 let shownPhase:'ally'|'enemy'|'player'|undefined;
@@ -673,9 +676,16 @@ const requestNativeEndGame=()=>{
   );
 };
 renderer.setNativeHud(
-  requestedStory===undefined?`S_${scenarioSuffix}`:`R_${String(requestedStory).padStart(2,'0')}`,
+  arenaRequested?'TEST ARENA'
+    :requestedStory===undefined?`S_${scenarioSuffix}`:`R_${String(requestedStory).padStart(2,'0')}`,
   requestedStory===undefined?'原生场景 + 函数级运行时':'原生剧情画面 + 函数级运行时'
 );
+
+if(arenaRequested){
+  renderer.setNativeHud(
+    'TEST ARENA','曹操 vs 单一敌人 · 无限HP · 全策略/道具'
+  );
+}
 
 const showUnitInfo=(unit:S00UnitView,preserveTab=false)=>{
   const characterAddress=0x004a1b68+unit.unitId*0x48;
@@ -982,6 +992,9 @@ coordinateInput.checked=debugCoordinates;
 coordinateLabel.append(
   coordinateInput,document.createTextNode(' 显示槽位、动画索引和坐标')
 );
+const arenaLink=document.createElement('a');
+arenaLink.href=`${location.pathname}?arena=1&debug=1&skipStory=1`;
+arenaLink.textContent='测试关卡：曹操 vs 单一敌人';
 const shortcutNote=document.createElement('small');
 shortcutNote.textContent='选关面板与调试控制台：Ctrl+Alt+D';
 skipInput.addEventListener('change',()=>{
@@ -994,7 +1007,7 @@ coordinateInput.addEventListener('change',()=>{
   localStorage.setItem(debugCoordinatesKey,coordinateInput.checked?'1':'0');
 });
 debugPanel.append(
-  debugHeading,skipLabel,coordinateLabel,note,shortcutNote
+  debugHeading,arenaLink,skipLabel,coordinateLabel,note,shortcutNote
 );
 document.body.append(debugPanel);
 const setDebugMode=(enabled:boolean)=>{
@@ -1391,6 +1404,16 @@ void renderer.load().then(async()=>{
     session!.readNativeCharacterData(nativePartitions.d);
     session!.setNativeOccupancy(readNativeBattleStatePartition(nativePartitions.s).occupancy);
     session!.setNativeScenarioLookup(nativePartitions.e);
+  }
+  if(arenaRequested){
+    const arena=session!.startNativeTestArena();
+    details.textContent=
+      `测试关卡：${arena.player.name} vs ${arena.enemy.name}；`
+      +'双方 HP 在每次伤害结算后恢复，回合结束按钮触发敌方行动。';
+    updateStatus();
+    status.textContent=`测试关卡 · ${arena.player.name} / ${arena.enemy.name} · 无限HP`;
+    await renderer.focusCell(arena.player.x,arena.player.y);
+    return;
   }
   const scriptName=requestedStory===undefined?`S_${scenarioSuffix}`:`R_${String(requestedStory).padStart(2,'0')}`;
   const response=await fetch(`/assets/native-extracted/runtime-game/${scriptName}.eex`);
