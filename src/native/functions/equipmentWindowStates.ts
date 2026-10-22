@@ -19,6 +19,23 @@ import {
 import {nativeSoundUpdateWrapper,type NativeSoundState}
   from './sound';
 import type {NativeRectValue} from './toolbarControl';
+import {
+  nativeSetToolbarCommandArray,type NativeToolbarArrayHost,
+  type NativeToolbarArrayState
+} from './toolbarControl';
+import {
+  nativeActivateColumnListSelection,
+  nativeBuildItemPoolToolbarButtons,
+  type NativeColumnListHost,type NativeItemPoolToolbarHost
+} from './listController';
+import {
+  nativeSetSelectedCommand,type NativeCommandSelectionState
+} from './toolbarControl';
+import {nativeFitTabWidths} from './toolbarControl';
+import type {
+  NativeEquipmentTables
+} from './equipment';
+import type {NativeIndexedRecord} from './miscNativeFunctions';
 
 export interface NativeResultListControllerState {
   rootWindow:number;
@@ -127,5 +144,84 @@ export const nativeSwitchEquipmentPage=defineNativeFunction(
       host.showWindow(readU32(state,0xe0+0x10),5);
     }
     state.bytes[8]=mode;
+  }
+);
+
+export interface NativeEquipmentPageInitializeState {
+  bytes:Uint8Array;
+  outputAddress:number;
+  toolbar:NativeToolbarArrayState;
+  selection:NativeCommandSelectionState;
+  selectedImageList:NativeIndexedRecord;
+  types:readonly number[];
+  tables:NativeEquipmentTables;
+}
+
+export interface NativeEquipmentPageInitializeHost
+  extends NativeToolbarArrayHost {
+  commonRecord:NativeItemPoolToolbarHost['commonRecord'];
+  endDialog:NativeItemPoolToolbarHost['endDialog'];
+  sendMessage:NativeItemPoolToolbarHost['sendMessage'];
+  sendToolbar(message:number,wParam:number,state:Int32Array):number;
+  sendList(window:number,message:number,wParam:number,lParam:number):number;
+  clientWidth(window:number):number;
+  itemWidth(index:number):number;
+  showWindow(window:number,visible:boolean):void;
+  mulDiv(value:number,numerator:number,denominator:number):number;
+  setColumn(
+    window:number,column:number,label:string,align:0|1|2
+  ):void;
+  setFocus(window:number):void;
+  onSelectionChange(value:number):void;
+}
+
+/**
+ * Original 0x46B32A equipment list-page initialization. Mode zero installs
+ * the seven-command template and activates the current column selection;
+ * mode one clears the list. Both then rebuild the 200x8 item-pool table,
+ * clear selection state, fit tabs and focus the list.
+ */
+export const nativeInitializeEquipmentPageList=defineNativeFunction(
+  {
+    address:'0x0046B32A',name:'FUN_0046b32a',
+    evidence:'docs/native-main/pseudocode/0046b32a.c'
+  },
+  (
+    state:NativeEquipmentPageInitializeState,
+    host:NativeEquipmentPageInitializeHost
+  ):void=>{
+    if(state.bytes.length<0x54+200*8){
+      throw new RangeError('Native equipment-page list state is truncated');
+    }
+    const window=new DataView(
+      state.bytes.buffer,state.bytes.byteOffset,state.bytes.byteLength
+    ).getUint32(0x10,true);
+    const columnHost={...host,send:host.sendList} satisfies
+      NativeColumnListHost;
+    const toolbarHost={
+      ...host,send:host.sendToolbar
+    } satisfies NativeItemPoolToolbarHost;
+    if(state.bytes[0x14]===0){
+      nativeSetToolbarCommandArray(
+        state.toolbar,6,[0,3,1,2,5,9],host
+      );
+      state.bytes[0x14]=state.toolbar.count;
+      nativeActivateColumnListSelection(
+        state,state.selectedImageList,state.types,columnHost
+      );
+    }else{
+      host.sendMessage(window,0x1009,0,0);
+    }
+    nativeBuildItemPoolToolbarButtons(
+      state,state.bytes.subarray(0x54),state.outputAddress+0x54,
+      0xff,true,undefined,state.tables,toolbarHost
+    );
+    nativeSetSelectedCommand(
+      state.selection,0,false,host.onSelectionChange
+    );
+    nativeFitTabWidths(
+      {window,count:state.bytes[0x14]!},columnHost
+    );
+    host.setFocus(window);
   }
 );

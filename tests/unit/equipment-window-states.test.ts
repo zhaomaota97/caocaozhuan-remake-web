@@ -1,5 +1,6 @@
 import {expect,it} from 'vitest';
 import {
+  nativeInitializeEquipmentPageList,
   nativeInitializeResultListController,nativeSwitchEquipmentPage
 } from '../../src/native/functions/equipmentWindowStates';
 import {NativeSoundState} from '../../src/native/functions/sound';
@@ -117,4 +118,62 @@ it('switches 0x46AF6E pages and records the native mode byte',()=>{
   expect(calls).toContain('popup-show:0');
   expect(calls).toContain('show:8738:0');
   expect(calls).toContain('show:13107:5');
+});
+
+it('initializes the 0x46B32A command, item pool, selection and tab chain',()=>{
+  const bytes=new Uint8Array(0x54+200*8);
+  const data=new DataView(bytes.buffer);
+  data.setUint32(0x10,0x1111,true);
+  const common={bytes:new Uint8Array(0x400).fill(0xff)};
+  const toolbar={count:0,values:undefined};
+  const selection={selected:3};
+  const state={
+    bytes,outputAddress:0x004a0000,toolbar,selection,
+    selectedImageList:{bytes:Uint8Array.of(0,8,0,0)},
+    types:Array(6).fill(0) as number[],
+    tables:{
+      itemRecord:()=>({bytes:new Uint8Array(0x19).fill(0xff)}),
+      characterRecord:()=>({bytes:new Uint8Array(0x48)}),
+      classGrowth:()=>1
+    }
+  };
+  const calls:string[]=[];
+  const host={
+    sendMessage:(
+      _window:number,message:number,wParam:number,lParam:number
+    )=>{
+      calls.push(`sendMessage:${message}:${wParam}:${lParam}`);return 0;
+    },
+    endDialog:()=>{},
+    sendToolbar:(message:number,wParam:number)=> {
+      calls.push(`toolbar:${message}:${wParam}`);return -1;
+    },
+    sendList:(window:number,message:number,wParam:number,lParam:number)=>{
+      calls.push(`sendMessage:${message}:${wParam}:${lParam}`);
+      return 0;
+    },
+    release:()=>{},
+    commonRecord:()=>common,
+    clientWidth:()=>60,
+    itemWidth:()=>10,
+    showWindow:()=>{},
+    mulDiv:(
+      value:number,numerator:number,denominator:number
+    )=>Math.trunc(value*numerator/denominator),
+    setColumn:(_window:number,index:number,label:string,align:number)=>
+      calls.push(`column:${index}:${label}:${align}`),
+    setFocus:(window:number)=>calls.push(`focus:${window}`),
+    onSelectionChange:(value:number)=>calls.push(`selection:${value}`)
+  };
+  nativeInitializeEquipmentPageList(state,host);
+  expect(toolbar.count).toBe(6);
+  expect(bytes[0x14]).toBe(6);
+  expect(selection.selected).toBe(-1);
+  expect(calls).toContain('sendMessage:4099:1:2048');
+  expect(calls.filter(value=>value.startsWith('column:')).length).toBe(6);
+  expect(calls).toContain('selection:0');
+  expect(calls.at(-1)).toBe('focus:4369');
+  expect(bytes.slice(0x54,0x5c)).toEqual(
+    Uint8Array.of(0xff,0,0xff,0xff,1,0,0,0)
+  );
 });
