@@ -8,8 +8,29 @@ import {
   nativeMenuListSelectionEnabled,nativeQueryMenuListItemCount,
   nativeQueryMenuListTopIndex,nativeRefreshColumnList,
   nativeResetMenuListState,
-  nativeSendMenuListIndexedMessage
+  nativeSendMenuListIndexedMessage,nativeSetToolbarBitmapFromList
 } from '../../src/native/functions/listController';
+
+it('bridges list count to toolbar bitmap at 0x473080',()=>{
+  const record={bytes:new Uint8Array(0x14)};
+  new DataView(record.bytes.buffer).setUint32(0x10,0x1234,true);
+  const calls:string[]=[];
+  nativeSetToolbarBitmapFromList(record,0x2a,{
+    sendMessage:(window,message,wParam,lParam)=>{
+      calls.push(`query:${window}:${message}:${wParam}:${lParam}`);
+      return 7;
+    },
+    endDialog:()=>{},
+    send:(message,wParam,state)=>{
+      calls.push(`bitmap:${message}:${wParam}:${[...state]}`);
+      return 1;
+    }
+  });
+  expect(calls).toEqual([
+    'query:4660:4100:0:0',
+    'bitmap:4103:0:15,7,0,0,-1,32,-1,42'
+  ]);
+});
 
 it('preserves 0x4676EF selection message and column refresh order',()=>{
   const controller={bytes:new Uint8Array(0x15)};

@@ -1,7 +1,8 @@
 import {defineNativeFunction} from '../registry';
 import {nativeReadFirstDwordActor} from './miscNativeFunctions';
 import {
-  nativeFitTabWidths,type NativeTabLayoutHost
+  nativeChangeToolbarBitmap,nativeFitTabWidths,
+  type NativeTabLayoutHost,type NativeToolbarStateHost
 } from './toolbarControl';
 import {
   nativeFreeHeapAllocation481020,type NativeHeapFreeHost
@@ -463,5 +464,25 @@ export const nativeActivateColumnListSelection=defineNativeFunction(
     const value=nativeReadFirstDwordActor(selected);
     host.send(windowHandle(record),0x1003,1,value);
     nativeRefreshColumnList(record,types,host);
+  }
+);
+
+export interface NativeToolbarBitmapFromListHost
+  extends NativeMenuListHost,NativeToolbarStateHost {}
+
+/** Original 0x473080 list-count-to-toolbar-bitmap bridge. */
+export const nativeSetToolbarBitmapFromList=defineNativeFunction(
+  {
+    address:'0x00473080',
+    name:'FUN_00473080',
+    evidence:'docs/native-main/pseudocode/00473080.c'
+  },
+  (
+    record:NativeMenuListRecord,
+    bitmap:number,
+    host:NativeToolbarBitmapFromListHost
+  ):void=>{
+    const command=nativeQueryMenuListItemCount(record,host);
+    nativeChangeToolbarBitmap(host,command,bitmap);
   }
 );

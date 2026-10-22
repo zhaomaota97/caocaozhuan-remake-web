@@ -719,6 +719,97 @@ export const nativeConstructor475850=defineNativeFunction(
   }
 );
 
+/** Original 0x472B40 static-control constructor variant. */
+export const nativeConstructor472b40=defineNativeFunction(
+  {
+    address:'0x00472B40',
+    name:'FUN_00472b40',
+    evidence:'docs/native-main/pseudocode/00472b40.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal,
+    host:NativeItemCompositeLifecycleHost
+  ):NativeItemObjectRecord=>{
+    nativeInitializeItemStaticControl(record,global,host);
+    writeU32(record,0,0x00487090);
+    return record;
+  }
+);
+
+/** Original 0x472940 specialized list-object constructor variant. */
+export const nativeConstructor472940=defineNativeFunction(
+  {
+    address:'0x00472940',
+    name:'FUN_00472940',
+    evidence:'docs/native-main/pseudocode/00472940.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal,
+    host:NativeItemCompositeLifecycleHost
+  ):NativeItemObjectRecord=>{
+    nativeInitializeItemListObject(record,global,host);
+    writeU32(record,0,0x00486f90);
+    return record;
+  }
+);
+
+/** Original 0x473030 list-object constructor and reset dword +0x50. */
+export const nativeConstructor473030=defineNativeFunction(
+  {
+    address:'0x00473030',
+    name:'FUN_00473030',
+    evidence:'docs/native-main/pseudocode/00473030.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal,
+    host:NativeItemCompositeLifecycleHost
+  ):NativeItemObjectRecord=>{
+    nativeInitializeItemListObject(record,global,host);
+    writeU32(record,0,0x004872e8);
+    writeU32(record,0x50,0);
+    return record;
+  }
+);
+
+/** Original 0x473060 list-object constructor variant. */
+export const nativeConstructor473060=defineNativeFunction(
+  {
+    address:'0x00473060',
+    name:'FUN_00473060',
+    evidence:'docs/native-main/pseudocode/00473060.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal,
+    host:NativeItemCompositeLifecycleHost
+  ):NativeItemObjectRecord=>{
+    nativeInitializeItemListObject(record,global,host);
+    writeU32(record,0,0x00487348);
+    return record;
+  }
+);
+
+/** Original 0x472660 toolbar-control destructor wrapper. */
+export const nativeDestroyToolbarControl472660=defineNativeFunction(
+  {
+    address:'0x00472660',
+    name:'FUN_00472660',
+    evidence:'docs/native-main/pseudocode/00472660.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal,
+    host:NativeControlLifecycleHost
+  ):void=>{
+    const state=lifecycleState(record);
+    nativeDestroyToolbarControl(state,global,host);
+    commitLifecycleState(record,state);
+  }
+);
+
 export interface NativeFixedMenuControlHost {
   record(address:number):NativeItemObjectRecord;
   lifecycleGlobal():NativeControlLifecycleGlobal;

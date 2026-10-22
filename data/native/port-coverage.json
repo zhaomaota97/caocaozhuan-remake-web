@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1618,
+  "portedCount": 1624,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -6938,6 +6938,11 @@
       "name": "FUN_0047257e"
     },
     {
+      "address": "0x00472660",
+      "file": "src/native/functions/itemObjectState.ts",
+      "name": "FUN_00472660"
+    },
+    {
       "address": "0x00472820",
       "file": "src/native/functions/itemObjectState.ts",
       "name": "FUN_00472820"
@@ -6968,6 +6973,11 @@
       "name": "FUN_004728a0"
     },
     {
+      "address": "0x00472940",
+      "file": "src/native/functions/itemObjectState.ts",
+      "name": "FUN_00472940"
+    },
+    {
       "address": "0x00472a10",
       "file": "src/native/functions/mfcWindowState.ts",
       "name": "FUN_00472a10"
@@ -6976,6 +6986,11 @@
       "address": "0x00472a30",
       "file": "src/native/functions/recordLeaves.ts",
       "name": "FUN_00472a30"
+    },
+    {
+      "address": "0x00472b40",
+      "file": "src/native/functions/itemObjectState.ts",
+      "name": "FUN_00472b40"
     },
     {
       "address": "0x00472b60",
@@ -7051,6 +7066,21 @@
       "address": "0x00472ff0",
       "file": "src/native/functions/mfcWindowState.ts",
       "name": "FUN_00472ff0"
+    },
+    {
+      "address": "0x00473030",
+      "file": "src/native/functions/itemObjectState.ts",
+      "name": "FUN_00473030"
+    },
+    {
+      "address": "0x00473060",
+      "file": "src/native/functions/itemObjectState.ts",
+      "name": "FUN_00473060"
+    },
+    {
+      "address": "0x00473080",
+      "file": "src/native/functions/listController.ts",
+      "name": "FUN_00473080"
     },
     {
       "address": "0x004730f0",

@@ -17,7 +17,9 @@ import {
   nativeConstructor475620,nativeConstructor475750,nativeConstructor475770,
   nativeConstructor475810,nativeConstructor475850,
   nativeDestroyFixedMenuControls,nativeInitializeFixedMenuControlChain,
-  nativeInitializeFixedMenuControls
+  nativeInitializeFixedMenuControls,nativeConstructor472b40,
+  nativeConstructor472940,nativeConstructor473030,nativeConstructor473060,
+  nativeDestroyToolbarControl472660
 } from '../../src/native/functions/itemObjectState';
 
 function dword(bytes:Uint8Array,offset:number):number{
@@ -192,6 +194,40 @@ it('constructs the 0x475620 embedded list hierarchy in native order',()=>{
   nativeConstructor475770(second,{count:0},host);
   expect(dword(first.bytes,0)).toBe(0x487488);
   expect(dword(second.bytes,0)).toBe(0x4874e8);
+});
+
+it('preserves the 0x472B40/472940/473030/473060 constructor vtables',()=>{
+  const global={count:0};
+  const host={initializeControlExtension:()=>{}} as any;
+  const constructors=[
+    [nativeConstructor472b40,0x487090],
+    [nativeConstructor472940,0x486f90],
+    [nativeConstructor473030,0x4872e8],
+    [nativeConstructor473060,0x487348]
+  ] as const;
+  for(const [constructor,vtable] of constructors){
+    const record={bytes:new Uint8Array(0x80).fill(0xaa)};
+    constructor(record,global,host);
+    expect(dword(record.bytes,0)).toBe(vtable);
+  }
+  const reset={bytes:new Uint8Array(0x80).fill(0xaa)};
+  nativeConstructor473030(reset,global,host);
+  expect(dword(reset.bytes,0x50)).toBe(0);
+});
+
+it('destroys a toolbar control through 0x472660',()=>{
+  const record={bytes:new Uint8Array(0x20)};
+  const global={count:1};
+  nativeDestroyToolbarControl472660(record,global,{
+    setVtable:()=>{},
+    releaseExtra:()=>{},
+    destroyExtension:()=>{},
+    remove:()=>{},
+    setWindowProc:()=>0,
+    releaseRegistry:()=>{}
+  });
+  expect(global.count).toBe(0);
+  expect(dword(record.bytes,0)).toBe(0x486f00);
 });
 
 it('preserves fixed menu-control construction and reverse destruction',()=>{
