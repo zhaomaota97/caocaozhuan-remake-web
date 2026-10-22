@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1718,
+  "portedCount": 1724,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -8008,6 +8008,26 @@
       "name": "FUN_0047c29f"
     },
     {
+      "address": "0x0047c32a",
+      "file": "src/native/functions/threadState.ts",
+      "name": "FUN_0047c32a"
+    },
+    {
+      "address": "0x0047c3cc",
+      "file": "src/native/functions/threadState.ts",
+      "name": "FUN_0047c3cc"
+    },
+    {
+      "address": "0x0047c434",
+      "file": "src/native/functions/threadState.ts",
+      "name": "FUN_0047c434"
+    },
+    {
+      "address": "0x0047c468",
+      "file": "src/native/functions/threadState.ts",
+      "name": "FUN_0047c468"
+    },
+    {
       "address": "0x0047c4a5",
       "file": "src/native/functions/windowMessages.ts",
       "name": "FUN_0047c4a5"
@@ -8021,6 +8041,11 @@
       "address": "0x0047c50e",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0047c50e"
+    },
+    {
+      "address": "0x0047c521",
+      "file": "src/native/functions/threadState.ts",
+      "name": "FUN_0047c521"
     },
     {
       "address": "0x0047c534",
@@ -8056,6 +8081,11 @@
       "address": "0x0047c5a9",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0047c5a9"
+    },
+    {
+      "address": "0x0047c608",
+      "file": "src/native/functions/threadState.ts",
+      "name": "FUN_0047c608"
     },
     {
       "address": "0x0047c617",

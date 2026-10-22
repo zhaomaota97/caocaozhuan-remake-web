@@ -77,6 +77,7 @@ import './functions/terrainBlend';
 import './functions/terrainOverview';
 import './functions/textFormat';
 import './functions/textState';
+import './functions/threadState';
 import './functions/thunks';
 import './functions/treasureCatalog';
 import './functions/toolbarControl';
