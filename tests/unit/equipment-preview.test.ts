@@ -147,9 +147,9 @@ it('refreshes 0x46942A empty and equipped slot pages in native order',()=>{
       );
     },
     setWindowText:(window:unknown,value:string)=>
-      calls.push(`text:${String(window)}:${value}`),
+      calls.push(`text:${String(window)}:${value}`)>0,
     setWindowTextBytes:(window:unknown,value:Uint8Array)=>
-      calls.push(`text:${String(window)}:${new TextDecoder().decode(value)}`),
+      calls.push(`text:${String(window)}:${new TextDecoder().decode(value)}`)>0,
     showWindow:(window:unknown,command:number)=>
       calls.push(`show:${String(window)}:${command}`),
     invalidateWindow:(_window:unknown,rect:{left:number})=>

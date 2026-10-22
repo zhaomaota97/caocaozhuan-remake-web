@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1738,
+  "portedCount": 1740,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -6593,6 +6593,11 @@
       "name": "FUN_00469a5e"
     },
     {
+      "address": "0x00469adc",
+      "file": "src/native/functions/equipmentSelection.ts",
+      "name": "FUN_00469adc"
+    },
+    {
       "address": "0x00469b7e",
       "file": "src/native/functions/mfcWindowState.ts",
       "name": "FUN_00469b7e"
@@ -6601,6 +6606,11 @@
       "address": "0x00469e77",
       "file": "src/native/functions/mfcWindowState.ts",
       "name": "FUN_00469e77"
+    },
+    {
+      "address": "0x00469ecb",
+      "file": "src/native/functions/equipmentSelection.ts",
+      "name": "FUN_00469ecb"
     },
     {
       "address": "0x0046a118",

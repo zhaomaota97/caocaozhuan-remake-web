@@ -282,8 +282,8 @@ export interface NativeEquipmentSlotHost {
   formatText(
     formatAddress:number,args:readonly NativeFormatArgument[]
   ):Uint8Array;
-  setWindowText(window:unknown,text:string):void;
-  setWindowTextBytes(window:unknown,text:Uint8Array):void;
+  setWindowText(window:unknown,text:string):boolean;
+  setWindowTextBytes(window:unknown,text:Uint8Array):boolean;
   showWindow(window:unknown,command:number):void;
   invalidateWindow(
     window:unknown,rect:NativeRectValue,erase:boolean

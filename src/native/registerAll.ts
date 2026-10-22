@@ -24,6 +24,7 @@ import './functions/effectTable';
 import './functions/effects';
 import './functions/equipment';
 import './functions/equipmentPreview';
+import './functions/equipmentSelection';
 import './functions/e5Container';
 import './functions/facing';
 import './functions/frameResource';
