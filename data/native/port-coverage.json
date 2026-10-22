@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1303,
+  "portedCount": 1304,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -4656,6 +4656,11 @@
       "address": "0x0045daa5",
       "file": "src/native/functions/partySetup.ts",
       "name": "FUN_0045daa5"
+    },
+    {
+      "address": "0x0045daf5",
+      "file": "src/native/functions/settingsArt.ts",
+      "name": "FUN_0045daf5"
     },
     {
       "address": "0x0045dcee",
