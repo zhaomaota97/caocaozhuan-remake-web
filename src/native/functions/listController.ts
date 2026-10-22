@@ -1,5 +1,9 @@
 import {defineNativeFunction} from '../registry';
-import {nativeReadFirstDwordActor} from './miscNativeFunctions';
+import {
+  nativeConfigDerivedByte07,nativeReadFirstDwordActor,
+  nativeWindowIndexedByte18,type NativeIndexedRecord
+} from './miscNativeFunctions';
+import {nativeConsumableStockCount} from './items';
 import {
   nativeChangeToolbarBitmap,nativeFitTabWidths,
   type NativeTabLayoutHost,type NativeToolbarStateHost
@@ -484,5 +488,91 @@ export const nativeSetToolbarBitmapFromList=defineNativeFunction(
   ):void=>{
     const command=nativeQueryMenuListItemCount(record,host);
     nativeChangeToolbarBitmap(host,command,bitmap);
+  }
+);
+
+export interface NativeToolbarButtonBuilderHost
+  extends NativeToolbarBitmapFromListHost {
+  classToolbarRecord(classIndex:number):NativeIndexedRecord;
+}
+
+function writeButtonU8(
+  output:Uint8Array,offset:number,value:number
+):void{
+  if(offset>=output.length)throw new RangeError('Native toolbar output is truncated');
+  output[offset]=value&0xff;
+}
+
+function writeButtonU32(
+  output:Uint8Array,offset:number,value:number
+):void{
+  if(offset+4>output.length)throw new RangeError('Native toolbar output is truncated');
+  new DataView(output.buffer,output.byteOffset,output.byteLength)
+    .setUint32(offset,value>>>0,true);
+}
+
+/** Original 0x466A73 consumable toolbar-button table builder. */
+export const nativeBuildConsumableToolbarButtons=defineNativeFunction(
+  {
+    address:'0x00466A73',
+    name:'FUN_00466a73',
+    evidence:'docs/native-main/pseudocode/00466a73.c'
+  },
+  (
+    controller:NativeMenuListRecord,
+    output:Uint8Array,
+    outputAddress:number,
+    stock:ArrayLike<number>,
+    host:NativeToolbarButtonBuilderHost
+  ):number=>{
+    let count=0;
+    for(let index=0;index<0x11;index++){
+      const offset=index*8;
+      writeButtonU8(output,offset,index+0x57);
+      writeButtonU8(output,offset+1,index);
+      writeButtonU8(output,offset+2,0);
+      writeButtonU8(output,offset+3,0);
+      writeButtonU32(output,offset+4,1);
+      if(nativeConsumableStockCount(stock,index+0x57)!==0){
+        const command=nativeQueryMenuListItemCount(controller,host);
+        nativeChangeToolbarBitmap(host,command,(outputAddress+offset)|0);
+        count++;
+      }
+    }
+    return count;
+  }
+);
+
+/** Original 0x466C87 class toolbar-button table builder. */
+export const nativeBuildClassToolbarButtons=defineNativeFunction(
+  {
+    address:'0x00466C87',
+    name:'FUN_00466c87',
+    evidence:'docs/native-main/pseudocode/00466c87.c'
+  },
+  (
+    controller:NativeMenuListRecord,
+    output:Uint8Array,
+    outputAddress:number,
+    config:NativeIndexedRecord,
+    host:NativeToolbarButtonBuilderHost
+  ):number=>{
+    const record=host.classToolbarRecord(nativeConfigDerivedByte07(config)&0xff);
+    let count=0;
+    for(let index=0;index<0x10;index++){
+      const value=nativeWindowIndexedByte18(record,index);
+      const offset=index*8;
+      writeButtonU8(output,offset,value);
+      writeButtonU8(output,offset+1,index);
+      writeButtonU8(output,offset+2,0);
+      writeButtonU8(output,offset+3,0);
+      writeButtonU32(output,offset+4,1);
+      if(value!==0xff){
+        const command=nativeQueryMenuListItemCount(controller,host);
+        nativeChangeToolbarBitmap(host,command,(outputAddress+offset)|0);
+        count++;
+      }
+    }
+    return count;
   }
 );

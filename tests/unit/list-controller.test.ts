@@ -8,8 +8,66 @@ import {
   nativeMenuListSelectionEnabled,nativeQueryMenuListItemCount,
   nativeQueryMenuListTopIndex,nativeRefreshColumnList,
   nativeResetMenuListState,
-  nativeSendMenuListIndexedMessage,nativeSetToolbarBitmapFromList
+  nativeSendMenuListIndexedMessage,nativeSetToolbarBitmapFromList,
+  nativeBuildClassToolbarButtons,nativeBuildConsumableToolbarButtons
 } from '../../src/native/functions/listController';
+
+it('builds 0x466A73 consumable toolbar buttons in native order',()=>{
+  const controller={bytes:new Uint8Array(0x14)};
+  new DataView(controller.bytes.buffer).setUint32(0x10,0x1234,true);
+  const output=new Uint8Array(0x11*8);
+  const stock=Array(0x11).fill(0);
+  stock[0]=1;
+  stock[16]=2;
+  const calls:string[]=[];
+  expect(nativeBuildConsumableToolbarButtons(
+    controller,output,0x1000,stock,{
+      sendMessage:()=>7,
+      endDialog:()=>{},
+      send:(message,wParam,state)=>{
+        calls.push(`bitmap:${message}:${wParam}:${state[7]}`);
+        return 1;
+      },
+      classToolbarRecord:()=>({bytes:new Uint8Array(0x40)})
+    }
+  )).toBe(2);
+  expect([...output.slice(0,8)]).toEqual([0x57,0,0,0,1,0,0,0]);
+  expect([...output.slice(0x80,0x88)]).toEqual([0x67,16,0,0,1,0,0,0]);
+  expect(calls).toEqual(['bitmap:4103:0:4096','bitmap:4103:0:4224']);
+});
+
+it('builds 0x466C87 class toolbar buttons from the native type table',()=>{
+  const controller={bytes:new Uint8Array(0x14)};
+  new DataView(controller.bytes.buffer).setUint32(0x10,0x1234,true);
+  const config={bytes:new Uint8Array(8)};
+  config.bytes[7]=4;
+  const classRecord={bytes:new Uint8Array(0x40).fill(0xff)};
+  classRecord.bytes[0x18]=0x12;
+  classRecord.bytes[0x19]=0x23;
+  const output=new Uint8Array(0x10*8);
+  const calls:string[]=[];
+  expect(nativeBuildClassToolbarButtons(
+    controller,output,0x2000,config,{
+      sendMessage:()=>5,
+      endDialog:()=>{},
+      send:(message,wParam,state)=>{
+        calls.push(`bitmap:${message}:${wParam}:${state[7]}`);
+        return 1;
+      },
+      classToolbarRecord:index=>{
+        calls.push(`class:${index}`);
+        return classRecord;
+      }
+    }
+  )).toBe(2);
+  expect([...output.slice(0,16)]).toEqual([
+    0x12,0,0,0,1,0,0,0,
+    0x23,1,0,0,1,0,0,0
+  ]);
+  expect(calls).toEqual([
+    'class:2','bitmap:4103:0:8192','bitmap:4103:0:8200'
+  ]);
+});
 
 it('bridges list count to toolbar bitmap at 0x473080',()=>{
   const record={bytes:new Uint8Array(0x14)};
