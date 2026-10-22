@@ -54,6 +54,7 @@ import './functions/textFormat';
 import './functions/textState';
 import './functions/thunks';
 import './functions/treasureCatalog';
+import './functions/toolbarControl';
 import './functions/unitInfo';
 import './functions/weather';
 import './functions/windowDrawingState';
