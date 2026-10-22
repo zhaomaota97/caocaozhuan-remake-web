@@ -14,26 +14,27 @@ resources without mirroring. Actual selected offsets, draw order, coordinates
 and every output pixel are retained in `native-special-terrain-draw.json`.
 Readable per-case data is `data/mappings/special-terrain-layers.json`.
 
-Web `nativeSpecialTerrainLayers` reproduces both draw layers. This is not
-yet integrated into the live movement/attack renderer. Scene palette handling,
-actual actor-coordinate terrain queries and transparent scene compositing are
-separate evidence boundaries. No native UI or sound was started.
+Web rendering reproduces both draw layers in the live idle and attack paths.
+Scene palette handling, actual actor-coordinate terrain queries and
+transparent scene compositing are separate evidence boundaries.
 
 Reproduce: `python tools/verify_special_terrain_draw_native.py` in reverse
 workspace. This supersedes the unrecovered terrain13 branch noted in the
-ordinary terrain clipping report, but not the live integration gap.
+ordinary terrain clipping report.
 
-Live idle Web rendering now selects the 48px direction/phase layer data,
-clips the color-processed actor, then overwrites nonzero foreground indexes
-before converting the combined tile to RGBA. The foreground is not passed
-through actor darkening or status coloring. Cache keys include direction
-and phase parity; sprite-mirrored banks sample masks/foreground in reverse
-to keep the final world-oriented layers fixed. Status icons remain above
-the actor composition. This supersedes the earlier idle integration gap.
+Live Web rendering now selects direction/phase layer data for both 48px idle
+actors and 64px attack sprites. It clips the first layer, then overwrites
+every nonzero foreground index; foreground pixels therefore remain visible
+where the mask clipped the underlying actor. The 64px path centers the native
+48px foreground at `(8,8)`. The foreground is not passed through actor
+darkening or status coloring. Cache keys include direction and phase parity;
+sprite-mirrored banks XOR their sprite mirror with the direction-1 layer
+mirror. This keeps the final world-oriented layers fixed. Status icons remain
+above the actor composition.
 
-Browser pixel hashes for both phase parities compare a whole eleven-frame
-atlas against reconstruction from original Unit_mov pixels and native layer
-data. Full native direction/size outputs remain covered by the separate
-sixteen-case probe. Browser coverage currently uses direction zero, without
-action/status color modifications; all-combination scene compositing is not
-claimed. Moving presentations and 64px attack layers remain incomplete.
+Browser coverage executes all 32 combinations of 48/64 size, directions 0..3,
+phase parity 0/1 and sprite mirroring. It compares the complete tile pixels to
+reconstruction from original layer data. Full native direction/size outputs
+remain covered by the separate sixteen-case probe. Action/status color
+processing is part of the underlying actor texture and is not reclassed by
+the foreground layer. Moving presentations remain outside this claim.

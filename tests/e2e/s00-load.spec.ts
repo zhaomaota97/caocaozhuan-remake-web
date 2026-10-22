@@ -2865,6 +2865,141 @@ test('actor rendering applies native acted darkening and status icons',async({pa
   expect(result.statusColor).not.toBe(result.normal);
 });
 
+test('terrain thirteen composes every native mirror layer',async({page})=>{
+  test.setTimeout(60_000);
+  await page.goto('/');
+  await expect.poll(async()=>{
+    const complete=await page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete));
+    const next=page.locator('#dialogue-next');
+    if(!complete&&await next.isVisible())await next.click();
+    return complete;
+  },{timeout:30_000}).toBe(true);
+  const result=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const rendered=port.renderer;
+    const mapping=await (await fetch(
+      '/data/mappings/special-terrain-layers.json'
+    )).json();
+    const unit=port.state.units.find((candidate:any)=>candidate.slot===0);
+    const address=0x004b2c50+unit.slot*0x24;
+    unit.hidden=false;unit.hp=Math.max(1,unit.hp);unit.x=5;unit.y=5;
+    port.state.terrain[unit.y*port.state.width+unit.x]=mapping.terrain;
+    port.state.memory.writeU8(address+0x0d,0);
+    port.state.memory.writeU8(address+0x1e,0);
+    port.state.memory.writeU32(address+0x10,unit.hp);
+    const palette=rendered.scenePalette as number[]|undefined;
+    const mismatches:string[]=[];
+    let comparedPixels=0;
+    const sourceFor=(size:number)=>{
+      const source=document.createElement('canvas');
+      source.width=size;source.height=size;
+      const context=source.getContext('2d')!;
+      const pixels=context.createImageData(size,size);
+      for(let pixel=0;pixel<size*size;pixel++){
+        const target=pixel*4;
+        pixels.data[target]=pixel&255;
+        pixels.data[target+1]=(pixel>>8)&255;
+        pixels.data[target+2]=0xa5;
+        pixels.data[target+3]=255;
+      }
+      context.putImageData(pixels,0,0);
+      return {source,pixels:pixels.data};
+    };
+    for(const size of [48,64]){
+      for(let direction=0;direction<4;direction++){
+        for(let phase=0;phase<2;phase++){
+          for(const mirrored of [false,true]){
+            unit.direction=direction;
+            port.state.memory.writeU8(address+0x0f,direction);
+            port.state.memory.writeU8(0x004b3d0d,phase);
+            const row=mapping.rows.find((candidate:any)=>
+              candidate.size===size
+              &&candidate.direction===direction
+              &&candidate.phase===phase
+            );
+            if(!row||!palette){
+              mismatches.push(`${size}:${direction}:${phase}:${Number(mirrored)}:missing`);
+              continue;
+            }
+            const input=sourceFor(size);
+            const keySuffix=`terrain13:${size}:${direction}:${phase}:${Number(mirrored)}`;
+            const output=size===48
+              ?rendered.terrainClippedUnitFrame(
+                unit,input.source,0,mirrored
+              )
+              :rendered.terrainClippedAttackFrame(
+                unit,input.source,0,0,mirrored,keySuffix
+              );
+            if(!output){
+              mismatches.push(`${size}:${direction}:${phase}:${Number(mirrored)}:no-output`);
+              continue;
+            }
+            const actual=output.getContext('2d')!
+              .getImageData(0,0,size,size).data;
+            const layerMirrored=mirrored!==(direction===1);
+            let caseMismatches=0;
+            for(let y=0;y<size;y++){
+              for(let x=0;x<size;x++){
+                const inputX=mirrored?size-1-x:x;
+                const inputPixel=(y*size+inputX)*4;
+                let expected=[
+                  input.pixels[inputPixel],
+                  input.pixels[inputPixel+1],
+                  input.pixels[inputPixel+2],
+                  255
+                ];
+                const maskX=layerMirrored?size-1-x:x;
+                if(size===48){
+                  const overlayX=layerMirrored?size-1-x:x;
+                  const index=row.overlay[y*size+overlayX]??0;
+                  if(index!==0){
+                    expected=[
+                      (palette[index*3+1]??0)*16,
+                      (palette[index*3+2]??0)*16,
+                      (palette[index*3]??0)*16,
+                      255
+                    ];
+                  }else if(row.blocked[y*size+maskX]){
+                    expected=[0,0,0,0];
+                  }
+                }else if(x>=8&&x<56&&y>=8&&y<56){
+                  const overlayX=layerMirrored?47-(x-8):x-8;
+                  const index=row.overlay[(y-8)*48+overlayX]??0;
+                  if(index!==0){
+                    expected=[
+                      (palette[index*3+1]??0)*16,
+                      (palette[index*3+2]??0)*16,
+                      (palette[index*3]??0)*16,
+                      255
+                    ];
+                  }else if(row.blocked[y*size+maskX]){
+                    expected=[0,0,0,0];
+                  }
+                }else if(row.blocked[y*size+maskX]){
+                  expected=[0,0,0,0];
+                }
+                const target=(y*size+x)*4;
+                comparedPixels++;
+                if(expected.some((value,channel)=>value!==actual[target+channel])){
+                  caseMismatches++;
+                }
+              }
+            }
+            if(caseMismatches!==0){
+              mismatches.push(
+                `${size}:${direction}:${phase}:${Number(mirrored)}:${caseMismatches}`
+              );
+            }
+          }
+        }
+      }
+    }
+    return {mismatches,comparedPixels};
+  });
+  expect(result.mismatches).toEqual([]);
+  expect(result.comparedPixels).toBe(16*(48*48+64*64));
+});
+
 test('attack and strategy selection render native range cells',async({page})=>{
   test.setTimeout(60_000);
   await page.goto('/');

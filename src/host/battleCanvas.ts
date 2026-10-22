@@ -7644,14 +7644,14 @@ export class BattleCanvas {
     );
     const pixels=context.getImageData(0,0,TILE,TILE);
     const palette=this.scenePalette;
+    const layerMirrored=mirrored!==(direction===1);
     for(let y=0;y<TILE;y++){
       for(let x=0;x<TILE;x++){
-        const sourceX=mirrored?TILE-1-x:x;
+        const sourceX=layerMirrored?TILE-1-x:x;
         const pixel=y*TILE+x;
         const target=pixel*4;
         if(row.blocked[y*TILE+sourceX]){
           pixels.data[target+3]=0;
-          continue;
         }
         const overlayIndex=row.overlay[y*TILE+sourceX]??0;
         if(overlayIndex===0||!palette)continue;
@@ -7674,7 +7674,14 @@ export class BattleCanvas {
       unit.y*this.state.width+unit.x
     ]??0xff;
     const offset=nativeUnitTerrainMaskOffset(terrain,ATTACK_TILE);
-    if(offset===undefined)return undefined;
+    if(offset===undefined){
+      if(terrain===(specialTerrainLayers as SpecialTerrainLayerDocument).terrain){
+        return this.specialTerrainClippedAttackFrame(
+          unit,image,sourceX,sourceY,mirrored,keySuffix
+        );
+      }
+      return undefined;
+    }
     const blocked=this.unitTerrainMaskRows.get(
       `${offset}:${ATTACK_TILE}`
     );
@@ -7700,6 +7707,63 @@ export class BattleCanvas {
         const maskX=mirrored?ATTACK_TILE-1-x:x;
         if(blocked[y*ATTACK_TILE+maskX]){
           pixels.data[(y*ATTACK_TILE+x)*4+3]=0;
+        }
+      }
+    }
+    context.putImageData(pixels,0,0);
+    this.terrainClippedAttackImages.set(key,canvas);
+    return canvas;
+  }
+
+  private specialTerrainClippedAttackFrame(
+    unit:S00UnitView,image:CanvasImageSource,sourceX:number,sourceY:number,
+    mirrored:boolean,keySuffix:string
+  ):HTMLCanvasElement|undefined{
+    const direction=unit.direction&3;
+    const phase=this.animationPhase()&1;
+    const row=(specialTerrainLayers as SpecialTerrainLayerDocument).rows.find(
+      candidate=>candidate.size===ATTACK_TILE
+        &&candidate.direction===direction&&candidate.phase===phase
+    );
+    if(!row)return undefined;
+    const key=`special-attack:${keySuffix}:${direction}:${phase}:`
+      +`${Number(mirrored)}`;
+    const cached=this.terrainClippedAttackImages.get(key);
+    if(cached)return cached;
+    const canvas=document.createElement('canvas');
+    canvas.width=ATTACK_TILE;canvas.height=ATTACK_TILE;
+    const context=canvas.getContext('2d');
+    if(!context)return undefined;
+    if(mirrored){
+      context.translate(ATTACK_TILE,0);
+      context.scale(-1,1);
+    }
+    context.drawImage(
+      image,sourceX,sourceY,ATTACK_TILE,ATTACK_TILE,
+      0,0,ATTACK_TILE,ATTACK_TILE
+    );
+    const pixels=context.getImageData(0,0,ATTACK_TILE,ATTACK_TILE);
+    const palette=this.scenePalette;
+    const layerMirrored=mirrored!==(direction===1);
+    for(let y=0;y<ATTACK_TILE;y++){
+      for(let x=0;x<ATTACK_TILE;x++){
+        const maskX=layerMirrored?ATTACK_TILE-1-x:x;
+        if(row.blocked[y*ATTACK_TILE+maskX]){
+          pixels.data[(y*ATTACK_TILE+x)*4+3]=0;
+        }
+      }
+    }
+    if(palette){
+      for(let y=0;y<TILE;y++){
+        for(let x=0;x<TILE;x++){
+          const overlayX=layerMirrored?TILE-1-x:x;
+          const index=row.overlay[y*TILE+overlayX]??0;
+          if(index===0)continue;
+          const target=((y+8)*ATTACK_TILE+x+8)*4;
+          pixels.data[target]=(palette[index*3+1]??0)*16;
+          pixels.data[target+1]=(palette[index*3+2]??0)*16;
+          pixels.data[target+2]=(palette[index*3]??0)*16;
+          pixels.data[target+3]=255;
         }
       }
     }

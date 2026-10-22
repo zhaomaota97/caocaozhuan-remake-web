@@ -41,11 +41,12 @@ for ordinary and mirrored actors against original indexed pixels/mask bytes.
 The mirrored-bank composition follows the separate established frame-mirror
 rule; native full mirrored render captures remain a further validation step.
 
-This supersedes the lack of idle Web integration above. Movement presentation,
-64px attack rendering and special terrain13 compositing remain incomplete.
-Status icons are drawn after the actor and are not cropped by the tile mask.
+This supersedes the lack of idle Web integration above. Movement presentation
+remains separate. Status icons are drawn after the actor and are not cropped
+by the tile mask.
 
 The verified terrain-to-MARK offset branches of `0x45137C` are now registered
-as a partial native function. The live Canvas 48px idle path consumes that
-branch. Terrain 13, the remaining 64px attack path and movement-sheet
-compositing remain explicit unsupported boundaries.
+as a partial native function. The live Canvas 48px idle and 64px attack paths
+consume that branch. Terrain 13 uses the separately verified direction/phase
+two-layer path for both sizes. Movement-sheet compositing remains an explicit
+unsupported boundary.
