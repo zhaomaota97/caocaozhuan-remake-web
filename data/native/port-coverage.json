@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1572,
+  "portedCount": 1583,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -7033,6 +7033,11 @@
       "name": "FUN_00472dc0"
     },
     {
+      "address": "0x00472e70",
+      "file": "src/native/functions/mfcWindowState.ts",
+      "name": "FUN_00472e70"
+    },
+    {
       "address": "0x00472f30",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_00472f30"
@@ -7041,6 +7046,11 @@
       "address": "0x00472fd0",
       "file": "src/native/functions/recordLeaves.ts",
       "name": "FUN_00472fd0"
+    },
+    {
+      "address": "0x00472ff0",
+      "file": "src/native/functions/mfcWindowState.ts",
+      "name": "FUN_00472ff0"
     },
     {
       "address": "0x004730f0",
@@ -7668,6 +7678,31 @@
       "name": "FUN_0047f24b"
     },
     {
+      "address": "0x0047f33e",
+      "file": "src/native/functions/gdiWrappers.ts",
+      "name": "FUN_0047f33e"
+    },
+    {
+      "address": "0x0047f3cc",
+      "file": "src/native/functions/gdiWrappers.ts",
+      "name": "FUN_0047f3cc"
+    },
+    {
+      "address": "0x0047f3e6",
+      "file": "src/native/functions/gdiWrappers.ts",
+      "name": "FUN_0047f3e6"
+    },
+    {
+      "address": "0x0047f402",
+      "file": "src/native/functions/gdiWrappers.ts",
+      "name": "FUN_0047f402"
+    },
+    {
+      "address": "0x0047f41b",
+      "file": "src/native/functions/gdiWrappers.ts",
+      "name": "FUN_0047f41b"
+    },
+    {
       "address": "0x0047f61d",
       "file": "src/native/functions/surfaceBlit.ts",
       "name": "FUN_0047f61d"
@@ -7723,6 +7758,11 @@
       "name": "FUN_0047f905"
     },
     {
+      "address": "0x0047f961",
+      "file": "src/native/functions/gdiWrappers.ts",
+      "name": "FUN_0047f961"
+    },
+    {
       "address": "0x0047f96b",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0047f96b"
@@ -7731,6 +7771,11 @@
       "address": "0x0047f96c",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0047f96c"
+    },
+    {
+      "address": "0x0047f9b6",
+      "file": "src/native/functions/gdiWrappers.ts",
+      "name": "FUN_0047f9b6"
     },
     {
       "address": "0x0047fa40",
@@ -7766,6 +7811,11 @@
       "address": "0x0047fae7",
       "file": "src/native/functions/rng.ts",
       "name": "FUN_0047fae7"
+    },
+    {
+      "address": "0x0047fb05",
+      "file": "src/native/functions/gdiWrappers.ts",
+      "name": "FUN_0047fb05"
     },
     {
       "address": "0x0047fb13",
@@ -7811,6 +7861,11 @@
       "address": "0x0047fd13",
       "file": "src/native/functions/recordLeaves.ts",
       "name": "FUN_0047fd13"
+    },
+    {
+      "address": "0x0047feb5",
+      "file": "src/native/functions/gdiWrappers.ts",
+      "name": "FUN_0047feb5"
     },
     {
       "address": "0x004805c9",

@@ -7,6 +7,7 @@ import {
 import type {NativeControlLifecycleGlobal} from './toolbarControl';
 import {
   nativeDrawSystemControlBackground,
+  nativeInitializeProgressText,
   type NativeControlFrameHost,type NativeControlFrameState
 } from './uiDrawingWrappers';
 
@@ -248,6 +249,29 @@ export const nativeSynchronizeDialogText=defineNativeFunction(
       &&current===text
     )return true;
     return host.setWindowText(window,text);
+  }
+);
+
+/** Original 0x472E70 dialog close with result zero. */
+export const nativeCloseMfcDialog=defineNativeFunction(
+  {
+    address:'0x00472E70',name:'FUN_00472e70',
+    evidence:'docs/native-main/pseudocode/00472e70.c'
+  },
+  (
+    state:{dialog:unknown},
+    host:{endDialog(dialog:unknown,result:number):void}
+  ):void=>host.endDialog(state.dialog,0)
+);
+
+/** Original 0x472FF0 progress-text field clear. */
+export const nativeResetProgressText=defineNativeFunction(
+  {
+    address:'0x00472FF0',name:'FUN_00472ff0',
+    evidence:'docs/native-main/pseudocode/00472ff0.c'
+  },
+  (record:{bytes:Uint8Array}):void=>{
+    nativeInitializeProgressText(record,0,0,0,0x26);
   }
 );
 

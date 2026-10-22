@@ -1,5 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import {
+  nativeCloseMfcDialog,
   nativeDetachMfcChild,
   nativeDispatchMfcEraseBackground,nativeDispatchMfcWindowMessage,
   nativeIncrementMfcCaptureCounter,
@@ -8,7 +9,7 @@ import {
   nativeInitializeMfcObject472d40,nativeInitializeMfcObject472d80,
   nativeInvokeMfcVirtual38,nativeSetMfcNestedDword,nativeSetMfcWindowVisibility,
   nativeInvalidateDialogRegions,nativeSetPaneBorders,nativeSynchronizeDialogInteger,
-  nativeSynchronizeDialogText
+  nativeResetProgressText,nativeSynchronizeDialogText
 } from '../../src/native/functions/mfcWindowState';
 import type {
   NativeItemCompositeLifecycleHost
@@ -211,6 +212,24 @@ describe('native MFC window state',()=>{
       'item:1423','rect:1423','invalidate:dialog:3:false',
       'update:dialog'
     ]);
+  });
+
+  it('closes 0x472E70 dialogs with result zero',()=>{
+    const calls:unknown[][]=[];
+    nativeCloseMfcDialog({dialog:'dialog'},{
+      endDialog:(dialog,result)=>calls.push([dialog,result])
+    });
+    expect(calls).toEqual([['dialog',0]]);
+  });
+
+  it('resets 0x472FF0 progress-text fields',()=>{
+    const record={bytes:new Uint8Array(0x20).fill(0xff)};
+    nativeResetProgressText(record);
+    const data=new DataView(record.bytes.buffer);
+    expect([
+      data.getUint32(0,true),data.getUint32(4,true),
+      data.getUint32(8,true),data.getUint32(0x0c,true)
+    ]).toEqual([0,0,0,0x26]);
   });
 
   it('dispatches 0x472B60 through vtable slot +0x38',()=>{

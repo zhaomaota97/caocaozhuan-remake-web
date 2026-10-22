@@ -27,6 +27,7 @@ import './functions/e5Container';
 import './functions/facing';
 import './functions/frameResource';
 import './functions/font';
+import './functions/gdiWrappers';
 import './functions/growth';
 import './functions/indexSort';
 import './functions/imageControl';
