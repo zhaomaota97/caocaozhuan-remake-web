@@ -1,6 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {
   nativeBlendIndexedAndDraw,nativeBlendIndexedPixels,nativeBuildPaletteLookup,
+  nativeBuildDefaultPalette,
   nativeDarkenedColorPixel,
   nativeFlashColorPixel,nativePaletteColorIndex,nativeStatusColorPixel
 } from '../../src/native/functions/palette';
@@ -13,6 +14,24 @@ describe('native palette transforms',()=>{
   it('builds the 4096-entry native lookup',()=>{
     expect(lookup).toHaveLength(4096);
     expect(nativePaletteColorIndex([5,5,5],palette)).toBeGreaterThanOrEqual(10);
+  });
+
+  it('builds the 0x47CD4F fallback PALETTEENTRY array',()=>{
+    const entries=nativeBuildDefaultPalette();
+    expect(entries).toHaveLength(1024);
+    expect([...entries.slice(0,8)]).toEqual([
+      0,0,0,0,7,0,0,0
+    ]);
+    expect([...entries.slice(16*4,32*4)]).toEqual([
+      0,0,0,0, 0xa0,0,0,0, 0,0,0xa0,0, 0xa0,0,0,0,
+      0,0,0xa0,0, 0xa0,0,0,0, 0,0,0xa0,0, 0xa0,0,0xa0,0,
+      0x80,0x80,0x80,0, 0xff,0,0,0, 0,0xff,0,0, 0xff,0xff,0,0,
+      0,0,0xff,0, 0xff,0,0xff,0, 0,0xff,0xff,0, 0xff,0xff,0xff,0
+    ]);
+    expect([...entries.slice(0x3a*4,0x40*4)]).toEqual([
+      0,0,63,0, 63,0,0,0, 0,63,0,0,
+      63,0,0,0, 0,0,63,0, 0,63,0,0
+    ]);
   });
 
   it('preserves transparency and native status/darken channel order',()=>{
