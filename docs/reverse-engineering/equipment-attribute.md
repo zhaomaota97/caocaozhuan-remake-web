@@ -29,3 +29,10 @@ This validates a single-item contribution. It does not yet validate the
 complete `0x407C0E` slot accumulator, secondary effect selection, or the
 actor state modifiers. No duplicate correction is applied to the current
 Web combat snapshots, which already contain the native equipment effect.
+
+`0x40678E` now provides the secondary equipment attribute selector from
+class-record byte `+0x14`, using the same attribute indexes as `0x40681A`.
+`0x461E1B` composes primary and secondary values in the original order:
+slot-class items use `0x40C674`, other classes use stored `+0x15`, and the
+dual-category flag may add stored `+0x16` when the requested 32-bit attribute
+matches the secondary selector.

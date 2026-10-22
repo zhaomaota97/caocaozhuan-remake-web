@@ -4,7 +4,8 @@ import {
   nativeActorStatModifier,nativeBattleAttributes,nativeBattleStat,
   nativeCompareCharacterLevel,nativeCompareEquipmentAttribute0,
   nativeCompareEquipmentAttribute1,nativeCompareEquipmentAttribute2,
-  nativeEquipmentAttribute,nativeEquipmentAttributeTotal
+  nativeEquipmentAttribute,nativeEquipmentAttributeTotal,
+  nativeEquipmentDisplayValue,nativeEquipmentSecondaryAttribute
 } from '../../src/native/functions/attributes';
 import {
   nativeGrowthRank,nativeIncrementGrowthStat,nativeIncrementUnitLevels,
@@ -13,6 +14,28 @@ import {
 import {nativeUnitExperienceAward,nativeWeaponExperienceAward,nativeArmorExperienceAward,aggregateNativeExperience,nativeAttackerRewards} from '../../src/native/functions/rewards';
 
 describe('native attributes',()=>{
+  it('selects 0x40678E and 0x461E1B primary/secondary display values',()=>{
+    const classRecords=[
+      {bytes:new Uint8Array(0x19)},
+      {bytes:new Uint8Array(0x19)}
+    ];
+    classRecords[0]!.bytes[0x11]=11;
+    classRecords[0]!.bytes[0x14]=0x1d;
+    classRecords[1]!.bytes[0x11]=0x20;
+    classRecords[1]!.bytes[0x14]=0x1d;
+    expect(nativeEquipmentSecondaryAttribute(classRecords,0)).toBe(5);
+    const primary={
+      id:0,categoryByte:11,baseValue:10,growthValue:2,
+      equipmentEffectCategory:0x1d,secondaryValue:7
+    };
+    expect(nativeEquipmentDisplayValue(primary,3,2,classRecords)).toBe(14);
+    expect(nativeEquipmentDisplayValue(primary,3,5,classRecords)).toBe(7);
+    expect(nativeEquipmentDisplayValue({
+      id:1,categoryByte:0x20,baseValue:11,growthValue:9,
+      equipmentEffectCategory:0,secondaryValue:0
+    },8,7,classRecords)).toBe(11);
+  });
+
   it('matches 5120 actor-state modifiers and outer caps',()=>{
     const evidence=JSON.parse(readFileSync('docs/reverse-engineering/native-actor-stat-modifier.json','utf8'));
     expect(evidence.rows.filter((row:any)=>nativeActorStatModifier(row.base,row.status)!==row.result)).toEqual([]);

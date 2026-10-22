@@ -1,7 +1,13 @@
 import {defineNativeFunction} from '../registry';
-import {nativeCharacterByte11} from './recordFields';
+import {
+  nativeCharacterByte11,nativeCharacterByte14,
+  nativeMenuByte15,nativeMenuByte16
+} from './recordFields';
 import {nativeClampAdd} from '../script/scenarioConfigCommand';
 import type {NativeLeafRecord} from './recordLeaves';
+import {
+  nativeItemDualFlag,nativeItemTypeLessTwo
+} from './miscNativeFunctions';
 
 /** Original 0x43F54C. */
 export const nativeActorStatModifier=defineNativeFunction(
@@ -52,6 +58,72 @@ export const nativeEquipmentClassAttribute=defineNativeFunction(
     const record=records[id&255];
     if(!record)throw new RangeError(`Missing native equipment classification ${id&255}`);
     return primaryAttribute(nativeCharacterByte11(record));
+  }
+);
+
+/** Original 0x40678E secondary equipment attribute selector. */
+export const nativeEquipmentSecondaryAttribute=defineNativeFunction(
+  {
+    address:'0x0040678E',name:'FUN_0040678e',
+    evidence:'docs/native-main/pseudocode/0040678e.c'
+  },
+  (records:readonly NativeEquipmentClassRecord[],id:number):number=>{
+    const record=records[id&255];
+    if(!record){
+      throw new RangeError(`Missing native equipment classification ${id&255}`);
+    }
+    return ({
+      0x18:0,0x19:2,0x1a:1,0x1b:3,0x1c:4,
+      0x1d:5,0x1e:6,0x1f:8,0x20:7
+    } as Record<number,number>)[nativeCharacterByte14(record)]??0xff;
+  }
+);
+
+function equipmentDisplayRecord(item:NativeItemAttribute):{
+  bytes:Uint8Array;
+}{
+  const bytes=new Uint8Array(0x19);
+  bytes[0x11]=item.categoryByte&255;
+  bytes[0x14]=item.equipmentEffectCategory&255;
+  bytes[0x15]=item.baseValue&255;
+  bytes[0x16]=item.secondaryValue&255;
+  bytes[0x17]=item.growthValue&255;
+  return {bytes};
+}
+
+/**
+ * Original 0x461E1B equipment display-value selection. Primary contributions
+ * use stored +0x15 for low slot classes, otherwise 0x40C674 growth. A dual
+ * class/effect flag adds +0x16 only for the matching secondary attribute.
+ */
+export const nativeEquipmentDisplayValue=defineNativeFunction(
+  {
+    address:'0x00461E1B',name:'FUN_00461e1b',
+    evidence:'docs/native-main/pseudocode/00461e1b.c'
+  },
+  (
+    item:NativeItemAttribute,storedLevel:number,requestedAttribute:number,
+    classRecords:readonly NativeEquipmentClassRecord[]
+  ):number=>{
+    if((item.id&255)===0xff)return 0;
+    const record=equipmentDisplayRecord(item);
+    let value=0;
+    if(
+      (requestedAttribute>>>0)
+      ===nativeEquipmentClassAttribute(classRecords,item.id)
+    ){
+      value=nativeItemTypeLessTwo(record)
+        ?nativeEquipmentAttribute(item,storedLevel)
+        :nativeMenuByte15(record);
+    }
+    if(
+      nativeItemDualFlag(record)
+      &&(requestedAttribute>>>0)
+        ===nativeEquipmentSecondaryAttribute(classRecords,item.id)
+    ){
+      value=(value+nativeMenuByte16(record))&0xff;
+    }
+    return value;
   }
 );
 
