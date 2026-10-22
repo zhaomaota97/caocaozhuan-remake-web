@@ -5,6 +5,9 @@ import {
   nativeThunk41957f,nativeThunk41958e,type NativeThunkHost
 } from './thunks';
 import {
+  nativeThunk44f9ef,nativeThunk44f9fe
+} from './thunks';
+import {
   nativeCopyObjectSlot,type NativeObjectSlotHost
 } from './battleActorUtility';
 import {
@@ -342,5 +345,45 @@ export const nativeReverseRows41ed5c=defineNativeFunction(
         buffer[second]=value;
       }
     }
+  }
+);
+
+function copySlotDword(
+  object:unknown,index:number,value:number,host:NativeObjectSlotHost
+):void{
+  const bytes=new Uint8Array(4);
+  new DataView(bytes.buffer).setUint32(0,value>>>0,true);
+  nativeCopyObjectSlot(object,index,bytes,host,4);
+}
+
+/** Original 0x44F840 object slot five dword copy. */
+export const nativeCopyDwordSlotFive44f840=defineNativeFunction(
+  {
+    address:'0x0044F840',name:'FUN_0044f840',
+    evidence:'docs/native-main/pseudocode/0044f840.c'
+  },
+  (object:unknown,value:number,host:NativeObjectSlotHost):void=>
+    copySlotDword(object,5,value,host)
+);
+
+/** Original 0x44F880 object slot six dword copy. */
+export const nativeCopyDwordSlotSix44f880=defineNativeFunction(
+  {
+    address:'0x0044F880',name:'FUN_0044f880',
+    evidence:'docs/native-main/pseudocode/0044f880.c'
+  },
+  (object:unknown,value:number,host:NativeObjectSlotHost):void=>
+    copySlotDword(object,6,value,host)
+);
+
+/** Original 0x44F9E0 two-stage state thunk. */
+export const nativeRunStageThunks44f9e0=defineNativeFunction(
+  {
+    address:'0x0044F9E0',name:'FUN_0044f9e0',
+    evidence:'docs/native-main/pseudocode/0044f9e0.c'
+  },
+  (host:NativeThunkHost):void=>{
+    nativeThunk44f9ef(host);
+    nativeThunk44f9fe(host);
   }
 );

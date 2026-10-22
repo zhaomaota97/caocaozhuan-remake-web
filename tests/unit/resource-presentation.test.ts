@@ -8,6 +8,8 @@ import {
   nativeInitializeResourceThunks419570,nativeLoadResourceBitmap4196cc,
   nativeMoveFloatingWindow419f22,nativeOpenResourceFile4190bb,
   nativeReverseRows41ed5c,nativeSeekAndReadResourceFile419184
+  ,nativeCopyDwordSlotFive44f840,nativeCopyDwordSlotSix44f880,
+  nativeRunStageThunks44f9e0
 } from '../../src/native/functions/resourcePresentation';
 
 it('wraps 0x418174 native branch selection',()=>{
@@ -207,4 +209,27 @@ it('reverses 0x41ED5C rows in place',()=>{
   expect([...buffer]).toEqual([
     10,11,12,7,8,9,4,5,6,1,2,3
   ]);
+});
+
+it('copies 0x44F840/880 dwords into object slots five and six',()=>{
+  const written:string[]=[];
+  const host={
+    copyObjectSlot:(_object:unknown,index:number,bytes:Uint8Array)=>
+      written.push(`${index}:${[...bytes].join('.')}`)
+  };
+  nativeCopyDwordSlotFive44f840('object',0x12345678,host);
+  nativeCopyDwordSlotSix44f880('object',0x01020304,host);
+  expect(written).toEqual([
+    '5:120.86.52.18','6:4.3.2.1'
+  ]);
+});
+
+it('runs the 0x44F9E0 thunk order',()=>{
+  const calls:string[]=[];
+  nativeRunStageThunks44f9e0({
+    call:(address:string,..._args:number[])=>{
+      calls.push(address);return 0;
+    }
+  });
+  expect(calls).toEqual(['451a07','44fa10']);
 });
