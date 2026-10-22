@@ -9,6 +9,11 @@ native window behavior (`792x480` roster, `654x480` item overview,
 inspector, scenario selectors and HTML command buttons are hidden unless the
 page is opened with `?chrome=1` for debugging.
 
+Win32 modal client origins are measured directly from hidden instances of the
+original dialog resources. Framed dialogs use `(9,38)` rather than a symmetric
+frame split; see `native-dialog-geometry.md`. This geometry drives both Canvas
+drawing and pointer hit-testing.
+
 The top strip is drawn from the original `ToolbarWindow32` resources:
 
 - bitmap resource `302`, exported as `strip.png`;

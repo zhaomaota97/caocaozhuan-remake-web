@@ -203,6 +203,7 @@ interface NativeDialogTemplate {
   };
   nativeClientPixels?:[number,number];
   nativeWindowPixels?:[number,number];
+  nativeClientOriginPixels?:[number,number];
   dialogBasePixels?:[number,number];
   controls:NativeDialogControl[];
 }
@@ -1857,8 +1858,7 @@ export class BattleCanvas {
     if(!placement||!template)return;
     const [windowWidth,windowHeight]=template.nativeWindowPixels??[116,150];
     const [clientWidth,clientHeight]=template.nativeClientPixels??[110,144];
-    const borderX=Math.trunc((windowWidth-clientWidth)/2);
-    const borderY=Math.trunc((windowHeight-clientHeight)/2);
+    const [borderX,borderY]=this.nativeDialogClientOrigin(template);
     const c=this.context;
     c.save();
     c.translate(placement.x,placement.y);
@@ -1875,8 +1875,8 @@ export class BattleCanvas {
     c.fillRect(borderX,borderY,clientWidth,1);
     c.fillRect(borderX,borderY,1,clientHeight);
     c.fillStyle='#ffffff';
-    c.fillRect(borderX,clientHeight-1,clientWidth,1);
-    c.fillRect(clientWidth-1,borderY,1,clientHeight);
+    c.fillRect(borderX,borderY+clientHeight-1,clientWidth,1);
+    c.fillRect(borderX+clientWidth-1,borderY,1,clientHeight);
     const iconByControl:Record<number,number>={0x507:0,0x508:1,0x509:2,0x50b:3};
     for(const control of template.controls){
       if(!control.nativeRectPixels)continue;
@@ -1950,6 +1950,26 @@ export class BattleCanvas {
     ];
   }
 
+  /**
+   * Original client origin measured from a hidden instance of the dialog.
+   * The fallback preserves legacy resources that have no measured client
+   * origin; all game dialogs with a non-client frame now use the exact axis
+   * offsets instead of assuming a symmetric frame.
+   */
+  private nativeDialogClientOrigin(
+    template:NativeDialogTemplate
+  ): [number,number] {
+    if(template.nativeClientOriginPixels)return [
+      ...template.nativeClientOriginPixels
+    ];
+    const [windowWidth,windowHeight]=template.nativeWindowPixels??[0,0];
+    const [clientWidth,clientHeight]=template.nativeClientPixels??[0,0];
+    return [
+      Math.trunc((windowWidth-clientWidth)/2),
+      Math.trunc((windowHeight-clientHeight)/2)
+    ];
+  }
+
   private drawNativeCaption(
     windowWidth:number,borderY:number,title:string,font:string
   ):void{
@@ -1981,11 +2001,12 @@ export class BattleCanvas {
   }
 
   private nativeDialogCaptionCloseHit(
-    windowWidth:number,windowHeight:number,clientHeight:number,
+    template:NativeDialogTemplate,
     originX:number,originY:number,
     pixelX:number,pixelY:number
   ):boolean{
-    const borderY=Math.trunc((windowHeight-clientHeight)/2);
+    const [windowWidth]=template.nativeWindowPixels??[0,0];
+    const [,borderY]=this.nativeDialogClientOrigin(template);
     const height=Math.max(0,borderY-8);
     if(height<12)return false;
     const x=originX+windowWidth-20;
@@ -2307,8 +2328,7 @@ export class BattleCanvas {
     const [clientWidth,clientHeight]=template.nativeClientPixels??[322,358];
     const originX=Math.trunc((VIEW_W-windowWidth)/2);
     const originY=Math.trunc((VIEW_H-windowHeight)/2);
-    const borderX=Math.trunc((windowWidth-clientWidth)/2);
-    const borderY=Math.trunc((windowHeight-clientHeight)/2);
+    const [borderX,borderY]=this.nativeDialogClientOrigin(template);
     const controls=new Map(template.controls.map(control=>[control.id,control]));
     const listRect=controls.get(1313)?.nativeRectPixels;
     const cancelRect=controls.get(2)?.nativeRectPixels;
@@ -2329,8 +2349,8 @@ export class BattleCanvas {
     c.fillRect(borderX,borderY,clientWidth,1);
     c.fillRect(borderX,borderY,1,clientHeight);
     c.fillStyle='#ffffff';
-    c.fillRect(borderX,clientHeight-1,clientWidth,1);
-    c.fillRect(clientWidth-1,borderY,1,clientHeight);
+    c.fillRect(borderX,borderY+clientHeight-1,clientWidth,1);
+    c.fillRect(borderX+clientWidth-1,borderY,1,clientHeight);
     const [listX,listY,listWidth,listHeight]=listRect;
     this.drawNativeSunkenPanel(
       borderX+listX,borderY+listY,listWidth,listHeight
@@ -2420,8 +2440,7 @@ export class BattleCanvas {
     const [clientWidth,clientHeight]=template.nativeClientPixels??[340,339];
     const originX=Math.trunc((VIEW_W-windowWidth)/2);
     const originY=Math.trunc((VIEW_H-windowHeight)/2);
-    const borderX=Math.trunc((windowWidth-clientWidth)/2);
-    const borderY=Math.trunc((windowHeight-clientHeight)/2);
+    const [borderX,borderY]=this.nativeDialogClientOrigin(template);
     const controls=new Map(template.controls.map(control=>[control.id,control]));
     const listRect=controls.get(1313)?.nativeRectPixels;
     const cancelRect=controls.get(2)?.nativeRectPixels;
@@ -2442,8 +2461,8 @@ export class BattleCanvas {
     c.fillRect(borderX,borderY,clientWidth,1);
     c.fillRect(borderX,borderY,1,clientHeight);
     c.fillStyle='#ffffff';
-    c.fillRect(borderX,clientHeight-1,clientWidth,1);
-    c.fillRect(clientWidth-1,borderY,1,clientHeight);
+    c.fillRect(borderX,borderY+clientHeight-1,clientWidth,1);
+    c.fillRect(borderX+clientWidth-1,borderY,1,clientHeight);
     const [listX,listY,listWidth,listHeight]=listRect;
     c.fillStyle='#ffffff';
     c.fillRect(borderX+listX,borderY+listY,listWidth,listHeight);
@@ -2653,8 +2672,7 @@ export class BattleCanvas {
     const [clientWidth,clientHeight]=template.nativeClientPixels??[372,388];
     const originX=Math.trunc((VIEW_W-windowWidth)/2);
     const originY=Math.trunc((VIEW_H-windowHeight)/2);
-    const borderX=Math.trunc((windowWidth-clientWidth)/2);
-    const borderY=Math.trunc((windowHeight-clientHeight)/2);
+    const [borderX,borderY]=this.nativeDialogClientOrigin(template);
     const controls=new Map(template.controls.map(control=>[control.id,control]));
     const font=this.nativeDialogFont(template);
     const c=this.context;
@@ -2993,8 +3011,7 @@ export class BattleCanvas {
     const [clientWidth,clientHeight]=template.nativeClientPixels??[474,261];
     const originX=Math.trunc((VIEW_W-windowWidth)/2);
     const originY=Math.trunc((VIEW_H-windowHeight)/2);
-    const borderX=Math.trunc((windowWidth-clientWidth)/2);
-    const borderY=Math.trunc((windowHeight-clientHeight)/2);
+    const [borderX,borderY]=this.nativeDialogClientOrigin(template);
     const controls=new Map(template.controls.map(control=>[control.id,control]));
     const listRect=controls.get(1487)?.nativeRectPixels??[8,28,458,191];
     const cancelRect=controls.get(2)?.nativeRectPixels??[366,227,100,26];
@@ -3200,8 +3217,7 @@ export class BattleCanvas {
     const [clientWidth,clientHeight]=template.nativeClientPixels??[326,411];
     const originX=Math.trunc((VIEW_W-windowWidth)/2);
     const originY=Math.trunc((VIEW_H-windowHeight)/2);
-    const borderX=Math.trunc((windowWidth-clientWidth)/2);
-    const borderY=Math.trunc((windowHeight-clientHeight)/2);
+    const [borderX,borderY]=this.nativeDialogClientOrigin(template);
     const controls=new Map(template.controls.map(control=>[control.id,control]));
     const font=this.nativeDialogFont(template);
     const c=this.context;
@@ -3379,8 +3395,7 @@ export class BattleCanvas {
     const [clientWidth,clientHeight]=template.nativeClientPixels??[402,272];
     const originX=Math.trunc((VIEW_W-windowWidth)/2);
     const originY=Math.trunc((VIEW_H-windowHeight)/2);
-    const borderX=Math.trunc((windowWidth-clientWidth)/2);
-    const borderY=Math.trunc((windowHeight-clientHeight)/2);
+    const [borderX,borderY]=this.nativeDialogClientOrigin(template);
     const font=this.nativeDialogFont(template);
     const c=this.context;
     c.save();
@@ -3459,8 +3474,7 @@ export class BattleCanvas {
     const [clientWidth,clientHeight]=template.nativeClientPixels??[windowWidth,windowHeight];
     const originX=Math.trunc((VIEW_W-windowWidth)/2);
     const originY=Math.trunc((VIEW_H-windowHeight)/2);
-    const borderX=Math.trunc((windowWidth-clientWidth)/2);
-    const borderY=Math.trunc((windowHeight-clientHeight)/2);
+    const [borderX,borderY]=this.nativeDialogClientOrigin(template);
     const c=this.context;
     c.save();
     c.translate(originX,originY);
@@ -4147,8 +4161,7 @@ export class BattleCanvas {
       themeDialog:()=>{}
     };
     nativeLayoutConfirmDialog(view.message,view.title,1,host);
-    const borderX=Math.trunc((windowWidth-clientWidth)/2);
-    const borderY=Math.trunc((windowHeight-clientHeight)/2);
+    const [borderX,borderY]=this.nativeDialogClientOrigin(template);
     return {
       template,view,resourceId,windowWidth,windowHeight,
       clientWidth,clientHeight,borderX,borderY,
@@ -4449,8 +4462,7 @@ export class BattleCanvas {
     const [clientWidth,clientHeight]=template.nativeClientPixels??[798,568];
     const originX=Math.trunc((VIEW_W-windowWidth)/2);
     const originY=Math.trunc((VIEW_H-windowHeight)/2);
-    const borderX=Math.trunc((windowWidth-clientWidth)/2);
-    const borderY=Math.trunc((windowHeight-clientHeight)/2);
+    const [borderX,borderY]=this.nativeDialogClientOrigin(template);
     const controls=new Map(template.controls.map(control=>[control.id,control]));
     const c=this.context;
     c.save();
@@ -4464,12 +4476,16 @@ export class BattleCanvas {
     c.fillStyle='#808080';
     c.fillRect(0,windowHeight-1,windowWidth,1);
     c.fillRect(windowWidth-1,0,1,windowHeight);
+    this.drawNativeCaption(
+      windowWidth,borderY,template.title??'\u9009\u62e9\u6b66\u5c06',
+      this.nativeDialogFont(template)
+    );
     c.fillStyle='#000000';
     c.fillRect(borderX,borderY,clientWidth,1);
     c.fillRect(borderX,borderY,1,clientHeight);
     c.fillStyle='#ffffff';
-    c.fillRect(borderX,clientHeight-1,clientWidth,1);
-    c.fillRect(clientWidth-1,borderY,1,clientHeight);
+    c.fillRect(borderX,borderY+clientHeight-1,clientWidth,1);
+    c.fillRect(borderX+clientWidth-1,borderY,1,clientHeight);
 
     const rosterRect=controls.get(1087)?.nativeRectPixels??[8,9,532,383];
     this.drawNativeSunkenPanel(
@@ -4723,11 +4739,9 @@ export class BattleCanvas {
       const [clientWidth,clientHeight]=template.nativeClientPixels??[798,568];
       const originX=Math.trunc((VIEW_W-windowWidth)/2);
       const originY=Math.trunc((VIEW_H-windowHeight)/2);
-      const borderX=Math.trunc((windowWidth-clientWidth)/2);
-      const borderY=Math.trunc((windowHeight-clientHeight)/2);
+      const [borderX,borderY]=this.nativeDialogClientOrigin(template);
       if(this.nativeDialogCaptionCloseHit(
-        windowWidth,windowHeight,clientHeight,
-        originX,originY,pixelX,pixelY
+        template,originX,originY,pixelX,pixelY
       )){
         this.partySetupView.onCancel();
         return;
@@ -4764,11 +4778,9 @@ export class BattleCanvas {
       const [clientWidth,clientHeight]=template.nativeClientPixels??[326,411];
       const originX=Math.trunc((VIEW_W-windowWidth)/2);
       const originY=Math.trunc((VIEW_H-windowHeight)/2);
-      const borderX=Math.trunc((windowWidth-clientWidth)/2);
-      const borderY=Math.trunc((windowHeight-clientHeight)/2);
+      const [borderX,borderY]=this.nativeDialogClientOrigin(template);
       if(this.nativeDialogCaptionCloseHit(
-        windowWidth,windowHeight,clientHeight,
-        originX,originY,pixelX,pixelY
+        template,originX,originY,pixelX,pixelY
       )){
         view.onCancel();
         this.hideNativeSettings();
@@ -4863,8 +4875,7 @@ export class BattleCanvas {
       const layout=this.nativeConfirmLayout();
       if(layout){
         if(this.nativeDialogCaptionCloseHit(
-          layout.windowWidth,layout.windowHeight,layout.clientHeight,
-          layout.originX,layout.originY,pixelX,pixelY
+          layout.template,layout.originX,layout.originY,pixelX,pixelY
         )){
           const onCancel=this.confirmView.onCancel;
           this.confirmView=undefined;
@@ -4904,11 +4915,9 @@ export class BattleCanvas {
         const [clientWidth,clientHeight]=template.nativeClientPixels??[windowWidth,windowHeight];
         const originX=Math.trunc((VIEW_W-windowWidth)/2);
         const originY=Math.trunc((VIEW_H-windowHeight)/2);
-        const borderX=Math.trunc((windowWidth-clientWidth)/2);
-        const borderY=Math.trunc((windowHeight-clientHeight)/2);
+        const [borderX,borderY]=this.nativeDialogClientOrigin(template);
         if(this.nativeDialogCaptionCloseHit(
-          windowWidth,windowHeight,clientHeight,
-          originX,originY,pixelX,pixelY
+          template,originX,originY,pixelX,pixelY
         )){
           this.hideNativeToolbarDialog();
           return;
@@ -5132,11 +5141,9 @@ export class BattleCanvas {
       const [clientWidth,clientHeight]=this.unitInfoTemplate.nativeClientPixels??[372,388];
       const originX=Math.trunc((VIEW_W-windowWidth)/2);
       const originY=Math.trunc((VIEW_H-windowHeight)/2);
-      const borderX=Math.trunc((windowWidth-clientWidth)/2);
-      const borderY=Math.trunc((windowHeight-clientHeight)/2);
+      const [borderX,borderY]=this.nativeDialogClientOrigin(this.unitInfoTemplate);
       if(this.nativeDialogCaptionCloseHit(
-        windowWidth,windowHeight,clientHeight,
-        originX,originY,pixelX,pixelY
+        this.unitInfoTemplate,originX,originY,pixelX,pixelY
       )){
         this.unitInfoView.onClose();
         return;
@@ -5204,8 +5211,7 @@ export class BattleCanvas {
     const [clientWidth,clientHeight]=template.nativeClientPixels??[774,332];
     const originX=Math.trunc((VIEW_W-windowWidth)/2);
     const originY=Math.trunc((VIEW_H-windowHeight)/2);
-    const borderX=Math.trunc((windowWidth-clientWidth)/2);
-    const borderY=Math.trunc((windowHeight-clientHeight)/2);
+    const [borderX,borderY]=this.nativeDialogClientOrigin(template);
     const list=template.controls.find(
       control=>control.id===1026
     )?.nativeRectPixels??[8,4,758,287];

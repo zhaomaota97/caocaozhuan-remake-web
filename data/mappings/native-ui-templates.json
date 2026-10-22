@@ -452,6 +452,10 @@
         344,
         458
       ],
+      "nativeClientOriginPixels": [
+        9,
+        38
+      ],
       "dialogBasePixels": [
         8,
         15
@@ -961,6 +965,10 @@
       "nativeWindowPixels": [
         390,
         435
+      ],
+      "nativeClientOriginPixels": [
+        9,
+        38
       ],
       "dialogBasePixels": [
         8,
@@ -1687,6 +1695,10 @@
         408,
         278
       ],
+      "nativeClientOriginPixels": [
+        3,
+        3
+      ],
       "dialogBasePixels": [
         8,
         15
@@ -2402,6 +2414,10 @@
         792,
         379
       ],
+      "nativeClientOriginPixels": [
+        9,
+        38
+      ],
       "dialogBasePixels": [
         8,
         15
@@ -2532,6 +2548,10 @@
       "nativeWindowPixels": [
         288,
         225
+      ],
+      "nativeClientOriginPixels": [
+        9,
+        38
       ],
       "dialogBasePixels": [
         8,
@@ -3855,6 +3875,10 @@
         816,
         615
       ],
+      "nativeClientOriginPixels": [
+        9,
+        38
+      ],
       "dialogBasePixels": [
         8,
         15
@@ -3937,6 +3961,10 @@
       "nativeWindowPixels": [
         346,
         345
+      ],
+      "nativeClientOriginPixels": [
+        3,
+        3
       ],
       "dialogBasePixels": [
         8,
@@ -4092,6 +4120,10 @@
         116,
         150
       ],
+      "nativeClientOriginPixels": [
+        3,
+        3
+      ],
       "dialogBasePixels": [
         8,
         15
@@ -4243,6 +4275,10 @@
       "nativeWindowPixels": [
         328,
         364
+      ],
+      "nativeClientOriginPixels": [
+        3,
+        3
       ],
       "dialogBasePixels": [
         8,
@@ -4997,6 +5033,10 @@
         356,
         276
       ],
+      "nativeClientOriginPixels": [
+        3,
+        3
+      ],
       "dialogBasePixels": [
         8,
         15
@@ -5197,6 +5237,10 @@
         298,
         146
       ],
+      "nativeClientOriginPixels": [
+        9,
+        38
+      ],
       "dialogBasePixels": [
         8,
         15
@@ -5321,6 +5365,10 @@
       "nativeWindowPixels": [
         654,
         439
+      ],
+      "nativeClientOriginPixels": [
+        9,
+        38
       ],
       "dialogBasePixels": [
         8,
@@ -6720,6 +6768,10 @@
         804,
         473
       ],
+      "nativeClientOriginPixels": [
+        9,
+        38
+      ],
       "dialogBasePixels": [
         8,
         15
@@ -8036,6 +8088,10 @@
         804,
         469
       ],
+      "nativeClientOriginPixels": [
+        9,
+        38
+      ],
       "dialogBasePixels": [
         8,
         15
@@ -8221,6 +8277,10 @@
         652,
         473
       ],
+      "nativeClientOriginPixels": [
+        9,
+        38
+      ],
       "dialogBasePixels": [
         8,
         15
@@ -8305,6 +8365,10 @@
       "nativeWindowPixels": [
         422,
         221
+      ],
+      "nativeClientOriginPixels": [
+        9,
+        38
       ],
       "dialogBasePixels": [
         8,
@@ -8510,6 +8574,10 @@
         804,
         521
       ],
+      "nativeClientOriginPixels": [
+        9,
+        38
+      ],
       "dialogBasePixels": [
         8,
         15
@@ -8610,6 +8678,10 @@
         492,
         308
       ],
+      "nativeClientOriginPixels": [
+        9,
+        38
+      ],
       "dialogBasePixels": [
         8,
         15
@@ -8709,6 +8781,10 @@
       "nativeWindowPixels": [
         492,
         308
+      ],
+      "nativeClientOriginPixels": [
+        9,
+        38
       ],
       "dialogBasePixels": [
         8,
@@ -8813,6 +8889,10 @@
       "nativeWindowPixels": [
         144,
         154
+      ],
+      "nativeClientOriginPixels": [
+        9,
+        38
       ],
       "dialogBasePixels": [
         8,
@@ -8941,6 +9021,10 @@
         260,
         154
       ],
+      "nativeClientOriginPixels": [
+        9,
+        38
+      ],
       "dialogBasePixels": [
         8,
         15
@@ -8978,6 +9062,10 @@
       "nativeWindowPixels": [
         374,
         167
+      ],
+      "nativeClientOriginPixels": [
+        0,
+        0
       ],
       "dialogBasePixels": [
         8,
@@ -9063,6 +9151,10 @@
       "nativeWindowPixels": [
         262,
         100
+      ],
+      "nativeClientOriginPixels": [
+        9,
+        38
       ],
       "dialogBasePixels": [
         8,
@@ -9208,6 +9300,10 @@
       "nativeWindowPixels": [
         416,
         180
+      ],
+      "nativeClientOriginPixels": [
+        9,
+        38
       ],
       "dialogBasePixels": [
         8,

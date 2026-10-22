@@ -237,12 +237,12 @@ test('battle toolbar commands open their native information surfaces',async({pag
     ).nativeRectPixels;
     const metrics=renderer.nativeViewMetrics();
     const [windowWidth,windowHeight]=template.nativeWindowPixels;
-    const [clientWidth,clientHeight]=template.nativeClientPixels;
+    const [borderX,borderY]=template.nativeClientOriginPixels;
     return {
       x:Math.trunc((metrics.width-windowWidth)/2)
-        +Math.trunc((windowWidth-clientWidth)/2)+rect[0]+rect[2]/2,
+        +borderX+rect[0]+rect[2]/2,
       y:Math.trunc((metrics.height-windowHeight)/2)
-        +Math.trunc((windowHeight-clientHeight)/2)+rect[1]+rect[3]/2
+        +borderY+rect[1]+rect[3]/2
     };
   });
   await clickCanvas(enemyRadio.x,enemyRadio.y);
@@ -258,7 +258,7 @@ test('battle toolbar commands open their native information surfaces',async({pag
     ).nativeRectPixels;
     const metrics=renderer.nativeViewMetrics();
     const [windowWidth,windowHeight]=template.nativeWindowPixels;
-    const [clientWidth,clientHeight]=template.nativeClientPixels;
+    const [borderX,borderY]=template.nativeClientOriginPixels;
     const measure=(text:string)=>
       renderer.measureNativeDialogText(text,template).width;
     const widths=[
@@ -266,10 +266,10 @@ test('battle toolbar commands open their native information surfaces',async({pag
     ];
     return {
       x:Math.trunc((metrics.width-windowWidth)/2)
-        +Math.trunc((windowWidth-clientWidth)/2)+list[0]+1
+        +borderX+list[0]+1
         +widths[0]+widths[1]+widths[2]/2,
       y:Math.trunc((metrics.height-windowHeight)/2)
-        +Math.trunc((windowHeight-clientHeight)/2)+list[1]+1+10
+        +borderY+list[1]+1+10
     };
   });
   await clickCanvas(levelHeader.x,levelHeader.y);
@@ -282,12 +282,12 @@ test('battle toolbar commands open their native information surfaces',async({pag
     ).nativeRectPixels;
     const metrics=renderer.nativeViewMetrics();
     const [windowWidth,windowHeight]=template.nativeWindowPixels;
-    const [clientWidth,clientHeight]=template.nativeClientPixels;
+    const [borderX,borderY]=template.nativeClientOriginPixels;
     return {
       x:Math.trunc((metrics.width-windowWidth)/2)
-        +Math.trunc((windowWidth-clientWidth)/2)+list[0]+list[2]-9,
+        +borderX+list[0]+list[2]-9,
       y:Math.trunc((metrics.height-windowHeight)/2)
-        +Math.trunc((windowHeight-clientHeight)/2)
+        +borderY
         +list[1]+1+20+list[3]-2-20-8
     };
   });
@@ -301,12 +301,12 @@ test('battle toolbar commands open their native information surfaces',async({pag
     ).nativeRectPixels;
     const metrics=renderer.nativeViewMetrics();
     const [windowWidth,windowHeight]=template.nativeWindowPixels;
-    const [clientWidth,clientHeight]=template.nativeClientPixels;
+    const [borderX,borderY]=template.nativeClientOriginPixels;
     return {
       x:Math.trunc((metrics.width-windowWidth)/2)
-        +Math.trunc((windowWidth-clientWidth)/2)+list[0]+20,
+        +borderX+list[0]+20,
       y:Math.trunc((metrics.height-windowHeight)/2)
-        +Math.trunc((windowHeight-clientHeight)/2)+list[1]+1+20+9
+        +borderY+list[1]+1+20+9
     };
   });
   const rosterMetrics=await page.evaluate(
@@ -378,7 +378,7 @@ test('battle toolbar commands open their native information surfaces',async({pag
   const itemOriginY=Math.trunc((itemMetrics.height-439)/2);
   await clickCanvas(
     itemOriginX+9+itemTab[0]+itemTab[2]/2,
-    itemOriginY+23+itemTab[1]+itemTab[3]/2
+    itemOriginY+38+itemTab[1]+itemTab[3]/2
   );
   expect(await state()).toMatchObject({
     itemTab:1,
@@ -779,14 +779,14 @@ test('R_28 applies the native party setup command',async({page})=>{
     x:metrics.rect.left+x*metrics.rect.width/metrics.width,
     y:metrics.rect.top+y*metrics.rect.height/metrics.height
   });
-  const selectedCell=canvasPoint(9+8+25,23+413+20);
+  const selectedCell=canvasPoint(9+8+25,38+413+20);
   await page.mouse.click(selectedCell.x,selectedCell.y);
   await expect.poll(
     ()=>page.evaluate(()=>new DataView(
       (window as any).nativePort.session.partySetupState.bytes.buffer
     ).getUint32(0x108,true))
   ).toBe(0);
-  const cancel=canvasPoint(9+674+57,23+538+13);
+  const cancel=canvasPoint(9+674+57,38+538+13);
   await page.mouse.click(cancel.x,cancel.y);
   await expect(page.locator('#party-setup')).toBeHidden();
   expect(await page.evaluate(
@@ -878,7 +878,7 @@ test('S01 opens the native-derived unit information dialog',async({page})=>{
     const tab=unitInfoTabs[index];
     return canvasPoint(
       unitInfoOriginX+9+166+tab.x+tab.width/2,
-      unitInfoOriginY+23+6+tab.y+tab.height/2
+      unitInfoOriginY+38+6+tab.y+tab.height/2
     );
   };
   const strategyTab=tabPoint(2);
@@ -896,7 +896,7 @@ test('S01 opens the native-derived unit information dialog',async({page})=>{
   );
   expect(beforeNext.canNext).toBe(true);
   const nextUnit=canvasPoint(
-    unitInfoOriginX+9+88+40,unitInfoOriginY+23+354+12
+    unitInfoOriginX+9+88+40,unitInfoOriginY+38+354+12
   );
   await page.mouse.click(nextUnit.x,nextUnit.y);
   await expect.poll(()=>page.evaluate(
@@ -906,7 +906,7 @@ test('S01 opens the native-derived unit information dialog',async({page})=>{
     ()=>(window as any).nativePort.renderer.nativeUnitInfoBounds()
   )).toMatchObject({tab:4,pageResourceId:284});
   const nativeClose=canvasPoint(
-    unitInfoOriginX+390-12,unitInfoOriginY+11
+    unitInfoOriginX+390-12,unitInfoOriginY+19
   );
   await page.mouse.click(nativeClose.x,nativeClose.y);
   await expect(page.locator('#unit-info-dialog')).toBeHidden();
@@ -1757,18 +1757,18 @@ test('native environment settings write common flags and speeds',async({page})=>
       box.x+x*box.width/640,box.y+y*box.height/480
     );
   };
-  await clickCanvas(187,139);
-  await clickCanvas(407,272);
-  await clickCanvas(407,326);
-  await clickCanvas(332,371);
-  await clickCanvas(332,439);
+  await clickCanvas(187,154);
+  await clickCanvas(407,287);
+  await clickCanvas(407,341);
+  await clickCanvas(332,386);
+  await clickCanvas(332,454);
   expect(await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeSettingsState()
   )).toMatchObject({
     sound:false,music:true,movementSpeed:2,messageSpeed:0,
     dialoguePattern:3
   });
-  await clickCanvas(251,415);
+  await clickCanvas(251,430);
   await expect(page.locator('#settings-dialog')).toBeHidden();
   expect(await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeSettingsState()
