@@ -26,7 +26,8 @@ import {
   nativeDestroyArray4757f0,nativeDestroyComposite472de0,
   nativeDestroyItemDescriptor472f10,nativeConstructor472ab0,
   nativeConstructor472960,nativeConstructor472cb0,
-  nativeDestroyComposite4729c0,nativeConstructor472a50
+  nativeDestroyComposite4729c0,nativeConstructor472a50,
+  nativeConstructor4728c0
 } from '../../src/native/functions/itemObjectState';
 
 function dword(bytes:Uint8Array,offset:number):number{
@@ -353,6 +354,20 @@ it('destroys the 0x472960/0x4729C0 pair at +0x2028',()=>{
   expect(global.count).toBe(0);
   expect(dword(record.bytes,0x2028)).toBe(0x486f00);
   expect(calls).toEqual(['descriptor']);
+});
+
+it('constructs the 0x4728C0 three-child menu object',()=>{
+  const record={bytes:new Uint8Array(0x800).fill(0xaa)};
+  const global={count:0};
+  nativeConstructor4728c0(record,global,{
+    initializeControlExtension:()=>{}
+  } as any);
+  expect([
+    dword(record.bytes,0),dword(record.bytes,0xc),
+    dword(record.bytes,0x6a0),dword(record.bytes,0x778),
+    record.bytes[8]
+  ]).toEqual([0,0x4864d0,0x486f90,0x486580,0]);
+  expect(global.count).toBe(5);
 });
 
 it('preserves the 0x4756A0 and 0x472B80 destruction order',()=>{

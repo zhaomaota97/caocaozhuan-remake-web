@@ -944,6 +944,27 @@ export const nativeConstructor472a50=defineNativeFunction(
   }
 );
 
+/** Original 0x4728C0 three-child menu object constructor. */
+export const nativeConstructor4728c0=defineNativeFunction(
+  {
+    address:'0x004728C0',
+    name:'FUN_004728c0',
+    evidence:'docs/native-main/pseudocode/004728c0.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal,
+    host:NativeItemCompositeLifecycleHost
+  ):NativeItemObjectRecord=>{
+    nativeInitializeItemListObjectVariant(subRecord(record,0xc),global,host);
+    nativeConstructor472940(subRecord(record,0x6a0),global,host);
+    nativeInitializeItemListControl(subRecord(record,0x778),global);
+    writeU32(record,0,0);
+    writeU8(record,8,0);
+    return record;
+  }
+);
+
 /** Original 0x4756A0 composite-control destruction order. */
 export const nativeDestroyComposite4756a0=defineNativeFunction(
   {
