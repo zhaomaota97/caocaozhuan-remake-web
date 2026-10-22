@@ -330,7 +330,10 @@ the discovery count from the catalog fixture instead of the previous
   `0x45C052/0x45CAE9` hover/click state, `0x45D85D` add/remove compaction,
   and the integer `0x45C0EE` confirmation threshold are shared by session and
   Canvas input. The native selected identities are read through
-  `0x45F790/0x45F830`.
+  `0x45F790/0x45F830`. Control update `0x45C085` preserves the clicked
+  `0xFF` sentinel and threshold gate, while `0x45C528` commits a nonzero
+  dialog handle and conditionally enables control `1`; only the Win32
+  `EnableWindow` sink remains host-owned.
 - Party-setup candidate cells now follow `0x45C119/0x45CE6D`: `0x406947`
   selects a `UNIT_MOV.E5` bank, the first `48x48` frame is rendered, and
   entries below the required count are darkened through `0x430480` with

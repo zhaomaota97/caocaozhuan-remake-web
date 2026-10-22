@@ -7,11 +7,13 @@ import {
   nativePartySetupCandidateIdentity,nativePartySetupCandidateState,
   nativePartySetupCandidateX,nativePartySetupCandidateY,
   nativePartySetupClickedCandidate,nativePartySetupConfirmationEnabled,
+  nativeApplyPartySetupDialogWindow,
   nativeRefreshPartySetupDetails,
   nativePartySetupSelectedAt,nativePartySetupSelectedCandidate,
   nativePartySetupSelectedPosition,nativePartySetupVisiblePosition,
   nativeResetPartySetupSelection,nativeSetPartySetupCandidateState,
   nativeRunPartySetupDialog,nativeTogglePartySetupCandidate,
+  nativeUpdatePartySetupClickedCandidate,
   type NativePartySetupMutationHost
 } from '../../src/native/functions/partySetup';
 import {
@@ -163,6 +165,38 @@ describe('native 0x45E6B3 party-setup controller',()=>{
     expect(nativePartySetupConfirmationEnabled(state)).toBe(true);
     new DataView(state.bytes.buffer).setUint32(0x10c,4,true);
     expect(nativePartySetupConfirmationEnabled(state)).toBe(false);
+  });
+
+  it('updates the native confirmation control from clicked and dialog state',()=>{
+    const state=nativeCreatePartySetupState();
+    nativeInitializePartySetup(state,[0,1,2],1,2);
+    const enabled:boolean[]=[];
+    nativeUpdatePartySetupClickedCandidate(state,2,{
+      enableControl:(id,value)=>{
+        expect(id).toBe(1);
+        enabled.push(value);
+      }
+    });
+    expect(state.bytes[NATIVE_PARTY_SETUP_OFFSETS.clicked]).toBe(2);
+    expect(enabled).toEqual([true]);
+
+    nativeUpdatePartySetupClickedCandidate(state,0xff,{
+      enableControl:(_id,value)=>enabled.push(value)
+    });
+    expect(state.bytes[NATIVE_PARTY_SETUP_OFFSETS.clicked]).toBe(0xff);
+    expect(enabled).toEqual([true,false]);
+
+    new DataView(state.bytes.buffer).setUint32(0x108,1,true);
+    nativeApplyPartySetupDialogWindow(state,0x1234,{
+      enableControl:(id,value)=>{
+        expect(id).toBe(1);
+        enabled.push(value);
+      }
+    });
+    expect(new DataView(state.bytes.buffer).getUint32(
+      NATIVE_PARTY_SETUP_OFFSETS.dialogWindow,true
+    )).toBe(0x1234);
+    expect(enabled).toEqual([true,false,true]);
   });
 
   it('clears only clickable non-required candidates',()=>{

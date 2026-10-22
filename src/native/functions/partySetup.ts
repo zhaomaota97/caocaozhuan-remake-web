@@ -55,6 +55,10 @@ export interface NativePartySetupDialogHost {
   runDialog(state:NativePartySetupState):void;
 }
 
+export interface NativePartySetupControlHost {
+  enableControl(controlId:number,enabled:boolean):void;
+}
+
 function dataView(state:NativePartySetupState):DataView{
   return new DataView(
     state.bytes.buffer,state.bytes.byteOffset,state.bytes.byteLength
@@ -346,6 +350,52 @@ export const nativeRestorePartySetupHover=defineNativeFunction(
     if(readU8(state,HOVERED_CANDIDATE)!==NATIVE_PARTY_SETUP_NONE){
       host.restoreTooltip();
     }
+  }
+);
+
+/**
+ * Original 0x45C085 clicked-candidate write and confirmation control update.
+ * The 0xFF sentinel always disables control 1; any other candidate enables it
+ * only when the native two-thirds threshold is met.
+ */
+export const nativeUpdatePartySetupClickedCandidate=defineNativeFunction(
+  {
+    address:'0x0045C085',
+    name:'FUN_0045c085',
+    evidence:'docs/native-main/pseudocode/0045c085.c'
+  },
+  (
+    state:NativePartySetupState,candidateValue:number,
+    host:NativePartySetupControlHost
+  ):void=>{
+    const candidate=candidateValue&0xff;
+    writeU8(state,CLICKED_CANDIDATE,candidate);
+    host.enableControl(
+      1,
+      candidate!==NATIVE_PARTY_SETUP_NONE
+        &&nativePartySetupConfirmationEnabled(state)
+    );
+  }
+);
+
+/**
+ * Original 0x45C528 dialog-window commit and conditional confirmation enable.
+ * The native path only enables control 1 after a nonempty selected list.
+ */
+export const nativeApplyPartySetupDialogWindow=defineNativeFunction(
+  {
+    address:'0x0045C528',
+    name:'FUN_0045c528',
+    evidence:'docs/native-main/pseudocode/0045c528.c'
+  },
+  (
+    state:NativePartySetupState,dialogWindow:number,
+    host:NativePartySetupControlHost
+  ):void=>{
+    if(dialogWindow!==0)writeU32(state,DIALOG_WINDOW,dialogWindow>>>0);
+    if(readU32(state,SELECTED_LENGTH)===0)return;
+    if(!nativePartySetupConfirmationEnabled(state))return;
+    host.enableControl(1,true);
   }
 );
 
