@@ -378,6 +378,10 @@ const updateNativeHud=()=>{
 
 const updateStatus=()=>{
   const shown=state.units.filter(unit=>!unit.hidden).length;
+  renderer.setNativeApplicationMenuMode(
+    session?.openingComplete&&!session.inTransition?1:0,
+    state.memory.readU8(0x004ac63c)===3
+  );
   updateNativeHud();
   const phase=session?.battleStarted
     ?{ally:'我军回合',enemy:'敌军回合',player:'我方回合'}[session.currentSide]

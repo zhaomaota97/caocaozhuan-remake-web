@@ -93,6 +93,9 @@ import {
   NATIVE_UNIT_INFO_PAGE_RESOURCES,NATIVE_UNIT_INFO_TAB_LABELS,
   nativeUnitInfoPageResource
 } from '../native/functions/unitInfo';
+import {
+  nativeSetApplicationMenuState
+} from '../native/functions/menu';
 import {selectPortraitPalette} from './portraitPalette';
 import battleToolbar from '../../data/mappings/battle-toolbar.json';
 import nativeUiTemplates from '../../data/mappings/native-ui-templates.json';
@@ -499,6 +502,9 @@ export class BattleCanvas {
   private settingsView?:NativeSettingsView;
   private readonly toolbarDialogTemplates=new Map<number,NativeDialogTemplate>();
   private toolbarDialog?:NativeToolbarDialog;
+  private readonly menuRoots:Array<{
+    root:HTMLElement;trigger:HTMLButtonElement;
+  }>=[];
   private confirmView?:NativeConfirmView;
   private dialogueView?:NativeDialogueView;
   private partySetupTemplate?:NativeDialogTemplate;
@@ -564,6 +570,7 @@ export class BattleCanvas {
         const item=document.createElement('button');
         item.type='button';
         item.textContent=child.text;
+        if(child.id)item.dataset.command=String(child.id);
         item.disabled=(child.flags&1)!==0;
         item.addEventListener('click',()=>{
           closeMenus();
@@ -583,6 +590,7 @@ export class BattleCanvas {
       });
       root.append(trigger,popup);
       menubar.append(root);
+      this.menuRoots.push({root,trigger});
     }
     document.addEventListener('pointerdown',event=>{
       if(!menubar.contains(event.target as Node))closeMenus();
@@ -888,6 +896,36 @@ export class BattleCanvas {
     if(this.nativeSmallMapVisible===visible)return;
     this.nativeSmallMapVisible=visible;
     this.draw();
+  }
+
+  setNativeApplicationMenuMode(
+    mode:number,runtimeModeIsThree:boolean
+  ):void{
+    nativeSetApplicationMenuState(
+      mode,()=>runtimeModeIsThree,
+      {send:()=>{}},
+      {
+        setEnabled:(group,item,enabled)=>{
+          if(group===0){
+            const root=this.menuRoots[item];
+            if(root)root.trigger.disabled=!enabled;
+            return;
+          }
+          const root=this.menuRoots[group];
+          if(!root)return;
+          const buttons=[...root.root.querySelectorAll<HTMLButtonElement>(
+            '.native-menu-popup button'
+          )];
+          const button=item<6
+            ?buttons[item]
+            :buttons.find(candidate=>
+              Number(candidate.dataset.command)===item
+            );
+          if(button)button.disabled=!enabled;
+        },
+        refresh:()=>{}
+      }
+    );
   }
 
   toggleNativeSmallMap(){

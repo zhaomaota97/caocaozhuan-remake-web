@@ -16,7 +16,9 @@ confirms that the larger window is a native sizing rule, not browser zoom.
 
 The outer shell now renders the native title and `APPMENU` menu
 `文件 / 功能 / 情报`; menu entries dispatch the same command IDs as the native
-window procedure.
+window procedure. `0x4759BC` drives live menu/toolbar enable state from battle
+UI mode and the runtime-mode flag; the browser mirrors its top-level,
+environment-settings, turn and intelligence enable branches.
 
 The battlefield uses the full client width minus the native `8`-pixel side
 border and the client height below the native 56-pixel toolbar. The logical
