@@ -24,6 +24,42 @@ test('debug query restores scenario selectors and the debug console',async({page
   await expect(page.locator('#debug-tools strong')).toContainText('开发调试');
 });
 
+test('native application menus support keyboard and hover switching',async({page})=>{
+  test.setTimeout(60_000);
+  await page.goto('/?skipStory=1');
+  await expect.poll(
+    ()=>page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete)),
+    {timeout:30_000}
+  ).toBe(true);
+  const roots=page.locator('.native-menu-root > button');
+  await roots.first().focus();
+  await page.keyboard.press('ArrowDown');
+  const firstPopup=page.locator(
+    '.native-menu-root[data-open="true"] .native-menu-popup'
+  );
+  await expect(firstPopup).toBeVisible();
+  await expect(firstPopup.locator('button').first()).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator(
+    '.native-menu-root[data-open="true"] > button'
+  )).toHaveText('\u529f\u80fd');
+  await expect(page.locator(
+    '.native-menu-root[data-open="true"] .native-menu-popup button'
+  ).first()).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.native-menu-root[data-open="true"]')).toHaveCount(0);
+  await roots.nth(1).click();
+  await roots.nth(2).hover();
+  await expect(page.locator(
+    '.native-menu-root[data-open="true"] > button'
+  )).toHaveText('\u60c5\u62a5');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('F10');
+  await expect(page.locator(
+    '.native-menu-root[data-open="true"] > button'
+  )).toHaveText('\u6587\u4ef6');
+});
+
 test('battle shell uses the native toolbar without debug chrome',async({page})=>{
   test.setTimeout(60_000);
   await page.goto('/?skipStory=1');

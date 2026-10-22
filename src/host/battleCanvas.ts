@@ -617,8 +617,46 @@ export class BattleCanvas {
     const appMenu=(nativeUiTemplates as unknown as NativeUiTemplateDocument)
       .menus?.find(menu=>menu.resourceName==='APPMENU');
     let openMenu:HTMLElement|undefined;
+    const enabledPopupItems=(root:HTMLElement)=>
+      [...root.querySelectorAll<HTMLButtonElement>(
+        '.native-menu-popup button:not(:disabled)'
+      )];
+    const focusPopupItem=(root:HTMLElement,offset:number)=>{
+      const items=enabledPopupItems(root);
+      if(items.length===0)return;
+      const current=items.indexOf(document.activeElement as HTMLButtonElement);
+      const index=current<0
+        ?offset<0?items.length-1:0
+        :(current+offset+items.length)%items.length;
+      items[index]!.focus();
+    };
+    const openRoot=(root:HTMLElement,focusFirst=false)=>{
+      if(openMenu!==root){
+        closeMenus();
+        openMenu=root;
+        root.dataset.open='true';
+      }
+      const trigger=root.querySelector<HTMLButtonElement>(
+        ':scope > button'
+      );
+      trigger?.setAttribute('aria-expanded','true');
+      if(focusFirst)focusPopupItem(root,1);
+    };
+    const moveRoot=(root:HTMLElement,offset:number)=>{
+      const current=this.menuRoots.findIndex(entry=>entry.root===root);
+      if(current<0||this.menuRoots.length===0)return;
+      const next=(current+offset+this.menuRoots.length)
+        %this.menuRoots.length;
+      const target=this.menuRoots[next]!;
+      openRoot(target.root,true);
+    };
     const closeMenus=()=>{
-      openMenu?.removeAttribute('data-open');
+      if(openMenu){
+        openMenu.removeAttribute('data-open');
+        openMenu.querySelector<HTMLButtonElement>(
+          ':scope > button'
+        )?.setAttribute('aria-expanded','false');
+      }
       openMenu=undefined;
     };
     for(const entry of appMenu?.items??[]){
@@ -628,6 +666,8 @@ export class BattleCanvas {
       const trigger=document.createElement('button');
       trigger.type='button';
       trigger.textContent=entry.text;
+      trigger.setAttribute('aria-haspopup','menu');
+      trigger.setAttribute('aria-expanded','false');
       const popup=document.createElement('div');
       popup.className='native-menu-popup';
       for(const child of entry.children){
@@ -653,9 +693,41 @@ export class BattleCanvas {
         if(openMenu===root){
           closeMenus();
         }else{
+          openRoot(root);
+        }
+      });
+      trigger.addEventListener('mouseenter',()=>{
+        if(openMenu&&openMenu!==root)openRoot(root);
+      });
+      trigger.addEventListener('keydown',event=>{
+        if(event.key==='ArrowDown'){
+          event.preventDefault();
+          openRoot(root,true);
+        }else if(event.key==='ArrowLeft'){
+          event.preventDefault();
+          moveRoot(root,-1);
+        }else if(event.key==='ArrowRight'){
+          event.preventDefault();
+          moveRoot(root,1);
+        }
+      });
+      popup.addEventListener('keydown',event=>{
+        if(event.key==='ArrowDown'){
+          event.preventDefault();
+          focusPopupItem(root,1);
+        }else if(event.key==='ArrowUp'){
+          event.preventDefault();
+          focusPopupItem(root,-1);
+        }else if(event.key==='ArrowLeft'){
+          event.preventDefault();
+          moveRoot(root,-1);
+        }else if(event.key==='ArrowRight'){
+          event.preventDefault();
+          moveRoot(root,1);
+        }else if(event.key==='Escape'){
+          event.preventDefault();
           closeMenus();
-          openMenu=root;
-          root.dataset.open='true';
+          trigger.focus();
         }
       });
       root.append(trigger,popup);
@@ -664,6 +736,19 @@ export class BattleCanvas {
     }
     document.addEventListener('pointerdown',event=>{
       if(!menubar.contains(event.target as Node))closeMenus();
+    });
+    document.addEventListener('keydown',event=>{
+      if(event.key==='F10'&&this.menuRoots.length>0){
+        event.preventDefault();
+        openRoot(this.menuRoots[0]!.root,true);
+      }else if(event.key==='Escape'&&openMenu){
+        event.preventDefault();
+        const trigger=openMenu.querySelector<HTMLButtonElement>(
+          ':scope > button'
+        );
+        closeMenus();
+        trigger?.focus();
+      }
     });
     const stage=document.createElement('div');
     stage.className='battle-stage';

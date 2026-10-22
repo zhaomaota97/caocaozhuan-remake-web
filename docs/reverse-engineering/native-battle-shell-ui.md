@@ -23,6 +23,13 @@ window procedure. `0x4759BC` drives live menu/toolbar enable state from battle
 UI mode and the runtime-mode flag; the browser mirrors its top-level,
 environment-settings, turn and intelligence enable branches.
 
+The Win32-style menu interaction is restored in the host: F10 opens the first
+menu, Up/Down skips separators and disabled entries, Left/Right switches among
+the three APPMENU roots, Escape closes and restores focus, and hovering another
+root switches the open popup. These are input/message-pump responsibilities;
+command selection still follows the APPMENU resource flags and native command
+IDs.
+
 Window-system commands `0x47BD26`, `0x47BD9D`, and `0x47BC6B` are registered
 for minimize, restore, and maximize. In the browser host, maximize uses the
 same map/screen client-size calculation, restore returns to the native
