@@ -2,7 +2,8 @@ import {defineNativeFunction} from '../registry';
 import {
   nativeDestroyControlLifecycle,nativeDestroyToolbarControl,
   nativeDestroyToolbarControlInner,
-  nativeInitializeControlLifecycle,
+  nativeInitializeControl463322,nativeInitializeControlLifecycle,
+  type NativeControlConstructorState,
   type NativeControlLifecycleGlobal,type NativeControlLifecycleHost,
   type NativeControlLifecycleState
 } from './toolbarControl';
@@ -76,6 +77,27 @@ function commitLifecycleState(
   writeU32(record,0,state.currentVtable);
   writeU32(record,4,state.window);
   writeU32(record,8,state.oldWindowProc);
+}
+
+function constructorState(
+  record:NativeItemObjectRecord
+):NativeControlConstructorState{
+  return {
+    window:readU32(record,4),
+    oldWindowProc:readU32(record,8),
+    currentVtable:readU32(record,0),
+    controller:record,
+    field0c:readU32(record,0xc),
+    field10:readU32(record,0x10)
+  };
+}
+
+function commitConstructorState(
+  record:NativeItemObjectRecord,state:NativeControlConstructorState
+):void{
+  commitLifecycleState(record,state);
+  writeU32(record,0xc,Number(state.field0c));
+  writeU32(record,0x10,Number(state.field10));
 }
 
 /** Original 0x40E3A0 item-dialog base field initialization. */
@@ -585,4 +607,113 @@ export const nativeDrawItemFrameExtra=defineNativeFunction(
   ):void=>nativeDrawSystemFrameExtra(
     context,window,1,undefined,undefined,host
   )
+);
+
+/** Original 0x475600 base-dialog constructor with vtable 0x487410. */
+export const nativeConstructor475600=defineNativeFunction(
+  {
+    address:'0x00475600',
+    name:'FUN_00475600',
+    evidence:'docs/native-main/pseudocode/00475600.c'
+  },
+  (record:NativeItemObjectRecord):NativeItemObjectRecord=>{
+    nativeInitializeItemObjectBase(record);
+    writeU32(record,0,0x00487410);
+    return record;
+  }
+);
+
+/** Original 0x475810 static-control derived constructor. */
+export const nativeConstructor475810=defineNativeFunction(
+  {
+    address:'0x00475810',
+    name:'FUN_00475810',
+    evidence:'docs/native-main/pseudocode/00475810.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal,
+    host:NativeItemCompositeLifecycleHost
+  ):NativeItemObjectRecord=>{
+    nativeInitializeItemStaticControl(record,global,host);
+    writeU32(record,0,0x00487580);
+    return record;
+  }
+);
+
+/** Original 0x475750 static-control constructor variant. */
+export const nativeConstructor475750=defineNativeFunction(
+  {
+    address:'0x00475750',
+    name:'FUN_00475750',
+    evidence:'docs/native-main/pseudocode/00475750.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal,
+    host:NativeItemCompositeLifecycleHost
+  ):NativeItemObjectRecord=>{
+    nativeConstructor475810(record,global,host);
+    writeU32(record,0,0x00487488);
+    return record;
+  }
+);
+
+/** Original 0x475770 second static-control constructor variant. */
+export const nativeConstructor475770=defineNativeFunction(
+  {
+    address:'0x00475770',
+    name:'FUN_00475770',
+    evidence:'docs/native-main/pseudocode/00475770.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal,
+    host:NativeItemCompositeLifecycleHost
+  ):NativeItemObjectRecord=>{
+    nativeConstructor475810(record,global,host);
+    writeU32(record,0,0x004874e8);
+    return record;
+  }
+);
+
+/** Original 0x475620 embedded two-list dialog constructor. */
+export const nativeConstructor475620=defineNativeFunction(
+  {
+    address:'0x00475620',
+    name:'FUN_00475620',
+    evidence:'docs/native-main/pseudocode/00475620.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal,
+    host:NativeItemCompositeLifecycleHost
+  ):NativeItemObjectRecord=>{
+    nativeInitializeItemObjectBase(record);
+    nativeInitializeItemListControl(subRecord(record,0xc),global);
+    nativeConstructor475750(subRecord(record,0x18),global,host);
+    nativeConstructor475770(subRecord(record,0x68),global,host);
+    writeU32(record,0,0x00487438);
+    return record;
+  }
+);
+
+/** Original 0x475850 constructor with an embedded 0x463322 control at +8. */
+export const nativeConstructor475850=defineNativeFunction(
+  {
+    address:'0x00475850',
+    name:'FUN_00475850',
+    evidence:'docs/native-main/pseudocode/00475850.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal
+  ):NativeItemObjectRecord=>{
+    nativeInitializeItemObjectBase(record);
+    const state=constructorState(subRecord(record,8));
+    nativeInitializeControl463322(state,global);
+    commitConstructorState(subRecord(record,8),state);
+    writeU32(record,0,0x004875e0);
+    return record;
+  }
 );

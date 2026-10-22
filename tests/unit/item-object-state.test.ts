@@ -13,7 +13,9 @@ import {
   nativeInitializeActionDialogObject,nativeInitializeStartupMenuDialog,
   nativeInitializeStartupMenuList,nativeDestroyStartupMenuDialog,
   nativeInitializeBattleItemListObject,nativeInitializeBattleObject43e340,
-  nativeDestroyBattleObject43e3a0
+  nativeDestroyBattleObject43e3a0,nativeConstructor475600,
+  nativeConstructor475620,nativeConstructor475750,nativeConstructor475770,
+  nativeConstructor475810,nativeConstructor475850
 } from '../../src/native/functions/itemObjectState';
 
 function dword(bytes:Uint8Array,offset:number):number{
@@ -147,6 +149,47 @@ it('covers 0x40E210/250/463BAD and 472820 standalone constructors',()=>{
   const specialized={bytes:new Uint8Array(0x60)};
   nativeInitializeItemListObject(specialized,global,host);
   expect(dword(specialized.bytes,0)).toBe(0x486528);
+});
+
+it('preserves the 0x475600/5810/5850 constructor vtable order',()=>{
+  const base={bytes:new Uint8Array(0x40)};
+  nativeConstructor475600(base);
+  expect([0,4,8].map(offset=>dword(base.bytes,offset)))
+    .toEqual([0x487410,0,1]);
+
+  const global={count:0};
+  const host={initializeControlExtension:()=>{}} as any;
+  const staticControl={bytes:new Uint8Array(0x80)};
+  nativeConstructor475810(staticControl,global,host);
+  expect(dword(staticControl.bytes,0)).toBe(0x487580);
+  expect(global.count).toBe(2);
+
+  const derived={bytes:new Uint8Array(0x40)};
+  nativeConstructor475850(derived,global);
+  expect(dword(derived.bytes,0)).toBe(0x4875e0);
+  expect(dword(derived.bytes,8)).toBe(0x486f10);
+  expect([0x14,0x18].map(offset=>dword(derived.bytes,offset)))
+    .toEqual([0,0]);
+  expect(global.count).toBe(3);
+});
+
+it('constructs the 0x475620 embedded list hierarchy in native order',()=>{
+  const record={bytes:new Uint8Array(0x100)};
+  const global={count:0};
+  const host={initializeControlExtension:()=>{}} as any;
+  nativeConstructor475620(record,global,host);
+  expect(dword(record.bytes,0)).toBe(0x487438);
+  expect(dword(record.bytes,0xc)).toBe(0x486580);
+  expect(dword(record.bytes,0x18)).toBe(0x487488);
+  expect(dword(record.bytes,0x68)).toBe(0x4874e8);
+  expect(global.count).toBe(5);
+
+  const first={bytes:new Uint8Array(0x80)};
+  const second={bytes:new Uint8Array(0x80)};
+  nativeConstructor475750(first,{count:0},host);
+  nativeConstructor475770(second,{count:0},host);
+  expect(dword(first.bytes,0)).toBe(0x487488);
+  expect(dword(second.bytes,0)).toBe(0x4874e8);
 });
 
 it('constructs 0x41C260/41C3F0 and destroys only the +0x0C list',()=>{

@@ -1,4 +1,8 @@
 import {defineNativeFunction} from '../registry';
+import {
+  nativeThunk47435f,nativeThunk47436e,nativeThunk47439e,nativeThunk4743ad,
+  type NativeThunkHost
+} from './thunks';
 
 export const NATIVE_SOUND_NONE=0xffffffff;
 
@@ -21,6 +25,15 @@ function readAudioU16(settings:NativeAudioSettings,offset=0):number{
     throw new RangeError('Native audio settings record is truncated');
   }
   return settings.bytes[offset]!|(settings.bytes[offset+1]!<<8);
+}
+
+function readAudioU32(record:NativeAudioSettings,offset:number):number{
+  if(offset<0||offset+4>record.bytes.length){
+    throw new RangeError('Native audio record is truncated');
+  }
+  return new DataView(
+    record.bytes.buffer,record.bytes.byteOffset,record.bytes.byteLength
+  ).getUint32(offset,true);
 }
 
 function writeAudioU8(
@@ -126,6 +139,11 @@ export class NativeSoundState {
     this.busy=false;
     this.countFlag=0;
   }
+
+  /** Original 0x47471E conditional platform stop without record writes. */
+  silenceIfBusy():void{
+    if(this.busy)this.host.stop();
+  }
 }
 
 /** Original 0x47467A force/retry flag adapter. */
@@ -204,6 +222,56 @@ export const nativeStopSoundThunk=defineNativeFunction(
   (state:NativeSoundState):void=>nativeStopSound(state)
 );
 
+/** Original 0x474350 active sound-record initialization and callback entry. */
+export const nativeInitializeSoundSystems=defineNativeFunction(
+  {
+    address:'0x00474350',
+    name:'FUN_00474350',
+    evidence:'docs/native-main/pseudocode/00474350.c'
+  },
+  (host:NativeThunkHost):void=>{
+    nativeThunk47435f(host);
+    nativeThunk47436e(host);
+  }
+);
+
+/** Original 0x47438F idle sound-record initialization and callback entry. */
+export const nativeInitializeIdleSoundSystems=defineNativeFunction(
+  {
+    address:'0x0047438F',
+    name:'FUN_0047438f',
+    evidence:'docs/native-main/pseudocode/0047438f.c'
+  },
+  (host:NativeThunkHost):void=>{
+    nativeThunk47439e(host);
+    nativeThunk4743ad(host);
+  }
+);
+
+/** Original 0x47471E conditional stop of the active platform sound. */
+export const nativeSilenceBusySound=defineNativeFunction(
+  {
+    address:'0x0047471E',
+    name:'FUN_0047471e',
+    evidence:'docs/native-main/pseudocode/0047471e.c'
+  },
+  (state:NativeSoundState):void=>state.silenceIfBusy()
+);
+
+/** Original 0x47473C replay of the pending native sound id. */
+export const nativeReplayPendingSound=defineNativeFunction(
+  {
+    address:'0x0047473C',
+    name:'FUN_0047473c',
+    evidence:'docs/native-main/pseudocode/0047473c.c'
+  },
+  (state:NativeSoundState):boolean=>{
+    if(!state.busy||state.currentId===NATIVE_SOUND_NONE)return true;
+    state.busy=false;
+    return nativePlaySoundAndSetBusy(state,state.currentId);
+  }
+);
+
 /** Original 0x474A07 script sound dispatch. */
 export const nativeScriptSoundCommand=defineNativeFunction(
   {
@@ -275,6 +343,67 @@ export class NativeMusicState {
     return this.host.isPlaying();
   }
 }
+
+/** Original 0x47443F CD-audio stop followed by platform termination. */
+export interface NativeCdAudioTerminateHost {
+  terminate():void;
+}
+
+export const nativeTerminateMusic=defineNativeFunction(
+  {
+    address:'0x0047443F',
+    name:'FUN_0047443f',
+    evidence:'docs/native-main/pseudocode/0047443f.c'
+  },
+  (state:NativeMusicState,host:NativeCdAudioTerminateHost):void=>{
+    nativeStopMusic(state);
+    host.terminate();
+  }
+);
+
+export interface NativeCdAudioDeviceRecord extends NativeAudioSettings {}
+
+export interface NativeCdAudioDeviceHost {
+  pause(deviceId:number):void;
+  resume(deviceId:number):void;
+  trackCount(deviceId:number):number;
+}
+
+/** Original 0x4744FB CDAudioPause forwarding over object field +0x04. */
+export const nativePauseCdAudio=defineNativeFunction(
+  {
+    address:'0x004744FB',
+    name:'FUN_004744fb',
+    evidence:'docs/native-main/pseudocode/004744fb.c'
+  },
+  (record:NativeCdAudioDeviceRecord,host:NativeCdAudioDeviceHost):void=>{
+    host.pause(readAudioU32(record,4));
+  }
+);
+
+/** Original 0x474516 CDAudioResume forwarding over object field +0x04. */
+export const nativeResumeCdAudio=defineNativeFunction(
+  {
+    address:'0x00474516',
+    name:'FUN_00474516',
+    evidence:'docs/native-main/pseudocode/00474516.c'
+  },
+  (record:NativeCdAudioDeviceRecord,host:NativeCdAudioDeviceHost):void=>{
+    host.resume(readAudioU32(record,4));
+  }
+);
+
+/** Original 0x474596 CDAudioGetNumTracks forwarding over object field +0x04. */
+export const nativeGetCdAudioTrackCount=defineNativeFunction(
+  {
+    address:'0x00474596',
+    name:'FUN_00474596',
+    evidence:'docs/native-main/pseudocode/00474596.c'
+  },
+  (record:NativeCdAudioDeviceRecord,host:NativeCdAudioDeviceHost):void=>{
+    host.trackCount(readAudioU32(record,4));
+  }
+);
 
 /** Original 0x474531 CD-audio playback query. */
 export const nativeQueryMusicPlaying=defineNativeFunction(

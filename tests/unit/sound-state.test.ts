@@ -1,14 +1,18 @@
 import {describe,expect,it} from 'vitest';
 import {
   NativeMusicState,
-  NativeSoundState,nativeDispatchSound,nativeInitializeActiveSoundRecord,
-  nativeInitializeIdleSoundRecord,nativePlayMusicTrack,nativePlaySoundAndSetBusy,
-  nativePlaySoundWrapper,nativeQueryMusicPlaying,nativeSelectMusicTrack,
-  nativeRefreshSoundUi,nativeSetMusicTrack,nativeSoundFile,
+  NativeSoundState,nativeDispatchSound,nativeGetCdAudioTrackCount,
+  nativeInitializeActiveSoundRecord,nativeInitializeIdleSoundRecord,
+  nativeInitializeIdleSoundSystems,nativeInitializeSoundSystems,
+  nativePauseCdAudio,nativePlayMusicTrack,nativePlaySoundAndSetBusy,
+  nativePlaySoundWrapper,nativeQueryMusicPlaying,nativeReplayPendingSound,
+  nativeResumeCdAudio,nativeSelectMusicTrack,nativeRefreshSoundUi,
+  nativeSetMusicTrack,nativeSilenceBusySound,nativeSoundFile,
   nativeSoundUpdateWrapper,nativeStopMusic,nativeStopSound,
-  nativeStopSoundThunk,
-  type NativeMusicHost,type NativeSoundHost
+  nativeStopSoundThunk,nativeTerminateMusic,
+  type NativeCdAudioDeviceHost,type NativeMusicHost,type NativeSoundHost
 } from '../../src/native/functions/sound';
+import type {NativeThunkHost} from '../../src/native/functions/thunks';
 
 describe('native sound record and dispatch',()=>{
   it('initializes both captured sound records at their native offsets',()=>{
@@ -109,6 +113,44 @@ describe('native sound record and dispatch',()=>{
     nativeRefreshSoundUi(state);
     expect(events).toEqual(['play:0:19']);
   });
+
+  it('preserves the 0x474350 and 0x47438F initialization call order',()=>{
+    const calls:string[]=[];
+    const host:NativeThunkHost={call:(address,...args)=>{
+      calls.push(`${address}:${args.join(',')}`);
+      return 1;
+    }};
+    nativeInitializeSoundSystems(host);
+    nativeInitializeIdleSoundSystems(host);
+    expect(calls).toEqual([
+      '474a70:4942264','474380:',
+      '474ac0:4942256','4743bf:'
+    ]);
+  });
+
+  it('preserves 0x47471E record fields and 0x47473C replay ordering',()=>{
+    const events:string[]=[];
+    const host:NativeSoundHost={
+      stop(){events.push('stop');},
+      play(id,flags){events.push(`play:${id}:${flags}`);return true;},
+      wait(ticks){events.push(`wait:${ticks}`);}
+    };
+    const state=new NativeSoundState(host,{bytes:Uint8Array.of(0,0x10)});
+    expect(nativeReplayPendingSound(state)).toBe(true);
+    expect(events).toEqual([]);
+
+    state.currentId=24;
+    state.busy=true;
+    nativeSilenceBusySound(state);
+    expect(state.currentId).toBe(24);
+    expect(state.busy).toBe(true);
+    expect(events).toEqual(['stop']);
+
+    expect(nativeReplayPendingSound(state)).toBe(true);
+    expect(events).toEqual(['stop','stop','play:24:11']);
+    expect(state.currentId).toBe(24);
+    expect(state.busy).toBe(true);
+  });
 });
 
 describe('native CD-audio controller',()=>{
@@ -140,6 +182,39 @@ describe('native CD-audio controller',()=>{
     expect(state.currentTrack).toBe(0);
     expect(events).toEqual([
       'play:7:1','stop','play:9:1','stop'
+    ]);
+  });
+
+  it('preserves CD termination before platform teardown',()=>{
+    const events:string[]=[];
+    const host={
+      available:()=>true,
+      isPlaying:()=>true,
+      stopMusic(){events.push('stop-music');},
+      playTrack(){events.push('play-track');return true;},
+      terminate(){events.push('terminate');}
+    };
+    const state=new NativeMusicState(host,{bytes:new Uint8Array(5)});
+    state.currentTrack=7;
+    nativeTerminateMusic(state,host);
+    expect(events).toEqual(['stop-music','terminate']);
+    expect(state.currentTrack).toBe(0);
+  });
+
+  it('forwards object +0x04 through the three CDAudio wrappers',()=>{
+    const calls:string[]=[];
+    const record={bytes:new Uint8Array(0x10)};
+    new DataView(record.bytes.buffer).setUint32(4,0x12345678,true);
+    const host:NativeCdAudioDeviceHost={
+      pause:id=>calls.push(`pause:${id}`),
+      resume:id=>calls.push(`resume:${id}`),
+      trackCount:id=>{calls.push(`tracks:${id}`);return 14;}
+    };
+    nativePauseCdAudio(record,host);
+    nativeResumeCdAudio(record,host);
+    nativeGetCdAudioTrackCount(record,host);
+    expect(calls).toEqual([
+      'pause:305419896','resume:305419896','tracks:305419896'
     ]);
   });
 });
