@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1933,
+  "portedCount": 1934,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -3836,6 +3836,11 @@
       "address": "0x00427b5c",
       "file": "src/native/functions/mapProjection.ts",
       "name": "FUN_00427b5c"
+    },
+    {
+      "address": "0x00427c37",
+      "file": "src/native/functions/effectRecordOps.ts",
+      "name": "FUN_00427c37"
     },
     {
       "address": "0x00427e77",

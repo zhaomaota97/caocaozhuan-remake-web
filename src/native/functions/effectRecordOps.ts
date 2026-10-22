@@ -13,7 +13,8 @@ import {
   nativeUiSetWord18,nativeUiSetWord1a,nativeUiSetWord1e,
   nativeUiSetWord22,nativeUiSetWord2c,nativeUiSetWord2e,
   nativeUiSetWord30,nativeUiSetWord3c,nativeUnitSetFirstWord,
-  nativeRosterIdentityMask,
+  nativeRosterIdentityMask,nativeUiSetWord26,nativeUiWord04,
+  nativeUiWord06,nativeUiWord08,nativeUiWord26,
   type NativeRecord
 } from './recordFields';
 
@@ -117,5 +118,50 @@ export const nativeInitializeEffectRecord428c1e=defineNativeFunction(
     nativeUiSetWord2c(record,eighth);
     nativeSetUiTerrainPointer(record,eighth,host.terrainTable);
     return nativeRecordPointerIndex(host.recordAddress(record))&0xffff;
+  }
+);
+
+export interface NativeEffectProjectionState {
+  records:NativeRecord[];
+  projection:Int16Array;
+}
+
+/** Original 0x427C37 effect record projection-order selection sort. */
+export const nativeSortEffectRecords427c37=defineNativeFunction(
+  {
+    address:'0x00427C37',name:'FUN_00427c37',
+    evidence:'docs/native-main/pseudocode/00427c37.c'
+  },
+  (state:NativeEffectProjectionState):void=>{
+    for(const record of state.records){
+      nativeUiSetWord26(record,nativeUiWord08(record)+0x10);
+    }
+    for(let index=0;index<state.records.length;index++){
+      let current=state.records[index]!;
+      const currentX=nativeUiWord04(current)&0xffff;
+      const currentY=nativeUiWord06(current)&0xffff;
+      let currentPriority=state.projection[currentY*100+currentX]!;
+      for(let next=index+1;next<state.records.length;next++){
+        const candidate=state.records[next]!;
+        const candidateX=nativeUiWord04(candidate)&0xffff;
+        const candidateY=nativeUiWord06(candidate)&0xffff;
+        const candidatePriority=
+          state.projection[candidateY*100+candidateX]!;
+        const higherPriority=(
+          candidatePriority<currentPriority
+          ||(
+            candidatePriority===currentPriority
+            &&(nativeUiWord26(candidate)&0xffff)
+              <(nativeUiWord26(current)&0xffff)
+          )
+        );
+        if(higherPriority){
+          state.records[index]=candidate;
+          state.records[next]=current;
+          current=candidate;
+          currentPriority=candidatePriority;
+        }
+      }
+    }
   }
 );

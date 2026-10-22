@@ -1,6 +1,7 @@
 import {expect,it} from 'vitest';
 import {
-  nativeAdjustEffectBounds4281c7,nativeInitializeEffectRecord428c1e
+  nativeAdjustEffectBounds4281c7,nativeInitializeEffectRecord428c1e,
+  nativeSortEffectRecords427c37
 } from '../../src/native/functions/effectRecordOps';
 
 it('adjusts 0x4281C7 effect position by direction and footprint',()=>{
@@ -50,4 +51,26 @@ it('stores a roster effect index for a non-pointer identity',()=>{
     }
   );
   expect(state.effectIndex).toBe(0xffff);
+});
+
+it('sorts 0x427C37 effect records by projection and +0x26 ties',()=>{
+  const records=Array.from({length:3},()=>({
+    bytes:new Uint8Array(0x40)
+  }));
+  const projection=new Int16Array(10000);
+  const setup=(record:typeof records[number],x:number,y:number,
+    key:number)=>{
+    const view=new DataView(record.bytes.buffer);
+    view.setUint16(4,x,true);view.setUint16(6,y,true);
+    view.setUint16(8,key,true);
+  };
+  setup(records[0]!,1,1,5);
+  setup(records[1]!,2,1,0);
+  setup(records[2]!,3,1,0);
+  projection[1*100+1]=5;
+  projection[1*100+2]=2;
+  projection[1*100+3]=2;
+  const first=records[0],second=records[1],third=records[2];
+  nativeSortEffectRecords427c37({records,projection});
+  expect(records).toEqual([second,third,first]);
 });
