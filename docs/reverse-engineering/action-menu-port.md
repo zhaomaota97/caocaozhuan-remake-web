@@ -95,6 +95,11 @@ The same resource-driven layout now applies to item popup `242` and strategy
 popup `282`: list control `1313` and cancel control `2` receive their measured
 client rectangles at runtime, including Canvas scaling.
 
+Strategy-list columns now use `0x465453` rather than fixed host widths. Types
+zero/one/two measure the native `0x486C28/0x486C38/0x486C44` strings and add
+`0x16/0x0C/0x0C` pixels before `0x4640CD` distributes the `1313` client width
+right-to-left. Rendering uses the native three-pixel text inset.
+
 Browser E2E assertions compare both DOM rectangles against the resource-derived
 layout and require zero logical delta for controls `1313` and `2` in each popup.
 

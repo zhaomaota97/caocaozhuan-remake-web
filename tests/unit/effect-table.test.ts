@@ -2,7 +2,8 @@ import {describe,expect,it} from 'vitest';
 import {
   NATIVE_STRATEGY_COLUMN_LABELS,
   nativeEffectDefinition,nativeEffectRecord,nativeLearnedEffects,
-  nativeLearnedStrategies,nativeStrategyEffectLabel,nativeStrategyEffectType
+  nativeLearnedStrategies,nativeStrategyColumnWidth,
+  nativeStrategyEffectLabel,nativeStrategyEffectType
 } from '../../src/native/functions/effectTable';
 
 describe('native effect table',()=>{
@@ -13,6 +14,17 @@ describe('native effect table',()=>{
     const effectType=nativeStrategyEffectType(strategy.definition);
     expect(effectType).toBe(3);
     expect(nativeStrategyEffectLabel(effectType)).toBe('攻击(风)');
+  });
+
+  it('preserves 0x465453 strategy column requested widths',()=>{
+    const measured:string[]=[];
+    const host={measureText:(text:string)=>{
+      measured.push(text);
+      return text==='策略名'?48:text==='能力上升'?64:16;
+    }};
+    expect([0,1,2,3].map(type=>nativeStrategyColumnWidth(type,host)))
+      .toEqual([70,76,28,0]);
+    expect(measured).toEqual(['策略名','能力上升','99']);
   });
 
   it('retains every runtime effect geometry, relation and cost field',()=>{

@@ -43,6 +43,29 @@ export const NATIVE_STRATEGY_COLUMN_LABELS=[
   'MP'
 ] as const;
 
+export interface NativeStrategyColumnWidthHost {
+  measureText(text:string):number;
+}
+
+/**
+ * Original 0x465453 strategy-list requested column width. Native column types
+ * zero, one and two measure 0x486C28/0x486C38/0x486C44 and add 0x16/0x0C/0x0C
+ * pixels respectively.
+ */
+export const nativeStrategyColumnWidth=defineNativeFunction(
+  {
+    address:'0x00465453',
+    name:'FUN_00465453',
+    evidence:'docs/native-main/pseudocode/00465453.c'
+  },
+  (type:number,host:NativeStrategyColumnWidthHost):number=>{
+    if(type===0)return host.measureText('\u7b56\u7565\u540d')+0x16;
+    if(type===1)return host.measureText('\u80fd\u529b\u4e0a\u5347')+0x0c;
+    if(type===2)return host.measureText('99')+0x0c;
+    return 0;
+  }
+);
+
 /** Original 0x43E320 strategy-definition effect byte. */
 export const nativeStrategyEffectType=nativeBattleByte0f;
 

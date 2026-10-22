@@ -437,6 +437,7 @@ test('battle shell uses the native toolbar without debug chrome',async({page})=>
   expect(strategyMenuState.bounds).toMatchObject({
     width:248,height:293,rowCount:1,mp:30,
     columns:['策略名','效果','MP'],
+    columnWidths:[95,104,38],
     firstRow:{name:'旋风',effectText:'攻击(风)',cost:6}
   });
   expect(strategyMenuState.bounds.unitName).toBe(strategyMenuState.name);

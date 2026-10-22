@@ -61,6 +61,7 @@ import {
 import {
   nativeDrawButtonIcon,nativePaintComboItem,nativeResolveButtonPaint
 } from '../native/functions/uiDrawingWrappers';
+import {nativeFitTabWidths} from '../native/functions/toolbarControl';
 import {
   nativeBattleCellToClient,nativeCameraFollowActor,nativeCenterCameraOnTile
 } from '../native/functions/camera';
@@ -112,7 +113,7 @@ import {
   type NativeItemRow as NativeItemOverviewRow
 } from '../native/functions/itemOverview';
 import {
-  NATIVE_STRATEGY_COLUMN_LABELS
+  NATIVE_STRATEGY_COLUMN_LABELS,nativeStrategyColumnWidth
 } from '../native/functions/effectTable';
 import {
   NATIVE_TREASURE_COLUMNS,NATIVE_TREASURE_VISIBLE_ENTRIES,
@@ -1281,12 +1282,40 @@ export class BattleCanvas {
   nativeStrategyMenuBounds(){
     if(!this.strategyMenuRows||!this.strategyMenuTemplate)return undefined;
     const [width,height]=this.strategyMenuTemplate.nativeWindowPixels??[248,293];
+    const listWidth=this.strategyMenuTemplate.controls.find(
+      control=>control.id===1313
+    )?.nativeRectPixels?.[2]??239;
     return {
       width,height,rowCount:this.strategyMenuRows.length,
       unitName:this.strategyMenuName,mp:this.strategyMenuMp,
       columns:[...NATIVE_STRATEGY_COLUMN_LABELS],
+      columnWidths:this.nativeStrategyMenuColumnWidths(listWidth),
       firstRow:this.strategyMenuRows[0]
     };
+  }
+
+  private nativeStrategyMenuColumnWidths(listWidth:number):number[]{
+    const availableWidth=listWidth-2;
+    const requested=[0,1,2].map(type=>nativeStrategyColumnWidth(type,{
+      measureText:text=>this.nativeTextDisplayUnits(text)*8
+    }));
+    const widths=[0,0,0];
+    nativeFitTabWidths({window:0,count:3},{
+      clientWidth:()=>availableWidth,
+      itemWidth:index=>requested[index]??0,
+      send:(_window,message,index,lParam)=>{
+        if(message===0x101d)return widths[index]??0;
+        if(message===0x101e)widths[index]=lParam&0xffff;
+        return 0;
+      },
+      showWindow:()=>{},
+      mulDiv:(value,numerator,denominator)=>denominator===0
+        ?-1
+        :Math.floor(
+          (value*numerator+Math.trunc(denominator/2))/denominator
+        )
+    });
+    return widths;
   }
 
   showNativeItemMenu(rows:readonly NativeItemRow[]){
@@ -3337,7 +3366,7 @@ export class BattleCanvas {
     c.fillRect(
       borderX+listX+1,borderY+listY+1,listWidth-2,headerHeight
     );
-    const columnWidths=[90,113,listWidth-2-203];
+    const columnWidths=this.nativeStrategyMenuColumnWidths(listWidth);
     const columnX=[
       borderX+listX+1,
       borderX+listX+1+columnWidths[0]!,
@@ -3356,9 +3385,9 @@ export class BattleCanvas {
       );
       this.drawNativeFontText(
         headers[index]!,
-        columnX[index]!+(index===2?columnWidths[index]!-5:5),
+        columnX[index]!+(index===2?columnWidths[index]!-3:3),
         borderY+listY+Math.trunc(headerHeight/2),
-        index===2?{align:'right'}:{maxWidth:columnWidths[index]!-10}
+        index===2?{align:'right'}:{maxWidth:columnWidths[index]!-6}
       );
     }
     c.fillStyle='#a0a0a0';
@@ -3372,13 +3401,13 @@ export class BattleCanvas {
       const y=borderY+listY+headerHeight+1
         +index*rowHeight+Math.trunc(rowHeight/2);
       this.drawNativeFontText(
-        row.name,columnX[0]!+5,y,{maxWidth:columnWidths[0]!-10}
+        row.name,columnX[0]!+3,y,{maxWidth:columnWidths[0]!-6}
       );
       this.drawNativeFontText(
-        row.effectText,columnX[1]!+5,y,{maxWidth:columnWidths[1]!-10}
+        row.effectText,columnX[1]!+3,y,{maxWidth:columnWidths[1]!-6}
       );
       this.drawNativeFontText(
-        String(row.cost),columnX[2]!+columnWidths[2]!-5,y,
+        String(row.cost),columnX[2]!+columnWidths[2]!-3,y,
         {align:'right',color:row.supported?'#000000':'#a0a0a0'}
       );
     }
