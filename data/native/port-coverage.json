@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1907,
+  "portedCount": 1913,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -3618,6 +3618,11 @@
       "name": "FUN_004265e0"
     },
     {
+      "address": "0x004266ed",
+      "file": "src/native/functions/bitmapIndexOps.ts",
+      "name": "FUN_004266ed"
+    },
+    {
       "address": "0x00426728",
       "file": "src/native/functions/imageBufferOps.ts",
       "name": "FUN_00426728"
@@ -3773,6 +3778,11 @@
       "name": "FUN_00426bb6"
     },
     {
+      "address": "0x00426efe",
+      "file": "src/native/functions/bitmapIndexOps.ts",
+      "name": "FUN_00426efe"
+    },
+    {
       "address": "0x00427837",
       "file": "src/native/functions/recordLeaves.ts",
       "name": "FUN_00427837"
@@ -3783,14 +3793,34 @@
       "name": "FUN_0042787c"
     },
     {
+      "address": "0x00427f04",
+      "file": "src/native/functions/bitmapIndexOps.ts",
+      "name": "FUN_00427f04"
+    },
+    {
       "address": "0x00427f54",
       "file": "src/native/functions/recordLeaves.ts",
       "name": "FUN_00427f54"
     },
     {
+      "address": "0x00427f8e",
+      "file": "src/native/functions/bitmapIndexOps.ts",
+      "name": "FUN_00427f8e"
+    },
+    {
       "address": "0x004284bc",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_004284bc"
+    },
+    {
+      "address": "0x004284c5",
+      "file": "src/native/functions/bitmapIndexOps.ts",
+      "name": "FUN_004284c5"
+    },
+    {
+      "address": "0x0042852f",
+      "file": "src/native/functions/bitmapIndexOps.ts",
+      "name": "FUN_0042852f"
     },
     {
       "address": "0x0042896a",
