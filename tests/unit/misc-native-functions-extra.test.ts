@@ -25,7 +25,8 @@ import {
   nativeIdentityRecord04,nativeIdentityRecord2cb,nativeMapDimensionIdentity,
   nativeResetRecordWordPair,nativeCompareRecordFirstWords,
   nativeIdentityValue418aa0,nativeHasFlaggedRecord,nativeScrollCoordinate,
-  nativeScrollThumbOffset,nativeLookupGlobalDword,nativeLookupUnitRecordIndex
+  nativeScrollThumbOffset,nativeLookupGlobalDword,nativeLookupUnitRecordIndex,
+  nativeClearSixDwordGroups
 } from '../../src/native/functions/miscNativeFunctions';
 
 describe('additional misc native functions',()=>{
@@ -62,6 +63,18 @@ describe('additional misc native functions',()=>{
     new DataView(units.bytes.buffer).setUint32(0x72*0x24,77,true);
     expect(nativeLookupUnitRecordIndex(77,units)).toBe(0x72);
     expect(nativeLookupUnitRecordIndex(78,units)).toBe(0xffff);
+  });
+
+  it('clears the five 0x473179 six-dword groups',()=>{
+    const record={bytes:new Uint8Array(0x80).fill(0xaa)};
+    nativeClearSixDwordGroups(record);
+    const view=new DataView(record.bytes.buffer);
+    for(const base of [0,0x18,0x30,0x48,0x60]){
+      expect(Array.from({length:6},(_,index)=>view.getUint32(base+index*4,true)))
+        .toEqual(Array(6).fill(0));
+    }
+    expect(record.bytes[0x78]).toBe(0);
+    expect(record.bytes[0x79]).toBe(0xaa);
   });
 
   it('preserves item and actor utility rules',()=>{

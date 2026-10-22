@@ -30,7 +30,8 @@ import {
   nativeConstructor4728c0,nativeConstructor475700,
   nativeDestroyArray475730,nativeDestroyArray4726a0,
   nativeDestroyComposite472750,nativeDestroyArray472680,
-  nativeDestroyComposite4726d0
+  nativeDestroyComposite4726d0,nativeDestroyItemDescriptor472ef0,
+  nativeDestroyItemControl475880
 } from '../../src/native/functions/itemObjectState';
 
 function dword(bytes:Uint8Array,offset:number):number{
@@ -543,6 +544,31 @@ it('destroys the 0x472F10 descriptor at +0x0C',()=>{
     destroyBase:value=>calls.push(value.bytes.byteOffset)
   });
   expect(calls).toEqual([0xc]);
+});
+
+it('forwards 0x472EF0 and destroys 0x475880 at +0x20',()=>{
+  const descriptorCalls:number[]=[];
+  const descriptor={bytes:new Uint8Array(0x20)};
+  nativeDestroyItemDescriptor472ef0(descriptor,{
+    initializeBase:()=>{},
+    initializeImage:()=>{},
+    destroyImage:()=>{},
+    destroyBase:value=>descriptorCalls.push(value.bytes.byteOffset)
+  });
+  expect(descriptorCalls).toEqual([0xc]);
+
+  const control={bytes:new Uint8Array(0x40)};
+  const global={count:1};
+  nativeDestroyItemControl475880(control,global,{
+    setVtable:()=>{},
+    releaseExtra:()=>{},
+    destroyExtension:()=>{},
+    remove:()=>{},
+    setWindowProc:()=>0,
+    releaseRegistry:()=>{}
+  });
+  expect(global.count).toBe(0);
+  expect(dword(control.bytes,0x20)).toBe(0x486f00);
 });
 
 it('preserves fixed menu-control construction and reverse destruction',()=>{

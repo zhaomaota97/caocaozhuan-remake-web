@@ -789,6 +789,27 @@ export const nativeLookupUnitRecordIndex=defineNativeFunction(
   }
 );
 
+/** Original 0x473179 reset of five six-dword fields and byte +0x78. */
+export const nativeClearSixDwordGroups=defineNativeFunction(
+  {
+    address:'0x00473179',
+    name:'FUN_00473179',
+    evidence:'docs/native-main/pseudocode/00473179.c'
+  },
+  (record:NativeIndexedRecord):void=>{
+    if(record.bytes.length<0x79){
+      throw new RangeError('Native six-dword state is truncated');
+    }
+    const view=new DataView(
+      record.bytes.buffer,record.bytes.byteOffset,record.bytes.byteLength
+    );
+    for(const base of [0,0x18,0x30,0x48,0x60]){
+      for(let index=0;index<6;index++)view.setUint32(base+index*4,0,true);
+    }
+    record.bytes[0x78]=0;
+  }
+);
+
 export const nativeGdrvControlClassName=defineNativeFunction(
   {address:'0x0047B340',name:'FUN_0047b340',evidence:'docs/native-main/pseudocode/0047b340.c'},
   ():string=>'GDRV_CTRL'

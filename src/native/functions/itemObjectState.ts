@@ -1189,6 +1189,33 @@ export const nativeDestroyItemDescriptor472f10=defineNativeFunction(
   )
 );
 
+/** Original 0x472EF0 item-descriptor destruction wrapper. */
+export const nativeDestroyItemDescriptor472ef0=defineNativeFunction(
+  {
+    address:'0x00472EF0',
+    name:'FUN_00472ef0',
+    evidence:'docs/native-main/pseudocode/00472ef0.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    host:NativeItemDescriptorLifecycleHost
+  ):void=>nativeDestroyItemDescriptor472f10(record,host)
+);
+
+/** Original 0x475880 item-control destruction at +0x20. */
+export const nativeDestroyItemControl475880=defineNativeFunction(
+  {
+    address:'0x00475880',
+    name:'FUN_00475880',
+    evidence:'docs/native-main/pseudocode/00475880.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal,
+    host:NativeControlLifecycleHost
+  ):void=>nativeDestroyItemControl(subRecord(record,0x20),global,host)
+);
+
 /** Original 0x472ED0 embedded-control constructor variant. */
 export const nativeConstructor472ed0=defineNativeFunction(
   {

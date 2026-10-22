@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1672,
+  "portedCount": 1675,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -7213,6 +7213,11 @@
       "name": "FUN_00472ed0"
     },
     {
+      "address": "0x00472ef0",
+      "file": "src/native/functions/itemObjectState.ts",
+      "name": "FUN_00472ef0"
+    },
+    {
       "address": "0x00472f10",
       "file": "src/native/functions/itemObjectState.ts",
       "name": "~<>"
@@ -7281,6 +7286,11 @@
       "address": "0x0047316a",
       "file": "src/native/functions/thunks.ts",
       "name": "FUN_0047316a"
+    },
+    {
+      "address": "0x00473179",
+      "file": "src/native/functions/miscNativeFunctions.ts",
+      "name": "FUN_00473179"
     },
     {
       "address": "0x004735fe",
@@ -7561,6 +7571,11 @@
       "address": "0x00475850",
       "file": "src/native/functions/itemObjectState.ts",
       "name": "FUN_00475850"
+    },
+    {
+      "address": "0x00475880",
+      "file": "src/native/functions/itemObjectState.ts",
+      "name": "~_ATL_WIN_MODULE70"
     },
     {
       "address": "0x004758a0",
