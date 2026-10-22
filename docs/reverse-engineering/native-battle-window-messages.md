@@ -74,6 +74,12 @@ window procedure itself remains a typed native translation while HWND
 creation, Win32 message-pump delivery and the legacy `0x47EF5F` processing
 stay host adapters.
 
+The toolbar tooltip visitor now resolves the native command through the
+migrated `0x48EA78` button table and assigns its label to the Canvas system
+tooltip. Leaving the toolbar or opening a modal removes the tooltip. Browser
+tooltip painting remains a platform host surface rather than a custom-drawn
+lookalike.
+
 ## Pointer state
 
 `0x4260B2` stores the target window, current cursor position and packed client

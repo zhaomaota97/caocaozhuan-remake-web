@@ -838,7 +838,10 @@ export class BattleCanvas {
     if(created!==1)throw new Error('Native battle HUD creation failed');
     canvas.addEventListener('pointerdown',event=>this.handlePointer(event));
     canvas.addEventListener('pointermove',event=>this.handlePointerMove(event));
-    canvas.addEventListener('pointerleave',()=>this.clearPointerHover());
+    canvas.addEventListener('pointerleave',()=>{
+      this.clearToolbarTooltip();
+      this.clearPointerHover();
+    });
     canvas.addEventListener('contextmenu',event=>{
       event.preventDefault();
       this.handleRightPointer(event);
@@ -1133,6 +1136,27 @@ export class BattleCanvas {
 
   nativeToolbarCommandEnabled(commandId:number):boolean{
     return this.nativeToolbarEnabledCommands.get(commandId)!==false;
+  }
+
+  private setToolbarTooltip(pixelX:number,pixelY:number):boolean{
+    const command=this.toolbarCommandAt(pixelX,pixelY);
+    if(command===undefined||!this.nativeToolbarCommandEnabled(command)){
+      this.clearToolbarTooltip();
+      return false;
+    }
+    const label=battleToolbar.buttons.find(
+      button=>button.commandId===command
+    )?.label;
+    if(label===undefined||label===''){
+      this.clearToolbarTooltip();
+      return true;
+    }
+    if(this.canvas.title!==label)this.canvas.title=label;
+    return true;
+  }
+
+  private clearToolbarTooltip():void{
+    if(this.canvas.hasAttribute('title'))this.canvas.removeAttribute('title');
   }
 
   toggleNativeSmallMap(){
@@ -5790,12 +5814,18 @@ export class BattleCanvas {
       this.partySetupView||this.settingsView||this.confirmView
       ||this.toolbarDialog||this.unitInfoView
     ){
+      this.clearToolbarTooltip();
       this.clearPointerHover();
       return;
     }
     const rect=this.canvas.getBoundingClientRect();
     const pixelX=(event.clientX-rect.left)*VIEW_W/rect.width;
     const pixelY=(event.clientY-rect.top)*VIEW_H/rect.height;
+    if(this.setToolbarTooltip(pixelX,pixelY)){
+      this.clearPointerHover();
+      return;
+    }
+    this.clearToolbarTooltip();
     if(
       pixelX<BATTLEFIELD_X
       ||pixelX>=BATTLEFIELD_X+BATTLEFIELD_VIEW_W

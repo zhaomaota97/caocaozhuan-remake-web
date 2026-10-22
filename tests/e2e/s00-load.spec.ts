@@ -180,6 +180,18 @@ test('battle shell uses the native toolbar without debug chrome',async({page})=>
     104,101,102,107,105,40147,40150,40151,109,106,108,110
   ]);
   const canvasBox=(await page.locator('#battle').boundingBox())!;
+  await page.mouse.move(
+    canvasBox.x+4*canvasBox.width/logicalSize.width,
+    canvasBox.y+4*canvasBox.height/logicalSize.height
+  );
+  await expect(page.locator('#battle')).toHaveAttribute(
+    'title','\u7ed3\u675f\u6e38\u620f'
+  );
+  await page.mouse.move(
+    canvasBox.x+canvasBox.width/2,
+    canvasBox.y+canvasBox.height/2
+  );
+  await expect(page.locator('#battle')).not.toHaveAttribute('title');
   await page.mouse.click(
     canvasBox.x+270*canvasBox.width/logicalSize.width,
     canvasBox.y+4*canvasBox.height/logicalSize.height
