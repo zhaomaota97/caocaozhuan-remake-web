@@ -36,3 +36,7 @@ shadow color and the returned horizontal text extent used by button layout.
 `0x47130C` now owns the transparent background mode, saved text color, shifted
 one-pixel shadow draw and foreground restoration. The browser host only
 executes the final `DrawTextExA`-equivalent call.
+
+`0x4712B1` now resets the drawing clip region when the underlying
+`0x4710C8` background pass reports success, preserving the native cleanup
+boundary after themed control painting.

@@ -164,6 +164,30 @@ export const nativeDrawControlBackground=defineNativeFunction(
   }
 );
 
+export interface NativeBackgroundResetHost extends NativeControlFrameHost {
+  resetClip():void;
+}
+
+/** Original 0x4712B1 transparent background and clip reset wrapper. */
+export const nativeDrawTransparentControlBackground=defineNativeFunction(
+  {
+    address:'0x004712B1',
+    name:'FUN_004712b1',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/004712b1.c'
+  },
+  (
+    state:NativeControlFrameState,drawContext:unknown,window:unknown,
+    color:number,flags:number,origin:{x:number;y:number}|undefined,
+    host:NativeBackgroundResetHost
+  ):void=>{
+    const result=nativeDrawControlBackground(
+      state,drawContext,window,color,undefined,flags,origin,host
+    );
+    if(result!==0)host.resetClip();
+  }
+);
+
 export interface NativeControlTextHost {
   clientRect(window:unknown):{
     left:number;top:number;right:number;bottom:number;

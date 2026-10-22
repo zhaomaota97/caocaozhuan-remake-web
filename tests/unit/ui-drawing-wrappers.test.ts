@@ -3,7 +3,8 @@ import {
   nativeDrawSystemBackground,nativeDrawSystemFrame,
   nativeDrawSystemFrameExtra,nativeDrawSystemPanel,
   nativeDrawControlBackground,nativeDrawControlText,
-  nativeDrawTextWithShadow,nativeRenderControlText,
+  nativeDrawTextWithShadow,nativeDrawTransparentControlBackground,
+  nativeRenderControlText,
   nativeRefreshTemporarySurface
 } from '../../src/native/functions/uiDrawingWrappers';
 
@@ -103,6 +104,28 @@ describe('native UI drawing wrappers',()=>{
         calls.push(`${text}:${length}:${flags}:${color}:${rect.left}:${parameters}:${shadow}`)
     });
     expect(calls).toEqual(['color:16','abc:3:4:16:1:9:1']);
+  });
+
+  it('resets the clip region after successful 0x4712B1 drawing',()=>{
+    const calls:string[]=[];
+    const host={
+      beginControlDrawing:()=>calls.push('begin'),
+      rootWindow:()=> 'root',
+      clientPointInRoot:()=>({x:1,y:2}),
+      clientRect:()=>({left:0,top:0,right:10,bottom:10}),
+      systemColor:()=>15,
+      initializeClass8:()=>calls.push('class8'),
+      initializeClass1:()=>calls.push('class1'),
+      drawClass8:()=>{calls.push('draw8');return 1;},
+      drawClass1:()=>{calls.push('draw1');return 1;},
+      fillRect:()=>calls.push('fill'),
+      resetClip:()=>calls.push('reset')
+    };
+    nativeDrawTransparentControlBackground(
+      {class8Initialized:false,class1Initialized:false},
+      'dc','window',15,7,undefined,host
+    );
+    expect(calls).toEqual(['begin','class8','class1','draw8','reset']);
   });
 
   it('creates the native nine-point font and restores text state',()=>{
