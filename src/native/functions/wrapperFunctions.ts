@@ -526,3 +526,95 @@ export const nativeLoadCommandIconList=defineNativeFunction(
     );
   }
 );
+
+export interface NativePaletteRecord {
+  bytes:Uint8Array;
+}
+
+export interface NativePaletteHost {
+  destroyPalette(handle:number):void;
+  colorDepth():number;
+  paletteBytes():ArrayLike<number>;
+  createPalette(entries:Uint8Array,version:number,count:number):number;
+  selectPalette(dc:number,handle:number,background:number):void;
+  realizePalette(dc:number):void;
+}
+
+function paletteHandle(record:NativePaletteRecord):number{
+  if(record.bytes.length<4)throw new RangeError('Native palette record is truncated');
+  return new DataView(
+    record.bytes.buffer,record.bytes.byteOffset,record.bytes.byteLength
+  ).getUint32(0,true);
+}
+
+function writePaletteHandle(record:NativePaletteRecord,handle:number):void{
+  if(record.bytes.length<4)throw new RangeError('Native palette record is truncated');
+  new DataView(
+    record.bytes.buffer,record.bytes.byteOffset,record.bytes.byteLength
+  ).setUint32(0,handle>>>0,true);
+}
+
+/** Original 0x40B518 palette handle destruction and clear. */
+export const nativeDestroyPalette=defineNativeFunction(
+  {
+    address:'0x0040B518',name:'FUN_0040b518',
+    evidence:'docs/native-main/pseudocode/0040b518.c'
+  },
+  (record:NativePaletteRecord,host:NativePaletteHost):void=>{
+    const handle=paletteHandle(record);
+    if(handle!==0){
+      host.destroyPalette(handle);
+      writePaletteHandle(record,0);
+    }
+  }
+);
+
+/** Original 0x40B3AC 256-entry palette construction. */
+export const nativeCreatePalette40b3ac=defineNativeFunction(
+  {
+    address:'0x0040B3AC',name:'FUN_0040b3ac',
+    evidence:'docs/native-main/pseudocode/0040b3ac.c'
+  },
+  (record:NativePaletteRecord,host:NativePaletteHost):number=>{
+    nativeDestroyPalette(record,host);
+    const entries=new Uint8Array(0x400);
+    if(host.colorDepth()===8){
+      for(let index=0;index<0x100;index++){
+        entries[index*4]=index;
+        entries[index*4+1]=0;
+        entries[index*4+2]=0;
+        entries[index*4+3]=2;
+      }
+    }else{
+      const palette=host.paletteBytes();
+      for(let index=0;index<0x100;index++){
+        entries[index*4]=(palette[index*3]??0)<<4;
+        entries[index*4+1]=(palette[index*3+1]??0)<<4;
+        entries[index*4+2]=(palette[index*3+2]??0)<<4;
+        entries[index*4+3]=0;
+      }
+    }
+    const handle=host.createPalette(entries,0x300,0x100);
+    writePaletteHandle(record,handle);
+    return handle;
+  }
+);
+
+/** Original 0x40B540 lazy palette selection and realization. */
+export const nativeSelectPalette40b540=defineNativeFunction(
+  {
+    address:'0x0040B540',name:'FUN_0040b540',
+    evidence:'docs/native-main/pseudocode/0040b540.c'
+  },
+  (
+    record:NativePaletteRecord,dc:number,background:number,
+    host:NativePaletteHost
+  ):void=>{
+    if(paletteHandle(record)===0)nativeCreatePalette40b3ac(record,host);
+    const handle=paletteHandle(record);
+    if(handle!==0){
+      host.selectPalette(dc,handle,background);
+      host.realizePalette(dc);
+    }
+  }
+);

@@ -14,7 +14,8 @@ import {
   nativeLoadIconLibrary,nativeLoadIconLibraryRecord,
   nativeLoadMgcIconList,nativeLoadMaskedMgcIconList,
   nativeLoadItemIconList,nativeLoadMaskedItemIconList,
-  nativeLoadCommandIconList
+  nativeLoadCommandIconList,nativeDestroyPalette,
+  nativeCreatePalette40b3ac,nativeSelectPalette40b540
 } from '../../src/native/functions/wrapperFunctions';
 
 it('sets the fixed runtime-mode byte and reads resource words',()=>{
@@ -219,4 +220,42 @@ it('loads the five fixed DLL ImageList resources in order',()=>{
     expect(events).toContain('free:7');
     run(host);
   }
+});
+
+it('destroys and clears nonzero palette handles',()=>{
+  const record={bytes:Uint8Array.of(7,0,0,0)};
+  const destroyed:number[]=[];
+  nativeDestroyPalette(record,{
+    destroyPalette:handle=>destroyed.push(handle),
+    colorDepth:()=>8,paletteBytes:()=>[],createPalette:()=>0,
+    selectPalette:()=>{},realizePalette:()=>{}
+  });
+  expect(destroyed).toEqual([7]);
+  expect([...record.bytes]).toEqual([0,0,0,0]);
+});
+
+it('builds both native palette branches and selects in order',()=>{
+  const events:string[]=[];let depth=8;
+  const host={
+    destroyPalette:(handle:number)=>events.push(`destroy:${handle}`),
+    colorDepth:()=>depth,
+    paletteBytes:()=>Uint8Array.from({length:768},(_,index)=>index%16),
+    createPalette:(entries:Uint8Array,version:number,count:number)=>{
+      events.push(`create:${version}:${count}:${entries[4]}:${entries[5]}:${entries[6]}:${entries[7]}`);
+      return 11;
+    },
+    selectPalette:(dc:number,handle:number,background:number)=>
+      events.push(`select:${dc}:${handle}:${background}`),
+    realizePalette:(dc:number)=>events.push(`realize:${dc}`)
+  };
+  const record={bytes:new Uint8Array(4)};
+  expect(nativeCreatePalette40b3ac(record,host)).toBe(11);
+  expect(events[0]).toBe('create:768:256:1:0:0:2');
+  depth=16;events.length=0;
+  nativeSelectPalette40b540(record,3,1,host);
+  expect(events).toEqual(['select:3:11:1','realize:3']);
+  events.length=0;record.bytes.fill(0);
+  nativeSelectPalette40b540(record,4,0,host);
+  expect(events[0]).toBe('create:768:256:48:64:80:0');
+  expect(events.slice(-2)).toEqual(['select:4:11:0','realize:4']);
 });

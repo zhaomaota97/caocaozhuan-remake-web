@@ -44,6 +44,15 @@ ImageList calls remain host operations. Size modes `0` and `1` map to 16 and
 `0x40B153/40B338` preserve the LoadLibrary, indexed load, FreeLibrary order and
 write the resulting handle back to the fixed record.
 
+## Palette lifecycle
+
+`0x40B3AC` destroys any existing handle, builds all 256 `LOGPALETTE` entries,
+and creates a new palette. An 8-bit display uses red ramp `index/0/0` with
+`PC_RESERVED`; other displays convert the native BGR nibble palette with each
+channel shifted left four bits. `0x40B518` deletes and clears a nonzero handle.
+`0x40B540` lazily creates the palette, then calls `SelectPalette` before
+`RealizePalette`.
+
 `tests/unit/wrapper-functions.test.ts` checks threshold rejection, message
 offsets, interpreter pointer arithmetic, little-endian ordering and the
 close-before-delete call order.
