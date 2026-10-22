@@ -12,6 +12,10 @@ import {
 } from './equipment';
 import {nativePartyAvailable} from '../script/partySelectionCommand';
 import {
+  nativeTripleRecordByte13,nativeTripleRecordByte14,
+  nativeTripleRecordByte15
+} from './recordLeaves';
+import {
   nativeChangeToolbarBitmap,nativeFitTabWidths,
   type NativeTabLayoutHost,type NativeToolbarStateHost
 } from './toolbarControl';
@@ -685,4 +689,97 @@ export const nativeBuildCharacterToolbarButtons=defineNativeFunction(
     }
     return count;
   }
+);
+
+export interface NativeItemPoolToolbarHost
+  extends NativeToolbarBitmapFromListHost {
+  commonRecord():NativeIndexedRecord;
+}
+
+function buildItemPoolToolbarButtons(
+  controller:NativeMenuListRecord,
+  output:Uint8Array,
+  outputAddress:number,
+  common:NativeIndexedRecord,
+  filterType:number,
+  initializeEntries:boolean,
+  character:NativeIndexedRecord|undefined,
+  tables:NativeEquipmentTables,
+  host:NativeItemPoolToolbarHost,
+  recordSize:8|12
+):number{
+  if(initializeEntries){
+    for(let index=0;index<200;index++){
+      const id=nativeTripleRecordByte13(common,index);
+      const offset=index*recordSize;
+      writeButtonU8(output,offset,id);
+      writeButtonU8(output,offset+1,index);
+      writeButtonU8(output,offset+2,nativeTripleRecordByte14(common,index));
+      writeButtonU8(output,offset+3,nativeTripleRecordByte15(common,index));
+      let eligibility=1;
+      if(character!==undefined){
+        eligibility=nativeEquipmentSlotEligibility(
+          character,id,tables.itemRecord(id),tables
+        );
+      }
+      writeButtonU32(output,offset+4,eligibility);
+      if(recordSize===12)writeButtonU32(output,offset+8,0xffffffff);
+    }
+  }
+  let count=0;
+  for(let index=0;index<200;index++){
+    const offset=index*recordSize;
+    const id=output[offset]!;
+    if(id===0xff)continue;
+    const itemType=nativeItemSlotClass(tables.itemRecord(id));
+    if((filterType&0xff)!==0xff&&itemType!==(filterType&0xff))continue;
+    const command=nativeQueryMenuListItemCount(controller,host);
+    nativeChangeToolbarBitmap(host,command,(outputAddress+offset)|0);
+    count++;
+  }
+  return count;
+}
+
+/** Original 0x46677D eight-byte item-pool toolbar table. */
+export const nativeBuildItemPoolToolbarButtons=defineNativeFunction(
+  {
+    address:'0x0046677D',
+    name:'FUN_0046677d',
+    evidence:'docs/native-main/pseudocode/0046677d.c'
+  },
+  (
+    controller:NativeMenuListRecord,
+    output:Uint8Array,
+    outputAddress:number,
+    filterType:number,
+    initializeEntries:boolean,
+    character:NativeIndexedRecord|undefined,
+    tables:NativeEquipmentTables,
+    host:NativeItemPoolToolbarHost
+  ):number=>buildItemPoolToolbarButtons(
+    controller,output,outputAddress,host.commonRecord(),
+    filterType,initializeEntries,character,tables,host,8
+  )
+);
+
+/** Original 0x4668E1 twelve-byte item-pool toolbar table. */
+export const nativeBuildIndexedItemPoolToolbarButtons=defineNativeFunction(
+  {
+    address:'0x004668E1',
+    name:'FUN_004668e1',
+    evidence:'docs/native-main/pseudocode/004668e1.c'
+  },
+  (
+    controller:NativeMenuListRecord,
+    output:Uint8Array,
+    outputAddress:number,
+    filterType:number,
+    initializeEntries:boolean,
+    character:NativeIndexedRecord|undefined,
+    tables:NativeEquipmentTables,
+    host:NativeItemPoolToolbarHost
+  ):number=>buildItemPoolToolbarButtons(
+    controller,output,outputAddress,host.commonRecord(),
+    filterType,initializeEntries,character,tables,host,12
+  )
 );

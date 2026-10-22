@@ -10,7 +10,8 @@ import {
   nativeResetMenuListState,
   nativeSendMenuListIndexedMessage,nativeSetToolbarBitmapFromList,
   nativeBuildClassToolbarButtons,nativeBuildConsumableToolbarButtons,
-  nativeBuildItemToolbarButtons,nativeBuildCharacterToolbarButtons
+  nativeBuildItemToolbarButtons,nativeBuildCharacterToolbarButtons,
+  nativeBuildIndexedItemPoolToolbarButtons,nativeBuildItemPoolToolbarButtons
 } from '../../src/native/functions/listController';
 
 it('builds 0x466A73 consumable toolbar buttons in native order',()=>{
@@ -129,6 +130,45 @@ it('builds 0x466D5D character equipment toolbar buttons',()=>{
     5,0,6,7,1,0,0,0,3,0,0,0
   ]);
   expect(calls).toEqual(['bitmap:4103:0:16384']);
+});
+
+it('builds 0x46677D and 0x4668E1 item-pool toolbar layouts',()=>{
+  const controller={bytes:new Uint8Array(0x14)};
+  new DataView(controller.bytes.buffer).setUint32(0x10,0x1234,true);
+  const common={bytes:new Uint8Array(0x26b).fill(0xff)};
+  common.bytes.set([0x10,2,3],0x13);
+  const character={bytes:new Uint8Array(0x2c)};
+  const item={bytes:Uint8Array.of(
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3
+  )};
+  const tables={
+    itemRecord:()=>item,
+    characterRecord:()=>character,
+    classGrowth:()=>5
+  };
+  const build=(indexed:boolean)=>{
+    const size=indexed?12:8;
+    const output=new Uint8Array(200*size);
+    const calls:string[]=[];
+    const fn=indexed
+      ?nativeBuildIndexedItemPoolToolbarButtons
+      :nativeBuildItemPoolToolbarButtons;
+    expect(fn(controller,output,0x5000,0,true,character,tables,{
+      sendMessage:()=>8,
+      endDialog:()=>{},
+      send:(message,wParam,state)=>{
+        calls.push(`bitmap:${message}:${wParam}:${state[7]}`);
+        return 1;
+      },
+      commonRecord:()=>common
+    })).toBe(1);
+    expect(calls).toEqual(['bitmap:4103:0:20480']);
+    return[...output.slice(0,size)];
+  };
+  expect(build(false)).toEqual([0x10,0,2,3,5,0,0,0]);
+  expect(build(true)).toEqual([
+    0x10,0,2,3,5,0,0,0,255,255,255,255
+  ]);
 });
 
 it('bridges list count to toolbar bitmap at 0x473080',()=>{
