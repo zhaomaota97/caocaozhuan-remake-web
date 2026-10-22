@@ -3,6 +3,7 @@ import {
   nativeDrawSystemBackground,nativeDrawSystemFrame,
   nativeDrawSystemFrameExtra,nativeDrawSystemPanel,
   nativeDrawControlBackground,nativeDrawControlText,
+  nativeRenderControlText,
   nativeRefreshTemporarySurface
 } from '../../src/native/functions/uiDrawingWrappers';
 
@@ -102,5 +103,42 @@ describe('native UI drawing wrappers',()=>{
         calls.push(`${text}:${length}:${flags}:${color}:${rect.left}:${parameters}:${shadow}`)
     });
     expect(calls).toEqual(['color:16','abc:3:4:16:1:9:1']);
+  });
+
+  it('creates the native nine-point font and restores text state',()=>{
+    const calls:string[]=[];
+    const width=nativeRenderControlText(
+      'dc','abc',3,4,5,'rect','params',1,{
+        deviceCapsVerticalResolution:()=>96,
+        createControlFont:height=>{
+          calls.push(`font:${height}`);
+          return 'font';
+        },
+        selectFont:font=>{
+          calls.push(`select:${String(font)}`);
+          return 'old';
+        },
+        systemColor:index=>{
+          calls.push(`color:${index}`);
+          return 20;
+        },
+        drawText:(_dc,text,length,_rect,flags,color,shadow,parameters)=>
+          calls.push(
+            `draw:${text}:${length}:${flags}:${color}:${shadow}:${String(parameters)}`
+          ),
+        textExtent:()=>{
+          calls.push('extent');
+          return {width:17,height:12};
+        },
+        restoreFont:font=>calls.push(`restore:${String(font)}`),
+        deleteFont:font=>calls.push(`delete:${String(font)}`)
+      }
+    );
+    expect(width).toBe(17);
+    expect(calls).toEqual([
+      'font:12','select:font','color:20',
+      'draw:abc:3:4:5:20:params',
+      'extent','restore:old','delete:font'
+    ]);
   });
 });

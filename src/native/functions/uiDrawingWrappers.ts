@@ -178,6 +178,22 @@ export interface NativeControlTextHost {
   ):void;
 }
 
+export interface NativeControlTextRenderHost {
+  deviceCapsVerticalResolution():number;
+  createControlFont(height:number):unknown;
+  selectFont(font:unknown):unknown;
+  systemColor(index:number):number;
+  drawText(
+    drawContext:unknown,text:string,length:number,rect:unknown,flags:number,
+    color:number,shadowColor:number,parameters:unknown
+  ):void;
+  textExtent(
+    drawContext:unknown,text:string,length:number
+  ):{width:number;height:number};
+  restoreFont(previous:unknown):void;
+  deleteFont(font:unknown):void;
+}
+
 /** Original 0x4714E4 control text and disabled-color/shadow selection. */
 export const nativeDrawControlText=defineNativeFunction(
   {
@@ -202,6 +218,33 @@ export const nativeDrawControlText=defineNativeFunction(
       drawContext,decoded.text,decoded.bytes.length,
       flags,color,target,parameters,shadow
     );
+  }
+);
+
+/** Original 0x471411 nine-point control text render and width result. */
+export const nativeRenderControlText=defineNativeFunction(
+  {
+    address:'0x00471411',
+    name:'FUN_00471411',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/00471411.c'
+  },
+  (
+    drawContext:unknown,text:string,length:number,flags:number,color:number,
+    rect:unknown,parameters:unknown,shadow:number,host:NativeControlTextRenderHost
+  ):number=>{
+    const points=host.deviceCapsVerticalResolution();
+    const height=Math.round(9*points/0x48);
+    const font=host.createControlFont(height);
+    const previous=host.selectFont(font);
+    const shadowColor=shadow!==0?host.systemColor(0x14):0xffffffff;
+    host.drawText(
+      drawContext,text,length,rect,flags,color,shadowColor,parameters
+    );
+    const extent=host.textExtent(drawContext,text,length);
+    host.restoreFont(previous);
+    host.deleteFont(font);
+    return extent.width;
   }
 );
 

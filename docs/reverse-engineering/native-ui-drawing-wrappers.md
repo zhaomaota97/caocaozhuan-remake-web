@@ -28,3 +28,7 @@ root-window traversal, the two one-time class initializers, the button-face
 color branch and the opaque non-face fallback. `0x4714E4` retains the 256-byte
 window-text read and forces system gray text plus shadow when the control is
 disabled.
+
+`0x471411` now preserves the nine-point font calculation from device
+resolution, font select/restore/delete order, optional `COLOR_GRAYTEXT`
+shadow color and the returned horizontal text extent used by button layout.
