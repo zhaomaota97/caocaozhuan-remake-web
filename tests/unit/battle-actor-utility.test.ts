@@ -1,11 +1,15 @@
 import {expect,it} from 'vitest';
 import {
-  nativeBattleCellMatchesActor,nativeCopyBattleActor,nativeCopyObjectSlot,
+  nativeBattleCellMatchesActor,
+  nativeCopyBattleActor,nativeCopyObjectSlot,
   nativeMoveActorToPair,nativeSetBattleSelectionTriplet,
   nativeShowSelectedActorTriplet,nativeUpdateActorMoveCoordinates
 } from '../../src/native/functions/battleActorUtility';
+import {
+  nativeEexActorCoordinateHandler
+} from '../../src/native/script/eexAdvancedHandlers';
 
-function actor(){
+function makeActor(){
   return {bytes:new Uint8Array(0x24)};
 }
 
@@ -18,21 +22,21 @@ function coordinateHost(valid:boolean){
 }
 
 it('preserves 0x44268C coordinate write branches',()=>{
-  const invalid=actor();
+  const invalid=makeActor();
   nativeUpdateActorMoveCoordinates(invalid,3,4,coordinateHost(false));
   expect([...invalid.bytes.slice(8,11)]).toEqual([0xff,3,4]);
 
-  const valid=actor();
+  const valid=makeActor();
   nativeUpdateActorMoveCoordinates(valid,12,14,coordinateHost(true));
   expect([...valid.bytes.slice(8,11)]).toEqual([0xff,12,14]);
 
-  const outside=actor();
+  const outside=makeActor();
   nativeUpdateActorMoveCoordinates(outside,20,20,coordinateHost(false));
   expect([...outside.bytes]).toEqual([...new Uint8Array(0x24)]);
 });
 
 it('forwards 0x45B6D0 coordinate pairs in native order',()=>{
-  const target=actor();
+  const target=makeActor();
   const calls:number[][]=[];
   nativeMoveActorToPair(target,Uint8Array.from([5,6]),{
     validateMove:(_record,x,y)=>{
@@ -46,7 +50,7 @@ it('forwards 0x45B6D0 coordinate pairs in native order',()=>{
 });
 
 it('copies 0x45B700 actor fields and derives action mode +0x0E',()=>{
-  const source=actor();
+  const source=makeActor();
   source.bytes.fill(0x11);
   new DataView(source.bytes.buffer).setUint32(0,0x1234,true);
   source.bytes[6]=7;source.bytes[7]=8;
@@ -56,7 +60,7 @@ it('copies 0x45B700 actor fields and derives action mode +0x0E',()=>{
   source.bytes.set([17,18,19,20,21,22,23,24],0x10);
   source.bytes.set([25,26,27,28,29,30],0x19);
   source.bytes.set([31,32,33,34],0x20);
-  const destination=actor();
+  const destination=makeActor();
   destination.bytes[4]=2;
   const calls:number[]=[];
   nativeCopyBattleActor(destination,source,{
@@ -78,7 +82,7 @@ it('copies 0x45B700 actor fields and derives action mode +0x0E',()=>{
 });
 
 it('queries 0x45B371 any/friendly/enemy/identity cell actors',()=>{
-  const friendly=actor();
+  const friendly=makeActor();
   new DataView(friendly.bytes.buffer).setUint32(0,0x1234,true);
   friendly.bytes[4]=1;friendly.bytes[0xc]=2;
   new DataView(friendly.bytes.buffer).setUint32(0x10,1,true);
@@ -117,7 +121,7 @@ it('copies 12-byte object slots through 0x410077 and 0x45B910',()=>{
 });
 
 it('presents 0x45B5FE unitId,x,y only for active status-2 actors',()=>{
-  const target=actor();
+  const target=makeActor();
   new DataView(target.bytes.buffer).setUint32(0,0x1234,true);
   target.bytes[6]=7;target.bytes[7]=8;target.bytes[0xc]=2;
   const calls:string[]=[];
@@ -142,4 +146,29 @@ it('presents 0x45B5FE unitId,x,y only for active status-2 actors',()=>{
   target.bytes[0xc]=1;
   nativeShowSelectedActorTriplet(target,host);
   expect(calls).toEqual([]);
+});
+
+it('routes 0x411B50 event targets into 0x45B371 with an actor host',()=>{
+  const actor=makeActor();
+  new DataView(actor.bytes.buffer).setUint32(0,0x200,true);
+  actor.bytes[4]=1;actor.bytes[0xc]=2;
+  new DataView(actor.bytes.buffer).setUint32(0x10,1,true);
+  const host={
+    runtimeModeThree:()=>true,
+    battlefieldWidth:()=>10,
+    battlefieldHeight:()=>10,
+    actorAt:(x:number,y:number)=>x===3&&y===4?actor:undefined
+  };
+  expect(nativeEexActorCoordinateHandler(
+    0x200,3,4,true,host
+  )).toEqual({status:1,command:{unitId:0x200,x:3,y:4}});
+  expect(nativeEexActorCoordinateHandler(
+    0x200,4,4,true,host
+  )).toEqual({status:0});
+  expect(nativeEexActorCoordinateHandler(
+    0x8000,3,4,true,host
+  )).toEqual({status:5});
+  expect(nativeEexActorCoordinateHandler(
+    0x404,3,4,true,host
+  )).toEqual({status:0});
 });

@@ -2,6 +2,10 @@ import {defineNativeFunction} from '../registry';
 import {nativeDispatchEffect,NATIVE_EFFECT_RECORD_COUNT} from '../functions/effectDispatch';
 import {nativeCopyEexText} from './eex';
 import type {NativeRecord} from '../functions/recordFields';
+import {
+  nativeBattleCellMatchesActor,
+  type NativeBattleCellActorHost
+} from '../functions/battleActorUtility';
 
 /** Original 0x4121ED opcode 34 UI parameter write. */
 export const nativeEexUiParameterHandler=defineNativeFunction(
@@ -85,7 +89,10 @@ export interface NativeActorCoordinateCommand {
 /** Original 0x411B50 opcode 37 actor coordinate query. */
 export const nativeEexActorCoordinateHandler=defineNativeFunction(
   {address:'0x00411B50',name:'FUN_00411b50',evidence:'docs/native-main/pseudocode/00411b50.c'},
-  (unitId:number,x:number,y:number,predicate:boolean):{
+  (
+    unitId:number,x:number,y:number,predicate:boolean,
+    actorHost?:NativeBattleCellActorHost
+  ):{
     status:0|1|5;command?:NativeActorCoordinateCommand
   }=>{
     if((unitId&0xffff)===0x8000||(x>>>0)===0x80000000||(y>>>0)===0x80000000){
@@ -93,6 +100,11 @@ export const nativeEexActorCoordinateHandler=defineNativeFunction(
     }
     const id=unitId&0xffff;
     if(!predicate||(id>=0x201&&!(id>0x3ff&&id<0x403)))return {status:0};
+    if(actorHost){
+      return nativeBattleCellMatchesActor(
+        id,x&255,y&255,actorHost
+      )!==0?{status:1,command:{unitId:id,x:x&255,y:y&255}}:{status:0};
+    }
     return {status:1,command:{unitId:id,x:x&255,y:y&255}};
   }
 );

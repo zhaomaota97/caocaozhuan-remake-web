@@ -12,6 +12,7 @@ The battle actor utilities around `0x45B6D0` are implemented in
 | `0x410077` | fixed-length indexed object-slot copy |
 | `0x45B910` | 12-byte triplet write into object slot `3` |
 | `0x45B5FE` | selected actor `unitId, x, y` triplet and overlay refresh |
+| `0x411B50` | event parameter sentinel checks, event range filter and `0x45B371` actor predicate |
 
 `0x45B700` chooses mode `7` only when the destination actor is friendly and
 character byte `+0x2A` is zero; all other cases use mode `3`. The actor source
@@ -20,6 +21,11 @@ word is passed as the native unit-id argument to the character-table lookup.
 `0x45B371` treats IDs `0x400/0x401/0x402` as any/friendly/enemy queries and
 compares every other ID against the actor's first word. It also requires
 status byte `+0x0C == 2` and a nonzero `+0x10` handle before returning true.
+
+`0x411B50` was already registered by the EEX advanced handler. Its optional
+actor-host argument now completes the native path by forwarding event IDs below
+`0x201` and IDs `0x400..0x402` to `0x45B371`; the no-host mode retains the
+previous command-decoding behavior used by static handler tests.
 
 ## 45B5FE varargs evidence
 
