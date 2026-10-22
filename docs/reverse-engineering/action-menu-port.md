@@ -53,6 +53,10 @@ resource `0x159`, `0x46D3F9` restores/destroys the transient dialog,
 companion window's parent. HWND creation/destruction and message dispatch
 remain host services.
 
+Additional entries `0x46D1D5`, `0x46DB13`, `0x46DB60` and `0x46DBFC` now
+cover controller lookup, primary-button dispatch, parent-centered placement
+with anchor clamping, and activation mode `10`.
+
 Transparent HTML hit targets are now derived from resource `279`'s measured
 `nativeRectPixels` plus `nativeClientOriginPixels`. Their CSS coordinates use
 the same Canvas scale as rendering, removing the previous duplicated

@@ -7,6 +7,8 @@ import {
   nativeCreateMenuDialog,nativeDestroyMenuFlashDialog,
   nativeInitializeMenuFlashDialog,nativeMenuFlashDialogProc,
   nativeReleaseMenuController,nativeRestoreMenuCompanion,
+  nativeActivateMenuDialog,nativeCenterMenuDialog,
+  nativeDispatchMenuButton,nativeLookupMenuController,
   type NativeMenuController,
   type NativeMenuObjectHost
 } from '../../src/native/functions/menuDialog';
@@ -78,6 +80,45 @@ it('preserves native menu dialog teardown and companion restoration',()=>{
     'set-parent:companion:main','finish'
   ]);
   expect(new DataView(controller.bytes.buffer).getUint32(4,true)).toBe(0);
+});
+
+it('preserves native menu lookup, button dispatch and activation',()=>{
+  const calls:string[]=[];
+  expect(nativeLookupMenuController(false,7,{
+    lookup:()=>99
+  })).toBe(0);
+  expect(nativeLookupMenuController(true,7,{
+    lookup:window=>{calls.push(`lookup:${window}`);return 99;}
+  })).toBe(99);
+  nativeDispatchMenuButton(0x111,1,{
+    invokePrimary:()=>calls.push('primary'),
+    dispatchBase:()=>calls.push('base')
+  });
+  nativeDispatchMenuButton(0x111,2,{
+    invokePrimary:()=>calls.push('unexpected'),
+    dispatchBase:()=>calls.push('base2')
+  });
+  const controller:NativeMenuController={bytes:new Uint8Array(0x40)};
+  nativeActivateMenuDialog(controller,{
+    invokeMode10:()=>calls.push('mode10')
+  });
+  expect(calls).toEqual(['lookup:7','primary','base','base2','mode10']);
+  expect(new DataView(controller.bytes.buffer).getUint32(0x38,true)).toBe(1);
+});
+
+it('centers 0x46DB60 menus and clamps below the native anchor',()=>{
+  const controller:NativeMenuController={bytes:new Uint8Array(0x40)};
+  new DataView(controller.bytes.buffer).setUint32(4,0x55,true);
+  const calls:string[]=[];
+  nativeCenterMenuDialog(controller,0x44,{
+    windowRect:window=>window===0x44
+      ?{left:0,top:0,right:100,bottom:80}
+      :{left:0,top:0,right:20,bottom:10},
+    menuAnchorRect:()=>({left:0,top:0,right:50,bottom:90}),
+    setWindowPosition:(window,x,y,flags)=>
+      calls.push(`${window}:${x}:${y}:${flags}`)
+  });
+  expect(calls).toEqual(['85:40:90:5']);
 });
 
 it('places item and strategy popups at native client 0x10,0x38',()=>{

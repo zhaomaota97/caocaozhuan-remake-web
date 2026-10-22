@@ -165,6 +165,98 @@ export const nativeRestoreMenuCompanion=defineNativeFunction(
   }
 );
 
+export interface NativeMenuLookupHost {
+  lookup(window:number):number|undefined;
+}
+
+/** Original 0x46D1D5 global menu-manager lookup. */
+export const nativeLookupMenuController=defineNativeFunction(
+  {
+    address:'0x0046D1D5',
+    name:'FUN_0046d1d5',
+    evidence:'docs/native-main/pseudocode/0046d1d5.c'
+  },
+  (
+    managerAvailable:boolean,window:number,host:NativeMenuLookupHost
+  ):number=>{
+    if(!managerAvailable)return 0;
+    return host.lookup(window)??0;
+  }
+);
+
+export interface NativeMenuButtonDispatchHost {
+  invokePrimary():void;
+  dispatchBase():void;
+}
+
+/** Original 0x46DB13 menu button command/primary callback branch. */
+export const nativeDispatchMenuButton=defineNativeFunction(
+  {
+    address:'0x0046DB13',
+    name:'FUN_0046db13',
+    evidence:'docs/native-main/pseudocode/0046db13.c'
+  },
+  (
+    message:number,command:number,host:NativeMenuButtonDispatchHost
+  ):void=>{
+    if(message===0x111&&command===1)host.invokePrimary();
+    host.dispatchBase();
+  }
+);
+
+export interface NativeMenuCenterHost {
+  windowRect(window:number):{
+    left:number;top:number;right:number;bottom:number;
+  };
+  menuAnchorRect(controller:NativeMenuController):{
+    left:number;top:number;right:number;bottom:number;
+  };
+  setWindowPosition(window:number,x:number,y:number,flags:number):void;
+}
+
+/** Original 0x46DB60 parent-centered menu placement with anchor clamp. */
+export const nativeCenterMenuDialog=defineNativeFunction(
+  {
+    address:'0x0046DB60',
+    name:'FUN_0046db60',
+    evidence:'docs/native-main/pseudocode/0046db60.c'
+  },
+  (
+    controller:NativeMenuController,parentWindow:number,
+    host:NativeMenuCenterHost
+  ):void=>{
+    const parent=host.windowRect(parentWindow);
+    const dialogWindow=readU32(controller,4);
+    const dialog=host.windowRect(dialogWindow);
+    const x=Math.trunc(
+      (parent.right+parent.left-(dialog.right-dialog.left))/2
+    );
+    let y=Math.trunc(
+      (parent.bottom+parent.top-(dialog.bottom-dialog.top))/2
+    );
+    const anchor=host.menuAnchorRect(controller);
+    if(y<anchor.bottom)y=anchor.bottom;
+    host.setWindowPosition(dialogWindow,x,y,5);
+  }
+);
+
+export interface NativeMenuActivateHost {
+  invokeMode10():void;
+}
+
+/** Original 0x46DBFC mode flag and primary vtable call. */
+export const nativeActivateMenuDialog=defineNativeFunction(
+  {
+    address:'0x0046DBFC',
+    name:'FUN_0046dbfc',
+    evidence:'docs/native-main/pseudocode/0046dbfc.c'
+  },
+  (controller:NativeMenuController,host:NativeMenuActivateHost):void=>{
+    writeU32(controller,0x38,1);
+    host.invokeMode10();
+  }
+);
+
 export interface NativeMenuPopupPositionHost {
   clientToScreen(x:number,y:number):{x:number;y:number};
   setWindowPosition(
