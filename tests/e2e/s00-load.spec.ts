@@ -1625,6 +1625,7 @@ test('manual HP and MP items use the native common record and controllers',async
     port.session.debugSetConsumableStock(92,1);
     port.session.debugSetConsumableStock(98,1);
     port.session.debugSetConsumableStock(103,1);
+    port.session.debugSetConsumableStock(97,1);
     unit.hp=Math.max(1,unit.maxHp-5);
     unit.mp=Math.max(0,unit.maxMp-5);
     const beforeMp=unit.mp;
@@ -1666,11 +1667,22 @@ test('manual HP and MP items use the native common record and controllers',async
     unit.acted=false;
     port.session.debugSelectSlot(unit.slot);
     const experienceItem=port.session.useManualItem(103,unit.slot);
+    const experienceLevel=port.state.memory.readU8(characterAddress+0x2c);
+    const experienceValue=port.state.memory.readU8(characterAddress+0x2d);
+    port.state.memory.writeU8(characterAddress+0x2b,0);
+    port.state.memory.writeU8(characterAddress+0x2c,15);
+    unit.classId=0;
+    unit.nativeLevel=15;
+    unit.acted=false;
+    port.session.debugSelectSlot(unit.slot);
+    const beforePromotionMaxHp=unit.maxHp,beforePromotionMaxMp=unit.maxMp;
+    const promotion=port.session.useManualItem(97,unit.slot);
     return {
-      hp,mp,status,stat,experienceItem,
+      hp,mp,status,stat,experienceItem,promotion,
       before,
       beforeMp,
       initialMaxHp,initialMaxMp,
+      beforePromotionMaxHp,beforePromotionMaxMp,
       beforeAttack,
       finalHp:unit.hp,finalMp:unit.mp,maxHp:unit.maxHp,maxMp:unit.maxMp,
       stock87:port.session.consumableStockCount(87),
@@ -1678,14 +1690,16 @@ test('manual HP and MP items use the native common record and controllers',async
       stock92:port.session.consumableStockCount(92),
       stock98:port.session.consumableStockCount(98),
       stock103:port.session.consumableStockCount(103),
+      stock97:port.session.consumableStockCount(97),
       statusFlags:unit.statusFlags,
       statAfterFruit,
       expectedStat:Math.min(255,previousStat+1),
       rankValue:port.state.memory.readU8(characterAddress+0x21),
       stateValue:port.state.memory.readU8(0x004b2c50+unit.slot*0x24+0x18),
-      level:port.state.memory.readU8(characterAddress+0x2c),
-      experienceValue:port.state.memory.readU8(characterAddress+0x2d),
+      experienceLevel,
+      experienceValue,
       attack:unit.attack,
+      classId:unit.classId,
       acted:unit.acted
     };
   });
@@ -1699,15 +1713,24 @@ test('manual HP and MP items use the native common record and controllers',async
   expect(result.stock91).toBe(0);
   expect(result.status).toEqual({completed:true,hp:result.initialMaxHp,mp:result.initialMaxMp,stock:0});
   expect(result.stat).toEqual({completed:true,hp:result.initialMaxHp,mp:result.initialMaxMp,stock:0});
-  expect(result.experienceItem).toEqual({completed:true,hp:result.maxHp,mp:result.maxMp,stock:0});
+  expect(result.experienceItem).toEqual({
+    completed:true,hp:result.beforePromotionMaxHp,mp:result.beforePromotionMaxMp,stock:0
+  });
   expect(result.stock92).toBe(0);
   expect(result.stock98).toBe(0);
   expect(result.stock103).toBe(0);
+  expect(result.promotion).toEqual({
+    completed:true,hp:result.maxHp,mp:result.maxMp,stock:0
+  });
+  expect(result.stock97).toBe(0);
+  expect(result.classId).toBe(1);
+  expect(result.maxHp).toBe(result.beforePromotionMaxHp+10);
+  expect(result.maxMp).toBe(result.beforePromotionMaxMp+2);
   expect(result.statusFlags).toBe(0);
   expect(result.statAfterFruit).toBe(result.expectedStat);
   expect(result.rankValue).toBe(6);
   expect(result.stateValue).toBe(3);
-  expect(result.level).toBe(2);
+  expect(result.experienceLevel).toBe(2);
   expect(result.experienceValue).toBe(99);
   expect(result.attack).toBeGreaterThan(result.beforeAttack);
   expect(result.acted).toBe(true);

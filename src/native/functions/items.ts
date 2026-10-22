@@ -644,6 +644,83 @@ export const nativeExperienceItemController=defineNativeFunction(
   }
 );
 
+/**
+ * Original 0x41D4DB promotion-item controller.
+ *
+ * Surface allocation, resource rendering and timed presentation are host
+ * callbacks. Their relative positions remain in this sequence so changing the
+ * host presentation cannot reorder native state mutations or notifications.
+ */
+export const nativePromotionItemController=defineNativeFunction(
+  {
+    address:'0x0041D4DB',
+    name:'FUN_0041d4db',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0041d4db.c; native-promotion-state-sequence.json'
+  },
+  (action:NativeManualItemAction,host:NativeManualRestoreHost):void=>{
+    requireItemBytes(action,0,0x20);
+    const target=selectManualItemTarget(action,host);
+    if(target===0xff)return;
+    if(host.call('41c4e9',action.bytes[0],target,0)===0)return;
+    host.call('41c762',action.bytes[0],0xffffffff);
+    writeItemU32(action,0x1c,1);
+
+    const oldClass=host.call('406610',target)&255;
+    const hpGrowth=(host.call('4095a0',target,5)&255)<<1;
+    const mpGrowth=(host.call('4095a0',target,6)&255)<<1;
+    host.call('406e17',target,5,(hpGrowth&255));
+    host.call('406e17',target,6,(mpGrowth&255));
+    host.call('43f6cd',target,0,host.call('40721b',target)>>>0);
+    host.call('43f70e',target,0,host.call('40724a',target)>>>0);
+
+    host.call('45778f',host.call('409500',target),0x0b,0,0);
+    host.call('41fb35',0,0x0048bbd0);
+    host.call('43fc48',target);
+    host.call('41fc89',0,host.call('43fc48',target)&255,0);
+    host.call('4192c5',0);
+    host.call('47fcfd',0,0,0);
+    host.call('40dff0',target,(oldClass+1)&255);
+    host.call('41fc89',0,host.call('43fc48',target)&255,0);
+    host.call('47fcfd',0,0,0);
+    host.call('4192c5',0);
+
+    host.call('47467a',0x004b69b0,0x21,1);
+    for(let phase=0;phase<0x10;phase++){
+      host.call('41e5db');
+      host.call('4303c0',0,0x30,0x30,(phase>>1)+1);
+      host.call('45137c',0,0,0x30,0x30,target,0);
+      host.call('41e5f6');
+      host.call('403340',0x004b1b18,1);
+      host.call('42c4e0');
+    }
+    host.call('47467a',0x004b69b0,0x0c,1);
+    for(let phase=0;phase<0x10;phase++){
+      host.call('47fcfd',0,0,0x900);
+      host.call('41e5db');
+      host.call('4303c0',0,0x30,0x30,(0x10-phase)>>1);
+      host.call('45137c',0,0,0x30,0x30,target,0);
+      host.call('41e5f6');
+      host.call('403340',0x004b1b18,1);
+      host.call('42c4e0');
+    }
+    host.call('407757',target);
+    host.call('42f699',2);
+
+    const currentClass=host.call('41df70',target)&255;
+    for(let effect=0;effect<0x44;effect++){
+      if(host.call('409580',effect,(currentClass-1)&255)!==0)continue;
+      const requiredLevel=host.call('409580',effect,currentClass)&255;
+      if(requiredLevel===0)continue;
+      if(requiredLevel>host.call('4065d0',target))continue;
+      host.call('45f710',effect);
+      host.call('42f699',2);
+    }
+    host.call('43fe2c',target);
+    host.call('43fcc9',target);
+  }
+);
+
 export interface NativeManualItemDispatchHost extends NativeManualRestoreHost {
   categoryForItem(itemId:number):number;
   unitIdAtSlot(slot:number):number;
@@ -694,6 +771,9 @@ export const nativeManualItemDispatch=defineNativeFunction(
         break;
       case 75:
         nativeExperienceItemController(action,host);
+        break;
+      case 76:
+        nativePromotionItemController(action,host);
         break;
       default:
         return 0;

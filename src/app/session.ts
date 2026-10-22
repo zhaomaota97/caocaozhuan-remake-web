@@ -153,6 +153,7 @@ import {
   nativeConsumableByteIndex,nativeConsumableStockCount,
   nativeItemRestoreAmount,
   nativeManualItemDispatch,
+  nativeManualItemEligible,
   nativeReadCommonRecord,nativeSaturatingByteAdd,nativeSetConsumableStock,
   nativeWriteCommonRecord,nativeWriteEquipmentTriplet,
   type NativeCommonRecord
@@ -444,7 +445,7 @@ export class S00Session {
     if(!this.nativeCommonRecord)return [];
     return itemCategories.flatMap(item=>{
       if(item.id<87||item.id>103
-        ||item.categoryByte<63||item.categoryByte>75)return [];
+        ||item.categoryByte<63||item.categoryByte>76)return [];
       const stock=this.consumableStockCount(item.id);
       return stock===0?[]:[{
         itemId:item.id,name:item.name,category:item.categoryByte,
@@ -734,7 +735,7 @@ export class S00Session {
       ||target.side!==owner.side||owner.hp<=0||owner.acted){
       return {completed:false,hp:target?.hp??0,mp:target?.mp??0,stock:0};
     }
-    if(item.categoryByte<63||item.categoryByte>75){
+    if(item.categoryByte<63||item.categoryByte>76){
       throw new RangeError(`Native manual item controller does not handle category ${item.categoryByte}`);
     }
     if(this.consumableStockCount(item.id)===0){
@@ -747,7 +748,18 @@ export class S00Session {
       const characterAddress=NATIVE_CHARACTER_BASE+unit.unitId*NATIVE_CHARACTER_SIZE;
       if(address==='45533d')return target.slot;
       if(address==='45f670')return unit.unitId;
-      if(address==='41c4e9')return 1;
+      if(address==='41c4e9'){
+        const eligibleTarget=this.state.units.find(row=>
+          row.slot===(args[1]??target.slot)
+        )??target;
+        const character=NATIVE_CHARACTER_BASE
+          +eligibleTarget.unitId*NATIVE_CHARACTER_SIZE;
+        return nativeManualItemEligible(item.categoryByte,{
+          statusFlags:eligibleTarget.statusFlags,
+          classId:this.state.memory.readU8(character+0x2b),
+          nativeLevel:this.state.memory.readU8(character+0x2c)
+        },(args[2]??0)!==0)?1:0;
+      }
       if(address==='43c42e'){
         const category=item.categoryByte;
         return nativeItemRestoreAmount(
@@ -779,6 +791,39 @@ export class S00Session {
         const bonus=nativeEquipmentAttributeTotal(unit.equipmentSlots,equipmentAttributes,6);
         unit.maxMp=nativeCharacterMaxMp(this.state.memory.readU8(characterAddress+0x20),bonus);
         return unit.maxMp;
+      }
+      if(address==='406610')return this.state.memory.readU8(characterAddress+0x2b);
+      if(address==='4095a0'){
+        return nativeClassGrowth(this.state.memory.readU8(characterAddress+0x2b))[
+          args[1]??0
+        ]??0;
+      }
+      if(address==='406e17'){
+        const attribute=args[1]??0,amount=args[2]??0;
+        if(attribute===5){
+          const next=Math.min(500,this.state.memory.readU32(characterAddress+0x1c)+amount);
+          this.state.memory.writeU32(characterAddress+0x1c,next);
+          return next;
+        }
+        if(attribute===6){
+          const next=Math.min(250,this.state.memory.readU8(characterAddress+0x20)+amount);
+          this.state.memory.writeU8(characterAddress+0x20,next);
+          return next;
+        }
+        return 0;
+      }
+      if(address==='409500'){
+        return this.state.memory.readU16(characterAddress)&0x0fff;
+      }
+      if(address==='41df70')return this.state.memory.readU8(characterAddress+0x2b);
+      if(address==='4065d0')return this.state.memory.readU8(characterAddress+0x2c);
+      if(address==='409580'){
+        return nativeEffectDefinition(args[0]??0)?.bytes[0x11+(args[1]??0)]??0;
+      }
+      if(address==='40dff0'){
+        this.state.memory.writeU8(characterAddress+0x2b,args[1]??0);
+        unit.classId=args[1]??0;
+        return 0;
       }
       if(address==='418da0'){
         unit.statusFlags=(unit.statusFlags&~(args[1]??0))&255;
@@ -833,8 +878,11 @@ export class S00Session {
     );
     const completed=success!==0;
     if(completed){
-      if(item.categoryByte>=70&&item.categoryByte<=74){
+      if((item.categoryByte>=70&&item.categoryByte<=74)||item.categoryByte===76){
         this.refreshNativeUnitAttributes(target);
+        target.classId=this.state.memory.readU8(
+          NATIVE_CHARACTER_BASE+target.unitId*NATIVE_CHARACTER_SIZE+0x2b
+        );
       }
       owner.acted=true;
       owner.actorFlags=(owner.actorFlags|6)&255;

@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
-import {decrementNativeConsumable,grantNativeConsumable,nativeConsumableByteIndex,nativeConsumableCount,nativeConsumableStockCount,nativeDecrementConsumableInventory,nativeExperienceItemController,nativeInitializeCommonRecord,nativeInitializeManualItemAction,nativeManualHpController,nativeManualItemDispatch,nativeManualMpController,nativeItemResale,nativeItemRestoreAmount,nativeItemRestoreWriteback,nativeManualItemEligible,nativeManualRestoreStateResult,nativeReadCommonRecord,nativeSetConsumableStock,nativeStatFruitController,nativeStatFruitWriteback,nativeStatusItemWriteback,nativeStatusRemovalController,nativeWriteCommonRecord} from '../../src/native/functions/items';
+import {decrementNativeConsumable,grantNativeConsumable,nativeConsumableByteIndex,nativeConsumableCount,nativeConsumableStockCount,nativeDecrementConsumableInventory,nativeExperienceItemController,nativeInitializeCommonRecord,nativeInitializeManualItemAction,nativeManualHpController,nativeManualItemDispatch,nativeManualMpController,nativeItemResale,nativeItemRestoreAmount,nativeItemRestoreWriteback,nativeManualItemEligible,nativeManualRestoreStateResult,nativePromotionItemController,nativeReadCommonRecord,nativeSetConsumableStock,nativeStatFruitController,nativeStatFruitWriteback,nativeStatusItemWriteback,nativeStatusRemovalController,nativeWriteCommonRecord} from '../../src/native/functions/items';
 import {
   nativeActorRangeTargetSlots,
   nativeEffectAvailable,nativeEffectClassGroup,nativeEffectEligible,
@@ -543,6 +543,45 @@ describe('native status and stat items',()=>{
       '408950:4,199,1','40721b:4','43f6cd:4,103,120',
       '40724a:4','43f70e:4,103,60'
     ]);
+  });
+
+  it('runs promotion growth, class replacement and spell scan in native order',()=>{
+    const action={bytes:new Uint8Array(0x40)};
+    action.bytes[0]=97;action.bytes[1]=76;action.bytes[2]=4;action.bytes[0x18]=1;
+    const calls:string[]=[];
+    let classId=0;
+    const host:{call:(address:string,...args:number[])=>number}={call:(address:string,...args:number[])=>{
+      calls.push(`${address}:${args.join(',')}`);
+      if(address==='45533d')return 4;
+      if(address==='45f670')return 7;
+      if(address==='41c4e9')return 1;
+      if(address==='406610'||address==='41df70')return classId;
+      if(address==='4095a0')return args[1]===5?5:1;
+      if(address==='40721b')return 120;
+      if(address==='40724a')return 60;
+      if(address==='409500')return 7;
+      if(address==='43fc48')return 12;
+      if(address==='40dff0'){
+        classId=args[1]??0;
+        return 0;
+      }
+      if(address==='409580')return args[0]===0&&args[1]===1?5:0;
+      if(address==='4065d0')return 15;
+      return 0;
+    }};
+    nativePromotionItemController(action,host);
+    expect(new DataView(action.bytes.buffer).getUint32(0x1c,true)).toBe(1);
+    expect(calls).toContain('41c762:97,4294967295');
+    expect(calls).toContain('406e17:4,5,10');
+    expect(calls).toContain('406e17:4,6,2');
+    expect(calls).toContain('43f6cd:4,0,120');
+    expect(calls).toContain('43f70e:4,0,60');
+    expect(calls).toContain('45778f:7,11,0,0');
+    expect(calls).toContain('40dff0:4,1');
+    expect(calls).toContain('47467a:4942256,33,1');
+    expect(calls).toContain('45f710:0');
+    expect(calls.slice(-2)).toEqual(['43fe2c:4','43fcc9:4']);
+    expect(calls.indexOf('40dff0:4,1')).toBeLessThan(calls.indexOf('45f710:0'));
   });
 
   it('matches 13328 eligibility and 2560 status writebacks',()=>{

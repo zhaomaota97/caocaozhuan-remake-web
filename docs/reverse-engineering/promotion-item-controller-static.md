@@ -30,8 +30,12 @@ this full display-enabled controller or its learned-spell notifications.
 
 Sources in the reverse workspace:
 `analysis/native-main/pseudocode/0041d4db.c`, `0041d3d9.c` and `0041c4e9.c`.
-The corresponding Web item actions remain incomplete; no guessed promotion
-or experience-item mutation is enabled by this report.
+The corresponding Web category controllers are now registered. Promotion
+category 76 preserves the static controller order in
+`nativePromotionItemController`; because there is no full live controller
+trace, its status remains partial. Surface rendering, resource playback and
+timed waits are explicit host callbacks rather than reimplemented native
+presentation.
 
 Numerical helper sequence now has dynamic evidence: 477/477 calls using all
 53 original class records and near-cap HP/MP base attributes match. Original

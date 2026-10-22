@@ -23,9 +23,7 @@ The static getter/setter pairs make the five target fields explicit:
 | `0x4A` | `unit + 0x19` | `4` |
 
 The ordering is native field order, not an assumed display label ordering.
-This is enough to distinguish the stat-fruit family from equipment and from
-HP/MP consumables. It is not enough to implement an exact Web result yet:
-the field-to-attribute mapping, level/maximum clamps, inventory decrement
-ordering, and target eligibility need dynamic controller probes. The Web port
-therefore keeps these result writes deferred rather than substituting generic
-`+2` stat behavior from the item table alone.
+The field-to-attribute mapping, clamps and controller order are implemented in
+`nativeStatFruitController`; its dynamic evidence is
+`native-stat-fruit-controller.json`. Inventory decrement and both actor
+refreshes remain in dispatcher `0x41DC43`.
