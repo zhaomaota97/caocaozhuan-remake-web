@@ -2,8 +2,9 @@ import {describe,expect,it} from 'vitest';
 import {
   NATIVE_ERROR_MESSAGE_FLAGS,NATIVE_ERROR_MESSAGE_TITLE,
   nativeShowErrorMessage,nativeShowResourceConfirm,
-  nativeShowResourceNotice
+  nativeShowResourceNotice,nativeShowFormattedNativeMessage
 } from '../../src/native/functions/nativeMessages';
+import {createNativeTextState} from '../../src/native/functions/textState';
 
 describe('native message and confirmation wrappers',()=>{
   it('formats 0x474BD7 text with the native title and flags',()=>{
@@ -49,6 +50,32 @@ describe('native message and confirmation wrappers',()=>{
       'state:parent:param2:4778056:340:param4',
       'prepare',
       'state:parent:param2:text:339:param4'
+    ]);
+  });
+
+  it('preserves 0x42F699 formatting, message pump and confirmation order',()=>{
+    const calls:string[]=[];
+    const host={
+      drainMessages:()=>calls.push('drain'),
+      flushMessages:()=>calls.push('flush'),
+      showNotice:(text:Uint8Array,param2:number,param3:number)=>{
+        calls.push(`notice:${text[0]}:${param2}:${param3}`);
+      },
+      showConfirm:(text:Uint8Array,param2:number,param3:number)=>{
+        calls.push(`confirm:${text[0]}:${param2}:${param3}`);
+        return false;
+      },
+      showCentered:(text:Uint8Array)=>{
+        calls.push(`centered:${text[0]}`);
+      },
+      sendLeftButtonUp:()=>calls.push('left-up')
+    };
+    const state=createNativeTextState(0x400);
+    expect(nativeShowFormattedNativeMessage(
+      1,state,new TextEncoder().encode('%u'),[7],host
+    )).toBe(0);
+    expect(calls).toEqual([
+      'drain','flush','confirm:55:0:1','left-up'
     ]);
   });
 });

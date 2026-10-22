@@ -72,6 +72,18 @@ export const nativeTextSetY=defineNativeFunction(
   }
 );
 
+/** Original 0x40EBD7 CRect::MoveToXY wrapper. */
+export const nativeTextMoveToXY=defineNativeFunction(
+  {
+    address:'0x0040EBD7',name:'MoveToXY',status:'ported',
+    evidence:'docs/native-main/pseudocode/0040ebd7.c'
+  },
+  (state:NativeTextState,x:number,y:number):void=>{
+    nativeTextSetX(state,x);
+    nativeTextSetY(state,y);
+  }
+);
+
 /** Original 0x40EBFC wrap the carriage-return horizontal origin. */
 export const nativeTextSetLineX=defineNativeFunction(
   {

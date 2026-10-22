@@ -1,7 +1,9 @@
 import {defineNativeFunction} from '../registry';
 import {
-  nativeFormatTextVarargs,type NativeFormatArgument
+  nativeFormatLegacyMessage,nativeFormatTextVarargs,
+  type NativeFormatArgument
 } from './textFormat';
+import type {NativeTextState} from './textState';
 
 export const NATIVE_ERROR_MESSAGE_TITLE='\u4e09\u56fd\u5fd7\u66f9\u64cd\u4f20 '
   +'\u6267\u884c\u9519\u8bef';
@@ -73,5 +75,45 @@ export const nativeShowResourceNotice=defineNativeFunction(
     host.showConfirm(
       state,parent,param2,text,0x153,param4
     );
+  }
+);
+
+export interface NativeFormattedMessageHost {
+  drainMessages():void;
+  flushMessages():void;
+  showNotice(text:Uint8Array,param2:number,param3:number):void;
+  showConfirm(text:Uint8Array,param2:number,param3:number):boolean;
+  showCentered(text:Uint8Array):void;
+  sendLeftButtonUp():void;
+}
+
+/** Original 0x42F699 formatted message dispatch and message-pump ordering. */
+export const nativeShowFormattedNativeMessage=defineNativeFunction(
+  {
+    address:'0x0042F699',name:'FUN_0042f699',
+    evidence:'docs/native-main/pseudocode/0042f699.c'
+  },
+  (
+    mode:number,state:NativeTextState,format:Uint8Array,
+    args:readonly NativeFormatArgument[],host:NativeFormattedMessageHost
+  ):number=>{
+    nativeFormatLegacyMessage(state,format,args);
+    host.drainMessages();
+    host.flushMessages();
+    if(mode===0){
+      host.showNotice(state.bytes,0,1);
+      host.sendLeftButtonUp();
+      return 1;
+    }
+    if(mode===1){
+      const result=host.showConfirm(state.bytes,0,1);
+      host.sendLeftButtonUp();
+      return result?1:0;
+    }
+    if(mode===2){
+      host.showCentered(state.bytes);
+      host.sendLeftButtonUp();
+    }
+    return 1;
   }
 );

@@ -21,6 +21,10 @@ The shared `Ls12` resource reader is now ported at `0x41FB35/41FC89`: file
 access remains a host sink, while dictionary selection, indexed headers,
 bit-stream parsing and back-reference expansion stay in native state.
 
+The legacy `0x42F190/42F699` message formatter and dispatch chain is ported;
+GDI text rendering, message-box presentation and OS message delivery remain
+host adapters.
+
 These are scope boundaries, not claims that the corresponding systems are absent.
 
 `0x41A518` is now ported at function level for column setup and all ten D/S

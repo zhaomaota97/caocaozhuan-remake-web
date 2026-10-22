@@ -3,7 +3,8 @@ import {
   createNativeTextState,nativeProcessTextByte,
   nativeProcessCenteredTextString,nativeProcessTextString,
   nativeProcessTextStringNested,
-  nativeTextNewLine,nativeTextSetLineX,nativeTextSetX,nativeTextSetY,
+  nativeTextMoveToXY,nativeTextNewLine,nativeTextSetLineX,
+  nativeTextSetX,nativeTextSetY,
   type NativeTextStateHost
 } from '../../src/native/functions/textState';
 
@@ -45,6 +46,16 @@ it('preserves native text wrapping and newline cursor state',()=>{
     .toEqual([22,40,45]);
   nativeTextNewLine(state);
   expect([integer(state,4),integer(state,8)]).toEqual([45,56]);
+});
+
+it('moves the native rectangle through 0x40EB54 before 0x40EB97',()=>{
+  const state=createNativeTextState();
+  setInteger(state,0xc,2);
+  setInteger(state,0x10,6);
+  setInteger(state,0x14,3);
+  setInteger(state,0x18,20);
+  nativeTextMoveToXY(state,7,4);
+  expect([integer(state,4),integer(state,8)]).toEqual([4,7]);
 });
 
 it('parses native ESC coordinate and color sub-states',()=>{

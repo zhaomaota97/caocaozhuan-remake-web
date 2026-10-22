@@ -20,3 +20,28 @@ the native default pointer `0x48E848`.
 The host remains responsible for the actual message-box/ConfirmDialog
 presentation and file/message pump. Tests verify formatted text, exact title,
 flags, default pointer and resource/result branches.
+
+## Legacy formatted message path
+
+`0x42F699` uses the older game-local formatter at `0x42F190` rather than
+`wvsprintfA`. It supports one-digit widths `%1..%8s`, `%1..%8u` and `%w`;
+the last conversion emits GBK full-width digits through `0x42F114`.
+`0x42F090` appends ordinary unsigned decimal digits, and `0x47FCA0` appends a
+NUL-terminated byte string.
+
+The mode dispatch is preserved:
+
+| Mode | Native action |
+|---:|---|
+| `0` | resource-`0x153` notice |
+| `1` | resource-`0x154` confirmation and return its boolean result |
+| `2` | centered transient text surface |
+
+Every mode formats first, drains messages, flushes the second native message
+pass, invokes the dialog adapter, then sends `WM_LBUTTONUP` to the main window.
+`0x40EBD7` is also ported as the `MoveToXY` wrapper, calling horizontal
+`0x40EB54` before vertical `0x40EB97`.
+
+Malformed unterminated format streams and buffer overflow were not assigned
+new behavior: the port raises an explicit range error instead of reading past
+the native buffer.

@@ -1,4 +1,8 @@
 import {defineNativeFunction} from '../registry';
+import {
+  nativeAppendNullTerminated,nativeStringLength
+} from './recordLeaves';
+import type {NativeTextState} from './textState';
 
 export type NativeFormatArgument=number|Uint8Array|null;
 
@@ -147,4 +151,149 @@ export const nativeFormatTextVarargs=defineNativeFunction(
   (
     format:Uint8Array,args:readonly NativeFormatArgument[]=[]
   ):Uint8Array=>nativeFormatText(format,args)
+);
+
+function ensureLegacyOutput(state:NativeTextState,offset:number,count=1):void{
+  if(offset+count>state.bytes.length){
+    throw new RangeError('Native legacy message output is truncated');
+  }
+}
+
+function appendLegacyByte(state:NativeTextState,offset:number,value:number):number{
+  ensureLegacyOutput(state,offset);
+  state.bytes[offset]=value&255;
+  return offset+1;
+}
+
+function getArgumentBytes(value:NativeFormatArgument|undefined):Uint8Array{
+  return value instanceof Uint8Array?value:new Uint8Array([0]);
+}
+
+function appendLegacyDecimal(
+  destination:Uint8Array,value:number
+):number{
+  const digits=String(value>>>0).split('').map(character=>character.charCodeAt(0));
+  const offset=nativeStringLength(destination);
+  if(offset+digits.length+1>destination.length){
+    throw new RangeError('Native legacy decimal output is truncated');
+  }
+  destination.set(digits,offset);
+  destination[offset+digits.length]=0;
+  return offset+digits.length;
+}
+
+/** Original 0x42F090 append unsigned ASCII decimal digits. */
+export const nativeAppendLegacyDecimal=defineNativeFunction(
+  {
+    address:'0x0042F090',name:'FUN_0042f090',
+    evidence:'docs/native-main/pseudocode/0042f090.c'
+  },
+  (destination:Uint8Array,value:number):void=>{
+    appendLegacyDecimal(destination,value);
+  }
+);
+
+/** Original 0x42F114 append unsigned full-width GBK decimal digits. */
+export const nativeAppendLegacyWideDecimal=defineNativeFunction(
+  {
+    address:'0x0042F114',name:'FUN_0042f114',
+    evidence:'docs/native-main/pseudocode/0042f114.c'
+  },
+  (destination:Uint8Array,value:number):void=>{
+    const decimal=Uint8Array.from(
+      Array.from(String(value>>>0),character=>character.charCodeAt(0))
+    );
+    const offset=nativeStringLength(destination);
+    const bytes=new Uint8Array(decimal.length*2);
+    for(let index=0;index<decimal.length;index++){
+      bytes[index*2]=0xa2;
+      bytes[index*2+1]=(decimal[index]!+0x7f)&255;
+    }
+    if(offset+bytes.length+1>destination.length){
+      throw new RangeError('Native legacy wide decimal output is truncated');
+    }
+    destination.set(bytes,offset);
+    destination[offset+bytes.length]=0;
+  }
+);
+
+/**
+ * Original 0x42F190 legacy message formatter.
+ *
+ * It supports one-digit widths `%1..%8s`, `%1..%8u`, and the native
+ * full-width decimal `%w`. Unsupported conversion bytes are discarded.
+ */
+export const nativeFormatLegacyMessage=defineNativeFunction(
+  {
+    address:'0x0042F190',name:'FUN_0042f190',
+    evidence:'docs/native-main/pseudocode/0042f190.c'
+  },
+  (
+    state:NativeTextState,format:Uint8Array,
+    args:readonly NativeFormatArgument[]=[]
+  ):Uint8Array=>{
+    let source=0,argument=0,output=0;
+    while(source<format.length&&format[source]!==0){
+      const code=format[source]!;
+      if(code<0x80){
+        if(code!==0x25){
+          output=appendLegacyByte(state,output,code);
+          source++;
+          continue;
+        }
+        const widthCode=format[source+1]??0;
+        let width=0;
+        if(widthCode>=0x31&&widthCode<=0x38){
+          width=widthCode-0x30;
+          source+=2;
+        }else{
+          source++;
+        }
+        if(source>=format.length||format[source]===0)break;
+        const conversion=format[source]!;
+        source++;
+        if(conversion===0x73){
+          const text=getArgumentBytes(args[argument++]);
+          nativeAppendNullTerminated(state.bytes.subarray(output),text);
+          const length=nativeStringLength(text)&0xff;
+          output+=length;
+          for(let index=length;index<width;index++){
+            output=appendLegacyByte(state,output,0x20);
+          }
+        }else if(conversion===0x75){
+          const value=args[argument++];
+          const raw=typeof value==='number'?value|0:0;
+          const scratch=new Uint8Array(12);
+          nativeAppendLegacyDecimal(scratch,raw);
+          const length=nativeStringLength(scratch)&0xff;
+          for(let index=length;index<width;index++){
+            output=appendLegacyByte(state,output,0x20);
+          }
+          for(let index=0;index<length;index++){
+            output=appendLegacyByte(state,output,scratch[index]!);
+          }
+        }else if(conversion===0x77){
+          const value=args[argument++];
+          const raw=typeof value==='number'?value|0:0;
+          const scratch=new Uint8Array(24);
+          nativeAppendLegacyWideDecimal(scratch,raw);
+          const length=nativeStringLength(scratch)&0xff;
+          const byteWidth=width<<1;
+          for(let index=length;index<byteWidth;index++){
+            output=appendLegacyByte(state,output,0x20);
+          }
+          for(let index=0;index<length;index++){
+            output=appendLegacyByte(state,output,scratch[index]!);
+          }
+        }
+      }else{
+        output=appendLegacyByte(state,output,code);
+        output=appendLegacyByte(state,output,format[source+1]??0);
+        source+=2;
+      }
+    }
+    ensureLegacyOutput(state,output);
+    state.bytes[output]=0;
+    return state.bytes;
+  }
 );

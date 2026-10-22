@@ -175,6 +175,19 @@ export const nativeCopyNullTerminated=defineNativeFunction(
   }
 );
 
+/** Original 0x47FCA0 append a NUL-terminated byte string. */
+export const nativeAppendNullTerminated=defineNativeFunction(
+  {
+    address:'0x0047FCA0',name:'FUN_0047fca0',
+    evidence:'docs/native-main/pseudocode/0047fca0.c'
+  },
+  (destination:Uint8Array,source:Uint8Array):Uint8Array=>{
+    const offset=nativeStringLength(destination);
+    nativeCopyNullTerminated(destination.subarray(offset),source);
+    return destination;
+  }
+);
+
 /** Original 0x47FC3C native multibyte lead-byte predicate. */
 export const nativeTextByteNeedsSecond=defineNativeFunction(
   {address:'0x0047FC3C',name:'FUN_0047fc3c',evidence:'docs/native-main/pseudocode/0047fc3c.c'},

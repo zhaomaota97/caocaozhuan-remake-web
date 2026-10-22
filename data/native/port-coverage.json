@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1111,
+  "portedCount": 1117,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -821,6 +821,11 @@
       "address": "0x0040eb97",
       "file": "src/native/functions/textState.ts",
       "name": "FUN_0040eb97"
+    },
+    {
+      "address": "0x0040ebd7",
+      "file": "src/native/functions/textState.ts",
+      "name": "MoveToXY"
     },
     {
       "address": "0x0040ebfc",
@@ -2876,6 +2881,26 @@
       "address": "0x0042c858",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_0042c858"
+    },
+    {
+      "address": "0x0042f090",
+      "file": "src/native/functions/textFormat.ts",
+      "name": "FUN_0042f090"
+    },
+    {
+      "address": "0x0042f114",
+      "file": "src/native/functions/textFormat.ts",
+      "name": "FUN_0042f114"
+    },
+    {
+      "address": "0x0042f190",
+      "file": "src/native/functions/textFormat.ts",
+      "name": "FUN_0042f190"
+    },
+    {
+      "address": "0x0042f699",
+      "file": "src/native/functions/nativeMessages.ts",
+      "name": "FUN_0042f699"
     },
     {
       "address": "0x0042f7f0",
@@ -5541,6 +5566,11 @@
       "address": "0x0047fc7d",
       "file": "src/native/functions/recordLeaves.ts",
       "name": "FUN_0047fc7d"
+    },
+    {
+      "address": "0x0047fca0",
+      "file": "src/native/functions/recordLeaves.ts",
+      "name": "FUN_0047fca0"
     },
     {
       "address": "0x0047fcc3",
