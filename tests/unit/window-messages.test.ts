@@ -5,6 +5,7 @@ import {
   nativePumpWindowMessages,nativeReadWindowInput,
   nativeRefreshChildList,nativeRootWindowProc,nativeSetWindowPaintHook,
   nativeSetMessageWaitTarget,
+  nativeDrainKeyboardMessages,nativeDrainMouseMessages,
   nativeTranslateWindowKey,
   nativeWindowInputPending,
   type NativeKeyQueue,type NativeRootWindowProcHost,
@@ -32,6 +33,33 @@ describe('native root window messages',()=>{
     pumps=0;
     nativeSetMessageWaitTarget(state,0,{dispatchMessage:()=>pumps++});
     expect(pumps).toBe(0);
+  });
+
+  it('runs 0x42C557/42C89C drain then pump tails',()=>{
+    const queue={buffer:new Uint16Array(16),writeIndex:0,count:0};
+    const mouse={flags:0};
+    const calls:string[]=[];
+    let pending:boolean=true;
+    const host={
+      pumpOne:()=>calls.push('pump'),
+      peekMessage:()=>{
+        if(!pending)return undefined;
+        pending=false;
+        return {message:0x201,wParam:0,lParam:0};
+      },
+      translateMessage:(message:{message:number})=>
+        calls.push(`translate:${message.message}`),
+      dispatchMessage:(message:{message:number})=>
+        calls.push(`dispatch:${message.message}`)
+    };
+    nativeDrainMouseMessages(queue,mouse,host);
+    expect(mouse.flags).toBe(1);
+    expect(calls).toEqual([
+      'translate:0','dispatch:0','pump'
+    ]);
+    calls.length=0;
+    nativeDrainKeyboardMessages(queue,mouse,host);
+    expect(calls).toEqual(['pump','pump']);
   });
 
   it('preserves the 0x47EAC4/0x47EA6A/0x47EA7B pump loop',()=>{

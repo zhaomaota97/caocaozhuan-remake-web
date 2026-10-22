@@ -10,6 +10,7 @@ import {
   nativeResetMenuListState,
   nativeSendMenuListIndexedMessage,nativeSetToolbarBitmapFromList,
   nativeSetIndexedToolbarBitmap,nativeAddItemToList,
+  nativeCompareItemListRows,
   nativeBuildClassToolbarButtons,nativeBuildConsumableToolbarButtons,
   nativeBuildItemToolbarButtons,nativeBuildCharacterToolbarButtons,
   nativeBuildIndexedItemPoolToolbarButtons,nativeBuildItemPoolToolbarButtons
@@ -260,6 +261,47 @@ it('inserts 0x46BA91 item rows and caches the list count',()=>{
   expect(calls).toEqual([
     'init','destroy','query:4660:4100:0:0',
     'bitmap:4103:7:4184'
+  ]);
+});
+
+it('preserves all thirteen 0x4671A5 item comparison modes',()=>{
+  const definitions=Array.from({length:101},()=>({
+    bytes:new Uint8Array(0x19)
+  }));
+  const leftDefinition=definitions[1]!.bytes;
+  leftDefinition[0x11]=0x11;
+  leftDefinition[0x12]=10;
+  leftDefinition[0x14]=0x18;
+  leftDefinition[0x15]=5;
+  leftDefinition[0x16]=2;
+  leftDefinition[0x17]=1;
+  const rightDefinition=definitions[100]!.bytes;
+  rightDefinition[0x11]=0x40;
+  rightDefinition[0x12]=20;
+  rightDefinition[0x14]=0x18;
+  rightDefinition[0x15]=10;
+  const common={bytes:new Uint8Array(0x27c).fill(0xff)};
+  common.bytes.set([1,0,0],0x13);
+  common.bytes[0x26b+13]=5;
+  const characters=Array.from({length:0xae},()=>({
+    bytes:new Uint8Array(0x40)
+  }));
+  for(const character of characters.slice(0,2)){
+    character.bytes[0x31]=1;
+  }
+  const left={bytes:new Uint8Array(0x10)};
+  const right={bytes:new Uint8Array(0x10)};
+  left.bytes.set([1,0,3,4]);
+  right.bytes.set([100,0,1,9]);
+  new DataView(left.bytes.buffer).setInt32(4,20,true);
+  new DataView(left.bytes.buffer).setInt32(8,30,true);
+  new DataView(right.bytes.buffer).setInt32(4,5,true);
+  new DataView(right.bytes.buffer).setInt32(8,10,true);
+  const state={definitions,common,characters};
+  expect(Array.from({length:13},(_,mode)=>
+    nativeCompareItemListRows(left,right,mode,state)
+  )).toEqual([
+    -99,-4,-5,-47,-47,3,-1000,2,-15,0,1,4,20
   ]);
 });
 

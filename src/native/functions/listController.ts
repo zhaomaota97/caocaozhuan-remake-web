@@ -1,16 +1,25 @@
 import {defineNativeFunction} from '../registry';
 import {
   nativeConfigDerivedByte07,nativeReadFirstDwordActor,
-  nativeItemSlotClass,nativeWindowIndexedByte08,nativeWindowIndexedByte18,
+  nativeItemSlotClass,nativeItemTypeNotThree,nativeItemTypeLessTwo,
+  nativeItemDualFlag,nativeActorPercentByte12,
+  nativeWindowIndexedByte08,nativeWindowIndexedByte18,
   nativeTripleByte2e,nativeTripleByte2f,nativeTripleByte30,
   type NativeIndexedRecord
 } from './miscNativeFunctions';
-import {nativeAddItem,nativeConsumableStockCount,type NativeAddItemHost}
-  from './items';
 import {
-  nativeEquipmentSlotEligibility,
+  nativeAddItem,nativeConsumableStockCount,nativeCountItemSlots,
+  nativeItemResale,type NativeAddItemHost,type NativeCommonRecord
+} from './items';
+import {
+  nativeCountCharactersEquippingItem,nativeEquipmentSlotEligibility,
   type NativeEquipmentTables
 } from './equipment';
+import {
+  nativeEquipmentAttribute,type NativeItemAttribute
+} from './attributes';
+import {nativeEquipmentEffectValueText} from './unitInfo';
+import {nativeCharacterByte11} from './recordFields';
 import {nativePartyAvailable} from '../script/partySelectionCommand';
 import {
   nativeTripleRecordByte13,nativeTripleRecordByte14,
@@ -67,6 +76,143 @@ function writeMenuListDword(
     record.bytes.buffer,record.bytes.byteOffset,record.bytes.byteLength
   ).setUint32(offset,value>>>0,true);
 }
+
+function indexedDword(record:NativeIndexedRecord,offset:number):number{
+  if(offset+4>record.bytes.length){
+    throw new RangeError('Native indexed record is truncated');
+  }
+  return new DataView(
+    record.bytes.buffer,record.bytes.byteOffset,record.bytes.byteLength
+  ).getInt32(offset,true);
+}
+
+function itemAttribute(
+  itemId:number,definition:NativeIndexedRecord
+):NativeItemAttribute{
+  if(definition.bytes.length<0x18){
+    throw new RangeError('Native item definition is truncated');
+  }
+  return {
+    id:itemId&0xff,
+    categoryByte:definition.bytes[0x11]!,
+    baseValue:definition.bytes[0x15]!,
+    growthValue:definition.bytes[0x17]!,
+    equipmentEffectCategory:definition.bytes[0x14]!,
+    secondaryValue:definition.bytes[0x16]!
+  };
+}
+
+export interface NativeItemSortState {
+  definitions:readonly NativeIndexedRecord[];
+  common:NativeCommonRecord;
+  characters:readonly NativeIndexedRecord[];
+}
+
+function sortDefinition(
+  state:NativeItemSortState,itemId:number
+):NativeIndexedRecord{
+  const definition=state.definitions[itemId&0xff];
+  if(!definition){
+    throw new RangeError(`Missing native item definition ${itemId&0xff}`);
+  }
+  return definition;
+}
+
+/**
+ * Original 0x4671A5 item-list comparison modes. Direction and evaluation
+ * order follow the native switch, including right/left checks for modes
+ * 1/2/5/7/10/11 and left/right checks for modes 3/4/6/9.
+ */
+export const nativeCompareItemListRows=defineNativeFunction(
+  {
+    address:'0x004671A5',
+    name:'FUN_004671a5',
+    evidence:'docs/native-main/pseudocode/004671a5.c'
+  },
+  (
+    left:NativeIndexedRecord,right:NativeIndexedRecord,mode:number,
+    state:NativeItemSortState
+  ):number=>{
+    const leftId=left.bytes[0]??0,rightId=right.bytes[0]??0;
+    const leftDefinition=sortDefinition(state,leftId);
+    const rightDefinition=sortDefinition(state,rightId);
+    switch(mode) {
+    case 0:
+      return leftId-rightId;
+    case 1:
+    case 2:{
+      const offset=mode===1?2:3;
+      const rightClass=nativeItemSlotClass(rightDefinition);
+      const rightValue=rightClass<2?(right.bytes[offset]??0):-1;
+      const leftClass=nativeItemSlotClass(leftDefinition);
+      const leftValue=leftClass<2?(left.bytes[offset]??0):-1;
+      return rightValue-leftValue;
+    }
+    case 3:
+    case 4:
+      return nativeCharacterByte11(leftDefinition)
+        -nativeCharacterByte11(rightDefinition);
+    case 5:{
+      const rightValue=nativeItemTypeLessTwo(rightDefinition)
+        ?nativeEquipmentAttribute(
+          itemAttribute(rightId,rightDefinition),right.bytes[2]??0
+        )
+        :nativeEquipmentEffectValueText(
+          itemAttribute(rightId,rightDefinition)
+        ).value;
+      const leftValue=nativeItemTypeLessTwo(leftDefinition)
+        ?nativeEquipmentAttribute(
+          itemAttribute(leftId,leftDefinition),left.bytes[2]??0
+        )
+        :nativeEquipmentEffectValueText(
+          itemAttribute(leftId,leftDefinition)
+        ).value;
+      return rightValue-leftValue;
+    }
+    case 6:
+      return nativeActorPercentByte12(leftDefinition)
+        -nativeActorPercentByte12(rightDefinition);
+    case 7:{
+      const score=(itemId:number,definition:NativeIndexedRecord):number=>
+        nativeItemTypeNotThree(definition)
+          ?nativeCountItemSlots(state.common,itemId)
+            +nativeCountCharactersEquippingItem(
+              itemId,definition,state.characters
+            )
+          :nativeConsumableStockCount(
+            state.common.bytes.subarray(0x26b),itemId
+          );
+      return score(rightId,rightDefinition)-score(leftId,leftDefinition);
+    }
+    case 8:
+      return indexedDword(right,4)-indexedDword(left,4);
+    case 9:
+      return nativeItemResale({
+        categoryByte:leftDefinition.bytes[0x11]!,
+        priceByte:leftDefinition.bytes[0x12]!
+      },left.bytes[2]??0)-nativeItemResale({
+        categoryByte:rightDefinition.bytes[0x11]!,
+        priceByte:rightDefinition.bytes[0x12]!
+      },right.bytes[2]??0);
+    case 10:
+      return Number(nativeItemDualFlag(leftDefinition))
+        -Number(nativeItemDualFlag(rightDefinition));
+    case 11:{
+      const score=(itemId:number,definition:NativeIndexedRecord):number=>
+        nativeItemTypeNotThree(definition)
+          ?nativeCountItemSlots(state.common,itemId)
+          :nativeConsumableStockCount(
+            state.common.bytes.subarray(0x26b),itemId
+          );
+      return score(rightId,rightDefinition)-score(leftId,leftDefinition);
+    }
+    case 12:
+      return indexedDword(left,8)-indexedDword(right,8);
+    default:
+      return 0;
+    }
+  }
+);
 
 /** Original 0x41C3C0 list-count message dispatch. */
 export const nativeQueryMenuListItemCount=defineNativeFunction(

@@ -425,3 +425,37 @@ export const nativeDrainWindowMessages=defineNativeFunction(
     }
   }
 );
+
+export interface NativeDrainAndPumpHost extends NativeMessagePumpMode2Host {}
+
+function drainAndPump(
+  mode:number,queue:NativeKeyQueue,mouse:{flags:number},
+  host:NativeDrainAndPumpHost
+):void{
+  nativeDrainWindowMessages(mode,queue,mouse,host);
+  nativePumpWindowMessages(host);
+}
+
+/** Original 0x42C557 mode-two drain followed by one message pump. */
+export const nativeDrainMouseMessages=defineNativeFunction(
+  {
+    address:'0x0042C557',
+    name:'FUN_0042c557',
+    evidence:'docs/native-main/pseudocode/0042c557.c'
+  },
+  (
+    queue:NativeKeyQueue,mouse:{flags:number},host:NativeDrainAndPumpHost
+  ):void=>drainAndPump(2,queue,mouse,host)
+);
+
+/** Original 0x42C89C mode-one key drain followed by one message pump. */
+export const nativeDrainKeyboardMessages=defineNativeFunction(
+  {
+    address:'0x0042C89C',
+    name:'FUN_0042c89c',
+    evidence:'docs/native-main/pseudocode/0042c89c.c'
+  },
+  (
+    queue:NativeKeyQueue,mouse:{flags:number},host:NativeDrainAndPumpHost
+  ):void=>drainAndPump(1,queue,mouse,host)
+);
