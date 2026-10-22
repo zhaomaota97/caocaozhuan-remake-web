@@ -14,6 +14,7 @@ import {
   nativeDestroyMenuOwner,type NativeMenuSubclassHost
 } from './menuOwner';
 import type {NativeWindowControllerRegistry} from './windowSubclass';
+import {nativeIdentity45f710} from './miscNativeFunctions';
 
 export interface NativeItemObjectRecord {
   bytes:Uint8Array;
@@ -354,6 +355,48 @@ export const nativeDestroyItemOwnerObject=defineNativeFunction(
     global:{registry?:NativeWindowControllerRegistry},
     host:NativeMenuSubclassHost
   ):void=>nativeDestroyMenuOwner(subRecord(record,0xc),global,host)
+);
+
+/** Original 0x45F6B0 action-dialog object constructor. */
+export const nativeInitializeActionDialogObject=defineNativeFunction(
+  {
+    address:'0x0045F6B0',
+    name:'FUN_0045f6b0',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0045f6b0.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal
+  ):void=>{
+    nativeIdentity45f710(readU32(record,0x24));
+    nativeInitializeItemObjectWithControl(record,global);
+    writeU32(record,0,0x004867c8);
+  }
+);
+
+export interface NativeActionDialogDestroyHost
+  extends NativeMenuSubclassHost {
+  releaseBase():void;
+}
+
+/** Original 0x45F720 action-dialog destructor. */
+export const nativeDestroyActionDialogObject=defineNativeFunction(
+  {
+    address:'0x0045F720',
+    name:'FUN_0045f720',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0045f720.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:{registry?:NativeWindowControllerRegistry},
+    host:NativeActionDialogDestroyHost
+  ):void=>{
+    writeU32(record,0,0x004867c8);
+    nativeDestroyItemOwnerObject(record,global,host);
+    host.releaseBase();
+  }
 );
 
 /** Original 0x40E2C0 virtual callback +0x04 dispatch. */

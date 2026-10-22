@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1301,
+  "portedCount": 1303,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -4788,9 +4788,19 @@
       "name": "FUN_0045f680"
     },
     {
+      "address": "0x0045f6b0",
+      "file": "src/native/functions/itemObjectState.ts",
+      "name": "FUN_0045f6b0"
+    },
+    {
       "address": "0x0045f710",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0045f710"
+    },
+    {
+      "address": "0x0045f720",
+      "file": "src/native/functions/itemObjectState.ts",
+      "name": "FUN_0045f720"
     },
     {
       "address": "0x0045f790",

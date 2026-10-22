@@ -1,6 +1,7 @@
 import {expect,it} from 'vitest';
 import {
-  nativeCancelItemDialog,nativeDestroyItemControl,
+  nativeCancelItemDialog,nativeDestroyActionDialogObject,
+  nativeDestroyItemControl,
   nativeDestroyItemDialogObject,nativeDestroyItemOwnerObject,
   nativeDispatchItemObjectCallback,nativeDrawItemBackground,
   nativeDrawItemFrame,nativeDrawItemFrameExtra,
@@ -8,7 +9,8 @@ import {
   nativeInitializeItemControlExtension,nativeInitializeItemDialogObject,
   nativeInitializeItemListControl,nativeInitializeItemListObject,
   nativeInitializeItemListObjectVariant,nativeInitializeItemObjectBase,
-  nativeInitializeItemObjectWithControl,nativeInitializeItemStaticControl
+  nativeInitializeItemObjectWithControl,nativeInitializeItemStaticControl,
+  nativeInitializeActionDialogObject
 } from '../../src/native/functions/itemObjectState';
 
 function dword(bytes:Uint8Array,offset:number):number{
@@ -177,4 +179,23 @@ it('routes 0x40E460 owner destruction to the embedded +0x0C object',()=>{
   } as any);
   expect(calls).toEqual(['base:12']);
   expect(dword(record.bytes,0xc)).toBe(0x4865e0);
+});
+
+it('constructs and destroys the 0x45F6B0/720 action-dialog object',()=>{
+  const record={bytes:new Uint8Array(0x50)};
+  const global={count:0};
+  nativeInitializeActionDialogObject(record,global);
+  expect(dword(record.bytes,0)).toBe(0x4867c8);
+  expect(global.count).toBe(1);
+  const calls:string[]=[];
+  nativeDestroyActionDialogObject(record,{},{
+    resolveChild:()=>undefined,
+    releaseChild:()=>undefined,
+    isWindowEnabled:()=>true,
+    removeWindowController:()=>undefined,
+    setWindowProc:()=>0,
+    destroyOwnerBase:()=>calls.push('base'),
+    releaseBase:()=>calls.push('release')
+  } as any);
+  expect(calls).toEqual(['base','release']);
 });

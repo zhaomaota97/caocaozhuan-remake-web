@@ -31,3 +31,11 @@ The aggregate hierarchy is now also complete:
 - `0x40E0B0` builds the outer object plus subobjects at `+0x14` and `+0x6A8`.
 - `0x40E120` tears down `+0x6A8` before the toolbar control at `+0x14`.
 - `0x40E460` destroys the menu-owner object embedded at `+0x0C`.
+
+The action-dialog wrappers are also complete:
+
+- `0x45F6B0` calls the `0x45F710` identity accessor for subobject `+0x24`,
+  builds the `0x40E3E0` object/control hierarchy, then publishes vtable
+  `0x4867C8`.
+- `0x45F720` publishes the same vtable before destroying the owner at `+0x0C`
+  through `0x40E460`, then performs the base release.
