@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1729,
+  "portedCount": 1730,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -8286,6 +8286,11 @@
       "address": "0x0047e867",
       "file": "src/native/functions/palette.ts",
       "name": "FUN_0047e867"
+    },
+    {
+      "address": "0x0047e9f1",
+      "file": "src/native/functions/windowSurfaceState.ts",
+      "name": "FUN_0047e9f1"
     },
     {
       "address": "0x0047ea6a",

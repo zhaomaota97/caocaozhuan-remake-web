@@ -545,3 +545,48 @@ export const nativeIntersectWindowRectangle=defineNativeFunction(
     return inside(first)&&inside(second)?clipped:undefined;
   }
 );
+
+export interface NativeIndexedRowExpansionState {
+  drawMode:number;
+  shift:number;
+  source:Uint8Array;
+  sourceBase:number;
+}
+
+/**
+ * Original 0x47E9F1 indexed row expansion. Each pixel converts one dword-like
+ * source slot into output bytes at offsets -2/+0/-1 after the optional mode
+ * offset of +0x10.
+ */
+export const nativeExpandIndexedRow=defineNativeFunction(
+  {
+    address:'0x0047E9F1',
+    name:'FUN_0047e9f1',
+    evidence:'docs/native-main/pseudocode/0047e9f1.c'
+  },
+  (
+    state:NativeIndexedRowExpansionState,start:number,count:number,
+    output:Uint8Array
+  ):Uint8Array=>{
+    let sourceStart=start|0;
+    if(state.drawMode!==7)sourceStart+=0x10;
+    const length=count|0;
+    if(length<=0)return output;
+    if(output.length<length*3){
+      throw new RangeError('Native indexed row output is truncated');
+    }
+    let sourceIndex=state.sourceBase+sourceStart*4;
+    let destination=0;
+    const shift=state.shift&0x1f;
+    for(let index=0;index<length;index++){
+      if(sourceIndex+1>=state.source.length||sourceIndex-2<0){
+        throw new RangeError('Native indexed row source is truncated');
+      }
+      output[destination++]=(state.source[sourceIndex-2]!>>>shift)&0xff;
+      output[destination++]=(state.source[sourceIndex]!>>>shift)&0xff;
+      output[destination++]=(state.source[sourceIndex-1]!>>>shift)&0xff;
+      sourceIndex+=4;
+    }
+    return output;
+  }
+);

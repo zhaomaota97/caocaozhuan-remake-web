@@ -3,7 +3,7 @@ import type {NativeSurfaceDrawState} from '../../src/native/functions/windowDraw
 import {
   nativeDrawScrollbarGroup,nativeDrawScrollbarSurface,
   nativeDrawScrollbarTrack,nativeDrawSurfaceLine,
-  nativeSetScrollbarPosition,
+  nativeSetScrollbarPosition,nativeExpandIndexedRow,
   nativeDrawSurfaceOutline,nativeInitializeGraphicsSurface,
   nativeIntersectWindowRectangle,
   nativePlotSurfacePixel,
@@ -360,5 +360,20 @@ describe('native window surface state',()=>{
       {x:0,y:0,right:10,bottom:10},
       {x:20,y:20,right:30,bottom:30}
     )).toBeUndefined();
+  });
+
+  it('preserves 0x47E9F1 indexed row expansion and mode offset',()=>{
+    const source=new Uint8Array(80);
+    source.set([2,4,6],4);
+    source.set([10,12,14],8);
+    expect([...nativeExpandIndexedRow(
+      {drawMode:7,shift:1,source,sourceBase:2},
+      1,2,new Uint8Array(6)
+    )]).toEqual([1,3,2,5,7,6]);
+    source.set([10,12,14],72);
+    expect([...nativeExpandIndexedRow(
+      {drawMode:0,shift:1,source,sourceBase:2},
+      2,1,new Uint8Array(3)
+    )]).toEqual([5,7,6]);
   });
 });
