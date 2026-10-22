@@ -5,6 +5,7 @@ import {
   nativeRequestProcessExit,
   nativeGetBitmapObjectDword,nativeReleaseBitmapStorage,
   nativeClearAllCommandImages,
+  nativeClearCommandBitmapSet,
   nativeInitializeDibFormat,nativeInstallBlackPalette,
   nativeRepeatCallback,nativeResetGdiState,nativeSetDibColorTable,
   nativeSetGdiState
@@ -104,6 +105,24 @@ describe('native GDI and DIB wrappers',()=>{
     ]);
     expect([0x48,0x5c,0x70,0x84]
       .map(offset=>record.bytes[offset])).toEqual([0,0,0,0]);
+  });
+
+  it('releases the three 0x42B5CD command bitmaps in order',()=>{
+    const states=[
+      {kind:1,handle:'a'},
+      {kind:2,handle:'b'},
+      {kind:1,handle:'c'}
+    ] as const;
+    const calls:string[]=[];
+    nativeClearCommandBitmapSet(states,{
+      unlock:handle=>calls.push(`unlock:${String(handle)}`),
+      free:handle=>calls.push(`free:${String(handle)}`),
+      releaseKindTwo:()=>calls.push('release2')
+    });
+    expect(calls).toEqual([
+      'unlock:a','free:a','release2','unlock:c','free:c'
+    ]);
+    expect(states.map(state=>state.kind)).toEqual([0,0,0]);
   });
 
   it('installs the 0x47F56C black no-collapse palette in native order',()=>{

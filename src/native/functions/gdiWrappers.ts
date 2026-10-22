@@ -201,6 +201,22 @@ export const nativeClearAllCommandImages=defineNativeFunction(
   }
 );
 
+/** Original 0x42B5CD three-bitmap global release order. */
+export const nativeClearCommandBitmapSet=defineNativeFunction(
+  {
+    address:'0x0042B5CD',
+    name:'FUN_0042b5cd',
+    evidence:'docs/native-main/pseudocode/0042b5cd.c'
+  },
+  (
+    states:readonly [NativeBitmapStorage,NativeBitmapStorage,
+      NativeBitmapStorage],
+    host:NativeBitmapStorageHost
+  ):void=>{
+    for(const state of states)nativeReleaseBitmapStorage(state,host);
+  }
+);
+
 /**
  * Original 0x47F56C black 256-entry palette installation. PALETTEENTRY
  * channels are zero and flags are 4 (PC_NOCOLLAPSE).

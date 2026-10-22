@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1728,
+  "portedCount": 1729,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -3761,6 +3761,11 @@
       "address": "0x0042b520",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0042b520"
+    },
+    {
+      "address": "0x0042b5cd",
+      "file": "src/native/functions/gdiWrappers.ts",
+      "name": "FUN_0042b5cd"
     },
     {
       "address": "0x0042c410",
