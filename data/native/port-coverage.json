@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1693,
+  "portedCount": 1696,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -6533,6 +6533,11 @@
       "name": "FUN_0046b799"
     },
     {
+      "address": "0x0046ba91",
+      "file": "src/native/functions/listController.ts",
+      "name": "FUN_0046ba91"
+    },
+    {
       "address": "0x0046bb6f",
       "file": "src/native/functions/equipment.ts",
       "name": "FUN_0046bb6f"
@@ -7323,6 +7328,11 @@
       "name": "FUN_00473623"
     },
     {
+      "address": "0x004736ec",
+      "file": "src/native/functions/windowSurfaceState.ts",
+      "name": "FUN_004736ec"
+    },
+    {
       "address": "0x00473ae5",
       "file": "src/native/functions/windowSurfaceState.ts",
       "name": "FUN_00473ae5"
@@ -7936,6 +7946,11 @@
       "address": "0x0047c5a9",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0047c5a9"
+    },
+    {
+      "address": "0x0047c617",
+      "file": "src/native/functions/recordLeaves.ts",
+      "name": "FUN_0047c617"
     },
     {
       "address": "0x0047c626",

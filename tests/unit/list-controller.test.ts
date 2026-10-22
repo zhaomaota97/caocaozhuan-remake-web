@@ -9,7 +9,7 @@ import {
   nativeQueryMenuListTopIndex,nativeRefreshColumnList,
   nativeResetMenuListState,
   nativeSendMenuListIndexedMessage,nativeSetToolbarBitmapFromList,
-  nativeSetIndexedToolbarBitmap,
+  nativeSetIndexedToolbarBitmap,nativeAddItemToList,
   nativeBuildClassToolbarButtons,nativeBuildConsumableToolbarButtons,
   nativeBuildItemToolbarButtons,nativeBuildCharacterToolbarButtons,
   nativeBuildIndexedItemPoolToolbarButtons,nativeBuildItemPoolToolbarButtons
@@ -214,6 +214,52 @@ it('builds 0x46B6B6 indexed bytes before changing the toolbar bitmap',()=>{
   expect(calls).toEqual([
     'query:4660:4100:0:0',
     `bitmap:4103:0:${0x1000+offset}`
+  ]);
+});
+
+it('inserts 0x46BA91 item rows and caches the list count',()=>{
+  const record={bytes:new Uint8Array(0x100)};
+  const view=new DataView(record.bytes.buffer);
+  view.setUint32(0x10,0x1234,true);
+  view.setUint32(0x54,0xffffffff,true);
+  const item={bytes:Uint8Array.of(5,0,2,3)};
+  const common={bytes:new Uint8Array(0x26b).fill(0xff)};
+  const calls:string[]=[];
+  const host={
+    commonRecord:()=>common,
+    classRecord:()=>({bytes:new Uint8Array(4)}),
+    createDetail:()=>({bytes:new Uint8Array()}),
+    initializeDetail:()=>calls.push('init'),
+    destroyDetail:()=>calls.push('destroy'),
+    suspendPresentation:()=>{},
+    openItemDetail:()=>{},
+    legacyDialogMode:()=>false,
+    alternateDialogMode:()=>false,
+    createController:()=>({}),
+    createFlashDialog:()=>({}),
+    renderLines:()=>{},
+    runFlash:()=>{},
+    destroyFlash:()=>{},
+    openNumeric:()=>0,
+    showText:()=>{},
+    showFormatted:()=>false,
+    sendMessage:(window:number,message:number,wParam:number,lParam:number)=>{
+      calls.push(`query:${window}:${message}:${wParam}:${lParam}`);
+      return 7;
+    },
+    endDialog:()=>{},
+    send:(message:number,wParam:number,state:Int32Array)=>{
+      calls.push(`bitmap:${message}:${state[1]}:${state[7]}`);
+      return 1;
+    }
+  } as any;
+  expect(nativeAddItemToList(record,item,0x1000,host)).toBe(0);
+  expect([...record.bytes.slice(0x58,0x60)])
+    .toEqual([5,0,2,3,1,0,0,0]);
+  expect(view.getUint32(0x54,true)).toBe(0xffffffff);
+  expect(calls).toEqual([
+    'init','destroy','query:4660:4100:0:0',
+    'bitmap:4103:7:4184'
   ]);
 });
 

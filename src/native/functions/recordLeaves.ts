@@ -566,6 +566,17 @@ export const nativeInitializeVectorValue=defineNativeFunction(
   }
 );
 
+/** Original 0x47C617 global vector initialization entry. */
+export const nativeInitializeGlobalVectorValue=defineNativeFunction(
+  {
+    address:'0x0047C617',
+    name:'FUN_0047c617',
+    evidence:'docs/native-main/pseudocode/0047c617.c'
+  },
+  (record:NativeLeafRecord):NativeLeafRecord=>
+    nativeInitializeVectorValue(record)
+);
+
 /** Original 0x47FC5A NUL-terminated string length. */
 export const nativeStringLength=defineNativeFunction(
   {address:'0x0047FC5A',name:'FUN_0047fc5a',evidence:'docs/native-main/pseudocode/0047fc5a.c'},

@@ -22,6 +22,7 @@ import {
   nativeEffectSingleTarget,nativeDeriveRecordByte09,
   nativeFindLongIndexedByte,nativeInitializeThreeDwords,
   nativeSplitBy10000,nativeClearFiveDwords,nativeInitializeVectorValue,
+  nativeInitializeGlobalVectorValue,
   nativeStringLength,
   nativeStringCompare,nativeFillMemory,nativeBlendRowsAnd,
   nativeBlendRowsOr,nativeBlendRowsXor
@@ -232,6 +233,9 @@ describe('zero-callee native record leaves',()=>{
       dword(vector,0x18),dword(vector,0x1c),dword(vector,0x20)
     ]).toEqual(Array(8).fill(0));
     expect(dword(vector,0x14)).toBe(0xaaaaaaaa);
+    vector.bytes.fill(0xaa);
+    expect(nativeInitializeGlobalVectorValue(vector)).toBe(vector);
+    expect(dword(vector,0)).toBe(0);
     expect(nativeStringLength(Uint8Array.from([1,2,0,3]))).toBe(2);
     expect(nativeStringCompare(
       Uint8Array.from([1,2,0]),Uint8Array.from([1,3,0])

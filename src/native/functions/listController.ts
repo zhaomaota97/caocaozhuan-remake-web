@@ -5,7 +5,8 @@ import {
   nativeTripleByte2e,nativeTripleByte2f,nativeTripleByte30,
   type NativeIndexedRecord
 } from './miscNativeFunctions';
-import {nativeConsumableStockCount} from './items';
+import {nativeAddItem,nativeConsumableStockCount,type NativeAddItemHost}
+  from './items';
 import {
   nativeEquipmentSlotEligibility,
   type NativeEquipmentTables
@@ -54,6 +55,17 @@ function menuListDword(record:NativeMenuListRecord,offset:number):number{
   return new DataView(
     record.bytes.buffer,record.bytes.byteOffset,record.bytes.byteLength
   ).getUint32(offset,true);
+}
+
+function writeMenuListDword(
+  record:NativeMenuListRecord,offset:number,value:number
+):void{
+  if(offset<0||offset+4>record.bytes.length){
+    throw new RangeError('Native menu-list record is truncated');
+  }
+  new DataView(
+    record.bytes.buffer,record.bytes.byteOffset,record.bytes.byteLength
+  ).setUint32(offset,value>>>0,true);
 }
 
 /** Original 0x41C3C0 list-count message dispatch. */
@@ -499,6 +511,48 @@ export const nativeSetToolbarBitmapFromList=defineNativeFunction(
   ):void=>{
     const command=nativeQueryMenuListItemCount(record,host);
     nativeChangeToolbarBitmap(host,command,bitmap);
+  }
+);
+
+export interface NativeAddItemToListHost
+  extends NativeAddItemHost,NativeToolbarBitmapFromListHost {}
+
+/**
+ * Original 0x46BA91 item insertion into a list row. A successful add writes
+ * the eight-byte native row and updates the toolbar bitmap through the cached
+ * item count at +0x54.
+ */
+export const nativeAddItemToList=defineNativeFunction(
+  {
+    address:'0x0046BA91',
+    name:'FUN_0046ba91',
+    evidence:'docs/native-main/pseudocode/0046ba91.c'
+  },
+  (
+    record:NativeMenuListRecord,item:NativeIndexedRecord,
+    recordAddress:number,host:NativeAddItemToListHost
+  ):number=>{
+    const index=nativeAddItem(record,item,host)&0xff;
+    if(index>=200)return index;
+    const offset=index*8+0x58;
+    if(offset+8>record.bytes.length){
+      throw new RangeError('Native item-list row is truncated');
+    }
+    record.bytes[offset]=item.bytes[0]??0;
+    record.bytes[offset+1]=index;
+    record.bytes[offset+2]=item.bytes[2]??0;
+    record.bytes[offset+3]=item.bytes[3]??0;
+    writeMenuListDword(record,offset+4,1);
+    if(menuListDword(record,0x54)===0xffffffff){
+      writeMenuListDword(
+        record,0x54,nativeQueryMenuListItemCount(record,host)
+      );
+    }
+    nativeChangeToolbarBitmap(
+      host,record.bytes[0x54]!,(recordAddress+offset)>>>0
+    );
+    writeMenuListDword(record,0x54,0xffffffff);
+    return index;
   }
 );
 

@@ -215,6 +215,39 @@ export const nativeDrawScrollbarSurface=defineNativeFunction(
   }
 );
 
+/** Original 0x4736EC scrollbar group in native 1/3/outline/0 order. */
+export const nativeDrawScrollbarGroup=defineNativeFunction(
+  {
+    address:'0x004736EC',
+    name:'FUN_004736ec',
+    evidence:'docs/native-main/pseudocode/004736ec.c'
+  },
+  (
+    record:NativeIndexedRecord,
+    surface:NativeGraphicsSurfaceState,drawing:NativeSurfaceDrawState,
+    rectangle:NativeSurfaceRectangleState,frame:NativeFrameNestingState,
+    host:NativeSurfaceOutlineHost
+  ):void=>{
+    nativeDrawScrollbarSurface(
+      record,1,surface,drawing,rectangle,frame,host
+    );
+    nativeDrawScrollbarSurface(
+      record,3,surface,drawing,rectangle,frame,host
+    );
+    nativeDrawSurfaceOutline(
+      {
+        x:readSurfaceRecordI32(record,0),
+        y:readSurfaceRecordI32(record,4),
+        width:readSurfaceRecordI32(record,8)
+      },
+      surface,drawing,rectangle,frame,host
+    );
+    nativeDrawScrollbarSurface(
+      record,0,surface,drawing,rectangle,frame,host
+    );
+  }
+);
+
 export interface NativeSurfacePixelBounds {
   left:number[];
   top:number[];

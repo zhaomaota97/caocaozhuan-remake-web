@@ -1,7 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import type {NativeSurfaceDrawState} from '../../src/native/functions/windowDrawingState';
 import {
-  nativeDrawScrollbarSurface,nativeDrawSurfaceLine,
+  nativeDrawScrollbarGroup,nativeDrawScrollbarSurface,nativeDrawSurfaceLine,
   nativeDrawSurfaceOutline,nativeInitializeGraphicsSurface,
   nativeIntersectWindowRectangle,
   nativePlotSurfacePixel,
@@ -156,6 +156,32 @@ describe('native window surface state',()=>{
     ]);
     expect(drawState.drawValues[0]).toBe(4);
     expect(drawState.drawParametersA[0]).toBe(0x18);
+  });
+
+  it('preserves the 0x4736EC scrollbar group call order',()=>{
+    const state=surfaces(),drawState=drawing();
+    const rectangle={currentSurface:1,originX:[0,0],originY:[0,0]};
+    const frame={depth:0};
+    const record={bytes:new Uint8Array(0x20)};
+    const view=new DataView(record.bytes.buffer);
+    view.setInt32(0,10,true);view.setInt32(4,20,true);
+    view.setInt32(8,40,true);view.setInt32(0xc,0,true);
+    view.setInt32(0x10,100,true);
+    let locks=0,begins=0,rectangles=0,ends=0;
+    nativeDrawScrollbarGroup(
+      record,state,drawState,rectangle,frame,{
+        lockSurface:()=>{locks++;return 0x2000;},
+        beginLayer:()=>begins++,
+        endLayer:()=>ends++,
+        directPattern:()=>rectangles++,
+        ditheredPattern:()=>{},
+        maskedPattern:()=>{},
+        setDither:()=>{}
+      }
+    );
+    expect({locks,begins,rectangles,ends})
+      .toEqual({locks:4,begins:4,rectangles:10,ends:4});
+    expect(frame.depth).toBe(0);
   });
 
   it('preserves 0x47DB25 bounds, blend modes and pixel writes',()=>{
