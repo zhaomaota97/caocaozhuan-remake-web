@@ -1,6 +1,8 @@
 import {expect,it} from 'vitest';
 import {
-  nativeActivateColumnListSelection,nativeRefreshColumnList
+  nativeActivateColumnListSelection,nativeCancelMenuListDialog,
+  nativeMenuListSelectionEnabled,nativeQueryMenuListItemCount,
+  nativeRefreshColumnList,nativeSendMenuListIndexedMessage
 } from '../../src/native/functions/listController';
 
 it('preserves 0x4676EF selection message and column refresh order',()=>{
@@ -59,4 +61,35 @@ it('preserves the 0x466548 native column table and repeated fit pass',()=>{
     'show:false','4126:2','4126:1','4126:0','show:true',
     'Exp:1'
   ]);
+});
+
+it('preserves 0x41C3C0/430/460/4B0 menu-list control flow',()=>{
+  const record={bytes:new Uint8Array(0x270)};
+  const view=new DataView(record.bytes.buffer);
+  view.setUint32(4,0x11,true);
+  view.setUint32(0x10,0x22,true);
+  view.setUint32(0x50,1,true);
+  view.setUint32(0x54,0,true);
+  view.setUint32(0x26c,0x33,true);
+  const calls:string[]=[];
+  const host={
+    sendMessage:(window:number,message:number,wParam:number,lParam:number)=>{
+      calls.push(`send:${window}:${message}:${wParam}:${lParam}`);
+      return 0;
+    },
+    endDialog:(window:number,result:number)=>
+      calls.push(`end:${window}:${result}`)
+  };
+  nativeQueryMenuListItemCount(record,host);
+  nativeSendMenuListIndexedMessage(record,0x12345678,host);
+  expect(calls).toEqual([
+    'send:34:4100:0:0','send:34:4125:305419896:0'
+  ]);
+  expect(nativeMenuListSelectionEnabled(record,0)).toBe(true);
+  expect(nativeMenuListSelectionEnabled(record,1)).toBe(true);
+  view.setUint32(0x26c,0,true);
+  view.setUint32(0x50,0,true);
+  expect(nativeMenuListSelectionEnabled(record,0)).toBe(false);
+  nativeCancelMenuListDialog(record,host);
+  expect(calls.at(-1)).toBe('end:17:4294967295');
 });

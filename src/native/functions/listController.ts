@@ -15,6 +15,75 @@ export interface NativeColumnListHost extends NativeTabLayoutHost {
   ):void;
 }
 
+export interface NativeMenuListRecord {
+  bytes:Uint8Array;
+}
+
+export interface NativeMenuListHost {
+  sendMessage(window:number,message:number,wParam:number,lParam:number):number;
+  endDialog(window:number,result:number):void;
+}
+
+function menuListDword(record:NativeMenuListRecord,offset:number):number{
+  if(offset<0||offset+4>record.bytes.length){
+    throw new RangeError('Native menu-list record is truncated');
+  }
+  return new DataView(
+    record.bytes.buffer,record.bytes.byteOffset,record.bytes.byteLength
+  ).getUint32(offset,true);
+}
+
+/** Original 0x41C3C0 list-count message dispatch. */
+export const nativeQueryMenuListItemCount=defineNativeFunction(
+  {
+    address:'0x0041C3C0',
+    name:'FUN_0041c3c0',
+    evidence:'docs/native-main/pseudocode/0041c3c0.c'
+  },
+  (record:NativeMenuListRecord,host:NativeMenuListHost):void=>{
+    host.sendMessage(menuListDword(record,0x10),0x1004,0,0);
+  }
+);
+
+/** Original 0x41C430 indexed list message dispatch. */
+export const nativeSendMenuListIndexedMessage=defineNativeFunction(
+  {
+    address:'0x0041C430',
+    name:'FUN_0041c430',
+    evidence:'docs/native-main/pseudocode/0041c430.c'
+  },
+  (
+    record:NativeMenuListRecord,wParam:number,host:NativeMenuListHost
+  ):void=>{
+    host.sendMessage(menuListDword(record,0x10),0x101d,wParam>>>0,0);
+  }
+);
+
+/** Original 0x41C460 menu-list selection predicate. */
+export const nativeMenuListSelectionEnabled=defineNativeFunction(
+  {
+    address:'0x0041C460',
+    name:'FUN_0041c460',
+    evidence:'docs/native-main/pseudocode/0041c460.c'
+  },
+  (record:NativeMenuListRecord,index:number):boolean=>{
+    if(index>=0&&menuListDword(record,index*4+0x50)>=1)return true;
+    return menuListDword(record,0x26c)!==0;
+  }
+);
+
+/** Original 0x41C4B0 menu-list cancel dialog termination. */
+export const nativeCancelMenuListDialog=defineNativeFunction(
+  {
+    address:'0x0041C4B0',
+    name:'FUN_0041c4b0',
+    evidence:'docs/native-main/pseudocode/0041c4b0.c'
+  },
+  (record:NativeMenuListRecord,host:NativeMenuListHost):void=>{
+    host.endDialog(menuListDword(record,4),0xffffffff);
+  }
+);
+
 function windowHandle(record:NativeColumnListRecord):number{
   if(record.bytes.length<0x14){
     throw new RangeError('Native column-list controller is truncated');

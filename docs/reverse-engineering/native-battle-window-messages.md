@@ -81,6 +81,12 @@ temporary-surface and redraw messages dispatch through the already captured
 `0x47128B/0x47158B/0x471981/0x471FDE/0x47252B/0x47257E` functions. Only
 window creation and painting remain host sinks.
 
+Its list-control leaves are also ported: `0x41C3C0` sends the list-count query,
+`0x41C430` sends the indexed list message, `0x41C460` decides whether the
+selected entry or the global override enables confirmation, and `0x41C4B0`
+ends the dialog with `-1`. Window handles remain the `+0x10` and `+0x04`
+record fields rather than browser-side constants.
+
 The toolbar tooltip visitor now resolves the native command through the
 migrated `0x48EA78` button table and assigns its label to the Canvas system
 tooltip. Leaving the toolbar or opening a modal removes the tooltip. Browser
