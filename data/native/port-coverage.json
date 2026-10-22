@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1290,
+  "portedCount": 1294,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -4676,6 +4676,26 @@
       "address": "0x0045de9c",
       "file": "src/native/functions/indexSort.ts",
       "name": "FUN_0045de9c"
+    },
+    {
+      "address": "0x0045df3c",
+      "file": "src/native/functions/settingsMouse.ts",
+      "name": "FUN_0045df3c"
+    },
+    {
+      "address": "0x0045dfa6",
+      "file": "src/native/functions/settingsMouse.ts",
+      "name": "FUN_0045dfa6"
+    },
+    {
+      "address": "0x0045e002",
+      "file": "src/native/functions/settingsMouse.ts",
+      "name": "FUN_0045e002"
+    },
+    {
+      "address": "0x0045e063",
+      "file": "src/native/functions/settingsMouse.ts",
+      "name": "FUN_0045e063"
     },
     {
       "address": "0x0045e65b",

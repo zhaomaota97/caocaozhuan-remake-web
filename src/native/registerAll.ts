@@ -54,6 +54,7 @@ import './functions/rosterOverview';
 import './functions/rosterController';
 import './functions/rng';
 import './functions/settingsDialog';
+import './functions/settingsMouse';
 import './functions/smallMap';
 import './functions/sound';
 import './functions/strategyController';
