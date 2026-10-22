@@ -97,6 +97,114 @@ export interface NativeTemporarySurfaceHost {
   drawPanel(x:number,y:number):void;
 }
 
+export interface NativeControlFrameState {
+  class8Initialized:boolean;
+  class1Initialized:boolean;
+}
+
+export interface NativeControlFrameHost {
+  beginControlDrawing(drawContext:unknown):void;
+  rootWindow(window:unknown):unknown;
+  clientPointInRoot(window:unknown,root:unknown):{x:number;y:number};
+  clientRect(window:unknown):{
+    left:number;top:number;right:number;bottom:number;
+  };
+  systemColor(index:number):number;
+  initializeClass8():void;
+  initializeClass1():void;
+  drawClass8(
+    drawContext:unknown,color:number,rect:unknown,origin:unknown,flags:number
+  ):number;
+  drawClass1(
+    drawContext:unknown,color:number,rect:unknown,origin:unknown,flags:number
+  ):number;
+  fillRect(
+    drawContext:unknown,color:number,
+    rect:{left:number;top:number;right:number;bottom:number}
+  ):void;
+}
+
+/**
+ * Original 0x4710C8 themed control background. Window ownership, client
+ * conversion and opaque fallback drawing remain host sinks; root traversal,
+ * one-time class setup and the button-face/non-face branch stay native.
+ */
+export const nativeDrawControlBackground=defineNativeFunction(
+  {
+    address:'0x004710C8',
+    name:'FUN_004710c8',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/004710c8.c'
+  },
+  (
+    state:NativeControlFrameState,drawContext:unknown,window:unknown,
+    color:number,rect:unknown|undefined,flags:number,
+    origin:{x:number;y:number}|undefined,host:NativeControlFrameHost
+  ):number=>{
+    host.beginControlDrawing(drawContext);
+    const root=host.rootWindow(window);
+    const point=origin??host.clientPointInRoot(window,root);
+    const target=rect===undefined?host.clientRect(window):rect as {
+      left:number;top:number;right:number;bottom:number;
+    };
+    if(!state.class8Initialized){
+      state.class8Initialized=true;
+      host.initializeClass8();
+    }
+    if(!state.class1Initialized){
+      state.class1Initialized=true;
+      host.initializeClass1();
+    }
+    if((color>>>0)===(host.systemColor(0x0f)>>>0)){
+      return host.drawClass8(drawContext,color,target,point,flags)>>>0;
+    }
+    const result=host.drawClass1(drawContext,color,target,point,flags)>>>0;
+    if(result===0)host.fillRect(drawContext,color,target);
+    return 1;
+  }
+);
+
+export interface NativeControlTextHost {
+  clientRect(window:unknown):{
+    left:number;top:number;right:number;bottom:number;
+  };
+  windowTextBytes(window:unknown):{text:string;bytes:Uint8Array};
+  isEnabled(window:unknown):boolean;
+  systemColor(index:number):number;
+  drawText(
+    drawContext:unknown,text:string,length:number,flags:number,color:number,
+    rect:{left:number;top:number;right:number;bottom:number},
+    parameters:unknown,shadow:number
+  ):void;
+}
+
+/** Original 0x4714E4 control text and disabled-color/shadow selection. */
+export const nativeDrawControlText=defineNativeFunction(
+  {
+    address:'0x004714E4',
+    name:'FUN_004714e4',
+    evidence:'docs/native-main/pseudocode/004714e4.c'
+  },
+  (
+    drawContext:unknown,window:unknown,flags:number,color:number,
+    rect:unknown|undefined,parameters:unknown,shadow:number,
+    host:NativeControlTextHost
+  ):void=>{
+    const target=rect===undefined?host.clientRect(window):rect as {
+      left:number;top:number;right:number;bottom:number;
+    };
+    const decoded=host.windowTextBytes(window);
+    if(!host.isEnabled(window)){
+      color=host.systemColor(0x10);
+      shadow=1;
+    }
+    host.drawText(
+      drawContext,decoded.text,decoded.bytes.length,
+      flags,color,target,parameters,shadow
+    );
+  }
+);
+
 /**
  * Original 0x47252B temporary surface-21 repair pass. The surface returns to
  * the main window and surface zero even when the intermediate draw is host

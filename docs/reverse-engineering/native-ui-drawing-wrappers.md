@@ -22,3 +22,9 @@ Push-button painting follows the `0x4719B4` state split: pressed state comes
 from `BM_GETSTATE` bit `4`, there is no separate hot-face fill, and both the
 outer and inner highlight/shadow bevels invert while content moves by one
 pixel. Disabled text uses the native gray-text system role.
+
+`0x4710C8` is registered as the themed control-background wrapper. It retains
+root-window traversal, the two one-time class initializers, the button-face
+color branch and the opaque non-face fallback. `0x4714E4` retains the 256-byte
+window-text read and forces system gray text plus shadow when the control is
+disabled.

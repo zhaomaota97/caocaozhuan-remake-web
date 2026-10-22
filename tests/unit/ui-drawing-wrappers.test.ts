@@ -2,6 +2,7 @@ import {describe,expect,it} from 'vitest';
 import {
   nativeDrawSystemBackground,nativeDrawSystemFrame,
   nativeDrawSystemFrameExtra,nativeDrawSystemPanel,
+  nativeDrawControlBackground,nativeDrawControlText,
   nativeRefreshTemporarySurface
 } from '../../src/native/functions/uiDrawingWrappers';
 
@@ -56,5 +57,50 @@ describe('native UI drawing wrappers',()=>{
       'parent:surface:dialog','surface:21','mode:7','draw:0:0',
       'parent:surface:main','surface:0'
     ]);
+  });
+
+  it('preserves 0x4710C8 class setup and button-face branch',()=>{
+    const state={class8Initialized:false,class1Initialized:false};
+    const calls:string[]=[];
+    let class1Result=1;
+    const host={
+      beginControlDrawing:()=>calls.push('begin'),
+      rootWindow:(window:unknown)=>{calls.push(`root:${String(window)}`);return 'root';},
+      clientPointInRoot:()=>{calls.push('point');return {x:3,y:4};},
+      clientRect:()=>({left:0,top:0,right:10,bottom:10}),
+      systemColor:(index:number)=>index,
+      initializeClass8:()=>calls.push('class8'),
+      initializeClass1:()=>calls.push('class1'),
+      drawClass8:()=>{calls.push('draw8');return 1;},
+      drawClass1:()=>{calls.push('draw1');return class1Result;},
+      fillRect:()=>calls.push('fill')
+    };
+    expect(nativeDrawControlBackground(
+      state,'dc','window',15,undefined,7,undefined,host
+    )).toBe(1);
+    expect(calls).toEqual([
+      'begin','root:window','point','class8','class1','draw8'
+    ]);
+    calls.length=0;
+    class1Result=0;
+    expect(nativeDrawControlBackground(
+      state,'dc','window',9,undefined,7,{x:1,y:2},host
+    )).toBe(1);
+    expect(calls).toEqual([
+      'begin','root:window','draw1','fill'
+    ]);
+  });
+
+  it('forces gray text and shadow for disabled 0x4714E4 controls',()=>{
+    const calls:string[]=[];
+    nativeDrawControlText('dc','window',4,0,undefined,9,0,{
+      clientRect:()=>({left:1,top:2,right:3,bottom:4}),
+      windowTextBytes:()=>({text:'abc',bytes:Uint8Array.from([97,98,99])}),
+      isEnabled:()=>false,
+      systemColor:index=>{calls.push(`color:${index}`);return 16;},
+      drawText:(_dc,text,length,flags,color,rect,parameters,shadow)=>
+        calls.push(`${text}:${length}:${flags}:${color}:${rect.left}:${parameters}:${shadow}`)
+    });
+    expect(calls).toEqual(['color:16','abc:3:4:16:1:9:1']);
   });
 });
