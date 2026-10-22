@@ -1078,6 +1078,42 @@ export const nativeDestroyArray475730=defineNativeFunction(
   }
 );
 
+/** Original 0x4726A0 three-element array destruction at +0x90. */
+export const nativeDestroyArray4726a0=defineNativeFunction(
+  {
+    address:'0x004726A0',
+    name:'FUN_004726a0',
+    evidence:'docs/native-main/pseudocode/004726a0.c'
+  },
+  (baseAddress:number,host:NativeArrayLifecycleHost):void=>{
+    nativeDestroyArrayRecords(
+      (baseAddress+0x90)>>>0,0x14,3,0x0040E1F0,host
+    );
+  }
+);
+
+/** Original 0x472750 nested control destruction order. */
+export const nativeDestroyComposite472750=defineNativeFunction(
+  {
+    address:'0x00472750',
+    name:'FUN_00472750',
+    evidence:'docs/native-main/pseudocode/00472750.c'
+  },
+  (
+    record:NativeItemObjectRecord,
+    global:NativeControlLifecycleGlobal,
+    host:NativeControlLifecycleHost
+  ):void=>{
+    nativeDestroyItemControl(subRecord(record,0x778),global,host);
+    for(const offset of [0x6a0,0xc]){
+      const child=subRecord(record,offset);
+      const state=lifecycleState(child);
+      nativeDestroyToolbarControl(state,global,host);
+      commitLifecycleState(child,state);
+    }
+  }
+);
+
 /** Original 0x472DE0 nested UI-control destruction order. */
 export const nativeDestroyComposite472de0=defineNativeFunction(
   {
