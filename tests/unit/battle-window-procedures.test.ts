@@ -1,7 +1,12 @@
 import {describe,expect,it} from 'vitest';
 import {
   nativeButaiSlctWindowProc,nativeGoButaiSlctWindowProc,
-  nativeHexMapNameWindowProc,nativeSmallMapWindowProc,
+  nativeDispatchBattleCommand,
+  nativeHexMapNameWindowProc,nativeMainBattleWindowProc,
+  nativeSmallMapWindowProc,nativeUpdatePointerInput,
+  type NativeBattleCommandHost,
+  type NativeMainBattleWindowProcHost,
+  type NativePointerInputState,
   type NativeSmallMapWindowProcHost,
   type NativeUnitSelectorWindowProcHost,
   type NativeWindowProcHost
@@ -19,6 +24,134 @@ function baseHost(calls:string[]):NativeWindowProcHost{
 }
 
 describe('native battle window procedures',()=>{
+  it('preserves 0x4260B2 pointer press/release fields',()=>{
+    const state:NativePointerInputState={
+      window:undefined,cursorX:0,cursorY:0,x:0,y:0,
+      leftPrevious:0,leftCurrent:0,rightPrevious:0,rightCurrent:0
+    };
+    const host={cursorPosition:()=>({x:700,y:500})};
+    nativeUpdatePointerInput(state,'window',0x201,0x30004,host);
+    nativeUpdatePointerInput(state,'window',0x202,0x50006,host);
+    nativeUpdatePointerInput(state,'window',0x204,0x70008,host);
+    nativeUpdatePointerInput(state,'window',0x205,0x9000a,host);
+    nativeUpdatePointerInput(state,'window',0x200,0xb000c,host);
+    expect(state).toEqual({
+      window:'window',cursorX:700,cursorY:500,x:12,y:11,
+      leftPrevious:1,leftCurrent:3,
+      rightPrevious:4,rightCurrent:0
+    });
+  });
+
+  it('preserves main battle-window message branch order',()=>{
+    const calls:string[]=[];
+    const host:NativeMainBattleWindowProcHost={
+      defWindowProc:(_window,message)=> {
+        calls.push(`default:${message}`);return 91;
+      },
+      windowSize:()=>calls.push('size'),
+      runtimeActive:()=>true,
+      pointerY:()=>57,
+      windowPositionChanged:()=>calls.push('position'),
+      minMaxInfo:()=>calls.push('minmax'),
+      windowStyle:()=>0x20000,
+      setTooltip:(command,text)=>calls.push(`tooltip:${command}:${text}`),
+      dispatchCommand:(_window,command)=>{
+        calls.push(`command:${command}`);return 73;
+      },
+      minimize:()=>calls.push('minimize'),
+      isSmallMapVisible:()=>true,
+      setSmallMapSuppressed:value=>calls.push(`suppress:${value}`),
+      isSmallMapSuppressed:()=>true,
+      showSmallMap:visible=>calls.push(`show-map:${visible}`),
+      maximize:()=>calls.push('maximize'),
+      restore:()=>calls.push('restore'),
+      endMenuLoop:()=>calls.push('menu-end'),
+      pointerInput:(_window,message)=>calls.push(`pointer:${message}`),
+      refresh:()=>calls.push('refresh'),
+      dialogHook:()=>calls.push('dialog-hook'),
+      forwardToWindow:()=>calls.push('forward')
+    };
+    expect(nativeMainBattleWindowProc(
+      'window',5,'size',0x40003,undefined,host
+    )).toBe(91);
+    expect(nativeMainBattleWindowProc(
+      'window',0x21,0,0,undefined,host
+    )).toBe(2);
+    expect(nativeMainBattleWindowProc(
+      'window',0x14,0,0,undefined,host
+    )).toBe(0);
+    expect(nativeMainBattleWindowProc(
+      'window',0x24,0,0,undefined,host
+    )).toBe(0);
+    expect(nativeMainBattleWindowProc(
+      'window',0xa3,2,0,undefined,host
+    )).toBe(0);
+    expect(nativeMainBattleWindowProc(
+      'window',0x4e,0,0,{hwndFrom:'toolbar',idFrom:0x65,code:-0x208},host
+    )).toBe(91);
+    expect(nativeMainBattleWindowProc(
+      'window',0x111,0x65,0,undefined,host
+    )).toBe(73);
+    expect(nativeMainBattleWindowProc(
+      'window',0x112,0xf020,0,undefined,host
+    )).toBe(91);
+    expect(nativeMainBattleWindowProc(
+      'window',0x112,0xf120,0,undefined,host
+    )).toBe(91);
+    expect(nativeMainBattleWindowProc(
+      'window',0x113,0,0,undefined,host
+    )).toBe(91);
+    expect(nativeMainBattleWindowProc(
+      'window',0x200,0,0x50006,undefined,host
+    )).toBe(91);
+    nativeMainBattleWindowProc('window',0x311,0,0,undefined,host);
+    nativeMainBattleWindowProc('window',0x3b9,0,0,undefined,host);
+    nativeMainBattleWindowProc('window',0x401,0,0,undefined,host);
+    expect(calls).toEqual([
+      'size','default:5',
+      'minmax',
+      'tooltip:101:\u4fdd\u5b58','default:78',
+      'command:101',
+      'minimize','suppress:true','show-map:false','default:274',
+      'restore','suppress:false','show-map:true','default:274',
+      'menu-end','default:275',
+      'pointer:512','default:512',
+      'refresh','default:785',
+      'dialog-hook','default:953',
+      'forward','default:1025'
+    ]);
+  });
+
+  it('preserves the native 0x474C59 command table',()=>{
+    const calls:string[]=[];
+    const host:NativeBattleCommandHost={
+      save:()=>calls.push('save'),
+      load:()=>calls.push('load'),
+      versionInfo:()=>calls.push('version'),
+      close:()=>calls.push('close'),
+      roster:()=>calls.push('roster'),
+      victory:()=>calls.push('victory'),
+      settings:()=>calls.push('settings'),
+      smallMap:()=>calls.push('small-map'),
+      endTurn:()=>calls.push('end-turn'),
+      nextUnexecutedUnit:()=>calls.push('next-unit'),
+      itemOverview:()=>calls.push('items'),
+      terrainOverview:()=>calls.push('terrain'),
+      treasureCatalog:()=>calls.push('treasure')
+    };
+    for(const command of [
+      0x65,0x66,0x68,0x69,0x6a,0x6b,0x6c,0x6d,0x6e,
+      0x9c89,0x9cd3,0x9cd6,0x9cd7,0x14,0x67
+    ]){
+      expect(nativeDispatchBattleCommand(command,host)).toBe(0);
+    }
+    expect(calls).toEqual([
+      'save','load','close','roster','victory','settings',
+      'small-map','end-turn','next-unit','version',
+      'items','terrain','treasure'
+    ]);
+  });
+
   it('preserves the common 0x111/default message split',()=>{
     const calls:string[]=[],host=baseHost(calls);
     expect(nativeHexMapNameWindowProc('window',0x111,'command',12,host)).toBe(77);

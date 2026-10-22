@@ -71,6 +71,14 @@ test('native application menus support keyboard and hover switching',async({page
   await expect(page.locator(
     '.native-menu-root[data-open="true"] > button'
   )).toHaveText('\u6587\u4ef6');
+  await page.keyboard.press('Escape');
+  await roots.nth(2).click();
+  await page.locator(
+    '.native-menu-root[data-open="true"] button[data-command="40073"]'
+  ).click();
+  expect(await page.evaluate(
+    ()=>(window as any).nativePort.renderer.nativeToolbarDialogState()
+  )).toMatchObject({templateId:348,title:'\u7248\u672c\u60c5\u62a5'});
 });
 
 test('battle shell uses the native toolbar without debug chrome',async({page})=>{

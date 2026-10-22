@@ -15,6 +15,28 @@ export interface NativeNameTooltipLayout {
   height:number;
 }
 
+export interface NativeNamePutSurfaceRect {
+  x:number;
+  y:number;
+  width:number;
+  height:number;
+}
+
+export interface NativeNamePutSurfaceHost {
+  selectSurface(index:number):void;
+  setRenderMode(mode:number):void;
+  beginLayer():void;
+  moveText(x:number,y:number):void;
+  setTextGreen(value:number):void;
+  setTextBlue(value:number):void;
+  drawFormattedText(text:string):void;
+  drawRectangle(
+    x:number,y:number,width:number,height:number,
+    operation:number,color:number
+  ):void;
+  endLayer():void;
+}
+
 export interface NativeHoverUnit {
   slot:number;
   anchorX:number;
@@ -86,6 +108,69 @@ export const nativeHideNameTooltip=defineNativeFunction(
   (state:NativeNameTooltipState):void=>{
     state.visible=false;
     state.text='';
+  }
+);
+
+/**
+ * Original 0x460C6C clear the complete NamePut backing surface.
+ *
+ * The native globals `0x486870..0x48687C` are the surface origin and size.
+ * They are passed explicitly here so the browser cannot substitute a
+ * CSS-styled tooltip rectangle.
+ */
+export const nativeClearNamePutSurface=defineNativeFunction(
+  {
+    address:'0x00460C6C',
+    name:'FUN_00460c6c',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/00460c6c.c'
+  },
+  (
+    surface:NativeNamePutSurfaceRect,
+    host:NativeNamePutSurfaceHost
+  ):void=>{
+    host.selectSurface(9);
+    host.drawRectangle(
+      surface.x,surface.y,surface.width,surface.height,0,0x12
+    );
+    host.selectSurface(0);
+  }
+);
+
+/**
+ * Original 0x460BCB format and paint the NamePut label.
+ *
+ * Surface selection, render mode 7, layer nesting, text-cell origin `(1,2)`,
+ * green/blue writes, text formatting, width calculation and the final
+ * operation-1 transfer are retained in native call order. GDI glyph output
+ * and the surface transfer remain host sinks.
+ */
+export const nativePaintNamePutText=defineNativeFunction(
+  {
+    address:'0x00460BCB',
+    name:'FUN_00460bcb',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/00460bcb.c'
+  },
+  (
+    text:string,textBytes:number,
+    surface:NativeNamePutSurfaceRect,
+    host:NativeNamePutSurfaceHost
+  ):number=>{
+    host.selectSurface(9);
+    host.setRenderMode(7);
+    host.beginLayer();
+    host.moveText(1,2);
+    host.setTextGreen(0x1f);
+    host.setTextBlue(0x12);
+    host.drawFormattedText(text);
+    const width=textBytes*8+0x10;
+    host.drawRectangle(
+      surface.x,surface.y,width,surface.height,1,0x3a
+    );
+    host.endLayer();
+    host.selectSurface(0);
+    return width;
   }
 );
 

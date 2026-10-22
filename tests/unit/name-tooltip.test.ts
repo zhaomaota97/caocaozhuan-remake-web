@@ -1,10 +1,48 @@
 import {describe,expect,it} from 'vitest';
 import {
+  nativeClearNamePutSurface,
   nativeHideNameTooltip,nativeNameTooltipLayout,
+  nativePaintNamePutText,
   nativeSelectHoveredTerrain,type NativeNameTooltipState
 } from '../../src/native/functions/nameTooltip';
 
 describe('native NamePut terrain tooltip',()=>{
+  it('clears and paints the NamePut surface in native call order',()=>{
+    const calls:string[]=[];
+    const host={
+      selectSurface:(index:number)=>calls.push(`surface:${index}`),
+      setRenderMode:(mode:number)=>calls.push(`mode:${mode}`),
+      beginLayer:()=>calls.push('begin'),
+      moveText:(x:number,y:number)=>calls.push(`move:${x},${y}`),
+      setTextGreen:(value:number)=>calls.push(`green:${value}`),
+      setTextBlue:(value:number)=>calls.push(`blue:${value}`),
+      drawFormattedText:(text:string)=>calls.push(`text:${text}`),
+      drawRectangle:(
+        x:number,y:number,width:number,height:number,
+        operation:number,color:number
+      )=>calls.push(`rect:${x},${y},${width},${height},${operation},${color}`),
+      endLayer:()=>calls.push('end')
+    };
+    const surface={x:10,y:20,width:48,height:20};
+    nativeClearNamePutSurface(surface,host);
+    expect(nativePaintNamePutText('forest',4,surface,host)).toBe(48);
+    expect(calls).toEqual([
+      'surface:9',
+      'rect:10,20,48,20,0,18',
+      'surface:0',
+      'surface:9',
+      'mode:7',
+      'begin',
+      'move:1,2',
+      'green:31',
+      'blue:18',
+      'text:forest',
+      'rect:10,20,48,20,1,58',
+      'end',
+      'surface:0'
+    ]);
+  });
+
   it('selects the last rendered active unit inside the 48x64 native box',()=>{
     const selection=nativeSelectHoveredTerrain([
       {

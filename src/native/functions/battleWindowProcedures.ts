@@ -9,6 +9,254 @@ export interface NativeWindowProcHost {
   ):number;
 }
 
+export interface NativeBattleCommandHost {
+  save():void;
+  load():void;
+  versionInfo():void;
+  close():void;
+  roster():void;
+  victory():void;
+  settings():void;
+  smallMap():void;
+  endTurn():void;
+  nextUnexecutedUnit():void;
+  itemOverview():void;
+  terrainOverview():void;
+  treasureCatalog():void;
+}
+
+export interface NativePointerInputState {
+  window:unknown;
+  cursorX:number;
+  cursorY:number;
+  x:number;
+  y:number;
+  leftPrevious:number;
+  leftCurrent:number;
+  rightPrevious:number;
+  rightCurrent:number;
+}
+
+export interface NativePointerInputHost {
+  cursorPosition():{x:number;y:number};
+}
+
+/**
+ * Original 0x4260B2 pointer-message state update. Mouse input is captured
+ * into separate left/right press and release values with the native
+ * previous/current write order.
+ */
+export const nativeUpdatePointerInput=defineNativeFunction(
+  {
+    address:'0x004260B2',name:'FUN_004260b2',status:'ported',
+    evidence:'docs/native-main/pseudocode/004260b2.c'
+  },
+  (
+    state:NativePointerInputState,window:unknown,message:number,
+    lParam:number,host:NativePointerInputHost
+  ):void=>{
+    state.window=window;
+    const cursor=host.cursorPosition();
+    state.cursorX=cursor.x;
+    state.cursorY=cursor.y;
+    state.x=lParam&0xffff;
+    state.y=Math.trunc(lParam/0x10000)&0xffff;
+    if(message===0x201){
+      state.leftPrevious=state.leftCurrent;
+      state.leftCurrent=1;
+    }else if(message===0x204){
+      state.rightPrevious=state.rightCurrent;
+      state.rightCurrent=2;
+    }else if(message===0x203){
+      state.leftPrevious=state.leftCurrent;
+      state.leftCurrent=5;
+    }else if(message===0x206){
+      state.rightPrevious=state.rightCurrent;
+      state.rightCurrent=6;
+    }else if(message===0x202){
+      state.leftPrevious=state.leftCurrent;
+      state.leftCurrent=3;
+    }else if(message===0x205){
+      state.rightPrevious=state.rightCurrent;
+      state.rightCurrent=4;
+    }else{
+      state.rightPrevious=state.rightCurrent;
+      state.rightCurrent=0;
+    }
+  }
+);
+
+export interface NativeWindowNotification {
+  hwndFrom:unknown;
+  idFrom:number;
+  code:number;
+}
+
+export interface NativeMainBattleWindowProcHost {
+  defWindowProc(
+    window:unknown,message:number,wParam:unknown,lParam:number
+  ):number;
+  windowSize(window:unknown,wParam:unknown,lParam:number):void;
+  runtimeActive():boolean;
+  pointerY():number;
+  windowPositionChanged(window:unknown):void;
+  minMaxInfo(window:unknown,lParam:number):void;
+  windowStyle(window:unknown):number;
+  setTooltip(command:number,text:string):void;
+  dispatchCommand(window:unknown,command:number):number;
+  minimize():void;
+  isSmallMapVisible():boolean;
+  setSmallMapSuppressed(value:boolean):void;
+  isSmallMapSuppressed():boolean;
+  showSmallMap(visible:boolean):void;
+  maximize():void;
+  restore():void;
+  endMenuLoop():void;
+  pointerInput(window:unknown,message:number,lParam:number):void;
+  refresh(window:unknown):void;
+  dialogHook(wParam:unknown,lParam:number):void;
+  forwardToWindow(window:unknown,wParam:unknown,lParam:number):void;
+}
+
+function battleToolbarTooltip(command:number):string{
+  if(command===0x65)return '\u4fdd\u5b58';
+  if(command===0x66)return '\u8bfb\u53d6';
+  if(command===0x68)return '\u7ed3\u675f\u6e38\u620f';
+  if(command===0x69)return '\u6b66\u5c06\u4e00\u89c8';
+  if(command===0x6a)return '\u80dc\u5229\u6761\u4ef6';
+  if(command===0x6b)return '\u73af\u5883\u8bbe\u5b9a';
+  if(command===0x6c)return '\u6218\u573a\u7f29\u5c0f\u56fe';
+  if(command===0x6d)return '\u7ed3\u675f\u56de\u5408';
+  if(command===0x6e)return '\u68c0\u7d22\u672a\u6267\u884c\u90e8\u961f';
+  if(command===0x9cd3)return '\u6301\u6709\u9053\u5177\u4e00\u89c8';
+  if(command===0x9cd6)return '\u5730\u5f62\u60c5\u62a5\u4e00\u89c8';
+  if(command===0x9cd7)return '\u5b9d\u7269\u56fe\u9274';
+  return '';
+}
+
+/**
+ * Original 0x474E57 main battle-window procedure.
+ *
+ * Window sizing, activation, toolbar tooltip notifications, command routing,
+ * system commands, pointer-state updates and platform redraw messages retain
+ * their native branch order. The legacy 0x47EF5F fallback remains a host sink.
+ */
+export const nativeMainBattleWindowProc=defineNativeFunction(
+  {
+    address:'0x00474E57',name:'FUN_00474e57',status:'partial',
+    evidence:'docs/native-main/pseudocode/00474e57.c'
+  },
+  (
+    window:unknown,message:number,wParam:unknown,lParam:number,
+    notification:NativeWindowNotification|undefined,
+    host:NativeMainBattleWindowProcHost
+  ):number=>{
+    const wparam=Number(wParam)>>>0;
+    if(message<6){
+      if(message===5){
+        host.windowSize(window,wParam,lParam);
+        return host.defWindowProc(window,message,wParam,lParam);
+      }
+    }else if(message<0x22){
+      if(message===0x21){
+        if(host.runtimeActive()&&0x38<host.pointerY())return 2;
+      }else if(message===0x14){
+        return 0;
+      }
+    }else if(message<0x48){
+      if(message===0x47){
+        host.windowPositionChanged(window);
+      }else if(message===0x24){
+        host.minMaxInfo(window,lParam);
+        return 0;
+      }
+    }else if(message<0xa4){
+      if(message===0xa3){
+        if(wparam===2&&(host.windowStyle(window)&0x10000)!==0x10000){
+          return 0;
+        }
+      }else if(message===0x4e){
+        if(notification?.code===-0x208){
+          const tooltip=battleToolbarTooltip(notification.idFrom);
+          if(tooltip!=='')host.setTooltip(notification.idFrom,tooltip);
+        }
+      }
+    }else if(message<0x207){
+      if(message<0x200){
+        if(message===0x111){
+          return host.dispatchCommand(window,wparam);
+        }
+        if(message===0x112){
+          if(wparam===0xf020){
+            host.minimize();
+            if(host.isSmallMapVisible()){
+              host.setSmallMapSuppressed(true);
+              host.showSmallMap(false);
+            }
+          }else if(wparam===0xf030){
+            host.maximize();
+          }else if(wparam===0xf120){
+            host.restore();
+            if(host.isSmallMapSuppressed()){
+              host.setSmallMapSuppressed(false);
+              host.showSmallMap(true);
+            }
+          }
+        }else if(message===0x113){
+          host.endMenuLoop();
+        }
+      }else{
+        host.pointerInput(window,message,lParam);
+      }
+    }else if(message===0x311){
+      host.refresh(window);
+    }else if(message===0x3b9){
+      host.dialogHook(wParam,lParam);
+    }else if(message===0x401){
+      host.forwardToWindow(window,wParam,lParam);
+    }
+    return host.defWindowProc(window,message,wParam,lParam);
+  }
+);
+
+/**
+ * Original 0x474C59 battle command dispatch.
+ *
+ * The command ranges and order are kept verbatim. Dialog construction and
+ * presentation remain host sinks, while command identity and guard branches
+ * stay in the native function. Command 0x9C89 is the version-information
+ * dialog opened from the APPMENU.
+ */
+export const nativeDispatchBattleCommand=defineNativeFunction(
+  {
+    address:'0x00474C59',name:'FUN_00474c59',status:'partial',
+    evidence:'docs/native-main/pseudocode/00474c59.c'
+  },
+  (command:number,host:NativeBattleCommandHost):0=>{
+    const value=command>>>0;
+    if(value<0x66){
+      if(value===0x65)host.save();
+      return 0;
+    }
+    if(value<0x9c8a){
+      if(value===0x9c89)host.versionInfo();
+      else if(value===0x66)host.load();
+      else if(value===0x68)host.close();
+      else if(value===0x69)host.roster();
+      else if(value===0x6a)host.victory();
+      else if(value===0x6b)host.settings();
+      else if(value===0x6c)host.smallMap();
+      else if(value===0x6d)host.endTurn();
+      else if(value===0x6e)host.nextUnexecutedUnit();
+      return 0;
+    }
+    if(value===0x9cd3)host.itemOverview();
+    else if(value===0x9cd6)host.terrainOverview();
+    else if(value===0x9cd7)host.treasureCatalog();
+    return 0;
+  }
+);
+
 function simpleWindowProcedure(
   window:unknown,message:number,wParam:unknown,lParam:number,
   host:NativeWindowProcHost

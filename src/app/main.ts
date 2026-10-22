@@ -54,6 +54,9 @@ import {
 import {
   nativeCommitEnvironmentSettings
 } from '../native/functions/settingsDialog';
+import {
+  nativeDispatchBattleCommand
+} from '../native/functions/battleWindowProcedures';
 
 const nativeUnitInfoMessageBlocks=new Map<number,Uint8Array>(
   nativeUnitInfoMessages.entries.map(entry=>[
@@ -434,20 +437,21 @@ const renderer=new BattleCanvas(canvas,state,(x,y)=>void session!.clickTile(x,y)
   if(session?.actionMode!=='item')hideItemMenuOverlay();
   if(session?.actionMode!=='strategy')hideStrategyMenuOverlay();
   refreshActionMenu();
-}),(command)=>{
-  if(command===101)saveBattle.click();
-  else if(command===102)loadBattle.click();
-  else if(command===104)requestNativeEndGame();
-  else if(command===105)openNativeRosterOverview();
-  else if(command===106)openNativeVictoryConditions();
-  else if(command===107)settingsBattle.click();
-  else if(command===108)renderer.toggleNativeSmallMap();
-  else if(command===109)endTurn.click();
-  else if(command===110)focusNextUnexecutedUnit();
-  else if(command===40147)openNativeItemOverview();
-  else if(command===40150)openNativeTerrainOverview();
-  else if(command===40151)openNativeTreasureCatalog();
-},(x,y)=>{
+}),command=>nativeDispatchBattleCommand(command,{
+  save:()=>saveBattle.click(),
+  load:()=>loadBattle.click(),
+  versionInfo:()=>openNativeVersionInfo(),
+  close:()=>requestNativeEndGame(),
+  roster:()=>openNativeRosterOverview(),
+  victory:()=>openNativeVictoryConditions(),
+  settings:()=>settingsBattle.click(),
+  smallMap:()=>renderer.toggleNativeSmallMap(),
+  endTurn:()=>endTurn.click(),
+  nextUnexecutedUnit:()=>focusNextUnexecutedUnit(),
+  itemOverview:()=>openNativeItemOverview(),
+  terrainOverview:()=>openNativeTerrainOverview(),
+  treasureCatalog:()=>openNativeTreasureCatalog()
+}),(x,y)=>{
   if(!saveDialog.hidden){
     closeSaveDialogs();
     session?.playUiCancelSound();
@@ -561,6 +565,11 @@ const openNativeVictoryConditions=()=>{
     templateId:345,title:'胜利条件',headers:[],
     rows:(text||'当前剧本未提供胜利条件文本。')
       .split(/\r?\n/).filter(Boolean).map(line=>[line])
+  });
+};
+const openNativeVersionInfo=()=>{
+  renderer.showNativeToolbarDialog({
+    templateId:348,title:'\u7248\u672c\u60c5\u62a5',headers:[],rows:[]
   });
 };
 const openNativeItemOverview=()=>{

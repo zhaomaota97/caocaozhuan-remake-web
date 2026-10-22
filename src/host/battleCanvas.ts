@@ -1,7 +1,9 @@
 import type {S00State,S00UnitView} from '../native/state/s00';
 import terrainNames from '../../data/mappings/terrain-names.json';
 import {
+  nativeClearNamePutSurface,
   nativeHideNameTooltip,nativeNameTooltipLayout,
+  nativePaintNamePutText,
   nativeSelectHoveredTerrain,
   type NativeNameTooltipState
 } from '../native/functions/nameTooltip';
@@ -6644,18 +6646,42 @@ export class BattleCanvas {
     );
     if(!layout.visible)return;
     const palette=this.mapPalette;
-    const background=palette&&0x12*3+2<palette.length
-      ?`rgb(${palette[0x12*3]},${palette[0x12*3+1]},`
-        +`${palette[0x12*3+2]})`
-      :'#ffffff';
+    const paletteColor=(index:number)=>{
+      return palette&&index*3+2<palette.length
+        ?`rgb(${palette[index*3]},${palette[index*3+1]},`
+          +`${palette[index*3+2]})`
+        :'#ffffff';
+    };
     const c=this.context;
-    c.save();
-    c.fillStyle=background;
-    c.fillRect(layout.x,layout.y,layout.width,layout.height);
-    this.drawNativeFontText(label,layout.x+8,layout.y+10,{
-      align:'left',color:'#000000'
-    });
-    c.restore();
+    let textCellX=0,textCellY=0;
+    const surface={
+      x:layout.x,y:layout.y,width:layout.width,height:layout.height
+    };
+    const host={
+      selectSurface:()=>{},
+      setRenderMode:()=>{},
+      beginLayer:()=>{c.save();},
+      moveText:(x:number,y:number)=>{textCellX=x;textCellY=y;},
+      setTextGreen:()=>{},
+      setTextBlue:()=>{},
+      drawFormattedText:()=>{
+        this.drawNativeFontText(
+          label,layout.x+textCellX*8,layout.y+textCellY*8+8,
+          {align:'left',color:'#000000'}
+        );
+      },
+      drawRectangle:(
+        x:number,y:number,width:number,height:number,
+        operation:number,color:number
+      )=>{
+        if(operation!==0)return;
+        c.fillStyle=paletteColor(color);
+        c.fillRect(x,y,width,height);
+      },
+      endLayer:()=>{c.restore();}
+    };
+    nativeClearNamePutSurface(surface,host);
+    nativePaintNamePutText(label,textBytes,surface,host);
   }
 
   private drawReachOverlay(){
