@@ -2838,6 +2838,7 @@ export class BattleCanvas {
       if(id===1381)return String(view.experience);
       if(id===1376)return `${view.hp}/${view.maxHp}`;
       if(id===1380)return `${view.mp}/${view.maxMp}`;
+      if(id===1323)return view.moneyVisible?'\u73b0\u91d1':undefined;
       if(id===1074)return view.moneyVisible?String(view.money):undefined;
       if(id===1443)return view.statusText;
       return undefined;
