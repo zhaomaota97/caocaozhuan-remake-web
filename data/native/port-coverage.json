@@ -1,6 +1,6 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1267,
+  "portedCount": 1272,
   "entries": [
     {
       "address": "0x00401e5c",
@@ -783,9 +783,34 @@
       "name": "FUN_0040dc97"
     },
     {
+      "address": "0x0040dcce",
+      "file": "src/native/functions/itemRecordLifecycle.ts",
+      "name": "FUN_0040dcce"
+    },
+    {
       "address": "0x0040ddaf",
       "file": "src/native/functions/effectTable.ts",
       "name": "FUN_0040ddaf"
+    },
+    {
+      "address": "0x0040dec0",
+      "file": "src/native/functions/itemRecordLifecycle.ts",
+      "name": "FUN_0040dec0"
+    },
+    {
+      "address": "0x0040df20",
+      "file": "src/native/functions/itemRecordLifecycle.ts",
+      "name": "FUN_0040df20"
+    },
+    {
+      "address": "0x0040df70",
+      "file": "src/native/functions/itemRecordLifecycle.ts",
+      "name": "FUN_0040df70"
+    },
+    {
+      "address": "0x0040df90",
+      "file": "src/native/functions/itemRecordLifecycle.ts",
+      "name": "FUN_0040df90"
     },
     {
       "address": "0x0040dfb0",
