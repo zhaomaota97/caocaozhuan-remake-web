@@ -33,3 +33,16 @@ Movement has a separate camera rule in `0x44201B`: it requests one
 `0x454B7E(..., mode=0)` scroll only when the next step crosses the north,
 east, south or west viewport edge. `tests/fixtures/native-movement-camera.json`
 captures 3,816/3,816 matching edge-scroll cases.
+
+## Cell/client conversion
+
+`0x44FA7E` converts a packed byte cell coordinate `(x,y)` to client pixels by
+subtracting the camera dwords `+0x04/+0x08` divided by `0x30`, multiplying by
+`0x30`, and adding the native 56-pixel top origin to Y. The result is signed
+and is not byte-wrapped.
+
+`0x44FA1F` performs the inverse camera-relative conversion. It writes the two
+differences into one-byte fields, so values outside 0..255 wrap through the
+low byte exactly as the native casts do. These functions are shared by battle,
+strategy, AI and camera call sites. The Canvas tile-to-client helper now calls
+`0x44FA7E` instead of maintaining a separate formula.

@@ -1,10 +1,29 @@
 import {describe,expect,it} from 'vitest';
 import {
+  nativeBattleCellToClient,nativeClientCellToBattleCell,
   nativeCameraFollowActor,nativeCameraOffsetDelta,nativeCameraStepTo,
   nativeCenterCameraOnTile
 } from '../../src/native/functions/camera';
 
 describe('native camera chain',()=>{
+  it('converts cells and camera offsets with native byte wrapping',()=>{
+    const bytes=new Uint8Array(0x1c);
+    const set=(offset:number,value:number)=>{
+      for(let index=0;index<4;index++)bytes[offset+index]=value>>>(index*8);
+    };
+    set(0x04,0x60);set(0x08,0x30);
+    const packed=(5&0xff)|((4&0xff)<<8);
+    expect(nativeBattleCellToClient({bytes},packed)).toEqual({
+      x:0x90,y:0xc8
+    });
+    expect(nativeClientCellToBattleCell({bytes},packed)).toEqual({
+      x:3,y:3
+    });
+    expect(nativeClientCellToBattleCell(
+      {bytes},(1&0xff)|((0&0xff)<<8)
+    )).toEqual({x:0xff,y:0xff});
+  });
+
   it('computes the half-viewport low-byte delta',()=>{
     expect(nativeCameraOffsetDelta(10,0)).toBe(10);
     expect(nativeCameraOffsetDelta(10,5)).toBe(5);

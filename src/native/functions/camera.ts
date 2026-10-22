@@ -8,6 +8,11 @@ export interface NativeCamera {
   height:number;
 }
 
+export interface NativeBattleCellPoint {
+  x:number;
+  y:number;
+}
+
 function readDword(record:Uint8Array,offset:number):number{
   if(offset+4>record.length){
     throw new RangeError(`Native camera dword +0x${offset.toString(16)} is missing`);
@@ -27,6 +32,46 @@ function writeDword(record:Uint8Array,offset:number,value:number):void{
 
 function truncDiv16(value:number):number{
   return Math.trunc(value/16);
+}
+
+/** Original 0x44FA7E battle-cell to client-pixel conversion. */
+export const nativeBattleCellToClient=defineNativeFunction(
+  {
+    address:'0x0044FA7E',name:'FUN_0044fa7e',status:'ported',
+    evidence:'docs/native-main/pseudocode/0044fa7e.c'
+  },
+  (
+    view:{bytes:Uint8Array},packedCell:number
+  ):NativeBattleCellPoint=>{
+    const cameraX=truncDivCell(readDword(view.bytes,0x04));
+    const cameraY=truncDivCell(readDword(view.bytes,0x08));
+    return{
+      x:((packedCell&0xff)-cameraX)*0x30,
+      y:(((packedCell>>>8)&0xff)-cameraY)*0x30+0x38
+    };
+  }
+);
+
+/** Original 0x44FA1F client-cell to relative battle-cell conversion. */
+export const nativeClientCellToBattleCell=defineNativeFunction(
+  {
+    address:'0x0044FA1F',name:'FUN_0044fa1f',status:'ported',
+    evidence:'docs/native-main/pseudocode/0044fa1f.c'
+  },
+  (
+    view:{bytes:Uint8Array},packedCell:number
+  ):NativeBattleCellPoint=>{
+    const cameraX=truncDivCell(readDword(view.bytes,0x04));
+    const cameraY=truncDivCell(readDword(view.bytes,0x08));
+    return{
+      x:((packedCell&0xff)-cameraX)&255,
+      y:(((packedCell>>>8)&0xff)-cameraY)&255
+    };
+  }
+);
+
+function truncDivCell(value:number):number{
+  return Math.trunc(value/0x30)&255;
 }
 
 /**

@@ -52,7 +52,7 @@ import {
   nativeFillSurfacePattern
 } from '../native/functions/surfaceBlit';
 import {
-  nativeCameraFollowActor,nativeCenterCameraOnTile
+  nativeBattleCellToClient,nativeCameraFollowActor,nativeCenterCameraOnTile
 } from '../native/functions/camera';
 import {
   NATIVE_WEATHER_CONFIG_BASE,nativeWeatherDisplayIndex
@@ -1693,9 +1693,16 @@ export class BattleCanvas {
 
   tileClientPoint(x:number,y:number){
     const rect=this.canvas.getBoundingClientRect();
+    const bytes=new Uint8Array(0x1c);
+    const data=new DataView(bytes.buffer);
+    data.setUint32(0x04,this.cameraX,true);
+    data.setUint32(0x08,this.cameraY,true);
+    const point=nativeBattleCellToClient(
+      {bytes},(x&255)|((y&255)<<8)
+    );
     return {
-      x:rect.left+(x*TILE-this.cameraX+TILE/2)*rect.width/VIEW_W,
-      y:rect.top+(TOP+y*TILE-this.cameraY+TILE/2)*rect.height/VIEW_H
+      x:rect.left+(point.x+TILE/2)*rect.width/VIEW_W,
+      y:rect.top+(point.y+TILE/2)*rect.height/VIEW_H
     };
   }
 
