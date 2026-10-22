@@ -1,11 +1,16 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1937,
+  "portedCount": 1943,
   "entries": [
     {
       "address": "0x00401e5c",
       "file": "src/native/functions/thunks.ts",
       "name": "FUN_00401e5c"
+    },
+    {
+      "address": "0x00402544",
+      "file": "src/native/functions/coreStateAccessors.ts",
+      "name": "FUN_00402544"
     },
     {
       "address": "0x0040269b",
@@ -38,6 +43,11 @@
       "name": "FUN_004031d9"
     },
     {
+      "address": "0x00403262",
+      "file": "src/native/functions/coreStateAccessors.ts",
+      "name": "FUN_00403262"
+    },
+    {
       "address": "0x004032b0",
       "file": "src/native/functions/frameResource.ts",
       "name": "FUN_004032b0"
@@ -61,6 +71,21 @@
       "address": "0x00403360",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_00403360"
+    },
+    {
+      "address": "0x00403380",
+      "file": "src/native/functions/coreStateAccessors.ts",
+      "name": "FUN_00403380"
+    },
+    {
+      "address": "0x00403420",
+      "file": "src/native/functions/coreStateAccessors.ts",
+      "name": "FUN_00403420"
+    },
+    {
+      "address": "0x00403600",
+      "file": "src/native/functions/coreStateAccessors.ts",
+      "name": "FUN_00403600"
     },
     {
       "address": "0x004036c0",
@@ -241,6 +266,11 @@
       "address": "0x00406a75",
       "file": "src/native/functions/animation.ts",
       "name": "FUN_00406a75"
+    },
+    {
+      "address": "0x00406d87",
+      "file": "src/native/functions/coreStateAccessors.ts",
+      "name": "FUN_00406d87"
     },
     {
       "address": "0x00406e17",

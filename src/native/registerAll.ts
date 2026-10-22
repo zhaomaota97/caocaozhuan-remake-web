@@ -18,6 +18,7 @@ import './functions/camera';
 import './functions/clock';
 import './functions/combat';
 import './functions/confirmDialog';
+import './functions/coreStateAccessors';
 import './functions/costs';
 import './functions/dataInitialization';
 import './functions/dibLifecycle';
