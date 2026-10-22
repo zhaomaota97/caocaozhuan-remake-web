@@ -137,6 +137,10 @@ test('battle shell uses the native toolbar without debug chrome',async({page})=>
   }))).toMatchObject({
     map:'颍川之战',turn:expect.stringMatching(/^回合数 {4}1\/20$/)
   });
+  expect(await page.evaluate(()=>{
+    const canvas=(window as any).nativePort.renderer.canvas as HTMLCanvasElement;
+    return [...canvas.getContext('2d')!.getImageData(40,35,1,1).data];
+  })).toEqual([0,0,224,255]);
   const toolbar=await page.evaluate(()=>(
     window as any
   ).nativePort.renderer.toolbarImage?.naturalWidth??0);

@@ -95,8 +95,14 @@ expansion used by other render modes.
 `0x47DBC3` now applies the current surface origin, normalizes the target
 rectangle and dispatches operations `0/1/2` in their native order; the host
 only receives the resulting pattern rectangle.
-The active display palette resolver remains a browser host boundary because
-the original live `PAL` mapping is not yet part of the migrated fixture.
+The active battle palette now comes directly from the selected map's
+`Spalet.e5` RGB table. The Canvas host indexes that table with the final
+surface bytes instead of using a hand-written blue/red approximation. For
+S00, indices `0x3A..0x3F` resolve to
+`(0,0,240)..(0,0,80)`, matching the original header gradient. The separate
+Windows-owned fallback capture in
+`data/mappings/native-default-display-palette.json` remains available for
+states that do not have an active scene palette.
 
 The `SmallMap` popup is not part of the main client surface: `0x44A971`
 positions it outside the main window's right edge. The Canvas host renders it

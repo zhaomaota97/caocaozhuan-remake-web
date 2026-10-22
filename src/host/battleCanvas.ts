@@ -2198,11 +2198,11 @@ export class BattleCanvas {
 
   private drawNativeBattleHeader():void{
     const c=this.context;
-    const colors:Readonly<Record<number,string>>={
-      0x27:'#000030',0x28:'#000040',0x29:'#000050',
-      0x2a:'#000060',0x2b:'#000070',0x2c:'#000080',
-      0x3a:'#0000e8',0x3b:'#0000d6',0x3c:'#0000bd',
-      0x3d:'#0000a3',0x3e:'#000070',0x3f:'#000050'
+    const palette=this.mapPalette;
+    const color=(index:number)=>{
+      if(!palette||index*3+2>=palette.length)return '#000000';
+      return `rgb(${palette[index*3]},${palette[index*3+1]},`
+        +`${palette[index*3+2]})`;
     };
     let surface=0x12;
     let rowCount=0,rowWidth=0;
@@ -2259,7 +2259,7 @@ export class BattleCanvas {
                 const value=surfacePixels[
                   left+column+(top+row)*rect.width
                 ]??0;
-                c.fillStyle=colors[value]??'#000';
+                c.fillStyle=color(value);
                 c.fillRect(
                   rect.x+left+column,rect.y+top+row,1,1
                 );
