@@ -248,6 +248,45 @@ export const nativeDrawScrollbarGroup=defineNativeFunction(
   }
 );
 
+/**
+ * Original 0x473A5B scrollbar drag redraw. The old thumb rectangle is drawn
+ * with value 0x15, then +0x14 is updated and the mode-0 scrollbar group is
+ * redrawn.
+ */
+export const nativeDrawScrollbarTrack=defineNativeFunction(
+  {
+    address:'0x00473A5B',
+    name:'FUN_00473a5b',
+    evidence:'docs/native-main/pseudocode/00473a5b.c'
+  },
+  (
+    record:NativeIndexedRecord,position:number,
+    surface:NativeGraphicsSurfaceState,drawing:NativeSurfaceDrawState,
+    rectangle:NativeSurfaceRectangleState,frame:NativeFrameNestingState,
+    host:NativeSurfaceOutlineHost
+  ):void=>{
+    if(readSurfaceRecordI32(record,0x14)===position)return;
+    nativeSelectGraphicsSurface(surface,0,host);
+    drawing.currentSurface=surface.current;
+    rectangle.currentSurface=surface.current;
+    nativeBeginPresentationFrame(frame,host);
+    nativeSetSurfaceDrawParameters(drawing,4,0x15,0);
+    const x=readSurfaceRecordI32(record,0);
+    const y=readSurfaceRecordI32(record,4);
+    const thumb=nativeScrollThumbOffset(record);
+    nativeDrawSurfaceRectangle(
+      rectangle,x,y+thumb,x+0x10,y+0x10+thumb,0,host
+    );
+    nativeEndPresentationFrame(frame,host);
+    new DataView(
+      record.bytes.buffer,record.bytes.byteOffset,record.bytes.byteLength
+    ).setInt32(0x14,position,true);
+    nativeDrawScrollbarSurface(
+      record,0,surface,drawing,rectangle,frame,host
+    );
+  }
+);
+
 export interface NativeSurfacePixelBounds {
   left:number[];
   top:number[];

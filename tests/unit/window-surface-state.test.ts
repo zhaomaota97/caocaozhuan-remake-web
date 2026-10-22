@@ -1,7 +1,8 @@
 import {describe,expect,it} from 'vitest';
 import type {NativeSurfaceDrawState} from '../../src/native/functions/windowDrawingState';
 import {
-  nativeDrawScrollbarGroup,nativeDrawScrollbarSurface,nativeDrawSurfaceLine,
+  nativeDrawScrollbarGroup,nativeDrawScrollbarSurface,
+  nativeDrawScrollbarTrack,nativeDrawSurfaceLine,
   nativeDrawSurfaceOutline,nativeInitializeGraphicsSurface,
   nativeIntersectWindowRectangle,
   nativePlotSurfacePixel,
@@ -182,6 +183,36 @@ describe('native window surface state',()=>{
     expect({locks,begins,rectangles,ends})
       .toEqual({locks:4,begins:4,rectangles:10,ends:4});
     expect(frame.depth).toBe(0);
+  });
+
+  it('preserves the 0x473A5B scrollbar drag redraw order',()=>{
+    const state=surfaces(),drawState=drawing();
+    const rectangle={currentSurface:1,originX:[0,0],originY:[0,0]};
+    const frame={depth:0};
+    const record={bytes:new Uint8Array(0x20)};
+    const view=new DataView(record.bytes.buffer);
+    view.setInt32(0,10,true);view.setInt32(4,20,true);
+    view.setInt32(8,40,true);view.setInt32(0xc,0,true);
+    view.setInt32(0x10,100,true);view.setInt32(0x14,0,true);
+    const calls:string[]=[];
+    nativeDrawScrollbarTrack(
+      record,5,state,drawState,rectangle,frame,{
+        lockSurface:()=>{calls.push('lock');return 0x2000;},
+        beginLayer:()=>calls.push('begin'),
+        endLayer:()=>calls.push('end'),
+        directPattern:value=>
+          calls.push(`rect:${value.x}:${value.y}:${value.right}:${value.bottom}`),
+        ditheredPattern:()=>{},
+        maskedPattern:()=>{},
+        setDither:()=>{}
+      }
+    );
+    expect(view.getInt32(0x14,true)).toBe(5);
+    expect(calls.slice(0,4)).toEqual([
+      'lock','begin','rect:10:36:26:52','end'
+    ]);
+    expect(calls.filter(value=>value==='lock')).toHaveLength(2);
+    expect(calls.filter(value=>value.startsWith('rect:'))).toHaveLength(4);
   });
 
   it('preserves 0x47DB25 bounds, blend modes and pixel writes',()=>{
