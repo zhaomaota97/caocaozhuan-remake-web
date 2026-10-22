@@ -11,7 +11,8 @@ import {
   nativeDetachTileBitmap4096f2,nativeLoadTileResource40971d,
   nativeResizeTileRows40995f,nativeCreateTilePalette409d6e,
   nativeApplyTilePalette409f80,nativeStretchTile40a154,
-  nativeDrawTileCellEx40a28b,type NativeTileObject
+  nativeDrawTileCellEx40a28b,nativeCleanupTile40b890,
+  nativeDestroyTile40acbc,type NativeTileObject
 } from '../../src/native/functions/ownerDraw';
 
 function gbkText(bytes:number[]):Uint8Array{
@@ -245,6 +246,42 @@ it('detaches 0x4096F2 bitmap ownership before native cleanup',()=>{
   })).toBe(0x602);
   expect(calls).toEqual(['free:0','delete:1537','delete:1539']);
   expect(data.getUint32(0x10,true)).toBe(0);
+});
+
+it('destroys 0x40ACBC GDI state before 0x40B890 tile cleanup',()=>{
+  const tile:NativeTileObject={bytes:new Uint8Array(0x38)};
+  const data=new DataView(tile.bytes.buffer);
+  data.setUint32(0x0c,0x601,true);
+  data.setUint32(0x10,0x602,true);
+  data.setUint32(0x14,0x603,true);
+  data.setUint32(0x20,0x604,true);
+  const calls:string[]=[];
+  nativeDestroyTile40acbc(tile,'display',{
+    deleteDC:(dc)=>calls.push(`dc:${String(dc)}`),
+    releasePointer:(pointer)=>calls.push(`free:${String(pointer)}`),
+    deleteObject:(object)=>calls.push(`delete:${String(object)}`)
+  });
+  expect(calls).toEqual([
+    'dc:display','delete:1540','free:0',
+    'delete:1537','delete:1538','delete:1539'
+  ]);
+  expect(data.getUint32(0x20,true)).toBe(0x604);
+  expect([
+    data.getUint32(0,true),data.getUint32(4,true),
+    data.getUint32(0x0c,true),data.getUint32(0x10,true),
+    data.getUint32(0x14,true),data.getUint32(0x18,true)
+  ]).toEqual([0,0,0,0,0,0]);
+});
+
+it('keeps 0x40B890 as the native cleanup wrapper',()=>{
+  const tile:NativeTileObject={bytes:new Uint8Array(0x38)};
+  new DataView(tile.bytes.buffer).setUint32(0x14,0x603,true);
+  const calls:string[]=[];
+  nativeCleanupTile40b890(tile,{
+    releasePointer:(pointer)=>calls.push(`free:${String(pointer)}`),
+    deleteObject:(object)=>calls.push(`delete:${String(object)}`)
+  });
+  expect(calls).toEqual(['free:0','delete:1539']);
 });
 
 it('loads 0x40971D bitmap resource headers and palette-relative pixels',()=>{

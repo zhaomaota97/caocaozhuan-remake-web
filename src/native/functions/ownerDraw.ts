@@ -170,6 +170,41 @@ export const nativeCleanupTile409caa=defineNativeFunction(
   }
 );
 
+/** Original 0x40B890 tile cleanup wrapper. */
+export const nativeCleanupTile40b890=defineNativeFunction(
+  {
+    address:'0x0040B890',name:'FUN_0040b890',
+    evidence:'docs/native-main/pseudocode/0040b890.c'
+  },
+  (tile:NativeTileObject,host:NativeTileCleanupHost):void=>{
+    nativeCleanupTile409caa(tile,host);
+  }
+);
+
+export interface NativeTileDestroyHost extends NativeTileCleanupHost {
+  deleteDC(dc:unknown):void;
+}
+
+/** Original 0x40ACBC tile-object destruction. */
+export const nativeDestroyTile40acbc=defineNativeFunction(
+  {
+    address:'0x0040ACBC',name:'FUN_0040acbc',
+    evidence:'docs/native-main/pseudocode/0040acbc.c'
+  },
+  (
+    tile:NativeTileObject,displayContext:unknown,
+    host:NativeTileDestroyHost
+  ):void=>{
+    if(displayContext!==0&&displayContext!==undefined){
+      host.deleteDC(displayContext);
+    }
+    if(tileDword(tile,0x20)!==0){
+      host.deleteObject(tileDword(tile,0x20));
+    }
+    nativeCleanupTile40b890(tile,host);
+  }
+);
+
 /** Original 0x4096F2 detach-and-cleanup tile bitmap ownership. */
 export const nativeDetachTileBitmap4096f2=defineNativeFunction(
   {

@@ -19,6 +19,10 @@ import {nativeAttackTargetShape} from './combat';
 import {
   nativeReadE5Resource,type NativeE5Container,type NativeE5ReadState
 } from './e5Container';
+import {
+  nativeThunk40b639,nativeThunk40b685,nativeThunk40b6d1,
+  nativeThunk40b71d,type NativeThunkHost
+} from './thunks';
 
 function readI32(bytes:Uint8Array,offset:number):number{
   if(offset+4>bytes.length)throw new RangeError('Native wrapper record is truncated');
@@ -407,6 +411,24 @@ export const nativeLoadIconImageList=defineNativeFunction(
   }
 );
 
+/** Original 0x40B127 ImageList loader returning its native record receiver. */
+export const nativeLoadIconImageListRecord40b127=defineNativeFunction(
+  {
+    address:'0x0040B127',name:'FUN_0040b127',
+    evidence:'docs/native-main/pseudocode/0040b127.c'
+  },
+  (
+    record:NativeImageListRecord,library:number,count:number,
+    hasMask:number,sizeMode:number,start:number,
+    host:NativeIconImageListHost
+  ):NativeImageListRecord=>{
+    nativeLoadIconImageList(
+      record,library,count,hasMask,sizeMode,start,host
+    );
+    return record;
+  }
+);
+
 /** Original 0x40B338 LoadLibrary/load/FreeLibrary wrapper. */
 export const nativeLoadIconLibrary=defineNativeFunction(
   {
@@ -527,6 +549,119 @@ export const nativeLoadCommandIconList=defineNativeFunction(
   }
 );
 
+export interface NativeIconListDrawHost {
+  getIcon(imageList:number,index:number,flags:number):void;
+  drawIcon(
+    imageList:number,index:number,dc:unknown,x:number,y:number,flags:number
+  ):void;
+  getIconSize(
+    imageList:number
+  ):{width:number;height:number};
+}
+
+/** Original 0x40B38B ImageList_GetIcon wrapper. */
+export const nativeGetIcon40b38b=defineNativeFunction(
+  {
+    address:'0x0040B38B',name:'FUN_0040b38b',
+    evidence:'docs/native-main/pseudocode/0040b38b.c'
+  },
+  (
+    state:{imageList:number},index:number,flags:number,
+    host:NativeIconListDrawHost
+  ):void=>host.getIcon(state.imageList,index,flags)
+);
+
+/** Original 0x40B75F ImageList_Draw wrapper using the stored index. */
+export const nativeDrawStoredIcon40b75f=defineNativeFunction(
+  {
+    address:'0x0040B75F',name:'FUN_0040b75f',
+    evidence:'docs/native-main/pseudocode/0040b75f.c'
+  },
+  (
+    state:{imageList:number;index:number},dc:unknown,x:number,y:number,
+    host:NativeIconListDrawHost
+  ):void=>host.drawIcon(state.imageList,state.index,dc,x,y,0)
+);
+
+/** Original 0x40B7EB ImageList_GetIconSize wrapper. */
+export const nativeGetIconSize40b7eb=defineNativeFunction(
+  {
+    address:'0x0040B7EB',name:'FUN_0040b7eb',
+    evidence:'docs/native-main/pseudocode/0040b7eb.c'
+  },
+  (
+    state:{imageList:number},output:{width:number;height:number},
+    host:NativeIconListDrawHost
+  ):void=>{
+    const size=host.getIconSize(state.imageList);
+    output.width=size.width;
+    output.height=size.height;
+  }
+);
+
+/** Original 0x40B80C ImageList_GetIcon using record fields +0/+4. */
+export const nativeGetRecordIcon40b80c=defineNativeFunction(
+  {
+    address:'0x0040B80C',name:'FUN_0040b80c',
+    evidence:'docs/native-main/pseudocode/0040b80c.c'
+  },
+  (
+    state:{imageList:number;index:number},
+    host:NativeIconListDrawHost
+  ):void=>host.getIcon(state.imageList,state.index,0)
+);
+
+export interface NativeIconInitializationHost
+  extends NativeFixedIconHost,NativeThunkHost {}
+
+/** Original 0x40B60E masked MgcIcon list plus thunk 0x40B639. */
+export const nativeInitializeMgcMaskedIcons40b60e=defineNativeFunction(
+  {
+    address:'0x0040B60E',name:'FUN_0040b60e',
+    evidence:'docs/native-main/pseudocode/0040b60e.c'
+  },
+  (host:NativeIconInitializationHost):void=>{
+    nativeLoadMaskedMgcIconList(host);
+    nativeThunk40b639(host);
+  }
+);
+
+/** Original 0x40B65A item list plus thunk 0x40B685. */
+export const nativeInitializeItemIcons40b65a=defineNativeFunction(
+  {
+    address:'0x0040B65A',name:'FUN_0040b65a',
+    evidence:'docs/native-main/pseudocode/0040b65a.c'
+  },
+  (host:NativeIconInitializationHost):void=>{
+    nativeLoadItemIconList(host);
+    nativeThunk40b685(host);
+  }
+);
+
+/** Original 0x40B6A6 masked item list plus thunk 0x40B6D1. */
+export const nativeInitializeItemMaskedIcons40b6a6=defineNativeFunction(
+  {
+    address:'0x0040B6A6',name:'FUN_0040b6a6',
+    evidence:'docs/native-main/pseudocode/0040b6a6.c'
+  },
+  (host:NativeIconInitializationHost):void=>{
+    nativeLoadMaskedItemIconList(host);
+    nativeThunk40b6d1(host);
+  }
+);
+
+/** Original 0x40B6F2 command list plus thunk 0x40B71D. */
+export const nativeInitializeCommandIcons40b6f2=defineNativeFunction(
+  {
+    address:'0x0040B6F2',name:'FUN_0040b6f2',
+    evidence:'docs/native-main/pseudocode/0040b6f2.c'
+  },
+  (host:NativeIconInitializationHost):void=>{
+    nativeLoadCommandIconList(host);
+    nativeThunk40b71d(host);
+  }
+);
+
 export interface NativePaletteRecord {
   bytes:Uint8Array;
 }
@@ -566,6 +701,17 @@ export const nativeDestroyPalette=defineNativeFunction(
       host.destroyPalette(handle);
       writePaletteHandle(record,0);
     }
+  }
+);
+
+/** Original 0x40B8E0 palette-destruction wrapper. */
+export const nativeDestroyPalette40b8e0=defineNativeFunction(
+  {
+    address:'0x0040B8E0',name:'FUN_0040b8e0',
+    evidence:'docs/native-main/pseudocode/0040b8e0.c'
+  },
+  (record:NativePaletteRecord,host:NativePaletteHost):void=>{
+    nativeDestroyPalette(record,host);
   }
 );
 

@@ -15,7 +15,12 @@ import {
   nativeLoadMgcIconList,nativeLoadMaskedMgcIconList,
   nativeLoadItemIconList,nativeLoadMaskedItemIconList,
   nativeLoadCommandIconList,nativeDestroyPalette,
-  nativeCreatePalette40b3ac,nativeSelectPalette40b540
+  nativeCreatePalette40b3ac,nativeSelectPalette40b540,
+  nativeLoadIconImageListRecord40b127,nativeGetIcon40b38b,
+  nativeDrawStoredIcon40b75f,nativeGetIconSize40b7eb,
+  nativeGetRecordIcon40b80c,nativeInitializeMgcMaskedIcons40b60e,
+  nativeInitializeItemIcons40b65a,nativeInitializeItemMaskedIcons40b6a6,
+  nativeInitializeCommandIcons40b6f2,nativeDestroyPalette40b8e0
 } from '../../src/native/functions/wrapperFunctions';
 
 it('sets the fixed runtime-mode byte and reads resource words',()=>{
@@ -184,7 +189,10 @@ function iconHost(events:string[]){
     addImage:(handle:number,_library:number,id:number,mask:number,size:number)=>
       events.push(`add:${handle}:${id}:${mask}:${size}`),
     reportImageListFailure:()=>events.push('failure'),
-    record:(address:number)=>records.get(address)!
+    record:(address:number)=>records.get(address)!,
+    call:(address:string)=>{
+      events.push(`call:${address}`);return 0;
+    }
   };
 }
 
@@ -222,10 +230,71 @@ it('loads the five fixed DLL ImageList resources in order',()=>{
   }
 });
 
+it('returns the native receiver from 0x40B127',()=>{
+  const events:string[]=[];
+  const record={bytes:new Uint8Array(4)};
+  expect(nativeLoadIconImageListRecord40b127(
+    record,7,2,1,0,100,iconHost(events)
+  )).toBe(record);
+  expect(events).toEqual([
+    'create:16:1:2','add:9:100:1:16','add:9:102:1:16'
+  ]);
+});
+
+it('preserves 0x40B38B/75F/7EB/80C ImageList accessors',()=>{
+  const events:string[]=[];
+  const host={
+    getIcon:(list:number,index:number,flags:number)=>
+      events.push(`icon:${list}:${index}:${flags}`),
+    drawIcon:(
+      list:number,index:number,dc:unknown,x:number,y:number,flags:number
+    )=>events.push(`draw:${list}:${index}:${String(dc)}:${x}:${y}:${flags}`),
+    getIconSize:(list:number)=>{
+      events.push(`size:${list}`);return {width:17,height:19};
+    }
+  };
+  nativeGetIcon40b38b({imageList:9},3,6,host);
+  nativeDrawStoredIcon40b75f({imageList:9,index:4},'dc',7,8,host);
+  const output={width:0,height:0};
+  nativeGetIconSize40b7eb({imageList:9},output,host);
+  nativeGetRecordIcon40b80c({imageList:9,index:5},host);
+  expect(events).toEqual([
+    'icon:9:3:6','draw:9:4:dc:7:8:0','size:9','icon:9:5:0'
+  ]);
+  expect(output).toEqual({width:17,height:19});
+});
+
+it('preserves the four 0x40B60E/65A/6A6/6F2 wrapper call orders',()=>{
+  const cases:[((host:any)=>void),string,string][]=[
+    [nativeInitializeMgcMaskedIcons40b60e,'48b1bc','40b64b'],
+    [nativeInitializeItemIcons40b65a,'48b1c8','40b697'],
+    [nativeInitializeItemMaskedIcons40b6a6,'48b1d8','40b6e3'],
+    [nativeInitializeCommandIcons40b6f2,'48b1e8','40b72f']
+  ];
+  for(const [run,address,target] of cases){
+    const events:string[]=[];
+    run(iconHost(events));
+    expect(events[0]).toBe(`name:${address}`);
+    expect(events.at(-1)).toBe(`call:${target}`);
+  }
+});
+
 it('destroys and clears nonzero palette handles',()=>{
   const record={bytes:Uint8Array.of(7,0,0,0)};
   const destroyed:number[]=[];
   nativeDestroyPalette(record,{
+    destroyPalette:handle=>destroyed.push(handle),
+    colorDepth:()=>8,paletteBytes:()=>[],createPalette:()=>0,
+    selectPalette:()=>{},realizePalette:()=>{}
+  });
+  expect(destroyed).toEqual([7]);
+  expect([...record.bytes]).toEqual([0,0,0,0]);
+});
+
+it('routes 0x40B8E0 through the native palette destroyer',()=>{
+  const record={bytes:Uint8Array.of(7,0,0,0)};
+  const destroyed:number[]=[];
+  nativeDestroyPalette40b8e0(record,{
     destroyPalette:handle=>destroyed.push(handle),
     colorDepth:()=>8,paletteBytes:()=>[],createPalette:()=>0,
     selectPalette:()=>{},realizePalette:()=>{}
