@@ -1,5 +1,12 @@
 import {defineNativeFunction} from '../registry';
 import battleHeaderPatterns from '../../../data/mappings/native-battle-header-patterns.json';
+import {nativeReadFirstDwordAlt} from './miscNativeFunctions';
+import {
+  nativeDialogDword14,nativeDialogDword18,
+  nativeDialogDword2c,nativeDialogDword30,nativeDialogDword34,
+  nativeDialogDword38,nativeDialogDword40,
+  nativeDialogSetDword2c,nativeDialogSetDword30
+} from './recordFields';
 
 export type NativeBattleHudWindow=
   'main'|'map-name'|'turn-name'|'small-map';
@@ -28,24 +35,204 @@ export interface NativeMaximizedBattleWindowInput {
   mapPixelWidth:number;
 }
 
+export interface NativeBattleWindowRect {
+  left:number;
+  top:number;
+  right:number;
+  bottom:number;
+}
+
+export interface NativeBattleWindowMetricsHost {
+  systemMetric(index:number):number;
+  workArea():NativeBattleWindowRect;
+  adjustWindowRect(
+    rect:NativeBattleWindowRect,style:number,menu:boolean
+  ):NativeBattleWindowRect;
+}
+
+export interface NativeMinMaxInfoState {
+  maxSizeWidth:number;
+  maxSizeHeight:number;
+  maxPositionX?:number;
+  maxPositionY?:number;
+  maxTrackWidth:number;
+  maxTrackHeight:number;
+  minTrackWidth:number;
+  minTrackHeight:number;
+}
+
+export interface NativeBattleWindowView {
+  bytes:Uint8Array;
+}
+
 /**
- * Original 0x47BDE5 maximized-client branch. The native MINMAXINFO handler
- * derives map and screen constraints through 0x47B75A/0x47BAC7; this port
- * preserves the verified S_00 result and map-width growth while keeping the
- * unobserved nonclient/platform branches explicit.
+ * Compatibility adapter for the previously captured maximized S_00 client
+ * result. It is not a native function registration; exact size control flow
+ * is provided by 0x47BDE5 below.
  */
-export const nativeMaximizedBattleWindowSize=defineNativeFunction(
-  {
-    address:'0x0047BDE5',name:'FUN_0047bde5',status:'partial',
-    evidence:'docs/native-main/pseudocode/0047bde5.c'
-  },
-  (input:NativeMaximizedBattleWindowInput):{width:number;height:number}=>({
+export function nativeObservedBattleWindowSize(
+  input:NativeMaximizedBattleWindowInput
+):{width:number;height:number}{
+  return{
     width:Math.max(
       640,Math.min((input.mapPixelWidth&0xffff)+8,input.screenWidth>>>0)
     ),
     height:Math.max(440,Math.min(832,(input.screenHeight>>>0)-80))
-  })
+  };
+}
+
+/** Original 0x47B75A centered normal battle-window rectangle. */
+export const nativeBattleNormalWindowRect=defineNativeFunction(
+  {
+    address:'0x0047B75A',name:'FUN_0047b75a',status:'partial',
+    evidence:'docs/native-main/pseudocode/0047b75a.c'
+  },
+  (
+    view:NativeBattleWindowView,
+    host:NativeBattleWindowMetricsHost
+  ):NativeBattleWindowRect=>{
+    const chrome=
+      host.systemMetric(0x37)+host.systemMetric(4)+nativeDialogDword40(view);
+    const work=host.workArea();
+    const workWidth=work.right-work.left;
+    const workHeight=work.bottom-work.top;
+    const minimumWidth=Math.max(0x280,workWidth);
+    let local40=nativeDialogDword2c(view);
+    local40=local40<minimumWidth?local40:minimumWidth;
+    let widthLimit:number;
+    if(local40<0x501){
+      const local4c=Math.max(0x280,workWidth);
+      const available=nativeDialogDword2c(view);
+      widthLimit=available<local4c?available:local4c;
+    }else{
+      widthLimit=0x500;
+    }
+    const minimumHeight=Math.max(0x1e0,workHeight);
+    let local5c=nativeDialogDword30(view);
+    local5c=local5c<minimumHeight?local5c:minimumHeight;
+    let heightLimit:number;
+    if(local5c<0x401){
+      const local68=Math.max(0x1e0,workHeight);
+      const available=nativeDialogDword30(view);
+      heightLimit=available<local68?available:local68;
+    }else{
+      heightLimit=0x400;
+    }
+    const mapWidth=nativeDialogDword34(view);
+    const width=mapWidth<Math.trunc(widthLimit/0x30)*0x30
+      ?mapWidth:Math.trunc(widthLimit/0x30)*0x30;
+    const mapHeight=nativeDialogDword38(view);
+    const availableHeight=Math.trunc((heightLimit-chrome)/0x30)*0x30;
+    const contentHeight=mapHeight<availableHeight?mapHeight:availableHeight;
+    const height=chrome+contentHeight;
+    const adjusted=host.adjustWindowRect(
+      {left:0,top:0,right:width,bottom:height},0x23f0000,false
+    );
+    let offsetX=Math.trunc(
+      (widthLimit-adjusted.right+adjusted.left)/2
+    );
+    let offsetY=Math.trunc(
+      (heightLimit-adjusted.bottom+adjusted.top)/2
+    );
+    if(offsetX<0)offsetX=0;
+    if(offsetY<0)offsetY=0;
+    return{
+      left:adjusted.left+offsetX+work.left,
+      top:offsetY+work.top,
+      right:adjusted.right+offsetX+work.left,
+      bottom:adjusted.bottom+(offsetY+work.top)-adjusted.top
+    };
+  }
 );
+
+/** Original 0x47BAC7 maximum-track window rectangle. */
+export const nativeBattleMaximumWindowRect=defineNativeFunction(
+  {
+    address:'0x0047BAC7',name:'FUN_0047bac7',status:'partial',
+    evidence:'docs/native-main/pseudocode/0047bac7.c'
+  },
+  (
+    view:NativeBattleWindowView,
+    host:NativeBattleWindowMetricsHost
+  ):NativeBattleWindowRect=>{
+    let height=
+      host.systemMetric(0x37)+host.systemMetric(4)+nativeDialogDword40(view);
+    const screenHeight=host.systemMetric(1);
+    const available=Math.trunc((screenHeight-height)/0x30)*0x30;
+    height+=height+0x180<height+available?0x180:available;
+    return host.adjustWindowRect(
+      {left:0,top:0,right:0x270,bottom:height},0x23f0000,false
+    );
+  }
+);
+
+/**
+ * Original 0x47BDE5 WM_GETMINMAXINFO writer. `window` and platform metrics are
+ * host adapters; all remembered-size, clamping, centering and MINMAXINFO field
+ * writes retain the native two-branch control flow.
+ */
+export const nativeBattleWindowMinMaxInfo=defineNativeFunction(
+  {
+    address:'0x0047BDE5',name:'FUN_0047bde5',status:'partial',
+    evidence:'docs/native-main/pseudocode/0047bde5.c'
+  },
+  (
+    view:NativeBattleWindowView,
+    window:unknown,
+    output:NativeMinMaxInfoState,
+    host:NativeBattleWindowMetricsHost&{
+      windowStyle(window:unknown):number;
+    }
+  ):void=>{
+    if(nativeReadFirstDwordAlt(view)===0){
+      const adjusted=host.adjustWindowRect(
+        {
+          left:0,top:0,
+          right:nativeDialogDword14(view)-1,
+          bottom:nativeDialogDword18(view)-1
+        },
+        host.windowStyle(window),true
+      );
+      const width=adjusted.right-adjusted.left+1;
+      const height=adjusted.bottom-adjusted.top+1;
+      output.maxTrackWidth=width;
+      output.maxTrackHeight=height;
+      output.maxSizeWidth=width;
+      output.maxSizeHeight=height;
+      output.minTrackWidth=output.maxSizeWidth;
+      output.minTrackHeight=output.maxSizeHeight;
+      return;
+    }
+    const normal=nativeBattleNormalWindowRect(view,host);
+    const maximum=nativeBattleMaximumWindowRect(view,host);
+    output.maxTrackWidth=maximum.right-maximum.left;
+    output.maxTrackHeight=maximum.bottom-maximum.top+1;
+    output.maxSizeWidth=normal.right-normal.left;
+    output.maxSizeHeight=normal.bottom-normal.top+1;
+    output.maxPositionX=normal.left;
+    output.maxPositionY=normal.top;
+    output.minTrackWidth=output.maxSizeWidth;
+    output.minTrackHeight=output.maxSizeHeight;
+  }
+);
+
+/** Original 0x47B739 view source-width and source-height writes. */
+export const nativeSetBattleWindowSourceSize=defineNativeFunction(
+  {
+    address:'0x0047B739',name:'FUN_0047b739',status:'ported',
+    evidence:'docs/native-main/pseudocode/0047b739.c'
+  },
+  (view:NativeBattleWindowView,width:number,height:number):void=>{
+    nativeDialogSetDword2c(view,width);
+    nativeDialogSetDword30(view,height);
+  }
+);
+
+/**
+ * The browser currently consumes the captured S_00 client result until view
+ * metric snapshots are supplied to the exact 0x47BDE5 host adapter.
+ */
+export const nativeMaximizedBattleWindowSize=nativeObservedBattleWindowSize;
 
 /** Original 0x47BD26 minimize system-command branch. */
 export const nativeMinimizeBattleWindow=defineNativeFunction(

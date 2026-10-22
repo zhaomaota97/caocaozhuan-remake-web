@@ -5,13 +5,80 @@ import {
   NATIVE_BATTLE_HUD_CONTROLS,
   NATIVE_BATTLE_HUD_LAYOUT,NATIVE_BATTLE_HUD_REGISTRATIONS,
   NATIVE_BATTLE_HUD_SURFACE_LAYOUT,NATIVE_BATTLE_TURN_FORMAT,
+  nativeBattleMaximumWindowRect,nativeBattleNormalWindowRect,
+  nativeBattleWindowMinMaxInfo,nativeSetBattleWindowSourceSize,
   nativeCreateBattleHud,nativeFormatBattleTurnLabel,
   nativeMaximizedBattleWindowSize,
   nativeRefreshBattleHud,nativeRenderBattleMapName,
-  nativeRenderBattleTurnName,type NativeBattleHeaderPaintHost
+  nativeRenderBattleTurnName,type NativeBattleHeaderPaintHost,
+  type NativeBattleWindowMetricsHost,type NativeBattleWindowView,
+  type NativeMinMaxInfoState
 } from '../../src/native/functions/battleHud';
 
 describe('native battle HUD',()=>{
+  const windowMetricsHost:NativeBattleWindowMetricsHost={
+    systemMetric:index=>index===1?1200:index===4?30:index===0x37?6:0,
+    workArea:()=>({left:10,top:20,right:1290,bottom:1050}),
+    adjustWindowRect:(rect)=>(
+      {
+        left:rect.left-4,top:rect.top-30,
+        right:rect.right+4,bottom:rect.bottom+30
+      }
+    )
+  };
+  const windowView=(mode=1):NativeBattleWindowView=>{
+    const bytes=new Uint8Array(0x44);
+    const view=new DataView(bytes.buffer);
+    view.setUint32(0x00,mode,true);
+    view.setUint32(0x14,640,true);
+    view.setUint32(0x18,440,true);
+    view.setUint32(0x2c,1536,true);
+    view.setUint32(0x30,912,true);
+    view.setUint32(0x34,960,true);
+    view.setUint32(0x38,960,true);
+    return{bytes};
+  };
+
+  it('derives exact normal and maximum window rectangles',()=>{
+    const view=windowView();
+    expect(nativeBattleNormalWindowRect(view,windowMetricsHost)).toEqual({
+      left:162,top:20,right:1130,bottom:980
+    });
+    expect(nativeBattleMaximumWindowRect(view,windowMetricsHost)).toEqual({
+      left:-4,top:-30,right:628,bottom:450
+    });
+  });
+
+  it('writes the native MINMAXINFO fields in both view modes',()=>{
+    const output:NativeMinMaxInfoState={
+      maxSizeWidth:0,maxSizeHeight:0,maxTrackWidth:0,maxTrackHeight:0,
+      minTrackWidth:0,minTrackHeight:0
+    };
+    const host={...windowMetricsHost,windowStyle:()=>0x23f0000};
+    nativeBattleWindowMinMaxInfo(windowView(1),'window',output,host);
+    expect(output).toEqual({
+      maxSizeWidth:968,maxSizeHeight:961,
+      maxPositionX:162,maxPositionY:20,
+      maxTrackWidth:632,maxTrackHeight:481,
+      minTrackWidth:968,minTrackHeight:961
+    });
+    nativeBattleWindowMinMaxInfo(windowView(0),'window',output,host);
+    expect(output).toMatchObject({
+      maxSizeWidth:648,maxSizeHeight:500,
+      maxTrackWidth:648,maxTrackHeight:500,
+      minTrackWidth:648,minTrackHeight:500,
+      maxPositionX:162,maxPositionY:20
+    });
+  });
+
+  it('writes the source size fields used by the sizing path',()=>{
+    const view=windowView();
+    nativeSetBattleWindowSourceSize(view,1344,960);
+    const data=new DataView(view.bytes.buffer,view.bytes.byteOffset);
+    expect([data.getUint32(0x2c,true),data.getUint32(0x30,true)])
+      .toEqual([1344,960]);
+  });
+
   it('preserves the 0x47257E redraw order',()=>{
     const calls:string[]=[];
     nativeRefreshBattleHud({
