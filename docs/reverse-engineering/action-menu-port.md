@@ -57,6 +57,12 @@ Additional entries `0x46D1D5`, `0x46DB13`, `0x46DB60` and `0x46DBFC` now
 cover controller lookup, primary-button dispatch, parent-centered placement
 with anchor clamping, and activation mode `10`.
 
+Menu close/numeric/item formatting entries are also registered:
+`0x46DD05` selects sound `9/10` before `EndDialog(1)`, `0x46DD57` initializes
+the numeric editor thresholds, `0x46DDE0` selects item quantity formats
+`0x486D88/0x486D68`, and `0x46DCBB` bridges the native fixed formatter to the
+text renderer.
+
 Transparent HTML hit targets are now derived from resource `279`'s measured
 `nativeRectPixels` plus `nativeClientOriginPixels`. Their CSS coordinates use
 the same Canvas scale as rendering, removing the previous duplicated

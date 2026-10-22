@@ -257,6 +257,113 @@ export const nativeActivateMenuDialog=defineNativeFunction(
   }
 );
 
+export interface NativeMenuCloseHost {
+  activateMode(mode:number):void;
+  playSound(sound:number):void;
+  endDialog(window:number,result:number):void;
+}
+
+/** Original 0x46DD05 menu confirmation close branch. */
+export const nativeCloseMenuDialog=defineNativeFunction(
+  {
+    address:'0x0046DD05',
+    name:'FUN_0046dd05',
+    evidence:'docs/native-main/pseudocode/0046dd05.c'
+  },
+  (controller:NativeMenuController,host:NativeMenuCloseHost):void=>{
+    host.activateMode(2);
+    host.playSound(readU32(controller,0x3c)===0?10:9);
+    host.endDialog(readU32(controller,4),1);
+  }
+);
+
+export interface NativeMenuNumericSetupHost {
+  openNumericEditor(
+    controller:NativeMenuController,resource:number,window:unknown,
+    text:number|undefined,initialValue:number
+  ):void;
+}
+
+/** Original 0x46DD57 numeric editor initialization. */
+export const nativeInitializeMenuNumeric=defineNativeFunction(
+  {
+    address:'0x0046DD57',
+    name:'FUN_0046dd57',
+    evidence:'docs/native-main/pseudocode/0046dd57.c'
+  },
+  (
+    controller:NativeMenuController,window:unknown,value:number,
+    digitLimit:number,mode:number,host:NativeMenuNumericSetupHost
+  ):void=>{
+    writeU32(controller,0x44,value);
+    writeU8(controller,0x40,1);
+    writeU32(controller,0x3c,mode);
+    writeU8(controller,0x41,digitLimit);
+    writeU32(controller,0x48,10);
+    writeU8(controller,0x4c,1);
+    while(readU32(controller,0x48)<=(digitLimit&255)){
+      writeU32(controller,0x48,readU32(controller,0x48)*10);
+      writeU8(controller,0x4c,(readU8(controller,0x4c)+1)&255);
+    }
+    host.openNumericEditor(controller,0x140,window,undefined,mode);
+  }
+);
+
+function writeU8(controller:NativeMenuController,offset:number,value:number):void{
+  if(offset>=controller.bytes.length)throw new RangeError('Native menu record is truncated');
+  controller.bytes[offset]=value&255;
+}
+
+function readU8(controller:NativeMenuController,offset:number):number{
+  if(offset>=controller.bytes.length)throw new RangeError('Native menu record is truncated');
+  return controller.bytes[offset]!;
+}
+
+export interface NativeMenuItemFormatHost {
+  modifyItem(itemId:number,mode:number):void;
+  renderFormat(formatAddress:number,args:readonly number[]):void;
+}
+
+/** Original 0x46DDE0 item-resource quantity mode setup. */
+export const nativeFormatMenuItemQuantity=defineNativeFunction(
+  {
+    address:'0x0046DDE0',
+    name:'FUN_0046dde0',
+    evidence:'docs/native-main/pseudocode/0046dde0.c'
+  },
+  (controller:NativeMenuController,host:NativeMenuItemFormatHost):void=>{
+    const itemId=readU32(controller,0x44);
+    const mode=readU32(controller,0x3c);
+    host.modifyItem(itemId,mode);
+    if(mode===0){
+      host.renderFormat(0x00486d88,[itemId]);
+    }else{
+      host.renderFormat(0x00486d68,[itemId]);
+    }
+  }
+);
+
+export interface NativeFormattedTextHost {
+  formatText(formatAddress:number,args:readonly number[]):string;
+  renderText(text:string):void;
+}
+
+/** Original 0x46DCBB fixed-menu formatter bridge. */
+export const nativeRenderMenuFormat=defineNativeFunction(
+  {
+    address:'0x0046DCBB',
+    name:'FUN_0046dcbb',
+    status:'partial',
+    evidence:'docs/native-main/pseudocode/0046dcbb.c'
+  },
+  (
+    formatAddress:number,args:readonly number[],
+    host:NativeFormattedTextHost
+  ):void=>{
+    host.renderText(host.formatText(formatAddress,args));
+  }
+);
+
 export interface NativeMenuPopupPositionHost {
   clientToScreen(x:number,y:number):{x:number;y:number};
   setWindowPosition(

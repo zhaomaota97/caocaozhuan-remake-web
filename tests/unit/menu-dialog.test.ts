@@ -9,6 +9,8 @@ import {
   nativeReleaseMenuController,nativeRestoreMenuCompanion,
   nativeActivateMenuDialog,nativeCenterMenuDialog,
   nativeDispatchMenuButton,nativeLookupMenuController,
+  nativeCloseMenuDialog,nativeFormatMenuItemQuantity,
+  nativeInitializeMenuNumeric,nativeRenderMenuFormat,
   type NativeMenuController,
   type NativeMenuObjectHost
 } from '../../src/native/functions/menuDialog';
@@ -119,6 +121,44 @@ it('centers 0x46DB60 menus and clamps below the native anchor',()=>{
       calls.push(`${window}:${x}:${y}:${flags}`)
   });
   expect(calls).toEqual(['85:40:90:5']);
+});
+
+it('preserves numeric, close and format menu branches',()=>{
+  const controller:NativeMenuController={bytes:new Uint8Array(0x50)};
+  new DataView(controller.bytes.buffer).setUint32(4,0x55,true);
+  const calls:string[]=[];
+  nativeCloseMenuDialog(controller,{
+    activateMode:mode=>calls.push(`mode:${mode}`),
+    playSound:sound=>calls.push(`sound:${sound}`),
+    endDialog:(window,result)=>calls.push(`end:${window}:${result}`)
+  });
+  expect(calls).toEqual(['mode:2','sound:10','end:85:1']);
+
+  calls.length=0;
+  nativeInitializeMenuNumeric(
+    controller,0x55,7,30,0,{
+      openNumericEditor:(_controller,resource,window,text,value)=>
+        calls.push(`${resource}:${String(window)}:${String(text)}:${value}`)
+    }
+  );
+  expect(calls).toEqual(['320:85:undefined:0']);
+  expect(new DataView(controller.bytes.buffer).getUint32(0x48,true)).toBe(100);
+  expect(controller.bytes[0x4c]).toBe(2);
+
+  new DataView(controller.bytes.buffer).setUint32(0x44,12,true);
+  new DataView(controller.bytes.buffer).setUint32(0x3c,1,true);
+  calls.length=0;
+  nativeFormatMenuItemQuantity(controller,{
+    modifyItem:(id,mode)=>calls.push(`item:${id}:${mode}`),
+    renderFormat:(address,args)=>calls.push(`format:${address.toString(16)}:${args.join(',')}`)
+  });
+  expect(calls).toEqual(['item:12:1','format:486d68:12']);
+  calls.length=0;
+  nativeRenderMenuFormat(0x1234,[5,6],{
+    formatText:(address,args)=>`${address.toString(16)}:${args.join(',')}`,
+    renderText:text=>calls.push(`text:${text}`)
+  });
+  expect(calls).toEqual(['text:1234:5,6']);
 });
 
 it('places item and strategy popups at native client 0x10,0x38',()=>{
