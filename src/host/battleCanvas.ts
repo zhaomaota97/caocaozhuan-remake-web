@@ -12121,7 +12121,21 @@ export class BattleCanvas {
       this.strategyMenuLayout?.window.height
         ??template.nativeWindowPixels?.[1]??293
     ];
-    const [clientWidth,clientHeight]=template.nativeClientPixels??[242,287];
+    // Resource 282 is resized by 0x465FF9. Its client face must follow the
+    // dynamic window height instead of retaining the nominal 248x293 window's
+    // 242x287 client height. The live five-row window is 248x158 with a
+    // 242x152 client; keeping the static client paints ~129 extra rows below
+    // the real popup and outside the HTML hit surface.
+    const [baseWindowWidth,baseWindowHeight]=
+      template.nativeWindowPixels??[248,293];
+    const [baseClientWidth,baseClientHeight]=
+      template.nativeClientPixels??[242,287];
+    const clientWidth=Math.max(
+      0,windowWidth-(baseWindowWidth-baseClientWidth)
+    );
+    const clientHeight=Math.max(
+      0,windowHeight-(baseWindowHeight-baseClientHeight)
+    );
     const originX=this.strategyMenuLayout?.window.x??0x10;
     const originY=this.strategyMenuLayout?.window.y??0x38;
     const [borderX,borderY]=this.nativeDialogClientOrigin(template);

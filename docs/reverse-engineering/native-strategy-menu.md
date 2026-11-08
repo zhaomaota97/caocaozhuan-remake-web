@@ -63,3 +63,23 @@ view, and a generation token cancels a pending open after close or replacement.
 A held-network E2E verifies that the modal state remains absent while
 `HITAREA` is pending and appears only after the native 4 KiB resource is ready;
 the existing resource-285 lifecycle/range test remains green.
+
+## Dynamic window client geometry
+
+`0x465FF9` resizes resource 282 from its nominal `248x293` window to the
+row-dependent geometry. For two strategies it still reserves the native
+five-row minimum, producing the live `248x158` window and `242x152` client
+captured in
+`docs/reverse-engineering/native-live-ui-states-20261025/action-menu-template/resource-282-live-client-20261028.png`.
+
+The Web renderer correctly used the dynamic `248x158` window for outer
+geometry but continued filling the template's nominal `242x287` client face.
+That painted roughly 129 extra white rows below the real popup, while the
+transparent HTML control layer remained at the native 158-pixel height. The
+client dimensions now derive from the dynamic window size by preserving the
+template's native non-client delta.
+
+The `real S00 strategy popup follows the dynamic resource-282 client` E2E
+opens the menu through the real selected-unit and movement transaction. It
+requires matching `248x158` Canvas and DOM bounds, two native strategy rows,
+and exact equality of map pixels below the popup before and after opening.
