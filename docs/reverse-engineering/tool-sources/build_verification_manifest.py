@@ -843,6 +843,27 @@ def main():
         and 'nativeToolbarIndicator' in evidence_file(
             'src/host/battleCanvas.ts').read_text(encoding='utf-8'),
         'Verified for the first R_00 dialogue, target cells, nonempty indexed PMAPOBJ render, blank painted header and transparent toolbar emblems; later phase-matched sprite pixels and palette composition remain open')
+    add('S01 battle header and toolbar pixel closure',
+        'tests/fixtures/native-battle-toolbar.png; '
+        'tests/fixtures/native-battle-toolbar-full.png; '
+        'tests/fixtures/native-battle-map-header.png; '
+        'tests/fixtures/native-battle-turn-header.png; '
+        'tests/fixtures/native-battle-weather.png; '
+        'tests/e2e/s00-load.spec.ts; '
+        'tools/verify-native-battle-toolbar.py; '
+        'src/host/battleCanvas.ts',
+        'compact 12-button toolbar 0 diff; full 8-button toolbar 0 diff; map header 0 diff; turn header 0 diff; weather wrapper/client 0 diff',
+        all((ROOT/path).is_file() for path in [
+            'tests/fixtures/native-battle-toolbar.png',
+            'tests/fixtures/native-battle-toolbar-full.png',
+            'tests/fixtures/native-battle-map-header.png',
+            'tests/fixtures/native-battle-turn-header.png',
+            'tests/fixtures/native-battle-weather.png',
+            'tools/verify-native-battle-toolbar.py'
+        ])
+        and 'verify:battle-toolbar' in evidence_file(
+            'package.json').read_text(encoding='utf-8'),
+        'Verified for the captured S01 compact/full battle shell and weather frame; later map/turn string values remain covered by the same native renderer path')
     add('resource 279 action-menu client parity','analysis/live-startup-20261028-192532/native-action-menu-opened.png; tests/e2e/s00-load.spec.ts; tools/verify-native-action-menu-client.py','83x116 exact controlled-state RGB client; Attack/Strategy/Wait enabled and Item disabled',
         (ROOT/'analysis/live-startup-20261028-192532/native-action-menu-opened.png').is_file()
         and (ROOT/'tools/verify-native-action-menu-client.py').is_file())

@@ -3910,3 +3910,19 @@ from 6,721 differing pixels to 11; the remaining eleven pixels are one animation
 pixel of the right emblem. The upper battlefield difference is confined to
 natural sprite animation frames and requires phase-matched capture before any
 pixel-parity claim.
+
+### S01 battle header and toolbar pixel closure (2026-11-09)
+
+The S01 fixture differential exposed the complementary header condition:
+after `debugSelectSlot(0)`, the native S01 battle surface already contains the
+map name and turn label, while the Web `hudBattlefieldActive` flag is still
+false. Treating that flag as the only label gate left both headers blank.
+The host now renders labels when the battlefield is active, when story labels
+are explicitly owned, or when a non-campaign battle header string exists.
+Campaign/story maps remain background-only until their native field becomes
+active.
+
+`npm run verify:battle-toolbar` now reports zero differences for all measured
+surfaces: compact 12-button toolbar, full 8-button toolbar, map header, turn
+header and the weather wrapper/client. The fixture paths and verifier are
+recorded directly in the parity manifest.

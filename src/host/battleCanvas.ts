@@ -10047,6 +10047,7 @@ export class BattleCanvas {
       ||this.hudStoryHeaderLabels
     ))this.drawNativeBattleHeader(
       this.hudBattlefieldActive||this.hudStoryHeaderLabels
+      ||(!this.campaignMap&&Boolean(this.hudMapName||this.hudTurnName))
     );
     this.drawNativeToolbarBaselines();
   }
