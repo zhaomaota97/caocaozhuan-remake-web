@@ -5290,6 +5290,7 @@ export class S00Session {
 
   nativeHudShouldShow():boolean{
     return this.nativeBattleSceneEntered||this.battleStarted||this.openingComplete
+      ||this.newGameStoryPhase
       ||this.pendingCampaignScript!==undefined
       ||this.pendingCampaignProgram!==undefined;
   }

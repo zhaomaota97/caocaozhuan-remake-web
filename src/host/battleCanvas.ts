@@ -4122,7 +4122,10 @@ export class BattleCanvas {
       battlefieldActive:this.hudBattlefieldActive,
       battleEntryPending:this.hudBattleEntryPending,
       storyHeaderLabels:this.hudStoryHeaderLabels,
-      compactToolbar:this.hudCompactToolbar
+      compactToolbar:this.hudCompactToolbar,
+      textVisible:!this.hudBattleEntryPending&&(
+        this.hudBattlefieldActive||this.hudStoryHeaderLabels
+      )
     };
   }
 
@@ -9914,7 +9917,9 @@ export class BattleCanvas {
         this.drawNativeSimpleProgressBar();
       }
     }
-    if(!this.hudBattleEntryPending)this.drawNativeBattleHeader();
+    if(!this.hudBattleEntryPending&&(
+      this.hudBattlefieldActive||this.hudStoryHeaderLabels
+    ))this.drawNativeBattleHeader();
     this.drawNativeToolbarBaselines();
   }
 

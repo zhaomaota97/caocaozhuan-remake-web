@@ -82,6 +82,28 @@ The IMSG battle-name table uses the S-file number directly: S_00 is Yingchuan,
 S_01 is Sishuiguan, through S_57. The S_01 opening fixture has a pixel-exact
 Sishuiguan header, so the previous zero-based remap is rejected.
 
+### R_00 new-game story header
+
+The fresh-game capture `analysis/live-startup-20261028-235656/window-50-2.png`
+keeps the native toolbar icons and simple progress surface visible during the
+R_00 story, but leaves the battle map-name and turn-name text blank. Before
+`S_00 @ 0x1800`, there is no active battlefield header to format.
+
+Web previously treated the pre-battle story surface as a battle HUD only when
+another campaign program was pending. During the first R_00 dialogue it drew
+the placeholders `剧情阶段` and `回合数 1/20`. The corrected lifecycle now:
+
+- includes `newGameStoryPhase` in `nativeHudShouldShow()`, preserving the
+  toolbar and progress surface;
+- draws battle header text only when `hudBattlefieldActive` is true or the
+  native story header has been explicitly written through opcodes 23/24;
+- keeps the header blank through R_00 while the toolbar remains visible.
+
+`tests/e2e/native-new-game-hud.spec.ts` starts a real new game from resource
+193 control `1027`, waits for the first native dialogue, and requires
+`startupVisible=false`, `storyHeaderLabels=false`, `battlefieldActive=false`,
+`textVisible=false`, and `active=true`.
+
 The 17 registration functions are also registered individually at their native
 addresses. Their `style`, `WndProc`, class name, cursor/icon resources and
 background brush are retained. The browser host uses the registrations as

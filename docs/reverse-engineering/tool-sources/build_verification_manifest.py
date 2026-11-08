@@ -797,6 +797,18 @@ def main():
         (ROOT/'tests/fixtures/native-story-dialogue-panel.png').is_file())
     add('resource 193 main-menu client parity','tests/fixtures/native-main-menu-client.png; tests/e2e/s00-load.spec.ts; tools/verify-native-main-menu-client.py; public/assets/ui/native-main-menu-inactive.png','203x143 exact active RGB client; 219x182 exact active/inactive windows',
         (ROOT/'tests/fixtures/native-main-menu-client.png').is_file())
+    add('R_00 story toolbar without battle header text',
+        'analysis/live-startup-20261028-235656/window-50-2.png; '
+        'tests/e2e/native-new-game-hud.spec.ts; '
+        'docs/reverse-engineering/native-battle-hud-port.md; '
+        'src/app/session.ts; src/host/battleCanvas.ts',
+        'toolbar/progress visible; map-name and turn-name text blank before battlefield activation',
+        (ROOT/'tests/e2e/native-new-game-hud.spec.ts').is_file()
+        and '||this.newGameStoryPhase' in evidence_file(
+            'src/app/session.ts').read_text(encoding='utf-8')
+        and 'this.hudBattlefieldActive||this.hudStoryHeaderLabels' in evidence_file(
+            'src/host/battleCanvas.ts').read_text(encoding='utf-8'),
+        'Verified for the first R_00 dialogue after starting from resource-193 control 1027; later story-header writes and battle activation retain their explicit header branches')
     add('resource 279 action-menu client parity','analysis/live-startup-20261028-192532/native-action-menu-opened.png; tests/e2e/s00-load.spec.ts; tools/verify-native-action-menu-client.py','83x116 exact controlled-state RGB client; Attack/Strategy/Wait enabled and Item disabled',
         (ROOT/'analysis/live-startup-20261028-192532/native-action-menu-opened.png').is_file()
         and (ROOT/'tools/verify-native-action-menu-client.py').is_file())
