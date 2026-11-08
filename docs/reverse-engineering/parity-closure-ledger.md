@@ -3941,3 +3941,17 @@ set for `S_01` through `S_57` and writes
 zero differing actors and zero differing cells. The verifier now exits nonzero
 if any matrix row differs, and the report is included explicitly in the
 versioned verification manifest.
+
+### All story scene PMAP resource closure (2026-11-09)
+
+The 0x413D13/0x40BC37 opcode-39 audit previously checked MMAP and PMPALET for
+all 357 shipped story scene commands but did not include the PMAP resource
+consumed by mode 2. `npm run audit:eex-scene-render-entries` now records the
+PMAP selector from the native raw value and checks the decoded `Pmap.e5`
+entry against the complete 20,016-byte resource layout.
+
+All 250 mode-2 commands resolve one of 49 PMAP resources; every resource exists
+and is exactly 20,016 bytes. The same report still covers 117 R/S EEX files,
+54 MMAP/PMPALET resource indices and zero missing entries. This closes the
+static resource-binding portion of the dynamic render-entry item; execution
+under arbitrary later runtime palette/cache states remains open.

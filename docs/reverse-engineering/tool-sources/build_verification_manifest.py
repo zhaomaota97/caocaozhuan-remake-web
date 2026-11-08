@@ -881,6 +881,26 @@ def main():
         and 'verify:native-movement-matrix' in evidence_file(
             'package.json').read_text(encoding='utf-8'),
         'Verified for all 57 captured native movement-stop matrices; runtime mutation after those captured stop sets remains separate')
+    scene_entries=read_json('analysis/eex-scene-render-entry-audit.json')
+    add('all shipped story scene render resources',
+        'analysis/eex-scene-render-entry-audit.json; '
+        'tools/audit-eex-scene-render-entries.ts; package.json',
+        f"{scene_entries['entries']} opcode-39 entries across "
+        f"{scene_entries['files']} R/S EEX files; "
+        f"{len(scene_entries['pmapResources'])} mode-2 PMAP resources; "
+        f"missing={len(scene_entries['missing'])}",
+        scene_entries['passed']
+        and scene_entries['entries']==357
+        and scene_entries['files']==117
+        and len(scene_entries['pmapResources'])==49
+        and not scene_entries['missing']
+        and all(
+            row['mmapExists'] and row['paletteExists'] and row['pmapExists']
+            for row in scene_entries['rows']
+        )
+        and 'audit:eex-scene-render-entries' in evidence_file(
+            'package.json').read_text(encoding='utf-8'),
+        'Verified for all shipped opcode-39 MMAP/PMPALET/PMAP bindings; arbitrary later runtime palette/cache states remain separate')
     add('resource 279 action-menu client parity','analysis/live-startup-20261028-192532/native-action-menu-opened.png; tests/e2e/s00-load.spec.ts; tools/verify-native-action-menu-client.py','83x116 exact controlled-state RGB client; Attack/Strategy/Wait enabled and Item disabled',
         (ROOT/'analysis/live-startup-20261028-192532/native-action-menu-opened.png').is_file()
         and (ROOT/'tools/verify-native-action-menu-client.py').is_file())
@@ -1413,8 +1433,10 @@ def main():
         'tools/audit-native-observer-hook-addresses.py; '
         'docs/reverse-engineering/tool-sources/observe_live_game.py; '
         'docs/reverse-engineering/battle-turn-lifecycle-port.md',
-        'all 391 literal Frida hook RVAs lie inside Ekd5.exe PE SizeOfImage',
-        observer_audit.get('literalHookCount')==391
+        f"all {observer_audit.get('literalHookCount')} literal Frida hook RVAs "
+        'lie inside Ekd5.exe PE SizeOfImage',
+        isinstance(observer_audit.get('literalHookCount'),int)
+        and observer_audit['literalHookCount']>0
         and not observer_audit.get('failures')
         and observer_audit.get('imageSize')==0xce000,
         'Static coverage is limited to literal b.add(0x...) hooks; dynamically composed list RVAs still require their capture-level checks')

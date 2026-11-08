@@ -10,8 +10,10 @@ const root=resolve('.');
 const runtimeGame=resolve(root,'public/assets/native-extracted/runtime-game');
 const mmapDirectory=resolve(root,'public/assets/native-extracted/Mmap');
 const paletteDirectory=resolve(root,'public/assets/native-extracted/Pmpalet');
+const pmapDirectory=resolve(root,'public/assets/native-extracted/Pmap');
 const output=resolve(root,'analysis/eex-scene-render-entry-audit.json');
 const fileSize=(path:string):number=>existsSync(path)?statSync(path).size:-1;
+const nativePmapSize=20016;
 
 interface SceneEntry{
   file:string;
@@ -24,8 +26,10 @@ interface SceneEntry{
   layout:'linear'|'tiled'|'battle'|'unsupported';
   mmapSize:number;
   paletteSize:number;
+  pmapSize:number;
   mmapExists:boolean;
   paletteExists:boolean;
+  pmapExists:boolean;
 }
 
 const numeric=(command:EexCommand,index:number):number=>{
@@ -56,13 +60,19 @@ const visit=(
       const name=String(selected.resourceIndex).padStart(4,'0');
       const mmapPath=resolve(mmapDirectory,`resource_${name}.bin`);
       const palettePath=resolve(paletteDirectory,`resource_${name}.bin`);
+      const pmapPath=resolve(
+        pmapDirectory,
+        `resource_${String(selected.value).padStart(4,'0')}.bin`
+      );
       const mmapSize=fileSize(mmapPath);
       const paletteSize=fileSize(palettePath);
+      const pmapSize=mode===2?fileSize(pmapPath):-1;
       rows.push({
         file,segment,branch,offset:command.offset,mode,...selected,
-        mmapSize,paletteSize,
+        mmapSize,paletteSize,pmapSize,
         mmapExists:mmapSize===640*400,
-        paletteExists:paletteSize>0&&paletteSize<=768
+        paletteExists:paletteSize>0&&paletteSize<=768,
+        pmapExists:mode!==2||pmapSize===nativePmapSize
       });
     }
   }
@@ -85,8 +95,13 @@ for(const file of readdirSync(runtimeGame)
   }
 }
 
-const missing=rows.filter(row=>!row.mmapExists||!row.paletteExists);
+const missing=rows.filter(
+  row=>!row.mmapExists||!row.paletteExists||!row.pmapExists
+);
 const resources=[...new Set(rows.map(row=>row.resourceIndex))].sort((a,b)=>a-b);
+const pmapResources=[...new Set(
+  rows.filter(row=>row.mode===2).map(row=>row.value)
+)].sort((a,b)=>a-b);
 const result={
   scope:'all shipped EEX opcode-39 story render entries',
   files:readdirSync(runtimeGame).filter(name=>/^[RS]_\d+\.eex$/i.test(name)).length,
@@ -95,6 +110,7 @@ const result={
     String(mode),rows.filter(row=>row.mode===mode).length
   ])),
   resources,
+  pmapResources,
   missing,
   passed:rows.length>0&&missing.length===0,
   rows
@@ -102,6 +118,6 @@ const result={
 writeFileSync(output,JSON.stringify(result,null,2)+'\n',{encoding:'utf8'});
 console.log(
   `EEX scene render entries: ${rows.length}; resources: ${resources.length}; `+
-  `missing: ${missing.length}`
+  `PMAP resources: ${pmapResources.length}; missing: ${missing.length}`
 );
 if(!result.passed)process.exitCode=1;

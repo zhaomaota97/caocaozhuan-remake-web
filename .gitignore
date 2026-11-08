@@ -14,6 +14,8 @@ analysis/*
 !analysis/r01-s01-twelve-turn-validation.json
 !analysis/story-dialogue-panel-fallback-validation.json
 !analysis/native-movement-matrix-validation.json
+!analysis/eex-scene-render-entry-audit.json
+!analysis/native-observer-hook-address-audit.json
 # HTTP captures can contain live cookies, tokens and account data.
 *.har
 

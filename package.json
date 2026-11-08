@@ -59,6 +59,7 @@
     "measure:ui": "python docs/reverse-engineering/tool-sources/measure_native_ui_templates.py --exe ../sanguozhi/Ekd5.exe --source data/mappings/native-ui-templates.json",
     "audit:ui-parity": "node tools/build-native-ui-parity.mjs",
     "audit:reverse-coverage": "python docs/reverse-engineering/tool-sources/audit_reverse_coverage.py",
+    "audit:eex-scene-render-entries": "vite-node tools/audit-eex-scene-render-entries.ts",
     "audit:ai-async-callsites": "node tools/audit-native-ai-async-callsites.mjs",
     "audit:native-observer-hooks": "python tools/audit-native-observer-hook-addresses.py",
     "verify:native-unit-info-composite": "python tools/verify-native-unit-info-composite.py",

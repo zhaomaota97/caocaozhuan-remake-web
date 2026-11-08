@@ -80,6 +80,8 @@
         "analysis/live-startup-20261108-032641",
         "analysis/live-slot8-direct-battle-resume-validation.json",
         "analysis/live-r01-long-render-chain-validation.json",
+        "analysis/eex-scene-render-entry-audit.json",
+        "tools/audit-eex-scene-render-entries.ts",
         "analysis/live-startup-20261108-225817",
         "docs/reverse-engineering/r01-long-render-chain-20261108.md",
         "tools/verify-live-r01-long-render-chain.py",
