@@ -328,3 +328,65 @@ for(const actorCase of actorRangeCases)test(
     Buffer.from(result.image.split(',')[1]!,'base64')
   );
 });
+
+test('real S00 selection paints ranges when the unit row is pending',async({page})=>{
+  test.setTimeout(90_000);
+  await page.goto('/?scenario=0&skipStory=1&mute=1&rngSeed=0');
+  await expect.poll(()=>page.evaluate(()=>
+    Boolean((window as any).nativePort?.session?.battleStarted)
+  ),{timeout:60_000}).toBe(true);
+
+  const point=await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const unit=port.state.units.find((row:any)=>row.slot===15);
+    if(!unit)throw new Error('S00 player slot 15 is missing');
+    return port.renderer.tileClientPoint(unit.x,unit.y);
+  });
+  await page.mouse.click(point.x,point.y);
+  await expect.poll(()=>page.evaluate(()=>
+    (window as any).nativePort.session.selected?.slot
+  )).toBe(15);
+  await page.waitForTimeout(500);
+
+  const result=await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const renderer=port.renderer;
+    const canvas=document.querySelector<HTMLCanvasElement>('#battle')!;
+    const context=canvas.getContext('2d')!;
+    const top=renderer.nativeViewMetrics().battlefieldTop;
+    const pixels=context.getImageData(
+      0,top,canvas.width,canvas.height-top
+    ).data;
+    const palette=renderer.scenePalette as number[];
+    const movementColor=palette.slice(0x5a*3,0x5a*3+3)
+      .map(value=>value*16);
+    let movementPixels=0;
+    for(let offset=0;offset<pixels.length;offset+=4){
+      if(
+        pixels[offset]===movementColor[0]
+        &&pixels[offset+1]===movementColor[1]
+        &&pixels[offset+2]===movementColor[2]
+      )movementPixels++;
+    }
+    return{
+      movementPixels,
+      attackCells:renderer.reach.filter(
+        (value:number)=>value!==255
+      ).length,
+      actionMenuReady:port.session.actionMenuReady,
+      menuVisible:!document.querySelector<HTMLElement>('#action-menu')!.hidden,
+      rangeFlag:new DataView(renderer.battlefieldRangeView.bytes.buffer)
+        .getUint32(0x50,true),
+      exclusion:Array.from(renderer.battlefieldRangeView.bytes.slice(0x44,0x48))
+    };
+  });
+  expect(result.movementPixels).toBeGreaterThan(1_000);
+  expect(result.attackCells).toBeGreaterThan(0);
+  expect(result).toMatchObject({
+    actionMenuReady:false,menuVisible:false,rangeFlag:1
+  });
+  // The unit-information pending flag must not be paired with a synthetic
+  // viewport-sized exclusion rectangle. Only 0x453C17 may write these bytes.
+  expect(result.exclusion).not.toEqual([0,0,20,16]);
+  await page.screenshot({path:'test-results/s00-selected-ranges-web.png'});
+});

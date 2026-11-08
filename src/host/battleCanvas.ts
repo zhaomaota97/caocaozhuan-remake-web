@@ -10371,12 +10371,6 @@ export class BattleCanvas {
       this.state.width,this.state.height
     );
     nativeSetBattlefieldOverlayMask(this.battlefieldRangeView,0x1f);
-    this.battlefieldRangeView.bytes[0x44]=0;
-    this.battlefieldRangeView.bytes[0x45]=0;
-    this.battlefieldRangeView.bytes[0x46]=
-      Math.trunc(BATTLEFIELD_VIEW_W/NATIVE_RANGE_TILE_SIZE);
-    this.battlefieldRangeView.bytes[0x47]=
-      Math.trunc(BATTLEFIELD_VIEW_H/NATIVE_RANGE_TILE_SIZE);
   }
 
   nativeBattlefieldCursorCell(){
@@ -10410,10 +10404,11 @@ export class BattleCanvas {
     view.setInt32(0x28,workHeight,true);
     view.setInt32(0x2c,workWidth,true);
     view.setInt32(0x30,workHeight,true);
-    this.battlefieldRangeView.bytes[0x44]=Math.ceil(maximizedClientWidth/128);
-    this.battlefieldRangeView.bytes[0x45]=Math.ceil(BATTLEFIELD_VIEW_H/128);
-    this.battlefieldRangeView.bytes[0x46]=Math.floor(BATTLEFIELD_VIEW_W/256);
-    this.battlefieldRangeView.bytes[0x47]=Math.floor(BATTLEFIELD_VIEW_H/256);
+    // 0x451AB5 and the surrounding window setup intentionally leave
+    // +0x44..+0x47 untouched. Those four exclusion-rectangle bytes belong to
+    // 0x453C17 and must not be synthesized from the viewport dimensions:
+    // doing so makes the +0x50 unit-information pending flag exclude the
+    // entire map once a unit is hovered or selected.
     view.setInt32(0x50,0,true);
   }
 

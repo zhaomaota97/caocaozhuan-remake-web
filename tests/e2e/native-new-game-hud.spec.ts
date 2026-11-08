@@ -224,5 +224,48 @@ test('R_00 uses native limit-one sortie semantics and continues into S_00',async
   expect(battle.canvasWidth).toBeGreaterThan(640);
   expect(battle.canvasHeight).toBeGreaterThan(440);
   await page.screenshot({path:'test-results/r00-sortie-battle-web.png'});
+
+  const selectedPlayer=await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const unit=port.state.units.find((candidate:any)=>
+      candidate.slot===15&&!candidate.hidden&&candidate.hp>0
+    );
+    if(!unit)throw new Error('S00 player slot 15 is missing');
+    return{
+      slot:unit.slot,
+      point:port.renderer.tileClientPoint(unit.x,unit.y)
+    };
+  });
+  await page.mouse.click(selectedPlayer.point.x,selectedPlayer.point.y);
+  await page.waitForTimeout(500);
+  await expect.poll(()=>page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    return{
+      selected:port.session.selected?.slot,
+      rangeVisible:port.renderer.nativeRangeOverlayVisible(),
+      movementCells:port.renderer.influence.filter(
+        (value:number)=>value!==255
+      ).length,
+      attackCells:port.renderer.reach.filter(
+        (value:number)=>value!==255
+      ).length,
+      menuVisible:!document.querySelector<HTMLElement>('#action-menu')!.hidden,
+      actionMenuReady:port.session.actionMenuReady
+    };
+  }),{timeout:15_000}).toMatchObject({
+    selected:selectedPlayer.slot,rangeVisible:true,menuVisible:false,
+    actionMenuReady:false
+  });
+  const selectedRanges=await page.evaluate(()=>({
+    movementCells:(window as any).nativePort.renderer.influence.filter(
+      (value:number)=>value!==255
+    ).length,
+    attackCells:(window as any).nativePort.renderer.reach.filter(
+      (value:number)=>value!==255
+    ).length
+  }));
+  expect(selectedRanges.movementCells).toBeGreaterThan(0);
+  expect(selectedRanges.attackCells).toBeGreaterThan(0);
+  await page.screenshot({path:'test-results/r00-s00-unit-selected-web.png'});
   expect(errors).toEqual([]);
 });

@@ -66,6 +66,24 @@ The resulting state reports `actionMenuReady=false`, 48 movement cells and
 three attack cells. This avoids the former debug-only post-movement selection
 state, which could conceal an input/render regression.
 
+The ordinary S_00 selection path exposed a separate initialization error.
+`0x451AB5` intentionally leaves the `0x453C17` exclusion rectangle bytes
+`+0x44..+0x47` untouched. The Web host had synthesized those bytes from the
+viewport dimensions during range-view initialization and window finalization.
+When unit-information painting set the pending flag `+0x50` to one, predicate
+`0x453B6D` then treated the full viewport as an exclusion rectangle and the
+range pass drew nothing. The live field report was the contradictory
+`+0x50=1`, `+0x44..+0x47=[0,0,20,16]` while movement and attack arrays were
+populated.
+
+The synthetic writes were removed. Only the registered `0x453C17` projection
+path may write the exclusion rectangle, and `0x451AB5` retains its native
+leave-untouched behavior. The focused `real S00 selection paints ranges when
+the unit row is pending` E2E selects slot 15 through a real pointer, requires
+the unit-information pending flag, and counts native palette-`0x5A` movement
+pixels in the rendered Canvas. It also rejects the former viewport-sized
+rectangle and keeps the action menu closed before movement.
+
 Strategy selection uses the separate native range state from `0x4539DC` and
 `0x452898`. `0x45533D` clears the `0x12C0` influence layer, fills it through
 `0x436586`, then builds the `0x4AF4A8` cursor mask from the effect shape.
