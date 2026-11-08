@@ -207,10 +207,11 @@ camera scrolling are disabled whenever a dialogue is present; wheel input is
 also ignored during startup, main menu, full-screen phase transitions, game
 over/exit, and modal surfaces.
 
-R_00 uses the native mode-2 scene projection with effect origin X `60` but Y
-`0`. Applying the battle Y origin `25` moved all story PMAP objects offscreen
-(for example, signed `screenY=-156`). The corrected projection places their
-records inside the 640x400 story viewport.
+R_00 uses the native mode-2 scene projection with effect origin `(60,25)`.
+`0x4272C5` subtracts `originY*8`, so the native probe at story offset `581`
+reports screen positions `(272,124)`, `(352,84)`, `(224,260)` and `(432,44)`
+for identities `4277/4096/4253/4278`. Using origin Y zero retained those
+logical cells but shifted every sprite down by 200 pixels.
 
 Opcode-20 speaker display now reads the formatted character-name bytes at
 character `+0x37`, written by `0x42D5F1 -> 0x407757`; no token suffix is
@@ -232,7 +233,7 @@ leak to all 128 object slots. The native `0x426BD5` function only performs the
 three reset calls per slot (`0x42ABF0`, `0x42AF50(record,0)` and
 `0x4728A0(record,0)`); it neither draws nor rebuilds units.
 
-The clear path now writes the memory-backed table directly and does not redraw.
+The clear path writes the memory-backed table directly and does not redraw.
 The battle render bridge is explicitly limited to runtime mode 3, so startup
 and mode-2 story frames cannot synthesize unit slots. `R_00` now rebuilds only
 its own PMAP object records instead of the preloaded battlefield's 128-slot
@@ -240,7 +241,13 @@ leak. The focused tests verify the `0x426BD5` table clears, the first `R_00`
 dialogue has an empty `0x49CF68` battle render order, and a mode-3 render-order
 test still consumes live actors.
 
-Remaining R00 boundary: the PMAP object records are now inside the viewport,
-but the actual actor-sprite visibility/color pass is still not accepted as
-pixel-complete.
+Opcode 50 now resolves the same memory-backed table through `0x42896A`, uses
+the PMAP row width for both distance construction and `0x42836E` cost lookup,
+and waits on the native 50 ms `0x42A361` sequence before executing the next
+story command. The first dialogue now reaches the four native target cells and
+renders 1,409 object pixels instead of remaining at the four spawn cells.
+
+Remaining R00 boundary: the first-dialogue object identities, logical cells,
+screen rectangles and nonempty indexed render are verified; later story
+animation phases and pixel-exact palette composition remain open.
 

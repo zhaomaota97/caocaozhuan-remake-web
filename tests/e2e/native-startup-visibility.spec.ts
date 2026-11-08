@@ -45,6 +45,10 @@ test('startup and initial R00 keep campaign commands hidden',async({page})=>{
   await expect.poll(()=>page.evaluate(()=>Boolean(
     (window as any).nativePort.renderer.nativeDialogueState()
   )),{timeout:20_000}).toBe(true);
+  await expect.poll(()=>page.evaluate(()=>
+    (window as any).nativePort.renderer.nativeCampaignObjectState()
+      ?.drawnPixels??0
+  ),{timeout:10_000}).toBeGreaterThan(0);
 
   const story=await page.evaluate(()=>{
     const port=(window as any).nativePort;
@@ -56,6 +60,12 @@ test('startup and initial R00 keep campaign commands hidden',async({page})=>{
       mainMenuVisible:port.renderer.nativeMainMenuState().visible,
       dialogue:port.renderer.nativeDialogueState(),
       campaignMap:port.renderer.nativeCampaignMapState(),
+      campaignObjects:(port.renderer.nativeCampaignObjectState?.().records??[])
+        .map((record:any)=>({
+          identity:record.identity,x:record.x,y:record.y,
+          screenX:record.screenX,screenY:record.screenY
+        })).sort((left:any,right:any)=>left.identity-right.identity),
+      drawnPixels:port.renderer.nativeCampaignObjectState?.().drawnPixels,
       battleRenderEntries:port.renderer.nativeBattleRenderOrder().length,
       unsupported:[...port.session.lastUnsupported]
     };
@@ -65,9 +75,16 @@ test('startup and initial R00 keep campaign commands hidden',async({page})=>{
     startupVisible:false,mainMenuVisible:false,
     dialogue:{unitId:181,speaker:'士兵',layout:{panelX:16,horizontal:80}},
     campaignMap:{width:640,height:400},
+    campaignObjects:[
+      {identity:4096,x:40,y:35,screenX:352,screenY:84},
+      {identity:4253,x:54,y:65,screenX:224,screenY:260},
+      {identity:4277,x:40,y:45,screenX:272,screenY:124},
+      {identity:4278,x:40,y:25,screenX:432,screenY:44}
+    ],
     battleRenderEntries:0,
     unsupported:[]
   });
+  expect(story.drawnPixels).toBeGreaterThan(0);
   const cameraBefore=await page.evaluate(()=>{
     const renderer=(window as any).nativePort.renderer;
     return{cameraX:renderer.cameraX,cameraY:renderer.cameraY};

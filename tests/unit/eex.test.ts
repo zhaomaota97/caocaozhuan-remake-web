@@ -533,6 +533,7 @@ describe('native EEX container and command reader',()=>{
 
   it('routes opcode 50 map effects to the native target object path',async()=>{
     const targets:number[][]=[];
+    const waits:number[]=[];
     const result=await runEexProgram([
       {
         offset:0,opcode:50,parameters:[
@@ -547,10 +548,12 @@ describe('native EEX container and command reader',()=>{
       sceneMode:()=>0,
       applyNativeEffectTarget:async(...values)=>{
         targets.push(values);
-      }
+      },
+      waitMapEffectTarget:async identity=>{waits.push(identity)}
     });
     expect(result).toEqual({unsupported:[],completed:true});
     expect(targets).toEqual([[0x1012,33,34,2]]);
+    expect(waits).toEqual([0x1012]);
   });
 
   it('reports opcode 50 map effects without a native target host',async()=>{

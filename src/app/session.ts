@@ -7531,6 +7531,11 @@ export class S00Session {
     // checkpoint remains available for the later battlefield transition, but
     // its PMAP objects and battle actor records must not be visible or
     // selectable while the opening story runs.
+    // Startup control 1027 leaves the native runtime in mode 0. The injected
+    // S_00 checkpoint supplies mode 3, so restore the pre-story mode before
+    // clearing the object table; R_00's own 0x58 command switches to mode 2.
+    memory.writeU8(NATIVE_RUNTIME_MODE_BASE,0);
+    memory.writeU8(NATIVE_RUNTIME_MODE_BASE+1,0);
     this.newGameStoryPhase=true;
     this.nativeBattleSceneEntered=false;
     this.renderer.clearNativeCampaignSurface(false);
@@ -9109,7 +9114,7 @@ export class S00Session {
               await this.renderer.loadNativeSceneBackground(2,mapId);
               await this.renderer.loadNativeCampaignObjects(
                 this.nativeEffectTable,mapId,
-                NATIVE_EFFECT_MAP_ORIGIN_X,0
+                NATIVE_EFFECT_MAP_ORIGIN_X,NATIVE_EFFECT_MAP_ORIGIN_Y
               );
               this.renderer.refresh();
               this.onChange();
@@ -9177,6 +9182,9 @@ export class S00Session {
         this.renderer.refresh();
         this.onChange();
       },
+      waitMapEffectTarget:(identity)=>this.renderer.waitNativeEffectTarget(
+        identity
+      ),
       dismissStoryActor:async(unitId)=>{
         return this.renderer.dismissStoryActor(unitId);
       },

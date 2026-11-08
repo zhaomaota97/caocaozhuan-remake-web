@@ -221,13 +221,15 @@ export function executeNativeEffectObjectTarget(
   const state:NativeEffectTargetState={
     ...runtime.state,directionFlags:input.directionFlags,
     globalHeading:0,reservedPathIndex:0xffff,
-    mapWidth:input.width,targetX:0,targetY:0
+    mapWidth:input.pmapWidth??input.width,targetX:0,targetY:0
   };
   let path:Uint8Array|undefined;
   const host={
     ...runtime.host,
     mapCost:(x:number,y:number):number=>
-      state.distances?.[(y&0xffff)*input.width+(x&0xffff)]??0,
+      state.distances?.[
+        (y&0xffff)*state.mapWidth+(x&0xffff)
+      ]??0,
     allocatePath:(_offset:number):Uint8Array=>{
       path=new Uint8Array(0x400);
       return path;

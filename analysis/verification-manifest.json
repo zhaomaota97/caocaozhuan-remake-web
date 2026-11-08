@@ -891,11 +891,11 @@
       "scope": "Verified for the first R_00 dialogue after starting from resource-193 control 1027; later story-header writes and battle activation retain their explicit header branches"
     },
     {
-      "name": "R_00 keeps mode-3 object records out of the story table",
-      "evidence": "docs/reverse-engineering/startup-window-and-main-menu-20261103.md; tests/e2e/native-startup-visibility.spec.ts; tests/e2e/s00-load.spec.ts; src/app/session.ts; src/host/battleCanvas.ts; docs/native-main/pseudocode/00426bd5.c",
-      "metric": "0x426BD5 writes 0x80 memory-backed slots; first R_00 dialogue has zero mode-3 render entries; mode-3 live-actor render-order regression passes",
+      "name": "R_00 target motion and story object parity",
+      "evidence": "docs/reverse-engineering/startup-window-and-main-menu-20261103.md; docs/reverse-engineering/parity-closure-ledger.md; tests/e2e/native-startup-visibility.spec.ts; tests/e2e/s00-load.spec.ts; src/app/session.ts; src/host/battleCanvas.ts; docs/native-main/pseudocode/00426bd5.c; docs/native-main/pseudocode/004132d4.c; docs/native-main/pseudocode/004272c5.c; docs/native-main/pseudocode/00429159.c",
+      "metric": "0x426BD5 clears 0x80 memory-backed slots; opcode 50 reaches identities 4277/4096/4253/4278 at native cells and screen rectangles; first R_00 dialogue renders nonzero PMAPOBJ pixels with zero mode-3 render entries; mode-3 live-actor regression passes",
       "passed": true,
-      "scope": "Verified for the first R_00 dialogue and the memory-backed 0x426BD5 clear path; complete R00 PMAP pixel output remains open"
+      "scope": "Verified for the first R_00 dialogue, target cells and nonempty indexed PMAPOBJ render; later story animation phases and pixel-exact palette composition remain open"
     },
     {
       "name": "resource 279 action-menu client parity",

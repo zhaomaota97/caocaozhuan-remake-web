@@ -167,6 +167,7 @@ export interface EexEventHost {
   applyNativeEffectTarget?(
     identity:number,x:number,y:number,direction:number
   ):Promise<void>;
+  waitMapEffectTarget?(identity:number):Promise<void>;
   clearMapEffect?(identity:number):boolean|Promise<boolean>;
   createStoryActor?(
     unitId:number,x:number,y:number
@@ -860,6 +861,9 @@ export async function runEexProgram(
               result.action.identity,result.action.x,
               result.action.y,result.action.direction
             );
+            if(result.status===2&&host.waitMapEffectTarget){
+              await host.waitMapEffectTarget(result.action.identity);
+            }
           }else unsupported.push(command.opcode);
           if(result.action.resetScene){
             if(host.resetSceneConfiguration)host.resetSceneConfiguration();

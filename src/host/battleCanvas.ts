@@ -263,7 +263,9 @@ import {NativeFloatingWindows} from './nativeFloatingWindows';
 import {
   decodeNativeIndexedPng,type NativeIndexedPng
 } from './indexedPng';
-import type {NativeCampaignObjectResult} from './nativeCampaignObjects';
+import type {
+  NativeCampaignObjectResult,NativeCampaignObjectRuntime
+} from './nativeCampaignObjects';
 import {
   createNativeTextState,nativeProcessTextByte,nativeProcessTextString,
   nativeTextMoveToXY,nativeTextSetLineX
@@ -1035,6 +1037,7 @@ export class BattleCanvas {
   };
   private campaignObjects?:HTMLCanvasElement;
   private campaignObjectInfo?:NativeCampaignObjectResult;
+  private nativeCampaignObjectRuntime?:NativeCampaignObjectRuntime;
   private campaignPalette?:Uint8Array;
   private nativeCampaignPmapBytes?:Uint8Array;
   private nativeCampaignPmapObjectBytes?:Uint8Array;
@@ -1444,6 +1447,10 @@ export class BattleCanvas {
   private readonly nativeEffectPathBuffers=new Map<number,Uint8Array>();
   private readonly nativeEffectPathArena=new Uint8Array(0x8000);
   private nativeEffectTargetState?:NativeEffectTargetResult;
+  private readonly nativeEffectTargetTrace:Array<{
+    identity:number;x:number;y:number;trailing:number;
+    status:number;recordIndex:number;
+  }>=[];
   private nativeEffectLastTick=-1;
   private nativeFireOverlayFrame=-1;
   private mainMenuView?:NativeMainMenuView;
@@ -3624,6 +3631,7 @@ export class BattleCanvas {
     this.campaignMapInfo=undefined;
     this.campaignObjects=undefined;
     this.campaignObjectInfo=undefined;
+    this.nativeCampaignObjectRuntime=undefined;
     this.campaignPalette=undefined;
     const [
       {default:actedMovementArt},{default:scenePalettes},{default:mapPalettes}
@@ -3861,10 +3869,12 @@ export class BattleCanvas {
       presentPaletteFade41e405:()=>this.presentNativeEffectFallbackFade(),
       originY:this.nativeCampaignOriginY,
       resetObjects,
-      previousEffectIndex:this.effectSelectionPreviousIndex
+      previousEffectIndex:this.effectSelectionPreviousIndex,
+      runtime:this.nativeCampaignObjectRuntime
     });
     this.campaignObjects=result.canvas;
     this.campaignObjectInfo=result;
+    this.nativeCampaignObjectRuntime=result.runtime;
     this.effectSelectionPreviousIndex=result.previousEffectIndex;
     return result;
   }
@@ -3889,6 +3899,10 @@ export class BattleCanvas {
     if(!result)return undefined;
     return {
       requested:result.requested,count:result.count,
+      drawnPixels:result.drawnPixels,
+      sourceReads:result.sourceReads,sourceBytes:result.sourceBytes,
+      boundResources:result.boundResources,
+      missingSources:result.missingSources,
       spawnResults:result.spawnResults.map(row=>({...row})),
       records:result.records.map(row=>({...row}))
     };
@@ -3903,7 +3917,8 @@ export class BattleCanvas {
     effectIndex:number,
     selectScene:(identity:number)=>void
   ):boolean{
-    const table=this.nativeBattleEffectTable;
+    const table=this.campaignMap
+      ?this.nativeEffectObjectTable():this.nativeBattleEffectTable;
     const selectedIndex=effectIndex&0xffff;
     if(!table||selectedIndex>=0x80)return false;
     let sceneIdentity:number|undefined;
@@ -5567,6 +5582,7 @@ export class BattleCanvas {
     this.nativeEffectPathBuffers.clear();
     this.nativeEffectPathArena.fill(0);
     this.nativeEffectTargetState=undefined;
+    this.nativeEffectTargetTrace.length=0;
     this.nativeEffectLastTick=-1;
     this.nativeFireOverlayFrame=-1;
     this.nativeBattleRenderSlots=effectTable.map((record,recordIndex)=>({
@@ -5737,7 +5753,8 @@ export class BattleCanvas {
     facing:number,subtype:number
   ){
     this.nativeEffectSpawnTrace={identity,stage:'start'};
-    const table=this.nativeBattleEffectTable;
+    const table=this.campaignMap
+      ?this.nativeEffectObjectTable():this.nativeBattleEffectTable;
     if(!table){this.nativeEffectSpawnTrace.stage='missing-table';return undefined;}
     try{
     const {pmapObject}=await this.loadNativeBattleEffectSources();
@@ -5758,6 +5775,9 @@ export class BattleCanvas {
     this.nativeEffectSpawnTrace.stage='object-spawned';
     if(result.resource){
       this.nativeRuntimeEffectResources.set(
+        result.sourcePointer,result.resource
+      );
+      this.nativeCampaignObjectRuntime?.resources.set(
         result.sourcePointer,result.resource
       );
     }
@@ -5940,10 +5960,21 @@ export class BattleCanvas {
     return offset+2<=pmap.length?view.getUint16(offset,true):0xf000;
   }
 
+  private nativeEffectObjectTable():NativeRecord[]{
+    const memory=this.state.memory;
+    const base=0x0049cf68-memory.base;
+    return Array.from({length:0x80},(_,index)=>({
+      bytes:memory.bytes.subarray(
+        base+index*0x40,base+(index+1)*0x40
+      )
+    }));
+  }
+
   async executeNativeEffectObjectTarget(
     identity:number,x:number,y:number,trailing:number
   ){
-    const table=this.nativeBattleEffectTable;
+    const table=this.campaignMap
+      ?this.nativeEffectObjectTable():this.nativeBattleEffectTable;
     if(!table)return undefined;
     const {pmapObject}=await this.loadNativeBattleEffectSources();
     const pmapDimensions=this.nativeBattlePmapDimensions();
@@ -5960,6 +5991,12 @@ export class BattleCanvas {
       directionFlags:this.nativeEffectDirectionFlags
     });
     this.nativeEffectTargetState={...result};
+    if(this.nativeEffectTargetTrace.length<1024){
+      this.nativeEffectTargetTrace.push({
+        identity:identity&0xffff,x,y,trailing,
+        status:result.status,recordIndex:result.recordIndex
+      });
+    }
     if(result.status===0&&result.path){
       const record=table[result.recordIndex];
       if(record){
@@ -5972,6 +6009,30 @@ export class BattleCanvas {
     if(this.campaignMap)await this.refreshNativeCampaignObjects();
     this.draw();
     return result;
+  }
+
+  async waitNativeEffectTarget(identity:number):Promise<void>{
+    const table=this.campaignMap
+      ?this.nativeEffectObjectTable():this.nativeBattleEffectTable;
+    if(!table)return;
+    const expected=identity&0xffff;
+    const deadline=performance.now()+30_000;
+    while(performance.now()<deadline){
+      const record=table.find(candidate=>{
+        const active=candidate.bytes[0x28]!|(candidate.bytes[0x29]!<<8);
+        return (active&0x8000)!==0
+          &&(nativeUiWord3a(candidate)&0xffff)===expected;
+      });
+      if(!record)return;
+      const state=record.bytes[0x30]!|(record.bytes[0x31]!<<8);
+      if(state!==2)return;
+      await new Promise<void>(resolve=>{
+        setTimeout(resolve,NATIVE_TICK_MS);
+      });
+    }
+    throw new RangeError(
+      `Native map effect 0x${expected.toString(16)} did not finish its path`
+    );
   }
 
   nativeEffectTargetBindingState(){
@@ -5987,7 +6048,8 @@ export class BattleCanvas {
       arenaPath:Array.from(this.nativeEffectPathArena.subarray(0,16)),
       arenaPathBit1:Array.from(
         this.nativeEffectPathArena.subarray(0x400,0x410)
-      )
+      ),
+      trace:this.nativeEffectTargetTrace.map(row=>({...row}))
     }:undefined;
   }
 
@@ -6017,7 +6079,8 @@ export class BattleCanvas {
   }
 
   advanceNativeEffectSequences(){
-    const table=this.nativeBattleEffectTable;
+    const table=this.campaignMap
+      ?this.nativeEffectObjectTable():this.nativeBattleEffectTable;
     if(!table)return [];
     const pmapDimensions=this.nativeBattlePmapDimensions();
     const results=advanceNativeEffectSequencesSource({
@@ -6041,10 +6104,8 @@ export class BattleCanvas {
     for(const result of results){
       if(result.released){
         this.nativeEffectPathBuffers.delete(result.pathBit);
-        const record=table[result.index];
-        if(record)this.nativeCampaignEffectIdentities.delete(
-          nativeUiWord3a(record)&0xffff
-        );
+        // Path release sets record state 4 but keeps the 0x49CF68 object
+        // resident. Only 0x428B22/0x426BD5 remove it from the campaign set.
       }
     }
     return results;

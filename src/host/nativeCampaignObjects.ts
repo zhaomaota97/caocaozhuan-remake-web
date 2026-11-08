@@ -49,12 +49,27 @@ export interface NativeCampaignObjectInput {
   resetObjects?:boolean;
   /** DAT_0049CEE4 before 0x428C1E runs for this object rebuild. */
   previousEffectIndex?:number;
+  /** Resident 0x426EFE/0x426C6A cache state shared by scene refreshes. */
+  runtime?:NativeCampaignObjectRuntime;
+}
+
+export interface NativeCampaignObjectRuntime {
+  cacheTypes:Uint8Array;
+  cacheTimers:Uint8Array;
+  cacheWorkspaces:Uint8Array[];
+  resources:Map<number,Uint8Array>;
 }
 
 export interface NativeCampaignObjectResult {
   canvas:HTMLCanvasElement;
   requested:number;
   count:number;
+  drawnPixels:number;
+  sourceReads:number;
+  sourceBytes:number;
+  boundResources:number;
+  missingSources:number;
+  runtime:NativeCampaignObjectRuntime;
   /** DAT_0049CEE4 after the 0x428C1E initialization calls. */
   previousEffectIndex:number;
   spawnResults:Array<{identity:number;index:number;facing:number}>;
@@ -102,15 +117,13 @@ export async function composeNativeCampaignObjects(
   }
   for(const record of input.effectTable)nativeClearUiWord28(record);
 
-  const cacheWorkspaces=Array.from(
-    {length:EFFECT_CACHE_COUNT},()=>new Uint8Array(EFFECT_RESOURCE_SIZE)
-  );
-  const resources=new Map<number,Uint8Array>();
+  const runtime=input.runtime??createNativeCampaignObjectRuntime();
+  const {cacheWorkspaces,resources}=runtime;
   const spawnResults:Array<{identity:number;index:number;facing:number}>=[];
   const state:NativeEffectSpawnState={
     effectTable:input.effectTable,objectSlots:objects,
-    cacheTypes:new Uint8Array(EFFECT_CACHE_COUNT).fill(0xff),
-    cacheTimers:new Uint8Array(EFFECT_CACHE_COUNT).fill(0xff),
+    cacheTypes:runtime.cacheTypes,
+    cacheTimers:runtime.cacheTimers,
     currentRosterIndex:0,rosterIndex:{value:0xffff},
     effectSelection:{
       effectIndex:(input.previousEffectIndex??0)&0xffff
@@ -218,6 +231,9 @@ export async function composeNativeCampaignObjects(
     clipRects:[{x:0,y:0,right:639,bottom:439}],
     drawModes:[7],drawValues:[4],strides:[640]
   };
+  let sourceReads=0;
+  let sourceBytes=0;
+  let missingSources=0;
   nativeDrawBattleActors427a94(
     selected,{graphics,drawing,blit},projection,
     {originX:input.originX??0,originY:input.originY??0},{
@@ -232,15 +248,25 @@ export async function composeNativeCampaignObjects(
         return object as NativeRecord;
       },
       source:(offset)=>{
+        sourceReads++;
         const base=Math.floor(offset/EFFECT_RESOURCE_SIZE)*EFFECT_RESOURCE_SIZE;
         const resource=resources.get(base);
-        return resource?resource.subarray(offset-base):new Uint8Array(0x30*0x40);
+        if(!resource){
+          missingSources++;
+          return new Uint8Array(0x30*0x40);
+        }
+        const source=resource.subarray(offset-base);
+        for(const value of source.subarray(0,0x30*0x40))if(value!==0)sourceBytes++;
+        return source;
       },
       surfaceBytes:()=>pixels,
       surfaceOffset:(_surface,x,y)=>y*640+x,
       flush:()=>{}
     }
   );
+
+  let drawnPixels=0;
+  for(const pixel of pixels)if(pixel!==0)drawnPixels++;
 
   const canvas=document.createElement('canvas');
   canvas.width=640;
@@ -274,9 +300,22 @@ export async function composeNativeCampaignObjects(
     // 0x427E77 scans the live object roster. `activeDescriptors` only covers
     // records spawned during this pass, so it cannot represent existing scene
     // objects after a runtime opcode-48 addition.
-    canvas,requested:records.length,count:records.length,
+    canvas,requested:records.length,count:records.length,drawnPixels,
+    sourceReads,sourceBytes,boundResources:resources.size,missingSources,
+    runtime,
     previousEffectIndex:state.effectSelection.effectIndex&0xffff,
     spawnResults,records
+  };
+}
+
+export function createNativeCampaignObjectRuntime():NativeCampaignObjectRuntime{
+  return{
+    cacheTypes:new Uint8Array(EFFECT_CACHE_COUNT).fill(0xff),
+    cacheTimers:new Uint8Array(EFFECT_CACHE_COUNT).fill(0xff),
+    cacheWorkspaces:Array.from(
+      {length:EFFECT_CACHE_COUNT},()=>new Uint8Array(EFFECT_RESOURCE_SIZE)
+    ),
+    resources:new Map<number,Uint8Array>()
   };
 }
 

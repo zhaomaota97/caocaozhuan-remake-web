@@ -3865,3 +3865,37 @@ unconditionally, and `0x429F30` owns the common-word/NamePut gate. Web now
 calls the refresh every hover frame. The S00 test sets the gate to zero and
 requires an existing NamePut to hide, then restores it and requires the tooltip
 to return.
+
+### R_00 object-table, target-path and projection closure (2026-11-09)
+
+A native scene-controller probe at `R_00` story offset `581` reports four
+PMAPOBJ records: identity `4277` at cell `(40,45)`/screen `(272,124)`,
+identity `4096` at `(40,35)/(352,84)`, identity `4253` at
+`(54,65)/(224,260)` and identity `4278` at `(40,25)/(432,44)`. This supplied
+the differential target for three host defects that had masked each other.
+
+First, `0x426BD5` cleared only the browser staging table. The draw path then
+materialized the preloaded S_00 units through the mode-3 render bridge and the
+scene rebuild expanded the leak to 128 records. Clearing now writes the
+memory-backed `0x49CF68` slots and does not draw; the bridge is restricted to
+runtime mode 3. Entering `R_00` also restores the pre-story runtime mode `0`
+instead of retaining the injected checkpoint's mode `3`.
+
+Second, opcode-50 target lookup, spawn, sequence advancement and waiting used
+different object tables. All mode-2 paths now use the same `0x42896A` view of
+`0x49CF68`, and the transient PMAPOBJ resource is retained with the resident
+campaign cache across refreshes.
+
+Third, `0x429266` built distances with the PMAP width while the Web path-cost
+adapter indexed them with the 20-cell battle width. The path writer therefore
+read cost zero at the first cell and emitted no directions. Both sides now use
+the PMAP row width, and status `2` waits for the registered `0x42A361` sequence
+before the next EEX command. The first dialogue reaches the exact four target
+cells instead of remaining at the four spawn cells; origin `(60,25)` then
+produces the native screen rectangles.
+
+Verification: `native-startup-visibility.spec.ts` pins all four
+identity/cell/screen tuples and a nonzero PMAPOBJ render; the existing mode-3
+render-order, path-arena, path-release and 50 ms scheduler E2Es pass; the
+manifest reports `237/237`. Later `R_00` animation phases and pixel-exact
+palette composition remain open.

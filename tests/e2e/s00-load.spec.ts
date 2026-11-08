@@ -2242,12 +2242,12 @@ test('opcode 50 moves a live effect through the native path arena',async({page})
   });
   expect(result).toMatchObject({
     status:0,
-    path:[0x12,0xef],
+    path:[1,1,1,1,1,1,1,1,0x12,0xef],
     recordState:2,pathOffset:0,pathBit:0,word0:0,
     terrainPointer:0x48b920,
     firstState:{
       status:0,directionFlags:1,pathBufferBits:[0],
-      arenaPath:[0x12,0xef,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+      arenaPath:[1,1,1,1,1,1,1,1,0x12,0xef,0,0,0,0,0,0]
     }
   });
   expect(result.spawnedIndex).toBe(result.firstFree);
@@ -2261,8 +2261,8 @@ test('opcode 50 moves a live effect through the native path arena',async({page})
     secondPathOffset:0x400,secondPathBit:1,
     secondRecallState:{
       status:0,directionFlags:3,pathBufferBits:[0,1],
-      arenaPath:[0x12,0xef,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-      arenaPathBit1:[0x12,0xef,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+      arenaPath:[1,1,1,1,1,1,1,1,0x12,0xef,0,0,0,0,0,0],
+      arenaPathBit1:[1,1,1,1,1,1,1,1,0x12,0xef,0,0,0,0,0,0]
     }
   });
   expect(result.secondSpawnedIndex).toBe(result.secondFree);
