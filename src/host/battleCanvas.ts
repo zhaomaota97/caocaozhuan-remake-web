@@ -12337,7 +12337,6 @@ export class BattleCanvas {
     c.fillStyle='#ffffff';
     c.fillRect(borderX,borderY,clientWidth,1);
     c.fillRect(borderX,borderY,1,clientHeight);
-    c.fillRect(borderX,borderY+clientHeight-1,clientWidth,1);
     // The resource-282 client face continues through its right edge; the
     // top/left/bottom white rule does not overwrite the final face column.
     const [listX,listY,listWidth,listHeight]=listRect;
