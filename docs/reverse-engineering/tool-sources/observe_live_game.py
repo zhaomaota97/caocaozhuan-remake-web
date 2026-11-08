@@ -3289,7 +3289,11 @@ if(traceSurfaceCalls){
               x,width,error:String(error)});
           }
         }
-        if(x+width<0x3c0&&width<0x3c0)return;
+        const storyLargeBlit=(
+          b.add(0xac63c).readU8()===2
+          &&width>=0x20&&height>=0x20
+        );
+        if(!storyLargeBlit&&x+width<0x3c0&&width<0x3c0)return;
         traceSurface(label,{
           rva:'0x'+rva.toString(16),x,y:args[1].toInt32(),width,
           height:args[3].toUInt32(),
