@@ -200,6 +200,9 @@ test('R_00 uses native limit-one sortie semantics and continues into S_00',async
       openingComplete:port.session.openingComplete,
       battleStarted:port.session.battleStarted,
       battleEnded:port.session.battleEnded,
+      maximized:port.renderer.nativeWindowMaximized,
+      canvasWidth:document.querySelector<HTMLCanvasElement>('#battle')!.width,
+      canvasHeight:document.querySelector<HTMLCanvasElement>('#battle')!.height,
       busy:port.session.busy,
       dialogue:port.renderer.nativeDialogueState(),
       pendingScript:Boolean(port.session.pendingCampaignScript),
@@ -215,8 +218,11 @@ test('R_00 uses native limit-one sortie semantics and continues into S_00',async
   await page.screenshot({path:'test-results/r00-sortie-continuation-web.png'});
   expect(battle).toMatchObject({
     openingComplete:true,battleStarted:true,battleEnded:false,
-    mapId:0,floating:[false,false,false,false],unsupported:[]
+    mapId:0,maximized:true,floating:[false,false,false,false],
+    unsupported:[]
   });
+  expect(battle.canvasWidth).toBeGreaterThan(640);
+  expect(battle.canvasHeight).toBeGreaterThan(440);
   await page.screenshot({path:'test-results/r00-sortie-battle-web.png'});
   expect(errors).toEqual([]);
 });

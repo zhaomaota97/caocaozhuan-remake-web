@@ -89,6 +89,9 @@ battlefield because only the map and window geometry were switched.
 `applyScenarioCommand` now closes the campaign command host at the same
 mode-3 commitment that sets the maximized battle geometry. The replaying-S_00
 checkpoint branch performs the same teardown before reloading `HM00.E5`.
+That checkpoint branch now also applies the native maximized-window state;
+without it the normal user-driven R_00 path entered S_00 while remaining in
+the `640x440` story client instead of the enlarged battle window.
 
 The focused `R_00 uses native limit-one sortie semantics and continues into
 S_00` E2E starts from resource-193 control `1027`, advances the real dialogue

@@ -268,6 +268,17 @@ test('native new game completes R_00 before loading the S00 battlefield',async({
     selector:1,openingComplete:true,battleStarted:true,battleEnded:false,
     unsupported:[],runtimeMode:3,configGauge:60
   });
+  const windowGeometry=await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const canvas=document.querySelector<HTMLCanvasElement>('#battle')!;
+    return{
+      maximized:port.renderer.nativeWindowMaximized,
+      canvasWidth:canvas.width,canvasHeight:canvas.height
+    };
+  });
+  expect(windowGeometry.maximized).toBe(true);
+  expect(windowGeometry.canvasWidth).toBeGreaterThan(640);
+  expect(windowGeometry.canvasHeight).toBeGreaterThan(440);
   expect(result.forcedParty).toEqual(Array(5).fill(0xffff));
   expect(result.excludedParty).toEqual(Array(5).fill(0xffff));
   expect(result.hiddenCoordinates).toEqual([0,21,22,25].map(slot=>({

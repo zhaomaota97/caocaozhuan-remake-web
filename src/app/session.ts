@@ -9042,6 +9042,7 @@ export class S00Session {
           // campaign command host (resource 297) belongs to mode 2 and must
           // not remain visible over the battle surface.
           this.renderer.hideNativeFloatingCommands();
+          this.renderer.setNativeWindowMaximizedState(true);
           await this.renderer.reloadNativeMap();
           // 0x413D13 case 3 has now committed mode 3/map 0. This is the
           // S_00 @ 0x1800 battlefield-entry boundary, before actor appearances
