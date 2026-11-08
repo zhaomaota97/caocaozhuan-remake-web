@@ -9038,6 +9038,10 @@ export class S00Session {
           // The checkpoint restores actor/map state, not the renderer's
           // transient story surface. Run the mode-3 renderer half so an R_00
           // background cannot remain visible over the S00 battlefield.
+          // 0x40BBD0 commits mode 3 at the S_00 battlefield boundary. The
+          // campaign command host (resource 297) belongs to mode 2 and must
+          // not remain visible over the battle surface.
+          this.renderer.hideNativeFloatingCommands();
           await this.renderer.reloadNativeMap();
           // 0x413D13 case 3 has now committed mode 3/map 0. This is the
           // S_00 @ 0x1800 battlefield-entry boundary, before actor appearances
@@ -9050,7 +9054,12 @@ export class S00Session {
           &&!this.pendingCampaignScript)return false;
         if(command.value===undefined)return false;
         const memory=this.state.memory;
-        if(command.mode===3)this.renderer.setNativeWindowMaximizedState(true);
+        if(command.mode===3){
+          // 0x413D13 -> 0x40BBD0(3, map) replaces the campaign surface with
+          // the battle window. Resource-297 commands are owned by mode 2.
+          this.renderer.hideNativeFloatingCommands();
+          this.renderer.setNativeWindowMaximizedState(true);
+        }
         memory.writeU8(NATIVE_RUNTIME_MODE_BASE,command.mode&0xff);
         memory.writeU8(
           NATIVE_RUNTIME_MODE_BASE+1,

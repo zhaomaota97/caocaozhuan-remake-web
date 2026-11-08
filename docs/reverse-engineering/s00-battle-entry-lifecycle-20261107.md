@@ -76,3 +76,31 @@ Focused checks:
 - `npx vitest run tests/unit/eex-opcode-corpus.test.ts`
 - `npx playwright test tests/e2e/r01-s01-campaign-resume.spec.ts --workers=1`
 - the S01 direct-checkpoint toolbar test in `tests/e2e/s00-load.spec.ts`
+
+## Campaign command host teardown
+
+The ordinary, user-driven `R_00` path exposed a separate mode-transition
+defect. Runtime mode 2 owns the four resource-297 campaign command windows.
+When `0x413D13` commits mode 3 through `0x40BBD0`, those windows belong to the
+old campaign surface and must be torn down before the S_00 battlefield is
+shown. The Web session previously left all four windows visible over the
+battlefield because only the map and window geometry were switched.
+
+`applyScenarioCommand` now closes the campaign command host at the same
+mode-3 commitment that sets the maximized battle geometry. The replaying-S_00
+checkpoint branch performs the same teardown before reloading `HM00.E5`.
+
+The focused `R_00 uses native limit-one sortie semantics and continues into
+S_00` E2E starts from resource-193 control `1027`, advances the real dialogue
+and choices, selects resource-297 callback index 3, and follows the resumed
+story into player-ready S_00. It requires runtime party limit 1 to bypass the
+resource-236 chooser, requires the four command windows to remain present
+during the pending story, and requires all four to be hidden after mode 3.
+
+The live native `analysis/live-startup-20261027-215924/window-65-2.png`
+capture keeps the four resource-297 child windows visible while an in-client
+dialogue panel is present. The Web draw order had skipped child windows
+whenever `dialogueView` existed, and then painted the dialogue over them. The
+command host is now drawn after the main dialogue surface but before modal
+dialogs such as resource 236, matching the native child-window layer. The
+focused E2E samples the four child-window faces during the resumed dialogue.

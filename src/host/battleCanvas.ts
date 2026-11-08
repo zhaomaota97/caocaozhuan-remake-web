@@ -9489,7 +9489,6 @@ export class BattleCanvas {
       }
     }else{
       this.drawNativeBattleHud();
-      this.drawNativeFloatingCommands();
       this.drawNativeBattleHint();
     }
     this.drawNativeActionMenu();
@@ -9503,8 +9502,14 @@ export class BattleCanvas {
       {active:Boolean(this.confirmView),draw:()=>this.drawNativeConfirm()},
       {active:Boolean(this.mainMenuView),draw:()=>this.drawNativeMainMenu()},
       {active:false,draw:()=>this.drawNativeSmallMap()},
+      {active:Boolean(this.dialogueView),draw:()=>this.drawNativeDialogue()}
+    ]);
+    // Resource-297 is a set of native child windows above the mode-2 client.
+    // They remain visible over the in-client dialogue surface, while later
+    // modal dialogs still own the foreground.
+    this.drawNativeFloatingCommands();
+    this.drawNativeDialogLayers([
       {active:Boolean(this.partySetupView),draw:()=>this.drawNativePartySetup()},
-      {active:Boolean(this.dialogueView),draw:()=>this.drawNativeDialogue()},
       {active:Boolean(this.shopView),draw:()=>this.drawNativeShop()},
       {active:Boolean(this.compactConfirmDialog),
         draw:()=>this.drawNativeCompactConfirm()},
@@ -9954,7 +9959,7 @@ export class BattleCanvas {
   }
 
   private drawNativeFloatingCommands():void{
-    if(this.hudBattlefieldActive||this.dialogueView)return;
+    if(this.hudBattlefieldActive)return;
     const c=this.context;
     const state=this.nativeFloatingWindows.snapshot();
     if(
