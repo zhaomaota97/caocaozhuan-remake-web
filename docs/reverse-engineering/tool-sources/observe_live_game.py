@@ -8170,11 +8170,24 @@ rpc.exports.invokeTargetResourcePanel=function(options){
                                 game_base+0xb3d08,0x24
                             )
                             actor_rows=[]
+                            inactive_actor_rows=[]
                             for actor_slot in range(0x73):
                                 actor=runtime_actors[
                                     actor_slot*0x24:(actor_slot+1)*0x24
                                 ]
                                 if actor[0x0c] in (0,1):
+                                    unit_id=int.from_bytes(actor[0:2],'little')
+                                    if(unit_id!=0xffff
+                                       and not (actor[6]==0xff and actor[7]==0xff)):
+                                        inactive_actor_rows.append({
+                                            'slot':actor_slot,'unitId':unit_id,
+                                            'x':actor[6],'y':actor[7],
+                                            'status':actor[0x0c],
+                                            'flags':actor[0x0d],
+                                            'hp':int.from_bytes(
+                                                actor[0x10:0x14],'little'
+                                            )
+                                        })
                                     continue
                                 actor_rows.append({
                                     'slot':actor_slot,
@@ -8187,6 +8200,35 @@ rpc.exports.invokeTargetResourcePanel=function(options){
                                     'direction':actor[0x0f],
                                     'statusFlags':actor[0x1e]
                                 })
+                            story_rows=[]
+                            try:
+                                story_actors=read_game_memory(
+                                    game_base+0x4b2b98,8*0x0c
+                                )
+                                story_rows=[
+                                    {
+                                        'slot':story_slot,
+                                        'unitId':int.from_bytes(
+                                            story_actors[story_slot*0x0c:
+                                                story_slot*0x0c+4],'little'
+                                        ),
+                                        'x':int.from_bytes(
+                                            story_actors[story_slot*0x0c+4:
+                                                story_slot*0x0c+8],'little'
+                                        ),
+                                        'y':int.from_bytes(
+                                            story_actors[story_slot*0x0c+8:
+                                                story_slot*0x0c+0x0c],'little'
+                                        )
+                                    }
+                                    for story_slot in range(8)
+                                    if int.from_bytes(
+                                        story_actors[story_slot*0x0c:
+                                            story_slot*0x0c+4],'little'
+                                    )!=0xffffffff
+                                ]
+                            except OSError:
+                                story_rows=[]
                             record(dict(
                                 event='actor-table-sample',seconds=step+1,
                                 width=width,height=height,
@@ -8202,7 +8244,9 @@ rpc.exports.invokeTargetResourcePanel=function(options){
                                         game_base+0xb2c18,4
                                     ),'little'
                                 ),
-                                actors=actor_rows
+                                actors=actor_rows,
+                                inactiveActors=inactive_actor_rows,
+                                storyActors=story_rows
                             ))
                         except Exception as exc:
                             record(dict(
