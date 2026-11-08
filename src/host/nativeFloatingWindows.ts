@@ -75,18 +75,18 @@ export class NativeFloatingWindows {
 
   initialize():void{
     if(this.initialized)return;
-    let createdWindow=0;
     nativeInitializeFourDialogs419d22(this.state,0,{
       call:()=>0,
       createDialog:()=>({}),
       moveWindow:()=>{},
-      showWindow:(_window,command)=>{
-        if(command===5)this.visible.add(createdWindow++);
-      },
+      // Object-system initialization creates the native dialog handles before
+      // the application has entered a campaign scene. The resource-297 host is
+      // realized only by showAt(), which corresponds to the campaign EEX path
+      // that actually owns these child windows.
+      showWindow:()=>{},
       redrawWindow:()=>{}
     });
     this.initialized=true;
-    for(let index=0;index<4;index++)this.visible.add(index);
   }
 
   moveAt(x:number,y:number):void{

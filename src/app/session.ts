@@ -7527,6 +7527,12 @@ export class S00Session {
     const checkpointRuntimeValue=this.state.memory.readU8(
       NATIVE_RUNTIME_MODE_BASE+1
     );
+    // R_00 owns a fresh story-surface object table. The preloaded S_00
+    // checkpoint remains available for the later battlefield transition, but
+    // its PMAP objects and battle actor records must not be visible or
+    // selectable while the opening story runs.
+    this.renderer.clearNativeCampaignSurface();
+    this.renderer.clearNativeEffectObjects();
     this.state.memory.writeU8(NATIVE_COMMON_RECORD_BASE+7,0);
     this.newGameStoryPhase=true;
     this.nativeBattleSceneEntered=false;
@@ -9103,7 +9109,7 @@ export class S00Session {
               await this.renderer.loadNativeSceneBackground(2,mapId);
               await this.renderer.loadNativeCampaignObjects(
                 this.nativeEffectTable,mapId,
-                NATIVE_EFFECT_MAP_ORIGIN_X,NATIVE_EFFECT_MAP_ORIGIN_Y
+                NATIVE_EFFECT_MAP_ORIGIN_X,0
               );
               this.renderer.refresh();
               this.onChange();

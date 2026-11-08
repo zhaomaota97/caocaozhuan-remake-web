@@ -2577,7 +2577,7 @@ const showSaveConfirmation=(slot:number)=>{
 
 saveBattle.addEventListener('click',()=>openSaveDialog('save'));
 loadBattle.addEventListener('click',()=>openSaveDialog('load'));
-settingsBattle.addEventListener('click',()=>{
+const openNativeSettingsDialog=()=>{
   if(!session)return;
   const settings=session.nativeEnvironmentSettings();
   renderer.showNativeSettings({
@@ -2604,7 +2604,8 @@ settingsBattle.addEventListener('click',()=>{
     },
     onCancel:()=>{}
   });
-});
+};
+settingsBattle.addEventListener('click',openNativeSettingsDialog);
 
 let nativeNewGameStarting=false;
 const startNativeNewGameFromMenu=async()=>{
@@ -2662,7 +2663,7 @@ const openStartupMainMenu=()=>{
     }else if(command===1028){
       openSaveDialog('load');
     }else if(command===1058){
-      settingsBattle.click();
+      openNativeSettingsDialog();
     }else{
       renderer.showNativeConfirm(
         '\u4e09\u56fd\u5fd7\u66f9\u64cd\u4f20',

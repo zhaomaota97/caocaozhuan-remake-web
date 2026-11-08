@@ -7,7 +7,8 @@ export default defineConfig({
     // They are not application inputs and must not block Vite's initial scan.
     watch:{ignored:[
       '**/analysis/**','**/docs/**',
-      '**/test-results/**','**/playwright-report/**'
+      '**/test-results/**','**/playwright-report/**',
+      '**/runtime-evidence/**','**/shanbei-h5/**'
     ]},
     // First-request transformation is intentionally paid during server start
     // so Playwright never receives a listening-but-not-yet-responsive server.

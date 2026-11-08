@@ -179,3 +179,49 @@ LOGO surface underneath. Waiting only for the LOGO still allowed the later
 asynchronous menu-open step to race the capture and produce a false failure.
 After this ordering fix the chapter-LOGO test passes five consecutive runs.
 
+## Resource-297 startup leakage
+
+The effect-object initialization path invokes registered `0x419D22` while the
+application is still at runtime mode zero. The browser adapter interpreted
+that call as permission to realize all four resource-297 child windows and
+forced them visible, so `出兵/装备/买进/卖出` were painted over the startup
+main-menu surface. They also remained visible in the initial `R_00` scene.
+
+The four-dialog adapter now distinguishes handle initialization from campaign
+presentation. `initialize()` creates the native dialog handles but leaves the
+browser child windows hidden; only `showAt()` realizes them for the campaign
+EEX path that owns resource 297. The Canvas draw path also rejects startup,
+main-menu and active battlefield states.
+
+`startup and initial R00 keep campaign commands hidden` starts from the clean
+URL and verifies runtime mode `0`, a visible startup/main menu and four hidden
+command windows. After control `1027`, the initial `R_00` dialogue must retain
+all four windows hidden at runtime mode `2`.
+
+## R_00 surface and input isolation
+
+The preloaded S_00 checkpoint was also leaking its battle actor table into the
+opening story. Campaign/story frames now draw PMAPOBJ scene objects without the
+mode-3 battle-unit render list. Mouse hover, left-press dispatch and wheel
+camera scrolling are disabled whenever a dialogue is present; wheel input is
+also ignored during startup, main menu, full-screen phase transitions, game
+over/exit, and modal surfaces.
+
+R_00 uses the native mode-2 scene projection with effect origin X `60` but Y
+`0`. Applying the battle Y origin `25` moved all story PMAP objects offscreen
+(for example, signed `screenY=-156`). The corrected projection places their
+records inside the 640x400 story viewport.
+
+Opcode-20 speaker display now reads the formatted character-name bytes at
+character `+0x37`, written by `0x42D5F1 -> 0x407757`; no token suffix is
+stripped or guessed. The first external speaker keeps the initial left-side
+pane, and subsequent speaker changes toggle the pane as before.
+
+The startup main-menu environment command now invokes the native settings
+opening function directly. It no longer hides the menu and then depends on a
+DOM button click to reopen resource 298.
+
+Remaining R00 boundary: the PMAP object records are now inside the viewport,
+but the actual actor-sprite visibility/color pass is still not accepted as
+pixel-complete.
+

@@ -13,4 +13,9 @@ analysis/*
 !analysis/verification-manifest.json
 !analysis/r01-s01-twelve-turn-validation.json
 !analysis/story-dialogue-panel-fallback-validation.json
+# HTTP captures can contain live cookies, tokens and account data.
+*.har
 
+# Local reverse-engineering captures and unrelated reference snapshots.
+/runtime-evidence/
+/shanbei-h5/

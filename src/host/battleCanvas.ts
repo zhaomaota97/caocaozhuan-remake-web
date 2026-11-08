@@ -2193,6 +2193,8 @@ export class BattleCanvas {
       if(this.nativeModalLoadPending())return;
       if(this.actionMenuPlacement)return;
       if(this.strategyDetailView)return;
+      if(this.dialogueView||this.mainMenuView||this.nativeStartupPresentationStill
+        ||this.nativeStartupPresentationEnabled)return;
       if(this.shopView){
         const view=this.shopView;
         const template=this.toolbarDialogTemplates.get(view.resourceId);
@@ -2292,6 +2294,13 @@ export class BattleCanvas {
       const maximumY=Math.max(
         0,this.state.height-Math.trunc(BATTLEFIELD_VIEW_H/TILE)
       );
+      if(this.nativeBattlePhaseTransition)return;
+      if(this.strategyMenuRows||this.itemMenuRows||this.dialogueView
+        ||this.mainMenuView||this.nativeStartupPresentationStill
+        ||this.nativeStartupPresentationEnabled
+        ||this.nativeBattleGameOverVisible||this.nativeBattleExitVisible
+        ||this.partySetupView||this.confirmView||this.toolbarDialog
+        ||this.unitInfoView||this.settingsView)return;
       const currentY=Math.trunc(this.cameraY/TILE);
       const nextY=Math.max(
         0,Math.min(maximumY,currentY+(event.deltaY>0?1:-1))
@@ -6057,15 +6066,43 @@ export class BattleCanvas {
     const unitId=(
       nativeCharacterNameIndex.names as Record<string,number>
     )[speaker]??speakerId??(matchedUnit?this.unitId(matchedUnit):undefined);
-    if(unitId===0){
+    if(unitId===undefined){
+      if(this.dialogueUnitId===undefined)this.dialoguePaneFlag=1;
+    }else if(unitId===0){
       this.dialoguePaneFlag=1;
       this.dialogueUnitId=0;
-    }else if((unitId??0xffff)!==this.dialogueUnitId){
+    }else if(this.dialogueUnitId===undefined){
+      this.dialogueUnitId=unitId;
+    }else if(unitId!==this.dialogueUnitId){
       this.dialoguePaneFlag=this.dialoguePaneFlag===0?1:0;
       this.dialogueUnitId=unitId;
     }
-    this.dialogueView={speaker,text};
+    const displaySpeaker=unitId===undefined
+      ?speaker
+      :this.nativeCharacterDisplayName(unitId)??speaker;
+    this.dialogueView={speaker:displaySpeaker,text};
     this.draw();
+  }
+
+  private nativeCharacterDisplayName(unitId:number):string|undefined{
+    if(unitId<0||unitId>=0x200)return undefined;
+    // 0x42D5F1 resolves the source speaker and 0x407757 stores the formatted
+    // display bytes at character +0x37 before the panel is painted.
+    const offset=NATIVE_CHARACTER_BASE+unitId*NATIVE_CHARACTER_SIZE+0x37
+      -this.state.memory.base;
+    if(
+      offset<0
+      ||offset+0x11>this.state.memory.bytes.length
+    )return undefined;
+    let length=0;
+    while(
+      length<0x11
+      &&this.state.memory.bytes[offset+length]!==0
+    )length++;
+    if(length===0)return undefined;
+    return new TextDecoder('gbk').decode(
+      this.state.memory.bytes.subarray(offset,offset+length)
+    );
   }
 
   private nativeCharacterIndexForName(name:string):number|undefined{
@@ -9398,48 +9435,50 @@ export class BattleCanvas {
       this.drawBattleMarkers();
       this.drawBattlefieldHoverCursor();
     }
-    for(const entry of this.nativeBattleRenderOrder()){
-      const {unit}=entry;
-      if(!unit){
-        this.drawNativeEffectRecord(entry);
-        continue;
-      }
-      if(
-        this.nativeActorStatusClass(unit)===3
-        ||this.unitHidden(unit)||this.unitHp(unit)<=0||this.hiddenUnits.has(unit)
-      )continue;
-      const image=this.unitImage(unit);
-      if(!image)continue;
-      const frame=nativeActorIdleFrame(
-        this.unitRecord(unit),this.animationPhase(),this.unitMaximumHp(unit)
-      );
-      const mirrored=this.mirrorsFrame(unit,frame);
-      const clipped=this.terrainClippedUnitFrame(
-        unit,image,frame,mirrored
-      );
-      if(clipped){
-        c.drawImage(
-          clipped,
-          this.unitX(unit)*TILE-this.cameraX,
-          TOP+this.unitY(unit)*TILE-this.cameraY
+    if(!this.campaignMap){
+      for(const entry of this.nativeBattleRenderOrder()){
+        const {unit}=entry;
+        if(!unit){
+          this.drawNativeEffectRecord(entry);
+          continue;
+        }
+        if(
+          this.nativeActorStatusClass(unit)===3
+          ||this.unitHidden(unit)||this.unitHp(unit)<=0||this.hiddenUnits.has(unit)
+        )continue;
+        const image=this.unitImage(unit);
+        if(!image)continue;
+        const frame=nativeActorIdleFrame(
+          this.unitRecord(unit),this.animationPhase(),this.unitMaximumHp(unit)
         );
-      }else{
-        this.drawFrame(
-          image,frame*TILE,0,TILE,TILE,
-          this.unitX(unit)*TILE-this.cameraX,
-          TOP+this.unitY(unit)*TILE-this.cameraY,
-          TILE,TILE,mirrored
+        const mirrored=this.mirrorsFrame(unit,frame);
+        const clipped=this.terrainClippedUnitFrame(
+          unit,image,frame,mirrored
         );
+        if(clipped){
+          c.drawImage(
+            clipped,
+            this.unitX(unit)*TILE-this.cameraX,
+            TOP+this.unitY(unit)*TILE-this.cameraY
+          );
+        }else{
+          this.drawFrame(
+            image,frame*TILE,0,TILE,TILE,
+            this.unitX(unit)*TILE-this.cameraX,
+            TOP+this.unitY(unit)*TILE-this.cameraY,
+            TILE,TILE,mirrored
+          );
+        }
       }
+      this.drawAttackPresentation();
+      this.drawNativeAttackEffectOverlay();
+      this.drawNativeItemActionOverlay();
+      this.drawUnitRemoval();
+      this.drawAuxiliaryPresentation();
+      this.drawStatusIcons();
+      this.drawDebugCoordinates();
+      this.drawHoveredTerrain();
     }
-    this.drawAttackPresentation();
-    this.drawNativeAttackEffectOverlay();
-    this.drawNativeItemActionOverlay();
-    this.drawUnitRemoval();
-    this.drawAuxiliaryPresentation();
-    this.drawStatusIcons();
-    this.drawDebugCoordinates();
-    this.drawHoveredTerrain();
     for(const actor of this.storyActors.values()){
       c.drawImage(actor.image,actor.x,actor.y);
     }
@@ -9959,7 +9998,12 @@ export class BattleCanvas {
   }
 
   private drawNativeFloatingCommands():void{
-    if(this.hudBattlefieldActive)return;
+    if(
+      this.hudBattlefieldActive
+      ||this.mainMenuView
+      ||this.nativeStartupPresentationStill
+      ||this.nativeStartupPresentationEnabled
+    )return;
     const c=this.context;
     const state=this.nativeFloatingWindows.snapshot();
     if(
@@ -18250,6 +18294,12 @@ export class BattleCanvas {
   private handlePointerMove(event:PointerEvent):void{
     if(this.nativeModalLoadPending())return;
     if(this.actionMenuPlacement)return;
+    if(this.dialogueView){
+      this.setNativeCursorMode(0x0c);
+      this.clearToolbarTooltip();
+      this.clearPointerHover();
+      return;
+    }
     if(this.nativeBattleExitVisible){
       this.setNativeCursorMode(0x0c);
       this.clearToolbarTooltip();
@@ -18817,6 +18867,11 @@ export class BattleCanvas {
     // owning battle window is disabled while that dialog is present, so a
     // pointer press outside the menu cannot reach the battlefield.
     if(this.actionMenuPlacement){
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    if(this.dialogueView){
       event.preventDefault();
       event.stopPropagation();
       return;
