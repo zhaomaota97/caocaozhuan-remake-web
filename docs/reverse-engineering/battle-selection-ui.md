@@ -82,7 +82,12 @@ leave-untouched behavior. The focused `real S00 selection paints ranges when
 the unit row is pending` E2E selects slot 15 through a real pointer, requires
 the unit-information pending flag, and counts native palette-`0x5A` movement
 pixels in the rendered Canvas. It also rejects the former viewport-sized
-rectangle and keeps the action menu closed before movement.
+rectangle and keeps the action menu closed before movement. The same real
+pointer path now moves to an unoccupied reachable cell, requires both
+`0x45218F` range visibility and the action menu to remain absent during
+animation, requires the 89x122 resource-279 menu only after the final actor
+position commits, and clicks the native Cancel row to verify that both the
+origin cell and occupancy are restored.
 
 Strategy selection uses the separate native range state from `0x4539DC` and
 `0x452898`. `0x45533D` clears the `0x12C0` influence layer, fills it through

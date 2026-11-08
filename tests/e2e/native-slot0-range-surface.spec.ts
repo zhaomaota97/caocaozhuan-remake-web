@@ -389,4 +389,64 @@ test('real S00 selection paints ranges when the unit row is pending',async({page
   // viewport-sized exclusion rectangle. Only 0x453C17 may write these bytes.
   expect(result.exclusion).not.toEqual([0,0,20,16]);
   await page.screenshot({path:'test-results/s00-selected-ranges-web.png'});
+
+  const setup=await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const unit=port.state.units.find((row:any)=>row.slot===15)!;
+    return{
+      slot:unit.slot,origin:{x:unit.x,y:unit.y}
+    };
+  });
+  const target=await page.evaluate(({origin})=>{
+    const port=(window as any).nativePort;
+    const cell=port.session.debugReachableCells()
+      .filter((candidate:any)=>
+        candidate.cost>0
+        &&candidate.y>origin.y
+        &&port.state.occupancy[
+          candidate.y*port.state.width+candidate.x
+        ]===255
+      )
+      .sort((first:any,second:any)=>first.cost-second.cost)[0];
+    if(!cell)throw new Error('No safe reachable cell below S00 player');
+    return{
+      x:cell.x,y:cell.y,point:port.renderer.tileClientPoint(cell.x,cell.y)
+    };
+  },setup);
+  await page.mouse.click(target.point.x,target.point.y);
+  expect(await page.evaluate(()=>({
+    animating:(window as any).nativePort.renderer.animating,
+    menuVisible:!document.querySelector<HTMLElement>('#action-menu')!.hidden,
+    rangeVisible:(window as any).nativePort.renderer.nativeRangeOverlayVisible()
+  }))).toEqual({animating:true,menuVisible:false,rangeVisible:false});
+  await expect(page.locator('#action-menu')).toBeVisible({timeout:30_000});
+  expect(await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const selected=port.session.selected;
+    return{
+      position:selected?{x:selected.x,y:selected.y}:undefined,
+      rangeVisible:port.renderer.nativeRangeOverlayVisible(),
+      menuBounds:port.renderer.nativeActionMenuBounds()
+    };
+  })).toMatchObject({
+    position:{x:target.x,y:target.y},rangeVisible:false,
+    menuBounds:{width:89,height:122}
+  });
+  await page.screenshot({path:'test-results/s00-action-menu-web.png'});
+
+  await page.locator('#action-menu button').last().click();
+  await expect(page.locator('#action-menu')).toBeHidden();
+  expect(await page.evaluate(({slot,origin})=>{
+    const port=(window as any).nativePort;
+    const unit=port.state.units.find((row:any)=>row.slot===slot)!;
+    return{
+      position:{x:unit.x,y:unit.y},
+      originOccupancy:port.state.occupancy[
+        origin.y*port.state.width+origin.x
+      ]
+    };
+  },setup)).toEqual({
+    position:setup.origin,originOccupancy:setup.slot
+  });
+  await page.screenshot({path:'test-results/s00-move-canceled-web.png'});
 });
