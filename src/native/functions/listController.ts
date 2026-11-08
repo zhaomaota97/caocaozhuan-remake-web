@@ -57,7 +57,7 @@ export interface NativeMenuListRecord {
 }
 
 export interface NativeMenuListHost {
-  sendMessage(window:number,message:number,wParam:number,lParam:number):number;
+  sendMessage(window:number,message:number,wParam:number,lParam:unknown):number;
   endDialog(window:number,result:number):void;
 }
 
@@ -266,6 +266,94 @@ export const nativeQueryMenuListTopIndex=defineNativeFunction(
   (record:NativeMenuListRecord,host:NativeMenuListHost):number=>{
     if(nativeQueryMenuListItemCount(record,host)===0)return 0;
     return host.sendMessage(menuListDword(record,0x10),0x1027,0,0);
+  }
+);
+
+export interface NativeResizeMenuListHost extends NativeMenuListHost {
+  isWindow(window:number):boolean;
+  clientRect(window:number):{
+    left:number;top:number;right:number;bottom:number;
+  };
+  listWindow(record:NativeMenuListRecord):number;
+  lock(window:number):void;
+  unlock():void;
+  lockCount():number;
+  setLockCount(value:number):void;
+  sendToolbar(message:number,wParam:number,state:Int32Array):number;
+}
+
+/**
+ * Original 0x464239 ListView resize/arrange procedure.
+ *
+ * An empty list with a positive +0x4C reserve returns after synthesizing the
+ * target rectangle bottom. Otherwise the top index is queried, the rectangle's
+ * left edge is zeroed, LVM_ARRANGE (0x100E) is sent and a nonzero result
+ * stores the target height at +0x4C.
+ */
+export const nativeResizeMenuList=defineNativeFunction(
+  {
+    address:'0x00464239',
+    name:'FUN_00464239',
+    evidence:'docs/native-main/pseudocode/00464239.c'
+  },
+  (
+    record:NativeMenuListRecord,target:Int32Array|number[],
+    host:NativeResizeMenuListHost
+  ):number=>{
+    const control=menuListDword(record,0x10);
+    const count=host.sendMessage(control,0x1004,0,0);
+    let topIndex=0;
+    const extraHeight=menuListDword(record,0x4c)|0;
+    let rect:number[]|undefined;
+    if(count===0){
+      if(extraHeight>0){
+        const window=menuListDword(record,0x48);
+        const client=host.clientRect(window);
+        if(!host.isWindow(window)){
+          client.bottom=client.top;
+        }else{
+          client.top=client.bottom;
+        }
+        client.bottom+=extraHeight;
+        if(target.length>=4){
+          target[0]=client.left;
+          target[1]=client.top;
+          target[2]=client.right;
+          target[3]=client.bottom;
+        }
+        return 1;
+      }
+      nativeChangeToolbarBitmap(
+        {send:host.sendToolbar},
+        0,0
+      );
+    }else{
+      topIndex=nativeQueryMenuListTopIndex(record,host);
+    }
+    if(target.length>=4){
+      target[0]=0;
+      rect=Array.from(target);
+    }
+    const result=host.sendMessage(
+      control,0x100e,topIndex,rect
+    );
+    if(
+      result!==0&&target.length>=4
+    )writeMenuListDword(
+      record,0x4c,target[3]!-target[1]!
+    );
+    if(count===0){
+      const update={lockCount:host.lockCount()};
+      nativeDeleteFoundListItem(
+        record,0,update,{
+          lock:host.lock,
+          unlock:host.unlock,
+          sendMessage:host.sendMessage
+        }
+      );
+      host.setLockCount(update.lockCount);
+    }
+    return result;
   }
 );
 
@@ -485,9 +573,7 @@ export const nativeFindAndRedrawListItem=defineNativeFunction(
     }
   ):boolean=>{
     const window=readMenuListPointer(record,0x10);
-    const index=host.sendMessage(window,0x100d,0xffffffff,{
-      flags:1,text
-    });
+    const index=nativeFindMenuListItem(record,text,host);
     if(index===-1)return false;
     host.sendMessage(window,0x1015,index,index);
     host.updateWindow(window);
@@ -535,10 +621,10 @@ export const nativeFormatMenuComparison=defineNativeFunction(
     evidence:'docs/native-main/pseudocode/0046cd90.c'
   },
   (
-    object:NativeMenuListRecord,first:number,second:number,
+    object:unknown,first:number,second:number,
     host:{
       invokeSlot54(
-        object:NativeMenuListRecord,first:number,second:number
+        object:unknown,first:number,second:number
       ):number;
     }
   ):{text:string;stateMask:number}=>{

@@ -1,0 +1,118 @@
+{
+  "generated": "2026-11-08T16:47:29.106Z",
+  "test": "fixed-seed R_01 twelve turns match native character, common and actor tables",
+  "command": "npx playwright test tests/e2e/r01-s01-fixed-seed-turn.spec.ts --workers=1 -g \"fixed-seed R_01 twelve turns\"",
+  "result": "passed",
+  "durationSeconds": 492,
+  "nativeCapture": "analysis/live-startup-20261109-001445",
+  "snapshotEvent": "post-player-followup-command-snapshot",
+  "boundaries": [
+    {
+      "turn": 11,
+      "snapshotIndex": 10,
+      "rng": 1145498986,
+      "rngHex": "0x4446ED6A",
+      "turnState": [
+        1,
+        0,
+        11,
+        20,
+        2,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "unsupported": [],
+      "comparison": {
+        "characters": "exact",
+        "common": "exact",
+        "actorRecords": "exact",
+        "cameraDwords": "exact",
+        "stateGameplayDiffs": [],
+        "statePhaseOnlyDiffs": [
+          5,
+          24
+        ],
+        "state": "exact except documented animation/weather bytes +0x05 and +0x18"
+      },
+      "nativeSha256": {
+        "characters": "ea3b9182ec49da7596074e6c549b065c69a1a2623e7c42225adcbd696733508f",
+        "common": "df32ab69ffea45fde91f120bfa7828805c0463c7eb76f78415b0e2747670f6d8",
+        "actorRecords": "b5f251f365614aaf2681e1ba96162e50217be9ff2b7d39e2db5165b11cd11e8c",
+        "state": "0d8f98a2988ff3707654f34df9d929be6eba89a7abfdf32c0aaf6f63e0ac7707",
+        "mapView": "3c0a5c137653dd411014f0d61e0f0bb9bc0903934183511b1752493e2f303b92"
+      }
+    },
+    {
+      "turn": 12,
+      "snapshotIndex": 11,
+      "rng": 2464548805,
+      "rngHex": "0x92E607C5",
+      "turnState": [
+        1,
+        0,
+        12,
+        20,
+        3,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        2
+      ],
+      "unsupported": [],
+      "comparison": {
+        "characters": "exact",
+        "common": "exact",
+        "actorRecords": "exact",
+        "cameraDwords": "exact",
+        "stateGameplayDiffs": [],
+        "statePhaseOnlyDiffs": [
+          5,
+          24
+        ],
+        "state": "exact except documented animation/weather bytes +0x05 and +0x18"
+      },
+      "nativeSha256": {
+        "characters": "5ecc8e34f9dacb08fc29d5db25821ac80b98bcda0c2bc8352e1fa22a37ef4478",
+        "common": "df32ab69ffea45fde91f120bfa7828805c0463c7eb76f78415b0e2747670f6d8",
+        "actorRecords": "1234c5dd5287b1f4b4b85393b9a3093f209aa99636126c48c523df2f177ab0d8",
+        "state": "74720dd25370e2d507a018ce2d2b120158d1f284d408f3c57de27a8a27c9902e",
+        "mapView": "3c0a5c137653dd411014f0d61e0f0bb9bc0903934183511b1752493e2f303b92"
+      }
+    }
+  ],
+  "webOutput": "analysis/r01-s01-twelve-turn-web-validation.json"
+}

@@ -1,5 +1,11 @@
 import handlerSemantics from '../../../data/native/eex-handler-semantics.json';
 import {defineNativeFunction} from '../registry';
+import {
+  nativeReadInterpreterRows40fba9,
+  nativeReadInterpreterWord40fce2
+} from '../functions/textInterpreter';
+import {nativeUpdateInterpreterRow} from '../functions/wrapperFunctions';
+import type {NativeScriptQueueHost} from '../functions/scriptQueueAdvance';
 
 export interface EexBranch {segment:number;branch:number;offset:number;payloadOffset:number;size:number;}
 export interface EexCommandParameter {tag:number;value:number|Uint8Array;}
@@ -170,16 +176,107 @@ export function parseEexCommands(data:Uint8Array,start:number,end:number=start+6
   return commands;
 }
 
-/** Original 0x4100A1: the last satisfied predicate branch wins. */
+function readEexStateI32(bytes:Uint8Array,offset:number):number{
+  return new DataView(
+    bytes.buffer,bytes.byteOffset+offset,4
+  ).getInt32(0,true);
+}
+
+function writeEexStateU32(
+  bytes:Uint8Array,offset:number,value:number
+):void{
+  new DataView(
+    bytes.buffer,bytes.byteOffset+offset,4
+  ).setUint32(0,value>>>0,true);
+}
+
+/**
+ * Original 0x4100A1 interpreter predicate/layout selection.
+ *
+ * A pending +0x10 word is retried through vtable +0x0C. Otherwise the row
+ * count at +0x18 is read, each row runs vtable +0x08 until result three, and
+ * the first five state dwords are snapshotted only when every stop code is one
+ * or three. Invalid snapshot coordinates reject the layout; otherwise the
+ * snapshot is committed and 0x42B510 is called on both exits.
+ */
 export const nativeSelectEexBranch=defineNativeFunction(
-  {address:'0x004100A1',name:'FUN_004100A1',status:'partial',evidence:'native-eex-branch-selection-validation.json'},
-  (predicates:number[][],choice:number)=>{
-    const flags=predicates.map(values=>values.every(value=>value===choice));
-    let selected=-1;
-    for(let index=0;index<flags.length;index++)if(flags[index])selected=index;
-    return {selected:selected<0?undefined:selected,flags};
+  {
+    address:'0x004100A1',name:'FUN_004100A1',
+    evidence:
+      'docs/native-main/pseudocode/004100a1.c; vtable 0x00486610 and ' +
+      '0x00492F90 live state snapshot'
+  },
+  (
+    state:{bytes:Uint8Array},host:NativeScriptQueueHost
+  ):0|1=>{
+    if((readEexStateI32(state.bytes,0x10)&0xffff)===0xffff){
+      if(readEexStateI32(state.bytes,0x28)===0)return 0;
+      if(readEexStateI32(state.bytes,0x2c)!==0)return 0;
+      nativeUpdateInterpreterRow(state);
+      const count=nativeReadInterpreterWord40fce2(state)&0xffff;
+      writeEexStateU32(state.bytes,0x24,count);
+      const snapshot=Uint32Array.of(
+        0xffffffff,0xffffffff,0,0x0000ffff,0xffffffff
+      );
+      for(let index=0;index<count;index++){
+        nativeReadInterpreterRows40fba9(state,index);
+        if(readEexStateI32(state.bytes,0x34)!==0){
+          nativeReadInterpreterWord40fce2(state);
+        }
+        nativeReadInterpreterWord40fce2(state);
+        let select=true;
+        let result:number;
+        do{
+          result=host.nextState()|0;
+          if(result===0||result===1){
+            select=select&&result===1;
+          }
+        }while(result!==3);
+        if(select){
+          for(let word=0;word<snapshot.length;word++){
+            snapshot[word]=new DataView(
+              state.bytes.buffer,
+              state.bytes.byteOffset+4+word*4,
+              4
+            ).getUint32(0,true);
+          }
+        }
+      }
+      if(
+        (snapshot[0]!|0)<0
+        ||(snapshot[1]!|0)<0
+      ){
+        host.clearInterpreter();
+        return 0;
+      }
+      for(let word=0;word<snapshot.length;word++){
+        writeEexStateU32(
+          state.bytes,4+word*4,snapshot[word]!
+        );
+      }
+      host.clearInterpreter();
+      return 1;
+    }
+    if(host.noAction()===0){
+      const view=new DataView(
+        state.bytes.buffer,state.bytes.byteOffset+0x10,4
+      );
+      view.setUint16(0,0xffff,true);
+      return 1;
+    }
+    return 0;
   }
 );
+
+/** High-level predicate model used by already-decoded scenario branches. */
+export function selectEexBranchModel(
+  predicates:number[][],choice:number
+):{selected:number|undefined;flags:boolean[]}{
+  const flags=predicates.map(values=>values.every(value=>value===choice));
+  let selected=-1;
+  for(let index=0;index<flags.length;index++)if(flags[index])selected=index;
+  return {selected:selected<0?undefined:selected,flags};
+}
 
 /** Layout consumed by 0x4100A1: predicates, zero terminator, body length, body. */
 export function parseEexBranchProgram(data:Uint8Array,branch:EexBranch,limit=10000):EexBranchProgram{

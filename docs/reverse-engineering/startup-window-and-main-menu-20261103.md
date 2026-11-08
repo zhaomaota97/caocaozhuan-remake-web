@@ -1,0 +1,181 @@
+# Startup window and main-menu surface
+
+## Native window lifecycle
+
+The live startup capture `analysis/live-startup-20261017-005637` records a
+`640x440` client while the chapter LOGO and main-menu command dialog are shown.
+After entering the battle, later captures in the same run are `968x832`. The
+scenario-size E2E also verifies that different maps change the Canvas backing
+resolution without CSS scaling.
+
+The native `0x47B75A/0x47BAC7/0x47BDE5` path remains the source for normal and
+maximized battle geometry. Browser host resizing must therefore update the
+logical Canvas surface, generated HUD/modal geometry and input transforms; it
+must not resize only the CSS presentation of a fixed game image.
+
+## Main-menu regression
+
+Web previously applied the maximized battle-window geometry while the startup
+LOGO was active. The `640x400` chapter LOGO was drawn at native `(0,40)`, leaving
+the previously initialized battle scene visible to its right and below. The
+startup main menu then appeared as an overlay on a mixed title/battle scene.
+
+The startup presentation now selects the native `640x440` base client until the
+final LOGO state ends. Its top strip is rebuilt as the native shell:
+
+- system-face background;
+- native toolbar buttons without campaign indicators;
+- empty map-name, turn-name and progress controls using the native control
+  rectangles and bevel colors;
+- the final chapter LOGO and three emblem blits;
+- dialog layers, including resource-193 main menu, above the startup surface.
+
+Battle HUD text and floating child commands are suppressed while the startup
+surface owns the client. The untrimmed `640x440` client is now RGB-exact against
+`tests/fixtures/native-startup-client.png`: `0` differing pixels out of
+`281600`. The menu-over-logo state is captured in
+`analysis/web-startup-main-menu-20261103.png`.
+
+The four resource-193 commands follow standard native push-button input
+semantics rather than dispatching on browser pointer-down. Pointer-down records
+the pressed control and paints its native pressed frame; only a release inside
+the same control sends the dialog's `WM_COMMAND/BN_CLICKED` equivalent. Moving
+outside before release clears the press without executing a command. The main
+menu E2E verifies hover, pressed, inside-release and drag-out-cancel states.
+
+`0x41BF67` selects CD track `0x12` before entering this dialog loop. The
+production startup path now invokes that same `0x4745FE` selection, and the
+browser audio host retains the requested track across an initial autoplay-policy
+rejection so the next user gesture resumes it. Button completion also enters
+the shared `0x465392` UI-sound path with sound id zero; the effect is preloaded,
+so the first click reaches the native one-shot dispatcher synchronously.
+
+Command `1027` owns the transition out of the startup transaction. It now
+releases both the resource-193 dialog and the completed chapter-LOGO surface
+before the `R_00` opening scene begins, preventing the startup image from
+remaining as a backdrop. The simulated Windows title bar is browser chrome and
+is explicitly non-selectable and non-draggable; its control hover behavior
+remains unchanged. A caption double click still follows the native
+`WM_NCLBUTTONDBLCLK` maximize/restore activation because the native style has
+`WS_MAXIMIZEBOX`.
+
+## Verification
+
+- `native startup video and chapter LOGO preserve native sequence and pixels`
+  checks the native media order, `640x440` startup client and zero-pixel full
+  startup surface.
+- `clean startup reveals only after the native startup surface paints` keeps
+  the document hidden through module evaluation, delays the first DOM reveal
+  until the startup renderer has painted its first native frame, verifies the
+  512x384 `PRESS.AVI` decode at native `(64,28)`, and checks that its Opus track
+  is present and unmuted.
+- `third-wave static frame retains the native Logo.e5 pixels and colors`
+  compares the complete 640x480 `LOGO.E5` entry 12 surface against the fixture
+  exported by `tools/export-native-third-wave.py` and requires zero differing
+  RGB pixels. The fixture applies the native persistent palette sequence
+  `LOGO_P.E5` entry 0 -> entry 3 -> entry 0; using entry 0 for the publisher
+  still produced the characteristic rainbow channel swap. The visible 640x400
+  region also matches native cold-start capture
+  `analysis/live-startup-20261106-101205` except for its capture-host black
+  overlay.
+- `post-battle GAME OVER uses native LOGO entry 7 and retry prompt` verifies
+  the 0x42C0A2 LOGO_P entry-2 palette, the 640x400 surface at `(0,40)`, and the
+  resource-340 retry dialog. `retry acceptance clears GAME OVER and presents
+  the chapter logo frame` verifies the same-document 0x42BD60 handoff, all four
+  logo placements and return to the application menu. `rejected retry presents
+  the native KOEI exit surface before teardown` verifies the
+  `0x42B5F0(1) -> 0x42B6B2` LOGO entry-6 palette/surface, terminal teardown and
+  close request. Regenerate the GAME OVER oracle with
+  `python tools/export-native-game-over.py`; regenerate the exit oracle with
+  `python tools/export-native-game-over.py --entry 6 --palette-entry 1
+  --output analysis/logo6-decoded.png`.
+- `mute query hard-mutes startup video and blocks gesture unmute` verifies that
+  the host-level `mute=1` override marks the decoded video element muted before
+  playback and does not restore its audio track on the first browser gesture.
+- `startup LOGO ignores clicks because its native pacing gate is zero` verifies
+  that the five-second Logo clip cannot be skipped by a canvas click.
+- `new game command starts the native R_00 queue in the current document`
+  drives resource-193 command `1027` through the real pointer path and requires
+  an unchanged URL, no main-frame navigation, a hidden main menu and an active
+  `R_00` transaction. It also requires the chapter-LOGO surface to be released,
+  the UI-sound dispatcher to receive id zero, and sound zero to be prepared.
+- `clean startup reveals only after the native startup surface paints` requires
+  startup track `0x12` to be actively playing after the menu appears and checks
+  that the simulated title bar, APPMENU bar and small-map caption cannot be
+  selected or text-dragged. The test performs real mouse drags across all three
+  native chrome surfaces while retaining the title-bar and small-map button
+  hover behavior.
+- `native client size follows each scenario without CSS scaling` checks that
+  Canvas width/height and CSS width/height follow different map dimensions.
+- `save dialog controls stay aligned after viewport resize` checks that HTML
+  hit layers follow regenerated Canvas geometry after resize.
+
+## Browser boot visibility
+
+The clean URL previously exposed the static diagnostic shell before the module
+graph finished loading. A 100 ms startup capture,
+`analysis/web-startup-2026-11-05T07-27-02-847Z`, showed the visible `S_00`
+heading, scenario selectors, loading status and battle command buttons during
+the first 0.5 seconds. The same capture then showed a partially initialized
+native window before the first startup media frame.
+
+`index.html` now establishes a native-black boot guard before the stylesheet or
+application module is evaluated. `BattleCanvas` reports the first successfully
+painted startup video, LOGO still or fallback render, and only then removes the
+boot guard. The captured post-fix sequence
+`analysis/web-startup-2026-11-05T07-31-08-205Z` has no debug DOM visible in any
+pre-startup frame; the shell appears only when the native startup surface is
+ready.
+
+The startup decoder origin was previously calculated while the shared renderer
+still held the 968x592 battle viewport. It remained fixed after the startup
+client returned to 640x440, shifting `Press.webm` to `(228,104)`. Video origins
+are now calculated at paint time against the current startup client, restoring
+native `(64,28)` for the 512x384 Press clip and `(160,100)` for the 320x240 Logo
+clip. Browser autoplay now attempts the native unmuted path first and only falls
+back to muted playback when the browser rejects audible autoplay.
+
+The migrated Opus tracks were present for both startup clips. Decode matrices
+for matching Press/Logo AVI and WebM frames differ only by lossy-transcode noise
+(mean absolute RGB channel error below 1.4/255); the Koei logo's initial gray
+fade is present in the source AVI and is not a Web palette defect.
+
+The `mute=1` query is a browser-host accessibility override rather than a
+native game setting. It is applied to startup AVI/WebM playback as well as the
+Web Audio host, so it cannot leak the `PRESS.AVI` or `LOGO.AVI` soundtrack.
+Without that query, the native unmuted path is still attempted first and the
+muted fallback is used only when browser autoplay policy rejects audible play.
+
+AVI input ownership now follows `0x41F4BD`/`0x41EFBE`. Only clips entering the
+native `0x42C646(pacing)` path are interruptible, and only a click inside the
+centered AVI child-window rectangle can stop the clip. Clicks outside that
+rectangle leave playback running. The third media argument is the native
+`resumeRequest`; it is not a stop flag. In particular the startup Logo call
+`[0,0,1,0,0]` has a zero pacing argument and remains non-skippable.
+
+## Third-wave static frame and process continuity
+
+The visual sequence is not three videos. The native `0x42B95E` presentation
+trace is `PRESS.AVI`, static `LOGO.E5` entry 12 (第三波), a 3000 ms delay,
+`LOGO.AVI`, then the static chapter LOGO and emblems. Entry 12 has no audio
+track. Its green/yellow/red/blue horizontal bands are part of the original
+indexed image sourced from `LOGO_P.E5`; they are not VP9 chroma artifacts and
+must not be removed by the host.
+
+Startup AVI completion also no longer paints the underlying battle surface
+before the next static LOGO is committed. The native trace has no intermediate
+frame between those requests, so the startup path retains the final decoded AVI
+frame until the following still is ready.
+
+Resource-193 command `1027` remains inside the existing native process. It
+initializes character sources, installs the fresh checkpoint mode, loads
+`R_00.EEX` and then `S_00.EEX`, and runs the native new-game opening. Reloading
+the document or adding a `newGame=1` URL parameter is not part of the original
+control flow.
+
+The chapter-LOGO pixel fixture waits for the completed startup transaction to
+open the application menu before hiding that menu and sampling the retained
+LOGO surface underneath. Waiting only for the LOGO still allowed the later
+asynchronous menu-open step to race the capture and produce a false failure.
+After this ordering fix the chapter-LOGO test passes five consecutive runs.
+

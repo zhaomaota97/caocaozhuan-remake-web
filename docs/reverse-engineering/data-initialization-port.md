@@ -58,3 +58,21 @@ checks the item and class-growth destinations byte-for-byte against the
 captured native tables. It also checks the expanded character fixture,
 record parser widths and caps, the `0x41B639` loader order, missing-container
 failure, and logo-mode persistence branches.
+
+## Entries 6-9
+
+Entries 6-9 decode to the following fixed sparse record shapes:
+
+| Entry | Decoded bytes | Repeated record size | Record count |
+| ---: | ---: | ---: | ---: |
+| 6 | 8704 | 17 | 512 |
+| 7 | 1768 | 17 | 104 |
+| 8 | 1156 | 17 | 68 |
+| 9 | 1218 | 21 | 58 |
+
+Every non-zero record contains the same four-byte sequence `D6 D5 B6 CB`
+followed by zero padding. All recovered literal calls to loader `0x41B51E`
+use entries `0..5`; the live new-game/story probe also requested only `0..5`.
+Therefore entries 6-9 are retained as unreferenced/reserved data in this
+shipped executable. No gameplay semantics are assigned because no loader,
+population target or runtime consumer was observed.

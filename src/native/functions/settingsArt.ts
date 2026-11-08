@@ -37,7 +37,6 @@ export const nativeRenderSettingsArt=defineNativeFunction(
   {
     address:'0x0045DAF5',
     name:'FUN_0045daf5',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0045daf5.c'
   },
   (

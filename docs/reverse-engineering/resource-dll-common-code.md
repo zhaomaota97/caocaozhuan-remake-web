@@ -1,13 +1,30 @@
-# 资源 DLL 共用代码审计
+# Resource DLL common-code audit
 
-`Cmdicon.dll`、`Itemicon.dll`、`Mapatr.dll`、`Mgcicon.dll` 各自由 Rizin 发现 74 个函数，均只有模块入口级导出，且 `.text` SHA-256 完全相同：
+Rizin finds 74 functions in each of `Cmdicon.dll`, `Itemicon.dll`,
+`Mapatr.dll`, and `Mgcicon.dll`. They expose only module-entry resources, and
+their `.text` SHA-256 is identical:
 
 ```text
 e48333d5c7e7e1fc3e420d4070c8b94f25f258cf14be84d46582b9ecc3c002ff
 ```
 
-它们的差异来自资源段：图标、地图或菜单图像资源数量不同。当前证据支持把它们视为同一资源加载/窗口代码的四个资源变体，而不是四套独立游戏逻辑。资源 DLL 的业务语义重点应放在资源 ID 到资源段内容的映射；公共代码不需要重复分析四次。
+The differences are resource sections: the icon, map, or menu image count
+changes. The evidence supports treating them as four resource variants of one
+common loader/window implementation, not four independent gameplay
+controllers. Business semantics belong in the resource-ID mapping; the common
+host code does not need to be analyzed four times.
 
-资源数量复核：`Cmdicon.dll` 4 个、`Itemicon.dll` 210 个、`Mapatr.dll` 28 个、`Mgcicon.dll` 62 个；四者资源类型均为 Windows 图像类型 `2`。
+Resource counts are `Cmdicon.dll` 4, `Itemicon.dll` 210, `Mapatr.dll` 28 and
+`Mgcicon.dll` 62. All four use Windows resource type `2` (image).
 
-证据：`analysis/dll-inventory.json`、`analysis/dll-rizin-inventory.json`、`analysis/dll-resources/`。
+The regenerated classified graph is in `analysis/dll-rizin-inventory.json`,
+`analysis/dll-calls.csv`, `analysis/dll-function-inventory-audit.json`, and
+`analysis/dll-callgraph-summary.md`. It contains 515 functions and 1,866
+classified call sites across all six shipped DLLs: 1,373 direct module calls,
+14 local helper calls, 459 resolved imports and 20 calls through runtime
+function-pointer slots. `npm run inventory:dll` regenerates the inventory and
+`npm run verify:dll-functions` checks it for staleness.
+
+The runtime slots and imported API semantics remain explicit DLL boundaries;
+their slot operands are no longer misclassified as unresolved function
+addresses.

@@ -1,0 +1,188 @@
+{
+  "source": "real resource-242 controller 0x486710",
+  "count": 17,
+  "created": {
+    "dialog": "0x391be6",
+    "list": "0x91e14",
+    "count": 17,
+    "clientResult": 1,
+    "clientRect": {
+      "left": 0,
+      "top": 0,
+      "right": 237,
+      "bottom": 305
+    },
+    "windowRectResult": 1,
+    "windowRectInDialog": {
+      "left": 0,
+      "top": 3,
+      "right": 241,
+      "bottom": 312
+    },
+    "dialogClientResult": 1,
+    "dialogClientRect": {
+      "left": 0,
+      "top": 0,
+      "right": 255,
+      "bottom": 272
+    },
+    "rowRects": [
+      {
+        "result": 1,
+        "left": 0,
+        "top": 16,
+        "right": 237,
+        "bottom": 33
+      },
+      {
+        "result": 1,
+        "left": 0,
+        "top": 33,
+        "right": 237,
+        "bottom": 50
+      },
+      {
+        "result": 1,
+        "left": 0,
+        "top": 50,
+        "right": 237,
+        "bottom": 67
+      },
+      {
+        "result": 1,
+        "left": 0,
+        "top": 67,
+        "right": 237,
+        "bottom": 84
+      },
+      {
+        "result": 1,
+        "left": 0,
+        "top": 84,
+        "right": 237,
+        "bottom": 101
+      },
+      {
+        "result": 1,
+        "left": 0,
+        "top": 101,
+        "right": 237,
+        "bottom": 118
+      },
+      {
+        "result": 1,
+        "left": 0,
+        "top": 118,
+        "right": 237,
+        "bottom": 135
+      },
+      {
+        "result": 1,
+        "left": 0,
+        "top": 135,
+        "right": 237,
+        "bottom": 152
+      },
+      {
+        "result": 1,
+        "left": 0,
+        "top": 152,
+        "right": 237,
+        "bottom": 169
+      },
+      {
+        "result": 1,
+        "left": 0,
+        "top": 169,
+        "right": 237,
+        "bottom": 186
+      },
+      {
+        "result": 1,
+        "left": 0,
+        "top": 186,
+        "right": 237,
+        "bottom": 203
+      },
+      {
+        "result": 1,
+        "left": 0,
+        "top": 203,
+        "right": 237,
+        "bottom": 220
+      },
+      {
+        "result": 1,
+        "left": 0,
+        "top": 220,
+        "right": 237,
+        "bottom": 237
+      },
+      {
+        "result": 1,
+        "left": 0,
+        "top": 237,
+        "right": 237,
+        "bottom": 254
+      },
+      {
+        "result": 1,
+        "left": 0,
+        "top": 254,
+        "right": 237,
+        "bottom": 271
+      },
+      {
+        "result": 1,
+        "left": 0,
+        "top": 271,
+        "right": 237,
+        "bottom": 288
+      },
+      {
+        "result": 1,
+        "left": 0,
+        "top": 288,
+        "right": 237,
+        "bottom": 305
+      }
+    ]
+  },
+  "selection": {
+    "result": 1,
+    "target": "0",
+    "focusBefore": "0x41dc6",
+    "previousFocus": "0x71e10",
+    "focusAfter": "0x91e14",
+    "foregroundAfter": "0x2f0dda",
+    "foregroundResult": 0,
+    "mouseDown": 0,
+    "mouseUp": 0,
+    "activeResult": "0x391be6",
+    "stateAfterClick": 0,
+    "stateAfterSet": 0,
+    "stateAfterSetItem": 0,
+    "setItemResult": 1,
+    "keyDown": 0,
+    "keyUp": 0,
+    "itemState": 3
+  },
+  "columnWidths": [
+    123,
+    78,
+    36
+  ],
+  "normalSha256": "ca71f0e57cfea33f623de9e56990de8d73705854ef01bd800248fa8c64719725",
+  "selectedSha256": "ddd3d97ea49d23135fb6565608e09e7ea30984491d683d94e41abef2820ca406",
+  "normalListSha256": "a36e593835a783d746bafeec8307d4fe591da10b4c0a67417f419d4817dd3a1d",
+  "selectedListSha256": "70afe47cddcc222b26bdb030b29ce4d327320d7132959baadedec400fc9b3366",
+  "normal": "docs/reverse-engineering/native-live-ui-states-20261025/item-menu-controller-many/resource-242-controller-many-normal.png",
+  "selected": "docs/reverse-engineering/native-live-ui-states-20261025/item-menu-controller-many/resource-242-controller-many-selected.png",
+  "normalList": "docs/reverse-engineering/native-live-ui-states-20261025/item-menu-controller-many/resource-242-controller-many-normal-list.png",
+  "selectedList": "docs/reverse-engineering/native-live-ui-states-20261025/item-menu-controller-many/resource-242-controller-many-selected-list.png",
+  "background": true,
+  "offscreenPosition": [
+    -30000,
+    -30000
+  ]
+}

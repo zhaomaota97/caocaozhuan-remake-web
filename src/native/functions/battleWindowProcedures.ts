@@ -6,6 +6,139 @@ import {
 import {
   nativeConfigSetByte01,nativeDialogDword14,nativeDialogDword18
 } from './recordFields';
+import {
+  nativePumpWindowMessages,type NativeMessagePumpHost
+} from './windowMessages';
+import {
+  nativeState28EqualsFive,nativeState28EqualsOne,
+  nativeState28EqualsThree,nativeState30EqualsFour,
+  nativeState30EqualsSix,nativeState30EqualsTwo
+} from './miscNativeFunctions';
+
+function readStateDword(state:{bytes:Uint8Array},offset:number):number{
+  if(offset+4>state.bytes.length){
+    throw new RangeError('Native mouse state is truncated');
+  }
+  return new DataView(
+    state.bytes.buffer,state.bytes.byteOffset,state.bytes.byteLength
+  ).getInt32(offset,true);
+}
+
+function writeStateDword(
+  state:{bytes:Uint8Array},offset:number,value:number
+):void{
+  if(offset+4>state.bytes.length){
+    throw new RangeError('Native mouse state is truncated');
+  }
+  new DataView(
+    state.bytes.buffer,state.bytes.byteOffset,state.bytes.byteLength
+  ).setInt32(offset,value|0,true);
+}
+
+export interface NativeMouseState {
+  bytes:Uint8Array;
+  window:unknown;
+}
+
+export interface NativeMouseTrackingHost extends NativeMessagePumpHost {
+  activeWindow():unknown;
+  mainWindow():unknown;
+  cursorPosition():{x:number;y:number};
+  screenToClient(window:unknown,point:{x:number;y:number}):{x:number;y:number};
+  clientRect(window:unknown):{
+    left:number;top:number;right:number;bottom:number;
+  };
+}
+
+/**
+ * Original 0x4261DD cursor position refresh. The screen-space point and the
+ * client-space point occupy separate native dwords at +0x10 and +0x18.
+ */
+export const nativeRefreshMousePosition=defineNativeFunction(
+  {
+    address:'0x004261DD',
+    name:'FUN_004261dd',
+    evidence:'docs/native-main/pseudocode/004261dd.c'
+  },
+  (
+    state:NativeMouseState,window:unknown,host:NativeMouseTrackingHost
+  ):number=>{
+    if(window===host.activeWindow()){
+      const screen=host.cursorPosition();
+      writeStateDword(state,0x10,screen.x);
+      writeStateDword(state,0x14,screen.y);
+      const client=host.screenToClient(window,screen);
+      writeStateDword(state,0x18,client.x);
+      writeStateDword(state,0x1c,client.y);
+      return 0x18;
+    }
+    return 0x20;
+  }
+);
+
+/**
+ * Original 0x425BC2. It first pumps one pending message, then refreshes the
+ * main-window/client cursor fields through 0x4261DD.
+ */
+export const nativeRefreshBattleMousePosition=defineNativeFunction(
+  {
+    address:'0x00425BC2',
+    name:'FUN_00425bc2',
+    evidence:'docs/native-main/pseudocode/00425bc2.c'
+  },
+  (
+    state:NativeMouseState,host:NativeMouseTrackingHost
+  ):void=>{
+    nativePumpWindowMessages(host);
+    nativeRefreshMousePosition(state,host.mainWindow(),host);
+  }
+);
+
+/**
+ * Original 0x4263C5 active-window/client hit-state query.
+ *
+ * The six state predicates are evaluated in native order, producing action
+ * codes 1, 2, 5, 6, 3, 4 respectively.
+ */
+export const nativeMouseHitState=defineNativeFunction(
+  {
+    address:'0x004263C5',
+    name:'FUN_004263c5',
+    evidence:'docs/native-main/pseudocode/004263c5.c'
+  },
+  (
+    state:NativeMouseState,window:unknown,host:NativeMouseTrackingHost
+  ):0|1|2|3|4|5|6=>{
+    host.pumpOne();
+    const active=host.activeWindow();
+    if(window!==active||state.window!==active)return 0;
+    nativeRefreshMousePosition(state,window,host);
+    const rect=host.clientRect(window);
+    const x=readStateDword(state,0x18);
+    const y=readStateDword(state,0x1c);
+    if(x<rect.left||y<rect.top||rect.right<x||rect.bottom<y)return 0;
+    if(nativeState28EqualsOne(readStateDword(state,0x28)))return 1;
+    if(nativeState30EqualsTwo(readStateDword(state,0x30)))return 2;
+    if(nativeState28EqualsFive(readStateDword(state,0x28)))return 5;
+    if(nativeState30EqualsSix(readStateDword(state,0x30)))return 6;
+    if(nativeState28EqualsThree(readStateDword(state,0x28)))return 3;
+    if(nativeState30EqualsFour(readStateDword(state,0x30)))return 4;
+    return 0;
+  }
+);
+
+/** Original 0x425C0D mouse-action normalization for the main window. */
+export const nativeMouseActionState=defineNativeFunction(
+  {
+    address:'0x00425C0D',
+    name:'FUN_00425c0d',
+    evidence:'docs/native-main/pseudocode/00425c0d.c'
+  },
+  (state:NativeMouseState,host:NativeMouseTrackingHost):0|1|2=>{
+    const result=nativeMouseHitState(state,host.mainWindow(),host);
+    return result===1||result===5?1:result===2||result===6?2:0;
+  }
+);
 
 export interface NativeWindowProcHost {
   defWindowProc(
@@ -56,7 +189,7 @@ export interface NativeVictoryConditionsHost {
  */
 export const nativeOpenVictoryConditions=defineNativeFunction(
   {
-    address:'0x00449CEC',name:'FUN_00449cec',status:'partial',
+    address:'0x00449CEC',name:'FUN_00449cec',
     evidence:'docs/native-main/pseudocode/00449cec.c'
   },
   (host:NativeVictoryConditionsHost):void=>{
@@ -83,7 +216,7 @@ export interface NativeSmallMapCommandHost {
 /** Original 0x449D96 small-map toolbar command. */
 export const nativeOpenSmallMapCommand=defineNativeFunction(
   {
-    address:'0x00449D96',name:'FUN_00449d96',status:'partial',
+    address:'0x00449D96',name:'FUN_00449d96',
     evidence:'docs/native-main/pseudocode/00449d96.c'
   },
   (host:NativeSmallMapCommandHost):void=>{
@@ -109,7 +242,7 @@ export interface NativeTurnCommandHost {
  */
 export const nativeEndTurnCommand=defineNativeFunction(
   {
-    address:'0x00449CAE',name:'FUN_00449cae',status:'partial',
+    address:'0x00449CAE',name:'FUN_00449cae',
     evidence:'docs/native-main/pseudocode/00449cae.c'
   },
   (
@@ -146,7 +279,7 @@ export interface NativeNextUnitCommandHost {
  */
 export const nativeNextUnexecutedUnitCommand=defineNativeFunction(
   {
-    address:'0x00449CD2',name:'FUN_00449cd2',status:'partial',
+    address:'0x00449CD2',name:'FUN_00449cd2',
     evidence:'docs/native-main/pseudocode/00449cd2.c'
   },
   (
@@ -269,6 +402,16 @@ function battleToolbarTooltip(command:number):string{
 }
 
 /**
+ * Exact 0x474E57 WM_MOUSEACTIVATE branch. Value 2 is MA_ACTIVATEANCHOR:
+ * activate the window but consume the pointer click that caused activation.
+ */
+export function nativeBattleMouseActivate474e57(
+  runtimeActive:boolean,pointerY:number
+):0|2{
+  return runtimeActive&&0x38<pointerY?2:0;
+}
+
+/**
  * Original 0x474E57 main battle-window procedure.
  *
  * Window sizing, activation, toolbar tooltip notifications, command routing,
@@ -277,7 +420,7 @@ function battleToolbarTooltip(command:number):string{
  */
 export const nativeMainBattleWindowProc=defineNativeFunction(
   {
-    address:'0x00474E57',name:'FUN_00474e57',status:'partial',
+    address:'0x00474E57',name:'FUN_00474e57',
     evidence:'docs/native-main/pseudocode/00474e57.c'
   },
   (
@@ -293,7 +436,10 @@ export const nativeMainBattleWindowProc=defineNativeFunction(
       }
     }else if(message<0x22){
       if(message===0x21){
-        if(host.runtimeActive()&&0x38<host.pointerY())return 2;
+        const result=nativeBattleMouseActivate474e57(
+          host.runtimeActive(),host.pointerY()
+        );
+        if(result!==0)return result;
       }else if(message===0x14){
         return 0;
       }
@@ -363,7 +509,7 @@ export const nativeMainBattleWindowProc=defineNativeFunction(
  */
 export const nativeDispatchBattleCommand=defineNativeFunction(
   {
-    address:'0x00474C59',name:'FUN_00474c59',status:'partial',
+    address:'0x00474C59',name:'FUN_00474c59',
     evidence:'docs/native-main/pseudocode/00474c59.c'
   },
   (command:number,host:NativeBattleCommandHost):0=>{
@@ -410,7 +556,7 @@ const soldierFaceWindowProc:SimpleNativeWindowProc=(
   window,message,wParam,lParam,host
 )=>simpleWindowProcedure(window,message,wParam,lParam,host);
 export const nativeSoldierFaceWindowProc=defineNativeFunction(
-  {address:'0x0046032B',name:'FUN_0046032b',status:'partial',
+  {address:'0x0046032B',name:'FUN_0046032b',
     evidence:'docs/native-main/pseudocode/0046032b.c'},
   soldierFaceWindowProc
 );
@@ -418,7 +564,7 @@ const soldierCharWindowProc:SimpleNativeWindowProc=(
   window,message,wParam,lParam,host
 )=>simpleWindowProcedure(window,message,wParam,lParam,host);
 export const nativeSoldierCharWindowProc=defineNativeFunction(
-  {address:'0x00460376',name:'FUN_00460376',status:'partial',
+  {address:'0x00460376',name:'FUN_00460376',
     evidence:'docs/native-main/pseudocode/00460376.c'},
   soldierCharWindowProc
 );
@@ -426,7 +572,7 @@ const weatherWindowProc:SimpleNativeWindowProc=(
   window,message,wParam,lParam,host
 )=>simpleWindowProcedure(window,message,wParam,lParam,host);
 export const nativeWeatherWindowProc=defineNativeFunction(
-  {address:'0x00460511',name:'FUN_00460511',status:'partial',
+  {address:'0x00460511',name:'FUN_00460511',
     evidence:'docs/native-main/pseudocode/00460511.c'},
   weatherWindowProc
 );
@@ -434,7 +580,7 @@ const effectWindowProc:SimpleNativeWindowProc=(
   window,message,wParam,lParam,host
 )=>simpleWindowProcedure(window,message,wParam,lParam,host);
 export const nativeEffectWindowProc=defineNativeFunction(
-  {address:'0x0046055C',name:'FUN_0046055c',status:'partial',
+  {address:'0x0046055C',name:'FUN_0046055c',
     evidence:'docs/native-main/pseudocode/0046055c.c'},
   effectWindowProc
 );
@@ -442,7 +588,7 @@ const influenceWindowProc:SimpleNativeWindowProc=(
   window,message,wParam,lParam,host
 )=>simpleWindowProcedure(window,message,wParam,lParam,host);
 export const nativeInfluenceWindowProc=defineNativeFunction(
-  {address:'0x004605A7',name:'FUN_004605a7',status:'partial',
+  {address:'0x004605A7',name:'FUN_004605a7',
     evidence:'docs/native-main/pseudocode/004605a7.c'},
   influenceWindowProc
 );
@@ -450,7 +596,7 @@ const namePutWindowProc:SimpleNativeWindowProc=(
   window,message,wParam,lParam,host
 )=>simpleWindowProcedure(window,message,wParam,lParam,host);
 export const nativeNamePutWindowProc=defineNativeFunction(
-  {address:'0x004605F2',name:'FUN_004605f2',status:'partial',
+  {address:'0x004605F2',name:'FUN_004605f2',
     evidence:'docs/native-main/pseudocode/004605f2.c'},
   namePutWindowProc
 );
@@ -458,7 +604,7 @@ const practiceWindowProc:SimpleNativeWindowProc=(
   window,message,wParam,lParam,host
 )=>simpleWindowProcedure(window,message,wParam,lParam,host);
 export const nativePracticeWindowProc=defineNativeFunction(
-  {address:'0x0046063D',name:'FUN_0046063d',status:'partial',
+  {address:'0x0046063D',name:'FUN_0046063d',
     evidence:'docs/native-main/pseudocode/0046063d.c'},
   practiceWindowProc
 );
@@ -466,7 +612,7 @@ const mgcEffectWindowProc:SimpleNativeWindowProc=(
   window,message,wParam,lParam,host
 )=>simpleWindowProcedure(window,message,wParam,lParam,host);
 export const nativeMgcEffectWindowProc=defineNativeFunction(
-  {address:'0x00460688',name:'FUN_00460688',status:'partial',
+  {address:'0x00460688',name:'FUN_00460688',
     evidence:'docs/native-main/pseudocode/00460688.c'},
   mgcEffectWindowProc
 );
@@ -474,7 +620,7 @@ const mgcInfluenceWindowProc:SimpleNativeWindowProc=(
   window,message,wParam,lParam,host
 )=>simpleWindowProcedure(window,message,wParam,lParam,host);
 export const nativeMgcInfluenceWindowProc=defineNativeFunction(
-  {address:'0x004606D3',name:'FUN_004606d3',status:'partial',
+  {address:'0x004606D3',name:'FUN_004606d3',
     evidence:'docs/native-main/pseudocode/004606d3.c'},
   mgcInfluenceWindowProc
 );
@@ -482,7 +628,7 @@ const pracMesBoxWindowProc:SimpleNativeWindowProc=(
   window,message,wParam,lParam,host
 )=>simpleWindowProcedure(window,message,wParam,lParam,host);
 export const nativePracMesBoxWindowProc=defineNativeFunction(
-  {address:'0x0046071E',name:'FUN_0046071e',status:'partial',
+  {address:'0x0046071E',name:'FUN_0046071e',
     evidence:'docs/native-main/pseudocode/0046071e.c'},
   pracMesBoxWindowProc
 );
@@ -490,7 +636,7 @@ const tokugiEffWindowProc:SimpleNativeWindowProc=(
   window,message,wParam,lParam,host
 )=>simpleWindowProcedure(window,message,wParam,lParam,host);
 export const nativeTokugiEffWindowProc=defineNativeFunction(
-  {address:'0x00460769',name:'FUN_00460769',status:'partial',
+  {address:'0x00460769',name:'FUN_00460769',
     evidence:'docs/native-main/pseudocode/00460769.c'},
   tokugiEffWindowProc
 );
@@ -498,7 +644,7 @@ const tokugiInfWindowProc:SimpleNativeWindowProc=(
   window,message,wParam,lParam,host
 )=>simpleWindowProcedure(window,message,wParam,lParam,host);
 export const nativeTokugiInfWindowProc=defineNativeFunction(
-  {address:'0x004607B4',name:'FUN_004607b4',status:'partial',
+  {address:'0x004607B4',name:'FUN_004607b4',
     evidence:'docs/native-main/pseudocode/004607b4.c'},
   tokugiInfWindowProc
 );
@@ -506,7 +652,7 @@ const hexMapNameWindowProc:SimpleNativeWindowProc=(
   window,message,wParam,lParam,host
 )=>simpleWindowProcedure(window,message,wParam,lParam,host);
 export const nativeHexMapNameWindowProc=defineNativeFunction(
-  {address:'0x00460295',name:'FUN_00460295',status:'partial',
+  {address:'0x00460295',name:'FUN_00460295',
     evidence:'docs/native-main/pseudocode/00460295.c'},
   hexMapNameWindowProc
 );
@@ -514,7 +660,7 @@ const hexTurnNameWindowProc:SimpleNativeWindowProc=(
   window,message,wParam,lParam,host
 )=>simpleWindowProcedure(window,message,wParam,lParam,host);
 export const nativeHexTurnNameWindowProc=defineNativeFunction(
-  {address:'0x004602E0',name:'FUN_004602e0',status:'partial',
+  {address:'0x004602E0',name:'FUN_004602e0',
     evidence:'docs/native-main/pseudocode/004602e0.c'},
   hexTurnNameWindowProc
 );
@@ -532,7 +678,7 @@ export interface NativeSmallMapWindowProcHost extends NativeWindowProcHost {
 /** Original 0x4603C1 SmallMap window procedure. */
 export const nativeSmallMapWindowProc=defineNativeFunction(
   {
-    address:'0x004603C1',name:'FUN_004603c1',status:'partial',
+    address:'0x004603C1',name:'FUN_004603c1',
     evidence:'docs/native-main/pseudocode/004603c1.c'
   },
   (
@@ -588,7 +734,7 @@ function packPoint(lParam:number):[number,number]{
 /** Original 0x45F201 ButaiSlct window procedure. */
 export const nativeButaiSlctWindowProc=defineNativeFunction(
   {
-    address:'0x0045F201',name:'FUN_0045f201',status:'partial',
+    address:'0x0045F201',name:'FUN_0045f201',
     evidence:'docs/native-main/pseudocode/0045f201.c'
   },
   (
@@ -638,7 +784,7 @@ export const nativeButaiSlctWindowProc=defineNativeFunction(
 /** Original 0x45F427 GoButaiSlct window procedure. */
 export const nativeGoButaiSlctWindowProc=defineNativeFunction(
   {
-    address:'0x0045F427',name:'FUN_0045f427',status:'partial',
+    address:'0x0045F427',name:'FUN_0045f427',
     evidence:'docs/native-main/pseudocode/0045f427.c'
   },
   (

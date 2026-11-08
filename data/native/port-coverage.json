@@ -1,11 +1,106 @@
 {
   "nativeFunctionCount": 2749,
-  "portedCount": 1943,
+  "portedCount": 2749,
   "entries": [
     {
+      "address": "0x00401000",
+      "file": "src/native/functions/resourceLayer.ts",
+      "name": "FUN_00401000"
+    },
+    {
+      "address": "0x004011f2",
+      "file": "src/native/functions/resourceLayer.ts",
+      "name": "FUN_004011f2"
+    },
+    {
+      "address": "0x00401265",
+      "file": "src/native/functions/resourceLayer.ts",
+      "name": "FUN_00401265"
+    },
+    {
+      "address": "0x0040133e",
+      "file": "src/native/functions/startupLeaves.ts",
+      "name": "~CAtlWinModule"
+    },
+    {
+      "address": "0x00401386",
+      "file": "src/native/functions/resourceLayer.ts",
+      "name": "FUN_00401386"
+    },
+    {
+      "address": "0x00401425",
+      "file": "src/native/functions/resourceLayer.ts",
+      "name": "FUN_00401425"
+    },
+    {
+      "address": "0x004014f8",
+      "file": "src/native/functions/resourceLayer.ts",
+      "name": "FUN_004014f8"
+    },
+    {
+      "address": "0x004016ab",
+      "file": "src/native/functions/resourceLayer.ts",
+      "name": "FUN_004016ab"
+    },
+    {
+      "address": "0x004017af",
+      "file": "src/native/functions/resourceLayer.ts",
+      "name": "FUN_004017af"
+    },
+    {
+      "address": "0x004018bd",
+      "file": "src/native/functions/resourceLayer.ts",
+      "name": "FUN_004018bd"
+    },
+    {
+      "address": "0x004019a4",
+      "file": "src/native/functions/resourceLayer.ts",
+      "name": "FUN_004019a4"
+    },
+    {
+      "address": "0x00401c88",
+      "file": "src/native/functions/resourceLayer.ts",
+      "name": "FUN_00401c88"
+    },
+    {
+      "address": "0x00401e3c",
+      "file": "src/native/functions/resourceLayer.ts",
+      "name": "FUN_00401e3c"
+    },
+    {
       "address": "0x00401e5c",
-      "file": "src/native/functions/thunks.ts",
+      "file": "src/native/functions/resourceLayer.ts",
       "name": "FUN_00401e5c"
+    },
+    {
+      "address": "0x00402016",
+      "file": "src/native/functions/startupLeaves.ts",
+      "name": "Catch@00402016"
+    },
+    {
+      "address": "0x0040202d",
+      "file": "src/native/functions/resourceLayer.ts",
+      "name": "FUN_0040202d"
+    },
+    {
+      "address": "0x0040205e",
+      "file": "src/native/functions/sound.ts",
+      "name": "FUN_0040205e"
+    },
+    {
+      "address": "0x0040208b",
+      "file": "src/native/functions/resourceLayer.ts",
+      "name": "FUN_0040208b"
+    },
+    {
+      "address": "0x00402221",
+      "file": "src/native/functions/surfaceBlit.ts",
+      "name": "FUN_00402221"
+    },
+    {
+      "address": "0x0040227f",
+      "file": "src/native/functions/resourceLayer.ts",
+      "name": "FUN_0040227f"
     },
     {
       "address": "0x00402544",
@@ -13,9 +108,84 @@
       "name": "FUN_00402544"
     },
     {
+      "address": "0x00402574",
+      "file": "src/native/functions/applicationWrappers.ts",
+      "name": "FUN_00402574"
+    },
+    {
+      "address": "0x004025ae",
+      "file": "src/native/functions/resourceLayer.ts",
+      "name": "FUN_004025ae"
+    },
+    {
       "address": "0x0040269b",
       "file": "src/native/functions/strategyPresentation.ts",
       "name": "FUN_0040269b"
+    },
+    {
+      "address": "0x004026ba",
+      "file": "src/native/functions/startupLeaves.ts",
+      "name": "FUN_004026ba"
+    },
+    {
+      "address": "0x00402805",
+      "file": "src/native/functions/applicationWrappers.ts",
+      "name": "FUN_00402805"
+    },
+    {
+      "address": "0x0040284f",
+      "file": "src/native/functions/resourceLayer.ts",
+      "name": "FUN_0040284f"
+    },
+    {
+      "address": "0x004028a6",
+      "file": "src/native/functions/startupLeaves.ts",
+      "name": "FUN_004028a6"
+    },
+    {
+      "address": "0x00402a2e",
+      "file": "src/native/functions/resourceLayer.ts",
+      "name": "FUN_00402a2e"
+    },
+    {
+      "address": "0x00402cb5",
+      "file": "src/native/functions/resourceLayer.ts",
+      "name": "FUN_00402cb5"
+    },
+    {
+      "address": "0x00402f21",
+      "file": "src/native/functions/startupLeaves.ts",
+      "name": "FUN_00402f21"
+    },
+    {
+      "address": "0x00402f7f",
+      "file": "src/native/functions/resourceLayer.ts",
+      "name": "FUN_00402f7f"
+    },
+    {
+      "address": "0x00403014",
+      "file": "src/native/functions/resourceLayer.ts",
+      "name": "FUN_00403014"
+    },
+    {
+      "address": "0x0040310a",
+      "file": "src/native/functions/startupLeaves.ts",
+      "name": "Catch@0040310a"
+    },
+    {
+      "address": "0x00403123",
+      "file": "src/native/functions/resourceLayer.ts",
+      "name": "FUN_00403123"
+    },
+    {
+      "address": "0x00403147",
+      "file": "src/native/functions/resourceLayer.ts",
+      "name": "FUN_00403147"
+    },
+    {
+      "address": "0x0040316a",
+      "file": "src/native/functions/startupLeaves.ts",
+      "name": "FUN_0040316a"
     },
     {
       "address": "0x00403179",
@@ -26,6 +196,16 @@
       "address": "0x00403188",
       "file": "src/native/functions/thunks.ts",
       "name": "FUN_00403188"
+    },
+    {
+      "address": "0x0040319a",
+      "file": "src/native/functions/startupLeaves.ts",
+      "name": "$E2"
+    },
+    {
+      "address": "0x004031a9",
+      "file": "src/native/functions/startupLeaves.ts",
+      "name": "FUN_004031a9"
     },
     {
       "address": "0x004031b8",
@@ -43,6 +223,11 @@
       "name": "FUN_004031d9"
     },
     {
+      "address": "0x004031e8",
+      "file": "src/native/functions/miscNativeFunctions.ts",
+      "name": "FUN_004031e8"
+    },
+    {
       "address": "0x00403262",
       "file": "src/native/functions/coreStateAccessors.ts",
       "name": "FUN_00403262"
@@ -56,6 +241,11 @@
       "address": "0x004032d0",
       "file": "src/native/functions/frameResource.ts",
       "name": "FUN_004032d0"
+    },
+    {
+      "address": "0x004032f0",
+      "file": "src/native/functions/resourceLayer.ts",
+      "name": "FUN_004032f0"
     },
     {
       "address": "0x00403320",
@@ -78,14 +268,44 @@
       "name": "FUN_00403380"
     },
     {
+      "address": "0x004033b0",
+      "file": "src/native/functions/resourceLayer.ts",
+      "name": "FUN_004033b0"
+    },
+    {
       "address": "0x00403420",
       "file": "src/native/functions/coreStateAccessors.ts",
       "name": "FUN_00403420"
     },
     {
+      "address": "0x00403470",
+      "file": "src/native/functions/startupLeaves.ts",
+      "name": "FUN_00403470"
+    },
+    {
+      "address": "0x004034b0",
+      "file": "src/native/functions/resourceLayer.ts",
+      "name": "FUN_004034b0"
+    },
+    {
+      "address": "0x00403510",
+      "file": "src/native/functions/resourceLayer.ts",
+      "name": "FUN_00403510"
+    },
+    {
       "address": "0x00403600",
       "file": "src/native/functions/coreStateAccessors.ts",
       "name": "FUN_00403600"
+    },
+    {
+      "address": "0x00403650",
+      "file": "src/native/functions/resourceLayer.ts",
+      "name": "FUN_00403650"
+    },
+    {
+      "address": "0x004036a0",
+      "file": "src/native/functions/miscNativeFunctions.ts",
+      "name": "FUN_004036a0"
     },
     {
       "address": "0x004036c0",
@@ -103,9 +323,24 @@
       "name": "FUN_004036ea"
     },
     {
+      "address": "0x004036f9",
+      "file": "src/native/functions/battleView.ts",
+      "name": "FUN_004036f9"
+    },
+    {
       "address": "0x0040379b",
       "file": "src/native/functions/rewards.ts",
       "name": "FUN_0040379b"
+    },
+    {
+      "address": "0x0040397d",
+      "file": "src/native/functions/rewards.ts",
+      "name": "FUN_0040397d"
+    },
+    {
+      "address": "0x00403a85",
+      "file": "src/native/functions/rewards.ts",
+      "name": "FUN_00403a85"
     },
     {
       "address": "0x00403b8f",
@@ -116,6 +351,11 @@
       "address": "0x00403d85",
       "file": "src/native/functions/animation.ts",
       "name": "FUN_00403d85"
+    },
+    {
+      "address": "0x00404186",
+      "file": "src/native/functions/animation.ts",
+      "name": "FUN_00404186"
     },
     {
       "address": "0x004044e9",
@@ -238,6 +478,11 @@
       "name": "FUN_00406730"
     },
     {
+      "address": "0x00406760",
+      "file": "src/native/functions/sceneSelectionCommands.ts",
+      "name": "FUN_00406760"
+    },
+    {
       "address": "0x00406783",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_00406783"
@@ -276,6 +521,11 @@
       "address": "0x00406e17",
       "file": "src/native/functions/growth.ts",
       "name": "FUN_00406e17"
+    },
+    {
+      "address": "0x00406f54",
+      "file": "src/native/functions/coreStateAccessors.ts",
+      "name": "FUN_00406f54"
     },
     {
       "address": "0x0040709a",
@@ -408,9 +658,19 @@
       "name": "FUN_004082d6"
     },
     {
+      "address": "0x004083ef",
+      "file": "src/native/functions/equipmentGrowthNotification.ts",
+      "name": "FUN_004083ef"
+    },
+    {
       "address": "0x00408950",
       "file": "src/native/functions/growth.ts",
       "name": "FUN_00408950"
+    },
+    {
+      "address": "0x004089cb",
+      "file": "src/native/functions/growth.ts",
+      "name": "FUN_004089cb"
     },
     {
       "address": "0x00408be3",
@@ -928,6 +1188,26 @@
       "name": "FUN_0040b922"
     },
     {
+      "address": "0x0040b940",
+      "file": "src/native/functions/legacyTextRenderer.ts",
+      "name": "FUN_0040b940"
+    },
+    {
+      "address": "0x0040bb48",
+      "file": "src/native/script/storyPresentation.ts",
+      "name": "FUN_0040bb48"
+    },
+    {
+      "address": "0x0040bb78",
+      "file": "src/native/script/storyPresentation.ts",
+      "name": "FUN_0040bb78"
+    },
+    {
+      "address": "0x0040bba8",
+      "file": "src/native/functions/startupLeaves.ts",
+      "name": "FUN_0040bba8"
+    },
+    {
       "address": "0x0040bbd0",
       "file": "src/native/functions/runtimeScreenState.ts",
       "name": "FUN_0040bbd0"
@@ -936,6 +1216,16 @@
       "address": "0x0040bc1a",
       "file": "src/native/functions/wrapperFunctions.ts",
       "name": "FUN_0040bc1a"
+    },
+    {
+      "address": "0x0040bc37",
+      "file": "src/native/functions/startupLeaves.ts",
+      "name": "FUN_0040bc37"
+    },
+    {
+      "address": "0x0040bdd7",
+      "file": "src/native/functions/startupLeaves.ts",
+      "name": "FUN_0040bdd7"
     },
     {
       "address": "0x0040be00",
@@ -1404,7 +1694,7 @@
     },
     {
       "address": "0x0040e410",
-      "file": "src/native/functions/itemObjectState.ts",
+      "file": "src/native/functions/itemControlLifecycle.ts",
       "name": "FUN_0040e410"
     },
     {
@@ -1683,6 +1973,11 @@
       "name": "FUN_0041023c"
     },
     {
+      "address": "0x00410273",
+      "file": "src/native/functions/scriptQueueAdvance.ts",
+      "name": "FUN_00410273"
+    },
+    {
       "address": "0x00410470",
       "file": "src/native/save/scenarioObject.ts",
       "name": "FUN_00410470"
@@ -1696,6 +1991,16 @@
       "address": "0x00410598",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_00410598"
+    },
+    {
+      "address": "0x004105a8",
+      "file": "src/native/functions/scriptQueueAdvance.ts",
+      "name": "FUN_004105a8"
+    },
+    {
+      "address": "0x0041084e",
+      "file": "src/native/functions/scriptQueueAdvance.ts",
+      "name": "FUN_0041084e"
     },
     {
       "address": "0x004108e9",
@@ -1746,6 +2051,11 @@
       "address": "0x004109e0",
       "file": "src/native/functions/thunks.ts",
       "name": "FUN_004109e0"
+    },
+    {
+      "address": "0x004109ef",
+      "file": "src/native/script/eexDispatch.ts",
+      "name": "FUN_004109ef"
     },
     {
       "address": "0x004112df",
@@ -2308,6 +2618,16 @@
       "name": "FUN_00417c84"
     },
     {
+      "address": "0x00417ed2",
+      "file": "src/native/functions/scriptQueueAdvance.ts",
+      "name": "FUN_00417ed2"
+    },
+    {
+      "address": "0x004180c1",
+      "file": "src/native/functions/scriptQueueAdvance.ts",
+      "name": "FUN_004180c1"
+    },
+    {
       "address": "0x00418174",
       "file": "src/native/functions/resourcePresentation.ts",
       "name": "FUN_00418174"
@@ -2316,6 +2636,21 @@
       "address": "0x00418194",
       "file": "src/native/functions/resourcePresentation.ts",
       "name": "FUN_00418194"
+    },
+    {
+      "address": "0x004181dd",
+      "file": "src/native/functions/sceneSelectionCommands.ts",
+      "name": "FUN_004181dd"
+    },
+    {
+      "address": "0x00418238",
+      "file": "src/native/functions/sceneSelectionCommands.ts",
+      "name": "FUN_00418238"
+    },
+    {
+      "address": "0x004182a4",
+      "file": "src/native/functions/sceneCompletion.ts",
+      "name": "FUN_004182a4"
     },
     {
       "address": "0x004183f7",
@@ -2371,6 +2706,11 @@
       "address": "0x00418a10",
       "file": "src/native/functions/resourcePresentation.ts",
       "name": "FUN_00418a10"
+    },
+    {
+      "address": "0x00418a30",
+      "file": "src/native/functions/resourcePresentation.ts",
+      "name": "FUN_00418a30"
     },
     {
       "address": "0x00418aa0",
@@ -2493,9 +2833,29 @@
       "name": "FUN_00418e70"
     },
     {
+      "address": "0x00418e90",
+      "file": "src/native/functions/crtMemory.ts",
+      "name": "FUN_00418e90"
+    },
+    {
+      "address": "0x00418ed4",
+      "file": "src/native/functions/crtMemory.ts",
+      "name": "FUN_00418ed4"
+    },
+    {
+      "address": "0x00418f06",
+      "file": "src/native/functions/crtMemory.ts",
+      "name": "FUN_00418f06"
+    },
+    {
       "address": "0x00418f49",
       "file": "src/native/functions/frameResource.ts",
       "name": "FUN_00418f49"
+    },
+    {
+      "address": "0x00418f5c",
+      "file": "src/native/functions/crtMemory.ts",
+      "name": "FUN_00418f5c"
     },
     {
       "address": "0x004190bb",
@@ -2573,6 +2933,11 @@
       "name": "fcn.0041947e"
     },
     {
+      "address": "0x00419529",
+      "file": "src/native/functions/applicationWrappers.ts",
+      "name": "FUN_00419529"
+    },
+    {
       "address": "0x00419570",
       "file": "src/native/functions/resourcePresentation.ts",
       "name": "FUN_00419570"
@@ -2593,9 +2958,39 @@
       "name": "FUN_004195a0"
     },
     {
+      "address": "0x004195af",
+      "file": "src/native/functions/tabWindowProcedures.ts",
+      "name": "FUN_004195af"
+    },
+    {
       "address": "0x004196cc",
       "file": "src/native/functions/resourcePresentation.ts",
       "name": "FUN_004196cc"
+    },
+    {
+      "address": "0x0041973c",
+      "file": "src/native/functions/unitTabSelection.ts",
+      "name": "FUN_0041973c"
+    },
+    {
+      "address": "0x004199cb",
+      "file": "src/native/functions/tabWindowProcedures.ts",
+      "name": "FUN_004199cb"
+    },
+    {
+      "address": "0x00419ae8",
+      "file": "src/native/functions/tabWindowProcedures.ts",
+      "name": "FUN_00419ae8"
+    },
+    {
+      "address": "0x00419c05",
+      "file": "src/native/functions/tabWindowProcedures.ts",
+      "name": "FUN_00419c05"
+    },
+    {
+      "address": "0x00419d22",
+      "file": "src/native/functions/resourcePresentation.ts",
+      "name": "FUN_00419d22"
     },
     {
       "address": "0x00419ec4",
@@ -2903,6 +3298,11 @@
       "name": "FUN_0041c4e9"
     },
     {
+      "address": "0x0041c762",
+      "file": "src/native/functions/battleActionPresentation.ts",
+      "name": "FUN_0041c762"
+    },
+    {
       "address": "0x0041ccdf",
       "file": "src/native/functions/items.ts",
       "name": "FUN_0041ccdf"
@@ -3133,6 +3533,11 @@
       "name": "FUN_0041e6e2"
     },
     {
+      "address": "0x0041e6f9",
+      "file": "src/native/functions/sceneCompletion.ts",
+      "name": "FUN_0041e6f9"
+    },
+    {
       "address": "0x0041e8ba",
       "file": "src/native/functions/surfaceBlit.ts",
       "name": "FUN_0041e8ba"
@@ -3141,6 +3546,16 @@
       "address": "0x0041e8e1",
       "file": "src/native/functions/surfaceBlit.ts",
       "name": "FUN_0041e8e1"
+    },
+    {
+      "address": "0x0041e9b4",
+      "file": "src/native/functions/uiDrawingWrappers.ts",
+      "name": "FUN_0041e9b4"
+    },
+    {
+      "address": "0x0041ecf8",
+      "file": "src/native/functions/uiDrawingWrappers.ts",
+      "name": "FUN_0041ecf8"
     },
     {
       "address": "0x0041ed5c",
@@ -3248,6 +3663,11 @@
       "name": "FUN_0041f480"
     },
     {
+      "address": "0x0041f4bd",
+      "file": "src/native/functions/mediaControls.ts",
+      "name": "FUN_0041f4bd"
+    },
+    {
       "address": "0x0041f690",
       "file": "src/native/functions/mediaLifecycle.ts",
       "name": "FUN_0041f690"
@@ -3278,6 +3698,11 @@
       "name": "FUN_0041f7fe"
     },
     {
+      "address": "0x0041f80d",
+      "file": "src/native/functions/mediaControls.ts",
+      "name": "FUN_0041f80d"
+    },
+    {
       "address": "0x0041f838",
       "file": "src/native/functions/mediaControls.ts",
       "name": "FUN_0041f838"
@@ -3286,6 +3711,16 @@
       "address": "0x0041f84f",
       "file": "src/native/functions/mediaControls.ts",
       "name": "FUN_0041f84f"
+    },
+    {
+      "address": "0x0041f862",
+      "file": "src/native/functions/legacyTextRenderer.ts",
+      "name": "FUN_0041f862"
+    },
+    {
+      "address": "0x0041f88f",
+      "file": "src/native/functions/applicationWrappers.ts",
+      "name": "FUN_0041f88f"
     },
     {
       "address": "0x0041f8ba",
@@ -3326,6 +3761,11 @@
       "address": "0x0041fb35",
       "file": "src/native/functions/e5Container.ts",
       "name": "FUN_0041fb35"
+    },
+    {
+      "address": "0x0041fb86",
+      "file": "src/native/functions/applicationWrappers.ts",
+      "name": "FUN_0041fb86"
     },
     {
       "address": "0x0041fbd7",
@@ -3431,6 +3871,21 @@
       "address": "0x004218a9",
       "file": "src/native/functions/strategyPresentation.ts",
       "name": "FUN_004218a9"
+    },
+    {
+      "address": "0x004218d6",
+      "file": "src/native/functions/battleActionPresentation.ts",
+      "name": "FUN_004218d6"
+    },
+    {
+      "address": "0x00421ce5",
+      "file": "src/native/functions/effects.ts",
+      "name": "FUN_00421ce5"
+    },
+    {
+      "address": "0x00421f04",
+      "file": "src/native/functions/animation.ts",
+      "name": "FUN_00421f04"
     },
     {
       "address": "0x004224a8",
@@ -3583,6 +4038,21 @@
       "name": "FUN_00425baf"
     },
     {
+      "address": "0x00425bc2",
+      "file": "src/native/functions/battleWindowProcedures.ts",
+      "name": "FUN_00425bc2"
+    },
+    {
+      "address": "0x00425be0",
+      "file": "src/native/functions/cursorTracking.ts",
+      "name": "FUN_00425be0"
+    },
+    {
+      "address": "0x00425c0d",
+      "file": "src/native/functions/battleWindowProcedures.ts",
+      "name": "FUN_00425c0d"
+    },
+    {
       "address": "0x00425c26",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_00425c26"
@@ -3593,9 +4063,34 @@
       "name": "FUN_00425c37"
     },
     {
+      "address": "0x00425c48",
+      "file": "src/native/functions/cursorTracking.ts",
+      "name": "FUN_00425c48"
+    },
+    {
+      "address": "0x00425c60",
+      "file": "src/native/functions/cursorTracking.ts",
+      "name": "FUN_00425c60"
+    },
+    {
       "address": "0x00425fa8",
       "file": "src/native/functions/mediaLifecycle.ts",
       "name": "FUN_00425fa8"
+    },
+    {
+      "address": "0x00425fe0",
+      "file": "src/native/functions/cursorTracking.ts",
+      "name": "FUN_00425fe0"
+    },
+    {
+      "address": "0x00426066",
+      "file": "src/native/functions/windowMessages.ts",
+      "name": "FUN_00426066"
+    },
+    {
+      "address": "0x0042608c",
+      "file": "src/native/functions/cursorTracking.ts",
+      "name": "FUN_0042608c"
     },
     {
       "address": "0x004260b2",
@@ -3603,9 +4098,29 @@
       "name": "FUN_004260b2"
     },
     {
+      "address": "0x004261dd",
+      "file": "src/native/functions/battleWindowProcedures.ts",
+      "name": "FUN_004261dd"
+    },
+    {
+      "address": "0x00426241",
+      "file": "src/native/functions/cursorTracking.ts",
+      "name": "FUN_00426241"
+    },
+    {
+      "address": "0x004262a2",
+      "file": "src/native/functions/windowMessages.ts",
+      "name": "FUN_004262a2"
+    },
+    {
       "address": "0x004262d2",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_004262d2"
+    },
+    {
+      "address": "0x004262e3",
+      "file": "src/native/functions/windowMessages.ts",
+      "name": "FUN_004262e3"
     },
     {
       "address": "0x00426317",
@@ -3638,6 +4153,16 @@
       "name": "FUN_004263a8"
     },
     {
+      "address": "0x004263c5",
+      "file": "src/native/functions/battleWindowProcedures.ts",
+      "name": "FUN_004263c5"
+    },
+    {
+      "address": "0x004264c1",
+      "file": "src/native/functions/cursorTracking.ts",
+      "name": "FUN_004264c1"
+    },
+    {
       "address": "0x004265ae",
       "file": "src/native/functions/imageBufferOps.ts",
       "name": "FUN_004265ae"
@@ -3646,6 +4171,11 @@
       "address": "0x004265e0",
       "file": "src/native/functions/imageBufferOps.ts",
       "name": "FUN_004265e0"
+    },
+    {
+      "address": "0x0042666a",
+      "file": "src/native/functions/cursorTracking.ts",
+      "name": "FUN_0042666a"
     },
     {
       "address": "0x004266ed",
@@ -3823,14 +4353,34 @@
       "name": "FUN_00426c32"
     },
     {
+      "address": "0x00426c6a",
+      "file": "src/native/functions/effectSpawn.ts",
+      "name": "FUN_00426c6a"
+    },
+    {
+      "address": "0x00426db2",
+      "file": "src/native/functions/effectSpawn.ts",
+      "name": "FUN_00426db2"
+    },
+    {
       "address": "0x00426efe",
-      "file": "src/native/functions/bitmapIndexOps.ts",
+      "file": "src/native/functions/effectSpawn.ts",
       "name": "FUN_00426efe"
     },
     {
       "address": "0x00426f52",
       "file": "src/native/functions/rosterScan.ts",
       "name": "FUN_00426f52"
+    },
+    {
+      "address": "0x00426ff1",
+      "file": "src/native/functions/effectSpawn.ts",
+      "name": "FUN_00426ff1"
+    },
+    {
+      "address": "0x0042702e",
+      "file": "src/native/functions/effectSpawn.ts",
+      "name": "FUN_0042702e"
     },
     {
       "address": "0x00427040",
@@ -3843,14 +4393,29 @@
       "name": "FUN_004270d3"
     },
     {
+      "address": "0x004271c7",
+      "file": "src/native/functions/effectSpawn.ts",
+      "name": "FUN_004271c7"
+    },
+    {
       "address": "0x004272c5",
       "file": "src/native/functions/mapProjection.ts",
       "name": "FUN_004272c5"
     },
     {
+      "address": "0x0042739b",
+      "file": "src/native/functions/effectObjectMap.ts",
+      "name": "FUN_0042739b"
+    },
+    {
       "address": "0x004276f3",
       "file": "src/native/functions/rosterScan.ts",
       "name": "FUN_004276f3"
+    },
+    {
+      "address": "0x00427789",
+      "file": "src/native/functions/mapProjection.ts",
+      "name": "FUN_00427789"
     },
     {
       "address": "0x00427837",
@@ -3861,6 +4426,16 @@
       "address": "0x0042787c",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0042787c"
+    },
+    {
+      "address": "0x0042789d",
+      "file": "src/native/functions/mapProjection.ts",
+      "name": "FUN_0042789d"
+    },
+    {
+      "address": "0x00427a94",
+      "file": "src/native/functions/battleActorRender.ts",
+      "name": "FUN_00427a94"
     },
     {
       "address": "0x00427b5c",
@@ -3898,9 +4473,34 @@
       "name": "FUN_00427f8e"
     },
     {
+      "address": "0x00427ff2",
+      "file": "src/native/functions/bitmapIndexOps.ts",
+      "name": "FUN_00427ff2"
+    },
+    {
+      "address": "0x00428160",
+      "file": "src/native/functions/bitmapIndexOps.ts",
+      "name": "FUN_00428160"
+    },
+    {
+      "address": "0x004281b3",
+      "file": "src/native/functions/bitmapIndexOps.ts",
+      "name": "FUN_004281b3"
+    },
+    {
       "address": "0x004281c7",
       "file": "src/native/functions/effectRecordOps.ts",
       "name": "FUN_004281c7"
+    },
+    {
+      "address": "0x0042830a",
+      "file": "src/native/functions/effectSpawn.ts",
+      "name": "FUN_0042830a"
+    },
+    {
+      "address": "0x0042836e",
+      "file": "src/native/functions/effectTargeting.ts",
+      "name": "FUN_0042836e"
     },
     {
       "address": "0x004284bc",
@@ -3923,6 +4523,16 @@
       "name": "FUN_0042855f"
     },
     {
+      "address": "0x0042869c",
+      "file": "src/native/functions/effectTargeting.ts",
+      "name": "FUN_0042869c"
+    },
+    {
+      "address": "0x00428857",
+      "file": "src/native/functions/effectSelection.ts",
+      "name": "FUN_00428857"
+    },
+    {
       "address": "0x0042896a",
       "file": "src/native/functions/effectDispatch.ts",
       "name": "FUN_0042896a"
@@ -3943,6 +4553,11 @@
       "name": "FUN_00428b05"
     },
     {
+      "address": "0x00428b11",
+      "file": "src/native/functions/bitmapIndexOps.ts",
+      "name": "FUN_00428b11"
+    },
+    {
       "address": "0x00428b22",
       "file": "src/native/functions/effectIndexOps.ts",
       "name": "FUN_00428b22"
@@ -3958,6 +4573,51 @@
       "name": "FUN_00428c1e"
     },
     {
+      "address": "0x00428dab",
+      "file": "src/native/functions/effectSpawn.ts",
+      "name": "FUN_00428dab"
+    },
+    {
+      "address": "0x00428eb0",
+      "file": "src/native/functions/effectSpawn.ts",
+      "name": "FUN_00428eb0"
+    },
+    {
+      "address": "0x00429017",
+      "file": "src/native/functions/effectSpawn.ts",
+      "name": "FUN_00429017"
+    },
+    {
+      "address": "0x0042909d",
+      "file": "src/native/functions/effectSpawn.ts",
+      "name": "FUN_0042909d"
+    },
+    {
+      "address": "0x004290fb",
+      "file": "src/native/functions/effectSelection.ts",
+      "name": "FUN_004290fb"
+    },
+    {
+      "address": "0x00429159",
+      "file": "src/native/functions/effectTargeting.ts",
+      "name": "FUN_00429159"
+    },
+    {
+      "address": "0x00429266",
+      "file": "src/native/functions/effectTargeting.ts",
+      "name": "FUN_00429266"
+    },
+    {
+      "address": "0x004295a6",
+      "file": "src/native/functions/effectTargeting.ts",
+      "name": "FUN_004295a6"
+    },
+    {
+      "address": "0x00429733",
+      "file": "src/native/functions/effectSelection.ts",
+      "name": "FUN_00429733"
+    },
+    {
       "address": "0x0042979e",
       "file": "src/native/functions/thunks.ts",
       "name": "FUN_0042979e"
@@ -3968,9 +4628,74 @@
       "name": "FUN_004297a8"
     },
     {
+      "address": "0x004297ca",
+      "file": "src/native/functions/effectSelection.ts",
+      "name": "FUN_004297ca"
+    },
+    {
+      "address": "0x004298b6",
+      "file": "src/native/functions/effectSelection.ts",
+      "name": "FUN_004298b6"
+    },
+    {
+      "address": "0x00429908",
+      "file": "src/native/functions/effectSelectionLoop.ts",
+      "name": "FUN_00429908"
+    },
+    {
+      "address": "0x004299bd",
+      "file": "src/native/functions/effectSelection.ts",
+      "name": "FUN_004299bd"
+    },
+    {
+      "address": "0x00429af7",
+      "file": "src/native/functions/effectSelection.ts",
+      "name": "FUN_00429af7"
+    },
+    {
+      "address": "0x00429b81",
+      "file": "src/native/functions/effectSelection.ts",
+      "name": "FUN_00429b81"
+    },
+    {
+      "address": "0x00429c95",
+      "file": "src/native/functions/effectSelection.ts",
+      "name": "FUN_00429c95"
+    },
+    {
+      "address": "0x00429d44",
+      "file": "src/native/functions/effectSelection.ts",
+      "name": "FUN_00429d44"
+    },
+    {
       "address": "0x00429d71",
       "file": "src/native/functions/nameTooltip.ts",
       "name": "FUN_00429d71"
+    },
+    {
+      "address": "0x00429f30",
+      "file": "src/native/functions/effectSelection.ts",
+      "name": "FUN_00429f30"
+    },
+    {
+      "address": "0x00429ff6",
+      "file": "src/native/functions/effectSelection.ts",
+      "name": "FUN_00429ff6"
+    },
+    {
+      "address": "0x0042a054",
+      "file": "src/native/functions/effectSelection.ts",
+      "name": "FUN_0042a054"
+    },
+    {
+      "address": "0x0042a2c4",
+      "file": "src/native/functions/battleActorRender.ts",
+      "name": "FUN_0042a2c4"
+    },
+    {
+      "address": "0x0042a361",
+      "file": "src/native/functions/effectSelection.ts",
+      "name": "FUN_0042a361"
     },
     {
       "address": "0x0042a4b0",
@@ -3981,6 +4706,11 @@
       "address": "0x0042a4e7",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0042a4e7"
+    },
+    {
+      "address": "0x0042a4f5",
+      "file": "src/native/functions/effectSelection.ts",
+      "name": "FUN_0042a4f5"
     },
     {
       "address": "0x0042a5c3",
@@ -4568,6 +5298,11 @@
       "name": "FUN_0042b520"
     },
     {
+      "address": "0x0042b540",
+      "file": "src/native/functions/processExit.ts",
+      "name": "FUN_0042b540"
+    },
+    {
       "address": "0x0042b57d",
       "file": "src/native/functions/gdiWrappers.ts",
       "name": "FUN_0042b57d"
@@ -4576,6 +5311,96 @@
       "address": "0x0042b5cd",
       "file": "src/native/functions/gdiWrappers.ts",
       "name": "FUN_0042b5cd"
+    },
+    {
+      "address": "0x0042b5f0",
+      "file": "src/native/functions/effects.ts",
+      "name": "FUN_0042b5f0"
+    },
+    {
+      "address": "0x0042b6b2",
+      "file": "src/native/functions/effects.ts",
+      "name": "FUN_0042b6b2"
+    },
+    {
+      "address": "0x0042b7b7",
+      "file": "src/native/functions/battleStartup.ts",
+      "name": "FUN_0042b7b7"
+    },
+    {
+      "address": "0x0042b7c6",
+      "file": "src/native/functions/effects.ts",
+      "name": "FUN_0042b7c6"
+    },
+    {
+      "address": "0x0042b81b",
+      "file": "src/native/functions/windowMessages.ts",
+      "name": "FUN_0042b81b"
+    },
+    {
+      "address": "0x0042b941",
+      "file": "src/native/functions/battleStartup.ts",
+      "name": "FUN_0042b941"
+    },
+    {
+      "address": "0x0042b95e",
+      "file": "src/native/functions/battleStartup.ts",
+      "name": "FUN_0042b95e"
+    },
+    {
+      "address": "0x0042ba29",
+      "file": "src/native/functions/battleStartup.ts",
+      "name": "FUN_0042ba29"
+    },
+    {
+      "address": "0x0042bac8",
+      "file": "src/native/functions/battleStartup.ts",
+      "name": "FUN_0042bac8"
+    },
+    {
+      "address": "0x0042bbc0",
+      "file": "src/native/functions/battleStartup.ts",
+      "name": "FUN_0042bbc0"
+    },
+    {
+      "address": "0x0042bc2b",
+      "file": "src/native/functions/battleStartup.ts",
+      "name": "FUN_0042bc2b"
+    },
+    {
+      "address": "0x0042bc5f",
+      "file": "src/native/functions/battleStartup.ts",
+      "name": "FUN_0042bc5f"
+    },
+    {
+      "address": "0x0042bd60",
+      "file": "src/native/functions/battleStartup.ts",
+      "name": "FUN_0042bd60"
+    },
+    {
+      "address": "0x0042bf1e",
+      "file": "src/native/functions/battleStartup.ts",
+      "name": "FUN_0042bf1e"
+    },
+    {
+      "address": "0x0042bf54",
+      "file": "src/native/functions/battleStartup.ts",
+      "name": "FUN_0042bf54"
+    },
+    {
+      "address": "0x0042bf8a",
+      "file": "src/native/functions/battleStartup.ts",
+      "name": "FUN_0042bf8a"
+    },
+    {
+      "address": "0x0042c0a2",
+      "file": "src/native/functions/battleStartup.ts",
+      "name": "FUN_0042c0a2"
+    },
+    {
+      "address": "0x0042c223",
+      "file": "src/native/functions/battleStartup.ts",
+      "name": "FUN_0042c223"
     },
     {
       "address": "0x0042c410",
@@ -4628,14 +5453,54 @@
       "name": "FUN_0042c4e0"
     },
     {
+      "address": "0x0042c4fa",
+      "file": "src/native/functions/battleStartup.ts",
+      "name": "FUN_0042c4fa"
+    },
+    {
       "address": "0x0042c522",
       "file": "src/native/functions/clock.ts",
       "name": "FUN_0042c522"
     },
     {
+      "address": "0x0042c540",
+      "file": "src/native/functions/windowMessages.ts",
+      "name": "FUN_0042c540"
+    },
+    {
       "address": "0x0042c557",
       "file": "src/native/functions/windowMessages.ts",
       "name": "FUN_0042c557"
+    },
+    {
+      "address": "0x0042c56b",
+      "file": "src/native/functions/menuDialog.ts",
+      "name": "FUN_0042c56b"
+    },
+    {
+      "address": "0x0042c5c6",
+      "file": "src/native/functions/battleStartup.ts",
+      "name": "FUN_0042c5c6"
+    },
+    {
+      "address": "0x0042c600",
+      "file": "src/native/functions/menuDialog.ts",
+      "name": "FUN_0042c600"
+    },
+    {
+      "address": "0x0042c615",
+      "file": "src/native/functions/battleStartup.ts",
+      "name": "FUN_0042c615"
+    },
+    {
+      "address": "0x0042c646",
+      "file": "src/native/functions/windowMessages.ts",
+      "name": "FUN_0042c646"
+    },
+    {
+      "address": "0x0042c733",
+      "file": "src/native/functions/windowMessages.ts",
+      "name": "FUN_0042c733"
     },
     {
       "address": "0x0042c858",
@@ -4653,9 +5518,34 @@
       "name": "FUN_0042c89c"
     },
     {
+      "address": "0x0042c8b0",
+      "file": "src/native/functions/menuDialog.ts",
+      "name": "FUN_0042c8b0"
+    },
+    {
+      "address": "0x0042cb6d",
+      "file": "src/native/functions/legacyTextRenderer.ts",
+      "name": "FUN_0042cb6d"
+    },
+    {
+      "address": "0x0042d5f1",
+      "file": "src/native/functions/legacyTextRenderer.ts",
+      "name": "FUN_0042d5f1"
+    },
+    {
+      "address": "0x0042de12",
+      "file": "src/native/functions/legacyTextRenderer.ts",
+      "name": "FUN_0042de12"
+    },
+    {
       "address": "0x0042e42b",
       "file": "src/native/functions/gdiWrappers.ts",
       "name": "FUN_0042e42b"
+    },
+    {
+      "address": "0x0042e4b9",
+      "file": "src/native/functions/menuLayout.ts",
+      "name": "FUN_0042e4b9"
     },
     {
       "address": "0x0042f090",
@@ -4678,9 +5568,19 @@
       "name": "FUN_0042f422"
     },
     {
+      "address": "0x0042f433",
+      "file": "src/native/functions/nameTooltip.ts",
+      "name": "FUN_0042f433"
+    },
+    {
       "address": "0x0042f699",
       "file": "src/native/functions/nativeMessages.ts",
       "name": "FUN_0042f699"
+    },
+    {
+      "address": "0x0042f754",
+      "file": "src/native/functions/effects.ts",
+      "name": "FUN_0042f754"
     },
     {
       "address": "0x0042f7f0",
@@ -4696,6 +5596,11 @@
       "address": "0x0042f840",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0042f840"
+    },
+    {
+      "address": "0x0042f890",
+      "file": "src/native/functions/menuLayout.ts",
+      "name": "FUN_0042f890"
     },
     {
       "address": "0x0042fa20",
@@ -4733,9 +5638,19 @@
       "name": "FUN_0042fd5a"
     },
     {
+      "address": "0x004300c8",
+      "file": "src/native/functions/palette.ts",
+      "name": "FUN_004300c8"
+    },
+    {
       "address": "0x0043030e",
       "file": "src/native/functions/palette.ts",
       "name": "FUN_0043030e"
+    },
+    {
+      "address": "0x00430369",
+      "file": "src/native/functions/resourceLayer.ts",
+      "name": "FUN_00430369"
     },
     {
       "address": "0x004303c0",
@@ -4753,9 +5668,64 @@
       "name": "FUN_0043053e"
     },
     {
+      "address": "0x004306aa",
+      "file": "src/native/functions/palette.ts",
+      "name": "FUN_004306aa"
+    },
+    {
+      "address": "0x0043087a",
+      "file": "src/native/functions/duelPresentation.ts",
+      "name": "FUN_0043087a"
+    },
+    {
+      "address": "0x00430948",
+      "file": "src/native/functions/battleOpeningState.ts",
+      "name": "FUN_00430948"
+    },
+    {
+      "address": "0x00430a07",
+      "file": "src/native/functions/unitTerrain.ts",
+      "name": "FUN_00430a07"
+    },
+    {
       "address": "0x00430a76",
       "file": "src/native/functions/terrainBlend.ts",
       "name": "FUN_00430a76"
+    },
+    {
+      "address": "0x00431290",
+      "file": "src/native/functions/openingPresentation.ts",
+      "name": "FUN_00431290"
+    },
+    {
+      "address": "0x00431504",
+      "file": "src/native/functions/openingPresentation.ts",
+      "name": "FUN_00431504"
+    },
+    {
+      "address": "0x00431a3e",
+      "file": "src/native/functions/openingPresentation.ts",
+      "name": "FUN_00431a3e"
+    },
+    {
+      "address": "0x00431e13",
+      "file": "src/native/functions/openingPresentation.ts",
+      "name": "FUN_00431e13"
+    },
+    {
+      "address": "0x00432385",
+      "file": "src/native/functions/openingPresentation.ts",
+      "name": "FUN_00432385"
+    },
+    {
+      "address": "0x00432546",
+      "file": "src/native/functions/openingPresentation.ts",
+      "name": "FUN_00432546"
+    },
+    {
+      "address": "0x004326ac",
+      "file": "src/native/functions/openingPresentation.ts",
+      "name": "FUN_004326ac"
     },
     {
       "address": "0x004327a0",
@@ -4778,6 +5748,11 @@
       "name": "FUN_004327ea"
     },
     {
+      "address": "0x004327ef",
+      "file": "src/native/functions/battleTextPanel.ts",
+      "name": "FUN_004327ef"
+    },
+    {
       "address": "0x00432aa1",
       "file": "src/native/script/storyPresentation.ts",
       "name": "FUN_00432aa1"
@@ -4788,9 +5763,39 @@
       "name": "FUN_00432af4"
     },
     {
+      "address": "0x00432e21",
+      "file": "src/native/script/storyPresentation.ts",
+      "name": "FUN_00432e21"
+    },
+    {
+      "address": "0x00432e7d",
+      "file": "src/native/script/storyPresentation.ts",
+      "name": "FUN_00432e7d"
+    },
+    {
+      "address": "0x00432ed9",
+      "file": "src/native/script/storyPresentation.ts",
+      "name": "FUN_00432ed9"
+    },
+    {
+      "address": "0x00433070",
+      "file": "src/native/script/storyPresentation.ts",
+      "name": "FUN_00433070"
+    },
+    {
       "address": "0x004331be",
       "file": "src/native/script/storyPresentation.ts",
       "name": "FUN_004331be"
+    },
+    {
+      "address": "0x0043327a",
+      "file": "src/native/functions/battleOpeningState.ts",
+      "name": "FUN_0043327a"
+    },
+    {
+      "address": "0x00433310",
+      "file": "src/native/functions/battleOpeningState.ts",
+      "name": "FUN_00433310"
     },
     {
       "address": "0x00433340",
@@ -4801,6 +5806,31 @@
       "address": "0x0043334a",
       "file": "src/native/functions/thunks.ts",
       "name": "FUN_0043334a"
+    },
+    {
+      "address": "0x00433359",
+      "file": "src/native/functions/victorySequence.ts",
+      "name": "FUN_00433359"
+    },
+    {
+      "address": "0x004333d2",
+      "file": "src/native/functions/victorySequence.ts",
+      "name": "FUN_004333d2"
+    },
+    {
+      "address": "0x00433404",
+      "file": "src/native/functions/victorySequence.ts",
+      "name": "FUN_00433404"
+    },
+    {
+      "address": "0x00433512",
+      "file": "src/native/functions/victorySequence.ts",
+      "name": "FUN_00433512"
+    },
+    {
+      "address": "0x0043353c",
+      "file": "src/native/functions/victorySequence.ts",
+      "name": "FUN_0043353c"
     },
     {
       "address": "0x00433726",
@@ -4821,6 +5851,31 @@
       "address": "0x00433bc8",
       "file": "src/native/functions/battleTurn.ts",
       "name": "FUN_00433bc8"
+    },
+    {
+      "address": "0x0043419f",
+      "file": "src/native/functions/victorySequence.ts",
+      "name": "FUN_0043419f"
+    },
+    {
+      "address": "0x004347ff",
+      "file": "src/native/functions/victorySequence.ts",
+      "name": "FUN_004347ff"
+    },
+    {
+      "address": "0x00434d33",
+      "file": "src/native/functions/victorySequence.ts",
+      "name": "FUN_00434d33"
+    },
+    {
+      "address": "0x00434f84",
+      "file": "src/native/functions/victorySequence.ts",
+      "name": "FUN_00434f84"
+    },
+    {
+      "address": "0x004350c0",
+      "file": "src/native/functions/battleSetup.ts",
+      "name": "FUN_004350c0"
     },
     {
       "address": "0x004350f0",
@@ -4863,14 +5918,29 @@
       "name": "FUN_00435182"
     },
     {
+      "address": "0x004351c0",
+      "file": "src/native/functions/movement.ts",
+      "name": "FUN_004351c0"
+    },
+    {
       "address": "0x004351da",
       "file": "src/native/functions/facing.ts",
       "name": "FUN_004351da"
     },
     {
+      "address": "0x00435829",
+      "file": "src/native/functions/battleSetup.ts",
+      "name": "FUN_00435829"
+    },
+    {
       "address": "0x00435884",
       "file": "src/native/functions/movement.ts",
       "name": "FUN_00435884"
+    },
+    {
+      "address": "0x00435900",
+      "file": "src/native/functions/battleSetup.ts",
+      "name": "FUN_00435900"
     },
     {
       "address": "0x00435991",
@@ -4898,6 +5968,11 @@
       "name": "FUN_00435b3e"
     },
     {
+      "address": "0x00435bf2",
+      "file": "src/native/functions/ai.ts",
+      "name": "FUN_00435bf2"
+    },
+    {
       "address": "0x00435cd1",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_00435cd1"
@@ -4918,6 +5993,26 @@
       "name": "FUN_00436586"
     },
     {
+      "address": "0x00437a04",
+      "file": "src/native/functions/ai.ts",
+      "name": "FUN_00437a04"
+    },
+    {
+      "address": "0x00437bfa",
+      "file": "src/native/functions/ai.ts",
+      "name": "FUN_00437bfa"
+    },
+    {
+      "address": "0x00437c7a",
+      "file": "src/native/functions/ai.ts",
+      "name": "FUN_00437c7a"
+    },
+    {
+      "address": "0x00437ce9",
+      "file": "src/native/functions/ai.ts",
+      "name": "FUN_00437ce9"
+    },
+    {
       "address": "0x00437d59",
       "file": "src/native/functions/costs.ts",
       "name": "FUN_00437d59"
@@ -4926,6 +6021,11 @@
       "address": "0x00437e2e",
       "file": "src/native/functions/path.ts",
       "name": "FUN_00437e2e"
+    },
+    {
+      "address": "0x00438178",
+      "file": "src/native/functions/path.ts",
+      "name": "FUN_00438178"
     },
     {
       "address": "0x00438308",
@@ -4978,6 +6078,11 @@
       "name": "FUN_0043a1f4"
     },
     {
+      "address": "0x0043a28a",
+      "file": "src/native/functions/ai.ts",
+      "name": "FUN_0043a28a"
+    },
+    {
       "address": "0x0043a4bf",
       "file": "src/native/functions/ai.ts",
       "name": "FUN_0043a4bf"
@@ -4986,6 +6091,21 @@
       "address": "0x0043a529",
       "file": "src/native/functions/ai.ts",
       "name": "FUN_0043a529"
+    },
+    {
+      "address": "0x0043a7c9",
+      "file": "src/native/functions/ai.ts",
+      "name": "FUN_0043a7c9"
+    },
+    {
+      "address": "0x0043a956",
+      "file": "src/native/functions/ai.ts",
+      "name": "FUN_0043a956"
+    },
+    {
+      "address": "0x0043aafb",
+      "file": "src/native/functions/ai.ts",
+      "name": "FUN_0043aafb"
     },
     {
       "address": "0x0043ad1c",
@@ -5043,6 +6163,26 @@
       "name": "FUN_0043c548"
     },
     {
+      "address": "0x0043c738",
+      "file": "src/native/functions/ai.ts",
+      "name": "FUN_0043c738"
+    },
+    {
+      "address": "0x0043c7d6",
+      "file": "src/native/functions/ai.ts",
+      "name": "FUN_0043c7d6"
+    },
+    {
+      "address": "0x0043c975",
+      "file": "src/native/functions/ai.ts",
+      "name": "FUN_0043c975"
+    },
+    {
+      "address": "0x0043cddd",
+      "file": "src/native/functions/battleStatSettlement.ts",
+      "name": "FUN_0043cddd"
+    },
+    {
       "address": "0x0043d0b1",
       "file": "src/native/functions/recordLeaves.ts",
       "name": "FUN_0043d0b1"
@@ -5051,6 +6191,51 @@
       "address": "0x0043d108",
       "file": "src/native/functions/animation.ts",
       "name": "FUN_0043d108"
+    },
+    {
+      "address": "0x0043d538",
+      "file": "src/native/functions/battleActionState.ts",
+      "name": "FUN_0043d538"
+    },
+    {
+      "address": "0x0043dada",
+      "file": "src/native/functions/battleActionState.ts",
+      "name": "FUN_0043dada"
+    },
+    {
+      "address": "0x0043dc21",
+      "file": "src/native/functions/battleActionControllers.ts",
+      "name": "FUN_0043dc21"
+    },
+    {
+      "address": "0x0043dc99",
+      "file": "src/native/functions/combat.ts",
+      "name": "FUN_0043dc99"
+    },
+    {
+      "address": "0x0043dcdc",
+      "file": "src/native/functions/battleActionControllers.ts",
+      "name": "FUN_0043dcdc"
+    },
+    {
+      "address": "0x0043dd2b",
+      "file": "src/native/functions/battleActionControllers.ts",
+      "name": "FUN_0043dd2b"
+    },
+    {
+      "address": "0x0043dda8",
+      "file": "src/native/functions/battleActionControllers.ts",
+      "name": "FUN_0043dda8"
+    },
+    {
+      "address": "0x0043dde3",
+      "file": "src/native/functions/battleActionState.ts",
+      "name": "FUN_0043dde3"
+    },
+    {
+      "address": "0x0043e273",
+      "file": "src/native/functions/battleActionControllers.ts",
+      "name": "FUN_0043e273"
     },
     {
       "address": "0x0043e320",
@@ -5123,14 +6308,29 @@
       "name": "FUN_0043e572"
     },
     {
+      "address": "0x0043e69f",
+      "file": "src/native/functions/turnDamage.ts",
+      "name": "FUN_0043e69f"
+    },
+    {
       "address": "0x0043eb1f",
       "file": "src/native/functions/animation.ts",
       "name": "FUN_0043eb1f"
     },
     {
+      "address": "0x0043f040",
+      "file": "src/native/functions/battleSetup.ts",
+      "name": "FUN_0043f040"
+    },
+    {
       "address": "0x0043f38b",
       "file": "src/native/functions/sound.ts",
       "name": "FUN_0043f38b"
+    },
+    {
+      "address": "0x0043f4d3",
+      "file": "src/native/functions/battleActionControllers.ts",
+      "name": "FUN_0043f4d3"
     },
     {
       "address": "0x0043f4fe",
@@ -5183,6 +6383,11 @@
       "name": "FUN_0043f7cf"
     },
     {
+      "address": "0x0043f84d",
+      "file": "src/native/functions/battleActorUtility.ts",
+      "name": "FUN_0043f84d"
+    },
+    {
       "address": "0x0043f8be",
       "file": "src/native/functions/attackRange.ts",
       "name": "FUN_0043f8be"
@@ -5203,6 +6408,11 @@
       "name": "FUN_0043f98e"
     },
     {
+      "address": "0x0043fbd0",
+      "file": "src/native/functions/battleSetup.ts",
+      "name": "FUN_0043fbd0"
+    },
+    {
       "address": "0x0043fc1a",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0043fc1a"
@@ -5216,6 +6426,16 @@
       "address": "0x0043fcc9",
       "file": "src/native/functions/battleView.ts",
       "name": "FUN_0043fcc9"
+    },
+    {
+      "address": "0x0043fd34",
+      "file": "src/native/functions/battleSetup.ts",
+      "name": "FUN_0043fd34"
+    },
+    {
+      "address": "0x0043fe2c",
+      "file": "src/native/functions/battleSetup.ts",
+      "name": "FUN_0043fe2c"
     },
     {
       "address": "0x0043ff54",
@@ -5253,6 +6473,46 @@
       "name": "FUN_0044015a"
     },
     {
+      "address": "0x004401a8",
+      "file": "src/native/functions/ai.ts",
+      "name": "FUN_004401a8"
+    },
+    {
+      "address": "0x00440252",
+      "file": "src/native/functions/ai.ts",
+      "name": "FUN_00440252"
+    },
+    {
+      "address": "0x004402fc",
+      "file": "src/native/functions/ai.ts",
+      "name": "FUN_004402fc"
+    },
+    {
+      "address": "0x004403aa",
+      "file": "src/native/functions/statusBar.ts",
+      "name": "FUN_004403aa"
+    },
+    {
+      "address": "0x0044049e",
+      "file": "src/native/functions/battleUnitHud.ts",
+      "name": "FUN_0044049e"
+    },
+    {
+      "address": "0x004404bd",
+      "file": "src/native/functions/battleUnitHud.ts",
+      "name": "FUN_004404bd"
+    },
+    {
+      "address": "0x00440e89",
+      "file": "src/native/functions/animation.ts",
+      "name": "FUN_00440e89"
+    },
+    {
+      "address": "0x00441488",
+      "file": "src/native/functions/battleActionPresentation.ts",
+      "name": "FUN_00441488"
+    },
+    {
       "address": "0x0044171e",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_0044171e"
@@ -5261,6 +6521,11 @@
       "address": "0x00441744",
       "file": "src/native/functions/animation.ts",
       "name": "FUN_00441744"
+    },
+    {
+      "address": "0x0044197b",
+      "file": "src/native/functions/battleActionPresentation.ts",
+      "name": "FUN_0044197b"
     },
     {
       "address": "0x004419b6",
@@ -5293,9 +6558,34 @@
       "name": "FUN_00442718"
     },
     {
+      "address": "0x0044274c",
+      "file": "src/native/functions/battleSetup.ts",
+      "name": "FUN_0044274c"
+    },
+    {
+      "address": "0x00442890",
+      "file": "src/native/functions/battleSetup.ts",
+      "name": "FUN_00442890"
+    },
+    {
       "address": "0x004429f9",
       "file": "src/native/functions/equipment.ts",
       "name": "FUN_004429f9"
+    },
+    {
+      "address": "0x00442abb",
+      "file": "src/native/functions/battleSetup.ts",
+      "name": "FUN_00442abb"
+    },
+    {
+      "address": "0x00442ae4",
+      "file": "src/native/functions/battleSetup.ts",
+      "name": "FUN_00442ae4"
+    },
+    {
+      "address": "0x00442b03",
+      "file": "src/native/functions/battleSetup.ts",
+      "name": "FUN_00442b03"
     },
     {
       "address": "0x00442bf6",
@@ -5363,6 +6653,31 @@
       "name": "FUN_004431aa"
     },
     {
+      "address": "0x004431af",
+      "file": "src/native/functions/duelTextPanel.ts",
+      "name": "FUN_004431af"
+    },
+    {
+      "address": "0x00443534",
+      "file": "src/native/functions/duelPresentation.ts",
+      "name": "FUN_00443534"
+    },
+    {
+      "address": "0x00443653",
+      "file": "src/native/functions/duelPresentation.ts",
+      "name": "FUN_00443653"
+    },
+    {
+      "address": "0x00443773",
+      "file": "src/native/functions/duelPresentation.ts",
+      "name": "FUN_00443773"
+    },
+    {
+      "address": "0x00443a0d",
+      "file": "src/native/functions/duelPresentation.ts",
+      "name": "FUN_00443a0d"
+    },
+    {
       "address": "0x00443aed",
       "file": "src/native/functions/surfaceBlit.ts",
       "name": "FUN_00443aed"
@@ -5371,6 +6686,181 @@
       "address": "0x00443c1d",
       "file": "src/native/functions/surfaceBlit.ts",
       "name": "FUN_00443c1d"
+    },
+    {
+      "address": "0x00443ce6",
+      "file": "src/native/functions/duelFrameAnimation.ts",
+      "name": "FUN_00443ce6"
+    },
+    {
+      "address": "0x00443d8d",
+      "file": "src/native/functions/duelFrameAnimation.ts",
+      "name": "FUN_00443d8d"
+    },
+    {
+      "address": "0x00443dff",
+      "file": "src/native/functions/duelFrameAnimation.ts",
+      "name": "FUN_00443dff"
+    },
+    {
+      "address": "0x00443f51",
+      "file": "src/native/functions/duelFrameAnimation.ts",
+      "name": "FUN_00443f51"
+    },
+    {
+      "address": "0x004440f1",
+      "file": "src/native/functions/duelFrameAnimation.ts",
+      "name": "FUN_004440f1"
+    },
+    {
+      "address": "0x00444243",
+      "file": "src/native/functions/duelFrameAnimation.ts",
+      "name": "FUN_00444243"
+    },
+    {
+      "address": "0x004442ea",
+      "file": "src/native/functions/duelFrameAnimation.ts",
+      "name": "FUN_004442ea"
+    },
+    {
+      "address": "0x00444496",
+      "file": "src/native/functions/duelFrameAnimation.ts",
+      "name": "FUN_00444496"
+    },
+    {
+      "address": "0x004446d1",
+      "file": "src/native/functions/duelFrameAnimation.ts",
+      "name": "FUN_004446d1"
+    },
+    {
+      "address": "0x00444939",
+      "file": "src/native/functions/duelFrameAnimation.ts",
+      "name": "FUN_00444939"
+    },
+    {
+      "address": "0x00444a7c",
+      "file": "src/native/functions/duelFrameAnimation.ts",
+      "name": "FUN_00444a7c"
+    },
+    {
+      "address": "0x00444bbf",
+      "file": "src/native/functions/duelFrameAnimation.ts",
+      "name": "FUN_00444bbf"
+    },
+    {
+      "address": "0x00444ccf",
+      "file": "src/native/functions/duelFrameAnimation.ts",
+      "name": "FUN_00444ccf"
+    },
+    {
+      "address": "0x00444dad",
+      "file": "src/native/functions/duelFrameAnimation.ts",
+      "name": "FUN_00444dad"
+    },
+    {
+      "address": "0x00444eea",
+      "file": "src/native/functions/duelFrameAnimation.ts",
+      "name": "FUN_00444eea"
+    },
+    {
+      "address": "0x00445943",
+      "file": "src/native/functions/duelFrameAnimation.ts",
+      "name": "FUN_00445943"
+    },
+    {
+      "address": "0x00445c81",
+      "file": "src/native/functions/duelActionPresentation.ts",
+      "name": "FUN_00445c81"
+    },
+    {
+      "address": "0x00445e14",
+      "file": "src/native/functions/duelActionPresentation.ts",
+      "name": "FUN_00445e14"
+    },
+    {
+      "address": "0x0044620b",
+      "file": "src/native/functions/duelActionPresentation.ts",
+      "name": "FUN_0044620b"
+    },
+    {
+      "address": "0x00446613",
+      "file": "src/native/functions/duelActionPresentation.ts",
+      "name": "FUN_00446613"
+    },
+    {
+      "address": "0x004469eb",
+      "file": "src/native/functions/duelActionPresentation.ts",
+      "name": "FUN_004469eb"
+    },
+    {
+      "address": "0x00446db6",
+      "file": "src/native/functions/duelActionPresentation.ts",
+      "name": "FUN_00446db6"
+    },
+    {
+      "address": "0x0044711f",
+      "file": "src/native/functions/duelActionPresentation.ts",
+      "name": "FUN_0044711f"
+    },
+    {
+      "address": "0x004475be",
+      "file": "src/native/functions/duelActionPresentation.ts",
+      "name": "FUN_004475be"
+    },
+    {
+      "address": "0x00448004",
+      "file": "src/native/functions/duelActionPresentation.ts",
+      "name": "FUN_00448004"
+    },
+    {
+      "address": "0x00448394",
+      "file": "src/native/functions/duelActionPresentation.ts",
+      "name": "FUN_00448394"
+    },
+    {
+      "address": "0x0044847b",
+      "file": "src/native/functions/duelActionPresentation.ts",
+      "name": "FUN_0044847b"
+    },
+    {
+      "address": "0x00448524",
+      "file": "src/native/functions/duelFrameAnimation.ts",
+      "name": "FUN_00448524"
+    },
+    {
+      "address": "0x004486f4",
+      "file": "src/native/functions/duelPresentation.ts",
+      "name": "FUN_004486f4"
+    },
+    {
+      "address": "0x00448ff5",
+      "file": "src/native/functions/duelPresentation.ts",
+      "name": "FUN_00448ff5"
+    },
+    {
+      "address": "0x004490da",
+      "file": "src/native/functions/duelPresentation.ts",
+      "name": "FUN_004490da"
+    },
+    {
+      "address": "0x00449480",
+      "file": "src/native/functions/duelFrameAnimation.ts",
+      "name": "FUN_00449480"
+    },
+    {
+      "address": "0x004495f8",
+      "file": "src/native/functions/duelPresentation.ts",
+      "name": "FUN_004495f8"
+    },
+    {
+      "address": "0x004498e0",
+      "file": "src/native/functions/duelPresentation.ts",
+      "name": "FUN_004498e0"
+    },
+    {
+      "address": "0x0044999f",
+      "file": "src/native/functions/duelPresentation.ts",
+      "name": "FUN_0044999f"
     },
     {
       "address": "0x00449a90",
@@ -5463,9 +6953,29 @@
       "name": "FUN_00449d96"
     },
     {
+      "address": "0x00449de6",
+      "file": "src/native/functions/menu.ts",
+      "name": "FUN_00449de6"
+    },
+    {
+      "address": "0x00449e52",
+      "file": "src/native/functions/battleHud.ts",
+      "name": "FUN_00449e52"
+    },
+    {
+      "address": "0x00449ea4",
+      "file": "src/native/functions/battleHud.ts",
+      "name": "FUN_00449ea4"
+    },
+    {
       "address": "0x00449eca",
       "file": "src/native/functions/wrapperFunctions.ts",
       "name": "FUN_00449eca"
+    },
+    {
+      "address": "0x00449ef0",
+      "file": "src/native/functions/weather.ts",
+      "name": "FUN_00449ef0"
     },
     {
       "address": "0x00449f91",
@@ -5481,6 +6991,11 @@
       "address": "0x0044a1f9",
       "file": "src/native/functions/weather.ts",
       "name": "FUN_0044a1f9"
+    },
+    {
+      "address": "0x0044a2fc",
+      "file": "src/native/functions/weather.ts",
+      "name": "FUN_0044a2fc"
     },
     {
       "address": "0x0044a3f6",
@@ -5518,9 +7033,59 @@
       "name": "FUN_0044a971"
     },
     {
+      "address": "0x0044ac28",
+      "file": "src/native/functions/battleHud.ts",
+      "name": "FUN_0044ac28"
+    },
+    {
+      "address": "0x0044b046",
+      "file": "src/native/functions/battleResultRewards.ts",
+      "name": "FUN_0044b046"
+    },
+    {
+      "address": "0x0044b5a8",
+      "file": "src/native/functions/battleResultRewards.ts",
+      "name": "FUN_0044b5a8"
+    },
+    {
+      "address": "0x0044bac2",
+      "file": "src/native/functions/battleOpeningBanner.ts",
+      "name": "FUN_0044bac2"
+    },
+    {
+      "address": "0x0044bd27",
+      "file": "src/native/functions/battleVictoryPanel.ts",
+      "name": "FUN_0044bd27"
+    },
+    {
+      "address": "0x0044c188",
+      "file": "src/native/functions/battleTurn.ts",
+      "name": "FUN_0044c188"
+    },
+    {
+      "address": "0x0044c1cb",
+      "file": "src/native/functions/battleTurn.ts",
+      "name": "FUN_0044c1cb"
+    },
+    {
+      "address": "0x0044c2e3",
+      "file": "src/native/functions/battleTurn.ts",
+      "name": "FUN_0044c2e3"
+    },
+    {
       "address": "0x0044c36b",
       "file": "src/native/functions/miscStateOps.ts",
       "name": "FUN_0044c36b"
+    },
+    {
+      "address": "0x0044c38b",
+      "file": "src/native/functions/battleTurn.ts",
+      "name": "FUN_0044c38b"
+    },
+    {
+      "address": "0x0044c601",
+      "file": "src/native/functions/windowMessages.ts",
+      "name": "FUN_0044c601"
     },
     {
       "address": "0x0044c658",
@@ -5543,14 +7108,69 @@
       "name": "FUN_0044cc03"
     },
     {
+      "address": "0x0044cc85",
+      "file": "src/native/functions/battleSetup.ts",
+      "name": "FUN_0044cc85"
+    },
+    {
+      "address": "0x0044d092",
+      "file": "src/native/functions/battleInitialization.ts",
+      "name": "FUN_0044d092"
+    },
+    {
+      "address": "0x0044d427",
+      "file": "src/native/functions/battleInitialization.ts",
+      "name": "FUN_0044d427"
+    },
+    {
       "address": "0x0044da7a",
       "file": "src/native/functions/ai.ts",
       "name": "FUN_0044da7a"
     },
     {
+      "address": "0x0044df61",
+      "file": "src/native/functions/turnDamage.ts",
+      "name": "FUN_0044df61"
+    },
+    {
+      "address": "0x0044e0d9",
+      "file": "src/native/functions/battleInitialization.ts",
+      "name": "FUN_0044e0d9"
+    },
+    {
+      "address": "0x0044e706",
+      "file": "src/native/functions/battleTurnLifecycle.ts",
+      "name": "FUN_0044e706"
+    },
+    {
       "address": "0x0044e851",
       "file": "src/native/functions/ai.ts",
       "name": "FUN_0044e851"
+    },
+    {
+      "address": "0x0044ebfd",
+      "file": "src/native/functions/battleTurnLifecycle.ts",
+      "name": "FUN_0044ebfd"
+    },
+    {
+      "address": "0x0044ed5b",
+      "file": "src/native/functions/battleTurnLifecycle.ts",
+      "name": "FUN_0044ed5b"
+    },
+    {
+      "address": "0x0044ed93",
+      "file": "src/native/functions/battleTurnLifecycle.ts",
+      "name": "FUN_0044ed93"
+    },
+    {
+      "address": "0x0044eec5",
+      "file": "src/native/functions/battleTurnLifecycle.ts",
+      "name": "FUN_0044eec5"
+    },
+    {
+      "address": "0x0044f053",
+      "file": "src/native/functions/battleTurnLifecycle.ts",
+      "name": "FUN_0044f053"
     },
     {
       "address": "0x0044f153",
@@ -5601,6 +7221,11 @@
       "address": "0x0044f880",
       "file": "src/native/functions/resourcePresentation.ts",
       "name": "FUN_0044f880"
+    },
+    {
+      "address": "0x0044f8a0",
+      "file": "src/native/functions/coreStateAccessors.ts",
+      "name": "FUN_0044f8a0"
     },
     {
       "address": "0x0044f8f0",
@@ -5671,6 +7296,21 @@
       "address": "0x0044fa7e",
       "file": "src/native/functions/camera.ts",
       "name": "FUN_0044fa7e"
+    },
+    {
+      "address": "0x0044faf1",
+      "file": "src/native/functions/battleTextPanel.ts",
+      "name": "FUN_0044faf1"
+    },
+    {
+      "address": "0x0044fc4b",
+      "file": "src/native/functions/battleView.ts",
+      "name": "FUN_0044fc4b"
+    },
+    {
+      "address": "0x00450036",
+      "file": "src/native/functions/battleUnitDetailPanel.ts",
+      "name": "FUN_00450036"
     },
     {
       "address": "0x00450984",
@@ -5863,6 +7503,11 @@
       "name": "FUN_00453b6d"
     },
     {
+      "address": "0x00453c17",
+      "file": "src/native/functions/surfaceBlit.ts",
+      "name": "FUN_00453c17"
+    },
+    {
       "address": "0x00453e32",
       "file": "src/native/functions/battleView.ts",
       "name": "FUN_00453e32"
@@ -5884,7 +7529,7 @@
     },
     {
       "address": "0x00453ee3",
-      "file": "src/native/functions/thunks.ts",
+      "file": "src/native/functions/battleHoverCell.ts",
       "name": "FUN_00453ee3"
     },
     {
@@ -5894,7 +7539,7 @@
     },
     {
       "address": "0x00454003",
-      "file": "src/native/functions/thunks.ts",
+      "file": "src/native/functions/battleHoverCell.ts",
       "name": "FUN_00454003"
     },
     {
@@ -5903,8 +7548,13 @@
       "name": "FUN_0045418a"
     },
     {
+      "address": "0x0045418f",
+      "file": "src/native/functions/unitSelection.ts",
+      "name": "FUN_0045418f"
+    },
+    {
       "address": "0x004541a9",
-      "file": "src/native/functions/thunks.ts",
+      "file": "src/native/functions/unitSelection.ts",
       "name": "FUN_004541a9"
     },
     {
@@ -5921,6 +7571,11 @@
       "address": "0x0045461c",
       "file": "src/native/functions/strategyPresentation.ts",
       "name": "FUN_0045461c"
+    },
+    {
+      "address": "0x00454709",
+      "file": "src/native/functions/battleEdgeScroll.ts",
+      "name": "FUN_00454709"
     },
     {
       "address": "0x00454b7e",
@@ -5948,6 +7603,11 @@
       "name": "FUN_00455123"
     },
     {
+      "address": "0x00455298",
+      "file": "src/native/functions/camera.ts",
+      "name": "FUN_00455298"
+    },
+    {
       "address": "0x0045533d",
       "file": "src/native/functions/strategySelection.ts",
       "name": "FUN_0045533d"
@@ -5963,9 +7623,19 @@
       "name": "FUN_0045573c"
     },
     {
+      "address": "0x0045576d",
+      "file": "src/native/functions/victorySequence.ts",
+      "name": "FUN_0045576d"
+    },
+    {
       "address": "0x00455c3a",
       "file": "src/native/functions/recordLeaves.ts",
       "name": "FUN_00455c3a"
+    },
+    {
+      "address": "0x00455cb2",
+      "file": "src/native/functions/victorySequence.ts",
+      "name": "FUN_00455cb2"
     },
     {
       "address": "0x00455d54",
@@ -6173,9 +7843,74 @@
       "name": "FUN_004567c1"
     },
     {
+      "address": "0x00456de6",
+      "file": "src/native/functions/battleLayer.ts",
+      "name": "FUN_00456de6"
+    },
+    {
+      "address": "0x004570ee",
+      "file": "src/native/script/actorMoveCommand.ts",
+      "name": "FUN_004570ee"
+    },
+    {
+      "address": "0x004573c1",
+      "file": "src/native/script/actorMoveCommand.ts",
+      "name": "FUN_004573c1"
+    },
+    {
+      "address": "0x00457428",
+      "file": "src/native/functions/battleActionPresentation.ts",
+      "name": "FUN_00457428"
+    },
+    {
+      "address": "0x0045778f",
+      "file": "src/native/functions/battleActionPresentation.ts",
+      "name": "FUN_0045778f"
+    },
+    {
+      "address": "0x004591a1",
+      "file": "src/native/functions/unitPlacement.ts",
+      "name": "FUN_004591a1"
+    },
+    {
+      "address": "0x00459487",
+      "file": "src/native/functions/battleActionPresentation.ts",
+      "name": "FUN_00459487"
+    },
+    {
+      "address": "0x0045965d",
+      "file": "src/native/functions/battleActionPresentation.ts",
+      "name": "FUN_0045965d"
+    },
+    {
+      "address": "0x00459777",
+      "file": "src/native/functions/legacyTextRenderer.ts",
+      "name": "FUN_00459777"
+    },
+    {
+      "address": "0x0045991b",
+      "file": "src/native/functions/battleActionPresentation.ts",
+      "name": "FUN_0045991b"
+    },
+    {
+      "address": "0x00459d8b",
+      "file": "src/native/functions/battleSetup.ts",
+      "name": "FUN_00459d8b"
+    },
+    {
+      "address": "0x00459e79",
+      "file": "src/native/functions/battleSetup.ts",
+      "name": "FUN_00459e79"
+    },
+    {
       "address": "0x0045a0ce",
       "file": "src/native/script/cameraCommands.ts",
       "name": "FUN_0045a0ce"
+    },
+    {
+      "address": "0x0045a46e",
+      "file": "src/native/functions/battleActorUtility.ts",
+      "name": "FUN_0045a46e"
     },
     {
       "address": "0x0045a6bf",
@@ -6188,6 +7923,11 @@
       "name": "FUN_0045a751"
     },
     {
+      "address": "0x0045a7b7",
+      "file": "src/native/functions/animation.ts",
+      "name": "FUN_0045a7b7"
+    },
+    {
       "address": "0x0045a80f",
       "file": "src/native/script/handlers.ts",
       "name": "FUN_0045a80f"
@@ -6196,6 +7936,11 @@
       "address": "0x0045aa5c",
       "file": "src/native/script/handlers.ts",
       "name": "FUN_0045aa5c"
+    },
+    {
+      "address": "0x0045ade5",
+      "file": "src/native/functions/battleSetup.ts",
+      "name": "FUN_0045ade5"
     },
     {
       "address": "0x0045afca",
@@ -6383,6 +8128,11 @@
       "name": "FUN_0045cae9"
     },
     {
+      "address": "0x0045cca0",
+      "file": "src/native/functions/surfaceBlit.ts",
+      "name": "FUN_0045cca0"
+    },
+    {
       "address": "0x0045cd34",
       "file": "src/native/functions/partySetup.ts",
       "name": "FUN_0045cd34"
@@ -6391,6 +8141,11 @@
       "address": "0x0045ce20",
       "file": "src/native/functions/partySetup.ts",
       "name": "FUN_0045ce20"
+    },
+    {
+      "address": "0x0045ce6d",
+      "file": "src/native/functions/partySetup.ts",
+      "name": "FUN_0045ce6d"
     },
     {
       "address": "0x0045d217",
@@ -6933,6 +8688,11 @@
       "name": "FUN_00461448"
     },
     {
+      "address": "0x0046146f",
+      "file": "src/native/functions/progressBar.ts",
+      "name": "FUN_0046146f"
+    },
+    {
       "address": "0x00461b6a",
       "file": "src/native/functions/toolbarControl.ts",
       "name": "FUN_00461b6a"
@@ -6956,6 +8716,16 @@
       "address": "0x00461c90",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_00461c90"
+    },
+    {
+      "address": "0x00461cb0",
+      "file": "src/native/functions/uiWindowControllers.ts",
+      "name": "FUN_00461cb0"
+    },
+    {
+      "address": "0x00461d18",
+      "file": "src/native/functions/uiWindowControllers.ts",
+      "name": "FUN_00461d18"
     },
     {
       "address": "0x00461ddc",
@@ -7001,6 +8771,16 @@
       "address": "0x004624a4",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_004624a4"
+    },
+    {
+      "address": "0x004624cf",
+      "file": "src/native/functions/toolbarControl.ts",
+      "name": "FUN_004624cf"
+    },
+    {
+      "address": "0x0046250e",
+      "file": "src/native/functions/toolbarControl.ts",
+      "name": "FUN_0046250e"
     },
     {
       "address": "0x0046254d",
@@ -7063,9 +8843,44 @@
       "name": "FUN_00462a0c"
     },
     {
+      "address": "0x00462a32",
+      "file": "src/native/functions/windowMessages.ts",
+      "name": "FUN_00462a32"
+    },
+    {
       "address": "0x00462af9",
       "file": "src/native/functions/mfcWindowState.ts",
       "name": "FUN_00462af9"
+    },
+    {
+      "address": "0x00462b2c",
+      "file": "src/native/functions/windowMessages.ts",
+      "name": "FUN_00462b2c"
+    },
+    {
+      "address": "0x00462bde",
+      "file": "src/native/functions/windowMessages.ts",
+      "name": "FUN_00462bde"
+    },
+    {
+      "address": "0x00462cf4",
+      "file": "src/native/functions/windowMessages.ts",
+      "name": "FUN_00462cf4"
+    },
+    {
+      "address": "0x00462d7c",
+      "file": "src/native/functions/windowMessages.ts",
+      "name": "FUN_00462d7c"
+    },
+    {
+      "address": "0x00462dc9",
+      "file": "src/native/functions/windowMessages.ts",
+      "name": "FUN_00462dc9"
+    },
+    {
+      "address": "0x00462e1a",
+      "file": "src/native/functions/windowMessages.ts",
+      "name": "FUN_00462e1a"
     },
     {
       "address": "0x00462f3d",
@@ -7073,9 +8888,34 @@
       "name": "FUN_00462f3d"
     },
     {
+      "address": "0x00462f79",
+      "file": "src/native/functions/windowMessages.ts",
+      "name": "FUN_00462f79"
+    },
+    {
       "address": "0x0046305a",
       "file": "src/native/functions/mfcWindowState.ts",
       "name": "FUN_0046305a"
+    },
+    {
+      "address": "0x0046308d",
+      "file": "src/native/functions/windowMessages.ts",
+      "name": "FUN_0046308d"
+    },
+    {
+      "address": "0x00463111",
+      "file": "src/native/functions/windowMessages.ts",
+      "name": "FUN_00463111"
+    },
+    {
+      "address": "0x00463183",
+      "file": "src/native/functions/windowMessages.ts",
+      "name": "FUN_00463183"
+    },
+    {
+      "address": "0x004632b1",
+      "file": "src/native/functions/uiWindowControllers.ts",
+      "name": "FUN_004632b1"
     },
     {
       "address": "0x00463322",
@@ -7098,6 +8938,16 @@
       "name": "MoveToXY"
     },
     {
+      "address": "0x00463442",
+      "file": "src/native/functions/uiWindowControllers.ts",
+      "name": "FUN_00463442"
+    },
+    {
+      "address": "0x0046359e",
+      "file": "src/native/functions/windowMessages.ts",
+      "name": "FUN_0046359e"
+    },
+    {
       "address": "0x00463636",
       "file": "src/native/functions/windowSubclass.ts",
       "name": "FUN_00463636"
@@ -7111,6 +8961,31 @@
       "address": "0x0046367b",
       "file": "src/native/functions/recordFields.ts",
       "name": "FUN_0046367b"
+    },
+    {
+      "address": "0x00463691",
+      "file": "src/native/functions/uiWindowControllers.ts",
+      "name": "FUN_00463691"
+    },
+    {
+      "address": "0x00463811",
+      "file": "src/native/functions/uiWindowControllers.ts",
+      "name": "FUN_00463811"
+    },
+    {
+      "address": "0x004638f9",
+      "file": "src/native/functions/uiWindowControllers.ts",
+      "name": "FUN_004638f9"
+    },
+    {
+      "address": "0x004639d7",
+      "file": "src/native/functions/uiWindowControllers.ts",
+      "name": "FUN_004639d7"
+    },
+    {
+      "address": "0x00463a66",
+      "file": "src/native/functions/uiWindowControllers.ts",
+      "name": "FUN_00463a66"
     },
     {
       "address": "0x00463bad",
@@ -7193,6 +9068,11 @@
       "name": "FUN_004640cd"
     },
     {
+      "address": "0x00464239",
+      "file": "src/native/functions/listController.ts",
+      "name": "FUN_00464239"
+    },
+    {
       "address": "0x0046436d",
       "file": "src/native/functions/imageControl.ts",
       "name": "FUN_0046436d"
@@ -7203,13 +9083,23 @@
       "name": "FUN_004643df"
     },
     {
+      "address": "0x004644a6",
+      "file": "src/native/functions/uiWindowControllers.ts",
+      "name": "FUN_004644a6"
+    },
+    {
       "address": "0x00464535",
       "file": "src/native/functions/listController.ts",
       "name": "FUN_00464535"
     },
     {
+      "address": "0x00464599",
+      "file": "src/native/functions/uiWindowControllers.ts",
+      "name": "FUN_00464599"
+    },
+    {
       "address": "0x004646af",
-      "file": "src/native/functions/thunks.ts",
+      "file": "src/native/functions/listRowDrawer.ts",
       "name": "FUN_004646af"
     },
     {
@@ -7218,9 +9108,19 @@
       "name": "FUN_00464994"
     },
     {
+      "address": "0x004649af",
+      "file": "src/native/functions/uiWindowControllers.ts",
+      "name": "FUN_004649af"
+    },
+    {
       "address": "0x00464a44",
       "file": "src/native/functions/windowSubclass.ts",
       "name": "FUN_00464a44"
+    },
+    {
+      "address": "0x00464a97",
+      "file": "src/native/functions/uiWindowControllers.ts",
+      "name": "FUN_00464a97"
     },
     {
       "address": "0x00464d2b",
@@ -7238,6 +9138,11 @@
       "name": "FUN_00464e1f"
     },
     {
+      "address": "0x00464e90",
+      "file": "src/native/functions/uiWindowControllers.ts",
+      "name": "FUN_00464e90"
+    },
+    {
       "address": "0x00464f8e",
       "file": "src/native/functions/listController.ts",
       "name": "FUN_00464f8e"
@@ -7246,6 +9151,26 @@
       "address": "0x00464fef",
       "file": "src/native/functions/listController.ts",
       "name": "FUN_00464fef"
+    },
+    {
+      "address": "0x00465053",
+      "file": "src/native/functions/uiWindowControllers.ts",
+      "name": "FUN_00465053"
+    },
+    {
+      "address": "0x004651f7",
+      "file": "src/native/functions/uiWindowControllers.ts",
+      "name": "FUN_004651f7"
+    },
+    {
+      "address": "0x00465225",
+      "file": "src/native/functions/uiWindowControllers.ts",
+      "name": "FUN_00465225"
+    },
+    {
+      "address": "0x004652b9",
+      "file": "src/native/functions/uiWindowControllers.ts",
+      "name": "FUN_004652b9"
     },
     {
       "address": "0x00465392",
@@ -7273,14 +9198,44 @@
       "name": "FUN_004655e5"
     },
     {
+      "address": "0x00465839",
+      "file": "src/native/functions/uiWindowControllers.ts",
+      "name": "FUN_00465839"
+    },
+    {
+      "address": "0x004658c0",
+      "file": "src/native/functions/rosterController.ts",
+      "name": "FUN_004658c0"
+    },
+    {
       "address": "0x004659f9",
       "file": "src/native/functions/effectTable.ts",
       "name": "FUN_004659f9"
     },
     {
+      "address": "0x00465a40",
+      "file": "src/native/functions/actionMenu.ts",
+      "name": "FUN_00465a40"
+    },
+    {
       "address": "0x00465ff9",
       "file": "src/native/functions/effectTable.ts",
       "name": "FUN_00465ff9"
+    },
+    {
+      "address": "0x00466340",
+      "file": "src/native/functions/uiWindowControllers.ts",
+      "name": "FUN_00466340"
+    },
+    {
+      "address": "0x00466388",
+      "file": "src/native/functions/uiWindowControllers.ts",
+      "name": "FUN_00466388"
+    },
+    {
+      "address": "0x004663f9",
+      "file": "src/native/functions/progressBar.ts",
+      "name": "FUN_004663f9"
     },
     {
       "address": "0x00466446",
@@ -7333,6 +9288,11 @@
       "name": "FUN_00466eaf"
     },
     {
+      "address": "0x004670b5",
+      "file": "src/native/functions/uiWindowControllers.ts",
+      "name": "FUN_004670b5"
+    },
+    {
       "address": "0x00467146",
       "file": "src/native/functions/items.ts",
       "name": "FUN_00467146"
@@ -7353,9 +9313,34 @@
       "name": "FUN_004676ef"
     },
     {
+      "address": "0x00467721",
+      "file": "src/native/functions/uiWindowControllers.ts",
+      "name": "FUN_00467721"
+    },
+    {
       "address": "0x0046776a",
       "file": "src/native/functions/itemOverview.ts",
       "name": "FUN_0046776a"
+    },
+    {
+      "address": "0x00467e57",
+      "file": "src/native/functions/uiWindowControllers.ts",
+      "name": "FUN_00467e57"
+    },
+    {
+      "address": "0x00467ef5",
+      "file": "src/native/functions/uiWindowControllers.ts",
+      "name": "FUN_00467ef5"
+    },
+    {
+      "address": "0x00467f2e",
+      "file": "src/native/functions/uiWindowControllers.ts",
+      "name": "FUN_00467f2e"
+    },
+    {
+      "address": "0x00468028",
+      "file": "src/native/functions/uiWindowControllers.ts",
+      "name": "FUN_00468028"
     },
     {
       "address": "0x004680b2",
@@ -7363,9 +9348,29 @@
       "name": "FUN_004680b2"
     },
     {
+      "address": "0x004680e7",
+      "file": "src/native/functions/richEditDialog.ts",
+      "name": "FUN_004680e7"
+    },
+    {
+      "address": "0x0046823a",
+      "file": "src/native/functions/uiWindowControllers.ts",
+      "name": "FUN_0046823a"
+    },
+    {
+      "address": "0x004682d6",
+      "file": "src/native/functions/richEditDialog.ts",
+      "name": "FUN_004682d6"
+    },
+    {
       "address": "0x0046838c",
       "file": "src/native/functions/menuDialog.ts",
       "name": "FUN_0046838c"
+    },
+    {
+      "address": "0x004683ef",
+      "file": "src/native/functions/uiWindowControllers.ts",
+      "name": "FUN_004683ef"
     },
     {
       "address": "0x00468448",
@@ -7373,14 +9378,44 @@
       "name": "FUN_00468448"
     },
     {
+      "address": "0x004684cc",
+      "file": "src/native/functions/uiWindowControllers.ts",
+      "name": "FUN_004684cc"
+    },
+    {
       "address": "0x0046871c",
       "file": "src/native/functions/equipment.ts",
       "name": "FUN_0046871c"
     },
     {
+      "address": "0x0046878a",
+      "file": "src/native/functions/uiWindowControllers.ts",
+      "name": "FUN_0046878a"
+    },
+    {
+      "address": "0x00468834",
+      "file": "src/native/functions/uiWindowControllers.ts",
+      "name": "FUN_00468834"
+    },
+    {
       "address": "0x00468877",
       "file": "src/native/functions/items.ts",
       "name": "FUN_00468877"
+    },
+    {
+      "address": "0x004688eb",
+      "file": "src/native/functions/uiWindowControllers.ts",
+      "name": "FUN_004688eb"
+    },
+    {
+      "address": "0x00468b3e",
+      "file": "src/native/functions/uiWindowControllers.ts",
+      "name": "FUN_00468b3e"
+    },
+    {
+      "address": "0x00468bd1",
+      "file": "src/native/functions/uiWindowControllers.ts",
+      "name": "FUN_00468bd1"
     },
     {
       "address": "0x00468c09",
@@ -7396,6 +9431,11 @@
       "address": "0x00468cdc",
       "file": "src/native/functions/items.ts",
       "name": "FUN_00468cdc"
+    },
+    {
+      "address": "0x00468d7e",
+      "file": "src/native/functions/uiWindowControllers.ts",
+      "name": "FUN_00468d7e"
     },
     {
       "address": "0x00468e1a",
@@ -7478,6 +9518,11 @@
       "name": "FUN_0046a693"
     },
     {
+      "address": "0x0046a6ae",
+      "file": "src/native/functions/shopWindowProcs.ts",
+      "name": "FUN_0046a6ae"
+    },
+    {
       "address": "0x0046a72e",
       "file": "src/native/functions/mfcWindowState.ts",
       "name": "FUN_0046a72e"
@@ -7503,9 +9548,24 @@
       "name": "FUN_0046a852"
     },
     {
+      "address": "0x0046a89e",
+      "file": "src/native/functions/shopWindowProcs.ts",
+      "name": "FUN_0046a89e"
+    },
+    {
+      "address": "0x0046a917",
+      "file": "src/native/functions/shopWindowProcs.ts",
+      "name": "FUN_0046a917"
+    },
+    {
       "address": "0x0046a9cd",
       "file": "src/native/functions/menuDialog.ts",
       "name": "FUN_0046a9cd"
+    },
+    {
+      "address": "0x0046aa02",
+      "file": "src/native/functions/shopWindowProcs.ts",
+      "name": "FUN_0046aa02"
     },
     {
       "address": "0x0046aeb8",
@@ -7538,6 +9598,21 @@
       "name": "FUN_0046b41f"
     },
     {
+      "address": "0x0046b479",
+      "file": "src/native/functions/shopWindowProcs.ts",
+      "name": "FUN_0046b479"
+    },
+    {
+      "address": "0x0046b5e0",
+      "file": "src/native/functions/shopWindowProcs.ts",
+      "name": "FUN_0046b5e0"
+    },
+    {
+      "address": "0x0046b671",
+      "file": "src/native/functions/shopWindowProcs.ts",
+      "name": "FUN_0046b671"
+    },
+    {
       "address": "0x0046b6b6",
       "file": "src/native/functions/listController.ts",
       "name": "FUN_0046b6b6"
@@ -7551,6 +9626,11 @@
       "address": "0x0046b799",
       "file": "src/native/functions/menuDialog.ts",
       "name": "FUN_0046b799"
+    },
+    {
+      "address": "0x0046b7ce",
+      "file": "src/native/functions/shopWindowProcs.ts",
+      "name": "FUN_0046b7ce"
     },
     {
       "address": "0x0046b931",
@@ -7573,9 +9653,34 @@
       "name": "FUN_0046bb6f"
     },
     {
+      "address": "0x0046bbe0",
+      "file": "src/native/functions/shopWindowProcs.ts",
+      "name": "FUN_0046bbe0"
+    },
+    {
+      "address": "0x0046bc8d",
+      "file": "src/native/functions/shopWindowProcs.ts",
+      "name": "FUN_0046bc8d"
+    },
+    {
+      "address": "0x0046bdac",
+      "file": "src/native/functions/shopWindowProcs.ts",
+      "name": "FUN_0046bdac"
+    },
+    {
       "address": "0x0046be3b",
       "file": "src/native/functions/equipmentPreview.ts",
       "name": "FUN_0046be3b"
+    },
+    {
+      "address": "0x0046befb",
+      "file": "src/native/functions/shopWindowProcs.ts",
+      "name": "FUN_0046befb"
+    },
+    {
+      "address": "0x0046bfa5",
+      "file": "src/native/functions/shopWindowProcs.ts",
+      "name": "FUN_0046bfa5"
     },
     {
       "address": "0x0046c030",
@@ -7596,6 +9701,11 @@
       "address": "0x0046c4b9",
       "file": "src/native/functions/terrainOverview.ts",
       "name": "FUN_0046c4b9"
+    },
+    {
+      "address": "0x0046c53b",
+      "file": "src/native/functions/terrainOverview.ts",
+      "name": "FUN_0046c53b"
     },
     {
       "address": "0x0046c7a0",
@@ -7631,6 +9741,16 @@
       "address": "0x0046cd90",
       "file": "src/native/functions/listController.ts",
       "name": "FUN_0046cd90"
+    },
+    {
+      "address": "0x0046ce1c",
+      "file": "src/native/functions/shopWindowProcs.ts",
+      "name": "FUN_0046ce1c"
+    },
+    {
+      "address": "0x0046cea9",
+      "file": "src/native/functions/shopWindowProcs.ts",
+      "name": "FUN_0046cea9"
     },
     {
       "address": "0x0046cf36",
@@ -7963,6 +10083,11 @@
       "name": "FUN_0046fe96"
     },
     {
+      "address": "0x00470036",
+      "file": "src/native/functions/treasureWindowProcs.ts",
+      "name": "FUN_00470036"
+    },
+    {
       "address": "0x0047008d",
       "file": "src/native/functions/modalDialog.ts",
       "name": "FUN_0047008d"
@@ -7973,6 +10098,16 @@
       "name": "FUN_004700c4"
     },
     {
+      "address": "0x00470103",
+      "file": "src/native/functions/treasureWindowProcs.ts",
+      "name": "FUN_00470103"
+    },
+    {
+      "address": "0x0047018c",
+      "file": "src/native/functions/treasureWindowProcs.ts",
+      "name": "FUN_0047018c"
+    },
+    {
       "address": "0x004701fb",
       "file": "src/native/functions/modalDialog.ts",
       "name": "FUN_004701fb"
@@ -7981,6 +10116,11 @@
       "address": "0x0047024b",
       "file": "src/native/functions/modalDialog.ts",
       "name": "FUN_0047024b"
+    },
+    {
+      "address": "0x0047026d",
+      "file": "src/native/functions/treasureWindowProcs.ts",
+      "name": "FUN_0047026d"
     },
     {
       "address": "0x004703f5",
@@ -8018,9 +10158,34 @@
       "name": "FUN_00470686"
     },
     {
+      "address": "0x0047072d",
+      "file": "src/native/functions/treasureWindowProcs.ts",
+      "name": "FUN_0047072d"
+    },
+    {
+      "address": "0x004708f1",
+      "file": "src/native/functions/treasureWindowProcs.ts",
+      "name": "FUN_004708f1"
+    },
+    {
       "address": "0x00470b00",
       "file": "src/native/functions/treasureCatalog.ts",
       "name": "FUN_00470b00"
+    },
+    {
+      "address": "0x00470c62",
+      "file": "src/native/functions/treasureWindowProcs.ts",
+      "name": "FUN_00470c62"
+    },
+    {
+      "address": "0x00470df3",
+      "file": "src/native/functions/treasureWindowProcs.ts",
+      "name": "FUN_00470df3"
+    },
+    {
+      "address": "0x00470e93",
+      "file": "src/native/functions/treasureWindowProcs.ts",
+      "name": "FUN_00470e93"
     },
     {
       "address": "0x00471080",
@@ -8036,6 +10201,16 @@
       "address": "0x004710c8",
       "file": "src/native/functions/uiDrawingWrappers.ts",
       "name": "FUN_004710c8"
+    },
+    {
+      "address": "0x0047126d",
+      "file": "src/native/functions/uiObjectLifecycle.ts",
+      "name": "FUN_0047126d"
+    },
+    {
+      "address": "0x0047127c",
+      "file": "src/native/functions/uiObjectLifecycle.ts",
+      "name": "FUN_0047127c"
     },
     {
       "address": "0x0047128b",
@@ -8141,6 +10316,16 @@
       "address": "0x00472750",
       "file": "src/native/functions/itemObjectState.ts",
       "name": "FUN_00472750"
+    },
+    {
+      "address": "0x004727c0",
+      "file": "src/native/functions/toolbarControl.ts",
+      "name": "FUN_004727c0"
+    },
+    {
+      "address": "0x004727f0",
+      "file": "src/native/functions/toolbarControl.ts",
+      "name": "FUN_004727f0"
     },
     {
       "address": "0x00472820",
@@ -8323,6 +10508,11 @@
       "name": "FUN_00472f30"
     },
     {
+      "address": "0x00472f50",
+      "file": "src/native/functions/uiLifecycle.ts",
+      "name": "FUN_00472f50"
+    },
+    {
       "address": "0x00472fd0",
       "file": "src/native/functions/recordLeaves.ts",
       "name": "FUN_00472fd0"
@@ -8356,6 +10546,11 @@
       "address": "0x004730b0",
       "file": "src/native/functions/itemObjectState.ts",
       "name": "FUN_004730b0"
+    },
+    {
+      "address": "0x004730d0",
+      "file": "src/native/functions/uiLifecycle.ts",
+      "name": "FUN_004730d0"
     },
     {
       "address": "0x004730f0",
@@ -8393,6 +10588,21 @@
       "name": "FUN_004731ec"
     },
     {
+      "address": "0x00473202",
+      "file": "src/native/functions/surfaceBlit.ts",
+      "name": "FUN_00473202"
+    },
+    {
+      "address": "0x0047349c",
+      "file": "src/native/functions/surfaceBlit.ts",
+      "name": "FUN_0047349c"
+    },
+    {
+      "address": "0x004735bb",
+      "file": "src/native/functions/surfaceBlit.ts",
+      "name": "FUN_004735bb"
+    },
+    {
       "address": "0x004735fe",
       "file": "src/native/functions/recordLeaves.ts",
       "name": "FUN_004735fe"
@@ -8406,6 +10616,11 @@
       "address": "0x004736ec",
       "file": "src/native/functions/windowSurfaceState.ts",
       "name": "FUN_004736ec"
+    },
+    {
+      "address": "0x0047371d",
+      "file": "src/native/functions/menuViewport.ts",
+      "name": "FUN_0047371d"
     },
     {
       "address": "0x00473a30",
@@ -8426,6 +10641,26 @@
       "address": "0x00473bef",
       "file": "src/native/functions/windowSurfaceState.ts",
       "name": "FUN_00473bef"
+    },
+    {
+      "address": "0x00473c61",
+      "file": "src/native/functions/menuViewport.ts",
+      "name": "FUN_00473c61"
+    },
+    {
+      "address": "0x00473e33",
+      "file": "src/native/functions/menuViewport.ts",
+      "name": "FUN_00473e33"
+    },
+    {
+      "address": "0x004740e5",
+      "file": "src/native/functions/menuViewport.ts",
+      "name": "FUN_004740e5"
+    },
+    {
+      "address": "0x004741df",
+      "file": "src/native/functions/menuViewport.ts",
+      "name": "FUN_004741df"
     },
     {
       "address": "0x00474237",
@@ -8638,6 +10873,11 @@
       "name": "FUN_00474b78"
     },
     {
+      "address": "0x00474ba7",
+      "file": "src/native/functions/uiLifecycle.ts",
+      "name": "FUN_00474ba7"
+    },
+    {
       "address": "0x00474bd7",
       "file": "src/native/functions/nativeMessages.ts",
       "name": "FUN_00474bd7"
@@ -8656,6 +10896,16 @@
       "address": "0x00474e57",
       "file": "src/native/functions/battleWindowProcedures.ts",
       "name": "FUN_00474e57"
+    },
+    {
+      "address": "0x00475264",
+      "file": "src/native/functions/uiLifecycle.ts",
+      "name": "FUN_00475264"
+    },
+    {
+      "address": "0x004755b4",
+      "file": "src/native/functions/uiLifecycle.ts",
+      "name": "FUN_004755b4"
     },
     {
       "address": "0x00475600",
@@ -8738,14 +10988,49 @@
       "name": "FUN_004758b0"
     },
     {
+      "address": "0x004758d0",
+      "file": "src/native/functions/crtMemory.ts",
+      "name": "FUN_004758d0"
+    },
+    {
+      "address": "0x004758e9",
+      "file": "src/native/functions/uiObjectLifecycle.ts",
+      "name": "FUN_004758e9"
+    },
+    {
+      "address": "0x004758f8",
+      "file": "src/native/functions/uiObjectLifecycle.ts",
+      "name": "FUN_004758f8"
+    },
+    {
       "address": "0x00475907",
       "file": "src/native/functions/thunks.ts",
       "name": "FUN_00475907"
     },
     {
+      "address": "0x00475919",
+      "file": "src/native/functions/uiObjectLifecycle.ts",
+      "name": "FUN_00475919"
+    },
+    {
+      "address": "0x00475928",
+      "file": "src/native/functions/uiObjectLifecycle.ts",
+      "name": "FUN_00475928"
+    },
+    {
+      "address": "0x00475937",
+      "file": "src/native/functions/uiObjectLifecycle.ts",
+      "name": "FUN_00475937"
+    },
+    {
       "address": "0x00475946",
       "file": "src/native/functions/thunks.ts",
       "name": "FUN_00475946"
+    },
+    {
+      "address": "0x00475958",
+      "file": "src/native/functions/uiObjectLifecycle.ts",
+      "name": "FUN_00475958"
     },
     {
       "address": "0x00475967",
@@ -8768,6 +11053,56 @@
       "name": "FUN_00475cea"
     },
     {
+      "address": "0x00475d21",
+      "file": "src/native/functions/windowMessages.ts",
+      "name": "FUN_00475d21"
+    },
+    {
+      "address": "0x00475e67",
+      "file": "src/native/functions/windowMessages.ts",
+      "name": "FUN_00475e67"
+    },
+    {
+      "address": "0x00475efa",
+      "file": "src/native/functions/windowMessages.ts",
+      "name": "FUN_00475efa"
+    },
+    {
+      "address": "0x00475f45",
+      "file": "src/native/functions/windowMessages.ts",
+      "name": "FUN_00475f45"
+    },
+    {
+      "address": "0x00475fc7",
+      "file": "src/native/functions/windowMessages.ts",
+      "name": "FUN_00475fc7"
+    },
+    {
+      "address": "0x00476029",
+      "file": "src/native/functions/windowMessages.ts",
+      "name": "FUN_00476029"
+    },
+    {
+      "address": "0x00476063",
+      "file": "src/native/functions/uiLifecycle.ts",
+      "name": "FUN_00476063"
+    },
+    {
+      "address": "0x00476176",
+      "file": "src/native/functions/windowMessages.ts",
+      "name": "FUN_00476176"
+    },
+    {
+      "address": "0x004761d9",
+      "file": "src/native/functions/uiLifecycle.ts",
+      "name": "FUN_004761d9"
+    },
+    {
+      "address": "0x00476203",
+      "file": "src/native/functions/windowMessages.ts",
+      "name": "FUN_00476203"
+    },
+    {
       "address": "0x0047622d",
       "file": "src/native/functions/battleHud.ts",
       "name": "FUN_0047622d"
@@ -8776,6 +11111,51 @@
       "address": "0x0047631d",
       "file": "src/native/functions/battleHud.ts",
       "name": "FUN_0047631d"
+    },
+    {
+      "address": "0x0047645e",
+      "file": "src/native/functions/uiLifecycle.ts",
+      "name": "FUN_0047645e"
+    },
+    {
+      "address": "0x004764b8",
+      "file": "src/native/functions/windowMessages.ts",
+      "name": "FUN_004764b8"
+    },
+    {
+      "address": "0x0047650f",
+      "file": "src/native/functions/legacyTextRenderer.ts",
+      "name": "FUN_0047650f"
+    },
+    {
+      "address": "0x00476612",
+      "file": "src/native/functions/legacyTextRenderer.ts",
+      "name": "FUN_00476612"
+    },
+    {
+      "address": "0x00476715",
+      "file": "src/native/functions/progressBar.ts",
+      "name": "FUN_00476715"
+    },
+    {
+      "address": "0x00476870",
+      "file": "src/native/functions/legacyTextRenderer.ts",
+      "name": "FUN_00476870"
+    },
+    {
+      "address": "0x00476882",
+      "file": "src/native/functions/legacyTextRenderer.ts",
+      "name": "FUN_00476882"
+    },
+    {
+      "address": "0x00476894",
+      "file": "src/native/functions/uiLifecycle.ts",
+      "name": "FUN_00476894"
+    },
+    {
+      "address": "0x004768c0",
+      "file": "src/native/functions/rosterScan.ts",
+      "name": "FUN_004768c0"
     },
     {
       "address": "0x00476930",
@@ -8791,6 +11171,16 @@
       "address": "0x00476a79",
       "file": "src/native/functions/unitInfoInteraction.ts",
       "name": "FUN_00476a79"
+    },
+    {
+      "address": "0x00476adf",
+      "file": "src/native/functions/unitInfoWindowProcs.ts",
+      "name": "FUN_00476adf"
+    },
+    {
+      "address": "0x00476b85",
+      "file": "src/native/functions/unitInfoWindowProcs.ts",
+      "name": "FUN_00476b85"
     },
     {
       "address": "0x00476e44",
@@ -8833,9 +11223,29 @@
       "name": "FUN_0047748b"
     },
     {
+      "address": "0x0047753d",
+      "file": "src/native/functions/unitInfoWindowProcs.ts",
+      "name": "FUN_0047753d"
+    },
+    {
+      "address": "0x004775c6",
+      "file": "src/native/functions/unitInfoWindowProcs.ts",
+      "name": "FUN_004775c6"
+    },
+    {
+      "address": "0x00477697",
+      "file": "src/native/functions/unitInfoWindowProcs.ts",
+      "name": "FUN_00477697"
+    },
+    {
       "address": "0x0047774e",
       "file": "src/native/functions/windowLifecycle.ts",
       "name": "FUN_0047774e"
+    },
+    {
+      "address": "0x00477794",
+      "file": "src/native/functions/unitInfoWindowProcs.ts",
+      "name": "FUN_00477794"
     },
     {
       "address": "0x00477adc",
@@ -8846,6 +11256,21 @@
       "address": "0x00477b62",
       "file": "src/native/functions/unitInfo.ts",
       "name": "FUN_00477b62"
+    },
+    {
+      "address": "0x004782e6",
+      "file": "src/native/functions/unitInfoWindowProcs.ts",
+      "name": "FUN_004782e6"
+    },
+    {
+      "address": "0x004783c1",
+      "file": "src/native/functions/rosterController.ts",
+      "name": "FUN_004783c1"
+    },
+    {
+      "address": "0x00478553",
+      "file": "src/native/functions/unitInfoWindowProcs.ts",
+      "name": "FUN_00478553"
     },
     {
       "address": "0x004785d6",
@@ -8868,13 +11293,28 @@
       "name": "FUN_00478606"
     },
     {
+      "address": "0x00478615",
+      "file": "src/native/functions/rosterController.ts",
+      "name": "FUN_00478615"
+    },
+    {
+      "address": "0x00478641",
+      "file": "src/native/functions/unitInfoWindowProcs.ts",
+      "name": "FUN_00478641"
+    },
+    {
+      "address": "0x00478688",
+      "file": "src/native/functions/rosterController.ts",
+      "name": "FUN_00478688"
+    },
+    {
       "address": "0x00478a0f",
       "file": "src/native/functions/unitInfo.ts",
       "name": "FUN_00478a0f"
     },
     {
       "address": "0x00478f7b",
-      "file": "src/native/functions/thunks.ts",
+      "file": "src/native/functions/unitInfoTabs.ts",
       "name": "FUN_00478f7b"
     },
     {
@@ -8886,6 +11326,16 @@
       "address": "0x00479155",
       "file": "src/native/functions/itemObjectState.ts",
       "name": "FUN_00479155"
+    },
+    {
+      "address": "0x00479164",
+      "file": "src/native/functions/unitInfoWindowProcs.ts",
+      "name": "FUN_00479164"
+    },
+    {
+      "address": "0x004794a2",
+      "file": "src/native/functions/unitInfoWindowProcs.ts",
+      "name": "FUN_004794a2"
     },
     {
       "address": "0x0047963c",
@@ -8903,6 +11353,16 @@
       "name": "FUN_004796dc"
     },
     {
+      "address": "0x00479728",
+      "file": "src/native/functions/rosterController.ts",
+      "name": "FUN_00479728"
+    },
+    {
+      "address": "0x00479795",
+      "file": "src/native/functions/rosterController.ts",
+      "name": "FUN_00479795"
+    },
+    {
       "address": "0x0047980d",
       "file": "src/native/functions/rosterController.ts",
       "name": "FUN_0047980d"
@@ -8911,6 +11371,16 @@
       "address": "0x0047993a",
       "file": "src/native/functions/miscWindowFunctions.ts",
       "name": "FUN_0047993a"
+    },
+    {
+      "address": "0x00479954",
+      "file": "src/native/functions/uiObjectLifecycle.ts",
+      "name": "FUN_00479954"
+    },
+    {
+      "address": "0x004799b0",
+      "file": "src/native/functions/uiObjectLifecycle.ts",
+      "name": "FUN_004799b0"
     },
     {
       "address": "0x00479a01",
@@ -8926,6 +11396,16 @@
       "address": "0x00479bbd",
       "file": "src/native/functions/windowLifecycle.ts",
       "name": "FUN_00479bbd"
+    },
+    {
+      "address": "0x00479bd9",
+      "file": "src/native/functions/uiObjectLifecycle.ts",
+      "name": "FUN_00479bd9"
+    },
+    {
+      "address": "0x00479bf1",
+      "file": "src/native/functions/uiObjectLifecycle.ts",
+      "name": "FUN_00479bf1"
     },
     {
       "address": "0x00479c45",
@@ -8983,6 +11463,36 @@
       "name": "FUN_0047af8a"
     },
     {
+      "address": "0x0047aff0",
+      "file": "src/native/functions/uiObjectLifecycle.ts",
+      "name": "FUN_0047aff0"
+    },
+    {
+      "address": "0x0047b080",
+      "file": "src/native/functions/uiObjectLifecycle.ts",
+      "name": "FUN_0047b080"
+    },
+    {
+      "address": "0x0047b120",
+      "file": "src/native/functions/uiObjectLifecycle.ts",
+      "name": "FUN_0047b120"
+    },
+    {
+      "address": "0x0047b170",
+      "file": "src/native/functions/uiObjectLifecycle.ts",
+      "name": "FUN_0047b170"
+    },
+    {
+      "address": "0x0047b1c0",
+      "file": "src/native/functions/uiObjectLifecycle.ts",
+      "name": "FUN_0047b1c0"
+    },
+    {
+      "address": "0x0047b230",
+      "file": "src/native/functions/uiObjectLifecycle.ts",
+      "name": "FUN_0047b230"
+    },
+    {
       "address": "0x0047b2b0",
       "file": "src/native/functions/itemObjectState.ts",
       "name": "FUN_0047b2b0"
@@ -9038,9 +11548,19 @@
       "name": "FUN_0047bac7"
     },
     {
+      "address": "0x0047bb9f",
+      "file": "src/native/functions/uiLifecycle.ts",
+      "name": "FUN_0047bb9f"
+    },
+    {
       "address": "0x0047bc6b",
       "file": "src/native/functions/battleHud.ts",
       "name": "FUN_0047bc6b"
+    },
+    {
+      "address": "0x0047bc88",
+      "file": "src/native/functions/menu.ts",
+      "name": "FUN_0047bc88"
     },
     {
       "address": "0x0047bd26",
@@ -9063,6 +11583,21 @@
       "name": "FUN_0047bde5"
     },
     {
+      "address": "0x0047bf83",
+      "file": "src/native/functions/battleView.ts",
+      "name": "FUN_0047bf83"
+    },
+    {
+      "address": "0x0047c0e9",
+      "file": "src/native/functions/mainMenuDialog.ts",
+      "name": "FUN_0047c0e9"
+    },
+    {
+      "address": "0x0047c156",
+      "file": "src/native/functions/windowMessages.ts",
+      "name": "FUN_0047c156"
+    },
+    {
       "address": "0x0047c260",
       "file": "src/native/functions/recordLeaves.ts",
       "name": "FUN_0047c260"
@@ -9071,6 +11606,16 @@
       "address": "0x0047c29f",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0047c29f"
+    },
+    {
+      "address": "0x0047c2aa",
+      "file": "src/native/functions/threadUi.ts",
+      "name": "FUN_0047c2aa"
+    },
+    {
+      "address": "0x0047c2ff",
+      "file": "src/native/functions/threadUi.ts",
+      "name": "FUN_0047c2ff"
     },
     {
       "address": "0x0047c32a",
@@ -9158,6 +11703,11 @@
       "name": "FUN_0047c5a9"
     },
     {
+      "address": "0x0047c5b4",
+      "file": "src/native/functions/threadUi.ts",
+      "name": "FUN_0047c5b4"
+    },
+    {
       "address": "0x0047c608",
       "file": "src/native/functions/threadState.ts",
       "name": "FUN_0047c608"
@@ -9176,6 +11726,26 @@
       "address": "0x0047c638",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_0047c638"
+    },
+    {
+      "address": "0x0047c647",
+      "file": "src/native/functions/threadUi.ts",
+      "name": "FUN_0047c647"
+    },
+    {
+      "address": "0x0047c66b",
+      "file": "src/native/functions/threadUi.ts",
+      "name": "FUN_0047c66b"
+    },
+    {
+      "address": "0x0047c74e",
+      "file": "src/native/functions/scriptQueueAdvance.ts",
+      "name": "DdeClientTransaction"
+    },
+    {
+      "address": "0x0047c754",
+      "file": "src/native/functions/palette.ts",
+      "name": "FUN_0047c754"
     },
     {
       "address": "0x0047c883",
@@ -9198,9 +11768,19 @@
       "name": "FUN_0047cae3"
     },
     {
+      "address": "0x0047cb16",
+      "file": "src/native/functions/dibLifecycle.ts",
+      "name": "FUN_0047cb16"
+    },
+    {
       "address": "0x0047cd4f",
       "file": "src/native/functions/palette.ts",
       "name": "FUN_0047cd4f"
+    },
+    {
+      "address": "0x0047cf49",
+      "file": "src/native/functions/paletteLayers.ts",
+      "name": "FUN_0047cf49"
     },
     {
       "address": "0x0047d107",
@@ -9251,6 +11831,11 @@
       "address": "0x0047d3eb",
       "file": "src/native/functions/windowSurfaceState.ts",
       "name": "FUN_0047d3eb"
+    },
+    {
+      "address": "0x0047d4be",
+      "file": "src/native/functions/surfaceBlit.ts",
+      "name": "FUN_0047d4be"
     },
     {
       "address": "0x0047d689",
@@ -9378,9 +11963,19 @@
       "name": "FUN_0047eb97"
     },
     {
+      "address": "0x0047eba5",
+      "file": "src/native/functions/frameResource.ts",
+      "name": "FUN_0047eba5"
+    },
+    {
       "address": "0x0047ec2b",
       "file": "src/native/functions/smallMap.ts",
       "name": "FUN_0047ec2b"
+    },
+    {
+      "address": "0x0047ec82",
+      "file": "src/native/functions/battleHud.ts",
+      "name": "FUN_0047ec82"
     },
     {
       "address": "0x0047ee0d",
@@ -9453,9 +12048,19 @@
       "name": "FUN_0047f41b"
     },
     {
+      "address": "0x0047f445",
+      "file": "src/native/functions/palette.ts",
+      "name": "FUN_0047f445"
+    },
+    {
       "address": "0x0047f56c",
       "file": "src/native/functions/gdiWrappers.ts",
       "name": "FUN_0047f56c"
+    },
+    {
+      "address": "0x0047f5f9",
+      "file": "src/native/functions/surfaceBlit.ts",
+      "name": "FUN_0047f5f9"
     },
     {
       "address": "0x0047f61d",
@@ -9598,6 +12203,16 @@
       "name": "FUN_0047fb4c"
     },
     {
+      "address": "0x0047fbc3",
+      "file": "src/native/functions/crtMemory.ts",
+      "name": "FUN_0047fbc3"
+    },
+    {
+      "address": "0x0047fbf4",
+      "file": "src/native/functions/crtMemory.ts",
+      "name": "FUN_0047fbf4"
+    },
+    {
       "address": "0x0047fc3c",
       "file": "src/native/functions/recordLeaves.ts",
       "name": "FUN_0047fc3c"
@@ -9668,6 +12283,46 @@
       "name": "FUN_0047feb5"
     },
     {
+      "address": "0x0047fee2",
+      "file": "src/native/functions/crtMemory.ts",
+      "name": "FUN_0047fee2"
+    },
+    {
+      "address": "0x00480061",
+      "file": "src/native/functions/crtMemory.ts",
+      "name": "FUN_00480061"
+    },
+    {
+      "address": "0x00480138",
+      "file": "src/native/functions/crtMemory.ts",
+      "name": "FUN_00480138"
+    },
+    {
+      "address": "0x00480422",
+      "file": "src/native/functions/crtMemory.ts",
+      "name": "FUN_00480422"
+    },
+    {
+      "address": "0x0048044d",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "FUN_0048044d"
+    },
+    {
+      "address": "0x00480538",
+      "file": "src/native/functions/crtMemory.ts",
+      "name": "FUN_00480538"
+    },
+    {
+      "address": "0x00480580",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "FUN_00480580"
+    },
+    {
+      "address": "0x004805a0",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "FUN_004805a0"
+    },
+    {
       "address": "0x004805c9",
       "file": "src/native/functions/miscNativeFunctions.ts",
       "name": "FUN_004805c9"
@@ -9688,19 +12343,144 @@
       "name": "FUN_0048061d"
     },
     {
+      "address": "0x00480638",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "FUN_00480638"
+    },
+    {
+      "address": "0x004806bd",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "FUN_004806bd"
+    },
+    {
+      "address": "0x004806e4",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "FUN_004806e4"
+    },
+    {
+      "address": "0x00480788",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "FUN_00480788"
+    },
+    {
+      "address": "0x004807f0",
+      "file": "src/native/functions/crtMemory.ts",
+      "name": "FUN_004807f0"
+    },
+    {
+      "address": "0x00480b30",
+      "file": "src/native/functions/crtMemory.ts",
+      "name": "_memset"
+    },
+    {
+      "address": "0x00480b90",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "FUN_00480b90"
+    },
+    {
+      "address": "0x00480bd0",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "FUN_00480bd0"
+    },
+    {
+      "address": "0x00480be0",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "FUN_00480be0"
+    },
+    {
+      "address": "0x00480c40",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "FUN_00480c40"
+    },
+    {
+      "address": "0x00480c80",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "FUN_00480c80"
+    },
+    {
+      "address": "0x00480ce0",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "FUN_00480ce0"
+    },
+    {
+      "address": "0x00480d10",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "FUN_00480d10"
+    },
+    {
+      "address": "0x00480de0",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "FUN_00480de0"
+    },
+    {
+      "address": "0x00480e70",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "FUN_00480e70"
+    },
+    {
+      "address": "0x00480ef0",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "__global_unwind2"
+    },
+    {
+      "address": "0x00480f32",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "__local_unwind2"
+    },
+    {
+      "address": "0x00480f9a",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "__abnormal_termination"
+    },
+    {
+      "address": "0x00480fbd",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "__NLG_Notify1"
+    },
+    {
+      "address": "0x00480fc6",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "FUN_00480fc6"
+    },
+    {
+      "address": "0x00480fe0",
+      "file": "src/native/functions/crtMemory.ts",
+      "name": "FUN_00480fe0"
+    },
+    {
+      "address": "0x00480ff0",
+      "file": "src/native/functions/crtMemory.ts",
+      "name": "FUN_00480ff0"
+    },
+    {
+      "address": "0x00481000",
+      "file": "src/native/functions/crtHeap.ts",
+      "name": "FUN_00481000"
+    },
+    {
       "address": "0x00481020",
       "file": "src/native/functions/arrayLifecycle.ts",
       "name": "FUN_00481020"
     },
     {
+      "address": "0x00481030",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "FUN_00481030"
+    },
+    {
       "address": "0x00481080",
-      "file": "src/native/functions/processCallbacks.ts",
+      "file": "src/native/functions/processCallbackRegistry.ts",
       "name": "FUN_00481080"
     },
     {
       "address": "0x00481100",
-      "file": "src/native/functions/processCallbacks.ts",
+      "file": "src/native/functions/processCallbackRegistry.ts",
       "name": "FUN_00481100"
+    },
+    {
+      "address": "0x00481160",
+      "file": "src/native/functions/crtMemory.ts",
+      "name": "FUN_00481160"
     },
     {
       "address": "0x00481190",
@@ -9708,14 +12488,1264 @@
       "name": "FUN_00481190"
     },
     {
+      "address": "0x004811a0",
+      "file": "src/native/functions/crtMemory.ts",
+      "name": "FUN_004811a0"
+    },
+    {
+      "address": "0x00481280",
+      "file": "src/native/functions/scriptQueueAdvance.ts",
+      "name": "_memcmp"
+    },
+    {
+      "address": "0x00481330",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "fcn.00481330"
+    },
+    {
+      "address": "0x004813c0",
+      "file": "src/native/functions/crtMemory.ts",
+      "name": "_strlen"
+    },
+    {
       "address": "0x00481440",
       "file": "src/native/functions/arrayLifecycle.ts",
       "name": "FUN_00481440"
     },
     {
+      "address": "0x004814b8",
+      "file": "src/native/functions/crtMemory.ts",
+      "name": "FUN_004814b8"
+    },
+    {
       "address": "0x004814e0",
       "file": "src/native/functions/arrayLifecycle.ts",
       "name": "FUN_004814e0"
+    },
+    {
+      "address": "0x00481559",
+      "file": "src/native/functions/crtMemory.ts",
+      "name": "FUN_00481559"
+    },
+    {
+      "address": "0x00481590",
+      "file": "src/native/functions/crtMemory.ts",
+      "name": "FUN_00481590"
+    },
+    {
+      "address": "0x00481600",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "FUN_00481600"
+    },
+    {
+      "address": "0x00481630",
+      "file": "src/native/functions/crtMemory.ts",
+      "name": "FUN_00481630"
+    },
+    {
+      "address": "0x00481650",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "__exit"
+    },
+    {
+      "address": "0x00481670",
+      "file": "src/native/functions/crtMemory.ts",
+      "name": "FUN_00481670"
+    },
+    {
+      "address": "0x00481720",
+      "file": "src/native/functions/crtMemory.ts",
+      "name": "FUN_00481720"
+    },
+    {
+      "address": "0x00481750",
+      "file": "src/native/functions/crtMemory.ts",
+      "name": "__strcmpi"
+    },
+    {
+      "address": "0x004817e0",
+      "file": "src/native/functions/processEntry.ts",
+      "name": "entry"
+    },
+    {
+      "address": "0x00481980",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "__amsg_exit"
+    },
+    {
+      "address": "0x004819b0",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "FUN_004819b0"
+    },
+    {
+      "address": "0x004819e0",
+      "file": "src/native/functions/crtMemory.ts",
+      "name": "FUN_004819e0"
+    },
+    {
+      "address": "0x00481d20",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "FUN_00481d20"
+    },
+    {
+      "address": "0x00481df0",
+      "file": "src/native/functions/cppExceptionSearch.ts",
+      "name": "FUN_00481df0"
+    },
+    {
+      "address": "0x004820a0",
+      "file": "src/native/functions/cppExceptionSearch.ts",
+      "name": "FUN_004820a0"
+    },
+    {
+      "address": "0x00482170",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "FUN_00482170"
+    },
+    {
+      "address": "0x00482230",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "fcn.00482230"
+    },
+    {
+      "address": "0x00482250",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "FUN_00482250"
+    },
+    {
+      "address": "0x004822e0",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "FUN_004822e0"
+    },
+    {
+      "address": "0x004823ca",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "FUN_004823ca"
+    },
+    {
+      "address": "0x00482430",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "fcn.00482430"
+    },
+    {
+      "address": "0x00482460",
+      "file": "src/native/functions/cppExceptionCopy.ts",
+      "name": "FUN_00482460"
+    },
+    {
+      "address": "0x00482670",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "FUN_00482670"
+    },
+    {
+      "address": "0x004826f0",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "FUN_004826f0"
+    },
+    {
+      "address": "0x00482720",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "__CallSettingFrame@12"
+    },
+    {
+      "address": "0x00482770",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "FUN_00482770"
+    },
+    {
+      "address": "0x004827de",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "_abort"
+    },
+    {
+      "address": "0x00482800",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "FUN_00482800"
+    },
+    {
+      "address": "0x0048286e",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "FUN_0048286e"
+    },
+    {
+      "address": "0x00482890",
+      "file": "src/native/functions/crtHeap.ts",
+      "name": "FUN_00482890"
+    },
+    {
+      "address": "0x004828b0",
+      "file": "src/native/functions/crtHeap.ts",
+      "name": "FUN_004828b0"
+    },
+    {
+      "address": "0x00482900",
+      "file": "src/native/functions/crtHeap.ts",
+      "name": "FUN_00482900"
+    },
+    {
+      "address": "0x00482940",
+      "file": "src/native/functions/crtHeap.ts",
+      "name": "FUN_00482940"
+    },
+    {
+      "address": "0x00482a20",
+      "file": "src/native/functions/crtHeap.ts",
+      "name": "FUN_00482a20"
+    },
+    {
+      "address": "0x00482bc0",
+      "file": "src/native/functions/crtHeap.ts",
+      "name": "FUN_00482bc0"
+    },
+    {
+      "address": "0x00482cc5",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "FUN_00482cc5"
+    },
+    {
+      "address": "0x00482ce0",
+      "file": "src/native/functions/crtMemory.ts",
+      "name": "FUN_00482ce0"
+    },
+    {
+      "address": "0x00482de0",
+      "file": "src/native/functions/crtMathError.ts",
+      "name": "fcn.00482de0"
+    },
+    {
+      "address": "0x00482f20",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "fcn.00482f20"
+    },
+    {
+      "address": "0x00482f70",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "FUN_00482f70"
+    },
+    {
+      "address": "0x00482f90",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "FUN_00482f90"
+    },
+    {
+      "address": "0x00482fd0",
+      "file": "src/native/functions/crtEnvironment.ts",
+      "name": "FUN_00482fd0"
+    },
+    {
+      "address": "0x004830c0",
+      "file": "src/native/functions/crtCommandLine.ts",
+      "name": "FUN_004830c0"
+    },
+    {
+      "address": "0x00483160",
+      "file": "src/native/functions/crtCommandLine.ts",
+      "name": "FUN_00483160"
+    },
+    {
+      "address": "0x00483370",
+      "file": "src/native/functions/crtEnvironment.ts",
+      "name": "FUN_00483370"
+    },
+    {
+      "address": "0x004834d0",
+      "file": "src/native/functions/crtLocaleTables.ts",
+      "name": "FUN_004834d0"
+    },
+    {
+      "address": "0x004836e0",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "FUN_004836e0"
+    },
+    {
+      "address": "0x00483730",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "FUN_00483730"
+    },
+    {
+      "address": "0x00483790",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "FUN_00483790"
+    },
+    {
+      "address": "0x004837d0",
+      "file": "src/native/functions/crtLocaleTables.ts",
+      "name": "FUN_004837d0"
+    },
+    {
+      "address": "0x004839b0",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "FUN_004839b0"
+    },
+    {
+      "address": "0x004839c0",
+      "file": "src/native/functions/crtStartup.ts",
+      "name": "FUN_004839c0"
+    },
+    {
+      "address": "0x00483bc0",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "FUN_00483bc0"
+    },
+    {
+      "address": "0x00483c00",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "FUN_00483c00"
+    },
+    {
+      "address": "0x00483c40",
+      "file": "src/native/functions/crtRuntimeError.ts",
+      "name": "FUN_00483c40"
+    },
+    {
+      "address": "0x00483e20",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "FUN_00483e20"
+    },
+    {
+      "address": "0x00483e40",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "FUN_00483e40"
+    },
+    {
+      "address": "0x00483e60",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "FUN_00483e60"
+    },
+    {
+      "address": "0x00483e80",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "_abort"
+    },
+    {
+      "address": "0x00483ea0",
+      "file": "src/native/functions/crtHeap.ts",
+      "name": "FUN_00483ea0"
+    },
+    {
+      "address": "0x00484010",
+      "file": "src/native/functions/crtHeap.ts",
+      "name": "FUN_00484010"
+    },
+    {
+      "address": "0x00484070",
+      "file": "src/native/functions/crtHeap.ts",
+      "name": "FUN_00484070"
+    },
+    {
+      "address": "0x00484140",
+      "file": "src/native/functions/crtHeap.ts",
+      "name": "FUN_00484140"
+    },
+    {
+      "address": "0x004841a0",
+      "file": "src/native/functions/crtHeap.ts",
+      "name": "FUN_004841a0"
+    },
+    {
+      "address": "0x00484200",
+      "file": "src/native/functions/crtHeap.ts",
+      "name": "FUN_00484200"
+    },
+    {
+      "address": "0x00484440",
+      "file": "src/native/functions/crtHeap.ts",
+      "name": "FUN_00484440"
+    },
+    {
+      "address": "0x004845c0",
+      "file": "src/native/functions/crtHeap.ts",
+      "name": "FUN_004845c0"
+    },
+    {
+      "address": "0x00484690",
+      "file": "src/native/functions/crtLocale.ts",
+      "name": "FUN_00484690"
+    },
+    {
+      "address": "0x004848c0",
+      "file": "src/native/functions/crtLocale.ts",
+      "name": "FUN_004848c0"
+    },
+    {
+      "address": "0x004848f0",
+      "file": "src/native/functions/crtLocale.ts",
+      "name": "FUN_004848f0"
+    },
+    {
+      "address": "0x00484990",
+      "file": "src/native/functions/crtLocale.ts",
+      "name": "FUN_00484990"
+    },
+    {
+      "address": "0x00484ad0",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "FUN_00484ad0"
+    },
+    {
+      "address": "0x00484b60",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "_strncpy"
+    },
+    {
+      "address": "0x00484c60",
+      "file": "src/native/functions/crtMathError.ts",
+      "name": "FUN_00484c60"
+    },
+    {
+      "address": "0x00484de0",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "FUN_00484de0"
+    },
+    {
+      "address": "0x00484e30",
+      "file": "src/native/functions/crtHeap.ts",
+      "name": "FUN_00484e30"
+    },
+    {
+      "address": "0x00484ed0",
+      "file": "src/native/functions/crtSupportLeaves.ts",
+      "name": "RtlUnwind"
+    },
+    {
+      "address": "0x00484ee0",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00484ee0"
+    },
+    {
+      "address": "0x00484ef3",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00484ef3"
+    },
+    {
+      "address": "0x00484f13",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00484f13"
+    },
+    {
+      "address": "0x00484f40",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00484f40"
+    },
+    {
+      "address": "0x00484f60",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00484f60"
+    },
+    {
+      "address": "0x00484f80",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00484f80"
+    },
+    {
+      "address": "0x00484f96",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00484f96"
+    },
+    {
+      "address": "0x00484fb0",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00484fb0"
+    },
+    {
+      "address": "0x00484fd0",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00484fd0"
+    },
+    {
+      "address": "0x00484fe3",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00484fe3"
+    },
+    {
+      "address": "0x00484ff9",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00484ff9"
+    },
+    {
+      "address": "0x00485010",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485010"
+    },
+    {
+      "address": "0x00485023",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485023"
+    },
+    {
+      "address": "0x00485040",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485040"
+    },
+    {
+      "address": "0x00485060",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485060"
+    },
+    {
+      "address": "0x00485080",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485080"
+    },
+    {
+      "address": "0x004850a0",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@004850a0"
+    },
+    {
+      "address": "0x004850c0",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@004850c0"
+    },
+    {
+      "address": "0x004850e0",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@004850e0"
+    },
+    {
+      "address": "0x00485100",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485100"
+    },
+    {
+      "address": "0x00485120",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485120"
+    },
+    {
+      "address": "0x00485133",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485133"
+    },
+    {
+      "address": "0x00485146",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485146"
+    },
+    {
+      "address": "0x00485160",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485160"
+    },
+    {
+      "address": "0x00485180",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485180"
+    },
+    {
+      "address": "0x00485193",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485193"
+    },
+    {
+      "address": "0x004851a6",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@004851a6"
+    },
+    {
+      "address": "0x004851bc",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@004851bc"
+    },
+    {
+      "address": "0x004851d2",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@004851d2"
+    },
+    {
+      "address": "0x004851e5",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@004851e5"
+    },
+    {
+      "address": "0x004851f8",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@004851f8"
+    },
+    {
+      "address": "0x0048520b",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@0048520b"
+    },
+    {
+      "address": "0x00485230",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485230"
+    },
+    {
+      "address": "0x00485246",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485246"
+    },
+    {
+      "address": "0x00485260",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485260"
+    },
+    {
+      "address": "0x00485280",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485280"
+    },
+    {
+      "address": "0x00485296",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485296"
+    },
+    {
+      "address": "0x004852b0",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@004852b0"
+    },
+    {
+      "address": "0x004852c6",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@004852c6"
+    },
+    {
+      "address": "0x004852e0",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@004852e0"
+    },
+    {
+      "address": "0x004852f6",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@004852f6"
+    },
+    {
+      "address": "0x00485302",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485302"
+    },
+    {
+      "address": "0x00485315",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485315"
+    },
+    {
+      "address": "0x0048532b",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@0048532b"
+    },
+    {
+      "address": "0x00485341",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485341"
+    },
+    {
+      "address": "0x00485360",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485360"
+    },
+    {
+      "address": "0x0048536c",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@0048536c"
+    },
+    {
+      "address": "0x00485380",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485380"
+    },
+    {
+      "address": "0x0048538c",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@0048538c"
+    },
+    {
+      "address": "0x0048539f",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@0048539f"
+    },
+    {
+      "address": "0x004853c0",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@004853c0"
+    },
+    {
+      "address": "0x004853d6",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@004853d6"
+    },
+    {
+      "address": "0x004853f0",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@004853f0"
+    },
+    {
+      "address": "0x00485410",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485410"
+    },
+    {
+      "address": "0x00485430",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485430"
+    },
+    {
+      "address": "0x00485446",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485446"
+    },
+    {
+      "address": "0x00485460",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485460"
+    },
+    {
+      "address": "0x00485476",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485476"
+    },
+    {
+      "address": "0x0048548c",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@0048548c"
+    },
+    {
+      "address": "0x004854a2",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@004854a2"
+    },
+    {
+      "address": "0x004854b8",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@004854b8"
+    },
+    {
+      "address": "0x004854ce",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@004854ce"
+    },
+    {
+      "address": "0x004854e4",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@004854e4"
+    },
+    {
+      "address": "0x004854fa",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@004854fa"
+    },
+    {
+      "address": "0x00485510",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485510"
+    },
+    {
+      "address": "0x00485526",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485526"
+    },
+    {
+      "address": "0x0048553c",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@0048553c"
+    },
+    {
+      "address": "0x00485552",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485552"
+    },
+    {
+      "address": "0x00485568",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485568"
+    },
+    {
+      "address": "0x0048557e",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@0048557e"
+    },
+    {
+      "address": "0x00485594",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485594"
+    },
+    {
+      "address": "0x004855b0",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@004855b0"
+    },
+    {
+      "address": "0x004855c6",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@004855c6"
+    },
+    {
+      "address": "0x004855dc",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@004855dc"
+    },
+    {
+      "address": "0x004855f2",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@004855f2"
+    },
+    {
+      "address": "0x00485608",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485608"
+    },
+    {
+      "address": "0x0048561e",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@0048561e"
+    },
+    {
+      "address": "0x00485634",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485634"
+    },
+    {
+      "address": "0x0048564a",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@0048564a"
+    },
+    {
+      "address": "0x00485660",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485660"
+    },
+    {
+      "address": "0x00485676",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485676"
+    },
+    {
+      "address": "0x0048568c",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@0048568c"
+    },
+    {
+      "address": "0x004856a2",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@004856a2"
+    },
+    {
+      "address": "0x004856b8",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@004856b8"
+    },
+    {
+      "address": "0x004856d0",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@004856d0"
+    },
+    {
+      "address": "0x004856e6",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@004856e6"
+    },
+    {
+      "address": "0x004856fb",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@004856fb"
+    },
+    {
+      "address": "0x00485720",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485720"
+    },
+    {
+      "address": "0x00485740",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485740"
+    },
+    {
+      "address": "0x00485770",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485770"
+    },
+    {
+      "address": "0x00485790",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485790"
+    },
+    {
+      "address": "0x004857a6",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@004857a6"
+    },
+    {
+      "address": "0x004857b2",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@004857b2"
+    },
+    {
+      "address": "0x004857c8",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@004857c8"
+    },
+    {
+      "address": "0x004857d3",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@004857d3"
+    },
+    {
+      "address": "0x004857e8",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@004857e8"
+    },
+    {
+      "address": "0x004857fd",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@004857fd"
+    },
+    {
+      "address": "0x00485810",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485810"
+    },
+    {
+      "address": "0x00485823",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485823"
+    },
+    {
+      "address": "0x0048582c",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@0048582c"
+    },
+    {
+      "address": "0x00485842",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485842"
+    },
+    {
+      "address": "0x00485858",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485858"
+    },
+    {
+      "address": "0x0048586e",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@0048586e"
+    },
+    {
+      "address": "0x00485884",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485884"
+    },
+    {
+      "address": "0x00485897",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485897"
+    },
+    {
+      "address": "0x004858a3",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@004858a3"
+    },
+    {
+      "address": "0x004858b2",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@004858b2"
+    },
+    {
+      "address": "0x004858c1",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@004858c1"
+    },
+    {
+      "address": "0x004858da",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@004858da"
+    },
+    {
+      "address": "0x004858ed",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@004858ed"
+    },
+    {
+      "address": "0x004858f9",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@004858f9"
+    },
+    {
+      "address": "0x00485912",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485912"
+    },
+    {
+      "address": "0x00485928",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485928"
+    },
+    {
+      "address": "0x0048593d",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@0048593d"
+    },
+    {
+      "address": "0x00485946",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485946"
+    },
+    {
+      "address": "0x0048595c",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@0048595c"
+    },
+    {
+      "address": "0x0048596f",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@0048596f"
+    },
+    {
+      "address": "0x00485984",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485984"
+    },
+    {
+      "address": "0x0048599a",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@0048599a"
+    },
+    {
+      "address": "0x004859b0",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@004859b0"
+    },
+    {
+      "address": "0x004859d0",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@004859d0"
+    },
+    {
+      "address": "0x004859dc",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@004859dc"
+    },
+    {
+      "address": "0x004859eb",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@004859eb"
+    },
+    {
+      "address": "0x00485a10",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485a10"
+    },
+    {
+      "address": "0x00485a1c",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485a1c"
+    },
+    {
+      "address": "0x00485a40",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485a40"
+    },
+    {
+      "address": "0x00485a4c",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485a4c"
+    },
+    {
+      "address": "0x00485a70",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485a70"
+    },
+    {
+      "address": "0x00485a90",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485a90"
+    },
+    {
+      "address": "0x00485ab0",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485ab0"
+    },
+    {
+      "address": "0x00485ad0",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485ad0"
+    },
+    {
+      "address": "0x00485af0",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485af0"
+    },
+    {
+      "address": "0x00485b10",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485b10"
+    },
+    {
+      "address": "0x00485b19",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485b19"
+    },
+    {
+      "address": "0x00485b25",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485b25"
+    },
+    {
+      "address": "0x00485b40",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485b40"
+    },
+    {
+      "address": "0x00485b49",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485b49"
+    },
+    {
+      "address": "0x00485b55",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485b55"
+    },
+    {
+      "address": "0x00485b70",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485b70"
+    },
+    {
+      "address": "0x00485b7c",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485b7c"
+    },
+    {
+      "address": "0x00485ba0",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485ba0"
+    },
+    {
+      "address": "0x00485bac",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485bac"
+    },
+    {
+      "address": "0x00485bd0",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485bd0"
+    },
+    {
+      "address": "0x00485bdc",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485bdc"
+    },
+    {
+      "address": "0x00485c00",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485c00"
+    },
+    {
+      "address": "0x00485c09",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485c09"
+    },
+    {
+      "address": "0x00485c15",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485c15"
+    },
+    {
+      "address": "0x00485c21",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485c21"
+    },
+    {
+      "address": "0x00485c30",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485c30"
+    },
+    {
+      "address": "0x00485c50",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485c50"
+    },
+    {
+      "address": "0x00485c59",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485c59"
+    },
+    {
+      "address": "0x00485c65",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485c65"
+    },
+    {
+      "address": "0x00485c71",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485c71"
+    },
+    {
+      "address": "0x00485c80",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485c80"
+    },
+    {
+      "address": "0x00485ca0",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485ca0"
+    },
+    {
+      "address": "0x00485cc0",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485cc0"
+    },
+    {
+      "address": "0x00485ce0",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485ce0"
+    },
+    {
+      "address": "0x00485ce9",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485ce9"
+    },
+    {
+      "address": "0x00485cf5",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485cf5"
+    },
+    {
+      "address": "0x00485d10",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485d10"
+    },
+    {
+      "address": "0x00485d19",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485d19"
+    },
+    {
+      "address": "0x00485d25",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485d25"
+    },
+    {
+      "address": "0x00485d40",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485d40"
+    },
+    {
+      "address": "0x00485d56",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485d56"
+    },
+    {
+      "address": "0x00485d69",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485d69"
+    },
+    {
+      "address": "0x00485d80",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485d80"
+    },
+    {
+      "address": "0x00485da0",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485da0"
+    },
+    {
+      "address": "0x00485dc0",
+      "file": "data/native/seh-unwind-arguments.json",
+      "name": "Unwind@00485dc0"
     }
   ]
 }

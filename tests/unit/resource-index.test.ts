@@ -10,16 +10,16 @@ it('dispatches 0x426923 character identities and generic resources',()=>{
   const record={bytes:new Uint8Array(0x60)};
   record.bytes.set([0x41,0x42,0],8);
   const pointers:number[]=[];
-  nativeDispatchResourceIndex426923(0x1002,{
+  expect(nativeDispatchResourceIndex426923(0x1002,{
     characterRecord:(pointer)=>{
       pointers.push(pointer);return record;
     }
-  });
+  })).toBe(0x004a1b68+2*0x48+0x37);
   expect(pointers).toEqual([0x004a1b68+2*0x48]);
   expect([...record.bytes.subarray(0x37,0x39)]).toEqual([0x41,0x42]);
-  nativeDispatchResourceIndex426923(0x2000,{
+  expect(nativeDispatchResourceIndex426923(0x2000,{
     characterRecord:()=>{throw new Error('unexpected character');}
-  });
+  })).toBe(0x004a1104);
 });
 
 it('rounds unsigned words to the native 0x4269A5 multiple',()=>{
@@ -45,6 +45,9 @@ it('runs the 0x425B70 thunk order',()=>{
   nativeInitializeThunks425b70({
     call:(address:string)=>{
       calls.push(address);return 0;
+    },
+    appendCallback:(callback:number)=>{
+      calls.push(callback.toString(16));return true;
     }
   });
   expect(calls).toEqual(['41f8e0','425ba0']);

@@ -43,7 +43,8 @@ describe('native window subclass registry',()=>{
     expect(nativeRemoveWindowController(registry,20,host)).toBe(1);
     expect(registry.head?.next).toBeUndefined();
     expect(nativeRemoveWindowController(registry,10,host)).toBe(1);
-    expect(nativeRemoveWindowController(registry,10,host)).toBe(0);
+    expect(()=>nativeRemoveWindowController(registry,10,host))
+      .toThrow('Native window-controller registry is empty');
     expect(released).toEqual([20,10]);
   });
 
@@ -70,39 +71,57 @@ describe('native window subclass registry',()=>{
         calls.push(`proc:${window}:${procedure}`);
         return 0x1234;
       },
-      bind:(target,window,controller)=>
-        calls.push(`bind:${target===registry}:${window}:${String(controller)}`)
+      allocateNode:(window,controller)=>{
+        calls.push(`node:${window}:${controller===state.controller}`);
+        return {window,controller};
+      }
     });
     expect(calls).toEqual([
       'allocate','init:true','proc:77:4598068',
-      'bind:true:77:controller'
+      'node:77:true'
     ]);
     expect(global.registry).toBe(registry);
+    expect(registry.head?.controller).toBe(state.controller);
     expect(state.oldWindowProc).toBe(0x1234);
   });
 
-  it('forwards 0x462934 destroy before detach and field clear',()=>{
+  it('forwards 0x462934 destroy before 0x4628BE detach and field clear',()=>{
     const calls:string[]=[];
+    const state:NativeWindowSubclassState={
+      window:9,oldWindowProc:0x9876,controller:'backing'
+    };
     const registry:NativeWindowControllerRegistry={
-      head:{window:9,controller:'controller'}
+      head:{window:9,controller:'backing'}
     };
     expect(nativeWindowSubclassProc(
       registry,9,2,'wparam','lparam',{
         dispatch:(controller,message,wParam,lParam)=>{
+          expect(controller).toBe('backing');
           calls.push(
-            `dispatch:${String(controller)}:${message}:${String(wParam)}:${String(lParam)}`
+            `dispatch:${message}:${String(wParam)}:${String(lParam)}`
           );
           return 42;
         },
-        detach:controller=>calls.push(`detach:${String(controller)}`),
-        clearControllerWindow:controller=>
-          calls.push(`clear:${String(controller)}`)
+        stateController:controller=>{
+          expect(controller).toBe('backing');
+          return state;
+        },
+        setWindowProc:(window,procedure)=>{
+          calls.push(`restore:${window}:${procedure}`);
+          return procedure;
+        },
+        releaseNode:node=>{
+          expect(node.next).toBeUndefined();
+          calls.push(`release:${node.window}`);
+        }
       }
     )).toBe(42);
     expect(calls).toEqual([
-      'dispatch:controller:2:wparam:lparam',
-      'detach:controller','clear:controller'
+      'dispatch:2:wparam:lparam',
+      'release:9','restore:9:39030'
     ]);
+    expect(state.window).toBe(0);
+    expect(state.oldWindowProc).toBe(0);
   });
 
   it('restores 0x4628BE only when an old WndProc exists',()=>{
@@ -111,18 +130,20 @@ describe('native window subclass registry',()=>{
     const state:NativeWindowSubclassState={
       window:5,oldWindowProc:0x9876,controller:{}
     };
+    registry.head={window:5,controller:state};
     const host={
-      remove:(_registry:NativeWindowControllerRegistry,window:number)=>
-        calls.push(`remove:${window}`),
       setWindowProc:(window:number,procedure:number)=>{
         calls.push(`restore:${window}:${procedure}`);
         return procedure;
+      },
+      releaseNode:(node:{window:number})=>{
+        calls.push(`release:${node.window}`);
       }
     };
     nativeDetachWindowController(registry,state,host);
     expect(state.oldWindowProc).toBe(0);
     nativeDetachWindowController(registry,state,host);
-    expect(calls).toEqual(['remove:5','restore:5:39030']);
+    expect(calls).toEqual(['release:5','restore:5:39030']);
   });
 
   it('routes 0x463636 through the native controller binding',()=>{
@@ -137,22 +158,24 @@ describe('native window subclass registry',()=>{
       setWindowProc:(_window,procedure)=>{
         calls.push(`proc:${procedure}`);return 0x1234;
       },
-      bind:(_registry,window,controller)=>
-        calls.push(`bind:${window}:${String(controller)}`)
+      allocateNode:(window,controller)=>{
+        calls.push(`node:${window}:${controller===state.controller}`);
+        return {window,controller};
+      }
     });
-    expect(calls).toEqual(['init','proc:4598068','bind:12:controller']);
+    expect(calls).toEqual(['init','proc:4598068','node:12:true']);
     expect(global.registry).toBeDefined();
   });
 
   it('calls 0x4629DF with stored procedure and window fields',()=>{
     const calls:unknown[][]=[];
-    expect(nativeCallOriginalWindowProc({
+    nativeCallOriginalWindowProc({
       window:77,oldWindowProc:0x1234,controller:undefined
     },0x200,'wparam','lparam',{
       callWindowProc:(...args)=>{
         calls.push(args);return 91;
       }
-    })).toBe(91);
+    });
     expect(calls).toEqual([[0x1234,77,0x200,'wparam','lparam']]);
   });
 

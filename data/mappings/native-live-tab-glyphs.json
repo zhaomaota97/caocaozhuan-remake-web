@@ -1,0 +1,780 @@
+{
+  "source": "live resource-166/325 SysTabControl32 ODT_TAB render",
+  "layoutEvidence": "docs/native-main/pseudocode/00472000.c; docs/native-main/pseudocode/00471411.c; native-tab-control-capture-20261025.md",
+  "captures": [
+    "native-unit-info-tab-live-selected-0.png",
+    "native-unit-info-tab-live-selected-2.png",
+    "tab-325-owner-draw-selected-0.png",
+    "tab-325-owner-draw-selected-1.png"
+  ],
+  "glyphWidth": 12,
+  "glyphHeight": 12,
+  "advance": 12,
+  "verticalOffset": 4,
+  "glyphs": [
+    {
+      "character": "武",
+      "code": 52964,
+      "label": "武将列传",
+      "cell": [
+        14,
+        5
+      ],
+      "maskHex": "000000000000000001007D4001200100FFE0110011005D00508050A05C60E020"
+    },
+    {
+      "character": "将",
+      "code": 48555,
+      "label": "武将列传",
+      "cell": [
+        26,
+        5
+      ],
+      "maskHex": "0000000000000000220023C0A4406A80210026403FE06040A4402240204021C0"
+    },
+    {
+      "character": "列",
+      "code": 49616,
+      "label": "武将列传",
+      "cell": [
+        38,
+        5
+      ],
+      "maskHex": "00000000000000000020FC20212021203D204520A520152009201020202040E0"
+    },
+    {
+      "character": "传",
+      "code": 46251,
+      "label": "武将列传",
+      "cell": [
+        50,
+        5
+      ],
+      "maskHex": "0000000000000000110011002FC022006200BFE0240027C02040268021802040"
+    },
+    {
+      "character": "部",
+      "code": 45759,
+      "label": "部队特性",
+      "cell": [
+        87,
+        5
+      ],
+      "maskHex": "000000000000000010007DE0012045202940FF4001207D20452045C07D004500"
+    },
+    {
+      "character": "队",
+      "code": 46803,
+      "label": "部队特性",
+      "cell": [
+        99,
+        5
+      ],
+      "maskHex": "00000000000000000100F10091009100A100A100928092809280E44084408820"
+    },
+    {
+      "character": "特",
+      "code": 52440,
+      "label": "部队特性",
+      "cell": [
+        111,
+        5
+      ],
+      "maskHex": "000000000000000021002100A7C0F100AFE0208037E0E0802480228020802380"
+    },
+    {
+      "character": "性",
+      "code": 53460,
+      "label": "部队特性",
+      "cell": [
+        123,
+        5
+      ],
+      "maskHex": "0000000000000000210021002500B7C0A500A900A10027C02100210021002FE0"
+    },
+    {
+      "character": "能",
+      "code": 50396,
+      "label": "能力",
+      "cell": [
+        14,
+        22
+      ],
+      "maskHex": "000000000000000022404A80FB00022079E048007A004A407A804B204A2059E0"
+    },
+    {
+      "character": "力",
+      "code": 49574,
+      "label": "能力",
+      "cell": [
+        26,
+        22
+      ],
+      "maskHex": "0000000000000000080008000800FFC008400840084010401040204040408380"
+    },
+    {
+      "character": "装",
+      "code": 55216,
+      "label": "装备",
+      "cell": [
+        63,
+        22
+      ],
+      "maskHex": "0000000000000000910051001FE03100510097C00400FFE00A003140D4801860"
+    },
+    {
+      "character": "备",
+      "code": 45496,
+      "label": "装备",
+      "cell": [
+        75,
+        22
+      ],
+      "maskHex": "000000000000000010003F8051000E003180C0603F8024803F8024803F802080"
+    },
+    {
+      "character": "策",
+      "code": 45791,
+      "label": "策略",
+      "cell": [
+        112,
+        22
+      ],
+      "maskHex": "0000000000000000410079E092400400FFE004007FC044404EC03580C4600400"
+    },
+    {
+      "character": "略",
+      "code": 49876,
+      "label": "策略",
+      "cell": [
+        124,
+        22
+      ],
+      "maskHex": "00000000000000000200FBC0AC40AA40A980FA40AC20ABC0AA40FA408BC00240"
+    },
+    {
+      "character": "器",
+      "code": 50935,
+      "label": "武器一览",
+      "cell": [
+        25,
+        33
+      ],
+      "maskHex": "000000000000000039C06B407BC004C004407FE00F001180406079E06B407BC0"
+    },
+    {
+      "character": "一",
+      "code": 53947,
+      "label": "武器一览",
+      "cell": [
+        37,
+        33
+      ],
+      "maskHex": "00000000000000000000000000000000000000007FE000000000000000000000"
+    },
+    {
+      "character": "览",
+      "code": 49344,
+      "label": "武器一览",
+      "cell": [
+        49,
+        33
+      ],
+      "maskHex": "0000000000000000000013E093C0904010003FC06040404044400200120041E0"
+    },
+    {
+      "character": "道",
+      "code": 46528,
+      "label": "道具一览",
+      "cell": [
+        73,
+        33
+      ],
+      "maskHex": "0000000000000000000027E0030007E06C202FE02C202FE02C202FE010000FE0"
+    },
+    {
+      "character": "具",
+      "code": 48863,
+      "label": "道具一览",
+      "cell": [
+        85,
+        33
+      ],
+      "maskHex": "00000000000000001F8030803F8030803F8030803F8030807FE0000000000040"
+    }
+  ],
+  "occurrences": [
+    {
+      "resourceId": 166,
+      "state": "inactive",
+      "label": "武将列传",
+      "index": 0,
+      "character": "武",
+      "code": 52964,
+      "cell": [
+        14,
+        5
+      ],
+      "maskHex": "000000000000000001007D4001200100FFE0110011005D00508050A05C60E020"
+    },
+    {
+      "resourceId": 166,
+      "state": "inactive",
+      "label": "武将列传",
+      "index": 1,
+      "character": "将",
+      "code": 48555,
+      "cell": [
+        26,
+        5
+      ],
+      "maskHex": "0000000000000000220023C0A4406A80210026403FE06040A4402240204021C0"
+    },
+    {
+      "resourceId": 166,
+      "state": "inactive",
+      "label": "武将列传",
+      "index": 2,
+      "character": "列",
+      "code": 49616,
+      "cell": [
+        38,
+        5
+      ],
+      "maskHex": "00000000000000000020FC20212021203D204520A520152009201020202040E0"
+    },
+    {
+      "resourceId": 166,
+      "state": "inactive",
+      "label": "武将列传",
+      "index": 3,
+      "character": "传",
+      "code": 46251,
+      "cell": [
+        50,
+        5
+      ],
+      "maskHex": "0000000000000000110011002FC022006200BFE0240027C02040268021802040"
+    },
+    {
+      "resourceId": 166,
+      "state": "active",
+      "label": "武将列传",
+      "index": 0,
+      "character": "武",
+      "code": 52964,
+      "cell": [
+        14,
+        20
+      ],
+      "maskHex": "000000000000000001007D4001200100FFE0110011005D00508050A05C60E020"
+    },
+    {
+      "resourceId": 166,
+      "state": "active",
+      "label": "武将列传",
+      "index": 1,
+      "character": "将",
+      "code": 48555,
+      "cell": [
+        26,
+        20
+      ],
+      "maskHex": "0000000000000000220023C0A4406A80210026403FE06040A4402240204021C0"
+    },
+    {
+      "resourceId": 166,
+      "state": "active",
+      "label": "武将列传",
+      "index": 2,
+      "character": "列",
+      "code": 49616,
+      "cell": [
+        38,
+        20
+      ],
+      "maskHex": "00000000000000000020FC20212021203D204520A520152009201020202040E0"
+    },
+    {
+      "resourceId": 166,
+      "state": "active",
+      "label": "武将列传",
+      "index": 3,
+      "character": "传",
+      "code": 46251,
+      "cell": [
+        50,
+        20
+      ],
+      "maskHex": "0000000000000000110011002FC022006200BFE0240027C02040268021802040"
+    },
+    {
+      "resourceId": 166,
+      "state": "inactive",
+      "label": "部队特性",
+      "index": 0,
+      "character": "部",
+      "code": 45759,
+      "cell": [
+        87,
+        5
+      ],
+      "maskHex": "000000000000000010007DE0012045202940FF4001207D20452045C07D004500"
+    },
+    {
+      "resourceId": 166,
+      "state": "inactive",
+      "label": "部队特性",
+      "index": 1,
+      "character": "队",
+      "code": 46803,
+      "cell": [
+        99,
+        5
+      ],
+      "maskHex": "00000000000000000100F10091009100A100A100928092809280E44084408820"
+    },
+    {
+      "resourceId": 166,
+      "state": "inactive",
+      "label": "部队特性",
+      "index": 2,
+      "character": "特",
+      "code": 52440,
+      "cell": [
+        111,
+        5
+      ],
+      "maskHex": "000000000000000021002100A7C0F100AFE0208037E0E0802480228020802380"
+    },
+    {
+      "resourceId": 166,
+      "state": "inactive",
+      "label": "部队特性",
+      "index": 3,
+      "character": "性",
+      "code": 53460,
+      "cell": [
+        123,
+        5
+      ],
+      "maskHex": "0000000000000000210021002500B7C0A500A900A10027C02100210021002FE0"
+    },
+    {
+      "resourceId": 166,
+      "state": "active",
+      "label": "部队特性",
+      "index": 0,
+      "character": "部",
+      "code": 45759,
+      "cell": [
+        87,
+        20
+      ],
+      "maskHex": "000000000000000010007DE0012045202940FF4001207D20452045C07D004500"
+    },
+    {
+      "resourceId": 166,
+      "state": "active",
+      "label": "部队特性",
+      "index": 1,
+      "character": "队",
+      "code": 46803,
+      "cell": [
+        99,
+        20
+      ],
+      "maskHex": "00000000000000000100F10091009100A100A100928092809280E44084408820"
+    },
+    {
+      "resourceId": 166,
+      "state": "active",
+      "label": "部队特性",
+      "index": 2,
+      "character": "特",
+      "code": 52440,
+      "cell": [
+        111,
+        20
+      ],
+      "maskHex": "000000000000000021002100A7C0F100AFE0208037E0E0802480228020802380"
+    },
+    {
+      "resourceId": 166,
+      "state": "active",
+      "label": "部队特性",
+      "index": 3,
+      "character": "性",
+      "code": 53460,
+      "cell": [
+        123,
+        20
+      ],
+      "maskHex": "0000000000000000210021002500B7C0A500A900A10027C02100210021002FE0"
+    },
+    {
+      "resourceId": 166,
+      "state": "inactive",
+      "label": "能力",
+      "index": 0,
+      "character": "能",
+      "code": 50396,
+      "cell": [
+        14,
+        22
+      ],
+      "maskHex": "000000000000000022404A80FB00022079E048007A004A407A804B204A2059E0"
+    },
+    {
+      "resourceId": 166,
+      "state": "inactive",
+      "label": "能力",
+      "index": 1,
+      "character": "力",
+      "code": 49574,
+      "cell": [
+        26,
+        22
+      ],
+      "maskHex": "0000000000000000080008000800FFC008400840084010401040204040408380"
+    },
+    {
+      "resourceId": 166,
+      "state": "active",
+      "label": "能力",
+      "index": 0,
+      "character": "能",
+      "code": 50396,
+      "cell": [
+        14,
+        20
+      ],
+      "maskHex": "000000000000000022404A80FB00022079E048007A004A407A804B204A2059E0"
+    },
+    {
+      "resourceId": 166,
+      "state": "active",
+      "label": "能力",
+      "index": 1,
+      "character": "力",
+      "code": 49574,
+      "cell": [
+        26,
+        20
+      ],
+      "maskHex": "0000000000000000080008000800FFC008400840084010401040204040408380"
+    },
+    {
+      "resourceId": 166,
+      "state": "inactive",
+      "label": "装备",
+      "index": 0,
+      "character": "装",
+      "code": 55216,
+      "cell": [
+        63,
+        22
+      ],
+      "maskHex": "0000000000000000910051001FE03100510097C00400FFE00A003140D4801860"
+    },
+    {
+      "resourceId": 166,
+      "state": "inactive",
+      "label": "装备",
+      "index": 1,
+      "character": "备",
+      "code": 45496,
+      "cell": [
+        75,
+        22
+      ],
+      "maskHex": "000000000000000010003F8051000E003180C0603F8024803F8024803F802080"
+    },
+    {
+      "resourceId": 166,
+      "state": "active",
+      "label": "装备",
+      "index": 0,
+      "character": "装",
+      "code": 55216,
+      "cell": [
+        63,
+        20
+      ],
+      "maskHex": "0000000000000000910051001FE03100510097C00400FFE00A003140D4801860"
+    },
+    {
+      "resourceId": 166,
+      "state": "active",
+      "label": "装备",
+      "index": 1,
+      "character": "备",
+      "code": 45496,
+      "cell": [
+        75,
+        20
+      ],
+      "maskHex": "000000000000000010003F8051000E003180C0603F8024803F8024803F802080"
+    },
+    {
+      "resourceId": 166,
+      "state": "inactive",
+      "label": "策略",
+      "index": 0,
+      "character": "策",
+      "code": 45791,
+      "cell": [
+        112,
+        22
+      ],
+      "maskHex": "0000000000000000410079E092400400FFE004007FC044404EC03580C4600400"
+    },
+    {
+      "resourceId": 166,
+      "state": "inactive",
+      "label": "策略",
+      "index": 1,
+      "character": "略",
+      "code": 49876,
+      "cell": [
+        124,
+        22
+      ],
+      "maskHex": "00000000000000000200FBC0AC40AA40A980FA40AC20ABC0AA40FA408BC00240"
+    },
+    {
+      "resourceId": 166,
+      "state": "active",
+      "label": "策略",
+      "index": 0,
+      "character": "策",
+      "code": 45791,
+      "cell": [
+        112,
+        20
+      ],
+      "maskHex": "0000000000000000410079E092400400FFE004007FC044404EC03580C4600400"
+    },
+    {
+      "resourceId": 166,
+      "state": "active",
+      "label": "策略",
+      "index": 1,
+      "character": "略",
+      "code": 49876,
+      "cell": [
+        124,
+        20
+      ],
+      "maskHex": "00000000000000000200FBC0AC40AA40A980FA40AC20ABC0AA40FA408BC00240"
+    },
+    {
+      "resourceId": 325,
+      "state": "inactive",
+      "label": "武器一览",
+      "index": 0,
+      "character": "武",
+      "code": 52964,
+      "cell": [
+        13,
+        33
+      ],
+      "maskHex": "000000000000000000003D00012001007FE0198011001D00588050805C606020"
+    },
+    {
+      "resourceId": 325,
+      "state": "inactive",
+      "label": "武器一览",
+      "index": 1,
+      "character": "器",
+      "code": 50935,
+      "cell": [
+        25,
+        33
+      ],
+      "maskHex": "000000000000000039C06B407BC004C004407FE00F001180406079E06B407BC0"
+    },
+    {
+      "resourceId": 325,
+      "state": "inactive",
+      "label": "武器一览",
+      "index": 2,
+      "character": "一",
+      "code": 53947,
+      "cell": [
+        37,
+        33
+      ],
+      "maskHex": "00000000000000000000000000000000000000007FE000000000000000000000"
+    },
+    {
+      "resourceId": 325,
+      "state": "inactive",
+      "label": "武器一览",
+      "index": 3,
+      "character": "览",
+      "code": 49344,
+      "cell": [
+        49,
+        33
+      ],
+      "maskHex": "0000000000000000000013E093C0904010003FC06040404044400200120041E0"
+    },
+    {
+      "resourceId": 325,
+      "state": "active",
+      "label": "武器一览",
+      "index": 0,
+      "character": "武",
+      "code": 52964,
+      "cell": [
+        13,
+        31
+      ],
+      "maskHex": "000000000000000000003D00012001007FE0198011001D00588050805C606020"
+    },
+    {
+      "resourceId": 325,
+      "state": "active",
+      "label": "武器一览",
+      "index": 1,
+      "character": "器",
+      "code": 50935,
+      "cell": [
+        25,
+        31
+      ],
+      "maskHex": "000000000000000039C06B407BC004C004407FE00F001180406079E06B407BC0"
+    },
+    {
+      "resourceId": 325,
+      "state": "active",
+      "label": "武器一览",
+      "index": 2,
+      "character": "一",
+      "code": 53947,
+      "cell": [
+        37,
+        31
+      ],
+      "maskHex": "00000000000000000000000000000000000000007FE000000000000000000000"
+    },
+    {
+      "resourceId": 325,
+      "state": "active",
+      "label": "武器一览",
+      "index": 3,
+      "character": "览",
+      "code": 49344,
+      "cell": [
+        49,
+        31
+      ],
+      "maskHex": "0000000000000000000013E093C0904010003FC06040404044400200120041E0"
+    },
+    {
+      "resourceId": 325,
+      "state": "inactive",
+      "label": "道具一览",
+      "index": 0,
+      "character": "道",
+      "code": 46528,
+      "cell": [
+        73,
+        33
+      ],
+      "maskHex": "0000000000000000000027E0030007E06C202FE02C202FE02C202FE010000FE0"
+    },
+    {
+      "resourceId": 325,
+      "state": "inactive",
+      "label": "道具一览",
+      "index": 1,
+      "character": "具",
+      "code": 48863,
+      "cell": [
+        85,
+        33
+      ],
+      "maskHex": "00000000000000001F8030803F8030803F8030803F8030807FE0000000000040"
+    },
+    {
+      "resourceId": 325,
+      "state": "inactive",
+      "label": "道具一览",
+      "index": 2,
+      "character": "一",
+      "code": 53947,
+      "cell": [
+        97,
+        33
+      ],
+      "maskHex": "00000000000000000000000000000000000000007FE000000000000000000000"
+    },
+    {
+      "resourceId": 325,
+      "state": "inactive",
+      "label": "道具一览",
+      "index": 3,
+      "character": "览",
+      "code": 49344,
+      "cell": [
+        109,
+        33
+      ],
+      "maskHex": "0000000000000000000013E093C0904010003FC060404040444002001A0061E0"
+    },
+    {
+      "resourceId": 325,
+      "state": "active",
+      "label": "道具一览",
+      "index": 0,
+      "character": "道",
+      "code": 46528,
+      "cell": [
+        73,
+        31
+      ],
+      "maskHex": "0000000000000000000027E0030007E06C202FE02C202FE02C202FE010000FE0"
+    },
+    {
+      "resourceId": 325,
+      "state": "active",
+      "label": "道具一览",
+      "index": 1,
+      "character": "具",
+      "code": 48863,
+      "cell": [
+        85,
+        31
+      ],
+      "maskHex": "00000000000000001F8030803F8030803F8030803F8030807FE0000000000040"
+    },
+    {
+      "resourceId": 325,
+      "state": "active",
+      "label": "道具一览",
+      "index": 2,
+      "character": "一",
+      "code": 53947,
+      "cell": [
+        97,
+        31
+      ],
+      "maskHex": "00000000000000000000000000000000000000007FE000000000000000000000"
+    },
+    {
+      "resourceId": 325,
+      "state": "active",
+      "label": "道具一览",
+      "index": 3,
+      "character": "览",
+      "code": 49344,
+      "cell": [
+        109,
+        31
+      ],
+      "maskHex": "0000000000000000000013E093C0904010003FC06040404044400200120061E0"
+    }
+  ]
+}

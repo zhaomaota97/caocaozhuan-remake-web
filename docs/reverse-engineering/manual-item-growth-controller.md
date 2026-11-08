@@ -12,6 +12,11 @@ Native dispatcher `0x41DC43` routes manual item categories as follows:
   corresponding actor field. The five branches use distinct native fields and
   resource markers (`0x22` through `0x25` in the presentation path).
 
+The first `0x41DD70` growth read receives the item-record pointer stored at
+manual-action `+0x14`, not the item ID in byte zero. The initializer writes the
+live `0x4A1140 + itemId * 0x19` address into that field, and the controller now
+passes it through unchanged.
+
 The static getter/setter pairs make the five target fields explicit:
 
 | category | unit record field | actor attribute index |

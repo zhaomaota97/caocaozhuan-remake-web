@@ -5,6 +5,7 @@ export interface ClassMovement {id:number;baseMove:number;}
 export interface BudgetActor {
   classId:number;
   statusFlags:number;
+  /** Runtime actor byte +0x1D, not the class base movement value. */
   movementTier:number;
   equipmentSlots:EquipmentSlot[];
 }
@@ -14,7 +15,12 @@ export interface BudgetActor {
  * movement cost search. Each equipment bonus is added as a native byte.
  */
 export const nativeMovementBudget=defineNativeFunction(
-  {address:'0x0043F74F',name:'FUN_0043F74F',status:'partial',evidence:'tests/fixtures/native-movement-budget-equipment.json'},
+  {
+    address:'0x0043F74F',name:'FUN_0043F74F',
+    evidence:
+      'docs/native-main/pseudocode/0043f74f.c; ' +
+      'tests/fixtures/native-movement-budget-equipment.json (487 rows)'
+  },
   (actor:BudgetActor,items:ItemCategory[],classes:ClassMovement[]):number=>{
     const base=classes.find(row=>row.id===actor.classId)?.baseMove;
     if(base===undefined)throw new Error(`Unknown native class ${actor.classId}`);

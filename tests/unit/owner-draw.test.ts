@@ -150,6 +150,133 @@ it('scales high-depth 0x40AA39 DIB palette entries in place',()=>{
   expect([...tile.info.slice(0x28,0x2c)]).toEqual([0x12,0x34,0x56,0]);
 });
 
+it('preserves 0x40AA39 palette-flag channel order and the 0x0E threshold',()=>{
+  const tile={bytes:new Uint8Array(0x38),pixels:new Uint8Array(48*48)};
+  new DataView(tile.bytes.buffer).setUint32(0x18,1,true);
+  const indexed={
+    drawMode:7,shift:0,
+    source:new Uint8Array(0x13*4+4),sourceBase:0
+  };
+  const thresholdOffset=0x12*4-2;
+  const calls:string[]=[];
+  const host={
+    paletteBytes:()=>Uint8Array.from([1,2,3]),
+    depthHost:()=>({
+      createDisplayDC:()=> 'dc',deviceCaps:()=>8,deleteDC:()=>{}
+    }),
+    remapPixels:(
+      _tile:NativeTileObject,width:number,height:number,
+      channel0:number,channel1:number,channel2:number,
+      transparent:number,mode:number
+    )=>calls.push(
+      `${width}:${height}:${channel0}:${channel1}:${channel2}:${transparent}:${mode}`
+    )
+  };
+  indexed.source[thresholdOffset]=0x0e;
+  expect(nativeApplyTileColor40aa39(
+    tile,0x01000000,5,indexed,host
+  )).toBe(0);
+  expect(calls).toEqual([]);
+  indexed.source[thresholdOffset]=0x0f;
+  expect(nativeApplyTileColor40aa39(
+    tile,0x01000000,5,indexed,host
+  )).toBe(1);
+  expect(calls).toEqual(['48:48:32:48:16:22:5']);
+});
+
+it('truncates 0x40AA39 palette-flag channels to the native char width',()=>{
+  const info=new Uint8Array(0x88);
+  info.set([6,0,0],0x80);
+  info.set([1,2,3],0x28);
+  new DataView(info.buffer).setUint32(0x20,1,true);
+  const tile={bytes:new Uint8Array(0x38),info,pixels:new Uint8Array(1)};
+  new DataView(tile.bytes.buffer).setUint32(0x18,1,true);
+  const indexed={drawMode:7,shift:0,
+    source:new Uint8Array(0x13*4+4),sourceBase:0};
+  indexed.source[0x12*4-2]=0x0f;
+  const palette=Uint8Array.from([0x1f,0x20,0x2a]);
+  const calls:string[]=[];
+  expect(nativeApplyTileColor40aa39(tile,0x01000000,3,indexed,{
+    paletteBytes:()=>palette,
+    depthHost:()=>({
+      createDisplayDC:()=> 'dc',deviceCaps:()=>8,deleteDC:()=>{}
+    }),
+    remapPixels:(
+      _tile,_width,_height,channel0,channel1,channel2,_transparent,_mode
+    )=>calls.push(`${channel0}:${channel1}:${channel2}`)
+  })).toBe(1);
+  expect(calls).toEqual(['0:160:240']);
+  expect(nativeApplyTileColor40aa39(tile,0x01000000,3,indexed,{
+    paletteBytes:()=>palette,
+    depthHost:()=>({
+      createDisplayDC:()=> 'dc',deviceCaps:()=>9,deleteDC:()=>{}
+    }),
+    remapPixels:()=>{throw new Error('must not remap');}
+  })).toBe(1);
+  expect([...info.slice(0x28,0x2c)]).toEqual([240,160,0,0]);
+});
+
+it('uses 0x40AA39 low-depth fallback for an invalid tile or zero palette total',()=>{
+  const indexed={drawMode:7,shift:0,
+    source:new Uint8Array(0x12*4+4),sourceBase:0};
+  indexed.source[0x12*4-2]=0x0f;
+  const calls:string[]=[];
+  const remapHost={
+    paletteBytes:()=>new Uint8Array(0x300),
+    depthHost:()=>({
+      createDisplayDC:()=> 'dc',deviceCaps:()=>16,deleteDC:()=>{}
+    }),
+    remapPixels:(
+      _tile:NativeTileObject,width:number,height:number,
+      channel0:number,channel1:number,channel2:number
+    )=>calls.push(`${width}:${height}:${channel0}:${channel1}:${channel2}`)
+  };
+  const invalidTile={
+    bytes:new Uint8Array(0x38),pixels:new Uint8Array(1)
+  };
+  expect(nativeApplyTileColor40aa39(
+    invalidTile,0x123456,2,indexed,remapHost
+  )).toBe(1);
+  expect(calls).toEqual(['48:48:86:52:18']);
+
+  const zeroTotal={bytes:new Uint8Array(0x38),info:new Uint8Array(0x428),
+    pixels:new Uint8Array(1)};
+  new DataView(zeroTotal.bytes.buffer).setUint32(0x18,1,true);
+  new DataView(zeroTotal.info.buffer).setUint16(0x0e,8,true);
+  expect(nativeApplyTileColor40aa39(
+    zeroTotal,0x123456,2,indexed,remapHost
+  )).toBe(0);
+  expect(calls).toHaveLength(1);
+});
+
+it('caps 0x40AA39 DIB channels and loops over only the low-word count',()=>{
+  const count=0x10002;
+  const info=new Uint8Array(0x28+count*4);
+  const header=new DataView(info.buffer);
+  header.setUint16(0x0e,8,true);
+  header.setUint32(0x20,count,true);
+  info.set([10,20,30],0x80);
+  info.set([60,60,60],0x28);
+  info.set([0xff,0xff,0xff],0x2c);
+  info.set([1,2,3],0x30);
+  const tile={
+    bytes:new Uint8Array(0x38),info,pixels:new Uint8Array(1)
+  };
+  new DataView(tile.bytes.buffer).setUint32(0x18,1,true);
+  const indexed={drawMode:7,shift:0,
+    source:new Uint8Array(0x13*4+4),sourceBase:0};
+  expect(nativeApplyTileColor40aa39(tile,0x102030,0,indexed,{
+    paletteBytes:()=>new Uint8Array(0x300),
+    depthHost:()=>({
+      createDisplayDC:()=> 'dc',deviceCaps:()=>9,deleteDC:()=>{}
+    }),
+    remapPixels:()=>{throw new Error('must not remap');}
+  })).toBe(1);
+  expect([...info.slice(0x28,0x34)]).toEqual([
+    48,96,144,0,204,255,255,0,1,2,3,0
+  ]);
+});
+
 it('computes 0x409C47 and mirrors positive-height rows for 0x40A4A2',()=>{
   const info=new Uint8Array(0x428);
   const header=new DataView(info.buffer);
@@ -581,8 +708,6 @@ it('prepares 0x40A83B tiles with native loop and cleanup order',()=>{
       }),
       remapPixels:()=>{}
     }),
-    expandPalette:(_tile,start,count)=>
-      calls.push(`expand:${start}:${count}`),
     createCompatibleBitmap:(_dc,w,h)=>{
       calls.push(`bitmap:${w}:${h}`);return 0x777;
     },
@@ -631,9 +756,9 @@ it('prepares 0x40A83B tiles with native loop and cleanup order',()=>{
     showError:()=>calls.push('error')
   })).toBe(1);
   expect(calls.filter(value=>value.startsWith('draw-cell:')).length).toBe(4);
-  expect(calls.slice(0,9)).toEqual([
+  expect(calls.slice(0,8)).toEqual([
     'resource:1abc0','ptr:0','allocate:1064','source:4660',
-    'allocate:2304','expand:174:72','bitmap:96:96','select','fill'
+    'allocate:2304','bitmap:96:96','select','fill'
   ]);
   expect(calls).toContain('draw-cell:48:48');
   expect(calls.slice(-5)).toEqual([
@@ -743,4 +868,12 @@ it('draws 0x46A1A3 selected-row tile, texts and separator in order',()=>{
   expect(calls).toContain('pen:ffffff');
   expect(calls.at(-3)).toBe('text:class-1');
   expect(calls.at(-1)).toBe('delete:[object Object]');
+
+  let enabled=false;
+  calls.length=0;
+  host.isWindowEnabled=()=>enabled;
+  expect(nativeDrawEquipmentListItem(state,state.drawItem(),host)).toBe(0);
+  expect(calls).toContain('send:343');
+  expect(calls).toContain('send:347');
+  expect(calls).toContain('color:1000018');
 });

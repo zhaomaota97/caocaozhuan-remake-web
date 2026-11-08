@@ -1,12 +1,18 @@
 """Draw a real PMAPOBJ frame through the original clipped blitter and compare all bytes."""
 import hashlib
 import json
+import os
 from pathlib import Path
 import frida
 from export_map_layouts import entries
-ROOT=Path(__file__).resolve().parents[1]
-frame=next(raw for i,raw in entries(ROOT/'Pmapobj.e5') if i==1)[:3072]
-device=frida.get_local_device();pid=device.spawn([str(ROOT/'analysis/runtime-game/Ekd5.exe')],cwd=str(ROOT/'analysis/runtime-game'));session=None
+ROOT=Path(__file__).resolve().parents[3]
+NATIVE_GAME_ROOT=Path(os.environ.get('NATIVE_GAME_ROOT',ROOT.parent/'sanguozhi'))
+PMAPOBJ=ROOT/'public/assets/native-extracted/runtime-game/Pmapobj.e5'
+EXE=NATIVE_GAME_ROOT/'analysis/runtime-game/Ekd5.exe'
+assert PMAPOBJ.exists(), PMAPOBJ
+assert EXE.exists(), EXE
+frame=next(raw for i,raw in entries(PMAPOBJ) if i==1)[:3072]
+device=frida.get_local_device();pid=device.spawn([str(EXE)],cwd=str(EXE.parent));session=None
 try:
  session=device.attach(pid)
  script=session.create_script(r'''rpc.exports={verify(bytes){

@@ -58,9 +58,9 @@ The adjacent result-dialog chain is also registered in
 - `0x46436D` creates a one-pixel-wide ImageList using the native nine-point
   device-height calculation plus one, sends `LVM_SETIMAGELIST(1)`, and
   releases the device context last.
-- `0x46FA85` now initializes the item image controller, effect label, effect
-  byte and message block, then invokes HitArea, EffArea and final layout in
-  native order.
+- `0x46FA85` now reads the selected effect id from controller byte `+0x2024`,
+  initializes the item image controller, effect label, effect byte and message
+  block, then invokes HitArea, EffArea and final layout in native order.
 - `0x46FC40/46FD6F` select `HITAREA.E5` entry `+0x0C` (fallback `0x10`) and
   `EFFAREA.E5` entry `+0x0D` (fallback `1`) through the existing E5 reader,
   then preserve surface `11`, draw mode `7`, blit and surface `0` order.

@@ -32,8 +32,9 @@ export const nativeClearStrategyCursor=defineNativeFunction(
   {
     address:'0x0045461C',
     name:'FUN_0045461c',
-    status:'partial',
-    evidence:'docs/native-main/pseudocode/0045461c.c'
+    evidence:
+      'docs/native-main/pseudocode/0045461c.c; exact mode, coordinate and ' +
+      '0x453B48/0x476882 call order'
   },
   (input:NativeCursorMoveInput):void=>{
     const record=input.record;
@@ -59,6 +60,7 @@ export const nativeClearStrategyCursor=defineNativeFunction(
 );
 
 export interface NativeScreenPositionDependencies {
+  playClip?(x:number,y:number):void;
   setScreenPosition(x:number,y:number):void;
   wait(frameCount:number):void;
   present():void;
@@ -69,10 +71,11 @@ export const nativeCommitScreenPosition=defineNativeFunction(
   {
     address:'0x00421879',
     name:'FUN_00421879',
-    status:'partial',
-    evidence:'docs/native-main/pseudocode/00421879.c'
+    evidence:
+      'docs/native-main/pseudocode/00421879.c; 0x403014/0x403340/0x42C4E0 order'
   },
   (x:number,y:number,deps:NativeScreenPositionDependencies):void=>{
+    deps.playClip?.(x|0,y|0);
     deps.setScreenPosition(x|0,y|0);
     deps.wait(4);
     deps.present();
@@ -174,7 +177,7 @@ function swapDwords(bytes:Uint8Array,left:number,right:number):void{
 
 export interface NativeEffectRequestDependencies {
   setState(object:unknown,mode:number):void;
-  advance(object:unknown,value:number):void;
+  reset(object:unknown,preReset:number):void;
 }
 
 /** Original 0x40269B effect request state/advance pair. */
@@ -182,17 +185,17 @@ export const nativeCommitEffectRequest=defineNativeFunction(
   {
     address:'0x0040269B',
     name:'FUN_0040269b',
-    status:'partial',
-    evidence:'docs/native-main/pseudocode/0040269b.c'
+    evidence:
+      'docs/native-main/pseudocode/0040269b.c; 0x4036A0 then 0x4025AE'
   },
   (object:unknown,deps:NativeEffectRequestDependencies):void=>{
     deps.setState(object,3);
-    deps.advance(object,1);
+    deps.reset(object,1);
   }
 );
 
 export interface NativeEffectClipDependencies {
-  selectResource(filename:string):number;
+  startEffectClip(filename:string):number;
 }
 
 /**
@@ -203,12 +206,13 @@ export const nativeSelectEffectClip=defineNativeFunction(
   {
     address:'0x004217FF',
     name:'FUN_004217ff',
-    status:'partial',
-    evidence:'docs/native-main/pseudocode/004217ff.c'
+    evidence:
+      'docs/native-main/pseudocode/004217ff.c; exact MCALL%02u.E5 format, ' +
+      '0x47FA40 selector and 0x402F7F request result'
   },
   (code:number,deps:NativeEffectClipDependencies):number=>{
     const suffix=String((code&255)%100).padStart(2,'0');
-    return deps.selectResource(`MCALL_${suffix}_E5`)>>>0;
+    return deps.startEffectClip(`MCALL${suffix}.E5`)>>>0;
   }
 );
 
@@ -222,6 +226,7 @@ export interface NativeEffectPresentationInput {
     targetScreenPosition(
       state:Uint8Array,position:number
     ):{x:number;y:number};
+    playClip?(x:number,y:number):void;
     setScreenPosition(x:number,y:number):void;
     wait(frames:number):void;
     present():void;
@@ -231,6 +236,7 @@ export interface NativeEffectPresentationInput {
     applyEffectTargets(state:Uint8Array):void;
     finishEffectRequest():void;
     beginEffectFrame():void;
+    endEffectFrame():void;
     updateTargetPresentation(targetSlot:number):void;
   };
 }
@@ -257,8 +263,9 @@ export const nativePrepareEffectPresentation=defineNativeFunction(
   {
     address:'0x004214BF',
     name:'FUN_004214bf',
-    status:'partial',
-    evidence:'docs/native-main/pseudocode/004214bf.c'
+    evidence:
+      'docs/native-main/pseudocode/004214bf.c; exact remap, coordinate, ' +
+      'resource, frame-wait and 0x41E5F6 close order'
   },
   (input:NativeEffectPresentationInput):void=>{
     const state=input.state,deps=input.dependencies;
@@ -284,10 +291,13 @@ export const nativePrepareEffectPresentation=defineNativeFunction(
         y=Math.trunc(dimensions.height/2)+0x38;
       }else{
         deps.prepareTargetOrigin(state);
-        ({x,y}=deps.targetScreenPosition(state,readWord(firstBattle,0)));
+        // 0x403360 advances the battle record to actor +6, so 0x44FA7E
+        // receives the packed X/Y coordinate rather than record dword zero.
+        ({x,y}=deps.targetScreenPosition(state,readWord(firstBattle,6)));
         x+=0x18;y+=0x18;
       }
       nativeCommitScreenPosition(x,y,{
+        playClip:deps.playClip,
         setScreenPosition:deps.setScreenPosition,
         wait:deps.wait,
         present:deps.present
@@ -321,6 +331,7 @@ export const nativePrepareEffectPresentation=defineNativeFunction(
     }
     deps.wait(Math.min(0x14,5+count*5));
     deps.present();
+    deps.endEffectFrame();
   }
 );
 
@@ -329,7 +340,9 @@ export interface NativeExecuteEffectTargetsInput {
   battleRecords:readonly {bytes:Uint8Array}[];
   classIds:readonly number[];
   dependencies:{
-    rotateFacing():void;
+    clearTargetCursor():void;
+    effectVariantByte():number;
+    advanceEffectVariant():void;
     focusTarget(targetSlot:number):void;
     presentTargetEffect(code:number,targetSlot:number,state:Uint8Array):void;
     wait(frames:number):void;
@@ -337,11 +350,14 @@ export interface NativeExecuteEffectTargetsInput {
     maximumHp(targetSlot:number):number;
     maximumMp(targetSlot:number):number;
     applyTargetResource(
-      targetSlot:number,visualMode:number,hpDelta:number,mpDelta:number
+      targetSlot:number,visualMode:number,hpDelta:number,mpDelta:number,
+      resourceArgumentOne:number,resourceArgumentTwo:number,
+      presentationValue:number,zeroMode:number
     ):void;
-    shouldTriggerCounter(targetSlot:number):boolean;
+    counterEquipmentMatch(targetSlot:number):boolean;
+    counterRequiresConfig(targetSlot:number):boolean;
+    counterConfigEnabled():boolean;
     triggerCounter(targetSlot:number,interactive:boolean):void;
-    counterAllowed():boolean;
     updateCharacterPresentation(actorIndex:number,value:number):void;
     refreshActor(actorIndex:number):void;
   };
@@ -367,14 +383,17 @@ export const nativeExecuteEffectTargets=defineNativeFunction(
   {
     address:'0x004224A8',
     name:'FUN_004224a8',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/004224a8.c'
   },
   (input:NativeExecuteEffectTargetsInput):void=>{
     const state=input.state,deps=input.dependencies;
-    const zeroMode=state[0x2ca]===0;
+    const zeroMode=state[0x2ca]===0?1:0;
     nativeSortEffectTargets({state,battleRecords:input.battleRecords});
-    deps.rotateFacing();
+    if((deps.effectVariantByte()&3)<2){
+      deps.advanceEffectVariant();
+      deps.advanceEffectVariant();
+    }
+    deps.clearTargetCursor();
     let targetIndex=0;
     while(state[0x0d+targetIndex]!==0xff){
       const targetSlot=state[0x0d+targetIndex];
@@ -439,7 +458,9 @@ export const nativeExecuteEffectTargets=defineNativeFunction(
           if(currentHp<hpDelta)hpDelta=currentHp;
         }
         const thirdScore=readDword(state,0x2d8+targetIndex*4);
-        deps.applyTargetResource(targetSlot,state[1],hpDelta,mpDelta);
+        deps.applyTargetResource(
+          targetSlot,state[1],hpDelta,mpDelta,0,0,thirdScore,zeroMode
+        );
         const currentHp=nativeWindowDword10(battleRecord)|0;
         nativeClampActorHp(
           battleRecord,deps.maximumHp(targetSlot)>>>0,
@@ -451,8 +472,12 @@ export const nativeExecuteEffectTargets=defineNativeFunction(
           (currentMp-mpDelta)>>>0
         );
         if(hpDelta>0&&nativeWindowDword10(battleRecord)!==0
-          &&deps.shouldTriggerCounter(targetSlot)){
-          deps.triggerCounter(targetSlot,deps.counterAllowed());
+          &&deps.counterEquipmentMatch(targetSlot)){
+          if(!deps.counterRequiresConfig(targetSlot)){
+            deps.triggerCounter(targetSlot,true);
+          }else if(deps.counterConfigEnabled()){
+            deps.triggerCounter(targetSlot,false);
+          }
         }
       }
       const thirdScore=readDword(state,0x2d8+targetIndex*4);

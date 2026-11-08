@@ -1,0 +1,34 @@
+{
+  "fixtures": [
+    {
+      "unitId": 33,
+      "action": 5,
+      "unitArt": 126,
+      "direction": 2,
+      "x": 12,
+      "y": 5,
+      "surfaceOffset": 0,
+      "sourceFrame": 0,
+      "capture": "analysis/live-startup-20261102-170354/native-unit-action-33-5-001.png",
+      "crop": {"x": 568, "y": 288, "width": 64, "height": 64},
+      "visibleOpaquePixels": 791,
+      "sourceOpaquePixels": 879,
+      "terrainClipped": true
+    },
+    {
+      "unitId": 33,
+      "action": 6,
+      "unitArt": 126,
+      "direction": 2,
+      "x": 12,
+      "y": 5,
+      "surfaceOffset": 0,
+      "sourceFrame": 0,
+      "capture": "analysis/live-startup-20261102-170354/native-unit-action-33-6-002.png",
+      "crop": {"x": 568, "y": 288, "width": 64, "height": 64},
+      "visibleOpaquePixels": 791,
+      "sourceOpaquePixels": 879,
+      "terrainClipped": true
+    }
+  ]
+}

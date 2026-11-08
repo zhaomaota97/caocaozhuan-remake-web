@@ -33,8 +33,8 @@ export const nativePaletteSelector40709a=defineNativeFunction(
 
 function selectorImplementation(
   selector:number,record:{bytes:Uint8Array},double:number
-):void{
-  nativePaletteSelector40709a(record,selector,double);
+):number{
+  return nativePaletteSelector40709a(record,selector,double);
 }
 
 export const nativePaletteSelector41de30=defineNativeFunction(
@@ -42,7 +42,7 @@ export const nativePaletteSelector41de30=defineNativeFunction(
     address:'0x0041DE30',name:'FUN_0041de30',
     evidence:'docs/native-main/pseudocode/0041de30.c'
   },
-  (record:{bytes:Uint8Array},double:number):void=>
+  (record:{bytes:Uint8Array},double:number):number=>
     selectorImplementation(0,record,double)
 );
 export const nativePaletteSelector41de70=defineNativeFunction(
@@ -50,7 +50,7 @@ export const nativePaletteSelector41de70=defineNativeFunction(
     address:'0x0041DE70',name:'FUN_0041de70',
     evidence:'docs/native-main/pseudocode/0041de70.c'
   },
-  (record:{bytes:Uint8Array},double:number):void=>
+  (record:{bytes:Uint8Array},double:number):number=>
     selectorImplementation(1,record,double)
 );
 export const nativePaletteSelector41deb0=defineNativeFunction(
@@ -58,7 +58,7 @@ export const nativePaletteSelector41deb0=defineNativeFunction(
     address:'0x0041DEB0',name:'FUN_0041deb0',
     evidence:'docs/native-main/pseudocode/0041deb0.c'
   },
-  (record:{bytes:Uint8Array},double:number):void=>
+  (record:{bytes:Uint8Array},double:number):number=>
     selectorImplementation(2,record,double)
 );
 export const nativePaletteSelector41def0=defineNativeFunction(
@@ -66,7 +66,7 @@ export const nativePaletteSelector41def0=defineNativeFunction(
     address:'0x0041DEF0',name:'FUN_0041def0',
     evidence:'docs/native-main/pseudocode/0041def0.c'
   },
-  (record:{bytes:Uint8Array},double:number):void=>
+  (record:{bytes:Uint8Array},double:number):number=>
     selectorImplementation(4,record,double)
 );
 export const nativePaletteSelector41df30=defineNativeFunction(
@@ -74,7 +74,7 @@ export const nativePaletteSelector41df30=defineNativeFunction(
     address:'0x0041DF30',name:'FUN_0041df30',
     evidence:'docs/native-main/pseudocode/0041df30.c'
   },
-  (record:{bytes:Uint8Array},double:number):void=>
+  (record:{bytes:Uint8Array},double:number):number=>
     selectorImplementation(3,record,double)
 );
 
@@ -93,7 +93,8 @@ export interface NativePaletteFadeHost
   finishWindow():void;
 }
 
-function shadePalette(
+/** Shared exact 0x41E405 palette level used by native and asynchronous hosts. */
+export function nativeShadePalette41e405(
   destination:Uint8Array,source:Uint8Array,level:number
 ):void{
   const factor=level*10;
@@ -147,7 +148,7 @@ export const nativeFadeOutPalette41e231=defineNativeFunction(
     const depth=host.displayDepth();
     for(let level=10;level>=0;level--){
       nativePumpWindowMessages(host);
-      shadePalette(local,state.palette,level);
+      nativeShadePalette41e405(local,state.palette,level);
       uploadPaletteSlice(state,local,host);
       if(depth===8)waitNativeTicks(state,1,host);
     }
@@ -178,7 +179,7 @@ export const nativeFadeInPalette41e405=defineNativeFunction(
     const local=new Uint8Array(0x300);
     for(let level=0;level<10;level++){
       nativePumpWindowMessages(host);
-      shadePalette(local,state.palette,level);
+      nativeShadePalette41e405(local,state.palette,level);
       uploadPaletteSlice(state,local,host);
       if(eighth!==0)waitNativeTicks(state,1,host);
     }

@@ -1,7 +1,9 @@
 import {defineNativeFunction} from '../registry';
 import {nativeInitializeGlobalVectorValue} from './recordLeaves';
 import {nativePumpWindowMessages} from './windowMessages';
-import {nativeThunk47c626,type NativeThunkHost} from './thunks';
+import {
+  nativeThunk47c626,type NativeThunkDispatchHost
+} from './thunks';
 
 export interface NativeThreadState {
   bytes:Uint8Array;
@@ -117,7 +119,8 @@ export const nativeExitWorkerThread=defineNativeFunction(
   }
 );
 
-export interface NativeThreadGlobalHost extends NativeThreadHost,NativeThunkHost {}
+export interface NativeThreadGlobalHost
+  extends NativeThreadHost,NativeThunkDispatchHost {}
 
 /** Original 0x47C608 global vector initialization and thread registration. */
 export const nativeInitializeThreadGlobals=defineNativeFunction(

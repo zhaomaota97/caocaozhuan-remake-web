@@ -1,0 +1,89 @@
+{
+  "source": "Ekd5.exe",
+  "resourceId": 325,
+  "controlId": 1029,
+  "labels": [
+    "武器一览",
+    "道具一览"
+  ],
+  "captures": [
+    {
+      "selected": 0,
+      "previous": 0,
+      "capture": "tab-325-selected-0.png",
+      "controlCapture": "tab-325-control-selected-0.png",
+      "size": [
+        477,
+        314
+      ],
+      "itemRects": [
+        [
+          2,
+          2,
+          60,
+          18
+        ],
+        [
+          62,
+          2,
+          60,
+          18
+        ]
+      ]
+    },
+    {
+      "selected": 1,
+      "previous": 0,
+      "capture": "tab-325-selected-1.png",
+      "controlCapture": "tab-325-control-selected-1.png",
+      "size": [
+        477,
+        314
+      ],
+      "itemRects": [
+        [
+          2,
+          2,
+          60,
+          18
+        ],
+        [
+          62,
+          2,
+          60,
+          18
+        ]
+      ]
+    }
+  ],
+  "selectionItemRects": [
+    [
+      [
+        2,
+        2,
+        60,
+        18
+      ],
+      [
+        62,
+        2,
+        60,
+        18
+      ]
+    ],
+    [
+      [
+        2,
+        2,
+        60,
+        18
+      ],
+      [
+        62,
+        2,
+        60,
+        18
+      ]
+    ]
+  ]
+}

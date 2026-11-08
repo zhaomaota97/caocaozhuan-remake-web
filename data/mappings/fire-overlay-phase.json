@@ -1,0 +1,64 @@
+{
+  "source": "analysis/live-startup-20261027-182927",
+  "crop": [
+    288,
+    196,
+    336,
+    244
+  ],
+  "tileSize": [
+    48,
+    48
+  ],
+  "intervalMs": 400,
+  "phases": [
+    {
+      "index": 0,
+      "hash": "49a846dd32f1",
+      "path": "public/assets/effects/fire-overlay/phase-0.png",
+      "sourceFrames": [
+        "battle-sequence-000.png",
+        "battle-sequence-004.png",
+        "battle-sequence-008.png",
+        "battle-sequence-012.png",
+        "battle-sequence-016.png"
+      ]
+    },
+    {
+      "index": 1,
+      "hash": "2cba220768ad",
+      "path": "public/assets/effects/fire-overlay/phase-1.png",
+      "sourceFrames": [
+        "battle-sequence-001.png",
+        "battle-sequence-005.png",
+        "battle-sequence-009.png",
+        "battle-sequence-013.png",
+        "battle-sequence-017.png"
+      ]
+    },
+    {
+      "index": 2,
+      "hash": "81325270ae72",
+      "path": "public/assets/effects/fire-overlay/phase-2.png",
+      "sourceFrames": [
+        "battle-sequence-002.png",
+        "battle-sequence-006.png",
+        "battle-sequence-010.png",
+        "battle-sequence-014.png",
+        "battle-sequence-018.png"
+      ]
+    },
+    {
+      "index": 3,
+      "hash": "b23c62b322bb",
+      "path": "public/assets/effects/fire-overlay/phase-3.png",
+      "sourceFrames": [
+        "battle-sequence-003.png",
+        "battle-sequence-007.png",
+        "battle-sequence-011.png",
+        "battle-sequence-015.png",
+        "battle-sequence-019.png"
+      ]
+    }
+  ]
+}

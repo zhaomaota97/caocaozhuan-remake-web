@@ -1,4 +1,6 @@
 import {describe,expect,it} from 'vitest';
+import {readFileSync} from 'node:fs';
+import {join} from 'node:path';
 import * as allThunks from '../../src/native/functions/thunks';
 import {
   nativeConstantMinusOne480619,nativeConstantTrue4805c9,
@@ -7,7 +9,7 @@ import {
 import {
   nativeThunk4036e0,nativeThunk40b10e,nativeThunk40e480,
   nativeThunk4036ea,nativeThunk40b118,nativeThunk40e48a,
-  nativeThunk401e5c,nativeThunk403179,nativeThunk4031b8,
+  nativeThunk403179,nativeThunk4031b8,
   nativeThunk4031d9,nativeThunk40b592,nativeThunk40b5b3,
   nativeThunk40b64b,nativeThunk40b697,nativeThunk40b6e3,
   nativeThunk40b72f,nativeThunk4109bf,nativeThunk4109e0,
@@ -17,6 +19,8 @@ import {
   nativeThunk44f9ef,nativeThunk45e66a,nativeThunk45e68b,
   nativeThunk45f85f,nativeThunk45f89e,nativeThunk47435f,
   nativeThunk47439e,nativeThunk4743bf,nativeThunk474380,
+  nativeThunk41958e,nativeThunk425b8e,nativeThunk4267f4,
+  nativeThunk47436e,nativeThunk4743ad,
   nativeThunk474619,nativeThunk47462c,
   type NativeThunkHost,
   nativeThunk41c4da,nativeThunk41e1f3,nativeThunk41feba,
@@ -34,8 +38,29 @@ import {
 } from '../../src/native/functions/thunks';
 
 describe('native thunk functions',()=>{
-  it('preserves the recovered 481100 zero-argument wrappers',()=>{
-    const entries:[((host:NativeThunkHost)=>number),string][]=[
+  it('keeps every defineThunk body a single forwarding call',()=>{
+    const source=readFileSync('src/native/functions/thunks.ts','utf8');
+    const definitions=[...source.matchAll(
+      /defineThunk\(\s*'0x([0-9A-Fa-f]{8})'\s*,\s*'[^']+'\s*,\s*'([0-9a-f]+)'/g
+    )];
+    expect(definitions.length).toBeGreaterThan(0);
+    for(const [,address,target] of definitions){
+      const body=readFileSync(join(
+        'docs/native-main/pseudocode',`${address!.toLowerCase()}.c`
+      ),'utf8');
+      expect(body,address).not.toMatch(/\b(?:if|switch|while|do|for)\s*\(/);
+      const calls=[...body.matchAll(/FUN_([0-9A-Fa-f]{8})/g)].map(
+        match=>match[1]!.toLowerCase()
+      );
+      expect(new Set(calls),address).toEqual(new Set([
+        address!.toLowerCase(),target!.padStart(8,'0')
+      ]));
+      expect(calls,address).toHaveLength(2);
+    }
+  });
+
+  it('registers the first recovered 481100 callback wrappers',()=>{
+    const entries:[((host:{appendCallback:(value:number)=>boolean})=>number),string][]=[
       [allThunks.nativeThunk40b5a1,'40b5b3'],
       [allThunks.nativeThunk40b5ed,'40b5ff'],
       [allThunks.nativeThunk40b639,'40b64b'],
@@ -59,16 +84,16 @@ describe('native thunk functions',()=>{
       [allThunks.nativeThunk47c626,'47c638']
     ];
     for(const [thunk,target] of entries){
-      const calls:string[]=[];
-      expect(thunk({call:(address,...args)=>{
-        calls.push(`${address}:${args.join(',')}`);return 7;
-      }})).toBe(7);
-      expect(calls).toEqual([`${target}:`]);
+      const callbacks:number[]=[];
+      expect(thunk({appendCallback:callback=>{
+        callbacks.push(callback);return true;
+      }})).toBe(0);
+      expect(callbacks).toEqual([Number(`0x${target}`)]);
     }
   });
 
-  it('preserves the second recovered 481100 wrapper batch',()=>{
-    const entries:[((host:NativeThunkHost)=>number),string][]=[
+  it('registers the second recovered 481100 callback batch',()=>{
+    const entries:[((host:{appendCallback:(value:number)=>boolean})=>number),string][]=[
       [allThunks.nativeThunk403188,'40319a'],
       [allThunks.nativeThunk4031c7,'4031d9'],
       [allThunks.nativeThunk41ef5e,'41ef70'],
@@ -84,20 +109,57 @@ describe('native thunk functions',()=>{
       [allThunks.nativeThunk42b2d7,'42b2e9'],
       [allThunks.nativeThunk42b410,'42b422'],
       [allThunks.nativeThunk42b44f,'42b461'],
-      [allThunks.nativeThunk42b48e,'42b4a0'],
-      [allThunks.nativeThunk453ee3,'453ffe'],
-      [allThunks.nativeThunk454003,'45418a'],
-      [allThunks.nativeThunk4541a9,'4544ce'],
-      [allThunks.nativeThunk4646af,'464994'],
-      [allThunks.nativeThunk478f7b,'479155']
+      [allThunks.nativeThunk42b48e,'42b4a0']
     ];
     for(const [thunk,target] of entries){
-      const calls:string[]=[];
-      expect(thunk({call:(address,...args)=>{
-        calls.push(`${address}:${args.join(',')}`);return 9;
-      }})).toBe(9);
-      expect(calls).toEqual([`${target}:`]);
+      const callbacks:number[]=[];
+      expect(thunk({appendCallback:callback=>{
+        callbacks.push(callback);return true;
+      }})).toBe(0);
+      expect(callbacks).toEqual([Number(`0x${target}`)]);
     }
+  });
+
+  it('computes and caches both native battle hover-cell variants',()=>{
+    const bytes=new Uint8Array(0x1b78);
+    const view=new DataView(bytes.buffer);
+    view.setInt32(0x14,0x280,true);
+    view.setInt32(0x18,0x1e0,true);
+    view.setInt32(4,0x30,true);
+    view.setInt32(8,0x60,true);
+    view.setInt32(0x3c,2,true);
+    view.setInt32(0x40,4,true);
+    view.setInt32(0x1b70,0x62,true);
+    view.setInt32(0x1b74,0x64,true);
+    const calls:string[]=[];
+    const host={
+      mainWindow:'main',
+      activeWindow:()=> 'main',
+      clientRect:()=>({right:0x280,bottom:0x1e0}),
+      call:(address:string,...args:unknown[])=>{
+        calls.push(`${address}:${args.join(',')}`);
+        return 0;
+      }
+    };
+    const direct={
+      view:{bytes},cache:Uint8Array.of(0,0),initialized:false
+    };
+    expect([...allThunks.nativeThunk453ee3(direct,host)])
+      .toEqual([0x02,0x02]);
+    expect(calls.slice(0,3)).toEqual([
+      '45f710:0,0',`481100:${0x00453ffe}`,'45f710:255,255'
+    ]);
+
+    calls.length=0;
+    const camera={
+      view:{bytes},cache:Uint8Array.of(0,0),initialized:false
+    };
+    expect([...allThunks.nativeThunk454003(camera,host)])
+      .toEqual([0x03,0x04]);
+    expect(calls).toContain('4544d3:[object Object],3,4');
+    expect(calls.slice(-3)).toEqual([
+      '41e5db:','4544d3:[object Object],3,4','41e5f6:'
+    ]);
   });
 
   it('returns the captured constant leaf values',()=>{
@@ -175,12 +237,15 @@ describe('native thunk functions',()=>{
 
   it('preserves the constant-target UI/resource thunks',()=>{
     const calls:string[]=[];
+    const callbacks:number[]=[];
     const host={call:(address:string,...args:number[]):number=>{
       calls.push(`${address}:${args.join(',')}`);
       return 0;
+    },appendCallback:(callback:number)=>{
+      callbacks.push(callback);return true;
     }};
-    const thunks:[((host:NativeThunkHost)=>number),string][]=[
-      [nativeThunk401e5c,'40202d'], [nativeThunk403179,'401265'],
+    const directThunks:[((host:NativeThunkHost)=>number),string][]=[
+      [nativeThunk403179,'401265'],
       [nativeThunk4031b8,'403510'], [nativeThunk4031d9,'403650'],
       [nativeThunk40b592,'40b8c0'], [nativeThunk40b5b3,'40b8e0'],
       [nativeThunk40b64b,'40b17f'], [nativeThunk40b697,'40b17f'],
@@ -196,10 +261,21 @@ describe('native thunk functions',()=>{
       [nativeThunk47435f,'474a70'], [nativeThunk47439e,'474ac0'],
       [nativeThunk4743bf,'47463f'], [nativeThunk474380,'4743ce']
     ];
-    for(const [thunk] of thunks)thunk(host);
+    const callbackThunks:[((host:{appendCallback:(value:number)=>boolean})=>number),string][]=[
+      [nativeThunk41958e,'4195a0'],
+      [nativeThunk425b8e,'425ba0'],
+      [nativeThunk4267f4,'426806'],
+      [nativeThunk47436e,'474380'],
+      [nativeThunk4743ad,'4743bf']
+    ];
+    for(const [thunk] of directThunks)thunk(host);
     expect(calls.map(call=>call.split(':')[0])).toEqual(
-      thunks.map(([,target])=>target)
+      directThunks.map(([,target])=>target)
     );
+    for(const [thunk] of callbackThunks)thunk(host);
+    expect(callbacks.map(value=>value.toString(16))).toEqual([
+      '4195a0','425ba0','426806','474380','4743bf'
+    ]);
     calls.length=0;
     nativeThunk474619(1234,host);
     nativeThunk47462c(5678,host);

@@ -1,0 +1,15 @@
+{
+  "source": "live CreateDialogParamA GetClientRect/GetWindowRect/ClientToScreen probes",
+  "dialogs": {
+    "166": {
+      "window": [285, 340],
+      "client": [279, 311],
+      "clientOrigin": [3, 26],
+      "evidence": [
+        "docs/reverse-engineering/tool-sources/observe_live_game.py:openUnitInfoDialog",
+        "analysis/live-startup-20261104-012941/events.jsonl"
+      ],
+      "reason": "The DPI-unaware synthetic modal capture reports 295x350; the real game process creates the same resource with the 279x311 client and 3x26 client origin."
+    }
+  }
+}

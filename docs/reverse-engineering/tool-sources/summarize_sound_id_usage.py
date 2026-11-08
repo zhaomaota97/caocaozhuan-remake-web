@@ -3,7 +3,7 @@ import json
 from collections import defaultdict
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[3]
 source = json.loads((ROOT / 'analysis/native-ui-sound-calls.json').read_text(encoding='utf-8'))
 rows = defaultdict(lambda: {'callers': set(), 'modes': set(), 'occurrences': 0})
 for call in source.get('calls', []):

@@ -128,7 +128,7 @@ export const nativeUpdateEquipmentSelectionPreview=defineNativeFunction(
       state.currentItemId=itemData|0;
       nativeResetEquipmentPreview(state,host);
       const pointer=nativeResourceViewPointer(
-        state.resourceView,0,0,4,{allocate:host.allocate}
+        state.resourceView,0,0,4
       );
       const portrait=nativePortraitIndex(state.character,state.common);
       const resource=nativeReadE5Resource(state.e5,portrait);
@@ -136,9 +136,7 @@ export const nativeUpdateEquipmentSelectionPreview=defineNativeFunction(
       nativeSelectGraphicsSurface(state.graphics,0x10,host);
       nativeSetSurfaceDrawMode(state.draw,7);
       nativeSetSurfaceDrawParameters(state.draw,4,0x12,0);
-      nativeResourceViewBase(state.resourceView,{
-        allocate:host.allocate
-      });
+      nativeResourceViewBase(state.resourceView);
       nativeBlitSurface(
         state.blit,0,0,64,80,resource.output??new Uint8Array(),host
       );

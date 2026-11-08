@@ -208,7 +208,6 @@ export const nativeDrawControlBackground=defineNativeFunction(
   {
     address:'0x004710C8',
     name:'FUN_004710c8',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/004710c8.c'
   },
   (
@@ -242,7 +241,7 @@ export const nativeDrawControlBackground=defineNativeFunction(
 /** Original 0x47109E button-face background wrapper over 0x4710C8. */
 export const nativeDrawSystemControlBackground=defineNativeFunction(
   {
-    address:'0x0047109E',name:'FUN_0047109e',status:'partial',
+    address:'0x0047109E',name:'FUN_0047109e',
     evidence:'docs/native-main/pseudocode/0047109e.c'
   },
   (
@@ -265,7 +264,6 @@ export const nativeDrawTransparentControlBackground=defineNativeFunction(
   {
     address:'0x004712B1',
     name:'FUN_004712b1',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/004712b1.c'
   },
   (
@@ -300,7 +298,6 @@ export const nativePaintSystemControl=defineNativeFunction(
   {
     address:'0x004715BA',
     name:'FUN_004715ba',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/004715ba.c'
   },
   (
@@ -354,16 +351,17 @@ export const nativePaintSystemControl=defineNativeFunction(
   }
 );
 
-export interface NativeComboPaintControl {
+export interface NativeOwnerDrawTabItem {
   kind:number;
   itemIndex:number;
+  imageIndex:number;
   window:unknown;
   drawContext:unknown;
   background:number;
   rect:{left:number;top:number;right:number;bottom:number};
 }
 
-export interface NativeComboPaintHost extends NativeControlFrameHost {
+export interface NativeOwnerDrawTabHost extends NativeControlFrameHost {
   itemText(itemIndex:number):string;
   textExtent(text:string):{width:number;height:number};
   itemRect(itemIndex:number):{
@@ -381,18 +379,21 @@ export interface NativeComboPaintHost extends NativeControlFrameHost {
   ):void;
 }
 
-/** Original 0x472000 owner-draw-fixed ComboBox paint path. */
-export const nativePaintComboItem=defineNativeFunction(
+/**
+ * Original 0x472000 ODT_TAB item paint callback. The native routine rejects
+ * every CtlType except 0x65 (ODT_TAB), obtains the label through
+ * TCM_GETITEMA and obtains its rectangle through TCM_GETITEMRECT.
+ */
+export const nativePaintOwnerDrawTabItem=defineNativeFunction(
   {
     address:'0x00472000',
     name:'FUN_00472000',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/00472000.c'
   },
   (
-    state:NativeControlFrameState,control:NativeComboPaintControl,
+    state:NativeControlFrameState,control:NativeOwnerDrawTabItem,
     drawFlags:number,origin:{x:number;y:number}|undefined,
-    host:NativeComboPaintHost
+    host:NativeOwnerDrawTabHost
   ):number=>{
     if(control.kind!==0x65)return 0;
     let textFlags=0x25;
@@ -421,9 +422,9 @@ export const nativePaintComboItem=defineNativeFunction(
         (bounds.bottom-bounds.top-itemHeight)/2
       )
     };
-    if(control.itemIndex>=0){
+    if(control.imageIndex>=0){
       host.drawItemIcon(
-        control.drawContext,control.window,control.itemIndex,
+        control.drawContext,control.window,control.imageIndex,
         target.left,target.top,target.right-target.left,
         target.bottom-target.top,host.isEnabled(control.window)
       );
@@ -487,6 +488,163 @@ export interface NativeTextRect {
   left:number;top:number;right:number;bottom:number;
 }
 
+export interface NativeTextRectDrawHost {
+  call(address:string,...args:unknown[]):number;
+}
+
+/**
+ * Original 0x41ECF8 rectangle-offset text draw wrapper. All four rectangle
+ * coordinates advance by the supplied offset before color mode 4 is selected
+ * and 0x41E9B4 receives the half-size/height pair.
+ */
+export const nativeDrawOffsetTextRect41ecf8=defineNativeFunction(
+  {
+    address:'0x0041ECF8',name:'FUN_0041ecf8',
+    evidence:
+      'docs/native-main/pseudocode/0041ecf8.c; ' +
+      '0x41E9B4 text bitmap generation remains a host call'
+  },
+  (
+    rect:NativeTextRect,offset:number,size:number,color:number,
+    text:unknown,textLength:number,host:NativeTextRectDrawHost
+  ):void=>{
+    rect.left=(rect.left+offset)|0;
+    rect.top=(rect.top+offset)|0;
+    rect.right=(rect.right+offset)|0;
+    rect.bottom=(rect.bottom+offset)|0;
+    host.call('47d239',4,color&0xff,0);
+    host.call(
+      '41e9b4',rect,Math.trunc(size/2),size,text,
+      textLength,0,0
+    );
+  }
+);
+
+export interface NativeTextBitmapHost {
+  mainWindow:unknown;
+  strlen(text:unknown):number;
+  getDC(window:unknown):unknown;
+  createCompatibleDC(dc:unknown):unknown;
+  createFont(height:number,width:number):unknown;
+  selectObject(dc:unknown,object:unknown):unknown;
+  measureText(
+    dc:unknown,text:unknown,length:number
+  ):{width:number;height:number};
+  allocate(size:number):{handle:unknown;bytes:Uint8Array}|undefined;
+  free(handle:unknown):void;
+  createDibSection(
+    dc:unknown,info:Uint8Array,width:number,height:number
+  ):{bitmap:unknown;bits:Uint8Array}|undefined;
+  setBackgroundColor(dc:unknown,color:number):void;
+  setTextColor(dc:unknown,color:number):void;
+  textOut(dc:unknown,x:number,y:number,text:unknown,length:number):void;
+  deleteObject(object:unknown):void;
+  deleteDC(dc:unknown):void;
+  releaseDC(window:unknown,dc:unknown):void;
+  showError():void;
+  call(address:string,...args:unknown[]):number;
+}
+
+function reverseBitmapRows(
+  pixels:Uint8Array,rowBytes:number,height:number
+):void{
+  for(let top=0,bottom=height-1;top<bottom;top++,bottom--){
+    for(let column=0;column<rowBytes;column++){
+      const a=top*rowBytes+column,b=bottom*rowBytes+column;
+      const value=pixels[a]!;
+      pixels[a]=pixels[b]!;
+      pixels[b]=value;
+    }
+  }
+}
+
+/**
+ * Original 0x41E9B4 text-to-monochrome-DIB renderer. It measures with the
+ * native 16-pixel SimSun font, creates a 1-bit white-on-black bitmap,
+ * rasterizes the text, reverses bottom-up rows, and blits the transparent
+ * mask with the selected horizontal/vertical alignment.
+ */
+export const nativeRenderTextBitmap41e9b4=defineNativeFunction(
+  {
+    address:'0x0041E9B4',name:'FUN_0041e9b4',
+    evidence:
+      'docs/native-main/pseudocode/0041e9b4.c; ' +
+      'GDI font, DIB and text rasterization remain host calls'
+  },
+  (
+    rect:NativeTextRect,widthHalf:number,height:number,
+    text:unknown,textLength:number,centerHorizontal:number,
+    topLeft:number,host:NativeTextBitmapHost
+  ):void=>{
+    let length=textLength;
+    if(length<1)length=host.strlen(text);
+    const screenDC=host.getDC(host.mainWindow);
+    const memoryDC=host.createCompatibleDC(screenDC);
+    const font=host.createFont(-height,widthHalf);
+    const previousFont=host.selectObject(memoryDC,font);
+    const metrics=host.measureText(memoryDC,text,length);
+    const bitmapWidth=Math.trunc((metrics.width+0x1f)/0x20)*0x20;
+    const bitmapHeight=metrics.height;
+    const rowBytes=Math.trunc(bitmapWidth/8);
+    const imageSize=(rowBytes*bitmapHeight)>>>0;
+    const allocation=host.allocate(0x30);
+    if(!allocation){
+      host.selectObject(memoryDC,previousFont);
+      host.deleteObject(font);
+      host.deleteDC(memoryDC);
+      host.releaseDC(host.mainWindow,screenDC);
+      host.showError();
+      return;
+    }
+    const info=allocation.bytes;
+    const header=new DataView(info.buffer,info.byteOffset,info.byteLength);
+    header.setUint32(0,0x28,true);
+    header.setUint32(4,bitmapWidth,true);
+    header.setUint32(8,bitmapHeight,true);
+    header.setUint16(0x0c,1,true);
+    header.setUint16(0x0e,1,true);
+    header.setUint32(0x10,0,true);
+    header.setUint32(0x14,imageSize,true);
+    for(const offset of [0x18,0x1c,0x20,0x24]){
+      header.setUint32(offset,0,true);
+    }
+    info[0x28]=0xff;
+    info[0x29]=0xff;
+    info[0x2a]=0xff;
+    info[0x2b]=0;
+    if(info.length>=0x30)info.fill(0,0x2c,0x30);
+
+    const section=host.createDibSection(
+      screenDC,info,bitmapWidth,bitmapHeight
+    );
+    if(section){
+      host.selectObject(memoryDC,section.bitmap);
+      section.bits.fill(0,0,imageSize);
+      host.setBackgroundColor(memoryDC,0xffffff);
+      host.setTextColor(memoryDC,0);
+      host.textOut(memoryDC,0,0,text,length);
+      reverseBitmapRows(section.bits,rowBytes,bitmapHeight);
+      let x=rect.left;
+      let y=rect.top;
+      if(topLeft===0){
+        if(centerHorizontal!==0){
+          x=Math.trunc((rect.left+rect.right-metrics.width)/2);
+        }
+        y=Math.trunc((rect.top+rect.bottom-metrics.height)/2);
+      }
+      host.call(
+        '47e382',x,y,bitmapWidth,bitmapHeight,section.bits
+      );
+    }
+    host.free(allocation.handle);
+    host.selectObject(memoryDC,previousFont);
+    host.deleteObject(font);
+    host.deleteDC(memoryDC);
+    if(section)host.deleteObject(section.bitmap);
+    host.releaseDC(host.mainWindow,screenDC);
+  }
+);
+
 export interface NativeButtonPaintState {
   pressed:boolean;
   contentRect:NativeTextRect;
@@ -501,7 +659,6 @@ export const nativeResolveButtonPaint=defineNativeFunction(
   {
     address:'0x004719B4',
     name:'FUN_004719b4',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/004719b4.c'
   },
   (
@@ -588,7 +745,6 @@ export const nativeRenderControlText=defineNativeFunction(
   {
     address:'0x00471411',
     name:'FUN_00471411',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/00471411.c'
   },
   (

@@ -9,6 +9,88 @@ export interface NativeToolbarStateHost {
   send(message:number,wParam:number,state:Int32Array):number;
 }
 
+export interface NativeDestroyableOwnerNode {
+  bytes:Uint8Array;
+}
+
+export interface NativeDestroyableOwnerHost {
+  resolve(pointer:number):NativeDestroyableOwnerNode|undefined;
+  freeNode(node:NativeDestroyableOwnerNode):void;
+}
+
+function ownerPointer(node:NativeDestroyableOwnerNode):number{
+  if(node.bytes.length<4){
+    throw new RangeError('Native destroyable-owner record is truncated');
+  }
+  return new DataView(
+    node.bytes.buffer,node.bytes.byteOffset,node.bytes.byteLength
+  ).getUint32(0,true);
+}
+
+/** Original 0x4624CF linked owner destruction. */
+export const nativeDestroyLinkedOwner=defineNativeFunction(
+  {
+    address:'0x004624CF',
+    name:'FUN_004624cf',
+    evidence:'docs/native-main/pseudocode/004624cf.c'
+  },
+  (node:NativeDestroyableOwnerNode,host:NativeDestroyableOwnerHost):void=>{
+    const pointer=ownerPointer(node);
+    if(pointer===0)return;
+    const child=host.resolve(pointer);
+    if(child)nativeDestroyToolbarOwner4727c0(child,1,host);
+  }
+);
+
+/** Original 0x4727C0 toolbar-owner destruction and optional free. */
+export const nativeDestroyToolbarOwner4727c0=defineNativeFunction(
+  {
+    address:'0x004727C0',
+    name:'FUN_004727c0',
+    evidence:'docs/native-main/pseudocode/004727c0.c'
+  },
+  (
+    node:NativeDestroyableOwnerNode,flags:number,
+    host:NativeDestroyableOwnerHost
+  ):NativeDestroyableOwnerNode=>{
+    nativeDestroyLinkedOwner(node,host);
+    if((flags&1)!==0)host.freeNode(node);
+    return node;
+  }
+);
+
+/** Original 0x46250E linked-owner entry used by toolbar teardown. */
+export const nativeDestroyToolbarOwner46250e=defineNativeFunction(
+  {
+    address:'0x0046250E',
+    name:'FUN_0046250e',
+    evidence:'docs/native-main/pseudocode/0046250e.c'
+  },
+  (node:NativeDestroyableOwnerNode,host:NativeDestroyableOwnerHost):void=>{
+    const pointer=ownerPointer(node);
+    if(pointer===0)return;
+    const child=host.resolve(pointer);
+    if(child)nativeDestroyToolbarOwner4727c0(child,1,host);
+  }
+);
+
+/** Original 0x4727F0 toolbar-owner destruction entry and optional free. */
+export const nativeDestroyToolbarOwner=defineNativeFunction(
+  {
+    address:'0x004727F0',
+    name:'FUN_004727f0',
+    evidence:'docs/native-main/pseudocode/004727f0.c'
+  },
+  (
+    node:NativeDestroyableOwnerNode,flags:number,
+    host:NativeDestroyableOwnerHost
+  ):NativeDestroyableOwnerNode=>{
+    nativeDestroyToolbarOwner46250e(node,host);
+    if((flags&1)!==0)host.freeNode(node);
+    return node;
+  }
+);
+
 /** Original 0x463F9C toolbar state query wrapper. */
 export const nativeQueryToolbarState=defineNativeFunction(
   {
@@ -158,7 +240,7 @@ export interface NativeControlLifecycleHost {
   setVtable(state:NativeControlLifecycleState,address:number):void;
   releaseExtra(value:unknown):void;
   destroyExtension(value:unknown):void;
-  remove(
+  remove?(
     registry:NativeWindowControllerRegistry,window:number
   ):void;
   setWindowProc(window:number,procedure:number):number;
@@ -193,25 +275,29 @@ function writeLifecycleU32(
   ).setUint32(offset,value>>>0,true);
 }
 
-function embeddedLifecycleState(
-  record:{bytes:Uint8Array},offset:number
+/**
+ * Native control +0/+4/+8 layout shared by 0x46280A and 0x46279F:
+ * vtable, previous window procedure, then HWND.
+ */
+export function nativeReadControlLifecycleState(
+  record:{bytes:Uint8Array},offset=0
 ):NativeControlLifecycleState{
   const embedded={bytes:record.bytes.subarray(offset)};
   return {
-    window:readLifecycleU32(embedded,4),
-    oldWindowProc:readLifecycleU32(embedded,8),
+    window:readLifecycleU32(embedded,8),
+    oldWindowProc:readLifecycleU32(embedded,4),
     currentVtable:readLifecycleU32(embedded,0),
     controller:embedded
   };
 }
 
-function commitEmbeddedLifecycle(
+export function nativeCommitControlLifecycleState(
   state:NativeControlLifecycleState
 ):void{
   const record=lifecycleRecord(state);
   writeLifecycleU32(record,0,state.currentVtable);
-  writeLifecycleU32(record,4,state.window);
-  writeLifecycleU32(record,8,state.oldWindowProc);
+  writeLifecycleU32(record,4,state.oldWindowProc);
+  writeLifecycleU32(record,8,state.window);
 }
 
 /** Original 0x462765 base controller constructor fields. */
@@ -280,7 +366,7 @@ export const nativeInitializeWindowControl47b3c0=defineNativeFunction(
 /** Original 0x46279F base controller destructor. */
 export const nativeDestroyControlLifecycle=defineNativeFunction(
   {
-    address:'0x0046279F',name:'FUN_0046279f',status:'partial',
+    address:'0x0046279F',name:'FUN_0046279f',
     evidence:'docs/native-main/pseudocode/0046279f.c'
   },
   (
@@ -289,10 +375,7 @@ export const nativeDestroyControlLifecycle=defineNativeFunction(
   ):void=>{
     state.currentVtable=0x486f00;
     if(global.registry){
-      nativeDetachWindowController(global.registry,state,{
-        remove:host.remove,
-        setWindowProc:host.setWindowProc
-      });
+      nativeDetachWindowController(global.registry,state,host);
     }
     global.count=(global.count-1)|0;
     if(global.count===0){
@@ -305,7 +388,7 @@ export const nativeDestroyControlLifecycle=defineNativeFunction(
 /** Original 0x463C83 self-drawn static-control destructor. */
 export const nativeDestroyStaticControl=defineNativeFunction(
   {
-    address:'0x00463C83',name:'FUN_00463c83',status:'partial',
+    address:'0x00463C83',name:'FUN_00463c83',
     evidence:'docs/native-main/pseudocode/00463c83.c'
   },
   (
@@ -316,9 +399,9 @@ export const nativeDestroyStaticControl=defineNativeFunction(
     host.setVtable(state,0x486f20);
     const extraBuffer=readLifecycleU32(record,0x18);
     if(extraBuffer!==0)host.releaseExtra(extraBuffer);
-    const embedded=embeddedLifecycleState(record,0x40);
+    const embedded=nativeReadControlLifecycleState(record,0x40);
     nativeDestroyControlLifecycle(embedded,global,host);
-    commitEmbeddedLifecycle(embedded);
+    nativeCommitControlLifecycleState(embedded);
     nativeDestroyControlLifecycle(state,global,host);
   }
 );
@@ -326,7 +409,7 @@ export const nativeDestroyStaticControl=defineNativeFunction(
 /** Original 0x475830 toolbar-control inner destructor. */
 export const nativeDestroyToolbarControlInner=defineNativeFunction(
   {
-    address:'0x00475830',name:'FUN_00475830',status:'partial',
+    address:'0x00475830',name:'FUN_00475830',
     evidence:'docs/native-main/pseudocode/00475830.c'
   },
   (
@@ -340,7 +423,7 @@ export const nativeDestroyToolbarControlInner=defineNativeFunction(
 /** Original 0x475790 toolbar-control destructor entry. */
 export const nativeDestroyToolbarControl=defineNativeFunction(
   {
-    address:'0x00475790',name:'FUN_00475790',status:'partial',
+    address:'0x00475790',name:'FUN_00475790',
     evidence:'docs/native-main/pseudocode/00475790.c'
   },
   (

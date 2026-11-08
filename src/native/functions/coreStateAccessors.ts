@@ -39,17 +39,24 @@ export const nativeCoreStatePredicate403262=defineNativeFunction(
   }
 );
 
-/** Original 0x403380 callback repetition with ignored leading arguments. */
+/**
+ * Original 0x403380 callback repetition. The callback receives the current
+ * pointer through ECX; after each call the pointer advances by the stride.
+ */
 export const nativeRepeatCoreCallback403380=defineNativeFunction(
   {
     address:'0x00403380',name:'FUN_00403380',
     evidence:'docs/native-main/pseudocode/00403380.c'
   },
   (
-    first:number,second:number,count:number,callback:()=>void
+    first:number,stride:number,count:number,
+    callback:(address:number)=>void
   ):void=>{
-    void first;void second;
-    for(let remaining=count|0;remaining>0;remaining--)callback();
+    let address=first;
+    for(let remaining=count|0;remaining>0;remaining--){
+      callback(address);
+      address=(address+stride)|0;
+    }
   }
 );
 
@@ -113,5 +120,61 @@ export const nativeCoreSelector406d87=defineNativeFunction(
       throw new RangeError('Native core state is truncated');
     }
     return value;
+  }
+);
+
+/** Original 0x406F54 indexed core byte/word setter with native clamps. */
+export const nativeSetCoreSelector406f54=defineNativeFunction(
+  {
+    address:'0x00406F54',
+    name:'FUN_00406f54',
+    evidence:'docs/native-main/pseudocode/00406f54.c'
+  },
+  (state:{bytes:Uint8Array},selectorValue:number,valueValue:number):void=>{
+    const selector=selectorValue&0xff;
+    const value=valueValue>>>0;
+    if(selector<=4){
+      const offset=0x15+selector;
+      if(offset>=state.bytes.length){
+        throw new RangeError('Native core selector state is truncated');
+      }
+      state.bytes[offset]=(value>0xfe?0xff:value)&0xff;
+      return;
+    }
+    if(selector===5){
+      if(state.bytes.length<0x20){
+        throw new RangeError('Native core selector state is truncated');
+      }
+      view(state).setUint32(0x1c,Math.min(value,500),true);
+      return;
+    }
+    if(selector===6){
+      if(state.bytes.length<0x21){
+        throw new RangeError('Native core selector state is truncated');
+      }
+      state.bytes[0x20]=(value>0xf9?0xfa:value)&0xff;
+    }
+  }
+);
+
+/**
+ * Original 0x44F8A0 animation/core initializer. The native callback sequence
+ * touches only the +0x19 five-byte range through 0x403380 and the +0x508
+ * identity call, then clears +0x14 and +0x520.
+ */
+export const nativeInitializeCoreAnimation44f8a0=defineNativeFunction(
+  {
+    address:'0x0044F8A0',
+    name:'FUN_0044f8a0',
+    evidence:'docs/native-main/pseudocode/0044f8a0.c'
+  },
+  <T extends {bytes:Uint8Array}>(state:T):T=>{
+    if(state.bytes.length<0x524){
+      throw new RangeError('Native animation state is truncated');
+    }
+    nativeRepeatCoreCallback403380(0x19,5,0xfa,()=>{});
+    view(state).setUint32(0x520,0,true);
+    view(state).setUint32(0x14,0,true);
+    return state;
   }
 );

@@ -11,7 +11,11 @@ import {
   nativeGrowthRank,nativeIncrementGrowthStat,nativeIncrementUnitLevels,
   nativeUnitGrowth,nativeEquipmentExperience,updateNativeEquipmentSlots
 } from '../../src/native/functions/growth';
-import {nativeUnitExperienceAward,nativeWeaponExperienceAward,nativeArmorExperienceAward,aggregateNativeExperience,nativeAttackerRewards} from '../../src/native/functions/rewards';
+import {
+  nativeUnitExperienceAward,nativeWeaponExperienceAward,
+  nativeArmorExperienceAward,aggregateNativeExperience,nativeAttackerRewards,
+  nativeArmorExperienceAwardControl,nativeWeaponExperienceAwardControl
+} from '../../src/native/functions/rewards';
 
 describe('native attributes',()=>{
   it('selects 0x40678E and 0x461E1B primary/secondary display values',()=>{
@@ -140,6 +144,117 @@ describe('native growth and rewards',()=>{
     expect(nativeArmorExperienceAward(5,3,10,0,20,0)).toBe(8);
     expect(aggregateNativeExperience(aggregateNativeExperience({unit:0,weapon:0,armorByTarget:{}},'a',12,2,3),'b',8,5,4))
       .toEqual({unit:12,weapon:5,armorByTarget:{a:3,b:4}});
+  });
+
+  it('matches all 9408 native unit-award probe rows',()=>{
+    const evidence=JSON.parse(readFileSync(
+      'docs/reverse-engineering/native-attack-experience-awards.json','utf8'
+    )) as {
+      rows:Array<{
+        attackerLevel:number;defenderLevel:number;enabled:boolean;
+        leader:boolean;damage:number;multiplier:number;unit:number;
+      }>;
+    };
+    for(const row of evidence.rows){
+      expect(nativeUnitExperienceAward({
+        enabled:row.enabled,
+        attackerLevel:row.attackerLevel,
+        defenderLevel:row.defenderLevel,
+        hpDamage:row.damage,
+        defenderHp:100,
+        multiplier:row.multiplier,
+        leaderMatch:row.leader
+      }),JSON.stringify(row)).toBe(row.unit);
+    }
+  });
+
+  it('matches all 9408 native weapon and armor-award probe rows',()=>{
+    const evidence=JSON.parse(readFileSync(
+      'docs/reverse-engineering/native-attack-experience-awards.json','utf8'
+    )) as {
+      rows:Array<{
+        attackerLevel:number;defenderLevel:number;enabled:boolean;
+        affiliation:number;damage:number;mpDamage:number;
+        rangedWeapon:boolean;multiplier:number;weapon:number;armor:number;
+      }>;
+    };
+    for(const row of evidence.rows){
+      const context={bytes:new Uint8Array(0x604)};
+      context.bytes[1]=2;
+      new DataView(context.bytes.buffer).setUint32(
+        0x600,row.enabled?1:0,true
+      );
+      new DataView(context.bytes.buffer).setUint32(
+        0x84,row.damage,true
+      );
+      new DataView(context.bytes.buffer).setUint32(
+        0x254,row.mpDamage,true
+      );
+      const actors=Array.from({length:3},()=>({
+        bytes:new Uint8Array(0x24)
+      }));
+      const equipment={bytes:new Uint8Array(0x30)};
+      equipment.bytes[0x2c]=row.attackerLevel;
+      const character={bytes:new Uint8Array(0x48)};
+      character.bytes[0x2c]=row.defenderLevel;
+      const host={
+        context,actorTable:actors,equipmentRecord:equipment,
+        characterRecord:()=>character,
+        call:(address:string)=>{
+          if(address==='4065f0'||address==='40681a'){
+            return row.rangedWeapon?1:0;
+          }
+          if(address==='4072bd')return row.multiplier;
+          if(address==='43ff54')return row.affiliation===0?1:0;
+          return 0;
+        }
+      };
+      expect(nativeWeaponExperienceAwardControl(0,host),JSON.stringify(row))
+        .toBe(row.weapon);
+      expect(nativeArmorExperienceAwardControl(0,host),JSON.stringify(row))
+        .toBe(row.armor);
+    }
+  });
+
+  it('preserves the 0x40397D/0x403A85 indexed award control flow',()=>{
+    const context={bytes:new Uint8Array(0x604)};
+    context.bytes[1]=2;
+    new DataView(context.bytes.buffer).setUint32(0x600,1,true);
+    const actorTable:Array<{bytes:Uint8Array}>=
+      Array.from({length:0x73},()=>({bytes:new Uint8Array(0x24)}));
+    new DataView(actorTable[2].bytes.buffer).setUint32(0,10,true);
+    const equipment={bytes:new Uint8Array(0x30)};
+    equipment.bytes[0x2c]=5;
+    const character={bytes:new Uint8Array(0x48)};
+    character.bytes[0x2c]=7;
+    const calls:unknown[][]=[];
+    let weaponGate=0;
+    let armorGate=1;
+    const host={
+      context,actorTable,equipmentRecord:equipment,
+      characterRecord:()=>character,
+      call:(address:string,...args:unknown[])=>{
+        calls.push([address,...args]);
+        if(address==='4065f0')return 0x2a;
+        if(address==='40681a')return weaponGate;
+        if(address==='4072bd')return address==='4072bd'&&args[0]===character?30:20;
+        if(address==='43ff54')return armorGate;
+        return 0;
+      }
+    };
+
+    expect(nativeWeaponExperienceAwardControl(2,host)).toBe(2);
+    new DataView(context.bytes.buffer).setUint32(0x8c,10,true);
+    expect(nativeWeaponExperienceAwardControl(2,host)).toBe(6);
+    weaponGate=1;
+    expect(nativeWeaponExperienceAwardControl(2,host)).toBe(0);
+
+    new DataView(context.bytes.buffer).setUint32(0x8c,0,true);
+    expect(nativeArmorExperienceAwardControl(2,host)).toBe(3);
+    new DataView(context.bytes.buffer).setUint32(0x8c,10,true);
+    expect(nativeArmorExperienceAwardControl(2,host)).toBe(9);
+    armorGate=0;
+    expect(nativeArmorExperienceAwardControl(2,host)).toBe(0);
   });
 
   it('matches all 2592 attacker reward writebacks',()=>{

@@ -2,25 +2,83 @@
 import json
 from pathlib import Path
 
-ROOT=Path(__file__).resolve().parents[1]
-manifest=json.loads((ROOT/'analysis/verification-manifest.json').read_text(encoding='utf-8'))
-checks=[{'name':row['name'],'metric':row['metric'],'passed':bool(row.get('passed'))}
-        for row in manifest['checks']]
-gaps=[
- {'area':'target selection','evidence':'tools/verify_native_target_candidates.py','status':'probe-failed','reason':'native target-list/view initialization exits before a trusted result'},
- {'area':'combat result writeback','evidence':'analysis/native-main/pseudocode/004404bd.c','status':'static-only','reason':'damage/status result rendering and persistence are not dynamically exercised end-to-end'},
- {'area':'win/loss and turn termination','evidence':'analysis/battle-turn-static-chain.md','status':'partial','reason':'turn transition callers are indexed, but all victory-condition branches are not dynamically verified'},
- {'area':'resource DLL function graphs','evidence':'analysis/dll-and-runtime-coverage.md','status':'partial','reason':'resource maps and exports are verified; every DLL internal call graph is not reconstructed'},
- {'area':'Data.e5 sparse entries 6-9','evidence':'analysis/data-sparse-entry-summary.md','status':'open','reason':'decoded and structurally summarized, but no runtime loader semantics found'},
- {'area':'E partition tail semantics','evidence':'analysis/e-partition-tail-sparsity.md','status':'partial','reason':'battle prefix and serialization are recovered; 5399-byte sparse tail semantics remain unresolved'},
- {'area':'real window combat input','evidence':'analysis/player-movement-and-cancel.md','status':'partial','reason':'movement was tested through controlled native input callbacks, not full Windows UI event flow'},
+ROOT = Path(__file__).resolve().parents[3]
+manifest = json.loads((ROOT / 'analysis/verification-manifest.json').read_text(encoding='utf-8'))
+open_work = json.loads((ROOT / 'analysis/open-work-items.json').read_text(encoding='utf-8'))
+checks = [
+    {'name': row['name'], 'metric': row['metric'], 'passed': bool(row.get('passed'))}
+    for row in manifest['checks']
 ]
-result={'generated':'2026-10-17','passedChecks':len([c for c in checks if c['passed']]),
-        'totalChecks':len(checks),'checks':checks,'knownGaps':gaps,
-        'completionClaim':False}
-(ROOT/'analysis/reverse-coverage-audit.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
-(ROOT/'analysis/reverse-coverage-audit.md').write_text('''# 逆向覆盖审计\n\n本报告由 `tools/audit_reverse_coverage.py` 生成。验证清单中的检查项只表示对应范围有证据，不表示整个游戏已经完成逆向。\n\n## 当前证据\n\n`analysis/verification-manifest.json` 中的检查项全部标记通过，共 {passed}/{total} 项。\n\n## 明确缺口\n\n- 目标筛选探针尚未产生可信动态结果。\n- 战斗结果写回、死亡/反击以及胜负和回合终止仍未完成端到端动态验证。\n- 资源 DLL 的资源映射和导出表已审计，但内部函数调用图未全部恢复。\n- `Data.e5` 稀疏条目 6-9 仍开放。\n- 移动使用受控 native 输入验证，真实窗口战斗输入和菜单事件流仍缺证据。\n\n因此机器报告明确保留 `completionClaim: false`，不会用已通过的局部检查替代原始“完整逆向”目标。\n'''.format(passed=result['passedChecks'],total=result['totalChecks']),encoding='utf-8')
-audit_note = (ROOT/'analysis/reverse-coverage-audit.md').read_text(encoding='utf-8')
-audit_note += '\n\n## Current gap count\n\nThe machine-readable report contains exactly %d known gaps. The E-partition fixed layout and battle prefix are covered; only the 5399-byte tail semantics remain open for that format.\n' % len(gaps)
-(ROOT/'analysis/reverse-coverage-audit.md').write_text(audit_note,encoding='utf-8')
+gaps = [
+    {
+        'id': 'later-story-and-ai-state',
+        'area': 'later story and AI state',
+        'evidence': (
+            'analysis/native-slot8-runtime-validation.json; '
+            'analysis/live-startup-20261106-091916; '
+            'analysis/live-startup-20261106-141338; '
+            'analysis/live-startup-20261107-010342; '
+            'analysis/live-startup-20261107-025832; '
+            'analysis/live-startup-20261107-081144; '
+            'analysis/live-startup-20261107-131927; '
+            'analysis/r01-s01-two-turn-web-effect39-fixed.json; '
+            'analysis/all-scenarios-web-1794036078582.json; '
+            'tests/e2e/r01-s01-fixed-seed-turn.spec.ts; '
+            'tests/e2e/native-save-roster.spec.ts'
+        ),
+        'status': 'open',
+        'reason': (
+            'S_01 seed-987654321 first and second command-109 boundaries are '
+            'byte-exact for characters, common data and all 115 actors; the '
+            'second boundary reaches RNG 588577131 and zero unsupported leaves. '
+            'The slot-1 full AI turn, five slot-8 fixed-seed branches, three '
+            'slot-8 two-turn replays, S45 twelve-follow-up terminal, story-save '
+            'restore, all 58 Web scenario entries, 9 ordered choices, 5002 '
+            'branch predicates, 2320 EEX bodies and current runtime corpus are '
+            'verified. Remaining uncertainty is semantic coverage for story/AI '
+            'state combinations outside those native terminal captures.'
+        )
+    },
+]
+# The manifest owns the authoritative open-scope list. Keep the audit output
+# item-for-item rather than collapsing multiple unresolved areas into one row.
+open_scopes = set(manifest.get('open_scope', []))
+item_scopes = {row['scope'] for row in open_work['items']}
+if open_scopes != item_scopes:
+    raise SystemExit('open_scope/open-work-items scope mismatch')
+gaps = [
+    {
+        'id': row['id'],
+        'area': row['area'],
+        'scope': row['scope'],
+        'evidence': '; '.join(row['evidence']),
+        'status': row['status'],
+        'reason': row['boundary'],
+    }
+    for row in open_work['items']
+]
+result = {
+    'generated': '2026-11-07',
+    'passedChecks': len([check for check in checks if check['passed']]),
+    'totalChecks': len(checks),
+    'checks': checks,
+    'knownGaps': gaps,
+    'completionClaim': False,
+}
+(ROOT / 'analysis/reverse-coverage-audit.json').write_text(
+    json.dumps(result, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+gap_lines = '\n'.join(
+    f"- **{row['area']}** (`{row['status']}`): {row['reason']} Evidence: `{row['evidence']}`."
+    for row in gaps
+)
+report = '# Native reverse coverage audit\n\n'
+report += ('This report is generated by `docs/reverse-engineering/tool-sources/'
+           'audit_reverse_coverage.py`. Manifest checks prove only their stated scope.\n\n')
+report += '## Current evidence\n\n'
+report += (f"`analysis/verification-manifest.json` has "
+           f"{result['passedChecks']}/{result['totalChecks']} passing checks.\n\n")
+report += '## Explicit gaps\n\n' + gap_lines + '\n\n'
+report += ('`completionClaim` remains false. Passing local checks do not replace '
+           'the original full-port objective.\n')
+(ROOT / 'analysis/reverse-coverage-audit.md').write_text(report, encoding='utf-8')
 print(f"Coverage audit: {result['passedChecks']}/{result['totalChecks']} checks; {len(gaps)} known gaps")

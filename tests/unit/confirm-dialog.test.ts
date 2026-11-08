@@ -7,7 +7,8 @@ import {
 
 function layoutDialog(
   message:string,
-  extents:Record<string,{width:number;height:number}>
+  extents:Record<string,{width:number;height:number}>,
+  styleBit=1
 ){
   const rects=new Map<number,NativeConfirmDialogRect>([
     [0x534,{id:0x534,x:64,y:13,width:164,height:39,style:0x50020000}],
@@ -47,7 +48,7 @@ function layoutDialog(
     focusDialogButton:id=>calls.push(`focus:${id}`),
     themeDialog:()=>calls.push('theme')
   };
-  nativeLayoutConfirmDialog(message,'读取',1,host);
+  nativeLayoutConfirmDialog(message,'读取',styleBit,host);
   return {rects,calls,clientWidth,clientHeight};
 }
 
@@ -79,4 +80,11 @@ it('grows the native window and redistributes buttons for wider text',()=>{
   expect(result.rects.get(7)).toMatchObject({x:185,y:73});
   expect({width:result.clientWidth,height:result.clientHeight})
     .toEqual({width:328,height:112});
+});
+
+it('preserves every bit from the native style dword',()=>{
+  const result=layoutDialog(
+    'line',{line:{width:20,height:12}},0x10001
+  );
+  expect(result.rects.get(0x534)?.style).toBe(0x50030001);
 });

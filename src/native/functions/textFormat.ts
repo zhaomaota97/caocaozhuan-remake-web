@@ -203,17 +203,28 @@ function appendUnsigned(
   return count+1;
 }
 
-const nativeSignedDecimalDigits=defineNativeFunction(
+function appendSigned(output:number[],value:number):number{
+  const signed=value|0;
+  if(signed<10){
+    output.push((signed+0x30)&0xff);
+    return 1;
+  }
+  const count=appendSigned(output,Math.trunc(signed/10));
+  appendSigned(output,signed%10);
+  return count+1;
+}
+
+export const nativeSignedDecimalDigits=defineNativeFunction(
   {
-    address:'0x0040E499',name:'FUN_0040e499',status:'partial',
+    address:'0x0040E499',name:'FUN_0040e499',
     evidence:'docs/native-main/pseudocode/0040e499.c'
   },
-  (output:number[],value:number):number=>appendUnsigned(output,value)
+  (output:number[],value:number):number=>appendSigned(output,value)
 );
 
-const nativeUnsignedDecimalDigits=defineNativeFunction(
+export const nativeUnsignedDecimalDigits=defineNativeFunction(
   {
-    address:'0x0040E501',name:'FUN_0040e501',status:'partial',
+    address:'0x0040E501',name:'FUN_0040e501',
     evidence:'docs/native-main/pseudocode/0040e501.c'
   },
   (output:number[],value:number):number=>appendUnsigned(output,value)
@@ -243,26 +254,41 @@ function stringBytes(argument:NativeFormatArgument):Uint8Array{
   return argument instanceof Uint8Array?argument:new Uint8Array();
 }
 
+export interface NativeFormatOutputHost {
+  write(value:number):number;
+  begin?():void;
+  end?():void;
+}
+
 /**
  * Original 0x40E56B formatting engine.
  *
  * Format and string arguments are opaque code-page bytes, as in the native
- * routine. The host is responsible for later glyph lookup and drawing.
+ * routine. When an output host is supplied it receives each byte and its
+ * first nonzero result terminates formatting; without one, this adapter
+ * returns the native output-buffer bytes.
  */
 export const nativeFormatText=defineNativeFunction(
   {
-    address:'0x0040E56B',name:'FUN_0040e56b',status:'partial',
+    address:'0x0040E56B',name:'FUN_0040e56b',
     evidence:'docs/native-main/pseudocode/0040e56b.c'
   },
   (
-    format:Uint8Array,args:readonly NativeFormatArgument[]=[]
+    format:Uint8Array,args:readonly NativeFormatArgument[]=[],
+    host?:NativeFormatOutputHost
   ):Uint8Array=>{
     const output:number[]=[];
     let cursor=0,argument=0;
+    const emit=(value:number):boolean=>{
+      const byte=value&0xff;
+      if(host&&host.write(byte)!==0)return false;
+      output.push(byte);
+      return true;
+    };
     while(cursor<format.length&&format[cursor]!==0){
       const code=format[cursor++]!;
       if(code!==0x25){
-        output.push(code);
+        if(!emit(code))break;
         continue;
       }
       if(cursor>=format.length)return Uint8Array.from(output);
@@ -272,55 +298,73 @@ export const nativeFormatText=defineNativeFunction(
       const widthResult=nativeParseDecimal(format,cursor);
       let width=widthResult.value;
       cursor=widthResult.offset;
-      let precision=0;
-      let usePrecision=false;
+      let precision=6;
       if(format[cursor]===0x2e){
         cursor++;
         const parsed=nativeParseDecimal(format,cursor);
         precision=parsed.value;
         cursor=parsed.offset;
-        usePrecision=true;
       }
+      if(cursor>=format.length)return Uint8Array.from(output);
       let long=false;
       if(format[cursor]===0x6c){
         long=true;
         cursor++;
       }
       if(cursor>=format.length)return Uint8Array.from(output);
-      const conversion=upperLatin(format[cursor++]!);
+      const rawConversion=format[cursor++]!;
+      const conversion=upperLatin(rawConversion);
       if(
         conversion!==0x43&&conversion!==0x44&&conversion!==0x55
         &&conversion!==0x53
       ){
-        output.push(conversion);
+        if(!emit(rawConversion))break;
         continue;
       }
       const value=args[argument++];
-      let text:number[]=[];
+      const text:number[]=[];
       if(conversion===0x43){
-        text=[typeof value==='number'?value&0xff:0];
+        text.push(typeof value==='number'?value&0xff:0);
+        width=Math.max(0,width-1);
       }else if(conversion===0x44||conversion===0x55){
-        const raw=typeof value==='number'?value|0:0;
+        let raw=typeof value==='number'?value|0:0;
         if(conversion===0x44&&raw<0){
           text.push(0x2d);
-          nativeSignedDecimalDigits(text,(-raw)>>>0);
+          raw=(-raw)|0;
+          width=Math.max(0,width-1);
+        }
+        if(conversion===0x55&&long){
+          const count=nativeSignedDecimalDigits(text,raw);
+          width=Math.max(0,width-count);
+        }else if(long){
+          const count=nativeSignedDecimalDigits(text,raw);
+          width=Math.max(0,width-count);
         }else{
-          nativeUnsignedDecimalDigits(text,raw>>>0);
+          const count=nativeUnsignedDecimalDigits(text,raw>>>0);
+          width=Math.max(0,width-count);
         }
       }else if(conversion===0x53){
         const bytes=stringBytes(value);
-        const length=usePrecision?Math.min(precision,bytes.length):bytes.length;
-        text=Array.from(bytes.subarray(0,length));
+        const length=nativeStringLength(bytes);
+        for(let index=0;index<length;index++)text.push(bytes[index]!);
       }
-      width=Math.max(0,width-text.length);
+      if(conversion===0x53)width=Math.max(0,width-text.length);
       if(!left){
-        while(width-->0)output.push(fill);
+        while(width-->0){
+          if(!emit(fill))return Uint8Array.from(output);
+        }
       }
-      output.push(...text);
+      const emitted=conversion===0x53
+        ?text.slice(0,Math.min(precision,text.length))
+        :text;
+      for(const byte of emitted){
+        if(!emit(byte))return Uint8Array.from(output);
+      }
       if(left){
-        while(width-->0)output.push(0x20);
+        while(width-->0){
+          if(!emit(0x20))return Uint8Array.from(output);
+        }
       }
-      void long;
     }
     return Uint8Array.from(output);
   }
@@ -329,12 +373,18 @@ export const nativeFormatText=defineNativeFunction(
 /** Original 0x40FAA0 varargs entry around the 0x40E56B formatter. */
 export const nativeFormatTextVarargs=defineNativeFunction(
   {
-    address:'0x0040FAA0',name:'FUN_0040faa0',status:'partial',
+    address:'0x0040FAA0',name:'FUN_0040faa0',
     evidence:'docs/native-main/pseudocode/0040faa0.c'
   },
   (
-    format:Uint8Array,args:readonly NativeFormatArgument[]=[]
-  ):Uint8Array=>nativeFormatText(format,args)
+    format:Uint8Array,args:readonly NativeFormatArgument[]=[],
+    host?:NativeFormatOutputHost
+  ):Uint8Array=>{
+    host?.begin?.();
+    const output=nativeFormatText(format,args,host);
+    host?.end?.();
+    return output;
+  }
 );
 
 function ensureLegacyOutput(state:NativeTextState,offset:number,count=1):void{

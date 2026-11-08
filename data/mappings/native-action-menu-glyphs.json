@@ -1,0 +1,302 @@
+{
+  "source": "native Resource 279 0x45BD05/0x4719B4 direct paint; control-2 label from resource-279-live-client-20261028.png",
+  "evidence": [
+    "docs/native-main/pseudocode/0045bd05.c",
+    "docs/native-main/pseudocode/004719b4.c",
+    "native-action-menu-template-20261025.md"
+  ],
+  "glyphWidth": 12,
+  "glyphHeight": 12,
+  "advance": 12,
+  "verticalOffset": 0,
+  "occurrences": [
+    {
+      "resourceId": 279,
+      "state": "enabled",
+      "label": "鏀诲嚮",
+      "index": 0,
+      "character": "攻",
+      "code": 47525,
+      "cell": [
+        28,
+        4
+      ],
+      "maskHex": "010001007D0011F012201520112011401C806140022004100000000000000000"
+    },
+    {
+      "resourceId": 279,
+      "state": "enabled",
+      "label": "攻击",
+      "index": 1,
+      "character": "击",
+      "code": 48119,
+      "cell": [
+        40,
+        4
+      ],
+      "maskHex": "020002003FE0020002007FF002002220222022203FE000200000000000000000"
+    },
+    {
+      "resourceId": 279,
+      "state": "enabled",
+      "label": "策略",
+      "index": 0,
+      "character": "策",
+      "code": 45791,
+      "cell": [
+        28,
+        4
+      ],
+      "maskHex": "20803CF0492002007FF002003FE0222027601AC0623002000000000000000000"
+    },
+    {
+      "resourceId": 279,
+      "state": "enabled",
+      "label": "策略",
+      "index": 1,
+      "character": "略",
+      "code": 49876,
+      "cell": [
+        40,
+        4
+      ],
+      "maskHex": "01007DE05620552054C07D20561055E055207D2045E001200000000000000000"
+    },
+    {
+      "resourceId": 279,
+      "state": "enabled",
+      "label": "道具",
+      "index": 0,
+      "character": "道",
+      "code": 46528,
+      "cell": [
+        28,
+        4
+      ],
+      "maskHex": "222017F0010007F0741017F0141017F0141017F0280047F00000000000000000"
+    },
+    {
+      "resourceId": 279,
+      "state": "enabled",
+      "label": "道具",
+      "index": 1,
+      "character": "具",
+      "code": 48863,
+      "cell": [
+        40,
+        4
+      ],
+      "maskHex": "1FC010401FC010401FC010401FC010407FF00000104020200000000000000000"
+    },
+    {
+      "resourceId": 279,
+      "state": "enabled",
+      "label": "待命",
+      "index": 0,
+      "character": "待",
+      "code": 46333,
+      "cell": [
+        28,
+        4
+      ],
+      "maskHex": "0880108023E0488017F0304057F0104012401140104011C00000000000000000"
+    },
+    {
+      "resourceId": 279,
+      "state": "enabled",
+      "label": "待命",
+      "index": 1,
+      "character": "命",
+      "code": 50172,
+      "cell": [
+        40,
+        4
+      ],
+      "maskHex": "02000500088010406FB000003DE0252025203D20256001000000000000000000"
+    },
+    {
+      "resourceId": 279,
+      "state": "disabled",
+      "label": "攻击",
+      "index": 0,
+      "character": "攻",
+      "code": 47525,
+      "cell": [
+        28,
+        4
+      ],
+      "maskHex": "010001007D0011F012201520112011401C806140022004100000000000000000"
+    },
+    {
+      "resourceId": 279,
+      "state": "disabled",
+      "label": "攻击",
+      "index": 1,
+      "character": "击",
+      "code": 48119,
+      "cell": [
+        40,
+        4
+      ],
+      "maskHex": "020002003FE0020002007FF002002220222022203FE000200000000000000000"
+    },
+    {
+      "resourceId": 279,
+      "state": "disabled",
+      "label": "策略",
+      "index": 0,
+      "character": "策",
+      "code": 45791,
+      "cell": [
+        28,
+        4
+      ],
+      "maskHex": "20803CF0492002007FF002003FE0222027601AC0623002000000000000000000"
+    },
+    {
+      "resourceId": 279,
+      "state": "disabled",
+      "label": "策略",
+      "index": 1,
+      "character": "略",
+      "code": 49876,
+      "cell": [
+        40,
+        4
+      ],
+      "maskHex": "01007DE05620552054C07D20561055E055207D2045E001200000000000000000"
+    },
+    {
+      "resourceId": 279,
+      "state": "disabled",
+      "label": "道具",
+      "index": 0,
+      "character": "道",
+      "code": 46528,
+      "cell": [
+        28,
+        4
+      ],
+      "maskHex": "222017F0010007F0741017F0141017F0141017F0280047F00000000000000000"
+    },
+    {
+      "resourceId": 279,
+      "state": "disabled",
+      "label": "道具",
+      "index": 1,
+      "character": "具",
+      "code": 48863,
+      "cell": [
+        40,
+        4
+      ],
+      "maskHex": "1FC010401FC010401FC010401FC010407FF00000104020200000000000000000"
+    },
+    {
+      "resourceId": 279,
+      "state": "disabled",
+      "label": "待命",
+      "index": 0,
+      "character": "待",
+      "code": 46333,
+      "cell": [
+        28,
+        4
+      ],
+      "maskHex": "0880108023E0488017F0304057F0104012401140104011C00000000000000000"
+    },
+    {
+      "resourceId": 279,
+      "state": "disabled",
+      "label": "待命",
+      "index": 1,
+      "character": "命",
+      "code": 50172,
+      "cell": [
+        40,
+        4
+      ],
+      "maskHex": "02000500088010406FB000003DE0252025203D20256001000000000000000000"
+    },
+    {
+      "resourceId": 279,
+      "state": "enabled",
+      "label": "取消",
+      "index": 0,
+      "character": "取",
+      "code": 51361,
+      "cell": [
+        28,
+        99
+      ],
+      "maskHex": "00007E0025E024A03CA024A03CA024A026407C4004A005100000000000000000"
+    },
+    {
+      "resourceId": 279,
+      "state": "enabled",
+      "label": "取消",
+      "index": 1,
+      "character": "消",
+      "code": 53243,
+      "cell": [
+        40,
+        99
+      ],
+      "maskHex": "0080249012A0008047F0241007F0041017F02410441004300000000000000000"
+    },
+    {
+      "resourceId": 279,
+      "state": "disabled",
+      "label": "取消",
+      "index": 0,
+      "character": "取",
+      "code": 51361,
+      "cell": [
+        28,
+        99
+      ],
+      "maskHex": "00007E0025E024A03CA024A03CA024A026407C4004A005100000000000000000"
+    },
+    {
+      "resourceId": 279,
+      "state": "disabled",
+      "label": "取消",
+      "index": 1,
+      "character": "消",
+      "code": 53243,
+      "cell": [
+        40,
+        99
+      ],
+      "maskHex": "0080249012A0008047F0241007F0041017F02410441004300000000000000000"
+    }
+  ],
+  "disabledBackgroundMasks": [
+    {
+      "resourceId": 279,
+      "state": "disabled",
+      "label": "攻击",
+      "width": 24,
+      "height": 14,
+      "maskHex": "fe37ddfedb5d82ec01ee05dfeddedfead800ee9fdfeeb55de16d9d8e9d9df1d40121effd4bdf5fa6bf6f",
+      "source": "analysis/live-startup-20261103-091101/native-action-menu-button-1288-pressed.png"
+    },
+    {
+      "resourceId": 279,
+      "state": "disabled-pressed",
+      "label": "攻击",
+      "width": 24,
+      "height": 14,
+      "maskHex": "feb69bfedb9f82e801ee0ddfeddddfea1800eedbdfea9d5dc13d5d8ead9d79dc0193affd4f7edffaff5f",
+      "source": "analysis/live-startup-20261103-091101/native-action-menu-button-1287-pressed.png"
+    },
+    {
+      "resourceId": 279,
+      "state": "disabled",
+      "label": "道具",
+      "width": 24,
+      "height": 13,
+      "maskHex": "0000000000000218000000000040000000A200C8020000A2000000000BE7000800000000007000"
+    }
+  ]
+}

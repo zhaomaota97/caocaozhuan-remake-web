@@ -50,6 +50,22 @@ export const nativeConstantFive=defineNativeFunction(
   {address:'0x0041C3B0',name:'FUN_0041c3b0',evidence:'docs/native-main/pseudocode/0041c3b0.c'},
   ():5=>5
 );
+export interface NativeAtomicLongState {value:number;}
+
+/** Original 0x4036A0 InterlockedExchange wrapper. */
+export const nativeAtomicExchangeLong=defineNativeFunction(
+  {
+    address:'0x004036A0',
+    name:'FUN_004036a0',
+    evidence:'docs/native-main/pseudocode/004036a0.c'
+  },
+  (state:NativeAtomicLongState,value:number):number=>{
+    const previous=state.value|0;
+    state.value=value|0;
+    return previous;
+  }
+);
+
 export const nativeConstantOne284bc=defineNativeFunction(
   {address:'0x004284BC',name:'FUN_004284bc',evidence:'docs/native-main/pseudocode/004284bc.c'},
   ():1=>1
@@ -131,6 +147,35 @@ export const nativeEffectIdEquals22=defineNativeFunction(
   {address:'0x00449C36',name:'FUN_00449c36',evidence:'docs/native-main/pseudocode/00449c36.c'},
   (value:number):boolean=>(value&255)===0x16
 );
+export interface NativeIndexedPointerStateRecord {
+  bytes:Uint8Array;
+}
+
+export interface NativeIndexedPointerStateHost {
+  record(index:number):NativeIndexedPointerStateRecord;
+}
+
+/**
+ * Original 0x4031E8 indexed item-state predicate. Index zero also requires
+ * state +0x10 to differ from 2; every index returns true when that byte is 3.
+ */
+export const nativeIndexedPointerStateSelected=defineNativeFunction(
+  {
+    address:'0x004031E8',
+    name:'FUN_004031e8',
+    evidence:'docs/native-main/pseudocode/004031e8.c'
+  },
+  (
+    state:NativeIndexedPointerStateRecord,index:number,
+    host:NativeIndexedPointerStateHost
+  ):0|1=>{
+    const count=state.bytes[0]??0;
+    if((index&255)>=count)return 0;
+    const value=host.record(index&255).bytes[0x10]??0xff;
+    return ((index&255)===0&&value!==2)||value===3?1:0;
+  }
+);
+
 export const nativeDwordBitTest=defineNativeFunction(
   {address:'0x0040DB83',name:'FUN_0040db83',evidence:'docs/native-main/pseudocode/0040db83.c'},
   (value:number,mask:number):boolean=>(value&mask)!==0
@@ -143,7 +188,9 @@ export const nativePointerSecondDword=defineNativeFunction(
 export interface NativeIndexedRecord {bytes:Uint8Array;}
 function read8(record:NativeIndexedRecord,offset:number):number{
   const value=record.bytes[offset];
-  if(value===undefined)throw new RangeError('Missing indexed native byte');
+  if(value===undefined)throw new RangeError(
+    `Missing indexed native byte at +0x${(offset>>>0).toString(16)} of ${record.bytes.length}`
+  );
   return value;
 }
 function write8(record:NativeIndexedRecord,offset:number,value:number):number{
@@ -282,7 +329,18 @@ export const nativeResetRecord10=defineNativeFunction(
 );
 export const nativeDialogInitByte6c=defineNativeFunction(
   {address:'0x00451C2A',name:'FUN_00451c2a',evidence:'docs/native-main/pseudocode/00451c2a.c'},
-  (record:NativeIndexedRecord,variant:number):number=>write8(record,0x6c,variant)
+  (record:NativeIndexedRecord,variant:number):number=>{
+    const ink=write8(record,0x6c,variant);
+    if(record.bytes.length<0x96f+0x30*0x30){
+      throw new RangeError('Native dialog mask surface is truncated');
+    }
+    for(let y=0;y<0x30;y++){
+      for(let x=0;x<0x30;x++){
+        record.bytes[0x6f+y*0x30+x]=((x+y)&1)===0?ink:0;
+      }
+    }
+    return ink;
+  }
 );
 
 export const nativeReadFirstByte=defineNativeFunction(
@@ -972,7 +1030,10 @@ export const nativeIdentityRecord04=defineNativeFunction(
     name:'FUN_00418ac0',
     evidence:'docs/native-main/pseudocode/00418ac0.c'
   },
-  <T>(value:T):T=>value
+  <T>(value:T):T=>{
+    if(typeof value==='number')nativeIdentity45f710(value+4);
+    return value;
+  }
 );
 
 /** Original 0x425A90 identity wrapper at record +0x2CB. */
@@ -1032,7 +1093,7 @@ export const nativeIdentityValue418aa0=defineNativeFunction(
     name:'FUN_00418aa0',
     evidence:'docs/native-main/pseudocode/00418aa0.c'
   },
-  <T>(value:T):T=>value
+  <T>(value:T):T=>nativeIdentityRecord04(value)
 );
 
 /** Original 0x4805C9 constant true result. */

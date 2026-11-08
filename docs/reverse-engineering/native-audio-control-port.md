@@ -11,6 +11,7 @@ Evidence:
 - `docs/native-main/pseudocode/00474531.c`
 - `docs/native-main/pseudocode/004745b1.c`
 - `docs/native-main/pseudocode/004745fe.c`
+- `docs/native-main/pseudocode/0040205e.c`
 - `data/mappings/native-sound-mapping-validation.json`
 
 ## Sound controller
@@ -38,6 +39,9 @@ The wrappers retain their native call order:
 - `0x4746FF` forwards a nonstandard repeat count.
 - `0x474A07` mode zero stops twice through the outer stop and the mode-zero
   branch, mode `1` uses the forced `0xFFFF` wrapper, and mode `0xFF` stops.
+- `0x40205E` stops the shared sound object, then requests sound
+  `record +0x10 + 100` through the forced `0xFFFF` wrapper. The inner wrapper
+  performs the native second stop before playback.
 
 `BrowserNativeSoundHost` is the `sndPlaySoundA` sink. It implements the
 `NOSTOP`, loop and stop flags over one Web Audio source and resolves IDs

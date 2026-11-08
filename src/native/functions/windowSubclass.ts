@@ -29,10 +29,10 @@ export const nativeFindWindowController=defineNativeFunction(
 );
 
 export interface NativeControllerListHost {
-  allocateNode(
+  allocateNode?(
     window:number,controller:unknown
   ):NativeWindowControllerRecord|undefined;
-  releaseNode(node:NativeWindowControllerRecord):void;
+  releaseNode?(node:NativeWindowControllerRecord):void;
 }
 
 /**
@@ -42,21 +42,23 @@ export interface NativeControllerListHost {
  */
 export const nativeInsertWindowController=defineNativeFunction(
   {
-    address:'0x0046254D',name:'FUN_0046254d',status:'partial',
+    address:'0x0046254D',name:'FUN_0046254d',
     evidence:'docs/native-main/pseudocode/0046254d.c'
   },
   (
     registry:NativeWindowControllerRegistry,window:number,
     controller:unknown,host:NativeControllerListHost
   ):0|1=>{
+    const allocate=host.allocateNode
+      ??((window,controller)=>({window,controller}));
     if(!registry.head){
-      registry.head=host.allocateNode(window,controller);
+      registry.head=allocate(window,controller);
       return 1;
     }
     let node=registry.head;
     while(node.window!==window){
       if(!node.next){
-        node.next=host.allocateNode(window,controller);
+        node.next=allocate(window,controller);
         return 1;
       }
       node=node.next;
@@ -72,7 +74,7 @@ export const nativeInsertWindowController=defineNativeFunction(
  */
 export const nativeRemoveWindowController=defineNativeFunction(
   {
-    address:'0x00462696',name:'FUN_00462696',status:'partial',
+    address:'0x00462696',name:'FUN_00462696',
     evidence:'docs/native-main/pseudocode/00462696.c'
   },
   (
@@ -80,11 +82,13 @@ export const nativeRemoveWindowController=defineNativeFunction(
     host:NativeControllerListHost
   ):0|1=>{
     let node=registry.head;
-    if(!node)return 0;
+    if(!node){
+      throw new RangeError('Native window-controller registry is empty');
+    }
     if(node.window===window){
       registry.head=node.next;
       node.next=undefined;
-      host.releaseNode(node);
+      host.releaseNode?.(node);
       return 1;
     }
     while(node.next){
@@ -92,7 +96,7 @@ export const nativeRemoveWindowController=defineNativeFunction(
         const detached=node.next;
         node.next=detached.next;
         detached.next=undefined;
-        host.releaseNode(detached);
+        host.releaseNode?.(detached);
         return 1;
       }
       node=node.next;
@@ -111,11 +115,12 @@ export interface NativeWindowSubclassGlobal {
   registry?:NativeWindowControllerRegistry;
 }
 
-export interface NativeWindowSubclassHost {
+export interface NativeWindowSubclassHost extends NativeControllerListHost {
   allocateRegistry():NativeWindowControllerRegistry;
   initializeRegistry(registry:NativeWindowControllerRegistry):void;
   setWindowProc(window:number,procedure:number):number;
-  bind(
+  /** Retained for existing hosts; native binding now calls 0x46254D directly. */
+  bind?(
     registry:NativeWindowControllerRegistry,window:number,controller:unknown
   ):void;
 }
@@ -123,7 +128,7 @@ export interface NativeWindowSubclassHost {
 /** Original 0x46280A global registry creation and window subclass binding. */
 export const nativeBindWindowController=defineNativeFunction(
   {
-    address:'0x0046280A',name:'FUN_0046280a',status:'partial',
+    address:'0x0046280A',name:'FUN_0046280a',
     evidence:'docs/native-main/pseudocode/0046280a.c'
   },
   (
@@ -136,7 +141,9 @@ export const nativeBindWindowController=defineNativeFunction(
     }
     state.window=window;
     state.oldWindowProc=host.setWindowProc(window,0x462934);
-    host.bind(global.registry,window,state.controller);
+    nativeInsertWindowController(
+      global.registry,window,state.controller,host
+    );
   }
 );
 
@@ -182,7 +189,7 @@ export interface NativeChildControllerBindHost
  */
 export const nativeBindChildWindowController=defineNativeFunction(
   {
-    address:'0x00464A44',name:'FUN_00464a44',status:'partial',
+    address:'0x00464A44',name:'FUN_00464a44',
     evidence:'docs/native-main/pseudocode/00464a44.c'
   },
   (
@@ -196,12 +203,12 @@ export const nativeBindChildWindowController=defineNativeFunction(
   }
 );
 
-export interface NativeWindowSubclassProcHost {
+export interface NativeWindowSubclassProcHost extends NativeControllerListHost {
   dispatch(
     controller:unknown,message:number,wParam:unknown,lParam:unknown
   ):number;
-  detach(controller:unknown):void;
-  clearControllerWindow(controller:unknown):void;
+  stateController(controller:unknown):NativeWindowSubclassState;
+  setWindowProc(window:number,procedure:number):number;
 }
 
 /**
@@ -210,7 +217,7 @@ export interface NativeWindowSubclassProcHost {
  */
 export const nativeWindowSubclassProc=defineNativeFunction(
   {
-    address:'0x00462934',name:'FUN_00462934',status:'partial',
+    address:'0x00462934',name:'FUN_00462934',
     evidence:'docs/native-main/pseudocode/00462934.c'
   },
   (
@@ -223,15 +230,16 @@ export const nativeWindowSubclassProc=defineNativeFunction(
     }
     const result=host.dispatch(controller,message,wParam,lParam);
     if(message===2){
-      host.detach(controller);
-      host.clearControllerWindow(controller);
+      const state=host.stateController(controller);
+      nativeDetachWindowController(registry,state,host);
+      state.window=0;
     }
     return result;
   }
 );
 
-export interface NativeWindowSubclassDetachHost {
-  remove(registry:NativeWindowControllerRegistry,window:number):void;
+export interface NativeWindowSubclassDetachHost
+  extends NativeControllerListHost {
   setWindowProc(window:number,procedure:number):number;
 }
 
@@ -246,7 +254,7 @@ export const nativeDetachWindowController=defineNativeFunction(
     state:NativeWindowSubclassState,host:NativeWindowSubclassDetachHost
   ):void=>{
     if(state.oldWindowProc===0)return;
-    host.remove(registry,state.window);
+    nativeRemoveWindowController(registry,state.window,host);
     host.setWindowProc(state.window,state.oldWindowProc);
     state.oldWindowProc=0;
   }
@@ -256,7 +264,7 @@ export interface NativeOriginalWindowProcHost {
   callWindowProc(
     procedure:number,window:number,message:number,
     wParam:unknown,lParam:unknown
-  ):number;
+  ):void;
 }
 
 /**
@@ -265,13 +273,15 @@ export interface NativeOriginalWindowProcHost {
  */
 export const nativeCallOriginalWindowProc=defineNativeFunction(
   {
-    address:'0x004629DF',name:'FUN_004629df',status:'partial',
+    address:'0x004629DF',name:'FUN_004629df',
     evidence:'docs/native-main/pseudocode/004629df.c'
   },
   (
     state:NativeWindowSubclassState,message:number,wParam:unknown,
     lParam:unknown,host:NativeOriginalWindowProcHost
-  ):number=>host.callWindowProc(
-    state.oldWindowProc,state.window,message,wParam,lParam
-  )
+  ):void=>{
+    host.callWindowProc(
+      state.oldWindowProc,state.window,message,wParam,lParam
+    );
+  }
 );

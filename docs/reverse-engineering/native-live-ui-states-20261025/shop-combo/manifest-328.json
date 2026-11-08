@@ -1,0 +1,32 @@
+{
+  "source": "native resource-327 owner-draw ComboBox",
+  "resourceId": 328,
+  "controlId": 1098,
+  "background": true,
+  "offscreenPosition": [
+    -30000,
+    -30000
+  ],
+  "combo": 14029324,
+  "listWindow": 2233450,
+  "enabledCapture": "resource-328-combo-enabled.png",
+  "disabledCapture": "resource-328-combo-disabled.png",
+  "listSize": [
+    150,
+    66
+  ],
+  "count": 4,
+  "selected": 0,
+  "rcItem": [
+    3,
+    3,
+    127,
+    18
+  ],
+  "rcButton": [
+    134,
+    1,
+    15,
+    22
+  ]
+}

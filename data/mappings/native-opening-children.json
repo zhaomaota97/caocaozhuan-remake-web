@@ -1,0 +1,82 @@
+{
+  "source": "Ekd5.exe",
+  "nativeEntrypoints": [
+    "0x419D22",
+    "0x4196CC",
+    "0x41973C"
+  ],
+  "dialogResource": 297,
+  "windowSize": [
+    50,
+    50
+  ],
+  "childControl": 1387,
+  "windowOrder": [
+    {
+      "index": 0,
+      "resourceId": 342,
+      "procedure": "0x4195AF",
+      "offsetX": -50
+    },
+    {
+      "index": 1,
+      "resourceId": 343,
+      "procedure": "0x4199CB",
+      "offsetX": -100
+    },
+    {
+      "index": 2,
+      "resourceId": 344,
+      "procedure": "0x419AE8",
+      "offsetX": -150
+    },
+    {
+      "index": 3,
+      "resourceId": 341,
+      "procedure": "0x419C05",
+      "offsetX": -200
+    }
+  ],
+  "children": [
+    {
+      "resourceId": 341,
+      "resourceHex": "0x0155",
+      "width": 48,
+      "height": 48,
+      "paletteEntries": 0,
+      "asset": "/assets/native-opening/opening-child-0155.png",
+      "sourceSize": 3370,
+      "sourceSha256": "2bc5d5fbfe20a1c2dac45073c058d25be3db01d76edd47eed2b4505c53f5da39"
+    },
+    {
+      "resourceId": 342,
+      "resourceHex": "0x0156",
+      "width": 48,
+      "height": 48,
+      "paletteEntries": 0,
+      "asset": "/assets/native-opening/opening-child-0156.png",
+      "sourceSize": 3368,
+      "sourceSha256": "dffa5714af39afcfd94c12ecf2acf415ba14f7bec61af02e3fc1ce96c9f3d53b"
+    },
+    {
+      "resourceId": 343,
+      "resourceHex": "0x0157",
+      "width": 48,
+      "height": 48,
+      "paletteEntries": 0,
+      "asset": "/assets/native-opening/opening-child-0157.png",
+      "sourceSize": 3370,
+      "sourceSha256": "20e1b52d632431a059db2f811efc079e1c2715153fcd51c8df638485b271725a"
+    },
+    {
+      "resourceId": 344,
+      "resourceHex": "0x0158",
+      "width": 48,
+      "height": 48,
+      "paletteEntries": 0,
+      "asset": "/assets/native-opening/opening-child-0158.png",
+      "sourceSize": 3370,
+      "sourceSha256": "213cc9b9883850c864207875ea9efd30cc7b0832955be77e3eebff03d0a7e7bb"
+    }
+  ]
+}

@@ -54,7 +54,7 @@ export interface NativeResultListControllerHost
   allocateRegistry():NativeWindowControllerRegistry;
   initializeRegistry(registry:NativeWindowControllerRegistry):void;
   setWindowProc(window:number,procedure:number):number;
-  bind(
+  bind?(
     registry:NativeWindowControllerRegistry,window:number,controller:unknown
   ):void;
 }

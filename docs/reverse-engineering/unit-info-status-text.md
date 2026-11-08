@@ -18,6 +18,10 @@ and `+0x1C` for attack, spirit, defense, agility, and morale. Values below
 three append `减少`, value three appends nothing, and values above three
 append `增加`. Actor flag `+0x0D & 0x02` appends `行动完毕`.
 
+The Web `acted` projection follows this same mask. Actor flag bit `4` does not
+mean `行动完毕`; a save-load matrix covers flags `0/2/4/6` and requires
+`false/true/false/true`.
+
 The original appends one space after every status or changed attribute, then
 another space before `行动完毕`; outputs can therefore contain trailing or
 double spaces. `nativeUnitInfoStatusText` preserves those bytes exactly.

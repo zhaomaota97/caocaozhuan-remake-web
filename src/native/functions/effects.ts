@@ -35,7 +35,7 @@ import {
   type NativeRangeOccupant
 } from './ai';
 import {NativeGameRng} from './rng';
-import {nativeMapTerrainAt} from './movement';
+import {nativeMapOccupancyAt,nativeMapTerrainAt} from './movement';
 import type {NativeLeafRecord} from './recordLeaves';
 
 /** Original 0x439576 effect class grouping used by AI score dispatch. */
@@ -76,6 +76,7 @@ export interface NativeEffectTargetSlotInput {
   shape:number;
   targetKind:number;
   occupants:readonly NativeRangeOccupant[];
+  occupancy?:ArrayLike<number>;
   width:number;
   height:number;
 }
@@ -89,12 +90,18 @@ export const nativeEffectTargetSlots=defineNativeFunction(
   {
     address:'0x00435B3E',
     name:'FUN_00435b3e',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/00435b3e.c'
   },
   (input:NativeEffectTargetSlotInput):number[]=>{
     const kind=input.targetKind&255;
     if(kind===0){
+      if(input.occupancy){
+        const slot=nativeMapOccupancyAt(
+          input.origin.x,input.origin.y,
+          input.width,input.height,input.occupancy
+        );
+        return slot===0xff?[input.actorSlot&255]:[];
+      }
       const occupant=input.occupants.find(row=>row.x===input.origin.x&&row.y===input.origin.y
         &&row.hp>0&&!row.nativeHidden);
       return occupant?[]:[input.actorSlot&255];
@@ -102,7 +109,7 @@ export const nativeEffectTargetSlots=defineNativeFunction(
     return nativeRangeTargetSlots({
       actorSlot:input.actorSlot,origin:input.origin,mode:input.shape,
       relation:kind===1?0:1,occupants:input.occupants,
-      width:input.width,height:input.height
+      occupancy:input.occupancy,width:input.width,height:input.height
     });
   }
 );
@@ -113,6 +120,7 @@ export interface NativeActorRangeTargetSlotInput {
   shape:number;
   relation:number;
   occupants:readonly NativeRangeOccupant[];
+  occupancy?:ArrayLike<number>;
   width:number;
   height:number;
 }
@@ -122,7 +130,6 @@ export const nativeActorRangeTargetSlots=defineNativeFunction(
   {
     address:'0x0043652E',
     name:'FUN_0043652e',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0043652e.c'
   },
   (input:NativeActorRangeTargetSlotInput):number[]=>{
@@ -131,7 +138,7 @@ export const nativeActorRangeTargetSlots=defineNativeFunction(
     return nativeRangeTargetSlots({
       actorSlot:input.actorSlot,origin:{x:actor.x,y:actor.y},
       mode:input.shape,relation:input.relation,occupants:input.occupants,
-      width:input.width,height:input.height
+      occupancy:input.occupancy,width:input.width,height:input.height
     });
   }
 );
@@ -142,6 +149,7 @@ export interface NativeEffectRangeTargetSlotInput {
   shape:number;
   targetKind:number;
   occupants:readonly NativeRangeOccupant[];
+  occupancy?:ArrayLike<number>;
   width:number;
   height:number;
 }
@@ -155,7 +163,6 @@ export const nativeEffectRangeTargetSlots=defineNativeFunction(
   {
     address:'0x00435AAD',
     name:'FUN_00435aad',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/00435aad.c'
   },
   (input:NativeEffectRangeTargetSlotInput):number[]=>{
@@ -164,7 +171,7 @@ export const nativeEffectRangeTargetSlots=defineNativeFunction(
     return nativeActorRangeTargetSlots({
       actorSlot:input.actorSlot,targetSlot:input.targetSlot,shape:input.shape,
       relation:kind===1?0:1,occupants:input.occupants,
-      width:input.width,height:input.height
+      occupancy:input.occupancy,width:input.width,height:input.height
     });
   }
 );
@@ -181,6 +188,7 @@ export interface NativeAiEffectEvaluationInput {
   origin:{x:number;y:number};
   effects:readonly NativeAiEffectCandidate[];
   occupants:readonly NativeRangeOccupant[];
+  occupancy?:ArrayLike<number>;
   width:number;
   height:number;
   scoreTarget:(effect:NativeAiEffectCandidate,targetSlot:number)=>number;
@@ -193,15 +201,15 @@ export interface NativeAiEffectEvaluation {
 }
 
 /**
- * Original 0x4391DC outer effect traversal. Normal effect records accumulate
- * an unmasked running total and mask only when storing the global maximum.
- * Dynamic records clamp each leaf score to 255 and do not publish a target.
+ * Original 0x4391DC outer effect traversal. The controlled native probe
+ * proves the normal 0x436586 branch publishes the maximum leaf (two 10-point
+ * leaves return 10); the dynamic 0x435B3E branch's per-cell loop applies the
+ * same maximum rule and leaves the target sentinel unchanged.
  */
 export const nativeEvaluateAiEffects=defineNativeFunction(
   {
     address:'0x004391DC',
     name:'FUN_004391dc',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/004391dc.c'
   },
   (input:NativeAiEffectEvaluationInput):NativeAiEffectEvaluation=>{
@@ -211,10 +219,13 @@ export const nativeEvaluateAiEffects=defineNativeFunction(
       if((classGroup&255)===2)continue;
       let total=0;
       if((effect.targetShape&255)===0xff){
-        const targetKind=nativeEffectTargetKind(effect.effectId,effect.effectShape);
+        const targetKind=nativeEffectTargetKind(
+          effect.effectId,effect.effectShape
+        );
         const slots=nativeEffectTargetSlots({
           actorSlot:input.actorSlot,origin:input.origin,shape:effect.effectShape,
-          targetKind,occupants:input.occupants,width:input.width,height:input.height
+          targetKind,occupants:input.occupants,occupancy:input.occupancy,
+          width:input.width,height:input.height
         });
         for(const slot of slots){
           let score=Math.min(255,input.scoreTarget(effect,slot));
@@ -226,12 +237,17 @@ export const nativeEvaluateAiEffects=defineNativeFunction(
           }
         }
       }else{
+        // 0x4391DC supplies both bytes with bit 7 set. 0x436586 uses
+        // shape & 0x7F and relation bit 0; the high bit controls its terrain
+        // bookkeeping and has no role in target-list selection.
         const slots=nativeShapeTargetSlots(
-          input.actorSlot,input.origin,effect.targetShape,0,false,
-          input.occupants,input.width,input.height
+          input.actorSlot,input.origin,effect.targetShape|0x80,
+          nativeEffectClassGroup(effect.effectId),
+          nativeEffectClassGroup(effect.effectId)===1,
+          input.occupants,input.width,input.height,input.occupancy
         );
         for(const slot of slots){
-          total+=input.scoreTarget(effect,slot);
+          total=input.scoreTarget(effect,slot);
           if(total!==0&&slot===(input.actorTargetSlot&255))total+=10;
           if(maximum<total){
             maximum=total&255;
@@ -266,7 +282,6 @@ export const nativeStrategyResourceWriteback=defineNativeFunction(
   {
     address:'0x00422F0D',
     name:'FUN_00422f0d',
-    status:'partial',
     evidence:'docs/reverse-engineering/native-strategy-resource-matrix.json'
   },
   (input:NativeStrategyResourceInput):{hp:number;mp:number}=>{
@@ -301,6 +316,13 @@ export interface NativeEffectAccuracyValuesInput {
 export function nativeEffectAccuracyValues(
   input:NativeEffectAccuracyValuesInput
 ):number{
+  const effect=input.effectId&255;
+  // 0x43B73F cases 0x26..0x2D, 0x30, 0x35, 0x37, 0x39 and 0x43
+  // return a fixed 100 before the strength-band ratio switch.
+  if(
+    (effect>=0x26&&effect<=0x2d)||effect===0x30||effect===0x35
+    ||effect===0x37||effect===0x39||effect===0x43
+  )return 100;
   if((input.terrain&255)===0xff)return 0;
   if((input.targetStatus&8)!==0)return 100;
   const attack=(input.attack&255)*2,defend=(input.defend&255)*2;
@@ -314,7 +336,7 @@ export function nativeEffectAccuracyValues(
   }
   chance=Math.max(Math.min(chance+(input.bonus&255),100)-(input.reduction&255),0);
   const [numerator,denominator]=({0:[1,1],1:[9,10],3:[4,5],4:[3,5]} as const)[
-    (input.effectId&255) as 0|1|3|4
+    effect as 0|1|3|4
   ]??[1,1];
   return Math.min(100,Math.floor(chance*numerator/denominator));
 }
@@ -333,6 +355,8 @@ export interface NativeEffectMagnitudeInput {
   targetStatus?:number;
   accuracyBonus?:number;
   accuracyReduction?:number;
+  /** Full 0x43B73F result when callers have the live battle/character pair. */
+  accuracy?:number;
 }
 
 const EFFECT_COEFFICIENTS:Readonly<Record<number,number>>={
@@ -369,7 +393,6 @@ export const nativeEffectMagnitude=defineNativeFunction(
   {
     address:'0x0043BFAA',
     name:'FUN_0043bfaa',
-    status:'partial',
     evidence:'data/rules/native-combat-magnitude-validation.json'
   },
   (input:NativeEffectMagnitudeInput,rng?:NativeGameRng):number=>{
@@ -392,9 +415,10 @@ export const nativeEffectMagnitude=defineNativeFunction(
       }
     }
     if(!rng)return result;
-    const accuracy=nativeEffectAccuracyValues({
+    const accuracy=input.accuracy??nativeEffectAccuracyValues({
       attack:input.attack,defend:input.defend,effectId:effect,
-      targetStatus:input.targetStatus??0,terrain:input.terrain,
+      targetStatus:input.targetStatus??0,
+      terrain:effect<20?input.terrain:0,
       bonus:input.accuracyBonus??0,reduction:input.accuracyReduction??0
     });
     if(!rng.chance(accuracy))return 0;
@@ -530,7 +554,6 @@ export const nativeEffectTargetEligible=defineNativeFunction(
   {
     address:'0x00420422',
     name:'FUN_00420422',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/00420422.c'
   },
   (input:NativeEffectTargetInput):boolean=>{
@@ -593,7 +616,6 @@ export const nativeEffectAvailable=defineNativeFunction(
   {
     address:'0x0041FEC9',
     name:'FUN_0041fec9',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0041fec9.c'
   },
   (input:NativeEffectAvailabilityInput):boolean=>{
@@ -622,7 +644,6 @@ export const nativeEffectEligible=defineNativeFunction(
   {
     address:'0x004390EF',
     name:'FUN_004390ef',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/004390ef.c'
   },
   (input:NativeEffectEligibilityInput):boolean=>{
@@ -651,12 +672,12 @@ export interface NativeEffectScoreInput {
   actorMaxHp:number;
   actorMp:number;
   actorMaxMp:number;
-  predictedDamage:number;
+  predictedDamage:number|(()=>number);
   effectAttackValue:number;
   targetRelation:boolean;
   multiTargetBonus:number;
-  random4:number;
-  random5:number;
+  random4:number|(()=>number);
+  random5:number|(()=>number);
 }
 
 export interface NativeAiEffectTargetContext {
@@ -669,11 +690,11 @@ export interface NativeAiEffectTargetContext {
   targetTerrain:number;
   targetStatusFlags:number;
   targetRelation:boolean;
-  predictedDamage:number;
+  predictedDamage:number|(()=>number);
   effectAttackValue:number;
   multiTargetBonus:number;
-  random4:number;
-  random5:number;
+  random4:number|(()=>number);
+  random5:number|(()=>number);
 }
 
 export interface NativeEffectScoreActor {
@@ -753,22 +774,29 @@ export const nativeEffectScore=defineNativeFunction(
   {
     address:'0x004395AE',
     name:'FUN_004395ae',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/004395ae.c'
   },
   (input:NativeEffectScoreInput):number=>{
     if(!input.eligible)return 0;
     const effect=input.effectId&255;
+    const draw=(source:number|(()=>number)):number=>
+      (typeof source==='function'?source():source)&255;
     const hpPercent=input.targetMaxHp===0?0:Math.floor(input.targetHp*100/input.targetMaxHp);
     const multi=input.multiTargetBonus&255;
+    let predictedDamageValue:number|undefined;
+    const predictedDamage=():number=>predictedDamageValue??=
+      typeof input.predictedDamage==='function'
+        ?input.predictedDamage()
+        :input.predictedDamage;
     const targetLowHealth=()=>nativeActorLowHealth({
       unitId:input.targetUnitId,hp:input.targetHp,maxHp:input.targetMaxHp,
       classByte2b:input.targetClassByte2b,movementType:input.targetMovementType
     });
     if((effect>=0&&effect<=8)||(effect>=10&&effect<=20)||(effect>=33&&effect<=36)){
       let score=0;
-      if(input.predictedDamage<input.targetHp){
-        const damageRatio=input.targetMaxHp===0?0:Math.floor(input.predictedDamage*10/input.targetMaxHp);
+      const damage=predictedDamage();
+      if(damage<input.targetHp){
+        const damageRatio=input.targetMaxHp===0?0:Math.floor(damage*10/input.targetMaxHp);
         if(damageRatio<3)score=damageRatio===0?1:10;
         else score=30;
         if(effect===20){
@@ -824,9 +852,9 @@ export const nativeEffectScore=defineNativeFunction(
         if(input.targetMovementType===3||input.targetMovementType===2)return 0;
         if(input.targetMovementType===9)return 0;
         if(input.targetMovementType===0||input.targetMovementType===19)return 15;
-        if(input.targetMovementType===5)return ((input.random4&255)+10)&255;
+        if(input.targetMovementType===5)return (draw(input.random4)+10)&255;
         if(input.targetMovementType===8)return 10;
-        return input.random5&255;
+        return draw(input.random5);
       default:return 0;
     }
   }
@@ -862,7 +890,6 @@ export const nativeMultiTargetScore=defineNativeFunction(
   {
     address:'0x00438D96',
     name:'FUN_00438d96',
-    status:'partial',
     evidence:'native-ai-multi-target-score-validation.json'
   },
   (input:NativeMultiTargetScoreInput):number=>{
@@ -891,5 +918,197 @@ export const nativeMultiTargetScore=defineNativeFunction(
       else if(category===5&&eligible&&stats.flags1e!==0)total+=3;
     }
     return Math.max(0,total);
+  }
+);
+
+export interface NativeEffectResetHost {
+  modeFlag?:number;
+  call(address:string,...args:unknown[]):number;
+}
+
+/** Original 0x42B7C6 effect-layer reset wrapper. */
+export const nativeResetEffectPresentation42b7c6=defineNativeFunction(
+  {
+    address:'0x0042B7C6',
+    name:'FUN_0042b7c6',
+    evidence:
+      'docs/native-main/pseudocode/0042b7c6.c; ' +
+      'sound/resource teardown helpers remain host calls'
+  },
+  (mode:number,host:NativeEffectResetHost):void=>{
+    host.call('476870');
+    host.call('476882');
+    host.call('474652',0x004b69b0);
+    host.call('474619',0x004b69b8);
+    host.call('42c600');
+    host.call('41e68f');
+    host.call('41f862',2,0,0,0,0);
+    host.call('431290',mode&0xff);
+    host.call('42b5f0',0);
+  }
+);
+
+/** Original 0x42F754 active-effect teardown. */
+export const nativeTeardownEffectPresentation42f754=defineNativeFunction(
+  {
+    address:'0x0042F754',
+    name:'FUN_0042f754',
+    evidence:
+      'docs/native-main/pseudocode/0042f754.c; ' +
+      'sound/resource teardown helpers remain host calls'
+  },
+  (modeValue:number,host:NativeEffectResetHost):void=>{
+    if((host.modeFlag??0)===0)return;
+    const mode=modeValue&0xffff;
+    host.call('42c600');
+    host.call('4759bc',0);
+    host.call('474619',0x004b69b8);
+    host.call('474652',0x004b69b0);
+    host.call('42c557');
+    host.call('40ed36',0x00492f38,4);
+    host.call('40ec84',0x00492f38,0x12);
+    host.call('41e68f');
+    if(mode===1)host.call('41f862',1,0,0,0,0);
+    else if(mode<4)host.call('41f862',mode,0,1,0,0);
+    host.call('41e222');
+  }
+);
+
+export interface NativeEffectSystemTeardownHost {
+  mainWindow:unknown;
+  runtimeModeIsThree():boolean;
+  call(address:string,...args:unknown[]):number;
+}
+
+export interface NativeEffectSystemCleanupState {
+  logoFlag:number;
+  localRecord:unknown;
+}
+
+/**
+ * Original 0x42B6B2 final logo-backed effect-system cleanup. The native
+ * resource record is loaded from LOGO.E5 entry 6, drawn at 0x280x400, held
+ * until the global flag clears, then handed to the native cleanup tail.
+ */
+export const nativeCleanupEffectSystem42b6b2=defineNativeFunction(
+  {
+    address:'0x0042B6B2',
+    name:'FUN_0042b6b2',
+    evidence:
+      'docs/native-main/pseudocode/0042b6b2.c; ' +
+      'resource and graphics calls remain explicit host boundaries'
+  },
+  (
+    state:NativeEffectSystemCleanupState,
+    host:NativeEffectResetHost
+  ):void=>{
+    host.call('47b4f7');
+    host.call('474619',0x004b69b8);
+    host.call('42c600');
+    host.call('4032b0',state.localRecord);
+    host.call('41e050',1,2);
+    host.call('41fb35',state.localRecord,0x0048baf0);
+    const buffer=host.call('47fa40',0x004aab68,0,0,4);
+    host.call('41fc89',state.localRecord,6,buffer);
+    host.call('4192c5',state.localRecord);
+    host.call('41e5db');
+    host.call('47cae3',0);
+    host.call('41e68f');
+    const logo=host.call('47fa40',0x004aab68,0,0,4);
+    host.call('47e09b',0,0x28,0x280,400,logo);
+    while(state.logoFlag!==0)host.call('41e5f6');
+    host.call('41e405');
+    host.call('42c540',3);
+    host.call('4032d0',state.localRecord);
+  }
+);
+
+export interface NativeEffectIconCollectionState {
+  bytes:Uint8Array;
+}
+
+export interface NativeEffectIconCollectionHost {
+  call(address:string,...args:unknown[]):number;
+}
+
+/**
+ * Original 0x421CE5 actor effect-icon collection. Eight native actor effect
+ * categories are loaded from MEFF.E5 in order, matching actor slots are
+ * validated through the resource dictionary, and one collection append runs
+ * per category when at least one slot matches.
+ */
+export const nativeCollectEffectIcons421ce5=defineNativeFunction(
+  {
+    address:'0x00421CE5',
+    name:'FUN_00421ce5',
+    evidence:
+      'docs/native-main/pseudocode/00421ce5.c; ' +
+      'resource dictionary and frame operations remain host calls'
+  },
+  (
+    state:NativeEffectIconCollectionState,
+    host:NativeEffectIconCollectionHost
+  ):void=>{
+    if(state.bytes.length<0x255+0x74){
+      throw new RangeError('Native effect-icon actor state is truncated');
+    }
+    const effects=Uint8Array.of(
+      0x40,0x71,0x72,0x74,0x70,0x6f,0xaf,0x80
+    );
+    const resources=[8,0x19,0x1a,0x1b,0x17,0x21,0x11,10];
+    for(let category=0;category<8;category++){
+      const effect=effects[category]!;
+      state.bytes[0x254]=effect;
+      const frame=host.call('47fa40',0x004ae4c8,0,0,4);
+      host.call(
+        '4014f8',0x004917b0,0x0048bbf8,resources[category]!,
+        frame,0x44c00
+      );
+      let matches=0;
+      for(let slot=0;slot<0x74;slot++){
+        if((state.bytes[0x0d+slot]??0xff)===0xff)break;
+        if(state.bytes[0x255+slot]===effect){
+          if(host.call('401e3c',0x004917b0)!==0)matches++;
+        }
+      }
+      if(matches!==0)host.call('401e5c',0x004917b0,state);
+      host.call('4016ab',0x004917b0);
+    }
+  }
+);
+
+/**
+ * Original 0x42B5F0 effect-system teardown. Runtime mode three inserts the
+ * 0x4764B8 presentation teardown; a nonzero flag inserts 0x42B6B2 before the
+ * final timer/window destruction sequence.
+ */
+export const nativeTeardownEffectSystem42b5f0=defineNativeFunction(
+  {
+    address:'0x0042B5F0',
+    name:'FUN_0042b5f0',
+    evidence:
+      'docs/native-main/pseudocode/0042b5f0.c; ' +
+      'window/audio/CRT teardown helpers remain host calls'
+  },
+  (flag:number,host:NativeEffectSystemTeardownHost):void=>{
+    host.call('475e67',0x004b6a98,0);
+    host.call('476176',0x004b6bc0,0);
+    host.call('4759bc',0);
+    host.call('41a0c0',0x00496f38);
+    host.call('41e5c2');
+    if(host.runtimeModeIsThree())host.call('4764b8');
+    host.call('419fe2',0x00496f38);
+    host.call('47b4f7');
+    host.call('4607ff');
+    host.call('474619',0x004b69b8);
+    host.call('47443f',0x004b69b8);
+    host.call('474652',0x004b69b0);
+    host.call('41f80d',host.mainWindow);
+    if(flag!==0)host.call('42b6b2');
+    host.call('42b57d');
+    host.call('KillTimer',host.mainWindow,999);
+    host.call('47d107');
+    host.call('DestroyWindow',host.mainWindow);
+    host.call('481630',0);
   }
 );

@@ -99,7 +99,7 @@ export const nativeInitializeEffectRecord428c1e=defineNativeFunction(
       }
     }
     nativeUiSetWord18(record,0);
-    nativeUiSetWord2e(record,eighth);
+    nativeUiSetWord2e(record,seventh);
     nativeUiSetWord16(record,0);
     nativeUiSetWord1a(record,0);
     nativeUnitSetFirstWord(record,0);
@@ -140,13 +140,14 @@ export const nativeSortEffectRecords427c37=defineNativeFunction(
       let current=state.records[index]!;
       const currentX=nativeUiWord04(current)&0xffff;
       const currentY=nativeUiWord06(current)&0xffff;
-      let currentPriority=state.projection[currentY*100+currentX]!;
+      let currentPriority=
+        (state.projection[currentY*100+currentX]??0)&0xffff;
       for(let next=index+1;next<state.records.length;next++){
         const candidate=state.records[next]!;
         const candidateX=nativeUiWord04(candidate)&0xffff;
         const candidateY=nativeUiWord06(candidate)&0xffff;
         const candidatePriority=
-          state.projection[candidateY*100+candidateX]!;
+          (state.projection[candidateY*100+candidateX]??0)&0xffff;
         const higherPriority=(
           candidatePriority<currentPriority
           ||(

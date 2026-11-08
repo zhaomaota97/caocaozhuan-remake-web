@@ -1,0 +1,90 @@
+{
+  "source": "real resource-242 controller 0x486710",
+  "count": 3,
+  "created": {
+    "dialog": "0x16ef06de",
+    "list": "0x321df6",
+    "count": 3,
+    "clientResult": 1,
+    "clientRect": {
+      "left": 0,
+      "top": 0,
+      "right": 237,
+      "bottom": 101
+    },
+    "windowRectResult": 1,
+    "windowRectInDialog": {
+      "left": 0,
+      "top": 3,
+      "right": 241,
+      "bottom": 108
+    },
+    "dialogClientResult": 1,
+    "dialogClientRect": {
+      "left": 0,
+      "top": 0,
+      "right": 255,
+      "bottom": 272
+    },
+    "rowRects": [
+      {
+        "result": 1,
+        "left": 0,
+        "top": 16,
+        "right": 237,
+        "bottom": 33
+      },
+      {
+        "result": 1,
+        "left": 0,
+        "top": 33,
+        "right": 237,
+        "bottom": 50
+      },
+      {
+        "result": 1,
+        "left": 0,
+        "top": 50,
+        "right": 237,
+        "bottom": 67
+      }
+    ]
+  },
+  "selection": {
+    "result": 1,
+    "target": "0",
+    "focusBefore": "0x821b7e",
+    "previousFocus": "0x2a1c92",
+    "focusAfter": "0x321df6",
+    "foregroundAfter": "0x2f0dda",
+    "foregroundResult": 0,
+    "mouseDown": 0,
+    "mouseUp": 0,
+    "activeResult": "0x16ef06de",
+    "stateAfterClick": 0,
+    "stateAfterSet": 0,
+    "stateAfterSetItem": 0,
+    "setItemResult": 1,
+    "keyDown": 0,
+    "keyUp": 0,
+    "itemState": 3
+  },
+  "columnWidths": [
+    123,
+    78,
+    36
+  ],
+  "normalSha256": "19251a02cdc5e28c5d64417df22544fc8d0825306de7ef5ebddeb1dde233580f",
+  "selectedSha256": "195c807b0af66f1a51cd31acf942b0ccec0d2ed664cd972ea4de585f371a9dc5",
+  "normalListSha256": "21ebd9dad81ac85fddff5b23cb64fb6f18df052b83d86140569d5734bb1ad267",
+  "selectedListSha256": "2163045aab792815493f9fcc887ac68570c44e53f9efd6eb1f15a5e8b4c96aac",
+  "normal": "docs/reverse-engineering/native-live-ui-states-20261025/item-menu-controller/resource-242-controller-normal.png",
+  "selected": "docs/reverse-engineering/native-live-ui-states-20261025/item-menu-controller/resource-242-controller-selected.png",
+  "normalList": "docs/reverse-engineering/native-live-ui-states-20261025/item-menu-controller/resource-242-controller-normal-list.png",
+  "selectedList": "docs/reverse-engineering/native-live-ui-states-20261025/item-menu-controller/resource-242-controller-selected-list.png",
+  "background": true,
+  "offscreenPosition": [
+    -30000,
+    -30000
+  ]
+}

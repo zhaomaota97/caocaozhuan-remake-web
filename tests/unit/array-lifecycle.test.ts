@@ -171,17 +171,25 @@ it('preserves the 0x42B construction-plus-thunk wrapper order',()=>{
     run({
       initializeRecord:()=>events.push('initialize'),
       finishConstruction:()=>events.push('finish'),
-      call:(address:string)=>events.push(`call:${address}`)
+      call:(address:string)=>events.push(`call:${address}`),
+      appendCallback:(callback:number)=>events.push(
+        `callback:${callback.toString(16)}`
+      )
     });
     expect(events[0]).toBe('initialize');
     expect(events).toContain('finish');
-    expect(events.at(-1)).toBe(`call:${target}`);
+    expect(events.at(-1)).toBe(`callback:${target}`);
   }
 });
 
 it('preserves the no-op 0x42B070/2B9 wrapper ordering',()=>{
   const events:string[]=[];
-  const host={call:(address:string)=>events.push(address)};
+  const host={
+    call:(address:string)=>events.push(address),
+    appendCallback:(callback:number)=>{
+      events.push(callback.toString(16));return true;
+    }
+  };
   nativeWrapper42b070(host);
   nativeWrapper42b2b9(host);
   expect(events).toEqual(['42b0a0','42b2e9']);
@@ -197,12 +205,17 @@ it('preserves the 0x42B3F2/431/470 resource wrappers',()=>{
   const host={
     resourceRecord:(address:number)=>records.get(address)!,
     closeHandle:()=>{events.push('close');return true;},
-    call:(address:string)=>events.push(`call:${address}`)
+    call:()=>0,
+    appendCallback:(callback:number)=>{
+      events.push(`callback:${callback.toString(16)}`);return true;
+    }
   };
   nativeWrapper42b3f2(host);
   nativeWrapper42b431(host);
   nativeWrapper42b470(host);
-  expect(events).toEqual(['call:42b422','call:42b461','call:42b4a0']);
+  expect(events).toEqual([
+    'callback:42b422','callback:42b461','callback:42b4a0'
+  ]);
   expect([...records.get(0x004ae4bc)!.bytes]).toEqual([0,0,0,0]);
 });
 
@@ -211,20 +224,31 @@ it('preserves the 0x426780/7D6/815 table wrapper order',()=>{
   nativeTableWrapper426780({
     initializeRecord:()=>constructionEvents.push('initialize'),
     finishConstruction:()=>constructionEvents.push('finish'),
-    call:(address:string)=>constructionEvents.push(`call:${address}`)
+    call:()=>0,
+    appendCallback:(callback:number)=>{
+      constructionEvents.push(`callback:${callback.toString(16)}`);
+      return true;
+    }
   });
   expect(constructionEvents[0]).toBe('initialize');
-  expect(constructionEvents.at(-1)).toBe('call:4267be');
+  expect(constructionEvents.at(-1)).toBe('callback:4267be');
   const thunkEvents:string[]=[];
   nativeTableWrapper4267d6({
-    call:(address:string)=>thunkEvents.push(address)
+    call:(address:string)=>thunkEvents.push(address),
+    appendCallback:(callback:number)=>{
+      thunkEvents.push(callback.toString(16));return true;
+    }
   });
   expect(thunkEvents).toEqual(['42aa80','426806']);
   constructionEvents.length=0;
   nativeTableWrapper426815({
     initializeRecord:()=>constructionEvents.push('initialize'),
     finishConstruction:()=>constructionEvents.push('finish'),
-    call:(address:string)=>constructionEvents.push(`call:${address}`)
+    call:()=>0,
+    appendCallback:(callback:number)=>{
+      constructionEvents.push(`callback:${callback.toString(16)}`);
+      return true;
+    }
   });
-  expect(constructionEvents.at(-1)).toBe('call:426856');
+  expect(constructionEvents.at(-1)).toBe('callback:426856');
 });

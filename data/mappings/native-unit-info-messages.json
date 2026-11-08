@@ -5,8 +5,486 @@
   "unitCount": 174,
   "classBlockBase": 350,
   "classCount": 53,
+  "magicBlockBase": 150,
+  "magicCount": 68,
   "blockSize": 200,
   "entries": [
+    {
+      "index": 150,
+      "kind": "magic",
+      "localId": 0,
+      "text": "朝一个敌军部队放火，使其受到损伤。下雨、下雪时不能使用，而且不能朝着位于荒地、山地、浅滩、湿地、大河、雪原上的部队使用。",
+      "gbkHex": "b3afd2bbb8f6b5d0befcb2bfb6d3b7c5bbf0a3accab9c6e4cadcb5bdcbf0c9cba1a3cfc2d3eaa1a2cfc2d1a9cab1b2bbc4dccab9d3c3a3acb6f8c7d2b2bbc4dcb3afd7c5cebbd3dabbc4b5d8a1a2c9bdb5d8a1a2c7b3ccb2a1a2caaab5d8a1a2b4f3bad3a1a2d1a9d4adc9cfb5c4b2bfb6d3cab9d3c3a1a3"
+    },
+    {
+      "index": 151,
+      "kind": "magic",
+      "localId": 1,
+      "text": "用火焰包围一个敌军部队，使其遭受重创。下雨、下雪的时候不能使用，而且也不能朝着位于荒地、山地、浅滩、湿地、大河、雪原的部队使用。",
+      "gbkHex": "d3c3bbf0d1e6b0fccea7d2bbb8f6b5d0befcb2bfb6d3a3accab9c6e4d4e2cadcd6d8b4b4a1a3cfc2d3eaa1a2cfc2d1a9b5c4cab1baf2b2bbc4dccab9d3c3a3acb6f8c7d2d2b2b2bbc4dcb3afd7c5cebbd3dabbc4b5d8a1a2c9bdb5d8a1a2c7b3ccb2a1a2caaab5d8a1a2b4f3bad3a1a2d1a9d4adb5c4b2bfb6d3cab9d3c3a1a3"
+    },
+    {
+      "index": 152,
+      "kind": "magic",
+      "localId": 2,
+      "text": "朝数个敌军部队放火，使其受到损伤。下雨、下雪的时候不能使用，而且也不能朝着位于荒地、山地、浅滩、湿地、大河、雪原的部队使用。",
+      "gbkHex": "b3afcafdb8f6b5d0befcb2bfb6d3b7c5bbf0a3accab9c6e4cadcb5bdcbf0c9cba1a3cfc2d3eaa1a2cfc2d1a9b5c4cab1baf2b2bbc4dccab9d3c3a3acb6f8c7d2d2b2b2bbc4dcb3afd7c5cebbd3dabbc4b5d8a1a2c9bdb5d8a1a2c7b3ccb2a1a2caaab5d8a1a2b4f3bad3a1a2d1a9d4adb5c4b2bfb6d3cab9d3c3a1a3"
+    },
+    {
+      "index": 153,
+      "kind": "magic",
+      "localId": 3,
+      "text": "用火焰包围数个敌军部队，使其遭受重创。燃烧的火焰看上去像龙一样，因此得名。下雨、下雪时不能使用，而且不能朝着位于荒地、山地、浅滩、湿地、大河、雪原上的部队使用。",
+      "gbkHex": "d3c3bbf0d1e6b0fccea7cafdb8f6b5d0befcb2bfb6d3a3accab9c6e4d4e2cadcd6d8b4b4a1a3c8bcc9d5b5c4bbf0d1e6bfb4c9cfc8a5cff1c1fad2bbd1f9a3acd2f2b4cbb5c3c3fba1a3cfc2d3eaa1a2cfc2d1a9cab1b2bbc4dccab9d3c3a3acb6f8c7d2b2bbc4dcb3afd7c5cebbd3dabbc4b5d8a1a2c9bdb5d8a1a2c7b3ccb2a1a2caaab5d8a1a2b4f3bad3a1a2d1a9d4adc9cfb5c4b2bfb6d3cab9d3c3a1a3"
+    },
+    {
+      "index": 154,
+      "kind": "magic",
+      "localId": 4,
+      "text": "朝敌军部队放火，使直线排列的数个敌军部队遭受重创。下雨、下雪的时候不能使用，而且也不能朝着位于荒地、山地、浅滩、湿地、大河、雪原的部队使用。",
+      "gbkHex": "b3afb5d0befcb2bfb6d3b7c5bbf0a3accab9d6b1cfdfc5c5c1d0b5c4cafdb8f6b5d0befcb2bfb6d3d4e2cadcd6d8b4b4a1a3cfc2d3eaa1a2cfc2d1a9b5c4cab1baf2b2bbc4dccab9d3c3a3acb6f8c7d2d2b2b2bbc4dcb3afd7c5cebbd3dabbc4b5d8a1a2c9bdb5d8a1a2c7b3ccb2a1a2caaab5d8a1a2b4f3bad3a1a2d1a9d4adb5c4b2bfb6d3cab9d3c3a1a3"
+    },
+    {
+      "index": 155,
+      "kind": "magic",
+      "localId": 5,
+      "text": "操纵水流，攻击一个敌军部队。只能朝着位于桥、浅滩、湿地、大河、雪原的部队使用。",
+      "gbkHex": "b2d9d7ddcbaec1f7a3acb9a5bbf7d2bbb8f6b5d0befcb2bfb6d3a1a3d6bbc4dcb3afd7c5cebbd3dac7c5a1a2c7b3ccb2a1a2caaab5d8a1a2b4f3bad3a1a2d1a9d4adb5c4b2bfb6d3cab9d3c3a1a3"
+    },
+    {
+      "index": 156,
+      "kind": "magic",
+      "localId": 6,
+      "text": "操纵水流，用激流袭击一个敌军部队。给敌人造成的损伤比浊流大，只能朝着位于桥、浅滩、湿地、大河、雪原的部队使用。",
+      "gbkHex": "b2d9d7ddcbaec1f7a3acd3c3bca4c1f7cfaebbf7d2bbb8f6b5d0befcb2bfb6d3a1a3b8f8b5d0c8cbd4ecb3c9b5c4cbf0c9cbb1c8d7c7c1f7b4f3a3acd6bbc4dcb3afd7c5cebbd3dac7c5a1a2c7b3ccb2a1a2caaab5d8a1a2b4f3bad3a1a2d1a9d4adb5c4b2bfb6d3cab9d3c3a1a3"
+    },
+    {
+      "index": 157,
+      "kind": "magic",
+      "localId": 7,
+      "text": "操纵水流，攻击数个敌军部队。只能朝着位于桥、山地、浅滩、湿地、大河、雪原的部队使用。",
+      "gbkHex": "b2d9d7ddcbaec1f7a3acb9a5bbf7cafdb8f6b5d0befcb2bfb6d3a1a3d6bbc4dcb3afd7c5cebbd3dac7c5a1a2c9bdb5d8a1a2c7b3ccb2a1a2caaab5d8a1a2b4f3bad3a1a2d1a9d4adb5c4b2bfb6d3cab9d3c3a1a3"
+    },
+    {
+      "index": 158,
+      "kind": "magic",
+      "localId": 8,
+      "text": "操纵水流，用激流袭击数个敌军部队。激起的水柱看上去象龙一样，因此而得名。只能朝着位于桥、浅滩、湿地、大河、雪原的部队使用。",
+      "gbkHex": "b2d9d7ddcbaec1f7a3acd3c3bca4c1f7cfaebbf7cafdb8f6b5d0befcb2bfb6d3a1a3bca4c6f0b5c4cbaed6f9bfb4c9cfc8a5cff3c1fad2bbd1f9a3acd2f2b4cbb6f8b5c3c3fba1a3d6bbc4dcb3afd7c5cebbd3dac7c5a1a2c7b3ccb2a1a2caaab5d8a1a2b4f3bad3a1a2d1a9d4adb5c4b2bfb6d3cab9d3c3a1a3"
+    },
+    {
+      "index": 159,
+      "kind": "magic",
+      "localId": 9,
+      "text": "可以１次攻击致使一个敌军敌军部队撤退，不过成功率较低，只能朝着位于桥、浅滩、湿地、大河、雪原的部队使用。",
+      "gbkHex": "bfc9d2d4a3b1b4ceb9a5bbf7d6c2cab9d2bbb8f6b5d0befcb5d0befcb2bfb6d3b3b7cdcba3acb2bbb9fdb3c9b9a6c2cabdcfb5cda3acd6bbc4dcb3afd7c5cebbd3dac7c5a1a2c7b3ccb2a1a2caaab5d8a1a2b4f3bad3a1a2d1a9d4adb5c4b2bfb6d3cab9d3c3a1a3"
+    },
+    {
+      "index": 160,
+      "kind": "magic",
+      "localId": 10,
+      "text": "刮起旋风，攻击一个敌军部队。不能对位于建筑物和林中的部队使用。",
+      "gbkHex": "b9cec6f0d0fdb7e7a3acb9a5bbf7d2bbb8f6b5d0befcb2bfb6d3a1a3b2bbc4dcb6d4cebbd3dabda8d6feceefbacdc1d6d6d0b5c4b2bfb6d3cab9d3c3a1a3"
+    },
+    {
+      "index": 161,
+      "kind": "magic",
+      "localId": 11,
+      "text": "刮起龙卷风，攻击一个敌军部队。对敌人的损伤比旋风大，不能对位于建筑物和林中的部队使用。",
+      "gbkHex": "b9cec6f0c1fabeedb7e7a3acb9a5bbf7d2bbb8f6b5d0befcb2bfb6d3a1a3b6d4b5d0c8cbb5c4cbf0c9cbb1c8d0fdb7e7b4f3a3acb2bbc4dcb6d4cebbd3dabda8d6feceefbacdc1d6d6d0b5c4b2bfb6d3cab9d3c3a1a3"
+    },
+    {
+      "index": 162,
+      "kind": "magic",
+      "localId": 12,
+      "text": "刮起旋风，攻击数个敌军部队。不能对位于建筑物和林中的部队使用。",
+      "gbkHex": "b9cec6f0d0fdb7e7a3acb9a5bbf7cafdb8f6b5d0befcb2bfb6d3a1a3b2bbc4dcb6d4cebbd3dabda8d6feceefbacdc1d6d6d0b5c4b2bfb6d3cab9d3c3a1a3"
+    },
+    {
+      "index": 163,
+      "kind": "magic",
+      "localId": 13,
+      "text": "刮起龙卷风，攻击数个敌军部队。卷起的风砂看上去像龙一样，因此而得名，不能对位于建筑和林中的部队使用。",
+      "gbkHex": "b9cec6f0c1fabeedb7e7a3acb9a5bbf7cafdb8f6b5d0befcb2bfb6d3a1a3beedc6f0b5c4b7e7c9b0bfb4c9cfc8a5cff1c1fad2bbd1f9a3acd2f2b4cbb6f8b5c3c3fba3acb2bbc4dcb6d4cebbd3dabda8d6febacdc1d6d6d0b5c4b2bfb6d3cab9d3c3a1a3"
+    },
+    {
+      "index": 164,
+      "kind": "magic",
+      "localId": 14,
+      "text": "引起砂暴。可以给位于树林和建筑物以外的全部敌军部队造成损伤。",
+      "gbkHex": "d2fdc6f0c9b0b1a9a1a3bfc9d2d4b8f8cebbd3dacaf7c1d6bacdbda8d6feceefd2d4cde2b5c4c8abb2bfb5d0befcb2bfb6d3d4ecb3c9cbf0c9cba1a3"
+    },
+    {
+      "index": 165,
+      "kind": "magic",
+      "localId": 15,
+      "text": "以落石攻击一个敌军部队，使其造成损伤。只能朝着位于山地和荒地的部队使用。",
+      "gbkHex": "d2d4c2e4caafb9a5bbf7d2bbb8f6b5d0befcb2bfb6d3a3accab9c6e4d4ecb3c9cbf0c9cba1a3d6bbc4dcb3afd7c5cebbd3dac9bdb5d8bacdbbc4b5d8b5c4b2bfb6d3cab9d3c3a1a3"
+    },
+    {
+      "index": 166,
+      "kind": "magic",
+      "localId": 16,
+      "text": "以大量落石攻击一个敌军部队，使其蒙受巨大损伤。只能朝着位于山地和荒地的部队使用。",
+      "gbkHex": "d2d4b4f3c1bfc2e4caafb9a5bbf7d2bbb8f6b5d0befcb2bfb6d3a3accab9c6e4c3c9cadcbedeb4f3cbf0c9cba1a3d6bbc4dcb3afd7c5cebbd3dac9bdb5d8bacdbbc4b5d8b5c4b2bfb6d3cab9d3c3a1a3"
+    },
+    {
+      "index": 167,
+      "kind": "magic",
+      "localId": 17,
+      "text": "以落石攻击数个敌军部队，使其造成损伤。只能朝着位于山地和荒地的部队使用。",
+      "gbkHex": "d2d4c2e4caafb9a5bbf7cafdb8f6b5d0befcb2bfb6d3a3accab9c6e4d4ecb3c9cbf0c9cba1a3d6bbc4dcb3afd7c5cebbd3dac9bdb5d8bacdbbc4b5d8b5c4b2bfb6d3cab9d3c3a1a3"
+    },
+    {
+      "index": 168,
+      "kind": "magic",
+      "localId": 18,
+      "text": "发动大规模的山崩，使数个敌军部队造成巨大损伤。地面摇晃有如巨龙震怒，因此得名。只能朝着位于山地和荒地的部队使用。",
+      "gbkHex": "b7a2b6afb4f3b9e6c4a3b5c4c9bdb1c0a3accab9cafdb8f6b5d0befcb2bfb6d3d4ecb3c9bedeb4f3cbf0c9cba1a3b5d8c3e6d2a1bbced3d0c8e7bedec1fad5f0c5ada3acd2f2b4cbb5c3c3fba1a3d6bbc4dcb3afd7c5cebbd3dac9bdb5d8bacdbbc4b5d8b5c4b2bfb6d3cab9d3c3a1a3"
+    },
+    {
+      "index": 169,
+      "kind": "magic",
+      "localId": 19,
+      "text": "以巨大岩石攻击一个敌军部队，使其蒙受非常惨重的损伤。只能朝着位于山地和荒地的部队使用。",
+      "gbkHex": "d2d4bedeb4f3d1d2caafb9a5bbf7d2bbb8f6b5d0befcb2bfb6d3a3accab9c6e4c3c9cadcb7c7b3a3b2d2d6d8b5c4cbf0c9cba1a3d6bbc4dcb3afd7c5cebbd3dac9bdb5d8bacdbbc4b5d8b5c4b2bfb6d3cab9d3c3a1a3"
+    },
+    {
+      "index": 170,
+      "kind": "magic",
+      "localId": 20,
+      "text": "夺走一个敌军部队的HP，增加自己的HP。",
+      "gbkHex": "b6e1d7dfd2bbb8f6b5d0befcb2bfb6d3b5c44850a3acd4f6bcd3d7d4bcbab5c44850a1a3"
+    },
+    {
+      "index": 171,
+      "kind": "magic",
+      "localId": 21,
+      "text": "夺走一个敌军部队的战意，使其撤退。成功的准确率低。",
+      "gbkHex": "b6e1d7dfd2bbb8f6b5d0befcb2bfb6d3b5c4d5bdd2e2a3accab9c6e4b3b7cdcba1a3b3c9b9a6b5c4d7bcc8b7c2cab5cda1a3"
+    },
+    {
+      "index": 172,
+      "kind": "magic",
+      "localId": 22,
+      "text": "夺走一个敌军部队的MP，增加自己的MP。",
+      "gbkHex": "b6e1d7dfd2bbb8f6b5d0befcb2bfb6d3b5c44d50a3acd4f6bcd3d7d4bcbab5c44d50a1a3"
+    },
+    {
+      "index": 173,
+      "kind": "magic",
+      "localId": 23,
+      "text": "搅乱影响范围内的敌军部队指挥系统，使其爆发力暂时下降。结果将使得攻击的命中率和防御时的成功率下降。",
+      "gbkHex": "bdc1c2d2d3b0cfecb7b6cea7c4dab5c4b5d0befcb2bfb6d3d6b8bbd3cfb5cdb3a3accab9c6e4b1acb7a2c1a6d4ddcab1cfc2bdb5a1a3bde1b9fbbdabcab9b5c3b9a5bbf7b5c4c3fcd6d0c2cabacdb7c0d3f9cab1b5c4b3c9b9a6c2cacfc2bdb5a1a3"
+    },
+    {
+      "index": 174,
+      "kind": "magic",
+      "localId": 24,
+      "text": "搅乱影响范围内的敌军部队指挥系统，使其爆发力暂时下降。结果将使得攻击的命中率和防御时的成功率下降。",
+      "gbkHex": "bdc1c2d2d3b0cfecb7b6cea7c4dab5c4b5d0befcb2bfb6d3d6b8bbd3cfb5cdb3a3accab9c6e4b1acb7a2c1a6d4ddcab1cfc2bdb5a1a3bde1b9fbbdabcab9b5c3b9a5bbf7b5c4c3fcd6d0c2cabacdb7c0d3f9cab1b5c4b3c9b9a6c2cacfc2bdb5a1a3"
+    },
+    {
+      "index": 175,
+      "kind": "magic",
+      "localId": 25,
+      "text": "夺走影响范围内的敌军部队战意，使其士气暂时下降。结果将使得致命一击等发生率下降。",
+      "gbkHex": "b6e1d7dfd3b0cfecb7b6cea7c4dab5c4b5d0befcb2bfb6d3d5bdd2e2a3accab9c6e4cabfc6f8d4ddcab1cfc2bdb5a1a3bde1b9fbbdabcab9b5c3d6c2c3fcd2bbbbf7b5c8b7a2c9fac2cacfc2bdb5a1a3"
+    },
+    {
+      "index": 176,
+      "kind": "magic",
+      "localId": 26,
+      "text": "夺走影响范围内的敌军部队战意，使其士气暂时下降。结果将使得致命一击等发生率下降。",
+      "gbkHex": "b6e1d7dfd3b0cfecb7b6cea7c4dab5c4b5d0befcb2bfb6d3d5bdd2e2a3accab9c6e4cabfc6f8d4ddcab1cfc2bdb5a1a3bde1b9fbbdabcab9b5c3d6c2c3fcd2bbbbf7b5c8b7a2c9fac2cacfc2bdb5a1a3"
+    },
+    {
+      "index": 177,
+      "kind": "magic",
+      "localId": 27,
+      "text": "以威吓压制一个敌军部队，使其攻击力暂时下降。不过策士类、道士类、风水士类等文官类的部队，则会精神力下降。",
+      "gbkHex": "d2d4cdfecfc5d1b9d6c6d2bbb8f6b5d0befcb2bfb6d3a3accab9c6e4b9a5bbf7c1a6d4ddcab1cfc2bdb5a1a3b2bbb9fdb2dfcabfc0e0a1a2b5c0cabfc0e0a1a2b7e7cbaecabfc0e0b5c8cec4b9d9c0e0b5c4b2bfb6d3a3acd4f2bbe1beabc9f1c1a6cfc2bdb5a1a3"
+    },
+    {
+      "index": 178,
+      "kind": "magic",
+      "localId": 28,
+      "text": "以威吓压制数个敌军部队，使其攻击力暂时下降。不过策士类、道士类、风水士类等文官类的部队，则会精神力下降。",
+      "gbkHex": "d2d4cdfecfc5d1b9d6c6cafdb8f6b5d0befcb2bfb6d3a3accab9c6e4b9a5bbf7c1a6d4ddcab1cfc2bdb5a1a3b2bbb9fdb2dfcabfc0e0a1a2b5c0cabfc0e0a1a2b7e7cbaecabfc0e0b5c8cec4b9d9c0e0b5c4b2bfb6d3a3acd4f2bbe1beabc9f1c1a6cfc2bdb5a1a3"
+    },
+    {
+      "index": 179,
+      "kind": "magic",
+      "localId": 29,
+      "text": "扰乱一个敌军部队的统率，使其防御力暂时下降。",
+      "gbkHex": "c8c5c2d2d2bbb8f6b5d0befcb2bfb6d3b5c4cdb3c2caa3accab9c6e4b7c0d3f9c1a6d4ddcab1cfc2bdb5a1a3"
+    },
+    {
+      "index": 180,
+      "kind": "magic",
+      "localId": 30,
+      "text": "扰乱数个敌军部队的统率，使其防御力暂时下降。",
+      "gbkHex": "c8c5c2d2cafdb8f6b5d0befcb2bfb6d3b5c4cdb3c2caa3accab9c6e4b7c0d3f9c1a6d4ddcab1cfc2bdb5a1a3"
+    },
+    {
+      "index": 181,
+      "kind": "magic",
+      "localId": 31,
+      "text": "朝一个敌军部队破口大骂，使其陷入混乱。",
+      "gbkHex": "b3afd2bbb8f6b5d0befcb2bfb6d3c6c6bfdab4f3c2eea3accab9c6e4cfddc8ebbbecc2d2a1a3"
+    },
+    {
+      "index": 182,
+      "kind": "magic",
+      "localId": 32,
+      "text": "朝多个敌军部队破口大骂，使其陷入混乱。",
+      "gbkHex": "b3afb6e0b8f6b5d0befcb2bfb6d3c6c6bfdab4f3c2eea3accab9c6e4cfddc8ebbbecc2d2a1a3"
+    },
+    {
+      "index": 183,
+      "kind": "magic",
+      "localId": 33,
+      "text": "使一个敌军部队中毒，受到损伤。",
+      "gbkHex": "cab9d2bbb8f6b5d0befcb2bfb6d3d6d0b6bea3accadcb5bdcbf0c9cba1a3"
+    },
+    {
+      "index": 184,
+      "kind": "magic",
+      "localId": 34,
+      "text": "使多个敌军部队中毒，受到损伤。",
+      "gbkHex": "cab9b6e0b8f6b5d0befcb2bfb6d3d6d0b6bea3accadcb5bdcbf0c9cba1a3"
+    },
+    {
+      "index": 185,
+      "kind": "magic",
+      "localId": 35,
+      "text": "使一个敌军部队受到损伤，暂时无法动弹。",
+      "gbkHex": "cab9d2bbb8f6b5d0befcb2bfb6d3cadcb5bdcbf0c9cba3acd4ddcab1cedeb7a8b6afb5afa1a3"
+    },
+    {
+      "index": 186,
+      "kind": "magic",
+      "localId": 36,
+      "text": "使多个敌军部队受到损伤，暂时无法动弹。",
+      "gbkHex": "cab9b6e0b8f6b5d0befcb2bfb6d3cadcb5bdcbf0c9cba3acd4ddcab1cedeb7a8b6afb5afa1a3"
+    },
+    {
+      "index": 187,
+      "kind": "magic",
+      "localId": 37,
+      "text": "使一个敌军部队无法开口，暂时无法使用策略。",
+      "gbkHex": "cab9d2bbb8f6b5d0befcb2bfb6d3cedeb7a8bfaabfdaa3acd4ddcab1cedeb7a8cab9d3c3b2dfc2d4a1a3"
+    },
+    {
+      "index": 188,
+      "kind": "magic",
+      "localId": 38,
+      "text": "以具有体、生、伤、杜、景、死、惊、开八门的石阵包围敌军部队，给予各式各样的影响。",
+      "gbkHex": "d2d4bedfd3d0cce5a1a2c9faa1a2c9cba1a2b6c5a1a2beb0a1a2cbc0a1a2beaaa1a2bfaab0cbc3c5b5c4caafd5f3b0fccea7b5d0befcb2bfb6d3a3acb8f8d3e8b8f7cabdb8f7d1f9b5c4d3b0cfeca1a3"
+    },
+    {
+      "index": 189,
+      "kind": "magic",
+      "localId": 39,
+      "text": "少量恢复一个我军部队的HP。",
+      "gbkHex": "c9d9c1bfbbd6b8b4d2bbb8f6ced2befcb2bfb6d3b5c44850a1a3"
+    },
+    {
+      "index": 190,
+      "kind": "magic",
+      "localId": 40,
+      "text": "恢复一个我军部队的HP。",
+      "gbkHex": "bbd6b8b4d2bbb8f6ced2befcb2bfb6d3b5c44850a1a3"
+    },
+    {
+      "index": 191,
+      "kind": "magic",
+      "localId": 41,
+      "text": "少量恢复数个我军部队的HP。",
+      "gbkHex": "c9d9c1bfbbd6b8b4cafdb8f6ced2befcb2bfb6d3b5c44850a1a3"
+    },
+    {
+      "index": 192,
+      "kind": "magic",
+      "localId": 42,
+      "text": "恢复多个我军部队的HP。",
+      "gbkHex": "bbd6b8b4b6e0b8f6ced2befcb2bfb6d3b5c44850a1a3"
+    },
+    {
+      "index": 193,
+      "kind": "magic",
+      "localId": 43,
+      "text": "可以恢复远处一个我军部队的HP。",
+      "gbkHex": "bfc9d2d4bbd6b8b4d4b6b4a6d2bbb8f6ced2befcb2bfb6d3b5c44850a1a3"
+    },
+    {
+      "index": 194,
+      "kind": "magic",
+      "localId": 44,
+      "text": "少量恢复一个我军部队的MP。",
+      "gbkHex": "c9d9c1bfbbd6b8b4d2bbb8f6ced2befcb2bfb6d3b5c44d50a1a3"
+    },
+    {
+      "index": 195,
+      "kind": "magic",
+      "localId": 45,
+      "text": "恢复一个我军部队的MP。",
+      "gbkHex": "bbd6b8b4d2bbb8f6ced2befcb2bfb6d3b5c44d50a1a3"
+    },
+    {
+      "index": 196,
+      "kind": "magic",
+      "localId": 46,
+      "text": "使处于毒、混乱、麻痹、禁咒状态的一个我军部队恢复正常状况。",
+      "gbkHex": "cab9b4a6d3dab6bea1a2bbecc2d2a1a2c2e9b1d4a1a2bdfbd6e4d7b4ccacb5c4d2bbb8f6ced2befcb2bfb6d3bbd6b8b4d5fdb3a3d7b4bff6a1a3"
+    },
+    {
+      "index": 197,
+      "kind": "magic",
+      "localId": 47,
+      "text": "使处于毒、混乱、麻痹、禁咒状态的数个我军部队恢复正常状况。",
+      "gbkHex": "cab9b4a6d3dab6bea1a2bbecc2d2a1a2c2e9b1d4a1a2bdfbd6e4d7b4ccacb5c4cafdb8f6ced2befcb2bfb6d3bbd6b8b4d5fdb3a3d7b4bff6a1a3"
+    },
+    {
+      "index": 198,
+      "kind": "magic",
+      "localId": 48,
+      "text": "暂时提高一个我军部队的移动力。",
+      "gbkHex": "d4ddcab1cce1b8dfd2bbb8f6ced2befcb2bfb6d3b5c4d2c6b6afc1a6a1a3"
+    },
+    {
+      "index": 199,
+      "kind": "magic",
+      "localId": 49,
+      "text": "调整影响范围内的我军部队指挥系统，暂时提高爆发力。结果将使得攻击的命中率和防御时的成功率上升。",
+      "gbkHex": "b5f7d5fbd3b0cfecb7b6cea7c4dab5c4ced2befcb2bfb6d3d6b8bbd3cfb5cdb3a3acd4ddcab1cce1b8dfb1acb7a2c1a6a1a3bde1b9fbbdabcab9b5c3b9a5bbf7b5c4c3fcd6d0c2cabacdb7c0d3f9cab1b5c4b3c9b9a6c2cac9cfc9fda1a3"
+    },
+    {
+      "index": 200,
+      "kind": "magic",
+      "localId": 50,
+      "text": "调整影响范围内的我军部队指挥系统，暂时提高爆发力。结果将使得攻击的命中率和防御时的成功率上升。",
+      "gbkHex": "b5f7d5fbd3b0cfecb7b6cea7c4dab5c4ced2befcb2bfb6d3d6b8bbd3cfb5cdb3a3acd4ddcab1cce1b8dfb1acb7a2c1a6a1a3bde1b9fbbdabcab9b5c3b9a5bbf7b5c4c3fcd6d0c2cabacdb7c0d3f9cab1b5c4b3c9b9a6c2cac9cfc9fda1a3"
+    },
+    {
+      "index": 201,
+      "kind": "magic",
+      "localId": 51,
+      "text": "激发影响范围内的我军部队战意，暂时提高士气，结果可以使致命一击的发生概率等提高。",
+      "gbkHex": "bca4b7a2d3b0cfecb7b6cea7c4dab5c4ced2befcb2bfb6d3d5bdd2e2a3acd4ddcab1cce1b8dfcabfc6f8a3acbde1b9fbbfc9d2d4cab9d6c2c3fcd2bbbbf7b5c4b7a2c9fab8c5c2cab5c8cce1b8dfa1a3"
+    },
+    {
+      "index": 202,
+      "kind": "magic",
+      "localId": 52,
+      "text": "激发影响范围内的我军部队战意，暂时提高士气，结果可以使致命一击的发生概率等提高。",
+      "gbkHex": "bca4b7a2d3b0cfecb7b6cea7c4dab5c4ced2befcb2bfb6d3d5bdd2e2a3acd4ddcab1cce1b8dfcabfc6f8a3acbde1b9fbbfc9d2d4cab9d6c2c3fcd2bbbbf7b5c4b7a2c9fab8c5c2cab5c8cce1b8dfa1a3"
+    },
+    {
+      "index": 203,
+      "kind": "magic",
+      "localId": 53,
+      "text": "激发一个我军部队，使其攻击力暂时提升。不过策士类、道士类、风水士等文官类的部队，则是提高精神力。",
+      "gbkHex": "bca4b7a2d2bbb8f6ced2befcb2bfb6d3a3accab9c6e4b9a5bbf7c1a6d4ddcab1cce1c9fda1a3b2bbb9fdb2dfcabfc0e0a1a2b5c0cabfc0e0a1a2b7e7cbaecabfb5c8cec4b9d9c0e0b5c4b2bfb6d3a3acd4f2cac7cce1b8dfbeabc9f1c1a6a1a3"
+    },
+    {
+      "index": 204,
+      "kind": "magic",
+      "localId": 54,
+      "text": "激发数个我军部队，使其攻击力暂时提升。不过策士类、道士类、风水士等文官类的部队，则是提高精神力。",
+      "gbkHex": "bca4b7a2cafdb8f6ced2befcb2bfb6d3a3accab9c6e4b9a5bbf7c1a6d4ddcab1cce1c9fda1a3b2bbb9fdb2dfcabfc0e0a1a2b5c0cabfc0e0a1a2b7e7cbaecabfb5c8cec4b9d9c0e0b5c4b2bfb6d3a3acd4f2cac7cce1b8dfbeabc9f1c1a6a1a3"
+    },
+    {
+      "index": 205,
+      "kind": "magic",
+      "localId": 55,
+      "text": "调整一个我军部队的阵形，使其防御力暂时提升。",
+      "gbkHex": "b5f7d5fbd2bbb8f6ced2befcb2bfb6d3b5c4d5f3d0cea3accab9c6e4b7c0d3f9c1a6d4ddcab1cce1c9fda1a3"
+    },
+    {
+      "index": 206,
+      "kind": "magic",
+      "localId": 56,
+      "text": "调整数个我军部队的阵形，使其防御力暂时提升。",
+      "gbkHex": "b5f7d5fbcafdb8f6ced2befcb2bfb6d3b5c4d5f3d0cea3accab9c6e4b7c0d3f9c1a6d4ddcab1cce1c9fda1a3"
+    },
+    {
+      "index": 207,
+      "kind": "magic",
+      "localId": 57,
+      "text": "使行动完毕的一个我军部队可以再次行动。",
+      "gbkHex": "cab9d0d0b6afcdeab1cfb5c4d2bbb8f6ced2befcb2bfb6d3bfc9d2d4d4d9b4ced0d0b6afa1a3"
+    },
+    {
+      "index": 208,
+      "kind": "magic",
+      "localId": 58,
+      "text": "使用奇门遁甲之术祈求降雨。",
+      "gbkHex": "cab9d3c3c6e6c3c5b6ddbcd7d6aecaf5c6edc7f3bdb5d3eaa1a3"
+    },
+    {
+      "index": 209,
+      "kind": "magic",
+      "localId": 59,
+      "text": "使用奇门遁甲之术使天气晴朗。",
+      "gbkHex": "cab9d3c3c6e6c3c5b6ddbcd7d6aecaf5cab9ccecc6f8c7e7c0caa1a3"
+    },
+    {
+      "index": 210,
+      "kind": "magic",
+      "localId": 60,
+      "text": "使用奇门遁甲之术使天空阴云密布。",
+      "gbkHex": "cab9d3c3c6e6c3c5b6ddbcd7d6aecaf5cab9ccecbfd5d2f5d4c6c3dcb2bca1a3"
+    },
+    {
+      "index": 211,
+      "kind": "magic",
+      "localId": 61,
+      "text": "暂时提高我军部队的攻击力。不过策士类、道士类、风水士类等文官类的部队，则是提高精神力。",
+      "gbkHex": "d4ddcab1cce1b8dfced2befcb2bfb6d3b5c4b9a5bbf7c1a6a1a3b2bbb9fdb2dfcabfc0e0a1a2b5c0cabfc0e0a1a2b7e7cbaecabfc0e0b5c8cec4b9d9c0e0b5c4b2bfb6d3a3acd4f2cac7cce1b8dfbeabc9f1c1a6a1a3"
+    },
+    {
+      "index": 212,
+      "kind": "magic",
+      "localId": 62,
+      "text": "减少我军部队的HP以便提升MP。是唯一不消耗MP的策略。",
+      "gbkHex": "bcf5c9d9ced2befcb2bfb6d3b5c44850d2d4b1e3cce1c9fd4d50a1a3cac7cea8d2bbb2bbcffbbac44d50b5c4b2dfc2d4a1a3"
+    },
+    {
+      "index": 213,
+      "kind": "magic",
+      "localId": 63,
+      "text": "暂时提高我军部队的攻击力、防御力、爆发力、士气。",
+      "gbkHex": "d4ddcab1cce1b8dfced2befcb2bfb6d3b5c4b9a5bbf7c1a6a1a2b7c0d3f9c1a6a1a2b1acb7a2c1a6a1a2cabfc6f8a1a3"
+    },
+    {
+      "index": 214,
+      "kind": "magic",
+      "localId": 64,
+      "text": "召唤青龙。被召唤来的青龙会在施术者的周围落下几个闪电。只能在下雨、下雪的时候使用。使用这个策略需要青龙宝玉。",
+      "gbkHex": "d5d9bbbdc7e0c1faa1a3b1bbd5d9bbbdc0b4b5c4c7e0c1fabbe1d4dacaa9caf5d5dfb5c4d6dccea7c2e4cfc2bcb8b8f6c9c1b5e7a1a3d6bbc4dcd4dacfc2d3eaa1a2cfc2d1a9b5c4cab1baf2cab9d3c3a1a3cab9d3c3d5e2b8f6b2dfc2d4d0e8d2aac7e0c1fab1a6d3f1a1a3"
+    },
+    {
+      "index": 215,
+      "kind": "magic",
+      "localId": 65,
+      "text": "召唤朱雀。被召唤来的朱雀将以烈火焚烧敌军部队。只能在天气晴朗时使用。使用这个策略需要朱雀宝玉。",
+      "gbkHex": "d5d9bbbdd6ecc8b8a1a3b1bbd5d9bbbdc0b4b5c4d6ecc8b8bdabd2d4c1d2bbf0b7d9c9d5b5d0befcb2bfb6d3a1a3d6bbc4dcd4daccecc6f8c7e7c0cacab1cab9d3c3a1a3cab9d3c3d5e2b8f6b2dfc2d4d0e8d2aad6ecc8b8b1a6d3f1a1a3"
+    },
+    {
+      "index": 216,
+      "kind": "magic",
+      "localId": 66,
+      "text": "召唤玄武。被召唤来的玄武将不分敌我，给予所有部队各种的影响。只能在阴天有云的时候使用。使用这个策略需要玄武宝玉。",
+      "gbkHex": "d5d9bbbdd0fecee4a1a3b1bbd5d9bbbdc0b4b5c4d0fecee4bdabb2bbb7d6b5d0ced2a3acb8f8d3e8cbf9d3d0b2bfb6d3b8f7d6d6b5c4d3b0cfeca1a3d6bbc4dcd4dad2f5ccecd3d0d4c6b5c4cab1baf2cab9d3c3a1a3cab9d3c3d5e2b8f6b2dfc2d4d0e8d2aad0fecee4b1a6d3f1a1a3"
+    },
+    {
+      "index": 217,
+      "kind": "magic",
+      "localId": 67,
+      "text": "召唤白虎。被召唤来的白虎可恢复我方所有部队的HP，让所有异常状态恢复正常。使用这个策略需要白虎宝玉。",
+      "gbkHex": "d5d9bbbdb0d7bba2a1a3b1bbd5d9bbbdc0b4b5c4b0d7bba2bfc9bbd6b8b4ced2b7bdcbf9d3d0b2bfb6d3b5c44850a3acc8c3cbf9d3d0d2ecb3a3d7b4ccacbbd6b8b4d5fdb3a3a1a3cab9d3c3d5e2b8f6b2dfc2d4d0e8d2aab0d7bba2b1a6d3f1a1a3"
+    },
     {
       "index": 350,
       "kind": "class",

@@ -1,5 +1,7 @@
 import {defineNativeFunction} from '../registry';
 import type {NativeLeafRecord} from './recordLeaves';
+import {nativeThunk41ef5e,nativeThunk41ef9d} from './thunks';
+import type {NativeCallbackHost} from './processCallbackRegistry';
 
 export interface NativeMciDeviceState {
   deviceId:number;
@@ -55,7 +57,6 @@ export const nativePlayMciWindow=defineNativeFunction(
   {
     address:'0x0041F7A1',
     name:'FUN_0041f7a1',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0041f7a1.c'
   },
   (
@@ -72,7 +73,6 @@ export const nativePlayMciParentWindow=defineNativeFunction(
   {
     address:'0x0041F8C9',
     name:'FUN_0041f8c9',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0041f8c9.c'
   },
   (state:NativeMciDeviceState,host:NativeMciPlaybackHost):void=>{
@@ -106,10 +106,9 @@ export const nativeCloseMciDeviceWrapper=defineNativeFunction(
   }
 );
 
-export interface NativeGlobalLifecycleHost {
+export interface NativeGlobalLifecycleHost extends NativeCallbackHost {
   clearString(address:number):void;
   frame(address:number):NativeLeafRecord;
-  invoke(address:string):number;
 }
 
 /** Original 0x41EF4F fixed string object 0x497A78 destruction. */
@@ -117,7 +116,6 @@ export const nativeDestroyMediaString41ef4f=defineNativeFunction(
   {
     address:'0x0041EF4F',
     name:'FUN_0041ef4f',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0041ef4f.c'
   },
   (host:NativeGlobalLifecycleHost):void=>host.clearString(0x00497a78)
@@ -128,7 +126,6 @@ export const nativeInitializeMediaState41ef8e=defineNativeFunction(
   {
     address:'0x0041EF8E',
     name:'FUN_0041ef8e',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0041ef8e.c'
   },
   (host:NativeGlobalLifecycleHost):void=>{
@@ -141,12 +138,11 @@ export const nativeDestroyMediaState41ef40=defineNativeFunction(
   {
     address:'0x0041EF40',
     name:'FUN_0041ef40',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0041ef40.c'
   },
   (host:NativeGlobalLifecycleHost):void=>{
     nativeDestroyMediaString41ef4f(host);
-    host.invoke('41ef5e');
+    nativeThunk41ef5e(host);
   }
 );
 
@@ -155,12 +151,11 @@ export const nativeDestroyMediaState41ef7f=defineNativeFunction(
   {
     address:'0x0041EF7F',
     name:'FUN_0041ef7f',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0041ef7f.c'
   },
   (host:NativeGlobalLifecycleHost):void=>{
     nativeInitializeMediaState41ef8e(host);
-    host.invoke('41ef9d');
+    nativeThunk41ef9d(host);
   }
 );
 

@@ -144,6 +144,17 @@ describe('native equipment slot controller',()=>{
     expect(refreshed).toEqual([0]);
   });
 
+  it('matches the live 0x407FE7 lower-tier oracle at campaign level nine',()=>{
+    const {tables,character}=fixture();
+    character.bytes[0x2b]=9;
+    character.bytes[0x2c]=9;
+    nativeAutoEquipCharacterSlot(character,0,1,tables);
+    nativeAutoEquipCharacterSlot(character,1,1,tables);
+    expect([...character.bytes.slice(0x2e,0x34)]).toEqual([
+      3,2,0,38,2,0
+    ]);
+  });
+
   it('returns the native zero result when the battle actor is inactive',()=>{
     const {tables,character,memory}=fixture();
     const before=[...character.bytes.slice(0x2e,0x31)];

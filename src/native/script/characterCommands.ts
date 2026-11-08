@@ -1,6 +1,10 @@
 import {defineNativeFunction} from '../registry';
+import {
+  nativeReadTriplet,type NativeLeafRecord
+} from '../functions/recordLeaves';
 
 export interface NativeCharacterStateHost {
+  characterRecord(unitId:number):NativeLeafRecord;
   call(address:string,...args:number[]):number;
 }
 
@@ -16,11 +20,13 @@ export const nativeEexCharacterStateCommand=defineNativeFunction(
     if(id>=0x200)return;
     if(field===0xffff||field===0xff){
       if(host.call('41a190',id)!==0){
-        const saved=[
-          host.call('40e030',id,0)>>>0,
-          host.call('40e030',id,1)>>>0,
-          host.call('40e030',id,2)>>>0
-        ];
+        const character=host.characterRecord(id);
+        const output={bytes:new Uint8Array(3)};
+        const saved=[0,1,2].map(slot=>{
+          nativeReadTriplet(character,output,slot);
+          return output.bytes[0]!
+            |(output.bytes[1]!<<8)|(output.bytes[2]!<<16);
+        });
         for(let slot=0;slot<3;slot++)host.call('407dc4',id,slot);
         for(const packed of saved)host.call('40d910',0x004b0770,packed);
       }

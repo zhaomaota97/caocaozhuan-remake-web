@@ -4,20 +4,67 @@ import {
 } from './e5Container';
 import {
   nativeCloseResourceHandle,nativeCloseResourceHandleWrapper4032,
-  nativeInitializeResourceHandle,type NativeHandleDependencies,
-  type NativeHandleRecord
+  nativeBeginPresentationFrame,nativeEndPresentationFrame,
+  nativeInitializeResourceHandle,nativeResourceViewPointer,
+  type NativeFrameNestingDependencies,type NativeFrameNestingState,
+  type NativeHandleDependencies,type NativeHandleRecord,
+  type NativeResourceView,type NativeResourceViewDependencies
 } from './frameResource';
 import {
   nativeBattleAtOrAboveTwoThirds,nativeGridColumnCoordinate,
-  nativeGridCellOffset,nativeGridRowCoordinate,nativeIndexedDword8c,
+  nativeGridCellOffset,nativeGridColumnCoordinateAlt,nativeGridRowCoordinate,
+  nativeGridRowCoordinateAlt,nativeIndexedDword8c,
   nativePixelRowOffset,nativePointerArrayDword,
   nativeSetIndexedByte28,nativeSetIndexedDword8c
 } from './miscNativeFunctions';
 import {
-  nativeDeriveRecordByte09,nativeFindIndexedByte,nativeFindLongIndexedByte
+  nativeDeriveRecordByte09,nativeFindIndexedByte,nativeFindLongIndexedByte,
+  nativeFormatUnitName
 } from './recordLeaves';
-import {nativeUiRecordByte09} from './recordFields';
+import {
+  nativeActorByte2c,nativePresentationSetDword20,
+  nativePresentationSetDword34,nativeUiRecordByte09,
+  type NativeRecord
+} from './recordFields';
+import {nativeBlendIndexedAndDraw} from './palette';
+import {
+  nativeBlitSurface,nativeReadSurface,type NativeSurfaceBlitHost,
+  type NativeSurfaceBlitState,type NativeSurfaceReadHost,
+  type NativeSurfaceReadState
+} from './surfaceBlit';
+import {
+  nativeProcessTextStringNested,nativeTextMoveToXY,nativeTextSetBlue,
+  nativeTextSetGreen,nativeTextSetRed,type NativeTextNestingHost,
+  type NativeTextState,type NativeTextStateHost
+} from './textState';
 import {nativeFormatTextVarargs} from './textFormat';
+import {
+  nativeEquipmentAttribute0Value,nativeEquipmentAttribute1Value,
+  nativeEquipmentAttribute2Value,nativeEquipmentAttribute3Value,
+  nativeEquipmentAttribute4Value,type NativeAttributeSlot,
+  type NativeItemAttribute
+} from './attributes';
+import {nativeCharacterMaxHp,nativeCharacterMaxMp} from './growth';
+import {
+  nativePaletteSelector41de30,nativePaletteSelector41de70,
+  nativePaletteSelector41deb0,nativePaletteSelector41def0,
+  nativePaletteSelector41df30
+} from './paletteFade';
+import {nativeUnitInfoBaseMove} from './unitInfo';
+import {
+  nativeHitTestSettingsRows,nativePressSettingsRow,
+  nativeReleaseSettingsRow,nativeUpdateSettingsHover,type NativeSettingsPoint,
+  type NativeSettingsRect,type NativeSettingsReleaseHost
+} from './settingsMouse';
+import {nativeSortCharacterIndexes} from './indexSort';
+import type {NativeLeafRecord} from './recordLeaves';
+import {
+  nativeSelectGraphicsSurface,type NativeGraphicsSurfaceState,
+  type NativeSurfaceSelectHost
+} from './windowSurfaceState';
+import {
+  nativeSetSurfaceDrawParameters,type NativeSurfaceDrawState
+} from './windowDrawingState';
 
 export const NATIVE_PARTY_SETUP_SIZE=0x214;
 export const NATIVE_PARTY_SETUP_VISIBLE_COUNT=30;
@@ -28,6 +75,10 @@ export const NATIVE_PARTY_SETUP_COUNT_FORMAT=Uint8Array.from([
   0xb3,0xf6,0xd5,0xf3,0xce,0xe4,0xbd,0xab,0x20,0x20,0x2d,0x20,
   0x25,0x32,0x64,0x2f,0x25,0x32,0x64
 ]);
+/** ASCII bytes at 0x48E458 used by 0x45CE6D. */
+export const NATIVE_PARTY_SETUP_LEVEL_FORMAT=Uint8Array.from([
+  0x4c,0x76,0x2e,0x20,0x25,0x32,0x64
+]);
 
 const CANDIDATE_COUNT=0x04;
 const HOVERED_CANDIDATE=0x08;
@@ -36,6 +87,7 @@ const VISIBLE_CANDIDATE_BASE=0x0a;
 const SELECTED_CANDIDATE_BASE=0x28;
 const DIALOG_WINDOW=0x88;
 const CANDIDATE_STATE_BASE=0x8c;
+const SORT_ROW=0x104;
 const SELECTED_LENGTH=0x108;
 const LIMIT=0x10c;
 const REQUIRED=0x110;
@@ -45,6 +97,9 @@ export interface NativePartySetupState {
   readonly bytes:Uint8Array;
   /** The external pointer array addressed through object +0 and FUN_0045f830. */
   candidates:readonly number[];
+  sortSelector:number;
+  sortSecondary:number;
+  sortCaptured:boolean;
 }
 
 export interface NativePartySetupMutationHost {
@@ -119,7 +174,6 @@ export const nativeLayoutPartySetup=defineNativeFunction(
   {
     address:'0x0045EA9F',
     name:'FUN_0045ea9f',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0045ea9f.c'
   },
   (state:NativePartySetupState,host:NativePartySetupLayoutHost):void=>{
@@ -288,6 +342,33 @@ export interface NativePartySetupSelectedRedrawHost {
   endDrawing():void;
 }
 
+export interface NativePartySetupCandidateDrawHost {
+  graphics:NativeGraphicsSurfaceState;
+  graphicsSelection:NativeSurfaceSelectHost;
+  frame:NativeFrameNestingState;
+  frameNesting:NativeFrameNestingDependencies;
+  drawing:NativeSurfaceDrawState;
+  cardView:NativeResourceView;
+  portraitView:NativeResourceView;
+  resourceView:NativeResourceViewDependencies;
+  resourceBytes(pointer:number,size:number):Uint8Array;
+  surfaceBlit():{
+    state:NativeSurfaceBlitState;
+    host:NativeSurfaceBlitHost;
+  };
+  surfaceRead():{
+    state:NativeSurfaceReadState;
+    host:NativeSurfaceReadHost;
+  };
+  temporarySurface:Uint8Array;
+  palette:ArrayLike<number>;
+  lookup:ArrayLike<number>;
+  actorRecord(identity:number):NativeRecord;
+  text:NativeTextState;
+  textHost:NativeTextStateHost;
+  textNesting:NativeTextNestingHost;
+}
+
 function dataView(state:NativePartySetupState):DataView{
   return new DataView(
     state.bytes.buffer,state.bytes.byteOffset,state.bytes.byteLength
@@ -338,15 +419,17 @@ function requireSelectedSlot(index:number):number{
  */
 export const nativeCreatePartySetupState=defineNativeFunction(
   {
-    address:'0x0045BE6D',name:'FUN_0045be6d',status:'partial',
+    address:'0x0045BE6D',name:'FUN_0045be6d',
     evidence:'docs/native-main/pseudocode/0045be6d.c'
   },
   (candidates:readonly number[]=[]):NativePartySetupState=>{
     const state:NativePartySetupState={
-      bytes:new Uint8Array(NATIVE_PARTY_SETUP_SIZE),candidates:[...candidates]
+      bytes:new Uint8Array(NATIVE_PARTY_SETUP_SIZE),candidates:[...candidates],
+      sortSelector:1,sortSecondary:2,sortCaptured:false
     };
     writeU8(state,HOVERED_CANDIDATE,NATIVE_PARTY_SETUP_NONE);
     writeU8(state,CLICKED_CANDIDATE,NATIVE_PARTY_SETUP_NONE);
+    writeU8(state,SORT_ROW,NATIVE_PARTY_SETUP_NONE);
     writeU32(state,DIALOG_WINDOW,0);
     return state;
   }
@@ -377,7 +460,7 @@ export const nativeResetPartySetupSelection=defineNativeFunction(
  */
 export const nativeInitializePartySetup=defineNativeFunction(
   {
-    address:'0x0045C119',name:'FUN_0045c119',status:'partial',
+    address:'0x0045C119',name:'FUN_0045c119',
     evidence:'docs/native-main/pseudocode/0045c119.c'
   },
   (
@@ -428,7 +511,7 @@ export const nativeInitializePartySetup=defineNativeFunction(
  */
 export const nativeRunPartySetupDialog=defineNativeFunction(
   {
-    address:'0x0045E6B3',name:'FUN_0045e6b3',status:'partial',
+    address:'0x0045E6B3',name:'FUN_0045e6b3',
     evidence:'docs/native-main/pseudocode/0045e6b3.c'
   },
   (
@@ -505,6 +588,166 @@ export const nativePartySetupCandidateY=(
   nativePartySetupVisiblePosition(state,candidate)
 );
 
+/**
+ * Original 0x45CE6D candidate-card paint.
+ *
+ * Surface selection, card/portrait buffers, range blending and both text
+ * passes are host sinks. Candidate filtering, the visible/candidate indexes,
+ * exact 56x64 and 48x48 rectangles, draw-parameter changes, color branches,
+ * text positioning and surface/frame restoration remain native.
+ */
+export const nativeDrawPartySetupCandidate=defineNativeFunction(
+  {
+    address:'0x0045CE6D',
+    name:'FUN_0045ce6d',
+    evidence:'docs/native-main/pseudocode/0045ce6d.c'
+  },
+  (
+    state:NativePartySetupState,candidateValue:number,
+    host:NativePartySetupCandidateDrawHost
+  ):void=>{
+    const candidate=candidateValue>>>0;
+    const candidateWord=(
+      (state.candidates[candidate]??0)
+      |((state.candidates[candidate+1]??0)<<8)
+      |((state.candidates[candidate+2]??0)<<16)
+      |((state.candidates[candidate+3]??0)<<24)
+    )>>>0;
+    if(
+      candidate===NATIVE_PARTY_SETUP_NONE
+      ||candidate>=NATIVE_PARTY_SETUP_VISIBLE_COUNT
+      ||candidateWord===0
+    )return;
+
+    nativeSelectGraphicsSurface(
+      host.graphics,7,host.graphicsSelection
+    );
+    nativeBeginPresentationFrame(host.frame,host.frameNesting);
+
+    // 0x45CE6D's first card pair uses the alternate 0x45D3A2/0x45D3CC
+    // coordinate helpers. Their arithmetic currently matches 0x45D350/0x45D37A,
+    // but the native call sites must stay distinct.
+    let x=nativeGridColumnCoordinateAlt(
+      nativePartySetupVisiblePosition(state,candidate)
+    );
+    let y=nativeGridRowCoordinateAlt(
+      nativePartySetupVisiblePosition(state,candidate)
+    );
+    nativeSetSurfaceDrawParameters(host.drawing,0,0x1f,0);
+
+    const visible=nativePartySetupVisiblePosition(state,candidate);
+    const cardPointer=nativeResourceViewPointer(
+      host.cardView,visible*0xe00,0,4
+    );
+    const card=host.resourceBytes(cardPointer,0xe00);
+    let blit=host.surfaceBlit();
+    nativeBlitSurface(
+      blit.state,x,y,0x38,0x40,card,blit.host
+    );
+
+    x=nativeGridColumnCoordinate(
+      nativePartySetupVisiblePosition(state,candidate)
+    );
+    y=nativeGridRowCoordinate(
+      nativePartySetupVisiblePosition(state,candidate)
+    );
+    nativeSetSurfaceDrawParameters(host.drawing,4,0x1f,0);
+    const portraitPointer=nativeResourceViewPointer(
+      host.portraitView,candidate*0x900,0,4
+    );
+    const portrait=host.resourceBytes(portraitPointer,0x900);
+    if(readU32(state,CANDIDATE_STATE_BASE+candidate*4)===0){
+      blit=host.surfaceBlit();
+      nativeBlitSurface(
+        blit.state,x,y,0x30,0x30,portrait,blit.host
+      );
+    }else{
+      if(host.temporarySurface.length<0x900){
+        throw new RangeError(
+          'Native party-setup candidate read surface is truncated'
+        );
+      }
+      const read=host.surfaceRead();
+      nativeReadSurface(
+        read.state,x,y,0x30,0x30,host.temporarySurface,read.host
+      );
+      nativeBlendIndexedAndDraw({
+        width:0x30,height:0x30,source:portrait,
+        destination:host.temporarySurface,output:host.temporarySurface,
+        opacity:0x0b,invert:false,palette:host.palette,
+        lookup:host.lookup,sampleOpacity:6
+      },output=>{
+        nativeSetSurfaceDrawParameters(host.drawing,0,0,0);
+        blit=host.surfaceBlit();
+        nativeBlitSurface(
+          blit.state,x,y,0x30,0x30,output,blit.host
+        );
+      });
+    }
+
+    const identity=state.candidates[candidate]!;
+    const actor=host.actorRecord(identity);
+
+    nativeTextMoveToXY(host.text,x>>>3,y+0x20);
+    nativeTextSetRed(host.text,4);
+    nativePresentationSetDword34(host.text,1);
+    if(readU32(state,CANDIDATE_STATE_BASE+candidate*4)===0){
+      nativePresentationSetDword20(host.text,0x3a);
+      nativeTextSetGreen(host.text,0x12);
+    }else if(candidate<readU32(state,REQUIRED)){
+      nativePresentationSetDword20(host.text,0x28);
+      nativeTextSetGreen(host.text,0x12);
+    }else{
+      nativePresentationSetDword20(host.text,0x1f);
+      nativeTextSetGreen(host.text,0x12);
+    }
+    nativeTextSetBlue(host.text,0);
+    nativeProcessTextStringNested(
+      host.text,
+      nativeFormatTextVarargs(
+        NATIVE_PARTY_SETUP_LEVEL_FORMAT,[nativeActorByte2c(actor)]
+      ),
+      host.textHost,host.textNesting
+    );
+
+    x=nativeGridColumnCoordinateAlt(
+      nativePartySetupVisiblePosition(state,candidate)
+    );
+    y=nativeGridRowCoordinateAlt(
+      nativePartySetupVisiblePosition(state,candidate)
+    )+0x30;
+    const nameLength=nativeFormatUnitName(actor).length;
+    nativeTextMoveToXY(
+      host.text,(x>>>3)+((7-nameLength)>>1),y
+    );
+    nativeTextSetRed(host.text,4);
+    nativeTextSetBlue(host.text,0);
+    if(readU32(state,CANDIDATE_STATE_BASE+candidate*4)===0){
+      nativePresentationSetDword34(host.text,0);
+      nativeTextSetGreen(host.text,0x12);
+    }else if(candidate<readU32(state,REQUIRED)){
+      nativePresentationSetDword34(host.text,0);
+      nativeTextSetGreen(host.text,0x12);
+    }else{
+      nativePresentationSetDword34(host.text,0);
+      nativeTextSetGreen(host.text,0x12);
+    }
+    nativeProcessTextStringNested(
+      host.text,nativeFormatUnitName(actor),
+      host.textHost,host.textNesting
+    );
+
+    nativeTextSetGreen(host.text,0x12);
+    nativePresentationSetDword20(host.text,0x1f);
+    nativePresentationSetDword34(host.text,0);
+    nativeEndPresentationFrame(host.frame,host.frameNesting);
+    nativeSetSurfaceDrawParameters(host.drawing,0,0x1f,0);
+    nativeSelectGraphicsSurface(
+      host.graphics,0,host.graphicsSelection
+    );
+  }
+);
+
 /** Original 0x45C57A candidate-area hit test. */
 export const nativePartySetupCandidateAt=defineNativeFunction(
   {
@@ -540,7 +783,7 @@ export const nativePartySetupSelectedAt=defineNativeFunction(
 /** Original 0x45CAE9 hovered-candidate update. */
 export const nativeHoverPartySetupCandidate=defineNativeFunction(
   {
-    address:'0x0045CAE9',name:'FUN_0045cae9',status:'partial',
+    address:'0x0045CAE9',name:'FUN_0045cae9',
     evidence:'docs/native-main/pseudocode/0045cae9.c'
   },
   (
@@ -567,10 +810,97 @@ export const nativeHoverPartySetupCandidate=defineNativeFunction(
   }
 );
 
+export const NATIVE_PARTY_SETUP_SORT_RECTS:readonly NativeSettingsRect[]=[
+  {left:300,top:244,right:388,bottom:260},
+  {left:300,top:266,right:388,bottom:282}
+];
+
+/** Exact GBK strings assembled by 0x45E3F9 for the two owner-draw rows. */
+export const NATIVE_PARTY_SETUP_SORT_LABELS=Object.freeze([
+  '\u90e8\u961f\u5c5e\u6027\u987a',
+  '< \u7b49\u7ea7 >\u987a'
+] as const);
+
+const partySetupSortCapture={partySetupSort:true};
+
+export interface NativePartySetupSortHost {render():void;}
+
+function partySetupSortHost(
+  state:NativePartySetupState,host:NativePartySetupSortHost
+):NativeSettingsReleaseHost{
+  return {
+    getCapture:()=>state.sortCaptured?partySetupSortCapture:undefined,
+    settingsWindow:()=>partySetupSortCapture,
+    setCapture:()=>{state.sortCaptured=true;},
+    releaseCapture:()=>{state.sortCaptured=false;},
+    updateBold:()=>{},
+    render:()=>host.render(),
+    currentSpeed:()=>state.sortSelector,
+    setCurrentSpeed:speed=>{state.sortSelector=speed;},
+    setSecondarySpeed:speed=>{state.sortSecondary=speed;},
+    speedValue:row=>row===0?1:2,
+    applySpeed:selector=>{
+      nativeSortCharacterIndexes({
+        indexes:state.bytes.subarray(
+          VISIBLE_CANDIDATE_BASE,VISIBLE_CANDIDATE_BASE+30
+        ),
+        count:readU32(state,CANDIDATE_COUNT),
+        selector,
+        records:[],
+        items:[]
+      });
+    },
+    refreshList:()=>{}
+  };
+}
+
+/** Original 0x45DFA6 sort-row press. */
+export function nativePressPartySetupSortRow(
+  state:NativePartySetupState,point:NativeSettingsPoint,
+  host:NativePartySetupSortHost
+):number{
+  return nativePressSettingsRow(
+    state,point,NATIVE_PARTY_SETUP_SORT_RECTS,
+    partySetupSortHost(state,host)
+  );
+}
+
+/** Original 0x45E002 captured sort-row hover update. */
+export function nativeHoverPartySetupSortRow(
+  state:NativePartySetupState,point:NativeSettingsPoint,
+  host:NativePartySetupSortHost
+):number{
+  return nativeUpdateSettingsHover(
+    state,point,NATIVE_PARTY_SETUP_SORT_RECTS,
+    partySetupSortHost(state,host)
+  );
+}
+
+/** Original 0x45E063 sort-row release and 0x45F7D0 reorder. */
+export function nativeReleasePartySetupSortRow(
+  state:NativePartySetupState,point:NativeSettingsPoint,
+  records:readonly NativeLeafRecord[],items:readonly NativeItemAttribute[],
+  host:NativePartySetupSortHost
+):number{
+  const nativeHost=partySetupSortHost(state,host);
+  nativeHost.applySpeed=selector=>{
+    nativeSortCharacterIndexes({
+      indexes:state.bytes.subarray(
+        VISIBLE_CANDIDATE_BASE,VISIBLE_CANDIDATE_BASE+30
+      ),
+      count:readU32(state,CANDIDATE_COUNT),
+      selector,records,items
+    });
+  };
+  return nativeReleaseSettingsRow(
+    state,point,NATIVE_PARTY_SETUP_SORT_RECTS,nativeHost
+  );
+}
+
 /** Original 0x45D7AF hover-tooltip restoration on WM_MOUSELEAVE. */
 export const nativeRestorePartySetupHover=defineNativeFunction(
   {
-    address:'0x0045D7AF',name:'FUN_0045d7af',status:'partial',
+    address:'0x0045D7AF',name:'FUN_0045d7af',
     evidence:'docs/native-main/pseudocode/0045d7af.c'
   },
   (
@@ -639,7 +969,6 @@ export const nativePartySetupDialogProc=defineNativeFunction(
   {
     address:'0x0045E87D',
     name:'FUN_0045e87d',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0045e87d.c'
   },
   (
@@ -739,7 +1068,6 @@ export const nativeRefreshPartySetupCandidates=defineNativeFunction(
   {
     address:'0x0045D217',
     name:'FUN_0045d217',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0045d217.c'
   },
   (state:NativePartySetupState,host:NativePartySetupRefreshHost):void=>{
@@ -760,7 +1088,6 @@ export const nativeRefreshPartySetupSelected=defineNativeFunction(
   {
     address:'0x0045CE20',
     name:'FUN_0045ce20',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0045ce20.c'
   },
   (state:NativePartySetupState,host:NativePartySetupRefreshHost):void=>{
@@ -783,7 +1110,6 @@ export const nativeRedrawPartySetupSelectedSlot=defineNativeFunction(
   {
     address:'0x0045CD34',
     name:'FUN_0045cd34',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0045cd34.c'
   },
   (
@@ -836,6 +1162,23 @@ export interface NativePartySetupDetailRow {
   className:string;
   portraitIndex:number;
   level:number;
+  experience:number;
+  character:NativeRecord;
+  items:readonly NativeItemAttribute[];
+  classMove:number;
+}
+
+export interface NativePartySetupRosterRow extends NativePartySetupDetailRow {
+  unitId:number;
+  movementArt:number;
+}
+
+export interface NativePartySetupDetailMetrics {
+  topAttack:number;
+  topSpirit:number;
+  topDefense:number;
+  topAgility:number;
+  topLuck:number;
   attack:number;
   spirit:number;
   defense:number;
@@ -843,8 +1186,60 @@ export interface NativePartySetupDetailRow {
   luck:number;
   hp:number;
   mp:number;
-  experience:number;
   move:number;
+}
+
+function readPartyCharacterByte(character:NativeRecord,offset:number):number{
+  const value=character.bytes[offset];
+  if(value===undefined){
+    throw new RangeError(
+      `Native party character byte +0x${offset.toString(16)} is missing`
+    );
+  }
+  return value;
+}
+
+function partyCharacterEquipmentSlots(
+  character:NativeRecord
+):NativeAttributeSlot[]{
+  return Array.from({length:3},(_,slot)=>({
+    slot,
+    itemId:readPartyCharacterByte(character,0x2e+slot*3),
+    byte1:readPartyCharacterByte(character,0x2f+slot*3)
+  }));
+}
+
+/**
+ * Numeric getter sequence inside original 0x45C697.
+ *
+ * The upper five values are signed character bytes `+0x21..+0x25`, doubled
+ * through `0x40709A`. The lower values are the equipment-adjusted battle
+ * values. The native HP/MP getters are pure clamped additions, so evaluating
+ * each once preserves the two identical text/bar reads in the original.
+ */
+export function nativePartySetupDetailMetrics(
+  character:NativeRecord,
+  items:readonly NativeItemAttribute[],
+  classMove:number
+):NativePartySetupDetailMetrics{
+  const topAttack=nativePaletteSelector41de30(character,1)&0xff;
+  const topSpirit=nativePaletteSelector41deb0(character,1)&0xff;
+  const topDefense=nativePaletteSelector41de70(character,1)&0xff;
+  const topAgility=nativePaletteSelector41df30(character,1)&0xff;
+  const topLuck=nativePaletteSelector41def0(character,1)&0xff;
+  const slots=partyCharacterEquipmentSlots(character);
+  const hp=nativeCharacterMaxHp(character,{items});
+  const mp=nativeCharacterMaxMp(character,{items});
+  const attack=nativeEquipmentAttribute0Value(character,slots,items);
+  const spirit=nativeEquipmentAttribute2Value(character,slots,items);
+  const defense=nativeEquipmentAttribute1Value(character,slots,items);
+  const agility=nativeEquipmentAttribute3Value(character,slots,items);
+  const luck=nativeEquipmentAttribute4Value(character,slots,items);
+  return {
+    topAttack,topSpirit,topDefense,topAgility,topLuck,
+    attack,spirit,defense,agility,luck,hp,mp,
+    move:nativeUnitInfoBaseMove(character,items,classMove)
+  };
 }
 
 export interface NativePartySetupDetailHost {
@@ -864,38 +1259,40 @@ export const nativeRefreshPartySetupDetails=defineNativeFunction(
   {
     address:'0x0045C697',
     name:'FUN_0045c697',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0045c697.c'
   },
   (
     row:NativePartySetupDetailRow,host:NativePartySetupDetailHost
   ):void=>{
+    const metrics=nativePartySetupDetailMetrics(
+      row.character,row.items,row.classMove
+    );
     host.drawPortrait(row.portraitIndex);
     host.setText(1139,row.name);
     host.setText(1141,row.className);
     host.setText(1017,String(row.level));
-    host.setText(1018,String(row.attack));
-    host.setText(1377,String(row.spirit));
-    host.setText(1009,String(row.defense));
-    host.setText(1378,String(row.agility));
-    host.setText(1379,String(row.luck));
-    host.setText(1022,String(row.hp));
-    host.setBar(1376,row.hp,0,500);
-    host.setText(1011,String(row.mp));
-    host.setBar(1380,row.mp,0,250);
+    host.setText(1018,String(metrics.topAttack));
+    host.setText(1377,String(metrics.topSpirit));
+    host.setText(1009,String(metrics.topDefense));
+    host.setText(1378,String(metrics.topAgility));
+    host.setText(1379,String(metrics.topLuck));
+    host.setText(1022,String(metrics.hp));
+    host.setBar(1376,metrics.hp,0,500);
+    host.setText(1011,String(metrics.mp));
+    host.setBar(1380,metrics.mp,0,250);
     host.setText(1013,row.experience<0?'--':String(row.experience));
     host.setBar(1381,row.experience<0?100:row.experience,0,100);
-    host.setText(1006,String(row.attack));
-    host.setBar(1382,row.attack,0,400);
-    host.setText(1023,String(row.spirit));
-    host.setBar(1383,row.spirit,0,400);
-    host.setText(1024,String(row.defense));
-    host.setBar(1384,row.defense,0,400);
-    host.setText(1012,String(row.agility));
-    host.setBar(1385,row.agility,0,400);
-    host.setText(1007,String(row.luck));
-    host.setBar(1386,row.luck,0,400);
-    host.setText(1008,String(row.move));
+    host.setText(1006,String(metrics.attack));
+    host.setBar(1382,metrics.attack,0,400);
+    host.setText(1023,String(metrics.spirit));
+    host.setBar(1383,metrics.spirit,0,400);
+    host.setText(1024,String(metrics.defense));
+    host.setBar(1384,metrics.defense,0,400);
+    host.setText(1012,String(metrics.agility));
+    host.setBar(1385,metrics.agility,0,400);
+    host.setText(1007,String(metrics.luck));
+    host.setBar(1386,metrics.luck,0,400);
+    host.setText(1008,String(metrics.move));
   }
 );
 
@@ -912,7 +1309,7 @@ export const nativeClearPartySetupClickedCandidate=(
  */
 export const nativeTogglePartySetupCandidate=defineNativeFunction(
   {
-    address:'0x0045D85D',name:'FUN_0045d85d',status:'partial',
+    address:'0x0045D85D',name:'FUN_0045d85d',
     evidence:'docs/native-main/pseudocode/0045d85d.c'
   },
   (
@@ -963,6 +1360,7 @@ export const NATIVE_PARTY_SETUP_OFFSETS={
   selected:0x28,
   dialogWindow:0x88,
   candidateStates:0x8c,
+  sortRow:0x104,
   selectedLength:0x108,
   limit:0x10c,
   required:0x110

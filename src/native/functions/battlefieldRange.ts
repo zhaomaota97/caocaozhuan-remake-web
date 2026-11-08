@@ -10,6 +10,7 @@ export interface NativeBattlefieldRangeBuffer {
 }
 
 export interface NativeStrategyCursorInput extends NativeBattlefieldRangeBuffer {
+  viewBytes:Uint8Array;
   mode:number;
   origin:number;
   includeOrigin:boolean;
@@ -265,11 +266,16 @@ export const nativePrepareStrategyCursor=defineNativeFunction(
   {
     address:'0x004539DC',
     name:'FUN_004539dc',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/004539dc.c'
   },
   (input:NativeStrategyCursorInput):void=>{
     requireRangeBuffer(input);
+    if(input.viewBytes.length<0x1b88){
+      throw new RangeError('Native battlefield range view is truncated');
+    }
+    input.viewBytes[0x1b85]=input.mode&0xff;
+    input.viewBytes[0x1b86]=input.origin&0xff;
+    input.viewBytes[0x1b87]=(input.origin>>>8)&0xff;
     input.bytes.fill(0,0,NATIVE_BATTLEFIELD_RANGE_CELLS);
     if((input.mode&255)!==0xff)nativeFillStrategyCursor(input);
   }
@@ -316,31 +322,49 @@ export const nativeRangeCursorContains=defineNativeFunction(
 );
 
 export interface NativeRangeHatchMaskInput {
-  size:number;
+  viewBytes:Uint8Array;
   paletteIndex:number;
+  destination:Uint8Array;
+  destinationY:number;
+  host:{
+    call(address:string,...args:unknown[]):unknown;
+  };
 }
 
 /**
- * Original 0x451DBD alternating-pixel mask. The native function caches this
- * 0x900-byte mask after clearing it and writes the palette byte at every
- * position whose x/y parity matches.
+ * Original 0x451DBD alternating-pixel mask and surface draw. The fixed
+ * 0x900-byte mask at +0x126F is rebuilt only when palette byte +0x6E changes;
+ * the drawing-parameter and surface-blit calls remain in native order.
  */
 export const nativeRangeHatchMask=defineNativeFunction(
   {
     address:'0x00451DBD',
     name:'FUN_00451dbd',
-    status:'partial',
-    evidence:'docs/native-main/pseudocode/00451dbd.c'
+    evidence:
+      'docs/native-main/pseudocode/00451dbd.c; the destination surface ' +
+      'and drawing calls are host sinks'
   },
   (input:NativeRangeHatchMaskInput):Uint8Array=>{
-    const size=input.size;
-    if(size<=0||size*size>0x900)throw new RangeError('Native range hatch is oversized');
-    const mask=new Uint8Array(size*size);
-    for(let y=0;y<size;y++){
-      for(let x=0;x<size;x++){
-        if(y%2===x%2)mask[y*size+x]=input.paletteIndex&255;
+    if(input.viewBytes.length<0x1b6f){
+      throw new RangeError('Native battlefield range view is truncated');
+    }
+    const paletteIndex=input.paletteIndex&0xff;
+    if(input.viewBytes[0x6e]!==paletteIndex){
+      input.viewBytes[0x6e]=paletteIndex;
+      input.viewBytes.fill(0,0x126f,0x1b6f);
+      for(let y=0;y<0x30;y++){
+        for(let x=0;x<0x30;x++){
+          if(y%2===x%2){
+            input.viewBytes[0x126f+y*0x30+x]=paletteIndex;
+          }
+        }
       }
     }
+    const mask=input.viewBytes.subarray(0x126f,0x1b6f);
+    input.host.call('47d1f1',4,0x1f,0);
+    input.host.call(
+      '47e09b',input.destination,input.destinationY,0x30,0x30,mask
+    );
     return mask;
   }
 );
@@ -464,9 +488,11 @@ export const nativeSetBattlefieldOverlayMask=defineNativeFunction(
 );
 
 /**
- * Original 0x453B6D visible-cell predicate. The function first requires the
- * viewport-enabled dword at +0x50, then applies unsigned byte comparisons to
- * the native viewport rectangle at +0x44..+0x47.
+ * Original 0x453B6D exclusion-rectangle predicate. The function first requires
+ * the viewport-enabled dword at +0x50, then tests the cell against the native
+ * 0x453C17 rectangle at +0x44..+0x47. 0x45218F draws only when this returns
+ * zero, so a match removes the cell from the range pass rather than selecting
+ * it.
  */
 export const nativeBattlefieldCellVisible=defineNativeFunction(
   {
@@ -541,8 +567,9 @@ export const nativeMirrorBattlefieldEffectState=defineNativeFunction(
   {
     address:'0x00453EA8',
     name:'FUN_00453ea8',
-    status:'partial',
-    evidence:'docs/native-main/pseudocode/00453ea8.c'
+    evidence:
+      'docs/native-main/pseudocode/00453ea8.c; ' +
+      'calls 0x425BC2, 0x425C26 and 0x425C37 before writing +0x1B70/+0x1B74'
   },
   (
     state:NativeBattlefieldRangeViewState,effect:{bytes:Uint8Array},
@@ -616,23 +643,22 @@ export interface NativeBattleCellOverlayInput {
 }
 
 /**
- * Range-layer branches from original 0x45218F. Strategy selection uses the
- * 0x28 hatch while the movement-enabled branch draws its 0x3C/0x5A hatch and
- * then the Mark 0x0CC0 attack cursor. The native test at control-object
- * +0x64/+0x68 selects the no-movement branch only when both dwords are zero;
- * +0x64 alone selects 0x3C, while the +0x68 manual branch selects 0x5A.
+ * Range-layer branches from original 0x45218F. Strategy and post-menu attack
+ * targeting use the 0x28 hatch when control-object +0x64/+0x68 are both zero.
+ * The movement-enabled branch draws its 0x3C/0x5A hatch and then the Mark
+ * 0x0CC0 attack cursor; +0x64 alone selects 0x3C while +0x68 selects 0x5A.
  */
 export const nativeBattleCellOverlayLayers=defineNativeFunction(
   {
     address:'0x0045218F',
     name:'FUN_0045218f',
-    status:'partial',
-    evidence:'docs/native-main/pseudocode/0045218f.c'
+    evidence:
+      'docs/native-main/pseudocode/0045218f.c; indexed map/cursor buffers and ' +
+      'final raster operations are supplied by the host'
   },
   (input:NativeBattleCellOverlayInput):NativeBattleCellOverlayLayer[]=>{
     if(input.movementContext0x64===0&&input.manualMovement0x68===0){
-      return input.attackKind==='strategy'
-        &&input.attackCell!==0xff&&input.attackCell!==0
+      return input.attackCell!==0xff&&input.attackCell!==0
         ?[{kind:'strategy-hatch',paletteIndex:0x28}]:[];
     }
     const layers:NativeBattleCellOverlayLayer[]=[];
@@ -642,8 +668,7 @@ export const nativeBattleCellOverlayLayers=defineNativeFunction(
         paletteIndex:((input.movementContext0x64!==0?0xe2:0)+0x5a)&0xff
       });
     }
-    if(input.attackKind==='attack'
-      &&input.attackCell!==0xff&&input.attackCell!==0){
+    if(input.attackCell!==0xff&&input.attackCell!==0){
       layers.push({kind:'attack-mark',resourceOffset:0x0cc0});
     }
     return layers;

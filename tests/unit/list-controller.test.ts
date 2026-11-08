@@ -1,5 +1,6 @@
 import {expect,it} from 'vitest';
 import {
+  nativeResizeMenuList,
   nativeActivateColumnListSelection,nativeCancelMenuListDialog,
   nativeActivateFirstListItem,nativeFindFirstListItemState,nativeFindMenuListItem,
   nativeFindAndRedrawListItem,nativeCompareMenuListValues,
@@ -17,6 +18,34 @@ import {
   nativeBuildItemToolbarButtons,nativeBuildCharacterToolbarButtons,
   nativeBuildIndexedItemPoolToolbarButtons,nativeBuildItemPoolToolbarButtons
 } from '../../src/native/functions/listController';
+
+it('preserves 0x464239 list resize and empty-list reserve',()=>{
+  const record={bytes:new Uint8Array(0x50)};
+  const data=new DataView(record.bytes.buffer);
+  data.setUint32(0x10,0x31,true);
+  data.setUint32(0x48,0x32,true);
+  data.setUint32(0x4c,20,true);
+  const target=new Int32Array(4);
+  const calls:string[]=[];
+  const host={
+    sendMessage:(window:number,message:number,wParam:number,lParam:unknown)=>{
+      calls.push(`send:${window}:${message}:${wParam}:${String(lParam)}`);
+      return message===0x1004?0:-1;
+    },
+    endDialog:()=>{},
+    isWindow:()=>true,
+    clientRect:()=>({left:2,top:3,right:40,bottom:30}),
+    listWindow:()=>0x31,
+    lock:()=>calls.push('lock'),
+    unlock:()=>calls.push('unlock'),
+    lockCount:()=>0,
+    setLockCount:()=>{},
+    sendToolbar:()=>{calls.push('toolbar');return 1;}
+  };
+  expect(nativeResizeMenuList(record,target,host)).toBe(1);
+  expect([...target]).toEqual([2,30,40,50]);
+  expect(calls).toEqual(['send:49:4100:0:0']);
+});
 
 it('builds 0x466A73 consumable toolbar buttons in native order',()=>{
   const controller={bytes:new Uint8Array(0x14)};

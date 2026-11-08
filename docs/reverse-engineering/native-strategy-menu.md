@@ -46,3 +46,20 @@ table at `0x48BD40`. The first entries are:
 Column 2 uses `0x425AD0` for the MP value. The browser implementation now
 uses the same three labels and the native effect byte instead of the resource
 placeholder text `Name`.
+
+Right-clicking a selected strategy row enters resource `285`. Its
+`0x46FA85` fields are sourced from the same effect definition: name, effect
+class byte `+0x0F`, MP byte `+0x0E`, target shape byte `+0x0C`, effect shape
+byte `+0x0D`, icon byte `+0x10`, and the IMSG block at `0x96 + effectId`.
+The browser host renders the measured `269x222` dialog and uses the extracted
+`HITAREA`/`EFFAREA` E5 containers for the native `0x41FB35/0x41FC89`
+decompression path. `0x46FA85` writes the decoded 4 KiB buffers into controller
+offsets `+0x24` and `+0x1024`; Canvas reads those buffers for the two range
+previews.
+
+Resource `285` is published only after both range previews are available. The
+host now awaits `HITAREA` and `EFFAREA` before assigning the strategy-detail
+view, and a generation token cancels a pending open after close or replacement.
+A held-network E2E verifies that the modal state remains absent while
+`HITAREA` is pending and appears only after the native 4 KiB resource is ready;
+the existing resource-285 lifecycle/range test remains green.

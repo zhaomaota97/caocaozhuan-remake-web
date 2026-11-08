@@ -1,8 +1,10 @@
 import {defineNativeFunction} from '../registry';
-import {nativeSelectEexBranch} from '../script/eex';
-import {nativeNoop42b510} from './miscNativeFunctions';
+import {selectEexBranchModel} from '../script/eex';
 import {
-  nativeThunk41957f,nativeThunk41958e,type NativeThunkHost
+  nativeIdentityValue418aa0,nativeNoop42b510
+} from './miscNativeFunctions';
+import {
+  nativeThunk41957f,nativeThunk41958e,type NativeThunkDispatchHost
 } from './thunks';
 import {
   nativeThunk44f9ef,nativeThunk44f9fe
@@ -16,6 +18,7 @@ import {
 import {
   nativeActorByte2c,nativeUnitSetFirstWord
 } from './recordFields';
+import {nativeRepeatCoreCallback403380} from './coreStateAccessors';
 import {
   nativeSeekResourceFile4191af,nativeReadResourceFile419102,
   nativeInitializeResourceState410910,
@@ -36,7 +39,7 @@ export const nativeBranchSelected418174=defineNativeFunction(
     evidence:'docs/native-main/pseudocode/00418174.c'
   },
   (predicates:number[][],choice:number):boolean=>
-    nativeSelectEexBranch(predicates,choice).selected!==undefined
+    selectEexBranchModel(predicates,choice).selected!==undefined
 );
 
 /** Original 0x418194 branch-slot initializer. */
@@ -70,7 +73,7 @@ export const nativeSelectBranchSlot418545=defineNativeFunction(
     const bytes=new Uint8Array(4);
     new DataView(bytes.buffer).setUint32(0,value>>>0,true);
     nativeCopyObjectSlot(object,0,bytes,host,4);
-    nativeSelectEexBranch(program.predicates,program.choice);
+    selectEexBranchModel(program.predicates,program.choice);
   }
 );
 
@@ -79,7 +82,15 @@ export interface NativeActorThresholdHost {
   itemDefinition(index:number):NativeIndexedRecord;
 }
 
-/** Original 0x41885A byte-sorted actor threshold average. */
+/**
+ * Original 0x41885A byte-sorted actor threshold average.
+ *
+ * The native routine sorts the selected party levels descending, drops
+ * `count / 4` entries from each end, and divides the remaining sum by
+ * `count - 2 * (count / 4)`. The decompiler's stale sum cursor initially hid
+ * this middle-slice contract; the original instructions at 0x4189A3 restore
+ * the cursor from the saved quarter value before the summation loop.
+ */
 export const nativeActorThresholdAverage41885a=defineNativeFunction(
   {
     address:'0x0041885A',name:'FUN_0041885a',
@@ -105,9 +116,8 @@ export const nativeActorThresholdAverage41885a=defineNativeFunction(
       }
     }
     let total=0;
-    while(cursor<count-quarter){
-      total=(total+values[cursor]!)>>>0;
-      cursor=(cursor+1)&0xff;
+    for(let index=quarter;index<count-quarter;index++){
+      total=(total+values[index]!)>>>0;
     }
     const divisor=(count-quarter*2)>>>0;
     if(divisor===0){
@@ -141,6 +151,40 @@ export const nativeInitializeResourceObject418ae0=defineNativeFunction(
       view.setUint32(offset,0,true);
     }
     view.setUint32(0,0x00486628,true);
+    return state;
+  }
+);
+
+export interface NativeResourceContainerState extends NativeResourceObjectState {
+  nativeAddress:number;
+}
+
+export interface NativeResourceContainerHost {
+  call(address:string,...args:unknown[]):number;
+}
+
+/**
+ * Original 0x418A30 resource-container construction. The base object is
+ * initialized, 0x73 elements of 0x40 bytes are visited through 0x403380 and
+ * the derived vtable is installed last.
+ */
+export const nativeInitializeResourceContainer418a30=defineNativeFunction(
+  {
+    address:'0x00418A30',name:'FUN_00418a30',
+    evidence:
+      'docs/native-main/pseudocode/00418a30.c; ' +
+      'docs/native-main/pseudocode/00418aa0.c; ' +
+      'docs/native-main/pseudocode/00418ac0.c'
+  },
+  (state:NativeResourceContainerState):NativeResourceContainerState=>{
+    nativeInitializeResourceObject418ae0(state);
+    nativeRepeatCoreCallback403380(
+      (state.nativeAddress+0x2044)|0,0x40,0x73,
+      address=>{nativeIdentityValue418aa0(address);}
+    );
+    new DataView(
+      state.bytes.buffer,state.bytes.byteOffset,state.bytes.byteLength
+    ).setUint32(0,0x00486610,true);
     return state;
   }
 );
@@ -237,7 +281,7 @@ export const nativeInitializeResourceThunks419570=defineNativeFunction(
     address:'0x00419570',name:'FUN_00419570',
     evidence:'docs/native-main/pseudocode/00419570.c'
   },
-  (host:NativeThunkHost):void=>{
+  (host:NativeThunkDispatchHost):void=>{
     nativeThunk41957f(host);
     nativeThunk41958e(host);
   }
@@ -328,6 +372,67 @@ export const nativeMoveFloatingWindow419f22=defineNativeFunction(
   }
 );
 
+export interface NativeFourDialogState {
+  windows:unknown[];
+  flag14:number;
+  flag18:number;
+  flag1c:number;
+  flag10:number;
+}
+
+export interface NativeFourDialogHost extends NativeFloatingWindowHost {
+  call(address:string,...args:unknown[]):number;
+  createDialog(resource:number,callback:number):unknown;
+  showWindow(window:unknown,command:number):void;
+  redrawWindow(window:unknown,flags:number):void;
+}
+
+/**
+ * Original 0x419D22 four-dialog initialization. Each missing resource-0x129
+ * dialog is created with its own procedure, then all four are positioned,
+ * shown and redrawn at the native 640x440 client size.
+ */
+export const nativeInitializeFourDialogs419d22=defineNativeFunction(
+  {
+    address:'0x00419D22',name:'FUN_00419d22',
+    evidence:
+      'docs/native-main/pseudocode/00419d22.c; ' +
+      'docs/native-main/pseudocode/00419f22.c; ' +
+      'Win32 dialog creation and presentation are host sinks'
+  },
+  (
+    state:NativeFourDialogState,pacing:number,
+    host:NativeFourDialogHost
+  ):void=>{
+    host.call('41a0c0',state);
+    state.flag14=1;
+    state.flag18=1;
+    state.flag1c=1;
+    const callbacks=[0x004195af,0x004199cb,0x00419ae8,0x00419c05];
+    for(let index=0;index<4;index++){
+      if(state.windows[index]===0||state.windows[index]===undefined){
+        state.windows[index]=host.createDialog(
+          0x129,callbacks[index]!
+        );
+      }
+    }
+    host.call('419ec4',state.windows[0]);
+    for(let index=0;index<4;index++){
+      nativeMoveFloatingWindow419f22(
+        state.windows,0,0,index,host
+      );
+      host.showWindow(state.windows[index],5);
+      host.redrawWindow(state.windows[index],0x101);
+      if(pacing===0){
+        host.call('403340',0x004b1b18,4);
+        host.call('42c4e0');
+      }
+    }
+    host.call('4768c0');
+    state.flag10=0;
+  }
+);
+
 /** Original 0x41ED5C in-place row order reversal. */
 export const nativeReverseRows41ed5c=defineNativeFunction(
   {
@@ -382,7 +487,7 @@ export const nativeRunStageThunks44f9e0=defineNativeFunction(
     address:'0x0044F9E0',name:'FUN_0044f9e0',
     evidence:'docs/native-main/pseudocode/0044f9e0.c'
   },
-  (host:NativeThunkHost):void=>{
+  (host:NativeThunkDispatchHost):void=>{
     nativeThunk44f9ef(host);
     nativeThunk44f9fe(host);
   }

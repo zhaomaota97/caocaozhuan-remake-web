@@ -7,13 +7,16 @@ import {
   nativePauseCdAudio,nativePlayMusicTrack,nativePlaySoundAndSetBusy,
   nativePlaySoundWrapper,nativeQueryMusicPlaying,nativeReplayPendingSound,
   nativeResumeCdAudio,nativeSelectMusicTrack,nativeRefreshSoundUi,
+  nativeRefreshObjectSound,
   nativeSetMusicTrack,nativeSilenceBusySound,nativeSoundFile,
   nativeSoundUpdateWrapper,nativeStopMusic,nativeStopSound,
   nativeStopSoundThunk,nativeTerminateMusic,
   nativeTerminateMusic4743ce,
   type NativeCdAudioDeviceHost,type NativeMusicHost,type NativeSoundHost
 } from '../../src/native/functions/sound';
-import type {NativeThunkHost} from '../../src/native/functions/thunks';
+import type {
+  NativeThunkDispatchHost
+} from '../../src/native/functions/thunks';
 
 describe('native sound record and dispatch',()=>{
   it('initializes both captured sound records at their native offsets',()=>{
@@ -115,17 +118,32 @@ describe('native sound record and dispatch',()=>{
     expect(events).toEqual(['play:0:19']);
   });
 
+  it('preserves 0x40205E object sound stop and +0x10 plus 100 playback',()=>{
+    const events:string[]=[];
+    const state=new NativeSoundState({
+      stop(){events.push('stop');},
+      play(id,flags){events.push(`play:${id}:${flags}`);return true;},
+      wait(){}
+    },{bytes:Uint8Array.of(0,0x10)});
+    nativeRefreshObjectSound({bytes:Uint8Array.from({length:0x11},(_,i)=>
+      i===0x10?5:0
+    )},state);
+    expect(events).toEqual(['stop','stop','play:105:3']);
+  });
+
   it('preserves the 0x474350 and 0x47438F initialization call order',()=>{
     const calls:string[]=[];
-    const host:NativeThunkHost={call:(address,...args)=>{
+    const host:NativeThunkDispatchHost={call:(address,...args)=>{
       calls.push(`${address}:${args.join(',')}`);
       return 1;
+    },appendCallback:(callback)=>{
+      calls.push(callback.toString(16));return true;
     }};
     nativeInitializeSoundSystems(host);
     nativeInitializeIdleSoundSystems(host);
     expect(calls).toEqual([
-      '474a70:4942264','474380:',
-      '474ac0:4942256','4743bf:'
+      '474a70:4942264','474380',
+      '474ac0:4942256','4743bf'
     ]);
   });
 

@@ -2,6 +2,10 @@ import {defineNativeFunction} from '../registry';
 import {
   nativeMciDeviceOpen,type NativeMciDeviceState
 } from './mediaLifecycle';
+import {
+  nativeRefreshSystemPalette47c754,type NativePaletteRefreshHost,
+  type NativePaletteRefreshState
+} from './palette';
 
 export interface NativeMciWindowState extends NativeMciDeviceState {
   hookHandle:number;
@@ -93,6 +97,126 @@ export const nativeCloseMediaOverlay41f0cb=defineNativeFunction(
       host.updateWindow(window);
     }
     return 1;
+  }
+);
+
+export type NativeMediaClosePaletteHost=
+  Omit<NativeMciControlHost,'invalidateRect'>
+  &Omit<NativePaletteRefreshHost,'invalidateRect'>
+  &{
+    invalidateRect(
+      window:unknown,rectOrRepaint:number|unknown,erase?:number
+    ):void;
+  };
+
+/**
+ * Original 0x41F80D media-overlay teardown wrapper. The native close result
+ * is preserved while the full 0..0x100 palette range is refreshed afterward.
+ */
+export const nativeCloseMediaOverlayAndPalette41f80d=defineNativeFunction(
+  {
+    address:'0x0041F80D',name:'FUN_0041f80d',
+    evidence:
+      'docs/native-main/pseudocode/0041f80d.c; ' +
+      '0x41F0CB and 0x47C754 retain their explicit host boundaries'
+  },
+  (
+    state:NativeMciWindowState,window:unknown,
+    paletteState:NativePaletteRefreshState,
+    host:NativeMediaClosePaletteHost
+  ):number=>{
+    const result=nativeCloseMediaOverlay41f0cb(state,window,host);
+    nativeRefreshSystemPalette47c754(
+      paletteState,0,0x100,host
+    );
+    return result;
+  }
+);
+
+export interface NativeMediaOverlayLoopState {
+  waitFlag:number;
+  timerValue:number;
+}
+
+export interface NativeMediaOverlayLoopHost extends NativeMciControlHost {
+  cursorState:unknown;
+  ownerWindow:unknown;
+  call(address:string,...args:unknown[]):number;
+}
+
+/**
+ * Original 0x41F4BD video-overlay playback controller. It closes the current
+ * overlay presentation, starts LOGO.AVI playback, then preserves the native
+ * pacing/input loop before restoring the full palette.
+ */
+export const nativePlayMediaOverlay41f4bd=defineNativeFunction(
+  {
+    address:'0x0041F4BD',name:'FUN_0041f4bd',
+    evidence:
+      'docs/native-main/pseudocode/0041f4bd.c; ' +
+      'media, cursor and palette operations remain host calls'
+  },
+  (
+    state:NativeMciWindowState,window:unknown,videoIndex:number,
+    stopRequest:number,resumeRequest:number,returnWithoutClose:number,
+    _reserved:number,pacing:number,
+    loopState:NativeMediaOverlayLoopState,
+    host:NativeMediaOverlayLoopHost
+  ):number=>{
+    if(videoIndex>=4)return 0;
+    let result=1;
+    let stop=stopRequest;
+    let pace=pacing!==0;
+    host.call('475e67',0x004b6a98,0);
+    host.call('4759bc',0);
+    host.call('42c557');
+    const path=host.call(
+      '418f06',0x0048b6d8+videoIndex*4
+    );
+    host.call('47c754',0,0);
+    host.call('41f13b',state,window,path);
+    if(
+      state.hookHandle!==0||host.call('474c11',0x0048b748)!==0
+    ){
+      loopState.waitFlag=0;
+      loopState.timerValue=resumeRequest;
+      while(true){
+        host.call('41f3e4',state,window);
+        let conditionStop=false;
+        while(state.active!==0){
+          host.call('47eac4');
+          if(pace){
+            host.call('42c646',pacing);
+            stop=1;
+            pace=false;
+            loopState.timerValue=1;
+          }
+          const hit=host.call(
+            '4263c5',host.cursorState,host.ownerWindow
+          );
+          const actionable=hit!==0||loopState.waitFlag!==0;
+          if(stop!==0&&actionable){
+            conditionStop=true;
+            break;
+          }
+        }
+        if(conditionStop){
+          result=0;
+          stop=0;
+        }
+        if(stop===0){
+          if(returnWithoutClose!==0)return result;
+          host.call('41f0cb',state,window);
+          host.call('47c754',0,0x100);
+          return result;
+        }
+        host.call(
+          'mciSendCommandA',state.deviceId,0x807,0x100,0
+        );
+      }
+    }
+    host.call('47c754',0,0x100);
+    return 0;
   }
 );
 

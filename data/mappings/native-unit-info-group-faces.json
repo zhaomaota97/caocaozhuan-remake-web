@@ -1,0 +1,233 @@
+{
+  "resourceId": 178,
+  "capture": "analysis/live-startup-20261104-081604",
+  "note": "Only native 240/255 system-face pixels are retained; text, borders, children and other controls remain transparent.",
+  "groups": [
+    {
+      "index": 0,
+      "rect": [
+        12,
+        8,
+        119,
+        33
+      ],
+      "url": "/assets/ui/unit-info/group-face-0.png",
+      "width": 119,
+      "height": 33,
+      "sha256": "4bc74f287c6820fe707f108fecd4fff8c06d593e8f85b9a1c7d133ccf5a539d1"
+    },
+    {
+      "index": 1,
+      "rect": [
+        12,
+        44,
+        119,
+        33
+      ],
+      "url": "/assets/ui/unit-info/group-face-1.png",
+      "width": 119,
+      "height": 33,
+      "sha256": "c8d97f661b77a318aa08e7b0ed364ed390c413dc569d654af8fe4239ea93a200"
+    },
+    {
+      "index": 2,
+      "rect": [
+        12,
+        80,
+        119,
+        33
+      ],
+      "url": "/assets/ui/unit-info/group-face-2.png",
+      "width": 119,
+      "height": 33,
+      "sha256": "a1420489044abfdb3db053f76f7aab5a023d9ef7eae773e061843cf7ef459883"
+    },
+    {
+      "index": 3,
+      "rect": [
+        12,
+        116,
+        119,
+        33
+      ],
+      "url": "/assets/ui/unit-info/group-face-3.png",
+      "width": 119,
+      "height": 33,
+      "sha256": "673cce36030bcc5e09e476aadf2304394917d64c5bacd679c8532a5ab59aab07"
+    },
+    {
+      "index": 4,
+      "rect": [
+        12,
+        152,
+        119,
+        33
+      ],
+      "url": "/assets/ui/unit-info/group-face-4.png",
+      "width": 119,
+      "height": 33,
+      "sha256": "f0b9cf792cc5a60d1d43b290bf8d705d72d747862e8df40dccdbbbe110e18903"
+    },
+    {
+      "index": 5,
+      "rect": [
+        12,
+        188,
+        119,
+        33
+      ],
+      "url": "/assets/ui/unit-info/group-face-5.png",
+      "width": 119,
+      "height": 33,
+      "sha256": "0fe2bf0d1fda94a0c63f5c0e626e20bcfd217485995eb21eb27ebc34d514eae8"
+    }
+  ],
+  "rootGroups": [
+    {
+      "index": 0,
+      "rect": [
+        3,
+        93,
+        116,
+        62
+      ],
+      "url": "/assets/ui/unit-info/root-group-face-0.png",
+      "width": 116,
+      "height": 62,
+      "sha256": "a5d1dde0dfbc15416a22366c1233d026688400eaa3742490999a60e9ba2192e0"
+    },
+    {
+      "index": 1,
+      "rect": [
+        3,
+        161,
+        116,
+        117
+      ],
+      "url": "/assets/ui/unit-info/root-group-face-1.png",
+      "width": 116,
+      "height": 117,
+      "sha256": "bc5c5459620ee005b30cc6470dae1882fa92978df6618f2b7bbd68ce7fb23f97"
+    },
+    {
+      "index": 2,
+      "rect": [
+        69,
+        54,
+        51,
+        30
+      ],
+      "url": "/assets/ui/unit-info/root-group-face-2.png",
+      "width": 51,
+      "height": 30,
+      "sha256": "39efb24ee89f5979dfd65885655d7a44a8c3cb12d771a5bea0a1020c2c4ec752"
+    }
+  ],
+  "additionalGroups": [
+    {
+      "resourceId": 205,
+      "page": 3,
+      "index": 0,
+      "rect": [
+        11,
+        6,
+        122,
+        68
+      ],
+      "url": "/assets/ui/unit-info/group-face-205-0.png",
+      "width": 122,
+      "height": 68,
+      "sha256": "3179f7d1de17011baf5af5005324c0375d21a52b9a6bfb3102f2ab4597fa1afc"
+    }
+  ],
+  "pageBackground": {
+    "url": "/assets/ui/unit-info/page-background.png",
+    "width": 144,
+    "height": 231,
+    "sha256": "2f648ef4044681ec5baf25e1ae36df18e14be22ecaf56b930faa85e5585016ec"
+  },
+  "staticBackgrounds": [
+    {
+      "page": 3,
+      "resourceId": 205,
+      "controlId": 1446,
+      "rect": [
+        12,
+        79,
+        120,
+        123
+      ],
+      "url": "/assets/ui/unit-info/static-1446-background-3.png",
+      "sha256": "d5e74f43e8e555b7ba10c96c4f4a980bf328f57495d577322e1a59673a0940b3"
+    },
+    {
+      "page": 4,
+      "resourceId": 284,
+      "controlId": 1446,
+      "rect": [
+        12,
+        154,
+        121,
+        73
+      ],
+      "url": "/assets/ui/unit-info/static-1446-background-4.png",
+      "sha256": "0a7ce1a843c346ab2da17f312535d26a9e6dcdc15220cbddb7896ad0ae224a70"
+    }
+  ],
+  "movementBackground": {
+    "url": "/assets/ui/unit-info/movement-background-48x48.png",
+    "source": "native-unit-info-child-blit-0012-tab4-SoldierChar.png",
+    "width": 48,
+    "height": 48,
+    "sha256": "eb3efe8709dfe4ad4fc0a11bc287c53e8c3ad43258be5cb7c4f885926656b13f"
+  },
+  "strategyHeader": {
+    "rect": [
+      139,
+      45,
+      119,
+      19
+    ],
+    "url": "/assets/ui/unit-info/strategy-header.png",
+    "width": 119,
+    "height": 19,
+    "sha256": "a354974c1c1d07203c2adde41e8e2fc35316707183d2d12952007706aa4b7cc2"
+  },
+  "tabFrames": [
+    {
+      "index": 0,
+      "url": "/assets/ui/unit-info/tab-frame-0.png",
+      "width": 150,
+      "height": 273,
+      "sha256": "ff0e9098cac06947cf59dcebcefe960ea0cbea2edf4f57cd49311ddbd87fb756"
+    },
+    {
+      "index": 1,
+      "url": "/assets/ui/unit-info/tab-frame-1.png",
+      "width": 150,
+      "height": 273,
+      "sha256": "d7cc4c13f8a884996e470d02be25bdfe3c82581da09590319fec94cf1f230e65"
+    },
+    {
+      "index": 2,
+      "url": "/assets/ui/unit-info/tab-frame-2.png",
+      "width": 150,
+      "height": 273,
+      "sha256": "070fd6a29c9003c7fd64851e2693515a47548217d5c3562b9aa4fae053152704"
+    },
+    {
+      "index": 3,
+      "url": "/assets/ui/unit-info/tab-frame-3.png",
+      "width": 150,
+      "height": 273,
+      "sha256": "1ac30915d1bd6dd34d0fd716867a0a18d1af6cd92510b6bc80c8c230f0205bf4"
+    },
+    {
+      "index": 4,
+      "url": "/assets/ui/unit-info/tab-frame-4.png",
+      "width": 150,
+      "height": 273,
+      "sha256": "b98adee8912addf934bc30af47756e933c303a494bb8049596d5250536134590"
+    }
+  ]
+}

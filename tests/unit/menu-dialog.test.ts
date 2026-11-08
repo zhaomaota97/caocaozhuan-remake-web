@@ -19,9 +19,80 @@ import {
   nativeInitializeMenuNumericDialog,nativeEndMenuNumericDialog,
   nativeSetFormattedDialogText,
   nativeRunMenu145Dialog,nativeRunStrategyMenuWrapper,
+  nativeDrawMenuText,nativeMenuTextMouseAction,nativeWaitForMenuAction,
   type NativeMenuController,
   type NativeMenuObjectHost
 } from '../../src/native/functions/menuDialog';
+import {createNativeTextState} from '../../src/native/functions/textState';
+
+it('preserves 0x42C56B/42C8B0 mouse-gated DBCS text drawing',()=>{
+  const text=createNativeTextState();
+  const textView=new DataView(text.bytes.buffer);
+  textView.setInt32(0x0c,0,true);
+  textView.setInt32(0x10,0x40,true);
+  textView.setInt32(0x14,0,true);
+  textView.setInt32(0x18,0xff,true);
+  const calls:string[]=[];
+  let now=0;
+  const mouseState={bytes:new Uint8Array(0x40),window:'window'};
+  const host={
+    timer:{value:0},
+    mouseState,
+    mouse:{
+      pumpOne:()=>calls.push('mouse-pump'),
+      activeWindow:()=>'window',
+      mainWindow:()=>'window',
+      cursorPosition:()=>({x:4,y:5}),
+      screenToClient:()=>({x:2,y:3}),
+      clientRect:()=>({left:0,top:0,right:20,bottom:20})
+    },
+    nowMs:()=>now+=60,
+    pump:()=>calls.push('pump'),
+    text,
+    textHost:{
+      nativePaceAnimatedFrameCount:(count:number)=>calls.push(`pace:${count}`),
+      drawGlyph:(glyph:{code:number;x:number;y:number})=>{
+        calls.push(`glyph:${glyph.code}:${glyph.x}:${glyph.y}`);
+        return 0;
+      }
+    }
+  };
+  expect(nativeMenuTextMouseAction(host)).toBe(0);
+  expect(nativeDrawMenuText(
+    10,20,Uint8Array.of(0x41,0xa1,0xa2,0x0a,0x42),1,host
+  )).toBe(4);
+  expect(calls).toContain('glyph:65:10:20');
+  expect(calls).toContain('glyph:41378:11:20');
+  expect(host.timer.value).toBeGreaterThan(0);
+});
+
+it('pumps after each 0x42C600 nonzero mouse-action result',()=>{
+  const calls:string[]=[];
+  const mouseState={bytes:new Uint8Array(0x40),window:'window'};
+  new DataView(mouseState.bytes.buffer).setUint32(0x28,1,true);
+  nativeWaitForMenuAction({
+    timer:{value:0},
+    mouseState,
+    mouse:{
+      pumpOne:()=>calls.push('mouse-pump'),
+      activeWindow:()=>'window',
+      mainWindow:()=>'window',
+      cursorPosition:()=>({x:4,y:5}),
+      screenToClient:()=>({x:2,y:3}),
+      clientRect:()=>({left:0,top:0,right:20,bottom:20})
+    },
+    nowMs:()=>0,
+    pump:()=>{
+      calls.push('pump');
+      if(calls.filter(call=>call==='pump').length===2){
+        new DataView(mouseState.bytes.buffer).setUint32(0x28,0,true);
+      }
+    }
+  });
+  expect(calls).toEqual([
+    'pump','mouse-pump','pump','pump','mouse-pump'
+  ]);
+});
 
 it('opens 0x145/147/148/149 modal resources with native callbacks',()=>{
   const calls:string[]=[];
@@ -507,10 +578,10 @@ it('places item and strategy popups at native client 0x10,0x38',()=>{
 
 function objectHost(calls:string[]):NativeMenuObjectHost{
   return {
+    initializeCursor:()=>calls.push('initializeCursor'),
     initialize:()=>calls.push('initialize'),
-    initializeSecondary:()=>calls.push('initializeSecondary'),
     destroy:()=>calls.push('destroy'),
-    cancel:()=>calls.push('cancel'),
+    endDialog:()=>calls.push('endDialog'),
     updateBold:()=>calls.push('updateBold'),
     base:(_controller,message,wParam,lParam)=>{
       calls.push(`base:${message}:${wParam}:${lParam}`);return 91;
@@ -518,7 +589,8 @@ function objectHost(calls:string[]):NativeMenuObjectHost{
     notify:()=>calls.push('notify'),
     paint:()=>calls.push('paint'),
     ownerDraw:()=>calls.push('ownerDraw'),
-    reposition:window=>calls.push(`reposition:${String(window)}`),
+    refreshTemporarySurface:window=>
+      calls.push(`refreshTemporarySurface:${String(window)}`),
     refresh:window=>calls.push(`refresh:${String(window)}`)
   };
 }
@@ -595,10 +667,14 @@ it('preserves 0x46D22E initial, cancel and base dispatch ordering',()=>{
   expect(nativeDispatchMenuObjectMessage(
     controller,0x111,0x507,0,host
   )).toBe(91);
+  expect(nativeDispatchMenuObjectMessage(
+    controller,2,0,0,host
+  )).toBe(0);
   expect(calls).toEqual([
-    'initialize','initializeSecondary',
-    'updateBold','cancel',
-    'reposition:4660','base:273:1287:0'
+    'initializeCursor','initialize',
+    'updateBold','endDialog',
+    'refreshTemporarySurface:4660','base:273:1287:0',
+    'destroy'
   ]);
 });
 

@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
 import {
   NATIVE_AUXILIARY_NEIGHBOR_OFFSETS,
@@ -7,7 +8,8 @@ import {
   nativeAttackPresentationTimeline,nativeAttackSoundEvent,
   nativeAuxiliaryPresentation,
   nativeDamageDisplayFrames,nativeHitSpriteMirrored,nativeUnitRetirementPlan,
-  nativeUnitSpecialIndex,nativeUnitVanishTimeline
+  nativeBattleUnitDetailDisplayFrames450036,
+  nativeUnitSpecialIndex,nativeUnitVanishTimeline,nativeExecuteUnitRetirement
 } from '../../src/native/functions/animation';
 
 describe('native actor animation selectors',()=>{
@@ -205,6 +207,44 @@ describe('native actor animation selectors',()=>{
     });
     expect(nativeUnitRetirementPlan(0,1,1).mode).toBe(2);
     expect(nativeUnitRetirementPlan(0,0,0).mode).toBe(2);
+
+    const records=Array.from(
+      {length:4},()=>({bytes:new Uint8Array(0x24)})
+    );
+    records[0]!.bytes[4]=0x10;records[0]!.bytes[8]=0x10;
+    records[0]!.bytes[0x0e]=4;
+    records[1]!.bytes[4]=0x10;records[1]!.bytes[8]=0xff;
+    records[1]!.bytes[0x0e]=4;
+    records[2]!.bytes[4]=0x11;records[2]!.bytes[8]=0x10;
+    records[2]!.bytes[0x0e]=0;
+    records[3]!.bytes[4]=0x10;records[3]!.bytes[8]=0x10;
+    records[3]!.bytes[0x0e]=1;
+    const resetPlan=nativeUnitRetirementPlan(1,0,1,records,0x10);
+    expect(resetPlan.actorByte08ModeResets?.map(reset=>
+      records.findIndex(record=>record.bytes===reset.actor.bytes)
+    )).toEqual([0,2]);
+  });
+
+  it('wraps 0x45A7B7 retirement lookup, bit 0x80 and return codes',()=>{
+    const records=Array.from(
+      {length:0x73},()=>({bytes:new Uint8Array(0x24)})
+    );
+    const target=records[7]!;
+    new DataView(target.bytes.buffer).setUint16(0,19,true);
+    target.bytes[0x0c]=2;
+    target.bytes[0x0d]=0x81;
+    const calls:string[]=[];
+    expect(nativeExecuteUnitRetirement(19,1,0,records,{
+      retire:(actor,param1,param2)=>
+        calls.push(`retire:${actor.bytes[0x0d]}:${param1}:${param2}`)
+    })).toBe(1);
+    expect(calls).toEqual(['retire:129:1:0']);
+    expect(target.bytes[0x0d]).toBe(1);
+    calls.length=0;
+    expect(nativeExecuteUnitRetirement(20,1,0,records,{
+      retire:()=>calls.push('unexpected')
+    })).toBe(-1);
+    expect(calls).toEqual([]);
   });
 
   it('preserves 0x43D108 neighbor filtering and UNIT_SPC frame order',()=>{
@@ -242,6 +282,18 @@ describe('native actor animation selectors',()=>{
     ]);
   });
 
+  it('includes the native status value in the 0x450036 rolling frames',()=>{
+    expect(nativeBattleUnitDetailDisplayFrames450036(
+      100,20,40,12,5,16
+    )).toEqual([
+      {hp:100,mp:19,status:40},
+      {hp:97,mp:18,status:44},
+      {hp:94,mp:17,status:48},
+      {hp:91,mp:16,status:52},
+      {hp:88,mp:15,status:56}
+    ]);
+  });
+
   it('preserves 0x43EB1F acted-darkening and status-icon selection',()=>{
     expect(nativeActorRenderOverlay(actor(0,6,0,100),0).darkened).toBe(true);
     expect(nativeActorRenderOverlay(actor(0,6,0,0),0).darkened).toBe(false);
@@ -253,5 +305,57 @@ describe('native actor animation selectors',()=>{
       .toMatchObject({offset:0x1a4c0,x:4,y:0});
     expect(nativeActorRenderOverlay(actor(2,0,10,100),0).icon)
       .toMatchObject({offset:0x1a4c0,x:28,y:0});
+  });
+
+  it('matches every 0x43EB1F status-icon mask and phase branch',()=>{
+    const expected:Record<number,Array<[number,number]>>={
+      2:[[0x1a4c0,4],[0x1a4c0,28]],
+      4:[[0x1a3c0,4],[0x1a3c0,28]],
+      6:[[0x1a3c0,28],[0x1a4c0,4]],
+      8:[[0x1a2c0,4],[0x1a2c0,28]],
+      10:[[0x1a4c0,28],[0x1a2c0,4]],
+      12:[[0x1a3c0,28],[0x1a2c0,4]],
+      14:[[0x1a4c0,28],[0x1a2c0,4]]
+    };
+    for(const [mask,directions] of Object.entries(expected)){
+      for(let phase=0;phase<2;phase++){
+        expect(nativeActorRenderOverlay(
+          actor(0,0,Number(mask),100),phase
+        ).icon).toEqual({
+          offset:directions[phase]![0],
+          x:directions[phase]![1],
+          y:0,width:16,height:16
+        });
+      }
+    }
+    expect(nativeActorRenderOverlay(actor(0,0,0,100),0).icon).toBeUndefined();
+  });
+
+  it('matches all 512 captured 0x43EB1F status/phase icon calls',()=>{
+    const oracle=JSON.parse(readFileSync(
+      'docs/reverse-engineering/native-actor-status-icons.json','utf8'
+    )) as {rows:Array<{
+      flags:number;status:number;phase:number;
+      icons:Array<{
+        x:number;y:number;width:number;height:number;offset:number;
+      }>;
+    }>};
+    expect(oracle.rows).toHaveLength(512);
+    for(const row of oracle.rows){
+      const actual=nativeActorRenderOverlay(
+        actor(0,row.flags,row.status,1),row.phase,1
+      ).icon;
+      const expected=row.icons[0];
+      if(!expected){
+        expect(actual,`flags=${row.flags} status=${row.status} phase=${row.phase}`)
+          .toBeUndefined();
+        continue;
+      }
+      expect(actual,`flags=${row.flags} status=${row.status} phase=${row.phase}`)
+        .toEqual({
+          offset:expected.offset,x:expected.x,y:expected.y,
+          width:expected.width,height:expected.height
+        });
+    }
   });
 });

@@ -1,0 +1,229 @@
+{
+  "source": "Ekd5.exe",
+  "captures": [
+    {
+      "resourceId": null,
+      "resourceName": "KANKYOU",
+      "capture": "docs/reverse-engineering/native-dialog-references/KANKYOU.png",
+      "width": 261,
+      "height": 368
+    },
+    {
+      "resourceId": 166,
+      "resourceName": null,
+      "capture": "docs/reverse-engineering/native-dialog-references/166.png",
+      "width": 295,
+      "height": 350
+    },
+    {
+      "resourceId": 167,
+      "resourceName": null,
+      "capture": "docs/reverse-engineering/native-dialog-references/167.png",
+      "width": 308,
+      "height": 224
+    },
+    {
+      "resourceId": 178,
+      "resourceName": null,
+      "capture": "docs/reverse-engineering/native-dialog-references/178.png",
+      "width": 144,
+      "height": 231
+    },
+    {
+      "resourceId": 179,
+      "resourceName": null,
+      "capture": "docs/reverse-engineering/native-dialog-references/179.png",
+      "width": 144,
+      "height": 231
+    },
+    {
+      "resourceId": 186,
+      "resourceName": null,
+      "capture": "docs/reverse-engineering/native-dialog-references/186.png",
+      "width": 597,
+      "height": 305
+    },
+    {
+      "resourceId": 193,
+      "resourceName": null,
+      "capture": "docs/reverse-engineering/native-dialog-references/193.png",
+      "width": 219,
+      "height": 182
+    },
+    {
+      "resourceId": 200,
+      "resourceName": null,
+      "capture": "docs/reverse-engineering/native-dialog-references/200.png",
+      "width": 144,
+      "height": 231
+    },
+    {
+      "resourceId": 205,
+      "resourceName": null,
+      "capture": "docs/reverse-engineering/native-dialog-references/205.png",
+      "width": 144,
+      "height": 231
+    },
+    {
+      "resourceId": 236,
+      "resourceName": null,
+      "capture": "docs/reverse-engineering/native-dialog-references/236.png",
+      "width": 615,
+      "height": 494
+    },
+    {
+      "resourceId": 242,
+      "resourceName": null,
+      "capture": "docs/reverse-engineering/native-dialog-references/242.png",
+      "width": 261,
+      "height": 278
+    },
+    {
+      "resourceId": 279,
+      "resourceName": null,
+      "capture": "docs/reverse-engineering/native-dialog-references/279.png",
+      "width": 89,
+      "height": 122
+    },
+    {
+      "resourceId": 282,
+      "resourceName": null,
+      "capture": "docs/reverse-engineering/native-dialog-references/282.png",
+      "width": 248,
+      "height": 293
+    },
+    {
+      "resourceId": 284,
+      "resourceName": null,
+      "capture": "docs/reverse-engineering/native-dialog-references/284.png",
+      "width": 144,
+      "height": 231
+    },
+    {
+      "resourceId": 285,
+      "resourceName": null,
+      "capture": "docs/reverse-engineering/native-dialog-references/285.png",
+      "width": 269,
+      "height": 222
+    },
+    {
+      "resourceId": 297,
+      "resourceName": null,
+      "capture": "docs/reverse-engineering/native-dialog-references/297.png",
+      "width": 82,
+      "height": 86
+    },
+    {
+      "resourceId": 320,
+      "resourceName": null,
+      "capture": "docs/reverse-engineering/native-dialog-references/320.png",
+      "width": 226,
+      "height": 119
+    },
+    {
+      "resourceId": 325,
+      "resourceName": null,
+      "capture": "docs/reverse-engineering/native-dialog-references/325.png",
+      "width": 493,
+      "height": 353
+    },
+    {
+      "resourceId": 327,
+      "resourceName": null,
+      "capture": "docs/reverse-engineering/native-dialog-references/327.png",
+      "width": 606,
+      "height": 380
+    },
+    {
+      "resourceId": 328,
+      "resourceName": null,
+      "capture": "docs/reverse-engineering/native-dialog-references/328.png",
+      "width": 606,
+      "height": 377
+    },
+    {
+      "resourceId": 329,
+      "resourceName": null,
+      "capture": "docs/reverse-engineering/native-dialog-references/329.png",
+      "width": 492,
+      "height": 380
+    },
+    {
+      "resourceId": 333,
+      "resourceName": null,
+      "capture": "docs/reverse-engineering/native-dialog-references/333.png",
+      "width": 319,
+      "height": 179
+    },
+    {
+      "resourceId": 334,
+      "resourceName": null,
+      "capture": "docs/reverse-engineering/native-dialog-references/334.png",
+      "width": 170,
+      "height": 66
+    },
+    {
+      "resourceId": 335,
+      "resourceName": null,
+      "capture": "docs/reverse-engineering/native-dialog-references/335.png",
+      "width": 606,
+      "height": 419
+    },
+    {
+      "resourceId": 337,
+      "resourceName": null,
+      "capture": "docs/reverse-engineering/native-dialog-references/337.png",
+      "width": 372,
+      "height": 248
+    },
+    {
+      "resourceId": 338,
+      "resourceName": null,
+      "capture": "docs/reverse-engineering/native-dialog-references/338.png",
+      "width": 372,
+      "height": 248
+    },
+    {
+      "resourceId": 339,
+      "resourceName": null,
+      "capture": "docs/reverse-engineering/native-dialog-references/339.png",
+      "width": 111,
+      "height": 125
+    },
+    {
+      "resourceId": 340,
+      "resourceName": null,
+      "capture": "docs/reverse-engineering/native-dialog-references/340.png",
+      "width": 198,
+      "height": 125
+    },
+    {
+      "resourceId": 345,
+      "resourceName": null,
+      "capture": "docs/reverse-engineering/native-dialog-references/345.png",
+      "width": 281,
+      "height": 134
+    },
+    {
+      "resourceId": 346,
+      "resourceName": null,
+      "capture": "docs/reverse-engineering/native-dialog-references/346.png",
+      "width": 199,
+      "height": 81
+    },
+    {
+      "resourceId": 347,
+      "resourceName": null,
+      "capture": "docs/reverse-engineering/native-dialog-references/347.png",
+      "width": 283,
+      "height": 143
+    },
+    {
+      "resourceId": 348,
+      "resourceName": null,
+      "capture": "docs/reverse-engineering/native-dialog-references/348.png",
+      "width": 315,
+      "height": 146
+    }
+  ]
+}

@@ -21,8 +21,9 @@ import {
   type NativeEquipmentTables
 } from './equipment';
 import {
-  nativeActorClassFiltered,nativeActorMovementType,nativeAiWeaponGroup
+  nativeActorClassFiltered,nativeAiWeaponGroup
 } from './ai';
+import {nativeMovementType} from './movement';
 import {NativeGameRng,nativeRandomBounded,nativeRandomChance} from './rng';
 import type {NativeLeafRecord} from './recordLeaves';
 import {nativeCharacterMaxHp,nativeCharacterMaxMp} from './growth';
@@ -78,7 +79,6 @@ export const nativeEffectPrimaryScore=defineNativeFunction(
   {
     address:'0x00420EFB',
     name:'FUN_00420efb',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/00420efb.c'
   },
   (input:NativeEffectPrimaryScoreInput):number=>{
@@ -129,7 +129,6 @@ export const nativeEffectAmbushScore=defineNativeFunction(
   {
     address:'0x0042128B',
     name:'FUN_0042128b',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0042128b.c'
   },
   (input:NativeEffectAmbushScoreInput):number=>{
@@ -165,7 +164,6 @@ export const nativeEffectSupportScore=defineNativeFunction(
   {
     address:'0x004213A3',
     name:'FUN_004213a3',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/004213a3.c'
   },
   (input:NativeEffectSupportScoreInput):number=>{
@@ -189,6 +187,15 @@ export interface NativeReverseEffectValueInput {
   battleRecord:NativeLeafRecord;
   characterRecord:NativeLeafRecord;
   slots:readonly NativeAttributeSlot[];
+  /**
+   * 0x43C548 receives `this` as the current target record, but its
+   * `FUN_0043F5E3` power lookup reads the actor at `param_2`, the selected
+   * source slot. These fields keep that split explicit; omitting them falls
+   * back to the target record for callers which already supply the same slot.
+   */
+  powerBattleRecord?:NativeLeafRecord;
+  powerCharacterRecord?:NativeLeafRecord;
+  powerSlots?:readonly NativeAttributeSlot[];
   items:readonly NativeItemAttribute[];
   effectRelation:number;
   rng:NativeGameRng;
@@ -203,14 +210,16 @@ export const nativeReverseEffectValue=defineNativeFunction(
   {
     address:'0x0043C548',
     name:'FUN_0043c548',
-    status:'partial',
-    evidence:'docs/native-main/pseudocode/0043c548.c'
+    evidence:
+      'docs/native-main/pseudocode/0043c548.c; record fields and RNG state ' +
+      'are explicit native-state inputs'
   },
   (input:NativeReverseEffectValueInput):number=>{
     const effect=input.effectId&255;
     const powerInput={
-      battleRecord:input.battleRecord,characterRecord:input.characterRecord,
-      slots:input.slots,items:input.items
+      battleRecord:input.powerBattleRecord??input.battleRecord,
+      characterRecord:input.powerCharacterRecord??input.characterRecord,
+      slots:input.powerSlots??input.slots,items:input.items
     };
     const maximumHp=()=>nativeCharacterMaxHp(
       readDword(input.characterRecord,0x1c),
@@ -710,7 +719,7 @@ export const nativeEffectAccuracy=defineNativeFunction(
     }
 
     if(effect===0x14
-      &&nativeActorMovementType(readByte(firstCharacter,0x2b))===0x0c){
+      &&nativeMovementType(firstCharacter)===0x0c){
       chance=(chance*3)>>1;
     }
     return Math.min(100,chance);
@@ -722,7 +731,6 @@ export const nativeTargetChance=defineNativeFunction(
   {
     address:'0x0043B4B0',
     name:'FUN_0043b4b0',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0043b4b0.c'
   },
   (input:NativeTargetChanceInput):boolean=>{

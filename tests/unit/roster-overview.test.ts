@@ -14,13 +14,17 @@ it('uses the native roster column samples and padding',()=>{
     })
   );
   expect(requested).toEqual([
-    '\u6b66\u5c06\u540d','\u90e8\u961f\u5c5e\u6027','Lv','MAX',
+    '\u6700\u591a\u6b66\u5c06\u6570','\u90e8\u961f\u5c5e\u6027','Lv','MAX',
     '999/999','999/999','\u653b\u51fb','\u7cbe\u795e',
     '\u9632\u5fa1','\u7206\u53d1','\u58eb\u6c14'
   ]);
   expect(widths).toEqual([
     32,32,32,30,30,30,32,32,32,32,32
   ]);
+  const nativeMeasured=[60,48,12,18,42,42,24,24,24,24,24];
+  expect(nativeMeasured.map((width,column)=>
+    nativeRosterColumnWidth(column,()=>width)
+  )).toEqual([72,60,24,28,52,52,36,36,36,36,36]);
 });
 
 it('formats the eleven native roster cells',()=>{
@@ -35,15 +39,15 @@ it('formats the eleven native roster cells',()=>{
     }
   };
   nativePaintRosterRow({
-    battleSlot:0,unitId:0,statusClass:2,classId:1,
-    name:'\u5218\u5907',className:'\u6b65\u5175',
-    level:39,experience:42,
-    hp:77,maxHp:100,mp:13,maxMp:30,attack:88,spirit:33,
-    defense:17,agility:42,luck:51
+    battleSlot:0,unitId:0,statusClass:2,classId:0,
+    name:'\u66f9\u64cd',className:'\u7fa4\u96c4',
+    level:3,experience:0,
+    hp:117,maxHp:117,mp:33,maxMp:33,attack:66,spirit:55,
+    defense:68,agility:49,luck:51
   },host);
   expect(cells.map(cell=>cell.text)).toEqual([
-    '\u5218\u5907','\u6b65\u5175','39','42',' 77/100',' 13/ 30',
-    '88','33','17','42','51'
+    '\u66f9\u64cd','\u7fa4\u96c4','3','0','117/117',' 33/ 33',
+    '66','55','68','49','51'
   ]);
   expect(cells[0]).toMatchObject({left:5,right:35});
   expect(cells[10]).toMatchObject({left:405,right:435});
@@ -75,4 +79,32 @@ it('preserves the native 0x479F91 second-minus-first comparator',()=>{
   expect(nativeCompareRosterRows(first,second,4)).toBe(20);
   expect(nativeCompareRosterRows(first,second,10)).toBe(5);
   expect(nativeCompareRosterRows(first,second,99)).toBe(0);
+});
+
+it('applies the native 0x47A64F selected, disabled and tier colors',()=>{
+  const colors:Array<number|undefined>=[];
+  const row={
+    battleSlot:0,unitId:0,statusClass:2,classId:0,
+    name:'A',className:'B',level:15,experience:0,
+    hp:1,maxHp:2,mp:3,maxMp:4,attack:5,spirit:6,
+    defense:7,agility:8,luck:9,
+    actorFlags1e:0x14,attackTier:2,spiritTier:4,
+    defenseTier:3,agilityTier:3,luckTier:3
+  };
+  const paint=(rowSelected:boolean)=>nativePaintRosterRow(row,{
+    rowRect:()=>({left:0,top:0,right:700,bottom:16}),
+    beginRow:()=>{},
+    columnWidth:()=>40,
+    columnState:()=>0,
+    rowSelected:()=>rowSelected,
+    drawCell:(_column,_text,_rect,_align,color)=>colors.push(color)
+  });
+  paint(false);
+  expect(colors[1]).toBe(0x80);
+  expect(colors.slice(4,9)).toEqual([
+    0x80,0x80,0x80,0xff0000,undefined
+  ]);
+  colors.length=0;
+  paint(true);
+  expect(colors.every(color=>color===undefined)).toBe(true);
 });

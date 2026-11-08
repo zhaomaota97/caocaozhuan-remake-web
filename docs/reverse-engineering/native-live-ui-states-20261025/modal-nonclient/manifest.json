@@ -1,0 +1,388 @@
+{
+  "source": "native Win32 dialog non-client rendering",
+  "background": true,
+  "isolatedDesktop": true,
+  "offscreenPosition": [
+    -30000,
+    -30000
+  ],
+  "closePressedPosition": [
+    100,
+    100
+  ],
+  "closePressedResourceId": 166,
+  "capturedFramedDialogs": 18,
+  "states": [
+    {
+      "resourceId": null,
+      "resourceName": "KANKYOU",
+      "title": "环境设定",
+      "state": "active",
+      "width": 261,
+      "height": 368,
+      "captionHeight": 31,
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/modal-nonclient/resource-KANKYOU-active.png"
+    },
+    {
+      "resourceId": null,
+      "resourceName": "KANKYOU",
+      "title": "环境设定",
+      "state": "inactive",
+      "width": 261,
+      "height": 368,
+      "captionHeight": 31,
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/modal-nonclient/resource-KANKYOU-inactive.png"
+    },
+    {
+      "resourceId": 166,
+      "resourceName": null,
+      "title": "武将情报",
+      "state": "active",
+      "width": 295,
+      "height": 350,
+      "captionHeight": 26,
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/modal-nonclient/resource-166-active.png"
+    },
+    {
+      "resourceId": 166,
+      "resourceName": null,
+      "title": "武将情报",
+      "state": "inactive",
+      "width": 295,
+      "height": 350,
+      "captionHeight": 26,
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/modal-nonclient/resource-166-inactive.png"
+    },
+    {
+      "resourceId": 166,
+      "resourceName": null,
+      "title": "武将情报",
+      "state": "close-pressed",
+      "width": 295,
+      "height": 350,
+      "captionHeight": 26,
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/modal-nonclient/resource-166-close-pressed.png",
+      "screenCapture": "docs/reverse-engineering/native-live-ui-states-20261025/modal-nonclient/resource-166-close-pressed-screen.png"
+    },
+    {
+      "resourceId": 186,
+      "resourceName": null,
+      "title": "部队情报一览",
+      "state": "active",
+      "width": 597,
+      "height": 305,
+      "captionHeight": 31,
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/modal-nonclient/resource-186-active.png"
+    },
+    {
+      "resourceId": 186,
+      "resourceName": null,
+      "title": "部队情报一览",
+      "state": "inactive",
+      "width": 597,
+      "height": 305,
+      "captionHeight": 31,
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/modal-nonclient/resource-186-inactive.png"
+    },
+    {
+      "resourceId": 193,
+      "resourceName": null,
+      "title": "三国志曹操传",
+      "state": "active",
+      "width": 219,
+      "height": 182,
+      "captionHeight": 31,
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/modal-nonclient/resource-193-active.png"
+    },
+    {
+      "resourceId": 193,
+      "resourceName": null,
+      "title": "三国志曹操传",
+      "state": "inactive",
+      "width": 219,
+      "height": 182,
+      "captionHeight": 31,
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/modal-nonclient/resource-193-inactive.png"
+    },
+    {
+      "resourceId": 236,
+      "resourceName": null,
+      "title": "选择武将",
+      "state": "active",
+      "width": 615,
+      "height": 494,
+      "captionHeight": 31,
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/modal-nonclient/resource-236-active.png"
+    },
+    {
+      "resourceId": 236,
+      "resourceName": null,
+      "title": "选择武将",
+      "state": "inactive",
+      "width": 615,
+      "height": 494,
+      "captionHeight": 31,
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/modal-nonclient/resource-236-inactive.png"
+    },
+    {
+      "resourceId": 320,
+      "resourceName": null,
+      "title": "输入数值",
+      "state": "active",
+      "width": 226,
+      "height": 119,
+      "captionHeight": 31,
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/modal-nonclient/resource-320-active.png"
+    },
+    {
+      "resourceId": 320,
+      "resourceName": null,
+      "title": "输入数值",
+      "state": "inactive",
+      "width": 226,
+      "height": 119,
+      "captionHeight": 31,
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/modal-nonclient/resource-320-inactive.png"
+    },
+    {
+      "resourceId": 325,
+      "resourceName": null,
+      "title": "道具一览",
+      "state": "active",
+      "width": 493,
+      "height": 353,
+      "captionHeight": 31,
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/modal-nonclient/resource-325-active.png"
+    },
+    {
+      "resourceId": 325,
+      "resourceName": null,
+      "title": "道具一览",
+      "state": "inactive",
+      "width": 493,
+      "height": 353,
+      "captionHeight": 31,
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/modal-nonclient/resource-325-inactive.png"
+    },
+    {
+      "resourceId": 327,
+      "resourceName": null,
+      "title": "买进",
+      "state": "active",
+      "width": 606,
+      "height": 380,
+      "captionHeight": 31,
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/modal-nonclient/resource-327-active.png"
+    },
+    {
+      "resourceId": 327,
+      "resourceName": null,
+      "title": "买进",
+      "state": "inactive",
+      "width": 606,
+      "height": 380,
+      "captionHeight": 31,
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/modal-nonclient/resource-327-inactive.png"
+    },
+    {
+      "resourceId": 328,
+      "resourceName": null,
+      "title": "装备",
+      "state": "active",
+      "width": 606,
+      "height": 377,
+      "captionHeight": 31,
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/modal-nonclient/resource-328-active.png"
+    },
+    {
+      "resourceId": 328,
+      "resourceName": null,
+      "title": "装备",
+      "state": "inactive",
+      "width": 606,
+      "height": 377,
+      "captionHeight": 31,
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/modal-nonclient/resource-328-inactive.png"
+    },
+    {
+      "resourceId": 329,
+      "resourceName": null,
+      "title": "卖出",
+      "state": "active",
+      "width": 492,
+      "height": 380,
+      "captionHeight": 31,
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/modal-nonclient/resource-329-active.png"
+    },
+    {
+      "resourceId": 329,
+      "resourceName": null,
+      "title": "卖出",
+      "state": "inactive",
+      "width": 492,
+      "height": 380,
+      "captionHeight": 31,
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/modal-nonclient/resource-329-inactive.png"
+    },
+    {
+      "resourceId": 333,
+      "resourceName": null,
+      "title": "宝物图鉴",
+      "state": "active",
+      "width": 319,
+      "height": 179,
+      "captionHeight": 31,
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/modal-nonclient/resource-333-active.png"
+    },
+    {
+      "resourceId": 333,
+      "resourceName": null,
+      "title": "宝物图鉴",
+      "state": "inactive",
+      "width": 319,
+      "height": 179,
+      "captionHeight": 31,
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/modal-nonclient/resource-333-inactive.png"
+    },
+    {
+      "resourceId": 335,
+      "resourceName": null,
+      "title": "地形情报一览",
+      "state": "active",
+      "width": 606,
+      "height": 419,
+      "captionHeight": 31,
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/modal-nonclient/resource-335-active.png"
+    },
+    {
+      "resourceId": 335,
+      "resourceName": null,
+      "title": "地形情报一览",
+      "state": "inactive",
+      "width": 606,
+      "height": 419,
+      "captionHeight": 31,
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/modal-nonclient/resource-335-inactive.png"
+    },
+    {
+      "resourceId": 337,
+      "resourceName": null,
+      "title": "读取进度",
+      "state": "active",
+      "width": 372,
+      "height": 248,
+      "captionHeight": 31,
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/modal-nonclient/resource-337-active.png"
+    },
+    {
+      "resourceId": 337,
+      "resourceName": null,
+      "title": "读取进度",
+      "state": "inactive",
+      "width": 372,
+      "height": 248,
+      "captionHeight": 31,
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/modal-nonclient/resource-337-inactive.png"
+    },
+    {
+      "resourceId": 338,
+      "resourceName": null,
+      "title": "保存进度",
+      "state": "active",
+      "width": 372,
+      "height": 248,
+      "captionHeight": 31,
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/modal-nonclient/resource-338-active.png"
+    },
+    {
+      "resourceId": 338,
+      "resourceName": null,
+      "title": "保存进度",
+      "state": "inactive",
+      "width": 372,
+      "height": 248,
+      "captionHeight": 31,
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/modal-nonclient/resource-338-inactive.png"
+    },
+    {
+      "resourceId": 339,
+      "resourceName": null,
+      "title": "确认",
+      "state": "active",
+      "width": 111,
+      "height": 125,
+      "captionHeight": 31,
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/modal-nonclient/resource-339-active.png"
+    },
+    {
+      "resourceId": 339,
+      "resourceName": null,
+      "title": "确认",
+      "state": "inactive",
+      "width": 111,
+      "height": 125,
+      "captionHeight": 31,
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/modal-nonclient/resource-339-inactive.png"
+    },
+    {
+      "resourceId": 340,
+      "resourceName": null,
+      "title": "三国志曹操传",
+      "state": "active",
+      "width": 198,
+      "height": 125,
+      "captionHeight": 31,
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/modal-nonclient/resource-340-active.png"
+    },
+    {
+      "resourceId": 340,
+      "resourceName": null,
+      "title": "三国志曹操传",
+      "state": "inactive",
+      "width": 198,
+      "height": 125,
+      "captionHeight": 31,
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/modal-nonclient/resource-340-inactive.png"
+    },
+    {
+      "resourceId": 346,
+      "resourceName": null,
+      "title": "确认",
+      "state": "active",
+      "width": 199,
+      "height": 81,
+      "captionHeight": 31,
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/modal-nonclient/resource-346-active.png"
+    },
+    {
+      "resourceId": 346,
+      "resourceName": null,
+      "title": "确认",
+      "state": "inactive",
+      "width": 199,
+      "height": 81,
+      "captionHeight": 31,
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/modal-nonclient/resource-346-inactive.png"
+    },
+    {
+      "resourceId": 348,
+      "resourceName": null,
+      "title": "版本情报",
+      "state": "active",
+      "width": 315,
+      "height": 146,
+      "captionHeight": 31,
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/modal-nonclient/resource-348-active.png"
+    },
+    {
+      "resourceId": 348,
+      "resourceName": null,
+      "title": "版本情报",
+      "state": "inactive",
+      "width": 315,
+      "height": 146,
+      "captionHeight": 31,
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/modal-nonclient/resource-348-inactive.png"
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "source": "synthetic resource-template ListView 1313; runtime geometry is recorded in item-menu-controller/manifest.json",
+  "controller": {
+    "dialogProc": "0x0046D0F8",
+    "listMessageProc": "0x00464A97",
+    "rowPainter": "0x0046776A",
+    "backgroundPainter": "0x00464599/0x004646AF",
+    "columnTypes": [
+      0,
+      4,
+      11
+    ],
+    "rowHeight": 18
+  },
+  "background": true,
+  "offscreenPosition": [
+    -30000,
+    -30000
+  ],
+  "resourceId": 242,
+  "controlId": 1313,
+  "style": 1342243909,
+  "itemCount": 3,
+  "itemSpacing": 2818091,
+  "imageList": 2922618985728,
+  "imageAdd": 0,
+  "columns": [
+    0,
+    1
+  ],
+  "inserted": [
+    0,
+    1,
+    2
+  ],
+  "selectedResult": 1,
+  "foregroundResult": 0,
+  "activeResult": 26480456,
+  "focusBefore": 14880712,
+  "itemRect": [
+    0,
+    24,
+    245,
+    17
+  ],
+  "states": [
+    {
+      "state": "normal",
+      "size": [
+        252,
+        240
+      ],
+      "sha256": "530ea708419e612ebd9b8de444055579a8ea9f89b26d2c6746f657419c444347",
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/item-menu/resource-242-list-normal.png"
+    },
+    {
+      "state": "selected",
+      "size": [
+        252,
+        240
+      ],
+      "sha256": "530ea708419e612ebd9b8de444055579a8ea9f89b26d2c6746f657419c444347",
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/item-menu/resource-242-list-selected.png"
+    },
+    {
+      "state": "hover",
+      "size": [
+        252,
+        240
+      ],
+      "sha256": "530ea708419e612ebd9b8de444055579a8ea9f89b26d2c6746f657419c444347",
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/item-menu/resource-242-list-hover.png"
+    }
+  ],
+  "diagnostics": [
+    {
+      "state": "selected-flag0",
+      "size": [
+        252,
+        240
+      ],
+      "sha256": "7c22862b0855e2717155bdabe3fc887bda67d43b6115d0ecf2fd81d93c8636a8",
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/item-menu/resource-242-list-selected-flag0.png",
+      "note": "PrintWindow flag 0 omits the system background pass"
+    }
+  ]
+}

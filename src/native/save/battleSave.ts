@@ -33,7 +33,6 @@ export const nativeReadBattleSave=defineNativeFunction(
   {
     address:'0x0041AD06',
     name:'FUN_0041ad06',
-    status:'partial',
     evidence:'docs/reverse-engineering/save-format-readable.md'
   },
   (buffer:Uint8Array):NativeBattleSaveActor[]=>{
@@ -67,6 +66,15 @@ export interface NativeBattleSavePatch {
   stateByte?:number;
 }
 
+/** Live runtime inputs consumed by native 0x44F5BE through save 0x41B16A. */
+export interface NativeBattleSaveLiveState {
+  state:{bytes:Uint8Array};
+  actors:readonly NativeActorRecord[];
+  occupancy:Uint8Array;
+  headerByte1:number;
+  headerString:Uint8Array;
+}
+
 export function nativeBuildBattleOccupancy(
   actors:readonly {slot:number;hp:number;hidden:boolean;x:number;y:number}[],
   width:number,height:number,totalSize=NATIVE_BATTLE_SAVE_OCCUPANCY_SIZE
@@ -85,12 +93,28 @@ export const nativeWriteBattleSave=defineNativeFunction(
   {
     address:'0x0041B16A',
     name:'FUN_0041b16a',
-    status:'partial',
     evidence:'docs/reverse-engineering/save-format-readable.md'
   },
-  (source:Uint8Array,patches:readonly NativeBattleSavePatch[]):Uint8Array=>{
+  (
+    source:Uint8Array,patches:readonly NativeBattleSavePatch[],
+    live?:NativeBattleSaveLiveState
+  ):Uint8Array=>{
     validateBattleSave(source);
     const output=Uint8Array.from(source);
+    if(live){
+      nativeWriteBattleState(
+        live.state,live.actors,live.occupancy,live.headerByte1,
+        live.headerString,{
+          write(bytes,offset){
+            if(offset!==0||bytes.length!==output.length){
+              throw new RangeError('Native live save stream length changed');
+            }
+            output.set(bytes);
+          }
+        }
+      );
+      return output;
+    }
     const view=new DataView(output.buffer,output.byteOffset,output.byteLength);
     for(const patch of patches){
       if(!Number.isInteger(patch.slot)||patch.slot<0||patch.slot>=NATIVE_BATTLE_SAVE_ACTOR_COUNT){

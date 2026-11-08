@@ -38,3 +38,12 @@ reconstruction from original layer data. Full native direction/size outputs
 remain covered by the separate sixteen-case probe. Action/status color
 processing is part of the underlying actor texture and is not reclassed by
 the foreground layer. Moving presentations remain outside this claim.
+
+The registered `nativeDrawUnitTerrain45137c` helper was separately audited
+against the native copy direction. `0x47FCFD(resource, local)` and
+`0x41EE53(resource, local)` copy/mirror the selected foreground into the local
+actor surface before the second `0x451913`. The helper previously had those
+arguments reversed and the old unit fixture used all-zero resources, so it did
+not expose the error. Nonzero state-0..3 overlay tests now require the second
+blit to carry the resource data, and the local surface retains the native
+`0x1000`-byte capacity for non-64-pixel first draws.

@@ -62,11 +62,19 @@ boundary after themed control painting.
 `7/8/9/0x12`, icon styles `3/4/5/6/0xE/0xF`, left/center/right text flags and
 the legacy shadow-color branch before resetting the clip region.
 
-`0x472000` now reproduces the owner-draw-fixed ComboBox branch for kind
-`0x65`: background fallback, item text extent, minimum 16-pixel line height,
-centered item rectangle, selected-item flags `0x26`, icon placement and the
-legacy shadow-color branch. GDI icon and text sinks remain host-owned.
+`0x472000` is the owner-draw tab-item callback, not a ComboBox painter. Its
+`CtlType == 0x65` guard is `ODT_TAB`; it reads labels with `TCM_GETITEMA` and
+item geometry with `TCM_GETITEMRECT`. The port registers it as
+`nativePaintOwnerDrawTabItem` and preserves the background fallback,
+minimum 16-pixel line height, centered item rectangle, selected-item flags
+`0x26`, icon placement and legacy shadow-color branch. The icon branch is
+selected by `TCITEM.iImage >= 0`, not by the row index. GDI icon and text sinks
+remain host-owned.
 
-The environment-settings Dialog Pattern control `1488` now invokes
-`0x472000` instead of manually positioning its selected item text. The
-dropdown arrow remains a host-drawn ComboBox component.
+The KANKYOU Dialog Pattern control `1488` is a standard `CBS_DROPDOWNLIST`
+(`CBS_OWNERDRAWFIXED` is absent), so it must not invoke `0x472000`. Its closed
+face is host-drawn from the live `settings-normal.png` capture: `#a0a0a0`
+outer border, `#696969` inner dark bevel, `#e3e3e3` light bevel, white field,
+`#f0f0f0` drop button and a left-aligned text inset. The native popup below it
+remains the separately captured `ComboLBox` state with 12-pixel rows and the
+hover-only `#0078d4` fill.

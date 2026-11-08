@@ -5,8 +5,10 @@ import {
   nativeDrawControlBackground,nativeDrawControlText,
   nativeDrawSystemControlBackground,
   nativeDrawTextWithShadow,nativeDrawTransparentControlBackground,
+  nativeDrawOffsetTextRect41ecf8,
+  nativeRenderTextBitmap41e9b4,
   nativePaintSystemControl,nativeRenderControlText,
-  nativePaintComboItem,
+  nativePaintOwnerDrawTabItem,
   nativeDrawButtonIcon,
   nativeInitializeProgressText,
   nativeResolveButtonPaint,
@@ -309,11 +311,12 @@ describe('native UI drawing wrappers',()=>{
     ]);
   });
 
-  it('preserves 0x472000 ComboBox item geometry and selected flags',()=>{
+  it('preserves 0x472000 ODT_TAB item geometry and selected flags',()=>{
     const calls:string[]=[];
-    const result=nativePaintComboItem(
+    const result=nativePaintOwnerDrawTabItem(
       {class8Initialized:false,class1Initialized:false},{
-        kind:0x65,itemIndex:2,window:'window',drawContext:'dc',background:15,
+        kind:0x65,itemIndex:5,imageIndex:2,window:'window',
+        drawContext:'dc',background:15,
         rect:{left:0,top:0,right:100,bottom:30}
       },4,undefined,{
         beginControlDrawing:()=>calls.push('begin'),
@@ -346,6 +349,34 @@ describe('native UI drawing wrappers',()=>{
       'icon:2:29:1:42:18:true',
       'color:8','text:abc:-1:38:8:29:1:71:19:1'
     ]);
+
+    calls.length=0;
+    nativePaintOwnerDrawTabItem(
+      {class8Initialized:true,class1Initialized:true},{
+        kind:0x65,itemIndex:2,imageIndex:-1,window:'window',
+        drawContext:'dc',background:15,
+        rect:{left:0,top:0,right:100,bottom:30}
+      },4,undefined,{
+        beginControlDrawing:()=>{},
+        rootWindow:()=> 'root',
+        clientPointInRoot:()=>({x:0,y:0}),
+        clientRect:()=>({left:0,top:0,right:100,bottom:30}),
+        systemColor:index=>index,
+        initializeClass8:()=>{},
+        initializeClass1:()=>{},
+        drawClass8:()=>1,
+        drawClass1:()=>1,
+        fillRect:()=>{},
+        itemText:()=> 'abc',
+        textExtent:()=>({width:20,height:10}),
+        itemRect:()=>({left:0,top:0,right:100,bottom:20}),
+        drawItemIcon:()=>calls.push('unexpected-icon'),
+        isEnabled:()=>true,
+        legacyTextShadowEnabled:()=>false,
+        renderText:(_dc,_text,_length,flags)=>calls.push(`flags:${flags}`)
+      }
+    );
+    expect(calls).toEqual(['flags:37']);
   });
 
   it('draws shadow and foreground through native 0x47130C order',()=>{
@@ -402,5 +433,78 @@ describe('native UI drawing wrappers',()=>{
       contentRect:{left:3,top:3,right:82,bottom:20},
       textFlags:0x25
     });
+  });
+
+  it('offsets all 0x41ECF8 rectangle coordinates before drawing',()=>{
+    const calls:unknown[][]=[];
+    const rect={left:1,top:2,right:81,bottom:42};
+    nativeDrawOffsetTextRect41ecf8(
+      rect,3,32,0x1234,'text',4,{
+        call:(address:string,...args:unknown[])=>{
+          calls.push([address,...args]);
+          return 0;
+        }
+      }
+    );
+    expect(rect).toEqual({left:4,top:5,right:84,bottom:45});
+    expect(calls).toEqual([
+      ['47d239',4,0x34,0],
+      ['41e9b4',rect,16,32,'text',4,0,0]
+    ]);
+  });
+
+  it('renders and vertically flips the 0x41E9B4 text bitmap',()=>{
+    const calls:unknown[][]=[];
+    const info={handle:'info',bytes:new Uint8Array(0x30)};
+    const bits=new Uint8Array(40);
+    for(let row=0;row<10;row++)bits.fill(row,row*4,row*4+4);
+    nativeRenderTextBitmap41e9b4(
+      {left:0,top:10,right:100,bottom:50},8,16,
+      'AB',0,1,0,{
+        mainWindow:'main',
+        strlen:()=>2,
+        getDC:()=> 'screen',
+        createCompatibleDC:()=> 'memory',
+        createFont:(height,width)=>`font:${height}:${width}`,
+        selectObject:(_dc,object)=>{
+          calls.push(['select',object]);
+          return 'previous';
+        },
+        measureText:()=>({width:20,height:10}),
+        allocate:()=>info,
+        free:handle=>calls.push(['free',handle]),
+        createDibSection:()=>({bitmap:'bitmap',bits}),
+        setBackgroundColor:()=>calls.push(['background']),
+        setTextColor:()=>calls.push(['text-color']),
+        textOut:()=>{
+          calls.push(['text-out']);
+          for(let row=0;row<10;row++)bits.fill(row,row*4,row*4+4);
+        },
+        deleteObject:object=>calls.push(['delete',object]),
+        deleteDC:()=>calls.push(['delete-dc']),
+        releaseDC:()=>calls.push(['release-dc']),
+        showError:()=>calls.push(['error']),
+        call:(address:string,...args:unknown[])=>{
+          calls.push([address,...args]);
+          return 0;
+        }
+      }
+    );
+    const data=new DataView(info.bytes.buffer);
+    expect([
+      data.getUint32(0,true),data.getUint32(4,true),
+      data.getUint32(8,true),data.getUint16(0x0c,true),
+      data.getUint16(0x0e,true),data.getUint32(0x14,true)
+    ]).toEqual([0x28,32,10,1,1,40]);
+    expect(bits[0]).toBe(9);
+    expect(bits[36]).toBe(0);
+    expect(calls[0]).toEqual(['select','font:-16:8']);
+    expect(calls.find(([name])=>name==='47e382')).toEqual([
+      '47e382',40,25,32,10,bits
+    ]);
+    expect(calls.slice(-6)).toEqual([
+      ['free','info'],['select','previous'],['delete','font:-16:8'],
+      ['delete-dc'],['delete','bitmap'],['release-dc']
+    ]);
   });
 });

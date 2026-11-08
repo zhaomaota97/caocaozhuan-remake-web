@@ -3,6 +3,9 @@ import {describe,expect,it} from 'vitest';
 import {
   nativeEexTurnPredicate,nativeEexUnitValuePredicate
 } from '../../src/native/script/predicates';
+import {
+  nativeEexConfigModePredicateHandler
+} from '../../src/native/script/eexAdvancedHandlers';
 
 describe('native EEX numeric predicates',()=>{
   it('matches all 360 captured unit and turn comparison rows',()=>{
@@ -16,5 +19,14 @@ describe('native EEX numeric predicates',()=>{
         :nativeEexTurnPredicate(row.turn,row.threshold,row.operator);
       expect(actual,JSON.stringify(row)).toBe(row.expected);
     }
+  });
+
+  it('preserves opcode 45 flag, row and sentinel semantics',()=>{
+    expect(nativeEexConfigModePredicateHandler(20,false,0x12340014)).toBe(0);
+    expect(nativeEexConfigModePredicateHandler(20,true,0x12340014)).toBe(1);
+    expect(nativeEexConfigModePredicateHandler(20,true,19)).toBe(0);
+    expect(nativeEexConfigModePredicateHandler(1,true,0xabcd0001)).toBe(1);
+    expect(nativeEexConfigModePredicateHandler(23,true,0xffff0017)).toBe(1);
+    expect(nativeEexConfigModePredicateHandler(0x8000,true,0)).toBe(5);
   });
 });

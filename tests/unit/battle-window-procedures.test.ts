@@ -1,10 +1,13 @@
 import {describe,expect,it} from 'vitest';
 import {
+  nativeBattleMouseActivate474e57,
   nativeButaiSlctWindowProc,nativeGoButaiSlctWindowProc,
   nativeDispatchBattleCommand,
   nativeDestroyEmbeddedWindow,
   nativeEndTurnCommand,
   nativeHexMapNameWindowProc,nativeMainBattleWindowProc,
+  nativeMouseActionState,nativeMouseHitState,nativeRefreshBattleMousePosition,
+  nativeRefreshMousePosition,
   nativeNextUnexecutedUnitCommand,nativeOpenSmallMapCommand,
   nativeOpenVictoryConditions,
   nativeSmallMapWindowProc,nativeUpdatePointerInput,
@@ -29,6 +32,34 @@ function baseHost(calls:string[]):NativeWindowProcHost{
 }
 
 describe('native battle window procedures',()=>{
+  it('preserves 0x4261DD/4263C5/425C0D mouse state order',()=>{
+    const state={bytes:new Uint8Array(0x40),window:'window' as unknown};
+    const calls:string[]=[];
+    const host={
+      pumpOne:()=>calls.push('pump'),
+      activeWindow:()=>{calls.push('active');return 'window';},
+      mainWindow:()=>{calls.push('main');return 'window';},
+      cursorPosition:()=>{calls.push('cursor');return {x:12,y:20};},
+      screenToClient:()=>{calls.push('client');return {x:3,y:4};},
+      clientRect:()=>({left:0,top:0,right:10,bottom:10})
+    };
+    expect(nativeRefreshMousePosition(state,'window',host)).toBe(0x18);
+    const view=new DataView(state.bytes.buffer);
+    expect([view.getInt32(0x10,true),view.getInt32(0x14,true)]).toEqual([12,20]);
+    expect([view.getInt32(0x18,true),view.getInt32(0x1c,true)]).toEqual([3,4]);
+    view.setInt32(0x28,5,true);
+    expect(nativeMouseHitState(state,'window',host)).toBe(5);
+    expect(nativeMouseActionState(state,host)).toBe(1);
+    view.setInt32(0x28,0,true);
+    view.setInt32(0x30,2,true);
+    expect(nativeMouseActionState(state,host)).toBe(2);
+    expect(calls).toContain('pump');
+
+    calls.length=0;
+    nativeRefreshBattleMousePosition(state,host);
+    expect(calls).toEqual(['pump','main','active','cursor','client']);
+  });
+
   it('preserves small-map, end-turn and next-unit command order',()=>{
     const calls:string[]=[];
     let runtime=true,visible=false;
@@ -209,6 +240,12 @@ describe('native battle window procedures',()=>{
       'dialog-hook','default:953',
       'forward','default:1025'
     ]);
+  });
+
+  it('maps WM_MOUSEACTIVATE y gates to MA_ACTIVATEANCHOR',()=>{
+    expect(nativeBattleMouseActivate474e57(false,100)).toBe(0);
+    expect(nativeBattleMouseActivate474e57(true,56)).toBe(0);
+    expect(nativeBattleMouseActivate474e57(true,57)).toBe(2);
   });
 
   it('preserves the native 0x474C59 command table',()=>{

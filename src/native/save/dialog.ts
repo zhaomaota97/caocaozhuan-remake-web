@@ -65,8 +65,8 @@ export const nativeSaveListSelection=defineNativeFunction(
 
 export interface NativeSaveLoadActivationHost {
   invokeVirtual(record:NativeDialogRecord,offset:number,argument:number):number;
-  load(slot:number):boolean;
-  save(slot:number):boolean;
+  load(slot:number):boolean|Promise<boolean>;
+  save(slot:number):boolean|Promise<boolean>;
   endDialog(window:number,result:number):void;
 }
 
@@ -80,15 +80,15 @@ export const nativeActivateSaveLoadRow=defineNativeFunction(
     name:'FUN_0041ac86',
     evidence:'docs/native-main/pseudocode/0041ac86.c'
   },
-  (
+  async (
     record:NativeDialogRecord,slot:number,sound:NativeSoundState,
     host:NativeSaveLoadActivationHost
-  ):void=>{
+  ):Promise<void>=>{
     if(host.invokeVirtual(record,0x20,slot)===0)return;
     nativeRefreshSoundUi(sound);
-    const completed=readU32(record,0x26c)===0
-      ?host.load(slot)
-      :host.save(slot);
+    const completed=await (
+      readU32(record,0x26c)===0?host.load(slot):host.save(slot)
+    );
     if(completed)host.endDialog(readU32(record,0xc),slot);
   }
 );

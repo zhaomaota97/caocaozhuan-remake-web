@@ -1,0 +1,101 @@
+{
+  "contracts": [
+    {
+      "id": "captured-fastcall-ecx",
+      "callingConvention": "fastcall",
+      "omittedArguments": [
+        "ECX"
+      ],
+      "addresses": [
+        "4032b0",
+        "4032d0",
+        "4036c0",
+        "405d69",
+        "4180c1",
+        "4192c5"
+      ],
+      "reason": "The call site supplies the stack argument while the enclosing presentation, startup or combat host resolves the native ECX object from its scoped state.",
+      "evidence": [
+        "docs/native-main/pseudocode/004032b0.c",
+        "docs/native-main/pseudocode/004032d0.c",
+        "docs/native-main/pseudocode/004036c0.c",
+        "docs/native-main/pseudocode/00405d69.c",
+        "docs/native-main/pseudocode/004180c1.c",
+        "docs/native-main/pseudocode/004192c5.c",
+        "src/native/functions/battleInitialization.ts",
+        "src/native/functions/battleTurn.ts",
+        "src/native/functions/startupLeaves.ts",
+        "src/app/session.ts"
+      ]
+    },
+    {
+      "id": "ignored-fastcall-edx",
+      "callingConvention": "fastcall",
+      "omittedArguments": [
+        "EDX"
+      ],
+      "addresses": [
+        "407126",
+        "407157",
+        "407188",
+        "4071b9",
+        "4071ea",
+        "40721b",
+        "40724a",
+        "43f8be"
+      ],
+      "reason": "Ghidra exposes EDX as a second formal parameter, but it is carry state rather than an input. 0x407C0E replaces its low byte before every lookup and propagates only callee returns; 0x407A09 likewise replaces the carry before use. The host may omit this non-semantic register.",
+      "evidence": [
+        "docs/native-main/pseudocode/00407126.c",
+        "docs/native-main/pseudocode/0040721b.c",
+        "docs/native-main/pseudocode/00407a09.c",
+        "docs/native-main/pseudocode/00407c0e.c",
+        "docs/native-main/pseudocode/0043f8be.c"
+      ]
+    },
+    {
+      "id": "captured-thiscall-this",
+      "callingConvention": "thiscall",
+      "omittedArguments": [
+        "this"
+      ],
+      "addresses": [
+        "403340",
+        "40379b",
+        "40397d",
+        "403a85",
+        "4065a0",
+        "40ec84",
+        "40ecbc",
+        "40ecf4",
+        "40ed0a",
+        "40ed36",
+        "41dc43",
+        "41fb35",
+        "41fc89",
+        "443aed",
+        "4539dc",
+        "45533d",
+        "475fc7"
+      ],
+      "reason": "The call site supplies only the declared value arguments. The enclosing UI, resource, duel, battle-action or combat host identifies the native this object by address, view, resource context or actor slot.",
+      "evidence": [
+        "docs/native-main/pseudocode/00403340.c",
+        "docs/native-main/pseudocode/0040379b.c",
+        "docs/native-main/pseudocode/0040ec84.c",
+        "docs/native-main/pseudocode/0040ed36.c",
+        "docs/native-main/pseudocode/0041dc43.c",
+        "docs/native-main/pseudocode/0041fb35.c",
+        "docs/native-main/pseudocode/0041fc89.c",
+        "docs/native-main/pseudocode/00443aed.c",
+        "docs/native-main/pseudocode/004539dc.c",
+        "docs/native-main/pseudocode/0045533d.c",
+        "docs/native-main/pseudocode/00475fc7.c",
+        "src/native/functions/battleUnitDetailPanel.ts",
+        "src/native/functions/duelPresentation.ts",
+        "src/native/functions/legacyTextRenderer.ts",
+        "src/app/session.ts"
+      ]
+    }
+  ]
+}

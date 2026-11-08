@@ -3,7 +3,7 @@ import {
   nativeEexActorActionHandler,nativeEexActorCoordinateHandler,
   nativeEexActorRectangleHandler,nativeEexActorTextHandler,
   nativeEexActorValueAltHandler,nativeEexActorValueHandler,
-  nativeEexActorStatusHandler,nativeEexConfigByte04Handler,
+  nativeEexActorClassHandler,nativeEexConfigByte04Handler,
   nativeEexConfigByte11Handler,nativeEexConfigByteEqualsHandler,
   nativeEexConfigTextHandler,nativeEexFlashActorHandler,nativeEexOrientationHandler,
   nativeEexUiParameterHandler,nativeEexUnitPairHandler,
@@ -17,13 +17,13 @@ import {
 } from '../../src/native/script/eexAdvancedHandlers';
 
 describe('advanced native EEX handlers',()=>{
-  it('preserves UI/config reads and actor status writes',()=>{
+  it('preserves UI/config reads and actor class writes',()=>{
     expect(nativeEexUiParameterHandler(9)).toEqual({status:1,value:9});
     expect(nativeEexUiParameterHandler(0x8000)).toEqual({status:5});
-    expect(nativeEexActorStatusHandler(17,3)).toEqual({
-      status:1,command:{unitId:17,status:3}
+    expect(nativeEexActorClassHandler(17,3)).toEqual({
+      status:1,command:{unitId:17,classId:3}
     });
-    expect(nativeEexActorStatusHandler(0x8000,3)).toEqual({status:5});
+    expect(nativeEexActorClassHandler(0x8000,3)).toEqual({status:5});
     expect(nativeEexConfigByte11Handler(0x12f)).toEqual({status:1,value:0x2f});
     expect(nativeEexConfigByte04Handler(7)).toEqual({status:1,value:7});
     expect(nativeEexConfigByteEqualsHandler(3,true,3)).toBe(1);
@@ -89,10 +89,11 @@ describe('advanced native EEX handlers',()=>{
       status:1,command:{unitId:17,attribute:2,operation:1,value:5}
     });
     expect(nativeEexActorStatHandler(17,7,1,5)).toEqual({status:0});
-    expect(nativeEexCharacterFlagHandler(17,2,3)).toEqual({
+    expect(nativeEexCharacterFlagHandler(17,2,3,false)).toEqual({
       status:1,command:{unitId:17,field:2,value:3}
     });
-    expect(nativeEexCharacterFlagHandler(0xffff,2,3)).toEqual({status:1});
+    expect(nativeEexCharacterFlagHandler(17,2,3,true)).toEqual({status:1});
+    expect(nativeEexCharacterFlagHandler(0xffff,2,3,false)).toEqual({status:1});
     expect(nativeEexCharacterByteCompareHandler(17,3,0,3)).toBe(1);
     expect(nativeEexCharacterByteCompareHandler(17,3,1,3)).toBe(0);
     const effectTable=Array.from({length:128},()=>({bytes:new Uint8Array(0x40)}));
@@ -130,6 +131,12 @@ describe('advanced native EEX handlers',()=>{
     expect(actorFlags.every(value=>value===0)).toBe(true);
     expect(nativeEexMapObjectHandler([2,3,4,5,0xffff])).toEqual({
       status:1,command:{index:2,x:3,y:4,mode:5,flag:0}
+    });
+    expect(nativeEexMapObjectHandler([2,3,4,5,0])).toEqual({
+      status:1,command:{index:2,x:3,y:4,mode:5,flag:0}
+    });
+    expect(nativeEexMapObjectHandler([2,3,4,5,1])).toEqual({
+      status:1,command:{index:2,x:3,y:4,mode:5,flag:1}
     });
     expect(nativeEexMapEffectCommandHandler([1,2,3,4,5,0xffff,7])).toEqual({
       status:1,command:{first:1,second:2,third:3,x:4,y:5,from:0,to:7}

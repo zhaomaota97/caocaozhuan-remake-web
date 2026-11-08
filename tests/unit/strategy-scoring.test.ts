@@ -128,12 +128,50 @@ describe('native strategy scoring leaves',()=>{
     expect(nativeReverseEffectValue({...base,effectId:0x42})).toBe(150);
     expect(nativeReverseEffectValue({...base,effectId:0x27,targetHp:100,noRandom:1}))
       .toBe(50);
+    const powerCharacterRecord={bytes:characterRecord.bytes.slice()};
+    powerCharacterRecord.bytes[0x17]=110;
+    const powerBattleRecord={bytes:battleRecord.bytes.slice()};
+    expect(nativeReverseEffectValue({
+      ...base,effectId:0x27,targetHp:100,noRandom:1,
+      powerBattleRecord,powerCharacterRecord
+    })).toBe(51);
     expect(nativeReverseEffectValue({...base,effectId:0x27,targetHp:100}))
       .toBe(59);
     expect(nativeReverseEffectValue({...base,effectId:0x28,targetHp:100,noRandom:1}))
       .toBe(100);
     expect(nativeReverseEffectValue({...base,effectId:0x2c,targetHp:100,
       targetMp:18,effectRelation:5})).toBe(2);
+  });
+
+  it('covers every 0x43C548 effect-value branch',()=>{
+    const rng=new NativeGameRng(1);
+    const characterRecord={bytes:new Uint8Array(0x48)};
+    characterRecord.bytes[0x17]=100;
+    characterRecord.bytes[0x19]=100;
+    new DataView(characterRecord.bytes.buffer)
+      .setUint32(0x1c,200,true);
+    characterRecord.bytes[0x20]=20;
+    const battleRecord={bytes:new Uint8Array(0x24)};
+    battleRecord.bytes[0x1a]=3;
+    battleRecord.bytes[7]=3;
+    const base={
+      targetSlot:1,noRandom:1,targetHp:100,targetMp:18,
+      battleRecord,characterRecord,slots:[],items:[],
+      effectRelation:5,rng
+    };
+    for(const effectId of [0x26,0x42]){
+      expect(nativeReverseEffectValue({...base,effectId})).toBe(100);
+    }
+    for(const effectId of [0x27,0x29]){
+      expect(nativeReverseEffectValue({...base,effectId})).toBe(50);
+    }
+    for(const effectId of [0x28,0x2a,0x2b,0x43]){
+      expect(nativeReverseEffectValue({...base,effectId})).toBe(100);
+    }
+    for(const effectId of [0x2c,0x2d]){
+      expect(nativeReverseEffectValue({...base,effectId})).toBe(2);
+    }
+    expect(nativeReverseEffectValue({...base,effectId:0xff})).toBe(0);
   });
 
   it('preserves 0x43F5E3/0x43F67F target strength and proc thresholds',()=>{

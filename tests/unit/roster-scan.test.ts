@@ -1,10 +1,24 @@
 import {expect,it} from 'vitest';
 import {
   nativeClassifyDirection42855f,nativeCollectRosterRecords427e77,
+  nativeCollectAvailableCharacterIds,
   nativeInitializeClassTables426c32,nativeInitializeRosterRecords426bd5,
   nativeSelectOldestClass427040,nativeUpdateClassAges426f52,
   nativeFillMapIndices4276f3
 } from '../../src/native/functions/rosterScan';
+
+it('collects 0x4768C0 available character ids through index 0xAD',()=>{
+  const output=new Uint32Array(0x200).fill(7);
+  const count=nativeCollectAvailableCharacterIds(output,{
+    characterRecord:index=>{
+      const bytes=new Uint8Array(0x48);
+      bytes[0x2a]=index===0||index===3||index===0xad?0:1;
+      return {bytes};
+    }
+  });
+  expect(count).toBe(3);
+  expect([...output.slice(0,5)]).toEqual([0,3,0xad,0xffffffff,0xffffffff]);
+});
 
 it('initializes all 128 roster records through 0x426BD5',()=>{
   const records=new Map<number,{bytes:Uint8Array}>();

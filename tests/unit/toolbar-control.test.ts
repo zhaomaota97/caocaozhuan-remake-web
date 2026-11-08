@@ -5,6 +5,8 @@ import {
   nativeDestroyControlLifecycle,nativeDestroyStaticControl,
   nativeDestroyGlobalToolbarControl,
   nativeDestroyToolbarControl,nativeDestroyToolbarControlInner,
+  nativeDestroyToolbarOwner,nativeDestroyToolbarOwner46250e,
+  nativeDestroyToolbarOwner4727c0,
   nativeEndWindowUpdate,nativeFitTabWidths,nativeIncrementCaptureCounter,
   nativeInitializeControl463322,nativeInitializeControlLifecycle,
   nativeInitializeWindowControl47b3c0,
@@ -14,6 +16,26 @@ import {
 } from '../../src/native/functions/toolbarControl';
 
 describe('native toolbar control helpers',()=>{
+  it('preserves the 0x46250E/4727C0/4727F0 owner teardown chain',()=>{
+    const child={bytes:new Uint8Array(4)};
+    new DataView(child.bytes.buffer).setUint32(0,0,true);
+    const parent={bytes:new Uint8Array(4)};
+    new DataView(parent.bytes.buffer).setUint32(0,0x22,true);
+    const freed:string[]=[];
+    const host={
+      resolve:(pointer:number)=>pointer===0x22?child:undefined,
+      freeNode:(node:{bytes:Uint8Array})=>{
+        freed.push(node===child?'child':'parent');
+      }
+    };
+    expect(nativeDestroyToolbarOwner46250e(parent,host)).toBeUndefined();
+    expect(freed).toEqual(['child']);
+    nativeDestroyToolbarOwner(parent,1,host);
+    expect(freed).toEqual(['child','child','parent']);
+    expect(nativeDestroyToolbarOwner4727c0(child,1,host)).toBe(child);
+    expect(freed.at(-1)).toBe('child');
+  });
+
   it('constructs 0x463322 derived-control fields in native order',()=>{
     const state={
       currentVtable:0,window:99,oldWindowProc:88,controller:'controller',
@@ -114,10 +136,15 @@ describe('native toolbar control helpers',()=>{
 
   it('preserves the 0x475790/475830/463C83/46279F destruction order',()=>{
     const calls:string[]=[];
-    const registry={head:{window:7,controller:'controller'}};
+    const registry={head:{
+      window:119,controller:'first',
+      next:{window:7,controller:'controller'}
+    }};
     const global={count:2,registry};
     const record={bytes:new Uint8Array(0x60)};
     new DataView(record.bytes.buffer).setUint32(0x18,0x5151,true);
+    new DataView(record.bytes.buffer).setUint32(0x44,0x1234,true);
+    new DataView(record.bytes.buffer).setUint32(0x48,0x77,true);
     const state={
       currentVtable:0,window:7,oldWindowProc:0x1234,
       controller:record
@@ -133,8 +160,7 @@ describe('native toolbar control helpers',()=>{
       releaseExtra:(value:unknown)=>calls.push(`extra:${String(value)}`),
       destroyExtension:(value:unknown)=>
         calls.push(`extension:${String(value)}`),
-      remove:(_registry:typeof registry,window:number)=>
-        calls.push(`remove:${window}`),
+      releaseNode:(node:{window:number})=>calls.push(`remove:${node.window}`),
       setWindowProc:(window:number,procedure:number)=>{
         calls.push(`wndproc:${window}:${procedure}`);
         return procedure;
@@ -145,11 +171,14 @@ describe('native toolbar control helpers',()=>{
     nativeDestroyToolbarControl(state,global,host);
     expect(calls).toEqual([
       'vtable:4747040','extra:20817',
+      'remove:119','wndproc:119:4660',
       'remove:7','wndproc:7:4660','registry:true'
     ]);
     expect(state.currentVtable).toBe(0x486f00);
     expect(global.registry).toBeUndefined();
     expect(state.oldWindowProc).toBe(0);
+    expect(new DataView(record.bytes.buffer).getUint32(0x44,true)).toBe(0);
+    expect(new DataView(record.bytes.buffer).getUint32(0x48,true)).toBe(0x77);
     calls.length=0;
     global.count=2;
     nativeDestroyToolbarControlInner(state,global,host);

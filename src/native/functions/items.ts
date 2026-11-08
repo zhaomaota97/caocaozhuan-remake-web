@@ -1,6 +1,6 @@
 import {defineNativeFunction} from '../registry';
 import {
-  nativeCharacterByte11,nativeUnitSetFirstWord
+  nativeCharacterByte11,nativeCopyRecordWord,nativeUnitSetFirstWord
 } from './recordFields';
 import {
   nativeConfigDerivedByte07,nativeItemDualFlag,nativeItemTypeLessTwo,
@@ -13,6 +13,12 @@ import {
   nativeDispatchMenuMainFlow,type NativeMenuMainFlowHost
 } from './menuDialog';
 import {nativeWriteEquipmentSlotTriplet} from './equipment';
+import {
+  nativeBattleCellToClient,nativeClientCellToBattleCell
+} from './camera';
+import {
+  NATIVE_CLASS_PROMOTION_FORMAT,NATIVE_LEARNED_STRATEGY_FORMAT
+} from './nativeMessages';
 
 export interface NativeManualItemAction {bytes:Uint8Array;}
 
@@ -95,6 +101,17 @@ export const nativeDecrementConsumableInventory=defineNativeFunction(
 
 export interface NativeManualRestoreHost {
   call(address:string,...args:number[]):number;
+  battleView?():{bytes:Uint8Array};
+  beginResource():void;
+  endResource():void;
+  maximumHp(slot:number):number;
+  maximumMp(slot:number):number;
+  unitName?(slot:number):Uint8Array;
+  className?(classId:number):Uint8Array;
+  effectName?(effectId:number,classId:number):Uint8Array;
+  presentFormattedMessage?(
+    format:Uint8Array,mode:number,args:readonly Uint8Array[]
+  ):void;
 }
 
 function bindRestoreTarget(
@@ -116,8 +133,9 @@ function copyActorPosition(
   host:NativeManualRestoreHost
 ):number{
   const position=host.call('403360',targetSlot)&0xffff;
-  host.call('4065a0',position);
-  writeItemWord(action,0x19,position);
+  nativeCopyRecordWord(
+    action,0x19,{bytes:Uint8Array.of(position&255,(position>>>8)&255)},0
+  );
   return position;
 }
 
@@ -126,7 +144,7 @@ function selectManualItemTarget(
   host:NativeManualRestoreHost
 ):number{
   const selected=host.call(
-    '45533d',action.bytes[2],action.bytes[0x18],4,action.bytes[0]
+    '45533d',0x004b4250,action.bytes[2],action.bytes[0x18],4,action.bytes[0]
   )&255;
   writeItemU8(action,3,selected);
   if(selected!==0xff)bindRestoreTarget(action,selected,host,true);
@@ -148,7 +166,7 @@ export const nativeManualHpController=defineNativeFunction(
       writeItemU32(action,0x10,readItemU32(action,0x0c));
     }else{
       const selected=host.call(
-        '45533d',action.bytes[2],action.bytes[0x18],4,action.bytes[0]
+        '45533d',0x004b4250,action.bytes[2],action.bytes[0x18],4,action.bytes[0]
       )&255;
       writeItemU8(action,3,selected);
       if(selected===0xff)return;
@@ -181,7 +199,7 @@ export const nativeManualMpController=defineNativeFunction(
   (action:NativeManualItemAction,host:NativeManualRestoreHost):void=>{
     requireItemBytes(action,0,0x20);
     const selected=host.call(
-      '45533d',action.bytes[2],action.bytes[0x18],4,action.bytes[0]
+      '45533d',0x004b4250,action.bytes[2],action.bytes[0x18],4,action.bytes[0]
     )&255;
     writeItemU8(action,3,selected);
     if(selected===0xff)return;
@@ -469,7 +487,6 @@ export const nativeSelectItemPoolSlot=defineNativeFunction(
   {
     address:'0x0040D79C',
     name:'FUN_0040d79c',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0040d79c.c'
   },
   (
@@ -510,7 +527,6 @@ export const nativeSelectPackedItemSlot=defineNativeFunction(
   {
     address:'0x0040D910',
     name:'FUN_0040d910',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0040d910.c'
   },
   (
@@ -565,7 +581,7 @@ export const nativeAddItem=defineNativeFunction(
 );
 
 export interface NativeRemoveItemHost {
-  commonRecord(controller:NativeIndexedRecord):NativeCommonRecord;
+  ownerRecord(controller:NativeIndexedRecord):NativeCommonRecord;
   callbackObject(controller:NativeIndexedRecord):unknown;
   invokeSlot58(object:unknown,item:Uint8Array):number;
 }
@@ -582,16 +598,16 @@ export const nativeRemoveItem=defineNativeFunction(
     index:number,
     host:NativeRemoveItemHost
   ):0|1=>{
-    const common=host.commonRecord(controller);
-    if(nativeTripleByte2e(common,index)===0xff)return 1;
+    const owner=host.ownerRecord(controller);
+    if(nativeTripleByte2e(owner,index)===0xff)return 1;
     const item=Uint8Array.of(
-      nativeTripleByte2e(common,index),
-      nativeTripleByte2f(common,index),
-      nativeTripleByte30(common,index)
+      nativeTripleByte2e(owner,index),
+      nativeTripleByte2f(owner,index),
+      nativeTripleByte30(owner,index)
     );
     const result=host.invokeSlot58(host.callbackObject(controller),item)&0xff;
     if(result>199)return 0;
-    nativeWriteEquipmentSlotTriplet(common,index,0xff,0,0);
+    nativeWriteEquipmentSlotTriplet(owner,index,0xff,0,0);
     return 1;
   }
 );
@@ -1015,7 +1031,7 @@ export const nativeStatFruitController=defineNativeFunction(
   {address:'0x0041D080',name:'FUN_0041D080',evidence:'native-stat-fruit-controller.json'},
   (action:NativeManualItemAction,host:NativeManualRestoreHost):void=>{
     requireItemBytes(action,0,0x20);
-    const growth=host.call('41dd70',action.bytes[0])&255;
+    const growth=host.call('41dd70',readItemU32(action,0x14))&255;
     let statValue=0,rankValue=0,marker=0xff;
     const target=selectManualItemTarget(action,host);
     if(target===0xff)return;
@@ -1105,9 +1121,9 @@ export const nativeExperienceItemController=defineNativeFunction(
     const storedExperience=host.call('406650',target)&255;
     const itemValue=host.call('41dd70',action.bytes[0])&255;
     host.call('408950',target,(storedExperience+itemValue)>>>0,1);
-    const maximumHp=host.call('40721b',target)>>>0;
+    const maximumHp=host.maximumHp(target)>>>0;
     host.call('43f6cd',target,action.bytes[0],maximumHp);
-    const maximumMp=host.call('40724a',target)>>>0;
+    const maximumMp=host.maximumMp(target)>>>0;
     host.call('43f70e',target,action.bytes[0],maximumMp);
   }
 );
@@ -1123,14 +1139,16 @@ export const nativePromotionItemController=defineNativeFunction(
   {
     address:'0x0041D4DB',
     name:'FUN_0041d4db',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0041d4db.c; native-promotion-state-sequence.json'
   },
   (action:NativeManualItemAction,host:NativeManualRestoreHost):void=>{
     requireItemBytes(action,0,0x20);
+    host.beginResource();
     const target=selectManualItemTarget(action,host);
-    if(target===0xff)return;
-    if(host.call('41c4e9',action.bytes[0],target,0)===0)return;
+    if(target===0xff||host.call('41c4e9',action.bytes[0],target,0)===0){
+      host.endResource();
+      return;
+    }
     host.call('41c762',action.bytes[0],0xffffffff);
     writeItemU32(action,0x1c,1);
 
@@ -1139,53 +1157,93 @@ export const nativePromotionItemController=defineNativeFunction(
     const mpGrowth=(host.call('4095a0',target,6)&255)<<1;
     host.call('406e17',target,5,(hpGrowth&255));
     host.call('406e17',target,6,(mpGrowth&255));
-    host.call('43f6cd',target,0,host.call('40721b',target)>>>0);
-    host.call('43f70e',target,0,host.call('40724a',target)>>>0);
+    host.call('43f6cd',target,0,host.maximumHp(target)>>>0);
+    host.call('43f70e',target,0,host.maximumMp(target)>>>0);
 
     host.call('45778f',host.call('409500',target),0x0b,0,0);
     host.call('41fb35',0,0x0048bbd0);
-    host.call('43fc48',target);
-    host.call('41fc89',0,host.call('43fc48',target)&255,0);
-    host.call('4192c5',0);
-    host.call('47fcfd',0,0,0);
+    let buffer=host.call('47fa40',0x004ae4c8,0x6900,0,4);
+    let oldArt=host.call('43fc48',target);
+    host.call('41fc89',0,oldArt&255,buffer);
+    const cleared=host.call('47fa40',0x004ae4c8,0,0,4);
+    const savedArt=host.call('47fa40',0x004ae4c8,0x8d00,0,4);
+    host.call('47fcfd',savedArt,cleared,0x900);
     host.call('40dff0',target,(oldClass+1)&255);
-    host.call('41fc89',0,host.call('43fc48',target)&255,0);
-    host.call('47fcfd',0,0,0);
+    buffer=host.call('47fa40',0x004ae4c8,0x6900,0,4);
+    const newArt=host.call('43fc48',target);
+    host.call('41fc89',0,newArt&255,buffer);
+    const newArtBase=host.call('47fa40',0x004ae4c8,0x900,0,4);
+    host.call('47fcfd',savedArt,newArtBase,0x900);
     host.call('4192c5',0);
+
+    const packedCell=host.call('403360',target)&0xffff;
+    const battleView=host.battleView?.();
+    if(!battleView)throw new RangeError(
+      'Native promotion battle view is missing'
+    );
+    const client=nativeBattleCellToClient(battleView,packedCell);
+    const relative=nativeClientCellToBattleCell(battleView,packedCell);
+    const clientX=client.x,clientY=client.y;
+    const relativeX=relative.x,relativeY=relative.y;
 
     host.call('47467a',0x004b69b0,0x21,1);
     for(let phase=0;phase<0x10;phase++){
       host.call('41e5db');
-      host.call('4303c0',0,0x30,0x30,(phase>>1)+1);
-      host.call('45137c',0,0,0x30,0x30,target,0);
+      host.call('4036f9',relativeX,relativeY);
+      buffer=host.call('47fa40',0x004ae4c8,0,0,4);
+      host.call('4303c0',buffer,0x30,0x30,(phase>>1)+1);
+      buffer=host.call('47fa40',0x004ae4c8,0,0,4);
+      host.call(
+        '45137c',clientX,clientY,
+        0x30,0x30,target,buffer
+      );
       host.call('41e5f6');
       host.call('403340',0x004b1b18,1);
       host.call('42c4e0');
     }
     host.call('47467a',0x004b69b0,0x0c,1);
     for(let phase=0;phase<0x10;phase++){
-      host.call('47fcfd',0,0,0x900);
+      const source=host.call('47fa40',0x004ae4c8,0,0,4);
+      const destination=host.call('47fa40',0x004ae4c8,0x900,0,4);
+      host.call('47fcfd',destination,source,0x900);
       host.call('41e5db');
-      host.call('4303c0',0,0x30,0x30,(0x10-phase)>>1);
-      host.call('45137c',0,0,0x30,0x30,target,0);
+      host.call('4036f9',relativeX,relativeY);
+      buffer=host.call('47fa40',0x004ae4c8,0,0,4);
+      host.call('4303c0',buffer,0x30,0x30,(0x10-phase)>>1);
+      buffer=host.call('47fa40',0x004ae4c8,0,0,4);
+      host.call(
+        '45137c',clientX,clientY,
+        0x30,0x30,target,buffer
+      );
       host.call('41e5f6');
       host.call('403340',0x004b1b18,1);
       host.call('42c4e0');
     }
+    const promotedClass=host.call('41df70',target)&255;
     host.call('407757',target);
-    host.call('42f699',2);
+    host.presentFormattedMessage?.(
+      NATIVE_CLASS_PROMOTION_FORMAT,2,[
+        host.unitName?.(target)??new Uint8Array(),
+        host.className?.(promotedClass)??new Uint8Array()
+      ]
+    );
 
-    const currentClass=host.call('41df70',target)&255;
+    const currentClass=promotedClass;
     for(let effect=0;effect<0x44;effect++){
       if(host.call('409580',effect,(currentClass-1)&255)!==0)continue;
       const requiredLevel=host.call('409580',effect,currentClass)&255;
       if(requiredLevel===0)continue;
       if(requiredLevel>host.call('4065d0',target))continue;
-      host.call('45f710',effect);
-      host.call('42f699',2);
+      host.call('45f710',0x004af4c0+effect*0x46);
+      host.presentFormattedMessage?.(
+        NATIVE_LEARNED_STRATEGY_FORMAT,2,[
+          host.effectName?.(effect,currentClass)??new Uint8Array()
+        ]
+      );
     }
     host.call('43fe2c',target);
     host.call('43fcc9',target);
+    host.endResource();
   }
 );
 
@@ -1199,7 +1257,6 @@ export const nativeManualItemDispatch=defineNativeFunction(
   {
     address:'0x0041DC43',
     name:'FUN_0041DC43',
-    status:'partial',
     evidence:'native-manual-item-dispatch-inventory.json'
   },
   (

@@ -95,13 +95,16 @@ describe('native worker thread state',()=>{
       pumpMessage:()=>{},
       exitThread:()=>{},
       call:(address,...args)=>calls.push(`${address}:${args.join(',')}`)
-        ?? 0
+        ?? 0,
+      appendCallback:(callback:number)=>{
+        calls.push(callback.toString(16));return true;
+      }
     });
     const view=new DataView(record.bytes.buffer);
     expect([
       0,4,8,0xc,0x10,0x18,0x1c,0x20
     ].map(offset=>view.getUint32(offset,true))).toEqual(Array(8).fill(0));
     expect([...record.bytes.slice(0x14,0x18)]).toEqual([0xaa,0xaa,0xaa,0xaa]);
-    expect(calls).toEqual(['47c638:']);
+    expect(calls).toEqual(['47c638']);
   });
 });

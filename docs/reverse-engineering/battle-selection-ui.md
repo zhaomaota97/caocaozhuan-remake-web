@@ -29,6 +29,43 @@ flag and unsigned `+0x44..+0x47` viewport rectangle. `0x453A40` clears the
 `0x640` cursor layer and marks the selected actor's native cell when the slot
 is not `0xFF`. Boundary tests cover all four new functions.
 
+The 2026-11-07 live S_01 pointer differential corrected the host's use of
+`0x453B6D`. The native caller is:
+
+```text
+iVar4 = FUN_00453B6D(view, cellX, cellY);
+if (iVar4 == 0) {
+    draw movement/attack/cursor layers for this cell
+}
+```
+
+The predicate therefore identifies the current 4x3 unit-information
+exclusion rectangle; it is not an allow-list for range cells. When `+0x50`
+is zero the predicate returns zero for every cell and the complete range is
+drawn. The Web full-field and partial battlefield refresh paths previously
+continued on zero, which hid the real movement range after a unit click and
+kept only the excluded rectangle. Both paths now draw on zero, skip on one,
+and leave `+0x50`/`+0x44..+0x47` untouched. The S_01 real-pointer capture now
+shows the same 48-cell blue movement field and three-cell red attack cursor as
+the native `native-player-selected.png` transaction. The focused range E2E
+also verifies that enabling a 4x3 exclusion removes movement pixels only
+inside that rectangle and leaves every outside pixel unchanged.
+
+The real-pointer Web trace is reproducible without the debug selector:
+
+```text
+node tools/capture-r01-s01-web-state.mjs --viewport 974x881 \
+  --select-slot 0 --native-select-click --clear-selected-hover \
+  --camera 0,48 --animation-phase 5 --weather-frame 1 \
+  --canvas-out analysis/r01-s01-web-native-click-clear-canvas.png \
+  --selected-out analysis/r01-s01-web-native-click-clear.png \
+  --out analysis/r01-s01-web-native-click-clear.json
+```
+
+The resulting state reports `actionMenuReady=false`, 48 movement cells and
+three attack cells. This avoids the former debug-only post-movement selection
+state, which could conceal an input/render regression.
+
 Strategy selection uses the separate native range state from `0x4539DC` and
 `0x452898`. `0x45533D` clears the `0x12C0` influence layer, fills it through
 `0x436586`, then builds the `0x4AF4A8` cursor mask from the effect shape.
@@ -36,10 +73,11 @@ Opposing-target modes do not include the caster cell; same-side modes do.
 The browser now feeds this native cursor mask directly to the selection
 overlay instead of deriving a red/green colour from faction relation.
 
-Strategy cells are rendered with the `0x451DBD` alternating-pixel hatch using
-palette index `0x28`. They are not Mark resource frames selected by relation.
-The red `0x0CC0` overlay belongs to the `0x45218F` influence/cursor branch and
-must not be used as a generic strategy-range colour.
+Strategy and post-menu attack-target cells are rendered with the `0x451DBD`
+alternating-pixel hatch using palette index `0x28`. They are not Mark resource
+frames selected by relation. The `0x0CC0` overlay belongs to the
+`0x45218F` movement-enabled influence/cursor branch and must not be used as a
+generic strategy or attack-target colour.
 
 Unit selection keeps the native movement and attack layers separate. `0x438308`
 writes per-cell movement costs into `0x12C0`; `0x43F8BE` supplies the actor's
@@ -51,11 +89,51 @@ Range layer selection is now driven directly by the `0x45218F` port. In the
 movement-enabled branch the native order is movement hatch followed by attack
 Mark, while the no-movement/strategy branch uses the `0x28` alternating hatch.
 The renderer no longer decides layer presence or ordering independently.
+The `0x0CC0` Mark is gated only by a nonzero `0x4AF4A8` cursor cell in that
+branch; it is not limited to the attack command and also appears in the native
+move-selection branch.
+
+The complete slot-0 selection field is now pinned against the target-process
+indexed surface rather than a DWM-scaled window image. The native and Web
+`960x752` battlefield regions are byte-identical (`0/721,920` differing RGB
+pixels) with `19,623` movement-blue, `4,259` attack-red and `283` cursor-white
+pixels. This comparison caught a second post-actor `0x1EC0` draw in the Web
+renderer. `0x45218F` draws the selected-cell cursor before `0x43EB1F` draws
+the actor, so the later Web marker covered 138 native actor pixels and has
+been removed. Reproduce with `native-slot0-range-surface.spec.ts` and
+`npm run verify:range-surface`; the fixture metadata also pins native config
+byte `0x4B3D0D = 5`. The source trace is
+`analysis/live-startup-20261030-105846`. The same capture pipeline run
+`analysis/live-startup-20261030-111339` pins the post-command Attack surface:
+control `+0x64/+0x68` are both zero, config byte `0x4B3D0D` is `4`, there are
+no movement-blue pixels, and both native/Web `960x752` fields are exactly
+`0/721,920` pixels with `7,671` attack-red and `283` cursor-white pixels.
+
+Choosing the action-menu attack command enters `0x43DADA -> 0x45533D(mode 1)`.
+That target-selector transaction clears and rebuilds the `0x12C0` influence
+buffer, then builds the `0x4AF4A8` cursor from the attack shape. In the target
+loop those selectable cells are consumed by `0x45218F`. Unlike the initial
+unit-selection and AI branches, mode 1 leaves both control dwords zero. The
+native surface therefore uses the `0x28` hatch, whose map-0 palette decodes to
+RGB `240,0,0`; it does not draw the `0x3C` movement hatch. Web previously
+forced `+0x64 = 1`, suppressed the zero-context cursor layer and rendered the
+wrong blue movement shape. `beginAttackSelection` now preserves `(0,0)`, and
+the indexed-surface verifier requires exact equality for the complete target
+frame.
+
+Run `analysis/live-startup-20261030-112659` selects saved slot 15 as a second
+actor/range state. The native surface pins control `+0x64/+0x68 = 0/1` and
+config byte `0x4B3D0D = 4`; its complete `960x752` field matches Web at
+`0/721,920` RGB pixels with `4,722` attack-red and `315` cursor-white pixels.
+This proves the manual allied branch uses the same actor-specific movement
+geometry and cursor ordering as slot 0 rather than a faction-derived host
+rule.
 
 The geometry is actor-specific rather than faction-specific: movement budget,
 movement type, terrain cost, class range and equipped items all come from that
-actor. Normal manual selection uses the `0x5A` movement hatch; actor byte
-`+0x0E == 7` and the AI turn controller use `0x3C`. In the current scene
+actor. Normal manual selection uses the `0x5A` movement hatch when `+0x68` is
+set; actor byte `+0x0E == 7` and the AI turn controller use `0x3C`.
+Post-menu attack targeting sets neither field and uses `0x28`. In the current scene
 palette those indices decode to dark blue and dark red respectively, so the
 manual movement range must not use the red hatch. The palette decision is
 derived from the movement-controller state consumed by `0x45218F`, not from
@@ -74,10 +152,71 @@ then uses `0x5A` when `+0x68` is set, `0x3C` when `+0x64` is set, and `0x28`
 only when both fields are zero. These fields and their precedence are now
 preserved directly rather than reconstructed from a red/blue faction rule.
 
-The S00 marker coordinates come from the native saved-unit-scene fixture, not
-from visual approximation. They are rendered above the map/range layer and
-below actors, matching `0x45218F`'s cell draw order.
+The 27 S00 marker coordinates belong to the `Sv00s.e5s` saved scenario, not to
+the fresh `S00` scenario. `0x44C188` clears the marker layer and `0x456DE6`
+rebuilds it from active object records; a fresh S00 page has 250 `0xFF`
+records and therefore no markers. Saved type-zero cells are rendered above the
+map/range layer and below actors, matching `0x45218F`'s draw order.
 
 `0x4544D3` is now used for battlefield hover updates. Camera fields are
 converted to viewport-local cells, the result is written to `+0x54/+0x55`,
-and zoom modes select the original 1x1, 3x3 or 5x5 refresh region.
+and zoom modes select the original 1x1, 3x3 or 5x5 refresh region. The
+renderer consumes the native cursor cell and draws Mark `0x1EC0` on every
+valid battlefield cell, including empty terrain. Clearing the hover sends the
+cursor outside the view and erases the previous white cell.
+
+All camera producers now share the same viewport-camera synchronization and
+pointer re-query transaction. The wheel host advances one native 48-pixel
+camera cell, while `0x454709` owns edge cursor modes and repeated edge scroll.
+After `0x43D538` completes movement, the movement/attack layers are cleared
+before `0x43DDE3` presents the action menu. See
+`native-battle-pointer-action-parity.md`.
+
+## Full-field status-icon closure (2026-11-03)
+
+The initial close attempt exposed a real `8,971`-pixel residual across the
+three captured fields. All initial differences formed 28 isolated `11x16`
+status-icon crops, while the range-owned color counts still matched exactly.
+Reading the original indexed surface identified the exact mask-8 branch:
+
+```text
+phase even: resource 0x1A2C0 at actor-relative x=4
+phase odd:  resource 0x1A2C0 at actor-relative x=28
+```
+
+The prior Web mapping used `0x1A3C0` for even phases and put the odd-phase icon
+at x=4. Correcting the resource and x branch closes all three complete fields:
+
+- initial slot-0 selection: `0/721,920`;
+- Attack target selection: `0/721,920`;
+- slot-15 allied selection: `0/721,920`.
+
+The verified range-color counts remain `19,623` blue / `4,259` red / `283`
+cursor for initial selection, `0` blue / `7,671` red / `283` cursor for
+Attack, and `0` blue / `4,722` red / `315` cursor for slot 15.
+
+The raw Mark-index resource and the 256-case call-level trace remain available
+in `data/mappings/status-icon-art.json` and
+`analysis/native-status-icon-render-20261103.json`.
+
+## Slot-3/4 AI-style range closure (2026-11-03)
+
+`analysis/live-startup-20261103-072221` captures slot `3`/unit `23` through the
+real `0x43DDE3 -> 0x43D538 -> 0x45218F` click transaction. The actor has live
+mode byte `+0x0E = 7`, so the native controller stores `+0x64 = 1` and
+`+0x68 = 0`. This selects the `0x3C` movement hatch rather than the manual
+slot-15 `0x5A` branch. The captured camera is `(0,0)`, config byte
+`0x4B3D0D = 5`, and viewport cursor cell is `(8,4)`.
+
+The resulting `960x752` battlefield field matches Web at `0/721,920` pixels.
+Both sides contain `36,069` blue movement pixels, `1,267` red attack pixels,
+and `346` white cursor pixels; the complete-field SHA-256 is
+`784f40b9c34451709fa48d84e71382a078783cf8e858d761b9b7d5e667d39675`.
+This extends actor-specific closure to a non-first allied actor and the
+AI-style control branch rather than only the slot-0 manual branch.
+
+`analysis/live-startup-20261103-073301` repeats the same native transaction for
+slot `4`/unit `15` at `(8,5)`. Its actor-specific range differs materially at
+`45,552` blue movement pixels / `3,818` red attack pixels / `350` cursor
+pixels, and Web matches the complete field at `0/721,920` with SHA-256
+`c078473328dc4735c6c017e829e8518e91371f4bcd26b4fa94610a180ec1cf18`.

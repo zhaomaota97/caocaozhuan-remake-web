@@ -13,6 +13,14 @@ function files(dir){
 }
 
 const found=new Map();
+const unwind=JSON.parse(readFileSync(
+  join(root,'data/native/seh-unwind-arguments.json'),'utf8'
+));
+for(const entry of unwind.entries){
+  const address=entry.address.toLowerCase();
+  if(!known.has(address))throw new Error(`Unknown native address ${address} in unwind table`);
+  found.set(address,'data/native/seh-unwind-arguments.json');
+}
 for(const file of files(join(root,'src/native'))){
   const text=readFileSync(file,'utf8');
   const addresses=[
@@ -20,7 +28,7 @@ for(const file of files(join(root,'src/native'))){
       .map(match=>match[1]),
     ...[...text.matchAll(/\b(?:byteGetter|wordGetter|dwordGetter|byteSetter|wordSetter|dwordSetter|noOp)\(\s*['"]0x([0-9a-fA-F]{8})['"]/g)]
       .map(match=>match[1]),
-    ...[...text.matchAll(/\b(?:defineThunk|definePartialThunk)\(\s*['"]0x([0-9a-fA-F]{8})['"]/g)]
+    ...[...text.matchAll(/\b(?:defineThunk|defineCallbackThunk|definePartialThunk)\(\s*['"]0x([0-9a-fA-F]{8})['"]/g)]
       .map(match=>match[1])
   ];
   for(const match of addresses){

@@ -1,0 +1,252 @@
+{
+  "generated": "2026-11-07",
+  "scope": "Static arity comparison for string-dispatched host.call sites against recovered Ghidra signatures; implicit this, fastcall EDX carry and host-adapter arguments are matched against explicit adapter contracts.",
+  "sourceCalls": 2996,
+  "signatures": 1855,
+  "overrides": 1,
+  "adapterContracts": 4,
+  "mismatches": 21,
+  "unclassifiedMismatches": 0,
+  "byCallingConvention": {
+    "cdecl": 21
+  },
+  "byDelta": {
+    "cdecl:1": 21
+  },
+  "byAdapterContract": {
+    "cdecl-format-tail-argument": 21
+  },
+  "rows": [
+    {
+      "address": "42f699",
+      "arguments": 2,
+      "file": "src/native/functions/applicationWrappers.ts",
+      "line": 44,
+      "expected": 1,
+      "delta": 1,
+      "callingConvention": "cdecl",
+      "evidence": "docs/native-main/pseudocode/0042f699.c",
+      "adapterContract": "cdecl-format-tail-argument"
+    },
+    {
+      "address": "42f699",
+      "arguments": 2,
+      "file": "src/native/functions/battleActionControllers.ts",
+      "line": 44,
+      "expected": 1,
+      "delta": 1,
+      "callingConvention": "cdecl",
+      "evidence": "docs/native-main/pseudocode/0042f699.c",
+      "adapterContract": "cdecl-format-tail-argument"
+    },
+    {
+      "address": "42f699",
+      "arguments": 2,
+      "file": "src/native/functions/battleActionPresentation.ts",
+      "line": 326,
+      "expected": 1,
+      "delta": 1,
+      "callingConvention": "cdecl",
+      "evidence": "docs/native-main/pseudocode/0042f699.c",
+      "adapterContract": "cdecl-format-tail-argument"
+    },
+    {
+      "address": "42f699",
+      "arguments": 2,
+      "file": "src/native/functions/battleActionPresentation.ts",
+      "line": 957,
+      "expected": 1,
+      "delta": 1,
+      "callingConvention": "cdecl",
+      "evidence": "docs/native-main/pseudocode/0042f699.c",
+      "adapterContract": "cdecl-format-tail-argument"
+    },
+    {
+      "address": "42f699",
+      "arguments": 2,
+      "file": "src/native/functions/battleActionState.ts",
+      "line": 136,
+      "expected": 1,
+      "delta": 1,
+      "callingConvention": "cdecl",
+      "evidence": "docs/native-main/pseudocode/0042f699.c",
+      "adapterContract": "cdecl-format-tail-argument"
+    },
+    {
+      "address": "42f699",
+      "arguments": 2,
+      "file": "src/native/functions/battleActionState.ts",
+      "line": 165,
+      "expected": 1,
+      "delta": 1,
+      "callingConvention": "cdecl",
+      "evidence": "docs/native-main/pseudocode/0042f699.c",
+      "adapterContract": "cdecl-format-tail-argument"
+    },
+    {
+      "address": "42f699",
+      "arguments": 2,
+      "file": "src/native/functions/battleSelectionController.ts",
+      "line": 192,
+      "expected": 1,
+      "delta": 1,
+      "callingConvention": "cdecl",
+      "evidence": "docs/native-main/pseudocode/0042f699.c",
+      "adapterContract": "cdecl-format-tail-argument"
+    },
+    {
+      "address": "42f699",
+      "arguments": 2,
+      "file": "src/native/functions/battleSelectionController.ts",
+      "line": 218,
+      "expected": 1,
+      "delta": 1,
+      "callingConvention": "cdecl",
+      "evidence": "docs/native-main/pseudocode/0042f699.c",
+      "adapterContract": "cdecl-format-tail-argument"
+    },
+    {
+      "address": "42f699",
+      "arguments": 2,
+      "file": "src/native/functions/battleStartup.ts",
+      "line": 391,
+      "expected": 1,
+      "delta": 1,
+      "callingConvention": "cdecl",
+      "evidence": "docs/native-main/pseudocode/0042f699.c",
+      "adapterContract": "cdecl-format-tail-argument"
+    },
+    {
+      "address": "42f699",
+      "arguments": 2,
+      "file": "src/native/functions/battleTurnLifecycle.ts",
+      "line": 75,
+      "expected": 1,
+      "delta": 1,
+      "callingConvention": "cdecl",
+      "evidence": "docs/native-main/pseudocode/0042f699.c",
+      "adapterContract": "cdecl-format-tail-argument"
+    },
+    {
+      "address": "42f699",
+      "arguments": 2,
+      "file": "src/native/functions/battleTurnLifecycle.ts",
+      "line": 143,
+      "expected": 1,
+      "delta": 1,
+      "callingConvention": "cdecl",
+      "evidence": "docs/native-main/pseudocode/0042f699.c",
+      "adapterContract": "cdecl-format-tail-argument"
+    },
+    {
+      "address": "42f699",
+      "arguments": 2,
+      "file": "src/native/functions/battleTurnLifecycle.ts",
+      "line": 225,
+      "expected": 1,
+      "delta": 1,
+      "callingConvention": "cdecl",
+      "evidence": "docs/native-main/pseudocode/0042f699.c",
+      "adapterContract": "cdecl-format-tail-argument"
+    },
+    {
+      "address": "42f699",
+      "arguments": 2,
+      "file": "src/native/functions/effectSelection.ts",
+      "line": 785,
+      "expected": 1,
+      "delta": 1,
+      "callingConvention": "cdecl",
+      "evidence": "docs/native-main/pseudocode/0042f699.c",
+      "adapterContract": "cdecl-format-tail-argument"
+    },
+    {
+      "address": "42f699",
+      "arguments": 2,
+      "file": "src/native/functions/equipmentGrowthNotification.ts",
+      "line": 134,
+      "expected": 1,
+      "delta": 1,
+      "callingConvention": "cdecl",
+      "evidence": "docs/native-main/pseudocode/0042f699.c",
+      "adapterContract": "cdecl-format-tail-argument"
+    },
+    {
+      "address": "42f699",
+      "arguments": 2,
+      "file": "src/native/functions/victorySequence.ts",
+      "line": 187,
+      "expected": 1,
+      "delta": 1,
+      "callingConvention": "cdecl",
+      "evidence": "docs/native-main/pseudocode/0042f699.c",
+      "adapterContract": "cdecl-format-tail-argument"
+    },
+    {
+      "address": "42f699",
+      "arguments": 2,
+      "file": "src/native/functions/victorySequence.ts",
+      "line": 195,
+      "expected": 1,
+      "delta": 1,
+      "callingConvention": "cdecl",
+      "evidence": "docs/native-main/pseudocode/0042f699.c",
+      "adapterContract": "cdecl-format-tail-argument"
+    },
+    {
+      "address": "42f699",
+      "arguments": 2,
+      "file": "src/native/functions/victorySequence.ts",
+      "line": 424,
+      "expected": 1,
+      "delta": 1,
+      "callingConvention": "cdecl",
+      "evidence": "docs/native-main/pseudocode/0042f699.c",
+      "adapterContract": "cdecl-format-tail-argument"
+    },
+    {
+      "address": "42f699",
+      "arguments": 2,
+      "file": "src/native/functions/victorySequence.ts",
+      "line": 450,
+      "expected": 1,
+      "delta": 1,
+      "callingConvention": "cdecl",
+      "evidence": "docs/native-main/pseudocode/0042f699.c",
+      "adapterContract": "cdecl-format-tail-argument"
+    },
+    {
+      "address": "42f699",
+      "arguments": 2,
+      "file": "src/native/functions/victorySequence.ts",
+      "line": 477,
+      "expected": 1,
+      "delta": 1,
+      "callingConvention": "cdecl",
+      "evidence": "docs/native-main/pseudocode/0042f699.c",
+      "adapterContract": "cdecl-format-tail-argument"
+    },
+    {
+      "address": "42f699",
+      "arguments": 2,
+      "file": "src/native/script/storyPresentation.ts",
+      "line": 459,
+      "expected": 1,
+      "delta": 1,
+      "callingConvention": "cdecl",
+      "evidence": "docs/native-main/pseudocode/0042f699.c",
+      "adapterContract": "cdecl-format-tail-argument"
+    },
+    {
+      "address": "42f699",
+      "arguments": 2,
+      "file": "src/native/script/storyPresentation.ts",
+      "line": 476,
+      "expected": 1,
+      "delta": 1,
+      "callingConvention": "cdecl",
+      "evidence": "docs/native-main/pseudocode/0042f699.c",
+      "adapterContract": "cdecl-format-tail-argument"
+    }
+  ]
+}

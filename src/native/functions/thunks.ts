@@ -1,8 +1,13 @@
 import {defineNativeFunction} from '../registry';
+import {
+  nativeRegisterProcessCallback,type NativeCallbackHost
+} from './processCallbackRegistry';
 
 export interface NativeThunkHost {
   call(address:string,...args:number[]):number;
 }
+
+export type NativeThunkDispatchHost=NativeThunkHost&NativeCallbackHost;
 
 function evidence(address:string):string{
   return `docs/native-main/pseudocode/${address.slice(2)}.c`;
@@ -20,138 +25,136 @@ function defineThunk(
   );
 }
 
-function definePartialThunk(address:string,name:string,target:string){
+function defineCallbackThunk(
+  address:string,
+  name:string,
+  callback:string
+){
   return defineNativeFunction(
-    {address,name,status:'partial',evidence:evidence(address)},
-    (host:NativeThunkHost):number=>host.call(target)
+    {address,name,evidence:evidence(address)},
+    (host:NativeCallbackHost):number=>
+      nativeRegisterProcessCallback(Number(`0x${callback}`),host)
   );
 }
 
-export const nativeThunk403188=definePartialThunk(
+export const nativeThunk403188=defineCallbackThunk(
   '0x00403188','FUN_00403188','40319a'
 );
-export const nativeThunk4031c7=defineThunk(
+export const nativeThunk4031c7=defineCallbackThunk(
   '0x004031C7','FUN_004031c7','4031d9'
 );
-export const nativeThunk41ef5e=definePartialThunk(
+export const nativeThunk41ef5e=defineCallbackThunk(
   '0x0041EF5E','FUN_0041ef5e','41ef70'
 );
-export const nativeThunk41ef9d=definePartialThunk(
+export const nativeThunk41ef9d=defineCallbackThunk(
   '0x0041EF9D','FUN_0041ef9d','41efaf'
 );
-export const nativeThunk425b8e=definePartialThunk(
+export const nativeThunk425b8e=defineCallbackThunk(
   '0x00425B8E','FUN_00425b8e','425ba0'
 );
-export const nativeThunk42b08e=defineThunk(
+export const nativeThunk42b08e=defineCallbackThunk(
   '0x0042B08E','FUN_0042b08e','42b0a0'
 );
-export const nativeThunk42b0de=definePartialThunk(
+export const nativeThunk42b0de=defineCallbackThunk(
   '0x0042B0DE','FUN_0042b0de','42b0f0'
 );
-export const nativeThunk42b137=definePartialThunk(
+export const nativeThunk42b137=defineCallbackThunk(
   '0x0042B137','FUN_0042b137','42b149'
 );
-export const nativeThunk42b18d=definePartialThunk(
+export const nativeThunk42b18d=defineCallbackThunk(
   '0x0042B18D','FUN_0042b18d','42b19f'
 );
-export const nativeThunk42b1e3=definePartialThunk(
+export const nativeThunk42b1e3=defineCallbackThunk(
   '0x0042B1E3','FUN_0042b1e3','42b1f5'
 );
-export const nativeThunk42b239=definePartialThunk(
+export const nativeThunk42b239=defineCallbackThunk(
   '0x0042B239','FUN_0042b239','42b24b'
 );
-export const nativeThunk42b28f=definePartialThunk(
+export const nativeThunk42b28f=defineCallbackThunk(
   '0x0042B28F','FUN_0042b28f','42b2a1'
 );
-export const nativeThunk42b2d7=defineThunk(
+export const nativeThunk42b2d7=defineCallbackThunk(
   '0x0042B2D7','FUN_0042b2d7','42b2e9'
 );
-export const nativeThunk42b410=definePartialThunk(
+export const nativeThunk42b410=defineCallbackThunk(
   '0x0042B410','FUN_0042b410','42b422'
 );
-export const nativeThunk42b44f=definePartialThunk(
+export const nativeThunk42b44f=defineCallbackThunk(
   '0x0042B44F','FUN_0042b44f','42b461'
 );
-export const nativeThunk42b48e=definePartialThunk(
+export const nativeThunk42b48e=defineCallbackThunk(
   '0x0042B48E','FUN_0042b48e','42b4a0'
 );
-export const nativeThunk453ee3=defineThunk(
-  '0x00453EE3','FUN_00453ee3','453ffe'
-);
-export const nativeThunk454003=defineThunk(
-  '0x00454003','FUN_00454003','45418a'
-);
-export const nativeThunk4541a9=defineThunk(
-  '0x004541A9','FUN_004541a9','4544ce'
-);
-export const nativeThunk4646af=definePartialThunk(
-  '0x004646AF','FUN_004646af','464994'
-);
-export const nativeThunk478f7b=definePartialThunk(
-  '0x00478F7B','FUN_00478f7b','479155'
-);
+export {
+  nativeQueryBattleHoverCell453ee3 as nativeThunk453ee3,
+  nativeQueryBattleHoverCell454003 as nativeThunk454003
+} from './battleHoverCell';
+export {nativeDrawListRow4646af as nativeThunk4646af} from './listRowDrawer';
+export {
+  nativeInitializeUnitInfoTabs478f7b as nativeThunk478f7b
+} from './unitInfoTabs';
 
-export const nativeThunk40b5a1=defineThunk(
+export const nativeThunk40b5a1=defineCallbackThunk(
   '0x0040B5A1','FUN_0040b5a1','40b5b3'
 );
-export const nativeThunk40b5ed=definePartialThunk(
+export const nativeThunk40b5ed=defineCallbackThunk(
   '0x0040B5ED','FUN_0040b5ed','40b5ff'
 );
-export const nativeThunk40b639=defineThunk(
+export const nativeThunk40b639=defineCallbackThunk(
   '0x0040B639','FUN_0040b639','40b64b'
 );
-export const nativeThunk40b685=defineThunk(
+export const nativeThunk40b685=defineCallbackThunk(
   '0x0040B685','FUN_0040b685','40b697'
 );
-export const nativeThunk40b6d1=defineThunk(
+export const nativeThunk40b6d1=defineCallbackThunk(
   '0x0040B6D1','FUN_0040b6d1','40b6e3'
 );
-export const nativeThunk40b71d=defineThunk(
+export const nativeThunk40b71d=defineCallbackThunk(
   '0x0040B71D','FUN_0040b71d','40b72f'
 );
-export const nativeThunk4109ce=defineThunk(
+export const nativeThunk4109ce=defineCallbackThunk(
   '0x004109CE','FUN_004109ce','4109e0'
 );
-export const nativeThunk41958e=defineThunk(
+export const nativeThunk41958e=defineCallbackThunk(
   '0x0041958E','FUN_0041958e','4195a0'
 );
-export const nativeThunk4267ac=definePartialThunk(
+export const nativeThunk4267ac=defineCallbackThunk(
   '0x004267AC','FUN_004267ac','4267be'
 );
-export const nativeThunk4267f4=defineThunk(
+export const nativeThunk4267f4=defineCallbackThunk(
   '0x004267F4','FUN_004267f4','426806'
 );
-export const nativeThunk426844=definePartialThunk(
+export const nativeThunk426844=defineCallbackThunk(
   '0x00426844','FUN_00426844','426856'
 );
-export const nativeThunk43e4ac=definePartialThunk(
+export const nativeThunk43e4ac=defineCallbackThunk(
   '0x0043E4AC','FUN_0043e4ac','43e4be'
 );
-export const nativeThunk449aae=defineThunk(
+export const nativeThunk449aae=defineCallbackThunk(
   '0x00449AAE','FUN_00449aae','449ac0'
 );
-export const nativeThunk44f9fe=defineThunk(
+export const nativeThunk44f9fe=defineCallbackThunk(
   '0x0044F9FE','FUN_0044f9fe','44fa10'
 );
-export const nativeThunk47436e=defineThunk(
+export const nativeThunk47436e=defineCallbackThunk(
   '0x0047436E','FUN_0047436e','474380'
 );
-export const nativeThunk4743ad=defineThunk(
+export const nativeThunk4743ad=defineCallbackThunk(
   '0x004743AD','FUN_004743ad','4743bf'
 );
-export const nativeThunk475907=definePartialThunk(
+export const nativeThunk475907=defineCallbackThunk(
   '0x00475907','FUN_00475907','475919'
 );
-export const nativeThunk475946=definePartialThunk(
+export const nativeThunk475946=defineCallbackThunk(
   '0x00475946','FUN_00475946','475958'
 );
-export const nativeThunk476e76=definePartialThunk(
+export const nativeThunk476e76=defineCallbackThunk(
   '0x00476E76','FUN_00476e76','476e88'
 );
-export const nativeThunk4785f4=definePartialThunk(
+export const nativeThunk4785f4=defineCallbackThunk(
   '0x004785F4','FUN_004785f4','478606'
 );
-export const nativeThunk47c626=defineThunk(
+export const nativeThunk47c626=defineCallbackThunk(
   '0x0047C626','FUN_0047c626','47c638'
 );
 
@@ -262,9 +265,6 @@ export const nativeThunk42b3e3=defineThunk(
   '0x0042B3E3','FUN_0042b3e3','42b520',0x004a1110
 );
 
-export const nativeThunk401e5c=defineThunk(
-  '0x00401E5C','FUN_00401e5c','40202d'
-);
 export const nativeThunk403179=defineThunk(
   '0x00403179','FUN_00403179','401265',0x004917b0
 );

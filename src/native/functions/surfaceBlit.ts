@@ -1,4 +1,7 @@
 import {defineNativeFunction} from '../registry';
+import {
+  nativeGridCellOffset,nativePixelRowOffset
+} from './miscNativeFunctions';
 
 export interface NativeBorderRectangleHost {
   isVisible(window:unknown):boolean;
@@ -52,10 +55,12 @@ import {
   nativeBlendRowsAnd,nativeBlendRowsOr,nativeBlendRowsXor
 } from './recordLeaves';
 import {
-  nativeIntersectWindowRectangle,type NativeRect
+  nativeDrawSurfaceLine,nativeIntersectWindowRectangle,
+  type NativeRect,type NativeSurfacePixelBounds,type NativeSurfacePixelHost
 } from './windowSurfaceState';
 import {nativeCopyBytes} from './frameResource';
 import {
+  nativeAccumulateSurfaceRect,
   nativeSetSurfaceDrawMode,nativeSetSurfaceDrawParameters,
   type NativeSurfaceDrawState
 } from './windowDrawingState';
@@ -68,13 +73,17 @@ import {
   nativeBeginPresentationFrame,nativeEndPresentationFrame,
   type NativeFrameNestingDependencies,type NativeFrameNestingState
 } from './frameResource';
-import {nativeDecrementRecordByte78} from './recordLeaves';
+import {
+  nativeDecrementRecordByte78,nativeUnsignedFloorSubtract
+} from './recordLeaves';
 import {
   nativeDrawSurfaceRectangle,type NativeSurfaceRectangleHost,
   type NativeSurfaceRectangleState
 } from './windowDrawingState';
 import type {NativeE5Container} from './e5Container';
 import {nativeReadCharacterContainerResource} from './wrapperFunctions';
+import {nativeDialogDword3c,nativeDialogDword40} from './recordFields';
+import {nativeDarkenedColorPixel} from './palette';
 
 interface NativeBlendBuffers {
   source:Uint8Array;
@@ -254,6 +263,55 @@ export interface NativeSurfaceBlitHost {
   ):void;
 }
 
+export interface NativeGridTileDrawHost {
+  lockSurface(index:number):number;
+  beginLayer():void;
+  endLayer():void;
+  tileSource(resourceOffset:number):Uint8Array;
+  surfaceBlit():{
+    state:NativeSurfaceBlitState;
+    host:NativeSurfaceBlitHost;
+  };
+}
+
+/**
+ * Original 0x45CCA0 eight-column map-tile draw. The function selects surface
+ * 8, opens a presentation frame, derives source coordinates from the grid
+ * index, selects ink 0x1F and blits a 0x30-square tile before restoring
+ * surface 0.
+ */
+export const nativeDrawGridMapTile=defineNativeFunction(
+  {
+    address:'0x0045CCA0',
+    name:'FUN_0045cca0',
+    evidence:'docs/native-main/pseudocode/0045cca0.c'
+  },
+  (
+    index:number,surface:NativeGraphicsSurfaceState,
+    drawing:NativeSurfaceDrawState,frame:NativeFrameNestingState,
+    host:NativeGridTileDrawHost
+  ):void=>{
+    const tileIndex=index>>>0;
+    nativeSelectGraphicsSurface(surface,8,{lockSurface:host.lockSurface});
+    nativeBeginPresentationFrame(frame,{
+      beginLayer:host.beginLayer,endLayer:host.endLayer
+    });
+    const sourceX=nativeGridCellOffset(tileIndex);
+    const sourceY=nativePixelRowOffset(tileIndex);
+    drawing.currentSurface=surface.current;
+    nativeSetSurfaceDrawParameters(drawing,0,0x1f,0);
+    const source=host.tileSource(tileIndex*0x900);
+    const blit=host.surfaceBlit();
+    nativeBlitSurface(
+      blit.state,sourceX,sourceY,0x30,0x30,source,blit.host
+    );
+    nativeEndPresentationFrame(frame,{
+      beginLayer:host.beginLayer,endLayer:host.endLayer
+    });
+    nativeSelectGraphicsSurface(surface,0,{lockSurface:host.lockSurface});
+  }
+);
+
 /**
  * Original 0x47E09B clipped indexed surface blit. The source is expanded only
  * outside render mode 7; operation values 0/5 select copy, 1 XOR, 2 AND,
@@ -261,8 +319,10 @@ export interface NativeSurfaceBlitHost {
  */
 export const nativeBlitSurface=defineNativeFunction(
   {
-    address:'0x0047E09B',name:'FUN_0047e09b',status:'partial',
-    evidence:'docs/native-main/pseudocode/0047e09b.c'
+    address:'0x0047E09B',name:'FUN_0047e09b',
+    evidence:
+      'docs/native-main/pseudocode/0047e09b.c; indexed surface bytes and ' +
+      'flush are supplied by the host'
   },
   (
     state:NativeSurfaceBlitState,x:number,y:number,
@@ -728,7 +788,60 @@ export interface NativeSurfaceReadState {
 export interface NativeSurfaceReadHost {
   surfaceBytes(index:number):Uint8Array;
   surfaceOffset(index:number,x:number,y:number):number;
+  scratchBuffer?(size:number):Uint8Array;
 }
+
+export interface NativeSurfaceArrayRecord {
+  bytes:Uint8Array;
+}
+
+export interface NativeSurfaceArrayReadHost {
+  destinationBuffer(slot:number):Uint8Array;
+  readSurface(slot:number):{
+    state:NativeSurfaceReadState;
+    host:NativeSurfaceReadHost;
+  };
+}
+
+function surfaceRecordDword(record:NativeSurfaceArrayRecord,offset:number):number{
+  if(offset+4>record.bytes.length){
+    throw new RangeError('Native surface-array record is truncated');
+  }
+  return new DataView(
+    record.bytes.buffer,record.bytes.byteOffset,record.bytes.byteLength
+  ).getUint32(offset,true);
+}
+
+/**
+ * Original 0x402221 per-slot surface read. Slot records store destination
+ * pointers at +0x6BC/+0x6C0, dimensions at +0x08/+0x0C and source pointers at
+ * +0xC2C; the selected surface is read through 0x47E251.
+ */
+export const nativeReadSurfaceArraySlot=defineNativeFunction(
+  {
+    address:'0x00402221',
+    name:'FUN_00402221',
+    evidence:'docs/native-main/pseudocode/00402221.c'
+  },
+  (
+    record:NativeSurfaceArrayRecord,index:number,
+    host:NativeSurfaceArrayReadHost
+  ):void=>{
+    const slot=index&255;
+    const destinationOffset=0x6bc+slot*8;
+    const sourceOffset=0xc2c+slot*4;
+    const width=surfaceRecordDword(record,8);
+    const height=surfaceRecordDword(record,0xc);
+    surfaceRecordDword(record,destinationOffset);
+    surfaceRecordDword(record,destinationOffset+4);
+    surfaceRecordDword(record,sourceOffset);
+    const destination=host.destinationBuffer(slot);
+    const surface=host.readSurface(slot);
+    nativeReadSurface(
+      surface.state,0,0,width,height,destination,surface.host
+    );
+  }
+);
 
 /**
  * Original 0x47E251 clipped surface read. Modes below 4 are copied into a
@@ -736,8 +849,10 @@ export interface NativeSurfaceReadHost {
  */
 export const nativeReadSurface=defineNativeFunction(
   {
-    address:'0x0047E251',name:'FUN_0047e251',status:'partial',
-    evidence:'docs/native-main/pseudocode/0047e251.c'
+    address:'0x0047E251',name:'FUN_0047e251',
+    evidence:
+      'docs/native-main/pseudocode/0047e251.c; clipped sub-mode-4 reads ' +
+      'require the host to supply the native uninitialized scratch surface'
   },
   (
     state:NativeSurfaceReadState,x:number,y:number,
@@ -774,7 +889,17 @@ export const nativeReadSurface=defineNativeFunction(
       nativeCopyStridedRows(copy);
       return destination;
     }
-    const temporary=new Uint8Array(width*height+1);
+    const fullCoverage=target.x===left&&target.y===top
+      &&target.right===right&&target.bottom===bottom;
+    const size=width*height+1;
+    const temporary=fullCoverage
+      ?new Uint8Array(size)
+      :host.scratchBuffer?.(size);
+    if(!temporary||temporary.length<size){
+      throw new RangeError(
+        'Clipped native surface read requires a captured scratch surface'
+      );
+    }
     copy.destination=temporary;
     nativeCopyStridedRows(copy);
     return nativePackSurface(width,height,temporary,destination);
@@ -805,6 +930,27 @@ export interface NativeSurfacePatternFillState {
   pattern:Uint8Array;
 }
 
+/**
+ * Original 0x47F5F9 surface clear. Render mode 7 clears to index zero; every
+ * other mode uses the native 0x10 background index.
+ */
+export const nativeClearSurfaceMode=defineNativeFunction(
+  {
+    address:'0x0047F5F9',
+    name:'FUN_0047f5f9',
+    evidence:'docs/native-main/pseudocode/0047f5f9.c'
+  },
+  (
+    width:number,height:number,destination:Uint8Array,renderMode:number
+  ):void=>{
+    const pixels=(width>>>0)*(height>>>0);
+    if(destination.length<pixels){
+      throw new RangeError('Native surface clear destination is truncated');
+    }
+    destination.fill(renderMode===7?0:0x10,0,pixels);
+  }
+);
+
 export interface NativeSurfacePatternFillHost {
   surfaceBytes(index:number):Uint8Array;
   surfaceOffset(index:number,x:number,y:number):number;
@@ -820,8 +966,10 @@ export interface NativeSurfacePatternFillHost {
  */
 export const nativeFillSurfacePattern=defineNativeFunction(
   {
-    address:'0x0047DD8F',name:'FUN_0047dd8f',status:'partial',
-    evidence:'docs/native-main/pseudocode/0047dd8f.c'
+    address:'0x0047DD8F',name:'FUN_0047dd8f',
+    evidence:
+      'docs/native-main/pseudocode/0047dd8f.c; indexed surface bytes and ' +
+      'flush are supplied by the host'
   },
   (
     state:NativeSurfacePatternFillState,rect:NativeRect,
@@ -1129,6 +1277,392 @@ export const nativeDrawDitherBorder=defineNativeFunction(
   }
 );
 
+export interface NativeDitherSurfaceLineState extends NativeDitherDrawState {
+  originX:number[];
+  originY:number[];
+  clipRects:NativeRect[];
+  drawParametersA:number[];
+  drawParametersB:number[];
+}
+
+export interface NativeDitherSurfaceLineHost extends NativeDitherLineHost {
+  flush(
+    surface:number,x:number,y:number,width:number,height:number
+  ):void;
+  readByte(address:number):number;
+  writeByte(address:number,value:number):void;
+}
+
+/**
+ * Original 0x47D4BE clipped dither line dispatcher.
+ *
+ * The draw state, surface origin and clip rectangle are applied before the
+ * horizontal, vertical or diagonal native line routine. All three paths finish
+ * through 0x47C883 with the clipped inclusive dimensions.
+ */
+export const nativeDrawDitherSurfaceLine=defineNativeFunction(
+  {
+    address:'0x0047D4BE',
+    name:'FUN_0047d4be',
+    evidence:'docs/native-main/pseudocode/0047d4be.c'
+  },
+  (
+    state:NativeDitherSurfaceLineState,
+    graphics:NativeGraphicsSurfaceState,drawing:NativeSurfaceDrawState,
+    bounds:NativeSurfacePixelBounds,
+    x1:number,y1:number,x2:number,y2:number,mask:number,
+    host:NativeDitherSurfaceLineHost
+  ):void=>{
+    const index=state.currentSurface;
+    let left=x1+(state.originX[index]??0);
+    let right=(state.originX[index]??0)+x2;
+    let top=y1+(state.originY[index]??0);
+    let bottom=(state.originY[index]??0)+y2;
+    state.dither=nativeSelectDitherMask(state,mask);
+    const clip=state.clipRects[index];
+    if(!clip)throw new RangeError(`Native surface ${index} clip is missing`);
+    if(x1===x2){
+      if(left<clip.x||clip.right<left)return;
+      if(bottom<top)[top,bottom]=[bottom,top];
+      if(top<clip.y)top=clip.y;
+      if(clip.bottom<bottom)bottom=clip.bottom;
+      const height=bottom-top+1;
+      nativeDrawVerticalDitherLine(
+        state,{x:left,y:top,right:left,bottom},host
+      );
+      nativeAccumulateSurfaceRect(drawing,left,top,1,height,host);
+      return;
+    }
+    if(y1===y2){
+      if(top<clip.y||clip.bottom<top)return;
+      if(right<left)[left,right]=[right,left];
+      if(left<clip.x)left=clip.x;
+      if(clip.right<right)right=clip.right;
+      const width=right-left+1;
+      nativeDrawDitherLine(
+        state,{x:left,y:top,right,bottom:top},host
+      );
+      nativeAccumulateSurfaceRect(drawing,left,top,width,1,host);
+      return;
+    }
+    const first={x:Math.min(left,right),y:Math.min(top,bottom)};
+    const second={x:Math.max(left,right),y:Math.max(top,bottom)};
+    const target=nativeIntersectWindowRectangle(
+      {x:first.x,y:first.y,right:second.x,bottom:second.y},clip
+    );
+    if(!target)return;
+    nativeDrawSurfaceLine(
+      graphics,drawing,bounds,Int32Array.of(
+        left,top,right,bottom
+      ),state.dither,host as NativeSurfacePixelHost
+    );
+    nativeAccumulateSurfaceRect(
+      drawing,target.x,target.y,
+      target.right-target.x+1,target.bottom-target.y+1,host
+    );
+  }
+);
+
+export interface NativeBattlefieldFrameHost extends NativeDitherSurfaceLineHost {
+  beginLayer():void;
+  endLayer():void;
+  resource(offset:number):Uint8Array;
+  palette:ArrayLike<number>;
+  lookup:ArrayLike<number>;
+}
+
+/**
+ * Original 0x453C17 battlefield cell-frame capture, darkening and border.
+ *
+ * The source rectangle begins at view +0x3C/+0x40 and is sized in 48-pixel
+ * cells. After the darkened copy is blitted back, three right/bottom edge
+ * passes use colors 0x1D..0x1F and the first two passes add top/left edges in
+ * color 0x18.
+ */
+export const nativePaintBattlefieldFrame=defineNativeFunction(
+  {
+    address:'0x00453C17',
+    name:'FUN_00453c17',
+    evidence:'docs/native-main/pseudocode/00453c17.c'
+  },
+  (
+    view:{bytes:Uint8Array},
+    column:number,row:number,columns:number,rows:number,
+    state:NativeDitherSurfaceLineState,
+    drawing:NativeSurfaceDrawState,
+    graphics:NativeGraphicsSurfaceState,
+    bounds:NativeSurfacePixelBounds,
+    frame:NativeFrameNestingState,
+    host:NativeBattlefieldFrameHost
+  ):void=>{
+    if(view.bytes.length<0x48){
+      throw new RangeError('Native battlefield frame view is truncated');
+    }
+    view.bytes[0x44]=column&0xff;
+    view.bytes[0x45]=row&0xff;
+    view.bytes[0x46]=columns&0xff;
+    view.bytes[0x47]=rows&0xff;
+    const width=(columns&0xff)*0x30;
+    const height=(rows&0xff)*0x30;
+    const sourceX=(column&0xff)*0x30+(nativeDialogDword3c(view)|0);
+    const sourceY=(row&0xff)*0x30+(nativeDialogDword40(view)|0);
+    nativeBeginPresentationFrame(frame,{
+      beginLayer:host.beginLayer,endLayer:host.endLayer
+    });
+    nativeSetSurfaceDrawParameters(drawing,4,0x1f,0);
+    const source=host.resource(0x6900);
+    nativeReadSurface(
+      state,sourceX,sourceY,width,height,source,host
+    );
+    const darkened=host.resource(0x6900);
+    for(let index=0;index<width*height;index++){
+      darkened[index]=nativeDarkenedColorPixel(
+        darkened[index]??0,4,host.palette,host.lookup
+      );
+    }
+    const blitSource=host.resource(0x6900);
+    nativeBlitSurface(
+      state,sourceX,sourceY,width,height,blitSource,host
+    );
+    const syncDrawState=():void=>{
+      const index=drawing.currentSurface;
+      state.drawModes[index]=drawing.drawModes[index]!;
+      state.drawValues[index]=drawing.drawValues[index]!;
+      state.drawParametersA[index]=drawing.drawParametersA[index]!;
+      state.drawParametersB[index]=drawing.drawParametersB[index]!;
+    };
+    for(let edge=0;edge<3;edge++){
+      nativeSetSurfaceDrawParameters(drawing,4,0x1d+edge,0);
+      syncDrawState();
+      nativeDrawDitherSurfaceLine(
+        state,graphics,drawing,bounds,
+        sourceX,sourceY+height+edge-3,
+        sourceX+width-1,sourceY+height+edge-3,0xffff,host
+      );
+      nativeDrawDitherSurfaceLine(
+        state,graphics,drawing,bounds,
+        sourceX+width+edge-3,sourceY,
+        sourceX+width+edge-3,sourceY+height-1,0xffff,host
+      );
+      if(edge===0){
+        nativeSetSurfaceDrawParameters(drawing,4,0x18,0);
+        syncDrawState();
+        nativeDrawDitherSurfaceLine(
+          state,graphics,drawing,bounds,
+          sourceX,sourceY+edge,
+          sourceX+width-1,sourceY+edge,0xffff,host
+        );
+        nativeDrawDitherSurfaceLine(
+          state,graphics,drawing,bounds,
+          sourceX+edge,sourceY,
+          sourceX+edge,sourceY+height-1,0xffff,host
+        );
+      }
+    }
+    nativeEndPresentationFrame(frame,{
+      beginLayer:host.beginLayer,endLayer:host.endLayer
+    });
+  }
+);
+
+export interface NativeWindowPanelHost extends NativeDitherSurfaceLineHost {
+  lockSurface(index:number):number;
+  beginLayer():void;
+  endLayer():void;
+  resource(offset:number):Uint8Array;
+}
+
+/**
+ * Original 0x473202 native window-panel tile and border painter.
+ *
+ * A 48-pixel tile grid is blitted onto the selected surface before three
+ * bottom/right color passes and the top/left closing edge. Surface zero is
+ * restored before the presentation frame closes.
+ */
+export const nativeDrawWindowPanel=defineNativeFunction(
+  {
+    address:'0x00473202',
+    name:'FUN_00473202',
+    evidence:'docs/native-main/pseudocode/00473202.c'
+  },
+  (
+    x:number,y:number,width:number,height:number,
+    selected:number,surfaceIndex:number,
+    state:NativeDitherSurfaceLineState,
+    drawing:NativeSurfaceDrawState,
+    graphics:NativeGraphicsSurfaceState,
+    bounds:NativeSurfacePixelBounds,
+    frame:NativeFrameNestingState,
+    host:NativeWindowPanelHost
+  ):void=>{
+    const variant=selected!==0?1:0;
+    const edgeColor=(((variant!==0?0x95:0)&0xff)+0x83)&0xff;
+    nativeBeginPresentationFrame(frame,{
+      beginLayer:host.beginLayer,endLayer:host.endLayer
+    });
+    nativeSelectGraphicsSurface(
+      graphics,surfaceIndex,{lockSurface:host.lockSurface}
+    );
+    drawing.currentSurface=graphics.current;
+    state.currentSurface=graphics.current;
+    nativeSetSurfaceDrawMode(drawing,7);
+    state.drawModes[drawing.currentSurface]=
+      drawing.drawModes[drawing.currentSurface]!;
+    nativeSetSurfaceDrawParameters(drawing,4,0x1f,0);
+    const tile=host.resource(variant!==0?0x1abc0:0x18dc0);
+    for(let top=y;top<y+height;top+=0x30){
+      for(let left=x;left<x+width;left+=0x30){
+        nativeBlitSurface(
+          state,left,top,0x30,0x30,tile,host
+        );
+      }
+    }
+    const syncDrawState=():void=>{
+      const index=drawing.currentSurface;
+      state.drawModes[index]=drawing.drawModes[index]!;
+      state.drawValues[index]=drawing.drawValues[index]!;
+      state.drawParametersA[index]=drawing.drawParametersA[index]!;
+      state.drawParametersB[index]=drawing.drawParametersB[index]!;
+    };
+    for(let edge=0;edge<3;edge++){
+      nativeSetSurfaceDrawParameters(
+        drawing,4,(edgeColor+edge*2)&0xff,0
+      );
+      syncDrawState();
+      if(variant===0){
+        nativeDrawDitherSurfaceLine(
+          state,graphics,drawing,bounds,
+          x+edge,y+edge+height,x+width,y+edge+height,
+          0xffff,host
+        );
+        nativeDrawDitherSurfaceLine(
+          state,graphics,drawing,bounds,
+          x+width+edge,y+edge,x+width+edge,y+height+2,
+          0xffff,host
+        );
+      }else{
+        nativeDrawDitherSurfaceLine(
+          state,graphics,drawing,bounds,
+          x,y+height+edge,x+width,y+height+edge,
+          0xffff,host
+        );
+        nativeDrawDitherSurfaceLine(
+          state,graphics,drawing,bounds,
+          x+width+edge,y,x+width+edge,y+height+2,
+          0xffff,host
+        );
+      }
+    }
+    nativeSetSurfaceDrawParameters(
+      drawing,4,((variant!==0?0x93:0)+0x80)&0xff,0
+    );
+    syncDrawState();
+    nativeDrawDitherSurfaceLine(
+      state,graphics,drawing,bounds,
+      x,y-1,x+width,y-1,0xffff,host
+    );
+    nativeDrawDitherSurfaceLine(
+      state,graphics,drawing,bounds,
+      x-1,y-1,x-1,y+height,
+      0xffff,host
+    );
+    nativeSelectGraphicsSurface(
+      graphics,0,{lockSurface:host.lockSurface}
+    );
+    nativeEndPresentationFrame(frame,{
+      beginLayer:host.beginLayer,endLayer:host.endLayer
+    });
+  }
+);
+
+export interface NativePanelSnapshotState {
+  x:number[];
+  y:number[];
+  width:number[];
+  height:number[];
+  area:number[];
+  count:number;
+}
+
+export interface NativePanelSnapshotHost {
+  surfaceRead():{
+    state:NativeSurfaceReadState;
+    drawing:NativeSurfaceDrawState;
+    host:NativeSurfaceReadHost;
+  };
+  captureBuffer(offset:number,size:number):Uint8Array;
+}
+
+/**
+ * Original 0x47349C panel snapshot append. Coordinates move one pixel up and
+ * left, dimensions grow by four, the area sum covers prior entries, and the
+ * count saturates at six only after the current entry is written.
+ */
+export const nativeCapturePanelSnapshot=defineNativeFunction(
+  {
+    address:'0x0047349C',name:'FUN_0047349c',
+    evidence:'docs/native-main/pseudocode/0047349c.c'
+  },
+  (
+    state:NativePanelSnapshotState,x:number,y:number,
+    width:number,height:number,host:NativePanelSnapshotHost
+  ):void=>{
+    const left=nativeUnsignedFloorSubtract(x,1);
+    const top=nativeUnsignedFloorSubtract(y,1);
+    const snapshotWidth=(width+4)>>>0;
+    const snapshotHeight=height+4|0;
+    const index=state.count;
+    if(index<0||index>=state.x.length)throw new RangeError(
+      'Native panel snapshot table is full'
+    );
+    state.x[index]=left;
+    state.y[index]=top;
+    state.width[index]=snapshotWidth;
+    state.height[index]=snapshotHeight;
+    const area=Math.imul(snapshotWidth,snapshotHeight)>>>0;
+    state.area[index]=area;
+    let used=0;
+    for(let current=0;current<state.count;current++){
+      used=(used+(state.area[current]??0))>>>0;
+    }
+    if(state.count<6)state.count++;
+    const destination=host.captureBuffer(used,snapshotWidth*snapshotHeight);
+    const read=host.surfaceRead();
+    nativeReadSurfaceMode7(
+      read.state,read.drawing,left,top,
+      snapshotWidth,snapshotHeight,destination,read.host
+    );
+  }
+);
+
+export interface NativePanelSnapshotDrawHost
+  extends NativePanelSnapshotHost,NativeWindowPanelHost {
+  snapshotState:NativeDitherSurfaceLineState;
+  drawing:NativeSurfaceDrawState;
+  graphics:NativeGraphicsSurfaceState;
+  bounds:NativeSurfacePixelBounds;
+  frame:NativeFrameNestingState;
+}
+
+/** Original 0x4735BB snapshot followed by the selected zero panel paint. */
+export const nativeCaptureAndDrawPanel=defineNativeFunction(
+  {
+    address:'0x004735BB',name:'FUN_004735bb',
+    evidence:'docs/native-main/pseudocode/004735bb.c'
+  },
+  (
+    state:NativePanelSnapshotState,x:number,y:number,
+    width:number,height:number,selected:number,
+    host:NativePanelSnapshotDrawHost
+  ):void=>{
+    nativeCapturePanelSnapshot(state,x,y,width,height,host);
+    nativeDrawWindowPanel(
+      x,y,width,height,selected,0,host.snapshotState,
+      host.drawing,host.graphics,host.bounds,host.frame,host
+    );
+  }
+);
+
 function expandMaskRows(
   width:number,height:number,mask:Uint8Array,
   foreground:number,background:number,
@@ -1229,8 +1763,10 @@ export interface NativeMaskedSurfaceState {
  */
 export const nativeBlitMaskedSurface=defineNativeFunction(
   {
-    address:'0x0047E382',name:'FUN_0047e382',status:'partial',
-    evidence:'docs/native-main/pseudocode/0047e382.c'
+    address:'0x0047E382',name:'FUN_0047e382',
+    evidence:
+      'docs/native-main/pseudocode/0047e382.c; indexed surface bytes and ' +
+      'flush are supplied by the host'
   },
   (
     state:NativeMaskedSurfaceState,x:number,y:number,

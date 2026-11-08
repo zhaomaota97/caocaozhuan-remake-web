@@ -1,0 +1,1896 @@
+{
+  "source": "docs/native-main/pseudocode/00485*.c",
+  "count": 168,
+  "entries": [
+    {
+      "address": "0x00484ee0",
+      "target": "0x0042b510",
+      "args": [],
+      "evidence": "docs/native-main/pseudocode/00484ee0.c"
+    },
+    {
+      "address": "0x00484ef3",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -272
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00484ef3.c"
+    },
+    {
+      "address": "0x00484f13",
+      "target": "0x00481020",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -28,
+          "add": 0
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00484f13.c"
+    },
+    {
+      "address": "0x00484f40",
+      "target": "0x00418f49",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 8
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00484f40.c"
+    },
+    {
+      "address": "0x00484f60",
+      "target": "0x00418f49",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 8
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00484f60.c"
+    },
+    {
+      "address": "0x00484f80",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -276
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00484f80.c"
+    },
+    {
+      "address": "0x00484f96",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -276
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00484f96.c"
+    },
+    {
+      "address": "0x00484fb0",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -292
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00484fb0.c"
+    },
+    {
+      "address": "0x00484fd0",
+      "target": "0x0040b890",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 0
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00484fd0.c"
+    },
+    {
+      "address": "0x00484fe3",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -276
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00484fe3.c"
+    },
+    {
+      "address": "0x00484ff9",
+      "target": "0x0040b890",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -60
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00484ff9.c"
+    },
+    {
+      "address": "0x00485010",
+      "target": "0x0040df20",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -76
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485010.c"
+    },
+    {
+      "address": "0x00485023",
+      "target": "0x0040e120",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -1728
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485023.c"
+    },
+    {
+      "address": "0x00485040",
+      "target": "0x0040df90",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 0
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485040.c"
+    },
+    {
+      "address": "0x00485060",
+      "target": "0x0040df90",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 0
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485060.c"
+    },
+    {
+      "address": "0x00485080",
+      "target": "0x00475790",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 20
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485080.c"
+    },
+    {
+      "address": "0x004850a0",
+      "target": "0x00475790",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 20
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/004850a0.c"
+    },
+    {
+      "address": "0x004850c0",
+      "target": "0x0042b510",
+      "args": [],
+      "evidence": "docs/native-main/pseudocode/004850c0.c"
+    },
+    {
+      "address": "0x004850e0",
+      "target": "0x00418b40",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 0
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/004850e0.c"
+    },
+    {
+      "address": "0x00485100",
+      "target": "0x0042b510",
+      "args": [],
+      "evidence": "docs/native-main/pseudocode/00485100.c"
+    },
+    {
+      "address": "0x00485120",
+      "target": "0x00418f49",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -16
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485120.c"
+    },
+    {
+      "address": "0x00485133",
+      "target": "0x00418f49",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -16
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485133.c"
+    },
+    {
+      "address": "0x00485146",
+      "target": "0x00418f49",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -20
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485146.c"
+    },
+    {
+      "address": "0x00485160",
+      "target": "0x0040b890",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -40
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485160.c"
+    },
+    {
+      "address": "0x00485180",
+      "target": "0x00418f49",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -16
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485180.c"
+    },
+    {
+      "address": "0x00485193",
+      "target": "0x00418f49",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -16
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485193.c"
+    },
+    {
+      "address": "0x004851a6",
+      "target": "0x0041c290",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -652
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/004851a6.c"
+    },
+    {
+      "address": "0x004851bc",
+      "target": "0x0041c290",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -652
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/004851bc.c"
+    },
+    {
+      "address": "0x004851d2",
+      "target": "0x00418f49",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -48
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/004851d2.c"
+    },
+    {
+      "address": "0x004851e5",
+      "target": "0x00418f49",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -16
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/004851e5.c"
+    },
+    {
+      "address": "0x004851f8",
+      "target": "0x00418f49",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -16
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/004851f8.c"
+    },
+    {
+      "address": "0x0048520b",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -272
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/0048520b.c"
+    },
+    {
+      "address": "0x00485230",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -272
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485230.c"
+    },
+    {
+      "address": "0x00485246",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -272
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485246.c"
+    },
+    {
+      "address": "0x00485260",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -276
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485260.c"
+    },
+    {
+      "address": "0x00485280",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -300
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485280.c"
+    },
+    {
+      "address": "0x00485296",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -284
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485296.c"
+    },
+    {
+      "address": "0x004852b0",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -272
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/004852b0.c"
+    },
+    {
+      "address": "0x004852c6",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -272
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/004852c6.c"
+    },
+    {
+      "address": "0x004852e0",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -272
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/004852e0.c"
+    },
+    {
+      "address": "0x004852f6",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -280
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/004852f6.c"
+    },
+    {
+      "address": "0x00485302",
+      "target": "0x00418f49",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -16
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485302.c"
+    },
+    {
+      "address": "0x00485315",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -272
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485315.c"
+    },
+    {
+      "address": "0x0048532b",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -272
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/0048532b.c"
+    },
+    {
+      "address": "0x00485341",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -272
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485341.c"
+    },
+    {
+      "address": "0x00485360",
+      "target": "0x0042fa20",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -372
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485360.c"
+    },
+    {
+      "address": "0x0048536c",
+      "target": "0x0042b510",
+      "args": [],
+      "evidence": "docs/native-main/pseudocode/0048536c.c"
+    },
+    {
+      "address": "0x00485380",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -276
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485380.c"
+    },
+    {
+      "address": "0x0048538c",
+      "target": "0x00418f49",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -16
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/0048538c.c"
+    },
+    {
+      "address": "0x0048539f",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -288
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/0048539f.c"
+    },
+    {
+      "address": "0x004853c0",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -276
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/004853c0.c"
+    },
+    {
+      "address": "0x004853d6",
+      "target": "0x0043e3a0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -268
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/004853d6.c"
+    },
+    {
+      "address": "0x004853f0",
+      "target": "0x0040e460",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 0
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/004853f0.c"
+    },
+    {
+      "address": "0x00485410",
+      "target": "0x0040e460",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 0
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485410.c"
+    },
+    {
+      "address": "0x00485430",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -276
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485430.c"
+    },
+    {
+      "address": "0x00485446",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -276
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485446.c"
+    },
+    {
+      "address": "0x00485460",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -276
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485460.c"
+    },
+    {
+      "address": "0x00485476",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -276
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485476.c"
+    },
+    {
+      "address": "0x0048548c",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -276
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/0048548c.c"
+    },
+    {
+      "address": "0x004854a2",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -276
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/004854a2.c"
+    },
+    {
+      "address": "0x004854b8",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -276
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/004854b8.c"
+    },
+    {
+      "address": "0x004854ce",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -276
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/004854ce.c"
+    },
+    {
+      "address": "0x004854e4",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -276
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/004854e4.c"
+    },
+    {
+      "address": "0x004854fa",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -276
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/004854fa.c"
+    },
+    {
+      "address": "0x00485510",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -276
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485510.c"
+    },
+    {
+      "address": "0x00485526",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -276
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485526.c"
+    },
+    {
+      "address": "0x0048553c",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -280
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/0048553c.c"
+    },
+    {
+      "address": "0x00485552",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -276
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485552.c"
+    },
+    {
+      "address": "0x00485568",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -276
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485568.c"
+    },
+    {
+      "address": "0x0048557e",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -276
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/0048557e.c"
+    },
+    {
+      "address": "0x00485594",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -272
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485594.c"
+    },
+    {
+      "address": "0x004855b0",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -272
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/004855b0.c"
+    },
+    {
+      "address": "0x004855c6",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -272
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/004855c6.c"
+    },
+    {
+      "address": "0x004855dc",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -272
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/004855dc.c"
+    },
+    {
+      "address": "0x004855f2",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -272
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/004855f2.c"
+    },
+    {
+      "address": "0x00485608",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -276
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485608.c"
+    },
+    {
+      "address": "0x0048561e",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -272
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/0048561e.c"
+    },
+    {
+      "address": "0x00485634",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -292
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485634.c"
+    },
+    {
+      "address": "0x0048564a",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -288
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/0048564a.c"
+    },
+    {
+      "address": "0x00485660",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -296
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485660.c"
+    },
+    {
+      "address": "0x00485676",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -292
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485676.c"
+    },
+    {
+      "address": "0x0048568c",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -284
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/0048568c.c"
+    },
+    {
+      "address": "0x004856a2",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -280
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/004856a2.c"
+    },
+    {
+      "address": "0x004856b8",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -272
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/004856b8.c"
+    },
+    {
+      "address": "0x004856d0",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -272
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/004856d0.c"
+    },
+    {
+      "address": "0x004856e6",
+      "target": "0x00481020",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -32,
+          "add": 0
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/004856e6.c"
+    },
+    {
+      "address": "0x004856fb",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -276
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/004856fb.c"
+    },
+    {
+      "address": "0x00485720",
+      "target": "0x0042b510",
+      "args": [],
+      "evidence": "docs/native-main/pseudocode/00485720.c"
+    },
+    {
+      "address": "0x00485740",
+      "target": "0x0042b510",
+      "args": [],
+      "evidence": "docs/native-main/pseudocode/00485740.c"
+    },
+    {
+      "address": "0x00485770",
+      "target": "0x0040b890",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -120
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485770.c"
+    },
+    {
+      "address": "0x00485790",
+      "target": "0x00472600",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -1912
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485790.c"
+    },
+    {
+      "address": "0x004857a6",
+      "target": "0x004726d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -660
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/004857a6.c"
+    },
+    {
+      "address": "0x004857b2",
+      "target": "0x00472750",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -2584
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/004857b2.c"
+    },
+    {
+      "address": "0x004857c8",
+      "target": "0x00481020",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -20,
+          "add": 0
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/004857c8.c"
+    },
+    {
+      "address": "0x004857d3",
+      "target": "0x00481020",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -28,
+          "add": 0
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/004857d3.c"
+    },
+    {
+      "address": "0x004857e8",
+      "target": "0x00481020",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 0
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/004857e8.c"
+    },
+    {
+      "address": "0x004857fd",
+      "target": "0x0046279f",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 0
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/004857fd.c"
+    },
+    {
+      "address": "0x00485810",
+      "target": "0x0046279f",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 0
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485810.c"
+    },
+    {
+      "address": "0x00485823",
+      "target": "0x0046279f",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -20,
+          "add": 0
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485823.c"
+    },
+    {
+      "address": "0x0048582c",
+      "target": "0x0040e1f0",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -20,
+          "add": 64
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/0048582c.c"
+    },
+    {
+      "address": "0x00485842",
+      "target": "0x004729c0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -8264
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485842.c"
+    },
+    {
+      "address": "0x00485858",
+      "target": "0x00472b80",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -164
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485858.c"
+    },
+    {
+      "address": "0x0048586e",
+      "target": "0x00472de0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -3748
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/0048586e.c"
+    },
+    {
+      "address": "0x00485884",
+      "target": "0x00472ef0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -96
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485884.c"
+    },
+    {
+      "address": "0x00485897",
+      "target": "0x00472660",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 12
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485897.c"
+    },
+    {
+      "address": "0x004858a3",
+      "target": "0x00475790",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 224
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/004858a3.c"
+    },
+    {
+      "address": "0x004858b2",
+      "target": "0x004726a0",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 432
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/004858b2.c"
+    },
+    {
+      "address": "0x004858c1",
+      "target": "0x0040e1f0",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 636
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/004858c1.c"
+    },
+    {
+      "address": "0x004858da",
+      "target": "0x00472ef0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -92
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/004858da.c"
+    },
+    {
+      "address": "0x004858ed",
+      "target": "0x00472660",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 8
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/004858ed.c"
+    },
+    {
+      "address": "0x004858f9",
+      "target": "0x00472680",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 1696
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/004858f9.c"
+    },
+    {
+      "address": "0x00485912",
+      "target": "0x0040b890",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -144
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485912.c"
+    },
+    {
+      "address": "0x00485928",
+      "target": "0x00481020",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -20,
+          "add": 0
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485928.c"
+    },
+    {
+      "address": "0x0048593d",
+      "target": "0x0040df90",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -80
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/0048593d.c"
+    },
+    {
+      "address": "0x00485946",
+      "target": "0x00472f10",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -144
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485946.c"
+    },
+    {
+      "address": "0x0048595c",
+      "target": "0x0046279f",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 0
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/0048595c.c"
+    },
+    {
+      "address": "0x0048596f",
+      "target": "0x00481020",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -20,
+          "add": 0
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/0048596f.c"
+    },
+    {
+      "address": "0x00485984",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -272
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485984.c"
+    },
+    {
+      "address": "0x0048599a",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -276
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/0048599a.c"
+    },
+    {
+      "address": "0x004859b0",
+      "target": "0x00472660",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 8
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/004859b0.c"
+    },
+    {
+      "address": "0x004859d0",
+      "target": "0x00472660",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 12
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/004859d0.c"
+    },
+    {
+      "address": "0x004859dc",
+      "target": "0x00475790",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 224
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/004859dc.c"
+    },
+    {
+      "address": "0x004859eb",
+      "target": "0x004726a0",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 432
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/004859eb.c"
+    },
+    {
+      "address": "0x00485a10",
+      "target": "0x00475790",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 12
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485a10.c"
+    },
+    {
+      "address": "0x00485a1c",
+      "target": "0x00475790",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 1696
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485a1c.c"
+    },
+    {
+      "address": "0x00485a40",
+      "target": "0x00475790",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 12
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485a40.c"
+    },
+    {
+      "address": "0x00485a4c",
+      "target": "0x00475790",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 1696
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485a4c.c"
+    },
+    {
+      "address": "0x00485a70",
+      "target": "0x0040df90",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 0
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485a70.c"
+    },
+    {
+      "address": "0x00485a90",
+      "target": "0x0040df90",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 0
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485a90.c"
+    },
+    {
+      "address": "0x00485ab0",
+      "target": "0x0040e460",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 0
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485ab0.c"
+    },
+    {
+      "address": "0x00485ad0",
+      "target": "0x00475830",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 0
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485ad0.c"
+    },
+    {
+      "address": "0x00485af0",
+      "target": "0x0040e460",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 0
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485af0.c"
+    },
+    {
+      "address": "0x00485b10",
+      "target": "0x00475830",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 0
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485b10.c"
+    },
+    {
+      "address": "0x00485b19",
+      "target": "0x00475790",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 92
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485b19.c"
+    },
+    {
+      "address": "0x00485b25",
+      "target": "0x00475790",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 3508
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485b25.c"
+    },
+    {
+      "address": "0x00485b40",
+      "target": "0x00475830",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 0
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485b40.c"
+    },
+    {
+      "address": "0x00485b49",
+      "target": "0x00475790",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 92
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485b49.c"
+    },
+    {
+      "address": "0x00485b55",
+      "target": "0x00475790",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 3508
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485b55.c"
+    },
+    {
+      "address": "0x00485b70",
+      "target": "0x004756a0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -196
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485b70.c"
+    },
+    {
+      "address": "0x00485b7c",
+      "target": "0x00475730",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -2836
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485b7c.c"
+    },
+    {
+      "address": "0x00485ba0",
+      "target": "0x0040e1f0",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 12
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485ba0.c"
+    },
+    {
+      "address": "0x00485bac",
+      "target": "0x00475790",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 24
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485bac.c"
+    },
+    {
+      "address": "0x00485bd0",
+      "target": "0x0040e1f0",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 12
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485bd0.c"
+    },
+    {
+      "address": "0x00485bdc",
+      "target": "0x00475790",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 24
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485bdc.c"
+    },
+    {
+      "address": "0x00485c00",
+      "target": "0x0040e1f0",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 0
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485c00.c"
+    },
+    {
+      "address": "0x00485c09",
+      "target": "0x0047b120",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 24
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485c09.c"
+    },
+    {
+      "address": "0x00485c15",
+      "target": "0x0047b120",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 76
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485c15.c"
+    },
+    {
+      "address": "0x00485c21",
+      "target": "0x0047b120",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 128
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485c21.c"
+    },
+    {
+      "address": "0x00485c30",
+      "target": "0x0047b170",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 180
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485c30.c"
+    },
+    {
+      "address": "0x00485c50",
+      "target": "0x0040e1f0",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 0
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485c50.c"
+    },
+    {
+      "address": "0x00485c59",
+      "target": "0x0047b120",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 24
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485c59.c"
+    },
+    {
+      "address": "0x00485c65",
+      "target": "0x0047b120",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 76
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485c65.c"
+    },
+    {
+      "address": "0x00485c71",
+      "target": "0x0047b120",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 128
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485c71.c"
+    },
+    {
+      "address": "0x00485c80",
+      "target": "0x0047b170",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 180
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485c80.c"
+    },
+    {
+      "address": "0x00485ca0",
+      "target": "0x0046279f",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 0
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485ca0.c"
+    },
+    {
+      "address": "0x00485cc0",
+      "target": "0x0046279f",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 0
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485cc0.c"
+    },
+    {
+      "address": "0x00485ce0",
+      "target": "0x0040e1f0",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 0
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485ce0.c"
+    },
+    {
+      "address": "0x00485ce9",
+      "target": "0x0047b120",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 24
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485ce9.c"
+    },
+    {
+      "address": "0x00485cf5",
+      "target": "0x0047b120",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 76
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485cf5.c"
+    },
+    {
+      "address": "0x00485d10",
+      "target": "0x0040e1f0",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 0
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485d10.c"
+    },
+    {
+      "address": "0x00485d19",
+      "target": "0x0047b120",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 24
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485d19.c"
+    },
+    {
+      "address": "0x00485d25",
+      "target": "0x0047b120",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 76
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485d25.c"
+    },
+    {
+      "address": "0x00485d40",
+      "target": "0x004032d0",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -272
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485d40.c"
+    },
+    {
+      "address": "0x00485d56",
+      "target": "0x00463c83",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -64,
+          "add": 0
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485d56.c"
+    },
+    {
+      "address": "0x00485d69",
+      "target": "0x00475830",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -104
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485d69.c"
+    },
+    {
+      "address": "0x00485d80",
+      "target": "0x0046279f",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 0
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485d80.c"
+    },
+    {
+      "address": "0x00485da0",
+      "target": "0x0046279f",
+      "args": [
+        {
+          "kind": "frame-dword",
+          "offset": -16,
+          "add": 0
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485da0.c"
+    },
+    {
+      "address": "0x00485dc0",
+      "target": "0x00418f49",
+      "args": [
+        {
+          "kind": "frame-address",
+          "offset": -24
+        }
+      ],
+      "evidence": "docs/native-main/pseudocode/00485dc0.c"
+    }
+  ]
+}

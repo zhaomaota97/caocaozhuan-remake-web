@@ -1,4 +1,184 @@
 import {defineNativeFunction} from '../registry';
+import {nativeCopyBytes} from './frameResource';
+import {nativeFillMemory} from './recordLeaves';
+import type {NativeRecord} from './recordFields';
+
+export interface NativeHexzMapState {
+  index:Uint8Array;
+  width:number;
+  height:number;
+}
+
+export interface NativeHexzMapHost {
+  beginResource():void;
+  openResource(name:string):void;
+  readResource(index:number,output:unknown):void;
+  closeResource():void;
+  endResource():void;
+  call(address:string,...args:unknown[]):unknown;
+}
+
+/**
+ * Original 0x44C1CB HEXZMAP resource load and map-dimension setup.
+ *
+ * The native bytes at source offsets zero and one are divided by three to
+ * produce the map width and height. Their product is copied from resource
+ * offset two into the 0x640-byte battle work buffer.
+ */
+export const nativeLoadHexzMap44c1cb=defineNativeFunction(
+  {
+    address:'0x0044C1CB',name:'FUN_0044c1cb',
+    evidence:
+      'docs/native-main/pseudocode/0044c1cb.c; HEXZMAP decoding and resource ' +
+      'buffers remain host adapters'
+  },
+  (
+    state:NativeHexzMapState,host:NativeHexzMapHost
+  ):void=>{
+    host.beginResource();
+    host.openResource('HEXZMAP.E5');
+    host.readResource(
+      state.index[0]??0,host.call('40e090','4ae4c8')
+    );
+    host.closeResource();
+    const widthSource=host.call('47fa40','4ae4c8',0,0,4);
+    const heightSource=host.call('47fa40','4ae4c8',1,0,4);
+    if(
+      !(widthSource instanceof Uint8Array)
+      ||!(heightSource instanceof Uint8Array)
+    ){
+      throw new RangeError('Native HEXZMAP dimension buffer is missing');
+    }
+    state.width=Math.trunc((widthSource[0]??0)/3);
+    state.height=Math.trunc((heightSource[0]??0)/3);
+    const count=(Math.imul(state.width,state.height)>>>0);
+    const destination=host.call('47fa40','4aeb38',0x640,0,4);
+    const source=host.call('47fa40','4ae4c8',2,0,4);
+    if(!(destination instanceof Uint8Array)||!(source instanceof Uint8Array)){
+      throw new RangeError('Native HEXZMAP work buffer is missing');
+    }
+    nativeCopyBytes(source,destination,count);
+    host.endResource();
+  }
+);
+
+/**
+ * Original 0x44C188 map load followed by the 0x640-byte layer clear.
+ */
+export const nativeLoadHexzMap44c188=defineNativeFunction(
+  {
+    address:'0x0044C188',name:'FUN_0044c188',
+    evidence:
+      'docs/native-main/pseudocode/0044c188.c; map resources and 0x456DE6 ' +
+      'layer reconstruction remain host adapters'
+  },
+  (
+    state:NativeHexzMapState,host:NativeHexzMapHost
+  ):void=>{
+    nativeLoadHexzMap44c1cb(state,host);
+    const layer=host.call('47fa40','4aeb38',8000,0,4);
+    if(!(layer instanceof Uint8Array)){
+      throw new RangeError('Native battle layer buffer is missing');
+    }
+    nativeFillMemory(layer,0x640,0xff);
+    host.call('456de6');
+  }
+);
+
+export interface NativeSceneNumberState {
+  bytes:Uint8Array;
+  display:Uint8Array;
+  sceneIndex:number;
+}
+
+export interface NativeSceneNumberHost {
+  call(address:string,...args:unknown[]):unknown;
+}
+
+/**
+ * Original 0x44C2E3 scenario-number display update.
+ */
+export const nativeSetSceneNumber44c2e3=defineNativeFunction(
+  {
+    address:'0x0044C2E3',name:'FUN_0044c2e3',
+    evidence:
+      'docs/native-main/pseudocode/0044c2e3.c; 0x47C5B4 surface presentation ' +
+      'remains a host adapter'
+  },
+  (
+    state:NativeSceneNumberState,value:number,
+    host:NativeSceneNumberHost
+  ):void=>{
+    if(state.bytes.length===0||state.display.length<4){
+      throw new RangeError('Native scene-number state is truncated');
+    }
+    const numbered=value&0xff;
+    state.bytes[0]=numbered;
+    state.display[2]=Math.trunc(numbered/10)+0x30;
+    state.display[3]=numbered%10+0x30;
+    const surface=host.call('40e090','4ae4a8');
+    host.call('47c5b4','4b7558','48e1f0',surface);
+    state.sceneIndex=numbered;
+  }
+);
+
+export interface NativeCoordinateFallbackHost {
+  actor(slot:number):NativeRecord|undefined;
+  readWord(address:number):number;
+  call(address:string,...args:unknown[]):number;
+}
+
+function scanCoordinateFallback(
+  start:number,end:number,host:NativeCoordinateFallbackHost
+):{packed:number;found:boolean}{
+  for(let slot=start;slot<end;slot++){
+    const actor=host.actor(slot);
+    if(!actor){
+      throw new RangeError(`Native actor slot ${slot} is missing`);
+    }
+    if((host.call('418c90',actor)|0)===2){
+      const address=host.call('403360',actor);
+      return{packed:host.readWord(address)>>>0,found:true};
+    }
+  }
+  return{packed:0,found:false};
+}
+
+/**
+ * Original 0x44C38B active-coordinate fallback scan.
+ *
+ * Class-2 actors are searched in 0..14 first. A nonzero mode then searches
+ * friendly slots 15..34 before enemy slots 35..114; mode zero uses the reverse
+ * grouping when no early actor is available.
+ */
+export const nativeFindBattleCoordinates44c38b=defineNativeFunction(
+  {
+    address:'0x0044C38B',name:'FUN_0044c38b',
+    evidence:
+      'docs/native-main/pseudocode/0044c38b.c; actor table and packed ' +
+      'coordinate access remain host adapters'
+  },
+  (
+    output:Uint8Array,mode:number,host:NativeCoordinateFallbackHost
+  ):Uint8Array=>{
+    if(output.length<2){
+      throw new RangeError('Native coordinate output is truncated');
+    }
+    let result=scanCoordinateFallback(0,0x0f,host);
+    if(mode===0||result.found){
+      if(!result.found){
+        result=scanCoordinateFallback(0x23,0x73,host);
+        if(!result.found)result=scanCoordinateFallback(0x0f,0x23,host);
+      }
+    }else{
+      result=scanCoordinateFallback(0x0f,0x23,host);
+      if(!result.found)result=scanCoordinateFallback(0x23,0x73,host);
+    }
+    output[0]=result.packed&0xff;
+    output[1]=(result.packed>>>8)&0xff;
+    return output;
+  }
+);
 
 export interface NativeTurnMarkerHost {
   occupancyWidth:number;
@@ -250,7 +430,7 @@ export const nativeAlternateTurnRefresh=defineNativeFunction(
     call(host,'4539dc',0x004b4250,packed,0xff,0);
     nativeClearActiveTurnMarker(host.activeIndex,host);
     call(host,'453b13',0x004b4250);
-    call(host,'5bba0',0x004b5e98,host.activeIndex&0xff,(host.activeIndex>>>8)&0xff);
+    call(host,'45bba0',0x004b5e98,host.activeIndex&0xff,(host.activeIndex>>>8)&0xff);
     call(host,'435110',0x004b5e98,1);
     call(host,'435130',0x004b5e98,1);
     call(host,'45e69a');

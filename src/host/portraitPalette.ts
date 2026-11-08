@@ -13,3 +13,15 @@ export function selectPortraitPalette<T extends PortraitPaletteChoice>(
   return palettes.find(row=>row.file==='Spalet.e5'&&row.index===mapId)
     ??palettes.find(row=>row.file==='Pmpalet.e5'&&row.index===0);
 }
+
+/** Native palette components are B,R,G nibble sources expanded as high nibble. */
+export function nativePortraitRgb(
+  colors:Uint8Array,paletteIndex:number
+):[number,number,number]{
+  const offset=paletteIndex*3;
+  return [
+    (colors[offset+1]??0)&0xf0,
+    (colors[offset+2]??0)&0xf0,
+    (colors[offset]??0)&0xf0
+  ];
+}

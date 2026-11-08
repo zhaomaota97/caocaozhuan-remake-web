@@ -1,10 +1,21 @@
 import {describe,expect,it} from 'vitest';
 import * as fields from '../../src/native/functions/recordFields';
 import type {NativeRecord} from '../../src/native/functions/recordFields';
+import {nativeFunction} from '../../src/native/registry';
 
 type ByteGetter=(record:NativeRecord)=>number;
 type WordGetter=(record:NativeRecord)=>number;
 type DwordGetter=(record:NativeRecord)=>number;
+
+it('pins the native +0x27 and +0x29 unit getter identities',()=>{
+  const record={bytes:new Uint8Array(0x40)};
+  record.bytes[0x27]=27;
+  record.bytes[0x29]=29;
+  expect(fields.nativeUnitByte27(record)).toBe(27);
+  expect(fields.nativeUnitByte29(record)).toBe(29);
+  expect(nativeFunction('0x004327A0')?.name).toBe('FUN_004327a0');
+  expect(nativeFunction('0x004327C0')?.name).toBe('FUN_004327c0');
+});
 
 const byteGetters:[ByteGetter,number][]=[
   [fields.nativeActorByte2c,0x2c],[fields.nativeActorByte2d,0x2d],

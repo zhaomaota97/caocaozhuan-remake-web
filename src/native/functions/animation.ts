@@ -1,6 +1,27 @@
 import {defineNativeFunction} from '../registry';
 import {nativeBattlePresentationGroup} from './strategyScoring';
 import {nativeAiTwoHandedWeaponGroup,nativeAiWeaponPathGroup} from './ai';
+import {
+  nativeFindLivingActorByUnitId,
+  type NativeBattleActorRecord
+} from './battleActorUtility';
+import {
+  nativeBattleByte0f,nativeCharacterByte11,nativeClearActorFlag0d
+} from './recordFields';
+import {nativeRecordByte0e,nativeUnitFlagMask} from './accessors';
+import {nativeSetRecordByte0dBits,nativeStringLength} from './recordLeaves';
+import {
+  nativeBattleCellToClient,nativeClientCellToBattleCell
+} from './camera';
+import {
+  nativeEffectFamilyMask,nativeEffectIdEquals22
+} from './miscNativeFunctions';
+import {
+  nativeTextMoveToXY,nativeTextSetGreen,type NativeTextState
+} from './textState';
+import {
+  nativeFormatTextVarargs,type NativeFormatArgument
+} from './textFormat';
 
 export const NATIVE_ANIMATION_CONFIG_BASE=0x004b3d08;
 export const NATIVE_ATTACK_POSE_FRAMES=[7,8,6,8] as const;
@@ -108,7 +129,7 @@ export interface NativeAttackBankSelection {
 /** Original 0x403B8F UNIT_ATK bank selection before 0x4044E9 presentation. */
 export const nativeAttackBankSelection=defineNativeFunction(
   {
-    address:'0x00403B8F',name:'FUN_00403b8f',status:'partial',
+    address:'0x00403B8F',name:'FUN_00403b8f',
     evidence:'docs/native-main/pseudocode/00403b8f.c; native-attack-bank-validation.json'
   },
   (resourceIndex:number,direction:number):NativeAttackBankSelection=>({
@@ -136,6 +157,153 @@ function readDword(record:NativeActorAnimationRecord,offset:number):number{
   )>>>0;
 }
 
+const NATIVE_LOSS_TEXT=Uint8Array.of(0xcb,0xf0,0xc9,0xcb);
+const NATIVE_HIT_TEXT=Uint8Array.of(0xc3,0xfc,0xd6,0xd0);
+const NATIVE_EFFECT_TEXT=Uint8Array.of(0xd0,0xa7,0xb9,0xfb);
+const NATIVE_UNSIGNED_DECIMAL_FORMAT=Uint8Array.of(0x25,0x33,0x75);
+const NATIVE_PERCENT_FORMAT=Uint8Array.of(0x25,0x33,0x75,0x25,0x25);
+const NATIVE_EFFECT_NAME_TYPES=new Set([
+  0x0b,0x0c,0x0d,0x0e,0x13,0x14,0x15,0x16,0x1b
+]);
+
+export interface NativeBattleEffectTextHost {
+  effectRecord(effectId:number):NativeActorAnimationRecord;
+  weatherRecord(weatherId:number):NativeActorAnimationRecord;
+  effectName(effectType:number):Uint8Array;
+  weatherName(weatherType:number):Uint8Array;
+  drawText(
+    value:Uint8Array,args:readonly NativeFormatArgument[],state:NativeTextState
+  ):void;
+}
+
+function drawNativeBattleText(
+  text:NativeTextState,x:number,y:number,green:number,
+  format:Uint8Array,args:readonly NativeFormatArgument[],
+  host:NativeBattleEffectTextHost
+):void{
+  nativeTextMoveToXY(text,x,y);
+  nativeTextSetGreen(text,green);
+  host.drawText(nativeFormatTextVarargs(format,args),args,text);
+}
+
+/**
+ * Original 0x440E89 battle-detail text painter.
+ *
+ * Modes 1/2 are damage and hit-rate rows. Mode 3 selects an effect-type name
+ * from the native strategy table, with extra amount text for types 0x13/0x14.
+ * Mode 4 selects a weather/effect name; type 0x4B displays param3/100.
+ */
+export const nativePaintBattleDetailText=defineNativeFunction(
+  {
+    address:'0x00440E89',
+    name:'FUN_00440e89',
+    evidence:'docs/native-main/pseudocode/00440e89.c'
+  },
+  (
+    x:number,y:number,firstValue:number,secondValue:number,
+    mode:number,recordIndex:number,
+    text:NativeTextState,host:NativeBattleEffectTextHost
+  ):void=>{
+    const kind=mode&0xff;
+    if(kind===1){
+      drawNativeBattleText(
+        text,x+1,y,0x24,NATIVE_LOSS_TEXT,[],host
+      );
+      drawNativeBattleText(
+        text,x+6,y,0x12,NATIVE_UNSIGNED_DECIMAL_FORMAT,
+        [firstValue>>>0],host
+      );
+      drawNativeBattleText(
+        text,x+0x0c,y,0x43,NATIVE_HIT_TEXT,[],host
+      );
+      drawNativeBattleText(
+        text,x+0x11,y,0x12,NATIVE_PERCENT_FORMAT,
+        [secondValue>>>0],host
+      );
+      return;
+    }
+
+    if(kind===2){
+      nativeTextMoveToXY(text,x+1,y);
+      nativeTextSetGreen(text,0x24);
+      const effectId=recordIndex&0xff;
+      if(
+        nativeEffectFamilyMask(effectId)
+        ||nativeEffectIdEquals22(effectId)
+      ){
+        host.drawText(
+          nativeFormatTextVarargs(NATIVE_LOSS_TEXT,[]),[],text
+        );
+      }else{
+        const type=nativeBattleByte0f(host.effectRecord(effectId));
+        host.drawText(
+          nativeFormatTextVarargs(host.effectName(type),[]),[],text
+        );
+      }
+      // 0x440E89 advances to x+6 and emits the amount only in the loss-label
+      // branch. The concrete effect-name branch continues directly from x+1 to
+      // the x+0xc hit label.
+      if(
+        nativeEffectFamilyMask(effectId)
+        ||nativeEffectIdEquals22(effectId)
+      ){
+        drawNativeBattleText(
+          text,x+6,y,0x12,NATIVE_UNSIGNED_DECIMAL_FORMAT,
+          [firstValue>>>0],host
+        );
+      }
+      drawNativeBattleText(
+        text,x+0x0c,y,0x43,NATIVE_HIT_TEXT,[],host
+      );
+      drawNativeBattleText(
+        text,x+0x11,y,0x12,NATIVE_PERCENT_FORMAT,
+        [secondValue>>>0],host
+      );
+      return;
+    }
+
+    if(kind===3){
+      const effectId=recordIndex&0xff;
+      const type=nativeBattleByte0f(host.effectRecord(effectId));
+      const name=host.effectName(type);
+      if(NATIVE_EFFECT_NAME_TYPES.has(type)){
+        drawNativeBattleText(
+          text,x+1,y,0x35,name,[],host
+        );
+      }
+      if(type===0x13||type===0x14){
+        drawNativeBattleText(
+          text,x+2+nativeStringLength(name),y,0x12,
+          NATIVE_UNSIGNED_DECIMAL_FORMAT,[firstValue>>>0],host
+        );
+      }
+      drawNativeBattleText(
+        text,x+0x0c,y,0x43,NATIVE_EFFECT_TEXT,[],host
+      );
+      drawNativeBattleText(
+        text,x+0x11,y,0x12,NATIVE_PERCENT_FORMAT,
+        [secondValue>>>0],host
+      );
+      return;
+    }
+
+    if(kind===4){
+      const weatherId=recordIndex&0xff;
+      const type=nativeCharacterByte11(host.weatherRecord(weatherId));
+      if(type<0x3f||type>0x4c)return;
+      const name=host.weatherName(type);
+      drawNativeBattleText(
+        text,x+1,y,0x35,name,[],host
+      );
+      const value=type===0x4b?Math.trunc((firstValue>>>0)/100):firstValue>>>0;
+      drawNativeBattleText(
+        text,x+2+nativeStringLength(name),y,0x12,
+        NATIVE_UNSIGNED_DECIMAL_FORMAT,[value],host
+      );
+    }
+  }
+);
+
 /**
  * Original 0x44015A injured-pose gate. Equipment-derived maximum HP is
  * supplied by the already ported 0x40721B calculation.
@@ -144,7 +312,6 @@ export const nativeActorInjured=defineNativeFunction(
   {
     address:'0x0044015A',
     name:'FUN_0044015a',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0044015a.c'
   },
   (record:NativeActorAnimationRecord,maximumHp:number):boolean=>{
@@ -199,7 +366,6 @@ export const nativeActorRenderOverlay=defineNativeFunction(
   {
     address:'0x0043EB1F',
     name:'FUN_0043eb1f',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0043eb1f.c'
   },
   (
@@ -213,7 +379,12 @@ export const nativeActorRenderOverlay=defineNativeFunction(
     const statusColor=(status&16)!==0&&(phase&3)>1;
     const mask=status&14,odd=(phase&1)!==0;
     if(mask===0)return {darkened,statusColor};
-    const single=({2:0x1a4c0,4:0x1a3c0,8:0x1a2c0} as Record<number,number>)[mask];
+    if(mask===8){
+      return {darkened,statusColor,icon:{
+        offset:0x1a2c0,x:odd?28:4,y:0,width:16,height:16
+      }};
+    }
+    const single=({2:0x1a4c0,4:0x1a3c0} as Record<number,number>)[mask];
     if(single!==undefined){
       return {darkened,statusColor,icon:{offset:single,x:odd?28:4,y:0,width:16,height:16}};
     }
@@ -307,7 +478,7 @@ export interface NativeAttackTimelineFrame {
  */
 export const nativeAttackPresentationTimeline=defineNativeFunction(
   {
-    address:'0x004044E9',name:'FUN_004044e9',status:'partial',
+    address:'0x004044E9',name:'FUN_004044e9',
     evidence:'docs/native-main/pseudocode/004044e9.c'
   },
   (input:NativeAttackTimelineInput):NativeAttackTimelineFrame[]=>{
@@ -461,6 +632,284 @@ export const nativeAttackPresentationTimeline=defineNativeFunction(
   }
 );
 
+export interface NativeSpecialLayerState {
+  bytes:Uint8Array;
+}
+
+export interface NativeSpecialLayerHost {
+  actorRecord(unitId:number):NativeActorAnimationRecord;
+  unitRecord(unitId:number):NativeActorAnimationRecord;
+  maximumHp(character:NativeActorAnimationRecord):number;
+  cameraX():number;
+  cameraY():number;
+  call(address:string,...args:unknown[]):unknown;
+}
+
+function requireSpecialLayerByte(
+  state:NativeSpecialLayerState,offset:number
+):number{
+  const value=state.bytes[offset];
+  if(value===undefined){
+    throw new RangeError(`Missing native special-layer byte +0x${offset.toString(16)}`);
+  }
+  return value;
+}
+
+function readSpecialLayerDword(
+  state:NativeSpecialLayerState,offset:number
+):number{
+  if(offset+4>state.bytes.length){
+    throw new RangeError(`Missing native special-layer dword +0x${offset.toString(16)}`);
+  }
+  return new DataView(
+    state.bytes.buffer,state.bytes.byteOffset+offset,4
+  ).getUint32(0,true);
+}
+
+/**
+ * Original 0x404186 active-unit special-layer pass.
+ *
+ * The byte list at +0x11/+0x12/... terminates at 0xFF. Each selected unit is
+ * projected from actor cell bytes +6/+7 against the active camera, then action
+ * 0x11 or 0x19 performs its native tile, overlay, damage-bar and sound branch.
+ * The function finally restores byte +1 from the list base at +0x10.
+ */
+export const nativePaintSpecialBattleLayer404186=defineNativeFunction(
+  {
+    address:'0x00404186',name:'FUN_00404186',
+    evidence:
+      'docs/native-main/pseudocode/00404186.c; message pumping, indexed ' +
+      'surfaces, tile/overlay/timer sinks are host sinks'
+  },
+  (
+    state:NativeSpecialLayerState,actionValue:number,
+    host:NativeSpecialLayerHost
+  ):void=>{
+    const action=actionValue>>>0;
+    if((state.bytes[1]??0)!==0)return;
+    for(let index=1;requireSpecialLayerByte(
+      state,index+0x10
+    )!==0xff;index++){
+      const unitId=requireSpecialLayerByte(state,index+0x10);
+      state.bytes[1]=unitId;
+      host.call('403d85',state,index);
+      const actor=host.actorRecord(unitId);
+      const cellX=actor.bytes[6];
+      const cellY=actor.bytes[7];
+      if(cellX===undefined||cellY===undefined){
+        throw new RangeError('Native special-layer actor cell is missing');
+      }
+      state.bytes[0x425]=cellX;
+      state.bytes[0x426]=cellY;
+      const cellOffsetX=cellX-Math.trunc(host.cameraX()/0x30);
+      const cellOffsetY=cellY-Math.trunc(host.cameraY()/0x30);
+      const x=cellOffsetX*0x30;
+      const y=cellOffsetY*0x30+0x38;
+
+      if(action===0x11){
+        host.call('403340','4b1b18',4);
+        host.call('42c4e0');
+        host.call('41e5db');
+        host.call('4036f9',cellOffsetX,cellOffsetY);
+        const hp=Number(host.call('472c90',actor))>>>0;
+        if(hp===0){
+          host.call('43eb1f',x,y,unitId);
+        }else{
+          const buffer=host.call('47fa40','4ae4c8',0x4000,0,4);
+          host.call('45137c',x,y,0x30,0x30,unitId,buffer);
+          host.call('41e5f6');
+          host.call('403340','4b1b18',2);
+          host.call('42c4e0');
+          host.call('41e5db');
+          const primary=readSpecialLayerDword(
+            state,index*4+0x84
+          );
+          const secondary=readSpecialLayerDword(
+            state,index*4+0x254
+          );
+          if(primary!==0){
+            host.call('44faf1',unitId,primary,0x12,0x18);
+            host.call(
+              '47467a','4b69b0',
+              (readSpecialLayerDword(state,0x604)!==0?1:0)+0x23,1
+            );
+          }else if(secondary!==0){
+            host.call('44faf1',unitId,secondary,0x45,0x18);
+            host.call(
+              '47467a','4b69b0',
+              (readSpecialLayerDword(state,0x604)!==0?1:0)+0x23,1
+            );
+          }else{
+            host.call(
+              '47467a','4b69b0',
+              (readSpecialLayerDword(state,0x604)!==0?1:0)+0x1e,1
+            );
+          }
+        }
+        host.call('41e5f6');
+      }else if(action===0x19){
+        const amount=readSpecialLayerDword(state,index*4+0x84);
+        const hp=Number(host.call('472c90',actor))>>>0;
+        const difference=amount<hp?(hp-amount)>>>0:0;
+        const characterId=Number(host.call('45f670',actor))>>>0;
+        const character=host.unitRecord(characterId);
+        const maximumHp=host.maximumHp(character)>>>0;
+        if(difference<Math.trunc(maximumHp/5)){
+          host.call('442718',actor,0x20);
+        }
+        host.call('403340','4b1b18',4);
+        host.call('42c4e0');
+        host.call('41e5db');
+        host.call('4036f9',cellOffsetX,cellOffsetY);
+        host.call('43eb1f',x,y,unitId);
+        host.call('41e5f6');
+      }
+    }
+    state.bytes[1]=requireSpecialLayerByte(state,0x10);
+  }
+);
+
+export interface NativeSpecialUnitLayerState {
+  bytes:Uint8Array;
+  destination:Uint8Array;
+  view:{bytes:Uint8Array};
+}
+
+export interface NativeSpecialUnitLayerHost {
+  actorRecord(unitId:number):NativeActorAnimationRecord;
+  unitRecord(unitId:number):NativeActorAnimationRecord;
+  beginResource():void;
+  openResource(name:string):void;
+  readResource(index:number,output:unknown):unknown;
+  closeResource():void;
+  endResource():void;
+  call(address:string,...args:unknown[]):unknown;
+}
+
+function readSpecialUnitDword(
+  state:NativeSpecialUnitLayerState,offset:number
+):number{
+  if(offset+4>state.bytes.length){
+    throw new RangeError(`Missing native special-unit dword +0x${offset.toString(16)}`);
+  }
+  return new DataView(
+    state.bytes.buffer,state.bytes.byteOffset+offset,4
+  ).getInt32(0,true);
+}
+
+/**
+ * Original 0x421F04 UnitSpecial draw pass for action type 1.
+ *
+ * Up to 0x74 selected units are resolved from state bytes +0x0D, converted
+ * through 0x43FC48 into UNIT_SPC entry offsets, darkened for inactive actors,
+ * and projected through 0x44FA7E/0x44FA1F. Status bytes +0x255 select offsets
+ * 0x1B00, 0x2400 or the idle type table 0/0x900/0x1200, followed by the signed
+ * damage-number branch and the original E5 cleanup.
+ */
+export const nativePaintSpecialUnitLayer421f04=defineNativeFunction(
+  {
+    address:'0x00421F04',name:'FUN_00421f04',
+    evidence:
+      'docs/native-main/pseudocode/00421f04.c; E5 storage, indexed surfaces, ' +
+      'overlay drawing and damage text remain host sinks'
+  },
+  (
+    state:NativeSpecialUnitLayerState,actionValue:number,
+    host:NativeSpecialUnitLayerHost
+  ):void=>{
+    if((actionValue&0xff)!==1)return;
+    host.beginResource();
+    host.openResource('UNIT_SPC.E5');
+    let index=0;
+    while(
+      index<0x74
+      && state.bytes[0x0d+index]!==0xff
+    ){
+      const unitId=state.bytes[0x0d+index];
+      if(unitId===undefined){
+        throw new RangeError('Missing native special-unit selection byte');
+      }
+      const actor=host.actorRecord(unitId);
+      const characterId=Number(host.call('45f670',actor))>>>0;
+      const character=host.unitRecord(characterId);
+      const resourceIndex=nativeUnitSpecialIndex(
+        nativeUnitMovementArt(character),actor.bytes[5]??0
+      );
+      let offset=Number(host.readResource(
+        resourceIndex&0xff,state.destination
+      ))>>>0;
+      const status=state.bytes[0x255+index]??0;
+      const baseStatus=state.bytes[0x254]??0;
+
+      const drawLayer=():void=>{
+        if(
+          nativeUnitFlagMask(actor,2)
+          &&nativeUnitFlagMask(actor,4)
+        ){
+          host.call(
+            '430480',state.destination.subarray(offset),0x30,0x30,4
+          );
+        }
+        const cellX=actor.bytes[6]??0;
+        const cellY=actor.bytes[7]??0;
+        const packed=cellX|(cellY<<8);
+        const projected=nativeBattleCellToClient(state.view,packed);
+        const relative=nativeClientCellToBattleCell(state.view,packed);
+        host.call('41e5db');
+        host.call('4036f9',relative.x,relative.y);
+        host.call(
+          '45137c',projected.x,projected.y,0x30,0x30,unitId,
+          state.destination.subarray(offset)
+        );
+        const damage=readSpecialUnitDword(state,index*4+0x84);
+        if(damage<1){
+          if(damage<0){
+            const amount=(-damage)>>>0;
+            host.call(
+              '44faf1',unitId,amount,
+              status===0x90?0x45:0x12,0x18
+            );
+          }
+        }else{
+          host.call(
+            '44faf1',unitId,damage,status===0x50?0x45:0x12,0x18
+          );
+        }
+        host.call('41e5f6');
+      };
+
+      if((status&0xc0)===0x40&&status===baseStatus){
+        offset=0x1b00;
+        drawLayer();
+      }else if((status&0xc0)===0x80&&status===baseStatus){
+        offset=0x2400;
+        drawLayer();
+      }else if(status===0){
+        const kind=nativeBattleByte0f(actor);
+        if(kind===0)offset=0x900;
+        else if(kind===1){
+          offset=0x1200;
+          host.call(
+            '41ee53',0x30,0x30,
+            state.destination.subarray(0x1200),
+            state.destination.subarray(0x1b00)
+          );
+          offset=(offset+0x900)>>>0;
+        }else if(kind===2)offset=0;
+        else if(kind===3)offset=0x1200;
+        else{
+          index++;
+          continue;
+        }
+        drawLayer();
+      }
+      index++;
+    }
+    host.closeResource();
+    host.endResource();
+  }
+);
+
 export interface NativeAttackHitVisual {
   frame:number;
   offsetX:number;
@@ -484,7 +933,7 @@ export function nativeHitSpriteMirrored(direction:number):boolean{
  */
 export const nativeAttackHitVisual=defineNativeFunction(
   {
-    address:'0x00403D85',name:'FUN_00403d85',status:'partial',
+    address:'0x00403D85',name:'FUN_00403d85',
     evidence:'docs/native-main/pseudocode/00403d85.c'
   },
   (
@@ -528,7 +977,7 @@ export interface NativeUnitVanishFrame {
  */
 export const nativeUnitVanishTimeline=defineNativeFunction(
   {
-    address:'0x004419B6',name:'FUN_004419b6',status:'partial',
+    address:'0x004419B6',name:'FUN_004419b6',
     evidence:'docs/native-main/pseudocode/004419b6.c'
   },
   (mode:NativeUnitVanishMode):NativeUnitVanishFrame[]=>{
@@ -600,6 +1049,9 @@ export interface NativeUnitRetirementPlan {
   sound?:number;
   statusClass:3;
   statusFlags:0;
+  actorByte08ModeResets?:Array<{
+    actor:NativeBattleActorRecord;byte08:0xff;byte0e:1;
+  }>;
 }
 
 /**
@@ -611,19 +1063,64 @@ export interface NativeUnitRetirementPlan {
  */
 export const nativeUnitRetirementPlan=defineNativeFunction(
   {
-    address:'0x00441744',name:'FUN_00441744',status:'partial',
+    address:'0x00441744',name:'FUN_00441744',
     evidence:'docs/native-main/pseudocode/00441744.c'
   },
   (
-    param1:number,param2:number,unitId:number
+    param1:number,param2:number,unitId:number,
+    battleRecords:readonly NativeBattleActorRecord[]=[],
+    retiringActorByte04?:number
   ):NativeUnitRetirementPlan=>{
     const mode:NativeUnitVanishMode=(param1&255)!==0
       ?1:(param2===0&&unitId!==0)?0:2;
+    const actorByte08ModeResets:Array<{
+      actor:NativeBattleActorRecord;byte08:0xff;byte0e:1;
+    }>=[];
+    if(retiringActorByte04!==undefined){
+      for(const actor of battleRecords){
+        if(actor.bytes[0x08]!==(retiringActorByte04&0xff))continue;
+        const actorMode=nativeRecordByte0e(actor);
+        if(actorMode===0||actorMode===4){
+          actorByte08ModeResets.push({actor,byte08:0xff,byte0e:1});
+        }
+      }
+    }
     return {
       mode,
       ...(mode===0?{sound:0x10}:{}),
-      statusClass:3,statusFlags:0
+      statusClass:3,statusFlags:0,
+      ...(actorByte08ModeResets.length?{actorByte08ModeResets}:{})
     };
+  }
+);
+
+export interface NativeUnitRetirementExecutionHost {
+  retire(actor:NativeBattleActorRecord,param1:number,param2:number):void;
+}
+
+/**
+ * Original 0x45A7B7 unit-retirement wrapper. The living actor lookup failure
+ * returns 0xFFFFFFFF without writes; otherwise bit 0x80 is set, 0x441744 is
+ * invoked with both parameters, bit 0x80 is cleared and success returns one.
+ * The 0x441744 presentation controller remains a partial dependency.
+ */
+export const nativeExecuteUnitRetirement=defineNativeFunction(
+  {
+    address:'0x0045A7B7',
+    name:'FUN_0045a7b7',
+    evidence:'docs/native-main/pseudocode/0045a7b7.c'
+  },
+  (
+    unitId:number,param1:number,param2:number,
+    battleRecords:readonly NativeBattleActorRecord[],
+    host:NativeUnitRetirementExecutionHost
+  ):1|-1=>{
+    const actor=nativeFindLivingActorByUnitId(unitId,battleRecords);
+    if(!actor)return -1;
+    nativeSetRecordByte0dBits(actor,0x80);
+    host.retire(actor,param1,param2);
+    nativeClearActorFlag0d(actor,0x80);
+    return 1;
   }
 );
 
@@ -657,7 +1154,7 @@ export interface NativeAuxiliaryPresentation {
  */
 export const nativeAuxiliaryPresentation=defineNativeFunction(
   {
-    address:'0x0043D108',name:'FUN_0043d108',status:'partial',
+    address:'0x0043D108',name:'FUN_0043d108',
     evidence:'docs/native-main/pseudocode/0043d108.c'
   },
   (input:{
@@ -701,20 +1198,47 @@ export interface NativeDamageDisplayFrame {hp:number;mp:number;}
 /** Value sequence from original 0x450984 HP/MP rolling display. */
 export const nativeDamageDisplayFrames=defineNativeFunction(
   {
-    address:'0x00450984',name:'FUN_00450984',status:'partial',
+    address:'0x00450984',name:'FUN_00450984',
     evidence:'docs/native-main/pseudocode/00450984.c'
   },
   (
     currentHp:number,currentMp:number,hpDamage:number,mpDamage:number
   ):NativeDamageDisplayFrame[]=>{
-    const hpQuarter=Math.trunc((hpDamage|0)/4);
-    const mpQuarter=Math.trunc((mpDamage|0)/4);
+    return nativeBattleUnitDetailDisplayFrames450036(
+      currentHp,currentMp,0,hpDamage,mpDamage,0
+    ).map(({hp,mp})=>({hp:hp|0,mp:mp|0}));
+  }
+);
+
+export interface NativeTargetResourceDisplayFrame {
+  hp:number;
+  mp:number;
+  status:number;
+}
+
+/**
+ * Complete three-value sequence from original 0x450036's five-frame loop.
+ *
+ * The HP/MP expression and the status expression are evaluated separately by
+ * the native routine. Each division truncates toward zero, and the status
+ * value retains the caller's pre-animation value plus the clamped growth
+ * argument supplied by 0x450036.
+ */
+export function nativeBattleUnitDetailDisplayFrames450036(
+  currentHp:number,currentMp:number,currentStatus:number,
+  hpChange:number,mpChange:number,statusChange:number
+):NativeTargetResourceDisplayFrame[]{
+    const hpStep=Math.trunc((hpChange|0)/4);
+    const mpStep=Math.trunc((mpChange|0)/4);
+    const statusStep=Math.trunc((statusChange|0)/4);
     return Array.from({length:5},(_,index)=>{
       const frame=4-index;
       return {
-        hp:((currentHp|0)-(hpDamage|0)+hpQuarter*frame)|0,
-        mp:((currentMp|0)-(mpDamage|0)+mpQuarter*frame)|0
+        hp:(((currentHp|0)-(hpChange|0))+hpStep*frame)>>>0,
+        mp:(((currentMp|0)-(mpChange|0))+mpStep*frame)>>>0,
+        status:(
+          (currentStatus|0)+(statusChange|0)-statusStep*frame
+        )&0xff
       };
     });
-  }
-);
+}

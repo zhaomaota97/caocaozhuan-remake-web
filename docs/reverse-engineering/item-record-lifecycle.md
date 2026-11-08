@@ -20,6 +20,6 @@ record `+0x2C`, then writes vtable `0x486458`. The matching
 `0x40DF20` destructor destroys the image subobject before calling
 `0x40DF90`, which delegates the base teardown to the host.
 
-Allocation, nested image construction/destruction and base-object teardown
-remain host sinks; call order, offsets and vtable constants stay in the native
-functions.
+The four constructor/destructor functions are now fully ported. Allocation,
+nested image construction/destruction and base-object teardown remain host
+sinks; call order, offsets and vtable constants stay in the native functions.

@@ -1,0 +1,89 @@
+{
+  "sourceTrace": "analysis/live-startup-20261030-105846",
+  "sourceSurface": "analysis/live-startup-20261030-105846/native-range-surface-flipped.png",
+  "nativeLayer": {
+    "width": 1552,
+    "height": 928,
+    "orientationFlag": 1
+  },
+  "fieldCrop": [0, 56, 960, 752],
+  "config05": 5,
+  "camera": {"x": 0, "y": 96},
+  "viewportCursorCell": {"x": 11, "y": 8},
+  "actorSlot": 0,
+  "actorTable": {
+    "path": "analysis/live-startup-20261030-105846/load-slot0-snapshot-loaded-actors.bin",
+    "sha256": "5ed24b6c82439643087c8b422d73f0693241e2497a3dd21fc5ac6752eb9502a0"
+  },
+  "attack": {
+    "sourceTrace": "analysis/live-startup-20261030-111339",
+    "sourceSurface": "analysis/live-startup-20261030-111339/native-range-surface-attack-flipped.png",
+    "fixture": "tests/fixtures/native-slot0-attack-range-field.png",
+    "fixtureSha256": "e101f9f6521a1218aa0f3b6969885c8b495bc7696ceb31e12a9fcc33ac45e737",
+    "config05": 4,
+    "actorFlags": 4,
+    "control0x64": 0,
+    "control0x68": 0,
+    "rangeCursorFlag": 0
+  },
+  "ally15": {
+    "sourceTrace": "analysis/live-startup-20261030-112659",
+    "sourceSurface": "analysis/live-startup-20261030-112659/native-range-surface-flipped.png",
+    "fixture": "tests/fixtures/native-slot15-range-field.png",
+    "fixtureSha256": "0f09fc312802d1d72b1487012dc3db9db9eec6f82d93e5bbc29338b804beddfb",
+    "config05": 4,
+    "camera": {"x": 0, "y": 96},
+    "viewportCursorCell": {"x": 9, "y": 4},
+    "actorSlot": 15,
+    "control0x64": 0,
+    "control0x68": 1
+  },
+  "ally3": {
+    "sourceTrace": "analysis/live-startup-20261103-072221",
+    "sourceSurface": "analysis/live-startup-20261103-072221/native-range-surface-flipped.png",
+    "fixture": "tests/fixtures/native-slot3-range-field.png",
+    "fixtureSha256": "a4204eab89bbcd591f66b6eab686d014b21c5e93859efc1dd72d0fc80db62872",
+    "config05": 5,
+    "camera": {"x": 0, "y": 0},
+    "viewportCursorCell": {"x": 8, "y": 4},
+    "actorSlot": 3,
+    "actorTable": {
+      "path": "analysis/live-startup-20261103-072221/load-slot8-snapshot-actor-records.bin",
+      "sha256": "31e8830825bae4bf0edc8980c66bc71b104b9a7e9d60fdc4412ba586cf075e52"
+    },
+    "actors": {
+      "path": "analysis/live-startup-20261103-072221/load-slot8-snapshot-actors.bin",
+      "sha256": "f0ad29f84906f61356145729110d3e06f7441f749c0b71d42a505aaffa8241aa"
+    },
+    "characters": {
+      "path": "analysis/live-startup-20261103-072221/load-slot8-snapshot-characters.bin",
+      "sha256": "511a664bad738855c53e49ec857a8d0cb2bc297f6b475482411d102354bcfa04"
+    },
+    "control0x64": 1,
+    "control0x68": 0
+  },
+  "ally4": {
+    "sourceTrace": "analysis/live-startup-20261103-073301",
+    "sourceSurface": "analysis/live-startup-20261103-073301/native-range-surface-flipped.png",
+    "fixture": "tests/fixtures/native-slot4-range-field.png",
+    "fixtureSha256": "c078473328dc4735c6c017e829e8518e91371f4bcd26b4fa94610a180ec1cf18",
+    "config05": 5,
+    "camera": {"x": 0, "y": 0},
+    "viewportCursorCell": {"x": 8, "y": 5},
+    "actorSlot": 4,
+    "actorTable": {
+      "path": "analysis/live-startup-20261103-073301/load-slot8-snapshot-actor-records.bin",
+      "sha256": "31e8830825bae4bf0edc8980c66bc71b104b9a7e9d60fdc4412ba586cf075e52"
+    },
+    "actors": {
+      "path": "analysis/live-startup-20261103-073301/load-slot8-snapshot-actors.bin",
+      "sha256": "f0ad29f84906f61356145729110d3e06f7441f749c0b71d42a505aaffa8241aa"
+    },
+    "characters": {
+      "path": "analysis/live-startup-20261103-073301/load-slot8-snapshot-characters.bin",
+      "sha256": "511a664bad738855c53e49ec857a8d0cb2bc297f6b475482411d102354bcfa04"
+    },
+    "control0x64": 1,
+    "control0x68": 0
+  }
+}

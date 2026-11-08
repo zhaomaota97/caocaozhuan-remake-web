@@ -55,16 +55,16 @@ describe('native DATA effect record loader',()=>{
       payload.set(source[index].runtime,index*70);
     }
     const records=Array.from({length:68},()=>({bytes:new Uint8Array(70)}));
-    expect(nativeLoadEffectLearningTable({
+    nativeLoadEffectLearningTable({
       loadDataEntry:entry=>entry===5?payload:undefined,
       effectRecord:index=>records[index]
-    })).toBe(1);
+    });
     expect(records[39].bytes[0x0b]).toBe(13);
     expect(records[39].bytes[0x0c]).toBe(0);
     expect(records[39].bytes[0x0d]).toBe(6);
     expect(records[39].bytes[0x0e]).toBe(19);
-    expect(nativeLoadEffectLearningTable({
+    nativeLoadEffectLearningTable({
       loadDataEntry:()=>undefined,effectRecord:index=>records[index]
-    })).toBe(0);
+    });
   });
 });

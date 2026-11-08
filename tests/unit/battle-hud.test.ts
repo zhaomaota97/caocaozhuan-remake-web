@@ -2,17 +2,23 @@ import {describe,expect,it} from 'vitest';
 import battleHeaderPatterns from '../../data/mappings/native-battle-header-patterns.json';
 import {
   NATIVE_BATTLE_HUD_CHILD_WINDOW_COUNT,NATIVE_BATTLE_HUD_CLASS_REGISTRARS,
+  NATIVE_BATTLE_HUD_COMPACT_SURFACE_LAYOUT,
+  NATIVE_BATTLE_HUD_FULL_SURFACE_LAYOUT,
   NATIVE_BATTLE_HUD_CONTROLS,
   NATIVE_BATTLE_HUD_LAYOUT,NATIVE_BATTLE_HUD_REGISTRATIONS,
-  NATIVE_BATTLE_HUD_SURFACE_LAYOUT,NATIVE_BATTLE_TURN_FORMAT,
+  NATIVE_BATTLE_HUD_SURFACE_LAYOUT,NATIVE_BATTLE_SIMPLE_PROGRESS_PATTERNS,
+  NATIVE_BATTLE_TURN_FORMAT,
   nativeBattleMaximumWindowRect,nativeBattleNormalWindowRect,
+  nativeConvergeBattleWindowSize,
   nativeBattleWindowMinMaxInfo,nativeSetBattleWindowSourceSize,
   nativeCreateBattleHud,nativeFormatBattleTurnLabel,
   nativeResetBattleWindow,nativeRestoreBattleViewExtent,
+  nativeMinimizeBattleWindow,nativeRestoreBattleWindow,
   nativeSetBattleViewGeometry,
   nativeRefreshBattleHud,nativeRenderBattleMapName,
   nativeRenderBattleTurnName,type NativeBattleHeaderPaintHost,
   type NativeResetBattleWindowHost,
+  type NativeBattleWindowMinimizeHost,type NativeBattleWindowRestoreHost,
   type NativeBattleWindowMetricsHost,type NativeBattleWindowView,
   type NativeMinMaxInfoState
 } from '../../src/native/functions/battleHud';
@@ -49,6 +55,35 @@ describe('native battle HUD',()=>{
     expect(nativeBattleMaximumWindowRect(view,windowMetricsHost)).toEqual({
       left:-4,top:-30,right:628,bottom:450
     });
+  });
+
+  it('preserves 0x47EC82 client convergence and centering',()=>{
+    const calls:string[]=[];
+    let clientReads=0;
+    const state={
+      surfaceIndex:0,disabled:false,
+      desiredClientWidth:300,desiredClientHeight:200,flags:1,
+      windows:['main'],maximumClientWidth:[2000],maximumClientHeight:[2000]
+    };
+    nativeConvergeBattleWindowSize(state,{
+      workArea:()=>({left:0,top:0,right:1000,bottom:800}),
+      systemMetric:()=>0,
+      setWindowPosition:(_window,x,y,width,height,flags)=>
+        calls.push(`size:${width}:${height}:${flags}`),
+      clientRect:()=>{
+        clientReads++;
+        return clientReads===1
+          ?{left:0,top:0,right:280,bottom:180}
+          :{left:0,top:0,right:300,bottom:200};
+      },
+      windowRect:()=>({left:2,top:3,right:318,bottom:242}),
+      moveWindow:(_window,x,y,width,height,repaint)=>
+        calls.push(`move:${x}:${y}:${width}:${height}:${repaint}`)
+    });
+    expect(calls).toEqual([
+      'size:300:200:6','size:320:220:6',
+      'move:342:280:316:239:true'
+    ]);
   });
 
   it('writes the native MINMAXINFO fields in both view modes',()=>{
@@ -127,8 +162,10 @@ describe('native battle HUD',()=>{
           right:rect.right+7,bottom:rect.bottom+7
         };
       },
-      resizeMainWindow:(width,height)=>calls.push(`main:${width}:${height}`),
-      resizeRenderer:(width,height)=>calls.push(`renderer:${width}:${height}`),
+      nativeConvergeBattleWindowSize47ec82:(width,height)=>
+        calls.push(`main:${width}:${height}`),
+      nativeSetSurfaceClip47d281:(width,height)=>
+        calls.push(`renderer:${width}:${height}`),
       resizeToolbar:(width,height)=>calls.push(`toolbar:${width}:${height}`),
       setWindowTitle:title=>calls.push(`title:${title}`),
       updateWindow:()=>calls.push('update')
@@ -136,16 +173,50 @@ describe('native battle HUD',()=>{
     nativeResetBattleWindow({bytes},host);
     expect(calls).toEqual([
       'show:9','restore','style:20000',
-      'adjust:799:559','main:814:574',
-      'renderer:1536:920','toolbar:814:574',
+      'adjust:1535:871','main:1550:886',
+      'renderer:1536:920','toolbar:1550:886',
       'title:\u4e09\u56fd\u5fd7\u66f9\u64cd\u4f20','update'
     ]);
     expect([
       data.getUint32(0x00,true),data.getUint32(0x04,true),
       data.getUint32(0x08,true),data.getUint32(0x14,true),
-      data.getUint32(0x18,true),data.getUint32(0x34,true),
+      data.getUint32(0x18,true),data.getUint32(0x24,true),
+      data.getUint32(0x28,true),data.getUint32(0x34,true),
       data.getUint32(0x38,true)
-    ]).toEqual([0,0,0,1536,920,1536,960]);
+    ]).toEqual([0,0,0,1536,920,1536,912,1536,960]);
+  });
+
+  it('preserves 0x47BD26/0x47BD9D view and media transitions',()=>{
+    const bytes=new Uint8Array(0x40);
+    const data=new DataView(bytes.buffer);
+    data.setUint32(0x14,800,true);
+    data.setUint32(0x18,600,true);
+    data.setUint32(0x1c,0x44,true);
+    data.setUint32(0x20,0x66,true);
+    const calls:string[]=[];
+    const host:NativeBattleWindowMinimizeHost&NativeBattleWindowRestoreHost={
+      minimize:()=>calls.push('minimize'),
+      restore:()=>calls.push('restore'),
+      maximize:()=>calls.push('maximize'),
+      nativeCloseMciDeviceWrapper41f8ba:()=>calls.push('mci-close'),
+      nativePauseCdAudio4744fb:()=>calls.push('cd-pause'),
+      nativeSilenceBusySound47471e:()=>calls.push('silence'),
+      nativeReplayPendingSound47473c:()=>calls.push('replay'),
+      nativeResumeCdAudio474516:()=>calls.push('cd-resume'),
+      nativePlayMciParentWindow41f8c9:()=>calls.push('mci-play')
+    };
+    nativeMinimizeBattleWindow({bytes},host);
+    expect(calls).toEqual(['mci-close','cd-pause','silence','minimize']);
+    expect([data.getUint32(0x1c,true),data.getUint32(0x20,true)])
+      .toEqual([800,600]);
+    data.setUint32(0x14,1,true);
+    data.setUint32(0x18,2,true);
+    nativeRestoreBattleWindow({bytes},host);
+    expect(calls.slice(4)).toEqual([
+      'replay','cd-resume','mci-play','restore'
+    ]);
+    expect([data.getUint32(0x14,true),data.getUint32(0x18,true)])
+      .toEqual([800,600]);
   });
 
   it('preserves the 0x47257E redraw order',()=>{
@@ -206,9 +277,18 @@ describe('native battle HUD',()=>{
   });
 
   it('uses the runtime parented surfaces and native turn formatting',()=>{
-    expect(NATIVE_BATTLE_HUD_SURFACE_LAYOUT).toEqual({
+    expect(NATIVE_BATTLE_HUD_FULL_SURFACE_LAYOUT).toEqual(
+      NATIVE_BATTLE_HUD_SURFACE_LAYOUT
+    );
+    expect(NATIVE_BATTLE_HUD_COMPACT_SURFACE_LAYOUT).toEqual({
       mapName:{x:32,y:34,width:160,height:17},
       headerTurnName:{x:240,y:34,width:128,height:17},
+      weather:{x:406,y:1,width:216,height:50}
+    });
+    expect(NATIVE_BATTLE_HUD_SURFACE_LAYOUT).toEqual({
+      mapName:{x:271,y:5,width:160,height:17},
+      headerTurnName:{x:448,y:5,width:176,height:17},
+      progress:{x:343,y:28,width:199,height:8},
       weather:{x:406,y:1,width:216,height:50}
     });
     expect(NATIVE_BATTLE_TURN_FORMAT).toBe('回合数  %3d/%2d');
@@ -270,6 +350,12 @@ describe('native battle HUD',()=>{
       .toHaveLength(144);
     expect(Buffer.from(battleHeaderPatterns.turnProgress.bytesHex,'hex'))
       .toHaveLength(144);
+    expect(battleHeaderPatterns.simpleProgress.low.offset).toBe('0x0');
+    expect(battleHeaderPatterns.simpleProgress.mid.offset).toBe('0x40');
+    expect(battleHeaderPatterns.simpleProgress.high.offset).toBe('0xC0');
+    expect(Object.values(NATIVE_BATTLE_SIMPLE_PROGRESS_PATTERNS).map(
+      pattern=>pattern.length
+    )).toEqual([64,64,64]);
   });
 
   it('preserves 0x45F8CE registration, creation, sizing and finish order',()=>{

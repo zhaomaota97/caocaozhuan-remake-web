@@ -1,0 +1,260 @@
+{
+  "source": "Ekd5.exe 0x46A1A3 geometry/colors with 0x47130C text-shadow policy rasterized through the native GDI font",
+  "resourceId": 327,
+  "controlId": 1098,
+  "count": 3,
+  "background": true,
+  "offscreenPosition": [
+    -30000,
+    -30000
+  ],
+  "rows": [
+    {
+      "textMetrics": {
+        "height": 12,
+        "ascent": 10,
+        "descent": 2,
+        "internalLeading": 0,
+        "externalLeading": 2,
+        "averageWidth": 6,
+        "maximumWidth": 12,
+        "face": "\u5b8b\u4f53"
+      },
+      "logFont": {
+        "height": -12,
+        "width": 0,
+        "weight": 400,
+        "face": "\u5b8b\u4f53"
+      },
+      "itemIndex": 0,
+      "width": 150,
+      "height": 14,
+      "nonzero": 1849,
+      "fillResult": 1,
+      "whitenResult": 1,
+      "font": "0xf00a457a",
+      "name": "0x1718d67",
+      "nameText": "\u66f9\u64cd",
+      "firstNameWidth": 60,
+      "classId": 0,
+      "level": 14,
+      "classColor": 16777246,
+      "colors": [
+        [
+          [
+            255,
+            255,
+            255
+          ],
+          1835
+        ],
+        [
+          [
+            0,
+            0,
+            0
+          ],
+          251
+        ],
+        [
+          [
+            192,
+            192,
+            192
+          ],
+          14
+        ]
+      ],
+      "separatorX": 70,
+      "textBounds": [
+        5,
+        1,
+        99,
+        12
+      ],
+      "nameBounds": [
+        5,
+        1,
+        27,
+        12
+      ],
+      "classBounds": [
+        77,
+        1,
+        99,
+        12
+      ],
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/shop-combo-owner-draw/resource-327-combo-row-0.png"
+    },
+    {
+      "textMetrics": {
+        "height": 12,
+        "ascent": 10,
+        "descent": 2,
+        "internalLeading": 0,
+        "externalLeading": 2,
+        "averageWidth": 6,
+        "maximumWidth": 12,
+        "face": "\u5b8b\u4f53"
+      },
+      "logFont": {
+        "height": -12,
+        "width": 0,
+        "weight": 400,
+        "face": "\u5b8b\u4f53"
+      },
+      "itemIndex": 1,
+      "width": 150,
+      "height": 14,
+      "nonzero": 2017,
+      "fillResult": 1,
+      "whitenResult": 1,
+      "font": "0xf00a457a",
+      "name": "0x171a1c7",
+      "nameText": "\u5173\u7fbd",
+      "firstNameWidth": 60,
+      "classId": 3,
+      "level": 15,
+      "classColor": 128,
+      "colors": [
+        [
+          [
+            255,
+            255,
+            255
+          ],
+          1876
+        ],
+        [
+          [
+            128,
+            0,
+            0
+          ],
+          127
+        ],
+        [
+          [
+            0,
+            0,
+            0
+          ],
+          83
+        ],
+        [
+          [
+            192,
+            192,
+            192
+          ],
+          14
+        ]
+      ],
+      "separatorX": 70,
+      "textBounds": [
+        5,
+        1,
+        111,
+        12
+      ],
+      "nameBounds": [
+        5,
+        1,
+        27,
+        12
+      ],
+      "classBounds": [
+        77,
+        1,
+        111,
+        12
+      ],
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/shop-combo-owner-draw/resource-327-combo-row-1.png"
+    },
+    {
+      "textMetrics": {
+        "height": 12,
+        "ascent": 10,
+        "descent": 2,
+        "internalLeading": 0,
+        "externalLeading": 2,
+        "averageWidth": 6,
+        "maximumWidth": 12,
+        "face": "\u5b8b\u4f53"
+      },
+      "logFont": {
+        "height": -12,
+        "width": 0,
+        "weight": 400,
+        "face": "\u5b8b\u4f53"
+      },
+      "itemIndex": 2,
+      "width": 150,
+      "height": 14,
+      "nonzero": 2028,
+      "fillResult": 1,
+      "whitenResult": 1,
+      "font": "0xf00a457a",
+      "name": "0x171a2df",
+      "nameText": "\u5f20\u98de",
+      "firstNameWidth": 60,
+      "classId": 6,
+      "level": 16,
+      "classColor": 128,
+      "colors": [
+        [
+          [
+            255,
+            255,
+            255
+          ],
+          1939
+        ],
+        [
+          [
+            128,
+            0,
+            0
+          ],
+          75
+        ],
+        [
+          [
+            0,
+            0,
+            0
+          ],
+          72
+        ],
+        [
+          [
+            192,
+            192,
+            192
+          ],
+          14
+        ]
+      ],
+      "separatorX": 70,
+      "textBounds": [
+        5,
+        1,
+        99,
+        12
+      ],
+      "nameBounds": [
+        5,
+        1,
+        27,
+        12
+      ],
+      "classBounds": [
+        78,
+        1,
+        99,
+        12
+      ],
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/shop-combo-owner-draw/resource-327-combo-row-2.png"
+    }
+  ]
+}

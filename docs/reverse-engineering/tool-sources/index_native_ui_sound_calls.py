@@ -1,9 +1,9 @@
 """Index static callers of the native SE_E/SE sound wrapper."""
 import json,re
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1]
+ROOT=Path(__file__).resolve().parents[3]
 rows=[]
-for path in sorted((ROOT/'analysis/native-main/pseudocode').glob('*.c')):
+for path in sorted((ROOT/'docs/native-main/pseudocode').glob('*.c')):
     text=path.read_text(encoding='utf-8',errors='replace')
     for match in re.finditer(r'FUN_0047467a\([^,]+,([^,\)]+),([^\)]+)\)',text):
         value=match.group(1).strip(); mode=match.group(2).strip()

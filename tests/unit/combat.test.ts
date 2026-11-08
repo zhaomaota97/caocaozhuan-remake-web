@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
 import {NativeGameRng} from '../../src/native/functions/rng';
 import {nativeAttackRange,nativeInAttackRange} from '../../src/native/functions/attackRange';
-import {nativeOrdinaryDamage,nativeOrdinaryAccuracy,nativeOrdinaryStrike,nativeCriticalChance,nativeDoubleAttackChance,nativeAttackFollowupChance,nativeAttackRepeatChance,nativeAttackTargetShape,nativeOrdinaryResult,nativeRepeatsAttack,nativeOrdinaryWriteback,nativeOrdinaryExchange,nativeOrdinaryAttackController} from '../../src/native/functions/combat';
+import {nativeOrdinaryDamage,nativeOrdinaryAccuracy,nativeOrdinaryStrike,nativeCriticalChance,nativeDoubleAttackChance,nativeAttackFollowupChance,nativeAttackRepeatChance,nativeAttackTargetShape,nativeOrdinaryResult,nativeRepeatsAttack,nativeOrdinaryWriteback,nativeOrdinaryExchange,nativeOrdinaryAttackController,nativeApplyPostActionEffect,nativeOrdinaryAttackChanceInput} from '../../src/native/functions/combat';
 import itemCategories from '../../data/rules/item-categories.json';
 import classRanges from '../../data/rules/class-attack-ranges.json';
 import targetShapes from '../../data/rules/target-shapes.json';
@@ -22,6 +22,31 @@ describe('native random generator',()=>{
 });
 
 describe('native ordinary combat',()=>{
+  it('applies 0x43DC99 controller result to actor bit 6 and view byte 61',()=>{
+    const actor={bytes:new Uint8Array(0x24)};
+    actor.bytes[4]=7;
+    actor.bytes[0x0d]=0x81;
+    const view={bytes:new Uint8Array(0x62)};
+    view.bytes[0x61]=9;
+    const calls:number[][]=[];
+    nativeApplyPostActionEffect(actor,0x123,view,{
+      nativeDispatchEffectController425627:(effectId,actorMode)=>{
+        calls.push([effectId,actorMode]);return 1;
+      }
+    });
+    expect(calls).toEqual([[0x23,7]]);
+    expect(actor.bytes[0x0d]).toBe(0x87);
+    expect(view.bytes[0x61]).toBe(0);
+
+    actor.bytes[0x0d]=1;
+    view.bytes[0x61]=5;
+    nativeApplyPostActionEffect(actor,4,view,{
+      nativeDispatchEffectController425627:()=>0
+    });
+    expect(actor.bytes[0x0d]).toBe(1);
+    expect(view.bytes[0x61]).toBe(5);
+  });
+
   it('preserves the native follow-up probability boundaries',()=>{
     expect(nativeAttackFollowupChance(9,10,false)).toBe(1);
     expect(nativeAttackFollowupChance(10,10,false)).toBe(2);
@@ -41,37 +66,38 @@ describe('native ordinary combat',()=>{
     expect(nativeAttackTargetShape(3,true,7)).toBe(7);
   });
 
-  it('preserves the two-pass attack controller and break order',()=>{
+  it('preserves the two-pass attack controller and break order',async()=>{
     const events:string[]=[];
     let calls=0;
     const host={
       iteration:0,
-      initialize:(attacker:number,defender:number)=>
-        events.push(`initialize:${attacker}:${defender}`),
-      applyResult:()=>events.push('result'),
-      applyGrowth:()=>events.push('growth'),
-      writeback:()=>events.push('writeback'),
+      initialize:(attacker:number,defender:number)=>{
+        events.push(`initialize:${attacker}:${defender}`);
+      },
+      applyResult:()=>{events.push('result');},
+      presentStrike:()=>{events.push('strike');},
+      writeback:()=>{events.push('writeback');},
       continueExchange:()=>{
         calls++;
         events.push(`continue:${calls}`);
         return calls===1;
       },
-      present:()=>events.push('present'),
-      finish:()=>events.push('finish')
+      presentResults:()=>{events.push('results');},
+      finish:()=>{events.push('finish');}
     };
-    nativeOrdinaryAttackController(3,7,host);
+    await nativeOrdinaryAttackController(3,7,host);
     expect(host.iteration).toBe(1);
     expect(events).toEqual([
-      'initialize:3:7','result','growth','writeback','continue:1',
-      'result','growth','writeback','continue:2','present','finish'
+      'initialize:3:7','result','strike','writeback','continue:1',
+      'result','strike','writeback','continue:2','results','finish'
     ]);
 
     events.length=0;calls=0;
     host.continueExchange=()=>{calls++;return true;};
-    nativeOrdinaryAttackController(3,7,host);
+    await nativeOrdinaryAttackController(3,7,host);
     expect(host.iteration).toBe(2);
     expect(calls).toBe(2);
-    expect(events.slice(-2)).toEqual(['present','finish']);
+    expect(events.slice(-2)).toEqual(['results','finish']);
   });
 
   it('matches all 1984 saved-unit damage and random cases',()=>{
@@ -88,6 +114,44 @@ describe('native ordinary combat',()=>{
         expect(rng.state).toBe(live.state);
       }
     }
+  });
+
+  it('bypasses every RNG branch when 0x43BC4B mode zero is selected',()=>{
+    const attacker=damageFixture.actors.find((row:any)=>row.slot===0);
+    const defender=damageFixture.actors.find((row:any)=>row.slot===3);
+    let draws=0;
+    const rng={
+      chance:()=>{throw new Error('mode zero must not roll accuracy');},
+      bounded:(bound:number)=>{
+        throw new Error(`mode zero must not draw bounded(${bound})`);
+      }
+    } as unknown as NativeGameRng;
+    expect(nativeOrdinaryStrike(
+      attacker,defender,itemCategories,rng,false,0
+    )).toBe(nativeOrdinaryDamage(attacker,defender,itemCategories,false));
+    expect(draws).toBe(0);
+  });
+
+  it('keeps actor slots separate from character unit ids in hit context',()=>{
+    const actor=(slot:number,unitId:number,classId:number)=>({
+      slot,unitId,attack:100,defense:80,adaptation:10,nativeLevel:20,
+      hp:200,mp:0,agility:50,luck:50,classId,statusFlags:0,
+      actorFlags:0,equipmentSlots:[]
+    });
+    const input=nativeOrdinaryAttackChanceInput(
+      actor(89,420,12),actor(0,0,3),itemCategories
+    );
+    const actorBattle=input.battleRecords[89]!;
+    const targetBattle=input.battleRecords[0]!;
+    expect(new DataView(
+      actorBattle.bytes.buffer,actorBattle.bytes.byteOffset,4
+    ).getUint32(0,true)).toBe(420);
+    expect(new DataView(
+      targetBattle.bytes.buffer,targetBattle.bytes.byteOffset,4
+    ).getUint32(0,true)).toBe(0);
+    expect(actorBattle.bytes[4]).toBe(89);
+    expect(input.characterRecords[420]!.bytes[0x2b]).toBe(12);
+    expect(input.characterRecords[89]!.bytes[0x2b]).toBe(0);
   });
 
   it('matches all 15872 primary results and writebacks',()=>{

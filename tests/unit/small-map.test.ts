@@ -265,8 +265,10 @@ describe('native battle small map',()=>{
     expect(calls).toEqual([
       'surface:3','mode:7','ink:0:18:0','begin',
       'map:3:4:6:18',
-      'ink:4:31:0',
+      'surface:3','mode:7','ink:4:31:0','surface:0',
+      'surface:3','mode:7',
       'border:3:4:14:9:0',
+      'surface:0',
       'surface:3','end','surface:0','ink:4:18:0','activate'
     ]);
     expect(viewport).toEqual({
@@ -282,17 +284,20 @@ describe('native battle small map',()=>{
       {x:5,y:6,affiliation:2,flags:0,active:true},
       {x:7,y:8,affiliation:0,flags:6,active:false}
     ],10,20,{
+      selectSurface:(index:number)=>calls.push(`surface:${index}`),
+      setRenderMode:(mode:number)=>calls.push(`mode:${mode}`),
       setInk:(mode,color,secondary)=>
         calls.push(`ink:${mode}:${color}:${secondary}`),
       drawRectangle:(left,top,right,bottom,operation)=>
         calls.push(`rect:${left}:${top}:${right}:${bottom}:${operation}`)
     });
     expect(calls).toEqual([
+      'surface:3','mode:7',
       'ink:4:42:0','rect:16:32:20:36:0',
       'ink:4:46:0','rect:17:33:19:35:0',
       'ink:4:173:0','rect:28:44:32:48:0',
       'ink:4:172:0','rect:40:56:44:60:0',
-      'ink:4:31:0'
+      'ink:4:31:0','surface:0'
     ]);
   });
 
@@ -308,6 +313,8 @@ describe('native battle small map',()=>{
     };
     const calls:string[]=[];
     const host={
+      selectSurface:(index:number)=>calls.push(`surface:${index}`),
+      setRenderMode:(mode:number)=>calls.push(`mode:${mode}`),
       drawBorder:(left:number,top:number,right:number,bottom:number,operation:number)=>{
         calls.push(`border:${left}:${top}:${right}:${bottom}:${operation}`);
       }
@@ -320,9 +327,13 @@ describe('native battle small map',()=>{
     data.setUint32(0x08,0,true);
     nativeUpdateSmallMapViewport({bytes},3,3,state,host);
     expect(calls).toEqual([
+      'surface:3','mode:7',
       'border:15:9:134:68:0',
+      'surface:0',
+      'surface:3','mode:7',
       'border:15:9:134:68:1',
-      'border:3:3:122:62:0'
+      'border:3:3:122:62:0',
+      'surface:0'
     ]);
   });
 });

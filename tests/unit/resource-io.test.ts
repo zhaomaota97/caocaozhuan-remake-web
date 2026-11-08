@@ -42,10 +42,13 @@ it('runs the 0x4109B0 thunks in native order',()=>{
   nativeInitializeResourceThunks4109b0({
     call:(address,...args)=>{
       calls.push(`${address}:${args.join(':')}`);return 0;
+    },
+    appendCallback:(callback:number)=>{
+      calls.push(callback.toString(16));return true;
     }
   });
   expect(calls).toEqual([
-    '418a30:4796304','4109e0:'
+    '418a30:4796304','4109e0'
   ]);
 });
 

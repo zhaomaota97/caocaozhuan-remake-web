@@ -32,8 +32,15 @@ export interface NativeItemDescriptionHost extends NativeUnitInfoMessageHost {
   itemDefinition(index:number):NativeIndexedRecord;
 }
 
-/** Original 0x40C02F item description copy with `\\n` translation. */
-export const nativeItemDescription40c02f=defineNativeFunction(
+/**
+ * Original 0x40C02F fixed-message formatter with `\\n` translation.
+ *
+ * Despite the historical host name, the native routine is shared by item and
+ * combat presentation. 0x405744 passes an attacker unit id and the character
+ * record supplies +0x26 for the message row, while item callers pass an item
+ * index and definition record through the same argument positions.
+ */
+export const nativeMessageTemplate40c02f=defineNativeFunction(
   {
     address:'0x0040C02F',name:'FUN_0040c02f',
     evidence:'docs/native-main/pseudocode/0040c02f.c'
@@ -73,6 +80,9 @@ export const nativeItemDescription40c02f=defineNativeFunction(
     output[destination]=0;
   }
 );
+
+/** Compatibility name for the first call sites discovered for 0x40C02F. */
+export const nativeItemDescription40c02f=nativeMessageTemplate40c02f;
 
 export interface NativeItemThresholdHost {
   itemDefinition(index:number):NativeIndexedRecord;

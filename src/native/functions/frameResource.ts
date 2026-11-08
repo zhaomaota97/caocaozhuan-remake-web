@@ -1,4 +1,9 @@
 import {defineNativeFunction} from '../registry';
+import {
+  nativeBlitIndexedSurfaceToWindow,
+  type NativeIndexedSurfaceBlitHost,type NativeIndexedSurfaceBlitState
+} from './dibLifecycle';
+import {nativeNormalizeDibAllocationSize} from './gdiWrappers';
 
 export interface NativeResourceView {
   limit:number;
@@ -12,18 +17,17 @@ export interface NativeResourceViewDependencies {
 
 /**
  * Original 0x47FA40 resource-view accessor. Modes 1 and 4 return an offset
- * from the view base; mode 2 delegates the native 0x47F9E2 allocation path.
+ * from the view base; mode 2 calls the native 0x47F9E2 size-normalization
+ * path directly.
  */
 export const nativeResourceViewPointer=defineNativeFunction(
   {
     address:'0x0047FA40',
     name:'FUN_0047fa40',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0047fa40.c'
   },
   (
-    view:NativeResourceView,size:number,alignment:number,mode:number,
-    dependencies:NativeResourceViewDependencies
+    view:NativeResourceView,size:number,alignment:number,mode:number
   ):number=>{
     let requested=size>>>0;
     if((view.limit>>>0)<requested)requested=view.limit>>>0;
@@ -32,7 +36,9 @@ export const nativeResourceViewPointer=defineNativeFunction(
       return (view.basePointer+requested)>>>0;
     }
     if(viewMode===2){
-      return dependencies.allocate(requested,alignment|0,mode|0)>>>0;
+      return nativeNormalizeDibAllocationSize(
+        requested,alignment|0,mode|0
+      )>>>0;
     }
     return 0;
   }
@@ -46,8 +52,8 @@ export const nativeResourceViewBase=defineNativeFunction(
     evidence:'docs/native-main/pseudocode/0040e090.c'
   },
   (
-    view:NativeResourceView,dependencies:NativeResourceViewDependencies
-  ):number=>nativeResourceViewPointer(view,0,0,4,dependencies)
+    view:NativeResourceView
+  ):number=>nativeResourceViewPointer(view,0,0,4)
 );
 
 /** Original 0x47FCFD byte copy into the supplied native destination. */
@@ -123,6 +129,60 @@ export const nativeMirrorIndexedRows=defineNativeFunction(
 export interface NativeFrameNestingState {
   depth:number;
 }
+
+export interface NativeFrameOverlayLifecycleState {
+  count:number;
+  activeIndex:number;
+  x:number[];
+  y:number[];
+  width:number[];
+  height:number[];
+  backupX:number[];
+  backupY:number[];
+}
+
+export interface NativeFrameOverlayLifecycleHost {
+  blitState:NativeIndexedSurfaceBlitState;
+  blitHost:NativeIndexedSurfaceBlitHost;
+}
+
+/**
+ * Original 0x47EBA5 nested frame-overlay counter. A decrement reaching zero
+ * blits the active indexed surface, clears its display rectangle, restores
+ * the backup origin and returns false; a nonzero count or an increment returns
+ * true.
+ */
+export const nativeUpdateFrameOverlayLifetime=defineNativeFunction(
+  {
+    address:'0x0047EBA5',
+    name:'FUN_0047eba5',
+    evidence:'docs/native-main/pseudocode/0047eba5.c'
+  },
+  (
+    state:NativeFrameOverlayLifecycleState,decrement:number,
+    host:NativeFrameOverlayLifecycleHost
+  ):boolean=>{
+    if((decrement&0xffffffff)===1&&state.count>0){
+      state.count--;
+      if(state.count===0){
+        const index=state.activeIndex;
+        nativeBlitIndexedSurfaceToWindow(
+          host.blitState,index,
+          state.x[index]??0,state.y[index]??0,
+          (state.width[index]??0)&0xff,state.height[index]??0,
+          host.blitHost
+        );
+        state.width[index]=0;
+        state.height[index]=0;
+        state.x[index]=state.backupX[index]??0;
+        state.y[index]=state.backupY[index]??0;
+      }
+    }else{
+      state.count++;
+    }
+    return state.count>0;
+  }
+);
 
 export interface NativeFrameNestingDependencies {
   beginLayer():void;

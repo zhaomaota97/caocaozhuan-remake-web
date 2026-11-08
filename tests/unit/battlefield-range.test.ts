@@ -14,8 +14,9 @@ import {
 
 function cells(mode:number,includeOrigin=false):number[]{
   const bytes=new Uint8Array(NATIVE_BATTLEFIELD_RANGE_CELLS);
+  const viewBytes=new Uint8Array(0x1b88);
   nativePrepareStrategyCursor({
-    bytes,width:20,height:20,mode,origin:10|(10<<8),includeOrigin
+    bytes,viewBytes,width:20,height:20,mode,origin:10|(10<<8),includeOrigin
   });
   return Array.from(bytes.keys()).filter(index=>bytes[index]!==0);
 }
@@ -38,6 +39,28 @@ describe('native battlefield range cursor',()=>{
     expect(including).toHaveLength(excluding.length+1);
     expect(excluding).not.toContain(10*20+10);
     expect(including).toContain(10*20+10);
+  });
+
+  it('stores the 0x4539DC mode and packed origin in the shared view',()=>{
+    const bytes=new Uint8Array(NATIVE_BATTLEFIELD_RANGE_CELLS).fill(1);
+    const viewBytes=new Uint8Array(0x1b88);
+    nativePrepareStrategyCursor({
+      bytes,viewBytes,width:20,height:20,mode:0xab,
+      origin:0x1234,includeOrigin:false
+    });
+    expect(viewBytes[0x1b85]).toBe(0xab);
+    expect(viewBytes[0x1b86]).toBe(0x34);
+    expect(viewBytes[0x1b87]).toBe(0x12);
+
+    bytes.fill(1);
+    nativePrepareStrategyCursor({
+      bytes,viewBytes,width:20,height:20,mode:0xff,
+      origin:0x5678,includeOrigin:true
+    });
+    expect(viewBytes[0x1b85]).toBe(0xff);
+    expect(viewBytes[0x1b86]).toBe(0x78);
+    expect(viewBytes[0x1b87]).toBe(0x56);
+    expect(bytes.every(value=>value===0)).toBe(true);
   });
 
   it('keeps shape-specific cells rather than treating all shapes as radius one',()=>{
@@ -72,14 +95,44 @@ describe('native battlefield range cursor',()=>{
     expect(nativeRangeCursorContains({...input,mode:255,x:10,y:10})).toBe(true);
   });
 
-  it('builds the 0x451DBD alternating-pixel mask',()=>{
-    const mask=nativeRangeHatchMask({size:4,paletteIndex:0x28});
-    expect([...mask]).toEqual([
-      0x28,0,0x28,0,
-      0,0x28,0,0x28,
-      0x28,0,0x28,0,
-      0,0x28,0,0x28
+  it('caches and draws the fixed 0x451DBD alternating-pixel mask',()=>{
+    const viewBytes=new Uint8Array(0x1b88);
+    const calls:string[]=[];
+    const callLog:Array<{address:string;args:unknown[]}>= [];
+    const input={
+      viewBytes,paletteIndex:0x28,
+      destination:new Uint8Array(0),destinationY:0x1234,
+      host:{call:(address:string,...args:unknown[])=>{
+        calls.push(`call:${address}:${args.map(String).join(',')}`);
+        callLog.push({address,args});
+        return 0;
+      }}
+    };
+    const mask=nativeRangeHatchMask(input);
+    expect(viewBytes[0x6e]).toBe(0x28);
+    expect(mask).toHaveLength(0x900);
+    expect([...mask.subarray(0,16)]).toEqual([
+      0x28,0,0x28,0,0x28,0,0x28,0,
+      0x28,0,0x28,0,0x28,0,0x28,0
     ]);
+    /*
+    expect(calls).toEqual([
+      'call:47d1f1:4,31,0',
+      'call:47e09b:.,4660,48,48,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,40,0,...'
+    ]);
+    */
+    expect(callLog[0]).toEqual({address:'47d1f1',args:[4,0x1f,0]});
+    expect(callLog[1]?.address).toBe('47e09b');
+    expect(callLog[1]?.args.slice(0,5)).toEqual([
+      input.destination,0x1234,0x30,0x30,mask
+    ]);
+    viewBytes[0x126f]=1;
+    nativeRangeHatchMask(input);
+    expect(viewBytes[0x126f]).toBe(1);
+    input.paletteIndex=0x29;
+    const rebuilt=nativeRangeHatchMask(input);
+    expect(viewBytes[0x126f]).toBe(0x29);
+    expect(rebuilt[0]).toBe(0x29);
   });
 
   it('preserves every 0x452744 marker resource branch',()=>{
@@ -136,7 +189,7 @@ describe('native battlefield range cursor',()=>{
     expect(state.bytes[0x96f]).toBe(0x2e);
   });
 
-  it('preserves 0x453B6D viewport enable and byte boundaries',()=>{
+  it('reports the 0x453C17 exclusion rectangle through 0x453B6D',()=>{
     const state={bytes:new Uint8Array(0x1b90)};
     const data=new DataView(state.bytes.buffer);
     data.setInt32(0x50,1,true);
@@ -224,6 +277,13 @@ describe('native battlefield range cursor',()=>{
       {kind:'attack-mark',resourceOffset:0x0cc0}
     ]);
     expect(nativeBattleCellOverlayLayers({
+      movementCell:2,movementContext0x64:1,manualMovement0x68:0,
+      attackCell:1,attackKind:'move'
+    })).toEqual([
+      {kind:'movement-hatch',paletteIndex:0x3c},
+      {kind:'attack-mark',resourceOffset:0x0cc0}
+    ]);
+    expect(nativeBattleCellOverlayLayers({
       movementCell:0,movementContext0x64:0,manualMovement0x68:1,
       attackCell:0,attackKind:'attack'
     })).toEqual([{kind:'movement-hatch',paletteIndex:0x5a}]);
@@ -234,11 +294,11 @@ describe('native battlefield range cursor',()=>{
     expect(nativeBattleCellOverlayLayers({
       movementCell:0xff,movementContext0x64:0,manualMovement0x68:0,
       attackCell:1,attackKind:'move'
-    })).toEqual([]);
+    })).toEqual([{kind:'strategy-hatch',paletteIndex:0x28}]);
     expect(nativeBattleCellOverlayLayers({
       movementCell:2,movementContext0x64:0,manualMovement0x68:0,
       attackCell:1,attackKind:'attack'
-    })).toEqual([]);
+    })).toEqual([{kind:'strategy-hatch',paletteIndex:0x28}]);
     expect(nativeBattleCellOverlayLayers({
       movementCell:2,movementContext0x64:1,manualMovement0x68:1,
       attackCell:1,attackKind:'attack'

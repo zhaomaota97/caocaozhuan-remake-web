@@ -14,7 +14,7 @@ function imageBuffer(
   view:NativeResourceView,offset:number,size:number,
   host:NativeImageBufferHost
 ):Uint8Array{
-  const pointer=nativeResourceViewPointer(view,offset,0,4,host);
+  const pointer=nativeResourceViewPointer(view,offset,0,4);
   return host.memoryAt(pointer,size);
 }
 

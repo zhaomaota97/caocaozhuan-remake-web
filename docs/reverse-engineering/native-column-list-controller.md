@@ -43,6 +43,11 @@ dword is nonzero.
 `--`, other results use decimal text, and results `1/2/3` select state masks
 `0x100003D/0x100005B/0x1000026` before the default `0x100001E`.
 
+This generic formatter pair is not the terrain chart controller. The terrain
+vtable at `0x487488` maps `+0x54/+0x58` to `0x46CC12/0x46CC75`; the latter
+uses the captured CP936 adaptation symbols and must not be replaced with the
+decimal `0x46CD90` path.
+
 `0x466548` supplies the original thirteen column types:
 
 | Type | Label | Align |

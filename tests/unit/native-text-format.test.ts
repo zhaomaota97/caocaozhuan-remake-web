@@ -2,7 +2,8 @@ import {expect,it} from 'vitest';
 import {
   nativeAppendLegacyDecimal,nativeAppendLegacyWideDecimal,
   nativeFormatLegacyMessage,nativeFormatLegacyMessageEntry,
-  nativeFormatSignedDecimal,
+  nativeFormatSignedDecimal,nativeSignedDecimalDigits,
+  nativeUnsignedDecimalDigits,
   nativeParseCInteger,nativeParseFieldWidth,nativeParseLeadingFraction,
   nativeParseLengthModifier,
   nativeParsePrintfFlags,nativeWriteOptionalCharacter,
@@ -14,6 +15,18 @@ import {createNativeTextState} from '../../src/native/functions/textState';
 
 const bytes=(value:string)=>Uint8Array.from(value,character=>character.charCodeAt(0));
 const text=(value:Uint8Array)=>String.fromCharCode(...value);
+
+it('preserves signed and unsigned 0x40E499/0x40E501 digit recursion',()=>{
+  const signed:number[]=[];
+  expect(nativeSignedDecimalDigits(signed,123)).toBe(3);
+  expect(text(Uint8Array.from(signed))).toBe('123');
+  const negative:number[]=[];
+  expect(nativeSignedDecimalDigits(negative,-1)).toBe(1);
+  expect(negative).toEqual([0x2f]);
+  const unsigned:number[]=[];
+  expect(nativeUnsignedDecimalDigits(unsigned,-1)).toBe(10);
+  expect(text(Uint8Array.from(unsigned))).toBe('4294967295');
+});
 
 it('formats 0x4693CD signed decimal text',()=>{
   expect(nativeFormatSignedDecimal(0)).toBe('');
@@ -76,12 +89,43 @@ it('preserves native C/D/U/S padding and conversion semantics',()=>{
     .toBe('-12 4294967295');
   expect(text(nativeFormatText(bytes('%.2s'),[bytes('ABCD')])))
     .toBe('AB');
+  expect(text(nativeFormatText(
+    bytes('%5.2s|%.0s|%5q'),[bytes('ABCD'),bytes('AB'),0]
+  ))).toBe(' AB||q');
+  expect(text(nativeFormatText(
+    bytes('%s'),[Uint8Array.of(0x41,0x42,0,0x43,0x44)]
+  ))).toBe('AB');
+  expect(text(nativeFormatText(
+    bytes('%s'),[bytes('ABCDEFGH')]
+  ))).toBe('ABCDEF');
+  expect(text(nativeFormatText(bytes('%ld %lu'),[-12,-1])))
+    .toBe('-12 /');
 });
 
 it('keeps the 0x40FAA0 varargs entry on the same byte formatter',()=>{
   expect(nativeFormatTextVarargs(
     bytes('%04d'),[17]
   )).toEqual(bytes('0017'));
+});
+
+it('preserves 0x40E56B output failure and 0x40FAA0 frame order',()=>{
+  const calls:string[]=[];
+  let written=0;
+  const output=nativeFormatTextVarargs(
+    bytes('AB%dCD'),[7],{
+      begin:()=>calls.push('begin'),
+      write:value=>{
+        calls.push(`write:${value}`);
+        written++;
+        return written===4?1:0;
+      },
+      end:()=>calls.push('end')
+    }
+  );
+  expect(text(output)).toBe('AB7');
+  expect(calls).toEqual([
+    'begin','write:65','write:66','write:55','write:67','end'
+  ]);
 });
 
 it('preserves 0x42F090/42F114 appended decimal forms',()=>{

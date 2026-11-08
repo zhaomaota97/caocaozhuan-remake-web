@@ -5,7 +5,7 @@ import {runEexProgram} from '../../src/native/script/runner';
 import {nullEexHost} from '../helpers/nullEexHost';
 
 describe('native scenario branch execution audit',()=>{
-  it('leaves only opcode 57 as an explicit unsupported boundary',async()=>{
+  it('executes every captured scenario branch without unsupported opcodes',async()=>{
     const directory='public/assets/native-extracted/runtime-game';
     const unsupported=new Set<number>();
     let bodies=0;

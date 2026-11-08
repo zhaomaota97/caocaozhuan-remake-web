@@ -2,7 +2,8 @@ import {expect,it} from 'vitest';
 import {
   nativeAdvanceCoreCounter402544,nativeCoreSelector406d87,
   nativeCoreStatePredicate403262,nativeInitializeCoreState403420,
-  nativeInitializeCoreState403600,nativeRepeatCoreCallback403380
+  nativeInitializeCoreState403600,nativeRepeatCoreCallback403380,
+  nativeInitializeCoreAnimation44f8a0,nativeSetCoreSelector406f54
 } from '../../src/native/functions/coreStateAccessors';
 
 it('advances the 0x402544 dword and returns base plus old value',()=>{
@@ -23,12 +24,12 @@ it('preserves all 0x403262 predicate branches',()=>{
   expect(nativeCoreStatePredicate403262(state)).toBe(1);
 });
 
-it('runs the 0x403380 callback exactly count times',()=>{
-  let calls=0;
-  nativeRepeatCoreCallback403380(1,2,3,()=>calls++);
-  expect(calls).toBe(3);
-  nativeRepeatCoreCallback403380(1,2,0,()=>calls++);
-  expect(calls).toBe(3);
+it('runs the 0x403380 callback with the advancing pointer',()=>{
+  const calls:number[]=[];
+  nativeRepeatCoreCallback403380(1,2,3,address=>calls.push(address));
+  expect(calls).toEqual([1,3,5]);
+  nativeRepeatCoreCallback403380(1,2,0,address=>calls.push(address));
+  expect(calls).toEqual([1,3,5]);
 });
 
 it('initializes both core state layouts',()=>{
@@ -54,4 +55,26 @@ it('reads all 0x406D87 selector families',()=>{
   expect(nativeCoreSelector406d87(state,6)).toBe(0x78);
   expect(nativeCoreSelector406d87(state,7)).toBe(7);
   expect(nativeCoreSelector406d87(state,8)).toBe(0);
+});
+
+it('sets every 0x406F54 selector with native caps',()=>{
+  const state={bytes:new Uint8Array(0x21)};
+  for(let selector=0;selector<5;selector++){
+    nativeSetCoreSelector406f54(state,selector,0xff);
+  }
+  expect([...state.bytes.slice(0x15,0x1a)]).toEqual([0xff,0xff,0xff,0xff,0xff]);
+  nativeSetCoreSelector406f54(state,0,1);
+  expect(state.bytes[0x15]).toBe(1);
+  nativeSetCoreSelector406f54(state,5,900);
+  nativeSetCoreSelector406f54(state,6,0xfe);
+  expect(new DataView(state.bytes.buffer).getUint32(0x1c,true)).toBe(500);
+  expect(state.bytes[0x20]).toBe(0xfa);
+});
+
+it('initializes the 0x44F8A0 animation state fields',()=>{
+  const state={bytes:new Uint8Array(0x524).fill(0x7f)};
+  nativeInitializeCoreAnimation44f8a0(state);
+  const data=new DataView(state.bytes.buffer);
+  expect(data.getUint32(0x14,true)).toBe(0);
+  expect(data.getUint32(0x520,true)).toBe(0);
 });

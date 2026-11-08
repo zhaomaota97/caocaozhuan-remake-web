@@ -1,6 +1,8 @@
 import {describe,expect,it} from 'vitest';
 import {
   NATIVE_STRATEGY_COLUMN_LABELS,
+  NATIVE_UNIT_INFO_STRATEGY_COLUMN_LABELS,
+  NATIVE_UNIT_INFO_STRATEGY_COLUMN_TYPES,
   nativeEffectDefinition,nativeEffectRecord,nativeLearnedEffects,
   nativeInstallStrategyListColumns,nativeLearnedStrategies,
   nativeLayoutStrategyPopup,nativePaintStrategyListRow,
@@ -11,22 +13,31 @@ import {
 describe('native effect table',()=>{
   it('uses the native strategy-list columns and effect labels',()=>{
     expect(NATIVE_STRATEGY_COLUMN_LABELS)
-      .toEqual(['策略名','效果','MP']);
+      .toEqual(['\u7b56\u7565\u540d\u3000','\u6548\u679c','MP']);
     const strategy=nativeLearnedStrategies(0,1)[0]!;
     const effectType=nativeStrategyEffectType(strategy.definition);
     expect(effectType).toBe(3);
     expect(nativeStrategyEffectLabel(effectType)).toBe('攻击(风)');
   });
 
+  it('keeps resource-200 on its native two-column controller types',()=>{
+    expect(NATIVE_UNIT_INFO_STRATEGY_COLUMN_TYPES).toEqual([0,2]);
+    expect(NATIVE_UNIT_INFO_STRATEGY_COLUMN_LABELS)
+      .toEqual(['\u7b56\u7565\u540d','MP']);
+  });
+
   it('preserves 0x465453 strategy column requested widths',()=>{
     const measured:string[]=[];
     const host={measureText:(text:string)=>{
       measured.push(text);
-      return text==='策略名'?48:text==='能力上升'?64:16;
+      return text===NATIVE_STRATEGY_COLUMN_LABELS[0]?53:
+        text==='\u80fd\u529b\u4e0a\u5347'?53:14;
     }};
     expect([0,1,2,3].map(type=>nativeStrategyColumnWidth(type,host)))
-      .toEqual([70,76,28,0]);
-    expect(measured).toEqual(['策略名','能力上升','99']);
+      .toEqual([75,65,26,0]);
+    expect(measured).toEqual([
+      '\u7b56\u7565\u540d\u3000','\u80fd\u529b\u4e0a\u5347','99'
+    ]);
   });
 
   it('preserves 0x4654E1 column install, fit and first-row order',()=>{

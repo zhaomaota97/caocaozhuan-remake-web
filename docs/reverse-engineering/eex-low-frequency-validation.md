@@ -29,3 +29,8 @@ the actual global and verifies its state transition. The handlers run with
 the original executable code; no handler is replaced. This validates the
 isolated operation, not the larger story state machine that chooses when to
 dispatch these opcodes.
+
+The Web interpreter runner now also propagates opcode 30's fixed status `2`
+instead of discarding it and continuing. This closes the gap between the
+isolated native handler oracle and the actual EEX execution loop; the semantic
+status unit test, S01-S57 loader and full branch-execution audit all pass.

@@ -38,6 +38,13 @@ export interface NativeRosterRow {
   defense:number;
   agility:number;
   luck:number;
+  actorFlags1e?:number;
+  attackTier?:number;
+  spiritTier?:number;
+  defenseTier?:number;
+  agilityTier?:number;
+  luckTier?:number;
+  classDisabled?:boolean;
 }
 
 /** The friendly/enemy split used by original 0x47980D. */
@@ -55,8 +62,9 @@ export const nativeCompareRosterRows=defineNativeFunction(
   {
     address:'0x00479F91',
     name:'FUN_00479f91',
-    status:'partial',
-    evidence:'docs/native-main/pseudocode/00479f91.c'
+    evidence:
+      'docs/native-main/pseudocode/00479f91.c; row field sources are supplied ' +
+      'by the native roster view model'
   },
   (first:NativeRosterRow,second:NativeRosterRow,column:number):number=>{
     switch(column&255){
@@ -89,14 +97,15 @@ export interface NativeRosterPaintHost {
   beginRow():void;
   columnWidth(column:number):number;
   columnState(column:number):number;
+  rowSelected?():boolean;
   drawCell(
     column:number,text:string,rect:NativeRosterRowRect,
-    align:'left'|'center'|'right'
+    align:'left'|'center'|'right',color?:number
   ):void;
 }
 
 const nativeRosterMeasureText:Record<number,string>={
-  0:'\u6b66\u5c06\u540d',
+  0:'\u6700\u591a\u6b66\u5c06\u6570',
   1:'\u90e8\u961f\u5c5e\u6027',
   2:'Lv',
   3:'MAX',
@@ -114,8 +123,9 @@ export const nativeRosterColumnWidth=defineNativeFunction(
   {
     address:'0x00479DA1',
     name:'FUN_00479da1',
-    status:'partial',
-    evidence:'docs/native-main/pseudocode/00479da1.c'
+    evidence:
+      'docs/native-main/pseudocode/00479da1.c; ListView text measurement is ' +
+      'supplied by the host'
   },
   (type:number,measure:(text:string)=>number):number=>{
     const sample=nativeRosterMeasureText[type];
@@ -142,6 +152,28 @@ function rosterCell(type:number,row:NativeRosterRow):string{
   }
 }
 
+function rosterCellColor(
+  type:number,row:NativeRosterRow,selected:boolean
+):number|undefined{
+  if(selected)return undefined;
+  const classDisabled=row.classDisabled??(
+    row.unitId<0xae
+    &&row.classId<0x27
+    &&row.classId%3<2
+    &&row.level>=(row.classId%3+1)*0x0f
+  );
+  if(type===1&&classDisabled)return 0x80;
+  if(type===4&&((row.actorFlags1e??0)&0x10)!==0)return 0x80;
+  if(type===5&&((row.actorFlags1e??0)&4)!==0)return 0x80;
+  const tier=type===6?row.attackTier
+    :type===7?row.spiritTier
+    :type===8?row.defenseTier
+    :type===9?row.agilityTier
+    :type===10?row.luckTier:undefined;
+  if(tier===undefined)return undefined;
+  return tier<3?0x80:tier>3?0xff0000:undefined;
+}
+
 /**
  * Original 0x47A64F roster-list owner-draw pass.
  *
@@ -154,11 +186,13 @@ export const nativePaintRosterRow=defineNativeFunction(
   {
     address:'0x0047A64F',
     name:'FUN_0047a64f',
-    status:'partial',
-    evidence:'docs/native-main/pseudocode/0047a64f.c'
+    evidence:
+      'docs/native-main/pseudocode/0047a64f.c; ListView state/measurement and ' +
+      'HDC text drawing are supplied by the host'
   },
   (row:NativeRosterRow,host:NativeRosterPaintHost):void=>{
     const rect={...host.rowRect()};
+    const selected=host.rowSelected?.()??false;
     host.beginRow();
     for(let column=0;column<NATIVE_ROSTER_COLUMN_TYPES.length;column++){
       const width=host.columnWidth(column);
@@ -170,8 +204,10 @@ export const nativePaintRosterRow=defineNativeFunction(
       };
       const state=host.columnState(column)&3;
       const align=state===1?'right':state===2?'center':'left';
+      const type=NATIVE_ROSTER_COLUMN_TYPES[column]!;
       host.drawCell(
-        column,rosterCell(NATIVE_ROSTER_COLUMN_TYPES[column]!,row),cell,align
+        column,rosterCell(type,row),cell,align,
+        rosterCellColor(type,row,selected)
       );
       rect.left=cell.right+5;
     }

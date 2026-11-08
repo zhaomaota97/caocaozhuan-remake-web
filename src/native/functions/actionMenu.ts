@@ -2,13 +2,52 @@ import {defineNativeFunction} from '../registry';
 import {
   nativeDialogDword14,nativeDialogDword18,nativeDialogDword3c,
   nativeDialogDword40,nativeDialogDword04b,nativeDialogDword08b,
-  nativeDialogSetByte04,nativeConfigByte04
+  nativeDialogSetByte04,nativeConfigByte04,nativeActorByte2c,
+  nativeWindowDword14,
+  type NativeRecord
 } from './recordFields';
-import {nativeReadFirstDwordActor} from './miscNativeFunctions';
 import {
-  nativeSetRecordDwords00_04,type NativeLeafRecord
+  nativeActorIndexedByte11,nativeReadFirstDwordActor
+} from './miscNativeFunctions';
+import {
+  nativeSetRecordDwords00_04,nativeSetRecordDwords00_04_08,
+  nativeFormatUnitName,type NativeLeafRecord
 } from './recordLeaves';
 import {nativeOpenMenuDialog} from './menuDialog';
+import {
+  nativeAdvanceMapPosition,nativeMapOccupancyAt
+} from './movement';
+import {
+  nativeHasEquipmentCategory
+} from './equipment';
+import {
+  nativeInstallStrategyListColumns,nativeLayoutStrategyPopup,
+  type NativeStrategyPopupGeometryInput,type NativeStrategyPopupLayout,
+  type NativeStrategyPopupLayoutInput
+} from './effectTable';
+import {nativeCharacterMaxMp} from './growth';
+import {
+  nativeFormatObjectUnitName,nativeQueryObjectClass
+} from './wrapperFunctions';
+import type {NativeItemAttribute} from './attributes';
+import {
+  nativeChangeToolbarBitmap,nativeSetSelectedCommand,
+  type NativeCommandSelectionState,type NativeToolbarStateHost
+} from './toolbarControl';
+import commandTable from '../../../data/mappings/native-effect-learning-table.json';
+
+const NATIVE_COMMAND_TABLE=Uint8Array.from(
+  globalThis.atob(commandTable.bytesBase64),
+  value=>value.charCodeAt(0)
+);
+const NATIVE_COMMAND_RECORD_SIZE=commandTable.recordSize;
+
+function nativeCommandRequirement(command:number,classId:number):number{
+  const offset=(command&0xff)*NATIVE_COMMAND_RECORD_SIZE;
+  return nativeActorIndexedByte11(
+    {bytes:NATIVE_COMMAND_TABLE.subarray(offset)},classId
+  );
+}
 
 export interface NativeActionMenuBytes {
   bytes:Uint8Array;
@@ -51,7 +90,6 @@ export const nativeOpenActionMenuDialog=defineNativeFunction(
   {
     address:'0x0045BC05',
     name:'FUN_0045bc05',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0045bc05.c'
   },
   (
@@ -75,7 +113,6 @@ export const nativeRunActionMenuDialog=defineNativeFunction(
   {
     address:'0x0045E69A',
     name:'FUN_0045e69a',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0045e69a.c'
   },
   (
@@ -95,13 +132,9 @@ export interface NativeActionMenuDrawParameters {
 
 export interface NativeActionMenuPaintDependencies {
   controlId(window:unknown):number;
-  drawDefault(
+  nativeDrawWindowFrame471981(
     context:unknown,window:unknown,value:number,
     parameters:NativeActionMenuDrawParameters|undefined
-  ):void;
-  drawButton(
-    context:unknown,window:unknown,value:number,
-    parameters:NativeActionMenuDrawParameters
   ):void;
 }
 
@@ -137,7 +170,7 @@ export const nativeResetActionMenu=defineNativeFunction(
  */
 export const nativePaintActionMenuControl=defineNativeFunction(
   {
-    address:'0x0045BD05',name:'FUN_0045bd05',status:'partial',
+    address:'0x0045BD05',name:'FUN_0045bd05',
     evidence:'docs/native-main/pseudocode/0045bd05.c'
   },
   (
@@ -146,7 +179,9 @@ export const nativePaintActionMenuControl=defineNativeFunction(
   ):void=>{
     const controlId=dependencies.controlId(window);
     if(controlId===2){
-      dependencies.drawDefault(context,window,1,undefined);
+      dependencies.nativeDrawWindowFrame471981(
+        context,window,1,undefined
+      );
       return;
     }
     let controlIndex:number;
@@ -163,7 +198,7 @@ export const nativePaintActionMenuControl=defineNativeFunction(
       resource:readU32(parameterRecord,0),
       controlIndex:readU32(parameterRecord,4)
     };
-    dependencies.drawButton(context,window,1,parameters);
+    dependencies.nativeDrawWindowFrame471981(context,window,1,parameters);
   }
 );
 
@@ -258,7 +293,6 @@ export const nativeUpdateActionMenuControls=defineNativeFunction(
   {
     address:'0x0045BADB',
     name:'FUN_0045badb',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0045badb.c'
   },
   (frame:NativeActionMenuFrame,dialogParameter:number,dependencies:NativeActionMenuUpdateDependencies):void=>{
@@ -305,7 +339,6 @@ export const nativeRefreshActionMenuControls=defineNativeFunction(
   {
     address:'0x0045BCD0',
     name:'FUN_0045bcd0',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0045bcd0.c'
   },
   (
@@ -324,5 +357,125 @@ export const nativeCancelActionMenu=defineNativeFunction(
   },
   (frame:NativeActionMenuFrame,dependencies:NativeActionMenuCloseDependencies):void=>{
     nativeCloseActionMenu(menuRecord(frame),0xff,dependencies);
+  }
+);
+
+export interface NativeStrategyCommandHost {
+  actor:NativeRecord;
+  character:NativeRecord;
+  battleRecords:readonly NativeRecord[];
+  occupancy:ArrayLike<number>;
+  width:number;
+  height:number;
+  items:readonly NativeItemAttribute[];
+  characterRecord(unitId:number):NativeRecord;
+  nativeInstallStrategyListColumns4654e1(types:readonly number[]):void;
+  resetCommands():void;
+  selectFirstCommand():void;
+  setName(name:string):void;
+  updateDetails(values:readonly number[]):void;
+  layoutPopup(
+    input:NativeStrategyPopupLayoutInput
+  ):NativeStrategyPopupLayout;
+  positionControls(layout:NativeStrategyPopupLayout):void;
+}
+
+/**
+ * Original 0x465A40 battle strategy/action popup command refresh.
+ *
+ * The native 68-command table is evaluated for adjacent units selected by
+ * equipment category 0x33, then for the current character. Eligible commands
+ * are appended through 0x463D83 in numeric order, followed by first-row
+ * selection, name/MP detail writes and 0x465FF9 popup layout. The native list
+ * count is queried only after those append calls, so the layout row count is
+ * the generated command count rather than caller-supplied input.
+ */
+export const nativeRefreshStrategyCommands=defineNativeFunction(
+  {
+    address:'0x00465A40',
+    name:'FUN_00465a40',
+    evidence:
+      'docs/native-main/pseudocode/00465a40.c; registered calls 0x407A09, ' +
+      '0x4359F5, 0x435884, 0x463D83, 0x464D2B and 0x465FF9'
+  },
+  (
+    input:{
+      dialogMode:number;
+      detailRecord:NativeRecord;
+      selection:NativeCommandSelectionState;
+      toolbar:NativeToolbarStateHost;
+      columnTypes:readonly number[];
+      popup:NativeStrategyPopupGeometryInput;
+    },
+    host:NativeStrategyCommandHost
+  ):{available:boolean[];commands:number[]}=>{
+    if(input.dialogMode===0){
+      host.nativeInstallStrategyListColumns4654e1(input.columnTypes);
+    }else{
+      host.resetCommands();
+    }
+    const currentClass=nativeQueryObjectClass(host.actor,host)>>>0;
+    const available=Array.from({length:0x44},()=>false);
+    const slots=Array.from({length:3},(_,slot)=>({
+      slot,
+      itemId:host.character.bytes[0x2e+slot*3]??0xff,
+      byte1:host.character.bytes[0x2f+slot*3]??0
+    }));
+    if(nativeHasEquipmentCategory(slots,host.items,0x33)){
+      const mapState={initialized:true,x:0,y:0};
+      const position={
+        x:host.actor.bytes[6]??0xff,
+        y:host.actor.bytes[7]??0xff
+      };
+      for(let direction=0;direction<4;direction++){
+        const adjacent=nativeAdvanceMapPosition(
+          mapState,position,direction,host.width,host.height,
+          {initialize:()=>{}}
+        );
+        const slot=nativeMapOccupancyAt(
+          adjacent.x,adjacent.y,host.width,host.height,host.occupancy
+        );
+        if(slot===0xff)continue;
+        const adjacentActor=host.battleRecords[slot];
+        if(!adjacentActor)continue;
+        const adjacentClass=nativeQueryObjectClass(adjacentActor,host)>>>0;
+        const adjacentLevel=nativeActorByte2c(
+          host.characterRecord(nativeReadFirstDwordActor(adjacentActor))
+        );
+        for(let command=0;command<0x44;command++){
+          const required=nativeCommandRequirement(command,adjacentClass);
+          if(required!==0&&required<=adjacentLevel)available[command]=true;
+        }
+      }
+    }
+    const currentLevel=nativeActorByte2c(host.character);
+    const commands:number[]=[];
+    for(let command=0;command<0x44;command++){
+      const required=nativeCommandRequirement(command,currentClass);
+      if(required!==0&&required<=currentLevel)available[command]=true;
+      if(available[command])commands.push(command);
+    }
+    commands.forEach((command,index)=>{
+      nativeChangeToolbarBitmap(input.toolbar,index,command);
+    });
+    nativeSetSelectedCommand(
+      input.selection,0,false,()=>host.selectFirstCommand()
+    );
+    host.setName(
+      new TextDecoder('gbk').decode(
+        nativeFormatObjectUnitName(host.actor,host)
+      )
+    );
+    const currentMp=nativeWindowDword14(host.actor)>>>0;
+    const currentMpRepeat=nativeWindowDword14(host.actor)>>>0;
+    const maximumMp=nativeCharacterMaxMp(host.character,{items:host.items});
+    nativeSetRecordDwords00_04_08(
+      input.detailRecord,currentMp,currentMpRepeat,maximumMp
+    );
+    host.updateDetails([currentMp,currentMpRepeat,maximumMp]);
+    host.positionControls(nativeLayoutStrategyPopup({
+      ...input.popup,rowCount:commands.length
+    }));
+    return {available,commands};
   }
 );

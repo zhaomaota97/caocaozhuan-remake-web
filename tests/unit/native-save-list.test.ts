@@ -88,6 +88,7 @@ it('initializes all ten d/s slots and native list columns',()=>{
       if(slot!==0)return undefined;
       return part===0?data:battle;
     },
+    releaseReader:()=>calls.push('release-reader'),
     createImageList:()=>calls.push('image-list'),
     currentSelection:()=>3,
     sendToolbar:(message,wParam,packet)=>{
@@ -109,4 +110,5 @@ it('initializes all ten d/s slots and native list columns',()=>{
   expect(state.descriptions[1]).toBe('\u672a\u4f7f\u7528\u4fdd\u5b58\u8fdb\u5ea6');
   expect(calls).toContain('image-list');
   expect(calls.filter(value=>value.startsWith('send:'))).toHaveLength(10);
+    expect(calls.at(-1)).toBe('release-reader');
 });

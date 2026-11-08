@@ -25,3 +25,10 @@ changed in-memory category; original files are never modified.
 
 Reproduce: `python tools/verify_manual_item_dispatch_inventory.py` in the
 reverse workspace. Raw results: `native-manual-item-dispatch-inventory.json`.
+
+The counter-specific path has a broader follow-up oracle in
+`counter-item-dynamic-oracle-20261030.md`. It preserves the real `0x41C762`
+terminal action write while recording presentation arguments, covers 320
+external/self/cancel, free-use, stock and HP rows, and is replayed against the
+Web dispatcher. A focused browser E2E also verifies the post-damage recovery
+writeback.

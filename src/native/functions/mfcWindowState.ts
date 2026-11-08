@@ -65,7 +65,7 @@ export interface NativeMfcBackgroundState {
  */
 export const nativeDrawMfcControlBackground=defineNativeFunction(
   {
-    address:'0x00462A0C',name:'FUN_00462a0c',status:'partial',
+    address:'0x00462A0C',name:'FUN_00462a0c',
     evidence:'docs/native-main/pseudocode/00462a0c.c'
   },
   (

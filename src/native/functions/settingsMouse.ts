@@ -45,7 +45,6 @@ export const nativePressSettingsRow=defineNativeFunction(
   {
     address:'0x0045DFA6',
     name:'FUN_0045dfa6',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0045dfa6.c'
   },
   (
@@ -71,7 +70,6 @@ export const nativeUpdateSettingsHover=defineNativeFunction(
   {
     address:'0x0045E002',
     name:'FUN_0045e002',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0045e002.c'
   },
   (
@@ -105,7 +103,6 @@ export const nativeReleaseSettingsRow=defineNativeFunction(
   {
     address:'0x0045E063',
     name:'FUN_0045e063',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0045e063.c'
   },
   (
@@ -173,7 +170,6 @@ export const nativeRenderSettingsRow=defineNativeFunction(
   {
     address:'0x0045E158',
     name:'FUN_0045e158',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0045e158.c'
   },
   (
@@ -229,7 +225,6 @@ export const nativeRenderSettingsPage=defineNativeFunction(
   {
     address:'0x0045E3F9',
     name:'FUN_0045e3f9',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0045e3f9.c'
   },
   (

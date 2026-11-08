@@ -8,7 +8,7 @@ import {
   type NativeLeafRecord
 } from './recordLeaves';
 import {
-  nativeThunk425b7f,nativeThunk425b8e,type NativeThunkHost
+  nativeThunk425b7f,nativeThunk425b8e,type NativeThunkDispatchHost
 } from './thunks';
 
 export interface NativeResourceIndexHost {
@@ -21,12 +21,13 @@ export const nativeDispatchResourceIndex426923=defineNativeFunction(
     address:'0x00426923',name:'FUN_00426923',
     evidence:'docs/native-main/pseudocode/00426923.c'
   },
-  (identity:number,host:NativeResourceIndexHost):void=>{
+  (identity:number,host:NativeResourceIndexHost):number=>{
     if((identity&0xf000)===0x1000){
       const pointer=nativeCharacterRecordPointer(identity&0x0fff);
       nativeFormatUnitName(host.characterRecord(pointer));
+      return (pointer+0x37)>>>0;
     }else{
-      nativeRecordPointer04(0x004a1100);
+      return nativeRecordPointer04(0x004a1100)>>>0;
     }
   }
 );
@@ -77,7 +78,7 @@ export const nativeInitializeThunks425b70=defineNativeFunction(
     address:'0x00425B70',name:'FUN_00425b70',
     evidence:'docs/native-main/pseudocode/00425b70.c'
   },
-  (host:NativeThunkHost):void=>{
+  (host:NativeThunkDispatchHost):void=>{
     nativeThunk425b7f(host);
     nativeThunk425b8e(host);
   }

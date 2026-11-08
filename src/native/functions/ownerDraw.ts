@@ -681,7 +681,7 @@ export interface NativeTileColorHost {
  */
 export const nativeApplyTileColor40aa39=defineNativeFunction(
   {
-    address:'0x0040AA39',name:'FUN_0040aa39',status:'partial',
+    address:'0x0040AA39',name:'FUN_0040aa39',
     evidence:'docs/native-main/pseudocode/0040aa39.c'
   },
   (
@@ -696,9 +696,11 @@ export const nativeApplyTileColor40aa39=defineNativeFunction(
     let channel0=color&0xff;
     if((color&0x01000000)!==0){
       const index=(color&0xff)*3;
-      channel0=(palette[index+1]??0)<<4;
-      channel2=(palette[index]??0)<<4;
-      channel1=(palette[index+2]??0)<<4;
+      // Native stores each shifted palette byte in a signed char before using
+      // it as a color channel, so the high nibble is truncated with the byte.
+      channel0=((palette[index+1]??0)<<4)&0xff;
+      channel2=((palette[index]??0)<<4)&0xff;
+      channel1=((palette[index+2]??0)<<4)&0xff;
     }
     const depth=nativeGetDisplayBitDepth4096a0(undefined,host.depthHost());
     const valid=tileDword(tile,0x18)!==0;
@@ -717,7 +719,10 @@ export const nativeApplyTileColor40aa39=defineNativeFunction(
     const info=tile.info;
     const total=(info[0x82]??0)+(info[0x81]??0)+(info[0x80]??0);
     if(total===0)return 0;
-    const count=nativeTilePaletteSize409eec(tile);
+    // 0x40AA39 consumes only the low word returned by 0x409EEC. The high
+    // word belongs to the native pointer-shaped return value and must not
+    // enlarge the palette-entry loop.
+    const count=nativeTilePaletteSize409eec(tile)&0xffff;
     for(let index=0;index<count;index++){
       const offset=0x28+index*4;
       const entryTotal=(info[offset]??0)+(info[offset+1]??0)
@@ -1092,7 +1097,6 @@ export interface NativeTilePreparationHost
   extends NativeTileInitializationHost {
   resourcePointer(selector:number):number;
   tileColorHost():NativeTileColorHost;
-  expandPalette(tile:NativeTileObject,start:number,count:number):void;
   createCompatibleBitmap(
     dc:unknown,width:number,height:number
   ):unknown;
@@ -1113,7 +1117,7 @@ export interface NativeTilePreparationHost
  */
 export const nativePrepareTile40a83b=defineNativeFunction(
   {
-    address:'0x0040A83B',name:'FUN_0040a83b',status:'partial',
+    address:'0x0040A83B',name:'FUN_0040a83b',
     evidence:'docs/native-main/pseudocode/0040a83b.c'
   },
   (
@@ -1144,7 +1148,10 @@ export const nativePrepareTile40a83b=defineNativeFunction(
     }
     writeTileDword(tile,0x1c,color);
     writeTileDword(tile,0x2c,mode);
-    host.expandPalette(tile,0xae,0x48);
+    nativeExpandIndexedRow(
+      paletteState,0xae,0x48,
+      tile.bytes.subarray(0x34,0x34+0xae*3)
+    );
     if(tileDword(tile,0x20)===0){
       const bitmap=host.createCompatibleBitmap(
         dc,tileDword(tile,0x24),tileDword(tile,0x28)
@@ -1190,7 +1197,7 @@ export interface NativeTileDrawHost {
  */
 export const nativeDrawTiledBackground40ad27=defineNativeFunction(
   {
-    address:'0x0040AD27',name:'FUN_0040ad27',status:'partial',
+    address:'0x0040AD27',name:'FUN_0040ad27',
     evidence:'docs/native-main/pseudocode/0040ad27.c'
   },
   (
@@ -1283,7 +1290,7 @@ const OWNER_SECOND_LABEL='\u90e8\u961f\u5c5e\u6027';
  */
 export const nativeDrawEquipmentListItem=defineNativeFunction(
   {
-    address:'0x0046A1A3',name:'FUN_0046a1a3',status:'partial',
+    address:'0x0046A1A3',name:'FUN_0046a1a3',
     evidence:'docs/native-main/pseudocode/0046a1a3.c'
   },
   (

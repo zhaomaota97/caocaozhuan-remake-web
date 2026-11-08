@@ -3,7 +3,8 @@ import {
   nativeMainMenuDialogProc,nativeOpenStartupLoadMenu,
   nativeOpenStartupSaveMenu,type NativeMainMenuDialogHost,
   type NativeStartupSaveLoadHost,nativeCloseStartupDialogs,
-  nativeOpenStartupLoadWithRuntimeState,nativeRunStartupController
+  nativeOpenStartupLoadWithRuntimeState,nativeRunStartupController,
+  nativeHideStartupMenuWindows
 } from '../../src/native/functions/mainMenuDialog';
 import {NativeMusicState} from '../../src/native/functions/sound';
 
@@ -46,6 +47,30 @@ it('maps the four 0x41C069 menu commands in native order',()=>{
     )).toBe(result);
     expect(selection.value).toBe(value);
   }
+});
+
+it('hides the three 0x47C0E9 startup windows in native order',()=>{
+  const calls:string[]=[];
+  const visible=new Set([0x004b5fdc,0x004b5fd8,0x004b7508]);
+  nativeHideStartupMenuWindows({
+    isVisible:window=>visible.has(window),
+    hide:window=>calls.push(`hide:${window.toString(16)}`),
+    sendMessage:(window,message,wParam,lParam)=>
+      calls.push(
+        `send:${window.toString(16)}:${message}:${wParam}:${lParam}`
+      )
+  });
+  expect(calls).toEqual([
+    'hide:4b5fdc','send:4b5fd8:273:40125:0','hide:4b7508'
+  ]);
+  visible.delete(0x004b5fd8);
+  calls.length=0;
+  nativeHideStartupMenuWindows({
+    isVisible:window=>visible.has(window),
+    hide:window=>calls.push(`hide:${window.toString(16)}`),
+    sendMessage:()=>{throw new Error('hidden window must not receive command');}
+  });
+  expect(calls).toEqual(['hide:4b5fdc','hide:4b7508']);
 });
 
 it('dispatches 0x41C069 paint and redraw messages once',()=>{
@@ -121,7 +146,7 @@ it('applies the 0x41A3F9 runtime branches after a successful load',()=>{
   const runtimeMode={bytes:Uint8Array.of(2)};
   const configRecord={bytes:new Uint8Array(0x20)};
   configRecord.bytes[0x10]=0xff;
-  const dialogHandles={bytes:new Uint8Array(0x10)};
+  const dialogHandles={bytes:new Uint8Array(0x20)};
   new DataView(dialogHandles.bytes.buffer).setUint32(0,0x11,true);
   new DataView(dialogHandles.bytes.buffer).setUint32(4,0x22,true);
   const host={
@@ -133,8 +158,10 @@ it('applies the 0x41A3F9 runtime branches after a successful load',()=>{
   expect(events).toContain('restore-runtime-two');
   expect(events).toContain('end-dialog:17:0');
   expect(events).toContain('end-dialog:34:0');
-  expect(configRecord.bytes[0x10]).toBe(0xf0);
-  expect([...dialogHandles.bytes]).toEqual(new Array(16).fill(0));
+  expect(configRecord.bytes[0x10]).toBe(0xff);
+  expect(dialogHandles.bytes[0x10]).toBe(0x0f);
+  expect([...dialogHandles.bytes.slice(0,0x10)])
+    .toEqual(new Array(16).fill(0));
 
   runtimeMode.bytes[0]=3;events.length=0;
   expect(nativeOpenStartupLoadWithRuntimeState(menuState,host)).toBe(true);
@@ -186,17 +213,66 @@ it('runs the 0x41BF67 startup menu loop in native order',()=>{
     startupMenuState:{bytes:new Uint8Array(0x80)},
     music,saveLoad,
     settings:{openEnvironmentSettingsDialog:()=>events.push('settings')},
+    startupResourceView:{limit:0x100,basePointer:0x123400,mode:4},
+    startupResourcePointer:0,
     runStartupMenu:()=>events.push('menu'),
     menuSelection:()=>choices[index++]??3,
     checkStartupResult:()=>true,
     reportStartupFailure:()=>events.push('failure'),
     cleanupStartupWindows:()=>events.push('cleanup'),
-    completeStartup:()=>events.push('complete')
+    refreshStartupState:()=>events.push('refresh'),
+    clearStartupSaveId:()=>events.push('clear')
   };
   expect(nativeRunStartupController(host as any)).toBe(0);
   expect(events).toEqual([
-    'music:18:1','menu','load','menu','settings','menu','complete'
+    'music:18:1','menu','load','menu','settings','menu','refresh','clear'
   ]);
+  expect(host.startupResourcePointer).toBe(0x123400);
   expect(host.commonRecord.bytes[0]|(host.commonRecord.bytes[1]<<8)).toBe(0xf800);
   expect(host.slotHeaderBuffer.every(value=>value===0)).toBe(true);
+});
+
+it('preserves the 0x41BF67 cancel and failed-result exits',()=>{
+  const events:string[]=[];
+  const base={
+    dataInitialization:{
+      scratchBuffer:new Uint8Array(0x4000),logoMode:{value:0},
+      logoBuffer:{bytes:new Uint8Array(0x80)},load:()=>undefined,
+      closeHandle:()=>true,characterRecord:()=>({bytes:new Uint8Array(0x48)}),
+      itemRecord:()=>({bytes:new Uint8Array(0x19)}),
+      classGrowthRecord:()=>({bytes:new Uint8Array(0x1b)}),
+      equipmentRecord:()=>({bytes:new Uint8Array(0x3c)}),
+      itemDescriptorRecord:()=>({bytes:new Uint8Array(0x28)}),
+      effectRecord:()=>({bytes:new Uint8Array(0x46)}),
+      loadDataEntry:()=>new Uint8Array(4760),
+      loadSvcmn:()=>new Uint8Array(0x6c),writeSvcmn:()=>{}
+    },
+    commonRecord:{bytes:new Uint8Array(0x2a8)},
+    slotHeaderBuffer:new Uint8Array(0x16),
+    startupMenuState:{bytes:new Uint8Array(0x80)},
+    music:new NativeMusicState({
+      available:()=>true,isPlaying:()=>false,stopMusic:()=>{},
+      playTrack:()=>true
+    },{bytes:Uint8Array.of(0,0x20,0,0,0xff)}),
+    saveLoad:{} as NativeStartupSaveLoadHost,
+    settings:{openEnvironmentSettingsDialog:()=>{}},
+    startupResourceView:{limit:0x100,basePointer:0x200000,mode:1},
+    startupResourcePointer:0,
+    runStartupMenu:()=>events.push('menu'),
+    checkStartupResult:()=>false,
+    reportStartupFailure:()=>events.push('failure'),
+    cleanupStartupWindows:()=>events.push('cleanup'),
+    refreshStartupState:()=>events.push('refresh'),
+    clearStartupSaveId:()=>events.push('clear')
+  };
+  expect(nativeRunStartupController({
+    ...base,menuSelection:()=>3
+  } as never)).toBe(-1);
+  expect(events).toEqual(['menu']);
+
+  events.length=0;
+  expect(nativeRunStartupController({
+    ...base,menuSelection:()=>0
+  } as never)).toBe(-1);
+  expect(events).toEqual(['menu','failure','cleanup']);
 });

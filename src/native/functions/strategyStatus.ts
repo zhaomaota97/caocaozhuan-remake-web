@@ -4,6 +4,7 @@ import {
 } from './miscNativeFunctions';
 import {nativeClearStatusMask1e} from './recordFields';
 import {nativeActorClassFiltered} from './ai';
+import {nativeEffectStatusGroup} from './effects';
 
 export interface NativeActorStatusRecord {
   bytes:Uint8Array;
@@ -50,8 +51,9 @@ export const nativeApplyActorStatusMask=defineNativeFunction(
   {
     address:'0x00420E25',
     name:'FUN_00420e25',
-    status:'partial',
-    evidence:'docs/native-main/pseudocode/00420e25.c'
+    evidence:
+      'docs/native-main/pseudocode/00420e25.c; exact mask cases and ' +
+      '0x45F670/0x479A01 refresh order'
   },
   (effectId:number,targetSlot:number,battleRecords:readonly NativeActorStatusRecord[],deps:NativeStatusMaskDependencies):void=>{
     const record=battleRecords[targetSlot&255];
@@ -81,14 +83,24 @@ export const nativeApplyEffectStatus=defineNativeFunction(
   {
     address:'0x00420CB2',
     name:'FUN_00420cb2',
-    status:'partial',
-    evidence:'docs/native-main/pseudocode/00420cb2.c'
+    evidence:
+      'docs/native-main/pseudocode/00420cb2.c; pure 0x420BBD byte reads, ' +
+      '0x43FFED class branch and status write/refresh order'
   },
   (input:NativeStatusControllerInput):void=>{
     const effect=input.effectId&255,slot=input.targetSlot&255;
     const record=input.battleRecords[slot];
     if(!record)throw new RangeError(`Missing native battle record ${slot}`);
     const filtered=nativeActorClassFiltered(input.classIds[slot]??0);
+    nativeEffectStatusGroup({
+      effectId:effect,
+      targetStateBytes:{
+        byte18:readByte(record,0x18),byte19:readByte(record,0x19),
+        byte1a:readByte(record,0x1a),byte1b:readByte(record,0x1b),
+        byte1c:readByte(record,0x1c),byte1d:readByte(record,0x1d)
+      },
+      targetClassFiltered:filtered
+    });
     if(effect===0x17||effect===0x18)nativeSetActorStatusLevel(record,3,0);
     else if(effect===0x19||effect===0x1a)nativeSetActorStatusLevel(record,4,0);
     else if(effect===0x1b||effect===0x1c)nativeSetActorStatusLevel(record,filtered?2:0,0);

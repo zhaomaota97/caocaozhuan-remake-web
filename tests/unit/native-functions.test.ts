@@ -88,11 +88,16 @@ describe('direct native function ports',()=>{
   });
 
   it('maps movement types with native boundaries',()=>{
-    expect(nativeMovementType(0)).toBe(0);
-    expect(nativeMovementType(38)).toBe(12);
-    expect(nativeMovementType(39)).toBe(13);
-    expect(nativeMovementType(52)).toBe(26);
-    expect(nativeMovementType(53)).toBe(27);
+    const character=(classId:number)=>{
+      const bytes=new Uint8Array(0x2c);
+      bytes[0x2b]=classId;
+      return {bytes};
+    };
+    expect(nativeMovementType(character(0))).toBe(0);
+    expect(nativeMovementType(character(38))).toBe(12);
+    expect(nativeMovementType(character(39))).toBe(13);
+    expect(nativeMovementType(character(52))).toBe(26);
+    expect(nativeMovementType(character(53))).toBe(27);
   });
 
   it('matches all 636 captured movement frame rows',()=>{
@@ -161,6 +166,37 @@ describe('direct native function ports',()=>{
     expect(actor).toMatchObject({hp:17,mp:9,x:4,y:6,stateByte:0xa5});
     const untouched=NATIVE_BATTLE_SAVE_ACTOR_OFFSET+26;
     expect(Buffer.from(output.subarray(untouched))).toEqual(source.subarray(untouched));
+  });
+
+  it('rebuilds the live S partition state, actors and occupancy',()=>{
+    const source=new Uint8Array(NATIVE_BATTLE_SAVE_SIZE);
+    source[0]=5;
+    const state={bytes:new Uint8Array(0x508)};
+    state.bytes[2]=6;
+    state.bytes[0x0c]=9;
+    const actors=Array.from({length:NATIVE_BATTLE_SAVE_ACTOR_COUNT},()=>({
+      bytes:new Uint8Array(0x24)
+    }));
+    actors[0]!.bytes[0]=0x22;
+    actors[0]!.bytes[6]=7;
+    actors[0]!.bytes[7]=8;
+    actors[0]!.bytes[0x0c]=2;
+    const occupancy=new Uint8Array(NATIVE_BATTLE_SAVE_OCCUPANCY_SIZE);
+    occupancy.fill(0xaa);
+    const output=nativeWriteBattleSave(source,[],{
+      state,actors,occupancy,headerByte1:11,
+      headerString:Uint8Array.of(0x41,0x42,0)
+    });
+    expect(output).toHaveLength(NATIVE_BATTLE_SAVE_SIZE);
+    expect([...output.subarray(0,7)]).toEqual([5,11,7,0,0,0x41,0x42]);
+    expect(output[NATIVE_BATTLE_SAVE_STATE_OFFSET+5]).toBe(9);
+    expect(output[NATIVE_BATTLE_SAVE_ACTOR_OFFSET+8]).toBe(7);
+    expect(output[NATIVE_BATTLE_SAVE_ACTOR_OFFSET+9]).toBe(8);
+    expect(output[NATIVE_BATTLE_SAVE_ACTOR_OFFSET+0x0e]).toBe(2);
+    expect(Buffer.from(output.subarray(
+      NATIVE_BATTLE_SAVE_OCCUPANCY_OFFSET,
+      NATIVE_BATTLE_SAVE_OCCUPANCY_OFFSET+NATIVE_BATTLE_SAVE_OCCUPANCY_SIZE
+    ))).toEqual(Buffer.from(occupancy));
   });
 
   it('round-trips and patches every native S-partition battle bridge',()=>{

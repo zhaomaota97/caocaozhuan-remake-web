@@ -4,7 +4,7 @@ import {
   type NativeIndexedRecord
 } from './miscNativeFunctions';
 import {nativeCharacterByte2a} from './recordFields';
-import {nativeMovementType} from './movement';
+import {nativeClassMovementType} from './movement';
 import {
   nativeRefreshChildList,type NativeChildListRefreshHost
 } from './windowMessages';
@@ -85,7 +85,7 @@ export const nativeEquipmentSlotEligibility=defineNativeFunction(
     if(itemSlot===2){
       const required=readByte(item,0x17);
       if(required!==0xff){
-        const actual=nativeMovementType(readByte(character,0x2b));
+        const actual=nativeClassMovementType(readByte(character,0x2b));
         if(required!==actual)return 0;
       }
       return 1;
@@ -261,14 +261,11 @@ export const nativeAutoEquipCharacterSlot=defineNativeFunction(
     let rank=level/0x0c<3?Math.floor(level/0x0c):2;
     let tier=level<0x24?((level%0x0c>>2)+1):3;
     if(lowerTier!==0){
-      const fallback=tier>1?tier-1:0;
-      if(fallback===0){
-        tier=1;
-        rank=0;
-      }else{
-        tier=3;
-        rank=Math.max(0,rank-1);
-      }
+      // Live 0x407FE7 oracle (class 9, lower-tier flag 1): levels 4..11
+      // clamp to tier one below the normal tier, while the rank cohort stays
+      // unchanged. The Ghidra rendering of the fallback branch obscures this
+      // clamp; direct calls return level 9 -> item 3/tier 2 at the same rank.
+      tier=Math.max(1,tier-1);
     }
 
     const classId=readByte(character,0x2b);

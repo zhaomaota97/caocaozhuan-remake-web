@@ -5,7 +5,7 @@ import {
 } from './threadState';
 import {nativePumpWindowMessages} from './windowMessages';
 import {
-  nativeThunk449a9f,nativeThunk449aae,type NativeThunkHost
+  nativeThunk449a9f,nativeThunk449aae,type NativeThunkDispatchHost
 } from './thunks';
 
 export interface NativeThreadWaitHost
@@ -60,7 +60,7 @@ export const nativeRunThunks449a90=defineNativeFunction(
     address:'0x00449A90',name:'FUN_00449a90',
     evidence:'docs/native-main/pseudocode/00449a90.c'
   },
-  (host:NativeThunkHost):void=>{
+  (host:NativeThunkDispatchHost):void=>{
     nativeThunk449a9f(host);
     nativeThunk449aae(host);
   }

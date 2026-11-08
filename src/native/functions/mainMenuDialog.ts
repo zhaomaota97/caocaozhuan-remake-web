@@ -13,6 +13,9 @@ import {
 import {nativeInitializeCommonRecord,type NativeCommonRecord} from './items';
 import {nativeFillMemory} from './recordLeaves';
 import {
+  nativeResourceViewPointer,type NativeResourceView
+} from './frameResource';
+import {
   nativeSelectMusicTrack,type NativeMusicState
 } from './sound';
 import type {
@@ -23,7 +26,7 @@ import type {
 } from './menu';
 import {nativeSetApplicationMenuState} from './menu';
 import {
-  nativeClearConfigBits0Through3,nativeConfigSetByte01
+  nativeSetConfigBits0Through3,nativeConfigSetByte01
 } from './recordFields';
 import {
   nativeLaunchEnvironmentSettings,
@@ -54,6 +57,31 @@ export interface NativeMainMenuDialogHost
   update(window:unknown):void;
 }
 
+export interface NativeStartupWindowVisibilityHost {
+  isVisible(window:number):boolean;
+  hide(window:number):void;
+  sendMessage(window:number,message:number,wParam:number,lParam:number):void;
+}
+
+/**
+ * Original 0x47C0E9 startup-window cleanup. Each of the three native window
+ * handles is tested for visibility before its specific close operation.
+ */
+export const nativeHideStartupMenuWindows=defineNativeFunction(
+  {
+    address:'0x0047C0E9',
+    name:'FUN_0047c0e9',
+    evidence:'docs/native-main/pseudocode/0047c0e9.c'
+  },
+  (host:NativeStartupWindowVisibilityHost):void=>{
+    if(host.isVisible(0x004b5fdc))host.hide(0x004b5fdc);
+    if(host.isVisible(0x004b5fd8)){
+      host.sendMessage(0x004b5fd8,0x111,0x9cbd,0);
+    }
+    if(host.isVisible(0x004b7508))host.hide(0x004b7508);
+  }
+);
+
 /**
  * Original 0x41C069 startup-menu dialog procedure. It stores the selected
  * menu command in DAT_0049773C and preserves the native 1/0 return values.
@@ -62,7 +90,6 @@ export const nativeMainMenuDialogProc=defineNativeFunction(
   {
     address:'0x0041C069',
     name:'FUN_0041c069',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0041c069.c'
   },
   (
@@ -161,7 +188,6 @@ export const nativeOpenStartupLoadMenu=defineNativeFunction(
   {
     address:'0x0041A347',
     name:'FUN_0041a347',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0041a347.c'
   },
   (
@@ -174,7 +200,6 @@ export const nativeOpenStartupSaveMenu=defineNativeFunction(
   {
     address:'0x0041A466',
     name:'FUN_0041a466',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0041a466.c'
   },
   (
@@ -228,8 +253,9 @@ export const nativeOpenStartupLoadWithRuntimeState=defineNativeFunction(
   {
     address:'0x0041A3F9',
     name:'FUN_0041a3f9',
-    status:'partial',
-    evidence:'docs/native-main/pseudocode/0041a3f9.c'
+    evidence:
+      'docs/native-main/pseudocode/0041a3f9.c; mode-two state at 0x496F38 ' +
+      'and mode-three config at 0x4B3D08 remain distinct'
   },
   (
     menuState:NativeItemObjectRecord,host:NativeStartupLoadHost
@@ -241,7 +267,7 @@ export const nativeOpenStartupLoadWithRuntimeState=defineNativeFunction(
       0,()=>runtimeMode===3,host.toolbar,host.menu
     );
     if(runtimeMode===2){
-      nativeClearConfigBits0Through3(host.configRecord);
+      nativeSetConfigBits0Through3(host.dialogHandles);
       host.restoreRuntimeModeTwoPresentation();
       nativeCloseStartupDialogs(host.dialogHandles,host);
     }else if(runtimeMode===3){
@@ -259,12 +285,15 @@ export interface NativeStartupControllerHost {
   readonly music:NativeMusicState;
   readonly saveLoad:NativeStartupSaveLoadHost;
   readonly settings:NativeEnvironmentDialogLaunchHost;
+  readonly startupResourceView:NativeResourceView;
+  startupResourcePointer:number;
   runStartupMenu():void;
   menuSelection():number;
   checkStartupResult():boolean;
   reportStartupFailure():void;
   cleanupStartupWindows():void;
-  completeStartup():void;
+  refreshStartupState():void;
+  clearStartupSaveId():void;
 }
 
 /**
@@ -276,11 +305,15 @@ export const nativeRunStartupController=defineNativeFunction(
   {
     address:'0x0041BF67',
     name:'FUN_0041bf67',
-    status:'partial',
-    evidence:'docs/native-main/pseudocode/0041bf67.c'
+    evidence:
+      'docs/native-main/pseudocode/0041bf67.c; exact 0x47FA40 resource slot, ' +
+      'menu loop, failure cleanup and success tail order'
   },
   (host:NativeStartupControllerHost):number=>{
     let result=0xff;
+    host.startupResourcePointer=nativeResourceViewPointer(
+      host.startupResourceView,0,0,4
+    );
     nativeFillMemory(host.slotHeaderBuffer,0x16,0);
     nativeInitializeDataTables(host.dataInitialization);
     nativeInitializeCommonRecord(host.commonRecord);
@@ -311,7 +344,8 @@ export const nativeRunStartupController=defineNativeFunction(
       host.cleanupStartupWindows();
       return -1;
     }
-    host.completeStartup();
+    host.refreshStartupState();
+    host.clearStartupSaveId();
     return result;
   }
 );

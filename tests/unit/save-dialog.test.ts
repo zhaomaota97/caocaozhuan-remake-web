@@ -1,7 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {
   nativeActivateSaveLoadRow,nativeSaveListSelection,
-  type NativeSaveListNotification
+  type NativeSaveListNotification,type NativeSaveLoadActivationHost
 } from '../../src/native/save/dialog';
 import {NativeSoundState} from '../../src/native/functions/sound';
 
@@ -39,7 +39,7 @@ describe('native save-list dialog callback',()=>{
     expect(selection(dialog)).toBe(0xffffffff);
   });
 
-  it('activates load and save rows through the 0x41AC86 virtual gate',()=>{
+  it('activates load and save rows through the 0x41AC86 virtual gate',async()=>{
     const events:string[]=[];
     const sound=new NativeSoundState({
       stop:()=>events.push('stop'),
@@ -51,7 +51,7 @@ describe('native save-list dialog callback',()=>{
     view.setUint32(0xc,0x44,true);
     let virtualResult=1;
     const completed={load:true,save:false};
-    const host={
+    const host:NativeSaveLoadActivationHost={
       invokeVirtual:(_record:unknown,offset:number,argument:number)=>{
         events.push(`virtual:${offset}:${argument}`);
         return virtualResult;
@@ -61,17 +61,29 @@ describe('native save-list dialog callback',()=>{
       endDialog:(window:number,result:number)=>
         events.push(`end:${window}:${result}`)
     };
-    nativeActivateSaveLoadRow(record,3,sound,host);
+    await nativeActivateSaveLoadRow(record,3,sound,host);
     expect(events).toEqual([
       'virtual:32:3','sound:0:19','load:3','end:68:3'
     ]);
 
     events.length=0;view.setUint32(0x26c,1,true);
-    nativeActivateSaveLoadRow(record,4,sound,host);
+    await nativeActivateSaveLoadRow(record,4,sound,host);
     expect(events).toEqual(['virtual:32:4','sound:0:19','save:4']);
 
     events.length=0;virtualResult=0;
-    nativeActivateSaveLoadRow(record,5,sound,host);
+    await nativeActivateSaveLoadRow(record,5,sound,host);
     expect(events).toEqual(['virtual:32:5']);
+
+    events.length=0;virtualResult=1;view.setUint32(0x26c,0,true);
+    let finishLoad:(completed:boolean)=>void=()=>{};
+    host.load=()=>new Promise<boolean>(resolve=>{finishLoad=resolve;});
+    const pending=nativeActivateSaveLoadRow(record,6,sound,host);
+    await Promise.resolve();
+    expect(events).toEqual(['virtual:32:6','sound:0:19']);
+    finishLoad(true);
+    await pending;
+    expect(events).toEqual([
+      'virtual:32:6','sound:0:19','end:68:6'
+    ]);
   });
 });

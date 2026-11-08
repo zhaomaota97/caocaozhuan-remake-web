@@ -7,9 +7,20 @@ import {
 } from './windowSubclass';
 import {
   nativeDestroyControlLifecycle,
+  nativeCommitControlLifecycleState,nativeReadControlLifecycleState,
   type NativeControlLifecycleGlobal,type NativeControlLifecycleHost,
   type NativeControlLifecycleState
 } from './toolbarControl';
+import {
+  nativeInitializeItemControl,
+  type NativeItemControlRecord
+} from './itemControlLifecycle';
+import {
+  nativePaintProgressControl,type NativeProgressControlHost
+} from './progressBar';
+import {
+  nativeDrawSystemFrame,type NativeSystemDrawingHost
+} from './uiDrawingWrappers';
 
 export interface NativeMenuOwnerNode {
   bytes:Uint8Array;
@@ -61,7 +72,6 @@ export const nativeFindCancelDialogOwner=defineNativeFunction(
   {
     address:'0x0046E7E6',
     name:'FUN_0046e7e6',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046e7e6.c'
   },
   (
@@ -81,7 +91,6 @@ export const nativeDestroyMenuOwner=defineNativeFunction(
   {
     address:'0x0046E377',
     name:'FUN_0046e377',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046e377.c'
   },
   (
@@ -91,16 +100,9 @@ export const nativeDestroyMenuOwner=defineNativeFunction(
   ):void=>{
     writeU32(node,0,0x004865e0);
     nativeDestroyMenuOwnerChain(node,global,host);
-    const state:NativeControlLifecycleState={
-      currentVtable:readU32(node,0),
-      window:readU32(node,8),
-      oldWindowProc:readU32(node,4),
-      controller:node
-    };
+    const state=nativeReadControlLifecycleState(node);
     nativeDestroyControlLifecycle(state,global,host);
-    writeU32(node,0,state.currentVtable);
-    writeU32(node,4,state.window);
-    writeU32(node,8,state.oldWindowProc);
+    nativeCommitControlLifecycleState(state);
   }
 );
 
@@ -109,7 +111,6 @@ export const nativeReleaseMenuOwner=defineNativeFunction(
   {
     address:'0x00473110',
     name:'FUN_00473110',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/00473110.c'
   },
   (
@@ -155,7 +156,6 @@ export const nativeAttachMenuOwnerWindow=defineNativeFunction(
   {
     address:'0x0046E70C',
     name:'FUN_0046e70c',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046e70c.c'
   },
   (
@@ -168,13 +168,7 @@ export const nativeAttachMenuOwnerWindow=defineNativeFunction(
       writeU32(node,0x14,1);
     }
     const state=subclassState(node,node);
-    nativeBindWindowController(global,state,window,{
-      allocateRegistry:()=>host.allocateRegistry(),
-      initializeRegistry:registry=>host.initializeRegistry(registry),
-      setWindowProc:(target,procedure)=>host.setWindowProc(target,procedure),
-      bind:(registry,target,controller)=>
-        host.bind(registry,target,controller)
-    });
+    nativeBindWindowController(global,state,window,host);
     commitSubclassState(node,state);
   }
 );
@@ -189,6 +183,7 @@ export interface NativeOwnerEnumerationHost
     node:NativeMenuOwnerNode;
   };
   initializeOwnerNode(node:NativeMenuOwnerNode):void;
+  ownerLifecycleGlobal():NativeControlLifecycleGlobal;
   scene?:NativeMenuSceneState;
 }
 
@@ -204,7 +199,6 @@ export const nativeProcessMenuOwnerWindow=defineNativeFunction(
   {
     address:'0x0046E5FF',
     name:'FUN_0046e5ff',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046e5ff.c'
   },
   (
@@ -222,7 +216,9 @@ export const nativeProcessMenuOwnerWindow=defineNativeFunction(
       state.controller,window,host.scene??{},host
     );
     const allocated=host.allocateOwnerNode();
-    host.initializeOwnerNode(allocated.node);
+    nativeInitializeItemControl(
+      allocated.node as NativeItemControlRecord,host.ownerLifecycleGlobal()
+    );
     writeU32(state.controller,0xc,allocated.pointer);
     writeU32(allocated.node,0x10,readU32(state.controller,0x10));
     state.controller=allocated.node;
@@ -235,7 +231,6 @@ export const nativeDetachMenuOwnerWindow=defineNativeFunction(
   {
     address:'0x0046E749',
     name:'FUN_0046e749',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046e749.c'
   },
   (
@@ -248,10 +243,7 @@ export const nativeDetachMenuOwnerWindow=defineNativeFunction(
       writeU32(node,0x14,0);
     }
     const state=subclassState(node,node);
-    nativeDetachWindowController(global.registry??{},state,{
-      remove:(registry,window)=>host.removeWindowController(registry,window),
-      setWindowProc:(window,procedure)=>host.setWindowProc(window,procedure)
-    });
+    nativeDetachWindowController(global.registry??{},state,host);
     commitSubclassState(node,state);
   }
 );
@@ -265,20 +257,19 @@ export const nativeDestroyMenuOwnerChain=defineNativeFunction(
   {
     address:'0x0046E77E',
     name:'FUN_0046e77e',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046e77e.c'
   },
   (
     node:NativeMenuOwnerNode,
-    global:{registry?:NativeWindowControllerRegistry},
-    host:NativeMenuSubclassHost
+    global:NativeControlLifecycleGlobal,
+    host:NativeMenuOwnerDestroyHost
   ):void=>{
     const pointer=readU32(node,0xc);
     if(pointer!==0){
       const child=host.resolveChild(pointer);
       if(!child)throw new RangeError(`No native menu-owner child ${pointer}`);
       nativeDestroyMenuOwnerChain(child,global,host);
-      if(readU32(node,0xc)!==0)host.releaseChild(readU32(node,0xc));
+      if(readU32(node,0xc)!==0)nativeReleaseMenuOwner(child,1,global,host);
       writeU32(node,0xc,0);
     }
     nativeDetachMenuOwnerWindow(node,global,host);
@@ -291,7 +282,6 @@ export const nativeIsModalMenuWindow=defineNativeFunction(
   {
     address:'0x0046E9F9',
     name:'FUN_0046e9f9',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046e9f9.c'
   },
   (window:number,host:NativeMenuOwnerHost):boolean=>{
@@ -317,7 +307,6 @@ export const nativeSelectMenuOwner=defineNativeFunction(
   {
     address:'0x0046E523',
     name:'FUN_0046e523',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046e523.c'
   },
   (
@@ -355,11 +344,7 @@ export const nativeSelectMenuOwner=defineNativeFunction(
 );
 
 export interface NativeMenuOwnerActivationHost
-  extends NativeMenuOwnerHost, NativeMenuSubclassHost {
-  parentWindow(window:number):number;
-  activateOwner(
-    owner:NativeMenuOwnerNode,window:number,parent:number
-  ):void;
+  extends NativeMenuOwnerSelectionHost {
   cursor(kind:number):unknown;
   setCursor(cursor:unknown):unknown;
 }
@@ -369,7 +354,6 @@ export const nativeRestoreMenuOwnerActivation=defineNativeFunction(
   {
     address:'0x0046E982',
     name:'FUN_0046e982',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046e982.c'
   },
   (
@@ -380,7 +364,9 @@ export const nativeRestoreMenuOwnerActivation=defineNativeFunction(
     const window=readU32(controller,4);
     const parent=host.parentWindow(window);
     host.enableWindow(parent,true);
-    if(parent!==0)host.activateOwner(childNode(controller),window,parent);
+    if(parent!==0){
+      nativeSelectMenuOwner(childNode(controller),window,parent,host);
+    }
     host.setCursor(host.cursor(0x7f00));
   }
 );
@@ -390,13 +376,12 @@ export const nativeDestroyMenuOwnerController=defineNativeFunction(
   {
     address:'0x0046E9DB',
     name:'FUN_0046e9db',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046e9db.c'
   },
   (
     controller:NativeMenuOwnerNode,
-    global:{registry?:NativeWindowControllerRegistry},
-    host:NativeMenuSubclassHost&{
+    global:NativeControlLifecycleGlobal,
+    host:NativeMenuOwnerDestroyHost&{
       destroyController(controller:NativeMenuController,value:number):void;
     }
   ):void=>{
@@ -429,7 +414,6 @@ export const nativeDispatchMenuOwnerMessage=defineNativeFunction(
   {
     address:'0x0046E3C8',
     name:'FUN_0046e3c8',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046e3c8.c'
   },
   (
@@ -498,7 +482,6 @@ export const nativeDragMenuOwner=defineNativeFunction(
   {
     address:'0x0046E81F',
     name:'FUN_0046e81f',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046e81f.c'
   },
   (
@@ -555,7 +538,6 @@ export const nativeForwardMenuModalMessage=defineNativeFunction(
   {
     address:'0x0046EA3D',
     name:'FUN_0046ea3d',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046ea3d.c'
   },
   (
@@ -569,7 +551,6 @@ export const nativeForwardMenuModalMessageAlternate=defineNativeFunction(
   {
     address:'0x0046EB1A',
     name:'FUN_0046eb1a',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046eb1a.c'
   },
   (
@@ -596,7 +577,6 @@ export const nativeInitializeMenuModal=defineNativeFunction(
   {
     address:'0x0046EA8E',
     name:'FUN_0046ea8e',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046ea8e.c'
   },
   (
@@ -609,7 +589,6 @@ export const nativeInitializeMenuModalAlternate=defineNativeFunction(
   {
     address:'0x0046EB6B',
     name:'FUN_0046eb6b',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046eb6b.c'
   },
   (
@@ -617,24 +596,23 @@ export const nativeInitializeMenuModalAlternate=defineNativeFunction(
   ):void=>initializeModal(controller,host,0x24)
 );
 
-export interface NativeMenuOwnerPaintHost {
-  drawWindowBackground(context:unknown,window:unknown):void;
-  paintNested(context:unknown,window:unknown,modal:number):void;
-}
+export interface NativeMenuOwnerPaintHost
+  extends NativeProgressControlHost,NativeSystemDrawingHost {}
 
 /** Original 0x46EACC owner background then nested paint call order. */
 export const nativePaintMenuOwner=defineNativeFunction(
   {
     address:'0x0046EACC',
     name:'FUN_0046eacc',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046eacc.c'
   },
   (
     controller:NativeMenuOwnerNode,context:unknown,window:unknown,
     host:NativeMenuOwnerPaintHost
   ):void=>{
-    host.drawWindowBackground(context,window);
-    host.paintNested(context,window,readU32(controller,0x24));
+    nativeDrawSystemFrame(context,window,1,undefined,host);
+    nativePaintProgressControl(
+      {bytes:controller.bytes.subarray(0x24)},context,window,host
+    );
   }
 );

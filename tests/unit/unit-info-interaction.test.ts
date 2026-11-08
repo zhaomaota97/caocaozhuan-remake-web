@@ -4,6 +4,9 @@ import {
   nativeRedrawUnitInfoValues,nativeUpdateUnitInfoEquipmentHover,
   nativeSetUnitInfoScrollRange
 } from '../../src/native/functions/unitInfoInteraction';
+import {
+  nativeDrawUnitInfoGauge476b85
+} from '../../src/native/functions/unitInfoWindowProcs';
 
 it('writes 0x476930 scroll range before position and masks native words',()=>{
   const calls:string[]=[];
@@ -111,4 +114,76 @@ it('redraws old and new 0x47748B hover slots in native order',()=>{
     'item:1391','item:1401','item:1394','item:1400',
     'item:1391','redraw:1391:5','item:1394','redraw:1394:5'
   ]);
+});
+
+it('draws 0x476B85 gauges through the native value and colour calls',()=>{
+  const calls:string[]=[];
+  const maximums:Record<number,number>={0:246,2:163,1:254,3:157,4:159};
+  const values:Record<string,number>={
+    '43f4fe':295,'43f5e3':163,'43f595':304,'43f631':188,'43f67f':190
+  };
+  const types:Record<string,number>={
+    '41df90':6,'41dfd0':3,'41dfb0':6,'41dff0':6,'41e010':6
+  };
+  nativeDrawUnitInfoGauge476b85(
+    'dc',0x566,{bytes:new Uint8Array(0)},{
+      dialogControlId:()=>0x566,
+      clientRect:()=>({left:1,top:1,right:94,bottom:11}),
+      showWindow:()=>{},setParent:()=>{},
+      attributeValue:(_actor,attribute)=>{
+        calls.push(`maximum:${attribute}`);
+        return maximums[attribute]!;
+      },
+      call:(address,...args)=>{
+        calls.push(`${address}:${args.slice(1).filter(value=>
+          typeof value==='number'
+        ).join(':')}`);
+        if(address==='477adc')return 0;
+        if(address in types)return types[address]!;
+        if(address in values)return values[address]!;
+        return 0;
+      }
+    }
+  );
+  expect(calls).toEqual([
+    'maximum:0','maximum:2','maximum:1','maximum:3','maximum:4',
+    '477adc:',
+    '41df90:','41dfd0:','41dfb0:','41dff0:','41e010:',
+    '43f4fe:','43f5e3:','43f595:','43f631:','43f67f:',
+    '4613f3:0:0:0:38','461448:295:246:400',
+    '46146f:0:8'
+  ]);
+});
+
+it('keeps a mode-3 gauge single-valued instead of manufacturing a denominator',()=>{
+  const calls:string[]=[];
+  const maximums:Record<number,number>={0:246,2:163,1:254,3:157,4:159};
+  const values:Record<string,number>={
+    '43f4fe':295,'43f5e3':163,'43f595':304,'43f631':188,'43f67f':190
+  };
+  const types:Record<string,number>={
+    '41df90':6,'41dfd0':3,'41dfb0':6,'41dff0':6,'41e010':6
+  };
+  nativeDrawUnitInfoGauge476b85(
+    'dc',0x567,{bytes:new Uint8Array(0)},{ // Control 0x567 is spirit.
+      dialogControlId:()=>0x567,
+      clientRect:()=>({left:1,top:1,right:94,bottom:11}),
+      showWindow:()=>{},setParent:()=>{},
+      attributeValue:(_actor,attribute)=>maximums[attribute]!,
+      call:(address,...args)=>{
+        if(address==='461448'){
+          calls.push(args.slice(1).filter(value=>
+            typeof value==='number'
+          ).join(':'));
+        }
+        if(address==='477adc')return 0;
+        if(address in types)return types[address]!;
+        if(address in values)return values[address]!;
+        return 0;
+      }
+    }
+  );
+  // 0x476B85 writes maximum=163 and current=0 at +0/+4. This is the exact
+  // input that makes 0x46146F choose its single-value text branch.
+  expect(calls).toEqual(['163:0:400']);
 });

@@ -59,8 +59,11 @@ it('binds and detaches 0x46E70C window controllers in native state order',()=>{
     setWindowProc:(window:number,procedure:number)=>{
       calls.push(`proc:${window}:${procedure.toString(16)}`);return 0x1234;
     },
-    bind:(_registry:unknown,window:number,controller:unknown)=>
-      calls.push(`bind:${window}:${controller===owner}`),
+    allocateNode:(window:number,controller:unknown)=>{
+      calls.push(`bind:${window}:${controller===owner}`);
+      return {window,controller};
+    },
+    releaseNode:()=>calls.push('remove'),
     removeWindowController:()=>calls.push('remove')
   } as any;
   nativeAttachMenuOwnerWindow(owner,0x55,global,host);
@@ -85,6 +88,7 @@ it('enumerates 0x46E5FF child owners and links the allocated tail',()=>{
   const child=node();
   const state={controller:root};
   const calls:string[]=[];
+  const global={count:0};
   const host={
     windowStyle:()=>0x80010000,
     windowVisible:()=>true,
@@ -96,21 +100,23 @@ it('enumerates 0x46E5FF child owners and links the allocated tail',()=>{
     allocateOwnerNode:()=>{
       calls.push('allocate-owner');return {pointer:0x99,node:child};
     },
-    initializeOwnerNode:()=>calls.push('initialize-owner'),
+    ownerLifecycleGlobal:()=>global,
     scene:{},
     isWindowEnabled:()=>true,
     enableWindow:()=>undefined,
     allocateRegistry:()=>({head:undefined}),
     initializeRegistry:()=>calls.push('initialize-registry'),
     setWindowProc:()=>calls.push('set-proc'),
-    bind:()=>calls.push('bind'),
+    allocateNode:(window:number,controller:unknown)=>{
+      calls.push('bind');return {window,controller};
+    },
     removeWindowController:()=>undefined
   } as any;
   expect(nativeProcessMenuOwnerWindow(0x31,state,host)).toBe(1);
   expect(calls).toEqual([
-    'initialize-registry','set-proc','bind',
-    'allocate-owner','initialize-owner'
+    'initialize-registry','set-proc','bind','allocate-owner'
   ]);
+  expect(global.count).toBe(1);
   expect(read(root.bytes,0xc)).toBe(0x99);
   expect(read(child.bytes,0x10)).toBe(0x44);
   expect(state.controller).toBe(child);
@@ -133,8 +139,9 @@ it('selects 0x46E523 owned and top-level parents in native order',()=>{
     allocateRegistry:()=>({head:undefined}),
     initializeRegistry:()=>undefined,
     setWindowProc:()=>0,
-    bind:(_registry:unknown,window:number)=>
-      calls.push(`bind:${window}`),
+    allocateNode:(window:number,controller:unknown)=>{
+      calls.push(`bind:${window}`);return {window,controller};
+    },
     removeWindowController:()=>undefined,
     scene:{}
   } as any;
@@ -161,23 +168,31 @@ it('recursively destroys child owners before releasing and clearing +0x0C',()=>{
   write(root.bytes,0xc,0x22);
   write(root.bytes,0x10,0x99);
   write(root.bytes,4,0x111);
+  write(root.bytes,8,0x77);
   write(root.bytes,0x14,1);
   write(child.bytes,4,0x222);
+  write(child.bytes,8,0x66);
   write(child.bytes,0x14,1);
   const calls:string[]=[];
+  const registry={
+    head:{
+      window:0x66,controller:child,
+      next:{window:0x77,controller:root}
+    }
+  };
   const host={
     resolveChild:(pointer:number)=>{
       calls.push(`resolve:${pointer}`);return child;
     },
-    releaseChild:(pointer:number)=>calls.push(`release:${pointer}`),
+    freeOwner:(pointer:NativeMenuOwnerNode)=>calls.push(`free:${pointer===child?'child':'other'}`),
     isWindowEnabled:()=>true,
     enableWindow:()=>undefined,
-    removeWindowController:()=>calls.push('detach-child'),
+    releaseNode:()=>calls.push('detach-child'),
     setWindowProc:()=>0
   } as any;
-  nativeDestroyMenuOwnerChain(root,{},host);
+  nativeDestroyMenuOwnerChain(root,{count:2,registry},host);
   expect(calls).toEqual([
-    'resolve:34','detach-child','release:34','detach-child'
+    'resolve:34','detach-child','free:child','detach-child'
   ]);
   expect(read(root.bytes,0xc)).toBe(0);
   expect(read(root.bytes,0x10)).toBe(0);
@@ -185,20 +200,29 @@ it('recursively destroys child owners before releasing and clearing +0x0C',()=>{
 
 it('preserves 0x46E377 and 0x473110 destructor/delete ordering',()=>{
   const owner=node();
+  write(owner.bytes,4,0x1234);
+  write(owner.bytes,8,0x55);
   const calls:string[]=[];
+  const global={count:1,registry:{head:{window:0x55,controller:owner}}};
   const host={
-    releaseChild:()=>undefined,
+    resolveChild:()=>undefined,
     isWindowEnabled:()=>true,
     enableWindow:()=>undefined,
-    removeWindowController:()=>undefined,
-    setWindowProc:()=>0,
+    releaseNode:(record:{window:number})=>calls.push(`remove:${record.window}`),
+    setWindowProc:(window:number,procedure:number)=>{
+      calls.push(`proc:${window}:${procedure}`);return procedure;
+    },
+    releaseRegistry:()=>calls.push('registry'),
     freeOwner:()=>calls.push('free')
   } as any;
-  nativeDestroyMenuOwner(owner,{count:1},host);
+  nativeDestroyMenuOwner(owner,global,host);
   expect(read(owner.bytes,0)).toBe(0x486f00);
-  expect(calls).toEqual([]);
+  expect(read(owner.bytes,4)).toBe(0);
+  expect(read(owner.bytes,8)).toBe(0x55);
+  expect(calls).toEqual(['remove:85','proc:85:4660','registry']);
   calls.length=0;
-  nativeReleaseMenuOwner(owner,1,{count:1},host);
+  global.count=1;
+  nativeReleaseMenuOwner(owner,1,global,host);
   expect(calls).toEqual(['free']);
 });
 
@@ -207,13 +231,19 @@ it('restores 0x46E982 activation and 0x46E9DB controller release',()=>{
   write(owner.bytes,4,0x55);
   const calls:string[]=[];
   nativeRestoreMenuOwnerActivation(owner,{},{
-    parentWindow:()=>0x44,
+    parentWindow:(window:number)=>window===0x55?0x44:0,
     enableWindow:(window:number,enabled:boolean)=>
       calls.push(`enable:${window}:${enabled}`),
-    activateOwner:(
-      child:NativeMenuOwnerNode,window:number,parent:number
-    )=>{
-      calls.push(`activate:${window}:${parent}:${child.bytes.byteOffset}`);
+    ownerForWindow:()=>undefined,
+    isWindow:(window:number)=>window===0x44,
+    lookupMenuController:()=>undefined,
+    isModalMenuController:()=>false,
+    threadWindows:()=>[],
+    allocateRegistry:()=>({head:undefined}),
+    initializeRegistry:()=>calls.push('initialize-registry'),
+    allocateNode:(window:number,controller:unknown)=>{
+      calls.push(`bind:${window}:${controller!==undefined}`);
+      return {window,controller};
     },
     cursor:(kind:number)=>`cursor:${kind}`,
     setCursor:(cursor:unknown)=>{
@@ -221,12 +251,17 @@ it('restores 0x46E982 activation and 0x46E9DB controller release',()=>{
     },
     isWindowEnabled:()=>true,
     removeWindowController:()=>undefined,
-    setWindowProc:()=>0
+    setWindowProc:(window:number,procedure:number)=>{
+      calls.push(`proc:${window}:${procedure.toString(16)}`);return 0;
+    }
   } as any);
-  expect(calls).toEqual(['enable:68:true','activate:85:68:12','cursor:32512']);
+  expect(calls).toEqual([
+    'enable:68:true','initialize-registry',
+    'proc:68:462934','bind:68:true','cursor:32512'
+  ]);
 
   calls.length=0;
-  nativeDestroyMenuOwnerController(owner,{},{
+  nativeDestroyMenuOwnerController(owner,{count:0},{
     releaseChild:()=>undefined,
     isWindowEnabled:()=>true,
     enableWindow:()=>undefined,
@@ -332,14 +367,38 @@ it('forwards modal messages and control 0x110 initialization',()=>{
   ]);
 });
 
-it('paints the owner background before the nested modal',()=>{
-  const owner=node();
+it('paints 0x40E340 frame before the 0x4663F9 control body',()=>{
+  const owner=node(0x100);
   write(owner.bytes,0x24,0x77);
   const calls:string[]=[];
   nativePaintMenuOwner(owner,'dc','window',{
-    drawWindowBackground:()=>calls.push('background'),
-    paintNested:(_context,_window,modal)=>
-      calls.push(`nested:${modal.toString(16)}`)
-  });
-  expect(calls).toEqual(['background','nested:77']);
+    rootWindow:()=>'root',
+    dialogItem:(_window:unknown,control:number)=>
+      control===0x564?'window':0,
+    clientRect:()=>({left:0,top:0,right:100,bottom:10}),
+    progressRecord:()=>({bytes:new Uint8Array(0x20)}),
+    systemColor:(index:number)=>index,
+    drawBackground:()=>{},
+    drawFrame:(
+      _context:unknown,_window:unknown,background:number,
+      foreground:number,mode:number
+    )=>
+      calls.push(`frame:${background}:${foreground}:${mode}`),
+    drawFrameExtra:()=>{},
+    drawPanel:()=>{},
+    fillSolid:()=>calls.push('solid'),
+    createClip:()=>0,
+    selectClip:()=>{},
+    resetClip:()=>{},
+    deleteClip:()=>{},
+    beginPattern:()=>{},
+    selectPattern:()=>{},
+    fillPattern:()=>calls.push('pattern'),
+    endPattern:()=>{},
+    resource:()=>Uint8Array.of(1),
+    drawText:()=>calls.push('text')
+  } as any);
+  expect(calls[0]).toBe('frame:15:8:1');
+  expect(calls).toContain('solid');
+  expect(calls).toContain('text');
 });

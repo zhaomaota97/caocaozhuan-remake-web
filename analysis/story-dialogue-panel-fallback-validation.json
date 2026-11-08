@@ -1,0 +1,31 @@
+{
+  "result": "passed",
+  "function": "story_dialogue_panel_visible",
+  "rows": [
+    {
+      "path": "analysis/live-startup-20261109-005403/window-1105-2.png",
+      "label": "post-command S_01 dialogue panel",
+      "detected": true,
+      "expected": true
+    },
+    {
+      "path": "analysis/live-startup-20261109-001445/window-1350-3.png",
+      "label": "captured battle field without dialogue",
+      "detected": false,
+      "expected": false
+    },
+    {
+      "path": "analysis/live-startup-20261109-001445/window-1740-3.png",
+      "label": "captured battle field without dialogue",
+      "detected": false,
+      "expected": false
+    },
+    {
+      "path": "analysis/live-startup-20261109-005403/window-95-2.png",
+      "label": "pre-battle root surface",
+      "detected": false,
+      "expected": false
+    }
+  ],
+  "scope": "Input-probe fallback only; game parity still uses native state and event traces"
+}

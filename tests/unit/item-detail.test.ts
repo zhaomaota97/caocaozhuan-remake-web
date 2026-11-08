@@ -87,7 +87,9 @@ function detailHost(calls:string[]){
     allocateRegistry:()=>({head:undefined}),
     initializeRegistry:()=>calls.push('registry'),
     setWindowProc:()=>0x111,
-    bind:(_registry:unknown,window:number)=>calls.push(`bind:${window}`),
+    allocateNode:(window:number,controller:unknown)=>{
+      calls.push(`bind:${window}`);return {window,controller};
+    },
     itemRecord:()=>{
       const item=new Uint8Array(0x46);
       item[0xc]=0xff;item[0xd]=0xff;item[0xe]=9;item[0xf]=3;item[0x10]=4;
@@ -140,8 +142,9 @@ it('lays out 0x46FE96 area controls with native centering',()=>{
 it('initializes 0x46FA85 fields before rendering detail pages',()=>{
   const controller={bytes:new Uint8Array(0x2060)};
   writeDword(controller.bytes,4,0x55);
+  controller.bytes[0x2024]=3;
   const calls:string[]=[];
-  nativeInitializeItemDetail(controller,3,{},detailHost(calls));
+  nativeInitializeItemDetail(controller,{},detailHost(calls));
   expect(calls.slice(0,18)).toEqual([
     'text:1315:0','text:1314:0','item:1318',
     'registry','bind:1318','size:1318:0:0:18:20:6',

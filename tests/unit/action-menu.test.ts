@@ -5,13 +5,15 @@ import {
   nativePositionActionMenu,nativeRefreshActionMenuControls,
   nativeResetActionMenu,nativeSetActionMenuCellPosition,
   nativeUpdateActionMenuControls,nativeOpenActionMenuDialog,
-  nativeRunActionMenuDialog,type NativeActionMenuFrame
+  nativeRunActionMenuDialog,nativeRefreshStrategyCommands,
+  type NativeActionMenuFrame
 } from '../../src/native/functions/actionMenu';
 import {
   nativeDialogSetByte04,nativeDialogSetByte18,nativeDialogSetByte19,
   nativeDialogSetByte1a,nativeDialogSetByte1b,nativeDialogSetByte1c,
   nativeDialogSetByte1d
 } from '../../src/native/functions/recordFields';
+import equipmentAttributes from '../../data/rules/native-equipment-attributes.json';
 
 function frame():NativeActionMenuFrame{
   return {bytes:new Uint8Array(0x60)};
@@ -25,6 +27,10 @@ function readDword(bytes:Uint8Array,offset:number):number{
   return (
     bytes[offset]|(bytes[offset+1]<<8)|(bytes[offset+2]<<16)|(bytes[offset+3]<<24)
   )>>>0;
+}
+
+function record(size:number):{bytes:Uint8Array}{
+  return {bytes:new Uint8Array(size)};
 }
 
 describe('native action-menu state and command mapping',()=>{
@@ -182,24 +188,86 @@ describe('native action-menu state and command mapping',()=>{
       const calls:string[]=[];
       nativePaintActionMenuControl(resource,'dc','window',{
         controlId:()=>id,
-        drawDefault:()=>calls.push('default'),
-        drawButton:(_context,_window,value,parameters)=>
-          calls.push(`button:${value}:${parameters.resource.toString(16)}:${parameters.controlIndex}`)
+        nativeDrawWindowFrame471981:(_context,_window,value,parameters)=>
+          calls.push(parameters
+            ?`button:${value}:${parameters.resource.toString(16)}:${parameters.controlIndex}`
+            :'default')
       });
       expect(calls).toEqual([`button:1:492e1c:${index}`]);
     }
     const calls:string[]=[];
     nativePaintActionMenuControl(resource,'dc','window',{
       controlId:()=>2,
-      drawDefault:(_context,_window,value,parameters)=>
+      nativeDrawWindowFrame471981:(_context,_window,value,parameters)=>
         calls.push(`default:${value}:${parameters===undefined}`),
-      drawButton:()=>{throw new Error('control 2 must not use owner draw');}
     });
     expect(calls).toEqual(['default:1:true']);
     expect(()=>nativePaintActionMenuControl(resource,'dc','window',{
       controlId:()=>0x506,
-      drawDefault:()=>{},
-      drawButton:()=>{}
+      nativeDrawWindowFrame471981:()=>{}
     })).toThrow('Unsupported native action-menu control 1286');
+  });
+
+  it('builds the 0x465A40 strategy command list in native table order',()=>{
+    const actor=record(0x24);
+    const character=record(0x48);
+    character.bytes[0x2b]=0;
+    character.bytes[0x2c]=20;
+    character.bytes[0x2e]=0xff;
+    character.bytes[0x31]=0xff;
+    character.bytes[0x34]=0xff;
+    actor.bytes[0x14]=20;
+    const detail=record(12);
+    const selection={selected:0};
+    const toolbarCalls:Int32Array[]=[];
+    const calls:string[]=[];
+    let layoutRows:number|undefined;
+    const result=nativeRefreshStrategyCommands({
+      dialogMode:0,
+      detailRecord:detail,
+      selection,
+      toolbar:{send:(_message,_wParam,state)=>{
+        toolbarCalls.push(state);return 0;
+      }},
+      columnTypes:[0,1,2],
+      popup:{
+        view:{originX:0,originY:0,cameraX:0,cameraY:0,width:320,height:240},
+        actor:{x:2,y:2},itemHeight:16,itemTop:2,
+        list:{width:100,height:200},window:{width:120,height:220},
+        cancel:{x:1,y:1,width:10,height:10}
+      }
+    },{
+      actor,character,battleRecords:Array.from({length:0x73},()=>record(0x24)),
+      occupancy:new Uint8Array(25).fill(0xff),width:5,height:5,
+      items:equipmentAttributes,
+      characterRecord:()=>character,
+      nativeInstallStrategyListColumns4654e1:types=>
+        calls.push(`columns:${types.join(',')}`),
+      resetCommands:()=>calls.push('reset'),
+      selectFirstCommand:()=>calls.push('select'),
+      setName:name=>calls.push(`name:${name}`),
+      updateDetails:values=>calls.push(`details:${values.join(',')}`),
+      layoutPopup:layout=>{
+        calls.push('layout');
+        return {
+          rows:5,scroll:false,
+          window:{x:0,y:0,...layout.window},
+          list:layout.list,cancel:layout.cancel
+        };
+      },
+      positionControls:layout=>{
+        layoutRows=layout.rows;
+        calls.push('position');
+      }
+    });
+    expect(result.commands).toEqual([10,39,63]);
+    expect(result.available[10]).toBe(true);
+    expect(result.available[0]).toBe(false);
+    expect(toolbarCalls.map(state=>state[7])).toEqual([10,39,63]);
+    expect(selection.selected).toBe(-1);
+    expect(calls).toContain('columns:0,1,2');
+    expect(calls).toContain('select');
+    expect(calls).toContain('position');
+    expect(layoutRows).toBe(5);
   });
 });

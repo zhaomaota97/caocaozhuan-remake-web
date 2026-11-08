@@ -13,6 +13,7 @@ interface GeometryDialog {
     nativeItemHeightPixels?:number;
     nativeTabSelectionRects?:[number,number,number,number][][];
     nativeTabDisplayRect?:[number,number,number,number];
+  nativeResolvedRectPixels?:[number,number,number,number];
   }>;
 }
 
@@ -23,7 +24,7 @@ it('uses the measured client origin for native framed dialogs',()=>{
     dialogs.map(dialog=>[dialog.resourceId??dialog.resourceName,dialog])
   );
   expect(byResource.get('KANKYOU')?.nativeClientOriginPixels).toEqual([8,31]);
-  expect(byResource.get(166)?.nativeClientOriginPixels).toEqual([8,31]);
+  expect(byResource.get(166)?.nativeClientOriginPixels).toEqual([3,26]);
   expect(byResource.get(337)?.nativeClientOriginPixels).toEqual([8,31]);
   expect(byResource.get(338)?.nativeClientOriginPixels).toEqual([8,31]);
   expect(byResource.get(339)?.nativeClientOriginPixels).toEqual([8,31]);
@@ -69,7 +70,22 @@ it('uses the native unit-info tab state rectangles',()=>{
   expect(tabs.nativeTabSelectionRects?.[0]?.[0]).toEqual([2,20,49,18]);
   expect(tabs.nativeTabSelectionRects?.[0]?.[3]).toEqual([2,2,73,18]);
   expect(tabs.nativeTabSelectionRects?.[4]?.[3]).toEqual([2,20,73,18]);
-  expect(tabs.nativeTabDisplayRect).toEqual([4,40,142,229]);
+  expect(tabs.nativeTabDisplayRect).toEqual([2,38,144,231]);
+});
+
+it('uses the measured resource-166 outer and client rectangles',()=>{
+  const unitInfo=dialogs.find(dialog=>dialog.resourceId===166)!;
+  expect(unitInfo.nativeWindowPixels).toEqual([285,340]);
+  expect(unitInfo.nativeClientPixels).toEqual([279,311]);
+  expect(unitInfo.nativeClientOriginPixels).toEqual([3,26]);
+});
+
+it('uses the 0x477B62 runtime rectangles for unit-info portrait and hit-area',()=>{
+  const traits=dialogs.find(dialog=>dialog.resourceId===284)!;
+  expect(traits.controls.find(control=>control.id===1018))
+    .toMatchObject({nativeResolvedRectPixels:[8,4,50,50]});
+  expect(traits.controls.find(control=>control.id===1449))
+    .toMatchObject({nativeResolvedRectPixels:[71,78,66,66]});
 });
 
 it('keeps measured client and window rectangles consistent',()=>{

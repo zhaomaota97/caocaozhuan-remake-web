@@ -6,3 +6,11 @@ playwright-report/
 __pycache__/
 *.pyc
 
+# Native captures are multi-gigabyte local evidence. Keep small machine-readable
+# summaries in version control, but do not stage capture directories.
+analysis/*
+!analysis/open-work-items.json
+!analysis/verification-manifest.json
+!analysis/r01-s01-twelve-turn-validation.json
+!analysis/story-dialogue-panel-fallback-validation.json
+

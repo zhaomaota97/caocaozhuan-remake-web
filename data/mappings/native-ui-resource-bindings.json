@@ -1,0 +1,368 @@
+{
+  "source": "Ekd5.exe",
+  "dialogs": {
+    "KANKYOU": {
+      "role": "environment settings",
+      "nativeEntrypoints": ["0x41BADD", "0x41BF43", "0x41B92D"],
+      "browserRenderers": ["drawNativeSettings"],
+      "lifecycle": "0x41BADD control initialization and commit body",
+      "status": "ported",
+      "evidence": [
+        "docs/reverse-engineering/settings-layout-port.md",
+        "docs/reverse-engineering/native-battle-shell-ui.md"
+      ]
+    },
+    "166": {
+      "role": "unit information owner",
+      "nativeEntrypoints": ["0x478F7B", "0x4790DA", "0x478A0F"],
+      "browserRenderers": ["drawNativeUnitInfo", "drawNativeUnitInfoPage"],
+      "lifecycle": "five child pages created and visibility-switched in native order",
+      "status": "ported",
+      "evidence": [
+        "docs/reverse-engineering/native-unit-info-dialog-port.md",
+        "docs/reverse-engineering/native-ui-controller-batches.md"
+      ]
+    },
+    "167": {
+      "role": "treasure item detail",
+      "nativeEntrypoints": ["0x40BEF7", "0x4700C4"],
+      "browserRenderers": ["drawNativeTreasureDetail"],
+      "lifecycle": "resource A7/167 owner modal",
+      "status": "ported",
+      "evidence": [
+        "docs/reverse-engineering/native-battle-shell-ui.md",
+        "docs/reverse-engineering/native-ui-controller-batches.md",
+        "tests/e2e/s00-load.spec.ts"
+      ]
+    },
+    "178": {
+      "role": "unit information ability page",
+      "nativeEntrypoints": ["0x478F7B", "0x4790DA", "0x476987"],
+      "browserRenderers": ["drawNativeUnitInfoPage"],
+      "lifecycle": "child of tab control 1029 in resource 166",
+      "status": "ported",
+      "evidence": ["docs/reverse-engineering/native-unit-info-dialog-port.md"]
+    },
+    "179": {
+      "role": "unit information equipment page",
+      "nativeEntrypoints": ["0x478F7B", "0x4790DA", "0x476EAB"],
+      "browserRenderers": ["drawNativeUnitInfoPage"],
+      "lifecycle": "child of tab control 1029 in resource 166",
+      "status": "ported",
+      "evidence": [
+        "docs/reverse-engineering/native-unit-info-dialog-port.md",
+        "tests/e2e/s00-load.spec.ts"
+      ]
+    },
+    "186": {
+      "role": "roster overview",
+      "nativeEntrypoints": ["0x47980D", "0x479DA1", "0x47A64F", "0x47AE51"],
+      "browserRenderers": ["drawNativeToolbarDialog"],
+      "lifecycle": "0x47AF8A opens resource BA/186",
+      "status": "ported",
+      "evidence": [
+        "docs/reverse-engineering/native-battle-shell-ui.md",
+        "docs/reverse-engineering/native-ui-controller-batches.md",
+        "tests/e2e/s00-load.spec.ts"
+      ]
+    },
+    "193": {
+      "role": "main game menu",
+      "nativeEntrypoints": ["0x46D098", "0x46D0F8", "0x46F9BA"],
+      "browserRenderers": ["drawNativeMainMenu"],
+      "lifecycle": "resource C1/193 title menu",
+      "status": "ported",
+      "evidence": ["docs/reverse-engineering/native-ui-controller-batches.md"]
+    },
+    "200": {
+      "role": "unit information strategy page",
+      "nativeEntrypoints": ["0x478F7B", "0x4790DA", "0x4654E1"],
+      "browserRenderers": ["drawNativeUnitInfoPage"],
+      "lifecycle": "child of tab control 1029 in resource 166",
+      "status": "ported",
+      "evidence": ["docs/reverse-engineering/native-unit-info-dialog-port.md"]
+    },
+    "205": {
+      "role": "unit information history page",
+      "nativeEntrypoints": ["0x478F7B", "0x4790DA", "0x4783C1"],
+      "browserRenderers": ["drawNativeUnitInfoPage"],
+      "lifecycle": "child of tab control 1029 in resource 166",
+      "status": "ported",
+      "evidence": ["docs/reverse-engineering/native-unit-info-dialog-port.md"]
+    },
+    "236": {
+      "role": "party setup",
+      "nativeEntrypoints": ["0x45E87D", "0x45E6B3", "0x45C119"],
+      "browserRenderers": ["drawNativePartySetup"],
+      "lifecycle": "resource EC/236 modal procedure; 0x45EA9F parents and centers the 58x84 name child over measured control 1076",
+      "status": "ported",
+      "evidence": [
+        "docs/reverse-engineering/party-setup-layout-port.md",
+        "src/native/functions/partySetup.ts",
+        "tests/unit/party-setup.test.ts",
+        "tests/e2e/s00-load.spec.ts",
+        "test-results/s00-party-setup.png"
+      ]
+    },
+    "242": {
+      "role": "battle item menu",
+      "nativeEntrypoints": ["0x46EAFC", "0x46EBA9", "0x46D22E"],
+      "browserRenderers": ["drawNativeItemMenu"],
+      "lifecycle": "resource F2/242 modal menu",
+      "status": "ported",
+      "evidence": [
+        "docs/reverse-engineering/native-battle-shell-ui.md",
+        "docs/reverse-engineering/native-strategy-menu.md"
+      ]
+    },
+    "279": {
+      "role": "battle action menu",
+      "nativeEntrypoints": ["0x45BD05", "0x4719B4", "0x46D22E"],
+      "browserRenderers": ["drawNativeActionMenu"],
+      "lifecycle": "resource 117/279 modal menu",
+      "status": "ported",
+      "evidence": [
+        "docs/reverse-engineering/native-battle-input-actions.md",
+        "tests/e2e/s00-load.spec.ts",
+        "data/mappings/native-button-theme.json"
+      ]
+    },
+    "282": {
+      "role": "battle strategy menu",
+      "nativeEntrypoints": ["0x4654E1", "0x4655E5", "0x46D22E"],
+      "browserRenderers": ["drawNativeStrategyMenu"],
+      "lifecycle": "resource 11A/282 modal menu",
+      "status": "ported",
+      "evidence": [
+        "docs/reverse-engineering/native-strategy-menu.md",
+        "tests/e2e/s00-load.spec.ts",
+        "data/mappings/native-button-theme.json"
+      ]
+    },
+    "284": {
+      "role": "unit information traits page",
+      "nativeEntrypoints": ["0x478F7B", "0x4790DA", "0x477B62"],
+      "browserRenderers": ["drawNativeUnitInfoPage"],
+      "lifecycle": "child of tab control 1029 in resource 166",
+      "status": "ported",
+      "evidence": [
+        "docs/reverse-engineering/native-unit-info-dialog-port.md",
+        "tests/e2e/s00-load.spec.ts"
+      ]
+    },
+    "285": {
+      "role": "strategy detail",
+      "nativeEntrypoints": ["0x47008D", "0x46D0F8", "0x46FA85", "0x46FC40", "0x46FD6F"],
+      "browserRenderers": ["drawNativeStrategyDetail"],
+      "lifecycle": "resource 11D/285 nested modal owner",
+      "status": "ported",
+      "evidence": [
+        "docs/reverse-engineering/native-ui-controller-batches.md",
+        "tests/e2e/s00-load.spec.ts"
+      ]
+    },
+    "297": {
+      "role": "four floating command windows",
+      "nativeEntrypoints": ["0x419D22", "0x4195AF", "0x4199CB", "0x419AE8", "0x419C05"],
+      "browserRenderers": ["drawNativeFloatingCommands", "NativeFloatingWindows"],
+      "lifecycle": "S00Session invokes 0x42A054 during native effect-object bootstrap; its final 0x419D22 transition creates four clipped 50x50 resource-297 dialogs, whose callbacks load RT_BITMAP 0x156/0x157/0x158/0x155 through 0x4196CC and owner-draw 48x48 controls",
+      "status": "ported",
+      "evidence": [
+        "docs/native-main/pseudocode/00419d22.c",
+        "docs/native-main/pseudocode/00419f22.c",
+        "docs/native-main/pseudocode/0042a054.c",
+        "data/mappings/native-opening-children.json",
+        "tests/e2e/s00-load.spec.ts",
+        "test-results/s00-floating-commands.png"
+      ]
+    },
+    "320": {
+      "role": "numeric quantity dialog",
+      "nativeEntrypoints": ["0x46DD57", "0x46DE9C", "0x46E32E"],
+      "browserRenderers": ["drawNativeNumericDialog"],
+      "lifecycle": "generic resource 140/320 numeric controller",
+      "status": "ported",
+      "evidence": ["docs/reverse-engineering/native-ui-controller-batches.md"]
+    },
+    "325": {
+      "role": "item overview",
+      "nativeEntrypoints": ["0x46878A", "0x468028", "0x466548"],
+      "browserRenderers": ["drawNativeToolbarDialog"],
+      "lifecycle": "resource 145/325 tabbed overview",
+      "status": "ported",
+      "evidence": [
+        "docs/reverse-engineering/native-battle-shell-ui.md",
+        "tests/e2e/s00-load.spec.ts"
+      ]
+    },
+    "327": {
+      "role": "shop purchase",
+      "nativeEntrypoints": ["0x46CE1C", "0x4688EB", "0x4684CC"],
+      "browserRenderers": ["drawNativeShop"],
+      "lifecycle": "resource 147/327 modal owner",
+      "status": "ported",
+      "evidence": [
+        "docs/reverse-engineering/native-ui-controller-batches.md",
+        "src/host/nativeShopDialogBridge.ts",
+        "tests/unit/native-shop-dialog-bridge.test.ts",
+        "tests/e2e/s00-load.spec.ts"
+      ]
+    },
+    "328": {
+      "role": "equipment shop and inventory",
+      "nativeEntrypoints": ["0x46CEA9", "0x468D7E"],
+      "browserRenderers": ["drawNativeShop"],
+      "lifecycle": "resource 148/328 modal owner",
+      "status": "ported",
+      "evidence": [
+        "docs/reverse-engineering/native-ui-controller-batches.md",
+        "src/host/nativeShopDialogBridge.ts",
+        "tests/unit/native-shop-dialog-bridge.test.ts",
+        "tests/e2e/s00-load.spec.ts"
+      ]
+    },
+    "329": {
+      "role": "consumable sale",
+      "nativeEntrypoints": ["0x46CF36", "0x46B479"],
+      "browserRenderers": ["drawNativeShop"],
+      "lifecycle": "resource 149/329 modal owner",
+      "status": "ported",
+      "evidence": [
+        "docs/reverse-engineering/native-ui-controller-batches.md",
+        "src/host/nativeShopDialogBridge.ts",
+        "tests/unit/native-shop-dialog-bridge.test.ts",
+        "tests/e2e/s00-load.spec.ts"
+      ]
+    },
+    "333": {
+      "role": "treasure catalog",
+      "nativeEntrypoints": ["0x470B00", "0x470DF3", "0x470E93"],
+      "browserRenderers": ["drawNativeToolbarDialog"],
+      "lifecycle": "resource 14D/333 catalog",
+      "status": "ported",
+      "evidence": [
+        "docs/reverse-engineering/native-battle-shell-ui.md",
+        "tests/e2e/s00-load.spec.ts",
+        "src/native/functions/treasureWindowProcs.ts"
+      ]
+    },
+    "334": {
+      "role": "treasure card entry",
+      "nativeEntrypoints": ["0x4701FB", "0x470493", "0x470664"],
+      "browserRenderers": ["drawNativeToolbarDialog"],
+      "lifecycle": "resource 14E/334 repeated child cards in resource 333",
+      "status": "ported",
+      "evidence": [
+        "docs/reverse-engineering/native-battle-shell-ui.md",
+        "tests/e2e/s00-load.spec.ts",
+        "data/mappings/native-ui-templates.json"
+      ]
+    },
+    "335": {
+      "role": "terrain overview",
+      "nativeEntrypoints": ["0x46C53B", "0x46CD5E", "0x46CD90"],
+      "browserRenderers": ["drawNativeToolbarDialog"],
+      "lifecycle": "resource 14F/335 tabbed overview",
+      "status": "ported",
+      "evidence": [
+        "docs/reverse-engineering/native-battle-shell-ui.md",
+        "tests/e2e/s00-load.spec.ts"
+      ]
+    },
+    "337": {
+      "role": "load progress",
+      "nativeEntrypoints": ["0x46EFDC", "0x46F982", "0x464A97"],
+      "browserRenderers": ["drawNativeSaveDialog"],
+      "lifecycle": "resource 151/337 list modal",
+      "status": "ported",
+      "evidence": [
+        "docs/reverse-engineering/native-battle-shell-ui.md",
+        "tests/e2e/s00-load.spec.ts"
+      ]
+    },
+    "338": {
+      "role": "save progress",
+      "nativeEntrypoints": ["0x46EFDC", "0x46F982", "0x464A97"],
+      "browserRenderers": ["drawNativeSaveDialog"],
+      "lifecycle": "resource 152/338 list modal",
+      "status": "ported",
+      "evidence": [
+        "docs/reverse-engineering/native-battle-shell-ui.md",
+        "tests/e2e/s00-load.spec.ts"
+      ]
+    },
+    "339": {
+      "role": "single-button message",
+      "nativeEntrypoints": ["0x46F982", "0x46F335"],
+      "browserRenderers": ["drawNativeConfirm"],
+      "lifecycle": "resource 153/339 resized message owner",
+      "status": "ported",
+      "evidence": ["docs/reverse-engineering/native-battle-shell-ui.md"]
+    },
+    "340": {
+      "role": "two-button confirmation",
+      "nativeEntrypoints": ["0x474B0F", "0x46F982", "0x46F335"],
+      "browserRenderers": ["drawNativeConfirm"],
+      "lifecycle": "resource 154/340 resized message owner",
+      "status": "ported",
+      "evidence": ["docs/reverse-engineering/native-battle-shell-ui.md"]
+    },
+    "345": {
+      "role": "victory conditions surface",
+      "nativeEntrypoints": ["0x449CEC", "0x46D3D2"],
+      "browserRenderers": ["drawNativeToolbarDialog"],
+      "lifecycle": "resource 159/345 borderless presentation surface",
+      "status": "ported",
+      "evidence": ["docs/reverse-engineering/native-battle-shell-ui.md"]
+    },
+    "346": {
+      "role": "compact two-button confirmation",
+      "nativeEntrypoints": ["0x46D9A4", "0x46DC1C"],
+      "browserRenderers": ["drawNativeCompactConfirm"],
+      "lifecycle": "0x46D9A4 selects resource 0x15A/346 for modes 1/2; Canvas executes 0x46DC1C, draws measured controls 1/2 and resolves Enter/Escape through the modal result",
+      "status": "ported",
+      "evidence": [
+        "docs/native-main/pseudocode/0046d9a4.c",
+        "docs/native-main/pseudocode/0046dc1c.c",
+        "tests/e2e/s00-load.spec.ts",
+        "test-results/s00-compact-confirm.png"
+      ]
+    },
+    "347": {
+      "role": "treasure grid host",
+      "nativeEntrypoints": ["0x470E93"],
+      "browserRenderers": ["drawNativeToolbarDialog"],
+      "lifecycle": "resource 15B/347 borderless treasure child host",
+      "status": "ported",
+      "evidence": [
+        "docs/reverse-engineering/native-battle-shell-ui.md",
+        "tests/e2e/s00-load.spec.ts",
+        "src/native/functions/treasureWindowProcs.ts"
+      ]
+    },
+    "348": {
+      "role": "version information",
+      "nativeEntrypoints": ["0x475264", "0x46D098"],
+      "browserRenderers": ["drawNativeToolbarDialog"],
+      "lifecycle": "resource 15C/348 message owner",
+      "status": "ported",
+      "evidence": ["docs/reverse-engineering/native-battle-shell-ui.md"]
+    }
+  },
+  "menus": {
+    "APPMENU": {
+      "role": "main application menu bar",
+      "nativeEntrypoints": ["0x475967", "0x475CEA", "0x4759BC"],
+      "browserRenderers": ["native-menu-bar", "native-menu-popup"],
+      "lifecycle": "application menu resource and command dispatch",
+      "status": "ported",
+      "evidence": [
+        "docs/reverse-engineering/native-battle-shell-ui.md",
+        "data/mappings/native-appmenu.json",
+        "public/assets/native-ui/appmenu-0.png",
+        "public/assets/native-ui/appmenu-1.png",
+        "public/assets/native-ui/appmenu-2.png"
+      ]
+    }
+  }
+}

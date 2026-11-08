@@ -55,6 +55,20 @@ The native drag controller is registered on the same state layout:
 `0x4607FF` closes the twenty-one small-map child windows in slot order:
 slot 2 receives `WM_COMMAND 0x9CBD`; every other slot is hidden. The drag,
 origin, frame and teardown sequences are covered by `small-map.test.ts`.
+Canvas pointer capture now invokes `0x460CB1`, `0x460EC2` and `0x461157` for
+small-map mouse dragging. The host maps the native six-pixel drag delta back to
+battlefield camera pixels and clears capture even if drag-end validation
+rejects the final point. A browser E2E on the larger S_06 map drags the
+minimap and verifies both camera axes advance and the drag state terminates.
+The close button and `Escape` now invoke the registered `0x4607FF` teardown
+instead of directly changing the host visibility flag.
+
+The parent `WM_SYSCOMMAND` ownership is reflected in the browser state. A
+visible small map is hidden and marked suppressed by minimize; restore clears
+the flag and shows it again. If the map was already hidden, minimize does not
+set the suppression flag and restore leaves it hidden. A focused E2E covers
+both state sequences and requires the DOM popup visibility to match
+`nativeSmallMapState()`.
 
 The startup tail of `0x44F053` tests common-configuration bit `0x8000` after
 battle initialization. When set, it renders `0x44A88A`, shows the separate

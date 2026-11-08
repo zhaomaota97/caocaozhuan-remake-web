@@ -1,12 +1,19 @@
 /// <reference types="vite/client" />
 import terrainIndex from '../../../data/scenarios/native-terrain-index.json';
-import {NativeMemory} from '../memory';
+import classMovement from '../../../data/rules/class-movement.json';
+import equipmentItems from '../../../data/rules/native-equipment-attributes.json';
 import {
   NATIVE_ACTOR_SIZE,NATIVE_CHARACTER_BASE,NATIVE_CHARACTER_SIZE,
-  S00_ACTOR_BASE,initializeNativeCommonState,type S00State,type S00UnitView
+  S00_ACTOR_BASE,type S00State,type S00UnitView
 } from './s00';
-import {loadNativeRuleTables} from './tables';
-import {initializeNativeStoryActorTable} from '../script/storyPresentation';
+import {expandNativeScenarioPrefix} from './scenarioExpansion';
+import {
+  nativeBattleAttributes,type NativeItemAttribute
+} from '../functions/attributes';
+import {
+  nativeUnitMovementArt,nativeUnitSpecialIndex
+} from '../functions/animation';
+import {nativeActorFriendlyByte04} from '../functions/miscNativeFunctions';
 
 interface NativeScenarioUnit {
   slot:number;
@@ -41,10 +48,6 @@ const scenarioFiles=import.meta.glob<NativeScenarioDocument>(
   '../../../data/scenarios/native-units/S_*.json'
 );
 
-function byteHex(hex:string,offset:number):number{
-  return Number.parseInt(hex.slice(offset*2,offset*2+2),16);
-}
-
 /**
  * Loads a captured native scenario setup without scene-level substitutions.
  * S_01-S_57 use the common native-units snapshot layout; S_00 retains its
@@ -62,48 +65,94 @@ export async function loadNativeScenarioState(scenario:number):Promise<S00State>
   const map=(terrainIndex as Record<string,{width:number;height:number;
     terrain:{value:number[]}}>)[String(document.mapId)];
   if(!map)throw new RangeError(`Missing native terrain map ${document.mapId}`);
-  const memory=new NativeMemory();
-  loadNativeRuleTables(memory);
-  initializeNativeStoryActorTable(memory);
-  initializeNativeCommonState(memory);
+  const expanded=await expandNativeScenarioPrefix(scenario);
+  const memory=expanded.memory;
+  const scenarioRecordBase=0x00492f90+0x2044-memory.base;
+  const scenarioRecordEnd=scenarioRecordBase
+    +expanded.nativeScenarioRecords.length*0x40;
+  if(scenarioRecordBase<0||scenarioRecordEnd>memory.bytes.length){
+    throw new RangeError('Native scenario actor records are outside memory');
+  }
+  for(let slot=0;slot<expanded.nativeScenarioRecords.length;slot++){
+    memory.bytes.set(
+      expanded.nativeScenarioRecords[slot]!.bytes,
+      scenarioRecordBase+slot*0x40
+    );
+  }
+  const nativeScenarioRecords=Array.from(
+    {length:expanded.nativeScenarioRecords.length},(_,slot)=>({
+      bytes:memory.bytes.subarray(
+        scenarioRecordBase+slot*0x40,
+        scenarioRecordBase+(slot+1)*0x40
+      )
+    })
+  );
   const units:S00UnitView[]=document.units.map(unit=>{
     const address=S00_ACTOR_BASE+unit.slot*NATIVE_ACTOR_SIZE;
-    memory.writeHex(address,unit.actorHex);
-    memory.writeHex(NATIVE_CHARACTER_BASE+unit.unitId*NATIVE_CHARACTER_SIZE,unit.unitHex);
-    memory.writeU8(address+6,unit.position[0]);
-    memory.writeU8(address+7,unit.position[1]);
-    memory.writeU8(address+15,unit.facing);
-    const hidden=(unit.actorFlags&4)!==0||unit.position[0]===255||unit.position[1]===255;
+    const characterAddress=NATIVE_CHARACTER_BASE+unit.unitId*NATIVE_CHARACTER_SIZE;
+    const x=memory.readU8(address+6);
+    const y=memory.readU8(address+7);
+    const actorFlags=memory.readU8(address+13);
+    const facing=memory.readU8(address+15);
+    const hidden=(actorFlags&4)!==0||x===255||y===255;
+    const classId=memory.readU8(characterAddress+0x2b);
+    const equipmentSlots=Array.from({length:3},(_,slot)=>({
+      slot,
+      itemId:memory.readU8(characterAddress+0x2e+slot*3),
+      byte1:memory.readU8(characterAddress+0x2f+slot*3),
+      byte2:memory.readU8(characterAddress+0x30+slot*3)
+    }));
+    const combat=nativeBattleAttributes(
+      Array.from({length:5},(_,index)=>memory.readU8(characterAddress+0x15+index)),
+      Array.from({length:5},(_,index)=>memory.readU8(address+0x18+index)),
+      equipmentSlots,
+      equipmentItems as NativeItemAttribute[]
+    );
+    const art=nativeUnitSpecialIndex(
+      nativeUnitMovementArt({bytes:memory.readBytes(characterAddress,0x48)}),
+      memory.readU8(address+5)
+    );
+    const friendly=nativeActorFriendlyByte04({
+      bytes:memory.bytes.subarray(
+        address-memory.base,address-memory.base+5
+      )
+    });
     return {
       slot:unit.slot,unitId:unit.unitId,name:`unit-${unit.unitId}`,
-      x:unit.position[0],y:unit.position[1],classId:unit.classId,
-      hp:unit.hp,maxHp:unit.maxHp,mp:unit.mp,maxMp:unit.maxMp,
-      attack:unit.combat.attack,defense:unit.combat.defense,agility:unit.combat.agility,
-      luck:unit.combat.luck,spirit:unit.combat.spirit,nativeLevel:unit.level,
-      attackMode:unit.actorHex?byteHex(unit.actorHex,0x0e):0,
-      nativeUnitByte2b:byteHex(unit.unitHex,0x2b),
-      classByte5:byteHex(unit.unitHex,0x05),
-      nativeStateByte1e:byteHex(unit.unitHex,0x1e),
+      x,y,
+      classId,
+      hp:memory.readU32(address+0x10),
+      maxHp:memory.readU32(characterAddress+0x1c),
+      mp:memory.readU32(address+0x14),
+      maxMp:memory.readU8(characterAddress+0x20),
+      attack:combat.attack,defense:combat.defense,agility:combat.agility,
+      luck:combat.luck,spirit:combat.spirit,
+      nativeLevel:memory.readU8(characterAddress+0x2c),
+      attackMode:memory.readU8(address+0x0e),
+      nativeUnitByte2b:memory.readU8(characterAddress+0x2b),
+      classByte5:memory.readU8(characterAddress+0x05),
+      nativeStateByte1e:memory.readU8(characterAddress+0x1e),
       nativeStateBytes:{
-        byte18:byteHex(unit.unitHex,0x18),byte19:byteHex(unit.unitHex,0x19),
-        byte1a:byteHex(unit.unitHex,0x1a),byte1b:byteHex(unit.unitHex,0x1b),
-        byte1c:byteHex(unit.unitHex,0x1c),byte1d:byteHex(unit.unitHex,0x1d)
+        byte18:memory.readU8(characterAddress+0x18),
+        byte19:memory.readU8(characterAddress+0x19),
+        byte1a:memory.readU8(characterAddress+0x1a),
+        byte1b:memory.readU8(characterAddress+0x1b),
+        byte1c:memory.readU8(characterAddress+0x1c),
+        byte1d:memory.readU8(characterAddress+0x1d)
       },
-      art:unit.art,direction:unit.facing,
-      equipmentSlots:unit.equipment.map((row,slot)=>({
-        slot,itemId:row[0],byte1:row[1],byte2:row[2]
-      })),
-      movementTier:unit.nativeMove,actorFlags:unit.actorFlags,
+      art,direction:facing,
+      equipmentSlots,
+      movementTier:memory.readU8(address+0x1d),actorFlags,
       statusFlags:0,nativeModifiers:Array.from({length:6},()=>0),
-      acted:false,side:unit.slot>=35?'enemy':unit.unitId===0?'player':'ally',hidden
+      acted:false,
+      side:friendly?unit.unitId===0?'player':'ally':'enemy',hidden
     };
   });
-  const occupancy=document.occupancy
-    ?Uint8Array.from(document.occupancy)
-    :Uint8Array.from({length:document.width*document.height},()=>255);
   return {
-    mapId:document.mapId,memory,width:document.width,height:document.height,
+    mapId:document.mapId,memory,width:expanded.width,height:expanded.height,
     terrain:map.terrain.value.slice(),
-    occupancy:Array.from(occupancy),terrainOverlay:new Map(),markers:[],units
+    occupancy:expanded.occupancy,terrainOverlay:new Map(),markers:[],units,
+    nativeScenarioRecords,
+    nativeScenarioConfigRecords:nativeScenarioRecords
   };
 }

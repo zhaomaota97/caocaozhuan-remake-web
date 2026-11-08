@@ -16,14 +16,17 @@ export const nativeEexUiParameterHandler=defineNativeFunction(
   }
 );
 
-/** Original 0x414D15 opcode 82 actor status byte write. */
-export const nativeEexActorStatusHandler=defineNativeFunction(
+/**
+ * Original 0x414D15 opcode 82 character class-byte write. The native target
+ * is character-record byte +0x2B, not the battle actor status class at +0x0C.
+ */
+export const nativeEexActorClassHandler=defineNativeFunction(
   {address:'0x00414D15',name:'FUN_00414d15',evidence:'docs/native-main/pseudocode/00414d15.c'},
   (unitValue:number,statusValue:number):{
-    status:1|5;command?:{unitId:number;status:number}
+    status:1|5;command?:{unitId:number;classId:number}
   }=>{
     if((unitValue&0xffff)===0x8000||(statusValue&0xffff)===0x8000)return {status:5};
-    return {status:1,command:{unitId:unitValue&0xffff,status:statusValue&255}};
+    return {status:1,command:{unitId:unitValue&0xffff,classId:statusValue&255}};
   }
 );
 
@@ -288,12 +291,16 @@ export interface NativeCharacterFlagCommand {
 /** Original 0x4148FE opcode 59 character attribute-slot write. */
 export const nativeEexCharacterFlagHandler=defineNativeFunction(
   {address:'0x004148FE',name:'FUN_004148fe',evidence:'docs/native-main/pseudocode/004148fe.c'},
-  (unitValue:number,fieldValue:number,valueValue:number):{
+  (
+    unitValue:number,fieldValue:number,valueValue:number,
+    runtimeModeThree:boolean
+  ):{
     status:1|5;command?:NativeCharacterFlagCommand
   }=>{
     if((unitValue&0xffff)===0x8000||(fieldValue&0xffff)===0x8000
       ||(valueValue&0xffff)===0x8000)return {status:5};
     if((unitValue&0xffff)===0xffff)return {status:1};
+    if(runtimeModeThree)return {status:1};
     return {
       status:1,
       command:{
@@ -457,7 +464,9 @@ export const nativeEexMapObjectHandler=defineNativeFunction(
       status:1,
       command:{
         index:values[0]&0xffff,x:values[1]&255,y:values[2]&255,
-        mode:values[3]&255,flag:(values[4]&0xffff)===0xffff?0:1
+        mode:values[3]&255,
+        flag:(values[4]&0xffff)===0xffff
+          ?0:((values[4]&0xffff)!==0?1:0)
       }
     };
   }

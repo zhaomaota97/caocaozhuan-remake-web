@@ -1,10 +1,12 @@
 import {defineNativeFunction} from '../registry';
 import {
   nativeCreateCompatibleDrawingContext,nativeCreateDibSection,
-  nativeBitBlt,nativeInitializeDibFormat,nativeSetDibColorTable,
+  nativeBitBlt,nativeGetBitmapObjectDword,nativeInitializeDibFormat,
+  nativeSetDibColorTable,
   type NativeDibFormatHost,
   type NativeGdiDrawingHost
 } from './gdiWrappers';
+import {nativeBuildDefaultPalette} from './palette';
 
 export interface NativeDibSurface {
   dc?:unknown;
@@ -88,6 +90,124 @@ export const nativeDestroyDibSurface=defineNativeFunction(
     host.selectObject(surface.dc,surface.previousObject);
     host.deleteObject(surface.bitmap);
     host.deleteDC(surface.dc);
+  }
+);
+
+export interface NativeGraphicsBootstrapState {
+  currentWindow:unknown;
+  dib:NativeDibLifecycleState;
+  resourceWidths:number[];
+  resourceHeights:number[];
+  surfaceBitmapHandles:number[];
+  surfaceOffsets:number[];
+  surfaceContexts:unknown[];
+  bitmapObject:number;
+  paletteBytes:Uint8Array;
+  font:number;
+  uiGlobals:Uint8Array;
+  scratchBits:Uint8Array;
+  bitmapDC:number;
+  dibBitmap:number;
+  oldBitmap:number;
+  mapMode:number;
+  oldFont:number;
+  textMetrics:Uint8Array;
+  versionInfo:Uint8Array;
+  platformFlag:number;
+  currentSurface:number;
+}
+
+export interface NativeGraphicsBootstrapHost extends NativeDibLifecycleHost {
+  selectObject(dc:unknown,object:unknown):unknown;
+  call(address:string,...args:unknown[]):number;
+  fillVersionInfo(info:Uint8Array):void;
+}
+
+/**
+ * Original 0x47CB16 graphics-global initialization. Indexed DIB contexts are
+ * created and palette-updated first, followed by the 32x16 one-bit scratch
+ * bitmap, GB2312 font, text metrics and Windows platform flag.
+ */
+export const nativeInitializeGraphicsGlobals47cb16=defineNativeFunction(
+  {
+    address:'0x0047CB16',name:'FUN_0047cb16',
+    evidence:'docs/native-main/pseudocode/0047cb16.c'
+  },
+  (
+    state:NativeGraphicsBootstrapState,
+    host:NativeGraphicsBootstrapHost
+  ):0|-1=>{
+    if(
+      state.surfaceContexts.length>0
+      &&state.surfaceContexts[0]!==0
+      &&state.surfaceContexts[0]!==undefined
+    )return 0;
+    for(let index=0;index<state.surfaceContexts.length;index++){
+      state.surfaceOffsets[index]=0;
+      const dc=nativeCreateDibSurface(
+        state.dib,index,state.resourceWidths[index]??0,
+        state.resourceHeights[index]??0,host
+      );
+      state.surfaceContexts[index]=dc;
+      if(dc===0||dc===undefined)return -1;
+      host.selectObject(dc,state.surfaceBitmapHandles[index]);
+    }
+    state.bitmapObject=nativeGetBitmapObjectDword(
+      state.surfaceBitmapHandles[0]??0,host.gdi()
+    );
+    state.paletteBytes.set(nativeBuildDefaultPalette());
+    for(const dc of state.surfaceContexts){
+      nativeSetDibColorTable(
+        dc,0,0x100,state.paletteBytes,host.gdi()
+      );
+    }
+    state.font=host.call(
+      'CreateFontA',-0x10,8,0,0,0,0,0,0,0x86,0,0,0,0,0x0048eccc
+    );
+    if(state.uiGlobals.length<0x30){
+      throw new RangeError('Native graphics globals are truncated');
+    }
+    state.uiGlobals[0x2c]=0xff;
+    state.uiGlobals[0x2d]=0xff;
+    state.uiGlobals[0x2e]=0xff;
+    const header=new DataView(
+      state.uiGlobals.buffer,state.uiGlobals.byteOffset,
+      state.uiGlobals.byteLength
+    );
+    header.setUint32(0,0x28,true);
+    header.setUint32(4,0x20,true);
+    header.setUint32(8,0x10,true);
+    header.setUint16(0x0c,1,true);
+    header.setUint16(0x0e,1,true);
+    for(const offset of [0x10,0x14,0x18,0x1c,0x20,0x24]){
+      header.setUint32(offset,0,true);
+    }
+    state.uiGlobals[0x28]=0;
+    state.uiGlobals[0x29]=0;
+    state.uiGlobals[0x2a]=0;
+    state.scratchBits.fill(0,0,0x40);
+    const screenDC=host.call('GetDC',state.currentWindow);
+    state.bitmapDC=host.call('CreateCompatibleDC',screenDC);
+    state.dibBitmap=host.call(
+      'CreateDIBitmap',screenDC,state.uiGlobals.subarray(0,0x2c),
+      4,state.scratchBits,state.uiGlobals.subarray(0,0x2c),0
+    );
+    state.oldBitmap=host.call(
+      'SelectObject',state.bitmapDC,state.dibBitmap
+    );
+    state.mapMode=host.call('SetMapMode',state.bitmapDC,1);
+    state.oldFont=host.call('SelectObject',state.bitmapDC,state.font);
+    host.call('GetTextMetricsA',state.bitmapDC,state.textMetrics);
+    host.call('ReleaseDC',state.currentWindow,screenDC);
+    const version=new DataView(
+      state.versionInfo.buffer,state.versionInfo.byteOffset,
+      state.versionInfo.byteLength
+    );
+    version.setUint32(0,0x94,true);
+    host.fillVersionInfo(state.versionInfo);
+    state.platformFlag=version.getUint32(0x10,true)===1?1:0;
+    state.currentSurface=0;
+    return 0;
   }
 );
 

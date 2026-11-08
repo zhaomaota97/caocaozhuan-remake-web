@@ -31,8 +31,9 @@ export const nativeEexLevelGrowthTarget=defineNativeFunction(
   {
     address:'0x00414B62',
     name:'FUN_00414b62',
-    status:'partial',
-    evidence:'docs/native-main/pseudocode/00414b62.c'
+    evidence:
+      'docs/native-main/pseudocode/00414b62.c; application state adapter ' +
+      'executes the registered 0x4073B8 growth before HP/MP refresh'
   },
   (unitValue:number,amountValue:number,predicate:boolean,currentUnitId:number):
     NativeLevelGrowthTarget=>{

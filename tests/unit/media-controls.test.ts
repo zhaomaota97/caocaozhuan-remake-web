@@ -1,11 +1,16 @@
 import {expect,it} from 'vitest';
 import {
   nativeCloseMediaOverlay41f0cb,nativeMediaNotification41f480,
+  nativeCloseMediaOverlayAndPalette41f80d,
+  nativePlayMediaOverlay41f4bd,
   nativeInitializeMediaDevice41f13b,
   nativeMediaStatusAvailable41f707,nativeMediaStatusIs21141f6b3,
   nativeMouseHook41efbe,nativePositionMediaWindow41f2da,
-  nativeRestartMediaWindow41f3e4,type NativeMciWindowState
+  nativeRestartMediaWindow41f3e4,type NativeMciWindowState,
+  type NativeMediaClosePaletteHost
 } from '../../src/native/functions/mediaControls';
+import type {NativePaletteRefreshHost}
+  from '../../src/native/functions/palette';
 
 function state():NativeMciWindowState{
   return {
@@ -83,6 +88,135 @@ it('tears down 0x41F0CB media overlay state in order',()=>{
   ]);
   expect(value.active).toBe(0);
   expect(value.mode).toBe(0);
+});
+
+it('closes the 0x41F80D overlay before refreshing the full palette',()=>{
+  const events:string[]=[];
+  const base=host(events);
+  const palette:NativePaletteRefreshHost={
+    deleteObject:()=>events.push('delete'),
+    acquireScreenDC:()=>{
+      events.push('screen');return 'screen';
+    },
+    deviceCaps:()=>0,
+    getSystemPaletteEntries:()=>events.push('system'),
+    releaseScreenDC:()=>events.push('release-screen'),
+    createPalette:()=>{
+      events.push('create');return 'new';
+    },
+    getPaletteEntries:(
+      _palette:unknown,_start:number,_count:number,destination:Uint8Array
+    )=>destination.fill(0),
+    setDibColorTable47f402:()=>events.push('dib'),
+    getDC:()=>{
+      events.push('getDC');return 'dc';
+    },
+    selectPalette:()=>events.push('select'),
+    realizePalette:()=>{
+      events.push('realize');return 0;
+    },
+    invalidateRect:(window:unknown,rect:unknown,erase:number)=>
+      events.push(`invalidate:${String(window)}:${String(rect)}:${erase}`),
+    updateWindow:()=>events.push('palette-update'),
+    releaseDC:()=>events.push('releaseDC'),
+    call:()=>{
+      events.push('black');return 0;
+    }
+  };
+  const combined:NativeMediaClosePaletteHost={
+    ...base,...palette,
+    invalidateRect:base.invalidateRect,
+    updateWindow:base.updateWindow
+  };
+  const value=state();
+  const paletteState={
+    paletteHandle:'old',paletteBytes:new Uint8Array(1024),
+    paletteEntries:new Uint8Array(1024),currentWindow:'window',
+    surfaceContexts:[] as unknown[],windowsPaletteEnabled:false,
+    start:-1,end:-1
+  };
+  expect(nativeCloseMediaOverlayAndPalette41f80d(
+    value,'window',paletteState,combined
+  )).toBe(1);
+  expect(events).toEqual([
+    'unhook:7','mci:5:2052:0:0','invalidate:1','update',
+    'delete','black','screen','system','release-screen','create',
+    'getDC','select','realize','releaseDC'
+  ]);
+  expect(paletteState).toMatchObject({
+    paletteHandle:'new',start:0,end:0x100
+  });
+});
+
+it('runs the 0x41F4BD immediate-stop and no-device paths',()=>{
+  const events:string[]=[];
+  const base=host(events);
+  const value=state();
+  value.active=0;
+  const loop={waitFlag:1,timerValue:9};
+  const calls:unknown[][]=[];
+  const runHost={
+    ...base,
+    cursorState:{id:'cursor'},
+    ownerWindow:{id:'owner'},
+    call:(address:string,...args:unknown[])=>{
+      calls.push([address,...args]);
+      if(address==='418f06')return 0x9000;
+      if(address==='474c11')return 1;
+      return 0;
+    }
+  };
+  expect(nativePlayMediaOverlay41f4bd(
+    value,'window',0,0,5,0,0,0,loop,runHost
+  )).toBe(1);
+  expect(calls.map(([address])=>address)).toEqual([
+    '475e67','4759bc','42c557','418f06','47c754','41f13b',
+    '41f3e4','41f0cb','47c754'
+  ]);
+  expect(calls[3]).toEqual(['418f06',0x0048b6d8]);
+  expect(calls.at(-1)).toEqual(['47c754',0,0x100]);
+
+  calls.length=0;
+  value.hookHandle=0;
+  const noDevice={
+    ...runHost,
+    call:(address:string,...args:unknown[])=>{
+      calls.push([address,...args]);
+      if(address==='418f06')return 0x9000;
+      return 0;
+    }
+  };
+  expect(nativePlayMediaOverlay41f4bd(
+    value,'window',1,0,0,0,0,0,loop,noDevice
+  )).toBe(0);
+  expect(calls.at(-1)).toEqual(['47c754',0,0x100]);
+});
+
+it('runs the 0x41F4BD normal input-stop and palette restore path',()=>{
+  const events:string[]=[];
+  const value=state();
+  const loop={waitFlag:0,timerValue:9};
+  const calls:string[]=[];
+  const result=nativePlayMediaOverlay41f4bd(
+    value,'window',0,1,5,0,0,0,loop,{
+      ...host(events),
+      cursorState:{id:'cursor'},
+      ownerWindow:{id:'owner'},
+      call:(address:string)=>{
+        calls.push(address);
+        if(address==='418f06')return 0x9000;
+        if(address==='474c11')return 1;
+        if(address==='4263c5')return 1;
+        if(address==='41f0cb')return 1;
+        return 0;
+      }
+    }
+  );
+  expect(result).toBe(0);
+  expect(calls).toEqual([
+    '475e67','4759bc','42c557','418f06','47c754','41f13b',
+    '41f3e4','47eac4','4263c5','41f0cb','47c754'
+  ]);
 });
 
 it('centers 0x41F2DA video and offsets the final Y by 16',()=>{

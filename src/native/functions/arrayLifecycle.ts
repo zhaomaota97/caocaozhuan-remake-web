@@ -17,7 +17,7 @@ import {
   nativeThunk42b28f,nativeThunk42b2d7,nativeThunk42b410,
   nativeThunk42b44f,nativeThunk42b48e,nativeThunk4267ac,
   nativeThunk4267e5,nativeThunk4267f4,nativeThunk426844,
-  type NativeThunkHost
+  type NativeThunkDispatchHost
 } from './thunks';
 
 export interface NativeArrayLifecycleHost {
@@ -52,7 +52,7 @@ export interface NativeHeapFreeHost {
 /** Original 0x481020 heap-object release forwarder. */
 export const nativeFreeHeapAllocation481020=defineNativeFunction(
   {
-    address:'0x00481020',name:'FUN_00481020',status:'partial',
+    address:'0x00481020',name:'FUN_00481020',
     evidence:'docs/native-main/pseudocode/00481020.c'
   },
   (pointer:unknown,host:NativeHeapFreeHost):void=>{
@@ -68,7 +68,6 @@ export const nativeInitializeArrayRecords=defineNativeFunction(
   {
     address:'0x00481440',
     name:'FUN_00481440',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/00481440.c'
   },
   (
@@ -94,7 +93,6 @@ export const nativeInitializeTable42678f=defineNativeFunction(
   {
     address:'0x0042678F',
     name:'FUN_0042678f',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0042678f.c'
   },
   (host:NativeArrayConstructionHost):void=>
@@ -104,7 +102,7 @@ export const nativeInitializeTable42678f=defineNativeFunction(
 /** Original 0x464994 four-record table construction. */
 export const nativeInitializeTable464994=defineNativeFunction(
   {
-    address:'0x00464994',name:'FUN_00464994',status:'partial',
+    address:'0x00464994',name:'FUN_00464994',
     evidence:'docs/native-main/pseudocode/00464994.c'
   },
   (host:NativeArrayConstructionHost):void=>
@@ -114,7 +112,7 @@ export const nativeInitializeTable464994=defineNativeFunction(
 /** Original 0x46A693 two-record table construction. */
 export const nativeInitializeTable46a693=defineNativeFunction(
   {
-    address:'0x0046A693',name:'FUN_0046a693',status:'partial',
+    address:'0x0046A693',name:'FUN_0046a693',
     evidence:'docs/native-main/pseudocode/0046a693.c'
   },
   (host:NativeArrayConstructionHost):void=>
@@ -126,7 +124,6 @@ export const nativeInitializeTable426824=defineNativeFunction(
   {
     address:'0x00426824',
     name:'FUN_00426824',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/00426824.c'
   },
   (host:NativeArrayConstructionHost):void=>
@@ -140,7 +137,7 @@ export const nativeTableWrapper426780=defineNativeFunction(
     evidence:'docs/native-main/pseudocode/00426780.c'
   },
   (
-    host:NativeArrayConstructionHost&NativeThunkHost
+    host:NativeArrayConstructionHost&NativeThunkDispatchHost
   ):void=>{
     nativeInitializeTable42678f(host);
     nativeThunk4267ac(host);
@@ -153,7 +150,7 @@ export const nativeTableWrapper4267d6=defineNativeFunction(
     address:'0x004267D6',name:'FUN_004267d6',
     evidence:'docs/native-main/pseudocode/004267d6.c'
   },
-  (host:NativeThunkHost):void=>{
+  (host:NativeThunkDispatchHost):void=>{
     nativeThunk4267e5(host);
     nativeThunk4267f4(host);
   }
@@ -166,7 +163,7 @@ export const nativeTableWrapper426815=defineNativeFunction(
     evidence:'docs/native-main/pseudocode/00426815.c'
   },
   (
-    host:NativeArrayConstructionHost&NativeThunkHost
+    host:NativeArrayConstructionHost&NativeThunkDispatchHost
   ):void=>{
     nativeInitializeTable426824(host);
     nativeThunk426844(host);
@@ -178,7 +175,6 @@ export const nativeInitializeCharacterTable42b0be=defineNativeFunction(
   {
     address:'0x0042B0BE',
     name:'FUN_0042b0be',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0042b0be.c'
   },
   (host:NativeArrayConstructionHost):void=>
@@ -190,7 +186,6 @@ export const nativeInitializeItemTable42b11a=defineNativeFunction(
   {
     address:'0x0042B11A',
     name:'FUN_0042b11a',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0042b11a.c'
   },
   (host:NativeArrayConstructionHost):void=>
@@ -202,7 +197,6 @@ export const nativeInitializeEffectTable42b170=defineNativeFunction(
   {
     address:'0x0042B170',
     name:'FUN_0042b170',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0042b170.c'
   },
   (host:NativeArrayConstructionHost):void=>
@@ -214,7 +208,6 @@ export const nativeInitializeClassGrowthTable42b1c6=defineNativeFunction(
   {
     address:'0x0042B1C6',
     name:'FUN_0042b1c6',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0042b1c6.c'
   },
   (host:NativeArrayConstructionHost):void=>
@@ -226,7 +219,6 @@ export const nativeInitializeEquipmentTable42b21c=defineNativeFunction(
   {
     address:'0x0042B21C',
     name:'FUN_0042b21c',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0042b21c.c'
   },
   (host:NativeArrayConstructionHost):void=>
@@ -238,7 +230,6 @@ export const nativeInitializeDescriptorTable42b272=defineNativeFunction(
   {
     address:'0x0042B272',
     name:'FUN_0042b272',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0042b272.c'
   },
   (host:NativeArrayConstructionHost):void=>
@@ -250,7 +241,6 @@ export const nativeInitializeActorTable43e48f=defineNativeFunction(
   {
     address:'0x0043E48F',
     name:'FUN_0043e48f',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0043e48f.c'
   },
   (host:NativeArrayConstructionHost):void=>
@@ -262,7 +252,6 @@ export const nativeRebuildActorTable43e480=defineNativeFunction(
   {
     address:'0x0043E480',
     name:'FUN_0043e480',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0043e480.c'
   },
   (
@@ -283,7 +272,6 @@ export const nativeDestroyArrayRecords=defineNativeFunction(
   {
     address:'0x004814E0',
     name:'FUN_004814e0',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/004814e0.c'
   },
   (
@@ -368,7 +356,7 @@ export const nativeWrapper42b070=defineNativeFunction(
     address:'0x0042B070',name:'FUN_0042b070',
     evidence:'docs/native-main/pseudocode/0042b070.c'
   },
-  (host:NativeThunkHost):void=>{
+  (host:NativeThunkDispatchHost):void=>{
     nativeThunk2b07f();
     nativeThunk42b08e(host);
   }
@@ -381,7 +369,7 @@ export const nativeWrapper42b0af=defineNativeFunction(
     evidence:'docs/native-main/pseudocode/0042b0af.c'
   },
   (
-    host:NativeArrayConstructionHost&NativeThunkHost
+    host:NativeArrayConstructionHost&NativeThunkDispatchHost
   ):void=>{
     nativeInitializeCharacterTable42b0be(host);
     nativeThunk42b0de(host);
@@ -395,7 +383,7 @@ export const nativeWrapper42b10b=defineNativeFunction(
     evidence:'docs/native-main/pseudocode/0042b10b.c'
   },
   (
-    host:NativeArrayConstructionHost&NativeThunkHost
+    host:NativeArrayConstructionHost&NativeThunkDispatchHost
   ):void=>{
     nativeInitializeItemTable42b11a(host);
     nativeThunk42b137(host);
@@ -409,7 +397,7 @@ export const nativeWrapper42b161=defineNativeFunction(
     evidence:'docs/native-main/pseudocode/0042b161.c'
   },
   (
-    host:NativeArrayConstructionHost&NativeThunkHost
+    host:NativeArrayConstructionHost&NativeThunkDispatchHost
   ):void=>{
     nativeInitializeEffectTable42b170(host);
     nativeThunk42b18d(host);
@@ -423,7 +411,7 @@ export const nativeWrapper42b1b7=defineNativeFunction(
     evidence:'docs/native-main/pseudocode/0042b1b7.c'
   },
   (
-    host:NativeArrayConstructionHost&NativeThunkHost
+    host:NativeArrayConstructionHost&NativeThunkDispatchHost
   ):void=>{
     nativeInitializeClassGrowthTable42b1c6(host);
     nativeThunk42b1e3(host);
@@ -437,7 +425,7 @@ export const nativeWrapper42b20d=defineNativeFunction(
     evidence:'docs/native-main/pseudocode/0042b20d.c'
   },
   (
-    host:NativeArrayConstructionHost&NativeThunkHost
+    host:NativeArrayConstructionHost&NativeThunkDispatchHost
   ):void=>{
     nativeInitializeEquipmentTable42b21c(host);
     nativeThunk42b239(host);
@@ -451,7 +439,7 @@ export const nativeWrapper42b263=defineNativeFunction(
     evidence:'docs/native-main/pseudocode/0042b263.c'
   },
   (
-    host:NativeArrayConstructionHost&NativeThunkHost
+    host:NativeArrayConstructionHost&NativeThunkDispatchHost
   ):void=>{
     nativeInitializeDescriptorTable42b272(host);
     nativeThunk42b28f(host);
@@ -464,7 +452,7 @@ export const nativeWrapper42b2b9=defineNativeFunction(
     address:'0x0042B2B9',name:'FUN_0042b2b9',
     evidence:'docs/native-main/pseudocode/0042b2b9.c'
   },
-  (host:NativeThunkHost):void=>{
+  (host:NativeThunkDispatchHost):void=>{
     nativeThunk2b2c8();
     nativeThunk42b2d7(host);
   }
@@ -477,7 +465,7 @@ export const nativeWrapper42b3f2=defineNativeFunction(
     evidence:'docs/native-main/pseudocode/0042b3f2.c'
   },
   (
-    host:NativeSharedResourceHost&NativeThunkHost
+    host:NativeSharedResourceHost&NativeThunkDispatchHost
   ):void=>{
     nativeInitializeResource42b401(host);
     nativeThunk42b410(host);
@@ -491,7 +479,7 @@ export const nativeWrapper42b431=defineNativeFunction(
     evidence:'docs/native-main/pseudocode/0042b431.c'
   },
   (
-    host:NativeSharedResourceHost&NativeThunkHost
+    host:NativeSharedResourceHost&NativeThunkDispatchHost
   ):void=>{
     nativeInitializeResource42b440(host);
     nativeThunk42b44f(host);
@@ -505,7 +493,7 @@ export const nativeWrapper42b470=defineNativeFunction(
     evidence:'docs/native-main/pseudocode/0042b470.c'
   },
   (
-    host:NativeSharedResourceHost&NativeThunkHost
+    host:NativeSharedResourceHost&NativeThunkDispatchHost
   ):void=>{
     nativeClearResourceDword42b47f(host);
     nativeThunk42b48e(host);
@@ -549,7 +537,6 @@ export const nativeDestroyCharacterTable42b0f0=defineNativeFunction(
   {
     address:'0x0042B0F0',
     name:'FUN_0042b0f0',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0042b0f0.c'
   },
   (host:NativeTableDestructionHost):void=>
@@ -561,7 +548,6 @@ export const nativeDestroyItemTable42b149=defineNativeFunction(
   {
     address:'0x0042B149',
     name:'FUN_0042b149',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0042b149.c'
   },
   (host:NativeTableDestructionHost):void=>
@@ -573,7 +559,6 @@ export const nativeDestroyEffectTable42b19f=defineNativeFunction(
   {
     address:'0x0042B19F',
     name:'FUN_0042b19f',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0042b19f.c'
   },
   (host:NativeTableDestructionHost):void=>
@@ -585,7 +570,6 @@ export const nativeDestroyClassGrowthTable42b1f5=defineNativeFunction(
   {
     address:'0x0042B1F5',
     name:'FUN_0042b1f5',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0042b1f5.c'
   },
   (host:NativeTableDestructionHost):void=>
@@ -597,7 +581,6 @@ export const nativeDestroyEquipmentTable42b24b=defineNativeFunction(
   {
     address:'0x0042B24B',
     name:'FUN_0042b24b',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0042b24b.c'
   },
   (host:NativeTableDestructionHost):void=>
@@ -609,7 +592,6 @@ export const nativeDestroyDescriptorTable42b2a1=defineNativeFunction(
   {
     address:'0x0042B2A1',
     name:'FUN_0042b2a1',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0042b2a1.c'
   },
   (host:NativeTableDestructionHost):void=>
@@ -621,7 +603,6 @@ export const nativeDestroyActorTable43e4be=defineNativeFunction(
   {
     address:'0x0043E4BE',
     name:'FUN_0043e4be',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0043e4be.c'
   },
   (host:NativeTableDestructionHost):void=>
@@ -633,7 +614,6 @@ export const nativeDestroyTable4267be=defineNativeFunction(
   {
     address:'0x004267BE',
     name:'FUN_004267be',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/004267be.c'
   },
   (host:NativeTableDestructionHost):void=>
@@ -645,7 +625,6 @@ export const nativeDestroyTable426856=defineNativeFunction(
   {
     address:'0x00426856',
     name:'FUN_00426856',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/00426856.c'
   },
   (host:NativeTableDestructionHost):void=>

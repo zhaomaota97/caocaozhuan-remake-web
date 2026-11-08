@@ -1,11 +1,52 @@
 import {describe,expect,it} from 'vitest';
 import {
   nativeClearMenuChecks,nativeLoadApplicationMenu,
+  nativeSetMainWindowChrome,nativeSetMainWindowMode,
   nativeSetApplicationMenuState,nativeSetToolbarMenuState,
   nativeSynchronizeTopMenu426b35
 } from '../../src/native/functions/menu';
 
 describe('native application menu state',()=>{
+  it('preserves 0x47BC88 style bits and 0x449DE6 mode order',()=>{
+    const calls:string[]=[];
+    let style=0x40000;
+    const host={
+      mainWindow:()=>{calls.push('window');return 'main';},
+      getWindowStyle:(window:unknown,index:number)=>{
+        calls.push(`get:${String(window)}:${index}`);return style;
+      },
+      setWindowStyle:(window:unknown,index:number,value:number)=>{
+        calls.push(`set:${String(window)}:${index}:${value.toString(16)}`);
+        style=value;
+      },
+      isMinimized:()=>{calls.push('minimized');return false;},
+      windowRect:()=>{
+        calls.push('rect');return {left:1,top:2,right:3,bottom:4};
+      },
+      setWindowText:(window:unknown,value:Uint8Array)=>{
+        calls.push(`text:${String(window)}:${new TextDecoder('gbk').decode(value)}`);
+      },
+      updateWindow:()=>calls.push('update'),
+      send:()=>calls.push('toolbar'),
+      setEnabled:()=>calls.push('enable'),
+      refresh:()=>calls.push('refresh'),
+      runtimeModeIsThree:()=>true
+    };
+    nativeSetMainWindowChrome(0,host);
+    expect(style).toBe(0x40000);
+    expect(calls).toEqual([
+      'window','get:main:-16','set:main:-16:40000','minimized','rect',
+      'text:main:三国志曹操传','update'
+    ]);
+    calls.length=0;
+    const scene={bytes:new Uint8Array(0x524)};
+    new DataView(scene.bytes.buffer).setUint32(0x520,2,true);
+    nativeSetMainWindowMode(scene,1,host);
+    expect(new DataView(scene.bytes.buffer).getUint32(4,true)).toBe(2);
+    expect(calls).toContain('set:main:-16:70000');
+    expect(calls.at(-1)).toBe('refresh');
+  });
+
   it('synchronizes 0x426B35 only when the menu check differs',()=>{
     const calls:string[]=[];
     const config={bytes:new Uint8Array(0x12)};

@@ -1,0 +1,26 @@
+{
+  "proof": "native client capture of unit action 10",
+  "capture": "analysis/live-startup-20261102-040250/native-unit-action-005.png",
+  "captureFrame": 5,
+  "actionEntryObservedAt": 1793563832.2454126,
+  "unitId": 101,
+  "unitSpecialArt": 135,
+  "actionType": 10,
+  "nativeDraw": {
+    "address": "0x45137C",
+    "x": 912,
+    "y": 340,
+    "width": 48,
+    "height": 48
+  },
+  "crop": {
+    "x": 912,
+    "y": 340,
+    "width": 48,
+    "height": 48,
+    "file": "tests/fixtures/native-s01-unit-action-10-middle.png"
+  },
+  "selectedResourceFrame": 3,
+  "opaquePixels": 1023,
+  "differingOpaquePixels": 0
+}

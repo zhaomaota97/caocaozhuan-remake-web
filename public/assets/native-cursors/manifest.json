@@ -1,0 +1,370 @@
+{
+  "source": "Ekd5.exe",
+  "sourceSha256": "199b1b67cf966ead46c49b430b9aab84bdc7d4f0e8dfa8e0ebeec5da280b01e0",
+  "modeCount": 24,
+  "fallbackMode": 12,
+  "modes": [
+    {
+      "mode": 0,
+      "resourceId": 123,
+      "resourceHex": "0x007b",
+      "asset": "cursor-007b.png",
+      "source": "application"
+    },
+    {
+      "mode": 1,
+      "resourceId": 127,
+      "resourceHex": "0x007f",
+      "asset": "cursor-007f.png",
+      "source": "application"
+    },
+    {
+      "mode": 2,
+      "resourceId": 121,
+      "resourceHex": "0x0079",
+      "asset": "cursor-0079.png",
+      "source": "application"
+    },
+    {
+      "mode": 3,
+      "resourceId": 120,
+      "resourceHex": "0x0078",
+      "asset": "cursor-0078.png",
+      "source": "application"
+    },
+    {
+      "mode": 4,
+      "resourceId": 122,
+      "resourceHex": "0x007a",
+      "asset": "cursor-007a.png",
+      "source": "application"
+    },
+    {
+      "mode": 5,
+      "resourceId": 117,
+      "resourceHex": "0x0075",
+      "asset": "cursor-0075.png",
+      "source": "application"
+    },
+    {
+      "mode": 6,
+      "resourceId": 118,
+      "resourceHex": "0x0076",
+      "asset": "cursor-0076.png",
+      "source": "application"
+    },
+    {
+      "mode": 7,
+      "resourceId": 116,
+      "resourceHex": "0x0074",
+      "asset": "cursor-0074.png",
+      "source": "application"
+    },
+    {
+      "mode": 8,
+      "resourceId": 115,
+      "resourceHex": "0x0073",
+      "asset": "cursor-0073.png",
+      "source": "application"
+    },
+    {
+      "mode": 9,
+      "resourceId": 119,
+      "resourceHex": "0x0077",
+      "asset": "cursor-0077.png",
+      "source": "application"
+    },
+    {
+      "mode": 10,
+      "resourceId": 125,
+      "resourceHex": "0x007d",
+      "asset": "cursor-007d.png",
+      "source": "application"
+    },
+    {
+      "mode": 11,
+      "resourceId": 126,
+      "resourceHex": "0x007e",
+      "asset": "cursor-007e.png",
+      "source": "application"
+    },
+    {
+      "mode": 12,
+      "resourceId": 32512,
+      "resourceHex": "0x7f00",
+      "systemCursor": "arrow",
+      "source": "system"
+    },
+    {
+      "mode": 13,
+      "resourceId": 32513,
+      "resourceHex": "0x7f01",
+      "systemCursor": "text",
+      "source": "system"
+    },
+    {
+      "mode": 14,
+      "resourceId": 32514,
+      "resourceHex": "0x7f02",
+      "systemCursor": "wait",
+      "source": "system"
+    },
+    {
+      "mode": 15,
+      "resourceId": 32515,
+      "resourceHex": "0x7f03",
+      "systemCursor": "crosshair",
+      "source": "system"
+    },
+    {
+      "mode": 16,
+      "resourceId": 32516,
+      "resourceHex": "0x7f04",
+      "systemCursor": "up-arrow",
+      "source": "system"
+    },
+    {
+      "mode": 17,
+      "resourceId": 32642,
+      "resourceHex": "0x7f82",
+      "systemCursor": "nwse-resize",
+      "source": "system"
+    },
+    {
+      "mode": 18,
+      "resourceId": 32643,
+      "resourceHex": "0x7f83",
+      "systemCursor": "nesw-resize",
+      "source": "system"
+    },
+    {
+      "mode": 19,
+      "resourceId": 32644,
+      "resourceHex": "0x7f84",
+      "systemCursor": "ew-resize",
+      "source": "system"
+    },
+    {
+      "mode": 20,
+      "resourceId": 32645,
+      "resourceHex": "0x7f85",
+      "systemCursor": "ns-resize",
+      "source": "system"
+    },
+    {
+      "mode": 21,
+      "resourceId": 32646,
+      "resourceHex": "0x7f86",
+      "systemCursor": "move",
+      "source": "system"
+    },
+    {
+      "mode": 22,
+      "resourceId": 32648,
+      "resourceHex": "0x7f88",
+      "systemCursor": "not-allowed",
+      "source": "system"
+    },
+    {
+      "mode": 23,
+      "resourceId": 32650,
+      "resourceHex": "0x7f8a",
+      "systemCursor": "progress",
+      "source": "system"
+    }
+  ],
+  "cursors": [
+    {
+      "resourceId": 115,
+      "resourceHex": "0x0073",
+      "mode": 8,
+      "png": "public/assets/native-cursors/cursor-0073.png",
+      "width": 32,
+      "height": 32,
+      "hotspot": [
+        0,
+        0
+      ],
+      "monochrome": true,
+      "xorInvertedPixels": 0,
+      "resourceBytes": 308,
+      "groupResourceHex": "0000020001002810400040000000340100000100"
+    },
+    {
+      "resourceId": 116,
+      "resourceHex": "0x0074",
+      "mode": 7,
+      "png": "public/assets/native-cursors/cursor-0074.png",
+      "width": 32,
+      "height": 32,
+      "hotspot": [
+        0,
+        0
+      ],
+      "monochrome": true,
+      "xorInvertedPixels": 0,
+      "resourceBytes": 308,
+      "groupResourceHex": "0000020001002810400040000000340100000200"
+    },
+    {
+      "resourceId": 117,
+      "resourceHex": "0x0075",
+      "mode": 5,
+      "png": "public/assets/native-cursors/cursor-0075.png",
+      "width": 32,
+      "height": 32,
+      "hotspot": [
+        0,
+        0
+      ],
+      "monochrome": true,
+      "xorInvertedPixels": 0,
+      "resourceBytes": 308,
+      "groupResourceHex": "0000020001002810400040000000340100000300"
+    },
+    {
+      "resourceId": 118,
+      "resourceHex": "0x0076",
+      "mode": 6,
+      "png": "public/assets/native-cursors/cursor-0076.png",
+      "width": 32,
+      "height": 32,
+      "hotspot": [
+        0,
+        0
+      ],
+      "monochrome": true,
+      "xorInvertedPixels": 0,
+      "resourceBytes": 308,
+      "groupResourceHex": "0000020001002810400040000000340100000400"
+    },
+    {
+      "resourceId": 119,
+      "resourceHex": "0x0077",
+      "mode": 9,
+      "png": "public/assets/native-cursors/cursor-0077.png",
+      "width": 32,
+      "height": 32,
+      "hotspot": [
+        0,
+        0
+      ],
+      "monochrome": true,
+      "xorInvertedPixels": 0,
+      "resourceBytes": 308,
+      "groupResourceHex": "0000020001002810400040000000340100000500"
+    },
+    {
+      "resourceId": 120,
+      "resourceHex": "0x0078",
+      "mode": 3,
+      "png": "public/assets/native-cursors/cursor-0078.png",
+      "width": 32,
+      "height": 32,
+      "hotspot": [
+        0,
+        0
+      ],
+      "monochrome": true,
+      "xorInvertedPixels": 0,
+      "resourceBytes": 308,
+      "groupResourceHex": "0000020001002810400040000000340100000600"
+    },
+    {
+      "resourceId": 121,
+      "resourceHex": "0x0079",
+      "mode": 2,
+      "png": "public/assets/native-cursors/cursor-0079.png",
+      "width": 32,
+      "height": 32,
+      "hotspot": [
+        0,
+        0
+      ],
+      "monochrome": true,
+      "xorInvertedPixels": 0,
+      "resourceBytes": 308,
+      "groupResourceHex": "0000020001002810400040000000340100000700"
+    },
+    {
+      "resourceId": 122,
+      "resourceHex": "0x007a",
+      "mode": 4,
+      "png": "public/assets/native-cursors/cursor-007a.png",
+      "width": 32,
+      "height": 32,
+      "hotspot": [
+        0,
+        0
+      ],
+      "monochrome": true,
+      "xorInvertedPixels": 0,
+      "resourceBytes": 308,
+      "groupResourceHex": "0000020001002810400040000000340100000800"
+    },
+    {
+      "resourceId": 123,
+      "resourceHex": "0x007b",
+      "mode": 0,
+      "png": "public/assets/native-cursors/cursor-007b.png",
+      "width": 32,
+      "height": 32,
+      "hotspot": [
+        0,
+        0
+      ],
+      "monochrome": true,
+      "xorInvertedPixels": 0,
+      "resourceBytes": 308,
+      "groupResourceHex": "0000020001002810400040000000340100000900"
+    },
+    {
+      "resourceId": 125,
+      "resourceHex": "0x007d",
+      "mode": 10,
+      "png": "public/assets/native-cursors/cursor-007d.png",
+      "width": 32,
+      "height": 32,
+      "hotspot": [
+        0,
+        0
+      ],
+      "monochrome": true,
+      "xorInvertedPixels": 0,
+      "resourceBytes": 308,
+      "groupResourceHex": "0000020001002810400040000000340100000a00"
+    },
+    {
+      "resourceId": 126,
+      "resourceHex": "0x007e",
+      "mode": 11,
+      "png": "public/assets/native-cursors/cursor-007e.png",
+      "width": 32,
+      "height": 32,
+      "hotspot": [
+        0,
+        0
+      ],
+      "monochrome": true,
+      "xorInvertedPixels": 0,
+      "resourceBytes": 308,
+      "groupResourceHex": "0000020001002810400040000000340100000b00"
+    },
+    {
+      "resourceId": 127,
+      "resourceHex": "0x007f",
+      "mode": 1,
+      "png": "public/assets/native-cursors/cursor-007f.png",
+      "width": 32,
+      "height": 32,
+      "hotspot": [
+        0,
+        0
+      ],
+      "monochrome": true,
+      "xorInvertedPixels": 0,
+      "resourceBytes": 308,
+      "groupResourceHex": "0000020001002810400040000000340100000c00"
+    }
+  ]
+}

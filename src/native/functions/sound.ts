@@ -1,7 +1,7 @@
 import {defineNativeFunction} from '../registry';
 import {
   nativeThunk47435f,nativeThunk47436e,nativeThunk47439e,nativeThunk4743ad,
-  type NativeThunkHost
+  type NativeThunkDispatchHost
 } from './thunks';
 
 export const NATIVE_SOUND_NONE=0xffffffff;
@@ -222,6 +222,27 @@ export const nativeStopSoundThunk=defineNativeFunction(
   (state:NativeSoundState):void=>nativeStopSound(state)
 );
 
+/**
+ * Original 0x40205E object sound refresh. It stops the shared sound state,
+ * then starts sound id `record +0x10 + 100` with force flag one.
+ */
+export const nativeRefreshObjectSound=defineNativeFunction(
+  {
+    address:'0x0040205E',
+    name:'FUN_0040205e',
+    evidence:'docs/native-main/pseudocode/0040205e.c'
+  },
+  (record:{bytes:Uint8Array},state:NativeSoundState):void=>{
+    if(record.bytes.length<=0x10){
+      throw new RangeError('Native object sound record is truncated');
+    }
+    nativeStopSound(state);
+    nativePlaySoundWrapper(
+      state,(record.bytes[0x10]??0)+100,1
+    );
+  }
+);
+
 /** Original 0x474350 active sound-record initialization and callback entry. */
 export const nativeInitializeSoundSystems=defineNativeFunction(
   {
@@ -229,7 +250,7 @@ export const nativeInitializeSoundSystems=defineNativeFunction(
     name:'FUN_00474350',
     evidence:'docs/native-main/pseudocode/00474350.c'
   },
-  (host:NativeThunkHost):void=>{
+  (host:NativeThunkDispatchHost):void=>{
     nativeThunk47435f(host);
     nativeThunk47436e(host);
   }
@@ -242,7 +263,7 @@ export const nativeInitializeIdleSoundSystems=defineNativeFunction(
     name:'FUN_0047438f',
     evidence:'docs/native-main/pseudocode/0047438f.c'
   },
-  (host:NativeThunkHost):void=>{
+  (host:NativeThunkDispatchHost):void=>{
     nativeThunk47439e(host);
     nativeThunk4743ad(host);
   }

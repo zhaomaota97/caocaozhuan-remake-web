@@ -1,0 +1,17 @@
+{
+  "proof": "clean natural action frame 1 from isolated new-game capture",
+  "capture": "analysis/live-startup-20261102-165946/native-unit-action-334-4-001.png",
+  "action": 4,
+  "surfaceOffset": 16384,
+  "unitArt": 64,
+  "direction": 0,
+  "sourceFrame": 9,
+  "crop": {
+    "x": 576,
+    "y": 632,
+    "width": 48,
+    "height": 48,
+    "file": "action-art64-mov9.png"
+  },
+  "opaquePixels": 548
+}

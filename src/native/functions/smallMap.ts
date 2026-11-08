@@ -1,6 +1,7 @@
 import {defineNativeFunction} from '../registry';
 import {
-  nativeDialogDword34,nativeDialogDword38,
+  nativeDialogDword04,nativeDialogDword08,nativeDialogDword14,
+  nativeDialogDword18,nativeDialogDword34,nativeDialogDword38,
   nativeDialogSetDword04b,nativeDialogSetDword08b
 } from './recordFields';
 import {nativeClearStrategyCursor} from './strategyPresentation';
@@ -19,6 +20,8 @@ export interface NativeSmallMapPaintHost {
   drawRectangle(
     left:number,top:number,right:number,bottom:number,operation:number
   ):void;
+  selectSurface(index:number):void;
+  setRenderMode(mode:number):void;
 }
 
 /**
@@ -31,7 +34,7 @@ export interface NativeSmallMapPaintHost {
  */
 export const nativePaintSmallMapUnits=defineNativeFunction(
   {
-    address:'0x0044A436',name:'FUN_0044a436',status:'partial',
+    address:'0x0044A436',name:'FUN_0044a436',
     evidence:'docs/native-main/pseudocode/0044a436.c'
   },
   (
@@ -39,6 +42,8 @@ export const nativePaintSmallMapUnits=defineNativeFunction(
     originX:number,originY:number,
     host:NativeSmallMapPaintHost
   ):void=>{
+    host.selectSurface(3);
+    host.setRenderMode(7);
     for(const unit of units){
       if(!unit.active)continue;
       const affiliation=unit.affiliation<4?unit.affiliation:0;
@@ -55,6 +60,7 @@ export const nativePaintSmallMapUnits=defineNativeFunction(
       host.drawRectangle(left+1,top+1,left+3,top+3,0);
     }
     host.setInk(4,0x1f,0);
+    host.selectSurface(0);
   }
 );
 
@@ -71,6 +77,8 @@ export interface NativeSmallMapViewportHost {
     left:number,top:number,right:number,bottom:number,
     operation:number
   ):void;
+  selectSurface(index:number):void;
+  setRenderMode(mode:number):void;
 }
 
 function readU32(bytes:Uint8Array,offset:number):number{
@@ -361,7 +369,7 @@ export const nativeEndSmallMapDrag=defineNativeFunction(
  */
 export const nativeUpdateSmallMapViewport=defineNativeFunction(
   {
-    address:'0x0044A6DB',name:'FUN_0044a6db',status:'partial',
+    address:'0x0044A6DB',name:'FUN_0044a6db',
     evidence:'docs/native-main/pseudocode/0044a6db.c'
   },
   (
@@ -370,28 +378,29 @@ export const nativeUpdateSmallMapViewport=defineNativeFunction(
     state:NativeSmallMapViewportState,
     host:NativeSmallMapViewportHost
   ):void=>{
+    host.selectSurface(3);
+    host.setRenderMode(7);
     if(state.visible){
       host.drawBorder(
         state.left,state.top,state.right,state.bottom,1
       );
     }
-    state.left=Math.trunc((readU32(view.bytes,0x04)*6)/0x30)+originX;
-    state.top=Math.trunc((readU32(view.bytes,0x08)*6)/0x30)+originY;
+    state.left=Math.trunc((nativeDialogDword04(view)*6)/0x30)+originX;
+    state.top=Math.trunc((nativeDialogDword08(view)*6)/0x30)+originY;
     state.right=state.left-1
-      +Math.trunc((readU32(view.bytes,0x14)*6)/0x30);
+      +Math.trunc((nativeDialogDword14(view)*6)/0x30);
     state.bottom=state.top-1
-      +Math.trunc((readU32(view.bytes,0x18)*6)/0x30);
+      +Math.trunc((nativeDialogDword18(view)*6)/0x30);
     host.drawBorder(
       state.left,state.top,state.right,state.bottom,0
     );
     state.visible=true;
+    host.selectSurface(0);
   }
 );
 
 export interface NativeSmallMapRenderHost
   extends NativeSmallMapPaintHost,NativeSmallMapViewportHost {
-  selectSurface(index:number):void;
-  setRenderMode(mode:number):void;
   beginLayer():void;
   drawMap(
     x:number,y:number,width:number,height:number
@@ -409,7 +418,7 @@ export interface NativeSmallMapRenderHost
  */
 export const nativeRenderSmallMap=defineNativeFunction(
   {
-    address:'0x0044A88A',name:'FUN_0044a88a',status:'partial',
+    address:'0x0044A88A',name:'FUN_0044a88a',
     evidence:'docs/native-main/pseudocode/0044a88a.c'
   },
   (
@@ -419,8 +428,8 @@ export const nativeRenderSmallMap=defineNativeFunction(
     viewport:NativeSmallMapViewportState,
     host:NativeSmallMapRenderHost
   ):void=>{
-    const mapWidth=Math.trunc((readU32(view.bytes,0x34)/0x30)*6);
-    const mapHeight=Math.trunc((readU32(view.bytes,0x38)/0x30)*6);
+    const mapWidth=Math.trunc((nativeDialogDword34(view)/0x30)*6);
+    const mapHeight=Math.trunc((nativeDialogDword38(view)/0x30)*6);
     host.selectSurface(3);
     host.setRenderMode(7);
     host.setInk(0,0x12,0);
@@ -498,7 +507,7 @@ export interface NativeWorkAreaClientSizeHost {
  */
 export const nativeWorkAreaClientSize=defineNativeFunction(
   {
-    address:'0x0047EC2B',name:'FUN_0047ec2b',status:'partial',
+    address:'0x0047EC2B',name:'FUN_0047ec2b',
     evidence:'docs/native-main/pseudocode/0047ec2b.c'
   },
   (host:NativeWorkAreaClientSizeHost):{width:number;height:number}=>{
@@ -553,7 +562,7 @@ export interface NativeBattleCellPoint {
  */
 export const nativeInitializeSmallMapWindow=defineNativeFunction(
   {
-    address:'0x0044A971',name:'FUN_0044a971',status:'partial',
+    address:'0x0044A971',name:'FUN_0044a971',
     evidence:'docs/native-main/pseudocode/0044a971.c'
   },
   (
@@ -564,15 +573,15 @@ export const nativeInitializeSmallMapWindow=defineNativeFunction(
   ):NativeWorkArea=>{
     const work=nativeWorkAreaClientSize(host);
     const point=host.clientToScreen({
-      x:readU32(view.bytes,0x14),y:0
+      x:nativeDialogDword14(view),y:0
     });
     let rect:NativeWorkArea={
       left:0,top:0,
       right:Math.trunc(
-        ((readU32(view.bytes,0x34)-1)*6)/0x30
+        ((nativeDialogDword34(view)-1)*6)/0x30
       ),
       bottom:Math.trunc(
-        ((readU32(view.bytes,0x38)-1)*6)/0x30
+        ((nativeDialogDword38(view)-1)*6)/0x30
       )
     };
     rect=host.adjustWindowRect(rect,host.smallMapStyle(),false);
@@ -586,7 +595,7 @@ export const nativeInitializeSmallMapWindow=defineNativeFunction(
     host.moveWindow(point.x,point.y,width,height);
     if(
       host.smallMapClientHeight()+1
-      <Math.trunc(readU32(view.bytes,0x38)/8)
+      <Math.trunc(nativeDialogDword38(view)/8)
     ){
       height+=host.textMetricsHeight();
       host.moveWindow(point.x,point.y,width,height);

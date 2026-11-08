@@ -1,4 +1,6 @@
 import {defineNativeFunction} from '../registry';
+import {nativeEffectRelationClass} from './recordLeaves';
+import {nativeReadFirstDwordActor} from './miscNativeFunctions';
 
 export const NATIVE_DIRECTIONS=[[0,-1],[1,0],[0,1],[-1,0]] as const;
 export const NATIVE_EIGHT_DIRECTIONS=[
@@ -68,10 +70,40 @@ export const nativeMapTerrainAt=defineNativeFunction(
   }
 );
 
-/** Original 0x4077D0, reached through 0x43B470. */
+/**
+ * Original 0x4351C0. The first two actor bytes are resolved through
+ * 0x435991 and the resulting terrain is passed to the 0x435182 relation-class
+ * predicate.
+ */
+export const nativeTerrainRelationClass=defineNativeFunction(
+  {
+    address:'0x004351C0',
+    name:'FUN_004351c0',
+    evidence:'docs/native-main/pseudocode/004351c0.c'
+  },
+  (input:{
+    x:number;y:number;width:number;height:number;
+    terrain:ArrayLike<number>;
+  }):0|1=>nativeEffectRelationClass(nativeMapTerrainAt(
+    input.x,input.y,input.width,input.height,input.terrain
+  ))
+);
+
+export function movementTypeFromClassByte(classId:number):number{
+  const value=classId&255;
+  return value<39?Math.floor(value/3):value<53?value-26:27;
+}
+
+/** Original 0x4077D0, reached through 0x43B470 with a character record. */
 export const nativeMovementType=defineNativeFunction(
   {address:'0x004077D0',name:'FUN_004077D0',evidence:'class animation type mapping'},
-  (classId:number)=>classId<39?Math.floor(classId/3):classId<53?classId-26:27
+  (record:{bytes:Uint8Array}):number=>{
+    const classId=record.bytes[0x2b];
+    if(classId===undefined){
+      throw new RangeError('Native character class byte +0x2B is missing');
+    }
+    return movementTypeFromClassByte(classId);
+  }
 );
 
 /** Original 0x406906 class-byte to ordered movement type accessor. */
@@ -83,10 +115,18 @@ export const nativeClassMovementType=defineNativeFunction(
   }
 );
 
+export interface NativeCharacterRecordHost {
+  characterRecord(unitId:number):{bytes:Uint8Array};
+}
+
 /** Original 0x43FF6E: selects the `[0x30,0x18,0x0c]` movement table. */
 export const nativeMovementUsesLongFrames=defineNativeFunction(
   {address:'0x0043FF6E',name:'FUN_0043FF6E',evidence:'docs/native-main/pseudocode/0043ff6e.c'},
-  (classId:number)=>[0,3,4,11,13,17,20].includes(nativeMovementType(classId))
+  (
+    actor:{bytes:Uint8Array},host:NativeCharacterRecordHost
+  ):boolean=>[0,3,4,11,13,17,20].includes(
+    nativeMovementType(host.characterRecord(nativeReadFirstDwordActor(actor)))
+  )
 );
 
 export interface NativeMovementFrame {progress:number;frame:number;}
@@ -149,7 +189,8 @@ export function nativeMovementCameraStep(input:{
 export const nativeMovementFrames=defineNativeFunction(
   {address:'0x0044201B',name:'FUN_0044201B',evidence:'tests/fixtures/native-movement-animation.json'},
   (classId:number,direction:number,setting=1):NativeMovementFrame[]=>{
-    const step=(nativeMovementUsesLongFrames(classId)?[48,24,12]:[48,12,6])[setting];
+    const step=([0,3,4,11,13,17,20].includes(nativeClassMovementType(classId))
+      ?[48,24,12]:[48,12,6])[setting];
     if(step===undefined)throw new RangeError(`Unsupported native movement setting: ${setting}`);
     const bank=[1,2,0,2][direction];
     if(bank===undefined)throw new RangeError(`Unsupported native direction: ${direction}`);

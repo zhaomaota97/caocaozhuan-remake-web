@@ -18,10 +18,21 @@ that this range field was unrecovered was incorrect.
 The Web now highlights shape 1 plus origin and rejects enemy, hidden, dead
 and out-of-range item preview targets. It invokes native eligibility helper
 `0x41C4E9`'s mode-zero equivalent for its supported category gates. The
-geometry and eligibility helpers have independent native evidence; complete
-UI-driven item selection/result/inventory flow remains unverified. Item
-result mutation remains open, so these gates do not claim working item use.
+geometry and eligibility helpers have independent native evidence.
 
-Readable Web relation helper: `src/rules/nativeTargetEligibility.ts`.
-It only covers the verified relation-byte boundary; effect-specific status
-predicates from `0x420422` are not silently treated as eligible.
+The HP-item path is now verified end to end through the real action menu, item
+menu, item selection, item cancellation, Canvas target click, native HP
+controller, actor action flag and common-record stock decrement. The S00 E2E
+checks the native menu face/geometry, restores the target to maximum HP, marks
+the owner as acted, changes stock from one to zero and records no page errors.
+The remaining manual controllers 64..76 and their inventory writes are covered
+by the native controller matrix and scenario E2E; their shared dispatcher is
+`0x41DC43`.
+
+The Web implementation is the registered `nativeEffectTargetEligible` in
+`src/native/functions/effects.ts`; it covers the complete `0x420422` switch:
+terrain groups `0..19`, full HP/MP checks, native target flag bits, effect
+`0x39` slot/class exceptions, status groups, and the explicit default cases.
+The separate `0x4390EF` relation gate is `nativeEffectEligible` in the same
+module, with the native `<35` slot split. Its memory-derived fields remain
+explicit inputs, and `tests/unit/items.test.ts` exercises each switch family.

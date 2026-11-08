@@ -69,20 +69,22 @@ it('constructs 0x40E3A0/410/3E0 item objects without duplicating layout',()=>{
 
 it('destroys embedded item control through 0x40E1F0',()=>{
   const record={bytes:new Uint8Array(0x20)};
-  new DataView(record.bytes.buffer).setUint32(8,0x1234,true);
+  new DataView(record.bytes.buffer).setUint32(4,0x1234,true);
+  new DataView(record.bytes.buffer).setUint32(8,0x55,true);
   const calls:string[]=[];
-  nativeDestroyItemControl(record,{count:1,registry:{head:undefined}},{
+  const registry={head:{window:0x55,controller:record}};
+  nativeDestroyItemControl(record,{count:1,registry},{
     setVtable:()=>calls.push('vtable'),
     releaseExtra:()=>{},
     destroyExtension:()=>{},
-    remove:(_registry:unknown,window:number)=>calls.push(`remove:${window}`),
+    releaseNode:(node:{window:number})=>calls.push(`remove:${node.window}`),
     setWindowProc:(window:number,procedure:number)=>
       calls.push(`proc:${window}:${procedure}`),
     releaseRegistry:()=>calls.push('registry')
   } as any);
-  expect(calls).toEqual(['remove:0','proc:0:4660','registry']);
+  expect(calls).toEqual(['remove:85','proc:85:4660','registry']);
   expect(dword(record.bytes,4)).toBe(0);
-  expect(dword(record.bytes,8)).toBe(0);
+  expect(dword(record.bytes,8)).toBe(0x55);
 });
 
 it('initializes 0x40EAB7 dialog fields and ten-byte tail',()=>{
@@ -709,11 +711,14 @@ it('registers the fixed-control teardown after construction at 0x476E44',()=>{
     call:(address:string,...args:number[]):number=>{
       calls.push(`call:${address}:${args.join(',')}`);
       return 0;
+    },
+    appendCallback:(callback:number):boolean=>{
+      calls.push(`callback:${callback.toString(16)}`);return true;
     }
   };
   nativeInitializeFixedMenuControlChain(host);
   expect(calls).toEqual([
-    'record:4b6cd8','record:4b6a78','record:4b74f0','call:476e88:'
+    'record:4b6cd8','record:4b6a78','record:4b74f0','callback:476e88'
   ]);
 });
 
@@ -839,14 +844,12 @@ it('constructs and destroys the 0x45F6B0/720 action-dialog object',()=>{
   nativeInitializeActionDialogObject(record,global);
   expect(dword(record.bytes,0)).toBe(0x4867c8);
   expect(global.count).toBe(1);
-  const calls:string[]=[];
-  nativeDestroyActionDialogObject(record,{count:1},{
+  nativeDestroyActionDialogObject(record,global,{
     resolveChild:()=>undefined,
     releaseChild:()=>undefined,
     isWindowEnabled:()=>true,
     removeWindowController:()=>undefined,
-    setWindowProc:()=>0,
-    releaseBase:()=>calls.push('release')
+    setWindowProc:()=>0
   } as any);
-  expect(calls).toEqual(['release']);
+  expect(global.count).toBe(0);
 });

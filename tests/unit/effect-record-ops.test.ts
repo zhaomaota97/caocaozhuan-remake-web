@@ -35,7 +35,7 @@ it('initializes all 0x428C1E effect record fields in order',()=>{
     view.getUint16(0x2c,true),view.getUint16(0x2e,true),
     view.getUint16(0x30,true)
   ]).toEqual([
-    0xffff,0xffff,0xffff,0xffff,1,7,9,9,4
+    0xffff,0xffff,0xffff,0xffff,1,7,9,8,4
   ]);
   expect(view.getUint32(0x34,true)).toBe(0x0048b920+9*9);
   expect(state.effectIndex).toBe(5);

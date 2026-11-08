@@ -17,7 +17,6 @@ export const nativeAcceptSettingsDialog=defineNativeFunction(
   {
     address:'0x0045D275',
     name:'FUN_0045d275',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0045d275.c'
   },
   (record:{bytes:Uint8Array},host:NativeSettingsControlHost):void=>{
@@ -30,7 +29,6 @@ export const nativeCancelSettingsDialog=defineNativeFunction(
   {
     address:'0x0045D299',
     name:'FUN_0045d299',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0045d299.c'
   },
   (record:{bytes:Uint8Array},host:NativeSettingsControlHost):void=>{
@@ -46,7 +44,6 @@ export const nativeRefreshSettingsControls=defineNativeFunction(
   {
     address:'0x0045D5A2',
     name:'FUN_0045d5a2',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0045d5a2.c'
   },
   (
@@ -73,7 +70,6 @@ export const nativeClearCommandImages=defineNativeFunction(
   {
     address:'0x0045F680',
     name:'FUN_0045f680',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0045f680.c'
   },
   (
@@ -102,7 +98,6 @@ export const nativeResetSettingsLayout=defineNativeFunction(
   {
     address:'0x0045F0E0',
     name:'FUN_0045f0e0',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0045f0e0.c'
   },
   (host:NativeSettingsSurfaceHost):void=>{

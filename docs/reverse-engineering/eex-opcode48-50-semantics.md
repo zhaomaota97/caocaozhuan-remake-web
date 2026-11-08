@@ -68,3 +68,28 @@ Both handlers' successful target effects remain incompletely validated. Their
 parameter order, sentinel widths, return statuses and branch calls are taken
 directly from native pseudocode; the target rendering/state functions remain
 separate reverse-engineering tasks.
+
+## Browser integration status
+
+Opcode 48 now preserves the native runtime-mode split in the Web runner. In
+runtime mode 3 it invokes the scene-command sink corresponding to `0x4570EE`.
+In every other mode it forwards `(value2, x, y, 0, value2B, value0D)` to
+`0x42909D`, which calls `0x428EB0`, allocates the shared `0x49CF68` record,
+attaches its PMAPOBJ workspace and marks it active. Unit tests cover both
+branches and their exact forwarded values; an S00 E2E allocates live record 22
+for identity `0x1012` at `(5,5)` with a `0x3C000`-byte source. Opcode 48's
+resulting frame rendering remains part of the open `0x427A94` effect-render
+boundary.
+
+The previous opcode-50 map-effect fallback replayed a `Meff` clip. That was not
+the native branch. Runtime mode 0 now executes the registered
+`0x429159 -> 0x429266 -> 0x42869C` chain against the live type-4 effect record.
+`0x429266` leaves its distance workspace at `DAT_004AAB68`, and `0x42869C`
+consumes it through `0x42836E`. The path arena offset is `pathBit << 10`, whose
+bit-zero region is 0x400 bytes, not a zero-length allocation.
+
+A controlled native probe and the Web E2E both produce
+`[1,1,1,2,2,2,0x12,0xEF]` for object `(5,5,3,3)`, destination `(8,8)`,
+trailing value `2`; both leave 63 distance cells and record state `2` with
+terrain pointer `0x48B920`. See
+`analysis/native-effect-target-path-validation.json`.

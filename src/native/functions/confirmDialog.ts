@@ -43,7 +43,6 @@ export const nativeLayoutConfirmDialog=defineNativeFunction(
   {
     address:'0x0046F335',
     name:'FUN_0046f335',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046f335.c'
   },
   (
@@ -84,13 +83,13 @@ export const nativeLayoutConfirmDialog=defineNativeFunction(
     if(currentStyle===undefined){
       throw new Error('Native confirm message control 0x534 has no style');
     }
-    host.setDialogItemStyle(0x534,(currentStyle&-2)|(styleBit&1));
+    host.setDialogItemStyle(0x534,(currentStyle&-2)|(styleBit>>>0));
     host.setDialogItemText(0x534,message);
     if(title!==null)host.setDialogWindowText(title);
     host.resizeDialog(extraWidth,extraHeight);
 
     const availableWidth=host.clientWidth();
-    const buttons=[...host.dialogButtons()];
+    const buttons=[...host.dialogButtons()].slice(0,3);
     for(let index=1;index<buttons.length;index++){
       const button=buttons[index]!;
       let insertion=index;

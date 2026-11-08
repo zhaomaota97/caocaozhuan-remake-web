@@ -127,7 +127,6 @@ export const nativeRenderHitArea=defineNativeFunction(
   {
     address:'0x0046FC40',
     name:'FUN_0046fc40',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046fc40.c'
   },
   (
@@ -148,7 +147,6 @@ export const nativeRenderEffectArea=defineNativeFunction(
   {
     address:'0x0046FD6F',
     name:'FUN_0046fd6f',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046fd6f.c'
   },
   (
@@ -190,7 +188,6 @@ export const nativeLayoutItemAreas=defineNativeFunction(
   {
     address:'0x0046FE96',
     name:'FUN_0046fe96',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046fe96.c'
   },
   (
@@ -214,15 +211,15 @@ export const nativeInitializeItemDetail=defineNativeFunction(
   {
     address:'0x0046FA85',
     name:'FUN_0046fa85',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046fa85.c'
   },
   (
-    controller:NativeModalRecord,itemId:number,
+    controller:NativeModalRecord,
     global:{registry?:NativeWindowControllerRegistry},
     host:NativeItemDetailInitializeHost
   ):void=>{
     const window=readU32(controller,4);
+    const itemId=controller.bytes[0x2024]??0;
     const item=host.itemRecord(itemId);
     host.setDlgItemText(window,0x523,Uint8Array.from([0]));
     host.setDlgItemText(window,0x522,item);

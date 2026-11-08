@@ -1,0 +1,23 @@
+{
+  "source": "KANKYOU control 1036 on the original isolated GUI thread",
+  "trace": "analysis/live-startup-20261028-225246/events.jsonl",
+  "control": 1036,
+  "checkedState": 1,
+  "uncheckedState": 0,
+  "stateMessage": "BM_GETCHECK (0x00F0)",
+  "toggleMessage": "BM_CLICK (0x00F5)",
+  "captures": {
+    "checked": {
+      "file": "settings-checkbox-control-checked.png",
+      "sha256": "3ab053d59a7fde5e84ebdec323388307061ee6f13df5cef5b59a253a3f41929e"
+    },
+    "pressed": {
+      "file": "settings-checkbox-control-pressed.png",
+      "sha256": "3d70c0d9a4dd20c4f6c4eb48f7c19de7da386e1ffb5b80464fcc084bda516d16"
+    },
+    "unchecked": {
+      "file": "settings-checkbox-control-unchecked.png",
+      "sha256": "11e1ee2b07711786422ed8bfec4583e72806a7ee58c44c9088fbed3b35affc5d"
+    }
+  }
+}

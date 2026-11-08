@@ -1,0 +1,10 @@
+{
+  "overrides": [
+    {
+      "address": "4181dd",
+      "declaredArguments": 1,
+      "effectiveArguments": 2,
+      "reason": "docs/native-main/pseudocode/004181dd.c reads stack0x00000004 for the second parameter; Ghidra omits it from the fastcall signature"
+    }
+  ]
+}

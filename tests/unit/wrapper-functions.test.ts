@@ -87,7 +87,8 @@ it('initializes object identity and resolves character records',()=>{
     expect(index).toBe(3);return character;
   }};
   nativeQueryObjectClass(object,host);
-  nativeFormatObjectUnitName(object,host);
+  expect([...nativeFormatObjectUnitName(object,host)])
+    .toEqual([0x41,0x42,0x43,0x44]);
   expect([...character.bytes.slice(0x37,0x3b)])
     .toEqual([0x41,0x42,0x43,0x44]);
 });
@@ -192,6 +193,9 @@ function iconHost(events:string[]){
     record:(address:number)=>records.get(address)!,
     call:(address:string)=>{
       events.push(`call:${address}`);return 0;
+    },
+    appendCallback:(callback:number)=>{
+      events.push(`callback:${callback.toString(16)}`);return true;
     }
   };
 }
@@ -275,7 +279,7 @@ it('preserves the four 0x40B60E/65A/6A6/6F2 wrapper call orders',()=>{
     const events:string[]=[];
     run(iconHost(events));
     expect(events[0]).toBe(`name:${address}`);
-    expect(events.at(-1)).toBe(`call:${target}`);
+    expect(events.at(-1)).toBe(`callback:${target}`);
   }
 });
 

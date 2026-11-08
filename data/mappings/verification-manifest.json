@@ -1,30 +1,79 @@
 {
-  "generated": "2026-10-17",
+  "generated": "2026-11-09",
   "checks": [
     {
       "name": "runtime Ls12 decoder",
-      "evidence": "analysis/decoder-validation-final.json",
+      "evidence": "data/mappings/decoder-validation-final.json",
       "metric": "3/3 byte comparisons",
       "passed": true,
       "scope": ""
     },
     {
       "name": "native map readers",
-      "evidence": "analysis/native-map-reader-validation.json",
+      "evidence": "data/mappings/native-map-reader-validation.json",
       "metric": "784646/784646",
       "passed": true,
       "scope": ""
     },
     {
       "name": "save object codec",
-      "evidence": "analysis/native-save-object-validation.json",
+      "evidence": "docs/reverse-engineering/native-save-object-validation.json",
       "metric": "5120/5120",
       "passed": true,
       "scope": ""
     },
     {
+      "name": "0x40AA39 arbitrary owner-draw color inputs",
+      "evidence": "analysis/native-owner-draw-40aa39-web-diff.json; tools/probe-native-owner-draw-40aa39.py; tools/verify-native-owner-draw-40aa39.ts; tests/unit/owner-draw.test.ts",
+      "metric": "1176/1176 native/Web cases; all 256 channel values; all 256 palette indices",
+      "passed": true,
+      "scope": "Unmodified native 0x40AA39 with controlled tile/DIB state and intercepted typed leaves; return value, low-depth remap arguments and in-place palette writes match Web."
+    },
+    {
+      "name": "0x427FF2 arbitrary PMAP map masks",
+      "evidence": "analysis/native-map-mask-427ff2-web-diff.json; tools/probe-native-map-mask-427ff2.py; tools/verify-native-map-mask-427ff2.ts",
+      "metric": "265/265 native/Web cases; 4000 words / tile-index / stride / X-wrap states",
+      "passed": true,
+      "scope": "Unmodified native 0x427FF2 with controlled mask words, tile indices, row stride and start X; complete leaf-call order and every 8x8 blit match Web."
+    },
+    {
+      "name": "live R_36 branch 1/1 selection",
+      "evidence": "analysis/live-r36-branch-selection-validation.json; tools/verify-live-r36-branch-selection.py; tools/observe-live-scene-controller.py",
+      "metric": "row1 0xFFFF/result0 -> row1 20/result1 -> cursor5015 opcode20",
+      "passed": true,
+      "scope": "Live slot-2 native 0x4119E7 predicate selection and branch 1/1 entry; presentation continuation remains a separate open boundary."
+    },
+    {
+      "name": "live R_36 branch 1/1 post-dialogue continuation",
+      "evidence": "analysis/live-r36-branch1-continuation-validation.json; analysis/live-r36-branch1-continuation-observation.json; analysis/live-startup-20261108-004831; tools/verify-live-r36-branch1-continuation.py; tools/observe-live-scene-controller.py; tests/e2e/native-save-roster.spec.ts",
+      "metric": "native cursor5015 -> 3 waits -> 5101 -> restart4884/7; Web trace contains 5101/opcode0",
+      "passed": true,
+      "scope": "The selected object 0x1014 runs 0x4181DD, completes the branch 1/1 dialogue through three native waits, resumes at 5101, and restarts the R_36 scan at 4884 where opcode 7 consumes the event latch. The Web E2E asserts the same 5101/opcode0 completion and requires executedBranches=[1:1] with no remaining dialogue."
+    },
+    {
+      "name": "live selected-object R_36 branches 1/2-1/7",
+      "evidence": "analysis/live-r36-object-branch-matrix-validation.json; tools/verify-live-r36-object-branch-matrix.py; tools/verify-live-r36-object-branch.py; tools/observe-live-scene-controller.py; tests/e2e/native-save-roster.spec.ts",
+      "metric": "6/6 native body offsets matched by 6/6 Web eexCommandTrace assertions",
+      "passed": true,
+      "scope": "Live slot-2 scene-controller selection runs 0x4181DD for identities 0x1013,0x1006,0x100F,0x1001,0x100C,0x1017 and enters branches 1/2-1/7 at body offsets 5128,5209,5290,5359,5492,5710. The Web E2E asserts those same offsets and opcodes in eexCommandTrace."
+    },
+    {
+      "name": "live R_36 opcode-45 predicate matrix",
+      "evidence": "analysis/live-r36-predicate-matrix-validation.json; tools/verify-live-r36-predicate-matrix.py",
+      "metric": "7/7 predicate matches; branches 1/1-1/7 bodies captured",
+      "passed": true,
+      "scope": "Live slot-2 row1 writes produce result1 for values 20,19,6,15,1,12,23. Branch 1/1 enters through the direct row writer and selected-object controller identities enter branches 1/2-1/7; post-dialogue continuation remains open."
+    },
+    {
+      "name": "live slot-2 scene-controller entry",
+      "evidence": "analysis/live-scene-controller-validation.json; analysis/live-r36-branch2thread-observation.json; tools/verify-live-scene-controller-observation.py",
+      "metric": "runtime mode 2; exact 4298B6/40B913/4281B3/428160/427F8E/427FF2/427A94/429908 chain; 21 controller/render iterations",
+      "passed": true,
+      "scope": "Corrected live RVA hook for 0x429733 proves the default slot-2 scene-controller and render loop; selected-object controller variants remain open."
+    },
+    {
       "name": "battle save codec",
-      "evidence": "analysis/native-battle-save-validation.json",
+      "evidence": "docs/reverse-engineering/native-battle-save-validation.json",
       "metric": "1160/1160",
       "passed": true,
       "scope": ""
@@ -32,7 +81,7 @@
     {
       "name": "combat magnitude",
       "evidence": "analysis/native-combat-magnitude-validation.json",
-      "metric": "652/652",
+      "metric": "839/839",
       "passed": true,
       "scope": ""
     },
@@ -45,7 +94,7 @@
     },
     {
       "name": "EEX dispatcher",
-      "evidence": "analysis/native-eex-dispatch-validation.json",
+      "evidence": "docs/reverse-engineering/native-eex-dispatch-validation.json",
       "metric": "59/59",
       "passed": true,
       "scope": ""
@@ -66,21 +115,21 @@
     },
     {
       "name": "on-disk format inventory",
-      "evidence": "analysis/game-format-inventory.json",
+      "evidence": "data/mappings/game-format-inventory.json",
       "metric": "239 files",
       "passed": true,
       "scope": ""
     },
     {
       "name": "effect blend",
-      "evidence": "analysis/native-effect-blend-validation.json",
+      "evidence": "data/mappings/native-effect-blend-validation.json",
       "metric": "72/72 batches",
       "passed": true,
       "scope": ""
     },
     {
       "name": "status recovery",
-      "evidence": "analysis/native-status-recovery-validation.json",
+      "evidence": "data/mappings/native-status-recovery-validation.json",
       "metric": "2640/2640",
       "passed": true,
       "scope": ""
@@ -94,7 +143,7 @@
     },
     {
       "name": "Data.e5 reference audit",
-      "evidence": "analysis/data-entry-reference-audit.json",
+      "evidence": "data/mappings/data-entry-reference-audit.json",
       "metric": "entries 0-5 explicit / 6-9 open",
       "passed": true,
       "scope": ""
@@ -128,15 +177,78 @@
       "scope": ""
     },
     {
+      "name": "native target-list full matrix",
+      "evidence": "data/mappings/native-target-candidates-full.json",
+      "metric": "2048 contexts / 5834 rows",
+      "passed": true,
+      "scope": "0x436586 mode 0, all Sv08 actors/shapes/flags/HP modes"
+    },
+    {
+      "name": "native AI movement search",
+      "evidence": "tests/unit/movement-paths.test.ts; tests/e2e/s00-load.spec.ts",
+      "metric": "all saved actor maps / non-origin browser action",
+      "passed": true,
+      "scope": "0x438308 wave expansion plus the full 0x43AD1C per-actor turn state machine"
+    },
+    {
+      "name": "native AI score input integration",
+      "evidence": "analysis/live-startup-20261026-151657/events.jsonl; analysis/live-startup-20261027-011223/events.jsonl; analysis/live-startup-20261029-033039/events.jsonl; tests/unit/ai.test.ts; tests/unit/items.test.ts; tests/e2e/s00-load.spec.ts; src/app/session.ts",
+      "metric": "fixed-seed ordinary/effect scoring / live leader identity / class filter / coverage risk / 0x43AD1C target and movement state / 27-byte weapon-order table hash",
+      "passed": true,
+      "scope": "0x438A20, 0x4391DC/0x4395AE and 0x43AAFB consume runtime records rather than fixed host defaults"
+    },
+    {
+      "name": "strategy attack-effect fallback parity",
+      "evidence": "docs/native-main/pseudocode/004218d6.c; tests/unit/battle-action-presentation.test.ts; tests/unit/strategy-presentation.test.ts; tests/e2e/s00-load.spec.ts; src/app/session.ts; src/host/battleCanvas.ts",
+      "metric": "0x4218D6 UNIT_ATK surface selection / mode 1 mirrored composition / 0x45137C terrain clipping / 20 ms overlay restore / actor +6 coordinate / 0x45503F target origin / 0x454F10 target focus / 0x421879 client-center MEFF / 0x421CE5 effect-icon MEFF queue / target-view refresh",
+      "passed": true,
+      "scope": "effect 10 observes mode 2 and the exact 0x1000 surface call; remaining 0x4214BF wait/present/target sinks stay explicit"
+    },
+    {
+      "name": "native shop child controllers",
+      "evidence": "tests/unit/native-shop-dialog-bridge.test.ts; tests/e2e/s00-load.spec.ts",
+      "metric": "3 modal procedures / native row authority",
+      "passed": true,
+      "scope": "dialog initialization, child page switching, teardown and 0x468877 affordability"
+    },
+    {
+      "name": "native item-detail modal lifecycle",
+      "evidence": "tests/unit/native-item-detail-dialog-bridge.test.ts; tests/e2e/s00-load.spec.ts",
+      "metric": "placement / command / destroy order",
+      "passed": true,
+      "scope": "0x46D0F8, 0x46D22E, 0x46F9BA, 0x46FA85 and 0x470036"
+    },
+    {
+      "name": "native UI resource/control/cursor inventory",
+      "evidence": "data/mappings/native-ui-parity.json; tests/unit/native-ui-parity.test.ts; tests/unit/native-cursor.test.ts; tests/e2e/s00-load.spec.ts",
+      "metric": "32 captures / 32 dialogs / 382 controls / 24 cursor modes / 4 floating children / APPMENU 3 roots 15 items",
+      "passed": true,
+      "scope": "inventory, native captures, style extraction, state transitions and browser message order pass; zero open gaps"
+    },
+    {
+      "name": "host viewport overflow ownership",
+      "evidence": "src/styles.css; tests/e2e/s00-load.spec.ts",
+      "metric": "document vertical scroll locked / battlefield owns internal scrolling",
+      "passed": true,
+      "scope": "Host page cannot scroll vertically; the fixed native game surface and inspector retain internal scrolling"
+    },
+    {
+      "name": "native cursor mode host dispatch",
+      "evidence": "data/mappings/native-cursor-manifest.json; src/host/nativeCursor.ts; tests/unit/native-cursor.test.ts; tests/e2e/s00-load.spec.ts",
+      "metric": "24 native modes / 12 application resources / 12 system cursors / reset",
+      "passed": true,
+      "scope": "Every cursor-table entry is applied to the visible host cursor and mode 12 restores the system arrow"
+    },
+    {
       "name": "Yuxi critical static chain",
-      "evidence": "tools/verify_yuxi_critical_static.py",
+      "evidence": "docs/reverse-engineering/tool-sources/verify_yuxi_critical_static.py",
       "metric": "5/5",
       "passed": true,
       "scope": ""
     },
     {
       "name": "ordinary hit static chain",
-      "evidence": "tools/verify_hit_static.py",
+      "evidence": "docs/reverse-engineering/tool-sources/verify_hit_static.py",
       "metric": "5/5",
       "passed": true,
       "scope": ""
@@ -164,89 +276,1382 @@
     },
     {
       "name": "DATA.E5 unused sparse entries",
-      "evidence": "tools/verify_data_entries_unused.py",
+      "evidence": "docs/reverse-engineering/tool-sources/verify_data_entries_unused.py",
       "metric": "4/4 shape checks",
       "passed": true,
       "scope": ""
     },
     {
       "name": "Koeicda export/message semantics",
-      "evidence": "analysis/koeicda-exports.md",
+      "evidence": "docs/reverse-engineering/koeicda-exports.md",
       "metric": "20 exports / 4 MP3Serv messages",
       "passed": true,
       "scope": ""
     },
     {
       "name": "AutoDLL ASave jump analysis",
-      "evidence": "analysis/autodll-asave.md",
+      "evidence": "docs/reverse-engineering/autodll-asave.md",
       "metric": "ASave jump targets documented",
       "passed": true,
       "scope": ""
     },
     {
       "name": "resource DLL common-code audit",
-      "evidence": "analysis/resource-dll-common-code.md",
+      "evidence": "docs/reverse-engineering/resource-dll-common-code.md",
       "metric": "4 resource DLLs share .text",
       "passed": true,
       "scope": ""
     },
     {
       "name": "resource DLL resource map",
-      "evidence": "analysis/resource-dll-resource-map.csv",
+      "evidence": "docs/reverse-engineering/resource-dll-resource-map.csv",
       "metric": "304 resource records",
       "passed": true,
       "scope": ""
     },
     {
+      "name": "DLL static callgraph summary",
+      "evidence": "analysis/dll-callgraph-summary.json",
+      "metric": "6 DLL graphs / 1866 edges",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "EEX opcode coverage matrix",
+      "evidence": "analysis/eex-coverage-matrix.json",
+      "metric": "108 opcode slots classified",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "EEX opcode corpus usage",
+      "evidence": "analysis/eex-opcode-usage.json",
+      "metric": "117 files / 2320 bodies including nested conditions",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "live EEX cursor and opcode 20",
+      "evidence": "analysis/live-startup-20261017-194421/eex-cursor-summary.json",
+      "metric": "26 dispatches / opcode 20 cursor",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "native attack controller order",
+      "evidence": "docs/reverse-engineering/native-attack-controller-order.md",
+      "metric": "7 ordered stages documented",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "native attack stage graph",
+      "evidence": "analysis/native-attack-stage-graph.json",
+      "metric": "7 source-backed stages",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "battle faction/status predicates",
+      "evidence": "docs/reverse-engineering/battle-faction-counting.md",
+      "metric": "shared EEX count semantics documented",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "EEX high-frequency static semantics",
+      "evidence": "docs/reverse-engineering/eex-high-frequency-static-semantics.md",
+      "metric": "opcodes 52 and 9 documented",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "EEX high-frequency handler boundary",
+      "evidence": "analysis/native-eex-high-frequency-validation.json",
+      "metric": "opcode 9 boundary / opcode 52 target call",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "EEX opcode 52 effect dispatch",
+      "evidence": "docs/reverse-engineering/eex-opcode52-effect-dispatch.md",
+      "metric": "128-entry effect table semantics documented",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "EEX opcode 52 effect lookup",
+      "evidence": "analysis/native-eex-effect-dispatch-validation.json",
+      "metric": "3 live entries + missing key",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "EEX opcode 9 effect queue",
+      "evidence": "docs/reverse-engineering/eex-opcode9-effect-queue.md",
+      "metric": "queue target/drain semantics documented",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "EEX opcodes 48/50 semantics",
+      "evidence": "docs/reverse-engineering/eex-opcode48-50-semantics.md",
+      "metric": "high-frequency parameter branches documented",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "EEX opcodes 48/50 targets",
+      "evidence": "docs/reverse-engineering/eex-opcode48-50-targets.md",
+      "metric": "effect and actor target flows documented",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "EEX opcode 48 target dispatch",
+      "evidence": "analysis/native-eex-opcode48-target-validation.json",
+      "metric": "active effect target / fixed modes",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "EEX opcode 50 target boundary",
+      "evidence": "analysis/native-eex-opcode50-target-validation.json",
+      "metric": "missing/non-type4 return paths",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "EEX opcode 50 full target path",
+      "evidence": "analysis/native-effect-target-path-validation.json",
+      "metric": "two paths / bits 0 and 1 / native sequence release",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "S00 saved fire overlays",
+      "evidence": "analysis/native-save-fire-overlay-render-20261027.json",
+      "metric": "27 records / four 200 ms native phases",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "S00 fire overlay phase animation",
+      "evidence": "analysis/native-fire-overlay-phase-validation-20261027.json",
+      "metric": "4 native + 4 Web phases / 400 ms",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "campaign runtime map effects",
+      "evidence": "analysis/native-battle-effect-source-binding-20261027.json",
+      "metric": "7 stored objects / runtime spawn 8 / native render order",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "campaign save predicate branch selection",
+      "evidence": "tests/e2e/native-save-roster.spec.ts",
+      "metric": "7 captures / zero story actors at load / sentinel at resume / predicate-selected branches / zero unsupported",
+      "passed": true,
+      "scope": "The load boundary keeps the native 8x0x0C story-actor table zero; resume installs 0xFFFF empty-slot sentinels immediately before 0x4331BE can create actors. slot 2 and slot 9 defer while captured branches execute; six visible objects drive R_36 1/1,1/2,1/4,1/5,1/6,1/7"
+    },
+    {
+      "name": "campaign native sortie continuation",
+      "evidence": "analysis/native-story-continuation-validation.json; tools/verify_story_campaign_continuation.py; tests/e2e/native-save-roster.spec.ts",
+      "metric": "mode-2 load / resource-297 native button / 605x484 party window",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "EEX opcode 8/13/50 and sortie mode writes",
+      "evidence": "tests/unit/eex-command-handlers.test.ts; tests/unit/eex-terminate-13.test.ts; tests/unit/unit-tab-selection.test.ts; docs/reverse-engineering/eex-opcode13-termination.md",
+      "metric": "common word +2 / mode-2 refresh / status 1 and 7 / opcode-50 reset / sortie tab-3 ordering / campaign battle flags unchanged",
+      "passed": true,
+      "scope": "registered 0x41431E, 0x4143AE, 0x4132D4 and 0x42C858 order; R_36 1/0 has no battle-transition opcode"
+    },
+    {
+      "name": "native next actionable unit",
+      "evidence": "tests/e2e/native-save-roster.spec.ts; src/app/session.ts; docs/reverse-engineering/battle-turn-lifecycle-port.md",
+      "metric": "slot-1 native rotation [3,5,6,7,8] / final 0x4B4238=5",
+      "passed": true,
+      "scope": "registered 0x44E706 is called by the toolbar next-unit path over live actor memory"
+    },
+    {
+      "name": "native AI action-order side state",
+      "evidence": "tests/unit/ai.test.ts; tests/e2e/native-save-roster.spec.ts; analysis/live-startup-20261026-151657/events.jsonl",
+      "metric": "slot-1 51 active +0x0B values / side ranges 0..0x22 and 0x23..0x72",
+      "passed": true,
+      "scope": "the live phase loop rereads actor eligibility; full native battle-session dispatch remains open"
+    },
+    {
+      "name": "manual HP item menu result and inventory",
+      "evidence": "tests/e2e/s00-load.spec.ts; tests/unit/items.test.ts; docs/reverse-engineering/strategy-item-target-boundary.md",
+      "metric": "action menu -> item menu -> Canvas target / max HP / acted / stock 1->0",
+      "passed": true,
+      "scope": "HP item path is end to end; the remaining manual controllers 64..76 use the same native dispatcher"
+    },
+    {
+      "name": "end-turn command-state handoff",
+      "evidence": "tests/e2e/native-save-roster.spec.ts; src/app/session.ts; analysis/live-startup-20261026-151657/events.jsonl",
+      "metric": "native command byte 6 during AI / 0 on player return",
+      "passed": true,
+      "scope": "0x40BE20 clears command byte +1; 0x44EEC5 turn index +2 and 0x44E851 pass +0x10=2 match native"
+    },
+    {
+      "name": "EEX opcode 63 zero-based Web bridge",
+      "evidence": "tests/e2e/native-save-roster.spec.ts; src/app/session.ts; docs/reverse-engineering/eex-turn-predicate-web.md",
+      "metric": "turn index 1 -> displayed turn 2 / equality and less-than probes",
+      "passed": true,
+      "scope": "registered 0x411652 receives the native zero-based turn, not Web currentTurn directly"
+    },
+    {
+      "name": "movement interpolation terrain masks",
+      "evidence": "tests/e2e/s00-load.spec.ts; tests/unit/unit-terrain.test.ts; src/native/functions/unitTerrain.ts; docs/reverse-engineering/unit-terrain-clipping.md",
+      "metric": "terrain 9 / native movement samples / masked alpha pixels / 32 terrain-13 layer combinations / nonzero overlay copy direction",
+      "passed": true,
+      "scope": "0x45137C mask semantics cover idle, movement interpolation and attack presentation; 240 attack-bank and 640 MOV/SPC frame-facing-mask cases match 2,457,600 source/mask pixels; the native size dispatch uses the 64px table only for size 0x40, and terrain-13 MARK overlays copy resource-to-local before both draws"
+    },
+    {
+      "name": "native actor status overlay mask matrix",
+      "evidence": "docs/native-main/pseudocode/0043eb1f.c; docs/reverse-engineering/native-actor-status-icons.json; data/mappings/status-icon-art.json; src/native/functions/animation.ts; tests/unit/animation.test.ts; tests/e2e/s00-load.spec.ts; package.json",
+      "metric": "512 captured flags/status/phase icon calls / 3 native icon resources / 812 live Canvas mask-phase-palette compositions / empty-mask gate",
+      "passed": true,
+      "scope": "Every captured flags/status/phase row matches resource and tile-relative x; mask 0x08 uses 0x1A2C0 at x=4/28 for even/odd phases. All seven masks in both parities across all 58 Spalet records are composed on one real Canvas actor with an icon-free same-frame baseline, including the custom destination-cell icon origin. Other actor arts and presentation visibility states remain open"
+    },
+    {
+      "name": "native MARK status-icon call matrix",
+      "evidence": "analysis/native-status-icon-render-20261103.json; tools/probe-native-status-icon-render.py; data/mappings/status-icon-art.json; tests/unit/status-icon-art.test.ts; src/host/battleCanvas.ts",
+      "metric": "256 status/phase rows / 0x451913 icon calls / 3 raw 16x16 Mark indices / live native palette composition",
+      "passed": true,
+      "scope": "Verified for the direct native status-icon renderer call inputs, phase-selected resource offsets and raw Mark-index resource identity. Destination-pixel reconstruction and selection-state actor/status overlay composition remain open and are tracked by the range battlefield group"
+    },
+    {
+      "name": "EEX opcode 37 coordinate bridge",
+      "evidence": "tests/e2e/native-save-roster.spec.ts; src/app/session.ts; docs/reverse-engineering/eex-coordinate-predicate-web.md",
+      "metric": "live occupancy hit / empty-cell miss / zero unsupported predicates",
+      "passed": true,
+      "scope": "0x411B50 and 0x45B371 consume the real actor table; runtime mode comes from 0x4AC63C"
+    },
+    {
+      "name": "EEX segment-1 predicate inventory",
+      "evidence": "tools/audit-eex-branch-predicates.ts; tests/e2e/native-save-roster.spec.ts; docs/reverse-engineering/eex-branch-predicate-coverage.md",
+      "metric": "13 predicate opcodes / config byte 64 hit and miss",
+      "passed": true,
+      "scope": "all shipped segment-1 predicate opcode families have a Web bridge"
+    },
+    {
+      "name": "EEX all-scenario predicate bridge audit",
+      "evidence": "tests/e2e/eex-branch-predicate-audit.spec.ts; tests/fixtures/eex-branch-predicates.json; tools/audit-eex-branch-predicates.ts",
+      "metric": "58 scenarios / 5,002 predicates / zero unsupported",
+      "passed": true,
+      "scope": "real Web host evaluation passed for every shipped predicate; branch-body execution remains separate"
+    },
+    {
+      "name": "EEX branch-body dispatch gate",
+      "evidence": "tests/unit/eex-opcode-corpus.test.ts; tests/unit/eex.test.ts; docs/reverse-engineering/eex-opcode15-scene-option.md",
+      "metric": "all body action opcodes / R_58 opcode 15 / SVCMN write and reset",
+      "passed": true,
+      "scope": "opcode 15 was the only action-dispatch gap; body opcode coverage is now explicitly gated"
+    },
+    {
+      "name": "EEX all-branch runner execution",
+      "evidence": "tests/unit/eex-opcode-corpus.test.ts; tests/helpers/nullEexHost.ts",
+      "metric": "2,320 bodies x 2 predicate paths / 4,640 runs / zero unsupported",
+      "passed": true,
+      "scope": "all shipped branch bodies execute through the runner with a strict side-effect-free host"
+    },
+    {
+      "name": "save confirmation prompt classification",
+      "evidence": "analysis/live-startup-20261025-085252/events.jsonl; analysis/live-startup-20261025-085843/events.jsonl; docs/reverse-engineering/native-save-dialog-callback-20261025.md",
+      "metric": "fixed progress/save prompt / accepted and cancelled / no overwrite face",
+      "passed": true,
+      "scope": "0x41B16A always uses the fixed save prompt; Web already matches the same visible template"
+    },
+    {
+      "name": "native UI save/load round trip",
+      "evidence": "analysis/native-save-ui-roundtrip-validation.json; analysis/live-startup-20261028-045551/events.jsonl; analysis/live-startup-20261028-045756/events.jsonl; tools/verify_native_save_roundtrip.py",
+      "metric": "slot 8 / mode 3 / 13 exact persistent snapshots",
+      "passed": true,
+      "scope": "native UI save dispatcher writes SV08D/S/E; a fresh process reloads map 41 and mode 3 with all persistent regions byte-exact"
+    },
+    {
+      "name": "battle-save live actor projection",
+      "evidence": "tests/e2e/s00-load.spec.ts; tests/unit/character-save.test.ts; tests/unit/save-load-route.test.ts; tests/unit/native-save-header.test.ts; src/app/session.ts",
+      "metric": "cached view 1/2/(0,0) ignored; actor 77/13/(10,6) is encoded into the S partition and restored",
+      "passed": true,
+      "scope": "Verified for live actor HP/MP/coordinates in the browser S-actor save round trip; other save-slot contents remain structurally covered"
+    },
+    {
+      "name": "battle non-unit PMAPOBJ render integration",
+      "evidence": "tests/e2e/s00-load.spec.ts; src/host/battleCanvas.ts; docs/reverse-engineering/native-battle-effect-source-binding-20261027.md",
+      "metric": "changed Canvas pixels / final 48x64 record rectangle",
+      "passed": true,
+      "scope": "0x427A94/0x42A2C4/0x47E09B render non-unit records; arbitrary uncaptured variants remain open"
+    },
+    {
+      "name": "runtime opcode-48 effect render binding",
+      "evidence": "tests/e2e/s00-load.spec.ts; tests/unit/effect-spawn.test.ts; src/host/battleCanvas.ts; docs/native-main/pseudocode/004270d3.c; docs/reverse-engineering/native-battle-effect-source-binding-20261027.md",
+      "metric": "runtime PMAP prerequisites / PMAP scene-index and 16-bit layer words / absolute source-base conversion / changed Canvas pixels",
+      "passed": true,
+      "scope": "opcode-48 runtime records load the scene-selected PMAP and PMAPOBJ, resolve 0x4270D3 layer words and +0x10 as an absolute source base, then render the 48x64 frame"
+    },
+    {
+      "name": "0x426DB2 PMAPOBJ cache and object lifecycle",
+      "evidence": "docs/native-main/pseudocode/00426db2.c; docs/native-main/pseudocode/00426ff1.c; docs/native-main/pseudocode/00427040.c; src/native/functions/effectSpawn.ts; tests/unit/effect-spawn.test.ts; tests/e2e/s00-load.spec.ts",
+      "metric": "15-slot cache miss evicts the oldest class / type 0xCE uses default slot / all-128-object overflow uses default slot / cache hit avoids PMAPOBJ reload / non-0x1000 identity rejection / native-RNG random placement / 0x429017 awaits 0x41E405 and runs 0x426ABD before scanning / +0x28 collision scan / 0x429266 bounds-only neighbour expansion with 0xFEFF blocked cells / 0x42869C low-word exhaustion return / param-4 zeroing / fixed 0x3C000 workspace",
+      "passed": true,
+      "scope": "Static native cache/object and spawn-fallback branches are closed; scene-controller and map-mask combinations outside captured scenes remain in the dynamic PMAPOBJ scope"
+    },
+    {
+      "name": "0x4284C5 path-bit allocation return contract",
+      "evidence": "docs/native-main/pseudocode/004284c5.c; src/native/functions/bitmapIndexOps.ts; tests/unit/bitmap-index-ops.test.ts",
+      "metric": "low bits 0..15 return the bit index / bits 16..31 preserve the mask high word / full bitmap returns 0xFFFF",
+      "passed": true,
+      "scope": "Verified for the complete 32-bit registered return value; path callers continue to consume the native low word"
+    },
+    {
+      "name": "native 0x48B9D8 input-class table",
+      "evidence": "docs/native-main/pseudocode/00427f04.c; src/native/functions/bitmapIndexOps.ts; tests/unit/bitmap-index-ops.test.ts; tests/fixtures/native-map-projection.json",
+      "metric": "256 bytes / PE file offset 0x8A3D8 / 0xE0=2, 0xEF=1 / SHA-256 6f3c60ebd9dfa1329276651f650f9731700abd0bfd24946924f4936cdc9aa14e",
+      "passed": true,
+      "scope": "The complete static input-class table matches the original PE bytes, not only sampled value ranges"
+    },
+    {
+      "name": "0x426EFE effect-cache registration ownership",
+      "evidence": "docs/native-main/pseudocode/00426efe.c; src/native/functions/effectSpawn.ts; src/native/functions/bitmapIndexOps.ts; tests/unit/effect-spawn.test.ts; data/native/port-coverage.json",
+      "metric": "15-entry cache lookup registered in effectSpawn / ushort parameter comparison / no 0x426AFE class-id substitute",
+      "passed": true,
+      "scope": "0x426EFE is registered only as the pseudocode-defined effect cache lookup; the unsupported class-id table registration was removed"
+    },
+    {
+      "name": "opcode-45 shipped R-script inventory",
+      "evidence": "tools/audit-eex-opcode45.ts; tests/unit/eex-opcode45-inventory.test.ts; docs/reverse-engineering/eex-opcode45-row-predicate.md; docs/native-main/pseudocode/004119e7.c",
+      "metric": "59 R scripts / 314 opcode-45 sites / all branch predicates / no 0x8000 sentinel / values 1..24,32,193",
+      "passed": true,
+      "scope": "Static inventory closes every shipped opcode-45 occurrence shape; dynamic battle/EEX continuation after each branch remains open"
+    },
+    {
+      "name": "native scene PMAP selector table",
+      "evidence": "data/mappings/native-scene-pmap-selectors.json; tools/export-native-scene-pmap-table.py; tests/unit/scene-pmap-selection.test.ts; tests/unit/bitmap-index-ops.test.ts; docs/native-main/pseudocode/00428857.c; docs/native-main/pseudocode/004276f3.c; docs/native-main/pseudocode/00427ff2.c",
+      "metric": "74 executable bytes / scene 53 -> selector 93 -> archive 53 / scene 255 -> archive 0 / 50x80 map-index rows at 200-word stride",
+      "passed": true,
+      "scope": "0x428857 selector bytes, archive conversion, selector writeback, the 10,000-entry map-index fill and its native 200-word row stride are fixed by checked-in PE/tests and resident-byte E2E"
+    },
+    {
+      "name": "strict native binary resource loader",
+      "evidence": "src/host/binaryResource.ts; tests/unit/binary-resource.test.ts; src/app/session.ts; src/host/battleCanvas.ts",
+      "metric": "binary bytes accepted / HTML content type rejected / undeclared HTML rejected / failed status rejected",
+      "passed": true,
+      "scope": "Canvas assets and EEX/IMSG/SVCMN loaders share one strict binary boundary so Vite SPA HTML cannot enter native parsers"
+    },
+    {
+      "name": "native map background and unit origins",
+      "evidence": "src/host/battleCanvas.ts; tests/e2e/native-save-roster.spec.ts; docs/native-main/pseudocode/0040bc37.c; docs/native-main/pseudocode/0044fa7e.c",
+      "metric": "background 0x28 / unit-cell 0x38 / background outside unit clip / slot-9 scene 0 differences",
+      "passed": true,
+      "scope": "0x40BC37 background origin and 0x44FA7E unit origin are separated; the captured slot-9 scene is exact"
+    },
+    {
+      "name": "battle selected-unit native action state",
+      "evidence": "src/app/session.ts; src/app/main.ts; src/native/functions/battleActionState.ts; src/native/functions/battleActionControllers.ts; tests/e2e/s00-load.spec.ts; docs/native-main/pseudocode/0043d538.c; docs/native-main/pseudocode/0043dde3.c",
+      "metric": "live actor flags/status/occupancy -> state 3 -> 43DDE3 menu setup -> rows 1/2/3/4 dispatch -> 4664CB/43DD2B menu sentinels -> attack 442718 / strategy 43DC99 / item 43DDA8",
+      "passed": true,
+      "scope": "Production same-unit activation executes registered 0x43D538 and 0x43DDE3 menu preparation; strategy/item dispatch controllers run to their asynchronous menu boundary and attack/strategy/item completion states use their registered controllers"
+    },
+    {
+      "name": "campaign 0x429908 production single-frame",
+      "evidence": "src/host/battleCanvas.ts; src/native/functions/effectSelectionLoop.ts; tests/e2e/native-save-roster.spec.ts; docs/native-main/pseudocode/00429908.c",
+      "metric": "426BA3 -> 425BC2 -> 429D71 -> 429F30 -> 4299BD / native scene-mode exit / browser yield hook",
+      "passed": true,
+      "scope": "Campaign object clicks execute registered 0x429908 with native pre-commit and scene-exit order; only the blocking timer continuation is surfaced as a host yield"
+    },
+    {
+      "name": "0x429D71 hover selector exact boundaries",
+      "evidence": "docs/native-main/pseudocode/00429d71.c; docs/reverse-engineering/native-name-tooltip-port.md; src/native/functions/nameTooltip.ts; src/native/functions/effectSelectionLoop.ts; src/host/battleCanvas.ts; tests/unit/name-tooltip.test.ts; tests/unit/effect-selection-loop.test.ts; tests/e2e/s00-load.spec.ts",
+      "metric": "upstream 0x427E77 active-list membership / type 0x3000 rejection / signed 16-bit +0x1E:+0x20 / inclusive 48x64 box / paired FFFF sentinel / 0x42896A render index shared by 0x429D71, 0x429F30 and 0x4299BD",
+      "passed": true,
+      "scope": "The active-list filter remains owned by 0x427E77. Focused hover E2E covers current-pointer, resized-client and overlapping-render-order paths. The render index is distinct from the actor slot and is shared with the commit consumer rather than reconstructed from the unit view."
+    },
+    {
+      "name": "0x40AA39 owner-draw color branches",
+      "evidence": "docs/native-main/pseudocode/0040aa39.c; docs/native-main/pseudocode/00409eec.c; src/native/functions/ownerDraw.ts; tests/unit/owner-draw.test.ts",
+      "metric": "depth 8/9 / threshold 0x0E/0x0F / invalid tile / palette flag B-R-G reorder / zero palette total / 0xFF channel cap / low-word palette count",
+      "passed": true,
+      "scope": "Verified for the full 0x40AA39 control-flow domain; broader owner-draw controller values absent from captured templates remain part of the separate dynamic scope"
+    },
+    {
+      "name": "native story queue predicate boundary",
+      "evidence": "analysis/native-story-queue-validation.json; data/scenarios/native-campaign-queue-slot2.json; data/scenarios/native-campaign-queue-slot3.json; data/scenarios/native-campaign-queue-slot6.json; tools/verify_native_story_queue_probe.py",
+      "metric": "8 rows / row1 actual 0xFFFF / saved cursor expects opcode-45 value 23 / slot-2 exact snapshot / slot-3 and slot-6 pointer snapshots",
+      "passed": true,
+      "scope": "Web restores the exact slot-2 eight-row and cursor snapshot, then materializes a 32-byte cursor window for each subsequent matched branch; arbitrary timer mutation remains open"
+    },
+    {
+      "name": "slot 9 captured scene pixel parity",
+      "evidence": "analysis/live-startup-20261027-023413/window-40-2.png; tests/e2e/native-save-roster.spec.ts",
+      "metric": "640x350 scene pixels exact / four 50x50 command windows exact",
+      "passed": true,
+      "scope": "native mode-2 slot 9 frame versus Web canvas"
+    },
+    {
+      "name": "native scene effect render entry graph",
+      "evidence": "analysis/native-effect-render-entry-validation.json",
+      "metric": "direct story chain 0x429908/0x428160 -> 0x427FF2 -> 0x427A94; slot-0 battle no-hit and slot-2 scene-loop traces",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "live slot-9 R_02 dynamic render entry",
+      "evidence": "analysis/live-slot9-render-entry-validation.json; analysis/live-slot9-render-entry-early-observation.json; analysis/live-startup-20261108-010153; tools/verify-live-slot9-render-entry.py; tools/observe-live-scene-controller.py; tests/e2e/native-save-roster.spec.ts",
+      "metric": "R_02 mode 2 / 1x4298B6 / 1x429908 / 20x4299BD / 21x scene-effect render; Web R_02 load and scene surface parity",
+      "passed": true,
+      "scope": "A hook installed before slot-9 save completion observes R_02.EEX and PMAP21/MMAP61/PMPALET61, then the exact mode-2 0x4298B6 -> 0x429908 -> 0x4299BD/render chain. The Web E2E loads R_02 and verifies the captured 640-pixel scene and object state."
+    },
+    {
+      "name": "live slot-9 PMAPOBJ visible-index matrix",
+      "evidence": "analysis/live-slot9-object-index-matrix-validation.json; analysis/live-slot9-object-index-sequence-advance-observation.json; tools/verify-live-slot9-object-index-matrix.py; tools/observe-live-scene-controller.py",
+      "metric": "7/7 visible indices -> 7x4181DD / 14x429733 / 22 render passes",
+      "passed": true,
+      "scope": "One live slot-9 process consumes indices 0-6 in order while story presentation is advanced. Each index preserves the native 4299BD -> 429733 -> 4181DD controller path and the identity table 1000/1001/1005/100A/1006/100C/100B."
+    },
+    {
+      "name": "live slot-3 R_45 dynamic render entry",
+      "evidence": "analysis/live-slot3-r45-render-entry-validation.json; analysis/live-slot3-r45-render-entry-observation.json; analysis/live-startup-20261108-021015; tools/verify-live-slot3-r45-render-entry.py; tools/observe-live-scene-controller.py",
+      "metric": "R_45 mode1->mode2 / MMAP93 / PMAP53 / 24 render passes",
+      "passed": true,
+      "scope": "A pre-load hook follows R_45 from runtime mode 1 into mode 2, records MMAP93, PMAP53 and ten PMAPOBJ resources, then executes the exact 4298B6/429908/4299BD render chain."
+    },
+    {
+      "name": "live slot-4 R_43 dynamic render entry",
+      "evidence": "analysis/live-slot4-r43-render-entry-validation.json; analysis/live-slot4-r43-render-entry-observation.json; analysis/live-startup-20261108-021710; tools/verify-live-slot4-r43-render-entry.py; tools/observe-live-scene-controller.py",
+      "metric": "R_43 mode1->mode2 / MMAP63->93 / PMAP23->53 / 21 render passes",
+      "passed": true,
+      "scope": "A pre-load hook follows R_43 through its intermediate MMAP63/PMAP23 scene, then to MMAP93/PMAP53 mode-2 scene and the exact controller/render chain."
+    },
+    {
+      "name": "live slot-6 R_01 dynamic render entry",
+      "evidence": "analysis/live-slot6-r01-render-entry-validation.json; analysis/live-slot6-r01-render-entry-observation.json; analysis/live-startup-20261108-022342; tools/verify-live-slot6-r01-render-entry.py; tools/observe-live-scene-controller.py",
+      "metric": "R_01 modes0->1->2 / MMAP79 / PMAP39 / PMAPOBJ306-307 / 21 render passes",
+      "passed": true,
+      "scope": "A pre-load hook follows R_01 through its earlier scenes into MMAP79/PMAP39, records PMAPOBJ306/307, and executes the native mode-2 controller/render chain."
+    },
+    {
+      "name": "live slot-5 R_36 dynamic state variant",
+      "evidence": "analysis/live-slot5-r36-render-entry-validation.json; analysis/live-slot5-r36-render-entry-observation.json; analysis/live-startup-20261108-022903; tools/verify-live-slot5-r36-render-entry.py; tools/observe-live-scene-controller.py",
+      "metric": "R_36 mode2 / MMAP93->48 / PMAP53->8 / PMAPOBJ338-339 then20-21,24-25",
+      "passed": true,
+      "scope": "A different R_36 save state remains in mode 2 and transitions from MMAP93/PMAP53 to MMAP48/PMAP8 while preserving the native controller/render order."
+    },
+    {
+      "name": "live slot-8 direct battle resume boundary",
+      "evidence": "analysis/live-slot8-direct-battle-resume-validation.json; analysis/live-slot8-render-entry-early-observation.json; analysis/live-slot8-render-entry-observation.json; analysis/live-startup-20261108-032641; tools/verify-live-slot8.py",
+      "metric": "S_31.EEX / mode3 / map31 / two zero 4298B6-429908-render traces / no R_*.EEX open",
+      "passed": true,
+      "scope": "Slot 8 is a direct mode-3 battle restore, not an indirect story render entry. This negative evidence keeps it out of the later story render-entry coverage gap instead of treating a zero trace as a probe failure."
+    },
+    {
+      "name": "live slot-9 mutated PMAPOBJ identity",
+      "evidence": "analysis/live-slot9-mutated-identity-validation.json; analysis/live-slot9-mutated-identity-observation.json; analysis/live-startup-20261108-024010; tools/verify-live-slot9-mutated-identity.py",
+      "metric": "identity4107->0xFFFF / mask0x0FFF / 4181DD=1 / all predicates0",
+      "passed": true,
+      "scope": "A controlled out-of-domain object identity still reaches the native controller but its masked row value matches no opcode-45 branch; no story body is selected."
+    },
+    {
+      "name": "live slot-9 PMAPOBJ index bounds",
+      "evidence": "analysis/live-slot9-index-bounds-validation.json; analysis/live-slot9-object-index-bounds-observation.json; tools/verify-live-slot9-index-bounds.py; tools/observe-live-scene-controller.py; tests/unit/effect-selection.test.ts",
+      "metric": "index0x80 rejects 4181DD / index0x7F and0 commit; Web unit matches",
+      "passed": true,
+      "scope": "A controlled 0x80 selected index takes the native 4182A4 path, while 0x7F is the maximum accepted index and enters 4181DD; index0 then commits normally. The Web 0x4299BD unit test asserts the same 0x80/0x7F boundary."
+    },
+    {
+      "name": "live slot-9 inactive PMAPOBJ selected object",
+      "evidence": "analysis/live-slot9-inactive-object-validation.json; analysis/live-slot9-inactive-object-observation.json; analysis/live-startup-20261108-024846; tools/verify-live-slot9-inactive-object.py; tools/observe-live-scene-controller.py",
+      "metric": "flags0xC001->0x0001 / explicit index6 still executes4181DD",
+      "passed": true,
+      "scope": "Clearing the PMAPOBJ active bit does not suppress an explicit selected-index commit: native still calls 429733/4181DD with error state zero. The host must not invent an active-flags filter."
+    },
+    {
+      "name": "live slot-7 R_45 dynamic state variant",
+      "evidence": "analysis/live-slot7-r45-render-entry-validation.json; analysis/live-slot7-r45-render-entry-observation.json; analysis/live-startup-20261108-023349; tools/verify-live-slot3-r45-render-entry.py",
+      "metric": "second R_45 mode4 save / MMAP114->93 / PMAP53 / ten PMAPOBJ resources / 24 render passes",
+      "passed": true,
+      "scope": "A second R_45 save state follows the same mode1-to-mode2 controller and PMAP/PMAPOBJ render path as slot 3."
+    },
+    {
+      "name": "live R_02 segment-3 branch 1/1 selection",
+      "evidence": "analysis/live-r02-segment3-predicate-validation.json; analysis/live-startup-20261108-012415; tools/verify-live-r02-segment3-predicates.py; tools/observe-live-scene-controller.py",
+      "metric": "row1=1/result1 -> 5 rejects -> body5610/opcode20",
+      "passed": true,
+      "scope": "A game-thread story-cursor hook writes row 1 at the segment-3 boundary. Native 0x4119E7 accepts value 1, rejects 6/5/12/10/11, and executes the byte-exact branch body at 5610."
+    },
+    {
+      "name": "live R_02 segment-3 branches 2/2-6/6",
+      "evidence": "analysis/live-r02-segment3-branch-matrix-validation.json; tools/verify-live-r02-branch.py; tools/verify-live-r02-branch-matrix.py; tools/observe-live-scene-controller.py",
+      "metric": "5/5 controlled row1 writes -> predicate -> byte-exact body at 5674/5879/5978/6065/6196",
+      "passed": true,
+      "scope": "Each isolated native process records a story-row-writer and executes the corresponding R_02 body after its opcode-45 predicate. The checked observations retain row1-before/after and body cursor events."
+    },
+    {
+      "name": "live R_02 post-branch restart",
+      "evidence": "analysis/live-r02-post-branch-validation.json; tools/verify-live-r02-post-branch.py",
+      "metric": "6/6 bodies finish at 5647/5852/5951/6038/6169/6394 and restart at 5479->5492",
+      "passed": true,
+      "scope": "For every R_02 segment-3 branch, execution after the body reaches the branch-0 scan at 5479, consumes the event via opcode 7 at 5492, and then re-evaluates the six opcode-45 branches."
+    },
+    {
+      "name": "native effect depth ordering",
+      "evidence": "tests/fixtures/native-effect-depth-order.json; tests/unit/native-effect-depth-order.test.ts",
+      "metric": "128 native cases / 2323 records",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "native projection mask clipping",
+      "evidence": "tests/fixtures/native-projection-mask.json; tests/unit/native-projection-mask.test.ts",
+      "metric": "128 native edge/partial/offscreen cases",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "native map projection",
+      "evidence": "tests/fixtures/native-map-projection.json; tests/unit/native-map-projection.test.ts",
+      "metric": "256 signed coordinate/depth cases",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "native map-cell word bounds",
+      "evidence": "tests/fixtures/native-map-cell-word.json; tests/unit/native-map-cell-word.test.ts; tools/verify_map_cell_word_native.py",
+      "metric": "256 unsigned x/y/z and layer cases",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "native effect frame offset",
+      "evidence": "tests/fixtures/native-effect-frame-offset.json; tests/unit/native-effect-frame-offset.test.ts; tools/verify_effect_frame_offset_native.py",
+      "metric": "256 PMAPOBJ frame-index cases",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "native PMAPOBJ bank mapping",
+      "evidence": "analysis/pmapobj-sprite-bank-mapping.json; docs/reverse-engineering/tool-sources/verify_pmapobj_sprite_banks.py",
+      "metric": "412 resources / 206 objects / 16480 native addresses",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "native PMAPOBJ clipped blitter",
+      "evidence": "analysis/native-scene-sprite-pixels.json; docs/reverse-engineering/tool-sources/verify_scene_sprite_pixels.py",
+      "metric": "36/36 native framebuffer cases",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "native dynamic UI state evidence",
+      "evidence": "analysis/native-ui-dynamic-state-validation.json; docs/reverse-engineering/ui-dynamic-state-audit.md; tests/e2e/s00-load.spec.ts; tests/unit/native-system-face-pattern.test.ts; tests/unit/native-ui-parity.test.ts; tests/unit/glyph-assets.test.ts",
+      "metric": "32 resources / 382 controls / 18 framed non-client captures / action-menu states",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "KANKYOU settings client parity",
+      "evidence": "docs/reverse-engineering/native-live-ui-states-20261025/settings.png; docs/reverse-engineering/native-live-ui-states-20261025/modal-nonclient/resource-KANKYOU-active.png; tests/e2e/s00-load.spec.ts; tools/verify-native-settings-client-diff.py; data/mappings/native-kankyou-client-stipple.json; package.json",
+      "metric": "80605/80605 exact client pixels; 15443/15443 exact non-client pixels; standalone capture+verify entry",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "0x42CB6D battle text panel parity",
+      "evidence": "tests/fixtures/native-battle-text-panel.png; tests/e2e/s00-load.spec.ts; tools/verify-native-battle-text-panel.py; tests/unit/native-font.test.ts; tests/unit/glyph-assets.test.ts; tests/unit/portrait-palette.test.ts",
+      "metric": "432x96 exact RGB panel; 16px GDI rows + FACE high nibbles",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "0x42D5F1 story dialogue panel parity",
+      "evidence": "tests/fixtures/native-story-dialogue-panel.png; tests/e2e/s00-load.spec.ts; tools/verify-native-story-dialogue-panel.py",
+      "metric": "432x96 exact active-speaker RGB panel; 16px name/body glyphs",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "resource 193 main-menu client parity",
+      "evidence": "tests/fixtures/native-main-menu-client.png; tests/e2e/s00-load.spec.ts; tools/verify-native-main-menu-client.py; public/assets/ui/native-main-menu-inactive.png",
+      "metric": "203x143 exact active RGB client; 219x182 exact active/inactive windows",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "resource 279 action-menu client parity",
+      "evidence": "analysis/live-startup-20261028-192532/native-action-menu-opened.png; tests/e2e/s00-load.spec.ts; tools/verify-native-action-menu-client.py",
+      "metric": "83x116 exact controlled-state RGB client; Attack/Strategy/Wait enabled and Item disabled",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "resource 242 battle-item row text parity",
+      "evidence": "docs/reverse-engineering/native-live-ui-states-20261025/item-menu-controller/resource-242-controller-normal-list.png; docs/reverse-engineering/native-live-ui-states-20261025/item-menu-controller/resource-242-controller-selected-list.png; tests/e2e/s00-load.spec.ts; tools/verify-native-item-menu-rows.py",
+      "metric": "normal three-row x three-column and focused-selected foreground masks with zero differences; shared row painter, parity text colors and stock right inset",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "resource 282 strategy-menu client parity",
+      "evidence": "docs/reverse-engineering/native-live-ui-states-20261025/action-menu-template/resource-282-live-client-20261028.png; tests/e2e/s00-load.spec.ts; tools/verify-native-strategy-menu-client.py; package.json",
+      "metric": "242x152 exact RGB client; native SysHeader32 and MP progress phase; standalone capture+verify entry",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "battlefield HUD suppresses campaign floating commands",
+      "evidence": "tests/e2e/s00-load.spec.ts; tests/unit/native-minimaps.test.ts; tests/unit/resource-presentation.test.ts; src/app/main.ts; src/host/battleCanvas.ts",
+      "metric": "campaign window hit 0; battlefield-active hit undefined while native visibility remains set",
+      "passed": true,
+      "scope": "Verified for battlefield draw/click suppression without changing the native resource-297 show/hide owner"
+    },
+    {
+      "name": "left pointerdown and click occupancy",
+      "evidence": "tests/e2e/s00-load.spec.ts; src/host/battleCanvas.ts; src/app/session.ts",
+      "metric": "synthetic pointerdown without pointermove materializes native cell (5,10) and runs 0x44E1D3 frames [0,1]; occupancy slot with cached (0,0) resolves through live (12,8)",
+      "passed": true,
+      "scope": "Verified for click-time native cell cache, live-coordinate occupancy resolution and 0x44E1D3 primary input polling; downstream 0x43DDE3/0x43D538 async action ownership remains separate"
+    },
+    {
+      "name": "battle-selection 0x42F699 terminal mode",
+      "evidence": "docs/native-main/pseudocode/0042f699.c; docs/reverse-engineering/native-call-arity-audit.md; docs/reverse-engineering/autodll-asave-state-machine.md; src/native/functions/battleSelectionController.ts; tests/unit/battle-selection-controller.test.ts; tests/e2e/s00-load.spec.ts",
+      "metric": "exactly two terminal branches preserve push 0x0048E120 / push 1 / cdecl effective mode 1 / PE text 0x48E120 / action menu closes before resource-340 confirmation / cancel returns 0 / accept returns 1 and commits terminal state",
+      "passed": true,
+      "scope": "The two 0x44E1D3 terminal paths preserve the documented raw stack pair and prompt with the text embedded at 0x48E120. Production closes the action surface first, maps cancel to 0 and accept to 1, and commits terminal state only after confirmation. The arity audit retains two contracted extra-stack sites with zero unclassified mismatches"
+    },
+    {
+      "name": "0x42F699 format-tail call sites",
+      "evidence": "docs/native-main/pseudocode/0042f699.c; docs/native-main/pseudocode/0042f190.c; docs/reverse-engineering/native-format-tail-20261107.md; src/native/functions/nativeMessages.ts; tests/unit/native-messages.test.ts; tests/unit/battle-action-presentation.test.ts; tests/unit/battle-turn-lifecycle.test.ts; tests/unit/victory-sequence.test.ts; tests/e2e/native-format-message-tail.spec.ts; data/native/native-call-arity-audit.json",
+      "metric": "2996 string-dispatched calls / 21 cdecl format-tail calls / five recovered mode callbacks / exact GBK formats / no-action resource-339 browser notice",
+      "passed": true,
+      "scope": "Verified for native stack-tail semantics, exact format bytes, mode 0/1/2 host routing, item/strategy %s arguments, story buffers, victory rewards and browser resource-339 notice. Rare live victory/save branches remain a separate runtime capture boundary."
+    },
+    {
+      "name": "native GAME OVER retry and exit continuation",
+      "evidence": "docs/native-main/pseudocode/0042bf8a.c; docs/native-main/pseudocode/0042c0a2.c; docs/native-main/pseudocode/0042b6b2.c; docs/reverse-engineering/battle-turn-lifecycle-port.md; src/native/functions/battleStartup.ts; src/native/functions/effects.ts; src/host/battleCanvas.ts; tests/unit/battle-startup.test.ts; tests/unit/effect-presentation.test.ts; tests/e2e/startup-shell.spec.ts",
+      "metric": "shared resumable 0x42C0A2 body / frame-wait-retry-promise gates / 0x4032D0 deferred until choice / 0x42C858+0x4759BC+0x42BD60 accept trace / registered 0x42B5F0 to 0x42B6B2 with 0x4032B0 / exact GAME OVER and exit pixels",
+      "passed": true,
+      "scope": "Verified for the shared 0x42C0A2 control flow, browser frame/wait/prompt boundaries, accepted chapter handoff trace, rejected exit-frame trace and the corrected 0x42B6B2 call order. The full 0x42BF8A application-loop re-entry remains owned by the separate application shell boundary."
+    },
+    {
+      "name": "victory status icon local-copy transaction",
+      "evidence": "docs/native-main/pseudocode/0045576d.c; docs/reverse-engineering/native-call-arity-audit.md; src/native/functions/victorySequence.ts; tests/unit/victory-sequence.test.ts; tools/audit-native-call-sequence.mjs; analysis/native-call-sequence-audit.json",
+      "metric": "4/4 status icons copy 0x100 bytes through 0x47FCFD before 0x43087A remap; resource buffers remain unmodified",
+      "passed": true,
+      "scope": "Verified for the native copy-before-remap call order and four status-icon transactions. The call-sequence tool intentionally retains the remaining high-coverage candidates as manual review work; its candidate count is not treated as parity completion."
+    },
+    {
+      "name": "stat-fruit growth reads action +0x14 item pointer",
+      "evidence": "docs/native-main/pseudocode/0041d080.c; docs/native-main/pseudocode/0041dbbc.c; docs/reverse-engineering/stat-fruit-controller.md; docs/reverse-engineering/manual-item-growth-controller.md; src/native/functions/items.ts; src/app/session.ts; tests/unit/items.test.ts; tests/e2e/s00-load.spec.ts",
+      "metric": "action +0x14 0x4A1140+itemId*0x19 pointer / 0x41DD70 growth read / production host pointer resolution / base 10 to 11, rank 24 to 25, state 0 to 3, stock 1 to 0",
+      "passed": true,
+      "scope": "Verified at the native pseudocode, controller, production host, unit fixture and focused browser level. The earlier host branch keyed on the item ID even though it was not the native argument; that incorrect contract is removed."
+    },
+    {
+      "name": "menu selector begins with native 0x42C557 reset",
+      "evidence": "docs/native-main/pseudocode/0042e4b9.c; docs/native-main/pseudocode/0042c557.c; src/native/functions/menuLayout.ts; tests/unit/menu-layout.test.ts; docs/reverse-engineering/native-call-sequence-candidate-triage-20261107.md",
+      "metric": "0x42C557 is the first side effect before 0x42F890 layout initialization and any menu drawing",
+      "passed": true,
+      "scope": "Verified for selector call order and the focused unit test. The native reset itself is the registered 0x42C557 wrapper; host graphics state remains outside this state-rule closure."
+    },
+    {
+      "name": "native unit getter 0x4327A0 / 0x4327C0 identity",
+      "evidence": "docs/native-main/pseudocode/004327a0.c; docs/native-main/pseudocode/004327c0.c; docs/native-main/pseudocode/0044274c.c; src/native/functions/recordFields.ts; tests/unit/record-fields.test.ts; docs/reverse-engineering/native-call-sequence-candidate-triage-20261107.md",
+      "metric": "0x4327A0 -> +0x27 nativeUnitByte27 / 0x4327C0 -> +0x29 nativeUnitByte29 / distinct values 27 and 29",
+      "passed": true,
+      "scope": "Verified at the getter registration, byte-offset behavior, opening presentation unit tests and call-sequence candidate review. The previous exports made both getters read +0x29 and hid the issue behind name-based tests."
+    },
+    {
+      "name": "native field accessor address-width-offset matrix",
+      "evidence": "tools/audit-native-field-accessors.mjs; analysis/native-field-accessor-audit.json; src/native/functions/recordFields.ts; tests/unit/record-fields.test.ts; docs/reverse-engineering/native-call-sequence-candidate-triage-20261107.md",
+      "metric": "175/175 field accessors match native address, byte/word/dword width and relative offset; 0 mismatch; 0 unresolved",
+      "passed": true,
+      "scope": "Verified by direct parsing of every registered field factory declaration and its matching Ghidra pseudocode function. This closes the getter/setter address-width-offset matrix, not arbitrary record consumers or untemplated field layouts."
+    },
+    {
+      "name": "native function registration evidence identity",
+      "evidence": "tools/audit-native-function-metadata.mjs; analysis/native-function-metadata-audit.json; src/native; docs/native-main/pseudocode",
+      "metric": "2168 explicit pseudocode evidence paths match registration addresses; 0 mismatches; 82 probe/JSON metadata entries have matching pseudocode files; 6 CRT exception helpers retain probe-only evidence",
+      "passed": true,
+      "scope": "Verified for every defineNativeFunction whose metadata cites a pseudocode file. The remaining 82 entries cite probes/JSON while a matching pseudocode file exists; six CRT exception helpers have probe-only evidence. Neither category is treated as gameplay parity proof by this metadata check."
+    },
+    {
+      "name": "native call sequence complete omission report",
+      "evidence": "tools/audit-native-call-sequence.mjs; analysis/native-call-sequence-audit.json; docs/reverse-engineering/native-call-sequence-candidate-triage-20261107.md",
+      "metric": "every function with omitted edges has an allRows entry; unclassified function/edge totals equal the detailed unclassified rows; high-coverage candidate gate is explicit",
+      "passed": true,
+      "scope": "The report now retains an allRows entry for every function with a remaining omitted edge. This verifies report completeness and the current open scan boundary; it explicitly does not claim that the 3316 omitted edges are all implemented."
+    },
+    {
+      "name": "scenario expansion enemy DATA.E5 load branch",
+      "evidence": "docs/native-main/pseudocode/0044cc85.c; src/native/functions/battleSetup.ts; tests/unit/battle-setup.test.ts; tests/e2e/native-s00-new-game-entry.spec.ts",
+      "metric": "selection 2 loads only when unavailable; enemy selection 1/3 always invokes 0x41B606; available-party enemy counterexample covered",
+      "passed": true,
+      "scope": "Verified against the native auxiliary/enemy branch split and the browser S00 new-game E2E. The enemy branch must not inherit the auxiliary party-availability guard."
+    },
+    {
+      "name": "battle action-state PE error messages",
+      "evidence": "docs/native-main/pseudocode/0043d538.c; docs/native-main/pseudocode/0043dc21.c; src/native/functions/battleActionState.ts; src/native/functions/battleActionControllers.ts; src/native/functions/nativeMessages.ts; src/host/battleCanvas.ts; tests/unit/native-messages.test.ts; tests/e2e/s00-load.spec.ts",
+      "metric": "PE pointers 0x48DFA8/0x48DFC8/0x48DFD8/0x48DFE8/0x48DFF8/0x48E00C/0x48E01C / six 0x43D538 branches and 0x43DC21 curse branch / exact GBK text / centered hint remains until action",
+      "passed": true,
+      "scope": "The action-state controller now preserves each native format pointer, routes mode 2 through the registered formatter, paints the centered hint and dismisses it on the next action"
+    },
+    {
+      "name": "strategy-target PE rejection messages",
+      "evidence": "docs/native-main/pseudocode/0045533d.c; src/native/functions/strategySelection.ts; src/native/functions/nativeMessages.ts; tests/unit/strategy-selection.test.ts; tests/unit/native-messages.test.ts; src/app/session.ts; src/host/battleCanvas.ts",
+      "metric": "PE pointers 0x48E2FC/0x48E314/0x48E32C/0x48E33C/0x48E350 / no-ally vs no-enemy by same-side / outside range / cannot attack ally / same-side enemy / GBK text / shared centered hint sink",
+      "passed": true,
+      "scope": "The 0x45533D continuation now preserves each native rejection pointer and routes it through the shared registered formatter and centered-hint host. Dynamic invalid-target click coverage remains part of later strategy interaction traces"
+    },
+    {
+      "name": "equipment experience growth presentation",
+      "evidence": "docs/native-main/pseudocode/004083ef.c; src/native/functions/equipmentGrowthNotification.ts; src/native/functions/nativeMessages.ts; src/app/session.ts; src/host/battleCanvas.ts; tests/unit/equipment-growth-notification.test.ts; tests/e2e/s00-load.spec.ts",
+      "metric": "level crossing 100 calls production 0x4083EF host / slot 0 uses 0x48B174 weapon text / slot 1 uses 0x48B184 armor text / native panel, item name, unit name and stat sinks execute / 0x47E09B item icon uses native ItemIcon index and paints 32x32 / Canvas redraw closes after 40 ticks",
+      "passed": true,
+      "scope": "Production now reaches 0x4083EF after an equipment level increase, renders native panel/name/stat content, resolves and paints the 32x32 ItemIcon through 0x47E09B and exposes the live growth trace"
+    },
+    {
+      "name": "promotion item native messages",
+      "evidence": "docs/native-main/pseudocode/0041d4db.c; src/native/functions/items.ts; src/native/functions/nativeMessages.ts; src/app/session.ts; tests/unit/items.test.ts; tests/unit/native-messages.test.ts; tests/e2e/s00-load.spec.ts",
+      "metric": "PE pointers 0x48B698 / 0x48B6AC / class promotion uses unit + new-class GBK names / learned strategy uses effect-record name / production promotion E2E observes class text / learned-strategy branch pinned by unit trace",
+      "passed": true,
+      "scope": "The promotion controller now preserves both native format pointers and typed GBK arguments; production E2E observes the class-promotion text, while the learned-strategy branch is pinned by exact format/argument unit traces"
+    },
+    {
+      "name": "EEX live actor HP and identity",
+      "evidence": "tests/e2e/s00-load.spec.ts; tests/unit/eex-predicates.test.ts; tests/unit/eex.test.ts; tests/unit/scenario-predicates.test.ts; src/app/session.ts",
+      "metric": "cached unit id/HP/coords ignored; opcode 54 uses live HP 77, live lookup/slot/roster/EEX identity 0 and signal coords 9,10; view HP zero still yields a live actor",
+      "passed": true,
+      "scope": "Verified for EEX unit HP, lookup/slot/roster/EEX/signal identity and opcode-65 coordinate inputs using live actor records; broader script branches remain under EEX audits"
+    },
+    {
+      "name": "EEX opcode 81 live restore-all",
+      "evidence": "tests/e2e/s00-load.spec.ts; tests/unit/eex.test.ts; tests/unit/eex-command-handlers.test.ts; tests/unit/record-fields.test.ts; src/app/session.ts; src/native/script/handlers.ts; src/native/script/runner.ts; docs/native-main/pseudocode/0041626a.c",
+      "metric": "status-class-2 actor HP 0 restored to live maximum, flag 6 and status mask 0x1E cleared; status-class-3 actor remains unchanged; native handler owns mutation order",
+      "passed": true,
+      "scope": "Verified for the opcode-81 active-status gate and live actor HP/flag/status mutations; drawing remains a host sink"
+    },
+    {
+      "name": "EEX cleanup live occupancy",
+      "evidence": "tests/e2e/s00-load.spec.ts; tests/unit/eex.test.ts; src/app/session.ts; src/native/script/additionalHandlers.ts; docs/native-main/pseudocode/0044cc03.c",
+      "metric": "cached (0,0) ignored; defeated actor live (12,8) occupancy cleared to 0xFF, status class 3 and status byte 0",
+      "passed": true,
+      "scope": "Verified for the 0x44CC03 defeated-actor selection and live-cell cleanup; other cleanup branches remain separate"
+    },
+    {
+      "name": "strategy 0x43F917 live target shape",
+      "evidence": "tests/e2e/s00-load.spec.ts; tests/unit/strategy-selection.test.ts; tests/unit/wrapper-functions.test.ts; src/app/session.ts; docs/native-main/pseudocode/0043f917.c",
+      "metric": "cached attackMode 0x7E ignored; live class 0 with no equipment yields native shape 0",
+      "passed": true,
+      "scope": "Verified for the reduced host path that dispatches 0x45533D mode 1 through the registered 0x43F917 wrapper; broader class/equipment shape combinations remain under the unit matrix"
+    },
+    {
+      "name": "strategy effect live presentation inputs",
+      "evidence": "tests/e2e/s00-load.spec.ts; tests/unit/strategy-controller.test.ts; tests/unit/strategy-presentation.test.ts; tests/unit/strategy-selection.test.ts; tests/unit/strategy-scoring.test.ts; tests/unit/effect-selection.test.ts; tests/unit/effect-presentation.test.ts; tests/unit/items.test.ts; src/app/session.ts; docs/native-main/pseudocode/00455123.c; docs/native-main/pseudocode/00403360.c",
+      "metric": "target view cached (0,0), ids 998/999, HP/MP/class/state bytes ignored; live actor values drive effect-10 eligibility, magnitude and Meff playback, with live occupant/equipment/class inputs and animation-camera-resource order",
+      "passed": true,
+      "scope": "Verified for live target-position playback in strategy effect 10 and shared strategy/effect/counter controller suites; every effect shape and full pixel frame matrix remain separate"
+    },
+    {
+      "name": "battle writeback 0x43FF54 live actor byte",
+      "evidence": "tests/e2e/s00-load.spec.ts; tests/unit/battle-action-state.test.ts; tests/unit/ai.test.ts; src/app/session.ts; docs/native-main/pseudocode/0043ff54.c",
+      "metric": "cached 0x7E with actor +5=0 -> 1; cached 0 with actor +5=3 -> 0",
+      "passed": true,
+      "scope": "Verified for the attack-writeback host reading actor +0x05 instead of the cached view field; equipment-triggered counter-item eligibility remains covered by its dedicated tests"
+    },
+    {
+      "name": "battle writeback 0x406610 live character class",
+      "evidence": "tests/e2e/s00-load.spec.ts; src/app/session.ts; docs/native-main/pseudocode/00406610.c",
+      "metric": "cached 0x7E/live 0x2A -> 0x2A; cached 0/live 0x7E -> 0x7E",
+      "passed": true,
+      "scope": "Verified for the attack-writeback host reading character +0x2B instead of the cached view field; downstream status branches remain covered separately"
+    },
+    {
+      "name": "battle 0x407A09 live character equipment",
+      "evidence": "tests/e2e/s00-load.spec.ts; tests/unit/attributes-rewards.test.ts; tests/unit/attack-stages.test.ts; src/app/session.ts; docs/native-main/pseudocode/00407a09.c",
+      "metric": "view empty/live item 81 -> category 0x3E present; view item/live empty -> absent",
+      "passed": true,
+      "scope": "Verified for reward, writeback and counter-target hosts reading character equipment triples instead of cached view slots; the native award probe matrix remains separate"
+    },
+    {
+      "name": "AI turn actor live records",
+      "evidence": "tests/e2e/s00-load.spec.ts; tests/unit/ai.test.ts; src/app/session.ts",
+      "metric": "cached class/maxHp/attackMode/HP/coords/hidden ignored; live class 36, maxHp 200, attackMode 3, HP 77, live-cell occupancy and flag 0x80 project",
+      "passed": true,
+      "scope": "Verified for the AI turn actor projection using live character class/maxHp and live actor HP/attackMode/coords/hidden fields; broader scenario-specific turns remain under their fixed-seed probes"
+    },
+    {
+      "name": "slot-8 five fixed-seed AI terminals",
+      "evidence": "analysis/native-slot8-runtime-validation.json; analysis/live-startup-20261106-084416/events.jsonl; analysis/live-startup-20261106-084416/post-load-command-109-snapshot-actor-records.bin; analysis/live-startup-20261106-084416/post-load-command-109-snapshot-state.bin; analysis/live-startup-20261106-085703/events.jsonl; test-results/native-slot8-sixth-seed-two-turn-web.json; tests/e2e/native-save-roster.spec.ts; tools/verify-native-slot8-runtime.py",
+      "metric": "acting, no-action, movement, weather-4 and no-movement-2 terminals match complete actor tables, RNG, turn, weather, occupancy and bounds",
+      "passed": true,
+      "scope": "Verified for the five captured fixed-seed slot-8 terminals and three two-turn replays; later story mutations and unobserved state combinations remain open"
+    },
+    {
+      "name": "R_01/S_01 fixed-seed four-turn terminal",
+      "evidence": "analysis/r01-s01-four-turn-web.json; analysis/r01-s01-four-turn-web-diff.json; analysis/live-startup-20261108-070816; tests/e2e/r01-s01-fixed-seed-turn.spec.ts",
+      "metric": "RNG 129175155; characters/common/115 actors exact; only phase bytes +5/+24 differ",
+      "passed": true,
+      "scope": "Verified for the captured fixed seed through four command-109 settlements; later scenarios and arbitrary story/AI state combinations remain open"
+    },
+    {
+      "name": "native startup default identity record",
+      "evidence": "src/native/state/s00.ts; src/native/state/scenarioExpansion.ts; src/native/functions/recordLeaves.ts; docs/native-main/pseudocode/004267d6.c; docs/native-main/pseudocode/004267e5.c; docs/native-main/pseudocode/0042aa80.c; tests/unit/s00-state.test.ts; tests/unit/scenario-loader.test.ts; tests/e2e/native-startup-identity.spec.ts; docs/reverse-engineering/small-wrapper-batch.md",
+      "metric": "0x4267D6 -> 0x4267E5 -> 0x42AA80 writes live 0x4A1100 word 0x3000 and byte +4 zero for S00 and S01",
+      "passed": true,
+      "scope": "Verified for both shipped scenario state constructors; later runtime paths that intentionally replace the fixed identity record remain governed by their native callers"
+    },
+    {
+      "name": "live observer story dialogue fallback",
+      "evidence": "analysis/story-dialogue-panel-fallback-validation.json; analysis/live-startup-20261109-005403; docs/reverse-engineering/live-observer-story-dialogue-fallback-20261109.md; docs/reverse-engineering/tool-sources/observe_live_game.py",
+      "metric": "post-command native dialogue detected; two battle fields and pre-battle root rejected",
+      "passed": true,
+      "scope": "Probe-only fallback for input advancement when the native wait hook is absent; gameplay parity is not inferred from screenshots"
+    },
+    {
+      "name": "R_01/S_01 fixed-seed twelve-turn terminal",
+      "evidence": "analysis/r01-s01-twelve-turn-validation.json; analysis/r01-s01-twelve-turn-web-validation.json; analysis/live-startup-20261109-001445; tests/e2e/r01-s01-fixed-seed-turn.spec.ts",
+      "metric": "turns 11/12; RNG 1145498986/2464548805; characters/common/115 actors exact; camera exact; state differs only at +5/+24",
+      "passed": true,
+      "scope": "Verified for the captured fixed seed through twelve command-109 settlements; later turns, scenarios and arbitrary story/AI state combinations remain open"
+    },
+    {
+      "name": "native observer literal hook RVA bounds",
+      "evidence": "analysis/native-observer-hook-address-audit.json; tools/audit-native-observer-hook-addresses.py; docs/reverse-engineering/tool-sources/observe_live_game.py; docs/reverse-engineering/battle-turn-lifecycle-port.md",
+      "metric": "all 391 literal Frida hook RVAs lie inside Ekd5.exe PE SizeOfImage",
+      "passed": true,
+      "scope": "Static coverage is limited to literal b.add(0x...) hooks; dynamically composed list RVAs still require their capture-level checks"
+    },
+    {
+      "name": "battle 0x472C90/0x472840 live HP and MP",
+      "evidence": "tests/e2e/s00-load.spec.ts; tests/unit/items.test.ts; tests/unit/attack-stages.test.ts; src/app/session.ts; docs/native-main/pseudocode/00472c90.c; docs/native-main/pseudocode/00472840.c",
+      "metric": "cached HP/MP 1/2 ignored; live actor +0x10/+0x14 values 77/88 returned",
+      "passed": true,
+      "scope": "Verified for item-use, attack reward/writeback and counter-target host accessors; downstream combat/item behavior remains under their focused suites"
+    },
+    {
+      "name": "battle 0x403360 live packed actor position",
+      "evidence": "tests/e2e/s00-load.spec.ts; tests/unit/items.test.ts; tests/unit/camera-native.test.ts; tests/unit/strategy-presentation.test.ts; src/app/session.ts; docs/native-main/pseudocode/00403360.c",
+      "metric": "cached (0,0) ignored; live actor (9,10) -> packed 0x0A09",
+      "passed": true,
+      "scope": "Verified for item-use and target-action coordinate accessors; downstream item/camera/strategy behavior remains under their focused suites"
+    },
+    {
+      "name": "battle 0x4066E0 live actor status mask",
+      "evidence": "tests/e2e/s00-load.spec.ts; tests/unit/attack-stages.test.ts; tests/unit/battle-action-state.test.ts; src/app/session.ts; docs/native-main/pseudocode/004066e0.c",
+      "metric": "cached 0/live 8 -> 8; cached 8/live 0 -> 0",
+      "passed": true,
+      "scope": "Verified for the live actor status-mask host; downstream attack/action behavior remains under its focused suites"
+    },
+    {
+      "name": "maximum HP/MP live equipment bonus",
+      "evidence": "tests/e2e/s00-load.spec.ts; tests/unit/items.test.ts; tests/unit/attributes-rewards.test.ts; src/app/session.ts; docs/native-main/pseudocode/0040721b.c; docs/native-main/pseudocode/0040724a.c",
+      "metric": "cached unit id 999/equipment ignored; live id 0 plus item 64 -> max HP 115; repeated call remains 115, base stays 100, slot sync loads item 64",
+      "passed": true,
+      "scope": "Verified for live actor identity/equipment bonuses, equipped-slot synchronization and no base-field writeback in maximum HP/MP calculation; downstream item/reward behavior remains under its focused suites"
+    },
+    {
+      "name": "live item restoration amount",
+      "evidence": "tests/e2e/s00-load.spec.ts; tests/unit/items.test.ts; src/app/session.ts; docs/native-main/pseudocode/0043c42e.c; docs/reverse-engineering/item-restore-amount.md; docs/reverse-engineering/native-item-restore-amount.json",
+      "metric": "cached HP/max HP 100/100 ignored; live HP 90 and live base maximum 100 make native sentinel 255 restore exactly 10 through every host call site",
+      "passed": true,
+      "scope": "Verified for live current and maximum HP/MP inputs to 0x43C42E, including the full-heal sentinel; inventory mutation, target selection and result presentation remain under their dedicated evidence"
+    },
+    {
+      "name": "manual item live target-slot camera follow",
+      "evidence": "tests/e2e/s00-load.spec.ts; tests/unit/items.test.ts; src/app/session.ts; docs/native-main/pseudocode/00455123.c; docs/native-main/pseudocode/0041ccdf.c; docs/native-main/pseudocode/0041ce3d.c",
+      "metric": "cached actor (0,0) ignored; live (7,8) drives 0x455123 after animation and before result resource, with HP committed only afterward",
+      "passed": true,
+      "scope": "Verified for the manual self-target camera transaction and live target-slot coordinate resolution; caller-slot coverage for all action types and full presentation pixels remain separate"
+    },
+    {
+      "name": "live item and AI host identity fields",
+      "evidence": "tests/e2e/s00-load.spec.ts; tests/unit/items.test.ts; tests/unit/ai.test.ts; tests/unit/combat.test.ts; src/app/session.ts; docs/native-main/pseudocode/0045f670.c; docs/native-main/pseudocode/0041c4e9.c; docs/native-main/pseudocode/00407a09.c",
+      "metric": "cached slot identity 999 ignored; live actor id 0, status, class, level, equipment and position drive item/reward/AI host lookups",
+      "passed": true,
+      "scope": "Verified for cached-id conflicts in the covered item presentation and shared live identity/eligibility adapters; later scenario AI turns and all action-type host callers remain separate"
+    },
+    {
+      "name": "live maximum inputs to HP/MP clamping",
+      "evidence": "tests/e2e/s00-load.spec.ts; tests/unit/items.test.ts; tests/unit/record-fields.test.ts; tests/unit/strategy-controller.test.ts; tests/unit/strategy-presentation.test.ts; tests/unit/eex-advanced-handlers.test.ts; tests/unit/eex-extended-handlers.test.ts; src/app/session.ts; docs/native-main/pseudocode/0043f6cd.c; docs/native-main/pseudocode/0043f70e.c; docs/native-main/pseudocode/0040721b.c; docs/native-main/pseudocode/0040724a.c",
+      "metric": "cached maxima 100/20 ignored; live 200/80 preserve requested HP/MP 150/70 through every clamp and maximum host callback",
+      "passed": true,
+      "scope": "Verified for the shared live-maximum inputs to 0x43F6CD/0x43F70E across item, counter, effect, strategy, writeback and settlement host callbacks; later equipment/growth action combinations remain under their scenario evidence"
+    },
+    {
+      "name": "live character address resolution",
+      "evidence": "tests/e2e/s00-load.spec.ts; tests/unit/items.test.ts; tests/unit/attributes-rewards.test.ts; tests/unit/eex-advanced-handlers.test.ts; src/app/session.ts",
+      "metric": "cached unit id 999 ignored; live id 0 resolves character records across refresh/growth/equipment/item/effect/EEX paths",
+      "passed": true,
+      "scope": "Verified for the shared character-address boundary across covered runtime paths; serialized scene setup that intentionally consumes save ids remains separate"
+    },
+    {
+      "name": "cost/combat actor live-record projection",
+      "evidence": "tests/e2e/s00-load.spec.ts; tests/unit/ai.test.ts; tests/unit/combat.test.ts; tests/unit/attack-stages.test.ts; tests/unit/movement-paths.test.ts; src/app/session.ts",
+      "metric": "cached x/y/class/HP/MP/flags/equipment/ids ignored; live tuple (9,10), class 36, HP 77, MP 88, flags 6/4, tier 5, level 7, item 64 project; attribute refresh restores live item 64; attack context uses live id 0 and defender (11,12)",
+      "passed": true,
+      "scope": "Verified for movement-cost, combat-exchange and attack-context projections using live actor/character/equipment records; broader scenario behavior remains under its focused suites"
+    },
+    {
+      "name": "turn damage and settlement live inputs",
+      "evidence": "tests/e2e/s00-load.spec.ts; tests/unit/turn-damage.test.ts; tests/unit/battle-stat-settlement.test.ts; src/app/session.ts; docs/native-main/pseudocode/0044df61.c; docs/native-main/pseudocode/0043cddd.c",
+      "metric": "cached MP 99 ignored for damage-text host, live MP 7 used; empty view equipment ignored while live item 52 drives native settlement recovery",
+      "passed": true,
+      "scope": "Verified for live MP in turn-damage presentation and live equipment in the covered settlement path; other settlement permutations remain separate"
+    },
+    {
+      "name": "S00 termination live actor readiness",
+      "evidence": "tests/e2e/s00-load.spec.ts; tests/unit/combat.test.ts; src/app/session.ts",
+      "metric": "live boss HP 1->0 and live leader HP 0 drive S00 victory/death; cached leader HP 99 is ignored as termination truth",
+      "passed": true,
+      "scope": "Verified for the S00 victory and defeat readiness gates using live actor identity/HP; later campaign outcome routes remain separate"
+    },
+    {
+      "name": "selection/range live actor origin",
+      "evidence": "tests/e2e/s00-load.spec.ts; tests/unit/battlefield-range.test.ts; tests/unit/movement-paths.test.ts; tests/unit/items.test.ts; src/app/session.ts",
+      "metric": "cached (0,0) ignored; live (9,10) is the only range origin",
+      "passed": true,
+      "scope": "Verified for selection, attack/strategy/item range origins using live actor coordinates; broader range-shape/camera combinations remain under their dedicated captures"
+    },
+    {
+      "name": "AI candidate live-record filtering",
+      "evidence": "tests/e2e/s00-load.spec.ts; tests/unit/ai.test.ts; src/app/session.ts",
+      "metric": "cached HP/coords ignored; actor/candidate views and 0x4391DC occupants use live HP 71/72 and live coordinates",
+      "passed": true,
+      "scope": "Verified for AI candidate filtering, candidate-view synchronization and effect-occupant inputs using live actor/character/equipment records; broader fixed-seed turns remain under their dedicated probes"
+    },
+    {
+      "name": "AI planning live scoring inputs",
+      "evidence": "tests/e2e/s00-load.spec.ts; tests/unit/s00-state.test.ts; tests/unit/ai.test.ts; tests/unit/strategy-scoring.test.ts; src/app/session.ts; src/native/state/s00.ts; src/native/functions/ai.ts; tools/audit-native-ai-async-callsites.mjs; docs/reverse-engineering/ai-candidate-filter-web.md",
+      "metric": "cached enemy/target ids 999/998, HP/MP/coordinates/flags and target HP ignored; live (2,10)/100/99 and target 90 still produce a native movement target and plan; shared cost projection resolves live class/status/movement/equipment; six Promise-returning AI planner/movement/target callsites retain await/then continuations",
+      "passed": true,
+      "scope": "Verified for live learned-strategy, effect-target and aggregate AI cell scoring under conflicting cached state, plus every production AI planner/movement/target-action Promise callsite; later scenario-specific AI turns remain separate"
+    },
+    {
+      "name": "AI action unit-information live inputs",
+      "evidence": "tests/e2e/s00-load.spec.ts; tests/unit/battle-unit-hud.test.ts; tests/unit/strategy-controller.test.ts; tests/unit/ai.test.ts; src/app/session.ts",
+      "metric": "row modes 2/3 use live spirit/level/state/HP/MP/class/equipment for effect magnitude and reverse-target calculations",
+      "passed": true,
+      "scope": "Verified for the covered live AI information-row inputs; every row mode with arbitrary unit/value combinations remains separate"
+    },
+    {
+      "name": "native default unit-information row capture",
+      "evidence": "docs/native-main/pseudocode/004404bd.c; docs/native-main/pseudocode/0044049e.c; docs/reverse-engineering/tool-sources/observe_live_game.py; analysis/live-startup-20261103-000543/events.jsonl; analysis/live-startup-20261103-000543/unit-information-row-frame-00.bin; analysis/live-startup-20261103-000543/target-panel-runtime-palette.bin; tests/e2e/native-save-roster.spec.ts; src/native/functions/battleUnitHud.ts; src/host/battleCanvas.ts",
+      "metric": "explicit mode 0 / origin 432,392 / 192x96 / nonzero painted row / exact known unit-layer indices",
+      "passed": true,
+      "scope": "Verified for a real mode-0 capture, native/client geometry, palette provenance, terrain state and exact native unit-layer index recovery; full RGB equality still requires synchronized live battlefield cells/animation around the panel"
+    },
+    {
+      "name": "native resource-166 unit-info client",
+      "evidence": "analysis/live-startup-20261104-064424; analysis/native-unit-info-client-diff.json; tools/verify-native-unit-info-client.py; tests/e2e/native-unit-info-client.spec.ts; src/app/main.ts; src/native/functions/strategyScoring.ts; package.json",
+      "metric": "five 279x311 clients / portrait + movement + effect child oracles / actor-state combat modifiers / forced zero-difference gate",
+      "passed": true,
+      "scope": "Verified for all five captured resource-166 pages after composing the independently captured child HWND surfaces. Live actor +0x18..+0x1C modifiers are applied through the registered 0x43F4FE/0x43F595/0x43F5E3/0x43F631/0x43F67F getters. Other actors, tab scroll offsets and dynamic work-area states remain separate"
+    },
+    {
+      "name": "shop live character combat modifiers",
+      "evidence": "docs/native-main/pseudocode/0047a64f.c; docs/native-main/pseudocode/0043f4fe.c; docs/native-main/pseudocode/0043f595.c; docs/native-main/pseudocode/0043f5e3.c; docs/native-main/pseudocode/0043f631.c; docs/native-main/pseudocode/0043f67f.c; tests/e2e/s00-load.spec.ts; src/app/main.ts",
+      "metric": "resource-327 selected character / active actor slot / HP 77 / MP 13 / state bytes 4,4,3,4,4 / native getter multipliers",
+      "passed": true,
+      "scope": "Verified for the 0x47A64F active-actor branch: current HP/MP come from actor +0x10/+0x14 and attack/spirit/defense/agility/luck come from the native state-modifier getters. The no-actor branch retains native character/equipment base values. Other shop character combinations remain open"
+    },
+    {
+      "name": "native default row for a second source actor",
+      "evidence": "docs/native-main/pseudocode/00441488.c; docs/native-main/pseudocode/0044049e.c; docs/native-main/pseudocode/004404bd.c; docs/reverse-engineering/tool-sources/observe_live_game.py; analysis/live-startup-20261103-060224/events.jsonl; analysis/live-startup-20261103-060224/unit-information-row-frame-00.bin; analysis/live-startup-20261103-060224/unit-information-row-pre.bin; analysis/live-startup-20261103-060224/snapshot-actor-records.bin; analysis/live-startup-20261103-060224/snapshot-characters.bin; analysis/live-startup-20261103-060224/snapshot-map-view.bin; analysis/live-startup-20261103-060224/target-panel-runtime-palette.bin; analysis/live-startup-20261103-080900/events.jsonl; analysis/live-startup-20261103-080900/unit-information-row-frame-00.bin; analysis/live-startup-20261103-080900/native-range-surface-preview-flipped.png; tests/e2e/native-save-roster.spec.ts; tests/unit/battle-action-presentation.test.ts",
+      "metric": "direct mode 0 / source slot 3 / unit 23 / 163 HP / 90 MP / origin 432,248 / 192x96 / exact indexed row; full non-first-slot 0x441488 mode-0 enter/return with identical row hash",
+      "passed": true,
+      "scope": "Verified for a second live source actor through direct 0x44049E and through the complete non-first-slot 0x441488 mode-0 two-pass input loop, including identical native row hash and zero raw/pre/comparable Web differences over the synchronized native pre-surface; arbitrary unit/value combinations remain open"
+    },
+    {
+      "name": "native mode-1 non-first action preview loop",
+      "evidence": "docs/native-main/pseudocode/00441488.c; docs/reverse-engineering/tool-sources/observe_live_game.py; tests/unit/battle-action-presentation.test.ts; analysis/live-startup-20261103-081030/events.jsonl; analysis/live-startup-20261103-081030/unit-information-row-frame-00.bin; analysis/live-startup-20261103-081030/unit-information-row-frame-01.bin; analysis/live-startup-20261103-081030/native-range-surface-preview-flipped.png; analysis/live-startup-20261103-090128/unit-information-row-frame-00.bin; analysis/live-startup-20261103-090128/unit-information-row-pre.bin; analysis/live-startup-20261103-090128/row-mode1-snapshot-actor-records.bin; analysis/live-startup-20261103-090128/row-mode1-snapshot-characters.bin; analysis/live-startup-20261103-090128/row-mode1-snapshot-map-view.bin",
+      "metric": "source slot 3 / complete source row c9e07d2d...7b8d8 / target slot 35 commit / direct target row exact / preview return 1",
+      "passed": true,
+      "scope": "Verified for the full non-first-slot mode-1 two-pass call order, complete source row, committed target slot and synchronized target pre-surface replay with zero raw/pre/comparable Web differences. The captured mode-2 loop is closed by the return-hook row transaction. Arbitrary actor/value combinations remain open; modes 3/4 are direct 0x4541A9 branches rather than 0x441488 modes"
+    },
+    {
+      "name": "native default row for a third source actor",
+      "evidence": "docs/native-main/pseudocode/0044049e.c; docs/native-main/pseudocode/004404bd.c; docs/reverse-engineering/tool-sources/observe_live_game.py; analysis/live-startup-20261103-061332/events.jsonl; analysis/live-startup-20261103-061332/unit-information-row-frame-00.bin; analysis/live-startup-20261103-061332/unit-information-row-pre.bin; analysis/live-startup-20261103-061332/snapshot-actor-records.bin; analysis/live-startup-20261103-061332/snapshot-characters.bin; analysis/live-startup-20261103-061332/snapshot-map-view.bin; analysis/live-startup-20261103-061332/target-panel-runtime-palette.bin; tests/e2e/native-save-roster.spec.ts",
+      "metric": "explicit mode 0 / source slot 4 / unit 15 / different class and limits / origin 432,296 / 192x96 / exact indexed row",
+      "passed": true,
+      "scope": "Verified for a third live source actor with a distinct class, HP/MP limits and row origin; synchronized pre-surface replay gives zero raw/pre/comparable Web differences. Broader actor/value combinations remain open"
+    },
+    {
+      "name": "native mode-3 unit-information row capture",
+      "evidence": "docs/native-main/pseudocode/004541a9.c; docs/native-main/pseudocode/004404bd.c; docs/reverse-engineering/tool-sources/observe_live_game.py; analysis/live-startup-20261103-043406/events.jsonl; analysis/live-startup-20261103-043406/unit-information-row-frame-00.bin; analysis/live-startup-20261103-043406/unit-information-row-pre.bin; analysis/live-startup-20261103-043406/snapshot-actor-records.bin; analysis/live-startup-20261103-043406/snapshot-characters.bin; analysis/live-startup-20261103-043406/snapshot-map-view.bin; analysis/live-startup-20261103-043406/target-panel-runtime-palette.bin; analysis/live-startup-20261103-084824/events.jsonl; analysis/live-startup-20261103-084824/unit-information-row-frame-00.bin; analysis/live-startup-20261103-084824/unit-information-row-pre.bin; analysis/live-startup-20261103-084824/row-mode3-snapshot-actor-records.bin; analysis/live-startup-20261103-084824/row-mode3-snapshot-characters.bin; analysis/live-startup-20261103-084824/row-mode3-snapshot-map-view.bin; analysis/live-startup-20261103-084824/target-panel-runtime-palette.bin; tests/e2e/native-save-roster.spec.ts; src/native/functions/battleUnitHud.ts; src/app/session.ts",
+      "metric": "direct 0x4541A9-shaped 0x4404BD call / mode 3 / current actor slots 0 and 3 / target slots 3 and 0 / effect 39 / exact indexed rows",
+      "passed": true,
+      "scope": "Verified for the direct mode-3 row transaction with source slots 0 and 3, live actor/effect arguments, exact 192x96 indexed panels and zero raw/pre/comparable Web differences after restoring the native effect table and pre-surface; arbitrary effect shapes remain open"
+    },
+    {
+      "name": "native mode-3 composed client parity",
+      "evidence": "analysis/live-startup-20261103-043406/unit-information-row-window.png; analysis/live-startup-20261103-043406/unit-information-row-frame-00.png; analysis/live-startup-20261103-043406/unit-information-row-pre.bin; tools/verify-native-unit-info-composite.py; tests/e2e/native-save-roster.spec.ts; src/app/session.ts",
+      "metric": "two 968x832 native roots + independent 192x96 children at (432,248)/(432,392) / exact 0-pixel compositions / loaded turn label 2/25",
+      "passed": true,
+      "scope": "Verified by composing both captured root clients with their independently captured child layers, then comparing all 1,610,752 RGB pixels against the Web clients. The loaded battle state supplies both current turn +0x02 and native limit +0x03; Sv08 renders 2/25 rather than the S_31 default 2/20. Arbitrary mode-3 effect shapes remain separate"
+    },
+    {
+      "name": "native mode-3 effect-name-set exclusion capture",
+      "evidence": "docs/native-main/pseudocode/004404bd.c; docs/native-main/pseudocode/00440e89.c; docs/reverse-engineering/tool-sources/observe_live_game.py; analysis/live-startup-20261103-054701/events.jsonl; analysis/live-startup-20261103-054701/unit-information-row-frame-00.bin; analysis/live-startup-20261103-054701/unit-information-row-pre.bin; analysis/live-startup-20261103-054701/row-mode3-snapshot-actor-records.bin; analysis/live-startup-20261103-054701/row-mode3-snapshot-characters.bin; analysis/live-startup-20261103-054701/row-mode3-snapshot-map-view.bin; analysis/live-startup-20261103-054701/target-panel-runtime-palette.bin; tests/e2e/native-save-roster.spec.ts",
+      "metric": "direct mode 3 / target slot 3 / current actor slot 0 / effect 37 / type 18 / origin 432,248 / 192x96 / exact indexed row",
+      "passed": true,
+      "scope": "Verified for the mode-3 type-18 branch outside the native effect-name set, including omission of the effect-name prefix and amount, exact footer and zero raw/pre/comparable Web differences"
+    },
+    {
+      "name": "native mode-2 unit-information row capture",
+      "evidence": "docs/native-main/pseudocode/0044171e.c; docs/native-main/pseudocode/004404bd.c; docs/native-main/pseudocode/0043bfaa.c; docs/native-main/pseudocode/00440e89.c; docs/reverse-engineering/tool-sources/observe_live_game.py; analysis/live-startup-20261103-054219/events.jsonl; analysis/live-startup-20261103-054219/unit-information-row-frame-00.bin; analysis/live-startup-20261103-054219/unit-information-row-pre.bin; analysis/live-startup-20261103-054219/row-mode2-snapshot-actor-records.bin; analysis/live-startup-20261103-054219/row-mode2-snapshot-characters.bin; analysis/live-startup-20261103-054219/row-mode2-snapshot-map-view.bin; analysis/live-startup-20261103-054219/target-panel-runtime-palette.bin; analysis/live-startup-20261103-083735/events.jsonl; analysis/live-startup-20261103-083735/unit-information-row-frame-00.bin; analysis/live-startup-20261103-083735/unit-information-row-pre.bin; analysis/live-startup-20261103-083735/row-mode2-snapshot-actor-records.bin; analysis/live-startup-20261103-083735/row-mode2-snapshot-characters.bin; analysis/live-startup-20261103-083735/row-mode2-snapshot-map-view.bin; analysis/live-startup-20261103-083735/target-panel-runtime-palette.bin; tests/e2e/native-save-roster.spec.ts",
+      "metric": "direct mode 2 / target slot 35 / current actor slots 0 and 3 / effect 38 / origin 384,728 / 192x96 / both indexed rows exact",
+      "passed": true,
+      "scope": "Verified for the direct mode-2 loss-label branch with source slots 0 and 3, deterministic non-RNG magnitude, the branch-local amount output and a synchronized pre-surface replay with zero raw, pre and comparable Web differences"
+    },
+    {
+      "name": "native full mode-2 action-preview row capture",
+      "evidence": "docs/native-main/pseudocode/0044171e.c; docs/native-main/pseudocode/004404bd.c; docs/native-main/pseudocode/0043bfaa.c; docs/native-main/pseudocode/00440e89.c; docs/reverse-engineering/tool-sources/observe_live_game.py; analysis/live-startup-20261103-083735/unit-information-row-pre.bin; analysis/live-startup-20261103-101058/events.jsonl; analysis/live-startup-20261103-101058/unit-information-row-frame-01.bin; analysis/live-startup-20261103-101058/native-action-preview-return-surface-mode35.bin; analysis/live-startup-20261103-102117/events.jsonl; analysis/live-startup-20261103-102117/unit-information-row-frame-01.bin; analysis/live-startup-20261103-102117/unit-information-function-before.bin; analysis/live-startup-20261103-102117/native-action-preview-return-surface-mode2.bin; tests/e2e/native-save-roster.spec.ts",
+      "metric": "full 0x441488 mode 2 / source slot 3 / target slot 35 / effect 38 / return 1 / target frame 192x96 / synchronized native pre-surface",
+      "passed": true,
+      "scope": "Verified for the complete non-first-slot mode-2 loop: the target row appears at 384,728, the return-1 run captures the final row before application exit, and synchronized pre-surface replay gives 0/18,432 raw, pre and comparable Web differences. Arbitrary actors/effects remain open"
+    },
+    {
+      "name": "native mode-2 effect-name row capture",
+      "evidence": "docs/native-main/pseudocode/004404bd.c; docs/native-main/pseudocode/0043bfaa.c; docs/native-main/pseudocode/00440e89.c; docs/reverse-engineering/tool-sources/observe_live_game.py; analysis/live-startup-20261103-053631/events.jsonl; analysis/live-startup-20261103-053631/unit-information-row-frame-00.bin; analysis/live-startup-20261103-053631/unit-information-row-pre.bin; analysis/live-startup-20261103-053631/row-mode2-snapshot-actor-records.bin; analysis/live-startup-20261103-053631/row-mode2-snapshot-characters.bin; analysis/live-startup-20261103-053631/row-mode2-snapshot-map-view.bin; analysis/live-startup-20261103-053631/target-panel-runtime-palette.bin; analysis/live-startup-20261103-084350/events.jsonl; analysis/live-startup-20261103-084350/unit-information-row-frame-00.bin; analysis/live-startup-20261103-084350/unit-information-row-pre.bin; analysis/live-startup-20261103-084350/row-mode2-snapshot-actor-records.bin; analysis/live-startup-20261103-084350/row-mode2-snapshot-characters.bin; analysis/live-startup-20261103-084350/row-mode2-snapshot-map-view.bin; analysis/live-startup-20261103-084350/target-panel-runtime-palette.bin; tests/e2e/native-save-roster.spec.ts",
+      "metric": "direct mode 2 / target slot 35 / current actor slots 0 and 3 / effect 37 / effect-name branch / origin 384,728 / 192x96 / both indexed rows exact",
+      "passed": true,
+      "scope": "Verified for the concrete effect-name branch with source slots 0 and 3, deterministic non-RNG magnitude, omission of the loss-branch amount and zero raw/pre/comparable Web differences"
+    },
+    {
+      "name": "native mode-4 unit-information row capture",
+      "evidence": "docs/native-main/pseudocode/004541a9.c; docs/native-main/pseudocode/004404bd.c; docs/reverse-engineering/tool-sources/observe_live_game.py; analysis/live-startup-20261103-055300/events.jsonl; analysis/live-startup-20261103-055300/unit-information-row-frame-00.bin; analysis/live-startup-20261103-055300/unit-information-row-pre.bin; analysis/live-startup-20261103-055300/row-mode4-snapshot-actor-records.bin; analysis/live-startup-20261103-055300/row-mode4-snapshot-characters.bin; analysis/live-startup-20261103-055300/row-mode4-snapshot-map-view.bin; analysis/live-startup-20261103-055300/target-panel-runtime-palette.bin; analysis/live-startup-20261103-085349/events.jsonl; analysis/live-startup-20261103-085349/unit-information-row-frame-00.bin; analysis/live-startup-20261103-085349/unit-information-row-pre.bin; analysis/live-startup-20261103-085349/row-mode4-snapshot-actor-records.bin; analysis/live-startup-20261103-085349/row-mode4-snapshot-characters.bin; analysis/live-startup-20261103-085349/row-mode4-snapshot-map-view.bin; analysis/live-startup-20261103-085349/target-panel-runtime-palette.bin; tests/e2e/native-save-roster.spec.ts",
+      "metric": "direct mode 4 / current actor slots 0 and 3 / item 87 / exact indexed rows",
+      "passed": true,
+      "scope": "Verified for the direct mode-4 HP-restore item preview from source slots 0 and 3, transparent index-zero background for resources 0x180 and 0x3C0 and zero raw/pre/comparable Web differences"
+    },
+    {
+      "name": "native mode-4 MP-restore item row capture",
+      "evidence": "docs/native-main/pseudocode/004404bd.c; docs/native-main/pseudocode/0045119f.c; docs/native-main/pseudocode/00450ed5.c; docs/reverse-engineering/tool-sources/observe_live_game.py; analysis/live-startup-20261103-054952/events.jsonl; analysis/live-startup-20261103-054952/unit-information-row-frame-00.bin; analysis/live-startup-20261103-054952/unit-information-row-pre.bin; analysis/live-startup-20261103-054952/row-mode4-snapshot-actor-records.bin; analysis/live-startup-20261103-054952/row-mode4-snapshot-characters.bin; analysis/live-startup-20261103-054952/row-mode4-snapshot-map-view.bin; analysis/live-startup-20261103-054952/target-panel-runtime-palette.bin; analysis/live-startup-20261103-085446/events.jsonl; analysis/live-startup-20261103-085446/unit-information-row-frame-00.bin; analysis/live-startup-20261103-085446/unit-information-row-pre.bin; analysis/live-startup-20261103-085446/row-mode4-snapshot-actor-records.bin; analysis/live-startup-20261103-085446/row-mode4-snapshot-characters.bin; analysis/live-startup-20261103-085446/row-mode4-snapshot-map-view.bin; analysis/live-startup-20261103-085446/target-panel-runtime-palette.bin; tests/e2e/native-save-roster.spec.ts",
+      "metric": "direct mode 4 / current actor slots 0 and 3 / item 90 / type 0x40 MP restore / exact indexed rows",
+      "passed": true,
+      "scope": "Verified for the mode-4 type-0x40 dual-MP restore branch from source slots 0 and 3, the MP restoration amount, transparency over a non-black destination and zero raw/pre/comparable Web differences; the clean item-87 recapture also shows that the earlier opaque-zero inference was a background-dependent false positive"
+    },
+    {
+      "name": "learned-strategy and EEX growth live inputs",
+      "evidence": "tests/e2e/s00-load.spec.ts; tests/unit/strategy-selection.test.ts; tests/unit/growth.test.ts; tests/unit/attributes-rewards.test.ts; src/app/session.ts",
+      "metric": "strategy menu learns from live class/level; EEX growth recomputes maxima/attributes from live equipment and actor state bytes",
+      "passed": true,
+      "scope": "Verified for live strategy learning and the covered S04 level-growth path; arbitrary post-growth menus remain separate"
+    },
+    {
+      "name": "native battle toolbar and weather client parity",
+      "evidence": "tests/fixtures/native-battle-toolbar.png; tests/fixtures/native-battle-toolbar-full.png; tests/fixtures/native-battle-map-header.png; tests/fixtures/native-battle-turn-header.png; tests/fixtures/native-battle-weather.png; tests/e2e/s00-load.spec.ts; tools/verify-native-battle-toolbar.py",
+      "metric": "388x34 compact toolbar, 264x38 full toolbar, 162x21 map header, 130x21 turn header and 218x54 weather client all RGB-exact",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "S01 selected client canvas differential",
+      "evidence": "tests/fixtures/native-s01-client-selected.png; tests/fixtures/native-s01-client-web-phase4.png; tools/verify-native-s01-canvas.py; tools/export-native-s01-client-fixture.py; tools/analyze-s01-right-edge.py; tests/e2e/native-battlefield-region.spec.ts",
+      "metric": "complete 968x832 client capture: 0/805376 differing pixels; HUD 54208/54208, map width 737280/737280, right dirty field 6144/6144 and bottom 7744/7744 exact",
+      "passed": true,
+      "scope": "The fresh S01 resume fixture includes the opcode-30 continuation, the native 0x45218F right-cell refresh and the full post-refresh draw. The captured client surface is RGB-exact"
+    },
+    {
+      "name": "native item action control flow",
+      "evidence": "docs/reverse-engineering/native-item-animation.json; docs/native-main/pseudocode/0041c762.c; tests/unit/battle-action-presentation.test.ts; tests/unit/palette.test.ts; tests/e2e/s00-load.spec.ts; src/native/functions/battleActionPresentation.ts; src/host/battleCanvas.ts",
+      "metric": "3 source prepares/draws; 16 readbacks/blends; 18 clipped draws and waits; one 0x29 source sound; 1024/1024 indexed target pixels with zero fallback in every frame; all 16 browser source/destination/output hashes match native",
+      "passed": true,
+      "scope": "Verified for the captured 0x41C762 call order, blend frames, source sound, exact indexed target readback and all 16 controlled Canvas blend hashes; full live native/Web screen capture remains open"
+    },
+    {
+      "name": "counter-item panel current-worktree reproducibility",
+      "evidence": "analysis/target-resource-panel-web-validation.json; analysis/native-target-resource-animation-validation.json; tools/verify-native-target-resource-panel.mjs; tools/verify-native-target-resource-animation.mjs",
+      "metric": "static frame 0/27,648 pixels and 0 channel delta; pre-dark target frame 0 pixels; all 9 dynamic panel-controlled frames 0 pixels and 0 delta; eight stable full frames 0 pixels",
+      "passed": true,
+      "scope": "Static failures: []; animation failures: []. The first dynamic native frame retains a separately verified 24x5 scene transient at (16,43)-(40,48), outside the panel-controlled mask."
+    },
+    {
+      "name": "target-resource second-actor controlled panel",
+      "evidence": "analysis/live-startup-20261106-080426/events.jsonl; analysis/live-startup-20261106-080426/target-panel-indexed-00.bin; analysis/live-startup-20261106-080426/target-panel-indexed-05.bin; analysis/target-resource-panel-slot3-validation.json; tools/verify-native-target-resource-slot3.mjs; docs/reverse-engineering/target-resource-panel-probe-20261030.md",
+      "metric": "slot 3 character 23 name, controlled panel changes, three bar rows/counts and icon/bar masks",
+      "passed": true,
+      "scope": "The live capture lacks a matching before-dark/after-dark pair, so only the 3269 controlled panel pixels and native resource masks are promoted; full-frame background and complete second-actor dynamic frames remain open."
+    },
+    {
+      "name": "overlap hover and click identity",
+      "evidence": "tests/e2e/s00-load.spec.ts; src/host/battleCanvas.ts; src/app/session.ts",
+      "metric": "native cell occupancy wins action selection over NamePut hover; the pointer path and a conflicting preferred-slot call both select the occupancy actor",
+      "passed": true,
+      "scope": "Verified for the captured S00 overlapping-actor pointer path; other projection shapes remain open"
+    },
+    {
+      "name": "EEX area occupancy and control statuses",
+      "evidence": "docs/native-main/pseudocode/0045a80f.c; docs/native-main/pseudocode/00413ef1.c; docs/native-main/pseudocode/0041431e.c; docs/native-main/pseudocode/00414f42.c; tests/unit/eex.test.ts; tests/unit/eex-command-handlers.test.ts; tests/unit/scenario-loader.test.ts; tests/unit/scenario-branch-audit.test.ts; src/native/script/handlers.ts; src/native/script/duelHandlers.ts; src/native/script/runner.ts; src/app/session.ts",
+      "metric": "area effect targets resolve through live occupancy slots; opcode 30 stops with native status 2; status-5 sentinels propagate as unsupported across 34 affected opcodes; S01-S57 loading and all captured branches pass",
+      "passed": true,
+      "scope": "Verified for the occupied-cell area selector, fixed opcode-30 interpreter status and status-5 sentinel propagation across the audited runner branches; later cross-script state remains open"
+    },
+    {
+      "name": "EEX opcode 76 appearance modes",
+      "evidence": "docs/native-main/pseudocode/00414f42.c; tools/audit-eex-appearance-modes.ts; tests/unit/eex.test.ts; tests/unit/scenario-loader.test.ts; src/native/script/runner.ts; src/app/session.ts",
+      "metric": "1376 sites / 1212 mode 0 / 164 mode 1; tag-based reads; status-1 and 12-byte record gates; typed mode-1 transaction order; byte +0x04 affiliation across 57 scenario loaders",
+      "passed": true,
+      "scope": "Verified for static site inventory, native branch decisions, transaction order and scenario-loader affiliation; live cross-script mode-1 screen captures remain open"
+    },
+    {
+      "name": "EEX parameter signature audit",
+      "evidence": "tools/audit-eex-parameter-tags.ts",
+      "metric": "117 files / 49909 commands / every opcode has one shipped tag sequence / repeated tags retained in stream position",
+      "passed": true,
+      "scope": "Verified that positional runner reads match the shipped EEX corpus; native-tag lookup remains used where duplicate-tag disambiguation or known sentinels require it"
+    },
+    {
+      "name": "R_01 opcode 30 campaign continuation",
+      "evidence": "analysis/live-startup-20261102-215112/events.jsonl; tests/e2e/r01-s01-campaign-resume.spec.ts; tests/unit/eex.test.ts; src/native/script/runner.ts; src/app/session.ts",
+      "metric": "native cursor 4756/opcode 30 continues at 4758/opcode 20; S01 campaign resume exposes all seven native party candidates [0,1,5,6,10,11,12]; default non-campaign status-2 consumers still stop",
+      "passed": true,
+      "scope": "Verified for the captured R_01 cursor handoff and S01 party-open state; later arbitrary campaign branches still require their own native traces"
+    },
+    {
+      "name": "EEX actor-action right-edge refresh",
+      "evidence": "analysis/live-startup-20261102-031409/events.jsonl; analysis/live-startup-20261102-040250/events.jsonl; analysis/live-startup-20261102-045258/events.jsonl; tests/fixtures/native-s01-unit-action-10-middle.png; tests/e2e/native-battlefield-region.spec.ts; tests/e2e/s00-load.spec.ts; tests/unit/battle-action-presentation.test.ts; tests/unit/unit-action-art.test.ts; src/app/session.ts; src/host/battleCanvas.ts",
+      "metric": "1152/1152 clipped side pixels exact and preserved across a subsequent full draw; the final eight client rows remain populated through the 768-pixel map column after full map blits; 0x45778F action 10 pins 0x45218F(18,5,3,3); UNIT_SPC art 135 frame 3 matches 1023/1023 native middle-frame pixels; production EEX browser path verifies action 3/4/5/6/7/9/10/12 draw offsets, 48-or-64 dimensions and resource availability; stale view art 10 is overridden by native 0x43FC48 art 135; auxiliary movement type ignores stale view class and reads character +0x2B; captured action 3..12 source hashes and action-8/11 ordinals match",
+      "passed": true,
+      "scope": "Verified for the captured opcode-80 action-10 terrain refresh, right clipping, UNIT_SPC middle frame, indexed action-art sources, live 0x43FC48 art selection and live auxiliary coordinates/hidden/equipment inputs, browser action 3/4/5/6/7/9/10/12 draw matrix and action-8/11 ordinals; full screen-pixel action/facing/terrain combinations remain open"
+    },
+    {
+      "name": "Captured unit action mask and atlas matrix",
+      "evidence": "analysis/live-startup-20261102-045258/native-unit-action-source-matches.json; analysis/live-startup-20261103-002952/events.jsonl; analysis/live-startup-20261103-002952/native-unit-action-source-matches.json; analysis/live-startup-20261103-002733/native-unit-action-source-matches-v2.json; tools/analyze-native-unit-action-sources.py; tests/fixtures/native-unit-action-matrix/manifest.json; tools/export-native-unit-action-matrix.py; tests/e2e/native-battlefield-region.spec.ts; public/assets/animations/spc/spc-135.png; public/assets/animations/movement/mov-135.png; public/assets/animations/atk/atk-135.png",
+      "metric": "52 captured calls / actions 3-9/11/12 / 60570 opaque pixels / atlas RGBA difference 0; separate action-10 renderer frame 1023 exact pixels; action-1 frame 4 and action-2 directions [0,1,2,3] source frames [1,2,0,2] with direction-1 mirror",
+      "passed": true,
+      "scope": "Verified for all 52 captured calls plus a production-renderer action-10 middle frame with exact alpha and RGBA, action-8 two-pass and action-11/12 mirrored offsets; action 2 preserves the native direction frames 1/2/0/2 and the direction-1 mirror; remaining unobserved runtime-palette, facing and terrain screen combinations stay open"
+    },
+    {
+      "name": "Resumable native target selector",
+      "evidence": "docs/native-main/pseudocode/0045533d.c; src/native/functions/strategySelection.ts; src/app/session.ts; tests/unit/strategy-selection.test.ts; tests/e2e/s00-load.spec.ts",
+      "metric": "one grid setup / one cleanup / invalid clicks resume the same poll loop / valid click commits",
+      "passed": true,
+      "scope": "Verified for attack, strategy and item target sessions, rejected-to-valid polling, one setup/cleanup, right-click cancellation and prevalidated effect/item handoff"
+    },
+    {
+      "name": "Natural new-game action full-color crop",
+      "evidence": "analysis/live-startup-20261102-165946/native-unit-action-334-4-001.png; tests/fixtures/native-unit-action-matrix/action-art64-mov9.png; tests/fixtures/native-unit-action-matrix/action-art64-mov9.json; tests/e2e/native-battlefield-region.spec.ts; public/assets/animations/movement/mov-064.png",
+      "metric": "art 64 / action 4 / Unit_mov frame 9 / 548 opaque pixels / RGBA difference 0",
+      "passed": true,
+      "scope": "Verified for one clean natural new-game palette/terrain action state; the broader action/facing/terrain color matrix remains open"
+    },
+    {
+      "name": "Natural new-game action alpha and full-color matrix",
+      "evidence": "analysis/live-startup-20261102-170354/events.jsonl; analysis/live-startup-20261102-170354/snapshot-actor-records.bin; docs/native-main/pseudocode/0045778f.c; docs/native-main/pseudocode/00403b8f.c; tools/export-native-natural-action-colors.py; tests/fixtures/native-natural-action-colors/manifest.json; tests/e2e/native-battlefield-region.spec.ts",
+      "metric": "33 natural fixtures / actions 2,3,4,5,6,7,8,9 / 25047 opaque pixels / alpha and RGBA difference 0",
+      "passed": true,
+      "scope": "Verified for 33 natural frames across nineteen isolated new-game actors, actions 2/3/4/5/6/7/8/9, nested trace actions, both action-8 call passes, attack banks 0/1/2 and mirrored output; runtime palette, all facing and terrain combinations remain open"
+    },
+    {
+      "name": "Natural action 334 battlefield full-color closure",
+      "evidence": "analysis/native-action-334-screen-diff-20261103.json; tests/fixtures/native-unit-action-334-4-field.png; analysis/live-startup-20261102-170354/native-unit-action-334-4-001.png; tests/e2e/native-battlefield-region.spec.ts; tools/verify-native-action-screen.py; package.json",
+      "metric": "unit 334 action 4 / 960x768 complete battlefield / 0 differing pixels / SHA-256 fe3700301d58cab9a0147c5ee06326f62a47e54a55cc7f0f82bd18033c937fc4",
+      "passed": true,
+      "scope": "Verified for the complete captured battlefield state around one natural movement action, including map, all actors, animation, terrain, overlays, camera and palette. Other action/facing/terrain tuples remain open"
+    },
+    {
+      "name": "Unit 33 whole-field action closure",
+      "evidence": "analysis/native-action-33-field-diff-20261103.json; analysis/live-startup-20261103-114504; analysis/live-startup-20261103-121730; analysis/live-startup-20261103-122618; tools/verify-native-action-33-screen.py; tests/e2e/native-battlefield-region.spec.ts; package.json",
+      "metric": "unit 33 actions 5/6 / 960x768 complete battlefield / no differing pixels / 0x4036F9 cell refresh before 0x45137C / four MARK.E5 fire phases",
+      "passed": true,
+      "scope": "Verified for the two captured unit-33 attack frames, native refresh/blit order, terrain clipping, all actors, map, markers, camera and palette. Other action/facing/terrain tuples remain open"
+    },
+    {
+      "name": "Native animation phase writer audit",
+      "evidence": "analysis/native-animation-phase-writers.json; analysis/native-idle-phase-wait.json; tools/audit-native-phase-writers.py; docs/native-main/pseudocode/00406730.c; docs/native-main/pseudocode/004044e9.c; src/host/battleCanvas.ts; tests/e2e/s00-load.spec.ts; package.json",
+      "metric": "phase byte 0x004B3D0D / 0x406730 modulo-8 increment / direct call sites 0x404708 and 0x40493B / state-driven fire frame",
+      "passed": true,
+      "scope": "Verified for the direct native phase writer sites, idle 400ms cadence, event-driven registered calls and fire-frame selection from state; every live status-icon variant remains open"
+    },
+    {
+      "name": "Native action trace coverage audit",
+      "evidence": "tools/audit-native-action-trace-coverage.py; data/scenarios/native-action-trace-coverage.json; tests/fixtures/native-natural-action-colors/manifest.json; tests/fixtures/native-terrain-clipped-actions/manifest.json; analysis/live-startup-20261103-002733/native-unit-action-source-matches-v2.json; analysis/live-startup-20261103-002952/native-unit-action-source-matches.json; analysis/live-startup-20261102-170354/native-unit-action-33-5-001.png; analysis/live-startup-20261102-170354/native-unit-action-33-6-002.png; tests/e2e/native-battlefield-region.spec.ts",
+      "metric": "504 traces / 26 non-synthetic pairs / 26 covered / 2 terrain-clipped renderer fixtures / 2 source-buffer fixtures",
+      "passed": true,
+      "scope": "Every observed non-synthetic action pair is mapped to a full-color fixture, a terrain-clipped production-renderer fixture, or the explicit unit-0 action-1/2 source-buffer oracle. Unit 33 action 5/6 each match 791 visible native pixels with zero RGB differences; action 2 source frames are checked in all four directions."
+    },
+    {
+      "name": "Native action input/output surface capture",
+      "evidence": "analysis/live-startup-20261103-175314; tools/verify-native-action-runtime-surfaces.py; analysis/native-action-runtime-surfaces.json; docs/native-main/pseudocode/0045778f.c; package.json",
+      "metric": "54 pre/post working surfaces / 97 raw source buffers / 13 rectangle-bounded action changes / 5 screenshot surface checks",
+      "passed": true,
+      "scope": "Every captured source buffer matches its native dimensions and FNV-1a event hash; changed pre/post pixels are bounded by traced action rectangles, and representative indexed surfaces reproduce native screenshots after captured-palette conversion. Ordered multi-blit Web replay remains open."
+    },
+    {
+      "name": "Native startup media and chapter LOGO",
+      "evidence": "docs/native-main/pseudocode/0041f4bd.c; docs/native-main/pseudocode/0041efbe.c; docs/native-main/pseudocode/0042b95e.c; docs/native-main/pseudocode/0042bc5f.c; docs/native-main/pseudocode/0042bd60.c; tools/export-native-startup-video.py; tools/export-native-third-wave.py; tools/verify-native-battle-logo.py; analysis/live-startup-20261106-101205/window-15-2.png; public/assets/video/Press.webm; public/assets/video/Logo.webm; public/assets/video/Open.webm; public/assets/video/End.webm; tests/e2e/startup-shell.spec.ts; tests/e2e/s00-load.spec.ts; src/host/battleCanvas.ts",
+      "metric": "PRESS -> LOGO.E5 entry 12 publisher still with LOGO_P entry 3 palette state -> 3000ms hold -> LOGO.AVI -> chapter LOGO with entry 0 palette state; pacing-gated child-window skip; non-skippable Logo; hard mute; first-gesture audio unlock; chapter FNV-1a 0x55B21135 including the y=40..55 HUD overlap band",
+      "passed": true,
+      "scope": "Verified for native startup media order, exact chapter-LOGO pixels and chapter/HUD layer order, full 41F862 argument retention, pacing-gated centered AVI-window skip, non-skippable Logo, hard mute and OPEN/END media-host routing; browser audible autoplay before activation and native AVI-window OS z-order remain explicit host boundaries"
+    },
+    {
+      "name": "S45 four-turn actor, scenario and viewport parity",
+      "evidence": "docs/native-main/pseudocode/004146d4.c; docs/native-main/pseudocode/00459d8b.c; docs/native-main/pseudocode/00459e79.c; docs/native-main/pseudocode/004404bd.c; docs/reverse-engineering/tool-sources/observe_live_game.py; analysis/live-startup-20261106-091916/events.jsonl; analysis/live-startup-20261106-091916/post-player-command-109-characters.bin; analysis/live-startup-20261106-091916/post-player-command-109-common.bin; analysis/live-startup-20261106-091916/post-player-command-109-actor-records.bin; analysis/live-startup-20261106-091916/post-player-command-109-state.bin; analysis/live-startup-20261106-091916/post-player-command-109-map-view.bin; analysis/live-startup-20261106-091916/post-player-command-109-battle-globals.bin; analysis/live-startup-20261106-091916/post-player-followup-command-109-characters.bin; analysis/live-startup-20261106-091916/post-player-followup-command-109-common.bin; analysis/live-startup-20261106-091916/post-player-followup-command-109-actor-records.bin; analysis/live-startup-20261106-091916/post-player-followup-command-109-state.bin; analysis/live-startup-20261106-091916/post-player-followup-command-109-map-view.bin; analysis/live-startup-20261106-091916/post-player-followup-command-109-battle-globals.bin; analysis/live-startup-20261106-141338/events.jsonl; analysis/live-startup-20261106-141338/post-player-followup-command-109-characters.bin; analysis/live-startup-20261106-141338/post-player-followup-command-109-common.bin; analysis/live-startup-20261106-141338/post-player-followup-command-109-actor-records.bin; analysis/live-startup-20261106-141338/post-player-followup-command-109-state.bin; analysis/live-startup-20261106-141338/post-player-followup-command-109-map-view.bin; analysis/live-startup-20261106-141338/post-player-followup-command-109-battle-globals.bin; analysis/live-startup-20261106-141338/post-player-followup-2-command-109-characters.bin; analysis/live-startup-20261106-141338/post-player-followup-2-command-109-common.bin; analysis/live-startup-20261106-141338/post-player-followup-2-command-109-actor-records.bin; analysis/live-startup-20261106-141338/post-player-followup-2-command-109-state.bin; analysis/live-startup-20261106-141338/post-player-followup-2-command-109-map-view.bin; analysis/live-startup-20261106-141338/post-player-followup-2-command-109-battle-globals.bin; analysis/live-startup-20261106-141338/post-player-followup-3-command-109-characters.bin; analysis/live-startup-20261106-141338/post-player-followup-3-command-109-common.bin; analysis/live-startup-20261106-141338/post-player-followup-3-command-109-actor-records.bin; analysis/live-startup-20261106-141338/post-player-followup-3-command-109-state.bin; analysis/live-startup-20261106-141338/post-player-followup-3-command-109-map-view.bin; analysis/live-startup-20261106-141338/post-player-followup-3-command-109-battle-globals.bin; tests/e2e/native-save-roster.spec.ts; src/app/session.ts; src/host/battleCanvas.ts",
+      "metric": "seed 987654321 / four consecutive command-109 turns / exact 0x9000 characters, 0x2A8 common, 115x0x24 actors, 1258x538 map view, state and 0x930 global page on stable turns 1/2/3 / full 0x70 hover control commit / AI 0x442669 and idempotent opcode-78 area polling",
+      "passed": true,
+      "scope": "Verified for the captured S45 fixed-seed four-turn path, stable turns 1/2/3 and its mode-1 grouped entry rectangles; arbitrary later S45 choices and unobserved AI/story states remain open"
+    },
+    {
+      "name": "slot 0 native range battlefield parity",
+      "evidence": "analysis/native-slot0-range-surface-diff-20261103-closed.json; analysis/native-actor-range-surface-diff-20261103.json; tests/fixtures/native-slot0-range-field.png; tests/fixtures/native-slot0-attack-range-field.png; tests/fixtures/native-slot15-range-field.png; tests/fixtures/native-slot3-range-field.png; tests/fixtures/native-slot4-range-field.png; tests/fixtures/native-slot0-range-state.json; tests/e2e/native-slot0-range-surface.spec.ts; tools/verify-native-slot0-range-surface.py; analysis/live-startup-20261030-105846/native-range-surface-flipped.png; analysis/live-startup-20261030-111339/native-range-surface-attack-flipped.png; analysis/live-startup-20261030-112659/native-range-surface-flipped.png; analysis/live-startup-20261103-072221/native-range-surface-flipped.png; analysis/live-startup-20261103-073301/native-range-surface-flipped.png; analysis/native-status-icon-render-20261103.json",
+      "metric": "five 960x752 exact RGB fields; slot0 selection 19623 blue / 4259 red / 283 cursor; Attack target 0 blue / 7671 red / 283 cursor; slot15 manual 0 blue / 4722 red / 315 cursor; slot3 AI-style 36069 blue / 1267 red / 346 cursor; slot4 AI-style 45552 blue / 3818 red / 350 cursor",
+      "passed": true,
+      "scope": "Verified for all five captured fields at zero RGB differences. Slots 3 and 4 test distinct non-first allied actors and the +0x64 AI-style 0x3C hatch branch. The status mask-8 correction uses 0x1A2C0 for both phases, x=4 on even phases and x=28 on odd phases; the prior 1A3C0/opposite-x mapping caused the 8,971-pixel residual"
+    },
+    {
+      "name": "native portrait dissolve frames",
+      "evidence": "tests/fixtures/native-portrait-dissolve.json; tools/verify_portrait_dissolve_native.py; tests/unit/native-portrait-dissolve.test.ts",
+      "metric": "15 x 5120-byte indexed outputs / distinct source and destination palettes",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "S00 fresh new-game branch 0/0 effects",
+      "evidence": "analysis/native-s00-new-game-entry-validation.json; tests/e2e/native-s00-new-game-entry.spec.ts",
+      "metric": "20x20 / 19 native NPC rows / 3 HP effects / 2 retirements / 0 mismatches",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "native S00 complete new-game state",
+      "evidence": "analysis/s00-entry-state-verification.json; docs/reverse-engineering/s00-new-game-state-audit-20261030.md; tests/e2e/native-s00-new-game-entry.spec.ts",
+      "metric": "512x0x48 character / 115x0x24 actor / 0x2A8 common / zero differences",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "native short palette resource inventory",
+      "evidence": "data/mappings/native-palette-resource-lengths.json; tools/build-native-palette-resource-lengths.mjs; docs/reverse-engineering/short-palette-tail.md; tests/e2e/s00-load.spec.ts",
+      "metric": "1 short PMPALET / 43 short SPALET / prefix and prior-tail merge",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "native action-menu command branches",
+      "evidence": "analysis/native-action-menu-attack-validation-20261028.json; analysis/native-action-menu-strategy-validation-20261028-220358.json; analysis/native-action-menu-command-validation-20261028.json; tests/e2e/s00-load.spec.ts",
+      "metric": "Attack target loop / Strategy resource 282 / Wait completion",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "all scenario browser audit",
+      "evidence": "analysis/all-scenarios-web-1794061189701.json",
+      "metric": "58 scenarios / 0 failures",
+      "passed": true,
+      "scope": ""
+    },
+    {
       "name": "DLL export table validation",
-      "evidence": "tools/verify_dll_exports.py",
+      "evidence": "docs/reverse-engineering/tool-sources/verify_dll_exports.py",
       "metric": "7/7",
       "passed": true,
       "scope": ""
     },
     {
       "name": "EEX dynamic startup boundary",
-      "evidence": "analysis/live-eex-startup-boundary.md",
+      "evidence": "docs/reverse-engineering/live-eex-startup-boundary.md",
       "metric": "DATA/SVCMN before dispatcher",
       "passed": true,
       "scope": ""
     },
     {
       "name": "EEX dynamic story entry",
-      "evidence": "analysis/live-eex-story-entry.md",
+      "evidence": "docs/reverse-engineering/live-eex-story-entry.md",
       "metric": "26 dispatcher calls on new game",
       "passed": true,
       "scope": ""
     },
     {
       "name": "EEX interpreter memory snapshot",
-      "evidence": "tools/parse_live_eex_events.py",
+      "evidence": "docs/reverse-engineering/tool-sources/parse_live_eex_events.py",
       "metric": "EEX magic/header/first opcode parsed",
       "passed": true,
       "scope": ""
     },
     {
       "name": "EEX interpreter before/after state",
-      "evidence": "tools/summarize_live_eex_state.py",
+      "evidence": "docs/reverse-engineering/tool-sources/summarize_live_eex_state.py",
       "metric": "cursor candidate fields captured",
       "passed": true,
       "scope": ""
     },
     {
       "name": "live EEX file match",
-      "evidence": "tools/verify_live_eex_file_match.py",
+      "evidence": "docs/reverse-engineering/tool-sources/verify_live_eex_file_match.py",
       "metric": "R_00.eex 128-byte prefix match",
       "passed": true,
       "scope": ""
+    },
+    {
+      "name": "structured E partition codec",
+      "evidence": "docs/reverse-engineering/tool-sources/verify_e_partition_codec.py",
+      "metric": "10/10 byte-exact files",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "EEX opcode 68 reset",
+      "evidence": "analysis/native-eex-reset-validation.json",
+      "metric": "256 table entries / 115 records",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "EEX low-frequency native handlers",
+      "evidence": "analysis/native-eex-low-frequency-validation.json",
+      "metric": "4/4 cases",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "EEX conditional native handlers",
+      "evidence": "analysis/native-eex-conditional-validation.json",
+      "metric": "6/6 branches",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "EEX config predicates",
+      "evidence": "analysis/native-eex-config-predicate-validation.json",
+      "metric": "8 slot predicate cases",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "native attack reward controller",
+      "evidence": "analysis/native-attack-reward-controller.json",
+      "metric": "2592/2592",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "native multi-target reward aggregation",
+      "evidence": "analysis/native-multi-target-reward-aggregation.json",
+      "metric": "625/625",
+      "passed": true,
+      "scope": ""
+    },
+    {
+      "name": "live native runtime snapshot corpus",
+      "evidence": "tools/build-native-runtime-snapshot-corpus.py; data/scenarios/native-runtime-snapshot-corpus.json; public/assets/native-extracted/runtime-game/Sv00s.e5s; public/assets/native-extracted/runtime-game/Sv01s.e5s; public/assets/native-extracted/runtime-game/Sv08s.e5s; analysis/native-main/pseudocode/0041557b.c; analysis/native-main/pseudocode/0045a80f.c; analysis/native-main/pseudocode/0045a7b7.c; analysis/native-main/pseudocode/00441744.c; analysis/native-main/pseudocode/00443120.c; src/native/script/handlers.ts; src/native/script/runner.ts; src/app/session.ts; tests/unit/eex-command-handlers.test.ts",
+      "metric": "609 complete captures / 18 groups / anchors 0,1,8 / 8 fixed-seed map-1/45 terminals",
+      "passed": true,
+      "scope": "Corpus indexes every complete checked-in live snapshot by raw state/actor/terrain hashes; 3 groups anchor slots 0/1/8, 3 groups differ only at the 0x4B3D08+5 idle phase, 8 map-1/45 fixed-seed terminals preserve complete characters/common/115 actors/camera/RNG, and the unit 235 status 2/3 endpoints are linked through opcode 83 -> 45A80F/45A7B7 -> 441744 -> 443120(actor,3) with 43FD34 mirror-bit clear. A real slot-8 Web E2E verifies status3, hidden/occupancy release and mirror clear; the all-slot E2E checks 10x115 actor rows, all mapped state fields, all 250x5 entries and decode-time phase"
     }
   ],
-  "passed": 34,
-  "total": 34,
+  "passed": 235,
+  "total": 235,
   "open_scope": [
-    "complete EEX opcode semantics and full playthrough",
-    "all DLL function semantics",
-    "full AI/pathfinding and battle actions",
-    "all Data.e5 entry semantics",
-    "unmodified UI-driven save/load round trips"
+    "dynamic indirect render-entry coverage for later story scenes and arbitrary state variants beyond the sampled new-game, slot-0 battle, slot-2 R_36, slot-9 R_02, slot-3 R_45, slot-4 R_43, slot-5 R_36, slot-6 R_01 and slot-7 R_45 traces",
+    "opcode-45 story branch selection and battle/EEX continuation beyond the captured opcode-7 party-confirm branch, and selected-object PMAPOBJ controller states beyond the captured default slot-2 loop",
+    "later fixed-seed turn and scenario progression"
   ]
 }

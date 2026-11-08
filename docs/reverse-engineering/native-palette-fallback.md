@@ -60,3 +60,20 @@ been closed. Container-open failure exits after setting pixel mode `7`.
 
 Evidence: `docs/native-main/pseudocode/0047cd4f.c` and
 `docs/native-main/pseudocode/0047f445.c`.
+
+## System palette merge and refresh
+
+`0x47F445` is now reconstructed directly in
+`nativeCreateSystemPalette47f445`. It queries `GetDeviceCaps(0x18)`, clamps
+the requested range to the Windows-reserved half-palette boundaries, preserves
+the system entries outside the merged range, and converts the RGBQUAD source
+bytes to `PALETTEENTRY` red/green/blue order with flag `PC_RESERVED (1)`.
+
+`0x47C754` is reconstructed as `nativeRefreshSystemPalette47c754`. The old
+palette is deleted first, the black-palette pass `0x47F56C` runs, the selected
+range is rebuilt through `0x47F445`, the returned entries are copied back in
+native channel order, every active DIB palette is updated, and the current
+window DC selects and realizes the new palette before invalidation/update.
+`0x41F80D` closes the media overlay before refreshing the complete
+`0..0x100` range. Tests assert the reserved-range clamps, channel conversion,
+DIB update loop, and palette select/realize ordering.

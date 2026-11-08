@@ -28,3 +28,14 @@ The probe uses class 0, item 0 as a normal weapon, and resets runtime unit
 records between cases. It does not claim that every unit or weapon in the
 original scenario uses these exact IDs. It proves the controller's native
 writeback boundary and its state transitions for controlled records.
+
+## Attack-context reward gate
+
+`0x4061FC` stores `FUN_0043FF54(attacker)` in context `+0x600`; this is actor
+`+0x05 == 0`, not the friendly-affiliation predicate. Friendly current-unit
+selection is the separate `FUN_00406710` path. Web had used its friendly-slot
+callback for both purposes, which incorrectly awarded weapon XP to S00 NPCs.
+`nativeInitializeAttackContext` now exposes separate `attackRewardEnabled` and
+`isFriendly` callbacks, and `nativeGenerateAttackResults` uses the registered
+`0x40397D/0x403A85` controllers with real item classification and equipment
+multipliers. This removes the final 16 S00 character-byte differences.

@@ -120,7 +120,13 @@ it('positions 0x46F9BA after owner restoration with native clamps',()=>{
     updateCharBold:()=>calls.push('bold'),
     parentWindow:()=>0x44,
     enableWindow:()=>undefined,
-    activateOwner:()=>undefined,
+    ownerForWindow:()=>undefined,
+    isWindow:()=>true,
+    lookupMenuController:()=> 'modal',
+    isModalMenuController:()=>true,
+    allocateRegistry:()=>({head:undefined}),
+    initializeRegistry:()=>undefined,
+    bind:()=>undefined,
     cursor:(kind:number)=>`cursor:${kind}`,
     setCursor:()=>undefined,
     cursorPosition:()=>({x:900,y:500}),
@@ -336,7 +342,9 @@ it('initializes 0x46F161 result list in native control order',()=>{
     allocateRegistry:()=>({head:undefined}),
     initializeRegistry:()=>calls.push('registry'),
     setWindowProc:()=>0x111,
-    bind:(_registry:unknown,window:number)=>calls.push(`bind:${window}`),
+    allocateNode:(window:number,controller:unknown)=>{
+      calls.push(`bind:${window}`);return {window,controller};
+    },
     sendMessage:(window:number,message:number,wParam:number,lParam:number)=>{
       calls.push(`send:${window}:${message}:${wParam}:${lParam}`);return 0;
     },
@@ -563,6 +571,8 @@ it('runs the complete 0x47AF8A fixed dialog lifetime',()=>{
       procedure:number,parameter:{bytes:Uint8Array}
     )=>{
       local=parameter;
+      write(parameter.bytes,4,0x1234);
+      write(parameter.bytes,8,0x55);
       calls.push(
         `${String(instance)}:${resource.toString(16)}:${parent}:`
         +`${procedure.toString(16)}:${read(parameter.bytes,0x50)}`
@@ -573,6 +583,8 @@ it('runs the complete 0x47AF8A fixed dialog lifetime',()=>{
   expect(calls).toEqual(['instance:ba:4660:47ae9c:4660']);
   expect(local).toBeDefined();
   expect(read(local!.bytes,0)).toBe(0x486f00);
+  expect(read(local!.bytes,4)).toBe(0x1234);
+  expect(read(local!.bytes,8)).toBe(0x55);
   expect(global.count).toBe(0);
   expect(toolbar.count).toBe(11);
   expect([...(toolbar.values??[])]).toEqual(
@@ -637,7 +649,9 @@ it('initializes 0x46EC96 dual panels and binds result list',()=>{
     allocateRegistry:()=>({head:undefined}),
     initializeRegistry:()=>calls.push('registry'),
     setWindowProc:()=>0x111,
-    bind:(_registry:unknown,window:number)=>calls.push(`bind:${window}`),
+    allocateNode:(window:number,controller:unknown)=>{
+      calls.push(`bind:${window}`);return {window,controller};
+    },
     resultColumnLabel:(index:number)=>Uint8Array.from([65+index,0]),
     setColumn:(window:number,index:number,label:Uint8Array,mask:number)=>
       calls.push(`column:${window}:${index}:${String.fromCharCode(label[0]!)}:${mask}`),

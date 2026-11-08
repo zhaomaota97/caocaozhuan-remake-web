@@ -1,0 +1,111 @@
+{
+  "bitmapResource": 106,
+  "buttonTable": "0x48E9B0",
+  "createFunction": "0x475D21",
+  "startupCallChain": [
+    "0x476894",
+    "0x476203",
+    "0x475D21"
+  ],
+  "width": 24,
+  "height": 28,
+  "stripSize": [
+    288,
+    28
+  ],
+  "buttonItemRect": [0, 2, 31, 36],
+  "buttonAdvance": 31,
+  "separatorAdvance": 8,
+  "bitmapInset": [3, 7],
+  "disabledStrip": "/assets/ui/battle-toolbar-full/disabled-strip.png",
+  "disabledCellWidth": 25,
+  "disabledCellHeight": 29,
+  "buttons": [
+    {
+      "order": 0,
+      "commandId": 104,
+      "bitmapIndex": 0,
+      "separator": false,
+      "nativeState": 4,
+      "label": "结束游戏",
+      "url": "/assets/ui/battle-toolbar-full/command-104.png"
+    },
+    {
+      "order": 1,
+      "commandId": 101,
+      "bitmapIndex": 1,
+      "separator": false,
+      "nativeState": 4,
+      "label": "保存",
+      "url": "/assets/ui/battle-toolbar-full/command-101.png"
+    },
+    {
+      "order": 2,
+      "commandId": 102,
+      "bitmapIndex": 2,
+      "separator": false,
+      "nativeState": 4,
+      "label": "读取",
+      "url": "/assets/ui/battle-toolbar-full/command-102.png"
+    },
+    {
+      "order": 3,
+      "commandId": 107,
+      "bitmapIndex": 3,
+      "separator": false,
+      "nativeState": 4,
+      "label": "环境设定",
+      "url": "/assets/ui/battle-toolbar-full/command-107.png"
+    },
+    {
+      "order": 4,
+      "commandId": 0,
+      "bitmapIndex": 0,
+      "separator": true,
+      "nativeState": 0
+    },
+    {
+      "order": 5,
+      "commandId": 105,
+      "bitmapIndex": 4,
+      "separator": false,
+      "nativeState": 4,
+      "label": "武将一览",
+      "url": "/assets/ui/battle-toolbar-full/command-105.png"
+    },
+    {
+      "order": 6,
+      "commandId": 40147,
+      "bitmapIndex": 5,
+      "separator": false,
+      "nativeState": 4,
+      "label": "持有道具一览",
+      "url": "/assets/ui/battle-toolbar-full/command-40147.png"
+    },
+    {
+      "order": 7,
+      "commandId": 40150,
+      "bitmapIndex": 6,
+      "separator": false,
+      "nativeState": 4,
+      "label": "地形情报一览",
+      "url": "/assets/ui/battle-toolbar-full/command-40150.png"
+    },
+    {
+      "order": 8,
+      "commandId": 40151,
+      "bitmapIndex": 7,
+      "separator": false,
+      "nativeState": 4,
+      "label": "宝物图鉴",
+      "url": "/assets/ui/battle-toolbar-full/command-40151.png"
+    },
+    {
+      "order": 9,
+      "commandId": 0,
+      "bitmapIndex": 0,
+      "separator": true,
+      "nativeState": 0
+    }
+  ]
+}

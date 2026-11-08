@@ -26,3 +26,10 @@ original resource, timing, notification and refresh calls through the host
 callback. Those presentation callbacks remain a host boundary; item
 presentation pixels and waits are not yet a complete native renderer.
 Equipment categories and consumable categories remain separate.
+
+The Web manual-item host now preserves the HP/MP controller presentation
+order instead of playing the item animation before entering `0x41DC43`:
+`0x41C762` animation, `0x455123` camera, `0x450984` result panel, then the
+deferred final HP/MP writeback. The animation uses the real source/target
+records rather than interpreting itemId as a slot. Headless and skip-story
+paths gate only the visual tasks and still execute all state/controller calls.

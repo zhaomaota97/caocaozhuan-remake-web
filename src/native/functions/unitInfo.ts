@@ -1,13 +1,18 @@
 import classNames from '../../../data/mappings/native-class-names.json';
 import {defineNativeFunction} from '../registry';
-import type {NativeRecord} from './recordFields';
+import {
+  nativeRedrawUnitInfoValues,type NativeUnitInfoRedrawHost
+} from './unitInfoInteraction';
+import {nativeCharacterByte11,type NativeRecord} from './recordFields';
 import {nativeFormatUnitName} from './recordLeaves';
 import {nativePortraitIndex} from './portraits';
+import {nativeCrtSprintf} from './crtMemory';
 import {
   nativeActorSlotForUnit,type NativeBattleActorIdentity
 } from '../script/additionalHandlers';
 import {
-  nativeEquipmentAttribute,nativeEquipmentAttributeTotal,type NativeItemAttribute
+  nativeEquipmentAttribute,nativeEquipmentAttributeTotal,
+  nativeEquipmentClassAttribute,type NativeItemAttribute
 } from './attributes';
 import {
   nativeActorIndexedByte02,nativeActorIndexedByte09,nativeItemDualFlag,
@@ -22,6 +27,11 @@ import {
   nativeMenuByte18,nativeMenuByte19,nativeMenuByte1a,nativeMenuByte1b,
   nativeMenuByte1c,nativeEffectByte1d
 } from './recordFields';
+import {
+  nativePaletteSelector41de30,nativePaletteSelector41de70,
+  nativePaletteSelector41deb0,nativePaletteSelector41def0,
+  nativePaletteSelector41df30
+} from './paletteFade';
 
 const classLabels=new Map<number,string>(
   classNames.rows.map(row=>[
@@ -102,7 +112,7 @@ export const nativePositionUnitInfoPortrait=defineNativeFunction(
   }
 );
 
-const NATIVE_EQUIPMENT_EFFECT_LABELS=[
+export const NATIVE_EQUIPMENT_EFFECT_LABELS=[
   '\u6bcf\u56de\u5408\u6062\u590dHP',
   '\u6bcf\u56de\u5408\u6062\u590dMP',
   '\u6bcf\u56de\u5408\u6062\u590d\u72b6\u6001',
@@ -164,6 +174,17 @@ const NATIVE_EQUIPMENT_EFFECT_LABELS=[
   '\u5175\u79cd\u4e0a\u5347'
 ] as const;
 
+/** Native 0x48BC50 effect-category string table lookup. */
+export function nativeEquipmentEffectLabel(labelIndex:number):string {
+  const label=NATIVE_EQUIPMENT_EFFECT_LABELS[labelIndex&255];
+  if(label===undefined){
+    throw new RangeError(
+      `Native equipment effect label 0x${(labelIndex&255).toString(16)} is unavailable`
+    );
+  }
+  return label;
+}
+
 const NATIVE_EQUIPMENT_PRIMARY_LABELS=[
   '\u653b\u51fb\u529b','\u9632\u5fa1\u529b','\u7cbe\u795e\u529b'
 ] as const;
@@ -189,16 +210,6 @@ function equipmentItemRecord(item:NativeItemAttribute):{bytes:Uint8Array}{
   bytes[0x16]=item.secondaryValue&255;
   bytes[0x17]=item.growthValue&255;
   return {bytes};
-}
-
-function equipmentPrimaryGroup(categoryByte:number):number{
-  const category=categoryByte&255;
-  if(category<10||category===0x18)return 0;
-  if(category<14||category===0x19)return 2;
-  if(category<18||category===0x1a)return 1;
-  return ({
-    0x1b:3,0x1c:4,0x1d:5,0x1e:6,0x20:7,0x1f:8
-  } as Record<number,number>)[category]??0xff;
 }
 
 const NATIVE_EFFECT_ZERO_CATEGORIES=new Set([
@@ -272,15 +283,10 @@ export const nativeEquipmentSecondaryEffectText=defineNativeFunction(
     if(index===0xff)return '';
     if(!item)throw new RangeError(`Missing native item ${index}`);
     const record=equipmentItemRecord(item);
-    if(!nativeItemDualFlag(record)&&record.bytes[0x11]!<0x12)return '';
+    if(!nativeItemDualFlag(record)&&nativeCharacterByte11(record)<0x12)return '';
     const result=nativeEquipmentEffectValueText(item);
     const labelIndex=nativeItemEffectCategory(record)&255;
-    const label=NATIVE_EQUIPMENT_EFFECT_LABELS[labelIndex];
-    if(label===undefined){
-      throw new RangeError(
-        `Native equipment effect label 0x${labelIndex.toString(16)} is unavailable`
-      );
-    }
+    const label=nativeEquipmentEffectLabel(labelIndex);
     if(result.value===0)return label;
     if(result.value===0xff)return `${label} (${result.text})`;
     return `${label} ${result.text}`;
@@ -303,7 +309,9 @@ export const nativeEquipmentEffectText=defineNativeFunction(
     if(index===0xff)return '';
     const item=items.find(candidate=>candidate.id===index);
     if(!item)throw new RangeError(`Missing native item ${index}`);
-    const group=equipmentPrimaryGroup(item.categoryByte);
+    const group=nativeEquipmentClassAttribute(
+      items.map(equipmentItemRecord),index
+    )&0xff;
     if(group>=0&&group<=2){
       return `${NATIVE_EQUIPMENT_PRIMARY_LABELS[group]} +${
         nativeEquipmentAttribute(item,storedLevel)
@@ -373,8 +381,9 @@ export const nativeUnitInfoEquipmentPage=defineNativeFunction(
   {
     address:'0x00476EAB',
     name:'FUN_00476eab',
-    status:'partial',
-    evidence:'docs/native-main/pseudocode/00476eab.c'
+    evidence:
+      'docs/native-main/pseudocode/00476eab.c; dialog text, ImageList and ' +
+      'redraw sinks are supplied by the host'
   },
   (
     character:NativeRecord,
@@ -428,26 +437,40 @@ export const nativeUnitInfoBaseMove=defineNativeFunction(
 
 /**
  * Original 0x476987 movement-value control. Status tier four or above adds
- * two movement points and formats the annotated native text.
+ * two movement points and formats the annotated native text. When page zero
+ * is active, the native function then redraws controls 0x566 through 0x56A.
  */
+export interface NativeUnitInfoMoveTextHost extends NativeUnitInfoRedrawHost {
+  dialog:unknown;
+  activePage:number;
+}
+
 export const nativeUnitInfoMoveText=defineNativeFunction(
   {
     address:'0x00476987',
     name:'FUN_00476987',
-    status:'partial',
-    evidence:'docs/native-main/pseudocode/00476987.c'
+    evidence:
+      'docs/native-main/pseudocode/00476987.c; conditional 0x476A79 redraw'
   },
   (
     character:NativeRecord,
     actor:NativeRecord|undefined,
     items:readonly NativeItemAttribute[],
-    classMove:number
+    classMove:number,
+    redrawHost?:NativeUnitInfoMoveTextHost
   ):string=>{
     const base=nativeUnitInfoBaseMove(character,items,classMove);
-    if(actor&&nativeEffectByte1d(actor)>=4){
-      return `${Math.min(255,base+2)} ( +2 )`;
+    const text=actor&&nativeEffectByte1d(actor)>=4
+      ?new TextDecoder('gbk').decode(nativeCrtSprintf(
+        new Uint8Array(12),
+        new TextEncoder().encode('%u ( +%d )'),
+        [Math.min(255,base+2),2]
+      )).replace(/\0.*$/s,'')
+      :String(base);
+    if(redrawHost?.activePage===0){
+      nativeRedrawUnitInfoValues(redrawHost.dialog,redrawHost);
     }
-    return String(base);
+    return text;
   }
 );
 
@@ -490,23 +513,55 @@ export const nativeUnitInfoStatusText=defineNativeFunction(
   }
 );
 
-/** Original 0x4790DA page selection; -1 maps to page zero. */
-export const nativeUnitInfoPageResource=defineNativeFunction(
+export interface NativeUnitInfoPageState {
+  activePage:number;
+}
+
+export interface NativeUnitInfoPageHost {
+  window(page:number):unknown;
+  isVisible(window:unknown):boolean;
+  updatePageControls(window:unknown):void;
+  showWindow(window:unknown,command:number):void;
+}
+
+/**
+ * Original 0x4790DA page selection. The previously active page is hidden,
+ * its visible controls are refreshed first, then page -1 maps to zero and the
+ * active-page index is updated only after the new page is shown.
+ */
+export const nativeShowUnitInfoPage4790da=defineNativeFunction(
   {
     address:'0x004790DA',
     name:'FUN_004790da',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/004790da.c'
   },
-  (index:number):number=>{
-    const page=index===-1?0:index;
-    const resource=NATIVE_UNIT_INFO_PAGE_RESOURCES[page];
-    if(resource===undefined){
-      throw new RangeError(`Native unit-information page ${index} is out of range`);
+  (
+    state:NativeUnitInfoPageState,index:number,
+    host:NativeUnitInfoPageHost
+  ):void=>{
+    if(state.activePage!==-1){
+      const previous=host.window(state.activePage);
+      if(index!==state.activePage&&host.isVisible(previous)){
+        host.updatePageControls(previous);
+      }
+      host.showWindow(previous,0);
     }
-    return resource;
+    const page=index===-1?0:index;
+    const selected=host.window(page);
+    host.showWindow(selected,5);
+    state.activePage=page;
   }
 );
+
+/** Child-dialog resource mapping installed by 0x478F7B, not 0x4790DA. */
+export function nativeUnitInfoPageResource(index:number):number{
+  const page=index===-1?0:index;
+  const resource=NATIVE_UNIT_INFO_PAGE_RESOURCES[page];
+  if(resource===undefined){
+    throw new RangeError(`Native unit-information page ${index} is out of range`);
+  }
+  return resource;
+}
 
 export interface NativeUnitInfoMessageHost {
   messageBlock(index:number):Uint8Array|undefined;
@@ -517,8 +572,9 @@ export const nativeCopyMessageBlock=defineNativeFunction(
   {
     address:'0x0040BF56',
     name:'FUN_0040bf56',
-    status:'partial',
-    evidence:'docs/native-main/pseudocode/0040bf56.c'
+    evidence:
+      'docs/native-main/pseudocode/0040bf56.c; IMSG file contents are ' +
+      'supplied by the host'
   },
   (
     output:Uint8Array,index:number,host:NativeUnitInfoMessageHost
@@ -586,8 +642,9 @@ export const nativeUnitInfoClassTraits=defineNativeFunction(
   {
     address:'0x00477B62',
     name:'FUN_00477b62',
-    status:'partial',
-    evidence:'docs/native-main/pseudocode/00477b62.c'
+    evidence:
+      'docs/native-main/pseudocode/00477b62.c; dialog text, ImageList and ' +
+      'window sinks are supplied by the host'
   },
   (classId:number,record:NativeRecord):NativeUnitInfoClassTraits=>{
     const labelAt=(index:number,fallback:string):string=>
@@ -637,6 +694,7 @@ export interface NativeUnitInfoSnapshot {
   level:number;
   experience:number;
   portraitIndex:number;
+  baseStats:[number,number,number,number,number];
   actorSlot:number;
   affiliation:number;
 }
@@ -657,6 +715,14 @@ export function nativeUnitInfoSnapshot(
     level:read8(character,0x2c),
     experience:read8(character,0x2d),
     portraitIndex:nativePortraitIndex(character,common),
+    // 0x4783C1 control order: 武力, 智力, 统率, 敏捷, 运气.
+    baseStats:[
+      nativePaletteSelector41de30(character,1)&0xff,
+      nativePaletteSelector41deb0(character,1)&0xff,
+      nativePaletteSelector41de70(character,1)&0xff,
+      nativePaletteSelector41df30(character,1)&0xff,
+      nativePaletteSelector41def0(character,1)&0xff
+    ],
     actorSlot,
     affiliation
   };

@@ -38,9 +38,20 @@ export const NATIVE_STRATEGY_EFFECT_LABELS=[
 
 /** Strategy SysListView columns installed by original 0x4654E1. */
 export const NATIVE_STRATEGY_COLUMN_LABELS=[
-  '\u7b56\u7565\u540d',
+  '\u7b56\u7565\u540d\u3000',
   '\u6548\u679c',
   'MP'
+] as const;
+
+/**
+ * Resource-200 unit-information strategy ListView is initialized through
+ * 0x4658C0 with the two-dword type array [0,2]. It therefore has only the
+ * native 0x486B90 name column and 0x486BA0 MP column; the three-column
+ * resource-282 battle popup types are not reused here.
+ */
+export const NATIVE_UNIT_INFO_STRATEGY_COLUMN_TYPES=[0,2] as const;
+export const NATIVE_UNIT_INFO_STRATEGY_COLUMN_LABELS=[
+  '\u7b56\u7565\u540d','MP'
 ] as const;
 
 export interface NativeStrategyColumnWidthHost {
@@ -59,7 +70,7 @@ export const nativeStrategyColumnWidth=defineNativeFunction(
     evidence:'docs/native-main/pseudocode/00465453.c'
   },
   (type:number,host:NativeStrategyColumnWidthHost):number=>{
-    if(type===0)return host.measureText('\u7b56\u7565\u540d')+0x16;
+    if(type===0)return host.measureText(NATIVE_STRATEGY_COLUMN_LABELS[0])+0x16;
     if(type===1)return host.measureText('\u80fd\u529b\u4e0a\u5347')+0x0c;
     if(type===2)return host.measureText('99')+0x0c;
     return 0;
@@ -81,7 +92,6 @@ export const nativeInstallStrategyListColumns=defineNativeFunction(
   {
     address:'0x004654E1',
     name:'FUN_004654e1',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/004654e1.c'
   },
   (
@@ -145,7 +155,7 @@ export interface NativeStrategyRowPaintHost {
   ):void;
 }
 
-function nativeListTextStyle(state:number):number{
+export function nativeListTextStyle(state:number):number{
   const style=state&3;
   return style===1?0x8026:style===2?0x8025:0x8024;
 }
@@ -160,8 +170,9 @@ export const nativePaintStrategyListRow=defineNativeFunction(
   {
     address:'0x004655E5',
     name:'FUN_004655e5',
-    status:'partial',
-    evidence:'docs/native-main/pseudocode/004655e5.c'
+    evidence:
+      'docs/native-main/pseudocode/004655e5.c; ListView image and text sinks ' +
+      'are supplied by the host'
   },
   (
     input:NativeStrategyRowPaintInput,
@@ -209,6 +220,9 @@ export interface NativeStrategyPopupLayoutInput {
   cancel:{x:number;y:number;width:number;height:number};
 }
 
+export type NativeStrategyPopupGeometryInput=
+  Omit<NativeStrategyPopupLayoutInput,'rowCount'>;
+
 export interface NativeStrategyPopupLayout {
   rows:number;
   scroll:boolean;
@@ -227,8 +241,9 @@ export const nativeLayoutStrategyPopup=defineNativeFunction(
   {
     address:'0x00465FF9',
     name:'FUN_00465ff9',
-    status:'partial',
-    evidence:'docs/native-main/pseudocode/00465ff9.c'
+    evidence:
+      'docs/native-main/pseudocode/00465ff9.c; Win32 list/window measurements ' +
+      'and placement are supplied by the host'
   },
   (input:NativeStrategyPopupLayoutInput):NativeStrategyPopupLayout=>{
     const maximumRows=Math.trunc(400/input.itemHeight);
@@ -305,12 +320,11 @@ export const nativeLoadEffectLearningTable=defineNativeFunction(
   {
     address:'0x0041B84F',
     name:'FUN_0041b84f',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0041b84f.c'
   },
-  (host:NativeEffectLearningLoadHost):0|1=>{
+  (host:NativeEffectLearningLoadHost):void=>{
     const input=host.loadDataEntry(5);
-    if(!input)return 0;
+    if(!input)return;
     if(input.length<68*70)throw new RangeError('Native DATA effect payload is truncated');
     for(let index=0;index<68;index++){
       nativeReadEffectRecord(
@@ -318,7 +332,6 @@ export const nativeLoadEffectLearningTable=defineNativeFunction(
         input.subarray(index*70,index*70+70)
       );
     }
-    return 1;
   }
 );
 
@@ -408,7 +421,7 @@ export function nativeAllStrategies():NativeLearnedStrategy[]{
       const runtime=effectRuntime.find(row=>row.effectId===effect.effectId);
       return [{
         ...effect,
-        name:runtime?.name??`绛栫暐 ${effect.effectId}`,
+        name:runtime?.name??`策略 ${effect.effectId}`,
         definition
       }];
     });

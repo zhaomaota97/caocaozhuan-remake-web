@@ -20,7 +20,7 @@ function setInteger(
 
 function host(calls:string[]):NativeTextStateHost{
   return {
-    playControlSound:value=>calls.push(`sound:${value}`),
+    nativePaceAnimatedFrameCount:value=>calls.push(`pace:${value}`),
     drawGlyph:input=>{
       calls.push(
         `glyph:${input.code.toString(16)}:${input.x}:${input.y}`
@@ -99,7 +99,7 @@ it('processes ASCII, CR/LF and DBCS glyphs with native advances',()=>{
   ]);
 });
 
-it('preserves ESC shadow, line-origin and sound-control branches',()=>{
+it('preserves ESC shadow, line-origin and animation-wait branches',()=>{
   const calls:string[]=[];
   const state=createNativeTextState();
   setInteger(state,0xc,0);
@@ -111,7 +111,7 @@ it('preserves ESC shadow, line-origin and sound-control branches',()=>{
   for(const value of [0x1b,0x52,0x21])nativeProcessTextByte(state,value,host(calls));
   expect(integer(state,0x1c)).toBe(1);
   for(const value of [0x1b,0x57])nativeProcessTextByte(state,value,host(calls));
-  expect(calls).toEqual(['sound:1']);
+  expect(calls).toEqual(['pace:1']);
 });
 
 it('processes NUL-terminated strings and centers by native byte length',()=>{

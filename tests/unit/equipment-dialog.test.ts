@@ -124,9 +124,10 @@ function makeFixture(){
     initializeRegistry:()=>{},
     setWindowProc:(window:number)=>
       0x900+window,
-    bind:(
-      _registry:unknown,window:number,controller:unknown
-    )=>calls.push(`bind:${window}:${controller!==null}`)
+    allocateNode:(window:number,controller:unknown)=>{
+      calls.push(`bind:${window}:${controller!==null}`);
+      return {window,controller};
+    }
   };
   return {state,host,calls};
 }

@@ -5,6 +5,7 @@ import {
   nativePaletteSelector41de30,nativePaletteSelector41de70,
   nativePaletteSelector41deb0,nativePaletteSelector41def0,
   nativePaletteSelector41df30,nativePrepareAndFade41e5c2,
+  nativeShadePalette41e405,
   type NativePaletteFadeHost,NativePaletteFadeState
 } from '../../src/native/functions/paletteFade';
 import type {NativeSurfaceDrawState}
@@ -102,6 +103,15 @@ it('fades in and restores the full palette through 0x41E405',()=>{
     Uint8Array.from([20,30,10])
   );
   expect(events.at(-1)).toBe('finish');
+});
+
+it('shares the exact 0x41E405 palette range and integer scaling',()=>{
+  const source=new Uint8Array(0x300).fill(255);
+  const destination=new Uint8Array(0x300).fill(7);
+  nativeShadePalette41e405(destination,source,9);
+  expect(destination.slice(0,0x0a*3).every(value=>value===7)).toBe(true);
+  expect(destination.slice(0x0a*3,0xf6*3).every(value=>value===229)).toBe(true);
+  expect(destination.slice(0xf6*3).every(value=>value===7)).toBe(true);
 });
 
 it('prepares the window before 0x41E5C2 staged fade-out',()=>{

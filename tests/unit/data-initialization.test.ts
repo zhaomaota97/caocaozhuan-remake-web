@@ -11,7 +11,8 @@ import {
 import {
   NATIVE_CLASS_GROWTH_BASE,NATIVE_CLASS_GROWTH_RECORD_SIZE,
   NATIVE_CLASS_GROWTH_TABLE,NATIVE_ITEM_RECORD_SIZE,NATIVE_ITEM_TABLE,
-  NATIVE_ITEM_TABLE_BASE
+  NATIVE_ITEM_TABLE_BASE,NATIVE_TERRAIN_MOVEMENT,
+  NATIVE_TERRAIN_MOVEMENT_BASE,loadNativeRuleTables
 } from '../../src/native/state/tables';
 import {NativeMemory} from '../../src/native/memory';
 
@@ -68,6 +69,14 @@ function fixtureHost(memory:NativeMemory,data:Uint8Array):NativeDataInitializati
 }
 
 describe('native DATA.E5 initialization',()=>{
+  it('loads adaptation and movement bytes into the 0x4AE4E0 table',()=>{
+    const memory=new NativeMemory();
+    loadNativeRuleTables(memory);
+    expect(memory.readBytes(
+      NATIVE_TERRAIN_MOVEMENT_BASE,NATIVE_TERRAIN_MOVEMENT.length
+    )).toEqual(NATIVE_TERRAIN_MOVEMENT);
+  });
+
   it('parses 0x408BE3 identity, stat, equipment and cap writes',()=>{
     const input=new Uint8Array(0x20);
     input.fill(0xff);

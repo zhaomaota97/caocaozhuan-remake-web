@@ -79,7 +79,6 @@ export const nativeSetImageList=defineNativeFunction(
   {
     address:'0x0046337D',
     name:'FUN_0046337d',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046337d.c'
   },
   (
@@ -101,7 +100,6 @@ export const nativeSetImageIndex=defineNativeFunction(
   {
     address:'0x004633CF',
     name:'FUN_004633cf',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/004633cf.c'
   },
   (
@@ -122,7 +120,6 @@ export const nativeMoveImage=defineNativeFunction(
   {
     address:'0x0046341D',
     name:'MoveToXY',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046341d.c'
   },
   (

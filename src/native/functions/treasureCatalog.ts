@@ -1,7 +1,9 @@
 import {defineNativeFunction} from '../registry';
 
 export const NATIVE_TREASURE_COLUMNS=3;
-export const NATIVE_TREASURE_VISIBLE_ENTRIES=6;
+export const NATIVE_TREASURE_VISIBLE_ROWS=6;
+export const NATIVE_TREASURE_VISIBLE_ENTRIES=NATIVE_TREASURE_VISIBLE_ROWS;
+export const NATIVE_TREASURE_ENTRY_COUNT=0x32;
 
 export interface NativeTreasureEntry {
   number:number;
@@ -10,6 +12,7 @@ export interface NativeTreasureEntry {
   categoryLabel:string;
   price:number|null;
   discovered:boolean;
+  iconIndex:number;
   iconUrl:string;
   description:string;
   effectText:string;
@@ -24,73 +27,114 @@ export interface NativeTreasureCardRect {
   bottom:number;
 }
 
-export interface NativeTreasureCardHost {
-  drawIcon(entry:NativeTreasureEntry,rect:NativeTreasureCardRect):void;
-  drawTitle(text:string,rect:NativeTreasureCardRect):void;
-  drawEffect(text:string,rect:NativeTreasureCardRect):void;
-  drawAdditionalEffect(
-    text:string,rect:NativeTreasureCardRect
+export interface NativeTreasureGridState {
+  columns:number;
+  visibleRows:number;
+}
+
+export interface NativeTreasureGridHost {
+  cardSize():{width:number;height:number};
+  scrollPosition():number;
+  lockWindowUpdate():void;
+  moveCard(index:number,x:number,y:number):void;
+  unlockWindowUpdate():void;
+  setScrollInfo(
+    minimum:number,maximum:number,page:number,position:number,redraw:boolean
   ):void;
 }
 
-/** Original 0x470493 entry-card text update. */
+export interface NativeTreasureEntryView {
+  title:string;
+  effect:string;
+  additionalEffect:string;
+  iconIndex:number;
+  enabled:boolean;
+}
+
+export function nativeTreasureEntryView(
+  entry:NativeTreasureEntry
+):NativeTreasureEntryView{
+  const number=String(entry.number).padStart(2,'0');
+  if(!entry.discovered){
+    return {
+      title:`No.${number}: \u672a\u77e5`,
+      effect:'',
+      additionalEffect:'',
+      iconIndex:0x68,
+      enabled:false
+    };
+  }
+  return {
+    title:`No.${number}: ${entry.name}`,
+    effect:entry.effectText,
+    additionalEffect:entry.additionalEffectText,
+    iconIndex:entry.iconIndex&0xff,
+    enabled:true
+  };
+}
+
+export interface NativeTreasureEntryHost {
+  attachSubclass(controlId:number):void;
+  setItemText(controlId:number,text:string):void;
+  enableItem(controlId:number,enabled:boolean):void;
+  moveIcon(imageIndex:number):void;
+}
+
+/** Original 0x470493 entry-card text, enable and icon-index update. */
 export const nativeTreasureEntryText=defineNativeFunction(
   {
     address:'0x00470493',
     name:'FUN_00470493',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/00470493.c'
   },
-  (entry:NativeTreasureEntry)=>{
-    const number=String(entry.number).padStart(2,'0');
-    if(!entry.discovered){
-      return {
-        title:`No.${number}: \u672a\u77e5`,
-        effect:'',
-        additionalEffect:''
-      };
+  (entry:NativeTreasureEntry,host:NativeTreasureEntryHost):void=>{
+    host.attachSubclass(0x415);
+    const view=nativeTreasureEntryView(entry);
+    host.setItemText(0x3f8,view.title);
+    if(!view.enabled){
+      host.enableItem(0x3f8,false);
+      host.moveIcon(view.iconIndex);
+      return;
     }
-    return {
-      title:`No.${number}: ${entry.name}`,
-      effect:entry.effectText,
-      additionalEffect:entry.additionalEffectText
-    };
+    host.setItemText(0x5af,view.additionalEffect);
+    host.moveIcon(view.iconIndex);
   }
 );
 
-/**
- * Original 0x470B00 treasure-grid reflow. The native implementation keeps
- * fifty child windows and scrolls a 3-column grid; the host projects one
- * six-entry page into the resource-347 viewport.
- */
+/** Original 0x470B00 fifty-card treasure-grid reflow. */
 export const nativeTreasureGridPage=defineNativeFunction(
   {
     address:'0x00470B00',
     name:'FUN_00470b00',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/00470b00.c'
   },
   (
-    entries:readonly NativeTreasureEntry[],page:number,
-    cardWidth:number,cardHeight:number,host:NativeTreasureCardHost
+    state:NativeTreasureGridState,
+    width:number,height:number,host:NativeTreasureGridHost
   ):void=>{
-    const start=Math.max(0,Math.trunc(page))
-      *NATIVE_TREASURE_VISIBLE_ENTRIES;
-    for(let index=0;index<NATIVE_TREASURE_VISIBLE_ENTRIES;index++){
-      const entry=entries[start+index];
-      if(!entry)break;
-      const column=index%NATIVE_TREASURE_COLUMNS;
-      const row=Math.trunc(index/NATIVE_TREASURE_COLUMNS);
-      const left=column*cardWidth;
-      const top=row*cardHeight;
-      const rect={
-        left,top,right:left+cardWidth,bottom:top+cardHeight
-      };
-      const text=nativeTreasureEntryText(entry);
-      host.drawIcon(entry,{...rect});
-      host.drawTitle(text.title,{...rect});
-      host.drawEffect(text.effect,{...rect});
-      host.drawAdditionalEffect(text.additionalEffect,{...rect});
+    const card=host.cardSize();
+    if(card.width===0||card.height===0)return;
+    let columns=Math.trunc((width&0xffff)/card.width);
+    if(columns<1)columns=1;
+    const scroll=host.scrollPosition()|0;
+    let scrollRow=Math.trunc(scroll*state.columns/columns);
+    state.columns=columns;
+    state.visibleRows=Math.trunc((height&0xffff)/card.height);
+    const maximumRow=Math.trunc(
+      (NATIVE_TREASURE_ENTRY_COUNT-1)/columns
+    );
+    if(maximumRow-state.visibleRows+1<scrollRow){
+      scrollRow=maximumRow-state.visibleRows+1;
     }
+    host.lockWindowUpdate();
+    for(let index=0;index<NATIVE_TREASURE_ENTRY_COUNT;index++){
+      host.moveCard(
+        index,
+        card.width*(index%columns),
+        card.height*(Math.trunc(index/columns)-scrollRow)
+      );
+    }
+    host.unlockWindowUpdate();
+    host.setScrollInfo(0,maximumRow,state.visibleRows,scrollRow,true);
   }
 );

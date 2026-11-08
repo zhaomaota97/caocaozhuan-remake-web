@@ -50,3 +50,32 @@ Tests cover insertion/duplicate rejection, head/interior removal, linked-list
 order, lazy registry creation, WndProc address
 `0x462934`, stored-procedure forwarding, destroy notification/order,
 idempotent detach and the embedded list refresh message.
+
+## Popup-owner display transaction
+
+The toolbar-owner display chain is now represented through its native
+controllers rather than scene-level substitutes:
+
+| Address | Behavior |
+| --- | --- |
+| `0x462B2C` | zero hides and restores an acquired list bitmap; nonzero shows at depth zero or snapshots the client region |
+| `0x462BDE` | capture client rectangle, initialize the list tile, send the bitmap through `WM_SETIMAGE (0x172)`, hide the child, restore surface zero and release the temporary buffer |
+| `0x462E1A` | positive-depth post-dismiss snapshot using `0x40995F`, `WM_SETIMAGE`, child hide and surface-zero restoration |
+| `0x462CF4` | query `WM_GETIMAGE (0x173)`, show/resize the child, refresh its image and clean the tile |
+| `0x462D7C` | suspend a list panel only when its child is visible at depth zero, then increment depth |
+| `0x462DC9` | decrement depth, restore the list at zero and clamp negative depth |
+| `0x46308D` | acquire the image control at depth zero using GetDC, `0x409B08`, invalidation and UpdateWindow |
+| `0x463111` | release image depth, prepare the tile with `0x40A51C` at zero and clamp negative depth |
+| `0x463183` | image-list draw through `0x40A1C2`, or the three native BitBlt operations in `0x550009/0x8800C6/0x550009` order |
+| `0x475EFA`, `0x475F45` | suspend/resume the three list panels at `+0x18/+0x4C/+0x80` and two image controls at `+0xB4/+0xE0`, including owner locking order |
+| `0x46359E` | create the toolbar only when absent, bind its controller, clear `+0x0C` and store the button table/count |
+| `0x462A32` | create the two-pixel-larger static list window, bind it, reparent/move the child and apply the initial `0x462B2C` visibility |
+| `0x462F79` | load the image resource, derive native dimensions, create/bind the image window, prepare its bitmap and apply `0x46305A` visibility |
+| `0x475D21`, `0x476203` | initialize the toolbar owner and its five fixed-position child controls, then store and return the native initialization result |
+| `0x476870` | redraw the first legacy text buffer through `0x47650F` |
+
+`tests/unit/window-messages.test.ts` and
+`tests/unit/legacy-text-renderer.test.ts` assert the depth counters, control
+order, constants, Win32 call order and negative-depth clamps. GDI handles,
+window handles, resource pointers and temporary allocation storage remain host
+boundaries.

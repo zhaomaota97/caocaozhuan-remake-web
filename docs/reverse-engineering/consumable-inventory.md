@@ -14,10 +14,15 @@ invents counts for absent scenario inventory.
 
 Static dispatcher `0x41DC43` checks action success at `+0x1C`, then invokes
 decrement only when its final argument is zero. Success is set at the end
-of item presentation `0x41C762`. This ordering is static evidence here;
-the automatic-bean probe separately executes success-gated decrement with
-the presentation-success leaf controlled. Complete manual inventory/UI
-interaction remains open.
+of item presentation `0x41C762`. The automatic-bean probe separately executes
+success-gated decrement with the presentation-success leaf controlled.
+
+The shared manual-item dispatcher is now wired into Web. The S00 end-to-end
+case opens the native action menu and item menu, selects HP item 87, clicks
+its same-side Canvas target, reaches full HP, marks the owner acted and
+decrements stock `1 -> 0`. Native menu geometry, right-click cancellation and
+page-error absence are checked in the same run. The other manual controllers
+are exercised through their controller fixtures and the scenario E2E.
 
 Reproduce: `python tools/verify_consumable_inventory_native.py` in the
 reverse workspace. Evidence: `native-consumable-inventory.json`.

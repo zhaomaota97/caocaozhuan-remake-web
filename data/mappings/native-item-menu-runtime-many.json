@@ -1,0 +1,49 @@
+{
+  "source": "real resource-242 controller 0x486710",
+  "evidence": "docs/reverse-engineering/native-live-ui-states-20261025/item-menu-controller-many/manifest.json",
+  "window": [
+    261,
+    278
+  ],
+  "listWindowRect": [
+    0,
+    3,
+    241,
+    105
+  ],
+  "clientRect": [
+    0,
+    0,
+    237,
+    101
+  ],
+  "minClientHeight": 101,
+  "listWindowBorder": 4,
+  "rowTops": [
+    16,
+    33,
+    50,
+    67,
+    84,
+    101,
+    118,
+    135,
+    152,
+    169,
+    186,
+    203,
+    220,
+    237,
+    254,
+    271,
+    288
+  ],
+  "headerHeight": 16,
+  "rowHeight": 17,
+  "columnWidths": [
+    123,
+    78,
+    36
+  ],
+  "selectedItemState": 3
+}

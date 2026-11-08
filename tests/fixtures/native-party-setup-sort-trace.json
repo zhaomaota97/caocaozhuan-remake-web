@@ -1,0 +1,42 @@
+{
+  "source": "Ekd5.exe:0x45E3F9 live Frida trace",
+  "statePointer": "0x3da04a0",
+  "textCalls": [
+    {
+      "row": 0,
+      "rawHex": "b2bfb6d3caf4d0d4cbb3",
+      "text": "\u90e8\u961f\u5c5e\u6027\u987a",
+      "color": 31,
+      "preserve": 1
+    },
+    {
+      "row": 0,
+      "rawHex": "b2bfb6d3caf4d0d4cbb3",
+      "text": "\u90e8\u961f\u5c5e\u6027\u987a",
+      "color": 18,
+      "preserve": 0
+    },
+    {
+      "row": 1,
+      "rawHex": "3c20b5c8bcb6203ecbb3",
+      "text": "< \u7b49\u7ea7 >\u987a",
+      "color": 31,
+      "preserve": 1
+    },
+    {
+      "row": 1,
+      "rawHex": "3c20b5c8bcb6203ecbb3",
+      "text": "< \u7b49\u7ea7 >\u987a",
+      "color": 24,
+      "preserve": 0
+    }
+  ],
+  "surfaceBlits": [
+    {"returnRva": "0x5e269", "x": 300, "y": 244, "width": 88, "height": 16, "drawMode": 0, "drawValue": 0},
+    {"returnRva": "0x5e384", "x": 300, "y": 244, "width": 88, "height": 16, "drawMode": 0, "drawValue": 0},
+    {"returnRva": "0x5e3c0", "x": 302, "y": 248, "width": 88, "height": 16, "drawMode": 0, "drawValue": 0},
+    {"returnRva": "0x5e269", "x": 300, "y": 266, "width": 88, "height": 16, "drawMode": 0, "drawValue": 0},
+    {"returnRva": "0x5e384", "x": 300, "y": 266, "width": 88, "height": 16, "drawMode": 0, "drawValue": 0},
+    {"returnRva": "0x5e3c0", "x": 302, "y": 270, "width": 88, "height": 16, "drawMode": 0, "drawValue": 0}
+  ]
+}

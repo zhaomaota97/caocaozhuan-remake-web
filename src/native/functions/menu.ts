@@ -1,6 +1,7 @@
 import {defineNativeFunction} from '../registry';
 import {
   nativeClearConfigBits0Through3,nativeSetConfigBits0Through3,
+  nativeSceneDword520,nativeSceneSetDword04,
   type NativeRecord
 } from './recordFields';
 import {nativePointerIsNull} from './miscNativeFunctions';
@@ -144,5 +145,70 @@ export const nativeClearMenuChecks=defineNativeFunction(
     for(let index=0;index<(count|0);index++){
       host.checkMenuItem(menu,index,0x400);
     }
+  }
+);
+
+const NATIVE_WINDOW_TITLE=Uint8Array.of(
+  0xc8,0xfd,0xb9,0xfa,0xd6,0xbe,0xb2,0xdc,0xb2,0xd9,0xb4,0xab
+);
+
+export interface NativeMainWindowChromeHost {
+  mainWindow():unknown;
+  getWindowStyle(window:unknown,index:number):number;
+  setWindowStyle(window:unknown,index:number,value:number):void;
+  isMinimized(window:unknown):boolean;
+  windowRect(window:unknown):{
+    left:number;top:number;right:number;bottom:number;
+  };
+  setWindowText(window:unknown,text:Uint8Array):void;
+  updateWindow(window:unknown):void;
+}
+
+/**
+ * Original 0x47BC88 main-window frame-style and title update.
+ *
+ * The native title bits 0x30000 are cleared for zero and set for nonzero.
+ * The window rectangle is captured only while the window is not minimized;
+ * after that the fixed title is installed and the window is updated.
+ */
+export const nativeSetMainWindowChrome=defineNativeFunction(
+  {
+    address:'0x0047BC88',
+    name:'FUN_0047bc88',
+    evidence:'docs/native-main/pseudocode/0047bc88.c'
+  },
+  (mode:number,host:NativeMainWindowChromeHost):void=>{
+    const window=host.mainWindow();
+    let style=host.getWindowStyle(window,-16)>>>0;
+    style=mode===0?style&0xfffcffff:(style|0x30000)>>>0;
+    host.setWindowStyle(window,-16,style);
+    if(!host.isMinimized(window))host.windowRect(window);
+    host.setWindowText(window,NATIVE_WINDOW_TITLE);
+    host.updateWindow(window);
+  }
+);
+
+export interface NativeMainWindowModeHost
+  extends NativeMainWindowChromeHost,NativeToolbarMenuHost,
+    NativeApplicationMenuHost {
+  runtimeModeIsThree():boolean;
+}
+
+/** Original 0x449DE6 main-window/menu mode transaction. */
+export const nativeSetMainWindowMode=defineNativeFunction(
+  {
+    address:'0x00449DE6',
+    name:'FUN_00449de6',
+    evidence:'docs/native-main/pseudocode/00449de6.c'
+  },
+  (
+    scene:NativeRecord,fullMode:number,host:NativeMainWindowModeHost
+  ):void=>{
+    const mode=fullMode===0?0:nativeSceneDword520(scene);
+    nativeSetMainWindowChrome(mode,host);
+    nativeSetApplicationMenuState(
+      mode,host.runtimeModeIsThree,host,host
+    );
+    nativeSceneSetDword04(scene,mode);
   }
 );

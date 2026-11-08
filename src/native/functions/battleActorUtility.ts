@@ -4,11 +4,15 @@ import {
   nativeActorIndexedByte1e,nativeReadFirstDwordActor
 } from './miscNativeFunctions';
 import {
-  nativeActorSetMirror08,nativeCharacterByte2a,nativeClearActorFlag0d,
-  nativeConfigByte04,nativeCopyRecordWord,nativeWindowDword10
+  nativeActorSetClass0c,nativeActorSetMirror08,
+  nativeCharacterByte2a,nativeClearActorFlag0d,
+  nativeConfigByte04,nativeConfigSetByte2a,nativeCopyRecordWord,
+  nativeResetActorRecord,nativeWindowDword10
 } from './recordFields';
 import {nativeRecordByte0c} from './accessors';
 import {nativeActorMovementType,nativeRangeCells} from './ai';
+import {nativeClassMovementType,nativeMapTerrainAt} from './movement';
+import {nativeClearCharacterStatusByte} from './wrapperFunctions';
 
 export interface NativeBattleActorRecord {
   bytes:Uint8Array;
@@ -41,7 +45,6 @@ export const nativeUpdateActorMoveCoordinates=defineNativeFunction(
   {
     address:'0x0044268C',
     name:'FUN_0044268c',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0044268c.c'
   },
   (
@@ -65,7 +68,6 @@ export const nativeMoveActorToPair=defineNativeFunction(
   {
     address:'0x0045B6D0',
     name:'FUN_0045b6d0',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0045b6d0.c'
   },
   (
@@ -94,7 +96,6 @@ export const nativeCopyBattleActor=defineNativeFunction(
   {
     address:'0x0045B700',
     name:'FUN_0045b700',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0045b700.c'
   },
   (
@@ -130,11 +131,104 @@ export const nativeCopyBattleActor=defineNativeFunction(
   }
 );
 
+export interface NativeActorStatusTransferHost {
+  battleRecords:readonly NativeBattleActorRecord[];
+  characterRecord(unitId:number):{bytes:Uint8Array};
+  call(address:string,...args:unknown[]):number;
+}
+
+/**
+ * Original 0x45A46E actor status transfer and free-slot placement.
+ *
+ * The target character status byte is checked before the actor lookup sentinel.
+ * Existing transition actors update the byte directly. Other actors search the
+ * opposite side's 0..0x72/0x23..0x72 block for class zero, copy the source
+ * actor and rebuild the class/occupancy presentation in native order.
+ */
+export const nativeTransferActorStatus45a46e=defineNativeFunction(
+  {
+    address:'0x0045A46E',name:'FUN_0045a46e',
+    evidence:
+      'docs/native-main/pseudocode/0045a46e.c; actor construction, occupancy and ' +
+      'presentation leaves remain host calls'
+  },
+  (
+    unitId:number,targetStatusValue:number,
+    host:NativeActorStatusTransferHost
+  ):number=>{
+    const unit=unitId|0;
+    const targetStatus=targetStatusValue&0xff;
+    const character=host.characterRecord(unit);
+    if(nativeCharacterByte2a(character)===targetStatus)return 1;
+    const actor=nativeFindLivingActorByUnitId(
+      unit,host.battleRecords
+    );
+    if(!actor)return -1;
+    if(nativeRecordByte0c(actor)===3){
+      nativeConfigSetByte2a(character,targetStatus);
+      return 1;
+    }
+
+    const friendly=nativeActorFriendlyByte04(actor);
+    const start=friendly?0x23:0;
+    const end=friendly?0x73:0x23;
+    let free:NativeBattleActorRecord|undefined=
+      friendly&&targetStatus===0?actor:undefined;
+    if(!free){
+      for(let slot=start;slot<end;slot++){
+        const candidate=host.battleRecords[slot];
+        if(
+          candidate
+          &&nativeRecordByte0c(candidate)===0
+        ){
+          free=candidate;
+          break;
+        }
+      }
+    }
+    if(!free){
+      host.call('441744',actor,0,0);
+      nativeConfigSetByte2a(character,targetStatus);
+      return -1;
+    }
+
+    nativeConfigSetByte2a(character,targetStatus);
+    if(nativeRecordByte0c(free)===2){
+      host.call('442ae4',free);
+    }
+    if(free!==actor){
+      nativeCopyBattleActor(free,actor,{
+        characterRecord:index=>host.characterRecord(index).bytes
+      });
+      nativeResetActorRecord(actor,nativeConfigByte04(actor));
+      nativeActorSetClass0c(actor,0);
+    }
+
+    if(!nativeActorFriendlyByte04(free)){
+      const status=nativeClearCharacterStatusByte(free,{
+        characterRecord:index=>host.characterRecord(index)
+      });
+      host.call('43fbd0',free,status===targetStatus?2:3);
+    }else{
+      host.call('43fbd0',free,targetStatus===0?0:1);
+    }
+    host.call('43fe2c',free);
+    if(nativeRecordByte0c(free)===2){
+      host.call('442abb',free);
+      if(targetStatus===0)host.call('442669',free,7);
+      host.call('44a88a',0x004b3d08);
+    }
+    return 1;
+  }
+);
+
 export interface NativeBattleCellActorHost {
   runtimeModeThree():boolean;
   battlefieldWidth():number;
   battlefieldHeight():number;
-  actorAt(x:number,y:number):NativeBattleActorRecord|undefined;
+  nativeActorAt435884(
+    x:number,y:number
+  ):NativeBattleActorRecord|undefined;
 }
 
 /**
@@ -145,7 +239,6 @@ export const nativeBattleCellMatchesActor=defineNativeFunction(
   {
     address:'0x0045B371',
     name:'FUN_0045b371',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0045b371.c'
   },
   (
@@ -157,7 +250,7 @@ export const nativeBattleCellMatchesActor=defineNativeFunction(
       ||(y&255)>=host.battlefieldHeight()){
       return 0;
     }
-    const actor=host.actorAt(x&255,y&255);
+    const actor=host.nativeActorAt435884(x&255,y&255);
     if(!actor||nativeRecordByte0c(actor)!==2
       ||nativeWindowDword10(actor)===0){
       return 0;
@@ -228,7 +321,6 @@ export const nativeMoveActorById=defineNativeFunction(
   {
     address:'0x0045A6BF',
     name:'FUN_0045a6bf',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0045a6bf.c'
   },
   (
@@ -313,6 +405,46 @@ export const nativeActorTableByte00=defineNativeFunction(
   }
 );
 
+export interface NativeActorTerrainAdaptationHost {
+  characterRecord(unitId:number):NativeBattleActorRecord;
+  actorTableRecord(movementType:number):NativeBattleActorRecord;
+}
+
+/**
+ * Original 0x43F84D movement-type/terrain adaptation lookup. The actor's
+ * first dword resolves the character record, 0x4077D0 derives the movement
+ * type from class byte +0x2B, and 0x443090 reads the terrain-indexed byte from
+ * record 0x4AE4E0 + movementType * 0x3C. The 0xFF sentinel becomes zero.
+ */
+export const nativeActorTerrainAdaptation=defineNativeFunction(
+  {
+    address:'0x0043F84D',
+    name:'FUN_0043f84d',
+    evidence:'docs/native-main/pseudocode/0043f84d.c'
+  },
+  (
+    actor:NativeBattleActorRecord,
+    map:{
+      x:number;y:number;width:number;height:number;
+      terrain:ArrayLike<number>;
+    },
+    host:NativeActorTerrainAdaptationHost
+  ):number=>{
+    const character=host.characterRecord(nativeReadFirstDwordActor(actor));
+    const movementType=nativeActorMovementType(actor,{
+      characterRecord:()=>character
+    })&255;
+    if(movementType>=0x1b)return 0;
+    const terrain=nativeMapTerrainAt(
+      map.x,map.y,map.width,map.height,map.terrain
+    );
+    const adaptation=nativeActorIndexedByte00(
+      host.actorTableRecord(movementType),terrain
+    )&255;
+    return adaptation===0xff?0:adaptation;
+  }
+);
+
 export interface NativeObjectSlotHost {
   copyObjectSlot(
     object:unknown,index:number,bytes:Uint8Array
@@ -369,7 +501,6 @@ export const nativeShowSelectedActorTriplet=defineNativeFunction(
   {
     address:'0x0045B5FE',
     name:'FUN_0045b5fe',
-    status:'partial',
     evidence:
       'docs/native-main/pseudocode/0045b5fe.c; docs/reverse-engineering/battle-actor-utility-port.md'
   },
@@ -424,7 +555,7 @@ export const nativeActionModeAvailable=defineNativeFunction(
     host:NativeActionAvailabilityHost
   ):number=>{
     let shape=input.attackShape&0xff;
-    const movementType=nativeActorMovementType(input.classId);
+    const movementType=nativeClassMovementType(input.classId);
     if(movementType===2||movementType===4||movementType===5)shape=1;
     host.applyRangeCells(
       input.actorSlot&0xff,input.origin,shape,

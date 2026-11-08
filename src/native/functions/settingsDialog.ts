@@ -73,7 +73,6 @@ export const nativeInitializeEnvironmentSettings=defineNativeFunction(
   {
     address:'0x0041BDB1',
     name:'FUN_0041bdb1',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0041bdb1.c'
   },
   (
@@ -111,7 +110,6 @@ export const nativeCommitEnvironmentSettings=defineNativeFunction(
   {
     address:'0x0041B92D',
     name:'FUN_0041b92d',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0041b92d.c'
   },
   (
@@ -211,7 +209,6 @@ export const nativeEnvironmentSettingsDialogProc=defineNativeFunction(
   {
     address:'0x0041BADD',
     name:'FUN_0041badd',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0041badd.c'
   },
   (
@@ -289,7 +286,6 @@ export const nativeLaunchEnvironmentSettings=defineNativeFunction(
   {
     address:'0x0041BF43',
     name:'FUN_0041bf43',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0041bf43.c'
   },
   (host:NativeEnvironmentDialogLaunchHost):void=>{

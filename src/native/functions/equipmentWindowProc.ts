@@ -140,7 +140,7 @@ function menuMouseHost(host:NativeEquipmentWindowProcHost){
  */
 export const nativeEquipmentWindowProc=defineNativeFunction(
   {
-    address:'0x0046C065',name:'FUN_0046c065',status:'partial',
+    address:'0x0046C065',name:'FUN_0046c065',
     evidence:'docs/native-main/pseudocode/0046c065.c'
   },
   (
@@ -203,7 +203,7 @@ export const nativeEquipmentWindowProc=defineNativeFunction(
       if(message===0x138){
         host.invokeEquipmentSlot0(wParam,lParam);
       }else if(message===0x200){
-        nativeDispatchCapturedMouseUp(
+        return nativeDispatchCapturedMouseUp(
           state.equipment as NativeCaptureHitState,
           captureHitHost(host) as NativeCaptureReleaseHost
         );

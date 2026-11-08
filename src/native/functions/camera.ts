@@ -256,6 +256,42 @@ export const nativeCenterCameraOnTile=defineNativeFunction(
   }
 );
 
+export interface NativeActorMoveCenterState {
+  waitFlag:number;
+  coords:{x:number;y:number};
+}
+
+export interface NativeActorMoveCenterHost {
+  call(address:string,...args:unknown[]):number;
+}
+
+/**
+ * Original 0x455298 post-move center command. Class 2 actors wait for the
+ * native presentation flag to clear, copy the actor's target pair, clear the
+ * cursor, center the camera and refresh the unit row.
+ */
+export const nativeCenterCameraAfterActorMove455298=defineNativeFunction(
+  {
+    address:'0x00455298',name:'FUN_00455298',
+    evidence:'docs/native-main/pseudocode/00455298.c'
+  },
+  (
+    state:NativeActorMoveCenterState,unitIndex:number,
+    actorRecord:unknown,host:NativeActorMoveCenterHost
+  ):void=>{
+    host.call('45f710',state.coords);
+    const pointer=0x004b2c50+((unitIndex&0xff)*0x24);
+    if(host.call('418c90',pointer)!==2)return;
+    while(state.waitFlag!==0)host.call('41e5f6');
+    const target=host.call('403360',pointer);
+    host.call('4065a0',state.coords,target);
+    host.call('45461c',actorRecord);
+    host.call('45503f',actorRecord,state.coords.x,state.coords.y);
+    host.call('4544d3',actorRecord,state.coords);
+    host.call('44049e',pointer);
+  }
+);
+
 /**
  * Original 0x454F10 actor-visibility camera controller. The camera first
  * shifts only until the actor cell enters the viewport. Mode zero commits

@@ -1,10 +1,12 @@
 import {describe,expect,it} from 'vitest';
 import {
   nativeConstantFive,nativeConstantFive410598,nativeConstantOne284bc,
+  nativeAtomicExchangeLong,
   nativeConstantOne40e3d0,nativeConstantOne4108e9,nativeConstantOne4108fb,
   nativeConstantOne41947e,
   nativeConstantZero,nativeConstantZero42a4e7,nativeDwordBitTest,
   nativeEffectIdEquals22,nativeIdentity45f710,nativeIncrementByte07,
+  nativeIndexedPointerStateSelected,
   nativePointerIsNull,nativePointerSecondDword,nativeSetDialogByte1b6f,
   nativeSetIndexedByte28,nativeSetStatusMask,nativeState28EqualsFive,
   nativeState28EqualsOne,nativeState28EqualsThree,nativeState30EqualsFour,
@@ -43,6 +45,30 @@ describe('miscellaneous native functions',()=>{
     expect(nativeConstantZero4758a0()).toBe(0);
     expect(nativeConstantZero47f96c()).toBe(0);
     expect(nativeIdentity45f710('native')).toBe('native');
+
+    const atomic={value:-1};
+    expect(nativeAtomicExchangeLong(atomic,0x12345678)).toBe(-1);
+    expect(atomic.value).toBe(0x12345678);
+    expect(nativeAtomicExchangeLong(atomic,-2)).toBe(0x12345678);
+    expect(atomic.value).toBe(-2);
+
+    const records=Array.from({length:3},()=>({bytes:new Uint8Array(0x11)}));
+    records[0]!.bytes[0x10]=2;
+    records[1]!.bytes[0x10]=3;
+    records[2]!.bytes[0x10]=3;
+    const selectionState={bytes:Uint8Array.of(3)};
+    expect(nativeIndexedPointerStateSelected(
+      selectionState,0,{record:index=>records[index]!}
+    )).toBe(0);
+    expect(nativeIndexedPointerStateSelected(
+      selectionState,1,{record:index=>records[index]!}
+    )).toBe(1);
+    expect(nativeIndexedPointerStateSelected(
+      selectionState,2,{record:index=>records[index]!}
+    )).toBe(1);
+    expect(nativeIndexedPointerStateSelected(
+      selectionState,3,{record:index=>records[index]!}
+    )).toBe(0);
     expect(nativePointerIsNull(0)).toBe(true);
     expect(nativePointerIsNull(1)).toBe(false);
     expect(nativeState28EqualsOne(1)).toBe(true);
@@ -92,7 +118,7 @@ describe('miscellaneous native functions',()=>{
     expect(nativeListViewClassName()).toBe('LIST_VIEW');
     expect(nativeTabControlClassName()).toBe('TAB_CTRL');
     expect(nativeCancelDialogOwner()).toBe('RCANCEL_DLG_OWNER');
-    const record={bytes:new Uint8Array(0x100)};
+    const record={bytes:new Uint8Array(0x2000)};
     record.bytes[7]=40;expect(nativeConfigDerivedByte07(record)).toBe(20);
     record.bytes[4]=34;expect(nativeActorFriendlyByte04(record)).toBe(true);
     record.bytes[4]=35;expect(nativeActorFriendlyByte04(record)).toBe(false);
@@ -113,6 +139,8 @@ describe('miscellaneous native functions',()=>{
     nativeSetBoundedDword10(record,0xa0);
     expect([...record.bytes.slice(0x10,0x14)]).toEqual([0x7b,0,0,0]);
     expect(nativeDialogInitByte6c(record,0xab)).toBe(0xab);
+    expect(record.bytes[0x6f]).toBe(0xab);
+    expect(record.bytes[0x70]).toBe(0);
   });
 
   it('preserves pointer, row and item utility functions',()=>{

@@ -2,12 +2,14 @@ import {expect,it} from 'vitest';
 import {
   nativeActionModeAvailable,
   nativeBattleCellMatchesActor,
+  nativeActorTerrainAdaptation,
   nativeCopyBattleActor,nativeCopyObjectSlot,
   nativeFindLivingActorByUnitId,nativeMirrorActorById,
   nativeMoveActorById,nativeActorTableByte00,nativeActorTableByte1e,
   nativeResolveLiveUnitId,
   nativeMoveActorToPair,nativeSetBattleSelectionTriplet,
-  nativeShowSelectedActorTriplet,nativeUpdateActorMoveCoordinates
+  nativeShowSelectedActorTriplet,nativeTransferActorStatus45a46e,
+  nativeUpdateActorMoveCoordinates
 } from '../../src/native/functions/battleActorUtility';
 import {
   nativeEexActorCoordinateHandler
@@ -94,7 +96,8 @@ it('queries 0x45B371 any/friendly/enemy/identity cell actors',()=>{
     runtimeModeThree:()=>true,
     battlefieldWidth:()=>10,
     battlefieldHeight:()=>10,
-    actorAt:(x:number,y:number)=>x===3&&y===4?friendly:undefined
+    nativeActorAt435884:(x:number,y:number)=>
+      x===3&&y===4?friendly:undefined
   };
   expect(nativeBattleCellMatchesActor(0x400,3,4,host)).toBe(1);
   expect(nativeBattleCellMatchesActor(0x401,3,4,host)).toBe(1);
@@ -130,6 +133,90 @@ it('preserves 0x45602B live status, HP and 0xFFFF result',()=>{
   new DataView(actor.bytes.buffer).setUint32(0x10,18,true);
   actor.bytes[0xc]=1;
   expect(nativeResolveLiveUnitId(0x2345,records)).toBe(0xffff);
+});
+
+it('copies a 0x45A46E actor into the first free opposite-side slot',()=>{
+  const source=makeActor();
+  new DataView(source.bytes.buffer).setUint32(0,7,true);
+  source.bytes[4]=0x23;
+  source.bytes[0xc]=1;
+  source.bytes[0xd]=0x80;
+  const target=makeActor();
+  const records=Array.from({length:0x73},()=>makeActor());
+  records[0x20]=source;
+  records[0]=target;
+  const character=new Uint8Array(0x48);
+  character[0x2a]=0x22;
+  const calls:string[]=[];
+  expect(nativeTransferActorStatus45a46e(7,0,{
+    battleRecords:records,
+    characterRecord:()=>({bytes:character}),
+    call:(address:string,...args:unknown[])=>{
+      calls.push(`${address}:${args.map(String).join(',')}`);
+      return address==='43f935'?0x22:0;
+    }
+  })).toBe(1);
+  expect(character[0x2a]).toBe(0);
+  expect(new DataView(target.bytes.buffer).getUint32(0,true)).toBe(7);
+  expect(target.bytes[0xd]).toBe(0x80);
+  expect(calls).toEqual([
+    '43fbd0:[object Object],0',
+    '43fe2c:[object Object]'
+  ]);
+});
+
+it('updates transition actors and missing actors through 0x45A46E',()=>{
+  const actor=makeActor();
+  new DataView(actor.bytes.buffer).setUint32(0,7,true);
+  actor.bytes[0xc]=3;
+  const character={bytes:new Uint8Array(0x48)};
+  const host={
+    battleRecords:[actor],
+    characterRecord:()=>character,
+    call:()=>0
+  };
+  expect(nativeTransferActorStatus45a46e(7,2,host)).toBe(1);
+  expect(character.bytes[0x2a]).toBe(2);
+  expect(nativeTransferActorStatus45a46e(7,2,host)).toBe(1);
+
+  const missingCharacter={bytes:new Uint8Array(0x48)};
+  let calls=0;
+  expect(nativeTransferActorStatus45a46e(9,3,{
+    battleRecords:[],
+    characterRecord:()=>missingCharacter,
+    call:()=>{
+      calls++;
+      return 0;
+    }
+  })).toBe(-1);
+  expect(missingCharacter.bytes[0x2a]).toBe(0);
+  expect(calls).toBe(0);
+});
+
+it('keeps the current friendly actor for 0x45A46E status zero',()=>{
+  const source=makeActor();
+  new DataView(source.bytes.buffer).setUint32(0,7,true);
+  source.bytes[4]=1;
+  source.bytes[0xc]=2;
+  const free=makeActor();
+  const records=Array.from({length:0x73},()=>makeActor());
+  records[0x20]=source;
+  records[0x23]=free;
+  const character={bytes:new Uint8Array(0x48)};
+  character.bytes[0x2a]=0x22;
+  const calls:string[]=[];
+  expect(nativeTransferActorStatus45a46e(7,0,{
+    battleRecords:records,
+    characterRecord:()=>character,
+    call:(address:string,...args:unknown[])=>{
+      calls.push(`${address}:${args.map(String).join(',')}`);
+      return 0;
+    }
+  })).toBe(1);
+  expect(new DataView(free.bytes.buffer).getUint32(0,true)).toBe(0);
+  expect(new DataView(source.bytes.buffer).getUint32(0,true)).toBe(7);
+  expect(calls).toContain('43fbd0:[object Object],0');
+  expect(calls).not.toContain('43fbd0:[object Object],3');
 });
 
 it('moves 0x45A6BF records after native bounds and flag order',()=>{
@@ -196,6 +283,46 @@ it('falls back from 0xFF +0x1E to the 0x46CC12 indexed byte',()=>{
   })).toBe(0);
 });
 
+it('resolves 0x43F84D class/terrain adaptation from the native 0x4AE4E0 table',()=>{
+  const actor=makeActor();
+  new DataView(actor.bytes.buffer).setUint32(0,7,true);
+  const character=new Uint8Array(0x48);
+  character[0x2b]=5;
+  const tableRecords=Array.from(
+    {length:0x1b},()=>({bytes:new Uint8Array(0x3c+0x100)})
+  );
+  tableRecords[1]!.bytes[9]=4;
+  const terrain=Array.from({length:100},()=>0);
+  terrain[3*10+4]=9;
+  const calls:number[]=[];
+  const host={
+    characterRecord:(unitId:number)=>{
+      calls.push(unitId);
+      return {bytes:character};
+    },
+    actorTableRecord:(movementType:number)=>{
+      calls.push(movementType);
+      return tableRecords[movementType]!;
+    }
+  };
+  expect(nativeActorTerrainAdaptation(
+    actor,{x:4,y:3,width:10,height:10,terrain},host
+  )).toBe(4);
+  expect(calls).toEqual([7,1]);
+
+  tableRecords[1]!.bytes[9]=0xff;
+  expect(nativeActorTerrainAdaptation(
+    actor,{x:4,y:3,width:10,height:10,terrain},host
+  )).toBe(0);
+
+  character[0x2b]=0x35;
+  calls.length=0;
+  expect(nativeActorTerrainAdaptation(
+    actor,{x:4,y:3,width:10,height:10,terrain},host
+  )).toBe(0);
+  expect(calls).toEqual([7]);
+});
+
 it('copies 12-byte object slots through 0x410077 and 0x45B910',()=>{
   const values=Uint8Array.from([
     1,2,3,4,5,6,7,8,9,10,11,12,13
@@ -251,7 +378,8 @@ it('routes 0x411B50 event targets into 0x45B371 with an actor host',()=>{
     runtimeModeThree:()=>true,
     battlefieldWidth:()=>10,
     battlefieldHeight:()=>10,
-    actorAt:(x:number,y:number)=>x===3&&y===4?actor:undefined
+    nativeActorAt435884:(x:number,y:number)=>
+      x===3&&y===4?actor:undefined
   };
   expect(nativeEexActorCoordinateHandler(
     0x200,3,4,true,host

@@ -43,7 +43,7 @@ function surfaceIndex(state:NativeGraphicsSurfaceState):number{
  */
 export const nativeResizeGraphicsSurface=defineNativeFunction(
   {
-    address:'0x0047EE0D',name:'FUN_0047ee0d',status:'partial',
+    address:'0x0047EE0D',name:'FUN_0047ee0d',
     evidence:'docs/native-main/pseudocode/0047ee0d.c'
   },
   (
@@ -70,7 +70,7 @@ export interface NativeSurfaceRegistrationHost extends NativeSurfaceResizeHost {
 /** Original 0x47CA88 graphics-surface registration. */
 export const nativeRegisterGraphicsSurface=defineNativeFunction(
   {
-    address:'0x0047CA88',name:'FUN_0047ca88',status:'partial',
+    address:'0x0047CA88',name:'FUN_0047ca88',
     evidence:'docs/native-main/pseudocode/0047ca88.c'
   },
   (
@@ -96,7 +96,7 @@ export interface NativeSurfaceSelectHost {
 /** Original 0x47CAE3 current graphics-surface selection. */
 export const nativeSelectGraphicsSurface=defineNativeFunction(
   {
-    address:'0x0047CAE3',name:'FUN_0047cae3',status:'partial',
+    address:'0x0047CAE3',name:'FUN_0047cae3',
     evidence:'docs/native-main/pseudocode/0047cae3.c'
   },
   (
@@ -496,7 +496,7 @@ export interface NativeSurfaceInitializeHost {
 /** Original 0x47D340 surface initialization and full dirty rectangle. */
 export const nativeInitializeGraphicsSurface=defineNativeFunction(
   {
-    address:'0x0047D340',name:'FUN_0047d340',status:'partial',
+    address:'0x0047D340',name:'FUN_0047d340',
     evidence:'docs/native-main/pseudocode/0047d340.c'
   },
   (

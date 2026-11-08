@@ -14,6 +14,125 @@ import type {NativeMenuSubclassHost} from './menuOwner';
 import type {
   NativeControlLifecycleGlobal,NativeControlLifecycleHost
 } from './toolbarControl';
+import {
+  nativeMouseActionState,type NativeMouseState,
+  type NativeMouseTrackingHost
+} from './battleWindowProcedures';
+import type {NativeTimer} from './clock';
+import {nativeScheduleWait,nativeWaitForTimer} from './clock';
+import {
+  nativeTextMoveToXY,nativeProcessTextString,
+  type NativeTextState,type NativeTextStateHost
+} from './textState';
+import {nativeTextByteNeedsSecond} from './recordLeaves';
+import {nativePumpWindowMessages} from './windowMessages';
+
+export interface NativeMenuDrawPacingHost {
+  timer:NativeTimer;
+  mouseState:NativeMouseState;
+  mouse:NativeMouseTrackingHost;
+  nowMs():number;
+  pump():void;
+}
+
+/** Original 0x42C56B mouse-action gate used by animated menu text. */
+export const nativeMenuTextMouseAction=defineNativeFunction(
+  {
+    address:'0x0042C56B',
+    name:'FUN_0042c56b',
+    evidence:'docs/native-main/pseudocode/0042c56b.c'
+  },
+  (host:NativeMenuDrawPacingHost):0|1|2=>{
+    nativePumpWindowMessages({pumpOne:host.pump});
+    return nativeMouseActionState(host.mouseState,host.mouse);
+  }
+);
+
+/** Original 0x42C600 wait until the mouse-action gate reports no action. */
+export const nativeWaitForMenuAction=defineNativeFunction(
+  {
+    address:'0x0042C600',name:'FUN_0042c600',
+    evidence:'docs/native-main/pseudocode/0042c600.c'
+  },
+  (host:NativeMenuDrawPacingHost):void=>{
+    while(true){
+      const action=nativeMenuTextMouseAction(host);
+      if(action===0)return;
+      nativePumpWindowMessages({pumpOne:host.pump});
+    }
+  }
+);
+
+export interface NativeMenuCharacterDrawHost extends NativeMenuDrawPacingHost {
+  text:NativeTextState;
+  textHost:NativeTextStateHost;
+}
+
+function waitMenuTextTick(host:NativeMenuDrawPacingHost,ticks:number):void{
+  nativeScheduleWait(host.timer,ticks,host.nowMs());
+  nativeWaitForTimer(host.timer,host.nowMs,host.pump);
+}
+
+/**
+ * Original 0x42C8B0 native DBCS menu text painter.
+ *
+ * Each byte pair is positioned independently; rendering-enabled text waits
+ * one native tick per character and stops pacing permanently after a mouse
+ * action. Control pairs A1 42/A2, A1 43/53/54 and A1 7E add their original
+ * six-tick waits before the next character.
+ */
+export const nativeDrawMenuText=defineNativeFunction(
+  {
+    address:'0x0042C8B0',
+    name:'FUN_0042c8b0',
+    evidence:'docs/native-main/pseudocode/0042c8b0.c'
+  },
+  (
+    startX:number,startY:number,bytes:Uint8Array,
+    paced:number,host:NativeMenuCharacterDrawHost
+  ):number=>{
+    let offset=0,x=startX,count=0,pacing=paced;
+    while(offset<bytes.length&&bytes[offset]!==10&&bytes[offset]!==0){
+      if(pacing!==0&&nativeMenuTextMouseAction(host)!==0)pacing=0;
+      if(pacing!==0)waitMenuTextTick(host,1);
+      if(nativeTextByteNeedsSecond(bytes[offset]!)===0){
+        nativeTextMoveToXY(host.text,x,startY);
+        nativeProcessTextString(
+          host.text,bytes.subarray(offset,offset+1),host.textHost
+        );
+        offset++;
+        count++;
+        x++;
+        continue;
+      }
+      const second=bytes[offset+1]??0;
+      nativeTextMoveToXY(host.text,x,startY);
+      nativeProcessTextString(
+        host.text,bytes.subarray(offset,offset+2),host.textHost
+      );
+      offset+=2;
+      count+=2;
+      x+=2;
+      if(pacing!==0&&bytes[offset-2]===0xa1){
+        if(second===0x42||second===0xa2){
+          if((bytes[offset]??0)!==0)waitMenuTextTick(host,1);
+        }else if(
+          second===0x43||second===0x53||second===0x54
+        ){
+          if(
+            (bytes[offset]??0)!==0xa3
+            ||(bytes[offset+1]??0)!==0xa9
+          )waitMenuTextTick(host,6);
+        }else if(second===0x7e&&(bytes[offset]??0)!==0){
+          waitMenuTextTick(host,6);
+        }
+      }
+    }
+    if(bytes[offset]===10)count++;
+    if(bytes[offset]===13)count+=2;
+    return count;
+  }
+);
 
 export interface NativeMenuController {
   bytes:Uint8Array;
@@ -33,10 +152,10 @@ export interface NativeMenuDialogHost {
 }
 
 export interface NativeMenuObjectHost {
+  initializeCursor(controller:NativeMenuController):void;
   initialize(controller:NativeMenuController):void;
-  initializeSecondary(controller:NativeMenuController):void;
   destroy(controller:NativeMenuController):void;
-  cancel(controller:NativeMenuController):void;
+  endDialog(controller:NativeMenuController):void;
   updateBold(controller:NativeMenuController):void;
   base(
     controller:NativeMenuController,message:number,
@@ -45,7 +164,7 @@ export interface NativeMenuObjectHost {
   notify(controller:NativeMenuController,wParam:number,lParam:number):void;
   paint(controller:NativeMenuController,wParam:number,lParam:number):void;
   ownerDraw(controller:NativeMenuController,wParam:number,lParam:number):void;
-  reposition(window:unknown):void;
+  refreshTemporarySurface(window:unknown):void;
   refresh(window:unknown):void;
 }
 
@@ -86,7 +205,6 @@ export const nativeMenuFlashDialogProc=defineNativeFunction(
   {
     address:'0x0046D00B',
     name:'FUN_0046d00b',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046d00b.c'
   },
   (
@@ -348,7 +466,6 @@ export const nativeSetFormattedDialogText=defineNativeFunction(
   {
     address:'0x00461DDC',
     name:'FUN_00461ddc',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/00461ddc.c'
   },
   (
@@ -388,7 +505,6 @@ export const nativeRunMenuFlashLoop=defineNativeFunction(
   {
     address:'0x0046D4D7',
     name:'FUN_0046d4d7',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046d4d7.c'
   },
   (
@@ -480,7 +596,6 @@ export const nativeRunMenuDialogFlow=defineNativeFunction(
   {
     address:'0x0046DC1C',
     name:'FUN_0046dc1c',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046dc1c.c'
   },
   (
@@ -526,7 +641,6 @@ export const nativeUpdateMenuNumericValue=defineNativeFunction(
   {
     address:'0x0046E1AC',
     name:'FUN_0046e1ac',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046e1ac.c'
   },
   (
@@ -585,7 +699,6 @@ export const nativeDispatchMenuNumericMessage=defineNativeFunction(
   {
     address:'0x0046DE9C',
     name:'FUN_0046de9c',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046de9c.c'
   },
   (
@@ -633,7 +746,6 @@ export const nativeInitializeMenuNumericDialog=defineNativeFunction(
   {
     address:'0x0046DFA0',
     name:'FUN_0046dfa0',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046dfa0.c'
   },
   (
@@ -682,7 +794,6 @@ export const nativeEndMenuNumericDialog=defineNativeFunction(
   {
     address:'0x0046E32E',
     name:'FUN_0046e32e',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046e32e.c'
   },
   (
@@ -741,7 +852,6 @@ export const nativeRenderMenuFormat=defineNativeFunction(
   {
     address:'0x0046DCBB',
     name:'FUN_0046dcbb',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046dcbb.c'
   },
   (
@@ -817,7 +927,6 @@ export const nativeDispatchMenuMainFlow=defineNativeFunction(
   {
     address:'0x0046D9A4',
     name:'FUN_0046d9a4',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046d9a4.c'
   },
   (
@@ -882,7 +991,7 @@ function writeU32(
 /** Original 0x46D22E common modal-menu object message dispatcher. */
 export const nativeDispatchMenuObjectMessage=defineNativeFunction(
   {
-    address:'0x0046D22E',name:'FUN_0046d22e',status:'partial',
+    address:'0x0046D22E',name:'FUN_0046d22e',
     evidence:'docs/native-main/pseudocode/0046d22e.c'
   },
   (
@@ -891,10 +1000,10 @@ export const nativeDispatchMenuObjectMessage=defineNativeFunction(
   ):number=>{
     if(message<0x111){
       if(message===0x110){
+        host.initializeCursor(controller);
         host.initialize(controller);
-        host.initializeSecondary(controller);
       }else if(message===2){
-        host.cancel(controller);
+        host.destroy(controller);
       }else{
         return host.base(controller,message,wParam,lParam);
       }
@@ -904,17 +1013,17 @@ export const nativeDispatchMenuObjectMessage=defineNativeFunction(
       }else if(message===0x111){
         if((wParam&0xffff)===2){
           if(lParam===0&&readU32(controller,8)!==0)host.updateBold(controller);
-          host.cancel(controller);
+          host.endDialog(controller);
           return 0;
         }
-        host.reposition(readU32(controller,4));
+        host.refreshTemporarySurface(readU32(controller,4));
         return host.base(controller,message,wParam,lParam);
       }else{
         return host.base(controller,message,wParam,lParam);
       }
     }else if(message<0x310){
       if(message===0x30f){
-        host.reposition(readU32(controller,4));
+        host.refreshTemporarySurface(readU32(controller,4));
         return host.base(controller,message,wParam,lParam);
       }
       if(message===0x136)host.paint(controller,wParam,lParam);
@@ -932,7 +1041,7 @@ export const nativeDispatchMenuObjectMessage=defineNativeFunction(
 /** Original 0x46D0F8 menu dialog window procedure. */
 export const nativeMenuDialogWindowProc=defineNativeFunction(
   {
-    address:'0x0046D0F8',name:'FUN_0046d0f8',status:'partial',
+    address:'0x0046D0F8',name:'FUN_0046d0f8',
     evidence:'docs/native-main/pseudocode/0046d0f8.c'
   },
   (
@@ -956,7 +1065,7 @@ export const nativeMenuDialogWindowProc=defineNativeFunction(
 /** Original 0x46D098 modal resource dispatch. */
 export const nativeOpenMenuDialog=defineNativeFunction(
   {
-    address:'0x0046D098',name:'FUN_0046d098',status:'partial',
+    address:'0x0046D098',name:'FUN_0046d098',
     evidence:'docs/native-main/pseudocode/0046d098.c'
   },
   (resource:number,parent:unknown,host:NativeMenuDialogOpenHost):number=>
@@ -1040,7 +1149,7 @@ export const nativeOpenDialog148=defineNativeFunction(
 /** Original 0x46EAFC strategy-list dialog opener. */
 export const nativeOpenStrategyMenuDialog=defineNativeFunction(
   {
-    address:'0x0046EAFC',name:'FUN_0046eafc',status:'partial',
+    address:'0x0046EAFC',name:'FUN_0046eafc',
     evidence:'docs/native-main/pseudocode/0046eafc.c'
   },
   (parent:unknown,host:NativeMenuDialogOpenHost):number=>
@@ -1108,7 +1217,7 @@ export const nativeRunMenu145Dialog=defineNativeFunction(
 /** Original 0x46EBA9 item-list dialog opener. */
 export const nativeOpenItemMenuDialog=defineNativeFunction(
   {
-    address:'0x0046EBA9',name:'FUN_0046eba9',status:'partial',
+    address:'0x0046EBA9',name:'FUN_0046eba9',
     evidence:'docs/native-main/pseudocode/0046eba9.c'
   },
   (parent:unknown,host:NativeMenuDialogOpenHost):number=>
@@ -1123,7 +1232,6 @@ export const nativePositionMenuPopup=defineNativeFunction(
   {
     address:'0x0046D749',
     name:'FUN_0046d749',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046d749.c'
   },
   (
@@ -1137,7 +1245,7 @@ export const nativePositionMenuPopup=defineNativeFunction(
 /** Original 0x46EFDC save/load dialog mode selection. */
 export const nativeOpenSaveLoadDialog=defineNativeFunction(
   {
-    address:'0x0046EFDC',name:'FUN_0046efdc',status:'partial',
+    address:'0x0046EFDC',name:'FUN_0046efdc',
     evidence:'docs/native-main/pseudocode/0046efdc.c'
   },
   (

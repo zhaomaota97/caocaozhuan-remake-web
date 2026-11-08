@@ -88,16 +88,18 @@ it('preserves the fixed global media teardown ordering',()=>{
   const host={
     clearString:(address:number)=>calls.push(`string:${address.toString(16)}`),
     frame:(address:number)=>{calls.push(`frame:${address.toString(16)}`);return record;},
-    invoke:(address:string)=>{calls.push(`invoke:${address}`);return 0;}
+    appendCallback:(callback:number)=>{
+      calls.push(`callback:${callback.toString(16)}`);return true;
+    }
   };
   nativeDestroyMediaString41ef4f(host);
   nativeInitializeMediaState41ef8e(host);
   calls.length=0;
   nativeDestroyMediaState41ef40(host);
-  expect(calls).toEqual(['string:497a78','invoke:41ef5e']);
+  expect(calls).toEqual(['string:497a78','callback:41ef70']);
   calls.length=0;
   nativeDestroyMediaState41ef7f(host);
-  expect(calls).toEqual(['frame:497aa0','invoke:41ef9d']);
+  expect(calls).toEqual(['frame:497aa0','callback:41efaf']);
   nativeCloseMciDeviceWrapper({deviceId:7},{
     openAvivideo:()=>true,
     sendCommand:(id,message,flags)=>{calls.push(`close:${id}:${message}:${flags}`);return 0;}

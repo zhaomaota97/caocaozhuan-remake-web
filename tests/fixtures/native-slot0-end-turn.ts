@@ -1,0 +1,29 @@
+export default {
+  source:'analysis/live-startup-20261026-184054',
+  seed:68341296,
+  sampleCount:149,
+  uniqueActorFingerprints:19,
+  stableSeconds:117,
+  finalSecond:180,
+  active:[
+    {slot:0,unitId:0,x:11,y:10,hp:117,mp:33,flags:6,order:0,attackMode:7,statusFlags:0},
+    {slot:15,unitId:32,x:12,y:9,hp:130,mp:36,flags:6,order:1,attackMode:1,statusFlags:0},
+    {slot:16,unitId:3,x:8,y:9,hp:137,mp:18,flags:6,order:2,attackMode:1,statusFlags:0},
+    {slot:17,unitId:33,x:10,y:9,hp:130,mp:16,flags:6,order:3,attackMode:1,statusFlags:0},
+    {slot:18,unitId:210,x:10,y:16,hp:66,mp:10,flags:6,order:6,attackMode:1,statusFlags:0},
+    {slot:19,unitId:211,x:9,y:16,hp:85,mp:10,flags:8,order:7,attackMode:1,statusFlags:0},
+    {slot:21,unitId:258,x:7,y:10,hp:100,mp:10,flags:14,order:4,attackMode:1,statusFlags:0},
+    {slot:22,unitId:259,x:8,y:11,hp:100,mp:10,flags:14,order:5,attackMode:1,statusFlags:0},
+    {slot:35,unitId:146,x:9,y:11,hp:72,mp:48,flags:0,order:0,attackMode:2,statusFlags:8},
+    {slot:36,unitId:147,x:10,y:11,hp:92,mp:48,flags:8,order:1,attackMode:2,statusFlags:8},
+    {slot:37,unitId:474,x:8,y:16,hp:56,mp:5,flags:8,order:2,attackMode:1,statusFlags:8},
+    {slot:39,unitId:476,x:12,y:16,hp:63,mp:5,flags:0,order:4,attackMode:1,statusFlags:8},
+    {slot:40,unitId:477,x:11,y:16,hp:37,mp:5,flags:0,order:5,attackMode:1,statusFlags:8},
+    {slot:41,unitId:478,x:10,y:15,hp:68,mp:5,flags:0,order:6,attackMode:1,statusFlags:8},
+    {slot:42,unitId:479,x:13,y:13,hp:90,mp:5,flags:8,order:7,attackMode:1,statusFlags:8},
+    {slot:43,unitId:480,x:5,y:10,hp:90,mp:5,flags:0,order:8,attackMode:1,statusFlags:8},
+    {slot:44,unitId:481,x:5,y:11,hp:90,mp:5,flags:0,order:9,attackMode:1,statusFlags:8},
+    {slot:45,unitId:482,x:7,y:11,hp:90,mp:5,flags:0,order:10,attackMode:1,statusFlags:8},
+    {slot:48,unitId:485,x:12,y:12,hp:90,mp:5,flags:0,order:13,attackMode:1,statusFlags:8}
+  ]
+} as const;

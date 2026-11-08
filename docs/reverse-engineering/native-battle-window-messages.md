@@ -28,7 +28,8 @@ copyright strings, and a single `65x21` confirmation button. It must not use
 the generic empty-list panel that the other information dialogs require.
 
 Command `0x6A` follows `0x449CEC`: it is ignored unless runtime mode is 3 and
-the scenario index is below `0x3A`. Presentation is suspended, the scenario
+the byte at `DAT_004B3D08` is below `0x3A`. The operand is one byte, not the
+state-prefix dword: S00's `00 00 00 14` therefore compares as zero. Presentation is suspended, the scenario
 text is used when nonempty and its `lstrlenA` GBK length does not exceed
 `0xF9`, otherwise the bytes at `0x48E144` (`现在无法显示`) replace it.
 `0x474B59 -> 0x474B78` then opens resource `0x153` (`339`) with the title at
@@ -74,6 +75,50 @@ window procedure itself remains a typed native translation while HWND
 creation, Win32 message-pump delivery and the legacy `0x47EF5F` processing
 stay host adapters.
 
+The Web pointer path now runs the same `0x474E57(WM_MOUSEACTIVATE)` gate before
+dispatching child pointer input. When the window is inactive, runtime mode is
+three and client Y is greater than `0x38`, it restores the active/cursor state
+but suppresses that pointer-down as `MA_ACTIVATEANCHOR`; the next click reaches
+the battlefield normally. A click at or above Y `0x38`, such as the native
+toolbar band, is not consumed by this branch.
+
+`WM_SYSCOMMAND/SC_MINIMIZE` now carries the small-map state as well. If the map
+is visible, Web records the native suppression flag and hides the actual map
+model before collapsing the stage. `SC_RESTORE` reopens it only when that flag
+is set; a map hidden by the user remains hidden across minimize/restore.
+
+`WM_EXITMENULOOP` now invokes the registered
+`0x449C9F -> 0x44A2FC` weather-frame step only when the APPMENU loop actually
+closes. Switching between menu roots keeps the loop open and does not advance
+the frame. A focused E2E pins frame `1 -> 2` on outside close, no change during
+root hover switching, and `2 -> 3` on the next real close.
+
+The browser now preserves the caption double-click branch as well. The native
+battle style is `0x023F0000`, which includes `WS_MAXIMIZEBOX`; a double click
+on the title caption therefore follows `DefWindowProc` and toggles maximize and
+restore. Web routes it through the same registered `0x47BC6B` and `0x47BD9D`
+host boundaries used by the control buttons. The underlying client changes
+from the captured native `970x832` maximized geometry to `640x440` and back.
+The system-menu icon is hit-tested as `HTSYSMENU`: double-clicking it dispatches
+the native close command `104` and does not toggle maximization.
+Chrome text selection remains blocked through `user-select:none`,
+`selectstart` and `dragstart` without cancelling pointer-down, because cancelling
+that default prevents Chrome from synthesizing `dblclick`.
+The non-selection boundary covers the complete `.native-window-frame`, including
+dynamically inserted captions and controls; hover and button press states remain
+available. A focused E2E drags across the caption and menu text and requires an
+empty browser Selection.
+
+The browser now preserves the caption double-click branch as well. The native
+battle style is `0x023F0000`, which includes `WS_MAXIMIZEBOX`; a double click
+on the title caption therefore follows `DefWindowProc` and toggles maximize and
+restore. Web routes it through the same registered `0x47BC6B` and `0x47BD9D`
+host boundaries used by the control buttons. The underlying client changes
+from the captured native `970x832` maximized geometry to `640x440` and back.
+Chrome text selection remains blocked through `user-select:none`,
+`selectstart` and `dragstart` without cancelling pointer-down, because cancelling
+that default prevents Chrome from synthesizing `dblclick`.
+
 The startup-menu procedure `0x41C069` is also ported. Its `WM_COMMAND` cases
 write `DAT_0049773C = 0/1/2/3` for controls `0x403/0x404/0x422/0x423`, in that
 order, and end the dialog with result 1. Owner-draw, background, frame,
@@ -104,9 +149,10 @@ slots `0..9`, and always run the `0x41C290` teardown after the modal returns.
 
 `0x41A3F9` reads the current runtime-mode byte through `0x40B913 -> 40B8B0`
 before opening the load menu. On success it disables the application menu
-through `0x4759BC`; runtime mode 2 clears configuration bits 0-3, refreshes
-the mode-two presentation, and closes/zeros four dialog handles through
-`0x419FE2`, while runtime mode 3 writes byte `5` to `0x4B3D08 + 1`.
+through `0x4759BC`; runtime mode 2 sets bits 0-3 in the separate dialog-state
+record `0x496F38 + 0x10` through `0x41A0C0`, refreshes the mode-two
+presentation, and closes/zeros four dialog handles through `0x419FE2`, while
+runtime mode 3 writes byte `5` to `0x4B3D08 + 1`.
 
 The startup controller `0x41BF67` is now represented by one native loop:
 clear the 22-byte slot-header buffer, load DATA tables, initialize the

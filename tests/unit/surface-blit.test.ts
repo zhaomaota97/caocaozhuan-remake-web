@@ -8,22 +8,127 @@ import {
   nativeBlitMaskedSurface,nativeExpandMaskRows,nativeExpandMaskSurface,
   nativeExpandMaskTransparentRows,
   nativeExpandPackedSurface,nativeFillColorRows,nativeFillSurfacePattern,
+  nativeClearSurfaceMode,
+  nativeDrawGridMapTile,
   nativeFillSurfaceRectangle,nativeOrBlitRows,
   nativePackSurface,nativeReadSurface,
   nativeReadSurfaceMode7,nativeBlitSelectedSurface,
+  nativeReadSurfaceArraySlot,
   nativeInitializeSelectedSurface,nativeSetAndDrawRectangle,
   nativeBlitSelectedSurface64x80,
   nativeDrawAlternatingE5Sprite,
-  nativeDrawDitherBorder,nativeDrawDitherLine,nativeDrawVerticalDitherLine,
+  nativeDrawDitherBorder,nativeDrawDitherLine,nativeDrawDitherSurfaceLine,
+  nativeDrawVerticalDitherLine,nativeDrawWindowPanel,
+  nativeCapturePanelSnapshot,
+  nativePaintBattlefieldFrame,
   nativeDrawSurfaceBorder,
   nativeSelectDitherMask,
   nativeTransparentBlitRows,nativeXorBlitRows,
   type NativeSurfaceBlitState
 } from '../../src/native/functions/surfaceBlit';
+import type {NativeGraphicsSurfaceState}
+  from '../../src/native/functions/windowSurfaceState';
+import type {NativeSurfaceDrawState}
+  from '../../src/native/functions/windowDrawingState';
 import {nativeReadCharacterContainerResource}
   from '../../src/native/functions/wrapperFunctions';
 
 describe('native indexed surface blit',()=>{
+  it('draws 0x45CCA0 grid tiles through surface 8 and native frame order',()=>{
+    const calls:string[]=[];
+    const graphics:NativeGraphicsSurfaceState={
+      count:9,current:0,handles:Array(9).fill(undefined),
+      width:Array(9).fill(0x270),height:Array(9).fill(0x180),
+      flip:Array(9).fill(0),bases:Array(9).fill(0),baseAddress:0
+    };
+    const drawing:NativeSurfaceDrawState={
+      currentSurface:0,deferred:false,
+      surfaceWidth:Array(9).fill(0x270),surfaceHeight:Array(9).fill(0x180),
+      dirty:{x:Array(9).fill(0),y:Array(9).fill(0),
+        width:Array(9).fill(0),height:Array(9).fill(0)},
+      drawModes:Array(9).fill(7),drawMasks:Array(9).fill(0),
+      drawValues:Array(9).fill(0),drawParametersA:Array(9).fill(0),
+      drawParametersB:Array(9).fill(0)
+    };
+    const frame={depth:0};
+    const tile=Uint8Array.from({length:0x30*0x30},()=>3);
+    const destination=new Uint8Array(0x30*0x30);
+    nativeDrawGridMapTile(9,graphics,drawing,frame,{
+      lockSurface:index=>{
+        calls.push(`lock:${index}`);
+        return index===8?0x8000:0;
+      },
+      beginLayer:()=>calls.push('begin'),
+      endLayer:()=>calls.push('end'),
+      tileSource:offset=>{
+        calls.push(`tile:${offset}`);
+        return tile;
+      },
+      surfaceBlit:()=>({
+        state:{
+          currentSurface:8,originX:Array(9).fill(0),originY:Array(9).fill(0),
+          clipRects:Array(9).fill({x:0,y:0,right:0x2ff,bottom:0x17f}),
+          drawModes:Array(9).fill(7),drawValues:Array(9).fill(0),
+          strides:Array(9).fill(0x270)
+        },
+        host:{
+          surfaceBytes:()=>destination,
+          surfaceOffset:(_surface,x,y)=>y*0x270+x,
+          flush:(_surface,x,y,width,height)=>
+            calls.push(`flush:${x}:${y}:${width}:${height}`)
+        }
+      })
+    });
+    expect(calls).toEqual([
+      'lock:8','begin',`tile:${9*0x900}`,'flush:51:65:48:48','end','lock:0'
+    ]);
+    expect(graphics.current).toBe(0);
+    expect(graphics.baseAddress).toBe(0);
+    expect(frame.depth).toBe(0);
+    expect(drawing.drawValues[8]).toBe(0);
+    expect(drawing.drawParametersA[8]).toBe(0x1f);
+    expect(drawing.drawParametersB[8]).toBe(0);
+  });
+
+  it('clears 0x47F5F9 surfaces with the native mode-dependent index',()=>{
+    const destination=Uint8Array.from([1,2,3,4,5]);
+    nativeClearSurfaceMode(2,2,destination,0);
+    expect([...destination]).toEqual([0x10,0x10,0x10,0x10,5]);
+    destination.fill(0xff);
+    nativeClearSurfaceMode(2,2,destination,7);
+    expect([...destination]).toEqual([0,0,0,0,0xff]);
+    expect(()=>nativeClearSurfaceMode(
+      3,2,new Uint8Array(5),7
+    )).toThrow('Native surface clear destination is truncated');
+  });
+
+  it('reads 0x402221 slot surfaces through 0x47E251',()=>{
+    const record={bytes:new Uint8Array(0xc40)};
+    const view=new DataView(record.bytes.buffer);
+    view.setUint32(8,3,true);
+    view.setUint32(0x0c,2,true);
+    view.setUint32(0x6bc+2*8,0x1111,true);
+    view.setUint32(0x6bc+2*8+4,0x2222,true);
+    view.setUint32(0xc2c+2*4,0x3333,true);
+    const source=Uint8Array.from([1,2,3,4,5,6]);
+    const destination=new Uint8Array(6);
+    nativeReadSurfaceArraySlot(record,2,{
+      destinationBuffer:()=>destination,
+      readSurface:()=>({
+        state:{
+          currentSurface:0,originX:[0],originY:[0],
+          clipRects:[{x:0,y:0,right:2,bottom:1}],
+          drawModes:[7],strides:[3]
+        },
+        host:{
+          surfaceBytes:()=>source,
+          surfaceOffset:(_index,x,y)=>y*3+x
+        }
+      })
+    });
+    expect([...destination]).toEqual([1,2,3,4,5,6]);
+  });
+
   it('draws 0x4611FA four-edge borders in copy and blit modes',()=>{
     for(const mode of [0,1]){
       const calls:string[]=[];
@@ -439,15 +544,20 @@ describe('native indexed surface blit',()=>{
     };
     const host={
       surfaceBytes:()=>surface,
-      surfaceOffset:(_index:number,x:number,y:number)=>x+y*4
+      surfaceOffset:(_index:number,x:number,y:number)=>x+y*4,
+      scratchBuffer:(size:number)=>{
+        expect(size).toBe(5);
+        return Uint8Array.of(0,0,8,9,0);
+      }
     };
     expect([...nativeReadSurface(
       state,1,0,2,2,new Uint8Array(4),host
     )]).toEqual([1,2,5,6]);
     state.drawModes[0]=2;
+    state.clipRects[0].bottom=0;
     expect([...nativeReadSurface(
       state,0,0,2,2,new Uint8Array(2),host
-    )]).toEqual([0x01,0x45]);
+    )]).toEqual([0x01,0x89]);
   });
 
   it('fills 0x47DD8F patterns with every native operation',()=>{
@@ -569,6 +679,231 @@ describe('native indexed surface blit',()=>{
       '0:0:0:5:1','0:0:0:1:5',
       '0:0:4:5:1','0:4:0:1:5'
     ]);
+  });
+
+  it('preserves 0x47D4BE dither line dispatch and clipped commits',()=>{
+    const destination=new Uint8Array(100);
+    const calls:string[]=[];
+    const state={
+      currentSurface:0,strides:[10],
+      originX:[2],originY:[3],
+      clipRects:[{x:0,y:0,right:9,bottom:9}],
+      drawModes:[7],drawValues:[0],drawParametersA:[1],
+      drawParametersB:[2],dither:new Uint8Array(16)
+    };
+    const host={
+      surfaceBytes:()=>destination,
+      surfaceOffset:(_index:number,x:number,y:number)=>x+y*10,
+      flush:(index:number,x:number,y:number,width:number,height:number)=>
+        calls.push(`${index}:${x}:${y}:${width}:${height}`),
+      readByte:(address:number)=>destination[address]??0,
+      writeByte:(address:number,value:number)=>{
+        destination[address]=value&0xff;
+      }
+    };
+    const graphics={
+      count:1,current:0,handles:['surface'],width:[10],height:[10],
+      flip:[-1],bases:[0],baseAddress:0
+    };
+    const drawing={
+      currentSurface:0,deferred:false,surfaceWidth:[10],surfaceHeight:[10],
+      dirty:{x:[0],y:[0],width:[0],height:[0]},
+      drawModes:[7],drawMasks:[0],drawValues:[0],
+      drawParametersA:[1],drawParametersB:[2]
+    };
+    const bounds={left:[0],top:[0],right:[9],bottom:[9]};
+    nativeDrawDitherSurfaceLine(
+      state,graphics,drawing,bounds,0,1,0,2,0xffff,host
+    );
+    expect([destination[42],destination[52]]).toEqual([1,1]);
+    expect(calls).toEqual(['0:2:4:1:2']);
+    destination.fill(0);calls.length=0;
+    nativeDrawDitherSurfaceLine(
+      state,graphics,drawing,bounds,0,1,2,1,0xffff,host
+    );
+    expect([...destination.slice(42,45)]).toEqual([1,1,1]);
+    expect(calls).toEqual(['0:2:4:3:1']);
+    destination.fill(0);calls.length=0;
+    nativeDrawDitherSurfaceLine(
+      state,graphics,drawing,bounds,0,0,2,2,0xffff,host
+    );
+    expect([destination[32],destination[43],destination[54]]).toEqual([1,1,1]);
+    expect(calls).toEqual(['0:2:3:3:3']);
+  });
+
+  it('preserves 0x453C17 frame capture, darkening and edge order',()=>{
+    const view={bytes:new Uint8Array(0x48)};
+    const viewData=new DataView(view.bytes.buffer);
+    viewData.setInt32(0x3c,16,true);
+    viewData.setInt32(0x40,16,true);
+    const destination=new Uint8Array(200*200).fill(5);
+    const buffer=new Uint8Array(0x6900);
+    const palette=new Uint8Array(4096);
+    palette.fill(15,15,18);
+    const lookup=new Uint8Array(4096);
+    lookup[3003]=7;
+    const calls:string[]=[];
+    const state={
+      currentSurface:0,strides:[200],
+      originX:[0],originY:[0],
+      clipRects:[{x:0,y:0,right:199,bottom:199}],
+      drawModes:[7],drawValues:[0],
+      drawParametersA:[0],drawParametersB:[0],dither:new Uint8Array(16)
+    };
+    const drawing={
+      currentSurface:0,deferred:false,surfaceWidth:[200],surfaceHeight:[200],
+      dirty:{x:[0],y:[0],width:[0],height:[0]},
+      drawModes:[7],drawMasks:[0],drawValues:[0],
+      drawParametersA:[0],drawParametersB:[0]
+    };
+    const graphics={
+      count:1,current:0,handles:['surface'],width:[200],height:[200],
+      flip:[-1],bases:[0],baseAddress:0
+    };
+    const bounds={left:[0],top:[0],right:[199],bottom:[199]};
+    nativePaintBattlefieldFrame(
+      view,0,0,1,1,state,drawing,graphics,bounds,{depth:0},{
+        beginLayer:()=>calls.push('begin'),
+        endLayer:()=>calls.push('end'),
+        resource:(offset)=>{
+          calls.push(`resource:${offset}`);
+          return buffer;
+        },
+        palette,lookup,
+        surfaceBytes:()=>destination,
+        surfaceOffset:(_index,x,y)=>x+y*200,
+        flush:(index,x,y,width,height)=>
+          calls.push(`flush:${index}:${x}:${y}:${width}:${height}`),
+        readByte:(address)=>destination[address]??0,
+        writeByte:(address,value)=>{destination[address]=value&0xff;}
+      }
+    );
+    expect([...view.bytes.slice(0x44)]).toEqual([0,0,1,1]);
+    expect(destination[20*200+20]).toBe(7);
+    expect(calls.slice(0,5)).toEqual([
+      'begin','resource:26880','resource:26880','resource:26880',
+      'flush:0:16:16:48:48'
+    ]);
+    expect(calls.slice(-1)).toEqual(['end']);
+    expect(calls.filter(call=>call.startsWith('flush:'))).toHaveLength(9);
+  });
+
+  it('preserves 0x473202 tile and border selection',()=>{
+    const destination=new Uint8Array(120*120);
+    const tile=new Uint8Array(0x900).fill(3);
+    const calls:string[]=[];
+    const state={
+      currentSurface:1,strides:[120,120],
+      originX:[0,0],originY:[0,0],
+      clipRects:[
+        {x:0,y:0,right:119,bottom:119},
+        {x:0,y:0,right:119,bottom:119}
+      ],
+      drawModes:[7,7],drawValues:[0,0],
+      drawParametersA:[0,0],drawParametersB:[0,0],
+      dither:new Uint8Array(16)
+    };
+    const drawing={
+      currentSurface:1,deferred:false,
+      surfaceWidth:[120,120],surfaceHeight:[120,120],
+      dirty:{x:[0,0],y:[0,0],width:[0,0],height:[0,0]},
+      drawModes:[7,7],drawMasks:[0,0],drawValues:[0,0],
+      drawParametersA:[0,0],drawParametersB:[0,0]
+    };
+    const graphics={
+      count:2,current:1,handles:['base','panel'],
+      width:[120,120],height:[120,120],flip:[-1,-1],bases:[0,0],
+      baseAddress:0
+    };
+    const frame={depth:0};
+    nativeDrawWindowPanel(
+      10,10,48,48,0,1,state,drawing,graphics,
+      {left:[0],top:[0],right:[119],bottom:[119]},
+      frame,{
+        lockSurface:index=>{
+          calls.push(`lock:${index}`);return index;
+        },
+        beginLayer:()=>calls.push('begin'),
+        endLayer:()=>calls.push('end'),
+        resource:offset=>{
+          calls.push(`resource:${offset.toString(16)}`);return tile;
+        },
+        surfaceBytes:()=>destination,
+        surfaceOffset:(_index,x,y)=>x+y*120,
+        flush:(index,x,y,width,height)=>
+          calls.push(`flush:${index}:${x}:${y}:${width}:${height}`),
+        readByte:address=>destination[address]??0,
+        writeByte:(address,value)=>{destination[address]=value&0xff;}
+      }
+    );
+    expect(calls.slice(0,5)).toEqual([
+      'begin','lock:1','resource:18dc0','flush:1:10:10:48:48',
+      'flush:1:10:58:49:1'
+    ]);
+    expect(calls.slice(-2)).toEqual(['lock:0','end']);
+    expect(graphics.current).toBe(0);
+    expect(frame.depth).toBe(0);
+  });
+
+  it('appends 0x47349C panel snapshots at the summed prior area',()=>{
+    const destination=Uint8Array.from(
+      {length:200*200},(_,index)=>index&0xff
+    );
+    const readState={
+      currentSurface:0,originX:[0],originY:[0],
+      clipRects:[{x:0,y:0,right:199,bottom:199}],
+      drawModes:[7],strides:[200]
+    };
+    const drawing={
+      currentSurface:0,deferred:false,surfaceWidth:[200],surfaceHeight:[200],
+      dirty:{x:[0],y:[0],width:[0],height:[0]},
+      drawModes:[7],drawMasks:[0],drawValues:[0],
+      drawParametersA:[0],drawParametersB:[0]
+    };
+    const panel={
+      x:new Array(7).fill(0),y:new Array(7).fill(0),
+      width:new Array(7).fill(0),height:new Array(7).fill(0),
+      area:new Array(7).fill(0),count:0
+    };
+    const calls:string[]=[];
+    nativeCapturePanelSnapshot(
+      panel,10,20,20,30,{
+        surfaceRead:()=>({
+          state:readState,drawing,
+          host:{
+            surfaceBytes:()=>destination,
+            surfaceOffset:(_index,x,y)=>y*200+x
+          }
+        }),
+        captureBuffer:(offset,size)=>{
+          calls.push(`buffer:${offset}:${size}`);
+          return new Uint8Array(size);
+        }
+      }
+    );
+    expect(panel.count).toBe(1);
+    expect([panel.x[0],panel.y[0],panel.width[0],panel.height[0],
+      panel.area[0]]).toEqual([9,19,24,34,816]);
+    expect(calls).toEqual(['buffer:0:816']);
+    nativeCapturePanelSnapshot(
+      panel,40,50,10,10,{
+        surfaceRead:()=>({
+          state:readState,drawing,
+          host:{
+            surfaceBytes:()=>destination,
+            surfaceOffset:(_index,x,y)=>y*200+x
+          }
+        }),
+        captureBuffer:(offset,size)=>{
+          calls.push(`buffer:${offset}:${size}`);
+          return new Uint8Array(size);
+        }
+      }
+    );
+    expect(panel.count).toBe(2);
+    expect([panel.x[1],panel.y[1],panel.width[1],panel.height[1],
+      panel.area[1]]).toEqual([39,49,14,14,196]);
+    expect(calls).toEqual(['buffer:0:816','buffer:816:196']);
   });
 
   it('expands and blits 0x47E621/47E382 one-bit masks',()=>{

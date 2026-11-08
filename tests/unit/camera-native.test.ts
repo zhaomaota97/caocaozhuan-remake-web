@@ -3,7 +3,7 @@ import {
   nativeBattleCellToClient,nativeClientCellToBattleCell,
   nativeCameraFocusActor,nativeCameraFollowActor,
   nativeCameraOffsetDelta,nativeCameraStepTo,
-  nativeCenterCameraOnTile
+  nativeCenterCameraAfterActorMove455298,nativeCenterCameraOnTile
 } from '../../src/native/functions/camera';
 
 describe('native camera chain',()=>{
@@ -94,5 +94,51 @@ describe('native camera chain',()=>{
       .toEqual({x:7,y:9});
     const unchanged={x:48,y:48,width:480,height:288};
     expect(nativeCameraFocusActor(unchanged,5,5,0,20,32)).toEqual([]);
+  });
+
+  it('runs 0x455298 wait, target copy and center order',()=>{
+    const calls:unknown[][]=[];
+    const state={waitFlag:1,coords:{x:0,y:0}};
+    nativeCenterCameraAfterActorMove455298(state,3,'actor',{
+      call:(address:string,...args:unknown[])=>{
+        calls.push([address,...args]);
+        if(address==='418c90')return 2;
+        if(address==='41e5f6'){
+          if(calls.filter(([name])=>name==='41e5f6').length===2){
+            state.waitFlag=0;
+          }
+        }
+        if(address==='403360')return 0x9000;
+        if(address==='4065a0'){
+          state.coords.x=7;
+          state.coords.y=9;
+        }
+        return 0;
+      }
+    });
+    expect(calls).toEqual([
+      ['45f710',state.coords],
+      ['418c90',0x004b2cbc],
+      ['41e5f6'],['41e5f6'],
+      ['403360',0x004b2cbc],
+      ['4065a0',state.coords,0x9000],
+      ['45461c','actor'],
+      ['45503f','actor',7,9],
+      ['4544d3','actor',state.coords],
+      ['44049e',0x004b2cbc]
+    ]);
+
+    calls.length=0;
+    state.waitFlag=1;
+    nativeCenterCameraAfterActorMove455298(state,3,'actor',{
+      call:(address:string,...args:unknown[])=>{
+        calls.push([address,...args]);
+        return address==='418c90'?1:0;
+      }
+    });
+    expect(calls).toEqual([
+      ['45f710',state.coords],['418c90',0x004b2cbc]
+    ]);
+    expect(state.waitFlag).toBe(1);
   });
 });

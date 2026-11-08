@@ -3,6 +3,7 @@ import {
   nativeResourceViewPointer,type NativeResourceView,
   type NativeResourceViewDependencies
 } from './frameResource';
+import {nativeWordDiv8Ceil} from './recordLeaves';
 
 function short(value:number):number{
   return (value<<16)>>16;
@@ -24,22 +25,25 @@ export const nativeMapCellWord4270d3=defineNativeFunction(
     x:number,y:number,z:number,view:NativeResourceView,
     host:NativeMapProjectionHost
   ):number=>{
+    const cellX=x&0xffff;
+    const cellY=y&0xffff;
+    const cellZ=z&0xffff;
     const plane=host.dimension(6)&0xffff;
-    if(z>=plane)return 0xf000;
+    if(cellZ>=plane)return 0xf000;
     const row=host.dimension(4)&0xffff;
-    if(y>=row)return 0xf000;
+    if(cellY>=row)return 0xf000;
     const column=host.dimension(2)&0xffff;
-    if(x>=column)return 0xf000;
+    if(cellX>=column)return 0xf000;
     const width=host.dimension(2)&0xffff;
     const rowCount=host.dimension(4)&0xffff;
     const depth=host.dimension(2)&0xffff;
     const offset=(
-      (z&0xffff)*width*rowCount
-      +(y&0xffff)*depth
-      +(x&0xffff)
+      cellZ*width*rowCount
+      +cellY*depth
+      +cellX
     )*2+0x10;
     const pointer=nativeResourceViewPointer(
-      view,offset>>>0,0,4,host
+      view,offset>>>0,0,4
     );
     return host.mapWord(pointer)&0xffff;
   }
@@ -105,5 +109,88 @@ export const nativeBuildProjectionTable427b5c=defineNativeFunction(
       accumulated=short(step-1);
       step=short(step+1);
     }
+  }
+);
+
+/** Original 0x427789 OR a mask into a clipped projection rectangle. */
+export const nativeOrProjectionMask427789=defineNativeFunction(
+  {
+    address:'0x00427789',name:'FUN_00427789',
+    evidence:'docs/native-main/pseudocode/00427789.c'
+  },
+  (
+    table:Int16Array,x:number,y:number,width:number,height:number,
+    mask:number
+  ):void=>{
+    if(table.length<10000){
+      throw new RangeError('Native 0x427789 projection table is truncated');
+    }
+    const startX=x&0xffff;
+    const startY=y&0xffff;
+    for(let row=0;row<(height&0xffff);row++){
+      const offset=((startY+row)&0xffff)*0x50+startX;
+      for(let column=0;column<(width&0xffff);column++){
+        table[offset+column]=(table[offset+column]!|mask)&0xffff;
+      }
+    }
+  }
+);
+
+/** Original 0x42789D clipped projection-mask calculation. */
+export const nativeClipProjectionMask42789d=defineNativeFunction(
+  {
+    address:'0x0042789D',name:'FUN_0042789d',
+    evidence:'docs/native-main/pseudocode/0042789d.c'
+  },
+  (
+    table:Int16Array,screenX:number,screenY:number,
+    width:number,height:number
+  ):number=>{
+    const x=short(screenX);
+    const y=short(screenY);
+    const w=short(width);
+    const h=short(height);
+    let clippedY=short(y-0x28);
+    let clippedX=0;
+    let clippedWidth=0;
+    let clippedHeight=0;
+    let xStart=0;
+    let yStart=0;
+    let clippedXEndHigh=0;
+    if(x<0){
+      const xEnd=short(x+w);
+      if(xEnd<1)return (((xEnd>>15)&0xffff)<<16)>>>0;
+      clippedX=0;
+      clippedWidth=short(w-xEnd);
+    }else{
+      if(x>0x27f)return (((x>>15)&0xffff)<<16)>>>0;
+      clippedX=x;
+      const xEnd=short(x+w-0x280);
+      clippedXEndHigh=(xEnd>>>16)&0xffff;
+      clippedWidth=xEnd;
+      if(clippedWidth<0)clippedWidth=0;
+    }
+    if(clippedY<0){
+      const yEnd=short(clippedY+h);
+      if(yEnd<1)return (clippedXEndHigh<<16)>>>0;
+      clippedY=0;
+      clippedHeight=short(h-yEnd);
+    }else{
+      if(clippedY>399)return (clippedXEndHigh<<16)>>>0;
+      clippedHeight=short(clippedY+h-400);
+      if(clippedHeight<0)clippedHeight=0;
+    }
+    yStart=short(clippedY>>3);
+    const maskHeight=short(
+      nativeWordDiv8Ceil((clippedY+(h-clippedHeight))&0xffff)-yStart
+    );
+    xStart=short(clippedX>>3);
+    const maskWidth=short(
+      nativeWordDiv8Ceil((clippedX+(w-clippedWidth))&0xffff)-xStart
+    );
+    nativeOrProjectionMask427789(
+      table,xStart,yStart,maskWidth,maskHeight,2
+    );
+    return 1;
   }
 );

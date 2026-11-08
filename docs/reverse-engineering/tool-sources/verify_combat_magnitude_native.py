@@ -5,8 +5,11 @@ import frida
 from verify_effect_terrain_native import GROUPS
 from game_rng import GameRng
 
-ROOT = Path(__file__).resolve().parents[1]
-COEFFICIENTS = {0:7, 1:9, 2:5, 3:7, 4:9, 12:4, 14:2, 19:12, 22:5, 65:10, 66:0}
+ROOT = Path(__file__).resolve().parents[3]
+COEFFICIENTS = {
+    0:7, 1:9, 2:5, 3:7, 4:9, 10:5, 12:4, 14:2, 19:12, 22:5, 38:12,
+    65:10, 66:0
+}
 MAGNITUDE_EFFECTS = set(range(22)) | {22,33,34,35,36,38,64,65}
 
 
@@ -51,14 +54,34 @@ def main():
                     cases.append(dict(effect=effect,attack=a,defend=d,level=level,
                                       attack_tier=at,defend_tier=dt,health=hp,resource=mp,
                                       target_class=cls,terrain=terrain))
-    for effect in (0,1,3,4):
+    for effect in (0,1,3,4,10,38):
         for seed in range(32):
             for terrain in (0,255):
                 cases.append(dict(effect=effect,attack=60,defend=40,level=30,
                                   attack_tier=3,defend_tier=3,health=100,resource=50,
                                   target_class=0,terrain=terrain,live=True,seed=seed))
+    cases.extend([
+        dict(effect=10,attack=66,defend=38,level=3,attack_tier=3,
+             defend_tier=3,health=90,resource=5,target_class=40,
+             terrain=0,live=True,seed=0),
+        dict(effect=38,attack=66,defend=38,level=3,attack_tier=3,
+             defend_tier=3,health=79,resource=5,target_class=40,
+             terrain=0,live=True,seed=0),
+        dict(effect=10,attack=55,defend=20,level=3,attack_tier=3,
+             defend_tier=3,health=90,resource=5,target_class=40,
+             terrain=0,live=True,seed=0),
+        dict(effect=38,attack=55,defend=20,level=3,attack_tier=3,
+             defend_tier=3,health=79,resource=5,target_class=40,
+             terrain=0,live=True,seed=0),
+        # 0x423EDC's zero branch consumes 0x47FB13(8) before entering
+        # 0x43BFAA. This is the exact level-one controller fixture used by the
+        # browser effect-14/38 regression sequence.
+        dict(effect=38,attack=55,defend=20,level=1,attack_tier=3,
+             defend_tier=3,health=79,resource=5,target_class=40,
+             terrain=0,live=True,seed=0,pre_draw=8),
+    ])
     device = frida.get_local_device()
-    lab = ROOT / 'analysis/runtime-game'
+    lab = ROOT.parent / 'sanguozhi/analysis/runtime-game'
     pid = device.spawn([str(lab / 'Ekd5.exe')], cwd=str(lab))
     session = None
     try:
@@ -68,6 +91,7 @@ rpc.exports = {verify(cases) {
   const b = Process.mainModule.base;
   const magnitude = new NativeFunction(b.add(0x3bfaa), 'uint',
       ['pointer','pointer','pointer','uint8','int'], 'thiscall');
+  const bounded = new NativeFunction(b.add(0x7fb13), 'uint', ['uint']);
   const attacker = b.add(0xb2c50), target = attacker.add(0x24);
   const map = Memory.alloc(0x641);map.writeByteArray(new Uint8Array(0x641));
   const view = b.add(0xaeb38);view.add(4).writeU32(0x641);
@@ -93,6 +117,7 @@ rpc.exports = {verify(cases) {
     target.add(0x10).writeU32(t.health); target.add(0x14).writeU32(t.resource);
     b.add(0xaf4c0 + t.effect * 70 + 15).writeU8(1);
     b.add(0x8ecd4).writeU32(t.seed || 0);
+    if(t.pre_draw)bounded(t.pre_draw);
     const value=magnitude(attacker, target, unitD, t.effect, t.live ? 0 : 1);
     return {value,state:b.add(0x8ecd4).readU32()};
   });
@@ -105,9 +130,24 @@ rpc.exports = {verify(cases) {
         rows=[]
         for case,native in zip(cases,actual):
             value=expected(case);rng=GameRng(case.get('seed',0))
+            if case.get('pre_draw'):
+                rng.bounded(case['pre_draw'])
             if case.get('live'):
-                numerator,denominator={0:(1,1),1:(9,10),3:(4,5),4:(3,5)}[case['effect']]
-                probability=95*numerator//denominator if case['terrain']==0 else 0
+                numerator,denominator={
+                    0:(1,1),1:(9,10),3:(4,5),4:(3,5),10:(1,1),38:(1,1)
+                }[case['effect']]
+                effect=case['effect']
+                if (
+                    (0x26 <= effect <= 0x2d)
+                    or effect in (0x30, 0x35, 0x37, 0x39, 0x43)
+                ):
+                    probability=100
+                else:
+                    effective_terrain=case['terrain'] if effect < 20 else 0
+                    probability=(
+                        95*numerator//denominator
+                        if effective_terrain == 0 else 0
+                    )
                 if rng.chance(probability):
                     jitter=rng.bounded(7)
                     value=min(max(value+(-jitter if jitter<3 else jitter-2),1),case['health'])

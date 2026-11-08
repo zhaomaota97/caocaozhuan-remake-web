@@ -56,7 +56,6 @@ export const nativeInitializeItemDescriptorBase=defineNativeFunction(
   {
     address:'0x0040DF70',
     name:'FUN_0040df70',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0040df70.c'
   },
   (
@@ -73,7 +72,6 @@ export const nativeInitializeItemDescriptor=defineNativeFunction(
   {
     address:'0x0040DEC0',
     name:'FUN_0040dec0',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0040dec0.c'
   },
   (
@@ -91,7 +89,6 @@ export const nativeDestroyItemDescriptorBase=defineNativeFunction(
   {
     address:'0x0040DF90',
     name:'FUN_0040df90',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0040df90.c'
   },
   (
@@ -105,7 +102,6 @@ export const nativeDestroyItemDescriptor=defineNativeFunction(
   {
     address:'0x0040DF20',
     name:'FUN_0040df20',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0040df20.c'
   },
   (

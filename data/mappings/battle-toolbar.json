@@ -8,6 +8,13 @@
     288,
     24
   ],
+  "buttonItemRect": [0, 2, 31, 36],
+  "buttonAdvance": 31,
+  "separatorAdvance": 8,
+  "bitmapInset": [3, 7],
+  "disabledStrip": "/assets/ui/battle-toolbar/disabled-strip.png",
+  "disabledCellWidth": 25,
+  "disabledCellHeight": 25,
   "buttons": [
     {
       "order": 0,

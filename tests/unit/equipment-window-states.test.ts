@@ -57,7 +57,9 @@ it('initializes 0x46AEB8 result list before money and column updates',()=>{
     setWindowProc:(window:number)=>{
       calls.push(`proc:${window}`);return 0x900;
     },
-    bind:()=>calls.push('bind')
+    allocateNode:(window:number,controller:unknown)=>{
+      calls.push('bind');return {window,controller};
+    }
   };
   nativeInitializeResultListController(
     state,{money:1234,byte6:0,byte12:0},host
@@ -103,7 +105,9 @@ it('initializes 0x46B931 alternate result columns without final notify',()=>{
     allocateRegistry:()=>({}),
     initializeRegistry:()=>{},
     setWindowProc:()=>1,
-    bind:()=>calls.push('bind')
+    allocateNode:(window:number,controller:unknown)=>{
+      calls.push('bind');return {window,controller};
+    }
   } as any);
   expect(calls).toEqual([
     'center','money','bind','send:4907','send:4867'

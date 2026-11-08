@@ -6,10 +6,41 @@ import {
   nativeSetRecordDword10,type NativeLeafRecord
 } from './recordLeaves';
 import {nativeFillBytes} from './recordLeaves';
+import {nativePartyAvailable} from '../script/partySelectionCommand';
 
 export interface NativeRosterRecordHost {
   record(pointer:number):NativeLeafRecord;
 }
+
+export interface NativeAvailableRosterHost {
+  characterRecord(index:number):{bytes:Uint8Array};
+}
+
+/**
+ * Original 0x4768C0 available-character ID list. The 0x800-byte output is
+ * initialized to 0xFFFFFFFF before scanning character indexes 0..0xAD.
+ */
+export const nativeCollectAvailableCharacterIds=defineNativeFunction(
+  {
+    address:'0x004768C0',
+    name:'FUN_004768c0',
+    evidence:'docs/native-main/pseudocode/004768c0.c'
+  },
+  (output:Uint32Array,host:NativeAvailableRosterHost):number=>{
+    if(output.length<0x200)throw new RangeError(
+      'Native available-character output is truncated'
+    );
+    output.fill(0xffffffff);
+    let count=0;
+    for(let index=0;index<0xae;index++){
+      const character=host.characterRecord(index);
+      if(nativePartyAvailable({byte2a:character.bytes[0x2a]??0xff})){
+        output[count++]=index;
+      }
+    }
+    return count;
+  }
+);
 
 /** Original 0x426BD5 initialize 128 roster records. */
 export const nativeInitializeRosterRecords426bd5=defineNativeFunction(

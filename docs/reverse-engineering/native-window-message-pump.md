@@ -14,6 +14,9 @@ The battle UI's shared `WndProc` dependency is now represented directly:
 - `0x47EAC4`, `0x47EA6A` and `0x47EA7B` preserve the message-pump gate,
   pending-input test and blocking FIFO read/decrement behavior.
 - `0x47EABA` preserves assignment of the root paint callback.
+- `0x42C733` preserves the low-pixel cursor loop: initial mode `10`, the
+  runtime-dependent `0x28/0x38` client threshold, XOR toggle of the panel mode,
+  and the final mode-zero cursor restoration.
 
 Window handles, device contexts, palette handles and paint callbacks remain
 host-owned. Their ordering and return values are asserted independently from

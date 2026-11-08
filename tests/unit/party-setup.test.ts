@@ -2,8 +2,10 @@ import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
 import {
   NATIVE_PARTY_SETUP_COUNT_FORMAT,NATIVE_PARTY_SETUP_NONE,
+  NATIVE_PARTY_SETUP_LEVEL_FORMAT,NATIVE_PARTY_SETUP_SORT_LABELS,
   NATIVE_PARTY_SETUP_OFFSETS,
   nativeClearPartySetupClickedCandidate,nativeCreatePartySetupState,
+  nativeDrawPartySetupCandidate,
   nativeInitializePartySetup,nativePartySetupCandidateAt,
   nativePartySetupCandidateIdentity,nativePartySetupCandidateState,
   nativePartySetupCandidateX,nativePartySetupCandidateY,
@@ -16,6 +18,9 @@ import {
   nativeRedrawPartySetupSelectedSlot,
   nativeUpdatePartySetupCount,
   nativeRefreshPartySetupDetails,
+  nativePartySetupDetailMetrics,
+  nativePressPartySetupSortRow,nativeReleasePartySetupSortRow,
+  nativeHoverPartySetupSortRow,
   nativePartySetupSelectedAt,nativePartySetupSelectedCandidate,
   nativePartySetupSelectedPosition,nativePartySetupVisiblePosition,
   nativeResetPartySetupSelection,nativeSetPartySetupCandidateState,
@@ -23,15 +28,18 @@ import {
   nativeUpdatePartySetupClickedCandidate,nativeLayoutPartySetup,
   NATIVE_PARTY_SETUP_LAYOUT,
   type NativePartySetupBarDrawHost,type NativePartySetupRefreshHost,
+  type NativePartySetupCandidateDrawHost,
   type NativePartySetupSelectedRedrawHost,
   type NativePartySetupDialogProcHost,type NativePartySetupMutationHost,
   type NativePartySetupLayoutHost
 } from '../../src/native/functions/partySetup';
+import {createNativeTextState} from '../../src/native/functions/textState';
 import {
   nativeUnitMovementArt,nativeUnitMovementSelector
 } from '../../src/native/functions/animation';
 import {nativeWritePartyIdentityTable} from '../../src/native/script/partySelectionCommand';
 import {nativeFormatTextVarargs} from '../../src/native/functions/textFormat';
+import {nativeEncodeGbkText} from '../../src/native/functions/glyphAssets';
 
 function mutationHost(calls:string[]):NativePartySetupMutationHost{
   return {
@@ -42,13 +50,166 @@ function mutationHost(calls:string[]):NativePartySetupMutationHost{
   };
 }
 
+function candidateDrawHost(events:string[]):{
+  host:NativePartySetupCandidateDrawHost;
+  text:ReturnType<typeof createNativeTextState>;
+  glyphs:Array<{
+    code:number;x:number;y:number;foreground:number;green:number;
+    blue:number;shadow:number;shadowMode:number;
+  }>;
+  destination:Uint8Array;
+}{
+  const destination=new Uint8Array(100000);
+  const actor={bytes:new Uint8Array(0x48)};
+  actor.bytes[8]=0x41;
+  actor.bytes[9]=0x42;
+  actor.bytes[0x2c]=7;
+  const text=createNativeTextState();
+  new DataView(text.bytes.buffer).setUint32(0x10,0xff,true);
+  new DataView(text.bytes.buffer).setUint32(0x18,0xff,true);
+  const glyphs:Array<{
+    code:number;x:number;y:number;foreground:number;green:number;
+    blue:number;shadow:number;shadowMode:number;
+  }>=[];
+  const graphics={
+    count:9,current:0,handles:new Array(9).fill(undefined),
+    width:new Array(9).fill(1000),height:new Array(9).fill(1000),
+    flip:new Array(9).fill(0),bases:new Array(9).fill(0),
+    baseAddress:0
+  };
+  const drawing={
+    currentSurface:7,deferred:false,
+    surfaceWidth:new Array(9).fill(1000),
+    surfaceHeight:new Array(9).fill(1000),
+    dirty:{x:new Array(9).fill(0),y:new Array(9).fill(0),
+      width:new Array(9).fill(0),height:new Array(9).fill(0)},
+    drawModes:new Array(9).fill(7),
+    drawMasks:new Array(9).fill(0),
+    drawValues:new Array(9).fill(0),
+    drawParametersA:new Array(9).fill(0),
+    drawParametersB:new Array(9).fill(0)
+  };
+  const surface={
+    currentSurface:7,originX:new Array(9).fill(0),
+    originY:new Array(9).fill(0),
+    clipRects:new Array(9).fill(undefined).map(()=>
+      ({x:0,y:0,right:999,bottom:999})),
+    drawModes:new Array(9).fill(7),drawValues:new Array(9).fill(0),
+    strides:new Array(9).fill(1000)
+  };
+  const host:NativePartySetupCandidateDrawHost={
+    graphics,
+    graphicsSelection:{
+      lockSurface:index=>{
+        events.push(`lock:${index}`);
+        drawing.currentSurface=index;
+        return 0;
+      }
+    },
+    frame:{depth:0},
+    frameNesting:{
+      beginLayer:()=>events.push('frame:begin'),
+      endLayer:()=>events.push('frame:end')
+    },
+    drawing,
+    cardView:{limit:0xe00,basePointer:0x1000,mode:4},
+    portraitView:{limit:0x900,basePointer:0x2000,mode:4},
+    resourceView:{
+      allocate:()=>{
+        throw new Error('Resource-view allocation is not expected');
+      }
+    },
+    resourceBytes:(pointer,size)=>{
+      events.push(`resource:${pointer.toString(16)}:${size}`);
+      const bytes=new Uint8Array(size);
+      bytes[0]=pointer<0x2000?1:2;
+      return bytes;
+    },
+    surfaceBlit:()=>({
+      state:surface,
+      host:{
+        surfaceBytes:()=>destination,
+        surfaceOffset:(_index,x,y)=>y*1000+x,
+        flush:(_index,x,y,width,height)=>{
+          events.push(
+            `flush:${x}:${y}:${width}:${height}:${destination[y*1000+x]}`
+          );
+        }
+      }
+    }),
+    surfaceRead:()=>({
+      state:surface,
+      host:{
+        surfaceBytes:()=>destination,
+        surfaceOffset:(_index,x,y)=>y*1000+x
+      }
+    }),
+    temporarySurface:new Uint8Array(0x900).fill(3),
+    palette:new Uint8Array(0x300),
+    lookup:new Uint8Array(0x1000).fill(9),
+    actorRecord:identity=>{
+      events.push(`actor:${identity}`);
+      return actor;
+    },
+    text,
+    textHost:{
+      nativePaceAnimatedFrameCount:value=>events.push(`pace:${value}`),
+      drawGlyph:input=>{
+        glyphs.push({
+          code:input.code,x:input.x,y:input.y,
+          foreground:input.foreground,green:input.green,blue:input.blue,
+          shadow:input.shadow,shadowMode:input.shadowMode
+        });
+        return 0;
+      }
+    },
+    textNesting:{
+      begin:()=>events.push('text:begin'),
+      end:()=>events.push('text:end')
+    }
+  };
+  return {host,text,glyphs,destination};
+}
+
 describe('native 0x45E6B3 party-setup controller',()=>{
+  it('exports the complete roster and selected-panel surfaces',()=>{
+    const manifest=JSON.parse(readFileSync(
+      'data/mappings/native-party-setup-art.json','utf8'
+    )) as {
+      panels:{
+        roster:{width:number;height:number;url:string};
+        selected:{width:number;height:number;url:string};
+      };
+    };
+    const load=(panel:{width:number;height:number;url:string})=>
+      readFileSync(`public${panel.url}`);
+    expect(manifest.panels.roster).toMatchObject({width:400,height:296});
+    expect(manifest.panels.selected).toMatchObject({width:400,height:128});
+    expect(load(manifest.panels.roster)).toHaveLength(400*296);
+    expect(load(manifest.panels.selected)).toHaveLength(400*128);
+  });
+
   it('writes party details in the original control and bar order',()=>{
     const calls:string[]=[];
+    const character={bytes:new Uint8Array(0x48)};
+    character.bytes[0x21]=21;
+    character.bytes[0x22]=23;
+    character.bytes[0x23]=19;
+    character.bytes[0x24]=17;
+    character.bytes[0x25]=17;
+    character.bytes[0x15]=42;
+    character.bytes[0x16]=47;
+    character.bytes[0x17]=38;
+    character.bytes[0x18]=34;
+    character.bytes[0x19]=35;
+    new DataView(character.bytes.buffer).setUint32(0x1c,102,true);
+    character.bytes[0x20]=30;
+    character.bytes[0x2e]=0xff;
+    character.bytes[0x31]=0xff;
+    character.bytes[0x34]=0xff;
     nativeRefreshPartySetupDetails({
       name:'曹操',className:'群雄',portraitIndex:9,level:3,
-      attack:42,spirit:38,defense:47,agility:34,luck:35,
-      hp:102,mp:30,experience:6,move:6
+      experience:6,character,items:[],classMove:6
     },{
       drawPortrait:index=>calls.push(`portrait:${index}`),
       setText:(id,text)=>calls.push(`text:${id}:${text}`),
@@ -57,11 +218,108 @@ describe('native 0x45E6B3 party-setup controller',()=>{
     });
     expect(calls.slice(0,11)).toEqual([
       'portrait:9','text:1139:曹操','text:1141:群雄','text:1017:3',
-      'text:1018:42','text:1377:38','text:1009:47','text:1378:34',
-      'text:1379:35','text:1022:102','bar:1376:102:0:500'
+      'text:1018:42','text:1377:38','text:1009:46','text:1378:34',
+      'text:1379:34','text:1022:102','bar:1376:102:0:500'
     ]);
     expect(calls.at(-1)).toBe('text:1008:6');
     expect(calls).toContain('bar:1381:6:0:100');
+    expect(calls).toContain('text:1006:42');
+    expect(calls).toContain('text:1023:38');
+    expect(calls).toContain('text:1024:47');
+  });
+
+  it('derives both 0x45C697 value sets from the character record',()=>{
+    const character={bytes:new Uint8Array(0x48)};
+    character.bytes[0x21]=41;
+    character.bytes[0x22]=43;
+    character.bytes[0x23]=36;
+    character.bytes[0x24]=33;
+    character.bytes[0x25]=34;
+    character.bytes[0x15]=84;
+    character.bytes[0x16]=86;
+    character.bytes[0x17]=73;
+    character.bytes[0x18]=67;
+    character.bytes[0x19]=69;
+    new DataView(character.bytes.buffer).setUint32(0x1c,147,true);
+    character.bytes[0x20]=30;
+    character.bytes[0x2e]=0xff;
+    character.bytes[0x31]=0xff;
+    character.bytes[0x34]=0xff;
+    expect(nativePartySetupDetailMetrics(character,[],6)).toEqual({
+      topAttack:82,topSpirit:72,topDefense:86,topAgility:66,topLuck:68,
+      attack:84,spirit:73,defense:86,agility:67,luck:69,
+      hp:147,mp:30,move:6
+    });
+  });
+
+  it('captures and commits the native sort-row release path',()=>{
+    const state=nativeInitializePartySetup(
+      nativeCreatePartySetupState([10,20]),[10,20],1,2
+    );
+    const calls:string[]=[];
+    const host={render:()=>calls.push('render')};
+    expect(nativePressPartySetupSortRow(
+      state,{x:310,y:270},host
+    )).toBe(1);
+    expect(state.bytes[0x104]).toBe(1);
+    expect(state.sortCaptured).toBe(true);
+    expect(calls).toEqual(['render']);
+    expect(nativeHoverPartySetupSortRow(
+      state,{x:100,y:100},host
+    )).toBe(0xff);
+    expect(state.bytes[0x104]).toBe(0xff);
+    expect(nativePressPartySetupSortRow(
+      state,{x:310,y:270},host
+    )).toBe(1);
+
+    const characters=Array.from({length:2},(_,index)=>({
+      bytes:new Uint8Array(0x48)
+    }));
+    characters[0]!.bytes[0x2c]=5;
+    characters[1]!.bytes[0x2c]=20;
+    expect(nativeReleasePartySetupSortRow(
+      state,{x:310,y:270},characters,[],host
+    )).toBe(1);
+    expect(state.bytes[0x104]).toBe(0xff);
+    expect(state.sortCaptured).toBe(false);
+    expect(state.sortSelector).toBe(2);
+    expect([...state.bytes.slice(0x0a,0x0c)]).toEqual([1,0]);
+  });
+
+  it('tracks native sort-row hover without adding a visual face branch',()=>{
+    const state=nativeInitializePartySetup(
+      nativeCreatePartySetupState([10,20]),[10,20],1,2
+    );
+    const host={render:()=>{}};
+    expect(nativePressPartySetupSortRow(
+      state,{x:310,y:250},host
+    )).toBe(0);
+    expect(state.sortCaptured).toBe(true);
+    expect(state.bytes[0x104]).toBe(0);
+    expect(nativeHoverPartySetupSortRow(
+      state,{x:310,y:270},host
+    )).toBe(1);
+    expect(state.bytes[0x104]).toBe(1);
+    expect(nativeHoverPartySetupSortRow(
+      state,{x:100,y:100},host
+    )).toBe(0xff);
+    expect(state.bytes[0x104]).toBe(0xff);
+  });
+
+  it('uses the exact GBK bytes captured from the native sort draw',()=>{
+    const trace=JSON.parse(readFileSync(
+      'tests/fixtures/native-party-setup-sort-trace.json','utf8'
+    )) as {textCalls:Array<{row:number;rawHex:string;text:string}>};
+    const firstByRow=new Map<number,{rawHex:string;text:string}>();
+    for(const call of trace.textCalls){
+      if(!firstByRow.has(call.row))firstByRow.set(call.row,call);
+    }
+    for(const [row,text] of NATIVE_PARTY_SETUP_SORT_LABELS.entries()){
+      const captured=firstByRow.get(row)!;
+      expect(captured.text).toBe(text);
+      expect(Buffer.from(nativeEncodeGbkText(text)).toString('hex'))
+        .toBe(captured.rawHex);
+    }
   });
 
   it('formats the exact 0x48E460 party count text',()=>{
@@ -122,6 +380,88 @@ describe('native 0x45E6B3 party-setup controller',()=>{
     expect(nativePartySetupVisiblePosition(state,99)).toBe(0xff);
     expect(nativePartySetupSelectedPosition(state,1)).toBe(1);
     expect(nativePartySetupSelectedPosition(state,2)).toBe(0xff);
+  });
+
+  it('skips the exact 0xFF and null candidate paint boundaries',()=>{
+    const events:string[]=[];
+    const draw=candidateDrawHost(events);
+    const state=nativeCreatePartySetupState();
+    nativeInitializePartySetup(state,[500],0,1);
+    nativeDrawPartySetupCandidate(
+      state,NATIVE_PARTY_SETUP_NONE,draw.host
+    );
+    expect(events).toEqual([]);
+
+    const nullState=nativeCreatePartySetupState();
+    nativeInitializePartySetup(nullState,[0],0,1);
+    nativeDrawPartySetupCandidate(nullState,0,draw.host);
+    expect(events).toEqual([]);
+  });
+
+  it('keeps unit id zero when its candidate dword is nonzero',()=>{
+    const events:string[]=[];
+    const draw=candidateDrawHost(events);
+    const state=nativeCreatePartySetupState();
+    nativeInitializePartySetup(state,[0,7,0,0],1,4);
+    nativeDrawPartySetupCandidate(state,0,draw.host);
+    expect(events).toContain('actor:0');
+    expect(draw.glyphs.map(glyph=>glyph.code)).toContain(0x41);
+  });
+
+  it('paints the card, portrait, level and name in native order',()=>{
+    const events:string[]=[];
+    const draw=candidateDrawHost(events);
+    const state=nativeCreatePartySetupState();
+    nativeInitializePartySetup(state,[500],0,1);
+    nativeDrawPartySetupCandidate(state,0,draw.host);
+
+    expect(new TextDecoder('ascii').decode(nativeFormatTextVarargs(
+      NATIVE_PARTY_SETUP_LEVEL_FORMAT,[7]
+    ))).toBe('Lv.  7');
+    expect(events).toEqual([
+      'lock:7','frame:begin',
+      'resource:1000:3584','flush:8:8:56:64:1',
+      'resource:2000:2304','flush:8:8:48:48:2',
+      'actor:500',
+      'text:begin','text:end','text:begin','text:end',
+      'frame:end','lock:0'
+    ]);
+    expect(draw.glyphs.map(glyph=>[
+      glyph.code,glyph.x,glyph.y
+    ])).toEqual([
+      [0x4c,1,40],[0x76,2,40],[0x2e,3,40],[0x20,4,40],
+      [0x20,5,40],[0x37,6,40],[0x41,3,56],[0x42,4,56]
+    ]);
+    expect(draw.glyphs[0]).toMatchObject({
+      foreground:4,green:0x12,blue:0,shadow:0x3a,shadowMode:1
+    });
+    expect(draw.glyphs.at(-1)).toMatchObject({
+      foreground:4,green:0x12,blue:0,shadow:0x3a,shadowMode:0
+    });
+    expect(new DataView(draw.text.bytes.buffer).getUint32(0x20,true))
+      .toBe(0x1f);
+    expect(new DataView(draw.text.bytes.buffer).getUint32(0x34,true))
+      .toBe(0);
+  });
+
+  it('reads and blends selected portraits before drawing them',()=>{
+    const events:string[]=[];
+    const draw=candidateDrawHost(events);
+    const state=nativeCreatePartySetupState();
+    nativeInitializePartySetup(state,[500],1,1);
+    nativeDrawPartySetupCandidate(state,0,draw.host);
+
+    expect(events).toEqual([
+      'lock:7','frame:begin',
+      'resource:1000:3584','flush:8:8:56:64:1',
+      'resource:2000:2304','flush:8:8:48:48:9',
+      'actor:500',
+      'text:begin','text:end','text:begin','text:end',
+      'frame:end','lock:0'
+    ]);
+    expect(draw.glyphs[0]).toMatchObject({
+      foreground:4,green:0x12,blue:0,shadow:0x28,shadowMode:1
+    });
   });
 
   it('uses the 7x4 and 8x2 native hit-test rectangles',()=>{

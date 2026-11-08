@@ -6,11 +6,65 @@ import {
   nativeInitializeBranchSlot418194,nativeDrainInputRanges419ec4,
   nativeSelectBranchSlot418545,nativeActorThresholdAverage41885a,
   nativeInitializeResourceThunks419570,nativeLoadResourceBitmap4196cc,
-  nativeMoveFloatingWindow419f22,nativeOpenResourceFile4190bb,
-  nativeReverseRows41ed5c,nativeSeekAndReadResourceFile419184
-  ,nativeCopyDwordSlotFive44f840,nativeCopyDwordSlotSix44f880,
+  nativeInitializeResourceContainer418a30,
+  nativeInitializeFourDialogs419d22,nativeMoveFloatingWindow419f22,
+  nativeOpenResourceFile4190bb,nativeReverseRows41ed5c,
+  nativeSeekAndReadResourceFile419184,nativeCopyDwordSlotFive44f840,
+  nativeCopyDwordSlotSix44f880,
   nativeRunStageThunks44f9e0
 } from '../../src/native/functions/resourcePresentation';
+
+it('constructs the 0x418A30 container and 0x73 stride elements',()=>{
+  const state={
+    nativeAddress:0x100000,
+    bytes:new Uint8Array(0x2044+0x73*0x40)
+  };
+  nativeInitializeResourceContainer418a30(state);
+  expect(new DataView(state.bytes.buffer).getUint32(0,true))
+    .toBe(0x00486610);
+});
+
+it('initializes and presents the four 0x419D22 dialogs in order',()=>{
+  const calls:unknown[][]=[];
+  const state={
+    windows:[0,0,0,0] as unknown[],
+    flag14:0,flag18:0,flag1c:0,flag10:9
+  };
+  let next=0x100;
+  nativeInitializeFourDialogs419d22(state,0,{
+    call:(address:string,...args:unknown[])=>{
+      calls.push([address,...args]);
+      return 0;
+    },
+    createDialog:(resource,callback)=>{
+      calls.push(['create',resource,callback]);
+      return next++;
+    },
+    moveWindow:(window,x,y,width,height,repaint)=>
+      calls.push(['move',window,x,y,width,height,repaint]),
+    showWindow:(window,command)=>calls.push(['show',window,command]),
+    redrawWindow:(window,flags)=>calls.push(['redraw',window,flags])
+  });
+  expect(state).toMatchObject({
+    windows:[0x100,0x101,0x102,0x103],
+    flag14:1,flag18:1,flag1c:1,flag10:0
+  });
+  expect(calls.slice(0,5)).toEqual([
+    ['41a0c0',state],
+    ['create',0x129,0x004195af],
+    ['create',0x129,0x004199cb],
+    ['create',0x129,0x00419ae8],
+    ['create',0x129,0x00419c05]
+  ]);
+  expect(calls.filter(([name])=>name==='move')).toHaveLength(4);
+  expect(calls.filter(([name])=>name==='show')).toEqual([
+    ['show',0x100,5],['show',0x101,5],['show',0x102,5],['show',0x103,5]
+  ]);
+  expect(calls.filter(([name])=>name==='redraw')).toHaveLength(4);
+  expect(calls.filter(([name])=>name==='403340')).toHaveLength(4);
+  expect(calls.filter(([name])=>name==='42c4e0')).toHaveLength(4);
+  expect(calls.at(-1)).toEqual(['4768c0']);
+});
 
 it('wraps 0x418174 native branch selection',()=>{
   expect(nativeBranchSelected418174([[1,2],[3,3]],3)).toBe(true);
@@ -42,7 +96,7 @@ it('writes branch slot zero before 0x418545 selection',()=>{
   expect(copied).toEqual([[0x78,0x56,0x34,0x12]]);
 });
 
-it('preserves the 0x41885A byte-cursor threshold averages',()=>{
+it('preserves the 0x41885A sorted middle-slice threshold averages',()=>{
   const item=(value:number)=>({
     bytes:new Uint8Array(0x48).fill(0,0,0x2c)
   });
@@ -56,9 +110,12 @@ it('preserves the 0x41885A byte-cursor threshold averages',()=>{
     };
   };
   expect(nativeActorThresholdAverage41885a(makeHost([5]))).toBe(5);
-  expect(nativeActorThresholdAverage41885a(makeHost([4,8]))).toBe(2);
-  expect(nativeActorThresholdAverage41885a(makeHost([8,4,2]))).toBe(0);
-  expect(nativeActorThresholdAverage41885a(makeHost([8,4,2,1]))).toBe(0);
+  expect(nativeActorThresholdAverage41885a(makeHost([4,8]))).toBe(6);
+  expect(nativeActorThresholdAverage41885a(makeHost([8,4,2]))).toBe(4);
+  expect(nativeActorThresholdAverage41885a(makeHost([8,4,2,1]))).toBe(3);
+  expect(nativeActorThresholdAverage41885a(
+    makeHost([9,9,9,9,9,9,9])
+  )).toBe(9);
 });
 
 it('initializes the 0x418AE0 resource object and nested state',()=>{
@@ -136,9 +193,12 @@ it('runs the 0x419570 thunk order',()=>{
   nativeInitializeResourceThunks419570({
     call:(address,...args)=>{
       calls.push(`${address}:${args.length}`);return 0;
+    },
+    appendCallback:(callback:number)=>{
+      calls.push(callback.toString(16));return true;
     }
   });
-  expect(calls).toEqual(['41a130:1','4195a0:0']);
+  expect(calls).toEqual(['41a130:1','4195a0']);
 });
 
 it('loads and detaches a resource bitmap through the native tile chain',()=>{
@@ -229,6 +289,9 @@ it('runs the 0x44F9E0 thunk order',()=>{
   nativeRunStageThunks44f9e0({
     call:(address:string,..._args:number[])=>{
       calls.push(address);return 0;
+    },
+    appendCallback:(callback:number)=>{
+      calls.push(callback.toString(16));return true;
     }
   });
   expect(calls).toEqual(['451a07','44fa10']);

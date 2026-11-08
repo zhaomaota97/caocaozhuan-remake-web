@@ -1,9 +1,10 @@
 import {defineNativeFunction} from '../registry';
 import {
-  nativeDestroyControlLifecycle,nativeDestroyStaticControl,
+  nativeDestroyControlLifecycle,
   nativeDestroyGlobalToolbarControl,nativeDestroyToolbarControl,
   nativeDestroyToolbarControlInner,
   nativeInitializeControl463322,nativeInitializeControlLifecycle,
+  nativeCommitControlLifecycleState,nativeReadControlLifecycleState,
   nativeSetToolbarCommandArray,
   type NativeControlConstructorState,
   type NativeControlLifecycleGlobal,type NativeControlLifecycleHost,
@@ -20,8 +21,12 @@ import {
   type NativeMenuSubclassHost
 } from './menuOwner';
 import type {NativeWindowControllerRegistry} from './windowSubclass';
-import {nativeIdentity45f710} from './miscNativeFunctions';
-import {nativeThunk476e76,type NativeThunkHost} from './thunks';
+import {
+  nativeIdentity45f710,nativeNoop42b510
+} from './miscNativeFunctions';
+import {
+  nativeThunk476e76,type NativeThunkDispatchHost
+} from './thunks';
 import {
   nativeDestroyArrayRecords,nativeInitializeArrayRecords,
   type NativeArrayConstructionHost,type NativeArrayLifecycleHost
@@ -34,6 +39,9 @@ import {nativeInitializeProgressText} from './uiDrawingWrappers';
 import {
   nativeInitializeMfcObject472d40,nativeInitializeMfcObject472d80
 } from './mfcWindowState';
+import {nativeInitializeItemControl} from './itemControlLifecycle';
+
+export {nativeInitializeItemControl} from './itemControlLifecycle';
 
 export interface NativeItemObjectRecord {
   bytes:Uint8Array;
@@ -80,29 +88,22 @@ function subRecord(
 function lifecycleState(
   record:NativeItemObjectRecord
 ):NativeControlLifecycleState{
-  return {
-    window:readU32(record,4),
-    oldWindowProc:readU32(record,8),
-    currentVtable:readU32(record,0),
-    controller:record
-  };
+  return nativeReadControlLifecycleState(record);
 }
 
 function commitLifecycleState(
   record:NativeItemObjectRecord,state:NativeControlLifecycleState
 ):void{
-  writeU32(record,0,state.currentVtable);
-  writeU32(record,4,state.window);
-  writeU32(record,8,state.oldWindowProc);
+  void record;
+  nativeCommitControlLifecycleState(state);
 }
 
 function constructorState(
   record:NativeItemObjectRecord
 ):NativeControlConstructorState{
+  const lifecycle=nativeReadControlLifecycleState(record);
   return {
-    window:readU32(record,4),
-    oldWindowProc:readU32(record,8),
-    currentVtable:readU32(record,0),
+    ...lifecycle,
     controller:record,
     field0c:readU32(record,0xc),
     field10:readU32(record,0x10)
@@ -131,34 +132,11 @@ export const nativeInitializeItemObjectBase=defineNativeFunction(
   }
 );
 
-/** Original 0x40E410 control/lifecycle subobject constructor. */
-export const nativeInitializeItemControl=defineNativeFunction(
-  {
-    address:'0x0040E410',
-    name:'FUN_0040e410',
-    status:'partial',
-    evidence:'docs/native-main/pseudocode/0040e410.c'
-  },
-  (
-    record:NativeItemObjectRecord,
-    global:NativeControlLifecycleGlobal
-  ):void=>{
-    const state=lifecycleState(record);
-    nativeInitializeControlLifecycle(state,global);
-    commitLifecycleState(record,state);
-    writeU32(record,0,0x004865e0);
-    writeU32(record,0xc,0);
-    writeU32(record,0x10,0);
-    writeU32(record,0x14,0);
-  }
-);
-
 /** Original 0x40E3E0 item object with embedded control at +0x0C. */
 export const nativeInitializeItemObjectWithControl=defineNativeFunction(
   {
     address:'0x0040E3E0',
     name:'FUN_0040e3e0',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0040e3e0.c'
   },
   (
@@ -176,7 +154,6 @@ export const nativeInitializeItemListControl=defineNativeFunction(
   {
     address:'0x0040E290',
     name:'FUN_0040e290',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0040e290.c'
   },
   (
@@ -195,7 +172,6 @@ export const nativeDestroyItemControl=defineNativeFunction(
   {
     address:'0x0040E1F0',
     name:'FUN_0040e1f0',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0040e1f0.c'
   },
   (
@@ -260,7 +236,6 @@ export const nativeInitializeItemControlExtension=defineNativeFunction(
   {
     address:'0x00472820',
     name:'FUN_00472820',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/00472820.c'
   },
   (
@@ -282,7 +257,6 @@ export const nativeInitializeItemStaticControl=defineNativeFunction(
   {
     address:'0x00463BAD',
     name:'FUN_00463bad',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/00463bad.c'
   },
   (
@@ -318,7 +292,6 @@ export const nativeInitializeStartupMenuList=defineNativeFunction(
   {
     address:'0x0041C3F0',
     name:'FUN_0041c3f0',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0041c3f0.c'
   },
   (
@@ -339,7 +312,6 @@ export const nativeInitializeStartupMenuDialog=defineNativeFunction(
   {
     address:'0x0041C260',
     name:'FUN_0041c260',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0041c260.c'
   },
   (
@@ -359,7 +331,6 @@ export const nativeDestroyStartupMenuDialog=defineNativeFunction(
   {
     address:'0x0041C290',
     name:'FUN_0041c290',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0041c290.c'
   },
   (
@@ -377,7 +348,6 @@ export const nativeInitializeItemListObject=defineNativeFunction(
   {
     address:'0x0040E250',
     name:'FUN_0040e250',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0040e250.c'
   },
   (
@@ -416,7 +386,6 @@ export const nativeInitializeBattleObject43e340=defineNativeFunction(
   {
     address:'0x0043E340',
     name:'FUN_0043e340',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0043e340.c'
   },
   (
@@ -441,7 +410,6 @@ export const nativeDestroyBattleObject43e3a0=defineNativeFunction(
   {
     address:'0x0043E3A0',
     name:'FUN_0043e3a0',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0043e3a0.c'
   },
   (
@@ -462,7 +430,6 @@ export const nativeInitializeItemListObjectVariant=defineNativeFunction(
   {
     address:'0x0040E210',
     name:'FUN_0040e210',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0040e210.c'
   },
   (
@@ -480,7 +447,6 @@ export const nativeInitializeItemDialogObject=defineNativeFunction(
   {
     address:'0x0040E0B0',
     name:'FUN_0040e0b0',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0040e0b0.c'
   },
   (
@@ -504,7 +470,6 @@ export const nativeDestroyItemDialogObject=defineNativeFunction(
   {
     address:'0x0040E120',
     name:'FUN_0040e120',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0040e120.c'
   },
   (
@@ -524,7 +489,6 @@ export const nativeDestroyItemOwnerObject=defineNativeFunction(
   {
     address:'0x0040E460',
     name:'FUN_0040e460',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0040e460.c'
   },
   (
@@ -539,7 +503,6 @@ export const nativeInitializeActionDialogObject=defineNativeFunction(
   {
     address:'0x0045F6B0',
     name:'FUN_0045f6b0',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0045f6b0.c'
   },
   (
@@ -554,7 +517,6 @@ export const nativeInitializeActionDialogObject=defineNativeFunction(
 
 export interface NativeActionDialogDestroyHost
   extends NativeMenuSubclassHost,NativeControlLifecycleHost {
-  releaseBase():void;
 }
 
 /** Original 0x45F720 action-dialog destructor. */
@@ -562,7 +524,6 @@ export const nativeDestroyActionDialogObject=defineNativeFunction(
   {
     address:'0x0045F720',
     name:'FUN_0045f720',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0045f720.c'
   },
   (
@@ -572,7 +533,7 @@ export const nativeDestroyActionDialogObject=defineNativeFunction(
   ):void=>{
     writeU32(record,0,0x004867c8);
     nativeDestroyItemOwnerObject(record,global,host);
-    host.releaseBase();
+    nativeNoop42b510();
   }
 );
 
@@ -1261,7 +1222,7 @@ export const nativeDestroyComposite472de0=defineNativeFunction(
       commitLifecycleState(child,state);
     }
     const state=lifecycleState(record);
-    nativeDestroyStaticControl(state,global,host);
+    nativeDestroyToolbarControlInner(state,global,host);
     commitLifecycleState(record,state);
   }
 );
@@ -1448,7 +1409,7 @@ export const nativeInitializeFixedMenuControlChain=defineNativeFunction(
     evidence:'docs/native-main/pseudocode/00476e44.c'
   },
   (
-    host:NativeFixedMenuControlHost&NativeThunkHost
+    host:NativeFixedMenuControlHost&NativeThunkDispatchHost
   ):void=>{
     nativeInitializeFixedMenuControls(host);
     nativeThunk476e76(host);

@@ -12,11 +12,13 @@ export interface NativePartySelection {
   candidates:number[];
   selected:number[];
   requiredChoice:boolean;
+  /** The native dialog is still blocking; 0x48B350 has not been written. */
+  pending:boolean;
 }
 
 export type NativePartyChooser=(
   candidates:readonly number[],required:number,limit:number
-)=>readonly number[];
+)=>readonly number[]|undefined;
 
 /** Tail writeback shared by 0x41856A after 0x45E6B3 returns. */
 export function nativeWritePartyIdentityTable(
@@ -51,11 +53,11 @@ export const nativeSelectParty=defineNativeFunction(
   {
     address:'0x0041856A',
     name:'FUN_0041856a',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0041856a.c; docs/reverse-engineering/tool-sources/verify_native_party_selection.py'
   },
   (forced:readonly number[],excluded:readonly number[],currentLimit:number,
-    records:readonly (NativePartyRecord|undefined)[],choose:NativePartyChooser):NativePartySelection=>{
+    records:readonly (NativePartyRecord|undefined)[],choose:NativePartyChooser,
+    writeIdentity:(offset:number,value:number)=>void):NativePartySelection=>{
     const required:number[]=[];
     let slot=0;
     while(slot<5&&(excluded[slot]??0)!==0)slot++;
@@ -71,9 +73,11 @@ export const nativeSelectParty=defineNativeFunction(
     let limit=currentLimit;
     if(limit<required.length)limit=required.length;
     if(limit===required.length){
+      nativeWritePartyIdentityTable(required,writeIdentity);
       return {
         status:required.length!==0,limit,required:required.length,
-        candidates:[...required],selected:[...required],requiredChoice:false
+        candidates:[...required],selected:[...required],requiredChoice:false,
+        pending:false
       };
     }
 
@@ -85,10 +89,18 @@ export const nativeSelectParty=defineNativeFunction(
       if((excluded.slice(0,5)).includes(record.identity))continue;
       candidates.push(record.identity);
     }
-    const selected=Array.from(choose(candidates,required.length,limit));
+    const chosen=choose(candidates,required.length,limit);
+    if(chosen===undefined){
+      return {
+        status:true,limit,required:required.length,candidates,
+        selected:[],requiredChoice:true,pending:true
+      };
+    }
+    const selected=Array.from(chosen);
+    nativeWritePartyIdentityTable(selected,writeIdentity);
     return {
       status:selected.length!==0,limit,required:required.length,
-      candidates,selected,requiredChoice:true
+      candidates,selected,requiredChoice:true,pending:false
     };
   }
 );
@@ -102,13 +114,24 @@ export const nativeEexPartySelectionCommand=defineNativeFunction(
   {address:'0x00415D92',name:'FUN_00415d92',evidence:'docs/native-main/pseudocode/00415d92.c'},
   (values:readonly number[],currentLimit:number,
     records:readonly (NativePartyRecord|undefined)[],
-    choose:NativePartyChooser):{status:1|5;selection?:NativePartySelection}=>{
+    choose:NativePartyChooser,
+    writeIdentity:(offset:number,value:number)=>void,
+    writeForced:(offset:number,value:number)=>void=()=>{},
+    writeExcluded:(offset:number,value:number)=>void=()=>{}):
+    {status:1|5;selection?:NativePartySelection}=>{
     if((values[0]>>>0)===0x80000000)return {status:5};
     const forced=Array.from({length:5},(_,index)=>Number(values[index+1]??0xffff));
     const excluded=Array.from({length:5},(_,index)=>Number(values[index+6]??0xffff));
+    // 0x415D92 stores the ten tag-0x38/0x39 words before entering 0x41856A.
+    // These 16-bit values occupy the low halves of the two five-dword lists
+    // at 0x4B09F0 and 0x4B0A04.
+    for(let index=0;index<5;index++)writeForced(index*4,forced[index]!);
+    for(let index=0;index<5;index++)writeExcluded(index*4,excluded[index]!);
     return {
       status:1,
-      selection:nativeSelectParty(forced,excluded,currentLimit,records,choose)
+      selection:nativeSelectParty(
+        forced,excluded,currentLimit,records,choose,writeIdentity
+      )
     };
   }
 );

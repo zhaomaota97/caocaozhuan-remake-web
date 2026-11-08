@@ -79,7 +79,6 @@ export const nativePaintSaveListRow=defineNativeFunction(
   {
     address:'0x0041AA4D',
     name:'FUN_0041aa4d',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0041aa4d.c'
   },
   (
@@ -130,6 +129,7 @@ export interface NativeSaveListInitializationHost {
     index:number,align:number,width:number,textKey:string
   ):void;
   readSlot(slot:number,part:0|1|2):Uint8Array|undefined;
+  releaseReader():void;
   createImageList():void;
   currentSelection():number;
   sendToolbar(
@@ -147,7 +147,7 @@ export interface NativeSaveListInitializationHost {
  */
 export const nativeInitializeSaveList=defineNativeFunction(
   {
-    address:'0x0041A518',name:'FUN_0041a518',status:'partial',
+    address:'0x0041A518',name:'FUN_0041a518',
     evidence:'docs/native-main/pseudocode/0041a518.c'
   },
   (
@@ -206,5 +206,6 @@ export const nativeInitializeSaveList=defineNativeFunction(
         slot
       );
     }
+    host.releaseReader();
   }
 );

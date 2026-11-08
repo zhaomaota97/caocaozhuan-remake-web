@@ -1,6 +1,10 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" class="native-booting">
   <head>
+    <style>
+      html.native-booting{background:#111820}
+      html.native-booting>body{visibility:hidden}
+    </style>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>三国志曹操传</title>
@@ -27,9 +31,6 @@
         <pre id="details"></pre>
       </aside>
     </main>
-    <section id="phase-banner" class="phase-banner" hidden aria-live="polite">
-      <strong id="phase-label"></strong>
-    </section>
     <section id="action-menu" class="action-menu" hidden aria-label="行动菜单">
       <button type="button" data-command="1287">攻击</button>
       <button type="button" data-command="1288" disabled>策略</button>
@@ -44,7 +45,9 @@
     </section>
     <section id="strategy-menu" class="strategy-menu" hidden aria-label="策略菜单">
       <h2>策略</h2>
-      <div id="strategy-list" data-native-control="1313"></div>
+      <div id="strategy-list" data-native-control="1313">
+        <div id="strategy-list-rows"></div>
+      </div>
       <button id="strategy-menu-cancel" data-native-control="2" type="button">取消</button>
     </section>
     <section id="save-dialog" class="native-save-dialog" hidden role="dialog" aria-modal="true">

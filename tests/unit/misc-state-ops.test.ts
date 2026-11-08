@@ -35,7 +35,10 @@ it('sets 0x44A3F6 hidden battle-window state',()=>{
 it('runs the 0x449A90 thunk order',()=>{
   const calls:string[]=[];
   nativeRunThunks449a90({
-    call:(address:string)=>{calls.push(address);return 0;}
+    call:(address:string)=>{calls.push(address);return 0;},
+    appendCallback:(callback:number)=>{
+      calls.push(callback.toString(16));return true;
+    }
   });
   expect(calls).toEqual(['44f8a0','449ac0']);
 });

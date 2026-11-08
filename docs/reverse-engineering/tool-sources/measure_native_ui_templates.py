@@ -35,7 +35,7 @@ init=Init(c.sizeof(Init),0xffff);common.InitCommonControlsEx(c.byref(init))
 callbackType=c.WINFUNCTYPE(c.c_ssize_t,w.HWND,w.UINT,w.WPARAM,w.LPARAM)
 @callbackType
 def proc(hwnd,msg,wp,lp):return 0
-user.CreateDialogIndirectParamW.argtypes=[w.HINSTANCE,c.c_void_p,w.HWND,callbackType,w.LPARAM];user.CreateDialogIndirectParamW.restype=w.HWND
+user.CreateDialogIndirectParamA.argtypes=[w.HINSTANCE,c.c_void_p,w.HWND,callbackType,w.LPARAM];user.CreateDialogIndirectParamA.restype=w.HWND
 user.CreateWindowExW.argtypes=[
  w.DWORD,w.LPCWSTR,w.LPCWSTR,w.DWORD,c.c_int,c.c_int,c.c_int,c.c_int,
  w.HWND,w.HMENU,w.HINSTANCE,w.LPVOID
@@ -48,6 +48,12 @@ user.ScreenToClient.argtypes=[w.HWND,c.POINTER(w.POINT)]
 user.ClientToScreen.argtypes=[w.HWND,c.POINTER(w.POINT)]
 user.SendMessageW.argtypes=[w.HWND,w.UINT,w.WPARAM,w.LPARAM]
 user.SendMessageW.restype=c.c_ssize_t
+user.EnumChildWindows.argtypes=[w.HWND,c.c_void_p,w.LPARAM]
+user.GetWindow.argtypes=[w.HWND,w.UINT];user.GetWindow.restype=w.HWND
+user.GetWindowLongPtrW.argtypes=[w.HWND,c.c_int]
+user.GetWindowLongPtrW.restype=c.c_ssize_t
+user.GetClassNameA.argtypes=[w.HWND,w.LPSTR,c.c_int]
+user.GetClassNameA.restype=c.c_int
 common.ImageList_Create.argtypes=[c.c_int,c.c_int,w.UINT,c.c_int,c.c_int]
 common.ImageList_Create.restype=c.c_void_p
 common.ImageList_Destroy.argtypes=[c.c_void_p]
@@ -70,6 +76,61 @@ ui_parent=user.CreateWindowExW(
  0,'STATIC','native-ui-template-parent',0,0,0,1,1,None,None,None,None
 )
 child_dialogs={178,179,200,205,284,297,334,347}
+
+class RectBuffer:
+ def __init__(self):self.rect=w.RECT()
+
+enum_callback_type=c.WINFUNCTYPE(w.BOOL,w.HWND,w.LPARAM)
+def enumerate_children(hwnd):
+ children=[]
+ @enum_callback_type
+ def callback(child,_):
+  children.append(child)
+  return True
+ user.EnumChildWindows(hwnd,callback,0)
+ return children
+
+def client_rect(hwnd,child):
+ rect=w.RECT()
+ if not user.GetWindowRect(child,c.byref(rect)):return None
+ point=w.POINT(rect.left,rect.top)
+ user.ScreenToClient(hwnd,c.byref(point))
+ return [point.x,point.y,rect.right-rect.left,rect.bottom-rect.top]
+
+def mapped_dialog_rect(hwnd,control):
+ rect=control.get('rectDlu')
+ if not rect:return None
+ target=w.RECT(rect[0],rect[1],rect[0]+rect[2],rect[1]+rect[3])
+ user.MapDialogRect(hwnd,c.byref(target))
+ return [target.left,target.top,target.right-target.left,target.bottom-target.top]
+
+class_ordinals={
+ 'BUTTON':128,'EDIT':129,'STATIC':130,'SCROLLBAR':131,
+ 'COMBOBOX':132,'SYSLISTVIEW32':None,'SYSTABCONTROL32':None,
+ 'MSCTLS_UPDOWN32':None
+}
+def class_name(child):
+ buffer=c.create_string_buffer(256)
+ length=user.GetClassNameA(child,buffer,len(buffer))
+ return buffer.value.decode('ascii',errors='replace') if length else ''
+
+def match_control(child,control):
+ cls=control.get('windowClass')
+ expected_class=cls.get('ordinal') if isinstance(cls,dict) else cls
+ if isinstance(expected_class,str):expected_class=expected_class.upper()
+ actual_name=class_name(child).upper()
+ actual_class=class_ordinals.get(actual_name,actual_name)
+ if expected_class != actual_class:
+  return False
+ return (
+  user.GetWindowLongPtrW(child,-16)&0xffffffff
+  ==control['style']&0xffffffff
+ )
+
+def rect_distance(first,second):
+ if first is None or second is None:return 1<<60
+ return sum(abs(a-b) for a,b in zip(first,second))
+
 for dialog in doc['dialogs']:
  key=dialog['resourceId'] if dialog['resourceId'] is not None else dialog['resourceName']
  for field in ('measurementError','nativeClientPixels','nativeWindowPixels',
@@ -78,7 +139,7 @@ for dialog in doc['dialogs']:
  for control in dialog['controls']:control.pop('nativeRectPixels',None)
  raw=c.create_string_buffer(resources[key])
  parent=ui_parent if dialog['resourceId'] in child_dialogs else None
- hwnd=user.CreateDialogIndirectParamW(None,raw,parent,proc,0)
+ hwnd=user.CreateDialogIndirectParamA(None,raw,parent,proc,0)
  if not hwnd:
   dialog['measurementError']=kernel.GetLastError();continue
  try:
@@ -88,10 +149,26 @@ for dialog in doc['dialogs']:
   dialog['nativeClientPixels']=[client.right,client.bottom];dialog['nativeWindowPixels']=[window.right-window.left,window.bottom-window.top]
   dialog['nativeClientOriginPixels']=[client_origin.x-window.left,client_origin.y-window.top]
   dialog['dialogBasePixels']=[scale.right,scale.bottom]
+  children=enumerate_children(hwnd)
+  used=set()
   for control in dialog['controls']:
-   if control['id'] in (65535,4294967295):continue
-   child=user.GetDlgItem(hwnd,control['id'])
+   expected=mapped_dialog_rect(hwnd,control)
+   candidates=[]
+   for child in children:
+    if child in used:continue
+    rect=client_rect(hwnd,child)
+    if rect==expected:candidates.append(child)
+   if not candidates and control['id'] not in (65535,4294967295):
+    by_id=user.GetDlgItem(hwnd,control['id'])
+    if by_id:candidates=[by_id]
+   if not candidates:
+    candidates=sorted(
+     (child for child in children if child not in used and match_control(child,control)),
+     key=lambda child:rect_distance(client_rect(hwnd,child),expected)
+    )
+   child=candidates[0] if candidates else None
    if child:
+    used.add(child)
     rect=w.RECT();user.GetWindowRect(child,c.byref(rect));point=w.POINT(rect.left,rect.top);user.ScreenToClient(hwnd,c.byref(point))
     control['nativeRectPixels']=[point.x,point.y,rect.right-rect.left,rect.bottom-rect.top]
     if control.get('windowClass')=='SysListView32':

@@ -1,0 +1,73 @@
+{
+  "source": "analysis/live-startup-20261025-134625",
+  "resourceId": 325,
+  "controlId": 1457,
+  "nativeRows": 3,
+  "states": [
+    "normal",
+    "hover",
+    "pressed",
+    "selected",
+    "scrolled",
+    "disabled"
+  ],
+  "stateEquivalence": {
+    "hover": "selected",
+    "pressed": "selected",
+    "disabled": "selected face retained"
+  },
+  "pattern": {
+    "phase": "row origin modulo 48",
+    "normalEven": {
+      "20": [
+        255,
+        255,
+        255
+      ],
+      "21": [
+        244,
+        244,
+        244
+      ],
+      "22": [
+        224,
+        224,
+        224
+      ]
+    },
+    "normalOdd": {
+      "20": [
+        226,
+        226,
+        226
+      ],
+      "21": [
+        209,
+        209,
+        209
+      ],
+      "22": [
+        192,
+        192,
+        192
+      ]
+    },
+    "selected": {
+      "20": [
+        18,
+        113,
+        170
+      ],
+      "21": [
+        17,
+        104,
+        157
+      ],
+      "22": [
+        16,
+        96,
+        144
+      ]
+    }
+  }
+}

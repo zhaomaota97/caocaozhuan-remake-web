@@ -1,0 +1,128 @@
+{
+  "source": "Ekd5.exe",
+  "resourceId": 325,
+  "controlId": 1029,
+  "labels": [
+    "武器一览",
+    "道具一览"
+  ],
+  "created": {
+    "handle": "0xef0e2e",
+    "control": "0x1340e98",
+    "error": 0
+  },
+  "remoteItemReadbacks": [
+    {
+      "ok": 1,
+      "raw": "cee4c6f7d2bbc0c00000000000000000"
+    },
+    {
+      "ok": 1,
+      "raw": "b5c0bedfd2bbc0c00000000000000000"
+    }
+  ],
+  "remoteInserted": [
+    0,
+    1
+  ],
+  "itemRects": [
+    {
+      "ok": 1,
+      "rect": [
+        2,
+        2,
+        60,
+        17
+      ]
+    },
+    {
+      "ok": 1,
+      "rect": [
+        62,
+        2,
+        60,
+        17
+      ]
+    }
+  ],
+  "controlOrigin": [
+    5,
+    28
+  ],
+  "background": true,
+  "offscreenPosition": [
+    -30000,
+    -30000
+  ],
+  "states": [
+    {
+      "selected": 0,
+      "previous": 0,
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/tab-325-owner-draw-selected-0.png"
+    },
+    {
+      "selected": 1,
+      "previous": 0,
+      "capture": "docs/reverse-engineering/native-live-ui-states-20261025/tab-325-owner-draw-selected-1.png"
+    }
+  ],
+  "messages": [
+    {
+      "type": "send",
+      "payload": {
+        "event": "tab-owner-draw-created",
+        "result": {
+          "handle": "0xef0e2e",
+          "control": "0x1340e98",
+          "error": 0
+        }
+      }
+    },
+    {
+      "type": "send",
+      "payload": {
+        "event": "tab-drawitem",
+        "item": 1
+      }
+    },
+    {
+      "type": "send",
+      "payload": {
+        "event": "tab-drawitem",
+        "item": 0
+      }
+    },
+    {
+      "type": "send",
+      "payload": {
+        "event": "tab-drawitem",
+        "item": 0
+      }
+    },
+    {
+      "type": "send",
+      "payload": {
+        "event": "tab-drawitem",
+        "item": 1
+      }
+    },
+    {
+      "type": "send",
+      "payload": {
+        "event": "tab-drawitem",
+        "item": 0
+      }
+    },
+    {
+      "type": "send",
+      "payload": {
+        "event": "tab-drawitem",
+        "item": 1
+      }
+    }
+  ],
+  "evidence": [
+    "docs/native-main/pseudocode/00471fde.c",
+    "docs/native-main/pseudocode/00472000.c"
+  ]
+}

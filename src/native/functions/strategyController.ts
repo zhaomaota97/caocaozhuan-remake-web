@@ -154,7 +154,6 @@ export const nativeFilterEffectTargets=defineNativeFunction(
   {
     address:'0x00425349',
     name:'FUN_00425349',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/00425349.c'
   },
   (input:NativeEffectTargetFilterInput):void=>{
@@ -209,9 +208,9 @@ export interface NativeEffectControllerDependencies {
   controller24513(state:Uint8Array):void;
   controller24810(state:Uint8Array):void;
   controller24e9e(state:Uint8Array):void;
-  selectResource(filename:string):number;
+  startEffectClip(filename:string):number;
   setRequestState(object:unknown,mode:number):void;
-  advanceRequest(object:unknown,value:number):void;
+  resetRequest(object:unknown,preReset:number):void;
   applyEffectResourceWriteback(state:Uint8Array):void;
 }
 
@@ -241,7 +240,6 @@ export const nativeExecuteSingleTargetEffect=defineNativeFunction(
   {
     address:'0x00423CC0',
     name:'FUN_00423cc0',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/00423cc0.c'
   },
   (state:Uint8Array,deps:NativeSingleTargetEffectControllerDependencies):void=>{
@@ -299,7 +297,6 @@ export const nativeExecuteChargingEffect=defineNativeFunction(
   {
     address:'0x00423D6C',
     name:'FUN_00423d6c',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/00423d6c.c'
   },
   (input:NativeChargingEffectControllerInput):void=>{
@@ -413,6 +410,7 @@ interface NativeReverseEffectMemory {
   battleRecords:readonly NativeLeafRecord[];
   characterRecords:readonly NativeLeafRecord[];
   attributeItems:readonly NativeItemAttribute[];
+  attributeSlots?:readonly NativeAttributeSlot[];
   rng?:NativeGameRng;
   targetAttributeSlots?:(targetSlot:number)=>readonly NativeAttributeSlot[];
 }
@@ -429,16 +427,29 @@ function controllerReverseEffectValue(
   const targetUnitId=nativeReadFirstDwordActor(battleRecord);
   const characterRecord=input.characterRecords[targetUnitId];
   if(!characterRecord)throw new RangeError(`Missing native character record ${targetUnitId}`);
+  const powerBattleRecord=input.battleRecords[targetSlot];
+  if(!powerBattleRecord)throw new RangeError(
+    `Missing native power actor ${targetSlot}`
+  );
+  const powerUnitId=nativeReadFirstDwordActor(powerBattleRecord);
+  const powerCharacterRecord=input.characterRecords[powerUnitId];
+  if(!powerCharacterRecord)throw new RangeError(
+    `Missing native power character ${powerUnitId}`
+  );
+  if(!input.rng)throw new RangeError(
+    'Native global RNG 0x48ECD4 is not connected'
+  );
   return nativeReverseEffectValue({
     effectId,
     targetSlot,noRandom:0,
     targetHp:nativeWindowDword10(battleRecord),
     targetMp:nativeWindowDword14(battleRecord),
-    battleRecord,characterRecord,
+    battleRecord,characterRecord,powerBattleRecord,powerCharacterRecord,
+    powerSlots:input.attributeSlots,
     slots:input.targetAttributeSlots?.(currentTarget)??[],
     items:input.attributeItems,
     effectRelation:nativeEffectRelation(effectDefinition),
-    rng:input.rng??new NativeGameRng(0)
+    rng:input.rng
   });
 }
 
@@ -511,7 +522,6 @@ export const nativeExecuteMultiTargetEffect=defineNativeFunction(
   {
     address:'0x0042378D',
     name:'FUN_0042378d',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0042378d.c'
   },
   (input:NativeMultiTargetEffectControllerInput):void=>{
@@ -615,7 +625,6 @@ export const nativeExecuteChanceTargetEffect=defineNativeFunction(
   {
     address:'0x00423960',
     name:'FUN_00423960',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/00423960.c'
   },
   (input:NativeChanceTargetEffectControllerInput):void=>{
@@ -723,7 +732,6 @@ export const nativeExecuteWeatherEffect=defineNativeFunction(
   {
     address:'0x00423B2F',
     name:'FUN_00423b2f',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/00423b2f.c'
   },
   (input:NativeWeatherEffectControllerInput):void=>{
@@ -808,7 +816,6 @@ export const nativeExecuteMagnitudeTargetEffect=defineNativeFunction(
   {
     address:'0x0042313E',
     name:'FUN_0042313e',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0042313e.c'
   },
   (input:NativeMagnitudeTargetEffectControllerInput):void=>{
@@ -912,7 +919,6 @@ export const nativeExecuteStatusTargetEffect=defineNativeFunction(
   {
     address:'0x0042335B',
     name:'FUN_0042335b',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0042335b.c'
   },
   (input:NativeStatusTargetEffectControllerInput):void=>{
@@ -983,7 +989,7 @@ export const nativeExecuteStatusTargetEffect=defineNativeFunction(
     }
     deps.prepareEffectPresentation(state);
     deps.executeEffectTargets(state);
-    state[0x4ac]=1;
+    writeU32(state,0x4ac,1);
   }
 );
 
@@ -1008,7 +1014,6 @@ export const nativeExecuteMagnitudeStatusTargetEffect=defineNativeFunction(
   {
     address:'0x00423549',
     name:'FUN_00423549',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/00423549.c'
   },
   (input:NativeMagnitudeStatusTargetEffectControllerInput):void=>{
@@ -1082,7 +1087,7 @@ export const nativeExecuteMagnitudeStatusTargetEffect=defineNativeFunction(
     }
     deps.prepareEffectPresentation(state);
     deps.executeEffectTargets(state);
-    state[0x4ac]=1;
+    writeU32(state,0x4ac,1);
   }
 );
 
@@ -1119,7 +1124,6 @@ export const nativeExecuteScannedTargetEffect=defineNativeFunction(
   {
     address:'0x0042423A',
     name:'FUN_0042423a',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0042423a.c'
   },
   (input:NativeScannedTargetEffectControllerInput):void=>{
@@ -1252,7 +1256,6 @@ export const nativeExecuteSameSideEffect=defineNativeFunction(
   {
     address:'0x00424513',
     name:'FUN_00424513',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/00424513.c'
   },
   (input:NativeSameSideEffectControllerInput):void=>{
@@ -1376,7 +1379,6 @@ export const nativeExecuteRandomTargetEffect=defineNativeFunction(
   {
     address:'0x00423EDC',
     name:'FUN_00423edc',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/00423edc.c'
   },
   (input:NativeRandomTargetEffectControllerInput):void=>{
@@ -1502,7 +1504,6 @@ export const nativeExecuteRandomSelectionEffect=defineNativeFunction(
   {
     address:'0x00424E9E',
     name:'FUN_00424e9e',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/00424e9e.c'
   },
   (input:NativeRandomSelectionEffectControllerInput):void=>{
@@ -1602,6 +1603,8 @@ export interface NativeFinalEffectControllerDependencies {
   maximumHp(targetSlot:number):number;
   refreshActor(actorIndex:number):void;
   showTargetEffect(targetSlot:number):void;
+  effectVariantByte():number;
+  advanceEffectVariant():void;
   prepareEffectPresentation(state:Uint8Array):void;
   prepareControllerPresentation(state:Uint8Array):void;
 }
@@ -1630,7 +1633,6 @@ export const nativeExecuteFinalEffect=defineNativeFunction(
   {
     address:'0x00424810',
     name:'FUN_00424810',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/00424810.c'
   },
   (input:NativeFinalEffectControllerInput):void=>{
@@ -1702,6 +1704,10 @@ export const nativeExecuteFinalEffect=defineNativeFunction(
     }
     deps.prepareEffectPresentation(state);
     deps.prepareControllerPresentation(state);
+    if((deps.effectVariantByte()&3)<2){
+      deps.advanceEffectVariant();
+      deps.advanceEffectVariant();
+    }
     for(let index=0;state[0x0d+index]!==0xff;index++){
       const mask=state[0x255+index];
       const currentTarget=state[0x0d+index]&255;
@@ -1769,7 +1775,6 @@ export const nativeDispatchEffectController=defineNativeFunction(
   {
     address:'0x00425627',
     name:'FUN_00425627',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/00425627.c'
   },
   (input:NativeEffectControllerDispatchInput):number=>{
@@ -1787,61 +1792,62 @@ export const nativeDispatchEffectController=defineNativeFunction(
     const dispatchCode=nativeEffectDispatchCode(effectId);
     if(dispatchCode<100||dispatchCode===0xff)writeU32(state,0x4b0,0);
     else writeU32(state,0x4b0,nativeSelectEffectClip(dispatchCode,{
-      selectResource:deps.selectResource
+      startEffectClip:deps.startEffectClip
     }));
 
-    const call=(address:'2313e'|'2335b'|'23549'|'2378d'|'23960'|'23b2f'
-      |'23cc0'|'23d6c'|'23edc'|'2423a'|'24513'|'24810'|'24e9e',
+    const call=(address:'42313e'|'42335b'|'423549'|'42378d'|'423960'
+      |'423b2f'|'423cc0'|'423d6c'|'423edc'|'42423a'|'424513'|'424810'
+      |'424e9e',
     mask:number,argument?:number):void=>{
       writeU8(state,0x254,mask);
-      if(address==='2313e')deps.controller2313e(state);
-      else if(address==='2335b')deps.controller2335b(state,argument??0);
-      else if(address==='23549')deps.controller23549(state,argument??0);
-      else if(address==='2378d')deps.controller2378d(state);
-      else if(address==='23960')deps.controller23960(state);
-      else if(address==='23b2f')deps.controller23b2f(state);
-      else if(address==='23cc0')deps.controller23cc0(state);
-      else if(address==='23d6c')deps.controller23d6c(state);
-      else if(address==='23edc')deps.controller23edc(state);
-      else if(address==='2423a')deps.controller2423a(state);
-      else if(address==='24513')deps.controller24513(state);
-      else if(address==='24810')deps.controller24810(state);
+      if(address==='42313e')deps.controller2313e(state);
+      else if(address==='42335b')deps.controller2335b(state,argument??0);
+      else if(address==='423549')deps.controller23549(state,argument??0);
+      else if(address==='42378d')deps.controller2378d(state);
+      else if(address==='423960')deps.controller23960(state);
+      else if(address==='423b2f')deps.controller23b2f(state);
+      else if(address==='423cc0')deps.controller23cc0(state);
+      else if(address==='423d6c')deps.controller23d6c(state);
+      else if(address==='423edc')deps.controller23edc(state);
+      else if(address==='42423a')deps.controller2423a(state);
+      else if(address==='424513')deps.controller24513(state);
+      else if(address==='424810')deps.controller24810(state);
       else deps.controller24e9e(state);
     };
 
     if((effectId<=0x0d)||(effectId>=0x0f&&effectId<=0x15)||effectId===0x41){
-      call('2313e',0x40);
-    }else if(effectId===0x0e)call('2423a',0x40);
-    else if(effectId===0x16)call('2313e',0x50);
-    else if(effectId===0x17||effectId===0x18)call('2335b',0x62,0);
-    else if(effectId===0x19||effectId===0x1a)call('2335b',0x64,0);
-    else if(effectId===0x1b||effectId===0x1c)call('2335b',0x60,0);
-    else if(effectId===0x1d||effectId===0x1e)call('2335b',0x61,0);
-    else if(effectId===0x1f||effectId===0x20)call('23549',0x71,0);
-    else if(effectId===0x21||effectId===0x22)call('23549',0x70,0);
-    else if(effectId===0x23||effectId===0x24)call('23549',0x72,0);
-    else if(effectId===0x25)call('23549',0x74,0);
-    else if(effectId===0x26)call('23edc',0xff);
-    else if(effectId>=0x27&&effectId<=0x2b)call('2378d',0x80);
-    else if(effectId===0x2c||effectId===0x2d)call('2378d',0x90);
-    else if(effectId===0x2e||effectId===0x2f)call('23549',0xbf,1);
-    else if(effectId===0x30)call('2335b',0xa8,1);
-    else if(effectId===0x31||effectId===0x32)call('2335b',0xa2,1);
-    else if(effectId===0x33||effectId===0x34)call('2335b',0xa4,1);
-    else if(effectId===0x35||effectId===0x36)call('2335b',0xa0,1);
-    else if(effectId===0x37||effectId===0x38)call('2335b',0xa1,1);
-    else if(effectId===0x39)call('23960',0xb8);
-    else if(effectId>=0x3a&&effectId<=0x3c)call('23b2f',0xc0);
-    else if(effectId===0x3d)call('23cc0',0xa0);
-    else if(effectId===0x3e)call('23d6c',0x90);
-    else if(effectId===0x3f)call('23cc0',0xaf);
-    else if(effectId===0x40)call('24e9e',0x40);
-    else if(effectId===0x42)call('24810',0xff);
-    else if(effectId===0x43)call('24513',0xbf);
+      call('42313e',0x40);
+    }else if(effectId===0x0e)call('42423a',0x40);
+    else if(effectId===0x16)call('42313e',0x50);
+    else if(effectId===0x17||effectId===0x18)call('42335b',0x62,0);
+    else if(effectId===0x19||effectId===0x1a)call('42335b',0x64,0);
+    else if(effectId===0x1b||effectId===0x1c)call('42335b',0x60,0);
+    else if(effectId===0x1d||effectId===0x1e)call('42335b',0x61,0);
+    else if(effectId===0x1f||effectId===0x20)call('423549',0x71,0);
+    else if(effectId===0x21||effectId===0x22)call('423549',0x70,0);
+    else if(effectId===0x23||effectId===0x24)call('423549',0x72,0);
+    else if(effectId===0x25)call('423549',0x74,0);
+    else if(effectId===0x26)call('423edc',0xff);
+    else if(effectId>=0x27&&effectId<=0x2b)call('42378d',0x80);
+    else if(effectId===0x2c||effectId===0x2d)call('42378d',0x90);
+    else if(effectId===0x2e||effectId===0x2f)call('423549',0xbf,1);
+    else if(effectId===0x30)call('42335b',0xa8,1);
+    else if(effectId===0x31||effectId===0x32)call('42335b',0xa2,1);
+    else if(effectId===0x33||effectId===0x34)call('42335b',0xa4,1);
+    else if(effectId===0x35||effectId===0x36)call('42335b',0xa0,1);
+    else if(effectId===0x37||effectId===0x38)call('42335b',0xa1,1);
+    else if(effectId===0x39)call('423960',0xb8);
+    else if(effectId>=0x3a&&effectId<=0x3c)call('423b2f',0xc0);
+    else if(effectId===0x3d)call('423cc0',0xa0);
+    else if(effectId===0x3e)call('423d6c',0x90);
+    else if(effectId===0x3f)call('423cc0',0xaf);
+    else if(effectId===0x40)call('424e9e',0x40);
+    else if(effectId===0x42)call('424810',0xff);
+    else if(effectId===0x43)call('424513',0xbf);
     else writeU8(state,0x254,0);
 
     if(readU32(state,0x4b0)!==0)nativeCommitEffectRequest(state,{
-      setState:deps.setRequestState,advance:deps.advanceRequest
+      setState:deps.setRequestState,reset:deps.resetRequest
     });
     deps.applyEffectResourceWriteback(state);
     return readU32(state,0x4ac);

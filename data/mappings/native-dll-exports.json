@@ -1,0 +1,205 @@
+{
+  "evidence": {
+    "inventory": "analysis/dll-inventory.json",
+    "autoDllDisassembly": "analysis/autodll-asave.md",
+    "koeicdaMessages": "analysis/mp3serv-message-disassembly.txt",
+    "resourceCommonTextSha256": "e48333d5c7e7e1fc3e420d4070c8b94f25f258cf14be84d46582b9ecc3c002ff"
+  },
+  "dlls": [
+    {
+      "name": "AutoDLL.dll",
+      "exports": [
+        {
+          "name": "ASave",
+          "ordinal": 1,
+          "rva": 4784,
+          "kind": "host-trampoline",
+          "semantics": "Conditional AutoDLL ASave hook. It jumps to host 0x44E1D3 on the non-hook branch or applies the ASave control bytes and jumps to 0x44E6EE."
+        },
+        {
+          "name": "dummy",
+          "ordinal": 2,
+          "rva": 4768,
+          "kind": "compatibility-stub",
+          "semantics": "Single RET instruction."
+        }
+      ],
+      "resourceCount": 1
+    },
+    {
+      "name": "Cmdicon.dll",
+      "exports": [],
+      "resourceCount": 4,
+      "resourceSemantics": "16x16 command icon image resources; the module exports no API."
+    },
+    {
+      "name": "Itemicon.dll",
+      "exports": [],
+      "resourceCount": 210,
+      "resourceSemantics": "16x16 and 32x32 item icon image resources; the module exports no API."
+    },
+    {
+      "name": "Koeicda.dll",
+      "exports": [
+        {
+          "name": "CDAudioPause",
+          "ordinal": 15,
+          "rva": 4336,
+          "kind": "mp3serv-control",
+          "message": 6530,
+          "returns": 1
+        },
+        {
+          "name": "CDAudioPlayTrack",
+          "ordinal": 17,
+          "rva": 4368,
+          "kind": "mp3serv-control",
+          "message": 6521,
+          "argument": "track ordinal from stack argument 1",
+          "returns": 1
+        },
+        {
+          "name": "CDAudioResume",
+          "ordinal": 18,
+          "rva": 4416,
+          "kind": "mp3serv-control",
+          "message": 6531,
+          "returns": 1
+        },
+        {
+          "name": "CDAudioStop",
+          "ordinal": 19,
+          "rva": 4448,
+          "kind": "mp3serv-control",
+          "message": 6528,
+          "returns": 1
+        },
+        {
+          "name": "CDAudioClose",
+          "ordinal": 1,
+          "rva": 4480,
+          "kind": "compatibility-stub",
+          "returns": 1
+        },
+        {
+          "name": "CDAudioEjectMedia",
+          "ordinal": 2,
+          "rva": 4480,
+          "kind": "compatibility-stub",
+          "returns": 1
+        },
+        {
+          "name": "CDAudioGetDriveLetter",
+          "ordinal": 3,
+          "rva": 4480,
+          "kind": "compatibility-stub",
+          "returns": 1
+        },
+        {
+          "name": "CDAudioGetNumDrives",
+          "ordinal": 4,
+          "rva": 4480,
+          "kind": "compatibility-stub",
+          "returns": 1
+        },
+        {
+          "name": "CDAudioGetNumTracks",
+          "ordinal": 5,
+          "rva": 4480,
+          "kind": "compatibility-stub",
+          "returns": 1
+        },
+        {
+          "name": "CDAudioGetPlayingPos",
+          "ordinal": 6,
+          "rva": 4480,
+          "kind": "compatibility-stub",
+          "returns": 1
+        },
+        {
+          "name": "CDAudioGetStartPos",
+          "ordinal": 7,
+          "rva": 4480,
+          "kind": "compatibility-stub",
+          "returns": 1
+        },
+        {
+          "name": "CDAudioGetTrackLength",
+          "ordinal": 8,
+          "rva": 4480,
+          "kind": "compatibility-stub",
+          "returns": 1
+        },
+        {
+          "name": "CDAudioInitialize",
+          "ordinal": 9,
+          "rva": 4480,
+          "kind": "compatibility-stub",
+          "returns": 1
+        },
+        {
+          "name": "CDAudioIsInserted",
+          "ordinal": 10,
+          "rva": 4480,
+          "kind": "compatibility-stub",
+          "returns": 1
+        },
+        {
+          "name": "CDAudioIsPlaying",
+          "ordinal": 11,
+          "rva": 4480,
+          "kind": "compatibility-stub",
+          "returns": 1
+        },
+        {
+          "name": "CDAudioNextPlay",
+          "ordinal": 12,
+          "rva": 4480,
+          "kind": "compatibility-stub",
+          "returns": 1
+        },
+        {
+          "name": "CDAudioNextPlayTrack",
+          "ordinal": 13,
+          "rva": 4480,
+          "kind": "compatibility-stub",
+          "returns": 1
+        },
+        {
+          "name": "CDAudioOpen",
+          "ordinal": 14,
+          "rva": 4480,
+          "kind": "compatibility-stub",
+          "returns": 1
+        },
+        {
+          "name": "CDAudioPlay",
+          "ordinal": 16,
+          "rva": 4480,
+          "kind": "compatibility-stub",
+          "returns": 1
+        },
+        {
+          "name": "CDAudioTerminate",
+          "ordinal": 20,
+          "rva": 4480,
+          "kind": "compatibility-stub",
+          "returns": 1
+        }
+      ],
+      "resourceCount": 0
+    },
+    {
+      "name": "Mapatr.dll",
+      "exports": [],
+      "resourceCount": 28,
+      "resourceSemantics": "Map attribute image resources; the module exports no API."
+    },
+    {
+      "name": "Mgcicon.dll",
+      "exports": [],
+      "resourceCount": 62,
+      "resourceSemantics": "16x16 and 32x32 magic icon image resources; the module exports no API."
+    }
+  ]
+}

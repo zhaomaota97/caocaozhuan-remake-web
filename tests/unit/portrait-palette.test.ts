@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {selectPortraitPalette} from '../../src/host/portraitPalette';
+import {nativePortraitRgb,selectPortraitPalette} from '../../src/host/portraitPalette';
 
 describe('native scene portrait palette selection',()=>{
   const entries=[
@@ -15,5 +15,14 @@ describe('native scene portrait palette selection',()=>{
 
   it('uses only the captured baseline as a missing-resource fallback',()=>{
     expect(selectPortraitPalette(entries,40)?.value).toBe('baseline');
+  });
+
+  it('expands native B,R,G nibble channels as RGB high nibbles',()=>{
+    expect([...nativePortraitRgb(Uint8Array.from([
+      0,0xab,0xcd,0x12,0x34,0x56
+    ]),0)]).toEqual([0xa0,0xc0,0x00]);
+    expect([...nativePortraitRgb(Uint8Array.from([
+      0,0xab,0xcd,0x12,0x34,0x56
+    ]),1)]).toEqual([0x30,0x50,0x10]);
   });
 });

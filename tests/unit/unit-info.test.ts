@@ -7,7 +7,8 @@ import {
   nativeEquipmentCompactValueText,
   nativePositionUnitInfoPortrait,
   nativeUnitInfoClassTraits,nativeUnitInfoEquipmentPage,nativeUnitInfoPageResource,
-  nativeUnitInfoMoveText,nativeUnitInfoSnapshot,nativeUnitInfoStatusText
+  nativeUnitInfoMoveText,nativeUnitInfoSnapshot,nativeUnitInfoStatusText,
+  nativeShowUnitInfoPage4790da
 } from '../../src/native/functions/unitInfo';
 import {nativeActorSlotForUnit} from '../../src/native/script/additionalHandlers';
 import unitInfoMessages from '../../data/mappings/native-unit-info-messages.json';
@@ -66,6 +67,32 @@ describe('native unit information snapshot',()=>{
     expect(()=>nativeUnitInfoPageResource(5)).toThrow(RangeError);
   });
 
+  it('preserves 0x4790DA page hide, control refresh and show order',()=>{
+    const calls:string[]=[];
+    const state={activePage:1};
+    nativeShowUnitInfoPage4790da(state,2,{
+      window:page=>`page:${page}`,
+      isVisible:()=>true,
+      updatePageControls:window=>calls.push(`update:${window}`),
+      showWindow:(window,command)=>calls.push(`show:${window}:${command}`)
+    });
+    expect(calls).toEqual([
+      'update:page:1','show:page:1:0','show:page:2:5'
+    ]);
+    expect(state.activePage).toBe(2);
+
+    calls.length=0;
+    state.activePage=-1;
+    nativeShowUnitInfoPage4790da(state,-1,{
+      window:page=>`page:${page}`,
+      isVisible:()=>{throw new Error('initial show must not query visibility');},
+      updatePageControls:()=>{throw new Error('initial show must not update controls');},
+      showWindow:(window,command)=>calls.push(`show:${window}:${command}`)
+    });
+    expect(calls).toEqual(['show:page:0:5']);
+    expect(state.activePage).toBe(0);
+  });
+
   it('matches actor slots only in runtime mode using +0x0C and unit id',()=>{
     const character=record(0x48);
     character.bytes[0]=23;
@@ -89,6 +116,7 @@ describe('native unit information snapshot',()=>{
     character.bytes[0x2b]=1;
     character.bytes[0x2c]=19;
     character.bytes[0x2d]=42;
+    character.bytes.set([41,49,46,40,42],0x21);
     const common=record(0x2a8);
     common.bytes[6]=0;
     common.bytes[0x11]=0;
@@ -98,7 +126,8 @@ describe('native unit information snapshot',()=>{
     }));
     expect(nativeUnitInfoSnapshot(character,common,actors,true)).toEqual({
       unitId:7,name:'曹操',className:'英雄',level:19,experience:42,
-      portraitIndex:9,actorSlot:4,affiliation:2
+      portraitIndex:9,baseStats:[82,92,98,80,84],
+      actorSlot:4,affiliation:2
     });
     expect([...character.bytes.slice(0x37,0x3c)])
       .toEqual([0xb2,0xdc,0xb2,0xd9,0]);
@@ -127,12 +156,20 @@ describe('native unit information snapshot',()=>{
   });
 
   it('exports every native unit biography from IMSG.E5',()=>{
-    expect(unitInfoMessages.entries).toHaveLength(227);
+    expect(unitInfoMessages.entries).toHaveLength(295);
     expect(unitInfoMessages.entries.find(
       entry=>entry.kind==='unit'&&entry.localId===0
     )).toMatchObject({
       index:450,
       text:expect.stringMatching(/^\u5b57\u5b5f\u5fb7/)
+    });
+    const magic=unitInfoMessages.entries.filter(
+      entry=>entry.kind==='magic'
+    );
+    expect(magic).toHaveLength(0x44);
+    expect(magic.find(entry=>entry.localId===10)).toMatchObject({
+      index:160,
+      text:expect.stringMatching(/^\u522e\u8d77\u65cb\u98ce/)
     });
   });
 
@@ -230,6 +267,18 @@ describe('native unit information snapshot',()=>{
     expect(nativeUnitInfoMoveText(
       character,actor,equipmentAttributes,6
     )).toBe('10 ( +2 )');
+    const calls:string[]=[];
+    expect(nativeUnitInfoMoveText(
+      character,actor,equipmentAttributes,6,{
+        dialog:'dialog',activePage:0,
+        dialogItem:(_dialog,id)=>`control:${id}`,
+        redrawWindow:(window,flags)=>calls.push(`${String(window)}:${flags}`)
+      }
+    )).toBe('10 ( +2 )');
+    expect(calls).toEqual([
+      'control:1382:1','control:1383:1','control:1384:1',
+      'control:1385:1','control:1386:1'
+    ]);
   });
 
   it('uses the verified native icon byte for all 104 equipment images',()=>{
@@ -273,4 +322,5 @@ describe('native unit information snapshot',()=>{
       ).toBe(row.text);
     }
   });
+
 });

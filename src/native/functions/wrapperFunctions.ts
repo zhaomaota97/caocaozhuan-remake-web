@@ -21,7 +21,7 @@ import {
 } from './e5Container';
 import {
   nativeThunk40b639,nativeThunk40b685,nativeThunk40b6d1,
-  nativeThunk40b71d,type NativeThunkHost
+  nativeThunk40b71d,type NativeThunkDispatchHost
 } from './thunks';
 
 function readI32(bytes:Uint8Array,offset:number):number{
@@ -158,12 +158,12 @@ export const nativeQueryObjectClass=defineNativeFunction(
     address:'0x0041DF70',name:'FUN_0041df70',
     evidence:'docs/native-main/pseudocode/0041df70.c'
   },
-  (object:{bytes:Uint8Array},host:NativeCharacterRecordHost):void=>{
+  (object:{bytes:Uint8Array},host:NativeCharacterRecordHost):number=>{
     if(object.bytes.length<4)throw new RangeError('Native object id is truncated');
     const unitId=new DataView(
       object.bytes.buffer,object.bytes.byteOffset,object.bytes.byteLength
     ).getInt32(0,true);
-    nativeUnitByte2b(host.characterRecord(unitId));
+    return nativeUnitByte2b(host.characterRecord(unitId));
   }
 );
 
@@ -173,12 +173,14 @@ export const nativeFormatObjectUnitName=defineNativeFunction(
     address:'0x004430E0',name:'FUN_004430e0',
     evidence:'docs/native-main/pseudocode/004430e0.c'
   },
-  (object:{bytes:Uint8Array},host:NativeCharacterRecordHost):void=>{
+  (
+    object:{bytes:Uint8Array},host:NativeCharacterRecordHost
+  ):Uint8Array=>{
     if(object.bytes.length<4)throw new RangeError('Native object id is truncated');
     const unitId=new DataView(
       object.bytes.buffer,object.bytes.byteOffset,object.bytes.byteLength
     ).getInt32(0,true);
-    nativeFormatUnitName(host.characterRecord(unitId));
+    return nativeFormatUnitName(host.characterRecord(unitId));
   }
 );
 
@@ -344,7 +346,6 @@ export const nativeDestroyGlobalImageList=defineNativeFunction(
 export const nativeDestroyImageListSequence40b5c2=defineNativeFunction(
   {
     address:'0x0040B5C2',name:'FUN_0040b5c2',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0040b5c2.c'
   },
   (host:NativeGlobalImageListHost):void=>{
@@ -357,7 +358,6 @@ export const nativeDestroyImageListSequence40b5c2=defineNativeFunction(
 export const nativeDestroyResourceSequence40b583=defineNativeFunction(
   {
     address:'0x0040B583',name:'FUN_0040b583',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0040b583.c'
   },
   (host:NativeGlobalImageListHost):void=>{
@@ -385,7 +385,6 @@ export interface NativeIconImageListHost {
 export const nativeLoadIconImageList=defineNativeFunction(
   {
     address:'0x0040B19E',name:'FUN_0040b19e',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0040b19e.c'
   },
   (
@@ -433,7 +432,6 @@ export const nativeLoadIconImageListRecord40b127=defineNativeFunction(
 export const nativeLoadIconLibrary=defineNativeFunction(
   {
     address:'0x0040B338',name:'FUN_0040b338',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0040b338.c'
   },
   (
@@ -460,7 +458,6 @@ export const nativeLoadIconLibrary=defineNativeFunction(
 export const nativeLoadIconLibraryRecord=defineNativeFunction(
   {
     address:'0x0040B153',name:'FUN_0040b153',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0040b153.c'
   },
   (
@@ -483,7 +480,6 @@ export interface NativeFixedIconHost extends NativeIconImageListHost {
 export const nativeLoadMgcIconList=defineNativeFunction(
   {
     address:'0x0040B5D1',name:'FUN_0040b5d1',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0040b5d1.c'
   },
   (host:NativeFixedIconHost):void=>{
@@ -497,7 +493,6 @@ export const nativeLoadMgcIconList=defineNativeFunction(
 export const nativeLoadMaskedMgcIconList=defineNativeFunction(
   {
     address:'0x0040B61D',name:'FUN_0040b61d',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0040b61d.c'
   },
   (host:NativeFixedIconHost):void=>{
@@ -511,7 +506,6 @@ export const nativeLoadMaskedMgcIconList=defineNativeFunction(
 export const nativeLoadItemIconList=defineNativeFunction(
   {
     address:'0x0040B669',name:'FUN_0040b669',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0040b669.c'
   },
   (host:NativeFixedIconHost):void=>{
@@ -525,7 +519,6 @@ export const nativeLoadItemIconList=defineNativeFunction(
 export const nativeLoadMaskedItemIconList=defineNativeFunction(
   {
     address:'0x0040B6B5',name:'FUN_0040b6b5',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0040b6b5.c'
   },
   (host:NativeFixedIconHost):void=>{
@@ -539,7 +532,6 @@ export const nativeLoadMaskedItemIconList=defineNativeFunction(
 export const nativeLoadCommandIconList=defineNativeFunction(
   {
     address:'0x0040B701',name:'FUN_0040b701',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0040b701.c'
   },
   (host:NativeFixedIconHost):void=>{
@@ -612,7 +604,7 @@ export const nativeGetRecordIcon40b80c=defineNativeFunction(
 );
 
 export interface NativeIconInitializationHost
-  extends NativeFixedIconHost,NativeThunkHost {}
+  extends NativeFixedIconHost,NativeThunkDispatchHost {}
 
 /** Original 0x40B60E masked MgcIcon list plus thunk 0x40B639. */
 export const nativeInitializeMgcMaskedIcons40b60e=defineNativeFunction(

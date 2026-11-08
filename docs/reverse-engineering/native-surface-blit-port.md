@@ -11,9 +11,12 @@ operations:
 | `0x47F6F7` | XOR, masking destination to four bits outside mode 7 |
 | `0x47F740` | nonzero-transparent copy |
 | `0x47F905` | packed four-bit source expansion |
+| `0x47F5F9` | mode-dependent surface clear (`0` in mode 7, otherwise `0x10`) |
+| `0x402221` | per-slot surface read through `0x47E251` |
 | `0x47F794` | surface-to-buffer strided row copy |
 | `0x47F8AC` | indexed surface to packed four-bit output |
 | `0x47DD8F` | repeated 8-pixel pattern rectangle fill |
+| `0x45CCA0` | eight-column grid tile draw through surface 8 |
 | `0x47DC50` | direct primary/secondary rectangle fill |
 | `0x47D723` | 16-bit primary/secondary dither selection |
 | `0x47F61D` | repeated color-bar fill |

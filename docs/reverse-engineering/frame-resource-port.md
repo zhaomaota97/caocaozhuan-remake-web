@@ -9,7 +9,9 @@
   the requested bytes before writing the destination.
 - `0x41E5DB` increments the byte-sized global nesting depth before beginning a
   presentation layer. `0x41E5F6` ends a layer only when the byte is non-zero,
-  then decrements it. `0x47EBA5` remains an explicit rendering-host boundary.
+  then decrements it. `0x47EBA5` decrements its overlay counter, and when it
+  reaches zero blits the active `0x47C966` surface, clears that display
+  rectangle and restores the saved origin from the native backup arrays.
 - `0x4192C5` closes a non-zero resource handle, writes zero only after a
   successful host close, and returns the native success flag. `0x418F49`
   preserves its direct wrapper call order.

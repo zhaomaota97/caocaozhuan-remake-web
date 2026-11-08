@@ -1,34 +1,45 @@
 :root{font-family:"SimSun","Microsoft YaHei",sans-serif;color-scheme:dark;background:#111820;color:#edf2f5}
 *{box-sizing:border-box}
-html,body{margin:0;min-height:100%}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
 body{background:#111820}
-.shell{display:flex;min-height:100vh;align-items:flex-start;justify-content:center;gap:18px;padding:8px}
+.shell{display:flex;height:100dvh;min-height:0;align-items:flex-start;justify-content:safe center;gap:18px;padding:0;overflow-x:auto;overflow-y:hidden}
+.debug-chrome .shell{padding:8px}
 .native-window-frame{box-sizing:content-box;width:max-content;padding:0 2px;background:#f0f0f0;border:1px solid #6d6d6d;box-shadow:0 5px 24px #0008}
-.native-window-titlebar{display:flex;align-items:center;height:24px;padding:0 4px;background:linear-gradient(#f7f7f7,#d9d9d9);border-bottom:1px solid #8a8a8a;color:#111;font:12px SimSun,serif}
+.native-window-frame[data-native-cursor=custom],.native-window-frame[data-native-cursor=custom] *{cursor:var(--native-cursor,default)!important}
+.native-window-titlebar{display:flex;align-items:center;height:28px;padding:0 4px;background:linear-gradient(#f7f7f7,#d9d9d9);border-bottom:1px solid #8a8a8a;color:#111;font:12px SimSun,serif}
+.native-window-frame,.native-window-frame *,
+.native-window-titlebar,.native-window-titlebar *,
+.native-menu-bar,.native-menu-bar *,
+.native-small-map-caption,.native-small-map-caption *{-webkit-user-select:none;user-select:none;-webkit-user-drag:none;-webkit-touch-callout:none}
 .native-window-icon{display:block;width:18px;height:18px;margin-right:5px;object-fit:contain;image-rendering:pixelated}
 .native-window-titlebar strong{font-weight:400}
+.native-window-titlebar>.native-window-icon,.native-window-titlebar>strong{pointer-events:none}
 .native-window-controls{display:flex;align-items:stretch;align-self:stretch;margin-left:auto}
 .native-window-controls button{width:24px;padding:0;border:0;border-left:1px solid #bcbcbc;background:transparent;color:#222;font:13px Consolas,monospace}
 .native-window-controls button:hover{background:#e5e5e5}
 .native-window-frame[data-minimized=true] .native-menu-bar,.native-window-frame[data-minimized=true] .battle-stage{display:none}
-.native-menu-bar{display:flex;align-items:stretch;height:23px;padding-left:5px;background:#f0f0f0;border-bottom:1px solid #a0a0a0;color:#000;font:12px SimSun,serif}
+.native-menu-bar{display:flex;align-items:stretch;height:19px;padding-left:5px;background:#f0f0f0;border-bottom:1px solid #a0a0a0;color:#000;font:12px SimSun,serif}
 .native-menu-root{position:relative}
-.native-menu-root>button{height:22px;padding:0 9px;border:0;background:transparent;color:inherit;font:inherit}
-.native-menu-root[data-open=true]>button{background:#000080;color:#fff}
-.native-menu-popup{position:absolute;left:0;top:22px;z-index:80;display:none;min-width:170px;padding:2px;background:#f0f0f0;border:1px solid #000;box-shadow:2px 2px 5px #0008}
+.native-menu-root>button{height:19px;padding:0 7px;border:0;background:transparent;color:inherit;font:inherit;box-sizing:content-box}
+.native-menu-root>button:hover,.native-menu-root[data-open=true]>button{background:#f3f3f3;color:#000}
+.native-menu-popup{position:absolute;left:0;top:19px;z-index:80;display:none;box-sizing:content-box;padding:2px;background:#f9f9f9;border:1px solid #a0a0a0;box-shadow:2px 2px 5px #0006}
 .native-menu-root[data-open=true] .native-menu-popup{display:block}
-.native-menu-popup button{display:block;width:100%;height:21px;padding:0 22px 0 22px;border:0;background:transparent;color:#000;font:12px SimSun,serif;text-align:left;white-space:nowrap}
-.native-menu-popup button:hover:not(:disabled){background:#000080;color:#fff}
-.native-menu-popup button:disabled{color:#808080}
-.native-menu-separator{height:1px;margin:3px 2px;background:#a0a0a0}
+.native-menu-popup button{display:block;width:100%;height:22px;padding:0 24px;border:0;background:transparent;color:#000;font:12px SimSun,serif;text-align:left;white-space:nowrap}
+.native-menu-popup button:hover:not(:disabled),.native-menu-popup button:active:not(:disabled){background:#f0f0f0;color:#000}
+.native-menu-popup button:disabled{color:#a0a0a0}
+.native-menu-separator{height:9px;margin:0;background:linear-gradient(transparent 4px,#a0a0a0 4px,#a0a0a0 5px,transparent 5px)}
 .battle-stage{position:relative;display:block;width:max-content;min-width:0}
 #battle{display:block;width:640px;height:440px;max-width:none;max-height:none;image-rendering:pixelated;background:#000;border:0}
-#native-small-map-window{position:absolute;left:100%;top:0;width:max-content;background:#f0f0f0;border:3px solid #000;box-shadow:2px 2px 8px #000a;color:#000;font:12px SimSun,serif}
+#native-small-map-window{position:absolute;left:100%;top:0;width:max-content;padding:0 2px 2px;background:#f0f0f0;border:1px solid #6d6d6d;box-shadow:2px 2px 8px #0008;color:#000;font:12px SimSun,serif}
 #native-small-map-window[hidden]{display:none}
-.native-small-map-caption{display:flex;flex:none;align-items:center;justify-content:space-between;height:18px;min-height:0;padding-left:4px;overflow:hidden;background:#000080;color:#fff;font-weight:700;line-height:18px}
-.native-small-map-caption button{width:18px;height:16px;padding:0;border:0;background:#f0f0f0;color:#000;font:700 12px/16px SimSun,serif}
+.native-small-map-caption{display:flex;flex:none;align-items:center;justify-content:space-between;height:18px;min-height:0;margin:0 -2px;padding-left:4px;overflow:hidden;background:linear-gradient(#f7f7f7,#d9d9d9);border-bottom:1px solid #8a8a8a;color:#111;font-weight:400;line-height:17px}
+.native-small-map-icon{display:block;width:16px;height:16px;margin-right:4px;object-fit:contain;image-rendering:pixelated}
+.native-small-map-caption>.native-small-map-icon,.native-small-map-caption>span{pointer-events:none}
+.native-small-map-caption span{margin-right:auto}
+.native-small-map-caption button{width:18px;height:17px;padding:0;border:0;border-left:1px solid #bcbcbc;background:transparent;color:#222;font:700 12px/16px SimSun,serif}
+.native-small-map-caption button:hover{background:#e5e5e5}
 #native-small-map-canvas{display:block;image-rendering:pixelated}
-#inspector{width:280px;padding:14px 16px;background:#1b2833;border:1px solid #536270;min-height:480px}
+#inspector{width:280px;max-height:calc(100dvh - 16px);padding:14px 16px;overflow:auto;background:#1b2833;border:1px solid #536270;min-height:480px}
 #inspector[hidden]{display:none}
 #inspector h1{margin:0 0 10px;font-size:22px}
 #status{color:#d8c78d;line-height:1.55}
@@ -39,7 +50,7 @@ body{background:#111820}
 .battle-commands button{padding:5px 12px;font:15px SimSun,serif;background:#c7c7bd;border:2px solid #f0ead0;color:#111}
 .battle-commands button:disabled{opacity:.45}
 #unit-info{font-weight:700}
-@media(max-width:1000px){.shell{flex-direction:column;align-items:center}#inspector{width:min(640px,100%);min-height:0}}
+@media(max-width:1000px){#inspector{width:280px;min-height:0}}
 .dialogue{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);width:min(640px,calc(100vw - 16px));height:80px;min-height:0;padding:0;background:transparent;color:transparent;border:0;box-shadow:none;box-sizing:border-box}
 .debug-chrome .dialogue{width:min(640px,calc(100vw - 330px))}
 .dialogue[hidden]{display:none}
@@ -47,8 +58,6 @@ body{background:#111820}
 .dialogue button{position:absolute;right:8px;bottom:8px;width:100px;height:24px;padding:0;border:0;background:transparent;color:transparent;font-size:0}
 .dialogue-choices{position:absolute;left:8px;top:8px;width:calc(100% - 16px);display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;margin:0}
 .dialogue-choices button{position:static;width:100%;height:24px;padding:0;border:0;background:transparent;color:transparent;font-size:0}
-.phase-banner{position:fixed;left:50%;top:42%;z-index:20;min-width:300px;padding:18px 46px;transform:translate(-50%,-50%);text-align:center;background:#c7c7bd;color:#111;border:3px double #f0ead0;box-shadow:0 8px 32px #000c;font:26px SimSun,serif;letter-spacing:.16em;pointer-events:none}
-.phase-banner[hidden]{display:none}
 .party-setup{position:fixed;z-index:17;width:615px;height:494px;padding:0;background:transparent;color:#111;border:0;box-shadow:none;font:15px SimSun,serif;pointer-events:none}
 .party-setup[hidden]{display:none}
 .party-setup>*{opacity:0}
@@ -56,10 +65,10 @@ body{background:#111820}
 .party-setup-slots{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .party-setup-slots div{min-height:42px;padding:7px;border:1px solid #777;background:#dad9cf}
 .party-setup-slots p{grid-column:1/-1;margin:2px 0 0;font-size:13px;text-align:center}
-.native-unit-info{position:fixed;z-index:34;width:295px;height:350px;padding:0;background:transparent;border:0;box-shadow:none;pointer-events:none}
+.native-unit-info{position:fixed;z-index:34;width:285px;height:340px;padding:0;background:transparent;border:0;box-shadow:none;pointer-events:none}
 .native-unit-info[hidden]{display:none}
 .native-unit-info h2,.native-unit-info-body{display:none}
-.native-unit-info>button{position:absolute;left:179px;top:315px;width:68px;height:20px;padding:0;border:0;background:transparent;color:transparent;font-size:0;pointer-events:auto}
+.native-unit-info>button{position:absolute;left:174px;top:310px;width:68px;height:20px;padding:0;border:0;background:transparent;color:transparent;font-size:0;pointer-events:auto}
 .action-menu{position:fixed;z-index:18;width:89px;height:122px;background:transparent;border:0;box-shadow:none}
 .action-menu[hidden]{display:none}
 .action-menu button{position:absolute;left:3px;width:83px;height:21px;padding:0;border:0;background:transparent;color:transparent;font-size:0;box-sizing:border-box}
@@ -68,17 +77,18 @@ body{background:#111820}
 .action-menu button[data-command="1289"]{top:47px}
 .action-menu button[data-command="1291"]{top:72px}
 .action-menu button[data-command="2"]{top:98px}
-.item-menu{position:fixed;z-index:19;width:261px;height:278px;padding:0;background:transparent;border:0;box-shadow:none}
+.item-menu{position:fixed;z-index:19;width:261px;height:278px;padding:0;background:transparent;border:0;box-shadow:none;overflow:hidden}
 .item-menu[hidden]{display:none}
 .item-menu h2{display:none}
-#item-list{position:absolute;left:3px;top:6px;width:252px;height:240px;overflow:auto;background:transparent}
-.item-menu button{display:block;width:100%;height:16px;margin:0;padding:0 7px;border:0;background:transparent;color:transparent;font-size:0;text-align:left}
-#item-menu-cancel{position:absolute;left:180px;top:252px;width:75px;height:21px;color:transparent;font-size:0}
+#item-list{position:absolute;left:5px;top:24px;width:237px;height:85px;overflow:hidden;background:transparent}
+.item-menu button{display:block;width:100%;height:17px;margin:0;padding:0 7px;border:0;background:transparent;color:transparent;font-size:0;text-align:left}
+#item-menu-cancel{position:absolute;left:180px;top:252px;width:75px;height:21px;padding:0;border:0;box-sizing:border-box;color:transparent;font-size:0}
 .strategy-menu{position:fixed;z-index:19;width:248px;height:293px;padding:0;background:transparent;border:0;box-shadow:none}
 .strategy-menu[hidden]{display:none}
 .strategy-menu h2{display:none}
-#strategy-list{position:absolute;left:5px;top:23px;width:239px;height:240px;overflow:auto;background:transparent}
-.strategy-menu button{display:block;width:100%;height:16px;margin:0;padding:0 7px;border:0;background:transparent;color:transparent;font-size:0;text-align:left}
+#strategy-list{position:absolute;left:5px;top:23px;width:239px;height:240px;overflow:hidden;background:transparent}
+#strategy-list-rows{position:absolute;left:1px;right:1px;top:18px;bottom:0;overflow:auto;background:transparent}
+.strategy-menu button{display:block;width:100%;height:17px;margin:0;padding:0 7px;border:0;background:transparent;color:transparent;font-size:0;text-align:left}
 #strategy-menu-cancel{position:absolute;left:168px;top:267px;width:75px;height:21px;color:transparent;font-size:0}
 .native-settings-dialog{position:fixed;z-index:32;width:261px;height:368px;padding:0;background:transparent;color:#111;border:0;box-shadow:none;font:14px SimSun,serif}
 .native-settings-dialog[hidden]{display:none}
@@ -89,12 +99,12 @@ body{background:#111820}
 .native-settings-dialog fieldset label{display:inline-block;margin-right:14px}
 .settings-actions{display:flex;justify-content:space-between;margin:14px 26px 0}
 .settings-actions button{width:100px;height:26px}
-.native-save-dialog{position:fixed;z-index:30;width:372px;height:248px;padding:0;background:transparent;border:0;box-shadow:none}
+.native-save-dialog{position:fixed;z-index:30;width:362px;height:229px;padding:0;background:transparent;border:0;box-shadow:none;overflow:hidden}
 .native-save-dialog[hidden]{display:none}
 .native-save-dialog h2,.native-save-dialog p{display:none}
-.save-slot-list{position:absolute;left:14px;top:54px;width:344px;height:153px;overflow:auto;border:0;background:transparent}
-.save-slot-list button{display:block;width:100%;height:16px;padding:0;border:0;background:transparent;color:transparent;font-size:0;text-align:left}
-#save-dialog-cancel{position:absolute;left:283px;top:213px;width:75px;height:21px;padding:0;color:transparent;background:transparent;border:0;font-size:0}
+.save-slot-list{position:absolute;left:9px;top:52px;width:344px;height:153px;overflow:auto;border:0;background:transparent}
+.save-slot-list button{display:block;width:100%;height:14px;padding:0;border:0;background:transparent;color:transparent;font-size:0;text-align:left}
+#save-dialog-cancel{position:absolute;left:278px;top:202px;width:75px;height:21px;padding:0;color:transparent;background:transparent;border:0;font-size:0}
 #debug-tools{position:fixed;left:14px;bottom:14px;z-index:40;display:grid;gap:7px;width:min(340px,calc(100vw - 28px));padding:10px 12px;background:#17232df0;color:#edf2f5;border:1px solid #60717f;box-shadow:0 6px 22px #000a;font:13px/1.45 Consolas,"Microsoft YaHei",monospace}
 #debug-tools[hidden]{display:none}
 #debug-tools strong{color:#d8c78d;font:14px SimSun,serif}

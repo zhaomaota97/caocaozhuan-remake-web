@@ -1,0 +1,50 @@
+{
+  "source": "native resource 327/328 ComboBox control 1098",
+  "capture": [
+    "native-dialog-references/327.png",
+    "native-dialog-references/328.png"
+  ],
+  "controlStyle": "CBS_OWNERDRAWFIXED 0x50210023",
+  "comboRect": [
+    380,
+    9,
+    150,
+    24
+  ],
+  "buttonRect": [
+    131,
+    0,
+    150,
+    24
+  ],
+  "captures": {
+    "327": {
+      "url": "/assets/ui/native-shop-combo-button-327.png",
+      "sha256": "7d4d5cf0d388c21f45f55c9d1a97a94fa0e98977d0083ad17875c1811a4b3604"
+    },
+    "328": {
+      "url": "/assets/ui/native-shop-combo-button-328.png",
+      "sha256": "a4846e3b155e73077c3e71be91977786e3e8c968319f9579291d6dd7be118d33"
+    }
+  },
+  "fields": {
+    "327": {
+      "url": "/assets/ui/native-shop-combo-field-327.png",
+      "sha256": "3ca9ba72131f20011d1167b9c450296492e12253645103fdd2be1dcda9da312f"
+    },
+    "328": {
+      "url": "/assets/ui/native-shop-combo-field-328.png",
+      "sha256": "7543625435ddce1bfd65f38682eb925486304d89b6a45150d865a808e6737e55"
+    }
+  },
+  "disabled": {
+    "327": {
+      "url": "/assets/ui/native-shop-combo-disabled-327.png",
+      "sha256": "c88de0e5ca654b5a09098b12658f8563edae05e056e7b39386eb8a190e3ad44a"
+    },
+    "328": {
+      "url": "/assets/ui/native-shop-combo-disabled-328.png",
+      "sha256": "dce9f6b13f78a11b12ad8d183336fba2d10ec75c71687e56d652c74fc577dc0b"
+    }
+  }
+}

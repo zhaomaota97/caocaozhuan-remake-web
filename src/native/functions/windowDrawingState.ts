@@ -39,7 +39,7 @@ export interface NativeSurfaceFlushHost {
  */
 export const nativeAccumulateSurfaceRect=defineNativeFunction(
   {
-    address:'0x0047C883',name:'FUN_0047c883',status:'partial',
+    address:'0x0047C883',name:'FUN_0047c883',
     evidence:'docs/native-main/pseudocode/0047c883.c'
   },
   (

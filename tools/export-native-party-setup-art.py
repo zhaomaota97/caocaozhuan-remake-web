@@ -1,4 +1,4 @@
-"""Export the three U_SELECT.E5 slot backgrounds used by 0x45EA9F."""
+"""Export U_SELECT.E5 slot backgrounds and 0x45DAF5 candidate cards."""
 
 from __future__ import annotations
 
@@ -23,7 +23,17 @@ def main() -> None:
     destination = ROOT / "public/assets/native-extracted/party-setup"
     destination.mkdir(parents=True, exist_ok=True)
     selected = []
+    layout = None
+    roster_background = None
+    selected_background = None
     for index, pixels in entries(source):
+        if index == 3:
+            layout = pixels
+            roster_background = pixels
+            continue
+        if index == 4:
+            selected_background = pixels
+            continue
         if index >= len(ROLES):
             continue
         if len(pixels) != 50 * 50:
@@ -43,6 +53,36 @@ def main() -> None:
         )
     if len(selected) != len(ROLES):
         raise ValueError("U_select.e5 does not expose all three slot backgrounds")
+    if layout is None or len(layout) != 400 * 296:
+        raise ValueError("U_select.e5 entry 3 must be the 400x296 layout surface")
+    if selected_background is None or len(selected_background) != 400 * 128:
+        raise ValueError("U_select.e5 entry 4 must be the 400x128 selected surface")
+    roster_path = destination / "u-select-roster.bin"
+    selected_path = destination / "u-select-selected.bin"
+    roster_path.write_bytes(roster_background)
+    selected_path.write_bytes(selected_background)
+    cards = []
+    for row in range(4):
+        for column in range(7):
+            width, height = 0x38, 0x40
+            source_x, source_y = 8 + column * width, 8 + row * 0x48
+            pixels = bytearray(width * height)
+            for y in range(height):
+                start = (source_y + y) * 400 + source_x
+                pixels[y * width:(y + 1) * width] = layout[start:start + width]
+            path = destination / f"u-select-card-{row}-{column}.bin"
+            path.write_bytes(pixels)
+            cards.append(
+                {
+                    "row": row,
+                    "column": column,
+                    "x": source_x,
+                    "y": source_y,
+                    "width": width,
+                    "height": height,
+                    "url": "/" + path.relative_to(ROOT / "public").as_posix(),
+                }
+            )
     manifest = ROOT / "data/mappings/native-party-setup-art.json"
     manifest.write_text(
         json.dumps(
@@ -51,7 +91,21 @@ def main() -> None:
                 "nativeLoader": "0x41FB35",
                 "nativeSlotBlit": "0x45EA9F",
                 "nativeSlotDraw": "0x45CD34",
+                "nativeCapture": "0x45DAF5",
+                "panels": {
+                    "roster": {
+                        "width": 400,
+                        "height": 296,
+                        "url": "/" + roster_path.relative_to(ROOT / "public").as_posix(),
+                    },
+                    "selected": {
+                        "width": 400,
+                        "height": 128,
+                        "url": "/" + selected_path.relative_to(ROOT / "public").as_posix(),
+                    },
+                },
                 "backgrounds": selected,
+                "candidateCards": cards,
             },
             indent=2,
         )

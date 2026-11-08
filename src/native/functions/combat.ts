@@ -6,11 +6,17 @@ import {nativeAttackRange,nativeInAttackRange,type RangeActor,type RangeClass,ty
 import {
   nativeAttackChance,nativeTargetChance,type NativeAttackChanceInput
 } from './strategyScoring';
-import type {NativeLeafRecord} from './recordLeaves';
+import {
+  nativeSetRecordByte0dBits,type NativeLeafRecord
+} from './recordLeaves';
 import type {NativeItemAttribute} from './attributes';
+import {
+  nativeDialogSetByte61,type NativeRecord
+} from './recordFields';
 
 export interface CombatStats {
   slot?:number;
+  unitId?:number;
   attack:number;
   defense:number;
   adaptation:number;
@@ -28,6 +34,35 @@ export interface CombatStats {
 export interface ExchangeActor extends CombatStats,RangeActor {
   id:string;
 }
+
+export interface NativePostActionEffectHost {
+  nativeDispatchEffectController425627(
+    effectId:number,actorMode:number
+  ):number;
+}
+
+/**
+ * Original 0x43DC99 post-action effect dispatch. A nonzero controller result
+ * ORs actor byte +0x0D with mask 6 and clears battlefield-view byte +0x61. Controller input
+ * assembly remains an explicit partial dependency on 0x425627.
+ */
+export const nativeApplyPostActionEffect=defineNativeFunction(
+  {
+    address:'0x0043DC99',
+    name:'FUN_0043dc99',
+    evidence:'docs/native-main/pseudocode/0043dc99.c'
+  },
+  (
+    actor:NativeRecord,effectId:number,view:NativeRecord,
+    host:NativePostActionEffectHost
+  ):void=>{
+    if(host.nativeDispatchEffectController425627(
+      effectId&255,actor.bytes[4]??0
+    )===0)return;
+    nativeSetRecordByte0dBits(actor,6);
+    nativeDialogSetByte61(view,0);
+  }
+);
 
 export interface CombatResult {hpDamage:number;mpDamage:number;critical:boolean;}
 export interface CombatWriteback {hp:number;mp:number;statusFlags:number;actorFlags:number;}
@@ -170,14 +205,14 @@ function chanceBattleRecord(
   slot:number,characterIndex:number,statusFlags:number
 ):NativeLeafRecord{
   const record={bytes:new Uint8Array(0x24)};
-  writeChanceDword(record,0,characterIndex&255);
+  writeChanceDword(record,0,characterIndex&0xffff);
   record.bytes[4]=slot&255;
   record.bytes[0x1b]=3;
   record.bytes[0x1e]=statusFlags&255;
   return record;
 }
 
-function nativeOrdinaryAttackChanceInput(
+export function nativeOrdinaryAttackChanceInput(
   attacker:CombatStats,defender:CombatStats,items:ItemCategory[]
 ):NativeAttackChanceInput{
   const itemAttributes:NativeItemAttribute[]=items.map(item=>({
@@ -185,19 +220,31 @@ function nativeOrdinaryAttackChanceInput(
   }));
   const attackerSlot=attacker.slot??0;
   const defenderSlot=defender.slot??(attackerSlot===0?1:0);
-  const recordCount=Math.max(attackerSlot,defenderSlot)+1;
-  const actorCharacter=chanceCharacterRecord(attacker,attackerSlot,itemAttributes);
-  const targetCharacter=chanceCharacterRecord(defender,defenderSlot,itemAttributes);
-  const characterRecords:NativeLeafRecord[]=Array.from({length:recordCount},()=>({
-    bytes:new Uint8Array(0x48)
-  }));
-  const battleRecords:NativeLeafRecord[]=Array.from({length:recordCount},(_,slot)=>
-    chanceBattleRecord(slot,slot,0)
+  const attackerUnitId=attacker.unitId??attackerSlot;
+  const defenderUnitId=defender.unitId??defenderSlot;
+  const battleRecordCount=Math.max(attackerSlot,defenderSlot)+1;
+  const characterRecordCount=Math.max(attackerUnitId,defenderUnitId)+1;
+  const actorCharacter=chanceCharacterRecord(
+    attacker,attackerUnitId,itemAttributes
   );
-  characterRecords[attackerSlot]=actorCharacter;
-  characterRecords[defenderSlot]=targetCharacter;
+  const targetCharacter=chanceCharacterRecord(
+    defender,defenderUnitId,itemAttributes
+  );
+  const characterRecords:NativeLeafRecord[]=Array.from(
+    {length:characterRecordCount},()=>({
+      bytes:new Uint8Array(0x48)
+    })
+  );
+  const battleRecords:NativeLeafRecord[]=Array.from(
+    {length:battleRecordCount},(_,slot)=>chanceBattleRecord(slot,slot,0)
+  );
+  characterRecords[attackerUnitId]=actorCharacter;
+  characterRecords[defenderUnitId]=targetCharacter;
+  battleRecords[attackerSlot]=chanceBattleRecord(
+    attackerSlot,attackerUnitId,attacker.statusFlags
+  );
   battleRecords[defenderSlot]=chanceBattleRecord(
-    defenderSlot,defenderSlot,defender.statusFlags
+    defenderSlot,defenderUnitId,defender.statusFlags
   );
   return {
     direction:0,
@@ -220,15 +267,33 @@ export function nativeOrdinaryAccuracy(attacker:CombatStats,defender:CombatStats
 }
 
 export const nativeOrdinaryStrike=defineNativeFunction(
-  {address:'0x0043BC4B',name:'FUN_0043BC4B mode 1',status:'partial',evidence:'tests/fixtures/native-ordinary-damage.json'},
-  (attacker:CombatStats,defender:CombatStats,items:ItemCategory[],rng:NativeGameRng,counter=false):number=>{
-    if(!nativeTargetChance({
+  {
+    address:'0x0043BC4B',name:'FUN_0043bc4b',
+    evidence:
+      'docs/native-main/pseudocode/0043bc4b.c; ' +
+      'tests/fixtures/native-ordinary-damage.json'
+  },
+  (
+    attacker:CombatStats,defender:CombatStats,items:ItemCategory[],
+    rng:NativeGameRng,counter=false,mode=1
+  ):number=>{
+    // Native param_2 zero bypasses 0x43B4B0 entirely. The same random stream
+    // is then used only for the seven-value damage variation.
+    if(mode!==0&&!nativeTargetChance({
       mode:1,
       attackChance:nativeOrdinaryAttackChanceInput(attacker,defender,items),
       rng
     }))return 0;
-    const value=baseDamage(attacker,defender,items,counter),draw=rng.bounded(7);
-    const varied=draw<3?Math.max(1,value-draw):value-2+draw;
+    const value=baseDamage(attacker,defender,items,counter);
+    // 0x43BC4B only enters the seven-value variation block when param_2 is
+    // nonzero. The preview caller 0x4404BD supplies zero, so that path must
+    // not consume the global RNG at all.
+    const varied=mode===0
+      ?value
+      :(()=>{
+        const draw=rng.bounded(7);
+        return draw<3?Math.max(1,value-draw):value-2+draw;
+      })();
     return Math.min(varied,defender.hp);
   }
 );
@@ -291,18 +356,20 @@ export function nativeOrdinaryExchange(attacker:ExchangeActor,defender:ExchangeA
 
 export interface NativeOrdinaryAttackControllerHost {
   iteration:number;
-  initialize(attacker:number,defender:number):void;
-  applyResult():void;
-  applyGrowth():void;
-  writeback():void;
-  continueExchange():boolean;
-  present():void;
-  finish():void;
+  initialize(attacker:number,defender:number):void|Promise<void>;
+  applyResult():void|Promise<void>;
+  presentStrike():void|Promise<void>;
+  writeback():void|Promise<void>;
+  continueExchange():boolean|Promise<boolean>;
+  presentResults():void|Promise<void>;
+  finish():void|Promise<void>;
 }
 
 /**
- * Original 0x4064F1 ordinary-attack controller. The native loop bound is the
- * byte at +0x608 and remains strictly less than two.
+ * Original 0x4064F1 ordinary-attack controller. The loop order is exactly
+ * 0x405E03 result generation, 0x405744 strike presentation, 0x405889
+ * writeback and 0x406181 repeat decision. The byte at +0x608 remains strictly
+ * less than two.
  */
 export const nativeOrdinaryAttackController=defineNativeFunction(
   {
@@ -310,22 +377,22 @@ export const nativeOrdinaryAttackController=defineNativeFunction(
     name:'FUN_004064f1',
     evidence:'docs/native-main/pseudocode/004064f1.c'
   },
-  (
+  async (
     attacker:number,
     defender:number,
     host:NativeOrdinaryAttackControllerHost
-  ):void=>{
-    host.initialize(attacker,defender);
+  ):Promise<void>=>{
+    await host.initialize(attacker,defender);
     host.iteration=0;
     while((host.iteration&255)<2){
-      host.applyResult();
-      host.applyGrowth();
-      host.writeback();
-      if(!host.continueExchange())break;
+      await host.applyResult();
+      await host.presentStrike();
+      await host.writeback();
+      if(!await host.continueExchange())break;
       host.iteration=(host.iteration+1)&255;
     }
-    host.present();
-    host.finish();
+    await host.presentResults();
+    await host.finish();
   }
 );
 
@@ -362,6 +429,9 @@ export interface NativeAttackInitializeHost {
   classByteForUnit(unitId:number):number;
   defenderPosition(slot:number):{x:number;y:number};
   fillTargetList(attackerSlot:number,defenderSlot:number,classByte:number,output:Uint8Array):void;
+  /** 0x43FF54(attacker): actor +0x05 == 0, used for reward enablement. */
+  attackRewardEnabled(attackerSlot:number):boolean;
+  /** 0x406710(attacker): friendly affiliation used by current-unit selection. */
   isFriendly(attackerSlot:number):boolean;
   selectCurrentUnit(unitId:number):void;
 }
@@ -403,7 +473,7 @@ export const nativeInitializeAttackContext=defineNativeFunction(
     writeAttackU32(context,0x428,0);
     writeAttackU32(context,0x42c,0);
     context.bytes.fill(0,0x430,0x430+0x74);
-    writeAttackU32(context,0x600,host.isFriendly(attackerSlot)?1:0);
+    writeAttackU32(context,0x600,host.attackRewardEnabled(attackerSlot)?1:0);
     writeAttackU32(context,0x604,0);
     writeAttackU32(context,0x60c,0);
     writeAttackU32(context,0x610,0);
@@ -452,9 +522,10 @@ export const nativePresentOrdinaryStrike=defineNativeFunction(
 export interface NativeAttackTailHost {
   runtimeCounter:number;
   actorPosition(slot:number):{x:number;y:number};
+  attackRange(slot:number):number;
   storeTargetSlot(slot:number):void;
   call(address:string,...args:number[]):number;
-  runAttack(
+  nativeRunAttack4064f1(
     context:NativeAttackContext,defenderSlot:number,attackerSlot:number
   ):void|Promise<void>;
 }
@@ -484,10 +555,13 @@ export const nativeRunAttackTail=defineNativeFunction(
     writeAttackU8(context,0x425,position.x);
     writeAttackU8(context,0x426,position.y);
     host.storeTargetSlot(context.bytes[0]);
-    const range=host.call('43f8be',defenderSlot)&0xff;
+    const range=host.attackRange(defenderSlot)&0xff;
     if(host.call('472c90',defenderSlot)===0)eligible=false;
     else if(host.call('4066e0',defenderSlot,8)!==0)eligible=false;
-    else if(host.call('407a09',unitId,0,0x2c)!==0)eligible=false;
+    // 0x40639A reads the character record at attack-context +0x08 for this
+    // category check. 0x4061FC derives it from the attacking unit id at
+    // +0x04; it is not the defending actor queried through 0x45F670 above.
+    else if(host.call('407a09',readAttackU32(context,4),0,0x2c)!==0)eligible=false;
     else{
       const packed=position.x&0xff|((position.y&0xff)<<8);
       if((host.call('436586',defenderSlot,packed,range,0,0)&0xff)!==(context.bytes[0]&0xff)){
@@ -500,7 +574,9 @@ export const nativeRunAttackTail=defineNativeFunction(
     }
     host.runtimeCounter=((host.runtimeCounter|0)+1)&0xff;
     host.call('435829',defenderSlot,context.bytes[0]);
-    await host.runAttack(context,defenderSlot,context.bytes[0]);
+    await host.nativeRunAttack4064f1(
+      context,defenderSlot,context.bytes[0]
+    );
   }
 );
 
@@ -510,6 +586,13 @@ export interface NativeAttackResultHost {
   call(address:string,...args:number[]):number;
 }
 
+export interface NativeAttackGenerationHost extends NativeAttackResultHost {
+  followupChance():number;
+  unitExperienceAward(index:number):number;
+  weaponExperienceAward(index:number):number;
+  armorExperienceAward(index:number):number;
+}
+
 /** Original 0x405E03 per-target damage and experience generation. */
 export const nativeGenerateAttackResults=defineNativeFunction(
   {
@@ -517,7 +600,7 @@ export const nativeGenerateAttackResults=defineNativeFunction(
     name:'FUN_00405e03',
     evidence:'docs/native-main/pseudocode/00405e03.c'
   },
-  (context:NativeAttackContext,host:NativeAttackResultHost):void=>{
+  (context:NativeAttackContext,host:NativeAttackGenerationHost):void=>{
     requireAttackBytes(context,0,0x60d);
     context.bytes.fill(0,0x84,0x84+0x74);
     context.bytes.fill(0,0x254,0x254+0x74);
@@ -530,7 +613,7 @@ export const nativeGenerateAttackResults=defineNativeFunction(
         '43bc4b',slot,unitId,1,(host.runtimeCounter|0)!==0?1:0
       )>>>0;
       if(index===0&&host.call('472c90',slot)!==0){
-        if(host.chance(host.call('405d69')&0xff)){
+        if(host.chance(host.followupChance()&0xff)){
           if(host.call('407a09',unitId,0,0x39)===0)damage=Math.floor(damage*3/2)>>>0;
           else damage=0;
           writeAttackU32(context,0x84,damage);
@@ -558,11 +641,11 @@ export const nativeGenerateAttackResults=defineNativeFunction(
           writeAttackU32(context,0x84+index*4,0);
         }
       }
-      const unitAward=host.call('40379b',index)>>>0;
+      const unitAward=host.unitExperienceAward(index)>>>0;
       writeAttackU32(context,0x428,Math.max(readAttackU32(context,0x428),unitAward));
-      const weaponAward=host.call('40397d',index)>>>0;
+      const weaponAward=host.weaponExperienceAward(index)>>>0;
       writeAttackU32(context,0x42c,Math.max(readAttackU32(context,0x42c),weaponAward));
-      writeAttackU32(context,0x430+index*4,host.call('403a85',index)>>>0);
+      writeAttackU32(context,0x430+index*4,host.armorExperienceAward(index)>>>0);
     }
   }
 );
@@ -577,6 +660,7 @@ export const nativeWritebackAttackResults=defineNativeFunction(
   (context:NativeAttackContext,host:NativeAttackResultHost):void=>{
     requireAttackBytes(context,0,0x614);
     const friendlyMode=context.bytes[0x424];
+    const attackerUnitId=readAttackU32(context,4);
     for(let index=0;index<0x74;index++){
       const slot=context.bytes[0x10+index];
       if(slot===0xff)return;
@@ -584,19 +668,19 @@ export const nativeWritebackAttackResults=defineNativeFunction(
       const hpDamage=readAttackU32(context,0x84+index*4);
       const mpDamage=readAttackU32(context,0x254+index*4);
       if(hpDamage!==0||mpDamage!==0){
-        if(host.call('407a09',slot,0,0x23)!==0)host.call('4066c0',slot,8);
-        if((host.call('406610',slot)&0xff)===0x32&&host.chance(0x3c)){
+        if(host.call('407a09',attackerUnitId,0,0x23)!==0)host.call('4066c0',slot,8);
+        if((host.call('406610',attackerUnitId)&0xff)===0x32&&host.chance(0x3c)){
           host.call('4066c0',slot,8);
         }
-        if(host.call('407a09',slot,0,0x24)!==0)host.call('4066c0',slot,0x10);
-        if((host.call('406610',slot)&0xff)===0x31&&host.chance(0x3c)){
+        if(host.call('407a09',attackerUnitId,0,0x24)!==0)host.call('4066c0',slot,0x10);
+        if((host.call('406610',attackerUnitId)&0xff)===0x31&&host.chance(0x3c)){
           host.call('4066c0',slot,0x10);
         }
-        if(host.call('407a09',slot,0,0x25)!==0)host.call('4066c0',slot,2);
-        if((host.call('406610',slot)&0xff)===0x2a&&host.chance(0x3c)){
+        if(host.call('407a09',attackerUnitId,0,0x25)!==0)host.call('4066c0',slot,2);
+        if((host.call('406610',attackerUnitId)&0xff)===0x2a&&host.chance(0x3c)){
           host.call('4066c0',slot,2);
         }
-        if(host.call('407a09',slot,0,0x26)!==0)host.call('4066c0',slot,4);
+        if(host.call('407a09',attackerUnitId,0,0x26)!==0)host.call('4066c0',slot,4);
       }
       const extraAward=readAttackU32(context,0x430+index*4);
       host.call(
@@ -608,12 +692,13 @@ export const nativeWritebackAttackResults=defineNativeFunction(
       const currentMp=host.call('472840',slot)>>>0;
       host.call('43f70e',slot,context.bytes[0],(currentMp-mpDamage)>>>0);
       host.call('4082d6',slot,1,extraAward);
+      const targetUnitId=host.call('45f670',slot)>>>0;
       if(hpDamage>0&&host.call('472c90',slot)!==0
-        &&host.call('407a09',slot,0,0x3e)!==0){
+        &&host.call('407a09',targetUnitId,0,0x3e)!==0){
         if(host.call('43ff54',slot)===0){
-          host.call('41dc43',0x57,slot,0,1);
+          host.call('41dc43',0x00497750,0x57,slot,0,1);
         }else if(host.call('40db3e',0x4b0770,0x57)!==0){
-          host.call('41dc43',0x57,slot,0,0);
+          host.call('41dc43',0x00497750,0x57,slot,0,0);
         }
       }
       host.call('406690',slot,0x20);

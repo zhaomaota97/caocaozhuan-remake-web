@@ -1,6 +1,6 @@
 import {defineNativeFunction} from '../registry';
 import {
-  nativeThunk4109bf,nativeThunk4109ce,type NativeThunkHost
+  nativeThunk4109bf,nativeThunk4109ce,type NativeThunkDispatchHost
 } from './thunks';
 import {
   nativeAllocateBlobArray40fe1f,nativeFillBlobArray40ff90,
@@ -73,7 +73,7 @@ export const nativeInitializeResourceThunks4109b0=defineNativeFunction(
     address:'0x004109B0',name:'FUN_004109b0',
     evidence:'docs/native-main/pseudocode/004109b0.c'
   },
-  (host:NativeThunkHost):void=>{
+  (host:NativeThunkDispatchHost):void=>{
     nativeThunk4109bf(host);
     nativeThunk4109ce(host);
   }

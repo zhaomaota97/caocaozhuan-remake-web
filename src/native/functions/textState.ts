@@ -1,5 +1,8 @@
 import {defineNativeFunction} from '../registry';
 import {nativeAsciiDigit} from './miscNativeFunctions';
+import {
+  nativePresentationSetDword20,nativePresentationSetDword34
+} from './recordFields';
 import {nativeStringLength,nativeUppercaseAscii} from './recordLeaves';
 
 export interface NativeTextState {
@@ -7,7 +10,12 @@ export interface NativeTextState {
 }
 
 export interface NativeTextStateHost {
-  playControlSound(value:number):void;
+  /**
+   * Host adaptation of the registered 0x42C540 animation wait. The native
+   * byte parser calls this with one frame-count unit, which expands to 0x1E
+   * message-pumped frames through 0x42C646.
+   */
+  nativePaceAnimatedFrameCount(count:number):void;
   drawGlyph(input:{
     code:number;x:number;y:number;
     foreground:number;green:number;blue:number;
@@ -115,7 +123,7 @@ export const nativeTextNewLine=defineNativeFunction(
 /** Original 0x40EC84 set native text green/color component 1. */
 export const nativeTextSetGreen=defineNativeFunction(
   {
-    address:'0x0040EC84',name:'FUN_0040ec84',status:'partial',
+    address:'0x0040EC84',name:'FUN_0040ec84',
     evidence:'docs/native-main/pseudocode/0040ec84.c'
   },
   (state:NativeTextState,value:number):void=>{
@@ -126,7 +134,7 @@ export const nativeTextSetGreen=defineNativeFunction(
 /** Original 0x40ECBC set native text blue/color component 2. */
 export const nativeTextSetBlue=defineNativeFunction(
   {
-    address:'0x0040ECBC',name:'FUN_0040ecbc',status:'partial',
+    address:'0x0040ECBC',name:'FUN_0040ecbc',
     evidence:'docs/native-main/pseudocode/0040ecbc.c'
   },
   (state:NativeTextState,value:number):void=>{
@@ -137,7 +145,7 @@ export const nativeTextSetBlue=defineNativeFunction(
 /** Original 0x40ED36 set native text red/color component 0. */
 export const nativeTextSetRed=defineNativeFunction(
   {
-    address:'0x0040ED36',name:'FUN_0040ed36',status:'partial',
+    address:'0x0040ED36',name:'FUN_0040ed36',
     evidence:'docs/native-main/pseudocode/0040ed36.c'
   },
   (state:NativeTextState,value:number):void=>{
@@ -154,13 +162,14 @@ function parseColorByte(value:number):number{
 /**
  * Original 0x40EDC0 text-control byte parser.
  *
- * Glyph rasterization and the single `0x42C540` sound sink are host
- * dependencies. All state transitions, DBCS accumulation, wrap checks and
- * cursor advances remain in this function.
+ * Glyph rasterization is a host dependency. The `0x57` control invokes the
+ * registered `0x42C540(1)` animation wait through the host clock/message-pump
+ * adapter. All state transitions, DBCS accumulation, wrap checks and cursor
+ * advances remain in this function.
  */
 export const nativeProcessTextByte=defineNativeFunction(
   {
-    address:'0x0040EDC0',name:'FUN_0040edc0',status:'partial',
+    address:'0x0040EDC0',name:'FUN_0040edc0',
     evidence:'docs/native-main/pseudocode/0040edc0.c'
   },
   (
@@ -178,7 +187,7 @@ export const nativeProcessTextByte=defineNativeFunction(
         case 0x4d:writeI32(state,0x3c,6);break;
         case 0x52:writeI32(state,0x3c,5);break;
         case 0x57:
-          host.playControlSound(1);
+          host.nativePaceAnimatedFrameCount(1);
           writeI32(state,0x3c,0);
           break;
       }
@@ -215,12 +224,12 @@ export const nativeProcessTextByte=defineNativeFunction(
       return 0;
     }
     if(mode===9){
-      writeU32(state,0x20,parseColorByte(value));
+      nativePresentationSetDword20(state,parseColorByte(value));
       writeI32(state,0x3c,0);
       return 0;
     }
     if(mode===10){
-      writeU32(state,0x34,(value-0x30)&0xff);
+      nativePresentationSetDword34(state,(value-0x30)&0xff);
       writeI32(state,0x3c,0);
       return 0;
     }
@@ -292,7 +301,7 @@ export interface NativeTextNestingHost {
 /** Original 0x40F9CF process a NUL-terminated text byte string. */
 export const nativeProcessTextString=defineNativeFunction(
   {
-    address:'0x0040F9CF',name:'FUN_0040f9cf',status:'partial',
+    address:'0x0040F9CF',name:'FUN_0040f9cf',
     evidence:'docs/native-main/pseudocode/0040f9cf.c'
   },
   (
@@ -311,7 +320,7 @@ export const nativeProcessTextString=defineNativeFunction(
 /** Original 0x40FA1A nested text-string entry. */
 export const nativeProcessTextStringNested=defineNativeFunction(
   {
-    address:'0x0040FA1A',name:'FUN_0040fa1a',status:'partial',
+    address:'0x0040FA1A',name:'FUN_0040fa1a',
     evidence:'docs/native-main/pseudocode/0040fa1a.c'
   },
   (
@@ -330,7 +339,7 @@ export const nativeProcessTextStringNested=defineNativeFunction(
 /** Original 0x40FA39 center a byte string in a native text box. */
 export const nativeProcessCenteredTextString=defineNativeFunction(
   {
-    address:'0x0040FA39',name:'FUN_0040fa39',status:'partial',
+    address:'0x0040FA39',name:'FUN_0040fa39',
     evidence:'docs/native-main/pseudocode/0040fa39.c'
   },
   (

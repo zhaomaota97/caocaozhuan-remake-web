@@ -7,6 +7,7 @@ import {
 } from './windowSubclass';
 import {
   nativeCenterWindow,nativeChangeToolbarBitmap,nativeDestroyToolbarControlInner,
+  nativeCommitControlLifecycleState,nativeReadControlLifecycleState,
   type NativeCenterWindowHost,type NativeControlLifecycleGlobal,
   type NativeControlLifecycleHost,type NativeToolbarArrayHost,
   type NativeToolbarArrayState
@@ -80,7 +81,6 @@ export const nativeSelectModalResultPanel=defineNativeFunction(
   {
     address:'0x0046EDBA',
     name:'FUN_0046edba',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046edba.c'
   },
   (
@@ -351,16 +351,9 @@ export const nativeRunFixedDialogBa=defineNativeFunction(
     try{
       nativeOpenDialogResourceBa(local,instance,parent,host);
     }finally{
-      const state={
-        currentVtable:readU32(local,0),
-        window:readU32(local,4),
-        oldWindowProc:readU32(local,8),
-        controller:local
-      };
+      const state=nativeReadControlLifecycleState(local);
       nativeDestroyToolbarControlInner(state,global,host);
-      writeU32(local,0,state.currentVtable);
-      writeU32(local,4,state.window);
-      writeU32(local,8,state.oldWindowProc);
+      nativeCommitControlLifecycleState(state);
     }
   }
 );
@@ -370,7 +363,6 @@ export const nativeOpenMenuResultDialog=defineNativeFunction(
   {
     address:'0x0046EE76',
     name:'FUN_0046ee76',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046ee76.c'
   },
   (
@@ -390,7 +382,6 @@ export const nativeForwardEmbeddedModalMessage=defineNativeFunction(
   {
     address:'0x0046EE94',
     name:'FUN_0046ee94',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046ee94.c'
   },
   (
@@ -414,7 +405,6 @@ export const nativeCloseModalOnCommand=defineNativeFunction(
   {
     address:'0x0046F2E7',
     name:'FUN_0046f2e7',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046f2e7.c'
   },
   (
@@ -431,7 +421,6 @@ export const nativeInitializeModalDialog=defineNativeFunction(
   {
     address:'0x0046F982',
     name:'FUN_0046f982',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046f982.c'
   },
   (
@@ -463,7 +452,6 @@ export const nativePositionModalNearCursor=defineNativeFunction(
   {
     address:'0x0046F9BA',
     name:'FUN_0046f9ba',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046f9ba.c'
   },
   (
@@ -499,7 +487,6 @@ export const nativeInitializeItemDialog=defineNativeFunction(
   {
     address:'0x0046F034',
     name:'FUN_0046f034',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046f034.c'
   },
   (
@@ -532,7 +519,6 @@ export const nativeDispatchItemDialogMessage=defineNativeFunction(
   {
     address:'0x0046F0AC',
     name:'FUN_0046f0ac',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046f0ac.c'
   },
   (
@@ -578,7 +564,6 @@ export const nativeAdjustListHeight=defineNativeFunction(
   {
     address:'0x004643DF',
     name:'FUN_004643df',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/004643df.c'
   },
   (
@@ -623,7 +608,6 @@ export const nativeInitializeEmbeddedModal=defineNativeFunction(
   {
     address:'0x0046EEE5',
     name:'FUN_0046eee5',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046eee5.c'
   },
   (
@@ -694,7 +678,6 @@ export const nativeBuildItemDescription=defineNativeFunction(
   {
     address:'0x0040BF82',
     name:'FUN_0040bf82',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0040bf82.c'
   },
   (
@@ -738,7 +721,6 @@ export const nativeInitializeResultColumns=defineNativeFunction(
   {
     address:'0x00472281',
     name:'FUN_00472281',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/00472281.c'
   },
   (
@@ -803,7 +785,6 @@ export const nativeInitializeResultList=defineNativeFunction(
   {
     address:'0x0046F161',
     name:'FUN_0046f161',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046f161.c'
   },
   (
@@ -862,7 +843,6 @@ export const nativeDispatchResultPanelMessage=defineNativeFunction(
   {
     address:'0x0046EBC7',
     name:'FUN_0046ebc7',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046ebc7.c'
   },
   (
@@ -911,7 +891,6 @@ export const nativeInitializeDualPanelDialog=defineNativeFunction(
   {
     address:'0x0046EC96',
     name:'FUN_0046ec96',
-    status:'partial',
     evidence:'docs/native-main/pseudocode/0046ec96.c'
   },
   (

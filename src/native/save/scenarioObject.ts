@@ -3,10 +3,12 @@ import {NATIVE_E_PARTITION_SIZE} from './battleSave';
 
 export interface NativeScenarioObject {bytes:Uint8Array;}
 
+
 const SCENARIO_RECORD_COUNT=0x73;
 const SCENARIO_RECORD_STRIDE=0x40;
 const SCENARIO_RECORD_BASE=0x2044;
 const SCENARIO_OBJECT_SIZE=0x3e91;
+export const NATIVE_SCENARIO_SCRIPT_FLAG_COUNT=0x800;
 
 function requireRange(record:NativeScenarioObject,offset:number,length:number){
   if(offset<0||offset+length>record.bytes.length){
@@ -60,6 +62,78 @@ function writeBytes(record:NativeScenarioObject,offset:number,value:Uint8Array){
   requireRange(record,offset,value.length);
   record.bytes.set(value,offset);
 }
+
+/**
+ * Browser-side projection of native script flags. EEX opcode 11 writes
+ * `+0x38 + index*4` through 0x4184D1; opcode 5 reads the same table through
+ * 0x4184B2, and opcode 10 clears its first 0x100 entries via 0x415AD7.
+ */
+export function readScenarioObjectScriptFlags(
+  record:NativeScenarioObject
+):number[]{
+  return Array.from(
+    {length:NATIVE_SCENARIO_SCRIPT_FLAG_COUNT},
+    (_value,index)=>readU32(record,0x38+index*4)
+  );
+}
+
+export function writeScenarioObjectScriptFlags(
+  record:NativeScenarioObject,flags:ArrayLike<number>
+):void{
+  for(let index=0;index<NATIVE_SCENARIO_SCRIPT_FLAG_COUNT;index++){
+    writeU32(record,0x38+index*4,flags[index]??0);
+  }
+}
+
+/** Opcode 18 stores `selection + 1`; opcode 19 compares this dword. */
+export function readScenarioObjectChoiceResult(
+  record:NativeScenarioObject
+):number{
+  return readU32(record,0x2038);
+}
+
+export function writeScenarioObjectChoiceResult(
+  record:NativeScenarioObject,value:number
+):void{
+  writeU32(record,0x2038,value>>>0);
+}
+
+/** Opcode 40 scenario runtime option stored at +0x203C. */
+export function readScenarioObjectRuntimeOption(
+  record:NativeScenarioObject
+):number{
+  return readU32(record,0x203c);
+}
+
+export function writeScenarioObjectRuntimeOption(
+  record:NativeScenarioObject,value:number
+):void{
+  writeU32(record,0x203c,value>>>0);
+}
+
+/**
+ * Native script-loader position. 0x410273 indexes the EEX entry table with
+ * object +4, then adds object +8 to form the live cursor.
+ */
+export function readScenarioObjectScriptEntryIndex(
+  record:NativeScenarioObject
+):number{
+  return dateValue(record,4);
+}
+
+export function readScenarioObjectScriptByteOffset(
+  record:NativeScenarioObject
+):number{
+  return dateValue(record,8);
+}
+
+export function writeScenarioObjectScriptPosition(
+  record:NativeScenarioObject,entryIndex:number,byteOffset:number
+):void{
+  writeDateValue(record,4,entryIndex);
+  writeDateValue(record,8,byteOffset);
+}
+
 
 /** Original 0x410506: decode the ten-byte auxiliary block into scenario fields. */
 export const nativeReadScenarioAux=defineNativeFunction(

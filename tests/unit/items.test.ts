@@ -15,6 +15,13 @@ import {NativeGameRng} from '../../src/native/functions/rng';
 
 const read=(path:string)=>JSON.parse(readFileSync(path,'utf8'));
 
+const manualHostDefaults={
+  beginResource:()=>{},
+  endResource:()=>{},
+  maximumHp:()=>100,
+  maximumMp:()=>100
+};
+
 describe('native consumables',()=>{
   it('selects 0x46B742/46B41F/467146 item-list definitions',()=>{
     const item={bytes:new Uint8Array(0x19)};
@@ -246,7 +253,7 @@ describe('native consumables',()=>{
     new DataView(action.bytes.buffer).setUint32(4,0x004b2c50+4*0x24,true);
     new DataView(action.bytes.buffer).setUint32(0x0c,0x004a1b68+2*0x48,true);
     const calls:string[]=[];
-    const host:{call:(address:string,...args:number[])=>number}={call:(address:string,...args:number[])=>{
+    const host={...manualHostDefaults,call:(address:string,...args:number[])=>{
       calls.push(`${address}:${args.join(',')}`);
       if(address==='41c4e9')return 1;
       if(address==='45533d')return 4;
@@ -266,7 +273,7 @@ describe('native consumables',()=>{
     expect(new DataView(action.bytes.buffer).getUint32(0x1c,true)).toBe(1);
     expect(calls).toEqual([
       '41c4e9:100,4,0','43c42e:4,100','41c762:100,4294967295',
-      '403360:4','4065a0:2312','455123:4932176,8,9,4',
+      '403360:4','455123:4932176,8,9,4',
       '450984:4,4,4294962636,0,0,0,0,1',
       '472c90:4','43f6cd:4,0,4670'
     ]);
@@ -278,8 +285,8 @@ describe('native consumables',()=>{
     expect(new DataView(action.bytes.buffer).getUint32(0x10,true)).toBe(0);
     expect(new DataView(action.bytes.buffer).getUint32(0x1c,true)).toBe(1);
     expect(calls).toEqual([
-      '45533d:4,1,4,100','41c4e9:100,4,0','43c42e:4,100',
-      '41c762:100,4294967295','403360:4','4065a0:2312',
+      '45533d:4932176,4,1,4,100','41c4e9:100,4,0','43c42e:4,100',
+      '41c762:100,4294967295','403360:4',
       '455123:4932176,8,9,4',
       '450984:4,4,0,4294967244,0,0,0,1',
       '472840:4','43f70e:4,0,72'
@@ -291,14 +298,11 @@ describe('native consumables',()=>{
     const common={bytes:new Uint8Array(0x2a8)};
     common.bytes[0x26b]=2;
     const calls:string[]=[];
-    const host:{
-      categoryForItem:(itemId:number)=>number;
-      unitIdAtSlot:(slot:number)=>number;
-      call:(address:string,...args:number[])=>number;
-    }={
+    const host={
+      ...manualHostDefaults,
       categoryForItem:(itemId:number)=>itemId===87?63:66,
       unitIdAtSlot:()=>7,
-      call:(address:string,...args:number[])=>{
+      call:(address:string,...args:number[]):number=>{
         calls.push(`${address}:${args.join(',')}`);
         if(address==='45533d')return 4;
         if(address==='45f670')return 7;
@@ -325,7 +329,7 @@ describe('native consumables',()=>{
     };
     expect(nativeManualItemDispatch(cancelled,92,4,1,0,host,common)).toBe(0);
     expect(common.bytes[0x26b+5]).toBe(1);
-    expect(calls).toEqual(['45533d:4,1,4,92']);
+    expect(calls).toEqual(['45533d:4932176,4,1,4,92']);
   });
 
   it('binds an externally selected HP target and preserves cancellation',()=>{
@@ -333,7 +337,7 @@ describe('native consumables',()=>{
     action.bytes[0]=100;action.bytes[2]=4;action.bytes[0x18]=1;
     const calls:string[]=[];
     let selected=9;
-    const host:{call:(address:string,...args:number[])=>number}={call:(address:string,...args:number[])=>{
+    const host={...manualHostDefaults,call:(address:string,...args:number[]):number=>{
       calls.push(`${address}:${args.join(',')}`);
       if(address==='45533d')return selected;
       if(address==='45f670')return 7;
@@ -348,7 +352,7 @@ describe('native consumables',()=>{
     action.bytes[3]=1;
     nativeManualHpController(action,false,host);
     expect(action.bytes[3]).toBe(255);
-    expect(calls).toEqual(['45533d:4,1,4,100']);
+    expect(calls).toEqual(['45533d:4932176,4,1,4,100']);
   });
 
   it('maps effect class and target-kind boundaries',()=>{
@@ -377,6 +381,18 @@ describe('native consumables',()=>{
     expect(nativeEffectTargetSlots({...targetSlots,targetKind:2})).toEqual([3]);
     expect(nativeEffectTargetSlots({...targetSlots,origin:{x:7,y:7},targetKind:0}))
       .toEqual([0]);
+    const occupancy=Uint8Array.from({length:400},()=>0xff);
+    expect(nativeEffectTargetSlots({
+      ...targetSlots,targetKind:0,occupancy
+    })).toEqual([0]);
+    occupancy[5*20+5]=0x80;
+    expect(nativeEffectTargetSlots({
+      ...targetSlots,targetKind:0,occupancy
+    })).toEqual([0]);
+    occupancy[5*20+5]=35;
+    expect(nativeEffectTargetSlots({
+      ...targetSlots,targetKind:0,occupancy
+    })).toEqual([]);
     const adapterOccupants=[
       {slot:35,x:5,y:5,hp:10},{slot:36,x:6,y:5,hp:10},{slot:3,x:4,y:5,hp:10}
     ];
@@ -415,6 +431,37 @@ describe('native consumables',()=>{
       scoreTarget:(_effect,slot)=>slot===35?10:0
     });
     expect(dynamic).toEqual({score:20,target:255,effectKind:0});
+
+    const sameSide=nativeEvaluateAiEffects({
+      actorSlot:0,actorTargetSlot:255,origin:{x:5,y:5},
+      occupants:[
+        {slot:3,x:4,y:5,hp:10},
+        {slot:35,x:6,y:5,hp:10}
+      ],
+      width:20,height:20,
+      effects:[{effectId:39,targetShape:0,effectShape:0}],
+      scoreTarget:(_effect,slot)=>slot===3?5:1
+    });
+    expect(sameSide).toEqual({score:5,target:3,effectKind:39});
+
+    const multipleTargets=nativeEvaluateAiEffects({
+      actorSlot:0,actorTargetSlot:255,origin:{x:5,y:5},
+      occupants:[
+        {slot:0,x:5,y:5,hp:10},
+        {slot:35,x:4,y:5,hp:10},
+        {slot:36,x:6,y:5,hp:10}
+      ],width:20,height:20,
+      effects:[{effectId:10,targetShape:13,effectShape:0}],
+      scoreTarget:(_effect,slot)=>slot===35?20:slot===36?10:0
+    });
+    expect(multipleTargets).toEqual({score:20,target:35,effectKind:10});
+
+    const nativeAggregation=read(
+      'analysis/native-ai-effect-aggregation.json'
+    );
+    expect(nativeAggregation.normal).toMatchObject({
+      score:10,calls:2,selectedTarget:1,selectedEffect:10
+    });
   });
 
   it('matches all 1728 native strategy HP/MP resource writes',()=>{
@@ -451,6 +498,30 @@ describe('native consumables',()=>{
       expect(actual,JSON.stringify(row)).toBe(row.expected);
       if(rng)expect(rng.state,JSON.stringify(row)).toBe(row.expected_seed);
     }
+  });
+
+  it('preserves the 0x423EDC(8) pre-draw before effect 38 magnitude',()=>{
+    const rng=new NativeGameRng(0);
+    expect(rng.bounded(8)).toBe(0);
+    const magnitude=nativeEffectMagnitude({
+      effectId:38,attack:55,defend:20,level:1,
+      attackTier:3,defendTier:3,targetHp:79,targetMp:5,
+      targetClassId:40,terrain:0
+    },rng);
+    expect(magnitude).toBe(48);
+    expect(rng.state).toBe(2802067423);
+  });
+
+  it('uses the full 0x43B73F chance and skips jitter on a miss',()=>{
+    const rng=new NativeGameRng(987654321);
+    const magnitude=nativeEffectMagnitude({
+      effectId:10,attack:1,defend:100,level:9,
+      attackTier:3,defendTier:3,targetHp:182,targetMp:17,
+      targetClassId:40,terrain:0,accuracy:0
+    },rng);
+    expect({magnitude,rngState:rng.state}).toEqual({
+      magnitude:0,rngState:3195974038
+    });
   });
 
   it('preserves the complete 0x43BFAA coefficient switch',()=>{
@@ -539,6 +610,20 @@ describe('native consumables',()=>{
     expect(nativeEffectScore({...base,effectId:44,targetMovementType:3,targetClassFiltered:true})).toBe(12);
     expect(nativeEffectScore({...base,effectId:46,targetMovementType:4})).toBe(30);
     expect(nativeEffectScore({...base,effectId:57,targetMovementType:5})).toBe(17);
+    let random4Calls=0,random5Calls=0;
+    const lazyRandom={
+      ...base,effectId:57,
+      random4:()=>{random4Calls++;return 7;},
+      random5:()=>{random5Calls++;return 9;}
+    };
+    expect(nativeEffectScore({...lazyRandom,eligible:false})).toBe(0);
+    expect([random4Calls,random5Calls]).toEqual([0,0]);
+    expect(nativeEffectScore({...lazyRandom,targetMovementType:0})).toBe(15);
+    expect([random4Calls,random5Calls]).toEqual([0,0]);
+    expect(nativeEffectScore({...lazyRandom,targetMovementType:5})).toBe(17);
+    expect([random4Calls,random5Calls]).toEqual([1,0]);
+    expect(nativeEffectScore({...lazyRandom,targetMovementType:4})).toBe(9);
+    expect([random4Calls,random5Calls]).toEqual([1,1]);
   });
 
   it('composes effect availability, target and faction gates in native order',()=>{
@@ -554,6 +639,28 @@ describe('native consumables',()=>{
     expect(nativeAiEffectTargetScore(context)).toBe(10);
     expect(nativeAiEffectTargetScore({...context,targetTerrain:255})).toBe(0);
     expect(nativeAiEffectTargetScore({...context,target:{...target,slot:3}})).toBe(0);
+  });
+
+  it('evaluates 0x43BFAA only in native damage-score branches',()=>{
+    let calls=0;
+    const context={
+      effectId:9,effectRelation:0,battleModeValue:0,hasEffectSource:true,
+      actor:{slot:15,unitId:15,hp:50,maxHp:100,mp:20,maxMp:30,
+        actionMode:0,movementType:0,classByte2b:0,classByte5:0,
+        menuByte1e:0,classFiltered:false,nativeState:2,
+        stateBytes:{byte18:0,byte19:0,byte1a:0,byte1b:0,byte1c:0,byte1d:0}},
+      target:{slot:35,unitId:146,hp:50,maxHp:100,mp:20,maxMp:30,
+        actionMode:0,movementType:0,classByte2b:0,classByte5:0,
+        menuByte1e:0,classFiltered:false,nativeState:2,
+        stateBytes:{byte18:0,byte19:0,byte1a:0,byte1b:0,byte1c:0,byte1d:0}},
+      targetTerrain:0,targetStatusFlags:0,targetRelation:false,
+      predictedDamage:()=>{calls++;return 10;},
+      effectAttackValue:0,multiTargetBonus:0,random4:0,random5:0
+    };
+    expect(nativeAiEffectTargetScore(context)).toBe(0);
+    expect(calls).toBe(0);
+    expect(nativeAiEffectTargetScore({...context,effectId:10})).toBe(10);
+    expect(calls).toBe(1);
   });
 
   it('matches all 4200 native multi-target score aggregations',()=>{
@@ -631,6 +738,125 @@ describe('native consumables',()=>{
         .toEqual({hp:row.hp,mp:row.mp,completed:row.returned,stock:row.finalStock});
     }
   });
+
+  it('runs the real 0x41DC43 dispatcher success and inventory paths',()=>{
+    const action={bytes:new Uint8Array(0x40)};
+    const common={bytes:new Uint8Array(0x2a8)};
+    const calls:string[]=[];
+    let eligible=true;
+    const host={
+      ...manualHostDefaults,
+      call:(address:string,...args:number[])=>{
+        calls.push(`${address}:${args.join(',')}`);
+        if(address==='45533d')return 4;
+        if(address==='45f670')return 7;
+        if(address==='41c4e9')return eligible?1:0;
+        if(address==='43c42e')return 30;
+        if(address==='403360')return 0x0506;
+        if(address==='472c90')return 50;
+        return 0;
+      },
+      categoryForItem:()=>63,
+      unitIdAtSlot:()=>7
+    };
+    common.bytes[0x26b]=1;
+    expect(nativeManualItemDispatch(
+      action,87,4,1,0,host,common
+    )).toBe(1);
+    expect(common.bytes[0x26b]).toBe(0);
+    expect(calls.filter(value=>value.startsWith('479a01:'))).toHaveLength(2);
+
+    calls.length=0;
+    common.bytes[0x26b]=1;
+    expect(nativeManualItemDispatch(
+      action,87,4,1,1,host,common
+    )).toBe(1);
+    expect(common.bytes[0x26b]).toBe(1);
+
+    calls.length=0;
+    eligible=false;
+    expect(nativeManualItemDispatch(
+      action,87,4,1,0,host,common
+    )).toBe(0);
+    expect(common.bytes[0x26b]).toBe(1);
+    expect(calls.some(value=>value.startsWith('479a01:'))).toBe(false);
+  });
+
+  it('matches the native 0x57 counter dispatcher oracle',()=>{
+    const oracle=read('docs/reverse-engineering/native-counter-item-dispatch.json');
+    expect(oracle.total).toBe(320);
+    expect(oracle.passed).toBe(320);
+    for(const row of oracle.rows){
+      const actorHp:Record<number,number>={4:row.current,9:row.current};
+      const presentation:number[][]=[];
+      const camera:number[][]=[];
+      const refresh:number[]=[];
+      const action={bytes:new Uint8Array(0x40)};
+      const common={bytes:new Uint8Array(0x2a8)};
+      common.bytes[0x26b]=row.stock;
+      const result=nativeManualItemDispatch(
+        action,87,4,row.targetMode,row.freeUse,{
+          ...manualHostDefaults,
+          call:(address:string,...args:number[])=>{
+            if(address==='45533d')return row.selected;
+            if(address==='45f670')return 7+(args[0]??0);
+            if(address==='41c4e9')return 1;
+            if(address==='43c42e'){
+              return nativeItemRestoreAmount(
+                63,row.value,actorHp[args[0]??4],100
+              );
+            }
+            if(address==='403360'){
+              const slot=args[0]??4;
+              return (5+slot)|((6+slot)<<8);
+            }
+            if(address==='455123'){
+              camera.push([args[1]??0,args[2]??0]);
+              return 0;
+            }
+            if(address==='450984'){
+              presentation.push([
+                args[0]??0,args[1]??0,(args[2]??0)|0,args[3]??0,
+                args[4]??0,args[5]??0,args[6]??0,args[7]??0
+              ]);
+              return 0;
+            }
+            if(address==='472c90')return actorHp[args[0]??4]??0;
+            if(address==='43f6cd'){
+              actorHp[args[0]??4]=Math.min(100,args[2]??0);
+              return actorHp[args[0]??4]!;
+            }
+            if(address==='479a01'){
+              refresh.push(args[0]??0);
+              return 0;
+            }
+            return 0;
+          },
+          categoryForItem:()=>63,
+          unitIdAtSlot:(slot:number)=>7+slot
+        },common
+      );
+      const selected=action.bytes[3];
+      expect({
+        targetMode:row.targetMode,selected:row.selected,
+        freeUse:row.freeUse,stock:row.stock,value:row.value,
+        current:row.current,result,actionSelected:selected,
+        actionSuccess:new DataView(action.bytes.buffer).getUint32(0x1c,true),
+        finalTargetHp:actorHp[9],finalOwnerHp:actorHp[4],
+        finalStock:common.bytes[0x26b],presentationFrames:presentation,
+        cameraCalls:camera,refreshCalls:refresh,
+        observedHp:selected===255?row.current:actorHp[selected]
+      }).toEqual({
+        targetMode:row.targetMode,selected:row.selected,
+        freeUse:row.freeUse,stock:row.stock,value:row.value,
+        current:row.current,result:row.result,actionSelected:row.actionSelected,
+        actionSuccess:row.actionSuccess,finalTargetHp:row.finalTargetHp,
+        finalOwnerHp:row.finalOwnerHp,finalStock:row.finalStock,
+        presentationFrames:row.presentationFrames,cameraCalls:row.cameraCalls,
+        refreshCalls:row.refreshCalls,observedHp:row.observedHp
+      });
+    }
+  });
 });
 
 describe('native status and stat items',()=>{
@@ -638,7 +864,7 @@ describe('native status and stat items',()=>{
     const action={bytes:new Uint8Array(0x40)};
     action.bytes[0]=92;action.bytes[1]=65;action.bytes[2]=4;action.bytes[0x18]=1;
     const calls:string[]=[];
-    const host:{call:(address:string,...args:number[])=>number}={call:(address:string,...args:number[])=>{
+    const host={...manualHostDefaults,call:(address:string,...args:number[]):number=>{
       calls.push(`${address}:${args.join(',')}`);
       if(address==='45533d')return 4;
       if(address==='45f670')return 7;
@@ -649,7 +875,7 @@ describe('native status and stat items',()=>{
     expect(action.bytes[3]).toBe(4);
     expect(new DataView(action.bytes.buffer).getUint32(0x1c,true)).toBe(1);
     expect(calls).toEqual([
-      '45533d:4,1,4,92','45f670:4','41c4e9:92,4,0',
+      '45533d:4932176,4,1,4,92','45f670:4','41c4e9:92,4,0',
       '41c762:92,44','418da0:4,8'
     ]);
     calls.length=0;
@@ -658,7 +884,7 @@ describe('native status and stat items',()=>{
       return address==='45533d'?255:0;
     };
     nativeStatusRemovalController(action,host);
-    expect(calls).toEqual(['45533d:4,1,4,92']);
+    expect(calls).toEqual(['45533d:4932176,4,1,4,92']);
   });
 
   it('runs every native stat-fruit getter, setter and state update branch',()=>{
@@ -672,13 +898,18 @@ describe('native status and stat items',()=>{
     for(const row of cases){
       const action={bytes:new Uint8Array(0x40)};
       action.bytes[0]=98;action.bytes[1]=row.category;action.bytes[2]=4;action.bytes[0x18]=1;
+      new DataView(action.bytes.buffer).setUint32(
+        0x14,0x004a1140+98*0x19,true
+      );
       const calls:string[]=[];
-      const host:{call:(address:string,...args:number[])=>number}={call:(address:string,...args:number[])=>{
+      const host={...manualHostDefaults,call:(address:string,...args:number[])=>{
         calls.push(`${address}:${args.join(',')}`);
         if(address==='45533d')return 4;
         if(address==='45f670')return 7;
         if(address==='41c4e9')return 1;
-        if(address==='41dd70')return args[0]===98?2:10;
+        if(address==='41dd70'){
+          return args[0]===0x004a1140+98*0x19?2:10;
+        }
         if(['41de30','41deb0','41de70','41df30','41def0'].includes(address))return 5;
         if(address==='41df90'||address==='41dfb0'||address==='41ddf0'||address==='41ddb0')return 10;
         return 0;
@@ -695,7 +926,7 @@ describe('native status and stat items',()=>{
     const action={bytes:new Uint8Array(0x40)};
     action.bytes[0]=103;action.bytes[1]=75;action.bytes[2]=4;action.bytes[0x18]=1;
     const calls:string[]=[];
-    const host:{call:(address:string,...args:number[])=>number}={call:(address:string,...args:number[])=>{
+    const host={...manualHostDefaults,call:(address:string,...args:number[])=>{
       calls.push(`${address}:${args.join(',')}`);
       if(address==='45533d')return 4;
       if(address==='45f670')return 7;
@@ -705,14 +936,14 @@ describe('native status and stat items',()=>{
       if(address==='40721b')return 120;
       if(address==='40724a')return 60;
       return 0;
-    }};
+    },maximumHp:()=>120,maximumMp:()=>60};
     nativeExperienceItemController(action,host);
     expect(new DataView(action.bytes.buffer).getUint32(0x1c,true)).toBe(1);
     expect(calls).toEqual([
-      '45533d:4,1,4,103','45f670:4','41c4e9:103,4,0',
+      '45533d:4932176,4,1,4,103','45f670:4','41c4e9:103,4,0',
       '41c762:103,4294967295','406650:4','41dd70:103',
-      '408950:4,199,1','40721b:4','43f6cd:4,103,120',
-      '40724a:4','43f70e:4,103,60'
+      '408950:4,199,1','43f6cd:4,103,120',
+      '43f70e:4,103,60'
     ]);
   });
 
@@ -721,16 +952,31 @@ describe('native status and stat items',()=>{
     action.bytes[0]=97;action.bytes[1]=76;action.bytes[2]=4;action.bytes[0x18]=1;
     const calls:string[]=[];
     let classId=0;
-    const host:{call:(address:string,...args:number[])=>number}={call:(address:string,...args:number[])=>{
+    const battleView={bytes:new Uint8Array(0x20)};
+    const host={
+      ...manualHostDefaults,
+      battleView:()=>battleView,
+      beginResource:()=>{calls.push('begin-resource');},
+      endResource:()=>{calls.push('end-resource');},
+      maximumHp:()=>120,
+      maximumMp:()=>60,
+      unitName:()=>Uint8Array.of(0xb2,0xdc,0xb2,0xd9),
+      className:()=>Uint8Array.of(0xd6,0xd8,0xb2,0xbd,0xb1,0xf8),
+      effectName:()=>Uint8Array.of(0xbb,0xf0,0xb5,0xd8),
+      presentFormattedMessage:(format:Uint8Array,mode:number,args:readonly Uint8Array[])=>{
+        calls.push(`message:${mode}:${Buffer.from(format).toString('hex')}:${
+          args.map(arg=>Buffer.from(arg).toString('hex')).join('|')
+        }`);
+      },
+      call:(address:string,...args:number[]):number=>{
       calls.push(`${address}:${args.join(',')}`);
       if(address==='45533d')return 4;
       if(address==='45f670')return 7;
       if(address==='41c4e9')return 1;
       if(address==='406610'||address==='41df70')return classId;
       if(address==='4095a0')return args[1]===5?5:1;
-      if(address==='40721b')return 120;
-      if(address==='40724a')return 60;
       if(address==='409500')return 7;
+      if(address==='403360')return 0x0205;
       if(address==='43fc48')return 12;
       if(address==='40dff0'){
         classId=args[1]??0;
@@ -739,7 +985,8 @@ describe('native status and stat items',()=>{
       if(address==='409580')return args[0]===0&&args[1]===1?5:0;
       if(address==='4065d0')return 15;
       return 0;
-    }};
+      }
+    };
     nativePromotionItemController(action,host);
     expect(new DataView(action.bytes.buffer).getUint32(0x1c,true)).toBe(1);
     expect(calls).toContain('41c762:97,4294967295');
@@ -750,9 +997,22 @@ describe('native status and stat items',()=>{
     expect(calls).toContain('45778f:7,11,0,0');
     expect(calls).toContain('40dff0:4,1');
     expect(calls).toContain('47467a:4942256,33,1');
-    expect(calls).toContain('45f710:0');
-    expect(calls.slice(-2)).toEqual(['43fe2c:4','43fcc9:4']);
-    expect(calls.indexOf('40dff0:4,1')).toBeLessThan(calls.indexOf('45f710:0'));
+    expect(calls).toContain(`45f710:${0x004af4c0}`);
+    expect(calls).toContain('41df70:4');
+    expect(calls).toContain(
+      'message:2:2573b5c4b1f8d6d6cce1c9fdceaa2573a3a100:b2dcb2d9|d6d8b2bdb1f8'
+    );
+    expect(calls).toContain(
+      'message:2:d1a7bbe1c1cba1b82573a1b9b2dfc2d4a3a100:bbf0b5d8'
+    );
+    expect(calls).toContain('47fcfd:0,0,2304');
+    expect(calls).toContain('4036f9:5,2');
+    expect(calls.some(call=>call.startsWith('45137c:240,152,'))).toBe(true);
+    expect(calls.some(call=>call.startsWith('44fa1f:'))).toBe(false);
+    expect(calls).toContain('begin-resource');
+    expect(calls.slice(-3)).toEqual(['43fe2c:4','43fcc9:4','end-resource']);
+    expect(calls.indexOf('40dff0:4,1'))
+      .toBeLessThan(calls.indexOf(`45f710:${0x004af4c0}`));
   });
 
   it('matches 13328 eligibility and 2560 status writebacks',()=>{
@@ -813,11 +1073,12 @@ describe('native status and stat items',()=>{
 
   it('removes 0x468CDC item slots only through accepted callbacks',()=>{
     const controller={bytes:new Uint8Array(4)};
-    const common={bytes:new Uint8Array(0x40)};
-    common.bytes.set([5,6,7],0x2e+2*3);
+    const owner={bytes:new Uint8Array(0x40)};
+    const common={bytes:new Uint8Array(0x40).fill(9)};
+    owner.bytes.set([5,6,7],0x2e+2*3);
     const calls:string[]=[];
     const host={
-      commonRecord:()=>common,
+      ownerRecord:()=>owner,
       callbackObject:()=>'callback',
       invokeSlot58:(object:unknown,item:Uint8Array)=>{
         calls.push(`${String(object)}:${[...item]}`);
@@ -825,9 +1086,11 @@ describe('native status and stat items',()=>{
       }
     };
     expect(nativeRemoveItem(controller,2,host)).toBe(0);
-    expect([...common.bytes.slice(0x34,0x37)]).toEqual([5,6,7]);
+    expect([...owner.bytes.slice(0x34,0x37)]).toEqual([5,6,7]);
+    expect([...common.bytes.slice(0x34,0x37)]).toEqual([9,9,9]);
     expect(nativeRemoveItem(controller,2,host)).toBe(1);
-    expect([...common.bytes.slice(0x34,0x37)]).toEqual([255,0,0]);
+    expect([...owner.bytes.slice(0x34,0x37)]).toEqual([255,0,0]);
+    expect([...common.bytes.slice(0x34,0x37)]).toEqual([9,9,9]);
     expect(nativeRemoveItem(controller,2,host)).toBe(1);
     expect(calls).toEqual([
       'callback:5,6,7','callback:5,6,7'

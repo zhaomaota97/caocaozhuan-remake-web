@@ -19,7 +19,9 @@ import {
   nativeInitializeEffectController,type NativeEffectControllerDependencies
 } from '../../src/native/functions/strategyController';
 import {nativeEquipmentAttributeSlotScore} from '../../src/native/functions/attributes';
-import {nativeEffectPrimaryScore} from '../../src/native/functions/strategyScoring';
+import {
+  nativeEffectPrimaryScore,nativeTargetPower
+} from '../../src/native/functions/strategyScoring';
 import {nativeRangeTargetSlots} from '../../src/native/functions/ai';
 import {NativeGameRng,nativeRandomBounded,nativeRandomChance} from '../../src/native/functions/rng';
 
@@ -73,8 +75,8 @@ function dependencies():NativeEffectControllerDependencies{
     controller2378d:vi.fn(),controller23960:vi.fn(),controller23b2f:vi.fn(),
     controller23cc0:vi.fn(),controller23d6c:vi.fn(),controller23edc:vi.fn(),
     controller2423a:vi.fn(),controller24513:vi.fn(),controller24810:vi.fn(),
-    controller24e9e:vi.fn(),selectResource:vi.fn(()=>0),
-    setRequestState:vi.fn(),advanceRequest:vi.fn(),
+    controller24e9e:vi.fn(),startEffectClip:vi.fn(()=>0),
+    setRequestState:vi.fn(),resetRequest:vi.fn(),
     applyEffectResourceWriteback:vi.fn()
   };
 }
@@ -147,55 +149,55 @@ describe('native strategy controller ports',()=>{
     });
     expect(result).toBe(0);
     expect(deps.controller2313e).not.toHaveBeenCalled();
-    expect(deps.selectResource).not.toHaveBeenCalled();
+    expect(deps.startEffectClip).not.toHaveBeenCalled();
     expect(deps.applyEffectResourceWriteback).not.toHaveBeenCalled();
   });
 
   it('writes the clip return and commits before the 0x422F0D boundary',()=>{
     const input=fixture(3,1),deps=dependencies();
     const order:string[]=[];
-    deps.selectResource=vi.fn(()=>{order.push('clip');return 0x1234;});
+    deps.startEffectClip=vi.fn(()=>{order.push('clip');return 1;});
     deps.controller2313e=vi.fn(state=>{order.push('controller');setDword(state,0x4ac,9);});
     deps.setRequestState=vi.fn(()=>{order.push('commit-state');});
-    deps.advanceRequest=vi.fn(()=>{order.push('commit-advance');});
+    deps.resetRequest=vi.fn(()=>{order.push('commit-reset');});
     deps.applyEffectResourceWriteback=vi.fn(()=>{order.push('writeback');});
     const result=nativeDispatchEffectController({
       ...input,battleModeValue:0,actorHp:10,hasEffectSource:true,dependencies:deps
     });
     expect(result).toBe(9);
-    expect(dword(input.state,0x4b0)).toBe(0x1234);
+    expect(dword(input.state,0x4b0)).toBe(1);
     expect(input.state[0x254]).toBe(0x40);
-    expect(deps.selectResource).toHaveBeenCalledWith('MCALL_00_E5');
+    expect(deps.startEffectClip).toHaveBeenCalledWith('MCALL00.E5');
     expect(order).toEqual([
-      'clip','controller','commit-state','commit-advance','writeback'
+      'clip','controller','commit-state','commit-reset','writeback'
     ]);
   });
 
   it('routes every captured effect through the 0x425627 native switch',()=>{
     const routes:Record<number,[string,number,number]>={
-      0:['2313e',0,0x40],1:['2313e',0,0x40],2:['2313e',0,0x40],
-      3:['2313e',0,0x40],4:['2313e',0,0x40],5:['2313e',0,0x40],
-      6:['2313e',0,0x40],7:['2313e',0,0x40],8:['2313e',0,0x40],
-      9:['2313e',0,0x40],10:['2313e',0,0x40],11:['2313e',0,0x40],
-      12:['2313e',0,0x40],13:['2313e',0,0x40],14:['2423a',0,0x40],
-      15:['2313e',0,0x40],16:['2313e',0,0x40],17:['2313e',0,0x40],
-      18:['2313e',0,0x40],19:['2313e',0,0x40],20:['2313e',0,0x40],
-      21:['2313e',0,0x40],22:['2313e',0,0x50],23:['2335b',0,0x62],
-      24:['2335b',0,0x62],25:['2335b',0,0x64],26:['2335b',0,0x64],
-      27:['2335b',0,0x60],28:['2335b',0,0x60],29:['2335b',0,0x61],
-      30:['2335b',0,0x61],31:['23549',0,0x71],32:['23549',0,0x71],
-      33:['23549',0,0x70],34:['23549',0,0x70],35:['23549',0,0x72],
-      36:['23549',0,0x72],37:['23549',0,0x74],38:['23edc',0,0xff],
-      39:['2378d',0,0x80],40:['2378d',0,0x80],41:['2378d',0,0x80],
-      42:['2378d',0,0x80],43:['2378d',0,0x80],44:['2378d',0,0x90],
-      45:['2378d',0,0x90],46:['23549',1,0xbf],47:['23549',1,0xbf],
-      48:['2335b',1,0xa8],49:['2335b',1,0xa2],50:['2335b',1,0xa2],
-      51:['2335b',1,0xa4],52:['2335b',1,0xa4],53:['2335b',1,0xa0],
-      54:['2335b',1,0xa0],55:['2335b',1,0xa1],56:['2335b',1,0xa1],
-      57:['23960',0,0xb8],58:['23b2f',0,0xc0],59:['23b2f',0,0xc0],
-      60:['23b2f',0,0xc0],61:['23cc0',0,0xa0],62:['23d6c',0,0x90],
-      63:['23cc0',0,0xaf],64:['24e9e',0,0x40],65:['2313e',0,0x40],
-      66:['24810',0,0xff],67:['24513',0,0xbf]
+      0:['42313e',0,0x40],1:['42313e',0,0x40],2:['42313e',0,0x40],
+      3:['42313e',0,0x40],4:['42313e',0,0x40],5:['42313e',0,0x40],
+      6:['42313e',0,0x40],7:['42313e',0,0x40],8:['42313e',0,0x40],
+      9:['42313e',0,0x40],10:['42313e',0,0x40],11:['42313e',0,0x40],
+      12:['42313e',0,0x40],13:['42313e',0,0x40],14:['42423a',0,0x40],
+      15:['42313e',0,0x40],16:['42313e',0,0x40],17:['42313e',0,0x40],
+      18:['42313e',0,0x40],19:['42313e',0,0x40],20:['42313e',0,0x40],
+      21:['42313e',0,0x40],22:['42313e',0,0x50],23:['42335b',0,0x62],
+      24:['42335b',0,0x62],25:['42335b',0,0x64],26:['42335b',0,0x64],
+      27:['42335b',0,0x60],28:['42335b',0,0x60],29:['42335b',0,0x61],
+      30:['42335b',0,0x61],31:['423549',0,0x71],32:['423549',0,0x71],
+      33:['423549',0,0x70],34:['423549',0,0x70],35:['423549',0,0x72],
+      36:['423549',0,0x72],37:['423549',0,0x74],38:['423edc',0,0xff],
+      39:['42378d',0,0x80],40:['42378d',0,0x80],41:['42378d',0,0x80],
+      42:['42378d',0,0x80],43:['42378d',0,0x80],44:['42378d',0,0x90],
+      45:['42378d',0,0x90],46:['423549',1,0xbf],47:['423549',1,0xbf],
+      48:['42335b',1,0xa8],49:['42335b',1,0xa2],50:['42335b',1,0xa2],
+      51:['42335b',1,0xa4],52:['42335b',1,0xa4],53:['42335b',1,0xa0],
+      54:['42335b',1,0xa0],55:['42335b',1,0xa1],56:['42335b',1,0xa1],
+      57:['423960',0,0xb8],58:['423b2f',0,0xc0],59:['423b2f',0,0xc0],
+      60:['423b2f',0,0xc0],61:['423cc0',0,0xa0],62:['423d6c',0,0x90],
+      63:['423cc0',0,0xaf],64:['424e9e',0,0x40],65:['42313e',0,0x40],
+      66:['424810',0,0xff],67:['424513',0,0xbf]
     };
     for(let effectId=0;effectId<68;effectId++){
       const input=fixture(effectId),deps=dependencies();
@@ -207,7 +209,7 @@ describe('native strategy controller ports',()=>{
         'controller24e9e'
       ] as const){
         deps[name]=vi.fn((_state:Uint8Array,...args:number[])=>{
-          calls.push(`${name.slice('controller'.length)}:${args[0]??0}`);
+          calls.push(`4${name.slice('controller'.length)}:${args[0]??0}`);
         });
       }
       nativeDispatchEffectController({
@@ -426,6 +428,7 @@ describe('native strategy controller ports',()=>{
       effectDefinitions:setup.input.effectDefinitions,
       classRecords:setup.classRecords,activeUnitId:8,
       attributeSlots:setup.attributeSlots,attributeItems:setup.attributeItems,
+      rng:new NativeGameRng(1),
       targetEquipmentValue:(slot)=>{calls.push(`equip:${slot}`);return setup.targetEquipmentValue(slot);},
       ...setup.rangeMemory,
       dependencies:{
@@ -443,6 +446,42 @@ describe('native strategy controller ports',()=>{
     expect([state[0x255],state[0x256]]).toEqual([0x80,0x80]);
     expect([dword(state,0x84)|0,dword(state,0x88)|0]).toEqual([-40,-40]);
     expect([...state.slice(0x4ac,0x4b0)]).toEqual([1,0,0,0]);
+  });
+
+  it('uses the selected source-slot power for every 0x43C548 target',()=>{
+    const setup=multiTargetInput();
+    // Battle records 2 and 3 resolve character 8 and 9 respectively. The
+    // native `this` record remains each current target, but 0x43C548 reads the
+    // FUN_0043F5E3 power from `param_2`, which controller 0x42378D supplies as
+    // state[1] (slot 1). Both targets must therefore use character 8's power.
+    setup.characterRecords[8].bytes[0x17]=20;
+    setup.characterRecords[9].bytes[0x17]=100;
+    const sourcePower=nativeTargetPower({
+      battleRecord:setup.input.battleRecords[1],
+      characterRecord:setup.characterRecords[8],
+      slots:setup.attributeSlots,items:setup.attributeItems
+    });
+    const expected=-((sourcePower/10|0)+0x28);
+    nativeExecuteMultiTargetEffect({
+      state:setup.input.state,actorRecord:setup.actorRecord,
+      battleRecords:setup.input.battleRecords,
+      characterRecords:setup.characterRecords,
+      effectDefinitions:setup.input.effectDefinitions,
+      classRecords:setup.classRecords,activeUnitId:8,
+      attributeSlots:setup.attributeSlots,attributeItems:setup.attributeItems,
+      rng:new NativeGameRng(1),
+      targetEquipmentValue:setup.targetEquipmentValue,
+      ...setup.rangeMemory,
+      dependencies:{
+        selectCurrentTarget:()=>1,targetEligible:()=>1,
+        prepareEffectPresentation:()=>{},
+        executeEffectTargets:()=>{}
+      }
+    });
+    expect([
+      dword(setup.input.state,0x84)|0,
+      dword(setup.input.state,0x88)|0
+    ]).toEqual([expected,expected]);
   });
 
   function chanceTargetInput(){
@@ -474,7 +513,7 @@ describe('native strategy controller ports',()=>{
     };
   }
 
-  it('stops 0x423960 before target generation when eligibility fails',()=>{
+  it('stops 0x4423960 before target generation when eligibility fails',()=>{
     const setup=chanceTargetInput(),calls:string[]=[];
     nativeExecuteChanceTargetEffect({
       state:setup.input.state,actorRecord:setup.actorRecord,
@@ -495,7 +534,7 @@ describe('native strategy controller ports',()=>{
     expect(calls).toEqual(['select','eligible']);
   });
 
-  it('preserves the 0x423960 chance and score loop',()=>{
+  it('preserves the 0x4423960 chance and score loop',()=>{
     const setup=chanceTargetInput(),calls:string[]=[];
     const state=setup.input.state;
     nativeExecuteChanceTargetEffect({
@@ -665,6 +704,7 @@ describe('native strategy controller ports',()=>{
     const setup=statusTargetInput(0x17),calls:string[]=[];
     const state=setup.input.state;
     state[0x254]=0x62;
+    state.fill(7,0x4ad,0x4b0);
     nativeExecuteStatusTargetEffect({
       state,actorRecord:setup.actorRecord,argument:1,
       battleRecords:setup.input.battleRecords,
@@ -690,13 +730,14 @@ describe('native strategy controller ports',()=>{
     expect([dword(state,0x2d0),dword(state,0x2d4)]).toEqual([10,3]);
     expect([dword(state,0x2d8),dword(state,0x2dc)]).toEqual([0,0]);
     expect([state[0x255],state[0x256]]).toEqual([0x62,0]);
-    expect(dword(state,0x4ac)).toBe(1);
+    expect([...state.slice(0x4ac,0x4b0)]).toEqual([1,0,0,0]);
   });
 
-  it('preserves 0x423549 chance, magnitude and score order',()=>{
+  it('preserves 0x4423549 chance, magnitude and score order',()=>{
     const setup=statusTargetInput(0x1f),calls:string[]=[];
     const state=setup.input.state;
     state[0x254]=0x71;
+    state.fill(7,0x4ad,0x4b0);
     nativeExecuteMagnitudeStatusTargetEffect({
       state,actorRecord:setup.actorRecord,argument:0,
       battleRecords:setup.input.battleRecords,
@@ -727,7 +768,7 @@ describe('native strategy controller ports',()=>{
     expect([dword(state,0x2d8),dword(state,0x2dc)]).toEqual([0,24]);
     expect([state[0x255],state[0x256]]).toEqual([0x71,0]);
     expect([dword(state,0x84),dword(state,0x88)]).toEqual([0,25]);
-    expect(dword(state,0x4ac)).toBe(1);
+    expect([...state.slice(0x4ac,0x4b0)]).toEqual([1,0,0,0]);
   });
 
   function scannedTargetInput(withTargets:boolean){
@@ -862,7 +903,7 @@ describe('native strategy controller ports',()=>{
     };
   }
 
-  it('preserves 0x424513 same-side scoring and HP/state writeback',()=>{
+  it('preserves 0x4424513 same-side scoring and HP/state writeback',()=>{
     const setup=sameSideInput(),calls:string[]=[];
     const state=setup.input.state;
     nativeExecuteSameSideEffect({
@@ -1006,7 +1047,7 @@ describe('native strategy controller ports',()=>{
     expect(dword(input.state,0x4ac)).toBe(1);
   });
 
-  it('preserves all seven 0x424810 random mask and apply branches',()=>{
+  it('preserves all seven 0x4424810 random mask and apply branches',()=>{
     const masks=[0x71,0x72,0x74,0x70,0x6f,0xaf,0x80];
     for(let mode=0;mode<7;mode++){
       const battleRecords=Array.from({length:0x73},()=>({bytes:new Uint8Array(0x24)}));
@@ -1023,6 +1064,7 @@ describe('native strategy controller ports',()=>{
       const classRecords=Array.from({length:8},()=>({bytes:new Uint8Array(0x19)}));
       classRecords[0].bytes[0x11]=10;
       const calls:string[]=[];
+      let phase=0;
       const rng=new NativeGameRng(1);
       vi.spyOn(rng,'bounded').mockReturnValue(mode);
       nativeExecuteFinalEffect({
@@ -1042,6 +1084,8 @@ describe('native strategy controller ports',()=>{
           maximumHp:()=>{calls.push('maxhp');return 200;},
           refreshActor:(actor)=>calls.push(`refresh:${actor}`),
           showTargetEffect:(target)=>calls.push(`show:${target}`),
+          effectVariantByte:()=>phase,
+          advanceEffectVariant:()=>{phase=(phase+1)&7;calls.push(`phase:${phase}`);},
           prepareEffectPresentation:()=>calls.push('prepare'),
           prepareControllerPresentation:()=>calls.push('controller')
         }
@@ -1051,7 +1095,9 @@ describe('native strategy controller ports',()=>{
       expect(calls.at(-1)).toBe('show:2');
       if(mode===6){
         expect(dword(input.state,0x84)).toBe((-100)>>>0);
-        expect([...calls]).toEqual(['prepare','controller','maxhp','show:2']);
+        expect([...calls]).toEqual([
+          'prepare','controller','phase:1','phase:2','maxhp','show:2'
+        ]);
         expect(dword(battleRecords[2].bytes,0x10)).toBe(200);
       }else{
         const refreshCount=[1,1,1,1,4,5][mode];
