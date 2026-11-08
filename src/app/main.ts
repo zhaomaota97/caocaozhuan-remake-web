@@ -2616,6 +2616,7 @@ const startNativeNewGameFromMenu=async()=>{
     // backdrop for the R_00 opening scene.
     renderer.nativeStartupPresentationEnabled=false;
     renderer.hideNativeStartupPresentation();
+    renderer.setNativeWindowMaximizedState(false);
     // Resource 193 command 1027 resumes the same native application process.
     // It must not reload the document: the live session, Canvas, audio and
     // startup transaction are all part of the original process state.
@@ -3176,6 +3177,7 @@ void renderer.load().then(async()=>{
   }
   let result;
   if(newGameRequested){
+    renderer.setNativeWindowMaximizedState(false);
     const [storyResponse,scenarioResponse]=await Promise.all([
       fetch('/assets/native-extracted/runtime-game/R_00.eex'),
       fetch('/assets/native-extracted/runtime-game/S_00.eex')

@@ -46,5 +46,10 @@ test('R_00 new-game story keeps battle header text blank',async({page})=>{
     active:true,battlefieldActive:false,storyHeaderLabels:false,
     textVisible:false
   });
+  const frame=await page.locator('.native-window-frame').boundingBox();
+  expect(frame).toMatchObject({width:646,height:489});
   await page.screenshot({path:'test-results/r00-story-header-fixed.png'});
+  await page.locator('.native-window-frame').screenshot({
+    path:'test-results/r00-story-window-web.png'
+  });
 });

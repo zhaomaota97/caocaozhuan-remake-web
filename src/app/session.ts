@@ -9050,6 +9050,7 @@ export class S00Session {
           &&!this.pendingCampaignScript)return false;
         if(command.value===undefined)return false;
         const memory=this.state.memory;
+        if(command.mode===3)this.renderer.setNativeWindowMaximizedState(true);
         memory.writeU8(NATIVE_RUNTIME_MODE_BASE,command.mode&0xff);
         memory.writeU8(
           NATIVE_RUNTIME_MODE_BASE+1,

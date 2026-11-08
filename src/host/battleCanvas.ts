@@ -3259,6 +3259,12 @@ export class BattleCanvas {
     this.draw();
   }
 
+  setNativeWindowMaximizedState(maximized:boolean):void{
+    this.nativeWindowMaximized=Boolean(maximized);
+    this.syncNativeWindowSize();
+    this.draw();
+  }
+
   setNativeMediaAudioHardMuted(muted:boolean):void{
     this.nativeMediaAudioHardMuted=muted;
     const frame=this.nativeStartupVideoFrame;

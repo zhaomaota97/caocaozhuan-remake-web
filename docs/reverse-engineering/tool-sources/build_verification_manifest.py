@@ -802,12 +802,16 @@ def main():
         'tests/e2e/native-new-game-hud.spec.ts; '
         'docs/reverse-engineering/native-battle-hud-port.md; '
         'src/app/session.ts; src/host/battleCanvas.ts',
-        'toolbar/progress visible; map-name and turn-name text blank before battlefield activation',
+        'toolbar/progress visible; map-name and turn-name text blank; 646x489 story window retained before battlefield activation',
         (ROOT/'tests/e2e/native-new-game-hud.spec.ts').is_file()
         and '||this.newGameStoryPhase' in evidence_file(
             'src/app/session.ts').read_text(encoding='utf-8')
         and 'this.hudBattlefieldActive||this.hudStoryHeaderLabels' in evidence_file(
-            'src/host/battleCanvas.ts').read_text(encoding='utf-8'),
+            'src/host/battleCanvas.ts').read_text(encoding='utf-8')
+        and 'setNativeWindowMaximizedState(false)' in evidence_file(
+            'src/app/main.ts').read_text(encoding='utf-8')
+        and 'setNativeWindowMaximizedState(true)' in evidence_file(
+            'src/app/session.ts').read_text(encoding='utf-8'),
         'Verified for the first R_00 dialogue after starting from resource-193 control 1027; later story-header writes and battle activation retain their explicit header branches')
     add('resource 279 action-menu client parity','analysis/live-startup-20261028-192532/native-action-menu-opened.png; tests/e2e/s00-load.spec.ts; tools/verify-native-action-menu-client.py','83x116 exact controlled-state RGB client; Attack/Strategy/Wait enabled and Item disabled',
         (ROOT/'analysis/live-startup-20261028-192532/native-action-menu-opened.png').is_file()

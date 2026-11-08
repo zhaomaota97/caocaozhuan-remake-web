@@ -98,11 +98,13 @@ the placeholders `剧情阶段` and `回合数 1/20`. The corrected lifecycle no
 - draws battle header text only when `hudBattlefieldActive` is true or the
   native story header has been explicitly written through opcodes 23/24;
 - keeps the header blank through R_00 while the toolbar remains visible.
+- keeps the `646x489` startup/story window geometry through R_00 and switches
+  back to battle geometry only when opcode 39 mode 3 commits the battlefield.
 
 `tests/e2e/native-new-game-hud.spec.ts` starts a real new game from resource
 193 control `1027`, waits for the first native dialogue, and requires
 `startupVisible=false`, `storyHeaderLabels=false`, `battlefieldActive=false`,
-`textVisible=false`, and `active=true`.
+`textVisible=false`, `active=true`, and the `646x489` window frame.
 
 The 17 registration functions are also registered individually at their native
 addresses. Their `style`, `WndProc`, class name, cursor/icon resources and
