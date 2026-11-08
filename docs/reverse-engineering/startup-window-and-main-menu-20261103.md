@@ -247,6 +247,17 @@ and waits on the native 50 ms `0x42A361` sequence before executing the next
 story command. The first dialogue now reaches the four native target cells and
 renders 1,409 object pixels instead of remaining at the four spawn cells.
 
+The empty story header now preserves its native surface paint without exposing
+map/turn text. `0x47622D/0x47631D` paint the map and turn background patterns
+separately from their text passes, and `0x47EF5F` blits the complete 176-pixel
+turn surface even though `0x47631D` rewrites its first 128 pixels. The Web host
+now pre-paints the full child surfaces and skips the numeric turn renderer
+while the battlefield is inactive. The two `0x4613F3` toolbar emblems apply the
+native `(247,0,255)` transparency key instead of painting the key color.
+Against native capture `live-startup-20261109-063913/window-15-2.png`, the
+same-state 640x40 toolbar region is reduced to 11 differing pixels, all at one
+animation pixel of the right emblem.
+
 Remaining R00 boundary: the first-dialogue object identities, logical cells,
 screen rectangles and nonempty indexed render are verified; later story
 animation phases and pixel-exact palette composition remain open.

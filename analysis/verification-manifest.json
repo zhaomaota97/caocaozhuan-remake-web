@@ -892,10 +892,10 @@
     },
     {
       "name": "R_00 target motion and story object parity",
-      "evidence": "docs/reverse-engineering/startup-window-and-main-menu-20261103.md; docs/reverse-engineering/parity-closure-ledger.md; tests/e2e/native-startup-visibility.spec.ts; tests/e2e/s00-load.spec.ts; src/app/session.ts; src/host/battleCanvas.ts; docs/native-main/pseudocode/00426bd5.c; docs/native-main/pseudocode/004132d4.c; docs/native-main/pseudocode/004272c5.c; docs/native-main/pseudocode/00429159.c",
-      "metric": "0x426BD5 clears 0x80 memory-backed slots; opcode 50 reaches identities 4277/4096/4253/4278 at native cells and screen rectangles; first R_00 dialogue renders nonzero PMAPOBJ pixels with zero mode-3 render entries; mode-3 live-actor regression passes",
+      "evidence": "docs/reverse-engineering/startup-window-and-main-menu-20261103.md; docs/reverse-engineering/parity-closure-ledger.md; tests/e2e/native-startup-visibility.spec.ts; tests/e2e/s00-load.spec.ts; src/app/session.ts; src/host/battleCanvas.ts; docs/native-main/pseudocode/00426bd5.c; docs/native-main/pseudocode/004132d4.c; docs/native-main/pseudocode/004272c5.c; docs/native-main/pseudocode/00429159.c; docs/native-main/pseudocode/0047631d.c; docs/native-main/pseudocode/004602e0.c; tools/fix_remake_icon_transparency.py",
+      "metric": "0x426BD5 clears 0x80 memory-backed slots; opcode 50 reaches identities 4277/4096/4253/4278 at native cells and screen rectangles; first R_00 dialogue renders nonzero PMAPOBJ pixels with zero mode-3 render entries; blank header pixels are (0,0,112); 0x4613F3 magenta-key count is zero; same-state toolbar diff is 11 pixels",
       "passed": true,
-      "scope": "Verified for the first R_00 dialogue, target cells and nonempty indexed PMAPOBJ render; later story animation phases and pixel-exact palette composition remain open"
+      "scope": "Verified for the first R_00 dialogue, target cells, nonempty indexed PMAPOBJ render, blank painted header and transparent toolbar emblems; later phase-matched sprite pixels and palette composition remain open"
     },
     {
       "name": "resource 279 action-menu client parity",

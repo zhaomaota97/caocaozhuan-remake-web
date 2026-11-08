@@ -67,6 +67,21 @@ test('startup and initial R00 keep campaign commands hidden',async({page})=>{
         })).sort((left:any,right:any)=>left.identity-right.identity),
       drawnPixels:port.renderer.nativeCampaignObjectState?.().drawnPixels,
       battleRenderEntries:port.renderer.nativeBattleRenderOrder().length,
+      headerPixels:[[280,10],[450,10],[600,10]].map(([x,y])=>
+        Array.from(document.querySelector<HTMLCanvasElement>('#battle')!
+          .getContext('2d')!.getImageData(x,y,1,1).data)
+      ),
+      indicatorMagentaPixels:[[322,24],[546,24]].reduce(
+        (count,[left,top])=>{
+          const data=document.querySelector<HTMLCanvasElement>('#battle')!
+            .getContext('2d')!.getImageData(left,top,16,16).data;
+          for(let offset=0;offset<data.length;offset+=4){
+            if(data[offset]===247&&data[offset+1]===0
+              &&data[offset+2]===255)count++;
+          }
+          return count;
+        },0
+      ),
       unsupported:[...port.session.lastUnsupported]
     };
   });
@@ -82,6 +97,10 @@ test('startup and initial R00 keep campaign commands hidden',async({page})=>{
       {identity:4278,x:40,y:25,screenX:432,screenY:44}
     ],
     battleRenderEntries:0,
+    headerPixels:[
+      [0,0,112,255],[0,0,112,255],[0,0,112,255]
+    ],
+    indicatorMagentaPixels:0,
     unsupported:[]
   });
   expect(story.drawnPixels).toBeGreaterThan(0);

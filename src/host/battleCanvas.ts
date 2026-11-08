@@ -10043,8 +10043,11 @@ export class BattleCanvas {
       }
     }
     if(!this.hudBattleEntryPending&&(
+      this.hudBattleActive||this.hudBattlefieldActive
+      ||this.hudStoryHeaderLabels
+    ))this.drawNativeBattleHeader(
       this.hudBattlefieldActive||this.hudStoryHeaderLabels
-    ))this.drawNativeBattleHeader();
+    );
     this.drawNativeToolbarBaselines();
   }
 
@@ -10120,7 +10123,7 @@ export class BattleCanvas {
     c.restore();
   }
 
-  private drawNativeBattleHeader():void{
+  private drawNativeBattleHeader(renderLabels=true):void{
     const c=this.context;
     const palette=this.mapPalette;
     const headerLayout=this.activeBattleHeaderLayout();
@@ -10257,6 +10260,7 @@ export class BattleCanvas {
       setTextBlue:()=>{},
       moveText:(x:number,y:number)=>{textX=x;textY=y;},
       drawText:(text:string)=>{
+        if(!renderLabels)return;
         const rect=surface===0x12
           ?headerLayout.mapName
           :headerLayout.headerTurnName;
@@ -10281,6 +10285,25 @@ export class BattleCanvas {
     };
     paintHeaderFrame(headerLayout.mapName);
     paintHeaderFrame(headerLayout.headerTurnName);
+    const paintHeaderSurface=(
+      rect:{x:number;y:number;width:number;height:number}
+    ):void=>{
+      for(let y=0;y<rect.height;y++){
+        for(let x=0;x<rect.width;x++){
+          const ink=NATIVE_BATTLE_HEADER_BACKGROUND[
+            (y%0x12)*0x08+(x&0x07)
+          ]??0;
+          c.fillStyle=color(ink);
+          c.fillRect(rect.x+x,rect.y+y,1,1);
+        }
+      }
+    };
+    // 0x47EF5F WM_PAINT blits the complete child surface. A blank story
+    // header still owns the class-background surface, but must not execute
+    // 0x47631D's numeric turn overlay (its first 1/20 width is red).
+    paintHeaderSurface(headerLayout.mapName);
+    paintHeaderSurface(headerLayout.headerTurnName);
+    if(!renderLabels)return;
     const paintLegacyHeaderLabel=(
       text:string,alternate:boolean
     ):void=>{
@@ -10659,9 +10682,31 @@ export class BattleCanvas {
       const image=this.toolbarIndicatorImages[index];
       if(!image)continue;
       c.drawImage(
-        image,indicatorPositions[index]!.x,indicatorPositions[index]!.y
+        this.nativeToolbarIndicator(image),
+        indicatorPositions[index]!.x,indicatorPositions[index]!.y
       );
     }
+  }
+
+  private nativeToolbarIndicator(image:HTMLImageElement):HTMLCanvasElement{
+    const key=`indicator-key:${image.currentSrc}`;
+    const cached=this.nativeToolbarDisabledImages.get(key);
+    if(cached)return cached;
+    const canvas=document.createElement('canvas');
+    canvas.width=image.naturalWidth;
+    canvas.height=image.naturalHeight;
+    const context=canvas.getContext('2d');
+    if(!context)throw new Error('Canvas 2D is unavailable');
+    context.drawImage(image,0,0);
+    const pixels=context.getImageData(0,0,canvas.width,canvas.height);
+    for(let offset=0;offset<pixels.data.length;offset+=4){
+      // 0x4613F3 uses (247,0,255) as the native magenta transparency key.
+      if(pixels.data[offset]===0xf7&&pixels.data[offset+1]===0
+        &&pixels.data[offset+2]===0xff)pixels.data[offset+3]=0;
+    }
+    context.putImageData(pixels,0,0);
+    this.nativeToolbarDisabledImages.set(key,canvas);
+    return canvas;
   }
 
   private nativeToolbarCell(

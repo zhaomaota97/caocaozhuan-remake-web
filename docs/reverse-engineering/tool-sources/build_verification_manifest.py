@@ -822,8 +822,11 @@ def main():
         'docs/native-main/pseudocode/00426bd5.c; '
         'docs/native-main/pseudocode/004132d4.c; '
         'docs/native-main/pseudocode/004272c5.c; '
-        'docs/native-main/pseudocode/00429159.c',
-        '0x426BD5 clears 0x80 memory-backed slots; opcode 50 reaches identities 4277/4096/4253/4278 at native cells and screen rectangles; first R_00 dialogue renders nonzero PMAPOBJ pixels with zero mode-3 render entries; mode-3 live-actor regression passes',
+        'docs/native-main/pseudocode/00429159.c; '
+        'docs/native-main/pseudocode/0047631d.c; '
+        'docs/native-main/pseudocode/004602e0.c; '
+        'tools/fix_remake_icon_transparency.py',
+        '0x426BD5 clears 0x80 memory-backed slots; opcode 50 reaches identities 4277/4096/4253/4278 at native cells and screen rectangles; first R_00 dialogue renders nonzero PMAPOBJ pixels with zero mode-3 render entries; blank header pixels are (0,0,112); 0x4613F3 magenta-key count is zero; same-state toolbar diff is 11 pixels',
         (ROOT/'tests/e2e/native-startup-visibility.spec.ts').is_file()
         and 'battleRenderEntries:0' in evidence_file(
             'tests/e2e/native-startup-visibility.spec.ts').read_text(encoding='utf-8')
@@ -834,8 +837,12 @@ def main():
         and 'screenX:352,screenY:84' in evidence_file(
             'tests/e2e/native-startup-visibility.spec.ts').read_text(encoding='utf-8')
         and 'waitMapEffectTarget' in evidence_file(
-            'src/native/script/runner.ts').read_text(encoding='utf-8'),
-        'Verified for the first R_00 dialogue, target cells and nonempty indexed PMAPOBJ render; later story animation phases and pixel-exact palette composition remain open')
+            'src/native/script/runner.ts').read_text(encoding='utf-8')
+        and 'indicatorMagentaPixels:0' in evidence_file(
+            'tests/e2e/native-startup-visibility.spec.ts').read_text(encoding='utf-8')
+        and 'nativeToolbarIndicator' in evidence_file(
+            'src/host/battleCanvas.ts').read_text(encoding='utf-8'),
+        'Verified for the first R_00 dialogue, target cells, nonempty indexed PMAPOBJ render, blank painted header and transparent toolbar emblems; later phase-matched sprite pixels and palette composition remain open')
     add('resource 279 action-menu client parity','analysis/live-startup-20261028-192532/native-action-menu-opened.png; tests/e2e/s00-load.spec.ts; tools/verify-native-action-menu-client.py','83x116 exact controlled-state RGB client; Attack/Strategy/Wait enabled and Item disabled',
         (ROOT/'analysis/live-startup-20261028-192532/native-action-menu-opened.png').is_file()
         and (ROOT/'tools/verify-native-action-menu-client.py').is_file())

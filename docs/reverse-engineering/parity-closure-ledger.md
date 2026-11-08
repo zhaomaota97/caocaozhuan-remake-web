@@ -3899,3 +3899,14 @@ identity/cell/screen tuples and a nonzero PMAPOBJ render; the existing mode-3
 render-order, path-arena, path-release and 50 ms scheduler E2Es pass; the
 manifest reports `237/237`. Later `R_00` animation phases and pixel-exact
 palette composition remain open.
+
+The same native/Web client differential identified empty header paint and the
+two 0x4613F3 toolbar emblems as separate presentation defects. Header
+backgrounds now use the complete native child surface while text and the 1/20
+numeric turn progress renderer stay suppressed during R_00. The emblem PNGs
+apply the native `(247,0,255)` transparency key. Against
+`live-startup-20261109-063913/window-15-2.png`, the 640x40 toolbar region drops
+from 6,721 differing pixels to 11; the remaining eleven pixels are one animation
+pixel of the right emblem. The upper battlefield difference is confined to
+natural sprite animation frames and requires phase-matched capture before any
+pixel-parity claim.
