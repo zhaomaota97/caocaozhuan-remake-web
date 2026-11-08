@@ -13,6 +13,7 @@ analysis/*
 !analysis/verification-manifest.json
 !analysis/r01-s01-twelve-turn-validation.json
 !analysis/story-dialogue-panel-fallback-validation.json
+!analysis/native-movement-matrix-validation.json
 # HTTP captures can contain live cookies, tokens and account data.
 *.har
 

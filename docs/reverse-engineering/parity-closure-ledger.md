@@ -3932,3 +3932,12 @@ active.
 surfaces: compact 12-button toolbar, full 8-button toolbar, map header, turn
 header and the weather wrapper/client. The fixture paths and verifier are
 recorded directly in the parity manifest.
+
+### All-scenario movement matrix (2026-11-09)
+
+`npm run verify:native-movement-matrix` now replays every captured movement-stop
+set for `S_01` through `S_57` and writes
+`analysis/native-movement-matrix-validation.json`. All `57/57` scenarios report
+zero differing actors and zero differing cells. The verifier now exits nonzero
+if any matrix row differs, and the report is included explicitly in the
+versioned verification manifest.

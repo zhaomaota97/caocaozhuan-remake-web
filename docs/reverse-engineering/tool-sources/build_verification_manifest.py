@@ -864,6 +864,23 @@ def main():
         and 'verify:battle-toolbar' in evidence_file(
             'package.json').read_text(encoding='utf-8'),
         'Verified for the captured S01 compact/full battle shell and weather frame; later map/turn string values remain covered by the same native renderer path')
+    movement_matrix=read_json(
+        'analysis/native-movement-matrix-validation.json'
+    )
+    add('all native scenario movement matrices',
+        'analysis/native-movement-matrix-validation.json; '
+        'analysis/native-movement-matrix; '
+        'tools/verify-native-movement-matrix.ts; package.json',
+        '57/57 S01-S57 captures: zero differing actors and zero differing cells',
+        movement_matrix['passed']
+        and movement_matrix['scenarios']==57
+        and all(
+            row['differingActors']==0 and row['differingCells']==0
+            for row in movement_matrix['rows']
+        )
+        and 'verify:native-movement-matrix' in evidence_file(
+            'package.json').read_text(encoding='utf-8'),
+        'Verified for all 57 captured native movement-stop matrices; runtime mutation after those captured stop sets remains separate')
     add('resource 279 action-menu client parity','analysis/live-startup-20261028-192532/native-action-menu-opened.png; tests/e2e/s00-load.spec.ts; tools/verify-native-action-menu-client.py','83x116 exact controlled-state RGB client; Attack/Strategy/Wait enabled and Item disabled',
         (ROOT/'analysis/live-startup-20261028-192532/native-action-menu-opened.png').is_file()
         and (ROOT/'tools/verify-native-action-menu-client.py').is_file())

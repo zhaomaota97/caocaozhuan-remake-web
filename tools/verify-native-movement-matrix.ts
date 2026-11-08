@@ -1,4 +1,4 @@
-import {readFileSync} from 'node:fs';
+import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import itemCategories from '../data/rules/item-categories.json';
 import {
   nativeStopsExpansion,type CostActor
@@ -16,6 +16,11 @@ interface Capture {
 }
 
 const scenarios=process.argv.slice(2).map(Number);
+const rows:Array<{
+  scenario:number;mapId:number;actors:number;
+  differingActors:number;differingCells:number;
+  firstDifferences:Array<Record<string,number>>;
+}>= [];
 for(const scenario of scenarios.length
   ?scenarios:Array.from({length:57},(_,index)=>index+1)){
   const name=`S_${String(scenario).padStart(2,'0')}`;
@@ -73,8 +78,24 @@ for(const scenario of scenarios.length
     }
     if(actorDifferences){differingActors++;differingCells+=actorDifferences;}
   }
-  console.log(JSON.stringify({
+  const row={
     scenario,mapId:capture.mapId,actors:capture.movementStops.length,
     differingActors,differingCells,firstDifferences
-  }));
+  };
+  rows.push(row);
+  console.log(JSON.stringify(row));
+}
+
+mkdirSync('analysis',{recursive:true});
+writeFileSync(
+  'analysis/native-movement-matrix-validation.json',
+  `${JSON.stringify({
+    scenarios:rows.length,
+    passed:rows.every(row=>row.differingActors===0&&row.differingCells===0),
+    rows
+  },null,2)}\n`,
+  'utf8'
+);
+if(rows.some(row=>row.differingActors!==0||row.differingCells!==0)){
+  throw new Error('Native movement matrix differs from the recovered rules');
 }

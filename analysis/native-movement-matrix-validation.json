@@ -1,0 +1,462 @@
+{
+  "scenarios": 57,
+  "passed": true,
+  "rows": [
+    {
+      "scenario": 1,
+      "mapId": 1,
+      "actors": 23,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 2,
+      "mapId": 2,
+      "actors": 33,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 3,
+      "mapId": 3,
+      "actors": 7,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 4,
+      "mapId": 4,
+      "actors": 28,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 5,
+      "mapId": 5,
+      "actors": 32,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 6,
+      "mapId": 6,
+      "actors": 41,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 7,
+      "mapId": 7,
+      "actors": 34,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 8,
+      "mapId": 8,
+      "actors": 30,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 9,
+      "mapId": 9,
+      "actors": 19,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 10,
+      "mapId": 10,
+      "actors": 18,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 11,
+      "mapId": 11,
+      "actors": 39,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 12,
+      "mapId": 12,
+      "actors": 11,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 13,
+      "mapId": 13,
+      "actors": 28,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 14,
+      "mapId": 14,
+      "actors": 33,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 15,
+      "mapId": 15,
+      "actors": 23,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 16,
+      "mapId": 16,
+      "actors": 21,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 17,
+      "mapId": 17,
+      "actors": 29,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 18,
+      "mapId": 18,
+      "actors": 42,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 19,
+      "mapId": 19,
+      "actors": 25,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 20,
+      "mapId": 20,
+      "actors": 28,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 21,
+      "mapId": 21,
+      "actors": 45,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 22,
+      "mapId": 22,
+      "actors": 30,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 23,
+      "mapId": 23,
+      "actors": 30,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 24,
+      "mapId": 24,
+      "actors": 13,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 25,
+      "mapId": 25,
+      "actors": 27,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 26,
+      "mapId": 26,
+      "actors": 22,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 27,
+      "mapId": 27,
+      "actors": 42,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 28,
+      "mapId": 28,
+      "actors": 26,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 29,
+      "mapId": 29,
+      "actors": 7,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 30,
+      "mapId": 30,
+      "actors": 23,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 31,
+      "mapId": 31,
+      "actors": 26,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 32,
+      "mapId": 32,
+      "actors": 32,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 33,
+      "mapId": 33,
+      "actors": 17,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 34,
+      "mapId": 34,
+      "actors": 26,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 35,
+      "mapId": 35,
+      "actors": 35,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 36,
+      "mapId": 36,
+      "actors": 36,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 37,
+      "mapId": 37,
+      "actors": 24,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 38,
+      "mapId": 38,
+      "actors": 37,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 39,
+      "mapId": 39,
+      "actors": 29,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 40,
+      "mapId": 40,
+      "actors": 43,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 41,
+      "mapId": 41,
+      "actors": 37,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 42,
+      "mapId": 42,
+      "actors": 37,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 43,
+      "mapId": 43,
+      "actors": 49,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 44,
+      "mapId": 44,
+      "actors": 38,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 45,
+      "mapId": 45,
+      "actors": 61,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 46,
+      "mapId": 46,
+      "actors": 40,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 47,
+      "mapId": 47,
+      "actors": 42,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 48,
+      "mapId": 48,
+      "actors": 14,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 49,
+      "mapId": 49,
+      "actors": 68,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 50,
+      "mapId": 50,
+      "actors": 43,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 51,
+      "mapId": 51,
+      "actors": 69,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 52,
+      "mapId": 52,
+      "actors": 1,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 53,
+      "mapId": 53,
+      "actors": 38,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 54,
+      "mapId": 54,
+      "actors": 25,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 55,
+      "mapId": 55,
+      "actors": 40,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 56,
+      "mapId": 56,
+      "actors": 56,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    },
+    {
+      "scenario": 57,
+      "mapId": 57,
+      "actors": 16,
+      "differingActors": 0,
+      "differingCells": 0,
+      "firstDifferences": []
+    }
+  ]
+}
