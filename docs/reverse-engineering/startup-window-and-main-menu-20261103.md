@@ -221,6 +221,25 @@ The startup main-menu environment command now invokes the native settings
 opening function directly. It no longer hides the menu and then depends on a
 DOM button click to reopen resource 298.
 
+## R_00 effect-object table isolation
+
+The native `0x49CF68` object table is memory-backed and belongs to runtime
+mode 2 during `R_00`; it is not the mode-3 battle-unit render list. A previous
+host adapter called its browser `draw()` helper from `clearNativeEffectObjects`,
+which immediately re-materialized the preloaded S_00 units through the custom
+`nativeBattleRenderOrder` bridge. The subsequent scene rebuild expanded that
+leak to all 128 object slots. The native `0x426BD5` function only performs the
+three reset calls per slot (`0x42ABF0`, `0x42AF50(record,0)` and
+`0x4728A0(record,0)`); it neither draws nor rebuilds units.
+
+The clear path now writes the memory-backed table directly and does not redraw.
+The battle render bridge is explicitly limited to runtime mode 3, so startup
+and mode-2 story frames cannot synthesize unit slots. `R_00` now rebuilds only
+its own PMAP object records instead of the preloaded battlefield's 128-slot
+leak. The focused tests verify the `0x426BD5` table clears, the first `R_00`
+dialogue has an empty `0x49CF68` battle render order, and a mode-3 render-order
+test still consumes live actors.
+
 Remaining R00 boundary: the PMAP object records are now inside the viewport,
 but the actual actor-sprite visibility/color pass is still not accepted as
 pixel-complete.

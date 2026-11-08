@@ -152,7 +152,8 @@ import {
   nativeClearActorFlag0d,nativeClearUiWord28,nativeConfigSetWord02,
   nativeIncrementActorByte05,
   nativeUiSetWord04,nativeUiSetWord06,nativeUiSetWord08,
-  nativeUiSetWord1e,nativeUiSetWord3a,nativeUiWord3a,type NativeRecord
+  nativeUiSetWord1e,nativeUiSetWord2e,nativeUiSetWord3a,nativeUiWord3a,
+  type NativeRecord
 } from '../native/functions/recordFields';
 import {
   nativeCommitEffectSelection4299bd,nativeRebuildEffectObjects42a054,
@@ -164,7 +165,8 @@ import {
   nativeScenePmapArchiveIndex48b8d0,nativeScenePmapSelector48b8d0
 } from '../native/functions/scenePmapSelection';
 import {
-  nativeFormatUnitName,nativeSetMaskedWord28,nativeSetRecordByte0dBits
+  nativeFormatUnitName,nativeSetMaskedWord28,nativeSetRecordByte0dBits,
+  nativeSetRecordDword10
 } from '../native/functions/recordLeaves';
 import {
   nativeSortEffectRecords427c37
@@ -3800,7 +3802,7 @@ export class BattleCanvas {
     );
   }
 
-  clearNativeCampaignSurface(){
+  clearNativeCampaignSurface(redraw=true){
     this.campaignMap=undefined;
     this.campaignMapInfo=undefined;
     this.campaignPalette=undefined;
@@ -3811,7 +3813,7 @@ export class BattleCanvas {
     this.nativeSurfaceInitialized=false;
     this.nativeBattleMapIndices=undefined;
     this.minimapImage=undefined;
-    this.draw();
+    if(redraw)this.draw();
   }
 
   nativeCampaignMapState(){
@@ -5633,16 +5635,27 @@ export class BattleCanvas {
 
   /** Original 0x426BD5 clear all 0x80 records reached from opcode 0x47. */
   clearNativeEffectObjects():void{
+    const memory=this.state.memory;
+    const objectOffset=0x0049cf68-memory.base;
+    for(let index=0;index<0x80;index++){
+      const offset=objectOffset+index*0x40;
+      if(offset<0||offset+0x40>memory.bytes.length){
+        throw new RangeError('Native effect object table is outside memory');
+      }
+      const record={bytes:memory.bytes.subarray(offset,offset+0x40)};
+      // 0x426BD5 invokes 0x42ABF0, 0x42AF50(record,0) and
+      // 0x4728A0(record,0) for each of the 128 native object slots.
+      nativeClearUiWord28(record);
+      nativeUiSetWord2e(record,0);
+      nativeSetRecordDword10(record,0);
+    }
+    for(const record of this.nativeBattleEffectTable??[]){
+      nativeClearUiWord28(record);
+      nativeUiSetWord2e(record,0);
+      nativeSetRecordDword10(record,0);
+    }
     for(const slot of this.nativeBattleRenderSlots){
       slot.unit=undefined;
-      slot.bytes[0x10]=0;
-      slot.bytes[0x11]=0;
-      slot.bytes[0x12]=0;
-      slot.bytes[0x13]=0;
-      slot.bytes[0x28]=0;
-      slot.bytes[0x29]=0;
-      slot.bytes[0x2e]=0;
-      slot.bytes[0x2f]=0;
     }
     this.nativeBattleRenderSlotByUnit.clear();
     this.nativeEffectObjectBinding=undefined;
@@ -5661,7 +5674,6 @@ export class BattleCanvas {
     this.storyTextBackdrop=undefined;
     this.storyTextPanelIndices=undefined;
     this.storyTextHistoryRestorePending=true;
-    this.draw();
   }
 
   async bindNativeEffectObjectSources(options:{draw?:boolean}={}){
@@ -8817,9 +8829,10 @@ export class BattleCanvas {
         }
       }
     }
-    for(const entry of this.nativeBattleRenderOrder()){
-      const unit=entry.unit;
-      if(!unit){
+    if(!this.campaignMap){
+      for(const entry of this.nativeBattleRenderOrder()){
+        const unit=entry.unit;
+        if(!unit){
         const effect=this.nativeEffectRecordSurface(entry);
         if(!effect)continue;
         for(let y=0;y<effect.height;y++){
@@ -8904,25 +8917,26 @@ export class BattleCanvas {
           known[target]=1;
         }
       }
-      const icon=overlay.icon;
-      const marks=this.nativeMarkBytes;
-      if(!icon||!marks||this.presentationUnits.has(unit))continue;
-      const iconLeft=destinationX+icon.x;
-      const iconTop=destinationY+icon.y;
-      for(let y=0;y<16;y++){
-        const targetY=iconTop+y-top;
-        if(targetY<0||targetY>=height)continue;
-        for(let x=0;x<16;x++){
-          const targetX=iconLeft+x-left;
-          if(targetX<0||targetX>=width)continue;
-          const sourceOffset=icon.offset+y*16+x;
-          if(sourceOffset>=marks.length)continue;
-          const index=marks[sourceOffset]!;
-          if(index===0)continue;
-          const target=targetY*width+targetX;
-          indices[target]=index;
-          known[target]=1;
-          iconPixels++;
+        const icon=overlay.icon;
+        const marks=this.nativeMarkBytes;
+        if(!icon||!marks||this.presentationUnits.has(unit))continue;
+        const iconLeft=destinationX+icon.x;
+        const iconTop=destinationY+icon.y;
+        for(let y=0;y<16;y++){
+          const targetY=iconTop+y-top;
+          if(targetY<0||targetY>=height)continue;
+          for(let x=0;x<16;x++){
+            const targetX=iconLeft+x-left;
+            if(targetX<0||targetX>=width)continue;
+            const sourceOffset=icon.offset+y*16+x;
+            if(sourceOffset>=marks.length)continue;
+            const index=marks[sourceOffset]!;
+            if(index===0)continue;
+            const target=targetY*width+targetX;
+            indices[target]=index;
+            known[target]=1;
+            iconPixels++;
+          }
         }
       }
     }
@@ -18566,6 +18580,9 @@ export class BattleCanvas {
    * scenario view order and is not the native draw list.
    */
   private nativeBattleRenderOrder():NativeBattleRenderEntry[]{
+    // 0x49CF68 is the mode-3 battle render table. Story/startup modes own
+    // campaign PMAP objects and must not synthesize battle slots here.
+    if(this.state.memory.readU8(NATIVE_RUNTIME_MODE_BASE)!==3)return [];
     if(this.state.units.length>0x80){
       throw new RangeError('Native battle render table exceeds 0x80 slots');
     }

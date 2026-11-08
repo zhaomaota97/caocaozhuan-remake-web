@@ -813,6 +813,21 @@ def main():
         and 'setNativeWindowMaximizedState(true)' in evidence_file(
             'src/app/session.ts').read_text(encoding='utf-8'),
         'Verified for the first R_00 dialogue after starting from resource-193 control 1027; later story-header writes and battle activation retain their explicit header branches')
+    add('R_00 keeps mode-3 object records out of the story table',
+        'docs/reverse-engineering/startup-window-and-main-menu-20261103.md; '
+        'tests/e2e/native-startup-visibility.spec.ts; '
+        'tests/e2e/s00-load.spec.ts; src/app/session.ts; '
+        'src/host/battleCanvas.ts; '
+        'docs/native-main/pseudocode/00426bd5.c',
+        '0x426BD5 writes 0x80 memory-backed slots; first R_00 dialogue has zero mode-3 render entries; mode-3 live-actor render-order regression passes',
+        (ROOT/'tests/e2e/native-startup-visibility.spec.ts').is_file()
+        and 'battleRenderEntries:0' in evidence_file(
+            'tests/e2e/native-startup-visibility.spec.ts').read_text(encoding='utf-8')
+        and 'NATIVE_RUNTIME_MODE_BASE)!==3' in evidence_file(
+            'src/host/battleCanvas.ts').read_text(encoding='utf-8')
+        and 'clearNativeEffectObjects();' in evidence_file(
+            'src/app/session.ts').read_text(encoding='utf-8'),
+        'Verified for the first R_00 dialogue and the memory-backed 0x426BD5 clear path; complete R00 PMAP pixel output remains open')
     add('resource 279 action-menu client parity','analysis/live-startup-20261028-192532/native-action-menu-opened.png; tests/e2e/s00-load.spec.ts; tools/verify-native-action-menu-client.py','83x116 exact controlled-state RGB client; Attack/Strategy/Wait enabled and Item disabled',
         (ROOT/'analysis/live-startup-20261028-192532/native-action-menu-opened.png').is_file()
         and (ROOT/'tools/verify-native-action-menu-client.py').is_file())

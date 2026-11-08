@@ -56,6 +56,7 @@ test('startup and initial R00 keep campaign commands hidden',async({page})=>{
       mainMenuVisible:port.renderer.nativeMainMenuState().visible,
       dialogue:port.renderer.nativeDialogueState(),
       campaignMap:port.renderer.nativeCampaignMapState(),
+      battleRenderEntries:port.renderer.nativeBattleRenderOrder().length,
       unsupported:[...port.session.lastUnsupported]
     };
   });
@@ -64,6 +65,7 @@ test('startup and initial R00 keep campaign commands hidden',async({page})=>{
     startupVisible:false,mainMenuVisible:false,
     dialogue:{unitId:181,speaker:'士兵',layout:{panelX:16,horizontal:80}},
     campaignMap:{width:640,height:400},
+    battleRenderEntries:0,
     unsupported:[]
   });
   const cameraBefore=await page.evaluate(()=>{
@@ -110,4 +112,42 @@ test('startup main-menu environment settings opens the native dialog',async({pag
     menu:(window as any).nativePort.renderer.nativeMainMenuState().visible
   }))).toEqual({settings:true,menu:false});
   await page.screenshot({path:'test-results/startup-settings-native-web.png'});
+});
+
+test('0x426BD5 clears the memory-backed native effect object table',async({page})=>{
+  test.setTimeout(60_000);
+  await page.goto('/?skipStory=1',{waitUntil:'domcontentloaded'});
+  await expect.poll(()=>page.evaluate(()=>Boolean(
+    (window as any).nativePort?.session?.openingComplete
+  )),{timeout:30_000}).toBe(true);
+
+  const state=await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const memory=port.state.memory;
+    const base=0x0049cf68-memory.base;
+    for(const index of [0,0x7f]){
+      const offset=base+index*0x40;
+      memory.bytes[offset+0x28]=1;
+      memory.bytes[offset+0x29]=0x80;
+      memory.bytes[offset+0x2e]=0x34;
+      memory.bytes[offset+0x2f]=0x12;
+      memory.bytes.set([0x78,0x56,0x34,0x12],offset+0x10);
+    }
+    port.renderer.clearNativeEffectObjects();
+    let active=0;
+    const activeFlags:number[]=[];
+    for(let index=0;index<0x80;index++){
+      const offset=base+index*0x40;
+      const flags=memory.bytes[offset+0x28]
+        |(memory.bytes[offset+0x29]<<8);
+      if(flags!==0){active++;activeFlags.push(flags)}
+      if(
+        memory.bytes[offset+0x2e]!==0
+        ||memory.bytes[offset+0x2f]!==0
+        ||memory.readU32(0x0049cf68+index*0x40+0x10)!==0
+      )throw new Error(`Native object ${index} retained state`);
+    }
+    return{active,activeFlags};
+  });
+  expect(state).toEqual({active:0,activeFlags:[]});
 });

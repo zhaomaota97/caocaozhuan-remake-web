@@ -7531,11 +7531,11 @@ export class S00Session {
     // checkpoint remains available for the later battlefield transition, but
     // its PMAP objects and battle actor records must not be visible or
     // selectable while the opening story runs.
-    this.renderer.clearNativeCampaignSurface();
-    this.renderer.clearNativeEffectObjects();
-    this.state.memory.writeU8(NATIVE_COMMON_RECORD_BASE+7,0);
     this.newGameStoryPhase=true;
     this.nativeBattleSceneEntered=false;
+    this.renderer.clearNativeCampaignSurface(false);
+    this.renderer.clearNativeEffectObjects();
+    this.state.memory.writeU8(NATIVE_COMMON_RECORD_BASE+7,0);
     let storyResult;
     try{
       storyResult=await this.runOpeningEvent(storyScript,0,0);
