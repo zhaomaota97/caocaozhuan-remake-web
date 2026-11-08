@@ -3263,6 +3263,31 @@ if(traceSurfaceCalls){
   });}catch(error){
     send({event:'native-surface-trace-hook-error',label:'set-clip',error:String(error)});
   }
+  let storyEffectEntryCount=0;
+  try{Interceptor.attach(b.add(0x2a2c4),{onEnter(){
+    if(storyEffectEntryCount++>=1024)return;
+    try{
+      const base=b.add(0x9cf68);
+      const record=ptr(this.context.ecx);
+      const delta=record.sub(base).toInt32();
+      send({
+        event:'native-story-effect-record-enter',
+        ecx:record.toString(),delta,
+        flags:delta>=0&&delta<0x80*0x40?record.add(0x28).readU16():null,
+        identity:delta>=0&&delta<0x80*0x40?record.add(0x3a).readU16():null,
+        x:delta>=0&&delta<0x80*0x40?record.add(4).readU16():null,
+        y:delta>=0&&delta<0x80*0x40?record.add(6).readU16():null,
+        screenX:delta>=0&&delta<0x80*0x40?record.add(0x1e).readU16():null,
+        screenY:delta>=0&&delta<0x80*0x40?record.add(0x20).readU16():null,
+        backtrace:Thread.backtrace(this.context,Backtracer.ACCURATE)
+          .slice(0,5).map(address=>address.toString())
+      });
+    }catch(error){
+      send({event:'native-story-effect-record-error',error:String(error)});
+    }
+  }});}catch(error){
+    send({event:'native-surface-trace-hook-error',label:'story-record',error:String(error)});
+  }
   for(const [rva,label] of [[0x7e09b,'indexed-blit'],[0x7e251,'surface-capture']]){
     try{Interceptor.attach(b.add(rva),{
       onEnter(args){

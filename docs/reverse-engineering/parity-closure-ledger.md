@@ -3908,14 +3908,14 @@ apply the native `(247,0,255)` transparency key. Against
 `live-startup-20261109-063913/window-15-2.png`, the 640x40 toolbar region drops
 from 6,721 differing pixels to 11; the remaining eleven pixels are one animation
 pixel of the right emblem. A follow-up `--trace-surface-calls` run records the
-unexplained upper-right mount through native `0x42A2C4 -> 0x47E09B` as 48x64
-blits from caller `0x42A342`; the batch includes negative screen Y values such
-as `-32..-4`. It is therefore a PMAPOBJ render-path transient, not a battle or
-story actor. The blit hook does not retain the source `0x49CF68` record
-pointer, so its identity and lifecycle remain explicit open boundaries rather
-than being synthesized from the screenshot. The upper battlefield difference
-otherwise includes natural sprite animation frames and requires phase-matched
-capture before any pixel-parity claim.
+upper-right mount through native `0x42A2C4 -> 0x47E09B` as 48x64 blits from
+caller `0x42A342`; the batch includes negative screen Y values such as
+`-32..-4`. The corrected record view (RVA `0x9CF68`) proves these are not a
+fifth object: identities `4277/4096/4278` travel from `x=584..448` and
+`screenY=-32..36`, while `4253` moves from `y=94` to `65`. The apparent
+right-side mount in `window-15-2.png` is therefore an unmatch animation phase,
+not missing state. Any exact battlefield screenshot claim must first match the
+movement tick/frame.
 
 ### S01 battle header and toolbar pixel closure (2026-11-09)
 
