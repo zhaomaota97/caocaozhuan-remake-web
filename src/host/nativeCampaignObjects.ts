@@ -81,8 +81,9 @@ export interface NativeCampaignObjectResult {
 export async function composeNativeCampaignObjects(
   input:NativeCampaignObjectInput
 ):Promise<NativeCampaignObjectResult>{
-  // This is a host-side render pass, not a native state transition. Native
-  // 0x427A94 draws from 0x49CF68; it never clears or re-spawns that table.
+  // resetObjects is the 0x426824/0x42A054 rebuild boundary. Ordinary scene
+  // refreshes are draw-only: 0x427A94 reads 0x49CF68 and must not clear or
+  // re-spawn an already-live object table.
   // Snapshot the memory-backed records into a scratch table so an in-flight
   // EEX command cannot observe a temporarily cleared table and have its write
   // overwritten by this pass.
@@ -106,18 +107,20 @@ export async function composeNativeCampaignObjects(
     identity:number;first:number;second:number;third:number;fourth:number;
     fifth:number;sixth:number;seventh:number;eighth:number;
   }>=[];
-  for(const record of effectTable){
-    const active=(record.bytes[0x28]??0)|((record.bytes[0x29]??0)<<8);
-    if((active&0x8000)===0)continue;
-    activeDescriptors.push({
-      identity:nativeUiWord3a(record)&0xffff,
-      first:nativeUiWord04(record),second:nativeUiWord06(record),
-      third:nativeUiWord08(record),fourth:nativeUiWord0a(record),
-      fifth:nativeUiWord0c(record),sixth:nativeUiWord0e(record),
-      seventh:nativeUiWord2e(record),eighth:nativeUiWord2c(record)
-    });
+  if(input.resetObjects){
+    for(const record of effectTable){
+      const active=(record.bytes[0x28]??0)|((record.bytes[0x29]??0)<<8);
+      if((active&0x8000)===0)continue;
+      activeDescriptors.push({
+        identity:nativeUiWord3a(record)&0xffff,
+        first:nativeUiWord04(record),second:nativeUiWord06(record),
+        third:nativeUiWord08(record),fourth:nativeUiWord0a(record),
+        fifth:nativeUiWord0c(record),sixth:nativeUiWord0e(record),
+        seventh:nativeUiWord2e(record),eighth:nativeUiWord2c(record)
+      });
+    }
+    for(const record of effectTable)nativeClearUiWord28(record);
   }
-  for(const record of effectTable)nativeClearUiWord28(record);
 
   const runtime=input.runtime??createNativeCampaignObjectRuntime();
   const {cacheWorkspaces,resources}=runtime;
@@ -176,25 +179,27 @@ export async function composeNativeCampaignObjects(
     presentPaletteFade41e405:input.presentPaletteFade41e405
   };
 
-  for(const descriptor of activeDescriptors){
-    const index=await nativeSpawnEffect428eb0(
-      descriptor.identity,descriptor.first,descriptor.second,
-      descriptor.third,descriptor.fourth,descriptor.fifth,
-      descriptor.sixth,descriptor.seventh,descriptor.eighth,
-      state,host
-    );
-    spawnResults.push({
-      identity:descriptor.identity,index,facing:descriptor.seventh
-    });
-    if(index>=0x80)continue;
-    const object=objects[index];
-    if(!object)continue;
-    const base=index*EFFECT_RESOURCE_SIZE;
-    const objectView=new DataView(
-      object.bytes.buffer,object.bytes.byteOffset,object.bytes.byteLength
-    );
-    objectView.setInt32(0x10,base,true);
-    if(object.resource instanceof Uint8Array)resources.set(base,object.resource);
+  if(input.resetObjects){
+    for(const descriptor of activeDescriptors){
+      const index=await nativeSpawnEffect428eb0(
+        descriptor.identity,descriptor.first,descriptor.second,
+        descriptor.third,descriptor.fourth,descriptor.fifth,
+        descriptor.sixth,descriptor.seventh,descriptor.eighth,
+        state,host
+      );
+      spawnResults.push({
+        identity:descriptor.identity,index,facing:descriptor.seventh
+      });
+      if(index>=0x80)continue;
+      const object=objects[index];
+      if(!object)continue;
+      const base=index*EFFECT_RESOURCE_SIZE;
+      const objectView=new DataView(
+        object.bytes.buffer,object.bytes.byteOffset,object.bytes.byteLength
+      );
+      objectView.setInt32(0x10,base,true);
+      if(object.resource instanceof Uint8Array)resources.set(base,object.resource);
+    }
   }
   const selected={count:0,records:[] as number[]};
   nativeCollectRosterRecords427e77(selected,{
@@ -267,9 +272,11 @@ export async function composeNativeCampaignObjects(
     }
   );
 
-  // 0x427A94 -> 0x4272C5 -> 0x42A2C4 writes only the projected screen origin
-  // back to each live record (+0x1E/+0x20). The host render snapshot must
-  // publish those native presentation fields without replacing the record.
+  // 0x427C37 writes the projected sort depth to +0x26. During each
+  // 0x427A94/0x4272C5/0x42A2C4 draw, 0x42B040 first copies the previous
+  // screen origin (+0x1E/+0x20) to (+0x22/+0x24), then 0x42AE60 writes the new
+  // origin. The host uses a snapshot, so all six presentation fields must be
+  // published back to the live record without replacing it.
   for(const record of ordered){
     const index=objects.indexOf(record as NativeEffectObject);
     if(index<0||index>=0x80)continue;
@@ -278,6 +285,12 @@ export async function composeNativeCampaignObjects(
     input.memory.bytes[liveOffset+0x1f]=record.bytes[0x1f]!;
     input.memory.bytes[liveOffset+0x20]=record.bytes[0x20]!;
     input.memory.bytes[liveOffset+0x21]=record.bytes[0x21]!;
+    input.memory.bytes[liveOffset+0x22]=record.bytes[0x22]!;
+    input.memory.bytes[liveOffset+0x23]=record.bytes[0x23]!;
+    input.memory.bytes[liveOffset+0x24]=record.bytes[0x24]!;
+    input.memory.bytes[liveOffset+0x25]=record.bytes[0x25]!;
+    input.memory.bytes[liveOffset+0x26]=record.bytes[0x26]!;
+    input.memory.bytes[liveOffset+0x27]=record.bytes[0x27]!;
   }
 
   let drawnPixels=0;

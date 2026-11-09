@@ -572,6 +572,23 @@ test('R00 moving effect records preserve native tick cells and projected fields'
     );
     expect(webSteps,`identity ${identity} step count`)
       .toHaveLength(expectedSteps.length);
+    // +0x10 is the host-owned effect-resource base pointer. Native process
+    // addresses are not transferable to the browser arena; every other byte in
+    // the complete 64-byte record remains part of the native state contract.
+    const comparableBytes=(bytes:number[])=>{
+      const copy=bytes.slice();
+      copy.fill(0,0x10,0x14);
+      return copy;
+    };
+    expect(webSteps.map(step=>({
+      beforeBytes:comparableBytes(step.beforeBytes),
+      afterBytes:comparableBytes(step.afterBytes)
+    })),`identity ${identity} complete record bytes`).toEqual(
+      expectedSteps.map(step=>({
+        beforeBytes:comparableBytes(step.beforeBytes),
+        afterBytes:comparableBytes(step.afterBytes)
+      }))
+    );
     const signedWord=(bytes:number[],offset:number)=>(
       bytes[offset]|(bytes[offset+1]<<8)
     )>=0x8000

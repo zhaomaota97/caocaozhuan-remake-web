@@ -972,9 +972,10 @@ def main():
         'docs/native-main/pseudocode/0042a361.c; '
         'src/native/functions/effectSelection.ts; '
         'src/host/nativeEffectObjectBind.ts; '
+        'src/host/nativeCampaignObjects.ts; '
         'src/host/battleCanvas.ts; '
         'docs/reverse-engineering/tool-sources/observe_live_game.py',
-        'four identities 4277/4096/4253/4278; 0x42A361 tick counts 43/32/32/21; Web x/y/screen/path/state/direction fields exact',
+        'four identities 4277/4096/4253/4278; 0x42A361 tick counts 43/32/32/21; complete 64-byte before/after records exact except the host-owned resource pointer',
         r00_counts=={'4277':42,'4096':31,'4253':31,'4278':20}
         and r00_frame_counts=={'4277':43,'4096':32,'4253':32,'4278':21}
         and r00_trajectory['identities']['4277'][-1]=={
@@ -991,14 +992,19 @@ def main():
         and 'screenX:signedWord(bytes,0x1e)' in evidence_file(
             'tests/e2e/native-startup-visibility.spec.ts').read_text(
                 encoding='utf-8')
+        and 'complete record bytes' in evidence_file(
+            'tests/e2e/native-startup-visibility.spec.ts').read_text(
+                encoding='utf-8')
         and 'campaign-draw-deferred' in evidence_file(
             'src/host/battleCanvas.ts').read_text(encoding='utf-8')
+        and 'resetObjects is the 0x426824/0x42A054 rebuild boundary' in evidence_file(
+            'src/host/nativeCampaignObjects.ts').read_text(encoding='utf-8')
         and 'host.memoryAt(pointer,0x100)' in evidence_file(
             'src/native/functions/effectSelection.ts').read_text(
                 encoding='utf-8')
         and 'terrainTable:NATIVE_EFFECT_RESOURCE_DEFINITIONS' in evidence_file(
             'src/host/nativeEffectObjectBind.ts').read_text(encoding='utf-8'),
-        'Verified for every captured 0x42A361 tick cell, screen projection, path bit/offset and direction-table field through each endpoint; wall-clock scheduling and pixel palette phase remain open')
+        'Verified for every captured 0x42A361 tick cell and complete 64-byte before/after record except the host-owned +0x10 resource pointer, including +0x1E/+0x20 current and +0x22/+0x24 previous screen coordinates plus +0x26 sort depth; wall-clock scheduling and pixel palette phase remain open')
     add('S01 battle header and toolbar pixel closure',
         'tests/fixtures/native-battle-toolbar.png; '
         'tests/fixtures/native-battle-toolbar-full.png; '
@@ -2834,7 +2840,7 @@ def main():
                     'dynamic indirect render-entry coverage for later story scenes and arbitrary state variants beyond the sampled new-game, slot-0 battle, slot-2 R_36, slot-9 R_02, slot-3 R_45, slot-4 R_43, slot-5 R_36, slot-6 R_01 and slot-7 R_45 traces',
                     'opcode-45 story branch selection and battle/EEX continuation beyond the captured opcode-7 party-confirm branch, and selected-object PMAPOBJ controller states beyond the captured default slot-2 loop',
                     'later fixed-seed turn and scenario progression',
-                    'exact native 0x42A361 before/after state across the complete R_00 opening animation, including pre-draw ticks and same-cell camera/screen phase changes'])
+                    'exact wall-clock scheduling and pixel-exact palette phase after complete 0x42A361 before/after record parity'])
     manifest=json.dumps(result,indent=2)
     for output in ('analysis/verification-manifest.json','data/mappings/verification-manifest.json'):
         (ROOT/output).write_text(manifest,encoding='utf-8')

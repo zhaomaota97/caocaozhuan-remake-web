@@ -4130,6 +4130,20 @@ and is exactly 20,016 bytes. The same report still covers 117 R/S EEX files,
 static resource-binding portion of the dynamic render-entry item; execution
 under arbitrary later runtime palette/cache states remains open.
 
+### R_00 effect-record projection state (2026-11-10)
+
+The R_00 test now compares the complete 64-byte `0x42A361` before/after
+records for all `43/32/32/21` captured ticks, excluding only the host-owned
+`+0x10` resource pointer. This exposed a host-only refresh defect: every Web
+frame rebuilt and re-spawned the scratch effect table, so `0x428C1E` reset the
+previous projection words `+0x22/+0x24` to `0xFFFF`. The host now performs the
+`0x428EB0/0x428C1E` rebuild only at the explicit object-reset boundary and uses
+the `0x427A94` draw-only path for later frames. It also publishes the native
+sort depth `+0x26`, current projection `+0x1E/+0x20`, and previous projection
+`+0x22/+0x24` back to the live `0x49CF68` records. All pre-draw ticks and
+same-cell projection transitions now match; wall-clock scheduling and
+pixel-exact palette phase remain open.
+
 ### Target-resource branch correction (2026-11-10)
 
 The earlier strategy-row wording above that attributed four item frames to the
