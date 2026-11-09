@@ -3854,6 +3854,14 @@ camera at `Y=240`. The corrected turn `14..20` run passes in `9.1m`: RNG,
 characters, common data, all `0x73` actor records, gameplay state page and
 camera dwords match native at every boundary.
 
+A focused static follow-up found the remaining zero-limit branch. Native
+`0x44EEC5` compares state `+0x03` directly against the zero-based `+0x02`
+turn index; therefore limit zero is immediately terminal. The Web session had
+treated zero as an "unlimited" sentinel and skipped the retreat transition.
+`S00Session.applyNativeTurnLimitBoundary` now uses the same direct comparison,
+and `tests/unit/session-turn-limit-zero.test.ts` pins the retreat prompt,
+battle phase `3`, terminal `+0x14` reset, zero camera and terminal callback.
+
 The same audit found an independent opcode 66/67 state defect. Native
 `0x411D63/0x411D8E` invoke `0x44C658/0x44C74D`, which may write interpreter
 row 5/6 through `0x44F840/0x44F880`, then read the selected row and compare it

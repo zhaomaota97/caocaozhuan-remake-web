@@ -8099,7 +8099,9 @@ export class S00Session {
    * performed at this boundary.
    */
   private async applyNativeTurnLimitBoundary():Promise<boolean>{
-    if(this.turnLimit===0||this.nativeBattleTurnIndex<this.turnLimit)return false;
+    // 0x44EEC5 compares state +0x03 directly with state +0x02. A zero limit
+    // is terminal immediately; it is not an "unlimited" host sentinel.
+    if(this.nativeBattleTurnIndex<this.turnLimit)return false;
     this.presentNativeCenteredMessage(NATIVE_BATTLE_TIMEOUT_RETREAT_FORMAT);
     let retired=false;
     for(let slot=0;slot<0x23;slot++){
