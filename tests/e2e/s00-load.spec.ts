@@ -14068,6 +14068,21 @@ test('the first native strategy executes effect 10 through the controller chain'
       return result;
     };
   });
+  await expect.poll(()=>page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    return !port.session.busy
+      &&port.session.actionMode==='strategy'
+      &&!port.renderer.pendingNativePreviewAdvance
+      &&!port.renderer.nativeModalLoadPending();
+  }),{timeout:30_000}).toBe(true);
+  if(await page.evaluate(()=>Boolean(
+    (window as any).nativePort.renderer.nativeBattleHint
+  ))){
+    await page.mouse.click(targetPoint.x,targetPoint.y);
+    await expect.poll(()=>page.evaluate(()=>Boolean(
+      (window as any).nativePort.renderer.nativeBattleHint
+    )),{timeout:5_000}).toBe(false);
+  }
   await page.mouse.click(targetPoint.x,targetPoint.y);
   await expect.poll(()=>page.evaluate(()=>{
     const port=(window as any).nativePort;
