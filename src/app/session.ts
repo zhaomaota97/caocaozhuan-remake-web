@@ -9263,7 +9263,7 @@ export class S00Session {
       applySceneOptionCommand:(value)=>this.applyNativeSceneOption(value),
       spawnMapEffect:async(identity,x,y,fourth,facing,subtype)=>{
         await this.renderer.spawnNativeEffectObject(
-          identity,x,y,fourth,facing,subtype
+          identity,x,y,fourth,facing,subtype,true
         );
         this.renderer.refresh();
         this.onChange();

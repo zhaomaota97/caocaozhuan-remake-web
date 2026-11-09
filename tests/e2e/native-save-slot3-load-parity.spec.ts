@@ -36,6 +36,20 @@ test('slot 3 load restores the captured native data tables',async({page})=>{
       common,event,script,3
     );
   });
+  const effectMirror=await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const memory=port.state.memory;
+    const offset=0x0049cf68-memory.base;
+    return{
+      session:Array.from(Uint8Array.from(
+        port.session.nativeEffectTable.flatMap((record:any)=>
+          Array.from(record.bytes.subarray(0,0x40))
+        )
+      )),
+      memory:Array.from(memory.bytes.slice(offset,offset+0x80*0x40))
+    };
+  });
+  expect(effectMirror.memory).toEqual(effectMirror.session);
   const expected=Object.fromEntries(regions.map(region=>[
     region.name,readFileSync(resolve(capture,region.file)).toString('base64')
   ]));

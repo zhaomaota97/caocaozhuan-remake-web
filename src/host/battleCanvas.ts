@@ -5668,6 +5668,19 @@ export class BattleCanvas {
 
   /** Rebind the 0x49CF68 render view after a save replaces its 128 records. */
   reloadNativeEffectTable(effectTable:NativeRecord[]):void{
+    const objectOffset=0x0049cf68-this.state.memory.base;
+    for(let index=0;index<0x80;index++){
+      const record=effectTable[index];
+      if(!record)throw new RangeError(
+        `Native effect table entry ${index} is missing`
+      );
+      if(record.bytes.byteLength<0x40)throw new RangeError(
+        `Native effect table entry ${index} is truncated`
+      );
+      this.state.memory.bytes.set(
+        record.bytes.subarray(0,0x40),objectOffset+index*0x40
+      );
+    }
     this.nativeBattleEffectTable=effectTable;
     this.nativeBattleRenderProjection=undefined;
     this.nativeBattleRenderSlots=effectTable.map((record,recordIndex)=>({
@@ -5800,7 +5813,7 @@ export class BattleCanvas {
 
   async spawnNativeEffectObject(
     identity:number,x:number,y:number,fourth:number,
-    facing:number,subtype:number
+    facing:number,subtype:number,deferSceneComposition=false
   ){
     this.nativeEffectSpawnTrace={identity,stage:'start'};
     const table=this.campaignMap
@@ -5836,6 +5849,7 @@ export class BattleCanvas {
       // 0x428EB0 commits the object; the following frame's 0x427A94 draw
       // owns +0x1E/+0x20 projection. Do not advance those words here.
       this.nativeEffectSpawnTrace.stage='campaign-draw-deferred';
+      if(!deferSceneComposition)await this.refreshNativeCampaignObjects();
     }
     this.nativeBattleRenderOrder();
     this.draw();

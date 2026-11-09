@@ -461,3 +461,22 @@ Evidence:
 The remaining R00 boundary is still the exact wall-clock phase and palette
 composition after the last captured tick. This fix closes stale active-record
 residency; it does not claim those later phases are complete.
+
+## Save-load `0x49CF68` memory commit
+
+The `0x41AD06` save path restores 128 sparse effect records from the D
+partition. Web previously rebuilt the session record array but did not commit
+those records back to the native `0x0049CF68` memory window. Functions that
+consume the fixed address, including `0x427E77` and campaign object composition,
+therefore observed the pre-load memory image even though the session table held
+the restored records.
+
+`reloadNativeEffectTable` now copies all 128 complete `0x40`-byte records into
+the native address before replacing render slots. The slot-3 load E2E compares
+the complete `0x2000`-byte session image with the memory-backed table and
+requires byte equality.
+
+The EEX `spawnMapEffect` host passes `deferSceneComposition=true`: `0x428EB0`
+commits the record, and the following native scene frame's `0x427A94` pass owns
+projection. Direct renderer/test calls retain the previous default composition
+path so a runtime opcode-48 object can be inspected immediately after spawn.
