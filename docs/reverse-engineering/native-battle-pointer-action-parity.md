@@ -35,10 +35,13 @@ the resulting mirror bit together.
 1. Wheel scrolling previously added an arbitrary pixel delta to
    `cameraX/cameraY`. The host now commits one native camera cell through
    `0x454B7E`; the camera remains on the native 48-pixel grid.
-2. Camera changes from wheel, edge scrolling, movement, actor follow, focus,
-   and minimap dragging now synchronize the shared battlefield view dwords and
-   immediately re-run the pointer-to-cell transaction. A stationary pointer can
-   no longer retain a cell from the previous camera position.
+2. Camera changes from wheel, edge scrolling, movement, actor follow and focus
+   synchronize the shared battlefield view dwords and immediately re-run the
+   pointer-to-cell transaction. A stationary pointer can no longer retain a
+   cell from the previous camera position. Minimap dragging is deliberately
+   different: `0x460EC2` only moves the provisional `+0x38..+0x44` selection
+   rectangle while the mouse is captured, and the camera is committed once by
+   `0x461157` on release.
 3. Edge scrolling now calls the registered `0x454709` port. While the pointer
    remains in an active edge band, the host repeats its two-tick transaction
    on a 100 ms browser timer. Leaving the battlefield or the edge stops it.

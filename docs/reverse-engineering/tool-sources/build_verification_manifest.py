@@ -2215,6 +2215,27 @@ def main():
         and 'result.blocked).toHaveLength(15)' in s00_load_test
         and 'this.nativeBattlePhaseTransition)return' in battle_canvas_source,
         'Verified for every visible cell in the captured 18x11 battlefield viewport and the enumerated native modal/transition wheel blockers. Other map camera extents and host-created DOM overlays remain separate.')
+    add('small-map drag provisional selection and release commit',
+        'docs/native-main/pseudocode/00460d59.c; '
+        'docs/native-main/pseudocode/00460ec2.c; '
+        'docs/native-main/pseudocode/00461157.c; '
+        'tests/unit/small-map.test.ts; tests/e2e/s00-load.spec.ts; '
+        'src/native/functions/smallMap.ts; src/host/battleCanvas.ts',
+        '0x460EC2 moves only the captured provisional selection rectangle; camera remains unchanged until 0x461157 release commits +0x04/+0x08',
+        'smallMapDragSelection' in battle_canvas_source
+        and 'this.cameraX=viewData.getUint32(4,true)' in battle_canvas_source
+        and 'expect({x:during.x,y:during.y}).toEqual(before)' in s00_load_test
+        and 'expect(after.selection).toBeUndefined()' in s00_load_test
+        and all((ROOT/path).is_file() for path in (
+            'docs/native-main/pseudocode/00460d59.c',
+            'docs/native-main/pseudocode/00460ec2.c',
+            'docs/native-main/pseudocode/00461157.c',
+            'tests/unit/small-map.test.ts',
+            'tests/e2e/s00-load.spec.ts',
+            'src/native/functions/smallMap.ts',
+            'src/host/battleCanvas.ts',
+        )),
+        'Verified for drag bounds, provisional frame updates, capture reset/release, camera commit and delayed battlefield view synchronization. Drag-frame pixel identity remains host-rendered drawing coverage.')
     add('EEX area occupancy and control statuses','docs/native-main/pseudocode/0045a80f.c; docs/native-main/pseudocode/00413ef1.c; docs/native-main/pseudocode/0041431e.c; docs/native-main/pseudocode/00414f42.c; tests/unit/eex.test.ts; tests/unit/eex-command-handlers.test.ts; tests/unit/scenario-loader.test.ts; tests/unit/scenario-branch-audit.test.ts; src/native/script/handlers.ts; src/native/script/duelHandlers.ts; src/native/script/runner.ts; src/app/session.ts','area effect targets resolve through live occupancy slots; opcode 30 stops with native status 2; status-5 sentinels propagate as unsupported across 34 affected opcodes; S01-S57 loading and all captured branches pass',
         all((ROOT/path).is_file() for path in (
             'docs/native-main/pseudocode/0045a80f.c',

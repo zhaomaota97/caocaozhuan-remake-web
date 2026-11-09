@@ -1331,12 +1331,11 @@ export class BattleCanvas {
   private readonly smallMapDragView={bytes:new Uint8Array(0x70)};
   private smallMapDragging=false;
   private smallMapDragPointerId?:number;
-  private smallMapDragStartCameraX=0;
-  private smallMapDragStartCameraY=0;
-  private smallMapDragStartX=0;
-  private smallMapDragStartY=0;
   private smallMapDragCurrentX=0;
   private smallMapDragCurrentY=0;
+  private smallMapDragSelection?:{
+    left:number;top:number;right:number;bottom:number;
+  };
   private readonly nativeHudControls=new Map<number,NativeBattleHudControl>();
   private readonly nativeHudClassRecords:NativeWindowClassRegistration[]=[];
   private actionMenuTemplate?:NativeDialogTemplate;
@@ -17173,14 +17172,14 @@ export class BattleCanvas {
     configuration.fill(0);
     view.fill(0);
     const configData=new DataView(configuration.buffer);
-    configData.setUint32(0x508,0,true);
-    configData.setUint32(0x50c,0,true);
-    configData.setUint32(
-      0x510,Math.max(0,this.minimapCanvas.width-1),true
-    );
-    configData.setUint32(
-      0x514,Math.max(0,this.minimapCanvas.height-1),true
-    );
+    // The four reads at +0x508/+0x50C/+0x510/+0x514 form the reset bounds;
+    // +0x50C..+0x518 remain the live CPane selection rectangle consumed by
+    // the end transaction on release.
+    configData.setUint32(0x508,this.smallMapViewport.left,true);
+    configData.setUint32(0x50c,this.smallMapViewport.top,true);
+    configData.setUint32(0x510,this.smallMapViewport.right,true);
+    configData.setUint32(0x514,this.smallMapViewport.bottom,true);
+    configData.setUint32(0x518,this.smallMapViewport.bottom,true);
     const viewData=new DataView(view.buffer);
     viewData.setUint32(4,this.cameraX,true);
     viewData.setUint32(8,this.cameraY,true);
@@ -17205,29 +17204,15 @@ export class BattleCanvas {
     return ((y&0xffff)<<16)|(x&0xffff);
   }
 
-  private applyNativeSmallMapDragPointer(){
-    this.cameraX=Math.max(0,Math.min(
-      Math.max(0,this.state.width*TILE-BATTLEFIELD_VIEW_W),
-      this.smallMapDragStartCameraX
-        +(this.smallMapDragCurrentX-this.smallMapDragStartX)*TILE/6
-    ));
-    this.cameraY=Math.max(0,Math.min(
-      Math.max(0,this.state.height*TILE-BATTLEFIELD_VIEW_H),
-      this.smallMapDragStartCameraY
-        +(this.smallMapDragCurrentY-this.smallMapDragStartY)*TILE/6
-    ));
-    this.syncNativeBattlefieldCameraFields();
-  }
-
   private beginNativeSmallMapDrag(event:PointerEvent){
     this.configureNativeSmallMapDrag();
-    this.smallMapDragStartCameraX=this.cameraX;
-    this.smallMapDragStartCameraY=this.cameraY;
     const point=this.nativeSmallMapDragPoint(event);
-    this.smallMapDragStartX=point&0xffff;
-    this.smallMapDragStartY=(point>>>16)&0xffff;
-    this.smallMapDragCurrentX=this.smallMapDragStartX;
-    this.smallMapDragCurrentY=this.smallMapDragStartY;
+    this.smallMapDragCurrentX=point&0xffff;
+    this.smallMapDragCurrentY=(point>>>16)&0xffff;
+    this.smallMapDragSelection={
+      left:this.smallMapViewport.left,top:this.smallMapViewport.top,
+      right:this.smallMapViewport.right,bottom:this.smallMapViewport.bottom
+    };
     this.smallMapDragPointerId=event.pointerId;
     let captured=false;
     nativeBeginSmallMapDrag(
@@ -17268,12 +17253,13 @@ export class BattleCanvas {
           this.smallMapDragging=false;
           this.smallMapDragPointerId=undefined;
         },
-        eraseSelectionFrame:()=>{},
-        drawSelectionFrame:()=>{},
+        eraseSelectionFrame:()=>{this.smallMapDragSelection=undefined;},
+        drawSelectionFrame:(left,top,right,bottom)=>{
+          this.smallMapDragSelection={left,top,right,bottom};
+        },
         refresh:()=>{}
       }
     );
-    this.applyNativeSmallMapDragPointer();
     this.draw();
   }
 
@@ -17290,12 +17276,21 @@ export class BattleCanvas {
             this.smallMapDragging=false;
             this.smallMapDragPointerId=undefined;
           },
-          refresh:()=>this.draw()
+          refresh:()=>{}
         }
       );
+      const viewData=new DataView(
+        this.smallMapDragView.bytes.buffer,
+        this.smallMapDragView.bytes.byteOffset,
+        this.smallMapDragView.bytes.byteLength
+      );
+      this.cameraX=viewData.getUint32(4,true);
+      this.cameraY=viewData.getUint32(8,true);
+      this.syncNativeBattlefieldCameraFields();
     }finally{
       this.smallMapDragging=false;
       this.smallMapDragPointerId=undefined;
+      this.smallMapDragSelection=undefined;
       try{
         if(
           'pointerId' in event
@@ -17363,7 +17358,7 @@ export class BattleCanvas {
           c.fillRect(left,top,right-left+1,bottom-top+1);
         },
         drawBorder:(left,top,right,bottom,operation)=>{
-          if(operation!==0)return;
+          if(operation!==0||this.smallMapDragging)return;
           c.strokeStyle='#ffffff';
           c.lineWidth=1;
           c.strokeRect(
@@ -17376,6 +17371,17 @@ export class BattleCanvas {
         activateMainWindow:()=>{}
       }
     );
+    const dragSelection=this.smallMapDragging
+      ?this.smallMapDragSelection:undefined;
+    if(dragSelection){
+      c.strokeStyle='#ffffff';
+      c.lineWidth=1;
+      c.strokeRect(
+        dragSelection.left,dragSelection.top,
+        Math.max(1,dragSelection.right-dragSelection.left),
+        Math.max(1,dragSelection.bottom-dragSelection.top)
+      );
+    }
     // 0x44A6DB is a state transaction called from 0x44A88A. Drawing the
     // window is not itself a native writeback point; writing here after a
     // later camera move destroys the captured native small-map rectangle.

@@ -1,7 +1,7 @@
 {
   "generated": "2026-11-07",
-  "passedChecks": 246,
-  "totalChecks": 246,
+  "passedChecks": 247,
+  "totalChecks": 247,
   "checks": [
     {
       "name": "runtime Ls12 decoder",
@@ -1046,6 +1046,11 @@
     {
       "name": "full-grid hover and modal wheel ownership",
       "metric": "198 visible cells under CSS scale and camera offset / view=global-cameraCell / global=cache / 15 native modal states consume wheel with camera unchanged",
+      "passed": true
+    },
+    {
+      "name": "small-map drag provisional selection and release commit",
+      "metric": "0x460EC2 moves only the captured provisional selection rectangle; camera remains unchanged until 0x461157 release commits +0x04/+0x08",
       "passed": true
     },
     {

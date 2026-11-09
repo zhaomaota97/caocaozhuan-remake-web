@@ -6833,19 +6833,23 @@ test('native small-map drag moves the battlefield camera through 0x460CB1/460EC2
   const during=await page.evaluate(()=>({
     x:(window as any).nativePort.renderer.cameraX,
     y:(window as any).nativePort.renderer.cameraY,
-    dragging:(window as any).nativePort.renderer.smallMapDragging
+    dragging:(window as any).nativePort.renderer.smallMapDragging,
+    selection:(window as any).nativePort.renderer.smallMapDragSelection
   }));
-  expect(during.x).toBeGreaterThan(before.x);
-  expect(during.y).toBeGreaterThan(before.y);
+  expect({x:during.x,y:during.y}).toEqual(before);
+  expect(during.selection.left).toBeGreaterThan(0);
+  expect(during.selection.top).toBeGreaterThan(0);
   await page.mouse.up();
   const after=await page.evaluate(()=>({
     x:(window as any).nativePort.renderer.cameraX,
     y:(window as any).nativePort.renderer.cameraY,
-    dragging:(window as any).nativePort.renderer.smallMapDragging
+    dragging:(window as any).nativePort.renderer.smallMapDragging,
+    selection:(window as any).nativePort.renderer.smallMapDragSelection
   }));
   expect(after.x).toBeGreaterThan(before.x);
   expect(after.y).toBeGreaterThan(before.y);
   expect(after.dragging).toBe(false);
+  expect(after.selection).toBeUndefined();
   await page.keyboard.press('Escape');
   expect(await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeSmallMapState().visible
