@@ -627,9 +627,9 @@
     {
       "name": "opcode-45 shipped R-script inventory",
       "evidence": "tools/audit-eex-opcode45.ts; tests/unit/eex-opcode45-inventory.test.ts; docs/reverse-engineering/eex-opcode45-row-predicate.md; docs/native-main/pseudocode/004119e7.c",
-      "metric": "59 R scripts / 314 opcode-45 sites / all branch predicates / no 0x8000 sentinel / values 1..24,32,193",
+      "metric": "59 R scripts / 314 opcode-45 sites / every site executed through registered 0x4119E7 with gate/match/mismatch cases / no 0x8000 sentinel / values 1..24,32,193",
       "passed": true,
-      "scope": "Static inventory closes every shipped opcode-45 occurrence shape; dynamic battle/EEX continuation after each branch remains open"
+      "scope": "Every shipped opcode-45 occurrence shape and predicate value is executed; dynamic battle/EEX continuation after each branch remains open"
     },
     {
       "name": "native scene PMAP selector table",

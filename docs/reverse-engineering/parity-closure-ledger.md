@@ -3123,8 +3123,10 @@ bodies across every shipped `R_NN.EEX`. The corpus has 59 R scripts and 314
 opcode-45 sites, all in predicate position with one numeric argument and no
 `0x8000` sentinel. Values cover `1..24` plus `32` and `193`.
 `tests/unit/eex-opcode45-inventory.test.ts` pins the complete count and
-histogram. This closes the shipped script-shape inventory; native execution of
-the battle/EEX continuation after each branch remains open.
+histogram, then executes every site through registered `0x4119E7` for the
+common-flag gate, matching row value and mismatching row value. This closes the
+shipped script-shape and predicate-value inventory; native execution of the
+battle/EEX continuation after each branch remains open.
 
 ### Map-overlay index stride (2026-11-07)
 

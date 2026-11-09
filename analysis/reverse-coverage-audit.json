@@ -450,7 +450,7 @@
     },
     {
       "name": "opcode-45 shipped R-script inventory",
-      "metric": "59 R scripts / 314 opcode-45 sites / all branch predicates / no 0x8000 sentinel / values 1..24,32,193",
+      "metric": "59 R scripts / 314 opcode-45 sites / every site executed through registered 0x4119E7 with gate/match/mismatch cases / no 0x8000 sentinel / values 1..24,32,193",
       "passed": true
     },
     {

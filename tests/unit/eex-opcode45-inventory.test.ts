@@ -4,6 +4,8 @@ import {join,resolve} from 'node:path';
 import {
   parseEexBranches,parseEexBranchProgram,type EexCommand
 } from '../../src/native/script/eex';
+import {nativeEexConfigModePredicateHandler} from
+  '../../src/native/script/eexAdvancedHandlers';
 
 interface Site {
   file:string;segment:number;branch:number;path:string;offset:number;
@@ -73,4 +75,20 @@ it('pins every shipped R/S opcode-45 predicate site',()=>{
       11:6,12:5,13:3,14:2,15:35,16:7,17:11,18:2,19:22,
       20:47,21:24,22:21,23:16,24:11,32:1,193:1
     });
+
+  for(const site of sites){
+    const value=site.parameters[0]!&0xffff;
+    expect(
+      nativeEexConfigModePredicateHandler(value,false,0xffff0000|value),
+      `${site.file} ${site.path} gate`
+    ).toBe(0);
+    expect(
+      nativeEexConfigModePredicateHandler(value,true,0xffff0000|value),
+      `${site.file} ${site.path} match`
+    ).toBe(1);
+    expect(
+      nativeEexConfigModePredicateHandler(value,true,value^0x8000),
+      `${site.file} ${site.path} mismatch`
+    ).toBe(0);
+  }
 });

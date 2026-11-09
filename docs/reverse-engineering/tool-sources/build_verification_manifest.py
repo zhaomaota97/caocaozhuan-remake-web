@@ -540,12 +540,12 @@ def main():
         'tests/unit/eex-opcode45-inventory.test.ts; '
         'docs/reverse-engineering/eex-opcode45-row-predicate.md; '
         'docs/native-main/pseudocode/004119e7.c',
-        '59 R scripts / 314 opcode-45 sites / all branch predicates / no 0x8000 sentinel / values 1..24,32,193',
+        '59 R scripts / 314 opcode-45 sites / every site executed through registered 0x4119E7 with gate/match/mismatch cases / no 0x8000 sentinel / values 1..24,32,193',
         opcode45_inventory.is_file()
         and 'expect(sites).toHaveLength(314)' in opcode45_inventory.read_text(
             encoding='utf-8')
         and evidence_file('tools/audit-eex-opcode45.ts').is_file(),
-        'Static inventory closes every shipped opcode-45 occurrence shape; dynamic battle/EEX continuation after each branch remains open')
+        'Every shipped opcode-45 occurrence shape and predicate value is executed; dynamic battle/EEX continuation after each branch remains open')
     scene_pmap=read_json('data/mappings/native-scene-pmap-selectors.json')
     add('native scene PMAP selector table','data/mappings/native-scene-pmap-selectors.json; tools/export-native-scene-pmap-table.py; tests/unit/scene-pmap-selection.test.ts; tests/unit/bitmap-index-ops.test.ts; docs/native-main/pseudocode/00428857.c; docs/native-main/pseudocode/004276f3.c; docs/native-main/pseudocode/00427ff2.c','74 executable bytes / scene 53 -> selector 93 -> archive 53 / scene 255 -> archive 0 / 50x80 map-index rows at 200-word stride',
         scene_pmap['address']=='0x0048B8D0'
