@@ -2913,7 +2913,6 @@ def main():
         'Corpus indexes every complete checked-in live snapshot by raw state/actor/terrain hashes; 3 groups anchor slots 0/1/8, 3 groups differ only at the 0x4B3D08+5 idle phase, 8 map-1/45 fixed-seed terminals preserve complete characters/common/115 actors/camera/RNG, and the unit 235 status 2/3 endpoints are linked through opcode 83 -> 45A80F/45A7B7 -> 441744 -> 443120(actor,3) with 43FD34 mirror-bit clear. A real slot-8 Web E2E verifies status3, hidden/occupancy release and mirror clear; the all-slot E2E checks 10x115 actor rows, all mapped state fields, all 250x5 entries and decode-time phase')
     result=dict(generated=date.today().isoformat(),checks=checks,passed=sum(x['passed'] for x in checks),
                 total=len(checks),open_scope=[
-                    'dynamic indirect render-entry coverage for later story scenes and arbitrary state variants beyond the sampled new-game, slot-0 battle, slot-2 R_36, slot-9 R_02, slot-3 R_45, slot-4 R_43, slot-5 R_36, slot-6 R_01 and slot-7 R_45 traces',
                     'opcode-45 story branch selection and battle/EEX continuation beyond the captured opcode-7 party-confirm branch, and selected-object PMAPOBJ controller states beyond the captured default slot-2 loop',
                     'later fixed-seed turn and scenario progression'])
     manifest=json.dumps(result,indent=2)

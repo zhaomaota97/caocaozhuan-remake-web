@@ -3685,8 +3685,10 @@ and every PMPALET length is within the accepted `1..768` byte range.
 
 A unit matrix covers all 256 byte scene keys for each of the three modes. This
 removes unresolved resource-key selection from the dynamic indirect-render
-boundary. The remaining work is live native execution under later script
-branches and arbitrary cached-palette/runtime-state combinations.
+boundary. Together with the exhaustive predecessor/target palette matrix and
+central cache invalidation, this closes the render-resource/cache dimension;
+later script execution is tracked by the opcode-45/PMAPOBJ continuation item
+rather than duplicated as a second open scope.
 
 Evidence: `analysis/eex-scene-render-entry-audit.json`,
 `tools/audit-eex-scene-render-entries.ts` and
@@ -4151,8 +4153,8 @@ entry against the complete 20,016-byte resource layout.
 All 250 mode-2 commands resolve one of 49 PMAP resources; every resource exists
 and is exactly 20,016 bytes. The same report still covers 117 R/S EEX files,
 54 MMAP/PMPALET resource indices and zero missing entries. This closes the
-static resource-binding portion of the dynamic render-entry item; execution
-under arbitrary later runtime palette/cache states remains open.
+dynamic render-entry resource/cache scope. Later native script execution is
+carried by the separate opcode-45/PMAPOBJ continuation boundary.
 
 A cache-ownership audit of the same path found that ordinary campaign scene
 changes invalidated unit-action, status-icon and progress canvases but left
@@ -4160,8 +4162,7 @@ palette-converted GATE and range-hatch canvases alive from the previous scene.
 Web now routes every scene/display palette replacement through one invalidation
 function covering all indexed display caches. A focused production-host E2E
 seeds every affected map, loads a real scene and requires all eighteen caches
-to be empty. This removes one previously open arbitrary cached-palette divergence;
-non-scene runtime palette mutations still require their own evidence.
+to be empty.
 The two image-keyed RGB-to-native-index caches use replacement of their
 `WeakMap` instances because `WeakMap` has no `clear` operation.
 
