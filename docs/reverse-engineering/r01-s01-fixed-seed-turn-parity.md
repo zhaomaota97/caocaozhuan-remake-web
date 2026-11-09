@@ -517,6 +517,15 @@ advance after the final snapshot and requires it to return `false` with RNG,
 turn index and native state unchanged. The complete twenty-turn regression
 passes in `10.7m`.
 
+The native twenty-turn capture itself contains the terminal evidence rather
+than merely running out of samples. Its final file
+`post-player-followup-19-command-109-state.bin` records state `+0x01 = 3`,
+turn index `+0x02 = 20` and limit `+0x03 = 20`; all earlier command-109 states
+in the sequence have `+0x01 = 0`. `tests/unit/r01-turn-limit-terminal.test.ts`
+pins all twenty state files, proving there is no native turn-21 state to port
+for this configured battle. Later scenarios and a different configured limit
+remain separate coverage.
+
 The visible end-turn control now consumes the same state byte in `updateStatus`
 instead of relying only on host booleans. A focused browser test toggles the
 native terminal byte and requires the control to become disabled and then
