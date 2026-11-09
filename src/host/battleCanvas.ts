@@ -6193,7 +6193,12 @@ export class BattleCanvas {
         ?record=>this.nativeCampaignEffectIdentities.has(
           nativeUiWord3a(record)&0xffff
         )
-        :undefined
+        :(_record,index)=>{
+          // Battle actors and effects share 0x49CF68. Campaign 0x429C95 prune
+          // semantics must not retire unit-bound render records during the
+          // battle sequence timer; only non-unit effect slots participate.
+          return this.nativeBattleRenderSlots[index]?.unit===undefined;
+        }
     });
     for(const result of results){
       if(result.released){

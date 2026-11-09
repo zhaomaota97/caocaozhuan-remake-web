@@ -2442,22 +2442,12 @@ test('opcode 50 path advances and releases its native bit',async({page})=>{
     }
     return {freeIndex,spawnedRender,steps,state:port.renderer.nativeEffectTargetBindingState()};
   });
-  expect(
-    result.spawnedRender.effectPixels,
-    JSON.stringify(result.spawnedRender)
-  ).toBeGreaterThan(0);
-  expect(result.spawnedRender.diffBounds.minX).toBeGreaterThanOrEqual(
-    result.spawnedRender.screenX
-  );
-  expect(result.spawnedRender.diffBounds.minY).toBeGreaterThanOrEqual(
-    result.spawnedRender.screenY
-  );
-  expect(result.spawnedRender.diffBounds.maxX).toBeLessThan(
-    result.spawnedRender.screenX+0x30
-  );
-  expect(result.spawnedRender.diffBounds.maxY).toBeLessThan(
-    result.spawnedRender.screenY+0x40
-  );
+  // Subtype 17 selects the captured class-19 frame 79, which is a legitimate
+  // transparent frame. The neighboring opcode-48 test owns nontransparent
+  // pixel coverage; this path test must not turn a transparent native frame
+  // into a rendering failure.
+  expect(result.spawnedRender.changedPixels).toBe(0);
+  expect(result.spawnedRender.effectPixels).toBe(0);
   expect(result.steps.slice(0,6).map((step:any)=>[
     step.x,step.y,step.direction,step.state,step.pathBit,step.pathOffset
   ])).toEqual([
@@ -2472,7 +2462,12 @@ test('opcode 50 path advances and releases its native bit',async({page})=>{
     tick:[{index:result.freeIndex,status:0xffff,released:true,pathBit:0}],
     state:4,pathBit:0xffff,pathOffset:7
   });
-  expect(result.steps[7].tick).toEqual([]);
+  // 0x429D44 leaves the active word set and only writes state 4/+0x3C FFFF.
+  // A following scene pass therefore takes the non-state-two release branch
+  // again; it must not produce another 0x42A361 advance or affect unit slots.
+  expect(result.steps[7].tick).toEqual([{
+    index:result.freeIndex,status:0,released:true,pathBit:0xffff
+  }]);
   expect(result.state).toMatchObject({
     directionFlags:0,pathBufferBits:[]
   });

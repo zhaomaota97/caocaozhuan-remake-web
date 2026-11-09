@@ -462,6 +462,20 @@ The remaining R00 boundary is still the exact wall-clock phase and palette
 composition after the last captured tick. This fix closes stale active-record
 residency; it does not claim those later phases are complete.
 
+The shared-table audit exposed one battle-only boundary. `0x429C95` prune
+semantics cannot be applied indiscriminately to the battle sequence timer:
+the same `0x49CF68` table also contains unit-bound actor render records. The
+battle timer now passes only slots whose render entry has no bound unit, while
+campaign mode continues to use the campaign-effect identity set.
+
+`0x429D44` intentionally leaves the `+0x28` active word set; it writes state
+`4` and resets `+0x3C` to `0xFFFF`. A following scene pass therefore takes the
+non-state-two release branch again. The path E2E now pins that repeated release
+without allowing a second `0x42A361` advance or actor-slot retirement. The same
+test uses captured subtype `17`, whose class-19 frame `79` is transparent, so
+it now asserts zero visible pixels; the neighboring subtype-0 opcode-48 case
+continues to cover the non-transparent render path.
+
 ## Save-load `0x49CF68` memory commit
 
 The `0x41AD06` save path restores 128 sparse effect records from the D
