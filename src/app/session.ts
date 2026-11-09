@@ -2391,6 +2391,24 @@ export class S00Session {
       ||id===61||id===63||id===64||id===65||id===66||id===67;
   }
 
+  /**
+   * Native 0x41FEC9 scans the fixed 0x68-entry item table for a category-2
+   * record whose +0x15 byte equals the requested effect id. The result is only
+   * consumed by effects 0x40..0x43, but retaining the complete scan keeps later
+   * item-table mutations native-compatible.
+   */
+  private nativeEffectSourceAvailable(effectId:number):boolean{
+    const expected=effectId&255;
+    for(let index=0;index<0x68;index++){
+      const address=0x004a1140+index*0x19;
+      if(
+        this.state.memory.readU8(address+0x11)===2
+        &&this.state.memory.readU8(address+0x15)===expected
+      )return true;
+    }
+    return false;
+  }
+
   beginItemSelection(itemId:number):boolean{
     if(!this.canShowActionMenu()||!this.selected)return false;
     const item=this.availableManualItems().find(row=>row.itemId===(itemId&255));
@@ -6878,8 +6896,9 @@ export class S00Session {
     const result=nativeDispatchEffectController({
       state,effectId:strategy.effectId,targetSlot:owner.slot,battleRecords,
       effectDefinitions,sceneState:{bytes:new Uint8Array(0x20)},
-      battleModeValue:0,actorHp:this.nativeActorHpForSlot(owner.slot),
-      hasEffectSource:true,
+      battleModeValue:nativeWeatherDisplayIndex(weatherConfig),
+      actorHp:this.nativeActorHpForSlot(owner.slot),
+      hasEffectSource:this.nativeEffectSourceAvailable(strategy.effectId),
       dependencies:{
         controller2313e:(controllerState)=>nativeExecuteMagnitudeTargetEffect({
           state:controllerState,actorRecord:actorRecord(owner),
@@ -10785,7 +10804,8 @@ export class S00Session {
             const baseScore=nativeAiEffectTargetScore({
               effectId:effect.effectId,
               effectRelation:strategy.relation,
-              battleModeValue,hasEffectSource:true,
+              battleModeValue,
+              hasEffectSource:this.nativeEffectSourceAvailable(effect.effectId),
               actor:scoreActor(actor,x,y),
               target:scoreActor(effectTarget,targetPosition.x,targetPosition.y),
               targetTerrain:this.state.terrain[targetTerrain]??0xff,

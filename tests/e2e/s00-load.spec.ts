@@ -2007,6 +2007,33 @@ test('active non-unit records bind their native PMAPOBJ source',async({page})=>{
   expect(result.state.records).toContainEqual(result.record);
 });
 
+test('effect availability scans the native 0x68 item-source table',async({page})=>{
+  await page.goto('/?scenario=0&skipStory=1&mute=1');
+  await page.waitForFunction(()=>Boolean(
+    (window as any).nativePort?.session?.openingComplete
+  ),null,{timeout:30_000});
+  const result=await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const memory=port.state.memory;
+    const base=0x004a1140;
+    const stride=0x19;
+    for(let index=0;index<0x68;index++){
+      memory.writeU8(base+index*stride+0x11,0);
+      memory.writeU8(base+index*stride+0x15,0);
+    }
+    const missing=port.session.nativeEffectSourceAvailable(0x40);
+    memory.writeU8(base+0x11,2);
+    memory.writeU8(base+0x15,0x40);
+    const matching=port.session.nativeEffectSourceAvailable(0x40);
+    memory.writeU8(base+0x15,0x41);
+    const wrongEffect=port.session.nativeEffectSourceAvailable(0x40);
+    return {missing,matching,wrongEffect};
+  });
+  expect(result).toEqual({
+    missing:false,matching:true,wrongEffect:false
+  });
+});
+
 test('native effect source binding exposes unsupported source identities',async({page})=>{
   await page.goto('/?scenario=0&skipStory=1');
   await page.waitForFunction(()=>Boolean((window as any).nativePort?.state));
