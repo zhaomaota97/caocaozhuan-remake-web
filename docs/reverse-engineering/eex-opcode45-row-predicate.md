@@ -265,13 +265,15 @@ slot-9 real-object capture exercises the formerly missing identity-`6`/branch
 captured R_02/R_36 cycles, multi-field scene-object states and battle
 continuation after these branches remain open.
 
-## Shipped R-script inventory
+## Shipped R/S-script inventory
 
-`tools/audit-eex-opcode45.ts` parses every `R_NN.EEX` and walks branch
-predicates, nested conditions and bodies. The checked corpus contains 59 R
-scripts, 314 opcode-45 sites, exactly one numeric argument per site, and no
-`0x8000` sentinel. Every site is in a branch-predicate position; no occurrences
-are nested in a body or condition.
+`tools/audit-eex-opcode45.ts` parses every shipped `R_NN.EEX` and `S_NN.EEX`
+and walks branch predicates, nested conditions and bodies. The checked corpus
+contains all 117 scripts, 314 opcode-45 sites, exactly one numeric argument per
+site, and no `0x8000` sentinel. Every site is in a branch-predicate position;
+no occurrences are nested in a body or condition. All 314 sites are in R
+scripts, so extending the audit to S scripts proves that no battle-script
+opcode-45 path was previously omitted by the filter.
 
 The parameter distribution is `1..24` plus isolated values `32` (`R_14` 3/7)
 and `193` (`R_13` 5/7). `tests/unit/eex-opcode45-inventory.test.ts` pins the

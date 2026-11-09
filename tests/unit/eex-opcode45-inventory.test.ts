@@ -34,10 +34,10 @@ function visit(
   }
 }
 
-it('pins every shipped R-script opcode-45 predicate site',()=>{
+it('pins every shipped R/S opcode-45 predicate site',()=>{
   const root=resolve('public/assets/native-extracted/runtime-game');
   const files=readdirSync(root)
-    .filter(file=>/^R_\d{2}\.eex$/i.test(file))
+    .filter(file=>/^[RS]_\d{2}\.eex$/i.test(file))
     .sort((first,second)=>first.localeCompare(second));
   const sites:Site[]=[];
   for(const file of files){
@@ -56,8 +56,9 @@ it('pins every shipped R-script opcode-45 predicate site',()=>{
       );
     }
   }
-  expect(files).toHaveLength(59);
+  expect(files).toHaveLength(117);
   expect(sites).toHaveLength(314);
+  expect(sites.every(site=>site.file.startsWith('R_'))).toBe(true);
   expect(sites.every(site=>site.path.endsWith('/predicates'))).toBe(true);
   expect(sites.every(site=>site.parameters.length===1)).toBe(true);
   expect(sites.every(site=>(site.parameters[0]!&0xffff)!==0x8000)).toBe(true);

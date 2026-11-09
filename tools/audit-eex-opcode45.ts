@@ -35,7 +35,7 @@ function visit(
 
 const root=resolve('public/assets/native-extracted/runtime-game');
 const files=readdirSync(root)
-  .filter(file=>/^R_\d{2}\.eex$/i.test(file))
+  .filter(file=>/^[RS]_\d{2}\.eex$/i.test(file))
   .sort((first,second)=>first.localeCompare(second));
 const sites:Opcode45Site[]=[];
 for(const file of files){
