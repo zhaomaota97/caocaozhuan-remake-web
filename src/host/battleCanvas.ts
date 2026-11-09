@@ -1533,10 +1533,11 @@ export class BattleCanvas {
       x:number;y:number;width:number;height:number;
     }[];
     presentationRequests:readonly {
-      kind:'video'|'blit'|'delay';
+      kind:'video'|'blit'|'delay'|'fade';
       mode?:number;source?:string;x?:number;y?:number;
       width?:number;height?:number;milliseconds?:number;
       arguments?:readonly number[];
+      direction?:'clear'|'in'|'out';
     }[];
     completed:boolean;
     error?:string;
@@ -1558,6 +1559,15 @@ export class BattleCanvas {
     indices:Uint8Array;palette:Uint8Array;
   };
   private readonly nativeBattleExitFadeFrames=new Map<number,HTMLCanvasElement>();
+  private readonly nativeBattleLogoIndexedImages=new Map<string,{
+    indices:Uint8Array;palette:Uint8Array;width:number;height:number;
+    transparentIndex?:number;
+  }>();
+  private readonly nativeStartupFadeImages=new Map<string,HTMLCanvasElement>();
+  private nativeStartupPaletteLevel=10;
+  private readonly nativeStartupFadeTrace:Array<{
+    direction:'clear'|'in'|'out';levels:number[];
+  }>=[];
   private nativeStartupPresentationStill?:Array<{
     source:string;x:number;y:number;width:number;height:number;
   }>;
@@ -2645,6 +2655,8 @@ export class BattleCanvas {
    * observable instead of being replaced by a scene-level bootstrap.
    */
   private async initializeNativeBattleStartup():Promise<void>{
+    this.nativeStartupFadeTrace.length=0;
+    this.nativeStartupPaletteLevel=10;
     const topLevelCalls:Array<{
       address:string;
       arguments:Array<string|number|boolean>;
@@ -2654,10 +2666,11 @@ export class BattleCanvas {
       x:number;y:number;width:number;height:number;
     }>=[];
     const presentationRequests:Array<{
-      kind:'video'|'blit'|'delay';
+      kind:'video'|'blit'|'delay'|'fade';
       mode?:number;source?:string;x?:number;y?:number;
       width?:number;height?:number;milliseconds?:number;
       arguments?:readonly number[];
+      direction?:'clear'|'in'|'out';
     }>=[];
     const resourcePointers=new Map<number,string>();
     let depth=0;
@@ -2725,6 +2738,15 @@ export class BattleCanvas {
               nativeAllocateBattleBuffers42bac8(host);
               return 0;
             case '41e050':return 0;
+            case '41e222':
+              presentationRequests.push({kind:'fade',direction:'clear'});
+              return 0;
+            case '41e5c2':
+              presentationRequests.push({kind:'fade',direction:'out'});
+              return 0;
+            case '41e405':
+              presentationRequests.push({kind:'fade',direction:'in'});
+              return 0;
             case '41e68f':
               this.nativeSurfaceInitialized=false;
               return 0;
@@ -2935,6 +2957,11 @@ export class BattleCanvas {
         };
         this.nativeBattleExitFadeFrames.clear();
       }
+      this.nativeBattleLogoIndexedImages.set(name,{
+        indices:bytes.slice(),palette:displayPalette.slice(),width,height,
+        transparentIndex
+      });
+      this.nativeStartupFadeImages.clear();
       this.nativeBattleLogoImages.set(
         name,this.indexedFrame(
           bytes,width,height,0,displayPalette,transparentIndex
@@ -2951,16 +2978,23 @@ export class BattleCanvas {
   }
 
   private async presentNativeBattleStartup(requests:readonly {
-    kind:'video'|'blit'|'delay';
+    kind:'video'|'blit'|'delay'|'fade';
     mode?:number;source?:string;x?:number;y?:number;
     width?:number;height?:number;milliseconds?:number;
     arguments?:readonly number[];
+    direction?:'clear'|'in'|'out';
   }[]):Promise<void>{
     const generation=this.nativeStartupPresentationGeneration;
     await this.loadNativeBattleLogoImages();
     let stillStarted=false;
     for(const request of requests){
       if(generation!==this.nativeStartupPresentationGeneration)return;
+      if(request.kind==='fade'){
+        await this.presentNativeStartupFade(
+          request.direction??'clear',generation
+        );
+        continue;
+      }
       if(request.kind==='blit'){
         if(!this.nativeStartupPresentationStill){
           this.nativeStartupPresentationStill=[];
@@ -2990,11 +3024,46 @@ export class BattleCanvas {
         continue;
       }
       this.nativeStartupPresentationStill=undefined;
+      this.nativeStartupPaletteLevel=10;
       await this.presentNativeBattleStartupVideo(
         request.mode??0,request.arguments,generation,true
       );
       if(generation!==this.nativeStartupPresentationGeneration)return;
       stillStarted=false;
+    }
+  }
+
+  private async presentNativeStartupFade(
+    direction:'clear'|'in'|'out',generation:number
+  ):Promise<void>{
+    const trace={direction,levels:[] as number[]};
+    if(this.nativeStartupFadeTrace.length>=16)this.nativeStartupFadeTrace.shift();
+    this.nativeStartupFadeTrace.push(trace);
+    if(direction==='clear'){
+      this.nativeStartupPaletteLevel=0;
+      trace.levels.push(0);
+      this.draw();
+      return;
+    }
+    if(direction==='in'){
+      for(let level=0;level<10;level++){
+        if(generation!==this.nativeStartupPresentationGeneration)return;
+        this.nativeStartupPaletteLevel=level;
+        trace.levels.push(level);
+        this.draw();
+        await waitUntil(nativeDeadline(performance.now(),1));
+      }
+      this.nativeStartupPaletteLevel=10;
+      this.draw();
+      await waitUntil(nativeDeadline(performance.now(),3));
+      return;
+    }
+    for(let level=10;level>=0;level--){
+      if(generation!==this.nativeStartupPresentationGeneration)return;
+      this.nativeStartupPaletteLevel=level;
+      trace.levels.push(level);
+      this.draw();
+      await waitUntil(nativeDeadline(performance.now(),1));
     }
   }
 
@@ -3184,7 +3253,24 @@ export class BattleCanvas {
     context.save();
     context.imageSmoothingEnabled=false;
     for(const blit of still){
-      const image=this.nativeBattleLogoImages.get(blit.source);
+      let image=this.nativeBattleLogoImages.get(blit.source);
+      const indexed=this.nativeBattleLogoIndexedImages.get(blit.source);
+      if(indexed&&this.nativeStartupPaletteLevel<10){
+        const key=`${blit.source}:${this.nativeStartupPaletteLevel}`;
+        const cached=this.nativeStartupFadeImages.get(key);
+        if(cached)image=cached;
+        else{
+          const palette=indexed.palette.slice();
+          nativeShadePalette41e405(
+            palette,indexed.palette,this.nativeStartupPaletteLevel
+          );
+          image=this.indexedFrame(
+            indexed.indices,indexed.width,indexed.height,0,palette,
+            indexed.transparentIndex
+          );
+          this.nativeStartupFadeImages.set(key,image);
+        }
+      }
       if(!image)continue;
       context.drawImage(
         image,0,0,image.width,image.height,
@@ -3357,6 +3443,10 @@ export class BattleCanvas {
       ),
       still:this.nativeStartupPresentationStill?.map(blit=>({...blit}))??[],
       video:Boolean(this.nativeStartupVideoFrame),
+      paletteLevel:this.nativeStartupPaletteLevel,
+      fades:this.nativeStartupFadeTrace.map(fade=>({
+        direction:fade.direction,levels:[...fade.levels]
+      })),
       audioMuted:this.nativeStartupVideoAudioMuted,
       videoSkip:this.nativeStartupVideoSkipState
         ?{...this.nativeStartupVideoSkipState,

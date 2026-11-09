@@ -36,6 +36,22 @@ surface owns the client. The untrimmed `640x440` client is now RGB-exact against
 `281600`. The menu-over-logo state is captured in
 `analysis/web-startup-main-menu-20261103.png`.
 
+### Native startup palette transitions (2026-11-09)
+
+The battle-startup host previously recorded `0x41E222`, `0x41E405` and
+`0x41E5C2` in the call trace but returned zero from the browser dispatch.
+Static LOGO surfaces therefore appeared immediately, remained at full palette
+for the configured delay, and changed without the native fade-out.
+
+The startup transaction now emits explicit presentation requests for the
+immediate clear, ten-level fade-in, three-tick full-palette hold and staged
+fade-out. Each still surface retains its native indexed pixels and palette, so
+the browser regenerates every level with `0x41E405`'s palette range and integer
+scaling instead of applying CSS opacity to an already-expanded image. The
+focused startup E2E pins the request order and executed level history:
+`clear[0]`, `in[0..9]`, `out[10..0]`, `clear[0]`, `in[0..9]`, with the final
+palette level restored to `10` before the main menu becomes visible.
+
 The four resource-193 commands follow standard native push-button input
 semantics rather than dispatching on browser pointer-down. Pointer-down records
 the pressed control and paints its native pressed frame; only a release inside

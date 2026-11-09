@@ -93,10 +93,12 @@ test('clean startup reveals only after the native startup surface paints',async(
     .nativeBattleStartupState().presentationRequests.map((request:any)=>{
       if(request.kind==='video')return `video:${request.mode}`;
       if(request.kind==='blit')return `blit:${request.source}`;
+      if(request.kind==='fade')return `fade:${request.direction}`;
       return `delay:${request.milliseconds}`;
     }))).toEqual([
-      'video:3','blit:logo12','delay:3000','video:0',
-      'blit:logo0','blit:logo1','blit:logo2','blit:logo3'
+      'video:3','fade:clear','blit:logo12','fade:in','delay:3000',
+      'fade:out','video:0','fade:clear','blit:logo0','blit:logo1',
+      'blit:logo2','blit:logo3','fade:in'
     ]);
   // PRESS.AVI is followed by static LOGO.E5 entry 12 (第三波), not a
   // second video and not the main menu.
@@ -136,6 +138,20 @@ test('clean startup reveals only after the native startup surface paints',async(
   });
   await expect.poll(()=>page.evaluate(()=>(window as any).nativePort.renderer
     .nativeMainMenuState().visible),{timeout:20_000}).toBe(true);
+  expect(await page.evaluate(()=>{
+    const state=(window as any).nativePort.renderer
+      .nativeStartupPresentationState();
+    return{paletteLevel:state.paletteLevel,fades:state.fades};
+  })).toEqual({
+    paletteLevel:10,
+    fades:[
+      {direction:'clear',levels:[0]},
+      {direction:'in',levels:[0,1,2,3,4,5,6,7,8,9]},
+      {direction:'out',levels:[10,9,8,7,6,5,4,3,2,1,0]},
+      {direction:'clear',levels:[0]},
+      {direction:'in',levels:[0,1,2,3,4,5,6,7,8,9]}
+    ]
+  });
   await expect.poll(()=>page.evaluate(()=>{
     const music=(window as any).nativePort.audio.music as HTMLAudioElement|undefined;
     return music?.dataset.track;
