@@ -104,7 +104,7 @@ test('startup and initial R00 keep campaign commands hidden',async({page})=>{
   expect(story).toMatchObject({
     floating:[false,false,false,false],runtimeMode:2,
     startupVisible:false,mainMenuVisible:false,
-    dialogue:{unitId:181,speaker:'士兵',layout:{panelX:16,horizontal:80}},
+    dialogue:{unitId:181,speaker:'士兵',layout:{panelX:192,horizontal:0}},
     campaignMap:{width:640,height:400},
     campaignObjects:[
       {identity:4096,x:40,y:35,screenX:352,screenY:84},
@@ -131,7 +131,25 @@ test('startup and initial R00 keep campaign commands hidden',async({page})=>{
     const renderer=(window as any).nativePort.renderer;
     return{cameraX:renderer.cameraX,cameraY:renderer.cameraY};
   })).toEqual(cameraBefore);
+  await page.waitForTimeout(2_000);
+  if(process.env.R00_STATE_OUTPUT)writeFileSync(
+    process.env.R00_STATE_OUTPUT,
+    JSON.stringify(await page.evaluate(()=>{
+      const memory=(window as any).nativePort.session.state.memory;
+      const tableOffset=0x0049cf68-memory.base;
+      return Array.from({length:0x80},(_,index)=>{
+        const bytes=memory.bytes.subarray(
+          tableOffset+index*0x40,tableOffset+(index+1)*0x40
+        );
+        const active=bytes[0x28]|(bytes[0x29]<<8);
+        return (active&0x8000)!==0?{index,bytes:Array.from(bytes)}:undefined;
+      }).filter(Boolean);
+    }))
+  );
   await page.screenshot({path:'test-results/startup-r00-clean-web.png'});
+  await page.locator('#battle').screenshot({
+    path:'test-results/startup-r00-clean-canvas.png'
+  });
 });
 
 test('R00 moving effect records preserve native tick cells and projected fields',async({page})=>{
@@ -281,6 +299,10 @@ test('R00 moving effect records preserve native tick cells and projected fields'
       .map(frame=>frame.records.find(record=>record.identity===Number(identity)))
       .filter((record):record is NonNullable<typeof record>=>Boolean(record));
     const webSteps=actual.steps[identity]!;
+    if(process.env.R00_SEQUENCE_OUTPUT)writeFileSync(
+      `${process.env.R00_SEQUENCE_OUTPUT}-${identity}.json`,
+      JSON.stringify({webSteps,expectedSteps})
+    );
     expect(webSteps,`identity ${identity} step count`)
       .toHaveLength(expectedSteps.length);
     const signedWord=(bytes:number[],offset:number)=>(

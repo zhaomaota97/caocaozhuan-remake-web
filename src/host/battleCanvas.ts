@@ -1452,6 +1452,7 @@ export class BattleCanvas {
     status:number;recordIndex:number;pathBit:number;observedAt:number;
   }>=[];
   private nativeEffectLastTick=-1;
+  private nativeEffectTickTask?:Promise<void>;
   private nativeFireOverlayFrame=-1;
   private mainMenuView?:NativeMainMenuView;
   private mainMenuHover?:1027|1028|1058|1059;
@@ -2341,7 +2342,12 @@ export class BattleCanvas {
       this.refreshNativePointerHover();
       this.draw();
     },NATIVE_IDLE_WAIT_MS);
-    window.setInterval(()=>this.tickNativeEffectSequences(),NATIVE_TICK_MS);
+    window.setInterval(()=>{
+      if(this.nativeEffectTickTask)return;
+      this.nativeEffectTickTask=this.tickNativeEffectSequences().finally(()=>{
+        this.nativeEffectTickTask=undefined;
+      });
+    },NATIVE_TICK_MS);
   }
 
   async load(){
@@ -6056,7 +6062,7 @@ export class BattleCanvas {
     }:undefined;
   }
 
-  private tickNativeEffectSequences(nowMs=performance.now()){
+  private async tickNativeEffectSequences(nowMs=performance.now()):Promise<void>{
     if(!this.nativeBattleEffectTable)return;
     let redraw=false;
     if(this.state.terrainOverlay.size&&this.fireOverlayFrames.length){
@@ -6075,7 +6081,7 @@ export class BattleCanvas {
     }
     this.nativeEffectLastTick=tick;
     if(this.advanceNativeEffectSequences().length){
-      if(this.campaignMap)this.refreshNativeCampaignObjects();
+      if(this.campaignMap)await this.refreshNativeCampaignObjects();
       redraw=true;
     }
     if(redraw)this.draw();
@@ -6147,9 +6153,9 @@ export class BattleCanvas {
     }else if(unitId===0){
       this.dialoguePaneFlag=1;
       this.dialogueUnitId=0;
-    }else if(this.dialogueUnitId===undefined){
-      this.dialogueUnitId=unitId;
     }else if(unitId!==this.dialogueUnitId){
+      // 0x42D5F1 toggles when the resolved text-record handle changes. The
+      // initial pane flag is one, so the first defined record also flips it.
       this.dialoguePaneFlag=this.dialoguePaneFlag===0?1:0;
       this.dialogueUnitId=unitId;
     }

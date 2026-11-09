@@ -3995,6 +3995,16 @@ early. Campaign composition is now deferred to the normal frame tick; all
 `43/32/32/21` steps match the native full-record fixture through their
 endpoints.
 
+The first R00 active dialogue exposed the other half of `0x42D5F1` side
+selection. Native starts the global pane flag at one and toggles it when the
+resolved text-record handle changes, so the first defined speaker must flip to
+the right-hand pane. Web previously skipped that first toggle and pinned the
+panel at `x=16/horizontal=80`. After the correction the panel is at
+`panelX=192/horizontal=0`; the same-state 640x440 canvas differs only in the
+speaker's idle sprite and speech bubble. The complete `450x140` dialogue-panel
+crop has zero differing pixels and is recorded in
+`tests/fixtures/native-r00-dialogue-panel-pixels.json`.
+
 ### S01 battle header and toolbar pixel closure (2026-11-09)
 
 The S01 fixture differential exposed the complementary header condition:

@@ -813,6 +813,8 @@ def main():
         and 'setNativeWindowMaximizedState(true)' in evidence_file(
             'src/app/session.ts').read_text(encoding='utf-8'),
         'Verified for the first R_00 dialogue after starting from resource-193 control 1027; later story-header writes and battle activation retain their explicit header branches')
+    r00_dialogue_pixels=read_json(
+        'tests/fixtures/native-r00-dialogue-panel-pixels.json')
     add('R_00 target motion and story object parity',
         'docs/reverse-engineering/startup-window-and-main-menu-20261103.md; '
         'docs/reverse-engineering/parity-closure-ledger.md; '
@@ -836,6 +838,11 @@ def main():
             'src/app/session.ts').read_text(encoding='utf-8')
         and 'screenX:352,screenY:84' in evidence_file(
             'tests/e2e/native-startup-visibility.spec.ts').read_text(encoding='utf-8')
+        and 'panelX:192,horizontal:0' in evidence_file(
+            'tests/e2e/native-startup-visibility.spec.ts').read_text(
+                encoding='utf-8')
+        and r00_dialogue_pixels['panelDifferentPixels']==0
+        and r00_dialogue_pixels['panelDifferenceSum']==0
         and 'waitMapEffectTarget' in evidence_file(
             'src/native/script/runner.ts').read_text(encoding='utf-8')
         and 'indicatorMagentaPixels:0' in evidence_file(

@@ -1,0 +1,11 @@
+{
+  "nativeSource": "analysis/live-startup-20261109-084259/window-45-2.png",
+  "webSource": "test-results/startup-r00-clean-canvas.png",
+  "canvasSize": [640, 440],
+  "panelRegion": [190, 300, 640, 440],
+  "panelDifferentPixels": 0,
+  "panelDifferenceSum": 0,
+  "canvasDifferentPixels": 1326,
+  "canvasDifferenceSum": 281471,
+  "residual": "speaker idle-frame sprite and dialogue bubble outside the panel rectangle"
+}
