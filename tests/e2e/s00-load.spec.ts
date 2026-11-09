@@ -11355,6 +11355,9 @@ test('death and retreat use distinct native removal modes and sounds',async({pag
     const lowerModeActor=port.state.units.find(
       (candidate:any)=>candidate.slot===0
     );
+    const ineligibleRetirement=port.state.units.find(
+      (candidate:any)=>candidate.slot===36
+    );
     deadUnit.hidden=false;deadUnit.hp=0;
     activeRetreat.hidden=false;activeRetreat.hp=Math.max(1,activeRetreat.hp);
     zeroHpRetreat.hidden=false;zeroHpRetreat.hp=0;
@@ -11377,6 +11380,9 @@ test('death and retreat use distinct native removal modes and sounds',async({pag
     port.state.memory.writeU8(0x004b2c50+activeRetreat.slot*0x24+4,0x10);
     port.state.memory.writeU8(0x004b2c50+lowerModeActor.slot*0x24+0x08,0x10);
     port.state.memory.writeU8(0x004b2c50+lowerModeActor.slot*0x24+0x0e,0);
+    const ineligibleActor=0x004b2c50+ineligibleRetirement.slot*0x24;
+    port.state.memory.writeU8(ineligibleActor+0x0c,1);
+    port.state.memory.writeU8(ineligibleActor+0x0d,0x88);
     const sessionModes:number[]=[];
     const cameraAtRemoval:Array<{x:number;y:number;visible:boolean}>=[];
     const original=port.renderer.playUnitRemoval;
@@ -11412,13 +11418,19 @@ test('death and retreat use distinct native removal modes and sounds',async({pag
       activeRetreatCamera:cameraAtRemoval[1],
       activeRetreatOccupancy:port.state.occupancy[
         (port.state.height-1)*port.state.width+port.state.width-1
-      ]
+      ],
+      ineligibleRetirement:await port.session.applyNativeActorRetirementState(
+        ineligibleRetirement.slot,1,0,ineligibleRetirement
+      ),
+      ineligibleState:port.state.memory.readU8(ineligibleActor+0x0c),
+      ineligibleFlags:port.state.memory.readU8(ineligibleActor+0x0d)
     };
   });
   expect(result).toMatchObject({
     death:[0x16],retreat:[6,0x11],sessionModes:[0,1,2],
     statusClasses:[3,3,3],lowerModeReset:[0xff,1],
-    cameraVisible:[true,true,true],activeRetreatOccupancy:0xff
+    cameraVisible:[true,true,true],activeRetreatOccupancy:0xff,
+    ineligibleRetirement:false,ineligibleState:1,ineligibleFlags:0x88
   });
   expect(result.activeRetreatCamera!.y).toBeGreaterThan(0);
 });

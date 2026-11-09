@@ -13111,7 +13111,8 @@ export class S00Session {
     slot:number,param1=0,param2=0,unit?:S00UnitView
   ):boolean{
     const address=S00_ACTOR_BASE+slot*NATIVE_ACTOR_SIZE;
-    if(this.state.memory.readU8(address+0x0c)===3)return false;
+    // 0x441744 executes only when 0x418C90(actor) is exactly 2.
+    if(this.state.memory.readU8(address+0x0c)!==2)return false;
     const offset=address-this.state.memory.base;
     const tableOffset=S00_ACTOR_BASE-this.state.memory.base;
     const battleRecords=Array.from({length:0x73},(_,actorSlot)=>({

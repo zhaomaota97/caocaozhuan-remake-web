@@ -1925,6 +1925,12 @@ the native map-cell side effect even if another stale slot owns that byte. The
 retirement E2E deliberately seeds the far-corner occupancy with slot `0`
 before retiring slot `38` and requires the cell to become `0xFF`.
 
+The retirement entry gate now follows `0x418C90(actor) == 2` exactly. Web had
+only excluded status class `3`, so status `0/1` actors could still be retired,
+clear their occupancy and increment the character retreat counter. A focused
+unit case and the retirement E2E now require status-1 actors to return false
+with status, flags, counter and occupancy unchanged.
+
 The scanned-target controller `0x42423A` has the same direct `0x42097A`
 dependency, called with each scanned candidate slot rather than the source
 slot. The session adapter now also routes that dependency directly. Effect 14

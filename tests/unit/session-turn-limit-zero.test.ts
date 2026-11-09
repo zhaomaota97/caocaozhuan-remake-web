@@ -80,7 +80,7 @@ describe('S00Session native turn-limit boundary',()=>{
     };
     const actor=S00_ACTOR_BASE+12*NATIVE_ACTOR_SIZE;
     memory.writeU8(actor+0x04,0xff);
-    memory.writeU8(actor+0x0c,0);
+    memory.writeU8(actor+0x0c,2);
     const session=Object.create(S00Session.prototype) as any;
     session.state={units:[],memory,width:1,height:1,occupancy:Uint8Array.of(12)};
     session.nativeActorUnitIdForSlot=()=>0;
@@ -91,5 +91,24 @@ describe('S00Session native turn-limit boundary',()=>{
     expect(memory.readU8(actor+0x1e)).toBe(0);
     expect(memory.readU8(NATIVE_CHARACTER_BASE+0x29)).toBe(1);
     expect(session.state.occupancy[0]).toBe(0xff);
+  });
+
+  it('does not retire an actor outside native status class two',()=>{
+    const base=0x00400000;
+    const bytes=new Uint8Array(0xc0000);
+    const memory={
+      base,bytes,
+      readU8:(address:number)=>bytes[address-base]??0,
+      writeU8:(address:number,value:number)=>{bytes[address-base]=value&255;}
+    };
+    const actor=S00_ACTOR_BASE+12*NATIVE_ACTOR_SIZE;
+    memory.writeU8(actor+0x0c,1);
+    const session=Object.create(S00Session.prototype) as any;
+    session.state={units:[],memory,width:1,height:1,occupancy:Uint8Array.of(12)};
+
+    expect(session.applyNativeActorRetirementState(12,1,0)).toBe(false);
+    expect(memory.readU8(actor+0x0c)).toBe(1);
+    expect(memory.readU8(NATIVE_CHARACTER_BASE+0x29)).toBe(0);
+    expect(session.state.occupancy[0]).toBe(12);
   });
 });
