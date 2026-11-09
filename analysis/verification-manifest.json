@@ -1157,6 +1157,13 @@
       "scope": "Verified for the captured fixed seed through twelve command-109 settlements; later turns, scenarios and arbitrary story/AI state combinations remain open"
     },
     {
+      "name": "R_01/S_01 fixed-seed thirteenth-turn extension",
+      "evidence": "analysis/r01-s01-thirteen-turn-validation.json; analysis/r01-s01-thirteen-turn-web-validation.json; analysis/live-startup-20261109-073328; tests/e2e/r01-s01-fixed-seed-turn.spec.ts",
+      "metric": "turns 11/12/13; RNG 1145498986/2464548805/2652438124; characters/common/115 actors exact; camera exact; state differs only at +5/+24; prior 12 native boundaries replayed byte-exact",
+      "passed": true,
+      "scope": "Verified for the fixed seed through thirteen command-109 settlements; later turns, scenarios and arbitrary story/AI state combinations remain open"
+    },
+    {
       "name": "native observer literal hook RVA bounds",
       "evidence": "analysis/native-observer-hook-address-audit.json; tools/audit-native-observer-hook-addresses.py; docs/reverse-engineering/tool-sources/observe_live_game.py; docs/reverse-engineering/battle-turn-lifecycle-port.md",
       "metric": "all 394 literal Frida hook RVAs lie inside Ekd5.exe PE SizeOfImage",
@@ -1682,8 +1689,8 @@
       "scope": "Corpus indexes every complete checked-in live snapshot by raw state/actor/terrain hashes; 3 groups anchor slots 0/1/8, 3 groups differ only at the 0x4B3D08+5 idle phase, 8 map-1/45 fixed-seed terminals preserve complete characters/common/115 actors/camera/RNG, and the unit 235 status 2/3 endpoints are linked through opcode 83 -> 45A80F/45A7B7 -> 441744 -> 443120(actor,3) with 43FD34 mirror-bit clear. A real slot-8 Web E2E verifies status3, hidden/occupancy release and mirror clear; the all-slot E2E checks 10x115 actor rows, all mapped state fields, all 250x5 entries and decode-time phase"
     }
   ],
-  "passed": 240,
-  "total": 240,
+  "passed": 241,
+  "total": 241,
   "open_scope": [
     "dynamic indirect render-entry coverage for later story scenes and arbitrary state variants beyond the sampled new-game, slot-0 battle, slot-2 R_36, slot-9 R_02, slot-3 R_45, slot-4 R_43, slot-5 R_36, slot-6 R_01 and slot-7 R_45 traces",
     "opcode-45 story branch selection and battle/EEX continuation beyond the captured opcode-7 party-confirm branch, and selected-object PMAPOBJ controller states beyond the captured default slot-2 loop",

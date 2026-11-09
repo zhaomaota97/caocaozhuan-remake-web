@@ -1427,6 +1427,30 @@ def main():
                 and set(row.get('comparison',{}).get('statePhaseOnlyDiffs',[]))=={5,24}
                 for row in r01_twelve.get('boundaries',[])),
         'Verified for the captured fixed seed through twelve command-109 settlements; later turns, scenarios and arbitrary story/AI state combinations remain open')
+    r01_thirteen=read_json('analysis/r01-s01-thirteen-turn-validation.json')
+    add('R_01/S_01 fixed-seed thirteenth-turn extension',
+        'analysis/r01-s01-thirteen-turn-validation.json; '
+        'analysis/r01-s01-thirteen-turn-web-validation.json; '
+        'analysis/live-startup-20261109-073328; '
+        'tests/e2e/r01-s01-fixed-seed-turn.spec.ts',
+        'turns 11/12/13; RNG 1145498986/2464548805/2652438124; characters/common/115 actors exact; camera exact; state differs only at +5/+24; prior 12 native boundaries replayed byte-exact',
+        r01_thirteen.get('result')=='passed'
+        and [row.get('turn') for row in r01_thirteen.get('boundaries',[])]==[11,12,13]
+        and [row.get('rng') for row in r01_thirteen.get('boundaries',[])]
+            ==[1145498986,2464548805,2652438124]
+        and r01_thirteen.get('nativeReproduction',{}).get('boundaries')==12
+        and all(r01_thirteen.get('nativeReproduction',{}).get(key)=='exact'
+                for key in ['characters','common','actorRecords'])
+        and all(row.get('comparison',{}).get('characters')=='exact'
+                and row.get('comparison',{}).get('common')=='exact'
+                and row.get('comparison',{}).get('actorRecords')=='exact'
+                and row.get('comparison',{}).get('cameraDwords')=='exact'
+                and row.get('comparison',{}).get('stateGameplayDiffs')==[]
+                and set(row.get('comparison',{}).get('statePhaseOnlyDiffs',[]))=={5,24}
+                for row in r01_thirteen.get('boundaries',[]))
+        and 'thirteen turns' in evidence_file(
+            'tests/e2e/r01-s01-fixed-seed-turn.spec.ts').read_text(encoding='utf-8'),
+        'Verified for the fixed seed through thirteen command-109 settlements; later turns, scenarios and arbitrary story/AI state combinations remain open')
     observer_audit=read_json('analysis/native-observer-hook-address-audit.json')
     add('native observer literal hook RVA bounds',
         'analysis/native-observer-hook-address-audit.json; '

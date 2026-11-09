@@ -12,6 +12,7 @@ const nativeTurnEightDir='analysis/live-startup-20261108-204910';
 const nativeTurnNineDir='analysis/live-startup-20261108-211342';
 const nativeTurnTenDir='analysis/live-startup-20261108-225817';
 const nativeTurnElevenTwelveDir='analysis/live-startup-20261109-001445';
+const nativeTurnThirteenDir='analysis/live-startup-20261109-073328';
 const battleMapNames=JSON.parse(readFileSync(
   'data/rules/battle-map-names.json','utf8'
 )) as string[];
@@ -24,8 +25,8 @@ interface NativeTurnSnapshot {
     storyHeaderLabels:boolean};
 }
 
-test('fixed-seed R_01 twelve turns match native character, common and actor tables',async({page})=>{
-  test.setTimeout(600_000);
+test('fixed-seed R_01 thirteen turns match native character, common and actor tables',async({page})=>{
+  test.setTimeout(720_000);
   const errors:string[]=[];
   page.on('pageerror',error=>errors.push(error.message));
   await page.setViewportSize({width:1280,height:672});
@@ -48,6 +49,7 @@ test('fixed-seed R_01 twelve turns match native character, common and actor tabl
     tenthTurn:NativeTurnSnapshot;tenthAiTrace:unknown;
     eleventhEndTurnResult:boolean;eleventhTurn:NativeTurnSnapshot;
     twelfthEndTurnResult:boolean;twelfthTurn:NativeTurnSnapshot;
+    thirteenthEndTurnResult:boolean;thirteenthTurn:NativeTurnSnapshot;
   }>=>{
     const port=(window as any).nativePort;
     port.dialogue.setSkipPresentation(true);
@@ -255,6 +257,9 @@ test('fixed-seed R_01 twelve turns match native character, common and actor tabl
     const twelfthEndTurnResult=await port.session.endTurn();
     for(let step=0;step<30000&&port.session.busy;step++)await delay(10);
     const twelfthTurn=captureTurn();
+    const thirteenthEndTurnResult=await port.session.endTurn();
+    for(let step=0;step<30000&&port.session.busy;step++)await delay(10);
+    const thirteenthTurn=captureTurn();
     return{
       endTurnResult,firstTurn,secondEndTurnResult,secondTurn,
       thirdEndTurnResult,thirdTurn,fourthEndTurnResult,fourthTurn,
@@ -263,11 +268,13 @@ test('fixed-seed R_01 twelve turns match native character, common and actor tabl
       eighthTurn,ninthEndTurnResult,ninthTurn,ninthAiTrace,
       tenthEndTurnResult,tenthTurn,tenthAiTrace,
       eleventhEndTurnResult,eleventhTurn,
-      twelfthEndTurnResult,twelfthTurn
+      twelfthEndTurnResult,twelfthTurn,
+      thirteenthEndTurnResult,thirteenthTurn
     };
   });
 
-  const outputPath=process.env.R01_TEN_TURN_OUTPUT
+  const outputPath=process.env.R01_THIRTEEN_TURN_OUTPUT
+    ??process.env.R01_TEN_TURN_OUTPUT
     ??process.env.R01_NINE_TURN_OUTPUT;
   if(outputPath)writeFileSync(outputPath,JSON.stringify(result));
 
@@ -570,6 +577,31 @@ test('fixed-seed R_01 twelve turns match native character, common and actor tabl
   )];
   expect(result.twelfthTurn.mapView.slice(4,12)).toEqual(
     nativeTwelfthMapView.slice(4,12)
+  );
+  expect(result.thirteenthEndTurnResult).toBe(true);
+  expect(result.thirteenthTurn).toMatchObject({
+    rng:2652438124,stateTurnByte:13,currentTurn:13,unsupported:[]
+  });
+  expect(Buffer.from(result.thirteenthTurn.characters)).toEqual(readFileSync(
+    `${nativeTurnThirteenDir}/post-player-followup-12-command-109-characters.bin`
+  ));
+  expect(Buffer.from(result.thirteenthTurn.common)).toEqual(readFileSync(
+    `${nativeTurnThirteenDir}/post-player-followup-12-command-109-common.bin`
+  ));
+  expect(Buffer.from(result.thirteenthTurn.actors)).toEqual(readFileSync(
+    `${nativeTurnThirteenDir}/post-player-followup-12-command-109-actor-records.bin`
+  ));
+  const nativeThirteenthState=[...readFileSync(
+    `${nativeTurnThirteenDir}/post-player-followup-12-command-109-state.bin`
+  )];
+  expect(comparableState(result.thirteenthTurn.state)).toEqual(
+    comparableState(nativeThirteenthState)
+  );
+  const nativeThirteenthMapView=[...readFileSync(
+    `${nativeTurnThirteenDir}/post-player-followup-12-command-109-map-view.bin`
+  )];
+  expect(result.thirteenthTurn.mapView.slice(4,12)).toEqual(
+    nativeThirteenthMapView.slice(4,12)
   );
   expect(errors).toEqual([]);
 });

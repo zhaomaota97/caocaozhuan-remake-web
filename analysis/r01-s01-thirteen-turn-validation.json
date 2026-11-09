@@ -1,0 +1,198 @@
+{
+  "generated": "2026-11-09T00:07:03.804Z",
+  "test": "fixed-seed R_01 thirteen turns match native character, common and actor tables",
+  "command": "npx playwright test tests/e2e/r01-s01-fixed-seed-turn.spec.ts --workers=1 -g thirteen",
+  "result": "passed",
+  "durationSeconds": 474,
+  "nativeCapture": "analysis/live-startup-20261109-073328",
+  "nativeReproduction": {
+    "boundaries": 12,
+    "characters": "exact",
+    "common": "exact",
+    "actorRecords": "exact",
+    "previousCapture": "analysis/live-startup-20261109-001445"
+  },
+  "boundaries": [
+    {
+      "turn": 11,
+      "snapshotIndex": 10,
+      "rng": 1145498986,
+      "rngHex": "0x4446ED6A",
+      "turnState": [
+        1,
+        0,
+        11,
+        20,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "unsupported": [],
+      "comparison": {
+        "characters": "exact",
+        "common": "exact",
+        "actorRecords": "exact",
+        "cameraDwords": "exact",
+        "stateGameplayDiffs": [],
+        "statePhaseOnlyDiffs": [
+          5,
+          24
+        ],
+        "state": "exact except documented animation/weather bytes +0x05 and +0x18"
+      },
+      "nativeSha256": {
+        "characters": "ea3b9182ec49da7596074e6c549b065c69a1a2623e7c42225adcbd696733508f",
+        "common": "df32ab69ffea45fde91f120bfa7828805c0463c7eb76f78415b0e2747670f6d8",
+        "actorRecords": "b5f251f365614aaf2681e1ba96162e50217be9ff2b7d39e2db5165b11cd11e8c",
+        "state": "ffd8a4a9a85a1dd4e3bb782aceb932dce510ba7304b31d8b25dbc6ec13beb3b0",
+        "mapView": "3c0a5c137653dd411014f0d61e0f0bb9bc0903934183511b1752493e2f303b92"
+      },
+      "webSha256": {
+        "characters": "ea3b9182ec49da7596074e6c549b065c69a1a2623e7c42225adcbd696733508f",
+        "common": "df32ab69ffea45fde91f120bfa7828805c0463c7eb76f78415b0e2747670f6d8",
+        "actorRecords": "b5f251f365614aaf2681e1ba96162e50217be9ff2b7d39e2db5165b11cd11e8c",
+        "state": "a874aef7f4797099adc1ff5a5a835f18ace8af1cf7e8fb70fc9e5ee74a7bd254",
+        "mapView": "96e176205cd357b6bf202cf31bc8bcc035a848bbc91efdaad38c9e0c5e2cfc36"
+      }
+    },
+    {
+      "turn": 12,
+      "snapshotIndex": 11,
+      "rng": 2464548805,
+      "rngHex": "0x92E607C5",
+      "turnState": [
+        1,
+        0,
+        12,
+        20,
+        3,
+        6,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        2
+      ],
+      "unsupported": [],
+      "comparison": {
+        "characters": "exact",
+        "common": "exact",
+        "actorRecords": "exact",
+        "cameraDwords": "exact",
+        "stateGameplayDiffs": [],
+        "statePhaseOnlyDiffs": [
+          5,
+          24
+        ],
+        "state": "exact except documented animation/weather bytes +0x05 and +0x18"
+      },
+      "nativeSha256": {
+        "characters": "5ecc8e34f9dacb08fc29d5db25821ac80b98bcda0c2bc8352e1fa22a37ef4478",
+        "common": "df32ab69ffea45fde91f120bfa7828805c0463c7eb76f78415b0e2747670f6d8",
+        "actorRecords": "1234c5dd5287b1f4b4b85393b9a3093f209aa99636126c48c523df2f177ab0d8",
+        "state": "c779504d9a344345281914d9ac0b622403c967f363fa5398fbe83c592c8d0cd9",
+        "mapView": "3c0a5c137653dd411014f0d61e0f0bb9bc0903934183511b1752493e2f303b92"
+      },
+      "webSha256": {
+        "characters": "5ecc8e34f9dacb08fc29d5db25821ac80b98bcda0c2bc8352e1fa22a37ef4478",
+        "common": "df32ab69ffea45fde91f120bfa7828805c0463c7eb76f78415b0e2747670f6d8",
+        "actorRecords": "1234c5dd5287b1f4b4b85393b9a3093f209aa99636126c48c523df2f177ab0d8",
+        "state": "2da78b71e997efd9604e3f52a1bf50a63730422c29f42a9a7018c5155325f5c2",
+        "mapView": "96e176205cd357b6bf202cf31bc8bcc035a848bbc91efdaad38c9e0c5e2cfc36"
+      }
+    },
+    {
+      "turn": 13,
+      "snapshotIndex": 12,
+      "rng": 2652438124,
+      "rngHex": "0x9E18FE6C",
+      "turnState": [
+        1,
+        0,
+        13,
+        20,
+        2,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        2
+      ],
+      "unsupported": [],
+      "comparison": {
+        "characters": "exact",
+        "common": "exact",
+        "actorRecords": "exact",
+        "cameraDwords": "exact",
+        "stateGameplayDiffs": [],
+        "statePhaseOnlyDiffs": [
+          5,
+          24
+        ],
+        "state": "exact except documented animation/weather bytes +0x05 and +0x18"
+      },
+      "nativeSha256": {
+        "characters": "5448d604e52784dd2c00ccbbf2a29049980b2de1e469d50dc99b76cc7f267425",
+        "common": "df32ab69ffea45fde91f120bfa7828805c0463c7eb76f78415b0e2747670f6d8",
+        "actorRecords": "ae577e119681454da7794a4f02179241b3b088a90bb89faf8cab9b6e3043381d",
+        "state": "f483ed4f32ada466afd5b470c1a89929eb89e2e8e95cadf4893046b558feaba4",
+        "mapView": "328a1b82b3a7d888d031669663f11c614f8c737adfadfe005ec21c8e3a7b273b"
+      },
+      "webSha256": {
+        "characters": "5448d604e52784dd2c00ccbbf2a29049980b2de1e469d50dc99b76cc7f267425",
+        "common": "df32ab69ffea45fde91f120bfa7828805c0463c7eb76f78415b0e2747670f6d8",
+        "actorRecords": "ae577e119681454da7794a4f02179241b3b088a90bb89faf8cab9b6e3043381d",
+        "state": "0b89e2c1bccee7610a8b1fc5fa76b5c7d115cf4f471463401b1baa31158ef165",
+        "mapView": "96e176205cd357b6bf202cf31bc8bcc035a848bbc91efdaad38c9e0c5e2cfc36"
+      }
+    }
+  ],
+  "webOutput": "analysis/r01-s01-thirteen-turn-web-validation.json"
+}

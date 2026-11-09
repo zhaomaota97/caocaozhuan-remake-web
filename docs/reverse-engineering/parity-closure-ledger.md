@@ -3826,6 +3826,16 @@ documented animation/weather bytes `+0x05/+0x18`, and camera dwords match.
 Evidence: `analysis/r01-s01-twelve-turn-validation.json`. Progression beyond
 the twelfth turn remains open.
 
+Native capture `analysis/live-startup-20261109-073328` reran the same fixed
+path and reproduced the initial boundary plus follow-up indexes `1..11`
+byte-for-byte before extending to follow-up index `12`. The thirteenth
+zero-based turn reaches RNG `2652438124` (`0x9E18FE6C`). The focused
+thirteen-turn Web E2E passed in `7.9m`: characters, common data, all `0x73`
+actors and camera dwords match at turns `11`, `12` and `13`; the state page
+differs only at the documented animation/weather bytes `+0x05/+0x18`.
+Evidence: `analysis/r01-s01-thirteen-turn-validation.json`. Progression beyond
+the thirteenth turn remains open.
+
 The same audit found an independent opcode 66/67 state defect. Native
 `0x411D63/0x411D8E` invoke `0x44C658/0x44C74D`, which may write interpreter
 row 5/6 through `0x44F840/0x44F880`, then read the selected row and compare it

@@ -482,3 +482,21 @@ Web result is `analysis/r01-s01-twelve-turn-web-validation.json`.
 This extends, but does not close, the later-scenario progression scope.
 Uncaptured turns after the twelfth and other scenario/AI state combinations
 remain open.
+
+## Thirteenth-turn fixed-seed extension (2026-11-09)
+
+A native rerun in `analysis/live-startup-20261109-073328` first replayed the
+previous trajectory byte-for-byte: the initial boundary and follow-up indexes
+`1..11` have identical character, common and actor tables. It then captured
+follow-up index `12` at zero-based turn `13`, RNG `2652438124`
+(`0x9E18FE6C`), with command mode cleared and no unsupported Web leaves.
+
+The focused thirteen-turn E2E passed in `7.9m`. Character tables, the common
+record, all `0x73` actor records, turn bytes and camera dwords match at turns
+`11`, `12` and `13`. The state page again differs only at the documented
+animation/weather phase bytes `+0x05/+0x18`. The compact proof is
+`analysis/r01-s01-thirteen-turn-validation.json`; the raw Web result is
+`analysis/r01-s01-thirteen-turn-web-validation.json`.
+
+Turns after the thirteenth and other scenario/AI state combinations remain
+open.
