@@ -9982,7 +9982,9 @@ export class S00Session {
           &&!this.dialogue.skipsPresentation()
         ){
           this.renderer.syncNativeViewCamera();
-          await this.presentNativeDamageResource(unit,hpDamage,0,8);
+          await this.presentNativeDamageResource(
+            unit,hpDamage,0,8,0,0xff
+          );
         }
       },
       // The native roster window is hidden during the battle AI pass, so
@@ -12784,7 +12786,7 @@ export class S00Session {
   /** Present one 0x450984 target-resource result with the live actor branch. */
   private async presentNativeDamageResource(
     unit:S00UnitView,hpDamage:number,mpDamage:number,holdTicks:number,
-    itemGrowth1=0
+    itemGrowth1=0,objectSelector=unit.slot
   ):Promise<boolean>{
     if(hpDamage===0&&mpDamage===0)return false;
     const actor=this.actorRecord(unit);
@@ -12799,7 +12801,8 @@ export class S00Session {
       currentStatus:this.state.memory.readU8(
         this.nativeCharacterAddressForUnit(unit)+0x2d
       ),
-      frameCellX:position.x,frameCellY:position.y
+      frameCellX:position.x,frameCellY:position.y,
+      objectSelector:objectSelector&0xff
     });
   }
 
@@ -12817,6 +12820,7 @@ export class S00Session {
     }>
   ):Promise<void>{
     const holdTicks=(context.bytes[0x424]??0)===0?8:4;
+    const objectSelector=context.bytes[0]??0xff;
     const growthAt=(index:number)=>{
       const offset=0x430+index*4;
       return (
@@ -12825,13 +12829,13 @@ export class S00Session {
       )>>>0;
     };
     await this.presentNativeDamageResource(
-      defender,hpDamage,mpDamage,holdTicks,growthAt(0)
+      defender,hpDamage,mpDamage,holdTicks,growthAt(0),objectSelector
     );
     for(let index=0;index<additionalTargets.length;index++){
       const target=additionalTargets[index]!;
       await this.presentNativeDamageResource(
         target.unit,target.hpDamage,target.mpDamage,holdTicks,
-        growthAt(index+1)
+        growthAt(index+1),objectSelector
       );
     }
   }

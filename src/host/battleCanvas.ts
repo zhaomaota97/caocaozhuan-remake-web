@@ -7865,7 +7865,7 @@ export class BattleCanvas {
       itemGrowth0:number;itemGrowth1:number;
       finalFlag:number;zeroMode:number;
       currentHp:number;currentMp:number;currentStatus:number;
-      frameCellX:number;frameCellY:number;
+      frameCellX:number;frameCellY:number;objectSelector?:number;
     }
   ):Promise<boolean>{
     const requestedBranch=input.branch;
@@ -7876,7 +7876,8 @@ export class BattleCanvas {
     if(input.branch==='compact')input={...input,branch:'detail'};
     if(input.branch!=='compact'){
       const targetCoordinate=nativeProjectBattleViewportCoordinate(
-        this.unitX(unit)|(this.unitY(unit)<<8),4,3,unit.slot,
+        this.unitX(unit)|(this.unitY(unit)<<8),4,3,
+        input.objectSelector??unit.slot,
         {bytes:this.battlefieldRangeView.bytes},{
           objectRecord:id=>({bytes:this.state.memory.bytes.subarray(
             0x004b2c50+(id&0xff)*0x24-this.state.memory.base,

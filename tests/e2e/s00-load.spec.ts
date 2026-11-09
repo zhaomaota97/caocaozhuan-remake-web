@@ -929,6 +929,7 @@ test('enemy side entry applies native 0x44DF61 turn damage to flagged actors',as
     let cameraSteps=0;
     let damageMp=-1;
     let damageHoldTicks=-1;
+    let damageObjectSelector=-1;
     const originalCameraStep=port.renderer.showNativeCameraStep.bind(
       port.renderer
     );
@@ -945,6 +946,7 @@ test('enemy side entry applies native 0x44DF61 turn damage to flagged actors',as
       if(unit.slot===flagged.slot){
         damageMp=input.currentMp;
         damageHoldTicks=input.finalFlag!==0?8:4;
+        damageObjectSelector=input.objectSelector;
       }
       return originalShowTargetResource(unit,input);
     };
@@ -964,7 +966,7 @@ test('enemy side entry applies native 0x44DF61 turn damage to flagged actors',as
       cameraY:port.renderer.cameraY,
       nativeCameraX:port.state.memory.readU32(0x004b4254),
       nativeCameraY:port.state.memory.readU32(0x004b4258),
-      cameraSteps,damageMp,damageHoldTicks
+      cameraSteps,damageMp,damageHoldTicks,damageObjectSelector
     };
   });
   expect(result.flaggedHp).toBe(result.maxHp-result.expectedDamage);
@@ -976,6 +978,7 @@ test('enemy side entry applies native 0x44DF61 turn damage to flagged actors',as
   expect(result.cameraSteps).toBeGreaterThan(0);
   expect(result.damageMp).toBe(7);
   expect(result.damageHoldTicks).toBe(8);
+  expect(result.damageObjectSelector).toBe(0xff);
 });
 
 test('enemy settlement applies native 0x43CDDD equipment recovery and writeback',async({page})=>{
@@ -5624,7 +5627,7 @@ test('multi-target attack presents each native damage panel in target order',asy
     if(!first||!second)throw new Error('Expected two arena enemies');
     const observed:Array<{
       slot:number;hpDamage:number;mpDamage:number;holdTicks:number;
-      itemGrowth:number;branch:string;
+      itemGrowth:number;objectSelector:number;branch:string;
     }>=[];
     const original=port.renderer.showNativeTargetResource.bind(
       port.renderer
@@ -5634,11 +5637,13 @@ test('multi-target attack presents each native damage panel in target order',asy
         slot:unit.slot,hpDamage:input.hpChange,
         mpDamage:input.mpChange,holdTicks:input.finalFlag!==0?8:4,
         itemGrowth:input.itemGrowth1,
+        objectSelector:input.objectSelector,
         branch:input.branch
       });
       return true;
     };
     const context={bytes:new Uint8Array(0x614)};
+    context.bytes[0]=42;
     new DataView(context.bytes.buffer).setUint32(0x430,2,true);
     new DataView(context.bytes.buffer).setUint32(0x434,5,true);
     try{
@@ -5655,11 +5660,11 @@ test('multi-target attack presents each native damage panel in target order',asy
   expect(calls.observed).toEqual([
     {
       slot:calls.firstSlot,hpDamage:7,mpDamage:2,holdTicks:8,
-      itemGrowth:2,branch:expect.any(String)
+      itemGrowth:2,objectSelector:42,branch:expect.any(String)
     },
     {
       slot:calls.secondSlot,hpDamage:9,mpDamage:1,holdTicks:8,
-      itemGrowth:5,branch:expect.any(String)
+      itemGrowth:5,objectSelector:42,branch:expect.any(String)
     }
   ]);
 });

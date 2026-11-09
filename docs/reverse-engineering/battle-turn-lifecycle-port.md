@@ -101,6 +101,10 @@ drawn, then `0x453E32` consumes it back to `0` at completion. The updated
 rectangle and pending bit are committed to live `0x4B4250` before the overlay
 paint, so nested native callers do not observe a renderer-only mirror. The E2E
 checks both the local view and live memory values during the panel.
+`0x450984`'s second argument is also preserved as the `0x44FC4B` object
+selector. Ordinary attacks pass `context+0`, the acting unit slot; turn damage
+passes `0xFF`. The damage-panel E2Es assert both values, preventing edge
+projection from using the target slot by default.
 After the hold, Web now executes the same `0x45461C -> 0x453E32` panel tail:
 the live cursor pair `+0x54/+0x55` is cleared through the registered cursor
 function, the `0x454003` cache pair is synchronized to `0xFF`, and the pending
