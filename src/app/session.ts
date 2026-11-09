@@ -9984,7 +9984,7 @@ export class S00Session {
           this.renderer.syncNativeViewCamera();
           await this.renderer.showDamageText(
             unit,hpDamage,0,(remainingHp+hpDamage)>>>0,
-            this.nativeActorMpForSlot(unit.slot)
+            this.nativeActorMpForSlot(unit.slot),8
           );
         }
       },
@@ -12560,7 +12560,8 @@ export class S00Session {
             await this.renderer.showDamageText(
               defender,hpDamage,mpDamage,
               this.nativeActorHpForSlot(defender.slot),
-              this.nativeActorMpForSlot(defender.slot)
+              this.nativeActorMpForSlot(defender.slot),
+              (context.bytes[0x424]??0)===0?8:4
             );
           }
           if(preserveDefenderFacing){

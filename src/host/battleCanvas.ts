@@ -7801,7 +7801,8 @@ export class BattleCanvas {
 
   async showDamageText(
     unit:S00UnitView,hpDamage:number,mpDamage:number,
-    currentHp=this.unitHp(unit),currentMp=this.unitMp(unit)
+    currentHp=this.unitHp(unit),currentMp=this.unitMp(unit),
+    holdTicks=4
   ){
     if(hpDamage===0&&mpDamage===0)return;
     const frames=nativeDamageDisplayFrames(currentHp,currentMp,hpDamage,mpDamage);
@@ -7810,7 +7811,12 @@ export class BattleCanvas {
       this.draw();
       await waitUntil(nativeDeadline(performance.now(),1));
     }
-    await waitUntil(nativeDeadline(performance.now(),4));
+    // 0x450984 ends with 4 or 8 native ticks depending on its final
+    // parameter. 0x405889 passes that value through, and 0x44DF61 always
+    // requests the eight-tick branch.
+    await waitUntil(nativeDeadline(
+      performance.now(),Math.max(0,Math.trunc(holdTicks))
+    ));
     if(this.battleText?.unit===unit)this.battleText=undefined;
     this.draw();
   }

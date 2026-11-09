@@ -928,6 +928,7 @@ test('enemy side entry applies native 0x44DF61 turn damage to flagged actors',as
     const expectedDamage=Math.max(1,Math.trunc(flagged.maxHp/10));
     let cameraSteps=0;
     let damageMp=-1;
+    let damageHoldTicks=-1;
     const originalCameraStep=port.renderer.showNativeCameraStep.bind(
       port.renderer
     );
@@ -939,15 +940,19 @@ test('enemy side entry applies native 0x44DF61 turn damage to flagged actors',as
       return originalCameraStep(x,y);
     };
     port.renderer.showDamageText=async(
-      unit:any,hpDamage:number,mpDamage:number,remainingHp:number,mp:number
+      unit:any,hpDamage:number,mpDamage:number,remainingHp:number,mp:number,
+      holdTicks:number
     )=>{
-      if(unit.slot===flagged.slot)damageMp=mp;
+      if(unit.slot===flagged.slot){
+        damageMp=mp;
+        damageHoldTicks=holdTicks;
+      }
       return originalShowDamageText(
-        unit,hpDamage,mpDamage,remainingHp,mp
+        unit,hpDamage,mpDamage,remainingHp,mp,holdTicks
       );
     };
     try{
-      await session.applyNativeEnemyTurnDamage();
+      await session.applyNativeSideTurnDamage(1);
     }finally{
       port.renderer.showNativeCameraStep=originalCameraStep;
       port.renderer.showDamageText=originalShowDamageText;
@@ -962,7 +967,7 @@ test('enemy side entry applies native 0x44DF61 turn damage to flagged actors',as
       cameraY:port.renderer.cameraY,
       nativeCameraX:port.state.memory.readU32(0x004b4254),
       nativeCameraY:port.state.memory.readU32(0x004b4258),
-      cameraSteps,damageMp
+      cameraSteps,damageMp,damageHoldTicks
     };
   });
   expect(result.flaggedHp).toBe(result.maxHp-result.expectedDamage);
@@ -973,6 +978,7 @@ test('enemy side entry applies native 0x44DF61 turn damage to flagged actors',as
   expect(result.cameraY).toBe(result.nativeCameraY);
   expect(result.cameraSteps).toBeGreaterThan(0);
   expect(result.damageMp).toBe(7);
+  expect(result.damageHoldTicks).toBe(8);
 });
 
 test('enemy settlement applies native 0x43CDDD equipment recovery and writeback',async({page})=>{
