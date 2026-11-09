@@ -1933,12 +1933,20 @@ export class BattleCanvas {
     frame.addEventListener('pointerleave',()=>this.setNativeCursorMode(0x0c));
     window.addEventListener('blur',()=>{
       this.nativeWindowActive=false;
+      // 0x454003 rejects the live cell when GetActiveWindow() is no longer the
+      // battle window. Clear the 0x45461C/0x4544D3 hover transaction and stop
+      // the edge timer before browser focus leaves the tab.
+      this.clearPointerHover();
       this.nativeCursor.apply();
       this.draw();
     });
     window.addEventListener('focus',()=>{
       this.nativeWindowActive=true;
       this.nativeCursor.apply();
+      // Native 0x4261DD samples GetCursorPos every frame. A browser focus
+      // transition does not necessarily emit pointermove, so replay the last
+      // client point through 0x454003 once the window is active again.
+      requestAnimationFrame(()=>this.refreshNativePointerHover());
       this.draw();
     });
     // WM_MOUSEACTIVATE is delivered before child pointer messages. Native
@@ -7135,6 +7143,12 @@ export class BattleCanvas {
   refreshNativePointerHover():void{
     const pointer=this.latestClientPointer;
     if(!pointer.valid)return;
+    if(!document.hasFocus()){
+      if(this.pointerInsideBattlefield||this.pointerPositionValid){
+        this.clearPointerHover();
+      }
+      return;
+    }
     if(document.elementFromPoint(pointer.x,pointer.y)!==this.canvas){
       // A modal can open under a stationary pointer without producing a fresh
       // pointerleave event. 0x454003 would no longer own a battlefield cell in
@@ -18673,7 +18687,7 @@ export class BattleCanvas {
           return 0;
         },
         clientRect:()=>({right:VIEW_W,bottom:VIEW_H}),
-        activeWindow:()=>this.canvas,
+        activeWindow:()=>document.hasFocus()?this.canvas:null,
         mainWindow:this.canvas
       }
     );
@@ -18838,6 +18852,7 @@ export class BattleCanvas {
 
   private clearPointerHover():void{
     this.pointerInsideBattlefield=false;
+    this.pointerPositionValid=false;
     this.stopNativeEdgeScroll();
     this.updateNativeBattlefieldHoverCell(-1,-1);
     this.effectSelectionSelectedIndex=0xffff;

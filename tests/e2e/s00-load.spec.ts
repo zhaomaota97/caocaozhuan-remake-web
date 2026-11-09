@@ -471,7 +471,15 @@ test('inactive battle window consumes the native activation click below its tool
   await page.mouse.click(canvas.x+320,canvas.y+200);
   expect(await page.evaluate(()=>(window as any).nativePointerBubbles)).toBe(1);
 
-  await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
+  await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    (window as any).__nativeDocumentHasFocus=document.hasFocus;
+    Object.defineProperty(document,'hasFocus',{
+      configurable:true,value:()=>false
+    });
+    window.dispatchEvent(new Event('blur'));
+    port.renderer.refreshNativePointerHover();
+  });
   await page.mouse.click(canvas.x+320,canvas.y+20);
   expect(await page.evaluate(()=>(window as any).nativePointerBubbles)).toBe(2);
 });
@@ -862,6 +870,64 @@ test('stationary overlay insertion invalidates native battlefield hover',async({
   await page.evaluate(()=>{
     document.querySelector('#stationary-native-pointer-blocker')?.remove();
   });
+});
+
+test('native window focus transition invalidates and restores battlefield hover',async({page})=>{
+  await page.goto('/?scenario=0&skipStory=1');
+  await expect.poll(()=>page.evaluate(()=>Boolean(
+    (window as any).nativePort?.session?.openingComplete
+  )),{timeout:30_000}).toBe(true);
+  const point=await page.evaluate(()=>{
+    const renderer=(window as any).nativePort.renderer;
+    renderer.cameraX=96;
+    renderer.cameraY=192;
+    renderer.syncNativeBattlefieldCameraFields();
+    renderer.draw();
+    return renderer.tileClientPoint(8,10);
+  });
+  await page.mouse.move(point.x,point.y);
+  await expect.poll(()=>page.evaluate(()=>({
+    inside:(window as any).nativePort.renderer.pointerInsideBattlefield,
+    cursor:(window as any).nativePort.renderer.nativeBattlefieldCursorCell()
+  }))).toEqual({inside:true,cursor:{x:6,y:6}});
+
+  await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    (window as any).__nativeDocumentHasFocus=document.hasFocus;
+    Object.defineProperty(document,'hasFocus',{
+      configurable:true,value:()=>false
+    });
+    window.dispatchEvent(new Event('blur'));
+    port.renderer.refreshNativePointerHover();
+  });
+  await expect.poll(()=>page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const renderer=port.renderer;
+    return{
+      inside:renderer.pointerInsideBattlefield,
+      valid:renderer.pointerPositionValid,
+      focused:document.hasFocus(),
+      cursor:renderer.nativeBattlefieldCursorCell(),
+      global:[
+        port.state.memory.readU8(0x004b4248),
+        port.state.memory.readU8(0x004b4249)
+      ]
+    };
+  })).toEqual({
+    inside:false,valid:false,focused:false,
+    cursor:{x:0xff,y:0xff},global:[0xff,0xff]
+  });
+
+  await page.evaluate(()=>{
+    Object.defineProperty(document,'hasFocus',{
+      configurable:true,value:(window as any).__nativeDocumentHasFocus
+    });
+    window.dispatchEvent(new Event('focus'));
+  });
+  await expect.poll(()=>page.evaluate(()=>({
+    inside:(window as any).nativePort.renderer.pointerInsideBattlefield,
+    cursor:(window as any).nativePort.renderer.nativeBattlefieldCursorCell()
+  }))).toEqual({inside:true,cursor:{x:6,y:6}});
 });
 
 test('every visible battlefield cell maps pointer coordinates to one native cursor cell',async({page})=>{
