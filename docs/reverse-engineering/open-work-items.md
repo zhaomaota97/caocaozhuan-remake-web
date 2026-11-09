@@ -1931,6 +1931,13 @@ clear their occupancy and increment the character retreat counter. A focused
 unit case and the retirement E2E now require status-1 actors to return false
 with status, flags, counter and occupancy unchanged.
 
+The `param1 == 0` pre-retirement branch now also executes `0x44197B` when the
+actor visibility dword `+0x20` is nonzero, unit id is nonzero and class byte
+`+0x05` is zero. The session formats the native IMSG strategy block through
+`0x40C00D` and enters the registered `0x45965D` action-text controller before
+the vanish or zero-HP camera branch. The retirement E2E captures the rendered
+text and requires one nonempty action-text call for the configured unit id.
+
 The scanned-target controller `0x42423A` has the same direct `0x42097A`
 dependency, called with each scanned candidate slot rather than the source
 slot. The session adapter now also routes that dependency directly. Effect 14

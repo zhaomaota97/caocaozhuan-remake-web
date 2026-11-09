@@ -11366,6 +11366,9 @@ test('death and retreat use distinct native removal modes and sounds',async({pag
     }
     port.state.memory.writeU8(0x004b2c50+deadUnit.slot*0x24+6,0);
     port.state.memory.writeU8(0x004b2c50+deadUnit.slot*0x24+7,0);
+    port.state.memory.writeU32(0x004b2c50+deadUnit.slot*0x24,5);
+    port.state.memory.writeU32(0x004b2c50+deadUnit.slot*0x24+0x20,1);
+    port.state.memory.writeU8(0x004b2c50+deadUnit.slot*0x24+5,0);
     port.state.memory.writeU8(
       0x004b2c50+activeRetreat.slot*0x24+6,port.state.width-1
     );
@@ -11384,6 +11387,7 @@ test('death and retreat use distinct native removal modes and sounds',async({pag
     port.state.memory.writeU8(ineligibleActor+0x0c,1);
     port.state.memory.writeU8(ineligibleActor+0x0d,0x88);
     const sessionModes:number[]=[];
+    const retirementTexts:Array<{slot:number;text:string}>=[];
     const cameraAtRemoval:Array<{x:number;y:number;visible:boolean}>=[];
     const original=port.renderer.playUnitRemoval;
     port.renderer.playUnitRemoval=async(_unit:any,mode:number)=>{
@@ -11402,10 +11406,15 @@ test('death and retreat use distinct native removal modes and sounds',async({pag
           &&actorY<viewY+Math.trunc(metrics.battlefieldHeight/48)
       });
     };
+    const originalBattleText=port.renderer.showNativeBattleText;
+    port.renderer.showNativeBattleText=async(unit:any,text:string)=>{
+      retirementTexts.push({slot:unit.slot,text});
+    };
     await port.session.presentNativeUnitRetirement(deadUnit,0,0);
     await port.session.presentNativeUnitRetirement(activeRetreat,1,0);
     await port.session.presentNativeUnitRetirement(zeroHpRetreat,0,1);
     port.renderer.playUnitRemoval=original;
+    port.renderer.showNativeBattleText=originalBattleText;
     return {
       death,retreat,sessionModes,
       statusClasses:[deadUnit,activeRetreat,zeroHpRetreat].map(target=>
@@ -11423,7 +11432,8 @@ test('death and retreat use distinct native removal modes and sounds',async({pag
         ineligibleRetirement.slot,1,0,ineligibleRetirement
       ),
       ineligibleState:port.state.memory.readU8(ineligibleActor+0x0c),
-      ineligibleFlags:port.state.memory.readU8(ineligibleActor+0x0d)
+      ineligibleFlags:port.state.memory.readU8(ineligibleActor+0x0d),
+      retirementTexts
     };
   });
   expect(result).toMatchObject({
@@ -11433,6 +11443,9 @@ test('death and retreat use distinct native removal modes and sounds',async({pag
     ineligibleRetirement:false,ineligibleState:1,ineligibleFlags:0x88
   });
   expect(result.activeRetreatCamera!.y).toBeGreaterThan(0);
+  expect(result.retirementTexts).toHaveLength(1);
+  expect(result.retirementTexts[0]).toMatchObject({slot:37});
+  expect(result.retirementTexts[0]!.text.length).toBeGreaterThan(0);
 });
 
 test('auxiliary presentation selects adjacent native movement type 12 units',async({page})=>{

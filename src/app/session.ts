@@ -53,8 +53,9 @@ import {
   nativeUnitSpecialIndex
 } from '../native/functions/animation';
 import {nativeAttackRange,nativeInAttackRange} from '../native/functions/attackRange';
-import {nativeCharacterAttackTargetShape}
-  from '../native/functions/wrapperFunctions';
+import {
+  nativeCharacterAttackTargetShape,nativeCopyStrategyMessageBlock
+} from '../native/functions/wrapperFunctions';
 import {
   nativeApplyPostActionEffect,
   nativeAttackFollowupChance,nativeAttackRepeatChance,nativeAttackTargetShape,
@@ -317,6 +318,7 @@ import {
 } from '../native/functions/resourcePresentation';
 import {
   nativePlaceLivingActor,nativePreviewActionTargets,nativeRefreshUnitActionText,
+  nativeRefreshUnitActionTextById,
   nativePresentAttackEffect,nativePresentUnitActionAnimation,
   nativeRunItemUseController,
   nativeUpdateBattleActorPresentation,
@@ -12894,6 +12896,57 @@ export class S00Session {
    * 25% gate first; only a hit then builds the fixed IMSG phrase through
    * 0x40C02F and presents it through 0x45965D before 0x4044E9 runs.
    */
+  private async presentNativeRetirementActionText(
+    unit:S00UnitView
+  ):Promise<void>{
+    const unitId=this.nativeActorUnitIdForSlot(unit.slot);
+    if(unitId>=0x1a)return;
+    const messages=await this.nativeMessageBytes();
+    const output=new Uint8Array(204);
+    const battleRecords=Array.from({length:0x73},(_,slot)=>({
+      bytes:this.state.memory.bytes.subarray(
+        S00_ACTOR_BASE+slot*NATIVE_ACTOR_SIZE-this.state.memory.base,
+        S00_ACTOR_BASE+(slot+1)*NATIVE_ACTOR_SIZE-this.state.memory.base
+      )
+    }));
+    await nativeRefreshUnitActionTextById(unitId,{
+      actionTextBuffer:output,battleRecords,
+      call:async(address,...args)=>{
+        if(address==='40c00d'){
+          nativeCopyStrategyMessageBlock(output,unitId,{
+            messageBlock:index=>{
+              const offset=index*200;
+              return messages.subarray(offset,offset+200);
+            }
+          });
+          return 0;
+        }
+        if(address==='45503f'){
+          const position=this.nativeActorPositionForSlot(unit.slot);
+          await this.renderer.followActor(
+            position.x,position.y,
+            Number(args[1]??position.x),Number(args[2]??position.y)
+          );
+          return 0;
+        }
+        if(address==='42d5f1'){
+          const text=args[0] instanceof Uint8Array?args[0]:output;
+          const renderedText=decodeEexText(text);
+          this.nativeTextRendererCallTrace.push({
+            unitId,text:renderedText,source:'unit-action-text'
+          });
+          await this.renderer.showNativeBattleText(unit,renderedText);
+          return 1;
+        }
+        if(address==='43fcc9'){
+          this.renderer.refresh();
+          return 1;
+        }
+        return 0;
+      }
+    });
+  }
+
   private async presentNativeAttackText(
     context:{bytes:Uint8Array},attacker:S00UnitView
   ):Promise<void>{
@@ -13076,6 +13129,16 @@ export class S00Session {
     const plan=nativeUnitRetirementPlan(
       param1,param2,this.nativeActorUnitIdForSlot(unit.slot)
     );
+    const actorAddress=S00_ACTOR_BASE+unit.slot*NATIVE_ACTOR_SIZE;
+    const unitId=this.nativeActorUnitIdForSlot(unit.slot);
+    if(
+      param1===0
+      &&this.state.memory.readU32(actorAddress+0x20)!==0
+      &&unitId!==0
+      &&this.state.memory.readU8(actorAddress+5)===0
+    ){
+      await this.presentNativeRetirementActionText(unit);
+    }
     const position=this.nativeActorPositionForSlot(unit.slot);
     if(plan.mode===2){
       this.renderer.centerCameraOnCell(position.x,position.y);
