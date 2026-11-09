@@ -7742,11 +7742,16 @@ export class S00Session {
       if(program.predicates.every(predicate=>
         predicate.opcode===0||host.evaluate(predicate)
       )){
-        const branchResult=await runEexProgram(program.body,host);
-        this.lastUnsupported=[...new Set([
-          ...this.lastUnsupported,...branchResult.unsupported
-        ])];
-        if(!branchResult.completed||this.battleEnded)return branchResult;
+        this.busy=true;
+        try{
+          const branchResult=await runEexProgram(program.body,host);
+          this.lastUnsupported=[...new Set([
+            ...this.lastUnsupported,...branchResult.unsupported
+          ])];
+          if(!branchResult.completed||this.battleEnded)return branchResult;
+        }finally{
+          this.busy=false;
+        }
       }
     }
     const result=await this.runOpeningEvent(script,1,1);

@@ -336,6 +336,8 @@ test('R00 through S00 opening calls preserve native text and effect records',asy
       }
       return {
         call,resolved,effects:matching,
+        busy:port.session.busy,
+        openingComplete:port.session.openingComplete,
         trace:port.session.nativeTextRendererCallTrace.slice(35,call),
         commands:port.session.eexCommandTrace.slice(-20),
         predicates:port.session.scenarioEventPredicateTrace,
@@ -348,6 +350,9 @@ test('R00 through S00 opening calls preserve native text and effect records',asy
     expect(actual.resolved,JSON.stringify(actual)).toMatchObject({
       unitId:expected.unitId,text:expected.text
     });
+    if(expected.call===42){
+      expect(actual).toMatchObject({busy:true,openingComplete:false});
+    }
     if(expected.effects.length){
       expect(actual.effects).toEqual(expected.effects);
     }
