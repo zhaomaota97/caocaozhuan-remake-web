@@ -11153,6 +11153,10 @@ test('weather strategies preserve native transition, default and timer branches'
     const weather=()=>port.state.memory.readU8(0x004b3d08+4);
     const resetOwner=()=>{
       owner.acted=false;owner.mp=30;
+      port.state.memory.writeU8(
+        0x004b2c50+owner.slot*0x24+0x0d,
+        (port.state.memory.readU8(0x004b2c50+owner.slot*0x24+0x0d)&~2)&0xff
+      );
       port.state.memory.writeU32(
         0x004b2c50+owner.slot*0x24+0x14,30
       );
@@ -15439,6 +15443,10 @@ test('scanned and random-target strategy controllers execute effects 14 and 38',
     owner.acted=false;
     owner.hidden=false;
     owner.mp=30;
+    port.state.memory.writeU8(
+      0x004b2c50+owner.slot*0x24+0x0d,
+      (port.state.memory.readU8(0x004b2c50+owner.slot*0x24+0x0d)&~2)&0xff
+    );
     port.state.memory.writeU32(0x004b2c50+0x14,30);
     const target=port.state.units.find((unit:any)=>unit.slot===37);
     target.hp=90;
@@ -15454,6 +15462,10 @@ test('scanned and random-target strategy controllers execute effects 14 and 38',
     port.session.rng.state=0;
     owner.acted=false;
     owner.mp=30;
+    port.state.memory.writeU8(
+      0x004b2c50+owner.slot*0x24+0x0d,
+      (port.state.memory.readU8(0x004b2c50+owner.slot*0x24+0x0d)&~2)&0xff
+    );
     port.state.memory.writeU32(0x004b2c50+0x14,30);
     for(const unit of port.state.units){
       if(unit.slot!==0&&unit.slot!==37){
@@ -15497,6 +15509,10 @@ test('random-selection and same-side controllers execute effects 64 and 67',asyn
     const owner=port.state.units.find((unit:any)=>unit.slot===0);
     port.session.currentSide='player';
     port.session.rng.state=0;
+    port.state.memory.writeU8(0x004b3d08+4,0);
+    port.state.memory.writeU8(0x004b3d08+0x11,0);
+    port.state.memory.writeU8(0x004a1140+0x11,2);
+    port.state.memory.writeU8(0x004a1140+0x15,0x40);
     owner.classId=46;
     port.state.memory.writeU8(0x004a1b68+owner.unitId*0x48+0x2b,46);
     owner.nativeLevel=1;
@@ -15504,6 +15520,10 @@ test('random-selection and same-side controllers execute effects 64 and 67',asyn
     owner.acted=false;
     owner.hidden=false;
     owner.mp=30;
+    port.state.memory.writeU8(
+      0x004b2c50+owner.slot*0x24+0x0d,
+      (port.state.memory.readU8(0x004b2c50+owner.slot*0x24+0x0d)&~2)&0xff
+    );
     port.state.memory.writeU32(0x004b2c50+0x14,30);
     for(const unit of port.state.units){
       if(unit.slot!==0&&unit.slot!==37){
@@ -15511,11 +15531,23 @@ test('random-selection and same-side controllers execute effects 64 and 67',asyn
       }
     }
     const target=port.state.units.find((unit:any)=>unit.slot===37);
-    target.hp=90;
+    target.hidden=false;target.hp=90;
+    const cell=port.state.occupancy.findIndex(
+      (occupant:number)=>occupant===0xff
+    );
+    if(cell<0)throw new Error('No free native random target cell');
+    target.x=cell%port.state.width;
+    target.y=Math.trunc(cell/port.state.width);
+    port.state.memory.writeU8(0x004b2c50+target.slot*0x24+4,0x23);
+    port.state.memory.writeU8(0x004b2c50+target.slot*0x24+5,0);
+    port.state.memory.writeU8(0x004b2c50+target.slot*0x24+0x0c,2);
+    port.state.memory.writeU8(0x004b2c50+target.slot*0x24+6,target.x);
+    port.state.memory.writeU8(0x004b2c50+target.slot*0x24+7,target.y);
     port.state.memory.writeU32(0x004b2c50+target.slot*0x24+0x10,target.hp);
+    port.state.occupancy[target.y*port.state.width+target.x]=target.slot;
     port.session.debugSelectSlot(0);
     port.session.actionMode='strategy';
-    return port.session.executeNativeStrategy(64,37);
+    return port.session.executeNativeStrategy(64,37,false,true);
   });
   expect(first).toMatchObject({supported:true,effectId:64,hp:90,mp:0});
   const second=await page.evaluate(async()=>{
@@ -15524,20 +15556,26 @@ test('random-selection and same-side controllers execute effects 64 and 67',asyn
     port.session.rng.state=0;
     owner.acted=false;
     owner.mp=30;
+    port.state.memory.writeU8(
+      0x004b2c50+owner.slot*0x24+0x0d,
+      (port.state.memory.readU8(0x004b2c50+owner.slot*0x24+0x0d)&~2)&0xff
+    );
     port.state.memory.writeU32(0x004b2c50+0x14,30);
     for(const unit of port.state.units){
       if(unit.slot!==0&&unit.slot!==15){
         port.state.memory.writeU8(0x004b2c50+unit.slot*0x24+0x0c,3);
       }
     }
+    port.state.memory.writeU8(0x004a1140+0x15,0x43);
     const target=port.state.units.find((unit:any)=>unit.slot===15);
     target.hp=130;
     target.hidden=false;
+    port.state.memory.writeU8(0x004b2c50+target.slot*0x24+5,0);
     port.state.memory.writeU8(0x004b2c50+target.slot*0x24+0x0c,2);
     port.state.memory.writeU32(0x004b2c50+target.slot*0x24+0x10,target.hp);
     port.session.debugSelectSlot(0);
     port.session.actionMode='strategy';
-    return port.session.executeNativeStrategy(67,15);
+    return port.session.executeNativeStrategy(67,15,false,true);
   });
   expect(second).toMatchObject({supported:true,effectId:67,hp:130,mp:0});
   expect(errors).toEqual([]);
@@ -15566,6 +15604,10 @@ test('single-target self effects 61 and 63 execute the native 0x423CC0 controlle
     owner.acted=false;
     owner.hidden=false;
     owner.mp=30;
+    port.state.memory.writeU8(
+      0x004b2c50+owner.slot*0x24+0x0d,
+      (port.state.memory.readU8(0x004b2c50+owner.slot*0x24+0x0d)&~2)&0xff
+    );
     port.state.memory.writeU32(0x004b2c50+0x14,30);
     port.session.debugSelectSlot(0);
     port.session.actionMode='strategy';
@@ -15586,6 +15628,10 @@ test('single-target self effects 61 and 63 execute the native 0x423CC0 controlle
     const owner=port.state.units.find((unit:any)=>unit.slot===0);
     owner.acted=false;
     owner.mp=30;
+    port.state.memory.writeU8(
+      0x004b2c50+owner.slot*0x24+0x0d,
+      (port.state.memory.readU8(0x004b2c50+owner.slot*0x24+0x0d)&~2)&0xff
+    );
     port.state.memory.writeU32(0x004b2c50+0x14,30);
     port.session.debugSelectSlot(0);
     port.session.actionMode='strategy';
@@ -15629,6 +15675,10 @@ test('effect 57 executes the native chance-target controller on a valid status t
     owner.acted=false;
     owner.hidden=false;
     owner.mp=30;
+    port.state.memory.writeU8(
+      0x004b2c50+owner.slot*0x24+0x0d,
+      (port.state.memory.readU8(0x004b2c50+owner.slot*0x24+0x0d)&~2)&0xff
+    );
     port.state.memory.writeU32(0x004b2c50+0x14,30);
     target.hidden=false;
     target.classByte5=1;
@@ -15640,8 +15690,10 @@ test('effect 57 executes the native chance-target controller on a valid status t
       0x004b2c50+target.slot*0x24+4,
       port.state.memory.readU8(0x004b2c50+owner.slot*0x24+4)
     );
+    port.state.memory.writeU8(0x004b2c50+target.slot*0x24+0x0c,2);
     port.state.memory.writeU8(0x004b2c50+target.slot*0x24+0x0d,0);
     port.state.memory.writeU8(0x004b2c50+target.slot*0x24+5,1);
+    port.state.memory.writeU8(0x004b2c50+target.slot*0x24+0x0e,7);
     port.state.memory.writeU8(0x004b2c50+target.slot*0x24+0x1e,2);
     await port.renderer.focusCell(owner.x,owner.y);
     return port.renderer.tileClientPoint(owner.x,owner.y);
@@ -15650,16 +15702,12 @@ test('effect 57 executes the native chance-target controller on a valid status t
   await page.locator('#action-menu button[data-command="1288"]').click();
   await expect(page.locator('#strategy-list button[data-effect-id="57"]')).toBeEnabled();
   await page.locator('#strategy-list button[data-effect-id="57"]').click();
-  const targetPoint=await page.evaluate(async()=>{
+  await expect.poll(()=>page.evaluate(()=>
+    (window as any).nativePort.renderer.nativeModalLoadPending()
+  )).toBe(false);
+  const targetPoint=await page.evaluate(()=>{
     const port=(window as any).nativePort;
-    const owner=port.state.units.find((unit:any)=>unit.slot===0);
     const target=port.state.units.find((unit:any)=>unit.slot===15);
-    target.x=owner.x+1;target.y=owner.y;target.hidden=false;
-    port.state.memory.writeU8(0x004b2c50+target.slot*0x24+0x0c,2);
-    port.state.memory.writeU8(0x004b2c50+target.slot*0x24+6,target.x);
-    port.state.memory.writeU8(0x004b2c50+target.slot*0x24+7,target.y);
-    port.state.occupancy[target.y*port.state.width+target.x]=target.slot;
-    await port.renderer.focusCell(target.x,target.y);
     return port.renderer.tileClientPoint(target.x,target.y);
   });
   await page.mouse.click(targetPoint.x,targetPoint.y);
@@ -15703,6 +15751,11 @@ test('effect 58 executes the native weather controller and updates config memory
     owner.acted=false;
     owner.hidden=false;
     owner.mp=30;
+    port.state.memory.writeU8(
+      0x004b2c50+owner.slot*0x24+0x0d,
+      (port.state.memory.readU8(0x004b2c50+owner.slot*0x24+0x0d)&~2)&0xff
+    );
+    port.state.memory.writeU8(0x004b2c50+owner.slot*0x24+0x0c,2);
     port.state.memory.writeU32(0x004b2c50+0x14,30);
     port.state.memory.writeU8(0x004b3d08+4,0);
     port.state.memory.writeU8(0x004b3d08+0x11,0);
@@ -15714,17 +15767,59 @@ test('effect 58 executes the native weather controller and updates config memory
   await page.locator('#action-menu button[data-command="1288"]').click();
   await expect(page.locator('#strategy-list button[data-effect-id="58"]')).toBeEnabled();
   await page.locator('#strategy-list button[data-effect-id="58"]').click();
+  await expect.poll(()=>page.evaluate(()=>
+    (window as any).nativePort.renderer.nativeModalLoadPending()
+  )).toBe(false);
   const targetPoint=await page.evaluate(async()=>{
     const port=(window as any).nativePort;
     const owner=port.state.units.find((unit:any)=>unit.slot===0);
     const target=port.state.units.find((unit:any)=>unit.slot===35);
-    target.x=owner.x+1;target.y=owner.y;
+    const neighbor=[[owner.x-1,owner.y],[owner.x,owner.y-1],
+      [owner.x,owner.y+1],[owner.x+1,owner.y]].find(([x,y])=>
+      x>=0&&x<port.state.width&&y>=0&&y<port.state.height
+      &&port.state.occupancy[y*port.state.width+x]===0xff
+    );
+    if(!neighbor)throw new Error('No adjacent native strategy target cell');
+    target.x=neighbor[0];target.y=neighbor[1];
+    target.hidden=false;
+    port.state.memory.writeU8(0x004b2c50+target.slot*0x24+0x0c,2);
+    port.state.memory.writeU8(
+      0x004b2c50+target.slot*0x24+0x0d,
+      (port.state.memory.readU8(0x004b2c50+target.slot*0x24+0x0d)&~2)&0xff
+    );
     port.state.memory.writeU8(0x004b2c50+target.slot*0x24+6,target.x);
     port.state.memory.writeU8(0x004b2c50+target.slot*0x24+7,target.y);
     port.state.occupancy[target.y*port.state.width+target.x]=target.slot;
     await port.renderer.focusCell(target.x,target.y);
     return port.renderer.tileClientPoint(target.x,target.y);
   });
+  const blockingPresentation=await page.evaluate(()=>{
+    const renderer=(window as any).nativePort.renderer;
+    return{
+      dialogue:Boolean(renderer.dialogueView),
+      preview:Boolean(renderer.pendingNativePreviewAdvance),
+      story:Boolean(renderer.pendingStoryTextAdvance),
+      hint:Boolean(renderer.nativeBattleHint),
+      battleText:Boolean(renderer.pendingBattleTextAdvance)
+    };
+  });
+  if(Object.values(blockingPresentation).some(Boolean)){
+    // The first click advances the still-owned native presentation. The
+    // strategy target click belongs to the following battlefield frame.
+    await page.mouse.click(targetPoint.x,targetPoint.y);
+    await expect.poll(()=>page.evaluate(()=>{
+      const renderer=(window as any).nativePort.renderer;
+      return{
+        dialogue:Boolean(renderer.dialogueView),
+        preview:Boolean(renderer.pendingNativePreviewAdvance),
+        story:Boolean(renderer.pendingStoryTextAdvance),
+        hint:Boolean(renderer.nativeBattleHint),
+        battleText:Boolean(renderer.pendingBattleTextAdvance)
+      };
+    })).toEqual({
+      dialogue:false,preview:false,story:false,hint:false,battleText:false
+    });
+  }
   await page.mouse.click(targetPoint.x,targetPoint.y);
   await expect.poll(()=>page.evaluate(()=>{
     const port=(window as any).nativePort;
