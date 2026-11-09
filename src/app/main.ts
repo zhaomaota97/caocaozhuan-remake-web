@@ -222,7 +222,11 @@ const syncStrategyRowViewport=(scaleX:number,scaleY:number):void=>{
 
 const hardMuted=new URLSearchParams(location.search).get('mute')==='1';
 const audio=new BrowserNativeSoundHost(hardMuted);
-document.addEventListener('pointerdown',()=>audio.resume());
+// Browser autoplay policy requires a user gesture. Unlock in the capture phase
+// so native Canvas handlers that stop propagation cannot suppress music/effect
+// resume before their own input branch runs.
+document.addEventListener('pointerdown',()=>audio.resume(),{capture:true});
+document.addEventListener('keydown',()=>audio.resume(),{capture:true});
 
 const query=new URLSearchParams(location.search);
 const arenaRequested=query.get('arena')==='1';

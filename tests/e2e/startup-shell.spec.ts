@@ -31,6 +31,30 @@ test('parameterless startup ignores persisted debug chrome',async({page})=>{
   });
 });
 
+test('pointer audio unlock runs before native propagation is stopped',async({page})=>{
+  test.setTimeout(90_000);
+  await page.goto('/?mute=1',{waitUntil:'domcontentloaded',timeout:90_000});
+  await expect.poll(()=>page.evaluate(()=>Boolean(
+    (window as any).nativePort?.audio
+  )),{timeout:60_000}).toBe(true);
+  expect(await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    let resumes=0;
+    const original=port.audio.resume.bind(port.audio);
+    port.audio.resume=()=>{resumes++;};
+    const canvas=document.querySelector<HTMLCanvasElement>('#battle')!;
+    canvas.addEventListener(
+      'pointerdown',event=>event.stopImmediatePropagation(),
+      {capture:true,once:true}
+    );
+    canvas.dispatchEvent(new PointerEvent('pointerdown',{
+      bubbles:true,cancelable:true,button:0
+    }));
+    port.audio.resume=original;
+    return resumes;
+  })).toBe(1);
+});
+
 test('clean startup reveals only after the native startup surface paints',async({page})=>{
   test.setTimeout(45_000);
   await page.route('**/src/app/main.ts*',async route=>{
