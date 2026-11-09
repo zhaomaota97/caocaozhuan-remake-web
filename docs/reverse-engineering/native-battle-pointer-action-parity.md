@@ -22,6 +22,14 @@
 - `0x442B03/0x4350C0`: clear the old occupancy, write the restored cell,
   then write occupancy for the restored position.
 
+The cancellation tail restores the facing through `0x43FD34`: direction `1`
+sets actor flag `0x08`, direction `3` clears it, and directions `0/2` leave it
+untouched. Web now clears flag `0x04` before the occupancy transaction and
+applies that exact mirror rule after the saved direction is written. A
+state-only E2E starts from a cancelled direction-1 and direction-3 move and
+verifies the restored cell, origin/moved occupancy, cleared movement bit and
+the resulting mirror bit together.
+
 ## Corrected Web divergences
 
 1. Wheel scrolling previously added an arbitrary pixel delta to

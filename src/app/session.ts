@@ -13630,6 +13630,8 @@ export class S00Session {
       this.actionOrigin=undefined;
       return;
     }
+    const record=this.actorRecord(unit);
+    nativeClearActorFlag0d(record,4);
     this.writeNativeActorOccupancy(unit,0xff);
     unit.x=origin.x;
     unit.y=origin.y;
@@ -13639,7 +13641,11 @@ export class S00Session {
     this.state.memory.writeU8(address+7,unit.y);
     this.state.memory.writeU8(address+15,unit.direction);
     this.writeNativeActorOccupancy(unit,unit.slot);
-    nativeClearActorFlag0d(this.actorRecord(unit),4);
+    // 0x43DDE3 restores the saved facing after 0x4350C0 and mirrors it
+    // through 0x43FD34. Directions 1/3 own the presented-image bit 0x08;
+    // directions 0/2 intentionally leave that bit untouched.
+    if(unit.direction===1)nativeSetRecordByte0dBits(record,8);
+    else if(unit.direction===3)nativeClearActorFlag0d(record,8);
     unit.actorFlags=this.state.memory.readU8(address+0x0d);
     this.actionOrigin=undefined;
     this.renderer.refresh();

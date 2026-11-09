@@ -13340,6 +13340,56 @@ test('canceling after a native move restores the action origin and occupancy',as
   expect(restored.targetOccupancy).not.toBe(setup.slot);
 });
 
+test('native move cancellation restores facing through the 0x43FD34 mirror rule',async({page})=>{
+  await page.goto('/?arena=1&skipStory=1&debug=1');
+  await expect.poll(()=>page.evaluate(()=>Boolean(
+    (window as any).nativePort?.session?.openingComplete
+  )),{timeout:30_000}).toBe(true);
+  const result=await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const session=port.session;
+    const player=port.state.units.find((unit:any)=>unit.unitId===0);
+    if(!player)throw new Error('Expected arena player');
+    const width=port.state.width;
+    const origin={x:player.x,y:player.y};
+    const moved={x:player.x+1,y:player.y};
+    const actor=0x004b2c50+player.slot*0x24;
+    port.state.memory.writeU8(actor+0x0c,2);
+    const placeMoved=(flags:number)=>{
+      port.state.memory.writeU8(actor+6,moved.x);
+      port.state.memory.writeU8(actor+7,moved.y);
+      port.state.memory.writeU8(actor+0x0d,flags);
+      player.x=moved.x;player.y=moved.y;player.actorFlags=flags;
+      port.state.occupancy.fill(0xff);
+      port.state.occupancy[moved.y*width+moved.x]=player.slot;
+    };
+    placeMoved(4);
+    session.actionOrigin={slot:player.slot,...origin,direction:1};
+    session.restoreNativeActionOrigin();
+    const restoredDirectionOne={
+      position:{x:player.x,y:player.y},
+      flags:player.actorFlags,
+      originOccupancy:port.state.occupancy[
+        origin.y*width+origin.x
+      ],
+      movedOccupancy:port.state.occupancy[moved.y*width+moved.x]
+    };
+    placeMoved(8);
+    session.actionOrigin={slot:player.slot,...origin,direction:3};
+    session.restoreNativeActionOrigin();
+    const restoredDirectionThree={
+      position:{x:player.x,y:player.y},flags:player.actorFlags
+    };
+    return{slot:player.slot,origin,restoredDirectionOne,restoredDirectionThree};
+  });
+  expect(result.restoredDirectionOne.position).toEqual(result.origin);
+  expect(result.restoredDirectionOne.originOccupancy).toBe(result.slot);
+  expect(result.restoredDirectionOne.movedOccupancy).not.toBe(result.slot);
+  expect(result.restoredDirectionOne.flags&8).toBe(8);
+  expect(result.restoredDirectionOne.flags&4).toBe(0);
+  expect(result.restoredDirectionThree.flags&8).toBe(0);
+});
+
 test('equipment experience level-up presents native growth feedback',async({page})=>{
   await page.goto('/?arena=1&skipStory=1&debug=1');
   await expect.poll(()=>page.evaluate(()=>
