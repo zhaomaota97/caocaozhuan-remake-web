@@ -927,10 +927,10 @@
     },
     {
       "name": "all shipped story scene render resources",
-      "evidence": "analysis/eex-scene-render-entry-audit.json; tools/audit-eex-scene-render-entries.ts; package.json",
-      "metric": "357 opcode-39 entries across 117 R/S EEX files; 49 mode-2 PMAP resources; missing=0",
+      "evidence": "analysis/eex-scene-render-entry-audit.json; tools/audit-eex-scene-render-entries.ts; package.json; tests/e2e/native-scene-background-runtime-matrix.spec.ts",
+      "metric": "357 opcode-39 entries across 117 R/S EEX files; 49 mode-2 PMAP resources; missing=0; 54/54 unique production scene-loader combinations",
       "passed": true,
-      "scope": "Verified for all shipped opcode-39 MMAP/PMPALET/PMAP bindings; arbitrary later runtime palette/cache states remain separate"
+      "scope": "Verified for all shipped opcode-39 MMAP/PMPALET/PMAP bindings and all 54 unique mode/key combinations through the production background loader, including 640x400 dimensions and linear/tiled layout. Arbitrary later cached-palette/runtime-state combinations remain separate."
     },
     {
       "name": "resource 279 action-menu client parity",

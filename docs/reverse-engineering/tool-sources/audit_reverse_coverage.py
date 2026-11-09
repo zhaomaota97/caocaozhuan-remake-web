@@ -55,9 +55,10 @@ gaps = [
         'status': row['status'],
         'reason': (
             row['boundary']
-            + (
-                ' ' + row['terminalBoundary']
-                if row.get('terminalBoundary') else ''
+            + ''.join(
+                ' ' + row[key]
+                for key in ('runtimeBoundary','terminalBoundary')
+                if row.get(key)
             )
         ),
     }
