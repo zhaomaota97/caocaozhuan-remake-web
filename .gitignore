@@ -24,3 +24,4 @@ analysis/*
 # Local reverse-engineering captures and unrelated reference snapshots.
 /runtime-evidence/
 /shanbei-h5/
+/.local/

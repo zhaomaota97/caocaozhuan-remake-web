@@ -1449,7 +1449,7 @@ export class BattleCanvas {
   private nativeEffectTargetState?:NativeEffectTargetResult;
   private readonly nativeEffectTargetTrace:Array<{
     identity:number;x:number;y:number;trailing:number;
-    status:number;recordIndex:number;
+    status:number;recordIndex:number;pathBit:number;observedAt:number;
   }>=[];
   private nativeEffectLastTick=-1;
   private nativeFireOverlayFrame=-1;
@@ -5991,12 +5991,6 @@ export class BattleCanvas {
       directionFlags:this.nativeEffectDirectionFlags
     });
     this.nativeEffectTargetState={...result};
-    if(this.nativeEffectTargetTrace.length<1024){
-      this.nativeEffectTargetTrace.push({
-        identity:identity&0xffff,x,y,trailing,
-        status:result.status,recordIndex:result.recordIndex
-      });
-    }
     if(result.status===0&&result.path){
       const record=table[result.recordIndex];
       if(record){
@@ -6004,6 +5998,15 @@ export class BattleCanvas {
         this.nativeEffectPathBuffers.set(bit,result.path);
         this.nativeEffectPathArena.set(result.path,bit*0x400);
       }
+    }
+    if(this.nativeEffectTargetTrace.length<1024){
+      const record=table[result.recordIndex];
+      this.nativeEffectTargetTrace.push({
+        identity:identity&0xffff,x,y,trailing,
+        status:result.status,recordIndex:result.recordIndex,
+        pathBit:record?record.bytes[0x3c]!|(record.bytes[0x3d]!<<8):0xffff,
+        observedAt:performance.now()
+      });
     }
     this.nativeBattleRenderOrder();
     if(this.campaignMap)await this.refreshNativeCampaignObjects();

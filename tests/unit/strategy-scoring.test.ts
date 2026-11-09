@@ -193,6 +193,44 @@ describe('native strategy scoring leaves',()=>{
       .toBe(180);
   });
 
+  it('uses target records for the 0x43F67F proc threshold',()=>{
+    const rng=new NativeGameRng(1);
+    const bounds:number[]=[];
+    const draws=[1,2];
+    vi.spyOn(rng,'bounded').mockImplementation((bound:number)=>{
+      bounds.push(bound);
+      return draws.shift()??0;
+    });
+    const targetCharacter={bytes:new Uint8Array(0x48)};
+    targetCharacter.bytes[0x19]=0;
+    const sourceCharacter={bytes:new Uint8Array(0x48)};
+    sourceCharacter.bytes[0x17]=100;
+    sourceCharacter.bytes[0x19]=100;
+    const targetBattle={bytes:new Uint8Array(0x24)};
+    targetBattle.bytes[0x1c]=3;
+    const sourceBattle={bytes:new Uint8Array(0x24)};
+    sourceBattle.bytes[0x1c]=3;
+    for(const effectId of [0x27,0x28]){
+      draws.length=0;draws.push(1,2);bounds.length=0;
+      expect(nativeReverseEffectValue({
+        effectId,targetSlot:1,noRandom:0,targetHp:0,targetMp:10,
+        battleRecord:targetBattle,characterRecord:targetCharacter,
+        powerBattleRecord:sourceBattle,powerCharacterRecord:sourceCharacter,
+        slots:[],powerSlots:[],items:[],effectRelation:0,rng
+      })).toBe(0);
+      expect(bounds).toEqual([200]);
+    }
+    targetCharacter.bytes[0x19]=100;
+    draws.length=0;draws.push(1,2);bounds.length=0;
+    expect(nativeReverseEffectValue({
+      effectId:0x27,targetSlot:1,noRandom:0,targetHp:0,targetMp:10,
+      battleRecord:targetBattle,characterRecord:targetCharacter,
+      powerBattleRecord:sourceBattle,powerCharacterRecord:sourceCharacter,
+      slots:[],powerSlots:[],items:[],effectRelation:0,rng
+    })).toBe(0);
+    expect(bounds).toEqual([200,6]);
+  });
+
   it('preserves 0x4071B9 and 0x43F631 target-strength branches',()=>{
     const character={bytes:new Uint8Array(0x48)};
     character.bytes[0x18]=100;

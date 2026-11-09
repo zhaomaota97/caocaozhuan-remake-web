@@ -129,6 +129,7 @@ import {
 import {
   NATIVE_ACTION_BLOCKED_BY_UNIT_FORMAT,NATIVE_ALREADY_ACTED_FORMAT,
   NATIVE_NOT_MOVEMENT_RANGE_FORMAT,NATIVE_END_ALL_COMMANDS_FORMAT,
+  NATIVE_BATTLE_TIMEOUT_RETREAT_FORMAT,
   nativeShowFormattedNativeMessage,type NativeFormattedMessageTail
 } from '../native/functions/nativeMessages';
 import {createNativeTextState} from '../native/functions/textState';
@@ -7835,6 +7836,7 @@ export class S00Session {
         if(this.battleEnded)return true;
         this.currentTurn++;
         this.syncNativeBattleTurnIndex();
+        if(await this.applyNativeTurnLimitBoundary())return true;
         if(this.scriptFlags[12]!==1){
           const branch=parseEexBranches(this.battleScript!).find(
             row=>row.segment===1&&row.branch===2
@@ -7874,6 +7876,7 @@ export class S00Session {
       }
       this.currentTurn++;
       this.syncNativeBattleTurnIndex();
+      if(await this.applyNativeTurnLimitBoundary())return true;
       await this.applyNativeTurnWeather();
       // 0x44ED93 processes the next turn's 0x44C601 story queue only after
       // 0x44EEC5 has advanced the zero-based turn index and applied 0x449F91.
@@ -7971,6 +7974,10 @@ export class S00Session {
   private completeNativeBattleTerminalBoundary():void{
     this.currentTurn++;
     this.syncNativeBattleTurnIndex();
+    this.finishNativeBattleTerminalBoundary();
+  }
+
+  private finishNativeBattleTerminalBoundary():void{
     this.stopNativeWeatherTimer();
     const common=this.nativeCommonRecord??{
       bytes:this.state.memory.bytes.subarray(
@@ -7983,6 +7990,38 @@ export class S00Session {
     this.renderer.refresh();
     this.onChange();
     this.nativeBattleTerminalHandler?.();
+  }
+
+  /**
+   * Tail of 0x44EEC5 reached when state +0x02 exhausts state +0x03. Native
+   * presents the retreat message, retires every unit-id-zero actor, writes
+   * battle state 3 and only then enters 0x44EBFD. No 0x449F91 weather draw is
+   * performed at this boundary.
+   */
+  private async applyNativeTurnLimitBoundary():Promise<boolean>{
+    if(this.turnLimit===0||this.nativeBattleTurnIndex<this.turnLimit)return false;
+    this.presentNativeCenteredMessage(NATIVE_BATTLE_TIMEOUT_RETREAT_FORMAT);
+    let retired=false;
+    for(let slot=0;slot<0x23;slot++){
+      const unit=this.state.units.find(candidate=>candidate.slot===slot);
+      if(!unit||this.nativeActorUnitIdForSlot(slot)!==0)continue;
+      await this.presentNativeUnitRetirement(unit,0,0);
+      retired=true;
+    }
+    const first=this.state.units.find(unit=>unit.slot===0);
+    if(!retired&&first&&this.state.memory.readU8(
+      S00_ACTOR_BASE+0x0c
+    )===2){
+      await this.presentNativeUnitRetirement(first,0,0);
+    }
+    this.state.memory.writeU8(0x004b3d08+1,3);
+    // Native 0x44EBFD calls 0x44A421 on this battle state, whose complete
+    // effect is the dword-zero write at +0x14. The terminal view is also the
+    // zero-origin 0x4B4250 camera state observed after the turn-limit return.
+    this.state.memory.writeU32(0x004b3d08+0x14,0);
+    await this.renderer.showNativeCameraStep(0,0);
+    this.finishNativeBattleTerminalBoundary();
+    return true;
   }
 
   private async applyNativeTurnWeather():Promise<void>{

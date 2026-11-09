@@ -1,0 +1,49 @@
+{
+  "source": "analysis/live-startup-20261109-092839/events.jsonl",
+  "startRng": 3205942437,
+  "endRng": 1000619015,
+  "draws": [
+    {
+      "site": "0x43c5db",
+      "bound": 200,
+      "before": 3205942437,
+      "after": 2074974330,
+      "stack": ["0x43c5db", "0x47fb13", "0x423872", "0x42581d", "0x43dcb7", "0x43b3c8"]
+    },
+    {
+      "site": "0x47fb3c",
+      "bound": 100,
+      "before": 2074974330,
+      "after": 1975207979,
+      "stack": ["0x47fb3c", "0x47fb13", "0x43b4de", "0x43bd21", "0x405eb9", "0x406541"]
+    },
+    {
+      "site": "0x43bf2c",
+      "bound": 7,
+      "before": 1975207979,
+      "after": 3976004744,
+      "stack": ["0x43bf2c", "0x47fb13", "0x405eb9", "0x406541", "0x43ac44", "0x43b3a0"]
+    },
+    {
+      "site": "0x47fb3c",
+      "bound": 100,
+      "before": 3976004744,
+      "after": 139234849,
+      "stack": ["0x47fb3c", "0x47fb13", "0x405f0b", "0x406541", "0x43ac44", "0x43b3a0"]
+    },
+    {
+      "site": "0x47fb3c",
+      "bound": 100,
+      "before": 139234849,
+      "after": 711770694,
+      "stack": ["0x47fb3c", "0x47fb13", "0x4061da", "0x406559", "0x43ac44", "0x43b3a0"]
+    },
+    {
+      "site": "0x449fce",
+      "bound": 8,
+      "before": 711770694,
+      "after": 1000619015,
+      "stack": ["0x449fce", "0x47fb13", "0x44efde", "0x44f149", "0x42c323", "0x42c025"]
+    }
+  ]
+}

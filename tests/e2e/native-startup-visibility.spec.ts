@@ -1,5 +1,5 @@
 import {expect,test} from '@playwright/test';
-import {readFileSync} from 'node:fs';
+import {readFileSync,writeFileSync} from 'node:fs';
 
 const nativeR00Trajectories=JSON.parse(readFileSync(
   'tests/fixtures/native-r00-effect-trajectories.json','utf8'
@@ -236,6 +236,24 @@ test('R00 moving effect records preserve native tick cells and direction fields'
     {offset:449,status:1,followingOpcode:50},
     {offset:481,status:2,followingOpcode:9}
   ]);
+  const effectTargets=await page.evaluate(()=>{
+    const trace=(window as any).nativePort.renderer
+      .nativeEffectTargetBindingState().trace as Array<{
+        identity:number;status:number;pathBit:number;observedAt:number;
+      }>;
+    const start=trace[0]?.observedAt??0;
+    return trace.map(row=>({
+      identity:row.identity,status:row.status,pathBit:row.pathBit,
+      elapsed:row.observedAt-start
+    }));
+  });
+  expect(effectTargets.map(row=>[row.identity,row.status,row.pathBit])).toEqual([
+    [4277,0,0],[4277,0,0],[4096,0,1],[4253,0,2],
+    [4277,0,0],[4096,0,1],[4278,0,2],[4253,0,3]
+  ]);
+  if(process.env.R00_TARGET_TIMING_OUTPUT)writeFileSync(
+    process.env.R00_TARGET_TIMING_OUTPUT,JSON.stringify(effectTargets)
+  );
   const actual=await page.evaluate(()=>({
     cells:(window as any).__nativeR00Trajectories,
     steps:(window as any).__nativeR00SequenceSteps

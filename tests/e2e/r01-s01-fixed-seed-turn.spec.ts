@@ -13,6 +13,13 @@ const nativeTurnNineDir='analysis/live-startup-20261108-211342';
 const nativeTurnTenDir='analysis/live-startup-20261108-225817';
 const nativeTurnElevenTwelveDir='analysis/live-startup-20261109-001445';
 const nativeTurnThirteenDir='analysis/live-startup-20261109-073328';
+const nativeTurnTwentyDir='analysis/live-startup-20261109-080827';
+const nativeTurn17RngCalls=JSON.parse(readFileSync(
+  'tests/fixtures/native-r01-turn17-rng-calls.json','utf8'
+)) as {
+  startRng:number;endRng:number;
+  draws:Array<{before:number;after:number;bound:number;site:string}>;
+};
 const battleMapNames=JSON.parse(readFileSync(
   'data/rules/battle-map-names.json','utf8'
 )) as string[];
@@ -25,8 +32,8 @@ interface NativeTurnSnapshot {
     storyHeaderLabels:boolean};
 }
 
-test('fixed-seed R_01 thirteen turns match native character, common and actor tables',async({page})=>{
-  test.setTimeout(720_000);
+test('fixed-seed R_01 twenty turns match native character, common and actor tables',async({page})=>{
+  test.setTimeout(1_200_000);
   const errors:string[]=[];
   page.on('pageerror',error=>errors.push(error.message));
   await page.setViewportSize({width:1280,height:672});
@@ -50,9 +57,25 @@ test('fixed-seed R_01 thirteen turns match native character, common and actor ta
     eleventhEndTurnResult:boolean;eleventhTurn:NativeTurnSnapshot;
     twelfthEndTurnResult:boolean;twelfthTurn:NativeTurnSnapshot;
     thirteenthEndTurnResult:boolean;thirteenthTurn:NativeTurnSnapshot;
+    extendedTurns:NativeTurnSnapshot[];
+    extendedAiTraces:unknown[];
   }>=>{
     const port=(window as any).nativePort;
     port.dialogue.setSkipPresentation(true);
+    const rngDrawTrace:Array<{
+      turn:number;before:number;after:number;result:number;stack:string
+    }>=[];
+    const rng=port.session.rng;
+    const drawRng=rng.draw.bind(rng);
+    rng.draw=()=>{
+      const before=rng.state>>>0;
+      const result=drawRng();
+      rngDrawTrace.push({
+        turn:port.session.currentTurn,before,after:rng.state>>>0,result,
+        stack:String(new Error().stack??'')
+      });
+      return result;
+    };
     const read=async(path:string)=>new Uint8Array(
       await(await fetch(path)).arrayBuffer()
     );
@@ -260,6 +283,44 @@ test('fixed-seed R_01 thirteen turns match native character, common and actor ta
     const thirteenthEndTurnResult=await port.session.endTurn();
     for(let step=0;step<30000&&port.session.busy;step++)await delay(10);
     const thirteenthTurn=captureTurn();
+    const extendedTurns:NativeTurnSnapshot[]=[];
+    const extendedAiTraces:unknown[]=[];
+    for(let turn=14;turn<=20;turn++){
+      const rngDrawStart=rngDrawTrace.length;
+      const traceStart={
+        inlineAttacks:port.session.nativeAiInlineAttackTrace.length,
+        inlineEffects:port.session.nativeAiInlineEffectTrace.length,
+        targetScores:port.session.nativeAiTargetScoreTrace.length,
+        effectWrites:port.session.nativeAiEffectStateWrites.length,
+        mouseGates:port.session.nativeAiMouseGateTrace.length,
+        combat:port.session.nativeCombatTrace.length,
+        planning:port.session.nativeAiPlanningTrace.length
+      };
+      const ended=await port.session.endTurn();
+      if(!ended)break;
+      for(let step=0;step<30000&&port.session.busy;step++)await delay(10);
+      extendedTurns.push(captureTurn());
+      extendedAiTraces.push({
+        turn,
+        inlineAttacks:port.session.nativeAiInlineAttackTrace.slice(
+          traceStart.inlineAttacks),
+        inlineEffects:port.session.nativeAiInlineEffectTrace.slice(
+          traceStart.inlineEffects),
+        targetScores:port.session.nativeAiTargetScoreTrace.slice(
+          traceStart.targetScores),
+        effectWrites:port.session.nativeAiEffectStateWrites.slice(
+          traceStart.effectWrites),
+        mouseGates:port.session.nativeAiMouseGateTrace.slice(
+          traceStart.mouseGates),
+        combat:port.session.nativeCombatTrace.slice(traceStart.combat),
+        planning:port.session.nativeAiPlanningTrace.slice(
+          traceStart.planning),
+        movementScores:[...port.session.lastAiMovementScores],
+        lastAction:port.session.lastAiAction,
+        lastTargetScores:port.session.lastAiTargetScores,
+        rngDraws:rngDrawTrace.slice(rngDrawStart)
+      });
+    }
     return{
       endTurnResult,firstTurn,secondEndTurnResult,secondTurn,
       thirdEndTurnResult,thirdTurn,fourthEndTurnResult,fourthTurn,
@@ -269,11 +330,12 @@ test('fixed-seed R_01 thirteen turns match native character, common and actor ta
       tenthEndTurnResult,tenthTurn,tenthAiTrace,
       eleventhEndTurnResult,eleventhTurn,
       twelfthEndTurnResult,twelfthTurn,
-      thirteenthEndTurnResult,thirteenthTurn
+      thirteenthEndTurnResult,thirteenthTurn,extendedTurns,extendedAiTraces
     };
   });
 
-  const outputPath=process.env.R01_THIRTEEN_TURN_OUTPUT
+  const outputPath=process.env.R01_TWENTY_TURN_OUTPUT
+    ??process.env.R01_THIRTEEN_TURN_OUTPUT
     ??process.env.R01_TEN_TURN_OUTPUT
     ??process.env.R01_NINE_TURN_OUTPUT;
   if(outputPath)writeFileSync(outputPath,JSON.stringify(result));
@@ -603,5 +665,48 @@ test('fixed-seed R_01 thirteen turns match native character, common and actor ta
   expect(result.thirteenthTurn.mapView.slice(4,12)).toEqual(
     nativeThirteenthMapView.slice(4,12)
   );
+  expect(result.extendedTurns).toHaveLength(7);
+  const extendedAiTraces=result.extendedAiTraces as Array<{
+    turn:number;rngDraws:Array<{before:number;after:number}>;
+  }>;
+  const turn17Trace=extendedAiTraces.find(row=>row.turn===17)!;
+  expect(turn17Trace.rngDraws.map(row=>[row.before,row.after])).toEqual(
+    nativeTurn17RngCalls.draws.map(row=>[row.before,row.after])
+  );
+  expect(turn17Trace.rngDraws[0]!.before).toBe(nativeTurn17RngCalls.startRng);
+  expect(turn17Trace.rngDraws.at(-1)!.after).toBe(nativeTurn17RngCalls.endRng);
+  const extendedRngs=[2947893142,2673137075,3205942437,
+    1000619015,2719341728,1938630933,3161339127];
+  for(let index=0;index<7;index++){
+    const turn=14+index;
+    const prefix=`post-player-followup-${turn-1}-command-109`;
+    const snapshot=result.extendedTurns[index]!;
+    expect(snapshot).toMatchObject({
+      rng:extendedRngs[index],stateTurnByte:turn,
+      currentTurn:turn,unsupported:[]
+    });
+    expect(Buffer.from(snapshot.characters),`turn ${turn} characters`)
+      .toEqual(readFileSync(
+        `${nativeTurnTwentyDir}/${prefix}-characters.bin`
+      ));
+    expect(Buffer.from(snapshot.common),`turn ${turn} common`)
+      .toEqual(readFileSync(
+        `${nativeTurnTwentyDir}/${prefix}-common.bin`
+      ));
+    expect(Buffer.from(snapshot.actors),`turn ${turn} actors`)
+      .toEqual(readFileSync(
+        `${nativeTurnTwentyDir}/${prefix}-actor-records.bin`
+      ));
+    const nativeState=[...readFileSync(
+      `${nativeTurnTwentyDir}/${prefix}-state.bin`
+    )];
+    expect(comparableState(snapshot.state),`turn ${turn} state`)
+      .toEqual(comparableState(nativeState));
+    const nativeMapView=[...readFileSync(
+      `${nativeTurnTwentyDir}/${prefix}-map-view.bin`
+    )];
+    expect(snapshot.mapView.slice(4,12),`turn ${turn} camera`)
+      .toEqual(nativeMapView.slice(4,12));
+  }
   expect(errors).toEqual([]);
 });

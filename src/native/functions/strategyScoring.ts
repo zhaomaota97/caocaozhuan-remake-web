@@ -234,14 +234,22 @@ export const nativeReverseEffectValue=defineNativeFunction(
       value=maximumHp()-(input.targetHp|0);
     }else if(effect===0x27||effect===0x29){
       const power=nativeTargetPower(powerInput)>>>0;
-      const procThreshold=nativeTargetProcThreshold(powerInput);
+      const procThreshold=nativeTargetProcThreshold({
+        battleRecord:input.battleRecord,
+        characterRecord:input.characterRecord,
+        slots:input.slots,items:input.items
+      });
       value=Math.floor(power/10)+0x28;
       if((input.noRandom|0)===0&&nativeRandomBounded(input.rng,200)<procThreshold){
         value=Math.floor(power/10)+0x2d+nativeRandomBounded(input.rng,6);
       }
     }else if(effect===0x28||effect===0x2a||effect===0x2b||effect===0x43){
       const power=nativeTargetPower(powerInput)>>>0;
-      const procThreshold=nativeTargetProcThreshold(powerInput);
+      const procThreshold=nativeTargetProcThreshold({
+        battleRecord:input.battleRecord,
+        characterRecord:input.characterRecord,
+        slots:input.slots,items:input.items
+      });
       value=(power>>1)+0x46;
       if((input.noRandom|0)===0&&nativeRandomBounded(input.rng,200)<procThreshold){
         value=(power>>1)+0x4b+nativeRandomBounded(input.rng,6);

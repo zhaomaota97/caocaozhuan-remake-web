@@ -3834,7 +3834,25 @@ thirteen-turn Web E2E passed in `7.9m`: characters, common data, all `0x73`
 actors and camera dwords match at turns `11`, `12` and `13`; the state page
 differs only at the documented animation/weather bytes `+0x05/+0x18`.
 Evidence: `analysis/r01-s01-thirteen-turn-validation.json`. Progression beyond
-the thirteenth turn remains open.
+the thirteenth turn was then extended to turn `20`.
+
+Native RNG-call capture `analysis/live-startup-20261109-092839` extends the
+same fixed-seed path from turn `14` through `17`. At turn `17`, native
+`0x43C548` consumes one `200`-bound draw and does not enter the `6`-bound proc
+branch. Web had incorrectly used the selected source actor for both
+`0x43F5E3` power and `0x43F67F` threshold; the threshold is evaluated on
+`this`, the current target. Reading source power but target threshold removes
+the extra draw. The six native transitions, their caller RVAs and RNG values
+are pinned in `tests/fixtures/native-r01-turn17-rng-calls.json`.
+
+The same replay exposed the turn-limit branch of `0x44EEC5`. After the
+turn-`19` AI side, incrementing `+0x02` to `+0x03` skips the next weather
+selection, presents the retreat message, retires every unit-id-zero actor,
+writes battle phase `3`, and executes the `0x44EBFD/0x44A421` terminal view
+reset. Web previously ran the ordinary next-turn weather path and left the
+camera at `Y=240`. The corrected turn `14..20` run passes in `9.1m`: RNG,
+characters, common data, all `0x73` actor records, gameplay state page and
+camera dwords match native at every boundary.
 
 The same audit found an independent opcode 66/67 state defect. Native
 `0x411D63/0x411D8E` invoke `0x44C658/0x44C74D`, which may write interpreter
@@ -3959,6 +3977,14 @@ the word belongs to the following instruction. The eight R00 offsets
 `48/50/50/48/50/50/50/9`, producing the native status sequence
 `2/1/1/2/1/1/1/2`; focused unit and R00 E2E traces now assert both the offsets
 and following words.
+
+The R00 target trace now records `0x429159` path bits and observation time.
+The eight Web transactions match the native identity/status/path-bit sequence
+`4277/0, 4277/0, 4096/1, 4253/2, 4277/0, 4096/1, 4278/2, 4253/3`; the two
+same-object transactions correctly wait for their predecessor while
+different path bits run concurrently. Wall-clock start deltas remain host and
+native CPU-scheduling dependent, so they are recorded for diagnosis rather
+than asserted as exact constants.
 
 ### S01 battle header and toolbar pixel closure (2026-11-09)
 
