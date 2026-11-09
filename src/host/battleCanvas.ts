@@ -17372,6 +17372,10 @@ export class BattleCanvas {
     }
   }
 
+  refreshNativeSmallMap():void{
+    this.drawNativeSmallMap();
+  }
+
   private drawNativeSmallMap(){
     const image=this.minimapImage;
     if(!this.nativeSmallMapVisible||!image){

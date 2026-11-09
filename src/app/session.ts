@@ -13159,7 +13159,9 @@ export class S00Session {
     await this.renderer.playUnitRemoval(
       unit,plan.mode,id=>this.sound.playWrapper(id)
     );
-    return this.applyNativeUnitRetirementState(unit,param1,param2);
+    const retired=this.applyNativeUnitRetirementState(unit,param1,param2);
+    if(retired)this.renderer.refreshNativeSmallMap();
+    return retired;
   }
 
   private applyNativeUnitRetirementState(

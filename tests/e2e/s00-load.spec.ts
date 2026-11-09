@@ -11388,6 +11388,7 @@ test('death and retreat use distinct native removal modes and sounds',async({pag
     port.state.memory.writeU8(ineligibleActor+0x0d,0x88);
     const sessionModes:number[]=[];
     const retirementTexts:Array<{slot:number;text:string}>=[];
+    let smallMapRefreshes=0;
     const cameraAtRemoval:Array<{x:number;y:number;visible:boolean}>=[];
     const original=port.renderer.playUnitRemoval;
     port.renderer.playUnitRemoval=async(_unit:any,mode:number)=>{
@@ -11410,11 +11411,14 @@ test('death and retreat use distinct native removal modes and sounds',async({pag
     port.renderer.showNativeBattleText=async(unit:any,text:string)=>{
       retirementTexts.push({slot:unit.slot,text});
     };
+    const originalSmallMapRefresh=port.renderer.refreshNativeSmallMap;
+    port.renderer.refreshNativeSmallMap=()=>{smallMapRefreshes++;};
     await port.session.presentNativeUnitRetirement(deadUnit,0,0);
     await port.session.presentNativeUnitRetirement(activeRetreat,1,0);
     await port.session.presentNativeUnitRetirement(zeroHpRetreat,0,1);
     port.renderer.playUnitRemoval=original;
     port.renderer.showNativeBattleText=originalBattleText;
+    port.renderer.refreshNativeSmallMap=originalSmallMapRefresh;
     return {
       death,retreat,sessionModes,
       statusClasses:[deadUnit,activeRetreat,zeroHpRetreat].map(target=>
@@ -11433,14 +11437,15 @@ test('death and retreat use distinct native removal modes and sounds',async({pag
       ),
       ineligibleState:port.state.memory.readU8(ineligibleActor+0x0c),
       ineligibleFlags:port.state.memory.readU8(ineligibleActor+0x0d),
-      retirementTexts
+      retirementTexts,smallMapRefreshes
     };
   });
   expect(result).toMatchObject({
     death:[0x16],retreat:[6,0x11],sessionModes:[0,1,2],
     statusClasses:[3,3,3],lowerModeReset:[0xff,1],
     cameraVisible:[true,true,true],activeRetreatOccupancy:0xff,
-    ineligibleRetirement:false,ineligibleState:1,ineligibleFlags:0x88
+    ineligibleRetirement:false,ineligibleState:1,ineligibleFlags:0x88,
+    smallMapRefreshes:3
   });
   expect(result.activeRetreatCamera!.y).toBeGreaterThan(0);
   expect(result.retirementTexts).toHaveLength(1);

@@ -1938,6 +1938,13 @@ actor visibility dword `+0x20` is nonzero, unit id is nonzero and class byte
 the vanish or zero-HP camera branch. The retirement E2E captures the rendered
 text and requires one nonempty action-text call for the configured unit id.
 
+After the actor reaches status class `3`, `0x441744` now invokes the registered
+`0x44A88A` small-map transaction through the Canvas host. The vanish animation
+draws before the terminal state is committed; this post-commit refresh prevents
+the minimap from retaining the retired unit. The retirement E2E spies the host
+transaction and requires exactly one refresh for each of the three successful
+retirement modes.
+
 The scanned-target controller `0x42423A` has the same direct `0x42097A`
 dependency, called with each scanned candidate slot rather than the source
 slot. The session adapter now also routes that dependency directly. Effect 14
