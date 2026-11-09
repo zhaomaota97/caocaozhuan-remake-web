@@ -187,6 +187,7 @@ test('clean startup reveals only after the native startup surface paints',async(
     return{text:selection?.toString()??'',collapsed:selection?.isCollapsed??true};
   })).toEqual({text:'',collapsed:true});
   const minimapCaptionBox=await page.evaluate(()=>{
+    (window as any).nativePort.renderer.setNativeSmallMapVisible(true);
     const windowElement=document.querySelector<HTMLElement>(
       '#native-small-map-window'
     )!;
@@ -218,6 +219,7 @@ test('clean startup reveals only after the native startup surface paints',async(
     return{text:selection?.toString()??'',collapsed:selection?.isCollapsed??true};
   })).toEqual({text:'',collapsed:true});
   await page.evaluate(()=>{
+    (window as any).nativePort.renderer.setNativeSmallMapVisible(true);
     const windowElement=document.querySelector<HTMLElement>(
       '#native-small-map-window'
     )!;
