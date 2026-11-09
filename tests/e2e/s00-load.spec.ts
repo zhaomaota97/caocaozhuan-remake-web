@@ -17288,13 +17288,18 @@ test('native startup video and chapter LOGO preserve native sequence and pixels'
   });
   expect(result.requests).toEqual([
     {kind:'video',mode:3,arguments:[3,0,0,0,20]},
+    {kind:'fade',direction:'clear'},
     {kind:'blit',source:'logo12',x:0,y:0,width:640,height:480},
+    {kind:'fade',direction:'in'},
     {kind:'delay',milliseconds:3000},
+    {kind:'fade',direction:'out'},
     {kind:'video',mode:0,arguments:[0,0,1,0,0]},
+    {kind:'fade',direction:'clear'},
     {kind:'blit',source:'logo0',x:0,y:40,width:640,height:400},
     {kind:'blit',source:'logo1',x:188,y:340,width:64,height:64},
     {kind:'blit',source:'logo2',x:288,y:340,width:64,height:64},
-    {kind:'blit',source:'logo3',x:388,y:340,width:64,height:64}
+    {kind:'blit',source:'logo3',x:388,y:340,width:64,height:64},
+    {kind:'fade',direction:'in'}
   ]);
 });
 
