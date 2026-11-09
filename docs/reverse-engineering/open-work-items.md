@@ -1895,6 +1895,13 @@ seeds target `+0x1E = 0x1E`, requires the same-side candidate list to reach the
 target, and verifies the `0x2E` status-mask branch clears both the live byte and
 the cached actor status to zero.
 
+The scanned-target controller `0x42423A` has the same direct `0x42097A`
+dependency, called with each scanned candidate slot rather than the source
+slot. The session adapter now also routes that dependency directly. Effect 14
+currently shares the terrain-only predicate used by the former adapter, so its
+observable result is unchanged, but the native function identity and argument
+contract are no longer substituted.
+
 ## Strategy controller session-entry coverage (2026-11-10)
 
 Every native `0x425627` dispatch entry now has at least one full-session

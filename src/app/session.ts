@@ -7189,9 +7189,11 @@ export class S00Session {
         controller2423a:(controllerState)=>nativeExecuteScannedTargetEffect({
           ...controllerInput,state:controllerState,
           dependencies:{
-            targetEligible:(id,slot)=>targetEligible(
-              id,owner.slot,slot,state[0x4a8]??0
-            )!==0,
+            targetEligible:(id,slot)=>nativeEffectTargetTerrainEligible({
+              effectId:id,targetSlot:slot,battleRecords,
+              width:this.state.width,height:this.state.height,
+              terrain:this.state.terrain
+            }),
             effectMagnitude,
             fallbackPresentation:presentNativeAttackEffectFallback,
             prepareEffectPresentation:prepareEffectPresentationForTargets,
