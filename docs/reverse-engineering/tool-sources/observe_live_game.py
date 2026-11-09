@@ -544,6 +544,8 @@ def main():
         args.confirm_loaded_party=True
     game_base=0;input_cursor_address=0;load_opened=False;slot_selected=False;save_slot_selected=False;load_confirmed=False;save_confirmed=False;native_slot=None;move_tested=False;direct_sent=False;battle_root_hwnd=0;post_load_command_sent=False;post_player_command_sent=False;post_player_command_sent_at=0;post_player_command_retries=0;post_player_turn_before=None;post_player_rng_before=None;post_player_snapshot_taken=False;post_player_followup_index=0;post_player_followup_command_sent=False;post_player_followup_command_sent_at=0;post_player_followup_command_retries=0;post_player_followup_turn_before=None;post_player_followup_rng_before=None;post_player_followup_snapshot_taken=False;post_player_command_confirmed=False;post_player_followup_command_confirmed=False;post_player_followup_confirmation_count=0;post_player_followup_confirmation_deferred=False;post_player_followup_terminal_confirmation=False;post_player_stability_key=None;post_player_stability_signature=None;post_player_stability_samples=0;player_action_trace_stopped=False;ai_attack_trace_at_confirmation_installed=False;post_load_confirmations=set();battle_sequence_captured=False;battle_loaded_for_capture=False
     party_dialog_last_seen_at=0.0
+    party_dialog=None
+    windows=[]
     party_confirmation_sent=False
     requested_window_size=None
     if args.window_size:
@@ -2699,9 +2701,35 @@ if(traceBattleText){
         const p=args[0];
         let text='';try{text=p.isNull()?'':p.readAnsiString(512);}catch(_){ }
         const bytes=[];try{bytes.push(...new Uint8Array(p.readByteArray(64)));}catch(_){ }
+        let dialogueEffect;
+        if(label==='42d5f1'){
+          try{
+            const unitId=args[1].toUInt32();
+            const character=b.add(0xa1b68).add(unitId*0x48);
+            const identity=character.readU16();
+            const effects=[];
+            for(let index=0;index<0x80;index++){
+              const record=b.add(0x9cf68).add(index*0x40);
+              const active=record.add(0x28).readU16();
+              const recordIdentity=record.add(0x3a).readU16();
+              if((active&0x8000)!==0&&recordIdentity===identity){
+                effects.push({index,identity:recordIdentity,active,
+                  x:record.add(4).readU16(),y:record.add(6).readU16(),
+                  pointer:record.add(0x10).readU32()>>>0,
+                  screenX:record.add(0x1e).readU16(),
+                  screenY:record.add(0x20).readU16(),
+                  direction:record.add(0x2e).readU16(),
+                  state:record.add(0x30).readU16(),
+                  pathBit:record.add(0x3c).readU16(),
+                  pathOffset:record.add(0x3e).readU16()});
+              }
+            }
+            dialogueEffect={unitId,identity,effects};
+          }catch(error){dialogueEffect={error:String(error)};}
+        }
         send({event:'native-battle-text-enter',label,
           text,bytes,arg1:args[1].toString(),arg2:args[2].toString(),
-          arg3:args[3].toString(),
+          arg3:args[3].toString(),dialogueEffect,
           backtrace:Thread.backtrace(this.context,Backtracer.ACCURATE)
             .slice(0,8).map(p=>p.toString())});
       }catch(e){send({event:'native-battle-text-error',label,error:String(e)});}
@@ -3378,7 +3406,8 @@ if(traceSurfaceCalls){
           return {identity:record.add(0x3a).readU16(),
             state:record.add(0x30).readU16(),
             pathBit:record.add(0x3c).readU16(),
-            pathOffset:record.add(0x3e).readU16()};
+            pathOffset:record.add(0x3e).readU16(),
+            direction:record.add(0x2e).readU16()};
         });
       }catch(error){
         this.effectTargetIdentity=undefined;
@@ -3394,7 +3423,8 @@ if(traceSurfaceCalls){
           return {identity:record.add(0x3a).readU16(),
             state:record.add(0x30).readU16(),
             pathBit:record.add(0x3c).readU16(),
-            pathOffset:record.add(0x3e).readU16()};
+            pathOffset:record.add(0x3e).readU16(),
+            direction:record.add(0x2e).readU16()};
         });
         send({event:'native-effect-target',
           identity:this.effectTargetIdentity,

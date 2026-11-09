@@ -4005,6 +4005,18 @@ speaker's idle sprite and speech bubble. The complete `450x140` dialogue-panel
 crop has zero differing pixels and is recorded in
 `tests/fixtures/native-r00-dialogue-panel-pixels.json`.
 
+Live `0x42D5F1` tracing at `analysis/live-startup-20261109-114804` fixes the
+remaining sprite/bubble diagnosis. The first dialogue call reads unit `181`,
+identity `4277`, cell `(40,45)`, screen `(272,124)`, state `4`, path sentinel
+`0xFFFF`, path offset `21` and direction `0`. That corresponds to icon type
+`1`, `MARK.E5 + 0x840`, at `(312,108)`. Web has already advanced the same
+record to direction `2` by the time its asynchronous dialogue starts. The
+remaining pixel delta is therefore presentation ordering between the effect
+frame pump and the blocking text panel, not an unknown rectangle or palette.
+The call snapshot is checked in as
+`tests/fixtures/native-r00-dialogue-effect-state.json`; the corrected timing is
+still open.
+
 ### S01 battle header and toolbar pixel closure (2026-11-09)
 
 The S01 fixture differential exposed the complementary header condition:

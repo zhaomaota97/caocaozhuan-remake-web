@@ -1,0 +1,39 @@
+{
+  "source": "analysis/live-startup-20261109-114804/events.jsonl",
+  "calls": [
+    {
+      "call": "first",
+      "unitId": 181,
+      "identity": 4277,
+      "x": 40,
+      "y": 45,
+      "screenX": 272,
+      "screenY": 124,
+      "direction": 0,
+      "state": 4,
+      "pathBit": 65535,
+      "pathOffset": 21,
+      "effectType": 1,
+      "iconX": 312,
+      "iconY": 108,
+      "resourceOffset": 2176
+    },
+    {
+      "call": "second",
+      "unitId": 0,
+      "identity": 4096,
+      "x": 40,
+      "y": 35,
+      "screenX": 352,
+      "screenY": 84,
+      "direction": 2,
+      "state": 4,
+      "pathBit": 65535,
+      "pathOffset": 1045,
+      "effectType": 3,
+      "iconX": 336,
+      "iconY": 68,
+      "resourceOffset": 2688
+    }
+  ]
+}

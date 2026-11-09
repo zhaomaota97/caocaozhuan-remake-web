@@ -815,6 +815,8 @@ def main():
         'Verified for the first R_00 dialogue after starting from resource-193 control 1027; later story-header writes and battle activation retain their explicit header branches')
     r00_dialogue_pixels=read_json(
         'tests/fixtures/native-r00-dialogue-panel-pixels.json')
+    r00_dialogue_effect=read_json(
+        'tests/fixtures/native-r00-dialogue-effect-state.json')
     add('R_00 target motion and story object parity',
         'docs/reverse-engineering/startup-window-and-main-menu-20261103.md; '
         'docs/reverse-engineering/parity-closure-ledger.md; '
@@ -843,6 +845,13 @@ def main():
                 encoding='utf-8')
         and r00_dialogue_pixels['panelDifferentPixels']==0
         and r00_dialogue_pixels['panelDifferenceSum']==0
+        and r00_dialogue_effect['calls'][0]['direction']==0
+        and r00_dialogue_effect['calls'][0]['state']==4
+        and r00_dialogue_effect['calls'][0]['pathBit']==65535
+        and r00_dialogue_effect['calls'][0]['pathOffset']==21
+        and r00_dialogue_effect['calls'][0]['effectType']==1
+        and r00_dialogue_effect['calls'][0]['iconX']==312
+        and r00_dialogue_effect['calls'][0]['iconY']==108
         and 'waitMapEffectTarget' in evidence_file(
             'src/native/script/runner.ts').read_text(encoding='utf-8')
         and 'indicatorMagentaPixels:0' in evidence_file(
@@ -863,6 +872,7 @@ def main():
         'tests/fixtures/native-r00-effect-trajectories.json; '
         'tests/fixtures/native-r00-effect-sequence-frames.json; '
         'tests/fixtures/native-r00-effect-targets.json; '
+        'tests/fixtures/native-r00-dialogue-effect-state.json; '
         'tests/e2e/native-startup-visibility.spec.ts; '
         'analysis/live-startup-20261109-072508/events.jsonl; '
         'analysis/live-startup-20261109-084259/events.jsonl; '

@@ -137,13 +137,15 @@ test('startup and initial R00 keep campaign commands hidden',async({page})=>{
     JSON.stringify(await page.evaluate(()=>{
       const memory=(window as any).nativePort.session.state.memory;
       const tableOffset=0x0049cf68-memory.base;
-      return Array.from({length:0x80},(_,index)=>{
+      const records=Array.from({length:0x80},(_,index)=>{
         const bytes=memory.bytes.subarray(
           tableOffset+index*0x40,tableOffset+(index+1)*0x40
         );
         const active=bytes[0x28]|(bytes[0x29]<<8);
         return (active&0x8000)!==0?{index,bytes:Array.from(bytes)}:undefined;
       }).filter(Boolean);
+      return {records,targetTrace:(window as any).nativePort.renderer
+        .nativeEffectTargetBindingState().trace};
     }))
   );
   await page.screenshot({path:'test-results/startup-r00-clean-web.png'});
