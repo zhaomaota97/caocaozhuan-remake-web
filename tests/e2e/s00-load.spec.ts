@@ -753,6 +753,65 @@ test('edge scrolling keeps one hover cell in range view, globals and cache',asyn
   )).toBe(true);
 });
 
+test('every visible battlefield cell maps pointer coordinates to one native cursor cell',async({page})=>{
+  await page.setViewportSize({width:900,height:650});
+  await page.goto('/?scenario=0&skipStory=1');
+  await waitForNativeOpening(page);
+  const result=await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const renderer=port.renderer;
+    const canvas=document.querySelector<HTMLCanvasElement>('#battle')!;
+    renderer.cameraX=96;
+    renderer.cameraY=96;
+    renderer.syncNativeBattlefieldCameraFields();
+    renderer.draw();
+    const metrics=renderer.nativeViewMetrics();
+    const rect=metrics.rect;
+    const firstX=Math.trunc(renderer.cameraX/48);
+    const firstY=Math.trunc(renderer.cameraY/48);
+    const columns=Math.floor(metrics.battlefieldWidth/48);
+    const rows=Math.floor(metrics.battlefieldHeight/48);
+    const mismatches:Array<{
+      world:[number,number];expected:[number,number];
+      view:[number,number];global:[number,number];cache:[number,number];
+    }>=[];
+    for(let row=0;row<rows;row++){
+      for(let column=0;column<columns;column++){
+        const worldX=firstX+column,worldY=firstY+row;
+        const nativeX=column*48+24;
+        const nativeY=metrics.battlefieldTop+row*48+24;
+        canvas.dispatchEvent(new PointerEvent('pointermove',{
+          bubbles:true,cancelable:true,pointerId:1,pointerType:'mouse',
+          clientX:rect.left+nativeX*rect.width/metrics.width,
+          clientY:rect.top+nativeY*rect.height/metrics.height
+        }));
+        const view=renderer.nativeBattlefieldCursorCell();
+        const memory=port.state.memory;
+        const global=[
+          memory.readU8(0x004b4248),memory.readU8(0x004b4249)
+        ] as [number,number];
+        const cache=renderer.battleHoverCellState.cache;
+        // Edge-band cells may commit one native camera step during the same
+        // pointer frame. The stable invariant is therefore the post-frame
+        // relation between global cursor, camera and viewport-local view.
+        const expected=[
+          global[0]-Math.trunc(renderer.cameraX/48),
+          global[1]-Math.trunc(renderer.cameraY/48)
+        ] as [number,number];
+        if(
+          view.x!==expected[0]||view.y!==expected[1]
+          ||cache[0]!==global[0]||cache[1]!==global[1]
+        )mismatches.push({
+          world:[worldX,worldY],expected,view:[view.x,view.y],
+          global,cache:[cache[0],cache[1]]
+        });
+      }
+    }
+    return{checked:columns*rows,mismatches};
+  });
+  expect(result).toEqual({checked:198,mismatches:[]});
+});
+
 test('enemy side entry applies native 0x44DF61 turn damage to flagged actors',async({page})=>{
   test.setTimeout(60_000);
   await page.goto('/?scenario=0&skipStory=1&debug=1');

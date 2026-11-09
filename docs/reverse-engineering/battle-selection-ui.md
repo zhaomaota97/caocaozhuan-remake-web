@@ -188,6 +188,13 @@ renderer consumes the native cursor cell and draws Mark `0x1EC0` on every
 valid battlefield cell, including empty terrain. Clearing the hover sends the
 cursor outside the view and erases the previous white cell.
 
+A full-grid browser regression now dispatches real Canvas pointer events for
+all `18x11 = 198` visible battlefield cells under a `900x650` CSS scale and a
+nonzero camera offset. Edge-band cells may commit one native camera step during
+the same pointer frame; after that commit the test requires the exact invariant
+`view = global - cameraCell` and `global == cache` for every cell. This covers
+coordinate mapping across the complete viewport rather than only one sample.
+
 All camera producers now share the same viewport-camera synchronization and
 pointer re-query transaction. The wheel host advances one native 48-pixel
 camera cell, while `0x454709` owns edge cursor modes and repeated edge scroll.
