@@ -5754,20 +5754,14 @@ export class BattleCanvas {
         const failed=result.spawnResults.find(
           ({index})=>index<0||index>=0x80
         );
-        if(failed&&options.throwOnUnsupported!==false)throw new RangeError(
-          `Native effect source binding failed for identity 0x${
-            failed.identity.toString(16)
-          }: 0x${failed.index.toString(16)}`
-        );
         // 0x428EB0 mutates the live 0x49CF68 record. The async resource pass
         // runs against scratch records so an unsupported identity can leave
-        // its original live record intact; successful records must now commit
-        // the complete native record, including +0x10 source pointer.
-        for(const writeback of result.writebacks){
-          if(writeback.sourceIndex!==writeback.index){
-            const source=table[writeback.sourceIndex];
-            if(source)nativeClearUiWord28(source);
-          }
+        // unrelated live records intact. 0x42A054 still clears the current
+        // source record before 0x428EB0, including when resolution fails;
+        // successful records then commit the complete bound record.
+        for(const index of result.clearIndexes){
+          const source=table[index];
+          if(source)nativeClearUiWord28(source);
         }
         for(const writeback of result.writebacks){
           const target=table[writeback.index];
@@ -5776,6 +5770,11 @@ export class BattleCanvas {
           );
           target.bytes.set(writeback.bytes.subarray(0,target.bytes.length));
         }
+        if(failed&&options.throwOnUnsupported!==false)throw new RangeError(
+          `Native effect source binding failed for identity 0x${
+            failed.identity.toString(16)
+          }: 0x${failed.index.toString(16)}`
+        );
         this.nativeEffectObjectBinding=result;
         this.nativeRuntimeEffectResources.clear();
         for(const [pointer,resource] of result.resources){

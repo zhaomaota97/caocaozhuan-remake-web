@@ -2033,7 +2033,8 @@ test('native effect source binding exposes unsupported source identities',async(
     }
     return {
       error,state:port.renderer.nativeEffectObjectBindingState(),
-      unsupported:port.renderer.nativeUnsupportedEffectRecords()
+      unsupported:port.renderer.nativeUnsupportedEffectRecords(),
+      sourceFlags:effect[0x28]|(effect[0x29]<<8)
     };
   });
   expect(result.error).toContain('Native effect source binding failed');
@@ -2042,6 +2043,7 @@ test('native effect source binding exposes unsupported source identities',async(
   expect(result.unsupported,JSON.stringify(result)).toContainEqual({
     recordIndex:127,identity:0x1234,x:5,y:10
   });
+  expect(result.sourceFlags).toBe(0);
 });
 
 test('map reload invalidates scene-bound effect state',async({page})=>{

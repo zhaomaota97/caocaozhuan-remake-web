@@ -4079,8 +4079,9 @@ The battle effect-source binding audit exposed a related host-state violation.
 `0x428EB0` is allowed to allocate or reject a source, but it does not erase
 unrelated live `0x49CF68` records. `bindNativeEffectObjectSources` now runs its
 resident-source search against byte-exact scratch records, so an unsupported
-identity still leaves the original active record and its diagnostic entry
-intact. Successful scratch records are committed back to the live table,
+identity cannot erase unrelated records. The current source slot is still
+cleared through `0x42ABF0` before the failed spawn, matching `0x42A054`, while
+its diagnostic entry remains observable. Successful scratch records are committed back to the live table,
 including the `+0x10` PMAPOBJ source pointer, and map reload performs that pass
 again in runtime mode 3. The focused S00 audit also corrected two test preconditions: the render
 table is only active in runtime mode 3, and the captured `Meff` resource has

@@ -104,6 +104,8 @@ export interface NativeEffectObjectBindResult {
   requested:number;
   spawnResults:Array<{identity:number;index:number;facing:number}>;
   resources:Map<number,Uint8Array>;
+  /** Current records cleared before native spawn, including failed spawns. */
+  clearIndexes:number[];
   /** Successful scratch-to-live commits; failed identities are omitted. */
   writebacks:Array<{
     sourceIndex:number;index:number;bytes:Uint8Array;
@@ -171,6 +173,7 @@ export async function bindNativeEffectObjectSources(
   return {
     requested:activeDescriptors.length,
     spawnResults,resources,
+    clearIndexes:activeDescriptors.map(descriptor=>descriptor.tableIndex),
     writebacks:activeDescriptors.flatMap((descriptor,position)=>{
       const spawned=spawnResults[position]!;
       if(spawned.index<0||spawned.index>=0x80)return [];

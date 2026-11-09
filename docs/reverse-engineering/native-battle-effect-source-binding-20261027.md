@@ -38,8 +38,9 @@ Observed:
 
 The failure case uses identity `0x1234`; the character lookup cannot produce a
 class-`0x1000` source, so the native call returns `0xFFFF_FFFF`. The Web state
-now reports that result as an error and keeps the unsupported record observable
-instead of silently accepting it.
+reports that result as an error. Following `0x42A054`, the current source
+record is cleared through `0x42ABF0` before the failed `0x428EB0` call, while
+the diagnostic identity remains observable instead of being silently accepted.
 
 ## EEX opcode 48 dispatch
 
@@ -98,8 +99,9 @@ identity cannot erase unrelated live `0x49CF68` state. That isolation initially
 stopped one step short of the native side effect: successful scratch records
 were returned to tests but never committed to the live table, leaving `+0x10`
 zero. Successful records now write the complete bound record back to the live
-table, clear a moved source slot through `0x42ABF0`, and retain the original
-record when its identity is unsupported. `reloadNativeMap()` also runs this
+table. Every current source slot is first cleared through `0x42ABF0`, including
+slots whose `0x428EB0` resolution fails; unrelated records remain intact and
+successful records receive the complete bound bytes. `reloadNativeMap()` also runs this
 0x42A054/0x428EB0 resource pass in runtime mode 3 after PMAP/PALET resources
 are resident, so a loaded save with non-unit map effects regains its source
 without a test-only call. The focused E2E asserts the live `+0x10` value, not
