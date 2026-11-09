@@ -1059,7 +1059,8 @@ def main():
     add('all shipped story scene render resources',
         'analysis/eex-scene-render-entry-audit.json; '
         'tools/audit-eex-scene-render-entries.ts; package.json; '
-        'tests/e2e/native-scene-background-runtime-matrix.spec.ts',
+        'tests/e2e/native-scene-background-runtime-matrix.spec.ts; '
+        'tests/unit/native-palette-loader.test.ts',
         f"{scene_entries['entries']} opcode-39 entries across "
         f"{scene_entries['files']} R/S EEX files; "
         f"{len(scene_entries['pmapResources'])} mode-2 PMAP resources; "
@@ -1077,12 +1078,15 @@ def main():
         and evidence_file(
             'tests/e2e/native-scene-background-runtime-matrix.spec.ts').is_file()
         and 'nativeLoadPaletteResource(state,0,0' in evidence_file(
-            'src/host/battleCanvas.ts').read_text(encoding='utf-8')
+            'src/host/nativePalette.ts').read_text(encoding='utf-8')
         and 'short native PMPALET shifts the previous scene palette tail' in evidence_file(
             'tests/e2e/s00-load.spec.ts').read_text(encoding='utf-8')
+        and 'matches every shipped scene after every captured preceding scene' in evidence_file(
+            'tests/unit/native-palette-loader.test.ts').read_text(
+                encoding='utf-8')
         and 'audit:eex-scene-render-entries' in evidence_file(
             'package.json').read_text(encoding='utf-8'),
-        'Verified for all shipped opcode-39 MMAP/PMPALET/PMAP bindings and all 54 unique mode/key combinations through the production background loader, including 640x400 dimensions, linear/tiled layout, exact raw PMPALET prefixes and full-buffer right shifts for short palette tails. Arbitrary non-scene cached-palette/runtime-state combinations remain separate.')
+        'Verified for all shipped opcode-39 MMAP/PMPALET/PMAP bindings and all 54 unique mode/key combinations through the production background loader, including 640x400 dimensions, linear/tiled layout, exact raw PMPALET prefixes, full-buffer right shifts for short palette tails and all 58x58 captured predecessor/target palette states through registered 0x41E050. Non-scene runtime-state combinations remain separate.')
     add('resource 279 action-menu client parity','analysis/live-startup-20261028-192532/native-action-menu-opened.png; tests/e2e/s00-load.spec.ts; tools/verify-native-action-menu-client.py','83x116 exact controlled-state RGB client; Attack/Strategy/Wait enabled and Item disabled',
         (ROOT/'analysis/live-startup-20261028-192532/native-action-menu-opened.png').is_file()
         and (ROOT/'tools/verify-native-action-menu-client.py').is_file())

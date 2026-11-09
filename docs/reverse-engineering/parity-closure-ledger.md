@@ -3709,6 +3709,9 @@ palette. The focused Web E2E count is `5/5`, plus the slot-5 Gate overlay case.
 The map-reload E2E also seeds stale range hatch/mask and Gate frame/index caches
 and requires them to be cleared, while Weather is rebuilt as five weather
 resources times four `216x50` frames from the new scene palette.
+The registered `0x41E050` host adapter is now exhaustively exercised for all
+`58 x 58` captured predecessor/target palette pairs, including every 738-byte
+resource, and rebuilds all `58` native 4096-entry lookup tables exactly.
 
 ### Slot-9 duplicate PMAPOBJ identity (2026-11-08)
 

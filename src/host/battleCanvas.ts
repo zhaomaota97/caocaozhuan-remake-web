@@ -187,12 +187,12 @@ import {nativeCollectRosterRecords427e77}
   from '../native/functions/rosterScan';
 import {
   nativeBuildPaletteLookup,nativeDarkenedColorPixel,nativeFlashColorPixel,
-  nativeLoadPaletteResource,
   nativeBlendMaskedIndexed4300c8,
   nativeBlendIndexedAndDraw,nativeBlendIndexedPixels,
   nativePaletteColorIndex,nativeStatusColorPixel,
   nativeTintIndexedRectangle
 } from '../native/functions/palette';
+import {loadNativePersistentPalette} from './nativePalette';
 import {
   nativeDrawSurfaceRectangle,nativeSetSurfaceDrawMode,
   nativeSetSurfaceDrawParameters,
@@ -3779,7 +3779,7 @@ export class BattleCanvas {
     const loaded=Uint8Array.from(
       rawPalette.slice(0,length),value=>(value??0)<<4
     );
-    const {native,lookup}=this.loadNativePersistentPalette(
+    const {native,lookup}=loadNativePersistentPalette(
       previousNative,loaded
     );
     const scene=displayPalette
@@ -3794,23 +3794,6 @@ export class BattleCanvas {
     this.nativePaletteLookup=lookup;
     this.paletteLookup=nativeBuildPaletteLookup(scene);
     this.invalidateNativePaletteDerivedCaches();
-  }
-
-  private loadNativePersistentPalette(
-    previousNative:readonly number[],resource:Uint8Array
-  ):{native:number[];lookup:Uint8Array}{
-    const state={
-      drawMode:0,
-      paletteBytes:Uint8Array.from(previousNative),
-      lookupBytes:new Uint8Array(4096)
-    };
-    nativeLoadPaletteResource(state,0,0,{
-      setPixelMode:()=>{},
-      openPalette:()=>true,
-      readPalette:()=>resource,
-      closePalette:()=>{}
-    });
-    return{native:Array.from(state.paletteBytes),lookup:state.lookupBytes};
   }
 
   private overlayNativeSystemDisplayEntries(scene:number[]):void{
@@ -3981,7 +3964,7 @@ export class BattleCanvas {
     // 768-byte persistent buffer right by four bits. A short resource therefore
     // shifts the preceding tail as well instead of preserving it verbatim.
     const previousNative=this.nativeScenePalette??Array(768).fill(0);
-    const nativeState=this.loadNativePersistentPalette(previousNative,palette);
+    const nativeState=loadNativePersistentPalette(previousNative,palette);
     const nativePalette=nativeState.native;
     const mergedPalette=Uint8Array.from(nativePalette,value=>value<<4);
     const canvas=document.createElement('canvas');
