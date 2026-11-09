@@ -20,6 +20,7 @@ describe('S00Session native turn-limit boundary',()=>{
     session.state={
       units:[],
       memory:{
+        readU8:(address:number)=>address===S00_ACTOR_BASE+0x0c?2:0,
         writeU8:(address:number,value:number)=>writes.push([address,value,1]),
         writeU32:(address:number,value:number)=>writes.push([address,value,4])
       }
@@ -31,7 +32,7 @@ describe('S00Session native turn-limit boundary',()=>{
     };
     session.applyNativeActorRetirementState=(slot:number)=>{
       retiredSlots.push(slot);
-      return true;
+      return false;
     };
     session.renderer={
       showNativeCameraStep:async(x:number,y:number)=>{camera=[x,y];}

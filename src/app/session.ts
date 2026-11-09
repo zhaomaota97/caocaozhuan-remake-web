@@ -8106,13 +8106,17 @@ export class S00Session {
     let retired=false;
     for(let slot=0;slot<0x23;slot++){
       if(this.nativeActorUnitIdForSlot(slot)!==0)continue;
+      // 0x44EEC5 sets its local bVar1 immediately after the 0x441744 call.
+      // Whether that record was already terminal does not change the fallback
+      // gate on the first class-2 actor.
+      retired=true;
       const unit=this.state.units.find(candidate=>candidate.slot===slot);
       if(unit){
-        if(await this.presentNativeUnitRetirement(unit,0,0))retired=true;
+        await this.presentNativeUnitRetirement(unit,0,0);
       }else{
         // 0x44EEC5 scans the complete 0x23-slot actor table. A record without
         // a cached S00UnitView still executes 0x441744 and must not be skipped.
-        if(this.applyNativeActorRetirementState(slot,0,0))retired=true;
+        this.applyNativeActorRetirementState(slot,0,0);
       }
     }
     if(!retired&&this.state.memory.readU8(
