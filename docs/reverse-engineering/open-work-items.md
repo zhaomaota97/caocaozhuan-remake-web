@@ -1952,6 +1952,13 @@ though the live actor record and occupancy were already retired. The E2E
 requires one battlefield refresh and one separate small-map transaction per
 successful retirement.
 
+Visible resource-186 roster windows now execute `0x479A01` after retirement.
+The Canvas host maps the native selected-row state to `rosterSelectedRow`,
+rebuilds the same-side list from live actor `+0x04/+0x0C`, decrements the
+selection when the removed row precedes it, and selects the rebased row. A
+focused E2E opens a three-row native roster, retires the selected middle unit,
+and requires the remaining rows `[1,3]` with selection rebased to row `0`.
+
 The scanned-target controller `0x42423A` has the same direct `0x42097A`
 dependency, called with each scanned candidate slot rather than the source
 slot. The session adapter now also routes that dependency directly. Effect 14

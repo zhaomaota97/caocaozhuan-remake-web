@@ -11457,6 +11457,48 @@ test('death and retreat use distinct native removal modes and sounds',async({pag
   expect(result.retirementTexts[0]!.text.length).toBeGreaterThan(0);
 });
 
+test('visible native roster removes a retired unit and rebases its selection',async({page})=>{
+  await page.goto('/?debug=1');
+  await expect.poll(
+    ()=>page.evaluate(()=>Boolean((window as any).nativePort?.session?.openingComplete)),
+    {timeout:30_000}
+  ).toBe(true);
+  const result=await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const renderer=port.renderer;
+    const row=(unitId:number,battleSlot:number)=>({
+      battleSlot,unitId,statusClass:2,classId:0,name:`U${unitId}`,
+      className:'',level:1,experience:0,hp:10,maxHp:10,mp:5,maxMp:5,
+      attack:1,spirit:1,defense:1,agility:1,luck:1
+    });
+    for(const slot of [0,1,2]){
+      port.state.memory.writeU8(0x004b2c50+slot*0x24+0x0c,2);
+    }
+    port.state.memory.writeU8(0x004b2c50+1*0x24+0x0c,3);
+    port.state.memory.writeU8(0x004ac63c,3);
+    renderer.toolbarDialog={
+      templateId:186,title:'',headers:[],rows:[],
+      rosterRows:[row(1,0),row(2,1),row(3,2)],
+      rosterFriendly:true,rosterGroupControls:true,rosterSelectedRow:1
+    };
+    const changed=renderer.refreshNativeRosterAfterRetirement(2);
+    const visible=(renderer as any).nativeRosterRowsForDialog(
+      renderer.toolbarDialog
+    ).map((entry:any)=>entry.unitId);
+    return {
+      changed,
+      selected:renderer.toolbarDialog.rosterSelectedRow,
+      visible,
+      liveStatuses:renderer.toolbarDialog.rosterRows.map((entry:any)=>
+        entry.statusClass
+      )
+    };
+  });
+  expect(result).toEqual({
+    changed:true,selected:0,visible:[1,3],liveStatuses:[2,3,2]
+  });
+});
+
 test('auxiliary presentation selects adjacent native movement type 12 units',async({page})=>{
   test.setTimeout(60_000);
   await page.goto('/?debug=1');

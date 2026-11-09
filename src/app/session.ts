@@ -13166,6 +13166,7 @@ export class S00Session {
       // visible until an unrelated later refresh.
       this.renderer.refresh();
       this.renderer.refreshNativeSmallMap();
+      this.renderer.refreshNativeRosterAfterRetirement(unitId);
     }
     return retired;
   }

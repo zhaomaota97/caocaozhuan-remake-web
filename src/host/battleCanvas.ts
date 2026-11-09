@@ -314,7 +314,7 @@ import {
 import {
   nativeActivateRosterRow,nativeDispatchRosterDialogMessage,
   nativeInitializeRosterDialog,nativeRefreshRosterRows,
-  nativeSelectRosterGroup,
+  nativeSelectRosterGroup,nativeUpdateVisibleRosterUnit,
   type NativeRosterListState
 } from '../native/functions/rosterController';
 import {
@@ -17374,6 +17374,54 @@ export class BattleCanvas {
 
   refreshNativeSmallMap():void{
     this.drawNativeSmallMap();
+  }
+
+  refreshNativeRosterAfterRetirement(unitId:number):boolean{
+    const dialog=this.toolbarDialog;
+    if(!dialog||dialog.templateId!==186||!dialog.rosterRows)return false;
+    const selected=dialog.rosterSelectedRow??-1;
+    if(selected<0)return false;
+    const liveRows=()=>dialog.rosterRows!.map(row=>({...row,
+      statusClass:this.state.memory.readU8(
+        0x004b2c50+row.battleSlot*0x24+0x0c
+      )
+    }));
+    let friendly=dialog.rosterFriendly!==false;
+    let rows=this.nativeRosterRowsForDialog({
+      ...dialog,rosterRows:liveRows(),rosterFriendly:friendly
+    })??[];
+    const state={visible:true,count:selected};
+    nativeUpdateVisibleRosterUnit(state,unitId,{
+      runtimeModeThree:()=>this.state.memory.readU8(0x004ac63c)===3,
+      battleSlot:()=>dialog.rosterRows!.find(row=>row.unitId===unitId)
+        ?.battleSlot??0xff,
+      sideForSlot:slot=>this.state.memory.readU8(
+        0x004b2c50+(slot&0xff)*0x24+0x0c
+      ),
+      actorFlagForSlot:slot=>this.state.memory.readU8(
+        0x004b2c50+(slot&0xff)*0x24+0x04
+      )<0x23,
+      rebuildList:flag=>{
+        friendly=flag;
+        rows=this.nativeRosterRowsForDialog({
+          ...dialog,rosterRows:liveRows(),rosterFriendly:flag
+        })??[];
+      },
+      findVisibleRow:target=>rows.findIndex(row=>row.unitId===target),
+      rowAt:index=>index<0||index>=rows.length
+        ?0xffffffff:rows[index]!.unitId,
+      selectUnit:target=>{
+        const index=rows.findIndex(row=>row.unitId===target);
+        if(index>=0)state.count=index;
+      },
+      abortInvalidList:()=>{state.count=-1;}
+    });
+    this.toolbarDialog={
+      ...dialog,rosterRows:liveRows(),rosterFriendly:friendly,
+      rosterSelectedRow:state.count<0||state.count>=0x200?-1:state.count
+    };
+    this.draw();
+    return true;
   }
 
   private drawNativeSmallMap(){
