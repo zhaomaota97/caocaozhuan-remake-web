@@ -6,6 +6,9 @@ const audit=JSON.parse(readFileSync(
 )) as {rows:Array<{
   mode:number;value:number;resourceIndex:number;layout:'linear'|'tiled';
 }>};
+const systemPalette=JSON.parse(readFileSync(
+  'data/mappings/native-windows-system-palette.json','utf8'
+)) as {entries:Array<{index:number;r:number;g:number;b:number}>};
 
 test('all shipped opcode-39 scene resources load through the production background host',async({page})=>{
   test.setTimeout(180_000);
@@ -19,7 +22,7 @@ test('all shipped opcode-39 scene resources load through the production backgrou
       layout:row.layout
     }
   ])).values()];
-  const results=await page.evaluate(async combinations=>{
+  const results=await page.evaluate(async({combinations,systemEntries})=>{
     const renderer=(window as any).nativePort.renderer;
     const rows:any[]=[];
     const run=async(order:string,ordered:typeof combinations)=>{
@@ -39,6 +42,11 @@ test('all shipped opcode-39 scene resources load through the production backgrou
           const source=Math.trunc(index/3)*3+[1,2,0][index%3]!;
           return source<palette.length?palette[source]!>>4:previousScene[index]??0;
         });
+        for(const entry of systemEntries){
+          expectedScene[entry.index*3]=entry.r/0x10;
+          expectedScene[entry.index*3+1]=entry.g/0x10;
+          expectedScene[entry.index*3+2]=entry.b/0x10;
+        }
         rows.push({
           order,combination,
           palettePrefixExact:Array.from(
@@ -67,7 +75,7 @@ test('all shipped opcode-39 scene resources load through the production backgrou
       await run(`shuffle-${shuffle+1}`,ordered);
     }
     return rows;
-  },combinations);
+  },{combinations,systemEntries:systemPalette.entries});
   expect(results).toHaveLength(combinations.length*5);
   expect(results.filter(({combination,info,palettePrefixExact,scenePaletteExact})=>
     !info

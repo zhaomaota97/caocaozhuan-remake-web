@@ -3784,11 +3784,20 @@ export class BattleCanvas {
         const source=Math.trunc(index/3)*3+[1,2,0][index%3]!;
         return native[source]??0;
       });
+    this.overlayNativeSystemDisplayEntries(scene);
     this.nativeScenePalette=native;
     this.scenePalette=scene;
     this.nativePaletteLookup=nativeBuildPaletteLookup(native);
     this.paletteLookup=nativeBuildPaletteLookup(scene);
     this.invalidateNativePaletteDerivedCaches();
+  }
+
+  private overlayNativeSystemDisplayEntries(scene:number[]):void{
+    for(const entry of nativeWindowsSystemPalette.entries){
+      scene[entry.index*3]=entry.r/0x10;
+      scene[entry.index*3+1]=entry.g/0x10;
+      scene[entry.index*3+2]=entry.b/0x10;
+    }
   }
 
   private invalidateNativePaletteDerivedCaches():void{
@@ -3997,6 +4006,7 @@ export class BattleCanvas {
       const source=Math.trunc(index/3)*3+[1,2,0][index%3]!;
       return source<palette.length?palette[source]!>>4:previousScene[index]??0;
     });
+    this.overlayNativeSystemDisplayEntries(this.scenePalette);
     this.nativeScenePalette=Array.from(mergedPalette,value=>value>>4);
     this.paletteLookup=nativeBuildPaletteLookup(this.scenePalette);
     this.nativePaletteLookup=nativeBuildPaletteLookup(this.nativeScenePalette);
