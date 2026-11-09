@@ -22,8 +22,7 @@ test('all shipped opcode-39 scene resources load through the production backgrou
   const results=await page.evaluate(async combinations=>{
     const renderer=(window as any).nativePort.renderer;
     const rows:any[]=[];
-    const run=async(order:'forward'|'reverse')=>{
-      const ordered=order==='forward'?combinations:[...combinations].reverse();
+    const run=async(order:string,ordered:typeof combinations)=>{
       for(const combination of ordered){
         const previousScene=renderer.scenePalette
           ?[...renderer.scenePalette]:Array(768).fill(0);
@@ -55,11 +54,21 @@ test('all shipped opcode-39 scene resources load through the production backgrou
         });
       }
     };
-    await run('forward');
-    await run('reverse');
+    await run('forward',combinations);
+    await run('reverse',[...combinations].reverse());
+    let seed=0x9e3779b9;
+    for(let shuffle=0;shuffle<3;shuffle++){
+      const ordered=[...combinations];
+      for(let index=ordered.length-1;index>0;index--){
+        seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+        const target=seed%(index+1);
+        [ordered[index],ordered[target]]=[ordered[target]!,ordered[index]!];
+      }
+      await run(`shuffle-${shuffle+1}`,ordered);
+    }
     return rows;
   },combinations);
-  expect(results).toHaveLength(combinations.length*2);
+  expect(results).toHaveLength(combinations.length*5);
   expect(results.filter(({combination,info,palettePrefixExact,scenePaletteExact})=>
     !info
     ||info.backgroundIndex!==combination.resourceIndex

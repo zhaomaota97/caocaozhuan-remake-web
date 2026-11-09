@@ -1046,7 +1046,7 @@ def main():
         f"{scene_entries['files']} R/S EEX files; "
         f"{len(scene_entries['pmapResources'])} mode-2 PMAP resources; "
         f"missing={len(scene_entries['missing'])}; "
-        '54/54 unique production scene-loader combinations in forward and reverse order; raw PMPALET prefix exact; short-palette tail preserved',
+        '54 unique production scene-loader combinations across 5 deterministic orders (270 loads); raw PMPALET prefix exact; short-palette tail preserved',
         scene_entries['passed']
         and scene_entries['entries']==357
         and scene_entries['files']==117
