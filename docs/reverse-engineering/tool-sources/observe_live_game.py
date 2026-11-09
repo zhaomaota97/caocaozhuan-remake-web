@@ -250,6 +250,12 @@ def main():
         help='with --advance-story, synthesize input only while the native '
              'story-wait hook is active'
     )
+    parser.add_argument(
+        '--advance-story-stall-timeout',type=float,default=15,
+        help='with --advance-story-on-native-wait, retry one story input after '
+             'this many idle seconds before the native battle becomes ready; '
+             '0 disables the fallback'
+    )
     parser.add_argument('--advance-story-until-player',action='store_true',help='keep advancing story dialogue until the native player deployment slots become controllable')
     parser.add_argument('--campaign-player-ready',action='store_true',help='after a loaded campaign scene transitions to the player side, derive readiness from active controlled actors instead of the S00 deployment cells')
     parser.add_argument('--advance-story-after-player',type=float,default=0,help='continue battle-text input for this many seconds after deployment; never clicks an idle battlefield')
@@ -7449,7 +7455,11 @@ rpc.exports.invokeTargetResourcePanel=function(options){
                 if (args.advance_story and story_started and not direct_sent
                     and party_dialog is None
                     and (not args.advance_story_on_native_wait
-                         or script.exports_sync.story_wait_depth()>0)
+                         or script.exports_sync.story_wait_depth()>0
+                         or (args.advance_story_stall_timeout>0
+                             and not native_battle_ready
+                             and time.time()-last_story_advance
+                                 >=args.advance_story_stall_timeout))
                     and not any(candidate['class_name']=='#32770'
                                 for candidate in windows)
                     and time.time()-party_dialog_last_seen_at>=3
