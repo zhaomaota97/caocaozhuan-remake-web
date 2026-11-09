@@ -2582,7 +2582,7 @@ const showSaveConfirmation=(slot:number)=>{
 
 saveBattle.addEventListener('click',()=>openSaveDialog('save'));
 loadBattle.addEventListener('click',()=>openSaveDialog('load'));
-const openNativeSettingsDialog=()=>{
+const openNativeSettingsDialog=(returnToStartupMenu=false)=>{
   if(!session)return;
   const settings=session.nativeEnvironmentSettings();
   renderer.showNativeSettings({
@@ -2606,11 +2606,14 @@ const openNativeSettingsDialog=()=>{
         apply:committed=>session.applyNativeSettings(committed)
       });
       details.textContent='原生环境设置已写入公共记录。';
+      if(returnToStartupMenu)openStartupMainMenu();
     },
-    onCancel:()=>{}
+    onCancel:()=>{
+      if(returnToStartupMenu)openStartupMainMenu();
+    }
   });
 };
-settingsBattle.addEventListener('click',openNativeSettingsDialog);
+settingsBattle.addEventListener('click',()=>openNativeSettingsDialog(false));
 
 let nativeNewGameStarting=false;
 const startNativeNewGameFromMenu=async()=>{
@@ -2668,7 +2671,7 @@ const openStartupMainMenu=()=>{
     }else if(command===1028){
       openSaveDialog('load');
     }else if(command===1058){
-      openNativeSettingsDialog();
+      openNativeSettingsDialog(true);
     }else{
       renderer.showNativeConfirm(
         '\u4e09\u56fd\u5fd7\u66f9\u64cd\u4f20',

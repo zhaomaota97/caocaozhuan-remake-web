@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-07",
+  "generated": "2026-11-09",
   "scope": "Static arity comparison for string-dispatched host.call sites against recovered Ghidra signatures; implicit this, fastcall EDX carry and host-adapter arguments are matched against explicit adapter contracts.",
   "sourceCalls": 2996,
   "signatures": 1855,
@@ -153,7 +153,7 @@
       "address": "42f699",
       "arguments": 2,
       "file": "src/native/functions/effectSelection.ts",
-      "line": 785,
+      "line": 788,
       "expected": 1,
       "delta": 1,
       "callingConvention": "cdecl",

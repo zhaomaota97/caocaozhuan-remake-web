@@ -5668,6 +5668,7 @@ export class BattleCanvas {
     this.nativeEffectObjectBinding=undefined;
     this.nativeRuntimeEffectResources.clear();
     this.nativeBattlePmapBytes=undefined;
+    this.nativeEffectLastTick=-1;
   }
 
   /** Original 0x426BD5 clear all 0x80 records reached from opcode 0x47. */
@@ -6104,9 +6105,16 @@ export class BattleCanvas {
       }
     }
     const tick=Math.floor(nowMs/NATIVE_TICK_MS);
-    if(this.nativeEffectLastTick<0)this.nativeEffectLastTick=tick;
     const wait=this.configRecord().bytes[8]??0;
-    if(wait>0&&tick-this.nativeEffectLastTick<wait){
+    // 0x429908 schedules the next wait before 0x429D71/0x429F30/0x429C95
+    // and only reaches 0x42C4E0 at the end of that same iteration. The first
+    // scene iteration therefore advances every live effect immediately; its
+    // configured wait is the delay before the second iteration, not before
+    // the first advance. A negative baseline means no iteration has run yet.
+    if(
+      wait>0&&this.nativeEffectLastTick>=0
+      &&tick-this.nativeEffectLastTick<wait
+    ){
       if(redraw)this.draw();
       return;
     }

@@ -2437,6 +2437,33 @@ test('opcode 50 path follows the native 50ms effect scheduler',async({page})=>{
   });
 });
 
+test('0x429908 advances its first effect tick before applying the wait',async({page})=>{
+  await page.goto('/?scenario=0&skipStory=1&debug=1');
+  await page.waitForFunction(()=>Boolean(
+    (window as any).nativePort?.session?.openingComplete
+  ),null,{timeout:30_000});
+  const calls=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const renderer=port.renderer;
+    await renderer.loadNativeBattleEffectSources();
+    renderer.configRecord().bytes[8]=3;
+    renderer.nativeEffectLastTick=-1;
+    renderer.dialogueView=undefined;
+    const observed:string[]=[];
+    const advance=renderer.advanceNativeEffectSequences.bind(renderer);
+    renderer.advanceNativeEffectSequences=()=>{
+      observed.push('advance');
+      advance();
+      return [];
+    };
+    await renderer.tickNativeEffectSequences(5_000);
+    await renderer.tickNativeEffectSequences(5_100);
+    await renderer.tickNativeEffectSequences(5_200);
+    return observed;
+  });
+  expect(calls).toEqual(['advance','advance']);
+});
+
 test('battlefield scrolling commits native cells and refreshes hover geometry',async({browser})=>{
   // The native client geometry follows the desktop work area, not merely the
   // browser content viewport. Supply both so the selected S00 unit is not

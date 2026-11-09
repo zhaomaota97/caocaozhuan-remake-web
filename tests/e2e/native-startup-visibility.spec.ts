@@ -599,6 +599,11 @@ test('startup main-menu environment settings opens the native dialog',async({pag
     settings:Boolean((window as any).nativePort.renderer.nativeSettingsBounds()),
     menu:(window as any).nativePort.renderer.nativeMainMenuState().visible
   }))).toEqual({settings:true,menu:false});
+  await page.locator('#battle').click({button:'right',position:{x:10,y:10}});
+  await expect.poll(()=>page.evaluate(()=>({
+    settings:Boolean((window as any).nativePort.renderer.nativeSettingsBounds()),
+    menu:(window as any).nativePort.renderer.nativeMainMenuState().visible
+  }))).toEqual({settings:false,menu:true});
   await page.screenshot({path:'test-results/startup-settings-native-web.png'});
 });
 
