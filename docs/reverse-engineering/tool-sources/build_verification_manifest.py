@@ -1009,7 +1009,7 @@ def main():
                 encoding='utf-8')
         and 'terrainTable:NATIVE_EFFECT_RESOURCE_DEFINITIONS' in evidence_file(
             'src/host/nativeEffectObjectBind.ts').read_text(encoding='utf-8'),
-        'Verified for every captured 0x42A361 tick cell and complete 64-byte before/after record except the host-owned +0x10 resource pointer, including +0x1E/+0x20 current and +0x22/+0x24 previous screen coordinates plus +0x26 sort depth, signed target-trace screen fields, and every effective 0x429908 iteration recomposing and presenting the campaign objects; wall-clock scheduling and pixel palette phase remain open')
+        'Verified for every captured 0x42A361 tick cell and complete 64-byte before/after record except the host-owned +0x10 resource pointer, including +0x1E/+0x20 current and +0x22/+0x24 previous screen coordinates plus +0x26 sort depth, signed target-trace screen fields, every effective 0x429908 iteration recomposing and presenting the campaign objects, and the native 50ms scheduler order/cadence. Exact elapsed wall-clock values remain host-clock observations; pixel-exact palette phase for later R_00 effect frames remains open.')
     add('S01 battle header and toolbar pixel closure',
         'tests/fixtures/native-battle-toolbar.png; '
         'tests/fixtures/native-battle-toolbar-full.png; '
@@ -2901,7 +2901,7 @@ def main():
                     'dynamic indirect render-entry coverage for later story scenes and arbitrary state variants beyond the sampled new-game, slot-0 battle, slot-2 R_36, slot-9 R_02, slot-3 R_45, slot-4 R_43, slot-5 R_36, slot-6 R_01 and slot-7 R_45 traces',
                     'opcode-45 story branch selection and battle/EEX continuation beyond the captured opcode-7 party-confirm branch, and selected-object PMAPOBJ controller states beyond the captured default slot-2 loop',
                     'later fixed-seed turn and scenario progression',
-                    'exact wall-clock scheduling and pixel-exact palette phase after complete 0x42A361 before/after record parity'])
+                    'pixel-exact palette phase for later R_00 effect frames after complete 0x42A361 before/after record parity; wall-clock values remain host-clock observations rather than serialized source-state contracts'])
     manifest=json.dumps(result,indent=2)
     for output in ('analysis/verification-manifest.json','data/mappings/verification-manifest.json'):
         (ROOT/output).write_text(manifest,encoding='utf-8')

@@ -4142,7 +4142,9 @@ the `0x427A94` draw-only path for later frames. It also publishes the native
 sort depth `+0x26`, current projection `+0x1E/+0x20`, and previous projection
 `+0x22/+0x24` back to the live `0x49CF68` records. All pre-draw ticks and
 same-cell projection transitions now match; wall-clock scheduling and
-pixel-exact palette phase remain open.
+pixel-exact palette phase remain open. The native scheduler order and 50ms
+cadence are verified by the focused wait test; exact elapsed wall-clock values
+are host-clock observations and are not serialized game-state contracts.
 
 The host scene ticker also now follows the per-iteration `0x427FF2 -> 0x427A94`
 draw contract. Previously a campaign refresh was skipped whenever no effect
