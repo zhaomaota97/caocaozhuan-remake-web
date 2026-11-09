@@ -3673,8 +3673,8 @@ test('test arena completes an enemy turn through native movement and strategy se
   expect(result.choice).toMatchObject({
     actor:expect.any(Number),path:0,candidates:[0],
     action:'effect',effectId:expect.any(Number),target:0,
-    effectAlreadyExecuted:true,effectExecutionSupported:false,
-    effectExecutionReason:'Native strategy target rejected'
+    effectAlreadyExecuted:true,effectExecutionSupported:true,
+    effectExecutionReason:undefined
   });
   // The support actor is already adjacent, so 0x43AD1C keeps its current cell
   // and executes the strategy without an artificial movement presentation.
@@ -3686,11 +3686,11 @@ test('test arena completes an enemy turn through native movement and strategy se
   expect(result.inlineEffectTrace).toEqual([
     [result.choice.effectId,0]
   ]);
-  // The synthetic fixture selects effect 33, whose native 0x425627 controller
-  // returns zero for the target. This is not a host fallback: the inline call
-  // ran, and the outer executor consumed its native zero result without retry.
+  // With target +0x1E bit 0x10 clear, native 0x420422 allows effect 33 and the
+  // 0x423549 controller commits resource state. The rejection branch is pinned
+  // separately by the target-eligibility unit matrix.
   expect(result.effectDiagnostic).toMatchObject({
-    supported:false,reason:'Native strategy target rejected',result:0
+    supported:true,effectId:result.choice.effectId,targetSlot:0
   });
   expect(result.lastAiAction).toMatchObject({
     kind:'effect',targetSlot:0,effectId:result.choice.effectId

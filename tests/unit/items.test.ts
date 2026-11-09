@@ -550,6 +550,12 @@ describe('native consumables',()=>{
     expect(nativeEffectTargetEligible({...input,effectId:15,targetTerrainMarker:4})).toBe(true);
     expect(nativeEffectTargetEligible({...input,effectId:20,actorHp:20})).toBe(false);
     expect(nativeEffectTargetEligible({...input,effectId:31,targetFlags:8})).toBe(false);
+    expect(nativeEffectTargetEligible({
+      ...input,effectId:33,targetFlags:0x10
+    })).toBe(false);
+    expect(nativeEffectTargetEligible({
+      ...input,effectId:33,targetFlags:0
+    })).toBe(true);
     expect(nativeEffectTargetEligible({...input,effectId:35,targetFlags:2})).toBe(false);
     expect(nativeEffectTargetEligible({...input,effectId:0x39,targetSlot:0})).toBe(false);
     expect(nativeEffectTargetEligible({

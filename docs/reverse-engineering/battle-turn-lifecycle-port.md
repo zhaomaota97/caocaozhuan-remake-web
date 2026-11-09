@@ -164,10 +164,13 @@ The effect-target tail `0x43DC99` now executes inline after `0x441488`. It
 dispatches the selected effect through the registered strategy controller,
 then applies the native `0x425627` result to actor `+0x0D` and battlefield-view
 `+0x61` through `nativeApplyPostActionEffect`. The test-arena turn observes
-effect 33 entering this path; its controller returns zero, so the native flag
-tail correctly does not run, and the outer executor consumes that result
-without retrying. Slot-0 and slot-1 fixed-seed turns still match their native
-actor, occupancy, RNG and phase snapshots.
+effect 33 entering this path. Its result is state-dependent, not
+unconditionally rejected: `0x420422` rejects effect 33 only when the actor is
+active (`+0x0E != 7`) and target `+0x1E` bit `0x10` is set. With the arena target
+flag clear, `0x423549` commits successfully and `0x43DC99` applies the nonzero
+result. The rejection branch is pinned by the target-eligibility unit matrix
+with target flag `0x10`. Slot-0 and slot-1 fixed-seed turns still match their
+native actor, occupancy, RNG and phase snapshots.
 
 Turn-damage, settlement, actor-placement and scripted-placement hosts now build
 their `NativeBattleViewState` viewport fields from the live view record at
