@@ -1,0 +1,492 @@
+{
+  "source": "analysis/live-startup-20261109-085755/events.jsonl",
+  "targets": [
+    {
+      "identity": 4277,
+      "result": 0,
+      "beforeFlags": 0,
+      "afterFlags": 1,
+      "before": [
+        {
+          "identity": 4277,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 0
+        },
+        {
+          "identity": 0,
+          "state": 4,
+          "pathBit": 0,
+          "pathOffset": 0
+        },
+        {
+          "identity": 0,
+          "state": 4,
+          "pathBit": 0,
+          "pathOffset": 0
+        },
+        {
+          "identity": 0,
+          "state": 4,
+          "pathBit": 0,
+          "pathOffset": 0
+        }
+      ],
+      "after": [
+        {
+          "identity": 4277,
+          "state": 2,
+          "pathBit": 0,
+          "pathOffset": 0
+        },
+        {
+          "identity": 0,
+          "state": 4,
+          "pathBit": 0,
+          "pathOffset": 0
+        },
+        {
+          "identity": 0,
+          "state": 4,
+          "pathBit": 0,
+          "pathOffset": 0
+        },
+        {
+          "identity": 0,
+          "state": 4,
+          "pathBit": 0,
+          "pathOffset": 0
+        }
+      ],
+      "observedAt": 1794185895.4246056,
+      "caller": "0x13498"
+    },
+    {
+      "identity": 4277,
+      "result": 0,
+      "beforeFlags": 0,
+      "afterFlags": 1,
+      "before": [
+        {
+          "identity": 4277,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 11
+        },
+        {
+          "identity": 4096,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 0
+        },
+        {
+          "identity": 4253,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 0
+        },
+        {
+          "identity": 0,
+          "state": 4,
+          "pathBit": 0,
+          "pathOffset": 0
+        }
+      ],
+      "after": [
+        {
+          "identity": 4277,
+          "state": 2,
+          "pathBit": 0,
+          "pathOffset": 0
+        },
+        {
+          "identity": 4096,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 0
+        },
+        {
+          "identity": 4253,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 0
+        },
+        {
+          "identity": 0,
+          "state": 4,
+          "pathBit": 0,
+          "pathOffset": 0
+        }
+      ],
+      "observedAt": 1794185895.974811,
+      "caller": "0x13498",
+      "delayMs": 550
+    },
+    {
+      "identity": 4096,
+      "result": 0,
+      "beforeFlags": 1,
+      "afterFlags": 3,
+      "before": [
+        {
+          "identity": 4277,
+          "state": 2,
+          "pathBit": 0,
+          "pathOffset": 0
+        },
+        {
+          "identity": 4096,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 0
+        },
+        {
+          "identity": 4253,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 0
+        },
+        {
+          "identity": 0,
+          "state": 4,
+          "pathBit": 0,
+          "pathOffset": 0
+        }
+      ],
+      "after": [
+        {
+          "identity": 4277,
+          "state": 2,
+          "pathBit": 0,
+          "pathOffset": 0
+        },
+        {
+          "identity": 4096,
+          "state": 2,
+          "pathBit": 1,
+          "pathOffset": 1024
+        },
+        {
+          "identity": 4253,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 0
+        },
+        {
+          "identity": 0,
+          "state": 4,
+          "pathBit": 0,
+          "pathOffset": 0
+        }
+      ],
+      "observedAt": 1794185896.0172794,
+      "caller": "0x13498",
+      "delayMs": 42
+    },
+    {
+      "identity": 4253,
+      "result": 0,
+      "beforeFlags": 3,
+      "afterFlags": 7,
+      "before": [
+        {
+          "identity": 4277,
+          "state": 2,
+          "pathBit": 0,
+          "pathOffset": 0
+        },
+        {
+          "identity": 4096,
+          "state": 2,
+          "pathBit": 1,
+          "pathOffset": 1024
+        },
+        {
+          "identity": 4253,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 0
+        },
+        {
+          "identity": 0,
+          "state": 4,
+          "pathBit": 0,
+          "pathOffset": 0
+        }
+      ],
+      "after": [
+        {
+          "identity": 4277,
+          "state": 2,
+          "pathBit": 0,
+          "pathOffset": 0
+        },
+        {
+          "identity": 4096,
+          "state": 2,
+          "pathBit": 1,
+          "pathOffset": 1024
+        },
+        {
+          "identity": 4253,
+          "state": 2,
+          "pathBit": 2,
+          "pathOffset": 2048
+        },
+        {
+          "identity": 0,
+          "state": 4,
+          "pathBit": 0,
+          "pathOffset": 0
+        }
+      ],
+      "observedAt": 1794185896.062981,
+      "caller": "0x13498",
+      "delayMs": 46
+    },
+    {
+      "identity": 4277,
+      "result": 0,
+      "beforeFlags": 0,
+      "afterFlags": 1,
+      "before": [
+        {
+          "identity": 4277,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 11
+        },
+        {
+          "identity": 4096,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 1035
+        },
+        {
+          "identity": 4253,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 2059
+        },
+        {
+          "identity": 4278,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 0
+        }
+      ],
+      "after": [
+        {
+          "identity": 4277,
+          "state": 2,
+          "pathBit": 0,
+          "pathOffset": 0
+        },
+        {
+          "identity": 4096,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 1035
+        },
+        {
+          "identity": 4253,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 2059
+        },
+        {
+          "identity": 4278,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 0
+        }
+      ],
+      "observedAt": 1794185896.721823,
+      "caller": "0x13498",
+      "delayMs": 659
+    },
+    {
+      "identity": 4096,
+      "result": 0,
+      "beforeFlags": 1,
+      "afterFlags": 3,
+      "before": [
+        {
+          "identity": 4277,
+          "state": 2,
+          "pathBit": 0,
+          "pathOffset": 0
+        },
+        {
+          "identity": 4096,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 1035
+        },
+        {
+          "identity": 4253,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 2059
+        },
+        {
+          "identity": 4278,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 0
+        }
+      ],
+      "after": [
+        {
+          "identity": 4277,
+          "state": 2,
+          "pathBit": 0,
+          "pathOffset": 0
+        },
+        {
+          "identity": 4096,
+          "state": 2,
+          "pathBit": 1,
+          "pathOffset": 1024
+        },
+        {
+          "identity": 4253,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 2059
+        },
+        {
+          "identity": 4278,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 0
+        }
+      ],
+      "observedAt": 1794185896.8576314,
+      "caller": "0x13498",
+      "delayMs": 136
+    },
+    {
+      "identity": 4278,
+      "result": 0,
+      "beforeFlags": 3,
+      "afterFlags": 7,
+      "before": [
+        {
+          "identity": 4277,
+          "state": 2,
+          "pathBit": 0,
+          "pathOffset": 0
+        },
+        {
+          "identity": 4096,
+          "state": 2,
+          "pathBit": 1,
+          "pathOffset": 1024
+        },
+        {
+          "identity": 4253,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 2059
+        },
+        {
+          "identity": 4278,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 0
+        }
+      ],
+      "after": [
+        {
+          "identity": 4277,
+          "state": 2,
+          "pathBit": 0,
+          "pathOffset": 0
+        },
+        {
+          "identity": 4096,
+          "state": 2,
+          "pathBit": 1,
+          "pathOffset": 1024
+        },
+        {
+          "identity": 4253,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 2059
+        },
+        {
+          "identity": 4278,
+          "state": 2,
+          "pathBit": 2,
+          "pathOffset": 2048
+        }
+      ],
+      "observedAt": 1794185897.0068595,
+      "caller": "0x13498",
+      "delayMs": 149
+    },
+    {
+      "identity": 4253,
+      "result": 0,
+      "beforeFlags": 7,
+      "afterFlags": 15,
+      "before": [
+        {
+          "identity": 4277,
+          "state": 2,
+          "pathBit": 0,
+          "pathOffset": 0
+        },
+        {
+          "identity": 4096,
+          "state": 2,
+          "pathBit": 1,
+          "pathOffset": 1024
+        },
+        {
+          "identity": 4253,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 2059
+        },
+        {
+          "identity": 4278,
+          "state": 2,
+          "pathBit": 2,
+          "pathOffset": 2048
+        }
+      ],
+      "after": [
+        {
+          "identity": 4277,
+          "state": 2,
+          "pathBit": 0,
+          "pathOffset": 0
+        },
+        {
+          "identity": 4096,
+          "state": 2,
+          "pathBit": 1,
+          "pathOffset": 1024
+        },
+        {
+          "identity": 4253,
+          "state": 2,
+          "pathBit": 3,
+          "pathOffset": 3072
+        },
+        {
+          "identity": 4278,
+          "state": 2,
+          "pathBit": 2,
+          "pathOffset": 2048
+        }
+      ],
+      "observedAt": 1794185897.1835718,
+      "caller": "0x13498",
+      "delayMs": 177
+    }
+  ]
+}

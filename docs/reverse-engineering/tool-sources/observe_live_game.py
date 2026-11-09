@@ -3293,7 +3293,7 @@ if(traceSurfaceCalls){
     onEnter(args){
       if(effectSequenceStepCount++>=2048)return;
       try{
-        const record=args[0];
+        const record=ptr(this.context.ecx);
         const delta=record.sub(b.add(0x9cf68)).toInt32();
         this.effectSequenceRecord=record;
         this.effectSequenceDelta=delta;
@@ -3301,6 +3301,7 @@ if(traceSurfaceCalls){
           new Uint8Array(record.readByteArray(0x40))
         );
       }catch(error){
+        this.effectSequenceRecord=undefined;
         send({event:'native-effect-sequence-step-error',error:String(error)});
       }
     },
@@ -3330,6 +3331,84 @@ if(traceSurfaceCalls){
     }
   });}catch(error){
     send({event:'native-surface-trace-hook-error',label:'effect-sequence',
+      error:String(error)});
+  }
+  let effectSequenceFrameCount=0;
+  try{Interceptor.attach(b.add(0x29c95),{
+    onEnter(){
+      if(effectSequenceFrameCount++>=2048)return;
+      try{
+        const base=b.add(0x9cf68);
+        this.effectSequenceFrameBefore=Array.from({length:4},(_,index)=>
+          Array.from(new Uint8Array(base.add(index*0x40).readByteArray(0x40)))
+        );
+      }catch(error){
+        this.effectSequenceFrameBefore=undefined;
+        send({event:'native-effect-sequence-frame-error',error:String(error)});
+      }
+    },
+    onLeave(){
+      if(!this.effectSequenceFrameBefore)return;
+      try{
+        const base=b.add(0x9cf68);
+        const after=Array.from({length:4},(_,index)=>
+          Array.from(new Uint8Array(base.add(index*0x40).readByteArray(0x40)))
+        );
+        send({event:'native-effect-sequence-frame',
+          before:this.effectSequenceFrameBefore,after,
+          caller:moduleCaller(this)});
+      }catch(error){
+        send({event:'native-effect-sequence-frame-error',error:String(error)});
+      }
+    }
+  });}catch(error){
+    send({event:'native-surface-trace-hook-error',label:'effect-sequence-frame',
+      error:String(error)});
+  }
+  let effectTargetCount=0;
+  try{Interceptor.attach(b.add(0x29159),{
+    onEnter(args){
+      if(effectTargetCount++>=512)return;
+      try{
+        const base=b.add(0x9cf68);
+        this.effectTargetIdentity=args[0].toUInt32()>>>0;
+        this.effectTargetBeforeFlags=b.add(0x98070).readU32()>>>0;
+        this.effectTargetBefore=Array.from({length:4},(_,index)=>{
+          const record=base.add(index*0x40);
+          return {identity:record.add(0x3a).readU16(),
+            state:record.add(0x30).readU16(),
+            pathBit:record.add(0x3c).readU16(),
+            pathOffset:record.add(0x3e).readU16()};
+        });
+      }catch(error){
+        this.effectTargetIdentity=undefined;
+        send({event:'native-effect-target-error',error:String(error)});
+      }
+    },
+    onLeave(ret){
+      if(this.effectTargetIdentity===undefined)return;
+      try{
+        const base=b.add(0x9cf68);
+        const after=Array.from({length:4},(_,index)=>{
+          const record=base.add(index*0x40);
+          return {identity:record.add(0x3a).readU16(),
+            state:record.add(0x30).readU16(),
+            pathBit:record.add(0x3c).readU16(),
+            pathOffset:record.add(0x3e).readU16()};
+        });
+        send({event:'native-effect-target',
+          identity:this.effectTargetIdentity,
+          result:ret.toUInt32()>>>0,
+          beforeFlags:this.effectTargetBeforeFlags,
+          afterFlags:b.add(0x98070).readU32()>>>0,
+          before:this.effectTargetBefore,after,
+          caller:moduleCaller(this)});
+      }catch(error){
+        send({event:'native-effect-target-error',error:String(error)});
+      }
+    }
+  });}catch(error){
+    send({event:'native-surface-trace-hook-error',label:'effect-target',
       error:String(error)});
   }
   for(const [rva,label] of [[0x7e09b,'indexed-blit'],[0x7e251,'surface-capture']]){

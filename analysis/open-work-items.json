@@ -192,8 +192,12 @@
       "status": "open",
       "evidence": [
         "tests/fixtures/native-r00-effect-trajectories.json",
+        "tests/fixtures/native-r00-effect-sequence-frames.json",
+        "tests/fixtures/native-r00-effect-targets.json",
         "tests/e2e/native-startup-visibility.spec.ts",
         "analysis/live-startup-20261109-072508/events.jsonl",
+        "analysis/live-startup-20261109-084259/events.jsonl",
+        "analysis/live-startup-20261109-085755/events.jsonl",
         "docs/native-main/pseudocode/0042a2c4.c",
         "docs/native-main/pseudocode/0042a361.c",
         "docs/native-main/pseudocode/00429159.c",
@@ -201,7 +205,7 @@
         "docs/reverse-engineering/tool-sources/observe_live_game.py",
         "docs/reverse-engineering/startup-window-and-main-menu-20261103.md"
       ],
-      "boundary": "The native 0x42A2C4 draw capture records 42/31/31/20 states for identities 4277/4096/4253/4278. Web exposes a valid y=5 pre-draw state, and every native observed cell from the first draw through each endpoint matches exactly. The observer now snapshots complete 0x40-byte records at 0x42A361 entry and exit, but that new trace has not yet been captured. Same-cell screen-phase ordering and exact pre-draw controller ticks remain open; screenshot-only movement claims are not accepted."
+"boundary": "The completed 0x42A361 capture contains 43/32/32/21 ticks for identities 4277/4096/4253/4278. Web now matches each tick cell, flags, state, direction index and direction value through every endpoint. This exposed and fixed two host defects: 0x48B920 now uses the 19 extracted native definitions instead of zeros, and 0x42A4F5 reads the complete 0x100 table window instead of only two bytes. Native 0x429159 capture 085755 records eight target transactions using path bits 0/1/2/3, with concurrent starts 42-46 ms apart and longer explicit path waits elsewhere. Web path-bit concurrency/timing, projected screen fields and pixel-exact palette phase remain open; screenshot-only movement claims are not accepted."
     }
   ]
 }

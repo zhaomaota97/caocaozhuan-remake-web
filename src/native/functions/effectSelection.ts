@@ -285,7 +285,10 @@ export const nativeStepEffectRecord42a4f5=defineNativeFunction(
     const pointer=new DataView(
       record.bytes.buffer,record.bytes.byteOffset,record.bytes.byteLength
     ).getUint32(0x34,true);
-    const table=host.memoryAt(pointer,2);
+    // Native dereferences the complete 9-byte resource definition after the
+    // leading count byte. A two-byte host window made every table[index>=2]
+    // lookup read zero even though the index itself advanced correctly.
+    const table=host.memoryAt(pointer,0x100);
     if((table[0]??0)<=index)index=0;
     writeU16(record,0x1a,index);
     writeU16(record,0x2a,table[1+index]??0);

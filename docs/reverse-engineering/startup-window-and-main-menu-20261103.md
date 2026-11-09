@@ -267,11 +267,24 @@ native observed `(x,y)` cell through the endpoint matches exactly.
 
 That draw hook cannot distinguish same-cell camera redraws from controller
 ticks by itself. The observer now records complete `0x40`-byte before/after
-snapshots at native `0x42A361` entry/exit. The next R00 run can therefore
-compare controller state and screen phase directly rather than inferring a
-tick from the draw list.
+snapshots at native `0x42A361` entry/exit. Capture `084259` contains
+`43/32/32/21` frame ticks for the four identities. Web now matches each tick's
+cell, flags, state, direction index and direction value through the endpoint.
 
-Remaining R00 boundary: the observed draw-cell trajectory is verified; exact
-pre-draw ticks, screen-phase ordering within one cell and pixel-exact palette
-composition remain open until the new `0x42A361` capture is evaluated.
+The tick differential found two host defects. The `0x48B920` direction-table
+adapter had used an all-zero table instead of the 19 extracted 9-byte native
+definitions, and `0x42A4F5` exposed only two bytes of the selected definition,
+so indices beyond the first still read zero. The runtime now uses
+`NATIVE_EFFECT_RESOURCE_DEFINITIONS` and exposes the complete `0x100` table
+window.
+
+The native `0x429159` target capture `085755` records eight arbitration steps.
+The first paths use bits `0/1/2`, and a concurrent later target uses bit `3`;
+transaction gaps include `42/46 ms` for concurrent starts and longer explicit
+path waits. Web's target/path-bit arbitration and same-cell projected screen
+fields are not yet claimed exact.
+
+Remaining R00 boundary: per-tick cells and direction-table results are
+verified; path-bit concurrency/timing, projected screen-phase ordering within
+one cell and pixel-exact palette composition remain open.
 

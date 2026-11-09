@@ -131,8 +131,8 @@ describe('native effect selection',()=>{
     const table=Uint8Array.of(2,7,9);
     const events:string[]=[];
     const host={
-      memoryAt:(pointer:number)=> {
-        events.push(`table:${pointer}`);
+      memoryAt:(pointer:number,size:number)=> {
+        events.push(`table:${pointer}:${size}`);
         return table;
       },
       occupied:()=>false,
@@ -146,7 +146,7 @@ describe('native effect selection',()=>{
     expect(record.view.getUint16(4,true)).toBe(9);
     expect(record.view.getUint16(6,true)).toBe(20);
     expect(record.view.getUint16(0x2e,true)).toBe(3);
-    expect(events).toContain('table:20480');
+    expect(events).toContain('table:20480:256');
   });
 
   it('advances 0x42A361 frame counts before decoding its byte stream',()=>{

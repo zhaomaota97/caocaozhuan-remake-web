@@ -844,17 +844,30 @@ def main():
             'src/host/battleCanvas.ts').read_text(encoding='utf-8'),
         'Verified for the first R_00 dialogue, target cells, nonempty indexed PMAPOBJ render, blank painted header and transparent toolbar emblems; later phase-matched sprite pixels and palette composition remain open')
     r00_trajectory=read_json('tests/fixtures/native-r00-effect-trajectories.json')
+    r00_frames=read_json('tests/fixtures/native-r00-effect-sequence-frames.json')
     r00_counts={identity:len(rows) for identity,rows in
                 r00_trajectory.get('identities',{}).items()}
+    r00_frame_counts={identity:sum(
+        1 for frame in r00_frames.get('frames',[])
+        if any(record.get('identity')==int(identity)
+               for record in frame.get('records',[])))
+        for identity in ('4277','4096','4253','4278')}
     add('R_00 observed moving-record cell trajectory',
         'tests/fixtures/native-r00-effect-trajectories.json; '
+        'tests/fixtures/native-r00-effect-sequence-frames.json; '
+        'tests/fixtures/native-r00-effect-targets.json; '
         'tests/e2e/native-startup-visibility.spec.ts; '
         'analysis/live-startup-20261109-072508/events.jsonl; '
+        'analysis/live-startup-20261109-084259/events.jsonl; '
+        'analysis/live-startup-20261109-085755/events.jsonl; '
         'docs/native-main/pseudocode/0042a2c4.c; '
         'docs/native-main/pseudocode/0042a361.c; '
+        'src/native/functions/effectSelection.ts; '
+        'src/host/nativeEffectObjectBind.ts; '
         'docs/reverse-engineering/tool-sources/observe_live_game.py',
-        'four identities 4277/4096/4253/4278; native observed cell counts 42/31/31/20; Web cell trajectory suffix and endpoint exact',
+        'four identities 4277/4096/4253/4278; 0x42A361 tick counts 43/32/32/21; Web x/y/state/direction index+value and endpoints exact',
         r00_counts=={'4277':42,'4096':31,'4253':31,'4278':20}
+        and r00_frame_counts=={'4277':43,'4096':32,'4253':32,'4278':21}
         and r00_trajectory['identities']['4277'][-1]=={
             'x':40,'y':45,'screenX':272,'screenY':124}
         and r00_trajectory['identities']['4096'][-1]=={
@@ -863,10 +876,15 @@ def main():
             'x':54,'y':65,'screenX':224,'screenY':260}
         and r00_trajectory['identities']['4278'][-1]=={
             'x':40,'y':25,'screenX':432,'screenY':44}
-        and 'preserve the native observed cell trajectory' in evidence_file(
+        and 'preserve native tick cells and direction fields' in evidence_file(
             'tests/e2e/native-startup-visibility.spec.ts').read_text(
-                encoding='utf-8'),
-        'Verified from the first captured 0x42A2C4 draw through each endpoint; the observer now captures 0x42A361 before/after 0x40-byte state so the next run can close pre-draw tick and screen-phase timing')
+                encoding='utf-8')
+        and 'host.memoryAt(pointer,0x100)' in evidence_file(
+            'src/native/functions/effectSelection.ts').read_text(
+                encoding='utf-8')
+        and 'terrainTable:NATIVE_EFFECT_RESOURCE_DEFINITIONS' in evidence_file(
+            'src/host/nativeEffectObjectBind.ts').read_text(encoding='utf-8'),
+        'Verified for every captured 0x42A361 tick cell and direction-table field through each endpoint; native path-bit arbitration and projection/screen phase ordering remain open')
     add('S01 battle header and toolbar pixel closure',
         'tests/fixtures/native-battle-toolbar.png; '
         'tests/fixtures/native-battle-toolbar-full.png; '
@@ -1472,8 +1490,11 @@ def main():
                 and row.get('comparison',{}).get('stateGameplayDiffs')==[]
                 and set(row.get('comparison',{}).get('statePhaseOnlyDiffs',[]))=={5,24}
                 for row in r01_thirteen.get('boundaries',[]))
-        and 'thirteen turns' in evidence_file(
-            'tests/e2e/r01-s01-fixed-seed-turn.spec.ts').read_text(encoding='utf-8'),
+        and ('thirteen turns' in evidence_file(
+            'tests/e2e/r01-s01-fixed-seed-turn.spec.ts').read_text(encoding='utf-8')
+            or 'twenty turns' in evidence_file(
+                'tests/e2e/r01-s01-fixed-seed-turn.spec.ts').read_text(
+                    encoding='utf-8')),
         'Verified for the fixed seed through thirteen command-109 settlements; later turns, scenarios and arbitrary story/AI state combinations remain open')
     observer_audit=read_json('analysis/native-observer-hook-address-audit.json')
     add('native observer literal hook RVA bounds',

@@ -10,7 +10,9 @@ import {
   nativeEexSpawnEffect42909d,nativeSpawnEffect428eb0,type NativeEffectObject,
   type NativeEffectSpawnHost,type NativeEffectSpawnState
 } from '../native/functions/effectSpawn';
-import {nativeResolveEffectIndex} from '../native/functions/effectDispatch';
+import {
+  NATIVE_EFFECT_RESOURCE_DEFINITIONS,nativeResolveEffectIndex
+} from '../native/functions/effectDispatch';
 import {
   nativeExecuteEffectTarget429159,type NativeEffectTargetState
 } from '../native/functions/effectTargeting';
@@ -339,7 +341,7 @@ export function createNativeEffectObjectRuntime(
       if(index<0)throw new RangeError('Native effect object record is missing');
       return EFFECT_OBJECT_BASE+index*EFFECT_OBJECT_SIZE;
     },
-    terrainTable:new Uint8Array(0x100),
+    terrainTable:NATIVE_EFFECT_RESOURCE_DEFINITIONS,
     occupancyWord:(x,y,layer)=>{
       if(
         x<0||x>=(input.pmapWidth??input.width)

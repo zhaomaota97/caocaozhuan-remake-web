@@ -3937,6 +3937,20 @@ records complete before/after `0x40`-byte object snapshots at `0x42A361`
 entry/exit so the next R00 capture can distinguish controller ticks from
 repeated camera redraws.
 
+The completed `0x42A361` capture contains `43/32/32/21` ticks for
+identities `4277/4096/4253/4278`. Web now matches every captured tick's
+cell, actor state, flags, direction index and direction value through each
+endpoint. This exposed two host defects: the `0x48B920` adapter used a
+zero-filled table instead of the extracted 19 native 9-byte definitions, and
+`0x42A4F5` requested only two bytes, truncating every table index above zero.
+The runtime now uses `NATIVE_EFFECT_RESOURCE_DEFINITIONS` and the complete
+`0x100` table window.
+
+Native target capture `085755` supplies the remaining arbitration boundary:
+eight `0x429159` transactions allocate/release bits `0/1/2/3`, with concurrent
+starts separated by 42–46 ms and longer explicit path waits elsewhere. Exact
+Web path-bit concurrency and projected screen-phase ordering remain open.
+
 ### S01 battle header and toolbar pixel closure (2026-11-09)
 
 The S01 fixture differential exposed the complementary header condition:

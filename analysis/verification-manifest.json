@@ -899,10 +899,10 @@
     },
     {
       "name": "R_00 observed moving-record cell trajectory",
-      "evidence": "tests/fixtures/native-r00-effect-trajectories.json; tests/e2e/native-startup-visibility.spec.ts; analysis/live-startup-20261109-072508/events.jsonl; docs/native-main/pseudocode/0042a2c4.c; docs/native-main/pseudocode/0042a361.c; docs/reverse-engineering/tool-sources/observe_live_game.py",
-      "metric": "four identities 4277/4096/4253/4278; native observed cell counts 42/31/31/20; Web cell trajectory suffix and endpoint exact",
+      "evidence": "tests/fixtures/native-r00-effect-trajectories.json; tests/fixtures/native-r00-effect-sequence-frames.json; tests/fixtures/native-r00-effect-targets.json; tests/e2e/native-startup-visibility.spec.ts; analysis/live-startup-20261109-072508/events.jsonl; analysis/live-startup-20261109-084259/events.jsonl; analysis/live-startup-20261109-085755/events.jsonl; docs/native-main/pseudocode/0042a2c4.c; docs/native-main/pseudocode/0042a361.c; src/native/functions/effectSelection.ts; src/host/nativeEffectObjectBind.ts; docs/reverse-engineering/tool-sources/observe_live_game.py",
+      "metric": "four identities 4277/4096/4253/4278; 0x42A361 tick counts 43/32/32/21; Web x/y/state/direction index+value and endpoints exact",
       "passed": true,
-      "scope": "Verified from the first captured 0x42A2C4 draw through each endpoint; the observer now captures 0x42A361 before/after 0x40-byte state so the next run can close pre-draw tick and screen-phase timing"
+      "scope": "Verified for every captured 0x42A361 tick cell and direction-table field through each endpoint; native path-bit arbitration and projection/screen phase ordering remain open"
     },
     {
       "name": "S01 battle header and toolbar pixel closure",
@@ -1173,7 +1173,7 @@
     {
       "name": "native observer literal hook RVA bounds",
       "evidence": "analysis/native-observer-hook-address-audit.json; tools/audit-native-observer-hook-addresses.py; docs/reverse-engineering/tool-sources/observe_live_game.py; docs/reverse-engineering/battle-turn-lifecycle-port.md",
-      "metric": "all 396 literal Frida hook RVAs lie inside Ekd5.exe PE SizeOfImage",
+      "metric": "all 404 literal Frida hook RVAs lie inside Ekd5.exe PE SizeOfImage",
       "passed": true,
       "scope": "Static coverage is limited to literal b.add(0x...) hooks; dynamically composed list RVAs still require their capture-level checks"
     },

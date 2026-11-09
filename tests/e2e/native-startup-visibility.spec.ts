@@ -8,6 +8,13 @@ const nativeR00Trajectories=JSON.parse(readFileSync(
     x:number;y:number;screenX:number;screenY:number
   }>>;
 };
+const nativeR00SequenceFrames=JSON.parse(readFileSync(
+  'tests/fixtures/native-r00-effect-sequence-frames.json','utf8'
+)) as {
+  frames:Array<{records:Array<{
+    identity:number;beforeBytes:number[];afterBytes:number[];
+  }>}>;
+};
 
 test('startup and initial R00 keep campaign commands hidden',async({page})=>{
   test.setTimeout(90_000);
@@ -127,7 +134,7 @@ test('startup and initial R00 keep campaign commands hidden',async({page})=>{
   await page.screenshot({path:'test-results/startup-r00-clean-web.png'});
 });
 
-test('R00 moving effect records preserve the native observed cell trajectory',async({page})=>{
+test('R00 moving effect records preserve native tick cells and direction fields',async({page})=>{
   test.setTimeout(90_000);
   await page.goto('/?mute=1',{waitUntil:'domcontentloaded'});
   await expect.poll(()=>page.evaluate(()=>Boolean(
@@ -140,23 +147,47 @@ test('R00 moving effect records preserve the native observed cell trajectory',as
     const rows:Record<string,Array<{
       x:number;y:number;screenX:number;screenY:number
     }>>={4277:[],4096:[],4253:[],4278:[]};
+    const steps:Record<string,Array<{
+      result:number;beforeBytes:number[];afterBytes:number[];
+    }>>={4277:[],4096:[],4253:[],4278:[]};
     renderer.advanceNativeEffectSequences=(...args:any[])=>{
-      const result=original(...args);
-      const state=renderer.nativeCampaignObjectState?.();
-      for(const record of state?.records??[]){
-        if(!identities.has(record.identity))continue;
-        const row={x:record.x,y:record.y,
-          screenX:record.screenX,screenY:record.screenY};
-        const previous=rows[record.identity]!.at(-1);
-        if(previous&&previous.x===row.x&&previous.y===row.y
-          &&previous.screenX===row.screenX&&previous.screenY===row.screenY){
-          continue;
+      const table=(renderer.campaignMap
+        ?renderer.nativeEffectObjectTable()
+        :renderer.nativeBattleEffectTable) as
+        Array<{bytes:Uint8Array}>|undefined;
+      const before=new Map<number,number[]>();
+      for(let index=0;index<4;index++){
+        const bytes=table?.[index]?.bytes;
+        if(bytes)before.set(index,Array.from(bytes));
+      }
+      const result=original(...args) as Array<{index:number;status:number}>;
+      for(let index=0;index<4;index++){
+        const beforeBytes=before.get(index);
+        const bytes=table?.[index]?.bytes;
+        if(!beforeBytes||!bytes)continue;
+        const identity=beforeBytes[0x3a]|(beforeBytes[0x3b]<<8);
+        if(!identities.has(identity))continue;
+        const afterBytes=Array.from(bytes);
+        const signed=(value:number)=>value>=0x8000?value-0x10000:value;
+        const row={
+          x:afterBytes[4]|(afterBytes[5]<<8),
+          y:afterBytes[6]|(afterBytes[7]<<8),
+          screenX:signed(afterBytes[0x1e]|(afterBytes[0x1f]<<8)),
+          screenY:signed(afterBytes[0x20]|(afterBytes[0x21]<<8))
+        };
+        rows[identity]!.push(row);
+        if(JSON.stringify(beforeBytes)!==JSON.stringify(afterBytes)){
+          const step={
+            result:result.find((entry:any)=>entry.index===index)?.status??0,
+            beforeBytes,afterBytes
+          };
+          steps[identity]!.push(step);
         }
-        rows[record.identity]!.push(row);
       }
       return result;
     };
     (window as any).__nativeR00Trajectories=rows;
+    (window as any).__nativeR00SequenceSteps=steps;
   });
   const start=await page.evaluate(()=>{
     const renderer=(window as any).nativePort.renderer;
@@ -180,23 +211,59 @@ test('R00 moving effect records preserve the native observed cell trajectory',as
   await expect.poll(()=>page.evaluate(()=>Boolean(
     (window as any).nativePort.renderer.nativeDialogueState()
   )),{timeout:20_000}).toBe(true);
-  const actual=await page.evaluate(
-    ()=>(window as any).__nativeR00Trajectories
-  ) as Record<string,Array<{
-    x:number;y:number;screenX:number;screenY:number
-  }>>;
+  await expect.poll(()=>page.evaluate(()=>(window as any).nativePort.renderer
+    .nativeCampaignObjectState().records
+    .filter((record:any)=>[4277,4096,4253,4278].includes(record.identity))
+    .sort((left:any,right:any)=>left.identity-right.identity)
+    .map((record:any)=>[record.identity,record.x,record.y]))).toEqual([
+    [4096,40,35],[4253,54,65],[4277,40,45],[4278,40,25]
+  ]);
+  const actual=await page.evaluate(()=>({
+    cells:(window as any).__nativeR00Trajectories,
+    steps:(window as any).__nativeR00SequenceSteps
+  })) as {
+    cells:Record<string,Array<{
+      x:number;y:number;screenX:number;screenY:number
+    }>>;
+    steps:Record<string,Array<{
+      result:number;beforeBytes:number[];afterBytes:number[];
+    }>>;
+  };
   for(const identity of ['4277','4096','4253','4278']){
     const cells=(rows:Array<{x:number;y:number}>)=>rows.filter(
       (row,index)=>index===0||row.x!==rows[index-1]!.x
         ||row.y!==rows[index-1]!.y
     ).map(row=>({x:row.x,y:row.y}));
     const nativeCells=cells(nativeR00Trajectories.identities[identity]!);
-    const webCells=cells(actual[identity]!);
+    const webCells=cells(actual.cells[identity]!);
     // The native draw hook first fires after the object reaches y=6; Web's
     // scheduler can expose the valid y=5 pre-draw tick. Everything from the
     // first observed native cell through the endpoint must remain exact.
     expect(webCells.slice(-nativeCells.length),`identity ${identity}`)
       .toEqual(nativeCells);
+    const expectedSteps=nativeR00SequenceFrames.frames
+      .map(frame=>frame.records.find(record=>record.identity===Number(identity)))
+      .filter((record):record is NonNullable<typeof record>=>Boolean(record));
+    const webSteps=actual.steps[identity]!;
+    expect(webSteps,`identity ${identity} step count`)
+      .toHaveLength(expectedSteps.length);
+    const fields=(bytes:number[])=>({
+      flags:bytes[0x28]|(bytes[0x29]<<8),
+      identity:bytes[0x3a]|(bytes[0x3b]<<8),
+      x:bytes[4]|(bytes[5]<<8),
+      y:bytes[6]|(bytes[7]<<8),
+      directionIndex:bytes[0x1a]|(bytes[0x1b]<<8),
+      directionValue:bytes[0x2a]|(bytes[0x2b]<<8),
+      direction:bytes[0x2e]|(bytes[0x2f]<<8),
+      state:bytes[0x30]|(bytes[0x31]<<8)
+    });
+    const fieldsFromSteps=(
+      steps:Array<{beforeBytes:number[];afterBytes:number[]}>
+    )=>steps.map(step=>({
+      before:fields(step.beforeBytes),after:fields(step.afterBytes)
+    }));
+    expect(fieldsFromSteps(webSteps),`identity ${identity} tick fields`)
+      .toEqual(fieldsFromSteps(expectedSteps));
   }
 });
 
