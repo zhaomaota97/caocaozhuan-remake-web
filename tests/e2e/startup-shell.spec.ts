@@ -337,6 +337,40 @@ test('third-wave static frame retains the native Logo.e5 pixels and colors',asyn
   );
 });
 
+test('third-wave display surface equals the native indexed frame',async({page})=>{
+  test.setTimeout(45_000);
+  await page.goto('/');
+  await page.waitForFunction(()=>{
+    const renderer=(window as any).nativePort?.renderer;
+    const presentation=renderer?.nativeStartupPresentationState?.();
+    return presentation?.paletteLevel===10
+      &&presentation.still?.some((blit:any)=>blit.source==='logo12');
+  },undefined,{timeout:40_000});
+  const result=await page.evaluate(async(nativeBase64:string)=>{
+    const canvas=document.querySelector<HTMLCanvasElement>('#battle')!;
+    const actual=canvas.getContext('2d')!.getImageData(0,0,640,440).data;
+    const nativeImage=new Image();
+    nativeImage.src=`data:image/png;base64,${nativeBase64}`;
+    await nativeImage.decode();
+    const nativeCanvas=document.createElement('canvas');
+    nativeCanvas.width=640;
+    nativeCanvas.height=480;
+    const nativeContext=nativeCanvas.getContext('2d')!;
+    nativeContext.drawImage(nativeImage,0,0);
+    const expected=nativeContext.getImageData(0,0,640,440).data;
+    let differentPixels=0;
+    for(let offset=0;offset<actual.length;offset+=4){
+      if(
+        actual[offset]!==expected[offset]
+        ||actual[offset+1]!==expected[offset+1]
+        ||actual[offset+2]!==expected[offset+2]
+      )differentPixels++;
+    }
+    return{differentPixels};
+  },nativeThirdWave);
+  expect(result.differentPixels).toBe(0);
+});
+
 test('mute query hard-mutes startup video and blocks gesture unmute',async({page})=>{
   test.setTimeout(45_000);
   await page.goto('/?mute=1');
