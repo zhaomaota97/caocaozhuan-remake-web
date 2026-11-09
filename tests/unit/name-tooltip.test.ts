@@ -268,6 +268,24 @@ describe('native NamePut unit-name tooltip',()=>{
     });
   });
 
+  it('resolves the minimum active table index regardless of view order',()=>{
+    const rows=[
+      {
+        slot:80,anchorX:40,anchorY:56,status:0x8001,type:0x1006,
+        renderIndex:8,name:'high-index'
+      },
+      {
+        slot:30,anchorX:40,anchorY:56,status:0x8001,type:0x1006,
+        renderIndex:3,name:'low-index'
+      }
+    ];
+    for(const units of [rows,[...rows].reverse()]){
+      expect(hovered(units,50,60)).toEqual({
+        enabled:true,lastIndex:2,slot:30,name:'low-index',renderIndex:3
+      });
+    }
+  });
+
   it('keeps the inclusive lower and right edges and skips type 0x3000',()=>{
     expect(hovered([
       {

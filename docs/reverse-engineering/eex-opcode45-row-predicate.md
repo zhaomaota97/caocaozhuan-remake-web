@@ -261,9 +261,12 @@ Evidence:
 
 All six visible slot-2 object identities reach their expected branches. The
 slot-9 real-object capture exercises the formerly missing identity-`6`/branch
-`1/3` path without a synthetic selection. Later EEX mutations outside the
-captured R_02/R_36 cycles, multi-field scene-object states and battle
-continuation after these branches remain open.
+`1/3` path without a synthetic selection. Duplicate and inactive identities
+resolve through the first active table index, including out-of-order view
+lists, and all 314 shipped predicate sites execute the registered handler with
+gate/match/mismatch inputs. No known opcode-45 implementation gap remains;
+uncaptured later story/PMAPOBJ/battle continuation is tracked by the general
+scenario/AI progression boundary.
 
 ## Shipped R/S-script inventory
 

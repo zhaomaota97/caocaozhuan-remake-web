@@ -538,12 +538,15 @@ def main():
     add('opcode-45 shipped R-script inventory',
         'tools/audit-eex-opcode45.ts; '
         'tests/unit/eex-opcode45-inventory.test.ts; '
+        'tests/unit/name-tooltip.test.ts; '
         'docs/reverse-engineering/eex-opcode45-row-predicate.md; '
         'docs/native-main/pseudocode/004119e7.c',
         '59 R scripts / 314 opcode-45 sites / every site executed through registered 0x4119E7 with gate/match/mismatch cases / no 0x8000 sentinel / values 1..24,32,193',
         opcode45_inventory.is_file()
         and 'expect(sites).toHaveLength(314)' in opcode45_inventory.read_text(
             encoding='utf-8')
+        and 'minimum active table index regardless of view order' in evidence_file(
+            'tests/unit/name-tooltip.test.ts').read_text(encoding='utf-8')
         and evidence_file('tools/audit-eex-opcode45.ts').is_file(),
         'Every shipped opcode-45 occurrence shape and predicate value is executed; dynamic battle/EEX continuation after each branch remains open')
     scene_pmap=read_json('data/mappings/native-scene-pmap-selectors.json')
@@ -2913,8 +2916,7 @@ def main():
         'Corpus indexes every complete checked-in live snapshot by raw state/actor/terrain hashes; 3 groups anchor slots 0/1/8, 3 groups differ only at the 0x4B3D08+5 idle phase, 8 map-1/45 fixed-seed terminals preserve complete characters/common/115 actors/camera/RNG, and the unit 235 status 2/3 endpoints are linked through opcode 83 -> 45A80F/45A7B7 -> 441744 -> 443120(actor,3) with 43FD34 mirror-bit clear. A real slot-8 Web E2E verifies status3, hidden/occupancy release and mirror clear; the all-slot E2E checks 10x115 actor rows, all mapped state fields, all 250x5 entries and decode-time phase')
     result=dict(generated=date.today().isoformat(),checks=checks,passed=sum(x['passed'] for x in checks),
                 total=len(checks),open_scope=[
-                    'opcode-45 story branch selection and battle/EEX continuation beyond the captured opcode-7 party-confirm branch, and selected-object PMAPOBJ controller states beyond the captured default slot-2 loop',
-                    'later fixed-seed turn and scenario progression'])
+                    'later story/EEX continuation after opcode-45 and PMAPOBJ branches, plus fixed-seed turn and scenario progression beyond captured native terminals'])
     manifest=json.dumps(result,indent=2)
     for output in ('analysis/verification-manifest.json','data/mappings/verification-manifest.json'):
         (ROOT/output).write_text(manifest,encoding='utf-8')

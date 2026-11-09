@@ -626,7 +626,7 @@
     },
     {
       "name": "opcode-45 shipped R-script inventory",
-      "evidence": "tools/audit-eex-opcode45.ts; tests/unit/eex-opcode45-inventory.test.ts; docs/reverse-engineering/eex-opcode45-row-predicate.md; docs/native-main/pseudocode/004119e7.c",
+      "evidence": "tools/audit-eex-opcode45.ts; tests/unit/eex-opcode45-inventory.test.ts; tests/unit/name-tooltip.test.ts; docs/reverse-engineering/eex-opcode45-row-predicate.md; docs/native-main/pseudocode/004119e7.c",
       "metric": "59 R scripts / 314 opcode-45 sites / every site executed through registered 0x4119E7 with gate/match/mismatch cases / no 0x8000 sentinel / values 1..24,32,193",
       "passed": true,
       "scope": "Every shipped opcode-45 occurrence shape and predicate value is executed; dynamic battle/EEX continuation after each branch remains open"
@@ -1741,7 +1741,6 @@
   "passed": 248,
   "total": 248,
   "open_scope": [
-    "opcode-45 story branch selection and battle/EEX continuation beyond the captured opcode-7 party-confirm branch, and selected-object PMAPOBJ controller states beyond the captured default slot-2 loop",
-    "later fixed-seed turn and scenario progression"
+    "later story/EEX continuation after opcode-45 and PMAPOBJ branches, plus fixed-seed turn and scenario progression beyond captured native terminals"
   ]
 }

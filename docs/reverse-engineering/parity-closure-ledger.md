@@ -3113,8 +3113,12 @@ Uncaptured scene-controller and map-mask combinations remain open.
 read. The host paints each of ten fade levels, restores the full palette and
 performs the three-tick hold. A unit test mutates the selected fallback record
 during the fade and proves the scan observes it only after the fade completes.
-Uncaptured opcode-45 continuations and PMAPOBJ scene-controller/map-mask states
-remain the open parts of their separate scope.
+All 314 shipped opcode-45 predicate sites now execute the registered handler for
+gate, match and mismatch inputs; the R_02/R_36 branch matrices, duplicate and
+inactive identities, out-of-order render indexes and post-body rescan are also
+covered. No known opcode-45 implementation gap remains. General continuation
+outside the captured story/AI terminals is tracked by the single later
+story/PMAPOBJ/fixed-seed progression scope instead of a duplicate item.
 
 ### Shipped opcode-45 inventory (2026-11-07)
 
