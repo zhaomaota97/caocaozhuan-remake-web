@@ -432,3 +432,32 @@ one native tick per 8-bit fade level, full-palette restoration and the final
 three-tick hold. `tests/unit/effect-spawn.test.ts` proves that record activation
 performed by the fade cannot affect selection until the fade transaction has
 completed.
+
+## Production `0x429C95` prune branch
+
+The production sequence helper had reduced `0x429C95` to its class-two advance
+branch. Native checks the active word at `+0x28`, then has two mutually
+exclusive paths for each live record:
+
+- state word `+0x30 == 2` enters `0x42A361`, and a low-word `0xFFFF` result
+  enters `0x429D44`;
+- every other state skips `0x42A361` and enters `0x429D44` immediately.
+
+Web previously skipped the second path. Active non-state-two records therefore
+remained in the shared `0x49CF68` table, kept participating in render/hover
+order and retained their `+0x3C` path-bit owner. The production host now uses
+the same two-branch control flow: it clears the `0x42852F` direction bit,
+writes state `4`, and resets `+0x3C` to `0xFFFF` before returning the diagnostic
+result.
+
+Evidence:
+
+- `docs/native-main/pseudocode/00429c95.c`;
+- `docs/native-main/pseudocode/0042a361.c`;
+- `docs/native-main/pseudocode/00429d44.c`;
+- `tests/unit/native-effect-object-rng.test.ts` for the non-state-two branch;
+- the focused R00 effect E2E for unchanged 43/32/32/21 tick trajectories.
+
+The remaining R00 boundary is still the exact wall-clock phase and palette
+composition after the last captured tick. This fix closes stale active-record
+residency; it does not claim those later phases are complete.

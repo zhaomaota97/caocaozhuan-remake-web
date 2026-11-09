@@ -302,11 +302,20 @@ export function advanceNativeEffectSequences(
     if(!record)continue;
     const active=(record.bytes[0x28]!|(record.bytes[0x29]!<<8))&0x8000;
     const state=record.bytes[0x30]!|(record.bytes[0x31]!<<8);
-    if(active===0||state!==2)continue;
+    if(active===0)continue;
     if(input.includeRecord&&!input.includeRecord(record,index))continue;
+    // 0x429C95 has one advance branch and one immediate-release branch.
+    // Only live state-2 records enter 0x42A361; every other live state is
+    // passed directly to 0x429D44. Skipping that second branch leaves stale
+    // active records resident in the shared 0x49CF68 render table.
+    const pathBit=nativeUiWord3c(record)&0xffff;
+    if(state!==2){
+      nativeReleaseEffectMapRecord429d44(record,input.directionFlags);
+      results.push({index,status:0,released:true,pathBit});
+      continue;
+    }
     const status=nativeAdvanceEffectSequence42a361(record,view,host);
     const released=(status&0xffff)===0xffff;
-    const pathBit=nativeUiWord3c(record)&0xffff;
     if(released)nativeReleaseEffectMapRecord429d44(
       record,input.directionFlags
     );
