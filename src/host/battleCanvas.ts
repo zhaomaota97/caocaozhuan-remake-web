@@ -4235,7 +4235,7 @@ export class BattleCanvas {
         return true;
       },
       pumpOne:()=>{},
-      activeWindow:()=>this.canvas,
+      activeWindow:()=>document.hasFocus()?this.canvas:null,
       mainWindow:()=>this.canvas,
       cursorPosition:()=>({x:this.tooltipCursorX,y:this.tooltipCursorY}),
       screenToClient:(_window:unknown,point:{x:number;y:number})=>point,
@@ -21765,7 +21765,7 @@ export class BattleCanvas {
           .setUint32(0x28,this.tooltipButtons&1,true);
         return {bytes:this.tooltipMouseBytes,window:this.canvas};
       },
-      pumpOne:()=>{},activeWindow:()=>this.canvas,
+      pumpOne:()=>{},activeWindow:()=>document.hasFocus()?this.canvas:null,
       mainWindow:()=>this.canvas,
       cursorPosition:()=>({
         x:this.tooltipCursorX,y:this.tooltipCursorY
