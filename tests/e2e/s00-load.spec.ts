@@ -930,6 +930,40 @@ test('native window focus transition invalidates and restores battlefield hover'
   }))).toEqual({inside:true,cursor:{x:6,y:6}});
 });
 
+test('right-button down reaches the native mouse state before context cancel',async({page})=>{
+  await page.goto('/?scenario=0&skipStory=1');
+  await expect.poll(()=>page.evaluate(()=>Boolean(
+    (window as any).nativePort?.session?.openingComplete
+  )),{timeout:30_000}).toBe(true);
+  const state=await page.evaluate(()=>{
+    const canvas=document.querySelector<HTMLCanvasElement>('#battle')!;
+    const rect=canvas.getBoundingClientRect();
+    const renderer=(window as any).nativePort.renderer;
+    const read=()=>({
+      left:new DataView(
+        renderer.edgeScrollMouseState.bytes.buffer
+      ).getInt32(0x28,true),
+      right:new DataView(
+        renderer.edgeScrollMouseState.bytes.buffer
+      ).getInt32(0x30,true)
+    });
+    const point={clientX:rect.left+rect.width/2,clientY:rect.top+180};
+    canvas.dispatchEvent(new PointerEvent('pointerdown',{
+      bubbles:true,cancelable:true,button:2,buttons:2,
+      pointerId:2,pointerType:'mouse',...point
+    }));
+    const pressed=read();
+    canvas.dispatchEvent(new PointerEvent('pointerup',{
+      bubbles:true,cancelable:true,button:2,buttons:0,
+      pointerId:2,pointerType:'mouse',...point
+    }));
+    return {pressed,released:read()};
+  });
+  expect(state).toEqual({
+    pressed:{left:0,right:2},released:{left:0,right:0}
+  });
+});
+
 test('every visible battlefield cell maps pointer coordinates to one native cursor cell',async({page})=>{
   await page.setViewportSize({width:900,height:650});
   await page.goto('/?scenario=0&skipStory=1');
@@ -7100,6 +7134,7 @@ test('native mouse input separates hover, left press and right cancel',async({pa
     sounds:(window as any).__mouseSounds,
     actionResult:(window as any).nativePort.debug.actionMenuFrame.bytes[0x28]
   }))).toEqual({selected:false,sounds:['cancel'],actionResult:0xff});
+  await page.evaluate(()=>{(window as any).__mouseSounds=[];});
 
   await page.evaluate(()=>{
     const port=(window as any).nativePort;
@@ -7119,7 +7154,7 @@ test('native mouse input separates hover, left press and right cancel',async({pa
     sounds:(window as any).__mouseSounds
   }))).toEqual({
     pointer:{controlId:0x508,pressed:true},
-    sounds:['cancel','select']
+    sounds:['select']
   });
   await page.mouse.up({button:'left'});
   await expect(page.locator('#strategy-menu')).toBeVisible();

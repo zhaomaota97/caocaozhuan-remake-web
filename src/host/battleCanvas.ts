@@ -19548,9 +19548,11 @@ export class BattleCanvas {
       event.stopPropagation();
       return;
     }
-    if(event.button!==0)return;
     this.setNativePointerButtons(event.buttons);
-    this.setNativeEffectSelectionMouseAction(1);
+    this.setNativeEffectSelectionMouseAction(event.button===0?1:0);
+    // Native 0x4260B2 records WM_RBUTTONDOWN before the later context-menu
+    // command runs. Only the battlefield command itself is left-button-only.
+    if(event.button!==0)return;
     if(this.pendingNativePreviewAdvance){
       this.pendingNativePreviewAdvance();
       return;
