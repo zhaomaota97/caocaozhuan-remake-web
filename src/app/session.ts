@@ -13677,6 +13677,11 @@ export class S00Session {
 
   private finishNativeMovement(unit:S00UnitView){
     this.writeNativeActorOccupancy(unit,unit.slot);
+    // 0x442ABB restores the actor's occupancy and immediately calls
+    // 0x43FCC9 before 0x43D538 applies the movement-complete bit through
+    // 0x442718(actor,4). Refresh the destination cell in that same order so
+    // stale hover/range pixels cannot survive the final path step.
+    this.renderer.refreshNativeUnitCell(this.actorRecord(unit));
     nativeSetRecordByte0dBits(this.actorRecord(unit),4);
     unit.actorFlags=this.state.memory.readU8(
       0x004b2c50+unit.slot*0x24+0x0d

@@ -95,7 +95,10 @@ presentation. An aborted manual path restores the range through
 `movement clears native range overlays before path presentation` holds a
 manual and an AI walk at the path boundary and verifies `rangeVisible=false`,
 `reach=undefined`, no action menu during movement, and menu readiness only
-after movement commits. The same real-pointer path then requires the 89x122
+after movement commits. It also verifies the native `0x442ABB` completion
+order: destination occupancy is restored, `0x43FCC9` refreshes the actor's
+destination cell while movement bit `0x04` is still clear, and only then
+`0x442718(actor,4)` writes the completion bit. The same real-pointer path then requires the 89x122
 resource-279 menu only after the final actor position commits and clicks the
 native Cancel row to verify that both the origin cell and occupancy are
 restored.

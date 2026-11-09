@@ -5057,6 +5057,14 @@ test('movement clears native range overlays before path presentation',async({pag
     if(!session.selectNativeUnitSlot(player.slot)){
       throw new Error('Expected native unit selection');
     }
+    const refreshes:Array<{x:number;y:number;status:number;flags:number}>=[];
+    const originalRefreshUnitCell=renderer.refreshNativeUnitCell;
+    renderer.refreshNativeUnitCell=(record:{bytes:Uint8Array})=>{
+      refreshes.push({
+        x:record.bytes[6],y:record.bytes[7],
+        status:record.bytes[0x0c],flags:record.bytes[0x0d]
+      });
+    };
     const before=renderer.nativeRangeOverlayVisible();
     const origin=player.y*port.state.width+player.x;
     const targetIndex=session.reach.findIndex(
@@ -5091,9 +5099,12 @@ test('movement clears native range overlays before path presentation',async({pag
     const after={
       rangeVisible:renderer.nativeRangeOverlayVisible(),
       reachUndefined:session.reach===undefined,
-      actionMenuReady:session.actionMenuReady
+      actionMenuReady:session.actionMenuReady,
+      flags:player.actorFlags
     };
     renderer.animatePath=originalAnimatePath;
+    port.state.memory.writeU8(actor+0x0d,0);
+    player.actorFlags=0;
     session.showUnitSelection(player,'ai');
     const aiBefore=renderer.nativeRangeOverlayVisible();
     let aiDuring=aiBefore;
@@ -5104,7 +5115,8 @@ test('movement clears native range overlays before path presentation',async({pag
     await session.animateNativeMove(player,[]);
     const aiAfter=renderer.nativeRangeOverlayVisible();
     renderer.animatePath=originalAnimatePath;
-    return{before,during,after,aiBefore,aiDuring,aiAfter,target};
+    renderer.refreshNativeUnitCell=originalRefreshUnitCell;
+    return{before,during,after,aiBefore,aiDuring,aiAfter,refreshes,target};
   });
   expect(result.before).toBe(true);
   expect(result.during).toEqual({
@@ -5116,11 +5128,16 @@ test('movement clears native range overlays before path presentation',async({pag
   expect(result.after).toEqual({
     rangeVisible:false,
     reachUndefined:true,
-    actionMenuReady:true
+    actionMenuReady:true,
+    flags:expect.any(Number)
   });
+  expect((result.after.flags&4)).toBe(4);
   expect(result.aiBefore).toBe(true);
   expect(result.aiDuring).toBe(false);
   expect(result.aiAfter).toBe(false);
+  expect(result.refreshes).toHaveLength(2);
+  expect(result.refreshes.every((row:any)=>row.status===2)).toBe(true);
+  expect(result.refreshes.every((row:any)=>(row.flags&4)===0)).toBe(true);
 });
 
 test('the native action menu blocks battlefield clicks as a modal dialog',async({page})=>{
