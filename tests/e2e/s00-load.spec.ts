@@ -2736,6 +2736,38 @@ test('initial native RNG connection requests exactly one first scene iteration',
   expect(result).toBe(1);
 });
 
+test('newer hover frames invalidate stale native cursor reapplies',async({page})=>{
+  await page.goto('/?arena=1&skipStory=1&debug=1');
+  await expect.poll(()=>page.evaluate(()=>Boolean(
+    (window as any).nativePort?.session?.openingComplete
+  )),{timeout:30_000}).toBe(true);
+  const applied=await page.evaluate(()=>{
+    const renderer=(window as any).nativePort.renderer;
+    const callbacks:FrameRequestCallback[]=[];
+    const originalRaf=window.requestAnimationFrame;
+    const originalSet=renderer.setNativeCursorMode.bind(renderer);
+    const originalInside=renderer.pointerInsideBattlefield;
+    const modes:number[]=[];
+    (window as any).requestAnimationFrame=(callback:FrameRequestCallback)=>{
+      callbacks.push(callback);
+      return callbacks.length;
+    };
+    renderer.setNativeCursorMode=(mode:number)=>modes.push(mode);
+    try{
+      renderer.pointerInsideBattlefield=true;
+      renderer.scheduleNativeCursorModeReapply(1);
+      renderer.scheduleNativeCursorModeReapply(0);
+      for(const callback of callbacks)callback(performance.now());
+    }finally{
+      (window as any).requestAnimationFrame=originalRaf;
+      renderer.setNativeCursorMode=originalSet;
+      renderer.pointerInsideBattlefield=originalInside;
+    }
+    return modes;
+  });
+  expect(applied).toEqual([0]);
+});
+
 test('battlefield scrolling commits native cells and refreshes hover geometry',async({browser})=>{
   // The native client geometry follows the desktop work area, not merely the
   // browser content viewport. Supply both so the selected S00 unit is not

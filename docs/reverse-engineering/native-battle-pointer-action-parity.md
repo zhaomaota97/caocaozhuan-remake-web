@@ -86,6 +86,11 @@ the resulting mirror bit together.
     All 784 non-zero source-buffer pixels match after a palette-cache swap,
     covering UTC bank selection, mirroring, masking and indexed color
     conversion in the production renderer.
+14. Deferred `0x429F30` cursor-mode reapplication now carries a monotonic
+    pointer generation. If a unit-hover frame schedules mode `1` and a newer
+    empty-cell frame schedules mode `0` before the same RAF flush, only the
+    newer callback may apply. The focused scheduler E2E queues both callbacks
+    and requires the final applied mode sequence `[0]`.
 
 ## Explicit boundaries
 

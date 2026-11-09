@@ -1159,6 +1159,7 @@ export class BattleCanvas {
   private effectSelectionPreviousIndex=0xffff;
   private effectSelectionSelectedIndex=0xffff;
   private effectSelectionMarkerPointer=0;
+  private nativeCursorModeReapplyGeneration=0;
   private effectSelectionMouseAction=0;
   private effectSelectionPreviousMouseAction=0;
   private readonly campaignMapOverlayWords=new Uint16Array(4000);
@@ -19022,12 +19023,7 @@ export class BattleCanvas {
       beginPresentationFrame:()=>{},endPresentationFrame:()=>{},
       setCursorMode:mode=>{
         this.setNativeCursorMode(mode);
-        // Pointer hover can schedule a coalesced battlefield draw in the same
-        // event turn. Reapply the native 0x429F30 mode after that draw so a
-        // modal/toolbar default cannot overwrite the selection-specific mode.
-        requestAnimationFrame(()=>{
-          if(this.pointerInsideBattlefield)this.setNativeCursorMode(mode);
-        });
+        this.scheduleNativeCursorModeReapply(mode);
       },
       tooltipText:selection=>selection===selectedIndex?label:'',
       tooltipTextBytes:selection=>selection===selectedIndex?textBytes:0,
@@ -19039,6 +19035,23 @@ export class BattleCanvas {
         }:{x:0,y:0};
       },
       viewport:()=>({width:VIEW_W,height:VIEW_H})
+    });
+  }
+
+  /**
+   * Pointer hover can schedule a coalesced battlefield draw in the same event
+   * turn. Reapply the native 0x429F30 mode after that draw so a modal/toolbar
+   * default cannot overwrite the selection-specific mode. A newer pointer
+   * frame invalidates older callbacks; otherwise a stale unit-hover mode can
+   * briefly overwrite a newer empty-cell mode.
+   */
+  private scheduleNativeCursorModeReapply(mode:number):void{
+    const generation=++this.nativeCursorModeReapplyGeneration;
+    requestAnimationFrame(()=>{
+      if(
+        generation===this.nativeCursorModeReapplyGeneration
+        &&this.pointerInsideBattlefield
+      )this.setNativeCursorMode(mode);
     });
   }
 
