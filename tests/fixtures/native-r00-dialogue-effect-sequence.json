@@ -1,0 +1,61 @@
+{
+  "source": "analysis/live-startup-20261109-114804/events.jsonl",
+  "calls": [
+    {
+      "call": 1,
+      "observedAt": 1794196098.4335546,
+      "unitId": 181,
+      "identity": 4277,
+      "effects": [{"index": 0, "identity": 4277, "active": 49153, "x": 40, "y": 45, "screenX": 272, "screenY": 124, "direction": 0, "state": 4, "pathBit": 65535, "pathOffset": 21}]
+    },
+    {
+      "call": 2,
+      "observedAt": 1794196101.2191668,
+      "unitId": 0,
+      "identity": 4096,
+      "effects": [{"index": 1, "identity": 4096, "active": 32769, "x": 40, "y": 35, "screenX": 352, "screenY": 84, "direction": 2, "state": 4, "pathBit": 65535, "pathOffset": 1045}]
+    },
+    {
+      "call": 3,
+      "observedAt": 1794196106.1357625,
+      "unitId": 157,
+      "identity": 4253,
+      "effects": [{"index": 2, "identity": 4253, "active": 49153, "x": 54, "y": 50, "screenX": 344, "screenY": 200, "direction": 3, "state": 4, "pathBit": 65535, "pathOffset": 3088}]
+    },
+    {
+      "call": 4,
+      "observedAt": 1794196108.6097147,
+      "unitId": 181,
+      "identity": 4277,
+      "effects": [{"index": 0, "identity": 4277, "active": 49153, "x": 40, "y": 60, "screenX": 152, "screenY": 184, "direction": 1, "state": 4, "pathBit": 65535, "pathOffset": 16}]
+    },
+    {
+      "call": 5,
+      "observedAt": 1794196112.1782556,
+      "unitId": 0,
+      "identity": 4096,
+      "effects": [{"index": 1, "identity": 4096, "active": 32769, "x": 40, "y": 50, "screenX": 232, "screenY": 144, "direction": 2, "state": 4, "pathBit": 65535, "pathOffset": 1040}]
+    },
+    {
+      "call": 6,
+      "observedAt": 1794196115.7771575,
+      "unitId": 0,
+      "identity": 4096,
+      "effects": [{"index": 1, "identity": 4096, "active": 32769, "x": 40, "y": 50, "screenX": 232, "screenY": 144, "direction": 1, "state": 4, "pathBit": 65535, "pathOffset": 1040}]
+    },
+    {
+      "call": 7,
+      "observedAt": 1794196119.3677828,
+      "unitId": 157,
+      "identity": 4253,
+      "effects": [{"index": 2, "identity": 4253, "active": 49153, "x": 54, "y": 50, "screenX": 344, "screenY": 200, "direction": 3, "state": 4, "pathBit": 65535, "pathOffset": 3088}]
+    },
+    {
+      "call": 8,
+      "observedAt": 1794196122.9579225,
+      "unitId": 181,
+      "identity": 4277,
+      "effects": [{"index": 0, "identity": 4277, "active": 49153, "x": 40, "y": 60, "screenX": 152, "screenY": 184, "direction": 1, "state": 4, "pathBit": 65535, "pathOffset": 16}]
+    }
+  ]
+}

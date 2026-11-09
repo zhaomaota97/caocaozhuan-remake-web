@@ -215,6 +215,7 @@
         "tests/fixtures/native-r00-dialogue-effect-state.json",
         "tests/fixtures/native-r00-dialogue-effect-marker.json",
         "tests/fixtures/native-r00-dialogue-effect-pause.json",
+        "tests/fixtures/native-r00-dialogue-effect-sequence.json",
         "docs/native-main/pseudocode/00429159.c",
         "docs/native-main/pseudocode/00429266.c",
         "docs/native-main/pseudocode/0040fd82.c",

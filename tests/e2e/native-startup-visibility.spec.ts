@@ -24,6 +24,15 @@ const nativeR00DialogueMarker=JSON.parse(readFileSync(
   marker:{effectType:number;x:number;y:number;width:number;height:number;
     resourceOffset:number;rgbaFnv1a:string;nonzeroRgbPixels:number};
 };
+const nativeR00DialogueSequence=JSON.parse(readFileSync(
+  'tests/fixtures/native-r00-dialogue-effect-sequence.json','utf8'
+)) as {calls:Array<{
+  call:number;unitId:number;identity:number;effects:Array<{
+    index:number;identity:number;active:number;x:number;y:number;
+    screenX:number;screenY:number;direction:number;state:number;
+    pathBit:number;pathOffset:number;
+  }>;
+}>};
 
 test('startup and initial R00 keep campaign commands hidden',async({page})=>{
   test.setTimeout(90_000);
@@ -201,6 +210,74 @@ test('startup and initial R00 keep campaign commands hidden',async({page})=>{
   await expect.poll(()=>page.evaluate(()=>
     (window as any).__nativeEffectAdvancesDuringDialogue
   ),{timeout:2_000}).toBeGreaterThan(0);
+});
+
+test('R00 eight dialogue panels preserve native effect records',async({page})=>{
+  test.setTimeout(120_000);
+  await page.goto('/?mute=1',{waitUntil:'domcontentloaded'});
+  await expect.poll(()=>page.evaluate(()=>Boolean(
+    (window as any).nativePort?.renderer?.nativeMainMenuState?.().visible
+  )),{timeout:60_000}).toBe(true);
+  const start=await page.evaluate(()=>{
+    const renderer=(window as any).nativePort.renderer;
+    const template=renderer.toolbarDialogTemplates.get(193);
+    const control=template.controls.find((row:any)=>row.id===1027);
+    const metrics=renderer.nativeViewMetrics();
+    const [windowWidth,windowHeight]=template.nativeWindowPixels;
+    const [borderX,borderY]=template.nativeClientOriginPixels;
+    return{
+      x:metrics.rect.left+(
+        Math.trunc((metrics.width-windowWidth)/2)+borderX+
+        control.nativeRectPixels[0]+control.nativeRectPixels[2]/2
+      )*metrics.rect.width/metrics.width,
+      y:metrics.rect.top+(
+        Math.trunc((metrics.height-windowHeight)/2)+borderY+
+        control.nativeRectPixels[1]+control.nativeRectPixels[3]/2
+      )*metrics.rect.height/metrics.height
+    };
+  });
+  await page.mouse.click(start.x,start.y);
+
+  for(const expected of nativeR00DialogueSequence.calls){
+    await expect.poll(()=>page.evaluate(()=>
+      (window as any).nativePort.session.dialogueTrace.length
+    ),{timeout:20_000}).toBeGreaterThanOrEqual(expected.call);
+    const actual=await page.evaluate(({identity})=>{
+      const port=(window as any).nativePort;
+      const state=port.renderer.nativeDialogueState();
+      const memory=port.session.state.memory;
+      const offset=0x0049cf68-memory.base;
+      const matching=[];
+      for(let index=0;index<0x80;index++){
+        const bytes=memory.bytes.subarray(offset+index*0x40,offset+(index+1)*0x40);
+        if(
+          ((bytes[0x28]|(bytes[0x29]<<8))&0x8000)===0
+          ||(bytes[0x3a]|(bytes[0x3b]<<8))!==identity
+        )continue;
+        matching.push({
+          index,identity:bytes[0x3a]|(bytes[0x3b]<<8),
+          active:bytes[0x28]|(bytes[0x29]<<8),
+          x:bytes[4]|(bytes[5]<<8),y:bytes[6]|(bytes[7]<<8),
+          screenX:bytes[0x1e]|(bytes[0x1f]<<8),
+          screenY:bytes[0x20]|(bytes[0x21]<<8),
+          direction:bytes[0x2e]|(bytes[0x2f]<<8),
+          state:bytes[0x30]|(bytes[0x31]<<8),
+          pathBit:bytes[0x3c]|(bytes[0x3d]<<8),
+          pathOffset:bytes[0x3e]|(bytes[0x3f]<<8)
+        });
+      }
+      return {unitId:state?.unitId,effects:matching};
+    },{identity:expected.identity});
+    expect(actual.unitId).toBe(expected.unitId);
+    expect(actual.effects).toEqual(expected.effects);
+    if(expected.call<nativeR00DialogueSequence.calls.length){
+      await page.evaluate(()=>{
+        document.querySelector<HTMLCanvasElement>('#battle')!.dispatchEvent(
+          new PointerEvent('pointerdown',{bubbles:true,button:0})
+        );
+      });
+    }
+  }
 });
 
 test('R00 moving effect records preserve native tick cells and projected fields',async({page})=>{

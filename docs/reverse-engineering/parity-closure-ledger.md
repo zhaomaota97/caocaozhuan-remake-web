@@ -4039,6 +4039,18 @@ tests pass, including direction/projection parity, no effect advance while the
 dialogue is open, and the marker RGBA FNV hash. Exact wall-clock start deltas
 and palette-phase alignment remain open.
 
+The complete first R_00 dialogue segment now has a native sequence fixture.
+Starting from main-menu new game, Web advances through the same eight
+`0x42D5F1` panels and compares the matching live `0x49CF68` record at each
+call. Unit/identity pairs are
+`181/4277, 0/4096, 157/4253, 181/4277, 0/4096, 0/4096, 157/4253, 181/4277`;
+direction/path-offset pairs are
+`0/21, 2/1045, 3/3088, 1/16, 2/1040, 1/1040, 3/3088, 1/16`.
+The test also compares active flags, cell coordinates, signed screen projection,
+state and path bits. All eight calls currently match. Evidence is
+`tests/fixtures/native-r00-dialogue-effect-sequence.json` and the focused
+`R00 eight dialogue panels preserve native effect records` E2E.
+
 The battle effect-source binding audit exposed a related host-state violation.
 `0x428EB0` is allowed to allocate or reject a source, but it does not erase
 unrelated live `0x49CF68` records. `bindNativeEffectObjectSources` now runs its

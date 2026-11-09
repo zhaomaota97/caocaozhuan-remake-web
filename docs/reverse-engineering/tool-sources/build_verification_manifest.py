@@ -825,11 +825,14 @@ def main():
         'tests/fixtures/native-r00-dialogue-effect-marker.json')
     r00_dialogue_pause=read_json(
         'tests/fixtures/native-r00-dialogue-effect-pause.json')
+    r00_dialogue_sequence=read_json(
+        'tests/fixtures/native-r00-dialogue-effect-sequence.json')
     add('R_00 target motion and story object parity',
         'docs/reverse-engineering/startup-window-and-main-menu-20261103.md; '
         'docs/reverse-engineering/parity-closure-ledger.md; '
         'tests/fixtures/native-r00-dialogue-effect-marker.json; '
         'tests/fixtures/native-r00-dialogue-effect-pause.json; '
+        'tests/fixtures/native-r00-dialogue-effect-sequence.json; '
         'tests/e2e/native-startup-visibility.spec.ts; '
         'tests/e2e/s00-load.spec.ts; src/app/session.ts; '
         'src/host/battleCanvas.ts; '
@@ -887,6 +890,32 @@ def main():
         and 'nativeToolbarIndicator' in evidence_file(
             'src/host/battleCanvas.ts').read_text(encoding='utf-8'),
         'Verified for the first R_00 dialogue direction/projection, native no-tick dialogue pause, MARK.E5 marker hash, target cells, nonempty indexed PMAPOBJ render, blank painted header and transparent toolbar emblems; the full frame retains 11 animation-phase pixels and exact palette phase remains open')
+    r00_sequence=(
+        len(r00_dialogue_sequence.get('calls',[]))==8
+        and [(call['unitId'],call['identity'],
+              call['effects'][0]['direction'],call['effects'][0]['pathOffset'])
+             for call in r00_dialogue_sequence['calls']]
+        ==[(181,4277,0,21),(0,4096,2,1045),(157,4253,3,3088),
+           (181,4277,1,16),(0,4096,2,1040),(0,4096,1,1040),
+           (157,4253,3,3088),(181,4277,1,16)])
+    add('R_00 eight-dialogue effect record sequence',
+        'tests/fixtures/native-r00-dialogue-effect-sequence.json; '
+        'analysis/live-startup-20261109-114804/events.jsonl; '
+        'tests/e2e/native-startup-visibility.spec.ts; '
+        'src/host/battleCanvas.ts; src/app/session.ts; '
+        'docs/native-main/pseudocode/0042d5f1.c; '
+        'docs/native-main/pseudocode/004289f8.c; '
+        'docs/native-main/pseudocode/00428a69.c; '
+        'docs/native-main/pseudocode/004132d4.c',
+        '8/8 dialogue unit/effect records exact: unit, identity, active flags, cell, screen projection, direction, state, path bit and path offset',
+        r00_sequence
+        and 'R00 eight dialogue panels preserve native effect records' in evidence_file(
+            'tests/e2e/native-startup-visibility.spec.ts').read_text(encoding='utf-8')
+        and 'dialogueTrace.length' in evidence_file(
+            'tests/e2e/native-startup-visibility.spec.ts').read_text(encoding='utf-8')
+        and 'nativeDialogueEffectMarker' in evidence_file(
+            'src/host/battleCanvas.ts').read_text(encoding='utf-8'),
+        'Verified for the eight consecutive 0x42D5F1 panels captured from main-menu new game through the first R_00 dialogue segment; later dialogue segments and wall-clock palette phase remain open')
     r00_trajectory=read_json('tests/fixtures/native-r00-effect-trajectories.json')
     r00_frames=read_json('tests/fixtures/native-r00-effect-sequence-frames.json')
     r00_counts={identity:len(rows) for identity,rows in

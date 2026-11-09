@@ -892,10 +892,17 @@
     },
     {
       "name": "R_00 target motion and story object parity",
-      "evidence": "docs/reverse-engineering/startup-window-and-main-menu-20261103.md; docs/reverse-engineering/parity-closure-ledger.md; tests/fixtures/native-r00-dialogue-effect-marker.json; tests/fixtures/native-r00-dialogue-effect-pause.json; tests/e2e/native-startup-visibility.spec.ts; tests/e2e/s00-load.spec.ts; src/app/session.ts; src/host/battleCanvas.ts; docs/native-main/pseudocode/00426bd5.c; docs/native-main/pseudocode/004132d4.c; docs/native-main/pseudocode/004272c5.c; docs/native-main/pseudocode/00429159.c; docs/native-main/pseudocode/0047631d.c; docs/native-main/pseudocode/004602e0.c; tools/fix_remake_icon_transparency.py",
+      "evidence": "docs/reverse-engineering/startup-window-and-main-menu-20261103.md; docs/reverse-engineering/parity-closure-ledger.md; tests/fixtures/native-r00-dialogue-effect-marker.json; tests/fixtures/native-r00-dialogue-effect-pause.json; tests/fixtures/native-r00-dialogue-effect-sequence.json; tests/e2e/native-startup-visibility.spec.ts; tests/e2e/s00-load.spec.ts; src/app/session.ts; src/host/battleCanvas.ts; docs/native-main/pseudocode/00426bd5.c; docs/native-main/pseudocode/004132d4.c; docs/native-main/pseudocode/004272c5.c; docs/native-main/pseudocode/00429159.c; docs/native-main/pseudocode/0047631d.c; docs/native-main/pseudocode/004602e0.c; tools/fix_remake_icon_transparency.py",
       "metric": "0x426BD5 clears 0x80 memory-backed slots; opcode 50 reaches identities 4277/4096/4253/4278 at native cells and screen rectangles; first R_00 dialogue direction/state/path fields and MARK.E5 type-1 rectangle/hash match native; panel differs by 0 pixels and the full frame by 11 animation-phase pixels with zero mode-3 render entries",
       "passed": true,
       "scope": "Verified for the first R_00 dialogue direction/projection, native no-tick dialogue pause, MARK.E5 marker hash, target cells, nonempty indexed PMAPOBJ render, blank painted header and transparent toolbar emblems; the full frame retains 11 animation-phase pixels and exact palette phase remains open"
+    },
+    {
+      "name": "R_00 eight-dialogue effect record sequence",
+      "evidence": "tests/fixtures/native-r00-dialogue-effect-sequence.json; analysis/live-startup-20261109-114804/events.jsonl; tests/e2e/native-startup-visibility.spec.ts; src/host/battleCanvas.ts; src/app/session.ts; docs/native-main/pseudocode/0042d5f1.c; docs/native-main/pseudocode/004289f8.c; docs/native-main/pseudocode/00428a69.c; docs/native-main/pseudocode/004132d4.c",
+      "metric": "8/8 dialogue unit/effect records exact: unit, identity, active flags, cell, screen projection, direction, state, path bit and path offset",
+      "passed": true,
+      "scope": "Verified for the eight consecutive 0x42D5F1 panels captured from main-menu new game through the first R_00 dialogue segment; later dialogue segments and wall-clock palette phase remain open"
     },
     {
       "name": "R_00 observed moving-record cell trajectory",
@@ -1696,8 +1703,8 @@
       "scope": "Corpus indexes every complete checked-in live snapshot by raw state/actor/terrain hashes; 3 groups anchor slots 0/1/8, 3 groups differ only at the 0x4B3D08+5 idle phase, 8 map-1/45 fixed-seed terminals preserve complete characters/common/115 actors/camera/RNG, and the unit 235 status 2/3 endpoints are linked through opcode 83 -> 45A80F/45A7B7 -> 441744 -> 443120(actor,3) with 43FD34 mirror-bit clear. A real slot-8 Web E2E verifies status3, hidden/occupancy release and mirror clear; the all-slot E2E checks 10x115 actor rows, all mapped state fields, all 250x5 entries and decode-time phase"
     }
   ],
-  "passed": 242,
-  "total": 242,
+  "passed": 243,
+  "total": 243,
   "open_scope": [
     "dynamic indirect render-entry coverage for later story scenes and arbitrary state variants beyond the sampled new-game, slot-0 battle, slot-2 R_36, slot-9 R_02, slot-3 R_45, slot-4 R_43, slot-5 R_36, slot-6 R_01 and slot-7 R_45 traces",
     "opcode-45 story branch selection and battle/EEX continuation beyond the captured opcode-7 party-confirm branch, and selected-object PMAPOBJ controller states beyond the captured default slot-2 loop",
