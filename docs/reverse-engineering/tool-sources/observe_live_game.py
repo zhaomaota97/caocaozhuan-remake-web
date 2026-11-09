@@ -246,9 +246,9 @@ def main():
     parser.add_argument('--start-new',action='store_true')
     parser.add_argument('--advance-story',action='store_true',help='periodically press Enter/Space after starting a new game')
     parser.add_argument(
-        '--advance-story-after-party',action='store_true',
-        help='with --advance-story, hold synthesized story input until the '
-             'native loaded-party confirmation has been sent'
+        '--advance-story-on-native-wait',action='store_true',
+        help='with --advance-story, synthesize input only while the native '
+             'story-wait hook is active'
     )
     parser.add_argument('--advance-story-until-player',action='store_true',help='keep advancing story dialogue until the native player deployment slots become controllable')
     parser.add_argument('--campaign-player-ready',action='store_true',help='after a loaded campaign scene transitions to the player side, derive readiness from active controlled actors instead of the S00 deployment cells')
@@ -7448,8 +7448,8 @@ rpc.exports.invokeTargetResourcePanel=function(options){
                     record(dict(event='action',name='probe-toolbar',probes=probes));toolbar_probed=True
                 if (args.advance_story and story_started and not direct_sent
                     and party_dialog is None
-                    and (not args.advance_story_after_party
-                         or party_confirmation_sent)
+                    and (not args.advance_story_on_native_wait
+                         or script.exports_sync.story_wait_depth()>0)
                     and not any(candidate['class_name']=='#32770'
                                 for candidate in windows)
                     and time.time()-party_dialog_last_seen_at>=3
