@@ -3931,7 +3931,14 @@ test('enemy AI searches reachable cells through 0x438308 before acting',async({p
     }
     session.currentSide='enemy';
     const start={x:enemy.x,y:enemy.y};
+    let occupancyAtAnimationStart:number[]|undefined;
+    const originalMove=session.animateNativeMove.bind(session);
+    session.animateNativeMove=async(actor:any,path:number[])=>{
+      occupancyAtAnimationStart=[...port.state.occupancy];
+      return originalMove(actor,path);
+    };
     const plan=await session.chooseAiAction(enemy,[player]);
+    session.animateNativeMove=originalMove;
     return{
       plan:plan&&{
         kind:plan.kind,x:plan.x,y:plan.y,
@@ -3939,13 +3946,22 @@ test('enemy AI searches reachable cells through 0x438308 before acting',async({p
         start,
         targetSlot:plan.target.slot
       },
-      debug:session.lastAiTurnDebug
+      debug:session.lastAiTurnDebug,
+      startOccupancy:occupancyAtAnimationStart?.[
+        start.y*port.state.width+start.x
+      ],
+      targetOccupancy:plan?occupancyAtAnimationStart?.[
+        plan.y*port.state.width+plan.x
+      ]:undefined,
+      enemySlot:enemy.slot
     };
   });
   expect(result.plan,JSON.stringify(result)).toBeTruthy();
   expect(result.plan!.steps).toBeGreaterThan(0);
   expect({x:result.plan!.x,y:result.plan!.y}).not.toEqual(result.plan!.start);
   expect(result.plan!.targetSlot).toBeGreaterThanOrEqual(0);
+  expect(result.startOccupancy).toBe(result.enemySlot);
+  expect(result.targetOccupancy).toBe(0xff);
 });
 
 test('enemy movement clears the prior tile and never shares a final cell',async({page})=>{

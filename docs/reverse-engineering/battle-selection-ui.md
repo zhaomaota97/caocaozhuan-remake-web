@@ -114,6 +114,17 @@ movement. The same state-only E2E records destination refresh flags
 movement respectively, and the existing AI cell/no-overlap and live-origin
 regressions still pass.
 
+The inline `0x43A956` planner operates on a copied `workActor` before the
+browser presents the path. Previously its `0x442AE4`, `0x442ABB` and
+`0x44A88A` host sinks mutated the live occupancy table and repainted the
+surface during planning, so the destination could appear occupied before the
+visible actor moved. Those three presentation sinks are now deferred, while
+`0x44201B` records the direction sequence. The live animation performs the
+clear, step walk, completion refresh and final surface update after planning.
+The focused enemy-search E2E snapshots occupancy exactly when
+`animateNativeMove` begins and requires the origin still owned and the planned
+destination still empty.
+
 Strategy selection uses the separate native range state from `0x4539DC` and
 `0x452898`. `0x45533D` clears the `0x12C0` influence layer, fills it through
 `0x436586`, then builds the `0x4AF4A8` cursor mask from the effect shape.

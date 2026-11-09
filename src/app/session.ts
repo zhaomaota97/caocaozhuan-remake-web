@@ -11155,6 +11155,17 @@ export class S00Session {
             call:(leaf,...leafArgs)=>{
               if(leaf==='44201b'){
                 simulatedPath.push(Number(leafArgs[1])&3);
+                return 0;
+              }
+              // 0x43A956 operates on workActor while the browser is still
+              // planning its presentation. Its occupancy and surface calls
+              // are the live path transaction, not planner side effects.
+              // Defer them to animateNativeMove so the destination is not
+              // occupied before the visible unit reaches it.
+              if(
+                leaf==='442ae4'||leaf==='442abb'||leaf==='44a88a'
+              ){
+                return 0;
               }
               return dispatch(leaf,...leafArgs);
             }
