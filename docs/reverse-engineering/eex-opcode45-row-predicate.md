@@ -242,9 +242,13 @@ The R_36 branch `1:1` post-body capture distinguishes the input boundaries:
 
 Web previously ran the selected `1:1` body during the scan pass. That consumed
 the first dialogue and left `resumeNativeCampaignSave()` awaiting a click, so
-the captured restart prefix never returned. The restart pass now yields after
-predicate selection when `lastCampaignObjectIndex !== 0xFFFF`; the synthetic
-oracle path continues into the body immediately.
+the captured restart prefix never returned. The queue boundary now carries the
+input-transaction source explicitly: a later standalone resume scans
+predicates and yields after selection, while a resume reached from the same
+native object-selection or sortie transaction continues into the selected
+body. `lastCampaignObjectIndex` is diagnostic state, not a control-flow input;
+using `0xFFFF` identity as a proxy also classified unrelated resume inputs
+incorrectly.
 
 Evidence:
 
