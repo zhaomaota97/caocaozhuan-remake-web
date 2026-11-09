@@ -516,3 +516,9 @@ presentation or turn mutation. The existing twenty-turn E2E adds one attempted
 advance after the final snapshot and requires it to return `false` with RNG,
 turn index and native state unchanged. The complete twenty-turn regression
 passes in `10.7m`.
+
+The visible end-turn control now consumes the same state byte in `updateStatus`
+instead of relying only on host booleans. A focused browser test toggles the
+native terminal byte and requires the control to become disabled and then
+enabled again when the native gate returns to zero. This keeps the host button
+state and the controller guard on one authoritative native condition.

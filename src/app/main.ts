@@ -726,7 +726,9 @@ const updateStatus=()=>{
     :'剧情阶段';
   status.textContent=`原生单位 ${shown} / ${state.units.length}，第 ${session?.nativeHudTurn()??1} 回合 · ${phase}，已注册函数 ${nativeFunctions().length}`;
   endTurn.disabled=!session?.openingComplete||Boolean(session?.inTransition)
-    ||session?.currentSide!=='player'||Boolean(session?.battleEnded);
+    ||session?.currentSide!=='player'||Boolean(session?.battleEnded)
+    // 0x44EEC5's ordinary turn loop is gated by state +0x01 == 0.
+    ||state.memory.readU8(0x004b3d08+1)!==0;
   saveBattle.disabled=!session?.openingComplete||Boolean(session?.inTransition);
   loadBattle.disabled=!session?.openingComplete||Boolean(session?.inTransition);
   settingsBattle.disabled=!session?.openingComplete;

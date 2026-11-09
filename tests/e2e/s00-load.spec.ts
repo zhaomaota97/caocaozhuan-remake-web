@@ -3105,6 +3105,25 @@ test('S00 end turn preserves the campaign-facing turn after session reset',async
   });
 });
 
+test('end-turn control follows the native battle terminal gate',async({page})=>{
+  await page.goto('/?scenario=0&skipStory=1',{waitUntil:'domcontentloaded'});
+  await waitForNativeOpening(page);
+  const button=page.locator('#end-turn');
+  await expect(button).toBeEnabled();
+  await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    port.state.memory.writeU8(0x004b3d08+1,3);
+    port.session.onChange();
+  });
+  await expect(button).toBeDisabled();
+  await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    port.state.memory.writeU8(0x004b3d08+1,0);
+    port.session.onChange();
+  });
+  await expect(button).toBeEnabled();
+});
+
 test('strategy 0x43F917 ignores the cached attack mode',async({page})=>{
   await page.goto('/?arena=1&skipStory=1&debug=1');
   await expect.poll(()=>page.evaluate(()=>Boolean(
