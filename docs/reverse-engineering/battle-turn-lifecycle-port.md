@@ -94,7 +94,10 @@ overlay phase override takes over; the focused E2E freezes idle ticks and
 requires the original phase after completion.
 The same E2E now verifies the `0x453C17 -> 0x453E81` view lifecycle: the 4x3
 rectangle is live and pending flag `+0x50` is `1` while the panel overlay is
-drawn, then `0x453E32` consumes it back to `0` at completion.
+drawn, then `0x453E32` consumes it back to `0` at completion. The updated
+rectangle and pending bit are committed to live `0x4B4250` before the overlay
+paint, so nested native callers do not observe a renderer-only mirror. The E2E
+checks both the local view and live memory values during the panel.
 After the hold, Web now executes the same `0x45461C -> 0x453E32` panel tail:
 the live cursor pair `+0x54/+0x55` is cleared through the registered cursor
 function, the `0x454003` cache pair is synchronized to `0xFF`, and the pending

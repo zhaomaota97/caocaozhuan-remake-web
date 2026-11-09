@@ -7887,6 +7887,10 @@ export class BattleCanvas {
       this.battlefieldRangeView.bytes[0x46]=4;
       this.battlefieldRangeView.bytes[0x47]=3;
       nativeSetBattleViewPending(this.nativeBattlefieldViewState(),true);
+      // 0x4B4250 is the live native view record; panel mode must expose the
+      // updated rectangle and pending bit to any nested native caller, not
+      // only to the renderer's local mirror.
+      this.commitNativeBattleViewRecord();
       this.rangeViewPresentationHistory.push({
         kind:'target-resource',unitId:this.unitId(unit),
         frameCellX,frameCellY,

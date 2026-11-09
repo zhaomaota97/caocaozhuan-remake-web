@@ -5643,11 +5643,19 @@ test('compact target resources render the native panel overlay',async({page})=>{
     renderer.animating=true;
     let overlayDraws=0;
     let pendingDuringPanel:number|undefined;
+    let livePendingDuringPanel:number|undefined;
+    let liveRectDuringPanel:number[]|undefined;
     const original=renderer.drawNativeTargetResourceOverlay.bind(renderer);
     renderer.drawNativeTargetResourceOverlay=()=>{
       overlayDraws++;
       if(pendingDuringPanel===undefined){
         pendingDuringPanel=renderer.nativeBattlefieldRangeViewBytes()[0x50];
+        const live=port.state.memory.bytes.subarray(
+          0x004b4250-port.state.memory.base,
+          0x004b4250-port.state.memory.base+0x70
+        );
+        livePendingDuringPanel=live[0x50];
+        liveRectDuringPanel=[live[0x44],live[0x45],live[0x46],live[0x47]];
       }
       original();
     };
@@ -5665,6 +5673,8 @@ test('compact target resources render the native panel overlay',async({page})=>{
     return{
       overlayDraws,
       pendingDuringPanel,
+      livePendingDuringPanel,
+      liveRectDuringPanel,
       pendingAfterPanel:renderer.nativeBattlefieldRangeViewBytes()[0x50],
       animationPhase:port.state.memory.readU8(0x004b3d0d),
       history:renderer.nativeTargetResourcePresentationState().at(-1)
@@ -5672,6 +5682,8 @@ test('compact target resources render the native panel overlay',async({page})=>{
   });
   expect(result.overlayDraws).toBeGreaterThan(1);
   expect(result.pendingDuringPanel).toBe(1);
+  expect(result.livePendingDuringPanel).toBe(1);
+  expect(result.liveRectDuringPanel?.slice(2)).toEqual([4,3]);
   expect(result.pendingAfterPanel).toBe(0);
   expect(result.animationPhase).toBe(2);
   expect(result.history).toMatchObject({
