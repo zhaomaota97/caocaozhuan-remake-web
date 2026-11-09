@@ -323,6 +323,13 @@ for the next browser interval. A focused E2E spies the scheduler and requires
 one synchronous request from the reload boundary, and the save-restore roster
 E2E remains green.
 
+Initial startup has the same dependency in a different order: the effect table
+is installed before the session connects global RNG `0x48ECD4`. The first safe
+point for an effect iteration is that first `setNativeGameRng` connection.
+Web now requests exactly one initial iteration there and does not repeat it on
+later RNG replacements. A separate scheduler-state E2E calls the setter twice
+and requires one request.
+
 The tick differential found two host defects. The `0x48B920` direction-table
 adapter had used an all-zero table instead of the 19 extracted 9-byte native
 definitions, and `0x42A4F5` exposed only two bytes of the selected definition,

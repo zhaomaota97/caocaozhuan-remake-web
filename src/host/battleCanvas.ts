@@ -5725,7 +5725,9 @@ export class BattleCanvas {
   }
 
   setNativeGameRng(rng:NativeGameRng):void{
+    const firstConnection=this.nativeGameRng===undefined;
     this.nativeGameRng=rng;
+    if(firstConnection)this.requestNativeEffectSequenceTick();
   }
 
   nativeGameRngState():number|undefined{

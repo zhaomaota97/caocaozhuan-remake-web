@@ -2712,6 +2712,33 @@ test('restored effect tables request the first native scene iteration immediatel
   expect(result.requests).toBe(1);
 });
 
+test('initial native RNG connection requests exactly one first scene iteration',async({page})=>{
+  await page.goto('/?arena=1&skipStory=1&debug=1');
+  await expect.poll(()=>page.evaluate(()=>Boolean(
+    (window as any).nativePort?.session?.openingComplete
+  )),{timeout:30_000}).toBe(true);
+  const result=await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const renderer=port.renderer;
+    const originalRng=renderer.nativeGameRng;
+    const originalTick=renderer.tickNativeEffectSequences.bind(renderer);
+    let requests=0;
+    renderer.tickNativeEffectSequences=async()=>{
+      requests++;
+    };
+    try{
+      renderer.nativeGameRng=undefined;
+      renderer.setNativeGameRng(port.session.rng);
+      renderer.setNativeGameRng(port.session.rng);
+    }finally{
+      renderer.tickNativeEffectSequences=originalTick;
+      renderer.nativeGameRng=originalRng;
+    }
+    return requests;
+  });
+  expect(result).toBe(1);
+});
+
 test('battlefield scrolling commits native cells and refreshes hover geometry',async({browser})=>{
   // The native client geometry follows the desktop work area, not merely the
   // browser content viewport. Supply both so the selected S00 unit is not
