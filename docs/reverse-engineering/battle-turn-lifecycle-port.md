@@ -92,6 +92,9 @@ pre-dark captures temporarily write global byte `0x4B3D0D`, but `0x450036`
 does not own that global. Web restores the caller phase before the explicit
 overlay phase override takes over; the focused E2E freezes idle ticks and
 requires the original phase after completion.
+The same E2E now verifies the `0x453C17 -> 0x453E81` view lifecycle: the 4x3
+rectangle is live and pending flag `+0x50` is `1` while the panel overlay is
+drawn, then `0x453E32` consumes it back to `0` at completion.
 After the hold, Web now executes the same `0x45461C -> 0x453E32` panel tail:
 the live cursor pair `+0x54/+0x55` is cleared through the registered cursor
 function, the `0x454003` cache pair is synchronized to `0xFF`, and the pending

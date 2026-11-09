@@ -5606,9 +5606,13 @@ test('compact target resources render the native panel overlay',async({page})=>{
     port.state.memory.writeU8(0x004b3d0d,2);
     renderer.animating=true;
     let overlayDraws=0;
+    let pendingDuringPanel:number|undefined;
     const original=renderer.drawNativeTargetResourceOverlay.bind(renderer);
     renderer.drawNativeTargetResourceOverlay=()=>{
       overlayDraws++;
+      if(pendingDuringPanel===undefined){
+        pendingDuringPanel=renderer.nativeBattlefieldRangeViewBytes()[0x50];
+      }
       original();
     };
     try{
@@ -5624,11 +5628,15 @@ test('compact target resources render the native panel overlay',async({page})=>{
     }
     return{
       overlayDraws,
+      pendingDuringPanel,
+      pendingAfterPanel:renderer.nativeBattlefieldRangeViewBytes()[0x50],
       animationPhase:port.state.memory.readU8(0x004b3d0d),
       history:renderer.nativeTargetResourcePresentationState().at(-1)
     };
   });
   expect(result.overlayDraws).toBeGreaterThan(1);
+  expect(result.pendingDuringPanel).toBe(1);
+  expect(result.pendingAfterPanel).toBe(0);
   expect(result.animationPhase).toBe(2);
   expect(result.history).toMatchObject({
     branch:'compact',unitId:0,itemFrames:0,finalWait:8

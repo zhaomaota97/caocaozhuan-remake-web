@@ -141,7 +141,9 @@ import {nativeShadePalette41e405}
   from '../native/functions/paletteFade';
 import {nativePresentEquipmentGrowth4083ef}
   from '../native/functions/equipmentGrowthNotification';
-import {nativeRefreshUnitCell} from '../native/functions/battleView';
+import {
+  nativeRefreshUnitCell,nativeSetBattleViewPending
+} from '../native/functions/battleView';
 import {
   nativeCleanupEffectSystem42b6b2,nativeTeardownEffectSystem42b5f0
 }
@@ -7883,6 +7885,7 @@ export class BattleCanvas {
       this.battlefieldRangeView.bytes[0x45]=frameCellY;
       this.battlefieldRangeView.bytes[0x46]=4;
       this.battlefieldRangeView.bytes[0x47]=3;
+      nativeSetBattleViewPending(this.nativeBattlefieldViewState(),true);
       this.rangeViewPresentationHistory.push({
         kind:'target-resource',unitId:this.unitId(unit),
         frameCellX,frameCellY,
