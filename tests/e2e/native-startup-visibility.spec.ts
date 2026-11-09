@@ -15,6 +15,11 @@ const nativeR00SequenceFrames=JSON.parse(readFileSync(
     identity:number;beforeBytes:number[];afterBytes:number[];
   }>}>;
 };
+const nativeR00EffectTargets=JSON.parse(readFileSync(
+  'tests/fixtures/native-r00-effect-targets.json','utf8'
+)) as {targets:Array<{
+  identity:number;result:number;beforeFlags:number;afterFlags:number;
+}>};
 const nativeR00DialogueMarker=JSON.parse(readFileSync(
   'tests/fixtures/native-r00-dialogue-effect-marker.json','utf8'
 )) as {
@@ -495,19 +500,25 @@ test('R00 moving effect records preserve native tick cells and projected fields'
     const trace=(window as any).nativePort.renderer
       .nativeEffectTargetBindingState().trace as Array<{
         identity:number;status:number;pathBit:number;observedAt:number;
-        completedAt:number;
+        completedAt:number;beforeFlags:number;afterFlags:number;
       }>;
     const start=trace[0]?.observedAt??0;
     return trace.map(row=>({
       identity:row.identity,status:row.status,pathBit:row.pathBit,
       elapsed:row.observedAt-start,
-      duration:row.completedAt-row.observedAt
+      duration:row.completedAt-row.observedAt,
+      beforeFlags:row.beforeFlags,afterFlags:row.afterFlags
     }));
   });
   expect(effectTargets.map(row=>[row.identity,row.status,row.pathBit])).toEqual([
     [4277,0,0],[4277,0,0],[4096,0,1],[4253,0,2],
     [4277,0,0],[4096,0,1],[4278,0,2],[4253,0,3]
   ]);
+  expect(effectTargets.map(row=>[
+    row.beforeFlags,row.afterFlags
+  ])).toEqual(nativeR00EffectTargets.targets.map(row=>[
+    row.beforeFlags,row.afterFlags
+  ]));
   expect(effectTargets.every(row=>row.duration>=0)).toBe(true);
   if(process.env.R00_TARGET_TIMING_OUTPUT)writeFileSync(
     process.env.R00_TARGET_TIMING_OUTPUT,JSON.stringify(effectTargets)

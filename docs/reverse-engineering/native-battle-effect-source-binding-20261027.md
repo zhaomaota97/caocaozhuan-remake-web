@@ -469,6 +469,13 @@ rendering time from being misreported as EEX call spacing. Earlier Web timing
 values in `analysis/r00-web-effect-target-timing.json` were completion-based
 and are not a valid wall-clock parity oracle.
 
+Each trace row also records the shared `0x42852F` direction-bit word before and
+after the call. The focused R00 E2E compares all eight transactions against
+`tests/fixtures/native-r00-effect-targets.json`, including the exact flags
+sequence `0 -> 1`, `1 -> 1`, `1 -> 3`, `3 -> 7`, `7 -> 1`, `1 -> 3`,
+`3 -> 7`, `7 -> 15`. This closes the target-transaction flag evidence without
+substituting the final aggregate flag value for per-call side effects.
+
 The shared-table audit exposed one battle-only boundary. `0x429C95` prune
 semantics cannot be applied indiscriminately to the battle sequence timer:
 the same `0x49CF68` table also contains unit-bound actor render records. The
