@@ -3861,6 +3861,8 @@ treated zero as an "unlimited" sentinel and skipped the retreat transition.
 `S00Session.applyNativeTurnLimitBoundary` now uses the same direct comparison,
 and `tests/unit/session-turn-limit-zero.test.ts` pins the retreat prompt,
 battle phase `3`, terminal `+0x14` reset, zero camera and terminal callback.
+The HUD also no longer substitutes a scenario default through `||` when the
+live native limit is zero; its displayed value remains the native `0/0` state.
 
 The same audit found an independent opcode 66/67 state defect. Native
 `0x411D63/0x411D8E` invoke `0x44C658/0x44C74D`, which may write interpreter

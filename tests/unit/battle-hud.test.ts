@@ -292,6 +292,7 @@ describe('native battle HUD',()=>{
       weather:{x:406,y:1,width:216,height:50}
     });
     expect(NATIVE_BATTLE_TURN_FORMAT).toBe('回合数  %3d/%2d');
+    expect(nativeFormatBattleTurnLabel(0,0)).toBe('回合数    0/ 0');
     expect(nativeFormatBattleTurnLabel(2,20)).toBe('回合数    2/20');
     expect(nativeFormatBattleTurnLabel(123,40)).toBe('回合数  123/40');
   });

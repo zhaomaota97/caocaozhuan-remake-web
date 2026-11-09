@@ -666,8 +666,10 @@ const updateNativeHud=()=>{
   const phase=session?.battleStarted&&session.currentSide
     ?nativeHudPhaseNames[session.currentSide]:'\u5267\u60c5\u9636\u6bb5';
   const turn=session?.nativeHudTurn()??1;
-  const turnLimit=session?.turnLimit||battleTurnLimits[battleScenario]||0;
-  const defaultTurnName=nativeFormatBattleTurnLabel(turn,turnLimit||0);
+  // The live native byte is authoritative even when it is zero. Falling back
+  // with `||` hid the terminal zero-limit state behind a scenario default.
+  const turnLimit=session?.turnLimit??battleTurnLimits[battleScenario]??0;
+  const defaultTurnName=nativeFormatBattleTurnLabel(turn,turnLimit);
   const storyHeader=session?.nativeStoryHeaderState();
   const savedCampaignHeader=Boolean(activeNativeSaveHeader?.title?.trim());
   const compactToolbar=Boolean(
