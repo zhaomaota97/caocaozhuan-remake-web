@@ -812,6 +812,58 @@ test('leaving battlefield for native window chrome clears hover and edge scrolli
   });
 });
 
+test('stationary overlay insertion invalidates native battlefield hover',async({page})=>{
+  await page.goto('/?scenario=0&skipStory=1');
+  await expect.poll(()=>page.evaluate(()=>Boolean(
+    (window as any).nativePort?.session?.openingComplete
+  )),{timeout:30_000}).toBe(true);
+  const point=await page.evaluate(()=>{
+    const renderer=(window as any).nativePort.renderer;
+    renderer.cameraX=96;
+    renderer.cameraY=192;
+    renderer.syncNativeBattlefieldCameraFields();
+    renderer.draw();
+    return renderer.tileClientPoint(8,10);
+  });
+  await page.mouse.move(point.x,point.y);
+  await expect.poll(()=>page.evaluate(()=>{
+    const renderer=(window as any).nativePort.renderer;
+    return{
+      inside:renderer.pointerInsideBattlefield,
+      cursor:renderer.nativeBattlefieldCursorCell()
+    };
+  })).toEqual({inside:true,cursor:{x:6,y:6}});
+
+  await page.evaluate(({x,y})=>{
+    const blocker=document.createElement('div');
+    blocker.id='stationary-native-pointer-blocker';
+    Object.assign(blocker.style,{
+      position:'fixed',left:`${x}px`,top:`${y}px`,
+      width:'8px',height:'8px',zIndex:'9999'
+    });
+    document.body.append(blocker);
+    (window as any).nativePort.renderer.refreshNativePointerHover();
+  },point);
+  await expect.poll(()=>page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const renderer=port.renderer;
+    return{
+      inside:renderer.pointerInsideBattlefield,
+      valid:renderer.pointerPositionValid,
+      cursor:renderer.nativeBattlefieldCursorCell(),
+      global:[
+        port.state.memory.readU8(0x004b4248),
+        port.state.memory.readU8(0x004b4249)
+      ]
+    };
+  })).toEqual({
+    inside:false,valid:false,cursor:{x:0xff,y:0xff},global:[0xff,0xff]
+  });
+  await page.evaluate(()=>{
+    document.querySelector('#stationary-native-pointer-blocker')?.remove();
+  });
+});
+
 test('every visible battlefield cell maps pointer coordinates to one native cursor cell',async({page})=>{
   await page.setViewportSize({width:900,height:650});
   await page.goto('/?scenario=0&skipStory=1');

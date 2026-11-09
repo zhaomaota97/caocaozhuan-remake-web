@@ -7134,11 +7134,18 @@ export class BattleCanvas {
 
   refreshNativePointerHover():void{
     const pointer=this.latestClientPointer;
-    if(
-      !pointer.valid
-      ||this.edgeScrollInterval!==undefined
-      ||document.elementFromPoint(pointer.x,pointer.y)!==this.canvas
-    )return;
+    if(!pointer.valid)return;
+    if(document.elementFromPoint(pointer.x,pointer.y)!==this.canvas){
+      // A modal can open under a stationary pointer without producing a fresh
+      // pointerleave event. 0x454003 would no longer own a battlefield cell in
+      // that window, so clear the previous 0x45461C/0x4544D3 transaction rather
+      // than leaving NamePut and edge-scroll state latched behind the popup.
+      if(this.pointerInsideBattlefield||this.pointerPositionValid){
+        this.clearPointerHover();
+      }
+      return;
+    }
+    if(this.edgeScrollInterval!==undefined)return;
     this.handlePointerMove(new PointerEvent('pointermove',{
       clientX:pointer.x,clientY:pointer.y,buttons:pointer.buttons
     }));
