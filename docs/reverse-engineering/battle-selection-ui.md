@@ -195,6 +195,12 @@ the same pointer frame; after that commit the test requires the exact invariant
 `view = global - cameraCell` and `global == cache` for every cell. This covers
 coordinate mapping across the complete viewport rather than only one sample.
 
+The full-screen `0x44AC28` phase transition now has an explicit wheel-ownership
+regression. With all map columns revealed and a native 48-pixel `我方回合` text
+layer active, a real Canvas `WheelEvent` must be consumed by the transition and
+leave both camera dwords and the complete Canvas image unchanged. This protects
+the centered phase label from Web-only scrolling during the overlay.
+
 All camera producers now share the same viewport-camera synchronization and
 pointer re-query transaction. The wheel host advances one native 48-pixel
 camera cell, while `0x454709` owns edge cursor modes and repeated edge scroll.

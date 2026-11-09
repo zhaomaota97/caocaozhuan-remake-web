@@ -812,6 +812,41 @@ test('every visible battlefield cell maps pointer coordinates to one native curs
   expect(result).toEqual({checked:198,mismatches:[]});
 });
 
+test('battle phase overlay owns the wheel and keeps its text fixed',async({page})=>{
+  await page.goto('/?scenario=0&skipStory=1');
+  await waitForNativeOpening(page);
+  const result=await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const renderer=port.renderer;
+    const canvas=document.querySelector<HTMLCanvasElement>('#battle')!;
+    renderer.cameraX=96;
+    renderer.cameraY=96;
+    renderer.syncNativeBattlefieldCameraFields();
+    renderer.beginNativeBattlePhaseTransition(0x28,18,11);
+    for(let column=0;column<18;column++){
+      renderer.setNativeBattlePhaseColumn(column);
+    }
+    renderer.addNativeBattlePhaseText(
+      '我方回合',{left:80,top:120,right:560,bottom:368},48,0x12,0
+    );
+    renderer.draw();
+    const before={
+      camera:[renderer.cameraX,renderer.cameraY],
+      image:canvas.toDataURL()
+    };
+    const accepted=!canvas.dispatchEvent(new WheelEvent('wheel',{
+      bubbles:true,cancelable:true,deltaY:120
+    }));
+    const after={
+      camera:[renderer.cameraX,renderer.cameraY],
+      image:canvas.toDataURL()
+    };
+    return{accepted,before,after};
+  });
+  expect(result.accepted).toBe(true);
+  expect(result.after).toEqual(result.before);
+});
+
 test('enemy side entry applies native 0x44DF61 turn damage to flagged actors',async({page})=>{
   test.setTimeout(60_000);
   await page.goto('/?scenario=0&skipStory=1&debug=1');
