@@ -1,0 +1,1257 @@
+{
+  "generated": "2026-11-07",
+  "passedChecks": 243,
+  "totalChecks": 243,
+  "checks": [
+    {
+      "name": "runtime Ls12 decoder",
+      "metric": "3/3 byte comparisons",
+      "passed": true
+    },
+    {
+      "name": "native map readers",
+      "metric": "784646/784646",
+      "passed": true
+    },
+    {
+      "name": "save object codec",
+      "metric": "5120/5120",
+      "passed": true
+    },
+    {
+      "name": "0x40AA39 arbitrary owner-draw color inputs",
+      "metric": "1176/1176 native/Web cases; all 256 channel values; all 256 palette indices",
+      "passed": true
+    },
+    {
+      "name": "0x427FF2 arbitrary PMAP map masks",
+      "metric": "265/265 native/Web cases; 4000 words / tile-index / stride / X-wrap states",
+      "passed": true
+    },
+    {
+      "name": "live R_36 branch 1/1 selection",
+      "metric": "row1 0xFFFF/result0 -> row1 20/result1 -> cursor5015 opcode20",
+      "passed": true
+    },
+    {
+      "name": "live R_36 branch 1/1 post-dialogue continuation",
+      "metric": "native cursor5015 -> 3 waits -> 5101 -> restart4884/7; Web trace contains 5101/opcode0",
+      "passed": true
+    },
+    {
+      "name": "live selected-object R_36 branches 1/2-1/7",
+      "metric": "6/6 native body offsets matched by 6/6 Web eexCommandTrace assertions",
+      "passed": true
+    },
+    {
+      "name": "live R_36 opcode-45 predicate matrix",
+      "metric": "7/7 predicate matches; branches 1/1-1/7 bodies captured",
+      "passed": true
+    },
+    {
+      "name": "live slot-2 scene-controller entry",
+      "metric": "runtime mode 2; exact 4298B6/40B913/4281B3/428160/427F8E/427FF2/427A94/429908 chain; 21 controller/render iterations",
+      "passed": true
+    },
+    {
+      "name": "battle save codec",
+      "metric": "1160/1160",
+      "passed": true
+    },
+    {
+      "name": "combat magnitude",
+      "metric": "839/839",
+      "passed": true
+    },
+    {
+      "name": "EEX body structure",
+      "metric": "2320 byte-exact round trips",
+      "passed": true
+    },
+    {
+      "name": "EEX dispatcher",
+      "metric": "59/59",
+      "passed": true
+    },
+    {
+      "name": "structured story export",
+      "metric": "9420 strings / 0 CP936 errors",
+      "passed": true
+    },
+    {
+      "name": "EEX body lossless roundtrip",
+      "metric": "2320/2320 byte-exact",
+      "passed": true
+    },
+    {
+      "name": "on-disk format inventory",
+      "metric": "239 files",
+      "passed": true
+    },
+    {
+      "name": "effect blend",
+      "metric": "72/72 batches",
+      "passed": true
+    },
+    {
+      "name": "status recovery",
+      "metric": "2640/2640",
+      "passed": true
+    },
+    {
+      "name": "Imsg fixed messages",
+      "metric": "921 fixed records / CP936",
+      "passed": true
+    },
+    {
+      "name": "Data.e5 reference audit",
+      "metric": "entries 0-5 explicit / 6-9 open",
+      "passed": true
+    },
+    {
+      "name": "live Data.e5 requests",
+      "metric": "requested 0-5 only",
+      "passed": true
+    },
+    {
+      "name": "live slot 0 snapshot",
+      "metric": "5/5 buffers",
+      "passed": true
+    },
+    {
+      "name": "live slot 8 snapshot",
+      "metric": "5/5 buffers",
+      "passed": true
+    },
+    {
+      "name": "latest live battle snapshot",
+      "metric": "5/5 buffers",
+      "passed": true
+    },
+    {
+      "name": "native target-list full matrix",
+      "metric": "2048 contexts / 5834 rows",
+      "passed": true
+    },
+    {
+      "name": "native AI movement search",
+      "metric": "all saved actor maps / non-origin browser action",
+      "passed": true
+    },
+    {
+      "name": "native AI score input integration",
+      "metric": "fixed-seed ordinary/effect scoring / live leader identity / class filter / coverage risk / 0x43AD1C target and movement state / 27-byte weapon-order table hash",
+      "passed": true
+    },
+    {
+      "name": "strategy attack-effect fallback parity",
+      "metric": "0x4218D6 UNIT_ATK surface selection / mode 1 mirrored composition / 0x45137C terrain clipping / 20 ms overlay restore / actor +6 coordinate / 0x45503F target origin / 0x454F10 target focus / 0x421879 client-center MEFF / 0x421CE5 effect-icon MEFF queue / target-view refresh",
+      "passed": true
+    },
+    {
+      "name": "native shop child controllers",
+      "metric": "3 modal procedures / native row authority",
+      "passed": true
+    },
+    {
+      "name": "native item-detail modal lifecycle",
+      "metric": "placement / command / destroy order",
+      "passed": true
+    },
+    {
+      "name": "native UI resource/control/cursor inventory",
+      "metric": "32 captures / 32 dialogs / 382 controls / 24 cursor modes / 4 floating children / APPMENU 3 roots 15 items",
+      "passed": true
+    },
+    {
+      "name": "host viewport overflow ownership",
+      "metric": "document vertical scroll locked / battlefield owns internal scrolling",
+      "passed": true
+    },
+    {
+      "name": "native cursor mode host dispatch",
+      "metric": "24 native modes / 12 application resources / 12 system cursors / reset",
+      "passed": true
+    },
+    {
+      "name": "Yuxi critical static chain",
+      "metric": "5/5",
+      "passed": true
+    },
+    {
+      "name": "ordinary hit static chain",
+      "metric": "5/5",
+      "passed": true
+    },
+    {
+      "name": "EEX low-frequency handler inventory",
+      "metric": "21 handlers indexed",
+      "passed": true
+    },
+    {
+      "name": "EEX low-frequency static semantics",
+      "metric": "21 high-confidence rows",
+      "passed": true
+    },
+    {
+      "name": "EEX low-frequency address crosscheck",
+      "metric": "21 opcode/handler matches",
+      "passed": true
+    },
+    {
+      "name": "DATA.E5 unused sparse entries",
+      "metric": "4/4 shape checks",
+      "passed": true
+    },
+    {
+      "name": "Koeicda export/message semantics",
+      "metric": "20 exports / 4 MP3Serv messages",
+      "passed": true
+    },
+    {
+      "name": "AutoDLL ASave jump analysis",
+      "metric": "ASave jump targets documented",
+      "passed": true
+    },
+    {
+      "name": "resource DLL common-code audit",
+      "metric": "4 resource DLLs share .text",
+      "passed": true
+    },
+    {
+      "name": "resource DLL resource map",
+      "metric": "304 resource records",
+      "passed": true
+    },
+    {
+      "name": "DLL static callgraph summary",
+      "metric": "6 DLL graphs / 1866 edges",
+      "passed": true
+    },
+    {
+      "name": "EEX opcode coverage matrix",
+      "metric": "108 opcode slots classified",
+      "passed": true
+    },
+    {
+      "name": "EEX opcode corpus usage",
+      "metric": "117 files / 2320 bodies including nested conditions",
+      "passed": true
+    },
+    {
+      "name": "live EEX cursor and opcode 20",
+      "metric": "26 dispatches / opcode 20 cursor",
+      "passed": true
+    },
+    {
+      "name": "native attack controller order",
+      "metric": "7 ordered stages documented",
+      "passed": true
+    },
+    {
+      "name": "native attack stage graph",
+      "metric": "7 source-backed stages",
+      "passed": true
+    },
+    {
+      "name": "battle faction/status predicates",
+      "metric": "shared EEX count semantics documented",
+      "passed": true
+    },
+    {
+      "name": "EEX high-frequency static semantics",
+      "metric": "opcodes 52 and 9 documented",
+      "passed": true
+    },
+    {
+      "name": "EEX high-frequency handler boundary",
+      "metric": "opcode 9 boundary / opcode 52 target call",
+      "passed": true
+    },
+    {
+      "name": "EEX opcode 52 effect dispatch",
+      "metric": "128-entry effect table semantics documented",
+      "passed": true
+    },
+    {
+      "name": "EEX opcode 52 effect lookup",
+      "metric": "3 live entries + missing key",
+      "passed": true
+    },
+    {
+      "name": "EEX opcode 9 effect queue",
+      "metric": "queue target/drain semantics documented",
+      "passed": true
+    },
+    {
+      "name": "EEX opcodes 48/50 semantics",
+      "metric": "high-frequency parameter branches documented",
+      "passed": true
+    },
+    {
+      "name": "EEX opcodes 48/50 targets",
+      "metric": "effect and actor target flows documented",
+      "passed": true
+    },
+    {
+      "name": "EEX opcode 48 target dispatch",
+      "metric": "active effect target / fixed modes",
+      "passed": true
+    },
+    {
+      "name": "EEX opcode 50 target boundary",
+      "metric": "missing/non-type4 return paths",
+      "passed": true
+    },
+    {
+      "name": "EEX opcode 50 full target path",
+      "metric": "two paths / bits 0 and 1 / native sequence release",
+      "passed": true
+    },
+    {
+      "name": "S00 saved fire overlays",
+      "metric": "27 records / four 200 ms native phases",
+      "passed": true
+    },
+    {
+      "name": "S00 fire overlay phase animation",
+      "metric": "4 native + 4 Web phases / 400 ms",
+      "passed": true
+    },
+    {
+      "name": "campaign runtime map effects",
+      "metric": "7 stored objects / runtime spawn 8 / native render order",
+      "passed": true
+    },
+    {
+      "name": "campaign save predicate branch selection",
+      "metric": "7 captures / zero story actors at load / sentinel at resume / predicate-selected branches / zero unsupported",
+      "passed": true
+    },
+    {
+      "name": "campaign native sortie continuation",
+      "metric": "mode-2 load / resource-297 native button / 605x484 party window",
+      "passed": true
+    },
+    {
+      "name": "EEX opcode 8/13/50 and sortie mode writes",
+      "metric": "common word +2 / mode-2 refresh / status 1 and 7 / opcode-50 reset / sortie tab-3 ordering / campaign battle flags unchanged",
+      "passed": true
+    },
+    {
+      "name": "native next actionable unit",
+      "metric": "slot-1 native rotation [3,5,6,7,8] / final 0x4B4238=5",
+      "passed": true
+    },
+    {
+      "name": "native AI action-order side state",
+      "metric": "slot-1 51 active +0x0B values / side ranges 0..0x22 and 0x23..0x72",
+      "passed": true
+    },
+    {
+      "name": "manual HP item menu result and inventory",
+      "metric": "action menu -> item menu -> Canvas target / max HP / acted / stock 1->0",
+      "passed": true
+    },
+    {
+      "name": "end-turn command-state handoff",
+      "metric": "native command byte 6 during AI / 0 on player return",
+      "passed": true
+    },
+    {
+      "name": "EEX opcode 63 zero-based Web bridge",
+      "metric": "turn index 1 -> displayed turn 2 / equality and less-than probes",
+      "passed": true
+    },
+    {
+      "name": "movement interpolation terrain masks",
+      "metric": "terrain 9 / native movement samples / masked alpha pixels / 32 terrain-13 layer combinations / nonzero overlay copy direction",
+      "passed": true
+    },
+    {
+      "name": "native actor status overlay mask matrix",
+      "metric": "512 captured flags/status/phase icon calls / 3 native icon resources / 812 live Canvas mask-phase-palette compositions / empty-mask gate",
+      "passed": true
+    },
+    {
+      "name": "native MARK status-icon call matrix",
+      "metric": "256 status/phase rows / 0x451913 icon calls / 3 raw 16x16 Mark indices / live native palette composition",
+      "passed": true
+    },
+    {
+      "name": "EEX opcode 37 coordinate bridge",
+      "metric": "live occupancy hit / empty-cell miss / zero unsupported predicates",
+      "passed": true
+    },
+    {
+      "name": "EEX segment-1 predicate inventory",
+      "metric": "13 predicate opcodes / config byte 64 hit and miss",
+      "passed": true
+    },
+    {
+      "name": "EEX all-scenario predicate bridge audit",
+      "metric": "58 scenarios / 5,002 predicates / zero unsupported",
+      "passed": true
+    },
+    {
+      "name": "EEX branch-body dispatch gate",
+      "metric": "all body action opcodes / R_58 opcode 15 / SVCMN write and reset",
+      "passed": true
+    },
+    {
+      "name": "EEX all-branch runner execution",
+      "metric": "2,320 bodies x 2 predicate paths / 4,640 runs / zero unsupported",
+      "passed": true
+    },
+    {
+      "name": "save confirmation prompt classification",
+      "metric": "fixed progress/save prompt / accepted and cancelled / no overwrite face",
+      "passed": true
+    },
+    {
+      "name": "native UI save/load round trip",
+      "metric": "slot 8 / mode 3 / 13 exact persistent snapshots",
+      "passed": true
+    },
+    {
+      "name": "battle-save live actor projection",
+      "metric": "cached view 1/2/(0,0) ignored; actor 77/13/(10,6) is encoded into the S partition and restored",
+      "passed": true
+    },
+    {
+      "name": "battle non-unit PMAPOBJ render integration",
+      "metric": "changed Canvas pixels / final 48x64 record rectangle / live records preserved when source binding fails or succeeds",
+      "passed": true
+    },
+    {
+      "name": "runtime opcode-48 effect render binding",
+      "metric": "runtime PMAP prerequisites / PMAP scene-index and 16-bit layer words / absolute source-base conversion / changed Canvas pixels",
+      "passed": true
+    },
+    {
+      "name": "0x426DB2 PMAPOBJ cache and object lifecycle",
+      "metric": "15-slot cache miss evicts the oldest class / type 0xCE uses default slot / all-128-object overflow uses default slot / cache hit avoids PMAPOBJ reload / non-0x1000 identity rejection / native-RNG random placement / 0x429017 awaits 0x41E405 and runs 0x426ABD before scanning / +0x28 collision scan / 0x429266 bounds-only neighbour expansion with 0xFEFF blocked cells / 0x42869C low-word exhaustion return / param-4 zeroing / fixed 0x3C000 workspace",
+      "passed": true
+    },
+    {
+      "name": "0x4284C5 path-bit allocation return contract",
+      "metric": "low bits 0..15 return the bit index / bits 16..31 preserve the mask high word / full bitmap returns 0xFFFF",
+      "passed": true
+    },
+    {
+      "name": "native 0x48B9D8 input-class table",
+      "metric": "256 bytes / PE file offset 0x8A3D8 / 0xE0=2, 0xEF=1 / SHA-256 6f3c60ebd9dfa1329276651f650f9731700abd0bfd24946924f4936cdc9aa14e",
+      "passed": true
+    },
+    {
+      "name": "0x426EFE effect-cache registration ownership",
+      "metric": "15-entry cache lookup registered in effectSpawn / ushort parameter comparison / no 0x426AFE class-id substitute",
+      "passed": true
+    },
+    {
+      "name": "opcode-45 shipped R-script inventory",
+      "metric": "59 R scripts / 314 opcode-45 sites / all branch predicates / no 0x8000 sentinel / values 1..24,32,193",
+      "passed": true
+    },
+    {
+      "name": "native scene PMAP selector table",
+      "metric": "74 executable bytes / scene 53 -> selector 93 -> archive 53 / scene 255 -> archive 0 / 50x80 map-index rows at 200-word stride",
+      "passed": true
+    },
+    {
+      "name": "strict native binary resource loader",
+      "metric": "binary bytes accepted / HTML content type rejected / undeclared HTML rejected / failed status rejected",
+      "passed": true
+    },
+    {
+      "name": "native map background and unit origins",
+      "metric": "background 0x28 / unit-cell 0x38 / background outside unit clip / slot-9 scene 0 differences",
+      "passed": true
+    },
+    {
+      "name": "battle selected-unit native action state",
+      "metric": "live actor flags/status/occupancy -> state 3 -> 43DDE3 menu setup -> rows 1/2/3/4 dispatch -> 4664CB/43DD2B menu sentinels -> attack 442718 / strategy 43DC99 / item 43DDA8",
+      "passed": true
+    },
+    {
+      "name": "campaign 0x429908 production single-frame",
+      "metric": "426BA3 -> 425BC2 -> 429D71 -> 429F30 -> 4299BD / native scene-mode exit / browser yield hook",
+      "passed": true
+    },
+    {
+      "name": "0x429D71 hover selector exact boundaries",
+      "metric": "upstream 0x427E77 active-list membership / type 0x3000 rejection / signed 16-bit +0x1E:+0x20 / inclusive 48x64 box / paired FFFF sentinel / 0x42896A render index shared by 0x429D71, 0x429F30 and 0x4299BD",
+      "passed": true
+    },
+    {
+      "name": "0x40AA39 owner-draw color branches",
+      "metric": "depth 8/9 / threshold 0x0E/0x0F / invalid tile / palette flag B-R-G reorder / zero palette total / 0xFF channel cap / low-word palette count",
+      "passed": true
+    },
+    {
+      "name": "native story queue predicate boundary",
+      "metric": "8 rows / row1 actual 0xFFFF / saved cursor expects opcode-45 value 23 / slot-2 exact snapshot / slot-3 and slot-6 pointer snapshots",
+      "passed": true
+    },
+    {
+      "name": "slot 9 captured scene pixel parity",
+      "metric": "640x350 scene pixels exact / four 50x50 command windows exact",
+      "passed": true
+    },
+    {
+      "name": "native scene effect render entry graph",
+      "metric": "direct story chain 0x429908/0x428160 -> 0x427FF2 -> 0x427A94; slot-0 battle no-hit and slot-2 scene-loop traces",
+      "passed": true
+    },
+    {
+      "name": "live slot-9 R_02 dynamic render entry",
+      "metric": "R_02 mode 2 / 1x4298B6 / 1x429908 / 20x4299BD / 21x scene-effect render; Web R_02 load and scene surface parity",
+      "passed": true
+    },
+    {
+      "name": "live slot-9 PMAPOBJ visible-index matrix",
+      "metric": "7/7 visible indices -> 7x4181DD / 14x429733 / 22 render passes",
+      "passed": true
+    },
+    {
+      "name": "live slot-3 R_45 dynamic render entry",
+      "metric": "R_45 mode1->mode2 / MMAP93 / PMAP53 / 24 render passes",
+      "passed": true
+    },
+    {
+      "name": "live slot-4 R_43 dynamic render entry",
+      "metric": "R_43 mode1->mode2 / MMAP63->93 / PMAP23->53 / 21 render passes",
+      "passed": true
+    },
+    {
+      "name": "live slot-6 R_01 dynamic render entry",
+      "metric": "R_01 modes0->1->2 / MMAP79 / PMAP39 / PMAPOBJ306-307 / 21 render passes",
+      "passed": true
+    },
+    {
+      "name": "live slot-5 R_36 dynamic state variant",
+      "metric": "R_36 mode2 / MMAP93->48 / PMAP53->8 / PMAPOBJ338-339 then20-21,24-25",
+      "passed": true
+    },
+    {
+      "name": "live slot-8 direct battle resume boundary",
+      "metric": "S_31.EEX / mode3 / map31 / two zero 4298B6-429908-render traces / no R_*.EEX open",
+      "passed": true
+    },
+    {
+      "name": "live slot-9 mutated PMAPOBJ identity",
+      "metric": "identity4107->0xFFFF / mask0x0FFF / 4181DD=1 / all predicates0",
+      "passed": true
+    },
+    {
+      "name": "live slot-9 PMAPOBJ index bounds",
+      "metric": "index0x80 rejects 4181DD / index0x7F and0 commit; Web unit matches",
+      "passed": true
+    },
+    {
+      "name": "live slot-9 inactive PMAPOBJ selected object",
+      "metric": "flags0xC001->0x0001 / explicit index6 still executes4181DD",
+      "passed": true
+    },
+    {
+      "name": "live slot-7 R_45 dynamic state variant",
+      "metric": "second R_45 mode4 save / MMAP114->93 / PMAP53 / ten PMAPOBJ resources / 24 render passes",
+      "passed": true
+    },
+    {
+      "name": "live R_02 segment-3 branch 1/1 selection",
+      "metric": "row1=1/result1 -> 5 rejects -> body5610/opcode20",
+      "passed": true
+    },
+    {
+      "name": "live R_02 segment-3 branches 2/2-6/6",
+      "metric": "5/5 controlled row1 writes -> predicate -> byte-exact body at 5674/5879/5978/6065/6196",
+      "passed": true
+    },
+    {
+      "name": "live R_02 post-branch restart",
+      "metric": "6/6 bodies finish at 5647/5852/5951/6038/6169/6394 and restart at 5479->5492",
+      "passed": true
+    },
+    {
+      "name": "native effect depth ordering",
+      "metric": "128 native cases / 2323 records",
+      "passed": true
+    },
+    {
+      "name": "native projection mask clipping",
+      "metric": "128 native edge/partial/offscreen cases",
+      "passed": true
+    },
+    {
+      "name": "native map projection",
+      "metric": "256 signed coordinate/depth cases",
+      "passed": true
+    },
+    {
+      "name": "native map-cell word bounds",
+      "metric": "256 unsigned x/y/z and layer cases",
+      "passed": true
+    },
+    {
+      "name": "native effect frame offset",
+      "metric": "256 PMAPOBJ frame-index cases",
+      "passed": true
+    },
+    {
+      "name": "native PMAPOBJ bank mapping",
+      "metric": "412 resources / 206 objects / 16480 native addresses",
+      "passed": true
+    },
+    {
+      "name": "native PMAPOBJ clipped blitter",
+      "metric": "36/36 native framebuffer cases",
+      "passed": true
+    },
+    {
+      "name": "native dynamic UI state evidence",
+      "metric": "32 resources / 382 controls / 18 framed non-client captures / action-menu states",
+      "passed": true
+    },
+    {
+      "name": "KANKYOU settings client parity",
+      "metric": "80605/80605 exact client pixels; 15443/15443 exact non-client pixels; standalone capture+verify entry",
+      "passed": true
+    },
+    {
+      "name": "0x42CB6D battle text panel parity",
+      "metric": "432x96 exact RGB panel; 16px GDI rows + FACE high nibbles",
+      "passed": true
+    },
+    {
+      "name": "0x42D5F1 story dialogue panel parity",
+      "metric": "432x96 exact active-speaker RGB panel; 16px name/body glyphs",
+      "passed": true
+    },
+    {
+      "name": "resource 193 main-menu client parity",
+      "metric": "203x143 exact active RGB client; 219x182 exact active/inactive windows",
+      "passed": true
+    },
+    {
+      "name": "R_00 story toolbar without battle header text",
+      "metric": "toolbar/progress visible; map-name and turn-name text blank; 646x489 story window retained before battlefield activation",
+      "passed": true
+    },
+    {
+      "name": "R_00 target motion and story object parity",
+      "metric": "0x426BD5 clears 0x80 memory-backed slots; opcode 50 reaches identities 4277/4096/4253/4278 at native cells and screen rectangles; first R_00 dialogue direction/state/path fields and MARK.E5 type-1 rectangle/hash match native; panel and the full 640x440 frame differ by 0 pixels with zero mode-3 render entries",
+      "passed": true
+    },
+    {
+      "name": "R_00 through S00 opening 0x42D5F1 call sequence",
+      "metric": "51/51 unique 0x42D5F1 calls match native unit/identity/text order; first 27 story panels additionally match complete live 0x49CF68 records (active flags, cell, screen projection, direction, state, path bit, path offset); S00 branch 1/0 is restored before branch 1/1",
+      "passed": true
+    },
+    {
+      "name": "R_00 observed moving-record cell trajectory",
+      "metric": "four identities 4277/4096/4253/4278; 0x42A361 tick counts 43/32/32/21; Web x/y/screen/path/state/direction fields exact",
+      "passed": true
+    },
+    {
+      "name": "S01 battle header and toolbar pixel closure",
+      "metric": "compact 12-button toolbar 0 diff; full 8-button toolbar 0 diff; map header 0 diff; turn header 0 diff; weather wrapper/client 0 diff",
+      "passed": true
+    },
+    {
+      "name": "all native scenario movement matrices",
+      "metric": "57/57 S01-S57 captures: zero differing actors and zero differing cells",
+      "passed": true
+    },
+    {
+      "name": "all shipped story scene render resources",
+      "metric": "357 opcode-39 entries across 117 R/S EEX files; 49 mode-2 PMAP resources; missing=0",
+      "passed": true
+    },
+    {
+      "name": "resource 279 action-menu client parity",
+      "metric": "83x116 exact controlled-state RGB client; Attack/Strategy/Wait enabled and Item disabled",
+      "passed": true
+    },
+    {
+      "name": "resource 242 battle-item row text parity",
+      "metric": "normal three-row x three-column and focused-selected foreground masks with zero differences; shared row painter, parity text colors and stock right inset",
+      "passed": true
+    },
+    {
+      "name": "resource 282 strategy-menu client parity",
+      "metric": "242x152 exact RGB client; native SysHeader32 and MP progress phase; standalone capture+verify entry",
+      "passed": true
+    },
+    {
+      "name": "battlefield HUD suppresses campaign floating commands",
+      "metric": "campaign window hit 0; battlefield-active hit undefined while native visibility remains set",
+      "passed": true
+    },
+    {
+      "name": "left pointerdown and click occupancy",
+      "metric": "synthetic pointerdown without pointermove materializes native cell (5,10) and runs 0x44E1D3 frames [0,1]; occupancy slot with cached (0,0) resolves through live (12,8)",
+      "passed": true
+    },
+    {
+      "name": "battle-selection 0x42F699 terminal mode",
+      "metric": "exactly two terminal branches preserve push 0x0048E120 / push 1 / cdecl effective mode 1 / PE text 0x48E120 / action menu closes before resource-340 confirmation / cancel returns 0 / accept returns 1 and commits terminal state",
+      "passed": true
+    },
+    {
+      "name": "0x42F699 format-tail call sites",
+      "metric": "2996 string-dispatched calls / 21 cdecl format-tail calls / five recovered mode callbacks / exact GBK formats / no-action resource-339 browser notice",
+      "passed": true
+    },
+    {
+      "name": "native GAME OVER retry and exit continuation",
+      "metric": "shared resumable 0x42C0A2 body / frame-wait-retry-promise gates / 0x4032D0 deferred until choice / 0x42C858+0x4759BC+0x42BD60 accept trace / registered 0x42B5F0 to 0x42B6B2 with 0x4032B0 / exact GAME OVER and exit pixels",
+      "passed": true
+    },
+    {
+      "name": "victory status icon local-copy transaction",
+      "metric": "4/4 status icons copy 0x100 bytes through 0x47FCFD before 0x43087A remap; resource buffers remain unmodified",
+      "passed": true
+    },
+    {
+      "name": "stat-fruit growth reads action +0x14 item pointer",
+      "metric": "action +0x14 0x4A1140+itemId*0x19 pointer / 0x41DD70 growth read / production host pointer resolution / base 10 to 11, rank 24 to 25, state 0 to 3, stock 1 to 0",
+      "passed": true
+    },
+    {
+      "name": "menu selector begins with native 0x42C557 reset",
+      "metric": "0x42C557 is the first side effect before 0x42F890 layout initialization and any menu drawing",
+      "passed": true
+    },
+    {
+      "name": "native unit getter 0x4327A0 / 0x4327C0 identity",
+      "metric": "0x4327A0 -> +0x27 nativeUnitByte27 / 0x4327C0 -> +0x29 nativeUnitByte29 / distinct values 27 and 29",
+      "passed": true
+    },
+    {
+      "name": "native field accessor address-width-offset matrix",
+      "metric": "175/175 field accessors match native address, byte/word/dword width and relative offset; 0 mismatch; 0 unresolved",
+      "passed": true
+    },
+    {
+      "name": "native function registration evidence identity",
+      "metric": "2168 explicit pseudocode evidence paths match registration addresses; 0 mismatches; 82 probe/JSON metadata entries have matching pseudocode files; 6 CRT exception helpers retain probe-only evidence",
+      "passed": true
+    },
+    {
+      "name": "native call sequence complete omission report",
+      "metric": "every function with omitted edges has an allRows entry; unclassified function/edge totals equal the detailed unclassified rows; high-coverage candidate gate is explicit",
+      "passed": true
+    },
+    {
+      "name": "scenario expansion enemy DATA.E5 load branch",
+      "metric": "selection 2 loads only when unavailable; enemy selection 1/3 always invokes 0x41B606; available-party enemy counterexample covered",
+      "passed": true
+    },
+    {
+      "name": "battle action-state PE error messages",
+      "metric": "PE pointers 0x48DFA8/0x48DFC8/0x48DFD8/0x48DFE8/0x48DFF8/0x48E00C/0x48E01C / six 0x43D538 branches and 0x43DC21 curse branch / exact GBK text / centered hint remains until action",
+      "passed": true
+    },
+    {
+      "name": "strategy-target PE rejection messages",
+      "metric": "PE pointers 0x48E2FC/0x48E314/0x48E32C/0x48E33C/0x48E350 / no-ally vs no-enemy by same-side / outside range / cannot attack ally / same-side enemy / GBK text / shared centered hint sink",
+      "passed": true
+    },
+    {
+      "name": "equipment experience growth presentation",
+      "metric": "level crossing 100 calls production 0x4083EF host / slot 0 uses 0x48B174 weapon text / slot 1 uses 0x48B184 armor text / native panel, item name, unit name and stat sinks execute / 0x47E09B item icon uses native ItemIcon index and paints 32x32 / Canvas redraw closes after 40 ticks",
+      "passed": true
+    },
+    {
+      "name": "promotion item native messages",
+      "metric": "PE pointers 0x48B698 / 0x48B6AC / class promotion uses unit + new-class GBK names / learned strategy uses effect-record name / production promotion E2E observes class text / learned-strategy branch pinned by unit trace",
+      "passed": true
+    },
+    {
+      "name": "EEX live actor HP and identity",
+      "metric": "cached unit id/HP/coords ignored; opcode 54 uses live HP 77, live lookup/slot/roster/EEX identity 0 and signal coords 9,10; view HP zero still yields a live actor",
+      "passed": true
+    },
+    {
+      "name": "EEX opcode 81 live restore-all",
+      "metric": "status-class-2 actor HP 0 restored to live maximum, flag 6 and status mask 0x1E cleared; status-class-3 actor remains unchanged; native handler owns mutation order",
+      "passed": true
+    },
+    {
+      "name": "EEX cleanup live occupancy",
+      "metric": "cached (0,0) ignored; defeated actor live (12,8) occupancy cleared to 0xFF, status class 3 and status byte 0",
+      "passed": true
+    },
+    {
+      "name": "strategy 0x43F917 live target shape",
+      "metric": "cached attackMode 0x7E ignored; live class 0 with no equipment yields native shape 0",
+      "passed": true
+    },
+    {
+      "name": "strategy effect live presentation inputs",
+      "metric": "target view cached (0,0), ids 998/999, HP/MP/class/state bytes ignored; live actor values drive effect-10 eligibility, magnitude and Meff playback, with live occupant/equipment/class inputs and animation-camera-resource order",
+      "passed": true
+    },
+    {
+      "name": "battle writeback 0x43FF54 live actor byte",
+      "metric": "cached 0x7E with actor +5=0 -> 1; cached 0 with actor +5=3 -> 0",
+      "passed": true
+    },
+    {
+      "name": "battle writeback 0x406610 live character class",
+      "metric": "cached 0x7E/live 0x2A -> 0x2A; cached 0/live 0x7E -> 0x7E",
+      "passed": true
+    },
+    {
+      "name": "battle 0x407A09 live character equipment",
+      "metric": "view empty/live item 81 -> category 0x3E present; view item/live empty -> absent",
+      "passed": true
+    },
+    {
+      "name": "AI turn actor live records",
+      "metric": "cached class/maxHp/attackMode/HP/coords/hidden ignored; live class 36, maxHp 200, attackMode 3, HP 77, live-cell occupancy and flag 0x80 project",
+      "passed": true
+    },
+    {
+      "name": "slot-8 five fixed-seed AI terminals",
+      "metric": "acting, no-action, movement, weather-4 and no-movement-2 terminals match complete actor tables, RNG, turn, weather, occupancy and bounds",
+      "passed": true
+    },
+    {
+      "name": "R_01/S_01 fixed-seed four-turn terminal",
+      "metric": "RNG 129175155; characters/common/115 actors exact; only phase bytes +5/+24 differ",
+      "passed": true
+    },
+    {
+      "name": "native startup default identity record",
+      "metric": "0x4267D6 -> 0x4267E5 -> 0x42AA80 writes live 0x4A1100 word 0x3000 and byte +4 zero for S00 and S01",
+      "passed": true
+    },
+    {
+      "name": "live observer story dialogue fallback",
+      "metric": "post-command native dialogue detected; two battle fields and pre-battle root rejected",
+      "passed": true
+    },
+    {
+      "name": "R_01/S_01 fixed-seed twelve-turn terminal",
+      "metric": "turns 11/12; RNG 1145498986/2464548805; characters/common/115 actors exact; camera exact; state differs only at +5/+24",
+      "passed": true
+    },
+    {
+      "name": "R_01/S_01 fixed-seed thirteenth-turn extension",
+      "metric": "turns 11/12/13; RNG 1145498986/2464548805/2652438124; characters/common/115 actors exact; camera exact; state differs only at +5/+24; prior 12 native boundaries replayed byte-exact",
+      "passed": true
+    },
+    {
+      "name": "native observer literal hook RVA bounds",
+      "metric": "all 404 literal Frida hook RVAs lie inside Ekd5.exe PE SizeOfImage",
+      "passed": true
+    },
+    {
+      "name": "battle 0x472C90/0x472840 live HP and MP",
+      "metric": "cached HP/MP 1/2 ignored; live actor +0x10/+0x14 values 77/88 returned",
+      "passed": true
+    },
+    {
+      "name": "battle 0x403360 live packed actor position",
+      "metric": "cached (0,0) ignored; live actor (9,10) -> packed 0x0A09",
+      "passed": true
+    },
+    {
+      "name": "battle 0x4066E0 live actor status mask",
+      "metric": "cached 0/live 8 -> 8; cached 8/live 0 -> 0",
+      "passed": true
+    },
+    {
+      "name": "maximum HP/MP live equipment bonus",
+      "metric": "cached unit id 999/equipment ignored; live id 0 plus item 64 -> max HP 115; repeated call remains 115, base stays 100, slot sync loads item 64",
+      "passed": true
+    },
+    {
+      "name": "live item restoration amount",
+      "metric": "cached HP/max HP 100/100 ignored; live HP 90 and live base maximum 100 make native sentinel 255 restore exactly 10 through every host call site",
+      "passed": true
+    },
+    {
+      "name": "manual item live target-slot camera follow",
+      "metric": "cached actor (0,0) ignored; live (7,8) drives 0x455123 after animation and before result resource, with HP committed only afterward",
+      "passed": true
+    },
+    {
+      "name": "live item and AI host identity fields",
+      "metric": "cached slot identity 999 ignored; live actor id 0, status, class, level, equipment and position drive item/reward/AI host lookups",
+      "passed": true
+    },
+    {
+      "name": "live maximum inputs to HP/MP clamping",
+      "metric": "cached maxima 100/20 ignored; live 200/80 preserve requested HP/MP 150/70 through every clamp and maximum host callback",
+      "passed": true
+    },
+    {
+      "name": "live character address resolution",
+      "metric": "cached unit id 999 ignored; live id 0 resolves character records across refresh/growth/equipment/item/effect/EEX paths",
+      "passed": true
+    },
+    {
+      "name": "cost/combat actor live-record projection",
+      "metric": "cached x/y/class/HP/MP/flags/equipment/ids ignored; live tuple (9,10), class 36, HP 77, MP 88, flags 6/4, tier 5, level 7, item 64 project; attribute refresh restores live item 64; attack context uses live id 0 and defender (11,12)",
+      "passed": true
+    },
+    {
+      "name": "turn damage and settlement live inputs",
+      "metric": "cached MP 99 ignored for damage-text host, live MP 7 used; empty view equipment ignored while live item 52 drives native settlement recovery",
+      "passed": true
+    },
+    {
+      "name": "S00 termination live actor readiness",
+      "metric": "live boss HP 1->0 and live leader HP 0 drive S00 victory/death; cached leader HP 99 is ignored as termination truth",
+      "passed": true
+    },
+    {
+      "name": "selection/range live actor origin",
+      "metric": "cached (0,0) ignored; live (9,10) is the only range origin",
+      "passed": true
+    },
+    {
+      "name": "AI candidate live-record filtering",
+      "metric": "cached HP/coords ignored; actor/candidate views and 0x4391DC occupants use live HP 71/72 and live coordinates",
+      "passed": true
+    },
+    {
+      "name": "AI planning live scoring inputs",
+      "metric": "cached enemy/target ids 999/998, HP/MP/coordinates/flags and target HP ignored; live (2,10)/100/99 and target 90 still produce a native movement target and plan; shared cost projection resolves live class/status/movement/equipment; six Promise-returning AI planner/movement/target callsites retain await/then continuations",
+      "passed": true
+    },
+    {
+      "name": "AI action unit-information live inputs",
+      "metric": "row modes 2/3 use live spirit/level/state/HP/MP/class/equipment for effect magnitude and reverse-target calculations",
+      "passed": true
+    },
+    {
+      "name": "native default unit-information row capture",
+      "metric": "explicit mode 0 / origin 432,392 / 192x96 / nonzero painted row / exact known unit-layer indices",
+      "passed": true
+    },
+    {
+      "name": "native resource-166 unit-info client",
+      "metric": "five 279x311 clients / portrait + movement + effect child oracles / actor-state combat modifiers / forced zero-difference gate",
+      "passed": true
+    },
+    {
+      "name": "shop live character combat modifiers",
+      "metric": "resource-327 selected character / active actor slot / HP 77 / MP 13 / state bytes 4,4,3,4,4 / native getter multipliers",
+      "passed": true
+    },
+    {
+      "name": "native default row for a second source actor",
+      "metric": "direct mode 0 / source slot 3 / unit 23 / 163 HP / 90 MP / origin 432,248 / 192x96 / exact indexed row; full non-first-slot 0x441488 mode-0 enter/return with identical row hash",
+      "passed": true
+    },
+    {
+      "name": "native mode-1 non-first action preview loop",
+      "metric": "source slot 3 / complete source row c9e07d2d...7b8d8 / target slot 35 commit / direct target row exact / preview return 1",
+      "passed": true
+    },
+    {
+      "name": "native default row for a third source actor",
+      "metric": "explicit mode 0 / source slot 4 / unit 15 / different class and limits / origin 432,296 / 192x96 / exact indexed row",
+      "passed": true
+    },
+    {
+      "name": "native mode-3 unit-information row capture",
+      "metric": "direct 0x4541A9-shaped 0x4404BD call / mode 3 / current actor slots 0 and 3 / target slots 3 and 0 / effect 39 / exact indexed rows",
+      "passed": true
+    },
+    {
+      "name": "native mode-3 composed client parity",
+      "metric": "two 968x832 native roots + independent 192x96 children at (432,248)/(432,392) / exact 0-pixel compositions / loaded turn label 2/25",
+      "passed": true
+    },
+    {
+      "name": "native mode-3 effect-name-set exclusion capture",
+      "metric": "direct mode 3 / target slot 3 / current actor slot 0 / effect 37 / type 18 / origin 432,248 / 192x96 / exact indexed row",
+      "passed": true
+    },
+    {
+      "name": "native mode-2 unit-information row capture",
+      "metric": "direct mode 2 / target slot 35 / current actor slots 0 and 3 / effect 38 / origin 384,728 / 192x96 / both indexed rows exact",
+      "passed": true
+    },
+    {
+      "name": "native full mode-2 action-preview row capture",
+      "metric": "full 0x441488 mode 2 / source slot 3 / target slot 35 / effect 38 / return 1 / target frame 192x96 / synchronized native pre-surface",
+      "passed": true
+    },
+    {
+      "name": "native mode-2 effect-name row capture",
+      "metric": "direct mode 2 / target slot 35 / current actor slots 0 and 3 / effect 37 / effect-name branch / origin 384,728 / 192x96 / both indexed rows exact",
+      "passed": true
+    },
+    {
+      "name": "native mode-4 unit-information row capture",
+      "metric": "direct mode 4 / current actor slots 0 and 3 / item 87 / exact indexed rows",
+      "passed": true
+    },
+    {
+      "name": "native mode-4 MP-restore item row capture",
+      "metric": "direct mode 4 / current actor slots 0 and 3 / item 90 / type 0x40 MP restore / exact indexed rows",
+      "passed": true
+    },
+    {
+      "name": "learned-strategy and EEX growth live inputs",
+      "metric": "strategy menu learns from live class/level; EEX growth recomputes maxima/attributes from live equipment and actor state bytes",
+      "passed": true
+    },
+    {
+      "name": "native battle toolbar and weather client parity",
+      "metric": "388x34 compact toolbar, 264x38 full toolbar, 162x21 map header, 130x21 turn header and 218x54 weather client all RGB-exact",
+      "passed": true
+    },
+    {
+      "name": "S01 selected client canvas differential",
+      "metric": "complete 968x832 client capture: 0/805376 differing pixels; HUD 54208/54208, map width 737280/737280, right dirty field 6144/6144 and bottom 7744/7744 exact",
+      "passed": true
+    },
+    {
+      "name": "native item action control flow",
+      "metric": "3 source prepares/draws; 16 readbacks/blends; 18 clipped draws and waits; one 0x29 source sound; 1024/1024 indexed target pixels with zero fallback in every frame; all 16 browser source/destination/output hashes match native",
+      "passed": true
+    },
+    {
+      "name": "counter-item panel current-worktree reproducibility",
+      "metric": "static frame 0/27,648 pixels and 0 channel delta; pre-dark target frame 0 pixels; all 9 dynamic panel-controlled frames 0 pixels and 0 delta; eight stable full frames 0 pixels",
+      "passed": true
+    },
+    {
+      "name": "target-resource second-actor controlled panel",
+      "metric": "slot 3 character 23 name, controlled panel changes, three bar rows/counts and icon/bar masks",
+      "passed": true
+    },
+    {
+      "name": "overlap hover and click identity",
+      "metric": "native cell occupancy wins action selection over NamePut hover; the pointer path and a conflicting preferred-slot call both select the occupancy actor",
+      "passed": true
+    },
+    {
+      "name": "EEX area occupancy and control statuses",
+      "metric": "area effect targets resolve through live occupancy slots; opcode 30 stops with native status 2; status-5 sentinels propagate as unsupported across 34 affected opcodes; S01-S57 loading and all captured branches pass",
+      "passed": true
+    },
+    {
+      "name": "EEX opcode 76 appearance modes",
+      "metric": "1376 sites / 1212 mode 0 / 164 mode 1; tag-based reads; status-1 and 12-byte record gates; typed mode-1 transaction order; byte +0x04 affiliation across 57 scenario loaders",
+      "passed": true
+    },
+    {
+      "name": "EEX parameter signature audit",
+      "metric": "117 files / 49909 commands / every opcode has one shipped tag sequence / repeated tags retained in stream position",
+      "passed": true
+    },
+    {
+      "name": "R_01 opcode 30 campaign continuation",
+      "metric": "native cursor 4756/opcode 30 continues at 4758/opcode 20; S01 campaign resume exposes all seven native party candidates [0,1,5,6,10,11,12]; default non-campaign status-2 consumers still stop",
+      "passed": true
+    },
+    {
+      "name": "EEX actor-action right-edge refresh",
+      "metric": "1152/1152 clipped side pixels exact and preserved across a subsequent full draw; the final eight client rows remain populated through the 768-pixel map column after full map blits; 0x45778F action 10 pins 0x45218F(18,5,3,3); UNIT_SPC art 135 frame 3 matches 1023/1023 native middle-frame pixels; production EEX browser path verifies action 3/4/5/6/7/9/10/12 draw offsets, 48-or-64 dimensions and resource availability; stale view art 10 is overridden by native 0x43FC48 art 135; auxiliary movement type ignores stale view class and reads character +0x2B; captured action 3..12 source hashes and action-8/11 ordinals match",
+      "passed": true
+    },
+    {
+      "name": "Captured unit action mask and atlas matrix",
+      "metric": "52 captured calls / actions 3-9/11/12 / 60570 opaque pixels / atlas RGBA difference 0; separate action-10 renderer frame 1023 exact pixels; action-1 frame 4 and action-2 directions [0,1,2,3] source frames [1,2,0,2] with direction-1 mirror",
+      "passed": true
+    },
+    {
+      "name": "Resumable native target selector",
+      "metric": "one grid setup / one cleanup / invalid clicks resume the same poll loop / valid click commits",
+      "passed": true
+    },
+    {
+      "name": "Natural new-game action full-color crop",
+      "metric": "art 64 / action 4 / Unit_mov frame 9 / 548 opaque pixels / RGBA difference 0",
+      "passed": true
+    },
+    {
+      "name": "Natural new-game action alpha and full-color matrix",
+      "metric": "33 natural fixtures / actions 2,3,4,5,6,7,8,9 / 25047 opaque pixels / alpha and RGBA difference 0",
+      "passed": true
+    },
+    {
+      "name": "Natural action 334 battlefield full-color closure",
+      "metric": "unit 334 action 4 / 960x768 complete battlefield / 0 differing pixels / SHA-256 fe3700301d58cab9a0147c5ee06326f62a47e54a55cc7f0f82bd18033c937fc4",
+      "passed": true
+    },
+    {
+      "name": "Unit 33 whole-field action closure",
+      "metric": "unit 33 actions 5/6 / 960x768 complete battlefield / no differing pixels / 0x4036F9 cell refresh before 0x45137C / four MARK.E5 fire phases",
+      "passed": true
+    },
+    {
+      "name": "Native animation phase writer audit",
+      "metric": "phase byte 0x004B3D0D / 0x406730 modulo-8 increment / direct call sites 0x404708 and 0x40493B / state-driven fire frame",
+      "passed": true
+    },
+    {
+      "name": "Native action trace coverage audit",
+      "metric": "504 traces / 26 non-synthetic pairs / 26 covered / 2 terrain-clipped renderer fixtures / 2 source-buffer fixtures",
+      "passed": true
+    },
+    {
+      "name": "Native action input/output surface capture",
+      "metric": "54 pre/post working surfaces / 97 raw source buffers / 13 rectangle-bounded action changes / 5 screenshot surface checks",
+      "passed": true
+    },
+    {
+      "name": "Native startup media and chapter LOGO",
+      "metric": "PRESS -> LOGO.E5 entry 12 publisher still with LOGO_P entry 3 palette state -> 3000ms hold -> LOGO.AVI -> chapter LOGO with entry 0 palette state; pacing-gated child-window skip; non-skippable Logo; hard mute; first-gesture audio unlock; chapter FNV-1a 0x55B21135 including the y=40..55 HUD overlap band",
+      "passed": true
+    },
+    {
+      "name": "S45 four-turn actor, scenario and viewport parity",
+      "metric": "seed 987654321 / four consecutive command-109 turns / exact 0x9000 characters, 0x2A8 common, 115x0x24 actors, 1258x538 map view, state and 0x930 global page on stable turns 1/2/3 / full 0x70 hover control commit / AI 0x442669 and idempotent opcode-78 area polling",
+      "passed": true
+    },
+    {
+      "name": "slot 0 native range battlefield parity",
+      "metric": "five 960x752 exact RGB fields; slot0 selection 19623 blue / 4259 red / 283 cursor; Attack target 0 blue / 7671 red / 283 cursor; slot15 manual 0 blue / 4722 red / 315 cursor; slot3 AI-style 36069 blue / 1267 red / 346 cursor; slot4 AI-style 45552 blue / 3818 red / 350 cursor",
+      "passed": true
+    },
+    {
+      "name": "native portrait dissolve frames",
+      "metric": "15 x 5120-byte indexed outputs / distinct source and destination palettes",
+      "passed": true
+    },
+    {
+      "name": "S00 fresh new-game branch 0/0 effects",
+      "metric": "20x20 / 19 native NPC rows / 3 HP effects / 2 retirements / 0 mismatches",
+      "passed": true
+    },
+    {
+      "name": "native S00 complete new-game state",
+      "metric": "512x0x48 character / 115x0x24 actor / 0x2A8 common / zero differences",
+      "passed": true
+    },
+    {
+      "name": "native short palette resource inventory",
+      "metric": "1 short PMPALET / 43 short SPALET / prefix and prior-tail merge",
+      "passed": true
+    },
+    {
+      "name": "native action-menu command branches",
+      "metric": "Attack target loop / Strategy resource 282 / Wait completion",
+      "passed": true
+    },
+    {
+      "name": "all scenario browser audit",
+      "metric": "58 scenarios / 0 failures",
+      "passed": true
+    },
+    {
+      "name": "DLL export table validation",
+      "metric": "7/7",
+      "passed": true
+    },
+    {
+      "name": "EEX dynamic startup boundary",
+      "metric": "DATA/SVCMN before dispatcher",
+      "passed": true
+    },
+    {
+      "name": "EEX dynamic story entry",
+      "metric": "26 dispatcher calls on new game",
+      "passed": true
+    },
+    {
+      "name": "EEX interpreter memory snapshot",
+      "metric": "EEX magic/header/first opcode parsed",
+      "passed": true
+    },
+    {
+      "name": "EEX interpreter before/after state",
+      "metric": "cursor candidate fields captured",
+      "passed": true
+    },
+    {
+      "name": "live EEX file match",
+      "metric": "R_00.eex 128-byte prefix match",
+      "passed": true
+    },
+    {
+      "name": "structured E partition codec",
+      "metric": "10/10 byte-exact files",
+      "passed": true
+    },
+    {
+      "name": "EEX opcode 68 reset",
+      "metric": "256 table entries / 115 records",
+      "passed": true
+    },
+    {
+      "name": "EEX low-frequency native handlers",
+      "metric": "4/4 cases",
+      "passed": true
+    },
+    {
+      "name": "EEX conditional native handlers",
+      "metric": "6/6 branches",
+      "passed": true
+    },
+    {
+      "name": "EEX config predicates",
+      "metric": "8 slot predicate cases",
+      "passed": true
+    },
+    {
+      "name": "native attack reward controller",
+      "metric": "2592/2592",
+      "passed": true
+    },
+    {
+      "name": "native multi-target reward aggregation",
+      "metric": "625/625",
+      "passed": true
+    },
+    {
+      "name": "live native runtime snapshot corpus",
+      "metric": "609 complete captures / 18 groups / anchors 0,1,8 / 8 fixed-seed map-1/45 terminals",
+      "passed": true
+    }
+  ],
+  "knownGaps": [
+    {
+      "id": "opcode45-pmapobj-dynamic-continuation",
+      "area": "opcode 45 and PMAPOBJ dynamic continuation",
+      "scope": "opcode-45 story branch selection and battle/EEX continuation beyond the captured opcode-7 party-confirm branch, and selected-object PMAPOBJ controller states beyond the captured default slot-2 loop",
+      "evidence": "docs/reverse-engineering/eex-opcode45-row-predicate.md; docs/reverse-engineering/native-battle-effect-source-binding-20261027.md; docs/reverse-engineering/native-name-tooltip-port.md; analysis/native-campaign-hover-resource-pointer-validation.json; tests/unit/resource-index.test.ts; docs/reverse-engineering/battle-faction-counting.md; docs/native-main/pseudocode/004119e7.c; docs/native-main/pseudocode/00411d63.c; docs/native-main/pseudocode/00411d8e.c; docs/native-main/pseudocode/0044c658.c; docs/native-main/pseudocode/0044c74d.c; tests/unit/scenario-predicates.test.ts; tests/unit/battle-turn.test.ts; analysis/live-r36-predicate-matrix-validation.json; analysis/live-r36-branch-selection-validation.json; analysis/live-r36-object-branch-matrix-validation.json; analysis/live-r36-branch1-continuation-validation.json; analysis/live-r02-segment3-predicate-validation.json; analysis/live-r02-segment3-branch-matrix-validation.json; analysis/live-r02-post-branch-validation.json; analysis/live-slot9-branch2-post-body-web-validation.json; analysis/live-r36-post-body-web-validation.json; analysis/live-slot9-object-index-matrix-validation.json; analysis/live-slot9-mutated-identity-validation.json; analysis/live-slot9-index-bounds-validation.json; analysis/live-slot9-inactive-object-validation.json; analysis/live-scene-controller-validation.json; analysis/live-r36-branch2thread-observation.json; analysis/live-startup-20261108-074457; analysis/live-slot9-scene-state-no-advance.json; analysis/live-slot9-real-click-identity1006-observation.json; analysis/live-slot9-selector-commit-proof.json; analysis/live-slot9-real-commit-20261108-0930.json; analysis/live-startup-20261108-092401; analysis/live-slot9-selector-commit-validation.json; analysis/live-slot9-duplicate-identity-20261108-0950.json; analysis/live-slot9-duplicate-identity-validation.json; analysis/live-slot9-inactive-duplicate-20261108-1005.json; analysis/live-slot9-inactive-duplicate-validation.json; tools/verify-live-slot9-selector-commit.py; tools/verify-live-slot9-duplicate-identity.py; tools/observe-live-scene-controller.py; tests/unit/name-tooltip.test.ts; tests/e2e/native-save-roster.spec.ts; tests/e2e/s00-load.spec.ts",
+      "status": "open",
+      "reason": "Static opcode-45 inventory, arbitrary 0x427FF2 masks, live R_36 branch bodies, all R_02 segment-3 branches and restarts, slot-9 indices0-6, identity0xFFFF masking, selected-index0x80/0x7F bounds, and inactive-flag explicit index6 commit are verified. A live slot-9 physical click at client (400,264) hovers real scene record 4 (identity 0x1006), selects render index 4, performs 0x429733(0,0xFFFF) cleanup from return 0x29998, then commits 0x429733(1,6) from return 0x29AD0. The writer 0x410077 changes interpreter row 1 from 0xFFFFFFFF to 6 while restoring common flags; the 5664 opcode-45 predicate returns 1 and R_02 branch 3:2 reaches body opcode 20 at 5674. Duplicate-identity captures prove 0x42896A chooses the first active match: with indices 4/5 both active it selects 4, while making index 4 inactive makes the same click select 5. Web now performs the same identity/active/render-index resolution. Campaign and battle hover now preserve the 0x426923 EAX result in DAT_004A1108, including character +0x37 name-cache writes, exact battle character pointers and the generic 0x004A1104 pointer. Battle hover always calls 0x429F30 and leaves the 0x4B0772 common-word NamePut gate inside the native function. The Web real-object slot-9 path now also verifies the body terminator and next-input rescan through branch 0, opcode 7, branch predicates and re-entry into branch 3:2 while row 1 and common bit 0x20 remain active. Slot-2 R36 branch 1:1 verifies the same branch-0 restart and rescan prefix with row 1 0x14 and common flags 0x8020. Later EEX mutations outside these cycles, remaining multi-field object-table states and battle continuation after these branches remain open. Opcode 66/67 now uses the registered 0x44C658/0x44C74D termination ports with the live 0x4B3D09 mode gate, row 5/6 writes and the native read-after-write comparison; queue rows use the 0x4865F0 lengths and 0xFF initialization. Focused unit coverage and the mode-4 R_01 to S_01 E2E pass."
+    },
+    {
+      "id": "dynamic-indirect-render-entry-state",
+      "area": "dynamic indirect render-entry coverage",
+      "scope": "dynamic indirect render-entry coverage for later story scenes and arbitrary state variants beyond the sampled new-game, slot-0 battle, slot-2 R_36, slot-9 R_02, slot-3 R_45, slot-4 R_43, slot-5 R_36, slot-6 R_01 and slot-7 R_45 traces",
+      "evidence": "analysis/verification-manifest.json; analysis/live-slot9-render-entry-validation.json; analysis/live-slot9-render-entry-early-observation.json; analysis/live-startup-20261108-010153; analysis/live-slot3-r45-render-entry-validation.json; analysis/live-startup-20261108-021015; analysis/live-slot4-r43-render-entry-validation.json; analysis/live-startup-20261108-021710; analysis/live-slot5-r36-render-entry-validation.json; analysis/live-startup-20261108-022903; analysis/live-slot6-r01-render-entry-validation.json; analysis/live-startup-20261108-022342; analysis/live-slot7-r45-render-entry-validation.json; analysis/live-startup-20261108-023349; analysis/live-slot8-render-entry-observation.json; analysis/live-slot8-render-entry-early-observation.json; analysis/live-startup-20261108-032641; analysis/live-slot8-direct-battle-resume-validation.json; analysis/live-r01-long-render-chain-validation.json; analysis/eex-scene-render-entry-audit.json; tools/audit-eex-scene-render-entries.ts; analysis/live-startup-20261108-225817; docs/reverse-engineering/r01-long-render-chain-20261108.md; tools/verify-live-r01-long-render-chain.py; analysis/eex-scene-render-entry-audit.json; tools/audit-eex-scene-render-entries.ts; tests/unit/startup-leaves.test.ts; tools/verify-live-slot9-render-entry.py; tools/verify-live-slot3-r45-render-entry.py; tools/verify-live-slot4-r43-render-entry.py; tools/verify-live-slot5-r36-render-entry.py; tools/verify-live-slot6-r01-render-entry.py; tools/verify-live-slot8.py",
+      "status": "open",
+      "reason": "The complete 0x40BC37 selector is now exhaustively checked for every byte scene key in modes 0/1/2, including the native +0x72/+0x28 wrap semantics. All 357 opcode-39 story scene commands in the 117 shipped R/S EEX files resolve through that selector to 54 distinct MMAP/PMPALET resources. Every MMAP is exactly 256000 indexed bytes and every PMPALET length is within 1..768. All 250 mode-2 commands bind one of 49 existing PMAP resources, each matching the decoded 20,016-byte Pmap.e5 layout. Live traces cover R_02 PMAP21/MMAP61, R_45 under slots3/7, R_43, R_36 under slots2/5, the complete ordered slot-6 R_01 13-scene chain with all opcode-39 parameters and resources, S_01 terrain/palette/logo/HEXZMAP entry, and direct-battle slot8 exclusion. Remaining work is native execution under later script branches and arbitrary cached-palette/runtime-state combinations, not unresolved resource-key mapping."
+    },
+    {
+      "id": "later-fixed-seed-scenario-progression",
+      "area": "later fixed-seed turn and scenario progression",
+      "scope": "later fixed-seed turn and scenario progression",
+      "evidence": "analysis/native-slot8-runtime-validation.json; analysis/live-startup-20261104-103806; analysis/live-startup-20261104-144823; analysis/live-startup-20261105-035814; analysis/live-startup-20261105-043545; analysis/live-startup-20261105-063119; analysis/live-startup-20261105-064421; analysis/live-startup-20261106-020836; analysis/live-startup-20261106-025031; analysis/native-s45-second-seed-validation.json; analysis/native-s45-third-seed-validation.json; analysis/scenario-entry-parity-1793789342093.json; analysis/all-scenarios-web-1793826910025.json; analysis/scenario-entry-parity-1793827856253.json; analysis/scenario-entry-parity-1793830271413.json; analysis/native-slot8-fifth-seed-validation.json; analysis/native-slot8-fifth-seed-two-turn-validation.json; data/scenarios/native-runtime-snapshot-corpus.json; analysis/live-startup-20261028-053519; tests/e2e/native-save-slot3-load-parity.spec.ts; tests/unit/ai.test.ts; tests/unit/eex.test.ts; tests/e2e/s00-load.spec.ts; tools/audit-eex-handler-routes.mjs; analysis/campaign-slot5-runtime-mode-audit.json; docs/native-main/pseudocode/0041311c.c; analysis/campaign-slot5-opcode49-mode-fix.json; tests/e2e/eex-branch-predicate-audit.spec.ts; tests/e2e/native-scenario-choice-parity.spec.ts; tests/unit/story-branch-audit.test.ts; tests/unit/scenario-branch-audit.test.ts; tests/e2e/native-save-roster.spec.ts; tests/unit/native-functions.test.ts; analysis/live-startup-20261106-084416; analysis/live-startup-20261106-085703; tools/audit-native-observer-hook-addresses.py; tests/fixtures/native-slot8-third-seed.ts; tests/fixtures/native-slot8-fifth-seed.ts; tests/fixtures/native-slot8-two-turn.ts; analysis/live-startup-20261107-131927; analysis/live-startup-20261108-035652; analysis/live-startup-20261108-041046; analysis/r01-s01-two-turn-web-effect39-fixed.json; analysis/all-scenarios-web-1794036078582.json; analysis/live-startup-20261108-060727; analysis/live-startup-20261108-064710; analysis/live-startup-20261108-070816; analysis/live-startup-20261108-102149; analysis/live-startup-20261108-193657; analysis/r01-s01-six-turn-web-debug.json; analysis/live-startup-20261108-202343; analysis/r01-s01-seven-turn-web-debug.json; analysis/live-startup-20261108-204910; analysis/r01-s01-eight-turn-web-debug.json; analysis/live-startup-20261108-211342; analysis/r01-s01-nine-turn-web-debug.json; analysis/live-startup-20261108-215038; analysis/live-startup-20261108-225817; analysis/campaign-player-readiness-gate-validation.json; docs/reverse-engineering/tool-sources/verify_campaign_player_readiness.py; analysis/live-startup-20261108-124845; analysis/r01-s01-three-turn-web-zero-damage-facing-fixed.json; analysis/r01-s01-three-turn-zero-damage-facing-fixed-diff.json; analysis/r01-s01-four-turn-web.json; analysis/r01-s01-four-turn-web-diff.json; analysis/live-s01-third-turn-facing-trace.json; docs/native-main/pseudocode/004044e9.c; docs/native-main/pseudocode/0040639a.c; docs/native-main/pseudocode/0043ad1c.c; docs/native-main/pseudocode/0043dc99.c; docs/native-main/pseudocode/00441488.c; tests/e2e/r01-s01-fixed-seed-turn.spec.ts; tests/fixtures/native-r01-turn17-rng-calls.json; analysis/live-startup-20261109-092839; analysis/r01-s01-twenty-turn-final-validation.json; docs/native-main/pseudocode/00406181.c; docs/native-main/pseudocode/0040639a.c; docs/native-main/pseudocode/0043c548.c; docs/native-main/pseudocode/0043f67f.c; docs/native-main/pseudocode/0044a421.c; docs/native-main/pseudocode/0044ebfd.c; docs/native-main/pseudocode/0044eec5.c; docs/reverse-engineering/tool-sources/observe_live_game.py; analysis/live-startup-20261109-001445; analysis/r01-s01-twelve-turn-web-validation.json; analysis/r01-s01-twelve-turn-validation.json; analysis/live-startup-20261109-073328; analysis/r01-s01-thirteen-turn-web-validation.json; analysis/r01-s01-thirteen-turn-validation.json",
+      "status": "open",
+      "reason": "S_01 seed-987654321 first through thirteenth command-109 boundaries are byte-exact for characters, common data and all 115 actors. The fifth boundary reaches RNG 1196232886; the sixth reaches RNG 10606773; the seventh reaches RNG 1862748578 (0x6F0749A2); the eighth reaches RNG 2588520780 (0x9A49B14C); the ninth reaches RNG 3765667860 (0xE0738814); the tenth reaches RNG 242288207 (0x0E71064F); the eleventh reaches RNG 1145498986 (0x4446ED6A); the twelfth reaches RNG 2464548805 (0x92E607C5); the thirteenth reaches RNG 2652438124 (0x9E18FE6C), all with zero unsupported leaves. The state page differs only at the documented animation/weather phase bytes +0x05/+0x18, and camera dwords match. The sixth differential was slot 42 actor +0x0D: native 0 versus Web 8 after the unit reached HP zero. Native 0x44CC03 calls 0x441744(actor,0,0), whose tail writes status 3 and calls 0x43FD34(actor,0) to clear mirrored-presentation bit 0x08; Web had written status 3 directly. The ninth boundary exposed two effect call-order defects: 0x43AD1C invokes 0x43DC99 synchronously, so the Web host must await its asynchronous target transaction before the next actor scores; and 0x441488 must preserve the source actor facing toward the selected target for effect-only actions. With both fixed, the ninth RNG and all gameplay tables match. Opcode 66/67 now preserve the native nonzero-mode gate, row 5/6 writes and read-after-write comparison instead of treating the signal return as the register value. Cleanup now enters the registered retirement tail and each side-pass terminal enforces the status-3 bit invariant. The slot-1 full AI turn, five slot-8 fixed-seed branches, three slot-8 two-turn replays, S45 twelve-follow-up terminal, story-save restore, all 58 Web scenario entries, 9 ordered choices, 5002 shipped predicates, 2320 EEX bodies and the current runtime corpus are verified. Remaining uncertainty is progression after the thirteenth turn, later scenarios and story/AI state combinations outside those native terminal captures, not a known text, scene or gameplay implementation gap. Progression through the twentieth command-109 boundary is now verified. Turn 17 exposed the 0x43C548 split: 0x43F5E3 reads source-slot power while 0x43F67F reads the current target threshold; fixing that removes an extra 200/6 proc draw and the six native transitions match the checked-in fixture. Turn 20 exposed the 0x44EEC5 turn-limit tail: after turn 19 the increment reaches the configured limit, so 0x449F91 weather is skipped, unit-id-zero actors retire, state +0x01 becomes 3, 0x44A421 clears state +0x14, and the terminal camera is zero. The focused turns 14..20 E2E passes with exact RNG, characters, common data, all 0x73 actors, gameplay state and camera. Remaining uncertainty is progression beyond turn 20, later scenarios and story/AI state combinations outside the native terminals, not a known text, scene or gameplay defect."
+    },
+    {
+      "id": "r00-effect-sequence-tick-state",
+      "area": "R_00 moving effect sequence tick state",
+      "scope": "exact native 0x42A361 before/after state across the complete R_00 opening animation, including pre-draw ticks and same-cell camera/screen phase changes",
+      "evidence": "tests/fixtures/native-r00-effect-trajectories.json; tests/fixtures/native-r00-effect-sequence-frames.json; tests/fixtures/native-r00-effect-targets.json; tests/e2e/native-startup-visibility.spec.ts; tests/e2e/s00-load.spec.ts; analysis/live-startup-20261109-072508/events.jsonl; analysis/live-startup-20261109-084259/events.jsonl; analysis/live-startup-20261109-085755/events.jsonl; docs/native-main/pseudocode/0042a2c4.c; docs/native-main/pseudocode/0042a361.c; tests/fixtures/native-r00-dialogue-panel-pixels.json; tests/fixtures/native-r00-dialogue-effect-state.json; tests/fixtures/native-r00-dialogue-effect-marker.json; tests/fixtures/native-r00-dialogue-effect-pause.json; tests/fixtures/native-r00-dialogue-effect-sequence.json; tests/fixtures/native-r00-first-dialogue-frame.json; docs/native-main/pseudocode/00429159.c; docs/native-main/pseudocode/00429266.c; docs/native-main/pseudocode/0040fd82.c; docs/native-main/pseudocode/0040fd9b.c; docs/native-main/pseudocode/004132d4.c; docs/native-main/pseudocode/00418c00.c; src/host/battleCanvas.ts; src/host/nativeEffectObjectBind.ts; docs/reverse-engineering/tool-sources/build_verification_manifest.py; docs/reverse-engineering/tool-sources/observe_live_game.py; docs/reverse-engineering/startup-window-and-main-menu-20261103.md",
+      "status": "open",
+      "reason": "The completed 0x42A361 capture contains 43/32/32/21 ticks for identities 4277/4096/4253/4278. Web now matches each tick cell, flags, state, direction index and direction value through every endpoint. This exposed and fixed two host defects: 0x48B920 now uses the 19 extracted native definitions instead of zeros, and 0x42A4F5 reads the complete 0x100 table window instead of only two bytes. Native 0x429159 capture 085755 records eight target transactions using path bits 0/1/2/3, with concurrent starts 42-46 ms apart and longer explicit path waits elsewhere. Web path-bit concurrency and projected screen fields are now verified; exact wall-clock timing and pixel-exact palette phase remain open; screenshot-only movement claims are not accepted. The opcode-50 interpreter word is now taken from the decoded following instruction, matching 0x4132D4 after 0x4183F7 advances the cursor and 0x418C00 reads it; R00 offsets 179/263/295/327/385/417/449/481 yield words 48/50/50/48/50/50/50/9 and statuses 2/1/1/2/1/1/1/2. The target trace also records path bits and matches native identities/statuses/bits 4277/0, 4277/0, 4096/1, 4253/2, 4277/0, 4096/1, 4278/2, 4253/3. Per-tick screenX/screenY, path bit and path offset now also match the native full-record fixture after campaign projection was deferred from 0x428EB0/0x429159 commits to the normal 0x427A94 draw tick; all 43/32/32/21 steps match through their endpoints. The first R00 active dialogue now also matches native 0x42D5F1 pane selection: the first valid text record flips pane flag 1 to 0, giving panelX 192 and horizontal 0; the complete 450x140 dialogue-panel crop is pixel-identical to native window-45-2. Native 0x42D5F1 first observes unit 181 / identity 4277 at state 4, pathBit 0xFFFF, pathOffset 21 and direction 0; this classifies as effect type 1, placing the 24x24 MARK.E5 +0x840 bubble at (312,108). The trace also proves that 0x429C95/0x42A361 do not run while the blocking dialogue loop owns control. Web now pauses its effect timer during dialogue, dispatches opcode 51 against the canonical live 0x49CF68 table, and no longer lets host composition replace live gameplay records. 0x427A94 projection writes back only +0x1E/+0x20. The native marker mapping is now rendered from MARK.E5; the marker crop and the complete 450x140 dialogue panel are pixel-identical, while the full 640x440 frame is pixel-identical (RGBA FNV-1a 0x43838d2e). The former 11-pixel toolbar discrepancy was the simple-progress right border incorrectly painted at x=542 instead of x=543. Effect-source binding now uses scratch records, so unsupported or successful source refreshes cannot erase live 0x49CF68 records. The opcode-48 draw fixture uses the non-transparent class-0/frame-60 case, while class 19/frame 79 is explicitly retained as a transparent-frame boundary. Evidence: tests/fixtures/native-r00-dialogue-effect-marker.json, tests/fixtures/native-r00-dialogue-effect-pause.json and tests/e2e/s00-load.spec.ts. Exact wall-clock start deltas and pixel-exact palette phase remain open."
+    }
+  ],
+  "completionClaim": false
+}

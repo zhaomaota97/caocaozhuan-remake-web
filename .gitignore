@@ -11,6 +11,9 @@ __pycache__/
 analysis/*
 !analysis/open-work-items.json
 !analysis/verification-manifest.json
+!analysis/progress-snapshot.json
+!analysis/reverse-coverage-audit.json
+!analysis/reverse-coverage-audit.md
 !analysis/r01-s01-twelve-turn-validation.json
 !analysis/r01-s01-thirteen-turn-validation.json
 !analysis/r01-s01-thirteen-turn-web-validation.json
