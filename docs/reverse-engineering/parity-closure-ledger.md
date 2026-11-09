@@ -3927,6 +3927,16 @@ right-side mount in `window-15-2.png` is therefore an unmatch animation phase,
 not missing state. Any exact battlefield screenshot claim must first match the
 movement tick/frame.
 
+The four observed `0x42A2C4` trajectories are now pinned in
+`tests/fixtures/native-r00-effect-trajectories.json` and replayed by the Web
+`0x42A361` scheduler. The native draw list contains `42/31/31/20` states for
+identities `4277/4096/4253/4278`; after allowing Web's valid pre-draw `y=5`
+tick, every observed cell through each endpoint matches. This closes the
+draw-observed cell suffix, not same-cell screen-phase timing. The observer now
+records complete before/after `0x40`-byte object snapshots at `0x42A361`
+entry/exit so the next R00 capture can distinguish controller ticks from
+repeated camera redraws.
+
 ### S01 battle header and toolbar pixel closure (2026-11-09)
 
 The S01 fixture differential exposed the complementary header condition:

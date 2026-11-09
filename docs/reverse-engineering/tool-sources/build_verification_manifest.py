@@ -843,6 +843,30 @@ def main():
         and 'nativeToolbarIndicator' in evidence_file(
             'src/host/battleCanvas.ts').read_text(encoding='utf-8'),
         'Verified for the first R_00 dialogue, target cells, nonempty indexed PMAPOBJ render, blank painted header and transparent toolbar emblems; later phase-matched sprite pixels and palette composition remain open')
+    r00_trajectory=read_json('tests/fixtures/native-r00-effect-trajectories.json')
+    r00_counts={identity:len(rows) for identity,rows in
+                r00_trajectory.get('identities',{}).items()}
+    add('R_00 observed moving-record cell trajectory',
+        'tests/fixtures/native-r00-effect-trajectories.json; '
+        'tests/e2e/native-startup-visibility.spec.ts; '
+        'analysis/live-startup-20261109-072508/events.jsonl; '
+        'docs/native-main/pseudocode/0042a2c4.c; '
+        'docs/native-main/pseudocode/0042a361.c; '
+        'docs/reverse-engineering/tool-sources/observe_live_game.py',
+        'four identities 4277/4096/4253/4278; native observed cell counts 42/31/31/20; Web cell trajectory suffix and endpoint exact',
+        r00_counts=={'4277':42,'4096':31,'4253':31,'4278':20}
+        and r00_trajectory['identities']['4277'][-1]=={
+            'x':40,'y':45,'screenX':272,'screenY':124}
+        and r00_trajectory['identities']['4096'][-1]=={
+            'x':40,'y':35,'screenX':352,'screenY':84}
+        and r00_trajectory['identities']['4253'][-1]=={
+            'x':54,'y':65,'screenX':224,'screenY':260}
+        and r00_trajectory['identities']['4278'][-1]=={
+            'x':40,'y':25,'screenX':432,'screenY':44}
+        and 'preserve the native observed cell trajectory' in evidence_file(
+            'tests/e2e/native-startup-visibility.spec.ts').read_text(
+                encoding='utf-8'),
+        'Verified from the first captured 0x42A2C4 draw through each endpoint; the observer now captures 0x42A361 before/after 0x40-byte state so the next run can close pre-draw tick and screen-phase timing')
     add('S01 battle header and toolbar pixel closure',
         'tests/fixtures/native-battle-toolbar.png; '
         'tests/fixtures/native-battle-toolbar-full.png; '

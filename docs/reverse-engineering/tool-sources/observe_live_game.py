@@ -3288,6 +3288,50 @@ if(traceSurfaceCalls){
   }});}catch(error){
     send({event:'native-surface-trace-hook-error',label:'story-record',error:String(error)});
   }
+  let effectSequenceStepCount=0;
+  try{Interceptor.attach(b.add(0x2a361),{
+    onEnter(args){
+      if(effectSequenceStepCount++>=2048)return;
+      try{
+        const record=args[0];
+        const delta=record.sub(b.add(0x9cf68)).toInt32();
+        this.effectSequenceRecord=record;
+        this.effectSequenceDelta=delta;
+        this.effectSequenceBefore=Array.from(
+          new Uint8Array(record.readByteArray(0x40))
+        );
+      }catch(error){
+        send({event:'native-effect-sequence-step-error',error:String(error)});
+      }
+    },
+    onLeave(ret){
+      if(this.effectSequenceRecord===undefined)return;
+      try{
+        const record=this.effectSequenceRecord;
+        const after=Array.from(new Uint8Array(record.readByteArray(0x40)));
+        const word=(bytes,offset)=>bytes[offset]|(bytes[offset+1]<<8);
+        const signed=value=>value>=0x8000?value-0x10000:value;
+        const snapshot=bytes=>({
+          flags:word(bytes,0x28),identity:word(bytes,0x3a),
+          x:word(bytes,0x04),y:word(bytes,0x06),
+          screenX:signed(word(bytes,0x1e)),
+          screenY:signed(word(bytes,0x20)),
+          direction:word(bytes,0x2e),state:word(bytes,0x30),
+          pathBit:word(bytes,0x3c),pathOffset:word(bytes,0x3e)
+        });
+        send({event:'native-effect-sequence-step',
+          delta:this.effectSequenceDelta,result:ret.toUInt32()>>>0,
+          before:snapshot(this.effectSequenceBefore),
+          after:snapshot(after),beforeBytes:this.effectSequenceBefore,
+          afterBytes:after,caller:moduleCaller(this)});
+      }catch(error){
+        send({event:'native-effect-sequence-step-error',error:String(error)});
+      }
+    }
+  });}catch(error){
+    send({event:'native-surface-trace-hook-error',label:'effect-sequence',
+      error:String(error)});
+  }
   for(const [rva,label] of [[0x7e09b,'indexed-blit'],[0x7e251,'surface-capture']]){
     try{Interceptor.attach(b.add(rva),{
       onEnter(args){

@@ -1,4 +1,13 @@
 import {expect,test} from '@playwright/test';
+import {readFileSync} from 'node:fs';
+
+const nativeR00Trajectories=JSON.parse(readFileSync(
+  'tests/fixtures/native-r00-effect-trajectories.json','utf8'
+)) as {
+  identities:Record<string,Array<{
+    x:number;y:number;screenX:number;screenY:number
+  }>>;
+};
 
 test('startup and initial R00 keep campaign commands hidden',async({page})=>{
   test.setTimeout(90_000);
@@ -116,6 +125,79 @@ test('startup and initial R00 keep campaign commands hidden',async({page})=>{
     return{cameraX:renderer.cameraX,cameraY:renderer.cameraY};
   })).toEqual(cameraBefore);
   await page.screenshot({path:'test-results/startup-r00-clean-web.png'});
+});
+
+test('R00 moving effect records preserve the native observed cell trajectory',async({page})=>{
+  test.setTimeout(90_000);
+  await page.goto('/?mute=1',{waitUntil:'domcontentloaded'});
+  await expect.poll(()=>page.evaluate(()=>Boolean(
+    (window as any).nativePort?.renderer?.nativeMainMenuState?.().visible
+  )),{timeout:60_000}).toBe(true);
+  await page.evaluate(()=>{
+    const renderer=(window as any).nativePort.renderer;
+    const original=renderer.advanceNativeEffectSequences.bind(renderer);
+    const identities=new Set([4277,4096,4253,4278]);
+    const rows:Record<string,Array<{
+      x:number;y:number;screenX:number;screenY:number
+    }>>={4277:[],4096:[],4253:[],4278:[]};
+    renderer.advanceNativeEffectSequences=(...args:any[])=>{
+      const result=original(...args);
+      const state=renderer.nativeCampaignObjectState?.();
+      for(const record of state?.records??[]){
+        if(!identities.has(record.identity))continue;
+        const row={x:record.x,y:record.y,
+          screenX:record.screenX,screenY:record.screenY};
+        const previous=rows[record.identity]!.at(-1);
+        if(previous&&previous.x===row.x&&previous.y===row.y
+          &&previous.screenX===row.screenX&&previous.screenY===row.screenY){
+          continue;
+        }
+        rows[record.identity]!.push(row);
+      }
+      return result;
+    };
+    (window as any).__nativeR00Trajectories=rows;
+  });
+  const start=await page.evaluate(()=>{
+    const renderer=(window as any).nativePort.renderer;
+    const template=renderer.toolbarDialogTemplates.get(193);
+    const control=template.controls.find((row:any)=>row.id===1027);
+    const metrics=renderer.nativeViewMetrics();
+    const [windowWidth,windowHeight]=template.nativeWindowPixels;
+    const [borderX,borderY]=template.nativeClientOriginPixels;
+    return{
+      x:metrics.rect.left+(
+        Math.trunc((metrics.width-windowWidth)/2)+borderX+
+        control.nativeRectPixels[0]+control.nativeRectPixels[2]/2
+      )*metrics.rect.width/metrics.width,
+      y:metrics.rect.top+(
+        Math.trunc((metrics.height-windowHeight)/2)+borderY+
+        control.nativeRectPixels[1]+control.nativeRectPixels[3]/2
+      )*metrics.rect.height/metrics.height
+    };
+  });
+  await page.mouse.click(start.x,start.y);
+  await expect.poll(()=>page.evaluate(()=>Boolean(
+    (window as any).nativePort.renderer.nativeDialogueState()
+  )),{timeout:20_000}).toBe(true);
+  const actual=await page.evaluate(
+    ()=>(window as any).__nativeR00Trajectories
+  ) as Record<string,Array<{
+    x:number;y:number;screenX:number;screenY:number
+  }>>;
+  for(const identity of ['4277','4096','4253','4278']){
+    const cells=(rows:Array<{x:number;y:number}>)=>rows.filter(
+      (row,index)=>index===0||row.x!==rows[index-1]!.x
+        ||row.y!==rows[index-1]!.y
+    ).map(row=>({x:row.x,y:row.y}));
+    const nativeCells=cells(nativeR00Trajectories.identities[identity]!);
+    const webCells=cells(actual[identity]!);
+    // The native draw hook first fires after the object reaches y=6; Web's
+    // scheduler can expose the valid y=5 pre-draw tick. Everything from the
+    // first observed native cell through the endpoint must remain exact.
+    expect(webCells.slice(-nativeCells.length),`identity ${identity}`)
+      .toEqual(nativeCells);
+  }
 });
 
 test('startup main-menu environment settings opens the native dialog',async({page})=>{

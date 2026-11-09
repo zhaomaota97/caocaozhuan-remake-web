@@ -258,7 +258,20 @@ Against native capture `live-startup-20261109-063913/window-15-2.png`, the
 same-state 640x40 toolbar region is reduced to 11 differing pixels, all at one
 animation pixel of the right emblem.
 
-Remaining R00 boundary: the first-dialogue object identities, logical cells,
-screen rectangles and nonempty indexed render are verified; later story
-animation phases and pixel-exact palette composition remain open.
+The four moving records now also have a captured `0x42A2C4` draw trajectory.
+The fixture `tests/fixtures/native-r00-effect-trajectories.json` contains
+identities `4277/4096/4253/4278` with `42/31/31/20` observed states from
+`analysis/live-startup-20261109-072508`. Web records the same moving-object
+state around `0x42A361`; after allowing the valid `y=5` pre-draw tick, every
+native observed `(x,y)` cell through the endpoint matches exactly.
+
+That draw hook cannot distinguish same-cell camera redraws from controller
+ticks by itself. The observer now records complete `0x40`-byte before/after
+snapshots at native `0x42A361` entry/exit. The next R00 run can therefore
+compare controller state and screen phase directly rather than inferring a
+tick from the draw list.
+
+Remaining R00 boundary: the observed draw-cell trajectory is verified; exact
+pre-draw ticks, screen-phase ordering within one cell and pixel-exact palette
+composition remain open until the new `0x42A361` capture is evaluated.
 
