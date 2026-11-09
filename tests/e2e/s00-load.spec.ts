@@ -5115,8 +5115,20 @@ test('movement clears native range overlays before path presentation',async({pag
     await session.animateNativeMove(player,[]);
     const aiAfter=renderer.nativeRangeOverlayVisible();
     renderer.animatePath=originalAnimatePath;
+    port.state.memory.writeU8(actor+0x0d,0x80);
+    player.actorFlags=0x80;
+    session.showUnitSelection(player,'ai');
+    renderer.animatePath=async()=>true;
+    await session.animateNativeMove(player,[]);
+    const hiddenAi={
+      rangeVisible:renderer.nativeRangeOverlayVisible(),
+      flags:player.actorFlags
+    };
+    renderer.animatePath=originalAnimatePath;
     renderer.refreshNativeUnitCell=originalRefreshUnitCell;
-    return{before,during,after,aiBefore,aiDuring,aiAfter,refreshes,target};
+    return{
+      before,during,after,aiBefore,aiDuring,aiAfter,hiddenAi,refreshes,target
+    };
   });
   expect(result.before).toBe(true);
   expect(result.during).toEqual({
@@ -5135,9 +5147,10 @@ test('movement clears native range overlays before path presentation',async({pag
   expect(result.aiBefore).toBe(true);
   expect(result.aiDuring).toBe(false);
   expect(result.aiAfter).toBe(false);
-  expect(result.refreshes).toHaveLength(2);
+  expect(result.hiddenAi).toEqual({rangeVisible:false,flags:0x80});
+  expect(result.refreshes).toHaveLength(3);
   expect(result.refreshes.every((row:any)=>row.status===2)).toBe(true);
-  expect(result.refreshes.every((row:any)=>(row.flags&4)===0)).toBe(true);
+  expect(result.refreshes.map((row:any)=>row.flags)).toEqual([0,4,0x80]);
 });
 
 test('the native action menu blocks battlefield clicks as a modal dialog',async({page})=>{

@@ -10580,7 +10580,7 @@ export class S00Session {
         if(soundId!==undefined)this.sound.playWrapper(soundId);
       });
     }finally{
-      this.finishNativeMovement(unit);
+      this.finishNativeAiMovement(unit);
     }
   }
 
@@ -13686,6 +13686,26 @@ export class S00Session {
     unit.actorFlags=this.state.memory.readU8(
       0x004b2c50+unit.slot*0x24+0x0d
     );
+  }
+
+  /**
+   * 0x43A956's AI path completion differs from the manual 0x43D538 state-4
+   * tail: while actor flag 0x80 is clear it writes movement bit 0x04 before
+   * 0x442ABB restores occupancy and refreshes the destination cell, then
+   * 0x44A88A refreshes the battle surface. A hidden actor keeps 0x80 and does
+   * not receive the movement bit.
+   */
+  private finishNativeAiMovement(unit:S00UnitView){
+    const record=this.actorRecord(unit);
+    if(((record.bytes[0x0d]??0)&0x80)===0){
+      nativeSetRecordByte0dBits(record,4);
+    }
+    this.writeNativeActorOccupancy(unit,unit.slot);
+    this.renderer.refreshNativeUnitCell(record);
+    unit.actorFlags=this.state.memory.readU8(
+      0x004b2c50+unit.slot*0x24+0x0d
+    );
+    this.renderer.refresh();
   }
 
   private writeNativeActorOccupancy(

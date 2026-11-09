@@ -103,6 +103,17 @@ resource-279 menu only after the final actor position commits and clicks the
 native Cancel row to verify that both the origin cell and occupancy are
 restored.
 
+AI movement does not share that manual completion tail. `0x43A956` first
+checks actor flag `0x80`; when it is clear it calls `0x442718(actor,4)` before
+`0x442ABB`, whose occupancy restore and `0x43FCC9` refresh precede the final
+`0x44A88A` surface update. A hidden actor with `0x80` set preserves that bit
+and does not receive movement bit `0x04`. Web now uses a separate
+`finishNativeAiMovement` path for both `0x43AD1C` and inline `0x43A956`
+movement. The same state-only E2E records destination refresh flags
+`[0x00,0x04,0x80]` for manual movement, ordinary AI movement and hidden AI
+movement respectively, and the existing AI cell/no-overlap and live-origin
+regressions still pass.
+
 Strategy selection uses the separate native range state from `0x4539DC` and
 `0x452898`. `0x45533D` clears the `0x12C0` influence layer, fills it through
 `0x436586`, then builds the `0x4AF4A8` cursor mask from the effect shape.
