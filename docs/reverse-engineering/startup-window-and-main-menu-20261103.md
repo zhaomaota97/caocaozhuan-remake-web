@@ -59,6 +59,14 @@ test inspects a non-black level-5 palette entry and independently recomputes
 `floor(raw4bit * 50 / 100) * 0x10` after channel rotation, preventing a future
 regression back to expanded-RGB shading.
 
+The startup host now also preserves the `0x41E5DB/0x41E5F6` owner draw-depth
+pair. Those calls bracket native surface composition, so the Canvas `draw()`
+method refuses intermediate paints while the depth is nonzero. This matters in
+the browser because idle/effect timers can fire during a synchronous native
+transaction and otherwise expose a half-composed frame. The production startup
+E2E requires the observation depth to become nonzero and return to zero after
+the transaction.
+
 The four resource-193 commands follow standard native push-button input
 semantics rather than dispatching on browser pointer-down. Pointer-down records
 the pressed control and paints its native pressed frame; only a release inside

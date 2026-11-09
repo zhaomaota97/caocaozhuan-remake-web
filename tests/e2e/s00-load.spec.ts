@@ -17191,6 +17191,8 @@ test('production load executes the native 0x42B95E startup transaction',async({p
       cursorClient:[view.getInt32(0x18,true),view.getInt32(0x1c,true)],
       blits:trace.presentationBlits,
       nested:trace.nestedHostCalls,
+      drawSuppressionMaximum:trace.drawSuppressionMaximum,
+      drawSuppressionDepth:trace.drawSuppressionDepth,
       error:trace.error
     };
   });
@@ -17218,6 +17220,8 @@ test('production load executes the native 0x42B95E startup transaction',async({p
     '47f975','4032b0','403320','418f5c','419184','41fb35',
     '41fc89','47e09b'
   ]));
+  expect(result.drawSuppressionMaximum).toBeGreaterThan(0);
+  expect(result.drawSuppressionDepth).toBe(0);
 });
 
 test('native startup video and chapter LOGO preserve native sequence and pixels',async({page})=>{

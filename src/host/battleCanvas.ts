@@ -1540,6 +1540,8 @@ export class BattleCanvas {
       direction?:'clear'|'in'|'out';
     }[];
     completed:boolean;
+    drawSuppressionMaximum:number;
+    drawSuppressionDepth:number;
     error?:string;
   };
   nativeStartupPresentationEnabled=false;
@@ -1547,6 +1549,8 @@ export class BattleCanvas {
   onNativeStartupPresentationReady?:()=>void;
   onNativeMenuLoopExit?:()=>void;
   private nativeStartupPresentationReadyNotified=false;
+  private nativeDrawSuppressionDepth=0;
+  private nativeStartupDrawSuppressionMaximum=0;
   private nativeBattleGameOverVisible=false;
   private nativeBattleGameOverPromptTimer?:number;
   private nativeBattleRetryTrace?:{
@@ -2657,6 +2661,8 @@ export class BattleCanvas {
   private async initializeNativeBattleStartup():Promise<void>{
     this.nativeStartupFadeTrace.length=0;
     this.nativeStartupPaletteLevel=10;
+    this.nativeDrawSuppressionDepth=0;
+    this.nativeStartupDrawSuppressionMaximum=0;
     const topLevelCalls:Array<{
       address:string;
       arguments:Array<string|number|boolean>;
@@ -2746,6 +2752,18 @@ export class BattleCanvas {
               return 0;
             case '41e405':
               presentationRequests.push({kind:'fade',direction:'in'});
+              return 0;
+            case '41e5db':
+              this.nativeDrawSuppressionDepth++;
+              this.nativeStartupDrawSuppressionMaximum=Math.max(
+                this.nativeStartupDrawSuppressionMaximum,
+                this.nativeDrawSuppressionDepth
+              );
+              return 1;
+            case '41e5f6':
+              if(this.nativeDrawSuppressionDepth>0){
+                this.nativeDrawSuppressionDepth--;
+              }
               return 0;
             case '41e68f':
               this.nativeSurfaceInitialized=false;
@@ -2895,6 +2913,8 @@ export class BattleCanvas {
       presentationBlits,
       presentationRequests,
       completed,
+      drawSuppressionMaximum:this.nativeStartupDrawSuppressionMaximum,
+      drawSuppressionDepth:this.nativeDrawSuppressionDepth,
       ...(error===undefined?{}:{error})
     };
     if(completed&&this.nativeStartupPresentationEnabled&&error===undefined){
@@ -9691,6 +9711,10 @@ export class BattleCanvas {
 
   draw(){
     this.syncNativeWindowSize();
+    // 0x41E5DB/0x41E5F6 bracket owner-surface composition. Native paints are
+    // suspended until the matching resume call; background browser timers must
+    // not expose an intermediate composition frame through this same window.
+    if(this.nativeDrawSuppressionDepth>0)return;
     if(this.nativeStartupVideoFrame){
       this.drawNativeStartupVideoFrame();
       return;
