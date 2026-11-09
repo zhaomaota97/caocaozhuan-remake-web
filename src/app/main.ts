@@ -225,8 +225,8 @@ const audio=new BrowserNativeSoundHost(hardMuted);
 // Browser autoplay policy requires a user gesture. Unlock in the capture phase
 // so native Canvas handlers that stop propagation cannot suppress music/effect
 // resume before their own input branch runs.
-document.addEventListener('pointerdown',()=>audio.resume(),{capture:true});
-document.addEventListener('keydown',()=>audio.resume(),{capture:true});
+window.addEventListener('pointerdown',()=>audio.resume(),{capture:true});
+window.addEventListener('keydown',()=>audio.resume(),{capture:true});
 
 const query=new URLSearchParams(location.search);
 const arenaRequested=query.get('arena')==='1';

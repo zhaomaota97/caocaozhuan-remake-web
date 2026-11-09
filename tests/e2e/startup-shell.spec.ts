@@ -42,11 +42,11 @@ test('pointer audio unlock runs before native propagation is stopped',async({pag
     let resumes=0;
     const original=port.audio.resume.bind(port.audio);
     port.audio.resume=()=>{resumes++;};
-    const canvas=document.querySelector<HTMLCanvasElement>('#battle')!;
-    canvas.addEventListener(
+    window.addEventListener(
       'pointerdown',event=>event.stopImmediatePropagation(),
       {capture:true,once:true}
     );
+    const canvas=document.querySelector<HTMLCanvasElement>('#battle')!;
     canvas.dispatchEvent(new PointerEvent('pointerdown',{
       bubbles:true,cancelable:true,button:0
     }));
