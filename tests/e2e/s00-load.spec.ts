@@ -12161,6 +12161,7 @@ test('R_28 stores party setup and the sortie callback opens its chooser',async({
     (tooltip.shown.candidateX>>>3)
       +Math.trunc((7-tooltip.shown.gbkByteLength)/2)
   );
+  expect(tooltip.shown.drawY).toBeGreaterThan(tooltip.shown.y);
   expect(tooltip.movedAway).toBeUndefined();
   expect(tooltip.hidden).toBeUndefined();
   expect(tooltip.closed).toBeUndefined();

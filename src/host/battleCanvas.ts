@@ -1516,7 +1516,7 @@ export class BattleCanvas {
   private partySetupRosterBackground?:Uint8Array;
   private partySetupSelectedBackground?:Uint8Array;
   private partySetupTooltip?:{
-    candidate:number;text:string;x:number;y:number;
+    candidate:number;text:string;x:number;y:number;drawY:number;
     candidateX:number;candidateY:number;cellX:number;gbkByteLength:number;
   };
   private partySetupPanelCanvases?:{
@@ -18382,7 +18382,10 @@ export class BattleCanvas {
     }
     const tooltip=this.partySetupTooltip;
     if(tooltip){
-      this.drawNativeFontText(tooltip.text,tooltip.x,tooltip.y,{
+      // Native 0x40FAA0 consumes the 0x40EBD7 y as the glyph top. The generic
+      // host sink centers the raster around its y argument, so add half the
+      // native in-game glyph height without changing the captured layout value.
+      this.drawNativeFontText(tooltip.text,tooltip.x,tooltip.drawY,{
         color:this.nativeScenePaletteColor(0x12),
         shadowMode:true,
         shadowColor:this.nativeScenePaletteColor(0x28)
@@ -18411,10 +18414,11 @@ export class BattleCanvas {
     const textCellX=nativePartySetupTooltipCellX(
       candidateTextX,textLength
     );
+    const y=borderY+placement.portraitFrame[1]+1+candidateY+0x30;
     this.partySetupTooltip={
       candidate:candidate&255,text:row.name,
       x:borderX+placement.portraitFrame[0]+1+textCellX*8,
-      y:borderY+placement.portraitFrame[1]+1+candidateY+0x30,
+      y,drawY:Math.trunc(y+NATIVE_GDI_TEXT_METRICS.height/2),
       candidateX:candidateTextX,candidateY,cellX:textCellX,
       gbkByteLength:textLength
     };

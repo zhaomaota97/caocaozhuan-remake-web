@@ -1476,7 +1476,7 @@
       "evidence": "docs/native-main/pseudocode/0045cae9.c; docs/native-main/pseudocode/0045d7af.c; tests/unit/party-setup.test.ts; tests/e2e/s00-load.spec.ts; src/native/functions/partySetup.ts; src/host/battleCanvas.ts; src/app/session.ts",
       "metric": "0x45CAE9 candidate names use the native grid/name/color formula and 0x47FC5A GBK byte length; WM_MOUSELEAVE restores and clears the tooltip",
       "passed": true,
-      "scope": "Verified for tooltip creation on non-required candidates, native candidate-grid text coordinates, 0x47FC5A GBK byte-length centering, scene-palette foreground/shadow rendering, state exposure, replacement/empty-cell clearing, mouse-leave restoration and close/reopen state clearing. Exact captured pixel identity for every party-setup candidate name remains host glyph coverage."
+      "scope": "Verified for tooltip creation on non-required candidates, native candidate-grid text coordinates, 0x47FC5A GBK byte-length centering, native top-origin text baseline adaptation, scene-palette foreground/shadow rendering, state exposure, replacement/empty-cell clearing, mouse-leave restoration and close/reopen state clearing. Exact captured pixel identity for every party-setup candidate name remains host glyph coverage."
     },
     {
       "name": "EEX area occupancy and control statuses",
