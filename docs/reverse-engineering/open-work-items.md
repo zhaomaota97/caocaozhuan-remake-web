@@ -1894,3 +1894,27 @@ Both dependencies now call their native functions directly. The effect-67 E2E
 seeds target `+0x1E = 0x1E`, requires the same-side candidate list to reach the
 target, and verifies the `0x2E` status-mask branch clears both the live byte and
 the cached actor status to zero.
+
+## Strategy controller session-entry coverage (2026-11-10)
+
+Every native `0x425627` dispatch entry now has at least one full-session
+execution path through `executeNativeStrategy`, controller dispatch, native
+target/resource processing and observable actor writeback:
+
+- `0x42313E`: effect 10
+- `0x42335B`: effect 23
+- `0x423549`: effect 31
+- `0x42378D`: effect 39
+- `0x423960`: effect 57
+- `0x423B2F`: effects 58, 59 and 60
+- `0x423CC0`: effects 61 and 63
+- `0x423D6C`: effect 62
+- `0x423EDC`: effect 38
+- `0x42423A`: effect 14
+- `0x424513`: effect 67
+- `0x424810`: effect 66
+- `0x424E9E`: effect 64
+
+This closes entry-level session coverage, not every effect argument/state
+combination. AI planning states, additional status/chance combinations and
+other scenario-specific strategy contexts remain separate parity boundaries.
