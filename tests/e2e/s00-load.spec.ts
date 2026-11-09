@@ -6814,6 +6814,23 @@ test('native small-map drag moves the battlefield camera through 0x460CB1/460EC2
   )),{timeout:45_000}).toBe(true);
   const map=page.locator('#native-small-map-window canvas');
   await expect(map).toBeVisible();
+  const synced=await page.evaluate(()=>{
+    const renderer=(window as any).nativePort.renderer;
+    renderer.cameraX=48;renderer.cameraY=24;
+    renderer.syncNativeBattlefieldCameraFields();
+    const memory=(window as any).nativePort.state.memory;
+    return{
+      camera:{x:renderer.cameraX,y:renderer.cameraY},
+      viewport:{...renderer.smallMapViewport},
+      cpanes:[0x50c,0x510,0x514,0x518].map(
+        offset=>memory.readU32(0x004b3d08+offset)
+      )
+    };
+  });
+  expect(synced.cpanes).toEqual([
+    synced.viewport.left,synced.viewport.top,
+    synced.viewport.right,synced.viewport.bottom
+  ]);
   const before=await page.evaluate(()=>({
     x:(window as any).nativePort.renderer.cameraX,
     y:(window as any).nativePort.renderer.cameraY

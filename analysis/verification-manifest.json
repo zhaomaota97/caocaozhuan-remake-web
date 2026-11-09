@@ -1467,9 +1467,9 @@
     {
       "name": "small-map drag provisional selection and release commit",
       "evidence": "docs/native-main/pseudocode/00460d59.c; docs/native-main/pseudocode/00460ec2.c; docs/native-main/pseudocode/00461157.c; tests/unit/small-map.test.ts; tests/e2e/s00-load.spec.ts; src/native/functions/smallMap.ts; src/host/battleCanvas.ts",
-      "metric": "0x460EC2 moves only the captured provisional selection rectangle; camera remains unchanged until 0x461157 release commits +0x04/+0x08",
+      "metric": "0x460EC2 moves only the captured provisional selection rectangle; camera remains unchanged until release, then commits and synchronizes the 0x44A6DB CPane viewport",
       "passed": true,
-      "scope": "Verified for drag bounds, provisional frame updates, capture reset/release, camera commit and delayed battlefield view synchronization. Drag-frame pixel identity remains host-rendered drawing coverage."
+      "scope": "Verified for drag bounds, provisional frame updates, capture reset/release, delayed camera commit, CPane viewport synchronization after camera changes and battlefield pointer refresh. Drag-frame pixel identity remains host-rendered drawing coverage."
     },
     {
       "name": "EEX area occupancy and control statuses",

@@ -1050,7 +1050,7 @@
     },
     {
       "name": "small-map drag provisional selection and release commit",
-      "metric": "0x460EC2 moves only the captured provisional selection rectangle; camera remains unchanged until 0x461157 release commits +0x04/+0x08",
+      "metric": "0x460EC2 moves only the captured provisional selection rectangle; camera remains unchanged until release, then commits and synchronizes the 0x44A6DB CPane viewport",
       "passed": true
     },
     {

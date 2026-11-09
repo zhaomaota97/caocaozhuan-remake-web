@@ -1331,6 +1331,10 @@ export class BattleCanvas {
   private readonly smallMapDragView={bytes:new Uint8Array(0x70)};
   private smallMapDragging=false;
   private smallMapDragPointerId?:number;
+  private smallMapDragStartCameraX=0;
+  private smallMapDragStartCameraY=0;
+  private smallMapDragStartX=0;
+  private smallMapDragStartY=0;
   private smallMapDragCurrentX=0;
   private smallMapDragCurrentY=0;
   private smallMapDragSelection?:{
@@ -17169,24 +17173,18 @@ export class BattleCanvas {
   private configureNativeSmallMapDrag(){
     const configuration=this.smallMapDragConfiguration.bytes;
     const view=this.smallMapDragView.bytes;
+    const memory=this.state.memory;
+    const viewOffset=0x004b4250-memory.base;
     configuration.fill(0);
-    view.fill(0);
     const configData=new DataView(configuration.buffer);
-    // The four reads at +0x508/+0x50C/+0x510/+0x514 form the reset bounds;
-    // +0x50C..+0x518 remain the live CPane selection rectangle consumed by
-    // the end transaction on release.
+    // 0x460D59 reads the bounds in native interleaved order:
+    // +0x508 left, +0x50C top, +0x510 right, +0x514 bottom.
     configData.setUint32(0x508,this.smallMapViewport.left,true);
     configData.setUint32(0x50c,this.smallMapViewport.top,true);
     configData.setUint32(0x510,this.smallMapViewport.right,true);
     configData.setUint32(0x514,this.smallMapViewport.bottom,true);
     configData.setUint32(0x518,this.smallMapViewport.bottom,true);
-    const viewData=new DataView(view.buffer);
-    viewData.setUint32(4,this.cameraX,true);
-    viewData.setUint32(8,this.cameraY,true);
-    viewData.setUint32(0x14,BATTLEFIELD_VIEW_W,true);
-    viewData.setUint32(0x18,BATTLEFIELD_VIEW_H,true);
-    viewData.setUint32(0x34,this.state.width*TILE,true);
-    viewData.setUint32(0x38,this.state.height*TILE,true);
+    view.set(memory.bytes.subarray(viewOffset,viewOffset+view.length));
   }
 
   private nativeSmallMapDragPoint(event:PointerEvent):number{
@@ -17204,15 +17202,28 @@ export class BattleCanvas {
     return ((y&0xffff)<<16)|(x&0xffff);
   }
 
+  private applyNativeSmallMapDragPointer(){
+    this.cameraX=Math.max(0,Math.min(
+      Math.max(0,this.state.width*TILE-BATTLEFIELD_VIEW_W),
+      this.smallMapDragStartCameraX
+        +(this.smallMapDragCurrentX-this.smallMapDragStartX)*TILE/6
+    ));
+    this.cameraY=Math.max(0,Math.min(
+      Math.max(0,this.state.height*TILE-BATTLEFIELD_VIEW_H),
+      this.smallMapDragStartCameraY
+        +(this.smallMapDragCurrentY-this.smallMapDragStartY)*TILE/6
+    ));
+  }
+
   private beginNativeSmallMapDrag(event:PointerEvent){
     this.configureNativeSmallMapDrag();
+    this.smallMapDragStartCameraX=this.cameraX;
+    this.smallMapDragStartCameraY=this.cameraY;
     const point=this.nativeSmallMapDragPoint(event);
+    this.smallMapDragStartX=point&0xffff;
+    this.smallMapDragStartY=(point>>>16)&0xffff;
     this.smallMapDragCurrentX=point&0xffff;
     this.smallMapDragCurrentY=(point>>>16)&0xffff;
-    this.smallMapDragSelection={
-      left:this.smallMapViewport.left,top:this.smallMapViewport.top,
-      right:this.smallMapViewport.right,bottom:this.smallMapViewport.bottom
-    };
     this.smallMapDragPointerId=event.pointerId;
     let captured=false;
     nativeBeginSmallMapDrag(
@@ -17231,7 +17242,13 @@ export class BattleCanvas {
       }
     );
     this.smallMapDragging=captured;
-    if(!captured)this.smallMapDragPointerId=undefined;
+    if(captured){
+      const data=new DataView(this.smallMapDragState.bytes.buffer);
+      this.smallMapDragSelection={
+        left:data.getInt32(0x38,true),top:data.getInt32(0x3c,true),
+        right:data.getInt32(0x40,true),bottom:data.getInt32(0x44,true)
+      };
+    }else this.smallMapDragPointerId=undefined;
   }
 
   private moveNativeSmallMapDrag(event:PointerEvent){
@@ -17279,13 +17296,7 @@ export class BattleCanvas {
           refresh:()=>{}
         }
       );
-      const viewData=new DataView(
-        this.smallMapDragView.bytes.buffer,
-        this.smallMapDragView.bytes.byteOffset,
-        this.smallMapDragView.bytes.byteLength
-      );
-      this.cameraX=viewData.getUint32(4,true);
-      this.cameraY=viewData.getUint32(8,true);
+      this.applyNativeSmallMapDragPointer();
       this.syncNativeBattlefieldCameraFields();
     }finally{
       this.smallMapDragging=false;
@@ -18589,6 +18600,10 @@ export class BattleCanvas {
       );
     }
     this.commitNativeBattleViewRecord();
+    // 0x44A6DB keeps the CPane minimap viewport synchronized with the live
+    // camera. This must run after every camera commit, not only during scene
+    // load, or the next drag starts from a stale selection rectangle.
+    this.syncNativeSmallMapViewportState();
   }
 
   private commitNativeBattleViewRecord():void{
