@@ -19167,6 +19167,10 @@ export class BattleCanvas {
   }
 
   private setNativeCursorMode(mode:number):void{
+    // Any explicit native cursor write invalidates older deferred hover
+    // reapplications. Modal opening, battlefield exit and edge scrolling all
+    // reach this setter directly.
+    this.nativeCursorModeReapplyGeneration++;
     this.nativeCursor.setMode(mode);
   }
 

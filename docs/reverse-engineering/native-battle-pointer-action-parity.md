@@ -90,7 +90,11 @@ the resulting mirror bit together.
     pointer generation. If a unit-hover frame schedules mode `1` and a newer
     empty-cell frame schedules mode `0` before the same RAF flush, only the
     newer callback may apply. The focused scheduler E2E queues both callbacks
-    and requires the final applied mode sequence `[0]`.
+    and requires the final applied mode sequence `[0]`. Every explicit
+    `setNativeCursorMode` write also advances the generation, so opening a
+    modal or leaving the battlefield invalidates an older hover reapply as
+    well. The same E2E interleaves a direct mode-0 write with stale mode-1
+    callbacks and accepts only the two explicit mode-0 writes.
 
 ## Explicit boundaries
 
