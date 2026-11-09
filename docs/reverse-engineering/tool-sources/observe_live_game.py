@@ -11685,8 +11685,8 @@ rpc.exports.invokeTargetResourcePanel=function(options){
                      or args.post_player_command is not None)
                         and step+1>=args.seconds):
                     try:
-                        if (post_player_command_sent
-                                and args.post_player_command is not None):
+                        final_regions=None
+                        if args.post_player_command is not None:
                             final_prefix=(
                                 f'post-player-command-{args.post_player_command}-'
                                 'final-'
@@ -11710,6 +11710,9 @@ rpc.exports.invokeTargetResourcePanel=function(options){
                         )
                         record(dict(
                             event='native-turn-state-final',
+                            post_player_command_sent=post_player_command_sent,
+                            followup_index=post_player_followup_index,
+                            followup_snapshot_taken=post_player_followup_snapshot_taken,
                             raw=(final_regions
                                  if args.post_player_command is not None
                                  else None),
