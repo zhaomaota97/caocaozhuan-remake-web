@@ -11352,12 +11352,18 @@ test('death and retreat use distinct native removal modes and sounds',async({pag
     const deadUnit=port.state.units.find((candidate:any)=>candidate.slot===37);
     const activeRetreat=port.state.units.find((candidate:any)=>candidate.slot===38);
     const zeroHpRetreat=port.state.units.find((candidate:any)=>candidate.slot===39);
+    const lowerModeActor=port.state.units.find(
+      (candidate:any)=>candidate.slot===0
+    );
     deadUnit.hidden=false;deadUnit.hp=0;
     activeRetreat.hidden=false;activeRetreat.hp=Math.max(1,activeRetreat.hp);
     zeroHpRetreat.hidden=false;zeroHpRetreat.hp=0;
     for(const target of [deadUnit,activeRetreat,zeroHpRetreat]){
       port.state.memory.writeU8(0x004b2c50+target.slot*0x24+0x0c,2);
     }
+    port.state.memory.writeU8(0x004b2c50+activeRetreat.slot*0x24+4,0x10);
+    port.state.memory.writeU8(0x004b2c50+lowerModeActor.slot*0x24+0x08,0x10);
+    port.state.memory.writeU8(0x004b2c50+lowerModeActor.slot*0x24+0x0e,0);
     const sessionModes:number[]=[];
     const original=port.renderer.playUnitRemoval;
     port.renderer.playUnitRemoval=async(_unit:any,mode:number)=>{
@@ -11371,12 +11377,15 @@ test('death and retreat use distinct native removal modes and sounds',async({pag
       death,retreat,sessionModes,
       statusClasses:[deadUnit,activeRetreat,zeroHpRetreat].map(target=>
         port.state.memory.readU8(0x004b2c50+target.slot*0x24+0x0c)
-      )
+      ),
+      lowerModeReset:[0x08,0x0e].map(relative=>port.state.memory.readU8(
+        0x004b2c50+lowerModeActor.slot*0x24+relative
+      ))
     };
   });
   expect(result).toEqual({
     death:[0x16],retreat:[6,0x11],sessionModes:[0,1,2],
-    statusClasses:[3,3,3]
+    statusClasses:[3,3,3],lowerModeReset:[0xff,1]
   });
 });
 

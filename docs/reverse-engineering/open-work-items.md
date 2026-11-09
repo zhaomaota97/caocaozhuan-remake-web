@@ -1895,6 +1895,21 @@ seeds target `+0x1E = 0x1E`, requires the same-side candidate list to reach the
 target, and verifies the `0x2E` status-mask branch clears both the live byte and
 the cached actor status to zero.
 
+## Retirement mode-reset table indexing (2026-11-10)
+
+`0x441744` scans all 115 battle records for actors whose `+0x08` matches the
+retiring actor's `+0x04`, then resets mode `0/4` records to `+0x08 = 0xFF` and
+`+0x0E = 1`. The Web host built that scan array relative to the retiring slot.
+For actors below that slot the negative `Uint8Array.subarray` offsets wrapped to
+the end of memory, so their records were not scanned.
+
+The adapter now materializes every record from the fixed `0x4B2C50` table base.
+The focused retirement E2E retires slot 38 and verifies that lower slot 0 is
+reset from `0x10/0` to `0xFF/1`, while the three native removal modes, sounds
+and terminal status class remain unchanged. This closes the record-table
+indexing defect; the broader `0x441744` host presentation boundary is still
+tracked separately.
+
 The scanned-target controller `0x42423A` has the same direct `0x42097A`
 dependency, called with each scanned candidate slot rather than the source
 slot. The session adapter now also routes that dependency directly. Effect 14

@@ -13097,10 +13097,11 @@ export class S00Session {
     const address=S00_ACTOR_BASE+slot*NATIVE_ACTOR_SIZE;
     if(this.state.memory.readU8(address+0x0c)===3)return false;
     const offset=address-this.state.memory.base;
+    const tableOffset=S00_ACTOR_BASE-this.state.memory.base;
     const battleRecords=Array.from({length:0x73},(_,actorSlot)=>({
       bytes:this.state.memory.bytes.subarray(
-        offset+(actorSlot-slot)*NATIVE_ACTOR_SIZE,
-        offset+(actorSlot-slot+1)*NATIVE_ACTOR_SIZE
+        tableOffset+actorSlot*NATIVE_ACTOR_SIZE,
+        tableOffset+(actorSlot+1)*NATIVE_ACTOR_SIZE
       )
     }));
     const plan=nativeUnitRetirementPlan(
