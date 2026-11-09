@@ -462,6 +462,13 @@ The remaining R00 boundary is still the exact wall-clock phase and palette
 composition after the last captured tick. This fix closes stale active-record
 residency; it does not claim those later phases are complete.
 
+The Web target trace now timestamps `0x429159` at function entry, before any
+awaited PMAP/PMAPOBJ preparation, and separately records completion. The native
+observer also samples at function entry. This prevents resource-load or
+rendering time from being misreported as EEX call spacing. Earlier Web timing
+values in `analysis/r00-web-effect-target-timing.json` were completion-based
+and are not a valid wall-clock parity oracle.
+
 The shared-table audit exposed one battle-only boundary. `0x429C95` prune
 semantics cannot be applied indiscriminately to the battle sequence timer:
 the same `0x49CF68` table also contains unit-bound actor render records. The

@@ -1452,6 +1452,7 @@ export class BattleCanvas {
   private readonly nativeEffectTargetTrace:Array<{
     identity:number;x:number;y:number;trailing:number;
     status:number;recordIndex:number;pathBit:number;observedAt:number;
+    completedAt:number;
     screenX:number;screenY:number;direction:number;state:number;
     pathOffset:number;
   }>=[];
@@ -6048,6 +6049,10 @@ export class BattleCanvas {
   async executeNativeEffectObjectTarget(
     identity:number,x:number,y:number,trailing:number
   ){
+    // Native 0x429159 timestamps are sampled at function entry. Capture the
+    // browser boundary before any awaited resource preparation so the target
+    // trace measures EEX call spacing rather than host load/completion time.
+    const observedAt=performance.now();
     const table=this.campaignMap
       ?this.nativeEffectObjectTable():this.nativeBattleEffectTable;
     if(!table)return undefined;
@@ -6080,7 +6085,7 @@ export class BattleCanvas {
         identity:identity&0xffff,x,y,trailing,
         status:result.status,recordIndex:result.recordIndex,
         pathBit:record?record.bytes[0x3c]!|(record.bytes[0x3d]!<<8):0xffff,
-        observedAt:performance.now(),
+        observedAt,completedAt:performance.now(),
         screenX:record?.bytes[0x1e]!|(record?.bytes[0x1f]!<<8)|0,
         screenY:record?.bytes[0x20]!|(record?.bytes[0x21]!<<8)|0,
         direction:record?.bytes[0x2e]!|(record?.bytes[0x2f]!<<8)|0,
