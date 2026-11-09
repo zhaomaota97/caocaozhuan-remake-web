@@ -82,12 +82,23 @@ leave-untouched behavior. The focused `real S00 selection paints ranges when
 the unit row is pending` E2E selects slot 15 through a real pointer, requires
 the unit-information pending flag, and counts native palette-`0x5A` movement
 pixels in the rendered Canvas. It also rejects the former viewport-sized
-rectangle and keeps the action menu closed before movement. The same real
-pointer path now moves to an unoccupied reachable cell, requires both
-`0x45218F` range visibility and the action menu to remain absent during
-animation, requires the 89x122 resource-279 menu only after the final actor
-position commits, and clicks the native Cancel row to verify that both the
-origin cell and occupancy are restored.
+rectangle and keeps the action menu closed before movement.
+
+Native `0x43D538` clears the selection surfaces before its state-4 movement
+branch animates: `0x451C03(...,0)`, `0x4350F0(...,0)`,
+`0x4539DC(...,0xFF)` and `0x453B13` run before `0x437E2E`/`0x442AE4` walk the
+path. The movement/attack ranges therefore belong only to the pre-movement
+target-selection state and are absent throughout the walk. Web now clears
+`reach` and repaints the selected unit before both manual and AI path
+presentation. An aborted manual path restores the range through
+`showUnitSelection`. The state-only E2E
+`movement clears native range overlays before path presentation` holds a
+manual and an AI walk at the path boundary and verifies `rangeVisible=false`,
+`reach=undefined`, no action menu during movement, and menu readiness only
+after movement commits. The same real-pointer path then requires the 89x122
+resource-279 menu only after the final actor position commits and clicks the
+native Cancel row to verify that both the origin cell and occupancy are
+restored.
 
 Strategy selection uses the separate native range state from `0x4539DC` and
 `0x452898`. `0x45533D` clears the `0x12C0` influence layer, fills it through

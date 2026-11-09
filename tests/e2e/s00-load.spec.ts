@@ -5033,6 +5033,96 @@ test('an occupied cell cannot switch actors during native movement selection',as
   });
 });
 
+test('movement clears native range overlays before path presentation',async({page})=>{
+  test.setTimeout(60_000);
+  await page.goto('/?arena=1&skipStory=1&debug=1');
+  await expect.poll(()=>page.evaluate(()=>Boolean(
+    (window as any).nativePort?.session?.openingComplete
+  )),{timeout:30_000}).toBe(true);
+  const result=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const session=port.session;
+    const renderer=port.renderer;
+    const player=port.state.units.find((unit:any)=>unit.unitId===0);
+    if(!player)throw new Error('Expected arena player');
+    session.currentSide='player';
+    session.battleStarted=true;
+    player.hidden=false;
+    player.hp=Math.max(1,player.hp);
+    player.acted=false;
+    const actor=0x004b2c50+player.slot*0x24;
+    port.state.memory.writeU8(actor+0x0c,2);
+    port.state.memory.writeU8(actor+0x0d,0);
+    session.cancelSelection();
+    if(!session.selectNativeUnitSlot(player.slot)){
+      throw new Error('Expected native unit selection');
+    }
+    const before=renderer.nativeRangeOverlayVisible();
+    const origin=player.y*port.state.width+player.x;
+    const targetIndex=session.reach.findIndex(
+      (cost:number,index:number)=>
+        index!==origin&&cost>0&&cost<255
+    );
+    if(targetIndex<0)throw new Error('Expected a reachable movement cell');
+    const target={
+      x:targetIndex%port.state.width,
+      y:Math.trunc(targetIndex/port.state.width)
+    };
+    let signalStarted!:()=>void;
+    const started=new Promise<void>(resolve=>{signalStarted=resolve;});
+    let releaseMovement!:()=>void;
+    const movementGate=new Promise<void>(resolve=>{releaseMovement=resolve;});
+    const originalAnimatePath=renderer.animatePath;
+    renderer.animatePath=async()=>{
+      signalStarted();
+      await movementGate;
+      return true;
+    };
+    const movement=session.clickTile(target.x,target.y);
+    await started;
+    const during={
+      rangeVisible:renderer.nativeRangeOverlayVisible(),
+      reachUndefined:session.reach===undefined,
+      actionMenuReady:session.actionMenuReady,
+      menuHidden:document.querySelector<HTMLElement>('#action-menu')!.hidden
+    };
+    releaseMovement();
+    await movement;
+    const after={
+      rangeVisible:renderer.nativeRangeOverlayVisible(),
+      reachUndefined:session.reach===undefined,
+      actionMenuReady:session.actionMenuReady
+    };
+    renderer.animatePath=originalAnimatePath;
+    session.showUnitSelection(player,'ai');
+    const aiBefore=renderer.nativeRangeOverlayVisible();
+    let aiDuring=aiBefore;
+    renderer.animatePath=async()=>{
+      aiDuring=renderer.nativeRangeOverlayVisible();
+      return true;
+    };
+    await session.animateNativeMove(player,[]);
+    const aiAfter=renderer.nativeRangeOverlayVisible();
+    renderer.animatePath=originalAnimatePath;
+    return{before,during,after,aiBefore,aiDuring,aiAfter,target};
+  });
+  expect(result.before).toBe(true);
+  expect(result.during).toEqual({
+    rangeVisible:false,
+    reachUndefined:true,
+    actionMenuReady:false,
+    menuHidden:true
+  });
+  expect(result.after).toEqual({
+    rangeVisible:false,
+    reachUndefined:true,
+    actionMenuReady:true
+  });
+  expect(result.aiBefore).toBe(true);
+  expect(result.aiDuring).toBe(false);
+  expect(result.aiAfter).toBe(false);
+});
+
 test('the native action menu blocks battlefield clicks as a modal dialog',async({page})=>{
   test.setTimeout(90_000);
   await page.goto('/?arena=1&skipStory=1&debug=1');

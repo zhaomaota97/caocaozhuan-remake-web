@@ -1334,6 +1334,14 @@ export class S00Session {
     ).direction;
     this.busy=true;
     this.actionMenuReady=false;
+    // Movement presentation begins after 0x43D538 has consumed the target
+    // cell. The live movement/attack overlays belong to the preceding
+    // selection transaction and must not survive into 0x43A956's path walk.
+    // Keep the selected-unit cursor, but clear the native range inputs before
+    // the first animation frame. A failed/aborted walk restores the range
+    // through showUnitSelection below.
+    this.reach=undefined;
+    this.renderer.setSelection(this.selected);
     let movementCompleted=false;
     this.beginNativeMovement(this.selected);
     try{
@@ -10541,6 +10549,12 @@ export class S00Session {
     unit.x=origin.x;
     unit.y=origin.y;
     unit.direction=this.nativeActorFacingForSlot(unit.slot).direction;
+    // AI/script callers reach here after their own 0x43D538-style selection
+    // preview. 0x43A956's path walk owns movement presentation, not the range
+    // layer that preceded it. Callers restore the appropriate selection after
+    // the walk when native control flow reaches that state.
+    this.reach=undefined;
+    this.renderer.setSelection(unit);
     this.beginNativeMovement(unit);
     try{
       if(this.automationMode){
