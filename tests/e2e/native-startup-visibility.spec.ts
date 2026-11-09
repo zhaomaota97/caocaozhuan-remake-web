@@ -265,6 +265,7 @@ test('R00 opening dialogue panels preserve native effect records',async({page})=
 
   for(const expected of nativeR00DialogueSequence.calls){
     await expect.poll(()=>page.evaluate(()=>{
+      const port=(window as any).nativePort;
       const state=(window as any).nativePort.renderer.nativeDialogueState();
       if(state?.choices){
         document.querySelector<HTMLButtonElement>(
@@ -272,7 +273,7 @@ test('R00 opening dialogue panels preserve native effect records',async({page})=
         )?.click();
         return -1;
       }
-      return (window as any).nativePort.session.dialogueTrace.length;
+      return port.session.dialogueTrace.length;
     }),{timeout:30_000}).toBeGreaterThanOrEqual(expected.call);
     const actual=await page.evaluate(({identity})=>{
       const port=(window as any).nativePort;
@@ -298,9 +299,9 @@ test('R00 opening dialogue panels preserve native effect records',async({page})=
           pathOffset:bytes[0x3e]|(bytes[0x3f]<<8)
         });
       }
-      return {unitId:state?.unitId,effects:matching};
+      return {unitId:state?.unitId??null,effects:matching};
     },{identity:expected.identity});
-    expect(actual.unitId).toBe(expected.unitId);
+    expect(actual.unitId,JSON.stringify(actual)).toBe(expected.unitId);
     expect(actual.effects).toEqual(expected.effects);
     await page.evaluate(()=>{
       document.querySelector<HTMLCanvasElement>('#battle')!.dispatchEvent(

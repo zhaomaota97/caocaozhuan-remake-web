@@ -3894,6 +3894,13 @@ calls the refresh every hover frame. The S00 test sets the gate to zero and
 requires an existing NamePut to hide, then restores it and requires the tooltip
 to return.
 
+The overlapping-actor projection-order E2E now waits for `openingComplete`
+and establishes runtime mode 3 before invoking `nativeBattleRenderOrder`.
+`0x427E77` is the mode-3 battle render list; calling it during the startup
+mode produced an empty list and caused a false failure. The focused test now
+passes with the same two native slot/order records and keeps the mode boundary
+explicit.
+
 ### R_00 object-table, target-path and projection closure (2026-11-09)
 
 A native scene-controller probe at `R_00` story offset `581` reports four
@@ -4043,8 +4050,8 @@ start deltas for later animation phases remain open.
 
 The complete first R_00 dialogue segment now has a native sequence fixture.
 Starting from main-menu new game, Web advances through the same 27
-`0x42D5F1` panels and compares the matching live `0x49CF68` record at each
-call. The route repeatedly returns to the three live identities
+`0x42D5F1` story panels and compares the matching live `0x49CF68` record at
+each call. The route repeatedly returns to the three live identities
 `4277/4096/4253`; later panels transition between direction `1/2` for
 identity `4096` and direction `3` for identity `4253` without changing the
 record owners before identity `4278` joins near the battle handoff. The test
@@ -4055,6 +4062,12 @@ prompts reaches runtime mode 3 with a non-empty native battle render order.
 Evidence is
 `tests/fixtures/native-r00-dialogue-effect-sequence.json` and the focused
 `R00 opening dialogue panels preserve native effect records` E2E.
+
+The same native capture contains 72 additional battle-text `0x42D5F1` calls.
+They are not yet one-to-one traceable: native call 28 is unitless, while Web's
+dialogue trace advances directly to the unit-474 call. This is retained as an
+explicit battle-text arbitration boundary rather than folded into the verified
+27-panel claim.
 
 The battle effect-source binding audit exposed a related host-state violation.
 `0x428EB0` is allowed to allocate or reject a source, but it does not erase

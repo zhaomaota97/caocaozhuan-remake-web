@@ -938,8 +938,12 @@ test('scenario actor orientation honors setup camera and completion wait flags',
 test('overlapping units use the native projection draw order for hover',async({page})=>{
   await page.goto('/?scenario=0&skipStory=1');
   await page.waitForFunction(()=>Boolean((window as any).nativePort?.state));
+  await page.waitForFunction(()=>Boolean(
+    (window as any).nativePort?.session?.openingComplete
+  ),null,{timeout:30_000});
   const result=await page.evaluate(async()=>{
     const port=(window as any).nativePort;
+    port.state.memory.writeU8(0x004ac63c,3);
     for(const unit of port.state.units){
       unit.hidden=true;
       port.state.memory.writeU8(

@@ -897,11 +897,12 @@ def main():
         and 'nativeToolbarIndicator' in evidence_file(
             'src/host/battleCanvas.ts').read_text(encoding='utf-8'),
         'Verified for the first R_00 dialogue direction/projection, native no-tick dialogue pause, MARK.E5 marker hash, target cells, nonempty indexed PMAPOBJ render, progress-border geometry and the complete pixel-identical 640x440 frame; wall-clock-dependent later phases remain open')
+    r00_sequence_calls=r00_dialogue_sequence.get('calls',[])
     r00_sequence=(
-        len(r00_dialogue_sequence.get('calls',[]))==27
+        len(r00_sequence_calls)==27
         and [(call['unitId'],call['identity'],
               call['effects'][0]['direction'],call['effects'][0]['pathOffset'])
-             for call in r00_dialogue_sequence['calls']]
+             for call in r00_sequence_calls[:27]]
         ==[(181,4277,0,21),(0,4096,2,1045),(157,4253,3,3088),
            (181,4277,1,16),(0,4096,2,1040),(0,4096,1,1040),
            (157,4253,3,3088),(181,4277,1,16),(0,4096,2,1040),
@@ -909,8 +910,8 @@ def main():
            (157,4253,3,3088),(181,4277,1,16),(0,4096,1,1040),
            (0,4096,1,1040),(157,4253,3,3088),(0,4096,1,1040),
            (0,4096,1,1040),(157,4253,3,3088),(157,4253,3,3088),
-           (0,4096,1,1040),(0,4096,2,1040),(181,4277,0,16),
-           (182,4278,2,2064),(157,4253,2,3103),(157,4253,2,3103)])
+            (0,4096,1,1040),(0,4096,2,1040),(181,4277,0,16),
+            (182,4278,2,2064),(157,4253,2,3103),(157,4253,2,3103)])
     add('R_00 opening-dialogue effect record sequence',
         'tests/fixtures/native-r00-dialogue-effect-sequence.json; '
         'analysis/live-startup-20261109-132929/events.jsonl; '
@@ -928,7 +929,7 @@ def main():
             'tests/e2e/native-startup-visibility.spec.ts').read_text(encoding='utf-8')
         and 'nativeDialogueEffectMarker' in evidence_file(
             'src/host/battleCanvas.ts').read_text(encoding='utf-8'),
-        'Verified for the 27 consecutive 0x42D5F1 panels captured from main-menu new game through the first R_00 dialogue segment and the handoff to runtime mode 3 with a non-empty native render order; later battle dialogues and wall-clock palette phase remain open')
+        'Verified for the 27 consecutive 0x42D5F1 panels captured from main-menu new game through the first R_00 dialogue segment and the handoff to runtime mode 3 with a non-empty native render order; unitless battle-text arbitration, later dialogue segments and wall-clock animation phases remain open')
     r00_trajectory=read_json('tests/fixtures/native-r00-effect-trajectories.json')
     r00_frames=read_json('tests/fixtures/native-r00-effect-sequence-frames.json')
     r00_counts={identity:len(rows) for identity,rows in
