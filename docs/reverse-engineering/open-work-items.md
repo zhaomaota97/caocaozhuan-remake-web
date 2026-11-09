@@ -1667,6 +1667,25 @@ HP `172` with the same turn, weather and RNG `0x80e5ce7e`. The former was
 sampled between attack presentation and the non-RNG-advancing friendly
 settlement, so it is not a stable oracle beyond follow-up 7.
 
+## S_01 new-game runtime snapshot boundary (2026-11-10)
+
+The runtime corpus now indexes the map-1 snapshots from
+`analysis/live-startup-20261108-141028` and
+`analysis/live-startup-20261108-144214`. They reproduce the same state,
+actor and terrain hashes, but the file prefix `new-game-player-final` is
+misleading: the snapshot is written before six later S_01 opcode-76
+appearance commands run. Native traces recorded those six commands six to
+eight seconds after the snapshot and deployed units 129, 131 and 210..213.
+
+This endpoint therefore remains useful for the pre-appearance state,
+characters/common/terrain and command-boundary evidence, but it is not a
+player-ready all-actor oracle. A Web replay that waits for
+`openingComplete && !busy && battleStarted && currentSide == 'player'` has
+already consumed those later appearances and correctly differs from the
+snapshot. Future comparisons must stop at the same pre-opcode-76 boundary or
+use a later native player-ready capture; treating the stronger-looking filename
+as terminal would produce a false parity failure.
+
 ## S45 terminal pre-confirmation boundary (2026-11-07)
 
 Capture `analysis/live-startup-20261107-010342` reaches the twelfth follow-up
