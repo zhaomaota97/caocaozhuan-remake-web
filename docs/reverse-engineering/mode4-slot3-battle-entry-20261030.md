@@ -4,7 +4,10 @@
 
 The slot-3 campaign save resumes `R_45` at its saved segment/branch. After the
 story reaches cursor `1535`/opcode `0`, the native queue advances from segment
-`0` to segment `1`. The resource-297 sortie window is native index `3`
+`0` to segment `1`. It scans the segment-1 predicate rows; while the sortie
+latch is clear, branch `1/6` is the last rejected row and the scan terminates at
+offset `2186`/opcode `0`. This is a yielded input boundary, not execution of
+branch `1/6`. The resource-297 sortie window is native index `3`
 (`0x41973C` case 3), which calls `0x41856A`; confirmation writes
 `DAT_004AE4C0 = 1`, and opcode 7 consumes that latch in `R_45` branch `1/6`.
 

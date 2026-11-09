@@ -1101,7 +1101,10 @@ export class S00Session {
     const applied=this.applyPartySelectionValues([0,...forced,...excluded]);
     const accepted=applied&&Boolean(this.partySelection?.status);
     if(!accepted)this.nativeSortieAfterPartySetup=false;
-    else if(!this.nativePartySetupVisible)this.finishNativeSortie();
+    else if(
+      !this.nativePartySetupVisible
+      &&(this.automationMode||this.dialogue.skipsPresentation())
+    )this.finishNativeSortie();
     return accepted;
   }
 
@@ -1129,7 +1132,7 @@ export class S00Session {
     this.renderer.refresh();
     this.onChange();
     if(this.pendingCampaignScript){
-      void this.resumeNativeCampaignSave().catch(error=>{
+      void this.resumeNativeCampaignSave(true).catch(error=>{
         this.nativeCampaignContinuationError=String(error);
         this.renderer.refresh();
         this.onChange();
@@ -5142,7 +5145,7 @@ export class S00Session {
     return {...route,cursor:saved.cursor,branch:saved.branch};
   }
 
-  async resumeNativeCampaignSave(){
+  async resumeNativeCampaignSave(continueSelectionBody=false){
     const script=this.pendingCampaignScript;
     if(!script)return false;
     this.busy=true;
@@ -5160,10 +5163,10 @@ export class S00Session {
           }
         }
         this.campaignRestartAtNextResume=false;
-        // Real-object post-body restarts scan and yield before the body. The
-        // synthetic 0xFFFF selection used by the branch-1/3 oracle instead
-        // enters its body on the same resume input.
-        restartScanOnly=this.lastCampaignObjectIndex!==0xffff;
+        // A later standalone resume input scans predicates and yields after
+        // selection. A resume entered from the same native object-selection
+        // transaction may continue into the selected body immediately.
+        restartScanOnly=!continueSelectionBody;
       }
       // The zeroed load image becomes creatable only when the saved EEX branch
       // starts presentation. 0x4331BE calls 0x432AA1(0xFFFF) to find a free
@@ -5304,7 +5307,7 @@ export class S00Session {
         if(!committed)selected=false;
       }
       if(!selected)return false;
-      const resumed=await this.resumeNativeCampaignSave();
+      const resumed=await this.resumeNativeCampaignSave(true);
       retainSelectionFlag=this.campaignRestartAtNextResume;
       if(retainSelectionFlag)this.pendingCampaignSelectionCommon=savedCommon;
       return resumed;
@@ -11860,7 +11863,7 @@ export class S00Session {
       this.onChange();
     }
     if(continueScriptQueue){
-      void this.resumeNativeCampaignSave().catch(error=>{
+      void this.resumeNativeCampaignSave(true).catch(error=>{
         this.nativeCampaignContinuationError=String(error);
         this.renderer.refresh();
         this.onChange();

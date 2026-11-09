@@ -47,6 +47,13 @@ unit-bound actor records from the battle effect-sequence prune path.
 - Save-partition restoration: 5/5 tests passed for full active-roster restore,
   captured S partitions, E-partition script flags, native markers/terrain and
   slot-5 Gate overlays using the loaded map palette.
+- Campaign continuation transactions: 3 focused save/object tests and the
+  complete mode-4 slot-3 R_45-to-S_45 path passed after separating an input
+  that continues the current native selection transaction from a later input
+  that rescans branch predicates. The synthetic object-index heuristic was
+  removed from the queue boundary. R_45 now advances from segment 0 at `1535`
+  to the segment-1 predicate scan and stops at the uncleared sortie branch
+  terminator `2186`; confirming party setup then enters branch `1/6` at `2196`.
 - Fixed-seed turns: the complete S_01 seed-987654321 twenty-turn replay passed
   in 9.2 minutes, retaining the exact character, common, 115-actor, RNG,
   occupancy and camera comparisons.

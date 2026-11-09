@@ -2501,7 +2501,7 @@ test('story save load uses D/E and the native EEX route instead of S battle stat
   await page.evaluate(()=>{
     const port=(window as any).nativePort;
     port.state.memory.writeU8(0x004ae4c0,1);
-    void port.session.resumeNativeCampaignSave();
+    void port.session.resumeNativeCampaignSave(true);
   });
   await expect.poll(()=>page.evaluate(()=>({
     dialogue:(window as any).nativePort.renderer.nativeDialogueState(),
@@ -3005,7 +3005,7 @@ test('slot 9 real identity 1006 commits native row 1 and R_02 branch 3/2',async(
   const restart=await page.evaluate(async()=>{
     const session=(window as any).nativePort.session;
     const start=session.eexCommandTrace.length;
-    const resumed=await session.resumeNativeCampaignSave();
+    const resumed=await session.resumeNativeCampaignSave(true);
     return {
       resumed,
       branch:session.nativeCampaignBranchState(),
@@ -3174,7 +3174,7 @@ test('standalone mode-4 R_01 save executes segment chain and enters S_01',async(
   const nextScript=await page.evaluate(async()=>{
     const port=(window as any).nativePort;
     port.state.memory.writeU8(0x004ae4c0,1);
-    const resumed=await port.session.resumeNativeCampaignSave();
+    const resumed=await port.session.resumeNativeCampaignSave(true);
     return{
       resumed,
       selector:port.state.memory.readU8(0x004b0770+7),
@@ -5101,7 +5101,9 @@ test('mode-4 slot 3 resumes through sortie and enters the native S_45 battle',as
     (window as any).nativePort?.session?.openingComplete
   )),{timeout:60_000}).toBe(true);
   await page.evaluate(()=>{
-    (window as any).nativePort.dialogue.setSkipPresentation(false);
+    const port=(window as any).nativePort;
+    port.dialogue.setSkipPresentation(false);
+    port.session.automationMode=false;
   });
   await page.evaluate(()=>document.querySelector<HTMLButtonElement>(
     '#load-battle'
@@ -5336,7 +5338,10 @@ test('mode-4 slot 3 resumes through sortie and enters the native S_45 battle',as
     };
   });
   expect(afterLastLine).toMatchObject({
-    lastCommand:{offset:1535,opcode:0},
+    // R_45 segment 0 exhausts at 1535, then the native queue advances to
+    // segment 1 and evaluates its predicate rows. With the sortie latch still
+    // clear, branch 1/6 is the last scanned row and stops at its terminator.
+    lastCommand:{offset:2186,opcode:0},
     campaignBranch:{
       pendingProgram:false,executedBranches:['0:0'],
       unsupportedPredicates:[]
