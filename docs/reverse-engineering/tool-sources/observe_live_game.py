@@ -3451,8 +3451,16 @@ if(traceSurfaceCalls){
         const after=Array.from({length:4},(_,index)=>
           Array.from(new Uint8Array(base.add(index*0x40).readByteArray(0x40)))
         );
+        const scenePalette=Array.from(new Uint8Array(
+          b.add(0x97770).readByteArray(0x300)
+        ));
+        const displayPalette=Array.from(new Uint8Array(
+          b.add(0xb9548).readByteArray(0x400)
+        ));
         send({event:'native-effect-sequence-frame',
           before:this.effectSequenceFrameBefore,after,
+          scenePalette,displayPalette,
+          phase:b.add(0xb3d0d).readU8(),
           caller:moduleCaller(this)});
       }catch(error){
         send({event:'native-effect-sequence-frame-error',error:String(error)});
