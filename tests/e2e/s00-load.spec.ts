@@ -5495,6 +5495,49 @@ test('multi-target attack rewards use each target damage and slot',async({page})
   expect(result.secondArmor).toBeGreaterThan(0);
 });
 
+test('multi-target attack presents each native damage panel in target order',async({page})=>{
+  await page.goto('/?arena=1&skipStory=1&debug=1');
+  await expect.poll(()=>page.evaluate(()=>Boolean(
+    (window as any).nativePort?.session?.openingComplete
+  )),{timeout:30_000}).toBe(true);
+  const calls=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const session=port.session;
+    const first=port.state.units.find((unit:any)=>unit.side==='enemy');
+    const second=port.state.units.find((unit:any)=>
+      unit.side==='enemy'&&unit.slot!==first?.slot
+    );
+    if(!first||!second)throw new Error('Expected two arena enemies');
+    const observed:Array<{
+      slot:number;hpDamage:number;mpDamage:number;holdTicks:number;
+    }>=[];
+    const original=port.renderer.showDamageText.bind(port.renderer);
+    port.renderer.showDamageText=async(
+      unit:any,hpDamage:number,mpDamage:number,
+      _currentHp:number,_currentMp:number,holdTicks:number
+    )=>{
+      observed.push({
+        slot:unit.slot,hpDamage,mpDamage,holdTicks
+      });
+    };
+    const context={bytes:new Uint8Array(0x614)};
+    try{
+      await session.presentNativeAttackDamagePanels(
+        context,first,7,2,[
+          {unit:second,hpDamage:9,mpDamage:1,direction:0}
+        ]
+      );
+    }finally{
+      port.renderer.showDamageText=original;
+    }
+    return{firstSlot:first.slot,secondSlot:second.slot,observed};
+  });
+  expect(calls.observed).toEqual([
+    {slot:calls.firstSlot,hpDamage:7,mpDamage:2,holdTicks:8},
+    {slot:calls.secondSlot,hpDamage:9,mpDamage:1,holdTicks:8}
+  ]);
+});
+
 test('enemy phase clears status masks through the native 0x43C7D6 pass',async({page})=>{
   await page.goto('/?arena=1&skipStory=1&debug=1');
   await expect.poll(

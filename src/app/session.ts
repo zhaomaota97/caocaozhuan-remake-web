@@ -12557,11 +12557,8 @@ export class S00Session {
               attacker,direction,defender,hpDamage,mpDamage,resultFlag,
               id=>this.sound.playWrapper(id),additionalTargets
             );
-            await this.renderer.showDamageText(
-              defender,hpDamage,mpDamage,
-              this.nativeActorHpForSlot(defender.slot),
-              this.nativeActorMpForSlot(defender.slot),
-              (context.bytes[0x424]??0)===0?8:4
+            await this.presentNativeAttackDamagePanels(
+              context,defender,hpDamage,mpDamage,additionalTargets
             );
           }
           if(preserveDefenderFacing){
@@ -12785,6 +12782,35 @@ export class S00Session {
   nativeBattleSaveLoadState(){
     const trace=this.nativeBattleSaveLoadTrace;
     return trace?{...trace}:undefined;
+  }
+
+  /**
+   * 0x405889 iterates the complete native target list and calls 0x450984 for
+   * every damaged slot. Target index zero is the primary defender; the rest
+   * remain in target-list order. The final 0x450984 argument selects the
+   * native four/eight-tick hold.
+   */
+  private async presentNativeAttackDamagePanels(
+    context:{bytes:Uint8Array},defender:S00UnitView,
+    hpDamage:number,mpDamage:number,
+    additionalTargets:ReadonlyArray<{
+      unit:S00UnitView;hpDamage:number;mpDamage:number;direction:number;
+    }>
+  ):Promise<void>{
+    const holdTicks=(context.bytes[0x424]??0)===0?8:4;
+    await this.renderer.showDamageText(
+      defender,hpDamage,mpDamage,
+      this.nativeActorHpForSlot(defender.slot),
+      this.nativeActorMpForSlot(defender.slot),holdTicks
+    );
+    for(const target of additionalTargets){
+      if(target.hpDamage===0&&target.mpDamage===0)continue;
+      await this.renderer.showDamageText(
+        target.unit,target.hpDamage,target.mpDamage,
+        this.nativeActorHpForSlot(target.unit.slot),
+        this.nativeActorMpForSlot(target.unit.slot),holdTicks
+      );
+    }
   }
 
   /**

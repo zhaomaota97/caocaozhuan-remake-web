@@ -73,6 +73,11 @@ browser damage presenter previously hard-coded four ticks. It now takes the
 hold count from the native call site; turn damage passes `8`, while ordinary
 attack presentation derives `8/4` from `context+0x424`. The focused enemy-side
 E2E records the presenter argument and requires `8`.
+The ordinary-attack list path now also follows the full `0x405889` target
+walk: the primary defender is followed by every damaged entry in target-list
+order, each receiving its own `0x450984` rolling panel. A focused multi-target
+E2E asserts the slot/damage order `primary -> additional` and the shared
+eight-tick hold.
 The host also consumes the intermediate steps returned by `0x45503F`. Each
 `0x454CEF/0x454B7E` camera commit moves the renderer and refreshes the view.
 Those functions contain no timer wait or message-pump call, so the host must
