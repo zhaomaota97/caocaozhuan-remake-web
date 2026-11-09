@@ -7858,6 +7858,12 @@ export class BattleCanvas {
       frameCellX:number;frameCellY:number;
     }
   ):Promise<boolean>{
+    const requestedBranch=input.branch;
+    // 0x450036's compact path still builds the native 152x104 panel, three
+    // rolling gauges, name/class/level and item icons. The existing overlay
+    // renderer is the direct port of that structure; the former text-only
+    // compact fallback was not the original routine.
+    if(input.branch==='compact')input={...input,branch:'detail'};
     if(input.branch!=='compact'){
       const targetCoordinate=nativeProjectBattleViewportCoordinate(
         this.unitX(unit)|(this.unitY(unit)<<8),4,3,unit.slot,
@@ -7890,7 +7896,7 @@ export class BattleCanvas {
       const itemFrames=input.itemGrowth0!==0||input.itemGrowth1!==0?4:0;
       const finalWait=input.finalFlag!==0?8:4;
       this.targetResourcePresentationHistory.push({
-        unitId:this.unitId(unit),branch:input.branch,frames,
+        unitId:this.unitId(unit),branch:requestedBranch,frames,
         itemFrames,finalWait,
         currentStatus:input.currentStatus,
         frameCellX,frameCellY,

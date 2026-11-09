@@ -5593,6 +5593,43 @@ test('multi-target attack presents each native damage panel in target order',asy
   ]);
 });
 
+test('compact target resources render the native panel overlay',async({page})=>{
+  await page.goto('/?arena=1&skipStory=1&debug=1');
+  await expect.poll(()=>page.evaluate(()=>Boolean(
+    (window as any).nativePort?.session?.openingComplete
+  )),{timeout:30_000}).toBe(true);
+  const result=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const renderer=port.renderer;
+    const unit=port.state.units.find((row:any)=>row.slot===0);
+    if(!unit)throw new Error('Expected arena slot zero');
+    let overlayDraws=0;
+    const original=renderer.drawNativeTargetResourceOverlay.bind(renderer);
+    renderer.drawNativeTargetResourceOverlay=()=>{
+      overlayDraws++;
+      original();
+    };
+    try{
+      await renderer.showNativeTargetResource(unit,{
+        branch:'compact',hpChange:3,mpChange:1,statusChange:0,
+        itemGrowth0:0,itemGrowth1:0,finalFlag:1,zeroMode:0,
+        currentHp:unit.hp,currentMp:unit.mp,currentStatus:0,
+        frameCellX:unit.x,frameCellY:unit.y
+      });
+    }finally{
+      renderer.drawNativeTargetResourceOverlay=original;
+    }
+    return{
+      overlayDraws,
+      history:renderer.nativeTargetResourcePresentationState().at(-1)
+    };
+  });
+  expect(result.overlayDraws).toBeGreaterThan(1);
+  expect(result.history).toMatchObject({
+    branch:'compact',unitId:0,itemFrames:0,finalWait:8
+  });
+});
+
 test('enemy phase clears status masks through the native 0x43C7D6 pass',async({page})=>{
   await page.goto('/?arena=1&skipStory=1&debug=1');
   await expect.poll(
