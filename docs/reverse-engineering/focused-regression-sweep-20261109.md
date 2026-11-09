@@ -34,6 +34,12 @@ unit-bound actor records from the battle effect-sequence prune path.
 - Dynamic scene-entry audit: all 357 opcode-39 scene commands resolve through
   the `0x40BC37` selector to 54 existing resources and 49 PMAP resources with
   zero missing entries.
+- Choice and strategy geometry: 10/10 tests passed for the ordered S_33, S_41,
+  S_42 and S_17 choice paths plus the dynamic resource-282 strategy popup
+  geometry.
+- Shipped branch predicates: the complete EEX audit passed in 2.1 minutes and
+  verified that every shipped scenario branch predicate reaches a registered
+  native Web bridge.
 - Startup and new-game lifecycle: 14/14 tests passed across parameterless
   startup, persisted debug suppression, earliest audio unlock, native startup
   reveal timing, third-wave pixels, startup mute/skip gates, R_00-to-S_00
