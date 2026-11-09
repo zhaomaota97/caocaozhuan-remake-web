@@ -210,6 +210,12 @@ describe('native unit information snapshot',()=>{
       .toThrow(RangeError);
   });
 
+  it('indexes 0x40681A by item id without reusing the caller list index',()=>{
+    const item=equipmentAttributes.find(candidate=>candidate.id===38)!;
+    expect(nativeEquipmentEffectText(38,3,[item]))
+      .toBe(nativeEquipmentEffectText(38,3,equipmentAttributes));
+  });
+
   it('formats 0x4620FF compact equipment values',()=>{
     expect(nativeEquipmentCompactValueText(0xff,0,equipmentAttributes))
       .toBe('--');

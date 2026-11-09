@@ -310,7 +310,7 @@ export const nativeEquipmentEffectText=defineNativeFunction(
     const item=items.find(candidate=>candidate.id===index);
     if(!item)throw new RangeError(`Missing native item ${index}`);
     const group=nativeEquipmentClassAttribute(
-      items.map(equipmentItemRecord),index
+      [equipmentItemRecord(item)],0
     )&0xff;
     if(group>=0&&group<=2){
       return `${NATIVE_EQUIPMENT_PRIMARY_LABELS[group]} +${
