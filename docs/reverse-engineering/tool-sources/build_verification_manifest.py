@@ -447,10 +447,13 @@ def main():
                 'src/app/session.ts').read_text(encoding='utf-8')
         ),
         'Verified for live actor HP/MP/coordinates in the browser S-actor save round trip; other save-slot contents remain structurally covered')
-    add('battle non-unit PMAPOBJ render integration','tests/e2e/s00-load.spec.ts; src/host/battleCanvas.ts; docs/reverse-engineering/native-battle-effect-source-binding-20261027.md','changed Canvas pixels / final 48x64 record rectangle',
+    add('battle non-unit PMAPOBJ render integration','tests/e2e/s00-load.spec.ts; src/host/battleCanvas.ts; src/host/nativeEffectObjectBind.ts; docs/reverse-engineering/native-battle-effect-source-binding-20261027.md','changed Canvas pixels / final 48x64 record rectangle / live records preserved when source binding fails or succeeds',
         'changedPixels' in s00_tests
         and 'drawNativeEffectRecord' in canvas_source
-        and 'nativeDrawBattleActors427a94' in canvas_source,
+        and 'nativeDrawBattleActors427a94' in canvas_source
+        and 'bytes:new Uint8Array(record.bytes)' in evidence_file(
+            'src/host/nativeEffectObjectBind.ts').read_text(encoding='utf-8')
+        and '0x49CF68 is the mode-3 battle render table' in s00_tests,
         '0x427A94/0x42A2C4/0x47E09B render non-unit records; arbitrary uncaptured variants remain open')
     add('runtime opcode-48 effect render binding','tests/e2e/s00-load.spec.ts; tests/unit/effect-spawn.test.ts; src/host/battleCanvas.ts; docs/native-main/pseudocode/004270d3.c; docs/reverse-engineering/native-battle-effect-source-binding-20261027.md','runtime PMAP prerequisites / PMAP scene-index and 16-bit layer words / absolute source-base conversion / changed Canvas pixels',
         'spawnedRender.effectPixels' in s00_tests
@@ -460,7 +463,8 @@ def main():
         and 'nativeBattlePmapOccupancyWord' in canvas_source
         and evidence_file('docs/native-main/pseudocode/004270d3.c').exists()
         and evidence_file('tests/unit/effect-spawn.test.ts').exists()
-        and 'resource.subarray(offset-sourcePointer)' in canvas_source,
+        and 'resource.subarray(offset-sourcePointer)' in canvas_source
+        and '18,5,5,0,3,0' in s00_tests,
         'opcode-48 runtime records load the scene-selected PMAP and PMAPOBJ, resolve 0x4270D3 layer words and +0x10 as an absolute source base, then render the 48x64 frame')
     effect_spawn_source=evidence_file(
         'src/native/functions/effectSpawn.ts').read_text(encoding='utf-8')

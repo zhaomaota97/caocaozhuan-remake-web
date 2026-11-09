@@ -584,8 +584,8 @@
     },
     {
       "name": "battle non-unit PMAPOBJ render integration",
-      "evidence": "tests/e2e/s00-load.spec.ts; src/host/battleCanvas.ts; docs/reverse-engineering/native-battle-effect-source-binding-20261027.md",
-      "metric": "changed Canvas pixels / final 48x64 record rectangle",
+      "evidence": "tests/e2e/s00-load.spec.ts; src/host/battleCanvas.ts; src/host/nativeEffectObjectBind.ts; docs/reverse-engineering/native-battle-effect-source-binding-20261027.md",
+      "metric": "changed Canvas pixels / final 48x64 record rectangle / live records preserved when source binding fails or succeeds",
       "passed": true,
       "scope": "0x427A94/0x42A2C4/0x47E09B render non-unit records; arbitrary uncaptured variants remain open"
     },

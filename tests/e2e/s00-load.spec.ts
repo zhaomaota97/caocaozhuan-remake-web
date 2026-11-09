@@ -2003,10 +2003,16 @@ test('active non-unit records bind their native PMAPOBJ source',async({page})=>{
 test('native effect source binding exposes unsupported source identities',async({page})=>{
   await page.goto('/?scenario=0&skipStory=1');
   await page.waitForFunction(()=>Boolean((window as any).nativePort?.state));
+  await page.waitForFunction(()=>Boolean(
+    (window as any).nativePort?.session?.openingComplete
+  ),null,{timeout:30_000});
   const result=await page.evaluate(async()=>{
     const port=(window as any).nativePort;
     for(const candidate of port.state.units)candidate.hidden=true;
     const effect=port.session.nativeEffectTable[127].bytes;
+    // 0x49CF68 is the mode-3 battle render table; this test exercises that
+    // controller directly rather than waiting for a story-to-battle transition.
+    port.state.memory.writeU8(0x004ac63c,3);
     effect.fill(0);
     effect[0x04]=5;effect[0x06]=10;
     effect[0x28]=1;effect[0x29]=0x80;
@@ -2026,7 +2032,7 @@ test('native effect source binding exposes unsupported source identities',async(
   expect(result.error).toContain('Native effect source binding failed');
   expect(result.error).toContain('0x1234');
   expect(result.state.error).toContain('Native effect source binding failed');
-  expect(result.unsupported).toContainEqual({
+  expect(result.unsupported,JSON.stringify(result)).toContainEqual({
     recordIndex:127,identity:0x1234,x:5,y:10
   });
 });
@@ -2096,8 +2102,11 @@ test('opcode 48 allocates a live native effect object',async({page})=>{
     // 0x428EB0 falls back to 0x428DAB for this footprint. Pin the global
     // stream immediately before the registered spawn call.
     port.session.rng.state=0;
+    // Subtype 0 maps to class 0: direction 3 selects frame 60, which contains
+    // opaque source pixels. Subtype 17 maps to class 19 and selects the
+    // legitimately transparent frame 79 in the same captured Meff resource.
     const spawned=await port.renderer.spawnNativeEffectObject(
-      18,5,5,0,3,17
+      18,5,5,0,3,0
     );
     const record=port.session.nativeEffectTable[spawned.index].bytes;
     const active=record[0x28]|(record[0x29]<<8);
@@ -2124,7 +2133,7 @@ test('opcode 48 allocates a live native effect object',async({page})=>{
   });
   expect(result).toMatchObject({
     identity:0x1012,allocated:true,resourceBytes:0x3c000,
-    x:0,y:68,facing:3,subtype:17
+    x:0,y:68,facing:3,subtype:0
   });
   expect(result.index).toBe(result.freeIndex);
   expect(result.sourcePointer).toBe(result.index*0x3c000);
@@ -2137,7 +2146,7 @@ test('opcode 48 allocates a live native effect object',async({page})=>{
       '40bc37','4032d0'
     ]
   });
-  expect(result.effectPixels).toBeGreaterThan(0);
+  expect(result.effectPixels,JSON.stringify(result)).toBeGreaterThan(0);
 });
 
 test('effect placement consumes the session global native RNG',async({page})=>{

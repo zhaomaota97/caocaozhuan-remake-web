@@ -4039,6 +4039,19 @@ tests pass, including direction/projection parity, no effect advance while the
 dialogue is open, and the marker RGBA FNV hash. Exact wall-clock start deltas
 and palette-phase alignment remain open.
 
+The battle effect-source binding audit exposed a related host-state violation.
+`0x428EB0` is allowed to allocate or reject a source, but it does not erase
+unrelated live `0x49CF68` records. `bindNativeEffectObjectSources` now runs its
+resident-source search against byte-exact scratch records, so an unsupported
+identity still leaves the original active record and its diagnostic entry
+intact. The focused S00 audit also corrected two test preconditions: the render
+table is only active in runtime mode 3, and the captured `Meff` resource has
+transparent frames. `opcode 48` allocation coverage now uses subtype `0`
+(class 0, direction 3, frame 60, nonzero pixels), while subtype `17` remains a
+valid allocation case whose class-19/direction-3 frame 79 is legitimately
+transparent. The five related effect binding/allocation/RNG/opcode-50 scheduler
+E2Es pass together.
+
 ### S01 battle header and toolbar pixel closure (2026-11-09)
 
 The S01 fixture differential exposed the complementary header condition:

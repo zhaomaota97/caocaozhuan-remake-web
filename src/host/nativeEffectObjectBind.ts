@@ -113,14 +113,20 @@ export interface NativeEffectObjectBindResult {
 export async function bindNativeEffectObjectSources(
   input:NativeEffectObjectBindInput
 ):Promise<NativeEffectObjectBindResult>{
-  const runtime=createNativeEffectObjectRuntime(input);
+  // Binding is a host render-resource step. The registered spawn helpers need
+  // a scratch active-table view, but the live 0x49CF68 gameplay records must
+  // remain intact even if a source identity is unsupported.
+  const effectTable=input.effectTable.map(record=>({
+    bytes:new Uint8Array(record.bytes)
+  }));
+  const runtime=createNativeEffectObjectRuntime({...input,effectTable});
   const {objects,state,host,resources}=runtime;
   const activeDescriptors:Array<{
     tableIndex:number;identity:number;first:number;second:number;third:number;fourth:number;
     fifth:number;sixth:number;seventh:number;eighth:number;
   }>= [];
-  for(let tableIndex=0;tableIndex<input.effectTable.length;tableIndex++){
-    const record=input.effectTable[tableIndex]!;
+  for(let tableIndex=0;tableIndex<effectTable.length;tableIndex++){
+    const record=effectTable[tableIndex]!;
     const active=(record.bytes[0x28]??0)|((record.bytes[0x29]??0)<<8);
     if((active&0x8000)===0)continue;
     if(input.includeRecord&&!input.includeRecord(record,tableIndex))continue;
@@ -134,7 +140,7 @@ export async function bindNativeEffectObjectSources(
     });
   }
   for(const descriptor of activeDescriptors){
-    nativeClearUiWord28(input.effectTable[descriptor.tableIndex]!);
+    nativeClearUiWord28(effectTable[descriptor.tableIndex]!);
   }
   const spawnResults:Array<{identity:number;index:number;facing:number}>= [];
 
@@ -164,7 +170,7 @@ export async function bindNativeEffectObjectSources(
     records:activeDescriptors.map((descriptor,position)=>{
       const spawned=spawnResults[position]!;
       const index=spawned.index;
-      const record=input.effectTable[index];
+      const record=effectTable[index];
       return {
         index,identity:descriptor.identity,
         x:record?nativeUiWord04(record):descriptor.first,
