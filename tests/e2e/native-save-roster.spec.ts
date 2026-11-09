@@ -4317,21 +4317,28 @@ test('slot 8 AI save dialog round-trips live two-turn state',async({page})=>{
     port.session.openingComplete=true;
     port.session.rng.state=seed;
   },987654321);
-  await page.evaluate(()=>{
-    const endTurn=document.querySelector<HTMLButtonElement>('#end-turn')!;
-    endTurn.disabled=false;
-    endTurn.click();
+  // Sv08 decodes at battle state +0x01 == 6, so the visible toolbar command is
+  // correctly gated by 0x44EEC5. This case tests save/load, not that UI path;
+  // use the same direct end-turn setup as the fixed-seed state tests.
+  await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    port.session.battleStarted=true;
+    await port.session.endTurn();
   });
   await expect.poll(()=>page.evaluate(()=>{
     const session=(window as any).nativePort.session;
     return {turn:session.currentTurn,busy:session.inTransition};
   }),{timeout:60_000}).toEqual({turn:2,busy:false});
-  await page.locator('#end-turn').click();
+  await page.evaluate(()=> (window as any).nativePort.session.endTurn());
   await expect.poll(()=>page.evaluate(()=>{
     const session=(window as any).nativePort.session;
     return {turn:session.currentTurn,busy:session.inTransition};
   }),{timeout:60_000}).toEqual({turn:3,busy:false});
   const before=await snapshot();
+  // This fixture mutates the decoded session directly instead of traversing
+  // the application loader. Re-run the normal status callback before testing
+  // toolbar save availability.
+  await page.evaluate(()=> (window as any).nativePort.session.onChange());
   await expect(page.locator('#save-battle')).toBeEnabled();
   await page.locator('#save-battle').evaluate(
     (button:HTMLButtonElement)=>button.click()
