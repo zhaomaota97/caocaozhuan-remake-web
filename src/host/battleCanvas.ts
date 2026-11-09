@@ -1461,6 +1461,7 @@ export class BattleCanvas {
   }>=[];
   private nativeEffectLastTick=-1;
   private nativeEffectTickTask?:Promise<void>;
+  private nativeEffectTickRequestPending=false;
   private nativeFireOverlayFrame=-1;
   private nativeEffectFallbackFadeTrace?:{
     levels:number[];holdTicks:number;ownerResumed:boolean;
@@ -2379,9 +2380,15 @@ export class BattleCanvas {
    * same loop, so request the iteration at the native release point.
    */
   private requestNativeEffectSequenceTick():void{
-    if(this.nativeEffectTickTask||!this.nativeBattleEffectTable)return;
+    if(!this.nativeBattleEffectTable)return;
+    if(this.nativeEffectTickTask){
+      this.nativeEffectTickRequestPending=true;
+      return;
+    }
+    this.nativeEffectTickRequestPending=false;
     this.nativeEffectTickTask=this.tickNativeEffectSequences().finally(()=>{
       this.nativeEffectTickTask=undefined;
+      if(this.nativeEffectTickRequestPending)this.requestNativeEffectSequenceTick();
     });
   }
 

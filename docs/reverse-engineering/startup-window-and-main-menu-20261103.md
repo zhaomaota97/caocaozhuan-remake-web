@@ -330,6 +330,14 @@ Web now requests exactly one initial iteration there and does not repeat it on
 later RNG replacements. A separate scheduler-state E2E calls the setter twice
 and requires one request.
 
+External wake requests are coalesced, not dropped: dialogue release, save-table
+rebind or initial RNG connection can arrive while another `0x429908` tick is
+still awaiting its inner scene work. The host now records a pending request and
+starts one follow-up iteration when the active promise completes. A single
+scheduler task remains in flight, and the focused E2E holds a tick open,
+submits two wake requests, releases the first tick and requires exactly one
+follow-up call.
+
 The tick differential found two host defects. The `0x48B920` direction-table
 adapter had used an all-zero table instead of the 19 extracted 9-byte native
 definitions, and `0x42A4F5` exposed only two bytes of the selected definition,

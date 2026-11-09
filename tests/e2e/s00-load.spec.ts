@@ -2736,6 +2736,37 @@ test('initial native RNG connection requests exactly one first scene iteration',
   expect(result).toBe(1);
 });
 
+test('effect loop wake requests are not dropped while a tick is running',async({page})=>{
+  await page.goto('/?arena=1&skipStory=1&debug=1');
+  await expect.poll(()=>page.evaluate(()=>Boolean(
+    (window as any).nativePort?.session?.openingComplete
+  )),{timeout:30_000}).toBe(true);
+  const calls=await page.evaluate(async()=>{
+    const renderer=(window as any).nativePort.renderer;
+    let release!:()=>void;
+    const gate=new Promise<void>(resolve=>{release=resolve;});
+    let count=0;
+    const original=renderer.tickNativeEffectSequences.bind(renderer);
+    renderer.tickNativeEffectSequences=()=>{
+      count++;
+      return count===1?gate:Promise.resolve();
+    };
+    renderer.nativeEffectTickTask=undefined;
+    renderer.nativeEffectTickRequestPending=false;
+    try{
+      renderer.requestNativeEffectSequenceTick();
+      renderer.requestNativeEffectSequenceTick();
+      release();
+      await new Promise(resolve=>setTimeout(resolve,10));
+    }finally{
+      renderer.tickNativeEffectSequences=original;
+      renderer.nativeEffectTickRequestPending=false;
+    }
+    return count;
+  });
+  expect(calls).toBe(2);
+});
+
 test('newer hover frames invalidate stale native cursor reapplies',async({page})=>{
   await page.goto('/?arena=1&skipStory=1&debug=1');
   await expect.poll(()=>page.evaluate(()=>Boolean(
