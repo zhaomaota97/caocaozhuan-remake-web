@@ -11195,10 +11195,25 @@ test('weather strategies preserve native transition, default and timer branches'
     const second=await session.executeNativeStrategy(
       58,target.slot,true,true
     );
+    const secondAfter=weather();
+    const secondEntries=entries.slice();
+    const secondOrder=order.slice();
+    resetOwner();
+    entries.length=0;order.length=0;
+    port.state.memory.writeU8(0x004b3d08+4,0);
+    port.state.memory.writeU8(0x004b3d08+0x11,0);
+    const thirdBefore=weather();
+    const thirdStarted=session.beginStrategySelection(60);
+    const third=await session.executeNativeStrategy(
+      60,target.slot,true,true
+    );
     return {
       firstBefore,firstAfter,firstStarted,first,
-      secondBefore,secondAfter:weather(),secondStarted,second,
-      entries,firstOrder,order,timer:session.nativeWeatherTimer??null
+      secondBefore,secondAfter,secondStarted,second,
+      thirdBefore,thirdAfter:weather(),thirdStarted,third,
+      secondEntries,secondOrder,thirdEntries:entries.slice(),
+      firstOrder,thirdOrder:order.slice(),
+      timer:session.nativeWeatherTimer??null
     };
   });
   expect(result).toMatchObject({
@@ -11211,12 +11226,22 @@ test('weather strategies preserve native transition, default and timer branches'
   expect(result.second).toMatchObject({
     supported:true,effectId:58,targetSlot:35,mp:14
   });
-  expect(result.entries).toEqual([45]);
+  expect(result).toMatchObject({
+    thirdBefore:0,thirdAfter:3,thirdStarted:true
+  });
+  expect(result.third).toMatchObject({
+    supported:true,effectId:60,targetSlot:35,mp:20
+  });
+  expect(result.secondEntries).toEqual([45]);
+  expect(result.thirdEntries).toEqual([53]);
   expect(result.firstOrder).toEqual([
     'play-start:53','play-end:53','timer:500'
   ]);
-  expect(result.order).toEqual([
+  expect(result.secondOrder).toEqual([
     'play-start:45','play-end:45'
+  ]);
+  expect(result.thirdOrder).toEqual([
+    'play-start:53','play-end:53','timer:500'
   ]);
   expect(result.timer).not.toBeNull();
 });
