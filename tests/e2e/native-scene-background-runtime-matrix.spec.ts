@@ -78,3 +78,37 @@ test('all shipped opcode-39 scene resources load through the production backgrou
     ||!palettePrefixExact||!scenePaletteExact
   )).toEqual([]);
 });
+
+test('scene palette replacement invalidates every indexed display cache',async({page})=>{
+  test.setTimeout(90_000);
+  await page.goto('/?scenario=0&skipStory=1',{waitUntil:'domcontentloaded'});
+  await expect.poll(()=>page.evaluate(()=>Boolean(
+    (window as any).nativePort?.session?.openingComplete
+  )),{timeout:60_000}).toBe(true);
+  const result=await page.evaluate(async()=>{
+    const renderer=(window as any).nativePort.renderer;
+    const maps=[
+      'specialFlashImages','nativeStatusIconImages','terrainClippedUnitImages',
+      'terrainClippedAttackImages','rangeHatches','rangeHatchMasks',
+      'partySetupSlotImages','partySetupMovementFrames','nativeProgressPatterns',
+      'nativeStretchedProgressPatterns','nativeGateFrames','nativeGateIndexFrames'
+    ] as const;
+    const stale=document.createElement('canvas');
+    for(const name of maps)renderer[name].set(1,stale);
+    renderer.partySetupPanelCanvases=stale;
+    await renderer.loadNativeSceneBackground(0,0);
+    return{
+      sizes:Object.fromEntries(maps.map(name=>[name,renderer[name].size])),
+      partySetupPanelCanvases:renderer.partySetupPanelCanvases
+    };
+  });
+  expect(result).toEqual({
+    sizes:Object.fromEntries([
+      'specialFlashImages','nativeStatusIconImages','terrainClippedUnitImages',
+      'terrainClippedAttackImages','rangeHatches','rangeHatchMasks',
+      'partySetupSlotImages','partySetupMovementFrames','nativeProgressPatterns',
+      'nativeStretchedProgressPatterns','nativeGateFrames','nativeGateIndexFrames'
+    ].map(name=>[name,0])),
+    partySetupPanelCanvases:undefined
+  });
+});

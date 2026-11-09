@@ -3779,6 +3779,10 @@ export class BattleCanvas {
     this.scenePalette=scene;
     this.nativePaletteLookup=nativeBuildPaletteLookup(native);
     this.paletteLookup=nativeBuildPaletteLookup(scene);
+    this.invalidateNativePaletteDerivedCaches();
+  }
+
+  private invalidateNativePaletteDerivedCaches():void{
     // These canvases are indexed-source conversions, not palette-independent
     // PNG assets. A scene/display palette replacement must invalidate them or
     // later unit actions reuse pixels converted through the previous palette.
@@ -3791,6 +3795,13 @@ export class BattleCanvas {
     this.partySetupPanelCanvases=undefined;
     this.nativeProgressPatterns.clear();
     this.nativeStretchedProgressPatterns.clear();
+    // GATE.E5 and range hatch frames are also indexed canvases. They are not
+    // map-owner resources and must be invalidated for ordinary campaign scene
+    // changes, not only by reloadNativeMap after a save changes the map id.
+    this.nativeGateFrames.clear();
+    this.nativeGateIndexFrames.clear();
+    this.rangeHatches.clear();
+    this.rangeHatchMasks.clear();
   }
 
   private invalidateNativeEffectSceneState():void{
@@ -3826,10 +3837,6 @@ export class BattleCanvas {
     this.mapPalette=decodeBase64Bytes(encodedPalette);
     // Gate frames are palette-dependent, so a save that changes mapId must
     // not reuse frames decoded with the previous map's Spalet entry.
-    this.nativeGateFrames.clear();
-    this.nativeGateIndexFrames.clear();
-    this.rangeHatches.clear();
-    this.rangeHatchMasks.clear();
     const battleMapAsset=
       `/assets/maps/battle-${String(this.state.mapId).padStart(2,'0')}.png`;
     const [battleMap,minimapImage]=await Promise.all([
@@ -3978,9 +3985,7 @@ export class BattleCanvas {
     this.nativeScenePalette=Array.from(mergedPalette,value=>value>>4);
     this.paletteLookup=nativeBuildPaletteLookup(this.scenePalette);
     this.nativePaletteLookup=nativeBuildPaletteLookup(this.nativeScenePalette);
-    this.nativeStatusIconImages.clear();
-    this.nativeProgressPatterns.clear();
-    this.nativeStretchedProgressPatterns.clear();
+    this.invalidateNativePaletteDerivedCaches();
     this.setNativeSmallMapVisible(false);
     this.draw();
     return this.campaignMapInfo;

@@ -4150,6 +4150,15 @@ and is exactly 20,016 bytes. The same report still covers 117 R/S EEX files,
 static resource-binding portion of the dynamic render-entry item; execution
 under arbitrary later runtime palette/cache states remains open.
 
+A cache-ownership audit of the same path found that ordinary campaign scene
+changes invalidated unit-action, status-icon and progress canvases but left
+palette-converted GATE and range-hatch canvases alive from the previous scene.
+Web now routes every scene/display palette replacement through one invalidation
+function covering all indexed display caches. A focused production-host E2E
+seeds every affected map, loads a real scene and requires all twelve caches to
+be empty. This removes one previously open arbitrary cached-palette divergence;
+non-scene runtime palette mutations still require their own evidence.
+
 ### R_00 effect-record projection state (2026-11-10)
 
 The R_00 test now compares the complete 64-byte `0x42A361` before/after
