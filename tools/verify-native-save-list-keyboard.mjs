@@ -6,7 +6,9 @@ const baseUrl=process.argv[2]??'http://127.0.0.1:5175';
 const browser=await chromium.launch({headless:true});
 try{
   const page=await browser.newPage({viewport:{width:1280,height:900}});
-  await page.goto(`${baseUrl}/?arena=1&skipStory=1&debug=1`);
+  await page.goto(`${baseUrl}/?arena=1&skipStory=1&debug=1`,{
+    waitUntil:'domcontentloaded',timeout:120_000
+  });
   await page.waitForFunction(
     ()=>Boolean(window.nativePort?.session?.openingComplete),
     null,{timeout:60_000}

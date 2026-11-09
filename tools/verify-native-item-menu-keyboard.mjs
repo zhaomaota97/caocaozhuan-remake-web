@@ -16,7 +16,9 @@ try{
     await page.locator('#action-menu button[data-command]').nth(2).click();
     await page.locator('#item-menu').waitFor({state:'visible'});
   };
-  await page.goto(`${baseUrl}/?arena=1&skipStory=1`);
+  await page.goto(`${baseUrl}/?arena=1&skipStory=1`,{
+    waitUntil:'domcontentloaded',timeout:120_000
+  });
   await page.waitForFunction(
     ()=>Boolean(window.nativePort?.session?.openingComplete),
     null,{timeout:60_000}
