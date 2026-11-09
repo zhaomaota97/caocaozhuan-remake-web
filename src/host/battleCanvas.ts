@@ -1517,6 +1517,7 @@ export class BattleCanvas {
   private partySetupSelectedBackground?:Uint8Array;
   private partySetupTooltip?:{
     candidate:number;text:string;x:number;y:number;
+    candidateX:number;candidateY:number;cellX:number;gbkByteLength:number;
   };
   private partySetupPanelCanvases?:{
     palette:ArrayLike<number>;roster:HTMLCanvasElement;selected:HTMLCanvasElement;
@@ -18413,7 +18414,9 @@ export class BattleCanvas {
     this.partySetupTooltip={
       candidate:candidate&255,text:row.name,
       x:borderX+placement.portraitFrame[0]+1+textCellX*8,
-      y:borderY+placement.portraitFrame[1]+1+candidateY+0x30
+      y:borderY+placement.portraitFrame[1]+1+candidateY+0x30,
+      candidateX:candidateTextX,candidateY,cellX:textCellX,
+      gbkByteLength:textLength
     };
     this.draw();
   }

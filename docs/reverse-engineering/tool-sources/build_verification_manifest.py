@@ -2253,6 +2253,8 @@ def main():
         and 'centers 0x45CAE9 tooltip names by GBK byte length' in evidence_file(
             'tests/unit/party-setup.test.ts').read_text(encoding='utf-8')
         and 'expect(tooltip.shown).toMatchObject' in s00_load_test
+        and 'tooltip.shown.gbkByteLength' in s00_load_test
+        and 'tooltip.shown.cellX' in s00_load_test
         and 'expect(tooltip.movedAway).toBeUndefined()' in s00_load_test
         and 'expect(tooltip.hidden).toBeUndefined()' in s00_load_test
         and 'expect(tooltip.closed).toBeUndefined()' in s00_load_test

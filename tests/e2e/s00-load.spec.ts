@@ -12154,6 +12154,13 @@ test('R_28 stores party setup and the sortie callback opens its chooser',async({
     return {shown,movedAway,hidden,closed,reopened};
   });
   expect(tooltip.shown).toMatchObject({candidate:0,text:expect.any(String)});
+  expect(tooltip.shown.gbkByteLength).toBeGreaterThanOrEqual(
+    Array.from(tooltip.shown.text).length
+  );
+  expect(tooltip.shown.cellX).toBe(
+    (tooltip.shown.candidateX>>>3)
+      +Math.trunc((7-tooltip.shown.gbkByteLength)/2)
+  );
   expect(tooltip.movedAway).toBeUndefined();
   expect(tooltip.hidden).toBeUndefined();
   expect(tooltip.closed).toBeUndefined();
