@@ -3986,6 +3986,15 @@ different path bits run concurrently. Wall-clock start deltas remain host and
 native CPU-scheduling dependent, so they are recorded for diagnosis rather
 than asserted as exact constants.
 
+The same trace now compares `screenX`, `screenY`, path bit and path offset on
+every captured tick. Native `0x42A361` runs before the `0x427A94` draw that
+projects the current cell, so a newly spawned record keeps `-1/-1` through its
+first sequence tick. Web previously called `refreshNativeCampaignObjects()`
+from opcode-48/50 spawn and target commits, projecting those words one frame
+early. Campaign composition is now deferred to the normal frame tick; all
+`43/32/32/21` steps match the native full-record fixture through their
+endpoints.
+
 ### S01 battle header and toolbar pixel closure (2026-11-09)
 
 The S01 fixture differential exposed the complementary header condition:

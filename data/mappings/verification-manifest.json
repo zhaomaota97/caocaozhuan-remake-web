@@ -899,10 +899,10 @@
     },
     {
       "name": "R_00 observed moving-record cell trajectory",
-      "evidence": "tests/fixtures/native-r00-effect-trajectories.json; tests/fixtures/native-r00-effect-sequence-frames.json; tests/fixtures/native-r00-effect-targets.json; tests/e2e/native-startup-visibility.spec.ts; analysis/live-startup-20261109-072508/events.jsonl; analysis/live-startup-20261109-084259/events.jsonl; analysis/live-startup-20261109-085755/events.jsonl; docs/native-main/pseudocode/0042a2c4.c; docs/native-main/pseudocode/0042a361.c; src/native/functions/effectSelection.ts; src/host/nativeEffectObjectBind.ts; docs/reverse-engineering/tool-sources/observe_live_game.py",
-      "metric": "four identities 4277/4096/4253/4278; 0x42A361 tick counts 43/32/32/21; Web x/y/state/direction index+value and endpoints exact",
+      "evidence": "tests/fixtures/native-r00-effect-trajectories.json; tests/fixtures/native-r00-effect-sequence-frames.json; tests/fixtures/native-r00-effect-targets.json; tests/e2e/native-startup-visibility.spec.ts; analysis/live-startup-20261109-072508/events.jsonl; analysis/live-startup-20261109-084259/events.jsonl; analysis/live-startup-20261109-085755/events.jsonl; docs/native-main/pseudocode/0042a2c4.c; docs/native-main/pseudocode/0042a361.c; src/native/functions/effectSelection.ts; src/host/nativeEffectObjectBind.ts; src/host/battleCanvas.ts; docs/reverse-engineering/tool-sources/observe_live_game.py",
+      "metric": "four identities 4277/4096/4253/4278; 0x42A361 tick counts 43/32/32/21; Web x/y/screen/path/state/direction fields exact",
       "passed": true,
-      "scope": "Verified for every captured 0x42A361 tick cell and direction-table field through each endpoint; native path-bit arbitration and projection/screen phase ordering remain open"
+      "scope": "Verified for every captured 0x42A361 tick cell, screen projection, path bit/offset and direction-table field through each endpoint; wall-clock scheduling and pixel palette phase remain open"
     },
     {
       "name": "S01 battle header and toolbar pixel closure",

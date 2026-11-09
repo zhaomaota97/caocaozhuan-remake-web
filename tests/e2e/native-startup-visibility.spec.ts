@@ -134,7 +134,7 @@ test('startup and initial R00 keep campaign commands hidden',async({page})=>{
   await page.screenshot({path:'test-results/startup-r00-clean-web.png'});
 });
 
-test('R00 moving effect records preserve native tick cells and direction fields',async({page})=>{
+test('R00 moving effect records preserve native tick cells and projected fields',async({page})=>{
   test.setTimeout(90_000);
   await page.goto('/?mute=1',{waitUntil:'domcontentloaded'});
   await expect.poll(()=>page.evaluate(()=>Boolean(
@@ -283,11 +283,19 @@ test('R00 moving effect records preserve native tick cells and direction fields'
     const webSteps=actual.steps[identity]!;
     expect(webSteps,`identity ${identity} step count`)
       .toHaveLength(expectedSteps.length);
+    const signedWord=(bytes:number[],offset:number)=>(
+      bytes[offset]|(bytes[offset+1]<<8)
+    )>=0x8000
+      ?(bytes[offset]|(bytes[offset+1]<<8))-0x10000
+      :bytes[offset]|(bytes[offset+1]<<8);
     const fields=(bytes:number[])=>({
       flags:bytes[0x28]|(bytes[0x29]<<8),
       identity:bytes[0x3a]|(bytes[0x3b]<<8),
       x:bytes[4]|(bytes[5]<<8),
       y:bytes[6]|(bytes[7]<<8),
+      screenX:signedWord(bytes,0x1e),screenY:signedWord(bytes,0x20),
+      pathBit:bytes[0x3c]|(bytes[0x3d]<<8),
+      pathOffset:bytes[0x3e]|(bytes[0x3f]<<8),
       directionIndex:bytes[0x1a]|(bytes[0x1b]<<8),
       directionValue:bytes[0x2a]|(bytes[0x2b]<<8),
       direction:bytes[0x2e]|(bytes[0x2f]<<8),

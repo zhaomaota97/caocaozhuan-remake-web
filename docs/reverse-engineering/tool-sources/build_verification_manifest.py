@@ -864,8 +864,9 @@ def main():
         'docs/native-main/pseudocode/0042a361.c; '
         'src/native/functions/effectSelection.ts; '
         'src/host/nativeEffectObjectBind.ts; '
+        'src/host/battleCanvas.ts; '
         'docs/reverse-engineering/tool-sources/observe_live_game.py',
-        'four identities 4277/4096/4253/4278; 0x42A361 tick counts 43/32/32/21; Web x/y/state/direction index+value and endpoints exact',
+        'four identities 4277/4096/4253/4278; 0x42A361 tick counts 43/32/32/21; Web x/y/screen/path/state/direction fields exact',
         r00_counts=={'4277':42,'4096':31,'4253':31,'4278':20}
         and r00_frame_counts=={'4277':43,'4096':32,'4253':32,'4278':21}
         and r00_trajectory['identities']['4277'][-1]=={
@@ -876,15 +877,20 @@ def main():
             'x':54,'y':65,'screenX':224,'screenY':260}
         and r00_trajectory['identities']['4278'][-1]=={
             'x':40,'y':25,'screenX':432,'screenY':44}
-        and 'preserve native tick cells and direction fields' in evidence_file(
+        and 'preserve native tick cells and projected fields' in evidence_file(
             'tests/e2e/native-startup-visibility.spec.ts').read_text(
                 encoding='utf-8')
+        and 'screenX:signedWord(bytes,0x1e)' in evidence_file(
+            'tests/e2e/native-startup-visibility.spec.ts').read_text(
+                encoding='utf-8')
+        and 'campaign-draw-deferred' in evidence_file(
+            'src/host/battleCanvas.ts').read_text(encoding='utf-8')
         and 'host.memoryAt(pointer,0x100)' in evidence_file(
             'src/native/functions/effectSelection.ts').read_text(
                 encoding='utf-8')
         and 'terrainTable:NATIVE_EFFECT_RESOURCE_DEFINITIONS' in evidence_file(
             'src/host/nativeEffectObjectBind.ts').read_text(encoding='utf-8'),
-        'Verified for every captured 0x42A361 tick cell and direction-table field through each endpoint; native path-bit arbitration and projection/screen phase ordering remain open')
+        'Verified for every captured 0x42A361 tick cell, screen projection, path bit/offset and direction-table field through each endpoint; wall-clock scheduling and pixel palette phase remain open')
     add('S01 battle header and toolbar pixel closure',
         'tests/fixtures/native-battle-toolbar.png; '
         'tests/fixtures/native-battle-toolbar-full.png; '

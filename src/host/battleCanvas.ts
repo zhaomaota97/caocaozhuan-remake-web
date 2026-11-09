@@ -5783,8 +5783,9 @@ export class BattleCanvas {
     }
     if(this.campaignMap){
       this.nativeCampaignEffectIdentities.add(result.identity&0xffff);
-      await this.refreshNativeCampaignObjects();
-      this.nativeEffectSpawnTrace.stage='campaign-refreshed';
+      // 0x428EB0 commits the object; the following frame's 0x427A94 draw
+      // owns +0x1E/+0x20 projection. Do not advance those words here.
+      this.nativeEffectSpawnTrace.stage='campaign-draw-deferred';
     }
     this.nativeBattleRenderOrder();
     this.draw();
@@ -6009,7 +6010,6 @@ export class BattleCanvas {
       });
     }
     this.nativeBattleRenderOrder();
-    if(this.campaignMap)await this.refreshNativeCampaignObjects();
     this.draw();
     return result;
   }
