@@ -53,10 +53,12 @@ container it sets pixel mode `7`. Modes `0`, `1` and `2` delegate to the host
 for `Pmpalet.e5`, `Spalet.e5` and `Logo_p.e5`; the host also owns file
 open/read/close and supplies the selected resource bytes.
 
-The native state keeps all 768 palette bytes. A short resource overwrites only
-its prefix, preserving the preceding tail, then every byte is shifted right by
-four. The 4096-entry lookup is rebuilt only after the selected container has
-been closed. Container-open failure exits after setting pixel mode `7`.
+The native state keeps all 768 palette bytes. A short resource overwrites its
+prefix while leaving the preceding tail in memory; because every byte is then
+shifted right by four, the resulting uncovered tail is also shifted rather than
+preserved verbatim. The 4096-entry lookup is rebuilt only after the selected
+container has been closed. Container-open failure exits after setting pixel
+mode `7`.
 
 Evidence: `docs/native-main/pseudocode/0047cd4f.c` and
 `docs/native-main/pseudocode/0047f445.c`.

@@ -53,6 +53,9 @@ const nativeScenePalettes=JSON.parse(readFileSync(
 const nativePaletteLengths=JSON.parse(readFileSync(
   'data/mappings/native-palette-resource-lengths.json','utf8'
 )) as {spalet:number[];pmpalet:number[]};
+const nativeWindowsSystemPalette=JSON.parse(readFileSync(
+  'data/mappings/native-windows-system-palette.json','utf8'
+)) as {entries:Array<{index:number;r:number;g:number;b:number}>};
 async function waitForNativeOpening(page:Page,timeout=120_000){
   await expect.poll(()=>page.evaluate(()=>{
     const port=(window as any).nativePort;
@@ -11553,13 +11556,13 @@ test('choice portrait executes the native 15-to-1 dissolve',async({page})=>{
   expect(first.hash).not.toBe(last.hash);
 });
 
-test('short native PMPALET preserves the previous scene palette tail',async({page})=>{
+test('short native PMPALET shifts the previous scene palette tail',async({page})=>{
   test.setTimeout(60_000);
   await page.goto('/?skipStory=1');
   await expect.poll(()=>page.evaluate(()=>Boolean(
     (window as any).nativePort?.session?.openingComplete
   )),{timeout:45_000}).toBe(true);
-  const result=await page.evaluate(async()=>{
+  const result=await page.evaluate(async(systemEntries)=>{
     const renderer=(window as any).nativePort.renderer;
     const previousNative=Array.from(renderer.nativeScenePalette as number[]);
     const previousScene=Array.from(renderer.scenePalette as number[]);
@@ -11568,12 +11571,18 @@ test('short native PMPALET preserves the previous scene palette tail',async({pag
     );
     const resource=new Uint8Array(await response.arrayBuffer());
     await renderer.loadNativeCampaignMap(114,114,'linear');
-    const expectedNative=previousNative.slice();
+    const expectedNative=previousNative.map(value=>value>>4);
     for(let index=0;index<resource.length;index++)expectedNative[index]=resource[index]!>>4;
     const expectedScene=previousScene.slice();
     for(let index=0;index<768;index++){
       const source=Math.trunc(index/3)*3+[1,2,0][index%3]!;
-      if(source<resource.length)expectedScene[index]=resource[source]!>>4;
+      expectedScene[index]=source<resource.length
+        ?resource[source]!>>4:previousNative[source]!>>4;
+    }
+    for(const entry of systemEntries){
+      expectedScene[entry.index*3]=entry.r/0x10;
+      expectedScene[entry.index*3+1]=entry.g/0x10;
+      expectedScene[entry.index*3+2]=entry.b/0x10;
     }
     return{
       resourceLength:resource.length,
@@ -11581,7 +11590,7 @@ test('short native PMPALET preserves the previous scene palette tail',async({pag
       scene:Array.from(renderer.scenePalette as number[]),
       expectedNative,expectedScene
     };
-  });
+  },nativeWindowsSystemPalette.entries);
   expect(result.resourceLength).toBe(738);
   expect(result.native).toHaveLength(768);
   expect(result.scene).toHaveLength(768);
@@ -11589,7 +11598,7 @@ test('short native PMPALET preserves the previous scene palette tail',async({pag
   expect(result.scene).toEqual(result.expectedScene);
 });
 
-test('short native SPALET preserves the raw and channel-rotated palette tails',async({page})=>{
+test('short native SPALET shifts the raw and channel-rotated palette tails',async({page})=>{
   test.setTimeout(60_000);
   await page.goto('/?scenario=0&skipStory=1');
   await expect.poll(()=>page.evaluate(()=>Boolean(
@@ -11598,26 +11607,31 @@ test('short native SPALET preserves the raw and channel-rotated palette tails',a
   const mapId=31;
   const resourceLength=nativePaletteLengths.spalet[mapId]!;
   const raw=nativeScenePalettes.scenes[String(mapId)]!;
-  const result=await page.evaluate(async({mapId,resourceLength,raw})=>{
+  const result=await page.evaluate(async({mapId,resourceLength,raw,systemEntries})=>{
     const port=(window as any).nativePort;
     const renderer=port.renderer;
     const previousNative=Array.from(renderer.nativeScenePalette as number[]);
     previousNative.length=768;
     port.state.mapId=mapId;
     await renderer.reloadNativeMap();
-    const expectedNative=previousNative.slice();
+    const expectedNative=previousNative.map(value=>value>>4);
     for(let index=0;index<resourceLength;index++)expectedNative[index]=raw[index]!;
     const expectedScene=Array.from({length:768},(_,index)=>{
       const source=Math.trunc(index/3)*3+[1,2,0][index%3]!;
       return expectedNative[source]!;
     });
+    for(const entry of systemEntries){
+      expectedScene[entry.index*3]=entry.r/0x10;
+      expectedScene[entry.index*3+1]=entry.g/0x10;
+      expectedScene[entry.index*3+2]=entry.b/0x10;
+    }
     return{
       resourceLength,
       native:Array.from(renderer.nativeScenePalette as number[]),
       scene:Array.from(renderer.scenePalette as number[]),
       expectedNative,expectedScene
     };
-  },{mapId,resourceLength,raw});
+  },{mapId,resourceLength,raw,systemEntries:nativeWindowsSystemPalette.entries});
   expect(result.resourceLength).toBe(738);
   expect(result.native).toEqual(result.expectedNative);
   expect(result.scene).toEqual(result.expectedScene);

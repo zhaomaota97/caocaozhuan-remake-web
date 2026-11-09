@@ -928,9 +928,9 @@
     {
       "name": "all shipped story scene render resources",
       "evidence": "analysis/eex-scene-render-entry-audit.json; tools/audit-eex-scene-render-entries.ts; package.json; tests/e2e/native-scene-background-runtime-matrix.spec.ts",
-      "metric": "357 opcode-39 entries across 117 R/S EEX files; 49 mode-2 PMAP resources; missing=0; 54 unique production scene-loader combinations across 5 deterministic orders (270 loads); raw PMPALET prefix exact; short-palette tail preserved",
+      "metric": "357 opcode-39 entries across 117 R/S EEX files; 49 mode-2 PMAP resources; missing=0; 54 unique production scene-loader combinations across 5 deterministic orders (270 loads); raw PMPALET prefix exact; short-palette tail shifted with the complete persistent buffer",
       "passed": true,
-      "scope": "Verified for all shipped opcode-39 MMAP/PMPALET/PMAP bindings and all 54 unique mode/key combinations through the production background loader, including 640x400 dimensions, linear/tiled layout, exact raw PMPALET prefixes and preceding-scene tail preservation for short palettes. Arbitrary non-scene cached-palette/runtime-state combinations remain separate."
+      "scope": "Verified for all shipped opcode-39 MMAP/PMPALET/PMAP bindings and all 54 unique mode/key combinations through the production background loader, including 640x400 dimensions, linear/tiled layout, exact raw PMPALET prefixes and full-buffer right shifts for short palette tails. Arbitrary non-scene cached-palette/runtime-state combinations remain separate."
     },
     {
       "name": "resource 279 action-menu client parity",
@@ -1621,7 +1621,7 @@
     {
       "name": "native short palette resource inventory",
       "evidence": "data/mappings/native-palette-resource-lengths.json; tools/build-native-palette-resource-lengths.mjs; docs/reverse-engineering/short-palette-tail.md; tests/e2e/s00-load.spec.ts",
-      "metric": "1 short PMPALET / 43 short SPALET / prefix and prior-tail merge",
+      "metric": "1 short PMPALET / 43 short SPALET / prefix overwrite and complete-buffer right shift",
       "passed": true,
       "scope": ""
     },

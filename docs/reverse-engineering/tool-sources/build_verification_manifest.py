@@ -1064,7 +1064,7 @@ def main():
         f"{scene_entries['files']} R/S EEX files; "
         f"{len(scene_entries['pmapResources'])} mode-2 PMAP resources; "
         f"missing={len(scene_entries['missing'])}; "
-        '54 unique production scene-loader combinations across 5 deterministic orders (270 loads); raw PMPALET prefix exact; short-palette tail preserved',
+        '54 unique production scene-loader combinations across 5 deterministic orders (270 loads); raw PMPALET prefix exact; short-palette tail shifted with the complete persistent buffer',
         scene_entries['passed']
         and scene_entries['entries']==357
         and scene_entries['files']==117
@@ -1078,7 +1078,7 @@ def main():
             'tests/e2e/native-scene-background-runtime-matrix.spec.ts').is_file()
         and 'audit:eex-scene-render-entries' in evidence_file(
             'package.json').read_text(encoding='utf-8'),
-        'Verified for all shipped opcode-39 MMAP/PMPALET/PMAP bindings and all 54 unique mode/key combinations through the production background loader, including 640x400 dimensions, linear/tiled layout, exact raw PMPALET prefixes and preceding-scene tail preservation for short palettes. Arbitrary non-scene cached-palette/runtime-state combinations remain separate.')
+        'Verified for all shipped opcode-39 MMAP/PMPALET/PMAP bindings and all 54 unique mode/key combinations through the production background loader, including 640x400 dimensions, linear/tiled layout, exact raw PMPALET prefixes and full-buffer right shifts for short palette tails. Arbitrary non-scene cached-palette/runtime-state combinations remain separate.')
     add('resource 279 action-menu client parity','analysis/live-startup-20261028-192532/native-action-menu-opened.png; tests/e2e/s00-load.spec.ts; tools/verify-native-action-menu-client.py','83x116 exact controlled-state RGB client; Attack/Strategy/Wait enabled and Item disabled',
         (ROOT/'analysis/live-startup-20261028-192532/native-action-menu-opened.png').is_file()
         and (ROOT/'tools/verify-native-action-menu-client.py').is_file())
@@ -2725,7 +2725,7 @@ def main():
         and s00_final['final']['commonDifferenceCount']==0
         and s00_final['final']['actorDifferenceCount']==0)
     palette_lengths=read_json('data/mappings/native-palette-resource-lengths.json')
-    add('native short palette resource inventory','data/mappings/native-palette-resource-lengths.json; tools/build-native-palette-resource-lengths.mjs; docs/reverse-engineering/short-palette-tail.md; tests/e2e/s00-load.spec.ts','1 short PMPALET / 43 short SPALET / prefix and prior-tail merge',
+    add('native short palette resource inventory','data/mappings/native-palette-resource-lengths.json; tools/build-native-palette-resource-lengths.mjs; docs/reverse-engineering/short-palette-tail.md; tests/e2e/s00-load.spec.ts','1 short PMPALET / 43 short SPALET / prefix overwrite and complete-buffer right shift',
         len(palette_lengths['pmpalet'])==115
         and len(palette_lengths['spalet'])==58
         and sum(length<768 for length in palette_lengths['pmpalet'])==1

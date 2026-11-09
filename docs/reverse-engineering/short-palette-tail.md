@@ -16,13 +16,13 @@ indexes 246..255. Existing frame rules must preserve full palette state
 when the native scene loader is ported.
 
 The host scene path now follows the same rule. R_01 mode 1 selects
-`PMPALET.E5[114]`, whose native resource is 738 bytes. Web previously rejected
-it because the palette lookup requires 768 bytes and stopped the story. The
-scene loader now merges the resource prefix into the prior raw palette,
-preserves the 30-byte tail, derives both the raw and channel-rotated Canvas
-palettes, and builds 768-entry lookups. The focused E2E
-`short native PMPALET preserves the previous scene palette tail` verifies the
-exact prefix/tail result, and the complete R_01 story test passes.
+`PMPALET.E5[114]`, whose native resource is 738 bytes. The scene loader merges
+the resource prefix into the prior persistent buffer, shifts all 768 bytes
+right by four, derives both raw and channel-rotated Canvas palettes, and builds
+768-entry lookups. The focused E2E
+`short native PMPALET shifts the previous scene palette tail` verifies the exact
+prefix/tail result, including the uncovered 30 bytes shifted from the previous
+state.
 
 ## Complete shipped-resource scan
 
@@ -36,8 +36,8 @@ containers contain:
 The old `scene-palettes.json` zero-filled the final 30 bytes for every short
 Spalet record and also exposed raw B/R/G order directly as Canvas R/G/B. Host
 scene installation now merges only the decoded prefix into the prior raw
-palette, preserves both raw and channel-rotated tails, and rebuilds both
-lookups. `short native SPALET preserves the raw and channel-rotated palette
+palette, shifts both raw and channel-rotated tails right by four, and rebuilds
+both lookups. `short native SPALET shifts the raw and channel-rotated palette
 tails` executes a 768-byte scene to short Spalet 31 transition and compares all
 768 entries in both representations.
 

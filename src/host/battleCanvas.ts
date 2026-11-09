@@ -3764,8 +3764,8 @@ export class BattleCanvas {
 
   /**
    * 0x41E050 overwrites only the decoded Spalet prefix. Spalet stores B/R/G
-   * channel bytes; Canvas uses R/G/B. Preserve both the raw and rotated tails
-   * from the preceding runtime palette for the 43 native 738-byte entries.
+   * channel bytes; Canvas uses R/G/B. The complete persistent buffer is then
+   * shifted right by four, including the tail left by a 738-byte resource.
    */
   private installNativeScenePalette(
     rawPalette:readonly number[]|undefined,
@@ -3776,7 +3776,7 @@ export class BattleCanvas {
     const length=lengths.spalet[this.state.mapId]??rawPalette.length;
     const previousNative=this.nativeScenePalette??Array(768).fill(0);
     const native=Array.from({length:768},(_,index)=>
-      index<length?rawPalette[index]??0:previousNative[index]??0
+      index<length?rawPalette[index]??0:(previousNative[index]??0)>>4
     );
     const scene=displayPalette
       ?Array.from({length:768},(_,index)=>displayPalette[index]??0)
@@ -3956,14 +3956,14 @@ export class BattleCanvas {
     if(!palette||palette.length===0||palette.length>768){
       throw new RangeError(`Native PMPALET ${paletteIndex} is unavailable`);
     }
-    // 0x41E050 overwrites only the selected resource prefix and preserves the
-    // remaining 768-byte palette from the preceding scene state.
+    // 0x41E050 overwrites the resource prefix, then shifts the complete
+    // 768-byte persistent buffer right by four bits. A short resource therefore
+    // shifts the preceding tail as well instead of preserving it verbatim.
     const previousNative=this.nativeScenePalette??Array(768).fill(0);
-    const previousScene=this.scenePalette??Array(768).fill(0);
     const mergedPalette=Uint8Array.from({length:768},(_,index)=>
       index<palette.length
         ?palette[index]!
-        :(previousNative[index]??0)<<4
+        :((previousNative[index]??0)>>4)<<4
     );
     const canvas=document.createElement('canvas');
     canvas.width=640;
@@ -4004,7 +4004,8 @@ export class BattleCanvas {
     };
     this.scenePalette=Array.from({length:768},(_,index)=>{
       const source=Math.trunc(index/3)*3+[1,2,0][index%3]!;
-      return source<palette.length?palette[source]!>>4:previousScene[index]??0;
+      return source<palette.length?palette[source]!>>4:
+        (previousNative[source]??0)>>4;
     });
     this.overlayNativeSystemDisplayEntries(this.scenePalette);
     this.nativeScenePalette=Array.from(mergedPalette,value=>value>>4);

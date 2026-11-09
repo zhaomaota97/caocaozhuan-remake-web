@@ -27,8 +27,8 @@ test('all shipped opcode-39 scene resources load through the production backgrou
     const rows:any[]=[];
     const run=async(order:string,ordered:typeof combinations)=>{
       for(const combination of ordered){
-        const previousScene=renderer.scenePalette
-          ?[...renderer.scenePalette]:Array(768).fill(0);
+        const previousNative=renderer.nativeScenePalette
+          ?[...renderer.nativeScenePalette]:Array(768).fill(0);
         const info=await renderer.loadNativeSceneBackground(
           combination.mode,combination.value
         );
@@ -40,7 +40,8 @@ test('all shipped opcode-39 scene resources load through the production backgrou
         const scenePalette=renderer.scenePalette as number[];
         const expectedScene=Array.from({length:768},(_,index)=>{
           const source=Math.trunc(index/3)*3+[1,2,0][index%3]!;
-          return source<palette.length?palette[source]!>>4:previousScene[index]??0;
+          return source<palette.length?palette[source]!>>4:
+            (previousNative[source]??0)>>4;
         });
         for(const entry of systemEntries){
           expectedScene[entry.index*3]=entry.r/0x10;
