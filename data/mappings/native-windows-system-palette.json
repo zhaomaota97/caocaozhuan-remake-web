@@ -1,0 +1,27 @@
+{
+  "source": "analysis/live-startup-20261110-023828/events.jsonl",
+  "nativeTable": "0x004B9548",
+  "format": "BGRX",
+  "entries": [
+    {"index": 0, "b": 0, "g": 0, "r": 0, "flags": 0},
+    {"index": 1, "b": 0, "g": 0, "r": 128, "flags": 0},
+    {"index": 2, "b": 0, "g": 128, "r": 0, "flags": 0},
+    {"index": 3, "b": 0, "g": 128, "r": 128, "flags": 0},
+    {"index": 4, "b": 128, "g": 0, "r": 0, "flags": 0},
+    {"index": 5, "b": 128, "g": 0, "r": 128, "flags": 0},
+    {"index": 6, "b": 128, "g": 128, "r": 0, "flags": 0},
+    {"index": 7, "b": 192, "g": 192, "r": 192, "flags": 0},
+    {"index": 8, "b": 192, "g": 220, "r": 192, "flags": 0},
+    {"index": 9, "b": 240, "g": 202, "r": 166, "flags": 0},
+    {"index": 246, "b": 240, "g": 251, "r": 255, "flags": 0},
+    {"index": 247, "b": 164, "g": 160, "r": 160, "flags": 0},
+    {"index": 248, "b": 128, "g": 128, "r": 128, "flags": 0},
+    {"index": 249, "b": 0, "g": 0, "r": 255, "flags": 0},
+    {"index": 250, "b": 0, "g": 255, "r": 0, "flags": 0},
+    {"index": 251, "b": 0, "g": 255, "r": 255, "flags": 0},
+    {"index": 252, "b": 255, "g": 0, "r": 0, "flags": 0},
+    {"index": 253, "b": 255, "g": 0, "r": 255, "flags": 0},
+    {"index": 254, "b": 255, "g": 255, "r": 0, "flags": 0},
+    {"index": 255, "b": 255, "g": 255, "r": 255, "flags": 0}
+  ]
+}

@@ -1009,9 +1009,11 @@ def main():
                 encoding='utf-8')
         and 'terrainTable:NATIVE_EFFECT_RESOURCE_DEFINITIONS' in evidence_file(
             'src/host/nativeEffectObjectBind.ts').read_text(encoding='utf-8')
-        and 'displayPaletteRgb:step.displayPaletteRgb.slice(30,738)' in evidence_file(
+        and 'displayPaletteRgb:step.displayPaletteRgb' in evidence_file(
             'tests/e2e/native-startup-visibility.spec.ts').read_text(
                 encoding='utf-8')
+        and 'nativeWindowsSystemPalette.entries' in evidence_file(
+            'src/host/battleCanvas.ts').read_text(encoding='utf-8')
         and r00_frames.get('paletteStates')
         and all('paletteState' in frame for frame in r00_frames['frames']),
         'Verified for every captured 0x42A361 tick cell and complete 64-byte before/after record except the host-owned +0x10 resource pointer, including +0x1E/+0x20 current and +0x22/+0x24 previous screen coordinates plus +0x26 sort depth, signed target-trace screen fields, every effective 0x429908 iteration recomposing and presenting the campaign objects, and the native 50ms scheduler order/cadence. All 43 effective R00 frames match the 768-byte scene palette, 0x4B3D0D phase zero and scene-controlled display indices 10..245; Windows-reserved colour entries remain system-dependent. Exact elapsed wall-clock values remain host-clock observations.')
@@ -2905,8 +2907,7 @@ def main():
                 total=len(checks),open_scope=[
                     'dynamic indirect render-entry coverage for later story scenes and arbitrary state variants beyond the sampled new-game, slot-0 battle, slot-2 R_36, slot-9 R_02, slot-3 R_45, slot-4 R_43, slot-5 R_36, slot-6 R_01 and slot-7 R_45 traces',
                     'opcode-45 story branch selection and battle/EEX continuation beyond the captured opcode-7 party-confirm branch, and selected-object PMAPOBJ controller states beyond the captured default slot-2 loop',
-                    'later fixed-seed turn and scenario progression',
-                    'Windows-reserved display-palette entries 0..9 and 246..255 for later R_00 effect frames; scene palette, active display entries 10..245 and the 0x4B3D0D phase are captured and byte-exact'])
+                    'later fixed-seed turn and scenario progression'])
     manifest=json.dumps(result,indent=2)
     for output in ('analysis/verification-manifest.json','data/mappings/verification-manifest.json'):
         (ROOT/output).write_text(manifest,encoding='utf-8')

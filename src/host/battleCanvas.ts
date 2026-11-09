@@ -16,6 +16,8 @@ import nativeTargetResourceIcons from
   '../../data/mappings/native-target-resource-icons.json';
 import nativePaletteResourceLengths from
   '../../data/mappings/native-palette-resource-lengths.json';
+import nativeWindowsSystemPalette from
+  '../../data/mappings/native-windows-system-palette.json';
 import nativeProgressBrushes from
   '../../data/mappings/native-progress-brushes.json';
 import equipmentAttributes from
@@ -17456,9 +17458,17 @@ export class BattleCanvas {
   private nativeScenePaletteDisplayBytes():number[]|undefined{
     const palette=this.scenePalette;
     if(!palette||palette.length<768)return undefined;
-    return Array.from(
+    const display=Array.from(
       {length:768},(_,index)=>(palette[index]??0)*0x10
     );
+    // 0x41E050 changes the scene-controlled entries, while the native
+    // 0xB9548 display table retains the system entries outside 10..245.
+    for(const entry of nativeWindowsSystemPalette.entries){
+      display[entry.index*3]=entry.r;
+      display[entry.index*3+1]=entry.g;
+      display[entry.index*3+2]=entry.b;
+    }
+    return display;
   }
 
   private nativeBattleTextColor(index:number):string{

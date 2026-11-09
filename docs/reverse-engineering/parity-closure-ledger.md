@@ -4177,8 +4177,10 @@ same-cell projection transitions now match. Capture `live-startup-20261110-
 table to every frame. All 43 effective frames match the Web scene palette
 byte-for-byte, keep phase `0x4B3D0D == 0`, and match display indices `10..245`.
 The Web idle `0x406730` clock now runs only in native battle mode 3 instead of
-moving phase during startup or the R00 scene loop. Windows-reserved display
-entries `0..9/246..255` remain system-dependent and are an explicit boundary.
+moving phase during startup or the R00 scene loop. The captured
+Windows-reserved display entries `0..9/246..255` are now stored in
+`data/mappings/native-windows-system-palette.json` and merged into the Web
+display table, so all 256 entries match the captured `0xB9548` state.
 The native scheduler order and 50ms cadence are verified by the focused wait
 test; exact elapsed wall-clock values are host-clock observations and are not
 serialized game-state contracts.

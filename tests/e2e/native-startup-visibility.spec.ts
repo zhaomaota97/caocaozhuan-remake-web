@@ -645,14 +645,11 @@ test('R00 moving effect records preserve native tick cells and projected fields'
     expect(webSteps.map(step=>({
       phase:step.phase,
       scenePalette:step.scenePalette,
-      // Slots 0..9 and 246..255 are Windows system-palette entries. The
-      // captured native table preserves those system-dependent values while
-      // indices 10..245 are the scene-controlled display range.
-      displayPaletteRgb:step.displayPaletteRgb.slice(30,738)
+      displayPaletteRgb:step.displayPaletteRgb
     })),`identity ${identity} palette phase`).toEqual(expectedSteps.map(step=>({
       phase:step.phase,
       scenePalette:step.scenePalette,
-      displayPaletteRgb:nativeDisplayRgb(step.displayPalette,10,245)
+      displayPaletteRgb:nativeDisplayRgb(step.displayPalette,0,255)
     })));
   }
 });
