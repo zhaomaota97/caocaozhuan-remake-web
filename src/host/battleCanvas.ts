@@ -2902,6 +2902,13 @@ export class BattleCanvas {
     }
   }
 
+  private nativeLogoDisplayPalette(nativePalette:Uint8Array):Uint8Array{
+    return Uint8Array.from({length:0x300},(_,offset)=>{
+      const source=Math.trunc(offset/3)*3+[1,2,0][offset%3]!;
+      return (nativePalette[source]??0)*0x10;
+    });
+  }
+
   private async loadNativeBattleLogoImages():Promise<void>{
     if(this.nativeBattleLogoImages.size!==0)return;
     const [logoBytes,paletteBytes]=await Promise.all([
@@ -2931,10 +2938,7 @@ export class BattleCanvas {
       for(let offset=0;offset<nativePalette.length;offset++){
         nativePalette[offset]=(nativePalette[offset]??0)>>4;
       }
-      return Uint8Array.from({length:0x300},(_,offset)=>{
-        const source=Math.trunc(offset/3)*3+[1,2,0][offset%3]!;
-        return (nativePalette[source]??0)*0x10;
-      });
+      return Uint8Array.from(nativePalette);
     };
     // 0x42B95E loads LOGO_P entry 0 before 0x42BC5F switches to entry 3.
     loadPalette(0);
@@ -2946,25 +2950,26 @@ export class BattleCanvas {
     // 0x42B6B2 selects LOGO_P entry 1 before loading LOGO.E5 entry 6.
     const exitPalette=loadPalette(1);
     const publish=(name:string,index:number,width:number,height:number,
-      displayPalette:Uint8Array,transparentIndex?:number)=>{
+      nativePalette:Uint8Array,transparentIndex?:number)=>{
       const bytes=nativeReadE5Resource(logo,index).output;
       if(!bytes||bytes.length!==width*height){
         throw new RangeError(`Native battle LOGO entry ${index} is incomplete`);
       }
       if(name==='logo6'){
         this.nativeBattleExitIndexedFrame={
-          indices:bytes.slice(),palette:displayPalette.slice()
+          indices:bytes.slice(),palette:nativePalette.slice()
         };
         this.nativeBattleExitFadeFrames.clear();
       }
+      const shownPalette=this.nativeLogoDisplayPalette(nativePalette);
       this.nativeBattleLogoIndexedImages.set(name,{
-        indices:bytes.slice(),palette:displayPalette.slice(),width,height,
+        indices:bytes.slice(),palette:nativePalette.slice(),width,height,
         transparentIndex
       });
       this.nativeStartupFadeImages.clear();
       this.nativeBattleLogoImages.set(
         name,this.indexedFrame(
-          bytes,width,height,0,displayPalette,transparentIndex
+          bytes,width,height,0,shownPalette,transparentIndex
         )
       );
     };
@@ -3260,10 +3265,11 @@ export class BattleCanvas {
         const cached=this.nativeStartupFadeImages.get(key);
         if(cached)image=cached;
         else{
-          const palette=indexed.palette.slice();
+          const shaded=indexed.palette.slice();
           nativeShadePalette41e405(
-            palette,indexed.palette,this.nativeStartupPaletteLevel
+            shaded,indexed.palette,this.nativeStartupPaletteLevel
           );
+          const palette=this.nativeLogoDisplayPalette(shaded);
           image=this.indexedFrame(
             indexed.indices,indexed.width,indexed.height,0,palette,
             indexed.transparentIndex
@@ -3308,8 +3314,9 @@ export class BattleCanvas {
     if(!indexed)return undefined;
     const cached=this.nativeBattleExitFadeFrames.get(step);
     if(cached)return cached;
-    const palette=indexed.palette.slice();
-    nativeShadePalette41e405(palette,indexed.palette,step);
+    const shaded=indexed.palette.slice();
+    nativeShadePalette41e405(shaded,indexed.palette,step);
+    const palette=this.nativeLogoDisplayPalette(shaded);
     const frame=this.indexedFrame(
       indexed.indices,640,400,0,palette
     );

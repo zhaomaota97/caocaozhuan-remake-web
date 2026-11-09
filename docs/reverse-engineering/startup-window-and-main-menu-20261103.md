@@ -45,9 +45,13 @@ for the configured delay, and changed without the native fade-out.
 
 The startup transaction now emits explicit presentation requests for the
 immediate clear, ten-level fade-in, three-tick full-palette hold and staged
-fade-out. Each still surface retains its native indexed pixels and palette, so
-the browser regenerates every level with `0x41E405`'s palette range and integer
-scaling instead of applying CSS opacity to an already-expanded image. The
+fade-out. Each still surface retains its native indexed pixels and the raw
+4-bit LOGO palette, so `nativeShadePalette41e405` runs before the native channel
+rotation and `*0x10` display expansion. Applying `0x41E405` to an already
+expanded RGB palette would use the wrong input units even though every level
+index looked correct. The browser therefore regenerates every level with the
+native palette range and integer scaling instead of applying CSS opacity or
+double-scaling an expanded image. The
 focused startup E2E pins the request order and executed level history:
 `clear[0]`, `in[0..9]`, `out[10..0]`, `clear[0]`, `in[0..9]`, with the final
 palette level restored to `10` before the main menu becomes visible.
