@@ -52,7 +52,8 @@ def action_event_paths() -> list[Path]:
     if rg:
         result = subprocess.run(
             [
-                rg, "-l", "unit-action-animation", str(ROOT / "analysis"),
+                rg, "--no-ignore", "-l", "unit-action-animation",
+                str(ROOT / "analysis"),
                 "--glob", "events.jsonl",
             ],
             check=False, capture_output=True, text=True,
@@ -181,6 +182,11 @@ def main() -> None:
         "terrainClippedPairs": len(terrain_pairs),
         "missing": missing,
     }
+    if trace_count == 0:
+        raise SystemExit(
+            "Native action trace coverage found no captured "
+            "'unit-action-animation' records; refusing a zero-sample pass"
+        )
     encoded = json.dumps(result, indent=2) + "\n"
     if args.check:
         if not OUTPUT.exists() or OUTPUT.read_text(encoding="utf-8") != encoded:
