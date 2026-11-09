@@ -1194,7 +1194,7 @@
     {
       "name": "native observer literal hook RVA bounds",
       "evidence": "analysis/native-observer-hook-address-audit.json; tools/audit-native-observer-hook-addresses.py; docs/reverse-engineering/tool-sources/observe_live_game.py; docs/reverse-engineering/battle-turn-lifecycle-port.md",
-      "metric": "all 410 literal Frida hook RVAs lie inside Ekd5.exe PE SizeOfImage",
+      "metric": "all 413 literal Frida hook RVAs lie inside Ekd5.exe PE SizeOfImage",
       "passed": true,
       "scope": "Static coverage is limited to literal b.add(0x...) hooks; dynamically composed list RVAs still require their capture-level checks"
     },

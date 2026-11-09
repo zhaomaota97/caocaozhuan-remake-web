@@ -1,6 +1,6 @@
 {
-  "captures": 609,
-  "groups": 18,
+  "captures": 616,
+  "groups": 19,
   "maps": [
     0,
     1,
@@ -52,9 +52,9 @@
       }
     },
     {
-      "captures": 54,
+      "captures": 55,
       "first": "analysis/live-startup-20261029-013420",
-      "last": "analysis/live-startup-20261106-144433",
+      "last": "analysis/live-startup-20261109-141129",
       "map": 0,
       "width": 20,
       "height": 20,
@@ -64,7 +64,8 @@
       "terrainSha256": "627e9c2d506f40f2a786a1492d513350aef2c82b14beea433b65a26e13420405",
       "mapViewSha256s": [
         "2ad5bc016c2c71381d8700f2ef96827146e95b5654e5737bd5ad62ce3043a31a",
-        "6a990f20030fc17fd78f2e259a38cfa37188968c5b7b509ee746c13b761f207c"
+        "6a990f20030fc17fd78f2e259a38cfa37188968c5b7b509ee746c13b761f207c",
+        "6cf5cfec1441b9f57adbaca92a721506a197e08c90f8a70d299318a2682758d3"
       ],
       "actorKind": "actors",
       "saveSlot": null,
@@ -150,6 +151,27 @@
       "runtimeStateRole": "captured-terminal"
     },
     {
+      "captures": 3,
+      "first": "analysis/live-startup-20261108-141028",
+      "last": "analysis/live-startup-20261108-144214",
+      "map": 1,
+      "width": 20,
+      "height": 20,
+      "idlePhase": 0,
+      "stateSha256": "b74a91f9582092d4823428219750d3a4000d0def8631994d1e40c913e968c7b5",
+      "actorsSha256": "9cc3088cf7e97ca6f137a990bb065c41fe1f9504f9e513c6dca5a8b324a52657",
+      "terrainSha256": "4876c993330b4074c8410c5644308de5a430962e43b2af6c76dae17ae68a0403",
+      "mapViewSha256s": [
+        "6b6ddbd38808fb870c0fff43aeed71756405bd91709200e5f26999d26d5015b7"
+      ],
+      "actorKind": "actors",
+      "saveSlot": null,
+      "stateVariantKind": "unmatched-runtime-state",
+      "stateDiffOffsets": null,
+      "runtimeStateRole": "dominant-runtime-endpoint",
+      "actorDiffFromDominant": []
+    },
+    {
       "captures": 2,
       "first": "analysis/live-startup-20261030-143511",
       "last": "analysis/live-startup-20261030-143625",
@@ -169,9 +191,9 @@
       "stateVariantKind": "idle-phase"
     },
     {
-      "captures": 187,
+      "captures": 190,
       "first": "analysis/live-startup-20261026-122034",
-      "last": "analysis/live-startup-20261106-085703",
+      "last": "analysis/live-startup-20261108-040831",
       "map": 31,
       "width": 20,
       "height": 32,
