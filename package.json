@@ -29,6 +29,7 @@
     "export:unit-action-matrix": "python tools/export-native-unit-action-matrix.py",
     "export:natural-action-colors": "python tools/export-native-natural-action-colors.py",
     "build:runtime-snapshot-corpus": "python tools/build-native-runtime-snapshot-corpus.py",
+    "fixture:r00-frames": "node tools/build-native-r00-frame-fixture.mjs",
     "audit:native-action-traces": "python tools/audit-native-action-trace-coverage.py",
     "audit:animation-phase": "python tools/audit-native-phase-writers.py",
     "verify:native-action-traces": "python tools/audit-native-action-trace-coverage.py --check",

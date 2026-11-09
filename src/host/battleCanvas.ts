@@ -2377,7 +2377,14 @@ export class BattleCanvas {
       });
     });
     window.setInterval(()=>{
-      if(this.animating)return;
+      // 0x455CB2 owns the idle 0x406730 advance after battle mode three is
+      // active. Startup menus and the R00 campaign/story loop are separate
+      // native state machines; running this clock there changed +5 while the
+      // native effect trace kept it at zero.
+      if(
+        this.animating
+        ||this.state.memory.readU8(NATIVE_RUNTIME_MODE_BASE)!==3
+      )return;
       nativeIncrementActorByte05(this.configRecord());
       this.nativeFireOverlayFrame=this.animationPhase()&3;
       this.refreshNativePointerHover();

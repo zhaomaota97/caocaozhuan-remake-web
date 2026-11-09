@@ -11,9 +11,15 @@ const nativeR00Trajectories=JSON.parse(readFileSync(
 const nativeR00SequenceFrames=JSON.parse(readFileSync(
   'tests/fixtures/native-r00-effect-sequence-frames.json','utf8'
 )) as {
-  frames:Array<{records:Array<{
-    identity:number;beforeBytes:number[];afterBytes:number[];
-  }>}>;
+  paletteStates:Array<{
+    scenePalette:number[];displayPalette:number[];
+  }>;
+  frames:Array<{
+    phase:number;paletteState:number;
+    records:Array<{
+      identity:number;beforeBytes:number[];afterBytes:number[];
+    }>;
+  }>;
 };
 const nativeR00EffectTargets=JSON.parse(readFileSync(
   'tests/fixtures/native-r00-effect-targets.json','utf8'
@@ -419,6 +425,7 @@ test('R00 moving effect records preserve native tick cells and projected fields'
     }>>={4277:[],4096:[],4253:[],4278:[]};
     const steps:Record<string,Array<{
       result:number;beforeBytes:number[];afterBytes:number[];
+      scenePalette:number[];displayPaletteRgb:number[];phase:number;
     }>>={4277:[],4096:[],4253:[],4278:[]};
     renderer.advanceNativeEffectSequences=(...args:any[])=>{
       const table=(renderer.campaignMap
@@ -431,6 +438,12 @@ test('R00 moving effect records preserve native tick cells and projected fields'
         if(bytes)before.set(index,Array.from(bytes));
       }
       const result=original(...args) as Array<{index:number;status:number}>;
+      const port=(window as any).nativePort;
+      const scenePalette=Array.from(renderer.nativeScenePalette??[]) as number[];
+      const displayPaletteRgb=(
+        renderer.nativeScenePaletteDisplayBytes?.()??[]
+      ) as number[];
+      const phase=port.state.memory.readU8(0x004b3d0d);
       for(let index=0;index<4;index++){
         const beforeBytes=before.get(index);
         const bytes=table?.[index]?.bytes;
@@ -449,7 +462,7 @@ test('R00 moving effect records preserve native tick cells and projected fields'
         if(JSON.stringify(beforeBytes)!==JSON.stringify(afterBytes)){
           const step={
             result:result.find((entry:any)=>entry.index===index)?.status??0,
-            beforeBytes,afterBytes
+            beforeBytes,afterBytes,scenePalette,displayPaletteRgb,phase
           };
           steps[identity]!.push(step);
         }
@@ -548,6 +561,7 @@ test('R00 moving effect records preserve native tick cells and projected fields'
     }>>;
     steps:Record<string,Array<{
       result:number;beforeBytes:number[];afterBytes:number[];
+      scenePalette:number[];displayPaletteRgb:number[];phase:number;
     }>>;
   };
   for(const identity of ['4277','4096','4253','4278']){
@@ -562,9 +576,18 @@ test('R00 moving effect records preserve native tick cells and projected fields'
     // first observed native cell through the endpoint must remain exact.
     expect(webCells.slice(-nativeCells.length),`identity ${identity}`)
       .toEqual(nativeCells);
-    const expectedSteps=nativeR00SequenceFrames.frames
-      .map(frame=>frame.records.find(record=>record.identity===Number(identity)))
-      .filter((record):record is NonNullable<typeof record>=>Boolean(record));
+    const expectedSteps=nativeR00SequenceFrames.frames.flatMap(frame=>{
+      const record=frame.records.find(
+        row=>row.identity===Number(identity)
+      );
+      const palette=nativeR00SequenceFrames.paletteStates[frame.paletteState];
+      if(!palette)throw new Error('Missing native R00 palette state');
+      return record?[{...record,
+        scenePalette:palette.scenePalette,
+        displayPalette:palette.displayPalette,
+        phase:frame.phase
+      }]:[];
+    });
     const webSteps=actual.steps[identity]!;
     if(process.env.R00_SEQUENCE_OUTPUT)writeFileSync(
       `${process.env.R00_SEQUENCE_OUTPUT}-${identity}.json`,
@@ -614,6 +637,23 @@ test('R00 moving effect records preserve native tick cells and projected fields'
     }));
     expect(fieldsFromSteps(webSteps),`identity ${identity} tick fields`)
       .toEqual(fieldsFromSteps(expectedSteps));
+    const nativeDisplayRgb=(bytes:number[],first:number,last:number)=>
+      Array.from({length:last-first+1},(_,offset)=>{
+        const index=first+offset;
+        return [bytes[index*4+2],bytes[index*4+1],bytes[index*4]];
+      }).flat();
+    expect(webSteps.map(step=>({
+      phase:step.phase,
+      scenePalette:step.scenePalette,
+      // Slots 0..9 and 246..255 are Windows system-palette entries. The
+      // captured native table preserves those system-dependent values while
+      // indices 10..245 are the scene-controlled display range.
+      displayPaletteRgb:step.displayPaletteRgb.slice(30,738)
+    })),`identity ${identity} palette phase`).toEqual(expectedSteps.map(step=>({
+      phase:step.phase,
+      scenePalette:step.scenePalette,
+      displayPaletteRgb:nativeDisplayRgb(step.displayPalette,10,245)
+    })));
   }
 });
 

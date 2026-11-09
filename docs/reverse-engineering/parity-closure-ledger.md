@@ -4172,10 +4172,16 @@ previous projection words `+0x22/+0x24` to `0xFFFF`. The host now performs the
 the `0x427A94` draw-only path for later frames. It also publishes the native
 sort depth `+0x26`, current projection `+0x1E/+0x20`, and previous projection
 `+0x22/+0x24` back to the live `0x49CF68` records. All pre-draw ticks and
-same-cell projection transitions now match; wall-clock scheduling and
-pixel-exact palette phase remain open. The native scheduler order and 50ms
-cadence are verified by the focused wait test; exact elapsed wall-clock values
-are host-clock observations and are not serialized game-state contracts.
+same-cell projection transitions now match. Capture `live-startup-20261110-
+023828` adds the 768-byte `0x497770` palette and 0x400-byte `0xB9548` display
+table to every frame. All 43 effective frames match the Web scene palette
+byte-for-byte, keep phase `0x4B3D0D == 0`, and match display indices `10..245`.
+The Web idle `0x406730` clock now runs only in native battle mode 3 instead of
+moving phase during startup or the R00 scene loop. Windows-reserved display
+entries `0..9/246..255` remain system-dependent and are an explicit boundary.
+The native scheduler order and 50ms cadence are verified by the focused wait
+test; exact elapsed wall-clock values are host-clock observations and are not
+serialized game-state contracts.
 
 The host scene ticker also now follows the per-iteration `0x427FF2 -> 0x427A94`
 draw contract. Previously a campaign refresh was skipped whenever no effect
