@@ -31,6 +31,16 @@ unit-bound actor records from the battle effect-sequence prune path.
 - Scenario entry: the 17 checked-in scenario entry fixtures passed, including
   the post-map actor tables for S_01, S_03, S_06, S_07, S_10, S_17, S_27,
   S_29, S_30, S_33, S_37, S_38, S_41, S_44, S_47, S_50 and S_55.
+- Dynamic scene-entry audit: all 357 opcode-39 scene commands resolve through
+  the `0x40BC37` selector to 54 existing resources and 49 PMAP resources with
+  zero missing entries.
+- Startup and new-game lifecycle: 14/14 tests passed across parameterless
+  startup, persisted debug suppression, earliest audio unlock, native startup
+  reveal timing, third-wave pixels, startup mute/skip gates, R_00-to-S_00
+  handoff, pending S00 labels, HUD isolation, GAME OVER and KOEI exit/retry.
+- Save-partition restoration: 5/5 tests passed for full active-roster restore,
+  captured S partitions, E-partition script flags, native markers/terrain and
+  slot-5 Gate overlays using the loaded map palette.
 - Fixed-seed turns: the complete S_01 seed-987654321 twenty-turn replay passed
   in 9.2 minutes, retaining the exact character, common, 115-actor, RNG,
   occupancy and camera comparisons.
