@@ -2689,6 +2689,29 @@ test('0x429908 advances its first effect tick before applying the wait',async({p
   expect(calls).toEqual(['advance','advance']);
 });
 
+test('restored effect tables request the first native scene iteration immediately',async({page})=>{
+  await page.goto('/?arena=1&skipStory=1&debug=1');
+  await expect.poll(()=>page.evaluate(()=>Boolean(
+    (window as any).nativePort?.session?.openingComplete
+  )),{timeout:30_000}).toBe(true);
+  const result=await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const renderer=port.renderer;
+    let requests=0;
+    const original=renderer.tickNativeEffectSequences.bind(renderer);
+    renderer.tickNativeEffectSequences=async()=>{
+      requests++;
+    };
+    try{
+      renderer.reloadNativeEffectTable(port.session.nativeEffectTable);
+    }finally{
+      renderer.tickNativeEffectSequences=original;
+    }
+    return{requests,lastTick:renderer.nativeEffectLastTick};
+  });
+  expect(result.requests).toBe(1);
+});
+
 test('battlefield scrolling commits native cells and refreshes hover geometry',async({browser})=>{
   // The native client geometry follows the desktop work area, not merely the
   // browser content viewport. Supply both so the selected S00 unit is not

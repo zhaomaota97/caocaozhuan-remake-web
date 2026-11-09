@@ -316,6 +316,13 @@ The Canvas host now requests the `0x429908` tick directly when
 one tick request in that same event-loop turn while still requiring zero
 effect advances during the dialogue itself.
 
+The same first-iteration rule applies after save restoration replaces all 128
+`0x49CF68` records. `reloadNativeEffectTable` resets the last-tick baseline;
+it now requests the first `0x429908` iteration immediately instead of waiting
+for the next browser interval. A focused E2E spies the scheduler and requires
+one synchronous request from the reload boundary, and the save-restore roster
+E2E remains green.
+
 The tick differential found two host defects. The `0x48B920` direction-table
 adapter had used an all-zero table instead of the 19 extracted 9-byte native
 definitions, and `0x42A4F5` exposed only two bytes of the selected definition,

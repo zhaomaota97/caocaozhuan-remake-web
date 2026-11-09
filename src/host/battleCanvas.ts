@@ -5838,6 +5838,11 @@ export class BattleCanvas {
     this.nativeRuntimeEffectResources.clear();
     this.nativeBattlePmapBytes=undefined;
     this.nativeEffectLastTick=-1;
+    // The restored 0x49CF68 table represents a fresh live scene state. The
+    // native 0x429908 loop performs its first iteration before consuming the
+    // configured wait, so do not leave that iteration to the next browser
+    // interval.
+    this.requestNativeEffectSequenceTick();
   }
 
   /** Original 0x426BD5 clear all 0x80 records reached from opcode 0x47. */
