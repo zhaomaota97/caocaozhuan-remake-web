@@ -330,7 +330,9 @@ import {
   nativeResetEffectPresentation42b7c6,
   nativeTeardownEffectPresentation42f754
 } from '../native/functions/effects';
-import {nativeApplyEffectStatus} from '../native/functions/strategyStatus';
+import {
+  nativeApplyActorStatusMask,nativeApplyEffectStatus
+} from '../native/functions/strategyStatus';
 import {
   nativeEffectAccuracy,nativeEffectAmbushScore,nativeEffectPrimaryScore,
   nativeReverseEffectValue
@@ -7199,17 +7201,18 @@ export class S00Session {
         controller24513:(controllerState)=>nativeExecuteSameSideEffect({
           ...controllerInput,state:controllerState,
           dependencies:{
-            targetEligible:(id,current)=>targetEligible(
-              id,owner.slot,current,state[0x4a8]??0
-            )!==0,
+            targetEligible:(id,current)=>nativeEffectTargetTerrainEligible({
+              effectId:id,targetSlot:current,battleRecords,
+              width:this.state.width,height:this.state.height,
+              terrain:this.state.terrain
+            }),
             maximumHp:(slot)=>this.nativeMaximumHpForSlot(slot),
-            applyEffectTargetState:(id,slot)=>nativeApplyEffectStatus({
-              effectId:id,targetSlot:slot,battleRecords,classIds:controllerInput.classIds,
-              dependencies:{refresh:(unitId)=>{
+            applyEffectTargetState:(id,slot)=>nativeApplyActorStatusMask(
+              id,slot,battleRecords,{refresh:(unitId)=>{
                 const unit=this.unitByUnitId(unitId);
                 if(unit)this.refreshNativeUnitAttributes(unit);
               }}
-            }),
+            ),
             prepareEffectPresentation:prepareEffectPresentationForTargets
           }
         }),

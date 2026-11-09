@@ -15618,12 +15618,23 @@ test('random-selection and same-side controllers execute effects 64 and 67',asyn
     target.hidden=false;
     port.state.memory.writeU8(0x004b2c50+target.slot*0x24+5,0);
     port.state.memory.writeU8(0x004b2c50+target.slot*0x24+0x0c,2);
+    port.state.memory.writeU8(0x004b2c50+target.slot*0x24+0x1e,0x1e);
     port.state.memory.writeU32(0x004b2c50+target.slot*0x24+0x10,target.hp);
     port.session.debugSelectSlot(0);
     port.session.actionMode='strategy';
-    return port.session.executeNativeStrategy(67,15,false,true);
+    const outcome=await port.session.executeNativeStrategy(67,15,false,true);
+    return {
+      outcome,
+      statusFlags:target.statusFlags,
+      nativeStatusFlags:port.state.memory.readU8(
+        0x004b2c50+target.slot*0x24+0x1e
+      )
+    };
   });
-  expect(second).toMatchObject({supported:true,effectId:67,hp:130,mp:0});
+  expect(second.outcome).toMatchObject({
+    supported:true,effectId:67,hp:130,mp:0
+  });
+  expect([second.statusFlags,second.nativeStatusFlags]).toEqual([0,0]);
   expect(errors).toEqual([]);
 });
 

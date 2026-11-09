@@ -1880,3 +1880,17 @@ cost-10 MP writeback. Effect 59 then exercises selector `0` from display group
 `1`, returning the weather byte to `0`, playing MEFF entry `0x34`, restarting
 the timer and writing the cost-16 result to MP `14`. All three `0x423B2F`
 selector branches now have full-session evidence.
+
+## Same-side effect filter and mask call chain (2026-11-10)
+
+Native `0x424513` scans status-2 actors on the source side, calls `0x42097A`
+with the temporary `state+0x0C`, and applies the surviving `0xBF` targets
+through `0x420E25`. The session adapter had substituted `0x420422` for target
+filtering and `0x420CB2` for the final status write. Because the first call was
+made with slot `0xFF`, the adapter returned false before reaching the native
+default branch, and effect 67 could report success with an empty target list.
+
+Both dependencies now call their native functions directly. The effect-67 E2E
+seeds target `+0x1E = 0x1E`, requires the same-side candidate list to reach the
+target, and verifies the `0x2E` status-mask branch clears both the live byte and
+the cached actor status to zero.
