@@ -847,6 +847,56 @@ test('battle phase overlay owns the wheel and keeps its text fixed',async({page}
   expect(result.after).toEqual(result.before);
 });
 
+test('every native modal surface consumes wheel input without moving the camera',async({page})=>{
+  await page.goto('/?scenario=0&skipStory=1');
+  await waitForNativeOpening(page);
+  const result=await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const renderer=port.renderer;
+    const canvas=document.querySelector<HTMLCanvasElement>('#battle')!;
+    const names=[
+      'strategyMenuRows','itemMenuRows','dialogueView','mainMenuView',
+      'nativeStartupPresentationStill','nativeStartupPresentationEnabled',
+      'nativeBattleGameOverVisible','nativeBattleExitVisible','partySetupView',
+      'confirmView','toolbarDialog','unitInfoView','settingsView',
+      'nativeBattlePhaseTransition','actionMenuPlacement'
+    ] as const;
+    const blocked:string[]=[];const moved:string[]=[];
+    const reset=()=>{
+      for(const name of names){
+        if(name==='nativeStartupPresentationEnabled')renderer[name]=false;
+        else if(name==='nativeBattleGameOverVisible'||name==='nativeBattleExitVisible'){
+          renderer[name]=false;
+        }else renderer[name]=undefined;
+      }
+    };
+    for(const name of names){
+      reset();
+      renderer.cameraX=96;renderer.cameraY=96;
+      if(name==='nativeStartupPresentationEnabled')renderer[name]=true;
+      else if(name==='nativeBattleGameOverVisible'||name==='nativeBattleExitVisible'){
+        renderer[name]=true;
+      }else if(name==='nativeBattlePhaseTransition'){
+        renderer[name]={
+          columns:18,rows:11,hatchColor:0x28,
+          revealed:new Set([0]),clearing:false,text:[]
+        };
+      }else if(name==='actionMenuPlacement'){
+        renderer[name]={};
+      }else renderer[name]=[];
+      const accepted=canvas.dispatchEvent(new WheelEvent('wheel',{
+        bubbles:true,cancelable:true,deltaY:120
+      }));
+      if(!accepted)blocked.push(name);
+      if(renderer.cameraX!==96||renderer.cameraY!==96)moved.push(name);
+    }
+    reset();
+    return{blocked,moved};
+  });
+  expect(result.blocked).toHaveLength(15);
+  expect(result.moved).toEqual([]);
+});
+
 test('enemy side entry applies native 0x44DF61 turn damage to flagged actors',async({page})=>{
   test.setTimeout(60_000);
   await page.goto('/?scenario=0&skipStory=1&debug=1');

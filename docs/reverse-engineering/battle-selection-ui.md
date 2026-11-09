@@ -201,6 +201,13 @@ layer active, a real Canvas `WheelEvent` must be consumed by the transition and
 leave both camera dwords and the complete Canvas image unchanged. This protects
 the centered phase label from Web-only scrolling during the overlay.
 
+The same ownership rule is now pinned as a 15-state matrix covering strategy,
+item, dialogue, main menu, startup still, startup presentation, game over,
+exit, party setup, confirmation, toolbar dialog, unit information, settings,
+phase transition and action-menu placement. Every state must consume the wheel
+and leave `cameraX/cameraY` unchanged; only the ordinary battlefield owns wheel
+camera scrolling.
+
 All camera producers now share the same viewport-camera synchronization and
 pointer re-query transaction. The wheel host advances one native 48-pixel
 camera cell, while `0x454709` owns edge cursor modes and repeated edge scroll.
