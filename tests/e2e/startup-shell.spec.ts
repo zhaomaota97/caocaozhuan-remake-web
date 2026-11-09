@@ -11,6 +11,26 @@ const nativeExit=readFileSync(
   'analysis/logo6-decoded.png'
 ).toString('base64');
 
+test('parameterless startup ignores persisted debug chrome',async({page})=>{
+  test.setTimeout(90_000);
+  await page.addInitScript(()=>{
+    localStorage.setItem('native-port:debug:enabled','1');
+  });
+  await page.goto('/?mute=1',{waitUntil:'domcontentloaded',timeout:90_000});
+  await expect.poll(()=>page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const inspector=document.querySelector<HTMLElement>('#inspector');
+    return {
+      ready:Boolean(port),
+      debugEnabled:port?.debug?.enabled,
+      inspectorHidden:inspector?.hidden,
+      debugChrome:document.body.classList.contains('debug-chrome')
+    };
+  }),{timeout:60_000}).toEqual({
+    ready:true,debugEnabled:false,inspectorHidden:true,debugChrome:false
+  });
+});
+
 test('clean startup reveals only after the native startup surface paints',async({page})=>{
   test.setTimeout(45_000);
   await page.route('**/src/app/main.ts*',async route=>{

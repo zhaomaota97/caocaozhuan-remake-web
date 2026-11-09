@@ -241,8 +241,10 @@ const requestedRngSeed=Number.isInteger(rngSeedValue)
   ?rngSeedValue>>>0:undefined;
 const debugModeKey='native-port:debug:enabled';
 const debugQuery=query.get('debug');
-const debugMode=debugQuery==='1'
-  ||(debugQuery!=='0'&&localStorage.getItem(debugModeKey)==='1');
+// A parameterless URL is the production/native presentation. Debug chrome is
+// enabled only by an explicit query flag, never inherited from a previous
+// debugging session in localStorage.
+const debugMode=debugQuery==='1';
 const chromeRequested=query.get('chrome')==='1';
 const chromeSuppressed=query.get('chrome')==='0';
 const debugChrome=chromeRequested||(debugMode&&!chromeSuppressed);
