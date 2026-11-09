@@ -83,6 +83,7 @@ import {
 } from '../native/functions/accessors';
 import {
   nativeActorRangeTargetSlots,nativeEffectMagnitude,nativeEffectTargetEligible,
+  nativeEffectTargetTerrainEligible,
   nativeCollectEffectIcons421ce5,
   nativeEffectRangeTargetSlots,nativeEffectTargetKind,
   nativeAiEffectTargetScore,nativeEvaluateAiEffects,
@@ -7215,9 +7216,11 @@ export class S00Session {
         controller24810:(controllerState)=>nativeExecuteFinalEffect({
           ...controllerInput,state:controllerState,
           dependencies:{
-            targetEligible:(id,current)=>targetEligible(
-              id,owner.slot,current,state[0x4a8]??0
-            )!==0,
+            targetEligible:(id,current)=>nativeEffectTargetTerrainEligible({
+              effectId:id,targetSlot:current,battleRecords,
+              width:this.state.width,height:this.state.height,
+              terrain:this.state.terrain
+            }),
             maximumHp:(slot)=>this.nativeMaximumHpForSlot(slot),
             refreshActor:(unitId)=>{
               const unit=this.unitByUnitId(unitId);

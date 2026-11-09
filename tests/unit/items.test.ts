@@ -586,6 +586,9 @@ describe('native consumables',()=>{
     expect(terrainCheck(5,13)).toBe(true);
     expect(terrainCheck(15,4)).toBe(true);
     expect(terrainCheck(20,255)).toBe(true);
+    expect(nativeEffectTargetTerrainEligible({
+      effectId:66,targetSlot:0xff,battleRecords:[],width:1,height:1,terrain:[]
+    })).toBe(true);
   });
 
   it('preserves effect availability and faction grouping gates',()=>{

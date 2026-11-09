@@ -15703,6 +15703,78 @@ test('effect 62 executes the native charging controller on live HP and MP',async
   expect(errors).toEqual([]);
 });
 
+test('effect 66 scans status targets through the native 0x42097A default branch',async({page})=>{
+  test.setTimeout(60_000);
+  const errors:string[]=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.goto('/?scenario=0&skipStory=1');
+  await expect.poll(async()=>{
+    const complete=await page.evaluate(()=>
+      Boolean((window as any).nativePort?.session?.openingComplete)
+    );
+    const next=page.locator('#dialogue-next');
+    if(!complete&&await next.isVisible())await next.click();
+    return complete;
+  },{timeout:30_000}).toBe(true);
+  const result=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const owner=port.state.units.find((unit:any)=>unit.slot===0);
+    const target=port.state.units.find((unit:any)=>unit.slot===35);
+    const actorBase=(unit:any)=>0x004b2c50+unit.slot*0x24;
+    port.session.currentSide='player';
+    owner.classId=46;
+    port.state.memory.writeU8(0x004a1b68+owner.unitId*0x48+0x2b,46);
+    owner.nativeLevel=1;
+    port.state.memory.writeU8(0x004a1b68+owner.unitId*0x48+0x2c,1);
+    owner.acted=false;
+    owner.hidden=false;
+    owner.hp=100;owner.mp=100;
+    port.state.memory.writeU8(0x004a1b68+owner.unitId*0x48+0x20,100);
+    port.state.memory.writeU32(actorBase(owner)+0x10,100);
+    port.state.memory.writeU32(actorBase(owner)+0x14,100);
+    port.state.memory.writeU8(
+      actorBase(owner)+0x0d,
+      (port.state.memory.readU8(actorBase(owner)+0x0d)&~2)&0xff
+    );
+    for(const unit of port.state.units){
+      port.state.memory.writeU8(actorBase(unit)+0x0c,3);
+      port.state.memory.writeU8(actorBase(unit)+0x1e,0);
+      unit.statusFlags=0;
+    }
+    target.hidden=false;
+    target.hp=100;
+    port.state.memory.writeU32(actorBase(target)+0x10,100);
+    port.state.memory.writeU8(actorBase(target)+0x0c,2);
+    port.state.memory.writeU8(0x004a1140+0x11,2);
+    port.state.memory.writeU8(0x004a1140+0x15,66);
+    port.state.memory.writeU8(0x004b3d08+4,3);
+    port.state.memory.writeU8(0x004b3d08+0x11,0);
+    port.session.rng.state=0;
+    port.session.debugSelectSlot(0);
+    port.session.actionMode='strategy';
+    const outcome=await port.session.executeNativeStrategy(66,35,false,true);
+    return {
+      outcome,
+      resource:port.session.nativeStrategyResourceTrace.at(-1),
+      targetFlags:port.state.memory.readU8(actorBase(target)+0x1e),
+      changed:port.state.units.filter((unit:any)=>
+        (port.state.memory.readU8(actorBase(unit)+0x1e)&8)!==0
+      ).map((unit:any)=>unit.slot)
+    };
+  });
+  expect(result.resource).toMatchObject({
+    effectId:66,success:1,cost:40,currentHp:100,currentMp:100,
+    resultHp:100,resultMp:60
+  });
+  expect(result.outcome.reason).toBeUndefined();
+  expect(result.outcome).toMatchObject({
+    supported:true,effectId:66,targetSlot:35,hp:100,mp:60
+  });
+  expect({targetFlags:result.targetFlags,changed:result.changed})
+    .toEqual({targetFlags:8,changed:[35]});
+  expect(errors).toEqual([]);
+});
+
 test('effect 57 executes the native chance-target controller on a valid status target',async({page})=>{
   test.setTimeout(60_000);
   const errors:string[]=[];

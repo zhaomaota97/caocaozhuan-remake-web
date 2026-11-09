@@ -1852,3 +1852,19 @@ the charging controller's `49` HP delta and negative MP delta, and requires
 the final actor, outcome and resource trace at `1/34`. This closes the
 self-target ordering branch; other deferred target-resource combinations stay
 subject to their own evidence rows.
+
+## Effect 66 target terrain-filter semantics (2026-11-10)
+
+Native `0x424810` scans the 0x73 battle records and asks `0x42097A` whether
+status-2 actors belong to the effect class. `0x42097A` only dereferences the
+target record in switch cases `0..0x13`; effect `66` (`0x42`) takes the default
+branch and returns true without reading the slot. The registered Web port
+previously resolved the target record before the switch, so the native
+`state+0x0C == 0xFF` input threw or the session adapter rejected it.
+
+The registered function now preserves the default branch before record access.
+The final-effect session dependency also calls `0x42097A` directly instead of
+the unrelated `0x420422` unit-eligibility adapter. A focused E2E supplies the
+native effect source and weather display group, uses the deterministic
+`0x47FB13(7)` result `0`, and verifies that only status-2 slot 35 receives the
+`0x71` mask bit, with the cost-40 resource writeback ending at MP `60`.

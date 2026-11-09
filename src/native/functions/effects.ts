@@ -537,6 +537,10 @@ export const nativeEffectTargetTerrainEligible=defineNativeFunction(
     evidence:'docs/native-main/pseudocode/0042097a.c'
   },
   (input:NativeEffectTargetTerrainInput):boolean=>{
+    const effect=input.effectId&255;
+    // 0x42097A only resolves 0x403360(target slot) inside cases 0..0x13.
+    // The default branch returns true without touching the target record.
+    if(effect>0x13)return true;
     const target=input.battleRecords[input.targetSlot&255];
     if(!target){
       throw new RangeError(`Missing native battle record ${input.targetSlot&255}`);
@@ -545,7 +549,7 @@ export const nativeEffectTargetTerrainEligible=defineNativeFunction(
       target.bytes[6]??0xff,target.bytes[7]??0xff,
       input.width,input.height,input.terrain
     );
-    return nativeEffectTerrainMarkerEligible(input.effectId,marker);
+    return nativeEffectTerrainMarkerEligible(effect,marker);
   }
 );
 
