@@ -18382,9 +18382,9 @@ export class BattleCanvas {
     const tooltip=this.partySetupTooltip;
     if(tooltip){
       this.drawNativeFontText(tooltip.text,tooltip.x,tooltip.y,{
-        color:this.nativeMapPaletteColor(0x12,'#f0f0f0'),
+        color:this.nativeScenePaletteColor(0x12),
         shadowMode:true,
-        shadowColor:this.nativeMapPaletteColor(0x28,'#c00000')
+        shadowColor:this.nativeScenePaletteColor(0x28)
       });
     }
     c.restore();

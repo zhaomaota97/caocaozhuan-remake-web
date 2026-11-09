@@ -4163,7 +4163,8 @@ by an unsigned trace conversion.
 `0x45CAE9` draws a candidate name when the hovered index is beyond the required
 party size, using the `0x45D3A2/0x45D3CC` candidate-grid coordinates and the
 `0x47FC5A` GBK byte length for centering. Web now renders that shadowed name
-inside the native party-setup client and clears it through the `0x45D7AF`
+inside the native party-setup client using the scene palette rather than the
+map palette, and clears it through the `0x45D7AF`
 mouse-leave path. The focused R_28 E2E forces a non-required candidate,
 observes the tooltip state and name, leaves the candidate area, and requires
 the tooltip to disappear. Closing and reopening the party-setup window also
