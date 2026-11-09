@@ -53,7 +53,13 @@ gaps = [
         'scope': row['scope'],
         'evidence': '; '.join(row['evidence']),
         'status': row['status'],
-        'reason': row['boundary'],
+        'reason': (
+            row['boundary']
+            + (
+                ' ' + row['terminalBoundary']
+                if row.get('terminalBoundary') else ''
+            )
+        ),
     }
     for row in open_work['items']
 ]
