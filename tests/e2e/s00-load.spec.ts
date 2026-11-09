@@ -5551,6 +5551,7 @@ test('ordinary attack summary presents its native target-resource growth',async(
     await session.presentNativeAttackResults(context,attacker);
     return{
       history:port.renderer.nativeTargetResourcePresentationState(),
+      defenderSlot:defender.slot,
       unitExperience:port.state.memory.readU8(character+0x2d),
       weaponLevel:port.state.memory.readU8(equipment+1),
       weaponExperience:port.state.memory.readU8(equipment+2)
@@ -5561,7 +5562,7 @@ test('ordinary attack summary presents its native target-resource growth',async(
   expect(result.weaponExperience).toBe(0);
   expect(result.history).toHaveLength(1);
   expect(result.history[0]).toMatchObject({
-    unitId:0,itemFrames:4,finalWait:8
+    unitId:0,itemFrames:4,finalWait:8,objectSelector:result.defenderSlot
   });
 });
 
@@ -5686,6 +5687,9 @@ test('compact target resources render the native panel overlay',async({page})=>{
     let pendingDuringPanel:number|undefined;
     let livePendingDuringPanel:number|undefined;
     let liveRectDuringPanel:number[]|undefined;
+    let overlayBranch:string|undefined;
+    let overlayFrameHeight:number|undefined;
+    let overlayItems:number|undefined;
     const original=renderer.drawNativeTargetResourceOverlay.bind(renderer);
     renderer.drawNativeTargetResourceOverlay=()=>{
       overlayDraws++;
@@ -5698,12 +5702,18 @@ test('compact target resources render the native panel overlay',async({page})=>{
         livePendingDuringPanel=live[0x50];
         liveRectDuringPanel=[live[0x44],live[0x45],live[0x46],live[0x47]];
       }
+      const overlay=renderer.nativeTargetResourceOverlay;
+      if(overlay){
+        overlayBranch=overlay.branch;
+        overlayFrameHeight=overlay.frameHeight;
+        overlayItems=overlay.itemFrameOffset;
+      }
       original();
     };
     try{
       await renderer.showNativeTargetResource(unit,{
-        branch:'compact',hpChange:3,mpChange:1,statusChange:0,
-        itemGrowth0:0,itemGrowth1:0,finalFlag:1,zeroMode:0,
+        branch:'compact',hpChange:3,mpChange:1,statusChange:7,
+        itemGrowth0:3,itemGrowth1:4,finalFlag:1,zeroMode:0,
         currentHp:unit.hp,currentMp:unit.mp,currentStatus:0,
         frameCellX:unit.x,frameCellY:unit.y,objectSelector:7
       });
@@ -5716,6 +5726,9 @@ test('compact target resources render the native panel overlay',async({page})=>{
       pendingDuringPanel,
       livePendingDuringPanel,
       liveRectDuringPanel,
+      overlayBranch,
+      overlayFrameHeight,
+      overlayItems,
       pendingAfterPanel:renderer.nativeBattlefieldRangeViewBytes()[0x50],
       animationPhase:port.state.memory.readU8(0x004b3d0d),
       history:renderer.nativeTargetResourcePresentationState().at(-1)
@@ -5724,7 +5737,10 @@ test('compact target resources render the native panel overlay',async({page})=>{
   expect(result.overlayDraws).toBeGreaterThan(1);
   expect(result.pendingDuringPanel).toBe(1);
   expect(result.livePendingDuringPanel).toBe(1);
-  expect(result.liveRectDuringPanel?.slice(2)).toEqual([4,3]);
+  expect(result.liveRectDuringPanel?.slice(2)).toEqual([4,2]);
+  expect(result.overlayBranch).toBe('compact');
+  expect(result.overlayFrameHeight).toBe(2);
+  expect(result.overlayItems).toBe(0);
   expect(result.pendingAfterPanel).toBe(0);
   expect(result.animationPhase).toBe(2);
   expect(result.history).toMatchObject({
@@ -14108,7 +14124,7 @@ test('target-resource equipment fields read the live character record',async({pa
     unit.equipmentSlots=[];
     const renderer=port.renderer;
     const presentation=renderer.showNativeTargetResource(unit,{
-      branch:'detail',hpChange:0,mpChange:0,statusChange:0,
+      branch:'detail',hpChange:1,mpChange:0,statusChange:0,
       itemGrowth0:0,itemGrowth1:0,finalFlag:0,zeroMode:0,
       currentHp:port.session.nativeActorHpForSlot(unit.slot),
       currentMp:port.session.nativeActorMpForSlot(unit.slot),

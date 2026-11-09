@@ -33,6 +33,57 @@ export interface NativeBattleUnitDetailHost {
   call(address:string,...args:unknown[]):number;
 }
 
+export interface NativeBattleUnitDetailValues450036 {
+  item0Visible:boolean;
+  item1Visible:boolean;
+  hpChange:number;
+  mpChange:number;
+  statusChange:number;
+  itemGrowth0:number;
+  itemGrowth1:number;
+}
+
+/**
+ * 0x450036's argument preparation before the first draw.
+ *
+ * Status is clamped by character level; each item growth argument is clamped
+ * by that slot's live `+0x30` value and forced to zero when slot `+0x2E` or
+ * growth value is `0xFF`. HP/MP changes are intentionally not clamped here.
+ */
+export function nativePrepareBattleUnitDetailValues450036(
+  character:{bytes:Uint8Array},hpChange:number,mpChange:number,
+  statusChangeValue:number,itemGrowth0Value:number,itemGrowth1Value:number
+):NativeBattleUnitDetailValues450036{
+  const item0Visible=nativeTripleByte2e(character,0)!==0xff;
+  const item1Visible=nativeTripleByte2e(character,1)!==0xff;
+  let itemGrowth0=itemGrowth0Value>>>0;
+  let itemGrowth1=itemGrowth1Value>>>0;
+  const level=nativeActorByte2d(character)&0xff;
+  let statusChange=statusChangeValue>>>0;
+  if(level===0xff)statusChange=0;
+  else if(100<(statusChange+level)>>>0)statusChange=100-level;
+
+  if(!item0Visible){
+    itemGrowth0=0;
+  }else{
+    const value=nativeTripleByte30(character,0)&0xff;
+    if(value===0xff)itemGrowth0=0;
+    else if(100<(itemGrowth0+value)>>>0)itemGrowth0=100-value;
+  }
+  if(!item1Visible){
+    itemGrowth1=0;
+  }else{
+    const value=nativeTripleByte30(character,1)&0xff;
+    if(value===0xff)itemGrowth1=0;
+    else if(100<(itemGrowth1+value)>>>0)itemGrowth1=100-value;
+  }
+  return{
+    item0Visible,item1Visible,
+    hpChange:hpChange|0,mpChange:mpChange|0,
+    statusChange,itemGrowth0,itemGrowth1
+  };
+}
+
 /**
  * Original 0x450036 battle unit detail panel.
  *
@@ -73,40 +124,23 @@ export const nativePresentBattleUnitDetail450036=defineNativeFunction(
     const panelY=nativeDialogDword40(host.view)
       +((relative>>>8)&0xff)*0x30+8;
 
-    const item0=nativeTripleByte2e(character,0)!==0xff;
-    const item1=nativeTripleByte2e(character,1)!==0xff;
+    const prepared=nativePrepareBattleUnitDetailValues450036(
+      character,hpChangeValue,mpChangeValue,statusChangeValue,
+      itemGrowth0Value,itemGrowth1Value
+    );
+    const item0=prepared.item0Visible;
+    const item1=prepared.item1Visible;
     let item0Hidden=0,item1Hidden=0;
-    let itemGrowth0=itemGrowth0Value>>>0;
-    let itemGrowth1=itemGrowth1Value>>>0;
-    const level=nativeActorByte2d(character)&0xff;
-    let statusChange=statusChangeValue>>>0;
-    if(level===0xff)statusChange=0;
-    else if(100<(statusChange+level)>>>0)statusChange=100-level;
+    const itemGrowth0=prepared.itemGrowth0;
+    const itemGrowth1=prepared.itemGrowth1;
+    const statusChange=prepared.statusChange;
 
     if(!item0){
       item0Hidden=1;
-      itemGrowth0=0;
-    }else{
-      const value=nativeTripleByte30(character,0)&0xff;
-      if(value===0xff){
-        item0Hidden=1;
-        itemGrowth0=0;
-      }else if(100<(itemGrowth0+value)>>>0){
-        itemGrowth0=100-value;
-      }
-    }
+    }else if((nativeTripleByte30(character,0)&0xff)===0xff)item0Hidden=1;
     if(!item1){
       item1Hidden=1;
-      itemGrowth1=0;
-    }else{
-      const value=nativeTripleByte30(character,1)&0xff;
-      if(value===0xff){
-        item1Hidden=1;
-        itemGrowth1=0;
-      }else if(100<(itemGrowth1+value)>>>0){
-        itemGrowth1=100-value;
-      }
-    }
+    }else if((nativeTripleByte30(character,1)&0xff)===0xff)item1Hidden=1;
 
     host.call('41e5db');
     host.call(

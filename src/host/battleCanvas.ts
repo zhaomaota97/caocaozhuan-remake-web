@@ -72,6 +72,9 @@ import {
   nativeUnitMovementArt,nativeUnitSpecialIndex,nativeUnitVanishTimeline
 } from '../native/functions/animation';
 import {
+  nativePrepareBattleUnitDetailValues450036
+} from '../native/functions/battleUnitDetailPanel';
+import {
   NATIVE_BATTLE_HUD_CLASS_REGISTRARS,NATIVE_BATTLE_HUD_LAYOUT,
   NATIVE_BATTLE_HUD_SURFACE_LAYOUT,
   NATIVE_BATTLE_HUD_COMPACT_SURFACE_LAYOUT,
@@ -1254,6 +1257,8 @@ export class BattleCanvas {
   }>=[];
   private nativeTargetResourceOverlay?:{
     unit:S00UnitView;
+    branch:'detail'|'compact';
+    frameHeight:2|3;
     className:string;
     frames:Array<{hp:number;mp:number;status:number}>;
     frameIndex:number;
@@ -1270,6 +1275,7 @@ export class BattleCanvas {
     preDarkFrame:ImageData;
     preDarkFramePhase1:ImageData;
     darkenedFrame:ImageData;
+    shadowPaletteIndex:number;
     animationPhaseOverride?:number;
   };
   private nativeBattleUnitInformationOverlay?:{
@@ -7869,162 +7875,75 @@ export class BattleCanvas {
       frameCellX:number;frameCellY:number;objectSelector?:number;
     }
   ):Promise<boolean>{
-    const requestedBranch=input.branch;
-    // 0x450036's compact path still builds the native 152x104 panel, three
-    // rolling gauges, name/class/level and item icons. The existing overlay
-    // renderer is the direct port of that structure; the former text-only
-    // compact fallback was not the original routine.
-    if(input.branch==='compact')input={...input,branch:'detail'};
-    if(input.branch!=='compact'){
-      const targetCoordinate=nativeProjectBattleViewportCoordinate(
-        this.unitX(unit)|(this.unitY(unit)<<8),4,3,
-        input.objectSelector??unit.slot,
-        {bytes:this.battlefieldRangeView.bytes},{
-          objectRecord:id=>({bytes:this.state.memory.bytes.subarray(
-            0x004b2c50+(id&0xff)*0x24-this.state.memory.base,
-            0x004b2c50+(id&0xff)*0x24-this.state.memory.base+0x24
-          )})
-        }
-      );
-      const frameCellX=targetCoordinate&255;
-      const frameCellY=(targetCoordinate>>>8)&255;
-      // 0x450036 calls 0x453C17 with the projected 4x3 detail rectangle. Those
-      // four bytes remain in the live range view after the transient panel is
-      // dismissed and are serialized with the battle state.
-      this.battlefieldRangeView.bytes[0x44]=frameCellX;
-      this.battlefieldRangeView.bytes[0x45]=frameCellY;
-      this.battlefieldRangeView.bytes[0x46]=4;
-      this.battlefieldRangeView.bytes[0x47]=3;
-      nativeSetBattleViewPending(this.nativeBattlefieldViewState(),true);
-      // 0x4B4250 is the live native view record; panel mode must expose the
-      // updated rectangle and pending bit to any nested native caller, not
-      // only to the renderer's local mirror.
-      this.commitNativeBattleViewRecord();
-      this.rangeViewPresentationHistory.push({
-        kind:'target-resource',unitId:this.unitId(unit),
-        frameCellX,frameCellY,
-        width:4,height:3,cameraX:this.cameraX,cameraY:this.cameraY,
-        sourceX:this.unitX(unit),sourceY:this.unitY(unit)
-      });
-      const frames=nativeBattleUnitDetailDisplayFrames450036(
-        input.currentHp,input.currentMp,input.currentStatus,
-        input.hpChange,input.mpChange,input.statusChange
-      );
-      const itemFrames=input.itemGrowth0!==0||input.itemGrowth1!==0?4:0;
-      const finalWait=input.finalFlag!==0?8:4;
-      this.targetResourcePresentationHistory.push({
-        unitId:this.unitId(unit),branch:requestedBranch,frames,
-        itemFrames,finalWait,
-        currentStatus:input.currentStatus,
-        frameCellX,frameCellY,
-        objectSelector:(input.objectSelector??unit.slot)&0xff,
-        cameraX:this.cameraX,cameraY:this.cameraY,
-        viewportWidth:new DataView(this.battlefieldRangeView.bytes.buffer)
-          .getUint32(0x14,true),
-        viewportHeight:new DataView(this.battlefieldRangeView.bytes.buffer)
-          .getUint32(0x18,true)
-      });
-      const classRow=nativeClassNames.rows.find(
-        row=>row.classId===this.unitClassId(unit)
-      );
-      const classBytes=classRow
-        ?Uint8Array.from(classRow.rawHex.match(/../g)??[],
-          value=>Number.parseInt(value,16))
-        :new Uint8Array();
-      const className=classBytes.length
-        ?new TextDecoder('gbk').decode(classBytes)
-        :String(this.unitClassId(unit));
-      const frameX=BATTLEFIELD_X+frameCellX*TILE;
-      // 0x44FC4B returns map-layer cells. 0x450036 applies that cell origin
-      // through 0x453C17, whose capture is aligned to the battlefield map at
-      // 0x28, not the unit sprite origin at 0x38.
-      const frameY=MAP_TOP+frameCellY*TILE;
-      const hoverX=this.battlefieldRangeView.bytes[0x54];
-      const hoverY=this.battlefieldRangeView.bytes[0x55];
-      const animationPhase=this.state.memory.readU8(0x004b3d0d);
-      this.battlefieldRangeView.bytes[0x54]=0xff;
-      this.battlefieldRangeView.bytes[0x55]=0xff;
-      this.state.memory.writeU8(0x004b3d0d,0);
-      this.draw();
-      const cleanPreDarkFrame=this.context.getImageData(
-        frameX,frameY,4*TILE,3*TILE
-      );
-      this.state.memory.writeU8(0x004b3d0d,1);
-      this.draw();
-      const cleanPreDarkFramePhase1=this.context.getImageData(
-        frameX,frameY,4*TILE,3*TILE
-      );
-      this.battlefieldRangeView.bytes[0x54]=hoverX;
-      this.battlefieldRangeView.bytes[0x55]=hoverY;
-      this.state.memory.writeU8(0x004b3d0d,0);
-      this.draw();
-      const preDarkFrame=this.context.getImageData(
-        frameX,frameY,4*TILE,3*TILE
-      );
-      this.state.memory.writeU8(0x004b3d0d,1);
-      this.draw();
-      const preDarkFramePhase1=this.context.getImageData(
-        frameX,frameY,4*TILE,3*TILE
-      );
-      this.state.memory.writeU8(0x004b3d0d,animationPhase);
-      this.draw();
-      this.state.memory.writeU8(0x004b3d0d,0);
-      this.draw();
-      this.darkenNativeTargetFrame(frameX,frameY,4*TILE,3*TILE);
-      const darkenedFrame=this.context.getImageData(
-        frameX,frameY,4*TILE,3*TILE
-      );
-      // The phase writes above only construct the native pre-dark comparison
-      // surfaces. 0x450036 does not own global phase byte 0x4B3D0D, so restore
-      // the caller's phase before the animated overlay takes ownership through
-      // its explicit override.
-      this.state.memory.writeU8(0x004b3d0d,animationPhase);
-      const overlay=this.nativeTargetResourceOverlay={
-        unit,className,frames,frameIndex:0,
-        itemGrowth0:input.itemGrowth0,itemGrowth1:input.itemGrowth1,
-        phase:'static' as 'static'|'values'|'items',
-        itemFrameOffset:0,
-        itemValue0:this.unitEquipmentSlots(unit)[0]?.byte2??0xff,
-        itemValue1:this.unitEquipmentSlots(unit)[1]?.byte2??0xff,
-        frameCellX,frameCellY,
-        cleanPreDarkFrame,cleanPreDarkFramePhase1,
-        preDarkFrame,preDarkFramePhase1,darkenedFrame,
-        animationPhaseOverride:0
-      };
-      this.draw();
-      await waitUntil(nativeDeadline(performance.now(),1));
-      overlay.phase='values';
-      for(let index=0;index<frames.length;index++){
-        overlay.animationPhaseOverride=index%2===1?1:0;
-        overlay.frameIndex=index;
-        this.draw();
-        await waitUntil(nativeDeadline(performance.now(),1));
+    if(
+      (input.hpChange|0)===0&&(input.mpChange|0)===0
+      &&(input.statusChange>>>0)===0
+      &&(input.itemGrowth0>>>0)===0&&(input.itemGrowth1>>>0)===0
+    )return false;
+    const detail=input.branch==='detail';
+    const frameHeight:2|3=detail?3:2;
+    const targetCoordinate=nativeProjectBattleViewportCoordinate(
+      this.unitX(unit)|(this.unitY(unit)<<8),4,frameHeight,
+      input.objectSelector??unit.slot,
+      {bytes:this.battlefieldRangeView.bytes},{
+        objectRecord:id=>({bytes:this.state.memory.bytes.subarray(
+          0x004b2c50+(id&0xff)*0x24-this.state.memory.base,
+          0x004b2c50+(id&0xff)*0x24-this.state.memory.base+0x24
+        )})
       }
-      await waitUntil(nativeDeadline(performance.now(),4));
-      overlay.phase='items';
-      for(let index=0;index<itemFrames;index++){
-        overlay.animationPhaseOverride=index%2===1?1:0;
-        overlay.itemFrameOffset=index+1;
-        this.draw();
-        await waitUntil(nativeDeadline(performance.now(),1));
-      }
-      await waitUntil(nativeDeadline(performance.now(),finalWait));
-      overlay.itemFrameOffset=0;
-      if(this.nativeTargetResourceOverlay===overlay){
-        this.nativeTargetResourceOverlay=undefined;
-      }
-      this.completeNativeDamagePanel();
-      return true;
-    }
-    const frames=nativeDamageDisplayFrames(
-      input.currentHp,input.currentMp,input.hpChange,input.mpChange
     );
-    const itemFrames=input.itemGrowth0!==0||input.itemGrowth1!==0?4:0;
+    const frameCellX=targetCoordinate&255;
+    const frameCellY=(targetCoordinate>>>8)&255;
+    // 0x450036 calls 0x453C17 with 4x3 cells; the inline 0x450984 compact
+    // branch calls it with 4x2 cells. Those four bytes remain in the live
+    // range view and are serialized with battle state.
+    this.battlefieldRangeView.bytes[0x44]=frameCellX;
+    this.battlefieldRangeView.bytes[0x45]=frameCellY;
+    this.battlefieldRangeView.bytes[0x46]=4;
+    this.battlefieldRangeView.bytes[0x47]=frameHeight;
+    nativeSetBattleViewPending(this.nativeBattlefieldViewState(),true);
+    this.commitNativeBattleViewRecord();
+    this.rangeViewPresentationHistory.push({
+      kind:'target-resource',unitId:this.unitId(unit),
+      frameCellX,frameCellY,
+      width:4,height:frameHeight,cameraX:this.cameraX,cameraY:this.cameraY,
+      sourceX:this.unitX(unit),sourceY:this.unitY(unit)
+    });
+
+    const characterOffset=NATIVE_CHARACTER_BASE
+      +this.unitId(unit)*NATIVE_CHARACTER_SIZE-this.state.memory.base;
+    const character={bytes:this.state.memory.bytes.subarray(
+      characterOffset,characterOffset+NATIVE_CHARACTER_SIZE
+    )};
+    const prepared=detail
+      ?nativePrepareBattleUnitDetailValues450036(
+        character,input.hpChange,input.mpChange,input.statusChange,
+        input.itemGrowth0,input.itemGrowth1
+      )
+      :undefined;
+    const statusChange=prepared?.statusChange??0;
+    const itemGrowth0=prepared?.itemGrowth0??0;
+    const itemGrowth1=prepared?.itemGrowth1??0;
+    const animateValues=detail
+      ?(input.hpChange!==0||input.mpChange!==0||statusChange!==0)
+      :(input.hpChange!==0||input.mpChange!==0);
+    const itemFrames=detail&&(itemGrowth0!==0||itemGrowth1!==0)?4:0;
     const finalWait=input.finalFlag!==0?8:4;
+    const frames=detail
+      ?nativeBattleUnitDetailDisplayFrames450036(
+        input.currentHp,input.currentMp,input.currentStatus,
+        input.hpChange,input.mpChange,statusChange
+      )
+      :nativeDamageDisplayFrames(
+        input.currentHp,input.currentMp,input.hpChange,input.mpChange
+      ).map(frame=>({...frame,status:0}));
     this.targetResourcePresentationHistory.push({
-      unitId:this.unitId(unit),branch:input.branch,frames,finalWait,itemFrames,
-      currentStatus:input.currentStatus,
-      frameCellX:input.frameCellX,frameCellY:input.frameCellY,
+      unitId:this.unitId(unit),branch:input.branch,frames,
+      itemFrames,finalWait,
+      currentStatus:prepared?.statusChange!==undefined
+        ?input.currentStatus+prepared.statusChange
+        :input.currentStatus,
+      frameCellX,frameCellY,
       objectSelector:(input.objectSelector??unit.slot)&0xff,
       cameraX:this.cameraX,cameraY:this.cameraY,
       viewportWidth:new DataView(this.battlefieldRangeView.bytes.buffer)
@@ -8032,25 +7951,101 @@ export class BattleCanvas {
       viewportHeight:new DataView(this.battlefieldRangeView.bytes.buffer)
         .getUint32(0x18,true)
     });
-    for(const frame of frames){
-      this.battleText={
-        unit,
-        text:`HP ${frame.hp}   MP ${frame.mp}`
-      };
-      this.draw();
-      await waitUntil(nativeDeadline(performance.now(),1));
+
+    const classRow=nativeClassNames.rows.find(
+      row=>row.classId===this.unitClassId(unit)
+    );
+    const classBytes=classRow
+      ?Uint8Array.from(classRow.rawHex.match(/../g)??[],
+        value=>Number.parseInt(value,16))
+      :new Uint8Array();
+    const className=classBytes.length
+      ?new TextDecoder('gbk').decode(classBytes)
+      :String(this.unitClassId(unit));
+    const frameX=BATTLEFIELD_X+frameCellX*TILE;
+    const frameY=MAP_TOP+frameCellY*TILE;
+    const captureWidth=4*TILE,captureHeight=frameHeight*TILE;
+    const hoverX=this.battlefieldRangeView.bytes[0x54];
+    const hoverY=this.battlefieldRangeView.bytes[0x55];
+    const animationPhase=this.state.memory.readU8(0x004b3d0d);
+    this.battlefieldRangeView.bytes[0x54]=0xff;
+    this.battlefieldRangeView.bytes[0x55]=0xff;
+    this.state.memory.writeU8(0x004b3d0d,0);
+    this.draw();
+    const cleanPreDarkFrame=this.context.getImageData(
+      frameX,frameY,captureWidth,captureHeight
+    );
+    this.state.memory.writeU8(0x004b3d0d,1);
+    this.draw();
+    const cleanPreDarkFramePhase1=this.context.getImageData(
+      frameX,frameY,captureWidth,captureHeight
+    );
+    this.battlefieldRangeView.bytes[0x54]=hoverX;
+    this.battlefieldRangeView.bytes[0x55]=hoverY;
+    this.state.memory.writeU8(0x004b3d0d,0);
+    this.draw();
+    const preDarkFrame=this.context.getImageData(
+      frameX,frameY,captureWidth,captureHeight
+    );
+    this.state.memory.writeU8(0x004b3d0d,1);
+    this.draw();
+    const preDarkFramePhase1=this.context.getImageData(
+      frameX,frameY,captureWidth,captureHeight
+    );
+    this.state.memory.writeU8(0x004b3d0d,animationPhase);
+    this.draw();
+    this.state.memory.writeU8(0x004b3d0d,0);
+    this.draw();
+    this.darkenNativeTargetFrame(
+      frameX,frameY,captureWidth,captureHeight
+    );
+    const darkenedFrame=this.context.getImageData(
+      frameX,frameY,captureWidth,captureHeight
+    );
+    this.state.memory.writeU8(0x004b3d0d,animationPhase);
+    const classByte5=this.unitRecord(unit).bytes[5]??0xff;
+    const normalizedSide=classByte5<4?classByte5:0;
+    const shadowPaletteIndex=detail
+      ?0x2a:normalizedSide===1?0xad:normalizedSide===2||normalizedSide===3
+        ?0xac:0x1f;
+    const overlay=this.nativeTargetResourceOverlay={
+      unit,branch:input.branch,frameHeight,className,frames,frameIndex:0,
+      itemGrowth0,itemGrowth1,
+      phase:'static' as 'static'|'values'|'items',
+      itemFrameOffset:0,
+      itemValue0:this.unitEquipmentSlots(unit)[0]?.byte2??0xff,
+      itemValue1:this.unitEquipmentSlots(unit)[1]?.byte2??0xff,
+      frameCellX,frameCellY,
+      cleanPreDarkFrame,cleanPreDarkFramePhase1,
+      preDarkFrame,preDarkFramePhase1,darkenedFrame,
+      shadowPaletteIndex,animationPhaseOverride:0
+    };
+    this.draw();
+    await waitUntil(nativeDeadline(performance.now(),1));
+    if(animateValues){
+      overlay.phase='values';
+      for(let index=0;index<frames.length;index++){
+        overlay.animationPhaseOverride=index%2===1?1:0;
+        overlay.frameIndex=index;
+        this.draw();
+        await waitUntil(nativeDeadline(performance.now(),1));
+      }
+      if(detail)await waitUntil(nativeDeadline(performance.now(),4));
     }
     if(itemFrames!==0){
-      for(let frame=3;frame>=0;frame--){
-        if(!this.battleText)break;
+      overlay.phase='items';
+      for(let index=0;index<itemFrames;index++){
+        overlay.animationPhaseOverride=index%2===1?1:0;
+        overlay.itemFrameOffset=index+1;
         this.draw();
         await waitUntil(nativeDeadline(performance.now(),1));
       }
     }
-    await waitUntil(nativeDeadline(
-      performance.now(),finalWait
-    ));
-    if(this.battleText?.unit===unit)this.battleText=undefined;
+    await waitUntil(nativeDeadline(performance.now(),finalWait));
+    overlay.itemFrameOffset=0;
+    if(this.nativeTargetResourceOverlay===overlay){
+      this.nativeTargetResourceOverlay=undefined;
+    }
     this.completeNativeDamagePanel();
     return true;
   }
@@ -21168,7 +21163,7 @@ export class BattleCanvas {
     const overlay=this.nativeTargetResourceOverlay;
     if(!overlay)return;
     const c=this.context;
-    const frameWidth=4*TILE,frameHeight=3*TILE;
+    const frameWidth=4*TILE,frameHeight=overlay.frameHeight*TILE;
     const outerX=BATTLEFIELD_X+overlay.frameCellX*TILE;
     const outerY=MAP_TOP+overlay.frameCellY*TILE;
     const textX=outerX+8;
@@ -21206,7 +21201,10 @@ export class BattleCanvas {
         frameWidth,frameHeight
       );
       if(overlay.phase==='values'){
-        copyRegion(frameImage,overlay.darkenedFrame,0x30,0x28,0x90,0x48);
+        copyRegion(
+          frameImage,overlay.darkenedFrame,0x30,0x28,0x90,
+          overlay.branch==='detail'?0x48:0x30
+        );
       }else{
         copyRegion(frameImage,overlay.darkenedFrame,0x30,0x70,0x90,0x20);
       }
@@ -21229,7 +21227,8 @@ export class BattleCanvas {
       for(let edge=0;edge<3;edge++){
         c.fillStyle=this.nativeMapPaletteColor(0x1d+edge);
         c.fillRect(
-          outerX+frameWidth-3+edge,outerY+0x28,1,0x48
+          outerX+frameWidth-3+edge,outerY+0x28,1,
+          overlay.branch==='detail'?0x48:0x30
         );
       }
     }else{
@@ -21247,7 +21246,9 @@ export class BattleCanvas {
       this.drawNativeFontText(this.nativeUnitName(overlay.unit),textX,panelY+8,{
         color:this.nativeMapPaletteColor(0x12,'#f0f0f0'),
         shadowMode:true,
-        shadowColor:this.nativeMapPaletteColor(0x2a,'#c00000')
+        shadowColor:this.nativeMapPaletteColor(
+          overlay.shadowPaletteIndex,'#c00000'
+        )
       });
       this.drawNativeFontText(
         `Lv${this.unitLevel(overlay.unit)}`,
@@ -21262,11 +21263,15 @@ export class BattleCanvas {
       });
     }
 
-    const bars=[
+    const bars:Array<{y:number;value:number;max:number}>=[
       {y:panelY+0x28,value:frame.hp,max:this.unitMaximumHp(overlay.unit)},
       {y:panelY+0x40,value:frame.mp,max:this.unitMaximumMp(overlay.unit)},
-      {y:panelY+0x58,value:frame.status,max:100}
-    ] as const;
+      overlay.branch==='detail'
+        ?{y:panelY+0x58,value:frame.status,max:100}
+        :undefined
+    ].filter((bar):bar is {y:number;value:number;max:number}=>
+      bar!==undefined
+    );
     if(overlay.phase!=='items')for(let index=0;index<bars.length;index++){
       const bar=bars[index]!;
       const ratio=bar.max===0?0:Math.max(0,Math.min(
@@ -21300,7 +21305,7 @@ export class BattleCanvas {
       );
     }
 
-    if(overlay.phase!=='values'){
+    if(overlay.branch==='detail'&&overlay.phase!=='values'){
       const itemY=panelY+0x70;
       const equipment=this.unitEquipmentSlots(overlay.unit);
       if(

@@ -7314,7 +7314,7 @@
     },
     {
       "address": "0x00450984",
-      "file": "src/native/functions/animation.ts",
+      "file": "src/native/functions/battleTargetResourcePanel.ts",
       "name": "FUN_00450984"
     },
     {

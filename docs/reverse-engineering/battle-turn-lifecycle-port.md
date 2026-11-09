@@ -85,16 +85,18 @@ damage now use the same
 panels, selecting detail/compact through the live actor `+0x05` predicate.
 Both branches finish with the `0x45461C -> 0x453E32` cleanup rather than
 maintaining a separate generic battle-text path.
-The compact request now enters the same native 152x104 overlay renderer used
-for `0x450036`: 4x3 viewport projection, name/class/level, three rolling
-gauges, icons and native close cadence. The text-only compact substitute was
-removed while the public presentation history still records the requested
-compact branch. A focused E2E requires multiple overlay draws from a compact
-request and confirms the compact history/final-wait record. The phase-0/1
-pre-dark captures temporarily write global byte `0x4B3D0D`, but `0x450036`
-does not own that global. Web restores the caller phase before the explicit
-overlay phase override takes over; the focused E2E freezes idle ticks and
-requires the original phase after completion.
+The compact and detail paths are now separate renderer modes. A nonzero actor
+byte `+0x05` selects the inline `0x450984` path: a 4x2 frame, name/class/level,
+two HP/MP gauges and five HP/MP value frames. It does not render a status
+gauge, item icons or item-growth frames, and its post-value wait is only the
+native `finalFlag != 0 ? 8 : 4` interval. Actor byte `+0x05 == 0` still selects
+the `0x450036` 4x3/152x104 detail panel with status and both item rows. A
+focused E2E sends nonzero status and item-growth arguments to a compact
+request and requires a live 4x2 rectangle, `itemFrames=0`, branch-specific
+overlay state and no item animation. The phase-0/1 pre-dark captures
+temporarily write global byte `0x4B3D0D`, but neither path owns that global.
+Web restores the caller phase before the explicit overlay phase override takes
+over; the focused E2E requires the original phase after completion.
 The same E2E now verifies the `0x453C17 -> 0x453E81` view lifecycle: the 4x3
 rectangle is live and pending flag `+0x50` is `1` while the panel overlay is
 drawn, then `0x453E32` consumes it back to `0` at completion. The updated

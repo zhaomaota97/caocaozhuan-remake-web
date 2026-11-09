@@ -1195,20 +1195,19 @@ export const nativeAuxiliaryPresentation=defineNativeFunction(
 
 export interface NativeDamageDisplayFrame {hp:number;mp:number;}
 
-/** Value sequence from original 0x450984 HP/MP rolling display. */
-export const nativeDamageDisplayFrames=defineNativeFunction(
-  {
-    address:'0x00450984',name:'FUN_00450984',
-    evidence:'docs/native-main/pseudocode/00450984.c'
-  },
-  (
-    currentHp:number,currentMp:number,hpDamage:number,mpDamage:number
-  ):NativeDamageDisplayFrame[]=>{
-    return nativeBattleUnitDetailDisplayFrames450036(
-      currentHp,currentMp,0,hpDamage,mpDamage,0
-    ).map(({hp,mp})=>({hp:hp|0,mp:mp|0}));
-  }
-);
+/**
+ * Five-frame HP/MP sequence shared by 0x450984's inline compact branch.
+ *
+ * 0x450984 is registered by battleTargetResourcePanel.ts with its complete
+ * branch control flow. This helper remains exported for focused frame tests.
+ */
+export const nativeDamageDisplayFrames=(
+  currentHp:number,currentMp:number,hpDamage:number,mpDamage:number
+):NativeDamageDisplayFrame[]=>{
+  return nativeBattleUnitDetailDisplayFrames450036(
+    currentHp,currentMp,0,hpDamage,mpDamage,0
+  ).map(({hp,mp})=>({hp:hp|0,mp:mp|0}));
+};
 
 export interface NativeTargetResourceDisplayFrame {
   hp:number;

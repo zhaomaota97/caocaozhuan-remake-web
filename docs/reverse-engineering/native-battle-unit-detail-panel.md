@@ -2,6 +2,11 @@
 
 `0x450036` is registered as `nativePresentBattleUnitDetail450036`.
 
+The enclosing `0x450984` dispatcher is registered as
+`nativeSelectTargetResourcePanel450984`. It preserves the native outer
+all-zero guard and selects the 4x2 inline compact path when actor `+0x05` is
+nonzero, otherwise the 4x3 `0x450036` detail path.
+
 The actor coordinate is projected through `0x44FC4B` into the native 4x3 cell
 panel. The function adds the native `+8` panel offset before every text, icon,
 gauge and animation rectangle. It detects equipment slots 0/1, clamps status

@@ -233,7 +233,7 @@ try{
     const renderer=port.renderer;
     void renderer.showNativeTargetResource(unit,{
       branch:'detail',hpChange:0,mpChange:0,statusChange:0,
-      itemGrowth0:0,itemGrowth1:0,finalFlag:0,zeroMode:0,
+      itemGrowth0:1,itemGrowth1:0,finalFlag:0,zeroMode:0,
       currentHp:input.currentHp,currentMp:input.currentMp,
       currentStatus:input.currentStatus,
       frameCellX:9,frameCellY:input.frameCellY

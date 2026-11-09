@@ -4129,3 +4129,14 @@ and is exactly 20,016 bytes. The same report still covers 117 R/S EEX files,
 54 MMAP/PMPALET resource indices and zero missing entries. This closes the
 static resource-binding portion of the dynamic render-entry item; execution
 under arbitrary later runtime palette/cache states remains open.
+
+### Target-resource branch correction (2026-11-10)
+
+The earlier strategy-row wording above that attributed four item frames to the
+compact branch is superseded. Native `0x450984` uses the inline 4x2 compact
+path when actor `+0x05` is nonzero; that path renders only name/class/level and
+the two HP/MP gauges, ignores status and item-growth arguments from the panel
+while still using them for the outer nonempty call guard, and then waits four
+or eight ticks. The 4x3 `0x450036` detail path alone renders the status gauge
+and the four `+1..+4` item frames. Focused E2E tests and the static/slot-3/
+animation fixture verifiers now check these separate branches.

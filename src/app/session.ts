@@ -3606,7 +3606,7 @@ export class S00Session {
               this.nativeCharacterAddressForUnit(target)+0x2d
             ),
             frameCellX:frame&0xff,frameCellY:(frame>>>8)&0xff,
-            objectSelector:actor.bytes[4]??0xff
+            objectSelector:Number(args[1]??0xff)&0xff
           });
         };
         return 0;
@@ -4100,7 +4100,7 @@ export class S00Session {
               currentHp,currentMp,
               currentStatus:this.state.memory.readU8(characterAddress+0x2d),
               frameCellX:frame&0xff,frameCellY:(frame>>>8)&0xff,
-              objectSelector:0xff
+              objectSelector:Number(args[1]??0xff)&0xff
             });
           });
           return 0;
@@ -6835,7 +6835,8 @@ export class S00Session {
                         finalFlag:args[7]??0,zeroMode:args[6]??0,
                         currentHp,currentMp,currentStatus,
                         frameCellX:frameCoordinate&0xff,
-                        frameCellY:(frameCoordinate>>>8)&0xff
+                        frameCellY:(frameCoordinate>>>8)&0xff,
+                        objectSelector:Number(args[1]??0xff)&0xff
                       });
                     };
                     return 0;
@@ -12647,7 +12648,7 @@ export class S00Session {
               currentHp,currentMp,
               currentStatus:this.state.memory.readU8(characterAddress+0x2d),
               frameCellX:frame&0xff,frameCellY:(frame>>>8)&0xff,
-              objectSelector:attacker.slot
+              objectSelector:Number(args[1]??0xff)&0xff
             }).then(()=>undefined);
           }
           return 0;
@@ -12793,7 +12794,10 @@ export class S00Session {
     unit:S00UnitView,hpDamage:number,mpDamage:number,holdTicks:number,
     itemGrowth1=0,objectSelector=unit.slot
   ):Promise<boolean>{
-    if(hpDamage===0&&mpDamage===0)return false;
+    // 0x405889 calls 0x450984 even when only its seventh argument (equipment
+    // growth) is nonzero. The native outer guard only skips when every change
+    // argument is zero.
+    if(hpDamage===0&&mpDamage===0&&(itemGrowth1>>>0)===0)return false;
     const actor=this.actorRecord(unit);
     const position=this.nativeActorPositionForSlot(unit.slot);
     return this.renderer.showNativeTargetResource(unit,{
