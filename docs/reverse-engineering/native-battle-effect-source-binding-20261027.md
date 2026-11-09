@@ -85,6 +85,14 @@ idle timer: it runs on the native 50 ms tick and gates each advance by
 boundary is the surrounding mouse/selection/map-loop orchestration, not effect
 sequence cadence.
 
+The first scene-loop iteration advances before that wait. Native `0x429908`
+schedules `DAT_004B1B18` at loop entry, then runs `0x429D71`, `0x429F30`,
+`0x4299BD`, `0x429C95`, the map rebuild and `0x429733` before reaching
+`0x42C4E0`; therefore `config+8` delays iteration two and later, not iteration
+one. Web now distinguishes its negative pre-loop tick baseline from an applied
+wait. The focused scheduler E2E calls ticks at 0/100/200 ms with a three-tick
+wait and requires advances only at 0 and 200 ms.
+
 ## Final battle rendering
 
 The battle render loop previously consumed the correct `0x49CF68` order but

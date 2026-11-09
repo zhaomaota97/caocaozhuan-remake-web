@@ -222,6 +222,11 @@ The startup main-menu environment command now invokes the native settings
 opening function directly. It no longer hides the menu and then depends on a
 DOM button click to reopen resource 298.
 
+Resource 298 closes back into the same resource-193 menu transaction for both
+the native confirm/apply and cancel paths. The focused startup E2E clicks the
+native settings control, verifies that the menu is hidden while settings is
+visible, then dismisses settings and requires the menu to be visible again.
+
 ## R_00 effect-object table isolation
 
 The native `0x49CF68` object table is memory-backed and belongs to runtime
