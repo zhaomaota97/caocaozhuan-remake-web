@@ -2243,10 +2243,11 @@ def main():
         'tests/unit/party-setup.test.ts; tests/e2e/s00-load.spec.ts; '
         'src/native/functions/partySetup.ts; src/host/battleCanvas.ts; '
         'src/app/session.ts',
-        '0x45CAE9 candidate names use the native grid/name/color formula; WM_MOUSELEAVE restores and clears the tooltip',
+        '0x45CAE9 candidate names use the native grid/name/color formula and 0x47FC5A GBK byte length; WM_MOUSELEAVE restores and clears the tooltip',
         'showNativePartySetupTooltip' in battle_canvas_source
         and 'restoreNativePartySetupTooltip' in battle_canvas_source
         and 'nativePartySetupTooltipState()' in battle_canvas_source
+        and 'nativeEncodeGbkText(row.name).length' in battle_canvas_source
         and 'expect(tooltip.shown).toMatchObject' in s00_load_test
         and 'expect(tooltip.hidden).toBeUndefined()' in s00_load_test
         and all((ROOT/path).is_file() for path in (
@@ -2258,7 +2259,7 @@ def main():
             'src/host/battleCanvas.ts',
             'src/app/session.ts',
         )),
-        'Verified for tooltip creation on non-required candidates, native candidate-grid text coordinates, shadowed name rendering, state exposure and mouse-leave restoration. Exact captured pixel identity for every party-setup candidate name remains host glyph coverage.')
+        'Verified for tooltip creation on non-required candidates, native candidate-grid text coordinates, 0x47FC5A GBK byte-length centering, shadowed name rendering, state exposure and mouse-leave restoration. Exact captured pixel identity for every party-setup candidate name remains host glyph coverage.')
     add('EEX area occupancy and control statuses','docs/native-main/pseudocode/0045a80f.c; docs/native-main/pseudocode/00413ef1.c; docs/native-main/pseudocode/0041431e.c; docs/native-main/pseudocode/00414f42.c; tests/unit/eex.test.ts; tests/unit/eex-command-handlers.test.ts; tests/unit/scenario-loader.test.ts; tests/unit/scenario-branch-audit.test.ts; src/native/script/handlers.ts; src/native/script/duelHandlers.ts; src/native/script/runner.ts; src/app/session.ts','area effect targets resolve through live occupancy slots; opcode 30 stops with native status 2; status-5 sentinels propagate as unsupported across 34 affected opcodes; S01-S57 loading and all captured branches pass',
         all((ROOT/path).is_file() for path in (
             'docs/native-main/pseudocode/0045a80f.c',

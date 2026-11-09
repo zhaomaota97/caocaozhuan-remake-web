@@ -4158,6 +4158,16 @@ native coordinates remain negative in Web traces instead of appearing as
 `65535/65534`, so later native/Web differential comparisons cannot be poisoned
 by an unsigned trace conversion.
 
+### Party-setup hover tooltip (2026-11-10)
+
+`0x45CAE9` draws a candidate name when the hovered index is beyond the required
+party size, using the `0x45D3A2/0x45D3CC` candidate-grid coordinates and the
+`0x47FC5A` GBK byte length for centering. Web now renders that shadowed name
+inside the native party-setup client and clears it through the `0x45D7AF`
+mouse-leave path. The focused R_28 E2E forces a non-required candidate,
+observes the tooltip state and name, leaves the candidate area, and requires
+the tooltip to disappear.
+
 ### Target-resource branch correction (2026-11-10)
 
 The earlier strategy-row wording above that attributed four item frames to the

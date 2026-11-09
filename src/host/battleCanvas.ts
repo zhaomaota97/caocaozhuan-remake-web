@@ -18402,7 +18402,8 @@ export class BattleCanvas {
     const [borderX,borderY]=this.nativeDialogClientOrigin(template);
     const candidateTextX=nativePartySetupCandidateX(state,candidate)&255;
     const candidateY=nativePartySetupCandidateY(state,candidate)&255;
-    const textLength=Array.from(row.name).length;
+    // 0x47FC5A counts NUL-terminated GBK bytes, not Unicode code points.
+    const textLength=nativeEncodeGbkText(row.name).length;
     const textCellX=(candidateTextX>>3)+Math.trunc((7-textLength)/2);
     this.partySetupTooltip={
       candidate:candidate&255,text:row.name,
