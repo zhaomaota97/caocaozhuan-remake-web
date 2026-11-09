@@ -7878,6 +7878,11 @@ export class S00Session {
 
   async endTurn(){
     if(this.busy||!this.openingComplete||this.currentSide!=='player')return false;
+    // 0x44EEC5 accepts another command only while state +0x01 is zero. A
+    // completed battle/session transition writes 3 here; starting another
+    // player pass would bypass the terminal and advance a turn the native
+    // controller has already retired.
+    if(this.state.memory.readU8(0x004b3d08+1)!==0)return false;
     // 0x449CAE flushes the pending battle-view transaction before entering
     // 0x42C223/0x44F053. Do not let the hovered unit's transient information
     // row remain above the incoming phase banner while the side loop runs.

@@ -500,3 +500,19 @@ animation/weather phase bytes `+0x05/+0x18`. The compact proof is
 
 Turns after the thirteenth and other scenario/AI state combinations remain
 open.
+
+## Turn-limit terminal input guard (2026-11-09)
+
+The fixed-seed twenty-turn replay reaches zero-based turn `20`, which equals
+the configured S_01 limit. Native `0x44EEC5` gates the ordinary side loop on
+state byte `+0x01 == 0`; when the limit is exhausted, the tail writes
+`+0x01 = 3` and clears the terminal camera rather than authorizing another
+player pass. The Web `endTurn()` previously checked only its host lifecycle
+booleans, so a second click after turn 20 could still enter the ally/enemy
+controllers against a retired native session.
+
+`endTurn()` now applies the same live `0x4B3D09 != 0` rejection before any
+presentation or turn mutation. The existing twenty-turn E2E adds one attempted
+advance after the final snapshot and requires it to return `false` with RNG,
+turn index and native state unchanged. The complete twenty-turn regression
+passes in `10.7m`.

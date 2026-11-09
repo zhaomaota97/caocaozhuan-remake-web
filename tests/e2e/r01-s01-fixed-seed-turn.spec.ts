@@ -59,6 +59,7 @@ test('fixed-seed R_01 twenty turns match native character, common and actor tabl
     thirteenthEndTurnResult:boolean;thirteenthTurn:NativeTurnSnapshot;
     extendedTurns:NativeTurnSnapshot[];
     extendedAiTraces:unknown[];
+    terminalEndTurnResult:boolean;terminalRepeatSnapshot:NativeTurnSnapshot;
   }>=>{
     const port=(window as any).nativePort;
     port.dialogue.setSkipPresentation(true);
@@ -321,6 +322,12 @@ test('fixed-seed R_01 twenty turns match native character, common and actor tabl
         rngDraws:rngDrawTrace.slice(rngDrawStart)
       });
     }
+    // Native 0x44EEC5 has already written state +0x01 = 3 when the turn limit
+    // is reached. A further command must be rejected rather than starting a
+    // second player pass against the retired session.
+    const terminalEndTurnResult=await port.session.endTurn();
+    for(let step=0;step<30000&&port.session.busy;step++)await delay(10);
+    const terminalRepeatSnapshot=captureTurn();
     return{
       endTurnResult,firstTurn,secondEndTurnResult,secondTurn,
       thirdEndTurnResult,thirdTurn,fourthEndTurnResult,fourthTurn,
@@ -330,7 +337,8 @@ test('fixed-seed R_01 twenty turns match native character, common and actor tabl
       tenthEndTurnResult,tenthTurn,tenthAiTrace,
       eleventhEndTurnResult,eleventhTurn,
       twelfthEndTurnResult,twelfthTurn,
-      thirteenthEndTurnResult,thirteenthTurn,extendedTurns,extendedAiTraces
+      thirteenthEndTurnResult,thirteenthTurn,extendedTurns,extendedAiTraces,
+      terminalEndTurnResult,terminalRepeatSnapshot
     };
   });
 
@@ -666,6 +674,11 @@ test('fixed-seed R_01 twenty turns match native character, common and actor tabl
     nativeThirteenthMapView.slice(4,12)
   );
   expect(result.extendedTurns).toHaveLength(7);
+  expect(result.terminalEndTurnResult).toBe(false);
+  expect(result.terminalRepeatSnapshot).toMatchObject({
+    rng:result.extendedTurns.at(-1)!.rng,
+    stateTurnByte:20,currentTurn:20,unsupported:[]
+  });
   const extendedAiTraces=result.extendedAiTraces as Array<{
     turn:number;rngDraws:Array<{before:number;after:number}>;
   }>;
