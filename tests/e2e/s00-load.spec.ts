@@ -2690,6 +2690,53 @@ test('0x429908 advances its first effect tick before applying the wait',async({p
   expect(calls).toEqual(['advance','advance']);
 });
 
+test('0x429908 composes and presents the campaign scene on every effective tick',async({page})=>{
+  await page.goto('/?scenario=0&skipStory=1&debug=1');
+  await page.waitForFunction(()=>Boolean(
+    (window as any).nativePort?.session?.openingComplete
+  ),null,{timeout:30_000});
+  const calls=await page.evaluate(async()=>{
+    const renderer=(window as any).nativePort.renderer;
+    await renderer.loadNativeBattleEffectSources();
+    renderer.configRecord().bytes[8]=1;
+    renderer.nativeEffectLastTick=-1;
+    renderer.dialogueView=undefined;
+    const original={
+      campaignMap:renderer.campaignMap,
+      advance:renderer.advanceNativeEffectSequences,
+      refresh:renderer.refreshNativeCampaignObjects,
+      draw:renderer.draw
+    };
+    const observed:string[]=[];
+    renderer.campaignMap=document.createElement('canvas');
+    renderer.advanceNativeEffectSequences=()=>{
+      observed.push('advance');
+      return [];
+    };
+    renderer.refreshNativeCampaignObjects=async()=>{
+      observed.push('refresh');
+      return undefined;
+    };
+    renderer.draw=()=>{observed.push('draw');};
+    try{
+      await renderer.tickNativeEffectSequences(5_000);
+      await renderer.tickNativeEffectSequences(5_050);
+      await renderer.tickNativeEffectSequences(5_100);
+    }finally{
+      renderer.campaignMap=original.campaignMap;
+      renderer.advanceNativeEffectSequences=original.advance;
+      renderer.refreshNativeCampaignObjects=original.refresh;
+      renderer.draw=original.draw;
+    }
+    return observed;
+  });
+  expect(calls).toEqual([
+    'advance','refresh','draw',
+    'advance','refresh','draw',
+    'advance','refresh','draw'
+  ]);
+});
+
 test('restored effect tables request the first native scene iteration immediately',async({page})=>{
   await page.goto('/?arena=1&skipStory=1&debug=1');
   await expect.poll(()=>page.evaluate(()=>Boolean(

@@ -6341,8 +6341,15 @@ export class BattleCanvas {
       return;
     }
     this.nativeEffectLastTick=tick;
-    if(this.advanceNativeEffectSequences().length){
-      if(this.campaignMap)await this.refreshNativeCampaignObjects();
+    const advanced=this.advanceNativeEffectSequences();
+    if(this.campaignMap){
+      // 0x429908 always runs 0x427FF2 -> 0x427A94 for each non-terminal
+      // iteration. Object composition cannot be skipped when no effect state
+      // changed: camera motion and palette/screen phase still affect what the
+      // native draw pass publishes to the live records and visible surface.
+      await this.refreshNativeCampaignObjects();
+      redraw=true;
+    }else if(advanced.length){
       redraw=true;
     }
     if(redraw)this.draw();

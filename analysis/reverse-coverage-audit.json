@@ -650,7 +650,7 @@
     },
     {
       "name": "R_00 observed moving-record cell trajectory",
-      "metric": "four identities 4277/4096/4253/4278; 0x42A361 tick counts 43/32/32/21; complete 64-byte before/after records exact except the host-owned resource pointer",
+      "metric": "four identities 4277/4096/4253/4278; 0x42A361 tick counts 43/32/32/21; complete 64-byte before/after records exact except the host-owned resource pointer; every effective scene tick composes and presents",
       "passed": true
     },
     {

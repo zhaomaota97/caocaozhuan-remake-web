@@ -4144,6 +4144,14 @@ sort depth `+0x26`, current projection `+0x1E/+0x20`, and previous projection
 same-cell projection transitions now match; wall-clock scheduling and
 pixel-exact palette phase remain open.
 
+The host scene ticker also now follows the per-iteration `0x427FF2 -> 0x427A94`
+draw contract. Previously a campaign refresh was skipped whenever no effect
+record changed, which could leave stale projected objects across camera or
+screen-phase-only transitions. Every effective `0x429908` iteration now
+recomposes the campaign objects and presents the result; the focused scheduler
+E2E verifies `advance -> refresh -> draw` three times across the native wait
+boundary.
+
 ### Target-resource branch correction (2026-11-10)
 
 The earlier strategy-row wording above that attributed four item frames to the

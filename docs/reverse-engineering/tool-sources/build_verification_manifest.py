@@ -965,6 +965,7 @@ def main():
         'tests/fixtures/native-r00-effect-targets.json; '
         'tests/fixtures/native-r00-dialogue-effect-state.json; '
         'tests/e2e/native-startup-visibility.spec.ts; '
+        'tests/e2e/s00-load.spec.ts; '
         'analysis/live-startup-20261109-072508/events.jsonl; '
         'analysis/live-startup-20261109-084259/events.jsonl; '
         'analysis/live-startup-20261109-085755/events.jsonl; '
@@ -975,7 +976,7 @@ def main():
         'src/host/nativeCampaignObjects.ts; '
         'src/host/battleCanvas.ts; '
         'docs/reverse-engineering/tool-sources/observe_live_game.py',
-        'four identities 4277/4096/4253/4278; 0x42A361 tick counts 43/32/32/21; complete 64-byte before/after records exact except the host-owned resource pointer',
+        'four identities 4277/4096/4253/4278; 0x42A361 tick counts 43/32/32/21; complete 64-byte before/after records exact except the host-owned resource pointer; every effective scene tick composes and presents',
         r00_counts=={'4277':42,'4096':31,'4253':31,'4278':20}
         and r00_frame_counts=={'4277':43,'4096':32,'4253':32,'4278':21}
         and r00_trajectory['identities']['4277'][-1]=={
@@ -995,6 +996,8 @@ def main():
         and 'complete record bytes' in evidence_file(
             'tests/e2e/native-startup-visibility.spec.ts').read_text(
                 encoding='utf-8')
+        and '0x429908 composes and presents the campaign scene on every effective tick' in evidence_file(
+            'tests/e2e/s00-load.spec.ts').read_text(encoding='utf-8')
         and 'campaign-draw-deferred' in evidence_file(
             'src/host/battleCanvas.ts').read_text(encoding='utf-8')
         and 'resetObjects is the 0x426824/0x42A054 rebuild boundary' in evidence_file(
@@ -1004,7 +1007,7 @@ def main():
                 encoding='utf-8')
         and 'terrainTable:NATIVE_EFFECT_RESOURCE_DEFINITIONS' in evidence_file(
             'src/host/nativeEffectObjectBind.ts').read_text(encoding='utf-8'),
-        'Verified for every captured 0x42A361 tick cell and complete 64-byte before/after record except the host-owned +0x10 resource pointer, including +0x1E/+0x20 current and +0x22/+0x24 previous screen coordinates plus +0x26 sort depth; wall-clock scheduling and pixel palette phase remain open')
+        'Verified for every captured 0x42A361 tick cell and complete 64-byte before/after record except the host-owned +0x10 resource pointer, including +0x1E/+0x20 current and +0x22/+0x24 previous screen coordinates plus +0x26 sort depth, and every effective 0x429908 iteration now recomposes and presents the campaign objects; wall-clock scheduling and pixel palette phase remain open')
     add('S01 battle header and toolbar pixel closure',
         'tests/fixtures/native-battle-toolbar.png; '
         'tests/fixtures/native-battle-toolbar-full.png; '
