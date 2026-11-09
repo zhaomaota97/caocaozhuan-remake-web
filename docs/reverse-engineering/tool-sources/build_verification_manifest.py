@@ -1179,6 +1179,24 @@ def main():
         and 'trace.chapterCalls' in startup_shell_test
         and 'rejected retry presents the native KOEI exit surface' in startup_shell_test,
         'Verified for the shared 0x42C0A2 control flow, browser frame/wait/prompt boundaries, accepted chapter handoff trace, rejected exit-frame trace and the corrected 0x42B6B2 call order. The full 0x42BF8A application-loop re-entry remains owned by the separate application shell boundary.')
+    s00_load_test=evidence_file(
+        'tests/e2e/s00-load.spec.ts').read_text(encoding='utf-8')
+    add('startup LOGO palette fade and owner draw suppression',
+        'src/host/battleCanvas.ts; tests/e2e/startup-shell.spec.ts; '
+        'tests/e2e/s00-load.spec.ts; '
+        'docs/reverse-engineering/startup-window-and-main-menu-20261103.md; '
+        'docs/native-main/pseudocode/0041e405.c; '
+        'docs/native-main/pseudocode/0041e5db.c; '
+        'docs/native-main/pseudocode/0041e5f6.c',
+        'clear -> blit -> fade-in 0..9 -> delay -> fade-out 10..0 / raw 4-bit palette scaling before channel expansion and x10 / owner draw depth nonzero then restored to 0 / final LOGO pixels exact',
+        'fade:clear' in startup_shell_test
+        and 'fade:out' in startup_shell_test
+        and 'rawIsFourBit:true' in startup_shell_test
+        and 'drawSuppressionMaximum' in s00_load_test
+        and 'drawSuppressionDepth' in s00_load_test
+        and 'nativeLogoDisplayPalette' in battle_canvas_source
+        and 'nativeDrawSuppressionDepth>0' in battle_canvas_source,
+        'Verified for the complete startup LOGO presentation request order, executed fade levels, native 4-bit palette units, three-tick hold, final full-palette restore, owner repaint and source-composition draw suppression. Exact wall-clock animation phase after later R00 effects remains separate.')
     victory_source=evidence_file(
         'src/native/functions/victorySequence.ts').read_text(encoding='utf-8')
     victory_test=evidence_file(
@@ -1610,6 +1628,26 @@ def main():
                 'tests/e2e/r01-s01-fixed-seed-turn.spec.ts').read_text(
                     encoding='utf-8')),
         'Verified for the fixed seed through thirteen command-109 settlements; later turns, scenarios and arbitrary story/AI state combinations remain open')
+    turn_terminal=evidence_file(
+        'analysis/live-startup-20261109-080827/'
+        'post-player-followup-19-command-109-state.bin').read_bytes()
+    add('R_01 configured turn-limit terminal',
+        'analysis/live-startup-20261109-080827; '
+        'tests/unit/r01-turn-limit-terminal.test.ts; '
+        'tests/e2e/r01-s01-fixed-seed-turn.spec.ts; '
+        'docs/reverse-engineering/r01-s01-fixed-seed-turn-parity.md; '
+        'docs/native-main/pseudocode/0044eec5.c',
+        'state +1=3 / turn index +2=20 / limit +3=20 / no turn-21 state at configured limit',
+        len(turn_terminal)>3
+        and turn_terminal[1]==3
+        and turn_terminal[2]==20
+        and turn_terminal[3]==20
+        and evidence_file(
+            'tests/unit/r01-turn-limit-terminal.test.ts').is_file()
+        and 'terminalEndTurnResult' in evidence_file(
+            'tests/e2e/r01-s01-fixed-seed-turn.spec.ts').read_text(
+                encoding='utf-8'),
+        'Verified for S_01 at the configured limit 20. The native corpus itself contains the state-3 terminal boundary and no turn-21 state; other scenarios and different configured limits remain open.')
     observer_audit=read_json('analysis/native-observer-hook-address-audit.json')
     add('native observer literal hook RVA bounds',
         'analysis/native-observer-hook-address-audit.json; '
@@ -2152,6 +2190,16 @@ def main():
             'src/app/session.ts',
         )),
         'Verified for the captured S00 overlapping-actor pointer path; other projection shapes remain open')
+    add('full-grid hover and modal wheel ownership',
+        'tests/e2e/s00-load.spec.ts; src/host/battleCanvas.ts; '
+        'docs/reverse-engineering/battle-selection-ui.md',
+        '198 visible cells under CSS scale and camera offset / view=global-cameraCell / global=cache / 15 native modal states consume wheel with camera unchanged',
+        'every visible battlefield cell maps pointer coordinates' in s00_load_test
+        and 'every native modal surface consumes wheel input' in s00_load_test
+        and 'checked:198' in s00_load_test
+        and 'result.blocked).toHaveLength(15)' in s00_load_test
+        and 'this.nativeBattlePhaseTransition)return' in battle_canvas_source,
+        'Verified for every visible cell in the captured 18x11 battlefield viewport and the enumerated native modal/transition wheel blockers. Other map camera extents and host-created DOM overlays remain separate.')
     add('EEX area occupancy and control statuses','docs/native-main/pseudocode/0045a80f.c; docs/native-main/pseudocode/00413ef1.c; docs/native-main/pseudocode/0041431e.c; docs/native-main/pseudocode/00414f42.c; tests/unit/eex.test.ts; tests/unit/eex-command-handlers.test.ts; tests/unit/scenario-loader.test.ts; tests/unit/scenario-branch-audit.test.ts; src/native/script/handlers.ts; src/native/script/duelHandlers.ts; src/native/script/runner.ts; src/app/session.ts','area effect targets resolve through live occupancy slots; opcode 30 stops with native status 2; status-5 sentinels propagate as unsupported across 34 affected opcodes; S01-S57 loading and all captured branches pass',
         all((ROOT/path).is_file() for path in (
             'docs/native-main/pseudocode/0045a80f.c',
