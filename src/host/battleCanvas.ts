@@ -3720,6 +3720,16 @@ export class BattleCanvas {
     }
     const focus=this.state.units.find(unit=>!this.unitHidden(unit)&&this.unitHp(unit)>0);
     if(focus)await this.focusCell(this.unitX(focus),this.unitY(focus));
+    // 0x42A054 dispatches each resident class-0x1000 record through 0x428EB0
+    // after the scene PMAP/PALET resources are available. A loaded save can
+    // contain non-unit map effects that must regain their +0x10 PMAPOBJ
+    // source after this host reload. One unsupported source does not abort the
+    // native rebuild loop, so keep the other valid bindings and diagnostics.
+    if(this.state.memory.readU8(NATIVE_RUNTIME_MODE_BASE)===3){
+      await this.bindNativeEffectObjectSources({
+        draw:false,throwOnUnsupported:false
+      }).catch(()=>undefined);
+    }
     this.draw();
   }
 
@@ -5714,7 +5724,9 @@ export class BattleCanvas {
     this.storyTextHistoryRestorePending=true;
   }
 
-  async bindNativeEffectObjectSources(options:{draw?:boolean}={}){
+  async bindNativeEffectObjectSources(
+    options:{draw?:boolean;throwOnUnsupported?:boolean}={}
+  ){
     if(this.campaignMap)return undefined;
     const table=this.nativeBattleEffectTable;
     if(!table)return undefined;
@@ -5742,11 +5754,28 @@ export class BattleCanvas {
         const failed=result.spawnResults.find(
           ({index})=>index<0||index>=0x80
         );
-        if(failed)throw new RangeError(
+        if(failed&&options.throwOnUnsupported!==false)throw new RangeError(
           `Native effect source binding failed for identity 0x${
             failed.identity.toString(16)
           }: 0x${failed.index.toString(16)}`
         );
+        // 0x428EB0 mutates the live 0x49CF68 record. The async resource pass
+        // runs against scratch records so an unsupported identity can leave
+        // its original live record intact; successful records must now commit
+        // the complete native record, including +0x10 source pointer.
+        for(const writeback of result.writebacks){
+          if(writeback.sourceIndex!==writeback.index){
+            const source=table[writeback.sourceIndex];
+            if(source)nativeClearUiWord28(source);
+          }
+        }
+        for(const writeback of result.writebacks){
+          const target=table[writeback.index];
+          if(!target)throw new RangeError(
+            `Native effect writeback slot ${writeback.index} is unavailable`
+          );
+          target.bytes.set(writeback.bytes.subarray(0,target.bytes.length));
+        }
         this.nativeEffectObjectBinding=result;
         this.nativeRuntimeEffectResources.clear();
         for(const [pointer,resource] of result.resources){

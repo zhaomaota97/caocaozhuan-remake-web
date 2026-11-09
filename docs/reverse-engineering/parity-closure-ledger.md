@@ -4080,7 +4080,9 @@ The battle effect-source binding audit exposed a related host-state violation.
 unrelated live `0x49CF68` records. `bindNativeEffectObjectSources` now runs its
 resident-source search against byte-exact scratch records, so an unsupported
 identity still leaves the original active record and its diagnostic entry
-intact. The focused S00 audit also corrected two test preconditions: the render
+intact. Successful scratch records are committed back to the live table,
+including the `+0x10` PMAPOBJ source pointer, and map reload performs that pass
+again in runtime mode 3. The focused S00 audit also corrected two test preconditions: the render
 table is only active in runtime mode 3, and the captured `Meff` resource has
 transparent frames. `opcode 48` allocation coverage now uses subtype `0`
 (class 0, direction 3, frame 60, nonzero pixels), while subtype `17` remains a

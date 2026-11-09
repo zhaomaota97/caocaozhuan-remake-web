@@ -104,6 +104,10 @@ export interface NativeEffectObjectBindResult {
   requested:number;
   spawnResults:Array<{identity:number;index:number;facing:number}>;
   resources:Map<number,Uint8Array>;
+  /** Successful scratch-to-live commits; failed identities are omitted. */
+  writebacks:Array<{
+    sourceIndex:number;index:number;bytes:Uint8Array;
+  }>;
   records:Array<{
     index:number;identity:number;x:number;y:number;depth:number;
     facing:number;sourcePointer:number;
@@ -167,6 +171,15 @@ export async function bindNativeEffectObjectSources(
   return {
     requested:activeDescriptors.length,
     spawnResults,resources,
+    writebacks:activeDescriptors.flatMap((descriptor,position)=>{
+      const spawned=spawnResults[position]!;
+      if(spawned.index<0||spawned.index>=0x80)return [];
+      const record=effectTable[spawned.index];
+      return record?[{
+        sourceIndex:descriptor.tableIndex,index:spawned.index,
+        bytes:new Uint8Array(record.bytes)
+      }]:[];
+    }),
     records:activeDescriptors.map((descriptor,position)=>{
       const spawned=spawnResults[position]!;
       const index=spawned.index;

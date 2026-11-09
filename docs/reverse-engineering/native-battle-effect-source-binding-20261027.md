@@ -93,6 +93,18 @@ one. Web now distinguishes its negative pre-loop tick baseline from an applied
 wait. The focused scheduler E2E calls ticks at 0/100/200 ms with a three-tick
 wait and requires advances only at 0 and 200 ms.
 
+The asynchronous source-binding pass uses scratch records so an unsupported
+identity cannot erase unrelated live `0x49CF68` state. That isolation initially
+stopped one step short of the native side effect: successful scratch records
+were returned to tests but never committed to the live table, leaving `+0x10`
+zero. Successful records now write the complete bound record back to the live
+table, clear a moved source slot through `0x42ABF0`, and retain the original
+record when its identity is unsupported. `reloadNativeMap()` also runs this
+0x42A054/0x428EB0 resource pass in runtime mode 3 after PMAP/PALET resources
+are resident, so a loaded save with non-unit map effects regains its source
+without a test-only call. The focused E2E asserts the live `+0x10` value, not
+merely the binding result.
+
 ## Final battle rendering
 
 The battle render loop previously consumed the correct `0x49CF68` order but

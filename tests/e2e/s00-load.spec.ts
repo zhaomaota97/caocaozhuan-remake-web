@@ -1791,6 +1791,9 @@ test('battle hover runs 0x44E1D3 and paints the native unit row',async({page})=>
 test('active non-unit records stay in the native 0x49CF68 render table',async({page})=>{
   await page.goto('/?scenario=0&skipStory=1');
   await page.waitForFunction(()=>Boolean((window as any).nativePort?.state));
+  await page.waitForFunction(()=>Boolean(
+    (window as any).nativePort?.session?.openingComplete
+  ),null,{timeout:30_000});
   const result=await page.evaluate(async()=>{
     const port=(window as any).nativePort;
     for(const candidate of port.state.units)candidate.hidden=true;
@@ -2085,6 +2088,50 @@ test('map reload invalidates scene-bound effect state',async({page})=>{
     rangeHatches:0,rangeHatchMasks:0,gateFrames:0,gateIndexFrames:0,
     weather:Array(5).fill({count:4,size:[216,50]})
   });
+});
+
+test('battle map reload rebinds resident non-unit effect sources',async({page})=>{
+  await page.goto('/?scenario=0&skipStory=1&mute=1');
+  await page.waitForFunction(()=>Boolean(
+    (window as any).nativePort?.session?.openingComplete
+  ),null,{timeout:30_000});
+  const result=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    // Isolate the persistent non-unit record from actor render-slot binding.
+    for(const unit of port.state.units)unit.hidden=true;
+    const index=0x7f;
+    const effect=port.session.nativeEffectTable[index].bytes;
+    effect.fill(0);
+    effect[0x04]=12;
+    effect[0x06]=5;
+    effect[0x28]=1;
+    effect[0x29]=0x80;
+    effect[0x3a]=0x00;
+    effect[0x3b]=0x10;
+    port.state.memory.writeU8(0x004ac63c,3);
+    await port.renderer.reloadNativeMap();
+    const state=port.renderer.nativeEffectObjectBindingState();
+    const bound=state?.records[0];
+    const boundBytes=bound
+      ?port.session.nativeEffectTable[bound.index].bytes
+      :undefined;
+    return {
+      requested:state?.requested,
+      recordCount:state?.records.length,
+      resourceCount:state?.resourceCount,
+      boundPointer:bound?.sourcePointer,
+      boundTablePointer:boundBytes
+        ?(boundBytes[0x10]|(boundBytes[0x11]<<8)
+          |(boundBytes[0x12]<<16)|(boundBytes[0x13]<<24))>>>0
+        :undefined,
+      bindingError:state?.error
+    };
+  });
+  expect(result.requested).toBeGreaterThan(0);
+  expect(result.recordCount).toBeGreaterThan(0);
+  expect(result.resourceCount).toBeGreaterThan(0);
+  expect(result.boundTablePointer).toBe(result.boundPointer);
+  expect(result.bindingError).toBeUndefined();
 });
 
 test('opcode 48 allocates a live native effect object',async({page})=>{
