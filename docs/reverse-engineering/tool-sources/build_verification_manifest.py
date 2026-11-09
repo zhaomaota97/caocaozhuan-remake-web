@@ -457,7 +457,7 @@ def main():
         '0x427A94/0x42A2C4/0x47E09B render non-unit records; arbitrary uncaptured variants remain open')
     add('runtime opcode-48 effect render binding','tests/e2e/s00-load.spec.ts; tests/unit/effect-spawn.test.ts; src/host/battleCanvas.ts; docs/native-main/pseudocode/004270d3.c; docs/reverse-engineering/native-battle-effect-source-binding-20261027.md','runtime PMAP prerequisites / PMAP scene-index and 16-bit layer words / absolute source-base conversion / changed Canvas pixels',
         'spawnedRender.effectPixels' in s00_tests
-        and 'spawnedRender.diffBounds.minX' in s00_tests
+        and 'result.diffBounds.minX' in s00_tests
         and 'opcode 50 path advances and releases its native bit' in s00_tests
         and 'loadNativeBattleEffectSources' in canvas_source
         and 'nativeBattlePmapOccupancyWord' in canvas_source
