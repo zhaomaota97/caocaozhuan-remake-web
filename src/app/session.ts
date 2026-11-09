@@ -13160,7 +13160,13 @@ export class S00Session {
       unit,plan.mode,id=>this.sound.playWrapper(id)
     );
     const retired=this.applyNativeUnitRetirementState(unit,param1,param2);
-    if(retired)this.renderer.refreshNativeSmallMap();
+    if(retired){
+      // The vanish animation finishes before the terminal status write. Redraw
+      // the battlefield once after that write so the actor layer cannot remain
+      // visible until an unrelated later refresh.
+      this.renderer.refresh();
+      this.renderer.refreshNativeSmallMap();
+    }
     return retired;
   }
 

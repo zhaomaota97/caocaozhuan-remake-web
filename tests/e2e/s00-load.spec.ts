@@ -11389,6 +11389,7 @@ test('death and retreat use distinct native removal modes and sounds',async({pag
     const sessionModes:number[]=[];
     const retirementTexts:Array<{slot:number;text:string}>=[];
     let smallMapRefreshes=0;
+    let battlefieldRefreshes=0;
     const cameraAtRemoval:Array<{x:number;y:number;visible:boolean}>=[];
     const original=port.renderer.playUnitRemoval;
     port.renderer.playUnitRemoval=async(_unit:any,mode:number)=>{
@@ -11413,12 +11414,15 @@ test('death and retreat use distinct native removal modes and sounds',async({pag
     };
     const originalSmallMapRefresh=port.renderer.refreshNativeSmallMap;
     port.renderer.refreshNativeSmallMap=()=>{smallMapRefreshes++;};
+    const originalRefresh=port.renderer.refresh;
+    port.renderer.refresh=()=>{battlefieldRefreshes++;};
     await port.session.presentNativeUnitRetirement(deadUnit,0,0);
     await port.session.presentNativeUnitRetirement(activeRetreat,1,0);
     await port.session.presentNativeUnitRetirement(zeroHpRetreat,0,1);
     port.renderer.playUnitRemoval=original;
     port.renderer.showNativeBattleText=originalBattleText;
     port.renderer.refreshNativeSmallMap=originalSmallMapRefresh;
+    port.renderer.refresh=originalRefresh;
     return {
       death,retreat,sessionModes,
       statusClasses:[deadUnit,activeRetreat,zeroHpRetreat].map(target=>
@@ -11437,7 +11441,7 @@ test('death and retreat use distinct native removal modes and sounds',async({pag
       ),
       ineligibleState:port.state.memory.readU8(ineligibleActor+0x0c),
       ineligibleFlags:port.state.memory.readU8(ineligibleActor+0x0d),
-      retirementTexts,smallMapRefreshes
+      retirementTexts,smallMapRefreshes,battlefieldRefreshes
     };
   });
   expect(result).toMatchObject({
@@ -11445,7 +11449,7 @@ test('death and retreat use distinct native removal modes and sounds',async({pag
     statusClasses:[3,3,3],lowerModeReset:[0xff,1],
     cameraVisible:[true,true,true],activeRetreatOccupancy:0xff,
     ineligibleRetirement:false,ineligibleState:1,ineligibleFlags:0x88,
-    smallMapRefreshes:3
+    smallMapRefreshes:3,battlefieldRefreshes:3
   });
   expect(result.activeRetreatCamera!.y).toBeGreaterThan(0);
   expect(result.retirementTexts).toHaveLength(1);

@@ -1945,6 +1945,13 @@ the minimap from retaining the retired unit. The retirement E2E spies the host
 transaction and requires exactly one refresh for each of the three successful
 retirement modes.
 
+The battlefield host is redrawn once after the terminal status write as well.
+The vanish renderer's final frame runs while the actor is still status class 2;
+without the post-write redraw the actor could remain visually present even
+though the live actor record and occupancy were already retired. The E2E
+requires one battlefield refresh and one separate small-map transaction per
+successful retirement.
+
 The scanned-target controller `0x42423A` has the same direct `0x42097A`
 dependency, called with each scanned candidate slot rather than the source
 slot. The session adapter now also routes that dependency directly. Effect 14
