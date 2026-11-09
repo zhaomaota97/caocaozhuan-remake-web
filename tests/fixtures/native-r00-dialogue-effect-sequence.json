@@ -1,5 +1,5 @@
 {
-  "source": "analysis/live-startup-20261109-114804/events.jsonl",
+  "source": "analysis/live-startup-20261109-120924/events.jsonl",
   "calls": [
     {
       "call": 1,
@@ -52,10 +52,108 @@
     },
     {
       "call": 8,
-      "observedAt": 1794196122.9579225,
+      "observedAt": 1794197396.2491884,
       "unitId": 181,
       "identity": 4277,
       "effects": [{"index": 0, "identity": 4277, "active": 49153, "x": 40, "y": 60, "screenX": 152, "screenY": 184, "direction": 1, "state": 4, "pathBit": 65535, "pathOffset": 16}]
+    },
+    {
+      "call": 9,
+      "observedAt": 1794197398.8461666,
+      "unitId": 0,
+      "identity": 4096,
+      "effects": [{"index": 1, "identity": 4096, "active": 32769, "x": 40, "y": 50, "screenX": 232, "screenY": 144, "direction": 2, "state": 4, "pathBit": 65535, "pathOffset": 1040}]
+    },
+    {
+      "call": 10,
+      "observedAt": 1794197401.4442785,
+      "unitId": 0,
+      "identity": 4096,
+      "effects": [{"index": 1, "identity": 4096, "active": 32769, "x": 40, "y": 50, "screenX": 232, "screenY": 144, "direction": 1, "state": 4, "pathBit": 65535, "pathOffset": 1040}]
+    },
+    {
+      "call": 11,
+      "observedAt": 1794197404.0075502,
+      "unitId": 157,
+      "identity": 4253,
+      "effects": [{"index": 2, "identity": 4253, "active": 49153, "x": 54, "y": 50, "screenX": 344, "screenY": 200, "direction": 3, "state": 4, "pathBit": 65535, "pathOffset": 3088}]
+    },
+    {
+      "call": 12,
+      "observedAt": 1794197406.5651414,
+      "unitId": 0,
+      "identity": 4096,
+      "effects": [{"index": 1, "identity": 4096, "active": 32769, "x": 40, "y": 50, "screenX": 232, "screenY": 144, "direction": 1, "state": 4, "pathBit": 65535, "pathOffset": 1040}]
+    },
+    {
+      "call": 13,
+      "observedAt": 1794197409.1284616,
+      "unitId": 157,
+      "identity": 4253,
+      "effects": [{"index": 2, "identity": 4253, "active": 49153, "x": 54, "y": 50, "screenX": 344, "screenY": 200, "direction": 3, "state": 4, "pathBit": 65535, "pathOffset": 3088}]
+    },
+    {
+      "call": 14,
+      "observedAt": 1794197411.690375,
+      "unitId": 181,
+      "identity": 4277,
+      "effects": [{"index": 0, "identity": 4277, "active": 49153, "x": 40, "y": 60, "screenX": 152, "screenY": 184, "direction": 1, "state": 4, "pathBit": 65535, "pathOffset": 16}]
+    },
+    {
+      "call": 15,
+      "observedAt": 1794197414.2522354,
+      "unitId": 0,
+      "identity": 4096,
+      "effects": [{"index": 1, "identity": 4096, "active": 32769, "x": 40, "y": 50, "screenX": 232, "screenY": 144, "direction": 1, "state": 4, "pathBit": 65535, "pathOffset": 1040}]
+    },
+    {
+      "call": 16,
+      "observedAt": 1794197416.815693,
+      "unitId": 0,
+      "identity": 4096,
+      "effects": [{"index": 1, "identity": 4096, "active": 32769, "x": 40, "y": 50, "screenX": 232, "screenY": 144, "direction": 1, "state": 4, "pathBit": 65535, "pathOffset": 1040}]
+    },
+    {
+      "call": 17,
+      "observedAt": 1794197419.3798916,
+      "unitId": 157,
+      "identity": 4253,
+      "effects": [{"index": 2, "identity": 4253, "active": 49153, "x": 54, "y": 50, "screenX": 344, "screenY": 200, "direction": 3, "state": 4, "pathBit": 65535, "pathOffset": 3088}]
+    },
+    {
+      "call": 18,
+      "observedAt": 1794197421.9428031,
+      "unitId": 0,
+      "identity": 4096,
+      "effects": [{"index": 1, "identity": 4096, "active": 32769, "x": 40, "y": 50, "screenX": 232, "screenY": 144, "direction": 1, "state": 4, "pathBit": 65535, "pathOffset": 1040}]
+    },
+    {
+      "call": 19,
+      "observedAt": 1794197428.600031,
+      "unitId": 0,
+      "identity": 4096,
+      "effects": [{"index": 1, "identity": 4096, "active": 32769, "x": 40, "y": 50, "screenX": 232, "screenY": 144, "direction": 1, "state": 4, "pathBit": 65535, "pathOffset": 1040}]
+    },
+    {
+      "call": 20,
+      "observedAt": 1794197429.665262,
+      "unitId": 157,
+      "identity": 4253,
+      "effects": [{"index": 2, "identity": 4253, "active": 49153, "x": 54, "y": 50, "screenX": 344, "screenY": 200, "direction": 3, "state": 4, "pathBit": 65535, "pathOffset": 3088}]
+    },
+    {
+      "call": 21,
+      "observedAt": 1794197432.2271802,
+      "unitId": 157,
+      "identity": 4253,
+      "effects": [{"index": 2, "identity": 4253, "active": 49153, "x": 54, "y": 50, "screenX": 344, "screenY": 200, "direction": 3, "state": 4, "pathBit": 65535, "pathOffset": 3088}]
+    },
+    {
+      "call": 22,
+      "observedAt": 1794197435.1133475,
+      "unitId": 0,
+      "identity": 4096,
+      "effects": [{"index": 1, "identity": 4096, "active": 32769, "x": 40, "y": 50, "screenX": 232, "screenY": 144, "direction": 1, "state": 4, "pathBit": 65535, "pathOffset": 1040}]
     }
   ]
 }

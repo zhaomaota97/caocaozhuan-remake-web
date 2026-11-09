@@ -212,7 +212,7 @@ test('startup and initial R00 keep campaign commands hidden',async({page})=>{
   ),{timeout:2_000}).toBeGreaterThan(0);
 });
 
-test('R00 eight dialogue panels preserve native effect records',async({page})=>{
+test('R00 opening dialogue panels preserve native effect records',async({page})=>{
   test.setTimeout(120_000);
   await page.goto('/?mute=1',{waitUntil:'domcontentloaded'});
   await expect.poll(()=>page.evaluate(()=>Boolean(
@@ -239,9 +239,16 @@ test('R00 eight dialogue panels preserve native effect records',async({page})=>{
   await page.mouse.click(start.x,start.y);
 
   for(const expected of nativeR00DialogueSequence.calls){
-    await expect.poll(()=>page.evaluate(()=>
-      (window as any).nativePort.session.dialogueTrace.length
-    ),{timeout:20_000}).toBeGreaterThanOrEqual(expected.call);
+    await expect.poll(()=>page.evaluate(()=>{
+      const state=(window as any).nativePort.renderer.nativeDialogueState();
+      if(state?.choices){
+        document.querySelector<HTMLButtonElement>(
+          '#dialogue-choices button'
+        )?.click();
+        return -1;
+      }
+      return (window as any).nativePort.session.dialogueTrace.length;
+    }),{timeout:30_000}).toBeGreaterThanOrEqual(expected.call);
     const actual=await page.evaluate(({identity})=>{
       const port=(window as any).nativePort;
       const state=port.renderer.nativeDialogueState();

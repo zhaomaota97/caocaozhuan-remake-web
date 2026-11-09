@@ -898,11 +898,11 @@
       "scope": "Verified for the first R_00 dialogue direction/projection, native no-tick dialogue pause, MARK.E5 marker hash, target cells, nonempty indexed PMAPOBJ render, blank painted header and transparent toolbar emblems; the full frame retains 11 animation-phase pixels and exact palette phase remains open"
     },
     {
-      "name": "R_00 eight-dialogue effect record sequence",
-      "evidence": "tests/fixtures/native-r00-dialogue-effect-sequence.json; analysis/live-startup-20261109-114804/events.jsonl; tests/e2e/native-startup-visibility.spec.ts; src/host/battleCanvas.ts; src/app/session.ts; docs/native-main/pseudocode/0042d5f1.c; docs/native-main/pseudocode/004289f8.c; docs/native-main/pseudocode/00428a69.c; docs/native-main/pseudocode/004132d4.c",
-      "metric": "8/8 dialogue unit/effect records exact: unit, identity, active flags, cell, screen projection, direction, state, path bit and path offset",
+      "name": "R_00 opening-dialogue effect record sequence",
+      "evidence": "tests/fixtures/native-r00-dialogue-effect-sequence.json; analysis/live-startup-20261109-120924/events.jsonl; tests/e2e/native-startup-visibility.spec.ts; src/host/battleCanvas.ts; src/app/session.ts; docs/native-main/pseudocode/0042d5f1.c; docs/native-main/pseudocode/004289f8.c; docs/native-main/pseudocode/00428a69.c; docs/native-main/pseudocode/004132d4.c",
+      "metric": "22/22 dialogue unit/effect records exact: unit, identity, active flags, cell, screen projection, direction, state, path bit and path offset",
       "passed": true,
-      "scope": "Verified for the eight consecutive 0x42D5F1 panels captured from main-menu new game through the first R_00 dialogue segment; later dialogue segments and wall-clock palette phase remain open"
+      "scope": "Verified for the 22 consecutive 0x42D5F1 panels captured from main-menu new game through the first R_00 dialogue segment; later dialogue segments and wall-clock palette phase remain open"
     },
     {
       "name": "R_00 observed moving-record cell trajectory",
