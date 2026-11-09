@@ -588,6 +588,13 @@ export const nativePartySetupCandidateY=(
   nativePartySetupVisiblePosition(state,candidate)
 );
 
+/** 0x45CAE9 candidate-name text cell after 0x45D3A2 and 0x47FC5A. */
+export function nativePartySetupTooltipCellX(
+  candidateX:number,gbkByteLength:number
+):number{
+  return (candidateX>>>3)+Math.trunc((7-(gbkByteLength>>>0))/2);
+}
+
 /**
  * Original 0x45CE6D candidate-card paint.
  *

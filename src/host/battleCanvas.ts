@@ -246,6 +246,7 @@ import {
   NATIVE_PARTY_SETUP_SORT_RECTS,
   nativePartySetupCandidateX,
   nativePartySetupCandidateY,nativePartySetupConfirmationEnabled,
+  nativePartySetupTooltipCellX,
   nativeDrawPartySetupCandidate,
   nativePartySetupSelectedCandidate,nativeRefreshPartySetupDetails,
   nativePartySetupDetailMetrics,
@@ -18404,7 +18405,9 @@ export class BattleCanvas {
     const candidateY=nativePartySetupCandidateY(state,candidate)&255;
     // 0x47FC5A counts NUL-terminated GBK bytes, not Unicode code points.
     const textLength=nativeEncodeGbkText(row.name).length;
-    const textCellX=(candidateTextX>>3)+Math.trunc((7-textLength)/2);
+    const textCellX=nativePartySetupTooltipCellX(
+      candidateTextX,textLength
+    );
     this.partySetupTooltip={
       candidate:candidate&255,text:row.name,
       x:borderX+placement.portraitFrame[0]+1+textCellX*8,

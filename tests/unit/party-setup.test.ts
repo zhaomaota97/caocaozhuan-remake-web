@@ -20,6 +20,7 @@ import {
   nativeRefreshPartySetupDetails,
   nativePartySetupDetailMetrics,
   nativePressPartySetupSortRow,nativeReleasePartySetupSortRow,
+  nativePartySetupTooltipCellX,
   nativeHoverPartySetupSortRow,
   nativePartySetupSelectedAt,nativePartySetupSelectedCandidate,
   nativePartySetupSelectedPosition,nativePartySetupVisiblePosition,
@@ -802,5 +803,12 @@ describe('native 0x45E6B3 party-setup controller',()=>{
       writes.push([offset,value]);
     });
     expect(writes).toEqual([[0,10],[4,20],[8,0xffff]]);
+  });
+
+  it('centers 0x45CAE9 tooltip names by GBK byte length',()=>{
+    expect(nativePartySetupTooltipCellX(8,4)).toBe(2);
+    expect(nativePartySetupTooltipCellX(8,6)).toBe(1);
+    expect(nativePartySetupTooltipCellX(64,4)).toBe(9);
+    expect(nativePartySetupTooltipCellX(64,6)).toBe(8);
   });
 });

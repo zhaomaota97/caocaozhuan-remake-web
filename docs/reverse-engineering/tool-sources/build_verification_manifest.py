@@ -2248,6 +2248,9 @@ def main():
         and 'restoreNativePartySetupTooltip' in battle_canvas_source
         and 'nativePartySetupTooltipState()' in battle_canvas_source
         and 'nativeEncodeGbkText(row.name).length' in battle_canvas_source
+        and 'nativePartySetupTooltipCellX' in battle_canvas_source
+        and 'centers 0x45CAE9 tooltip names by GBK byte length' in evidence_file(
+            'tests/unit/party-setup.test.ts').read_text(encoding='utf-8')
         and 'expect(tooltip.shown).toMatchObject' in s00_load_test
         and 'expect(tooltip.hidden).toBeUndefined()' in s00_load_test
         and all((ROOT/path).is_file() for path in (
