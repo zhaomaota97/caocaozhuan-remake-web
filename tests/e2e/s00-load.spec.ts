@@ -1029,6 +1029,9 @@ test('overlapping units use the native projection draw order for hover',async({p
 test('pointer click selects the native topmost unit at an overlap',async({page})=>{
   await page.goto('/?scenario=0&skipStory=1');
   await page.waitForFunction(()=>Boolean((window as any).nativePort?.state));
+  await expect.poll(()=>page.evaluate(()=>Boolean(
+    (window as any).nativePort?.session?.openingComplete
+  )),{timeout:30_000}).toBe(true);
   const point=await page.evaluate(()=>{
     const port=(window as any).nativePort;
     const session=port.session;
