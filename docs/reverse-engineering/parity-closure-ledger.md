@@ -3863,6 +3863,11 @@ and `tests/unit/session-turn-limit-zero.test.ts` pins the retreat prompt,
 battle phase `3`, terminal `+0x14` reset, zero camera and terminal callback.
 The HUD also no longer substitutes a scenario default through `||` when the
 live native limit is zero; its displayed value remains the native `0/0` state.
+The retirement scan now covers all `0x23` actor slots directly instead of
+iterating only cached `S00UnitView` objects. Unit-id-zero records without a
+view object still execute the registered `0x441744` status/flag/character and
+occupancy writes; the same test observes every native slot and the absent-view
+retirement at slot `12`.
 
 The same audit found an independent opcode 66/67 state defect. Native
 `0x411D63/0x411D8E` invoke `0x44C658/0x44C74D`, which may write interpreter

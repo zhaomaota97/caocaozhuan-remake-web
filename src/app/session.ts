@@ -8105,16 +8105,22 @@ export class S00Session {
     this.presentNativeCenteredMessage(NATIVE_BATTLE_TIMEOUT_RETREAT_FORMAT);
     let retired=false;
     for(let slot=0;slot<0x23;slot++){
+      if(this.nativeActorUnitIdForSlot(slot)!==0)continue;
       const unit=this.state.units.find(candidate=>candidate.slot===slot);
-      if(!unit||this.nativeActorUnitIdForSlot(slot)!==0)continue;
-      await this.presentNativeUnitRetirement(unit,0,0);
-      retired=true;
+      if(unit){
+        if(await this.presentNativeUnitRetirement(unit,0,0))retired=true;
+      }else{
+        // 0x44EEC5 scans the complete 0x23-slot actor table. A record without
+        // a cached S00UnitView still executes 0x441744 and must not be skipped.
+        if(this.applyNativeActorRetirementState(slot,0,0))retired=true;
+      }
     }
-    const first=this.state.units.find(unit=>unit.slot===0);
-    if(!retired&&first&&this.state.memory.readU8(
+    if(!retired&&this.state.memory.readU8(
       S00_ACTOR_BASE+0x0c
     )===2){
-      await this.presentNativeUnitRetirement(first,0,0);
+      const first=this.state.units.find(unit=>unit.slot===0);
+      if(first)await this.presentNativeUnitRetirement(first,0,0);
+      else this.applyNativeActorRetirementState(0,0,0);
     }
     this.state.memory.writeU8(0x004b3d08+1,3);
     // Native 0x44EBFD calls 0x44A421 on this battle state, whose complete
@@ -13051,17 +13057,25 @@ export class S00Session {
   private applyNativeUnitRetirementState(
     unit:S00UnitView,param1=0,param2=0
   ):boolean{
-    const address=S00_ACTOR_BASE+unit.slot*NATIVE_ACTOR_SIZE;
+    return this.applyNativeActorRetirementState(
+      unit.slot,param1,param2,unit
+    );
+  }
+
+  private applyNativeActorRetirementState(
+    slot:number,param1=0,param2=0,unit?:S00UnitView
+  ):boolean{
+    const address=S00_ACTOR_BASE+slot*NATIVE_ACTOR_SIZE;
     if(this.state.memory.readU8(address+0x0c)===3)return false;
     const offset=address-this.state.memory.base;
-    const battleRecords=Array.from({length:0x73},(_,slot)=>({
+    const battleRecords=Array.from({length:0x73},(_,actorSlot)=>({
       bytes:this.state.memory.bytes.subarray(
-        offset-unit.slot*NATIVE_ACTOR_SIZE+slot*NATIVE_ACTOR_SIZE,
-        offset-unit.slot*NATIVE_ACTOR_SIZE+(slot+1)*NATIVE_ACTOR_SIZE
+        offset+(actorSlot-slot)*NATIVE_ACTOR_SIZE,
+        offset+(actorSlot-slot+1)*NATIVE_ACTOR_SIZE
       )
     }));
     const plan=nativeUnitRetirementPlan(
-      param1,param2,this.nativeActorUnitIdForSlot(unit.slot),battleRecords,
+      param1,param2,this.nativeActorUnitIdForSlot(slot),battleRecords,
       this.state.memory.readU8(address+0x04)
     );
     this.state.memory.writeU8(address+0x0c,plan.statusClass);
@@ -13069,7 +13083,7 @@ export class S00Session {
     // 0x441744's terminal roster check calls 0x41A190(unitId); when the
     // character byte +0x2A is zero, 0x4327C0/+0x47FAB5/+0x443100 increments
     // its +0x29 counter by one with a 0xFF cap.
-    const unitId=this.nativeActorUnitIdForSlot(unit.slot);
+    const unitId=this.nativeActorUnitIdForSlot(slot);
     const characterAddress=NATIVE_CHARACTER_BASE+unitId*NATIVE_CHARACTER_SIZE;
     if(this.state.memory.readU8(characterAddress+0x2a)===0){
       const counter=this.state.memory.readU8(characterAddress+0x29);
@@ -13079,17 +13093,23 @@ export class S00Session {
     }
     // 0x441744 ends with 0x43FD34(this,0), clearing mirrored-presentation
     // bit 0x08 on the retiring actor.
-    nativeClearActorFlag0d(this.actorRecord(unit),8);
+    nativeClearActorFlag0d({
+      bytes:this.state.memory.bytes.subarray(
+        offset,offset+NATIVE_ACTOR_SIZE
+      )
+    },8);
     for(const reset of plan.actorByte08ModeResets??[]){
       reset.actor.bytes[0x08]=reset.byte08;
       reset.actor.bytes[0x0e]=reset.byte0e;
     }
-    unit.actorFlags=this.state.memory.readU8(address+0x0d);
-    unit.statusFlags=0;
-    unit.hidden=true;
-    const position=this.nativeActorPositionForSlot(unit.slot);
+    if(unit){
+      unit.actorFlags=this.state.memory.readU8(address+0x0d);
+      unit.statusFlags=0;
+      unit.hidden=true;
+    }
+    const position=this.nativeActorPositionForSlot(slot);
     const occupancyIndex=position.y*this.state.width+position.x;
-    if(this.state.occupancy[occupancyIndex]===unit.slot){
+    if(this.state.occupancy[occupancyIndex]===slot){
       this.state.occupancy[occupancyIndex]=0xff;
     }
     return true;
