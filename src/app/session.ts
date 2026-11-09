@@ -752,7 +752,7 @@ export class S00Session {
   private campaignQueueTableAddress?:number;
   private lastCampaignObjectIndex?:number;
   nativeCampaignContinuationError?:string;
-  private readonly nativeEffectTable=createNativeEffectTable();
+  private nativeEffectTable:NativeRecord[]=[];
   private readonly nativeItemDiscovery=new Uint8Array(0x6c);
   private nativeMessageData?:Uint8Array;
   private nativeMessageDataLoad?:Promise<Uint8Array>;
@@ -787,6 +787,18 @@ export class S00Session {
     private readonly storyMode=false
   ){
     this.nativeBattleScenarioId=scenarioId;
+    const initialEffects=createNativeEffectTable();
+    const effectOffset=0x0049cf68-this.state.memory.base;
+    for(let index=0;index<0x80;index++){
+      this.state.memory.bytes.set(
+        initialEffects[index]!.bytes,effectOffset+index*0x40
+      );
+    }
+    this.nativeEffectTable=Array.from({length:0x80},(_,index)=>({
+      bytes:this.state.memory.bytes.subarray(
+        effectOffset+index*0x40,effectOffset+(index+1)*0x40
+      )
+    }));
     const defaultLimit=battleTurnLimits[scenarioId];
     if(typeof defaultLimit==='number'){
       this.turnLimit=defaultLimit;

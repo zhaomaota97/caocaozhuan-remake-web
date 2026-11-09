@@ -480,3 +480,16 @@ The EEX `spawnMapEffect` host passes `deferSceneComposition=true`: `0x428EB0`
 commits the record, and the following native scene frame's `0x427A94` pass owns
 projection. Direct renderer/test calls retain the previous default composition
 path so a runtime opcode-48 object can be inspected immediately after spawn.
+
+The session no longer owns a second detached 128-record array. At construction,
+the initialized records are installed at `0x0049CF68` and the session table is
+composed of `0x40`-byte views into that memory. Native lookup, dispatch, save
+restore, renderer slots and campaign composition therefore mutate one canonical
+state image.
+
+Making the table memory-backed exposed a stale composition race: an earlier
+`0x427A94` campaign refresh could finish after a new opcode-48 spawn and project
+the new record before the next scene frame. `spawnNativeEffectObject` now waits
+for the existing composition tail before entering `0x428EB0`. The focused R00
+E2E still matches all `43/32/32/21` sequence steps, and the full slot-2 story
+save E2E still passes with the original 150-second timeout.

@@ -5820,6 +5820,10 @@ export class BattleCanvas {
       ?this.nativeEffectObjectTable():this.nativeBattleEffectTable;
     if(!table){this.nativeEffectSpawnTrace.stage='missing-table';return undefined;}
     try{
+    // 0x428EB0 runs inside the scene transaction. Do not let an older
+    // 0x427A94 composition finish after the record mutation and project the
+    // new record before the following scene frame owns +0x1E/+0x20.
+    await this.nativeCampaignObjectRefreshTail;
     const {pmapObject}=await this.loadNativeBattleEffectSources();
     const pmapDimensions=this.nativeBattlePmapDimensions();
     this.nativeEffectSpawnTrace.stage='sources-loaded';
