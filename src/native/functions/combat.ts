@@ -43,8 +43,9 @@ export interface NativePostActionEffectHost {
 
 /**
  * Original 0x43DC99 post-action effect dispatch. A nonzero controller result
- * ORs actor byte +0x0D with mask 6 and clears battlefield-view byte +0x61. Controller input
- * assembly remains an explicit partial dependency on 0x425627.
+ * ORs actor byte +0x0D with mask 6 and clears battlefield-view byte +0x61.
+ * The controller receives actor +0x04, matching 0x0043DC99; target selection
+ * remains inside the dispatched controller rather than replacing that input.
  */
 export const nativeApplyPostActionEffect=defineNativeFunction(
   {

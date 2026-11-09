@@ -6939,6 +6939,8 @@ export class S00Session {
       )
     };
 
+    // 0x43DC99 passes actor +0x04 to 0x425627. 0x4251E1 stores that source
+    // slot at controller +0x01; 0x45533D resolves the target independently.
     const result=nativeDispatchEffectController({
       state,effectId:strategy.effectId,targetSlot:owner.slot,battleRecords,
       effectDefinitions,sceneState:{bytes:new Uint8Array(0x20)},
