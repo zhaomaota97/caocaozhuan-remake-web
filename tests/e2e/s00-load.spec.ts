@@ -12618,6 +12618,7 @@ test('scenario query launches S01 from its native snapshot and EEX opening',asyn
     // The native S_01 client capture was taken on weather frame 1. Freeze
     // only this timer presentation byte so the HUD oracle compares the exact
     // same resource frame rather than two adjacent animation phases.
+    port.session.stopNativeWeatherTimer();
     port.state.memory.writeU8(0x004b3d08+0x18,1);
     renderer.draw();
     return {
