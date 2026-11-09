@@ -7043,6 +7043,48 @@ test('native battle text uses the 0x42CB6D panel and portrait layout',async({pag
   expect(result.rightEdges).toEqual(result.bottomEdges);
 });
 
+test('damage panel completion consumes native cursor and unit-info transients',async({page})=>{
+  await page.goto('/?arena=1&skipStory=1&debug=1');
+  await expect.poll(()=>page.evaluate(()=>Boolean(
+    (window as any).nativePort?.session?.openingComplete
+  )),{timeout:30_000}).toBe(true);
+  const result=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const renderer=port.renderer;
+    const unit=port.state.units.find((row:any)=>row.slot===0);
+    if(!unit)throw new Error('Expected arena slot zero');
+    const view=renderer.nativeBattlefieldRangeViewBytes();
+    view[0x54]=3;view[0x55]=4;view[0x50]=1;
+    const offset=0x004b2c50+unit.slot*0x24
+      -port.state.memory.base;
+    renderer.paintDefaultNativeBattleUnitInformation({
+      bytes:port.state.memory.bytes.subarray(offset,offset+0x24)
+    });
+    const before={
+      cursor:[view[0x54],view[0x55]],
+      pending:view[0x50],
+      unitInfo:Boolean(renderer.nativeBattleUnitInformationState())
+    };
+    await renderer.showDamageText(
+      unit,1,0,unit.hp,unit.mp,4
+    );
+    return{
+      before,
+      after:{
+        cursor:[view[0x54],view[0x55]],
+        pending:view[0x50],
+        unitInfo:Boolean(renderer.nativeBattleUnitInformationState())
+      }
+    };
+  });
+  expect(result.before.unitInfo).toBe(true);
+  expect(result.after).toEqual({
+    cursor:[0xff,0xff],
+    pending:0,
+    unitInfo:false
+  });
+});
+
 test('native battle text matches the captured GDI text-cell origin',async({page})=>{
   test.setTimeout(60_000);
   await page.goto('/?scenario=0&skipStory=1');

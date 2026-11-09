@@ -78,6 +78,12 @@ walk: the primary defender is followed by every damaged entry in target-list
 order, each receiving its own `0x450984` rolling panel. A focused multi-target
 E2E asserts the slot/damage order `primary -> additional` and the shared
 eight-tick hold.
+After the hold, Web now executes the same `0x45461C -> 0x453E32` panel tail:
+the live cursor pair `+0x54/+0x55` is cleared through the registered cursor
+function, the `0x454003` cache pair is synchronized to `0xFF`, and the pending
+4x3 unit-information row is consumed before the full surface redraw. The
+state-only E2E starts with a visible hover cursor and painted unit row, then
+requires both to be absent after `0x450984` completes.
 The host also consumes the intermediate steps returned by `0x45503F`. Each
 `0x454CEF/0x454B7E` camera commit moves the renderer and refreshes the view.
 Those functions contain no timer wait or message-pump call, so the host must

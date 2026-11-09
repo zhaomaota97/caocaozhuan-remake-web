@@ -7818,6 +7818,25 @@ export class BattleCanvas {
       performance.now(),Math.max(0,Math.trunc(holdTicks))
     ));
     if(this.battleText?.unit===unit)this.battleText=undefined;
+    this.completeNativeDamagePanel();
+  }
+
+  /**
+   * Tail of 0x450984: 0x45461C clears the viewport hover pair and redraws its
+   * previous region; 0x453E32 then consumes the pending 4x3 information row.
+   * One full native surface draw removes both transient layers on Canvas.
+   */
+  completeNativeDamagePanel():void{
+    nativeClearStrategyCursor({
+      record:this.battlefieldRangeView.bytes,
+      applyMove:()=>{},
+      flushCursor:()=>{}
+    });
+    this.battleHoverCellState.cache[0]=0xff;
+    this.battleHoverCellState.cache[1]=0xff;
+    this.state.memory.writeU8(0x004b4248,0xff);
+    this.state.memory.writeU8(0x004b4249,0xff);
+    this.clearNativeBattleUnitInformationOverlay();
     this.draw();
   }
 
