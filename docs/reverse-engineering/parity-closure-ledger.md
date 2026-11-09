@@ -4005,17 +4005,39 @@ speaker's idle sprite and speech bubble. The complete `450x140` dialogue-panel
 crop has zero differing pixels and is recorded in
 `tests/fixtures/native-r00-dialogue-panel-pixels.json`.
 
-Live `0x42D5F1` tracing at `analysis/live-startup-20261109-114804` fixes the
+Live `0x42D5F1` tracing at `analysis/live-startup-20261109-114804` fixed the
 remaining sprite/bubble diagnosis. The first dialogue call reads unit `181`,
 identity `4277`, cell `(40,45)`, screen `(272,124)`, state `4`, path sentinel
 `0xFFFF`, path offset `21` and direction `0`. That corresponds to icon type
-`1`, `MARK.E5 + 0x840`, at `(312,108)`. Web has already advanced the same
-record to direction `2` by the time its asynchronous dialogue starts. The
-remaining pixel delta is therefore presentation ordering between the effect
-frame pump and the blocking text panel, not an unknown rectangle or palette.
-The call snapshot is checked in as
-`tests/fixtures/native-r00-dialogue-effect-state.json`; the corrected timing is
-still open.
+`1`, `MARK.E5 + 0x840`, at `(312,108)`. The call snapshot is checked in as
+`tests/fixtures/native-r00-dialogue-effect-state.json`.
+
+Three host defects were hidden behind that single presentation difference.
+First, `0x42D5F1` owns a blocking panel loop; trace `120924` contains no
+`0x429C95` prune for the complete 5.2168434 seconds between the last entry
+before the first dialogue and the next scene-loop entry. Web's independent
+50 ms effect timer now pauses while `dialogueView` is active, matching the
+native scene loop. Second, the preceding EEX `opcode 51 (181,0,0)` executes
+`0x4134C9 -> 0x428B87` and writes the live `0x49CF68` direction to zero. Web
+had passed the separate save-table instance to that setter, so the live scene
+record retained direction `2`. Effect dispatch now resolves the canonical
+runtime table used by scene rendering. Third, Web's campaign/effect-source
+composition cleared and re-spawned the live record table to make a host render
+pass. Native `0x427A94` only draws and writes projected `+0x1E/+0x20`; it does
+not replace gameplay records. Composition now snapshots into scratch records,
+publishes only those native projection words back, and serializes refreshes.
+
+The missing `0x42D5F1 -> 0x428A69` marker is now drawn from the original
+`MARK.E5` resource with the native type/geometry mapping. The first marker is
+type `1`, rectangle `(312,108,24,24)`, resource offset `0x840`. The marker crop
+and the complete `450x140` dialogue panel are both pixel-identical to native
+`window-45-2.png`; the full `640x440` frame differs only by 11 animation-phase
+pixels in one toolbar emblem. Evidence is pinned in
+`tests/fixtures/native-r00-dialogue-effect-marker.json` and
+`tests/fixtures/native-r00-dialogue-effect-pause.json`. The two focused R00 E2E
+tests pass, including direction/projection parity, no effect advance while the
+dialogue is open, and the marker RGBA FNV hash. Exact wall-clock start deltas
+and palette-phase alignment remain open.
 
 ### S01 battle header and toolbar pixel closure (2026-11-09)
 

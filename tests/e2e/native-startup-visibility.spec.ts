@@ -15,6 +15,15 @@ const nativeR00SequenceFrames=JSON.parse(readFileSync(
     identity:number;beforeBytes:number[];afterBytes:number[];
   }>}>;
 };
+const nativeR00DialogueMarker=JSON.parse(readFileSync(
+  'tests/fixtures/native-r00-dialogue-effect-marker.json','utf8'
+)) as {
+  unitId:number;identity:number;
+  record:{x:number;y:number;screenX:number;screenY:number;direction:number;
+    state:number;pathBit:number;pathOffset:number};
+  marker:{effectType:number;x:number;y:number;width:number;height:number;
+    resourceOffset:number;rgbaFnv1a:string;nonzeroRgbPixels:number};
+};
 
 test('startup and initial R00 keep campaign commands hidden',async({page})=>{
   test.setTimeout(90_000);
@@ -79,7 +88,8 @@ test('startup and initial R00 keep campaign commands hidden',async({page})=>{
       campaignObjects:(port.renderer.nativeCampaignObjectState?.().records??[])
         .map((record:any)=>({
           identity:record.identity,x:record.x,y:record.y,
-          screenX:record.screenX,screenY:record.screenY
+          screenX:record.screenX,screenY:record.screenY,
+          direction:record.facing
         })).sort((left:any,right:any)=>left.identity-right.identity),
       drawnPixels:port.renderer.nativeCampaignObjectState?.().drawnPixels,
       battleRenderEntries:port.renderer.nativeBattleRenderOrder().length,
@@ -107,10 +117,10 @@ test('startup and initial R00 keep campaign commands hidden',async({page})=>{
     dialogue:{unitId:181,speaker:'士兵',layout:{panelX:192,horizontal:0}},
     campaignMap:{width:640,height:400},
     campaignObjects:[
-      {identity:4096,x:40,y:35,screenX:352,screenY:84},
-      {identity:4253,x:54,y:65,screenX:224,screenY:260},
-      {identity:4277,x:40,y:45,screenX:272,screenY:124},
-      {identity:4278,x:40,y:25,screenX:432,screenY:44}
+      {identity:4096,x:40,y:35,screenX:352,screenY:84,direction:2},
+      {identity:4253,x:54,y:65,screenX:224,screenY:260,direction:0},
+      {identity:4277,x:40,y:45,screenX:272,screenY:124,direction:0},
+      {identity:4278,x:40,y:25,screenX:432,screenY:44,direction:2}
     ],
     battleRenderEntries:0,
     headerPixels:[
@@ -120,6 +130,23 @@ test('startup and initial R00 keep campaign commands hidden',async({page})=>{
     unsupported:[]
   });
   expect(story.drawnPixels).toBeGreaterThan(0);
+  expect(story.dialogue.effectMarker).toEqual({
+    effectType:nativeR00DialogueMarker.marker.effectType,
+    x:nativeR00DialogueMarker.marker.x,
+    y:nativeR00DialogueMarker.marker.y,
+    resourceOffset:nativeR00DialogueMarker.marker.resourceOffset
+  });
+  const markerPixels=await page.evaluate(marker=>Array.from(
+    document.querySelector<HTMLCanvasElement>('#battle')!.getContext('2d')!
+      .getImageData(marker.x,marker.y,marker.width,marker.height).data
+  ),nativeR00DialogueMarker.marker);
+  let markerHash=2166136261>>>0;
+  for(const value of markerPixels){
+    markerHash=Math.imul(markerHash^value,0x01000193)>>>0;
+  }
+  expect(markerHash.toString(16).padStart(8,'0')).toBe(
+    nativeR00DialogueMarker.marker.rgbaFnv1a
+  );
   const cameraBefore=await page.evaluate(()=>{
     const renderer=(window as any).nativePort.renderer;
     return{cameraX:renderer.cameraX,cameraY:renderer.cameraY};
@@ -144,14 +171,36 @@ test('startup and initial R00 keep campaign commands hidden',async({page})=>{
         const active=bytes[0x28]|(bytes[0x29]<<8);
         return (active&0x8000)!==0?{index,bytes:Array.from(bytes)}:undefined;
       }).filter(Boolean);
-      return {records,targetTrace:(window as any).nativePort.renderer
-        .nativeEffectTargetBindingState().trace};
+      return {records,commands:(window as any).nativePort.session.eexCommandTrace
+        .filter((command:any)=>[20,50,51].includes(command.opcode)),
+        dialogue:(window as any).nativePort.renderer.nativeDialogueState(),
+        targetTrace:(window as any).nativePort.renderer
+          .nativeEffectTargetBindingState().trace};
     }))
   );
   await page.screenshot({path:'test-results/startup-r00-clean-web.png'});
   await page.locator('#battle').screenshot({
     path:'test-results/startup-r00-clean-canvas.png'
   });
+  await page.evaluate(()=>{
+    const renderer=(window as any).nativePort.renderer;
+    const original=renderer.advanceNativeEffectSequences.bind(renderer);
+    (window as any).__nativeEffectAdvancesDuringDialogue=0;
+    renderer.advanceNativeEffectSequences=(...args:any[])=>{
+      (window as any).__nativeEffectAdvancesDuringDialogue++;
+      return original(...args);
+    };
+  });
+  await page.waitForTimeout(250);
+  expect(await page.evaluate(()=>
+    (window as any).__nativeEffectAdvancesDuringDialogue
+  )).toBe(0);
+  await page.evaluate(()=>{
+    (window as any).nativePort.renderer.hideNativeDialogue();
+  });
+  await expect.poll(()=>page.evaluate(()=>
+    (window as any).__nativeEffectAdvancesDuringDialogue
+  ),{timeout:2_000}).toBeGreaterThan(0);
 });
 
 test('R00 moving effect records preserve native tick cells and projected fields',async({page})=>{

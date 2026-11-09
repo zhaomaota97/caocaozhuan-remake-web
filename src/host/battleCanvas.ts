@@ -152,7 +152,8 @@ import {
   nativeClearActorFlag0d,nativeClearUiWord28,nativeConfigSetWord02,
   nativeIncrementActorByte05,
   nativeUiSetWord04,nativeUiSetWord06,nativeUiSetWord08,
-  nativeUiSetWord1e,nativeUiSetWord2e,nativeUiSetWord3a,nativeUiWord3a,
+  nativeUiSetWord1e,nativeUiSetWord2e,nativeUiSetWord3a,
+  nativeCharacterWord28,nativeUiWord2e,nativeUiWord3a,
   type NativeRecord
 } from '../native/functions/recordFields';
 import {
@@ -1440,6 +1441,7 @@ export class BattleCanvas {
   private nativeEffectObjectBindingTask?:Promise<NativeEffectObjectBindResult>;
   private nativeEffectObjectBindingRefreshPending=false;
   private nativeEffectObjectBindingError?:string;
+  private nativeCampaignObjectRefreshTail:Promise<void>=Promise.resolve();
   private nativeGameRng?:NativeGameRng;
   private readonly nativeRuntimeEffectResources=
     new Map<number,Uint8Array>();
@@ -3890,7 +3892,18 @@ export class BattleCanvas {
   async refreshNativeCampaignObjects():
     Promise<NativeCampaignObjectResult|undefined>{
     if(!this.hasNativeCampaignObjectSources())return undefined;
-    return this.composeCampaignObjectState();
+    // 0x428EB0 rebuilds the native record table while composing the scene
+    // surface. Concurrent browser callers must not interleave those mutations:
+    // an older composition can otherwise finish last and restore a direction
+    // or position that a later native opcode already changed.
+    const operation=this.nativeCampaignObjectRefreshTail.then(
+      ()=>this.composeCampaignObjectState(),
+      ()=>this.composeCampaignObjectState()
+    );
+    this.nativeCampaignObjectRefreshTail=operation.then(
+      ()=>undefined,()=>undefined
+    );
+    return operation;
   }
 
   hasNativeCampaignObjectSources():boolean{
@@ -5979,6 +5992,12 @@ export class BattleCanvas {
     }));
   }
 
+  /** Canonical effect table currently consumed by native scene rendering. */
+  nativeRuntimeEffectTable():NativeRecord[]|undefined{
+    return this.campaignMap
+      ?this.nativeEffectObjectTable():this.nativeBattleEffectTable;
+  }
+
   async executeNativeEffectObjectTarget(
     identity:number,x:number,y:number,trailing:number
   ){
@@ -6071,6 +6090,11 @@ export class BattleCanvas {
 
   private async tickNativeEffectSequences(nowMs=performance.now()):Promise<void>{
     if(!this.nativeBattleEffectTable)return;
+    // Native 0x42D5F1 owns a blocking dialogue loop after 0x413661 enters it.
+    // The scene loop does not return to 0x429C95/0x42A361 until that panel is
+    // dismissed, so browser timers must not advance effect records while the
+    // same dialogue view is open.
+    if(this.dialogueView)return;
     let redraw=false;
     if(this.state.terrainOverlay.size&&this.fireOverlayFrames.length){
       const phase=this.animationPhase()&3;
@@ -6315,6 +6339,8 @@ export class BattleCanvas {
         ?[...this.dialogueChoiceFadeFrames]:undefined,
       choiceReady:this.dialogueView.choices
         ?this.dialogueChoiceInputReady:undefined,
+      effectMarker:this.dialogueUnitId===undefined
+        ?undefined:this.nativeDialogueEffectMarker(this.dialogueUnitId),
       layout:this.dialoguePanelLayout
         ?{...this.dialoguePanelLayout}:undefined
     };
@@ -17353,6 +17379,7 @@ export class BattleCanvas {
         panelX,panelY,width,height,horizontal,activeCharacter:true
       };
       c.save();
+      this.drawNativeDialogueEffectMarker(unitId,c);
       this.paintNativeDialoguePanel(panelX,panelY,width,height);
       c.fillStyle=this.nativeBattleTextColor(0x12);
       c.fillRect(
@@ -17424,6 +17451,60 @@ export class BattleCanvas {
       );
     });
     c.restore();
+  }
+
+  /**
+   * Native 0x42D5F1 active-record marker. 0x428A69 maps record direction
+   * 0/1 to type 1 and direction 2/3 to type 3; 0x4289F8 supplies the signed
+   * screen origin. Type 1 reads MARK.E5 +0x840 at (x+40,y-16), while every
+   * other valid type reads +0xA80 at (x-16,y-16).
+   */
+  private nativeDialogueEffectMarker(unitId:number):{
+    effectType:1|3;x:number;y:number;resourceOffset:number
+  }|undefined{
+    const table=this.nativeRuntimeEffectTable();
+    if(!table)return undefined;
+    const identity=(unitId&0xffff)|0x1000;
+    const record=table.find(candidate=>
+      (nativeCharacterWord28(candidate)&0x8000)!==0
+      &&(nativeUiWord3a(candidate)&0xffff)===identity
+    );
+    if(!record)return undefined;
+    const direction=nativeUiWord2e(record)&0xffff;
+    const effectType=direction===0||direction===1?1:
+      direction===2||direction===3?3:undefined;
+    if(effectType===undefined)return undefined;
+    const word=(offset:number)=>{
+      const value=record.bytes[offset]!|(record.bytes[offset+1]!<<8);
+      return value>=0x8000?value-0x10000:value;
+    };
+    const screenX=word(0x1e),screenY=word(0x20);
+    return {
+      effectType,
+      x:screenX+(effectType===3?-0x10:0x28),
+      y:screenY-0x10,
+      resourceOffset:effectType===1?0x840:0xa80
+    };
+  }
+
+  private drawNativeDialogueEffectMarker(
+    unitId:number,context:CanvasRenderingContext2D
+  ){
+    const marker=this.nativeDialogueEffectMarker(unitId);
+    const marks=this.nativeMarkBytes;
+    if(!marker||!marks)return;
+    context.save();
+    context.imageSmoothingEnabled=false;
+    for(let y=0;y<0x18;y++){
+      for(let x=0;x<0x18;x++){
+        const sourceOffset=marker.resourceOffset+y*0x18+x;
+        const index=marks[sourceOffset];
+        if(!index)continue;
+        context.fillStyle=this.nativeScenePaletteColor(index);
+        context.fillRect(marker.x+x,marker.y+y,1,1);
+      }
+    }
+    context.restore();
   }
 
   private drawNativePartySetupLegacy(){

@@ -1,0 +1,23 @@
+{
+  "source": "analysis/live-startup-20261109-120924/events.jsonl",
+  "evidence": [
+    "docs/native-main/pseudocode/00429908.c",
+    "docs/native-main/pseudocode/00429c95.c",
+    "docs/native-main/pseudocode/0042a361.c",
+    "docs/native-main/pseudocode/0042d5f1.c",
+    "docs/native-main/pseudocode/0042c733.c"
+  ],
+  "firstDialogue": {
+    "observedAt": 1794197378.4055257,
+    "unitId": 181,
+    "identity": 4277,
+    "direction": 0,
+    "state": 4,
+    "pathBit": 65535,
+    "pathOffset": 21
+  },
+  "lastEffectPruneBeforeDialogue": 1794197378.0605688,
+  "firstEffectPruneAfterDialogue": 1794197383.2774122,
+  "pausedSeconds": 5.2168434,
+  "effectPrunesInsideDialogue": 0
+}

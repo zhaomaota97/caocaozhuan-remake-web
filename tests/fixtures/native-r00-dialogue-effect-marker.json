@@ -1,0 +1,32 @@
+{
+  "source": "analysis/live-startup-20261109-084259/window-45-2.png",
+  "evidence": [
+    "docs/native-main/pseudocode/0042d5f1.c",
+    "docs/native-main/pseudocode/004289f8.c",
+    "docs/native-main/pseudocode/00428a69.c",
+    "docs/native-main/pseudocode/004132d4.c"
+  ],
+  "unitId": 181,
+  "identity": 4277,
+  "record": {
+    "x": 40,
+    "y": 45,
+    "screenX": 272,
+    "screenY": 124,
+    "direction": 0,
+    "state": 4,
+    "pathBit": 65535,
+    "pathOffset": 21
+  },
+  "marker": {
+    "effectType": 1,
+    "x": 312,
+    "y": 108,
+    "width": 24,
+    "height": 24,
+    "resource": "MARK.E5",
+    "resourceOffset": 2112,
+    "rgbaFnv1a": "029a48b5",
+    "nonzeroRgbPixels": 488
+  }
+}

@@ -2743,6 +2743,23 @@ if(traceBattleText){
 }
 if(traceEffectRender){
   let effectRenderCount=0;
+  let effectSequenceCount=0;
+  const effectSequenceRecord=(record)=> {
+    if(record.isNull())return undefined;
+    return {
+      index:record.sub(b.add(0x9cf68)).toInt32()/0x40,
+      identity:record.add(0x3a).readU16(),
+      active:record.add(0x28).readU16(),
+      x:record.add(4).readU16(),
+      y:record.add(6).readU16(),
+      screenX:record.add(0x1e).readU16(),
+      screenY:record.add(0x20).readU16(),
+      direction:record.add(0x2e).readU16(),
+      state:record.add(0x30).readU16(),
+      pathBit:record.add(0x3c).readU16(),
+      pathOffset:record.add(0x3e).readU16()
+    };
+  };
   for(const [rva,label] of [
     [0x29908,'scene-loop'],
     [0x27ff2,'scene-draw'], [0x27a94,'effect-draw'],
@@ -2755,6 +2772,47 @@ if(traceEffectRender){
         backtrace:Thread.backtrace(this.context,Backtracer.ACCURATE)
           .slice(0,8).map(p=>p.toString())});
     }});}catch(e){send({event:'native-effect-render-hook-error',label,error:String(e)});}
+  }
+  try{Interceptor.attach(b.add(0x29c95),{onEnter(){
+    if(effectSequenceCount++>=2000)return;
+    send({event:'native-effect-sequence-prune-enter',
+      thread:this.threadId,
+      backtrace:Thread.backtrace(this.context,Backtracer.ACCURATE)
+        .slice(0,8).map(p=>p.toString())});
+  },onLeave(){
+    if(effectSequenceCount>2000)return;
+    send({event:'native-effect-sequence-prune-leave',thread:this.threadId});
+  }});}catch(e){
+    send({event:'native-effect-render-hook-error',label:'429c95',error:String(e)});
+  }
+  try{Interceptor.attach(b.add(0x2a361),{onEnter(){
+    if(effectSequenceCount++>=2000)return;
+    const record=this.context.ecx;
+    this.effectSequenceRecord=record;
+    send({event:'native-effect-sequence-tick-enter',
+      thread:this.threadId,record:effectSequenceRecord(record),
+      backtrace:Thread.backtrace(this.context,Backtracer.ACCURATE)
+        .slice(0,8).map(p=>p.toString())});
+  },onLeave(retval){
+    if(effectSequenceCount>2000)return;
+    send({event:'native-effect-sequence-tick-leave',thread:this.threadId,
+      result:retval.toUInt32()>>>0,
+      record:effectSequenceRecord(this.effectSequenceRecord)});
+  }});}catch(e){
+    send({event:'native-effect-render-hook-error',label:'42a361',error:String(e)});
+  }
+  try{Interceptor.attach(b.add(0x2af50),{onEnter(args){
+    if(effectSequenceCount++>=2000)return;
+    const record=this.context.ecx;
+    let previous;
+    try{previous=effectSequenceRecord(record);}catch(_){ }
+    send({event:'native-effect-direction-set',
+      thread:this.threadId,record:previous,
+      value:args[0].toUInt32()&0xffff,
+      backtrace:Thread.backtrace(this.context,Backtracer.ACCURATE)
+        .slice(0,12).map(p=>p.toString())});
+  }});}catch(e){
+    send({event:'native-effect-render-hook-error',label:'42af50',error:String(e)});
   }
   send({event:'native-effect-render-hooks-installed'});
 }

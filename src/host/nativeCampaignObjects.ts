@@ -33,7 +33,6 @@ const EFFECT_OBJECT_SIZE=0x40;
 const EFFECT_RESOURCE_SIZE=0x3c000;
 const EFFECT_CACHE_COUNT=0x0f;
 const MAP_STRIDE=100;
-const initializedEffectObjectTables=new WeakSet<Uint8Array>();
 
 export interface NativeCampaignObjectInput {
   effectTable:NativeRecord[];
@@ -82,29 +81,32 @@ export interface NativeCampaignObjectResult {
 export async function composeNativeCampaignObjects(
   input:NativeCampaignObjectInput
 ):Promise<NativeCampaignObjectResult>{
+  // This is a host-side render pass, not a native state transition. Native
+  // 0x427A94 draws from 0x49CF68; it never clears or re-spawns that table.
+  // Snapshot the memory-backed records into a scratch table so an in-flight
+  // EEX command cannot observe a temporarily cleared table and have its write
+  // overwritten by this pass.
   const objectOffset=EFFECT_OBJECT_BASE-input.memory.base;
   const objects:NativeEffectObject[]=Array.from(
-    {length:0x81},(_,index)=>({
-      bytes:input.memory.bytes.subarray(
-        objectOffset+index*EFFECT_OBJECT_SIZE,
-        objectOffset+(index+1)*EFFECT_OBJECT_SIZE
-      )
-    })
+    {length:0x81},(_,index)=>{
+      const bytes=index<0x80
+        ?new Uint8Array(input.memory.bytes.subarray(
+          objectOffset+index*EFFECT_OBJECT_SIZE,
+          objectOffset+(index+1)*EFFECT_OBJECT_SIZE
+        ))
+        :new Uint8Array(EFFECT_OBJECT_SIZE);
+      return {bytes};
+    }
   );
-  if(input.resetObjects){
-    input.memory.bytes.fill(
-      0,objectOffset,objectOffset+0x81*EFFECT_OBJECT_SIZE
-    );
-  }
-  if(input.resetObjects||!initializedEffectObjectTables.has(input.memory.bytes)){
-    for(const object of objects)nativeInitializeEffectRecord(object);
-    initializedEffectObjectTables.add(input.memory.bytes);
-  }
+  nativeInitializeEffectRecord(objects[0x80]!);
+  const effectTable=objects.slice(0,0x80).map(object=>({
+    bytes:object.bytes
+  }));
   const activeDescriptors:Array<{
     identity:number;first:number;second:number;third:number;fourth:number;
     fifth:number;sixth:number;seventh:number;eighth:number;
   }>=[];
-  for(const record of input.effectTable){
+  for(const record of effectTable){
     const active=(record.bytes[0x28]??0)|((record.bytes[0x29]??0)<<8);
     if((active&0x8000)===0)continue;
     activeDescriptors.push({
@@ -115,13 +117,13 @@ export async function composeNativeCampaignObjects(
       seventh:nativeUiWord2e(record),eighth:nativeUiWord2c(record)
     });
   }
-  for(const record of input.effectTable)nativeClearUiWord28(record);
+  for(const record of effectTable)nativeClearUiWord28(record);
 
   const runtime=input.runtime??createNativeCampaignObjectRuntime();
   const {cacheWorkspaces,resources}=runtime;
   const spawnResults:Array<{identity:number;index:number;facing:number}>=[];
   const state:NativeEffectSpawnState={
-    effectTable:input.effectTable,objectSlots:objects,
+    effectTable,objectSlots:objects,
     cacheTypes:runtime.cacheTypes,
     cacheTimers:runtime.cacheTimers,
     currentRosterIndex:0,rosterIndex:{value:0xffff},
@@ -264,6 +266,19 @@ export async function composeNativeCampaignObjects(
       flush:()=>{}
     }
   );
+
+  // 0x427A94 -> 0x4272C5 -> 0x42A2C4 writes only the projected screen origin
+  // back to each live record (+0x1E/+0x20). The host render snapshot must
+  // publish those native presentation fields without replacing the record.
+  for(const record of ordered){
+    const index=objects.indexOf(record as NativeEffectObject);
+    if(index<0||index>=0x80)continue;
+    const liveOffset=objectOffset+index*EFFECT_OBJECT_SIZE;
+    input.memory.bytes[liveOffset+0x1e]=record.bytes[0x1e]!;
+    input.memory.bytes[liveOffset+0x1f]=record.bytes[0x1f]!;
+    input.memory.bytes[liveOffset+0x20]=record.bytes[0x20]!;
+    input.memory.bytes[liveOffset+0x21]=record.bytes[0x21]!;
+  }
 
   let drawnPixels=0;
   for(const pixel of pixels)if(pixel!==0)drawnPixels++;

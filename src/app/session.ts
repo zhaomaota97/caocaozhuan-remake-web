@@ -8094,7 +8094,7 @@ export class S00Session {
     this.eexCommandTrace.push({
       offset:command.offset,opcode:command.opcode,
       runtimeMode:this.state.memory.readU8(NATIVE_RUNTIME_MODE_BASE),
-      parameters:command.opcode===39
+      parameters:[39,50,51].includes(command.opcode)
         ?command.parameters.map(parameter=>
           typeof parameter.value==='number'
             ?parameter.value>>>0:Array.from(parameter.value))
@@ -9294,12 +9294,18 @@ export class S00Session {
         return true;
       },
       effectDispatchTable:()=>({
-        table:this.nativeEffectTable,
+        table:this.renderer.nativeRuntimeEffectTable()??this.nativeEffectTable,
         resourceDefinitions:NATIVE_EFFECT_RESOURCE_DEFINITIONS,
         commit:()=>{
-          this.renderer.refreshNativeEffectObjectSources();
-          this.renderer.refresh();
-          this.onChange();
+          // 0x428B05 -> 0x4281B3 rebuilds the scene surface from the live
+          // 0x49CF68 records. It does not reinitialize or re-spawn them.
+          void this.renderer.refreshNativeCampaignObjects().then(()=>{
+            this.renderer.refresh();
+            this.onChange();
+          }).catch(error=>{
+            this.nativeCampaignContinuationError=String(error);
+            this.onChange();
+          });
         }
       }),
       applyItemSlotCommand:(command)=>this.applyNativeItemSlotCommand(command),
