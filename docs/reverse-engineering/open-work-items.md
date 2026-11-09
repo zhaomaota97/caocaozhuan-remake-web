@@ -1910,6 +1910,14 @@ and terminal status class remain unchanged. This closes the record-table
 indexing defect; the broader `0x441744` host presentation boundary is still
 tracked separately.
 
+The same retirement path now commits the native camera transaction before
+`0x4419B6` starts. Modes `0` and `1` call the registered `0x454F10` actor
+visibility controller with mode zero, which performs only the minimal camera
+shift needed to include the unit. Mode `2` uses native `0x45503F` centering on
+the actor cell. The retirement E2E records camera state at removal start and
+requires all three actors to be inside the viewport; the active-retreat case
+also proves the camera's vertical cell changed before the vanish animation.
+
 The scanned-target controller `0x42423A` has the same direct `0x42097A`
 dependency, called with each scanned candidate slot rather than the source
 slot. The session adapter now also routes that dependency directly. Effect 14

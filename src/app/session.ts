@@ -13076,6 +13076,22 @@ export class S00Session {
     const plan=nativeUnitRetirementPlan(
       param1,param2,this.nativeActorUnitIdForSlot(unit.slot)
     );
+    const position=this.nativeActorPositionForSlot(unit.slot);
+    if(plan.mode===2){
+      this.renderer.centerCameraOnCell(position.x,position.y);
+    }else{
+      const metrics=this.renderer.nativeViewMetrics();
+      const camera={
+        x:metrics.cameraX,y:metrics.cameraY,
+        width:metrics.battlefieldWidth,height:metrics.battlefieldHeight
+      };
+      const steps=nativeCameraFocusActor(
+        camera,position.x,position.y,0,this.state.width,this.state.height
+      );
+      for(const step of steps){
+        await this.renderer.showNativeCameraStep(step.x,step.y);
+      }
+    }
     if(plan.sound!==undefined)this.sound.playWrapper(plan.sound);
     await this.renderer.playUnitRemoval(
       unit,plan.mode,id=>this.sound.playWrapper(id)

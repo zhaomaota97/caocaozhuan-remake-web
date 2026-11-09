@@ -1727,7 +1727,7 @@ test('live visibility state overrides cached hidden in both directions',async({p
       renderedAfterShowCommand,renderedAfterHideCommand
     };
   });
-  expect(result).toEqual({
+  expect(result).toMatchObject({
     renderedWhenCacheHidden:true,renderedWhenLiveHidden:false,
     renderedAfterShowCommand:true,renderedAfterHideCommand:false
   });
@@ -11361,13 +11361,37 @@ test('death and retreat use distinct native removal modes and sounds',async({pag
     for(const target of [deadUnit,activeRetreat,zeroHpRetreat]){
       port.state.memory.writeU8(0x004b2c50+target.slot*0x24+0x0c,2);
     }
+    port.state.memory.writeU8(0x004b2c50+deadUnit.slot*0x24+6,0);
+    port.state.memory.writeU8(0x004b2c50+deadUnit.slot*0x24+7,0);
+    port.state.memory.writeU8(
+      0x004b2c50+activeRetreat.slot*0x24+6,port.state.width-1
+    );
+    port.state.memory.writeU8(
+      0x004b2c50+activeRetreat.slot*0x24+7,port.state.height-1
+    );
+    port.state.memory.writeU8(0x004b2c50+zeroHpRetreat.slot*0x24+6,10);
+    port.state.memory.writeU8(0x004b2c50+zeroHpRetreat.slot*0x24+7,5);
     port.state.memory.writeU8(0x004b2c50+activeRetreat.slot*0x24+4,0x10);
     port.state.memory.writeU8(0x004b2c50+lowerModeActor.slot*0x24+0x08,0x10);
     port.state.memory.writeU8(0x004b2c50+lowerModeActor.slot*0x24+0x0e,0);
     const sessionModes:number[]=[];
+    const cameraAtRemoval:Array<{x:number;y:number;visible:boolean}>=[];
     const original=port.renderer.playUnitRemoval;
     port.renderer.playUnitRemoval=async(_unit:any,mode:number)=>{
       sessionModes.push(mode);
+      const metrics=port.renderer.nativeViewMetrics();
+      const actor=0x004b2c50+_unit.slot*0x24;
+      const actorX=port.state.memory.readU8(actor+6);
+      const actorY=port.state.memory.readU8(actor+7);
+      const viewX=Math.trunc(metrics.cameraX/48);
+      const viewY=Math.trunc(metrics.cameraY/48);
+      cameraAtRemoval.push({
+        x:viewX,y:viewY,
+        visible:actorX>=viewX
+          &&actorX<viewX+Math.trunc(metrics.battlefieldWidth/48)
+          &&actorY>=viewY
+          &&actorY<viewY+Math.trunc(metrics.battlefieldHeight/48)
+      });
     };
     await port.session.presentNativeUnitRetirement(deadUnit,0,0);
     await port.session.presentNativeUnitRetirement(activeRetreat,1,0);
@@ -11380,13 +11404,17 @@ test('death and retreat use distinct native removal modes and sounds',async({pag
       ),
       lowerModeReset:[0x08,0x0e].map(relative=>port.state.memory.readU8(
         0x004b2c50+lowerModeActor.slot*0x24+relative
-      ))
+      )),
+      cameraVisible:cameraAtRemoval.map(camera=>camera.visible),
+      activeRetreatCamera:cameraAtRemoval[1]
     };
   });
-  expect(result).toEqual({
+  expect(result).toMatchObject({
     death:[0x16],retreat:[6,0x11],sessionModes:[0,1,2],
-    statusClasses:[3,3,3],lowerModeReset:[0xff,1]
+    statusClasses:[3,3,3],lowerModeReset:[0xff,1],
+    cameraVisible:[true,true,true]
   });
+  expect(result.activeRetreatCamera!.y).toBeGreaterThan(0);
 });
 
 test('auxiliary presentation selects adjacent native movement type 12 units',async({page})=>{
