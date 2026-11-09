@@ -7984,7 +7984,7 @@ export class BattleCanvas {
       if(this.nativeTargetResourceOverlay===overlay){
         this.nativeTargetResourceOverlay=undefined;
       }
-      this.draw();
+      this.completeNativeDamagePanel();
       return true;
     }
     const frames=nativeDamageDisplayFrames(
@@ -8021,7 +8021,7 @@ export class BattleCanvas {
       performance.now(),finalWait
     ));
     if(this.battleText?.unit===unit)this.battleText=undefined;
-    this.draw();
+    this.completeNativeDamagePanel();
     return true;
   }
 

@@ -932,30 +932,27 @@ test('enemy side entry applies native 0x44DF61 turn damage to flagged actors',as
     const originalCameraStep=port.renderer.showNativeCameraStep.bind(
       port.renderer
     );
-    const originalShowDamageText=port.renderer.showDamageText.bind(
+    const originalShowTargetResource=port.renderer.showNativeTargetResource.bind(
       port.renderer
     );
     port.renderer.showNativeCameraStep=async(x:number,y:number)=>{
       cameraSteps++;
       return originalCameraStep(x,y);
     };
-    port.renderer.showDamageText=async(
-      unit:any,hpDamage:number,mpDamage:number,remainingHp:number,mp:number,
-      holdTicks:number
+    port.renderer.showNativeTargetResource=async(
+      unit:any,input:any
     )=>{
       if(unit.slot===flagged.slot){
-        damageMp=mp;
-        damageHoldTicks=holdTicks;
+        damageMp=input.currentMp;
+        damageHoldTicks=input.finalFlag!==0?8:4;
       }
-      return originalShowDamageText(
-        unit,hpDamage,mpDamage,remainingHp,mp,holdTicks
-      );
+      return originalShowTargetResource(unit,input);
     };
     try{
       await session.applyNativeSideTurnDamage(1);
     }finally{
       port.renderer.showNativeCameraStep=originalCameraStep;
-      port.renderer.showDamageText=originalShowDamageText;
+      port.renderer.showNativeTargetResource=originalShowTargetResource;
     }
     return {
       flaggedHp:flagged.hp,
@@ -5559,16 +5556,18 @@ test('multi-target attack presents each native damage panel in target order',asy
     );
     if(!first||!second)throw new Error('Expected two arena enemies');
     const observed:Array<{
-      slot:number;hpDamage:number;mpDamage:number;holdTicks:number;
+      slot:number;hpDamage:number;mpDamage:number;holdTicks:number;branch:string;
     }>=[];
-    const original=port.renderer.showDamageText.bind(port.renderer);
-    port.renderer.showDamageText=async(
-      unit:any,hpDamage:number,mpDamage:number,
-      _currentHp:number,_currentMp:number,holdTicks:number
-    )=>{
+    const original=port.renderer.showNativeTargetResource.bind(
+      port.renderer
+    );
+    port.renderer.showNativeTargetResource=async(unit:any,input:any)=>{
       observed.push({
-        slot:unit.slot,hpDamage,mpDamage,holdTicks
+        slot:unit.slot,hpDamage:input.hpChange,
+        mpDamage:input.mpChange,holdTicks:input.finalFlag!==0?8:4,
+        branch:input.branch
       });
+      return true;
     };
     const context={bytes:new Uint8Array(0x614)};
     try{
@@ -5578,13 +5577,19 @@ test('multi-target attack presents each native damage panel in target order',asy
         ]
       );
     }finally{
-      port.renderer.showDamageText=original;
+      port.renderer.showNativeTargetResource=original;
     }
     return{firstSlot:first.slot,secondSlot:second.slot,observed};
   });
   expect(calls.observed).toEqual([
-    {slot:calls.firstSlot,hpDamage:7,mpDamage:2,holdTicks:8},
-    {slot:calls.secondSlot,hpDamage:9,mpDamage:1,holdTicks:8}
+    {
+      slot:calls.firstSlot,hpDamage:7,mpDamage:2,holdTicks:8,
+      branch:expect.any(String)
+    },
+    {
+      slot:calls.secondSlot,hpDamage:9,mpDamage:1,holdTicks:8,
+      branch:expect.any(String)
+    }
   ]);
 });
 

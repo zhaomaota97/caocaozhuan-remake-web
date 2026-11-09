@@ -9982,10 +9982,7 @@ export class S00Session {
           &&!this.dialogue.skipsPresentation()
         ){
           this.renderer.syncNativeViewCamera();
-          await this.renderer.showDamageText(
-            unit,hpDamage,0,(remainingHp+hpDamage)>>>0,
-            this.nativeActorMpForSlot(unit.slot),8
-          );
+          await this.presentNativeDamageResource(unit,hpDamage,0,8);
         }
       },
       // The native roster window is hidden during the battle AI pass, so
@@ -12784,6 +12781,27 @@ export class S00Session {
     return trace?{...trace}:undefined;
   }
 
+  /** Present one 0x450984 target-resource result with the live actor branch. */
+  private async presentNativeDamageResource(
+    unit:S00UnitView,hpDamage:number,mpDamage:number,holdTicks:number
+  ):Promise<boolean>{
+    if(hpDamage===0&&mpDamage===0)return false;
+    const actor=this.actorRecord(unit);
+    const position=this.nativeActorPositionForSlot(unit.slot);
+    return this.renderer.showNativeTargetResource(unit,{
+      branch:nativeActorClassByte5Empty(actor)?'detail':'compact',
+      hpChange:hpDamage,mpChange:mpDamage,statusChange:0,
+      itemGrowth0:0,itemGrowth1:0,
+      finalFlag:holdTicks>=8?1:0,zeroMode:0,
+      currentHp:this.nativeActorHpForSlot(unit.slot),
+      currentMp:this.nativeActorMpForSlot(unit.slot),
+      currentStatus:this.state.memory.readU8(
+        this.nativeCharacterAddressForUnit(unit)+0x2d
+      ),
+      frameCellX:position.x,frameCellY:position.y
+    });
+  }
+
   /**
    * 0x405889 iterates the complete native target list and calls 0x450984 for
    * every damaged slot. Target index zero is the primary defender; the rest
@@ -12798,17 +12816,12 @@ export class S00Session {
     }>
   ):Promise<void>{
     const holdTicks=(context.bytes[0x424]??0)===0?8:4;
-    await this.renderer.showDamageText(
-      defender,hpDamage,mpDamage,
-      this.nativeActorHpForSlot(defender.slot),
-      this.nativeActorMpForSlot(defender.slot),holdTicks
+    await this.presentNativeDamageResource(
+      defender,hpDamage,mpDamage,holdTicks
     );
     for(const target of additionalTargets){
-      if(target.hpDamage===0&&target.mpDamage===0)continue;
-      await this.renderer.showDamageText(
-        target.unit,target.hpDamage,target.mpDamage,
-        this.nativeActorHpForSlot(target.unit.slot),
-        this.nativeActorMpForSlot(target.unit.slot),holdTicks
+      await this.presentNativeDamageResource(
+        target.unit,target.hpDamage,target.mpDamage,holdTicks
       );
     }
   }

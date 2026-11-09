@@ -77,7 +77,11 @@ The ordinary-attack list path now also follows the full `0x405889` target
 walk: the primary defender is followed by every damaged entry in target-list
 order, each receiving its own `0x450984` rolling panel. A focused multi-target
 E2E asserts the slot/damage order `primary -> additional` and the shared
-eight-tick hold.
+eight-tick hold. Ordinary attack and turn damage now use the same
+`showNativeTargetResource` implementation as the already-verified target
+panels, selecting detail/compact through the live actor `+0x05` predicate.
+Both branches finish with the `0x45461C -> 0x453E32` cleanup rather than
+maintaining a separate generic battle-text path.
 After the hold, Web now executes the same `0x45461C -> 0x453E32` panel tail:
 the live cursor pair `+0x54/+0x55` is cleared through the registered cursor
 function, the `0x454003` cache pair is synchronized to `0xFF`, and the pending
