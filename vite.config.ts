@@ -8,7 +8,8 @@ export default defineConfig({
     watch:{ignored:[
       '**/analysis/**','**/docs/**',
       '**/test-results/**','**/playwright-report/**',
-      '**/runtime-evidence/**','**/shanbei-h5/**'
+      '**/runtime-evidence/**','**/shanbei-h5/**',
+      '**/.local/**','**/dist/**','**/coverage/**'
     ]},
     // First-request transformation is intentionally paid during server start
     // so Playwright never receives a listening-but-not-yet-responsive server.
