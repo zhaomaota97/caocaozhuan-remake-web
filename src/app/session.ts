@@ -895,12 +895,12 @@ export class S00Session {
   private nativePartySetupHost():NativePartySetupMutationHost&NativePartySetupHoverHost{
     return {
       playSelectionSound:(sound)=>this.sound.playWrapper(sound),
-      redrawSelectedSlot:()=>{},
-      redrawCandidate:()=>{},
+      redrawSelectedSlot:()=>this.onChange(),
+      redrawCandidate:()=>this.onChange(),
       updateDerivedView:()=>this.onChange(),
       updateDetails:()=>this.onChange(),
-      showTooltip:()=>{},
-      restoreTooltip:()=>{}
+      showTooltip:(candidate)=>this.renderer.showNativePartySetupTooltip(candidate),
+      restoreTooltip:()=>this.renderer.restoreNativePartySetupTooltip()
     };
   }
 

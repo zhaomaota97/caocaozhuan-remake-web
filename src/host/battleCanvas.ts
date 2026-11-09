@@ -1514,6 +1514,9 @@ export class BattleCanvas {
   private partySetupLoadPending=false;
   private partySetupRosterBackground?:Uint8Array;
   private partySetupSelectedBackground?:Uint8Array;
+  private partySetupTooltip?:{
+    candidate:number;text:string;x:number;y:number;
+  };
   private partySetupPanelCanvases?:{
     palette:ArrayLike<number>;roster:HTMLCanvasElement;selected:HTMLCanvasElement;
   };
@@ -18373,7 +18376,50 @@ export class BattleCanvas {
       c.fillStyle=pixel.shade===240?'#f0f0f0':'#ffffff';
       c.fillRect(borderX+pixel.x,borderY+pixel.y,1,1);
     }
+    const tooltip=this.partySetupTooltip;
+    if(tooltip){
+      this.drawNativeFontText(tooltip.text,tooltip.x,tooltip.y,{
+        color:this.nativeMapPaletteColor(0x12,'#f0f0f0'),
+        shadowMode:true,
+        shadowColor:this.nativeMapPaletteColor(0x28,'#c00000')
+      });
+    }
     c.restore();
+  }
+
+  showNativePartySetupTooltip(candidate:number):void{
+    const view=this.partySetupView;
+    if(!view)return;
+    const state=view.state;
+    const identity=state.candidates[candidate&255];
+    const row=identity===undefined
+      ?undefined:view.roster.find(entry=>entry.unitId===identity);
+    if(!row)return;
+    const template=this.partySetupTemplate;
+    if(!template)return;
+    const placement=this.nativePartySetupLayoutRects();
+    if(!placement)return;
+    const [borderX,borderY]=this.nativeDialogClientOrigin(template);
+    const candidateTextX=nativePartySetupCandidateX(state,candidate)&255;
+    const candidateY=nativePartySetupCandidateY(state,candidate)&255;
+    const textLength=Array.from(row.name).length;
+    const textCellX=(candidateTextX>>3)+Math.trunc((7-textLength)/2);
+    this.partySetupTooltip={
+      candidate:candidate&255,text:row.name,
+      x:borderX+placement.portraitFrame[0]+1+textCellX*8,
+      y:borderY+placement.portraitFrame[1]+1+candidateY+0x30
+    };
+    this.draw();
+  }
+
+  restoreNativePartySetupTooltip():void{
+    if(!this.partySetupTooltip)return;
+    this.partySetupTooltip=undefined;
+    this.draw();
+  }
+
+  nativePartySetupTooltipState(){
+    return this.partySetupTooltip?{...this.partySetupTooltip}:undefined;
   }
 
   private drawNativeSunkenPanel(

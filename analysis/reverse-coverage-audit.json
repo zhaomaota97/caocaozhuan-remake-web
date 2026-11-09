@@ -1,7 +1,7 @@
 {
   "generated": "2026-11-07",
-  "passedChecks": 247,
-  "totalChecks": 247,
+  "passedChecks": 248,
+  "totalChecks": 248,
   "checks": [
     {
       "name": "runtime Ls12 decoder",
@@ -1051,6 +1051,11 @@
     {
       "name": "small-map drag provisional selection and release commit",
       "metric": "0x460EC2 moves only the captured provisional selection rectangle; camera remains unchanged until release, then commits and synchronizes the 0x44A6DB CPane viewport",
+      "passed": true
+    },
+    {
+      "name": "party-setup hover tooltip lifecycle",
+      "metric": "0x45CAE9 candidate names use the native grid/name/color formula; WM_MOUSELEAVE restores and clears the tooltip",
       "passed": true
     },
     {
