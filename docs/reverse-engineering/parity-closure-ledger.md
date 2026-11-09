@@ -3951,6 +3951,15 @@ eight `0x429159` transactions allocate/release bits `0/1/2/3`, with concurrent
 starts separated by 42–46 ms and longer explicit path waits elsewhere. Exact
 Web path-bit concurrency and projected screen-phase ordering remain open.
 
+R00 opcode-50 cursor words are now tied to the binary instruction stream rather
+than the unmaterialized browser scenario-object pointer. Native `0x4132D4`
+reads through `0x418C00` after `0x4183F7` consumes the opcode's parameters, so
+the word belongs to the following instruction. The eight R00 offsets
+`179/263/295/327/385/417/449/481` read
+`48/50/50/48/50/50/50/9`, producing the native status sequence
+`2/1/1/2/1/1/1/2`; focused unit and R00 E2E traces now assert both the offsets
+and following words.
+
 ### S01 battle header and toolbar pixel closure (2026-11-09)
 
 The S01 fixture differential exposed the complementary header condition:

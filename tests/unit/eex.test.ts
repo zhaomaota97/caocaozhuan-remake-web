@@ -545,7 +545,6 @@ describe('native EEX container and command reader',()=>{
     ],{
       ...nullEexHost(),
       runtimeModeIsThree:()=>false,
-      sceneMode:()=>0,
       applyNativeEffectTarget:async(...values)=>{
         targets.push(values);
       },
@@ -553,6 +552,38 @@ describe('native EEX container and command reader',()=>{
     });
     expect(result).toEqual({unsupported:[],completed:true});
     expect(targets).toEqual([[0x1012,33,34,2]]);
+    expect(waits).toEqual([0x1012]);
+  });
+
+  it('uses the interpreter word after opcode-50 parameters for 0x418C00',async()=>{
+    const traces:Array<{offset:number;followingOpcode:number;status:number}>=[];
+    const resets:number[]=[];
+    const waits:number[]=[];
+    const command={offset:0,opcode:50,parameters:[
+      {tag:0x40,value:1},{tag:2,value:18},{tag:4,value:3},
+      {tag:4,value:33},{tag:4,value:34},{tag:0x2b,value:2}
+    ]};
+    const result=await runEexProgram([
+      command,
+      {...command,offset:24},
+      {offset:48,opcode:9,parameters:[{tag:4,value:3}]},
+      {offset:56,opcode:0,parameters:[]}
+    ],{
+      ...nullEexHost(),
+      runtimeModeIsThree:()=>false,
+      applyNativeEffectTarget:async()=>{},
+      waitMapEffectTarget:async identity=>{waits.push(identity)},
+      resetSceneConfiguration:()=>{resets.push(1)},
+      traceMoveTarget:(offset,_values,_runtimeModeThree,followingOpcode,move)=>{
+        traces.push({offset,followingOpcode,status:move.status});
+      }
+    });
+    expect(result).toEqual({unsupported:[],completed:true});
+    expect(traces).toEqual([
+      {offset:0,followingOpcode:50,status:1},
+      {offset:24,followingOpcode:9,status:2}
+    ]);
+    expect(resets).toHaveLength(1);
     expect(waits).toEqual([0x1012]);
   });
 
@@ -568,7 +599,6 @@ describe('native EEX container and command reader',()=>{
     ],{
       ...nullEexHost(),
       runtimeModeIsThree:()=>false,
-      sceneMode:()=>0,
       applyNativeEffectTarget:undefined
     });
     expect(result).toEqual({unsupported:[50],completed:true});

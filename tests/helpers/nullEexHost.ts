@@ -32,7 +32,6 @@ export function nullEexHost():EexEventHost{
     healAll:()=>{},applyVictoryReward:()=>{},finishBattle:async()=>{},
     leaderLevel:()=>1,presentVictoryReward:()=>{},
     useItem:()=>{},markItemDiscovered:()=>{},
-    sceneMode:()=>0,
     resetSceneConfiguration:()=>{},
     setBattleState:()=>{},grantItem:()=>{},dialogue:async()=>{},orient:async()=>{},
     moveActor:async()=>{},placeActor:async()=>{},

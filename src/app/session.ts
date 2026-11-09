@@ -637,7 +637,8 @@ export class S00Session {
     }>;
   }>= [];
   readonly eexMoveTargetTrace:Array<{
-    offset:number;values:number[];runtimeModeThree:boolean;sceneMode:number;
+    offset:number;values:number[];runtimeModeThree:boolean;
+    followingOpcode:number;
     status:number;action:unknown;
   }>= [];
   readonly nativeAiUnsupportedLeaves=new Set<string>();
@@ -8568,11 +8569,12 @@ export class S00Session {
       },
       runtimeModeIsThree:()=>
         this.state.memory.readU8(NATIVE_RUNTIME_MODE_BASE)===3,
-      sceneMode:()=>this.state.memory.readU16(0x00492f90),
-      traceMoveTarget:(offset,values,runtimeModeThree,sceneMode,result)=>{
+      traceMoveTarget:(
+        offset,values,runtimeModeThree,followingOpcode,result
+      )=>{
         if(this.eexMoveTargetTrace.length<8192){
           this.eexMoveTargetTrace.push({
-            offset,values:[...values],runtimeModeThree,sceneMode,
+            offset,values:[...values],runtimeModeThree,followingOpcode,
             status:result.status,action:result.action
           });
         }

@@ -111,7 +111,6 @@ export interface EexEventHost {
   setBattleState(state:number):void;
   grantItem(itemId:number,quantity:number,parameter:number,count?:number):void;
   runtimeModeIsThree?():boolean;
-  sceneMode?():number;
   resetSceneConfiguration?():void;
   useItem?(
     itemId:number,quantity:number,parameter:number,targetSelector:number
@@ -127,7 +126,7 @@ export interface EexEventHost {
   placeActor?(actorId:number,x:number,y:number,direction:number):Promise<void>;
   traceMoveTarget?(
     offset:number,values:readonly number[],runtimeModeThree:boolean,
-    sceneMode:number,result:NativeEexMoveResult
+    followingOpcode:number,result:NativeEexMoveResult
   ):void;
   setTerrain(x:number,y:number,variant:number,modeA:number,modeB:number):Promise<void>;
   applyTerrainCommand?(command:NativeTerrainCommand):void;
@@ -421,7 +420,7 @@ export const nativeEexMoveTarget=defineNativeFunction(
   (
     modeValue:number,actorValue:number,actorIndexValue:number,
     xValue:number,yValue:number,directionValue:number,
-    runtimeModeThree:boolean,sceneMode:number,
+    runtimeModeThree:boolean,followingOpcode:number,
     actorIdsBySlot:readonly (number|undefined)[],
     statusClassAtSlot:(slot:number)=>number|undefined=()=>undefined
   ):NativeEexMoveResult=>{
@@ -440,10 +439,10 @@ export const nativeEexMoveTarget=defineNativeFunction(
     const x=xValue&0xff,y=yValue&0xff,direction=directionValue>>>0;
     if(!runtimeModeThree){
       return{
-        status:sceneMode===0x32?1:2,
+        status:followingOpcode===0x32?1:2,
         action:{
           kind:'map-effect',identity:(actorId|0x1000)>>>0,x,y,direction,
-          resetScene:sceneMode===0x32
+          resetScene:followingOpcode===0x32
         }
       };
     }
@@ -840,14 +839,18 @@ export async function runEexProgram(
         const values=command.parameters.map(parameter=>Number(parameter.value));
         const actorIds=Array.from({length:15},(_,slot)=>host.actorIdAtSlot(slot));
         const runtimeModeThree=host.runtimeModeIsThree?.()??false;
-        const sceneMode=host.sceneMode?.()??0;
+        // 0x4132D4 reads the interpreter word through 0x418C00 after
+        // 0x4183F7 consumes this instruction's parameters. The parser has
+        // already split those bytes, so the following instruction is that
+        // exact cursor word.
+        const followingOpcode=commands[index+1]?.opcode??0;
         const result=nativeEexMoveTarget(
           values[0],values[1],values[2],values[3],values[4],values[5],
-          runtimeModeThree,sceneMode,actorIds,
+          runtimeModeThree,followingOpcode,actorIds,
           slot=>host.actorStatusClassAtSlot?.(slot)
         );
         host.traceMoveTarget?.(
-          command.offset,values,runtimeModeThree,sceneMode,result
+          command.offset,values,runtimeModeThree,followingOpcode,result
         );
         if(result.status===5)unsupported.push(command.opcode);
         else if(result.action.kind==='actor'){

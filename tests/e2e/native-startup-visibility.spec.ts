@@ -218,6 +218,24 @@ test('R00 moving effect records preserve native tick cells and direction fields'
     .map((record:any)=>[record.identity,record.x,record.y]))).toEqual([
     [4096,40,35],[4253,54,65],[4277,40,45],[4278,40,25]
   ]);
+  const moveTargets=await page.evaluate(()=>(
+    window as any).nativePort.session.eexMoveTargetTrace.map(
+      (row:any)=>({
+        offset:row.offset,status:row.status,
+        followingOpcode:row.followingOpcode
+      })
+    )
+  );
+  expect(moveTargets).toEqual([
+    {offset:179,status:2,followingOpcode:48},
+    {offset:263,status:1,followingOpcode:50},
+    {offset:295,status:1,followingOpcode:50},
+    {offset:327,status:2,followingOpcode:48},
+    {offset:385,status:1,followingOpcode:50},
+    {offset:417,status:1,followingOpcode:50},
+    {offset:449,status:1,followingOpcode:50},
+    {offset:481,status:2,followingOpcode:9}
+  ]);
   const actual=await page.evaluate(()=>({
     cells:(window as any).__nativeR00Trajectories,
     steps:(window as any).__nativeR00SequenceSteps
