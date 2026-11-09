@@ -60,7 +60,7 @@
       "area": "dynamic indirect render-entry coverage",
       "scope": "dynamic indirect render-entry coverage for later story scenes and arbitrary state variants beyond the sampled new-game, slot-0 battle, slot-2 R_36, slot-9 R_02, slot-3 R_45, slot-4 R_43, slot-5 R_36, slot-6 R_01 and slot-7 R_45 traces",
       "status": "open",
-      "runtimeBoundary": "The production browser loader now executes all 54 unique shipped opcode-39 mode/key combinations. Every load returns the audited MMAP/PMPALET resource, 640x400 dimensions and linear/tiled layout. Each PMPALET prefix matches the raw resource byte-for-byte, and the channel-expanded scene palette preserves the preceding-scene tail exactly when the resource palette is short. Later-branch native execution and arbitrary non-scene cached-palette/runtime-state combinations remain open.",
+      "runtimeBoundary": "The production browser loader now executes all 54 unique shipped opcode-39 mode/key combinations in both forward and reverse order. Every load returns the audited MMAP/PMPALET resource, 640x400 dimensions and linear/tiled layout. Each PMPALET prefix matches the raw resource byte-for-byte, and the channel-expanded scene palette preserves the preceding-scene tail exactly when the resource palette is short, including when the same scene is revisited under a different previous palette. Later-branch native execution and arbitrary non-scene cached-palette/runtime-state combinations remain open.",
       "evidence": [
         "analysis/verification-manifest.json",
         "analysis/live-slot9-render-entry-validation.json",
