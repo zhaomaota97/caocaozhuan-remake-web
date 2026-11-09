@@ -77,7 +77,10 @@ The ordinary-attack list path now also follows the full `0x405889` target
 walk: the primary defender is followed by every damaged entry in target-list
 order, each receiving its own `0x450984` rolling panel. A focused multi-target
 E2E asserts the slot/damage order `primary -> additional` and the shared
-eight-tick hold. Ordinary attack and turn damage now use the same
+eight-tick hold. The native seventh parameter is also preserved per target:
+each panel receives `context+0x430+index*4` as `itemGrowth1`, so the captured
+equipment-growth `+n` animation is not discarded. Ordinary attack and turn
+damage now use the same
 `showNativeTargetResource` implementation as the already-verified target
 panels, selecting detail/compact through the live actor `+0x05` predicate.
 Both branches finish with the `0x45461C -> 0x453E32` cleanup rather than

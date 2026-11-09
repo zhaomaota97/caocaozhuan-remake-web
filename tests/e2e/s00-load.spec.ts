@@ -5592,7 +5592,8 @@ test('multi-target attack presents each native damage panel in target order',asy
     );
     if(!first||!second)throw new Error('Expected two arena enemies');
     const observed:Array<{
-      slot:number;hpDamage:number;mpDamage:number;holdTicks:number;branch:string;
+      slot:number;hpDamage:number;mpDamage:number;holdTicks:number;
+      itemGrowth:number;branch:string;
     }>=[];
     const original=port.renderer.showNativeTargetResource.bind(
       port.renderer
@@ -5601,11 +5602,14 @@ test('multi-target attack presents each native damage panel in target order',asy
       observed.push({
         slot:unit.slot,hpDamage:input.hpChange,
         mpDamage:input.mpChange,holdTicks:input.finalFlag!==0?8:4,
+        itemGrowth:input.itemGrowth1,
         branch:input.branch
       });
       return true;
     };
     const context={bytes:new Uint8Array(0x614)};
+    new DataView(context.bytes.buffer).setUint32(0x430,2,true);
+    new DataView(context.bytes.buffer).setUint32(0x434,5,true);
     try{
       await session.presentNativeAttackDamagePanels(
         context,first,7,2,[
@@ -5620,11 +5624,11 @@ test('multi-target attack presents each native damage panel in target order',asy
   expect(calls.observed).toEqual([
     {
       slot:calls.firstSlot,hpDamage:7,mpDamage:2,holdTicks:8,
-      branch:expect.any(String)
+      itemGrowth:2,branch:expect.any(String)
     },
     {
       slot:calls.secondSlot,hpDamage:9,mpDamage:1,holdTicks:8,
-      branch:expect.any(String)
+      itemGrowth:5,branch:expect.any(String)
     }
   ]);
 });

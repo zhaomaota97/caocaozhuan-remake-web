@@ -12783,7 +12783,8 @@ export class S00Session {
 
   /** Present one 0x450984 target-resource result with the live actor branch. */
   private async presentNativeDamageResource(
-    unit:S00UnitView,hpDamage:number,mpDamage:number,holdTicks:number
+    unit:S00UnitView,hpDamage:number,mpDamage:number,holdTicks:number,
+    itemGrowth1=0
   ):Promise<boolean>{
     if(hpDamage===0&&mpDamage===0)return false;
     const actor=this.actorRecord(unit);
@@ -12791,7 +12792,7 @@ export class S00Session {
     return this.renderer.showNativeTargetResource(unit,{
       branch:nativeActorClassByte5Empty(actor)?'detail':'compact',
       hpChange:hpDamage,mpChange:mpDamage,statusChange:0,
-      itemGrowth0:0,itemGrowth1:0,
+      itemGrowth0:0,itemGrowth1:itemGrowth1>>>0,
       finalFlag:holdTicks>=8?1:0,zeroMode:0,
       currentHp:this.nativeActorHpForSlot(unit.slot),
       currentMp:this.nativeActorMpForSlot(unit.slot),
@@ -12816,12 +12817,21 @@ export class S00Session {
     }>
   ):Promise<void>{
     const holdTicks=(context.bytes[0x424]??0)===0?8:4;
+    const growthAt=(index:number)=>{
+      const offset=0x430+index*4;
+      return (
+        context.bytes[offset]|(context.bytes[offset+1]<<8)|
+        (context.bytes[offset+2]<<16)|(context.bytes[offset+3]<<24)
+      )>>>0;
+    };
     await this.presentNativeDamageResource(
-      defender,hpDamage,mpDamage,holdTicks
+      defender,hpDamage,mpDamage,holdTicks,growthAt(0)
     );
-    for(const target of additionalTargets){
+    for(let index=0;index<additionalTargets.length;index++){
+      const target=additionalTargets[index]!;
       await this.presentNativeDamageResource(
-        target.unit,target.hpDamage,target.mpDamage,holdTicks
+        target.unit,target.hpDamage,target.mpDamage,holdTicks,
+        growthAt(index+1)
       );
     }
   }
