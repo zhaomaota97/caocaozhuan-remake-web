@@ -12140,6 +12140,8 @@ test('R_28 stores party setup and the sortie callback opens its chooser',async({
     data.setUint32(0x110,0,true);
     session.hoverPartySetupCandidateAt(10,10);
     const shown=renderer.nativePartySetupTooltipState();
+    session.hoverPartySetupCandidateAt(-1,-1);
+    const movedAway=renderer.nativePartySetupTooltipState();
     session.leavePartySetupCandidate();
     const hidden=renderer.nativePartySetupTooltipState();
     const savedView=renderer.partySetupView;
@@ -12149,9 +12151,10 @@ test('R_28 stores party setup and the sortie callback opens its chooser',async({
     await renderer.showNativePartySetup(savedView);
     const reopened=renderer.nativePartySetupTooltipState();
     data.setUint32(0x110,required,true);
-    return {shown,hidden,closed,reopened};
+    return {shown,movedAway,hidden,closed,reopened};
   });
   expect(tooltip.shown).toMatchObject({candidate:0,text:expect.any(String)});
+  expect(tooltip.movedAway).toBeUndefined();
   expect(tooltip.hidden).toBeUndefined();
   expect(tooltip.closed).toBeUndefined();
   expect(tooltip.reopened).toBeUndefined();

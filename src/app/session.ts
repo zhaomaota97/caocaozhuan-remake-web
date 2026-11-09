@@ -896,7 +896,10 @@ export class S00Session {
     return {
       playSelectionSound:(sound)=>this.sound.playWrapper(sound),
       redrawSelectedSlot:()=>this.onChange(),
-      redrawCandidate:()=>this.onChange(),
+      redrawCandidate:()=>{
+        this.renderer.clearNativePartySetupTooltip();
+        this.onChange();
+      },
       updateDerivedView:()=>this.onChange(),
       updateDetails:()=>this.onChange(),
       showTooltip:(candidate)=>this.renderer.showNativePartySetupTooltip(candidate),

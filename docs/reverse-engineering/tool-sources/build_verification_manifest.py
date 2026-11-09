@@ -2252,6 +2252,7 @@ def main():
         and 'centers 0x45CAE9 tooltip names by GBK byte length' in evidence_file(
             'tests/unit/party-setup.test.ts').read_text(encoding='utf-8')
         and 'expect(tooltip.shown).toMatchObject' in s00_load_test
+        and 'expect(tooltip.movedAway).toBeUndefined()' in s00_load_test
         and 'expect(tooltip.hidden).toBeUndefined()' in s00_load_test
         and 'expect(tooltip.closed).toBeUndefined()' in s00_load_test
         and 'expect(tooltip.reopened).toBeUndefined()' in s00_load_test
@@ -2264,7 +2265,7 @@ def main():
             'src/host/battleCanvas.ts',
             'src/app/session.ts',
         )),
-        'Verified for tooltip creation on non-required candidates, native candidate-grid text coordinates, 0x47FC5A GBK byte-length centering, shadowed name rendering, state exposure, mouse-leave restoration and close/reopen state clearing. Exact captured pixel identity for every party-setup candidate name remains host glyph coverage.')
+        'Verified for tooltip creation on non-required candidates, native candidate-grid text coordinates, 0x47FC5A GBK byte-length centering, shadowed name rendering, state exposure, replacement/empty-cell clearing, mouse-leave restoration and close/reopen state clearing. Exact captured pixel identity for every party-setup candidate name remains host glyph coverage.')
     add('EEX area occupancy and control statuses','docs/native-main/pseudocode/0045a80f.c; docs/native-main/pseudocode/00413ef1.c; docs/native-main/pseudocode/0041431e.c; docs/native-main/pseudocode/00414f42.c; tests/unit/eex.test.ts; tests/unit/eex-command-handlers.test.ts; tests/unit/scenario-loader.test.ts; tests/unit/scenario-branch-audit.test.ts; src/native/script/handlers.ts; src/native/script/duelHandlers.ts; src/native/script/runner.ts; src/app/session.ts','area effect targets resolve through live occupancy slots; opcode 30 stops with native status 2; status-5 sentinels propagate as unsupported across 34 affected opcodes; S01-S57 loading and all captured branches pass',
         all((ROOT/path).is_file() for path in (
             'docs/native-main/pseudocode/0045a80f.c',

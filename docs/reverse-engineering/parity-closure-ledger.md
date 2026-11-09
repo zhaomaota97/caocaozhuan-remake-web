@@ -4168,7 +4168,8 @@ mouse-leave path. The focused R_28 E2E forces a non-required candidate,
 observes the tooltip state and name, leaves the candidate area, and requires
 the tooltip to disappear. Closing and reopening the party-setup window also
 clears any pending tooltip state before the next view is installed, preventing
-a stale candidate name from appearing on reopen.
+a stale candidate name from appearing on reopen. Candidate redraw also clears
+the prior tooltip before installing a replacement or an empty-cell hover.
 
 ### Target-resource branch correction (2026-11-10)
 

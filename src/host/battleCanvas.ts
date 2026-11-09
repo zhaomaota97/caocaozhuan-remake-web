@@ -18419,9 +18419,14 @@ export class BattleCanvas {
   }
 
   restoreNativePartySetupTooltip():void{
-    if(!this.partySetupTooltip)return;
-    this.partySetupTooltip=undefined;
+    if(!this.clearNativePartySetupTooltip())return;
     this.draw();
+  }
+
+  clearNativePartySetupTooltip():boolean{
+    if(!this.partySetupTooltip)return false;
+    this.partySetupTooltip=undefined;
+    return true;
   }
 
   nativePartySetupTooltipState(){
