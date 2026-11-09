@@ -4040,14 +4040,17 @@ dialogue is open, and the marker RGBA FNV hash. Exact wall-clock start deltas
 and palette-phase alignment remain open.
 
 The complete first R_00 dialogue segment now has a native sequence fixture.
-Starting from main-menu new game, Web advances through the same 22
+Starting from main-menu new game, Web advances through the same 27
 `0x42D5F1` panels and compares the matching live `0x49CF68` record at each
 call. The route repeatedly returns to the three live identities
 `4277/4096/4253`; later panels transition between direction `1/2` for
 identity `4096` and direction `3` for identity `4253` without changing the
-record owners. The test compares the complete unit/effect record, active flags,
+record owners before identity `4278` joins near the battle handoff. The test
+compares the complete unit/effect record, active flags,
 cell coordinates, signed screen projection, direction, state, path bits and
-path offsets. All 22 calls currently match. Evidence is
+path offsets. All 27 calls currently match, and clicking through the final
+prompts reaches runtime mode 3 with a non-empty native battle render order.
+Evidence is
 `tests/fixtures/native-r00-dialogue-effect-sequence.json` and the focused
 `R00 opening dialogue panels preserve native effect records` E2E.
 

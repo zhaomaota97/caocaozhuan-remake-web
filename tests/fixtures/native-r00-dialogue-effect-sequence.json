@@ -1,159 +1,572 @@
 {
-  "source": "analysis/live-startup-20261109-120924/events.jsonl",
+  "source": "analysis/live-startup-20261109-132929/events.jsonl",
   "calls": [
     {
       "call": 1,
-      "observedAt": 1794196098.4335546,
+      "observedAt": 1794202184.7657013,
       "unitId": 181,
       "identity": 4277,
-      "effects": [{"index": 0, "identity": 4277, "active": 49153, "x": 40, "y": 45, "screenX": 272, "screenY": 124, "direction": 0, "state": 4, "pathBit": 65535, "pathOffset": 21}]
+      "effects": [
+        {
+          "index": 0,
+          "identity": 4277,
+          "active": 49153,
+          "x": 40,
+          "y": 45,
+          "screenX": 272,
+          "screenY": 124,
+          "direction": 0,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 21
+        }
+      ]
     },
     {
       "call": 2,
-      "observedAt": 1794196101.2191668,
+      "observedAt": 1794202186.0729241,
       "unitId": 0,
       "identity": 4096,
-      "effects": [{"index": 1, "identity": 4096, "active": 32769, "x": 40, "y": 35, "screenX": 352, "screenY": 84, "direction": 2, "state": 4, "pathBit": 65535, "pathOffset": 1045}]
+      "effects": [
+        {
+          "index": 1,
+          "identity": 4096,
+          "active": 32769,
+          "x": 40,
+          "y": 35,
+          "screenX": 352,
+          "screenY": 84,
+          "direction": 2,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 1045
+        }
+      ]
     },
     {
       "call": 3,
-      "observedAt": 1794196106.1357625,
+      "observedAt": 1794202190.0578506,
       "unitId": 157,
       "identity": 4253,
-      "effects": [{"index": 2, "identity": 4253, "active": 49153, "x": 54, "y": 50, "screenX": 344, "screenY": 200, "direction": 3, "state": 4, "pathBit": 65535, "pathOffset": 3088}]
+      "effects": [
+        {
+          "index": 2,
+          "identity": 4253,
+          "active": 49153,
+          "x": 54,
+          "y": 50,
+          "screenX": 344,
+          "screenY": 200,
+          "direction": 3,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 3088
+        }
+      ]
     },
     {
       "call": 4,
-      "observedAt": 1794196108.6097147,
+      "observedAt": 1794202191.4699771,
       "unitId": 181,
       "identity": 4277,
-      "effects": [{"index": 0, "identity": 4277, "active": 49153, "x": 40, "y": 60, "screenX": 152, "screenY": 184, "direction": 1, "state": 4, "pathBit": 65535, "pathOffset": 16}]
+      "effects": [
+        {
+          "index": 0,
+          "identity": 4277,
+          "active": 49153,
+          "x": 40,
+          "y": 60,
+          "screenX": 152,
+          "screenY": 184,
+          "direction": 1,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 16
+        }
+      ]
     },
     {
       "call": 5,
-      "observedAt": 1794196112.1782556,
+      "observedAt": 1794202194.0428898,
       "unitId": 0,
       "identity": 4096,
-      "effects": [{"index": 1, "identity": 4096, "active": 32769, "x": 40, "y": 50, "screenX": 232, "screenY": 144, "direction": 2, "state": 4, "pathBit": 65535, "pathOffset": 1040}]
+      "effects": [
+        {
+          "index": 1,
+          "identity": 4096,
+          "active": 32769,
+          "x": 40,
+          "y": 50,
+          "screenX": 232,
+          "screenY": 144,
+          "direction": 2,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 1040
+        }
+      ]
     },
     {
       "call": 6,
-      "observedAt": 1794196115.7771575,
+      "observedAt": 1794202196.6498275,
       "unitId": 0,
       "identity": 4096,
-      "effects": [{"index": 1, "identity": 4096, "active": 32769, "x": 40, "y": 50, "screenX": 232, "screenY": 144, "direction": 1, "state": 4, "pathBit": 65535, "pathOffset": 1040}]
+      "effects": [
+        {
+          "index": 1,
+          "identity": 4096,
+          "active": 32769,
+          "x": 40,
+          "y": 50,
+          "screenX": 232,
+          "screenY": 144,
+          "direction": 1,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 1040
+        }
+      ]
     },
     {
       "call": 7,
-      "observedAt": 1794196119.3677828,
+      "observedAt": 1794202199.259491,
       "unitId": 157,
       "identity": 4253,
-      "effects": [{"index": 2, "identity": 4253, "active": 49153, "x": 54, "y": 50, "screenX": 344, "screenY": 200, "direction": 3, "state": 4, "pathBit": 65535, "pathOffset": 3088}]
+      "effects": [
+        {
+          "index": 2,
+          "identity": 4253,
+          "active": 49153,
+          "x": 54,
+          "y": 50,
+          "screenX": 344,
+          "screenY": 200,
+          "direction": 3,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 3088
+        }
+      ]
     },
     {
       "call": 8,
-      "observedAt": 1794197396.2491884,
+      "observedAt": 1794202201.8705835,
       "unitId": 181,
       "identity": 4277,
-      "effects": [{"index": 0, "identity": 4277, "active": 49153, "x": 40, "y": 60, "screenX": 152, "screenY": 184, "direction": 1, "state": 4, "pathBit": 65535, "pathOffset": 16}]
+      "effects": [
+        {
+          "index": 0,
+          "identity": 4277,
+          "active": 49153,
+          "x": 40,
+          "y": 60,
+          "screenX": 152,
+          "screenY": 184,
+          "direction": 1,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 16
+        }
+      ]
     },
     {
       "call": 9,
-      "observedAt": 1794197398.8461666,
+      "observedAt": 1794202204.477721,
       "unitId": 0,
       "identity": 4096,
-      "effects": [{"index": 1, "identity": 4096, "active": 32769, "x": 40, "y": 50, "screenX": 232, "screenY": 144, "direction": 2, "state": 4, "pathBit": 65535, "pathOffset": 1040}]
+      "effects": [
+        {
+          "index": 1,
+          "identity": 4096,
+          "active": 32769,
+          "x": 40,
+          "y": 50,
+          "screenX": 232,
+          "screenY": 144,
+          "direction": 2,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 1040
+        }
+      ]
     },
     {
       "call": 10,
-      "observedAt": 1794197401.4442785,
+      "observedAt": 1794202207.0919592,
       "unitId": 0,
       "identity": 4096,
-      "effects": [{"index": 1, "identity": 4096, "active": 32769, "x": 40, "y": 50, "screenX": 232, "screenY": 144, "direction": 1, "state": 4, "pathBit": 65535, "pathOffset": 1040}]
+      "effects": [
+        {
+          "index": 1,
+          "identity": 4096,
+          "active": 32769,
+          "x": 40,
+          "y": 50,
+          "screenX": 232,
+          "screenY": 144,
+          "direction": 1,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 1040
+        }
+      ]
     },
     {
       "call": 11,
-      "observedAt": 1794197404.0075502,
+      "observedAt": 1794202209.6552877,
       "unitId": 157,
       "identity": 4253,
-      "effects": [{"index": 2, "identity": 4253, "active": 49153, "x": 54, "y": 50, "screenX": 344, "screenY": 200, "direction": 3, "state": 4, "pathBit": 65535, "pathOffset": 3088}]
+      "effects": [
+        {
+          "index": 2,
+          "identity": 4253,
+          "active": 49153,
+          "x": 54,
+          "y": 50,
+          "screenX": 344,
+          "screenY": 200,
+          "direction": 3,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 3088
+        }
+      ]
     },
     {
       "call": 12,
-      "observedAt": 1794197406.5651414,
+      "observedAt": 1794202212.222221,
       "unitId": 0,
       "identity": 4096,
-      "effects": [{"index": 1, "identity": 4096, "active": 32769, "x": 40, "y": 50, "screenX": 232, "screenY": 144, "direction": 1, "state": 4, "pathBit": 65535, "pathOffset": 1040}]
+      "effects": [
+        {
+          "index": 1,
+          "identity": 4096,
+          "active": 32769,
+          "x": 40,
+          "y": 50,
+          "screenX": 232,
+          "screenY": 144,
+          "direction": 1,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 1040
+        }
+      ]
     },
     {
       "call": 13,
-      "observedAt": 1794197409.1284616,
+      "observedAt": 1794202214.7895975,
       "unitId": 157,
       "identity": 4253,
-      "effects": [{"index": 2, "identity": 4253, "active": 49153, "x": 54, "y": 50, "screenX": 344, "screenY": 200, "direction": 3, "state": 4, "pathBit": 65535, "pathOffset": 3088}]
+      "effects": [
+        {
+          "index": 2,
+          "identity": 4253,
+          "active": 49153,
+          "x": 54,
+          "y": 50,
+          "screenX": 344,
+          "screenY": 200,
+          "direction": 3,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 3088
+        }
+      ]
     },
     {
       "call": 14,
-      "observedAt": 1794197411.690375,
+      "observedAt": 1794202217.3515496,
       "unitId": 181,
       "identity": 4277,
-      "effects": [{"index": 0, "identity": 4277, "active": 49153, "x": 40, "y": 60, "screenX": 152, "screenY": 184, "direction": 1, "state": 4, "pathBit": 65535, "pathOffset": 16}]
+      "effects": [
+        {
+          "index": 0,
+          "identity": 4277,
+          "active": 49153,
+          "x": 40,
+          "y": 60,
+          "screenX": 152,
+          "screenY": 184,
+          "direction": 1,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 16
+        }
+      ]
     },
     {
       "call": 15,
-      "observedAt": 1794197414.2522354,
+      "observedAt": 1794202219.9166336,
       "unitId": 0,
       "identity": 4096,
-      "effects": [{"index": 1, "identity": 4096, "active": 32769, "x": 40, "y": 50, "screenX": 232, "screenY": 144, "direction": 1, "state": 4, "pathBit": 65535, "pathOffset": 1040}]
+      "effects": [
+        {
+          "index": 1,
+          "identity": 4096,
+          "active": 32769,
+          "x": 40,
+          "y": 50,
+          "screenX": 232,
+          "screenY": 144,
+          "direction": 1,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 1040
+        }
+      ]
     },
     {
       "call": 16,
-      "observedAt": 1794197416.815693,
+      "observedAt": 1794202222.4812996,
       "unitId": 0,
       "identity": 4096,
-      "effects": [{"index": 1, "identity": 4096, "active": 32769, "x": 40, "y": 50, "screenX": 232, "screenY": 144, "direction": 1, "state": 4, "pathBit": 65535, "pathOffset": 1040}]
+      "effects": [
+        {
+          "index": 1,
+          "identity": 4096,
+          "active": 32769,
+          "x": 40,
+          "y": 50,
+          "screenX": 232,
+          "screenY": 144,
+          "direction": 1,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 1040
+        }
+      ]
     },
     {
       "call": 17,
-      "observedAt": 1794197419.3798916,
+      "observedAt": 1794202225.0452926,
       "unitId": 157,
       "identity": 4253,
-      "effects": [{"index": 2, "identity": 4253, "active": 49153, "x": 54, "y": 50, "screenX": 344, "screenY": 200, "direction": 3, "state": 4, "pathBit": 65535, "pathOffset": 3088}]
+      "effects": [
+        {
+          "index": 2,
+          "identity": 4253,
+          "active": 49153,
+          "x": 54,
+          "y": 50,
+          "screenX": 344,
+          "screenY": 200,
+          "direction": 3,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 3088
+        }
+      ]
     },
     {
       "call": 18,
-      "observedAt": 1794197421.9428031,
+      "observedAt": 1794202227.608036,
       "unitId": 0,
       "identity": 4096,
-      "effects": [{"index": 1, "identity": 4096, "active": 32769, "x": 40, "y": 50, "screenX": 232, "screenY": 144, "direction": 1, "state": 4, "pathBit": 65535, "pathOffset": 1040}]
+      "effects": [
+        {
+          "index": 1,
+          "identity": 4096,
+          "active": 32769,
+          "x": 40,
+          "y": 50,
+          "screenX": 232,
+          "screenY": 144,
+          "direction": 1,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 1040
+        }
+      ]
     },
     {
       "call": 19,
-      "observedAt": 1794197428.600031,
+      "observedAt": 1794202234.257029,
       "unitId": 0,
       "identity": 4096,
-      "effects": [{"index": 1, "identity": 4096, "active": 32769, "x": 40, "y": 50, "screenX": 232, "screenY": 144, "direction": 1, "state": 4, "pathBit": 65535, "pathOffset": 1040}]
+      "effects": [
+        {
+          "index": 1,
+          "identity": 4096,
+          "active": 32769,
+          "x": 40,
+          "y": 50,
+          "screenX": 232,
+          "screenY": 144,
+          "direction": 1,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 1040
+        }
+      ]
     },
     {
       "call": 20,
-      "observedAt": 1794197429.665262,
+      "observedAt": 1794202235.343635,
       "unitId": 157,
       "identity": 4253,
-      "effects": [{"index": 2, "identity": 4253, "active": 49153, "x": 54, "y": 50, "screenX": 344, "screenY": 200, "direction": 3, "state": 4, "pathBit": 65535, "pathOffset": 3088}]
+      "effects": [
+        {
+          "index": 2,
+          "identity": 4253,
+          "active": 49153,
+          "x": 54,
+          "y": 50,
+          "screenX": 344,
+          "screenY": 200,
+          "direction": 3,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 3088
+        }
+      ]
     },
     {
       "call": 21,
-      "observedAt": 1794197432.2271802,
+      "observedAt": 1794202237.9104822,
       "unitId": 157,
       "identity": 4253,
-      "effects": [{"index": 2, "identity": 4253, "active": 49153, "x": 54, "y": 50, "screenX": 344, "screenY": 200, "direction": 3, "state": 4, "pathBit": 65535, "pathOffset": 3088}]
+      "effects": [
+        {
+          "index": 2,
+          "identity": 4253,
+          "active": 49153,
+          "x": 54,
+          "y": 50,
+          "screenX": 344,
+          "screenY": 200,
+          "direction": 3,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 3088
+        }
+      ]
     },
     {
       "call": 22,
-      "observedAt": 1794197435.1133475,
+      "observedAt": 1794202240.8167837,
       "unitId": 0,
       "identity": 4096,
-      "effects": [{"index": 1, "identity": 4096, "active": 32769, "x": 40, "y": 50, "screenX": 232, "screenY": 144, "direction": 1, "state": 4, "pathBit": 65535, "pathOffset": 1040}]
+      "effects": [
+        {
+          "index": 1,
+          "identity": 4096,
+          "active": 32769,
+          "x": 40,
+          "y": 50,
+          "screenX": 232,
+          "screenY": 144,
+          "direction": 1,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 1040
+        }
+      ]
+    },
+    {
+      "call": 23,
+      "observedAt": 1794202243.4428325,
+      "unitId": 0,
+      "identity": 4096,
+      "effects": [
+        {
+          "index": 1,
+          "identity": 4096,
+          "active": 32769,
+          "x": 40,
+          "y": 50,
+          "screenX": 232,
+          "screenY": 144,
+          "direction": 2,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 1040
+        }
+      ]
+    },
+    {
+      "call": 24,
+      "observedAt": 1794202246.0637674,
+      "unitId": 181,
+      "identity": 4277,
+      "effects": [
+        {
+          "index": 0,
+          "identity": 4277,
+          "active": 49153,
+          "x": 40,
+          "y": 60,
+          "screenX": 152,
+          "screenY": 184,
+          "direction": 0,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 16
+        }
+      ]
+    },
+    {
+      "call": 25,
+      "observedAt": 1794202248.347372,
+      "unitId": 182,
+      "identity": 4278,
+      "effects": [
+        {
+          "index": 3,
+          "identity": 4278,
+          "active": 49153,
+          "x": 40,
+          "y": 40,
+          "screenX": 312,
+          "screenY": 104,
+          "direction": 2,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 2064
+        }
+      ]
+    },
+    {
+      "call": 26,
+      "observedAt": 1794202254.015079,
+      "unitId": 157,
+      "identity": 4253,
+      "effects": [
+        {
+          "index": 2,
+          "identity": 4253,
+          "active": 49153,
+          "x": 54,
+          "y": 20,
+          "screenX": 584,
+          "screenY": 80,
+          "direction": 2,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 3103
+        }
+      ]
+    },
+    {
+      "call": 27,
+      "observedAt": 1794202254.4583075,
+      "unitId": 157,
+      "identity": 4253,
+      "effects": [
+        {
+          "index": 2,
+          "identity": 4253,
+          "active": 49153,
+          "x": 54,
+          "y": 20,
+          "screenX": 584,
+          "screenY": 80,
+          "direction": 2,
+          "state": 4,
+          "pathBit": 65535,
+          "pathOffset": 3103
+        }
+      ]
     }
   ]
 }

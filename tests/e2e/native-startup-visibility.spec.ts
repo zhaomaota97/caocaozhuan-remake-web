@@ -277,14 +277,37 @@ test('R00 opening dialogue panels preserve native effect records',async({page})=
     },{identity:expected.identity});
     expect(actual.unitId).toBe(expected.unitId);
     expect(actual.effects).toEqual(expected.effects);
-    if(expected.call<nativeR00DialogueSequence.calls.length){
-      await page.evaluate(()=>{
-        document.querySelector<HTMLCanvasElement>('#battle')!.dispatchEvent(
-          new PointerEvent('pointerdown',{bubbles:true,button:0})
-        );
-      });
-    }
+    await page.evaluate(()=>{
+      document.querySelector<HTMLCanvasElement>('#battle')!.dispatchEvent(
+        new PointerEvent('pointerdown',{bubbles:true,button:0})
+      );
+    });
   }
+  await expect.poll(()=>page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const result={
+      runtimeMode:port.state.memory.readU8(0x004ac63c),
+      dialogue:Boolean(port.renderer.nativeDialogueState()),
+      battleRenderEntries:port.renderer.nativeBattleRenderOrder().length
+    };
+    if(
+      result.runtimeMode===3&&!result.dialogue
+      &&result.battleRenderEntries>0
+    )return {...result,ready:true};
+    const state=port.renderer.nativeDialogueState();
+    if(state?.choices){
+      document.querySelector<HTMLButtonElement>('#dialogue-choices button')?.click();
+    }else if(state){
+      const next=document.querySelector<HTMLButtonElement>('#dialogue-next');
+      if(next&&!next.hidden)next.click();
+      document.querySelector<HTMLCanvasElement>('#battle')?.dispatchEvent(
+        new PointerEvent('pointerdown',{bubbles:true,button:0})
+      );
+    }
+    return {...result,ready:false};
+  }),{timeout:60_000}).toMatchObject({
+    ready:true,runtimeMode:3,dialogue:false
+  });
 });
 
 test('R00 moving effect records preserve native tick cells and projected fields',async({page})=>{
