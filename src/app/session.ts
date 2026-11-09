@@ -7902,6 +7902,18 @@ export class S00Session {
     // 0x42C223/0x44F053. Do not let the hovered unit's transient information
     // row remain above the incoming phase banner while the side loop runs.
     this.renderer.clearNativeBattleUnitInformationOverlay();
+    // The 0x44EEC5 while-condition is evaluated before 0x44ED93. If the
+    // current zero-based index is already at the limit (including zero), the
+    // terminal tail runs without starting another ally or enemy AI pass.
+    if(this.nativeBattleTurnIndex>=this.turnLimit){
+      this.busy=true;
+      try{
+        await this.applyNativeTurnLimitBoundary();
+        return true;
+      }finally{
+        this.busy=false;
+      }
+    }
     // The native battle session may reset its internal +0x02 index when EEX
     // creates a follow-up session. The campaign-facing turn label is monotonic
     // and is not reset with that internal session index.

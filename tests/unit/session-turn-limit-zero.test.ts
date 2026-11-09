@@ -51,6 +51,25 @@ describe('S00Session native turn-limit boundary',()=>{
     expect(finished).toBe(true);
   });
 
+  it('checks the native loop gate before starting either AI side',async()=>{
+    let aiPasses=0;
+    let boundaries=0;
+    const session=Object.create(S00Session.prototype) as any;
+    Object.assign(session,{
+      busy:false,openingComplete:true,currentSide:'player',
+      nativeBattleTurnIndex:0,turnLimit:0,
+      state:{memory:{readU8:()=>0}},
+      renderer:{clearNativeBattleUnitInformationOverlay:()=>{}},
+      runAiSide:async()=>{aiPasses++;},
+      applyNativeTurnLimitBoundary:async()=>{boundaries++;return true;}
+    });
+
+    expect(await session.endTurn()).toBe(true);
+    expect(aiPasses).toBe(0);
+    expect(boundaries).toBe(1);
+    expect(session.busy).toBe(false);
+  });
+
   it('retires an actor-table slot without a cached unit view',()=>{
     const base=0x00400000;
     const bytes=new Uint8Array(0xc0000);

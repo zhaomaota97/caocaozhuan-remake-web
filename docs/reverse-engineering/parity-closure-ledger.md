@@ -3870,6 +3870,9 @@ occupancy writes; the same test observes every native slot and the absent-view
 retirement at slot `12`. The terminal-scan flag is set as soon as any
 unit-id-zero slot is found, matching the pseudocode; an already-terminal
 record therefore cannot incorrectly unlock the first-class-2 fallback.
+The `S00Session.endTurn` entry now evaluates the same `index >= limit` gate
+before `0x44ED93`: a zero limit starts neither AI side and goes directly to the
+terminal tail.
 
 The same audit found an independent opcode 66/67 state defect. Native
 `0x411D63/0x411D8E` invoke `0x44C658/0x44C74D`, which may write interpreter
