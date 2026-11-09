@@ -3605,7 +3605,8 @@ export class S00Session {
             currentStatus:this.state.memory.readU8(
               this.nativeCharacterAddressForUnit(target)+0x2d
             ),
-            frameCellX:frame&0xff,frameCellY:(frame>>>8)&0xff
+            frameCellX:frame&0xff,frameCellY:(frame>>>8)&0xff,
+            objectSelector:actor.bytes[4]??0xff
           });
         };
         return 0;
@@ -6724,7 +6725,8 @@ export class S00Session {
                 finalFlag:zeroMode,zeroMode:presentationValue,
                 currentHp,currentMp,currentStatus,
                 frameCellX:frameCoordinate&0xff,
-                frameCellY:(frameCoordinate>>>8)&0xff
+                frameCellY:(frameCoordinate>>>8)&0xff,
+                objectSelector:objectId&0xff
               });
               commitSlot(targetSlot&255);
             });
@@ -12642,7 +12644,8 @@ export class S00Session {
               zeroMode:Number(args[6]??0)>>>0,
               currentHp,currentMp,
               currentStatus:this.state.memory.readU8(characterAddress+0x2d),
-              frameCellX:frame&0xff,frameCellY:(frame>>>8)&0xff
+              frameCellX:frame&0xff,frameCellY:(frame>>>8)&0xff,
+              objectSelector:attacker.slot
             }).then(()=>undefined);
           }
           return 0;

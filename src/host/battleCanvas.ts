@@ -1244,6 +1244,7 @@ export class BattleCanvas {
     frames:Array<{hp:number;mp:number}>;
     itemFrames:number;finalWait:number;
     currentStatus:number;frameCellX:number;frameCellY:number;
+    objectSelector:number;
     cameraX:number;cameraY:number;viewportWidth:number;viewportHeight:number;
   }>=[];
   private readonly rangeViewPresentationHistory:Array<{
@@ -7916,6 +7917,7 @@ export class BattleCanvas {
         itemFrames,finalWait,
         currentStatus:input.currentStatus,
         frameCellX,frameCellY,
+        objectSelector:(input.objectSelector??unit.slot)&0xff,
         cameraX:this.cameraX,cameraY:this.cameraY,
         viewportWidth:new DataView(this.battlefieldRangeView.bytes.buffer)
           .getUint32(0x14,true),
@@ -8023,6 +8025,7 @@ export class BattleCanvas {
       unitId:this.unitId(unit),branch:input.branch,frames,finalWait,itemFrames,
       currentStatus:input.currentStatus,
       frameCellX:input.frameCellX,frameCellY:input.frameCellY,
+      objectSelector:(input.objectSelector??unit.slot)&0xff,
       cameraX:this.cameraX,cameraY:this.cameraY,
       viewportWidth:new DataView(this.battlefieldRangeView.bytes.buffer)
         .getUint32(0x14,true),

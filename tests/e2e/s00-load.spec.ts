@@ -5704,7 +5704,7 @@ test('compact target resources render the native panel overlay',async({page})=>{
         branch:'compact',hpChange:3,mpChange:1,statusChange:0,
         itemGrowth0:0,itemGrowth1:0,finalFlag:1,zeroMode:0,
         currentHp:unit.hp,currentMp:unit.mp,currentStatus:0,
-        frameCellX:unit.x,frameCellY:unit.y
+        frameCellX:unit.x,frameCellY:unit.y,objectSelector:7
       });
     }finally{
       renderer.drawNativeTargetResourceOverlay=original;
@@ -5727,7 +5727,7 @@ test('compact target resources render the native panel overlay',async({page})=>{
   expect(result.pendingAfterPanel).toBe(0);
   expect(result.animationPhase).toBe(2);
   expect(result.history).toMatchObject({
-    branch:'compact',unitId:0,itemFrames:0,finalWait:8
+    branch:'compact',unitId:0,itemFrames:0,finalWait:8,objectSelector:7
   });
 });
 
