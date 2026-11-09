@@ -5603,6 +5603,8 @@ test('compact target resources render the native panel overlay',async({page})=>{
     const renderer=port.renderer;
     const unit=port.state.units.find((row:any)=>row.slot===0);
     if(!unit)throw new Error('Expected arena slot zero');
+    port.state.memory.writeU8(0x004b3d0d,2);
+    renderer.animating=true;
     let overlayDraws=0;
     const original=renderer.drawNativeTargetResourceOverlay.bind(renderer);
     renderer.drawNativeTargetResourceOverlay=()=>{
@@ -5618,13 +5620,16 @@ test('compact target resources render the native panel overlay',async({page})=>{
       });
     }finally{
       renderer.drawNativeTargetResourceOverlay=original;
+      renderer.animating=false;
     }
     return{
       overlayDraws,
+      animationPhase:port.state.memory.readU8(0x004b3d0d),
       history:renderer.nativeTargetResourcePresentationState().at(-1)
     };
   });
   expect(result.overlayDraws).toBeGreaterThan(1);
+  expect(result.animationPhase).toBe(2);
   expect(result.history).toMatchObject({
     branch:'compact',unitId:0,itemFrames:0,finalWait:8
   });

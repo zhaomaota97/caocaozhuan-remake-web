@@ -87,7 +87,11 @@ for `0x450036`: 4x3 viewport projection, name/class/level, three rolling
 gauges, icons and native close cadence. The text-only compact substitute was
 removed while the public presentation history still records the requested
 compact branch. A focused E2E requires multiple overlay draws from a compact
-request and confirms the compact history/final-wait record.
+request and confirms the compact history/final-wait record. The phase-0/1
+pre-dark captures temporarily write global byte `0x4B3D0D`, but `0x450036`
+does not own that global. Web restores the caller phase before the explicit
+overlay phase override takes over; the focused E2E freezes idle ticks and
+requires the original phase after completion.
 After the hold, Web now executes the same `0x45461C -> 0x453E32` panel tail:
 the live cursor pair `+0x54/+0x55` is cleared through the registered cursor
 function, the `0x454003` cache pair is synchronized to `0xFF`, and the pending

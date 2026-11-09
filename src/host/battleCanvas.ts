@@ -7956,6 +7956,11 @@ export class BattleCanvas {
       const darkenedFrame=this.context.getImageData(
         frameX,frameY,4*TILE,3*TILE
       );
+      // The phase writes above only construct the native pre-dark comparison
+      // surfaces. 0x450036 does not own global phase byte 0x4B3D0D, so restore
+      // the caller's phase before the animated overlay takes ownership through
+      // its explicit override.
+      this.state.memory.writeU8(0x004b3d0d,animationPhase);
       const overlay=this.nativeTargetResourceOverlay={
         unit,className,frames,frameIndex:0,
         itemGrowth0:input.itemGrowth0,itemGrowth1:input.itemGrowth1,
