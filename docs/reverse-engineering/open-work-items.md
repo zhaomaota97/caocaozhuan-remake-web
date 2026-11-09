@@ -1959,6 +1959,12 @@ selection when the removed row precedes it, and selects the rebased row. A
 focused E2E opens a three-row native roster, retires the selected middle unit,
 and requires the remaining rows `[1,3]` with selection rebased to row `0`.
 
+The final `0x43FD34(actor,0)` cleanup now enters the registered class-layer
+controller instead of directly clearing actor flag `0x08`. The controller runs
+its two native class-layer sinks in order and then clears the mirror bit. Canvas
+continues to provide the resource draw sinks and performs the post-retirement
+surface redraw described above.
+
 The scanned-target controller `0x42423A` has the same direct `0x42097A`
 dependency, called with each scanned candidate slot rather than the source
 slot. The session adapter now also routes that dependency directly. Effect 14

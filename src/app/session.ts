@@ -13210,13 +13210,14 @@ export class S00Session {
         characterAddress+0x29,Math.min(0xff,counter+1)
       );
     }
-    // 0x441744 ends with 0x43FD34(this,0), clearing mirrored-presentation
-    // bit 0x08 on the retiring actor.
-    nativeClearActorFlag0d({
+    // 0x441744 ends with 0x43FD34(this,0). The registered controller checks
+    // the existing mirror bit, runs both native class-layer render sinks and
+    // clears bit 0x08 in native order.
+    nativeRefreshBattleActorClassPresentation({
       bytes:this.state.memory.bytes.subarray(
         offset,offset+NATIVE_ACTOR_SIZE
       )
-    },8);
+    },0,{renderClassLayer:()=>{}});
     for(const reset of plan.actorByte08ModeResets??[]){
       reset.actor.bytes[0x08]=reset.byte08;
       reset.actor.bytes[0x0e]=reset.byte0e;
