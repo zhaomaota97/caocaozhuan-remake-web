@@ -14,6 +14,7 @@ import {
 import {
   nativeClearUiWord28,nativeUiRecordByte02,nativeUiSetWord3a
 } from './recordFields';
+import {nativeSetRecordDword10} from './recordLeaves';
 import type {NativeRecord} from './recordFields';
 import {
   nativeSelectOldestClass427040,nativeUpdateClassAges426f52
@@ -215,6 +216,7 @@ export const nativeResolveEffectObject426db2=defineNativeFunction(
       throw new RangeError('Native effect resource workspace is truncated');
     }
     host.attachEffectResource(object,workspace.subarray(0,size));
+    nativeSetRecordDword10(object,(cache&0xffff)*size);
     return object;
   }
 );

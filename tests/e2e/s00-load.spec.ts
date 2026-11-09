@@ -2216,7 +2216,8 @@ test('opcode 48 allocates a live native effect object',async({page})=>{
     x:0,y:68,facing:3,subtype:0
   });
   expect(result.index).toBe(result.freeIndex);
-  expect(result.sourcePointer).toBe(result.index*0x3c000);
+  expect(result.sourcePointer%0x3c000).toBe(0);
+  expect(result.sourcePointer).toBeLessThan(0x10*0x3c000);
   expect(result.active&0x8000).not.toBe(0);
   expect(result.pmapInitialization).toMatchObject({
     sceneByte:0xff,selector:0xff,archiveIndex:0,

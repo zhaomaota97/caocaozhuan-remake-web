@@ -163,10 +163,9 @@ export async function bindNativeEffectObjectSources(
     if(index>=0x80)continue;
     const object=objects[index];
     if(!object)continue;
-    const base=index*EFFECT_RESOURCE_SIZE;
-    new DataView(
+    const base=new DataView(
       object.bytes.buffer,object.bytes.byteOffset,object.bytes.byteLength
-    ).setInt32(0x10,base,true);
+    ).getUint32(0x10,true)>>>0;
     if(object.resource instanceof Uint8Array)resources.set(base,object.resource);
   }
 
@@ -223,13 +222,19 @@ export async function spawnNativeEffectObject(
     );
   }
   if(existing<0x80){
-    return {index,identity,allocated:false,sourcePointer:0};
+    const record=input.effectTable[index]!;
+    const sourcePointer=new DataView(
+      record.bytes.buffer,record.bytes.byteOffset,record.bytes.byteLength
+    ).getUint32(0x10,true)>>>0;
+    return {
+      index,identity,allocated:false,sourcePointer,
+      resource:runtime.resources.get(sourcePointer)
+    };
   }
   const record=input.effectTable[index]!;
-  const base=index*EFFECT_RESOURCE_SIZE;
-  new DataView(
+  const base=new DataView(
     record.bytes.buffer,record.bytes.byteOffset,record.bytes.byteLength
-  ).setInt32(0x10,base,true);
+  ).getUint32(0x10,true)>>>0;
   const object=runtime.objects[index];
   const resource=object?.resource instanceof Uint8Array
     ?object.resource:undefined;

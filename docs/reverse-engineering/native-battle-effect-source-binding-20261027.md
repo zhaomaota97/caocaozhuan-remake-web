@@ -107,6 +107,16 @@ are resident, so a loaded save with non-unit map effects regains its source
 without a test-only call. The focused E2E asserts the live `+0x10` value, not
 merely the binding result.
 
+The source pointer itself follows the effect cache, not the 80-slot record
+table. `0x426DB2` keeps 15 PMAPOBJ cache slots, resolves or evicts one through
+`0x426EFE/0x426FF1`, and writes record `+0x10` through `0x4728A0` as
+`cacheSlot * 0x3C000`. Web previously overwrote this value with
+`effectRecordIndex * 0x3C000` after spawn, which points at the wrong resource
+when the record and cache indices differ. `nativeResolveEffectObject426db2`
+now performs the native write, and the opcode-48/binding adapters only consume
+the resulting pointer. A focused unit fixture binds record slot `0` to cache
+slot `4` and requires `+0x10 = 0x4 * 0x3C000`.
+
 ## Final battle rendering
 
 The battle render loop previously consumed the correct `0x49CF68` order but

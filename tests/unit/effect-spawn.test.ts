@@ -197,6 +197,9 @@ describe('native effect spawn helpers',()=>{
     expect(loaded).toBe(false);
     expect(object).toBe(effects.objectSlots[0]);
     expect(attached?.length).toBe(0x3c000);
+    expect(new DataView(
+      object.bytes.buffer,object.bytes.byteOffset,object.bytes.byteLength
+    ).getUint32(0x10,true)).toBe(4*0x3c000);
   });
 
   it('presents the native fade before scanning 0x49CF30 records',async()=>{
