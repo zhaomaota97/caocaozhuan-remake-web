@@ -898,11 +898,11 @@
       "scope": "Verified for the first R_00 dialogue direction/projection, native no-tick dialogue pause, MARK.E5 marker hash, target cells, nonempty indexed PMAPOBJ render, progress-border geometry and the complete pixel-identical 640x440 frame; wall-clock-dependent later phases remain open"
     },
     {
-      "name": "R_00 opening-dialogue effect record sequence",
+      "name": "R_00 through S00 opening 0x42D5F1 call sequence",
       "evidence": "tests/fixtures/native-r00-dialogue-effect-sequence.json; analysis/live-startup-20261109-132929/events.jsonl; tests/e2e/native-startup-visibility.spec.ts; src/host/battleCanvas.ts; src/app/session.ts; docs/native-main/pseudocode/0042d5f1.c; docs/native-main/pseudocode/004289f8.c; docs/native-main/pseudocode/00428a69.c; docs/native-main/pseudocode/004132d4.c",
-      "metric": "27/27 dialogue unit/effect records and battle handoff exact: unit, identity, active flags, cell, screen projection, direction, state, path bit and path offset; handoff reaches runtime mode 3 with a non-empty native render order",
+      "metric": "51/51 unique 0x42D5F1 calls match native unit/identity/text order; first 27 story panels additionally match complete live 0x49CF68 records (active flags, cell, screen projection, direction, state, path bit, path offset); S00 branch 1/0 is restored before branch 1/1",
       "passed": true,
-      "scope": "Verified for the 27 consecutive 0x42D5F1 panels captured from main-menu new game through the first R_00 dialogue segment and the handoff to runtime mode 3 with a non-empty native render order; unitless battle-text arbitration, later dialogue segments and wall-clock animation phases remain open"
+      "scope": "Verified for 51 unique 0x42D5F1 calls across R_00 and the S00 opening through branch 1/2: native unit, identity and text order match; first 27 calls verify complete effect records, while the remaining 24 are explicitly limited to unit/identity/text parity. Later story segments and wall-clock animation phases remain open."
     },
     {
       "name": "R_00 observed moving-record cell trajectory",

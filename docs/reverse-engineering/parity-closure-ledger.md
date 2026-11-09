@@ -4061,13 +4061,18 @@ path offsets. All 27 calls currently match, and clicking through the final
 prompts reaches runtime mode 3 with a non-empty native battle render order.
 Evidence is
 `tests/fixtures/native-r00-dialogue-effect-sequence.json` and the focused
-`R00 opening dialogue panels preserve native effect records` E2E.
+`R00 through S00 opening calls preserve native text and effect records` E2E.
 
-The same native capture contains 72 additional battle-text `0x42D5F1` calls.
-They are not yet one-to-one traceable: native call 28 is unitless, while Web's
-dialogue trace advances directly to the unit-474 call. This is retained as an
-explicit battle-text arbitration boundary rather than folded into the verified
-27-panel claim.
+The same capture contains 51 unique `0x42D5F1` calls after duplicate
+observations from the `0x42D5F1`, `0x45965D` and `0x42CB6D` hooks are collapsed.
+The first 27 are R_00 story panels whose complete live `0x49CF68` records match.
+The remaining 24 are S00 opening text calls; they match native unit id, resolved
+identity and text in order, but are intentionally not claimed as per-call
+effect-record parity because the capture reports no matching live effects for
+them. In particular, Web had hard-coded the S00 handoff to branch `1/1` and
+skipped the native `1/0` call. `runS00OpeningEvent` now evaluates and runs
+branch `1/0` before branch `1/1`, and the focused E2E verifies all 51 calls,
+including the turn-two branch `1/2` text sequence.
 
 The battle effect-source binding audit exposed a related host-state violation.
 `0x428EB0` is allowed to allocate or reject a source, but it does not erase

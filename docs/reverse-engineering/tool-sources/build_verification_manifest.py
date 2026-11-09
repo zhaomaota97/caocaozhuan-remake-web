@@ -898,8 +898,18 @@ def main():
             'src/host/battleCanvas.ts').read_text(encoding='utf-8'),
         'Verified for the first R_00 dialogue direction/projection, native no-tick dialogue pause, MARK.E5 marker hash, target cells, nonempty indexed PMAPOBJ render, progress-border geometry and the complete pixel-identical 640x440 frame; wall-clock-dependent later phases remain open')
     r00_sequence_calls=r00_dialogue_sequence.get('calls',[])
-    r00_sequence=(
-        len(r00_sequence_calls)==27
+    r00_sequence_identities=[
+        (181,4277),(0,4096),(157,4253),(181,4277),(0,4096),(0,4096),
+        (157,4253),(181,4277),(0,4096),(0,4096),(157,4253),(0,4096),
+        (157,4253),(181,4277),(0,4096),(0,4096),(157,4253),(0,4096),
+        (0,4096),(157,4253),(157,4253),(0,4096),(0,4096),(181,4277),
+        (182,4278),(157,4253),(157,4253),(474,4570),(235,4331),
+        (477,4573),(334,4430),(234,4330),(210,4306),(210,4306),
+        (211,4307),(211,4307),(210,4306),(210,4306),(234,4330),
+        (146,4242),(147,4243),(210,4306),(32,4128),(3,4099),(33,4129),
+        (32,4128),(234,4330),(32,4128),(3,4099),(33,4129),(32,4128)]
+    r00_story_effect_sequence=(
+        len(r00_sequence_calls)>=27
         and [(call['unitId'],call['identity'],
               call['effects'][0]['direction'],call['effects'][0]['pathOffset'])
              for call in r00_sequence_calls[:27]]
@@ -912,7 +922,13 @@ def main():
            (0,4096,1,1040),(157,4253,3,3088),(157,4253,3,3088),
             (0,4096,1,1040),(0,4096,2,1040),(181,4277,0,16),
             (182,4278,2,2064),(157,4253,2,3103),(157,4253,2,3103)])
-    add('R_00 opening-dialogue effect record sequence',
+    r00_sequence=(
+        len(r00_sequence_calls)==51
+        and [(call['unitId'],call['identity']) for call in r00_sequence_calls]
+        ==r00_sequence_identities
+        and all(call.get('text') for call in r00_sequence_calls)
+        and r00_story_effect_sequence)
+    add('R_00 through S00 opening 0x42D5F1 call sequence',
         'tests/fixtures/native-r00-dialogue-effect-sequence.json; '
         'analysis/live-startup-20261109-132929/events.jsonl; '
         'tests/e2e/native-startup-visibility.spec.ts; '
@@ -921,15 +937,19 @@ def main():
         'docs/native-main/pseudocode/004289f8.c; '
         'docs/native-main/pseudocode/00428a69.c; '
         'docs/native-main/pseudocode/004132d4.c',
-        '27/27 dialogue unit/effect records and battle handoff exact: unit, identity, active flags, cell, screen projection, direction, state, path bit and path offset; handoff reaches runtime mode 3 with a non-empty native render order',
+        '51/51 unique 0x42D5F1 calls match native unit/identity/text order; first 27 story panels additionally match complete live 0x49CF68 records (active flags, cell, screen projection, direction, state, path bit, path offset); S00 branch 1/0 is restored before branch 1/1',
         r00_sequence
-        and 'R00 opening dialogue panels preserve native effect records' in evidence_file(
+        and 'R00 through S00 opening calls preserve native text and effect records' in evidence_file(
             'tests/e2e/native-startup-visibility.spec.ts').read_text(encoding='utf-8')
-        and 'dialogueTrace.length' in evidence_file(
+        and 'nativeTextRendererCallTrace[call-1]' in evidence_file(
             'tests/e2e/native-startup-visibility.spec.ts').read_text(encoding='utf-8')
+        and 'row=>row.segment===1&&row.branch===0' in evidence_file(
+            'src/app/session.ts').read_text(encoding='utf-8')
+        and 'nativeTextRendererCallTrace.push' in evidence_file(
+            'src/app/session.ts').read_text(encoding='utf-8')
         and 'nativeDialogueEffectMarker' in evidence_file(
             'src/host/battleCanvas.ts').read_text(encoding='utf-8'),
-        'Verified for the 27 consecutive 0x42D5F1 panels captured from main-menu new game through the first R_00 dialogue segment and the handoff to runtime mode 3 with a non-empty native render order; unitless battle-text arbitration, later dialogue segments and wall-clock animation phases remain open')
+        'Verified for 51 unique 0x42D5F1 calls across R_00 and the S00 opening through branch 1/2: native unit, identity and text order match; first 27 calls verify complete effect records, while the remaining 24 are explicitly limited to unit/identity/text parity. Later story segments and wall-clock animation phases remain open.')
     r00_trajectory=read_json('tests/fixtures/native-r00-effect-trajectories.json')
     r00_frames=read_json('tests/fixtures/native-r00-effect-sequence-frames.json')
     r00_counts={identity:len(rows) for identity,rows in

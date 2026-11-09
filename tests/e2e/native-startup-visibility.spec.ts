@@ -27,7 +27,7 @@ const nativeR00DialogueMarker=JSON.parse(readFileSync(
 const nativeR00DialogueSequence=JSON.parse(readFileSync(
   'tests/fixtures/native-r00-dialogue-effect-sequence.json','utf8'
 )) as {calls:Array<{
-  call:number;unitId:number;identity:number;effects:Array<{
+  call:number;unitId:number;identity:number;text:string;effects:Array<{
     index:number;identity:number;active:number;x:number;y:number;
     screenX:number;screenY:number;direction:number;state:number;
     pathBit:number;pathOffset:number;
@@ -237,8 +237,8 @@ test('startup and initial R00 keep campaign commands hidden',async({page})=>{
   ),{timeout:2_000}).toBeGreaterThan(0);
 });
 
-test('R00 opening dialogue panels preserve native effect records',async({page})=>{
-  test.setTimeout(120_000);
+test('R00 through S00 opening calls preserve native text and effect records',async({page})=>{
+  test.setTimeout(360_000);
   await page.goto('/?mute=1',{waitUntil:'domcontentloaded'});
   await expect.poll(()=>page.evaluate(()=>Boolean(
     (window as any).nativePort?.renderer?.nativeMainMenuState?.().visible
@@ -264,20 +264,55 @@ test('R00 opening dialogue panels preserve native effect records',async({page})=
   await page.mouse.click(start.x,start.y);
 
   for(const expected of nativeR00DialogueSequence.calls){
-    await expect.poll(()=>page.evaluate(()=>{
+    try{
+      await expect.poll(()=>page.evaluate(({targetCall})=>{
+        const port=(window as any).nativePort;
+        const state=(window as any).nativePort.renderer.nativeDialogueState();
+        if(state?.choices){
+          document.querySelector<HTMLButtonElement>(
+            '#dialogue-choices button'
+          )?.click();
+          return -1;
+        }
+        const calls=port.session.nativeTextRendererCallTrace.length;
+        if(targetCall===48&&calls===47&&!port.session.busy){
+          const pageWindow=window as any;
+          if(!pageWindow.__nativeEndTurnProbe){
+            pageWindow.__nativeEndTurnProbe={
+              openingComplete:port.session.openingComplete,
+              currentSide:port.session.currentSide,
+              currentTurn:port.session.currentTurn
+            };
+            void port.session.endTurn().then(
+              (result:boolean)=>pageWindow.__nativeEndTurnProbe.result=result,
+              (error:unknown)=>pageWindow.__nativeEndTurnProbe.error=String(error)
+            );
+          }
+        }
+        return calls;
+      },{targetCall:expected.call}),{
+        timeout:expected.call===48?120_000:30_000
+      })
+        .toBeGreaterThanOrEqual(expected.call);
+    }catch(error){
+      const diagnostic=await page.evaluate(()=>{
+        const port=(window as any).nativePort;
+        return {
+          probe:(window as any).__nativeEndTurnProbe,
+          openingComplete:port.session.openingComplete,
+          currentSide:port.session.currentSide,
+          currentTurn:port.session.currentTurn,
+          busy:port.session.busy,
+          dialogue:port.renderer.nativeDialogueState(),
+          battleText:port.renderer.nativeBattleTextState(),
+          lastUnsupported:port.session.lastUnsupported
+        };
+      });
+      throw new Error(JSON.stringify({expected:expected.call,diagnostic,error}));
+    }
+    const actual=await page.evaluate(({identity,call})=>{
       const port=(window as any).nativePort;
-      const state=(window as any).nativePort.renderer.nativeDialogueState();
-      if(state?.choices){
-        document.querySelector<HTMLButtonElement>(
-          '#dialogue-choices button'
-        )?.click();
-        return -1;
-      }
-      return port.session.dialogueTrace.length;
-    }),{timeout:30_000}).toBeGreaterThanOrEqual(expected.call);
-    const actual=await page.evaluate(({identity})=>{
-      const port=(window as any).nativePort;
-      const state=port.renderer.nativeDialogueState();
+      const resolved=port.session.nativeTextRendererCallTrace[call-1];
       const memory=port.session.state.memory;
       const offset=0x0049cf68-memory.base;
       const matching=[];
@@ -299,10 +334,23 @@ test('R00 opening dialogue panels preserve native effect records',async({page})=
           pathOffset:bytes[0x3e]|(bytes[0x3f]<<8)
         });
       }
-      return {unitId:state?.unitId??null,effects:matching};
-    },{identity:expected.identity});
-    expect(actual.unitId,JSON.stringify(actual)).toBe(expected.unitId);
-    expect(actual.effects).toEqual(expected.effects);
+      return {
+        call,resolved,effects:matching,
+        trace:port.session.nativeTextRendererCallTrace.slice(35,call),
+        commands:port.session.eexCommandTrace.slice(-20),
+        predicates:port.session.scenarioEventPredicateTrace,
+        executed:[...port.session.executedScenarioBranches],
+        campaignExecuted:[...port.session.executedCampaignBranches],
+        campaignUnsupported:port.session.pendingCampaignUnsupportedPredicates,
+        flags:port.session.scriptFlags.slice(0,16)
+      };
+    },{identity:expected.identity,call:expected.call});
+    expect(actual.resolved,JSON.stringify(actual)).toMatchObject({
+      unitId:expected.unitId,text:expected.text
+    });
+    if(expected.effects.length){
+      expect(actual.effects).toEqual(expected.effects);
+    }
     await page.evaluate(()=>{
       document.querySelector<HTMLCanvasElement>('#battle')!.dispatchEvent(
         new PointerEvent('pointerdown',{bubbles:true,button:0})

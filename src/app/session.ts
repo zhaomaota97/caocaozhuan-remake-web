@@ -612,6 +612,10 @@ export class S00Session {
     parameters?:Array<number|number[]>;
   }>= [];
   readonly dialogueTrace:NativeDialogueSegment[]=[];
+  readonly nativeTextRendererCallTrace:Array<{
+    unitId:number|null;text:string;
+    source:'dialogue'|'battle-text'|'unit-action-text'|'story-text';
+  }>= [];
   private readonly nativeStorySpeakerNameCache=new Map<number,Uint8Array>();
   readonly choiceTrace:Array<{
     options:string[];defaultChoice:number;selected:number;
@@ -3794,8 +3798,8 @@ export class S00Session {
    */
   private ensureNativeCharacterNameCacheForSpeaker(
     speakerToken:string|undefined
-  ):void{
-    if(!speakerToken)return;
+  ):number|undefined{
+    if(!speakerToken)return undefined;
     this.nativeDialogueSpeakerTokens.add(speakerToken);
     const memory=this.state.memory;
     for(let unitId=0;unitId<0x200;unitId++){
@@ -3818,8 +3822,9 @@ export class S00Session {
       this.nativeStorySpeakerNameCache.set(
         unitId,cache
       );
-      return;
+      return unitId;
     }
+    return undefined;
   }
 
   private applyNativeImplicitCaoMaxResources():void{
@@ -7724,6 +7729,26 @@ export class S00Session {
     }finally{
       this.busy=false;
     }
+    // The live native sequence runs segment 1 branch 0 after the opening ally
+    // pass and before branch 1. This branch was previously skipped because the
+    // handoff was hard-coded to branch 1, which also shifted every following
+    // 0x42D5F1 call by one in the Web trace.
+    const branchZero=parseEexBranches(script).find(
+      row=>row.segment===1&&row.branch===0
+    );
+    if(branchZero){
+      const program=parseEexBranchProgram(script,branchZero);
+      const host=this.eexEventHost();
+      if(program.predicates.every(predicate=>
+        predicate.opcode===0||host.evaluate(predicate)
+      )){
+        const branchResult=await runEexProgram(program.body,host);
+        this.lastUnsupported=[...new Set([
+          ...this.lastUnsupported,...branchResult.unsupported
+        ])];
+        if(!branchResult.completed||this.battleEnded)return branchResult;
+      }
+    }
     const result=await this.runOpeningEvent(script,1,1);
     if(!result.completed||this.battleEnded)return result;
 
@@ -8468,6 +8493,9 @@ export class S00Session {
         return true;
       },
       showBattleText:async(anchorId:number,speakerId:number,text:string)=>{
+        this.nativeTextRendererCallTrace.push({
+          unitId:speakerId,text,source:'battle-text'
+        });
         this.ensureNativeCharacterNameCache(speakerId);
         this.ensureNativeCharacterNameCache(anchorId);
         if(this.dialogue.skipsPresentation())return;
@@ -8654,7 +8682,13 @@ export class S00Session {
             )
           );
         }
-        this.ensureNativeCharacterNameCacheForSpeaker(line.speakerToken);
+        const tokenUnitId=this.ensureNativeCharacterNameCacheForSpeaker(
+          line.speakerToken
+        );
+        this.nativeTextRendererCallTrace.push({
+          unitId:line.speakerId??tokenUnitId??null,
+          text:line.text,source:'dialogue'
+        });
         return this.dialogue.show(line);
       },
       choose:async(text,defaultChoice)=>{
@@ -9278,7 +9312,15 @@ export class S00Session {
         // speaker token and would otherwise leave the native +0x37 cache empty.
         const storyText=decodeEexText(text);
         const speaker=/^&([^\r\n]+)/.exec(storyText)?.[1];
-        this.ensureNativeCharacterNameCacheForSpeaker(speaker);
+        const unitId=this.ensureNativeCharacterNameCacheForSpeaker(speaker);
+        if(unitId!==undefined){
+          const renderedText=speaker
+            ?storyText.replace(/^&[^\r\n]*(?:\r?\n)?/,'')
+            :storyText;
+          this.nativeTextRendererCallTrace.push({
+            unitId,text:renderedText,source:'story-text'
+          });
+        }
         if(this.dialogue.skipsPresentation())return true;
         await this.renderer.showStoryText(storyText,first,second);
         if(third!==0){
@@ -12709,8 +12751,12 @@ export class S00Session {
         }
         if(address==='42d5f1'){
           const text=args[0] instanceof Uint8Array?args[0]:output;
+          const renderedText=decodeEexText(text);
+          this.nativeTextRendererCallTrace.push({
+            unitId:attackerUnitId,text:renderedText,source:'unit-action-text'
+          });
           await this.renderer.showNativeBattleText(
-            attacker,decodeEexText(text)
+            attacker,renderedText
           );
           return 1;
         }
