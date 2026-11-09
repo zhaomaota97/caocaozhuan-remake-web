@@ -4155,9 +4155,11 @@ changes invalidated unit-action, status-icon and progress canvases but left
 palette-converted GATE and range-hatch canvases alive from the previous scene.
 Web now routes every scene/display palette replacement through one invalidation
 function covering all indexed display caches. A focused production-host E2E
-seeds every affected map, loads a real scene and requires all twelve caches to
-be empty. This removes one previously open arbitrary cached-palette divergence;
+seeds every affected map, loads a real scene and requires all eighteen caches
+to be empty. This removes one previously open arbitrary cached-palette divergence;
 non-scene runtime palette mutations still require their own evidence.
+The two image-keyed RGB-to-native-index caches use replacement of their
+`WeakMap` instances because `WeakMap` has no `clear` operation.
 
 ### R_00 effect-record projection state (2026-11-10)
 

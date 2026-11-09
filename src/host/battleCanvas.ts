@@ -1109,9 +1109,9 @@ export class BattleCanvas {
   private readonly meffRaw=new Map<number,Uint8Array>();
   private readonly meffFrames=new Map<string,HTMLCanvasElement>();
   private readonly fireOverlayFrames:HTMLCanvasElement[]=[];
-  private readonly nativeTerrainIndexCache=
+  private nativeTerrainIndexCache=
     new WeakMap<CanvasImageSource,Int16Array>();
-  private readonly nativeStoryActorIndexCache=
+  private nativeStoryActorIndexCache=
     new WeakMap<CanvasImageSource,Int16Array>();
   private meffLayouts:MeffLayout[]=[];
   private paletteLookup?:Uint8Array;
@@ -3787,9 +3787,15 @@ export class BattleCanvas {
     // PNG assets. A scene/display palette replacement must invalidate them or
     // later unit actions reuse pixels converted through the previous palette.
     this.specialFlashImages.clear();
+    this.attackFlashImages.clear();
+    this.statusUnitImages.clear();
     this.terrainClippedUnitImages.clear();
     this.terrainClippedAttackImages.clear();
     this.nativeStatusIconImages.clear();
+    this.hitareaFrames.clear();
+    this.effareaFrames.clear();
+    this.nativeTerrainIndexCache=new WeakMap();
+    this.nativeStoryActorIndexCache=new WeakMap();
     this.partySetupSlotImages.clear();
     this.partySetupMovementFrames.clear();
     this.partySetupPanelCanvases=undefined;

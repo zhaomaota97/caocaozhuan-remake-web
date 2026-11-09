@@ -83,29 +83,42 @@ test('scene palette replacement invalidates every indexed display cache',async({
   test.setTimeout(90_000);
   await page.goto('/?scenario=0&skipStory=1',{waitUntil:'domcontentloaded'});
   await expect.poll(()=>page.evaluate(()=>Boolean(
-    (window as any).nativePort?.session?.openingComplete
+    (window as any).nativePort?.renderer?.map
+    &&(window as any).nativePort?.renderer?.scenePalette
   )),{timeout:60_000}).toBe(true);
   const result=await page.evaluate(async()=>{
     const renderer=(window as any).nativePort.renderer;
     const maps=[
-      'specialFlashImages','nativeStatusIconImages','terrainClippedUnitImages',
-      'terrainClippedAttackImages','rangeHatches','rangeHatchMasks',
+      'specialFlashImages','attackFlashImages','statusUnitImages',
+      'nativeStatusIconImages','terrainClippedUnitImages',
+      'terrainClippedAttackImages','hitareaFrames','effareaFrames',
+      'nativeTerrainIndexCache','nativeStoryActorIndexCache',
+      'rangeHatches','rangeHatchMasks',
       'partySetupSlotImages','partySetupMovementFrames','nativeProgressPatterns',
       'nativeStretchedProgressPatterns','nativeGateFrames','nativeGateIndexFrames'
     ] as const;
     const stale=document.createElement('canvas');
-    for(const name of maps)renderer[name].set(1,stale);
+    for(const name of maps){
+      if(renderer[name] instanceof WeakMap)renderer[name].set(stale,stale);
+      else renderer[name].set(1,stale);
+    }
     renderer.partySetupPanelCanvases=stale;
     await renderer.loadNativeSceneBackground(0,0);
     return{
-      sizes:Object.fromEntries(maps.map(name=>[name,renderer[name].size])),
+      sizes:Object.fromEntries(maps.map(name=>[name,
+        renderer[name] instanceof WeakMap
+          ?renderer[name].has(stale)?1:0:renderer[name].size
+      ])),
       partySetupPanelCanvases:renderer.partySetupPanelCanvases
     };
   });
   expect(result).toEqual({
     sizes:Object.fromEntries([
-      'specialFlashImages','nativeStatusIconImages','terrainClippedUnitImages',
-      'terrainClippedAttackImages','rangeHatches','rangeHatchMasks',
+      'specialFlashImages','attackFlashImages','statusUnitImages',
+      'nativeStatusIconImages','terrainClippedUnitImages',
+      'terrainClippedAttackImages','hitareaFrames','effareaFrames',
+      'nativeTerrainIndexCache','nativeStoryActorIndexCache',
+      'rangeHatches','rangeHatchMasks',
       'partySetupSlotImages','partySetupMovementFrames','nativeProgressPatterns',
       'nativeStretchedProgressPatterns','nativeGateFrames','nativeGateIndexFrames'
     ].map(name=>[name,0])),
