@@ -874,7 +874,6 @@ const revealNativeShell=()=>{
   document.documentElement.classList.remove('native-booting');
 };
 renderer.onNativeStartupPresentationReady=revealNativeShell;
-window.setTimeout(revealNativeShell,16_000);
 // Browser automation uses skipStory as a non-blocking fixture path. A normal
 // player session still waits for the native combat-text advance.
 renderer.autoAdvanceNativeBattleText=automatedSkipStory;
