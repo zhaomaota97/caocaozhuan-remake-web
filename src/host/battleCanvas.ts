@@ -10843,7 +10843,7 @@ export class BattleCanvas {
     c.fillRect(rect.x-1,rect.y-1,1,rect.height+2);
     c.fillStyle='#ffffff';
     c.fillRect(rect.x-1,rect.y+rect.height,rect.width+2,1);
-    c.fillRect(rect.x+rect.width,rect.y-1,1,rect.height+2);
+    c.fillRect(rect.x+rect.width+1,rect.y-1,1,rect.height+2);
     const color=(index:number)=>{
       if(!this.mapPalette||index*3+2>=this.mapPalette.length)return '#000000';
       return `rgb(${this.mapPalette[index*3]},${

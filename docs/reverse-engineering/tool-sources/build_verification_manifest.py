@@ -825,6 +825,8 @@ def main():
         'tests/fixtures/native-r00-dialogue-effect-marker.json')
     r00_dialogue_pause=read_json(
         'tests/fixtures/native-r00-dialogue-effect-pause.json')
+    r00_first_frame=read_json(
+        'tests/fixtures/native-r00-first-dialogue-frame.json')
     r00_dialogue_sequence=read_json(
         'tests/fixtures/native-r00-dialogue-effect-sequence.json')
     add('R_00 target motion and story object parity',
@@ -833,6 +835,7 @@ def main():
         'tests/fixtures/native-r00-dialogue-effect-marker.json; '
         'tests/fixtures/native-r00-dialogue-effect-pause.json; '
         'tests/fixtures/native-r00-dialogue-effect-sequence.json; '
+        'tests/fixtures/native-r00-first-dialogue-frame.json; '
         'tests/e2e/native-startup-visibility.spec.ts; '
         'tests/e2e/s00-load.spec.ts; src/app/session.ts; '
         'src/host/battleCanvas.ts; '
@@ -843,7 +846,7 @@ def main():
         'docs/native-main/pseudocode/0047631d.c; '
         'docs/native-main/pseudocode/004602e0.c; '
         'tools/fix_remake_icon_transparency.py',
-        '0x426BD5 clears 0x80 memory-backed slots; opcode 50 reaches identities 4277/4096/4253/4278 at native cells and screen rectangles; first R_00 dialogue direction/state/path fields and MARK.E5 type-1 rectangle/hash match native; panel differs by 0 pixels and the full frame by 11 animation-phase pixels with zero mode-3 render entries',
+        '0x426BD5 clears 0x80 memory-backed slots; opcode 50 reaches identities 4277/4096/4253/4278 at native cells and screen rectangles; first R_00 dialogue direction/state/path fields and MARK.E5 type-1 rectangle/hash match native; panel and the full 640x440 frame differ by 0 pixels with zero mode-3 render entries',
         (ROOT/'tests/e2e/native-startup-visibility.spec.ts').is_file()
         and 'battleRenderEntries:0' in evidence_file(
             'tests/e2e/native-startup-visibility.spec.ts').read_text(encoding='utf-8')
@@ -873,6 +876,10 @@ def main():
         and r00_dialogue_marker['marker']['x']==312
         and r00_dialogue_marker['marker']['y']==108
         and r00_dialogue_marker['marker']['resourceOffset']==0x840
+        and r00_first_frame['differentPixels']==0
+        and r00_first_frame['rgbaFnv1a']=='43838d2e'
+        and 'progressBorderPixels' in evidence_file(
+            'tests/e2e/native-startup-visibility.spec.ts').read_text(encoding='utf-8')
         and r00_dialogue_pause['effectPrunesInsideDialogue']==0
         and r00_dialogue_pause['pausedSeconds']>5
         and 'if(this.dialogueView)return;' in evidence_file(
@@ -889,7 +896,7 @@ def main():
             'tests/e2e/native-startup-visibility.spec.ts').read_text(encoding='utf-8')
         and 'nativeToolbarIndicator' in evidence_file(
             'src/host/battleCanvas.ts').read_text(encoding='utf-8'),
-        'Verified for the first R_00 dialogue direction/projection, native no-tick dialogue pause, MARK.E5 marker hash, target cells, nonempty indexed PMAPOBJ render, blank painted header and transparent toolbar emblems; the full frame retains 11 animation-phase pixels and exact palette phase remains open')
+        'Verified for the first R_00 dialogue direction/projection, native no-tick dialogue pause, MARK.E5 marker hash, target cells, nonempty indexed PMAPOBJ render, progress-border geometry and the complete pixel-identical 640x440 frame; wall-clock-dependent later phases remain open')
     r00_sequence=(
         len(r00_dialogue_sequence.get('calls',[]))==27
         and [(call['unitId'],call['identity'],

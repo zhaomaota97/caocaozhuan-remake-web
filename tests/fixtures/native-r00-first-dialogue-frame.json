@@ -1,0 +1,13 @@
+{
+  "source": "analysis/live-startup-20261109-084259/window-45-2.png",
+  "width": 640,
+  "height": 440,
+  "differentPixels": 0,
+  "rgbaFnv1a": "43838d2e",
+  "evidence": [
+    "docs/native-main/pseudocode/0042d5f1.c",
+    "docs/native-main/pseudocode/0042a2c4.c",
+    "docs/native-main/pseudocode/004289f8.c",
+    "docs/native-main/pseudocode/00428a69.c"
+  ]
+}

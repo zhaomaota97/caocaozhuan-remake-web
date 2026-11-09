@@ -4031,13 +4031,15 @@ The missing `0x42D5F1 -> 0x428A69` marker is now drawn from the original
 `MARK.E5` resource with the native type/geometry mapping. The first marker is
 type `1`, rectangle `(312,108,24,24)`, resource offset `0x840`. The marker crop
 and the complete `450x140` dialogue panel are both pixel-identical to native
-`window-45-2.png`; the full `640x440` frame differs only by 11 animation-phase
-pixels in one toolbar emblem. Evidence is pinned in
+`window-45-2.png`. The full `640x440` frame is also pixel-identical after
+correcting the simple-progress right border from `x=542` to native `x=543`.
+The complete-frame RGBA FNV-1a is `0x43838D2E`, asserted by E2E. Evidence is pinned in
 `tests/fixtures/native-r00-dialogue-effect-marker.json` and
-`tests/fixtures/native-r00-dialogue-effect-pause.json`. The two focused R00 E2E
+`tests/fixtures/native-r00-dialogue-effect-pause.json`, with the full-frame
+capture in `tests/fixtures/native-r00-first-dialogue-frame.json`. The focused R00 E2E
 tests pass, including direction/projection parity, no effect advance while the
-dialogue is open, and the marker RGBA FNV hash. Exact wall-clock start deltas
-and palette-phase alignment remain open.
+dialogue is open, marker RGBA hash and complete-frame hash. Exact wall-clock
+start deltas for later animation phases remain open.
 
 The complete first R_00 dialogue segment now has a native sequence fixture.
 Starting from main-menu new game, Web advances through the same 27

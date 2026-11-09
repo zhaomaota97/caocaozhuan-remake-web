@@ -33,6 +33,9 @@ const nativeR00DialogueSequence=JSON.parse(readFileSync(
     pathBit:number;pathOffset:number;
   }>;
 }>};
+const nativeR00FirstDialogueFrame=JSON.parse(readFileSync(
+  'tests/fixtures/native-r00-first-dialogue-frame.json','utf8'
+)) as {width:number;height:number;rgbaFnv1a:string};
 
 test('startup and initial R00 keep campaign commands hidden',async({page})=>{
   test.setTimeout(90_000);
@@ -117,6 +120,13 @@ test('startup and initial R00 keep campaign commands hidden',async({page})=>{
           return count;
         },0
       ),
+      progressBorderPixels:{
+        corner:Array.from(document.querySelector<HTMLCanvasElement>('#battle')!
+          .getContext('2d')!.getImageData(542,27,1,1).data),
+        right:Array.from({length:10},(_,offset)=>
+          Array.from(document.querySelector<HTMLCanvasElement>('#battle')!
+            .getContext('2d')!.getImageData(543,27+offset,1,1).data))
+      },
       unsupported:[...port.session.lastUnsupported]
     };
   });
@@ -136,6 +146,10 @@ test('startup and initial R00 keep campaign commands hidden',async({page})=>{
       [0,0,112,255],[0,0,112,255],[0,0,112,255]
     ],
     indicatorMagentaPixels:0,
+    progressBorderPixels:{
+      corner:[160,160,160,255],
+      right:Array(10).fill([255,255,255,255])
+    },
     unsupported:[]
   });
   expect(story.drawnPixels).toBeGreaterThan(0);
@@ -155,6 +169,17 @@ test('startup and initial R00 keep campaign commands hidden',async({page})=>{
   }
   expect(markerHash.toString(16).padStart(8,'0')).toBe(
     nativeR00DialogueMarker.marker.rgbaFnv1a
+  );
+  const fullFramePixels=await page.evaluate(()=>Array.from(
+    document.querySelector<HTMLCanvasElement>('#battle')!.getContext('2d')!
+      .getImageData(0,0,640,440).data
+  ));
+  let fullFrameHash=2166136261>>>0;
+  for(const value of fullFramePixels){
+    fullFrameHash=Math.imul(fullFrameHash^value,0x01000193)>>>0;
+  }
+  expect(fullFrameHash.toString(16).padStart(8,'0')).toBe(
+    nativeR00FirstDialogueFrame.rgbaFnv1a
   );
   const cameraBefore=await page.evaluate(()=>{
     const renderer=(window as any).nativePort.renderer;
