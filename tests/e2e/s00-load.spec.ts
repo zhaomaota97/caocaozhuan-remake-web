@@ -2579,8 +2579,11 @@ test('opcode 50 path advances and releases its native bit',async({page})=>{
       screenX:effectScreenX,
       screenY:effectScreenY
     };
-    await port.renderer.executeNativeEffectObjectTarget(0x1012,8,8,2);
     const record=port.session.nativeEffectTable[spawned.index].bytes;
+    record[0x1e]=0xff;record[0x1f]=0xff;
+    record[0x20]=0xfe;record[0x21]=0xff;
+    await port.renderer.executeNativeEffectObjectTarget(0x1012,8,8,2);
+    const targetTrace=port.renderer.nativeEffectTargetBindingState().trace.at(-1);
     const steps=[];
     for(let index=0;index<8;index++){
       const tick=port.renderer.advanceNativeEffectSequences();
@@ -2594,7 +2597,10 @@ test('opcode 50 path advances and releases its native bit',async({page})=>{
         pathOffset:record[0x3e]|(record[0x3f]<<8)
       });
     }
-    return {freeIndex,spawnedRender,steps,state:port.renderer.nativeEffectTargetBindingState()};
+    return {
+      freeIndex,spawnedRender,steps,targetTrace,
+      state:port.renderer.nativeEffectTargetBindingState()
+    };
   });
   // Subtype 17 selects the captured class-19 frame 79, which is a legitimate
   // transparent frame. The neighboring opcode-48 test owns nontransparent
@@ -2602,6 +2608,7 @@ test('opcode 50 path advances and releases its native bit',async({page})=>{
   // into a rendering failure.
   expect(result.spawnedRender.changedPixels).toBe(0);
   expect(result.spawnedRender.effectPixels).toBe(0);
+  expect(result.targetTrace).toMatchObject({screenX:-1,screenY:-2});
   expect(result.steps.slice(0,6).map((step:any)=>[
     step.x,step.y,step.direction,step.state,step.pathBit,step.pathOffset
   ])).toEqual([

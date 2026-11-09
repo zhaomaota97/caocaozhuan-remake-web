@@ -907,9 +907,9 @@
     {
       "name": "R_00 observed moving-record cell trajectory",
       "evidence": "tests/fixtures/native-r00-effect-trajectories.json; tests/fixtures/native-r00-effect-sequence-frames.json; tests/fixtures/native-r00-effect-targets.json; tests/fixtures/native-r00-dialogue-effect-state.json; tests/e2e/native-startup-visibility.spec.ts; tests/e2e/s00-load.spec.ts; analysis/live-startup-20261109-072508/events.jsonl; analysis/live-startup-20261109-084259/events.jsonl; analysis/live-startup-20261109-085755/events.jsonl; docs/native-main/pseudocode/0042a2c4.c; docs/native-main/pseudocode/0042a361.c; src/native/functions/effectSelection.ts; src/host/nativeEffectObjectBind.ts; src/host/nativeCampaignObjects.ts; src/host/battleCanvas.ts; docs/reverse-engineering/tool-sources/observe_live_game.py",
-      "metric": "four identities 4277/4096/4253/4278; 0x42A361 tick counts 43/32/32/21; complete 64-byte before/after records exact except the host-owned resource pointer; every effective scene tick composes and presents",
+      "metric": "four identities 4277/4096/4253/4278; 0x42A361 tick counts 43/32/32/21; complete 64-byte before/after records exact except the host-owned resource pointer; every effective scene tick composes and presents; target trace keeps signed screen coordinates",
       "passed": true,
-      "scope": "Verified for every captured 0x42A361 tick cell and complete 64-byte before/after record except the host-owned +0x10 resource pointer, including +0x1E/+0x20 current and +0x22/+0x24 previous screen coordinates plus +0x26 sort depth, and every effective 0x429908 iteration now recomposes and presents the campaign objects; wall-clock scheduling and pixel palette phase remain open"
+      "scope": "Verified for every captured 0x42A361 tick cell and complete 64-byte before/after record except the host-owned +0x10 resource pointer, including +0x1E/+0x20 current and +0x22/+0x24 previous screen coordinates plus +0x26 sort depth, signed target-trace screen fields, and every effective 0x429908 iteration recomposing and presenting the campaign objects; wall-clock scheduling and pixel palette phase remain open"
     },
     {
       "name": "S01 battle header and toolbar pixel closure",

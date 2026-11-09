@@ -4152,6 +4152,12 @@ recomposes the campaign objects and presents the result; the focused scheduler
 E2E verifies `advance -> refresh -> draw` three times across the native wait
 boundary.
 
+The effect-target diagnostic trace now also sign-extends the native `+0x1E`
+and `+0x20` screen words. A controlled `(-1,-2)` record verifies that negative
+native coordinates remain negative in Web traces instead of appearing as
+`65535/65534`, so later native/Web differential comparisons cannot be poisoned
+by an unsigned trace conversion.
+
 ### Target-resource branch correction (2026-11-10)
 
 The earlier strategy-row wording above that attributed four item frames to the

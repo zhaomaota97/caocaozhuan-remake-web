@@ -6257,8 +6257,10 @@ export class BattleCanvas {
         pathBit:record?record.bytes[0x3c]!|(record.bytes[0x3d]!<<8):0xffff,
         observedAt,completedAt:performance.now(),beforeFlags,
         afterFlags:this.nativeEffectDirectionFlags.value,
-        screenX:record?.bytes[0x1e]!|(record?.bytes[0x1f]!<<8)|0,
-        screenY:record?.bytes[0x20]!|(record?.bytes[0x21]!<<8)|0,
+        screenX:(((record?.bytes[0x1e]??0)|((record?.bytes[0x1f]??0)<<8))
+          <<16)>>16,
+        screenY:(((record?.bytes[0x20]??0)|((record?.bytes[0x21]??0)<<8))
+          <<16)>>16,
         direction:record?.bytes[0x2e]!|(record?.bytes[0x2f]!<<8)|0,
         state:record?.bytes[0x30]!|(record?.bytes[0x31]!<<8)|0,
         pathOffset:record?.bytes[0x3e]!|(record?.bytes[0x3f]!<<8)|0
