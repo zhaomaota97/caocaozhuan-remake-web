@@ -54,7 +54,10 @@ native palette range and integer scaling instead of applying CSS opacity or
 double-scaling an expanded image. The
 focused startup E2E pins the request order and executed level history:
 `clear[0]`, `in[0..9]`, `out[10..0]`, `clear[0]`, `in[0..9]`, with the final
-palette level restored to `10` before the main menu becomes visible.
+palette level restored to `10` before the main menu becomes visible. The same
+test inspects a non-black level-5 palette entry and independently recomputes
+`floor(raw4bit * 50 / 100) * 0x10` after channel rotation, preventing a future
+regression back to expanded-RGB shading.
 
 The four resource-193 commands follow standard native push-button input
 semantics rather than dispatching on browser pointer-down. Pointer-down records

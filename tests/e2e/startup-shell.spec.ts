@@ -152,6 +152,31 @@ test('clean startup reveals only after the native startup surface paints',async(
       {direction:'in',levels:[0,1,2,3,4,5,6,7,8,9]}
     ]
   });
+  expect(await page.evaluate(()=>{
+    const renderer=(window as any).nativePort.renderer;
+    const raw=renderer.nativeBattleLogoIndexedImages.get('logo0').palette;
+    const sample=Array.from({length:236},(_,offset)=>offset+10).find(index=>
+      (raw[index*3]??0)!==0||(raw[index*3+1]??0)!==0
+      ||(raw[index*3+2]??0)!==0
+    )!;
+    const shaded=raw.slice();
+    for(let index=10;index<0xf6;index++){
+      for(let channel=0;channel<3;channel++){
+        const offset=index*3+channel;
+        shaded[offset]=Math.trunc(raw[offset]*50/100);
+      }
+    }
+    const display=renderer.nativeLogoDisplayPalette(shaded);
+    const sourceOffset=sample*3;
+    const expected=Array.from({length:3},(_,channel)=>Math.trunc(
+      raw[Math.trunc(sourceOffset/3)*3+[1,2,0][channel]!]*50/100
+    )*0x10);
+    const actual=Array.from(display.subarray(sourceOffset,sourceOffset+3));
+    return{
+      rawIsFourBit:Math.max(...raw.subarray(30,0x2e2))<=15,
+      matches:actual.every((value,index)=>value===expected[index])
+    };
+  })).toEqual({rawIsFourBit:true,matches:true});
   await expect.poll(()=>page.evaluate(()=>{
     const music=(window as any).nativePort.audio.music as HTMLAudioElement|undefined;
     return music?.dataset.track;
