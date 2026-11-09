@@ -229,6 +229,30 @@ Evidence:
 - `tests/unit/name-tooltip.test.ts`
 - `tests/e2e/native-save-roster.spec.ts`
 
+### Post-body resume scan/yield
+
+The R_36 branch `1:1` post-body capture distinguishes the input boundaries:
+
+- a real-object post-body restart scans branch predicates through
+  `2/4884, 7/4897, 0/4899, 2/4992, 45/5005, 0/5011` and yields with the
+  selected body pending;
+- the body opcode `20/5015` starts on the following input;
+- the synthetic `0xFFFF` branch-1/3 selection retains its captured behavior of
+  entering the selected body on the same resume input.
+
+Web previously ran the selected `1:1` body during the scan pass. That consumed
+the first dialogue and left `resumeNativeCampaignSave()` awaiting a click, so
+the captured restart prefix never returned. The restart pass now yields after
+predicate selection when `lastCampaignObjectIndex !== 0xFFFF`; the synthetic
+oracle path continues into the body immediately.
+
+Evidence:
+
+- `analysis/live-r36-branch1-continuation-validation.json`;
+- `analysis/live-r36-post-body-web-validation.json`;
+- `analysis/live-startup-20261108-004831`;
+- `tests/e2e/native-save-roster.spec.ts`.
+
 ## Remaining boundary
 
 All six visible slot-2 object identities reach their expected branches. The

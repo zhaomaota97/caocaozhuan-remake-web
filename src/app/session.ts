@@ -5135,6 +5135,7 @@ export class S00Session {
     if(!script)return false;
     this.busy=true;
     try{
+      let restartScanOnly=false;
       if(!this.pendingCampaignProgram&&this.campaignRestartAtNextResume){
         const segment=this.pendingCampaignSegment;
         if(segment!==undefined){
@@ -5147,6 +5148,10 @@ export class S00Session {
           }
         }
         this.campaignRestartAtNextResume=false;
+        // Real-object post-body restarts scan and yield before the body. The
+        // synthetic 0xFFFF selection used by the branch-1/3 oracle instead
+        // enters its body on the same resume input.
+        restartScanOnly=this.lastCampaignObjectIndex!==0xffff;
       }
       // The zeroed load image becomes creatable only when the saved EEX branch
       // starts presentation. 0x4331BE calls 0x432AA1(0xFFFF) to find a free
@@ -5167,6 +5172,17 @@ export class S00Session {
           this.renderer.refresh();
           this.onChange();
           return false;
+        }
+        // The native post-body restart input scans branch predicates and
+        // yields once a branch is selected. Its body starts on the following
+        // input; running it in this same pass consumes a dialogue that native
+        // has not entered yet.
+        if(restartScanOnly){
+          this.pendingCampaignProgram=program;
+          this.openingComplete=false;
+          this.renderer.refresh();
+          this.onChange();
+          return true;
         }
         const host=this.eexEventHost();
         const result=await runEexProgram(
