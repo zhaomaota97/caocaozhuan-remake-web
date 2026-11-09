@@ -1869,13 +1869,14 @@ native effect source and weather display group, uses the deterministic
 `0x47FB13(7)` result `0`, and verifies that only status-2 slot 35 receives the
 `0x71` mask bit, with the cost-40 resource writeback ending at MP `60`.
 
-## Weather selector-1 controller coverage (2026-11-10)
+## Weather selector controller coverage (2026-11-10)
 
 The weather strategy E2E now runs effect `60` in addition to effect `58`.
 Effect 60 enters the `0x423B2F` selector-1 branch, resolves the season-0
 `0x44A1F9` row to requested state `3`, and crosses the native resource-layer
 transition to display group `1`. The focused test pins the resulting weather
 byte `3`, the single MEFF entry `0x35`, the timer restart at `500ms` and the
-cost-10 MP writeback. This adds full-session evidence for the second of the
-three weather selector branches; effect 59's selector-0 branch remains covered
-by the registered unit/table path and is not claimed as a new session row.
+cost-10 MP writeback. Effect 59 then exercises selector `0` from display group
+`1`, returning the weather byte to `0`, playing MEFF entry `0x34`, restarting
+the timer and writing the cost-16 result to MP `14`. All three `0x423B2F`
+selector branches now have full-session evidence.

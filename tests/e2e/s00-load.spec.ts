@@ -11207,12 +11207,23 @@ test('weather strategies preserve native transition, default and timer branches'
     const third=await session.executeNativeStrategy(
       60,target.slot,true,true
     );
+    const thirdAfter=weather();
+    const thirdEntries=entries.slice();
+    const thirdOrder=order.slice();
+    resetOwner();
+    entries.length=0;order.length=0;
+    const fourthBefore=weather();
+    const fourthStarted=session.beginStrategySelection(59);
+    const fourth=await session.executeNativeStrategy(
+      59,target.slot,true,true
+    );
     return {
       firstBefore,firstAfter,firstStarted,first,
       secondBefore,secondAfter,secondStarted,second,
-      thirdBefore,thirdAfter:weather(),thirdStarted,third,
-      secondEntries,secondOrder,thirdEntries:entries.slice(),
-      firstOrder,thirdOrder:order.slice(),
+      thirdBefore,thirdAfter,thirdStarted,third,
+      fourthBefore,fourthAfter:weather(),fourthStarted,fourth,
+      secondEntries,secondOrder,thirdEntries,thirdOrder,
+      firstOrder,fourthEntries:entries.slice(),fourthOrder:order.slice(),
       timer:session.nativeWeatherTimer??null
     };
   });
@@ -11232,6 +11243,12 @@ test('weather strategies preserve native transition, default and timer branches'
   expect(result.third).toMatchObject({
     supported:true,effectId:60,targetSlot:35,mp:20
   });
+  expect(result).toMatchObject({
+    fourthBefore:3,fourthAfter:0,fourthStarted:true
+  });
+  expect(result.fourth).toMatchObject({
+    supported:true,effectId:59,targetSlot:35,mp:14
+  });
   expect(result.secondEntries).toEqual([45]);
   expect(result.thirdEntries).toEqual([53]);
   expect(result.firstOrder).toEqual([
@@ -11242,6 +11259,10 @@ test('weather strategies preserve native transition, default and timer branches'
   ]);
   expect(result.thirdOrder).toEqual([
     'play-start:53','play-end:53','timer:500'
+  ]);
+  expect(result.fourthEntries).toEqual([52]);
+  expect(result.fourthOrder).toEqual([
+    'play-start:52','play-end:52','timer:500'
   ]);
   expect(result.timer).not.toBeNull();
 });
