@@ -12130,7 +12130,7 @@ test('R_28 stores party setup and the sortie callback opens its chooser',async({
     countRect:[4,304,169,14],
     selectedFrame:[4,318,402,130]
   });
-  const tooltip=await page.evaluate(()=>{
+  const tooltip=await page.evaluate(async()=>{
     const port=(window as any).nativePort;
     const session=port.session;
     const renderer=port.renderer;
@@ -12142,11 +12142,19 @@ test('R_28 stores party setup and the sortie callback opens its chooser',async({
     const shown=renderer.nativePartySetupTooltipState();
     session.leavePartySetupCandidate();
     const hidden=renderer.nativePartySetupTooltipState();
+    const savedView=renderer.partySetupView;
+    renderer.partySetupTooltip=shown;
+    renderer.hideNativePartySetup();
+    const closed=renderer.nativePartySetupTooltipState();
+    await renderer.showNativePartySetup(savedView);
+    const reopened=renderer.nativePartySetupTooltipState();
     data.setUint32(0x110,required,true);
-    return {shown,hidden};
+    return {shown,hidden,closed,reopened};
   });
   expect(tooltip.shown).toMatchObject({candidate:0,text:expect.any(String)});
   expect(tooltip.hidden).toBeUndefined();
+  expect(tooltip.closed).toBeUndefined();
+  expect(tooltip.reopened).toBeUndefined();
   await expect(page.locator('#party-setup')).toBeVisible();
   await page.screenshot({path:'test-results/s00-party-setup.png'});
   expect(await page.locator('#party-setup').boundingBox()).toMatchObject({

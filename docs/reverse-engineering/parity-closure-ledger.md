@@ -4166,7 +4166,9 @@ party size, using the `0x45D3A2/0x45D3CC` candidate-grid coordinates and the
 inside the native party-setup client and clears it through the `0x45D7AF`
 mouse-leave path. The focused R_28 E2E forces a non-required candidate,
 observes the tooltip state and name, leaves the candidate area, and requires
-the tooltip to disappear.
+the tooltip to disappear. Closing and reopening the party-setup window also
+clears any pending tooltip state before the next view is installed, preventing
+a stale candidate name from appearing on reopen.
 
 ### Target-resource branch correction (2026-11-10)
 

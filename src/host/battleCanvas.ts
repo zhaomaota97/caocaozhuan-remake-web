@@ -6616,6 +6616,7 @@ export class BattleCanvas {
     }
     if(generation!==this.partySetupLoadGeneration)return false;
     this.partySetupLoadPending=false;
+    this.partySetupTooltip=undefined;
     this.partySetupView=view;
     this.draw();
     return true;
@@ -6624,6 +6625,7 @@ export class BattleCanvas {
   hideNativePartySetup(){
     ++this.partySetupLoadGeneration;
     this.partySetupLoadPending=false;
+    this.partySetupTooltip=undefined;
     if(!this.partySetupView)return;
     this.partySetupView=undefined;
     this.draw();
