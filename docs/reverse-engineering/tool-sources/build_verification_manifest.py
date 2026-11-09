@@ -1076,6 +1076,10 @@ def main():
         )
         and evidence_file(
             'tests/e2e/native-scene-background-runtime-matrix.spec.ts').is_file()
+        and 'nativeLoadPaletteResource(state,0,0' in evidence_file(
+            'src/host/battleCanvas.ts').read_text(encoding='utf-8')
+        and 'short native PMPALET shifts the previous scene palette tail' in evidence_file(
+            'tests/e2e/s00-load.spec.ts').read_text(encoding='utf-8')
         and 'audit:eex-scene-render-entries' in evidence_file(
             'package.json').read_text(encoding='utf-8'),
         'Verified for all shipped opcode-39 MMAP/PMPALET/PMAP bindings and all 54 unique mode/key combinations through the production background loader, including 640x400 dimensions, linear/tiled layout, exact raw PMPALET prefixes and full-buffer right shifts for short palette tails. Arbitrary non-scene cached-palette/runtime-state combinations remain separate.')

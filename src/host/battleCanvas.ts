@@ -187,6 +187,7 @@ import {nativeCollectRosterRecords427e77}
   from '../native/functions/rosterScan';
 import {
   nativeBuildPaletteLookup,nativeDarkenedColorPixel,nativeFlashColorPixel,
+  nativeLoadPaletteResource,
   nativeBlendMaskedIndexed4300c8,
   nativeBlendIndexedAndDraw,nativeBlendIndexedPixels,
   nativePaletteColorIndex,nativeStatusColorPixel,
@@ -3775,8 +3776,11 @@ export class BattleCanvas {
     const lengths=nativePaletteResourceLengths as NativePaletteResourceLengths;
     const length=lengths.spalet[this.state.mapId]??rawPalette.length;
     const previousNative=this.nativeScenePalette??Array(768).fill(0);
-    const native=Array.from({length:768},(_,index)=>
-      index<length?rawPalette[index]??0:(previousNative[index]??0)>>4
+    const loaded=Uint8Array.from(
+      rawPalette.slice(0,length),value=>(value??0)<<4
+    );
+    const {native,lookup}=this.loadNativePersistentPalette(
+      previousNative,loaded
     );
     const scene=displayPalette
       ?Array.from({length:768},(_,index)=>displayPalette[index]??0)
@@ -3787,9 +3791,26 @@ export class BattleCanvas {
     this.overlayNativeSystemDisplayEntries(scene);
     this.nativeScenePalette=native;
     this.scenePalette=scene;
-    this.nativePaletteLookup=nativeBuildPaletteLookup(native);
+    this.nativePaletteLookup=lookup;
     this.paletteLookup=nativeBuildPaletteLookup(scene);
     this.invalidateNativePaletteDerivedCaches();
+  }
+
+  private loadNativePersistentPalette(
+    previousNative:readonly number[],resource:Uint8Array
+  ):{native:number[];lookup:Uint8Array}{
+    const state={
+      drawMode:0,
+      paletteBytes:Uint8Array.from(previousNative),
+      lookupBytes:new Uint8Array(4096)
+    };
+    nativeLoadPaletteResource(state,0,0,{
+      setPixelMode:()=>{},
+      openPalette:()=>true,
+      readPalette:()=>resource,
+      closePalette:()=>{}
+    });
+    return{native:Array.from(state.paletteBytes),lookup:state.lookupBytes};
   }
 
   private overlayNativeSystemDisplayEntries(scene:number[]):void{
@@ -3960,11 +3981,9 @@ export class BattleCanvas {
     // 768-byte persistent buffer right by four bits. A short resource therefore
     // shifts the preceding tail as well instead of preserving it verbatim.
     const previousNative=this.nativeScenePalette??Array(768).fill(0);
-    const mergedPalette=Uint8Array.from({length:768},(_,index)=>
-      index<palette.length
-        ?palette[index]!
-        :((previousNative[index]??0)>>4)<<4
-    );
+    const nativeState=this.loadNativePersistentPalette(previousNative,palette);
+    const nativePalette=nativeState.native;
+    const mergedPalette=Uint8Array.from(nativePalette,value=>value<<4);
     const canvas=document.createElement('canvas');
     canvas.width=640;
     canvas.height=400;
@@ -3998,19 +4017,18 @@ export class BattleCanvas {
     context.putImageData(image,0,0);
     this.campaignMap=canvas;
     this.nativeSurfaceInitialized=false;
-    this.campaignPalette=mergedPalette;
+    this.campaignPalette=palette.slice();
     this.campaignMapInfo={
       backgroundIndex,paletteIndex,width:640,height:400,layout
     };
     this.scenePalette=Array.from({length:768},(_,index)=>{
       const source=Math.trunc(index/3)*3+[1,2,0][index%3]!;
-      return source<palette.length?palette[source]!>>4:
-        (previousNative[source]??0)>>4;
+      return nativePalette[source]??0;
     });
     this.overlayNativeSystemDisplayEntries(this.scenePalette);
-    this.nativeScenePalette=Array.from(mergedPalette,value=>value>>4);
+    this.nativeScenePalette=nativePalette;
     this.paletteLookup=nativeBuildPaletteLookup(this.scenePalette);
-    this.nativePaletteLookup=nativeBuildPaletteLookup(this.nativeScenePalette);
+    this.nativePaletteLookup=nativeState.lookup;
     this.invalidateNativePaletteDerivedCaches();
     this.setNativeSmallMapVisible(false);
     this.draw();
