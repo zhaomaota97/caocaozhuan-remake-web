@@ -1836,3 +1836,19 @@ one native tick, restoring the full palette before the final three-tick hold.
 The order is pinned by `tests/unit/effect-spawn.test.ts`. This closes the
 0x429017 presentation boundary; later EEX mutations and PMAPOBJ
 scene-controller/map-mask variants remain open separately.
+
+## Effect 62 self-target resource ordering (2026-11-10)
+
+The strategy host originally computed the `0x422F0D` resource result before
+awaiting the deferred target writes queued by `0x4224A8`, then wrote that stale
+owner HP/MP snapshot after the target commits. This was invisible for most
+opposing-target effects but reset the changes made by self-target effect `62`.
+
+The native order is `0x425627 -> 0x423D6C -> 0x4224A8 -> 0x422F0D`. The Web
+session now records that `0x422F0D` was requested, drains the native target
+presentation/writeback tasks first, and only then evaluates and commits the
+resource result. The focused E2E starts effect 62 at HP/MP `50/10`, verifies
+the charging controller's `49` HP delta and negative MP delta, and requires
+the final actor, outcome and resource trace at `1/34`. This closes the
+self-target ordering branch; other deferred target-resource combinations stay
+subject to their own evidence rows.

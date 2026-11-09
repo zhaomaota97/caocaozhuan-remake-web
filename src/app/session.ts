@@ -6222,7 +6222,7 @@ export class S00Session {
     let visibleEffectTargetSlots:number[]=[];
     let effectLayerTargets:Array<{x:number;y:number}>=[];
     let effectScreenPosition:{x:number;y:number}|undefined;
-    let pendingEffectResource:{hp:number;mp:number}|undefined;
+    let effectResourceWritebackRequested=false;
     const targetPresentationTasks:Array<()=>Promise<void>>=[];
     const queueTargetEffect=(code:number,targetSlot:number)=>{
       const effectTarget=this.state.units.find(
@@ -7309,14 +7309,10 @@ export class S00Session {
           mcallEffectCommitTask=(mcallEffectCommitTask??Promise.resolve()).then(reset);
         },
         applyEffectResourceWriteback:()=>{
-          const resource=resources();
-          this.nativeStrategyResourceTrace.push({
-            effectId:strategy.effectId,success:state[0x4ac]??0,
-            cost:strategy.cost,currentHp:this.nativeActorHpForSlot(owner.slot),
-            currentMp:this.nativeActorMpForSlot(owner.slot),
-            resultHp:resource.hp,resultMp:resource.mp
-          });
-          pendingEffectResource=resource;
+          // 0x4224A8 runs inside the controller, before 0x425627 reaches
+          // 0x422F0D. Its target commits must therefore be visible when the
+          // resource function reads the actor's current HP/MP.
+          effectResourceWritebackRequested=true;
         }
       }
     });
@@ -7326,17 +7322,24 @@ export class S00Session {
     for(const presentTargetResult of targetPresentationTasks){
       await presentTargetResult();
     }
-    if(pendingEffectResource){
+    if(effectResourceWritebackRequested){
+      const resource=resources();
+      this.nativeStrategyResourceTrace.push({
+        effectId:strategy.effectId,success:state[0x4ac]??0,
+        cost:strategy.cost,currentHp:this.nativeActorHpForSlot(owner.slot),
+        currentMp:this.nativeActorMpForSlot(owner.slot),
+        resultHp:resource.hp,resultMp:resource.mp
+      });
       this.state.memory.writeU32(
         S00_ACTOR_BASE+owner.slot*NATIVE_ACTOR_SIZE+0x10,
-        pendingEffectResource.hp
+        resource.hp
       );
       this.state.memory.writeU32(
         S00_ACTOR_BASE+owner.slot*NATIVE_ACTOR_SIZE+0x14,
-        pendingEffectResource.mp
+        resource.mp
       );
-      owner.hp=pendingEffectResource.hp;
-      owner.mp=pendingEffectResource.mp;
+      owner.hp=resource.hp;
+      owner.mp=resource.mp;
     }
     if(result===0||selectionFailure){
       return {

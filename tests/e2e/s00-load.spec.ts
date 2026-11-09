@@ -15650,6 +15650,59 @@ test('single-target self effects 61 and 63 execute the native 0x423CC0 controlle
   expect(errors).toEqual([]);
 });
 
+test('effect 62 executes the native charging controller on live HP and MP',async({page})=>{
+  test.setTimeout(60_000);
+  const errors:string[]=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.goto('/?scenario=0&skipStory=1');
+  await expect.poll(async()=>{
+    const complete=await page.evaluate(()=>
+      Boolean((window as any).nativePort?.session?.openingComplete)
+    );
+    const next=page.locator('#dialogue-next');
+    if(!complete&&await next.isVisible())await next.click();
+    return complete;
+  },{timeout:30_000}).toBe(true);
+  const result=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const owner=port.state.units.find((unit:any)=>unit.slot===0);
+    const actor=0x004b2c50+owner.slot*0x24;
+    port.session.currentSide='player';
+    owner.classId=46;
+    port.state.memory.writeU8(0x004a1b68+owner.unitId*0x48+0x2b,46);
+    owner.nativeLevel=1;
+    port.state.memory.writeU8(0x004a1b68+owner.unitId*0x48+0x2c,1);
+    port.state.memory.writeU8(0x004a1b68+owner.unitId*0x48+0x20,100);
+    owner.acted=false;
+    owner.hidden=false;
+    owner.hp=50;owner.mp=10;
+    port.state.memory.writeU32(actor+0x10,50);
+    port.state.memory.writeU32(actor+0x14,10);
+    port.state.memory.writeU8(
+      actor+0x0d,
+      (port.state.memory.readU8(actor+0x0d)&~2)&0xff
+    );
+    port.session.debugSelectSlot(0);
+    port.session.actionMode='strategy';
+    const outcome=await port.session.executeNativeStrategy(62,0,false,true);
+    return {
+      outcome,
+      resource:port.session.nativeStrategyResourceTrace.at(-1),
+      actorHp:port.state.memory.readU32(actor+0x10),
+      actorMp:port.state.memory.readU32(actor+0x14)
+    };
+  });
+  expect(result.resource).toMatchObject({
+    effectId:62,success:1,cost:0,currentHp:1,currentMp:34,
+    resultHp:1,resultMp:34
+  });
+  expect(result.outcome).toMatchObject({
+    supported:true,effectId:62,targetSlot:0,hp:1,mp:34
+  });
+  expect({hp:result.actorHp,mp:result.actorMp}).toEqual({hp:1,mp:34});
+  expect(errors).toEqual([]);
+});
+
 test('effect 57 executes the native chance-target controller on a valid status target',async({page})=>{
   test.setTimeout(60_000);
   const errors:string[]=[];
