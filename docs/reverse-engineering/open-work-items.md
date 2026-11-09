@@ -1918,6 +1918,13 @@ the actor cell. The retirement E2E records camera state at removal start and
 requires all three actors to be inside the viewport; the active-retreat case
 also proves the camera's vertical cell changed before the vanish animation.
 
+The post-animation `0x442AE4 -> 0x435900(coordinates, 0xFF)` write is also
+unconditional in the native code. Web previously cleared occupancy only when
+the cell still named the retiring slot. It now writes `0xFF` directly, matching
+the native map-cell side effect even if another stale slot owns that byte. The
+retirement E2E deliberately seeds the far-corner occupancy with slot `0`
+before retiring slot `38` and requires the cell to become `0xFF`.
+
 The scanned-target controller `0x42423A` has the same direct `0x42097A`
 dependency, called with each scanned candidate slot rather than the source
 slot. The session adapter now also routes that dependency directly. Effect 14

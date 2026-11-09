@@ -11369,6 +11369,9 @@ test('death and retreat use distinct native removal modes and sounds',async({pag
     port.state.memory.writeU8(
       0x004b2c50+activeRetreat.slot*0x24+7,port.state.height-1
     );
+    port.state.occupancy[
+      (port.state.height-1)*port.state.width+port.state.width-1
+    ]=lowerModeActor.slot;
     port.state.memory.writeU8(0x004b2c50+zeroHpRetreat.slot*0x24+6,10);
     port.state.memory.writeU8(0x004b2c50+zeroHpRetreat.slot*0x24+7,5);
     port.state.memory.writeU8(0x004b2c50+activeRetreat.slot*0x24+4,0x10);
@@ -11406,13 +11409,16 @@ test('death and retreat use distinct native removal modes and sounds',async({pag
         0x004b2c50+lowerModeActor.slot*0x24+relative
       )),
       cameraVisible:cameraAtRemoval.map(camera=>camera.visible),
-      activeRetreatCamera:cameraAtRemoval[1]
+      activeRetreatCamera:cameraAtRemoval[1],
+      activeRetreatOccupancy:port.state.occupancy[
+        (port.state.height-1)*port.state.width+port.state.width-1
+      ]
     };
   });
   expect(result).toMatchObject({
     death:[0x16],retreat:[6,0x11],sessionModes:[0,1,2],
     statusClasses:[3,3,3],lowerModeReset:[0xff,1],
-    cameraVisible:[true,true,true]
+    cameraVisible:[true,true,true],activeRetreatOccupancy:0xff
   });
   expect(result.activeRetreatCamera!.y).toBeGreaterThan(0);
 });

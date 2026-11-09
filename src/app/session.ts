@@ -13155,9 +13155,9 @@ export class S00Session {
     }
     const position=this.nativeActorPositionForSlot(slot);
     const occupancyIndex=position.y*this.state.width+position.x;
-    if(this.state.occupancy[occupancyIndex]===slot){
-      this.state.occupancy[occupancyIndex]=0xff;
-    }
+    // 0x442AE4 -> 0x435900 writes 0xFF to the map cell at actor +0x06/+0x07;
+    // it does not require the current occupant byte to equal this slot.
+    this.state.occupancy[occupancyIndex]=0xff;
     return true;
   }
 
