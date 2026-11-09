@@ -520,6 +520,12 @@ test('R00 moving effect records preserve native tick cells and projected fields'
     row.beforeFlags,row.afterFlags
   ]));
   expect(effectTargets.every(row=>row.duration>=0)).toBe(true);
+  await page.evaluate(async()=>(window as any).nativePort.renderer
+    .presentNativeEffectFallbackFade());
+  expect(await page.evaluate(()=>(window as any).nativePort.renderer
+    .nativeEffectFallbackFadeState())).toEqual({
+    levels:[0,1,2,3,4,5,6,7,8,9],holdTicks:3,ownerResumed:true
+  });
   if(process.env.R00_TARGET_TIMING_OUTPUT)writeFileSync(
     process.env.R00_TARGET_TIMING_OUTPUT,JSON.stringify(effectTargets)
   );

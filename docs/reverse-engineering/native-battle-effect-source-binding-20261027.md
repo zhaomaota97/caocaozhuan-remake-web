@@ -433,6 +433,14 @@ three-tick hold. `tests/unit/effect-spawn.test.ts` proves that record activation
 performed by the fade cannot affect selection until the fade transaction has
 completed.
 
+The production Canvas adapter now also performs the final owner repaint after
+the three-tick hold. Native `0x41E405` ends with `0x475F45`, which resumes the
+three list panels and two image controls after restoring the full palette.
+Because the browser host composes those owner layers onto one Canvas, the
+equivalent side effect is one complete draw after the hold. Without it, the
+shared surface could retain the last shaded frame even though the native owner
+controls had resumed.
+
 ## Production `0x429C95` prune branch
 
 The production sequence helper had reduced `0x429C95` to its class-two advance

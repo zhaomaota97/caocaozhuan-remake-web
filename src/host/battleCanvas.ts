@@ -1459,6 +1459,9 @@ export class BattleCanvas {
   private nativeEffectLastTick=-1;
   private nativeEffectTickTask?:Promise<void>;
   private nativeFireOverlayFrame=-1;
+  private nativeEffectFallbackFadeTrace?:{
+    levels:number[];holdTicks:number;ownerResumed:boolean;
+  };
   private mainMenuView?:NativeMainMenuView;
   private mainMenuHover?:1027|1028|1058|1059;
   private mainMenuPressed?:1027|1028|1058|1059;
@@ -3241,6 +3244,9 @@ export class BattleCanvas {
     const height=this.context.canvas.height;
     const original=this.context.getImageData(0,0,width,height);
     const nativeSource=Uint8Array.from(source);
+    this.nativeEffectFallbackFadeTrace={
+      levels:[],holdTicks:3,ownerResumed:false
+    };
     const inverse=new Map<number,number>();
     for(let index=1;index<0x100;index++){
       const key=((source[index*3]??0)<<16)
@@ -3250,6 +3256,7 @@ export class BattleCanvas {
     }
     try{
       for(let level=0;level<10;level++){
+        this.nativeEffectFallbackFadeTrace.levels.push(level);
         const shaded=Uint8Array.from(nativeSource);
         nativeShadePalette41e405(shaded,nativeSource,level);
         const frame=new ImageData(
@@ -3272,6 +3279,17 @@ export class BattleCanvas {
       this.context.putImageData(original,0,0);
     }
     await waitUntil(nativeDeadline(performance.now(),3));
+    // 0x41E405 restores the full palette, waits three native ticks, then calls
+    // 0x475F45 to resume and repaint the five suspended owner controls. The
+    // Canvas host keeps those layers in one surface, so the equivalent owner
+    // resume is one full native draw after the final hold.
+    this.draw();
+    this.nativeEffectFallbackFadeTrace.ownerResumed=true;
+  }
+
+  nativeEffectFallbackFadeState(){
+    const trace=this.nativeEffectFallbackFadeTrace;
+    return trace?{...trace,levels:[...trace.levels]}:undefined;
   }
 
   hideNativeStartupPresentation():void{
