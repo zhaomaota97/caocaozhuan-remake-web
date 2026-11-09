@@ -855,7 +855,7 @@
     },
     {
       "name": "native observer literal hook RVA bounds",
-      "metric": "all 410 literal Frida hook RVAs lie inside Ekd5.exe PE SizeOfImage",
+      "metric": "all 413 literal Frida hook RVAs lie inside Ekd5.exe PE SizeOfImage",
       "passed": true
     },
     {
