@@ -307,6 +307,15 @@ snapshots at native `0x42A361` entry/exit. Capture `084259` contains
 `43/32/32/21` frame ticks for the four identities. Web now matches each tick's
 cell, flags, state, direction index and direction value through the endpoint.
 
+`0x429908` schedules its wait at the start of an iteration and blocks at the
+end. If dialogue inside that iteration releases after the deadline, the next
+iteration begins immediately; it does not wait for a fresh browser interval.
+The Canvas host now requests the `0x429908` tick directly when
+`hideNativeDialogue` resumes the scene loop. The focused startup E2E patches
+`tickNativeEffectSequences`, releases a real R00 dialogue, and requires exactly
+one tick request in that same event-loop turn while still requiring zero
+effect advances during the dialogue itself.
+
 The tick differential found two host defects. The `0x48B920` direction-table
 adapter had used an all-zero table instead of the 19 extracted 9-byte native
 definitions, and `0x42A4F5` exposed only two bytes of the selected definition,
@@ -321,6 +330,8 @@ path waits. Web's target/path-bit arbitration and same-cell projected screen
 fields are not yet claimed exact.
 
 Remaining R00 boundary: per-tick cells and direction-table results are
-verified; path-bit concurrency/timing, projected screen-phase ordering within
-one cell and pixel-exact palette composition remain open.
+verified; dialogue-release does not add a second interval. Path-bit
+concurrency and wall-clock starts outside the dialogue boundary, projected
+screen-phase ordering within one cell and pixel-exact palette composition
+remain open.
 

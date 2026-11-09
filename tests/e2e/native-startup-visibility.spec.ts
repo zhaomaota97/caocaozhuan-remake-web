@@ -229,14 +229,24 @@ test('startup and initial R00 keep campaign commands hidden',async({page})=>{
       (window as any).__nativeEffectAdvancesDuringDialogue++;
       return original(...args);
     };
+    const originalTick=renderer.tickNativeEffectSequences.bind(renderer);
+    (window as any).__nativeEffectTickRequests=0;
+    renderer.tickNativeEffectSequences=(...args:any[])=>{
+      (window as any).__nativeEffectTickRequests++;
+      return originalTick(...args);
+    };
   });
   await page.waitForTimeout(250);
   expect(await page.evaluate(()=>
     (window as any).__nativeEffectAdvancesDuringDialogue
   )).toBe(0);
-  await page.evaluate(()=>{
-    (window as any).nativePort.renderer.hideNativeDialogue();
+  const requestsOnRelease=await page.evaluate(()=>{
+    const renderer=(window as any).nativePort.renderer;
+    const before=(window as any).__nativeEffectTickRequests;
+    renderer.hideNativeDialogue();
+    return (window as any).__nativeEffectTickRequests-before;
   });
+  expect(requestsOnRelease).toBe(1);
   await expect.poll(()=>page.evaluate(()=>
     (window as any).__nativeEffectAdvancesDuringDialogue
   ),{timeout:2_000}).toBeGreaterThan(0);

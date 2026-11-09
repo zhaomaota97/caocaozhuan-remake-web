@@ -2365,11 +2365,21 @@ export class BattleCanvas {
       this.draw();
     },NATIVE_IDLE_WAIT_MS);
     window.setInterval(()=>{
-      if(this.nativeEffectTickTask)return;
-      this.nativeEffectTickTask=this.tickNativeEffectSequences().finally(()=>{
-        this.nativeEffectTickTask=undefined;
-      });
+      this.requestNativeEffectSequenceTick();
     },NATIVE_TICK_MS);
+  }
+
+  /**
+   * 0x429908 enters the next scene iteration immediately whenever the
+   * configured timer or a previously blocking transaction has elapsed. A
+   * browser interval alone can add another 50 ms after dialogue releases the
+   * same loop, so request the iteration at the native release point.
+   */
+  private requestNativeEffectSequenceTick():void{
+    if(this.nativeEffectTickTask||!this.nativeBattleEffectTable)return;
+    this.nativeEffectTickTask=this.tickNativeEffectSequences().finally(()=>{
+      this.nativeEffectTickTask=undefined;
+    });
   }
 
   async load(){
@@ -6521,6 +6531,11 @@ export class BattleCanvas {
     this.dialogueChoiceInputReady=false;
     this.dialoguePanelLayout=undefined;
     this.draw();
+    // 0x42D5F1 returns into the already-active 0x429908 iteration. If its
+    // scheduled wait has elapsed while dialogue blocked the loop, that
+    // iteration proceeds immediately instead of waiting for another browser
+    // interval.
+    this.requestNativeEffectSequenceTick();
   }
 
   nativeDialogueState(){
