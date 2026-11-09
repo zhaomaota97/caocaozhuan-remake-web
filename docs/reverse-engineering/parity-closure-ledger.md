@@ -4071,7 +4071,8 @@ identity and text in order, but are intentionally not claimed as per-call
 effect-record parity because the capture reports no matching live effects for
 them. In particular, Web had hard-coded the S00 handoff to branch `1/1` and
 skipped the native `1/0` call. `runS00OpeningEvent` now evaluates and runs
-branch `1/0` before branch `1/1`, and the focused E2E verifies all 51 calls,
+branch `1/0` before branch `1/1`, holds the native `busy` command boundary
+through that blocking dialogue, and the focused E2E verifies all 51 calls,
 including the turn-two branch `1/2` text sequence.
 
 The battle effect-source binding audit exposed a related host-state violation.
