@@ -4099,7 +4099,8 @@ export class S00Session {
               zeroMode:Number(args[7]??0)>>>0,
               currentHp,currentMp,
               currentStatus:this.state.memory.readU8(characterAddress+0x2d),
-              frameCellX:frame&0xff,frameCellY:(frame>>>8)&0xff
+              frameCellX:frame&0xff,frameCellY:(frame>>>8)&0xff,
+              objectSelector:0xff
             });
           });
           return 0;
@@ -10090,7 +10091,8 @@ export class S00Session {
             finalFlag:1,zeroMode:0,
             currentHp,currentMp,currentStatus,
             frameCellX:frameCoordinate&0xff,
-            frameCellY:(frameCoordinate>>>8)&0xff
+            frameCellY:(frameCoordinate>>>8)&0xff,
+            objectSelector:0xff
           });
           this.renderer.syncNativeViewCamera();
         },

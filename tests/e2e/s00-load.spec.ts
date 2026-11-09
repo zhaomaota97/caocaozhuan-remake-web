@@ -1025,7 +1025,7 @@ test('enemy settlement applies native 0x43CDDD equipment recovery and writeback'
     target.equipmentSlots=[];
     session.automationMode=false;
     session.dialogue.skipsPresentation=()=>false;
-    await session.applyNativeEnemyBattleSettlement();
+    await session.applyNativeBattleSettlement(0x23,0x73);
     return {
       hp:target.hp,maxHp:target.maxHp,
       memoryHp:port.state.memory.readU32(actorOffset(target.slot)+0x10),
@@ -1042,6 +1042,7 @@ test('enemy settlement applies native 0x43CDDD equipment recovery and writeback'
   expect(result.maxHp).toBe(result.memoryMaxHp);
   expect(result.equipmentItem).toBe(52);
   expect(result.presentation.branch).toBe('detail');
+  expect(result.presentation.objectSelector).toBe(0xff);
 });
 
 test('scenario actor orientation honors setup camera and completion wait flags',async({page})=>{
