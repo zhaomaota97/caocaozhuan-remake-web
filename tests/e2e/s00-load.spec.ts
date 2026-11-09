@@ -756,6 +756,62 @@ test('edge scrolling keeps one hover cell in range view, globals and cache',asyn
   )).toBe(true);
 });
 
+test('leaving battlefield for native window chrome clears hover and edge scrolling',async({page})=>{
+  await page.setViewportSize({width:974,height:881});
+  await page.goto('/?scenario=0&skipStory=1');
+  await expect.poll(()=>page.evaluate(()=>Boolean(
+    (window as any).nativePort?.session?.openingComplete
+  )),{timeout:30_000}).toBe(true);
+  const edgePoint=await page.evaluate(()=>{
+    const renderer=(window as any).nativePort.renderer;
+    renderer.cameraX=96;
+    renderer.cameraY=192;
+    renderer.syncNativeBattlefieldCameraFields();
+    renderer.draw();
+    const metrics=renderer.nativeViewMetrics();
+    return{
+      x:metrics.rect.left+metrics.rect.width/2,
+      y:metrics.rect.top+(metrics.battlefieldTop+8)
+        *metrics.rect.height/metrics.height
+    };
+  });
+  await page.mouse.move(edgePoint.x,edgePoint.y);
+  await expect.poll(()=>page.evaluate(()=>{
+    const renderer=(window as any).nativePort.renderer;
+    return{
+      inside:renderer.pointerInsideBattlefield,
+      edgeActive:renderer.edgeScrollInterval!==undefined
+    };
+  })).toEqual({inside:true,edgeActive:true});
+
+  const titlebar=await page.locator('.native-window-titlebar').first()
+    .boundingBox();
+  if(!titlebar)throw new Error('Native titlebar is unavailable');
+  await page.mouse.move(
+    titlebar.x+titlebar.width/2,titlebar.y+titlebar.height/2
+  );
+  await expect.poll(()=>page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const renderer=port.renderer;
+    return{
+      inside:renderer.pointerInsideBattlefield,
+      valid:renderer.pointerPositionValid,
+      edgeActive:renderer.edgeScrollInterval!==undefined,
+      cursor:renderer.nativeBattlefieldCursorCell(),
+      global:[
+        port.state.memory.readU8(0x004b4248),
+        port.state.memory.readU8(0x004b4249)
+      ],
+      hovered:renderer.nativeHoveredTerrain()??null,
+      unitInfo:renderer.nativeBattleUnitInformationState()??null
+    };
+  })).toEqual({
+    inside:false,valid:false,edgeActive:false,
+    cursor:{x:0xff,y:0xff},global:[0xff,0xff],
+    hovered:null,unitInfo:null
+  });
+});
+
 test('every visible battlefield cell maps pointer coordinates to one native cursor cell',async({page})=>{
   await page.setViewportSize({width:900,height:650});
   await page.goto('/?scenario=0&skipStory=1');

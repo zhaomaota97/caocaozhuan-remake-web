@@ -2215,16 +2215,14 @@ export class BattleCanvas {
         return;
       }
     },true);
-    canvas.addEventListener('pointerleave',event=>{
-      // Native dialogs are child windows of the same input owner, so moving
-      // over one does not discard the battlefield cursor position. In the
-      // browser those dialogs are sibling DOM nodes and would otherwise emit
-      // canvas pointerleave while the native pointer packet remains active.
-      // Keep the last battlefield coordinate for camera-driven recalculation
-      // until the pointer actually leaves the document.
-      if(event.relatedTarget instanceof Node&&document.body.contains(
-        event.relatedTarget
-      ))return;
+    canvas.addEventListener('pointerleave',()=>{
+      // 0x454003 only owns a battlefield cell while the pointer is inside the
+      // client battlefield. Native popups and dialogs are separate windows,
+      // not transparent children of the battlefield surface. The browser
+      // represents them as sibling DOM nodes, so every canvas leave must run
+      // the 0x45461C/0x4544D3 clear transaction. Retaining the last cell here
+      // leaves stale NamePut state and can keep 0x454709 edge scrolling active
+      // after the pointer has moved onto a toolbar, menu or dialog.
       this.pointerInsideBattlefield=false;
       this.pointerPositionValid=false;
       this.stopNativeEdgeScroll();
