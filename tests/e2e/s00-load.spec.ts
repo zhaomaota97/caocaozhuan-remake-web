@@ -7537,6 +7537,15 @@ test('active-record battle text uses the non-mode-three 0x42D5F1 panel',async({p
     const unit=port.state.units.find((candidate:any)=>candidate.slot===0);
     port.state.memory.writeU8(0x004b2c50+unit.slot*0x24+0x0c,2);
     port.state.memory.writeU8(0x004ac63c,2);
+    const character=0x004a1b68+unit.unitId*0x48;
+    const key=port.state.memory.readU16(character);
+    const effect=renderer.nativeBattleEffectTable[0].bytes;
+    effect.fill(0);
+    effect[0x29]=0x80;
+    effect[0x3a]=key&255;effect[0x3b]=key>>>8;
+    effect[0x1e]=100;effect[0x1f]=0;
+    effect[0x20]=200;effect[0x21]=0;
+    effect[0x2e]=0;
     renderer.autoAdvanceNativeBattleText=true;
     renderer.battleTextPaneFlag=1;
     renderer.battleTextLastRecord=0;
@@ -7544,7 +7553,8 @@ test('active-record battle text uses the non-mode-three 0x42D5F1 panel',async({p
     return renderer.battleTextPanelLayout;
   });
   expect(layout).toMatchObject({
-    isActor:true,width:0x1b0,height:0x60
+    isActor:true,width:0x1b0,height:0x60,
+    effectType:1,effectX:100,effectY:200
   });
 });
 

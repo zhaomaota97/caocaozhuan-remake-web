@@ -301,6 +301,13 @@ side-dependent horizontal offset, portrait index and three-row layout; when no
 record exists it uses the centered four-row free-text layout. Focused E2Es
 cover both branches.
 
+Active-record effect decoration now resolves through the registered
+`0x4289F8/0x428A69` functions over the live `0x49CF68` table. The Canvas
+captures the resulting `0x18x0x18` icon rectangle and uses its existing
+target-resource icon sink. A focused E2E seeds an active table record matching
+the current character key at `(100,200)` with effect type `1`, then requires
+the `0x42D5F1` layout to expose that exact type and coordinate pair.
+
 The free-text host now retains the native `paneFlag` and `lastTextRecord`
 mutations instead of discarding them through copied primitive locals. A
 two-call E2E starts at `paneFlag=0/lastRecord=7`, then requires the first call

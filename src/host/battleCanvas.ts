@@ -113,6 +113,9 @@ import {
   NATIVE_LEGACY_BATTLE_TEXT_STACK_LAYOUT,
   type NativeBattleTextPanelHost
 } from '../native/functions/legacyTextRenderer';
+import {
+  nativeResolveEffectPosition4289f8,nativeResolveEffectType428a69
+} from '../native/functions/effectIndexOps';
 import {NATIVE_COMMON_RECORD_BASE} from '../native/functions/items';
 import {
   nativeOpenE5Container,nativeReadE5Resource,type NativeE5Container
@@ -22370,6 +22373,20 @@ export class BattleCanvas {
     )};
     const portraitIndex=character
       ?nativePortraitIndex(character,common):0;
+    const effectTable=this.nativeBattleEffectTable??[];
+    const effectHost={
+      effectTable,
+      record:(pointer:number)=>{
+        const index=Math.trunc((pointer>>>0-0x0049cf68)/0x40);
+        return effectTable[index]??{bytes:new Uint8Array(0x40)};
+      }
+    };
+    const effectPosition=character&&effectTable.length
+      ?nativeResolveEffectPosition4289f8(character,effectHost):undefined;
+    const effectType=character&&effectTable.length
+      ?nativeResolveEffectType428a69(character,effectHost):0xff;
+    let effectIconX:number|undefined;
+    let effectIconY:number|undefined;
     let panelX=(VIEW_W>>1)-0xa0;
     let panelY=((VIEW_H-0x5a)>>1)-0x10;
     let panelWidth=0x150;
@@ -22387,9 +22404,13 @@ export class BattleCanvas {
           record:character,handle:NATIVE_CHARACTER_BASE
             +unitId*NATIVE_CHARACTER_SIZE
         }:undefined,
-        effectPosition:()=>undefined,effectType:()=>0xff,
+        effectPosition:()=>effectPosition,effectType:()=>effectType,
         portraitIndex:()=>portraitIndex,
         call:(address,...args)=>{
+          if(address==='47e251'&&active&&effectType!==0xff){
+            effectIconX=Number(args[0])|0;
+            effectIconY=Number(args[1])|0;
+          }
           if(address==='4735bb'){
             panelX=Number(args[1])|0;
             panelY=Number(args[2])|0;
@@ -22414,13 +22435,19 @@ export class BattleCanvas {
     this.battleTextPanelLayout={
       panelX,panelY,captureX:panelX,captureY:panelY,
       horizontal:0,orientation:0,isActor:false,
-      width:panelWidth,height:panelHeight,portraitIndex:0
+      width:panelWidth,height:panelHeight,portraitIndex:0,
+      effectType,effectX:effectPosition?.x,effectY:effectPosition?.y
     } as any;
     this.paintNativeBattleTextPanel(
       panelX,panelY,panelWidth,panelHeight
     );
     if(active){
       const horizontal=host.paneFlag!==0?0x50:0;
+      if(effectIconX!==undefined&&effectIconY!==undefined){
+        this.drawNativeTargetResourceIcon(
+          {kind:effectType},effectIconX,effectIconY
+        );
+      }
       const portrait=this.portraitImage(portraitIndex);
       if(portrait)this.context.drawImage(
         portrait,panelX+horizontal+0x168,panelY+8
@@ -22442,7 +22469,8 @@ export class BattleCanvas {
       this.battleTextPanelLayout={
         panelX,panelY,captureX:panelX,captureY:panelY,
         horizontal,orientation:0,isActor:true,
-        width:panelWidth,height:panelHeight,portraitIndex
+        width:panelWidth,height:panelHeight,portraitIndex,
+        effectType,effectX:effectPosition?.x,effectY:effectPosition?.y
       } as any;
       return;
     }
