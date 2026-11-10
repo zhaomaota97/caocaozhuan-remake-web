@@ -274,6 +274,14 @@ layout through `NATIVE_LEGACY_BATTLE_TEXT_STACK_LAYOUT`; the partial status
 still records that other uncaptured call sites need their own live stack
 values.
 
+The Canvas painter now renders the native panel for both actor and non-actor
+layouts. Previously a valid non-actor layout was discarded and replaced by the
+legacy HTML-style fallback even though `0x42CB6D` had already computed the
+native frame origin. Only the actor-specific pointer capture/icon branch stays
+conditional. A focused E2E forces status class 0, calls the production text
+surface, and requires the retained non-actor layout to use the captured
+`(0x30,0x40,0)` stack values.
+
 The previous HTML phase banner remains outside the normal presentation path.
 The battle shell visual baselines are:
 

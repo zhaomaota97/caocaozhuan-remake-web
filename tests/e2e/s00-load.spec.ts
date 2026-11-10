@@ -7473,6 +7473,25 @@ test('native strategy menu controls realign after viewport resize',async({page})
   }),{timeout:5_000}).toBeLessThanOrEqual(1);
 });
 
+test('non-actor battle text keeps the captured native panel layout',async({page})=>{
+  await page.goto('/?arena=1&skipStory=1&debug=1');
+  await expect.poll(()=>page.evaluate(()=>Boolean(
+    (window as any).nativePort?.session?.openingComplete
+  )),{timeout:30_000}).toBe(true);
+  const layout=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const renderer=port.renderer;
+    const unit=port.state.units.find((candidate:any)=>candidate.slot===0);
+    port.state.memory.writeU8(0x004b2c50+unit.slot*0x24+0x0c,0);
+    renderer.autoAdvanceNativeBattleText=true;
+    await renderer.showNativeBattleText(unit,'non actor');
+    return renderer.battleTextPanelLayout;
+  });
+  expect(layout).toMatchObject({
+    isActor:false,captureX:0x30,captureY:0x40,orientation:0
+  });
+});
+
 test('native battle text uses the 0x42CB6D panel and portrait layout',async({page})=>{
   test.setTimeout(60_000);
   await page.goto('/?arena=1&skipStory=1&debug=1');

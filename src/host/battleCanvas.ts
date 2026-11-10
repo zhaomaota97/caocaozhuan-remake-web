@@ -22251,7 +22251,7 @@ export class BattleCanvas {
     }
     this.battleTextPaneFlag=host.paneFlag;
     this.battleTextLastRecord=host.lastTextRecord;
-    if(layout?.isActor){
+    if(layout){
       const {
         panelX,panelY,captureX,captureY,horizontal,orientation,width,height
       }=layout;
@@ -22259,22 +22259,24 @@ export class BattleCanvas {
         ?c.getImageData(captureX,captureY,0x10,0x10)
         :undefined;
       this.paintNativeBattleTextPanel(panelX,panelY,width,height);
-      if(orientation===0){
-        this.drawNativeBattleTextImage(
-          'pointerVertical',captureX,captureY,false,true
-        );
-      }else if(orientation===1){
-        this.drawNativeBattleTextImage(
-          'pointerHorizontal',captureX,captureY,true,false
-        );
-      }else if(orientation===2){
-        this.drawNativeBattleTextImage(
-          'pointerVertical',captureX,captureY
-        );
-      }else{
-        this.drawNativeBattleTextImage(
-          'pointerHorizontal',captureX,captureY
-        );
+      if(layout.isActor){
+        if(orientation===0){
+          this.drawNativeBattleTextImage(
+            'pointerVertical',captureX,captureY,false,true
+          );
+        }else if(orientation===1){
+          this.drawNativeBattleTextImage(
+            'pointerHorizontal',captureX,captureY,true,false
+          );
+        }else if(orientation===2){
+          this.drawNativeBattleTextImage(
+            'pointerVertical',captureX,captureY
+          );
+        }else{
+          this.drawNativeBattleTextImage(
+            'pointerHorizontal',captureX,captureY
+          );
+        }
       }
       this.drawNativeFontText(
         this.nativeUnitName(unit),panelX+horizontal+0x10,
