@@ -2065,6 +2065,14 @@ The native keyboard verifiers pass with no failures:
 These checks pin keyboard ownership and row-stride geometry independently of
 the pointer-driven menu surfaces.
 
+## Captured character-name sentinel (2026-11-10)
+
+The fallback character-name map now preserves the native `0x200` identity
+bound. Character ids `0..0x1FF` resolve normally, while `0x200` and `0xFFFF`
+return an empty fallback instead of masking to a different valid character.
+A focused unit test pins both the upper valid identity and the sentinel
+boundary.
+
 ## Legacy battle-text stack layout (2026-11-10)
 
 The Canvas host previously passed `(0,0,0)` into the non-actor/default branch

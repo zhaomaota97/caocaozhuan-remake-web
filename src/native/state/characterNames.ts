@@ -9,5 +9,7 @@ for(const line of characterCsv.replace(/^\uFEFF/,'').trim().split(/\r?\n/).slice
 }
 
 export function nativeCapturedCharacterName(unitId:number):string{
-  return characterNames.get(unitId&0x1ff)??'';
+  const id=unitId>>>0;
+  if(id>=0x200)return '';
+  return characterNames.get(id)??'';
 }
