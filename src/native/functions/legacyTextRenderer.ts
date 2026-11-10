@@ -172,7 +172,7 @@ export interface NativeLegacyBattleText42cb6dHost
   unitRecord(index:number):NativeRecord|undefined;
   recordIdentity?(record:NativeRecord):unknown;
   readWord(address:number):number;
-  defaultStackLayout():NativeLegacyBattleTextLayout;
+  defaultStackLayout():NativeLegacyBattleTextLayout|undefined;
   layoutSink?(layout:{
     panelX:number;panelY:number;captureX:number;captureY:number;
     horizontal:number;
@@ -232,6 +232,11 @@ export const nativePresentLegacyBattleText42cb6d=defineNativeFunction(
       panelX=centerX-0xd8;
       panelY=centerY-0x30;
       const captured=host.defaultStackLayout();
+      if(!captured){
+        throw new RangeError(
+          'Native 0x42CB6D non-actor caller stack layout is not captured'
+        );
+      }
       captureX=captured.captureX;
       captureY=captured.captureY;
       orientation=captured.orientation;

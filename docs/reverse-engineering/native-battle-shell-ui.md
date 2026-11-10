@@ -282,6 +282,11 @@ conditional. A focused E2E forces status class 0, calls the production text
 surface, and requires the retained non-actor layout to use the captured
 `(0x30,0x40,0)` stack values.
 
+The host interface now makes that capture mandatory for the non-actor branch.
+An absent layout raises an explicit `32CB6D` caller-stack error instead of
+falling through with invented coordinates. A focused unit test pins the error,
+while the production Canvas E2E continues to use the captured constant.
+
 The dedicated `verify:battle-text-panel` replay compares the complete
 `432x96` battle-text surface against the captured native fixture. The latest
 run reports `0` differing pixels and the shared pixel SHA-256

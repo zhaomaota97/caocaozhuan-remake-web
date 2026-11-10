@@ -91,6 +91,24 @@ describe('legacy native text renderer',()=>{
     ]);
   });
 
+  it('rejects an uncaptured 0x42CB6D non-actor stack layout',()=>{
+    expect(()=>nativePresentLegacyBattleText42cb6d(
+      Uint8Array.of(0x41,0),0x200,0,{
+        mainWindow:'main',
+        configRecord:{bytes:new Uint8Array(0x20)},
+        keyRecord:{bytes:new Uint8Array(0x10)},
+        lastTextRecord:null,paneFlag:0,captureBuffer:new Uint8Array(0x100),
+        unitRecord:()=>undefined,readWord:()=>0,
+        defaultStackLayout:()=>undefined,
+        call:(address)=>{
+          if(address==='455e44')return 0x600;
+          if(address==='455e6b')return 0x480;
+          return 0;
+        }
+      }
+    )).toThrow(/caller stack layout is not captured/);
+  });
+
   it('keeps the pane stable when unitRecord creates a fresh object',()=>{
     let paneFlag=0;
     const host:NativeLegacyBattleText42cb6dHost={
