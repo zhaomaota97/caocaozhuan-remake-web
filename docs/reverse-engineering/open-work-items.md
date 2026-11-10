@@ -2015,6 +2015,19 @@ The focused Playwright test completed in 11.6 minutes on the local runner. This
 does not close other saves, party compositions, random seeds or story branches;
 it closes the checked Sv06/R_01 twenty-turn deterministic path.
 
+## Modal client exact surfaces (2026-11-10)
+
+The dedicated client verifiers all pass against their captured native surfaces:
+
+- the action menu is `83x116` with `0/9,628` differing pixels across
+  controls `0x507`, `0x508`, `0x509` and `0x50B`;
+- KANKYOU/settings is `245x329` with `0/80,605` differing pixels;
+- the resource-193 main menu is `203x143` with zero client, non-client and
+  inactive-state differences.
+
+These checks cover complete client buffers rather than geometry-only DOM
+assertions and directly pin the previously reported menu-style discrepancies.
+
 ## Legacy battle-text stack layout (2026-11-10)
 
 The Canvas host previously passed `(0,0,0)` into the non-actor/default branch
