@@ -287,6 +287,12 @@ The dedicated `verify:battle-text-panel` replay compares the complete
 run reports `0` differing pixels and the shared pixel SHA-256
 `eca2045bcfbd17616a3e846b67f68fbc20ee59aee465905d705b17a01b5ade90`.
 
+The separate `0x42D5F1` story-dialogue panel verifier also compares the full
+`432x96` surface and reports `0` differing pixels with matching pixel SHA-256
+`383d186adf5f79e9d13baa9a65b1c7ebc772d1b5b1a4743cc1463dfbc1114156`.
+This confirms the battle three-row text panel and story speaker panel remain
+distinct native paths while both close against their captured fixtures.
+
 The previous HTML phase banner remains outside the normal presentation path.
 The battle shell visual baselines are:
 
