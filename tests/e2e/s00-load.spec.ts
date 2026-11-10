@@ -7492,6 +7492,24 @@ test('non-actor battle text keeps the captured native panel layout',async({page}
   });
 });
 
+test('battle text preserves native unit-id sentinels above 0x1ff',async({page})=>{
+  await page.goto('/?arena=1&skipStory=1&debug=1');
+  await expect.poll(()=>page.evaluate(()=>Boolean(
+    (window as any).nativePort?.session?.openingComplete
+  )),{timeout:30_000}).toBe(true);
+  const layout=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const renderer=port.renderer;
+    const unit=port.state.units.find((candidate:any)=>candidate.slot===0);
+    port.state.memory.writeU8(0x004b2c50+unit.slot*0x24+0x0c,2);
+    renderer.unitId=()=>0xffff;
+    renderer.autoAdvanceNativeBattleText=true;
+    await renderer.showNativeBattleText(unit,'sentinel');
+    return renderer.battleTextPanelLayout;
+  });
+  expect(layout).toMatchObject({isActor:false});
+});
+
 test('native battle text uses the 0x42CB6D panel and portrait layout',async({page})=>{
   test.setTimeout(60_000);
   await page.goto('/?arena=1&skipStory=1&debug=1');

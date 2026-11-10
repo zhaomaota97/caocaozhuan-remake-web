@@ -22243,7 +22243,7 @@ export class BattleCanvas {
       }
     };
     nativePresentLegacyBattleText42cb6d(
-      nativeEncodeGbkText(text),this.unitId(unit)&0x1ff,0,host
+      nativeEncodeGbkText(text),this.unitId(unit),0,host
     );
     const portraitIndex=nativePortraitIndex(character,common);
     if(this.battleTextPanelLayout){
