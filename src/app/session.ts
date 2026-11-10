@@ -9119,6 +9119,7 @@ export class S00Session {
         let cameraX=initialMetrics.cameraX;
         let cameraY=initialMetrics.cameraY;
         const operations:Array<{address:string;args:unknown[]}>=[] ;
+        const presentationSurfaces=new Map<number,ImageData|undefined>();
         const host={
           actorTable,
           scratchRecord:()=>({bytes:new Uint8Array(0x20)}),
@@ -9148,7 +9149,8 @@ export class S00Session {
             }
             if(address==='47fa40')return Number(args[1]??0)>>>0;
             if([
-              '403340','4036f9','42c4e0','45137c','45218f',
+              '403340','4036f9','42c4e0','4519e6','451913',
+              '45137c','45218f',
               '43eb1f','43fcc9','47467a'
             ].includes(address)){
               operations.push({address,args});
@@ -9180,6 +9182,22 @@ export class S00Session {
               this.renderer.centerCameraOnCell(
                 Number(operation.args[1]??0)&0xff,
                 Number(operation.args[2]??0)&0xff
+              );
+            }else if(operation.address==='4519e6'){
+              presentationSurfaces.set(
+                Number(operation.args[4]??0)>>>0,
+                this.renderer.captureNativePresentationSurface(
+                  Number(operation.args[0]??0),
+                  Number(operation.args[1]??0),
+                  Number(operation.args[2]??0)&0xffff,
+                  Number(operation.args[3]??0)&0xffff
+                )
+              );
+            }else if(operation.address==='451913'){
+              this.renderer.restoreNativePresentationSurface(
+                presentationSurfaces.get(Number(operation.args[4]??0)>>>0),
+                Number(operation.args[0]??0),
+                Number(operation.args[1]??0)
               );
             }else if(operation.address==='45137c'){
               this.renderer.drawNativeUnitActionFrame(

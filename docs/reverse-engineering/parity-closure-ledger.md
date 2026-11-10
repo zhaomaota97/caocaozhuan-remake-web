@@ -4421,3 +4421,12 @@ commits `0x45503F` before those projection reads, and the same ordering is
 applied to the `0x4218D6` fallback's view record. The targeted E2E centers a
 15-row actor, captures every action-frame destination, and requires it to equal
 the post-`0x45503F` camera projection.
+
+The same action-6 trace exposed a missing native background transaction. Each
+iteration of `0x45778F` restores the buffer captured by `0x4519E6` through
+`0x451913` before drawing the next `0x45137C` frame. Web treated both buffer
+calls as no-ops, so all four attack frames accumulated on the same surface,
+leaving prior limbs and the idle silhouette visible under later frames. The EEX
+host now captures the clean surface once and restores it before every action
+frame. The focused action-6 E2E pins the native order
+`capture/restore/draw` repeated through all four frames.

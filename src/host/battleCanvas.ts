@@ -10598,6 +10598,24 @@ export class BattleCanvas {
     return true;
   }
 
+  captureNativePresentationSurface(
+    x:number,y:number,width:number,height:number
+  ):ImageData|undefined{
+    const left=Math.max(0,Math.trunc(x));
+    const top=Math.max(0,Math.trunc(y));
+    const right=Math.min(this.canvas.width,Math.trunc(x)+width);
+    const bottom=Math.min(this.canvas.height,Math.trunc(y)+height);
+    if(right<=left||bottom<=top)return undefined;
+    return this.context.getImageData(left,top,right-left,bottom-top);
+  }
+
+  restoreNativePresentationSurface(
+    image:ImageData|undefined,x:number,y:number
+  ):void{
+    if(!image)return;
+    this.context.putImageData(image,Math.trunc(x),Math.trunc(y));
+  }
+
   beginNativeBattlePhaseTransition(
     hatchColor:number,columns:number,rows:number
   ):void{

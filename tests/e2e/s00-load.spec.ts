@@ -11798,11 +11798,23 @@ test('unit action frames use the camera committed by 0x45503F',async({page})=>{
     renderer.cameraX=0;renderer.cameraY=0;
     const initialCamera=[renderer.cameraX,renderer.cameraY];
     const frames:any[]=[];
+    const order:string[]=[];
+    const capture=renderer.captureNativePresentationSurface.bind(renderer);
+    renderer.captureNativePresentationSurface=(...args:any[])=>{
+      order.push('capture');
+      return capture(...args as [number,number,number,number]);
+    };
+    const restore=renderer.restoreNativePresentationSurface.bind(renderer);
+    renderer.restoreNativePresentationSurface=(...args:any[])=>{
+      order.push('restore');
+      return restore(...args as [ImageData|undefined,number,number]);
+    };
     const draw=renderer.drawNativeUnitActionFrame.bind(renderer);
     renderer.drawNativeUnitActionFrame=(
       actionUnit:any,action:number,offset:number,
       x:number,y:number,width:number,height:number,index:number
     )=>{
+      order.push('draw');
       const metrics=renderer.nativeViewMetrics();
       frames.push({
         action,offset,x,y,width,height,index,
@@ -11816,13 +11828,18 @@ test('unit action frames use the camera committed by 0x45503F',async({page})=>{
     await port.session.eexEventHost().actorAction(
       unit.unitId,6,false,false
     );
+    renderer.captureNativePresentationSurface=capture;
+    renderer.restoreNativePresentationSurface=restore;
     renderer.drawNativeUnitActionFrame=draw;
-    return{initialCamera,frames};
+    return{initialCamera,frames,order};
   });
   expect(result.frames.length).toBeGreaterThan(0);
   expect(result.frames.every((frame:any)=>
     JSON.stringify(frame.camera)!==JSON.stringify(result.initialCamera)
     &&frame.x===frame.expectedX&&frame.y===frame.expectedY)).toBe(true);
+  expect(result.order).toEqual([
+    'capture','restore','draw','restore','draw','restore','draw','restore','draw'
+  ]);
 });
 
 test('death and retreat use distinct native removal modes and sounds',async({page})=>{
