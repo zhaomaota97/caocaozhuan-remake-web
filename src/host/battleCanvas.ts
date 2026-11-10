@@ -22184,13 +22184,11 @@ export class BattleCanvas {
   private drawBattleText(unit:S00UnitView,text:string){
     const c=this.context;
     const unitId=this.unitId(unit);
-    if(this.state.memory.readU8(NATIVE_RUNTIME_MODE_BASE)!==3){
-      throw new RangeError(
-        'Native 0x42D5F1 main battle text path is not integrated'
-      );
-    }
-    if(unitId>=0x200){
-      this.drawNativeMainBattleText(text,unitId);
+    if(
+      this.state.memory.readU8(NATIVE_RUNTIME_MODE_BASE)!==3
+      ||unitId>=0x200
+    ){
+      this.drawNativeMainBattleText(unit,text,unitId);
       return;
     }
     const characterOffset=NATIVE_CHARACTER_BASE+unitId*NATIVE_CHARACTER_SIZE
@@ -22352,12 +22350,26 @@ export class BattleCanvas {
     });
   }
 
-  private drawNativeMainBattleText(text:string,unitId:number):void{
+  private drawNativeMainBattleText(
+    unit:S00UnitView,text:string,unitId:number
+  ):void{
     const uiRecord={bytes:new Uint8Array(0x20)};
     const uiView=new DataView(uiRecord.bytes.buffer);
     uiView.setUint32(0x14,VIEW_W,true);
     uiView.setUint32(0x18,VIEW_H,true);
     const config=this.configRecord();
+    const active=unitId<0x200;
+    const characterOffset=NATIVE_CHARACTER_BASE+unitId*NATIVE_CHARACTER_SIZE
+      -this.state.memory.base;
+    const character=active?{bytes:this.state.memory.bytes.subarray(
+      characterOffset,characterOffset+NATIVE_CHARACTER_SIZE
+    )}:undefined;
+    const commonOffset=NATIVE_COMMON_RECORD_BASE-this.state.memory.base;
+    const common={bytes:this.state.memory.bytes.subarray(
+      commonOffset,commonOffset+0x2a8
+    )};
+    const portraitIndex=character
+      ?nativePortraitIndex(character,common):0;
     let panelX=(VIEW_W>>1)-0xa0;
     let panelY=((VIEW_H-0x5a)>>1)-0x10;
     let panelWidth=0x150;
@@ -22371,9 +22383,12 @@ export class BattleCanvas {
           ?this.battleTextLastRecord:0,
         paneFlag:this.battleTextPaneFlag,
         iconBuffer:new Uint8Array(0x18*0x18),
-        textRecord:()=>undefined,
+        textRecord:()=>character?{
+          record:character,handle:NATIVE_CHARACTER_BASE
+            +unitId*NATIVE_CHARACTER_SIZE
+        }:undefined,
         effectPosition:()=>undefined,effectType:()=>0xff,
-        portraitIndex:()=>0,
+        portraitIndex:()=>portraitIndex,
         call:(address,...args)=>{
           if(address==='4735bb'){
             panelX=Number(args[1])|0;
@@ -22404,6 +22419,33 @@ export class BattleCanvas {
     this.paintNativeBattleTextPanel(
       panelX,panelY,panelWidth,panelHeight
     );
+    if(active){
+      const horizontal=host.paneFlag!==0?0x50:0;
+      const portrait=this.portraitImage(portraitIndex);
+      if(portrait)this.context.drawImage(
+        portrait,panelX+horizontal+0x168,panelY+8
+      );
+      this.drawNativeFontText(
+        this.nativeUnitName(unit),panelX+horizontal+0x10,
+        panelY+NATIVE_BATTLE_TEXT_NAME_ORIGIN_Y,{
+          color:'#0000f0',maxWidth:0x150
+        }
+      );
+      this.wrapNativeText(text,0x120).slice(0,3).forEach((line,index)=>{
+        this.drawNativeFontText(
+          line,panelX+horizontal+0x20,
+          panelY+NATIVE_BATTLE_TEXT_ROW_ORIGIN_Y+index*0x14,{
+            color:'#000000',maxWidth:0x120
+          }
+        );
+      });
+      this.battleTextPanelLayout={
+        panelX,panelY,captureX:panelX,captureY:panelY,
+        horizontal,orientation:0,isActor:true,
+        width:panelWidth,height:panelHeight,portraitIndex
+      } as any;
+      return;
+    }
     this.wrapNativeText(text,0x120).slice(0,4).forEach((line,index)=>{
       this.drawNativeFontText(
         line,panelX+0x18,panelY+0x14+index*0x1e,{

@@ -294,8 +294,12 @@ free-text panel instead of `0x42CB6D`. The Canvas now invokes the registered
 `0x42D5F1` controller for ids at/above `0x200`, captures its centered
 `0x150x0x90` panel and four `0x1E`-spaced rows, then executes the drawing
 sinks. A focused sentinel E2E requires this free-text layout rather than a
-false non-actor `0x42CB6D` render. Runtime modes other than three still fail
-explicitly because their active-record branch needs separate integration.
+false non-actor `0x42CB6D` render. Runtime modes other than three still use
+the same registered `0x42D5F1` controller. When a valid character id is
+present, the Canvas captures the native `0x1B0x0x60` active-record panel,
+side-dependent horizontal offset, portrait index and three-row layout; when no
+record exists it uses the centered four-row free-text layout. Focused E2Es
+cover both branches.
 
 The free-text host now retains the native `paneFlag` and `lastTextRecord`
 mutations instead of discarding them through copied primitive locals. A

@@ -7526,6 +7526,28 @@ test('battle text routes unit-id sentinels through the 0x42D5F1 free-text panel'
   }).toEqual({firstPane:1,firstRecord:0,secondPane:1,secondRecord:0});
 });
 
+test('active-record battle text uses the non-mode-three 0x42D5F1 panel',async({page})=>{
+  await page.goto('/?arena=1&skipStory=1&debug=1');
+  await expect.poll(()=>page.evaluate(()=>Boolean(
+    (window as any).nativePort?.session?.openingComplete
+  )),{timeout:30_000}).toBe(true);
+  const layout=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const renderer=port.renderer;
+    const unit=port.state.units.find((candidate:any)=>candidate.slot===0);
+    port.state.memory.writeU8(0x004b2c50+unit.slot*0x24+0x0c,2);
+    port.state.memory.writeU8(0x004ac63c,2);
+    renderer.autoAdvanceNativeBattleText=true;
+    renderer.battleTextPaneFlag=1;
+    renderer.battleTextLastRecord=0;
+    await renderer.showNativeBattleText(unit,'active record');
+    return renderer.battleTextPanelLayout;
+  });
+  expect(layout).toMatchObject({
+    isActor:true,width:0x1b0,height:0x60
+  });
+});
+
 test('native battle text uses the 0x42CB6D panel and portrait layout',async({page})=>{
   test.setTimeout(60_000);
   await page.goto('/?arena=1&skipStory=1&debug=1');
