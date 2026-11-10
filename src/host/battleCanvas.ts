@@ -1339,6 +1339,7 @@ export class BattleCanvas {
   private hudTurnCurrent=0;
   private hudTurnLimit=0;
   private hudBattleActive=false;
+  private hudBattleToolbarActive=false;
   private hudBattlefieldActive=false;
   private hudBattleEntryPending=false;
   private hudStoryHeaderLabels=false;
@@ -3543,8 +3544,10 @@ export class BattleCanvas {
     const c=title.getContext('2d');
     if(!c)throw new Error('Canvas 2D is unavailable');
     c.imageSmoothingEnabled=false;
-    c.fillStyle='#f0f0f0';
-    c.fillRect(0,0,VIEW_W,VIEW_H);
+    // 0x44D427 blits entry 4 only over y=0x38..0x1C8. The top strip is not
+    // cleared or replaced; preserve the surface that owned the client before
+    // the battle-entry request instead of inventing a white band.
+    c.drawImage(this.canvas,0,0);
     c.drawImage(this.indexedFrame(
       indices,640,400,0,this.nativeLogoDisplayPalette(palette)
     ),0,0x38);
@@ -4497,13 +4500,14 @@ export class BattleCanvas {
     mapName:string,turnName:string,battleActive=false,
     currentTurn=0,turnLimit=0,storyHeaderLabels=false,
     compactToolbar=false,battlefieldActive=battleActive,
-    battleEntryPending=false
+    battleEntryPending=false,toolbarActive=battleActive
   ){
     this.hudMapName=mapName;
     this.hudTurnName=turnName;
     this.hudTurnCurrent=currentTurn;
     this.hudTurnLimit=turnLimit;
     this.hudBattleActive=battleActive;
+    this.hudBattleToolbarActive=toolbarActive;
     this.hudBattlefieldActive=battlefieldActive;
     this.hudBattleEntryPending=battleEntryPending;
     this.hudStoryHeaderLabels=storyHeaderLabels;
@@ -4516,6 +4520,7 @@ export class BattleCanvas {
       mapName:this.hudMapName,
       turnName:this.hudTurnName,
       active:this.hudBattleActive,
+      toolbarActive:this.hudBattleToolbarActive,
       battlefieldActive:this.hudBattlefieldActive,
       battleEntryPending:this.hudBattleEntryPending,
       storyHeaderLabels:this.hudStoryHeaderLabels,
@@ -10621,9 +10626,9 @@ export class BattleCanvas {
 
   private drawNativeBattleHud(){
     const c=this.context;
-    c.fillStyle=this.hudBattleActive?'#f0f0f0':'#000';
+    c.fillStyle=this.hudBattleToolbarActive?'#f0f0f0':'#000';
     c.fillRect(0,0,VIEW_W,MAP_TOP);
-    if(this.hudBattleActive){
+    if(this.hudBattleToolbarActive){
       this.drawNativeToolbar();
       if(this.hudBattleEntryPending){
         // 0x413D13 case 3 leaves the toolbar window alive but clears its battle
