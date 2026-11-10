@@ -4109,6 +4109,11 @@ E2Es green. The same cache is now owned by the scene presentation and passed
 through production binding and opcode-48 spawns, rather than reconstructed per
 call. A focused E2E spawns two character classes through the real registered
 entry and proves that their cache types and `+0x10` source banks remain distinct.
+The R00 tick replay no longer erases `+0x10` before comparing records. It
+normalizes the native process arena base, compares the selected `0x3C000` cache
+slot on every captured before/after step, and retains the remaining 60 record
+bytes byte-for-byte. This closes the test blind spot that had allowed all four
+actors to alias source slot zero.
 
 The complete first R_00 dialogue segment now has a native sequence fixture.
 Starting from main-menu new game, Web advances through the same 27

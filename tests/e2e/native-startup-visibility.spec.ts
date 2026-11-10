@@ -584,6 +584,17 @@ test('R00 moving effect records preserve native tick cells and projected fields'
       scenePalette:number[];displayPaletteRgb:number[];phase:number;
     }>>;
   };
+  const pointerOf=(bytes:number[])=>
+    (bytes[0x10]!|(bytes[0x11]!<<8)|(bytes[0x12]!<<16)
+      |(bytes[0x13]!<<24))>>>0;
+  const nativeSources=nativeR00SequenceFrames.frames.flatMap(frame=>
+    frame.records.map(record=>pointerOf(record.beforeBytes))
+  );
+  const webSources=Object.values(actual.steps).flatMap(steps=>steps.flatMap(
+    step=>[pointerOf(step.beforeBytes),pointerOf(step.afterBytes)]
+  ));
+  const nativeSourceBase=Math.min(...nativeSources);
+  const webSourceBase=Math.min(...webSources);
   for(const identity of ['4277','4096','4253','4278']){
     const cells=(rows:Array<{x:number;y:number}>)=>rows.filter(
       (row,index)=>index===0||row.x!==rows[index-1]!.x
@@ -615,21 +626,27 @@ test('R00 moving effect records preserve native tick cells and projected fields'
     );
     expect(webSteps,`identity ${identity} step count`)
       .toHaveLength(expectedSteps.length);
-    // +0x10 is the host-owned effect-resource base pointer. Native process
-    // addresses are not transferable to the browser arena; every other byte in
-    // the complete 64-byte record remains part of the native state contract.
-    const comparableBytes=(bytes:number[])=>{
+    // +0x10 is a process pointer in native and a cache-slot offset in Web.
+    // Normalize only the arena base, then compare the selected 0x3C000 cache
+    // slot as part of the record contract. Zeroing this field previously
+    // masked a real defect where every object aliased slot zero.
+    const comparableBytes=(bytes:number[],sourceBase:number)=>{
+      const pointer=pointerOf(bytes);
+      const delta=pointer-sourceBase;
+      if(delta<0||delta%0x3c000!==0){
+        throw new Error(`Invalid native effect source pointer 0x${pointer.toString(16)}`);
+      }
       const copy=bytes.slice();
       copy.fill(0,0x10,0x14);
-      return copy;
+      return {sourceSlot:delta/0x3c000,bytes:copy};
     };
     expect(webSteps.map(step=>({
-      beforeBytes:comparableBytes(step.beforeBytes),
-      afterBytes:comparableBytes(step.afterBytes)
+      beforeRecord:comparableBytes(step.beforeBytes,webSourceBase),
+      afterRecord:comparableBytes(step.afterBytes,webSourceBase)
     })),`identity ${identity} complete record bytes`).toEqual(
       expectedSteps.map(step=>({
-        beforeBytes:comparableBytes(step.beforeBytes),
-        afterBytes:comparableBytes(step.afterBytes)
+        beforeRecord:comparableBytes(step.beforeBytes,nativeSourceBase),
+        afterRecord:comparableBytes(step.afterBytes,nativeSourceBase)
       }))
     );
     const signedWord=(bytes:number[],offset:number)=>(
