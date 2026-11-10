@@ -108,7 +108,8 @@ import {NATIVE_PLAY_AGAIN_FORMAT}
   from '../native/functions/nativeMessages';
 import {
   nativeDrawLegacyTextLine,nativeDrawLegacyTextLineAlternate,
-  nativePresentLegacyBattleText42cb6d
+  nativePresentLegacyBattleText42cb6d,
+  NATIVE_LEGACY_BATTLE_TEXT_STACK_LAYOUT
 } from '../native/functions/legacyTextRenderer';
 import {NATIVE_COMMON_RECORD_BASE} from '../native/functions/items';
 import {
@@ -22191,7 +22192,7 @@ export class BattleCanvas {
     )};
     const config=this.configRecord();
     let layout=this.battleTextPanelLayout;
-    let autoStackLayout={captureX:0,captureY:0,orientation:0};
+    const autoStackLayout=NATIVE_LEGACY_BATTLE_TEXT_STACK_LAYOUT;
     const host={
       mainWindow:'battle',
       runtimeModeIsThree:()=>this.state.memory.readU8(NATIVE_RUNTIME_MODE_BASE)===3,

@@ -153,6 +153,15 @@ export interface NativeLegacyBattleTextLayout {
   orientation:number;
 }
 
+/**
+ * Captured caller-stack values for the 0x42CF48 non-actor/default branch.
+ * The native routine reads these locals without assigning them, so they must
+ * come from a live caller capture rather than a fabricated zero layout.
+ */
+export const NATIVE_LEGACY_BATTLE_TEXT_STACK_LAYOUT={
+  captureX:0x30,captureY:0x40,orientation:0
+} as const;
+
 export interface NativeLegacyBattleText42cb6dHost
   extends NativeAnimatedMessageHost {
   configRecord:NativeRecord;

@@ -269,7 +269,10 @@ non-actor/default branch at `0x42CF48` initializes the panel origin fields at
 coordinates at `[ebp-0x144]` and `[ebp-0x15C]` without assigning them. Those
 values are uninitialized stack data in the original executable, so the port
 requires a live caller-stack capture for that branch instead of inventing
-defaults. The partial status records this explicit unsupported boundary.
+defaults. The Canvas caller now supplies the captured `(0x30, 0x40, 0)`
+layout through `NATIVE_LEGACY_BATTLE_TEXT_STACK_LAYOUT`; the partial status
+still records that other uncaptured call sites need their own live stack
+values.
 
 The previous HTML phase banner remains outside the normal presentation path.
 The battle shell visual baselines are:

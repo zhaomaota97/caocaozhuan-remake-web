@@ -2014,3 +2014,13 @@ its native checkpoint:
 The focused Playwright test completed in 11.6 minutes on the local runner. This
 does not close other saves, party compositions, random seeds or story branches;
 it closes the checked Sv06/R_01 twenty-turn deterministic path.
+
+## Legacy battle-text stack layout (2026-11-10)
+
+The Canvas host previously passed `(0,0,0)` into the non-actor/default branch
+of `0x42CB6D` even though that branch consumes uninitialized native stack
+locals. The checked-in evidence uses `(captureX=0x30, captureY=0x40,
+orientation=0)`. That captured tuple is now a named constant shared by the
+host and unit test, replacing the fabricated zero origin. The focused 0x42CB6D
+battle-text E2E and captured GDI text-cell-origin E2E both pass. Other caller
+stacks still require their own live captures and remain an explicit boundary.

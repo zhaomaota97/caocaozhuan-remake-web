@@ -4,6 +4,7 @@ import {
   nativePresentBattleText,nativeDrawAnimatedMessageFrame,
   nativePresentChoicePanel42de12,
   nativePresentLegacyBattleText42cb6d,
+  NATIVE_LEGACY_BATTLE_TEXT_STACK_LAYOUT,
   nativePresentActorText459777,
   nativePresentCenteredBanner40b940,
   nativeRedrawLegacyTextBufferOne,nativeRedrawLegacyTextBufferTwo,
@@ -74,9 +75,7 @@ describe('legacy native text renderer',()=>{
         captureBuffer:new Uint8Array(0x100),
         unitRecord:()=>undefined,
         readWord:()=>0,
-        defaultStackLayout:()=>({
-          captureX:0x30,captureY:0x40,orientation:0
-        }),
+        defaultStackLayout:()=>NATIVE_LEGACY_BATTLE_TEXT_STACK_LAYOUT,
         call:(address:string,...args:unknown[])=>{
           calls.push([address,...args]);
           if(address==='455e44')return 0x600;
