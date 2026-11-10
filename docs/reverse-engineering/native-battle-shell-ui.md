@@ -289,12 +289,13 @@ while the production Canvas E2E continues to use the captured constant.
 
 The Canvas call now forwards the complete live unit id and no longer masks it
 with `0x1FF`. That mask incorrectly turned `0xFFFF/0x200+` absence sentinels
-into character `0x1FF`. Native `0x42D5F1` routes those values to its main panel
-instead of `0x42CB6D`; that host path is not yet integrated, so the Canvas
-surface now raises an explicit `0x42D5F1 main battle text path is not
-integrated` error for runtime mode other than three or ids at/above `0x200`.
-The focused sentinel E2E pins this explicit boundary instead of accepting a
-false non-actor `0x42CB6D` render.
+into character `0x1FF`. Native `0x42D5F1` routes those values to its main
+free-text panel instead of `0x42CB6D`. The Canvas now invokes the registered
+`0x42D5F1` controller for ids at/above `0x200`, captures its centered
+`0x150x0x90` panel and four `0x1E`-spaced rows, then executes the drawing
+sinks. A focused sentinel E2E requires this free-text layout rather than a
+false non-actor `0x42CB6D` render. Runtime modes other than three still fail
+explicitly because their active-record branch needs separate integration.
 
 The dedicated `verify:battle-text-panel` replay compares the complete
 `432x96` battle-text surface against the captured native fixture. The latest

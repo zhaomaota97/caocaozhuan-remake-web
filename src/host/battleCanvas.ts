@@ -109,6 +109,7 @@ import {NATIVE_PLAY_AGAIN_FORMAT}
 import {
   nativeDrawLegacyTextLine,nativeDrawLegacyTextLineAlternate,
   nativePresentLegacyBattleText42cb6d,
+  nativePresentBattleText,
   NATIVE_LEGACY_BATTLE_TEXT_STACK_LAYOUT
 } from '../native/functions/legacyTextRenderer';
 import {NATIVE_COMMON_RECORD_BASE} from '../native/functions/items';
@@ -22182,13 +22183,14 @@ export class BattleCanvas {
   private drawBattleText(unit:S00UnitView,text:string){
     const c=this.context;
     const unitId=this.unitId(unit);
-    if(
-      this.state.memory.readU8(NATIVE_RUNTIME_MODE_BASE)!==3
-      ||unitId>=0x200
-    ){
+    if(this.state.memory.readU8(NATIVE_RUNTIME_MODE_BASE)!==3){
       throw new RangeError(
         'Native 0x42D5F1 main battle text path is not integrated'
       );
+    }
+    if(unitId>=0x200){
+      this.drawNativeMainBattleText(text,unitId);
+      return;
     }
     const characterOffset=NATIVE_CHARACTER_BASE+unitId*NATIVE_CHARACTER_SIZE
       -this.state.memory.base;
@@ -22344,6 +22346,68 @@ export class BattleCanvas {
       this.drawNativeFontText(
         line,x+11,y+24+index*24,{
           color:'#181818',maxWidth:width-22
+        }
+      );
+    });
+  }
+
+  private drawNativeMainBattleText(text:string,unitId:number):void{
+    const uiRecord={bytes:new Uint8Array(0x20)};
+    const uiView=new DataView(uiRecord.bytes.buffer);
+    uiView.setUint32(0x14,VIEW_W,true);
+    uiView.setUint32(0x18,VIEW_H,true);
+    const config=this.configRecord();
+    let panelX=(VIEW_W>>1)-0xa0;
+    let panelY=((VIEW_H-0x5a)>>1)-0x10;
+    let panelWidth=0x150;
+    let panelHeight=0x90;
+    let lastTextRecord=typeof this.battleTextLastRecord==='number'
+      ?this.battleTextLastRecord:0;
+    let paneFlag=this.battleTextPaneFlag;
+    nativePresentBattleText(
+      nativeEncodeGbkText(text),unitId,0,{
+        runtimeModeIsThree:()=>false,
+        windowWidth:()=>VIEW_W,windowHeight:()=>VIEW_H,
+        uiRecord,configRecord:config,keyRecord:config,
+        handlerPointer:0,lastTextRecord,paneFlag,
+        iconBuffer:new Uint8Array(0x18*0x18),
+        textRecord:()=>undefined,
+        effectPosition:()=>undefined,effectType:()=>0xff,
+        portraitIndex:()=>0,
+        call:(address,...args)=>{
+          if(address==='4735bb'){
+            panelX=Number(args[1])|0;
+            panelY=Number(args[2])|0;
+            panelWidth=Number(args[3])|0;
+            panelHeight=Number(args[4])|0;
+            return 0;
+          }
+          if(address==='473202'){
+            panelX=Number(args[0])|0;
+            panelY=Number(args[1])|0;
+            panelWidth=Number(args[2])|0;
+            panelHeight=Number(args[3])|0;
+            return 0;
+          }
+          if(address==='42c8b0')return 1;
+          return 0;
+        }
+      }
+    );
+    this.battleTextPaneFlag=paneFlag;
+    this.battleTextLastRecord=lastTextRecord;
+    this.battleTextPanelLayout={
+      panelX,panelY,captureX:panelX,captureY:panelY,
+      horizontal:0,orientation:0,isActor:false,
+      width:panelWidth,height:panelHeight,portraitIndex:0
+    } as any;
+    this.paintNativeBattleTextPanel(
+      panelX,panelY,panelWidth,panelHeight
+    );
+    this.wrapNativeText(text,0x120).slice(0,4).forEach((line,index)=>{
+      this.drawNativeFontText(
+        line,panelX+0x18,panelY+0x14+index*0x1e,{
+          color:'#000000',maxWidth:0x120
         }
       );
     });

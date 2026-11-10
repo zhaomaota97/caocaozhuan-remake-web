@@ -7492,26 +7492,24 @@ test('non-actor battle text keeps the captured native panel layout',async({page}
   });
 });
 
-test('battle text rejects the unimplemented 0x42D5F1 sentinel branch',async({page})=>{
+test('battle text routes unit-id sentinels through the 0x42D5F1 free-text panel',async({page})=>{
   await page.goto('/?arena=1&skipStory=1&debug=1');
   await expect.poll(()=>page.evaluate(()=>Boolean(
     (window as any).nativePort?.session?.openingComplete
   )),{timeout:30_000}).toBe(true);
-  const error=await page.evaluate(async()=>{
+  const layout=await page.evaluate(async()=>{
     const port=(window as any).nativePort;
     const renderer=port.renderer;
     const unit=port.state.units.find((candidate:any)=>candidate.slot===0);
     port.state.memory.writeU8(0x004b2c50+unit.slot*0x24+0x0c,2);
     renderer.unitId=()=>0xffff;
     renderer.autoAdvanceNativeBattleText=true;
-    try{
-      await renderer.showNativeBattleText(unit,'sentinel');
-      return '';
-    }catch(value){
-      return String(value);
-    }
+    await renderer.showNativeBattleText(unit,'sentinel');
+    return renderer.battleTextPanelLayout;
   });
-  expect(error).toContain('0x42D5F1 main battle text path is not integrated');
+  expect(layout).toMatchObject({
+    isActor:false,width:0x150,height:0x90
+  });
 });
 
 test('native battle text uses the 0x42CB6D panel and portrait layout',async({page})=>{
