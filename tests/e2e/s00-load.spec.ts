@@ -11779,6 +11779,52 @@ test('native attack timeline excludes idle actors and freezes scene phase',async
   });
 });
 
+test('unit action frames use the camera committed by 0x45503F',async({page})=>{
+  test.setTimeout(60_000);
+  await page.goto('/?scenario=0&skipStory=1&debug=1');
+  await expect.poll(()=>page.evaluate(()=>Boolean(
+    (window as any).nativePort?.session?.openingComplete
+  )),{timeout:30_000}).toBe(true);
+  const result=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const renderer=port.renderer;
+    const unit=port.state.units.find((candidate:any)=>candidate.slot===40);
+    if(!unit)throw new Error('Expected S00 action actor');
+    unit.hidden=false;unit.hp=Math.max(1,unit.hp);unit.x=12;unit.y=15;
+    const address=0x004b2c50+unit.slot*0x24;
+    port.state.memory.writeU8(address+6,unit.x);
+    port.state.memory.writeU8(address+7,unit.y);
+    port.state.memory.writeU8(address+0x0c,2);
+    renderer.cameraX=0;renderer.cameraY=0;
+    const initialCamera=[renderer.cameraX,renderer.cameraY];
+    const frames:any[]=[];
+    const draw=renderer.drawNativeUnitActionFrame.bind(renderer);
+    renderer.drawNativeUnitActionFrame=(
+      actionUnit:any,action:number,offset:number,
+      x:number,y:number,width:number,height:number,index:number
+    )=>{
+      const metrics=renderer.nativeViewMetrics();
+      frames.push({
+        action,offset,x,y,width,height,index,
+        camera:[metrics.cameraX,metrics.cameraY],
+        expectedX:actionUnit.x*48-metrics.cameraX-(width-48)/2,
+        expectedY:metrics.battlefieldTop+actionUnit.y*48-metrics.cameraY-
+          (height-48)/2
+      });
+      return draw(actionUnit,action,offset,x,y,width,height,index);
+    };
+    await port.session.eexEventHost().actorAction(
+      unit.unitId,6,false,false
+    );
+    renderer.drawNativeUnitActionFrame=draw;
+    return{initialCamera,frames};
+  });
+  expect(result.frames.length).toBeGreaterThan(0);
+  expect(result.frames.every((frame:any)=>
+    JSON.stringify(frame.camera)!==JSON.stringify(result.initialCamera)
+    &&frame.x===frame.expectedX&&frame.y===frame.expectedY)).toBe(true);
+});
+
 test('death and retreat use distinct native removal modes and sounds',async({page})=>{
   test.setTimeout(60_000);
   await page.goto('/?debug=1');

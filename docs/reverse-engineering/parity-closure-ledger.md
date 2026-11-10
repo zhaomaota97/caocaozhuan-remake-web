@@ -4410,3 +4410,14 @@ explicit attack/hit frames still advance. Focused E2Es hold the fallback and
 full 27-step attack and require both participants to remain hidden from the
 scene layer; the normal attack restores the native two phase increments only
 after the final frame.
+
+The unit-action controller also had a camera-state ordering defect. `0x45778F`
+calls `0x45503F` and then calls `0x451A93/0x451AA4` to project every action
+frame. The Web host previously returned the camera captured before
+`0x45503F`, so the background centered on the actor while its 48x48/64x64
+action frame was drawn from the old viewport origin. That displacement equals
+the camera delta and can move a visible frame by multiple cells. The host now
+commits `0x45503F` before those projection reads, and the same ordering is
+applied to the `0x4218D6` fallback's view record. The targeted E2E centers a
+15-row actor, captures every action-frame destination, and requires it to equal
+the post-`0x45503F` camera projection.

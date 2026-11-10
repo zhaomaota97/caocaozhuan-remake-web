@@ -6394,6 +6394,15 @@ export class S00Session {
               return this.nativeUnitArtForActor(record);
             }
             if(address==='47fa40')return Number(args[1])||0;
+            if(address==='45503f'){
+              this.renderer.centerCameraOnCell(
+                Number(args[1]??0)&0xff,Number(args[2]??0)&0xff
+              );
+              const current=this.renderer.nativeViewMetrics();
+              view.setInt32(4,current.cameraX,true);
+              view.setInt32(8,current.cameraY,true);
+              return 1;
+            }
             if(address==='45137c'){
               surfaceOffset=Number(args[5])>>>0;
             }
@@ -9106,14 +9115,26 @@ export class S00Session {
           `Native action actor slot ${unit.slot} is missing`
         );
         unit.art=this.nativeUnitArtForActor(actionActor);
-        const metrics=this.renderer.nativeViewMetrics();
+        const initialMetrics=this.renderer.nativeViewMetrics();
+        let cameraX=initialMetrics.cameraX;
+        let cameraY=initialMetrics.cameraY;
         const operations:Array<{address:string;args:unknown[]}>=[] ;
         const host={
           actorTable,
           scratchRecord:()=>({bytes:new Uint8Array(0x20)}),
           call:(address:string,...args:unknown[])=>{
-            if(address==='451a93')return metrics.cameraX;
-            if(address==='451aa4')return metrics.cameraY;
+            if(address==='451a93')return cameraX;
+            if(address==='451aa4')return cameraY;
+            if(address==='45503f'){
+              const cellX=Number(args[1]??0)&0xff;
+              const cellY=Number(args[2]??0)&0xff;
+              this.renderer.centerCameraOnCell(cellX,cellY);
+              const current=this.renderer.nativeViewMetrics();
+              cameraX=current.cameraX;
+              cameraY=current.cameraY;
+              operations.push({address,args});
+              return 1;
+            }
             if(address==='43fc48'){
               const source=args[0] as NativeRecord|undefined;
               return this.nativeUnitArtForActor(
@@ -9127,7 +9148,7 @@ export class S00Session {
             }
             if(address==='47fa40')return Number(args[1]??0)>>>0;
             if([
-              '403340','4036f9','42c4e0','45503f','45137c','45218f',
+              '403340','4036f9','42c4e0','45137c','45218f',
               '43eb1f','43fcc9','47467a'
             ].includes(address)){
               operations.push({address,args});
