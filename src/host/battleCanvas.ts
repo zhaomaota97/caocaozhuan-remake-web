@@ -2389,6 +2389,7 @@ export class BattleCanvas {
         0,this.state.height-Math.trunc(BATTLEFIELD_VIEW_H/TILE)
       );
       if(this.nativeBattlePhaseTransition)return;
+      if(this.animating)return;
       if(this.strategyMenuRows||this.itemMenuRows||this.dialogueView
         ||this.mainMenuView||this.nativeStartupPresentationStill
         ||this.nativeStartupPresentationEnabled
@@ -9877,21 +9878,27 @@ export class BattleCanvas {
   }
 
   async followActor(sourceX:number,sourceY:number,targetX:number,targetY:number){
+    const wasAnimating=this.animating;
+    this.animating=true;
     const camera={
       x:this.cameraX,y:this.cameraY,
       width:BATTLEFIELD_VIEW_W,height:BATTLEFIELD_VIEW_H
     };
     const commits:Array<{camera:typeof camera;step:{x:number;y:number}}>=[];
-    nativeCameraFollowActor(
-      camera,sourceX,sourceY,targetX,targetY,
-      this.state.width,this.state.height,
-      (_camera,step)=>commits.push({camera:{...camera},step})
-    );
-    for(const commit of commits){
-      this.cameraX=commit.camera.x;
-      this.cameraY=commit.camera.y;
-      this.syncNativeBattlefieldCameraFields();
-      this.draw();
+    try{
+      nativeCameraFollowActor(
+        camera,sourceX,sourceY,targetX,targetY,
+        this.state.width,this.state.height,
+        (_camera,step)=>commits.push({camera:{...camera},step})
+      );
+      for(const commit of commits){
+        this.cameraX=commit.camera.x;
+        this.cameraY=commit.camera.y;
+        this.syncNativeBattlefieldCameraFields();
+        this.draw();
+      }
+    }finally{
+      this.animating=wasAnimating;
     }
   }
 
@@ -19243,6 +19250,10 @@ export class BattleCanvas {
   }
 
   private runNativeBattlefieldEdgeScroll():boolean{
+    if(this.animating){
+      this.stopNativeEdgeScroll();
+      return false;
+    }
     const view=this.nativeBattlefieldViewState();
     const camera=this.edgeScrollCamera;
     camera.x=this.cameraX;

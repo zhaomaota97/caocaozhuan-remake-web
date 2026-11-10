@@ -4445,3 +4445,16 @@ focused action-7 E2E spans both 400 ms idle-clock boundaries and requires all
 eight frames to retain the initial phase and every attempted scene repaint to
 remain locked. This also restores the native `0x450984` target-resource
 registration in `registerAll`, which the complete registry test exposed.
+
+Combat presentation had the same host-clock ownership issue on a second input
+path. `0x405744` computes the target hit direction before `0x4044E9`, and
+`0x403D85` stores the native 4/8-pixel hit displacement in the presentation
+record. The combat controller then reuses those projected screen coordinates
+throughout the 27 steps. Web still accepted wheel and edge-scroll camera input
+while `renderer.animating` was true, so a 4-pixel native hit displacement could
+become an apparent tile-level upward jump when the camera moved between frames.
+Wheel/edge camera transactions now stop at the native animation owner, and
+`0x45503F` camera follows hold the same busy state while committing their
+steps. A focused E2E starts a damaging attack, dispatches a wheel event and an
+edge-scroll tick mid-presentation, and requires both the live camera and final
+camera to remain unchanged.

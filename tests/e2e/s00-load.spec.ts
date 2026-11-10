@@ -11779,6 +11779,49 @@ test('native attack timeline excludes idle actors and freezes scene phase',async
   });
 });
 
+test('native attack presentation rejects camera scrolling input',async({page})=>{
+  await page.goto('/?arena=1&skipStory=1&debug=1');
+  await expect.poll(()=>page.evaluate(()=>Boolean(
+    (window as any).nativePort?.session?.openingComplete
+  )),{timeout:30_000}).toBe(true);
+  const result=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const renderer=port.renderer;
+    const attacker=port.state.units.find((unit:any)=>unit.unitId===0);
+    const defender=port.state.units.find((unit:any)=>
+      unit.unitId!==0&&unit.slot!==attacker?.slot
+    );
+    if(!attacker||!defender)throw new Error('Expected arena actors');
+    for(const [unit,x,y] of [[attacker,5,10],[defender,5,11]] as const){
+      unit.hidden=false;unit.hp=Math.max(1,unit.hp);unit.x=x;unit.y=y;
+      const address=0x004b2c50+unit.slot*0x24;
+      port.state.memory.writeU8(address+6,x);
+      port.state.memory.writeU8(address+7,y);
+      port.state.memory.writeU8(address+0x0c,2);
+      port.state.memory.writeU32(address+0x10,Math.max(1,unit.hp));
+    }
+    renderer.cameraX=240;renderer.cameraY=240;
+    const initial=[renderer.cameraX,renderer.cameraY];
+    const playing=renderer.playAttack(attacker,2,defender,10,0,0);
+    await new Promise(resolve=>setTimeout(resolve,250));
+    const duringAnimating=renderer.animating;
+    window.dispatchEvent(new WheelEvent('wheel',{
+      deltaY:100,clientX:320,clientY:240,cancelable:true
+    }));
+    const edgeScrolled=renderer.runNativeBattlefieldEdgeScroll();
+    const during=[renderer.cameraX,renderer.cameraY];
+    await playing;
+    return{initial,during,duringAnimating,edgeScrolled,
+      after:[renderer.cameraX,renderer.cameraY],
+      animatingAfter:renderer.animating};
+  });
+  expect(result.duringAnimating).toBe(true);
+  expect(result.edgeScrolled).toBe(false);
+  expect(result.during).toEqual(result.initial);
+  expect(result.after).toEqual(result.initial);
+  expect(result.animatingAfter).toBe(false);
+});
+
 test('unit action frames use the camera committed by 0x45503F',async({page})=>{
   test.setTimeout(60_000);
   await page.goto('/?scenario=0&skipStory=1&debug=1');
