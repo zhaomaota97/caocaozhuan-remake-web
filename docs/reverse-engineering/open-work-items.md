@@ -1995,3 +1995,22 @@ target/resource processing and observable actor writeback:
 This closes entry-level session coverage, not every effect argument/state
 combination. AI planning states, additional status/chance combinations and
 other scenario-specific strategy contexts remain separate parity boundaries.
+
+## R_01 twenty-turn fixed-seed closure (2026-11-10)
+
+The Sv06 / R_01 fixed-seed session test now passes through twenty consecutive
+command-109 terminals. It loads the real Sv06 D/E partitions, re-enters party
+selection, builds the captured sortie, and compares every stable turn against
+its native checkpoint:
+
+- turns 1-13 use their individual capture directories,
+- turns 14-20 use `analysis/live-startup-20261109-080827`,
+- every turn matches the complete character, common, 115-actor, state and
+  camera/map-view slices,
+- turn 17 matches the full ordered RNG call list,
+- all turns report no unsupported leaves,
+- a final `endTurn()` returns false and leaves turn 20/RNG unchanged.
+
+The focused Playwright test completed in 11.6 minutes on the local runner. This
+does not close other saves, party compositions, random seeds or story branches;
+it closes the checked Sv06/R_01 twenty-turn deterministic path.
