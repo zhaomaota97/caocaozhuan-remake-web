@@ -4307,3 +4307,10 @@ remain strict. The second seed (`987654321`) passes with
 `NATIVE_S45_FOLLOWUP_CAPTURE=none` is now an explicit test-input sentinel rather
 than an empty environment variable that silently fell back to the default
 capture.
+
+After the polling-order change, the complete Web scenario-entry matrix was
+rerun with `node tools/verify-all-scenarios-web.mjs http://127.0.0.1:5175`.
+All `58/58` entries completed and reported `failures=0`; the ignored diagnostic
+report is `analysis/all-scenarios-web-1794280477883.json`. This independently
+checks every `S_01-S_57` actor, occupancy, terrain and show/move result against
+the captured native entry oracles after the shared movement-completion change.
