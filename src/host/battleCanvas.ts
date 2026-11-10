@@ -539,6 +539,10 @@ interface AuxiliaryPresentationState {
   frame:NativeAuxiliaryPresentation['frames'][number];
 }
 
+interface NativeUnitPresentationPose {
+  pixelX:number;pixelY:number;frame:number;flip:boolean;
+}
+
 interface PortraitBank {
   width:number;height:number;
   faces:Array<{index:number;pixelsBase64:string}>;
@@ -1227,6 +1231,9 @@ export class BattleCanvas {
   private animating=false;
   private readonly hiddenUnits=new Set<S00UnitView>();
   private readonly presentationUnits=new Set<S00UnitView>();
+  private readonly nativeUnitPresentationPoses=
+    new Map<S00UnitView,NativeUnitPresentationPose>();
+  private nativeAnimationPhaseOverride?:number;
   private attackPresentation?:AttackPresentationState;
   private nativeAttackEffectOverlay?:{
     unit:S00UnitView;
@@ -9954,6 +9961,7 @@ export class BattleCanvas {
   async animatePath(unit:S00UnitView,directions:number[],onStep:(x:number,y:number,direction:number)=>void){
     if(this.animating)return false;
     this.animating=true;
+    this.nativeAnimationPhaseOverride=this.animationPhase();
     this.presentationUnits.add(unit);
     // Native movement presentation starts from actor +0x06/+0x07. Keep a
     // local cursor so a host-only caller with no writeback callback can still
@@ -10011,7 +10019,9 @@ export class BattleCanvas {
       return true;
     }finally{
       this.animating=false;
+      this.nativeAnimationPhaseOverride=undefined;
       this.presentationUnits.delete(unit);
+      this.nativeUnitPresentationPoses.delete(unit);
       this.draw();
     }
   }
@@ -10075,6 +10085,11 @@ export class BattleCanvas {
           this.drawNativeEffectRecord(entry);
           continue;
         }
+        // The active path sample owns this actor's presentation position. It
+        // is painted below after every committed actor/effect so unrelated
+        // timer-driven draw() calls cannot snap the sprite back to the old
+        // actor-table cell between interpolation frames.
+        if(this.nativeUnitPresentationPoses.has(unit))continue;
         if(
           this.nativeActorStatusClass(unit)===3
           ||this.unitHidden(unit)||this.unitHp(unit)<=0||this.hiddenUnits.has(unit)
@@ -10100,6 +10115,31 @@ export class BattleCanvas {
             this.unitX(unit)*TILE-this.cameraX,
             TOP+this.unitY(unit)*TILE-this.cameraY,
             TILE,TILE,mirrored
+          );
+        }
+      }
+      for(const [unit,pose] of this.nativeUnitPresentationPoses){
+        if(
+          this.nativeActorStatusClass(unit)===3
+          ||this.unitHidden(unit)||this.unitHp(unit)<=0
+          ||this.hiddenUnits.has(unit)
+        )continue;
+        const image=this.unitImage(unit);
+        if(!image)continue;
+        const clipped=this.terrainClippedUnitFrame(
+          unit,image,pose.frame,pose.flip
+        );
+        if(clipped){
+          c.drawImage(
+            clipped,
+            pose.pixelX-this.cameraX,
+            TOP+pose.pixelY-this.cameraY
+          );
+        }else{
+          this.drawFrame(
+            image,pose.frame*TILE,0,TILE,TILE,
+            pose.pixelX-this.cameraX,TOP+pose.pixelY-this.cameraY,
+            TILE,TILE,pose.flip
           );
         }
       }
@@ -20954,74 +20994,12 @@ export class BattleCanvas {
   private drawUnitAt(
     unit:S00UnitView,pixelX:number,pixelY:number,frame:number,flip:boolean
   ){
-    const c=this.context;
-    c.save();
-    c.fillStyle='#000';
-    c.fillRect(0,MAP_TOP,VIEW_W,VIEW_H-MAP_TOP);
-    c.beginPath();
-    c.rect(
-      BATTLEFIELD_X,BATTLEFIELD_Y,
-      BATTLEFIELD_VIEW_W,BATTLEFIELD_VIEW_H
-    );
-    c.clip();
-    if(this.campaignMap)c.drawImage(this.campaignMap,0,MAP_TOP);
-    else if(this.map)c.drawImage(
-      this.map,-this.cameraX,MAP_TOP-this.cameraY
-    );
-    if(!this.campaignMap)this.drawNativeTerrainOverlays();
-    if(this.campaignObjects)c.drawImage(this.campaignObjects,0,0);
-    this.drawReachOverlay();
-    this.drawBattleMarkers();
-    this.drawBattlefieldHoverCursor();
-    for(const {unit:other} of this.nativeBattleRenderOrder()){
-      if(!other)continue;
-      if(
-        this.nativeActorStatusClass(other)===3
-        ||this.unitHidden(other)||this.unitHp(other)<=0||other===unit
-      )continue;
-      const image=this.unitImage(other);
-      const otherFrame=nativeActorIdleFrame(
-        this.unitRecord(other),this.animationPhase(),this.unitMaximumHp(other)
-      );
-      if(image)this.drawFrame(
-        image,otherFrame*TILE,0,TILE,TILE,
-        this.unitX(other)*TILE-this.cameraX,
-        TOP+this.unitY(other)*TILE-this.cameraY,
-        TILE,TILE,this.mirrorsFrame(other,otherFrame)
-      );
-    }
-    const image=this.unitImage(unit);
-    if(image){
-      const clipped=this.terrainClippedUnitFrame(unit,image,frame,flip);
-      if(clipped){
-        this.context.drawImage(
-          clipped,pixelX-this.cameraX,TOP+pixelY-this.cameraY,TILE,TILE
-        );
-      }else{
-        this.drawFrame(
-          image,frame*TILE,0,TILE,TILE,
-          pixelX-this.cameraX,TOP+pixelY-this.cameraY,TILE,TILE,flip
-        );
-      }
-    }
-    this.drawStatusIcons();
-    c.restore();
-    this.drawNativeBattleHud();
-    this.drawNativeActionMenu();
-    this.drawNativeStrategyMenu();
-    this.drawNativeItemMenu();
-    this.drawNativeDialogLayers([
-      {active:Boolean(this.unitInfoView),draw:()=>this.drawNativeUnitInfo()},
-      {active:Boolean(this.saveDialogMode),draw:()=>this.drawNativeSaveDialog()},
-      {active:Boolean(this.settingsView),draw:()=>this.drawNativeSettings()},
-      {active:Boolean(this.toolbarDialog),draw:()=>this.drawNativeToolbarDialog()},
-      {active:Boolean(this.confirmView),draw:()=>this.drawNativeConfirm()},
-      {active:Boolean(this.mainMenuView),draw:()=>this.drawNativeMainMenu()},
-      {active:Boolean(this.numericDialog),draw:()=>this.drawNativeNumericDialog()},
-      {active:false,draw:()=>this.drawNativeSmallMap()},
-      {active:Boolean(this.partySetupView),draw:()=>this.drawNativePartySetup()},
-      {active:Boolean(this.dialogueView),draw:()=>this.drawNativeDialogue()}
-    ]);
+    // Keep the interpolated path sample in the owner surface state. Timers and
+    // nested native callbacks may invoke draw() before the next one-tick path
+    // sample; without this pose they repaint the actor at its last committed
+    // grid cell and produce a one-frame snap/flicker.
+    this.nativeUnitPresentationPoses.set(unit,{pixelX,pixelY,frame,flip});
+    this.draw();
   }
 
   private nativeEffectRecordSurface(entry:NativeBattleRenderEntry):{
@@ -22867,7 +22845,7 @@ export class BattleCanvas {
   }
 
   private animationPhase():number{
-    return this.configRecord().bytes[5]??0;
+    return this.nativeAnimationPhaseOverride??this.configRecord().bytes[5]??0;
   }
 
   private unitRecord(unit:S00UnitView){

@@ -4388,3 +4388,14 @@ unwritten. Web now paints that `216x50` client and its one-pixel native edge at
 the recovered `(406,1)` owner geometry. The visible `219x53` shell region is
 zero-diff against the captured entry frame, and the direct-entry E2E samples
 its left, inner, client, right and bottom edge values.
+
+Movement presentation now retains the current `0x44201B` interpolation pose as
+renderer state instead of painting it only from the path loop. The native loop
+suspends owner painting, redraws the moving sprite at the sampled pixel offset
+and waits one 50 ms tick. Browser timer/native-callback redraws during that wait
+previously repainted the actor at its last committed grid cell, which produced
+a visible old-position/new-position flicker and could look like duplicate
+overlap. Every `draw()` now consumes the same interpolated pose until the next
+path sample or final occupancy commit. The focused E2E compares the 48x48 unit
+region across a forced concurrent redraw, and the fixed-seed S00 opening E2E
+checks every movement step for duplicate visible actor cells.

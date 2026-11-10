@@ -17179,6 +17179,59 @@ test('movement interpolation applies native unit terrain masks',async({page})=>{
   expect(result.transparent).toBeGreaterThan(0);
 });
 
+test('timer-driven redraw preserves the interpolated unit pose',async({page})=>{
+  test.setTimeout(60_000);
+  await page.goto('/?arena=1&skipStory=1&debug=1');
+  await expect.poll(()=>page.evaluate(()=>Boolean(
+    (window as any).nativePort?.session?.openingComplete
+  )),{timeout:30_000}).toBe(true);
+  const result=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const renderer=port.renderer;
+    const unit=port.state.units.find((candidate:any)=>candidate.unitId===0);
+    if(!unit)throw new Error('Expected arena player');
+    unit.hidden=false;unit.hp=Math.max(1,unit.hp);
+    unit.x=5;unit.y=10;
+    const record=0x004b2c50+unit.slot*0x24;
+    port.state.memory.writeU8(record+6,5);
+    port.state.memory.writeU8(record+7,10);
+    port.state.memory.writeU8(record+0x0c,2);
+    renderer.cameraX=0;renderer.cameraY=0;
+    const done=renderer.animatePath(unit,[0],()=>{});
+    await new Promise(resolve=>setTimeout(resolve,12));
+    const pose=renderer.nativeUnitPresentationPoses.get(unit);
+    if(!pose)throw new Error('Movement pose is missing');
+    const context=renderer.context;
+    const sample=()=>Array.from(context.getImageData(
+      Math.trunc(pose.pixelX-renderer.cameraX),
+      0x38+Math.trunc(pose.pixelY-renderer.cameraY),48,48
+    ).data);
+    const before=sample();
+    const frozenPhase=renderer.animationPhase();
+    const originalPhase=port.state.memory.readU8(0x004b3d0d);
+    port.state.memory.writeU8(0x004b3d0d,(originalPhase+1)&0xff);
+    renderer.draw();
+    const after=sample();
+    const renderedPhase=renderer.animationPhase();
+    port.state.memory.writeU8(0x004b3d0d,originalPhase);
+    let differentPixels=0;
+    for(let offset=0;offset<before.length;offset+=4){
+      if(before[offset]!==after[offset]
+        ||before[offset+1]!==after[offset+1]
+        ||before[offset+2]!==after[offset+2]
+        ||before[offset+3]!==after[offset+3])differentPixels++;
+    }
+    await done;
+    return{
+      pose:{frame:pose.frame,pixelX:pose.pixelX,pixelY:pose.pixelY},
+      differentPixels,frozenPhase,renderedPhase
+    };
+  });
+  expect(result.pose.pixelY).toBeLessThan(10*48);
+  expect(result.differentPixels).toBe(0);
+  expect(result.renderedPhase).toBe(result.frozenPhase);
+});
+
 test('idle and attack presentation advance native animation frames',async({page})=>{
   test.setTimeout(60_000);
   await page.goto('/?scenario=0&skipStory=1');

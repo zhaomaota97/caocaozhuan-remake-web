@@ -49,6 +49,23 @@ test('S00 skip-story entry preserves the deterministic native opening AI prefix'
           }
           return result;
         };
+        const movementOverlaps:any[]=[];
+        (window as any).__s00MovementOverlaps=movementOverlaps;
+        const animatePath=value.renderer.animatePath.bind(value.renderer);
+        value.renderer.animatePath=async(
+          unit:any,path:number[],onStep:Function
+        )=>animatePath(unit,path,(x:number,y:number,direction:number)=>{
+          onStep(x,y,direction);
+          const cells=new Map<string,number[]>();
+          for(const row of value.state.units){
+            if(row.hidden||row.hp<=0)continue;
+            const cell=`${row.x},${row.y}`;
+            cells.set(cell,[...(cells.get(cell)??[]),row.slot]);
+          }
+          for(const [cell,slots] of cells){
+            if(slots.length>1)movementOverlaps.push({cell,slots});
+          }
+        });
         (window as any).__s00BattleTextTimer=setInterval(()=>{
           value.renderer.pendingBattleTextAdvance?.();
         },50);
@@ -115,6 +132,7 @@ test('S00 skip-story entry preserves the deterministic native opening AI prefix'
       initialAiTrace:(window as any).__s00EntryTrace,
       phaseTransitions:(window as any).__s00PhaseTransitions,
       initialAiAfterSlot40:(window as any).__s00AiAfterSlot40,
+      movementOverlaps:(window as any).__s00MovementOverlaps,
       terrain:Array.from(port.state.terrain),
       markers:port.state.markers.map((marker:any)=>({
         x:marker.x,y:marker.y,kind:marker.kind
@@ -162,6 +180,7 @@ test('S00 skip-story entry preserves the deterministic native opening AI prefix'
   )).toBe(true);
   expect(result.initialAiAfterSlot40)
     .toEqual(nativeEntry.nativeInitialAiAfterSlot40);
+  expect(result.movementOverlaps).toEqual([]);
   expect(result.npcActors.find((actor:any)=>actor.slot===18)?.flags).toBe(0);
   expect(result.npcActors.find((actor:any)=>actor.slot===19)?.flags).toBe(0);
   expect([37,38,39,40,41,42].map(slot=>
