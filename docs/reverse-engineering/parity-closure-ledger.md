@@ -4288,7 +4288,9 @@ native character, common, 115-actor, core-state and gameplay counters. The
 turn-7 run retains only the already documented inactive `0x451DBD` hatch
 cache at `+0x5B6`, which cannot contribute pixels after `0x453A40` clears the
 range layer and is excluded through `NATIVE_S45_ALLOW_PRESENTATION_RESIDUE=1`.
-The focused S_44 scenario-entry matrix remains `failures=0`. The default S45
+The focused S_44 scenario-entry matrix remains `failures=0`, and the independent
+`S_01` entry replay also reports zero failures after the polling-order change.
+The default S45
 E2E now also checks the first follow-up turn; later captured turns remain
 available through `NATIVE_S45_FOLLOWUP_COUNT`, and progression beyond the
 captured turn-12 endpoint remains open.
