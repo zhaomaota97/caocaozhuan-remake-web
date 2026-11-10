@@ -287,11 +287,14 @@ An absent layout raises an explicit `32CB6D` caller-stack error instead of
 falling through with invented coordinates. A focused unit test pins the error,
 while the production Canvas E2E continues to use the captured constant.
 
-The Canvas call now forwards the complete live unit id to `0x42CB6D`; it no
-longer masks with `0x1FF`. That mask incorrectly turned `0xFFFF/0x200+`
-absence sentinels into character `0x1FF`. A focused E2E forces unit id
-`0xFFFF` through the production battle-text surface and requires the non-actor
-layout rather than the actor branch.
+The Canvas call now forwards the complete live unit id and no longer masks it
+with `0x1FF`. That mask incorrectly turned `0xFFFF/0x200+` absence sentinels
+into character `0x1FF`. Native `0x42D5F1` routes those values to its main panel
+instead of `0x42CB6D`; that host path is not yet integrated, so the Canvas
+surface now raises an explicit `0x42D5F1 main battle text path is not
+integrated` error for runtime mode other than three or ids at/above `0x200`.
+The focused sentinel E2E pins this explicit boundary instead of accepting a
+false non-actor `0x42CB6D` render.
 
 The dedicated `verify:battle-text-panel` replay compares the complete
 `432x96` battle-text surface against the captured native fixture. The latest

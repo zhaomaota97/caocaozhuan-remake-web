@@ -22181,7 +22181,16 @@ export class BattleCanvas {
 
   private drawBattleText(unit:S00UnitView,text:string){
     const c=this.context;
-    const characterOffset=NATIVE_CHARACTER_BASE+this.unitId(unit)*NATIVE_CHARACTER_SIZE
+    const unitId=this.unitId(unit);
+    if(
+      this.state.memory.readU8(NATIVE_RUNTIME_MODE_BASE)!==3
+      ||unitId>=0x200
+    ){
+      throw new RangeError(
+        'Native 0x42D5F1 main battle text path is not integrated'
+      );
+    }
+    const characterOffset=NATIVE_CHARACTER_BASE+unitId*NATIVE_CHARACTER_SIZE
       -this.state.memory.base;
     const character={bytes:this.state.memory.bytes.subarray(
       characterOffset,characterOffset+NATIVE_CHARACTER_SIZE
@@ -22243,7 +22252,7 @@ export class BattleCanvas {
       }
     };
     nativePresentLegacyBattleText42cb6d(
-      nativeEncodeGbkText(text),this.unitId(unit),0,host
+      nativeEncodeGbkText(text),unitId,0,host
     );
     const portraitIndex=nativePortraitIndex(character,common);
     if(this.battleTextPanelLayout){
