@@ -192,10 +192,19 @@ test('native new game completes R_00 before loading the S00 battlefield',async({
   page.on('pageerror',error=>errors.push(error.message));
   await page.addInitScript(()=>{
     (window as any).__nativeBattleEntryTitleSeen=false;
+    (window as any).__nativeBattleEntryTitleTopF0=0;
     const timer=window.setInterval(()=>{
       const renderer=(window as any).nativePort?.renderer;
       if(renderer?.nativeBattleEntryTitleState?.().visible){
         (window as any).__nativeBattleEntryTitleSeen=true;
+        const canvas=document.querySelector<HTMLCanvasElement>('#battle');
+        const pixels=canvas?.getContext('2d')?.getImageData(0,0,640,56).data;
+        let f0=0;
+        if(pixels)for(let offset=0;offset<pixels.length;offset+=4){
+          if(pixels[offset]===0xf0&&pixels[offset+1]===0xf0
+            &&pixels[offset+2]===0xf0)f0++;
+        }
+        (window as any).__nativeBattleEntryTitleTopF0=f0;
         window.clearInterval(timer);
       }
     },5);
@@ -325,6 +334,9 @@ test('native new game completes R_00 before loading the S00 battlefield',async({
   expect(await page.evaluate(()=>
     (window as any).__nativeBattleEntryTitleSeen
   )).toBe(true);
+  expect(await page.evaluate(()=>
+    (window as any).__nativeBattleEntryTitleTopF0
+  )).toBeGreaterThan(5_000);
 });
 
 test('S00 scene entry keeps battle labels pending until player command',async({page})=>{

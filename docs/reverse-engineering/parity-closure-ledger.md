@@ -4356,7 +4356,8 @@ activation. `0x413D13` case 3 owns the toolbar window before actor appearances,
 but map/turn labels remain pending until the player-command boundary. Web now
 has a separate toolbar-owner flag, so the first battlefield frame paints the
 toolbar without prematurely activating the header labels. The title composition
-also copies the existing client first and blits `LOGO.E5` entry 4 only over the
-native `y=0x38..0x1C7` region; it no longer fills the top strip with an invented
-white band. Window maximization is committed without drawing the partially
-filled title canvas, so the first enlarged frame is the real battlefield.
+blits `LOGO.E5` entry 4 only over the native `y=0x38..0x1C7` region and composes
+the battle toolbar over the top strip. It neither fills a white band nor copies
+the preceding story map into that strip. Window maximization is committed
+without drawing the partially filled title canvas, so the first enlarged frame
+is the real battlefield.

@@ -4459,13 +4459,13 @@ export class S00Session {
     const scenario=this.nativeBattleScenarioId&0xff;
     const name=(battleMapNames as readonly string[])[scenario]
       ??`S_${String(scenario).padStart(2,'0')}`;
-    await this.renderer.presentNativeBattleEntryTitle(name);
     // 0x413D13 case 3 leaves the toolbar window alive immediately, while the
     // dynamic map/turn labels remain pending until the opening side passes
     // return player command. Commit that owner before the first map draw.
     this.renderer.setNativeHud(
       name,'',false,1,this.turnLimit,false,true,false,true,true
     );
+    await this.renderer.presentNativeBattleEntryTitle(name);
     // Size the host before the map frame is ready, but do not expose the
     // enlarged startup canvas with only part of the 640x440 title image.
     this.renderer.setNativeWindowMaximizedState(true,false);
