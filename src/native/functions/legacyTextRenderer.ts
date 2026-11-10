@@ -502,8 +502,11 @@ export const nativePresentBattleText=defineNativeFunction(
       host.call('4735bb',0x004b6930,panelX,panelY,0x1b0,0x60,0);
       host.call('47d1f1',4,0x1f,0);
       const portrait=host.portraitIndex(active.record);
+      // 0x42D5F1 applies mask 0xFFFFFEA0 to the portrait branch: the
+      // left-owned pane places its 64x80 portrait at +8, not at +0x1B8.
+      const portraitX=host.paneFlag!==0?panelX+0x08:panelX+0x168;
       host.call(
-        '41e8e1',panelX+horizontal+0x168,panelY+8,portrait
+        '41e8e1',portraitX,panelY+8,portrait
       );
       host.call('40ec84',0x00492f38,0x3a);
       const cursorX=panelX+horizontal+0x10;
@@ -519,8 +522,9 @@ export const nativePresentBattleText=defineNativeFunction(
       const iconResource=host.call(
         '47fa40',0x004aeb50,horizontal===0?0x199c0:0x198c0,0,4
       );
+      const pointerX=host.paneFlag!==0?panelX+0x50:panelX+0x150;
       host.call(
-        '47e09b',panelX+horizontal+0x150,panelY+0x3c,
+        '47e09b',pointerX,panelY+0x3c,
         0x10,0x10,iconResource
       );
       const leftFrame=host.call('47fa40',0x004aeb50,0x19ac0,0,4);

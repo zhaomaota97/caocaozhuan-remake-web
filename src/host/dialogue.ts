@@ -6,6 +6,7 @@ export interface NativeDialoguePresentation {
     options:string[],defaultChoice:number
   ):Array<{x:number;y:number;width:number;height:number}>|undefined;
   selectChoice?(index:number):Promise<void>|void;
+  hoverChoice?(index:number|undefined):void;
   hide():void;
 }
 
@@ -214,6 +215,12 @@ export class DialogueHost {
           this.presentation?.hide();
           resolve(index+1);
         },{once:true});
+        button.addEventListener('pointerenter',()=>{
+          this.presentation?.hoverChoice?.(index);
+        });
+        button.addEventListener('pointerleave',()=>{
+          this.presentation?.hoverChoice?.(undefined);
+        });
         return button;
       }));
       this.pendingChoice={resolve,defaultChoice,optionCount:options.length};

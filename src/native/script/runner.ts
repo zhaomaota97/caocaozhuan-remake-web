@@ -134,7 +134,9 @@ export interface EexEventHost {
   applyTurnLimit?(mode:number,value:number):boolean;
   playScriptSound?(id:number,mode:number):void;
   applyRenderMode?(mode:number):void;
-  applyScenarioConfigCommand?(mode:number,operation:number,value:number):boolean;
+  applyScenarioConfigCommand?(
+    mode:number,operation:number,value:number
+  ):boolean|Promise<boolean>;
   applyPartySelectionCommand?(values:readonly number[]):boolean;
   setActorVisibilityByUnitId?(unitId:number,visible:boolean):void;
   flushPresentation?():void;
@@ -913,7 +915,9 @@ export async function runEexProgram(
       }
       case 58:{
         const values=command.parameters.map(parameter=>Number(parameter.value));
-        if(!host.applyScenarioConfigCommand?.(values[0],values[1],values[2])){
+        if(!await host.applyScenarioConfigCommand?.(
+          values[0],values[1],values[2]
+        )){
           unsupported.push(command.opcode);
         }
         break;

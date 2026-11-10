@@ -7626,6 +7626,33 @@ test('active-record battle text uses the non-mode-three 0x42D5F1 panel',async({p
   ]);
 });
 
+test('0x42D5F1 left and right panes use their distinct portrait masks',async({page})=>{
+  await page.goto('/?arena=1&skipStory=1&debug=1');
+  await expect.poll(()=>page.evaluate(()=>Boolean(
+    (window as any).nativePort?.session?.openingComplete
+  )),{timeout:30_000}).toBe(true);
+  const layouts=await page.evaluate(()=>{
+    const renderer=(window as any).nativePort.renderer;
+    const render=(paneFlag:number)=>{
+      renderer.dialoguePaneFlag=paneFlag;
+      renderer.dialogueUnitId=7;
+      renderer.showNativeDialogueLine('',`pane ${paneFlag}`,7);
+      return{...renderer.dialoguePanelLayout};
+    };
+    return{left:render(1),right:render(0)};
+  });
+  expect(layouts.left).toMatchObject({
+    activeCharacter:true,horizontal:0x50,
+    portraitX:layouts.left.panelX+0x08,
+    pointerX:layouts.left.panelX+0x50
+  });
+  expect(layouts.right).toMatchObject({
+    activeCharacter:true,horizontal:0,
+    portraitX:layouts.right.panelX+0x168,
+    pointerX:layouts.right.panelX+0x150
+  });
+});
+
 test('native battle text uses the 0x42CB6D panel and portrait layout',async({page})=>{
   test.setTimeout(60_000);
   await page.goto('/?arena=1&skipStory=1&debug=1');
@@ -9310,6 +9337,52 @@ test('S00 opcode 76 activates native appearance records before manual selection'
   await expect(page.locator('#action-menu')).toBeVisible();
 });
 
+test('opcode 58 gauge changes execute the native five-step presentation',async({page})=>{
+  await page.goto('/?arena=1&skipStory=1&debug=1');
+  await expect.poll(()=>page.evaluate(()=>Boolean(
+    (window as any).nativePort?.session?.openingComplete
+  )),{timeout:30_000}).toBe(true);
+  const result=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const memory=port.state.memory;
+    memory.writeU8(0x004b0782,20);
+    const started=performance.now();
+    const applied=await port.session.eexEventHost()
+      .applyScenarioConfigCommand(2,1,10);
+    return{
+      applied,elapsed:performance.now()-started,
+      gauge:port.renderer.nativeProgressGaugeState(),
+      value:memory.readU8(0x004b0782)
+    };
+  });
+  expect(result.applied).toBe(true);
+  expect(result.gauge.frames).toEqual([20,22,24,26,28,30]);
+  expect(result.gauge.display).toBeUndefined();
+  expect(result.value).toBe(30);
+  expect(result.elapsed).toBeGreaterThanOrEqual(600);
+});
+
+test('battle entry presents the native LOGO.E5-4 level-name surface',async({page})=>{
+  await page.goto('/?arena=1&skipStory=1&debug=1');
+  await expect.poll(()=>page.evaluate(()=>Boolean(
+    (window as any).nativePort?.session?.openingComplete
+  )),{timeout:30_000}).toBe(true);
+  const result=await page.evaluate(async()=>{
+    const renderer=(window as any).nativePort.renderer;
+    await renderer.presentNativeBattleEntryTitle('\u988d\u5ddd\u4e4b\u6218');
+    const context=renderer.canvas.getContext('2d');
+    const pixels=context.getImageData(0,0,640,440).data;
+    let nonWhite=0;
+    for(let offset=0;offset<pixels.length;offset+=4){
+      if(pixels[offset]!==0xf0||pixels[offset+1]!==0xf0
+        ||pixels[offset+2]!==0xf0)nonWhite++;
+    }
+    return{state:renderer.nativeStartupSurfaceState(),nonWhite};
+  });
+  expect(result.state).toMatchObject({owned:true,entryTitle:true});
+  expect(result.nonWhite).toBeGreaterThan(100_000);
+});
+
 test('native dialogue choices draw and hit-test the 0x42DE12 rows',async({page})=>{
   test.setTimeout(60_000);
   await page.goto('/?skipStory=1');
@@ -9354,6 +9427,42 @@ test('native dialogue choices draw and hit-test the 0x42DE12 rows',async({page})
       ()=>(window as any).nativePort.renderer.nativeDialogueState()?.choiceReady
     ),{timeout:3_000,intervals:[25]}
   ).toBe(true);
+  const hovered=await page.evaluate(()=>{
+    const renderer=(window as any).nativePort.renderer;
+    const button=document.querySelectorAll<HTMLButtonElement>(
+      '#dialogue-choices button'
+    )[1]!;
+    button.dispatchEvent(new PointerEvent('pointerenter'));
+    const row=renderer.nativeDialogueChoiceLayout([
+      '\u63a5\u53d7\u9009\u9879','\u62d2\u7edd\u9009\u9879'
+    ])[1];
+    const context=document.querySelector<HTMLCanvasElement>('#battle')!
+      .getContext('2d')!;
+    const image=context.getImageData(row.x,row.y,row.width,row.height).data;
+    const background=Array.from(
+      renderer.scenePalette.slice(0x3a*3,0x3a*3+3),
+      (value:number)=>value*0x10
+    );
+    const textColor=Array.from(
+      renderer.scenePalette.slice(0x12*3,0x12*3+3),
+      (value:number)=>value*0x10
+    );
+    let backgroundPixels=0,textPixels=0;
+    for(let offset=0;offset<image.length;offset+=4){
+      if(image[offset]===background[0]&&image[offset+1]===background[1]
+        &&image[offset+2]===background[2])backgroundPixels++;
+      if(image[offset]===textColor[0]&&image[offset+1]===textColor[1]
+        &&image[offset+2]===textColor[2])textPixels++;
+    }
+    const hover=renderer.nativeDialogueState()?.choiceHover;
+    button.dispatchEvent(new PointerEvent('pointerleave'));
+    return{background,textColor,backgroundPixels,textPixels,hover,
+      cleared:renderer.nativeDialogueState()?.choiceHover};
+  });
+  expect(hovered.hover).toBe(1);
+  expect(hovered.backgroundPixels).toBeGreaterThan(4_000);
+  expect(hovered.textPixels).toBeGreaterThan(20);
+  expect(hovered.cleared).toBe(-1);
   const pressed=await page.evaluate(async()=>{
     const button=document.querySelectorAll<HTMLButtonElement>(
       '#dialogue-choices button'

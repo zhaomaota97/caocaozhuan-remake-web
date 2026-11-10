@@ -283,6 +283,7 @@ const dialogue=new DialogueHost({
       renderer.showNativeDialogueChoices(options,defaultChoice);
       return renderer.nativeDialogueChoiceLayout(options);
     },
+    hoverChoice:index=>renderer.setNativeDialogueChoiceHover(index),
     selectChoice:index=>renderer.showNativeDialogueChoicePressed(index),
     hide:()=>renderer.hideNativeDialogue()
   }
@@ -3097,6 +3098,7 @@ Object.assign(window,{nativePort:{
 updateStatus();
 details.textContent='点击单位查看当前 actor 记录。\n滚轮滚动战场。';
 renderer.nativeStartupPresentationEnabled=showStartupMenu;
+renderer.setNativeStartupSurfaceOwned(showStartupMenu);
 renderer.nativeMediaPresentationEnabled=!automatedSkipStory&&!skipNativeMedia;
 // 0x42B95E runs during application startup and its 0x40BE00 call initializes
 // the runtime mode to zero. Direct S_01-S_09 entry installs the captured

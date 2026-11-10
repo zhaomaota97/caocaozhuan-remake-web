@@ -48,6 +48,17 @@ const nativeR00FirstDialogueFrame=JSON.parse(readFileSync(
   'tests/fixtures/native-r00-first-dialogue-frame.json','utf8'
 )) as {width:number;height:number;rgbaFnv1a:string};
 
+test('cold startup never composes the preloaded S00 battlefield',async({page})=>{
+  await page.goto('/?skipMedia=1',{waitUntil:'domcontentloaded'});
+  await expect.poll(()=>page.evaluate(()=>Boolean(
+    (window as any).nativePort?.renderer?.nativeMainMenuState?.().visible
+  )),{timeout:60_000}).toBe(true);
+  expect(await page.evaluate(()=>(window as any).nativePort.renderer
+    .nativeStartupSurfaceState())).toEqual({
+    owned:true,entryTitle:false,campaign:false
+  });
+});
+
 test('startup and initial R00 keep campaign commands hidden',async({page})=>{
   test.setTimeout(90_000);
   await page.goto('/?mute=1',{waitUntil:'domcontentloaded'});

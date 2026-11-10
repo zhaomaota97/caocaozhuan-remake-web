@@ -1,6 +1,7 @@
 import itemCategories from '../../data/rules/item-categories.json';
 import terrainMovement from '../../data/rules/terrain-movement.json';
 import battleTurnLimits from '../../data/rules/battle-turn-limits.json';
+import battleMapNames from '../../data/rules/battle-map-names.json';
 import nativeTerrainIndex from '../../data/scenarios/native-terrain-index.json';
 import nativeCampaignQueueSlot2 from
   '../../data/scenarios/native-campaign-queue-slot2.json';
@@ -4454,6 +4455,14 @@ export class S00Session {
    * 0x442613. Copy only battle-owned regions and scenario character records so
    * campaign/common data already held by the running session is preserved.
    */
+  private async presentNativeBattleEntryTransition():Promise<void>{
+    const scenario=this.nativeBattleScenarioId&0xff;
+    const name=(battleMapNames as readonly string[])[scenario]
+      ??`S_${String(scenario).padStart(2,'0')}`;
+    await this.renderer.presentNativeBattleEntryTitle(name);
+    this.renderer.setNativeWindowMaximizedState(true);
+  }
+
   private async resetNativeBattleSession44d427():Promise<void>{
     // 0x42C223 reseeds through 0x47FB05(GetTickCount()%0x7FFFFFFF) before
     // every 0x44F053 battle-session entry. The browser monotonic clock is the
@@ -4588,6 +4597,7 @@ export class S00Session {
     this.clearNativeTurnCommandState();
     this.nativeCampaignBattlePrepared=false;
     this.finalizeNativeBattleCharacterPresentation();
+    await this.presentNativeBattleEntryTransition();
     await this.renderer.reloadNativeMap();
     this.renderer.refresh();
     this.onChange();
@@ -9244,6 +9254,7 @@ export class S00Session {
           // campaign command host (resource 297) belongs to mode 2 and must
           // not remain visible over the battle surface.
           this.renderer.hideNativeFloatingCommands();
+          await this.presentNativeBattleEntryTransition();
           this.renderer.setNativeWindowMaximizedState(true);
           await this.renderer.reloadNativeMap();
           // 0x413D13 case 3 has now committed mode 3/map 0. This is the
@@ -9578,7 +9589,7 @@ export class S00Session {
       setScenarioText:(text)=>{this.scenarioText=text;},
       setRenderMode:(mode)=>{this.renderMode=mode&0xffff;},
       applyRenderMode:(mode)=>{this.renderMode=nativeEexRenderModeCommand(mode,this.renderMode);},
-      applyScenarioConfigCommand:(mode,operation,value)=>{
+      applyScenarioConfigCommand:async(mode,operation,value)=>{
         const common=this.nativeCommonRecord??{
           bytes:this.state.memory.bytes.subarray(
             NATIVE_COMMON_RECORD_BASE-this.state.memory.base,
@@ -9598,9 +9609,18 @@ export class S00Session {
         this.state.memory.writeU8(
           NATIVE_COMMON_RECORD_BASE+6,result.state.byte6
         );
-        this.state.memory.writeU8(
-          NATIVE_COMMON_RECORD_BASE+0x12,result.state.byte12
-        );
+        if(result.gauge){
+          await this.renderer.presentNativeProgressGauge(
+            result.gauge.steps,result.gauge.final
+          );
+          this.state.memory.writeU8(
+            NATIVE_COMMON_RECORD_BASE+0x12,result.state.byte12
+          );
+        }else{
+          this.state.memory.writeU8(
+            NATIVE_COMMON_RECORD_BASE+0x12,result.state.byte12
+          );
+        }
         this.money=result.state.money;
         this.nativeConfigByte6=result.state.byte6;
         this.nativeConfigByte12=result.state.byte12;

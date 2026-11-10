@@ -1168,6 +1168,10 @@ export class BattleCanvas {
   private drawScheduled=false;
   private nativePresentationDrawSuspended=false;
   private nativeSurfaceInitialized=false;
+  private nativeStartupSurfaceOwned=false;
+  private nativeBattleEntryTitleImage?:HTMLCanvasElement;
+  private nativeProgressGaugeDisplay?:number;
+  private readonly nativeProgressGaugeFrames:number[]=[];
   private readonly nameTooltipState:NativeNameTooltipState={
     visible:false,text:'',anchorX:0,anchorY:0
   };
@@ -1318,6 +1322,7 @@ export class BattleCanvas {
     portraitIndex?:number;
     effectType?:number;effectX?:number;effectY?:number;
     effectResourceOffset?:number;effectIconX?:number;effectIconY?:number;
+    portraitX?:number;portraitY?:number;pointerX?:number;pointerY?:number;
   };
   private debugCoordinates=false;
   private portraitBank?:PortraitBank;
@@ -1509,6 +1514,7 @@ export class BattleCanvas {
   private dialogueUnitId?:number;
   private dialoguePaneFlag=1;
   private dialogueChoiceDefault=0xffff;
+  private dialogueChoiceHover=-1;
   private dialogueChoicePressed=-1;
   private dialogueChoiceFadeFrame=0;
   private readonly dialogueChoiceFadeFrames:number[]=[];
@@ -1519,6 +1525,8 @@ export class BattleCanvas {
   private dialoguePanelLayout?:{
     panelX:number;panelY:number;width:number;height:number;
     horizontal:number;activeCharacter:boolean;
+    portraitX?:number;portraitY?:number;
+    pointerX?:number;pointerY?:number;
   };
   private pendingBattleTextAdvance?:()=>void;
   private pendingStoryTextAdvance?:()=>void;
@@ -3490,6 +3498,103 @@ export class BattleCanvas {
     this.draw();
   }
 
+  /** Cold startup owns the client until the first real scene surface exists. */
+  setNativeStartupSurfaceOwned(owned:boolean):void{
+    this.nativeStartupSurfaceOwned=Boolean(owned);
+    this.draw();
+  }
+
+  nativeStartupSurfaceState(){
+    return{
+      owned:this.nativeStartupSurfaceOwned,
+      entryTitle:Boolean(this.nativeBattleEntryTitleImage),
+      campaign:Boolean(this.campaignMap)
+    };
+  }
+
+  /**
+   * Opening half of 0x44D427 before actor setup: select Spalet[state[0]],
+   * blit LOGO.E5 entry 4 at (0,0x38), then paint the battle name through the
+   * three native offset passes (0x18 at +2, 0x15 at +1, 0x12 at +0).
+   */
+  async presentNativeBattleEntryTitle(mapName:string):Promise<void>{
+    const [logoBytes,spaletBytes]=await Promise.all([
+      loadBytes('/assets/native-extracted/runtime-game/Logo.e5'),
+      loadBytes('/assets/native-extracted/runtime-game/Spalet.e5')
+    ]);
+    if(!logoBytes||!spaletBytes)throw new Error(
+      'Native battle-entry LOGO/Spalet resources are unavailable'
+    );
+    const logo:NativeE5Container={bytes:new Uint8Array(0),dictionary:new Uint8Array(0)};
+    const spalet:NativeE5Container={bytes:new Uint8Array(0),dictionary:new Uint8Array(0)};
+    if(!nativeOpenE5Container(logo,'LOGO.E5',{load:()=>logoBytes})
+      ||!nativeOpenE5Container(spalet,'SPALET.E5',{load:()=>spaletBytes})){
+      throw new Error('Native battle-entry palette containers are unavailable');
+    }
+    const indices=nativeReadE5Resource(logo,4).output;
+    const palette=nativeReadE5Resource(
+      spalet,this.state.mapId&0xffff
+    ).output;
+    if(!indices||indices.length!==640*400||!palette){
+      throw new RangeError('Native battle-entry LOGO or Spalet data is incomplete');
+    }
+    const title=document.createElement('canvas');
+    title.width=VIEW_W;title.height=VIEW_H;
+    const c=title.getContext('2d');
+    if(!c)throw new Error('Canvas 2D is unavailable');
+    c.imageSmoothingEnabled=false;
+    c.fillStyle='#f0f0f0';
+    c.fillRect(0,0,VIEW_W,VIEW_H);
+    c.drawImage(this.indexedFrame(
+      indices,640,400,0,this.nativeLogoDisplayPalette(palette)
+    ),0,0x38);
+    c.font='700 64px SimSun,serif';
+    c.textAlign='center';
+    c.textBaseline='middle';
+    const centerX=VIEW_W/2,centerY=(0x38+VIEW_H)/2;
+    for(const [color,offset] of [
+      [this.nativeScenePaletteColor(0x18),2],
+      [this.nativeScenePaletteColor(0x15),1],
+      [this.nativeScenePaletteColor(0x12),0]
+    ] as const){
+      c.fillStyle=color;
+      c.fillText(mapName,centerX+offset,centerY+offset);
+    }
+    this.nativeBattleEntryTitleImage=title;
+    this.nativeStartupSurfaceOwned=true;
+    this.draw();
+    await waitUntil(nativeDeadline(performance.now(),10));
+  }
+
+  nativeBattleEntryTitleState(){
+    return{visible:Boolean(this.nativeBattleEntryTitleImage)};
+  }
+
+  async presentNativeProgressGauge(
+    steps:readonly number[],final:number
+  ):Promise<void>{
+    this.nativeProgressGaugeFrames.length=0;
+    for(const step of steps.slice(0,5)){
+      this.nativeProgressGaugeDisplay=step&0xff;
+      this.nativeProgressGaugeFrames.push(this.nativeProgressGaugeDisplay);
+      this.draw();
+      await waitUntil(nativeDeadline(performance.now(),3));
+    }
+    this.nativeProgressGaugeDisplay=final&0xff;
+    this.nativeProgressGaugeFrames.push(this.nativeProgressGaugeDisplay);
+    this.draw();
+    await waitUntil(nativeDeadline(performance.now(),1));
+    this.nativeProgressGaugeDisplay=undefined;
+    this.draw();
+  }
+
+  nativeProgressGaugeState(){
+    return{
+      display:this.nativeProgressGaugeDisplay,
+      frames:this.nativeProgressGaugeFrames.slice()
+    };
+  }
+
   setNativeMediaAudioHardMuted(muted:boolean):void{
     this.nativeMediaAudioHardMuted=muted;
     const frame=this.nativeStartupVideoFrame;
@@ -3866,6 +3971,8 @@ export class BattleCanvas {
 
   /** Reload the map-dependent resources after a native save changes mapId. */
   async reloadNativeMap(){
+    this.nativeBattleEntryTitleImage=undefined;
+    this.nativeStartupSurfaceOwned=false;
     this.invalidateNativeEffectSceneState();
     this.campaignMap=undefined;
     this.campaignMapInfo=undefined;
@@ -4019,6 +4126,8 @@ export class BattleCanvas {
     }
     context.putImageData(image,0,0);
     this.campaignMap=canvas;
+    this.nativeBattleEntryTitleImage=undefined;
+    this.nativeStartupSurfaceOwned=false;
     this.nativeSurfaceInitialized=false;
     this.campaignPalette=palette.slice();
     this.campaignMapInfo={
@@ -6563,6 +6672,7 @@ export class BattleCanvas {
   showNativeDialogueChoices(choices:string[],choiceDefault=0xffff){
     const rows=this.nativeDialogueChoiceLayout(choices);
     this.dialogueChoiceDefault=choiceDefault;
+    this.dialogueChoiceHover=-1;
     this.dialogueChoicePressed=-1;
     this.dialogueChoiceFadeFrame=0x0f;
     this.dialogueChoiceFadeFrames.length=0;
@@ -6583,9 +6693,19 @@ export class BattleCanvas {
     await this.dialogueChoiceReady;
     const choices=this.dialogueView?.choices;
     if(!choices||index<0||index>=choices.length)return;
+    this.dialogueChoiceHover=-1;
     this.dialogueChoicePressed=index;
     this.draw();
     await waitUntil(nativeDeadline(performance.now(),2));
+  }
+
+  setNativeDialogueChoiceHover(index:number|undefined):void{
+    if(!this.dialogueView?.choices||!this.dialogueChoiceInputReady)return;
+    const next=index===undefined?-1:index;
+    if(next>=this.dialogueView.choices.length)return;
+    if(this.dialogueChoiceHover===next)return;
+    this.dialogueChoiceHover=next;
+    this.draw();
   }
 
   private scheduleNativeDialogueChoiceDissolve(){
@@ -6635,6 +6755,7 @@ export class BattleCanvas {
     resolve?.();
     this.dialogueView=undefined;
     this.dialogueUnitId=undefined;
+    this.dialogueChoiceHover=-1;
     this.dialogueChoicePressed=-1;
     this.dialogueChoiceFadeFrame=0;
     this.dialogueChoiceInputReady=false;
@@ -6658,6 +6779,8 @@ export class BattleCanvas {
         ?this.dialogueChoiceDefault:undefined,
       choicePressed:this.dialogueView.choices
         ?this.dialogueChoicePressed:undefined,
+      choiceHover:this.dialogueView.choices
+        ?this.dialogueChoiceHover:undefined,
       choiceFadeFrame:this.dialogueView.choices
         ?this.dialogueChoiceFadeFrame:undefined,
       choiceFadeFrames:this.dialogueView.choices
@@ -9895,6 +10018,10 @@ export class BattleCanvas {
       this.drawNativeStartupVideoFrame();
       return;
     }
+    if(this.nativeStartupSurfaceOwned){
+      this.drawNativeStartupOwnedSurface();
+      return;
+    }
     this.nativeDialogPatternOrigin=undefined;
     const c=this.context;
     c.fillStyle='#000';
@@ -10054,6 +10181,47 @@ export class BattleCanvas {
         draw:()=>this.drawNativeNumericDialog()},
       {active:Boolean(this.strategyDetailView),
         draw:()=>this.drawNativeStrategyDetail()}
+    ]);
+  }
+
+  /**
+   * A cold application start owns a 640x440 startup client. Until a native
+   * scene command has produced a campaign or battle surface, the preloaded
+   * battle atlas is not an owner and must never be painted underneath LOGO or
+   * menu transitions.
+   */
+  private drawNativeStartupOwnedSurface():void{
+    const c=this.context;
+    const still=this.nativeStartupPresentationStill;
+    c.fillStyle=still||this.nativeBattleEntryTitleImage?'#f0f0f0':'#000';
+    c.fillRect(0,0,VIEW_W,VIEW_H);
+    if(this.nativeBattleEntryTitleImage){
+      c.drawImage(this.nativeBattleEntryTitleImage,0,0);
+    }else if(still){
+      const layout=this.activeBattleHeaderLayout();
+      const headerRects=[layout.mapName,layout.headerTurnName];
+      if(layout.progress){
+        headerRects.push({...layout.progress,width:layout.progress.width+1});
+      }
+      for(const rect of headerRects){
+        c.fillStyle='#f0f0f0';
+        c.fillRect(rect.x,rect.y,rect.width,rect.height);
+        c.fillStyle='#a0a0a0';
+        c.fillRect(rect.x-1,rect.y-1,rect.width+2,1);
+        c.fillRect(rect.x-1,rect.y-1,1,rect.height+2);
+        c.fillStyle='#ffffff';
+        c.fillRect(rect.x-1,rect.y+rect.height,rect.width+2,1);
+        c.fillRect(rect.x+rect.width,rect.y-1,1,rect.height+2);
+      }
+      this.drawNativeToolbar(false);
+      this.drawNativeToolbarBaselines();
+      this.drawNativeStartupPresentationStill();
+    }
+    this.drawNativeDialogLayers([
+      {active:Boolean(this.saveDialogMode),draw:()=>this.drawNativeSaveDialog()},
+      {active:Boolean(this.settingsView),draw:()=>this.drawNativeSettings()},
+      {active:Boolean(this.confirmView),draw:()=>this.drawNativeConfirm()},
+      {active:Boolean(this.mainMenuView),draw:()=>this.drawNativeMainMenu()}
     ]);
   }
 
@@ -11216,7 +11384,8 @@ export class BattleCanvas {
   private drawNativeSimpleProgressBar(){
     const rect=this.activeBattleHeaderLayout().progress;
     if(!rect)return;
-    const value=this.state.memory.readU8(0x004b0782);
+    const value=this.nativeProgressGaugeDisplay
+      ??this.state.memory.readU8(0x004b0782);
     let pattern=NATIVE_BATTLE_SIMPLE_PROGRESS_PATTERNS.low;
     const c=this.context;
     c.fillStyle='#a0a0a0';
@@ -17797,13 +17966,21 @@ export class BattleCanvas {
         for(let index=0;index<rows.length;index++){
           const row=rows[index]!;
           const pressed=index===this.dialogueChoicePressed;
+          const hovered=index===this.dialogueChoiceHover;
           if(pressed){
             c.fillStyle=this.nativeScenePaletteColor(0x28);
+            c.fillRect(row.x,row.y,row.width,row.height);
+          }else if(hovered){
+            // 0x42E42B(param=0) maps row text 0x1F to 0x12 and the remaining
+            // 0x120x0x12 row pixels to 0x3A before the hover row is blitted.
+            c.fillStyle=this.nativeScenePaletteColor(0x3a);
             c.fillRect(row.x,row.y,row.width,row.height);
           }
           this.drawNativeFontText(
             `${index+1}.${view.choices[index]}`,row.x,row.y+9,{
-              color:this.nativeScenePaletteColor(pressed?0x12:0x1f),
+              color:this.nativeScenePaletteColor(
+                pressed||hovered?0x12:0x1f
+              ),
               maxWidth:row.width-0x10
             }
           );
@@ -17830,8 +18007,15 @@ export class BattleCanvas {
       const panelY=actorY>Math.trunc((layoutHeight-0x28)/2)
         ?0x38:Math.max(0,layoutHeight-0x70);
       const horizontal=this.dialoguePaneFlag!==0?0x50:0;
+      const portraitX=this.dialoguePaneFlag!==0
+        ?panelX+0x08:panelX+0x168;
+      const portraitY=panelY+8;
+      const pointerX=this.dialoguePaneFlag!==0
+        ?panelX+0x50:panelX+0x150;
+      const pointerY=panelY+0x3c;
       this.dialoguePanelLayout={
-        panelX,panelY,width,height,horizontal,activeCharacter:true
+        panelX,panelY,width,height,horizontal,activeCharacter:true,
+        portraitX,portraitY,pointerX,pointerY
       };
       c.save();
       this.drawNativeDialogueEffectMarker(unitId,c);
@@ -17843,7 +18027,7 @@ export class BattleCanvas {
       this.drawNativeBattleTextImage(
         horizontal===0
           ?'pointerVerticalAlternate':'pointerHorizontalAlternate',
-        panelX+horizontal+0x150,panelY+0x3c
+        pointerX,pointerY
       );
       this.drawNativeBattleTextImage(
         'leftCap',panelX+horizontal+0x10,panelY+0x1a
@@ -17870,7 +18054,7 @@ export class BattleCanvas {
         )},response
       ));
       if(portrait)c.drawImage(
-        portrait,panelX+horizontal+0x168,panelY+8
+        portrait,portraitX,portraitY
       );
       const lines=this.wrapNativeText(view.text,0x120);
       lines.slice(0,3).forEach((line,index)=>{
@@ -22494,6 +22678,9 @@ export class BattleCanvas {
     );
     if(active){
       const horizontal=host.paneFlag!==0?0x50:0;
+      const portraitX=host.paneFlag!==0
+        ?panelX+0x08:panelX+0x168;
+      const portraitY=panelY+8;
       if(effectIconX!==undefined&&effectIconY!==undefined){
         this.drawNativeMarkEffectMarker(
           effectType,effectIconX,effectIconY
@@ -22501,7 +22688,7 @@ export class BattleCanvas {
       }
       const portrait=this.portraitImage(portraitIndex);
       if(portrait)this.context.drawImage(
-        portrait,panelX+horizontal+0x168,panelY+8
+        portrait,portraitX,portraitY
       );
       this.drawNativeFontText(
         this.nativeUnitName(unit),panelX+horizontal+0x10,
@@ -22522,7 +22709,7 @@ export class BattleCanvas {
         horizontal,orientation:0,isActor:true,
         width:panelWidth,height:panelHeight,portraitIndex,
         effectType,effectX:effectPosition?.x,effectY:effectPosition?.y,
-        effectResourceOffset,effectIconX,effectIconY
+        effectResourceOffset,effectIconX,effectIconY,portraitX,portraitY
       };
       return;
     }

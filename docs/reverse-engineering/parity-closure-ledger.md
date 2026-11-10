@@ -4314,3 +4314,34 @@ All `58/58` entries completed and reported `failures=0`; the ignored diagnostic
 report is `analysis/all-scenarios-web-1794280477883.json`. This independently
 checks every `S_01-S_57` actor, occupancy, terrain and show/move result against
 the captured native entry oracles after the shared movement-completion change.
+
+### Startup ownership and dialogue interaction corrections (2026-11-10)
+
+Cold startup now owns a dedicated 640x440 surface until a native scene command
+creates a campaign or battle map. The preloaded S_00 atlas is resource data, not
+an owner, and is no longer composed behind startup LOGO, menu closing,
+new-game script loading or the first R_00 scene transition. This removes the
+battle-map flash by enforcing state ownership rather than painting a clearing
+frame over the leak.
+
+`0x42D5F1` applies distinct masks to the left-owned dialogue pane. The portrait
+uses `0xFFFFFEA0`, placing it at `panelX + 8`; the continuation pointer uses
+`0xFFFFFF00`, placing it at `panelX + 0x50`. The right pane uses `+0x168` and
+`+0x150`. Story Canvas text and the registered battle-text port now preserve
+those separate formulas.
+
+`0x42DE12` hover rows now execute the visible `0x42E42B(param=0)` result: the
+row is filled with palette `0x3A` and text is recolored to `0x12`; pointer leave
+restores the normal row. The click-only `0x28` face remains separate.
+
+Opcode 58 gauge changes now consume the registered `0x40D2A9/0x40D3AE` five
+presentation values before committing common `+0x12`, instead of jumping
+directly to the final loyalty value. The E2E pins `20/22/24/26/28/30` and the
+final 30 write.
+
+Battle entry now preserves the visual prefix of `0x44D427`: select
+`Spalet[state[0]]`, blit `LOGO.E5` entry 4 at `(0,0x38)`, render the battle
+map name through the native `+2/+1/+0` shadow passes at 64px SimSun weight 700,
+hold the native palette interval, then maximize the battle window. The real
+new-game E2E observes this level-name surface between completed R_00 and the
+S_00 battlefield.
