@@ -1590,6 +1590,11 @@ Evidence: `analysis/native-movement-matrix/`; reproduce with
 `npx vitest run tests/unit/native-movement-matrix.test.ts
 tests/unit/movement-paths.test.ts`.
 
+The full matrix was rerun on 2026-11-10 after the actor retirement, roster,
+target-filter and text-path changes. All 57 non-S00 scenarios reported
+`differingActors=0` and `differingCells=0`, confirming that those changes did
+not introduce a movement-blocking or affiliation regression.
+
 ## S45 four-turn native state expansion (2026-11-06)
 
 `observe_live_game.py --post-player-followup-count 3` now captures repeated
