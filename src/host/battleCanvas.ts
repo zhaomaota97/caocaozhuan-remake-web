@@ -3545,10 +3545,10 @@ export class BattleCanvas {
     if(!c)throw new Error('Canvas 2D is unavailable');
     c.imageSmoothingEnabled=false;
     // 0x44D427 blits entry 4 only over y=0x38..0x1C8. The top strip belongs
-    // to the already-created battle toolbar, not to the preceding story map;
-    // leave it black here and let drawNativeStartupOwnedSurface compose the
-    // toolbar owner over it.
-    c.fillStyle='#000';
+    // to the already-created battle toolbar, not to the preceding story map.
+    // Use the system-face base and let drawNativeStartupOwnedSurface compose
+    // the toolbar owner over it.
+    c.fillStyle='#f0f0f0';
     c.fillRect(0,0,VIEW_W,VIEW_H);
     c.drawImage(this.indexedFrame(
       indices,640,400,0,this.nativeLogoDisplayPalette(palette)

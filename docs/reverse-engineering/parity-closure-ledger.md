@@ -4358,6 +4358,7 @@ has a separate toolbar-owner flag, so the first battlefield frame paints the
 toolbar without prematurely activating the header labels. The title composition
 blits `LOGO.E5` entry 4 only over the native `y=0x38..0x1C7` region and composes
 the battle toolbar over the top strip. It neither fills a white band nor copies
-the preceding story map into that strip. Window maximization is committed
+the preceding story map into that strip; the title canvas base itself uses the
+native system face so toolbar control gaps cannot expose a black bar. Window maximization is committed
 without drawing the partially filled title canvas, so the first enlarged frame
 is the real battlefield.
