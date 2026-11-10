@@ -8668,7 +8668,9 @@ export class BattleCanvas {
       }))
     });
     const wasAnimating=this.animating;
+    const previousPhase=this.nativeAnimationPhaseOverride;
     this.animating=true;
+    this.nativeAnimationPhaseOverride??=this.animationPhase();
     this.presentationUnits.add(unit);
     if(defender)this.presentationUnits.add(defender);
     if(defender)this.hiddenUnits.add(defender);
@@ -8695,6 +8697,7 @@ export class BattleCanvas {
       }
     }finally{
       this.animating=wasAnimating;
+      this.nativeAnimationPhaseOverride=previousPhase;
       this.attackPresentation=undefined;
       this.hiddenUnits.clear();
       this.presentationUnits.delete(unit);
@@ -8747,12 +8750,34 @@ export class BattleCanvas {
       unit,image,0,0,false,
       `native-effect:${this.unitArt(unit)}:${surfaceOffset.toString(16)}`
     )??image;
-    this.nativeAttackEffectOverlay={unit,image:clipped};
-    this.draw();
-    await waitUntil(performance.now()+20);
-    this.nativeAttackEffectOverlay=undefined;
-    this.draw();
-    return true;
+    const wasAnimating=this.animating;
+    const previousPhase=this.nativeAnimationPhaseOverride;
+    const wasPresentation=this.presentationUnits.has(unit);
+    const wasHidden=this.hiddenUnits.has(unit);
+    this.animating=true;
+    this.nativeAnimationPhaseOverride??=this.animationPhase();
+    this.presentationUnits.add(unit);
+    this.hiddenUnits.add(unit);
+    this.nativeUnitPresentationPoses.delete(unit);
+    try{
+      // 0x4218D6 stores and clears the actor's 64x64 surface before drawing
+      // the attack frame. Excluding the actor from the scene layer is the host
+      // equivalent of that native background save; otherwise idle and attack
+      // pixels are composited on top of each other.
+      this.nativeAttackEffectOverlay={unit,image:clipped};
+      this.draw();
+      await waitUntil(performance.now()+20);
+      this.nativeAttackEffectOverlay=undefined;
+      this.draw();
+      return true;
+    }finally{
+      this.nativeAttackEffectOverlay=undefined;
+      this.animating=wasAnimating;
+      this.nativeAnimationPhaseOverride=previousPhase;
+      if(!wasPresentation)this.presentationUnits.delete(unit);
+      if(!wasHidden)this.hiddenUnits.delete(unit);
+      this.draw();
+    }
   }
 
   async playUnitRemoval(
@@ -10085,6 +10110,7 @@ export class BattleCanvas {
           this.drawNativeEffectRecord(entry);
           continue;
         }
+        if(this.presentationUnits.has(unit))continue;
         // The active path sample owns this actor's presentation position. It
         // is painted below after every committed actor/effect so unrelated
         // timer-driven draw() calls cannot snap the sprite back to the old
@@ -10122,7 +10148,7 @@ export class BattleCanvas {
         if(
           this.nativeActorStatusClass(unit)===3
           ||this.unitHidden(unit)||this.unitHp(unit)<=0
-          ||this.hiddenUnits.has(unit)
+          ||this.hiddenUnits.has(unit)||this.presentationUnits.has(unit)
         )continue;
         const image=this.unitImage(unit);
         if(!image)continue;

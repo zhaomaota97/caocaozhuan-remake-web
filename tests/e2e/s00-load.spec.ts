@@ -11677,6 +11677,108 @@ test('blocked attack emits the native guard sound',async({page})=>{
   expect(sounds).toEqual([0x22,0x1e]);
 });
 
+test('native attack-effect frame excludes the idle scene sprite',async({page})=>{
+  await page.goto('/?arena=1&skipStory=1&debug=1');
+  await expect.poll(()=>page.evaluate(()=>Boolean(
+    (window as any).nativePort?.session?.openingComplete
+  )),{timeout:30_000}).toBe(true);
+  const result=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const renderer=port.renderer;
+    const unit=port.state.units.find((candidate:any)=>candidate.unitId===0);
+    if(!unit)throw new Error('Expected arena player');
+    unit.hidden=false;unit.hp=Math.max(1,unit.hp);
+    const phase=renderer.animationPhase();
+    const frames:Array<{hidden:boolean;presentation:boolean;phase:number}>=[];
+    const draw=renderer.draw.bind(renderer);
+    renderer.draw=()=>{
+      draw();
+      if(renderer.nativeAttackEffectOverlay){
+        frames.push({
+          hidden:renderer.hiddenUnits.has(unit),
+          presentation:renderer.presentationUnits.has(unit),
+          phase:renderer.animationPhase()
+        });
+      }
+    };
+    const played=await renderer.playNativeAttackEffectFrame(unit,0x1000);
+    renderer.draw=draw;
+    return{
+      played,frames,
+      after:{hidden:renderer.hiddenUnits.has(unit),
+        presentation:renderer.presentationUnits.has(unit),
+        phase:renderer.animationPhase()},
+      initialPhase:phase
+    };
+  });
+  expect(result.played).toBe(true);
+  expect(result.frames.length).toBeGreaterThan(0);
+  expect(result.frames.every(frame=>frame.hidden&&frame.presentation)).toBe(true);
+  expect(result.frames.every(frame=>frame.phase===result.initialPhase)).toBe(true);
+  expect(result.after).toEqual({
+    hidden:false,presentation:false,phase:result.initialPhase
+  });
+});
+
+test('native attack timeline excludes idle actors and freezes scene phase',async({page})=>{
+  await page.goto('/?arena=1&skipStory=1&debug=1');
+  await expect.poll(()=>page.evaluate(()=>Boolean(
+    (window as any).nativePort?.session?.openingComplete
+  )),{timeout:30_000}).toBe(true);
+  const result=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const renderer=port.renderer;
+    const attacker=port.state.units.find((unit:any)=>unit.unitId===0);
+    const defender=port.state.units.find(
+      (unit:any)=>unit.unitId!==0&&unit.slot!==attacker?.slot
+    );
+    if(!attacker||!defender)throw new Error('Expected arena actors');
+    for(const [unit,x,y] of [[attacker,5,10],[defender,5,11]] as const){
+      unit.hidden=false;unit.hp=Math.max(1,unit.hp);unit.x=x;unit.y=y;
+      const address=0x004b2c50+unit.slot*0x24;
+      port.state.memory.writeU8(address+6,x);
+      port.state.memory.writeU8(address+7,y);
+      port.state.memory.writeU8(address+0x0c,2);
+    }
+    renderer.cameraX=0;renderer.cameraY=0;
+    const frames:any[]=[];
+    const draw=renderer.draw.bind(renderer);
+    renderer.draw=()=>{
+      draw();
+      const state=renderer.attackPresentation;
+      if(state&&state.step>=2){
+        frames.push({
+          step:state.step,
+          attackerHidden:renderer.hiddenUnits.has(attacker),
+          defenderHidden:renderer.hiddenUnits.has(defender),
+          attackerPresentation:renderer.presentationUnits.has(attacker),
+          defenderPresentation:renderer.presentationUnits.has(defender),
+          phase:renderer.animationPhase()
+        });
+      }
+    };
+    const initialPhase=renderer.animationPhase();
+    await renderer.playAttack(attacker,2,defender,10,0,0);
+    renderer.draw=draw;
+    return{
+      initialPhase,frames,
+      after:{attackerHidden:renderer.hiddenUnits.has(attacker),
+        defenderHidden:renderer.hiddenUnits.has(defender),
+        phase:renderer.animationPhase()}
+    };
+  });
+  expect(result.frames.length).toBeGreaterThan(10);
+  expect(result.frames.every(frame=>
+    frame.attackerHidden&&frame.defenderHidden
+    &&frame.attackerPresentation&&frame.defenderPresentation
+    &&frame.phase===result.initialPhase
+  )).toBe(true);
+  expect(result.after).toEqual({
+    attackerHidden:false,defenderHidden:false,
+    phase:(result.initialPhase+2)&0xff
+  });
+});
+
 test('death and retreat use distinct native removal modes and sounds',async({page})=>{
   test.setTimeout(60_000);
   await page.goto('/?debug=1');

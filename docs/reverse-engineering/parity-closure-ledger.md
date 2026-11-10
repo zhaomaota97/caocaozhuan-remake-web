@@ -4399,3 +4399,14 @@ overlap. Every `draw()` now consumes the same interpolated pose until the next
 path sample or final occupancy commit. The focused E2E compares the 48x48 unit
 region across a forced concurrent redraw, and the fixed-seed S00 opening E2E
 checks every movement step for duplicate visible actor cells.
+
+Attack presentation now applies the same owner-layer exclusion to both
+`0x4044E9` and the `0x4218D6` attack-effect fallback. These native paths save
+and restore the 64x64 actor surface before drawing the attack frame; the Web
+had left the normal scene actor visible underneath, so idle and attack pixels
+composited together. Attack participants are excluded from the scene pass and
+the scene animation phase is frozen for the presentation while the timeline's
+explicit attack/hit frames still advance. Focused E2Es hold the fallback and
+full 27-step attack and require both participants to remain hidden from the
+scene layer; the normal attack restores the native two phase increments only
+after the final frame.
