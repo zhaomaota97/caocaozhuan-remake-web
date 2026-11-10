@@ -4270,3 +4270,25 @@ while still using them for the outer nonempty call guard, and then waits four
 or eight ticks. The 4x3 `0x450036` detail path alone renders the status gauge
 and the four `+1..+4` item frames. Focused E2E tests and the static/slot-3/
 animation fixture verifiers now check these separate branches.
+
+### S_45 captured follow-up turns 1-10 (2026-11-10)
+
+The slot-3 S_45 capture `analysis/live-startup-20261107-023939` exposed a
+mode-1 area-poll ordering defect on its first follow-up turn. Web replayed the
+deferred `0x4146D4/0x459D8B` area during each movement callback, before the
+destination occupancy had been restored. The final group member, unit `429`,
+therefore never matched the rectangle and retained actor `+0x0E = 0` while
+native held `1`. The poll now runs once more after the real movement
+completion and occupancy writeback. It is intentionally tied to movement
+completion rather than the end of the whole EEX program, preserving the S_44
+mode-0 result that follows its preceding mode-1 area.
+
+With that ordering correction, captured follow-up turns `1..10` match the
+native character, common, 115-actor, core-state and gameplay counters. The
+turn-7 run retains only the already documented inactive `0x451DBD` hatch
+cache at `+0x5B6`, which cannot contribute pixels after `0x453A40` clears the
+range layer and is excluded through `NATIVE_S45_ALLOW_PRESENTATION_RESIDUE=1`.
+The focused S_44 scenario-entry matrix remains `failures=0`. The default S45
+E2E now also checks the first follow-up turn; later captured turns remain
+available through `NATIVE_S45_FOLLOWUP_COUNT`, and progression beyond the
+captured turn-10 endpoint remains open.

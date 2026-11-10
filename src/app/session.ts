@@ -8918,6 +8918,7 @@ export class S00Session {
             }
           }finally{
             this.writeNativeActorOccupancy(unit,unit.slot);
+            this.flushDeferredModeOneAreas(false);
           }
           if(direction!==0xffff)this.writeActorPosition(unit,unit.x,unit.y,direction);
           unit.actorFlags=this.state.memory.readU8(
@@ -8944,6 +8945,7 @@ export class S00Session {
           });
         }finally{
           this.writeNativeActorOccupancy(unit,unit.slot);
+          this.flushDeferredModeOneAreas(false);
         }
         if(direction!==0xffff){
           unit.direction=direction&3;
@@ -10627,6 +10629,7 @@ export class S00Session {
       });
     }finally{
       this.finishNativeAiMovement(unit);
+      this.flushDeferredModeOneAreas(false);
     }
   }
 

@@ -29,7 +29,8 @@ const nativeS45ReadyCapture=process.env.NATIVE_S45_READY_CAPTURE
 const nativeS45TurnCapture=process.env.NATIVE_S45_TURN_CAPTURE
   ??'analysis/live-startup-20261106-110600';
 const nativeS45TurnSeed=Number(process.env.NATIVE_S45_TURN_SEED??987654321);
-const nativeS45FollowupCapture=process.env.NATIVE_S45_FOLLOWUP_CAPTURE;
+const nativeS45FollowupCapture=process.env.NATIVE_S45_FOLLOWUP_CAPTURE
+  ??'analysis/live-startup-20261107-023939';
 const nativeS45TurnPrefix=process.env.NATIVE_S45_TURN_PREFIX
   ??'post-player-command-109-';
 const nativeS45FollowupCount=Math.max(
