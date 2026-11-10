@@ -1171,6 +1171,10 @@ export class BattleCanvas {
   private readonly unsupportedNativeEffectRecords=new Set<number>();
   private drawScheduled=false;
   private nativePresentationDrawSuspended=false;
+  private nativePresentationFrameDrawn=false;
+  private nativeActionPresentationClock?:{
+    wasAnimating:boolean;previousPhase:number|undefined;
+  };
   private nativeSurfaceInitialized=false;
   private nativeStartupSurfaceOwned=false;
   private nativeBattleEntryTitleImage?:HTMLCanvasElement;
@@ -10053,6 +10057,13 @@ export class BattleCanvas {
 
   draw(){
     this.syncNativeWindowSize();
+    // Once 0x45137C has committed an action frame, an unrelated browser
+    // message must not repaint the complete scene over the held frame. The
+    // native controller remains the only surface owner until 0x45778F ends.
+    if(
+      this.nativePresentationDrawSuspended
+      &&this.nativePresentationFrameDrawn
+    )return;
     // 0x41E5DB/0x41E5F6 bracket owner-surface composition. Native paints are
     // suspended until the matching resume call; background browser timers must
     // not expose an intermediate composition frame through this same window.
@@ -10341,6 +10352,31 @@ export class BattleCanvas {
 
   setNativePresentationDrawSuspended(suspended:boolean):void{
     this.nativePresentationDrawSuspended=suspended;
+    if(!suspended)this.nativePresentationFrameDrawn=false;
+  }
+
+  /**
+   * The browser idle clock stands in for native 0x455CB2. 0x45778F owns the
+   * battle surface and action byte +5 while presenting UNIT_SPC/MOV/ATK
+   * frames, so the idle message must not run concurrently with that controller
+   * or repaint the scene over the frame being held by 0x45137C.
+   */
+  beginNativeActionPresentationClock():void{
+    if(this.nativeActionPresentationClock)return;
+    this.nativeActionPresentationClock={
+      wasAnimating:this.animating,
+      previousPhase:this.nativeAnimationPhaseOverride
+    };
+    this.animating=true;
+    this.nativeAnimationPhaseOverride??=this.animationPhase();
+  }
+
+  endNativeActionPresentationClock():void{
+    const saved=this.nativeActionPresentationClock;
+    if(!saved)return;
+    this.nativeActionPresentationClock=undefined;
+    this.animating=saved.wasAnimating;
+    this.nativeAnimationPhaseOverride=saved.previousPhase;
   }
 
   drawNativeUnitCell(
@@ -10590,11 +10626,13 @@ export class BattleCanvas {
       );
     if(clipped){
       this.context.drawImage(clipped,x,y);
+      this.nativePresentationFrameDrawn=true;
       return true;
     }
     this.drawFrame(
       image,0,0,width,height,x,y,width,height,mirrored
     );
+    this.nativePresentationFrameDrawn=true;
     return true;
   }
 

@@ -9160,6 +9160,7 @@ export class S00Session {
         };
         await this.renderer.prepareNativeUnitActionArt(unit,action);
         this.renderer.setNativePresentationDrawSuspended(true);
+        this.renderer.beginNativeActionPresentationClock();
         let finalRegion:number[]|undefined;
         let finalActorDraw:number[]|undefined;
         try{
@@ -9255,6 +9256,7 @@ export class S00Session {
             }
           }
         }finally{
+          this.renderer.endNativeActionPresentationClock();
           this.renderer.setNativePresentationDrawSuspended(false);
         }
       },

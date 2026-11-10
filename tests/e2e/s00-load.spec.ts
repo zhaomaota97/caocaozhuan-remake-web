@@ -11842,6 +11842,62 @@ test('unit action frames use the camera committed by 0x45503F',async({page})=>{
   ]);
 });
 
+test('unit action presentation blocks the idle scene clock',async({page})=>{
+  test.setTimeout(60_000);
+  await page.goto('/?scenario=0&skipStory=1&debug=1');
+  await expect.poll(()=>page.evaluate(()=>Boolean(
+    (window as any).nativePort?.session?.openingComplete
+  )),{timeout:30_000}).toBe(true);
+  const result=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const renderer=port.renderer;
+    const unit=port.state.units.find((candidate:any)=>candidate.slot===40);
+    if(!unit)throw new Error('Expected S00 action actor');
+    unit.hidden=false;unit.hp=Math.max(1,unit.hp);
+    const address=0x004b2c50+unit.slot*0x24;
+    port.state.memory.writeU8(address+0x0c,2);
+    const initialPhase=renderer.animationPhase();
+    const sceneDraws:Array<{
+      animating:boolean;locked:boolean;phase:number;index:number;
+    }>=[] ;
+    let frameCount=0,actionEnded=false;
+    const sceneDraw=renderer.draw.bind(renderer);
+    renderer.draw=()=>{
+      if(frameCount>0&&!actionEnded)sceneDraws.push({
+        animating:renderer.animating,
+        locked:renderer.nativePresentationDrawSuspended
+          &&renderer.nativePresentationFrameDrawn,
+        phase:renderer.animationPhase(),
+        index:frameCount
+      });
+      sceneDraw();
+    };
+    const actionDraw=renderer.drawNativeUnitActionFrame.bind(renderer);
+    renderer.drawNativeUnitActionFrame=(
+      actionUnit:any,action:number,offset:number,
+      x:number,y:number,width:number,height:number,index:number
+    )=>{
+      frameCount++;
+      return actionDraw(
+        actionUnit,action,offset,x,y,width,height,index
+      );
+    };
+    await port.session.eexEventHost().actorAction(
+      unit.unitId,7,false,false
+    );
+    actionEnded=true;
+    renderer.draw=sceneDraw;
+    renderer.drawNativeUnitActionFrame=actionDraw;
+    return{frameCount,sceneDraws,initialPhase,
+      finalPhase:renderer.animationPhase()};
+  });
+  expect(result.frameCount).toBe(8);
+  expect(result.sceneDraws.every((draw:any)=>
+    draw.animating&&draw.locked&&draw.phase===result.initialPhase
+  )).toBe(true);
+  expect(result.finalPhase).toBe(result.initialPhase);
+});
+
 test('death and retreat use distinct native removal modes and sounds',async({page})=>{
   test.setTimeout(60_000);
   await page.goto('/?debug=1');

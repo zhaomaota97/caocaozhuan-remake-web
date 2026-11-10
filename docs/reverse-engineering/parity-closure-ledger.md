@@ -4430,3 +4430,18 @@ leaving prior limbs and the idle silhouette visible under later frames. The EEX
 host now captures the clean surface once and restores it before every action
 frame. The focused action-6 E2E pins the native order
 `capture/restore/draw` repeated through all four frames.
+
+The first S_00 opening event exposed a second concurrency defect around the
+same controller. At text offset `0x1903`, `&黄巾军1 / 去死吧！` is followed by
+opcode 80 calls for unit 474 action 6 and unit 235 action 3, with native waits
+between them. `0x45778F` owns the action surface and configuration byte +5 for
+the whole run, but the Web EEX adapter only suspended requested scene draws.
+The browser idle-clock replacement for `0x455CB2` still treated
+`renderer.animating` as false, so it could advance byte +5 and repaint the
+complete battlefield over the held `0x45137C` frame. The host now enters the
+same busy transaction used by combat presentation and, after the first action
+frame, rejects any unrelated complete-scene draw until `0x45778F` returns. The
+focused action-7 E2E spans both 400 ms idle-clock boundaries and requires all
+eight frames to retain the initial phase and every attempted scene repaint to
+remain locked. This also restores the native `0x450984` target-resource
+registration in `registerAll`, which the complete registry test exposed.

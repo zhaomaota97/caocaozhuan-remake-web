@@ -25,6 +25,7 @@ import './functions/battleActionState';
 import './functions/battleSetup';
 import './functions/battleStatSettlement';
 import './functions/battleTextPanel';
+import './functions/battleTargetResourcePanel';
 import './functions/battlefieldRange';
 import './functions/battleWindowProcedures';
 import './functions/battleTurn';
