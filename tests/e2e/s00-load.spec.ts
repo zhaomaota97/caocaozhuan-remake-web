@@ -9426,6 +9426,12 @@ test('direct scenario URLs present the native battle-entry title first',async({p
           maximized:renderer.nativeWindowMaximized,
           topRows:[0,1,2,3].map(y=>Array.from(
             context.getImageData(500,y,1,1).data.slice(0,3)
+          )),
+          weatherShell:[
+            [405,3],[406,3],[405,5],[406,5],[407,5],
+            [622,5],[623,5],[500,54],[500,55]
+          ].map(([x,y])=>Array.from(
+            context.getImageData(x!,y!,1,1).data.slice(0,3)
           ))
         };
         window.clearInterval(timer);
@@ -9446,7 +9452,12 @@ test('direct scenario URLs present the native battle-entry title first',async({p
       client:[640,440],maximized:false,
       topRows:[
         [0xc0,0xc0,0xc0],[0xd9,0xd9,0xd9],
-        [0xf6,0xf6,0xf6],[0xf0,0xf0,0xf0]
+        [0xf6,0xf6,0xf6],[0xc0,0xc0,0xc0]
+      ],
+      weatherShell:[
+        [201,201,201],[192,192,192],[176,176,176],
+        [224,224,224],[240,240,240],[252,252,252],
+        [243,243,243],[249,249,249],[246,246,246]
       ]
     },
     finalMaximized:true

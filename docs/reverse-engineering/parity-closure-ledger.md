@@ -4380,3 +4380,11 @@ direct-entry state with `toolbarActive=false` previously drew their white
 borders and the `#696969` baseline directly over the black owner client. The
 owner-boundary E2E requires the complete top `0x38` client region to remain
 black while the toolbar child window is absent.
+
+During the `battleEntryPending` interval, the second toolbar row is not blank:
+the native entry frame keeps the Weather child window alive as an empty raised
+client while the map-name and turn-name controls remain intentionally
+unwritten. Web now paints that `216x50` client and its one-pixel native edge at
+the recovered `(406,1)` owner geometry. The visible `219x53` shell region is
+zero-diff against the captured entry frame, and the direct-entry E2E samples
+its left, inner, client, right and bottom edge values.

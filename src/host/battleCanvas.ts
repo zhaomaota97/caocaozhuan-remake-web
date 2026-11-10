@@ -10650,7 +10650,9 @@ export class BattleCanvas {
       this.drawNativeToolbar();
       if(this.hudBattleEntryPending){
         // 0x413D13 case 3 leaves the toolbar window alive but clears its battle
-        // header/progress clients until 0x44E851 returns player command.
+        // header/progress clients until 0x44E851 returns player command. The
+        // Weather child is still present as an empty raised window.
+        this.drawNativeBattleEntryWeatherShell();
       }else if(this.hudCompactToolbar&&!this.hudStoryHeaderLabels){
         this.drawNativeWeather();
       }else{
@@ -11413,6 +11415,50 @@ export class BattleCanvas {
     context.fillRect(weather.x,weather.y+2,outerWidth-1,1);
     context.fillRect(weather.x,weather.y+2,1,weather.height+1);
     context.drawImage(frame,weather.x+1,weather.y+3);
+  }
+
+  /**
+   * Empty Weather child captured during the 0x44D427/0x413D13 entry interval.
+   * The 216x50 client is inset by its native raised edge; the surrounding
+   * one-pixel owner shadow starts at (x-1,y+2), not at the later loaded image
+   * origin. Keeping the shell visible prevents the toolbar child row from
+   * collapsing into an unexplained blank band before 0x44E851.
+   */
+  private drawNativeBattleEntryWeatherShell():void{
+    const weather=this.activeBattleHeaderLayout().weather;
+    const c=this.context;
+    const left=weather.x-1;
+    const right=weather.x+weather.width;
+    const top=weather.y+2;
+    const bottom=weather.y+weather.height+4;
+    const fill=(x:number,y:number,width:number,shade:number)=>{
+      c.fillStyle=`rgb(${shade},${shade},${shade})`;
+      c.fillRect(x,y,width,1);
+    };
+    fill(left,top,1,201);
+    fill(weather.x,top,weather.width,192);
+    fill(right,top,1,238);
+    fill(right+1,top,1,242);
+    fill(left,top+1,1,176);
+    fill(weather.x,top+1,1,198);
+    fill(weather.x+1,top+1,weather.width-1,208);
+    fill(right,top+1,1,246);
+    fill(right+1,top+1,1,243);
+    for(let y=top+2;y<=bottom-2;y++){
+      fill(left,y,1,176);
+      fill(weather.x,y,1,224);
+      fill(weather.x+1,y,weather.width-1,240);
+      fill(right,y,1,252);
+      fill(right+1,y,1,243);
+    }
+    fill(left,bottom-1,1,222);
+    fill(weather.x,bottom-1,1,243);
+    fill(weather.x+1,bottom-1,weather.width-1,249);
+    fill(right,bottom-1,1,254);
+    fill(right+1,bottom-1,1,243);
+    fill(left,bottom,1,245);
+    fill(weather.x,bottom,weather.width+1,246);
+    fill(right+1,bottom,1,241);
   }
 
   private drawNativeSimpleProgressBar(){
