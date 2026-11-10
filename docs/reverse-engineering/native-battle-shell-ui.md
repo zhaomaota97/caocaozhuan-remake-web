@@ -282,6 +282,11 @@ conditional. A focused E2E forces status class 0, calls the production text
 surface, and requires the retained non-actor layout to use the captured
 `(0x30,0x40,0)` stack values.
 
+The dedicated `verify:battle-text-panel` replay compares the complete
+`432x96` battle-text surface against the captured native fixture. The latest
+run reports `0` differing pixels and the shared pixel SHA-256
+`eca2045bcfbd17616a3e846b67f68fbc20ee59aee465905d705b17a01b5ade90`.
+
 The previous HTML phase banner remains outside the normal presentation path.
 The battle shell visual baselines are:
 
