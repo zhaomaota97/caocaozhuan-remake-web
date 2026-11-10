@@ -7497,19 +7497,33 @@ test('battle text routes unit-id sentinels through the 0x42D5F1 free-text panel'
   await expect.poll(()=>page.evaluate(()=>Boolean(
     (window as any).nativePort?.session?.openingComplete
   )),{timeout:30_000}).toBe(true);
-  const layout=await page.evaluate(async()=>{
+  const result=await page.evaluate(async()=>{
     const port=(window as any).nativePort;
     const renderer=port.renderer;
     const unit=port.state.units.find((candidate:any)=>candidate.slot===0);
     port.state.memory.writeU8(0x004b2c50+unit.slot*0x24+0x0c,2);
     renderer.unitId=()=>0xffff;
     renderer.autoAdvanceNativeBattleText=true;
+    renderer.battleTextPaneFlag=0;
+    renderer.battleTextLastRecord=7;
     await renderer.showNativeBattleText(unit,'sentinel');
-    return renderer.battleTextPanelLayout;
+    const firstPane=renderer.battleTextPaneFlag;
+    const firstRecord=renderer.battleTextLastRecord;
+    await renderer.showNativeBattleText(unit,'sentinel again');
+    return {
+      layout:renderer.battleTextPanelLayout,
+      firstPane,firstRecord,
+      secondPane:renderer.battleTextPaneFlag,
+      secondRecord:renderer.battleTextLastRecord
+    };
   });
-  expect(layout).toMatchObject({
+  expect(result.layout).toMatchObject({
     isActor:false,width:0x150,height:0x90
   });
+  expect({
+    firstPane:result.firstPane,firstRecord:result.firstRecord,
+    secondPane:result.secondPane,secondRecord:result.secondRecord
+  }).toEqual({firstPane:1,firstRecord:0,secondPane:1,secondRecord:0});
 });
 
 test('native battle text uses the 0x42CB6D panel and portrait layout',async({page})=>{

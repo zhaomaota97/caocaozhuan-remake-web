@@ -297,6 +297,12 @@ sinks. A focused sentinel E2E requires this free-text layout rather than a
 false non-actor `0x42CB6D` render. Runtime modes other than three still fail
 explicitly because their active-record branch needs separate integration.
 
+The free-text host now retains the native `paneFlag` and `lastTextRecord`
+mutations instead of discarding them through copied primitive locals. A
+two-call E2E starts at `paneFlag=0/lastRecord=7`, then requires the first call
+to become `1/0` and the second call to remain `1/0`, matching the native
+same-record no-toggle branch.
+
 The dedicated `verify:battle-text-panel` replay compares the complete
 `432x96` battle-text surface against the captured native fixture. The latest
 run reports `0` differing pixels and the shared pixel SHA-256

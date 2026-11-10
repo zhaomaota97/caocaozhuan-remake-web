@@ -110,7 +110,8 @@ import {
   nativeDrawLegacyTextLine,nativeDrawLegacyTextLineAlternate,
   nativePresentLegacyBattleText42cb6d,
   nativePresentBattleText,
-  NATIVE_LEGACY_BATTLE_TEXT_STACK_LAYOUT
+  NATIVE_LEGACY_BATTLE_TEXT_STACK_LAYOUT,
+  type NativeBattleTextPanelHost
 } from '../native/functions/legacyTextRenderer';
 import {NATIVE_COMMON_RECORD_BASE} from '../native/functions/items';
 import {
@@ -22361,15 +22362,14 @@ export class BattleCanvas {
     let panelY=((VIEW_H-0x5a)>>1)-0x10;
     let panelWidth=0x150;
     let panelHeight=0x90;
-    let lastTextRecord=typeof this.battleTextLastRecord==='number'
-      ?this.battleTextLastRecord:0;
-    let paneFlag=this.battleTextPaneFlag;
-    nativePresentBattleText(
-      nativeEncodeGbkText(text),unitId,0,{
+    const host:NativeBattleTextPanelHost={
         runtimeModeIsThree:()=>false,
         windowWidth:()=>VIEW_W,windowHeight:()=>VIEW_H,
         uiRecord,configRecord:config,keyRecord:config,
-        handlerPointer:0,lastTextRecord,paneFlag,
+        handlerPointer:0,
+        lastTextRecord:typeof this.battleTextLastRecord==='number'
+          ?this.battleTextLastRecord:0,
+        paneFlag:this.battleTextPaneFlag,
         iconBuffer:new Uint8Array(0x18*0x18),
         textRecord:()=>undefined,
         effectPosition:()=>undefined,effectType:()=>0xff,
@@ -22392,10 +22392,10 @@ export class BattleCanvas {
           if(address==='42c8b0')return 1;
           return 0;
         }
-      }
-    );
-    this.battleTextPaneFlag=paneFlag;
-    this.battleTextLastRecord=lastTextRecord;
+      };
+    nativePresentBattleText(nativeEncodeGbkText(text),unitId,0,host);
+    this.battleTextPaneFlag=host.paneFlag;
+    this.battleTextLastRecord=host.lastTextRecord;
     this.battleTextPanelLayout={
       panelX,panelY,captureX:panelX,captureY:panelY,
       horizontal:0,orientation:0,isActor:false,
