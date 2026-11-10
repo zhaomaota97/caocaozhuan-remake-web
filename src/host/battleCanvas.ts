@@ -11220,10 +11220,15 @@ export class BattleCanvas {
     const definition=this.activeBattleToolbar();
     const toolbarTop=TOOLBAR_TOP;
     const c=this.context;
+    let toolbarWidth=compact?TOOLBAR_LEFT:0;
+    for(const button of definition.buttons){
+      toolbarWidth+=button.separator
+        ?TOOLBAR_SEPARATOR_ADVANCE:TOOLBAR_BUTTON_ADVANCE;
+    }
     c.fillStyle='#a0a0a0';
-    c.fillRect(0,0,VIEW_W,1);
+    c.fillRect(0,0,toolbarWidth,1);
     c.fillStyle='#ffffff';
-    c.fillRect(0,1,VIEW_W,1);
+    c.fillRect(0,1,toolbarWidth,1);
     let x=compact?TOOLBAR_LEFT:0;
     for(const button of definition.buttons){
       if(button.separator){

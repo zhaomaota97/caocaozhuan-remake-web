@@ -7798,6 +7798,10 @@ export class S00Session {
         throw new RangeError(`Native preapplied setup ${command.opcode} was rejected`);
       }
     }
+    // Direct S_NN URLs start from the captured post-prefix checkpoint, but the
+    // native battle entry still presents 0x44D427 before the scene script
+    // becomes visible.
+    await this.presentNativeBattleEntryTransition();
     this.busy=true;
     try{
       const result=await runEexProgram(

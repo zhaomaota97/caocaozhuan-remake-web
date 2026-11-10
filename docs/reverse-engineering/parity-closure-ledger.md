@@ -4362,3 +4362,10 @@ the preceding story map into that strip; the title canvas base itself uses the
 native system face so toolbar control gaps cannot expose a black bar. Window maximization is committed
 without drawing the partially filled title canvas, so the first enlarged frame
 is the real battlefield.
+
+The compact toolbar's top highlight is width-limited to its native control span;
+the weather child window retains its separate native white border. This removes
+the Web-only continuation of the toolbar highlight across the unused right side
+while preserving the already zero-diff toolbar/weather fixtures. Direct
+`scenario=N` URLs now also run the `0x44D427` title presentation before their
+captured post-prefix scene events, matching the ordinary new-game handoff.

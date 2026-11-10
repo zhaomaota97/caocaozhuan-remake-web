@@ -9383,6 +9383,27 @@ test('battle entry presents the native LOGO.E5-4 level-name surface',async({page
   expect(result.nonWhite).toBeGreaterThan(100_000);
 });
 
+test('direct scenario URLs present the native battle-entry title first',async({page})=>{
+  test.setTimeout(60_000);
+  await page.addInitScript(()=>{
+    (window as any).__directScenarioTitleSeen=false;
+    const timer=window.setInterval(()=>{
+      if((window as any).nativePort?.renderer
+        ?.nativeBattleEntryTitleState?.().visible){
+        (window as any).__directScenarioTitleSeen=true;
+        window.clearInterval(timer);
+      }
+    },5);
+  });
+  await page.goto('/?scenario=1&skipStory=1&mute=1');
+  await expect.poll(()=>page.evaluate(()=>Boolean(
+    (window as any).nativePort?.session?.openingComplete
+  )),{timeout:45_000}).toBe(true);
+  expect(await page.evaluate(()=>
+    (window as any).__directScenarioTitleSeen
+  )).toBe(true);
+});
+
 test('native dialogue choices draw and hit-test the 0x42DE12 rows',async({page})=>{
   test.setTimeout(60_000);
   await page.goto('/?skipStory=1');
