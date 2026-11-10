@@ -1105,6 +1105,10 @@ export class BattleCanvas {
   private readonly rawMovementImages=new Map<number,Uint8Array>();
   private readonly partySetupPortraitRaw=new Map<number,Uint8Array>();
   private nativeMarkBytes?:Uint8Array;
+  private readonly nativeMarkEffectDraws:Array<{
+    effectType:number;resourceOffset:number;
+    x:number;y:number;width:number;height:number;
+  }>=[];
   private readonly rawHitareaImages=new Map<number,Uint8Array>();
   private readonly rawEffareaImages=new Map<number,Uint8Array>();
   private readonly hitareaLoading=new Set<number>();
@@ -1311,6 +1315,8 @@ export class BattleCanvas {
     horizontal:number;
     orientation:number;isActor:boolean;width:number;height:number;
     portraitIndex?:number;
+    effectType?:number;effectX?:number;effectY?:number;
+    effectResourceOffset?:number;effectIconX?:number;effectIconY?:number;
   };
   private debugCoordinates=false;
   private portraitBank?:PortraitBank;
@@ -6059,6 +6065,7 @@ export class BattleCanvas {
       pmapLayerCount:pmapDimensions?.layerCount,
       occupancyWord:(cellX,cellY,layer)=>
         this.nativeBattlePmapOccupancyWord(cellX,cellY,layer),
+      cache:this.campaignMap?this.nativeCampaignObjectRuntime:undefined,
       identity,x,y,fourth,facing,subtype
     });
     this.nativeEffectSpawnTrace.stage='object-spawned';
@@ -7240,6 +7247,10 @@ export class BattleCanvas {
       layout:this.battleTextPanelLayout
         ?{...this.battleTextPanelLayout}:undefined
     };
+  }
+
+  nativeMarkEffectDrawHistory(){
+    return this.nativeMarkEffectDraws.map(row=>({...row}));
   }
 
   nativeTargetResourcePresentationState(){
@@ -17918,17 +17929,36 @@ export class BattleCanvas {
     unitId:number,context:CanvasRenderingContext2D
   ){
     const marker=this.nativeDialogueEffectMarker(unitId);
+    if(!marker)return;
+    this.drawNativeMarkEffectMarker(
+      marker.effectType,marker.x,marker.y,context
+    );
+  }
+
+  /**
+   * Native 0x42D5F1 resolves MARK.E5 0x840 for effect type 1 and the
+   * conditional +0x240 branch (0xA80) for every other rendered type.
+   */
+  private drawNativeMarkEffectMarker(
+    effectType:number,x:number,y:number,
+    context:CanvasRenderingContext2D=this.context
+  ):void{
     const marks=this.nativeMarkBytes;
-    if(!marker||!marks)return;
+    if(!marks||effectType===0xff)return;
+    const resourceOffset=effectType===1?0x840:0xa80;
+    this.nativeMarkEffectDraws.push({
+      effectType,resourceOffset,x,y,width:0x18,height:0x18
+    });
+    if(this.nativeMarkEffectDraws.length>0x100)this.nativeMarkEffectDraws.shift();
     context.save();
     context.imageSmoothingEnabled=false;
-    for(let y=0;y<0x18;y++){
-      for(let x=0;x<0x18;x++){
-        const sourceOffset=marker.resourceOffset+y*0x18+x;
+    for(let pixelY=0;pixelY<0x18;pixelY++){
+      for(let pixelX=0;pixelX<0x18;pixelX++){
+        const sourceOffset=resourceOffset+pixelY*0x18+pixelX;
         const index=marks[sourceOffset];
         if(!index)continue;
         context.fillStyle=this.nativeScenePaletteColor(index);
-        context.fillRect(marker.x+x,marker.y+y,1,1);
+        context.fillRect(x+pixelX,y+pixelY,1,1);
       }
     }
     context.restore();
@@ -22385,6 +22415,9 @@ export class BattleCanvas {
       ?nativeResolveEffectPosition4289f8(character,effectHost):undefined;
     const effectType=character&&effectTable.length
       ?nativeResolveEffectType428a69(character,effectHost):0xff;
+    const effectResourceOffset=effectType===0xff
+      ?undefined
+      :effectType===1?0x840:0xa80;
     let effectIconX:number|undefined;
     let effectIconY:number|undefined;
     let panelX=(VIEW_W>>1)-0xa0;
@@ -22436,16 +22469,17 @@ export class BattleCanvas {
       panelX,panelY,captureX:panelX,captureY:panelY,
       horizontal:0,orientation:0,isActor:false,
       width:panelWidth,height:panelHeight,portraitIndex:0,
-      effectType,effectX:effectPosition?.x,effectY:effectPosition?.y
-    } as any;
+      effectType,effectX:effectPosition?.x,effectY:effectPosition?.y,
+      effectResourceOffset
+    };
     this.paintNativeBattleTextPanel(
       panelX,panelY,panelWidth,panelHeight
     );
     if(active){
       const horizontal=host.paneFlag!==0?0x50:0;
       if(effectIconX!==undefined&&effectIconY!==undefined){
-        this.drawNativeTargetResourceIcon(
-          {kind:effectType},effectIconX,effectIconY
+        this.drawNativeMarkEffectMarker(
+          effectType,effectIconX,effectIconY
         );
       }
       const portrait=this.portraitImage(portraitIndex);
@@ -22470,8 +22504,9 @@ export class BattleCanvas {
         panelX,panelY,captureX:panelX,captureY:panelY,
         horizontal,orientation:0,isActor:true,
         width:panelWidth,height:panelHeight,portraitIndex,
-        effectType,effectX:effectPosition?.x,effectY:effectPosition?.y
-      } as any;
+        effectType,effectX:effectPosition?.x,effectY:effectPosition?.y,
+        effectResourceOffset,effectIconX,effectIconY
+      };
       return;
     }
     this.wrapNativeText(text,0x120).slice(0,4).forEach((line,index)=>{

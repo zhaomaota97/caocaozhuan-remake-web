@@ -7531,7 +7531,7 @@ test('active-record battle text uses the non-mode-three 0x42D5F1 panel',async({p
   await expect.poll(()=>page.evaluate(()=>Boolean(
     (window as any).nativePort?.session?.openingComplete
   )),{timeout:30_000}).toBe(true);
-  const layout=await page.evaluate(async()=>{
+  const layouts=await page.evaluate(async()=>{
     const port=(window as any).nativePort;
     const renderer=port.renderer;
     const unit=port.state.units.find((candidate:any)=>candidate.slot===0);
@@ -7546,16 +7546,34 @@ test('active-record battle text uses the non-mode-three 0x42D5F1 panel',async({p
     effect[0x1e]=100;effect[0x1f]=0;
     effect[0x20]=200;effect[0x21]=0;
     effect[0x2e]=0;
+    const traceStart=renderer.nativeMarkEffectDrawHistory().length;
     renderer.autoAdvanceNativeBattleText=true;
     renderer.battleTextPaneFlag=1;
     renderer.battleTextLastRecord=0;
     await renderer.showNativeBattleText(unit,'active record');
-    return renderer.battleTextPanelLayout;
+    const typeOne={...renderer.battleTextPanelLayout};
+    effect[0x2e]=2;
+    renderer.battleTextPaneFlag=1;
+    renderer.battleTextLastRecord=0;
+    await renderer.showNativeBattleText(unit,'active record type three');
+    const other={...renderer.battleTextPanelLayout};
+    return {
+      typeOne,other,
+      draws:renderer.nativeMarkEffectDrawHistory().slice(traceStart)
+    };
   });
-  expect(layout).toMatchObject({
+  expect(layouts.typeOne).toMatchObject({
     isActor:true,width:0x1b0,height:0x60,
-    effectType:1,effectX:100,effectY:200
+    effectType:1,effectX:100,effectY:200,effectResourceOffset:0x840
   });
+  expect(layouts.other).toMatchObject({
+    isActor:true,width:0x1b0,height:0x60,
+    effectType:3,effectX:100,effectY:200,effectResourceOffset:0xa80
+  });
+  expect(layouts.draws).toEqual([
+    {effectType:1,resourceOffset:0x840,x:140,y:184,width:24,height:24},
+    {effectType:3,resourceOffset:0xa80,x:84,y:184,width:24,height:24}
+  ]);
 });
 
 test('native battle text uses the 0x42CB6D panel and portrait layout',async({page})=>{

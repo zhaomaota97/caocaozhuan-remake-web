@@ -45,6 +45,12 @@ export interface NativeEffectObjectRuntimeInput {
   pmapHeight?:number;
   pmapLayerCount?:number;
   occupancyWord?:(x:number,y:number,layer:number)=>number;
+  /** Resident 0x426EFE cache shared by successive 0x428EB0 spawns. */
+  cache?:{
+    cacheTypes:Uint8Array;
+    cacheTimers:Uint8Array;
+    cacheWorkspaces:Uint8Array[];
+  };
 }
 
 export interface NativeEffectObjectBindInput
@@ -338,15 +344,20 @@ export function createNativeEffectObjectRuntime(
     bytes:record.bytes
   }));
   objects.push({bytes:new Uint8Array(EFFECT_OBJECT_SIZE)});
-  const cacheWorkspaces=Array.from(
-    {length:EFFECT_CACHE_COUNT},
-    ()=>new Uint8Array(EFFECT_RESOURCE_SIZE)
+  const cacheTypes=input.cache?.cacheTypes??new Uint8Array(
+    EFFECT_CACHE_COUNT
+  ).fill(0xff);
+  const cacheTimers=input.cache?.cacheTimers??new Uint8Array(
+    EFFECT_CACHE_COUNT
+  ).fill(0xff);
+  const cacheWorkspaces=input.cache?.cacheWorkspaces??Array.from(
+    {length:EFFECT_CACHE_COUNT},()=>new Uint8Array(EFFECT_RESOURCE_SIZE)
   );
   const resources=new Map<number,Uint8Array>();
   const state:NativeEffectSpawnState={
     effectTable:input.effectTable,objectSlots:objects,
-    cacheTypes:new Uint8Array(EFFECT_CACHE_COUNT).fill(0xff),
-    cacheTimers:new Uint8Array(EFFECT_CACHE_COUNT).fill(0xff),
+    cacheTypes,
+    cacheTimers,
     currentRosterIndex:0,rosterIndex:{value:0xffff},
     effectSelection:{effectIndex:0},rng:input.rng,
     fallbackObjects:nativeEffectFallbackRecords(input.memory)

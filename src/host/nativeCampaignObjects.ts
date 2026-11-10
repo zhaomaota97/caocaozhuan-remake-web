@@ -193,11 +193,9 @@ export async function composeNativeCampaignObjects(
       if(index>=0x80)continue;
       const object=objects[index];
       if(!object)continue;
-      const base=index*EFFECT_RESOURCE_SIZE;
-      const objectView=new DataView(
+      const base=new DataView(
         object.bytes.buffer,object.bytes.byteOffset,object.bytes.byteLength
-      );
-      objectView.setInt32(0x10,base,true);
+      ).getUint32(0x10,true)>>>0;
       if(object.resource instanceof Uint8Array)resources.set(base,object.resource);
     }
   }
@@ -281,6 +279,10 @@ export async function composeNativeCampaignObjects(
     const index=objects.indexOf(record as NativeEffectObject);
     if(index<0||index>=0x80)continue;
     const liveOffset=objectOffset+index*EFFECT_OBJECT_SIZE;
+    input.memory.bytes[liveOffset+0x10]=record.bytes[0x10]!;
+    input.memory.bytes[liveOffset+0x11]=record.bytes[0x11]!;
+    input.memory.bytes[liveOffset+0x12]=record.bytes[0x12]!;
+    input.memory.bytes[liveOffset+0x13]=record.bytes[0x13]!;
     input.memory.bytes[liveOffset+0x1e]=record.bytes[0x1e]!;
     input.memory.bytes[liveOffset+0x1f]=record.bytes[0x1f]!;
     input.memory.bytes[liveOffset+0x20]=record.bytes[0x20]!;

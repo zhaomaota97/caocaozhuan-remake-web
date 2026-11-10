@@ -114,6 +114,20 @@ test('startup and initial R00 keep campaign commands hidden',async({page})=>{
           screenX:record.screenX,screenY:record.screenY,
           direction:record.facing
         })).sort((left:any,right:any)=>left.identity-right.identity),
+      campaignObjectDiagnostics:(()=>{
+        const state=port.renderer.nativeCampaignObjectState();
+        const memory=port.session.state.memory;
+        return{
+          boundResources:state.boundResources,
+          missingSources:state.missingSources,
+          sourcePointers:state.records.map((record:any)=>({
+            identity:record.identity,
+            sourcePointer:memory.readU32(
+              0x0049cf68+record.index*0x40+0x10
+            )
+          })).sort((left:any,right:any)=>left.identity-right.identity)
+        };
+      })(),
       drawnPixels:port.renderer.nativeCampaignObjectState?.().drawnPixels,
       battleRenderEntries:port.renderer.nativeBattleRenderOrder().length,
       headerPixels:[[280,10],[450,10],[600,10]].map(([x,y])=>
@@ -164,6 +178,12 @@ test('startup and initial R00 keep campaign commands hidden',async({page})=>{
     unsupported:[]
   });
   expect(story.drawnPixels).toBeGreaterThan(0);
+  expect(story.campaignObjectDiagnostics).toMatchObject({
+    boundResources:4,missingSources:0
+  });
+  expect(new Set(story.campaignObjectDiagnostics.sourcePointers.map(
+    (row:any)=>row.sourcePointer
+  )).size).toBe(4);
   expect(story.dialogue.effectMarker).toEqual({
     effectType:nativeR00DialogueMarker.marker.effectType,
     x:nativeR00DialogueMarker.marker.x,

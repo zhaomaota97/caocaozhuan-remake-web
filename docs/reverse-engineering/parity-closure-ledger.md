@@ -4080,6 +4080,33 @@ tests pass, including direction/projection parity, no effect advance while the
 dialogue is open, marker RGBA hash and complete-frame hash. Exact wall-clock
 start deltas for later animation phases remain open.
 
+The same `0x42D5F1` marker branch is shared by active-record battle text.
+Pseudocode `0042d5f1.c` first resolves `47FA40(0x4AEB50,0x840)` and then adds
+the conditional `0x240`, selecting `0x840` for effect type `1` and `0xA80` for
+every other rendered type. The active-text host previously passed its effect
+type to the unrelated target-resource icon table (`0x180/0x3C0/0x600`). It now
+uses the same MARK.E5 indexed draw as story dialogue. The focused E2E drives
+type `1` and type `3` through the registered renderer and asserts the actual
+draw records: `(140,184,24,24)/0x840` and `(84,184,24,24)/0xA80`. This closes
+the resource-selector defect without treating screenshot similarity as proof;
+other unexercised effect types and dynamic actors remain part of the ongoing
+parity audit.
+
+The complete R_00 first-dialogue frame exposed a separate PMAPOBJ cache
+lifetime defect. Each campaign `0x428EB0` spawn was constructing a fresh
+15-slot cache, so every character type selected cache slot zero. The scene
+runtime consequently held one resource while all four live records referenced
+it: diagnosis reported `boundResources=1` and `missingSources=3`. Native
+`0x426EFE/0x426FF1/0x426C6A` share the resident class cache across successive
+spawns. Web now passes the campaign runtime cache into opcode-48/50 spawns,
+preserves the native `+0x10` source pointer instead of replacing it with the
+object-slot index, and publishes that pointer with the other draw-owned record
+fields. The same four records now bind four distinct source banks with
+`missingSources=0`. The previously failing complete `640x440` first-dialogue
+frame is again pixel-identical to `window-45-2.png`, with RGBA FNV-1a
+`0x43838D2E`; the recovery also keeps the resident-source rebind and opcode-48
+E2Es green.
+
 The complete first R_00 dialogue segment now has a native sequence fixture.
 Starting from main-menu new game, Web advances through the same 27
 `0x42D5F1` story panels and compares the matching live `0x49CF68` record at
