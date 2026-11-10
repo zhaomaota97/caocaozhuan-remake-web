@@ -394,4 +394,18 @@ test('S00 scene entry keeps battle labels pending until player command',async({p
       battlefieldActive:true,battleEntryPending:false,compactToolbar:true
     }
   });
+  const topBar=await page.evaluate(()=>{
+    const context=document.querySelector<HTMLCanvasElement>('#battle')!
+      .getContext('2d')!;
+    const pixels=context.getImageData(0,0,640,56).data;
+    let nonBlack=0;
+    for(let offset=0;offset<pixels.length;offset+=4){
+      if(pixels[offset]!==0||pixels[offset+1]!==0
+        ||pixels[offset+2]!==0)nonBlack++;
+    }
+    return{nonBlack,owned:(window as any).nativePort.renderer
+      .nativeStartupSurfaceState().owned};
+  });
+  expect(topBar.owned).toBe(false);
+  expect(topBar.nonBlack).toBeGreaterThan(10_000);
 });

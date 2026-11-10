@@ -4341,7 +4341,12 @@ final 30 write.
 
 Battle entry now preserves the visual prefix of `0x44D427`: select
 `Spalet[state[0]]`, blit `LOGO.E5` entry 4 at `(0,0x38)`, render the battle
-map name through the native `+2/+1/+0` shadow passes at 64px SimSun weight 700,
-hold the native palette interval, then maximize the battle window. The real
-new-game E2E observes this level-name surface between completed R_00 and the
-S_00 battlefield.
+map name through the native `+2/+1/+0` shadow passes, hold the native palette
+interval, then maximize the battle window. The title masks are exported from
+the exact `0x41E9B4` `CreateFontA(-64,32,700,charset 0x86,SimSun)` path for all
+58 IMSG battle names; the production Canvas no longer invokes browser text
+layout for this surface. The resize is committed without an intermediate draw,
+so the first enlarged frame is the battlefield frame rather than a partially
+filled title canvas or black header. The real new-game E2E observes the
+level-name surface between completed R_00 and the S_00 battlefield and verifies
+the post-entry header is not black.

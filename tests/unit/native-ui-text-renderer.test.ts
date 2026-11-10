@@ -54,5 +54,9 @@ describe('native UI text renderer',()=>{
       expect(text.mask).toHaveLength(Math.ceil(text.width/8)*size);
       expect(text.mask.reduce((sum,value)=>sum+value,0)).toBeGreaterThan(0);
     }
+    const title=nativeBattlePhaseTextMask('\u988d\u5ddd\u4e4b\u6218',64);
+    expect(title).toMatchObject({width:0x100,height:64});
+    expect(title.mask.reduce((sum,value)=>sum+value,0))
+      .toBeGreaterThan(1_000);
   });
 });

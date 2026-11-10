@@ -12,6 +12,8 @@ import phaseGlyph48 from
   '../../../data/mappings/native-battle-phase-glyphs-48.json';
 import phaseGlyph64 from
   '../../../data/mappings/native-battle-phase-glyphs-64.json';
+import battleTitleGlyph64 from
+  '../../../data/mappings/native-battle-title-gdi-glyphs.json';
 import comboGlyphRows from
   '../../../data/mappings/native-combo-gdi-glyphs.json';
 
@@ -62,6 +64,15 @@ for(const asset of [phaseGlyph48,phaseGlyph64]){
     double:decodeHex(asset.doubleMasksHex)
   });
 }
+const battleTitleGlyph={
+  height:battleTitleGlyph64.dib.height,
+  cellWidth:battleTitleGlyph64.glyphCellWidth,
+  singleCodes:battleTitleGlyph64.singleCodes,
+  doubleCodes:battleTitleGlyph64.doubleCodes,
+  single:decodeHex(battleTitleGlyph64.singleMasksHex),
+  double:decodeHex(battleTitleGlyph64.doubleMasksHex)
+};
+const battleTitleDoubleCodes=new Set(battleTitleGlyph64.doubleCodes);
 const liveTabDoubleMasks=new Map<number,Uint8Array>();
 for(const glyph of liveTabGlyphData.glyphs){
   liveTabDoubleMasks.set(glyph.code,decodeHex(glyph.maskHex));
@@ -198,9 +209,21 @@ export function nativeCapturedGDIGlyph(
 export function nativeBattlePhaseTextMask(
   text:string,height:number
 ):{mask:Uint8Array;width:number;height:number}{
-  const glyph= battlePhaseGlyphs.get(height);
-  if(!glyph)throw new RangeError(`Unsupported native phase height ${height}`);
   const raw=nativeEncodeGbkText(text);
+  let titleText=height===64&&raw.length>0;
+  for(let index=0;titleText&&index<raw.length;){
+    const code=raw[index]!;
+    if(code>=0x81){
+      if(index+1>=raw.length
+        ||!battleTitleDoubleCodes.has((code<<8)|raw[index+1]!)){
+        titleText=false;
+        break;
+      }
+      index+=2;
+    }else index++;
+  }
+  const glyph=titleText?battleTitleGlyph:battlePhaseGlyphs.get(height);
+  if(!glyph)throw new RangeError(`Unsupported native phase height ${height}`);
   const parts:Array<{mask:Uint8Array;width:number;rowBytes:number}>=[];
   let width=0;
   for(let index=0;index<raw.length;){

@@ -3492,10 +3492,10 @@ export class BattleCanvas {
     this.draw();
   }
 
-  setNativeWindowMaximizedState(maximized:boolean):void{
+  setNativeWindowMaximizedState(maximized:boolean,redraw=true):void{
     this.nativeWindowMaximized=Boolean(maximized);
     this.syncNativeWindowSize();
-    this.draw();
+    if(redraw)this.draw();
   }
 
   /** Cold startup owns the client until the first real scene surface exists. */
@@ -3548,17 +3548,18 @@ export class BattleCanvas {
     c.drawImage(this.indexedFrame(
       indices,640,400,0,this.nativeLogoDisplayPalette(palette)
     ),0,0x38);
-    c.font='700 64px SimSun,serif';
-    c.textAlign='center';
-    c.textBaseline='middle';
-    const centerX=VIEW_W/2,centerY=(0x38+VIEW_H)/2;
+    const titleText=nativeBattlePhaseTextMask(mapName,0x40);
+    const titleX=Math.trunc((VIEW_W-titleText.width)/2);
+    const titleY=Math.trunc((0x38+VIEW_H-titleText.height)/2);
     for(const [color,offset] of [
       [this.nativeScenePaletteColor(0x18),2],
       [this.nativeScenePaletteColor(0x15),1],
       [this.nativeScenePaletteColor(0x12),0]
     ] as const){
-      c.fillStyle=color;
-      c.fillText(mapName,centerX+offset,centerY+offset);
+      c.drawImage(this.nativePackedGlyphMaskImage(
+        `battle-entry:${mapName}:${color}`,titleText.mask,
+        titleText.width,titleText.height,color
+      ),titleX+offset,titleY+offset);
     }
     this.nativeBattleEntryTitleImage=title;
     this.nativeStartupSurfaceOwned=true;

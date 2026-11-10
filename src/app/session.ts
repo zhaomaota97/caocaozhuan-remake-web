@@ -4460,7 +4460,9 @@ export class S00Session {
     const name=(battleMapNames as readonly string[])[scenario]
       ??`S_${String(scenario).padStart(2,'0')}`;
     await this.renderer.presentNativeBattleEntryTitle(name);
-    this.renderer.setNativeWindowMaximizedState(true);
+    // Size the host before the map frame is ready, but do not expose the
+    // enlarged startup canvas with only part of the 640x440 title image.
+    this.renderer.setNativeWindowMaximizedState(true,false);
   }
 
   private async resetNativeBattleSession44d427():Promise<void>{
@@ -9255,7 +9257,6 @@ export class S00Session {
           // not remain visible over the battle surface.
           this.renderer.hideNativeFloatingCommands();
           await this.presentNativeBattleEntryTransition();
-          this.renderer.setNativeWindowMaximizedState(true);
           await this.renderer.reloadNativeMap();
           // 0x413D13 case 3 has now committed mode 3/map 0. This is the
           // S_00 @ 0x1800 battlefield-entry boundary, before actor appearances
@@ -9272,7 +9273,7 @@ export class S00Session {
           // 0x413D13 -> 0x40BBD0(3, map) replaces the campaign surface with
           // the battle window. Resource-297 commands are owned by mode 2.
           this.renderer.hideNativeFloatingCommands();
-          this.renderer.setNativeWindowMaximizedState(true);
+          this.renderer.setNativeWindowMaximizedState(true,false);
         }
         memory.writeU8(NATIVE_RUNTIME_MODE_BASE,command.mode&0xff);
         memory.writeU8(
