@@ -4458,3 +4458,16 @@ Wheel/edge camera transactions now stop at the native animation owner, and
 steps. A focused E2E starts a damaging attack, dispatches a wheel event and an
 edge-scroll tick mid-presentation, and requires both the live camera and final
 camera to remain unchanged.
+
+The visible S_00 jumper was unit 235, `弓兵2`. Its scripted reaction at
+`0x1975` is `action 3` followed by `action 4`; both are ordinary 48x48
+`UNIT_SPC`/`UNIT_MOV` frames. `0x45778F` defines
+`pvVar8 = screenY*0x30 + 0x38` and passes that battlefield-relative Y to every
+ordinary 48x48 `0x45137C` call. The Web port had passed bare
+`screenY*0x30`, omitting the 0x38 top offset. Unit 235 therefore drew at
+`y=624` instead of the native `y=680`, one row plus eight pixels above its
+cell, then snapped back for the surrounding idle frame. All ordinary action
+1/2/3/4/8/9/11/12 frames now add 0x38; action 10 preserves its distinct 0x38
+idle and 0x34 offset branch. The focused unit test checks every ordinary frame
+Y, and the S00 E2E forces slot 23 through actions 3 and 4 and requires both to
+equal `battlefieldTop + cellY*48 - cameraY`.

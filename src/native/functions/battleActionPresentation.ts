@@ -462,7 +462,7 @@ export const nativePresentUnitActionAnimation=defineNativeFunction(
         sound(8);
         host.call('41e5db');
         host.call('4036f9',screenX,screenY);
-        draw(pixelX,pixelY,0x30,0x30,base);
+        draw(pixelX,pixelY+0x38,0x30,0x30,base);
         host.call('41e5f6');
         break;
       }
@@ -478,7 +478,7 @@ export const nativePresentUnitActionAnimation=defineNativeFunction(
         sound(8);
         host.call('41e5db');
         host.call('4036f9',screenX,screenY);
-        draw(pixelX,pixelY,0x30,0x30,base);
+        draw(pixelX,pixelY+0x38,0x30,0x30,base);
         host.call('41e5f6');
         break;
       }
@@ -489,7 +489,7 @@ export const nativePresentUnitActionAnimation=defineNativeFunction(
         sound(8);
         host.call('41e5db');
         host.call('4036f9',screenX,screenY);
-        draw(pixelX,pixelY,0x30,0x30,base);
+        draw(pixelX,pixelY+0x38,0x30,0x30,base);
         host.call('41e5f6');
         break;
       }
@@ -500,7 +500,7 @@ export const nativePresentUnitActionAnimation=defineNativeFunction(
         sound(8);
         host.call('41e5db');
         host.call('4036f9',screenX,screenY);
-        draw(pixelX,pixelY,0x30,0x30,base);
+        draw(pixelX,pixelY+0x38,0x30,0x30,base);
         host.call('41e5f6');
         break;
       }
@@ -598,7 +598,7 @@ export const nativePresentUnitActionAnimation=defineNativeFunction(
           host.call('41e5db');
           host.call('4036f9',screenX,screenY);
           draw(
-            pixelX,pixelY,0x30,0x30,
+            pixelX,pixelY+0x38,0x30,0x30,
             base+(frame>>2!==0?0x1200:0)+(frame&1?0x900:0)
           );
           host.call('41e5f6');
@@ -611,7 +611,7 @@ export const nativePresentUnitActionAnimation=defineNativeFunction(
           host.call('41e5db');
           host.call('4036f9',screenX,screenY);
           draw(
-            pixelX,pixelY,0x30,0x30,
+            pixelX,pixelY+0x38,0x30,0x30,
             base+(frame>>2!==0?0x1200:0)+(frame&1?0x900:0)
           );
           host.call('41e5f6');
@@ -627,7 +627,7 @@ export const nativePresentUnitActionAnimation=defineNativeFunction(
         for(let frame=0;frame<6;frame++){
           host.call('41e5db');
           host.call('4036f9',screenX,screenY);
-          draw(pixelX,pixelY,0x30,0x30,base+(frame&1?0x900:0));
+          draw(pixelX,pixelY+0x38,0x30,0x30,base+(frame&1?0x900:0));
           host.call('41e5f6');
           frameDelay(8);
         }
@@ -640,13 +640,13 @@ export const nativePresentUnitActionAnimation=defineNativeFunction(
         sound(8);
         host.call('41e5db');
         host.call('4036f9',screenX,screenY);
-        host.call('43eb1f',pixelX,pixelY,actorSlot);
+        host.call('43eb1f',pixelX,pixelY+0x38,actorSlot);
         host.call('41e5f6');
         frameDelay(2);
         host.call('41e5db');
         host.call('4036f9',screenX,screenY);
         host.call(
-          '45137c',pixelX,pixelY+4,0x30,0x30,actorSlot,base
+          '45137c',pixelX,pixelY+0x34,0x30,0x30,actorSlot,base
         );
         host.call('41e5f6');
         frameDelay(3);
@@ -654,7 +654,7 @@ export const nativePresentUnitActionAnimation=defineNativeFunction(
         const y=(host.call('47fa9e',screenY,1)>>>0)&0xff;
         const x=(host.call('47fa9e',screenX,1)>>>0)&0xff;
         host.call('45218f',0x004b4250,x,y,3,3);
-        host.call('43eb1f',pixelX,pixelY,actorSlot);
+        host.call('43eb1f',pixelX,pixelY+0x38,actorSlot);
         host.call('41e5f6');
         break;
       }
@@ -674,7 +674,7 @@ export const nativePresentUnitActionAnimation=defineNativeFunction(
           host.call('4036f9',screenX,screenY);
           const surface=host.call('47fa40',0x004ae4c8,0,0,4);
           draw(
-            pixelX,pixelY,0x30,0x30,surface+(frame&3)*0x1000
+            pixelX,pixelY+0x38,0x30,0x30,surface+(frame&3)*0x1000
           );
           host.call('41e5f6');
           frameDelay(2);
@@ -682,7 +682,7 @@ export const nativePresentUnitActionAnimation=defineNativeFunction(
         host.call('41e5db');
         host.call('4036f9',screenX,screenY);
         draw(
-          pixelX,pixelY,0x30,0x30,
+          pixelX,pixelY+0x38,0x30,0x30,
           host.call('47fa40',0x004ae4c8,0x4000,0,4)
         );
         host.call('41e5f6');
@@ -701,7 +701,7 @@ export const nativePresentUnitActionAnimation=defineNativeFunction(
           host.call('4036f9',screenX,screenY);
           const surface=host.call('47fa40',0x004ae4c8,0,0,4);
           draw(
-            pixelX,pixelY,0x30,0x30,surface+(frame&3)*0x1000
+            pixelX,pixelY+0x38,0x30,0x30,surface+(frame&3)*0x1000
           );
           host.call('41e5f6');
           frameDelay(2);

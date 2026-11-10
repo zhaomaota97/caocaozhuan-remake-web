@@ -488,6 +488,34 @@ describe('native battle action presentation',()=>{
     }
   });
 
+  it('keeps 48x48 action frames on the native battlefield top',()=>{
+    const actorTable:Array<{bytes:Uint8Array}>=
+      Array.from({length:0x73},()=>({bytes:new Uint8Array(0x24)}));
+    actorTable[2]=actor(10,2,2,3);
+    actorTable[2].bytes[6]=2;
+    actorTable[2].bytes[7]=3;
+    actorTable[2].bytes[0x0f]=0;
+    for(const action of [1,2,3,4,8,9,11,12]){
+      const calls:Array<[string,...unknown[]]>=[];let allocation=0x1000;
+      const host={
+        actorTable,
+        scratchRecord:()=>({bytes:new Uint8Array(0x18)}),
+        call:(address:string,...args:unknown[])=>{
+          calls.push([address,...args]);
+          if(address==='451a93'||address==='451aa4')return 0;
+          if(address==='43fc48')return 12;
+          if(address==='47fa40')return allocation++;
+          if(address==='47fa9e')return Math.max(0,Number(args[0])-1);
+          return 0;
+        }
+      };
+      nativePresentUnitActionAnimation(10,action,0,0,host);
+      const frames=calls.filter(([address])=>address==='45137c');
+      expect(frames.length).toBeGreaterThan(0);
+      expect(frames.every(([, , y])=>y===0x90+0x38)).toBe(true);
+    }
+  });
+
   it('refreshes the native 3x3 cells around action 10 at the right edge',()=>{
     const actorTable:Array<{bytes:Uint8Array}>=
       Array.from({length:0x73},()=>({bytes:new Uint8Array(0x24)}));
@@ -510,6 +538,10 @@ describe('native battle action presentation',()=>{
     nativePresentUnitActionAnimation(101,10,1,1,host);
     expect(calls.filter(([address])=>address==='45218f'))
       .toEqual([['45218f',0x004b4250,18,5,3,3]]);
+    expect(calls.filter(([address])=>address==='43eb1f')
+      .map(([, , y])=>y)).toEqual([0x120+0x38,0x120+0x38]);
+    expect(calls.filter(([address])=>address==='45137c')
+      .map(([, , y])=>y)).toEqual([0x120+0x34]);
   });
 
   it('uses byte offsets after the native action-6 pointer arithmetic',()=>{

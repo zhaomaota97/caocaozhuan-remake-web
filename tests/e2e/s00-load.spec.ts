@@ -11941,6 +11941,49 @@ test('unit action presentation blocks the idle scene clock',async({page})=>{
   expect(result.finalPhase).toBe(result.initialPhase);
 });
 
+test('S00 archer reaction actions stay in their native cell',async({page})=>{
+  test.setTimeout(60_000);
+  await page.goto('/?scenario=0&skipStory=1&debug=1');
+  await expect.poll(()=>page.evaluate(()=>Boolean(
+    (window as any).nativePort?.session?.openingComplete
+  )),{timeout:30_000}).toBe(true);
+  const result=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const renderer=port.renderer;
+    const unit=port.state.units.find((candidate:any)=>candidate.slot===23);
+    if(!unit)throw new Error('Expected S00 archer slot 23');
+    unit.hidden=false;unit.hp=Math.max(1,unit.hp);
+    const address=0x004b2c50+unit.slot*0x24;
+    port.state.memory.writeU8(address+0x0c,2);
+    port.state.memory.writeU8(address+6,unit.x);
+    port.state.memory.writeU8(address+7,unit.y);
+    port.state.memory.writeU32(address+0x10,Math.max(1,unit.hp));
+    const frames:any[]=[];
+    const draw=renderer.drawNativeUnitActionFrame.bind(renderer);
+    renderer.drawNativeUnitActionFrame=(
+      actionUnit:any,action:number,offset:number,
+      x:number,y:number,width:number,height:number,index:number
+    )=>{
+      const metrics=renderer.nativeViewMetrics();
+      frames.push({action,x,y,
+        expectedX:actionUnit.x*48-metrics.cameraX,
+        expectedY:metrics.battlefieldTop+actionUnit.y*48-metrics.cameraY});
+      return draw(actionUnit,action,offset,x,y,width,height,index);
+    };
+    await port.session.eexEventHost().actorAction(
+      unit.unitId,3,false,false
+    );
+    await port.session.eexEventHost().actorAction(
+      unit.unitId,4,false,false
+    );
+    renderer.drawNativeUnitActionFrame=draw;
+    return frames;
+  });
+  expect(result.map((frame:any)=>frame.action)).toEqual([3,4]);
+  expect(result.every((frame:any)=>
+    frame.x===frame.expectedX&&frame.y===frame.expectedY)).toBe(true);
+});
+
 test('death and retreat use distinct native removal modes and sounds',async({page})=>{
   test.setTimeout(60_000);
   await page.goto('/?debug=1');
