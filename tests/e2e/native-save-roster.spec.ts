@@ -29,8 +29,11 @@ const nativeS45ReadyCapture=process.env.NATIVE_S45_READY_CAPTURE
 const nativeS45TurnCapture=process.env.NATIVE_S45_TURN_CAPTURE
   ??'analysis/live-startup-20261106-110600';
 const nativeS45TurnSeed=Number(process.env.NATIVE_S45_TURN_SEED??987654321);
-const nativeS45FollowupCapture=process.env.NATIVE_S45_FOLLOWUP_CAPTURE
-  ??'analysis/live-startup-20261107-023939';
+const nativeS45FollowupCaptureValue=
+  process.env.NATIVE_S45_FOLLOWUP_CAPTURE;
+const nativeS45FollowupCapture=nativeS45FollowupCaptureValue==='none'
+  ?undefined:nativeS45FollowupCaptureValue
+    ??'analysis/live-startup-20261107-023939';
 const nativeS45TurnPrefix=process.env.NATIVE_S45_TURN_PREFIX
   ??'post-player-command-109-';
 const nativeS45FollowupCount=Math.max(
@@ -47,6 +50,24 @@ const nativeS45AllowPresentationResidue=
   process.env.NATIVE_S45_ALLOW_PRESENTATION_RESIDUE==='1';
 const nativeS45SkipPresentation=
   process.env.NATIVE_S45_SKIP_PRESENTATION==='1';
+const nativeS45LegacyClientInset=Number(
+  process.env.NATIVE_S45_LEGACY_CLIENT_INSET??0
+);
+
+function normalizeS45LegacyClientRegion(
+  bytes:Buffer,name:string,inset:number
+):Buffer{
+  if(!inset||(name!=='mapView'&&name!=='battleGlobals'))return bytes;
+  const copy=Buffer.from(bytes);
+  const base=name==='mapView'?0:0x004b4250-0x004b3d08;
+  for(const offset of [0x14,0x18,0x1c,0x20]){
+    const position=base+offset;
+    if(position+4<=copy.length){
+      copy.writeUInt32LE((copy.readUInt32LE(position)+inset)>>>0,position);
+    }
+  }
+  return copy;
+}
 
 const terrainIndex=JSON.parse(readFileSync(
   'data/scenarios/native-terrain-index.json','utf8'
@@ -5706,7 +5727,10 @@ test('mode-4 slot 3 resumes through sortie and enters the native S_45 battle',as
       });
     }
     const turnExpected=Object.fromEntries(turnRegions.map(region=>[
-      region.name,readFileSync(`${turnCapture}/${region.file}`).toString('base64')
+      region.name,normalizeS45LegacyClientRegion(
+        readFileSync(`${turnCapture}/${region.file}`),region.name,
+        nativeS45LegacyClientInset
+      ).toString('base64')
     ]));
     const turnResult=await page.evaluate(async input=>{
       const port=(window as any).nativePort;
@@ -5944,8 +5968,9 @@ test('mode-4 slot 3 resumes through sortie and enters the native S_45 battle',as
       );
       const nativeTerminalPresentation=nativeFollowState[1]!==0;
       const followExpected=Object.fromEntries(followRegions.map(region=>[
-        region.name,readFileSync(
-          `${nativeS45FollowupCapture}/${region.file}`
+        region.name,normalizeS45LegacyClientRegion(
+          readFileSync(`${nativeS45FollowupCapture}/${region.file}`),
+          region.name,nativeS45LegacyClientInset
         ).toString('base64')
       ]));
       const followResult=await page.evaluate(async input=>{

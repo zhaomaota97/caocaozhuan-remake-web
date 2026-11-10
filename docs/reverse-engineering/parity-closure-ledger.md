@@ -4292,3 +4292,16 @@ The focused S_44 scenario-entry matrix remains `failures=0`. The default S45
 E2E now also checks the first follow-up turn; later captured turns remain
 available through `NATIVE_S45_FOLLOWUP_COUNT`, and progression beyond the
 captured turn-12 endpoint remains open.
+
+The older fixed-seed captures were also revalidated after the native
+eight-pixel non-client-area correction. `live-startup-20261106-020836` still
+uses the preceding `1256x536` client rectangles, so its four map-view dwords at
+`+0x14/+0x18/+0x1C/+0x20` are exactly two pixels smaller than the current
+`1258x538` layout. Passing `NATIVE_S45_LEGACY_CLIENT_INSET=2` normalizes only
+those four rectangle dwords; camera, actors, characters, common data and state
+remain strict. The second seed (`987654321`) passes with
+`NATIVE_S45_FOLLOWUP_CAPTURE=none`. The third capture `025031` uses seed
+`123456789`; with both its seed and the legacy inset supplied, it also passes.
+`NATIVE_S45_FOLLOWUP_CAPTURE=none` is now an explicit test-input sentinel rather
+than an empty environment variable that silently fell back to the default
+capture.
