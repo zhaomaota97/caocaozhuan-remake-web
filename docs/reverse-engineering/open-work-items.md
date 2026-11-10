@@ -2028,6 +2028,17 @@ The dedicated client verifiers all pass against their captured native surfaces:
 These checks cover complete client buffers rather than geometry-only DOM
 assertions and directly pin the previously reported menu-style discrepancies.
 
+The item/strategy/action-state verifiers also report zero differences:
+
+- resource-282 strategy menu: `242x152`, `0/36,784` differing pixels;
+- resource-242 item list: all three name/effect/stock cells and the selected
+  row have zero ink/foreground differences;
+- action menu states: normal, item-disabled, hover and pressed states total
+  `115,536` compared pixels with zero differences.
+
+These rows close the captured menu state matrix, not arbitrary content or
+uncaptured disabled/hover combinations.
+
 ## Legacy battle-text stack layout (2026-11-10)
 
 The Canvas host previously passed `(0,0,0)` into the non-actor/default branch
