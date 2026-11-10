@@ -4105,7 +4105,10 @@ fields. The same four records now bind four distinct source banks with
 `missingSources=0`. The previously failing complete `640x440` first-dialogue
 frame is again pixel-identical to `window-45-2.png`, with RGBA FNV-1a
 `0x43838D2E`; the recovery also keeps the resident-source rebind and opcode-48
-E2Es green.
+E2Es green. The same cache is now owned by the scene presentation and passed
+through production binding and opcode-48 spawns, rather than reconstructed per
+call. A focused E2E spawns two character classes through the real registered
+entry and proves that their cache types and `+0x10` source banks remain distinct.
 
 The complete first R_00 dialogue segment now has a native sequence fixture.
 Starting from main-menu new game, Web advances through the same 27

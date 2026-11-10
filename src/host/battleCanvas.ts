@@ -33,7 +33,8 @@ import {
   bindNativeEffectObjectSources as bindNativeEffectObjects,
   executeNativeEffectObjectTarget as executeNativeEffectObjectTargetSource,
   spawnNativeEffectObject as spawnNativeEffectObjectSource,
-  type NativeEffectObjectBindResult,type NativeEffectTargetResult
+  type NativeEffectObjectBindResult,type NativeEffectObjectCache,
+  type NativeEffectTargetResult
 } from './nativeEffectObjectBind';
 import {loadBinaryResource} from './binaryResource';
 import {
@@ -1472,6 +1473,7 @@ export class BattleCanvas {
   private nativeEffectObjectBindingError?:string;
   private nativeCampaignObjectRefreshTail:Promise<void>=Promise.resolve();
   private nativeGameRng?:NativeGameRng;
+  private nativeEffectObjectCache?:NativeEffectObjectCache;
   private readonly nativeRuntimeEffectResources=
     new Map<number,Uint8Array>();
   private readonly nativeEffectDirectionFlags={value:0};
@@ -4089,6 +4091,7 @@ export class BattleCanvas {
     this.nativeCampaignOriginY=originY;
     this.nativeCampaignEffectIdentities.clear();
     const result=await this.composeCampaignObjectState(effectTable,true);
+    this.nativeEffectObjectCache=result.runtime;
     this.draw();
     return result;
   }
@@ -5820,6 +5823,17 @@ export class BattleCanvas {
     return this.nativeGameRng;
   }
 
+  private nativeEffectCacheState():NativeEffectObjectCache{
+    this.nativeEffectObjectCache??={
+      cacheTypes:new Uint8Array(0x0f).fill(0xff),
+      cacheTimers:new Uint8Array(0x0f).fill(0xff),
+      cacheWorkspaces:Array.from(
+        {length:0x0f},()=>new Uint8Array(0x3c000)
+      )
+    };
+    return this.nativeEffectObjectCache;
+  }
+
   initializeNativeEffectObjectPresentation(
     effectTable:NativeRecord[],configRecord:NativeRecord
   ):{
@@ -5832,6 +5846,7 @@ export class BattleCanvas {
     this.nativeEffectObjectBindingRefreshPending=false;
     this.nativeEffectObjectBindingError=undefined;
     this.nativeRuntimeEffectResources.clear();
+    this.nativeEffectObjectCache=undefined;
     this.nativeEffectDirectionFlags.value=0;
     this.nativeEffectPathBuffers.clear();
     this.nativeEffectPathArena.fill(0);
@@ -5913,6 +5928,7 @@ export class BattleCanvas {
     this.unsupportedNativeEffectRecords.clear();
     this.nativeEffectObjectBinding=undefined;
     this.nativeRuntimeEffectResources.clear();
+    this.nativeEffectObjectCache=undefined;
     this.nativeBattlePmapBytes=undefined;
     this.nativeEffectLastTick=-1;
     // The restored 0x49CF68 table represents a fresh live scene state. The
@@ -5989,6 +6005,7 @@ export class BattleCanvas {
           pmapLayerCount:pmapDimensions?.layerCount,
           occupancyWord:(x,y,layer)=>
             this.nativeBattlePmapOccupancyWord(x,y,layer),
+          cache:this.nativeEffectCacheState(),
           includeRecord:(_record,index)=>
             this.nativeBattleRenderSlots[index]?.unit===undefined
         });
@@ -6065,7 +6082,7 @@ export class BattleCanvas {
       pmapLayerCount:pmapDimensions?.layerCount,
       occupancyWord:(cellX,cellY,layer)=>
         this.nativeBattlePmapOccupancyWord(cellX,cellY,layer),
-      cache:this.campaignMap?this.nativeCampaignObjectRuntime:undefined,
+      cache:this.nativeEffectCacheState(),
       identity,x,y,fourth,facing,subtype
     });
     this.nativeEffectSpawnTrace.stage='object-spawned';

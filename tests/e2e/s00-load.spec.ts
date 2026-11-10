@@ -2595,6 +2595,56 @@ test('opcode 48 allocates a live native effect object',async({page})=>{
   expect(result.effectPixels,JSON.stringify(result)).toBeGreaterThan(0);
 });
 
+test('opcode 48 spawns share the resident PMAPOBJ class cache',async({page})=>{
+  await page.goto('/?scenario=0&skipStory=1&debug=1&rngSeed=0');
+  await page.waitForFunction(()=>Boolean(
+    (window as any).nativePort?.session?.openingComplete
+  ),null,{timeout:30_000});
+  const result=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    for(const record of port.session.nativeEffectTable){
+      record.bytes[0x28]=0;record.bytes[0x29]=0;
+    }
+    const byType=new Map<number,number>();
+    for(let unitId=1;unitId<0x200&&byType.size<2;unitId++){
+      const type=port.state.memory.readU8(0x004a1b68+unitId*0x48+2);
+      if(!byType.has(type))byType.set(type,unitId);
+    }
+    const candidates=[...byType.entries()].slice(0,2);
+    port.state.memory.writeU32(0x004b4254,0);
+    port.state.memory.writeU32(0x004b4258,0);
+    port.renderer.cameraX=0;
+    port.renderer.cameraY=0;
+    port.renderer.syncNativeViewCamera();
+    port.session.rng.state=0;
+    const spawned=[];
+    for(let index=0;index<candidates.length;index++){
+      const [type,unitId]=candidates[index]!;
+      const row=await port.renderer.spawnNativeEffectObject(
+        unitId,5+index*5,5+index*5,0,3,0
+      );
+      spawned.push({
+        type,unitId,
+        index:row.index,sourcePointer:row.sourcePointer,
+        resourceBytes:row.resource?.length??0
+      });
+    }
+    return {
+      spawned,
+      cacheTypes:Array.from(
+        port.renderer.nativeEffectObjectCache.cacheTypes
+      ).slice(0,2)
+    };
+  });
+  expect(result.spawned).toHaveLength(2);
+  expect(result.spawned[0]!.type).not.toBe(result.spawned[1]!.type);
+  expect(result.spawned[0]!.sourcePointer).not.toBe(
+    result.spawned[1]!.sourcePointer
+  );
+  expect(result.spawned.every(row=>row.resourceBytes===0x3c000)).toBe(true);
+  expect(result.cacheTypes).toEqual(result.spawned.map(row=>row.type));
+});
+
 test('effect placement consumes the session global native RNG',async({page})=>{
   await page.goto('/?scenario=0&skipStory=1&debug=1');
   await page.waitForFunction(()=>Boolean(

@@ -46,11 +46,13 @@ export interface NativeEffectObjectRuntimeInput {
   pmapLayerCount?:number;
   occupancyWord?:(x:number,y:number,layer:number)=>number;
   /** Resident 0x426EFE cache shared by successive 0x428EB0 spawns. */
-  cache?:{
-    cacheTypes:Uint8Array;
-    cacheTimers:Uint8Array;
-    cacheWorkspaces:Uint8Array[];
-  };
+  cache?:NativeEffectObjectCache;
+}
+
+export interface NativeEffectObjectCache {
+  cacheTypes:Uint8Array;
+  cacheTimers:Uint8Array;
+  cacheWorkspaces:Uint8Array[];
 }
 
 export interface NativeEffectObjectBindInput
