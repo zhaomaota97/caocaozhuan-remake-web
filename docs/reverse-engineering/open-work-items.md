@@ -2050,6 +2050,21 @@ captured panel has `15` unique stage frames. This verifies the portrait blend,
 row text and panel composition sequence independently from the generic menu
 matrix.
 
+## Save and item keyboard navigation surfaces (2026-11-10)
+
+The native keyboard verifiers pass with no failures:
+
+- resource-337/338 save lists expose 10 rows at the native 14-pixel row pitch;
+  Down selects the first row, End the tenth, Home returns to the first, Escape
+  dismisses, and Enter opens the native resource-340 confirmation;
+- resource-242 item lists expose 17 rows at the native 17-pixel pitch;
+  Down/End/Home update both the ListView selection and active row, Escape
+  closes the menu, and Enter activates the item action through the native
+  `actionMode='item'` controller.
+
+These checks pin keyboard ownership and row-stride geometry independently of
+the pointer-driven menu surfaces.
+
 ## Legacy battle-text stack layout (2026-11-10)
 
 The Canvas host previously passed `(0,0,0)` into the non-actor/default branch
