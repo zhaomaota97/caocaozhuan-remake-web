@@ -5996,6 +5996,15 @@ test('compact target resources render the native panel overlay',async({page})=>{
     const renderer=port.renderer;
     const unit=port.state.units.find((row:any)=>row.slot===0);
     if(!unit)throw new Error('Expected arena slot zero');
+    const actorOffset=0x004b2c50+unit.slot*0x24-port.state.memory.base;
+    renderer.paintDefaultNativeBattleUnitInformation({
+      bytes:port.state.memory.bytes.subarray(
+        actorOffset,actorOffset+0x24
+      )
+    });
+    const informationBeforePanel=Boolean(
+      renderer.nativeBattleUnitInformationOverlay
+    );
     port.state.memory.writeU8(0x004b3d0d,2);
     renderer.animating=true;
     let overlayDraws=0;
@@ -6005,8 +6014,14 @@ test('compact target resources render the native panel overlay',async({page})=>{
     let overlayBranch:string|undefined;
     let overlayFrameHeight:number|undefined;
     let overlayItems:number|undefined;
+    let informationPresentDuringPanel:boolean|undefined;
     const original=renderer.drawNativeTargetResourceOverlay.bind(renderer);
     renderer.drawNativeTargetResourceOverlay=()=>{
+      if(informationPresentDuringPanel===undefined){
+        informationPresentDuringPanel=Boolean(
+          renderer.nativeBattleUnitInformationOverlay
+        );
+      }
       overlayDraws++;
       if(pendingDuringPanel===undefined){
         pendingDuringPanel=renderer.nativeBattlefieldRangeViewBytes()[0x50];
@@ -6044,6 +6059,8 @@ test('compact target resources render the native panel overlay',async({page})=>{
       overlayBranch,
       overlayFrameHeight,
       overlayItems,
+      informationBeforePanel,
+      informationPresentDuringPanel,
       pendingAfterPanel:renderer.nativeBattlefieldRangeViewBytes()[0x50],
       animationPhase:port.state.memory.readU8(0x004b3d0d),
       history:renderer.nativeTargetResourcePresentationState().at(-1)
@@ -6056,6 +6073,8 @@ test('compact target resources render the native panel overlay',async({page})=>{
   expect(result.overlayBranch).toBe('compact');
   expect(result.overlayFrameHeight).toBe(2);
   expect(result.overlayItems).toBe(0);
+  expect(result.informationBeforePanel).toBe(true);
+  expect(result.informationPresentDuringPanel).toBe(false);
   expect(result.pendingAfterPanel).toBe(0);
   expect(result.animationPhase).toBe(2);
   expect(result.history).toMatchObject({

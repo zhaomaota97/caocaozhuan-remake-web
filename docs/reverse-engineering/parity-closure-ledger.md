@@ -4471,3 +4471,15 @@ cell, then snapped back for the surrounding idle frame. All ordinary action
 idle and 0x34 offset branch. The focused unit test checks every ordinary frame
 Y, and the S00 E2E forces slot 23 through actions 3 and 4 and requires both to
 equal `battlefieldTop + cellY*48 - cameraY`.
+
+The target-resource overlap was a transient-surface ownership regression.
+Before a target was attacked, the 4x2 hover/unit-information row could still be
+active. `showNativeTargetResource` captured its pre-dark 0x450984 background
+while that row was painted and also composed the row after the result panel,
+so the old name and gauges remained baked into and above the settlement
+surface. Native `0x450984` owns a fresh 4x2/4x3 transient. Web now consumes the
+unit-information row before capturing the pre-dark frame, and keeps the result
+panel as the final layer until the existing `0x45461C -> 0x453E32` cleanup.
+The compact target-resource E2E first paints the hover row, then requires it to
+be absent during every result-panel draw while preserving the 4x2 pending view
+and animation cadence.

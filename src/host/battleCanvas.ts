@@ -8127,6 +8127,10 @@ export class BattleCanvas {
       &&(input.statusChange>>>0)===0
       &&(input.itemGrowth0>>>0)===0&&(input.itemGrowth1>>>0)===0
     )return false;
+    // 0x450984 owns a fresh 4x2/4x3 transient. Consume any hover/unit-info
+    // row before capturing the pre-dark frame; otherwise the stale row is
+    // baked into the restoration surface and appears over the result panel.
+    this.clearNativeBattleUnitInformationOverlay();
     const detail=input.branch==='detail';
     const frameHeight:2|3=detail?3:2;
     const targetCoordinate=nativeProjectBattleViewportCoordinate(
@@ -10203,8 +10207,11 @@ export class BattleCanvas {
     this.drawStoryText();
     this.updateStoryTextPanelIndices();
     if(this.battleText)this.drawBattleText(this.battleText.unit,this.battleText.text);
-    this.drawNativeTargetResourceOverlay();
     this.drawNativeBattleUnitInformationOverlay();
+    // 0x450984 paints directly over the hover/unit-information row. The
+    // target-resource surface therefore owns the final composition whenever
+    // both transients exist; the pair is consumed together by 0x453E32.
+    this.drawNativeTargetResourceOverlay();
     this.drawNativeBattlePhaseTransition();
     c.restore();
     const gameOverPresentation=this.nativeBattleGameOverVisible;
