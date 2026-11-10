@@ -4373,3 +4373,10 @@ while preserving the already zero-diff toolbar/weather fixtures. Direct
 `0x44D427` title presentation before their captured post-prefix scene events,
 and maximize only after the title. The direct-entry E2E pins the title client,
 the four native owner-edge rows and the final maximized state.
+
+The map-name, turn-name and baseline surfaces are children created by
+`0x475D21/0x476063`; they now require the toolbar owner before painting. A
+direct-entry state with `toolbarActive=false` previously drew their white
+borders and the `#696969` baseline directly over the black owner client. The
+owner-boundary E2E requires the complete top `0x38` client region to remain
+black while the toolbar child window is absent.

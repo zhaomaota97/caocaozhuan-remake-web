@@ -4527,7 +4527,7 @@ export class BattleCanvas {
       battleEntryPending:this.hudBattleEntryPending,
       storyHeaderLabels:this.hudStoryHeaderLabels,
       compactToolbar:this.hudCompactToolbar,
-      textVisible:!this.hudBattleEntryPending&&(
+      textVisible:this.hudBattleToolbarActive&&!this.hudBattleEntryPending&&(
         this.hudBattlefieldActive||this.hudStoryHeaderLabels
       )
     };
@@ -10657,14 +10657,17 @@ export class BattleCanvas {
         this.drawNativeSimpleProgressBar();
       }
     }
-    if(!this.hudBattleEntryPending&&(
+    if(this.hudBattleToolbarActive&&!this.hudBattleEntryPending&&(
       this.hudBattleActive||this.hudBattlefieldActive
       ||this.hudStoryHeaderLabels
     ))this.drawNativeBattleHeader(
       this.hudBattlefieldActive||this.hudStoryHeaderLabels
       ||(!this.campaignMap&&Boolean(this.hudMapName||this.hudTurnName))
     );
-    this.drawNativeToolbarBaselines();
+    // 0x475D21/0x476063 create the map-name, turn-name and baseline surfaces
+    // as toolbar children. They cannot paint while the toolbar HWND is absent;
+    // doing so leaves orphaned white header borders on the black owner client.
+    if(this.hudBattleToolbarActive)this.drawNativeToolbarBaselines();
   }
 
   private drawNativeToolbarBaselines():void{

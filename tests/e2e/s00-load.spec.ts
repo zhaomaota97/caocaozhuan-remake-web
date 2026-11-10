@@ -9383,6 +9383,34 @@ test('battle entry presents the native LOGO.E5-4 level-name surface',async({page
   expect(result.nonWhite).toBeGreaterThan(100_000);
 });
 
+test('battle header and baseline surfaces require the native toolbar owner',async({page})=>{
+  await page.goto('/?arena=1&skipStory=1&debug=1');
+  await expect.poll(()=>page.evaluate(()=>Boolean(
+    (window as any).nativePort?.session?.openingComplete
+  )),{timeout:30_000}).toBe(true);
+  const result=await page.evaluate(()=>{
+    const renderer=(window as any).nativePort.renderer;
+    // Reproduce the native child-owner boundary directly: battlefield state is
+    // active, but ToolbarWindow32 is absent during the entry transition.
+    renderer.setNativeHud(
+      '\u988d\u5ddd\u4e4b\u6218','\u56de\u5408\u6570 1/20',
+      true,1,20,false,false,true,false,false
+    );
+    const pixels=renderer.context.getImageData(
+      0,0,renderer.canvas.width,0x38
+    ).data;
+    let nonBlack=0;
+    for(let offset=0;offset<pixels.length;offset+=4){
+      if(pixels[offset]||pixels[offset+1]||pixels[offset+2])nonBlack++;
+    }
+    return {state:renderer.nativeBattleHeaderState(),nonBlack};
+  });
+  expect(result.state).toMatchObject({
+    active:true,toolbarActive:false,battlefieldActive:true,textVisible:false
+  });
+  expect(result.nonBlack).toBe(0);
+});
+
 test('direct scenario URLs present the native battle-entry title first',async({page})=>{
   test.setTimeout(60_000);
   await page.addInitScript(()=>{
