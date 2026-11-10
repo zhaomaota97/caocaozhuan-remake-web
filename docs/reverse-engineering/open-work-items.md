@@ -2044,6 +2044,12 @@ The item/strategy/action-state verifiers also report zero differences:
 These rows close the captured menu state matrix, not arbitrary content or
 uncaptured disabled/hover combinations.
 
+The three-row story choice panel also passes its stage-specific compositor
+check: all `15/15` native fade stages are present in the report and the
+captured panel has `15` unique stage frames. This verifies the portrait blend,
+row text and panel composition sequence independently from the generic menu
+matrix.
+
 ## Legacy battle-text stack layout (2026-11-10)
 
 The Canvas host previously passed `(0,0,0)` into the non-actor/default branch
