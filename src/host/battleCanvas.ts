@@ -10629,13 +10629,28 @@ export class BattleCanvas {
 
   private drawNativeBattleHud(){
     const c=this.context;
-    c.fillStyle=this.hudBattleToolbarActive?'#f0f0f0':'#000';
-    c.fillRect(0,0,VIEW_W,MAP_TOP);
+    if(this.hudBattleToolbarActive&&this.hudBattleEntryPending){
+      // 0x44D427 runs before the compact toolbar's normal paint state. The
+      // captured entry frame window-75-2.png contains four full-width owner
+      // edge rows above the first button row; painting the later A0/FF bevel
+      // here creates a Web-only white strip until 0x44E851 returns command.
+      const entryEdge=[0xc0,0xd9,0xf6,0xf0] as const;
+      for(let y=0;y<entryEdge.length;y++){
+        const shade=entryEdge[y]!;
+        c.fillStyle=`rgb(${shade},${shade},${shade})`;
+        c.fillRect(0,y,VIEW_W,1);
+      }
+      c.fillStyle='#f0f0f0';
+      c.fillRect(0,entryEdge.length,VIEW_W,MAP_TOP-entryEdge.length);
+    }else{
+      c.fillStyle=this.hudBattleToolbarActive?'#f0f0f0':'#000';
+      c.fillRect(0,0,VIEW_W,MAP_TOP);
+    }
     if(this.hudBattleToolbarActive){
       this.drawNativeToolbar();
       if(this.hudBattleEntryPending){
         // 0x413D13 case 3 leaves the toolbar window alive but clears its battle
-        // header/progress children until 0x44E851 returns player command.
+        // header/progress clients until 0x44E851 returns player command.
       }else if(this.hudCompactToolbar&&!this.hudStoryHeaderLabels){
         this.drawNativeWeather();
       }else{
@@ -11225,10 +11240,12 @@ export class BattleCanvas {
       toolbarWidth+=button.separator
         ?TOOLBAR_SEPARATOR_ADVANCE:TOOLBAR_BUTTON_ADVANCE;
     }
-    c.fillStyle='#a0a0a0';
-    c.fillRect(0,0,toolbarWidth,1);
-    c.fillStyle='#ffffff';
-    c.fillRect(0,1,toolbarWidth,1);
+    if(!this.hudBattleEntryPending){
+      c.fillStyle='#a0a0a0';
+      c.fillRect(0,0,toolbarWidth,1);
+      c.fillStyle='#ffffff';
+      c.fillRect(0,1,toolbarWidth,1);
+    }
     let x=compact?TOOLBAR_LEFT:0;
     for(const button of definition.buttons){
       if(button.separator){

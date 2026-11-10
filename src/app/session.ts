@@ -4465,6 +4465,11 @@ export class S00Session {
     this.renderer.setNativeHud(
       name,'',false,1,this.turnLimit,false,true,false,true,true
     );
+    // 0x44D427 presents the 640x400 LOGO surface in the startup client before
+    // the battle window is maximized. Direct scenario URLs have not passed
+    // through the startup load path, so restoring the native client here is
+    // part of the transition rather than an assumption about the host size.
+    this.renderer.setNativeWindowMaximizedState(false,false);
     await this.renderer.presentNativeBattleEntryTitle(name);
     // Size the host before the map frame is ready, but do not expose the
     // enlarged startup canvas with only part of the 640x440 title image.

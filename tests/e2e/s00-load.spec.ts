@@ -9391,17 +9391,38 @@ test('direct scenario URLs present the native battle-entry title first',async({p
       if((window as any).nativePort?.renderer
         ?.nativeBattleEntryTitleState?.().visible){
         (window as any).__directScenarioTitleSeen=true;
+        const renderer=(window as any).nativePort.renderer;
+        const context=renderer.canvas.getContext('2d');
+        (window as any).__directScenarioTitleCanvas={
+          client:[renderer.canvas.width,renderer.canvas.height],
+          maximized:renderer.nativeWindowMaximized,
+          topRows:[0,1,2,3].map(y=>Array.from(
+            context.getImageData(500,y,1,1).data.slice(0,3)
+          ))
+        };
         window.clearInterval(timer);
       }
     },5);
   });
-  await page.goto('/?scenario=1&skipStory=1&mute=1');
+  await page.goto('/?scenario=0&skipStory=1&mute=1');
   await expect.poll(()=>page.evaluate(()=>Boolean(
     (window as any).nativePort?.session?.openingComplete
   )),{timeout:45_000}).toBe(true);
-  expect(await page.evaluate(()=>
-    (window as any).__directScenarioTitleSeen
-  )).toBe(true);
+  expect(await page.evaluate(()=>({
+    seen:(window as any).__directScenarioTitleSeen,
+    titleCanvas:(window as any).__directScenarioTitleCanvas,
+    finalMaximized:(window as any).nativePort.renderer.nativeWindowMaximized
+  }))).toEqual({
+    seen:true,
+    titleCanvas:{
+      client:[640,440],maximized:false,
+      topRows:[
+        [0xc0,0xc0,0xc0],[0xd9,0xd9,0xd9],
+        [0xf6,0xf6,0xf6],[0xf0,0xf0,0xf0]
+      ]
+    },
+    finalMaximized:true
+  });
 });
 
 test('native dialogue choices draw and hit-test the 0x42DE12 rows',async({page})=>{

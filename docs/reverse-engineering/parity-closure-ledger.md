@@ -4358,8 +4358,10 @@ has a separate toolbar-owner flag, so the first battlefield frame paints the
 toolbar without prematurely activating the header labels. The title composition
 blits `LOGO.E5` entry 4 only over the native `y=0x38..0x1C7` region and composes
 the battle toolbar over the top strip. It neither fills a white band nor copies
-the preceding story map into that strip; the title canvas base itself uses the
-native system face so toolbar control gaps cannot expose a black bar. Window maximization is committed
+the preceding story map into that strip. During the `battleEntryPending` half
+of the transition, the live `window-75-2.png` frame has four full-width owner
+edge rows `#C0/#D9/#F6/#F0` above the first toolbar button; the normal
+`#A0/#FF` compact-toolbar bevel must not be painted early. Window maximization is committed
 without drawing the partially filled title canvas, so the first enlarged frame
 is the real battlefield.
 
@@ -4367,5 +4369,7 @@ The compact toolbar's top highlight is width-limited to its native control span;
 the weather child window retains its separate native white border. This removes
 the Web-only continuation of the toolbar highlight across the unused right side
 while preserving the already zero-diff toolbar/weather fixtures. Direct
-`scenario=N` URLs now also run the `0x44D427` title presentation before their
-captured post-prefix scene events, matching the ordinary new-game handoff.
+`scenario=N` URLs now also restore the native `640x440` title client, run the
+`0x44D427` title presentation before their captured post-prefix scene events,
+and maximize only after the title. The direct-entry E2E pins the title client,
+the four native owner-edge rows and the final maximized state.
