@@ -4483,3 +4483,14 @@ panel as the final layer until the existing `0x45461C -> 0x453E32` cleanup.
 The compact target-resource E2E first paints the hover row, then requires it to
 be absent during every result-panel draw while preserving the 4x2 pending view
 and animation cadence.
+
+The startup main menu's active client had been validated against an outdated
+white-face fixture. The live resource-193 active window uses the native system
+face (`#f0f0f0`) and a different non-patterned client composition. Web now
+loads the captured active window surface directly, overlays only the pressed
+button state, and retains the captured inactive window for focus loss. The
+active client fixture is regenerated from the live window capture. The verifier
+now compares the complete 219x182 active window as well as the 203x143 client,
+preventing a stale fixture from passing its own copy again. Current result:
+zero differing pixels for active client, active window, inactive client and
+inactive window.

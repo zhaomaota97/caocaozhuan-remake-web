@@ -11,7 +11,6 @@ from PIL import Image
 
 
 ROOT = Path(__file__).resolve().parents[1]
-NATIVE = ROOT / 'tests/fixtures/native-main-menu-client.png'
 WEB = ROOT / 'test-results/native-main-menu-client-web.png'
 WINDOW_NATIVE = ROOT / 'docs/reverse-engineering/native-live-ui-states-20261025/modal-nonclient/resource-193-active.png'
 WINDOW_WEB = ROOT / 'test-results/native-main-menu-window-web.png'
@@ -25,7 +24,7 @@ def pixel_digest(image: Image.Image) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument('--native', type=Path, default=NATIVE)
+    parser.add_argument('--native', type=Path)
     parser.add_argument('--web', type=Path, default=WEB)
     parser.add_argument('--window-native', type=Path, default=WINDOW_NATIVE)
     parser.add_argument('--window-web', type=Path, default=WINDOW_WEB)
@@ -40,7 +39,10 @@ def main() -> None:
     parser.add_argument('--report', type=Path)
     args = parser.parse_args()
 
-    native = Image.open(args.native).convert('RGB')
+    window_native = Image.open(args.window_native).convert('RGB')
+    client = (8, 31, 211, 174)
+    native = (Image.open(args.native).convert('RGB')
+              if args.native else window_native.crop(client))
     web = Image.open(args.web).convert('RGB')
     if native.size != web.size:
         raise SystemExit(f'size mismatch: native={native.size} web={web.size}')
@@ -56,7 +58,6 @@ def main() -> None:
                     'native': list(npixels[x, y]),
                     'web': list(wpixels[x, y]),
                 })
-    window_native = Image.open(args.window_native).convert('RGB')
     window_web = Image.open(args.window_web).convert('RGB')
     if window_native.size != window_web.size:
         raise SystemExit(
@@ -64,9 +65,11 @@ def main() -> None:
         )
     window_width, window_height = window_native.size
     non_client_diffs = 0
-    client = (8, 31, 211, 174)
+    active_window_diffs = 0
     for y in range(window_height):
         for x in range(window_width):
+            if window_native.getpixel((x, y)) != window_web.getpixel((x, y)):
+                active_window_diffs += 1
             if client[0] <= x < client[2] and client[1] <= y < client[3]:
                 continue
             if window_native.getpixel((x, y)) != window_web.getpixel((x, y)):
@@ -90,7 +93,7 @@ def main() -> None:
             else:
                 inactive_non_client_diffs += 1
     report = {
-        'native': str(args.native.relative_to(ROOT)),
+        'native': str((args.native or args.window_native).relative_to(ROOT)),
         'web': str(args.web.relative_to(ROOT)),
         'nativePixelSha256': pixel_digest(native),
         'webPixelSha256': pixel_digest(web),
@@ -98,6 +101,7 @@ def main() -> None:
         'height': height,
         'differentPixels': len(diffs),
         'nonClientDifferentPixels': non_client_diffs,
+        'activeWindowDifferentPixels': active_window_diffs,
         'inactiveNonClientDifferentPixels': inactive_non_client_diffs,
         'inactiveClientDifferentPixels': inactive_client_diffs,
         'pixels': diffs,
@@ -111,6 +115,10 @@ def main() -> None:
         raise SystemExit(f'main-menu client differs in {len(diffs)} pixels')
     if non_client_diffs:
         raise SystemExit(f'main-menu non-client differs in {non_client_diffs} pixels')
+    if active_window_diffs:
+        raise SystemExit(
+            f'main-menu active window differs in {active_window_diffs} pixels'
+        )
     if inactive_non_client_diffs:
         raise SystemExit(
             f'main-menu inactive non-client differs in {inactive_non_client_diffs} pixels'
