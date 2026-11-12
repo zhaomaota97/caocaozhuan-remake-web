@@ -28,7 +28,7 @@ class BITMAPINFOHEADER(ctypes.Structure):
 class BITMAPINFO(ctypes.Structure):
     _fields_=[('bmiHeader',BITMAPINFOHEADER),('bmiColors',wintypes.DWORD*3)]
 
-def capture_window_gdi(hwnd,print_window=False):
+def capture_window_gdi(hwnd,print_window=False,client_only=True):
     rect=wintypes.RECT()
     if not ctypes.windll.user32.GetWindowRect(hwnd,ctypes.byref(rect)):
         raise OSError('GetWindowRect failed')
@@ -67,7 +67,7 @@ def capture_window_gdi(hwnd,print_window=False):
     previous=gdi.SelectObject(memory,bitmap)
     try:
         if print_window:
-            copied=bool(user.PrintWindow(hwnd,memory,2))
+            copied=bool(user.PrintWindow(hwnd,memory,2 if client_only else 0))
         else:
             copied=bool(gdi.BitBlt(memory,0,0,width,height,source,0,0,0x00CC0020))
         if not copied:raise OSError('PrintWindow/BitBlt failed')
@@ -146,6 +146,7 @@ def capture_client_gdi(hwnd):
 
 def capture_window(hwnd,method='grab'):
     if method=='print':return capture_window_gdi(hwnd,True)
+    if method=='print-full':return capture_window_gdi(hwnd,True,False)
     if method=='bitblt':return capture_window_gdi(hwnd,False)
     if method=='client':return capture_client_gdi(hwnd)
     return ImageGrab.grab(window=hwnd)
@@ -422,7 +423,7 @@ def main():
     parser.add_argument('--seed-roster-snapshot',help='directory containing native snapshot-roster.bin and snapshot-actors.bin')
     parser.add_argument('--skip-intro',action='store_true')
     parser.add_argument('--background',action='store_true',help='keep Ekd5 windows hidden, mute its sessions on every active render endpoint and avoid foreground activation')
-    parser.add_argument('--window-capture',choices=['grab','print','bitblt','client','none'],default='grab',help='capture backend for periodic game-window images')
+    parser.add_argument('--window-capture',choices=['grab','print','print-full','bitblt','client','none'],default='grab',help='capture backend for periodic game-window images')
     parser.add_argument('--window-size',help='resize the isolated game window to WIDTHxHEIGHT before player selection')
     parser.add_argument('--game-root',type=Path,help='isolated native game runtime directory')
     parser.add_argument('--force-load-dispatch',action='store_true',help='after slot selection, probe native load completion dispatcher')

@@ -1514,6 +1514,7 @@ export class BattleCanvas {
   private mainMenuView?:NativeMainMenuView;
   private mainMenuHover?:1027|1028|1058|1059;
   private mainMenuPressed?:1027|1028|1058|1059;
+  private nativeMainMenuActiveImage?:HTMLImageElement;
   private nativeMainMenuInactiveImage?:HTMLImageElement;
   private readonly menuRoots:Array<{
     root:HTMLElement;trigger:HTMLButtonElement;
@@ -2680,6 +2681,9 @@ export class BattleCanvas {
     );
     this.nativeMainMenuInactiveImage=await loadImage(
       '/assets/ui/native-main-menu-inactive.png'
+    );
+    this.nativeMainMenuActiveImage=await loadImage(
+      '/assets/ui/native-main-menu-active.png'
     );
     await Promise.all(Array.from({length:28},async(_,terrainId)=>{
       this.nativeTerrainIcons.set(
@@ -17407,6 +17411,27 @@ export class BattleCanvas {
         this.nativeMainMenuInactiveImage,
         5,5,windowWidth,windowHeight,0,0,windowWidth,windowHeight
       );
+      c.restore();
+      return;
+    }
+    if(this.nativeWindowActive&&this.nativeMainMenuActiveImage){
+      c.save();
+      c.translate(originX,originY);
+      c.imageSmoothingEnabled=false;
+      c.drawImage(this.nativeMainMenuActiveImage,0,0);
+      if(this.mainMenuPressed!==undefined){
+        const control=template.controls.find(
+          row=>row.id===this.mainMenuPressed
+        );
+        const rect=control?.nativeRectPixels;
+        if(control&&rect&&typeof control.text==='string'){
+          this.drawNativeDialogButton(
+            borderX+rect[0],borderY+rect[1],rect[2],rect[3],control.text,
+            true,undefined,font,'pressed',
+            control.id===1027?((control.style??0)|1):control.style
+          );
+        }
+      }
       c.restore();
       return;
     }

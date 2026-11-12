@@ -4493,3 +4493,14 @@ and crops the five-pixel shadow from the inactive capture. The active client
 remains RGB-exact against `window-05-0.png`; the E2E pins the 209x172 frame and
 the verifier pins both the active client and shadow-free inactive window at
 zero differences.
+
+A live `PrintWindow(hwnd, hdc, 0)` capture at
+`analysis/live-startup-20261112-120145/window-10-2.png` closed the remaining
+active-window gap. The original caption is a light-blue vertical gradient with
+black text and no close glyph for resource 193; the Web was synthesizing the
+inactive gray caption and adding a close glyph even though the four-button
+dialog has no system-close affordance. Resource 193 now composites the exact
+live 209x172 active window and overlays only its native pressed-button state.
+The captured active window is kept at `tests/fixtures/native-main-menu-window.png`
+and `tools/verify-native-main-menu-client.py` now requires zero pixel
+differences for the active window as well as its client and inactive form.
