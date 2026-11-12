@@ -10174,7 +10174,7 @@ test('native resource 193 main menu exposes the four original commands',async({p
     );
     return {width:windowWidth,height:windowHeight,url:output.toDataURL('image/png')};
   });
-  expect(mainMenuWindow).toMatchObject({width:219,height:182});
+  expect(mainMenuWindow).toMatchObject({width:209,height:172});
   writeFileSync(
     'test-results/native-main-menu-window-web.png',
     Buffer.from(mainMenuWindow.url.split(',')[1]!, 'base64')
@@ -10197,7 +10197,7 @@ test('native resource 193 main menu exposes the four original commands',async({p
     renderer.draw();
     return {width:windowWidth,height:windowHeight,url:output.toDataURL('image/png')};
   });
-  expect(mainMenuInactiveWindow).toMatchObject({width:219,height:182});
+  expect(mainMenuInactiveWindow).toMatchObject({width:209,height:172});
   writeFileSync(
     'test-results/native-main-menu-window-inactive-web.png',
     Buffer.from(mainMenuInactiveWindow.url.split(',')[1]!, 'base64')

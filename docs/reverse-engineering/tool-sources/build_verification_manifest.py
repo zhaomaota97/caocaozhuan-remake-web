@@ -802,7 +802,7 @@ def main():
         (ROOT/'tests/fixtures/native-battle-text-panel.png').is_file())
     add('0x42D5F1 story dialogue panel parity','tests/fixtures/native-story-dialogue-panel.png; tests/e2e/s00-load.spec.ts; tools/verify-native-story-dialogue-panel.py','432x96 exact active-speaker RGB panel; 16px name/body glyphs',
         (ROOT/'tests/fixtures/native-story-dialogue-panel.png').is_file())
-    add('resource 193 main-menu client parity','tests/fixtures/native-main-menu-client.png; docs/reverse-engineering/native-live-ui-states-20261025/modal-nonclient/resource-193-active.png; tests/e2e/s00-load.spec.ts; tools/verify-native-main-menu-client.py; public/assets/ui/native-main-menu-active.png; public/assets/ui/native-main-menu-inactive.png','203x143 exact active RGB client cropped from the live active window; 219x182 exact active/inactive windows',
+    add('resource 193 main-menu client parity','tests/fixtures/native-main-menu-client.png; analysis/live-startup-20261025-082456/events.jsonl; tests/e2e/s00-load.spec.ts; tools/verify-native-main-menu-client.py; public/assets/ui/native-main-menu-inactive.png','203x143 exact active RGB client; live 209x172 window with client origin (3,26); inactive shadow-free window exact',
         (ROOT/'tests/fixtures/native-main-menu-client.png').is_file())
     add('R_00 story toolbar without battle header text',
         'analysis/live-startup-20261028-235656/window-50-2.png; '

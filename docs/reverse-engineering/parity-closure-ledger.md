@@ -4484,13 +4484,12 @@ The compact target-resource E2E first paints the hover row, then requires it to
 be absent during every result-panel draw while preserving the 4x2 pending view
 and animation cadence.
 
-The startup main menu's active client had been validated against an outdated
-white-face fixture. The live resource-193 active window uses the native system
-face (`#f0f0f0`) and a different non-patterned client composition. Web now
-loads the captured active window surface directly, overlays only the pressed
-button state, and retains the captured inactive window for focus loss. The
-active client fixture is regenerated from the live window capture. The verifier
-now compares the complete 219x182 active window as well as the 203x143 client,
-preventing a stale fixture from passing its own copy again. Current result:
-zero differing pixels for active client, active window, inactive client and
-inactive window.
+Resource 193's template dimensions came from an isolated `PrintWindow` capture
+that includes a five-pixel shadow around every edge. The live startup event log
+records its actual `GetWindowRect` as `209x172` around the `203x143` client,
+giving a three-pixel frame and client origin `(3,26)` rather than the isolated
+capture's `(8,31)`. Web now normalizes resource 193 to the live window geometry
+and crops the five-pixel shadow from the inactive capture. The active client
+remains RGB-exact against `window-05-0.png`; the E2E pins the 209x172 frame and
+the verifier pins both the active client and shadow-free inactive window at
+zero differences.

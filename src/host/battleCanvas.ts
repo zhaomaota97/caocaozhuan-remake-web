@@ -1514,7 +1514,6 @@ export class BattleCanvas {
   private mainMenuView?:NativeMainMenuView;
   private mainMenuHover?:1027|1028|1058|1059;
   private mainMenuPressed?:1027|1028|1058|1059;
-  private nativeMainMenuActiveImage?:HTMLImageElement;
   private nativeMainMenuInactiveImage?:HTMLImageElement;
   private readonly menuRoots:Array<{
     root:HTMLElement;trigger:HTMLButtonElement;
@@ -2559,6 +2558,14 @@ export class BattleCanvas {
       if(!template){
         throw new Error(`Native toolbar dialog resource ${resourceId} is missing`);
       }
+      if(resourceId===193){
+        // The isolated PrintWindow capture is 219x182 and includes a five-pixel
+        // shadow on each side. The live startup dialog's GetWindowRect is
+        // 209x172 around the same 203x143 client, so the real non-client
+        // border is three pixels and the caption/client origin is (3,26).
+        template.nativeWindowPixels=[209,172];
+        template.nativeClientOriginPixels=[3,26];
+      }
       this.toolbarDialogTemplates.set(resourceId,template);
     }
     this.actionMenuIcons.push(...await Promise.all(
@@ -2673,9 +2680,6 @@ export class BattleCanvas {
     );
     this.nativeMainMenuInactiveImage=await loadImage(
       '/assets/ui/native-main-menu-inactive.png'
-    );
-    this.nativeMainMenuActiveImage=await loadImage(
-      '/assets/ui/native-main-menu-active.png'
     );
     await Promise.all(Array.from({length:28},async(_,terrainId)=>{
       this.nativeTerrainIcons.set(
@@ -17396,28 +17400,13 @@ export class BattleCanvas {
       c.save();
       c.translate(originX,originY);
       c.imageSmoothingEnabled=false;
-      c.drawImage(this.nativeMainMenuInactiveImage,0,0);
-      c.restore();
-      return;
-    }
-    if(this.nativeWindowActive&&this.nativeMainMenuActiveImage){
-      c.save();
-      c.translate(originX,originY);
-      c.imageSmoothingEnabled=false;
-      c.drawImage(this.nativeMainMenuActiveImage,0,0);
-      if(this.mainMenuPressed!==undefined){
-        const control=template.controls.find(
-          row=>row.id===this.mainMenuPressed
-        );
-        const rect=control?.nativeRectPixels;
-        if(control&&rect&&typeof control.text==='string'){
-          this.drawNativeDialogButton(
-            borderX+rect[0],borderY+rect[1],rect[2],rect[3],control.text,
-            true,undefined,font,'pressed',
-            control.id===1027?((control.style??0)|1):control.style
-          );
-        }
-      }
+      // The isolated inactive capture includes the same five-pixel PrintWindow
+      // shadow as the template. Strip it so the live 209x172 window keeps the
+      // real three-pixel frame around the native 203x143 client.
+      c.drawImage(
+        this.nativeMainMenuInactiveImage,
+        5,5,windowWidth,windowHeight,0,0,windowWidth,windowHeight
+      );
       c.restore();
       return;
     }
