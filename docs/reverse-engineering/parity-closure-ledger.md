@@ -4543,3 +4543,14 @@ unit retirement always runs the native vanish timeline. The opening E2E records
 test uses no `skipStory` flag, advances only the message pump, and requires
 every `animatePath` call to execute one callback per direction with a nonzero
 duration before reaching player control.
+
+The toolbar end-turn path exposed a command-state regression. Native
+`0x449CAE` publishes state `+0x01 = 6` specifically for the asynchronous side
+loop, but a later terminal guard in `endTurn()` rejected every nonzero value,
+including `6`. Clicking the visible End Turn button therefore refreshed the
+view and returned without running either side. The guard now accepts only the
+live player value `0` and the end-turn value `6`; terminal value `3` and other
+states remain rejected. The campaign-facing turn label is initialized once at
+new-game entry and no longer reset by the follow-up S00 session rebuild. The
+button-path E2E, allied-AI victory and Cao Cao defeat branches now pass through
+the actual command path rather than calling `endTurn()` directly.

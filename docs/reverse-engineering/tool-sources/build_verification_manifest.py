@@ -348,9 +348,10 @@ def main():
         and 'commandStateAfterTurn' in roster_tests
         and 'clearNativeTurnCommandState' in ai_session
         and 'syncNativeBattleTurnIndex' in ai_session
+        and 'commandState!==0&&commandState!==6' in ai_session
         and 'statePrefix.slice(0,10))' in roster_tests
         and 'sidePass:2' in roster_tests,
-        '0x40BE20 clears command byte +1; 0x44EEC5 turn index +2 and 0x44E851 pass +0x10=2 match native')
+        '0x449CAE command 6 is accepted; 0x40BE20 clears command byte +1; 0x44EEC5 turn index +2 and 0x44E851 pass +0x10=2 match native')
     add('EEX opcode 63 zero-based Web bridge','tests/e2e/native-save-roster.spec.ts; src/app/session.ts; docs/reverse-engineering/eex-turn-predicate-web.md','turn index 1 -> displayed turn 2 / equality and less-than probes',
         ('(this.currentTurn-1)&0xff' in ai_session
          or ('this.nativeBattleTurnIndex=' in ai_session

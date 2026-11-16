@@ -496,7 +496,7 @@
       "evidence": "tests/e2e/native-save-roster.spec.ts; src/app/session.ts; analysis/live-startup-20261026-151657/events.jsonl",
       "metric": "native command byte 6 during AI / 0 on player return",
       "passed": true,
-      "scope": "0x40BE20 clears command byte +1; 0x44EEC5 turn index +2 and 0x44E851 pass +0x10=2 match native"
+      "scope": "0x449CAE command 6 is accepted; 0x40BE20 clears command byte +1; 0x44EEC5 turn index +2 and 0x44E851 pass +0x10=2 match native"
     },
     {
       "name": "EEX opcode 63 zero-based Web bridge",

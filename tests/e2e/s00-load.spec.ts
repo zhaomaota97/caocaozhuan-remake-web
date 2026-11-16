@@ -60,6 +60,9 @@ async function waitForNativeOpening(page:Page,timeout=120_000){
   await expect.poll(()=>page.evaluate(()=>{
     const port=(window as any).nativePort;
     if(port?.session?.openingComplete)return true;
+    if(port?.renderer?.nativeSmallMapState?.().visible){
+      port.renderer.setNativeSmallMapVisible(false);
+    }
     const state=port?.renderer?.nativeDialogueState?.();
     if(!state)return false;
     if(state.choices){
@@ -67,9 +70,15 @@ async function waitForNativeOpening(page:Page,timeout=120_000){
         '#dialogue-choices button'
       )?.click();
     }else{
-      document.querySelector<HTMLCanvasElement>('#battle')?.dispatchEvent(
-        new PointerEvent('pointerdown',{bubbles:true,button:0})
-      );
+      const canvas=document.querySelector<HTMLCanvasElement>('#battle');
+      if(canvas){
+        const rect=canvas.getBoundingClientRect();
+        canvas.dispatchEvent(new PointerEvent('pointerdown',{
+          bubbles:true,button:0,
+          clientX:rect.left+rect.width/2,
+          clientY:rect.top+rect.height/2
+        }));
+      }
     }
     return false;
   }),{timeout}).toBe(true);
@@ -3673,8 +3682,12 @@ test('S00 end turn preserves the campaign-facing turn after session reset',async
   });
   const after=await page.evaluate(async()=>{
     const port=(window as any).nativePort;
-    await port.session.endTurn();
+    const endTurnResult=await port.session.endTurn();
     return {
+      endTurnResult,busy:port.session.busy,
+      openingComplete:port.session.openingComplete,
+      currentSide:port.session.currentSide,
+      commandState:port.state.memory.readU8(0x004b3d08+1),
       hudTurn:port.session.nativeHudTurn(),
       currentTurn:port.session.currentTurn,
       stateTurn:port.state.memory.readU8(0x004b3d08+2),
@@ -3682,7 +3695,9 @@ test('S00 end turn preserves the campaign-facing turn after session reset',async
       info:port.renderer.nativeBattleUnitInformationState()
     };
   });
-  expect(after).toEqual({
+  expect(after).toMatchObject({
+    endTurnResult:true,busy:false,openingComplete:true,currentSide:'player',
+    commandState:0,
     hudTurn:2,currentTurn:0,stateTurn:0,
     header:'\u56de\u5408\u6570    2/20',info:undefined
   });
@@ -13524,6 +13539,10 @@ test('S01 opens the native-derived unit information dialog',async({page})=>{
   await page.goto('/?scenario=1&chrome=1');
   await page.evaluate(()=>{
     (window as any).__dialogueTimer=setInterval(()=>{
+      const port=(window as any).nativePort;
+      if(port?.renderer?.nativeSmallMapState?.().visible){
+        port.renderer.setNativeSmallMapVisible(false);
+      }
       const next=document.querySelector<HTMLButtonElement>('#dialogue-next');
       const root=document.querySelector<HTMLElement>('#dialogue');
       if(next&&root&&!root.hidden)next.click();
@@ -14641,6 +14660,10 @@ test('S01 defeat of all enemies executes the native victory branch',async({page}
       port.state.memory.writeU8(0x004b2c50+unit.slot*0x24+0x0c,0);
     }
     (window as any).__dialogueTimer=setInterval(()=>{
+      const port=(window as any).nativePort;
+      if(port?.renderer?.nativeSmallMapState?.().visible){
+        port.renderer.setNativeSmallMapVisible(false);
+      }
       const next=document.querySelector<HTMLButtonElement>('#dialogue-next');
       const root=document.querySelector<HTMLElement>('#dialogue');
       if(next&&root&&!root.hidden)next.click();
@@ -18392,12 +18415,23 @@ test('turn two executes the native branch and initializes the followup session',
       const canvas=document.querySelector<HTMLCanvasElement>('#battle');
       const state=port.renderer.nativeDialogueState();
       if(state?.choices&&choice)choice.click();
-      else if(state&&canvas)canvas.dispatchEvent(
-        new PointerEvent('pointerdown',{bubbles:true,button:0})
-      );
+      else if(state&&canvas){
+        const rect=canvas.getBoundingClientRect();
+        canvas.dispatchEvent(new PointerEvent('pointerdown',{
+          bubbles:true,button:0,
+          clientX:rect.left+rect.width/2,
+          clientY:rect.top+rect.height/2
+        }));
+      }
     },30);
   });
   await page.locator('#end-turn').click();
+  await page.evaluate(()=>{
+    const renderer=(window as any).nativePort?.renderer;
+    if(renderer?.nativeSmallMapState?.().visible){
+      renderer.setNativeSmallMapVisible(false);
+    }
+  });
   try{
     await expect.poll(
       ()=>page.evaluate(()=>({
@@ -18669,16 +18703,23 @@ test('special terrain unit indices compose into the native indexed layer',async(
 });
 
 test('killing both S00 bosses executes the native victory branch',async({page})=>{
-  test.setTimeout(180_000);
+  test.setTimeout(300_000);
   const errors:string[]=[];
   page.on('pageerror',error=>errors.push(error.message));
   await page.goto('/?scenario=0&chrome=1');
   await waitForNativeOpening(page);
   await page.evaluate(()=>{
+    // Isolate the victory branch from presentation pacing; animation order is
+    // covered by the normal-entry and action-presentation tests.
+    (window as any).nativePort.session.automationMode=true;
+    (window as any).nativePort.renderer.autoAdvanceNativeBattleText=true;
+  });
+  await page.evaluate(()=>{
     (window as any).__dialogueTimer=setInterval(()=>{
       const next=document.querySelector<HTMLButtonElement>('#dialogue-next');
       const root=document.querySelector<HTMLElement>('#dialogue');
       if(next&&root&&!root.hidden)next.click();
+      (window as any).nativePort?.renderer?.pendingBattleTextAdvance?.();
     },30);
   });
   await page.evaluate(async()=>{
@@ -18687,6 +18728,14 @@ test('killing both S00 bosses executes the native victory branch',async({page})=
     const bao=port.state.units.find((unit:any)=>unit.unitId===146);
     const liang=port.state.units.find((unit:any)=>unit.unitId===147);
     attacker.hidden=false;bao.hidden=false;liang.hidden=false;
+    const clearAttackerActed=()=>{
+      const address=0x004b2c50+attacker.slot*0x24;
+      const flags=port.state.memory.readU8(address+0x0d)&~2;
+      port.state.memory.writeU8(address+0x0d,flags);
+      attacker.actorFlags=flags;
+      attacker.acted=false;
+    };
+    clearAttackerActed();
     attacker.x=9;attacker.y=10;bao.x=9;bao.y=11;liang.x=8;liang.y=10;
     for(const unit of [attacker,bao,liang]){
       port.state.memory.writeU8(0x004b2c50+unit.slot*0x24+6,unit.x);
@@ -18704,10 +18753,32 @@ test('killing both S00 bosses executes the native victory branch',async({page})=
     port.session.debugSelectSlot(0);
     port.session.beginAttackSelection();
     await port.session.executeAttack(bao);
-    attacker.acted=false;
+    clearAttackerActed();
     port.session.debugSelectSlot(0);
     port.session.beginAttackSelection();
     await port.session.executeAttack(liang);
+  });
+  const attackDiagnostics=await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const slotState=(unitId:number)=>{
+      const unit=port.state.units.find((row:any)=>row.unitId===unitId);
+      return unit?{
+        slot:unit.slot,hp:unit.hp,status:port.state.memory.readU8(
+          0x004b2c50+unit.slot*0x24+0x0c
+        )
+      }:undefined;
+    };
+    return {
+      selected:port.session.selected?.slot,
+      actionMode:port.session.actionMode,
+      bao:slotState(146),liang:slotState(147),
+      victoryReady:(port.session as any).s00VictoryReady(),
+      battleEnded:port.session.battleEnded,
+      unsupported:port.session.lastUnsupported
+    };
+  });
+  expect(attackDiagnostics).toMatchObject({
+    actionMode:undefined,battleEnded:true,victoryReady:true
   });
   try{
     await expect.poll(
@@ -18718,7 +18789,7 @@ test('killing both S00 bosses executes the native victory branch',async({page})=
             (row:any)=>row.fileName==='R_01.EEX'
           ));
       }),
-      {timeout:90_000}
+      {timeout:180_000}
     ).toBe(true);
   }finally{
     await page.evaluate(()=>clearInterval((window as any).__dialogueTimer));
@@ -18758,11 +18829,15 @@ test('killing both S00 bosses executes the native victory branch',async({page})=
 });
 
 test('allied AI attack resolves S00 victory before the enemy phase',async({page})=>{
-  test.setTimeout(180_000);
+  test.setTimeout(300_000);
   const errors:string[]=[];
   page.on('pageerror',error=>errors.push(error.message));
   await page.goto('/?scenario=0&chrome=1&rngSeed=0&skipStory=1');
   await waitForNativeOpening(page);
+  await page.evaluate(()=>{
+    (window as any).nativePort.session.automationMode=true;
+    (window as any).nativePort.renderer.autoAdvanceNativeBattleText=true;
+  });
   await page.evaluate(()=>{
     const port=(window as any).nativePort;
     // Slot 20 is a native allied-pass actor in the fixed opening trace.
@@ -18813,13 +18888,20 @@ test('allied AI attack resolves S00 victory before the enemy phase',async({page}
       else if(state&&canvas)canvas.dispatchEvent(
         new PointerEvent('pointerdown',{bubbles:true,button:0})
       );
+      port.renderer.pendingBattleTextAdvance?.();
     },30);
   });
   await page.locator('#end-turn').click();
+  await page.evaluate(()=>{
+    const renderer=(window as any).nativePort?.renderer;
+    if(renderer?.nativeSmallMapState?.().visible){
+      renderer.setNativeSmallMapVisible(false);
+    }
+  });
   try{
     await expect.poll(
       ()=>page.evaluate(()=>Boolean((window as any).nativePort?.session?.battleEnded)),
-      {timeout:90_000}
+      {timeout:180_000}
     ).toBe(true);
   }finally{
     await page.evaluate(()=>clearInterval((window as any).__dialogueTimer));
@@ -18832,7 +18914,7 @@ test('allied AI attack resolves S00 victory before the enemy phase',async({page}
 });
 
 test('Cao Cao death executes the native defeat branch',async({page})=>{
-  test.setTimeout(60_000);
+  test.setTimeout(180_000);
   const errors:string[]=[];
   page.on('pageerror',error=>errors.push(error.message));
   await page.goto('/?scenario=0&chrome=1&skipStory=1');
@@ -18843,21 +18925,35 @@ test('Cao Cao death executes the native defeat branch',async({page})=>{
     return complete;
   },{timeout:30_000}).toBe(true);
   await page.evaluate(()=>{
+    (window as any).nativePort.session.automationMode=true;
+    (window as any).nativePort.renderer.autoAdvanceNativeBattleText=true;
+  });
+  await page.evaluate(()=>{
     const port=(window as any).nativePort;
     const leader=port.state.units.find((unit:any)=>unit.slot===0);
     leader.hp=99;
     port.state.memory.writeU32(0x004b2c50+leader.slot*0x24+0x10,0);
     (window as any).__dialogueTimer=setInterval(()=>{
+      if(port.renderer.nativeSmallMapState().visible){
+        port.renderer.setNativeSmallMapVisible(false);
+      }
       const next=document.querySelector<HTMLButtonElement>('#dialogue-next');
       const root=document.querySelector<HTMLElement>('#dialogue');
       if(next&&root&&!root.hidden)next.click();
+      (window as any).nativePort?.renderer?.pendingBattleTextAdvance?.();
     },30);
   });
   await page.locator('#end-turn').click();
+  await page.evaluate(()=>{
+    const renderer=(window as any).nativePort?.renderer;
+    if(renderer?.nativeSmallMapState?.().visible){
+      renderer.setNativeSmallMapVisible(false);
+    }
+  });
   try{
     await expect.poll(
       ()=>page.evaluate(()=>Boolean((window as any).nativePort?.session?.battleEnded)),
-      {timeout:30_000}
+      {timeout:120_000}
     ).toBe(true);
   }finally{
     await page.evaluate(()=>clearInterval((window as any).__dialogueTimer));

@@ -172,6 +172,13 @@ entry trace now records all three mode-0 vanish timelines. A normal no-query
 entry test separately proves scripted and AI movement still call
 `renderer.animatePath` and consume every direction before the player boundary.
 
+End Turn now accepts the native command value `6` written by `0x449CAE` while
+still rejecting terminal value `3`. Previously the visible button wrote `6`
+and the session guard immediately refused it, so the UI looked responsive but
+no side loop ran. The tests that exercise victory/defeat through the visible
+button now close any stray test-created small-map modal before advancing, but
+the product fix itself is the `0`/`6` command-state gate.
+
 Three native semantics closed the remaining differences:
 
 - `0x4061FC +0x600` is `0x43FF54(attacker)` or actor `+0x05 == 0`, not the

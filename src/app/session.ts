@@ -4615,7 +4615,6 @@ export class S00Session {
     this.state.nativeScenarioRecords=scenarioRecords;
     this.state.nativeScenarioConfigRecords=scenarioRecords;
     this.currentTurn=0;
-    this.nativeDisplayTurn=1;
     this.currentSide='player';
     this.battleStarted=true;
     this.battleEnded=false;
@@ -7592,6 +7591,12 @@ export class S00Session {
     storyScript:Uint8Array,scenarioScript:Uint8Array,
     newGameCharacterData?:Uint8Array
   ){
+    // A fresh campaign starts its player-facing turn at one. Later S00
+    // follow-up sessions reset the native +0x02 page index but must not reset
+    // this monotonic campaign label.
+    this.currentTurn=0;
+    this.nativeDisplayTurn=1;
+    this.nativeBattleTurnIndex=0;
     const memory=this.state.memory;
     const characterOffset=NATIVE_CHARACTER_BASE-memory.base;
     const checkpointCharacters=memory.bytes.slice(
@@ -7960,11 +7965,12 @@ export class S00Session {
 
   async endTurn(){
     if(this.busy||!this.openingComplete||this.currentSide!=='player')return false;
-    // 0x44EEC5 accepts another command only while state +0x01 is zero. A
-    // completed battle/session transition writes 3 here; starting another
-    // player pass would bypass the terminal and advance a turn the native
-    // controller has already retired.
-    if(this.state.memory.readU8(0x004b3d08+1)!==0)return false;
+    // 0x44EEC5 accepts the live command path at zero and the end-turn command
+    // at six; 0x449CAE publishes six specifically for this asynchronous side
+    // loop, which later clears it through 0x40BE20. A completed/terminal
+    // battle writes three and must remain rejected.
+    const commandState=this.state.memory.readU8(0x004b3d08+1);
+    if(commandState!==0&&commandState!==6)return false;
     // 0x449CAE flushes the pending battle-view transaction before entering
     // 0x42C223/0x44F053. Do not let the hovered unit's transient information
     // row remain above the incoming phase banner while the side loop runs.
