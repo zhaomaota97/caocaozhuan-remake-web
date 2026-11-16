@@ -159,6 +159,13 @@ state all match. The final verification has zero character-byte, common-byte and
 actor-byte differences; the earlier 22-byte deployment polling snapshot remains
 marked as a diagnostic boundary, not a completion gate.
 
+The live EEX trace also pins the pre-player ordering rather than only the final
+state: S00 branch `0/0`, branch `1/0`, the friendly side transaction, branch
+`1/1` and then the hostile side transaction. The third focused case in the same
+E2E file verifies battle labels remain pending through the scene handoff. The
+older text above still says there are two cases because it predates the HUD
+boundary test.
+
 Three native semantics closed the remaining differences:
 
 - `0x4061FC +0x600` is `0x43FF54(attacker)` or actor `+0x05 == 0`, not the

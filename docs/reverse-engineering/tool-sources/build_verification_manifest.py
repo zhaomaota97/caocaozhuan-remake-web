@@ -934,13 +934,15 @@ def main():
     add('R_00 through S00 opening 0x42D5F1 call sequence',
         'tests/fixtures/native-r00-dialogue-effect-sequence.json; '
         'analysis/live-startup-20261109-132929/events.jsonl; '
+        'analysis/live-startup-20261029-014850/events.jsonl; '
         'tests/e2e/native-startup-visibility.spec.ts; '
+        'tests/e2e/native-s00-new-game-entry.spec.ts; '
         'src/host/battleCanvas.ts; src/app/session.ts; '
         'docs/native-main/pseudocode/0042d5f1.c; '
         'docs/native-main/pseudocode/004289f8.c; '
         'docs/native-main/pseudocode/00428a69.c; '
         'docs/native-main/pseudocode/004132d4.c',
-        '51/51 unique 0x42D5F1 calls match native unit/identity/text order; first 27 story panels additionally match complete live 0x49CF68 records (active flags, cell, screen projection, direction, state, path bit, path offset); S00 branch 1/0 is restored before branch 1/1',
+        '51/51 unique 0x42D5F1 calls match native unit/identity/text order; first 27 story panels additionally match complete live 0x49CF68 records (active flags, cell, screen projection, direction, state, path bit, path offset); S00 branch 1/0 precedes the ally pass and branch 1/1, followed by the enemy pass',
         r00_sequence
         and 'R00 through S00 opening calls preserve native text and effect records' in evidence_file(
             'tests/e2e/native-startup-visibility.spec.ts').read_text(encoding='utf-8')
@@ -948,6 +950,8 @@ def main():
             'tests/e2e/native-startup-visibility.spec.ts').read_text(encoding='utf-8')
         and 'row=>row.segment===1&&row.branch===0' in evidence_file(
             'src/app/session.ts').read_text(encoding='utf-8')
+        and 'allySide.startCommandIndex' in evidence_file(
+            'tests/e2e/native-s00-new-game-entry.spec.ts').read_text(encoding='utf-8')
         and 'nativeTextRendererCallTrace.push' in evidence_file(
             'src/app/session.ts').read_text(encoding='utf-8')
         and 'nativeDialogueEffectMarker' in evidence_file(

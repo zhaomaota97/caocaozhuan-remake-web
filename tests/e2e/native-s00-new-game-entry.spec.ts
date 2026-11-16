@@ -17,6 +17,31 @@ test('S00 skip-story entry preserves the deterministic native opening AI prefix'
         const session=value?.session;
         if(!session||session.__s00EntryTraceInstalled)return;
         session.__s00EntryTraceInstalled=true;
+        const sideTrace:any[]=[];
+        const controlTrace:any[]=[];
+        (window as any).__s00SideTrace=sideTrace;
+        (window as any).__s00ControlTrace=controlTrace;
+        const runAiSide=session.runAiSide.bind(session);
+        session.runAiSide=async(side:string)=>{
+          const row={
+            side,startCommandIndex:session.eexCommandTrace.length,
+            endCommandIndex:-1
+          };
+          sideTrace.push(row);
+          controlTrace.push({kind:'ai-side',side});
+          try{
+            return await runAiSide(side);
+          }finally{
+            row.endCommandIndex=session.eexCommandTrace.length;
+          }
+        };
+        const runOpeningEvent=session.runOpeningEvent.bind(session);
+        session.runOpeningEvent=async(
+          script:Uint8Array,segment=0,branchNumber=0
+        )=>{
+          controlTrace.push({kind:'opening-event',segment,branchNumber});
+          return runOpeningEvent(script,segment,branchNumber);
+        };
         const trace:any[]=[];
         (window as any).__s00EntryTrace=trace;
         const choose=session.chooseAiAction.bind(session);
@@ -125,11 +150,20 @@ test('S00 skip-story entry preserves the deterministic native opening AI prefix'
       unsupported:port.session.lastUnsupported,
       preexecuted:port.session.preexecutedSetupCommands,
       runtimeMode:memory.readU8(0x004ac63c),
+      musicSelection:memory.readU8(0x004b0770+4),
+      scenarioText:port.session.scenarioText,
+      displayTurn:port.session.nativeDisplayTurn,
+      currentSide:port.session.currentSide,
       weather:memory.readU8(0x004b3d08+4),
       season:memory.readU8(0x004b3d08+0x11),
       npcActors:actorRows([18,19,20,23,24,35,36,37,38,39,40,41,42,43,44,45,46,47,48]),
       playerActors:actorRows([15,16,17]),
       initialAiTrace:(window as any).__s00EntryTrace,
+      sideTrace:(window as any).__s00SideTrace,
+      controlTrace:(window as any).__s00ControlTrace,
+      eexTrace:port.session.eexCommandTrace.map((row:any)=>({
+        offset:row.offset,opcode:row.opcode
+      })),
       phaseTransitions:(window as any).__s00PhaseTransitions,
       initialAiAfterSlot40:(window as any).__s00AiAfterSlot40,
       movementOverlaps:(window as any).__s00MovementOverlaps,
@@ -151,6 +185,12 @@ test('S00 skip-story entry preserves the deterministic native opening AI prefix'
 
   expect(result.unsupported).toEqual([]);
   expect(result.runtimeMode).toBe(3);
+  expect(result.musicSelection).toBe(8);
+  expect(result.scenarioText).toContain('胜利条件');
+  expect({displayTurn:result.displayTurn,currentSide:result.currentSide})
+    .toEqual({
+    displayTurn:1,currentSide:'player'
+  });
   expect({weather:result.weather,season:result.season})
     .toEqual({weather:1,season:1});
   expect(result.playerActors).toEqual(nativeEntry.nativePlayerActors);
@@ -162,6 +202,34 @@ test('S00 skip-story entry preserves the deterministic native opening AI prefix'
   ).map(actionIdentity)).toEqual(
     nativeEntry.nativeInitialAiTrace.map(actionIdentity)
   );
+  const branch10Start=result.eexTrace.findIndex(
+    (row:any)=>row.offset===0x1e23&&row.opcode===79
+  );
+  const branch11Start=result.eexTrace.findIndex(
+    (row:any)=>row.offset===0x1ecd&&row.opcode===76
+  );
+  const allySide=result.sideTrace.find((row:any)=>row.side==='ally');
+  const enemySide=result.sideTrace.find((row:any)=>row.side==='enemy');
+  expect(branch10Start).toBeGreaterThan(-1);
+  expect(branch11Start).toBeGreaterThan(branch10Start);
+  expect(allySide.startCommandIndex).toBeGreaterThan(branch10Start);
+  // The side loop itself emits no top-level EEX commands, so it shares the
+  // next command index with branch 1/1 while still completing beforehand.
+  expect(allySide.startCommandIndex).toBeLessThanOrEqual(branch11Start);
+  expect(enemySide.startCommandIndex).toBeGreaterThan(branch11Start);
+  const allyControlIndex=result.controlTrace.findIndex(
+    (row:any)=>row.kind==='ai-side'&&row.side==='ally'
+  );
+  const branch11ControlIndex=result.controlTrace.findIndex(
+    (row:any)=>row.kind==='opening-event'
+      &&row.segment===1&&row.branchNumber===1
+  );
+  const enemyControlIndex=result.controlTrace.findIndex(
+    (row:any)=>row.kind==='ai-side'&&row.side==='enemy'
+  );
+  expect(allyControlIndex).toBeGreaterThan(-1);
+  expect(branch11ControlIndex).toBeGreaterThan(allyControlIndex);
+  expect(enemyControlIndex).toBeGreaterThan(branch11ControlIndex);
   expect(result.phaseTransitions).toHaveLength(4);
   expect(result.phaseTransitions.map((phase:any)=>phase.hatchColor))
     .toEqual([45,45,63,45]);

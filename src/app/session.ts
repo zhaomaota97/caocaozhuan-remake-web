@@ -7850,21 +7850,11 @@ export class S00Session {
   }
 
   async runS00OpeningEvent(script:Uint8Array){
-    // 0x44ED93 opens the friendly pass before branch 1/1 materializes the
-    // principal party. Slots 20/18/19 act at this point; lightly deployed
-    // heroes remain outside the eligible status-2 set.
     this.battleScript=script;
-    this.busy=true;
-    try{
-      await this.runAiSide('ally');
-      if(this.battleEnded)return {unsupported:this.lastUnsupported,completed:true};
-    }finally{
-      this.busy=false;
-    }
-    // The live native sequence runs segment 1 branch 0 after the opening ally
-    // pass and before branch 1. This branch was previously skipped because the
-    // handoff was hard-coded to branch 1, which also shifted every following
-    // 0x42D5F1 call by one in the Web trace.
+    // The live native sequence runs segment 1 branch 0 before the opening ally
+    // pass. Its dialogue and slot-210 action must precede the NPC side loop;
+    // the earlier Web order made the loyalist line appear after the units had
+    // already moved and shifted branch 1/1 after both side transactions.
     const branchZero=parseEexBranches(script).find(
       row=>row.segment===1&&row.branch===0
     );
@@ -7885,6 +7875,16 @@ export class S00Session {
           this.busy=false;
         }
       }
+    }
+    // 0x44ED93 opens the friendly pass after branch 1/0 and before branch 1/1
+    // materializes the principal party. Slots 20/18/19 act at this point;
+    // lightly deployed heroes remain outside the eligible status-2 set.
+    this.busy=true;
+    try{
+      await this.runAiSide('ally');
+      if(this.battleEnded)return {unsupported:this.lastUnsupported,completed:true};
+    }finally{
+      this.busy=false;
     }
     const result=await this.runOpeningEvent(script,1,1);
     if(!result.completed||this.battleEnded)return result;

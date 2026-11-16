@@ -4517,3 +4517,18 @@ palette reveal, the three-tick `0x41E405` tail and the subsequent
 `0x403340(...,0x1E) -> 0x42C4E0` thirty-tick hold, approximately 2.1 seconds
 at the native 50 ms tick. The E2E rejects both the previous 0.5-second stop and
 any duration beyond three seconds.
+
+The live S00 control trace
+`analysis/live-startup-20261029-014850/events.jsonl` also exposed an ordering
+error between the opening EEX branches and the first AI passes. At
+`S_00.eex` offset `0x1e23`, branch `1/0` and slot 210's loyalist line run
+before the friendly side loop; only then do NPC slots 18/19/20 move. Branch
+`1/1` materializes Liu Bei, Guan Yu and Zhang Fei afterward, followed by the
+hostile pass. Web had run the friendly pass before branch `1/0`, which shifted
+the line, NPC movement and principal-party appearance relative to each other.
+`runS00OpeningEvent` now preserves the native order
+`branch 0 -> branch 1/0 -> ally pass -> branch 1/1 -> enemy pass`. The focused
+E2E records both side-loop and `runOpeningEvent` call positions and rejects
+the old interleave. It additionally pins the final S00 music selection to the
+native mapped track `8` and verifies that the victory-condition text and first
+displayed player turn are committed before player control returns.
