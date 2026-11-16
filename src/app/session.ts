@@ -4479,6 +4479,13 @@ export class S00Session {
     // part of the transition rather than an assumption about the host size.
     this.renderer.setNativeWindowMaximizedState(false,false);
     await this.renderer.presentNativeBattleEntryTitle(name);
+    // 0x44D427 remains in the title transaction while 0x403340(...,0x1E)
+    // and 0x42C4E0 hold for thirty native ticks. The closing 0x474652 only
+    // runs after that wait, so stopping with the renderer's 10+3 tick fade
+    // alone made SE04.WAV less than one quarter of its native duration.
+    await new Promise<void>(resolve=>window.setTimeout(
+      resolve,Math.max(0,nativeDeadline(performance.now(),30)-performance.now())
+    ));
     nativeStopSound(this.sound);
     // Size the host before the map frame is ready, but do not expose the
     // enlarged startup canvas with only part of the 640x440 title image.

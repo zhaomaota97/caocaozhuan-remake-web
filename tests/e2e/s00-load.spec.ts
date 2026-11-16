@@ -9434,6 +9434,21 @@ test('direct scenario URLs present the native battle-entry title first',async({p
   test.setTimeout(60_000);
   await page.addInitScript(()=>{
     (window as any).__directScenarioTitleSeen=false;
+    (window as any).__directScenarioTitleSoundStartedAt=0;
+    (window as any).__directScenarioTitleSoundDuration=0;
+    const soundTimer=window.setInterval(()=>{
+      const sound=(window as any).nativePort?.session?.sound;
+      if(!sound)return;
+      if(sound.currentId===4
+        &&!(window as any).__directScenarioTitleSoundStartedAt){
+        (window as any).__directScenarioTitleSoundStartedAt=performance.now();
+      }else if(sound.currentId!==4
+        &&(window as any).__directScenarioTitleSoundStartedAt){
+        (window as any).__directScenarioTitleSoundDuration=performance.now()
+          -(window as any).__directScenarioTitleSoundStartedAt;
+        window.clearInterval(soundTimer);
+      }
+    },5);
     const timer=window.setInterval(()=>{
       if((window as any).nativePort?.renderer
         ?.nativeBattleEntryTitleState?.().visible){
@@ -9462,11 +9477,13 @@ test('direct scenario URLs present the native battle-entry title first',async({p
   await expect.poll(()=>page.evaluate(()=>Boolean(
     (window as any).nativePort?.session?.openingComplete
   )),{timeout:45_000}).toBe(true);
-  expect(await page.evaluate(()=>({
+  const result=await page.evaluate(()=>({
     seen:(window as any).__directScenarioTitleSeen,
     titleCanvas:(window as any).__directScenarioTitleCanvas,
+    titleSoundDuration:(window as any).__directScenarioTitleSoundDuration,
     finalMaximized:(window as any).nativePort.renderer.nativeWindowMaximized
-  }))).toEqual({
+  }));
+  expect(result).toMatchObject({
     seen:true,
     titleCanvas:{
       client:[640,440],maximized:false,soundId:4,
@@ -9482,6 +9499,8 @@ test('direct scenario URLs present the native battle-entry title first',async({p
     },
     finalMaximized:true
   });
+  expect(result.titleSoundDuration).toBeGreaterThan(1_900);
+  expect(result.titleSoundDuration).toBeLessThan(3_000);
 });
 
 test('native dialogue choices draw and hit-test the 0x42DE12 rows',async({page})=>{

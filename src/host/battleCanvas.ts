@@ -3594,6 +3594,9 @@ export class BattleCanvas {
     this.nativeStartupSurfaceOwned=true;
     this.draw();
     await waitUntil(nativeDeadline(performance.now(),10));
+    // 0x41E405 finishes its ten palette-reveal frames with the explicit
+    // 0x403340(...,3) -> 0x42C4E0 hold before returning to 0x44D427.
+    await waitUntil(nativeDeadline(performance.now(),3));
   }
 
   nativeBattleEntryTitleState(){

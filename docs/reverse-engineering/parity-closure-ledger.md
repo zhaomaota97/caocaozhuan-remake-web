@@ -4512,4 +4512,8 @@ Because mode zero uses the native loop flags, the cue remains active while the
 LOGO.E5-4 level-name surface is displayed and is stopped by the closing
 `0x474652`. The Web title transition now applies that same stop/start/stop
 order. The direct-scenario E2E samples the title while the native sound state
-still has current id `4`.
+still has current id `4`. Its duration includes the ten-frame `0x41E405`
+palette reveal, the three-tick `0x41E405` tail and the subsequent
+`0x403340(...,0x1E) -> 0x42C4E0` thirty-tick hold, approximately 2.1 seconds
+at the native 50 ms tick. The E2E rejects both the previous 0.5-second stop and
+any duration beyond three seconds.
