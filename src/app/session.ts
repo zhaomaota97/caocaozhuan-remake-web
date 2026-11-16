@@ -8696,9 +8696,11 @@ export class S00Session {
       retireUnit:async(unitId:number,param1:number,param2:number)=>{
         const unit=this.unitByUnitId(unitId);
         if(!unit)return;
-        if(this.replayingS00Checkpoint){
-          this.applyNativeUnitRetirementState(unit,param1,param2);
-        }else await this.presentNativeUnitRetirement(unit,param1,param2);
+        // The S00 checkpoint replays setup commands over an already captured
+        // state page, but opcode 83 is still a presentation instruction.
+        // Collapsing it to the status write cuts out 0x4419B6 entirely and
+        // makes the two scripted opening withdrawals disappear.
+        await this.presentNativeUnitRetirement(unit,param1,param2);
       },
       retireArea:async(command:NativeUnitRetirementCommand)=>{
         if(command.kind!=='area')return;
@@ -8716,9 +8718,9 @@ export class S00Session {
             );
         });
         for(const unit of candidates){
-          if(this.replayingS00Checkpoint){
-            this.applyNativeUnitRetirementState(unit,command.param1,command.param2);
-          }else await this.presentNativeUnitRetirement(unit,command.param1,command.param2);
+          await this.presentNativeUnitRetirement(
+            unit,command.param1,command.param2
+          );
         }
       },
       resetBattlefield:async()=>{

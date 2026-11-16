@@ -19,8 +19,19 @@ test('S00 skip-story entry preserves the deterministic native opening AI prefix'
         session.__s00EntryTraceInstalled=true;
         const sideTrace:any[]=[];
         const controlTrace:any[]=[];
+        const unitRemovals:any[]=[];
         (window as any).__s00SideTrace=sideTrace;
         (window as any).__s00ControlTrace=controlTrace;
+        (window as any).__s00UnitRemovals=unitRemovals;
+        const playUnitRemoval=value.renderer.playUnitRemoval.bind(
+          value.renderer
+        );
+        value.renderer.playUnitRemoval=async(
+          unit:any,mode:number,onSound?:Function
+        )=>{
+          unitRemovals.push({slot:unit.slot,mode});
+          return playUnitRemoval(unit,mode,onSound);
+        };
         const runAiSide=session.runAiSide.bind(session);
         session.runAiSide=async(side:string)=>{
           const row={
@@ -161,6 +172,7 @@ test('S00 skip-story entry preserves the deterministic native opening AI prefix'
       initialAiTrace:(window as any).__s00EntryTrace,
       sideTrace:(window as any).__s00SideTrace,
       controlTrace:(window as any).__s00ControlTrace,
+      unitRemovals:(window as any).__s00UnitRemovals,
       eexTrace:port.session.eexCommandTrace.map((row:any)=>({
         offset:row.offset,opcode:row.opcode
       })),
@@ -230,6 +242,9 @@ test('S00 skip-story entry preserves the deterministic native opening AI prefix'
   expect(allyControlIndex).toBeGreaterThan(-1);
   expect(branch11ControlIndex).toBeGreaterThan(allyControlIndex);
   expect(enemyControlIndex).toBeGreaterThan(branch11ControlIndex);
+  expect(result.unitRemovals).toEqual([
+    {slot:23,mode:0},{slot:24,mode:0},{slot:20,mode:0}
+  ]);
   expect(result.phaseTransitions).toHaveLength(4);
   expect(result.phaseTransitions.map((phase:any)=>phase.hatchColor))
     .toEqual([45,45,63,45]);
@@ -507,4 +522,101 @@ test('S00 scene entry keeps battle labels pending until player command',async({p
   });
   expect(topBar.owned).toBe(false);
   expect(topBar.nonBlack).toBeGreaterThan(10_000);
+});
+
+test('normal first-level entry retains movement and retirement presentation',async({page})=>{
+  test.setTimeout(180_000);
+  const errors:string[]=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.addInitScript(()=>{
+    let port:any;
+    Object.defineProperty(window,'nativePort',{
+      configurable:true,
+      get(){return port;},
+      set(value){
+        port=value;
+        if(!value?.renderer||value.renderer.__presentationAuditInstalled)return;
+        value.renderer.__presentationAuditInstalled=true;
+        const movement:any[]=[];
+        const removals:any[]=[];
+        (window as any).__normalEntryMovement=movement;
+        (window as any).__normalEntryRemovals=removals;
+        const animatePath=value.renderer.animatePath.bind(value.renderer);
+        value.renderer.animatePath=async(
+          unit:any,directions:number[],onStep:Function
+        )=>{
+          const row={
+            slot:unit.slot,directions:[...directions],steps:0,duration:0
+          };
+          movement.push(row);
+          const started=performance.now();
+          const result=await animatePath(unit,directions,(
+            x:number,y:number,direction:number
+          )=>{
+            row.steps++;
+            onStep(x,y,direction);
+          });
+          row.duration=performance.now()-started;
+          return result;
+        };
+        const playUnitRemoval=value.renderer.playUnitRemoval.bind(
+          value.renderer
+        );
+        value.renderer.playUnitRemoval=async(
+          unit:any,mode:number,onSound?:Function
+        )=>{
+          const row={slot:unit.slot,mode,duration:0};
+          removals.push(row);
+          const started=performance.now();
+          const result=await playUnitRemoval(unit,mode,onSound);
+          row.duration=performance.now()-started;
+          return result;
+        };
+      }
+    });
+  });
+  await page.goto('/?newGame=1&mute=1&rngSeed=0');
+  await page.waitForFunction(
+    ()=>Boolean((window as any).nativePort?.session),null,{timeout:120_000}
+  );
+  await page.evaluate(()=>{
+    const timer=window.setInterval(()=>{
+      const current=(window as any).nativePort;
+      if(!current?.session)return;
+      if(current.session.battleStarted){
+        window.clearInterval(timer);
+        return;
+      }
+      const state=current.renderer.nativeDialogueState?.();
+      if(state?.choices){
+        document.querySelector<HTMLButtonElement>(
+          '#dialogue-choices button'
+        )?.click();
+      }else{
+        document.querySelector<HTMLCanvasElement>('#battle')?.dispatchEvent(
+          new PointerEvent('pointerdown',{bubbles:true,button:0})
+        );
+      }
+      current.renderer.pendingBattleTextAdvance?.();
+    },35);
+  });
+  await expect.poll(()=>page.evaluate(()=>Boolean(
+    (window as any).nativePort?.session?.battleStarted
+  )),{timeout:150_000}).toBe(true);
+  const result=await page.evaluate(()=>({
+    movement:(window as any).__normalEntryMovement,
+    removals:(window as any).__normalEntryRemovals,
+    animating:(window as any).nativePort.renderer.animating,
+    unsupported:(window as any).nativePort.session.lastUnsupported
+  }));
+  expect(result.unsupported).toEqual([]);
+  expect(result.animating).toBe(false);
+  expect(result.movement.length).toBeGreaterThan(0);
+  expect(result.movement.every((row:any)=>row.directions.length===row.steps))
+    .toBe(true);
+  expect(result.movement.every((row:any)=>row.duration>0)).toBe(true);
+  expect(result.removals.map((row:any)=>({slot:row.slot,mode:row.mode})))
+    .toEqual([{slot:23,mode:0},{slot:24,mode:0},{slot:20,mode:0}]);
+  expect(result.removals.every((row:any)=>row.duration>0)).toBe(true);
+  expect(errors).toEqual([]);
 });

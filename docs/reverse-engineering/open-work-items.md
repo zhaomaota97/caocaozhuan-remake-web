@@ -166,6 +166,12 @@ E2E file verifies battle labels remain pending through the scene handoff. The
 older text above still says there are two cases because it predates the HUD
 boundary test.
 
+Checkpoint replay no longer bypasses opcode-83 retirement presentation. The
+native branch reaches `0x441744 -> 0x4419B6` for slots 23/24/20, and the Web
+entry trace now records all three mode-0 vanish timelines. A normal no-query
+entry test separately proves scripted and AI movement still call
+`renderer.animatePath` and consume every direction before the player boundary.
+
 Three native semantics closed the remaining differences:
 
 - `0x4061FC +0x600` is `0x43FF54(attacker)` or actor `+0x05 == 0`, not the

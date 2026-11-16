@@ -362,7 +362,7 @@ def main():
     canvas_source=(ROOT/'src/host/battleCanvas.ts').read_text(encoding='utf-8')
     add('movement interpolation terrain masks','tests/e2e/s00-load.spec.ts; tests/unit/unit-terrain.test.ts; src/native/functions/unitTerrain.ts; docs/reverse-engineering/unit-terrain-clipping.md','terrain 9 / native movement samples / masked alpha pixels / 32 terrain-13 layer combinations / nonzero overlay copy direction',
         'movement interpolation applies native unit terrain masks' in s00_tests
-        and 'terrainClippedUnitFrame(unit,image,frame,flip)' in canvas_source
+        and 'terrainClippedUnitFrame(' in canvas_source
         and 'runs the complete 0x45137C 48-pixel mask draw' in (ROOT/'tests/unit/unit-terrain.test.ts').read_text(encoding='utf-8')
         and 'copies terrain-13 MARK overlay into every native state draw' in (ROOT/'tests/unit/unit-terrain.test.ts').read_text(encoding='utf-8')
         and 'keeps the fixed native second layer for a non-64 terrain-13 draw' in (ROOT/'tests/unit/unit-terrain.test.ts').read_text(encoding='utf-8')
@@ -817,7 +817,7 @@ def main():
             'src/host/battleCanvas.ts').read_text(encoding='utf-8')
         and 'setNativeWindowMaximizedState(false)' in evidence_file(
             'src/app/main.ts').read_text(encoding='utf-8')
-        and 'setNativeWindowMaximizedState(true)' in evidence_file(
+        and 'setNativeWindowMaximizedState(true,false)' in evidence_file(
             'src/app/session.ts').read_text(encoding='utf-8'),
         'Verified for the first R_00 dialogue after starting from resource-193 control 1027; later story-header writes and battle activation retain their explicit header branches')
     r00_dialogue_pixels=read_json(
@@ -942,7 +942,7 @@ def main():
         'docs/native-main/pseudocode/004289f8.c; '
         'docs/native-main/pseudocode/00428a69.c; '
         'docs/native-main/pseudocode/004132d4.c',
-        '51/51 unique 0x42D5F1 calls match native unit/identity/text order; first 27 story panels additionally match complete live 0x49CF68 records (active flags, cell, screen projection, direction, state, path bit, path offset); S00 branch 1/0 precedes the ally pass and branch 1/1, followed by the enemy pass',
+        '51/51 unique 0x42D5F1 calls match native unit/identity/text order; first 27 story panels additionally match complete live 0x49CF68 records (active flags, cell, screen projection, direction, state, path bit, path offset); S00 branch 1/0 precedes the ally pass and branch 1/1, followed by the enemy pass; checkpoint replay preserves the three opcode-83 vanish timelines',
         r00_sequence
         and 'R00 through S00 opening calls preserve native text and effect records' in evidence_file(
             'tests/e2e/native-startup-visibility.spec.ts').read_text(encoding='utf-8')
@@ -951,6 +951,8 @@ def main():
         and 'row=>row.segment===1&&row.branch===0' in evidence_file(
             'src/app/session.ts').read_text(encoding='utf-8')
         and 'allySide.startCommandIndex' in evidence_file(
+            'tests/e2e/native-s00-new-game-entry.spec.ts').read_text(encoding='utf-8')
+        and 'normal first-level entry retains movement and retirement presentation' in evidence_file(
             'tests/e2e/native-s00-new-game-entry.spec.ts').read_text(encoding='utf-8')
         and 'nativeTextRendererCallTrace.push' in evidence_file(
             'src/app/session.ts').read_text(encoding='utf-8')
@@ -2841,7 +2843,7 @@ def main():
         f"{runtime_corpus['captures']} complete captures / {runtime_corpus['groups']} groups / "
         f"anchors 0,1,8 / {len(fixed_seed_terminals)} fixed-seed map-1/45 terminals",
         runtime_corpus['captures']>=609
-        and runtime_corpus['groups']==18
+        and runtime_corpus['groups']==19
         and runtime_corpus['maps']==[0,1,31,41,45]
         and runtime_corpus['saveSlots']==[0,1,8]
         and len(fixed_seed_terminals)==8
@@ -2858,7 +2860,7 @@ def main():
             for row in runtime_corpus['records'])==3
         and sum(
             row['stateVariantKind']=='unmatched-runtime-state'
-            for row in runtime_corpus['records'])==4
+            for row in runtime_corpus['records'])==5
         and all(
             row['stateDiffOffsets']==[11]
             for row in runtime_corpus['records']

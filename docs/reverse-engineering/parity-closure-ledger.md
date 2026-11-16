@@ -4532,3 +4532,14 @@ E2E records both side-loop and `runOpeningEvent` call positions and rejects
 the old interleave. It additionally pins the final S00 music selection to the
 native mapped track `8` and verifies that the victory-condition text and first
 displayed player turn are committed before player control returns.
+
+The S00 checkpoint replay had a second presentation shortcut: opcode 83
+normally enters `0x441744 -> 0x4419B6`, but the replay branch wrote only the
+terminal status and occupancy. That removed the three scripted opening vanish
+presentations on slots 23, 24 and 20 even though the final actor state remained
+correct. The checkpoint now suppresses only already-applied map/setup commands;
+unit retirement always runs the native vanish timeline. The opening E2E records
+`playUnitRemoval` at `{23:0}`, `{24:0}` and `{20:0}`. A separate normal-entry
+test uses no `skipStory` flag, advances only the message pump, and requires
+every `animatePath` call to execute one callback per direction with a nonzero
+duration before reaching player control.
