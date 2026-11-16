@@ -4504,3 +4504,12 @@ live 209x172 active window and overlays only its native pressed-button state.
 The captured active window is kept at `tests/fixtures/native-main-menu-window.png`
 and `tools/verify-native-main-menu-client.py` now requires zero pixel
 differences for the active window as well as its client and inactive form.
+
+The battle-entry title transaction also owns the missing `SE04.WAV` cue.
+`0x44D427` first reaches `0x474619 -> 0x4744D4` to stop CD audio and
+`0x474652` to stop the shared sound channel, then calls `0x4746CA(...,4)`.
+Because mode zero uses the native loop flags, the cue remains active while the
+LOGO.E5-4 level-name surface is displayed and is stopped by the closing
+`0x474652`. The Web title transition now applies that same stop/start/stop
+order. The direct-scenario E2E samples the title while the native sound state
+still has current id `4`.

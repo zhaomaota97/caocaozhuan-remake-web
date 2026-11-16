@@ -9443,6 +9443,7 @@ test('direct scenario URLs present the native battle-entry title first',async({p
         (window as any).__directScenarioTitleCanvas={
           client:[renderer.canvas.width,renderer.canvas.height],
           maximized:renderer.nativeWindowMaximized,
+          soundId:(window as any).nativePort.session.sound.currentId,
           topRows:[0,1,2,3].map(y=>Array.from(
             context.getImageData(500,y,1,1).data.slice(0,3)
           )),
@@ -9468,7 +9469,7 @@ test('direct scenario URLs present the native battle-entry title first',async({p
   }))).toEqual({
     seen:true,
     titleCanvas:{
-      client:[640,440],maximized:false,
+      client:[640,440],maximized:false,soundId:4,
       topRows:[
         [0xc0,0xc0,0xc0],[0xd9,0xd9,0xd9],
         [0xf6,0xf6,0xf6],[0xc0,0xc0,0xc0]
@@ -10129,6 +10130,7 @@ test('native resource 193 main menu exposes the four original commands',async({p
     const [borderX,borderY]=template.nativeClientOriginPixels;
     return {
       visible:renderer.nativeMainMenuState().visible,
+      se04Prepared:(window as any).nativePort.audio.hasPrepared(4),
       ids:template.controls.map((row:any)=>row.id),
       x:Math.trunc((metrics.width-windowWidth)/2)
         +borderX+rect[0]+rect[2]/2,
@@ -10137,6 +10139,7 @@ test('native resource 193 main menu exposes the four original commands',async({p
     };
   });
   expect(control.visible).toBe(true);
+  expect(control.se04Prepared).toBe(true);
   expect(control.ids).toEqual([1027,1028,1058,1059]);
   await page.screenshot({path:'test-results/s00-main-menu.png'});
   const mainMenuClient=await page.evaluate(()=>{

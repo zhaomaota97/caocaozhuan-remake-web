@@ -26,6 +26,7 @@ import {
 import {
   nativeMovementSound,nativeScriptSoundCommand,nativeSelectMusicTrack,
   nativeRefreshSoundUi,nativeSoundUpdateWrapper,nativeStopMusic,
+  nativeStopSound,nativePlaySoundAndSetBusy,
   nativeReplayPendingSound,
   NativeMusicState,NativeSoundState
 } from '../native/functions/sound';
@@ -4459,6 +4460,13 @@ export class S00Session {
     const scenario=this.nativeBattleScenarioId&0xff;
     const name=(battleMapNames as readonly string[])[scenario]
       ??`S_${String(scenario).padStart(2,'0')}`;
+    // 0x44D427 starts with 0x474619 -> 0x4744D4 (stop CD audio),
+    // 0x474652 (stop the shared sound channel), then 0x4746CA(id 4).
+    // The title holds SE04.WAV as a looping sound until the entry
+    // transaction reaches its closing 0x474652.
+    nativeStopMusic(this.music);
+    nativeStopSound(this.sound);
+    nativePlaySoundAndSetBusy(this.sound,4);
     // 0x413D13 case 3 leaves the toolbar window alive immediately, while the
     // dynamic map/turn labels remain pending until the opening side passes
     // return player command. Commit that owner before the first map draw.
@@ -4471,6 +4479,7 @@ export class S00Session {
     // part of the transition rather than an assumption about the host size.
     this.renderer.setNativeWindowMaximizedState(false,false);
     await this.renderer.presentNativeBattleEntryTitle(name);
+    nativeStopSound(this.sound);
     // Size the host before the map frame is ready, but do not expose the
     // enlarged startup canvas with only part of the 640x440 title image.
     this.renderer.setNativeWindowMaximizedState(true,false);

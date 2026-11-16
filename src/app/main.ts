@@ -3116,7 +3116,7 @@ void renderer.load().then(async()=>{
   // removal sounds so their first occurrence cannot be consumed by an
   // asynchronous resource load.
   await audio.prepare([
-    0,1,2,6,7,16,17,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37
+    0,1,2,4,6,7,16,17,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37
   ]);
   if(showStartupMenu){
     // 0x40C28C runs before the application menu. Campaign loads from this
