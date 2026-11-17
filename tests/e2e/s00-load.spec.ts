@@ -6263,6 +6263,8 @@ test('compact target resources render the native panel overlay',async({page})=>{
     let overlayItems:number|undefined;
     let staticBorder:number[]|undefined;
     let valuesBorder:number[]|undefined;
+    let staticHeaderPatch:number[]|undefined;
+    let valuesHeaderPatch:number[]|undefined;
     let valuesHeaderWhite=0;
     let informationPresentDuringPanel:boolean|undefined;
     const original=renderer.drawNativeTargetResourceOverlay.bind(renderer);
@@ -6299,9 +6301,16 @@ test('compact target resources render the native panel overlay',async({page})=>{
         ].flatMap(([px,py])=>Array.from(renderer.context.getImageData(
           px,py,1,1
         ).data)) as number[];
-        if(drawn.phase==='static')staticBorder=border;
+        const headerPatch=Array.from(renderer.context.getImageData(
+          x+180,y+8,8,8
+        ).data) as number[];
+        if(drawn.phase==='static'){
+          staticBorder=border;
+          staticHeaderPatch=headerPatch;
+        }
         else if(drawn.phase==='values'){
           valuesBorder=border;
+          valuesHeaderPatch=headerPatch;
           const header=renderer.context.getImageData(
             x,y,192,32
           ).data;
@@ -6332,7 +6341,7 @@ test('compact target resources render the native panel overlay',async({page})=>{
       overlayBranch,
       overlayFrameHeight,
       overlayItems,
-      staticBorder,valuesBorder,
+      staticBorder,valuesBorder,staticHeaderPatch,valuesHeaderPatch,
       valuesHeaderWhite,
       informationBeforePanel,
       informationPresentDuringPanel,
@@ -6349,6 +6358,7 @@ test('compact target resources render the native panel overlay',async({page})=>{
   expect(result.overlayFrameHeight).toBe(2);
   expect(result.overlayItems).toBe(0);
   expect(result.valuesBorder).toEqual(result.staticBorder);
+  expect(result.valuesHeaderPatch).toEqual(result.staticHeaderPatch);
   expect(result.valuesHeaderWhite).toBeGreaterThan(20);
   expect(result.informationBeforePanel).toBe(true);
   expect(result.informationPresentDuringPanel).toBe(false);

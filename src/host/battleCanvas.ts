@@ -1309,6 +1309,7 @@ export class BattleCanvas {
     preDarkFrame:ImageData;
     preDarkFramePhase1:ImageData;
     darkenedFrame:ImageData;
+    darkenedFramePhase1:ImageData;
     shadowPaletteIndex:number;
     animationPhaseOverride?:number;
   };
@@ -8275,6 +8276,14 @@ export class BattleCanvas {
     const darkenedFrame=this.context.getImageData(
       frameX,frameY,captureWidth,captureHeight
     );
+    this.state.memory.writeU8(0x004b3d0d,1);
+    this.draw();
+    this.darkenNativeTargetFrame(
+      frameX,frameY,captureWidth,captureHeight
+    );
+    const darkenedFramePhase1=this.context.getImageData(
+      frameX,frameY,captureWidth,captureHeight
+    );
     this.state.memory.writeU8(0x004b3d0d,animationPhase);
     const classByte5=this.unitRecord(unit).bytes[5]??0xff;
     const normalizedSide=classByte5<4?classByte5:0;
@@ -8290,7 +8299,7 @@ export class BattleCanvas {
       itemValue1:this.unitEquipmentSlots(unit)[1]?.byte2??0xff,
       frameCellX,frameCellY,
       cleanPreDarkFrame,cleanPreDarkFramePhase1,
-      preDarkFrame,preDarkFramePhase1,darkenedFrame,
+      preDarkFrame,preDarkFramePhase1,darkenedFrame,darkenedFramePhase1,
       shadowPaletteIndex,animationPhaseOverride:0
     };
     this.draw();
@@ -21871,104 +21880,45 @@ export class BattleCanvas {
     const frame=overlay.frames[overlay.frameIndex]??overlay.frames[0];
     if(!frame)return;
 
-    const copyRegion=(
-      destination:ImageData,source:ImageData,
-      left:number,top:number,width:number,height:number,
-      sourceWidth=frameWidth
-    )=>{
-      for(let row=0;row<height;row++){
-        const destinationStart=(top+row)*frameWidth*4+left*4;
-        const sourceStart=(top+row)*sourceWidth*4+left*4;
-        destination.data.set(
-          source.data.subarray(sourceStart,sourceStart+width*4),
-          destinationStart
-        );
-      }
-    };
-    let frameImage:ImageData;
-    if(overlay.phase==='static'){
-      frameImage=overlay.darkenedFrame;
-    }else{
-      const base=(
-        overlay.phase==='items'
-          ?(overlay.animationPhaseOverride===1
-            ?overlay.cleanPreDarkFramePhase1:overlay.cleanPreDarkFrame)
-          :(overlay.animationPhaseOverride===1
-            ?overlay.preDarkFramePhase1:overlay.preDarkFrame)
-      );
-      frameImage=new ImageData(
-        new Uint8ClampedArray(base.data),frameWidth,frameHeight
-      );
-      if(overlay.phase==='values'){
-        copyRegion(
-          frameImage,overlay.darkenedFrame,0x30,0x28,0x90,
-          overlay.branch==='detail'?0x48:0x30
-        );
-      }else{
-        copyRegion(frameImage,overlay.darkenedFrame,0x30,0x70,0x90,0x20);
-      }
-    }
+    const frameImage=overlay.animationPhaseOverride===1
+      ?overlay.darkenedFramePhase1:overlay.darkenedFrame;
+    // 0x450984/0x450036 only restore the saved gauge region; the panel border,
+    // header and icons remain on the darkened battlefield surface. Rebuilding
+    // from preDarkFrame brightened the header and dropped those fixed layers
+    // during detail-panel animation.
     c.putImageData(frameImage,outerX,outerY);
     c.save();
 
-    if(overlay.phase==='static'){
-      for(let edge=0;edge<3;edge++){
-        c.fillStyle=this.nativeMapPaletteColor(0x1d+edge);
-        c.fillRect(outerX+frameWidth-3+edge,outerY,1,frameHeight);
-        c.fillRect(outerX,outerY+frameHeight-3+edge,frameWidth,1);
-        if(edge===0){
-          c.fillStyle=this.nativeMapPaletteColor(0x18);
-          c.fillRect(outerX,outerY,frameWidth,1);
-          c.fillRect(outerX,outerY,1,frameHeight);
-        }
-      }
-    }else if(overlay.branch==='compact'){
-      // The compact branch keeps the 0x453C17 frame visible while its two
-      // gauges roll. Its inner value restore does not own the outer border.
-      for(let edge=0;edge<3;edge++){
-        c.fillStyle=this.nativeMapPaletteColor(0x1d+edge);
-        c.fillRect(outerX+frameWidth-3+edge,outerY,1,frameHeight);
-        c.fillRect(outerX,outerY+frameHeight-3+edge,frameWidth,1);
-        if(edge===0){
-          c.fillStyle=this.nativeMapPaletteColor(0x18);
-          c.fillRect(outerX,outerY,frameWidth,1);
-          c.fillRect(outerX,outerY,1,frameHeight);
-        }
-      }
-    }else if(overlay.phase==='values'){
-      for(let edge=0;edge<3;edge++){
-        c.fillStyle=this.nativeMapPaletteColor(0x1d+edge);
-        c.fillRect(outerX+frameWidth-3+edge,outerY+0x28,1,0x48);
-      }
-    }else{
-      for(let edge=0;edge<3;edge++){
-        c.fillStyle=this.nativeMapPaletteColor(0x1d+edge);
-        c.fillRect(outerX+frameWidth-3+edge,outerY+0x70,1,0x20);
-        c.fillRect(outerX+0x30,outerY+frameHeight-3+edge,0x90,1);
+    for(let edge=0;edge<3;edge++){
+      c.fillStyle=this.nativeMapPaletteColor(0x1d+edge);
+      c.fillRect(outerX+frameWidth-3+edge,outerY,1,frameHeight);
+      c.fillRect(outerX,outerY+frameHeight-3+edge,frameWidth,1);
+      if(edge===0){
+        c.fillStyle=this.nativeMapPaletteColor(0x18);
+        c.fillRect(outerX,outerY,frameWidth,1);
+        c.fillRect(outerX,outerY,1,frameHeight);
       }
     }
-    if(overlay.phase==='static'||overlay.branch==='compact'){
-      this.drawNativeFontText(this.nativeUnitName(overlay.unit),textX,panelY+8,{
-        // 0x450036 sets palette 0x12 as the background and the
-        // affiliation-dependent 0xAD/0xAC/0x1F value as the foreground.
-        color:this.nativeScenePaletteColor(0x12),
-        shadowMode:true,
-        shadowColor:this.nativeScenePaletteColor(
-          overlay.shadowPaletteIndex
-        )
-      });
-      this.drawNativeFontText(
-        `Lv${this.unitLevel(overlay.unit)}`,
-        textX+9*8,panelY+8,{
-          color:this.nativeMapPaletteColor(0x12,'#f0f0f0'),
-          shadowMode:false
-        }
-      );
-      this.drawNativeFontText(overlay.className,textX+14*8,panelY+8,{
+    this.drawNativeFontText(this.nativeUnitName(overlay.unit),textX,panelY+8,{
+      // 0x450036 sets palette 0x12 as the background and the
+      // affiliation-dependent 0xAD/0xAC/0x1F value as the foreground.
+      color:this.nativeScenePaletteColor(0x12),
+      shadowMode:true,
+      shadowColor:this.nativeScenePaletteColor(
+        overlay.shadowPaletteIndex
+      )
+    });
+    this.drawNativeFontText(
+      `Lv${this.unitLevel(overlay.unit)}`,
+      textX+9*8,panelY+8,{
         color:this.nativeMapPaletteColor(0x12,'#f0f0f0'),
         shadowMode:false
-      });
-    }
+      }
+    );
+    this.drawNativeFontText(overlay.className,textX+14*8,panelY+8,{
+      color:this.nativeMapPaletteColor(0x12,'#f0f0f0'),
+      shadowMode:false
+    });
 
     const bars:Array<{y:number;value:number;max:number}>=[
       {y:panelY+0x28,value:frame.hp,max:this.unitMaximumHp(overlay.unit)},
@@ -21979,6 +21929,23 @@ export class BattleCanvas {
     ].filter((bar):bar is {y:number;value:number;max:number}=>
       bar!==undefined
     );
+    for(let index=0;index<bars.length;index++){
+      this.drawNativeTargetResourceIcon(
+        {kind:index},textX+8,panelY+0x20+index*0x18
+      );
+    }
+
+    if(overlay.branch==='detail'){
+      const itemY=panelY+0x70;
+      const equipment=this.unitEquipmentSlots(overlay.unit);
+      if((equipment[0]?.itemId??0xff)!==0xff){
+        this.drawNativeTargetResourceIcon({itemSlot:0},textX+0x10,itemY);
+      }
+      if((equipment[1]?.itemId??0xff)!==0xff){
+        this.drawNativeTargetResourceIcon({itemSlot:1},textX+0x68,itemY);
+      }
+    }
+
     if(overlay.phase!=='items')for(let index=0;index<bars.length;index++){
       const bar=bars[index]!;
       const ratio=bar.max===0?0:Math.max(0,Math.min(
@@ -21988,11 +21955,6 @@ export class BattleCanvas {
       c.fillRect(panelX,bar.y,0x80,8);
       if(ratio!==0){
         this.drawNativeTargetResourceBar(index,panelX,bar.y,ratio);
-      }
-      if(overlay.phase==='static'||overlay.branch==='compact'){
-        this.drawNativeTargetResourceIcon(
-          {kind:index},textX+8,panelY+0x20+index*0x18
-        );
       }
       const textStyle={
         color:this.nativeMapPaletteColor(0x12,'#f0f0f0'),
@@ -22015,15 +21977,6 @@ export class BattleCanvas {
     if(overlay.branch==='detail'&&overlay.phase!=='values'){
       const itemY=panelY+0x70;
       const equipment=this.unitEquipmentSlots(overlay.unit);
-      if(
-        overlay.phase==='static'
-        &&(equipment[0]?.itemId??0xff)!==0xff
-      ){
-        this.drawNativeTargetResourceIcon({itemSlot:0},textX+0x10,itemY);
-      }
-      if((equipment[1]?.itemId??0xff)!==0xff){
-        this.drawNativeTargetResourceIcon({itemSlot:1},textX+0x68,itemY);
-      }
       if((equipment[0]?.itemId??0xff)!==0xff){
         this.drawNativeFontText(
           overlay.itemValue0===0xff?'--':String(
