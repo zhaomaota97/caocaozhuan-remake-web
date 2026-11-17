@@ -1830,6 +1830,29 @@ test('dialogue speaker fallback resolves the live character name and actor',asyn
   expect(result.dialogueUnitId).toBe(result.unitId);
 });
 
+test('S00 story dialogue uses live viewport geometry and formatted speaker names',async({page})=>{
+  await page.goto('/?scenario=0&skipStory=1');
+  await expect.poll(()=>page.evaluate(()=>Boolean(
+    (window as any).nativePort?.session?.openingComplete
+  )),{timeout:30_000}).toBe(true);
+  const result=await page.evaluate(()=>{
+    const port=(window as any).nativePort;
+    const renderer=port.renderer;
+    // Force a right-pane transition, as the first S00 speaker does.
+    renderer.dialogueUnitId=7;
+    renderer.dialoguePaneFlag=1;
+    renderer.showNativeDialogueLine('弓兵2','可、可恨……。',235);
+    const metrics=renderer.nativeViewMetrics();
+    return {
+      state:renderer.nativeDialogueState(),metrics
+    };
+  });
+  expect(result.state).toMatchObject({
+    speaker:'弓兵',unitId:235,
+    layout:{panelX:result.metrics.width-0x1c0}
+  });
+});
+
 test('live actor identity drives the native render record',async({page})=>{
   await page.goto('/?scenario=0&skipStory=1');
   await expect.poll(()=>page.evaluate(()=>Boolean(

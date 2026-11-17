@@ -6675,15 +6675,12 @@ export class BattleCanvas {
       offset<0
       ||offset+0x11>this.state.memory.bytes.length
     )return undefined;
-    let length=0;
-    while(
-      length<0x11
-      &&this.state.memory.bytes[offset+length]!==0
-    )length++;
-    if(length===0)return undefined;
-    return new TextDecoder('gbk').decode(
-      this.state.memory.bytes.subarray(offset,offset+length)
-    );
+    const record={bytes:this.state.memory.bytes.subarray(
+      offset-0x37,offset-0x37+NATIVE_CHARACTER_SIZE
+    )};
+    const name=nativeFormatUnitName(record);
+    if(name.length===0)return undefined;
+    return new TextDecoder('gbk').decode(name);
   }
 
   private nativeCharacterIndexForName(name:string):number|undefined{
@@ -18279,8 +18276,11 @@ export class BattleCanvas {
       // sides per text-record owner, then sits above or below the actor.
       const width=0x1b0;
       const height=0x60;
-      const layoutWidth=Math.min(VIEW_W,640);
-      const layoutHeight=Math.min(VIEW_H,440);
+      // 0x455E44/0x455E6B read the live viewport dimensions. The battle
+      // window grows after the 640x440 story scene, so clamping these values
+      // moves the native right-hand pane and lower-row origin into the map.
+      const layoutWidth=VIEW_W;
+      const layoutHeight=VIEW_H;
       const selectedUnit=this.state.units.find(
         unit=>this.unitId(unit)===unitId
       );
@@ -18353,8 +18353,8 @@ export class BattleCanvas {
       c.restore();
       return;
     }
-    const layoutWidth=Math.min(VIEW_W,640);
-    const layoutHeight=Math.min(VIEW_H,440);
+    const layoutWidth=VIEW_W;
+    const layoutHeight=VIEW_H;
     const x=(layoutWidth>>1)-0xa0;
     const y=((layoutHeight-0x5a)>>1)-0x10;
     const width=0x150;
