@@ -10190,7 +10190,7 @@ export class BattleCanvas {
         if(
           this.nativeActorStatusClass(unit)===3
           ||this.unitHidden(unit)||this.unitHp(unit)<=0
-          ||this.hiddenUnits.has(unit)||this.presentationUnits.has(unit)
+          ||this.hiddenUnits.has(unit)
         )continue;
         const image=this.unitImage(unit);
         if(!image)continue;

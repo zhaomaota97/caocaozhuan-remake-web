@@ -1853,7 +1853,7 @@ test('S00 story dialogue uses live viewport geometry and formatted speaker names
   });
 });
 
-test('S00 scripted appearance binds camera centering and transition slices',async({page})=>{
+test('S00 scripted appearance centers camera and paints movement poses',async({page})=>{
   await page.goto('/?scenario=0&skipStory=1');
   await expect.poll(()=>page.evaluate(()=>Boolean(
     (window as any).nativePort?.session?.openingComplete
@@ -1876,23 +1876,10 @@ test('S00 scripted appearance binds camera centering and transition slices',asyn
         other.hidden=true;
       }
     }
-    // The host binding is shared by transition-capable actors. Force the
-    // captured native class byte so this test reaches all twelve slices.
-    port.state.memory.writeU8(0x004a1b68+32*0x48+0x2b,0x31);
     renderer.centerCameraOnCell(0,16);
     renderer.syncNativeViewCamera();
     const before=renderer.nativeViewMetrics();
-    const slices:number[]=[];
     let cameraSyncs=0;
-    const originalSlice=renderer.drawNativeScriptedAppearanceSlice.bind(
-      renderer
-    );
-    renderer.drawNativeScriptedAppearanceSlice=(
-      target:any,slice:number,x:number,y:number
-    )=>{
-      slices.push(slice);
-      return originalSlice(target,slice,x,y);
-    };
     const originalSync=renderer.syncNativeViewCamera.bind(renderer);
     renderer.syncNativeViewCamera=()=>{cameraSyncs++;originalSync();};
     for(const actorId of actorIds){
@@ -1900,23 +1887,62 @@ test('S00 scripted appearance binds camera centering and transition slices',asyn
     }
     port.session.dialogue.setSkipPresentation(false);
     const paths:number[][]=[];
+    const animateResults:boolean[]=[];
     const originalAnimate=renderer.animatePath.bind(renderer);
     renderer.animatePath=async(target:any,path:number[],onStep:Function)=>{
       paths.push([...path]);
-      return originalAnimate(target,path,onStep);
+      const rendered=await originalAnimate(target,path,onStep);
+      animateResults.push(rendered);
+      return rendered;
+    };
+    const posePositions=new Set<string>();
+    let poseRenderCalls=0;
+    let poseState:any;
+    const originalClipped=renderer.terrainClippedUnitFrame.bind(renderer);
+    renderer.terrainClippedUnitFrame=(
+      candidate:any,image:CanvasImageSource,frame:number,mirrored:boolean
+    )=>{
+      if(candidate===unit)poseRenderCalls++;
+      return originalClipped(candidate,image,frame,mirrored);
+    };
+    const originalDrawUnitAt=renderer.drawUnitAt.bind(renderer);
+    renderer.drawUnitAt=(
+      target:any,pixelX:number,pixelY:number,frame:number,flip:boolean
+    )=>{
+      const result=originalDrawUnitAt(target,pixelX,pixelY,frame,flip);
+      if(target===unit){
+        posePositions.add(`${pixelX},${pixelY}`);
+        poseState??={
+          status:renderer.nativeActorStatusClass(unit),
+          hidden:renderer.unitHidden(unit),
+          hp:renderer.unitHp(unit),
+          hiddenSet:renderer.hiddenUnits.has(unit),
+          campaignMap:Boolean(renderer.campaignMap),
+          startupOwned:Boolean(renderer.nativeStartupSurfaceOwned),
+          startupVideo:Boolean(renderer.nativeStartupVideoFrame),
+          suppression:renderer.nativeDrawSuppressionDepth,
+          suspended:renderer.nativePresentationDrawSuspended,
+          frameDrawn:renderer.nativePresentationFrameDrawn
+          ,image:Boolean(renderer.unitImage(unit))
+        };
+      }
+      return result;
     };
     for(const [actorId,x] of [[32,11],[3,10],[33,12]] as const){
       await port.session.eexEventHost().moveActor(actorId,x,5,2);
     }
+    renderer.terrainClippedUnitFrame=originalClipped;
+    renderer.drawUnitAt=originalDrawUnitAt;
     renderer.animatePath=originalAnimate;
-    renderer.drawNativeScriptedAppearanceSlice=originalSlice;
     renderer.syncNativeViewCamera=originalSync;
     const after=renderer.nativeViewMetrics();
     return {
-      slices,cameraSyncs,
+      cameraSyncs,
+      animatingBeforeMove:renderer.animating,
       before:{cameraX:before.cameraX,cameraY:before.cameraY},
       after:{cameraX:after.cameraX,cameraY:after.cameraY},
-      paths,
+      paths,animateResults,posePositions:posePositions.size,poseRenderCalls,
+      poseState,
       actors:actorIds.map(actorId=>{
         const row=port.state.units.find((candidate:any)=>
           candidate.unitId===actorId
@@ -1927,11 +1953,20 @@ test('S00 scripted appearance binds camera centering and transition slices',asyn
       })
     };
   });
-  expect(result.slices).toEqual([4,8,12,16,20,24,28,32,36,40,44,48]);
   expect(result.cameraSyncs).toBeGreaterThan(0);
   expect(result.after).not.toEqual(result.before);
   expect(result.paths).toHaveLength(3);
   expect(result.paths.every(path=>path.length>0)).toBe(true);
+  expect(result.animateResults).toEqual([true,true,true]);
+  expect(result.animatingBeforeMove).toBe(false);
+  expect(result.poseState).toMatchObject({
+    status:2,hidden:false,hiddenSet:false,campaignMap:false,
+    startupOwned:false,startupVideo:false,suppression:0,
+    suspended:false,frameDrawn:false,image:true
+  });
+  expect(result.poseState.hp).toBeGreaterThan(0);
+  expect(result.posePositions).toBeGreaterThan(2);
+  expect(result.poseRenderCalls).toBeGreaterThan(2);
   expect(result.actors).toEqual([
     {actorId:32,status:2,x:11,y:5},
     {actorId:3,status:2,x:10,y:5},
