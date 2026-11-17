@@ -6,8 +6,13 @@ import {
 /** Original 0x415B0F opcode 9 wait command. */
 export const nativeEexWaitHandler=defineNativeFunction(
   {address:'0x00415B0F',name:'FUN_00415b0f',evidence:'docs/native-main/pseudocode/00415b0f.c'},
-  (ticks:number):{status:1|5;ticks?:number}=>
-    (ticks>>>0)===0x80000000?{status:5}:{status:1,ticks:ticks>>>0}
+  (ticks:number):{status:1|5;ticks?:number}=>{
+    const value=ticks>>>0;
+    if(value===0x80000000)return {status:5};
+    // 0x415B0F calls 0x42C522 -> 0x42C4CB, which doubles the requested
+    // count before scheduling the native 0x403340 wait.
+    return {status:1,ticks:(value<<1)>>>0};
+  }
 );
 
 /** Original 0x4142B2 opcode 11 script flag write. */

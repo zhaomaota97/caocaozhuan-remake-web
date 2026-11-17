@@ -307,7 +307,7 @@ describe('native EEX container and command reader',()=>{
       {offset:18,opcode:0,parameters:[]}
     ],host);
     expect(result).toEqual({unsupported:[],completed:true});
-    expect(events).toEqual(['show:32','wait:2','terrain:13:5:0','flash:146']);
+    expect(events).toEqual(['show:32','wait:4','terrain:13:5:0','flash:146']);
   });
 
   it('routes opcodes 23 and 24 to the native header surfaces',async()=>{
@@ -854,7 +854,7 @@ describe('native EEX container and command reader',()=>{
     ],host,{continueAfterStatusTwo:true})).toEqual({
       unsupported:[],completed:true
     });
-    expect(events).toEqual(['wait:5']);
+    expect(events).toEqual(['wait:10']);
 
     let scriptMode:number|undefined;
     expect(await runEexProgram([

@@ -1172,6 +1172,10 @@ export class BattleCanvas {
   private drawScheduled=false;
   private nativePresentationDrawSuspended=false;
   private nativePresentationFrameDrawn=false;
+  private nativeDialogueActionFrame?:{
+    unit:S00UnitView;action:number;surfaceOffset:number;
+    x:number;y:number;width:number;height:number;callIndex:number;
+  };
   private nativeActionPresentationClock?:{
     wasAnimating:boolean;previousPhase:number|undefined;
   };
@@ -6795,6 +6799,10 @@ export class BattleCanvas {
     this.dialogueChoiceFadeFrame=0;
     this.dialogueChoiceInputReady=false;
     this.dialoguePanelLayout=undefined;
+    // The native dialogue restores its saved panel surface; the preceding
+    // action frame was only being retained while that dialogue owned the
+    // composite. Opcode 83 starts the next native presentation immediately.
+    this.nativeDialogueActionFrame=undefined;
     this.draw();
     // 0x42D5F1 returns into the already-active 0x429908 iteration. If its
     // scheduled wait has elapsed while dialogue blocked the loop, that
@@ -10206,6 +10214,7 @@ export class BattleCanvas {
           );
         }
       }
+      this.drawNativeDialogueActionFrame();
       this.drawAttackPresentation();
       this.drawNativeAttackEffectOverlay();
       this.drawNativeItemActionOverlay();
@@ -10614,6 +10623,9 @@ export class BattleCanvas {
     unit:S00UnitView,action:number,surfaceOffset:number,
     x:number,y:number,width:number,height:number,callIndex=0
   ):boolean{
+    if(this.nativeDialogueActionFrame?.unit===unit){
+      this.nativeDialogueActionFrame=undefined;
+    }
     const spec=nativeUnitActionFrameSpec(
       action,surfaceOffset,callIndex,this.unitDirection(unit)
     );
@@ -10656,13 +10668,30 @@ export class BattleCanvas {
     if(clipped){
       this.context.drawImage(clipped,x,y);
       this.nativePresentationFrameDrawn=true;
+      this.nativeDialogueActionFrame={
+        unit,action:action&0xff,surfaceOffset:surfaceOffset>>>0,
+        x,y,width,height,callIndex
+      };
       return true;
     }
     this.drawFrame(
       image,0,0,width,height,x,y,width,height,mirrored
     );
     this.nativePresentationFrameDrawn=true;
+    this.nativeDialogueActionFrame={
+      unit,action:action&0xff,surfaceOffset:surfaceOffset>>>0,
+      x,y,width,height,callIndex
+    };
     return true;
+  }
+
+  private drawNativeDialogueActionFrame():void{
+    const frame=this.nativeDialogueActionFrame;
+    if(!frame||!this.dialogueView)return;
+    this.drawNativeUnitActionFrame(
+      frame.unit,frame.action,frame.surfaceOffset,
+      frame.x,frame.y,frame.width,frame.height,frame.callIndex
+    );
   }
 
   captureNativePresentationSurface(

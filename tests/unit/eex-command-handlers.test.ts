@@ -10,7 +10,7 @@ import {
 
 describe('native discrete EEX command handlers',()=>{
   it('preserves wait, flags and script mode reads',()=>{
-    expect(nativeEexWaitHandler(12)).toEqual({status:1,ticks:12});
+    expect(nativeEexWaitHandler(12)).toEqual({status:1,ticks:24});
     expect(nativeEexWaitHandler(0x80000000)).toEqual({status:5});
     expect(nativeEexFlagHandler(7,1)).toEqual({status:1,index:7,value:1});
     expect(nativeEexFlagHandler(7,0)).toEqual({status:1,index:7,value:0});

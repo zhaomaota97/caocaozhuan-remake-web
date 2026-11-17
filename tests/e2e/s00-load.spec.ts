@@ -12074,11 +12074,14 @@ test('S00 archer reaction actions stay in their native cell',async({page})=>{
     port.state.memory.writeU8(address+7,unit.y);
     port.state.memory.writeU32(address+0x10,Math.max(1,unit.hp));
     const frames:any[]=[];
+    let dialogueDraws=0;
+    let dialogueActive=false;
     const draw=renderer.drawNativeUnitActionFrame.bind(renderer);
     renderer.drawNativeUnitActionFrame=(
       actionUnit:any,action:number,offset:number,
       x:number,y:number,width:number,height:number,index:number
     )=>{
+      if(dialogueActive)dialogueDraws++;
       const metrics=renderer.nativeViewMetrics();
       frames.push({action,x,y,
         expectedX:actionUnit.x*48-metrics.cameraX,
@@ -12091,12 +12094,17 @@ test('S00 archer reaction actions stay in their native cell',async({page})=>{
     await port.session.eexEventHost().actorAction(
       unit.unitId,4,false,false
     );
+    dialogueActive=true;
+    renderer.showNativeDialogueLine('弓兵2','可、可恨……。',unit.unitId);
+    dialogueActive=false;
+    renderer.hideNativeDialogue();
     renderer.drawNativeUnitActionFrame=draw;
-    return frames;
+    return {frames,dialogueDraws};
   });
-  expect(result.map((frame:any)=>frame.action)).toEqual([3,4]);
-  expect(result.every((frame:any)=>
+  expect(result.frames.map((frame:any)=>frame.action)).toEqual([3,4,4]);
+  expect(result.frames.every((frame:any)=>
     frame.x===frame.expectedX&&frame.y===frame.expectedY)).toBe(true);
+  expect(result.dialogueDraws).toBe(1);
 });
 
 test('death and retreat use distinct native removal modes and sounds',async({page})=>{
