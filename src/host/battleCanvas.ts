@@ -3,6 +3,10 @@ import {
   type S00State,type S00UnitView
 } from '../native/state/s00';
 import {NATIVE_RUNTIME_MODE_BASE} from '../native/state/tables';
+import {
+  cycleNativePlaybackRate,nativePlaybackRate,nativePlaybackNowMs,
+  playbackIntervalMs,subscribeNativePlaybackRate,waitForPlaybackDeadline
+} from './playbackClock';
 import nativeBattleTextAssets from
   '../../data/mappings/native-battle-text-assets.json';
 import nativeClassNames from
@@ -1690,19 +1694,40 @@ export class BattleCanvas {
     titleText.textContent='\u4e09\u56fd\u5fd7\u66f9\u64cd\u4f20';
     const titleControls=document.createElement('span');
     titleControls.className='native-window-controls';
+    const speedButton=document.createElement('button');
+    speedButton.type='button';
+    speedButton.className='native-speed-control';
+    speedButton.dataset.windowControl='speed';
+    const syncSpeedButton=()=>{
+      const rate=nativePlaybackRate();
+      speedButton.textContent=`${rate}x`;
+      speedButton.dataset.speed=String(rate);
+      speedButton.setAttribute('aria-label',`\u6e38\u620f\u500d\u901f\uff1a${rate}\u500d`);
+      speedButton.title=`\u6e38\u620f\u500d\u901f\uff1a${rate}\u500d\uff0c\u70b9\u51fb\u5207\u6362`;
+    };
+    syncSpeedButton();
+    speedButton.addEventListener('click',event=>{
+      event.preventDefault();
+      event.stopPropagation();
+      cycleNativePlaybackRate();
+    });
     const minimizeButton=document.createElement('button');
     minimizeButton.type='button';
+    minimizeButton.dataset.windowControl='minimize';
     minimizeButton.textContent='\u2212';
     minimizeButton.setAttribute('aria-label','\u6700\u5c0f\u5316');
     const maximizeButton=document.createElement('button');
     maximizeButton.type='button';
+    maximizeButton.dataset.windowControl='maximize';
     maximizeButton.textContent='\u25a1';
     maximizeButton.setAttribute('aria-label','\u6700\u5927\u5316');
     const closeButton=document.createElement('button');
     closeButton.type='button';
+    closeButton.dataset.windowControl='close';
     closeButton.textContent='\u00d7';
     closeButton.setAttribute('aria-label','\u5173\u95ed');
-    titleControls.append(minimizeButton,maximizeButton,closeButton);
+    titleControls.append(speedButton,minimizeButton,maximizeButton,closeButton);
+    subscribeNativePlaybackRate(syncSpeedButton);
     const applyWindowMode=()=>{
       this.windowFrame.dataset.minimized=String(this.nativeWindowMinimized);
       this.draw();
@@ -2426,23 +2451,31 @@ export class BattleCanvas {
         this.draw();
       });
     });
-    window.setInterval(()=>{
-      // 0x455CB2 owns the idle 0x406730 advance after battle mode three is
-      // active. Startup menus and the R00 campaign/story loop are separate
-      // native state machines; running this clock there changed +5 while the
-      // native effect trace kept it at zero.
-      if(
-        this.animating
-        ||this.state.memory.readU8(NATIVE_RUNTIME_MODE_BASE)!==3
-      )return;
-      nativeIncrementActorByte05(this.configRecord());
-      this.nativeFireOverlayFrame=this.animationPhase()&3;
-      this.refreshNativePointerHover();
-      this.draw();
-    },NATIVE_IDLE_WAIT_MS);
-    window.setInterval(()=>{
-      this.requestNativeEffectSequenceTick();
-    },NATIVE_TICK_MS);
+    let nativeIdleTimer:number|undefined;
+    let nativeEffectTimer:number|undefined;
+    const restartNativeTimers=()=>{
+      if(nativeIdleTimer!==undefined)window.clearInterval(nativeIdleTimer);
+      if(nativeEffectTimer!==undefined)window.clearInterval(nativeEffectTimer);
+      nativeIdleTimer=window.setInterval(()=>{
+        // 0x455CB2 owns the idle 0x406730 advance after battle mode three is
+        // active. Startup menus and the R00 campaign/story loop are separate
+        // native state machines; running this clock there changed +5 while the
+        // native effect trace kept it at zero.
+        if(
+          this.animating
+          ||this.state.memory.readU8(NATIVE_RUNTIME_MODE_BASE)!==3
+        )return;
+        nativeIncrementActorByte05(this.configRecord());
+        this.nativeFireOverlayFrame=this.animationPhase()&3;
+        this.refreshNativePointerHover();
+        this.draw();
+      },playbackIntervalMs(NATIVE_IDLE_WAIT_MS));
+      nativeEffectTimer=window.setInterval(()=>{
+        this.requestNativeEffectSequenceTick();
+      },playbackIntervalMs(NATIVE_TICK_MS));
+    };
+    restartNativeTimers();
+    subscribeNativePlaybackRate(restartNativeTimers);
   }
 
   /**
@@ -3146,7 +3179,7 @@ export class BattleCanvas {
       }
       if(request.kind==='delay'){
         await new Promise<void>(resolve=>window.setTimeout(
-          resolve,Math.max(0,request.milliseconds??0)
+          resolve,playbackIntervalMs(Math.max(0,request.milliseconds??0))
         ));
         if(generation!==this.nativeStartupPresentationGeneration)return;
         continue;
@@ -3179,11 +3212,11 @@ export class BattleCanvas {
         this.nativeStartupPaletteLevel=level;
         trace.levels.push(level);
         this.draw();
-        await waitUntil(nativeDeadline(performance.now(),1));
+        await waitUntil(nativeDeadline(nativePlaybackNowMs(),1));
       }
       this.nativeStartupPaletteLevel=10;
       this.draw();
-      await waitUntil(nativeDeadline(performance.now(),3));
+      await waitUntil(nativeDeadline(nativePlaybackNowMs(),3));
       return;
     }
     for(let level=10;level>=0;level--){
@@ -3191,7 +3224,7 @@ export class BattleCanvas {
       this.nativeStartupPaletteLevel=level;
       trace.levels.push(level);
       this.draw();
-      await waitUntil(nativeDeadline(performance.now(),1));
+      await waitUntil(nativeDeadline(nativePlaybackNowMs(),1));
     }
   }
 
@@ -3489,12 +3522,12 @@ export class BattleCanvas {
           frame.data[offset+2]=(shaded[index*3+2]??0)*0x10;
         }
         this.context.putImageData(frame,0,0);
-        await waitUntil(nativeDeadline(performance.now(),1));
+        await waitUntil(nativeDeadline(nativePlaybackNowMs(),1));
       }
     }finally{
       this.context.putImageData(original,0,0);
     }
-    await waitUntil(nativeDeadline(performance.now(),3));
+    await waitUntil(nativeDeadline(nativePlaybackNowMs(),3));
     // 0x41E405 restores the full palette, waits three native ticks, then calls
     // 0x475F45 to resume and repaint the five suspended owner controls. The
     // Canvas host keeps those layers in one surface, so the equivalent owner
@@ -3598,10 +3631,10 @@ export class BattleCanvas {
     this.nativeBattleEntryTitleImage=title;
     this.nativeStartupSurfaceOwned=true;
     this.draw();
-    await waitUntil(nativeDeadline(performance.now(),10));
+    await waitUntil(nativeDeadline(nativePlaybackNowMs(),10));
     // 0x41E405 finishes its ten palette-reveal frames with the explicit
     // 0x403340(...,3) -> 0x42C4E0 hold before returning to 0x44D427.
-    await waitUntil(nativeDeadline(performance.now(),3));
+    await waitUntil(nativeDeadline(nativePlaybackNowMs(),3));
   }
 
   nativeBattleEntryTitleState(){
@@ -3616,12 +3649,12 @@ export class BattleCanvas {
       this.nativeProgressGaugeDisplay=step&0xff;
       this.nativeProgressGaugeFrames.push(this.nativeProgressGaugeDisplay);
       this.draw();
-      await waitUntil(nativeDeadline(performance.now(),3));
+      await waitUntil(nativeDeadline(nativePlaybackNowMs(),3));
     }
     this.nativeProgressGaugeDisplay=final&0xff;
     this.nativeProgressGaugeFrames.push(this.nativeProgressGaugeDisplay);
     this.draw();
-    await waitUntil(nativeDeadline(performance.now(),1));
+    await waitUntil(nativeDeadline(nativePlaybackNowMs(),1));
     this.nativeProgressGaugeDisplay=undefined;
     this.draw();
   }
@@ -3729,7 +3762,7 @@ export class BattleCanvas {
       this.nativeBattleGameOverPromptTimer=undefined;
       if(!this.nativeBattleGameOverVisible)return;
       releasePresentationWait();
-    },0x32*NATIVE_TICK_MS);
+    },playbackIntervalMs(0x32*NATIVE_TICK_MS));
     let activeFramePending=true;
     void runNativeBattleModeEntry42c0a2Async({
       mainWindow:this.canvas,
@@ -3748,7 +3781,7 @@ export class BattleCanvas {
       },
       waitActiveFrame:async()=>{
         activeFramePending=false;
-        await waitUntil(nativeDeadline(performance.now(),1));
+        await waitUntil(nativeDeadline(nativePlaybackNowMs(),1));
       },
       waitPresentationTicks:async()=>{
         await presentationWait;
@@ -3867,7 +3900,7 @@ export class BattleCanvas {
       this.nativeBattleExitFadeStep=step;
       this.nativeBattleExitFadeHistory.push(step);
       this.draw();
-      await waitUntil(nativeDeadline(performance.now(),1));
+      await waitUntil(nativeDeadline(nativePlaybackNowMs(),1));
     }
     this.nativeBattleExitFadeStep=10;
     this.draw();
@@ -6512,7 +6545,7 @@ export class BattleCanvas {
       const state=record.bytes[0x30]!|(record.bytes[0x31]!<<8);
       if(state!==2)return;
       await new Promise<void>(resolve=>{
-        setTimeout(resolve,NATIVE_TICK_MS);
+        setTimeout(resolve,playbackIntervalMs(NATIVE_TICK_MS));
       });
     }
     throw new RangeError(
@@ -6538,7 +6571,9 @@ export class BattleCanvas {
     }:undefined;
   }
 
-  private async tickNativeEffectSequences(nowMs=performance.now()):Promise<void>{
+  private async tickNativeEffectSequences(
+    nowMs=nativePlaybackNowMs()
+  ):Promise<void>{
     if(!this.nativeBattleEffectTable)return;
     // Native 0x42D5F1 owns a blocking dialogue loop after 0x413661 enters it.
     // The scene loop does not return to 0x429C95/0x42A361 until that panel is
@@ -6735,7 +6770,7 @@ export class BattleCanvas {
     this.dialogueChoiceHover=-1;
     this.dialogueChoicePressed=index;
     this.draw();
-    await waitUntil(nativeDeadline(performance.now(),2));
+    await waitUntil(nativeDeadline(nativePlaybackNowMs(),2));
   }
 
   setNativeDialogueChoiceHover(index:number|undefined):void{
@@ -6763,11 +6798,11 @@ export class BattleCanvas {
       this.dialogueChoiceFadeFrames.push(this.dialogueChoiceFadeFrame);
       this.draw();
       this.dialogueChoiceFadeTimer=window.setTimeout(
-        tick,NATIVE_TICK_MS
+        tick,playbackIntervalMs(NATIVE_TICK_MS)
       );
     };
     this.dialogueChoiceFadeTimer=window.setTimeout(
-      tick,NATIVE_TICK_MS
+      tick,playbackIntervalMs(NATIVE_TICK_MS)
     );
   }
 
@@ -7931,7 +7966,7 @@ export class BattleCanvas {
   async showBattleText(unit:S00UnitView,text:string,ticks=24){
     this.battleText={unit,text};
     this.draw();
-    await waitUntil(nativeDeadline(performance.now(),ticks));
+    await waitUntil(nativeDeadline(nativePlaybackNowMs(),ticks));
     if(this.battleText?.unit===unit&&this.battleText.text===text)this.battleText=undefined;
     this.draw();
   }
@@ -8065,7 +8100,7 @@ export class BattleCanvas {
     this.nativeEquipmentGrowthTimer=window.setTimeout(()=>{
       this.nativeEquipmentGrowthTimer=undefined;
       this.draw();
-    },0x28*NATIVE_TICK_MS);
+    },playbackIntervalMs(0x28*NATIVE_TICK_MS));
   }
 
   dismissNativeBattleHint():void{
@@ -8103,7 +8138,7 @@ export class BattleCanvas {
     for(const frame of frames){
       this.battleText={unit,text:`HP ${frame.hp}   MP ${frame.mp}`};
       this.draw();
-      await waitUntil(nativeDeadline(performance.now(),1));
+      await waitUntil(nativeDeadline(nativePlaybackNowMs(),1));
     }
     // 0x450984 ends with 4 or 8 native ticks depending on its final
     // parameter. 0x405889 passes that value through, and 0x44DF61 always
@@ -8303,16 +8338,16 @@ export class BattleCanvas {
       shadowPaletteIndex,animationPhaseOverride:0
     };
     this.draw();
-    await waitUntil(nativeDeadline(performance.now(),1));
+    await waitUntil(nativeDeadline(nativePlaybackNowMs(),1));
     if(animateValues){
       overlay.phase='values';
       for(let index=0;index<frames.length;index++){
         overlay.animationPhaseOverride=index%2===1?1:0;
         overlay.frameIndex=index;
         this.draw();
-        await waitUntil(nativeDeadline(performance.now(),1));
+        await waitUntil(nativeDeadline(nativePlaybackNowMs(),1));
       }
-      if(detail)await waitUntil(nativeDeadline(performance.now(),4));
+      if(detail)await waitUntil(nativeDeadline(nativePlaybackNowMs(),4));
     }
     if(itemFrames!==0){
       overlay.phase='items';
@@ -8320,10 +8355,10 @@ export class BattleCanvas {
         overlay.animationPhaseOverride=index%2===1?1:0;
         overlay.itemFrameOffset=index+1;
         this.draw();
-        await waitUntil(nativeDeadline(performance.now(),1));
+        await waitUntil(nativeDeadline(nativePlaybackNowMs(),1));
       }
     }
-    await waitUntil(nativeDeadline(performance.now(),finalWait));
+    await waitUntil(nativeDeadline(nativePlaybackNowMs(),finalWait));
     overlay.itemFrameOffset=0;
     if(this.nativeTargetResourceOverlay===overlay){
       this.nativeTargetResourceOverlay=undefined;
@@ -8386,7 +8421,7 @@ export class BattleCanvas {
           commonOffset,commonOffset+0x2a8
         )},
         call:()=>0,
-        waitTicks:ticks=>waitUntil(nativeDeadline(performance.now(),ticks)),
+        waitTicks:ticks=>waitUntil(nativeDeadline(nativePlaybackNowMs(),ticks)),
         loadResource:offset=>
           offset===0x20800?work
             :offset===portraitOffset?source
@@ -8512,7 +8547,7 @@ export class BattleCanvas {
           surfaceOffset:(_index:number,x:number,y:number)=>y*VIEW_W+x
         }}),
         beginPresentation:()=>{},endPresentation:()=>{},
-        waitTicks:ticks=>waitUntil(nativeDeadline(performance.now(),ticks))
+        waitTicks:ticks=>waitUntil(nativeDeadline(nativePlaybackNowMs(),ticks))
       }
     );
     this.storyActors.delete(slot);
@@ -8534,7 +8569,7 @@ export class BattleCanvas {
       actor.backgroundIndices=background;
       await this.presentStoryActorFrames(actor);
       this.storyActors.set(actor.slot,actor);
-      await waitUntil(nativeDeadline(performance.now(),1));
+      await waitUntil(nativeDeadline(nativePlaybackNowMs(),1));
     }
     return true;
   }
@@ -8576,19 +8611,16 @@ export class BattleCanvas {
     if(count===0)return;
     await new Promise<void>(resolve=>{
       let settled=false;
-      let timer:ReturnType<typeof setTimeout>;
       const finish=()=>{
         if(settled)return;
         settled=true;
-        clearTimeout(timer);
         this.pendingStoryTextAdvance=undefined;
         resolve();
       };
       this.pendingStoryTextAdvance=finish;
-      timer=setTimeout(
-        finish,
-        Math.max(0,nativeDeadline(performance.now(),count)-performance.now())
-      );
+      void waitForPlaybackDeadline(
+        nativeDeadline(nativePlaybackNowMs(),count)
+      ).then(finish);
     });
   }
 
@@ -8601,11 +8633,9 @@ export class BattleCanvas {
     await new Promise<void>(resolve=>{
       let settled=false;
       let mode=10;
-      let timer:ReturnType<typeof setTimeout>;
       const finish=()=>{
         if(settled)return;
         settled=true;
-        clearTimeout(timer);
         this.pendingStoryTextAdvance=undefined;
         this.setNativeCursorMode(0);
         resolve();
@@ -8616,9 +8646,13 @@ export class BattleCanvas {
         if(settled)return;
         mode^=1;
         this.setNativeCursorMode(mode);
-        timer=setTimeout(toggle,NATIVE_TICK_MS*3);
+        void waitForPlaybackDeadline(
+          nativeDeadline(nativePlaybackNowMs(),3)
+        ).then(toggle);
       };
-      timer=setTimeout(toggle,NATIVE_TICK_MS*3);
+      void waitForPlaybackDeadline(
+        nativeDeadline(nativePlaybackNowMs(),3)
+      ).then(toggle);
     });
   }
 
@@ -8635,7 +8669,7 @@ export class BattleCanvas {
     for(let frame=0;frame<5;frame++){
       darkened=this.nativeDarkenedCanvasImage(source,frame,inverse);
       this.context.putImageData(darkened,0,0x168);
-      await waitUntil(nativeDeadline(performance.now(),2));
+      await waitUntil(nativeDeadline(nativePlaybackNowMs(),2));
     }
     this.storyTextBackdrop=darkened;
     this.storyTextHistoryRestorePending=false;
@@ -8940,7 +8974,7 @@ export class BattleCanvas {
 
   async resetBattlefield(){
     this.draw();
-    await waitUntil(nativeDeadline(performance.now(),30));
+    await waitUntil(nativeDeadline(nativePlaybackNowMs(),30));
     this.draw();
   }
 
@@ -10001,22 +10035,20 @@ export class BattleCanvas {
     if(!this.nativePreviewPacingEnabled)return;
     let remaining=frameCount|0;
     while(remaining!==0){
-      const deadline=nativeDeadline(performance.now(),2);
+      const deadline=nativeDeadline(nativePlaybackNowMs(),2);
       if(this.nativePreviewMouseAction()!==0)return;
       await new Promise<void>(resolve=>{
         let settled=false;
-        let timer:ReturnType<typeof setTimeout>;
         const finish=()=>{
           if(settled)return;
           settled=true;
-          clearTimeout(timer);
           if(this.pendingNativePreviewAdvance===finish){
             this.pendingNativePreviewAdvance=undefined;
           }
           resolve();
         };
         this.pendingNativePreviewAdvance=finish;
-        timer=setTimeout(finish,Math.max(0,deadline-performance.now()));
+        void waitForPlaybackDeadline(deadline).then(finish);
       });
       remaining--;
     }
@@ -10066,7 +10098,7 @@ export class BattleCanvas {
             unit,startX*TILE+dx*sample.progress,startY*TILE+dy*sample.progress,
             sample.frame,this.mirrorsFrame(unit,sample.frame)
           );
-          await waitUntil(nativeDeadline(performance.now(),1));
+          await waitUntil(nativeDeadline(nativePlaybackNowMs(),1));
         }
         const nextX=startX+dx;
         const nextY=startY+dy;
@@ -23485,6 +23517,6 @@ export class BattleCanvas {
 }
 
 function waitUntil(deadline:number){
-  return new Promise<void>(resolve=>setTimeout(resolve,Math.max(0,deadline-performance.now())));
+  return waitForPlaybackDeadline(deadline);
 }
 

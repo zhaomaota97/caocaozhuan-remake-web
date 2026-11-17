@@ -16,6 +16,7 @@ body{background:#111820}
 .native-window-titlebar>.native-window-icon,.native-window-titlebar>strong{pointer-events:none}
 .native-window-controls{display:flex;align-items:stretch;align-self:stretch;margin-left:auto}
 .native-window-controls button{width:24px;padding:0;border:0;border-left:1px solid #bcbcbc;background:transparent;color:#222;font:13px Consolas,monospace}
+.native-window-controls button.native-speed-control{width:42px;font-size:11px;font-weight:600;letter-spacing:-.2px}
 .native-window-controls button:hover{background:#e5e5e5}
 .native-window-frame[data-minimized=true] .native-menu-bar,.native-window-frame[data-minimized=true] .battle-stage{display:none}
 .native-menu-bar{display:flex;align-items:stretch;height:19px;padding-left:5px;background:#f0f0f0;border-bottom:1px solid #a0a0a0;color:#000;font:12px SimSun,serif}

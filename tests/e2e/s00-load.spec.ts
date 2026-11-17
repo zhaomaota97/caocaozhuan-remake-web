@@ -417,13 +417,57 @@ test('minimize and restore preserve the native battle view swap',async({page})=>
     };
   });
   const initial=await state();
-  await page.locator('.native-window-controls button').first().click();
+  await page.locator(
+    '.native-window-controls button[data-window-control="minimize"]'
+  ).click();
   await expect.poll(state).toEqual({
     minimized:true,
     view:[initial.view[0]!,initial.view[1]!,initial.view[0]!,initial.view[1]!]
   });
-  await page.locator('.native-window-controls button').first().click();
-  await expect.poll(state).toEqual({minimized:false,view:initial.view});
+  await page.locator(
+    '.native-window-controls button[data-window-control="minimize"]'
+  ).click();
+  // 0x47BD9D restores +0x14/+0x18 from the saved +0x1C/+0x20 pair; it does
+  // not clear the saved pair itself.
+  await expect.poll(state).toEqual({
+    minimized:false,
+    view:[initial.view[0]!,initial.view[1]!,initial.view[0]!,initial.view[1]!]
+  });
+});
+
+test('title-bar speed control cycles native playback rates',async({page})=>{
+  await page.goto('/?arena=1&skipStory=1&mute=1',{
+    waitUntil:'domcontentloaded',timeout:120_000
+  });
+  const controls=page.locator('.native-window-controls button');
+  await expect(controls).toHaveCount(4);
+  expect(await controls.evaluateAll(buttons=>buttons.map(
+    button=>button.getAttribute('data-window-control')
+  ))).toEqual(['speed','minimize','maximize','close']);
+  const speed=page.locator(
+    '.native-window-controls button[data-window-control="speed"]'
+  );
+  await expect(speed).toHaveText('1x');
+  for(const expected of ['2x','3x','5x','0.5x','1x']){
+    await speed.click();
+    await expect(speed).toHaveText(expected);
+    await expect(speed).toHaveAttribute('data-speed',expected.slice(0,-1));
+  }
+  const measureTwoTicks=()=>page.evaluate(async()=>{
+    const started=performance.now();
+    await (window as any).nativePort.renderer.paceStoryText(2);
+    return performance.now()-started;
+  });
+  const normalWait=await measureTwoTicks();
+  await speed.click();
+  await speed.click();
+  await speed.click();
+  await expect(speed).toHaveText('5x');
+  const fastWait=await measureTwoTicks();
+  expect(fastWait).toBeLessThan(normalWait*0.7);
+  await speed.click();
+  await speed.click();
+  await expect(speed).toHaveText('1x');
 });
 
 test('native window chrome cannot acquire a browser text selection',async({page})=>{
@@ -510,7 +554,9 @@ test('minimize hides the native small map and restore only reopens a suppressed 
       visible:true,suppressedByMinimize:false
     });
 
-  const minimize=page.locator('.native-window-controls button').first();
+  const minimize=page.locator(
+    '.native-window-controls button[data-window-control="minimize"]'
+  );
   await minimize.click();
   expect(await page.evaluate(()=>(window as any).nativePort.renderer
     .nativeSmallMapState())).toMatchObject({
@@ -6782,18 +6828,23 @@ test('battle shell uses the native toolbar without debug chrome',async({page})=>
   })).toEqual({
     opening:false,endGame:true,turnCommands:[false,false,false]
   });
-  const windowControls=page.locator('.native-window-controls button');
-  await windowControls.nth(1).click();
+  const maximize=page.locator(
+    '.native-window-controls button[data-window-control="maximize"]'
+  );
+  const minimize=page.locator(
+    '.native-window-controls button[data-window-control="minimize"]'
+  );
+  await maximize.click();
   expect(await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeViewMetrics()
   )).toMatchObject({width:640,height:440});
-  await windowControls.nth(1).click();
+  await maximize.click();
   expect(await page.evaluate(
     ()=>(window as any).nativePort.renderer.nativeViewMetrics()
   )).toMatchObject({width:970,height:logicalSize.height});
-  await windowControls.nth(0).click();
+  await minimize.click();
   await expect(page.locator('.battle-stage')).toBeHidden();
-  await windowControls.nth(0).click();
+  await minimize.click();
   await expect(page.locator('.battle-stage')).toBeVisible();
   expect(await page.evaluate(()=>({
     map:(window as any).nativePort.renderer.hudMapName,
@@ -7713,8 +7764,12 @@ test('native mouse input separates hover, left press and right cancel',async({pa
     expected:{x:expect.any(Number),y:expect.any(Number)},
     matches:true
   });
-  await page.locator('.native-window-controls button').nth(1).click();
-  await page.locator('.native-window-controls button').nth(1).click();
+  await page.locator(
+    '.native-window-controls button[data-window-control="maximize"]'
+  ).click();
+  await page.locator(
+    '.native-window-controls button[data-window-control="maximize"]'
+  ).click();
   await page.mouse.move(unitPoint.x,unitPoint.y);
   expect(await page.evaluate(()=>
     document.querySelector<HTMLElement>('.native-window-frame')!
@@ -13799,7 +13854,9 @@ test('scenario query launches S01 from its native snapshot and EEX opening',asyn
     return port.renderer.nativeToolbarCommandEnabled(101);
   });
   expect(idleToolbar).toBe(true);
-  await page.locator('.native-window-controls button').nth(1).click();
+  await page.locator(
+    '.native-window-controls button[data-window-control="maximize"]'
+  ).click();
   await page.evaluate(()=>{
     const renderer=(window as any).nativePort.renderer;
     renderer.setNativeHud('X','Y',true,1,20,false,false);

@@ -37,6 +37,10 @@ import {
 import {nativeFacingBetween} from '../native/functions/facing';
 import {nativeDeadline} from '../native/functions/clock';
 import {
+  nativePlaybackNowMs,playbackIntervalMs,subscribeNativePlaybackRate,
+  waitForPlaybackDeadline
+} from '../host/playbackClock';
+import {
   nativeBeginPresentationFrame,nativeEndPresentationFrame
 } from '../native/functions/frameResource';
 import {
@@ -737,6 +741,7 @@ export class S00Session {
   private nativeAttackTailCounter=0;
   private nativeAllyPreludePrimed=false;
   private nativeWeatherTimer?:number;
+  private nativeWeatherBaseIntervalMs=500;
   private nativeCommonRecord?:NativeCommonRecord;
   private nativeScenarioObject?:NativeScenarioObject;
   private pendingCampaignScript?:Uint8Array;
@@ -839,6 +844,11 @@ export class S00Session {
     );
     this.renderer.setNativeGameRng(this.rng);
     this.restartNativeWeatherTimer(500);
+    subscribeNativePlaybackRate(()=>{
+      if(this.nativeWeatherTimer!==undefined){
+        this.restartNativeWeatherTimer(this.nativeWeatherBaseIntervalMs);
+      }
+    });
   }
 
   get inTransition(){return this.busy;}
@@ -4483,9 +4493,9 @@ export class S00Session {
     // and 0x42C4E0 hold for thirty native ticks. The closing 0x474652 only
     // runs after that wait, so stopping with the renderer's 10+3 tick fade
     // alone made SE04.WAV less than one quarter of its native duration.
-    await new Promise<void>(resolve=>window.setTimeout(
-      resolve,Math.max(0,nativeDeadline(performance.now(),30)-performance.now())
-    ));
+    await waitForPlaybackDeadline(
+      nativeDeadline(nativePlaybackNowMs(),30)
+    );
     nativeStopSound(this.sound);
     // Size the host before the map frame is ready, but do not expose the
     // enlarged startup canvas with only part of the 640x440 title image.
@@ -8260,9 +8270,10 @@ export class S00Session {
 
   restartNativeWeatherTimer(milliseconds=500):void{
     this.stopNativeWeatherTimer();
+    this.nativeWeatherBaseIntervalMs=milliseconds;
     this.state.memory.writeU32(0x004b3d08+0x14,1);
     this.nativeWeatherTimer=window.setInterval(
-      ()=>this.tickNativeWeatherFrame(),milliseconds
+      ()=>this.tickNativeWeatherFrame(),playbackIntervalMs(milliseconds)
     );
   }
 
@@ -9194,7 +9205,7 @@ export class S00Session {
           nativePresentUnitActionAnimation(
             unitId,action,waitBefore?1:0,waitAfter?1:0,host
           );
-          let deadline=performance.now();
+          let deadline=nativePlaybackNowMs();
           let actionFrameCallIndex=0;
           const pump=()=>this.automationMode
             ?Promise.resolve()
@@ -9205,7 +9216,7 @@ export class S00Session {
             if(operation.address==='403340'){
               deadline=nativeDeadline(deadline,Number(operation.args[1]??0));
             }else if(operation.address==='42c4e0'){
-              while(performance.now()<deadline)await pump();
+              while(nativePlaybackNowMs()<deadline)await pump();
             }else if(operation.address==='45503f'){
               this.renderer.centerCameraOnCell(
                 Number(operation.args[1]??0)&0xff,
@@ -10591,10 +10602,10 @@ export class S00Session {
           );
         }else if(address==='403340'){
           waitDeadlineMs=nativeDeadline(
-            performance.now(),Number(args[1]??0)
+            nativePlaybackNowMs(),Number(args[1]??0)
           );
         }else if(address==='42c4e0'){
-          while(performance.now()<waitDeadlineMs)await pump();
+          while(nativePlaybackNowMs()<waitDeadlineMs)await pump();
         }else if(address==='451dab'){
           nativeInitDialogByte6d(
             {bytes:this.renderer.nativeBattlefieldRangeViewBytes()}
@@ -12122,7 +12133,9 @@ export class S00Session {
     if(this.automationMode||this.dialogue.skipsPresentation()){
       return Promise.resolve();
     }
-    return new Promise<void>(resolve=>setTimeout(resolve,Math.max(0,nativeDeadline(performance.now(),ticks)-performance.now())));
+    return waitForPlaybackDeadline(
+      nativeDeadline(nativePlaybackNowMs(),ticks)
+    );
   }
 
   private storyWait(ticks:number){
