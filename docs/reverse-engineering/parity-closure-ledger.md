@@ -4555,6 +4555,16 @@ new-game entry and no longer reset by the follow-up S00 session rebuild. The
 button-path E2E, allied-AI victory and Cao Cao defeat branches now pass through
 the actual command path rather than calling `endTurn()` directly.
 
+The phase/turn overlay had two remaining host mistakes. `0x41E9B4` centers
+text against the complete `GetClientRect` passed by `0x44AC28`; the Canvas was
+adding the 56-pixel battlefield top a second time, placing every phase and turn
+label 56 pixels too low. It also advanced each 48-pixel column from
+`requestAnimationFrame`, so the wipe changed speed with the monitor refresh
+rate. Phase transitions now pump one native 50ms frame per column and center
+the unchanged 48/64-pixel GDI masks against the full client rectangle. Focused
+tests pin the text draw origin at `y=(clientTop+clientBottom-height)/2` and
+reject a sub-two-second transition that would indicate rAF pacing.
+
 The S00 pre-player top bar had the wrong toolbar owner. Native controls in
 `analysis/live-startup-20261029-014850/events.jsonl` switch at `S_00 @ 0x1800`
 to the compact ToolbarWindow32 before player control: at t=82.4s the live

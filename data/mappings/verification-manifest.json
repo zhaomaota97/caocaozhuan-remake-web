@@ -1465,6 +1465,13 @@
       "scope": "Verified for every visible cell in the captured 18x11 battlefield viewport and the enumerated native modal/transition wheel blockers. Other map camera extents and host-created DOM overlays remain separate."
     },
     {
+      "name": "0x44AC28 phase overlay pacing and text origin",
+      "evidence": "docs/native-main/pseudocode/0044ac28.c; docs/native-main/pseudocode/0041e9b4.c; docs/native-main/pseudocode/0047eac4.c; tests/e2e/s00-load.spec.ts; src/app/session.ts; src/host/battleCanvas.ts; tests/unit/native-ui-text-renderer.test.ts",
+      "metric": "native-tick column sweeps / full-client phase text center / exact 48/64 GDI masks",
+      "passed": true,
+      "scope": "The wipe is independent of monitor refresh, phase/turn text uses the client rectangle supplied to 0x41E9B4, and the captured 48/64-pixel GDI masks retain their native three-pass offsets and palette colors."
+    },
+    {
       "name": "small-map drag provisional selection and release commit",
       "evidence": "docs/native-main/pseudocode/00460d59.c; docs/native-main/pseudocode/00460ec2.c; docs/native-main/pseudocode/00461157.c; tests/unit/small-map.test.ts; tests/e2e/s00-load.spec.ts; src/native/functions/smallMap.ts; src/host/battleCanvas.ts",
       "metric": "0x460EC2 moves only the captured provisional selection rectangle; camera remains unchanged until release, then commits and synchronizes the 0x44A6DB CPane viewport",
@@ -1738,8 +1745,8 @@
       "scope": "Corpus indexes every complete checked-in live snapshot by raw state/actor/terrain hashes; 3 groups anchor slots 0/1/8, 3 groups differ only at the 0x4B3D08+5 idle phase, 8 map-1/45 fixed-seed terminals preserve complete characters/common/115 actors/camera/RNG, and the unit 235 status 2/3 endpoints are linked through opcode 83 -> 45A80F/45A7B7 -> 441744 -> 443120(actor,3) with 43FD34 mirror-bit clear. A real slot-8 Web E2E verifies status3, hidden/occupancy release and mirror clear; the all-slot E2E checks 10x115 actor rows, all mapped state fields, all 250x5 entries and decode-time phase"
     }
   ],
-  "passed": 248,
-  "total": 248,
+  "passed": 249,
+  "total": 249,
   "open_scope": [
     "later story/EEX continuation after opcode-45 and PMAPOBJ branches, plus fixed-seed turn and scenario progression beyond captured native terminals"
   ]

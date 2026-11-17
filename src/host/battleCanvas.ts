@@ -10772,7 +10772,10 @@ export class BattleCanvas {
         image,
         BATTLEFIELD_X+(layer.rect.left+layer.rect.right-text.width)/2
           +layer.offset,
-        TOP+(layer.rect.top+layer.rect.bottom-text.height)/2+layer.offset
+        // 0x41E9B4 centers against the complete GetClientRect result. The
+        // battlefield TOP is already represented by the native client rect;
+        // adding it again moves phase/turn text 56 pixels down from native.
+        (layer.rect.top+layer.rect.bottom-text.height)/2+layer.offset
       );
     }
     c.restore();

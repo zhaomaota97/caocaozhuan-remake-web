@@ -2245,6 +2245,18 @@ def main():
         and 'result.blocked).toHaveLength(15)' in s00_load_test
         and 'this.nativeBattlePhaseTransition)return' in battle_canvas_source,
         'Verified for every visible cell in the captured 18x11 battlefield viewport and the enumerated native modal/transition wheel blockers. Other map camera extents and host-created DOM overlays remain separate.')
+    add('0x44AC28 phase overlay pacing and text origin',
+        'docs/native-main/pseudocode/0044ac28.c; '
+        'docs/native-main/pseudocode/0041e9b4.c; '
+        'docs/native-main/pseudocode/0047eac4.c; '
+        'tests/e2e/s00-load.spec.ts; src/app/session.ts; '
+        'src/host/battleCanvas.ts; tests/unit/native-ui-text-renderer.test.ts',
+        'native-tick column sweeps / full-client phase text center / exact 48/64 GDI masks',
+        'native phase overlay advances at native ticks rather than display refresh' in s00_load_test
+        and 'await this.waitTicks(1)' in ai_session
+        and '0x41E9B4 centers against the complete GetClientRect result' in battle_canvas_source
+        and 'battle phase overlay owns the wheel' in s00_load_test,
+        'The wipe is independent of monitor refresh, phase/turn text uses the client rectangle supplied to 0x41E9B4, and the captured 48/64-pixel GDI masks retain their native three-pass offsets and palette colors.')
     add('small-map drag provisional selection and release commit',
         'docs/native-main/pseudocode/00460d59.c; '
         'docs/native-main/pseudocode/00460ec2.c; '

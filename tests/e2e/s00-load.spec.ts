@@ -1046,6 +1046,18 @@ test('battle phase overlay owns the wheel and keeps its text fixed',async({page}
     for(let column=0;column<18;column++){
       renderer.setNativeBattlePhaseColumn(column);
     }
+    const textDraws:Array<{x:number;y:number;width:number;height:number}>= [];
+    const drawImage=renderer.context.drawImage.bind(renderer.context);
+    renderer.context.drawImage=(...args:any[])=>{
+      const image=args[0] as CanvasImageSource&{height?:number;width?:number};
+      if((image.height??0)===48&&(image.width??0)>48){
+        textDraws.push({
+          x:Number(args[1]),y:Number(args[2]),
+          width:Number(image.width),height:Number(image.height)
+        });
+      }
+      return (drawImage as any)(...args);
+    };
     renderer.addNativeBattlePhaseText(
       '我方回合',{left:80,top:120,right:560,bottom:368},48,0x12,0
     );
@@ -1061,10 +1073,39 @@ test('battle phase overlay owns the wheel and keeps its text fixed',async({page}
       camera:[renderer.cameraX,renderer.cameraY],
       image:canvas.toDataURL()
     };
-    return{accepted,before,after};
+    return{accepted,before,after,textDraws};
   });
   expect(result.accepted).toBe(true);
   expect(result.after).toEqual(result.before);
+  expect(result.textDraws.some((draw:any)=>draw.y===220)).toBe(true);
+});
+
+test('native phase overlay advances at native ticks rather than display refresh',async({page})=>{
+  await page.goto('/?scenario=0&skipStory=1');
+  await waitForNativeOpening(page);
+  const timing=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const session=port.session;
+    const renderer=port.renderer;
+    let columns=0;
+    const begin=renderer.beginNativeBattlePhaseTransition.bind(renderer);
+    renderer.beginNativeBattlePhaseTransition=(
+      color:number,nextColumns:number,rows:number
+    )=>{
+      columns=nextColumns;
+      return begin(color,nextColumns,rows);
+    };
+    const started=performance.now();
+    await session.presentNativeBattleSideReset(1,0);
+    renderer.beginNativeBattlePhaseTransition=begin;
+    return {columns,elapsed:performance.now()-started};
+  });
+  // Each column must consume a native 50ms pump; the 10+20 tick text holds add
+  // roughly 1.2–1.5s. A rAF-paced implementation falls below this lower bound
+  // on ordinary 60Hz displays.
+  expect(timing.columns).toBeGreaterThan(0);
+  expect(timing.elapsed).toBeGreaterThan(2_000);
+  expect(timing.elapsed).toBeLessThan(5_000);
 });
 
 test('every native modal surface consumes wheel input without moving the camera',async({page})=>{
