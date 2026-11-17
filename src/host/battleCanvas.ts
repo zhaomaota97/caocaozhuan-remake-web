@@ -21889,15 +21889,15 @@ export class BattleCanvas {
     if(overlay.phase==='static'){
       frameImage=overlay.darkenedFrame;
     }else{
+      const base=(
+        overlay.phase==='items'
+          ?(overlay.animationPhaseOverride===1
+            ?overlay.cleanPreDarkFramePhase1:overlay.cleanPreDarkFrame)
+          :(overlay.animationPhaseOverride===1
+            ?overlay.preDarkFramePhase1:overlay.preDarkFrame)
+      );
       frameImage=new ImageData(
-        new Uint8ClampedArray(
-          (overlay.phase==='items'
-            ?(overlay.animationPhaseOverride===1
-              ?overlay.cleanPreDarkFramePhase1:overlay.cleanPreDarkFrame)
-            :(overlay.animationPhaseOverride===1
-              ?overlay.preDarkFramePhase1:overlay.preDarkFrame)).data
-        ),
-        frameWidth,frameHeight
+        new Uint8ClampedArray(base.data),frameWidth,frameHeight
       );
       if(overlay.phase==='values'){
         copyRegion(
@@ -21922,23 +21922,29 @@ export class BattleCanvas {
           c.fillRect(outerX,outerY,1,frameHeight);
         }
       }
+    }else if(overlay.branch==='compact'){
+      // The compact branch keeps the 0x453C17 frame visible while its two
+      // gauges roll. Its inner value restore does not own the outer border.
+      for(let edge=0;edge<3;edge++){
+        c.fillStyle=this.nativeMapPaletteColor(0x1d+edge);
+        c.fillRect(outerX+frameWidth-3+edge,outerY,1,frameHeight);
+        c.fillRect(outerX,outerY+frameHeight-3+edge,frameWidth,1);
+        if(edge===0){
+          c.fillStyle=this.nativeMapPaletteColor(0x18);
+          c.fillRect(outerX,outerY,frameWidth,1);
+          c.fillRect(outerX,outerY,1,frameHeight);
+        }
+      }
     }else if(overlay.phase==='values'){
       for(let edge=0;edge<3;edge++){
         c.fillStyle=this.nativeMapPaletteColor(0x1d+edge);
-        c.fillRect(
-          outerX+frameWidth-3+edge,outerY+0x28,1,
-          overlay.branch==='detail'?0x48:0x30
-        );
+        c.fillRect(outerX+frameWidth-3+edge,outerY+0x28,1,0x48);
       }
     }else{
       for(let edge=0;edge<3;edge++){
         c.fillStyle=this.nativeMapPaletteColor(0x1d+edge);
-        c.fillRect(
-          outerX+frameWidth-3+edge,outerY+0x70,1,0x20
-        );
-        c.fillRect(
-          outerX+0x30,outerY+frameHeight-3+edge,0x90,1
-        );
+        c.fillRect(outerX+frameWidth-3+edge,outerY+0x70,1,0x20);
+        c.fillRect(outerX+0x30,outerY+frameHeight-3+edge,0x90,1);
       }
     }
     if(overlay.phase==='static'){

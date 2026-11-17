@@ -6261,6 +6261,8 @@ test('compact target resources render the native panel overlay',async({page})=>{
     let overlayBranch:string|undefined;
     let overlayFrameHeight:number|undefined;
     let overlayItems:number|undefined;
+    let staticBorder:number[]|undefined;
+    let valuesBorder:number[]|undefined;
     let informationPresentDuringPanel:boolean|undefined;
     const original=renderer.drawNativeTargetResourceOverlay.bind(renderer);
     renderer.drawNativeTargetResourceOverlay=()=>{
@@ -6286,6 +6288,19 @@ test('compact target resources render the native panel overlay',async({page})=>{
         overlayItems=overlay.itemFrameOffset;
       }
       original();
+      const drawn=renderer.nativeTargetResourceOverlay;
+      if(drawn){
+        const x=drawn.frameCellX*48;
+        const y=renderer.nativeViewMetrics().battlefieldTop
+          +drawn.frameCellY*48;
+        const border=[
+          [x,y],[x+191,y],[x,y+95],[x+191,y+95]
+        ].flatMap(([px,py])=>Array.from(renderer.context.getImageData(
+          px,py,1,1
+        ).data)) as number[];
+        if(drawn.phase==='static')staticBorder=border;
+        else if(drawn.phase==='values')valuesBorder=border;
+      }
     };
     try{
       await renderer.showNativeTargetResource(unit,{
@@ -6306,6 +6321,7 @@ test('compact target resources render the native panel overlay',async({page})=>{
       overlayBranch,
       overlayFrameHeight,
       overlayItems,
+      staticBorder,valuesBorder,
       informationBeforePanel,
       informationPresentDuringPanel,
       pendingAfterPanel:renderer.nativeBattlefieldRangeViewBytes()[0x50],
@@ -6320,6 +6336,7 @@ test('compact target resources render the native panel overlay',async({page})=>{
   expect(result.overlayBranch).toBe('compact');
   expect(result.overlayFrameHeight).toBe(2);
   expect(result.overlayItems).toBe(0);
+  expect(result.valuesBorder).toEqual(result.staticBorder);
   expect(result.informationBeforePanel).toBe(true);
   expect(result.informationPresentDuringPanel).toBe(false);
   expect(result.pendingAfterPanel).toBe(0);
