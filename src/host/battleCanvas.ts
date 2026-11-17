@@ -21943,10 +21943,12 @@ export class BattleCanvas {
     }
     if(overlay.phase==='static'){
       this.drawNativeFontText(this.nativeUnitName(overlay.unit),textX,panelY+8,{
-        color:this.nativeMapPaletteColor(0x12,'#f0f0f0'),
+        // 0x450036 sets palette 0x12 as the background and the
+        // affiliation-dependent 0xAD/0xAC/0x1F value as the foreground.
+        color:this.nativeScenePaletteColor(0x12),
         shadowMode:true,
-        shadowColor:this.nativeMapPaletteColor(
-          overlay.shadowPaletteIndex,'#c00000'
+        shadowColor:this.nativeScenePaletteColor(
+          overlay.shadowPaletteIndex
         )
       });
       this.drawNativeFontText(
