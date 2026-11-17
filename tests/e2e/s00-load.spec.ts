@@ -6263,6 +6263,7 @@ test('compact target resources render the native panel overlay',async({page})=>{
     let overlayItems:number|undefined;
     let staticBorder:number[]|undefined;
     let valuesBorder:number[]|undefined;
+    let valuesHeaderWhite=0;
     let informationPresentDuringPanel:boolean|undefined;
     const original=renderer.drawNativeTargetResourceOverlay.bind(renderer);
     renderer.drawNativeTargetResourceOverlay=()=>{
@@ -6299,7 +6300,17 @@ test('compact target resources render the native panel overlay',async({page})=>{
           px,py,1,1
         ).data)) as number[];
         if(drawn.phase==='static')staticBorder=border;
-        else if(drawn.phase==='values')valuesBorder=border;
+        else if(drawn.phase==='values'){
+          valuesBorder=border;
+          const header=renderer.context.getImageData(
+            x,y,192,32
+          ).data;
+          for(let offset=0;offset<header.length;offset+=4){
+            if(header[offset]>200&&header[offset+1]>200&&header[offset+2]>200){
+              valuesHeaderWhite++;
+            }
+          }
+        }
       }
     };
     try{
@@ -6322,6 +6333,7 @@ test('compact target resources render the native panel overlay',async({page})=>{
       overlayFrameHeight,
       overlayItems,
       staticBorder,valuesBorder,
+      valuesHeaderWhite,
       informationBeforePanel,
       informationPresentDuringPanel,
       pendingAfterPanel:renderer.nativeBattlefieldRangeViewBytes()[0x50],
@@ -6337,6 +6349,7 @@ test('compact target resources render the native panel overlay',async({page})=>{
   expect(result.overlayFrameHeight).toBe(2);
   expect(result.overlayItems).toBe(0);
   expect(result.valuesBorder).toEqual(result.staticBorder);
+  expect(result.valuesHeaderWhite).toBeGreaterThan(20);
   expect(result.informationBeforePanel).toBe(true);
   expect(result.informationPresentDuringPanel).toBe(false);
   expect(result.pendingAfterPanel).toBe(0);

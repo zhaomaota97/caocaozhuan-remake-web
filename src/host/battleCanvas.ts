@@ -21947,7 +21947,7 @@ export class BattleCanvas {
         c.fillRect(outerX+0x30,outerY+frameHeight-3+edge,0x90,1);
       }
     }
-    if(overlay.phase==='static'){
+    if(overlay.phase==='static'||overlay.branch==='compact'){
       this.drawNativeFontText(this.nativeUnitName(overlay.unit),textX,panelY+8,{
         // 0x450036 sets palette 0x12 as the background and the
         // affiliation-dependent 0xAD/0xAC/0x1F value as the foreground.
@@ -21989,7 +21989,7 @@ export class BattleCanvas {
       if(ratio!==0){
         this.drawNativeTargetResourceBar(index,panelX,bar.y,ratio);
       }
-      if(overlay.phase==='static'){
+      if(overlay.phase==='static'||overlay.branch==='compact'){
         this.drawNativeTargetResourceIcon(
           {kind:index},textX+8,panelY+0x20+index*0x18
         );
