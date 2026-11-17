@@ -179,6 +179,12 @@ no side loop ran. The tests that exercise victory/defeat through the visible
 button now close any stray test-created small-map modal before advancing, but
 the product fix itself is the `0`/`6` command-state gate.
 
+The pre-player S00 toolbar owner is also pinned from the live control trace:
+compact toolbar and Weather become visible at the `0x1800` scene switch, but
+map and turn text remain blank until command returns to the player. The Web
+HUD gate now follows that split instead of extending the R_00 full toolbar
+through the battle-entry sequence.
+
 Three native semantics closed the remaining differences:
 
 - `0x4061FC +0x600` is `0x43FF54(attacker)` or actor `+0x05 == 0`, not the

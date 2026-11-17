@@ -885,10 +885,10 @@
     },
     {
       "name": "R_00 story toolbar without battle header text",
-      "evidence": "analysis/live-startup-20261028-235656/window-50-2.png; tests/e2e/native-new-game-hud.spec.ts; docs/reverse-engineering/native-battle-hud-port.md; src/app/session.ts; src/host/battleCanvas.ts",
+      "evidence": "analysis/live-startup-20261028-235656/window-50-2.png; tests/e2e/native-new-game-hud.spec.ts; tests/e2e/native-s00-new-game-entry.spec.ts; docs/reverse-engineering/native-battle-hud-port.md; src/app/session.ts; src/host/battleCanvas.ts",
       "metric": "toolbar/progress visible; map-name and turn-name text blank; 646x489 story window retained before battlefield activation",
       "passed": true,
-      "scope": "Verified for the first R_00 dialogue after starting from resource-193 control 1027; later story-header writes and battle activation retain their explicit header branches"
+      "scope": "Verified for the first R_00 dialogue and S00 battle-entry pending phase; R_00 keeps the full story toolbar, S00 switches to compact toolbar plus Weather before player control while both header labels remain blank"
     },
     {
       "name": "R_00 target motion and story object parity",

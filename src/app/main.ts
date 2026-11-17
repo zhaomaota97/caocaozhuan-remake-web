@@ -674,8 +674,10 @@ const updateNativeHud=()=>{
   const storyHeader=session?.nativeStoryHeaderState();
   const savedCampaignHeader=Boolean(activeNativeSaveHeader?.title?.trim());
   const compactToolbar=Boolean(
-    !battleEntryPending&&session?.openingComplete&&session.currentSide!=='ally'
-    &&(battleActive||!storyHeader?.active)
+    battleSceneEntry?.entered
+    ||(!battleEntryPending&&session?.openingComplete
+      &&session.currentSide!=='ally'
+      &&(battleActive||!storyHeader?.active))
   );
   const storyLabels=!battleEntryPending&&!compactToolbar&&Boolean(
     savedCampaignHeader||storyHeader?.active

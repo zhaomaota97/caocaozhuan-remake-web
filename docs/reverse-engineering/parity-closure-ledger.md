@@ -4554,3 +4554,15 @@ states remain rejected. The campaign-facing turn label is initialized once at
 new-game entry and no longer reset by the follow-up S00 session rebuild. The
 button-path E2E, allied-AI victory and Cao Cao defeat branches now pass through
 the actual command path rather than calling `endTurn()` directly.
+
+The S00 pre-player top bar had the wrong toolbar owner. Native controls in
+`analysis/live-startup-20261029-014850/events.jsonl` switch at `S_00 @ 0x1800`
+to the compact ToolbarWindow32 before player control: at t=82.4s the live
+toolbar rectangle is `[3,46,643,102]` (56-pixel toolbar) and the Weather child
+occupies `[410,50,626,100]`, while map/turn labels remain blank. The Web had
+kept the full 40-pixel story toolbar throughout `battleEntryPending` and only
+switched after `battleStarted`. The HUD owner now selects compact as soon as
+`nativeBattleSceneEntered` is true, while text visibility remains suppressed
+until the player-command boundary. R_00 still uses the full story toolbar.
+The focused E2E pins `compactToolbar=true` and `storyHeaderLabels=false` in
+every pending S00 sample.

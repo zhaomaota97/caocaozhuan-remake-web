@@ -808,6 +808,7 @@ def main():
     add('R_00 story toolbar without battle header text',
         'analysis/live-startup-20261028-235656/window-50-2.png; '
         'tests/e2e/native-new-game-hud.spec.ts; '
+        'tests/e2e/native-s00-new-game-entry.spec.ts; '
         'docs/reverse-engineering/native-battle-hud-port.md; '
         'src/app/session.ts; src/host/battleCanvas.ts',
         'toolbar/progress visible; map-name and turn-name text blank; 646x489 story window retained before battlefield activation',
@@ -819,8 +820,12 @@ def main():
         and 'setNativeWindowMaximizedState(false)' in evidence_file(
             'src/app/main.ts').read_text(encoding='utf-8')
         and 'setNativeWindowMaximizedState(true,false)' in evidence_file(
-            'src/app/session.ts').read_text(encoding='utf-8'),
-        'Verified for the first R_00 dialogue after starting from resource-193 control 1027; later story-header writes and battle activation retain their explicit header branches')
+            'src/app/session.ts').read_text(encoding='utf-8')
+        and 'battleSceneEntry?.entered' in evidence_file(
+            'src/app/main.ts').read_text(encoding='utf-8')
+        and 'sample.header.compactToolbar' in evidence_file(
+            'tests/e2e/native-s00-new-game-entry.spec.ts').read_text(encoding='utf-8'),
+        'Verified for the first R_00 dialogue and S00 battle-entry pending phase; R_00 keeps the full story toolbar, S00 switches to compact toolbar plus Weather before player control while both header labels remain blank')
     r00_dialogue_pixels=read_json(
         'tests/fixtures/native-r00-dialogue-panel-pixels.json')
     r00_dialogue_effect=read_json(

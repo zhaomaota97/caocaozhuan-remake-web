@@ -493,6 +493,9 @@ test('S00 scene entry keeps battle labels pending until player command',async({p
   expect(pending.every((sample:any)=>
     !sample.header.active||sample.header.battleEntryPending
   )).toBe(true);
+  expect(pending.every((sample:any)=>
+    sample.header.compactToolbar&&!sample.header.storyHeaderLabels
+  )).toBe(true);
   expect(pending.some((sample:any)=>
     sample.header.active&&sample.header.battleEntryPending
   )).toBe(true);
