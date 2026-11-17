@@ -1853,6 +1853,92 @@ test('S00 story dialogue uses live viewport geometry and formatted speaker names
   });
 });
 
+test('S00 scripted appearance binds camera centering and transition slices',async({page})=>{
+  await page.goto('/?scenario=0&skipStory=1');
+  await expect.poll(()=>page.evaluate(()=>Boolean(
+    (window as any).nativePort?.session?.openingComplete
+  )),{timeout:30_000}).toBe(true);
+  const result=await page.evaluate(async()=>{
+    const port=(window as any).nativePort;
+    const renderer=port.renderer;
+    const actorIds=[32,3,33];
+    const unit=port.state.units.find((candidate:any)=>candidate.unitId===32);
+    if(!unit)throw new Error('Missing Liu Bei actor');
+    const actor=0x004b2c50+unit.slot*0x24;
+    port.state.occupancy.fill(0xff);
+    for(const other of port.state.units){
+      const address=0x004b2c50+other.slot*0x24;
+      if(actorIds.includes(other.unitId)){
+        port.state.memory.writeU8(address+0x0c,1);
+        other.hidden=true;
+      }else{
+        port.state.memory.writeU8(address+0x0c,3);
+        other.hidden=true;
+      }
+    }
+    // The host binding is shared by transition-capable actors. Force the
+    // captured native class byte so this test reaches all twelve slices.
+    port.state.memory.writeU8(0x004a1b68+32*0x48+0x2b,0x31);
+    renderer.centerCameraOnCell(0,16);
+    renderer.syncNativeViewCamera();
+    const before=renderer.nativeViewMetrics();
+    const slices:number[]=[];
+    let cameraSyncs=0;
+    const originalSlice=renderer.drawNativeScriptedAppearanceSlice.bind(
+      renderer
+    );
+    renderer.drawNativeScriptedAppearanceSlice=(
+      target:any,slice:number,x:number,y:number
+    )=>{
+      slices.push(slice);
+      return originalSlice(target,slice,x,y);
+    };
+    const originalSync=renderer.syncNativeViewCamera.bind(renderer);
+    renderer.syncNativeViewCamera=()=>{cameraSyncs++;originalSync();};
+    for(const actorId of actorIds){
+      await port.session.eexEventHost().showActor(actorId);
+    }
+    port.session.dialogue.setSkipPresentation(false);
+    const paths:number[][]=[];
+    const originalAnimate=renderer.animatePath.bind(renderer);
+    renderer.animatePath=async(target:any,path:number[],onStep:Function)=>{
+      paths.push([...path]);
+      return originalAnimate(target,path,onStep);
+    };
+    for(const [actorId,x] of [[32,11],[3,10],[33,12]] as const){
+      await port.session.eexEventHost().moveActor(actorId,x,5,2);
+    }
+    renderer.animatePath=originalAnimate;
+    renderer.drawNativeScriptedAppearanceSlice=originalSlice;
+    renderer.syncNativeViewCamera=originalSync;
+    const after=renderer.nativeViewMetrics();
+    return {
+      slices,cameraSyncs,
+      before:{cameraX:before.cameraX,cameraY:before.cameraY},
+      after:{cameraX:after.cameraX,cameraY:after.cameraY},
+      paths,
+      actors:actorIds.map(actorId=>{
+        const row=port.state.units.find((candidate:any)=>
+          candidate.unitId===actorId
+        );
+        const address=0x004b2c50+row.slot*0x24;
+        return {actorId,status:port.state.memory.readU8(address+0x0c),
+          x:port.state.memory.readU8(address+6),y:port.state.memory.readU8(address+7)};
+      })
+    };
+  });
+  expect(result.slices).toEqual([4,8,12,16,20,24,28,32,36,40,44,48]);
+  expect(result.cameraSyncs).toBeGreaterThan(0);
+  expect(result.after).not.toEqual(result.before);
+  expect(result.paths).toHaveLength(3);
+  expect(result.paths.every(path=>path.length>0)).toBe(true);
+  expect(result.actors).toEqual([
+    {actorId:32,status:2,x:11,y:5},
+    {actorId:3,status:2,x:10,y:5},
+    {actorId:33,status:2,x:12,y:5}
+  ]);
+});
+
 test('live actor identity drives the native render record',async({page})=>{
   await page.goto('/?scenario=0&skipStory=1');
   await expect.poll(()=>page.evaluate(()=>Boolean(

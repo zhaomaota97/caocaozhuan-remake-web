@@ -13891,36 +13891,87 @@ export class S00Session {
       battlefieldWidth:()=>this.state.width,
       battlefieldHeight:()=>this.state.height
     };
-    const result=await nativePresentScriptedActorMove(
-      this.nativeActorUnitIdForSlot(unit.slot),{
-      configRecords:this.nativeScenarioSetupRecords(),
-      battleRecords,view,frame:{depth:0},characterRecord,
-      beginPresentation:()=>{},endPresentation:()=>{},
-      waitTicks:(ticks:number)=>this.storyWait(ticks),
-      call:(address:string,...args:unknown[]):number=>{
-        if(address==='442b03'){
-          nativeApplyBattleActorPosition(
-            args[0] as NativeRecord,Number(args[1]),Number(args[2]),
-            Number(args[3]),Number(args[4]),positionHost
-          );
+    this.renderer.setNativePresentationDrawSuspended(true);
+    this.renderer.beginNativeActionPresentationClock();
+    let appearanceSlice=0;
+    let appearanceSourceOffset=0;
+    let result:number;
+    try{
+      result=await nativePresentScriptedActorMove(
+        this.nativeActorUnitIdForSlot(unit.slot),{
+        configRecords:this.nativeScenarioSetupRecords(),
+        battleRecords,view,frame:{depth:0},characterRecord,
+        beginPresentation:()=>{},endPresentation:()=>{},
+        waitTicks:(ticks:number)=>this.storyWait(ticks),
+        call:(address:string,...args:unknown[]):number=>{
+          if(address==='442b03'){
+            nativeApplyBattleActorPosition(
+              args[0] as NativeRecord,Number(args[1]),Number(args[2]),
+              Number(args[3]),Number(args[4]),positionHost
+            );
+            return 1;
+          }
+          if(address==='45503f'){
+            nativeCenterCameraOnTile({
+              record:positionHost.battleView(),
+              x:Number(args[1])&0xff,y:Number(args[2])&0xff,
+              mapWidth:this.state.width,mapHeight:this.state.height
+            });
+            this.renderer.syncNativeViewCamera();
+            return 1;
+          }
+          if(address==='47467a'){
+            this.sound.playWrapper(Number(args[1])&0xff);
+            return 1;
+          }
+          if(address==='47fcfd'){
+            appearanceSlice=0x30-Math.trunc(appearanceSourceOffset/0x30);
+            return 1;
+          }
+          if(address==='45137c'){
+            this.renderer.drawNativeScriptedAppearanceSlice(
+              unit,appearanceSlice,Number(args[0]),Number(args[1])
+            );
+            return 1;
+          }
+          if(address==='4036f9'){
+            this.renderer.refreshNativeBattlefieldCells(
+              Number(args[0])&0xff,Number(args[1])&0xff,1,1
+            );
+            return 1;
+          }
+          if(address==='43fcc9'){
+            this.renderer.refreshNativeUnitCell(args[0] as NativeRecord);
+            return 1;
+          }
+          if(address==='44a88a'){
+            this.renderer.refresh();
+            return 1;
+          }
+          if(address==='43e572')return 0;
+          if(address==='40e090')return 0;
+          if(address==='47fa40'){
+            const offset=Number(args[1])>>>0;
+            if(offset<=0x900&&offset%0x30===0){
+              appearanceSourceOffset=offset;
+            }
+            return 0;
+          }
           return 1;
         }
-        if(address==='47467a'){
-          this.sound.playWrapper(Number(args[1])&0xff);
-          return 1;
         }
-        if(address==='43e572')return 0;
-        if(address==='40e090'||address==='47fa40')return 0;
-        return 1;
-      }
-      }
-    );
-    const actor=battleRecords[unit.slot]!;
-    unit.hidden=actor.bytes[0x0c]!==2;
-    unit.x=actor.bytes[6]??unit.x;
-    unit.y=actor.bytes[7]??unit.y;
-    unit.direction=(actor.bytes[15]??unit.direction)&3;
-    unit.actorFlags=actor.bytes[0x0d]??unit.actorFlags;
+      );
+      const actor=battleRecords[unit.slot]!;
+      unit.hidden=actor.bytes[0x0c]!==2;
+      unit.x=actor.bytes[6]??unit.x;
+      unit.y=actor.bytes[7]??unit.y;
+      unit.direction=(actor.bytes[15]??unit.direction)&3;
+      unit.actorFlags=actor.bytes[0x0d]??unit.actorFlags;
+    }finally{
+      this.renderer.endNativeActionPresentationClock();
+      this.renderer.setNativePresentationDrawSuspended(false);
+    }
+    this.renderer.refresh();
     return result;
   }
 

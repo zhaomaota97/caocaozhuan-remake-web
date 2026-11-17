@@ -10682,6 +10682,30 @@ export class BattleCanvas {
     return true;
   }
 
+  /**
+   * Host sink for the twelve 0x45137C calls emitted by 0x4570EE. Native
+   * clears the 48x48 destination, copies the bottom `slice` rows of the
+   * actor's 0x43E572 idle tile, then presents that partial surface.
+   */
+  drawNativeScriptedAppearanceSlice(
+    unit:S00UnitView,slice:number,x:number,y:number
+  ):boolean{
+    const visible=Math.max(0,Math.min(TILE,Math.trunc(slice)));
+    if(visible===0)return false;
+    const image=this.unitImage(unit);
+    if(!image)return false;
+    const frame=nativeActorIdleFrame(
+      this.unitRecord(unit),this.animationPhase(),this.unitMaximumHp(unit)
+    );
+    const mirrored=this.mirrorsFrame(unit,frame);
+    this.drawFrame(
+      image,frame*TILE,TILE-visible,TILE,visible,
+      x,y+visible,TILE,visible,mirrored
+    );
+    this.nativePresentationFrameDrawn=true;
+    return true;
+  }
+
   private drawNativeDialogueActionFrame():void{
     const frame=this.nativeDialogueActionFrame;
     if(!frame||!this.dialogueView)return;
