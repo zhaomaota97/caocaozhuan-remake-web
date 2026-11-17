@@ -10534,13 +10534,15 @@ export class S00Session {
     const rows=Math.trunc(view.getUint32(0x18,true)/0x30)&0xff;
     const metrics=this.renderer.nativeViewMetrics();
     let waitDeadlineMs=0;
-    // 0x44AC28 and 0x45218F pace the reveal through native message-pump
-    // frames. One native pump is one 50ms game tick; requestAnimationFrame
-    // made the wipe run 2.4-4x faster on high-refresh displays.
-    const pump=async():Promise<void>=>{
-      this.renderer.refresh();
-      await this.waitTicks(1);
-    };
+    // 0x44AC28/0x45218F call the non-blocking 0x47EAC4 message pump between
+    // columns. The capture shows a fast sweep, not a 50ms hold per column;
+    // one browser display frame preserves that native visual cadence.
+    const pump=()=>new Promise<void>(resolve=>{
+      requestAnimationFrame(()=>{
+        this.renderer.refresh();
+        resolve();
+      });
+    });
     await nativePresentBattlePhaseTransition44ac28({
       bytes:memory.bytes.subarray(
         0x004b3d08-memory.base,0x004b3d08-memory.base+0x524

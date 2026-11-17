@@ -10739,16 +10739,14 @@ export class BattleCanvas {
     c.rect(left,TOP,right-left,transition.rows*TILE);
     c.clip();
     if(!transition.clearing){
-      const palette=this.mapPalette;
-      const colorOffset=transition.hatchColor*3;
       const patternCanvas=document.createElement('canvas');
       patternCanvas.width=2;
       patternCanvas.height=2;
       const patternContext=patternCanvas.getContext('2d');
       if(patternContext){
-        patternContext.fillStyle=`rgb(${palette?.[colorOffset]??0},${
-          palette?.[colorOffset+1]??0
-        },${palette?.[colorOffset+2]??0})`;
+        patternContext.fillStyle=this.nativeMapPaletteColor(
+          transition.hatchColor,'#000000'
+        );
         patternContext.fillRect(0,0,1,1);
         patternContext.fillRect(1,1,1,1);
         const pattern=c.createPattern(patternCanvas,'repeat');
@@ -10758,12 +10756,9 @@ export class BattleCanvas {
         }
       }
     }
-    const palette=this.scenePalette;
     for(const layer of transition.text){
-      const colorOffset=layer.color*3;
-      const color=`rgb(${palette?.[colorOffset]??255},${
-        palette?.[colorOffset+1]??255
-      },${palette?.[colorOffset+2]??255})`;
+      // 0x47D239 selects entries 0x12/0x24/0x2A from the battle map palette.
+      const color=this.nativeMapPaletteColor(layer.color,'#f0f0f0');
       const text=nativeBattlePhaseTextMask(layer.label,layer.panelSize);
       const image=this.nativePackedGlyphMaskImage(
         `phase:${layer.label}`,text.mask,text.width,text.height,color
@@ -21684,8 +21679,9 @@ export class BattleCanvas {
   private nativeMapPaletteColor(index:number,fallback='#000000'):string{
     const palette=this.mapPalette;
     if(!palette||index*3+2>=palette.length)return fallback;
-    return `rgb(${palette[index*3]??0},${palette[index*3+1]??0},${
-      palette[index*3+2]??0
+    // Spalet/map palette bytes are stored B/R/G and expanded to native RGB.
+    return `rgb(${palette[index*3+1]??0},${palette[index*3+2]??0},${
+      palette[index*3]??0
     })`;
   }
 

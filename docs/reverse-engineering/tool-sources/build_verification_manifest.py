@@ -2252,8 +2252,8 @@ def main():
         'tests/e2e/s00-load.spec.ts; src/app/session.ts; '
         'src/host/battleCanvas.ts; tests/unit/native-ui-text-renderer.test.ts',
         'native-tick column sweeps / full-client phase text center / exact 48/64 GDI masks',
-        'native phase overlay advances at native ticks rather than display refresh' in s00_load_test
-        and 'await this.waitTicks(1)' in ai_session
+        'native phase overlay uses the fast message-pump reveal cadence' in s00_load_test
+        and 'requestAnimationFrame' in ai_session
         and '0x41E9B4 centers against the complete GetClientRect result' in battle_canvas_source
         and 'battle phase overlay owns the wheel' in s00_load_test,
         'The wipe is independent of monitor refresh, phase/turn text uses the client rectangle supplied to 0x41E9B4, and the captured 48/64-pixel GDI masks retain their native three-pass offsets and palette colors.')

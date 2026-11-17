@@ -1073,14 +1073,22 @@ test('battle phase overlay owns the wheel and keeps its text fixed',async({page}
       camera:[renderer.cameraX,renderer.cameraY],
       image:canvas.toDataURL()
     };
-    return{accepted,before,after,textDraws};
+    return{
+      accepted,before,after,textDraws,
+      paletteColors:[0x2a,0x24,0x12].map(
+        index=>renderer.nativeMapPaletteColor(index)
+      )
+    };
   });
   expect(result.accepted).toBe(true);
   expect(result.after).toEqual(result.before);
   expect(result.textDraws.some((draw:any)=>draw.y===220)).toBe(true);
+  expect(result.paletteColors).toEqual([
+    'rgb(0,0,192)','rgb(144,32,240)','rgb(240,240,240)'
+  ]);
 });
 
-test('native phase overlay advances at native ticks rather than display refresh',async({page})=>{
+test('native phase overlay uses the fast message-pump reveal cadence',async({page})=>{
   await page.goto('/?scenario=0&skipStory=1');
   await waitForNativeOpening(page);
   const timing=await page.evaluate(async()=>{
@@ -1095,16 +1103,26 @@ test('native phase overlay advances at native ticks rather than display refresh'
       columns=nextColumns;
       return begin(color,nextColumns,rows);
     };
+    const nativeRaf=window.requestAnimationFrame.bind(window);
+    let frames=0;
+    window.requestAnimationFrame=(callback:FrameRequestCallback)=>{
+      frames++;
+      return nativeRaf(callback);
+    };
     const started=performance.now();
-    await session.presentNativeBattleSideReset(1,0);
-    renderer.beginNativeBattlePhaseTransition=begin;
-    return {columns,elapsed:performance.now()-started};
+    try{
+      await session.presentNativeBattleSideReset(1,0);
+    }finally{
+      renderer.beginNativeBattlePhaseTransition=begin;
+      window.requestAnimationFrame=nativeRaf;
+    }
+    return {columns,frames,elapsed:performance.now()-started};
   });
-  // Each column must consume a native 50ms pump; the 10+20 tick text holds add
-  // roughly 1.2–1.5s. A rAF-paced implementation falls below this lower bound
-  // on ordinary 60Hz displays.
+  // The native 0x47EAC4 pump is non-blocking and visibly sweeps quickly; the
+  // Web uses one display frame per column and per message wait iteration.
   expect(timing.columns).toBeGreaterThan(0);
-  expect(timing.elapsed).toBeGreaterThan(2_000);
+  expect(timing.frames).toBeGreaterThanOrEqual(timing.columns*2);
+  expect(timing.elapsed).toBeGreaterThan(500);
   expect(timing.elapsed).toBeLessThan(5_000);
 });
 

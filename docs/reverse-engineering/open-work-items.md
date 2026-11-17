@@ -179,10 +179,10 @@ no side loop ran. The tests that exercise victory/defeat through the visible
 button now close any stray test-created small-map modal before advancing, but
 the product fix itself is the `0`/`6` command-state gate.
 
-The `0x44AC28` overlay now uses native tick pacing instead of display refresh
-for its 48-pixel sweeps, and the 48/64-pixel phase text is centered against the
-full main client rather than being shifted down by the battlefield toolbar
-height a second time.
+The `0x44AC28` overlay keeps the original fast non-blocking message-pump
+cadence rather than a fixed 50ms hold per column. Its 48/64-pixel text is
+centered against the full main client and resolves 0x2A/0x24/0x12 through the
+B/R/G map palette, producing blue/purple shadows and a `#F0F0F0` face.
 
 The pre-player S00 toolbar owner is also pinned from the live control trace:
 compact toolbar and Weather become visible at the `0x1800` scene switch, but

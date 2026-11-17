@@ -4559,11 +4559,13 @@ The phase/turn overlay had two remaining host mistakes. `0x41E9B4` centers
 text against the complete `GetClientRect` passed by `0x44AC28`; the Canvas was
 adding the 56-pixel battlefield top a second time, placing every phase and turn
 label 56 pixels too low. It also advanced each 48-pixel column from
-`requestAnimationFrame`, so the wipe changed speed with the monitor refresh
-rate. Phase transitions now pump one native 50ms frame per column and center
-the unchanged 48/64-pixel GDI masks against the full client rectangle. Focused
-tests pin the text draw origin at `y=(clientTop+clientBottom-height)/2` and
-reject a sub-two-second transition that would indicate rAF pacing.
+`requestAnimationFrame`; that direction was correct because `0x47EAC4` is a
+non-blocking peek/dispatch and the original wipe is fast. The slow 50ms-per-
+column experiment was rejected. The text issue also included the palette:
+`0x47D239` selects 0x2A/0x24/0x12 from the B/R/G battle map palette, not the
+scene palette. Main text is `#F0F0F0`, with blue and purple-blue offset passes.
+Focused tests pin `y=(clientTop+clientBottom-height)/2`, the exact palette RGB
+and the fast frame-driven reveal.
 
 The S00 pre-player top bar had the wrong toolbar owner. Native controls in
 `analysis/live-startup-20261029-014850/events.jsonl` switch at `S_00 @ 0x1800`
