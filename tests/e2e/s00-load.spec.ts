@@ -1853,6 +1853,35 @@ test('S00 story dialogue uses live viewport geometry and formatted speaker names
   });
 });
 
+test('S00 attacker and post-hit speaker records stay distinct',async({page})=>{
+  await page.goto('/?scenario=0&skipStory=1');
+  await expect.poll(()=>page.evaluate(()=>Boolean(
+    (window as any).nativePort?.session?.openingComplete
+  )),{timeout:30_000}).toBe(true);
+  const result=await page.evaluate(()=>{
+    const renderer=(window as any).nativePort.renderer;
+    const portraits:number[]=[];
+    const originalPortrait=renderer.portraitImage.bind(renderer);
+    renderer.portraitImage=(index:number)=>{
+      portraits.push(index);
+      return originalPortrait(index);
+    };
+    renderer.dialogueUnitId=undefined;
+    renderer.dialoguePaneFlag=1;
+    renderer.showNativeDialogueLine('黄巾军4','啊！',undefined);
+    const attacker=renderer.nativeDialogueState();
+    renderer.hideNativeDialogue();
+    renderer.showNativeDialogueLine('策士1','啊……。',undefined);
+    const target=renderer.nativeDialogueState();
+    renderer.portraitImage=originalPortrait;
+    return {attacker,target,portraits};
+  });
+  expect(result.attacker).toMatchObject({speaker:'黄巾军',unitId:477});
+  expect(result.target).toMatchObject({speaker:'策士',unitId:334});
+  expect(result.portraits).toHaveLength(2);
+  expect(result.portraits[0]).not.toBe(result.portraits[1]);
+});
+
 test('S00 scripted appearance centers camera and paints movement poses',async({page})=>{
   await page.goto('/?scenario=0&skipStory=1');
   await expect.poll(()=>page.evaluate(()=>Boolean(

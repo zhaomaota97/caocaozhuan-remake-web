@@ -542,8 +542,20 @@ test('normal first-level entry retains movement and retirement presentation',asy
         value.renderer.__presentationAuditInstalled=true;
         const movement:any[]=[];
         const removals:any[]=[];
+        const dialogueStates:any[]=[];
         (window as any).__normalEntryMovement=movement;
         (window as any).__normalEntryRemovals=removals;
+        (window as any).__normalEntryDialogueStates=dialogueStates;
+        const showDialogue=value.renderer.showNativeDialogueLine.bind(
+          value.renderer
+        );
+        value.renderer.showNativeDialogueLine=(
+          speaker:string,text:string,speakerId?:number
+        )=>{
+          const result=showDialogue(speaker,text,speakerId);
+          dialogueStates.push(value.renderer.nativeDialogueState());
+          return result;
+        };
         const animatePath=value.renderer.animatePath.bind(value.renderer);
         value.renderer.animatePath=async(
           unit:any,directions:number[],onStep:Function
@@ -609,6 +621,12 @@ test('normal first-level entry retains movement and retirement presentation',asy
   const result=await page.evaluate(()=>({
     movement:(window as any).__normalEntryMovement,
     removals:(window as any).__normalEntryRemovals,
+    dialogueTrace:(window as any).nativePort.session.dialogueTrace.map(
+      (row:any)=>({
+        speakerToken:row.speakerToken,speakerId:row.speakerId,text:row.text
+      })
+    ),
+    dialogueStates:(window as any).__normalEntryDialogueStates,
     animating:(window as any).nativePort.renderer.animating,
     unsupported:(window as any).nativePort.session.lastUnsupported
   }));
@@ -621,5 +639,19 @@ test('normal first-level entry retains movement and retirement presentation',asy
   expect(result.removals.map((row:any)=>({slot:row.slot,mode:row.mode})))
     .toEqual([{slot:23,mode:0},{slot:24,mode:0},{slot:20,mode:0}]);
   expect(result.removals.every((row:any)=>row.duration>0)).toBe(true);
+  expect(result.dialogueTrace.filter((row:any)=>
+    row.speakerToken==='黄巾军4'&&row.text==='啊！'
+  )).toHaveLength(1);
+  expect(result.dialogueTrace.filter((row:any)=>
+    row.speakerToken==='策士1'&&row.text==='啊……。'
+  )).toHaveLength(1);
+  const attackerShout=(result.dialogueStates as any[]).find(
+    row=>row?.text==='啊！'
+  );
+  const targetResponse=(result.dialogueStates as any[]).find(
+    row=>row?.text==='啊……。'
+  );
+  expect(attackerShout).toMatchObject({speaker:'黄巾军',unitId:477});
+  expect(targetResponse).toMatchObject({speaker:'策士',unitId:334});
   expect(errors).toEqual([]);
 });

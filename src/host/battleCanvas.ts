@@ -6644,9 +6644,11 @@ export class BattleCanvas {
     const matchedUnit=this.state.units.find(unit=>
       this.nativeUnitName(unit)===speaker
     );
-    const unitId=(
+    // Numeric EEX speakers are authoritative. Named speakers are resolved to
+    // the same id by 0x414F42/0x42D5F1 before this host sink is entered.
+    const unitId=speakerId??(
       nativeCharacterNameIndex.names as Record<string,number>
-    )[speaker]??speakerId??(matchedUnit?this.unitId(matchedUnit):undefined);
+    )[speaker]??(matchedUnit?this.unitId(matchedUnit):undefined);
     if(unitId===undefined){
       if(this.dialogueUnitId===undefined)this.dialoguePaneFlag=1;
     }else if(unitId===0){

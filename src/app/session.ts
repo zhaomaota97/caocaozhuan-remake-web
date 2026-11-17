@@ -8863,7 +8863,10 @@ export class S00Session {
           unitId:line.speakerId??tokenUnitId??null,
           text:line.text,source:'dialogue'
         });
-        return this.dialogue.show(line);
+        return this.dialogue.show({
+          ...line,
+          speakerId:line.speakerId??tokenUnitId
+        });
       },
       choose:async(text,defaultChoice)=>{
         const selected=await this.dialogue.choose(text,defaultChoice);
