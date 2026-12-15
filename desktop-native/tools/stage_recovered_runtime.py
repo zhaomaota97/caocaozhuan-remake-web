@@ -2,7 +2,6 @@
 # Stage rebuilt modules with the game's non-code resources for local execution.
 from __future__ import annotations
 
-import os
 from pathlib import Path
 import shutil
 import sys
@@ -32,10 +31,7 @@ def place(source: Path, destination: Path) -> None:
     destination.parent.mkdir(parents=True, exist_ok=True)
     if destination.exists():
         destination.unlink()
-    try:
-        os.link(source, destination)
-    except OSError:
-        shutil.copy2(source, destination)
+    shutil.copy2(source, destination)
 
 
 def main() -> int:
