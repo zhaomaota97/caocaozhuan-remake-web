@@ -24,3 +24,16 @@ This baseline is intentionally not presented as hand-decompiled C++. It is the
 allowed assembly-source stage. Later C++ replacements must pass the same
 differential harness before they can replace any byte-verified assembly
 function.
+
+## Acceptance evidence
+
+Run the complete reproducibility gate from the repository root:
+
+```powershell
+python desktop-native/tools/run_desktop_acceptance.py
+```
+
+The command emits `desktop-native/acceptance/desktop-acceptance.json`.
+Completion requires every rebuilt module size and SHA-256 to equal its
+reference module and the staged resource tree digest to equal the reference
+resource digest.

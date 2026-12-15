@@ -63,3 +63,9 @@ The last command stages a runnable copy at
 `desktop-native/build/recovered-runtime/` using only rebuilt modules and the
 game's non-code resources.
 
+Run every source, template, module and resource gate with:
+
+```powershell
+python desktop-native/tools/run_desktop_acceptance.py
+```
+

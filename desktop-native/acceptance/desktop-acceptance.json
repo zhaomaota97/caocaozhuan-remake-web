@@ -1,0 +1,52 @@
+{
+  "codeSource": {
+    "executableSectionsFromRecoveredSource": true,
+    "templatesContainExecutableBytes": false
+  },
+  "completionClaim": true,
+  "modules": {
+    "AutoDLL.dll": {
+      "byteIdentical": true,
+      "sha256": "25816a4a462a713c380a94f5a2e6105f3ccec7a6eb4745b2f91be2374237c83b",
+      "size": 49152
+    },
+    "Cmdicon.dll": {
+      "byteIdentical": true,
+      "sha256": "353bd6e96af0c3afc611bd65ce2c81ddb85487cc4a267a32183f6449481b335d",
+      "size": 26624
+    },
+    "Ekd5.exe": {
+      "byteIdentical": true,
+      "sha256": "199b1b67cf966ead46c49b430b9aab84bdc7d4f0e8dfa8e0ebeec5da280b01e0",
+      "size": 649916
+    },
+    "Itemicon.dll": {
+      "byteIdentical": true,
+      "sha256": "7ce1d150f6d57d16efccd6abf9cd0dc00270b72081e6d8e89a80590de904328d",
+      "size": 390656
+    },
+    "Koeicda.dll": {
+      "byteIdentical": true,
+      "sha256": "623ed0d19dff5f3675c70bde1cd19e3411bb613e321b4f37058d5fd688052e62",
+      "size": 45056
+    },
+    "Mapatr.dll": {
+      "byteIdentical": true,
+      "sha256": "a0400358ad6cecd9c7af7adb2a67c83da939fb69f9e2e7797ec1ab3c0aeb01dc",
+      "size": 108544
+    },
+    "Mgcicon.dll": {
+      "byteIdentical": true,
+      "sha256": "692c937524a93531786b26176fc0147807d5d3d511003012979001cf22f86490",
+      "size": 130048
+    }
+  },
+  "resources": {
+    "files": 370,
+    "referenceEquivalent": true,
+    "treeSha256": "e40da68bb29fec2162ff929e3d493430eb0c960711ebc847dbfe188e581172b7"
+  },
+  "runtimeDirectory": "desktop-native/build/recovered-runtime",
+  "schemaVersion": 1,
+  "scope": "all seven shipped modules and staged non-code game resources"
+}
