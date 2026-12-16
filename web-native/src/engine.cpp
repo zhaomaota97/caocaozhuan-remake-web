@@ -218,6 +218,71 @@ std::int32_t cc_engine_story_gauge() noexcept {
   return g_application.story().gauge();
 }
 
+std::int32_t cc_engine_story_scenario_record_unit(std::int32_t index) noexcept {
+  return static_cast<std::int32_t>(
+      g_application.story().scenario_record_unit_id(index));
+}
+
+std::int32_t cc_engine_story_party_identity(std::int32_t index) noexcept {
+  return static_cast<std::int32_t>(g_application.story().party_identity(index));
+}
+
+std::int32_t cc_engine_story_party_selection_pending() noexcept {
+  return g_application.story().party_selection_pending() ? 1 : 0;
+}
+
+std::int32_t cc_engine_story_effect_count() noexcept {
+  return g_application.story().effect_count();
+}
+
+std::int32_t cc_engine_story_effect_actor(std::int32_t index) noexcept {
+  return static_cast<std::int32_t>(g_application.story().effect(index).actor_id);
+}
+
+std::int32_t cc_engine_story_effect_kind(std::int32_t index) noexcept {
+  return g_application.story().effect(index).kind;
+}
+
+std::int32_t cc_engine_story_effect_value(std::int32_t index) noexcept {
+  return g_application.story().effect(index).value;
+}
+
+std::int32_t cc_engine_story_action_count() noexcept {
+  return g_application.story().action_count();
+}
+
+std::int32_t cc_engine_story_action_unit(std::int32_t index) noexcept {
+  return g_application.story().action(index).unit_id;
+}
+
+std::int32_t cc_engine_story_action_value(std::int32_t index) noexcept {
+  return g_application.story().action(index).action;
+}
+
+std::int32_t cc_engine_story_retirement_count() noexcept {
+  return g_application.story().retirement_count();
+}
+
+std::int32_t cc_engine_story_retirement_actor(std::int32_t index) noexcept {
+  return g_application.story().retirement(index).actor_id;
+}
+
+std::int32_t cc_engine_story_orientation_count() noexcept {
+  return g_application.story().orientation_count();
+}
+
+std::int32_t cc_engine_story_orientation_actor(std::int32_t index) noexcept {
+  return g_application.story().orientation(index).actor_id;
+}
+
+const char* cc_engine_story_scenario_text() noexcept {
+  return g_application.story().scenario_text();
+}
+
+std::int32_t cc_engine_story_scenario_text_size() noexcept {
+  return g_application.story().scenario_text_size();
+}
+
 std::int32_t cc_engine_story_actor_count() noexcept {
   return g_application.story().actor_count();
 }

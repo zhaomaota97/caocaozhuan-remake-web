@@ -20,6 +20,46 @@ struct StoryActorState {
   std::int32_t screen_y{0};
 };
 
+struct StoryEffectState {
+  std::uint32_t mode{0};
+  std::uint32_t actor_id{0xffff};
+  std::uint32_t target_slot{0xffff};
+  std::uint8_t kind{0};
+  std::uint8_t value{0};
+  std::uint8_t x0{0};
+  std::uint8_t y0{0};
+  std::uint8_t x1{0};
+  std::uint8_t y1{0};
+  std::uint8_t direction{0};
+  bool area{false};
+};
+
+struct StoryActionState {
+  std::uint16_t unit_id{0xffff};
+  std::uint8_t action{0};
+  bool wait_before{false};
+  bool wait_after{false};
+};
+
+struct StoryRetirementState {
+  std::uint16_t actor_id{0xffff};
+  std::uint8_t parameter1{0};
+  std::uint8_t parameter2{0};
+  std::uint8_t x0{0};
+  std::uint8_t y0{0};
+  std::uint8_t x1{0};
+  std::uint8_t y1{0};
+  std::uint8_t direction{0};
+  bool area{false};
+};
+
+struct StoryOrientationState {
+  std::uint16_t dialog_id{0};
+  std::uint16_t actor_id{0xffff};
+  std::uint8_t mode{0};
+  std::array<bool, 3> flags{};
+};
+
 // R_00 is a native EEX program. The decoder below is a bounded, lossless port
 // of the recovered cursor and format tables (docs/reverse-engineering/
 // tool-sources/export_eex_bodies.py and export_eex_predicates.py). The runtime
@@ -28,6 +68,9 @@ struct StoryActorState {
 class StoryRuntime {
  public:
   static constexpr std::int32_t kMaxActors = 16;
+  static constexpr std::size_t kScenarioRecordCount = 0x73;
+  static constexpr std::size_t kScenarioRecordSize = 0x40;
+  static constexpr std::size_t kPartyIdentityCapacity = 16;
   static constexpr std::int32_t kClientWidth = 640;
   static constexpr std::int32_t kClientHeight = 440;
 
@@ -58,6 +101,19 @@ class StoryRuntime {
 
   std::int32_t actor_count() const noexcept;
   const StoryActorState& actor(std::int32_t index) const noexcept;
+  std::uint32_t scenario_record_unit_id(std::int32_t index) const noexcept;
+  std::uint32_t party_identity(std::int32_t index) const noexcept;
+  bool party_selection_pending() const noexcept { return party_selection_pending_; }
+  std::int32_t effect_count() const noexcept;
+  const StoryEffectState& effect(std::int32_t index) const noexcept;
+  std::int32_t action_count() const noexcept;
+  const StoryActionState& action(std::int32_t index) const noexcept;
+  std::int32_t retirement_count() const noexcept;
+  const StoryRetirementState& retirement(std::int32_t index) const noexcept;
+  std::int32_t orientation_count() const noexcept;
+  const StoryOrientationState& orientation(std::int32_t index) const noexcept;
+  const char* scenario_text() const noexcept { return scenario_text_.c_str(); }
+  std::int32_t scenario_text_size() const noexcept;
 
   std::int32_t dialogue_portrait() const noexcept { return dialogue_portrait_; }
   std::int32_t dialogue_panel_x() const noexcept;
@@ -116,6 +172,10 @@ class StoryRuntime {
     std::uint32_t next_tick_ms{0};
   };
 
+  struct ScenarioSetupRecord {
+    std::array<std::uint8_t, kScenarioRecordSize> bytes{};
+  };
+
   struct ExecutionFrame {
     const std::vector<Node>* nodes{nullptr};
     std::size_t pc{0};
@@ -156,6 +216,23 @@ class StoryRuntime {
   bool enter_conditional(const Node& node) noexcept;
   bool condition_true(const Instruction& condition) noexcept;
   void execute_instruction(const Instruction& instruction) noexcept;
+  void reset_scenario_setup() noexcept;
+  void apply_pre_battle_setup(const Instruction& instruction) noexcept;
+  void apply_scenario_records_70(const Instruction& instruction) noexcept;
+  void apply_scenario_records_71(const Instruction& instruction) noexcept;
+  void apply_actor_setup_72(const Instruction& instruction) noexcept;
+  void apply_party_selection_74(const Instruction& instruction) noexcept;
+  void apply_map_object_75(const Instruction& instruction) noexcept;
+  void apply_effect_77(const Instruction& instruction) noexcept;
+  void apply_actor_action_80(const Instruction& instruction) noexcept;
+  void apply_retirement_83(const Instruction& instruction) noexcept;
+  void apply_orientation_79(const Instruction& instruction) noexcept;
+  static std::uint32_t read_setup_u32(
+      const ScenarioSetupRecord& record, std::size_t offset) noexcept;
+  static void write_setup_u16(ScenarioSetupRecord* record, std::size_t offset,
+                              std::uint16_t value) noexcept;
+  static void write_setup_u32(ScenarioSetupRecord* record, std::size_t offset,
+                              std::uint32_t value) noexcept;
   void spawn_actor(std::uint16_t unit_id, std::int32_t x, std::int32_t y,
                    std::uint16_t direction) noexcept;
   void move_actor(std::uint16_t unit_id, std::int32_t x, std::int32_t y,
@@ -204,6 +281,21 @@ class StoryRuntime {
   std::uint32_t choice_ready_ms_{0};
   bool choice_visible_{false};
   std::array<StoryActorState, kMaxActors> actors_{};
+  std::array<ScenarioSetupRecord, kScenarioRecordCount> scenario_records_{};
+  std::array<std::uint32_t, kPartyIdentityCapacity> party_identities_{};
+  std::array<std::uint32_t, 5> forced_party_identities_{};
+  std::array<std::uint32_t, 5> excluded_party_identities_{};
+  std::array<std::uint8_t, 0x1a0> setup_globals_{};
+  std::array<std::uint8_t, 2> pre_battle_setup_{};
+  std::array<std::uint8_t, 0x3d0f> scenario_config_{};
+  std::int32_t average_party_level_{1};
+  std::uint8_t scenario_level_byte_{0};
+  bool party_selection_pending_{false};
+  std::vector<StoryEffectState> effects_;
+  std::vector<StoryActionState> actions_;
+  std::vector<StoryRetirementState> retirements_;
+  std::vector<StoryOrientationState> orientations_;
+  std::string scenario_text_;
   std::vector<DialogueLine> dialogue_lines_;
   std::size_t dialogue_index_{0};
   std::int32_t dialogue_portrait_{0};

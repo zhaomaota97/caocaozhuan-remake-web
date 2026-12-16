@@ -480,6 +480,7 @@ void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
   choice_ready_ms_ = 0;
   choice_visible_ = false;
   actors_.fill({});
+  reset_scenario_setup();
   dialogue_lines_.clear();
   dialogue_index_ = 0;
   dialogue_portrait_ = 0;
@@ -531,7 +532,7 @@ void StoryRuntime::update(std::uint32_t now_ms) noexcept {
     return;
   }
   if (started_ && !dialogue_visible_ && !choice_visible_ && !complete_ &&
-      unsupported_opcode_ < 0) {
+      !party_selection_pending_ && unsupported_opcode_ < 0) {
     run_until_block();
   }
 }
@@ -610,12 +611,19 @@ void StoryRuntime::run_until_block() noexcept {
       continue;
     }
     execute_instruction(node.instruction);
-    if (dialogue_visible_ || complete_ || unsupported_opcode_ >= 0 || motion_.active) return;
+    if (dialogue_visible_ || complete_ || party_selection_pending_ ||
+        unsupported_opcode_ >= 0 || motion_.active) {
+      return;
+    }
   }
 }
 
 bool StoryRuntime::enter_conditional(const Node& node) noexcept {
   switch (node.condition.opcode) {
+    case 2:
+      // 0x411FDC treats the tag-5 branch marker as an unconditional label.
+      execution_frames_.push_back({&node.body, 0});
+      return true;
     case 5:
       if (condition_true(node.condition)) {
         execution_frames_.push_back({&node.body, 0});
@@ -666,6 +674,422 @@ bool StoryRuntime::condition_true(const Instruction& condition) noexcept {
   return false;
 }
 
+std::uint32_t StoryRuntime::read_setup_u32(
+    const ScenarioSetupRecord& record, std::size_t offset) noexcept {
+  if (offset + 4 > record.bytes.size()) return 0xffffffffu;
+  return static_cast<std::uint32_t>(record.bytes[offset]) |
+         (static_cast<std::uint32_t>(record.bytes[offset + 1]) << 8) |
+         (static_cast<std::uint32_t>(record.bytes[offset + 2]) << 16) |
+         (static_cast<std::uint32_t>(record.bytes[offset + 3]) << 24);
+}
+
+void StoryRuntime::write_setup_u16(ScenarioSetupRecord* record, std::size_t offset,
+                                   std::uint16_t value) noexcept {
+  if (record == nullptr || offset + 2 > record->bytes.size()) return;
+  record->bytes[offset] = static_cast<std::uint8_t>(value);
+  record->bytes[offset + 1] = static_cast<std::uint8_t>(value >> 8);
+}
+
+void StoryRuntime::write_setup_u32(ScenarioSetupRecord* record, std::size_t offset,
+                                   std::uint32_t value) noexcept {
+  if (record == nullptr || offset + 4 > record->bytes.size()) return;
+  for (std::size_t index = 0; index < 4; ++index) {
+    record->bytes[offset + index] =
+        static_cast<std::uint8_t>(value >> (index * 8));
+  }
+}
+
+void StoryRuntime::reset_scenario_setup() noexcept {
+  // 0x442613/0x44274C expose 0x73 fixed 0x40-byte scenario records. The
+  // E-partition loader fills their inactive rows before any EEX setup command;
+  // without that resource the sentinel state is still lossless and prevents
+  // stale units from leaking between scenes.
+  for (auto& record : scenario_records_) {
+    record.bytes.fill(0xff);
+    write_setup_u32(&record, 0, 0xffff);
+    write_setup_u32(&record, 8, 0);
+  }
+  party_identities_.fill(0xffff);
+  forced_party_identities_.fill(0xffff);
+  excluded_party_identities_.fill(0xffff);
+  setup_globals_.fill(0);
+  pre_battle_setup_.fill(0);
+  scenario_config_.fill(0);
+  average_party_level_ = 1;
+  scenario_level_byte_ = 0;
+  party_selection_pending_ = false;
+  effects_.clear();
+  actions_.clear();
+  retirements_.clear();
+  orientations_.clear();
+  scenario_text_.clear();
+}
+
+void StoryRuntime::apply_pre_battle_setup(const Instruction& instruction) noexcept {
+  if (instruction.arguments.size() < 10) return;
+  const auto raw = [&instruction](std::size_t index) {
+    return instruction.arguments[index].value;
+  };
+
+  const bool enabled = (raw(0) & 0xffffu) != 0;
+  const auto party_flag = static_cast<std::uint8_t>(raw(1));
+  const auto config_byte = static_cast<std::uint8_t>(raw(2));
+  const auto level_value = static_cast<std::uint16_t>(raw(3));
+
+  std::uint8_t level_byte = 0;
+  if (level_value != 0xffff) {
+    if (level_value < 0x33) {
+      level_byte = static_cast<std::uint8_t>(level_value);
+    } else {
+      const auto signed_low = static_cast<int>(static_cast<std::int8_t>(level_value));
+      level_byte = static_cast<std::uint8_t>(-(signed_low - 0x32));
+    }
+  }
+
+  const auto first_raw = static_cast<std::uint16_t>(raw(5));
+  const auto second_raw = static_cast<std::uint16_t>(raw(7));
+  const auto option21 =
+      static_cast<std::uint8_t>(static_cast<std::uint16_t>(raw(8)) == 0xffff ? 0 : raw(8));
+  const auto option22 =
+      static_cast<std::uint8_t>(static_cast<std::uint16_t>(raw(9)) == 0xffff ? 1 : raw(9));
+
+  pre_battle_setup_[0] = enabled ? 1 : 0;
+  pre_battle_setup_[1] = 0;
+  setup_globals_[0x0f] = party_flag;
+  setup_globals_[0x193] = level_byte;
+  const auto write_global_word = [this](std::size_t offset, std::uint16_t value) {
+    setup_globals_[offset] = static_cast<std::uint8_t>(value);
+    setup_globals_[offset + 1] = static_cast<std::uint8_t>(value >> 8);
+  };
+  write_global_word(0x04, first_raw == 0xffff ? 0 : 1);
+  write_global_word(0x06, first_raw);
+  write_global_word(0x08, second_raw == 0xffff ? 0 : 1);
+  write_global_word(0x0a, second_raw);
+  setup_globals_[0x191] = option21;
+  setup_globals_[0x192] = option22;
+  scenario_config_[0x3d0e] = config_byte;
+  scenario_level_byte_ = level_byte;
+}
+
+void StoryRuntime::apply_scenario_records_70(
+    const Instruction& instruction) noexcept {
+  const auto level_byte = static_cast<std::uint8_t>(
+      (average_party_level_ + scenario_level_byte_) & 0xff);
+  const auto base_level =
+      level_byte < 1 || level_byte >= 0x80 ? 1 : static_cast<std::uint32_t>(level_byte);
+  if (instruction.arguments.size() < 20 * 11) return;
+
+  for (std::size_t row = 0; row < 20; ++row) {
+    const auto* raw = &instruction.arguments[row * 11];
+    const auto unit_id = static_cast<std::uint16_t>(raw[0].value);
+    if (unit_id == 0xffff) continue;
+    auto& record = scenario_records_[0x0f + row];
+    const auto movement =
+        static_cast<std::uint32_t>(static_cast<std::uint16_t>(raw[1].value) == 0xffff
+                                       ? 0
+                                       : raw[1].value & 0xffffu);
+    auto ai_mode = static_cast<std::uint16_t>(
+        static_cast<std::uint16_t>(raw[7].value) == 0xffff ? 1 : raw[7].value);
+    auto tier = static_cast<std::uint16_t>(raw[5].value);
+    if (static_cast<std::uint16_t>(raw[5].value) == 0xffff) tier = 0;
+    if (tier < 0x33) {
+      tier = static_cast<std::uint16_t>(std::min<std::uint32_t>(
+          0x32, base_level + (tier & 0xffu)));
+    } else {
+      const auto subtract = static_cast<std::uint32_t>((tier & 0xffu) - 0x32);
+      tier = static_cast<std::uint16_t>(
+          subtract < base_level ? base_level - subtract : 0);
+      if (tier == 0) tier = 1;
+    }
+    const auto state = static_cast<std::uint8_t>(
+        static_cast<std::uint16_t>(raw[6].value) == 0xffff ? 2 : raw[6].value);
+    std::uint32_t direction_bits = 0x40;
+    switch (raw[4].value & 0xffu) {
+      case 0: direction_bits = 0x20; break;
+      case 1: direction_bits = 0x08; break;
+      case 2: direction_bits = 0x40; break;
+      case 3: direction_bits = 0x10; break;
+      default: break;
+    }
+    write_setup_u32(&record, 0, unit_id);
+    record.bytes[4] = static_cast<std::uint8_t>(raw[2].value);
+    record.bytes[5] = static_cast<std::uint8_t>(raw[3].value);
+    write_setup_u32(&record, 8,
+                    (movement != 0 ? 4u : 0u) | 2u | direction_bits);
+    record.bytes[0x11] = static_cast<std::uint8_t>(tier);
+    record.bytes[0x10] = state;
+    record.bytes[0x0c] = static_cast<std::uint8_t>(ai_mode);
+    if (ai_mode == 3 || ai_mode == 5) {
+      write_setup_u16(&record, 0x0e, static_cast<std::uint16_t>(raw[8].value));
+    } else if (ai_mode == 4 || ai_mode == 6) {
+      record.bytes[0x0e] = static_cast<std::uint8_t>(raw[9].value);
+      record.bytes[0x0f] = static_cast<std::uint8_t>(raw[10].value);
+    }
+    write_setup_u32(&record, 0x14, 0);
+    write_setup_u32(&record, 0x18, 0);
+    write_setup_u32(&record, 0x1c, 0);
+    record.bytes[0x20] = 1;
+    record.bytes[0x21] = 1;
+  }
+}
+
+void StoryRuntime::apply_scenario_records_71(
+    const Instruction& instruction) noexcept {
+  const auto level_byte = static_cast<std::uint8_t>(
+      (average_party_level_ + scenario_level_byte_) & 0xff);
+  const auto base_level =
+      level_byte < 1 || level_byte >= 0x80 ? 1 : static_cast<std::uint32_t>(level_byte);
+  if (instruction.arguments.size() < 80 * 12) return;
+
+  for (std::size_t row = 0; row < 80; ++row) {
+    const auto* raw = &instruction.arguments[row * 12];
+    const auto unit_id = static_cast<std::uint16_t>(raw[0].value);
+    if (unit_id == 0xffff) continue;
+    auto& record = scenario_records_[0x23 + row];
+    const auto first_presence =
+        static_cast<std::uint16_t>(raw[1].value) == 0xffff ? 0u : raw[1].value & 0xffffu;
+    const auto second_presence =
+        static_cast<std::uint16_t>(raw[2].value) == 0xffff ? 0u : raw[2].value & 0xffffu;
+    auto ai_mode = static_cast<std::uint16_t>(
+        static_cast<std::uint16_t>(raw[8].value) == 0xffff ? 1 : raw[8].value);
+    auto tier = static_cast<std::uint16_t>(raw[6].value);
+    if (static_cast<std::uint16_t>(raw[6].value) == 0xffff) tier = 0;
+    if (tier < 0x33) {
+      tier = static_cast<std::uint16_t>(std::min<std::uint32_t>(
+          0x32, base_level + (tier & 0xffu)));
+    } else {
+      const auto subtract = static_cast<std::uint32_t>((tier & 0xffu) - 0x32);
+      tier = static_cast<std::uint16_t>(
+          subtract < base_level ? base_level - subtract : 0);
+      if (tier == 0) tier = 1;
+    }
+    const auto state = static_cast<std::uint8_t>(
+        static_cast<std::uint16_t>(raw[7].value) == 0xffff ? 2 : raw[7].value);
+    std::uint32_t direction_bits = 0x40;
+    switch (raw[5].value & 0xffu) {
+      case 0: direction_bits = 0x20; break;
+      case 1: direction_bits = 0x08; break;
+      case 2: direction_bits = 0x40; break;
+      case 3: direction_bits = 0x10; break;
+      default: break;
+    }
+    write_setup_u32(&record, 0, unit_id);
+    record.bytes[4] = static_cast<std::uint8_t>(raw[3].value);
+    record.bytes[5] = static_cast<std::uint8_t>(raw[4].value);
+    write_setup_u32(&record, 8,
+                    1u | (first_presence != 0 ? 2u : 0u) |
+                        (second_presence != 0 ? 4u : 0u) | direction_bits);
+    record.bytes[0x11] = static_cast<std::uint8_t>(tier);
+    record.bytes[0x10] = state;
+    record.bytes[0x0c] = static_cast<std::uint8_t>(ai_mode);
+    if (ai_mode == 3 || ai_mode == 5) {
+      write_setup_u16(&record, 0x0e, static_cast<std::uint16_t>(raw[9].value));
+    } else if (ai_mode == 4 || ai_mode == 6) {
+      record.bytes[0x0e] = static_cast<std::uint8_t>(raw[10].value);
+      record.bytes[0x0f] = static_cast<std::uint8_t>(raw[11].value);
+    }
+    write_setup_u32(&record, 0x14, 0);
+    write_setup_u32(&record, 0x18, 0);
+    write_setup_u32(&record, 0x1c, 0);
+    record.bytes[0x20] = 1;
+    record.bytes[0x21] = 1;
+  }
+}
+
+void StoryRuntime::apply_actor_setup_72(const Instruction& instruction) noexcept {
+  if (instruction.arguments.size() < 6) return;
+  const auto unit_id = static_cast<std::uint16_t>(instruction.arguments[0].value);
+  if (unit_id == 0xffff || unit_id > 0x1ff) return;
+  const auto normalized = [&instruction](std::size_t index) {
+    return static_cast<std::uint8_t>(
+        static_cast<std::uint16_t>(instruction.arguments[index].value) == 0xffff
+            ? 0
+            : instruction.arguments[index].value);
+  };
+  for (std::size_t index = 0x0f; index < scenario_records_.size(); ++index) {
+    auto& record = scenario_records_[index];
+    if (read_setup_u32(record, 0) != unit_id) continue;
+    write_setup_u32(&record, 0x14, normalized(1));
+    write_setup_u32(&record, 0x18, normalized(3));
+    write_setup_u32(&record, 0x1c, normalized(5));
+    record.bytes[0x20] = normalized(2);
+    record.bytes[0x21] = normalized(4);
+    return;
+  }
+}
+
+void StoryRuntime::apply_party_selection_74(
+    const Instruction& instruction) noexcept {
+  if (instruction.arguments.size() < 11) return;
+  auto limit = instruction.arguments[0].value;
+  std::array<std::uint16_t, 5> forced{};
+  std::array<std::uint16_t, 5> excluded{};
+  for (std::size_t index = 0; index < 5; ++index) {
+    forced[index] = static_cast<std::uint16_t>(instruction.arguments[index + 1].value);
+    excluded[index] =
+        static_cast<std::uint16_t>(instruction.arguments[index + 6].value);
+    forced_party_identities_[index] = forced[index];
+    excluded_party_identities_[index] = excluded[index];
+  }
+
+  std::vector<std::uint32_t> required;
+  std::size_t slot = 0;
+  while (slot < excluded.size() && excluded[slot] != 0) ++slot;
+  if (slot == excluded.size()) required.push_back(0);
+  for (const auto value : forced) {
+    if (value == 0 || value == 0xffff) continue;
+    // Character availability is consumed from the native character table in
+    // 0x41856A. Do not commit a list while that table is absent.
+    party_selection_pending_ = true;
+    return;
+  }
+  limit = std::max<std::uint32_t>(limit, static_cast<std::uint32_t>(required.size()));
+  if (limit == required.size()) {
+    party_identities_.fill(0xffff);
+    for (std::size_t index = 0; index < required.size() &&
+                                 index + 1 < party_identities_.size();
+         ++index) {
+      party_identities_[index] = required[index];
+    }
+    party_selection_pending_ = false;
+    return;
+  }
+
+  // 0x45E6B3 owns the remaining selection UI. Do not commit a fabricated
+  // identity list while that native dialog is blocking.
+  party_selection_pending_ = true;
+}
+
+void StoryRuntime::apply_map_object_75(const Instruction& instruction) noexcept {
+  if (instruction.arguments.size() < 5) return;
+  const auto index = static_cast<std::uint16_t>(instruction.arguments[0].value);
+  if (index >= scenario_records_.size()) return;
+  auto& record = scenario_records_[index];
+  if (read_setup_u32(record, 0) == 0xffff || (read_setup_u32(record, 8) & 3u) != 0) {
+    return;
+  }
+  record.bytes[4] = static_cast<std::uint8_t>(instruction.arguments[1].value);
+  record.bytes[5] = static_cast<std::uint8_t>(instruction.arguments[2].value);
+  std::uint32_t direction_bits = 0x40;
+  switch (instruction.arguments[3].value & 0xffu) {
+    case 0: direction_bits = 0x20; break;
+    case 1: direction_bits = 0x08; break;
+    case 2: direction_bits = 0x40; break;
+    case 3: direction_bits = 0x10; break;
+    default: break;
+  }
+  const auto flag = static_cast<std::uint16_t>(instruction.arguments[4].value);
+  write_setup_u32(&record, 8, direction_bits | (flag == 0xffff ? 0u : (flag != 0 ? 4u : 0u)));
+}
+
+void StoryRuntime::apply_effect_77(const Instruction& instruction) noexcept {
+  if (instruction.arguments.size() < 13 || scene_mode_ != 3) return;
+  const auto raw = [&instruction](std::size_t index) {
+    return instruction.arguments[index].value;
+  };
+  auto mode = static_cast<std::uint32_t>(raw(0));
+  if (static_cast<std::uint16_t>(mode) == 0xffff) mode = 0;
+  auto actor_id = static_cast<std::uint32_t>(static_cast<std::uint16_t>(raw(1)));
+  std::uint32_t target_slot = 0xffff;
+  if (mode == 1) {
+    mode = 0;
+    target_slot = static_cast<std::uint16_t>(raw(2));
+    if (target_slot >= scenario_records_.size() ||
+        scenario_records_[target_slot].bytes[0x10] != 2) {
+      return;
+    }
+    actor_id = read_setup_u32(scenario_records_[target_slot], 0);
+    if (actor_id == 0xffff) return;
+  }
+  if (mode != 0 && mode != 2) return;
+
+  const auto append = [this, mode, actor_id, target_slot, &raw](
+                          std::uint8_t kind, std::uint8_t value) {
+    StoryEffectState effect;
+    effect.mode = mode;
+    effect.actor_id = actor_id;
+    effect.target_slot = target_slot;
+    effect.kind = kind;
+    effect.value = value;
+    effect.area = mode == 2;
+    if (effect.area) {
+      effect.x0 = static_cast<std::uint8_t>(raw(3));
+      effect.y0 = static_cast<std::uint8_t>(raw(4));
+      effect.x1 = static_cast<std::uint8_t>(raw(5));
+      effect.y1 = static_cast<std::uint8_t>(raw(6));
+      const auto direction = static_cast<std::uint16_t>(raw(7));
+      effect.direction = static_cast<std::uint8_t>(direction == 0xffff ? 6 : direction);
+    }
+    effects_.push_back(effect);
+  };
+
+  const auto optional_effect = static_cast<std::uint16_t>(raw(8));
+  if (optional_effect != 0xffff) {
+    const auto optional_kind = static_cast<std::uint16_t>(raw(9));
+    append(static_cast<std::uint8_t>(raw(8)),
+           static_cast<std::uint8_t>(optional_kind == 0   ? 0
+                                     : optional_kind == 1 ? 3
+                                     : optional_kind == 2 ? 6
+                                                          : 3));
+  }
+  if (static_cast<std::uint16_t>(raw(10)) != 0xffff) {
+    append(6, static_cast<std::uint8_t>(raw(10)));
+  }
+  if (raw(11) != 0) append(7, static_cast<std::uint8_t>(raw(11)));
+  if (raw(12) != 0) append(8, static_cast<std::uint8_t>(raw(12)));
+}
+
+void StoryRuntime::apply_actor_action_80(const Instruction& instruction) noexcept {
+  if (instruction.arguments.size() < 4) return;
+  const auto unit_id = static_cast<std::uint16_t>(instruction.arguments[0].value);
+  const auto action = static_cast<std::uint16_t>(instruction.arguments[1].value);
+  if (action == 0xffff) return;
+  const auto bool_word = [&instruction](std::size_t index) {
+    const auto value = static_cast<std::uint16_t>(instruction.arguments[index].value);
+    return value == 0xffff ? 1 : value;
+  };
+  actions_.push_back({unit_id, static_cast<std::uint8_t>(action),
+                      bool_word(2) == 1, bool_word(3) == 1});
+}
+
+void StoryRuntime::apply_retirement_83(const Instruction& instruction) noexcept {
+  if (instruction.arguments.size() < 8 || scene_mode_ != 3) return;
+  StoryRetirementState retirement;
+  const auto mode = static_cast<std::uint16_t>(instruction.arguments[0].value);
+  if (mode == 0) {
+    retirement.actor_id =
+        static_cast<std::uint16_t>(instruction.arguments[1].value);
+    retirement.parameter2 = static_cast<std::uint8_t>(instruction.arguments[7].value);
+  } else {
+    retirement.area = true;
+    retirement.x0 = static_cast<std::uint8_t>(instruction.arguments[2].value);
+    retirement.y0 = static_cast<std::uint8_t>(instruction.arguments[3].value);
+    retirement.x1 = static_cast<std::uint8_t>(instruction.arguments[4].value);
+    retirement.y1 = static_cast<std::uint8_t>(instruction.arguments[5].value);
+    const auto direction = static_cast<std::uint16_t>(instruction.arguments[6].value);
+    retirement.direction =
+        static_cast<std::uint8_t>(direction == 0xffff ? 6 : direction);
+    retirement.parameter1 = static_cast<std::uint8_t>(instruction.arguments[7].value);
+  }
+  retirements_.push_back(retirement);
+}
+
+void StoryRuntime::apply_orientation_79(const Instruction& instruction) noexcept {
+  if (instruction.arguments.size() < 6) return;
+  StoryOrientationState orientation;
+  orientation.dialog_id =
+      static_cast<std::uint16_t>(instruction.arguments[0].value);
+  orientation.actor_id =
+      static_cast<std::uint16_t>(instruction.arguments[1].value);
+  orientation.mode = static_cast<std::uint8_t>(instruction.arguments[2].value);
+  const auto flag = [&instruction](std::size_t index, std::uint16_t fallback) {
+    const auto value = static_cast<std::uint16_t>(instruction.arguments[index].value);
+    return (value == 0xffff ? fallback : value) == 1;
+  };
+  orientation.flags = {flag(3, 0), flag(4, 1), flag(5, 1)};
+  orientations_.push_back(orientation);
+}
+
 void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept {
   switch (instruction.opcode) {
     case 0:
@@ -691,6 +1115,11 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
     case 20: {
       const auto* text = argument_string(instruction);
       if (text != nullptr) begin_dialogue(*text);
+      return;
+    }
+    case 25: {
+      const auto* text = argument_string(instruction);
+      if (text != nullptr) scenario_text_ = *text;
       return;
     }
     case 39: {
@@ -771,6 +1200,52 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
     case 52:
     case 59:
     case 62:
+      return;
+    case 68: {
+      // 0x412230: clear all 0x100 script flags and reset actor/setup rows,
+      // then seed the leading scenario records with the 0x48B350 identity list.
+      for (std::size_t index = 0; index < 0x100; ++index) flags_[index] = 0;
+      actors_.fill({});
+      for (auto& record : scenario_records_) {
+        write_setup_u32(&record, 0, 0xffff);
+        write_setup_u32(&record, 8, 0);
+      }
+      for (std::size_t index = 0; index < scenario_records_.size(); ++index) {
+        const auto identity = party_identities_[std::min(index, party_identities_.size() - 1)];
+        if (identity == 0xffff) break;
+        write_setup_u32(&scenario_records_[index], 0, identity);
+      }
+      return;
+    }
+    case 69:
+      apply_pre_battle_setup(instruction);
+      return;
+    case 70:
+      apply_scenario_records_70(instruction);
+      return;
+    case 71:
+      apply_scenario_records_71(instruction);
+      return;
+    case 72:
+      apply_actor_setup_72(instruction);
+      return;
+    case 74:
+      apply_party_selection_74(instruction);
+      return;
+    case 75:
+      apply_map_object_75(instruction);
+      return;
+    case 77:
+      apply_effect_77(instruction);
+      return;
+    case 80:
+      apply_actor_action_80(instruction);
+      return;
+    case 83:
+      apply_retirement_83(instruction);
+      return;
+    case 79:
+      apply_orientation_79(instruction);
       return;
     default:
       unsupported_opcode_ = instruction.opcode;
@@ -1054,9 +1529,71 @@ std::int32_t StoryRuntime::actor_count() const noexcept {
       }));
 }
 
+std::int32_t StoryRuntime::effect_count() const noexcept {
+  return static_cast<std::int32_t>(effects_.size());
+}
+
+const StoryEffectState& StoryRuntime::effect(std::int32_t index) const noexcept {
+  static const StoryEffectState empty;
+  return index >= 0 && index < static_cast<std::int32_t>(effects_.size())
+             ? effects_[index]
+             : empty;
+}
+
+std::int32_t StoryRuntime::action_count() const noexcept {
+  return static_cast<std::int32_t>(actions_.size());
+}
+
+const StoryActionState& StoryRuntime::action(std::int32_t index) const noexcept {
+  static const StoryActionState empty;
+  return index >= 0 && index < static_cast<std::int32_t>(actions_.size())
+             ? actions_[index]
+             : empty;
+}
+
+std::int32_t StoryRuntime::retirement_count() const noexcept {
+  return static_cast<std::int32_t>(retirements_.size());
+}
+
+const StoryRetirementState& StoryRuntime::retirement(std::int32_t index) const noexcept {
+  static const StoryRetirementState empty;
+  return index >= 0 && index < static_cast<std::int32_t>(retirements_.size())
+             ? retirements_[index]
+             : empty;
+}
+
+std::int32_t StoryRuntime::orientation_count() const noexcept {
+  return static_cast<std::int32_t>(orientations_.size());
+}
+
+const StoryOrientationState& StoryRuntime::orientation(std::int32_t index) const noexcept {
+  static const StoryOrientationState empty;
+  return index >= 0 && index < static_cast<std::int32_t>(orientations_.size())
+             ? orientations_[index]
+             : empty;
+}
+
+std::int32_t StoryRuntime::scenario_text_size() const noexcept {
+  return static_cast<std::int32_t>(scenario_text_.size());
+}
+
 const StoryActorState& StoryRuntime::actor(std::int32_t index) const noexcept {
   static const StoryActorState empty{};
   return index >= 0 && index < kMaxActors ? actors_[index] : empty;
+}
+
+std::uint32_t StoryRuntime::scenario_record_unit_id(std::int32_t index) const noexcept {
+  if (index < 0 || index >= static_cast<std::int32_t>(scenario_records_.size())) {
+    return 0xffffffffu;
+  }
+  return read_setup_u32(scenario_records_[index], 0);
+}
+
+std::uint32_t StoryRuntime::party_identity(std::int32_t index) const noexcept {
+  if (index < 0 || index >= static_cast<std::int32_t>(party_identities_.size())) {
+    return 0xffffffffu;
+  }
+  return party_identities_[index];
 }
 
 std::int32_t StoryRuntime::dialogue_panel_x() const noexcept { return 192; }

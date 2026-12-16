@@ -212,7 +212,59 @@ assert.equal(engine._cc_engine_story_selector(), 1);
 assert.equal(engine._cc_engine_story_loaded(), 1);
 assert.equal(engine._cc_engine_story_started(), 1);
 assert.equal(engine._cc_engine_story_gauge(), 60, "common gauge survives the R_00 -> S_00 queue");
-assert.equal(engine._cc_engine_story_unsupported_opcode(), 74);
+assert.equal(engine._cc_engine_story_party_identity(0), 0);
+assert.equal(engine._cc_engine_story_party_identity(1), 0xffff);
+assert.equal(engine._cc_engine_story_party_selection_pending(), 0);
+assert.equal(engine._cc_engine_story_scenario_record_unit(0), 0);
+assert.equal(engine._cc_engine_story_scenario_record_unit(15), 32);
+assert.equal(engine._cc_engine_story_scenario_record_unit(16), 3);
+assert.equal(engine._cc_engine_story_scenario_record_unit(18), 210);
+assert.equal(engine._cc_engine_story_effect_count(), 3);
+assert.deepEqual(
+  Array.from({ length: 3 }, (_, index) => [
+    engine._cc_engine_story_effect_actor(index),
+    engine._cc_engine_story_effect_kind(index),
+    engine._cc_engine_story_effect_value(index),
+  ]),
+  [[234, 7, 80], [235, 7, 80], [334, 7, 80]],
+);
+assert.equal(engine._cc_engine_story_dialogue_visible(), 1);
+assert.equal(engine._cc_engine_story_unsupported_opcode(), -1);
+for (let index = 0; index < 30000 &&
+     engine._cc_engine_story_unsupported_opcode() < 0 &&
+     !engine._cc_engine_story_complete(); index += 1) {
+  if (engine._cc_engine_story_dialogue_visible()) {
+    engine._cc_engine_story_advance();
+  }
+  storyTime += 50;
+  engine._cc_engine_update(storyTime);
+}
+assert.deepEqual(
+  Array.from({ length: 4 }, (_, index) => [
+    engine._cc_engine_story_action_unit(index),
+    engine._cc_engine_story_action_value(index),
+  ]),
+  [[474, 6], [474, 0], [235, 3], [235, 4]],
+);
+assert.equal(engine._cc_engine_story_retirement_count(), 2);
+assert.deepEqual(
+  Array.from({ length: 2 }, (_, index) =>
+    engine._cc_engine_story_retirement_actor(index)),
+  [235, 334],
+);
+assert.equal(engine._cc_engine_story_unsupported_opcode(), -1);
+assert.equal(engine._cc_engine_story_complete(), 1);
+assert.equal(engine._cc_engine_story_orientation_count(), 7);
+assert.equal(engine._cc_engine_story_action_count(), 11);
+assert.equal(engine._cc_engine_story_retirement_count(), 2);
+const scenarioTextPointer = engine._cc_engine_story_scenario_text();
+const scenarioTextSize = engine._cc_engine_story_scenario_text_size();
+const scenarioText = choiceDecoder.decode(
+  engine.HEAPU8.subarray(scenarioTextPointer, scenarioTextPointer + scenarioTextSize),
+);
+assert.match(scenarioText, /胜利条件/);
+assert.match(scenarioText, /击毙张宝和张梁/);
+assert.match(scenarioText, /回合数超过20/);
 
 engine._cc_engine_set_focus(0);
 engine._cc_engine_set_pointer(firstX, firstY);
