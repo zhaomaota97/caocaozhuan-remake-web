@@ -228,7 +228,18 @@ function portraitCanvas(face, palette) {
   return indexedCanvas(base64Bytes(face.pixelsBase64), 64, 80, palette, 0);
 }
 
-export async function loadNativeScene() {
+export async function loadNativeScene(engine) {
+  const battleData = await loadBytes('battle-data.bin');
+  const battleDataPointer = engine._malloc(battleData.length);
+  try {
+    engine.HEAPU8.set(battleData, battleDataPointer);
+    if (engine._cc_engine_story_load_battle_data(battleDataPointer, battleData.length) === 0) {
+      throw new Error(engine.UTF8ToString(engine._cc_engine_story_error()));
+    }
+  } finally {
+    engine._free(battleDataPointer);
+  }
+  engine._cc_engine_story_set_battle_map(20, 20);
   const names = [
     "Mmap_0070.bin", "Pmpalet_0070.bin", "Mark.e5", "portraits.json",
     "dialog-glyphs.json", "name-glyphs.json", "Pmapobj_0000.bin",

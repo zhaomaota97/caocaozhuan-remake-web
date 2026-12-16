@@ -1,6 +1,8 @@
 #include <caocao/story_runtime.hpp>
 
 #include <algorithm>
+#include <cstdlib>
+#include <cstring>
 #include <limits>
 #include <unordered_map>
 
@@ -414,6 +416,555 @@ bool StoryRuntime::decode(std::string* error) noexcept {
     segments_.push_back(std::move(branches));
   }
   return !segments_.empty() && !segments_.front().empty();
+}
+
+bool StoryRuntime::load_battle_data(const std::uint8_t* data, std::size_t size,
+                                    std::string* error) {
+  const auto read_u16 = [data, size](std::size_t offset) -> std::uint16_t {
+    if (offset + 2 > size) return 0;
+    return static_cast<std::uint16_t>(data[offset]) |
+           (static_cast<std::uint16_t>(data[offset + 1]) << 8);
+  };
+  if (data == nullptr || size < 24 || std::memcmp(data, "CCBD", 4) != 0 ||
+      read_u16(4) != 1 || read_u16(6) != 0x200 || read_u16(8) != 0x48 ||
+      read_u16(10) != 0x35 || read_u16(12) != 0x1b || read_u16(14) != 0x68 ||
+      read_u16(16) != 8 || read_u16(18) != 0x35) {
+    if (error != nullptr) *error = "invalid native battle-data fixture";
+    return false;
+  }
+  const auto character_size = characters_.size() * characters_[0].size();
+  const auto class_size = class_growth_.size() * class_growth_[0].size();
+  const auto item_size = equipment_items_.size() * equipment_items_[0].size();
+  const auto expected = 24 + character_size + class_size + item_size +
+                        class_movement_.size();
+  if (size != expected) {
+    if (error != nullptr) *error = "native battle-data fixture length mismatch";
+    return false;
+  }
+  std::size_t offset = 24;
+  std::memcpy(characters_.data(), data + offset, character_size);
+  offset += character_size;
+  std::memcpy(class_growth_.data(), data + offset, class_size);
+  offset += class_size;
+  std::memcpy(equipment_items_.data(), data + offset, item_size);
+  offset += item_size;
+  std::memcpy(class_movement_.data(), data + offset, class_movement_.size());
+  character_sources_ = characters_;
+  battle_data_loaded_ = true;
+  if (scene_ready_ && scene_mode_ == 3) rebuild_battle_actors();
+  return true;
+}
+
+void StoryRuntime::set_battle_map(std::uint16_t width,
+                                  std::uint16_t height) noexcept {
+  battle_width_ = width;
+  battle_height_ = height;
+  battle_occupancy_.assign(static_cast<std::size_t>(width) * height, 0xff);
+  if (scene_ready_ && scene_mode_ == 3) rebuild_battle_actors();
+}
+
+std::uint16_t StoryRuntime::resource_for_battle_actor(
+    const std::array<std::uint8_t, 0x48>& character,
+    std::uint8_t render_mode) const noexcept {
+  // 0x406A75 character-specific UNIT_MOV override, followed by the native
+  // class bank table and the 0x43FC48 UNIT_SPC selector. These tables are
+  // recovered data, not a browser-side resource heuristic.
+  static constexpr std::array<std::uint8_t, 0x35> kMovementBankByClass{{
+      5, 5, 5, 0, 1, 2, 6, 7, 8, 3, 4, 5, 9, 10, 11, 0x12, 0x13,
+      0x14, 0x0c, 0x0d, 0x0e, 0x0f, 0x10, 0x11, 0x15, 0x16, 0x17,
+      0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x17, 0x17, 0x17, 0x0e,
+      0x0e, 0x0e, 0x21, 0x22, 0x20, 0x1f, 0x1e, 0x17, 0x17, 0x27,
+      0x23, 0x24, 0x25, 0x26, 0x44, 0x45}};
+  const auto unit = static_cast<std::uint16_t>(
+      (static_cast<std::uint16_t>(character[0]) |
+       (static_cast<std::uint16_t>(character[1]) << 8)) & 0x0fffu);
+  const auto class_id = static_cast<std::uint8_t>(character[0x2b]);
+  const auto variant = static_cast<std::uint8_t>(class_id % 3);
+  std::uint8_t base = 0xff;
+  switch (unit) {
+    case 0x00: base = static_cast<std::uint8_t>(0x28 + variant); break;
+    case 0x01: base = static_cast<std::uint8_t>(0x2b + variant); break;
+    case 0x02: base = static_cast<std::uint8_t>(0x2e + variant); break;
+    case 0x03: base = variant == 0 ? 0x39 : 0x4d; break;
+    case 0x0f: base = static_cast<std::uint8_t>(0x49 + variant); break;
+    case 0x10: base = static_cast<std::uint8_t>(0x46 + variant); break;
+    case 0x11: base = static_cast<std::uint8_t>(0x31 + variant); break;
+    case 0x13: base = static_cast<std::uint8_t>(0x34 + variant); break;
+    case 0x20: base = variant == 0 ? 0x4c : 0x37; break;
+    case 0x21: base = variant == 0 ? 0x3a : 0x25; break;
+    case 0x22: base = 0x3b; break;
+    case 0x23: case 0xaa: case 0xab: case 0xac: case 0xad: base = 0x38; break;
+    case 0x48: base = 0x4f; break;
+    case 0x4c: base = 0x3c; break;
+    case 0x4d: base = 0x3f; break;
+    case 0x51: base = 0x41; break;
+    case 99: case 100: base = 0x3c; break;
+    case 0x65: base = 0x43; break;
+    case 0x77: base = 0x42; break;
+    case 0x95: base = 0x44; break;
+    case 0xa2: case 0xa9: base = 0x52; break;
+    case 0xa3: base = 0x50; break;
+    case 0xa4: base = 0x51; break;
+    case 0xa5: base = 0x40; break;
+    case 0xa6: case 0xa7: case 0xa8: base = 0x3d; break;
+    default: break;
+  }
+  if (base == 0xff) {
+    base = class_id < kMovementBankByClass.size()
+               ? kMovementBankByClass[class_id]
+               : 0x45;
+  }
+  if (base < 0x22) {
+    return static_cast<std::uint16_t>(base * 3 + std::min<std::uint8_t>(render_mode, 2));
+  }
+  return static_cast<std::uint16_t>((base + 68) & 0xff);
+}
+
+void StoryRuntime::apply_class_level(
+    std::array<std::uint8_t, 0x48>* character, std::uint16_t unit_id,
+    std::uint8_t class_value, std::uint8_t level) noexcept {
+  if (character == nullptr || !battle_data_loaded_) return;
+  auto& bytes = *character;
+  auto selected = class_value;
+  if (unit_id > 0xad) {
+    // 0x409560(0x4B0770) is the runtime presentation mode. The current clean
+    // new-game state has mode zero; the branch is retained for save loading.
+    selected = 0;
+  }
+  if (selected == 1 && bytes[0x2b] < 0x27 && level > 0x0e) {
+    ++bytes[0x2b];
+  } else if (selected == 2 && bytes[0x2b] < 0x27) {
+    if (level < 0x1e) {
+      if (level > 0x0e) ++bytes[0x2b];
+    } else {
+      bytes[0x2b] = static_cast<std::uint8_t>(bytes[0x2b] + 2);
+    }
+  }
+  bytes[0x2c] = level;
+  const auto growth_rank = [](std::uint8_t base) -> std::uint32_t {
+    return base < 25 ? 1 : base < 35 ? 2 : base < 45 ? 3 : 4;
+  };
+  const auto class_growth = [this, &bytes, &growth_rank](std::uint32_t attribute) {
+    const auto row = static_cast<std::size_t>(bytes[0x2b]) * 0x1b;
+    auto value = static_cast<std::uint32_t>(class_growth_[row / 0x1b][2 + attribute]);
+    if (attribute < 5) {
+      value = (value + growth_rank(bytes[0x21 + attribute])) >> 1;
+    }
+    return value;
+  };
+  const auto class_id = static_cast<std::uint32_t>(bytes[0x2b]);
+  std::uint32_t remaining = bytes[0x2c] > 0 ? bytes[0x2c] - 1u : 0u;
+  for (std::uint32_t attribute = 0; attribute < 7; ++attribute) {
+    const auto current_class_growth = class_growth(attribute);
+    std::uint32_t total = 0;
+    if (class_id < 0x27) {
+      const auto series = class_id % 3;
+      const auto previous_row =
+          static_cast<std::size_t>(class_id - 1) * 0x1b;
+      const auto previous_growth = [this, &previous_row, attribute, &bytes]() {
+        auto value = static_cast<std::uint32_t>(
+            class_growth_[previous_row / 0x1b][2 + attribute]);
+        if (attribute < 5) {
+          value = (value + (bytes[0x21 + attribute] < 25   ? 1
+                            : bytes[0x21 + attribute] < 35 ? 2
+                            : bytes[0x21 + attribute] < 45 ? 3
+                                                            : 4)) >> 1;
+        }
+        return value;
+      };
+      auto local_remaining = remaining;
+      if (series == 2 && bytes[0x2c] > 0x1d) {
+        total += previous_growth() * 0xf;
+        local_remaining = local_remaining > 0xf ? local_remaining - 0xf : 0;
+      }
+      if (series != 0 && local_remaining + 1 > 0xe) {
+        total += previous_growth() * 0xf;
+        local_remaining = local_remaining > 0xf ? local_remaining - 0xf : 0;
+      }
+      total += local_remaining * current_class_growth;
+    } else {
+      total = remaining * current_class_growth;
+    }
+    const auto limit = attribute < 5 ? 255u : attribute == 5 ? 500u : 250u;
+    if (attribute < 5) {
+      bytes[0x15 + attribute] = static_cast<std::uint8_t>(
+          std::min<std::uint32_t>(limit, bytes[0x15 + attribute] + total));
+    } else if (attribute == 5) {
+      const auto current = static_cast<std::uint32_t>(bytes[0x1c]) |
+                           (static_cast<std::uint32_t>(bytes[0x1d]) << 8) |
+                           (static_cast<std::uint32_t>(bytes[0x1e]) << 16) |
+                           (static_cast<std::uint32_t>(bytes[0x1f]) << 24);
+      const auto value = std::min<std::uint32_t>(limit, current + total);
+      for (std::size_t index = 0; index < 4; ++index) {
+        bytes[0x1c + index] = static_cast<std::uint8_t>(value >> (index * 8));
+      }
+    } else {
+      bytes[0x20] = static_cast<std::uint8_t>(
+          std::min<std::uint32_t>(limit, bytes[0x20] + total));
+    }
+  }
+}
+
+void StoryRuntime::rebuild_battle_actors() noexcept {
+  for (std::size_t slot = 0; slot < battle_actors_.size(); ++slot) {
+    auto& actor = battle_actors_[slot];
+    actor = {};
+    actor.slot = static_cast<std::uint16_t>(slot);
+    actor.bytes[4] = static_cast<std::uint8_t>(slot);
+    actor.bytes[6] = 0xff;
+    actor.bytes[7] = 0xff;
+    actor.bytes[8] = 0xff;
+  }
+  if (battle_width_ == 0 || battle_height_ == 0) return;
+  battle_occupancy_.assign(
+      static_cast<std::size_t>(battle_width_) * battle_height_, 0xff);
+  if (!battle_data_loaded_) return;
+  characters_ = character_sources_;
+  const auto read_u16 = [](const std::array<std::uint8_t, 0x40>& bytes,
+                           std::size_t offset) -> std::uint16_t {
+    return static_cast<std::uint16_t>(bytes[offset]) |
+           (static_cast<std::uint16_t>(bytes[offset + 1]) << 8);
+  };
+  const auto read_u32 = [](const std::array<std::uint8_t, 0x40>& bytes,
+                           std::size_t offset) -> std::uint32_t {
+    return static_cast<std::uint32_t>(bytes[offset]) |
+           (static_cast<std::uint32_t>(bytes[offset + 1]) << 8) |
+           (static_cast<std::uint32_t>(bytes[offset + 2]) << 16) |
+           (static_cast<std::uint32_t>(bytes[offset + 3]) << 24);
+  };
+  const auto char_ptr = [this](std::uint16_t unit) -> std::array<std::uint8_t, 0x48>* {
+    return &characters_[static_cast<std::size_t>(unit & 0x1ff)];
+  };
+  const auto item_category = [this](std::uint8_t item) -> std::uint8_t {
+    return equipment_items_[item & 0xff][1];
+  };
+  const auto item_slot_class = [&item_category](std::uint8_t item) -> std::uint8_t {
+    const auto category = item_category(item);
+    return category < 0x0e ? 0 : category < 0x12 ? 1 : category < 0x3f ? 2 : 3;
+  };
+  const auto equipment_attribute = [this](std::uint8_t item,
+                                          std::uint8_t stored_level) -> std::uint32_t {
+    const auto& row = equipment_items_[item & 0xff];
+    const auto base = static_cast<std::uint32_t>(row[4] | (row[5] << 8));
+    const auto growth = static_cast<std::uint32_t>(row[6] | (row[7] << 8));
+    return row[1] >= 18
+               ? base
+               : std::min<std::uint32_t>(
+                     255, base + std::max<int>(0, static_cast<int>(stored_level) - 1) * growth);
+  };
+  const auto primary_attribute = [](std::uint8_t category) -> std::uint8_t {
+    if (category < 10 || category == 24) return 0;
+    if (category < 14 || category == 25) return 2;
+    if (category < 18 || category == 26) return 1;
+    switch (category) {
+      case 27: return 3; case 28: return 4; case 29: return 5;
+      case 30: return 6; case 31: return 8; case 32: return 7;
+      default: return 0xff;
+    }
+  };
+  const auto equipment_total = [this, &equipment_attribute, &primary_attribute](
+                                   const std::array<std::uint8_t, 0x48>& character,
+                                   std::uint8_t attribute) -> std::uint32_t {
+    std::uint32_t total = 0;
+    for (std::size_t slot = 0; slot < 3; ++slot) {
+      const auto item = character[0x2e + slot * 3];
+      if (item == 0xff) continue;
+      const auto& row = equipment_items_[item & 0xff];
+      const auto category = row[1];
+      if (primary_attribute(category) == attribute) {
+        total += slot == 2 ? static_cast<std::uint32_t>(row[4] | (row[5] << 8))
+                           : equipment_attribute(item, character[0x2f + slot * 3]);
+      }
+      static constexpr std::array<std::uint8_t, 9> kSecondary{{
+          0, 2, 1, 3, 4, 5, 6, 8, 7}};
+      const auto effect = row[2];
+      if (slot < 2 && category < 18 && (category & 1) != 0 &&
+          effect >= 0x18 && effect <= 0x20 &&
+          kSecondary[effect - 0x18] == attribute) {
+        total += row[3];
+      }
+    }
+    return total & 0xff;
+  };
+  const auto maximum_hp = [this, &equipment_total](
+                              const std::array<std::uint8_t, 0x48>& character) {
+    const auto base = static_cast<std::uint32_t>(character[0x1c]) |
+                      (static_cast<std::uint32_t>(character[0x1d]) << 8) |
+                      (static_cast<std::uint32_t>(character[0x1e]) << 16) |
+                      (static_cast<std::uint32_t>(character[0x1f]) << 24);
+    return std::min<std::uint32_t>(500, base + equipment_total(character, 5));
+  };
+  const auto maximum_mp = [this, &equipment_total](
+                              const std::array<std::uint8_t, 0x48>& character) {
+    return std::min<std::uint32_t>(
+        250, character[0x20] + equipment_total(character, 6));
+  };
+  const auto movement_type = [](std::uint8_t class_id) -> std::uint8_t {
+    return class_id < 0x27 ? static_cast<std::uint8_t>(class_id / 3)
+                           : class_id < 0x35
+                                 ? static_cast<std::uint8_t>(class_id - 0x1a)
+                                 : 0x1b;
+  };
+  const auto placement_compatible = [this](std::uint8_t x, std::uint8_t y) {
+    return x < battle_width_ && y < battle_height_ &&
+           battle_occupancy_[static_cast<std::size_t>(y) * battle_width_ + x] == 0xff;
+  };
+  const auto advance = [this](std::uint8_t x, std::uint8_t y,
+                              std::uint8_t direction) {
+    static constexpr std::array<std::array<int, 2>, 8> kDirections{{
+        {{0, -1}}, {{1, 0}}, {{0, 1}}, {{-1, 0}},
+        {{1, -1}}, {{1, 1}}, {{-1, 1}}, {{-1, -1}}}};
+    const auto delta = kDirections[direction & 7];
+    const auto next_x = static_cast<std::uint8_t>(x + delta[0]);
+    const auto next_y = static_cast<std::uint8_t>(y + delta[1]);
+    return std::pair<std::uint8_t, std::uint8_t>{
+        next_x < battle_width_ && next_y < battle_height_ ? next_x : 0xff,
+        next_y < battle_height_ && next_x < battle_width_ ? next_y : 0xff};
+  };
+  const auto find_placement = [this, &placement_compatible, &advance](
+                                  std::uint8_t source_x, std::uint8_t source_y) {
+    std::uint8_t cursor_x = source_x;
+    std::uint8_t cursor_y = source_y;
+    for (std::uint8_t direction = 0; direction < 4; ++direction) {
+      if (cursor_x == 0xff) {
+        const auto next = advance(cursor_x, cursor_y, direction);
+        cursor_x = next.first; cursor_y = next.second;
+        continue;
+      }
+      if (placement_compatible(cursor_x, cursor_y)) {
+        return std::pair<std::uint8_t, std::uint8_t>{cursor_x, cursor_y};
+      }
+      bool found = false;
+      for (std::uint8_t neighbour_direction = 0; neighbour_direction < 4;
+           ++neighbour_direction) {
+        const auto next = advance(cursor_x, cursor_y, neighbour_direction);
+        if (next.first != 0xff && placement_compatible(next.first, next.second)) {
+          cursor_x = next.first; cursor_y = next.second; found = true; break;
+        }
+      }
+      if (found) return std::pair<std::uint8_t, std::uint8_t>{cursor_x, cursor_y};
+      const auto next = advance(cursor_x, cursor_y, direction);
+      cursor_x = next.first; cursor_y = next.second;
+    }
+    std::uint32_t best_distance = 0xffffffffu;
+    std::uint8_t best_x = 0xff, best_y = 0xff;
+    for (std::uint16_t y = 0; y < battle_height_; ++y) {
+      for (std::uint16_t x = 0; x < battle_width_; ++x) {
+        if (!placement_compatible(static_cast<std::uint8_t>(x),
+                                  static_cast<std::uint8_t>(y))) continue;
+        const auto distance = static_cast<std::uint32_t>(
+            std::abs(static_cast<int>(source_x) - x) +
+            std::abs(static_cast<int>(source_y) - y));
+        if (distance < best_distance) {
+          best_distance = distance;
+          best_x = static_cast<std::uint8_t>(x);
+          best_y = static_cast<std::uint8_t>(y);
+        }
+      }
+    }
+    return std::pair<std::uint8_t, std::uint8_t>{best_x, best_y};
+  };
+  const auto write_occupancy = [this](StoryBattleActorState* actor,
+                                      std::uint8_t value) {
+    if (actor == nullptr || actor->bytes[6] >= battle_width_ ||
+        actor->bytes[7] >= battle_height_) return;
+    if (value > 0x72 || (value != 0xff && actor->bytes[0x0c] == 3)) value = 0xff;
+    battle_occupancy_[static_cast<std::size_t>(actor->bytes[7]) * battle_width_ +
+                      actor->bytes[6]] = value;
+  };
+  const auto place_actor = [this, &find_placement, &write_occupancy](
+                               StoryBattleActorState* actor, std::uint8_t x,
+                               std::uint8_t y, bool presentation, bool skip) {
+    if (skip) return;
+    if (actor->bytes[0x0c] == 1) {
+      actor->bytes[0x0c] = 2;
+      if (presentation) actor->bytes[0x0d] |= 8;
+      else actor->bytes[0x0d] &= static_cast<std::uint8_t>(~8);
+      const auto position = find_placement(x, y);
+      x = position.first; y = position.second;
+    } else if (actor->bytes[0x0c] == 2) {
+      write_occupancy(actor, 0xff);
+    }
+    actor->bytes[6] = x;
+    actor->bytes[7] = y;
+    write_occupancy(actor, actor->bytes[4]);
+  };
+  const auto sync_actor = [this, &maximum_hp, &maximum_mp](
+                              StoryBattleActorState* actor) {
+    actor->unit_id = static_cast<std::uint16_t>(actor->bytes[0]) |
+                     (static_cast<std::uint16_t>(actor->bytes[1]) << 8);
+    actor->status_class = actor->bytes[0x0c];
+    actor->render_mode = actor->bytes[5];
+    actor->x = actor->bytes[6]; actor->y = actor->bytes[7];
+    actor->flags = actor->bytes[0x0d];
+    actor->direction = actor->bytes[0x0f];
+    actor->action_mode = actor->bytes[0x0e];
+    const auto& character = characters_[actor->unit_id & 0x1ff];
+    actor->class_id = character[0x2b];
+    actor->level = character[0x2c];
+    actor->equipment = {{character[0x2e], character[0x31], character[0x34]}};
+    actor->resource = resource_for_battle_actor(character, actor->render_mode);
+    actor->hp = static_cast<std::uint32_t>(actor->bytes[0x10]) |
+                (static_cast<std::uint32_t>(actor->bytes[0x11]) << 8) |
+                (static_cast<std::uint32_t>(actor->bytes[0x12]) << 16) |
+                (static_cast<std::uint32_t>(actor->bytes[0x13]) << 24);
+    actor->mp = static_cast<std::uint32_t>(actor->bytes[0x14]) |
+                (static_cast<std::uint32_t>(actor->bytes[0x15]) << 8) |
+                (static_cast<std::uint32_t>(actor->bytes[0x16]) << 16) |
+                (static_cast<std::uint32_t>(actor->bytes[0x17]) << 24);
+    actor->max_hp = maximum_hp(character);
+    actor->max_mp = maximum_mp(character);
+  };
+  const auto write_triplet = [](std::array<std::uint8_t, 0x48>* character,
+                                std::uint8_t slot, std::uint8_t item,
+                                std::uint8_t level, std::uint8_t third) {
+    const auto offset = 0x2e + slot * 3;
+    (*character)[offset] = item;
+    (*character)[offset + 1] = level;
+    (*character)[offset + 2] = third;
+  };
+  const auto class_growth_value = [this](const std::array<std::uint8_t, 0x48>& character,
+                                         std::uint8_t category) {
+    return class_growth_[character[0x2b] % class_growth_.size()][9 + (category & 0x1f)];
+  };
+  const auto eligible = [&item_category, &item_slot_class, &movement_type,
+                         &class_growth_value](
+                            const std::array<std::uint8_t, 0x48>& character,
+                            std::uint8_t item_index,
+                            const std::array<std::uint8_t, 8>& item) {
+    if (item_index == 0xff) return true;
+    const auto slot = item_slot_class(item_index);
+    if (slot == 3) return false;
+    if (slot == 2) {
+      return item[6] == 0xff || movement_type(character[0x2b]) == item[6];
+    }
+    return class_growth_value(character, item_category(item_index)) != 0;
+  };
+  const auto auto_equip = [&write_triplet, &class_growth_value](
+                               std::array<std::uint8_t, 0x48>* character,
+                               std::uint8_t slot) {
+    if (character == nullptr || slot > 1) return;
+    const auto level = (*character)[0x2c];
+    const auto rank = level / 0x0c < 3 ? level / 0x0c : 2;
+    const auto tier = level < 0x24 ? ((level % 0x0c >> 2) + 1) : 3;
+    const auto first = slot == 0 ? 0 : 0x0e;
+    const auto end = slot == 0 ? 0x0e : 0x12;
+    for (std::uint8_t index = first; index < end; ++index) {
+      if (class_growth_value(*character, index) == 0) continue;
+      const auto item = slot == 0
+                            ? rank + (index / 2) * 3
+                            : 0x26 + rank + ((index - 0x0e) / 2) * 3;
+      write_triplet(character, slot, static_cast<std::uint8_t>(item),
+                    static_cast<std::uint8_t>(tier), tier < 3 ? 0 : 0xff);
+      return;
+    }
+  };
+  const auto write_equipment = [this, &char_ptr, &item_category,
+                                &item_slot_class, &eligible, &auto_equip,
+                                &write_triplet](StoryBattleActorState* actor,
+                                                std::uint8_t slot,
+                                                std::uint32_t input_item,
+                                                std::uint8_t parameter) {
+    if (input_item == 0xff || input_item > 0x67 || slot > 2 ||
+        actor->bytes[0x0c] == 0 || actor->unit_id == 0xffff) return;
+    auto* character = char_ptr(actor->unit_id);
+    if (input_item == 0) {
+      auto_equip(character, slot);
+      return;
+    }
+    if (input_item == 1) {
+      write_triplet(character, slot, 0xff, 0xff, 0xff);
+      return;
+    }
+    static constexpr std::array<int, 3> kOffsets{{-2, 0x24, 0x33}};
+    const auto item_index = static_cast<std::uint16_t>(
+        static_cast<std::int32_t>(input_item) + kOffsets[slot]);
+    if (item_index >= equipment_items_.size()) return;
+    const auto& item = equipment_items_[item_index];
+    if (item_slot_class(static_cast<std::uint8_t>(item_index)) != slot ||
+        !eligible(*character, static_cast<std::uint8_t>(item_index), item)) return;
+    const auto dual = item_slot_class(static_cast<std::uint8_t>(item_index)) < 2 &&
+                      (item_category(static_cast<std::uint8_t>(item_index)) & 1) != 0;
+    const auto required = dual ? 9 : 3;
+    auto stored = parameter;
+    if (stored == 0) {
+      const auto level = (*character)[0x2c];
+      if (dual) stored = std::min<std::uint8_t>(9, (level >> 2) + 1);
+      else stored = level < 0x24 ? ((level % 0x0c >> 2) + 1) : 3;
+    } else if (stored != 0xff && stored > required) {
+      stored = static_cast<std::uint8_t>(required);
+    }
+    const auto below = stored < required;
+    if (slot == 2) stored = 0xff;
+    write_triplet(character, slot, static_cast<std::uint8_t>(item_index),
+                  stored, below ? 0 : 0xff);
+  };
+
+  std::uint8_t primary_counter = 0;
+  std::uint8_t auxiliary_counter = 0x0f;
+  std::uint8_t enemy_counter = 0x23;
+  for (const auto& record : scenario_records_) {
+    const auto unit_id = static_cast<std::uint16_t>(read_setup_u32(record, 0) & 0xffffu);
+    if (unit_id == 0xffff) continue;
+    const auto flags = read_setup_u32(record, 8);
+    const auto selection = static_cast<std::uint8_t>(flags & 3u);
+    const auto slot = selection == 0 ? primary_counter
+                                      : selection == 2 ? auxiliary_counter
+                                                       : enemy_counter;
+    if (slot >= battle_actors_.size()) continue;
+    auto& actor = battle_actors_[slot];
+    actor = {};
+    actor.slot = slot;
+    actor.unit_id = unit_id;
+    actor.selection = selection;
+    actor.bytes[0] = static_cast<std::uint8_t>(unit_id);
+    actor.bytes[1] = static_cast<std::uint8_t>(unit_id >> 8);
+    actor.bytes[4] = slot;
+    actor.bytes[5] = static_cast<std::uint8_t>(
+        ((flags & 1u) != 0 ? 2u : 0u) | ((flags & 2u) != 0 ? 1u : 0u));
+    const auto direction = (flags & 8u) != 0 ? 1 : (flags & 0x10u) != 0 ? 3
+                           : (flags & 0x20u) != 0 ? 0 : 2;
+    actor.bytes[0x0f] = static_cast<std::uint8_t>(direction);
+    actor.bytes[0x0c] = 1;
+    actor.bytes[6] = 0xff;
+    actor.bytes[7] = 0xff;
+    actor.bytes[8] = 0xff;
+    for (std::size_t offset = 0x18; offset <= 0x1d; ++offset) actor.bytes[offset] = 3;
+    actor.bytes[0x1e] = 0;
+    place_actor(&actor, record.bytes[4], record.bytes[5], (flags & 8u) != 0,
+                (flags & 4u) != 0);
+    auto* character = char_ptr(unit_id);
+    const auto initial_hp = maximum_hp(*character);
+    const auto initial_mp = maximum_mp(*character);
+    for (std::size_t index = 0; index < 4; ++index) {
+      actor.bytes[0x10 + index] = static_cast<std::uint8_t>(initial_hp >> (index * 8));
+      actor.bytes[0x14 + index] = static_cast<std::uint8_t>(initial_mp >> (index * 8));
+    }
+    if ((*character)[0x2a] == 0) {
+      (*character)[0x27] = static_cast<std::uint8_t>(
+          std::min<unsigned>(0xff, (*character)[0x27] + 1));
+    } else {
+      (*character)[0x27] = 0; (*character)[0x28] = 0; (*character)[0x29] = 0;
+    }
+    if (selection == 0) {
+      sync_actor(&actor);
+      ++primary_counter;
+      continue;
+    }
+    apply_class_level(character, unit_id, record.bytes[0x10], record.bytes[0x11]);
+    write_equipment(&actor, 0, read_setup_u32(record, 0x14), record.bytes[0x20]);
+    write_equipment(&actor, 1, read_setup_u32(record, 0x18), record.bytes[0x21]);
+    write_equipment(&actor, 2, read_setup_u32(record, 0x1c), 0xff);
+    const auto hp = maximum_hp(*character);
+    const auto mp = maximum_mp(*character);
+    for (std::size_t index = 0; index < 4; ++index) {
+      actor.bytes[0x10 + index] = static_cast<std::uint8_t>(hp >> (index * 8));
+      actor.bytes[0x14 + index] = static_cast<std::uint8_t>(mp >> (index * 8));
+    }
+    sync_actor(&actor);
+    if (selection == 2) ++auxiliary_counter;
+    else ++enemy_counter;
+  }
 }
 
 bool StoryRuntime::load(const std::uint8_t* data, std::size_t size, std::string* error) {
@@ -1140,6 +1691,7 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
       }
       palette_resource_ = map_resource_;
       scene_ready_ = true;
+      if (scene_mode_ == 3) rebuild_battle_actors();
       return;
     }
     case 48: {
@@ -1580,6 +2132,20 @@ std::int32_t StoryRuntime::scenario_text_size() const noexcept {
 const StoryActorState& StoryRuntime::actor(std::int32_t index) const noexcept {
   static const StoryActorState empty{};
   return index >= 0 && index < kMaxActors ? actors_[index] : empty;
+}
+
+const StoryBattleActorState& StoryRuntime::battle_actor(
+    std::int32_t slot) const noexcept {
+  static const StoryBattleActorState empty{};
+  return slot >= 0 && slot < static_cast<std::int32_t>(battle_actors_.size())
+             ? battle_actors_[slot]
+             : empty;
+}
+
+std::uint8_t StoryRuntime::battle_occupancy(std::int32_t index) const noexcept {
+  return index >= 0 && index < static_cast<std::int32_t>(battle_occupancy_.size())
+             ? battle_occupancy_[index]
+             : 0xff;
 }
 
 std::uint32_t StoryRuntime::scenario_record_unit_id(std::int32_t index) const noexcept {

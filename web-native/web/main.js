@@ -342,7 +342,7 @@ async function start() {
   });
   engine._cc_engine_reset(performance.now());
   await loadStory(engine, "R_00.eex");
-  const nativeScene = await loadNativeScene();
+  const nativeScene = await loadNativeScene(engine);
 
   const topLabels = [];
   for (let index = 0; index < engine._cc_engine_top_menu_count(); index += 1) {

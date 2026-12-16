@@ -3,6 +3,18 @@ import { readFile } from "node:fs/promises";
 import createEngineModule from "../dist/caocao_core.js";
 
 const engine = await createEngineModule();
+const battleDataBytes = await readFile(
+  new URL("../public/assets/native-scene/battle-data.bin", import.meta.url),
+);
+const battleDataPointer = engine._malloc(battleDataBytes.length);
+engine.HEAPU8.set(battleDataBytes, battleDataPointer);
+assert.equal(
+  engine._cc_engine_story_load_battle_data(battleDataPointer, battleDataBytes.length),
+  1,
+  engine.UTF8ToString(engine._cc_engine_story_error()),
+);
+engine._free(battleDataPointer);
+engine._cc_engine_story_set_battle_map(20, 20);
 const storyBytes = await readFile(
   new URL("../public/assets/native-scene/R_00.eex", import.meta.url),
 );
@@ -219,6 +231,63 @@ assert.equal(engine._cc_engine_story_scenario_record_unit(0), 0);
 assert.equal(engine._cc_engine_story_scenario_record_unit(15), 32);
 assert.equal(engine._cc_engine_story_scenario_record_unit(16), 3);
 assert.equal(engine._cc_engine_story_scenario_record_unit(18), 210);
+assert.equal(engine._cc_engine_story_battle_actor_count(), 115);
+const battleActor = (slot) => [
+  engine._cc_engine_story_battle_actor_unit(slot),
+  engine._cc_engine_story_battle_actor_status(slot),
+  engine._cc_engine_story_battle_actor_x(slot),
+  engine._cc_engine_story_battle_actor_y(slot),
+  engine._cc_engine_story_battle_actor_direction(slot),
+  engine._cc_engine_story_battle_actor_class(slot),
+  engine._cc_engine_story_battle_actor_level(slot),
+  engine._cc_engine_story_battle_actor_hp(slot),
+  engine._cc_engine_story_battle_actor_mp(slot),
+  engine._cc_engine_story_battle_actor_resource(slot),
+];
+assert.deepEqual(battleActor(0), [0, 1, 255, 255, 1, 0, 1, 102, 30, 108]);
+assert.deepEqual(battleActor(15), [32, 1, 255, 255, 3, 0, 7, 130, 36, 144]);
+assert.deepEqual(battleActor(16), [3, 1, 255, 255, 3, 9, 7, 137, 18, 125]);
+assert.deepEqual(battleActor(18), [210, 2, 10, 17, 0, 3, 1, 110, 10, 1]);
+assert.deepEqual(battleActor(24), [334, 2, 12, 16, 0, 24, 1, 90, 40, 64]);
+assert.deepEqual(battleActor(35), [146, 2, 9, 11, 2, 30, 5, 92, 48, 83]);
+assert.deepEqual(battleActor(37), [474, 2, 6, 16, 1, 40, 1, 90, 5, 102]);
+const occupied = new Set();
+for (let slot = 0; slot < 115; slot += 1) {
+  if (engine._cc_engine_story_battle_actor_status(slot) !== 2) continue;
+  const x = engine._cc_engine_story_battle_actor_x(slot);
+  const y = engine._cc_engine_story_battle_actor_y(slot);
+  assert.equal(engine._cc_engine_story_battle_occupancy(y * 20 + x), slot);
+  assert.equal(occupied.has(`${x},${y}`), false, `duplicate battle cell ${x},${y}`);
+  occupied.add(`${x},${y}`);
+}
+const expectedUnits = JSON.parse(await readFile(
+  new URL("../../data/scenarios/native-units/S_00.json", import.meta.url),
+));
+for (const expected of expectedUnits.units) {
+  assert.deepEqual(
+    battleActor(expected.slot),
+    [
+      expected.unitId,
+      expected.type,
+      expected.position[0],
+      expected.position[1],
+      expected.facing,
+      expected.classId,
+      expected.level,
+      expected.hp,
+      expected.mp,
+      expected.art,
+    ],
+    `S00 slot ${expected.slot} unit ${expected.unitId}`,
+  );
+  assert.equal(engine._cc_engine_story_battle_actor_max_hp(expected.slot), expected.maxHp);
+  assert.equal(engine._cc_engine_story_battle_actor_max_mp(expected.slot), expected.maxMp);
+  assert.deepEqual(
+    Array.from({ length: 3 }, (_, index) =>
+      engine._cc_engine_story_battle_actor_equipment(expected.slot, index)),
+    expected.equipment.map((slot) => slot[0]),
+  );
+}
 assert.equal(engine._cc_engine_story_effect_count(), 3);
 assert.deepEqual(
   Array.from({ length: 3 }, (_, index) => [

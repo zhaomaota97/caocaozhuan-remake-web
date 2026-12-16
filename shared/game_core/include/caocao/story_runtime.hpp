@@ -60,6 +60,28 @@ struct StoryOrientationState {
   std::array<bool, 3> flags{};
 };
 
+struct StoryBattleActorState {
+  std::uint16_t slot{0};
+  std::uint16_t unit_id{0xffff};
+  std::uint8_t selection{0};
+  std::uint8_t status_class{0};
+  std::uint8_t render_mode{0};
+  std::uint8_t x{0xff};
+  std::uint8_t y{0xff};
+  std::uint8_t flags{0};
+  std::uint8_t direction{2};
+  std::uint8_t action_mode{0};
+  std::uint8_t class_id{0};
+  std::uint8_t level{1};
+  std::uint32_t hp{0};
+  std::uint32_t max_hp{0};
+  std::uint32_t mp{0};
+  std::uint32_t max_mp{0};
+  std::uint16_t resource{0};
+  std::array<std::uint8_t, 3> equipment{{0xff, 0xff, 0xff}};
+  std::array<std::uint8_t, 0x24> bytes{};
+};
+
 // R_00 is a native EEX program. The decoder below is a bounded, lossless port
 // of the recovered cursor and format tables (docs/reverse-engineering/
 // tool-sources/export_eex_bodies.py and export_eex_predicates.py). The runtime
@@ -70,11 +92,15 @@ class StoryRuntime {
   static constexpr std::int32_t kMaxActors = 16;
   static constexpr std::size_t kScenarioRecordCount = 0x73;
   static constexpr std::size_t kScenarioRecordSize = 0x40;
+  static constexpr std::size_t kBattleActorCount = 0x73;
   static constexpr std::size_t kPartyIdentityCapacity = 16;
   static constexpr std::int32_t kClientWidth = 640;
   static constexpr std::int32_t kClientHeight = 440;
 
   bool load(const std::uint8_t* data, std::size_t size, std::string* error = nullptr);
+  bool load_battle_data(const std::uint8_t* data, std::size_t size,
+                        std::string* error = nullptr);
+  void set_battle_map(std::uint16_t width, std::uint16_t height) noexcept;
   bool load_continuation(const std::uint8_t* data, std::size_t size,
                          std::string* error = nullptr);
   void reset() noexcept;
@@ -101,6 +127,10 @@ class StoryRuntime {
 
   std::int32_t actor_count() const noexcept;
   const StoryActorState& actor(std::int32_t index) const noexcept;
+  const StoryBattleActorState& battle_actor(std::int32_t slot) const noexcept;
+  std::uint8_t battle_occupancy(std::int32_t index) const noexcept;
+  std::int32_t battle_width() const noexcept { return battle_width_; }
+  std::int32_t battle_height() const noexcept { return battle_height_; }
   std::uint32_t scenario_record_unit_id(std::int32_t index) const noexcept;
   std::uint32_t party_identity(std::int32_t index) const noexcept;
   bool party_selection_pending() const noexcept { return party_selection_pending_; }
@@ -216,6 +246,13 @@ class StoryRuntime {
   bool enter_conditional(const Node& node) noexcept;
   bool condition_true(const Instruction& condition) noexcept;
   void execute_instruction(const Instruction& instruction) noexcept;
+  void rebuild_battle_actors() noexcept;
+  void apply_class_level(std::array<std::uint8_t, 0x48>* character,
+                         std::uint16_t unit_id, std::uint8_t class_value,
+                         std::uint8_t level) noexcept;
+  std::uint16_t resource_for_battle_actor(
+      const std::array<std::uint8_t, 0x48>& character,
+      std::uint8_t render_mode) const noexcept;
   void reset_scenario_setup() noexcept;
   void apply_pre_battle_setup(const Instruction& instruction) noexcept;
   void apply_scenario_records_70(const Instruction& instruction) noexcept;
@@ -281,6 +318,16 @@ class StoryRuntime {
   std::uint32_t choice_ready_ms_{0};
   bool choice_visible_{false};
   std::array<StoryActorState, kMaxActors> actors_{};
+  std::array<StoryBattleActorState, kBattleActorCount> battle_actors_{};
+  std::array<std::array<std::uint8_t, 0x48>, 0x200> characters_{};
+  std::array<std::array<std::uint8_t, 0x48>, 0x200> character_sources_{};
+  std::array<std::array<std::uint8_t, 0x1b>, 0x35> class_growth_{};
+  std::array<std::array<std::uint8_t, 8>, 0x68> equipment_items_{};
+  std::array<std::uint8_t, 0x35> class_movement_{};
+  std::vector<std::uint8_t> battle_occupancy_;
+  std::uint16_t battle_width_{0};
+  std::uint16_t battle_height_{0};
+  bool battle_data_loaded_{false};
   std::array<ScenarioSetupRecord, kScenarioRecordCount> scenario_records_{};
   std::array<std::uint32_t, kPartyIdentityCapacity> party_identities_{};
   std::array<std::uint32_t, 5> forced_party_identities_{};

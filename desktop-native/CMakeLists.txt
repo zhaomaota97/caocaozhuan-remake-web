@@ -16,6 +16,7 @@ add_executable(caocao_desktop WIN32
   src/main.cpp
   src/app/application.cpp
   ${SHARED_GAME_CORE}/src/startup_application.cpp
+  ${SHARED_GAME_CORE}/src/story_runtime.cpp
 )
 
 add_library(AutoDLLProxy SHARED
