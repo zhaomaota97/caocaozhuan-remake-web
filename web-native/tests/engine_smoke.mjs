@@ -161,6 +161,36 @@ assert.equal(engine._cc_engine_story_selected_choice(), 0);
 assert.equal(engine._cc_engine_story_gauge(), 60);
 assert.equal(engine._cc_engine_story_unsupported_opcode(), -1);
 
+const postChoiceDialogue = [];
+for (let index = 0; index < 30000 && !engine._cc_engine_story_complete(); index += 1) {
+  storyTime += 50;
+  engine._cc_engine_update(storyTime);
+  if (engine._cc_engine_story_dialogue_visible()) {
+    const pointer = engine._cc_engine_story_dialogue_text();
+    const size = engine._cc_engine_story_dialogue_text_size();
+    postChoiceDialogue.push(
+      choiceDecoder.decode(engine.HEAPU8.subarray(pointer, pointer + size)),
+    );
+    engine._cc_engine_story_advance();
+  }
+  assert.equal(engine._cc_engine_story_unsupported_opcode(), -1);
+}
+assert.equal(engine._cc_engine_story_complete(), 1);
+assert.equal(postChoiceDialogue.length, 9);
+assert.deepEqual(
+  Array.from({ length: 4 }, (_, index) => [
+    engine._cc_engine_story_actor_unit(index),
+    engine._cc_engine_story_actor_cell_x(index),
+    engine._cc_engine_story_actor_cell_y(index),
+  ]),
+  [
+    [181, 40, 98],
+    [0, 40, 98],
+    [157, 54, 5],
+    [182, 40, 98],
+  ],
+);
+
 engine._cc_engine_set_focus(0);
 engine._cc_engine_set_pointer(firstX, firstY);
 assert.equal(engine._cc_engine_hovered_menu(), -1);

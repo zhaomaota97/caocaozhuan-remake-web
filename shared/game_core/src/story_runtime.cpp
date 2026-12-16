@@ -292,8 +292,10 @@ bool StoryRuntime::parse_node_list(std::size_t start, std::size_t end,
 }
 
 bool StoryRuntime::parse_predicate_and_body(std::size_t start, std::size_t end, Node* body,
+                                            std::vector<Instruction>* predicates,
                                             std::string* error) noexcept {
   if (body == nullptr) return false;
+  if (predicates != nullptr) predicates->clear();
   Cursor cursor(raw_, start, end);
   while (!cursor.at_end()) {
     Instruction predicate;
@@ -301,7 +303,10 @@ bool StoryRuntime::parse_predicate_and_body(std::size_t start, std::size_t end, 
       if (error != nullptr) *error = "unsupported EEX predicate instruction";
       return false;
     }
-    if (predicate.opcode != 0) continue;
+    if (predicate.opcode != 0) {
+      if (predicates != nullptr) predicates->push_back(std::move(predicate));
+      continue;
+    }
     std::uint16_t body_size = 0;
     if (!cursor.read_u16(&body_size)) {
       if (error != nullptr) *error = "truncated EEX body length";
@@ -321,46 +326,42 @@ bool StoryRuntime::parse_predicate_and_body(std::size_t start, std::size_t end, 
 }
 
 bool StoryRuntime::parse_segment(std::uint32_t offset, std::uint32_t end,
+                                 std::vector<SegmentBranch>* branches,
                                  std::string* error) noexcept {
+  if (branches == nullptr) return false;
   if (offset + 4 > end) {
     if (error != nullptr) *error = "truncated EEX segment header";
     return false;
   }
-  std::size_t position = offset + 4;
-  bool first_branch = true;
-  while (position < end) {
-    Node body;
-    if (!parse_predicate_and_body(position, end, &body, error)) return false;
-    if (first_branch) {
-      entry_body_ = body.body;
-      first_branch = false;
+  Cursor segment(raw_, offset, end);
+  std::uint16_t branch_count = 0;
+  if (!segment.read_u16(&branch_count)) return false;
+  branches->clear();
+  for (std::uint16_t index = 0; index < branch_count; ++index) {
+    std::uint16_t size = 0;
+    if (!segment.read_u16(&size)) return false;
+    const auto payload_start = segment.position();
+    const auto payload_end = payload_start + size;
+    if (payload_end > end) return false;
+    SegmentBranch branch;
+    Node parsed_body;
+    if (!parse_predicate_and_body(payload_start, payload_end, &parsed_body,
+                                  &branch.predicates, error)) {
+      return false;
     }
-
-    Cursor branch(raw_, position, end);
-    bool found_body = false;
-    while (!branch.at_end()) {
-      Instruction predicate;
-      if (!parse_instruction(&branch, &predicate)) {
-        if (error != nullptr) *error = "malformed EEX branch predicate";
-        return false;
-      }
-      if (predicate.opcode == 0) {
-        std::uint16_t size = 0;
-        if (!branch.read_u16(&size)) return false;
-        const auto next = branch.position() + size;
-        if (next > end) return false;
-        position = next;
-        found_body = true;
-        break;
-      }
+    branch.body = std::move(parsed_body.body);
+    if (branches->empty()) {
+      entry_body_ = branch.body;
     }
-    if (!found_body) break;
+    branches->push_back(std::move(branch));
+    segment.seek(payload_end);
   }
   return !entry_body_.empty();
 }
 
 bool StoryRuntime::decode(std::string* error) noexcept {
   entry_body_.clear();
+  segments_.clear();
   if (raw_.size() < 12 || raw_[0] != 'E' || raw_[1] != 'E' || raw_[2] != 'X' ||
       raw_[3] != 0) {
     if (error != nullptr) *error = "invalid EEX magic";
@@ -408,9 +409,11 @@ bool StoryRuntime::decode(std::string* error) noexcept {
   for (std::size_t index = 0; index < offsets.size(); ++index) {
     const auto end = index + 1 < offsets.size() ? offsets[index + 1]
                                                 : static_cast<std::uint32_t>(raw_.size());
-    if (!parse_segment(offsets[index], end, error)) return false;
+    std::vector<SegmentBranch> branches;
+    if (!parse_segment(offsets[index], end, &branches, error)) return false;
+    segments_.push_back(std::move(branches));
   }
-  return true;
+  return !segments_.empty() && !segments_.front().empty();
 }
 
 bool StoryRuntime::load(const std::uint8_t* data, std::size_t size, std::string* error) {
@@ -461,10 +464,20 @@ void StoryRuntime::reset() noexcept {
 }
 
 void StoryRuntime::start() noexcept {
-  if (!loaded_ || entry_body_.empty()) return;
+  if (!loaded_ || segments_.empty() || segments_.front().empty()) return;
   reset();
   started_ = true;
-  execution_frames_.push_back({&entry_body_, 0});
+  const auto& branches = segments_.front();
+  const SegmentBranch* selected = nullptr;
+  for (const auto& branch : branches) {
+    if (branch_matches(branch.predicates)) selected = &branch;
+    if (unsupported_opcode_ >= 0) return;
+  }
+  if (selected == nullptr) {
+    complete_ = true;
+    return;
+  }
+  execution_frames_.push_back({&selected->body, 0});
   run_until_block();
 }
 
@@ -554,6 +567,14 @@ void StoryRuntime::run_until_block() noexcept {
       continue;
     }
     const auto& node = (*frame.nodes)[frame.pc++];
+    if (!node.conditional && node.instruction.opcode == 0) {
+      // Opcode 0 terminates the current predicate body, not the whole EEX
+      // program. The native scanner resumes in the parent body; only the root
+      // terminator leaves no execution frame behind.
+      execution_frames_.pop_back();
+      if (execution_frames_.empty()) complete_ = true;
+      continue;
+    }
     if (node.conditional) {
       if (!enter_conditional(node) || choice_visible_) return;
       continue;
@@ -585,7 +606,18 @@ bool StoryRuntime::enter_conditional(const Node& node) noexcept {
   }
 }
 
+bool StoryRuntime::branch_matches(const std::vector<Instruction>& predicates) noexcept {
+  for (const auto& predicate : predicates) {
+    if (!condition_true(predicate)) return false;
+  }
+  return true;
+}
+
 bool StoryRuntime::condition_true(const Instruction& condition) noexcept {
+  if (condition.opcode == 2) {
+    // 0x411FDC: tag-5 branch markers are labels, not value predicates.
+    return true;
+  }
   if (condition.opcode == 5) {
     for (const auto flag : condition.required_flags) {
       if (flag >= flags_.size() || flags_[flag] == 0) return false;
@@ -600,6 +632,7 @@ bool StoryRuntime::condition_true(const Instruction& condition) noexcept {
     return value != std::numeric_limits<std::uint32_t>::max() &&
            value == static_cast<std::uint32_t>(selected_choice_ + 1);
   }
+  unsupported_opcode_ = condition.opcode;
   return false;
 }
 

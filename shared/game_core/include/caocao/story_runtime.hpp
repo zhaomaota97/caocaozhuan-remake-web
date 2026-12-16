@@ -96,6 +96,11 @@ class StoryRuntime {
     std::vector<Node> body;
   };
 
+  struct SegmentBranch {
+    std::vector<Instruction> predicates;
+    std::vector<Node> body;
+  };
+
   struct DialogueLine {
     std::string speaker;
     std::string text;
@@ -133,9 +138,10 @@ class StoryRuntime {
   };
 
   bool decode(std::string* error) noexcept;
-  bool parse_segment(std::uint32_t offset, std::uint32_t end, std::string* error) noexcept;
+  bool parse_segment(std::uint32_t offset, std::uint32_t end,
+                     std::vector<SegmentBranch>* branches, std::string* error) noexcept;
   bool parse_predicate_and_body(std::size_t start, std::size_t end, Node* body,
-                                std::string* error) noexcept;
+                                std::vector<Instruction>* predicates, std::string* error) noexcept;
   bool parse_node_list(std::size_t start, std::size_t end, std::vector<Node>* nodes,
                        std::string* error) noexcept;
   bool parse_instruction(Cursor* cursor, Instruction* instruction) noexcept;
@@ -143,6 +149,7 @@ class StoryRuntime {
   static const std::vector<std::uint16_t>* formats_for(std::uint16_t opcode) noexcept;
 
   void run_until_block() noexcept;
+  bool branch_matches(const std::vector<Instruction>& predicates) noexcept;
   bool enter_conditional(const Node& node) noexcept;
   bool condition_true(const Instruction& condition) noexcept;
   void execute_instruction(const Instruction& instruction) noexcept;
@@ -167,6 +174,7 @@ class StoryRuntime {
 
   std::vector<std::uint8_t> raw_;
   std::vector<Node> entry_body_;
+  std::vector<std::vector<SegmentBranch>> segments_;
   bool loaded_{false};
   bool started_{false};
   bool complete_{false};
