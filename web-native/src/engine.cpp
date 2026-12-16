@@ -189,6 +189,10 @@ std::int32_t cc_engine_story_scene_mode() noexcept {
   return g_application.story().scene_mode();
 }
 
+std::int32_t cc_engine_story_gauge() noexcept {
+  return g_application.story().gauge();
+}
+
 std::int32_t cc_engine_story_actor_count() noexcept {
   return g_application.story().actor_count();
 }

@@ -61,6 +61,38 @@ function indexedCanvas(pixels, width, height, palette, transparentIndex = -1) {
   return canvas;
 }
 
+function patternCanvas(source, width, height, palette) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext('2d');
+  const image = context.createImageData(width, height);
+  const colors = Array.from({ length: 256 }, (_, index) => paletteRgb(palette, index));
+  for (let index = 0; index < source.length; index += 1) {
+    const color = colors[source[index]];
+    const target = index * 4;
+    image.data[target] = color[0];
+    image.data[target + 1] = color[1];
+    image.data[target + 2] = color[2];
+    image.data[target + 3] = 255;
+  }
+  context.putImageData(image, 0, 0);
+  return canvas;
+}
+
+async function loadImageAsset(name) {
+  const bytes = await loadBytes(name);
+  const objectUrl = URL.createObjectURL(new Blob([bytes], { type: 'image/png' }));
+  const image = new Image();
+  image.src = objectUrl;
+  try {
+    await image.decode();
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+  return image;
+}
+
 function indexedTile(source, offset, width, height, palette, transparentIndex = -1) {
   return indexedCanvas(
     source.subarray(offset, offset + width * height),
@@ -208,6 +240,16 @@ export async function loadNativeScene() {
     return name.endsWith(".json") ? JSON.parse(new TextDecoder().decode(bytes)) : bytes;
   }));
   const [mmap, palette, mark, portraits, dialogGlyphs, nameGlyphs] = loaded;
+  const [disabledStrip, strip, indicatorLeft, indicatorRight, headerPatterns] =
+    await Promise.all([
+      loadImageAsset('disabled-strip.png'),
+      loadImageAsset('strip.png'),
+      loadImageAsset('indicator-350.png'),
+      loadImageAsset('indicator-351.png'),
+      loadBytes('native-battle-header-patterns.json').then(
+        (bytes) => JSON.parse(new TextDecoder().decode(bytes)),
+      ),
+    ]);
   const facePaletteRecord = portraits.palettes.find((row) => row.file === "Pmpalet.e5" && row.index === 0);
   const portraitPalette = hexBytes(facePaletteRecord.nativeBgrBase64);
   const resources = new Map();
@@ -238,7 +280,130 @@ export async function loadNativeScene() {
     dialogFont: makeGlyphFont(dialogGlyphs),
     nameFont: makeGlyphFont(nameGlyphs),
     getActorBank,
+    toolbar: {
+      disabledStrip,
+      strip,
+      indicatorLeft,
+      indicatorRight,
+      header: patternCanvas(hexBytes(headerPatterns.background.bytesHex), 8, 18, palette),
+      progressLow: patternCanvas(hexBytes(headerPatterns.simpleProgress.low.bytesHex), 8, 8, palette),
+      progressMid: patternCanvas(hexBytes(headerPatterns.simpleProgress.mid.bytesHex), 8, 8, palette),
+      progressHigh: patternCanvas(hexBytes(headerPatterns.simpleProgress.high.bytesHex), 8, 8, palette),
+    },
   };
+}
+
+function fillPattern(context, pattern, x, y, width, height) {
+  const brush = context.createPattern(pattern, 'repeat');
+  brush.setTransform(new DOMMatrix().translate(x, y));
+  context.fillStyle = brush;
+  context.fillRect(x, y, width, height);
+}
+
+function drawStoryToolbar(context, engine, scene, x, y) {
+  const toolbar = scene.toolbar;
+  context.fillStyle = '#f0f0f0';
+  context.fillRect(x, y, 640, 40);
+  context.fillStyle = '#a0a0a0';
+  context.fillRect(x, y, 640, 1);
+  context.fillStyle = '#ffffff';
+  context.fillRect(x, y + 1, 640, 1);
+  context.fillRect(x, y + 4, 1, 1);
+  context.fillStyle = '#a0a0a0';
+  context.fillRect(x + 270, y + 4, 1, 18);
+  context.fillRect(x + 271, y + 4, 160, 1);
+  context.fillRect(x + 447, y + 4, 1, 18);
+  context.fillRect(x + 448, y + 4, 176, 1);
+  context.fillStyle = '#ffffff';
+  context.fillRect(x, y + 4, 1, 32);
+  context.fillStyle = '#e3e3e3';
+  context.fillRect(x + 1, y + 5, 1, 31);
+
+  const buttonX = [3, 34, 65, 96, 135, 166, 197, 228];
+  const disabled = engine._cc_engine_story_dialogue_visible() !== 0;
+  const strip = disabled ? toolbar.disabledStrip : toolbar.strip;
+  context.fillStyle = '#e3e3e3';
+  for (const startX of buttonX) {
+    context.fillRect(x + startX - 2, y + 5, 29, 1);
+    context.fillRect(x + startX - 2, y + 5, 1, 31);
+  }
+  context.fillStyle = '#ffffff';
+  for (const startX of buttonX) {
+    context.fillRect(x + startX - 2, y + 4, 29, 1);
+  }
+  context.fillStyle = '#696969';
+  for (const startX of buttonX) {
+    context.fillRect(x + startX + 27, y + 4, 1, 1);
+  }
+  context.fillStyle = '#ffffff';
+  context.fillRect(x + 132, y + 4, 1, 1);
+  for (const edgeX of [31, 62, 93, 163, 194, 225, 431, 624]) {
+    context.fillRect(x + edgeX, y + 4, 1, 1);
+  }
+  for (const startX of buttonX) {
+    context.fillStyle = '#a0a0a0';
+    context.fillRect(x + startX + 26, y + 5, 1, 32);
+    context.fillStyle = '#696969';
+    context.fillRect(x + startX + 27, y + 5, 1, 32);
+    context.fillStyle = '#ffffff';
+    context.fillRect(x + startX + 28, y + 5, 1, 32);
+  }
+  for (let index = 0; index < buttonX.length; index += 1) {
+    if (disabled) {
+      context.drawImage(strip, index * 25, 0, 25, 29, x + buttonX[index], y + 7, 25, 29);
+    } else {
+      context.drawImage(strip, index * 24, 0, 24, 28, x + buttonX[index] + 3, y + 7, 24, 28);
+    }
+  }
+  context.fillStyle = '#a0a0a0';
+  for (const lineX of [1, 32, 63, 94, 133, 164, 195, 226]) {
+    context.fillRect(x + lineX, y + 36, 29, 1);
+  }
+  context.fillStyle = '#696969';
+  context.fillRect(x, y + 37, 124, 1);
+  context.fillRect(x + 132, y + 37, 124, 1);
+  context.fillStyle = '#f0f0f0';
+  context.fillRect(x + 124, y + 5, 1, 32);
+  context.fillRect(x + 256, y + 5, 1, 32);
+  context.fillStyle = '#ffffff';
+  context.fillRect(x + 132, y + 5, 1, 32);
+  context.fillRect(x, y + 36, 1, 1);
+
+  fillPattern(context, toolbar.header, x + 271, y + 5, 160, 17);
+  fillPattern(context, toolbar.header, x + 448, y + 5, 176, 17);
+  context.fillStyle = '#a0a0a0';
+  context.fillRect(x + 270, y + 5, 1, 17);
+  context.fillRect(x + 447, y + 5, 1, 17);
+  context.fillStyle = '#ffffff';
+  context.fillRect(x + 431, y + 5, 1, 17);
+  context.fillRect(x + 624, y + 5, 1, 17);
+  context.fillStyle = '#ffffff';
+  context.fillRect(x + 271, y + 22, 160, 1);
+  context.fillRect(x + 448, y + 22, 176, 1);
+  context.fillRect(x + 270, y + 22, 1, 1);
+  context.fillRect(x + 431, y + 22, 1, 1);
+  context.fillRect(x + 447, y + 22, 1, 1);
+  context.fillRect(x + 624, y + 22, 1, 1);
+  context.fillStyle = '#a0a0a0';
+  context.fillRect(x + 342, y + 27, 202, 1);
+  context.fillRect(x + 342, y + 27, 1, 10);
+  context.fillStyle = '#ffffff';
+  context.fillRect(x + 543, y + 27, 1, 10);
+  context.fillRect(x + 342, y + 36, 202, 1);
+  const gaugePixels = Math.max(1, Math.trunc(engine._cc_engine_story_gauge() * 2));
+  fillPattern(context, toolbar.progressLow, x + 343, y + 28, Math.min(gaugePixels, 200), 8);
+  if (gaugePixels < 200) {
+    fillPattern(
+      context,
+      toolbar.progressHigh,
+      x + 343 + gaugePixels,
+      y + 28,
+      200 - gaugePixels,
+      8,
+    );
+  }
+  context.drawImage(toolbar.indicatorLeft, x + 322, y + 24);
+  context.drawImage(toolbar.indicatorRight, x + 546, y + 24);
 }
 
 function drawPanel(context, scene, x, y) {
@@ -302,7 +467,8 @@ function drawDialogue(context, engine, scene, clientX, clientY) {
 
 export function drawNativeScene(context, engine, scene, clientX, clientY) {
   if (!engine._cc_engine_story_scene_ready()) return;
-  context.drawImage(scene.background, clientX, clientY);
+  drawStoryToolbar(context, engine, scene, clientX, clientY);
+  context.drawImage(scene.background, clientX, clientY + 40);
   const actors = [];
   for (let index = 0; index < 16; index += 1) {
     if (!engine._cc_engine_story_actor_active(index)) continue;
@@ -315,6 +481,10 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
     });
   }
   actors.sort((left, right) => left.x + left.y - (right.x + right.y));
+  context.save();
+  context.beginPath();
+  context.rect(clientX, clientY + 40, 640, 400);
+  context.clip();
   for (const actor of actors) {
     const bank = scene.getActorBank(actor.unit, actor.direction);
     const frame = bank?.frames[Math.max(0, Math.min(19, actor.frame))];
@@ -329,5 +499,6 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
       context.drawImage(frame, clientX + actor.x, clientY + actor.y - 24);
     }
   }
+  context.restore();
   drawDialogue(context, engine, scene, clientX, clientY);
 }

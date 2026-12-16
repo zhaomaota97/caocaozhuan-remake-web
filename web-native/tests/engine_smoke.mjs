@@ -57,6 +57,7 @@ assert.equal(engine._cc_engine_story_dialogue_visible(), 1);
 assert.equal(engine._cc_engine_story_map_resource(), 70);
 assert.equal(engine._cc_engine_story_palette_resource(), 70);
 assert.equal(engine._cc_engine_story_pmap_resource(), 30);
+assert.equal(engine._cc_engine_story_gauge(), 50);
 assert.equal(engine._cc_engine_story_actor_count(), 4);
 assert.deepEqual(
   [

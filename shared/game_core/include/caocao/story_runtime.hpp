@@ -48,6 +48,7 @@ class StoryRuntime {
   std::int32_t palette_resource() const noexcept { return palette_resource_; }
   std::int32_t pmap_resource() const noexcept { return pmap_resource_; }
   std::int32_t scene_mode() const noexcept { return scene_mode_; }
+  std::int32_t gauge() const noexcept { return gauge_; }
 
   std::int32_t actor_count() const noexcept;
   const StoryActorState& actor(std::int32_t index) const noexcept;
@@ -145,6 +146,7 @@ class StoryRuntime {
   std::int32_t map_resource_{0};
   std::int32_t palette_resource_{0};
   std::int32_t pmap_resource_{0};
+  std::int32_t gauge_{50};
   std::size_t pc_{0};
   std::array<StoryActorState, kMaxActors> actors_{};
   std::vector<DialogueLine> dialogue_lines_;

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
@@ -60,6 +60,51 @@ try {
     () => document.querySelector('#game-window')?.dataset.storyDialogue === '1',
   );
   await canvas.screenshot({ path: path.join(outputDirectory, 'browser-opening.png') });
+  const nativeOpening = await page.evaluate(() => document.querySelector('#game-window').toDataURL());
+  await writeFile(
+    path.join(outputDirectory, 'browser-opening-native.png'),
+    Buffer.from(nativeOpening.split(',')[1], 'base64'),
+  );
+  const expectedToolbar = (
+    await readFile(path.join(root, 'tests/fixtures/native-r00-first-dialogue-toolbar.png'))
+  ).toString('base64');
+  const toolbarDifference = await page.evaluate(async (referenceBase64) => {
+    const element = document.querySelector('#game-window');
+    const { engine } = window.caocaoWebTarget;
+    const actual = document.createElement('canvas');
+    actual.width = 640;
+    actual.height = 40;
+    actual.getContext('2d').drawImage(
+      element,
+      engine._cc_engine_client_origin_x(),
+      engine._cc_engine_client_origin_y(),
+      640,
+      40,
+      0,
+      0,
+      640,
+      40,
+    );
+    const reference = new Image();
+    reference.src = `data:image/png;base64,${referenceBase64}`;
+    await reference.decode();
+    const expected = document.createElement('canvas');
+    expected.width = 640;
+    expected.height = 40;
+    expected.getContext('2d').drawImage(reference, 0, 0);
+    const actualPixels = actual.getContext('2d').getImageData(0, 0, 640, 40).data;
+    const expectedPixels = expected.getContext('2d').getImageData(0, 0, 640, 40).data;
+    let difference = 0;
+    for (let index = 0; index < actualPixels.length; index += 4) {
+      if (actualPixels[index] !== expectedPixels[index] ||
+          actualPixels[index + 1] !== expectedPixels[index + 1] ||
+          actualPixels[index + 2] !== expectedPixels[index + 2]) {
+        difference += 1;
+      }
+    }
+    return difference;
+  }, expectedToolbar);
+  assert.equal(toolbarDifference, 0, `story toolbar differs at ${toolbarDifference} pixels`);
 
   const nativePixels = await page.evaluate(async () => {
     const element = document.querySelector('#game-window');
@@ -90,7 +135,7 @@ try {
       ((y >> 3) * 80 + (x >> 3)) * 64 + (y & 7) * 8 + (x & 7)
     );
     const sample = (x, y) => Array.from(context.getImageData(x, y, 1, 1).data.slice(0, 3));
-    const mapActual = sample(clientX + 100, clientY + 200);
+    const mapActual = sample(clientX + 100, clientY + 240);
     const tailActual = sample(panelX + 336 + 2, panelY + 60);
     const face = portraits.faces.find((row) => row.index === 180);
     const facePixels = Uint8Array.from(atob(face.pixelsBase64), (value) => value.charCodeAt(0));

@@ -439,6 +439,7 @@ void StoryRuntime::reset() noexcept {
   map_resource_ = 0;
   palette_resource_ = 0;
   pmap_resource_ = 0;
+  gauge_ = 50;
   pc_ = 0;
   actors_.fill({});
   dialogue_lines_.clear();

@@ -91,7 +91,7 @@ def main() -> None:
         pixels = indicator.load()
         for y in range(indicator.height):
             for x in range(indicator.width):
-                if pixels[x, y] == (255, 0, 255, 255):
+                if pixels[x, y] == (247, 0, 255, 255):
                     pixels[x, y] = (0, 0, 0, 0)
         indicator.save(IMAGE_DIRECTORY / f"indicator-{resource_id}.png")
     raw_buttons = pe.get_data(0x8E9B0, 10 * 20)
