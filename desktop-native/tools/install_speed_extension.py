@@ -92,6 +92,18 @@ def main() -> int:
                  "sourceEquivalent": sha256(extension_core) == sha256(core_source)},
         "exports": ["ASave", "dummy"],
         "menu": {"label": "\u500d\u901f", "items": ["1x", "2x", "3x", "5x"], "default": "1x"},
+        "editor": {
+            "label": "\u7f16\u8f91\u5668",
+            "classCount": 53,
+            "rangeShapeField": {"tableRva": "0x000abfa0", "recordSize": "0x1b", "offset": "0x01"},
+            "rangeShapeValues": [0, 31],
+            "editsActiveProcessOnly": True,
+            "evidence": [
+                "docs/native-main/pseudocode/0043f8be.c",
+                "docs/reverse-engineering/data-initialization-port.md",
+                "docs/reverse-engineering/native-class-names.md",
+            ],
+        },
         "timingHooks": ["GetTickCount", "Sleep", "SetTimer", "KillTimer"],
         "integrationTest": True,
         "runtime": str(runtime.resolve().relative_to(ROOT)).replace("\\", "/")

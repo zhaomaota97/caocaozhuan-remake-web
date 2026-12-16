@@ -17,6 +17,7 @@ add_executable(caocao_desktop WIN32
 
 add_library(AutoDLLProxy SHARED
   src/extensions/auto_dll_proxy.cpp
+  src/extensions/class_editor.cpp
 )
 
 add_library(AutoDLLProxyTestCore SHARED

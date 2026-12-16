@@ -8,6 +8,7 @@ constexpr UINT kSpeed1x = 0x7e80;
 constexpr UINT kSpeed2x = 0x7e81;
 constexpr UINT kSpeed3x = 0x7e82;
 constexpr UINT kSpeed5x = 0x7e83;
+constexpr UINT kEditorMenuCommand = 0x7e90;
 
 HWND g_window = nullptr;
 HWND g_core = nullptr;
@@ -145,8 +146,8 @@ int main() {
   if (proxy == nullptr) {
     return fail("LoadLibraryW(AutoDLL.dll)");
   }
-  if (!wait_for_menu_count(4, 5000)) {
-    return fail("speed menu was not appended");
+  if (!wait_for_menu_count(5, 5000)) {
+    return fail("extension menus were not appended");
   }
 
   menu = GetMenu(g_window);
@@ -164,6 +165,27 @@ int main() {
   if ((GetMenuState(speed_menu, kSpeed1x, MF_BYCOMMAND) & MF_CHECKED) == 0) {
     return fail("1x is not the default checked item");
   }
+  if (!menu_item_equals(menu, 4, L"\u7F16\u8F91\u5668")) {
+    return fail("editor top-level menu label");
+  }
+  HMENU editor_menu = GetSubMenu(menu, 4);
+  if (editor_menu == nullptr || GetMenuItemCount(editor_menu) != 1 ||
+      GetMenuState(editor_menu, kEditorMenuCommand, MF_BYCOMMAND) == UINT(-1)) {
+    return fail("editor submenu shape");
+  }
+
+  PostMessageW(g_window, WM_COMMAND, MAKEWPARAM(kEditorMenuCommand, 0), 0);
+  pump_messages();
+  HWND editor = FindWindowW(L"CaocaoClassRangeEditor", nullptr);
+  if (editor == nullptr) {
+    return fail("editor window did not open");
+  }
+  HWND class_list = GetDlgItem(editor, 1001);
+  if (class_list == nullptr || SendMessageW(class_list, LB_GETCOUNT, 0, 0) != 53) {
+    return fail("editor class list shape");
+  }
+  PostMessageW(editor, WM_CLOSE, 0, 0);
+  pump_messages();
 
   const struct SpeedCase {
     UINT command;
@@ -202,8 +224,8 @@ int main() {
     return fail("SetMenu replacement");
   }
   DrawMenuBar(g_window);
-  if (!wait_for_menu_count(4, 2000)) {
-    return fail("speed menu was not restored after SetMenu");
+  if (!wait_for_menu_count(5, 2000)) {
+    return fail("extension menus were not restored after SetMenu");
   }
 
   HMODULE core = GetModuleHandleW(L"AutoDLLCore.dll");
@@ -237,7 +259,7 @@ int main() {
   }
 
   DestroyWindow(g_window);
-  std::puts("PASS: menu, speed scaling, menu restoration, ASave forwarding");
+  std::puts("PASS: menus, editor, speed scaling, menu restoration, ASave forwarding");
   std::fflush(stdout);
   TerminateProcess(GetCurrentProcess(), 0);
   return 0;

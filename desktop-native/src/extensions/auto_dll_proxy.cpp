@@ -3,6 +3,8 @@
 
 #include <cstdint>
 
+#include "class_editor.h"
+
 #pragma comment(linker, "/export:ASave=_ASave,@1")
 #pragma comment(linker, "/export:dummy=_dummy,@2")
 
@@ -12,6 +14,7 @@ constexpr UINT kSpeedMenuCommand1x = 0x7e80;
 constexpr UINT kSpeedMenuCommand2x = 0x7e81;
 constexpr UINT kSpeedMenuCommand3x = 0x7e82;
 constexpr UINT kSpeedMenuCommand5x = 0x7e83;
+constexpr UINT kEditorMenuCommand = 0x7e90;
 constexpr UINT kRefreshMenuMessage = WM_APP + 0x5a1;
 
 using GetTickCountFn = DWORD(WINAPI*)();
@@ -296,14 +299,14 @@ void __cdecl resolve_core_exports() {
   }
 }
 
-bool menu_has_speed_commands(HMENU menu) {
+bool menu_has_command(HMENU menu, UINT command) {
   if (menu == nullptr) {
     return false;
   }
   const int count = GetMenuItemCount(menu);
   for (int index = 0; index < count; ++index) {
     HMENU submenu = GetSubMenu(menu, index);
-    if (submenu != nullptr && GetMenuState(submenu, kSpeedMenuCommand1x, MF_BYCOMMAND) != UINT(-1)) {
+    if (submenu != nullptr && GetMenuState(submenu, command, MF_BYCOMMAND) != UINT(-1)) {
       return true;
     }
   }
@@ -328,13 +331,16 @@ void ensure_speed_menu(HWND window) {
   if (menu == nullptr) {
     return;
   }
-  const int count = GetMenuItemCount(menu);
-  for (int index = 0; index < count; ++index) {
-    HMENU submenu = GetSubMenu(menu, index);
-    if (submenu != nullptr && GetMenuState(submenu, kSpeedMenuCommand1x, MF_BYCOMMAND) != UINT(-1)) {
-      check_speed_menu(submenu);
-      return;
+  if (menu_has_command(menu, kSpeedMenuCommand1x)) {
+    const int count = GetMenuItemCount(menu);
+    for (int index = 0; index < count; ++index) {
+      HMENU submenu = GetSubMenu(menu, index);
+      if (submenu != nullptr && GetMenuState(submenu, kSpeedMenuCommand1x, MF_BYCOMMAND) != UINT(-1)) {
+        check_speed_menu(submenu);
+        break;
+      }
     }
+    return;
   }
 
   HMENU speed_menu = CreatePopupMenu();
@@ -354,6 +360,31 @@ void ensure_speed_menu(HWND window) {
   DrawMenuBar(window);
 }
 
+void ensure_editor_menu(HWND window) {
+  HMENU menu = GetMenu(window);
+  if (menu == nullptr || menu_has_command(menu, kEditorMenuCommand)) {
+    return;
+  }
+
+  HMENU editor_menu = CreatePopupMenu();
+  if (editor_menu == nullptr) {
+    return;
+  }
+  if (!AppendMenuW(editor_menu, MF_STRING, kEditorMenuCommand,
+                   L"\u7F16\u8F91\u5175\u79CD\u653B\u51FB\u8303\u56F4...") ||
+      !AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(editor_menu),
+                   L"\u7F16\u8F91\u5668")) {
+    DestroyMenu(editor_menu);
+    return;
+  }
+  DrawMenuBar(window);
+}
+
+void ensure_extension_menus(HWND window) {
+  ensure_speed_menu(window);
+  ensure_editor_menu(window);
+}
+
 LRESULT CALLBACK speed_window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam) {
   if (message == WM_COMMAND && HIWORD(wparam) == 0) {
     const UINT command = LOWORD(wparam);
@@ -367,16 +398,20 @@ LRESULT CALLBACK speed_window_proc(HWND window, UINT message, WPARAM wparam, LPA
         speed = 5;
       }
       set_speed(speed);
-      ensure_speed_menu(window);
+      ensure_extension_menus(window);
+      return 0;
+    }
+    if (command == kEditorMenuCommand) {
+      show_class_range_editor(window, g_module);
       return 0;
     }
   }
   if (message == kRefreshMenuMessage) {
-    ensure_speed_menu(window);
+    ensure_extension_menus(window);
     return 0;
   }
   if (message == WM_INITMENUPOPUP) {
-    ensure_speed_menu(window);
+    ensure_extension_menus(window);
   }
   if (message == WM_NCDESTROY && window == g_game_window) {
     const WNDPROC original = g_original_window_proc;

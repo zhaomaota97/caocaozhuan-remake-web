@@ -4,6 +4,25 @@
     "size": 49152,
     "sourceEquivalent": true
   },
+  "editor": {
+    "classCount": 53,
+    "editsActiveProcessOnly": true,
+    "evidence": [
+      "docs/native-main/pseudocode/0043f8be.c",
+      "docs/reverse-engineering/data-initialization-port.md",
+      "docs/reverse-engineering/native-class-names.md"
+    ],
+    "label": "\u7f16\u8f91\u5668",
+    "rangeShapeField": {
+      "offset": "0x01",
+      "recordSize": "0x1b",
+      "tableRva": "0x000abfa0"
+    },
+    "rangeShapeValues": [
+      0,
+      31
+    ]
+  },
   "exports": [
     "ASave",
     "dummy"
@@ -20,8 +39,8 @@
     "label": "\u500d\u901f"
   },
   "proxy": {
-    "sha256": "191c49f857f05a635f6e475021018a1f1fdc87e964b3d44e06b9c2b53e9df577",
-    "size": 90112
+    "sha256": "156355c14c5fd2555d5c537d2d6372b6798e20077d0980676f3bc4ee95b11b7b",
+    "size": 126464
   },
   "runtime": "desktop-native/build/recovered-runtime",
   "schemaVersion": 1,
