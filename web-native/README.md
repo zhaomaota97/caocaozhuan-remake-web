@@ -1,0 +1,55 @@
+# Caocao native Web target
+
+This is a browser target for the reconstructed game, not another remake. It
+does not import or inspect the previous `src/` Web implementation.
+
+## Architecture
+
+- `../shared/game_core` owns game state, timing, menu decisions, input semantics
+  and audio/presentation commands. The same sources are compiled into the
+  Win32 target and the WebAssembly target.
+- `src/engine.cpp` is a narrow C ABI adapter for Emscripten.
+- `web/main.js` only decodes media, plays audio, maps browser pointer coordinates
+  and paints the complete 646x489 game window into one Canvas.
+- Assets are original game resources or exports from the reverse-engineering
+  pipeline. The Canvas includes the title bar, menu bar, client area and every
+  game dialog; no DOM game chrome is used.
+
+## Implemented vertical slice
+
+The clean URL follows the reconstructed `0x42B95E` startup transaction:
+
+1. `PRESS.AVI`, centered at native client `(64,28)`.
+2. `LOGO.E5` entry 12 (Third Wave) at `(0,0)` for 3000 ms.
+3. `LOGO.AVI`, centered at native client `(160,100)`.
+4. Chapter LOGO and application menu resource 193.
+5. Startup music track `0x12`; resource-193 button sound id zero.
+6. New-game command `1027` in the current document.
+
+The C++ core owns all transitions and input state. Browser autoplay policy may
+defer audible startup audio until the first user gesture; the pending native
+track is retained and resumed rather than replaced with different music.
+
+## Build and verify
+
+```powershell
+.\web-native\tools\build.ps1
+node .\web-native\tests\engine_smoke.mjs
+node .\web-native\tests\browser_smoke.mjs
+```
+
+The browser test requires this server:
+
+```powershell
+node .\web-native\tools\serve.mjs 5175
+```
+
+Open `http://127.0.0.1:5175/`.
+
+## Parity boundary
+
+The startup transaction and application-menu interaction above are implemented.
+The R_00 story runtime, S_00 battlefield, battle HUD, action menus, all later
+modal controllers, save data and full scenario resource decoding are not yet
+ported into this new target. They must be added to `shared/game_core`; they must
+not be reimplemented in JavaScript or copied from the previous Web code.

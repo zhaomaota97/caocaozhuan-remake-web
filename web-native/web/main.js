@@ -1,0 +1,458 @@
+import createEngineModule from "./caocao_core.js";
+
+const STAGE_NAMES = [
+  "press_video",
+  "third_wave_still",
+  "logo_video",
+  "application_menu",
+  "opening_scene",
+];
+
+const canvas = document.querySelector("#game-window");
+const context = canvas.getContext("2d", { alpha: false });
+context.imageSmoothingEnabled = false;
+
+const images = new Map();
+const videos = new Map();
+let activeVideo = null;
+let activeVideoAsset = "";
+let audioUnlocked = false;
+let pendingMusic = null;
+let music = null;
+
+function assetUrl(path) {
+  return new URL(path, import.meta.url).href;
+}
+
+function loadImage(path) {
+  if (!images.has(path)) {
+    const promise = new Promise((resolve, reject) => {
+      const image = new Image();
+      image.decoding = "async";
+      image.onload = () => resolve(image);
+      image.onerror = () => reject(new Error(`Unable to load image: ${path}`));
+      image.src = assetUrl(path);
+    });
+    images.set(path, promise);
+  }
+  return images.get(path);
+}
+
+function loadVideo(path, mediaId, engine) {
+  if (!videos.has(path)) {
+    const video = document.createElement("video");
+    video.preload = "auto";
+    video.playsInline = true;
+    video.crossOrigin = "anonymous";
+    video.src = assetUrl(path);
+    video.addEventListener("ended", () => {
+      if (activeVideo === video && activeVideoAsset === path) {
+        engine._cc_engine_media_finished(mediaId, performance.now());
+      }
+    });
+    video.addEventListener("loadeddata", () => {
+      if (activeVideo === video) {
+        canvas.dataset.videoReady = "1";
+      }
+    });
+    videos.set(path, video);
+  }
+  return videos.get(path);
+}
+
+function beginVideo(engine, path) {
+  if (activeVideoAsset === path) {
+    return;
+  }
+  if (activeVideo) {
+    activeVideo.pause();
+  }
+  activeVideoAsset = path;
+  activeVideo = loadVideo(path, path.endsWith("Press.webm") ? 0 : 1, engine);
+  activeVideo.currentTime = 0;
+  canvas.dataset.video = path;
+  const start = () => {
+    const result = activeVideo.play();
+    if (result) {
+      result.catch(() => {
+        activeVideo.muted = true;
+        canvas.dataset.videoAudioBlocked = "1";
+        activeVideo.play().catch((error) => {
+          canvas.dataset.videoError = error.message;
+        });
+      });
+    }
+  };
+  start();
+}
+
+function stopVideo() {
+  if (activeVideo) {
+    activeVideo.pause();
+  }
+  activeVideo = null;
+  activeVideoAsset = "";
+}
+
+function unlockAudio() {
+  audioUnlocked = true;
+  if (activeVideo && activeVideo.muted) {
+    activeVideo.muted = false;
+    activeVideo.play().catch(() => {});
+  }
+  if (pendingMusic) {
+    const pending = pendingMusic;
+    pendingMusic = null;
+    pending.play().catch(() => {
+      pendingMusic = pending;
+    });
+  }
+}
+
+function startMusic(path, loop) {
+  if (!music) {
+    music = new Audio();
+  } else {
+    music.pause();
+  }
+  music.src = assetUrl(path);
+  music.loop = loop;
+  const play = music.play();
+  if (play) {
+    play.catch(() => {
+      pendingMusic = music;
+      canvas.dataset.audioBlocked = "1";
+    });
+  }
+}
+
+function stopMusic() {
+  if (music) {
+    music.pause();
+    music.currentTime = 0;
+  }
+  pendingMusic = null;
+}
+
+function playSound(path) {
+  const sound = new Audio(assetUrl(path));
+  sound.play().catch(() => {
+    // A click that reaches this path has already unlocked the browser audio
+    // context. A failed decode is recorded for diagnostics and never changes
+    // shared game state.
+    canvas.dataset.soundError = path;
+  });
+}
+
+function pollAudio(engine) {
+  while (engine._cc_engine_take_audio()) {
+    const type = engine._cc_engine_audio_type();
+    const path = engine.UTF8ToString(engine._cc_engine_audio_asset());
+    const loop = engine._cc_engine_audio_loop() !== 0;
+    if (type === 1) {
+      startMusic(path, loop);
+    } else if (type === 2) {
+      stopMusic();
+    } else if (type === 3) {
+      playSound(path);
+    }
+    canvas.dataset.lastAudio = `${type}:${path}`;
+  }
+}
+
+function drawWindowFrame(engine, topLabels) {
+  const width = canvas.width;
+  const height = canvas.height;
+  const border = 3;
+  const titleHeight = 24;
+  const menuBarHeight = 19;
+  const clientWidth = engine._cc_engine_client_width();
+  const clientY = engine._cc_engine_client_origin_y();
+
+  context.fillStyle = "#d4d0c8";
+  context.fillRect(0, 0, width, height);
+  context.fillStyle = "#000";
+  context.fillRect(0, 0, width, 1);
+  context.fillRect(0, height - 1, width, 1);
+  context.fillRect(0, 0, 1, height);
+  context.fillRect(width - 1, 0, 1, height);
+
+  context.fillStyle = "#fff";
+  context.fillRect(1, 1, width - 2, 1);
+  context.fillRect(1, 1, 1, height - 2);
+  context.fillStyle = "#808080";
+  context.fillRect(1, height - 2, width - 2, 1);
+  context.fillRect(width - 2, 1, 1, height - 2);
+
+  const titleX = border;
+  const titleY = border;
+  const titleWidth = clientWidth;
+  const titleGradient = context.createLinearGradient(titleX, 0, titleX + titleWidth, 0);
+  titleGradient.addColorStop(0, "#08246e");
+  titleGradient.addColorStop(0.72, "#356ba8");
+  titleGradient.addColorStop(1, "#8db4de");
+  context.fillStyle = titleGradient;
+  context.fillRect(titleX, titleY, titleWidth, titleHeight);
+
+  context.fillStyle = "#fff";
+  context.font = 'bold 12px "SimSun", "宋体", serif';
+  context.textBaseline = "middle";
+  context.fillText(engine.UTF8ToString(engine._cc_engine_window_title()), titleX + 5, titleY + 13);
+
+  const buttonY = titleY + 4;
+  const buttonSize = 16;
+  for (let index = 0; index < 3; index += 1) {
+    const x = titleX + titleWidth - 20 - index * 18;
+    context.fillStyle = "#d4d0c8";
+    context.fillRect(x, buttonY, buttonSize, buttonSize);
+    context.strokeStyle = "#111";
+    context.lineWidth = 1;
+    context.strokeRect(x + 0.5, buttonY + 0.5, buttonSize - 1, buttonSize - 1);
+    context.strokeStyle = "#fff";
+    context.beginPath();
+    if (index === 0) {
+      context.moveTo(x + 4.5, buttonY + 4.5);
+      context.lineTo(x + 11.5, buttonY + 11.5);
+      context.moveTo(x + 11.5, buttonY + 4.5);
+      context.lineTo(x + 4.5, buttonY + 11.5);
+    } else if (index === 1) {
+      context.rect(x + 4.5, buttonY + 4.5, 7, 7);
+    } else {
+      context.moveTo(x + 4.5, buttonY + 11.5);
+      context.lineTo(x + 11.5, buttonY + 11.5);
+    }
+    context.stroke();
+  }
+
+  const menuY = titleY + titleHeight;
+  context.fillStyle = "#d4d0c8";
+  context.fillRect(titleX, menuY, clientWidth, menuBarHeight);
+  context.fillStyle = "#000";
+  context.font = '12px "SimSun", "宋体", serif';
+  const menuWidths = [38, 38, 38, 38, 58];
+  let labelX = titleX + 8;
+  for (let index = 0; index < topLabels.length; index += 1) {
+    const labelWidth = menuWidths[index] ?? 38;
+    context.fillText(topLabels[index], labelX + 6, menuY + 10);
+    labelX += labelWidth;
+  }
+
+  context.fillStyle = "#000";
+  context.fillRect(titleX, clientY, clientWidth, engine._cc_engine_client_height());
+}
+
+function drawPresentation(engine, loadedImages) {
+  const clientX = engine._cc_engine_client_origin_x();
+  const clientY = engine._cc_engine_client_origin_y();
+  const clientWidth = engine._cc_engine_client_width();
+  const clientHeight = engine._cc_engine_client_height();
+  const stage = engine._cc_engine_stage();
+  const presentationPath = engine.UTF8ToString(engine._cc_engine_presentation_asset());
+
+  context.save();
+  context.beginPath();
+  context.rect(clientX, clientY, clientWidth, clientHeight);
+  context.clip();
+
+  if (presentationPath && loadedImages.has(presentationPath)) {
+    const image = loadedImages.get(presentationPath);
+    if (stage === 1) {
+      context.drawImage(image, clientX, clientY, image.naturalWidth, image.naturalHeight);
+    } else {
+      context.drawImage(image, clientX, clientY, clientWidth, clientHeight);
+    }
+  }
+
+  const videoPath = engine.UTF8ToString(engine._cc_engine_active_video_asset());
+  if (videoPath && activeVideo && activeVideo.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+    context.drawImage(
+      activeVideo,
+      clientX + engine._cc_engine_active_video_x(),
+      clientY + engine._cc_engine_active_video_y(),
+      engine._cc_engine_active_video_width(),
+      engine._cc_engine_active_video_height(),
+    );
+  }
+  context.restore();
+}
+
+function drawApplicationMenu(engine, loadedImages, hovered, pressed) {
+  if (!engine._cc_engine_menu_visible()) {
+    return;
+  }
+  const menuPath = engine.UTF8ToString(engine._cc_engine_menu_asset());
+  const menu = loadedImages.get(menuPath);
+  if (!menu) {
+    return;
+  }
+  const clientX = engine._cc_engine_client_origin_x();
+  const clientY = engine._cc_engine_client_origin_y();
+  const x = clientX + engine._cc_engine_menu_x();
+  const y = clientY + engine._cc_engine_menu_y();
+  context.drawImage(menu, x, y, engine._cc_engine_menu_width(), engine._cc_engine_menu_height());
+
+  if (hovered >= 0) {
+    const buttonX = clientX + engine._cc_engine_menu_button_x(hovered);
+    const buttonY = clientY + engine._cc_engine_menu_button_y(hovered);
+    const buttonWidth = engine._cc_engine_menu_button_width(hovered);
+    const buttonHeight = engine._cc_engine_menu_button_height(hovered);
+    context.strokeStyle = pressed === hovered ? "#2c2c2c" : "#686868";
+    context.lineWidth = 1;
+    context.strokeRect(buttonX + 0.5, buttonY + 0.5, buttonWidth - 1, buttonHeight - 1);
+  }
+}
+
+function canvasPointToClient(engine, event) {
+  const bounds = canvas.getBoundingClientRect();
+  const windowPixelX = Math.floor((event.clientX - bounds.left) * (canvas.width / bounds.width));
+  const windowPixelY = Math.floor((event.clientY - bounds.top) * (canvas.height / bounds.height));
+  return {
+    x: windowPixelX - engine._cc_engine_client_origin_x(),
+    y: windowPixelY - engine._cc_engine_client_origin_y(),
+  };
+}
+
+async function start() {
+  const engine = await createEngineModule({
+    locateFile: (path) => assetUrl(path),
+  });
+  engine._cc_engine_reset(performance.now());
+
+  const topLabels = [];
+  for (let index = 0; index < engine._cc_engine_top_menu_count(); index += 1) {
+    topLabels.push(engine.UTF8ToString(engine._cc_engine_top_menu_label(index)));
+  }
+
+  const imagePaths = [
+    "assets/native/logo12.png",
+    "assets/native/native-startup-client.png",
+    "assets/native/native-main-menu-window.png",
+    "assets/native/native-main-menu-inactive.png",
+  ];
+  const loadedImages = new Map();
+  for (const path of imagePaths) {
+    try {
+      loadedImages.set(path, await loadImage(path));
+    } catch (error) {
+      canvas.dataset.imageError = String(error);
+    }
+  }
+
+  let renderedWindowWidth = 0;
+  let renderedWindowHeight = 0;
+  const fitCanvas = () => {
+    const scale = Math.min(
+      window.innerWidth / canvas.width,
+      window.innerHeight / canvas.height,
+    );
+    canvas.style.width = `${Math.max(1, Math.floor(canvas.width * scale))}px`;
+    canvas.style.height = `${Math.max(1, Math.floor(canvas.height * scale))}px`;
+  };
+  const syncCanvasGeometry = () => {
+    const width = engine._cc_engine_window_width();
+    const height = engine._cc_engine_window_height();
+    if (width !== renderedWindowWidth || height !== renderedWindowHeight) {
+      renderedWindowWidth = width;
+      renderedWindowHeight = height;
+      canvas.width = width;
+      canvas.height = height;
+      context.imageSmoothingEnabled = false;
+      fitCanvas();
+    }
+  };
+
+  const syncVideo = () => {
+    const path = engine.UTF8ToString(engine._cc_engine_active_video_asset());
+    if (path) {
+      beginVideo(engine, path);
+    } else {
+      stopVideo();
+    }
+  };
+
+  const render = () => {
+    syncCanvasGeometry();
+    syncVideo();
+    pollAudio(engine);
+    drawWindowFrame(engine, topLabels);
+    drawPresentation(engine, loadedImages);
+    drawApplicationMenu(
+      engine,
+      loadedImages,
+      engine._cc_engine_hovered_menu(),
+      engine._cc_engine_pressed_menu(),
+    );
+    canvas.dataset.stage = STAGE_NAMES[engine._cc_engine_stage()] ?? "unknown";
+    canvas.dataset.windowWidth = String(canvas.width);
+    canvas.dataset.windowHeight = String(canvas.height);
+  };
+
+  const frame = (time) => {
+    engine._cc_engine_update(time);
+    render();
+    requestAnimationFrame(frame);
+  };
+
+  canvas.addEventListener("pointermove", (event) => {
+    const point = canvasPointToClient(engine, event);
+    engine._cc_engine_set_pointer(point.x, point.y);
+    canvas.dataset.clientX = String(point.x);
+    canvas.dataset.clientY = String(point.y);
+    canvas.dataset.hover = String(engine._cc_engine_hovered_menu());
+  });
+  canvas.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0) {
+      return;
+    }
+    unlockAudio();
+    canvas.setPointerCapture(event.pointerId);
+    const point = canvasPointToClient(engine, event);
+    engine._cc_engine_set_pointer(point.x, point.y);
+    engine._cc_engine_pointer_down();
+  });
+  canvas.addEventListener("pointerup", (event) => {
+    if (event.button !== 0) {
+      return;
+    }
+    const point = canvasPointToClient(engine, event);
+    engine._cc_engine_set_pointer(point.x, point.y);
+    engine._cc_engine_pointer_up();
+    const command = engine._cc_engine_take_command();
+    if (command !== 0) {
+      canvas.dataset.command = String(command);
+    }
+  });
+  canvas.addEventListener("pointercancel", () => engine._cc_engine_cancel_pointer());
+  canvas.addEventListener("pointerleave", () => {
+    if (engine._cc_engine_pressed_menu() < 0) {
+      engine._cc_engine_set_pointer(-1, -1);
+    }
+  });
+  canvas.addEventListener("contextmenu", (event) => event.preventDefault());
+  canvas.addEventListener("wheel", (event) => event.preventDefault(), { passive: false });
+  window.addEventListener("blur", () => engine._cc_engine_set_focus(0));
+  window.addEventListener("focus", () => engine._cc_engine_set_focus(1));
+  window.addEventListener("resize", fitCanvas);
+  document.addEventListener("pointerdown", unlockAudio, { once: true, capture: true });
+
+  // A test/debug handle is intentionally read-only for product state. It lets
+  // parity tests advance native media boundaries without adding URL switches or
+  // user-visible controls to the game surface.
+  Object.defineProperty(window, "caocaoWebTarget", {
+    value: Object.freeze({ engine, render }),
+    enumerable: false,
+  });
+
+  render();
+  requestAnimationFrame(frame);
+}
+
+start().catch((error) => {
+  console.error(error);
+  canvas.dataset.startupError = String(error);
+  context.fillStyle = "#000";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.fillStyle = "#fff";
+  context.font = "14px monospace";
+  context.fillText("WebAssembly startup failed", 12, 24);
+});

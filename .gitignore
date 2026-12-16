@@ -28,3 +28,4 @@ analysis/*
 /runtime-evidence/
 /shanbei-h5/
 /.local/
+/web-native/dist/

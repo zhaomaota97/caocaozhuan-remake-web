@@ -2,6 +2,8 @@ cmake_minimum_required(VERSION 3.24)
 project(caocaozhuan_desktop LANGUAGES CXX RC)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
+set(SHARED_GAME_CORE ${CMAKE_CURRENT_SOURCE_DIR}/../shared/game_core)
+
 if(NOT WIN32)
   message(FATAL_ERROR [[The desktop reconstruction targets Win32 only.]])
 endif()
@@ -13,6 +15,7 @@ endif()
 add_executable(caocao_desktop WIN32
   src/main.cpp
   src/app/application.cpp
+  ${SHARED_GAME_CORE}/src/startup_application.cpp
 )
 
 add_library(AutoDLLProxy SHARED
@@ -33,7 +36,7 @@ add_custom_command(TARGET caocao_desktop POST_BUILD
   COMMENT [[Apply shipped PE header baseline]]
 )
 
-target_include_directories(caocao_desktop PRIVATE include)
+target_include_directories(caocao_desktop PRIVATE include ${SHARED_GAME_CORE}/include)
 target_compile_features(caocao_desktop PRIVATE cxx_std_20)
 target_compile_definitions(caocao_desktop PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
 
