@@ -478,24 +478,31 @@ DWORD WINAPI extension_thread(void*) {
 
 extern "C" __declspec(naked) void ASave() {
   __asm {
+    // ASave begins with JNZ, so the proxy must preserve the caller's complete
+    // flags across bookkeeping and first-use module resolution.
+    pushfd
     cmp dword ptr [g_core_a_save], 0
     jne dispatch
     pushad
     call resolve_core_exports
     popad
   dispatch:
+    popfd
     jmp dword ptr [g_core_a_save]
   }
 }
 
 extern "C" __declspec(naked) void dummy() {
   __asm {
+    // The recovered dummy export is a bare RET; preserve its caller flags.
+    pushfd
     cmp dword ptr [g_core_dummy], 0
     jne dispatch
     pushad
     call resolve_core_exports
     popad
   dispatch:
+    popfd
     jmp dword ptr [g_core_dummy]
   }
 }

@@ -20,7 +20,7 @@
     "label": "\u500d\u901f"
   },
   "proxy": {
-    "sha256": "7b13ecf27177089267459fcbc83b9c23cfecacef7b583c1265d5a550e2dea7ad",
+    "sha256": "191c49f857f05a635f6e475021018a1f1fdc87e964b3d44e06b9c2b53e9df577",
     "size": 90112
   },
   "runtime": "desktop-native/build/recovered-runtime",

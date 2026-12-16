@@ -11,6 +11,43 @@ constexpr UINT kSpeed5x = 0x7e83;
 
 HWND g_window = nullptr;
 HWND g_core = nullptr;
+FARPROC g_save_target = nullptr;
+FARPROC g_dummy_target = nullptr;
+
+constexpr LONG kFlagBit = 0x40000000;
+constexpr LONG kCountMask = 0x3fffffff;
+
+void invoke_save_with_zf_clear() {
+  __asm {
+    mov eax, 1
+    test eax, eax
+    call dword ptr [g_save_target]
+  }
+}
+
+void invoke_save_with_zf_set() {
+  __asm {
+    xor eax, eax
+    test eax, eax
+    call dword ptr [g_save_target]
+  }
+}
+
+void invoke_dummy_with_zf_clear() {
+  __asm {
+    mov eax, 1
+    test eax, eax
+    call dword ptr [g_dummy_target]
+  }
+}
+
+void invoke_dummy_with_zf_set() {
+  __asm {
+    xor eax, eax
+    test eax, eax
+    call dword ptr [g_dummy_target]
+  }
+}
 
 LRESULT CALLBACK host_proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam) {
   if (message == WM_CLOSE) {
@@ -180,9 +217,22 @@ int main() {
   if (save == nullptr || save_count == nullptr || mark == nullptr || mark_count == nullptr) {
     return fail("proxy/core exports");
   }
-  save();
-  mark();
-  if (save_count() != 1 || mark_count() != 1) {
+  g_save_target = reinterpret_cast<FARPROC>(save);
+  invoke_save_with_zf_clear();
+  const LONG save_clear = save_count();
+  invoke_save_with_zf_set();
+  const LONG save_set = save_count();
+
+  g_dummy_target = reinterpret_cast<FARPROC>(mark);
+  invoke_dummy_with_zf_clear();
+  const LONG dummy_clear = mark_count();
+  invoke_dummy_with_zf_set();
+  const LONG dummy_set = mark_count();
+
+  if ((save_clear & kCountMask) != 1 || (save_clear & kFlagBit) != 0 ||
+      (save_set & kCountMask) != 2 || (save_set & kFlagBit) == 0 ||
+      (dummy_clear & kCountMask) != 1 || (dummy_clear & kFlagBit) != 0 ||
+      (dummy_set & kCountMask) != 2 || (dummy_set & kFlagBit) == 0) {
     return fail("proxy export forwarding");
   }
 
