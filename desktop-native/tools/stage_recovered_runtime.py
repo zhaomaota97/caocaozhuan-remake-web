@@ -41,6 +41,10 @@ def main() -> int:
     runtime.mkdir(parents=True, exist_ok=True)
     for module in MODULES:
         shutil.copy2(built / module, runtime / module)
+    proxy = DESKTOP / "build/Release/AutoDLL.dll"
+    if proxy.is_file():
+        shutil.copy2(built / "AutoDLL.dll", runtime / "AutoDLLCore.dll")
+        shutil.copy2(proxy, runtime / "AutoDLL.dll")
     for source in game.iterdir():
         if source.name in MODULES:
             continue

@@ -69,3 +69,11 @@ Run every source, template, module and resource gate with:
 python desktop-native/tools/run_desktop_acceptance.py
 ```
 
+## Global speed menu
+
+The native runtime includes a source-built `AutoDLL.dll` proxy. It preserves the
+recovered `ASave` and `dummy` exports, loads the byte-identical recovered module
+as `AutoDLLCore.dll`, and adds a fourth top-level speed menu with `1x`, `2x`,
+`3x` and `5x` options. The implementation and verification contract are in
+`docs/desktop-port/speed-extension.md`.
+

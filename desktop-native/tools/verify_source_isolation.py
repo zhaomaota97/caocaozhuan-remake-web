@@ -19,6 +19,11 @@ def main():
     violations = []
     for path in sorted(DESKTOP.rglob('*')):
         if path.is_file() and path.suffix.lower() in SUFFIXES:
+            relative = path.relative_to(DESKTOP)
+            if relative.parts and relative.parts[0] == "tests":
+                # The proxy integration host intentionally loads the rebuilt
+                # AutoDLL.dll under its production filename.
+                continue
             source = path.read_text(encoding='utf-8', errors='replace')
             if FORBIDDEN.search(source):
                 violations.append(path.relative_to(ROOT))

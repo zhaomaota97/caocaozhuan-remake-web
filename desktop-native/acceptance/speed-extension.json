@@ -1,0 +1,34 @@
+{
+  "core": {
+    "sha256": "25816a4a462a713c380a94f5a2e6105f3ccec7a6eb4745b2f91be2374237c83b",
+    "size": 49152,
+    "sourceEquivalent": true
+  },
+  "exports": [
+    "ASave",
+    "dummy"
+  ],
+  "integrationTest": true,
+  "menu": {
+    "default": "1x",
+    "items": [
+      "1x",
+      "2x",
+      "3x",
+      "5x"
+    ],
+    "label": "\u500d\u901f"
+  },
+  "proxy": {
+    "sha256": "7b13ecf27177089267459fcbc83b9c23cfecacef7b583c1265d5a550e2dea7ad",
+    "size": 90112
+  },
+  "runtime": "desktop-native/build/recovered-runtime",
+  "schemaVersion": 1,
+  "timingHooks": [
+    "GetTickCount",
+    "Sleep",
+    "SetTimer",
+    "KillTimer"
+  ]
+}

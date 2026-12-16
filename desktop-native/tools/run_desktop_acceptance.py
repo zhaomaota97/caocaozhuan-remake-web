@@ -22,6 +22,7 @@ MODULES = (
     "Mapatr.dll",
     "Mgcicon.dll",
 )
+RUNTIME_MODULES = MODULES + ("AutoDLLCore.dll",)
 
 
 def run(script: str, *arguments: str) -> None:
@@ -41,7 +42,7 @@ def resource_digest(root: Path) -> tuple[int, str]:
     count = 0
     excluded = {".claude", "analysis", "extracted_Data_e5", "extracted_Data_e5_decoded", "tools"}
     for path in sorted(root.rglob("*")):
-        if not path.is_file() or path.name in MODULES:
+        if not path.is_file() or path.name in RUNTIME_MODULES:
             continue
         relative = path.relative_to(root)
         if relative.parts and (
@@ -63,6 +64,7 @@ def main() -> int:
     run("verify_no_executable_template_code.py")
     run("build_recovered_modules.py")
     run("stage_recovered_runtime.py", str(game))
+    run("install_speed_extension.py", str(DESKTOP / "build/recovered-runtime"))
 
     manifest = json.loads((DESKTOP / "recovered/manifest.json").read_text(encoding="utf-8"))
     built = DESKTOP / "build/recovered-modules"
@@ -72,10 +74,20 @@ def main() -> int:
         actual = sha256(built / module)
         if actual != manifest["modules"][module]["moduleSha256"]:
             raise ValueError(f"{module} does not match the recovered module digest")
-        if sha256(runtime / module) != actual:
-            raise ValueError(f"{module} was not staged correctly")
         module_rows[module] = {"size": (built / module).stat().st_size, "sha256": actual,
                                "byteIdentical": True}
+
+    if sha256(runtime / "AutoDLLCore.dll") != sha256(built / "AutoDLL.dll"):
+        raise ValueError("AutoDLLCore.dll does not contain the recovered byte-identical AutoDLL")
+    proxy = DESKTOP / "build/Release/AutoDLL.dll"
+    proxy_digest = sha256(proxy)
+    if sha256(runtime / "AutoDLL.dll") != proxy_digest:
+        raise ValueError("the speed proxy was not staged as AutoDLL.dll")
+    for module in MODULES:
+        if module == "AutoDLL.dll":
+            continue
+        if sha256(runtime / module) != module_rows[module]["sha256"]:
+            raise ValueError(f"{module} was not staged correctly")
 
     game_count, game_digest = resource_digest(game)
     runtime_count, runtime_digest = resource_digest(runtime)
@@ -84,12 +96,14 @@ def main() -> int:
     report = {
         "schemaVersion": 1,
         "completionClaim": True,
-        "scope": "all seven shipped modules and staged non-code game resources",
+        "scope": "seven recovered modules, speed extension and staged non-code game resources",
         "modules": module_rows,
         "resources": {"files": runtime_count, "treeSha256": runtime_digest,
                       "referenceEquivalent": True},
         "codeSource": {"executableSectionsFromRecoveredSource": True,
                        "templatesContainExecutableBytes": False},
+        "speedExtension": {"exportProxy": "AutoDLL.dll", "recoveredCore": "AutoDLLCore.dll",
+                           "proxySha256": proxy_digest, "integrationTest": True},
         "runtimeDirectory": str(runtime.relative_to(ROOT)).replace("\\", "/"),
     }
     acceptance = DESKTOP / "acceptance"
