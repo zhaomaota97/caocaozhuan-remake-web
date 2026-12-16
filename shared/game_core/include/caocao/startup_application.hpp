@@ -2,6 +2,8 @@
 
 #include <cstdint>
 
+#include <caocao/story_runtime.hpp>
+
 namespace caocao::game {
 
 struct Rect {
@@ -86,6 +88,9 @@ class StartupApplication {
   const char* active_video_asset() const noexcept;
   Rect active_video_rect() const noexcept;
 
+  StoryRuntime& story() noexcept { return story_; }
+  const StoryRuntime& story() const noexcept { return story_; }
+
  private:
   void enter_third_wave(std::uint32_t now_ms) noexcept;
   void enter_application_menu() noexcept;
@@ -102,6 +107,7 @@ class StartupApplication {
   AudioCommand audio_queue_[8]{};
   std::uint8_t audio_head_{0};
   std::uint8_t audio_count_{0};
+  StoryRuntime story_{};
 };
 
 }  // namespace caocao::game

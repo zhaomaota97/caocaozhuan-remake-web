@@ -54,6 +54,7 @@ void StartupApplication::reset(std::uint32_t now_ms) noexcept {
   queued_command_ = 0;
   audio_head_ = 0;
   audio_count_ = 0;
+  story_.reset();
 }
 
 void StartupApplication::update(std::uint32_t now_ms) noexcept {
@@ -63,6 +64,9 @@ void StartupApplication::update(std::uint32_t now_ms) noexcept {
   if (stage_ == Stage::third_wave_still &&
       static_cast<std::int32_t>(now_ms - third_wave_deadline_ms_) >= 0) {
     stage_ = Stage::logo_video;
+  }
+  if (stage_ == Stage::opening_scene) {
+    story_.update(now_ms);
   }
 }
 
@@ -136,6 +140,7 @@ void StartupApplication::pointer_up() noexcept {
     menu_visible_ = false;
     hovered_menu_ = -1;
     stage_ = Stage::opening_scene;
+    story_.start();
   }
 }
 
@@ -212,7 +217,6 @@ const char* StartupApplication::presentation_asset() const noexcept {
     case Stage::third_wave_still:
       return kThirdWaveAsset;
     case Stage::application_menu:
-    case Stage::opening_scene:
       return kApplicationClientAsset;
     default:
       return nullptr;

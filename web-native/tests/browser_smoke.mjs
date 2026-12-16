@@ -56,6 +56,74 @@ try {
     const element = document.querySelector('#game-window');
     return element?.dataset.command === '1027' && element?.dataset.stage === 'opening_scene';
   });
+  await page.waitForFunction(
+    () => document.querySelector('#game-window')?.dataset.storyDialogue === '1',
+  );
+  await canvas.screenshot({ path: path.join(outputDirectory, 'browser-opening.png') });
+
+  const nativePixels = await page.evaluate(async () => {
+    const element = document.querySelector('#game-window');
+    const context = element.getContext('2d');
+    const { engine } = window.caocaoWebTarget;
+    const palette = new Uint8Array(await (await fetch(
+      '/assets/native-scene/Pmpalet_0070.bin',
+    )).arrayBuffer());
+    const map = new Uint8Array(await (await fetch(
+      '/assets/native-scene/Mmap_0070.bin',
+    )).arrayBuffer());
+    const mark = new Uint8Array(await (await fetch(
+      '/assets/native-scene/Mark.e5',
+    )).arrayBuffer());
+    const portraits = await (await fetch(
+      '/assets/native-scene/portraits.json',
+    )).json();
+    const clientX = engine._cc_engine_client_origin_x();
+    const clientY = engine._cc_engine_client_origin_y();
+    const panelX = clientX + engine._cc_engine_story_dialogue_x();
+    const panelY = clientY + engine._cc_engine_story_dialogue_y();
+    const rgb = (index) => [
+      palette[index * 3 + 1] & 0xf0,
+      palette[index * 3 + 2] & 0xf0,
+      palette[index * 3] & 0xf0,
+    ];
+    const mapIndex = (x, y) => (
+      ((y >> 3) * 80 + (x >> 3)) * 64 + (y & 7) * 8 + (x & 7)
+    );
+    const sample = (x, y) => Array.from(context.getImageData(x, y, 1, 1).data.slice(0, 3));
+    const mapActual = sample(clientX + 100, clientY + 200);
+    const tailActual = sample(panelX + 336 + 2, panelY + 60);
+    const face = portraits.faces.find((row) => row.index === 180);
+    const facePixels = Uint8Array.from(atob(face.pixelsBase64), (value) => value.charCodeAt(0));
+    const faceOriginX = panelX + 360;
+    const faceOriginY = panelY + 8;
+    const portraitSamples = [[32, 40], [20, 20], [10, 10]].map(([x, y]) => {
+      const source = facePixels[y * 64 + x];
+      return {
+        expected: rgb(source),
+        actual: sample(faceOriginX + x, faceOriginY + y),
+      };
+    });
+    return {
+      map: {
+        expected: rgb(map[mapIndex(100, 200)]),
+        rowMajor: rgb(map[200 * 640 + 100]),
+        actual: mapActual,
+      },
+      tail: {
+        transparentSource: mark[0x199c0 + 2],
+        expected: rgb(mark[0x18dc0 + 12 * 48 + 2]),
+        actual: tailActual,
+      },
+      portraitSamples,
+    };
+  });
+  assert.equal(nativePixels.map.actual.join(','), nativePixels.map.expected.join(','));
+  assert.notEqual(nativePixels.map.expected.join(','), nativePixels.map.rowMajor.join(','));
+  assert.equal(nativePixels.tail.transparentSource, 0);
+  assert.equal(nativePixels.tail.actual.join(','), nativePixels.tail.expected.join(','));
+  for (const sample of nativePixels.portraitSamples) {
+    assert.equal(sample.actual.join(','), sample.expected.join(','));
+  }
 
   const painted = await page.evaluate(() => {
     const element = document.querySelector('#game-window');

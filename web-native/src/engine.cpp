@@ -1,11 +1,15 @@
 #include <caocao/startup_application.hpp>
 
 #include <cstdint>
+#include <cstring>
+#include <memory>
+#include <string>
 
 namespace {
 
 caocao::game::StartupApplication g_application;
 caocao::game::AudioCommand g_last_audio{};
+std::string g_story_error;
 
 const char* text_or_empty(const char* text) noexcept { return text != nullptr ? text : ""; }
 
@@ -136,6 +140,136 @@ void cc_engine_pointer_up() noexcept { g_application.pointer_up(); }
 void cc_engine_cancel_pointer() noexcept { g_application.cancel_pointer(); }
 
 std::int32_t cc_engine_take_command() noexcept { return g_application.take_command(); }
+
+std::int32_t cc_engine_story_load(const std::uint8_t* data, std::int32_t size) noexcept {
+  g_story_error.clear();
+  return g_application.story().load(data, static_cast<std::size_t>(size),
+                                   std::addressof(g_story_error)) ? 1 : 0;
+}
+
+const char* cc_engine_story_error() noexcept { return g_story_error.c_str(); }
+
+std::int32_t cc_engine_story_loaded() noexcept {
+  return g_application.story().loaded() ? 1 : 0;
+}
+
+std::int32_t cc_engine_story_started() noexcept {
+  return g_application.story().started() ? 1 : 0;
+}
+
+std::int32_t cc_engine_story_scene_ready() noexcept {
+  return g_application.story().scene_ready() ? 1 : 0;
+}
+
+std::int32_t cc_engine_story_dialogue_visible() noexcept {
+  return g_application.story().dialogue_visible() ? 1 : 0;
+}
+
+std::int32_t cc_engine_story_complete() noexcept {
+  return g_application.story().complete() ? 1 : 0;
+}
+
+std::int32_t cc_engine_story_unsupported_opcode() noexcept {
+  return g_application.story().unsupported_opcode();
+}
+
+std::int32_t cc_engine_story_map_resource() noexcept {
+  return g_application.story().map_resource();
+}
+
+std::int32_t cc_engine_story_palette_resource() noexcept {
+  return g_application.story().palette_resource();
+}
+
+std::int32_t cc_engine_story_pmap_resource() noexcept {
+  return g_application.story().pmap_resource();
+}
+
+std::int32_t cc_engine_story_scene_mode() noexcept {
+  return g_application.story().scene_mode();
+}
+
+std::int32_t cc_engine_story_actor_count() noexcept {
+  return g_application.story().actor_count();
+}
+
+std::int32_t cc_engine_story_actor_active(std::int32_t index) noexcept {
+  return g_application.story().actor(index).active ? 1 : 0;
+}
+
+std::int32_t cc_engine_story_actor_unit(std::int32_t index) noexcept {
+  return g_application.story().actor(index).unit_id;
+}
+
+std::int32_t cc_engine_story_actor_resource(std::int32_t index) noexcept {
+  return g_application.story().actor(index).resource;
+}
+
+std::int32_t cc_engine_story_actor_direction(std::int32_t index) noexcept {
+  return g_application.story().actor(index).direction;
+}
+
+std::int32_t cc_engine_story_actor_frame(std::int32_t index) noexcept {
+  return g_application.story().actor(index).frame;
+}
+
+std::int32_t cc_engine_story_actor_x(std::int32_t index) noexcept {
+  return g_application.story().actor(index).screen_x;
+}
+
+std::int32_t cc_engine_story_actor_y(std::int32_t index) noexcept {
+  return g_application.story().actor(index).screen_y;
+}
+
+std::int32_t cc_engine_story_actor_cell_x(std::int32_t index) noexcept {
+  return g_application.story().actor(index).cell_x;
+}
+
+std::int32_t cc_engine_story_actor_cell_y(std::int32_t index) noexcept {
+  return g_application.story().actor(index).cell_y;
+}
+
+std::int32_t cc_engine_story_dialogue_portrait() noexcept {
+  return g_application.story().dialogue_portrait();
+}
+
+std::int32_t cc_engine_story_dialogue_pane_right() noexcept {
+  return g_application.story().dialogue_left_pane() ? 0 : 1;
+}
+
+std::int32_t cc_engine_story_dialogue_x() noexcept {
+  return g_application.story().dialogue_panel_x();
+}
+
+std::int32_t cc_engine_story_dialogue_y() noexcept {
+  return g_application.story().dialogue_panel_y();
+}
+
+std::int32_t cc_engine_story_dialogue_width() noexcept {
+  return g_application.story().dialogue_panel_width();
+}
+
+std::int32_t cc_engine_story_dialogue_height() noexcept {
+  return g_application.story().dialogue_panel_height();
+}
+
+const char* cc_engine_story_dialogue_speaker() noexcept {
+  return text_or_empty(g_application.story().dialogue_speaker());
+}
+
+const char* cc_engine_story_dialogue_text() noexcept {
+  return text_or_empty(g_application.story().dialogue_text());
+}
+
+std::int32_t cc_engine_story_dialogue_speaker_size() noexcept {
+  return static_cast<std::int32_t>(std::strlen(cc_engine_story_dialogue_speaker()));
+}
+
+std::int32_t cc_engine_story_dialogue_text_size() noexcept {
+  return static_cast<std::int32_t>(std::strlen(cc_engine_story_dialogue_text()));
+}
+
+void cc_engine_story_advance() noexcept { g_application.story().advance_dialogue(); }
 
 std::int32_t cc_engine_take_audio() noexcept {
   return g_application.take_audio(g_last_audio) ? 1 : 0;

@@ -1,0 +1,156 @@
+#pragma once
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace caocao::game {
+
+struct StoryActorState {
+  bool active{false};
+  std::uint16_t unit_id{0};
+  std::uint16_t direction{0};
+  std::uint16_t resource{0};
+  std::uint8_t frame{0};
+  std::int32_t cell_x{0};
+  std::int32_t cell_y{0};
+  std::int32_t screen_x{0};
+  std::int32_t screen_y{0};
+};
+
+// R_00 is a native EEX program. The decoder below is a bounded, lossless port
+// of the recovered cursor and format tables (docs/reverse-engineering/
+// tool-sources/export_eex_bodies.py and export_eex_predicates.py). The runtime
+// owns command selection and scene state; the browser host only supplies
+// resource bytes and paints the resulting indexed surfaces.
+class StoryRuntime {
+ public:
+  static constexpr std::int32_t kMaxActors = 16;
+  static constexpr std::int32_t kClientWidth = 640;
+  static constexpr std::int32_t kClientHeight = 440;
+
+  bool load(const std::uint8_t* data, std::size_t size, std::string* error = nullptr);
+  void reset() noexcept;
+  void start() noexcept;
+  void update(std::uint32_t now_ms) noexcept;
+  void advance_dialogue() noexcept;
+
+  bool loaded() const noexcept { return loaded_; }
+  bool started() const noexcept { return started_; }
+  bool scene_ready() const noexcept { return scene_ready_; }
+  bool dialogue_visible() const noexcept { return dialogue_visible_; }
+  bool complete() const noexcept { return complete_; }
+  std::int32_t unsupported_opcode() const noexcept { return unsupported_opcode_; }
+
+  std::int32_t map_resource() const noexcept { return map_resource_; }
+  std::int32_t palette_resource() const noexcept { return palette_resource_; }
+  std::int32_t pmap_resource() const noexcept { return pmap_resource_; }
+  std::int32_t scene_mode() const noexcept { return scene_mode_; }
+
+  std::int32_t actor_count() const noexcept;
+  const StoryActorState& actor(std::int32_t index) const noexcept;
+
+  std::int32_t dialogue_portrait() const noexcept { return dialogue_portrait_; }
+  std::int32_t dialogue_panel_x() const noexcept;
+  std::int32_t dialogue_panel_y() const noexcept;
+  std::int32_t dialogue_panel_width() const noexcept { return 432; }
+  std::int32_t dialogue_panel_height() const noexcept { return 96; }
+  bool dialogue_left_pane() const noexcept { return dialogue_left_pane_; }
+  const char* dialogue_speaker() const noexcept;
+  const char* dialogue_text() const noexcept;
+
+ private:
+  struct Parameter {
+    std::uint16_t tag{0};
+    std::uint32_t value{0};
+    std::string bytes;
+  };
+
+  struct Instruction {
+    std::uint32_t offset{0};
+    std::uint16_t opcode{0};
+    std::vector<Parameter> arguments;
+    std::vector<std::uint16_t> required_flags;
+    std::vector<std::uint16_t> forbidden_flags;
+  };
+
+  struct Node {
+    bool conditional{false};
+    Instruction instruction;
+    Instruction condition;
+    std::vector<Node> body;
+  };
+
+  struct DialogueLine {
+    std::string speaker;
+    std::string text;
+  };
+
+  class Cursor {
+   public:
+    Cursor(const std::vector<std::uint8_t>& data, std::size_t start, std::size_t end) noexcept;
+    bool read_u16(std::uint16_t* value) noexcept;
+    bool read_u32(std::uint32_t* value) noexcept;
+    bool read_string(std::string* value) noexcept;
+    bool read_parameter(std::uint16_t tag, Parameter* parameter) noexcept;
+    std::size_t position() const noexcept { return position_; }
+    std::size_t end() const noexcept { return end_; }
+    void seek(std::size_t position) noexcept { position_ = position; }
+    bool at_end() const noexcept { return position_ >= end_; }
+
+   private:
+    const std::vector<std::uint8_t>& data_;
+    std::size_t position_{0};
+    std::size_t end_{0};
+  };
+
+  bool decode(std::string* error) noexcept;
+  bool parse_segment(std::uint32_t offset, std::uint32_t end, std::string* error) noexcept;
+  bool parse_predicate_and_body(std::size_t start, std::size_t end, Node* body,
+                                std::string* error) noexcept;
+  bool parse_node_list(std::size_t start, std::size_t end, std::vector<Node>* nodes,
+                       std::string* error) noexcept;
+  bool parse_instruction(Cursor* cursor, Instruction* instruction) noexcept;
+  bool parse_parameter(Cursor* cursor, std::uint16_t tag, Parameter* parameter) noexcept;
+  static const std::vector<std::uint16_t>* formats_for(std::uint16_t opcode) noexcept;
+
+  void run_until_block() noexcept;
+  void execute_instruction(const Instruction& instruction) noexcept;
+  void spawn_actor(std::uint16_t unit_id, std::int32_t x, std::int32_t y,
+                   std::uint16_t direction) noexcept;
+  void move_actor(std::uint16_t unit_id, std::int32_t x, std::int32_t y,
+                  std::uint16_t direction) noexcept;
+  void begin_dialogue(const std::string& raw) noexcept;
+  void select_dialogue_line(std::size_t index) noexcept;
+  static void project_actor(StoryActorState* actor) noexcept;
+  static std::uint16_t resource_for_unit(std::uint16_t unit_id) noexcept;
+  static std::uint16_t unit_for_speaker(const std::string& speaker) noexcept;
+  static std::uint16_t portrait_for_unit(std::uint16_t unit_id) noexcept;
+  static std::uint32_t argument_word(const Instruction& instruction, std::uint16_t tag,
+                                     std::size_t occurrence = 0) noexcept;
+  static const std::string* argument_string(const Instruction& instruction) noexcept;
+
+  std::vector<std::uint8_t> raw_;
+  std::vector<Node> entry_body_;
+  bool loaded_{false};
+  bool started_{false};
+  bool complete_{false};
+  bool scene_ready_{false};
+  bool dialogue_visible_{false};
+  bool dialogue_left_pane_{false};
+  std::int32_t unsupported_opcode_{-1};
+  std::int32_t scene_mode_{0};
+  std::int32_t map_resource_{0};
+  std::int32_t palette_resource_{0};
+  std::int32_t pmap_resource_{0};
+  std::size_t pc_{0};
+  std::array<StoryActorState, kMaxActors> actors_{};
+  std::vector<DialogueLine> dialogue_lines_;
+  std::size_t dialogue_index_{0};
+  std::int32_t dialogue_portrait_{0};
+  std::string display_speaker_;
+};
+
+}  // namespace caocao::game

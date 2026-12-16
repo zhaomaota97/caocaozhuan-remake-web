@@ -1,4 +1,5 @@
 import createEngineModule from "./caocao_core.js";
+import { drawNativeScene, loadNativeScene } from "./native-scene.js";
 
 const STAGE_NAMES = [
   "press_video",
@@ -22,6 +23,21 @@ let music = null;
 
 function assetUrl(path) {
   return new URL(path, import.meta.url).href;
+}
+
+async function loadStory(engine) {
+  const response = await fetch(assetUrl("assets/native-scene/R_00.eex"));
+  if (!response.ok) throw new Error(`Unable to load R_00.eex: HTTP ${response.status}`);
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  const pointer = engine._malloc(bytes.length);
+  try {
+    engine.HEAPU8.set(bytes, pointer);
+    if (engine._cc_engine_story_load(pointer, bytes.length) === 0) {
+      throw new Error(engine.UTF8ToString(engine._cc_engine_story_error()));
+    }
+  } finally {
+    engine._free(pointer);
+  }
 }
 
 function loadImage(path) {
@@ -72,12 +88,13 @@ function beginVideo(engine, path) {
   activeVideo.currentTime = 0;
   canvas.dataset.video = path;
   const start = () => {
-    const result = activeVideo.play();
+    const video = activeVideo;
+    const result = video.play();
     if (result) {
       result.catch(() => {
-        activeVideo.muted = true;
+        video.muted = true;
         canvas.dataset.videoAudioBlocked = "1";
-        activeVideo.play().catch((error) => {
+        video.play().catch((error) => {
           canvas.dataset.videoError = error.message;
         });
       });
@@ -241,7 +258,7 @@ function drawWindowFrame(engine, topLabels) {
   context.fillRect(titleX, clientY, clientWidth, engine._cc_engine_client_height());
 }
 
-function drawPresentation(engine, loadedImages) {
+function drawPresentation(engine, loadedImages, nativeScene) {
   const clientX = engine._cc_engine_client_origin_x();
   const clientY = engine._cc_engine_client_origin_y();
   const clientWidth = engine._cc_engine_client_width();
@@ -272,6 +289,9 @@ function drawPresentation(engine, loadedImages) {
       engine._cc_engine_active_video_width(),
       engine._cc_engine_active_video_height(),
     );
+  }
+  if (stage === 4 && nativeScene) {
+    drawNativeScene(context, engine, nativeScene, clientX, clientY);
   }
   context.restore();
 }
@@ -317,6 +337,8 @@ async function start() {
     locateFile: (path) => assetUrl(path),
   });
   engine._cc_engine_reset(performance.now());
+  await loadStory(engine);
+  const nativeScene = await loadNativeScene();
 
   const topLabels = [];
   for (let index = 0; index < engine._cc_engine_top_menu_count(); index += 1) {
@@ -375,7 +397,7 @@ async function start() {
     syncVideo();
     pollAudio(engine);
     drawWindowFrame(engine, topLabels);
-    drawPresentation(engine, loadedImages);
+    drawPresentation(engine, loadedImages, nativeScene);
     drawApplicationMenu(
       engine,
       loadedImages,
@@ -383,6 +405,8 @@ async function start() {
       engine._cc_engine_pressed_menu(),
     );
     canvas.dataset.stage = STAGE_NAMES[engine._cc_engine_stage()] ?? "unknown";
+    canvas.dataset.storyDialogue = String(engine._cc_engine_story_dialogue_visible());
+    canvas.dataset.storyOpcode = String(engine._cc_engine_story_unsupported_opcode());
     canvas.dataset.windowWidth = String(canvas.width);
     canvas.dataset.windowHeight = String(canvas.height);
   };
@@ -420,6 +444,8 @@ async function start() {
     const command = engine._cc_engine_take_command();
     if (command !== 0) {
       canvas.dataset.command = String(command);
+    } else if (engine._cc_engine_stage() === 4) {
+      engine._cc_engine_story_advance();
     }
   });
   canvas.addEventListener("pointercancel", () => engine._cc_engine_cancel_pointer());

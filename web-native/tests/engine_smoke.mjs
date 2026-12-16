@@ -1,7 +1,20 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import createEngineModule from "../dist/caocao_core.js";
 
 const engine = await createEngineModule();
+const storyBytes = await readFile(
+  new URL("../public/assets/native-scene/R_00.eex", import.meta.url),
+);
+const storyPointer = engine._malloc(storyBytes.length);
+engine.HEAPU8.set(storyBytes, storyPointer);
+assert.equal(
+  engine._cc_engine_story_load(storyPointer, storyBytes.length),
+  1,
+  engine.UTF8ToString(engine._cc_engine_story_error()),
+);
+engine._free(storyPointer);
+assert.equal(engine._cc_engine_story_loaded(), 1);
 engine._cc_engine_reset(1000);
 
 assert.equal(engine._cc_engine_stage(), 0, "PRESS.AVI owns the first stage");
@@ -38,6 +51,31 @@ engine._cc_engine_pointer_up();
 assert.equal(engine._cc_engine_take_command(), 1027);
 assert.equal(engine._cc_engine_stage(), 4);
 assert.equal(engine._cc_engine_menu_visible(), 0);
+assert.equal(engine._cc_engine_story_started(), 1);
+assert.equal(engine._cc_engine_story_scene_ready(), 1);
+assert.equal(engine._cc_engine_story_dialogue_visible(), 1);
+assert.equal(engine._cc_engine_story_map_resource(), 70);
+assert.equal(engine._cc_engine_story_palette_resource(), 70);
+assert.equal(engine._cc_engine_story_pmap_resource(), 30);
+assert.equal(engine._cc_engine_story_actor_count(), 4);
+assert.deepEqual(
+  [
+    engine._cc_engine_story_actor_unit(0),
+    engine._cc_engine_story_actor_cell_x(0),
+    engine._cc_engine_story_actor_cell_y(0),
+    engine._cc_engine_story_actor_x(0),
+    engine._cc_engine_story_actor_y(0),
+  ],
+  [181, 40, 45, 272, 124],
+);
+const dialogueStart = engine._cc_engine_story_dialogue_text();
+const dialogueLength = engine._cc_engine_story_dialogue_text_size();
+assert.equal(
+  new TextDecoder("gbk").decode(
+    engine.HEAPU8.subarray(dialogueStart, dialogueStart + dialogueLength),
+  ),
+  "队长，咱们得快点！",
+);
 
 assert.equal(engine._cc_engine_take_audio(), 1);
 assert.equal(engine._cc_engine_audio_type(), 3, "resource-193 click emits UI sound zero");
