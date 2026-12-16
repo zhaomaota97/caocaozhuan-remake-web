@@ -127,6 +127,40 @@ assert.equal(engine._cc_engine_audio_id(), 0);
 assert.equal(engine._cc_engine_take_audio(), 1);
 assert.equal(engine._cc_engine_audio_type(), 2, "new game stops startup track 0x12");
 
+let storyTime = 128 * 50;
+for (let index = 0; index < 5000 && !engine._cc_engine_story_choice_visible(); index += 1) {
+  storyTime += 50;
+  engine._cc_engine_update(storyTime);
+  if (engine._cc_engine_story_dialogue_visible()) {
+    engine._cc_engine_story_advance();
+  }
+  assert.equal(engine._cc_engine_story_unsupported_opcode(), -1);
+}
+assert.equal(engine._cc_engine_story_choice_visible(), 1);
+assert.equal(engine._cc_engine_story_choice_count(), 2);
+const choiceDecoder = new TextDecoder("gbk");
+const choiceLines = Array.from({ length: 2 }, (_, index) => {
+  const pointer = engine._cc_engine_story_choice_text(index);
+  const size = engine._cc_engine_story_choice_text_size(index);
+  return choiceDecoder.decode(engine.HEAPU8.subarray(pointer, pointer + size));
+});
+assert.match(choiceLines[0], /^1\./);
+assert.match(choiceLines[1], /^2\./);
+
+engine._cc_engine_set_pointer(220, 224);
+assert.equal(engine._cc_engine_story_choice_hovered(), 1);
+engine._cc_engine_set_pointer(220, 204);
+assert.equal(engine._cc_engine_story_choice_hovered(), 0);
+engine._cc_engine_pointer_down();
+assert.equal(engine._cc_engine_story_choice_pressed(), 0);
+engine._cc_engine_pointer_up();
+assert.equal(engine._cc_engine_story_choice_visible(), 1, "choice waits two native ticks");
+engine._cc_engine_update(storyTime + 100);
+assert.equal(engine._cc_engine_story_choice_visible(), 0);
+assert.equal(engine._cc_engine_story_selected_choice(), 0);
+assert.equal(engine._cc_engine_story_gauge(), 60);
+assert.equal(engine._cc_engine_story_unsupported_opcode(), -1);
+
 engine._cc_engine_set_focus(0);
 engine._cc_engine_set_pointer(firstX, firstY);
 assert.equal(engine._cc_engine_hovered_menu(), -1);

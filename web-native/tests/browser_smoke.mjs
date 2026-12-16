@@ -170,6 +170,52 @@ try {
     assert.equal(sample.actual.join(','), sample.expected.join(','));
   }
 
+  const choiceState = await page.evaluate(() => {
+    const { engine, render } = window.caocaoWebTarget;
+    let time = performance.now();
+    for (let index = 0; index < 8000 && !engine._cc_engine_story_choice_visible();
+         index += 1) {
+      time += 50;
+      engine._cc_engine_update(time);
+      if (engine._cc_engine_story_dialogue_visible()) {
+        engine._cc_engine_story_advance();
+      }
+    }
+    engine._cc_engine_set_pointer(220, 204);
+    render();
+    return {
+      visible: engine._cc_engine_story_choice_visible(),
+      dialogue: engine._cc_engine_story_dialogue_visible(),
+      count: engine._cc_engine_story_choice_count(),
+      hovered: engine._cc_engine_story_choice_hovered(),
+      unsupported: engine._cc_engine_story_unsupported_opcode(),
+      time,
+    };
+  });
+  assert.equal(choiceState.visible, 1);
+  assert.equal(choiceState.dialogue, 0);
+  assert.equal(choiceState.count, 2);
+  assert.equal(choiceState.hovered, 0);
+  assert.equal(choiceState.unsupported, -1);
+  await canvas.screenshot({ path: path.join(outputDirectory, 'browser-choice.png') });
+  const selectedChoice = await page.evaluate((time) => {
+    const { engine } = window.caocaoWebTarget;
+    engine._cc_engine_set_pointer(220, 204);
+    engine._cc_engine_pointer_down();
+    engine._cc_engine_pointer_up();
+    engine._cc_engine_update(time + 100);
+    return {
+      visible: engine._cc_engine_story_choice_visible(),
+      selected: engine._cc_engine_story_selected_choice(),
+      gauge: engine._cc_engine_story_gauge(),
+      unsupported: engine._cc_engine_story_unsupported_opcode(),
+    };
+  }, choiceState.time);
+  assert.equal(selectedChoice.visible, 0);
+  assert.equal(selectedChoice.selected, 0);
+  assert.equal(selectedChoice.gauge, 60);
+  assert.equal(selectedChoice.unsupported, -1);
+
   const painted = await page.evaluate(() => {
     const element = document.querySelector('#game-window');
     const context = element.getContext('2d');

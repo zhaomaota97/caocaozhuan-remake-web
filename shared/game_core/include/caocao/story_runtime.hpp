@@ -36,11 +36,15 @@ class StoryRuntime {
   void start() noexcept;
   void update(std::uint32_t now_ms) noexcept;
   void advance_dialogue() noexcept;
+  void set_pointer(std::int32_t client_x, std::int32_t client_y) noexcept;
+  void pointer_down() noexcept;
+  void pointer_up() noexcept;
 
   bool loaded() const noexcept { return loaded_; }
   bool started() const noexcept { return started_; }
   bool scene_ready() const noexcept { return scene_ready_; }
   bool dialogue_visible() const noexcept { return dialogue_visible_; }
+  bool choice_visible() const noexcept { return choice_visible_; }
   bool complete() const noexcept { return complete_; }
   std::int32_t unsupported_opcode() const noexcept { return unsupported_opcode_; }
 
@@ -61,6 +65,14 @@ class StoryRuntime {
   bool dialogue_left_pane() const noexcept { return dialogue_left_pane_; }
   const char* dialogue_speaker() const noexcept;
   const char* dialogue_text() const noexcept;
+
+  std::int32_t choice_count() const noexcept;
+  const char* choice_text(std::int32_t index) const noexcept;
+  std::int32_t choice_text_size(std::int32_t index) const noexcept;
+  std::int32_t choice_hovered() const noexcept { return choice_hovered_; }
+  std::int32_t choice_pressed() const noexcept { return choice_pressed_; }
+  std::int32_t selected_choice() const noexcept { return selected_choice_; }
+  std::int32_t choice_portrait() const noexcept { return 0; }
 
  private:
   struct Parameter {
@@ -97,6 +109,11 @@ class StoryRuntime {
     std::uint32_t next_tick_ms{0};
   };
 
+  struct ExecutionFrame {
+    const std::vector<Node>* nodes{nullptr};
+    std::size_t pc{0};
+  };
+
   class Cursor {
    public:
     Cursor(const std::vector<std::uint8_t>& data, std::size_t start, std::size_t end) noexcept;
@@ -126,6 +143,8 @@ class StoryRuntime {
   static const std::vector<std::uint16_t>* formats_for(std::uint16_t opcode) noexcept;
 
   void run_until_block() noexcept;
+  bool enter_conditional(const Node& node) noexcept;
+  bool condition_true(const Instruction& condition) noexcept;
   void execute_instruction(const Instruction& instruction) noexcept;
   void spawn_actor(std::uint16_t unit_id, std::int32_t x, std::int32_t y,
                    std::uint16_t direction) noexcept;
@@ -135,6 +154,8 @@ class StoryRuntime {
                           std::uint16_t direction) noexcept;
   void advance_motion_tick() noexcept;
   void begin_dialogue(const std::string& raw) noexcept;
+  void begin_choice(const Instruction& instruction) noexcept;
+  void commit_choice(std::int32_t index) noexcept;
   void select_dialogue_line(std::size_t index) noexcept;
   static void project_actor(StoryActorState* actor) noexcept;
   static std::uint16_t resource_for_unit(std::uint16_t unit_id) noexcept;
@@ -158,9 +179,18 @@ class StoryRuntime {
   std::int32_t palette_resource_{0};
   std::int32_t pmap_resource_{0};
   std::int32_t gauge_{50};
-  std::size_t pc_{0};
   std::uint32_t update_ms_{0};
+  std::array<std::uint32_t, 512> flags_{};
+  std::vector<ExecutionFrame> execution_frames_;
   MotionState motion_;
+  const Node* choice_node_{nullptr};
+  std::vector<std::string> choice_options_;
+  std::int32_t choice_hovered_{-1};
+  std::int32_t choice_pressed_{-1};
+  std::int32_t choice_pending_{-1};
+  std::int32_t selected_choice_{-1};
+  std::uint32_t choice_ready_ms_{0};
+  bool choice_visible_{false};
   std::array<StoryActorState, kMaxActors> actors_{};
   std::vector<DialogueLine> dialogue_lines_;
   std::size_t dialogue_index_{0};

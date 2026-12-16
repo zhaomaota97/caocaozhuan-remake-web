@@ -441,9 +441,18 @@ void StoryRuntime::reset() noexcept {
   palette_resource_ = 0;
   pmap_resource_ = 0;
   gauge_ = 50;
-  pc_ = 0;
   update_ms_ = 0;
+  flags_.fill(0);
+  execution_frames_.clear();
   motion_ = {};
+  choice_node_ = nullptr;
+  choice_options_.clear();
+  choice_hovered_ = -1;
+  choice_pressed_ = -1;
+  choice_pending_ = -1;
+  selected_choice_ = -1;
+  choice_ready_ms_ = 0;
+  choice_visible_ = false;
   actors_.fill({});
   dialogue_lines_.clear();
   dialogue_index_ = 0;
@@ -455,25 +464,68 @@ void StoryRuntime::start() noexcept {
   if (!loaded_ || entry_body_.empty()) return;
   reset();
   started_ = true;
+  execution_frames_.push_back({&entry_body_, 0});
   run_until_block();
 }
 
 void StoryRuntime::update(std::uint32_t now_ms) noexcept {
   update_ms_ = now_ms;
+  if (choice_pending_ >= 0 &&
+      static_cast<std::int32_t>(now_ms - choice_ready_ms_) >= 0) {
+    commit_choice(choice_pending_);
+    return;
+  }
   if (motion_.active) {
     // 0x429908/0x42A361 run the effect sequence on the native 50 ms cadence.
     if (static_cast<std::int32_t>(now_ms - motion_.next_tick_ms) >= 0) {
       motion_.next_tick_ms = now_ms + 50;
       advance_motion_tick();
-      if (!motion_.active && !dialogue_visible_ && !complete_ && unsupported_opcode_ < 0) {
+      if (!motion_.active && !dialogue_visible_ && !choice_visible_ && !complete_ &&
+          unsupported_opcode_ < 0) {
         run_until_block();
       }
     }
     return;
   }
-  if (started_ && !dialogue_visible_ && !complete_ && unsupported_opcode_ < 0) {
+  if (started_ && !dialogue_visible_ && !choice_visible_ && !complete_ &&
+      unsupported_opcode_ < 0) {
     run_until_block();
   }
+}
+
+void StoryRuntime::set_pointer(std::int32_t client_x, std::int32_t client_y) noexcept {
+  choice_hovered_ = -1;
+  if (!choice_visible_ || choice_pending_ >= 0) return;
+  constexpr std::int32_t panel_x = (kClientWidth >> 1) - 0xd8;
+  constexpr std::int32_t panel_y = (kClientHeight >> 1) - 0x30;
+  constexpr std::int32_t text_x = ((panel_x + 0x68) >> 3) << 3;
+  constexpr std::int32_t text_y = panel_y + 0x1d;
+  constexpr std::int32_t text_width = 0x120;
+  constexpr std::int32_t row_height = 0x12;
+  constexpr std::int32_t row_advance = 0x14;
+  if (client_x < text_x || client_x >= text_x + text_width || client_y < text_y) return;
+  const std::int32_t row = (client_y - text_y) / row_advance;
+  const std::int32_t offset = (client_y - text_y) % row_advance;
+  if (row >= 0 && row < static_cast<std::int32_t>(choice_options_.size()) &&
+      offset < row_height) {
+    choice_hovered_ = row;
+  }
+}
+
+void StoryRuntime::pointer_down() noexcept {
+  if (!choice_visible_ || choice_pending_ >= 0) return;
+  choice_pressed_ = choice_hovered_;
+}
+
+void StoryRuntime::pointer_up() noexcept {
+  const std::int32_t pressed = choice_pressed_;
+  choice_pressed_ = -1;
+  if (!choice_visible_ || choice_pending_ >= 0 || pressed < 0 || pressed != choice_hovered_) {
+    return;
+  }
+  // 0x403340(..., 2): the native pressed row remains visible for two scene ticks.
+  choice_pending_ = pressed;
+  choice_ready_ms_ = update_ms_ + 100;
 }
 
 std::uint32_t StoryRuntime::argument_word(const Instruction& instruction, std::uint16_t tag,
@@ -495,16 +547,60 @@ const std::string* StoryRuntime::argument_string(const Instruction& instruction)
 }
 
 void StoryRuntime::run_until_block() noexcept {
-  while (pc_ < entry_body_.size()) {
-    const auto& node = entry_body_[pc_];
-    if (node.conditional) {
-      unsupported_opcode_ = node.condition.opcode;
-      return;
+  while (!execution_frames_.empty()) {
+    auto& frame = execution_frames_.back();
+    if (frame.nodes == nullptr || frame.pc >= frame.nodes->size()) {
+      execution_frames_.pop_back();
+      continue;
     }
-    ++pc_;
+    const auto& node = (*frame.nodes)[frame.pc++];
+    if (node.conditional) {
+      if (!enter_conditional(node) || choice_visible_) return;
+      continue;
+    }
     execute_instruction(node.instruction);
     if (dialogue_visible_ || complete_ || unsupported_opcode_ >= 0 || motion_.active) return;
   }
+}
+
+bool StoryRuntime::enter_conditional(const Node& node) noexcept {
+  switch (node.condition.opcode) {
+    case 5:
+      if (condition_true(node.condition)) {
+        execution_frames_.push_back({&node.body, 0});
+      }
+      return true;
+    case 18:
+      choice_node_ = &node;
+      begin_choice(node.condition);
+      return true;
+    case 19:
+      if (condition_true(node.condition)) {
+        execution_frames_.push_back({&node.body, 0});
+      }
+      return true;
+    default:
+      unsupported_opcode_ = node.condition.opcode;
+      return false;
+  }
+}
+
+bool StoryRuntime::condition_true(const Instruction& condition) noexcept {
+  if (condition.opcode == 5) {
+    for (const auto flag : condition.required_flags) {
+      if (flag >= flags_.size() || flags_[flag] == 0) return false;
+    }
+    for (const auto flag : condition.forbidden_flags) {
+      if (flag < flags_.size() && flags_[flag] != 0) return false;
+    }
+    return true;
+  }
+  if (condition.opcode == 19) {
+    const auto value = argument_word(condition, kTagDword);
+    return value != std::numeric_limits<std::uint32_t>::max() &&
+           value == static_cast<std::uint32_t>(selected_choice_ + 1);
+  }
+  return false;
 }
 
 void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept {
@@ -513,7 +609,21 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
       complete_ = true;
       return;
     case 10:
+      for (std::size_t index = 0; index < 0x100; ++index) flags_[index] = 0;
       actors_.fill({});
+      return;
+    case 11: {
+      const auto flag = argument_word(instruction, kTagDword);
+      const auto enabled = argument_word(instruction, 0x27);
+      if (flag < flags_.size()) {
+        flags_[flag] = enabled == std::numeric_limits<std::uint32_t>::max() || enabled == 0
+                           ? 0
+                           : 1;
+      }
+      return;
+    }
+    case 18:
+      begin_choice(instruction);
       return;
     case 20: {
       const auto* text = argument_string(instruction);
@@ -558,6 +668,21 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
                          static_cast<std::int32_t>(y), static_cast<std::uint16_t>(direction));
       return;
     }
+    case 58: {
+      const auto mode = argument_word(instruction, 0x28);
+      const auto subtype = argument_word(instruction, 0x34);
+      const auto value = argument_word(instruction, kTagDword);
+      if (value == std::numeric_limits<std::uint32_t>::max()) return;
+      if (mode == 0) {
+        gauge_ = static_cast<std::int32_t>(value);
+      } else if (mode == 2 && subtype == 1) {
+        gauge_ += static_cast<std::int32_t>(value);
+      } else if (mode == 2 && subtype == 0) {
+        gauge_ = static_cast<std::int32_t>(value);
+      }
+      gauge_ = std::max(0, std::min(100, gauge_));
+      return;
+    }
     case 51: {
       const auto unit = static_cast<std::uint16_t>(argument_word(instruction, 0x02));
       const auto direction = static_cast<std::uint16_t>(argument_word(instruction, 0x2b));
@@ -581,7 +706,6 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
     case 43:
     case 47:
     case 52:
-    case 58:
     case 59:
     case 62:
       return;
@@ -786,6 +910,55 @@ void StoryRuntime::begin_dialogue(const std::string& raw) noexcept {
   select_dialogue_line(0);
 }
 
+void StoryRuntime::begin_choice(const Instruction& instruction) noexcept {
+  choice_options_.clear();
+  const auto* text = argument_string(instruction);
+  if (text != nullptr) {
+    std::size_t position = 0;
+    while (position <= text->size() && choice_options_.size() < 3) {
+      const auto newline = text->find('\n', position);
+      const auto end = newline == std::string::npos ? text->size() : newline;
+      if (position < end && (*text)[position] == '&') break;
+      std::string line = text->substr(position, end - position);
+      choice_options_.push_back(std::to_string(choice_options_.size() + 1) + "." + line);
+      if (newline == std::string::npos) break;
+      position = newline + 1;
+      if (position < text->size() && (*text)[position] == '&') break;
+    }
+  }
+  if (choice_options_.empty()) {
+    unsupported_opcode_ = 18;
+    return;
+  }
+  choice_visible_ = true;
+  choice_pressed_ = -1;
+  choice_pending_ = -1;
+  selected_choice_ = -1;
+  const auto default_value = argument_word(instruction, 0x02);
+  choice_hovered_ = default_value >= 1 &&
+                            default_value <= static_cast<std::uint32_t>(choice_options_.size())
+                        ? static_cast<std::int32_t>(default_value - 1)
+                        : 0;
+}
+
+void StoryRuntime::commit_choice(std::int32_t index) noexcept {
+  if (!choice_visible_ || index < 0 || index >= static_cast<std::int32_t>(choice_options_.size())) {
+    choice_pending_ = -1;
+    return;
+  }
+  choice_pending_ = -1;
+  selected_choice_ = index;
+  choice_visible_ = false;
+  choice_hovered_ = -1;
+  choice_pressed_ = -1;
+  if (choice_node_ != nullptr) {
+    execution_frames_.push_back({&choice_node_->body, 0});
+  }
+  choice_node_ = nullptr;
+  choice_options_.clear();
+  run_until_block();
+}
+
 void StoryRuntime::select_dialogue_line(std::size_t index) noexcept {
   if (index >= dialogue_lines_.size()) return;
   dialogue_index_ = index;
@@ -837,6 +1010,22 @@ const char* StoryRuntime::dialogue_text() const noexcept {
   return dialogue_index_ < dialogue_lines_.size()
              ? dialogue_lines_[dialogue_index_].text.c_str()
              : "";
+}
+
+std::int32_t StoryRuntime::choice_count() const noexcept {
+  return static_cast<std::int32_t>(choice_options_.size());
+}
+
+const char* StoryRuntime::choice_text(std::int32_t index) const noexcept {
+  return index >= 0 && index < static_cast<std::int32_t>(choice_options_.size())
+             ? choice_options_[index].c_str()
+             : "";
+}
+
+std::int32_t StoryRuntime::choice_text_size(std::int32_t index) const noexcept {
+  return index >= 0 && index < static_cast<std::int32_t>(choice_options_.size())
+             ? static_cast<std::int32_t>(choice_options_[index].size())
+             : 0;
 }
 
 }  // namespace caocao::game

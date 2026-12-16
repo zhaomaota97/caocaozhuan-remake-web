@@ -270,6 +270,7 @@ export async function loadNativeScene() {
     palette,
     background: tileMajorCanvas(mmap, 640, 400, palette),
     panelTile: indexedTile(mark, 0x18dc0, 48, 48, palette, 0),
+    choiceTile: indexedTile(mark, 0x1abc0, 48, 48, palette, 0),
     tailRight: indexedTile(mark, 0x199c0, 16, 16, palette, 0),
     tailLeft: indexedTile(mark, 0x198c0, 16, 16, palette, 0),
     leftCap: indexedTile(mark, 0x19ac0, 16, 64, palette, 0),
@@ -406,14 +407,14 @@ function drawStoryToolbar(context, engine, scene, x, y) {
   context.drawImage(toolbar.indicatorRight, x + 546, y + 24);
 }
 
-function drawPanel(context, scene, x, y) {
+function drawPanel(context, scene, x, y, width = 432, height = 96, tile = scene.panelTile) {
   context.save();
   context.beginPath();
-  context.rect(x, y, 432, 96);
+  context.rect(x, y, width, height);
   context.clip();
-  for (let tileY = 0; tileY < 96; tileY += 48) {
-    for (let tileX = 0; tileX < 432; tileX += 48) {
-      context.drawImage(scene.panelTile, x + tileX, y + tileY);
+  for (let tileY = 0; tileY < height; tileY += 48) {
+    for (let tileX = 0; tileX < width; tileX += 48) {
+      context.drawImage(tile, x + tileX, y + tileY);
     }
   }
   context.restore();
@@ -465,6 +466,60 @@ function drawDialogue(context, engine, scene, clientX, clientY) {
   );
 }
 
+function drawChoice(context, engine, scene, clientX, clientY) {
+  if (!engine._cc_engine_story_choice_visible()) return;
+  const panelX = clientX + (640 >> 1) - 0xd8;
+  const panelY = clientY + (440 >> 1) - 0x30;
+  const textX = ((panelX + 0x68) >> 3) << 3;
+  const textY = panelY + 0x1a;
+  const rowY = panelY + 0x1d;
+  drawPanel(context, scene, panelX, panelY, 432, 96, scene.choiceTile);
+
+  const portraitIndex = engine._cc_engine_story_choice_portrait();
+  const face = scene.faces.get(portraitIndex);
+  if (face) {
+    if (!scene.portraitCache.has(portraitIndex)) {
+      scene.portraitCache.set(portraitIndex, portraitCanvas(face, scene.portraitPalette));
+    }
+    context.drawImage(scene.portraitCache.get(portraitIndex), panelX + 8, panelY + 8);
+  }
+
+  context.fillStyle = '#ffffff';
+  context.fillRect(panelX + 0x70, panelY + 0x1a, 0x120, 0x40);
+  context.drawImage(scene.leftCap, panelX + 0x60, panelY + 0x1a);
+  context.drawImage(scene.rightCap, panelX + 0x190, panelY + 0x1a);
+  context.drawImage(scene.tailLeft, panelX + 0x50, panelY + 0x3c);
+
+  const hovered = engine._cc_engine_story_choice_hovered();
+  const pressed = engine._cc_engine_story_choice_pressed();
+  const count = engine._cc_engine_story_choice_count();
+  const normal = paletteRgb(scene.palette, 0x1f);
+  const alternate = paletteRgb(scene.palette, 0x12);
+  const selected = paletteRgb(scene.palette, 0x28);
+  for (let index = 0; index < count; index += 1) {
+    if (index === hovered || index === pressed) {
+      const color = index === pressed ? selected : alternate;
+      context.fillStyle = `rgb(${color[0]},${color[1]},${color[2]})`;
+      context.fillRect(textX, rowY + index * 0x14, 0x120, 0x12);
+    }
+    const pointer = engine._cc_engine_story_choice_text(index);
+    const length = engine._cc_engine_story_choice_text_size(index);
+    const bytes = readString(engine, pointer, length);
+    const color = index === pressed ? alternate : normal;
+    drawGlyphBytes(
+      context,
+      scene.dialogFont,
+      bytes,
+      textX + 8,
+      textY + index * 0x14,
+      `rgb(${color[0]},${color[1]},${color[2]})`,
+      0x110,
+      8,
+      18,
+    );
+  }
+}
+
 export function drawNativeScene(context, engine, scene, clientX, clientY) {
   if (!engine._cc_engine_story_scene_ready()) return;
   drawStoryToolbar(context, engine, scene, clientX, clientY);
@@ -501,4 +556,5 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
   }
   context.restore();
   drawDialogue(context, engine, scene, clientX, clientY);
+  drawChoice(context, engine, scene, clientX, clientY);
 }

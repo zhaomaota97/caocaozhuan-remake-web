@@ -165,6 +165,10 @@ std::int32_t cc_engine_story_dialogue_visible() noexcept {
   return g_application.story().dialogue_visible() ? 1 : 0;
 }
 
+std::int32_t cc_engine_story_choice_visible() noexcept {
+  return g_application.story().choice_visible() ? 1 : 0;
+}
+
 std::int32_t cc_engine_story_complete() noexcept {
   return g_application.story().complete() ? 1 : 0;
 }
@@ -274,6 +278,34 @@ std::int32_t cc_engine_story_dialogue_text_size() noexcept {
 }
 
 void cc_engine_story_advance() noexcept { g_application.story().advance_dialogue(); }
+
+std::int32_t cc_engine_story_choice_count() noexcept {
+  return g_application.story().choice_count();
+}
+
+std::int32_t cc_engine_story_choice_portrait() noexcept {
+  return g_application.story().choice_portrait();
+}
+
+std::int32_t cc_engine_story_choice_hovered() noexcept {
+  return g_application.story().choice_hovered();
+}
+
+std::int32_t cc_engine_story_choice_pressed() noexcept {
+  return g_application.story().choice_pressed();
+}
+
+std::int32_t cc_engine_story_selected_choice() noexcept {
+  return g_application.story().selected_choice();
+}
+
+const char* cc_engine_story_choice_text(std::int32_t index) noexcept {
+  return text_or_empty(g_application.story().choice_text(index));
+}
+
+std::int32_t cc_engine_story_choice_text_size(std::int32_t index) noexcept {
+  return g_application.story().choice_text_size(index);
+}
 
 std::int32_t cc_engine_take_audio() noexcept {
   return g_application.take_audio(g_last_audio) ? 1 : 0;

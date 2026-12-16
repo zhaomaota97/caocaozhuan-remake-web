@@ -112,6 +112,9 @@ std::int32_t StartupApplication::hit_test_menu(std::int32_t x, std::int32_t y) c
 }
 
 void StartupApplication::set_pointer(std::int32_t client_x, std::int32_t client_y) noexcept {
+  if (stage_ == Stage::opening_scene) {
+    story_.set_pointer(client_x, client_y);
+  }
   hovered_menu_ = hit_test_menu(client_x, client_y);
   if (pressed_menu_ >= 0 && pressed_menu_ != hovered_menu_) {
     pressed_menu_ = -1;
@@ -119,12 +122,20 @@ void StartupApplication::set_pointer(std::int32_t client_x, std::int32_t client_
 }
 
 void StartupApplication::pointer_down() noexcept {
+  if (stage_ == Stage::opening_scene) {
+    story_.pointer_down();
+    return;
+  }
   if (hovered_menu_ >= 0) {
     pressed_menu_ = hovered_menu_;
   }
 }
 
 void StartupApplication::pointer_up() noexcept {
+  if (stage_ == Stage::opening_scene) {
+    story_.pointer_up();
+    return;
+  }
   const std::int32_t pressed = pressed_menu_;
   pressed_menu_ = -1;
   if (pressed < 0 || pressed != hovered_menu_) {
