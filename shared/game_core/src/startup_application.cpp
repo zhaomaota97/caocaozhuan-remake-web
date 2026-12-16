@@ -55,6 +55,10 @@ void StartupApplication::reset(std::uint32_t now_ms) noexcept {
   audio_head_ = 0;
   audio_count_ = 0;
   story_.reset();
+  story_selector_ = 0;
+  queued_story_selector_ = -1;
+  story_completion_handled_ = false;
+  queued_story_asset_.clear();
 }
 
 void StartupApplication::update(std::uint32_t now_ms) noexcept {
@@ -67,6 +71,7 @@ void StartupApplication::update(std::uint32_t now_ms) noexcept {
   }
   if (stage_ == Stage::opening_scene) {
     story_.update(now_ms);
+    if (story_.complete()) queue_completed_story();
   }
 }
 
@@ -89,6 +94,47 @@ void StartupApplication::enter_application_menu() noexcept {
   hovered_menu_ = -1;
   pressed_menu_ = -1;
   queue_audio({AudioCommand::Type::play_music, kStartupMusicAsset, 18, true});
+}
+
+void StartupApplication::queue_completed_story() noexcept {
+  if (story_completion_handled_) return;
+  story_completion_handled_ = true;
+  // 0x418C00 calls 0x418E30 on the common record, which increments byte +7;
+  // 0x417ED2 then derives the next R_xx/S_xx filename from that selector.
+  if (story_selector_ < 115) {
+    ++story_selector_;
+    queued_story_selector_ = story_selector_;
+    update_queued_story_asset();
+  }
+}
+
+void StartupApplication::update_queued_story_asset() noexcept {
+  if (queued_story_selector_ < 0) {
+    queued_story_asset_.clear();
+    return;
+  }
+  const auto prefix = (queued_story_selector_ & 1) != 0 ? 'S' : 'R';
+  const auto high = queued_story_selector_ / 20;
+  const auto low = (queued_story_selector_ % 20) / 2;
+  queued_story_asset_.assign(1, prefix);
+  queued_story_asset_.push_back('_');
+  queued_story_asset_.push_back(static_cast<char>('0' + high));
+  queued_story_asset_.push_back(static_cast<char>('0' + low));
+  queued_story_asset_.append(".EEX");
+}
+
+bool StartupApplication::load_queued_story(const std::uint8_t* data, std::size_t size,
+                                           std::string* error) noexcept {
+  if (queued_story_selector_ < 0) {
+    if (error != nullptr) *error = "no queued story";
+    return false;
+  }
+  if (!story_.load_continuation(data, size, error)) return false;
+  queued_story_selector_ = -1;
+  queued_story_asset_.clear();
+  story_completion_handled_ = false;
+  story_.start();
+  return true;
 }
 
 void StartupApplication::set_focus(bool focused) noexcept {

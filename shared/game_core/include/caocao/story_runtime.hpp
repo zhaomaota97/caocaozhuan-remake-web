@@ -32,6 +32,8 @@ class StoryRuntime {
   static constexpr std::int32_t kClientHeight = 440;
 
   bool load(const std::uint8_t* data, std::size_t size, std::string* error = nullptr);
+  bool load_continuation(const std::uint8_t* data, std::size_t size,
+                         std::string* error = nullptr);
   void reset() noexcept;
   void start() noexcept;
   void update(std::uint32_t now_ms) noexcept;
@@ -138,6 +140,7 @@ class StoryRuntime {
   };
 
   bool decode(std::string* error) noexcept;
+  void reset_execution(bool preserve_common_state) noexcept;
   bool parse_segment(std::uint32_t offset, std::uint32_t end,
                      std::vector<SegmentBranch>* branches, std::string* error) noexcept;
   bool parse_predicate_and_body(std::size_t start, std::size_t end, Node* body,
@@ -176,6 +179,7 @@ class StoryRuntime {
   std::vector<Node> entry_body_;
   std::vector<std::vector<SegmentBranch>> segments_;
   bool loaded_{false};
+  bool continuation_start_{false};
   bool started_{false};
   bool complete_{false};
   bool scene_ready_{false};

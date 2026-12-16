@@ -432,7 +432,30 @@ bool StoryRuntime::load(const std::uint8_t* data, std::size_t size, std::string*
   return true;
 }
 
+bool StoryRuntime::load_continuation(const std::uint8_t* data, std::size_t size,
+                                     std::string* error) {
+  // 0x492F90 is the script-queue object shared by consecutive R_xx/S_xx
+  // programs. Its script flags, common gauge and selected input survive
+  // 0x418C00 -> 0x4180C1 -> 0x417ED2; only the decoded EEX cursor changes.
+  const auto flags = flags_;
+  const auto gauge = gauge_;
+  const auto selected_choice = selected_choice_;
+  if (!load(data, size, error)) return false;
+  flags_ = flags;
+  gauge_ = gauge;
+  selected_choice_ = selected_choice;
+  continuation_start_ = true;
+  return true;
+}
+
 void StoryRuntime::reset() noexcept {
+  reset_execution(false);
+}
+
+void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
+  const auto flags = flags_;
+  const auto gauge = gauge_;
+  const auto selected_choice = selected_choice_;
   started_ = false;
   complete_ = false;
   scene_ready_ = false;
@@ -461,11 +484,18 @@ void StoryRuntime::reset() noexcept {
   dialogue_index_ = 0;
   dialogue_portrait_ = 0;
   display_speaker_.clear();
+  continuation_start_ = false;
+  if (preserve_common_state) {
+    flags_ = flags;
+    gauge_ = gauge;
+    selected_choice_ = selected_choice;
+  }
 }
 
 void StoryRuntime::start() noexcept {
   if (!loaded_ || segments_.empty() || segments_.front().empty()) return;
-  reset();
+  const bool preserve_common_state = continuation_start_;
+  reset_execution(preserve_common_state);
   started_ = true;
   const auto& branches = segments_.front();
   const SegmentBranch* selected = nullptr;

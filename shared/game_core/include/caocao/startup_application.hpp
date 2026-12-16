@@ -1,6 +1,8 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
+#include <string>
 
 #include <caocao/story_runtime.hpp>
 
@@ -91,9 +93,17 @@ class StartupApplication {
   StoryRuntime& story() noexcept { return story_; }
   const StoryRuntime& story() const noexcept { return story_; }
 
+  std::int32_t story_selector() const noexcept { return story_selector_; }
+  std::int32_t queued_story_selector() const noexcept { return queued_story_selector_; }
+  const char* queued_story_asset() const noexcept { return queued_story_asset_.c_str(); }
+  bool load_queued_story(const std::uint8_t* data, std::size_t size,
+                         std::string* error = nullptr) noexcept;
+
  private:
   void enter_third_wave(std::uint32_t now_ms) noexcept;
   void enter_application_menu() noexcept;
+  void queue_completed_story() noexcept;
+  void update_queued_story_asset() noexcept;
   void queue_audio(AudioCommand command) noexcept;
   std::int32_t hit_test_menu(std::int32_t x, std::int32_t y) const noexcept;
 
@@ -108,6 +118,10 @@ class StartupApplication {
   std::uint8_t audio_head_{0};
   std::uint8_t audio_count_{0};
   StoryRuntime story_{};
+  std::int32_t story_selector_{0};
+  std::int32_t queued_story_selector_{-1};
+  bool story_completion_handled_{false};
+  std::string queued_story_asset_;
 };
 
 }  // namespace caocao::game

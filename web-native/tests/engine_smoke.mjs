@@ -191,6 +191,29 @@ assert.deepEqual(
   ],
 );
 
+engine._cc_engine_update(storyTime + 50);
+assert.equal(engine._cc_engine_story_selector(), 1);
+assert.equal(engine._cc_engine_queued_story_selector(), 1);
+assert.equal(engine._cc_engine_story_gauge(), 60, "R_00 retains its final gauge value");
+assert.equal(engine.UTF8ToString(engine._cc_engine_queued_story_asset()), "S_00.EEX");
+const s00Bytes = await readFile(
+  new URL("../public/assets/native-scene/S_00.eex", import.meta.url),
+);
+const s00Pointer = engine._malloc(s00Bytes.length);
+engine.HEAPU8.set(s00Bytes, s00Pointer);
+assert.equal(
+  engine._cc_engine_story_load_queued(s00Pointer, s00Bytes.length),
+  1,
+  engine.UTF8ToString(engine._cc_engine_story_error()),
+);
+engine._free(s00Pointer);
+assert.equal(engine._cc_engine_queued_story_selector(), -1);
+assert.equal(engine._cc_engine_story_selector(), 1);
+assert.equal(engine._cc_engine_story_loaded(), 1);
+assert.equal(engine._cc_engine_story_started(), 1);
+assert.equal(engine._cc_engine_story_gauge(), 60, "common gauge survives the R_00 -> S_00 queue");
+assert.equal(engine._cc_engine_story_unsupported_opcode(), 74);
+
 engine._cc_engine_set_focus(0);
 engine._cc_engine_set_pointer(firstX, firstY);
 assert.equal(engine._cc_engine_hovered_menu(), -1);

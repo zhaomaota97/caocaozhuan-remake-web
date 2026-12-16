@@ -147,7 +147,28 @@ std::int32_t cc_engine_story_load(const std::uint8_t* data, std::int32_t size) n
                                    std::addressof(g_story_error)) ? 1 : 0;
 }
 
+std::int32_t cc_engine_story_load_queued(const std::uint8_t* data,
+                                         std::int32_t size) noexcept {
+  g_story_error.clear();
+  return g_application.load_queued_story(data, static_cast<std::size_t>(size),
+                                         std::addressof(g_story_error))
+             ? 1
+             : 0;
+}
+
 const char* cc_engine_story_error() noexcept { return g_story_error.c_str(); }
+
+std::int32_t cc_engine_story_selector() noexcept {
+  return g_application.story_selector();
+}
+
+std::int32_t cc_engine_queued_story_selector() noexcept {
+  return g_application.queued_story_selector();
+}
+
+const char* cc_engine_queued_story_asset() noexcept {
+  return g_application.queued_story_asset();
+}
 
 std::int32_t cc_engine_story_loaded() noexcept {
   return g_application.story().loaded() ? 1 : 0;

@@ -25,14 +25,18 @@ function assetUrl(path) {
   return new URL(path, import.meta.url).href;
 }
 
-async function loadStory(engine) {
-  const response = await fetch(assetUrl("assets/native-scene/R_00.eex"));
-  if (!response.ok) throw new Error(`Unable to load R_00.eex: HTTP ${response.status}`);
+async function loadStory(engine, asset, queued = false) {
+  const path = `assets/native-scene/${asset}`;
+  const response = await fetch(assetUrl(path));
+  if (!response.ok) throw new Error(`Unable to load ${asset}: HTTP ${response.status}`);
   const bytes = new Uint8Array(await response.arrayBuffer());
   const pointer = engine._malloc(bytes.length);
   try {
     engine.HEAPU8.set(bytes, pointer);
-    if (engine._cc_engine_story_load(pointer, bytes.length) === 0) {
+    const loaded = queued
+      ? engine._cc_engine_story_load_queued(pointer, bytes.length)
+      : engine._cc_engine_story_load(pointer, bytes.length);
+    if (loaded === 0) {
       throw new Error(engine.UTF8ToString(engine._cc_engine_story_error()));
     }
   } finally {
@@ -337,7 +341,7 @@ async function start() {
     locateFile: (path) => assetUrl(path),
   });
   engine._cc_engine_reset(performance.now());
-  await loadStory(engine);
+  await loadStory(engine, "R_00.eex");
   const nativeScene = await loadNativeScene();
 
   const topLabels = [];
@@ -362,6 +366,20 @@ async function start() {
 
   let renderedWindowWidth = 0;
   let renderedWindowHeight = 0;
+  let queuedStoryLoad = null;
+  const syncStoryQueue = () => {
+    const selector = engine._cc_engine_queued_story_selector();
+    if (selector < 0 || queuedStoryLoad !== null) return;
+    const asset = engine.UTF8ToString(engine._cc_engine_queued_story_asset());
+    canvas.dataset.queuedStory = `${selector}:${asset}`;
+    queuedStoryLoad = loadStory(engine, asset, true)
+      .catch((error) => {
+        canvas.dataset.storyQueueError = String(error);
+      })
+      .finally(() => {
+        queuedStoryLoad = null;
+      });
+  };
   const fitCanvas = () => {
     const scale = Math.min(
       window.innerWidth / canvas.width,
@@ -413,6 +431,7 @@ async function start() {
 
   const frame = (time) => {
     engine._cc_engine_update(time);
+    syncStoryQueue();
     render();
     requestAnimationFrame(frame);
   };
