@@ -53,12 +53,12 @@ assert.equal(engine._cc_engine_stage(), 4);
 assert.equal(engine._cc_engine_menu_visible(), 0);
 assert.equal(engine._cc_engine_story_started(), 1);
 assert.equal(engine._cc_engine_story_scene_ready(), 1);
-assert.equal(engine._cc_engine_story_dialogue_visible(), 1);
 assert.equal(engine._cc_engine_story_map_resource(), 70);
 assert.equal(engine._cc_engine_story_palette_resource(), 70);
 assert.equal(engine._cc_engine_story_pmap_resource(), 30);
 assert.equal(engine._cc_engine_story_gauge(), 50);
-assert.equal(engine._cc_engine_story_actor_count(), 4);
+assert.equal(engine._cc_engine_story_dialogue_visible(), 0);
+assert.equal(engine._cc_engine_story_actor_count(), 1);
 assert.deepEqual(
   [
     engine._cc_engine_story_actor_unit(0),
@@ -66,8 +66,51 @@ assert.deepEqual(
     engine._cc_engine_story_actor_cell_y(0),
     engine._cc_engine_story_actor_x(0),
     engine._cc_engine_story_actor_y(0),
+    engine._cc_engine_story_actor_frame(0),
   ],
-  [181, 40, 45, 272, 124],
+  [181, 40, 5, 592, -36, 0],
+);
+
+engine._cc_engine_update(49);
+assert.equal(engine._cc_engine_story_actor_cell_y(0), 5, "motion waits for the 50 ms tick");
+for (let tick = 1; tick <= 128; tick += 1) {
+  engine._cc_engine_update(tick * 50);
+  if (tick === 11) {
+    assert.equal(engine._cc_engine_story_actor_count(), 3);
+    assert.equal(engine._cc_engine_story_dialogue_visible(), 0);
+    assert.deepEqual(
+      [engine._cc_engine_story_actor_cell_x(0), engine._cc_engine_story_actor_cell_y(0)],
+      [40, 15],
+    );
+  }
+  if (tick === 42) {
+    assert.deepEqual(
+      [engine._cc_engine_story_actor_cell_x(2), engine._cc_engine_story_actor_cell_y(2)],
+      [54, 86],
+      "the third native path advances one terrain step per tick",
+    );
+  }
+  if (tick === 44) {
+    assert.equal(engine._cc_engine_story_actor_count(), 4);
+  }
+}
+assert.equal(engine._cc_engine_story_dialogue_visible(), 1);
+assert.equal(engine._cc_engine_story_actor_count(), 4);
+assert.deepEqual(
+  Array.from({ length: 4 }, (_, index) => [
+    engine._cc_engine_story_actor_unit(index),
+    engine._cc_engine_story_actor_cell_x(index),
+    engine._cc_engine_story_actor_cell_y(index),
+    engine._cc_engine_story_actor_x(index),
+    engine._cc_engine_story_actor_y(index),
+    engine._cc_engine_story_actor_frame(index),
+  ]),
+  [
+    [181, 40, 45, 272, 124, 0],
+    [0, 40, 35, 352, 84, 2],
+    [157, 54, 65, 224, 260, 2],
+    [182, 40, 25, 432, 44, 0],
+  ],
 );
 const dialogueStart = engine._cc_engine_story_dialogue_text();
 const dialogueLength = engine._cc_engine_story_dialogue_text_size();

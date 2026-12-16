@@ -10,6 +10,7 @@ namespace {
 constexpr std::uint16_t kTagFlagCount = 0x35;
 constexpr std::uint16_t kTagDword = 0x04;
 constexpr std::uint16_t kTagString = 0x05;
+constexpr std::size_t kMaxMotionPath = 0x3ff;
 
 bool is_ascii_digit(char value) noexcept { return value >= '0' && value <= '9'; }
 
@@ -441,6 +442,8 @@ void StoryRuntime::reset() noexcept {
   pmap_resource_ = 0;
   gauge_ = 50;
   pc_ = 0;
+  update_ms_ = 0;
+  motion_ = {};
   actors_.fill({});
   dialogue_lines_.clear();
   dialogue_index_ = 0;
@@ -456,7 +459,18 @@ void StoryRuntime::start() noexcept {
 }
 
 void StoryRuntime::update(std::uint32_t now_ms) noexcept {
-  (void)now_ms;
+  update_ms_ = now_ms;
+  if (motion_.active) {
+    // 0x429908/0x42A361 run the effect sequence on the native 50 ms cadence.
+    if (static_cast<std::int32_t>(now_ms - motion_.next_tick_ms) >= 0) {
+      motion_.next_tick_ms = now_ms + 50;
+      advance_motion_tick();
+      if (!motion_.active && !dialogue_visible_ && !complete_ && unsupported_opcode_ < 0) {
+        run_until_block();
+      }
+    }
+    return;
+  }
   if (started_ && !dialogue_visible_ && !complete_ && unsupported_opcode_ < 0) {
     run_until_block();
   }
@@ -489,7 +503,7 @@ void StoryRuntime::run_until_block() noexcept {
     }
     ++pc_;
     execute_instruction(node.instruction);
-    if (dialogue_visible_ || complete_ || unsupported_opcode_ >= 0) return;
+    if (dialogue_visible_ || complete_ || unsupported_opcode_ >= 0 || motion_.active) return;
   }
 }
 
@@ -540,8 +554,8 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
       const auto x = argument_word(instruction, 0x04, 1);
       const auto y = argument_word(instruction, 0x04, 2);
       const auto direction = argument_word(instruction, 0x2b);
-      move_actor(static_cast<std::uint16_t>(unit), static_cast<std::int32_t>(x),
-                 static_cast<std::int32_t>(y), static_cast<std::uint16_t>(direction));
+      begin_actor_motion(static_cast<std::uint16_t>(unit), static_cast<std::int32_t>(x),
+                         static_cast<std::int32_t>(y), static_cast<std::uint16_t>(direction));
       return;
     }
     case 51: {
@@ -609,6 +623,81 @@ void StoryRuntime::move_actor(std::uint16_t unit_id, std::int32_t x, std::int32_
     project_actor(&actor);
     return;
   }
+}
+
+void StoryRuntime::begin_actor_motion(std::uint16_t unit_id, std::int32_t x, std::int32_t y,
+                                      std::uint16_t direction) noexcept {
+  StoryActorState* target = nullptr;
+  for (auto& actor : actors_) {
+    if (actor.active && actor.unit_id == unit_id) {
+      target = &actor;
+      break;
+    }
+  }
+  if (target == nullptr) return;
+
+  motion_ = {};
+  motion_.active = true;
+  motion_.unit_id = unit_id;
+  motion_.next_tick_ms = update_ms_ + 50;
+  target->direction = direction;
+
+  const auto append = [this](std::int32_t delta, std::uint8_t positive,
+                             std::uint8_t negative) {
+    const std::int32_t count = delta < 0 ? -delta : delta;
+    const std::uint8_t step = delta < 0 ? negative : positive;
+    for (std::int32_t index = 0; index < count && motion_.path.size() < kMaxMotionPath;
+         ++index) {
+      motion_.path.push_back(step);
+    }
+  };
+
+  // 0x42869C emits the x-axis steps before the y-axis steps for the recovered
+  // type-4 path. Command bytes 0-3 map to up/right/down/left.
+  append(x - target->cell_x, 1, 3);
+  append(y - target->cell_y, 2, 0);
+}
+
+void StoryRuntime::advance_motion_tick() noexcept {
+  StoryActorState* actor = nullptr;
+  for (auto& candidate : actors_) {
+    if (candidate.active && candidate.unit_id == motion_.unit_id) {
+      actor = &candidate;
+      break;
+    }
+  }
+  if (actor == nullptr) {
+    motion_.active = false;
+    return;
+  }
+
+  if (motion_.path_offset >= motion_.path.size()) {
+    // The runner consumes one additional invocation to observe 0xEF and
+    // release the native path bit, matching the 43/32/32/21 tick captures.
+    motion_.active = false;
+    return;
+  }
+
+  const std::uint8_t step = motion_.path[motion_.path_offset++];
+  switch (step) {
+    case 0:
+      --actor->cell_y;
+      break;
+    case 1:
+      ++actor->cell_x;
+      break;
+    case 2:
+      ++actor->cell_y;
+      break;
+    case 3:
+      --actor->cell_x;
+      break;
+    default:
+      break;
+  }
+  actor->direction = step & 0x07;
+  actor->frame = static_cast<std::uint8_t>((actor->frame + 1) & 0x03);
+  project_actor(actor);
 }
 
 void StoryRuntime::project_actor(StoryActorState* actor) noexcept {

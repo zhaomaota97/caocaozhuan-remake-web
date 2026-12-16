@@ -89,6 +89,14 @@ class StoryRuntime {
     std::string text;
   };
 
+  struct MotionState {
+    bool active{false};
+    std::uint16_t unit_id{0};
+    std::vector<std::uint8_t> path;
+    std::size_t path_offset{0};
+    std::uint32_t next_tick_ms{0};
+  };
+
   class Cursor {
    public:
     Cursor(const std::vector<std::uint8_t>& data, std::size_t start, std::size_t end) noexcept;
@@ -123,6 +131,9 @@ class StoryRuntime {
                    std::uint16_t direction) noexcept;
   void move_actor(std::uint16_t unit_id, std::int32_t x, std::int32_t y,
                   std::uint16_t direction) noexcept;
+  void begin_actor_motion(std::uint16_t unit_id, std::int32_t x, std::int32_t y,
+                          std::uint16_t direction) noexcept;
+  void advance_motion_tick() noexcept;
   void begin_dialogue(const std::string& raw) noexcept;
   void select_dialogue_line(std::size_t index) noexcept;
   static void project_actor(StoryActorState* actor) noexcept;
@@ -148,6 +159,8 @@ class StoryRuntime {
   std::int32_t pmap_resource_{0};
   std::int32_t gauge_{50};
   std::size_t pc_{0};
+  std::uint32_t update_ms_{0};
+  MotionState motion_;
   std::array<StoryActorState, kMaxActors> actors_{};
   std::vector<DialogueLine> dialogue_lines_;
   std::size_t dialogue_index_{0};
