@@ -1202,9 +1202,10 @@ bool StartupApplication::save_story_state(std::vector<std::uint8_t>* data,
 bool StartupApplication::load_story_state(const std::uint8_t* data,
                                           std::size_t size,
                                           std::string* error) {
-  StoryRuntime restored = story_;
-  if (!restored.load_state(data, size, error)) return false;
-  story_ = std::move(restored);
+  // StoryRuntime::load_state commits only after the complete state has been
+  // validated, so an additional full runtime copy here only multiplies the
+  // bounded WebAssembly heap peak.
+  if (!story_.load_state(data, size, error)) return false;
   stage_ = Stage::opening_scene;
   menu_visible_ = false;
   hovered_menu_ = -1;

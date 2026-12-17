@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstring>
 #include <functional>
+#include <memory>
 #include <unordered_set>
 
 namespace caocao::game {
@@ -88,7 +89,10 @@ class Reader {
     return true;
   }
   bool bytes(std::uint8_t* data, std::size_t size) {
-    if ((size != 0 && data == nullptr) || position_ + size > size_) return false;
+    if ((size != 0 && data == nullptr) || position_ > size_ ||
+        size > size_ - position_) {
+      return false;
+    }
     if (size == 0) return true;
     std::memcpy(data, data_ + position_, size);
     position_ += size;
@@ -96,7 +100,10 @@ class Reader {
   }
   bool string(std::string* value) {
     std::uint32_t size = 0;
-    if (value == nullptr || !u32(&size) || position_ + size > size_) return false;
+    if (value == nullptr || !u32(&size) || position_ > size_ ||
+        size > size_ - position_) {
+      return false;
+    }
     value->assign(reinterpret_cast<const char*>(data_ + position_), size);
     position_ += size;
     return true;
@@ -488,7 +495,26 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
     return false;
   }
 
-  StoryRuntime staged = *this;
+  // Stage into an empty runtime. Copying a fully decoded StoryRuntime first
+  // duplicates its entire EEX syntax tree and can exhaust the bounded WASM
+  // heap before validation even begins. The immutable battle tables below are
+  // host-loaded data and are not part of the save-state payload, so preserve
+  // only those while decoding into a fresh runtime.
+  auto staged_storage = std::make_unique<StoryRuntime>();
+  StoryRuntime& staged = *staged_storage;
+  staged.class_growth_ = class_growth_;
+  staged.equipment_items_ = equipment_items_;
+  staged.class_movement_ = class_movement_;
+  staged.terrain_movement_ = terrain_movement_;
+  staged.terrain_adaptation_ = terrain_adaptation_;
+  staged.class_attack_ranges_ = class_attack_ranges_;
+  staged.effect_learning_ = effect_learning_;
+  staged.effect_learning_loaded_ = effect_learning_loaded_;
+  staged.target_shapes_ = target_shapes_;
+  staged.target_shape_full_ = target_shape_full_;
+  staged.battle_data_loaded_ = battle_data_loaded_;
+  staged.combat_data_ = combat_data_;
+  staged.combat_data_loaded_ = combat_data_loaded_;
   if (!staged.load(raw.data(), raw.size(), error)) return false;
   std::uint32_t value_u32 = 0;
   std::uint16_t value_u16 = 0;
@@ -860,6 +886,7 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
   }
 
   *this = std::move(staged);
+  staged_storage.reset();
   if (error != nullptr) error->clear();
   return true;
 }
