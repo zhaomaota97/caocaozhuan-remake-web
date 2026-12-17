@@ -390,6 +390,9 @@ function makeGlyphFont(data) {
     singleBytes: hexBytes(data.singleMasksHex),
     doubleBytes: hexBytes(data.doubleMasksHex),
     maskHeight: data.maskHeight,
+    height: data.textMetrics[0],
+    cellWidth: data.textMetrics[5],
+    verticalOffset: data.verticalOffset,
     cache: new Map(),
   };
 }
@@ -520,19 +523,21 @@ function glyphCanvas(font, bytes, offset, width, color) {
   const key = `${width}:${offset}:${color}`;
   const cached = font.cache.get(key);
   if (cached) return cached;
-  const rowBytes = width >> 3;
+  const rowBytes = Math.ceil(width / 8);
+  const height = font.height ?? font.maskHeight;
   const canvas = document.createElement("canvas");
   canvas.width = width;
-  canvas.height = font.maskHeight;
+  canvas.height = height;
   const context = canvas.getContext("2d");
-  const image = context.createImageData(width, font.maskHeight);
+  const image = context.createImageData(width, height);
   const match = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(color);
   const red = Number.parseInt(match?.[1] ?? "0", 16);
   const green = Number.parseInt(match?.[2] ?? "0", 16);
   const blue = Number.parseInt(match?.[3] ?? "0", 16);
-  for (let row = 0; row < font.maskHeight; row += 1) {
+  for (let row = 0; row < height; row += 1) {
+    const sourceRow = row + (font.verticalOffset ?? 0);
     for (let column = 0; column < width; column += 1) {
-      const source = row * rowBytes + (column >> 3);
+      const source = sourceRow * rowBytes + (column >> 3);
       if ((bytes[offset + source] & (0x80 >> (column & 7))) === 0) continue;
       const target = (row * width + column) * 4;
       image.data[target] = red;
@@ -580,13 +585,78 @@ function drawGlyphBytes(context, font, bytes, x, y, color, maxWidth, cellWidth, 
   return cursorY;
 }
 
+function nativeTextDisplayUnits(bytes) {
+  let units = 0;
+  for (let index = 0; index < bytes.length; index += 1) {
+    const value = bytes[index];
+    const doubleByte = value >= 0x81 && index + 1 < bytes.length;
+    units += doubleByte ? 2 : 1;
+    if (doubleByte) index += 1;
+  }
+  return units;
+}
+
+function indexedPatternCanvas(patternBytes, shades) {
+  if (patternBytes.length !== 48 * 48) {
+    throw new Error(`Unexpected native system-face pattern length ${patternBytes.length}`);
+  }
+  const canvas = document.createElement('canvas');
+  canvas.width = 48;
+  canvas.height = 48;
+  const context = canvas.getContext('2d');
+  const image = context.createImageData(48, 48);
+  for (let index = 0; index < patternBytes.length; index += 1) {
+    const color = shades[patternBytes[index]];
+    if (!color) throw new Error(`Unmapped native system-face shade ${patternBytes[index]}`);
+    const target = index * 4;
+    image.data[target] = color[0];
+    image.data[target + 1] = color[1];
+    image.data[target + 2] = color[2];
+    image.data[target + 3] = 255;
+  }
+  context.putImageData(image, 0, 0);
+  return canvas;
+}
+
+function saveListSurface(scene, kind) {
+  const cache = scene.nativeDialogs.saveListSurfaces;
+  const cached = cache.get(kind);
+  if (cached) return cached;
+  const shades = kind === 'saveSelected'
+    ? { 20: [189, 56, 37], 21: [174, 52, 34], 22: [160, 48, 32] }
+    : kind === 'selected'
+      ? { 20: [18, 113, 170], 21: [17, 104, 157], 22: [16, 96, 144] }
+      : { 20: [255, 255, 255], 21: [244, 244, 244], 22: [224, 224, 224] };
+  const image = indexedPatternCanvas(scene.nativeDialogs.saveListPattern, shades);
+  cache.set(kind, image);
+  return image;
+}
+
+function fillNativePattern(context, pattern, x, y, width, height, phaseX, phaseY) {
+  const offsetX = ((Math.trunc(phaseX) % pattern.width) + pattern.width) % pattern.width;
+  const offsetY = ((Math.trunc(phaseY) % pattern.height) + pattern.height) % pattern.height;
+  context.save();
+  context.beginPath();
+  context.rect(x, y, width, height);
+  context.clip();
+  for (let sourceY = -offsetY; sourceY < height; sourceY += pattern.height) {
+    for (let sourceX = -offsetX; sourceX < width; sourceX += pattern.width) {
+      context.drawImage(pattern, x + sourceX, y + sourceY);
+    }
+  }
+  context.restore();
+}
+
 function readString(engine, pointer, length) {
   return pointer && length > 0 ? engine.HEAPU8.slice(pointer, pointer + length) : new Uint8Array();
 }
 
 function drawNativeMenuGlyphs(context, engine, scene, pointer, length, x, y, color) {
   const bytes = readString(engine, pointer, length);
-  drawGlyphBytes(context, scene.dialogFont, bytes, x, y, color, 0x180, 8, 16);
+  drawGlyphBytes(
+    context, scene.dialogFont, bytes, x, y, color, 0x180,
+    scene.dialogFont.cellWidth, 16,
+  );
 }
 
 function imagePatchDiff(first, firstX, firstY, second, secondX, secondY,
@@ -747,10 +817,11 @@ export function drawNativeDialog(context, engine, scene, saveRows = []) {
       : resource === 338 ? scene.nativeDialogs.saveSave
         : resource === 339 ? scene.nativeDialogs.saveNotice
           : scene.nativeDialogs.saveConfirm;
-    context.drawImage(image, x, y, width, height);
     if (resource === 337 || resource === 338) {
+      drawSaveDialogFrame(context, scene, image, x, y, width, height, resource);
       drawSaveSlotRows(context, engine, scene, x, y, resource, saveRows);
     } else if (resource === 340) {
+      context.drawImage(image, x, y, width, height);
       const slot = engine._cc_engine_pending_save_slot();
       drawGlyphBytes(
         context,
@@ -760,9 +831,11 @@ export function drawNativeDialog(context, engine, scene, saveRows = []) {
         y + 45,
         '#000000',
         100,
-        8,
+        scene.dialogFont.cellWidth,
         16,
       );
+    } else {
+      context.drawImage(image, x, y, width, height);
     }
     canvas.dataset.nativeDialogX = String(x);
     canvas.dataset.nativeDialogY = String(y);
@@ -808,42 +881,164 @@ export function drawNativeDialog(context, engine, scene, saveRows = []) {
   canvas.dataset.nativeDialogClientHeight = String(clientHeight);
 }
 
+function drawSaveDialogFrame(context, scene, image, x, y, width, height, resource) {
+  context.save();
+  context.fillStyle = '#ffffff';
+  context.fillRect(x, y, width, height);
+  context.fillStyle = '#f3f3f3';
+  context.fillRect(x, y, width, 29);
+  context.fillStyle = '#f0f0f0';
+  context.fillRect(x + 3, y + 29, 356, 200);
+  context.fillStyle = '#000000';
+  context.fillRect(x, y + 29, 3, height - 29);
+  context.fillRect(x + width - 3, y + 29, 3, height - 29);
+  context.fillRect(x, y + height - 3, width, 3);
+
+  const title = encodeBattlePhaseGbkText(
+    resource === 338 ? '保存进度' : '读取进度',
+    scene.nativeDialogs.dialogGbkCodes,
+  );
+  drawGlyphBytes(
+    context, scene.dialogFont, title, x + 20, y + 8,
+    '#6d6d6d', width - 40, scene.dialogFont.cellWidth, 16,
+  );
+  const closeX = x + width - 20;
+  const closeY = y + 9;
+  context.strokeStyle = '#8a8a8a';
+  context.lineWidth = 1;
+  context.beginPath();
+  context.moveTo(closeX + 0.5, closeY + 0.5);
+  context.lineTo(closeX + 8.5, closeY + 8.5);
+  context.moveTo(closeX + 8.5, closeY + 0.5);
+  context.lineTo(closeX + 0.5, closeY + 8.5);
+  context.stroke();
+
+  const prompt = encodeBattlePhaseGbkText(
+    resource === 338 ? '请选择保存哪个进度。' : '请选择读取哪个进度。',
+    scene.nativeDialogs.dialogGbkCodes,
+  );
+  drawGlyphBytes(
+    context, scene.dialogFont, prompt, x + 9, y + 35,
+    '#000000', 340, scene.dialogFont.cellWidth, 16,
+  );
+
+  const listX = x + 9;
+  const listY = y + 52;
+  const listWidth = 343;
+  const listHeight = 143;
+  fillNativePattern(
+    context, saveListSurface(scene, 'normalEven'),
+    listX + 1, listY + 1, listWidth - 2, listHeight - 2,
+    7, 24,
+  );
+  context.fillStyle = '#a0a0a0';
+  context.fillRect(listX, listY, listWidth, 1);
+  context.fillRect(listX, listY, 1, listHeight);
+  context.fillStyle = '#696969';
+  context.fillRect(listX + 1, listY + 1, listWidth - 1, 1);
+  context.fillRect(listX + 1, listY + 2, 1, listHeight - 2);
+  context.fillStyle = '#c0c0c0';
+  context.fillRect(listX + listWidth - 2, listY + 2, 1, listHeight - 3);
+  context.fillStyle = '#e3e3e3';
+  context.fillRect(listX + 1, listY + listHeight - 1, listWidth - 1, 1);
+  context.fillRect(listX + listWidth - 1, listY + 1, 1, listHeight - 1);
+
+  context.drawImage(
+    image, 283, 213, 75, 21,
+    x + 278, y + 202, 75, 21,
+  );
+  context.restore();
+}
+
 function drawSaveSlotRows(context, engine, scene, x, y, resource, rows) {
   const selected = engine._cc_engine_save_dialog_selected_row();
   const hovered = engine._cc_engine_save_dialog_hovered_row();
   const activeRow = hovered >= 0 ? hovered : selected;
-  for (let slot = 0; slot < 10; slot += 1) {
-    const rowY = y + 56 + slot * 14;
-    if (slot === activeRow) {
-      context.fillStyle = '#000080';
-      context.fillRect(x + 17, rowY, 325, 14);
-    } else {
-      context.fillStyle = slot % 2 === 0 ? '#ffffff' : '#f0f0f0';
-      context.fillRect(x + 17, rowY, 325, 14);
-    }
-    const color = slot === activeRow ? '#ffffff' : '#000000';
-    const row = rows[slot];
-    const number = new TextEncoder().encode(
-      `No.${String(slot + 1).padStart(2, ' ')}`,
+  const innerLeft = x + 12;
+  const innerTop = y + 54;
+  const innerWidth = 338;
+  const rowHeight = 14;
+  const normalSurface = saveListSurface(scene, 'normalEven');
+  const selectedSurface = saveListSurface(
+    scene,
+    resource === 338 ? 'saveSelected' : 'selected',
+  );
+  const dialogCellWidth = scene.dialogFont.cellWidth || 6;
+  const encodeAscii = (text) => Uint8Array.from(text, (character) => character.charCodeAt(0));
+  const drawCell = (bytes, cellLeft, cellRight, align, color, rowY) => {
+    const textWidth = nativeTextDisplayUnits(bytes) * dialogCellWidth;
+    const anchor = align === 'right'
+      ? cellRight
+      : align === 'center'
+        ? Math.trunc((cellLeft + cellRight) / 2) - 1
+        : cellLeft - 1;
+    const textX = align === 'right'
+      ? anchor - textWidth
+      : align === 'center' ? anchor - Math.trunc(textWidth / 2) : anchor;
+    context.save();
+    context.beginPath();
+    context.rect(cellLeft, rowY, cellRight - cellLeft, rowHeight);
+    context.clip();
+    drawGlyphBytes(
+      context,
+      scene.dialogFont,
+      bytes,
+      textX,
+      rowY + 1,
+      color,
+      Math.max(1, cellRight - textX),
+      dialogCellWidth,
+      rowHeight,
     );
-    drawGlyphBytes(context, scene.dialogFont, number, x + 19, rowY, color, 44, 8, 14);
-    if (row) {
-      const level = new TextEncoder().encode(
-        row.level > 0 ? `Lv.${String(row.level).padStart(2, ' ')}` : 'Lv.--',
-      );
-      drawGlyphBytes(context, scene.dialogFont, level, x + 67, rowY, color, 46, 8, 14);
-      drawGlyphBytes(
-        context,
-        scene.dialogFont,
-        row.battleName,
-        x + 115,
-        rowY,
-        color,
-        215,
-        8,
-        14,
-      );
+    context.restore();
+  };
+  for (let slot = 0; slot < 10; slot += 1) {
+    const rowY = innerTop + slot * rowHeight;
+    fillNativePattern(
+      context,
+      slot === activeRow ? selectedSurface : normalSurface,
+      innerLeft,
+      rowY,
+      innerWidth,
+      rowHeight,
+      9,
+      25 + slot * rowHeight,
+    );
+    for (const rule of [52, 94]) {
+      context.fillStyle = '#c0c0c0';
+      context.fillRect(x + rule, rowY, 1, rowHeight);
+      context.fillStyle = '#ffffff';
+      context.fillRect(x + rule + 1, rowY, 1, rowHeight);
     }
+    const color = slot === activeRow ? '#ffffff' : '#202020';
+    const row = rows[slot];
+    const column0 = { left: x + 17, right: x + 49 };
+    const column1 = { left: x + 59, right: x + 91 };
+    const column2 = { left: x + 101, right: x + 325 };
+    drawCell(
+      encodeAscii(`No.${String(slot + 1).padStart(2, ' ')}`),
+      column0.left,
+      column0.right,
+      'left',
+      color,
+      rowY,
+    );
+    drawCell(
+      encodeAscii(row?.level > 0 ? `Lv.${String(row.level).padStart(2, ' ')}` : 'Lv.--'),
+      column1.left,
+      column1.right,
+      'center',
+      color,
+      rowY,
+    );
+    drawCell(
+      row?.battleName ?? scene.nativeDialogs.unusedSaveDescription,
+      column2.left,
+      column2.right,
+      'left',
+      color,
+      rowY,
+    );
   }
 }
 
@@ -1075,6 +1270,10 @@ export async function loadNativeScene(engine) {
   const phaseGbkCodes = makeGbkCodeMap(
     phaseGlyph48, phaseGlyph64, titleGlyph,
   );
+  const dialogGbkCodes = makeGbkCodeMap(dialogGlyphs);
+  const unusedSaveDescription = encodeBattlePhaseGbkText(
+    '未使用保存进度', dialogGbkCodes,
+  );
   const battlePhaseTextMaskCache = new Map();
   const battlePhaseTextCache = new Map();
   const battleEntryTitleCache = new Map();
@@ -1083,6 +1282,7 @@ export async function loadNativeScene(engine) {
   let battleEntryTitlePending = false;
   let battlePhaseTransition = null;
   const [
+    systemFacePattern,
     disabledStrip, strip, indicatorLeft, indicatorRight, headerPatterns,
     versionInfoClient, versionInfoCaptionActive, versionInfoCaptionInactive,
     environmentActive, environmentInactive, environmentClient,
@@ -1090,6 +1290,7 @@ export async function loadNativeScene(engine) {
     saveLoad, saveSave, saveConfirm, saveNotice,
   ] =
     await Promise.all([
+      loadBytes('system-face-pattern-48x48.bin'),
       loadImageAsset('disabled-strip.png'),
       loadImageAsset('strip.png'),
       loadImageAsset('indicator-350.png'),
@@ -1534,6 +1735,10 @@ export async function loadNativeScene(engine) {
       saveSave,
       saveConfirm,
       saveNotice,
+      saveListPattern: systemFacePattern,
+      saveListSurfaces: new Map(),
+      unusedSaveDescription,
+      dialogGbkCodes,
     },
     get background() {
       return sceneBackgroundCanvas;
@@ -1948,7 +2153,7 @@ function drawDialogue(context, engine, scene, clientX, clientY) {
   const body = nativePaletteRgb(scene.palette, 0x1f);
   const bodyColor = `rgb(${body[0]},${body[1]},${body[2]})`;
   drawGlyphBytes(
-    context, scene.dialogFont, text, panelX + contentOffset + 32, panelY + 24,
+    context, scene.nameFont, text, panelX + contentOffset + 32, panelY + 24,
     bodyColor, 288, 8, 20,
   );
 }
@@ -1995,7 +2200,7 @@ function drawChoice(context, engine, scene, clientX, clientY) {
     const color = index === pressed ? alternate : normal;
     drawGlyphBytes(
       context,
-      scene.dialogFont,
+      scene.nameFont,
       bytes,
       textX + 8,
       textY + index * 0x14,

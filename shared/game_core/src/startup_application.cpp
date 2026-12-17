@@ -29,11 +29,15 @@ constexpr Rect kEnvironmentClientRect{8, 31, 245, 329};
 constexpr Rect kEnvironmentConfirmRect{33, 294, 75, 21};
 constexpr Rect kEnvironmentCancelRect{137, 294, 75, 21};
 constexpr Rect kEnvironmentComboRect{92, 261, 92, 20};
-constexpr std::int32_t kSaveWindowWidth = 372;
-constexpr std::int32_t kSaveWindowHeight = 248;
-constexpr Rect kSaveClientRect{8, 31, 356, 209};
+// The engine resource still carries the hidden 372x248 template, but the live
+// save window is created at 362x229 with a 356x200 client. These values match
+// the reverse-engineered Win32 runtime and keep Web hit testing on the same
+// geometry as the desktop host.
+constexpr std::int32_t kSaveWindowWidth = 362;
+constexpr std::int32_t kSaveWindowHeight = 229;
+constexpr Rect kSaveClientRect{3, 29, 356, 200};
 constexpr Rect kSaveListRect{6, 23, 344, 153};
-constexpr Rect kSaveCancelRect{275, 182, 75, 21};
+constexpr Rect kSaveCancelRect{275, 173, 75, 21};
 constexpr std::int32_t kSaveConfirmWindowWidth = 198;
 constexpr std::int32_t kSaveConfirmWindowHeight = 125;
 constexpr Rect kSaveConfirmClientRect{8, 31, 182, 86};
