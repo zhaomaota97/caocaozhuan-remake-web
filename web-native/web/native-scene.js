@@ -342,19 +342,27 @@ export function drawNativeApplicationMenu(context, engine, scene, clientX) {
   const pressedItem = engine._cc_engine_top_menu_pressed_item();
 
   for (let root = 0; root < engine._cc_engine_top_menu_count(); root += 1) {
+    const state = engine._cc_engine_top_menu_root_state(root);
     const x = clientX + engine._cc_engine_top_menu_root_x(root);
     const y = engine._cc_engine_client_origin_y() +
       engine._cc_engine_top_menu_root_y(root);
     const width = engine._cc_engine_top_menu_root_width(root);
     const height = engine._cc_engine_top_menu_root_height(root);
-    if (root === openRoot || root === hoveredRoot) {
+    if (state === 0 && (root === openRoot || root === hoveredRoot)) {
       context.fillStyle = root === openRoot ? '#f3f3f3' : '#e8e8e8';
       context.fillRect(x, y, width, height);
     }
     const label = engine._cc_engine_top_menu_label(root);
     const labelSize = engine._cc_engine_top_menu_label_size(root);
     drawNativeMenuGlyphs(
-      context, engine, scene, label, labelSize, x + 6, y + 1, '#000000',
+      context,
+      engine,
+      scene,
+      label,
+      labelSize,
+      x + 6,
+      y + 1,
+      state === 1 ? '#a0a0a0' : '#000000',
     );
   }
 

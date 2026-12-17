@@ -129,35 +129,6 @@ std::int32_t top_menu_popup_height(std::int32_t root) noexcept {
   return height;
 }
 
-bool top_menu_item_selectable(std::int32_t root, std::int32_t index) noexcept {
-  std::int32_t count = 0;
-  const auto* items = top_menu_items(root, &count);
-  return items != nullptr && index >= 0 && index < count && items[index].state == 0;
-}
-
-std::int32_t first_selectable_top_menu_item(std::int32_t root) noexcept {
-  std::int32_t count = 0;
-  const auto* items = top_menu_items(root, &count);
-  for (std::int32_t index = 0; index < count; ++index) {
-    if (items[index].state == 0) return index;
-  }
-  return -1;
-}
-
-std::int32_t next_selectable_top_menu_item(std::int32_t root,
-                                           std::int32_t current,
-                                           std::int32_t direction) noexcept {
-  std::int32_t count = 0;
-  const auto* items = top_menu_items(root, &count);
-  if (items == nullptr || count == 0) return -1;
-  std::int32_t index = current;
-  for (std::int32_t step = 0; step < count; ++step) {
-    index = (index + direction + count) % count;
-    if (items[index].state == 0) return index;
-  }
-  return -1;
-}
-
 }  // namespace
 
 StartupApplication::StartupApplication() noexcept { reset(0); }
@@ -173,6 +144,7 @@ void StartupApplication::reset(std::uint32_t now_ms) noexcept {
   top_menu_hovered_root_ = -1;
   top_menu_hovered_item_ = -1;
   top_menu_pressed_item_ = -1;
+  top_menu_enabled_ = false;
   native_dialog_resource_ = 0;
   native_dialog_hovered_control_ = -1;
   native_dialog_pressed_control_ = -1;
@@ -261,6 +233,7 @@ bool StartupApplication::load_queued_story(const std::uint8_t* data, std::size_t
   queued_story_asset_.clear();
   story_completion_handled_ = false;
   story_.start();
+  top_menu_enabled_ = true;
   return true;
 }
 
@@ -290,6 +263,7 @@ std::int32_t StartupApplication::hit_test_top_menu_root(
     std::int32_t x, std::int32_t y) const noexcept {
   if (!focused_) return -1;
   for (std::int32_t index = 0; index < kTopMenuCount; ++index) {
+    if (top_menu_root_state(index) != 0) continue;
     if (contains(kTopMenuRootRects[index], x, y)) return index;
   }
   return -1;
@@ -345,7 +319,7 @@ void StartupApplication::activate_top_menu_item(std::int32_t root,
   std::int32_t count = 0;
   const auto* items = top_menu_items(root, &count);
   if (items == nullptr || index < 0 || index >= count ||
-      items[index].state != 0 || items[index].command == 0) {
+      top_menu_item_state(root, index) != 0 || items[index].command == 0) {
     return;
   }
   const auto command = items[index].command;
@@ -412,7 +386,8 @@ void StartupApplication::pointer_down() noexcept {
     if (hovered >= 0) {
       std::int32_t count = 0;
       const auto* items = top_menu_items(top_menu_open_root_, &count);
-      if (items != nullptr && hovered < count && items[hovered].state == 0) {
+      if (items != nullptr && hovered < count &&
+          top_menu_item_state(top_menu_open_root_, hovered) == 0) {
         top_menu_pressed_item_ = hovered;
       }
     }
@@ -478,6 +453,7 @@ void StartupApplication::pointer_up() noexcept {
     hovered_menu_ = -1;
     stage_ = Stage::opening_scene;
     story_.start();
+    top_menu_enabled_ = true;
   }
 }
 
@@ -499,6 +475,25 @@ bool StartupApplication::key_down(std::int32_t virtual_key) noexcept {
   constexpr std::int32_t vk_enter = 0x0D;
   constexpr std::int32_t vk_space = 0x20;
   constexpr std::int32_t vk_f10 = 0x79;
+
+  const auto first_selectable = [this](std::int32_t root) noexcept {
+    const auto count = top_menu_item_count(root);
+    for (std::int32_t index = 0; index < count; ++index) {
+      if (top_menu_item_state(root, index) == 0) return index;
+    }
+    return -1;
+  };
+  const auto next_selectable = [this](std::int32_t root, std::int32_t current,
+                                      std::int32_t direction) noexcept {
+    const auto count = top_menu_item_count(root);
+    if (count == 0) return -1;
+    auto index = current;
+    for (std::int32_t step = 0; step < count; ++step) {
+      index = (index + direction + count) % count;
+      if (top_menu_item_state(root, index) == 0) return index;
+    }
+    return -1;
+  };
 
   if (native_dialog_visible()) {
     if (virtual_key == vk_escape) {
@@ -526,14 +521,13 @@ bool StartupApplication::key_down(std::int32_t virtual_key) noexcept {
       const auto direction = virtual_key == vk_left ? -1 : 1;
       top_menu_open_root_ = (top_menu_open_root_ + direction + 3) % 3;
       top_menu_hovered_root_ = top_menu_open_root_;
-      top_menu_hovered_item_ =
-          first_selectable_top_menu_item(top_menu_open_root_);
+      top_menu_hovered_item_ = first_selectable(top_menu_open_root_);
       top_menu_pressed_item_ = -1;
       return true;
     }
     if (virtual_key == vk_up || virtual_key == vk_down) {
       const auto direction = virtual_key == vk_up ? -1 : 1;
-      top_menu_hovered_item_ = next_selectable_top_menu_item(
+      top_menu_hovered_item_ = next_selectable(
           top_menu_open_root_, top_menu_hovered_item_, direction);
       top_menu_pressed_item_ = -1;
       return true;
@@ -546,9 +540,10 @@ bool StartupApplication::key_down(std::int32_t virtual_key) noexcept {
   }
 
   if (virtual_key == vk_f10) {
+    if (!top_menu_enabled_) return false;
     top_menu_open_root_ = 0;
     top_menu_hovered_root_ = 0;
-    top_menu_hovered_item_ = first_selectable_top_menu_item(0);
+    top_menu_hovered_item_ = first_selectable(0);
     top_menu_pressed_item_ = -1;
     return true;
   }
@@ -622,6 +617,12 @@ std::int32_t StartupApplication::top_menu_label_size(
   return index >= 0 && index < kTopMenuCount ? kTopMenuLabelSizes[index] : 0;
 }
 
+std::int32_t StartupApplication::top_menu_root_state(
+    std::int32_t index) const noexcept {
+  if (index < 0 || index >= kTopMenuCount) return 1;
+  return index < 3 && !top_menu_enabled_ ? 1 : 0;
+}
+
 Rect StartupApplication::top_menu_root_rect(std::int32_t index) const noexcept {
   return index >= 0 && index < kTopMenuCount ? kTopMenuRootRects[index] : Rect{};
 }
@@ -665,6 +666,18 @@ std::int32_t StartupApplication::top_menu_item_state(
   std::int32_t count = 0;
   const auto* items = top_menu_items(root, &count);
   if (items == nullptr || index < 0 || index >= count) return 3;
+  if (items[index].state == 3) return 3;
+  if (items[index].state != 0 || !top_menu_enabled_) return 1;
+  const auto command = items[index].command;
+  const bool runtime_mode_is_three = story_.scene_mode() == 3;
+  if (root == 1 && (command == 110 || command == 109) &&
+      !runtime_mode_is_three) {
+    return 1;
+  }
+  if (root == 2 && (command == 106 || command == 108) &&
+      !runtime_mode_is_three) {
+    return 1;
+  }
   return items[index].state;
 }
 

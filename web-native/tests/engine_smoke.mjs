@@ -68,6 +68,9 @@ assert.equal(engine._cc_engine_window_width(), 646);
 assert.equal(engine._cc_engine_window_height(), 489);
 assert.equal(engine._cc_engine_menu_count(), 4);
 assert.equal(engine._cc_engine_top_menu_count(), 5);
+assert.equal(engine._cc_engine_top_menu_root_state(0), 1,
+  "startup 0x4759BC keeps APPMENU roots disabled");
+assert.equal(engine._cc_engine_key_down(0x79), 0);
 
 engine._cc_engine_media_finished(0, 2000);
 assert.equal(engine._cc_engine_stage(), 1, "PRESS completion selects LOGO.E5[12]");
@@ -95,6 +98,9 @@ engine._cc_engine_pointer_up();
 assert.equal(engine._cc_engine_take_command(), 1027);
 assert.equal(engine._cc_engine_stage(), 4);
 assert.equal(engine._cc_engine_menu_visible(), 0);
+assert.equal(engine._cc_engine_top_menu_root_state(0), 0);
+assert.equal(engine._cc_engine_top_menu_root_state(1), 0);
+assert.equal(engine._cc_engine_top_menu_root_state(2), 0);
 assert.equal(engine._cc_engine_story_started(), 1);
 assert.equal(engine._cc_engine_story_scene_ready(), 1);
 assert.equal(engine._cc_engine_story_map_resource(), 70);

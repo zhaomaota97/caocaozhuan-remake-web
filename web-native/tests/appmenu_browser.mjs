@@ -25,6 +25,33 @@ try {
     () => document.querySelector("#game-window")?.dataset.stage === "application_menu",
   );
   const canvas = page.locator("#game-window");
+  const box = await canvas.boundingBox();
+  assert.ok(box);
+  const point = (clientX, clientY) => page.evaluate(({ clientX, clientY }) => {
+    const element = document.querySelector("#game-window");
+    const bounds = element.getBoundingClientRect();
+    const { engine } = window.caocaoWebTarget;
+    return {
+      x: bounds.left + (
+        clientX + engine._cc_engine_client_origin_x()
+      ) * bounds.width / element.width,
+      y: bounds.top + (
+        clientY + engine._cc_engine_client_origin_y()
+      ) * bounds.height / element.height,
+    };
+  }, { clientX, clientY });
+
+  assert.equal(await page.evaluate(
+    () => window.caocaoWebTarget.engine._cc_engine_top_menu_root_state(0),
+  ), 1);
+  const startGame = await point(318, 186);
+  await page.mouse.click(startGame.x, startGame.y);
+  await page.waitForFunction(
+    () => document.querySelector("#game-window")?.dataset.stage === "opening_scene",
+  );
+  assert.equal(await page.evaluate(
+    () => window.caocaoWebTarget.engine._cc_engine_top_menu_root_state(0),
+  ), 0);
 
   await page.keyboard.press("F10");
   await page.waitForFunction(
@@ -119,22 +146,6 @@ try {
   await page.waitForFunction(
     () => document.querySelector("#game-window")?.dataset.topMenuOpenRoot === "-1",
   );
-
-  const box = await canvas.boundingBox();
-  assert.ok(box);
-  const point = (clientX, clientY) => page.evaluate(({ clientX, clientY }) => {
-    const element = document.querySelector("#game-window");
-    const bounds = element.getBoundingClientRect();
-    const { engine } = window.caocaoWebTarget;
-    return {
-      x: bounds.left + (
-        clientX + engine._cc_engine_client_origin_x()
-      ) * bounds.width / element.width,
-      y: bounds.top + (
-        clientY + engine._cc_engine_client_origin_y()
-      ) * bounds.height / element.height,
-    };
-  }, { clientX, clientY });
 
   const root = await point(20, -10);
   await page.mouse.click(root.x, root.y);

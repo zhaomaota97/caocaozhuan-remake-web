@@ -95,6 +95,7 @@ class StartupApplication {
   const char* application_menu_label(std::int32_t index) const noexcept;
   const char* top_menu_label(std::int32_t index) const noexcept;
   std::int32_t top_menu_label_size(std::int32_t index) const noexcept;
+  std::int32_t top_menu_root_state(std::int32_t index) const noexcept;
   Rect top_menu_root_rect(std::int32_t index) const noexcept;
   Rect top_menu_popup_rect(std::int32_t root) const noexcept;
   std::int32_t top_menu_item_count(std::int32_t root) const noexcept;
@@ -165,6 +166,7 @@ class StartupApplication {
   std::int32_t top_menu_hovered_root_{-1};
   std::int32_t top_menu_hovered_item_{-1};
   std::int32_t top_menu_pressed_item_{-1};
+  bool top_menu_enabled_{false};
   std::int32_t native_dialog_resource_{0};
   std::int32_t native_dialog_hovered_control_{-1};
   std::int32_t native_dialog_pressed_control_{-1};

@@ -97,6 +97,10 @@ std::int32_t cc_engine_top_menu_label_size(std::int32_t index) noexcept {
   return g_application.top_menu_label_size(index);
 }
 
+std::int32_t cc_engine_top_menu_root_state(std::int32_t index) noexcept {
+  return g_application.top_menu_root_state(index);
+}
+
 std::int32_t cc_engine_top_menu_open_root() noexcept {
   return g_application.top_menu_open_root();
 }
