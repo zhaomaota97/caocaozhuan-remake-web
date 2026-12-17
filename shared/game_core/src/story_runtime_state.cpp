@@ -10,7 +10,7 @@ namespace caocao::game {
 namespace {
 
 constexpr std::array<std::uint8_t, 4> kStateMagic{{'C', 'C', 'W', 'S'}};
-constexpr std::uint16_t kStateVersion = 18;
+constexpr std::uint16_t kStateVersion = 19;
 constexpr std::uint32_t kInvalidReference = 0xffffffffu;
 
 class Writer {
@@ -577,6 +577,10 @@ bool StoryRuntime::save_state(std::vector<std::uint8_t>* data,
   writer.u32(interpreter_row1_);
   writer.flag(story_event_latch_);
   writer.u8(story_portrait_flags_);
+  writer.flag(story_header_title_set_);
+  writer.string(story_header_title_);
+  writer.flag(story_header_location_set_);
+  writer.string(story_header_location_);
 
   *data = std::move(output);
   if (error != nullptr) error->clear();
@@ -1331,6 +1335,13 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
       return false;
     }
     if (version >= 18 && !reader.u8(&staged.story_portrait_flags_)) {
+      return false;
+    }
+    if (version >= 19 &&
+        (!reader.flag(&staged.story_header_title_set_) ||
+         !reader.string(&staged.story_header_title_) ||
+         !reader.flag(&staged.story_header_location_set_) ||
+         !reader.string(&staged.story_header_location_))) {
       return false;
     }
   }

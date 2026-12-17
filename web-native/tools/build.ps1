@@ -64,6 +64,12 @@ Copy-Item -LiteralPath (Join-Path $repositoryRoot 'data\mappings\native-ui-templ
   '-Wl,--export=cc_engine_story_portrait_actor_unit' `
   '-Wl,--export=cc_engine_story_portrait_actor_portrait' `
   '-Wl,--export=cc_engine_story_portrait_flags' `
+  '-Wl,--export=cc_engine_story_header_title_active' `
+  '-Wl,--export=cc_engine_story_header_title' `
+  '-Wl,--export=cc_engine_story_header_title_size' `
+  '-Wl,--export=cc_engine_story_header_location_active' `
+  '-Wl,--export=cc_engine_story_header_location' `
+  '-Wl,--export=cc_engine_story_header_location_size' `
   '-Wl,--export=cc_engine_story_test_resolve_portrait' `
   '-Wl,--export=cc_engine_story_portrait_actor_x' `
   '-Wl,--export=cc_engine_story_portrait_actor_y' `

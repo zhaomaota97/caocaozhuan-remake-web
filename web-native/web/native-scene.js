@@ -3416,6 +3416,26 @@ function drawBattleVictoryReward(context, engine, scene, clientX, clientY) {
   return true;
 }
 
+function drawStoryHeaderLabel(context, scene, engine, x, y, width, pointer, length) {
+  if (!pointer || length <= 0) return;
+  const bytes = readString(engine, pointer, length);
+  const cellWidth = scene.nameFont.cellWidth;
+  const units = nativeTextDisplayUnits(bytes);
+  // 0x47650F/0x476612 use ((surfaceWidth / 8) - textUnits) >> 1 and a
+  // one-pixel top offset. The captured 16px native GDI font is not a browser
+  // font and the story surfaces have no outline.
+  const textX = ((Math.trunc(width / 8) - units) >> 1) * cellWidth;
+  context.save();
+  context.beginPath();
+  context.rect(x, y, width, 17);
+  context.clip();
+  drawGlyphBytes(
+    context, scene.nameFont, bytes, x + textX, y + 1, '#f0f0f0',
+    width, cellWidth, 16,
+  );
+  context.restore();
+}
+
 function drawStoryToolbar(context, engine, scene, x, y) {
   const toolbar = scene.toolbar;
   context.fillStyle = '#f0f0f0';
@@ -3487,6 +3507,16 @@ function drawStoryToolbar(context, engine, scene, x, y) {
 
   fillPattern(context, toolbar.header, x + 271, y + 5, 160, 17);
   fillPattern(context, toolbar.header, x + 448, y + 5, 176, 17);
+  drawStoryHeaderLabel(
+    context, scene, engine, x + 271, y + 5, 160,
+    engine._cc_engine_story_header_title(),
+    engine._cc_engine_story_header_title_size(),
+  );
+  drawStoryHeaderLabel(
+    context, scene, engine, x + 448, y + 5, 176,
+    engine._cc_engine_story_header_location(),
+    engine._cc_engine_story_header_location_size(),
+  );
   context.fillStyle = '#a0a0a0';
   context.fillRect(x + 270, y + 5, 1, 17);
   context.fillRect(x + 447, y + 5, 1, 17);

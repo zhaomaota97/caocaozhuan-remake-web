@@ -62,6 +62,30 @@ constexpr std::array<std::uint8_t, 58> kBattleTurnLimits{{
 
 bool is_ascii_digit(char value) noexcept { return value >= '0' && value <= '9'; }
 
+// Ekd5.exe:0x4179A5 copies the internal two-byte text form into the legacy
+// header buffer. Control bytes advance by one, other bytes advance by two, and
+// the newline followed by '&' terminates the copy.
+std::string copy_legacy_story_header_text(const std::string& input) {
+  std::string output;
+  output.reserve(input.size());
+  for (std::size_t index = 0; index < input.size();) {
+    const auto value = static_cast<std::uint8_t>(input[index]);
+    if (value < 0x20u) {
+      if (value == 0x0au && index + 1 < input.size() &&
+          static_cast<std::uint8_t>(input[index + 1]) == 0x26u) {
+        break;
+      }
+      output.push_back(static_cast<char>(value));
+      ++index;
+      continue;
+    }
+    output.push_back(input[index]);
+    if (index + 1 < input.size()) output.push_back(input[index + 1]);
+    index += 2;
+  }
+  return output;
+}
+
 std::uint8_t battle_movement_type(std::uint8_t class_id) noexcept {
   return class_id < 0x27 ? static_cast<std::uint8_t>(class_id / 3)
                          : class_id < 0x35
@@ -3602,6 +3626,10 @@ bool StoryRuntime::load_continuation(const std::uint8_t* data, std::size_t size,
   const auto interpreter_row1 = interpreter_row1_;
   const auto event_latch = story_event_latch_;
   const auto portrait_flags = story_portrait_flags_;
+  const auto header_title_set = story_header_title_set_;
+  const auto header_title = story_header_title_;
+  const auto header_location_set = story_header_location_set_;
+  const auto header_location = story_header_location_;
   if (!load(data, size, error)) return false;
   flags_ = flags;
   gauge_ = gauge;
@@ -3615,6 +3643,10 @@ bool StoryRuntime::load_continuation(const std::uint8_t* data, std::size_t size,
   interpreter_row1_ = interpreter_row1;
   story_event_latch_ = event_latch;
   story_portrait_flags_ = portrait_flags;
+  story_header_title_set_ = header_title_set;
+  story_header_title_ = header_title;
+  story_header_location_set_ = header_location_set;
+  story_header_location_ = header_location;
   continuation_start_ = true;
   return true;
 }
@@ -3636,6 +3668,10 @@ void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
   const auto interpreter_row1 = interpreter_row1_;
   const auto event_latch = story_event_latch_;
   const auto portrait_flags = story_portrait_flags_;
+  const auto header_title_set = story_header_title_set_;
+  const auto header_title = story_header_title_;
+  const auto header_location_set = story_header_location_set_;
+  const auto header_location = story_header_location_;
   started_ = false;
   complete_ = false;
   script_status_ = 0;
@@ -3719,6 +3755,10 @@ void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
   dialogue_index_ = 0;
   dialogue_portrait_ = 0;
   display_speaker_.clear();
+  story_header_title_set_ = false;
+  story_header_title_.clear();
+  story_header_location_set_ = false;
+  story_header_location_.clear();
   continuation_start_ = false;
   if (preserve_common_state) {
     flags_ = flags;
@@ -3733,6 +3773,10 @@ void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
     interpreter_row1_ = interpreter_row1;
     story_event_latch_ = event_latch;
     story_portrait_flags_ = portrait_flags;
+    story_header_title_set_ = header_title_set;
+    story_header_title_ = header_title;
+    story_header_location_set_ = header_location_set;
+    story_header_location_ = header_location;
   } else {
     story_common_word_ = 0;
     interpreter_row1_ = 0xffffffffu;
@@ -6632,6 +6676,26 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
       // 0x20 instead of resolving a character portrait.
       const auto* text = argument_string(instruction);
       if (text != nullptr) begin_dialogue(*text);
+      return;
+    }
+    case 23: {
+      // 0x413AB4 -> 0x40BB78 -> 0x476612 writes the right story header surface
+      // (0x13). 0x4179A5 first normalises the native two-byte text buffer.
+      const auto* text = argument_string(instruction);
+      if (text != nullptr) {
+        story_header_location_ = copy_legacy_story_header_text(*text);
+        story_header_location_set_ = true;
+      }
+      return;
+    }
+    case 24: {
+      // 0x413B07 -> 0x40BB48 -> 0x47650F writes the left story header surface
+      // (0x12) directly and does not run the 0x4179A5 normalisation pass.
+      const auto* text = argument_string(instruction);
+      if (text != nullptr) {
+        story_header_title_ = *text;
+        story_header_title_set_ = true;
+      }
       return;
     }
     case 25: {

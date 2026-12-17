@@ -394,6 +394,18 @@ class StoryRuntime {
   std::uint8_t story_portrait_flags() const noexcept {
     return story_portrait_flags_;
   }
+  bool story_header_title_set() const noexcept {
+    return story_header_title_set_;
+  }
+  const std::string& story_header_title() const noexcept {
+    return story_header_title_;
+  }
+  bool story_header_location_set() const noexcept {
+    return story_header_location_set_;
+  }
+  const std::string& story_header_location() const noexcept {
+    return story_header_location_;
+  }
   const StoryPortraitActorState& story_portrait_actor(
       std::int32_t slot) const noexcept;
   std::int32_t story_portrait_for_unit(std::uint16_t unit_id) const noexcept;
@@ -1275,6 +1287,10 @@ class StoryRuntime {
   std::uint32_t interpreter_row1_{0xffffffffu};
   bool story_event_latch_{false};
   std::uint8_t story_portrait_flags_{0};
+  bool story_header_title_set_{false};
+  std::string story_header_title_;
+  bool story_header_location_set_{false};
+  std::string story_header_location_;
   std::int32_t average_party_level_{1};
   std::uint8_t scenario_level_byte_{0};
   bool party_selection_pending_{false};

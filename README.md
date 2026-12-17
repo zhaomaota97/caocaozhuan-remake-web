@@ -60,6 +60,7 @@ battle.
 npm run test:engine
 npm run test:eex-predicates
 node web-native/tests/story_portrait_flags.mjs
+node web-native/tests/story_header_text.mjs
 npm run test:browser
 ```
 

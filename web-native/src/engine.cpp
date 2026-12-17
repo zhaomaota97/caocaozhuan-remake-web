@@ -949,6 +949,32 @@ std::int32_t cc_engine_story_portrait_flags() noexcept {
   return g_application.story().story_portrait_flags();
 }
 
+std::int32_t cc_engine_story_header_title_active() noexcept {
+  return g_application.story().story_header_title_set() ? 1 : 0;
+}
+
+const char* cc_engine_story_header_title() noexcept {
+  return g_application.story().story_header_title().c_str();
+}
+
+std::int32_t cc_engine_story_header_title_size() noexcept {
+  return static_cast<std::int32_t>(
+      g_application.story().story_header_title().size());
+}
+
+std::int32_t cc_engine_story_header_location_active() noexcept {
+  return g_application.story().story_header_location_set() ? 1 : 0;
+}
+
+const char* cc_engine_story_header_location() noexcept {
+  return g_application.story().story_header_location().c_str();
+}
+
+std::int32_t cc_engine_story_header_location_size() noexcept {
+  return static_cast<std::int32_t>(
+      g_application.story().story_header_location().size());
+}
+
 std::int32_t cc_engine_story_test_resolve_portrait(
     std::int32_t identity, std::uint32_t stored_portrait,
     std::int32_t chapter_phase, std::int32_t flags) noexcept {
