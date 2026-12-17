@@ -56,9 +56,13 @@ Open `http://127.0.0.1:5175/`.
 ## Parity boundary
 
 The startup transaction, application menu, R_00 opening story, S_00 scenario
-setup and initial battle selection path above are implemented. The post-move
-action menu, combat resolution and its information panels, later scenarios,
-full modal controllers, save/load and the remaining resource-backed effects
-are not yet ported into this target. They must be added to `shared/game_core`;
-they must not be reimplemented in JavaScript or copied from the previous Web
+setup, first battlefield interaction, post-move action menu, combat
+presentation, stat settlement, save/load and environment settings are
+implemented. Dynamic map loading accepts all 58 packaged native battlefield
+surfaces, and all 117 campaign programs are available for the queue path.
+
+The remaining parity work is concentrated in later-scenario campaign execution,
+party selection, the remaining modal controllers and resource-backed effects.
+New state and input behavior must be added to `shared/game_core`; it must not be
+reimplemented as a second JavaScript game or copied from the previous Web
 code.
