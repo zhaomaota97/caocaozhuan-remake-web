@@ -339,6 +339,21 @@ EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_item_overview_row_item(
   return g_application.item_overview_row_item(row);
 }
 
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_item_overview_row_owner(
+    std::int32_t row) noexcept {
+  return g_application.item_overview_row_owner(row);
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_item_overview_row_level(
+    std::int32_t row) noexcept {
+  return g_application.item_overview_row_level(row);
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_item_overview_row_experience(
+    std::int32_t row) noexcept {
+  return g_application.item_overview_row_experience(row);
+}
+
 EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_item_overview_selected_row() noexcept {
   return g_application.item_overview_selected_row();
 }
@@ -353,6 +368,26 @@ EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_item_overview_hovered_tab() noexcept
 
 EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_item_overview_hovered_row() noexcept {
   return g_application.item_overview_hovered_row();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t
+cc_engine_item_overview_item_detail_open() noexcept {
+  return g_application.item_overview_item_detail_open() ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t
+cc_engine_item_overview_item_detail_item_id() noexcept {
+  return g_application.item_overview_item_detail_item_id();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t
+cc_engine_item_overview_item_detail_level() noexcept {
+  return g_application.item_overview_item_detail_level();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t
+cc_engine_item_overview_item_detail_experience() noexcept {
+  return g_application.item_overview_item_detail_experience();
 }
 
 EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_terrain_overview_selected_row() noexcept {
@@ -628,6 +663,11 @@ void cc_engine_cancel_pointer() noexcept { g_application.cancel_pointer(); }
 
 int cc_engine_native_item_detail_dismiss() noexcept {
   return g_application.dismiss_native_item_detail() ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t
+cc_engine_native_dialog_pointer_secondary() noexcept {
+  return g_application.native_dialog_pointer_secondary() ? 1 : 0;
 }
 
 std::int32_t cc_engine_key_down(std::int32_t virtual_key) noexcept {
@@ -2792,6 +2832,15 @@ EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_test_execute_turn_limit_93(
 EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_test_execute_character_byte_53(
     std::int32_t unit, std::int32_t value) noexcept {
   return g_application.story().execute_character_byte_53_for_testing(unit, value)
+             ? 1
+             : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_test_set_character_byte(
+    std::int32_t identity, std::int32_t offset,
+    std::int32_t value) noexcept {
+  return g_application.story().set_character_byte_for_testing(
+             identity, offset, static_cast<std::uint8_t>(value))
              ? 1
              : 0;
 }

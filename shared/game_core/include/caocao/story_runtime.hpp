@@ -341,6 +341,9 @@ class StoryRuntime {
                                          std::uint32_t value) noexcept;
   bool execute_character_byte_53_for_testing(std::uint32_t unit,
                                              std::uint32_t value) noexcept;
+  bool set_character_byte_for_testing(std::int32_t identity,
+                                      std::int32_t offset,
+                                      std::uint8_t value) noexcept;
   bool execute_character_stat_56_for_testing(
       std::uint32_t unit, std::uint32_t attribute,
       std::uint32_t operation, std::uint32_t value) noexcept;

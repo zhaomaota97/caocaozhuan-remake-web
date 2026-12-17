@@ -1,31 +1,131 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 
+const s00 = await readFile(
+  new URL('../public/assets/native-scene/S_00.eex', import.meta.url),
+);
 const targetUrl = process.env.CAOCAO_WEB_URL ?? 'http://127.0.0.1:5175/';
 const browser = await chromium.launch({ headless: true });
 
-try {
-  const page = await browser.newPage({ viewport: { width: 800, height: 650 } });
-  const pageErrors = [];
-  page.on('pageerror', (error) => pageErrors.push(error.message));
+async function openBattle(page) {
   await page.goto(targetUrl, { waitUntil: 'networkidle' });
   await page.waitForFunction(() => window.caocaoWebTarget);
-
-  const opened = await page.evaluate(() => {
-    const { engine, render } = window.caocaoWebTarget;
+  await page.evaluate(async (bytes) => {
+    const { engine } = window.caocaoWebTarget;
     const now = performance.now();
     engine._cc_engine_media_finished(0, now);
     engine._cc_engine_update(now + 3100);
     engine._cc_engine_media_finished(1, now);
     engine._cc_engine_set_pointer(
-      engine._cc_engine_menu_button_x(0) + 2,
-      engine._cc_engine_menu_button_y(0) + 2,
+      engine._cc_engine_menu_button_x(0) + 1,
+      engine._cc_engine_menu_button_y(0) + 1,
     );
     engine._cc_engine_pointer_down();
     engine._cc_engine_pointer_up();
     engine._cc_engine_take_command();
 
-    // F10, 情报, 持有道具一览.
+    let time = performance.now();
+    for (let step = 0; step < 30000 && !engine._cc_engine_story_choice_visible(); step += 1) {
+      if (engine._cc_engine_story_dialogue_visible()) engine._cc_engine_story_advance();
+      time += 50;
+      engine._cc_engine_update(time);
+    }
+    if (engine._cc_engine_story_choice_visible()) {
+      time += 15 * 50;
+      engine._cc_engine_update(time);
+      engine._cc_engine_set_pointer(220, 204);
+      engine._cc_engine_pointer_down();
+      engine._cc_engine_pointer_up();
+      time += 100;
+      engine._cc_engine_update(time);
+    }
+    for (let step = 0; step < 30000 && engine._cc_engine_queued_story_selector() < 0; step += 1) {
+      if (engine._cc_engine_story_dialogue_visible()) engine._cc_engine_story_advance();
+      time += 50;
+      engine._cc_engine_update(time);
+    }
+
+    const source = Uint8Array.from(bytes);
+    const pointer = engine._malloc(source.length);
+    engine.HEAPU8.set(source, pointer);
+    const loaded = engine._cc_engine_story_load_queued(pointer, source.length);
+    engine._free(pointer);
+    if (loaded === 0) throw new Error(engine.UTF8ToString(engine._cc_engine_story_error()));
+    for (let step = 0; step < 30000 && engine._cc_engine_story_scene_mode() !== 3; step += 1) {
+      if (engine._cc_engine_story_dialogue_visible()) engine._cc_engine_story_advance();
+      time += 50;
+      engine._cc_engine_update(time);
+    }
+    for (let step = 0; step < 30000 && engine._cc_engine_story_dialogue_visible(); step += 1) {
+      engine._cc_engine_story_advance();
+      time += 50;
+      engine._cc_engine_update(time);
+    }
+    for (let step = 0; step < 60000; step += 1) {
+      if (engine._cc_engine_story_dialogue_visible() === 0 &&
+          engine._cc_engine_story_player_command_ready() === 1) break;
+      if (engine._cc_engine_story_dialogue_visible()) engine._cc_engine_story_advance();
+      time += 50;
+      engine._cc_engine_update(time);
+    }
+    window.caocaoWebTarget.render();
+  }, [...s00]);
+  await page.waitForFunction(
+    () => document.querySelector('#game-window').dataset.battleActionMenuReady === '1',
+  );
+}
+
+try {
+  const page = await browser.newPage({ viewport: { width: 800, height: 650 } });
+  const pageErrors = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  await openBattle(page);
+
+  const seeded = await page.evaluate(() => {
+    const { engine, render } = window.caocaoWebTarget;
+    let actorSlot = -1;
+    for (let slot = 0; slot < engine._cc_engine_story_battle_actor_count(); slot += 1) {
+      if (engine._cc_engine_story_battle_actor_status(slot) === 2) {
+        actorSlot = slot;
+        break;
+      }
+    }
+    if (actorSlot < 0) throw new Error('expected a live battle actor');
+    const identityA = 0;
+    const identityB = 1;
+
+    for (let identity = 0; identity < 0xae; identity += 1) {
+      engine._cc_engine_story_test_set_character_byte(identity, 0x2a, 1);
+      for (let slot = 0; slot < 3; slot += 1) {
+        const offset = 0x2e + slot * 3;
+        engine._cc_engine_story_test_set_character_byte(identity, offset, 0xff);
+        engine._cc_engine_story_test_set_character_byte(identity, offset + 1, 0);
+        engine._cc_engine_story_test_set_character_byte(identity, offset + 2, 0);
+      }
+    }
+    for (const identity of [identityA, identityB]) {
+      engine._cc_engine_story_test_set_character_byte(identity, 0x2a, 0);
+    }
+
+    const equip = (identity, slot, item, level, experience) => {
+      const offset = 0x2e + slot * 3;
+      engine._cc_engine_story_test_set_character_byte(identity, offset, item);
+      engine._cc_engine_story_test_set_character_byte(identity, offset + 1, level);
+      engine._cc_engine_story_test_set_character_byte(identity, offset + 2, experience);
+    };
+    equip(identityA, 0, 0, 4, 10);
+    equip(identityB, 0, 1, 5, 20);
+    equip(identityA, 1, 2, 6, 30);
+    equip(identityB, 2, 3, 7, 40);
+
+    for (let item = 87; item <= 103; item += 1) {
+      engine._cc_engine_story_battle_test_set_consumable_stock(item, 0);
+    }
+    engine._cc_engine_story_battle_test_set_consumable_stock(87, 2);
+    engine._cc_engine_story_battle_test_set_consumable_stock(89, 5);
+    engine._cc_engine_story_battle_test_set_consumable_stock(103, 1);
+
     engine._cc_engine_key_down(0x79);
     engine._cc_engine_key_down(0x27);
     engine._cc_engine_key_down(0x27);
@@ -33,106 +133,227 @@ try {
     engine._cc_engine_key_down(0x0d);
     engine._cc_engine_take_command();
     render();
+
+    const rows = [];
+    for (let row = 0; row < engine._cc_engine_item_overview_row_count(); row += 1) {
+      rows.push({
+        item: engine._cc_engine_item_overview_row_item(row),
+        owner: engine._cc_engine_item_overview_row_owner(row),
+        level: engine._cc_engine_item_overview_row_level(row),
+        experience: engine._cc_engine_item_overview_row_experience(row),
+      });
+    }
     const canvas = document.querySelector('#game-window');
     return {
-      stage: engine._cc_engine_stage(),
+      identityA,
+      identityB,
       resource: engine._cc_engine_native_dialog_resource(),
-      x: engine._cc_engine_native_dialog_x(),
-      y: engine._cc_engine_native_dialog_y(),
-      width: engine._cc_engine_native_dialog_width(),
-      height: engine._cc_engine_native_dialog_height(),
-      clientWidth: engine._cc_engine_native_dialog_client_width(),
-      clientHeight: engine._cc_engine_native_dialog_client_height(),
       tab: engine._cc_engine_item_overview_tab(),
-      rows: engine._cc_engine_item_overview_row_count(),
-      firstItem: engine._cc_engine_item_overview_row_item(0),
+      rows,
       datasetRows: canvas.dataset.itemOverviewRows,
-      datasetTab: canvas.dataset.itemOverviewTab,
-      cursor: canvas.style.cursor,
+      columns: canvas.dataset.itemOverviewColumns,
     };
   });
 
-  assert.deepEqual(opened, {
-    stage: 4,
+  assert.deepEqual(seeded.rows, [
+    { item: 0, owner: seeded.identityA, level: 4, experience: 10 },
+    { item: 1, owner: seeded.identityB, level: 5, experience: 20 },
+    { item: 2, owner: seeded.identityA, level: 6, experience: 30 },
+    { item: 3, owner: seeded.identityB, level: 7, experience: 40 },
+  ]);
+  assert.deepEqual({
+    resource: seeded.resource,
+    tab: seeded.tab,
+    datasetRows: seeded.datasetRows,
+    columns: seeded.columns,
+  }, {
     resource: 325,
-    x: 73,
-    y: 43,
-    width: 493,
-    height: 353,
-    clientWidth: 477,
-    clientHeight: 314,
     tab: 0,
-    rows: 87,
-    firstItem: 0,
-    datasetRows: '87',
-    datasetTab: '0',
-    cursor: 'default',
+    datasetRows: '4',
+    columns: '0,12,3,5,1,2,10',
   });
 
   const selected = await page.evaluate(() => {
     const { engine, render } = window.caocaoWebTarget;
     const listX = engine._cc_engine_native_dialog_control_x(1457);
     const listY = engine._cc_engine_native_dialog_control_y(1457);
-    engine._cc_engine_set_pointer(listX + 20, listY + 18 + 8);
+    engine._cc_engine_set_pointer(listX + 20, listY + 18 + 16 + 8);
     engine._cc_engine_pointer_down();
     engine._cc_engine_pointer_up();
-    engine._cc_engine_key_down(0x28);
     render();
     return {
       selected: engine._cc_engine_item_overview_selected_row(),
-      item: engine._cc_engine_item_overview_row_item(
-        engine._cc_engine_item_overview_selected_row(),
-      ),
+      detailOpen: engine._cc_engine_item_overview_item_detail_open(),
     };
   });
-  assert.deepEqual(selected, { selected: 1, item: 1 });
+  assert.deepEqual(selected, { selected: 1, detailOpen: 0 });
 
-  const consumables = await page.evaluate(() => {
+  const detailOpened = await page.evaluate(() => {
     const { engine, render } = window.caocaoWebTarget;
+    const listX = engine._cc_engine_native_dialog_control_x(1457);
+    const listY = engine._cc_engine_native_dialog_control_y(1457);
+    engine._cc_engine_set_pointer(listX + 20, listY + 18 + 32 + 8);
+    engine._cc_engine_native_dialog_pointer_secondary();
+    render();
+    const canvas = document.querySelector('#game-window');
+    return {
+      resource: engine._cc_engine_native_dialog_resource(),
+      detailOpen: engine._cc_engine_item_overview_item_detail_open(),
+      selected: engine._cc_engine_item_overview_selected_row(),
+      item: engine._cc_engine_item_overview_item_detail_item_id(),
+      level: engine._cc_engine_item_overview_item_detail_level(),
+      experience: engine._cc_engine_item_overview_item_detail_experience(),
+      dataset: canvas.dataset.itemOverviewItemDetailOpen,
+    };
+  });
+  assert.deepEqual(detailOpened, {
+    resource: 325,
+    detailOpen: 1,
+    selected: 2,
+    item: 2,
+    level: 6,
+    experience: 30,
+    dataset: '1',
+  });
+
+  const parentBlocked = await page.evaluate(() => {
+    const { engine, render } = window.caocaoWebTarget;
+    const before = engine._cc_engine_item_overview_tab();
     const tabX = engine._cc_engine_native_dialog_control_x(1029);
     const tabY = engine._cc_engine_native_dialog_control_y(1029);
     engine._cc_engine_set_pointer(tabX + 64 + 10, tabY + 10);
     engine._cc_engine_pointer_down();
     engine._cc_engine_pointer_up();
-    engine._cc_engine_key_down(0x23);
-    const endSelection = engine._cc_engine_item_overview_selected_row();
-    engine._cc_engine_key_down(0x24);
     render();
     return {
+      before,
+      after: engine._cc_engine_item_overview_tab(),
+      detailOpen: engine._cc_engine_item_overview_item_detail_open(),
+    };
+  });
+  assert.deepEqual(parentBlocked, { before: 0, after: 0, detailOpen: 1 });
+
+  const dragged = await page.evaluate(() => {
+    const { engine } = window.caocaoWebTarget;
+    const beforeX = engine._cc_engine_native_item_detail_origin_x();
+    const beforeY = engine._cc_engine_native_item_detail_origin_y();
+    engine._cc_engine_set_pointer(beforeX + 30, beforeY + 30);
+    engine._cc_engine_pointer_down();
+    engine._cc_engine_set_pointer(beforeX + 45, beforeY + 38);
+    engine._cc_engine_pointer_up();
+    return {
+      dx: engine._cc_engine_native_item_detail_origin_x() - beforeX,
+      dy: engine._cc_engine_native_item_detail_origin_y() - beforeY,
+      dragging: engine._cc_engine_native_item_detail_dragging(),
+      detailOpen: engine._cc_engine_item_overview_item_detail_open(),
+    };
+  });
+  assert.deepEqual(dragged, { dx: 15, dy: 8, dragging: 0, detailOpen: 1 });
+
+  const detailClosed = await page.evaluate(() => {
+    const { engine, render } = window.caocaoWebTarget;
+    const x = engine._cc_engine_native_dialog_confirm_x();
+    const y = engine._cc_engine_native_dialog_confirm_y();
+    engine._cc_engine_set_pointer(x + 5, y + 5);
+    engine._cc_engine_pointer_down();
+    engine._cc_engine_pointer_up();
+    render();
+    return {
+      visible: engine._cc_engine_native_dialog_visible(),
+      resource: engine._cc_engine_native_dialog_resource(),
+      detailOpen: engine._cc_engine_item_overview_item_detail_open(),
+      selected: engine._cc_engine_item_overview_selected_row(),
+    };
+  });
+  assert.deepEqual(detailClosed, {
+    visible: 1,
+    resource: 325,
+    detailOpen: 0,
+    selected: 2,
+  });
+
+  const reopened = await page.evaluate(() => {
+    const { engine } = window.caocaoWebTarget;
+    const listX = engine._cc_engine_native_dialog_control_x(1457);
+    const listY = engine._cc_engine_native_dialog_control_y(1457);
+    engine._cc_engine_set_pointer(listX + 20, listY + 18 + 32 + 8);
+    engine._cc_engine_native_dialog_pointer_secondary();
+    engine._cc_engine_native_dialog_pointer_secondary();
+    return {
+      detailOpen: engine._cc_engine_item_overview_item_detail_open(),
+      resource: engine._cc_engine_native_dialog_resource(),
+      selected: engine._cc_engine_item_overview_selected_row(),
+    };
+  });
+  assert.deepEqual(reopened, { detailOpen: 0, resource: 325, selected: 2 });
+
+  const consumables = await page.evaluate(() => {
+    const { engine, render } = window.caocaoWebTarget;
+    engine._cc_engine_key_down(0x27);
+    render();
+    const rows = [];
+    for (let row = 0; row < engine._cc_engine_item_overview_row_count(); row += 1) {
+      rows.push({
+        item: engine._cc_engine_item_overview_row_item(row),
+        owner: engine._cc_engine_item_overview_row_owner(row),
+        level: engine._cc_engine_item_overview_row_level(row),
+        experience: engine._cc_engine_item_overview_row_experience(row),
+      });
+    }
+    const canvas = document.querySelector('#game-window');
+    return {
       tab: engine._cc_engine_item_overview_tab(),
-      rows: engine._cc_engine_item_overview_row_count(),
-      firstItem: engine._cc_engine_item_overview_row_item(0),
-      endSelection,
-      homeSelection: engine._cc_engine_item_overview_selected_row(),
-      datasetRows: document.querySelector('#game-window').dataset.itemOverviewRows,
+      rows,
+      columns: canvas.dataset.itemOverviewColumns,
     };
   });
   assert.deepEqual(consumables, {
     tab: 1,
-    rows: 17,
-    firstItem: 87,
-    endSelection: 16,
-    homeSelection: 0,
-    datasetRows: '17',
+    rows: [
+      { item: 87, owner: -1, level: 0, experience: 0 },
+      { item: 89, owner: -1, level: 0, experience: 0 },
+      { item: 103, owner: -1, level: 0, experience: 0 },
+    ],
+    columns: '0,11,4,5',
   });
 
-  const scrolled = await page.evaluate(() => {
+  const itemDetail = await page.evaluate(() => {
     const { engine, render } = window.caocaoWebTarget;
-    for (let index = 0; index < 20; index += 1) {
-      engine._cc_engine_scroll_native_dialog(1);
-    }
+    const listX = engine._cc_engine_native_dialog_control_x(1457);
+    const listY = engine._cc_engine_native_dialog_control_y(1457);
+    engine._cc_engine_set_pointer(listX + 20, listY + 18 + 8);
+    engine._cc_engine_native_dialog_pointer_secondary();
     render();
+    const canvas = document.querySelector('#game-window');
     return {
-      scroll: engine._cc_engine_item_overview_scroll_row(),
-      dataset: document.querySelector('#game-window').dataset.itemOverviewScroll,
+      detailOpen: engine._cc_engine_item_overview_item_detail_open(),
+      item: engine._cc_engine_item_overview_item_detail_item_id(),
+      level: engine._cc_engine_item_overview_item_detail_level(),
+      experience: engine._cc_engine_item_overview_item_detail_experience(),
+      datasetItem: canvas.dataset.itemOverviewItemDetailItemId,
+      datasetLevel: canvas.dataset.itemOverviewItemDetailLevel,
+      datasetExperience: canvas.dataset.itemOverviewItemDetailExperience,
     };
   });
-  assert.deepEqual(scrolled, { scroll: 2, dataset: '2' });
+  assert.deepEqual(itemDetail, {
+    detailOpen: 1,
+    item: 87,
+    level: 0,
+    experience: 0,
+    datasetItem: '87',
+    datasetLevel: '0',
+    datasetExperience: '0',
+  });
 
   const closed = await page.evaluate(() => {
     const { engine, render } = window.caocaoWebTarget;
-    const x = engine._cc_engine_native_dialog_confirm_x();
-    const y = engine._cc_engine_native_dialog_confirm_y();
+    let x = engine._cc_engine_native_dialog_confirm_x();
+    let y = engine._cc_engine_native_dialog_confirm_y();
+    engine._cc_engine_set_pointer(x + 5, y + 5);
+    engine._cc_engine_pointer_down();
+    engine._cc_engine_pointer_up();
+    x = engine._cc_engine_native_dialog_confirm_x();
+    y = engine._cc_engine_native_dialog_confirm_y();
     engine._cc_engine_set_pointer(x + 5, y + 5);
     engine._cc_engine_pointer_down();
     engine._cc_engine_pointer_up();

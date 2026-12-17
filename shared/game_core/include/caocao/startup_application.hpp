@@ -143,6 +143,9 @@ class StartupApplication {
   }
   std::int32_t item_overview_row_count() const noexcept;
   std::int32_t item_overview_row_item(std::int32_t row) const noexcept;
+  std::int32_t item_overview_row_owner(std::int32_t row) const noexcept;
+  std::int32_t item_overview_row_level(std::int32_t row) const noexcept;
+  std::int32_t item_overview_row_experience(std::int32_t row) const noexcept;
   std::int32_t item_overview_selected_row() const noexcept {
     return item_overview_selected_row_;
   }
@@ -154,6 +157,18 @@ class StartupApplication {
   }
   std::int32_t item_overview_hovered_row() const noexcept {
     return item_overview_hovered_row_;
+  }
+  bool item_overview_item_detail_open() const noexcept {
+    return item_overview_item_detail_open_;
+  }
+  std::int32_t item_overview_item_detail_item_id() const noexcept {
+    return item_overview_item_detail_item_id_;
+  }
+  std::int32_t item_overview_item_detail_level() const noexcept {
+    return item_overview_item_detail_level_;
+  }
+  std::int32_t item_overview_item_detail_experience() const noexcept {
+    return item_overview_item_detail_experience_;
   }
   std::int32_t terrain_overview_selected_row() const noexcept {
     return terrain_overview_selected_row_;
@@ -229,6 +244,7 @@ class StartupApplication {
   }
   bool native_item_detail_visible() const noexcept;
   bool dismiss_native_item_detail() noexcept;
+  bool native_dialog_pointer_secondary() noexcept;
   bool unit_info_can_previous() const noexcept;
   bool unit_info_can_next() const noexcept;
   std::int32_t save_dialog_selected_row() const noexcept {
@@ -299,6 +315,15 @@ class StartupApplication {
                                           std::int32_t y) const noexcept;
   void select_item_overview_row(std::int32_t row) noexcept;
   void keep_item_overview_selection_visible() noexcept;
+  void open_item_overview_item_detail(std::int32_t row) noexcept;
+  void close_item_overview_item_detail() noexcept;
+  struct ItemOverviewRecord {
+    std::int32_t item_id{-1};
+    std::int32_t owner{-1};
+    std::int32_t level{0};
+    std::int32_t experience{0};
+  };
+  ItemOverviewRecord item_overview_record(std::int32_t row) const noexcept;
   std::int32_t hit_test_terrain_overview_row(std::int32_t x,
                                              std::int32_t y) const noexcept;
   void select_terrain_overview_row(std::int32_t row) noexcept;
@@ -371,6 +396,10 @@ class StartupApplication {
   std::int32_t item_overview_selected_row_{-1};
   std::int32_t item_overview_hovered_row_{-1};
   std::int32_t item_overview_scroll_row_{0};
+  bool item_overview_item_detail_open_{false};
+  std::int32_t item_overview_item_detail_item_id_{-1};
+  std::int32_t item_overview_item_detail_level_{-1};
+  std::int32_t item_overview_item_detail_experience_{-1};
   std::int32_t terrain_overview_selected_row_{-1};
   std::int32_t terrain_overview_hovered_row_{-1};
   std::int32_t terrain_overview_scroll_row_{0};

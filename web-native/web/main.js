@@ -1253,7 +1253,7 @@ async function start() {
       render();
       return;
     }
-    if (engine._cc_engine_native_item_detail_visible() !== 0) {
+    if (engine._cc_engine_native_dialog_visible() !== 0) {
       const point = canvasPointToClient(engine, event);
       stopEdgeScroll();
       engine._cc_engine_set_pointer(point.x, point.y);
@@ -1462,10 +1462,10 @@ async function start() {
       render();
       return;
     }
-    if (engine._cc_engine_native_item_detail_visible() !== 0) {
+    if (engine._cc_engine_native_dialog_visible() !== 0) {
       const point = canvasPointToClient(engine, event);
       engine._cc_engine_set_pointer(point.x, point.y);
-      engine._cc_engine_native_item_detail_dismiss();
+      engine._cc_engine_native_dialog_pointer_secondary();
       render();
       return;
     }

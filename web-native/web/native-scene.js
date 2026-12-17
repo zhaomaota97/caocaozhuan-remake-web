@@ -1247,7 +1247,8 @@ function drawNativeControlPatch(context, x, y, pixels, selected) {
 }
 
 const NATIVE_ITEM_COLUMN_TYPES = Object.freeze({
-  weapons: Object.freeze([0, 3, 8, 5, 11, 7, 6]),
+  // 0x467F2E registers the equipment report columns in this native order.
+  weapons: Object.freeze([0, 12, 3, 5, 1, 2, 10]),
   items: Object.freeze([0, 11, 4, 5]),
 });
 
@@ -1314,34 +1315,47 @@ function nativeItemEffectLabel(entry) {
   return NATIVE_ITEM_EFFECT_LABELS[effectCategory] ?? '';
 }
 
-function nativeItemOverviewRows(engine, catalog, tab) {
-  const money = engine._cc_engine_story_money();
-  return catalog.entries
-    .filter((entry) => tab === 0 ? entry.categoryByte < 63 : entry.categoryByte >= 63)
-    .map((entry) => {
-      const bytes = nativeItemRecordBytes(entry);
-      const stock = entry.categoryByte >= 63
-        ? engine._cc_engine_story_consumable_stock(entry.id)
-        : 0;
-      return {
-        id: entry.id,
-        name: entry.name,
-        level: null,
-        maxLevel: null,
-        attribute: entry.categoryLabel,
-        effectLabel: entry.categoryByte >= 63 ? nativeItemEffectLabel(entry) : '--',
-        effect: String(entry.effectByte),
-        iconIndex: bytes[0x13] ?? 0xff,
-        price: entry.valueAtLevel0,
-        priceDisabled: money < entry.valueAtLevel0,
-        total: stock,
-        equipped: false,
-        salePrice: null,
-        special: null,
-        stock,
-        owner: null,
-      };
+function nativeItemOverviewRows(engine, catalog, tab, scene) {
+  const rowCount = engine._cc_engine_item_overview_row_count();
+  const rows = [];
+  for (let index = 0; index < rowCount; index += 1) {
+    const id = engine._cc_engine_item_overview_row_item(index);
+    const entry = catalog.entries.find((candidate) => candidate.id === id);
+    if (!entry) continue;
+    const bytes = nativeItemRecordBytes(entry);
+    const ownerId = engine._cc_engine_item_overview_row_owner(index);
+    const stock = tab === 0
+      ? 0
+      : engine._cc_engine_story_consumable_stock(id);
+    rows.push({
+      id,
+      name: entry.name,
+      level: tab === 0
+        ? engine._cc_engine_item_overview_row_level(index)
+        : null,
+      maxLevel: null,
+      attribute: entry.categoryLabel,
+      effectLabel: tab === 0 ? '--' : nativeItemEffectLabel(entry),
+      effect: String(entry.effectByte),
+      iconIndex: bytes[0x13] ?? 0xff,
+      price: entry.valueAtLevel0,
+      priceDisabled: false,
+      total: stock,
+      equipped: tab === 0,
+      salePrice: null,
+      special: null,
+      stock,
+      owner: ownerId >= 0
+        ? scene.targetPanel.characters.get(ownerId) ??
+          encodeNativeGbkText(String(ownerId))
+        : null,
+      ownerId,
+      experience: tab === 0
+        ? engine._cc_engine_item_overview_row_experience(index)
+        : null,
     });
+  }
+  return rows;
 }
 
 const NATIVE_ROSTER_COLUMN_LABELS = Object.freeze([
@@ -1361,7 +1375,7 @@ function nativeItemCellText(type, row) {
   switch (type) {
     case 0: return row.name;
     case 1: return row.level === null ? '--' : String(row.level);
-    case 2: return row.maxLevel === null ? '--' : String(row.maxLevel);
+    case 2: return row.experience === null ? '--' : String(row.experience);
     case 3: return row.attribute;
     case 4: return row.effectLabel;
     case 5: return row.effect;
@@ -1664,7 +1678,7 @@ function drawNativeItemOverviewDialog(context, engine, scene) {
   const clientWidth = engine._cc_engine_native_dialog_client_width();
   const clientHeight = engine._cc_engine_native_dialog_client_height();
   const tab = engine._cc_engine_item_overview_tab();
-  const rows = nativeItemOverviewRows(engine, catalog, tab);
+  const rows = nativeItemOverviewRows(engine, catalog, tab, scene);
   const types = tab === 0 ? NATIVE_ITEM_COLUMN_TYPES.weapons : NATIVE_ITEM_COLUMN_TYPES.items;
   const listX = clientX + 3;
   const listY = clientY + 23;
@@ -1763,7 +1777,11 @@ function drawNativeItemOverviewDialog(context, engine, scene) {
         textLeft = left + 17;
       }
       const text = nativeItemCellText(type, row);
-      const bytes = encodeNativeGbkText(text);
+      // Owner names come directly from the native GBK name table and must not
+      // be fed back through the Unicode encoder.
+      const bytes = text instanceof Uint8Array
+        ? text
+        : encodeNativeGbkText(text);
       const textWidth = nativeTextDisplayUnits(bytes) * scene.dialogFont.cellWidth;
       const align = alignments[type] ?? 0;
       const textX = align === 1
@@ -1807,6 +1825,7 @@ function drawNativeItemOverviewDialog(context, engine, scene) {
   canvas.dataset.itemOverviewRows = String(rows.length);
   canvas.dataset.itemOverviewScroll = String(scroll);
   canvas.dataset.itemOverviewSelected = String(selectedRow);
+  canvas.dataset.itemOverviewColumns = types.join(',');
   return true;
 }
 
@@ -2368,6 +2387,28 @@ function drawNativeUnitInfoItemDetail(context, engine, scene) {
   context.canvas.dataset.unitInfoItemDetailLevel = String(level);
   context.canvas.dataset.unitInfoItemDetailExperience = String(experience);
   context.canvas.dataset.unitInfoItemDetailExperienceGauge = '1';
+  return true;
+}
+
+function drawNativeItemOverviewItemDetail(context, engine, scene) {
+  const itemId = engine._cc_engine_item_overview_item_detail_item_id();
+  const level = engine._cc_engine_item_overview_item_detail_level();
+  const experience =
+    engine._cc_engine_item_overview_item_detail_experience();
+  const entry = scene.nativeDialogs.itemCatalog.entries.find(
+    (candidate) => candidate.id === itemId,
+  );
+  if (!entry) return false;
+  drawNativeTreasureDetail(context, engine, scene, entry, {
+    discovered: true,
+    amount: String(level),
+    experience,
+  });
+  context.canvas.dataset.itemOverviewItemDetailOpen = '1';
+  context.canvas.dataset.itemOverviewItemDetailItemId = String(itemId);
+  context.canvas.dataset.itemOverviewItemDetailLevel = String(level);
+  context.canvas.dataset.itemOverviewItemDetailExperience =
+    String(experience);
   return true;
 }
 
@@ -3685,8 +3726,12 @@ export function drawNativeDialog(context, engine, scene, saveRows = []) {
   canvas.dataset.nativeDialogHasCloseButton = hasCloseButton ? '1' : '0';
   canvas.dataset.nativeDialogClosePressed = closePressed ? '1' : '0';
   if (resource === 325) {
-    drawNativeItemOverviewDialog(context, engine, scene);
-    return;
+    const drawn = drawNativeItemOverviewDialog(context, engine, scene);
+    if (drawn &&
+        engine._cc_engine_item_overview_item_detail_open() !== 0) {
+      drawNativeItemOverviewItemDetail(context, engine, scene);
+    }
+    return drawn;
   }
   if (resource === 335) {
     drawNativeTerrainOverviewDialog(context, engine, scene);

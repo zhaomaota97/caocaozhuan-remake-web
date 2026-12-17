@@ -7452,6 +7452,19 @@ bool StoryRuntime::execute_character_byte_53_for_testing(
   return unsupported_opcode_ < 0;
 }
 
+bool StoryRuntime::set_character_byte_for_testing(
+    std::int32_t identity, std::int32_t offset,
+    std::uint8_t value) noexcept {
+  if (identity < 0 ||
+      static_cast<std::size_t>(identity) >= characters_.size() ||
+      offset < 0 || offset >= 0x48) {
+    return false;
+  }
+  characters_[static_cast<std::size_t>(identity)]
+              [static_cast<std::size_t>(offset)] = value;
+  return true;
+}
+
 bool StoryRuntime::execute_character_stat_56_for_testing(
     std::uint32_t unit, std::uint32_t attribute,
     std::uint32_t operation, std::uint32_t value) noexcept {

@@ -69,8 +69,7 @@ constexpr std::int32_t kItemOverviewRowHeight = 16;
 constexpr std::int32_t kItemOverviewVisibleRows = 15;
 constexpr std::int32_t kItemOverviewTabWidth = 60;
 constexpr std::int32_t kItemOverviewTabHeight = 18;
-constexpr std::int32_t kItemOverviewWeaponRows = 87;
-constexpr std::int32_t kItemOverviewConsumableRows = 17;
+constexpr std::int32_t kItemOverviewConsumableCount = 17;
 constexpr std::int32_t kItemOverviewConsumableFirstItem = 87;
 constexpr std::int32_t kTerrainOverviewWindowWidth = 606;
 constexpr std::int32_t kTerrainOverviewWindowHeight = 419;
@@ -365,6 +364,10 @@ void StartupApplication::reset(std::uint32_t now_ms) noexcept {
   item_overview_selected_row_ = -1;
   item_overview_hovered_row_ = -1;
   item_overview_scroll_row_ = 0;
+  item_overview_item_detail_open_ = false;
+  item_overview_item_detail_item_id_ = -1;
+  item_overview_item_detail_level_ = -1;
+  item_overview_item_detail_experience_ = -1;
   terrain_overview_selected_row_ = -1;
   terrain_overview_hovered_row_ = -1;
   terrain_overview_scroll_row_ = 0;
@@ -580,6 +583,10 @@ void StartupApplication::open_native_dialog(std::int32_t resource) noexcept {
   item_overview_selected_row_ = -1;
   item_overview_hovered_row_ = -1;
   item_overview_scroll_row_ = 0;
+  item_overview_item_detail_open_ = false;
+  item_overview_item_detail_item_id_ = -1;
+  item_overview_item_detail_level_ = -1;
+  item_overview_item_detail_experience_ = -1;
   treasure_catalog_hovered_index_ = -1;
   treasure_catalog_scroll_row_ = 0;
   treasure_catalog_detail_index_ = -1;
@@ -628,6 +635,10 @@ void StartupApplication::close_native_dialog() noexcept {
   save_dialog_hovered_row_ = -1;
   item_overview_hovered_tab_ = -1;
   item_overview_hovered_row_ = -1;
+  item_overview_item_detail_open_ = false;
+  item_overview_item_detail_item_id_ = -1;
+  item_overview_item_detail_level_ = -1;
+  item_overview_item_detail_experience_ = -1;
   terrain_overview_hovered_row_ = -1;
   treasure_catalog_hovered_index_ = -1;
   treasure_catalog_detail_index_ = -1;
@@ -966,6 +977,10 @@ std::int32_t StartupApplication::hit_test_native_dialog_control(
                ? kNativeDialogConfirmControl
                : -1;
   }
+  if (item_overview_item_detail_open_) {
+    const auto confirm = native_dialog_confirm_rect();
+    return contains(confirm, x, y) ? kNativeDialogConfirmControl : -1;
+  }
   const auto dialog = native_dialog_rect();
   if (native_dialog_resource_ == kUnitInfoDialog) {
     const auto client = native_dialog_client_rect();
@@ -1042,6 +1057,11 @@ std::int32_t StartupApplication::hit_test_native_dialog_control(
                : -1;
   }
   if (native_dialog_resource_ == kItemOverviewDialog) {
+    if (item_overview_item_detail_open_) {
+      return hit_test_treasure_catalog_detail_confirm(x, y)
+                 ? kNativeDialogConfirmControl
+                 : -1;
+    }
     const auto local_x = x - dialog.x - kItemOverviewClientRect.x;
     const auto local_y = y - dialog.y - kItemOverviewClientRect.y;
     if (hit_test_item_overview_tab(x, y) >= 0) {
@@ -1341,8 +1361,9 @@ void StartupApplication::set_screen_metrics(std::int32_t width,
 
 void StartupApplication::place_native_item_detail_at_pointer() noexcept {
   const bool unit_info_detail = unit_info_item_detail_open_;
+  const bool item_overview_detail = item_overview_item_detail_open_;
   const bool treasure_detail = treasure_catalog_detail_index_ >= 0;
-  if (!unit_info_detail && !treasure_detail) return;
+  if (!unit_info_detail && !item_overview_detail && !treasure_detail) return;
 
   const auto detail_width = unit_info_detail
                                 ? kUnitInfoItemDetailWindowWidth
@@ -1386,6 +1407,8 @@ void StartupApplication::place_native_item_detail_at_pointer() noexcept {
 
 bool StartupApplication::native_item_detail_visible() const noexcept {
   return unit_info_item_detail_open_ ||
+         (native_dialog_resource_ == kItemOverviewDialog &&
+          item_overview_item_detail_open_) ||
          (native_dialog_resource_ == kTreasureCatalogDialog &&
           treasure_catalog_detail_index_ >= 0);
 }
@@ -1394,6 +1417,16 @@ bool StartupApplication::dismiss_native_item_detail() noexcept {
   if (!native_item_detail_visible()) return false;
   // 0x46E81F forwards the detail window's right-button path as WM_COMMAND(2).
   apply_native_dialog_control(kNativeDialogConfirmControl);
+  return true;
+}
+
+bool StartupApplication::native_dialog_pointer_secondary() noexcept {
+  if (!native_dialog_visible()) return false;
+  if (native_item_detail_visible()) return dismiss_native_item_detail();
+  if (native_dialog_resource_ != kItemOverviewDialog) return false;
+  if (item_overview_hovered_row_ < 0) return false;
+  select_item_overview_row(item_overview_hovered_row_);
+  open_item_overview_item_detail(item_overview_hovered_row_);
   return true;
 }
 
@@ -1410,6 +1443,16 @@ Rect StartupApplication::native_item_detail_rect() const noexcept {
   }
   if (native_dialog_resource_ == kTreasureCatalogDialog &&
       treasure_catalog_detail_index_ >= 0) {
+    const auto x = native_item_detail_origin_x_ >= 0
+                       ? native_item_detail_origin_x_
+                       : (client_width() - kTreasureDetailWindowWidth) / 2;
+    const auto y = native_item_detail_origin_y_ >= 0
+                       ? native_item_detail_origin_y_
+                       : (client_height() - kTreasureDetailWindowHeight) / 2;
+    return {x, y, kTreasureDetailWindowWidth, kTreasureDetailWindowHeight};
+  }
+  if (native_dialog_resource_ == kItemOverviewDialog &&
+      item_overview_item_detail_open_) {
     const auto x = native_item_detail_origin_x_ >= 0
                        ? native_item_detail_origin_x_
                        : (client_width() - kTreasureDetailWindowWidth) / 2;
@@ -1651,6 +1694,12 @@ void StartupApplication::apply_native_dialog_control(
     }
     return;
   }
+  if (item_overview_item_detail_open_) {
+    if (control_id == kNativeDialogConfirmControl) {
+      close_item_overview_item_detail();
+    }
+    return;
+  }
   if (native_dialog_resource_ == kUnitInfoDialog) {
     if (control_id == kNativeDialogConfirmControl) {
       queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
@@ -1745,6 +1794,9 @@ void StartupApplication::apply_native_dialog_control(
       return;
     }
     if (control_id == kItemOverviewListControl) {
+      // 0x4652B9 dispatches the overview list's secondary-button action to
+      // controller vtable +0x38 (0x467721). A normal ListView left click only
+      // changes selection; opening resource 167 is not part of BN_CLICKED.
       select_item_overview_row(item_overview_hovered_row_);
       return;
     }
@@ -1857,16 +1909,83 @@ void StartupApplication::apply_native_dialog_control(
 }
 
 std::int32_t StartupApplication::item_overview_row_count() const noexcept {
-  return item_overview_tab_ == 0 ? kItemOverviewWeaponRows
-                                 : kItemOverviewConsumableRows;
+  // 0x467F2E builds the equipment report from the three equipment-slot groups.
+  // 0x468028 builds the consumable report from item ids 87..103. 0x40DB3E maps
+  // each id to common +0x26B and retains the row only when its stock is nonzero.
+  // Neither view is the full item catalog.
+  if (item_overview_tab_ == 1) {
+    std::int32_t count = 0;
+    for (std::int32_t index = 0; index < kItemOverviewConsumableCount;
+         ++index) {
+      if (story_.consumable_stock(kItemOverviewConsumableFirstItem + index) != 0) {
+        ++count;
+      }
+    }
+    return count;
+  }
+  std::int32_t count = 0;
+  for (std::int32_t slot = 0; slot < 3; ++slot) {
+    const auto item_offset = 0x2e + slot * 3;
+    for (std::int32_t identity = 0; identity < 0xae; ++identity) {
+      if (story_.character_byte(identity, 0x2a) != 0) continue;
+      const auto item = story_.character_byte(identity, item_offset);
+      if (item >= 0 && item != 0xff) ++count;
+    }
+  }
+  return count;
+}
+
+StartupApplication::ItemOverviewRecord StartupApplication::item_overview_record(
+    std::int32_t row) const noexcept {
+  if (row < 0 || row >= item_overview_row_count()) return {};
+  if (item_overview_tab_ == 1) {
+    std::int32_t current = 0;
+    for (std::int32_t index = 0; index < kItemOverviewConsumableCount;
+         ++index) {
+      const auto item = kItemOverviewConsumableFirstItem + index;
+      if (story_.consumable_stock(item) == 0) continue;
+      if (current++ == row) return {item, -1, 0, 0};
+    }
+    return {};
+  }
+
+  // 0x466D5D iterates slot group first and character identity second. Bytes
+  // 0/2/3 of each 12-byte record are item id, level and experience.
+  std::int32_t current = 0;
+  for (std::int32_t slot = 0; slot < 3; ++slot) {
+    const auto item_offset = 0x2e + slot * 3;
+    for (std::int32_t identity = 0; identity < 0xae; ++identity) {
+      if (story_.character_byte(identity, 0x2a) != 0) continue;
+      const auto item = story_.character_byte(identity, item_offset);
+      if (item < 0 || item == 0xff) continue;
+      if (current++ == row) {
+        return {item, identity,
+                story_.character_byte(identity, item_offset + 1),
+                story_.character_byte(identity, item_offset + 2)};
+      }
+    }
+  }
+  return {};
 }
 
 std::int32_t StartupApplication::item_overview_row_item(
     std::int32_t row) const noexcept {
-  if (row < 0 || row >= item_overview_row_count()) return -1;
-  return item_overview_tab_ == 0
-             ? row
-             : kItemOverviewConsumableFirstItem + row;
+  return item_overview_record(row).item_id;
+}
+
+std::int32_t StartupApplication::item_overview_row_owner(
+    std::int32_t row) const noexcept {
+  return item_overview_record(row).owner;
+}
+
+std::int32_t StartupApplication::item_overview_row_level(
+    std::int32_t row) const noexcept {
+  return item_overview_record(row).level;
+}
+
+std::int32_t StartupApplication::item_overview_row_experience(
+    std::int32_t row) const noexcept {
+  return item_overview_record(row).experience;
 }
 
 void StartupApplication::select_item_overview_row(std::int32_t row) noexcept {
@@ -1887,6 +2006,42 @@ void StartupApplication::keep_item_overview_selection_visible() noexcept {
   }
   item_overview_scroll_row_ =
       std::clamp(item_overview_scroll_row_, 0, maximum);
+}
+
+void StartupApplication::open_item_overview_item_detail(
+    std::int32_t row) noexcept {
+  if (native_dialog_resource_ != kItemOverviewDialog) return;
+  const auto record = item_overview_record(row);
+  if (record.item_id < 0) return;
+  select_item_overview_row(row);
+
+  item_overview_item_detail_open_ = true;
+  item_overview_item_detail_item_id_ = record.item_id;
+  item_overview_item_detail_level_ = record.level;
+  item_overview_item_detail_experience_ = record.experience;
+  native_item_detail_origin_x_ = -1;
+  native_item_detail_origin_y_ = -1;
+  native_item_detail_dragging_ = false;
+  native_item_detail_drag_offset_x_ = 0;
+  native_item_detail_drag_offset_y_ = 0;
+  place_native_item_detail_at_pointer();
+  set_pointer(pointer_x_, pointer_y_);
+}
+
+void StartupApplication::close_item_overview_item_detail() noexcept {
+  if (!item_overview_item_detail_open_) return;
+  item_overview_item_detail_open_ = false;
+  item_overview_item_detail_item_id_ = -1;
+  item_overview_item_detail_level_ = -1;
+  item_overview_item_detail_experience_ = -1;
+  native_item_detail_origin_x_ = -1;
+  native_item_detail_origin_y_ = -1;
+  native_item_detail_dragging_ = false;
+  native_item_detail_drag_offset_x_ = 0;
+  native_item_detail_drag_offset_y_ = 0;
+  native_dialog_hovered_control_ = -1;
+  native_dialog_pressed_control_ = -1;
+  set_pointer(pointer_x_, pointer_y_);
 }
 
 void StartupApplication::select_terrain_overview_row(
@@ -1933,8 +2088,13 @@ std::int32_t StartupApplication::hit_test_treasure_catalog_card(
 
 bool StartupApplication::hit_test_treasure_catalog_detail_confirm(
     std::int32_t x, std::int32_t y) const noexcept {
-  if (native_dialog_resource_ != kTreasureCatalogDialog ||
-      treasure_catalog_detail_index_ < 0) {
+  const bool treasure_detail =
+      native_dialog_resource_ == kTreasureCatalogDialog &&
+      treasure_catalog_detail_index_ >= 0;
+  const bool item_overview_detail =
+      native_dialog_resource_ == kItemOverviewDialog &&
+      item_overview_item_detail_open_;
+  if (!treasure_detail && !item_overview_detail) {
     return false;
   }
   const auto origin_x = native_item_detail_origin_x_ >= 0
@@ -1956,6 +2116,7 @@ bool StartupApplication::scroll_native_dialog(std::int32_t direction) noexcept {
   }
   const auto step = direction < 0 ? -1 : 1;
   if (native_dialog_resource_ == kItemOverviewDialog) {
+    if (item_overview_item_detail_open_) return true;
     const auto maximum = std::max(
         0, item_overview_row_count() - kItemOverviewVisibleRows);
     item_overview_scroll_row_ =
@@ -2155,6 +2316,14 @@ bool StartupApplication::key_down(std::int32_t virtual_key) noexcept {
       return false;
     }
     if (native_dialog_resource_ == kItemOverviewDialog) {
+      if (item_overview_item_detail_open_) {
+        if (virtual_key == vk_escape || virtual_key == vk_f10 ||
+            virtual_key == vk_enter || virtual_key == vk_space) {
+          close_item_overview_item_detail();
+          return true;
+        }
+        return false;
+      }
       if (virtual_key == vk_escape || virtual_key == vk_enter ||
           virtual_key == vk_space || virtual_key == vk_f10) {
         queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
@@ -2567,6 +2736,22 @@ Rect StartupApplication::native_dialog_confirm_rect() const noexcept {
             kUnitInfoItemDetailConfirmRect.width,
             kUnitInfoItemDetailConfirmRect.height};
   }
+  if (item_overview_item_detail_open_) {
+    const auto dialog_x =
+        native_item_detail_origin_x_ >= 0
+            ? native_item_detail_origin_x_
+            : (client_width() - kTreasureDetailWindowWidth) / 2;
+    const auto dialog_y =
+        native_item_detail_origin_y_ >= 0
+            ? native_item_detail_origin_y_
+            : (client_height() - kTreasureDetailWindowHeight) / 2;
+    return {dialog_x + kTreasureDetailClientRect.x +
+                kTreasureDetailConfirmRect.x,
+            dialog_y + kTreasureDetailClientRect.y +
+                kTreasureDetailConfirmRect.y,
+            kTreasureDetailConfirmRect.width,
+            kTreasureDetailConfirmRect.height};
+  }
   if (native_dialog_resource_ == kUnitInfoDialog) {
     const auto client = native_dialog_client_rect();
     return {client.x + kUnitInfoConfirmRect.x,
@@ -2845,7 +3030,7 @@ bool StartupApplication::native_dialog_control_default(
 }
 
 bool StartupApplication::native_dialog_has_close_button() const noexcept {
-  if (unit_info_item_detail_open_) return false;
+  if (native_item_detail_visible()) return false;
   return native_dialog_resource_ == kUnitInfoDialog ||
          native_dialog_resource_ == kRosterOverviewDialog ||
          native_dialog_resource_ == kTreasureCatalogDialog ||
