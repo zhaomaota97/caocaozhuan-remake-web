@@ -1016,8 +1016,13 @@ async function start() {
       : playbackControlHovered ? "hover" : "idle";
     canvas.dataset.windowChromeHovered = windowChromeHovered ? "1" : "0";
     const cursorMode = engine._cc_engine_story_cursor_mode();
+    const itemDetailDragging =
+      engine._cc_engine_native_item_detail_dragging() !== 0;
     canvas.dataset.cursorMode = String(cursorMode);
-    canvas.style.cursor = engine._cc_engine_native_dialog_visible() !== 0 ||
+    canvas.dataset.itemDetailDragging = itemDetailDragging ? '1' : '0';
+    canvas.style.cursor = itemDetailDragging
+      ? 'move'
+      : engine._cc_engine_native_dialog_visible() !== 0 ||
       engine._cc_engine_story_party_selection_pending() !== 0
       ? "default"
       : windowChromeHovered
@@ -1248,6 +1253,15 @@ async function start() {
       render();
       return;
     }
+    if (engine._cc_engine_native_item_detail_visible() !== 0) {
+      const point = canvasPointToClient(engine, event);
+      stopEdgeScroll();
+      engine._cc_engine_set_pointer(point.x, point.y);
+      canvas.dataset.clientX = String(point.x);
+      canvas.dataset.clientY = String(point.y);
+      render();
+      return;
+    }
     if (battlePresentationBlocked()) return;
     const point = canvasPointToClient(engine, event);
     const titlebar = pointInNativeTitlebar(point, engine);
@@ -1276,6 +1290,16 @@ async function start() {
   });
   canvas.addEventListener("pointerdown", (event) => {
     if (event.button !== 0) {
+      return;
+    }
+    if (engine._cc_engine_native_item_detail_visible() !== 0) {
+      event.preventDefault();
+      unlockAudio();
+      const point = canvasPointToClient(engine, event);
+      canvas.setPointerCapture(event.pointerId);
+      engine._cc_engine_set_pointer(point.x, point.y);
+      engine._cc_engine_pointer_down();
+      render();
       return;
     }
     if (engine._cc_engine_story_party_selection_pending() !== 0) {
@@ -1324,6 +1348,14 @@ async function start() {
   });
   canvas.addEventListener("pointerup", async (event) => {
     if (event.button !== 0) {
+      return;
+    }
+    if (engine._cc_engine_native_item_detail_visible() !== 0) {
+      event.preventDefault();
+      const point = canvasPointToClient(engine, event);
+      engine._cc_engine_set_pointer(point.x, point.y);
+      engine._cc_engine_pointer_up();
+      render();
       return;
     }
     if (engine._cc_engine_story_party_selection_pending() !== 0) {

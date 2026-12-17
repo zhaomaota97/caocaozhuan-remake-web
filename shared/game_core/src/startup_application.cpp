@@ -373,6 +373,9 @@ void StartupApplication::reset(std::uint32_t now_ms) noexcept {
   treasure_catalog_detail_index_ = -1;
   native_item_detail_origin_x_ = -1;
   native_item_detail_origin_y_ = -1;
+  native_item_detail_dragging_ = false;
+  native_item_detail_drag_offset_x_ = 0;
+  native_item_detail_drag_offset_y_ = 0;
   roster_overview_friendly_ = true;
   roster_overview_selected_row_ = -1;
   roster_overview_hovered_row_ = -1;
@@ -392,6 +395,9 @@ void StartupApplication::reset(std::uint32_t now_ms) noexcept {
   unit_info_item_detail_experience_ = -1;
   native_item_detail_origin_x_ = -1;
   native_item_detail_origin_y_ = -1;
+  native_item_detail_dragging_ = false;
+  native_item_detail_drag_offset_x_ = 0;
+  native_item_detail_drag_offset_y_ = 0;
   native_dialog_parent_resource_ = 0;
   pending_save_action_ = 0;
   pending_save_slot_ = -1;
@@ -579,6 +585,9 @@ void StartupApplication::open_native_dialog(std::int32_t resource) noexcept {
   treasure_catalog_detail_index_ = -1;
   native_item_detail_origin_x_ = -1;
   native_item_detail_origin_y_ = -1;
+  native_item_detail_dragging_ = false;
+  native_item_detail_drag_offset_x_ = 0;
+  native_item_detail_drag_offset_y_ = 0;
   roster_overview_friendly_ = true;
   roster_overview_selected_row_ = -1;
   roster_overview_hovered_row_ = -1;
@@ -624,6 +633,9 @@ void StartupApplication::close_native_dialog() noexcept {
   treasure_catalog_detail_index_ = -1;
   native_item_detail_origin_x_ = -1;
   native_item_detail_origin_y_ = -1;
+  native_item_detail_dragging_ = false;
+  native_item_detail_drag_offset_x_ = 0;
+  native_item_detail_drag_offset_y_ = 0;
   roster_overview_hovered_row_ = -1;
   unit_info_unit_id_ = -1;
   unit_info_roster_row_ = -1;
@@ -698,6 +710,9 @@ void StartupApplication::open_unit_info_from_roster(
   unit_info_item_detail_experience_ = -1;
   native_item_detail_origin_x_ = -1;
   native_item_detail_origin_y_ = -1;
+  native_item_detail_dragging_ = false;
+  native_item_detail_drag_offset_x_ = 0;
+  native_item_detail_drag_offset_y_ = 0;
   roster_overview_selected_row_ = row;
   keep_roster_overview_selection_visible();
 }
@@ -744,6 +759,9 @@ void StartupApplication::close_unit_info_item_detail() noexcept {
   unit_info_item_detail_experience_ = -1;
   native_item_detail_origin_x_ = -1;
   native_item_detail_origin_y_ = -1;
+  native_item_detail_dragging_ = false;
+  native_item_detail_drag_offset_x_ = 0;
+  native_item_detail_drag_offset_y_ = 0;
   unit_info_pressed_item_ = -1;
   native_dialog_hovered_control_ = -1;
   native_dialog_pressed_control_ = -1;
@@ -769,6 +787,9 @@ void StartupApplication::close_native_top_dialog() noexcept {
     unit_info_item_detail_experience_ = -1;
     native_item_detail_origin_x_ = -1;
     native_item_detail_origin_y_ = -1;
+    native_item_detail_dragging_ = false;
+    native_item_detail_drag_offset_x_ = 0;
+    native_item_detail_drag_offset_y_ = 0;
     set_pointer(pointer_x_, pointer_y_);
     return;
   }
@@ -1186,6 +1207,12 @@ void StartupApplication::activate_top_menu_item(std::int32_t root,
 void StartupApplication::set_pointer(std::int32_t client_x, std::int32_t client_y) noexcept {
   pointer_x_ = client_x;
   pointer_y_ = client_y;
+  if (native_item_detail_dragging_) {
+    // 0x46E81F converts the captured mouse point to screen coordinates and
+    // preserves the original client-relative press offset while dragging.
+    native_item_detail_origin_x_ = client_x - native_item_detail_drag_offset_x_;
+    native_item_detail_origin_y_ = client_y - native_item_detail_drag_offset_y_;
+  }
   if (native_dialog_visible()) {
     native_dialog_close_hovered_ =
         hit_test_native_dialog_close(client_x, client_y);
@@ -1335,8 +1362,56 @@ void StartupApplication::place_native_item_detail_at_pointer() noexcept {
       origin_y - screen_window_y_ - client_origin_y();
 }
 
+bool StartupApplication::native_item_detail_visible() const noexcept {
+  return unit_info_item_detail_open_ ||
+         (native_dialog_resource_ == kTreasureCatalogDialog &&
+          treasure_catalog_detail_index_ >= 0);
+}
+
+Rect StartupApplication::native_item_detail_rect() const noexcept {
+  if (unit_info_item_detail_open_) {
+    const auto x = native_item_detail_origin_x_ >= 0
+                       ? native_item_detail_origin_x_
+                       : (client_width() - kUnitInfoItemDetailWindowWidth) / 2;
+    const auto y = native_item_detail_origin_y_ >= 0
+                       ? native_item_detail_origin_y_
+                       : (client_height() - kUnitInfoItemDetailWindowHeight) / 2;
+    return {x, y, kUnitInfoItemDetailWindowWidth,
+            kUnitInfoItemDetailWindowHeight};
+  }
+  if (native_dialog_resource_ == kTreasureCatalogDialog &&
+      treasure_catalog_detail_index_ >= 0) {
+    const auto x = native_item_detail_origin_x_ >= 0
+                       ? native_item_detail_origin_x_
+                       : (client_width() - kTreasureDetailWindowWidth) / 2;
+    const auto y = native_item_detail_origin_y_ >= 0
+                       ? native_item_detail_origin_y_
+                       : (client_height() - kTreasureDetailWindowHeight) / 2;
+    return {x, y, kTreasureDetailWindowWidth, kTreasureDetailWindowHeight};
+  }
+  return {};
+}
+
 void StartupApplication::pointer_down() noexcept {
   if (native_dialog_visible()) {
+    const bool item_detail_open =
+        unit_info_item_detail_open_ ||
+        (native_dialog_resource_ == kTreasureCatalogDialog &&
+         treasure_catalog_detail_index_ >= 0);
+    if (item_detail_open) {
+      const auto detail = native_item_detail_rect();
+      const auto confirm = native_dialog_confirm_rect();
+      if (contains(detail, pointer_x_, pointer_y_) &&
+          !contains(confirm, pointer_x_, pointer_y_)) {
+        // 0x46E81F captures the floating detail window on left-button down.
+        native_item_detail_dragging_ = true;
+        native_item_detail_drag_offset_x_ = pointer_x_ - detail.x;
+        native_item_detail_drag_offset_y_ = pointer_y_ - detail.y;
+        native_dialog_pressed_control_ = -1;
+        native_dialog_close_pressed_ = false;
+        return;
+      }
+    }
     if (native_dialog_close_hovered_) {
       native_dialog_close_pressed_ = true;
       native_dialog_pressed_control_ = -1;
@@ -1408,6 +1483,12 @@ void StartupApplication::pointer_down() noexcept {
 
 void StartupApplication::pointer_up() noexcept {
   if (native_dialog_visible()) {
+    if (native_item_detail_dragging_) {
+      // 0x46E81F restores the previous cursor and releases mouse capture.
+      native_item_detail_dragging_ = false;
+      native_dialog_pressed_control_ = -1;
+      return;
+    }
     const bool close_pressed = native_dialog_close_pressed_;
     const bool close_hovered = native_dialog_close_hovered_;
     native_dialog_close_pressed_ = false;
@@ -1583,6 +1664,9 @@ void StartupApplication::apply_native_dialog_control(
         treasure_catalog_detail_index_ = -1;
         native_item_detail_origin_x_ = -1;
         native_item_detail_origin_y_ = -1;
+        native_item_detail_dragging_ = false;
+        native_item_detail_drag_offset_x_ = 0;
+        native_item_detail_drag_offset_y_ = 0;
         native_dialog_hovered_control_ = -1;
         native_dialog_pressed_control_ = -1;
       } else {
@@ -1871,6 +1955,9 @@ bool StartupApplication::scroll_native_dialog(std::int32_t direction) noexcept {
 }
 
 void StartupApplication::cancel_pointer() noexcept {
+  native_item_detail_dragging_ = false;
+  native_item_detail_drag_offset_x_ = 0;
+  native_item_detail_drag_offset_y_ = 0;
   native_dialog_pressed_control_ = -1;
   native_dialog_close_pressed_ = false;
   unit_info_pressed_tab_ = -1;
@@ -1954,6 +2041,9 @@ bool StartupApplication::key_down(std::int32_t virtual_key) noexcept {
           treasure_catalog_detail_index_ = -1;
           native_item_detail_origin_x_ = -1;
           native_item_detail_origin_y_ = -1;
+          native_item_detail_dragging_ = false;
+          native_item_detail_drag_offset_x_ = 0;
+          native_item_detail_drag_offset_y_ = 0;
           return true;
         }
         if (virtual_key == vk_enter || virtual_key == vk_space) {

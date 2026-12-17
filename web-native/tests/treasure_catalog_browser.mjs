@@ -99,6 +99,42 @@ try {
     resource: 333, detail: 4, open: 1, originX: 222, originY: 71, dataset: '4',
   });
 
+  const detailDragged = await page.evaluate(() => {
+    const { engine, render } = window.caocaoWebTarget;
+    const canvas = document.querySelector('#game-window');
+    const originX = engine._cc_engine_native_item_detail_origin_x();
+    const originY = engine._cc_engine_native_item_detail_origin_y();
+    engine._cc_engine_set_pointer(originX + 20, originY + 20);
+    engine._cc_engine_pointer_down();
+    render();
+    const draggingDown = engine._cc_engine_native_item_detail_dragging();
+    const cursorDown = canvas.style.cursor;
+    engine._cc_engine_set_pointer(originX + 50, originY + 46);
+    render();
+    const moved = {
+      originX: engine._cc_engine_native_item_detail_origin_x(),
+      originY: engine._cc_engine_native_item_detail_origin_y(),
+      dragging: engine._cc_engine_native_item_detail_dragging(),
+      cursor: canvas.style.cursor,
+    };
+    engine._cc_engine_pointer_up();
+    render();
+    return {
+      draggingDown,
+      cursorDown,
+      moved,
+      draggingUp: engine._cc_engine_native_item_detail_dragging(),
+      cursorUp: canvas.style.cursor,
+    };
+  });
+  assert.deepEqual(detailDragged, {
+    draggingDown: 1,
+    cursorDown: 'move',
+    moved: { originX: 252, originY: 97, dragging: 1, cursor: 'move' },
+    draggingUp: 0,
+    cursorUp: 'default',
+  });
+
   const detailClosed = await page.evaluate(() => {
     const { engine, render } = window.caocaoWebTarget;
     const x = engine._cc_engine_native_dialog_confirm_x();

@@ -604,6 +604,14 @@ EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_native_item_detail_origin_y() noexce
   return g_application.native_item_detail_origin_y();
 }
 
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_native_item_detail_dragging() noexcept {
+  return g_application.native_item_detail_dragging() ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_native_item_detail_visible() noexcept {
+  return g_application.native_item_detail_visible() ? 1 : 0;
+}
+
 std::int32_t cc_engine_hovered_menu() noexcept { return g_application.hovered_menu(); }
 
 std::int32_t cc_engine_pressed_menu() noexcept { return g_application.pressed_menu(); }

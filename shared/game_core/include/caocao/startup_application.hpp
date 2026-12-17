@@ -224,6 +224,10 @@ class StartupApplication {
   std::int32_t native_item_detail_origin_y() const noexcept {
     return native_item_detail_origin_y_;
   }
+  bool native_item_detail_dragging() const noexcept {
+    return native_item_detail_dragging_;
+  }
+  bool native_item_detail_visible() const noexcept;
   bool unit_info_can_previous() const noexcept;
   bool unit_info_can_next() const noexcept;
   std::int32_t save_dialog_selected_row() const noexcept {
@@ -320,6 +324,7 @@ class StartupApplication {
   void open_unit_info_item_detail(std::int32_t item_slot) noexcept;
   void close_unit_info_item_detail() noexcept;
   void place_native_item_detail_at_pointer() noexcept;
+  Rect native_item_detail_rect() const noexcept;
   void apply_native_dialog_control(std::int32_t control_id) noexcept;
 
   struct EnvironmentSettings {
@@ -390,6 +395,9 @@ class StartupApplication {
   std::int32_t unit_info_item_detail_experience_{-1};
   std::int32_t native_item_detail_origin_x_{-1};
   std::int32_t native_item_detail_origin_y_{-1};
+  bool native_item_detail_dragging_{false};
+  std::int32_t native_item_detail_drag_offset_x_{0};
+  std::int32_t native_item_detail_drag_offset_y_{0};
   std::int32_t native_dialog_parent_resource_{0};
   std::int32_t pending_save_action_{0};
   std::int32_t pending_save_slot_{-1};
