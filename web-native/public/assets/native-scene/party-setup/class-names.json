@@ -1,0 +1,325 @@
+{
+  "tableRva": "0x8BEA8",
+  "scope": "original class name table; static root PE bytes compared with suspended runtime module; class IDs0..52; no UI rasterization",
+  "executableSha256": "199b1b67cf966ead46c49b430b9aab84bdc7d4f0e8dfa8e0ebeec5da280b01e0",
+  "rows": [
+    {
+      "classId": 0,
+      "name": "群雄",
+      "rawHex": "c8bad0db",
+      "stringRva": 574908
+    },
+    {
+      "classId": 1,
+      "name": "英雄",
+      "rawHex": "d3a2d0db",
+      "stringRva": 574916
+    },
+    {
+      "classId": 2,
+      "name": "霸王",
+      "rawHex": "b0d4cdf5",
+      "stringRva": 574924
+    },
+    {
+      "classId": 3,
+      "name": "轻步兵",
+      "rawHex": "c7e1b2bdb1f8",
+      "stringRva": 574932
+    },
+    {
+      "classId": 4,
+      "name": "重步兵",
+      "rawHex": "d6d8b2bdb1f8",
+      "stringRva": 574940
+    },
+    {
+      "classId": 5,
+      "name": "近卫兵",
+      "rawHex": "bdfccec0b1f8",
+      "stringRva": 574948
+    },
+    {
+      "classId": 6,
+      "name": "弓兵",
+      "rawHex": "b9adb1f8",
+      "stringRva": 574956
+    },
+    {
+      "classId": 7,
+      "name": "弩兵",
+      "rawHex": "e5f3b1f8",
+      "stringRva": 574964
+    },
+    {
+      "classId": 8,
+      "name": "连弩兵",
+      "rawHex": "c1ace5f3b1f8",
+      "stringRva": 574972
+    },
+    {
+      "classId": 9,
+      "name": "轻骑兵",
+      "rawHex": "c7e1c6efb1f8",
+      "stringRva": 574980
+    },
+    {
+      "classId": 10,
+      "name": "重骑兵",
+      "rawHex": "d6d8c6efb1f8",
+      "stringRva": 574988
+    },
+    {
+      "classId": 11,
+      "name": "亲卫队",
+      "rawHex": "c7d7cec0b6d3",
+      "stringRva": 574996
+    },
+    {
+      "classId": 12,
+      "name": "弓骑兵",
+      "rawHex": "b9adc6efb1f8",
+      "stringRva": 575004
+    },
+    {
+      "classId": 13,
+      "name": "弩骑兵",
+      "rawHex": "e5f3c6efb1f8",
+      "stringRva": 575012
+    },
+    {
+      "classId": 14,
+      "name": "连弩骑兵",
+      "rawHex": "c1ace5f3c6efb1f8",
+      "stringRva": 575020
+    },
+    {
+      "classId": 15,
+      "name": "轻炮车",
+      "rawHex": "c7e1c5dab3b5",
+      "stringRva": 575032
+    },
+    {
+      "classId": 16,
+      "name": "重炮车",
+      "rawHex": "d6d8c5dab3b5",
+      "stringRva": 575040
+    },
+    {
+      "classId": 17,
+      "name": "霹雳车",
+      "rawHex": "c5f9f6a8b3b5",
+      "stringRva": 575048
+    },
+    {
+      "classId": 18,
+      "name": "武术家",
+      "rawHex": "cee4caf5bcd2",
+      "stringRva": 575056
+    },
+    {
+      "classId": 19,
+      "name": "拳士",
+      "rawHex": "c8adcabf",
+      "stringRva": 575064
+    },
+    {
+      "classId": 20,
+      "name": "拳圣",
+      "rawHex": "c8adcaa5",
+      "stringRva": 575072
+    },
+    {
+      "classId": 21,
+      "name": "贼兵",
+      "rawHex": "d4f4b1f8",
+      "stringRva": 575080
+    },
+    {
+      "classId": 22,
+      "name": "义贼",
+      "rawHex": "d2e5d4f4",
+      "stringRva": 575088
+    },
+    {
+      "classId": 23,
+      "name": "豪杰",
+      "rawHex": "bac0bddc",
+      "stringRva": 575096
+    },
+    {
+      "classId": 24,
+      "name": "策士",
+      "rawHex": "b2dfcabf",
+      "stringRva": 575104
+    },
+    {
+      "classId": 25,
+      "name": "参谋",
+      "rawHex": "b2cec4b1",
+      "stringRva": 575112
+    },
+    {
+      "classId": 26,
+      "name": "军师",
+      "rawHex": "befccaa6",
+      "stringRva": 575120
+    },
+    {
+      "classId": 27,
+      "name": "风水士",
+      "rawHex": "b7e7cbaecabf",
+      "stringRva": 575128
+    },
+    {
+      "classId": 28,
+      "name": "方术士",
+      "rawHex": "b7bdcaf5cabf",
+      "stringRva": 575136
+    },
+    {
+      "classId": 29,
+      "name": "仙术士",
+      "rawHex": "cfc9caf5cabf",
+      "stringRva": 575144
+    },
+    {
+      "classId": 30,
+      "name": "道士",
+      "rawHex": "b5c0cabf",
+      "stringRva": 575152
+    },
+    {
+      "classId": 31,
+      "name": "幻术士",
+      "rawHex": "bbc3caf5cabf",
+      "stringRva": 575160
+    },
+    {
+      "classId": 32,
+      "name": "妖术士",
+      "rawHex": "d1fdcaf5cabf",
+      "stringRva": 575168
+    },
+    {
+      "classId": 33,
+      "name": "骑马策士",
+      "rawHex": "c6efc2edb2dfcabf",
+      "stringRva": 575176
+    },
+    {
+      "classId": 34,
+      "name": "骑马参谋",
+      "rawHex": "c6efc2edb2cec4b1",
+      "stringRva": 575188
+    },
+    {
+      "classId": 35,
+      "name": "骑马军师",
+      "rawHex": "c6efc2edbefccaa6",
+      "stringRva": 575200
+    },
+    {
+      "classId": 36,
+      "name": "舞娘",
+      "rawHex": "cee8c4ef",
+      "stringRva": 575212
+    },
+    {
+      "classId": 37,
+      "name": "舞姬",
+      "rawHex": "cee8bca7",
+      "stringRva": 575220
+    },
+    {
+      "classId": 38,
+      "name": "巫女",
+      "rawHex": "ced7c5ae",
+      "stringRva": 575228
+    },
+    {
+      "classId": 39,
+      "name": "西凉骑兵",
+      "rawHex": "cef7c1b9c6efb1f8",
+      "stringRva": 575236
+    },
+    {
+      "classId": 40,
+      "name": "黄巾军",
+      "rawHex": "bbc6bdedbefc",
+      "stringRva": 575248
+    },
+    {
+      "classId": 41,
+      "name": "海盗",
+      "rawHex": "baa3b5c1",
+      "stringRva": 575256
+    },
+    {
+      "classId": 42,
+      "name": "驯熊师",
+      "rawHex": "d1b1d0dccaa6",
+      "stringRva": 575264
+    },
+    {
+      "classId": 43,
+      "name": "驯虎师",
+      "rawHex": "d1b1bba2caa6",
+      "stringRva": 575272
+    },
+    {
+      "classId": 44,
+      "name": "都督",
+      "rawHex": "b6bcb6bd",
+      "stringRva": 575280
+    },
+    {
+      "classId": 45,
+      "name": "咒术士",
+      "rawHex": "d6e4caf5cabf",
+      "stringRva": 575288
+    },
+    {
+      "classId": 46,
+      "name": "仙人",
+      "rawHex": "cfc9c8cb",
+      "stringRva": 575296
+    },
+    {
+      "classId": 47,
+      "name": "辎重队",
+      "rawHex": "eaa2d6d8b6d3",
+      "stringRva": 575304
+    },
+    {
+      "classId": 48,
+      "name": "粮草队",
+      "rawHex": "c1b8b2ddb6d3",
+      "stringRva": 575312
+    },
+    {
+      "classId": 49,
+      "name": "木人",
+      "rawHex": "c4bec8cb",
+      "stringRva": 575320
+    },
+    {
+      "classId": 50,
+      "name": "土偶",
+      "rawHex": "cdc1c5bc",
+      "stringRva": 575328
+    },
+    {
+      "classId": 51,
+      "name": "皇帝",
+      "rawHex": "bbcab5db",
+      "stringRva": 575336
+    },
+    {
+      "classId": 52,
+      "name": "百姓",
+      "rawHex": "b0d9d0d5",
+      "stringRva": 575344
+    }
+  ]
+}

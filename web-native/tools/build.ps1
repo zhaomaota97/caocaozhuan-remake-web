@@ -55,6 +55,7 @@ Copy-Item -LiteralPath (Join-Path $repositoryRoot 'data\mappings\native-ui-templ
   '-Wl,--export=cc_engine_story_battle_condition_row_text' `
   '-Wl,--export=cc_engine_story_battle_condition_row_text_size' `
   '-Wl,--export=cc_engine_story_battle_turn_limit' `
+  '-Wl,--export=cc_engine_story_character_byte' `
   (Join-Path $sharedCore 'src\startup_application.cpp') `
   (Join-Path $sharedCore 'src\story_runtime.cpp') `
   (Join-Path $sharedCore 'src\story_runtime_state.cpp') `

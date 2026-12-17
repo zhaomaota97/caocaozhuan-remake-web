@@ -526,6 +526,8 @@ class StoryRuntime {
   std::int32_t party_selection_required() const noexcept {
     return party_selection_required_;
   }
+  std::int32_t character_byte(std::int32_t identity,
+                              std::int32_t offset) const noexcept;
   std::int32_t party_selection_candidate_count() const noexcept {
     return static_cast<std::int32_t>(party_candidates_.size());
   }

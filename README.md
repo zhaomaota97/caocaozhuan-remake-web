@@ -25,10 +25,12 @@ story, S_00 setup and opening command boundary, all 58 native battlefield
 surfaces with their real terrain dimensions and scene palettes,
 selection, movement, the post-move action menu, combat presentation, save/load,
 environment settings and the native turn commands. All 117 campaign EEX
-programs are packaged in the Web target. Later scenario map/resource loading,
-party selection and the remaining modal controllers are still being ported. New
-behavior must be added to the shared C++ core rather than implemented as a
-second JavaScript game.
+programs are packaged in the Web target. Native party candidate collection,
+ordering, selection limits, confirmation and identity writeback are ported in
+the shared core; the resource-236 selection window and the remaining later
+scenario/modal controllers are still being connected. New behavior must be
+added to the shared C++ core rather than implemented as a second JavaScript
+game.
 
 ## Run locally
 

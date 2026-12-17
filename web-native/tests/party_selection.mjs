@@ -82,6 +82,19 @@ assert.equal(engine._cc_engine_story_party_selection_pending(), 1);
 assert.equal(engine._cc_engine_story_party_selection_required(), 1);
 assert.equal(engine._cc_engine_story_party_selection_limit(), 3);
 assert.equal(engine._cc_engine_story_party_candidate_count(), nativeCandidates.length);
+for (const identity of nativeCandidates) {
+  assert.equal(
+    engine._cc_engine_story_character_byte(identity, 0x2b),
+    classOf(identity),
+  );
+  assert.equal(
+    engine._cc_engine_story_character_byte(identity, 0x2c),
+    levelOf(identity),
+  );
+}
+assert.equal(engine._cc_engine_story_character_byte(-1, 0x2b), -1);
+assert.equal(engine._cc_engine_story_character_byte(512, 0x2b), -1);
+assert.equal(engine._cc_engine_story_character_byte(0, 0x48), -1);
 const displayOrder = expectedOrder(
   [...nativeCandidates].sort((first, second) => first - second),
 );

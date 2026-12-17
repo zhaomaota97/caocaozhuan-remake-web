@@ -4734,6 +4734,16 @@ bool StoryRuntime::set_party_character_availability_for_testing(
   return true;
 }
 
+std::int32_t StoryRuntime::character_byte(std::int32_t identity,
+                                          std::int32_t offset) const noexcept {
+  if (identity < 0 || static_cast<std::size_t>(identity) >= characters_.size() ||
+      offset < 0 || offset >= 0x48) {
+    return -1;
+  }
+  return characters_[static_cast<std::size_t>(identity)]
+                    [static_cast<std::size_t>(offset)];
+}
+
 std::int32_t StoryRuntime::party_candidate_visible_slot(
     std::int32_t candidate) const noexcept {
   if (candidate < 0) return -1;
