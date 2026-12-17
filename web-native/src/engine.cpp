@@ -570,6 +570,22 @@ std::int32_t cc_engine_story_battle_phase() noexcept {
   return g_application.story().battle_phase();
 }
 
+std::int32_t cc_engine_story_battle_ai_active() noexcept {
+  return g_application.story().battle_ai_active() ? 1 : 0;
+}
+
+std::int32_t cc_engine_story_battle_ai_slot() noexcept {
+  return g_application.story().battle_ai_slot();
+}
+
+std::int32_t cc_engine_story_battle_turn_side() noexcept {
+  return g_application.story().battle_turn_side();
+}
+
+std::int32_t cc_engine_story_battle_round() noexcept {
+  return g_application.story().battle_round();
+}
+
 std::int32_t cc_engine_story_battle_camera_x() noexcept {
   return g_application.story().battle_camera_x();
 }
@@ -892,6 +908,10 @@ std::int32_t cc_engine_story_battle_test_settle_side(
     std::int32_t first_slot, std::int32_t slot_limit) noexcept {
   return g_application.story().settle_battle_side_stats_for_testing(
       first_slot, slot_limit);
+}
+
+std::int32_t cc_engine_story_battle_test_begin_enemy_turn() noexcept {
+  return g_application.story().begin_enemy_turn_for_testing() ? 1 : 0;
 }
 
 std::int32_t cc_engine_story_battle_test_actor_experience(

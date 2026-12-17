@@ -520,7 +520,7 @@ async function start() {
   // parity tests advance native media boundaries without adding URL switches or
   // user-visible controls to the game surface.
   Object.defineProperty(window, "caocaoWebTarget", {
-    value: Object.freeze({ engine, render }),
+    value: Object.freeze({ engine, render, loadStory }),
     enumerable: false,
   });
 

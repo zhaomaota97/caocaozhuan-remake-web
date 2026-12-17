@@ -399,6 +399,50 @@ assert.match(scenarioText, /胜利条件/);
 assert.match(scenarioText, /击毙张宝和张梁/);
 assert.match(scenarioText, /回合数超过20/);
 
+const aiBefore = Array.from({ length: 115 }, (_, slot) => ({
+  slot,
+  status: engine._cc_engine_story_battle_actor_status(slot),
+  x: engine._cc_engine_story_battle_actor_x(slot),
+  y: engine._cc_engine_story_battle_actor_y(slot),
+  hp: engine._cc_engine_story_battle_actor_hp(slot),
+}));
+assert.equal(engine._cc_engine_story_battle_test_begin_enemy_turn(), 1);
+const aiSlots = [];
+for (let index = 0; index < 50000 && engine._cc_engine_story_battle_ai_active(); index += 1) {
+  storyTime += 50;
+  engine._cc_engine_update(storyTime);
+  const slot = engine._cc_engine_story_battle_ai_slot();
+  if (slot >= 0 && !aiSlots.includes(slot)) aiSlots.push(slot);
+}
+assert.equal(engine._cc_engine_story_battle_ai_active(), 0);
+assert.equal(engine._cc_engine_story_battle_turn_side(), 0);
+assert.equal(engine._cc_engine_story_battle_round(), 2);
+assert.ok(aiSlots.length > 0, "enemy AI selected no actors");
+const aiCells = new Set();
+let aiMoved = 0;
+let aiDamagedAllies = 0;
+for (const before of aiBefore) {
+  if (before.status !== 2) continue;
+  const x = engine._cc_engine_story_battle_actor_x(before.slot);
+  const y = engine._cc_engine_story_battle_actor_y(before.slot);
+  if (x >= terrainWidth || y >= terrainHeight) continue;
+  const cell = `${x},${y}`;
+  assert.equal(aiCells.has(cell), false, `enemy AI overlap at ${cell}`);
+  aiCells.add(cell);
+  assert.equal(
+    engine._cc_engine_story_battle_occupancy(y * terrainWidth + x),
+    before.slot,
+    `stale enemy occupancy for slot ${before.slot}`,
+  );
+  if (x !== before.x || y !== before.y) aiMoved += 1;
+  if (before.slot < 0x23 &&
+      engine._cc_engine_story_battle_actor_hp(before.slot) < before.hp) {
+    aiDamagedAllies += 1;
+  }
+}
+assert.ok(aiMoved > 0, "enemy AI completed without moving any actor");
+console.log(`PASS: enemy AI selected ${aiSlots.length}, moved ${aiMoved}, damaged ${aiDamagedAllies}`);
+
 engine._cc_engine_set_focus(0);
 engine._cc_engine_set_pointer(firstX, firstY);
 assert.equal(engine._cc_engine_hovered_menu(), -1);

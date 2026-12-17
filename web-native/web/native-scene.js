@@ -1535,6 +1535,18 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
   context.canvas.dataset.battleActors = String(battleActors.length);
   context.canvas.dataset.battleMapReady = scene.battleMap ? '1' : '0';
   context.canvas.dataset.battlePhase = String(engine._cc_engine_story_battle_phase());
+  context.canvas.dataset.battleAiActive = String(
+    engine._cc_engine_story_battle_ai_active(),
+  );
+  context.canvas.dataset.battleAiSlot = String(
+    engine._cc_engine_story_battle_ai_slot(),
+  );
+  context.canvas.dataset.battleTurnSide = String(
+    engine._cc_engine_story_battle_turn_side(),
+  );
+  context.canvas.dataset.battleRound = String(
+    engine._cc_engine_story_battle_round(),
+  );
   context.canvas.dataset.battleCameraX = String(engine._cc_engine_story_battle_camera_x());
   context.canvas.dataset.battleCameraY = String(engine._cc_engine_story_battle_camera_y());
   context.canvas.dataset.battleHoverX = String(engine._cc_engine_story_battle_hover_x());

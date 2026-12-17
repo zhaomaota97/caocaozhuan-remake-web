@@ -180,6 +180,7 @@ class StoryRuntime {
   bool settle_battle_actor_stats_for_testing(std::int32_t slot) noexcept;
   std::int32_t settle_battle_side_stats_for_testing(
       std::int32_t first_slot, std::int32_t slot_limit) noexcept;
+  bool begin_enemy_turn_for_testing() noexcept;
   std::int32_t battle_actor_unit_experience_for_testing(
       std::int32_t slot) const noexcept;
   std::int32_t battle_actor_equipment_level_for_testing(
@@ -219,6 +220,12 @@ class StoryRuntime {
   std::int32_t battle_hover_slot() const noexcept { return battle_hover_slot_; }
   std::int32_t battle_selected_slot() const noexcept { return battle_selected_slot_; }
   std::int32_t battle_phase() const noexcept { return battle_phase_; }
+  bool battle_ai_active() const noexcept { return battle_ai_active_; }
+  std::int32_t battle_ai_slot() const noexcept { return battle_ai_slot_; }
+  std::int32_t battle_turn_side() const noexcept {
+    return battle_ai_active_ ? 1 : 0;
+  }
+  std::int32_t battle_round() const noexcept { return battle_round_; }
   std::int32_t battle_camera_x() const noexcept { return battle_camera_x_; }
   std::int32_t battle_camera_y() const noexcept { return battle_camera_y_; }
   bool battle_camera_motion_active() const noexcept {
@@ -453,6 +460,15 @@ class StoryRuntime {
   void initialize_battle_camera() noexcept;
   void update_battle_camera(std::uint8_t direction) noexcept;
   void update_battle_interaction() noexcept;
+  void update_battle_ai() noexcept;
+  void begin_enemy_turn() noexcept;
+  void finish_enemy_turn() noexcept;
+  bool begin_battle_ai_actor(std::int32_t slot) noexcept;
+  void finish_battle_ai_actor(std::int32_t acted_slot) noexcept;
+  bool battle_attack_reaches(
+      std::int32_t attacker_slot, std::int32_t attacker_x,
+      std::int32_t attacker_y, std::int32_t target_slot) const noexcept;
+  std::vector<std::uint8_t> battle_ai_action_order() const noexcept;
   void select_battle_actor(std::int32_t slot) noexcept;
   void begin_battle_movement(std::int32_t x, std::int32_t y) noexcept;
   void finish_battle_movement_step() noexcept;
@@ -606,6 +622,14 @@ class StoryRuntime {
   std::int32_t battle_hover_slot_{-1};
   std::int32_t battle_selected_slot_{-1};
   std::int32_t battle_phase_{0};
+  bool battle_ai_active_{false};
+  std::int32_t battle_ai_slot_{-1};
+  std::int32_t battle_ai_target_slot_{-1};
+  std::int32_t battle_ai_target_x_{-1};
+  std::int32_t battle_ai_target_y_{-1};
+  std::vector<std::uint8_t> battle_ai_order_;
+  std::size_t battle_ai_order_offset_{0};
+  std::int32_t battle_round_{1};
   std::int32_t battle_camera_x_{0};
   std::int32_t battle_camera_y_{0};
   std::vector<StoryBattleCameraStep> battle_camera_steps_;
