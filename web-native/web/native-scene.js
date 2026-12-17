@@ -2336,6 +2336,8 @@ export async function loadNativeScene(engine) {
   );
   let activePalette = expandNativeScenePalette(initialNativeScenePalette, systemPalette);
   let activePaletteLookup = buildPaletteLookup(activePalette);
+  let activePaletteRevision = 0;
+  const strategyRangeFrameCache = new Map();
   let activePortraitPalette = portraitPaletteForMap(0);
   let sceneDerivedAssets = null;
   const resources = new Map();
@@ -2547,6 +2549,8 @@ export async function loadNativeScene(engine) {
     nativeScenePalette = Uint8Array.from(nativePalette);
     activePalette = expandNativeScenePalette(nativePalette, systemPalette);
     activePaletteLookup = buildPaletteLookup(activePalette);
+    activePaletteRevision += 1;
+    strategyRangeFrameCache.clear();
     if (mapId !== undefined) activePortraitPalette = portraitPaletteForMap(mapId);
     actorBankCache.clear();
     battleActorBankCache.clear();
@@ -2672,16 +2676,26 @@ export async function loadNativeScene(engine) {
         loadBytes('runtime-game/Unit_spc.e5'),
         loadBytes('runtime-game/Item.e5'),
         loadJsonAsset('strategy-menu/effects.json'),
+        loadJsonAsset('strategy-menu/details.json'),
         loadJsonAsset('strategy-menu/header-glyphs.json'),
         loadJsonAsset('party-setup/progress-brushes.json'),
-        Promise.all(Array.from({ length: 31 }, (_, index) =>
+        Promise.all(Array.from({ length: 62 }, (_, index) =>
           loadImageAsset(
-            `strategy-menu/mgcicon/${String(index * 2).padStart(4, '0')}.png`,
+            `strategy-menu/mgcicon/${String(index).padStart(4, '0')}.png`,
+          ))),
+        Promise.all(Array.from({ length: 16 }, (_, index) =>
+          loadBytes(
+            `strategy-detail/Hitarea/resource_${String(index).padStart(4, '0')}.bin`,
+          ))),
+        Promise.all(Array.from({ length: 10 }, (_, index) =>
+          loadBytes(
+            `strategy-detail/Effarea/resource_${String(index).padStart(4, '0')}.bin`,
           ))),
       ]).then(([
         movementBytes, menuClient, menuControls, menuCancel, attackBytes,
-        specialBytes, itemBytes, strategyEffects, strategyHeader,
-        strategyProgressData, strategyIcons,
+        specialBytes, itemBytes, strategyEffects, strategyDetails,
+        strategyHeader, strategyProgressData, strategyIcons,
+        hitareaBytes, effareaBytes,
       ]) => {
         movementContainer = openE5Container(movementBytes);
         attackContainer = openE5Container(attackBytes);
@@ -2701,6 +2715,9 @@ export async function loadNativeScene(engine) {
             effects: new Map(
               strategyEffects.effects.map((row) => [row.effectId, row]),
             ),
+            details: new Map(
+              strategyDetails.effects.map((row) => [row.effectId, row]),
+            ),
             header: strategyHeader,
             headerCanvases: new Map(),
             progressBrushes: new Map(
@@ -2715,7 +2732,22 @@ export async function loadNativeScene(engine) {
                 ),
               ]),
             ),
-            icons: new Map(strategyIcons.map((image, index) => [index, image])),
+            icons: new Map(
+              strategyIcons
+                .filter((_, index) => index % 2 === 0)
+                .map((image, index) => [index, image]),
+            ),
+            largeIcons: new Map(
+              strategyIcons
+                .filter((_, index) => index % 2 === 1)
+                .map((image, index) => [index, image]),
+            ),
+            hitareas: new Map(
+              hitareaBytes.map((bytes, index) => [index, bytes]),
+            ),
+            effareas: new Map(
+              effareaBytes.map((bytes, index) => [index, bytes]),
+            ),
           },
         };
         return true;
@@ -2864,6 +2896,20 @@ export async function loadNativeScene(engine) {
     battleEntryTitle = canvas;
     return canvas;
   };
+  const strategyRangeFrame = (kind, index) => {
+    const source = kind === 'hit'
+      ? actionMenu?.strategy?.hitareas
+      : actionMenu?.strategy?.effareas;
+    const raw = source?.get(index);
+    if (!raw) return null;
+    const key = `${activePaletteRevision}:${kind}:${index}`;
+    let canvas = strategyRangeFrameCache.get(key);
+    if (!canvas) {
+      canvas = indexedCanvas(raw, 64, 64, activePalette, -1);
+      strategyRangeFrameCache.set(key, canvas);
+    }
+    return canvas;
+  };
   if (engine._cc_engine_story_scene_ready()) {
     await ensureSceneBackground(
       engine._cc_engine_story_scene_mode(),
@@ -2925,6 +2971,7 @@ export async function loadNativeScene(engine) {
     nativePaletteColor(index) {
       return nativePaletteRgb(activePalette, index);
     },
+    strategyRangeFrame,
     get battlePhaseTransition() {
       return battlePhaseTransition;
     },
@@ -5017,6 +5064,221 @@ function drawBattleStrategyMenu(context, engine, scene, clientX, clientY) {
   context.restore();
 }
 
+function nativeWrappedGlyphLines(text, cellWidth, maxWidth) {
+  const source = encodeNativeGbkText(text);
+  const maximumCells = Math.max(1, Math.floor(maxWidth / cellWidth));
+  const lines = [];
+  let line = [];
+  let cells = 0;
+  for (let index = 0; index < source.length; index += 1) {
+    const first = source[index];
+    const length = first >= 0x81 && index + 1 < source.length ? 2 : 1;
+    if (first === 0x0a) {
+      lines.push(Uint8Array.from(line));
+      line = [];
+      cells = 0;
+      continue;
+    }
+    const width = length === 2 ? 2 : 1;
+    if (cells > 0 && cells + width > maximumCells) {
+      lines.push(Uint8Array.from(line));
+      line = [];
+      cells = 0;
+    }
+    for (let part = 0; part < length; part += 1) line.push(source[index + part]);
+    index += length - 1;
+    cells += width;
+  }
+  if (line.length > 0 || lines.length === 0) lines.push(Uint8Array.from(line));
+  return lines;
+}
+
+function drawBattleStrategyDetail(context, engine, scene, clientX, clientY) {
+  if (engine._cc_engine_story_battle_strategy_detail_visible() === 0) return;
+  const effectId = engine._cc_engine_story_battle_strategy_detail_effect_id();
+  const strategy = scene.actionMenu?.strategy;
+  const effect = strategy?.effects.get(effectId);
+  const detail = strategy?.details.get(effectId);
+  if (!strategy || !effect || !detail) return;
+  const x = clientX + engine._cc_engine_story_battle_strategy_detail_x();
+  const y = clientY + engine._cc_engine_story_battle_strategy_detail_y();
+  const template = scene.nativeDialogs.templates.get(285);
+  if (!template) return;
+  const [clientXOffset, clientYOffset] =
+    template.nativeClientOriginPixels ?? [3, 3];
+  const [windowWidth, windowHeight] = template.nativeWindowPixels ?? [269, 222];
+  const [clientWidth, clientHeight] = template.nativeClientPixels ?? [263, 216];
+  const cellWidth = scene.dialogFont.cellWidth;
+  const controls = new Map(template.controls.map((control) => [control.id, control]));
+  const drawText = (text, rect, align = 'left') => {
+    const bytes = encodeNativeGbkText(text);
+    const textWidth = nativeTextDisplayUnits(bytes) * cellWidth;
+    const textX = align === 'center'
+      ? x + clientXOffset + rect[0] + Math.trunc((rect[2] - textWidth) / 2)
+      : align === 'right'
+        ? x + clientXOffset + rect[0] + rect[2] - textWidth
+        : x + clientXOffset + rect[0];
+    drawGlyphBytes(
+      context, scene.dialogFont, bytes, textX,
+      y + clientYOffset + rect[1], '#000000',
+      rect[2], cellWidth, rect[3],
+    );
+  };
+
+  context.save();
+  context.imageSmoothingEnabled = false;
+  context.fillStyle = '#e3e3e3';
+  context.fillRect(x, y, windowWidth, windowHeight);
+  context.fillStyle = '#ffffff';
+  context.fillRect(x + 1, y + 1, windowWidth - 2, windowHeight - 2);
+  const face = saveListSurface(scene, 'dialogFace');
+  fillNativePattern(
+    context, face, x + 2, y + 2, windowWidth - 4, windowHeight - 4, 0, 0,
+  );
+  context.fillStyle = '#696969';
+  context.fillRect(x + windowWidth - 1, y + 1, 1, windowHeight - 2);
+  context.fillStyle = '#7f7f7f';
+  context.fillRect(x + 1, y + windowHeight - 1, windowWidth - 2, 1);
+  fillNativePattern(
+    context, face, x + clientXOffset, y + clientYOffset,
+    clientWidth, clientHeight, 0, 0,
+  );
+  context.fillStyle = '#a0a0a0';
+  context.fillRect(x + clientXOffset, y + clientYOffset, clientWidth, 1);
+  context.fillRect(x + clientXOffset, y + clientYOffset, 1, clientHeight);
+  context.fillStyle = '#ffffff';
+  context.fillRect(
+    x + clientXOffset, y + clientYOffset + clientHeight - 1, clientWidth, 1,
+  );
+  context.fillRect(
+    x + clientXOffset + clientWidth - 1, y + clientYOffset, 1, clientHeight,
+  );
+
+  const drawGroupBox = (rect, label) => {
+    const left = x + clientXOffset + rect[0];
+    const top = y + clientYOffset + rect[1];
+    const right = left + Math.max(0, rect[2] - 2);
+    const bottom = top + Math.max(6, rect[3] - 2);
+    context.fillStyle = '#a0a0a0';
+    context.fillRect(left, top + 6, 7, 1);
+    context.fillRect(left, top + 6, 1, Math.max(0, bottom - top - 5));
+    context.fillRect(right, top + 6, 1, Math.max(0, bottom - top - 5));
+    context.fillRect(left, bottom, Math.max(0, right - left + 1), 1);
+    context.fillStyle = '#ffffff';
+    context.fillRect(left, top + rect[3] - 1, rect[2], 1);
+    const labelBytes = encodeNativeGbkText(label);
+    const labelWidth = nativeTextDisplayUnits(labelBytes) * cellWidth;
+    const labelRight = left + 9 + Math.ceil(labelWidth) + 2;
+    context.fillRect(left + 1, top + 7, rect[2] - 3, 1);
+    context.fillRect(left + 1, top + 7, 1, rect[3] - 9);
+    context.fillRect(left + rect[2] - 1, top + 7, 1, rect[3] - 9);
+    context.fillStyle = '#a0a0a0';
+    context.fillRect(labelRight, top + 6, Math.max(0, right - labelRight + 1), 1);
+    drawGlyphBytes(
+      context, scene.dialogFont, labelBytes, left + 9, top,
+      '#000000', labelWidth + 2, cellWidth, 12,
+    );
+  };
+
+  drawText('效果', [15, 57, 42, 12]);
+  drawText(':', [62, 57, 12, 12]);
+  drawText('消耗ＭＰ', [15, 75, 50, 12]);
+  drawText(':', [62, 74, 12, 12]);
+  drawGroupBox([189, 6, 68, 87], '可能范围');
+  drawGroupBox([189, 99, 68, 87], '影响范围');
+  const textRect = (id, fallback) => controls.get(id)?.nativeRectPixels ?? fallback;
+  for (const control of template.controls) {
+    const rect = control.nativeRectPixels;
+    const staticClass = control.windowClass === 'Static' ||
+      (typeof control.windowClass === 'object' &&
+        control.windowClass?.ordinal === 130);
+    if (!rect || !staticClass ||
+        ((control.style ?? 0) & 0x00800000) === 0) {
+      continue;
+    }
+    const left = x + clientXOffset + rect[0];
+    const top = y + clientYOffset + rect[1];
+    const type = (control.style ?? 0) & 0xf;
+    context.fillStyle = '#a0a0a0';
+    context.fillRect(left, top, rect[2], 1);
+    context.fillRect(left, top, 1, rect[3]);
+    if (type === 0) context.fillStyle = '#f0f0f0';
+    context.fillRect(left + rect[2] - 1, top + 1, 1, rect[3] - 1);
+    context.fillRect(left + 1, top + rect[3] - 1, rect[2] - 1, 1);
+  }
+  drawText(effect.name, textRect(1314, [59, 18, 96, 12]), 'center');
+  drawText(effect.effectText, textRect(1023, [72, 57, 53, 12]), 'center');
+  drawText(String(effect.cost), textRect(1010, [107, 75, 18, 12]), 'right');
+
+  const descriptionRect = textRect(1317, [6, 102, 177, 84]);
+  const lineHeight = 12;
+  nativeWrappedGlyphLines(detail.description, cellWidth, descriptionRect[2] - 2)
+    .slice(0, Math.floor(descriptionRect[3] / lineHeight))
+    .forEach((line, index) => {
+      drawGlyphBytes(
+        context, scene.dialogFont, line,
+        x + clientXOffset + descriptionRect[0] + 1,
+        y + clientYOffset + descriptionRect[1] + index * lineHeight,
+        '#000000', descriptionRect[2] - 2, cellWidth, lineHeight,
+      );
+    });
+
+  const largeIcon = strategy.largeIcons.get(detail.iconIndex);
+  const iconRect = textRect(1318, [18, 9, 30, 30]);
+  if (largeIcon) {
+    context.drawImage(
+      largeIcon,
+      x + clientXOffset + iconRect[0] +
+        Math.trunc((iconRect[2] - 30) / 2),
+      y + clientYOffset + iconRect[1] +
+        Math.trunc((iconRect[3] - 30) / 2),
+      30, 30,
+    );
+  }
+  const hitareaIndex = (detail.targetShape & 0xff) === 0xff
+    ? 0x10
+    : detail.targetShape & 0xff;
+  const effareaIndex = (detail.effectShape & 0xff) === 0xff
+    ? 1
+    : detail.effectShape & 0xff;
+  const hitarea = scene.strategyRangeFrame('hit', hitareaIndex);
+  const effarea = scene.strategyRangeFrame('effect', effareaIndex);
+  const hitRect = textRect(1319, [197, 21, 54, 65]);
+  const effectRect = textRect(1320, [197, 114, 54, 65]);
+  if (hitarea) {
+    context.drawImage(
+      hitarea, x + clientXOffset + hitRect[0], y + clientYOffset + hitRect[1],
+      hitRect[2], hitRect[3],
+    );
+  }
+  if (effarea) {
+    context.drawImage(
+      effarea, x + clientXOffset + effectRect[0],
+      y + clientYOffset + effectRect[1], effectRect[2], effectRect[3],
+    );
+  }
+
+  const confirmHovered =
+    engine._cc_engine_story_battle_strategy_detail_confirm_hovered() !== 0;
+  const confirmPressed =
+    engine._cc_engine_story_battle_strategy_detail_confirm_pressed() !== 0;
+  const confirmRect = textRect(2, [189, 191, 68, 20]);
+  const confirmX = x + clientXOffset + confirmRect[0];
+  const confirmY = y + clientYOffset + confirmRect[1];
+  drawStrategyMenuButton(
+    context, confirmX, confirmY, confirmRect[2], confirmRect[3], '',
+    confirmHovered, confirmPressed,
+  );
+  const confirmText = encodeNativeGbkText('确认');
+  const confirmWidth = nativeTextDisplayUnits(confirmText) * cellWidth;
+  drawGlyphBytes(
+    context, scene.dialogFont, confirmText,
+    confirmX + Math.trunc((confirmRect[2] - confirmWidth) / 2), confirmY + 2,
+    '#000000', confirmRect[2], cellWidth, confirmRect[3] - 3,
+  );
+  context.restore();
+}
+
 function paletteColor(scene, index, fallback = '#000000') {
   if (!scene.palette || index * 3 + 2 >= scene.palette.length) return fallback;
   const [red, green, blue] = nativePaletteRgb(scene.palette, index);
@@ -6210,6 +6472,7 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
     drawBattleStatSettlementPanel(context, engine, scene, clientX, clientY);
     drawBattleActionMenu(context, engine, scene, clientX, clientY);
     drawBattleStrategyMenu(context, engine, scene, clientX, clientY);
+    drawBattleStrategyDetail(context, engine, scene, clientX, clientY);
     drawBattlePhaseTransition(context, engine, scene, clientX, clientY);
     if (scene.drawBattleOpeningBanner(context, engine, clientX, clientY)) {
       context.canvas.dataset.battleOpening = String(
@@ -6271,6 +6534,12 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
   );
   context.canvas.dataset.battleStrategyHover = String(
     engine._cc_engine_story_battle_strategy_menu_hovered_row(),
+  );
+  context.canvas.dataset.battleStrategyDetail = String(
+    engine._cc_engine_story_battle_strategy_detail_visible(),
+  );
+  context.canvas.dataset.battleStrategyDetailEffect = String(
+    engine._cc_engine_story_battle_strategy_detail_effect_id(),
   );
   if (scene.drawBattleCondition(context, engine, clientX, clientY)) {
     context.canvas.dataset.battleCondition = String(

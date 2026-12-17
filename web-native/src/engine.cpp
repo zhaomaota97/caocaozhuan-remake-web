@@ -2027,6 +2027,30 @@ std::int32_t cc_engine_story_battle_strategy_menu_actor_slot() noexcept {
   return g_application.story().battle_strategy_menu_actor_slot();
 }
 
+std::int32_t cc_engine_story_battle_strategy_detail_visible() noexcept {
+  return g_application.story().battle_strategy_detail_visible() ? 1 : 0;
+}
+
+std::int32_t cc_engine_story_battle_strategy_detail_effect_id() noexcept {
+  return g_application.story().battle_strategy_detail_effect_id();
+}
+
+std::int32_t cc_engine_story_battle_strategy_detail_confirm_hovered() noexcept {
+  return g_application.story().battle_strategy_detail_confirm_hovered() ? 1 : 0;
+}
+
+std::int32_t cc_engine_story_battle_strategy_detail_confirm_pressed() noexcept {
+  return g_application.story().battle_strategy_detail_confirm_pressed() ? 1 : 0;
+}
+
+std::int32_t cc_engine_story_battle_strategy_detail_x() noexcept {
+  return g_application.story().battle_strategy_detail_x();
+}
+
+std::int32_t cc_engine_story_battle_strategy_detail_y() noexcept {
+  return g_application.story().battle_strategy_detail_y();
+}
+
 std::int32_t cc_engine_story_battle_strategy_menu_scroll(
     std::int32_t direction) noexcept {
   return g_application.story().scroll_battle_strategy_menu(direction) ? 1 : 0;

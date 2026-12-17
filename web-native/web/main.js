@@ -1309,7 +1309,11 @@ async function start() {
     const point = canvasPointToClient(engine, event);
     engine._cc_engine_set_pointer(point.x, point.y);
     engine._cc_engine_story_pointer_secondary();
-    canvas.dataset.secondaryAction = "cancel";
+    canvas.dataset.secondaryAction =
+      engine._cc_engine_story_battle_strategy_detail_visible() !== 0
+        ? "detail"
+        : "cancel";
+    render();
   });
   window.addEventListener("keydown", (event) => {
     if (engine._cc_engine_story_party_selection_pending() !== 0) {

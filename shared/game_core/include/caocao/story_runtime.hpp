@@ -829,6 +829,24 @@ class StoryRuntime {
   std::int32_t battle_strategy_menu_actor_slot() const noexcept {
     return battle_selected_slot_;
   }
+  bool battle_strategy_detail_visible() const noexcept {
+    return battle_strategy_detail_visible_;
+  }
+  std::int32_t battle_strategy_detail_effect_id() const noexcept {
+    return battle_strategy_detail_effect_id_;
+  }
+  bool battle_strategy_detail_confirm_hovered() const noexcept {
+    return battle_strategy_detail_confirm_hovered_;
+  }
+  bool battle_strategy_detail_confirm_pressed() const noexcept {
+    return battle_strategy_detail_confirm_pressed_;
+  }
+  std::int32_t battle_strategy_detail_x() const noexcept {
+    return battle_strategy_detail_x_;
+  }
+  std::int32_t battle_strategy_detail_y() const noexcept {
+    return battle_strategy_detail_y_;
+  }
   std::uint32_t scenario_record_unit_id(std::int32_t index) const noexcept;
   std::uint32_t party_identity(std::int32_t index) const noexcept;
   bool party_selection_pending() const noexcept { return party_selection_pending_; }
@@ -1136,6 +1154,9 @@ class StoryRuntime {
   void open_battle_strategy_menu() noexcept;
   void layout_battle_strategy_menu() noexcept;
   void close_battle_strategy_menu(bool restore_action_menu) noexcept;
+  void open_battle_strategy_detail(std::int32_t client_x,
+                                   std::int32_t client_y) noexcept;
+  void close_battle_strategy_detail() noexcept;
   void prepare_battle_action_menu() noexcept;
   void cancel_battle_interaction() noexcept;
   void begin_battle_attack(std::int32_t target_slot) noexcept;
@@ -1515,6 +1536,14 @@ class StoryRuntime {
   std::int32_t battle_strategy_menu_list_height_{240};
   std::int32_t battle_strategy_menu_cancel_x_{165};
   std::int32_t battle_strategy_menu_cancel_y_{264};
+  bool battle_strategy_detail_visible_{false};
+  std::int32_t battle_strategy_detail_effect_id_{-1};
+  bool battle_strategy_detail_confirm_hovered_{false};
+  bool battle_strategy_detail_confirm_pressed_{false};
+  std::int32_t battle_strategy_detail_x_{0};
+  std::int32_t battle_strategy_detail_y_{0};
+  std::int32_t pointer_x_{0};
+  std::int32_t pointer_y_{0};
   std::uint32_t battle_next_tick_ms_{0};
   std::int32_t battle_attack_root_slot_{-1};
   std::int32_t battle_attack_attacker_slot_{-1};

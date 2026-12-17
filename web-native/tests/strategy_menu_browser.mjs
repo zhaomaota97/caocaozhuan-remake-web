@@ -221,6 +221,22 @@ async function strategyCancelPoint(page) {
   });
 }
 
+async function strategyDetailConfirmPoint(page) {
+  return page.evaluate(() => {
+    const { engine } = window.caocaoWebTarget;
+    const canvas = document.querySelector('#game-window');
+    const bounds = canvas.getBoundingClientRect();
+    const x = engine._cc_engine_story_battle_strategy_detail_x() + 3 + 189 + 34;
+    const y = engine._cc_engine_story_battle_strategy_detail_y() + 3 + 191 + 10;
+    return {
+      x: bounds.left +
+        (x + engine._cc_engine_client_origin_x()) * bounds.width / canvas.width,
+      y: bounds.top +
+        (y + engine._cc_engine_client_origin_y()) * bounds.height / canvas.height,
+    };
+  });
+}
+
 try {
   const page = await browser.newPage({ viewport: { width: 800, height: 650 } });
   const pageErrors = [];
@@ -266,6 +282,70 @@ try {
   assert.equal(opened.listHeight, 240 + expectedRows * 17 + 18 - 238);
 
   const secondRow = await strategyRowPoint(page, 1);
+  await page.mouse.click(secondRow.x, secondRow.y, { button: 'right' });
+  await page.waitForTimeout(50);
+  const detail = await page.evaluate((expectedEffectId) => {
+    const { engine, render } = window.caocaoWebTarget;
+    render();
+    const canvas = document.querySelector('#game-window');
+    return {
+      expectedEffectId,
+      strategy: engine._cc_engine_story_battle_strategy_menu_visible(),
+      visible: engine._cc_engine_story_battle_strategy_detail_visible(),
+      effectId: engine._cc_engine_story_battle_strategy_detail_effect_id(),
+      x: engine._cc_engine_story_battle_strategy_detail_x(),
+      y: engine._cc_engine_story_battle_strategy_detail_y(),
+      dataset: canvas.dataset.battleStrategyDetail,
+      datasetEffect: canvas.dataset.battleStrategyDetailEffect,
+      secondary: canvas.dataset.secondaryAction,
+    };
+  }, opened.effectIds[1]);
+  assert.equal(detail.strategy, 0);
+  assert.equal(detail.visible, 1);
+  assert.equal(detail.effectId, detail.expectedEffectId);
+  assert.equal(detail.dataset, '1');
+  assert.equal(detail.datasetEffect, String(detail.expectedEffectId));
+  assert.equal(detail.secondary, 'detail');
+  assert.ok(detail.x >= 0 && detail.x <= 640 - 269, JSON.stringify(detail));
+  assert.ok(detail.y >= 0 && detail.y <= 440 - 222, JSON.stringify(detail));
+  await page.screenshot({ path: 'test-results/strategy-detail.png' });
+
+  const confirm = await strategyDetailConfirmPoint(page);
+  await page.mouse.move(confirm.x, confirm.y);
+  await page.waitForTimeout(30);
+  assert.equal(
+    await page.evaluate(() =>
+      window.caocaoWebTarget.engine._cc_engine_story_battle_strategy_detail_confirm_hovered()),
+    1,
+  );
+  await page.mouse.click(confirm.x, confirm.y);
+  await page.waitForTimeout(50);
+  const restoredByConfirm = await page.evaluate(() => ({
+    strategy: window.caocaoWebTarget.engine._cc_engine_story_battle_strategy_menu_visible(),
+    detail: window.caocaoWebTarget.engine._cc_engine_story_battle_strategy_detail_visible(),
+    count: window.caocaoWebTarget.engine._cc_engine_story_battle_strategy_menu_count(),
+  }));
+  assert.deepEqual(restoredByConfirm, {
+    strategy: 1,
+    detail: 0,
+    count: opened.count,
+  });
+
+  await page.mouse.click(secondRow.x, secondRow.y, { button: 'right' });
+  await page.waitForTimeout(40);
+  assert.equal(
+    await page.evaluate(() =>
+      window.caocaoWebTarget.engine._cc_engine_story_battle_strategy_detail_visible()),
+    1,
+  );
+  await page.mouse.click(secondRow.x, secondRow.y, { button: 'right' });
+  await page.waitForTimeout(40);
+  assert.equal(
+    await page.evaluate(() =>
+      window.caocaoWebTarget.engine._cc_engine_story_battle_strategy_menu_visible()),
+    1,
+  );
+
   await page.mouse.move(secondRow.x, secondRow.y);
   await page.waitForTimeout(50);
   assert.equal(
@@ -329,7 +409,7 @@ try {
   });
   assert.deepEqual(cancelled, { strategy: 0, actionMenu: 1, selected: -1 });
   assert.deepEqual(pageErrors, []);
-  console.log('PASS: native strategy menu opens resource 282, owns hover/selection and restores action menu');
+  console.log('PASS: native strategy menu opens resources 282/285, owns hover/selection and restores action menu');
 } finally {
   await browser.close();
 }

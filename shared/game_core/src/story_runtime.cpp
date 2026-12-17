@@ -1508,6 +1508,12 @@ void StoryRuntime::reset_battle_interaction() noexcept {
   battle_strategy_menu_scroll_row_ = 0;
   battle_strategy_menu_cancel_hovered_ = false;
   battle_strategy_menu_cancel_pressed_ = false;
+  battle_strategy_detail_visible_ = false;
+  battle_strategy_detail_effect_id_ = -1;
+  battle_strategy_detail_confirm_hovered_ = false;
+  battle_strategy_detail_confirm_pressed_ = false;
+  battle_strategy_detail_x_ = 0;
+  battle_strategy_detail_y_ = 0;
   battle_attack_root_slot_ = -1;
   battle_attack_attacker_slot_ = -1;
   battle_attack_target_slot_ = -1;
@@ -2670,6 +2676,10 @@ void StoryRuntime::select_battle_actor(std::int32_t slot) noexcept {
   battle_strategy_menu_scroll_row_ = 0;
   battle_strategy_menu_cancel_hovered_ = false;
   battle_strategy_menu_cancel_pressed_ = false;
+  battle_strategy_detail_visible_ = false;
+  battle_strategy_detail_effect_id_ = -1;
+  battle_strategy_detail_confirm_hovered_ = false;
+  battle_strategy_detail_confirm_pressed_ = false;
   battle_origin_x_ = actor.x;
   battle_origin_y_ = actor.y;
   battle_origin_direction_ = actor.direction;
@@ -2917,6 +2927,10 @@ void StoryRuntime::layout_battle_strategy_menu() noexcept {
 
 void StoryRuntime::close_battle_strategy_menu(bool restore_action_menu) noexcept {
   battle_strategy_menu_visible_ = false;
+  battle_strategy_detail_visible_ = false;
+  battle_strategy_detail_effect_id_ = -1;
+  battle_strategy_detail_confirm_hovered_ = false;
+  battle_strategy_detail_confirm_pressed_ = false;
   battle_strategy_menu_commands_.clear();
   battle_strategy_menu_selected_row_ = -1;
   battle_strategy_menu_hovered_row_ = -1;
@@ -2927,6 +2941,48 @@ void StoryRuntime::close_battle_strategy_menu(bool restore_action_menu) noexcept
   if (restore_action_menu && battle_selected_slot_ >= 0) {
     prepare_battle_action_menu();
   }
+}
+
+void StoryRuntime::open_battle_strategy_detail(std::int32_t client_x,
+                                               std::int32_t client_y) noexcept {
+  if (!battle_strategy_menu_visible_ || battle_strategy_menu_hovered_row_ < 0 ||
+      battle_strategy_menu_hovered_row_ >= battle_strategy_menu_count()) {
+    return;
+  }
+  constexpr std::int32_t kWindowWidth = 269;
+  constexpr std::int32_t kWindowHeight = 222;
+  battle_strategy_detail_effect_id_ =
+      battle_strategy_menu_effect_id(battle_strategy_menu_hovered_row_);
+  if (battle_strategy_detail_effect_id_ < 0) return;
+
+  // 0x46F9BA selects the cursor side, subtracts a vertically proportional
+  // amount and clamps only the vertical position to the 640x440 client.
+  battle_strategy_detail_x_ =
+      client_x >= kClientWidth / 2 ? client_x - kWindowWidth : client_x;
+  auto detail_y = client_y - client_y * kWindowHeight / kClientHeight;
+  detail_y = std::clamp(detail_y, 0, kClientHeight - kWindowHeight);
+  battle_strategy_detail_y_ = detail_y;
+  battle_strategy_detail_visible_ = true;
+  battle_strategy_detail_confirm_hovered_ = false;
+  battle_strategy_detail_confirm_pressed_ = false;
+  battle_strategy_menu_visible_ = false;
+  battle_strategy_menu_hovered_row_ = -1;
+  battle_strategy_menu_pressed_row_ = -1;
+  battle_strategy_menu_cancel_hovered_ = false;
+  battle_strategy_menu_cancel_pressed_ = false;
+}
+
+void StoryRuntime::close_battle_strategy_detail() noexcept {
+  if (!battle_strategy_detail_visible_) return;
+  battle_strategy_detail_visible_ = false;
+  battle_strategy_detail_effect_id_ = -1;
+  battle_strategy_detail_confirm_hovered_ = false;
+  battle_strategy_detail_confirm_pressed_ = false;
+  battle_strategy_menu_visible_ = battle_strategy_menu_count() > 0;
+  battle_strategy_menu_hovered_row_ = -1;
+  battle_strategy_menu_pressed_row_ = -1;
+  battle_strategy_menu_cancel_hovered_ = false;
+  battle_strategy_menu_cancel_pressed_ = false;
 }
 
 bool StoryRuntime::battle_action_menu_control_enabled(
@@ -4676,6 +4732,8 @@ void StoryRuntime::update(std::uint32_t now_ms) noexcept {
 }
 
 void StoryRuntime::set_pointer(std::int32_t client_x, std::int32_t client_y) noexcept {
+  pointer_x_ = client_x;
+  pointer_y_ = client_y;
   if (dialogue_visible_) {
     // 0x42D5F1 owns the input loop while the text record is open. The map
     // must not retain a battlefield hover underneath it.
@@ -4709,6 +4767,16 @@ void StoryRuntime::set_pointer(std::int32_t client_x, std::int32_t client_y) noe
     battle_hover_x_ = -1;
     battle_hover_y_ = -1;
     battle_hover_slot_ = -1;
+    if (battle_strategy_detail_visible_) {
+      battle_strategy_detail_confirm_hovered_ = false;
+      if (client_x >= battle_strategy_detail_x_ + 3 + 189 &&
+          client_x < battle_strategy_detail_x_ + 3 + 189 + 68 &&
+          client_y >= battle_strategy_detail_y_ + 3 + 191 &&
+          client_y < battle_strategy_detail_y_ + 3 + 191 + 20) {
+        battle_strategy_detail_confirm_hovered_ = true;
+      }
+      return;
+    }
     if (battle_phase_ == 3 && battle_strategy_menu_visible_) {
       battle_action_menu_hovered_ = -1;
       battle_strategy_menu_hovered_row_ = -1;
@@ -4837,7 +4905,7 @@ bool StoryRuntime::scroll_battlefield_camera(std::int32_t horizontal,
   // changing the view; only the ordinary battlefield owns camera movement.
   if (scene_mode_ != 3 || dialogue_visible_ || choice_visible_ ||
       battle_ai_active_ || battle_action_menu_visible_ ||
-      battle_strategy_menu_visible_ ||
+      battle_strategy_menu_visible_ || battle_strategy_detail_visible_ ||
       battle_phase_ == 5 || battle_phase_ == 6 || battle_phase_ == 7 ||
       victory_reward_visible_ || battle_condition_.active ||
       ui_media_active() || presentation_overlay_active()) {
@@ -4861,6 +4929,12 @@ void StoryRuntime::pointer_down() noexcept {
   }
   if (scene_mode_ == 3 && battle_ai_active_) return;
   if (scene_mode_ == 3 && !dialogue_visible_ && !choice_visible_ &&
+      battle_strategy_detail_visible_) {
+    battle_strategy_detail_confirm_pressed_ =
+        battle_strategy_detail_confirm_hovered_;
+    return;
+  }
+  if (scene_mode_ == 3 && !dialogue_visible_ && !choice_visible_ &&
       battle_phase_ == 3 && battle_strategy_menu_visible_) {
     battle_strategy_menu_pressed_row_ = battle_strategy_menu_hovered_row_;
     battle_strategy_menu_cancel_pressed_ =
@@ -4882,6 +4956,14 @@ void StoryRuntime::pointer_up() noexcept {
   if (victory_reward_visible_ || battle_condition_.active ||
       ui_media_active() || presentation_overlay_active()) return;
   if (scene_mode_ == 3 && battle_ai_active_) return;
+  if (scene_mode_ == 3 && !dialogue_visible_ && !choice_visible_ &&
+      battle_strategy_detail_visible_) {
+    const auto pressed = battle_strategy_detail_confirm_pressed_;
+    const auto hovered = battle_strategy_detail_confirm_hovered_;
+    battle_strategy_detail_confirm_pressed_ = false;
+    if (pressed && hovered) close_battle_strategy_detail();
+    return;
+  }
   if (scene_mode_ == 3 && !dialogue_visible_ && !choice_visible_ &&
       battle_phase_ == 3 && battle_strategy_menu_visible_) {
     const auto pressed = battle_strategy_menu_pressed_row_;
@@ -4988,7 +5070,15 @@ void StoryRuntime::pointer_secondary() noexcept {
   if (victory_reward_visible_ || battle_condition_.active) return;
   if (scene_mode_ != 3) return;
   if (battle_ai_active_) return;
+  if (battle_strategy_detail_visible_) {
+    close_battle_strategy_detail();
+    return;
+  }
   if (battle_strategy_menu_visible_) {
+    if (battle_strategy_menu_hovered_row_ >= 0) {
+      open_battle_strategy_detail(pointer_x_, pointer_y_);
+      return;
+    }
     close_battle_strategy_menu(true);
     return;
   }
