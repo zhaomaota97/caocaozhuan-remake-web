@@ -117,6 +117,8 @@ try {
     equip(identityA, 0, 0, 4, 10);
     equip(identityB, 0, 1, 5, 20);
     equip(identityA, 1, 2, 6, 30);
+    equip(identityB, 1, 53, 5, 25);
+    equip(identityA, 2, 40, 8, 0xff);
     equip(identityB, 2, 3, 7, 40);
 
     for (let item = 87; item <= 103; item += 1) {
@@ -157,6 +159,9 @@ try {
       firstEffect: canvas.dataset.itemOverviewFirstEffect,
       firstPrice: canvas.dataset.itemOverviewFirstPrice,
       firstSpecial: canvas.dataset.itemOverviewFirstSpecial,
+      levels: canvas.dataset.itemOverviewLevels,
+      experiences: canvas.dataset.itemOverviewExperiences,
+      attributes: canvas.dataset.itemOverviewAttributes,
       weaponListWidth: engine._cc_engine_native_dialog_control_width(1457),
       itemListWidth: engine._cc_engine_native_dialog_control_width(1003),
     };
@@ -166,6 +171,8 @@ try {
     { item: 0, owner: seeded.identityA, level: 4, experience: 10 },
     { item: 1, owner: seeded.identityB, level: 5, experience: 20 },
     { item: 2, owner: seeded.identityA, level: 6, experience: 30 },
+    { item: 53, owner: seeded.identityB, level: 5, experience: 25 },
+    { item: 40, owner: seeded.identityA, level: 8, experience: 0xff },
     { item: 3, owner: seeded.identityB, level: 7, experience: 40 },
   ]);
   assert.deepEqual({
@@ -178,18 +185,24 @@ try {
     firstEffect: seeded.firstEffect,
     firstPrice: seeded.firstPrice,
     firstSpecial: seeded.firstSpecial,
+    levels: seeded.levels,
+    experiences: seeded.experiences,
+    attributes: seeded.attributes,
     weaponListWidth: seeded.weaponListWidth,
     itemListWidth: seeded.itemListWidth,
   }, {
     resource: 325,
     tab: 0,
-    datasetRows: '4',
+    datasetRows: '6',
     columns: '0,12,3,5,1,2,10',
     activeListControl: '1457',
     activeListWidth: '461',
     firstEffect: '+40',
     firstPrice: '500',
     firstSpecial: '无',
+    levels: '4,5,6,--,8,7',
+    experiences: '10,20,30,--,MAX,40',
+    attributes: '\u5251,\u5251,\u5251,\u8f85\u52a9,\u94e0\u7532,\u67aa',
     weaponListWidth: 461,
     itemListWidth: 380,
   });
@@ -340,6 +353,7 @@ try {
       listControl: canvas.dataset.itemOverviewListControl,
       listWidth: canvas.dataset.itemOverviewListWidth,
       firstEffect: canvas.dataset.itemOverviewFirstEffect,
+      effects: canvas.dataset.itemOverviewEffects,
     };
   });
   assert.deepEqual(consumables, {
@@ -354,6 +368,7 @@ try {
     listControl: '1003',
     listWidth: '380',
     firstEffect: '+30',
+    effects: '+30,ALL,--',
   });
 
   const listTabState = await page.evaluate(() => {

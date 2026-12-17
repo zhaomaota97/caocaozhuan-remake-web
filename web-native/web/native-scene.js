@@ -1354,7 +1354,7 @@ function nativeItemEffectText(entry, level) {
   ]);
   if (dashCategories.has(effectCategory)) return '--';
   if (plusCategories.has(effectCategory)) {
-    return value === 0xff || value === 0 ? '--' : `+${value}`;
+    return value === 0xff ? 'ALL' : value === 0 ? '--' : `+${value}`;
   }
   if (effectCategory >= 0x15 && effectCategory <= 0x25 &&
       [0x15, 0x22, 0x23, 0x24, 0x25].includes(effectCategory)) {
@@ -1516,6 +1516,7 @@ function nativeItemOverviewRows(engine, catalog, tab, scene) {
       ? engine._cc_engine_item_overview_row_level(index)
       : null;
     const category = bytes[0x11] ?? 0xff;
+    const slotClass = nativeItemSlotClass(bytes);
     const price = (bytes[0x12] ?? 0xff) * 100;
     const stock = tab === 0
       ? 0
@@ -1524,8 +1525,9 @@ function nativeItemOverviewRows(engine, catalog, tab, scene) {
       id,
       name: entry.name,
       level,
+      slotClass,
       maxLevel: null,
-      attribute: entry.categoryLabel,
+      attribute: nativeItemCategoryLabel(bytes),
       effectLabel: tab === 0 ? '--' : nativeItemEffectLabel(entry),
       effect: nativeItemEffectText(entry, level),
       iconIndex: bytes[0x13] ?? 0xff,
@@ -1565,10 +1567,12 @@ const NATIVE_ROSTER_COLUMN_WIDTHS = Object.freeze([
 function nativeItemCellText(type, row) {
   switch (type) {
     case 0: return row.name;
-    case 1: return row.level === null ? '--' : String(row.level);
-    case 2: return row.experience === null
+    case 1: return row.level === null || row.slotClass === 2
       ? '--'
-      : row.experience === 0xff ? '---' : String(row.experience);
+      : String(row.level);
+    case 2: return row.experience === null || row.slotClass === 2
+      ? '--'
+      : row.experience === 0xff ? 'MAX' : String(row.experience);
     case 3: return row.attribute;
     case 4: return row.effectLabel;
     case 5: return row.effect;
@@ -2031,12 +2035,24 @@ function drawNativeItemOverviewDialog(context, engine, scene) {
   canvas.dataset.itemOverviewFirstEffect = rows[0]
     ? nativeItemCellText(5, rows[0])
     : '';
+  canvas.dataset.itemOverviewEffects = rows
+    .map((row) => nativeItemCellText(5, row))
+    .join(',');
   canvas.dataset.itemOverviewFirstPrice = rows[0]
     ? nativeItemCellText(6, rows[0])
     : '';
   canvas.dataset.itemOverviewFirstSpecial = rows[0]
     ? nativeItemCellText(10, rows[0])
     : '';
+  canvas.dataset.itemOverviewLevels = rows
+    .map((row) => nativeItemCellText(1, row))
+    .join(',');
+  canvas.dataset.itemOverviewExperiences = rows
+    .map((row) => nativeItemCellText(2, row))
+    .join(',');
+  canvas.dataset.itemOverviewAttributes = rows
+    .map((row) => nativeItemCellText(3, row))
+    .join(',');
   return true;
 }
 
