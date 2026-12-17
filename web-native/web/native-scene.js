@@ -1,5 +1,9 @@
 import { openE5Container, readE5Resource } from './e5-container.js';
 import { decodeNativeIndexedPng } from './indexed-png.js';
+import {
+  blendNativeIndexedPixels,
+  nativePaletteRgb,
+} from './native-indexed-blend.js';
 import { nativePlaybackNowMs } from './playback-clock.js';
 
 const ASSET_ROOT = "assets/native-scene/";
@@ -46,15 +50,6 @@ function base64Bytes(text) {
 
 function asciiBytes(text) {
   return Uint8Array.from(text, (value) => value.charCodeAt(0));
-}
-
-function paletteRgb(palette, index) {
-  const offset = index * 3;
-  return [
-    palette[offset + 1] & 0xf0,
-    palette[offset + 2] & 0xf0,
-    palette[offset] & 0xf0,
-  ];
 }
 
 function expandNativeScenePalette(nativePalette, systemPalette) {
@@ -201,7 +196,7 @@ function indexedSpriteCanvas(
   canvas.height = height;
   const context = canvas.getContext('2d');
   const image = context.createImageData(width, height);
-  const colors = Array.from({ length: 256 }, (_, index) => paletteRgb(palette, index));
+  const colors = Array.from({ length: 256 }, (_, index) => nativePaletteRgb(palette, index));
   for (let pixel = 0; pixel < width * height; pixel += 1) {
     let index = source[offset + pixel];
     for (const strength of flashStages) {
@@ -226,7 +221,7 @@ function indexedCanvas(pixels, width, height, palette, transparentIndex = -1) {
   canvas.height = height;
   const context = canvas.getContext("2d");
   const image = context.createImageData(width, height);
-  const colors = Array.from({ length: 256 }, (_, index) => paletteRgb(palette, index));
+  const colors = Array.from({ length: 256 }, (_, index) => nativePaletteRgb(palette, index));
   for (let index = 0; index < pixels.length; index += 1) {
     const value = pixels[index];
     const target = index * 4;
@@ -246,7 +241,7 @@ function patternCanvas(source, width, height, palette) {
   canvas.height = height;
   const context = canvas.getContext('2d');
   const image = context.createImageData(width, height);
-  const colors = Array.from({ length: 256 }, (_, index) => paletteRgb(palette, index));
+  const colors = Array.from({ length: 256 }, (_, index) => nativePaletteRgb(palette, index));
   for (let index = 0; index < source.length; index += 1) {
     const color = colors[source[index]];
     const target = index * 4;
@@ -311,7 +306,7 @@ function tileMajorCanvas(source, width, height, palette) {
   canvas.height = height;
   const context = canvas.getContext('2d');
   const image = context.createImageData(width, height);
-  const colors = Array.from({ length: 256 }, (_, index) => paletteRgb(palette, index));
+  const colors = Array.from({ length: 256 }, (_, index) => nativePaletteRgb(palette, index));
   const tileWidth = 8;
   const tileHeight = 8;
   let sourceOffset = 0;
@@ -344,7 +339,7 @@ function linearCanvas(source, width, height, palette) {
   canvas.height = height;
   const context = canvas.getContext('2d');
   const image = context.createImageData(width, height);
-  const colors = Array.from({ length: 256 }, (_, index) => paletteRgb(palette, index));
+  const colors = Array.from({ length: 256 }, (_, index) => nativePaletteRgb(palette, index));
   if (source.length < width * height) {
     throw new Error(`Unexpected linear map length: ${source.length}/${width * height}`);
   }
@@ -1029,7 +1024,7 @@ export async function loadNativeScene(engine) {
       tailLeft: indexedTile(mark, 0x198c0, 16, 16, activePalette, 0),
       leftCap: indexedTile(mark, 0x19ac0, 16, 64, activePalette, 0),
       rightCap: indexedTile(mark, 0x19ec0, 16, 64, activePalette, 0),
-      moveHatch: checkerHatch(paletteRgb(activePalette, 0x5a)),
+      moveHatch: checkerHatch(nativePaletteRgb(activePalette, 0x5a)),
       attackCursor: indexedTile(mark, 0x0cc0, 48, 48, activePalette, 0),
       hoverCursor: indexedTile(mark, 0x1ec0, 48, 48, activePalette, 0),
       targetPanelResources,
@@ -1576,7 +1571,7 @@ function drawDialogue(context, engine, scene, clientX, clientY) {
     context, scene.nameFont, speaker, panelX + contentOffset + 16, panelY + 6,
     "#0000f0", 288, 8, 16,
   );
-  const body = paletteRgb(scene.palette, 0x1f);
+  const body = nativePaletteRgb(scene.palette, 0x1f);
   const bodyColor = `rgb(${body[0]},${body[1]},${body[2]})`;
   drawGlyphBytes(
     context, scene.dialogFont, text, panelX + contentOffset + 32, panelY + 24,
@@ -1611,9 +1606,9 @@ function drawChoice(context, engine, scene, clientX, clientY) {
   const hovered = engine._cc_engine_story_choice_hovered();
   const pressed = engine._cc_engine_story_choice_pressed();
   const count = engine._cc_engine_story_choice_count();
-  const normal = paletteRgb(scene.palette, 0x1f);
-  const alternate = paletteRgb(scene.palette, 0x12);
-  const selected = paletteRgb(scene.palette, 0x28);
+  const normal = nativePaletteRgb(scene.palette, 0x1f);
+  const alternate = nativePaletteRgb(scene.palette, 0x12);
+  const selected = nativePaletteRgb(scene.palette, 0x28);
   for (let index = 0; index < count; index += 1) {
     if (index === hovered || index === pressed) {
       const color = index === pressed ? selected : alternate;
@@ -1896,44 +1891,17 @@ function drawBattleRemovalFade(
     frameIndex * BATTLE_TILE * BATTLE_TILE,
     (frameIndex + 1) * BATTLE_TILE * BATTLE_TILE,
   );
-  const output = new Uint8Array(destination.length);
   const opacity = engine._cc_engine_story_battle_removal_frame_opacity(frameIndex) & 0xff;
-  const indexed = (index) => lookup[
-    (palette[index * 3] ?? 0) * 256 +
-    (palette[index * 3 + 1] ?? 0) * 16 +
-    (palette[index * 3 + 2] ?? 0)
-  ] ?? 0;
-  if (opacity === 0) {
-    for (let pixel = 0; pixel < output.length; pixel += 1) {
-      const index = source[pixel];
-      output[pixel] = index === 0 ? destination[pixel] : indexed(index);
-    }
-  } else {
-    for (let pixel = 0; pixel < output.length; pixel += 1) {
-      const index = source[pixel];
-      if (index === 0) {
-        output[pixel] = destination[pixel];
-        continue;
-      }
-      const sourceA = palette[index * 3] ?? 0;
-      const sourceB = palette[index * 3 + 1] ?? 0;
-      const sourceC = palette[index * 3 + 2] ?? 0;
-      const intensity = Math.trunc((0x2d - (sourceA + sourceB + sourceC)) / 3) + 1;
-      const weight = (opacity * Math.max(0, 0x100 - intensity * 0)) >>> 4;
-      if (weight === 0) {
-        output[pixel] = indexed(index);
-        continue;
-      }
-      const blend = (channel) => Math.min(
-        15,
-        Math.trunc((
-          (palette[destination[pixel] * 3 + channel] ?? 0) * weight +
-          (palette[index * 3 + channel] ?? 0) * (0x100 - weight)
-        ) / 0x100),
-      );
-      output[pixel] = lookup[blend(0) * 0x100 + blend(1) * 0x10 + blend(2)] ?? 0;
-    }
-  }
+  const output = blendNativeIndexedPixels({
+    width: BATTLE_TILE,
+    height: BATTLE_TILE,
+    source,
+    destination,
+    palette,
+    lookup,
+    opacity,
+    invert: true,
+  });
   const canvas = document.createElement('canvas');
   canvas.width = BATTLE_TILE;
   canvas.height = BATTLE_TILE;
@@ -1942,9 +1910,10 @@ function drawBattleRemovalFade(
   for (let pixel = 0; pixel < output.length; pixel += 1) {
     const index = output[pixel];
     const offset = pixel * 4;
-    image.data[offset] = palette[index * 3 + 1] * 16;
-    image.data[offset + 1] = palette[index * 3 + 2] * 16;
-    image.data[offset + 2] = palette[index * 3] * 16;
+    const [red, green, blue] = nativePaletteRgb(palette, index);
+    image.data[offset] = red;
+    image.data[offset + 1] = green;
+    image.data[offset + 2] = blue;
     image.data[offset + 3] = 255;
   }
   frameContext.putImageData(image, 0, 0);
@@ -2059,7 +2028,7 @@ function drawBattleActionMenu(context, engine, scene, clientX, clientY) {
 
 function paletteColor(scene, index, fallback = '#000000') {
   if (!scene.palette || index * 3 + 2 >= scene.palette.length) return fallback;
-  const [red, green, blue] = paletteRgb(scene.palette, index);
+  const [red, green, blue] = nativePaletteRgb(scene.palette, index);
   return `rgb(${red},${green},${blue})`;
 }
 
