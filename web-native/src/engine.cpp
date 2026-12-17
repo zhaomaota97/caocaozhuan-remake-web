@@ -257,6 +257,72 @@ std::int32_t cc_engine_native_dialog_confirm_height() noexcept {
   return g_application.native_dialog_confirm_rect().height;
 }
 
+std::int32_t cc_engine_native_dialog_cancel_x() noexcept {
+  return g_application.native_dialog_cancel_rect().x;
+}
+
+std::int32_t cc_engine_native_dialog_cancel_y() noexcept {
+  return g_application.native_dialog_cancel_rect().y;
+}
+
+std::int32_t cc_engine_native_dialog_cancel_width() noexcept {
+  return g_application.native_dialog_cancel_rect().width;
+}
+
+std::int32_t cc_engine_native_dialog_cancel_height() noexcept {
+  return g_application.native_dialog_cancel_rect().height;
+}
+
+std::int32_t cc_engine_native_dialog_control_x(std::int32_t control_id) noexcept {
+  return g_application.native_dialog_control_rect(control_id).x;
+}
+
+std::int32_t cc_engine_native_dialog_control_y(std::int32_t control_id) noexcept {
+  return g_application.native_dialog_control_rect(control_id).y;
+}
+
+std::int32_t cc_engine_native_dialog_control_width(
+    std::int32_t control_id) noexcept {
+  return g_application.native_dialog_control_rect(control_id).width;
+}
+
+std::int32_t cc_engine_native_dialog_control_height(
+    std::int32_t control_id) noexcept {
+  return g_application.native_dialog_control_rect(control_id).height;
+}
+
+std::int32_t cc_engine_native_dialog_control_state(
+    std::int32_t control_id) noexcept {
+  return g_application.native_dialog_control_state(control_id);
+}
+
+std::int32_t cc_engine_environment_combo_open() noexcept {
+  return g_application.environment_combo_open() ? 1 : 0;
+}
+
+std::int32_t cc_engine_environment_combo_hovered_option() noexcept {
+  return g_application.environment_combo_hovered_option();
+}
+
+const char* cc_engine_environment_dialogue_pattern_label(
+    std::int32_t index) noexcept {
+  return text_or_empty(
+      g_application.environment_dialogue_pattern_label(index));
+}
+
+std::int32_t cc_engine_environment_dialogue_pattern_label_size(
+    std::int32_t index) noexcept {
+  return g_application.environment_dialogue_pattern_label_size(index);
+}
+
+std::int32_t cc_engine_environment_music_enabled() noexcept {
+  return g_application.environment_music_enabled() ? 1 : 0;
+}
+
+std::int32_t cc_engine_environment_sound_enabled() noexcept {
+  return g_application.environment_sound_enabled() ? 1 : 0;
+}
+
 const char* cc_engine_window_title() noexcept { return g_application.window_title(); }
 
 const char* cc_engine_presentation_asset() noexcept {

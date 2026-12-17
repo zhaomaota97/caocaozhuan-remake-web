@@ -176,11 +176,15 @@ function pollAudio(engine) {
     const path = engine.UTF8ToString(engine._cc_engine_audio_asset());
     const loop = engine._cc_engine_audio_loop() !== 0;
     if (type === 1) {
-      startMusic(path, loop);
+      if (engine._cc_engine_environment_music_enabled() !== 0) {
+        startMusic(path, loop);
+      }
     } else if (type === 2) {
       stopMusic();
     } else if (type === 3) {
-      playSound(path);
+      if (engine._cc_engine_environment_sound_enabled() !== 0) {
+        playSound(path);
+      }
     }
     canvas.dataset.lastAudio = `${type}:${path}`;
   }
@@ -195,6 +199,7 @@ function pollBattleAttackSound(engine) {
   lastBattleAttackSoundSerial = serial;
   const id = engine._cc_engine_story_battle_attack_sound_id();
   if (id < 0) return;
+  if (engine._cc_engine_environment_sound_enabled() === 0) return;
   const path = `assets/audio/native/se${String(id).padStart(2, '0')}.wav`;
   playSound(path);
   canvas.dataset.lastBattleAttackSound = `${id}:${path}`;
@@ -206,6 +211,7 @@ function pollBattleRemovalSound(engine) {
   lastBattleRemovalSoundSerial = serial;
   const id = engine._cc_engine_story_battle_removal_sound_id();
   if (id < 0) return;
+  if (engine._cc_engine_environment_sound_enabled() === 0) return;
   const path = `assets/audio/native/se${String(id).padStart(2, '0')}.wav`;
   playSound(path);
   canvas.dataset.lastBattleRemovalSound = `${id}:${path}`;
@@ -501,7 +507,8 @@ async function start() {
     const command = engine._cc_engine_take_command();
     if (command !== 0) {
       canvas.dataset.command = String(command);
-    } else if (engine._cc_engine_stage() === 4) {
+    } else if (engine._cc_engine_stage() === 4 &&
+               engine._cc_engine_native_dialog_visible() === 0) {
       engine._cc_engine_story_advance();
     }
   });

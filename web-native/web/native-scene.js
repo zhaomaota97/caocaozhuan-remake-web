@@ -334,6 +334,46 @@ function drawNativeMenuGlyphs(context, engine, scene, pointer, length, x, y, col
   drawGlyphBytes(context, scene.dialogFont, bytes, x, y, color, 0x180, 8, 16);
 }
 
+function imagePatchDiff(first, firstX, firstY, second, secondX, secondY,
+                        width, height) {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  const sample = (image, x, y) => {
+    context.clearRect(0, 0, width, height);
+    context.drawImage(image, x, y, width, height, 0, 0, width, height);
+    return context.getImageData(0, 0, width, height).data;
+  };
+  const before = sample(first, firstX, firstY);
+  const after = sample(second, secondX, secondY);
+  const pixels = [];
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const offset = (y * width + x) * 4;
+      if (before[offset] === after[offset] &&
+          before[offset + 1] === after[offset + 1] &&
+          before[offset + 2] === after[offset + 2] &&
+          before[offset + 3] === after[offset + 3]) continue;
+      pixels.push({
+        x,
+        y,
+        selected: Array.from(before.subarray(offset, offset + 4)),
+        cleared: Array.from(after.subarray(offset, offset + 4)),
+      });
+    }
+  }
+  return pixels;
+}
+
+function drawNativeControlPatch(context, x, y, pixels, selected) {
+  for (const pixel of pixels) {
+    const color = selected ? pixel.selected : pixel.cleared;
+    context.fillStyle = `rgba(${color[0]},${color[1]},${color[2]},${color[3] / 255})`;
+    context.fillRect(x + pixel.x, y + pixel.y, 1, 1);
+  }
+}
+
 export function drawNativeApplicationMenu(context, engine, scene, clientX) {
   if (!scene) return;
   const openRoot = engine._cc_engine_top_menu_open_root();
@@ -424,7 +464,7 @@ export function drawNativeDialog(context, engine, scene) {
   canvas.dataset.nativeDialogPressedControl = String(
     engine._cc_engine_native_dialog_pressed_control(),
   );
-  if (resource !== 348 || !scene.nativeDialogs) return;
+  if ((resource !== 348 && resource !== 107) || !scene.nativeDialogs) return;
 
   const x = engine._cc_engine_client_origin_x() +
     engine._cc_engine_native_dialog_x();
@@ -438,20 +478,31 @@ export function drawNativeDialog(context, engine, scene) {
     engine._cc_engine_native_dialog_client_y();
   const clientWidth = engine._cc_engine_native_dialog_client_width();
   const clientHeight = engine._cc_engine_native_dialog_client_height();
-  const caption = engine._cc_engine_focused()
-    ? scene.nativeDialogs.versionInfoCaptionActive
-    : scene.nativeDialogs.versionInfoCaptionInactive;
+  const active = engine._cc_engine_focused();
+  const caption = resource === 107
+    ? (active
+      ? scene.nativeDialogs.environmentActive
+      : scene.nativeDialogs.environmentInactive)
+    : (active
+      ? scene.nativeDialogs.versionInfoCaptionActive
+      : scene.nativeDialogs.versionInfoCaptionInactive);
+  const client = resource === 107
+    ? scene.nativeDialogs.environmentClient
+    : scene.nativeDialogs.versionInfoClient;
 
   context.fillStyle = '#000000';
   context.fillRect(x, y + 31, width, height - 31);
   context.drawImage(
-    scene.nativeDialogs.versionInfoClient,
+    client,
     clientX,
     clientY,
     clientWidth,
     clientHeight,
   );
-  context.drawImage(caption, x, y, width, 31);
+  context.drawImage(caption, 0, 0, width, 31, x, y, width, 31);
+  if (resource === 107) {
+    drawEnvironmentDialogControls(context, engine, scene, clientX, clientY);
+  }
 
   canvas.dataset.nativeDialogX = String(x);
   canvas.dataset.nativeDialogY = String(y);
@@ -459,6 +510,103 @@ export function drawNativeDialog(context, engine, scene) {
   canvas.dataset.nativeDialogHeight = String(height);
   canvas.dataset.nativeDialogClientWidth = String(clientWidth);
   canvas.dataset.nativeDialogClientHeight = String(clientHeight);
+}
+
+function drawEnvironmentDialogControls(context, engine, scene, clientX, clientY) {
+  const checkboxIds = [1036, 1037, 1038, 1005, 1006];
+  const radioIds = [1033, 1043, 1035, 1034, 1044, 1040];
+  const originX = engine._cc_engine_client_origin_x();
+  const originY = engine._cc_engine_client_origin_y();
+
+  for (const controlId of checkboxIds) {
+    const x = originX + engine._cc_engine_native_dialog_control_x(controlId);
+    const y = originY + engine._cc_engine_native_dialog_control_y(controlId);
+    const height = engine._cc_engine_native_dialog_control_height(controlId);
+    const faceY = y + Math.trunc((height - 12) / 2);
+    if (engine._cc_engine_native_dialog_control_state(controlId) === 0) {
+      drawNativeControlPatch(
+        context,
+        x,
+        faceY,
+        scene.nativeDialogs.environmentCheckboxDiff,
+        false,
+      );
+    }
+  }
+
+  for (const controlId of radioIds) {
+    const x = originX + engine._cc_engine_native_dialog_control_x(controlId);
+    const y = originY + engine._cc_engine_native_dialog_control_y(controlId);
+    const selected = engine._cc_engine_native_dialog_control_state(controlId) === 1;
+    const baselineSelected = controlId === 1043 || controlId === 1044;
+    if (selected !== baselineSelected) {
+      drawNativeControlPatch(
+        context,
+        x,
+        y,
+        scene.nativeDialogs.environmentRadioDiff,
+        selected,
+      );
+    }
+  }
+
+  const pattern = engine._cc_engine_native_dialog_control_state(1488);
+  const originalComboX = originX + engine._cc_engine_native_dialog_control_x(1488);
+  const originalComboY = originY + engine._cc_engine_native_dialog_control_y(1488);
+  const originalComboWidth = engine._cc_engine_native_dialog_control_width(1488);
+  const originalComboHeight = engine._cc_engine_native_dialog_control_height(1488);
+  if (pattern !== 0) {
+    context.fillStyle = '#ffffff';
+    context.fillRect(
+      originalComboX + 1,
+      originalComboY + 1,
+      originalComboWidth - 20,
+      originalComboHeight - 2,
+    );
+    drawNativeMenuGlyphs(
+      context,
+      engine,
+      scene,
+      engine._cc_engine_environment_dialogue_pattern_label(pattern),
+      engine._cc_engine_environment_dialogue_pattern_label_size(pattern),
+      originalComboX + 4,
+      originalComboY + 3,
+      '#000000',
+    );
+  }
+
+  if (engine._cc_engine_environment_combo_open() !== 1) return;
+  const comboX = originalComboX;
+  const comboY = originalComboY;
+  const comboWidth = originalComboWidth;
+  const comboHeight = originalComboHeight;
+  const popupY = comboY + comboHeight;
+  const popupHeight = 62;
+  const hovered = engine._cc_engine_environment_combo_hovered_option();
+  context.fillStyle = '#ffffff';
+  context.fillRect(comboX, popupY, comboWidth, popupHeight);
+  context.fillStyle = '#000000';
+  context.fillRect(comboX, popupY, comboWidth, 1);
+  context.fillRect(comboX, popupY, 1, popupHeight);
+  context.fillRect(comboX, popupY + popupHeight - 1, comboWidth, 1);
+  context.fillRect(comboX + comboWidth - 1, popupY, 1, popupHeight);
+  for (let option = 0; option < 5; option += 1) {
+    const optionY = popupY + 1 + option * 12;
+    if (option === hovered) {
+      context.fillStyle = '#0078d7';
+      context.fillRect(comboX + 1, optionY, comboWidth - 2, 12);
+    }
+    drawNativeMenuGlyphs(
+      context,
+      engine,
+      scene,
+      engine._cc_engine_environment_dialogue_pattern_label(option),
+      engine._cc_engine_environment_dialogue_pattern_label_size(option),
+      comboX + 4,
+      optionY,
+      option === hovered ? '#ffffff' : '#000000',
+    );
+  }
 }
 
 function actorFrames(bytes, palette) {
@@ -575,6 +723,8 @@ export async function loadNativeScene(engine) {
   const [
     disabledStrip, strip, indicatorLeft, indicatorRight, headerPatterns,
     versionInfoClient, versionInfoCaptionActive, versionInfoCaptionInactive,
+    environmentActive, environmentInactive, environmentClient,
+    environmentCheckboxUnchecked,
   ] =
     await Promise.all([
       loadImageAsset('disabled-strip.png'),
@@ -587,7 +737,17 @@ export async function loadNativeScene(engine) {
       loadImageAsset('native-dialog/version-info-client.png'),
       loadImageAsset('native-dialog/version-info-caption-active.png'),
       loadImageAsset('native-dialog/version-info-caption-inactive.png'),
+      loadImageAsset('native-dialog/environment-settings-active.png'),
+      loadImageAsset('native-dialog/environment-settings-inactive.png'),
+      loadImageAsset('native-dialog/environment-settings-client.png'),
+      loadImageAsset('native-dialog/environment-checkbox-unchecked.png'),
     ]);
+  const environmentCheckboxDiff = imagePatchDiff(
+    environmentClient, 14, 55, environmentCheckboxUnchecked, 0, 4, 13, 13,
+  );
+  const environmentRadioDiff = imagePatchDiff(
+    environmentClient, 104, 185, environmentClient, 44, 185, 13, 13,
+  );
   const facePaletteRecord = portraits.palettes.find((row) => row.file === "Pmpalet.e5" && row.index === 0);
   const portraitPalette = hexBytes(facePaletteRecord.nativeBgrBase64);
   const paletteLookup = buildPaletteLookup(palette);
@@ -678,6 +838,12 @@ export async function loadNativeScene(engine) {
       versionInfoClient,
       versionInfoCaptionActive,
       versionInfoCaptionInactive,
+      environmentActive,
+      environmentInactive,
+      environmentClient,
+      environmentCheckboxUnchecked,
+      environmentCheckboxDiff,
+      environmentRadioDiff,
     },
     background: tileMajorCanvas(mmap, 640, 400, palette),
     get battleMap() {

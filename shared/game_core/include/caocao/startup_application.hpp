@@ -122,6 +122,23 @@ class StartupApplication {
   Rect native_dialog_rect() const noexcept;
   Rect native_dialog_client_rect() const noexcept;
   Rect native_dialog_confirm_rect() const noexcept;
+  Rect native_dialog_cancel_rect() const noexcept;
+  Rect native_dialog_control_rect(std::int32_t control_id) const noexcept;
+  std::int32_t native_dialog_control_state(std::int32_t control_id) const noexcept;
+  bool environment_combo_open() const noexcept { return environment_combo_open_; }
+  std::int32_t environment_combo_hovered_option() const noexcept {
+    return environment_combo_hovered_option_;
+  }
+  const char* environment_dialogue_pattern_label(
+      std::int32_t index) const noexcept;
+  std::int32_t environment_dialogue_pattern_label_size(
+      std::int32_t index) const noexcept;
+  bool environment_music_enabled() const noexcept {
+    return environment_settings_.music;
+  }
+  bool environment_sound_enabled() const noexcept {
+    return environment_settings_.sound;
+  }
 
   const char* window_title() const noexcept;
   const char* presentation_asset() const noexcept;
@@ -155,6 +172,18 @@ class StartupApplication {
   void close_native_dialog() noexcept;
   std::int32_t hit_test_native_dialog_control(std::int32_t x,
                                               std::int32_t y) const noexcept;
+  void apply_native_dialog_control(std::int32_t control_id) noexcept;
+
+  struct EnvironmentSettings {
+    bool music{true};
+    bool sound{true};
+    bool auto_maximize{true};
+    bool auto_minimap{true};
+    bool keep_dialogue_open{true};
+    std::int32_t message_speed{1};
+    std::int32_t movement_speed{1};
+    std::int32_t dialogue_pattern{0};
+  };
 
   Stage stage_{Stage::press_video};
   std::uint32_t third_wave_deadline_ms_{0};
@@ -170,6 +199,10 @@ class StartupApplication {
   std::int32_t native_dialog_resource_{0};
   std::int32_t native_dialog_hovered_control_{-1};
   std::int32_t native_dialog_pressed_control_{-1};
+  bool environment_combo_open_{false};
+  std::int32_t environment_combo_hovered_option_{-1};
+  EnvironmentSettings environment_settings_{};
+  EnvironmentSettings environment_draft_{};
   std::int32_t queued_command_{0};
   AudioCommand audio_queue_[8]{};
   std::uint8_t audio_head_{0};

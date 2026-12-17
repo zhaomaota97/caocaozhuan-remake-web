@@ -14,11 +14,28 @@ constexpr Rect kApplicationMenuButtons[] = {
 };
 constexpr std::int32_t kApplicationMenuCommands[] = {1027, 1028, 1058, 1059};
 constexpr std::int32_t kVersionInfoDialog = 348;
+constexpr std::int32_t kEnvironmentDialog = 107;
 constexpr std::int32_t kVersionInfoWindowWidth = 315;
 constexpr std::int32_t kVersionInfoWindowHeight = 146;
 constexpr Rect kVersionInfoClientRect{8, 31, 299, 107};
 constexpr Rect kVersionInfoConfirmRect{108, 75, 65, 21};
+constexpr std::int32_t kEnvironmentWindowWidth = 261;
+constexpr std::int32_t kEnvironmentWindowHeight = 368;
+constexpr Rect kEnvironmentClientRect{8, 31, 245, 329};
+constexpr Rect kEnvironmentConfirmRect{33, 294, 75, 21};
+constexpr Rect kEnvironmentCancelRect{137, 294, 75, 21};
+constexpr Rect kEnvironmentComboRect{92, 261, 92, 20};
 constexpr std::int32_t kNativeDialogConfirmControl = 2;
+constexpr std::int32_t kEnvironmentConfirmControl = 1;
+constexpr std::int32_t kEnvironmentCancelControl = 2;
+constexpr std::int32_t kEnvironmentComboControl = 1488;
+constexpr const char* kEnvironmentDialoguePatternLabels[] = {
+    "\xBB\xA8\xC9\xAB\xA3\xB1",
+    "\xBB\xA8\xC9\xAB\xA3\xB2",
+    "\xBB\xA8\xC9\xAB\xA3\xB3",
+    "\xBB\xA8\xC9\xAB\xA3\xB4",
+    "\xCE\xDE",
+};
 constexpr const char* kApplicationMenuLabels[] = {
     "\u5f00\u59cb\u65b0\u6e38\u620f",
     "\u8bfb\u53d6\u5b58\u6863\u8fdb\u5ea6",
@@ -129,6 +146,28 @@ std::int32_t top_menu_popup_height(std::int32_t root) noexcept {
   return height;
 }
 
+Rect environment_control_rect(std::int32_t control_id) noexcept {
+  switch (control_id) {
+    case kEnvironmentConfirmControl: return kEnvironmentConfirmRect;
+    case kEnvironmentCancelControl: return kEnvironmentCancelRect;
+    case 1036: return {14, 51, 216, 21};
+    case 1037: return {14, 74, 216, 21};
+    case 1038: return {14, 96, 216, 23};
+    case 1005: return {14, 119, 216, 23};
+    case 1006: return {14, 141, 216, 23};
+    case 1034: return {44, 228, 48, 12};
+    case 1044: return {104, 228, 47, 12};
+    case 1040: return {164, 228, 48, 12};
+    case 1016: return {14, 213, 216, 33};
+    case 1033: return {44, 185, 48, 12};
+    case 1043: return {104, 185, 47, 12};
+    case 1035: return {164, 185, 48, 12};
+    case 1487: return {14, 170, 216, 33};
+    case kEnvironmentComboControl: return kEnvironmentComboRect;
+    default: return {};
+  }
+}
+
 }  // namespace
 
 StartupApplication::StartupApplication() noexcept { reset(0); }
@@ -148,6 +187,10 @@ void StartupApplication::reset(std::uint32_t now_ms) noexcept {
   native_dialog_resource_ = 0;
   native_dialog_hovered_control_ = -1;
   native_dialog_pressed_control_ = -1;
+  environment_combo_open_ = false;
+  environment_combo_hovered_option_ = -1;
+  environment_settings_ = {};
+  environment_draft_ = environment_settings_;
   queued_command_ = 0;
   audio_head_ = 0;
   audio_count_ = 0;
@@ -295,23 +338,52 @@ void StartupApplication::open_native_dialog(std::int32_t resource) noexcept {
   native_dialog_resource_ = resource;
   native_dialog_hovered_control_ = -1;
   native_dialog_pressed_control_ = -1;
+  environment_combo_open_ = false;
+  environment_combo_hovered_option_ = -1;
+  if (resource == kEnvironmentDialog) {
+    environment_draft_ = environment_settings_;
+  }
 }
 
 void StartupApplication::close_native_dialog() noexcept {
   native_dialog_resource_ = 0;
   native_dialog_hovered_control_ = -1;
   native_dialog_pressed_control_ = -1;
+  environment_combo_open_ = false;
+  environment_combo_hovered_option_ = -1;
 }
 
 std::int32_t StartupApplication::hit_test_native_dialog_control(
     std::int32_t x, std::int32_t y) const noexcept {
-  if (native_dialog_resource_ != kVersionInfoDialog) return -1;
   const auto dialog = native_dialog_rect();
-  const auto client_x = x - dialog.x - kVersionInfoClientRect.x;
-  const auto client_y = y - dialog.y - kVersionInfoClientRect.y;
-  return contains(kVersionInfoConfirmRect, client_x, client_y)
-             ? kNativeDialogConfirmControl
-             : -1;
+  if (native_dialog_resource_ == kVersionInfoDialog) {
+    const auto client_x = x - dialog.x - kVersionInfoClientRect.x;
+    const auto client_y = y - dialog.y - kVersionInfoClientRect.y;
+    return contains(kVersionInfoConfirmRect, client_x, client_y)
+               ? kNativeDialogConfirmControl
+               : -1;
+  }
+  if (native_dialog_resource_ != kEnvironmentDialog) return -1;
+
+  const auto local_x = x - dialog.x - kEnvironmentClientRect.x;
+  const auto local_y = y - dialog.y - kEnvironmentClientRect.y;
+  if (environment_combo_open_ &&
+      local_x >= kEnvironmentComboRect.x &&
+      local_x < kEnvironmentComboRect.x + kEnvironmentComboRect.width &&
+      local_y >= kEnvironmentComboRect.y + kEnvironmentComboRect.height &&
+      local_y < kEnvironmentComboRect.y + kEnvironmentComboRect.height + 62) {
+    return kEnvironmentComboControl;
+  }
+  constexpr std::int32_t controls[] = {
+      kEnvironmentConfirmControl, kEnvironmentCancelControl, 1036, 1037, 1038,
+      1005, 1006, 1033, 1043, 1035, 1034, 1044, 1040,
+      kEnvironmentComboControl};
+  for (const auto control_id : controls) {
+    if (contains(environment_control_rect(control_id), local_x, local_y)) {
+      return control_id;
+    }
+  }
+  return -1;
 }
 
 void StartupApplication::activate_top_menu_item(std::int32_t root,
@@ -328,12 +400,28 @@ void StartupApplication::activate_top_menu_item(std::int32_t root,
   queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
   queued_command_ = command;
   if (command == 40073) open_native_dialog(kVersionInfoDialog);
+  if (command == 107) open_native_dialog(kEnvironmentDialog);
 }
 
 void StartupApplication::set_pointer(std::int32_t client_x, std::int32_t client_y) noexcept {
   if (native_dialog_visible()) {
     native_dialog_hovered_control_ =
         hit_test_native_dialog_control(client_x, client_y);
+    environment_combo_hovered_option_ = -1;
+    if (native_dialog_resource_ == kEnvironmentDialog &&
+        environment_combo_open_) {
+      const auto dialog = native_dialog_rect();
+      const auto local_x = client_x - dialog.x - kEnvironmentClientRect.x;
+      const auto local_y = client_y - dialog.y - kEnvironmentClientRect.y;
+      const auto popup_y =
+          kEnvironmentComboRect.y + kEnvironmentComboRect.height + 1;
+      if (local_x >= kEnvironmentComboRect.x + 1 &&
+          local_x < kEnvironmentComboRect.x +
+                        kEnvironmentComboRect.width - 1 &&
+          local_y >= popup_y && local_y < popup_y + 60) {
+        environment_combo_hovered_option_ = (local_y - popup_y) / 12;
+      }
+    }
     hovered_menu_ = -1;
     pressed_menu_ = -1;
     top_menu_hovered_root_ = -1;
@@ -369,10 +457,15 @@ void StartupApplication::set_pointer(std::int32_t client_x, std::int32_t client_
 
 void StartupApplication::pointer_down() noexcept {
   if (native_dialog_visible()) {
-    native_dialog_pressed_control_ =
-        native_dialog_hovered_control_ == kNativeDialogConfirmControl
-            ? native_dialog_hovered_control_
-            : -1;
+    if (native_dialog_resource_ == kEnvironmentDialog &&
+        environment_combo_open_ &&
+        native_dialog_hovered_control_ != kEnvironmentComboControl) {
+      environment_combo_open_ = false;
+      environment_combo_hovered_option_ = -1;
+      native_dialog_pressed_control_ = -1;
+      return;
+    }
+    native_dialog_pressed_control_ = native_dialog_hovered_control_;
     return;
   }
   if (top_menu_open_root_ >= 0) {
@@ -411,11 +504,17 @@ void StartupApplication::pointer_up() noexcept {
     const auto pressed = native_dialog_pressed_control_;
     const auto hovered = native_dialog_hovered_control_;
     native_dialog_pressed_control_ = -1;
-    if (pressed == kNativeDialogConfirmControl &&
+    if (native_dialog_resource_ == kVersionInfoDialog &&
+        pressed == kNativeDialogConfirmControl &&
         hovered == kNativeDialogConfirmControl) {
       queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
       queued_command_ = kNativeDialogConfirmControl;
       close_native_dialog();
+      return;
+    }
+    if (native_dialog_resource_ == kEnvironmentDialog && pressed >= 0 &&
+        pressed == hovered) {
+      apply_native_dialog_control(pressed);
     }
     return;
   }
@@ -454,6 +553,60 @@ void StartupApplication::pointer_up() noexcept {
     stage_ = Stage::opening_scene;
     story_.start();
     top_menu_enabled_ = true;
+  }
+}
+
+void StartupApplication::apply_native_dialog_control(
+    std::int32_t control_id) noexcept {
+  if (native_dialog_resource_ != kEnvironmentDialog) return;
+  switch (control_id) {
+    case kEnvironmentConfirmControl:
+      environment_settings_ = environment_draft_;
+      queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+      if (!environment_settings_.music) {
+        queue_audio({AudioCommand::Type::stop_music, nullptr, -1, false});
+      }
+      queued_command_ = kEnvironmentConfirmControl;
+      close_native_dialog();
+      return;
+    case kEnvironmentCancelControl:
+      queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+      queued_command_ = kEnvironmentCancelControl;
+      close_native_dialog();
+      return;
+    case 1036: environment_draft_.music = !environment_draft_.music; return;
+    case 1037: environment_draft_.sound = !environment_draft_.sound; return;
+    case 1038:
+      environment_draft_.auto_maximize = !environment_draft_.auto_maximize;
+      return;
+    case 1005:
+      environment_draft_.auto_minimap = !environment_draft_.auto_minimap;
+      return;
+    case 1006:
+      environment_draft_.keep_dialogue_open =
+          !environment_draft_.keep_dialogue_open;
+      return;
+    case 1035: environment_draft_.message_speed = 0; return;
+    case 1043: environment_draft_.message_speed = 1; return;
+    case 1033: environment_draft_.message_speed = 2; return;
+    case 1034: environment_draft_.movement_speed = 0; return;
+    case 1044: environment_draft_.movement_speed = 1; return;
+    case 1040: environment_draft_.movement_speed = 2; return;
+    case kEnvironmentComboControl:
+      if (environment_combo_open_) {
+        if (environment_combo_hovered_option_ >= 0 &&
+            environment_combo_hovered_option_ < 5) {
+          environment_draft_.dialogue_pattern =
+              environment_combo_hovered_option_;
+        }
+        environment_combo_open_ = false;
+        environment_combo_hovered_option_ = -1;
+      } else {
+        environment_combo_open_ = true;
+      }
+      return;
+    default:
+      return;
   }
 }
 
@@ -497,13 +650,23 @@ bool StartupApplication::key_down(std::int32_t virtual_key) noexcept {
 
   if (native_dialog_visible()) {
     if (virtual_key == vk_escape) {
+      if (native_dialog_resource_ == kEnvironmentDialog &&
+          environment_combo_open_) {
+        environment_combo_open_ = false;
+        environment_combo_hovered_option_ = -1;
+        return true;
+      }
       close_native_dialog();
       return true;
     }
     if (virtual_key == vk_enter || virtual_key == vk_space) {
-      queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
-      queued_command_ = kNativeDialogConfirmControl;
-      close_native_dialog();
+      if (native_dialog_resource_ == kEnvironmentDialog) {
+        apply_native_dialog_control(kEnvironmentConfirmControl);
+      } else {
+        queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+        queued_command_ = kNativeDialogConfirmControl;
+        close_native_dialog();
+      }
       return true;
     }
     return virtual_key == vk_f10 || virtual_key == vk_left ||
@@ -698,24 +861,94 @@ std::int32_t StartupApplication::top_menu_item_label_size(
 }
 
 Rect StartupApplication::native_dialog_rect() const noexcept {
-  if (native_dialog_resource_ != kVersionInfoDialog) return {};
-  return {(client_width() - kVersionInfoWindowWidth) / 2,
-          (client_height() - kVersionInfoWindowHeight) / 2,
-          kVersionInfoWindowWidth, kVersionInfoWindowHeight};
+  if (native_dialog_resource_ == kVersionInfoDialog) {
+    return {(client_width() - kVersionInfoWindowWidth) / 2,
+            (client_height() - kVersionInfoWindowHeight) / 2,
+            kVersionInfoWindowWidth, kVersionInfoWindowHeight};
+  }
+  if (native_dialog_resource_ == kEnvironmentDialog) {
+    return {(client_width() - kEnvironmentWindowWidth) / 2,
+            (client_height() - kEnvironmentWindowHeight) / 2,
+            kEnvironmentWindowWidth, kEnvironmentWindowHeight};
+  }
+  return {};
 }
 
 Rect StartupApplication::native_dialog_client_rect() const noexcept {
   const auto dialog = native_dialog_rect();
-  return {dialog.x + kVersionInfoClientRect.x,
-          dialog.y + kVersionInfoClientRect.y,
-          kVersionInfoClientRect.width, kVersionInfoClientRect.height};
+  const auto client = native_dialog_resource_ == kEnvironmentDialog
+                          ? kEnvironmentClientRect
+                          : kVersionInfoClientRect;
+  return {dialog.x + client.x, dialog.y + client.y, client.width, client.height};
 }
 
 Rect StartupApplication::native_dialog_confirm_rect() const noexcept {
   const auto dialog = native_dialog_rect();
-  return {dialog.x + kVersionInfoClientRect.x + kVersionInfoConfirmRect.x,
-          dialog.y + kVersionInfoClientRect.y + kVersionInfoConfirmRect.y,
-          kVersionInfoConfirmRect.width, kVersionInfoConfirmRect.height};
+  const auto client = native_dialog_client_rect();
+  const auto control = native_dialog_resource_ == kEnvironmentDialog
+                           ? kEnvironmentConfirmRect
+                           : kVersionInfoConfirmRect;
+  return {client.x + control.x, client.y + control.y, control.width,
+          control.height};
+}
+
+Rect StartupApplication::native_dialog_cancel_rect() const noexcept {
+  if (native_dialog_resource_ != kEnvironmentDialog) return {};
+  const auto client = native_dialog_client_rect();
+  return {client.x + kEnvironmentCancelRect.x, client.y + kEnvironmentCancelRect.y,
+          kEnvironmentCancelRect.width, kEnvironmentCancelRect.height};
+}
+
+Rect StartupApplication::native_dialog_control_rect(
+    std::int32_t control_id) const noexcept {
+  if (native_dialog_resource_ == kVersionInfoDialog) {
+    return control_id == kNativeDialogConfirmControl
+               ? native_dialog_confirm_rect()
+               : Rect{};
+  }
+  if (native_dialog_resource_ != kEnvironmentDialog) return {};
+  const auto client = native_dialog_client_rect();
+  const auto control = environment_control_rect(control_id);
+  return {client.x + control.x, client.y + control.y, control.width,
+          control.height};
+}
+
+std::int32_t StartupApplication::native_dialog_control_state(
+    std::int32_t control_id) const noexcept {
+  if (native_dialog_resource_ != kEnvironmentDialog) return 0;
+  switch (control_id) {
+    case 1036: return environment_draft_.music ? 1 : 0;
+    case 1037: return environment_draft_.sound ? 1 : 0;
+    case 1038: return environment_draft_.auto_maximize ? 1 : 0;
+    case 1005: return environment_draft_.auto_minimap ? 1 : 0;
+    case 1006: return environment_draft_.keep_dialogue_open ? 1 : 0;
+    case 1035: return environment_draft_.message_speed == 0 ? 1 : 0;
+    case 1043: return environment_draft_.message_speed == 1 ? 1 : 0;
+    case 1033: return environment_draft_.message_speed == 2 ? 1 : 0;
+    case 1034: return environment_draft_.movement_speed == 0 ? 1 : 0;
+    case 1044: return environment_draft_.movement_speed == 1 ? 1 : 0;
+    case 1040: return environment_draft_.movement_speed == 2 ? 1 : 0;
+    case kEnvironmentComboControl: return environment_draft_.dialogue_pattern;
+    default: return 0;
+  }
+}
+
+const char* StartupApplication::environment_dialogue_pattern_label(
+    std::int32_t index) const noexcept {
+  return index >= 0 &&
+                 index < static_cast<std::int32_t>(
+                             std::size(kEnvironmentDialoguePatternLabels))
+             ? kEnvironmentDialoguePatternLabels[index]
+             : "";
+}
+
+std::int32_t StartupApplication::environment_dialogue_pattern_label_size(
+    std::int32_t index) const noexcept {
+  if (index < 0 ||
+      index >= static_cast<std::int32_t>(std::size(kEnvironmentDialoguePatternLabels))) {
+    return 0;
+  }
+  return index == 4 ? 2 : 6;
 }
 
 const char* StartupApplication::window_title() const noexcept {

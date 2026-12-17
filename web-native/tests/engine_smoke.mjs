@@ -473,6 +473,77 @@ engine._cc_engine_pointer_up();
 assert.equal(engine._cc_engine_take_command(), 2);
 assert.equal(engine._cc_engine_native_dialog_visible(), 0);
 engine._cc_engine_key_down(0x79);
+engine._cc_engine_key_down(0x27);
+engine._cc_engine_key_down(0x0d);
+assert.equal(engine._cc_engine_take_command(), 107);
+assert.equal(engine._cc_engine_native_dialog_resource(), 107);
+assert.equal(engine._cc_engine_native_dialog_width(), 261);
+assert.equal(engine._cc_engine_native_dialog_height(), 368);
+assert.equal(engine._cc_engine_native_dialog_client_width(), 245);
+assert.equal(engine._cc_engine_native_dialog_client_height(), 329);
+assert.equal(engine._cc_engine_native_dialog_control_state(1036), 1);
+assert.equal(engine._cc_engine_native_dialog_control_state(1043), 1);
+assert.equal(engine._cc_engine_native_dialog_control_state(1044), 1);
+const musicCheckboxX = engine._cc_engine_native_dialog_control_x(1036);
+const musicCheckboxY = engine._cc_engine_native_dialog_control_y(1036);
+engine._cc_engine_set_pointer(musicCheckboxX + 2, musicCheckboxY + 2);
+assert.equal(engine._cc_engine_native_dialog_hovered_control(), 1036);
+engine._cc_engine_pointer_down();
+engine._cc_engine_pointer_up();
+assert.equal(engine._cc_engine_native_dialog_control_state(1036), 0);
+engine._cc_engine_set_pointer(
+  engine._cc_engine_native_dialog_cancel_x() + 2,
+  engine._cc_engine_native_dialog_cancel_y() + 2,
+);
+engine._cc_engine_pointer_down();
+engine._cc_engine_pointer_up();
+assert.equal(engine._cc_engine_take_command(), 2);
+assert.equal(engine._cc_engine_native_dialog_visible(), 0);
+engine._cc_engine_key_down(0x79);
+engine._cc_engine_key_down(0x27);
+engine._cc_engine_key_down(0x0d);
+assert.equal(engine._cc_engine_take_command(), 107);
+assert.equal(engine._cc_engine_native_dialog_control_state(1036), 1,
+  "Cancel discards the environment-settings draft");
+engine._cc_engine_set_pointer(
+  engine._cc_engine_native_dialog_control_x(1036) + 2,
+  engine._cc_engine_native_dialog_control_y(1036) + 2,
+);
+engine._cc_engine_pointer_down();
+engine._cc_engine_pointer_up();
+engine._cc_engine_set_pointer(
+  engine._cc_engine_native_dialog_control_x(1040) + 2,
+  engine._cc_engine_native_dialog_control_y(1040) + 2,
+);
+engine._cc_engine_pointer_down();
+engine._cc_engine_pointer_up();
+assert.equal(engine._cc_engine_native_dialog_control_state(1040), 1);
+engine._cc_engine_key_down(0x0d);
+assert.equal(engine._cc_engine_take_command(), 1);
+assert.equal(engine._cc_engine_native_dialog_visible(), 0);
+assert.equal(engine._cc_engine_environment_music_enabled(), 0);
+engine._cc_engine_key_down(0x79);
+engine._cc_engine_key_down(0x27);
+engine._cc_engine_key_down(0x0d);
+assert.equal(engine._cc_engine_take_command(), 107);
+assert.equal(engine._cc_engine_native_dialog_control_state(1036), 0,
+  "Confirm persists the environment-settings draft");
+assert.equal(engine._cc_engine_native_dialog_control_state(1040), 1);
+const comboX = engine._cc_engine_native_dialog_control_x(1488);
+const comboY = engine._cc_engine_native_dialog_control_y(1488);
+const comboHeight = engine._cc_engine_native_dialog_control_height(1488);
+engine._cc_engine_set_pointer(comboX + 2, comboY + 2);
+engine._cc_engine_pointer_down();
+engine._cc_engine_pointer_up();
+assert.equal(engine._cc_engine_environment_combo_open(), 1);
+engine._cc_engine_set_pointer(comboX + 4, comboY + comboHeight + 1 + 24 + 1);
+assert.equal(engine._cc_engine_environment_combo_hovered_option(), 2);
+engine._cc_engine_pointer_down();
+engine._cc_engine_pointer_up();
+assert.equal(engine._cc_engine_environment_combo_open(), 0);
+assert.equal(engine._cc_engine_native_dialog_control_state(1488), 2);
+engine._cc_engine_key_down(0x1b);
+engine._cc_engine_key_down(0x79);
 engine._cc_engine_key_down(0x1b);
 assert.equal(engine._cc_engine_top_menu_open_root(), -1, "Escape closes APPMENU");
 engine._cc_engine_set_pointer(20, -10);

@@ -142,6 +142,99 @@ try {
     () => document.querySelector("#game-window")?.dataset.command === "2",
   );
   await page.keyboard.press("F10");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(
+    () => document.querySelector("#game-window")?.dataset.nativeDialogResource === "107",
+  );
+  assert.equal(await canvas.getAttribute("data-native-dialog-width"), "261");
+  assert.equal(await canvas.getAttribute("data-native-dialog-height"), "368");
+  assert.equal(await canvas.getAttribute("data-native-dialog-client-width"), "245");
+  assert.equal(await canvas.getAttribute("data-native-dialog-client-height"), "329");
+  const environmentPixels = await page.evaluate(async () => {
+    const element = document.querySelector("#game-window");
+    const context = element.getContext("2d");
+    const { engine } = window.caocaoWebTarget;
+    const load = async (path) => {
+      const image = new Image();
+      image.src = new URL(path, location.href).href;
+      await image.decode();
+      return image;
+    };
+    const matches = async (path, x, y, width, height) => {
+      const expected = document.createElement("canvas");
+      expected.width = width;
+      expected.height = height;
+      const expectedContext = expected.getContext("2d");
+      expectedContext.drawImage(await load(path), 0, 0);
+      const wanted = expectedContext.getImageData(0, 0, width, height).data;
+      const actual = context.getImageData(
+        x + engine._cc_engine_client_origin_x(),
+        y + engine._cc_engine_client_origin_y(),
+        width,
+        height,
+      ).data;
+      if (wanted.length !== actual.length) return { ok: false, count: -1, samples: [] };
+      let count = 0;
+      const samples = [];
+      for (let index = 0; index < wanted.length; index += 4) {
+        if (wanted[index] !== actual[index] ||
+            wanted[index + 1] !== actual[index + 1] ||
+            wanted[index + 2] !== actual[index + 2] ||
+            wanted[index + 3] !== actual[index + 3]) {
+          count += 1;
+          if (samples.length < 16) {
+            samples.push([(index / 4) % width, Math.floor(index / 4 / width)]);
+          }
+        }
+      }
+      return { ok: count === 0, count, samples };
+    };
+    return {
+      client: await matches(
+        "assets/native-scene/native-dialog/environment-settings-client.png",
+        engine._cc_engine_native_dialog_client_x(),
+        engine._cc_engine_native_dialog_client_y(),
+        245,
+        329,
+      ),
+      caption: await matches(
+        "assets/native-scene/native-dialog/environment-settings-active.png",
+        engine._cc_engine_native_dialog_x(),
+        engine._cc_engine_native_dialog_y(),
+        261,
+        31,
+      ),
+    };
+  });
+  await canvas.screenshot({
+    path: path.join(
+      path.dirname(fileURLToPath(import.meta.url)),
+      "..",
+      "dist",
+      "environment-settings-dialog.png",
+    ),
+  });
+  assert.equal(environmentPixels.client.count, 0);
+  assert.equal(environmentPixels.caption.count, 0);
+  const environmentCheckbox = await page.evaluate(() => {
+    const { engine } = window.caocaoWebTarget;
+    return {
+      x: engine._cc_engine_native_dialog_control_x(1036),
+      y: engine._cc_engine_native_dialog_control_y(1036),
+    };
+  });
+  const checkboxPoint = await point(environmentCheckbox.x + 2, environmentCheckbox.y + 2);
+  await page.mouse.click(checkboxPoint.x, checkboxPoint.y);
+  await page.evaluate(() => window.caocaoWebTarget.render());
+  assert.equal(await page.evaluate(
+    () => window.caocaoWebTarget.engine._cc_engine_native_dialog_control_state(1036),
+  ), 0);
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(
+    () => document.querySelector("#game-window")?.dataset.nativeDialogResource === "0",
+  );
+  await page.keyboard.press("F10");
   await page.keyboard.press("Escape");
   await page.waitForFunction(
     () => document.querySelector("#game-window")?.dataset.topMenuOpenRoot === "-1",
@@ -177,7 +270,7 @@ try {
     "-1",
   );
   assert.deepEqual(pageErrors, []);
-  console.log("PASS: browser APPMENU keyboard/pointer paths and native version-info dialog");
+  console.log("PASS: browser APPMENU and native version/environment dialogs");
 } finally {
   await browser.close();
 }
