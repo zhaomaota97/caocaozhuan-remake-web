@@ -1,0 +1,28 @@
+{
+  "source": "C:\\Users\\40902\\Desktop\\sanguozhi\\analysis\\runtime-game\\Ekd5.exe",
+  "sha256": "199b1b67cf966ead46c49b430b9aab84bdc7d4f0e8dfa8e0ebeec5da280b01e0",
+  "messages": {
+    "insertItemA": {
+      "message": 4871,
+      "count": 3
+    },
+    "setCurSel": {
+      "message": 4876,
+      "count": 5
+    },
+    "setItemA": {
+      "message": 4870,
+      "count": 0
+    },
+    "setItemW": {
+      "message": 4925,
+      "count": 0
+    }
+  },
+  "pseudocodeEvidence": [
+    "docs/native-main/pseudocode/0046ec96.c",
+    "docs/native-main/pseudocode/00478f7b.c",
+    "docs/native-main/pseudocode/00472281.c"
+  ],
+  "conclusion": "individual tab disabled state is unreachable"
+}

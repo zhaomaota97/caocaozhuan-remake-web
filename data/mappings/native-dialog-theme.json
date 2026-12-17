@@ -1,0 +1,23 @@
+{
+  "source": "Ekd5.exe",
+  "captureMethod": "CreateDialogIndirectParamW + PrintWindow on the DPI-unaware desktop",
+  "framed": {
+    "caption": "#f3f3f3",
+    "title": "#6d6d6d",
+    "titleX": 20,
+    "sideFrame": "#000000",
+    "sideFrameWidth": 8,
+    "client": "#f0f0f0",
+    "closeGlyph": "#8a8a8a",
+    "closeGlyphSize": 9
+  },
+  "borderless": {
+    "outer": "#e3e3e3",
+    "highlight": "#ffffff",
+    "client": "#f0f0f0"
+  },
+  "evidence": [
+    "tools/capture-native-dialogs.py",
+    "docs/reverse-engineering/native-dialog-geometry.md"
+  ]
+}

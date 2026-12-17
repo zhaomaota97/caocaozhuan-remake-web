@@ -1,0 +1,342 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import createEngineModule from "../dist/caocao_core.js";
+
+const engine = await createEngineModule();
+const battleDataBytes = await readFile(
+  new URL("../public/assets/native-scene/battle-data.bin", import.meta.url),
+);
+const battleDataPointer = engine._malloc(battleDataBytes.length);
+engine.HEAPU8.set(battleDataBytes, battleDataPointer);
+assert.equal(
+  engine._cc_engine_story_load_battle_data(battleDataPointer, battleDataBytes.length),
+  1,
+  engine.UTF8ToString(engine._cc_engine_story_error()),
+);
+engine._free(battleDataPointer);
+engine._cc_engine_story_set_battle_map(20, 20);
+const storyBytes = await readFile(
+  new URL("../public/assets/native-scene/R_00.eex", import.meta.url),
+);
+const storyPointer = engine._malloc(storyBytes.length);
+engine.HEAPU8.set(storyBytes, storyPointer);
+assert.equal(
+  engine._cc_engine_story_load(storyPointer, storyBytes.length),
+  1,
+  engine.UTF8ToString(engine._cc_engine_story_error()),
+);
+engine._free(storyPointer);
+assert.equal(engine._cc_engine_story_loaded(), 1);
+engine._cc_engine_reset(1000);
+
+assert.equal(engine._cc_engine_stage(), 0, "PRESS.AVI owns the first stage");
+assert.equal(engine._cc_engine_client_width(), 640);
+assert.equal(engine._cc_engine_client_height(), 440);
+assert.equal(engine._cc_engine_window_width(), 646);
+assert.equal(engine._cc_engine_window_height(), 489);
+assert.equal(engine._cc_engine_menu_count(), 4);
+assert.equal(engine._cc_engine_top_menu_count(), 5);
+
+engine._cc_engine_media_finished(0, 2000);
+assert.equal(engine._cc_engine_stage(), 1, "PRESS completion selects LOGO.E5[12]");
+engine._cc_engine_update(4999);
+assert.equal(engine._cc_engine_stage(), 1, "third-wave still holds for 3000 ms");
+engine._cc_engine_update(5000);
+assert.equal(engine._cc_engine_stage(), 2, "LOGO.AVI follows the 3000 ms hold");
+
+engine._cc_engine_media_finished(1, 6000);
+assert.equal(engine._cc_engine_stage(), 3, "LOGO completion opens the application menu");
+assert.equal(engine._cc_engine_menu_visible(), 1);
+assert.equal(engine._cc_engine_take_audio(), 1);
+assert.equal(engine._cc_engine_audio_type(), 1);
+assert.equal(engine._cc_engine_audio_id(), 18);
+assert.equal(engine._cc_engine_audio_loop(), 1);
+assert.equal(engine.UTF8ToString(engine._cc_engine_audio_asset()), "assets/audio/bgm/18-AudioTrack 18.mp3");
+
+const firstX = engine._cc_engine_menu_button_x(0) + 1;
+const firstY = engine._cc_engine_menu_button_y(0) + 1;
+engine._cc_engine_set_pointer(firstX, firstY);
+assert.equal(engine._cc_engine_hovered_menu(), 0);
+engine._cc_engine_pointer_down();
+assert.equal(engine._cc_engine_pressed_menu(), 0);
+engine._cc_engine_pointer_up();
+assert.equal(engine._cc_engine_take_command(), 1027);
+assert.equal(engine._cc_engine_stage(), 4);
+assert.equal(engine._cc_engine_menu_visible(), 0);
+assert.equal(engine._cc_engine_story_started(), 1);
+assert.equal(engine._cc_engine_story_scene_ready(), 1);
+assert.equal(engine._cc_engine_story_map_resource(), 70);
+assert.equal(engine._cc_engine_story_palette_resource(), 70);
+assert.equal(engine._cc_engine_story_pmap_resource(), 30);
+assert.equal(engine._cc_engine_story_gauge(), 50);
+assert.equal(engine._cc_engine_story_dialogue_visible(), 0);
+assert.equal(engine._cc_engine_story_actor_count(), 1);
+assert.deepEqual(
+  [
+    engine._cc_engine_story_actor_unit(0),
+    engine._cc_engine_story_actor_cell_x(0),
+    engine._cc_engine_story_actor_cell_y(0),
+    engine._cc_engine_story_actor_x(0),
+    engine._cc_engine_story_actor_y(0),
+    engine._cc_engine_story_actor_frame(0),
+  ],
+  [181, 40, 5, 592, -36, 0],
+);
+
+engine._cc_engine_update(49);
+assert.equal(engine._cc_engine_story_actor_cell_y(0), 5, "motion waits for the 50 ms tick");
+for (let tick = 1; tick <= 128; tick += 1) {
+  engine._cc_engine_update(tick * 50);
+  if (tick === 11) {
+    assert.equal(engine._cc_engine_story_actor_count(), 3);
+    assert.equal(engine._cc_engine_story_dialogue_visible(), 0);
+    assert.deepEqual(
+      [engine._cc_engine_story_actor_cell_x(0), engine._cc_engine_story_actor_cell_y(0)],
+      [40, 15],
+    );
+  }
+  if (tick === 42) {
+    assert.deepEqual(
+      [engine._cc_engine_story_actor_cell_x(2), engine._cc_engine_story_actor_cell_y(2)],
+      [54, 86],
+      "the third native path advances one terrain step per tick",
+    );
+  }
+  if (tick === 44) {
+    assert.equal(engine._cc_engine_story_actor_count(), 4);
+  }
+}
+assert.equal(engine._cc_engine_story_dialogue_visible(), 1);
+assert.equal(engine._cc_engine_story_actor_count(), 4);
+assert.deepEqual(
+  Array.from({ length: 4 }, (_, index) => [
+    engine._cc_engine_story_actor_unit(index),
+    engine._cc_engine_story_actor_cell_x(index),
+    engine._cc_engine_story_actor_cell_y(index),
+    engine._cc_engine_story_actor_x(index),
+    engine._cc_engine_story_actor_y(index),
+    engine._cc_engine_story_actor_frame(index),
+  ]),
+  [
+    [181, 40, 45, 272, 124, 0],
+    [0, 40, 35, 352, 84, 2],
+    [157, 54, 65, 224, 260, 2],
+    [182, 40, 25, 432, 44, 0],
+  ],
+);
+const dialogueStart = engine._cc_engine_story_dialogue_text();
+const dialogueLength = engine._cc_engine_story_dialogue_text_size();
+assert.equal(
+  new TextDecoder("gbk").decode(
+    engine.HEAPU8.subarray(dialogueStart, dialogueStart + dialogueLength),
+  ),
+  "队长，咱们得快点！",
+);
+
+assert.equal(engine._cc_engine_take_audio(), 1);
+assert.equal(engine._cc_engine_audio_type(), 3, "resource-193 click emits UI sound zero");
+assert.equal(engine._cc_engine_audio_id(), 0);
+assert.equal(engine._cc_engine_take_audio(), 1);
+assert.equal(engine._cc_engine_audio_type(), 2, "new game stops startup track 0x12");
+
+let storyTime = 128 * 50;
+for (let index = 0; index < 5000 && !engine._cc_engine_story_choice_visible(); index += 1) {
+  storyTime += 50;
+  engine._cc_engine_update(storyTime);
+  if (engine._cc_engine_story_dialogue_visible()) {
+    engine._cc_engine_story_advance();
+  }
+  assert.equal(engine._cc_engine_story_unsupported_opcode(), -1);
+}
+assert.equal(engine._cc_engine_story_choice_visible(), 1);
+assert.equal(engine._cc_engine_story_choice_count(), 2);
+const choiceDecoder = new TextDecoder("gbk");
+const choiceLines = Array.from({ length: 2 }, (_, index) => {
+  const pointer = engine._cc_engine_story_choice_text(index);
+  const size = engine._cc_engine_story_choice_text_size(index);
+  return choiceDecoder.decode(engine.HEAPU8.subarray(pointer, pointer + size));
+});
+assert.match(choiceLines[0], /^1\./);
+assert.match(choiceLines[1], /^2\./);
+
+engine._cc_engine_set_pointer(220, 224);
+assert.equal(engine._cc_engine_story_choice_hovered(), 1);
+engine._cc_engine_set_pointer(220, 204);
+assert.equal(engine._cc_engine_story_choice_hovered(), 0);
+engine._cc_engine_pointer_down();
+assert.equal(engine._cc_engine_story_choice_pressed(), 0);
+engine._cc_engine_pointer_up();
+assert.equal(engine._cc_engine_story_choice_visible(), 1, "choice waits two native ticks");
+engine._cc_engine_update(storyTime + 100);
+assert.equal(engine._cc_engine_story_choice_visible(), 0);
+assert.equal(engine._cc_engine_story_selected_choice(), 0);
+assert.equal(engine._cc_engine_story_gauge(), 60);
+assert.equal(engine._cc_engine_story_unsupported_opcode(), -1);
+
+const postChoiceDialogue = [];
+for (let index = 0; index < 30000 && !engine._cc_engine_story_complete(); index += 1) {
+  storyTime += 50;
+  engine._cc_engine_update(storyTime);
+  if (engine._cc_engine_story_dialogue_visible()) {
+    const pointer = engine._cc_engine_story_dialogue_text();
+    const size = engine._cc_engine_story_dialogue_text_size();
+    postChoiceDialogue.push(
+      choiceDecoder.decode(engine.HEAPU8.subarray(pointer, pointer + size)),
+    );
+    engine._cc_engine_story_advance();
+  }
+  assert.equal(engine._cc_engine_story_unsupported_opcode(), -1);
+}
+assert.equal(engine._cc_engine_story_complete(), 1);
+assert.equal(postChoiceDialogue.length, 9);
+assert.deepEqual(
+  Array.from({ length: 4 }, (_, index) => [
+    engine._cc_engine_story_actor_unit(index),
+    engine._cc_engine_story_actor_cell_x(index),
+    engine._cc_engine_story_actor_cell_y(index),
+  ]),
+  [
+    [181, 40, 98],
+    [0, 40, 98],
+    [157, 54, 5],
+    [182, 40, 98],
+  ],
+);
+
+engine._cc_engine_update(storyTime + 50);
+assert.equal(engine._cc_engine_story_selector(), 1);
+assert.equal(engine._cc_engine_queued_story_selector(), 1);
+assert.equal(engine._cc_engine_story_gauge(), 60, "R_00 retains its final gauge value");
+assert.equal(engine.UTF8ToString(engine._cc_engine_queued_story_asset()), "S_00.EEX");
+const s00Bytes = await readFile(
+  new URL("../public/assets/native-scene/S_00.eex", import.meta.url),
+);
+const s00Pointer = engine._malloc(s00Bytes.length);
+engine.HEAPU8.set(s00Bytes, s00Pointer);
+assert.equal(
+  engine._cc_engine_story_load_queued(s00Pointer, s00Bytes.length),
+  1,
+  engine.UTF8ToString(engine._cc_engine_story_error()),
+);
+engine._free(s00Pointer);
+assert.equal(engine._cc_engine_queued_story_selector(), -1);
+assert.equal(engine._cc_engine_story_selector(), 1);
+assert.equal(engine._cc_engine_story_loaded(), 1);
+assert.equal(engine._cc_engine_story_started(), 1);
+assert.equal(engine._cc_engine_story_gauge(), 60, "common gauge survives the R_00 -> S_00 queue");
+assert.equal(engine._cc_engine_story_party_identity(0), 0);
+assert.equal(engine._cc_engine_story_party_identity(1), 0xffff);
+assert.equal(engine._cc_engine_story_party_selection_pending(), 0);
+assert.equal(engine._cc_engine_story_scenario_record_unit(0), 0);
+assert.equal(engine._cc_engine_story_scenario_record_unit(15), 32);
+assert.equal(engine._cc_engine_story_scenario_record_unit(16), 3);
+assert.equal(engine._cc_engine_story_scenario_record_unit(18), 210);
+assert.equal(engine._cc_engine_story_battle_actor_count(), 115);
+const battleActor = (slot) => [
+  engine._cc_engine_story_battle_actor_unit(slot),
+  engine._cc_engine_story_battle_actor_status(slot),
+  engine._cc_engine_story_battle_actor_x(slot),
+  engine._cc_engine_story_battle_actor_y(slot),
+  engine._cc_engine_story_battle_actor_direction(slot),
+  engine._cc_engine_story_battle_actor_class(slot),
+  engine._cc_engine_story_battle_actor_level(slot),
+  engine._cc_engine_story_battle_actor_hp(slot),
+  engine._cc_engine_story_battle_actor_mp(slot),
+  engine._cc_engine_story_battle_actor_resource(slot),
+];
+assert.deepEqual(battleActor(0), [0, 1, 255, 255, 1, 0, 1, 102, 30, 108]);
+assert.deepEqual(battleActor(15), [32, 1, 255, 255, 3, 0, 7, 130, 36, 144]);
+assert.deepEqual(battleActor(16), [3, 1, 255, 255, 3, 9, 7, 137, 18, 125]);
+assert.deepEqual(battleActor(18), [210, 2, 10, 17, 0, 3, 1, 110, 10, 1]);
+assert.deepEqual(battleActor(24), [334, 2, 12, 16, 0, 24, 1, 90, 40, 64]);
+assert.deepEqual(battleActor(35), [146, 2, 9, 11, 2, 30, 5, 92, 48, 83]);
+assert.deepEqual(battleActor(37), [474, 2, 6, 16, 1, 40, 1, 90, 5, 102]);
+const occupied = new Set();
+for (let slot = 0; slot < 115; slot += 1) {
+  if (engine._cc_engine_story_battle_actor_status(slot) !== 2) continue;
+  const x = engine._cc_engine_story_battle_actor_x(slot);
+  const y = engine._cc_engine_story_battle_actor_y(slot);
+  assert.equal(engine._cc_engine_story_battle_occupancy(y * 20 + x), slot);
+  assert.equal(occupied.has(`${x},${y}`), false, `duplicate battle cell ${x},${y}`);
+  occupied.add(`${x},${y}`);
+}
+const expectedUnits = JSON.parse(await readFile(
+  new URL("../../data/scenarios/native-units/S_00.json", import.meta.url),
+));
+for (const expected of expectedUnits.units) {
+  assert.deepEqual(
+    battleActor(expected.slot),
+    [
+      expected.unitId,
+      expected.type,
+      expected.position[0],
+      expected.position[1],
+      expected.facing,
+      expected.classId,
+      expected.level,
+      expected.hp,
+      expected.mp,
+      expected.art,
+    ],
+    `S00 slot ${expected.slot} unit ${expected.unitId}`,
+  );
+  assert.equal(engine._cc_engine_story_battle_actor_max_hp(expected.slot), expected.maxHp);
+  assert.equal(engine._cc_engine_story_battle_actor_max_mp(expected.slot), expected.maxMp);
+  assert.deepEqual(
+    Array.from({ length: 3 }, (_, index) =>
+      engine._cc_engine_story_battle_actor_equipment(expected.slot, index)),
+    expected.equipment.map((slot) => slot[0]),
+  );
+}
+assert.equal(engine._cc_engine_story_effect_count(), 3);
+assert.deepEqual(
+  Array.from({ length: 3 }, (_, index) => [
+    engine._cc_engine_story_effect_actor(index),
+    engine._cc_engine_story_effect_kind(index),
+    engine._cc_engine_story_effect_value(index),
+  ]),
+  [[234, 7, 80], [235, 7, 80], [334, 7, 80]],
+);
+assert.equal(engine._cc_engine_story_dialogue_visible(), 1);
+assert.equal(engine._cc_engine_story_unsupported_opcode(), -1);
+for (let index = 0; index < 30000 &&
+     engine._cc_engine_story_unsupported_opcode() < 0 &&
+     !engine._cc_engine_story_complete(); index += 1) {
+  if (engine._cc_engine_story_dialogue_visible()) {
+    engine._cc_engine_story_advance();
+  }
+  storyTime += 50;
+  engine._cc_engine_update(storyTime);
+}
+assert.deepEqual(
+  Array.from({ length: 4 }, (_, index) => [
+    engine._cc_engine_story_action_unit(index),
+    engine._cc_engine_story_action_value(index),
+  ]),
+  [[474, 6], [474, 0], [235, 3], [235, 4]],
+);
+assert.equal(engine._cc_engine_story_retirement_count(), 2);
+assert.deepEqual(
+  Array.from({ length: 2 }, (_, index) =>
+    engine._cc_engine_story_retirement_actor(index)),
+  [235, 334],
+);
+assert.equal(engine._cc_engine_story_unsupported_opcode(), -1);
+assert.equal(engine._cc_engine_story_complete(), 1);
+assert.equal(engine._cc_engine_story_orientation_count(), 7);
+assert.equal(engine._cc_engine_story_action_count(), 11);
+assert.equal(engine._cc_engine_story_retirement_count(), 2);
+const scenarioTextPointer = engine._cc_engine_story_scenario_text();
+const scenarioTextSize = engine._cc_engine_story_scenario_text_size();
+const scenarioText = choiceDecoder.decode(
+  engine.HEAPU8.subarray(scenarioTextPointer, scenarioTextPointer + scenarioTextSize),
+);
+assert.match(scenarioText, /胜利条件/);
+assert.match(scenarioText, /击毙张宝和张梁/);
+assert.match(scenarioText, /回合数超过20/);
+
+engine._cc_engine_set_focus(0);
+engine._cc_engine_set_pointer(firstX, firstY);
+assert.equal(engine._cc_engine_hovered_menu(), -1);
+
+console.log("PASS: shared C++ startup transaction, media timing, audio and menu input");

@@ -1,0 +1,276 @@
+{
+  "source": "native Win32 WM_NCACTIVATE captures",
+  "captureManifest": "docs/reverse-engineering/native-live-ui-states-20261025/modal-nonclient/manifest.json",
+  "assets": {
+    "261x31:环境设定": {
+      "title": "环境设定",
+      "width": 261,
+      "height": 31,
+      "states": {
+        "active": {
+          "url": "/assets/ui/native-captions/00-active.png",
+          "sha256": "ef9d3a006246f6c6231e07c27b0349e74e20f0b2827642573fa84974836098f0"
+        },
+        "inactive": {
+          "url": "/assets/ui/native-captions/00-inactive.png",
+          "sha256": "cb072592a26e014c46e90590c75eeeffd680da291ae00bbd564430012e47481b"
+        }
+      }
+    },
+    "295x31:武将情报": {
+      "title": "武将情报",
+      "width": 295,
+      "height": 31,
+      "states": {
+        "active": {
+          "url": "/assets/ui/native-captions/01-active.png",
+          "sha256": "12576d8a4f664592c4dad0fb763a090d9d93ebe447440eac2a404bfaadddbf23"
+        },
+        "inactive": {
+          "url": "/assets/ui/native-captions/01-inactive.png",
+          "sha256": "1b942eb1e5985780b9652a87f18926b9de923e12c0921a52bb6e9916cb4bede5"
+        }
+      }
+    },
+    "597x31:部队情报一览": {
+      "title": "部队情报一览",
+      "width": 597,
+      "height": 31,
+      "states": {
+        "active": {
+          "url": "/assets/ui/native-captions/02-active.png",
+          "sha256": "28f1c969033cff21698517abc09ed3694557888318253afc93a34e8a91f8cae0"
+        },
+        "inactive": {
+          "url": "/assets/ui/native-captions/02-inactive.png",
+          "sha256": "5a533e51aa312d25c06a4755de97a1a421aa0156677f7b0fba0b4658e5451959"
+        }
+      }
+    },
+    "219x31:三国志曹操传": {
+      "title": "三国志曹操传",
+      "width": 219,
+      "height": 31,
+      "states": {
+        "active": {
+          "url": "/assets/ui/native-captions/03-active.png",
+          "sha256": "354f29cade5e72095d9541a16d742272f182a14eaaf9263c441c35bf5410aba9"
+        },
+        "inactive": {
+          "url": "/assets/ui/native-captions/03-inactive.png",
+          "sha256": "060fa86af1b880eb5231036a50eb67228cbbfc97a67bbbe1c80c9912c1fc3270"
+        }
+      }
+    },
+    "615x31:选择武将": {
+      "title": "选择武将",
+      "width": 615,
+      "height": 31,
+      "states": {
+        "active": {
+          "url": "/assets/ui/native-captions/04-active.png",
+          "sha256": "4f95f737d4067c335583f3ca380588781afdfe9db89f41a5aed3057020dcfb21"
+        },
+        "inactive": {
+          "url": "/assets/ui/native-captions/04-inactive.png",
+          "sha256": "eb73cf8284e679e13eca8ac9226850ea98f1d63b388b641483567ca3c26b22fb"
+        }
+      }
+    },
+    "226x31:输入数值": {
+      "title": "输入数值",
+      "width": 226,
+      "height": 31,
+      "states": {
+        "active": {
+          "url": "/assets/ui/native-captions/05-active.png",
+          "sha256": "94063cccd77b1fec081d6e9c5e01f2a0d3146cf3810f80f6eeab601b07afbf57"
+        },
+        "inactive": {
+          "url": "/assets/ui/native-captions/05-inactive.png",
+          "sha256": "7461ae66e020e8bf5c793969766c391e67dbde1dca2eca5e9383e3d0a3f5e919"
+        }
+      }
+    },
+    "493x31:道具一览": {
+      "title": "道具一览",
+      "width": 493,
+      "height": 31,
+      "states": {
+        "active": {
+          "url": "/assets/ui/native-captions/06-active.png",
+          "sha256": "8a5634a12343606779e5257eb0705fa83b9aa230911431eece1d94b5f6ad8bec"
+        },
+        "inactive": {
+          "url": "/assets/ui/native-captions/06-inactive.png",
+          "sha256": "8a0744dd0965a886ee8b2433878f007c4f3ab815e0672405260c219bef791246"
+        }
+      }
+    },
+    "606x31:买进": {
+      "title": "买进",
+      "width": 606,
+      "height": 31,
+      "states": {
+        "active": {
+          "url": "/assets/ui/native-captions/07-active.png",
+          "sha256": "8993bcfda6fc2a6c84af8da73cef6b8f8fed696ae0393d13f4368c7333b55e14"
+        },
+        "inactive": {
+          "url": "/assets/ui/native-captions/07-inactive.png",
+          "sha256": "874c957e4d5a2e2b5c2713d4790c55a4160e3b5ef91b7aacc765486576d5812c"
+        }
+      }
+    },
+    "606x31:装备": {
+      "title": "装备",
+      "width": 606,
+      "height": 31,
+      "states": {
+        "active": {
+          "url": "/assets/ui/native-captions/08-active.png",
+          "sha256": "2b7c51eec795830f5642fcba3d26c8700f8cea805b6f99d3d032a3c9c5974aa7"
+        },
+        "inactive": {
+          "url": "/assets/ui/native-captions/08-inactive.png",
+          "sha256": "7607d008acc0869e790fc7da257e0c021448837d5f5ba8217c1560854b87d25e"
+        }
+      }
+    },
+    "492x31:卖出": {
+      "title": "卖出",
+      "width": 492,
+      "height": 31,
+      "states": {
+        "active": {
+          "url": "/assets/ui/native-captions/09-active.png",
+          "sha256": "fca366398e00178ec6fad5c10088fe24e9f9fe16811eb78aa66e2c6027653c13"
+        },
+        "inactive": {
+          "url": "/assets/ui/native-captions/09-inactive.png",
+          "sha256": "be84658f7291262b8a373ee92a9eda595a82e80e42c5b8c3919db4bf0811dbd5"
+        }
+      }
+    },
+    "319x31:宝物图鉴": {
+      "title": "宝物图鉴",
+      "width": 319,
+      "height": 31,
+      "states": {
+        "active": {
+          "url": "/assets/ui/native-captions/10-active.png",
+          "sha256": "399462fbb87fe664d6c6f187ad4c1c0059470a3bac38e1efe3121872e2ac879c"
+        },
+        "inactive": {
+          "url": "/assets/ui/native-captions/10-inactive.png",
+          "sha256": "4ce634948dd8b055a15cf65da114197018c3557b23633ca7f37ffb8b8be185c2"
+        }
+      }
+    },
+    "606x31:地形情报一览": {
+      "title": "地形情报一览",
+      "width": 606,
+      "height": 31,
+      "states": {
+        "active": {
+          "url": "/assets/ui/native-captions/11-active.png",
+          "sha256": "77b0b71bed2e5a1759998e805aa290d5ad2a1bf690efd30a3e7ca87b6592ab59"
+        },
+        "inactive": {
+          "url": "/assets/ui/native-captions/11-inactive.png",
+          "sha256": "b30cd1b5279cf82fc7d0c5cbf4ab2671b9777ce4e090c6fc21f3ff3ddec3cd8d"
+        }
+      }
+    },
+    "372x31:读取进度": {
+      "title": "读取进度",
+      "width": 372,
+      "height": 31,
+      "states": {
+        "active": {
+          "url": "/assets/ui/native-captions/12-active.png",
+          "sha256": "5beedd115cf0f45b87d21b7382e78af664c4c9de7cc7831a3f401ed334e77cc1"
+        },
+        "inactive": {
+          "url": "/assets/ui/native-captions/12-inactive.png",
+          "sha256": "68de558eded989eec33d27ade4213ab8bd338e7344d241512193afdfe32113d7"
+        }
+      }
+    },
+    "372x31:保存进度": {
+      "title": "保存进度",
+      "width": 372,
+      "height": 31,
+      "states": {
+        "active": {
+          "url": "/assets/ui/native-captions/13-active.png",
+          "sha256": "cd651801faa6225d5ae461d35fda27310c0de7d533c84fc9ebb6bd1d526dbf1e"
+        },
+        "inactive": {
+          "url": "/assets/ui/native-captions/13-inactive.png",
+          "sha256": "b53f2dddd3d1a7acb0bd2f6ad2ac7febff5f479a751ef4e7520d5246822b8cd9"
+        }
+      }
+    },
+    "111x31:确认": {
+      "title": "确认",
+      "width": 111,
+      "height": 31,
+      "states": {
+        "active": {
+          "url": "/assets/ui/native-captions/14-active.png",
+          "sha256": "94fb12d51e6b9d5df95518f87b8f065a407462e76a4c368422c4667b082504c8"
+        },
+        "inactive": {
+          "url": "/assets/ui/native-captions/14-inactive.png",
+          "sha256": "817b4d01f4ceed48700d23ce68d16d758b942be46fc0289a709ce1c4f5aab012"
+        }
+      }
+    },
+    "198x31:三国志曹操传": {
+      "title": "三国志曹操传",
+      "width": 198,
+      "height": 31,
+      "states": {
+        "active": {
+          "url": "/assets/ui/native-captions/15-active.png",
+          "sha256": "3e5f438994f9e6b2d47ab07e7c7553d3e4e56a77b3d008b6d0b012ff60dfc3a2"
+        },
+        "inactive": {
+          "url": "/assets/ui/native-captions/15-inactive.png",
+          "sha256": "e435e62269b0b10e27d2c28edd1884eeff3dbe9054ac37d47660ef0ff9b169a5"
+        }
+      }
+    },
+    "199x31:确认": {
+      "title": "确认",
+      "width": 199,
+      "height": 31,
+      "states": {
+        "active": {
+          "url": "/assets/ui/native-captions/16-active.png",
+          "sha256": "ffbdab62be348b90341084f3b9ad43792d621d0cd4af75c2188d22ca0ddb3083"
+        },
+        "inactive": {
+          "url": "/assets/ui/native-captions/16-inactive.png",
+          "sha256": "0c7dc30d32dfad39798450445ccd7eff5110a5c705cac71f6129d6030ac07a6e"
+        }
+      }
+    },
+    "315x31:版本情报": {
+      "title": "版本情报",
+      "width": 315,
+      "height": 31,
+      "states": {
+        "active": {
+          "url": "/assets/ui/native-captions/17-active.png",
+          "sha256": "e4c9874ce7ddede320dab6a1c8a5ad6170a6a6343425f8cc45da1995015aedf9"
+        },
+        "inactive": {
+          "url": "/assets/ui/native-captions/17-inactive.png",
+          "sha256": "e51476c9890419bcf6e19dd3dae62e10a69d2491e229a6057aa055003b136e31"
+        }
+      }
+    }
+  }
+}

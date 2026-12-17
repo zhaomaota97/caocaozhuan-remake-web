@@ -1,0 +1,25 @@
+{
+  "source": "docs/reverse-engineering/native-eex-effect-dispatch-validation.json",
+  "recordStride": 9,
+  "definitions": [
+    "0400010002ffffffff",
+    "0103ffffffffffffff",
+    "0104ffffffffffffff",
+    "0105ffffffffffffff",
+    "0106ffffffffffffff",
+    "0107ffffffffffffff",
+    "0108ffffffffffffff",
+    "0109ffffffffffffff",
+    "010affffffffffffff",
+    "010bffffffffffffff",
+    "010cffffffffffffff",
+    "010dffffffffffffff",
+    "010effffffffffffff",
+    "010fffffffffffffff",
+    "0110ffffffffffffff",
+    "0111ffffffffffffff",
+    "0112ffffffffffffff",
+    "0113ffffffffffffff",
+    "000000000000000000"
+  ]
+}

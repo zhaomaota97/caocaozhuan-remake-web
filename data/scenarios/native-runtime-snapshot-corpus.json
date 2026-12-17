@@ -1,0 +1,455 @@
+{
+  "captures": 616,
+  "groups": 19,
+  "maps": [
+    0,
+    1,
+    31,
+    41,
+    45
+  ],
+  "saveSlots": [
+    0,
+    1,
+    8
+  ],
+  "records": [
+    {
+      "captures": 51,
+      "first": "analysis/live-startup-20261028-235656",
+      "last": "analysis/live-startup-20261102-170354",
+      "map": 0,
+      "width": 20,
+      "height": 20,
+      "idlePhase": 0,
+      "stateSha256": "9df0d760212413bf567395fad9f63bdd4ee37422f771e3416d1f470e28849a4b",
+      "actorsSha256": "aaa0ec96d2ada1deae0db1ec91180433d4f3e66930dc0700dff3487f34e1f13e",
+      "terrainSha256": "627e9c2d506f40f2a786a1492d513350aef2c82b14beea433b65a26e13420405",
+      "mapViewSha256s": [
+        "2ad5bc016c2c71381d8700f2ef96827146e95b5654e5737bd5ad62ce3043a31a"
+      ],
+      "actorKind": "actors",
+      "saveSlot": null,
+      "stateVariantKind": "unmatched-runtime-state",
+      "stateDiffOffsets": null,
+      "runtimeStateRole": "actor-field-variant",
+      "actorDiffFromDominant": [
+        {
+          "slot": 23,
+          "unitId": 235,
+          "fields": [
+            {
+              "offset": 14,
+              "name": "status",
+              "from": 2,
+              "to": 3
+            }
+          ]
+        }
+      ],
+      "actorLifecycle": {
+        "23": []
+      }
+    },
+    {
+      "captures": 55,
+      "first": "analysis/live-startup-20261029-013420",
+      "last": "analysis/live-startup-20261109-141129",
+      "map": 0,
+      "width": 20,
+      "height": 20,
+      "idlePhase": 0,
+      "stateSha256": "9df0d760212413bf567395fad9f63bdd4ee37422f771e3416d1f470e28849a4b",
+      "actorsSha256": "1d8a1747c32db6a5a7127fc376d714067844eeefbb0be31f8d5d47b0c9cdbd09",
+      "terrainSha256": "627e9c2d506f40f2a786a1492d513350aef2c82b14beea433b65a26e13420405",
+      "mapViewSha256s": [
+        "2ad5bc016c2c71381d8700f2ef96827146e95b5654e5737bd5ad62ce3043a31a",
+        "6a990f20030fc17fd78f2e259a38cfa37188968c5b7b509ee746c13b761f207c",
+        "6cf5cfec1441b9f57adbaca92a721506a197e08c90f8a70d299318a2682758d3"
+      ],
+      "actorKind": "actors",
+      "saveSlot": null,
+      "stateVariantKind": "unmatched-runtime-state",
+      "stateDiffOffsets": null,
+      "runtimeStateRole": "dominant-runtime-endpoint",
+      "actorDiffFromDominant": [],
+      "actorLifecycle": {
+        "23": [
+          {
+            "seconds": 65,
+            "status": 2,
+            "actionMode": 3,
+            "direction": 3,
+            "x": 7,
+            "y": 16,
+            "hp": 90,
+            "mp": 10,
+            "flags": 0
+          },
+          {
+            "seconds": 70,
+            "status": 2,
+            "actionMode": 3,
+            "direction": 3,
+            "x": 7,
+            "y": 16,
+            "hp": 10,
+            "mp": 10,
+            "flags": 0
+          },
+          {
+            "seconds": 75,
+            "status": 3,
+            "actionMode": 3,
+            "direction": 3,
+            "x": 7,
+            "y": 16,
+            "hp": 10,
+            "mp": 10,
+            "flags": 0
+          }
+        ]
+      }
+    },
+    {
+      "captures": 144,
+      "first": "analysis/live-startup-20261017-005637",
+      "last": "analysis/live-startup-20261103-225736",
+      "map": 0,
+      "width": 20,
+      "height": 20,
+      "idlePhase": 7,
+      "stateSha256": "a75d8b48b0f168fc8efaf1ec9e580d58e3e8a4818dbd040936ee180d8e486685",
+      "actorsSha256": "2b4c98f18320069f3f7b87d191f7e72981eb9dc5376aa8da90b0e1f8745dde61",
+      "terrainSha256": "76a12b7047daf687627b00a1105685007f0790b45926a4208fd3d411a54fee8d",
+      "mapViewSha256s": [
+        "0bc70a473fe6cf8c81d5ed805f43dbfa830289b65827316a8da3b9bd11653182"
+      ],
+      "actorKind": "actors",
+      "saveSlot": 0,
+      "stateVariantKind": "save-anchor",
+      "stateDiffOffsets": []
+    },
+    {
+      "captures": 1,
+      "first": "analysis/live-startup-20261107-131927#post-player-command-109-final-",
+      "last": "analysis/live-startup-20261107-131927#post-player-command-109-final-",
+      "map": 1,
+      "width": 20,
+      "height": 20,
+      "idlePhase": 5,
+      "stateSha256": "3def0d9cba77475c5005145aed6595c45decb91ae8d68d7ae2426b75ebcfea7d",
+      "actorsSha256": "893a15c976556b623d7864dcfab77e3562ae654364656c05d906862a0eb5c8c6",
+      "terrainSha256": "4876c993330b4074c8410c5644308de5a430962e43b2af6c76dae17ae68a0403",
+      "mapViewSha256s": [
+        "0f60bdd90c8a16761b85385d85fcf6458f0ab32f245e6fcbd1b2426d63bb44f2"
+      ],
+      "actorKind": "actor-records",
+      "saveSlot": null,
+      "stateVariantKind": "fixed-seed-terminal",
+      "stateDiffOffsets": null,
+      "runtimeStateRole": "captured-terminal"
+    },
+    {
+      "captures": 3,
+      "first": "analysis/live-startup-20261108-141028",
+      "last": "analysis/live-startup-20261108-144214",
+      "map": 1,
+      "width": 20,
+      "height": 20,
+      "idlePhase": 0,
+      "stateSha256": "b74a91f9582092d4823428219750d3a4000d0def8631994d1e40c913e968c7b5",
+      "actorsSha256": "9cc3088cf7e97ca6f137a990bb065c41fe1f9504f9e513c6dca5a8b324a52657",
+      "terrainSha256": "4876c993330b4074c8410c5644308de5a430962e43b2af6c76dae17ae68a0403",
+      "mapViewSha256s": [
+        "6b6ddbd38808fb870c0fff43aeed71756405bd91709200e5f26999d26d5015b7"
+      ],
+      "actorKind": "actors",
+      "saveSlot": null,
+      "stateVariantKind": "unmatched-runtime-state",
+      "stateDiffOffsets": null,
+      "runtimeStateRole": "dominant-runtime-endpoint",
+      "actorDiffFromDominant": []
+    },
+    {
+      "captures": 2,
+      "first": "analysis/live-startup-20261030-143511",
+      "last": "analysis/live-startup-20261030-143625",
+      "map": 31,
+      "width": 20,
+      "height": 32,
+      "idlePhase": 7,
+      "stateSha256": "62ac46b96735e199d075e62fa541b67b98ced6c9f2d26a067ee36d01c28c159f",
+      "actorsSha256": "f0ad29f84906f61356145729110d3e06f7441f749c0b71d42a505aaffa8241aa",
+      "terrainSha256": "23209576e8039fd737244527f9be804e855670d86e79d6a555bcffdd445a62b7",
+      "mapViewSha256s": [],
+      "actorKind": "actors",
+      "saveSlot": null,
+      "stateDiffOffsets": [
+        11
+      ],
+      "stateVariantKind": "idle-phase"
+    },
+    {
+      "captures": 190,
+      "first": "analysis/live-startup-20261026-122034",
+      "last": "analysis/live-startup-20261108-040831",
+      "map": 31,
+      "width": 20,
+      "height": 32,
+      "idlePhase": 2,
+      "stateSha256": "6091eea770cf87a258c9c4cf8cf5053048d30c1149e034158018b32f0a4041f1",
+      "actorsSha256": "f0ad29f84906f61356145729110d3e06f7441f749c0b71d42a505aaffa8241aa",
+      "terrainSha256": "23209576e8039fd737244527f9be804e855670d86e79d6a555bcffdd445a62b7",
+      "mapViewSha256s": [
+        "5877c4bebd9c642db1149dced8c407a97affb9bb9f8b63a5e06d4427556f1587",
+        "b32fcc716413bfd5a9817342768f23d331576455bb3db3db38dbaa14937ffb69",
+        "c19dbfdcdefeb9d62b916bf76789f949c8e5ba29390332eb30ca23d70149047c"
+      ],
+      "actorKind": "actors",
+      "saveSlot": 8,
+      "stateVariantKind": "save-anchor",
+      "stateDiffOffsets": []
+    },
+    {
+      "captures": 1,
+      "first": "analysis/live-startup-20261028-040610",
+      "last": "analysis/live-startup-20261028-040610",
+      "map": 41,
+      "width": 40,
+      "height": 28,
+      "idlePhase": 3,
+      "stateSha256": "e1b327613129a40fd855252641e95397a54bcad1c9d73b6acd53ee59f95a09aa",
+      "actorsSha256": "c6582bd22ff768d0b9b01e4f59b3d19a44b561da1867290fcd4e2c557f1ad360",
+      "terrainSha256": "678fb39b84cced7b741185006b88c99eade4e8247a8167b3616649dfc7c62211",
+      "mapViewSha256s": [],
+      "actorKind": "actors",
+      "saveSlot": null,
+      "stateDiffOffsets": [
+        11
+      ],
+      "stateVariantKind": "idle-phase"
+    },
+    {
+      "captures": 1,
+      "first": "analysis/live-startup-20261028-045756",
+      "last": "analysis/live-startup-20261028-045756",
+      "map": 41,
+      "width": 40,
+      "height": 28,
+      "idlePhase": 2,
+      "stateSha256": "b3e53a04e72f21844c5544a5035ad385a1802e7933423322640d74f08e4b3bcb",
+      "actorsSha256": "c6582bd22ff768d0b9b01e4f59b3d19a44b561da1867290fcd4e2c557f1ad360",
+      "terrainSha256": "678fb39b84cced7b741185006b88c99eade4e8247a8167b3616649dfc7c62211",
+      "mapViewSha256s": [],
+      "actorKind": "actors",
+      "saveSlot": null,
+      "stateDiffOffsets": [
+        11
+      ],
+      "stateVariantKind": "idle-phase"
+    },
+    {
+      "captures": 152,
+      "first": "analysis/live-startup-20261025-143659",
+      "last": "analysis/live-startup-20261104-084059",
+      "map": 41,
+      "width": 40,
+      "height": 28,
+      "idlePhase": 0,
+      "stateSha256": "8e51799d185b968fcec2c97756902ed051508591c502fe68c69eef69f4723e21",
+      "actorsSha256": "c6582bd22ff768d0b9b01e4f59b3d19a44b561da1867290fcd4e2c557f1ad360",
+      "terrainSha256": "678fb39b84cced7b741185006b88c99eade4e8247a8167b3616649dfc7c62211",
+      "mapViewSha256s": [
+        "bd71a03260264173ba675a69817348b2334c020ab3fea9741d7c872a699bb0fc"
+      ],
+      "actorKind": "actors",
+      "saveSlot": 1,
+      "stateVariantKind": "save-anchor",
+      "stateDiffOffsets": []
+    },
+    {
+      "captures": 1,
+      "first": "analysis/live-startup-20261106-020836#post-player-command-109-final-",
+      "last": "analysis/live-startup-20261106-020836#post-player-command-109-final-",
+      "map": 45,
+      "width": 40,
+      "height": 24,
+      "idlePhase": 2,
+      "stateSha256": "f9ba3e756f8eb12fdc70b89f7db98d0c1ebad4746ff5e2684bb8b59f79650b82",
+      "actorsSha256": "97b49cd399b83da8df55e8d960e9ec28acd2ff15c69b010f4c2636265b78b7ac",
+      "terrainSha256": "620498acc6713f8af95d9852145f1becb033feba4856a408feee51e9fc697a88",
+      "mapViewSha256s": [
+        "573bf2c594d73d51d0cad97133cb2b4f347288da72fa5e6f34a105f318c564bf"
+      ],
+      "actorKind": "actor-records",
+      "saveSlot": null,
+      "stateVariantKind": "fixed-seed-terminal",
+      "stateDiffOffsets": null,
+      "runtimeStateRole": "captured-terminal"
+    },
+    {
+      "captures": 1,
+      "first": "analysis/live-startup-20261106-025031#post-player-command-109-final-",
+      "last": "analysis/live-startup-20261106-025031#post-player-command-109-final-",
+      "map": 45,
+      "width": 40,
+      "height": 24,
+      "idlePhase": 2,
+      "stateSha256": "7b5c451de698f1aaae584a6d14d4c1e8995eebe6bc8fd9bbbf5c324358ede514",
+      "actorsSha256": "97b49cd399b83da8df55e8d960e9ec28acd2ff15c69b010f4c2636265b78b7ac",
+      "terrainSha256": "620498acc6713f8af95d9852145f1becb033feba4856a408feee51e9fc697a88",
+      "mapViewSha256s": [
+        "573bf2c594d73d51d0cad97133cb2b4f347288da72fa5e6f34a105f318c564bf"
+      ],
+      "actorKind": "actor-records",
+      "saveSlot": null,
+      "stateVariantKind": "fixed-seed-terminal",
+      "stateDiffOffsets": null,
+      "runtimeStateRole": "captured-terminal"
+    },
+    {
+      "captures": 4,
+      "first": "analysis/live-startup-20261106-161328",
+      "last": "analysis/live-startup-20261106-194236",
+      "map": 45,
+      "width": 40,
+      "height": 24,
+      "idlePhase": 0,
+      "stateSha256": "d994ef1ea67266b1f25bd8b2cac7223afb58c786c9ec397433447f9b09c28de7",
+      "actorsSha256": "0039a14daca238ba4a26b8297482fdd7361b1554b926dc91eced08898bcd65d8",
+      "terrainSha256": "620498acc6713f8af95d9852145f1becb033feba4856a408feee51e9fc697a88",
+      "mapViewSha256s": [
+        "4f2303c68ab730e2ab361ad534fa4645db87fa89aba96b1c54db23fb4fc96358",
+        "ad93bce5657a7bfd69bd04e376974fcf0e75506887cc8997c097dc0d3d10e41e"
+      ],
+      "actorKind": "actors",
+      "saveSlot": null,
+      "stateVariantKind": "unmatched-runtime-state",
+      "stateDiffOffsets": null,
+      "runtimeStateRole": "dominant-runtime-endpoint",
+      "actorDiffFromDominant": []
+    },
+    {
+      "captures": 1,
+      "first": "analysis/live-startup-20261106-161328#post-player-command-109-final-",
+      "last": "analysis/live-startup-20261106-161328#post-player-command-109-final-",
+      "map": 45,
+      "width": 40,
+      "height": 24,
+      "idlePhase": 1,
+      "stateSha256": "485488afd771617f800c253e19dda0b64966602b9354e6d0a6f10dc46e0aebde",
+      "actorsSha256": "dfe246dd640f07b3152cb9151252f29fcd3fd71a45973affa38c36a6569b8964",
+      "terrainSha256": "620498acc6713f8af95d9852145f1becb033feba4856a408feee51e9fc697a88",
+      "mapViewSha256s": [
+        "bf0d583660966fc855d4938fdc5baf1d571b0b8e2d02fcccf4d5bf2a2b85afd1"
+      ],
+      "actorKind": "actor-records",
+      "saveSlot": null,
+      "stateVariantKind": "fixed-seed-terminal",
+      "stateDiffOffsets": null,
+      "runtimeStateRole": "captured-terminal"
+    },
+    {
+      "captures": 5,
+      "first": "analysis/live-startup-20261106-162700",
+      "last": "analysis/live-startup-20261106-210156",
+      "map": 45,
+      "width": 40,
+      "height": 24,
+      "idlePhase": 0,
+      "stateSha256": "69a576d533d7e386215cff59e765693824b0249fc487d44ce3248b1aebfbdea4",
+      "actorsSha256": "0039a14daca238ba4a26b8297482fdd7361b1554b926dc91eced08898bcd65d8",
+      "terrainSha256": "1107e560479aff025e0815e2147efd8b82c86c1fb5f06d798d696e4156227795",
+      "mapViewSha256s": [
+        "a4e594776ff0233ac1655b98b411f862027749652c0be65e11f828c5b29a4b18"
+      ],
+      "actorKind": "actors",
+      "saveSlot": null,
+      "stateVariantKind": "unmatched-runtime-state",
+      "stateDiffOffsets": null,
+      "runtimeStateRole": "dominant-runtime-endpoint",
+      "actorDiffFromDominant": []
+    },
+    {
+      "captures": 1,
+      "first": "analysis/live-startup-20261106-163602#post-player-command-109-final-",
+      "last": "analysis/live-startup-20261106-163602#post-player-command-109-final-",
+      "map": 45,
+      "width": 40,
+      "height": 24,
+      "idlePhase": 0,
+      "stateSha256": "e58386ce57c39f76f5e3b502547754553ba0276df7d2bf2adc58b485a8c02dbb",
+      "actorsSha256": "18cc29a64caaf94faf8a371110e6feaefb7dc7459cf246e14ec5780d99df5103",
+      "terrainSha256": "620498acc6713f8af95d9852145f1becb033feba4856a408feee51e9fc697a88",
+      "mapViewSha256s": [
+        "3a21a3faf15af31bcd13ff112c73bca3f6a7769f8864f1a04cf51b4b5d21a062"
+      ],
+      "actorKind": "actor-records",
+      "saveSlot": null,
+      "stateVariantKind": "fixed-seed-terminal",
+      "stateDiffOffsets": null,
+      "runtimeStateRole": "captured-terminal"
+    },
+    {
+      "captures": 1,
+      "first": "analysis/live-startup-20261106-194236#post-player-command-109-final-",
+      "last": "analysis/live-startup-20261106-194236#post-player-command-109-final-",
+      "map": 45,
+      "width": 40,
+      "height": 24,
+      "idlePhase": 0,
+      "stateSha256": "11de44d041986201a0d1319afdd65bfdb0cc8fb690907f4082a8aeeb9b233063",
+      "actorsSha256": "4166ccb939de12aea5c584051c75c0d530390e92ffcad874ca15b69e54ad6809",
+      "terrainSha256": "620498acc6713f8af95d9852145f1becb033feba4856a408feee51e9fc697a88",
+      "mapViewSha256s": [
+        "1c5dbb4c27df7f6ba86bb87896a866767d3abb1eaa4372c1e0bdf69cc491a8ae"
+      ],
+      "actorKind": "actor-records",
+      "saveSlot": null,
+      "stateVariantKind": "fixed-seed-terminal",
+      "stateDiffOffsets": null,
+      "runtimeStateRole": "captured-terminal"
+    },
+    {
+      "captures": 1,
+      "first": "analysis/live-startup-20261106-210156#post-player-command-109-final-",
+      "last": "analysis/live-startup-20261106-210156#post-player-command-109-final-",
+      "map": 45,
+      "width": 40,
+      "height": 24,
+      "idlePhase": 6,
+      "stateSha256": "08940f0bc8eb9e8cddf6daceee723a9b1033847b28ed53eb69a8086a3465b611",
+      "actorsSha256": "7425740cf19e9c46c479ac9a01be4029c6187b1d24e1132b52ce3591e75743dd",
+      "terrainSha256": "620498acc6713f8af95d9852145f1becb033feba4856a408feee51e9fc697a88",
+      "mapViewSha256s": [
+        "d524d262366637f80628bcc637a1ce3298fa1472017ddaf745a8bf53dc443e58"
+      ],
+      "actorKind": "actor-records",
+      "saveSlot": null,
+      "stateVariantKind": "fixed-seed-terminal",
+      "stateDiffOffsets": null,
+      "runtimeStateRole": "captured-terminal"
+    },
+    {
+      "captures": 1,
+      "first": "analysis/live-startup-20261107-025832#post-player-command-109-final-",
+      "last": "analysis/live-startup-20261107-025832#post-player-command-109-final-",
+      "map": 45,
+      "width": 40,
+      "height": 24,
+      "idlePhase": 4,
+      "stateSha256": "41fa7baf7aa7b703073369a68d68f58a37fedc9941597e89e52f571f2a4e7f20",
+      "actorsSha256": "7425740cf19e9c46c479ac9a01be4029c6187b1d24e1132b52ce3591e75743dd",
+      "terrainSha256": "620498acc6713f8af95d9852145f1becb033feba4856a408feee51e9fc697a88",
+      "mapViewSha256s": [
+        "d524d262366637f80628bcc637a1ce3298fa1472017ddaf745a8bf53dc443e58"
+      ],
+      "actorKind": "actor-records",
+      "saveSlot": null,
+      "stateVariantKind": "fixed-seed-terminal",
+      "stateDiffOffsets": null,
+      "runtimeStateRole": "captured-terminal"
+    }
+  ]
+}

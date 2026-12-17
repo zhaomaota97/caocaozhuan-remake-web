@@ -1,0 +1,134 @@
+{
+  "source": "native 0x472403 disabled DrawStateA output",
+  "evidence": [
+    "docs/native-main/pseudocode/00472403.c",
+    "docs/native-main/pseudocode/004719b4.c",
+    "native-action-menu-template-20261025.md"
+  ],
+  "leftCrop": [
+    3,
+    2,
+    19,
+    18
+  ],
+  "rightCrop": [
+    64,
+    2,
+    80,
+    18
+  ],
+  "images": [
+    {
+      "index": 0,
+      "control": 1287,
+      "source": "analysis/live-startup-20261103-091101/native-action-menu-button-1287-pressed.png",
+      "sourceCrops": {
+        "left": [
+          4,
+          5,
+          20,
+          21
+        ],
+        "right": [
+          65,
+          5,
+          81,
+          21
+        ]
+      },
+      "preservesTransparency": true,
+      "urls": {
+        "left": "/assets/ui/dll/cmdicon/disabled-0000-left.png",
+        "right": "/assets/ui/dll/cmdicon/disabled-0000-right.png"
+      },
+      "sha256": {
+        "left": "6144e1ac6c9975ed20e595d4ffefcaf27cf0deec608a7584f664e774ac41df68",
+        "right": "85894995dd6e98e8e134f2ab6ce1c3e72113c16adb9e6c02178a4fda299e0d75"
+      }
+    },
+    {
+      "index": 1,
+      "control": 1288,
+      "source": "docs/reverse-engineering/native-live-ui-states-20261025/action-menu-template/resource-279-direct-paint-all-disabled-508.png",
+      "sourceCrops": {
+        "left": [
+          3,
+          2,
+          19,
+          18
+        ],
+        "right": [
+          64,
+          2,
+          80,
+          18
+        ]
+      },
+      "preservesTransparency": false,
+      "urls": {
+        "left": "/assets/ui/dll/cmdicon/disabled-0001-left.png",
+        "right": "/assets/ui/dll/cmdicon/disabled-0001-right.png"
+      },
+      "sha256": {
+        "left": "567281c54455a402a02b14c26b306896421325f07588dd6eee0e1f8a352b4131",
+        "right": "827de44551e9637be648231fada189bf36b1f5808bd51a67cab4981baad63418"
+      }
+    },
+    {
+      "index": 2,
+      "control": 1289,
+      "source": "analysis/live-startup-20261028-192532/native-action-menu-opened.png",
+      "sourceCrops": {
+        "left": [
+          3,
+          46,
+          19,
+          63
+        ],
+        "right": [
+          64,
+          46,
+          80,
+          63
+        ]
+      },
+      "preservesTransparency": true,
+      "urls": {
+        "left": "/assets/ui/dll/cmdicon/disabled-0002-left.png",
+        "right": "/assets/ui/dll/cmdicon/disabled-0002-right.png"
+      },
+      "sha256": {
+        "left": "9c8f199932dcbf972fe2c5ffd619da57259ed0e15ed164b8c786f308a06258c7",
+        "right": "d1c445fa01af1322f89390fa05e147ccfd38ac621643053e48c81166c03f4ed3"
+      }
+    },
+    {
+      "index": 3,
+      "control": 1291,
+      "source": "docs/reverse-engineering/native-live-ui-states-20261025/action-menu-template/resource-279-direct-paint-all-disabled-50B.png",
+      "sourceCrops": {
+        "left": [
+          3,
+          2,
+          19,
+          18
+        ],
+        "right": [
+          64,
+          2,
+          80,
+          18
+        ]
+      },
+      "preservesTransparency": false,
+      "urls": {
+        "left": "/assets/ui/dll/cmdicon/disabled-0003-left.png",
+        "right": "/assets/ui/dll/cmdicon/disabled-0003-right.png"
+      },
+      "sha256": {
+        "left": "b1452df69cb887feb49ada9d457cc331caae7c9890c4a2c5825d0efadcbfc35b",
+        "right": "cc0560652b15dd185d2f0e6d2f7c803ba2cd73adb8e5be7cbe23ff467591cbcf"
+      }
+    }
+  ]
+}

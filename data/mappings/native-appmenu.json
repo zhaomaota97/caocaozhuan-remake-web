@@ -1,0 +1,287 @@
+{
+  "source": "Ekd5.exe",
+  "resource": "APPMENU",
+  "barRect": [
+    8,
+    31,
+    114,
+    19
+  ],
+  "roots": [
+    {
+      "index": 0,
+      "id": 541131147,
+      "type": 0,
+      "state": 0,
+      "text": "文件",
+      "submenu": true,
+      "rect": [
+        28,
+        51,
+        38,
+        19
+      ]
+    },
+    {
+      "index": 1,
+      "id": 552931235,
+      "type": 0,
+      "state": 0,
+      "text": "功能",
+      "submenu": true,
+      "rect": [
+        66,
+        51,
+        38,
+        19
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1844582323,
+      "type": 0,
+      "state": 0,
+      "text": "情报",
+      "submenu": true,
+      "rect": [
+        104,
+        51,
+        38,
+        19
+      ]
+    }
+  ],
+  "popups": [
+    {
+      "rootIndex": 0,
+      "rootText": "文件",
+      "capture": "public/assets/native-ui/appmenu-0.png",
+      "items": [
+        {
+          "index": 0,
+          "id": 102,
+          "type": 0,
+          "state": 0,
+          "text": "读取",
+          "submenu": false,
+          "rect": [
+            43,
+            63,
+            140,
+            22
+          ]
+        },
+        {
+          "index": 1,
+          "id": 101,
+          "type": 0,
+          "state": 0,
+          "text": "保存",
+          "submenu": false,
+          "rect": [
+            43,
+            85,
+            140,
+            22
+          ]
+        },
+        {
+          "index": 2,
+          "id": 0,
+          "type": 0,
+          "state": 3,
+          "text": "",
+          "submenu": false,
+          "rect": [
+            43,
+            107,
+            140,
+            9
+          ]
+        },
+        {
+          "index": 3,
+          "id": 104,
+          "type": 0,
+          "state": 0,
+          "text": "结束游戏",
+          "submenu": false,
+          "rect": [
+            43,
+            116,
+            140,
+            22
+          ]
+        }
+      ]
+    },
+    {
+      "rootIndex": 1,
+      "rootText": "功能",
+      "capture": "public/assets/native-ui/appmenu-1.png",
+      "items": [
+        {
+          "index": 0,
+          "id": 107,
+          "type": 0,
+          "state": 0,
+          "text": "环境设定",
+          "submenu": false,
+          "rect": [
+            163,
+            63,
+            176,
+            22
+          ]
+        },
+        {
+          "index": 1,
+          "id": 110,
+          "type": 0,
+          "state": 1,
+          "text": "检索未执行部队",
+          "submenu": false,
+          "rect": [
+            163,
+            85,
+            176,
+            22
+          ]
+        },
+        {
+          "index": 2,
+          "id": 109,
+          "type": 0,
+          "state": 1,
+          "text": "结束回合",
+          "submenu": false,
+          "rect": [
+            163,
+            107,
+            176,
+            22
+          ]
+        }
+      ]
+    },
+    {
+      "rootIndex": 2,
+      "rootText": "情报",
+      "capture": "public/assets/native-ui/appmenu-2.png",
+      "items": [
+        {
+          "index": 0,
+          "id": 105,
+          "type": 0,
+          "state": 0,
+          "text": "武将一览",
+          "submenu": false,
+          "rect": [
+            283,
+            63,
+            164,
+            22
+          ]
+        },
+        {
+          "index": 1,
+          "id": 40147,
+          "type": 0,
+          "state": 0,
+          "text": "持有道具一览",
+          "submenu": false,
+          "rect": [
+            283,
+            85,
+            164,
+            22
+          ]
+        },
+        {
+          "index": 2,
+          "id": 40150,
+          "type": 0,
+          "state": 0,
+          "text": "地形情报一览",
+          "submenu": false,
+          "rect": [
+            283,
+            107,
+            164,
+            22
+          ]
+        },
+        {
+          "index": 3,
+          "id": 40151,
+          "type": 0,
+          "state": 0,
+          "text": "宝物图鉴",
+          "submenu": false,
+          "rect": [
+            283,
+            129,
+            164,
+            22
+          ]
+        },
+        {
+          "index": 4,
+          "id": 106,
+          "type": 0,
+          "state": 1,
+          "text": "胜利条件",
+          "submenu": false,
+          "rect": [
+            283,
+            151,
+            164,
+            22
+          ]
+        },
+        {
+          "index": 5,
+          "id": 108,
+          "type": 0,
+          "state": 1,
+          "text": "战场缩小图",
+          "submenu": false,
+          "rect": [
+            283,
+            173,
+            164,
+            22
+          ]
+        },
+        {
+          "index": 6,
+          "id": 0,
+          "type": 0,
+          "state": 3,
+          "text": "",
+          "submenu": false,
+          "rect": [
+            283,
+            195,
+            164,
+            9
+          ]
+        },
+        {
+          "index": 7,
+          "id": 40073,
+          "type": 0,
+          "state": 0,
+          "text": "版本情报",
+          "submenu": false,
+          "rect": [
+            283,
+            204,
+            164,
+            22
+          ]
+        }
+      ]
+    }
+  ]
+}

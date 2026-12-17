@@ -1,0 +1,102 @@
+{
+  "artifacts": 51,
+  "totalRows": 2536,
+  "matchedRows": 2536,
+  "fullModeZeroMatrix": {
+    "artifact": "data/mappings/native-target-candidates-full.json",
+    "function": "0x436586",
+    "mode": 0,
+    "actors": 32,
+    "shapes": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+    "healthModes": ["saved", "alternate-zero"],
+    "semanticFlags": [0, 1],
+    "cases": 2048,
+    "rows": 5834,
+    "matchedRows": 5834,
+    "overlayWriteSuppressed": true
+  },
+  "caveat": "The historical partial artifacts contain process-destroyed cases. The fullModeZeroMatrix replaces those gaps with one successful native matrix that preserves target-list flags while suppressing only overlay-surface writes through native flag bit 0x80.",
+  "actorContexts": [
+    {
+      "actorOffset": 0,
+      "actors": [0, 3, 4, 6, 8, 10, 12, 35, 36, 37, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60],
+      "shapes": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+      "rows": 1639,
+      "matched": 1639,
+      "contexts": 14,
+      "allMatch": true
+    },
+    {
+      "actorOffset": 1,
+      "actors": [3],
+      "shapes": [0, 1, 2, 3, 4, 5, 6, 7, 12, 13, 14, 15],
+      "rows": 201,
+      "matched": 201,
+      "contexts": 5,
+      "allMatch": true
+    },
+    {
+      "actorOffset": 2,
+      "actors": [4],
+      "shapes": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+      "rows": 225,
+      "matched": 225,
+      "contexts": 7,
+      "allMatch": true
+    },
+    {
+      "actorOffset": 3,
+      "actors": [6],
+      "shapes": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13, 14, 15],
+      "rows": 75,
+      "matched": 75,
+      "contexts": 5,
+      "allMatch": true
+    },
+    {
+      "actorOffset": 4,
+      "actors": [8],
+      "shapes": [0, 1, 2, 3, 4, 5, 6, 7],
+      "rows": 79,
+      "matched": 79,
+      "contexts": 1,
+      "allMatch": true
+    },
+    {
+      "actorOffset": 5,
+      "actors": [10],
+      "shapes": [0, 1, 2, 3, 4, 5, 6, 7],
+      "rows": 78,
+      "matched": 78,
+      "contexts": 1,
+      "allMatch": true
+    },
+    {
+      "actorOffset": 6,
+      "actors": [12],
+      "shapes": [0],
+      "rows": 2,
+      "matched": 2,
+      "contexts": 1,
+      "allMatch": true
+    },
+    {
+      "actorOffset": 7,
+      "actors": [35],
+      "shapes": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+      "rows": 29,
+      "matched": 29,
+      "contexts": 7,
+      "allMatch": true
+    },
+    {
+      "actorOffset": 8,
+      "actors": [36],
+      "shapes": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+      "rows": 208,
+      "matched": 208,
+      "contexts": 10,
+      "allMatch": true
+    }
+  ]
+}

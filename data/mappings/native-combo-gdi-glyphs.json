@@ -1,0 +1,1687 @@
+[
+  {
+    "code": 12337,
+    "doubleByte": true,
+    "maskHex": "000000000000000000000000000000000000000000000000"
+  },
+  {
+    "code": 12338,
+    "doubleByte": true,
+    "maskHex": "000000000000000000000000000000000000000000000000"
+  },
+  {
+    "code": 12339,
+    "doubleByte": true,
+    "maskHex": "000000000000000000000000000000000000000000000000"
+  },
+  {
+    "code": 12340,
+    "doubleByte": true,
+    "maskHex": "000000000000000000000000000000000000000000000000"
+  },
+  {
+    "code": 12341,
+    "doubleByte": true,
+    "maskHex": "000000000000000000000000000000000000000000000000"
+  },
+  {
+    "code": 12342,
+    "doubleByte": true,
+    "maskHex": "000000000000000000000000000000000000000000000000"
+  },
+  {
+    "code": 12592,
+    "doubleByte": true,
+    "maskHex": "000000000000000000000000000000000000000000000000"
+  },
+  {
+    "code": 12593,
+    "doubleByte": true,
+    "maskHex": "000000000000000000000000000000000000000000000000"
+  },
+  {
+    "code": 12594,
+    "doubleByte": true,
+    "maskHex": "000000000000000000000000000000000000000000000000"
+  },
+  {
+    "code": 12595,
+    "doubleByte": true,
+    "maskHex": "000000000000000000000000000000000000000000000000"
+  },
+  {
+    "code": 12596,
+    "doubleByte": true,
+    "maskHex": "000000000000000000000000000000000000000000000000"
+  },
+  {
+    "code": 12597,
+    "doubleByte": true,
+    "maskHex": "000000000000000000000000000000000000000000000000"
+  },
+  {
+    "code": 12598,
+    "doubleByte": true,
+    "maskHex": "000000000000000000000000000000000000000000000000"
+  },
+  {
+    "code": 12599,
+    "doubleByte": true,
+    "maskHex": "000000000000000000000000000000000000000000000000"
+  },
+  {
+    "code": 12600,
+    "doubleByte": true,
+    "maskHex": "000000000000000000000000000000000000000000000000"
+  },
+  {
+    "code": 12601,
+    "doubleByte": true,
+    "maskHex": "000000000000000000000000000000000000000000000000"
+  },
+  {
+    "code": 12848,
+    "doubleByte": true,
+    "maskHex": "000000000000000000000000000000000000000000000000"
+  },
+  {
+    "code": 12849,
+    "doubleByte": true,
+    "maskHex": "000000000000000000000000000000000000000000000000"
+  },
+  {
+    "code": 12850,
+    "doubleByte": true,
+    "maskHex": "000000000000000000000000000000000000000000000000"
+  },
+  {
+    "code": 12851,
+    "doubleByte": true,
+    "maskHex": "000000000000000000000000000000000000000000000000"
+  },
+  {
+    "code": 12852,
+    "doubleByte": true,
+    "maskHex": "000000000000000000000000000000000000000000000000"
+  },
+  {
+    "code": 12853,
+    "doubleByte": true,
+    "maskHex": "000000000000000000000000000000000000000000000000"
+  },
+  {
+    "code": 12854,
+    "doubleByte": true,
+    "maskHex": "000000000000000000000000000000000000000000000000"
+  },
+  {
+    "code": 12855,
+    "doubleByte": true,
+    "maskHex": "000000000000000000000000000000000000000000000000"
+  },
+  {
+    "code": 12856,
+    "doubleByte": true,
+    "maskHex": "000000000000000000000000000000000000000000000000"
+  },
+  {
+    "code": 12857,
+    "doubleByte": true,
+    "maskHex": "000000000000000000000000000000000000000000000000"
+  },
+  {
+    "code": 13104,
+    "doubleByte": true,
+    "maskHex": "000000000000000000000000000000000000000000000000"
+  },
+  {
+    "code": 14649,
+    "doubleByte": true,
+    "maskHex": "000000000000000000000000000000000000000000000000"
+  },
+  {
+    "code": 33504,
+    "doubleByte": true,
+    "maskHex": "11001fe0292022806440afe0348027e0248027e0248027e0"
+  },
+  {
+    "code": 36778,
+    "doubleByte": true,
+    "maskHex": "01400120ffe0010079804b4049807b2000c019a0e6600020"
+  },
+  {
+    "code": 37034,
+    "doubleByte": true,
+    "maskHex": "21002fe02000b7c0ac40a7c0a00027c020802fe021002300"
+  },
+  {
+    "code": 45234,
+    "doubleByte": true,
+    "maskHex": "08000400ffe088200800ffe010802080390006001980e040"
+  },
+  {
+    "code": 45242,
+    "doubleByte": true,
+    "maskHex": "7fc040407fc040407fc01000e3e0822082209a20e2600200"
+  },
+  {
+    "code": 45268,
+    "doubleByte": true,
+    "maskHex": "7fc00400ffe0a4a0000045e0ff2045e07d2011e0fd201260"
+  },
+  {
+    "code": 45271,
+    "doubleByte": true,
+    "maskHex": "080010007fc04040404040407fc04040404040407fc04040"
+  },
+  {
+    "code": 45273,
+    "doubleByte": true,
+    "maskHex": "0000ffe0040008007fc0404040407fc0404040407fc04040"
+  },
+  {
+    "code": 45306,
+    "doubleByte": true,
+    "maskHex": "1100ffe0110020003fc04040be4022403e4020c020201fe0"
+  },
+  {
+    "code": 45478,
+    "doubleByte": true,
+    "maskHex": "08000400ffe0802000007fc0040004007fc005000480ffe0"
+  },
+  {
+    "code": 45496,
+    "doubleByte": true,
+    "maskHex": "10003f8051000e003180c0603f8024803f8024803f802080"
+  },
+  {
+    "code": 45529,
+    "doubleByte": true,
+    "maskHex": "0200710057c05000744042804fe07100d7c0510071005100"
+  },
+  {
+    "code": 45560,
+    "doubleByte": true,
+    "maskHex": "01803e00200020003fc0210021002100ffe0000020804040"
+  },
+  {
+    "code": 45756,
+    "doubleByte": true,
+    "maskHex": "08000800ffe0120022003fc0524052409240124012c00200"
+  },
+  {
+    "code": 45757,
+    "doubleByte": true,
+    "maskHex": "0400240027c024002400ffe000001440248047000c007000"
+  },
+  {
+    "code": 45774,
+    "doubleByte": true,
+    "maskHex": "100020807fc00800ffe022804c40b1200600784003807c00"
+  },
+  {
+    "code": 45782,
+    "doubleByte": true,
+    "maskHex": "04000a0011002080c0603f00210021002100264020401fc0"
+  },
+  {
+    "code": 45785,
+    "doubleByte": true,
+    "maskHex": "27c0244027c0f0002ee02aa03ee0e1002fe0238025406920"
+  },
+  {
+    "code": 45788,
+    "doubleByte": true,
+    "maskHex": "0a00ffe00a007fc04a407fc04a407fc020803f8020803f80"
+  },
+  {
+    "code": 45789,
+    "doubleByte": true,
+    "maskHex": "1100ffe011007fc040407fc040407fc00400ffe004000400"
+  },
+  {
+    "code": 45791,
+    "doubleByte": true,
+    "maskHex": "410079e092400400ffe004007fc044404ec03580c4600400"
+  },
+  {
+    "code": 45813,
+    "doubleByte": true,
+    "maskHex": "2220214023e0faa0abe0aaa0faa023e028803be0c8800080"
+  },
+  {
+    "code": 45996,
+    "doubleByte": true,
+    "maskHex": "100013e0792011201260fc0013e052205e2053e070009fe0"
+  },
+  {
+    "code": 46005,
+    "doubleByte": true,
+    "maskHex": "08000800ffe01000240044007fc004000400ffe004000400"
+  },
+  {
+    "code": 46018,
+    "doubleByte": true,
+    "maskHex": "0200e200afe0a400c500c900afe0a100a940c92091208300"
+  },
+  {
+    "code": 46025,
+    "doubleByte": true,
+    "maskHex": "028002407fe0420042007a404a404a8049205aa044608820"
+  },
+  {
+    "code": 46028,
+    "doubleByte": true,
+    "maskHex": "17c0e440244027c0f00027c071006900a7c0210021002fe0"
+  },
+  {
+    "code": 46048,
+    "doubleByte": true,
+    "maskHex": "040004007fc004000400ffe0110051405120912021004300"
+  },
+  {
+    "code": 46056,
+    "doubleByte": true,
+    "maskHex": "08000400ffe0922011007fc01200124022802320462099e0"
+  },
+  {
+    "code": 46061,
+    "doubleByte": true,
+    "maskHex": "1fe0e82029202ba0f9202fe068207ba0aaa02ba0282030e0"
+  },
+  {
+    "code": 46067,
+    "doubleByte": true,
+    "maskHex": "00007f8008800880088008807f801080108010801080ffe0"
+  },
+  {
+    "code": 46270,
+    "doubleByte": true,
+    "maskHex": "01009fe040000fc008408fc040000fc020805fe081000300"
+  },
+  {
+    "code": 46280,
+    "doubleByte": true,
+    "maskHex": "20801100ffe021004a40738029407bc00400524050a08fa0"
+  },
+  {
+    "code": 46319,
+    "doubleByte": true,
+    "maskHex": "4100210001000fe0e1002100228022402420282050008fe0"
+  },
+  {
+    "code": 46323,
+    "doubleByte": true,
+    "maskHex": "0400040004000400ffe004000a000a00110011002080c060"
+  },
+  {
+    "code": 46452,
+    "doubleByte": true,
+    "maskHex": "41002100f7e0110023c0210077e0a9202120216021002100"
+  },
+  {
+    "code": 46513,
+    "doubleByte": true,
+    "maskHex": "04004440248004007fc0004000403fc0004000407fc00040"
+  },
+  {
+    "code": 46528,
+    "doubleByte": true,
+    "maskHex": "44402fe002000fe0e8202fe028202fe028202fe050008fe0"
+  },
+  {
+    "code": 46529,
+    "doubleByte": true,
+    "maskHex": "08008fe05220024005004880906000007fc04a404a40ffe0"
+  },
+  {
+    "code": 46530,
+    "doubleByte": true,
+    "maskHex": "21004fe081002fe04aa0cfe040005fe041004a404aa051a0"
+  },
+  {
+    "code": 46555,
+    "doubleByte": true,
+    "maskHex": "0400ffe020801100ffe0802004007fc04440444044c00400"
+  },
+  {
+    "code": 46564,
+    "doubleByte": true,
+    "maskHex": "0a000a007fc04a404a407fc04a404a40ffe0110020804040"
+  },
+  {
+    "code": 46753,
+    "doubleByte": true,
+    "maskHex": "0000ffe00400040004000400040004000400040004001c00"
+  },
+  {
+    "code": 46765,
+    "doubleByte": true,
+    "maskHex": "1100ffe011007fc00400ffe024803f8024807fc00400ffe0"
+  },
+  {
+    "code": 46780,
+    "doubleByte": true,
+    "maskHex": "200025e075202920fd4021407d20c5207d2045c07d004500"
+  },
+  {
+    "code": 46781,
+    "doubleByte": true,
+    "maskHex": "11c01d401140fe805540bfa020803f8020803f8020803f80"
+  },
+  {
+    "code": 46803,
+    "doubleByte": true,
+    "maskHex": "0100f10091009100a100a100928092809280e44084408820"
+  },
+  {
+    "code": 46839,
+    "doubleByte": true,
+    "maskHex": "7fc044405f4044404a4051407fc000000440522050a08f80"
+  },
+  {
+    "code": 46841,
+    "doubleByte": true,
+    "maskHex": "1100110011001100110011001100110021002120412080e0"
+  },
+  {
+    "code": 47016,
+    "doubleByte": true,
+    "maskHex": "4200220002001fc0820042003fe00400248048409fe00020"
+  },
+  {
+    "code": 47022,
+    "doubleByte": true,
+    "maskHex": "2a802480fbe02a8075c0aaa020800400ffe00a003180c060"
+  },
+  {
+    "code": 47036,
+    "doubleByte": true,
+    "maskHex": "2080ffe024800200ffe0100010001fc01040204040408180"
+  },
+  {
+    "code": 47037,
+    "doubleByte": true,
+    "maskHex": "08000400ffe0100010001fc0104010402040204040408380"
+  },
+  {
+    "code": 47049,
+    "doubleByte": true,
+    "maskHex": "0000fe00024002800300028002400100012000a000600020"
+  },
+  {
+    "code": 47057,
+    "doubleByte": true,
+    "maskHex": "0a00ffc00a407fc04a007fe012207fe0444044401b80e060"
+  },
+  {
+    "code": 47073,
+    "doubleByte": true,
+    "maskHex": "04000400ffe0040004007fc004000400ffe0040004000400"
+  },
+  {
+    "code": 47074,
+    "doubleByte": true,
+    "maskHex": "104010407c4013e01040fc40024011407d4010401c40e1c0"
+  },
+  {
+    "code": 47079,
+    "doubleByte": true,
+    "maskHex": "00007f8040804280628054804880488054a062a040608020"
+  },
+  {
+    "code": 47082,
+    "doubleByte": true,
+    "maskHex": "84004f8018800700dae04f8042004f8042005fc04200bfe0"
+  },
+  {
+    "code": 47086,
+    "doubleByte": true,
+    "maskHex": "04007fc008003f801000ffe024805f4084207fc004000400"
+  },
+  {
+    "code": 47090,
+    "doubleByte": true,
+    "maskHex": "0400040004007fc004000400ffe004000a0011002080c060"
+  },
+  {
+    "code": 47270,
+    "doubleByte": true,
+    "maskHex": "04800440ffe004007fc044407fc044407fc04440444040c0"
+  },
+  {
+    "code": 47291,
+    "doubleByte": true,
+    "maskHex": "0400ffe080207fc000003f8020807fc044407fc044407fc0"
+  },
+  {
+    "code": 47303,
+    "doubleByte": true,
+    "maskHex": "208011007fc004007fc00400ffe000007fc04a404a40ffe0"
+  },
+  {
+    "code": 47305,
+    "doubleByte": true,
+    "maskHex": "00007fc00400040004000400ffe004000400040004000400"
+  },
+  {
+    "code": 47306,
+    "doubleByte": true,
+    "maskHex": "20802080ffe02080208020803f802080208020803f802080"
+  },
+  {
+    "code": 47327,
+    "doubleByte": true,
+    "maskHex": "0400ffe000003f8020803f800000ffe080209f2091209f60"
+  },
+  {
+    "code": 47344,
+    "doubleByte": true,
+    "maskHex": "1100ffe011003fc020403fc020407fe04420aa203fa00060"
+  },
+  {
+    "code": 47528,
+    "doubleByte": true,
+    "maskHex": "09000880ffe012802320cde011007fc01100ffe020804040"
+  },
+  {
+    "code": 47531,
+    "doubleByte": true,
+    "maskHex": "11001100110020802480444088200800110020807fc00040"
+  },
+  {
+    "code": 47532,
+    "doubleByte": true,
+    "maskHex": "0400ffe080203f80208020803f8000007fc0404040407fc0"
+  },
+  {
+    "code": 47533,
+    "doubleByte": true,
+    "maskHex": "00007fc0004000407fc0400040007fe000200020002000c0"
+  },
+  {
+    "code": 47576,
+    "doubleByte": true,
+    "maskHex": "2080110000007fc004000400ffe004000a0011002080c060"
+  },
+  {
+    "code": 47577,
+    "doubleByte": true,
+    "maskHex": "08000400ffe080203f8020803f8020003fc020403fc02040"
+  },
+  {
+    "code": 47609,
+    "doubleByte": true,
+    "maskHex": "1000fde001207d2045407d40012079200920fdc011003100"
+  },
+  {
+    "code": 47778,
+    "doubleByte": true,
+    "maskHex": "0100f08017e01100222027c03080e1202640208021406e20"
+  },
+  {
+    "code": 47779,
+    "doubleByte": true,
+    "maskHex": "88004fe010002fc088404a403fe0104012405fe080400180"
+  },
+  {
+    "code": 47787,
+    "doubleByte": true,
+    "maskHex": "2100f90027e0f9008bc0f9008fe0f9202120f96021002100"
+  },
+  {
+    "code": 47808,
+    "doubleByte": true,
+    "maskHex": "0400ffe000003f802080ffe080207fc0180065400a807660"
+  },
+  {
+    "code": 47849,
+    "doubleByte": true,
+    "maskHex": "4480248004800fc08480448004801fe02000448088401020"
+  },
+  {
+    "code": 47854,
+    "doubleByte": true,
+    "maskHex": "1000178020802fe06400a7c0290021002fe0228024402820"
+  },
+  {
+    "code": 47866,
+    "doubleByte": true,
+    "maskHex": "200023e0fa20222023e0fa208a208be08a20fa20842008e0"
+  },
+  {
+    "code": 48034,
+    "doubleByte": true,
+    "maskHex": "040007c004007fe0442047807c2043e040004f8048a0b060"
+  },
+  {
+    "code": 48042,
+    "doubleByte": true,
+    "maskHex": "1200124022806300ae20222021e00400ffe0040004000400"
+  },
+  {
+    "code": 48047,
+    "doubleByte": true,
+    "maskHex": "12001200222022406280a300220026002a002220222021e0"
+  },
+  {
+    "code": 48052,
+    "doubleByte": true,
+    "maskHex": "450024800fe0090099004fc0090009002fc0490089000fe0"
+  },
+  {
+    "code": 48067,
+    "doubleByte": true,
+    "maskHex": "200027e0402048208820f020102020204820fc20042000c0"
+  },
+  {
+    "code": 48070,
+    "doubleByte": true,
+    "maskHex": "11007fc01100ffe004007fc044407fc044407fc020804040"
+  },
+  {
+    "code": 48074,
+    "doubleByte": true,
+    "maskHex": "08007fc040407fc040407fc000007fc004003f800400ffe0"
+  },
+  {
+    "code": 48078,
+    "doubleByte": true,
+    "maskHex": "7fc040407fc040407fc0040044402480ffe012002220c1e0"
+  },
+  {
+    "code": 48113,
+    "doubleByte": true,
+    "maskHex": "2080ffe02080884051202100dfe011003280d28014406820"
+  },
+  {
+    "code": 48295,
+    "doubleByte": true,
+    "maskHex": "200027e02480f48055e055205520952055e02480548097e0"
+  },
+  {
+    "code": 48302,
+    "doubleByte": true,
+    "maskHex": "7be094402280f7c0228077e02000f7c0244077c0ac4027c0"
+  },
+  {
+    "code": 48310,
+    "doubleByte": true,
+    "maskHex": "20002fc044409440e48024e04420f62005403880c9401220"
+  },
+  {
+    "code": 48323,
+    "doubleByte": true,
+    "maskHex": "020081005fe0048003008480586004800480448088801080"
+  },
+  {
+    "code": 48333,
+    "doubleByte": true,
+    "maskHex": "200027c040409040e04027c04400f40004003420c42003e0"
+  },
+  {
+    "code": 48334,
+    "doubleByte": true,
+    "maskHex": "0400ffe004007fc020803f801100ffe02000fde02520cde0"
+  },
+  {
+    "code": 48338,
+    "doubleByte": true,
+    "maskHex": "0400ffe080207fc0080014406a80130066801a60e2000c00"
+  },
+  {
+    "code": 48342,
+    "doubleByte": true,
+    "maskHex": "ffe01100ffe09120ffe000007fc0444044400b0030c0c020"
+  },
+  {
+    "code": 48353,
+    "doubleByte": true,
+    "maskHex": "100097c09440928091009280146004007fc004000400ffe0"
+  },
+  {
+    "code": 48370,
+    "doubleByte": true,
+    "maskHex": "42007be094804fc020401f4051405f4051405f40404041c0"
+  },
+  {
+    "code": 48554,
+    "doubleByte": true,
+    "maskHex": "208011007fc004007fc00400ffe00800ffe031000e00f1c0"
+  },
+  {
+    "code": 48555,
+    "doubleByte": true,
+    "maskHex": "220023c0a4406a80210026403fe06040a4402240204021c0"
+  },
+  {
+    "code": 48559,
+    "doubleByte": true,
+    "maskHex": "1100ffe011002400afc0748023002c807fe0a88024802180"
+  },
+  {
+    "code": 48604,
+    "doubleByte": true,
+    "maskHex": "04000400ffe004000e0015002480c4600400000052408920"
+  },
+  {
+    "code": 48621,
+    "doubleByte": true,
+    "maskHex": "040004007fc044404440444044404440444044c004000400"
+  },
+  {
+    "code": 48632,
+    "doubleByte": true,
+    "maskHex": "448024800fc00480e48024803fe024802480288050008fe0"
+  },
+  {
+    "code": 48635,
+    "doubleByte": true,
+    "maskHex": "2080fbe0208071c0aaa020807fc00000ffe0040024804c40"
+  },
+  {
+    "code": 48636,
+    "doubleByte": true,
+    "maskHex": "40c0270004000400e7e02480248024802480288050008fe0"
+  },
+  {
+    "code": 48821,
+    "doubleByte": true,
+    "maskHex": "42006fc084801fe0e0004fc04840efc048404fc064a058e0"
+  },
+  {
+    "code": 48858,
+    "doubleByte": true,
+    "maskHex": "00004fc0284008408fc0484008400fc02840484088403fe0"
+  },
+  {
+    "code": 48892,
+    "doubleByte": true,
+    "maskHex": "ffe0882008007fc0100024003f8004000400ffe004000400"
+  },
+  {
+    "code": 49097,
+    "doubleByte": true,
+    "maskHex": "0000ffe0004000407e404240424042407e404040004001c0"
+  },
+  {
+    "code": 49280,
+    "doubleByte": true,
+    "maskHex": "21002100410097e0e10022404240f28004803520c5e00820"
+  },
+  {
+    "code": 49340,
+    "doubleByte": true,
+    "maskHex": "2080108011007fc00000000000003f80000000000000ffe0"
+  },
+  {
+    "code": 49344,
+    "doubleByte": true,
+    "maskHex": "120093e09280944010007fc04040444044400a003220c1e0"
+  },
+  {
+    "code": 49366,
+    "doubleByte": true,
+    "maskHex": "03807c004000440044007fc0040024802440442084201c00"
+  },
+  {
+    "code": 49367,
+    "doubleByte": true,
+    "maskHex": "7fc00400ffe0b5a0040075c000007fc044407fc044407fc0"
+  },
+  {
+    "code": 49390,
+    "doubleByte": true,
+    "maskHex": "0400ffe015002480c4603f0002000400ffe0040004001c00"
+  },
+  {
+    "code": 49580,
+    "doubleByte": true,
+    "maskHex": "820042001fe004000900cfc0410041005fe041004100bfe0"
+  },
+  {
+    "code": 49592,
+    "doubleByte": true,
+    "maskHex": "22002100afc0744027c0fc4027c07520ad40248026402420"
+  },
+  {
+    "code": 49593,
+    "doubleByte": true,
+    "maskHex": "04000200bfe040001fc0104010401fc04200924022200600"
+  },
+  {
+    "code": 49594,
+    "doubleByte": true,
+    "maskHex": "4f8022808ac052a0048049808400ffe015002480c4600400"
+  },
+  {
+    "code": 49596,
+    "doubleByte": true,
+    "maskHex": "080004007fc040407fc040407fc044204240418048807060"
+  },
+  {
+    "code": 49601,
+    "doubleByte": true,
+    "maskHex": "0400ffe000003f8020803f800000ffe080203f002120c0e0"
+  },
+  {
+    "code": 49609,
+    "doubleByte": true,
+    "maskHex": "40002fe000200040e1802100210021002100230050008fe0"
+  },
+  {
+    "code": 49614,
+    "doubleByte": true,
+    "maskHex": "02007fe055404cc0554042004d8072604d00424041809e00"
+  },
+  {
+    "code": 49640,
+    "doubleByte": true,
+    "maskHex": "02009fc042003fe00880144007802880550082000d803060"
+  },
+  {
+    "code": 49641,
+    "doubleByte": true,
+    "maskHex": "00007fc000403fc000407fc00400244044800a003180c060"
+  },
+  {
+    "code": 49653,
+    "doubleByte": true,
+    "maskHex": "202010200120fd20092009204920292011202820442084e0"
+  },
+  {
+    "code": 49843,
+    "doubleByte": true,
+    "maskHex": "20003f004100ffc044407fc04440ffe020803f8020803f80"
+  },
+  {
+    "code": 49853,
+    "doubleByte": true,
+    "maskHex": "0100e100afe0a100c100bfe0a100a920c92089208fe08020"
+  },
+  {
+    "code": 49856,
+    "doubleByte": true,
+    "maskHex": "3f802080208020803f8000007fc04040404040407fc04040"
+  },
+  {
+    "code": 49901,
+    "doubleByte": true,
+    "maskHex": "7f8000802080208020803fe000200020ffa00020002001c0"
+  },
+  {
+    "code": 49914,
+    "doubleByte": true,
+    "maskHex": "0880bfe0488000003fe085007fe0252025206aa0a0202060"
+  },
+  {
+    "code": 50103,
+    "doubleByte": true,
+    "maskHex": "240027e02800f7c0244065407fe0a84029402fe020402180"
+  },
+  {
+    "code": 50121,
+    "doubleByte": true,
+    "maskHex": "1100ffe01100ffe080203f80184064801b0066801a60e600"
+  },
+  {
+    "code": 50126,
+    "doubleByte": true,
+    "maskHex": "2080fbe0208071c0aaa0208008001fc0604011800e00f000"
+  },
+  {
+    "code": 50127,
+    "doubleByte": true,
+    "maskHex": "3f8001000200ffe0040004001c0000007fc04a404a40ffe0"
+  },
+  {
+    "code": 50131,
+    "doubleByte": true,
+    "maskHex": "02007fe048807de05ac068a052404a807fe04a805240a220"
+  },
+  {
+    "code": 50161,
+    "doubleByte": true,
+    "maskHex": "7fc0404040407fc0420042007fe04200410050a060604020"
+  },
+  {
+    "code": 50342,
+    "doubleByte": true,
+    "maskHex": "02007fe048807de05ac068a05fc042005fc042007fe08600"
+  },
+  {
+    "code": 50353,
+    "doubleByte": true,
+    "maskHex": "44402fe0044007c0e44027c021002fe02380354029200100"
+  },
+  {
+    "code": 50360,
+    "doubleByte": true,
+    "maskHex": "00007fc0404044404240ffe04040484044407fe000400380"
+  },
+  {
+    "code": 50366,
+    "doubleByte": true,
+    "maskHex": "040004000400ffe00e001500150024804440842004000400"
+  },
+  {
+    "code": 50384,
+    "doubleByte": true,
+    "maskHex": "7fc0444044407fc0444044407fc00800ffe010202020c1c0"
+  },
+  {
+    "code": 50410,
+    "doubleByte": true,
+    "maskHex": "200020003fe0420082003fc022002200ffe0020002000200"
+  },
+  {
+    "code": 50415,
+    "doubleByte": true,
+    "maskHex": "2200210027c0f44057c0544057c095205540248056409420"
+  },
+  {
+    "code": 50430,
+    "doubleByte": true,
+    "maskHex": "08000400ffe080200000ffe0040004000400040004001c00"
+  },
+  {
+    "code": 50601,
+    "doubleByte": true,
+    "maskHex": "04000400ffe088208c201400124032805100948018601000"
+  },
+  {
+    "code": 50606,
+    "doubleByte": true,
+    "maskHex": "080008000800ffe01080108021001a0004000b003080c040"
+  },
+  {
+    "code": 50620,
+    "doubleByte": true,
+    "maskHex": "2fc02a404fc04a40cfc042005fe0522052a057a050a05060"
+  },
+  {
+    "code": 50635,
+    "doubleByte": true,
+    "maskHex": "01c09e0052400a803fe08a8050403fe012405fc092401fc0"
+  },
+  {
+    "code": 50643,
+    "doubleByte": true,
+    "maskHex": "02007fe04000490048807fe04a004a404a8053205220a5e0"
+  },
+  {
+    "code": 50650,
+    "doubleByte": true,
+    "maskHex": "2200220037e0a820a7a0a4a0a4a027a024605400542083e0"
+  },
+  {
+    "code": 50660,
+    "doubleByte": true,
+    "maskHex": "0000fee02820fe20aa20aae0c6808280fe8082a0fea08260"
+  },
+  {
+    "code": 50681,
+    "doubleByte": true,
+    "maskHex": "7fc00400ffe0952000807be04940788043e07880a9c03880"
+  },
+  {
+    "code": 50686,
+    "doubleByte": true,
+    "maskHex": "0280fa80aaa0aaa0abc0fa80aa80aa80aa80faa08ba00260"
+  },
+  {
+    "code": 50872,
+    "doubleByte": true,
+    "maskHex": "0100ffe0552057e0752057e0700057e05a00f3e0102010c0"
+  },
+  {
+    "code": 50877,
+    "doubleByte": true,
+    "maskHex": "00007fc004004440244024800400ffe00400040004000400"
+  },
+  {
+    "code": 50880,
+    "doubleByte": true,
+    "maskHex": "400027c001000920e520254021002fe02100310021000100"
+  },
+  {
+    "code": 50900,
+    "doubleByte": true,
+    "maskHex": "ffe084a0ffe08420bfa0a4a0bfa0a4a0bfa0a4a0a1a0ffe0"
+  },
+  {
+    "code": 50901,
+    "doubleByte": true,
+    "maskHex": "10807fe0090029401980ffe000003fc020403fc020403fc0"
+  },
+  {
+    "code": 50924,
+    "doubleByte": true,
+    "maskHex": "440027e0fa4047e0424073c0524053c0524057e05240b420"
+  },
+  {
+    "code": 50927,
+    "doubleByte": true,
+    "maskHex": "0100e7c02280a440afe0a040f74015403540d740144060c0"
+  },
+  {
+    "code": 51115,
+    "doubleByte": true,
+    "maskHex": "888045001fe00500dfc045405fe045405fc06d8055400520"
+  },
+  {
+    "code": 51116,
+    "doubleByte": true,
+    "maskHex": "2100f90023e0fc008800fbc08840f8802100fa20222021e0"
+  },
+  {
+    "code": 51157,
+    "doubleByte": true,
+    "maskHex": "4200420073e08420f44049004100f1004280528064404820"
+  },
+  {
+    "code": 51159,
+    "doubleByte": true,
+    "maskHex": "04007fc020801100ffe0040004007fc00400248044408c20"
+  },
+  {
+    "code": 51169,
+    "doubleByte": true,
+    "maskHex": "200027c0f0804100a280f440282037c0e100210021002fe0"
+  },
+  {
+    "code": 51181,
+    "doubleByte": true,
+    "maskHex": "0200f1002fe0200027c0f440244027c021003540c9200300"
+  },
+  {
+    "code": 51368,
+    "doubleByte": true,
+    "maskHex": "20002fc02440f440244064407280a2802100228024402820"
+  },
+  {
+    "code": 51371,
+    "doubleByte": true,
+    "maskHex": "04000a0011002080c0603f80040004007fc004000400ffe0"
+  },
+  {
+    "code": 51373,
+    "doubleByte": true,
+    "maskHex": "24807fc00800ffe021805e4084203f8004007fc004000c00"
+  },
+  {
+    "code": 51386,
+    "doubleByte": true,
+    "maskHex": "022079402be0fc8028807be0208078806be0a88038802880"
+  },
+  {
+    "code": 51402,
+    "doubleByte": true,
+    "maskHex": "1000100020002fc06000a00020002000200020003fe02000"
+  },
+  {
+    "code": 51403,
+    "doubleByte": true,
+    "maskHex": "040004000400040004000a000a0011001100208040408020"
+  },
+  {
+    "code": 51417,
+    "doubleByte": true,
+    "maskHex": "1100ffe011000000ffe084200400ffe015002480c4600400"
+  },
+  {
+    "code": 51418,
+    "doubleByte": true,
+    "maskHex": "f8800080708053e072a002a0faa0dbe0a880f8a0a8e09ba0"
+  },
+  {
+    "code": 51429,
+    "doubleByte": true,
+    "maskHex": "17c011002fe029206540a0002fe021002fe02aa02aa02860"
+  },
+  {
+    "code": 51635,
+    "doubleByte": true,
+    "maskHex": "410021000540052089204920110001202040418086003800"
+  },
+  {
+    "code": 51660,
+    "doubleByte": true,
+    "maskHex": "0400ffe0208011007fc04a4051406ec04a404e40404040c0"
+  },
+  {
+    "code": 51664,
+    "doubleByte": true,
+    "maskHex": "04004440248004007fc040405f40514051405f40404040c0"
+  },
+  {
+    "code": 51676,
+    "doubleByte": true,
+    "maskHex": "200027e042209220e42028c04000f7e004203420c7e00420"
+  },
+  {
+    "code": 51699,
+    "doubleByte": true,
+    "maskHex": "0400ffe0802004007fc044407fc044407fc0444004000400"
+  },
+  {
+    "code": 51874,
+    "doubleByte": true,
+    "maskHex": "01407fe041007d20454044a04d6082207fc04a404a40ffe0"
+  },
+  {
+    "code": 51877,
+    "doubleByte": true,
+    "maskHex": "00007fc0208011000e003180c46004003f8004000400ffe0"
+  },
+  {
+    "code": 51878,
+    "doubleByte": true,
+    "maskHex": "20002fe0a100a100afe0a920a920a920a920296041008100"
+  },
+  {
+    "code": 51895,
+    "doubleByte": true,
+    "maskHex": "040004007fc04440444044407fc00400280018002600c1e0"
+  },
+  {
+    "code": 51903,
+    "doubleByte": true,
+    "maskHex": "0400040004000400ffe00400040004000400040004007fc0"
+  },
+  {
+    "code": 51916,
+    "doubleByte": true,
+    "maskHex": "1100110027c021006fe0a0802fe020802480228020802380"
+  },
+  {
+    "code": 51927,
+    "doubleByte": true,
+    "maskHex": "20801100ffe004007fc040407fc040407fc040407fc04040"
+  },
+  {
+    "code": 51930,
+    "doubleByte": true,
+    "maskHex": "40605f804a20e5405fe050206fc0c840448043004480d860"
+  },
+  {
+    "code": 51957,
+    "doubleByte": true,
+    "maskHex": "048004400400ffe00e001500150024804440842004000400"
+  },
+  {
+    "code": 51964,
+    "doubleByte": true,
+    "maskHex": "02007fe04000488048807fe0488048804f8040005540a2a0"
+  },
+  {
+    "code": 52142,
+    "doubleByte": true,
+    "maskHex": "040004000420764016801500150024802480444084201c00"
+  },
+  {
+    "code": 52147,
+    "doubleByte": true,
+    "maskHex": "0be08880a900abe0aa20aaa0aaa0aaa0aaa0a88089400a20"
+  },
+  {
+    "code": 52158,
+    "doubleByte": true,
+    "maskHex": "00007fc00040ff4000407e404240424042407e4040400380"
+  },
+  {
+    "code": 52174,
+    "doubleByte": true,
+    "maskHex": "08000400ffe0802004000400ffe00e0015002480c4600400"
+  },
+  {
+    "code": 52192,
+    "doubleByte": true,
+    "maskHex": "04007fc00440ffe004407fc0040044404e40554044408440"
+  },
+  {
+    "code": 52204,
+    "doubleByte": true,
+    "maskHex": "884044801fe00400ca20534045805b40452059204600bfe0"
+  },
+  {
+    "code": 52207,
+    "doubleByte": true,
+    "maskHex": "0100f10011001100254025403520e5202920210021006300"
+  },
+  {
+    "code": 52215,
+    "doubleByte": true,
+    "maskHex": "04007fc00400ffe0882011003e0008807fc0040024804c40"
+  },
+  {
+    "code": 52392,
+    "doubleByte": true,
+    "maskHex": "0800100020804040ffe000207fc04040404040407fc04040"
+  },
+  {
+    "code": 52393,
+    "doubleByte": true,
+    "maskHex": "04007fc008003f801000ffe024804440aea015002480cc60"
+  },
+  {
+    "code": 52395,
+    "doubleByte": true,
+    "maskHex": "040004000400ffe004000a000a0012001100290044808060"
+  },
+  {
+    "code": 52407,
+    "doubleByte": true,
+    "maskHex": "4fe022800fe00aa0efe0244027c0244027c031002fe00100"
+  },
+  {
+    "code": 52437,
+    "doubleByte": true,
+    "maskHex": "0800efe0b420a7a0ca20c220bfa0a220aaa0cfa0802080c0"
+  },
+  {
+    "code": 52442,
+    "doubleByte": true,
+    "maskHex": "7540510057c072005fe054407fa0548057e050205fa0b060"
+  },
+  {
+    "code": 52463,
+    "doubleByte": true,
+    "maskHex": "00007fc04440444044407fc044404440444044407fc04040"
+  },
+  {
+    "code": 52653,
+    "doubleByte": true,
+    "maskHex": "40006fe088200ba0e8204ba04aa0eaa04ba0482068204860"
+  },
+  {
+    "code": 52659,
+    "doubleByte": true,
+    "maskHex": "2100208047e09100e240242047e0f2a002803280c4a00860"
+  },
+  {
+    "code": 52668,
+    "doubleByte": true,
+    "maskHex": "ffe088209f20b1208e20f1e08c20822098208620ffe08020"
+  },
+  {
+    "code": 52673,
+    "doubleByte": true,
+    "maskHex": "04000400040004007fc0040004000400040004000400ffe0"
+  },
+  {
+    "code": 52675,
+    "doubleByte": true,
+    "maskHex": "10001f0021004200ffc0444044407fc00a0012802220c1e0"
+  },
+  {
+    "code": 52725,
+    "doubleByte": true,
+    "maskHex": "00007fc004000400040004007fc00400040004000400ffe0"
+  },
+  {
+    "code": 52900,
+    "doubleByte": true,
+    "maskHex": "04000400ffe004007fc00400ffe004200420042004c00400"
+  },
+  {
+    "code": 52908,
+    "doubleByte": true,
+    "maskHex": "2280224047e09480ec8027e04480f48007e03480c48007e0"
+  },
+  {
+    "code": 52922,
+    "doubleByte": true,
+    "maskHex": "1900e20027c0fd4077c0ad4027c0fa804b40d5c03520c8e0"
+  },
+  {
+    "code": 52928,
+    "doubleByte": true,
+    "maskHex": "00007fc0084008400840084008400b80080008000800ffe0"
+  },
+  {
+    "code": 52932,
+    "doubleByte": true,
+    "maskHex": "08000400ffe020802080110011000a0004000a003180c060"
+  },
+  {
+    "code": 52951,
+    "doubleByte": true,
+    "maskHex": "00007fc00400248024802480248055408e2004000400ffe0"
+  },
+  {
+    "code": 52962,
+    "doubleByte": true,
+    "maskHex": "3f80208020803f8000007fc00400ffe004000a003180c060"
+  },
+  {
+    "code": 52964,
+    "doubleByte": true,
+    "maskHex": "01007d4001200100ffe0110011005d00508050a05c60e020"
+  },
+  {
+    "code": 52968,
+    "doubleByte": true,
+    "maskHex": "20007fe0aa807fc02a80ffe020807bc08880548027e0c080"
+  },
+  {
+    "code": 52981,
+    "doubleByte": true,
+    "maskHex": "fde09120b920a920a9e0b90091209120fce0000052408920"
+  },
+  {
+    "code": 52983,
+    "doubleByte": true,
+    "maskHex": "ffe00a000a007fc04a404a404a4051c0604040407fc04040"
+  },
+  {
+    "code": 53166,
+    "doubleByte": true,
+    "maskHex": "1080ffe012802300462099e00400ffe00a003140d4801860"
+  },
+  {
+    "code": 53188,
+    "doubleByte": true,
+    "maskHex": "ffe004007fc040407fc040407fc010003f8050800f00f0e0"
+  },
+  {
+    "code": 53193,
+    "doubleByte": true,
+    "maskHex": "11001100210029206920a92029202920292029202fe02020"
+  },
+  {
+    "code": 53207,
+    "doubleByte": true,
+    "maskHex": "1080fec010a0fc80ade09480bc809480fd40954095408e20"
+  },
+  {
+    "code": 53212,
+    "doubleByte": true,
+    "maskHex": "0400ffe0802024003fc044000400ffe0110011002120c0e0"
+  },
+  {
+    "code": 53409,
+    "doubleByte": true,
+    "maskHex": "040004000400040024802440444044208420040004001c00"
+  },
+  {
+    "code": 53441,
+    "doubleByte": true,
+    "maskHex": "080004007fc020801100ffe0040004007fc0040004000400"
+  },
+  {
+    "code": 53451,
+    "doubleByte": true,
+    "maskHex": "084044402480208001000000ffe000001100208040408020"
+  },
+  {
+    "code": 53460,
+    "doubleByte": true,
+    "maskHex": "210021002500b7c0a500a900a10027c02100210021002fe0"
+  },
+  {
+    "code": 53461,
+    "doubleByte": true,
+    "maskHex": "210021002500f7c055005900510097c05100210051008fe0"
+  },
+  {
+    "code": 53467,
+    "doubleByte": true,
+    "maskHex": "21402100fbe02280468053e05280a28023e04a807a800be0"
+  },
+  {
+    "code": 53468,
+    "doubleByte": true,
+    "maskHex": "214045807d2000e07c0045207d4045807d2044e052408920"
+  },
+  {
+    "code": 53470,
+    "doubleByte": true,
+    "maskHex": "220023c044405380dc605080510056405180562040c04f00"
+  },
+  {
+    "code": 53477,
+    "doubleByte": true,
+    "maskHex": "20c0270041009fe0e540292047c0f24002e03420c42008c0"
+  },
+  {
+    "code": 53484,
+    "doubleByte": true,
+    "maskHex": "210042808440182027c06100afe021002540252029202300"
+  },
+  {
+    "code": 53485,
+    "doubleByte": true,
+    "maskHex": "4400240007c00900e100210021002fe02100290031002100"
+  },
+  {
+    "code": 53496,
+    "doubleByte": true,
+    "maskHex": "210027c0410097e0e02022804580f2800fe03100c2400c20"
+  },
+  {
+    "code": 53681,
+    "doubleByte": true,
+    "maskHex": "0220f2a012a052a052a052a07aa00aa02aa0caa00aa03420"
+  },
+  {
+    "code": 53687,
+    "doubleByte": true,
+    "maskHex": "80805c80048008800ac0cea07aa04ca0488059804000bfe0"
+  },
+  {
+    "code": 53711,
+    "doubleByte": true,
+    "maskHex": "00007fe009002940198009007fe040004000400040008000"
+  },
+  {
+    "code": 53715,
+    "doubleByte": true,
+    "maskHex": "0060f78010802080448074e014801480548027e050008fe0"
+  },
+  {
+    "code": 53717,
+    "doubleByte": true,
+    "maskHex": "13e07c80290013e07e204aa072a04aa072a044804940b220"
+  },
+  {
+    "code": 53718,
+    "doubleByte": true,
+    "maskHex": "9fe048200f209120a2208820b3a0a0a0bba0a0a0bfa08060"
+  },
+  {
+    "code": 53742,
+    "doubleByte": true,
+    "maskHex": "200027c02080f900220067e072a0aaa025202920222024c0"
+  },
+  {
+    "code": 53757,
+    "doubleByte": true,
+    "maskHex": "20c027002100f10051005fe0510091005280228054408820"
+  },
+  {
+    "code": 53953,
+    "doubleByte": true,
+    "maskHex": "20002fc042404240dfe0424042404fc04240420044004800"
+  },
+  {
+    "code": 53989,
+    "doubleByte": true,
+    "maskHex": "0800044044404080208011000a0004000a0011002080c060"
+  },
+  {
+    "code": 53997,
+    "doubleByte": true,
+    "maskHex": "fbe0492028a07fa024803f8024807fc01100ffe020804040"
+  },
+  {
+    "code": 54178,
+    "doubleByte": true,
+    "maskHex": "1100ffe0110004007fc0444044404440ffe00a003180c060"
+  },
+  {
+    "code": 54202,
+    "doubleByte": true,
+    "maskHex": "0400ffe04280524097e0ec8047e09480f7e0248047e08400"
+  },
+  {
+    "code": 54213,
+    "doubleByte": true,
+    "maskHex": "2480244044005fe0c50045004500450049004920512060e0"
+  },
+  {
+    "code": 54234,
+    "doubleByte": true,
+    "maskHex": "7fc00400040004000400ffe0040004000400040004001c00"
+  },
+  {
+    "code": 54256,
+    "doubleByte": true,
+    "maskHex": "0000fbe008208a20492028a0082028a049208a20082038e0"
+  },
+  {
+    "code": 54440,
+    "doubleByte": true,
+    "maskHex": "082049202d600ba089204fe009200ba02d60512091202020"
+  },
+  {
+    "code": 54444,
+    "doubleByte": true,
+    "maskHex": "04007fc00400ffe000007fc040407fc012203140d4801860"
+  },
+  {
+    "code": 54470,
+    "doubleByte": true,
+    "maskHex": "00003f80000000000000ffe004000800110020807fc00040"
+  },
+  {
+    "code": 54474,
+    "doubleByte": true,
+    "maskHex": "0800100020804040ffe011201100110021002120412080e0"
+  },
+  {
+    "code": 54516,
+    "doubleByte": true,
+    "maskHex": "f8a088808fe0a880aa80aaa0afa0aac0228054a049608220"
+  },
+  {
+    "code": 54723,
+    "doubleByte": true,
+    "maskHex": "10407c402880ff2044207c4044807d001020fe4010801300"
+  },
+  {
+    "code": 54725,
+    "doubleByte": true,
+    "maskHex": "0200f24012801300f20087e08280f2801240124013206200"
+  },
+  {
+    "code": 54737,
+    "doubleByte": true,
+    "maskHex": "0000f7e0922092209420f8c0900097e09420f42097e00420"
+  },
+  {
+    "code": 54740,
+    "doubleByte": true,
+    "maskHex": "10001220792011401140fc80108051405d20522070009fe0"
+  },
+  {
+    "code": 54781,
+    "doubleByte": true,
+    "maskHex": "00007fc0040004000400240027c02400240024002400ffe0"
+  },
+  {
+    "code": 54962,
+    "doubleByte": true,
+    "maskHex": "210027e02100f7c0244067c07440a7c0244027c024402fe0"
+  },
+  {
+    "code": 54994,
+    "doubleByte": true,
+    "maskHex": "040004007fc0444044407fc0040004005240522090a00f80"
+  },
+  {
+    "code": 55000,
+    "doubleByte": true,
+    "maskHex": "03c07c000400ffe044407fc044407fc004007fc00400ffe0"
+  },
+  {
+    "code": 55004,
+    "doubleByte": true,
+    "maskHex": "3fe0202022202fa022203fe020202fa028a02fa0402080e0"
+  },
+  {
+    "code": 55012,
+    "doubleByte": true,
+    "maskHex": "00007bc04a404a407bc000001f001100110011202120c0e0"
+  },
+  {
+    "code": 55022,
+    "doubleByte": true,
+    "maskHex": "8200422007400280dfe0420047c04c4057c0444067c04440"
+  },
+  {
+    "code": 55203,
+    "doubleByte": true,
+    "maskHex": "400027c0f44014402440244077c0aa802280228024a02860"
+  },
+  {
+    "code": 55231,
+    "doubleByte": true,
+    "maskHex": "040007e004007fc040407fc040407fc00400ffe004000400"
+  },
+  {
+    "code": 55251,
+    "doubleByte": true,
+    "maskHex": "00003f800100020004000400ffe004000400040004001c00"
+  },
+  {
+    "code": 55262,
+    "doubleByte": true,
+    "maskHex": "20003de0452089207d40054005207d20052005c07d000500"
+  },
+  {
+    "code": 55463,
+    "doubleByte": true,
+    "maskHex": "0000ffe0020004000d8014402420c400040004000000ffe0"
+  },
+  {
+    "code": 55548,
+    "doubleByte": true,
+    "maskHex": "22002200420053e0d4405a40524052805100528044404820"
+  },
+  {
+    "code": 55996,
+    "doubleByte": true,
+    "maskHex": "40002ee002200220caa04660422046604aa0622042200660"
+  },
+  {
+    "code": 56021,
+    "doubleByte": true,
+    "maskHex": "9fc052401fc01240dfc04880544067a04880548063005ce0"
+  },
+  {
+    "code": 56498,
+    "doubleByte": true,
+    "maskHex": "2480fa8020e0f9208a807480514072200080520026a0f9a0"
+  },
+  {
+    "code": 56567,
+    "doubleByte": true,
+    "maskHex": "1100ffe0110020003fe04020bf2021203f2021203f2021c0"
+  },
+  {
+    "code": 57409,
+    "doubleByte": true,
+    "maskHex": "100011e02920452083407d4001207d20452045c07d004500"
+  },
+  {
+    "code": 57783,
+    "doubleByte": true,
+    "maskHex": "1280124022e06f00a12020a0206004004440444044407fc0"
+  },
+  {
+    "code": 57812,
+    "doubleByte": true,
+    "maskHex": "44407fc00400ffe000003f802080ffe080209f2091209f60"
+  },
+  {
+    "code": 57818,
+    "doubleByte": true,
+    "maskHex": "44407fc0100063c04940388043e078a0a280fac052808de0"
+  },
+  {
+    "code": 58337,
+    "doubleByte": true,
+    "maskHex": "00009fc050401040104090405fc010001000502090200fe0"
+  },
+  {
+    "code": 58867,
+    "doubleByte": true,
+    "maskHex": "2000fbc04a403180ca607fc000407fc040007fe0002000c0"
+  },
+  {
+    "code": 59385,
+    "doubleByte": true,
+    "maskHex": "0100f7c0228024402fe0f0402740254025403740c44000c0"
+  },
+  {
+    "code": 59389,
+    "doubleByte": true,
+    "maskHex": "0100efe04820400047c0e00040004fe041006540c9200300"
+  },
+  {
+    "code": 59390,
+    "doubleByte": true,
+    "maskHex": "0100efe04820440046e0eaa04aa056e0428064a0c4a00860"
+  },
+  {
+    "code": 59556,
+    "doubleByte": true,
+    "maskHex": "0200e500488057604000fe2052a05ea052a07ea0d2201660"
+  },
+  {
+    "code": 59562,
+    "doubleByte": true,
+    "maskHex": "0440efe0444047c04100efe049204fe041006fe0c1000fe0"
+  },
+  {
+    "code": 59568,
+    "doubleByte": true,
+    "maskHex": "0100f7c022802fe02440f7c0244027c03100cfe001000100"
+  },
+  {
+    "code": 59574,
+    "doubleByte": true,
+    "maskHex": "1540ffe064405fe04ac0f36040005fc052407240c5801840"
+  },
+  {
+    "code": 60066,
+    "doubleByte": true,
+    "maskHex": "22a02540fa804540a2a0f0002fe03920efe029202fe02820"
+  },
+  {
+    "code": 60080,
+    "doubleByte": true,
+    "maskHex": "008000a0bfe0a080ef402a402f60e940af40aa402fe04120"
+  },
+  {
+    "code": 60101,
+    "doubleByte": true,
+    "maskHex": "7fc040407fc040407fc0080004007fc0000020801100ffe0"
+  },
+  {
+    "code": 60106,
+    "doubleByte": true,
+    "maskHex": "0280e4a0acc0b480a5a0e6a0a460a100afe0e100a1000100"
+  },
+  {
+    "code": 60664,
+    "doubleByte": true,
+    "maskHex": "44402280f7c0154027c035406d40a7c021002fe021002100"
+  },
+  {
+    "code": 61632,
+    "doubleByte": true,
+    "maskHex": "110053c07a4093401240fec002007be048204ba0782048c0"
+  },
+  {
+    "code": 61906,
+    "doubleByte": true,
+    "maskHex": "82004220e74022805fe06200c7c06c4057c0444047c04440"
+  },
+  {
+    "code": 62403,
+    "doubleByte": true,
+    "maskHex": "21003de05280884000007fc00000000000000000ffe00000"
+  },
+  {
+    "code": 62965,
+    "doubleByte": true,
+    "maskHex": "200043e0a92051202220d4c02800dbe02a20ca200be03220"
+  },
+  {
+    "code": 63144,
+    "doubleByte": true,
+    "maskHex": "7fc00400ffe0b5a0040075c000007fe044005fc044409980"
+  }
+]

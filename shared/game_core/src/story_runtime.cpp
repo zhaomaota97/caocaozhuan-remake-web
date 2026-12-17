@@ -1,0 +1,2817 @@
+#include <caocao/story_runtime.hpp>
+
+#include <algorithm>
+#include <cstdlib>
+#include <cstring>
+#include <limits>
+#include <unordered_map>
+
+namespace caocao::game {
+namespace {
+
+constexpr std::uint16_t kTagFlagCount = 0x35;
+constexpr std::uint16_t kTagDword = 0x04;
+constexpr std::uint16_t kTagString = 0x05;
+constexpr std::size_t kMaxMotionPath = 0x3ff;
+
+bool is_ascii_digit(char value) noexcept { return value >= '0' && value <= '9'; }
+
+}  // namespace
+
+StoryRuntime::Cursor::Cursor(const std::vector<std::uint8_t>& data, std::size_t start,
+                             std::size_t end) noexcept
+    : data_(data), position_(start), end_(std::min(end, data.size())) {}
+
+bool StoryRuntime::Cursor::read_u16(std::uint16_t* value) noexcept {
+  if (value == nullptr || position_ + 2 > end_) {
+    return false;
+  }
+  *value = static_cast<std::uint16_t>(data_[position_]) |
+           (static_cast<std::uint16_t>(data_[position_ + 1]) << 8);
+  position_ += 2;
+  return true;
+}
+
+bool StoryRuntime::Cursor::read_u32(std::uint32_t* value) noexcept {
+  if (value == nullptr || position_ + 4 > end_) {
+    return false;
+  }
+  *value = static_cast<std::uint32_t>(data_[position_]) |
+           (static_cast<std::uint32_t>(data_[position_ + 1]) << 8) |
+           (static_cast<std::uint32_t>(data_[position_ + 2]) << 16) |
+           (static_cast<std::uint32_t>(data_[position_ + 3]) << 24);
+  position_ += 4;
+  return true;
+}
+
+bool StoryRuntime::Cursor::read_string(std::string* value) noexcept {
+  if (value == nullptr) {
+    return false;
+  }
+  const auto begin = data_.begin() + static_cast<std::ptrdiff_t>(position_);
+  const auto finish = data_.begin() + static_cast<std::ptrdiff_t>(end_);
+  const auto zero = std::find(begin, finish, 0);
+  if (zero == finish) {
+    return false;
+  }
+  const auto count = static_cast<std::size_t>(zero - data_.begin()) - position_;
+  value->assign(reinterpret_cast<const char*>(data_.data() + position_), count);
+  position_ += count + 1;
+  return true;
+}
+
+bool StoryRuntime::Cursor::read_parameter(std::uint16_t tag, Parameter* parameter) noexcept {
+  if (parameter == nullptr) {
+    return false;
+  }
+  std::uint16_t actual = 0;
+  if (!read_u16(&actual) || actual != tag) {
+    return false;
+  }
+  parameter->tag = tag;
+  parameter->value = 0;
+  parameter->bytes.clear();
+  if (tag == kTagString) {
+    return read_string(&parameter->bytes);
+  }
+  if (tag == kTagDword) {
+    return read_u32(&parameter->value);
+  }
+  std::uint16_t word = 0;
+  if (!read_u16(&word)) {
+    return false;
+  }
+  parameter->value = word;
+  return true;
+}
+
+const std::vector<std::uint16_t>* StoryRuntime::formats_for(std::uint16_t opcode) noexcept {
+  static const auto formats = [] {
+    std::unordered_map<std::uint16_t, std::vector<std::uint16_t>> result;
+    result.emplace(2, std::vector<std::uint16_t>{5});
+    result.emplace(3, std::vector<std::uint16_t>{});
+    result.emplace(4, std::vector<std::uint16_t>{38});
+    result.emplace(6, std::vector<std::uint16_t>{46, 4, 56, 56, 56, 56, 56, 57, 57, 57, 57, 57});
+    result.emplace(7, std::vector<std::uint16_t>{});
+    result.emplace(8, std::vector<std::uint16_t>{46});
+    result.emplace(9, std::vector<std::uint16_t>{4});
+    result.emplace(10, std::vector<std::uint16_t>{});
+    result.emplace(11, std::vector<std::uint16_t>{4, 39});
+    for (const std::uint16_t value : {12, 13, 14, 16}) {
+      result.emplace(value, std::vector<std::uint16_t>{});
+    }
+    result.emplace(15, std::vector<std::uint16_t>{18});
+    result.emplace(17, std::vector<std::uint16_t>{55});
+    result.emplace(18, std::vector<std::uint16_t>{5, 2});
+    result.emplace(19, std::vector<std::uint16_t>{4});
+    result.emplace(20, std::vector<std::uint16_t>{5});
+    result.emplace(21, std::vector<std::uint16_t>{2, 2, 5});
+    for (const std::uint16_t value : {22, 23, 24, 25, 26}) {
+      result.emplace(value, std::vector<std::uint16_t>{5});
+    }
+    result.emplace(27, std::vector<std::uint16_t>{2, 39});
+    for (const std::uint16_t value : {28, 29, 30}) {
+      result.emplace(value, std::vector<std::uint16_t>{});
+    }
+    result.emplace(31, std::vector<std::uint16_t>{4, 4});
+    result.emplace(32, std::vector<std::uint16_t>{74});
+    result.emplace(33, std::vector<std::uint16_t>{4, 4, 16, 38, 38});
+    result.emplace(34, std::vector<std::uint16_t>{27});
+    result.emplace(35, std::vector<std::uint16_t>{30, 4});
+    result.emplace(36, std::vector<std::uint16_t>{9});
+    result.emplace(37, std::vector<std::uint16_t>{2, 4, 4});
+    result.emplace(38, std::vector<std::uint16_t>{2, 4, 4, 4, 4});
+    result.emplace(39, std::vector<std::uint16_t>{45, 12, 26, 28, 21});
+    result.emplace(40, std::vector<std::uint16_t>{54});
+    for (const std::uint16_t value : {41, 42}) {
+      result.emplace(value, std::vector<std::uint16_t>{2, 4, 4});
+    }
+    result.emplace(43, std::vector<std::uint16_t>{2});
+    result.emplace(44, std::vector<std::uint16_t>{5, 38, 38, 38});
+    result.emplace(45, std::vector<std::uint16_t>{2});
+    result.emplace(46, std::vector<std::uint16_t>{2, 2, 38});
+    result.emplace(47, std::vector<std::uint16_t>{});
+    result.emplace(48, std::vector<std::uint16_t>{2, 4, 4, 43, 13});
+    result.emplace(49, std::vector<std::uint16_t>{44, 2, 4, 4, 4, 4, 3});
+    result.emplace(50, std::vector<std::uint16_t>{64, 2, 4, 4, 4, 43});
+    result.emplace(51, std::vector<std::uint16_t>{2, 13, 43});
+    result.emplace(52, std::vector<std::uint16_t>{2, 13});
+    result.emplace(53, std::vector<std::uint16_t>{2, 19});
+    result.emplace(54, std::vector<std::uint16_t>{2, 35, 4, 36});
+    result.emplace(55, std::vector<std::uint16_t>{40, 4, 36});
+    result.emplace(57, std::vector<std::uint16_t>{2, 4});
+    result.emplace(58, std::vector<std::uint16_t>{40, 52, 4});
+    result.emplace(59, std::vector<std::uint16_t>{2, 14, 62});
+    result.emplace(61, std::vector<std::uint16_t>{23, 73, 38, 2});
+    result.emplace(62, std::vector<std::uint16_t>{2, 59, 73, 60, 73, 61});
+    result.emplace(63, std::vector<std::uint16_t>{4, 36});
+    result.emplace(64, std::vector<std::uint16_t>{72});
+    result.emplace(65, std::vector<std::uint16_t>{3, 4, 36, 63, 4, 4, 4, 4});
+    for (const std::uint16_t value : {66, 67, 68, 73}) {
+      result.emplace(value, std::vector<std::uint16_t>{});
+    }
+    result.emplace(69, std::vector<std::uint16_t>{38, 38, 4, 62, 50, 2, 50, 2, 71, 34});
+
+    std::vector<std::uint16_t> effect20;
+    for (int index = 0; index < 20; ++index) {
+      effect20.insert(effect20.end(), {2, 38, 4, 4, 43, 62, 69, 7, 2, 4, 4});
+    }
+    result.emplace(70, effect20);
+    std::vector<std::uint16_t> effect80;
+    for (int index = 0; index < 80; ++index) {
+      effect80.insert(effect80.end(), {2, 38, 38, 4, 4, 43, 62, 69, 7, 2, 4, 4});
+    }
+    result.emplace(71, effect80);
+    result.emplace(72, std::vector<std::uint16_t>{2, 59, 73, 60, 73, 61});
+    result.emplace(74, std::vector<std::uint16_t>{4, 56, 56, 56, 56, 56, 57, 57, 57, 57, 57});
+    result.emplace(75, std::vector<std::uint16_t>{4, 4, 4, 43, 38});
+    result.emplace(76, std::vector<std::uint16_t>{64, 2, 4});
+    result.emplace(77, std::vector<std::uint16_t>{65, 2, 4, 4, 4, 4, 4, 3, 47, 24, 48, 4, 4});
+    result.emplace(78, std::vector<std::uint16_t>{44, 2, 4, 4, 4, 4, 3, 7, 2, 4, 4});
+    result.emplace(79, std::vector<std::uint16_t>{2, 2, 43, 38, 38, 38});
+    result.emplace(80, std::vector<std::uint16_t>{2, 70, 38, 38});
+    result.emplace(81, std::vector<std::uint16_t>{});
+    result.emplace(83, std::vector<std::uint16_t>{44, 2, 4, 4, 4, 4, 3, 38});
+    result.emplace(84, std::vector<std::uint16_t>{});
+    result.emplace(85, std::vector<std::uint16_t>{64, 2, 4, 4, 4, 43});
+    result.emplace(88, std::vector<std::uint16_t>{66, 67, 68, 4, 4, 38, 38});
+    result.emplace(89, std::vector<std::uint16_t>{4, 23, 73, 23, 73, 23, 73, 38});
+    result.emplace(90, std::vector<std::uint16_t>{});
+    result.emplace(91, std::vector<std::uint16_t>{4, 4, 4, 4, 38});
+    result.emplace(92, std::vector<std::uint16_t>{2});
+    result.emplace(93, std::vector<std::uint16_t>{52, 4});
+    result.emplace(95, std::vector<std::uint16_t>{});
+    result.emplace(96, std::vector<std::uint16_t>{38, 5, 76});
+    result.emplace(97, std::vector<std::uint16_t>{});
+    result.emplace(98, std::vector<std::uint16_t>{38});
+    result.emplace(99, std::vector<std::uint16_t>{38, 5, 38});
+    result.emplace(100, std::vector<std::uint16_t>{38, 76});
+    result.emplace(101, std::vector<std::uint16_t>{38, 77, 38});
+    result.emplace(102, std::vector<std::uint16_t>{38, 78, 38});
+    result.emplace(103, std::vector<std::uint16_t>{4, 5});
+    result.emplace(104, std::vector<std::uint16_t>{2, 2});
+    result.emplace(105, std::vector<std::uint16_t>{5});
+    result.emplace(106, std::vector<std::uint16_t>{});
+    result.emplace(107, std::vector<std::uint16_t>{4, 4, 75, 38});
+    return result;
+  }();
+  const auto found = formats.find(opcode);
+  return found == formats.end() ? nullptr : &found->second;
+}
+
+bool StoryRuntime::parse_parameter(Cursor* cursor, std::uint16_t tag,
+                                   Parameter* parameter) noexcept {
+  return cursor != nullptr && cursor->read_parameter(tag, parameter);
+}
+
+bool StoryRuntime::parse_instruction(Cursor* cursor, Instruction* instruction) noexcept {
+  if (cursor == nullptr || instruction == nullptr) return false;
+  const auto start = cursor->position();
+  std::uint16_t opcode = 0;
+  if (!cursor->read_u16(&opcode)) return false;
+  *instruction = {};
+  instruction->offset = static_cast<std::uint32_t>(start);
+  instruction->opcode = opcode;
+  if (opcode == 0) return true;
+  if (opcode == 5) {
+    Parameter count;
+    if (!cursor->read_parameter(kTagFlagCount, &count)) return false;
+    for (std::uint32_t index = 0; index < count.value; ++index) {
+      std::uint16_t value = 0;
+      if (!cursor->read_u16(&value)) return false;
+      instruction->required_flags.push_back(value);
+    }
+    if (!cursor->read_parameter(kTagFlagCount, &count)) return false;
+    for (std::uint32_t index = 0; index < count.value; ++index) {
+      std::uint16_t value = 0;
+      if (!cursor->read_u16(&value)) return false;
+      instruction->forbidden_flags.push_back(value);
+    }
+    return true;
+  }
+  const auto* formats = formats_for(opcode);
+  if (formats == nullptr) return false;
+  instruction->arguments.reserve(formats->size());
+  for (const std::uint16_t tag : *formats) {
+    Parameter parameter;
+    if (!parse_parameter(cursor, tag, &parameter)) return false;
+    instruction->arguments.push_back(std::move(parameter));
+  }
+  return true;
+}
+
+bool StoryRuntime::parse_node_list(std::size_t start, std::size_t end,
+                                   std::vector<Node>* nodes, std::string* error) noexcept {
+  if (nodes == nullptr) return false;
+  Cursor cursor(raw_, start, end);
+  while (!cursor.at_end()) {
+    const auto position = cursor.position();
+    std::uint16_t first = 0;
+    if (!cursor.read_u16(&first)) {
+      if (error != nullptr) *error = "truncated EEX instruction";
+      return false;
+    }
+    if (first == 1) {
+      Node node;
+      node.conditional = true;
+      if (!parse_instruction(&cursor, &node.condition)) {
+        if (error != nullptr) *error = "invalid EEX conditional predicate";
+        return false;
+      }
+      std::uint16_t body_size = 0;
+      if (!cursor.read_u16(&body_size)) {
+        if (error != nullptr) *error = "truncated EEX conditional body";
+        return false;
+      }
+      const auto body_start = cursor.position();
+      const auto body_end = body_start + body_size;
+      if (body_end > end) {
+        if (error != nullptr) *error = "EEX conditional body exceeds parent";
+        return false;
+      }
+      if (!parse_node_list(body_start, body_end, &node.body, error)) return false;
+      nodes->push_back(std::move(node));
+      cursor.seek(body_end);
+      continue;
+    }
+    cursor.seek(position);
+    Node node;
+    if (!parse_instruction(&cursor, &node.instruction)) {
+      if (error != nullptr) *error = "unsupported or malformed EEX instruction";
+      return false;
+    }
+    nodes->push_back(std::move(node));
+    if (nodes->back().instruction.opcode == 0) {
+      if (cursor.position() != end) {
+        if (error != nullptr) *error = "bytes follow EEX block terminator";
+        return false;
+      }
+      return true;
+    }
+  }
+  if (error != nullptr) *error = "EEX block is missing its terminator";
+  return false;
+}
+
+bool StoryRuntime::parse_predicate_and_body(std::size_t start, std::size_t end, Node* body,
+                                            std::vector<Instruction>* predicates,
+                                            std::string* error) noexcept {
+  if (body == nullptr) return false;
+  if (predicates != nullptr) predicates->clear();
+  Cursor cursor(raw_, start, end);
+  while (!cursor.at_end()) {
+    Instruction predicate;
+    if (!parse_instruction(&cursor, &predicate)) {
+      if (error != nullptr) *error = "unsupported EEX predicate instruction";
+      return false;
+    }
+    if (predicate.opcode != 0) {
+      if (predicates != nullptr) predicates->push_back(std::move(predicate));
+      continue;
+    }
+    std::uint16_t body_size = 0;
+    if (!cursor.read_u16(&body_size)) {
+      if (error != nullptr) *error = "truncated EEX body length";
+      return false;
+    }
+    const auto body_start = cursor.position();
+    const auto body_end = body_start + body_size;
+    if (body_end > end) {
+      if (error != nullptr) *error = "EEX body exceeds segment";
+      return false;
+    }
+    body->body.clear();
+    return parse_node_list(body_start, body_end, &body->body, error);
+  }
+  if (error != nullptr) *error = "EEX predicate has no terminator";
+  return false;
+}
+
+bool StoryRuntime::parse_segment(std::uint32_t offset, std::uint32_t end,
+                                 std::vector<SegmentBranch>* branches,
+                                 std::string* error) noexcept {
+  if (branches == nullptr) return false;
+  if (offset + 4 > end) {
+    if (error != nullptr) *error = "truncated EEX segment header";
+    return false;
+  }
+  Cursor segment(raw_, offset, end);
+  std::uint16_t branch_count = 0;
+  if (!segment.read_u16(&branch_count)) return false;
+  branches->clear();
+  for (std::uint16_t index = 0; index < branch_count; ++index) {
+    std::uint16_t size = 0;
+    if (!segment.read_u16(&size)) return false;
+    const auto payload_start = segment.position();
+    const auto payload_end = payload_start + size;
+    if (payload_end > end) return false;
+    SegmentBranch branch;
+    Node parsed_body;
+    if (!parse_predicate_and_body(payload_start, payload_end, &parsed_body,
+                                  &branch.predicates, error)) {
+      return false;
+    }
+    branch.body = std::move(parsed_body.body);
+    if (branches->empty()) {
+      entry_body_ = branch.body;
+    }
+    branches->push_back(std::move(branch));
+    segment.seek(payload_end);
+  }
+  return !entry_body_.empty();
+}
+
+bool StoryRuntime::decode(std::string* error) noexcept {
+  entry_body_.clear();
+  segments_.clear();
+  if (raw_.size() < 12 || raw_[0] != 'E' || raw_[1] != 'E' || raw_[2] != 'X' ||
+      raw_[3] != 0) {
+    if (error != nullptr) *error = "invalid EEX magic";
+    return false;
+  }
+  std::size_t position = 6;
+  while (true) {
+    if (position + 4 > raw_.size()) {
+      if (error != nullptr) *error = "truncated EEX extension";
+      return false;
+    }
+    const auto kind = static_cast<std::uint16_t>(raw_[position]) |
+                      (static_cast<std::uint16_t>(raw_[position + 1]) << 8);
+    const auto length = static_cast<std::uint16_t>(raw_[position + 2]) |
+                        (static_cast<std::uint16_t>(raw_[position + 3]) << 8);
+    position += 4 + length;
+    if (position > raw_.size()) {
+      if (error != nullptr) *error = "EEX extension exceeds file";
+      return false;
+    }
+    if (kind == 0) break;
+  }
+
+  const auto table_position = position;
+  if (table_position + 4 > raw_.size()) {
+    if (error != nullptr) *error = "missing EEX offset table";
+    return false;
+  }
+  Cursor table(raw_, table_position, raw_.size());
+  std::uint32_t first = 0;
+  if (!table.read_u32(&first) || first <= table_position ||
+      (first - table_position) % 4 != 0 || first >= raw_.size()) {
+    if (error != nullptr) *error = "invalid EEX offset table";
+    return false;
+  }
+  std::vector<std::uint32_t> offsets{first};
+  while (table.position() < first) {
+    std::uint32_t value = 0;
+    if (!table.read_u32(&value) || value <= offsets.back() || value >= raw_.size()) {
+      if (error != nullptr) *error = "invalid EEX segment offset";
+      return false;
+    }
+    offsets.push_back(value);
+  }
+  for (std::size_t index = 0; index < offsets.size(); ++index) {
+    const auto end = index + 1 < offsets.size() ? offsets[index + 1]
+                                                : static_cast<std::uint32_t>(raw_.size());
+    std::vector<SegmentBranch> branches;
+    if (!parse_segment(offsets[index], end, &branches, error)) return false;
+    segments_.push_back(std::move(branches));
+  }
+  return !segments_.empty() && !segments_.front().empty();
+}
+
+bool StoryRuntime::load_battle_data(const std::uint8_t* data, std::size_t size,
+                                    std::string* error) {
+  const auto read_u16 = [data, size](std::size_t offset) -> std::uint16_t {
+    if (offset + 2 > size) return 0;
+    return static_cast<std::uint16_t>(data[offset]) |
+           (static_cast<std::uint16_t>(data[offset + 1]) << 8);
+  };
+  if (data == nullptr || size < 24 || std::memcmp(data, "CCBD", 4) != 0 ||
+      read_u16(4) != 2 || read_u16(6) != 0x200 || read_u16(8) != 0x48 ||
+      read_u16(10) != 0x35 || read_u16(12) != 0x1b || read_u16(14) != 0x68 ||
+      read_u16(16) != 8 || read_u16(18) != 0x35 || read_u16(20) != 27 ||
+      read_u16(22) != 0x35) {
+    if (error != nullptr) *error = "invalid native battle-data fixture";
+    return false;
+  }
+  const auto character_size = characters_.size() * characters_[0].size();
+  const auto class_size = class_growth_.size() * class_growth_[0].size();
+  const auto item_size = equipment_items_.size() * equipment_items_[0].size();
+  auto expected = 24 + character_size + class_size + item_size +
+                  class_movement_.size() +
+                  terrain_movement_.size() * terrain_movement_[0].size() +
+                  class_attack_ranges_.size();
+  auto shape_offset = expected;
+  for (std::size_t shape = 0; shape < target_shapes_.size(); ++shape) {
+    if (shape_offset + 3 > size) return false;
+    const auto count = read_u16(shape_offset + 1);
+    shape_offset += 3 + static_cast<std::size_t>(count) * 2;
+  }
+  expected = shape_offset;
+  if (size != expected) {
+    if (error != nullptr) *error = "native battle-data fixture length mismatch";
+    return false;
+  }
+  std::size_t offset = 24;
+  std::memcpy(characters_.data(), data + offset, character_size);
+  offset += character_size;
+  std::memcpy(class_growth_.data(), data + offset, class_size);
+  offset += class_size;
+  std::memcpy(equipment_items_.data(), data + offset, item_size);
+  offset += item_size;
+  std::memcpy(class_movement_.data(), data + offset, class_movement_.size());
+  offset += class_movement_.size();
+  const auto terrain_size = terrain_movement_.size() * terrain_movement_[0].size();
+  std::memcpy(terrain_movement_.data(), data + offset, terrain_size);
+  offset += terrain_size;
+  std::memcpy(class_attack_ranges_.data(), data + offset,
+              class_attack_ranges_.size());
+  offset += class_attack_ranges_.size();
+  for (auto& shape : target_shapes_) shape.clear();
+  for (std::size_t shape = 0; shape < target_shapes_.size(); ++shape) {
+    target_shape_full_[shape] = data[offset] != 0;
+    const auto count = static_cast<std::size_t>(read_u16(offset + 1));
+    offset += 3;
+    for (std::size_t index = 0; index < count; ++index) {
+      target_shapes_[shape].push_back({
+          static_cast<std::int8_t>(data[offset]),
+          static_cast<std::int8_t>(data[offset + 1])});
+      offset += 2;
+    }
+  }
+  character_sources_ = characters_;
+  battle_data_loaded_ = true;
+  if (scene_ready_ && scene_mode_ == 3) rebuild_battle_actors();
+  return true;
+}
+
+bool StoryRuntime::load_effect_learning(const std::uint8_t* data,
+                                        std::size_t size) noexcept {
+  const auto expected = effect_learning_.size() * effect_learning_[0].size();
+  if (data == nullptr || size != expected) {
+    effect_learning_loaded_ = false;
+    return false;
+  }
+  std::memcpy(effect_learning_.data(), data, expected);
+  effect_learning_loaded_ = true;
+  return true;
+}
+
+void StoryRuntime::set_battle_map(std::uint16_t width,
+                                  std::uint16_t height) noexcept {
+  battle_width_ = width;
+  battle_height_ = height;
+  battle_occupancy_.assign(static_cast<std::size_t>(width) * height, 0xff);
+  if (scene_ready_ && scene_mode_ == 3) rebuild_battle_actors();
+}
+
+bool StoryRuntime::load_battle_terrain(const std::uint8_t* data, std::size_t size,
+                                       std::uint16_t width,
+                                       std::uint16_t height) noexcept {
+  if (data == nullptr || width == 0 || height == 0 ||
+      size != static_cast<std::size_t>(width) * height) return false;
+  battle_terrain_.assign(data, data + size);
+  battle_width_ = width;
+  battle_height_ = height;
+  if (scene_ready_ && scene_mode_ == 3) rebuild_battle_actors();
+  return true;
+}
+
+std::uint16_t StoryRuntime::resource_for_battle_actor(
+    const std::array<std::uint8_t, 0x48>& character,
+    std::uint8_t render_mode) const noexcept {
+  // 0x406A75 character-specific UNIT_MOV override, followed by the native
+  // class bank table and the 0x43FC48 UNIT_SPC selector. These tables are
+  // recovered data, not a browser-side resource heuristic.
+  static constexpr std::array<std::uint8_t, 0x35> kMovementBankByClass{{
+      5, 5, 5, 0, 1, 2, 6, 7, 8, 3, 4, 5, 9, 10, 11, 0x12, 0x13,
+      0x14, 0x0c, 0x0d, 0x0e, 0x0f, 0x10, 0x11, 0x15, 0x16, 0x17,
+      0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x17, 0x17, 0x17, 0x0e,
+      0x0e, 0x0e, 0x21, 0x22, 0x20, 0x1f, 0x1e, 0x17, 0x17, 0x27,
+      0x23, 0x24, 0x25, 0x26, 0x44, 0x45}};
+  const auto unit = static_cast<std::uint16_t>(
+      (static_cast<std::uint16_t>(character[0]) |
+       (static_cast<std::uint16_t>(character[1]) << 8)) & 0x0fffu);
+  const auto class_id = static_cast<std::uint8_t>(character[0x2b]);
+  const auto variant = static_cast<std::uint8_t>(class_id % 3);
+  std::uint8_t base = 0xff;
+  switch (unit) {
+    case 0x00: base = static_cast<std::uint8_t>(0x28 + variant); break;
+    case 0x01: base = static_cast<std::uint8_t>(0x2b + variant); break;
+    case 0x02: base = static_cast<std::uint8_t>(0x2e + variant); break;
+    case 0x03: base = variant == 0 ? 0x39 : 0x4d; break;
+    case 0x0f: base = static_cast<std::uint8_t>(0x49 + variant); break;
+    case 0x10: base = static_cast<std::uint8_t>(0x46 + variant); break;
+    case 0x11: base = static_cast<std::uint8_t>(0x31 + variant); break;
+    case 0x13: base = static_cast<std::uint8_t>(0x34 + variant); break;
+    case 0x20: base = variant == 0 ? 0x4c : 0x37; break;
+    case 0x21: base = variant == 0 ? 0x3a : 0x25; break;
+    case 0x22: base = 0x3b; break;
+    case 0x23: case 0xaa: case 0xab: case 0xac: case 0xad: base = 0x38; break;
+    case 0x48: base = 0x4f; break;
+    case 0x4c: base = 0x3c; break;
+    case 0x4d: base = 0x3f; break;
+    case 0x51: base = 0x41; break;
+    case 99: case 100: base = 0x3c; break;
+    case 0x65: base = 0x43; break;
+    case 0x77: base = 0x42; break;
+    case 0x95: base = 0x44; break;
+    case 0xa2: case 0xa9: base = 0x52; break;
+    case 0xa3: base = 0x50; break;
+    case 0xa4: base = 0x51; break;
+    case 0xa5: base = 0x40; break;
+    case 0xa6: case 0xa7: case 0xa8: base = 0x3d; break;
+    default: break;
+  }
+  if (base == 0xff) {
+    base = class_id < kMovementBankByClass.size()
+               ? kMovementBankByClass[class_id]
+               : 0x45;
+  }
+  if (base < 0x22) {
+    return static_cast<std::uint16_t>(base * 3 + std::min<std::uint8_t>(render_mode, 2));
+  }
+  return static_cast<std::uint16_t>((base + 68) & 0xff);
+}
+
+void StoryRuntime::apply_class_level(
+    std::array<std::uint8_t, 0x48>* character, std::uint16_t unit_id,
+    std::uint8_t class_value, std::uint8_t level) noexcept {
+  if (character == nullptr || !battle_data_loaded_) return;
+  auto& bytes = *character;
+  auto selected = class_value;
+  if (unit_id > 0xad) {
+    // 0x409560(0x4B0770) is the runtime presentation mode. The current clean
+    // new-game state has mode zero; the branch is retained for save loading.
+    selected = 0;
+  }
+  if (selected == 1 && bytes[0x2b] < 0x27 && level > 0x0e) {
+    ++bytes[0x2b];
+  } else if (selected == 2 && bytes[0x2b] < 0x27) {
+    if (level < 0x1e) {
+      if (level > 0x0e) ++bytes[0x2b];
+    } else {
+      bytes[0x2b] = static_cast<std::uint8_t>(bytes[0x2b] + 2);
+    }
+  }
+  bytes[0x2c] = level;
+  const auto growth_rank = [](std::uint8_t base) -> std::uint32_t {
+    return base < 25 ? 1 : base < 35 ? 2 : base < 45 ? 3 : 4;
+  };
+  const auto class_growth = [this, &bytes, &growth_rank](std::uint32_t attribute) {
+    const auto row = static_cast<std::size_t>(bytes[0x2b]) * 0x1b;
+    auto value = static_cast<std::uint32_t>(class_growth_[row / 0x1b][2 + attribute]);
+    if (attribute < 5) {
+      value = (value + growth_rank(bytes[0x21 + attribute])) >> 1;
+    }
+    return value;
+  };
+  const auto class_id = static_cast<std::uint32_t>(bytes[0x2b]);
+  std::uint32_t remaining = bytes[0x2c] > 0 ? bytes[0x2c] - 1u : 0u;
+  for (std::uint32_t attribute = 0; attribute < 7; ++attribute) {
+    const auto current_class_growth = class_growth(attribute);
+    std::uint32_t total = 0;
+    if (class_id < 0x27) {
+      const auto series = class_id % 3;
+      const auto previous_row =
+          static_cast<std::size_t>(class_id - 1) * 0x1b;
+      const auto previous_growth = [this, &previous_row, attribute, &bytes]() {
+        auto value = static_cast<std::uint32_t>(
+            class_growth_[previous_row / 0x1b][2 + attribute]);
+        if (attribute < 5) {
+          value = (value + (bytes[0x21 + attribute] < 25   ? 1
+                            : bytes[0x21 + attribute] < 35 ? 2
+                            : bytes[0x21 + attribute] < 45 ? 3
+                                                            : 4)) >> 1;
+        }
+        return value;
+      };
+      auto local_remaining = remaining;
+      if (series == 2 && bytes[0x2c] > 0x1d) {
+        total += previous_growth() * 0xf;
+        local_remaining = local_remaining > 0xf ? local_remaining - 0xf : 0;
+      }
+      if (series != 0 && local_remaining + 1 > 0xe) {
+        total += previous_growth() * 0xf;
+        local_remaining = local_remaining > 0xf ? local_remaining - 0xf : 0;
+      }
+      total += local_remaining * current_class_growth;
+    } else {
+      total = remaining * current_class_growth;
+    }
+    const auto limit = attribute < 5 ? 255u : attribute == 5 ? 500u : 250u;
+    if (attribute < 5) {
+      bytes[0x15 + attribute] = static_cast<std::uint8_t>(
+          std::min<std::uint32_t>(limit, bytes[0x15 + attribute] + total));
+    } else if (attribute == 5) {
+      const auto current = static_cast<std::uint32_t>(bytes[0x1c]) |
+                           (static_cast<std::uint32_t>(bytes[0x1d]) << 8) |
+                           (static_cast<std::uint32_t>(bytes[0x1e]) << 16) |
+                           (static_cast<std::uint32_t>(bytes[0x1f]) << 24);
+      const auto value = std::min<std::uint32_t>(limit, current + total);
+      for (std::size_t index = 0; index < 4; ++index) {
+        bytes[0x1c + index] = static_cast<std::uint8_t>(value >> (index * 8));
+      }
+    } else {
+      bytes[0x20] = static_cast<std::uint8_t>(
+          std::min<std::uint32_t>(limit, bytes[0x20] + total));
+    }
+  }
+}
+
+void StoryRuntime::rebuild_battle_actors() noexcept {
+  for (std::size_t slot = 0; slot < battle_actors_.size(); ++slot) {
+    auto& actor = battle_actors_[slot];
+    actor = {};
+    actor.slot = static_cast<std::uint16_t>(slot);
+    actor.bytes[4] = static_cast<std::uint8_t>(slot);
+    actor.bytes[6] = 0xff;
+    actor.bytes[7] = 0xff;
+    actor.bytes[8] = 0xff;
+  }
+  if (battle_width_ == 0 || battle_height_ == 0) return;
+  battle_occupancy_.assign(
+      static_cast<std::size_t>(battle_width_) * battle_height_, 0xff);
+  if (!battle_data_loaded_) return;
+  characters_ = character_sources_;
+  const auto read_u16 = [](const std::array<std::uint8_t, 0x40>& bytes,
+                           std::size_t offset) -> std::uint16_t {
+    return static_cast<std::uint16_t>(bytes[offset]) |
+           (static_cast<std::uint16_t>(bytes[offset + 1]) << 8);
+  };
+  const auto read_u32 = [](const std::array<std::uint8_t, 0x40>& bytes,
+                           std::size_t offset) -> std::uint32_t {
+    return static_cast<std::uint32_t>(bytes[offset]) |
+           (static_cast<std::uint32_t>(bytes[offset + 1]) << 8) |
+           (static_cast<std::uint32_t>(bytes[offset + 2]) << 16) |
+           (static_cast<std::uint32_t>(bytes[offset + 3]) << 24);
+  };
+  const auto char_ptr = [this](std::uint16_t unit) -> std::array<std::uint8_t, 0x48>* {
+    return &characters_[static_cast<std::size_t>(unit & 0x1ff)];
+  };
+  const auto item_category = [this](std::uint8_t item) -> std::uint8_t {
+    return equipment_items_[item & 0xff][1];
+  };
+  const auto item_slot_class = [&item_category](std::uint8_t item) -> std::uint8_t {
+    const auto category = item_category(item);
+    return category < 0x0e ? 0 : category < 0x12 ? 1 : category < 0x3f ? 2 : 3;
+  };
+  const auto equipment_attribute = [this](std::uint8_t item,
+                                          std::uint8_t stored_level) -> std::uint32_t {
+    const auto& row = equipment_items_[item & 0xff];
+    const auto base = static_cast<std::uint32_t>(row[4] | (row[5] << 8));
+    const auto growth = static_cast<std::uint32_t>(row[6] | (row[7] << 8));
+    return row[1] >= 18
+               ? base
+               : std::min<std::uint32_t>(
+                     255, base + std::max<int>(0, static_cast<int>(stored_level) - 1) * growth);
+  };
+  const auto primary_attribute = [](std::uint8_t category) -> std::uint8_t {
+    if (category < 10 || category == 24) return 0;
+    if (category < 14 || category == 25) return 2;
+    if (category < 18 || category == 26) return 1;
+    switch (category) {
+      case 27: return 3; case 28: return 4; case 29: return 5;
+      case 30: return 6; case 31: return 8; case 32: return 7;
+      default: return 0xff;
+    }
+  };
+  const auto equipment_total = [this, &equipment_attribute, &primary_attribute](
+                                   const std::array<std::uint8_t, 0x48>& character,
+                                   std::uint8_t attribute) -> std::uint32_t {
+    std::uint32_t total = 0;
+    for (std::size_t slot = 0; slot < 3; ++slot) {
+      const auto item = character[0x2e + slot * 3];
+      if (item == 0xff) continue;
+      const auto& row = equipment_items_[item & 0xff];
+      const auto category = row[1];
+      if (primary_attribute(category) == attribute) {
+        total += slot == 2 ? static_cast<std::uint32_t>(row[4] | (row[5] << 8))
+                           : equipment_attribute(item, character[0x2f + slot * 3]);
+      }
+      static constexpr std::array<std::uint8_t, 9> kSecondary{{
+          0, 2, 1, 3, 4, 5, 6, 8, 7}};
+      const auto effect = row[2];
+      if (slot < 2 && category < 18 && (category & 1) != 0 &&
+          effect >= 0x18 && effect <= 0x20 &&
+          kSecondary[effect - 0x18] == attribute) {
+        total += row[3];
+      }
+    }
+    return total & 0xff;
+  };
+  const auto maximum_hp = [this, &equipment_total](
+                              const std::array<std::uint8_t, 0x48>& character) {
+    const auto base = static_cast<std::uint32_t>(character[0x1c]) |
+                      (static_cast<std::uint32_t>(character[0x1d]) << 8) |
+                      (static_cast<std::uint32_t>(character[0x1e]) << 16) |
+                      (static_cast<std::uint32_t>(character[0x1f]) << 24);
+    return std::min<std::uint32_t>(500, base + equipment_total(character, 5));
+  };
+  const auto maximum_mp = [this, &equipment_total](
+                              const std::array<std::uint8_t, 0x48>& character) {
+    return std::min<std::uint32_t>(
+        250, character[0x20] + equipment_total(character, 6));
+  };
+  const auto movement_type = [](std::uint8_t class_id) -> std::uint8_t {
+    return class_id < 0x27 ? static_cast<std::uint8_t>(class_id / 3)
+                           : class_id < 0x35
+                                 ? static_cast<std::uint8_t>(class_id - 0x1a)
+                                 : 0x1b;
+  };
+  const auto placement_compatible = [this](std::uint8_t x, std::uint8_t y) {
+    return x < battle_width_ && y < battle_height_ &&
+           battle_occupancy_[static_cast<std::size_t>(y) * battle_width_ + x] == 0xff;
+  };
+  const auto advance = [this](std::uint8_t x, std::uint8_t y,
+                              std::uint8_t direction) {
+    static constexpr std::array<std::array<int, 2>, 8> kDirections{{
+        {{0, -1}}, {{1, 0}}, {{0, 1}}, {{-1, 0}},
+        {{1, -1}}, {{1, 1}}, {{-1, 1}}, {{-1, -1}}}};
+    const auto delta = kDirections[direction & 7];
+    const auto next_x = static_cast<std::uint8_t>(x + delta[0]);
+    const auto next_y = static_cast<std::uint8_t>(y + delta[1]);
+    return std::pair<std::uint8_t, std::uint8_t>{
+        next_x < battle_width_ && next_y < battle_height_ ? next_x : 0xff,
+        next_y < battle_height_ && next_x < battle_width_ ? next_y : 0xff};
+  };
+  const auto find_placement = [this, &placement_compatible, &advance](
+                                  std::uint8_t source_x, std::uint8_t source_y) {
+    std::uint8_t cursor_x = source_x;
+    std::uint8_t cursor_y = source_y;
+    for (std::uint8_t direction = 0; direction < 4; ++direction) {
+      if (cursor_x == 0xff) {
+        const auto next = advance(cursor_x, cursor_y, direction);
+        cursor_x = next.first; cursor_y = next.second;
+        continue;
+      }
+      if (placement_compatible(cursor_x, cursor_y)) {
+        return std::pair<std::uint8_t, std::uint8_t>{cursor_x, cursor_y};
+      }
+      bool found = false;
+      for (std::uint8_t neighbour_direction = 0; neighbour_direction < 4;
+           ++neighbour_direction) {
+        const auto next = advance(cursor_x, cursor_y, neighbour_direction);
+        if (next.first != 0xff && placement_compatible(next.first, next.second)) {
+          cursor_x = next.first; cursor_y = next.second; found = true; break;
+        }
+      }
+      if (found) return std::pair<std::uint8_t, std::uint8_t>{cursor_x, cursor_y};
+      const auto next = advance(cursor_x, cursor_y, direction);
+      cursor_x = next.first; cursor_y = next.second;
+    }
+    std::uint32_t best_distance = 0xffffffffu;
+    std::uint8_t best_x = 0xff, best_y = 0xff;
+    for (std::uint16_t y = 0; y < battle_height_; ++y) {
+      for (std::uint16_t x = 0; x < battle_width_; ++x) {
+        if (!placement_compatible(static_cast<std::uint8_t>(x),
+                                  static_cast<std::uint8_t>(y))) continue;
+        const auto distance = static_cast<std::uint32_t>(
+            std::abs(static_cast<int>(source_x) - x) +
+            std::abs(static_cast<int>(source_y) - y));
+        if (distance < best_distance) {
+          best_distance = distance;
+          best_x = static_cast<std::uint8_t>(x);
+          best_y = static_cast<std::uint8_t>(y);
+        }
+      }
+    }
+    return std::pair<std::uint8_t, std::uint8_t>{best_x, best_y};
+  };
+  const auto write_occupancy = [this](StoryBattleActorState* actor,
+                                      std::uint8_t value) {
+    if (actor == nullptr || actor->bytes[6] >= battle_width_ ||
+        actor->bytes[7] >= battle_height_) return;
+    if (value > 0x72 || (value != 0xff && actor->bytes[0x0c] == 3)) value = 0xff;
+    battle_occupancy_[static_cast<std::size_t>(actor->bytes[7]) * battle_width_ +
+                      actor->bytes[6]] = value;
+  };
+  const auto place_actor = [this, &find_placement, &write_occupancy](
+                               StoryBattleActorState* actor, std::uint8_t x,
+                               std::uint8_t y, bool presentation, bool skip) {
+    if (skip) return;
+    if (actor->bytes[0x0c] == 1) {
+      actor->bytes[0x0c] = 2;
+      if (presentation) actor->bytes[0x0d] |= 8;
+      else actor->bytes[0x0d] &= static_cast<std::uint8_t>(~8);
+      const auto position = find_placement(x, y);
+      x = position.first; y = position.second;
+    } else if (actor->bytes[0x0c] == 2) {
+      write_occupancy(actor, 0xff);
+    }
+    actor->bytes[6] = x;
+    actor->bytes[7] = y;
+    write_occupancy(actor, actor->bytes[4]);
+  };
+  const auto sync_actor = [this, &maximum_hp, &maximum_mp](
+                              StoryBattleActorState* actor) {
+    actor->unit_id = static_cast<std::uint16_t>(actor->bytes[0]) |
+                     (static_cast<std::uint16_t>(actor->bytes[1]) << 8);
+    actor->status_class = actor->bytes[0x0c];
+    actor->render_mode = actor->bytes[5];
+    actor->x = actor->bytes[6]; actor->y = actor->bytes[7];
+    actor->flags = actor->bytes[0x0d];
+    actor->direction = actor->bytes[0x0f];
+    actor->action_mode = actor->bytes[0x0e];
+    const auto& character = characters_[actor->unit_id & 0x1ff];
+    actor->class_id = character[0x2b];
+    actor->level = character[0x2c];
+    actor->equipment = {{character[0x2e], character[0x31], character[0x34]}};
+    actor->resource = resource_for_battle_actor(character, actor->render_mode);
+    actor->hp = static_cast<std::uint32_t>(actor->bytes[0x10]) |
+                (static_cast<std::uint32_t>(actor->bytes[0x11]) << 8) |
+                (static_cast<std::uint32_t>(actor->bytes[0x12]) << 16) |
+                (static_cast<std::uint32_t>(actor->bytes[0x13]) << 24);
+    actor->mp = static_cast<std::uint32_t>(actor->bytes[0x14]) |
+                (static_cast<std::uint32_t>(actor->bytes[0x15]) << 8) |
+                (static_cast<std::uint32_t>(actor->bytes[0x16]) << 16) |
+                (static_cast<std::uint32_t>(actor->bytes[0x17]) << 24);
+    actor->max_hp = maximum_hp(character);
+    actor->max_mp = maximum_mp(character);
+  };
+  const auto write_triplet = [](std::array<std::uint8_t, 0x48>* character,
+                                std::uint8_t slot, std::uint8_t item,
+                                std::uint8_t level, std::uint8_t third) {
+    const auto offset = 0x2e + slot * 3;
+    (*character)[offset] = item;
+    (*character)[offset + 1] = level;
+    (*character)[offset + 2] = third;
+  };
+  const auto class_growth_value = [this](const std::array<std::uint8_t, 0x48>& character,
+                                         std::uint8_t category) {
+    return class_growth_[character[0x2b] % class_growth_.size()][9 + (category & 0x1f)];
+  };
+  const auto eligible = [&item_category, &item_slot_class, &movement_type,
+                         &class_growth_value](
+                            const std::array<std::uint8_t, 0x48>& character,
+                            std::uint8_t item_index,
+                            const std::array<std::uint8_t, 8>& item) {
+    if (item_index == 0xff) return true;
+    const auto slot = item_slot_class(item_index);
+    if (slot == 3) return false;
+    if (slot == 2) {
+      return item[6] == 0xff || movement_type(character[0x2b]) == item[6];
+    }
+    return class_growth_value(character, item_category(item_index)) != 0;
+  };
+  const auto auto_equip = [&write_triplet, &class_growth_value](
+                               std::array<std::uint8_t, 0x48>* character,
+                               std::uint8_t slot) {
+    if (character == nullptr || slot > 1) return;
+    const auto level = (*character)[0x2c];
+    const auto rank = level / 0x0c < 3 ? level / 0x0c : 2;
+    const auto tier = level < 0x24 ? ((level % 0x0c >> 2) + 1) : 3;
+    const auto first = slot == 0 ? 0 : 0x0e;
+    const auto end = slot == 0 ? 0x0e : 0x12;
+    for (std::uint8_t index = first; index < end; ++index) {
+      if (class_growth_value(*character, index) == 0) continue;
+      const auto item = slot == 0
+                            ? rank + (index / 2) * 3
+                            : 0x26 + rank + ((index - 0x0e) / 2) * 3;
+      write_triplet(character, slot, static_cast<std::uint8_t>(item),
+                    static_cast<std::uint8_t>(tier), tier < 3 ? 0 : 0xff);
+      return;
+    }
+  };
+  const auto write_equipment = [this, &char_ptr, &item_category,
+                                &item_slot_class, &eligible, &auto_equip,
+                                &write_triplet](StoryBattleActorState* actor,
+                                                std::uint8_t slot,
+                                                std::uint32_t input_item,
+                                                std::uint8_t parameter) {
+    if (input_item == 0xff || input_item > 0x67 || slot > 2 ||
+        actor->bytes[0x0c] == 0 || actor->unit_id == 0xffff) return;
+    auto* character = char_ptr(actor->unit_id);
+    if (input_item == 0) {
+      auto_equip(character, slot);
+      return;
+    }
+    if (input_item == 1) {
+      write_triplet(character, slot, 0xff, 0xff, 0xff);
+      return;
+    }
+    static constexpr std::array<int, 3> kOffsets{{-2, 0x24, 0x33}};
+    const auto item_index = static_cast<std::uint16_t>(
+        static_cast<std::int32_t>(input_item) + kOffsets[slot]);
+    if (item_index >= equipment_items_.size()) return;
+    const auto& item = equipment_items_[item_index];
+    if (item_slot_class(static_cast<std::uint8_t>(item_index)) != slot ||
+        !eligible(*character, static_cast<std::uint8_t>(item_index), item)) return;
+    const auto dual = item_slot_class(static_cast<std::uint8_t>(item_index)) < 2 &&
+                      (item_category(static_cast<std::uint8_t>(item_index)) & 1) != 0;
+    const auto required = dual ? 9 : 3;
+    auto stored = parameter;
+    if (stored == 0) {
+      const auto level = (*character)[0x2c];
+      if (dual) stored = std::min<std::uint8_t>(9, (level >> 2) + 1);
+      else stored = level < 0x24 ? ((level % 0x0c >> 2) + 1) : 3;
+    } else if (stored != 0xff && stored > required) {
+      stored = static_cast<std::uint8_t>(required);
+    }
+    const auto below = stored < required;
+    if (slot == 2) stored = 0xff;
+    write_triplet(character, slot, static_cast<std::uint8_t>(item_index),
+                  stored, below ? 0 : 0xff);
+  };
+
+  std::uint8_t primary_counter = 0;
+  std::uint8_t auxiliary_counter = 0x0f;
+  std::uint8_t enemy_counter = 0x23;
+  for (const auto& record : scenario_records_) {
+    const auto unit_id = static_cast<std::uint16_t>(read_setup_u32(record, 0) & 0xffffu);
+    if (unit_id == 0xffff) continue;
+    const auto flags = read_setup_u32(record, 8);
+    const auto selection = static_cast<std::uint8_t>(flags & 3u);
+    const auto slot = selection == 0 ? primary_counter
+                                      : selection == 2 ? auxiliary_counter
+                                                       : enemy_counter;
+    if (slot >= battle_actors_.size()) continue;
+    auto& actor = battle_actors_[slot];
+    actor = {};
+    actor.slot = slot;
+    actor.unit_id = unit_id;
+    actor.selection = selection;
+    actor.bytes[0] = static_cast<std::uint8_t>(unit_id);
+    actor.bytes[1] = static_cast<std::uint8_t>(unit_id >> 8);
+    actor.bytes[4] = slot;
+    actor.bytes[5] = static_cast<std::uint8_t>(
+        ((flags & 1u) != 0 ? 2u : 0u) | ((flags & 2u) != 0 ? 1u : 0u));
+    const auto direction = (flags & 8u) != 0 ? 1 : (flags & 0x10u) != 0 ? 3
+                           : (flags & 0x20u) != 0 ? 0 : 2;
+    actor.bytes[0x0f] = static_cast<std::uint8_t>(direction);
+    actor.bytes[0x0c] = 1;
+    actor.bytes[6] = 0xff;
+    actor.bytes[7] = 0xff;
+    actor.bytes[8] = 0xff;
+    for (std::size_t offset = 0x18; offset <= 0x1d; ++offset) actor.bytes[offset] = 3;
+    actor.bytes[0x1e] = 0;
+    place_actor(&actor, record.bytes[4], record.bytes[5], (flags & 8u) != 0,
+                (flags & 4u) != 0);
+    auto* character = char_ptr(unit_id);
+    const auto initial_hp = maximum_hp(*character);
+    const auto initial_mp = maximum_mp(*character);
+    for (std::size_t index = 0; index < 4; ++index) {
+      actor.bytes[0x10 + index] = static_cast<std::uint8_t>(initial_hp >> (index * 8));
+      actor.bytes[0x14 + index] = static_cast<std::uint8_t>(initial_mp >> (index * 8));
+    }
+    if ((*character)[0x2a] == 0) {
+      (*character)[0x27] = static_cast<std::uint8_t>(
+          std::min<unsigned>(0xff, (*character)[0x27] + 1));
+    } else {
+      (*character)[0x27] = 0; (*character)[0x28] = 0; (*character)[0x29] = 0;
+    }
+    if (selection == 0) {
+      sync_actor(&actor);
+      ++primary_counter;
+      continue;
+    }
+    apply_class_level(character, unit_id, record.bytes[0x10], record.bytes[0x11]);
+    write_equipment(&actor, 0, read_setup_u32(record, 0x14), record.bytes[0x20]);
+    write_equipment(&actor, 1, read_setup_u32(record, 0x18), record.bytes[0x21]);
+    write_equipment(&actor, 2, read_setup_u32(record, 0x1c), 0xff);
+    const auto hp = maximum_hp(*character);
+    const auto mp = maximum_mp(*character);
+    for (std::size_t index = 0; index < 4; ++index) {
+      actor.bytes[0x10 + index] = static_cast<std::uint8_t>(hp >> (index * 8));
+      actor.bytes[0x14 + index] = static_cast<std::uint8_t>(mp >> (index * 8));
+    }
+    sync_actor(&actor);
+    if (selection == 2) ++auxiliary_counter;
+    else ++enemy_counter;
+  }
+  initialize_battle_camera();
+}
+
+void StoryRuntime::reset_battle_interaction() noexcept {
+  battle_move_cells_.clear();
+  battle_move_costs_.clear();
+  battle_attack_cells_.clear();
+  battle_path_.clear();
+  battle_path_offset_ = 0;
+  battle_step_frame_ = 0;
+  battle_hover_slot_ = -1;
+  battle_selected_slot_ = -1;
+  battle_phase_ = 0;
+  battle_actor_draw_x_ = 0;
+  battle_actor_draw_y_ = 0;
+  battle_actor_frame_ = 0;
+  battle_next_tick_ms_ = 0;
+  battle_action_menu_visible_ = false;
+  battle_action_menu_x_ = 0;
+  battle_action_menu_y_ = 0;
+  battle_action_menu_hovered_ = -1;
+  battle_action_menu_pressed_ = -1;
+}
+
+void StoryRuntime::initialize_battle_camera() noexcept {
+  battle_camera_x_ = 0;
+  battle_camera_y_ = 0;
+  const auto scan = [this](std::size_t start, std::size_t end) -> std::pair<int, int> {
+    for (std::size_t slot = start; slot < end && slot < battle_actors_.size(); ++slot) {
+      const auto& actor = battle_actors_[slot];
+      if (actor.status_class == 2 && actor.x < battle_width_ && actor.y < battle_height_) {
+        return {actor.x, actor.y};
+      }
+    }
+    return {-1, -1};
+  };
+  auto focus = scan(0, 0x0f);
+  if (focus.first < 0) focus = scan(0x0f, 0x23);
+  if (focus.first < 0) focus = scan(0x23, 0x73);
+  if (focus.first < 0) return;
+  constexpr int kTileSize = 0x30;
+  constexpr int kVisibleColumns = 640 / kTileSize;
+  constexpr int kVisibleRows = 400 / kTileSize;
+  const auto max_x = std::max(0, static_cast<int>(battle_width_) * kTileSize - 640);
+  const auto max_y = std::max(0, static_cast<int>(battle_height_) * kTileSize - 400);
+  battle_camera_x_ = std::clamp((focus.first - kVisibleColumns / 2) * kTileSize,
+                                0, max_x);
+  battle_camera_y_ = std::clamp((focus.second - kVisibleRows / 2) * kTileSize,
+                                0, max_y);
+}
+
+void StoryRuntime::update_battle_camera(std::uint8_t direction) noexcept {
+  static constexpr std::array<std::array<int, 2>, 4> kDirections{{
+      {{0, -1}}, {{1, 0}}, {{0, 1}}, {{-1, 0}}}};
+  const auto delta = kDirections[direction & 3];
+  constexpr int kTileSize = 0x30;
+  const auto max_x = std::max(0, static_cast<int>(battle_width_) * kTileSize - 640);
+  const auto max_y = std::max(0, static_cast<int>(battle_height_) * kTileSize - 400);
+  battle_camera_x_ = std::clamp(battle_camera_x_ + delta[0] * kTileSize, 0, max_x);
+  battle_camera_y_ = std::clamp(battle_camera_y_ + delta[1] * kTileSize, 0, max_y);
+}
+
+bool StoryRuntime::battle_actor_has_equipment_category(
+    std::int32_t slot, std::uint8_t category) const noexcept {
+  if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size())) return false;
+  const auto& actor = battle_actors_[slot];
+  const auto& character = characters_[actor.unit_id & 0x1ff];
+  for (std::size_t index = 0; index < 3; ++index) {
+    const auto item_id = character[0x2e + index * 3];
+    if (item_id == 0xff) continue;
+    const auto& item = equipment_items_[item_id];
+    if (index == 2) {
+      if (item[1] == category) return true;
+    } else if (item[1] < 0x12 && (item[1] & 1) != 0 && item[2] == category) {
+      return true;
+    }
+  }
+  return false;
+}
+
+std::uint8_t StoryRuntime::battle_terrain_cost(std::int32_t slot,
+                                               std::uint8_t terrain) const noexcept {
+  if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size()) ||
+      terrain >= terrain_movement_[0].size()) return 0xff;
+  const auto class_id = battle_actors_[slot].class_id;
+  const auto movement_type = class_id < 0x27 ? static_cast<std::size_t>(class_id / 3)
+                          : class_id < 0x35 ? static_cast<std::size_t>(class_id - 0x1a)
+                                            : std::size_t{27};
+  if (movement_type >= terrain_movement_.size()) return 0xff;
+  const auto cost = terrain_movement_[movement_type][terrain];
+  if (cost == 0xff) return 0xff;
+  return battle_actor_has_equipment_category(slot, 0x22) ? 1 : cost;
+}
+
+std::uint8_t StoryRuntime::battle_movement_budget(std::int32_t slot) const noexcept {
+  if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size())) return 0;
+  const auto& actor = battle_actors_[slot];
+  const auto& character = characters_[actor.unit_id & 0x1ff];
+  auto value = static_cast<std::uint32_t>(class_movement_[actor.class_id]);
+  std::uint32_t bonus = 0;
+  for (std::size_t index = 0; index < 3; ++index) {
+    const auto item_id = character[0x2e + index * 3];
+    if (item_id == 0xff) continue;
+    const auto& item = equipment_items_[item_id];
+    if (item[1] == 0x20) bonus += item[4] | (item[5] << 8);
+    if (index < 2 && item[1] < 0x12 && (item[1] & 1) != 0 && item[2] == 0x20) {
+      bonus += item[3];
+    }
+  }
+  value = std::min<std::uint32_t>(255, value + bonus);
+  if ((actor.bytes[0x1e] & 2) != 0) return 0;
+  const auto tier = actor.bytes[0x1d];
+  if (tier >= 4) value = std::min<std::uint32_t>(255, value + 2);
+  else if (tier < 3) value = value > 0 ? value - 1 : 0;
+  return static_cast<std::uint8_t>(value);
+}
+
+void StoryRuntime::select_battle_actor(std::int32_t slot) noexcept {
+  if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size())) return;
+  const auto& actor = battle_actors_[slot];
+  if (actor.status_class != 2 || actor.selection == 1 ||
+      actor.x >= battle_width_ || actor.y >= battle_height_) return;
+  const auto cell_count = static_cast<std::size_t>(battle_width_) * battle_height_;
+  battle_move_costs_.assign(cell_count, 0xff);
+  battle_move_cells_.assign(cell_count, 0);
+  battle_attack_cells_.assign(cell_count, 0);
+  battle_selected_slot_ = slot;
+  battle_phase_ = 1;
+  battle_action_menu_visible_ = false;
+  battle_action_menu_hovered_ = -1;
+  battle_action_menu_pressed_ = -1;
+  battle_origin_x_ = actor.x;
+  battle_origin_y_ = actor.y;
+  battle_origin_direction_ = actor.direction;
+  battle_destination_x_ = actor.x;
+  battle_destination_y_ = actor.y;
+  battle_actor_draw_x_ = actor.x * 0x30;
+  battle_actor_draw_y_ = actor.y * 0x30;
+  battle_move_costs_[static_cast<std::size_t>(actor.y) * battle_width_ + actor.x] = 0;
+  battle_move_cells_[static_cast<std::size_t>(actor.y) * battle_width_ + actor.x] = 1;
+
+  static constexpr std::array<std::array<int, 2>, 4> kDirections{{
+      {{0, -1}}, {{1, 0}}, {{0, 1}}, {{-1, 0}}}};
+  const auto budget = battle_movement_budget(slot);
+  for (std::uint32_t wave = 0; wave < budget; ++wave) {
+    for (std::int32_t y = 0; y < battle_height_; ++y) {
+      for (std::int32_t x = 0; x < battle_width_; ++x) {
+        const auto index = static_cast<std::size_t>(y) * battle_width_ + x;
+        if (battle_move_costs_[index] != wave) continue;
+        if (index != static_cast<std::size_t>(actor.y) * battle_width_ + actor.x) {
+          bool enemy_adjacent = false;
+          for (const auto& delta : kDirections) {
+            const auto nx = x + delta[0], ny = y + delta[1];
+            if (nx < 0 || ny < 0 || nx >= battle_width_ || ny >= battle_height_) continue;
+            const auto marker = battle_occupancy_[static_cast<std::size_t>(ny) *
+                                                  battle_width_ + nx];
+            if (marker != 0xff && marker >= 0x23) enemy_adjacent = true;
+          }
+          if (enemy_adjacent && !battle_actor_has_equipment_category(slot, 0x21)) continue;
+        }
+        for (const auto& delta : kDirections) {
+          const auto nx = x + delta[0], ny = y + delta[1];
+          if (nx < 0 || ny < 0 || nx >= battle_width_ || ny >= battle_height_) continue;
+          const auto next = static_cast<std::size_t>(ny) * battle_width_ + nx;
+          if (battle_move_costs_[next] != 0xff) continue;
+          const auto terrain = battle_terrain_[next];
+          const auto step = battle_terrain_cost(slot, terrain);
+          if (step == 0xff || wave + step > budget) continue;
+          const auto marker = battle_occupancy_[next];
+          if (marker != 0xff) continue;
+          battle_move_costs_[next] = static_cast<std::uint8_t>(wave + step);
+          battle_move_cells_[next] = 1;
+        }
+      }
+    }
+  }
+
+  rebuild_battle_attack_cells(slot);
+}
+
+void StoryRuntime::rebuild_battle_attack_cells(std::int32_t slot) noexcept {
+  if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size())) return;
+  const auto& actor = battle_actors_[slot];
+  const auto cell_count = static_cast<std::size_t>(battle_width_) * battle_height_;
+  battle_attack_cells_.assign(cell_count, 0);
+  if (actor.class_id >= class_attack_ranges_.size()) return;
+  auto attack_range = class_attack_ranges_[actor.class_id];
+  const auto& character = characters_[actor.unit_id & 0x1ff];
+  for (std::size_t index = 0; index < 3; ++index) {
+    const auto item_id = character[0x2e + index * 3];
+    if (item_id == 0xff) continue;
+    const auto& item = equipment_items_[item_id];
+    if (index < 2 && item[1] < 18 && (item[1] & 1) != 0 && item[2] == 42) {
+      attack_range = item[3];
+    }
+    if (index == 2 && item[1] == 42) attack_range = item[4] | (item[5] << 8);
+  }
+  if (attack_range != 0xff) {
+    const auto shape = static_cast<std::size_t>(attack_range & 0x7f);
+    if (shape < target_shapes_.size()) {
+      if (target_shape_full_[shape]) {
+        battle_attack_cells_.assign(cell_count, 1);
+      } else {
+        for (const auto& offset : target_shapes_[shape]) {
+          const auto x = static_cast<int>(actor.x) + offset[0];
+          const auto y = static_cast<int>(actor.y) + offset[1];
+          if (x >= 0 && y >= 0 && x < battle_width_ && y < battle_height_) {
+            battle_attack_cells_[static_cast<std::size_t>(y) * battle_width_ + x] = 1;
+          }
+        }
+      }
+    }
+  }
+}
+
+bool StoryRuntime::battle_actor_can_attack(std::int32_t slot) const noexcept {
+  if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size()) ||
+      battle_attack_cells_.size() !=
+          static_cast<std::size_t>(battle_width_) * battle_height_) {
+    return false;
+  }
+  for (std::int32_t y = 0; y < battle_height_; ++y) {
+    for (std::int32_t x = 0; x < battle_width_; ++x) {
+      const auto cell = static_cast<std::size_t>(y) * battle_width_ + x;
+      if (battle_attack_cells_[cell] == 0 || battle_occupancy_[cell] == 0xff) continue;
+      const auto target = battle_occupancy_[cell];
+      if (target >= battle_actors_.size()) continue;
+      const auto& actor = battle_actors_[target];
+      if (actor.status_class == 2 && actor.selection == 1) return true;
+    }
+  }
+  return false;
+}
+
+bool StoryRuntime::battle_actor_can_use_strategy(std::int32_t slot) const noexcept {
+  if (!effect_learning_loaded_ || slot < 0 ||
+      slot >= static_cast<std::int32_t>(battle_actors_.size())) {
+    return false;
+  }
+  const auto& actor = battle_actors_[slot];
+  if (actor.class_id >= 70 || actor.level == 0) return false;
+  for (const auto& command : effect_learning_) {
+    const auto level = command[actor.class_id];
+    if (level != 0 && level <= actor.level) return true;
+  }
+  return false;
+}
+
+bool StoryRuntime::battle_action_menu_control_enabled(
+    std::int32_t control_id) const noexcept {
+  switch (control_id) {
+    case 0x507: return battle_actor_can_attack(battle_selected_slot_);
+    case 0x508: return battle_actor_can_use_strategy(battle_selected_slot_);
+    case 0x509: return false;
+    case 0x50b:
+    case 2: return true;
+    default: return false;
+  }
+}
+
+void StoryRuntime::prepare_battle_action_menu() noexcept {
+  if (battle_selected_slot_ < 0 ||
+      battle_selected_slot_ >= static_cast<std::int32_t>(battle_actors_.size())) {
+    return;
+  }
+  const auto& actor = battle_actors_[battle_selected_slot_];
+  battle_move_cells_.clear();
+  battle_move_costs_.clear();
+  rebuild_battle_attack_cells(battle_selected_slot_);
+  // 0x45B930 projects the selected actor into the 640x400 battlefield view.
+  auto menu_x = static_cast<std::int32_t>(actor.x) * 0x30 - battle_camera_x_;
+  // 0x45B9BB anchors on opposite sides of the viewport's horizontal midpoint.
+  constexpr std::int32_t kMenuWindowWidth = 89;
+  if (menu_x < kClientWidth / 2) menu_x += 0x40;
+  else menu_x -= kMenuWindowWidth + 0x10;
+  auto menu_y = static_cast<std::int32_t>(actor.y) * 0x30 - battle_camera_y_;
+  // The recovered parent-client coordinate subtracts half the 122-pixel window
+  // after accounting for the selected 48-pixel cell.
+  constexpr std::int32_t kMenuWindowHeight = 122;
+  menu_y -= (kMenuWindowHeight - 0x30) / 2;
+  if (menu_y + kMenuWindowHeight > 400) menu_y = 400 - kMenuWindowHeight;
+  if (menu_y < 0) menu_y = 0;
+  battle_action_menu_x_ = menu_x;
+  battle_action_menu_y_ = 40 + menu_y;
+  battle_action_menu_hovered_ = -1;
+  battle_action_menu_pressed_ = -1;
+  battle_action_menu_visible_ = true;
+  battle_phase_ = 3;
+  battle_actor_frame_ = 0;
+}
+
+void StoryRuntime::begin_battle_movement(std::int32_t x, std::int32_t y) noexcept {
+  if (battle_selected_slot_ < 0 || x < 0 || y < 0 ||
+      x >= battle_width_ || y >= battle_height_) return;
+  const auto destination = static_cast<std::size_t>(y) * battle_width_ + x;
+  if (battle_move_costs_.size() != battle_move_cells_.size() ||
+      destination >= battle_move_costs_.size() ||
+      battle_move_costs_[destination] == 0xff) return;
+  auto& actor = battle_actors_[battle_selected_slot_];
+  if (x == actor.x && y == actor.y) {
+    prepare_battle_action_menu();
+    return;
+  }
+  auto current_x = x;
+  auto current_y = y;
+  std::vector<std::uint8_t> reverse;
+  static constexpr std::array<std::array<int, 2>, 4> kDirections{{
+      {{0, -1}}, {{1, 0}}, {{0, 1}}, {{-1, 0}}}};
+  for (int guard = 0; guard < battle_width_ * battle_height_; ++guard) {
+    if (current_x == actor.x && current_y == actor.y) break;
+    auto best = battle_move_costs_[static_cast<std::size_t>(current_y) *
+                                   battle_width_ + current_x];
+    auto chosen = -1;
+    for (int direction = 0; direction < 4; ++direction) {
+      const auto nx = current_x + kDirections[direction][0];
+      const auto ny = current_y + kDirections[direction][1];
+      if (nx < 0 || ny < 0 || nx >= battle_width_ || ny >= battle_height_) continue;
+      const auto cost = battle_move_costs_[static_cast<std::size_t>(ny) *
+                                           battle_width_ + nx];
+      if (cost < best) {
+        best = cost;
+        chosen = direction;
+      }
+    }
+    if (chosen < 0) return;
+    reverse.push_back(static_cast<std::uint8_t>((chosen + 2) & 3));
+    current_x += kDirections[chosen][0];
+    current_y += kDirections[chosen][1];
+  }
+  if (current_x != actor.x || current_y != actor.y || reverse.empty()) return;
+  battle_path_.assign(reverse.rbegin(), reverse.rend());
+  battle_path_offset_ = 0;
+  battle_step_frame_ = 0;
+  battle_destination_x_ = x;
+  battle_destination_y_ = y;
+  battle_phase_ = 2;
+  battle_move_cells_.clear();
+  battle_attack_cells_.clear();
+  battle_move_costs_.clear();
+  battle_occupancy_[static_cast<std::size_t>(actor.y) * battle_width_ + actor.x] = 0xff;
+  actor.direction = battle_path_.front();
+  actor.bytes[0x0f] = actor.direction;
+  if (actor.direction == 1) actor.bytes[0x0d] |= 8;
+  else if (actor.direction == 3) actor.bytes[0x0d] &= static_cast<std::uint8_t>(~8);
+  battle_actor_draw_x_ = actor.x * 0x30;
+  battle_actor_draw_y_ = actor.y * 0x30;
+  battle_next_tick_ms_ = update_ms_ + 50;
+}
+
+void StoryRuntime::finish_battle_movement_step() noexcept {
+  if (battle_selected_slot_ < 0 || battle_path_offset_ >= battle_path_.size()) return;
+  auto& actor = battle_actors_[battle_selected_slot_];
+  static constexpr std::array<std::array<int, 2>, 4> kDirections{{
+      {{0, -1}}, {{1, 0}}, {{0, 1}}, {{-1, 0}}}};
+  const auto direction = battle_path_[battle_path_offset_];
+  actor.x = static_cast<std::uint8_t>(actor.x + kDirections[direction][0]);
+  actor.y = static_cast<std::uint8_t>(actor.y + kDirections[direction][1]);
+  actor.bytes[6] = actor.x;
+  actor.bytes[7] = actor.y;
+  battle_occupancy_[static_cast<std::size_t>(actor.y) * battle_width_ + actor.x] =
+      static_cast<std::uint8_t>(battle_selected_slot_);
+  if (actor.x * 0x30 < battle_camera_x_) update_battle_camera(3);
+  if ((actor.x + 1) * 0x30 > battle_camera_x_ + 640) update_battle_camera(1);
+  if (actor.y * 0x30 < battle_camera_y_) update_battle_camera(0);
+  if ((actor.y + 1) * 0x30 > battle_camera_y_ + 400) update_battle_camera(2);
+  battle_actor_draw_x_ = actor.x * 0x30;
+  battle_actor_draw_y_ = actor.y * 0x30;
+  ++battle_path_offset_;
+  battle_step_frame_ = 0;
+  if (battle_path_offset_ >= battle_path_.size()) {
+    actor.bytes[0x0d] |= 4;
+    prepare_battle_action_menu();
+  } else {
+    actor.direction = battle_path_[battle_path_offset_];
+    actor.bytes[0x0f] = actor.direction;
+  }
+}
+
+void StoryRuntime::update_battle_interaction() noexcept {
+  if (battle_phase_ != 2 || battle_selected_slot_ < 0) return;
+  if (static_cast<std::int32_t>(update_ms_ - battle_next_tick_ms_) < 0) return;
+  auto& actor = battle_actors_[battle_selected_slot_];
+  const auto movement_type = actor.class_id < 0x27
+                                 ? actor.class_id / 3
+                                 : actor.class_id < 0x35 ? actor.class_id - 0x1a : 27;
+  const bool long_frames = movement_type == 0 || movement_type == 3 ||
+                           movement_type == 4 || movement_type == 11 ||
+                           movement_type == 13 || movement_type == 17 ||
+                           movement_type == 20;
+  const auto frame_step = long_frames ? 24 : 12;
+  const auto frame_count = 48 / frame_step;
+  static constexpr std::array<int, 4> kBank{{1, 2, 0, 2}};
+  static constexpr std::array<std::array<int, 2>, 4> kDirections{{
+      {{0, -1}}, {{1, 0}}, {{0, 1}}, {{-1, 0}}}};
+  if (battle_step_frame_ < static_cast<std::size_t>(frame_count)) {
+    const auto progress = static_cast<int>((battle_step_frame_ + 1) * frame_step);
+    const auto delta = kDirections[actor.direction & 3];
+    battle_actor_draw_x_ = std::clamp(
+        actor.x * 0x30 + delta[0] * progress, 0,
+        (static_cast<int>(battle_width_) - 1) * 0x30);
+    battle_actor_draw_y_ = std::clamp(
+        actor.y * 0x30 + delta[1] * progress, 0,
+        (static_cast<int>(battle_height_) - 1) * 0x30);
+    battle_actor_frame_ = kBank[actor.direction & 3] * 2 + (progress - 1) / 24;
+    ++battle_step_frame_;
+    if (battle_step_frame_ == static_cast<std::size_t>(frame_count)) {
+      finish_battle_movement_step();
+    }
+  }
+  if (battle_phase_ == 2) battle_next_tick_ms_ = update_ms_ + 50;
+}
+
+void StoryRuntime::cancel_battle_interaction() noexcept {
+  if (battle_selected_slot_ >= 0 &&
+      battle_selected_slot_ < static_cast<std::int32_t>(battle_actors_.size()) &&
+      (battle_phase_ == 2 || battle_phase_ == 3)) {
+    auto& actor = battle_actors_[battle_selected_slot_];
+    if (actor.x < battle_width_ && actor.y < battle_height_) {
+      battle_occupancy_[static_cast<std::size_t>(actor.y) * battle_width_ + actor.x] =
+          0xff;
+    }
+    actor.x = static_cast<std::uint8_t>(battle_origin_x_);
+    actor.y = static_cast<std::uint8_t>(battle_origin_y_);
+    actor.bytes[6] = actor.x;
+    actor.bytes[7] = actor.y;
+    actor.direction = battle_origin_direction_;
+    actor.bytes[0x0f] = actor.direction;
+    if (actor.direction == 1) actor.bytes[0x0d] |= 8;
+    else if (actor.direction == 3) actor.bytes[0x0d] &= static_cast<std::uint8_t>(~8);
+    battle_occupancy_[static_cast<std::size_t>(actor.y) * battle_width_ + actor.x] =
+        static_cast<std::uint8_t>(battle_selected_slot_);
+  }
+  reset_battle_interaction();
+}
+
+bool StoryRuntime::load(const std::uint8_t* data, std::size_t size, std::string* error) {
+  reset();
+  loaded_ = false;
+  if (data == nullptr || size == 0) {
+    if (error != nullptr) *error = "empty EEX input";
+    return false;
+  }
+  raw_.assign(data, data + size);
+  if (!decode(error)) {
+    raw_.clear();
+    return false;
+  }
+  loaded_ = true;
+  return true;
+}
+
+bool StoryRuntime::load_continuation(const std::uint8_t* data, std::size_t size,
+                                     std::string* error) {
+  // 0x492F90 is the script-queue object shared by consecutive R_xx/S_xx
+  // programs. Its script flags, common gauge and selected input survive
+  // 0x418C00 -> 0x4180C1 -> 0x417ED2; only the decoded EEX cursor changes.
+  const auto flags = flags_;
+  const auto gauge = gauge_;
+  const auto selected_choice = selected_choice_;
+  if (!load(data, size, error)) return false;
+  flags_ = flags;
+  gauge_ = gauge;
+  selected_choice_ = selected_choice;
+  continuation_start_ = true;
+  return true;
+}
+
+void StoryRuntime::reset() noexcept {
+  reset_execution(false);
+}
+
+void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
+  const auto flags = flags_;
+  const auto gauge = gauge_;
+  const auto selected_choice = selected_choice_;
+  started_ = false;
+  complete_ = false;
+  scene_ready_ = false;
+  dialogue_visible_ = false;
+  dialogue_left_pane_ = false;
+  unsupported_opcode_ = -1;
+  scene_mode_ = 0;
+  map_resource_ = 0;
+  palette_resource_ = 0;
+  pmap_resource_ = 0;
+  gauge_ = 50;
+  update_ms_ = 0;
+  flags_.fill(0);
+  execution_frames_.clear();
+  motion_ = {};
+  choice_node_ = nullptr;
+  choice_options_.clear();
+  choice_hovered_ = -1;
+  choice_pressed_ = -1;
+  choice_pending_ = -1;
+  selected_choice_ = -1;
+  choice_ready_ms_ = 0;
+  choice_visible_ = false;
+  actors_.fill({});
+  reset_battle_interaction();
+  reset_scenario_setup();
+  dialogue_lines_.clear();
+  dialogue_index_ = 0;
+  dialogue_portrait_ = 0;
+  display_speaker_.clear();
+  continuation_start_ = false;
+  if (preserve_common_state) {
+    flags_ = flags;
+    gauge_ = gauge;
+    selected_choice_ = selected_choice;
+  }
+}
+
+void StoryRuntime::start() noexcept {
+  if (!loaded_ || segments_.empty() || segments_.front().empty()) return;
+  const bool preserve_common_state = continuation_start_;
+  reset_execution(preserve_common_state);
+  started_ = true;
+  const auto& branches = segments_.front();
+  const SegmentBranch* selected = nullptr;
+  for (const auto& branch : branches) {
+    if (branch_matches(branch.predicates)) selected = &branch;
+    if (unsupported_opcode_ >= 0) return;
+  }
+  if (selected == nullptr) {
+    complete_ = true;
+    return;
+  }
+  execution_frames_.push_back({&selected->body, 0});
+  run_until_block();
+}
+
+void StoryRuntime::update(std::uint32_t now_ms) noexcept {
+  update_ms_ = now_ms;
+  if (scene_mode_ == 3) {
+    update_battle_interaction();
+    if (battle_phase_ == 2) return;
+  }
+  if (choice_pending_ >= 0 &&
+      static_cast<std::int32_t>(now_ms - choice_ready_ms_) >= 0) {
+    commit_choice(choice_pending_);
+    return;
+  }
+  if (motion_.active) {
+    // 0x429908/0x42A361 run the effect sequence on the native 50 ms cadence.
+    if (static_cast<std::int32_t>(now_ms - motion_.next_tick_ms) >= 0) {
+      motion_.next_tick_ms = now_ms + 50;
+      advance_motion_tick();
+      if (!motion_.active && !dialogue_visible_ && !choice_visible_ && !complete_ &&
+          unsupported_opcode_ < 0) {
+        run_until_block();
+      }
+    }
+    return;
+  }
+  if (started_ && !dialogue_visible_ && !choice_visible_ && !complete_ &&
+      !party_selection_pending_ && unsupported_opcode_ < 0) {
+    run_until_block();
+  }
+}
+
+void StoryRuntime::set_pointer(std::int32_t client_x, std::int32_t client_y) noexcept {
+  if (scene_mode_ == 3 && !dialogue_visible_ && !choice_visible_) {
+    battle_hover_x_ = -1;
+    battle_hover_y_ = -1;
+    battle_hover_slot_ = -1;
+    if (battle_phase_ == 3 && battle_action_menu_visible_) {
+      battle_action_menu_hovered_ = -1;
+      const auto local_x = client_x - (battle_action_menu_x_ + 3);
+      const auto local_y = client_y - (battle_action_menu_y_ + 3);
+      if (local_x >= 0 && local_x < 83) {
+        if (local_y >= 2 && local_y < 23) battle_action_menu_hovered_ = 0x507;
+        else if (local_y >= 23 && local_y < 44) battle_action_menu_hovered_ = 0x508;
+        else if (local_y >= 44 && local_y < 65) battle_action_menu_hovered_ = 0x509;
+        else if (local_y >= 69 && local_y < 90) battle_action_menu_hovered_ = 0x50b;
+        else if (local_y >= 95 && local_y < 116) battle_action_menu_hovered_ = 2;
+      }
+      return;
+    }
+    const auto battlefield_y = client_y - 40;
+    if (client_x >= 0 && client_x < 640 && battlefield_y >= 0 && battlefield_y < 400) {
+      const auto world_x = (client_x + battle_camera_x_) / 0x30;
+      const auto world_y = (battlefield_y + battle_camera_y_) / 0x30;
+      if (world_x >= 0 && world_y >= 0 && world_x < battle_width_ &&
+          world_y < battle_height_) {
+        battle_hover_x_ = world_x;
+        battle_hover_y_ = world_y;
+        const auto marker = battle_occupancy_[static_cast<std::size_t>(world_y) *
+                                              battle_width_ + world_x];
+        if (marker != 0xff && marker < battle_actors_.size()) {
+          battle_hover_slot_ = marker;
+        }
+      }
+    }
+  }
+  choice_hovered_ = -1;
+  if (!choice_visible_ || choice_pending_ >= 0) return;
+  constexpr std::int32_t panel_x = (kClientWidth >> 1) - 0xd8;
+  constexpr std::int32_t panel_y = (kClientHeight >> 1) - 0x30;
+  constexpr std::int32_t text_x = ((panel_x + 0x68) >> 3) << 3;
+  constexpr std::int32_t text_y = panel_y + 0x1d;
+  constexpr std::int32_t text_width = 0x120;
+  constexpr std::int32_t row_height = 0x12;
+  constexpr std::int32_t row_advance = 0x14;
+  if (client_x < text_x || client_x >= text_x + text_width || client_y < text_y) return;
+  const std::int32_t row = (client_y - text_y) / row_advance;
+  const std::int32_t offset = (client_y - text_y) % row_advance;
+  if (row >= 0 && row < static_cast<std::int32_t>(choice_options_.size()) &&
+      offset < row_height) {
+    choice_hovered_ = row;
+  }
+}
+
+void StoryRuntime::pointer_down() noexcept {
+  if (scene_mode_ == 3 && !dialogue_visible_ && !choice_visible_ &&
+      battle_phase_ == 3 && battle_action_menu_visible_) {
+    const auto hovered = battle_action_menu_hovered_;
+    battle_action_menu_pressed_ =
+        hovered >= 0 && battle_action_menu_control_enabled(hovered) ? hovered : -1;
+    return;
+  }
+  if (!choice_visible_ || choice_pending_ >= 0) return;
+  choice_pressed_ = choice_hovered_;
+}
+
+void StoryRuntime::pointer_up() noexcept {
+  if (scene_mode_ == 3 && !dialogue_visible_ && !choice_visible_ &&
+      battle_phase_ == 3 && battle_action_menu_visible_) {
+    const auto pressed = battle_action_menu_pressed_;
+    const auto hovered = battle_action_menu_hovered_;
+    battle_action_menu_pressed_ = -1;
+    if (pressed < 0 || pressed != hovered || !battle_action_menu_control_enabled(pressed)) {
+      return;
+    }
+    if (pressed == 0x507) {
+      battle_action_menu_visible_ = false;
+      battle_action_menu_hovered_ = -1;
+      battle_phase_ = 4;
+      return;
+    }
+    if (pressed == 0x50b) {
+      auto& actor = battle_actors_[battle_selected_slot_];
+      actor.bytes[0x0d] |= 2;
+      reset_battle_interaction();
+      return;
+    }
+    if (pressed == 2) {
+      cancel_battle_interaction();
+      return;
+    }
+    // Strategy and item child dialogs are separate native modal transactions.
+    // The Resource 279 command remains open until those dialogs return.
+    return;
+  }
+  if (scene_mode_ == 3 && !dialogue_visible_ && !choice_visible_ &&
+      battle_hover_x_ >= 0 && battle_hover_y_ >= 0) {
+    if (battle_phase_ == 0 && battle_hover_slot_ >= 0) {
+      select_battle_actor(battle_hover_slot_);
+      return;
+    }
+    if (battle_phase_ == 1) {
+      if (battle_hover_slot_ >= 0 && battle_hover_slot_ != battle_selected_slot_) {
+        select_battle_actor(battle_hover_slot_);
+        return;
+      }
+      const auto index = static_cast<std::size_t>(battle_hover_y_) * battle_width_ +
+                         battle_hover_x_;
+      if (index < battle_move_cells_.size() && battle_move_cells_[index] != 0) {
+        begin_battle_movement(battle_hover_x_, battle_hover_y_);
+        return;
+      }
+    }
+  }
+  const std::int32_t pressed = choice_pressed_;
+  choice_pressed_ = -1;
+  if (!choice_visible_ || choice_pending_ >= 0 || pressed < 0 || pressed != choice_hovered_) {
+    return;
+  }
+  // 0x403340(..., 2): the native pressed row remains visible for two scene ticks.
+  choice_pending_ = pressed;
+  choice_ready_ms_ = update_ms_ + 100;
+}
+
+void StoryRuntime::pointer_secondary() noexcept {
+  if (scene_mode_ != 3) return;
+  if (battle_phase_ == 4) {
+    battle_phase_ = 3;
+    battle_action_menu_visible_ = true;
+    battle_action_menu_hovered_ = -1;
+    battle_action_menu_pressed_ = -1;
+    return;
+  }
+  if (battle_phase_ != 0) cancel_battle_interaction();
+}
+
+std::uint32_t StoryRuntime::argument_word(const Instruction& instruction, std::uint16_t tag,
+                                          std::size_t occurrence) noexcept {
+  for (const auto& argument : instruction.arguments) {
+    if (argument.tag == tag) {
+      if (occurrence == 0) return argument.value;
+      --occurrence;
+    }
+  }
+  return std::numeric_limits<std::uint32_t>::max();
+}
+
+const std::string* StoryRuntime::argument_string(const Instruction& instruction) noexcept {
+  for (const auto& argument : instruction.arguments) {
+    if (argument.tag == kTagString) return &argument.bytes;
+  }
+  return nullptr;
+}
+
+void StoryRuntime::run_until_block() noexcept {
+  while (!execution_frames_.empty()) {
+    auto& frame = execution_frames_.back();
+    if (frame.nodes == nullptr || frame.pc >= frame.nodes->size()) {
+      execution_frames_.pop_back();
+      continue;
+    }
+    const auto& node = (*frame.nodes)[frame.pc++];
+    if (!node.conditional && node.instruction.opcode == 0) {
+      // Opcode 0 terminates the current predicate body, not the whole EEX
+      // program. The native scanner resumes in the parent body; only the root
+      // terminator leaves no execution frame behind.
+      execution_frames_.pop_back();
+      if (execution_frames_.empty()) complete_ = true;
+      continue;
+    }
+    if (node.conditional) {
+      if (!enter_conditional(node) || choice_visible_) return;
+      continue;
+    }
+    execute_instruction(node.instruction);
+    if (dialogue_visible_ || complete_ || party_selection_pending_ ||
+        unsupported_opcode_ >= 0 || motion_.active) {
+      return;
+    }
+  }
+}
+
+bool StoryRuntime::enter_conditional(const Node& node) noexcept {
+  switch (node.condition.opcode) {
+    case 2:
+      // 0x411FDC treats the tag-5 branch marker as an unconditional label.
+      execution_frames_.push_back({&node.body, 0});
+      return true;
+    case 5:
+      if (condition_true(node.condition)) {
+        execution_frames_.push_back({&node.body, 0});
+      }
+      return true;
+    case 18:
+      choice_node_ = &node;
+      begin_choice(node.condition);
+      return true;
+    case 19:
+      if (condition_true(node.condition)) {
+        execution_frames_.push_back({&node.body, 0});
+      }
+      return true;
+    default:
+      unsupported_opcode_ = node.condition.opcode;
+      return false;
+  }
+}
+
+bool StoryRuntime::branch_matches(const std::vector<Instruction>& predicates) noexcept {
+  for (const auto& predicate : predicates) {
+    if (!condition_true(predicate)) return false;
+  }
+  return true;
+}
+
+bool StoryRuntime::condition_true(const Instruction& condition) noexcept {
+  if (condition.opcode == 2) {
+    // 0x411FDC: tag-5 branch markers are labels, not value predicates.
+    return true;
+  }
+  if (condition.opcode == 5) {
+    for (const auto flag : condition.required_flags) {
+      if (flag >= flags_.size() || flags_[flag] == 0) return false;
+    }
+    for (const auto flag : condition.forbidden_flags) {
+      if (flag < flags_.size() && flags_[flag] != 0) return false;
+    }
+    return true;
+  }
+  if (condition.opcode == 19) {
+    const auto value = argument_word(condition, kTagDword);
+    return value != std::numeric_limits<std::uint32_t>::max() &&
+           value == static_cast<std::uint32_t>(selected_choice_ + 1);
+  }
+  unsupported_opcode_ = condition.opcode;
+  return false;
+}
+
+std::uint32_t StoryRuntime::read_setup_u32(
+    const ScenarioSetupRecord& record, std::size_t offset) noexcept {
+  if (offset + 4 > record.bytes.size()) return 0xffffffffu;
+  return static_cast<std::uint32_t>(record.bytes[offset]) |
+         (static_cast<std::uint32_t>(record.bytes[offset + 1]) << 8) |
+         (static_cast<std::uint32_t>(record.bytes[offset + 2]) << 16) |
+         (static_cast<std::uint32_t>(record.bytes[offset + 3]) << 24);
+}
+
+void StoryRuntime::write_setup_u16(ScenarioSetupRecord* record, std::size_t offset,
+                                   std::uint16_t value) noexcept {
+  if (record == nullptr || offset + 2 > record->bytes.size()) return;
+  record->bytes[offset] = static_cast<std::uint8_t>(value);
+  record->bytes[offset + 1] = static_cast<std::uint8_t>(value >> 8);
+}
+
+void StoryRuntime::write_setup_u32(ScenarioSetupRecord* record, std::size_t offset,
+                                   std::uint32_t value) noexcept {
+  if (record == nullptr || offset + 4 > record->bytes.size()) return;
+  for (std::size_t index = 0; index < 4; ++index) {
+    record->bytes[offset + index] =
+        static_cast<std::uint8_t>(value >> (index * 8));
+  }
+}
+
+void StoryRuntime::reset_scenario_setup() noexcept {
+  // 0x442613/0x44274C expose 0x73 fixed 0x40-byte scenario records. The
+  // E-partition loader fills their inactive rows before any EEX setup command;
+  // without that resource the sentinel state is still lossless and prevents
+  // stale units from leaking between scenes.
+  for (auto& record : scenario_records_) {
+    record.bytes.fill(0xff);
+    write_setup_u32(&record, 0, 0xffff);
+    write_setup_u32(&record, 8, 0);
+  }
+  party_identities_.fill(0xffff);
+  forced_party_identities_.fill(0xffff);
+  excluded_party_identities_.fill(0xffff);
+  setup_globals_.fill(0);
+  pre_battle_setup_.fill(0);
+  scenario_config_.fill(0);
+  average_party_level_ = 1;
+  scenario_level_byte_ = 0;
+  party_selection_pending_ = false;
+  effects_.clear();
+  actions_.clear();
+  retirements_.clear();
+  orientations_.clear();
+  scenario_text_.clear();
+}
+
+void StoryRuntime::apply_pre_battle_setup(const Instruction& instruction) noexcept {
+  if (instruction.arguments.size() < 10) return;
+  const auto raw = [&instruction](std::size_t index) {
+    return instruction.arguments[index].value;
+  };
+
+  const bool enabled = (raw(0) & 0xffffu) != 0;
+  const auto party_flag = static_cast<std::uint8_t>(raw(1));
+  const auto config_byte = static_cast<std::uint8_t>(raw(2));
+  const auto level_value = static_cast<std::uint16_t>(raw(3));
+
+  std::uint8_t level_byte = 0;
+  if (level_value != 0xffff) {
+    if (level_value < 0x33) {
+      level_byte = static_cast<std::uint8_t>(level_value);
+    } else {
+      const auto signed_low = static_cast<int>(static_cast<std::int8_t>(level_value));
+      level_byte = static_cast<std::uint8_t>(-(signed_low - 0x32));
+    }
+  }
+
+  const auto first_raw = static_cast<std::uint16_t>(raw(5));
+  const auto second_raw = static_cast<std::uint16_t>(raw(7));
+  const auto option21 =
+      static_cast<std::uint8_t>(static_cast<std::uint16_t>(raw(8)) == 0xffff ? 0 : raw(8));
+  const auto option22 =
+      static_cast<std::uint8_t>(static_cast<std::uint16_t>(raw(9)) == 0xffff ? 1 : raw(9));
+
+  pre_battle_setup_[0] = enabled ? 1 : 0;
+  pre_battle_setup_[1] = 0;
+  setup_globals_[0x0f] = party_flag;
+  setup_globals_[0x193] = level_byte;
+  const auto write_global_word = [this](std::size_t offset, std::uint16_t value) {
+    setup_globals_[offset] = static_cast<std::uint8_t>(value);
+    setup_globals_[offset + 1] = static_cast<std::uint8_t>(value >> 8);
+  };
+  write_global_word(0x04, first_raw == 0xffff ? 0 : 1);
+  write_global_word(0x06, first_raw);
+  write_global_word(0x08, second_raw == 0xffff ? 0 : 1);
+  write_global_word(0x0a, second_raw);
+  setup_globals_[0x191] = option21;
+  setup_globals_[0x192] = option22;
+  scenario_config_[0x3d0e] = config_byte;
+  scenario_level_byte_ = level_byte;
+}
+
+void StoryRuntime::apply_scenario_records_70(
+    const Instruction& instruction) noexcept {
+  const auto level_byte = static_cast<std::uint8_t>(
+      (average_party_level_ + scenario_level_byte_) & 0xff);
+  const auto base_level =
+      level_byte < 1 || level_byte >= 0x80 ? 1 : static_cast<std::uint32_t>(level_byte);
+  if (instruction.arguments.size() < 20 * 11) return;
+
+  for (std::size_t row = 0; row < 20; ++row) {
+    const auto* raw = &instruction.arguments[row * 11];
+    const auto unit_id = static_cast<std::uint16_t>(raw[0].value);
+    if (unit_id == 0xffff) continue;
+    auto& record = scenario_records_[0x0f + row];
+    const auto movement =
+        static_cast<std::uint32_t>(static_cast<std::uint16_t>(raw[1].value) == 0xffff
+                                       ? 0
+                                       : raw[1].value & 0xffffu);
+    auto ai_mode = static_cast<std::uint16_t>(
+        static_cast<std::uint16_t>(raw[7].value) == 0xffff ? 1 : raw[7].value);
+    auto tier = static_cast<std::uint16_t>(raw[5].value);
+    if (static_cast<std::uint16_t>(raw[5].value) == 0xffff) tier = 0;
+    if (tier < 0x33) {
+      tier = static_cast<std::uint16_t>(std::min<std::uint32_t>(
+          0x32, base_level + (tier & 0xffu)));
+    } else {
+      const auto subtract = static_cast<std::uint32_t>((tier & 0xffu) - 0x32);
+      tier = static_cast<std::uint16_t>(
+          subtract < base_level ? base_level - subtract : 0);
+      if (tier == 0) tier = 1;
+    }
+    const auto state = static_cast<std::uint8_t>(
+        static_cast<std::uint16_t>(raw[6].value) == 0xffff ? 2 : raw[6].value);
+    std::uint32_t direction_bits = 0x40;
+    switch (raw[4].value & 0xffu) {
+      case 0: direction_bits = 0x20; break;
+      case 1: direction_bits = 0x08; break;
+      case 2: direction_bits = 0x40; break;
+      case 3: direction_bits = 0x10; break;
+      default: break;
+    }
+    write_setup_u32(&record, 0, unit_id);
+    record.bytes[4] = static_cast<std::uint8_t>(raw[2].value);
+    record.bytes[5] = static_cast<std::uint8_t>(raw[3].value);
+    write_setup_u32(&record, 8,
+                    (movement != 0 ? 4u : 0u) | 2u | direction_bits);
+    record.bytes[0x11] = static_cast<std::uint8_t>(tier);
+    record.bytes[0x10] = state;
+    record.bytes[0x0c] = static_cast<std::uint8_t>(ai_mode);
+    if (ai_mode == 3 || ai_mode == 5) {
+      write_setup_u16(&record, 0x0e, static_cast<std::uint16_t>(raw[8].value));
+    } else if (ai_mode == 4 || ai_mode == 6) {
+      record.bytes[0x0e] = static_cast<std::uint8_t>(raw[9].value);
+      record.bytes[0x0f] = static_cast<std::uint8_t>(raw[10].value);
+    }
+    write_setup_u32(&record, 0x14, 0);
+    write_setup_u32(&record, 0x18, 0);
+    write_setup_u32(&record, 0x1c, 0);
+    record.bytes[0x20] = 1;
+    record.bytes[0x21] = 1;
+  }
+}
+
+void StoryRuntime::apply_scenario_records_71(
+    const Instruction& instruction) noexcept {
+  const auto level_byte = static_cast<std::uint8_t>(
+      (average_party_level_ + scenario_level_byte_) & 0xff);
+  const auto base_level =
+      level_byte < 1 || level_byte >= 0x80 ? 1 : static_cast<std::uint32_t>(level_byte);
+  if (instruction.arguments.size() < 80 * 12) return;
+
+  for (std::size_t row = 0; row < 80; ++row) {
+    const auto* raw = &instruction.arguments[row * 12];
+    const auto unit_id = static_cast<std::uint16_t>(raw[0].value);
+    if (unit_id == 0xffff) continue;
+    auto& record = scenario_records_[0x23 + row];
+    const auto first_presence =
+        static_cast<std::uint16_t>(raw[1].value) == 0xffff ? 0u : raw[1].value & 0xffffu;
+    const auto second_presence =
+        static_cast<std::uint16_t>(raw[2].value) == 0xffff ? 0u : raw[2].value & 0xffffu;
+    auto ai_mode = static_cast<std::uint16_t>(
+        static_cast<std::uint16_t>(raw[8].value) == 0xffff ? 1 : raw[8].value);
+    auto tier = static_cast<std::uint16_t>(raw[6].value);
+    if (static_cast<std::uint16_t>(raw[6].value) == 0xffff) tier = 0;
+    if (tier < 0x33) {
+      tier = static_cast<std::uint16_t>(std::min<std::uint32_t>(
+          0x32, base_level + (tier & 0xffu)));
+    } else {
+      const auto subtract = static_cast<std::uint32_t>((tier & 0xffu) - 0x32);
+      tier = static_cast<std::uint16_t>(
+          subtract < base_level ? base_level - subtract : 0);
+      if (tier == 0) tier = 1;
+    }
+    const auto state = static_cast<std::uint8_t>(
+        static_cast<std::uint16_t>(raw[7].value) == 0xffff ? 2 : raw[7].value);
+    std::uint32_t direction_bits = 0x40;
+    switch (raw[5].value & 0xffu) {
+      case 0: direction_bits = 0x20; break;
+      case 1: direction_bits = 0x08; break;
+      case 2: direction_bits = 0x40; break;
+      case 3: direction_bits = 0x10; break;
+      default: break;
+    }
+    write_setup_u32(&record, 0, unit_id);
+    record.bytes[4] = static_cast<std::uint8_t>(raw[3].value);
+    record.bytes[5] = static_cast<std::uint8_t>(raw[4].value);
+    write_setup_u32(&record, 8,
+                    1u | (first_presence != 0 ? 2u : 0u) |
+                        (second_presence != 0 ? 4u : 0u) | direction_bits);
+    record.bytes[0x11] = static_cast<std::uint8_t>(tier);
+    record.bytes[0x10] = state;
+    record.bytes[0x0c] = static_cast<std::uint8_t>(ai_mode);
+    if (ai_mode == 3 || ai_mode == 5) {
+      write_setup_u16(&record, 0x0e, static_cast<std::uint16_t>(raw[9].value));
+    } else if (ai_mode == 4 || ai_mode == 6) {
+      record.bytes[0x0e] = static_cast<std::uint8_t>(raw[10].value);
+      record.bytes[0x0f] = static_cast<std::uint8_t>(raw[11].value);
+    }
+    write_setup_u32(&record, 0x14, 0);
+    write_setup_u32(&record, 0x18, 0);
+    write_setup_u32(&record, 0x1c, 0);
+    record.bytes[0x20] = 1;
+    record.bytes[0x21] = 1;
+  }
+}
+
+void StoryRuntime::apply_actor_setup_72(const Instruction& instruction) noexcept {
+  if (instruction.arguments.size() < 6) return;
+  const auto unit_id = static_cast<std::uint16_t>(instruction.arguments[0].value);
+  if (unit_id == 0xffff || unit_id > 0x1ff) return;
+  const auto normalized = [&instruction](std::size_t index) {
+    return static_cast<std::uint8_t>(
+        static_cast<std::uint16_t>(instruction.arguments[index].value) == 0xffff
+            ? 0
+            : instruction.arguments[index].value);
+  };
+  for (std::size_t index = 0x0f; index < scenario_records_.size(); ++index) {
+    auto& record = scenario_records_[index];
+    if (read_setup_u32(record, 0) != unit_id) continue;
+    write_setup_u32(&record, 0x14, normalized(1));
+    write_setup_u32(&record, 0x18, normalized(3));
+    write_setup_u32(&record, 0x1c, normalized(5));
+    record.bytes[0x20] = normalized(2);
+    record.bytes[0x21] = normalized(4);
+    return;
+  }
+}
+
+void StoryRuntime::apply_party_selection_74(
+    const Instruction& instruction) noexcept {
+  if (instruction.arguments.size() < 11) return;
+  auto limit = instruction.arguments[0].value;
+  std::array<std::uint16_t, 5> forced{};
+  std::array<std::uint16_t, 5> excluded{};
+  for (std::size_t index = 0; index < 5; ++index) {
+    forced[index] = static_cast<std::uint16_t>(instruction.arguments[index + 1].value);
+    excluded[index] =
+        static_cast<std::uint16_t>(instruction.arguments[index + 6].value);
+    forced_party_identities_[index] = forced[index];
+    excluded_party_identities_[index] = excluded[index];
+  }
+
+  std::vector<std::uint32_t> required;
+  std::size_t slot = 0;
+  while (slot < excluded.size() && excluded[slot] != 0) ++slot;
+  if (slot == excluded.size()) required.push_back(0);
+  for (const auto value : forced) {
+    if (value == 0 || value == 0xffff) continue;
+    // Character availability is consumed from the native character table in
+    // 0x41856A. Do not commit a list while that table is absent.
+    party_selection_pending_ = true;
+    return;
+  }
+  limit = std::max<std::uint32_t>(limit, static_cast<std::uint32_t>(required.size()));
+  if (limit == required.size()) {
+    party_identities_.fill(0xffff);
+    for (std::size_t index = 0; index < required.size() &&
+                                 index + 1 < party_identities_.size();
+         ++index) {
+      party_identities_[index] = required[index];
+    }
+    party_selection_pending_ = false;
+    return;
+  }
+
+  // 0x45E6B3 owns the remaining selection UI. Do not commit a fabricated
+  // identity list while that native dialog is blocking.
+  party_selection_pending_ = true;
+}
+
+void StoryRuntime::apply_map_object_75(const Instruction& instruction) noexcept {
+  if (instruction.arguments.size() < 5) return;
+  const auto index = static_cast<std::uint16_t>(instruction.arguments[0].value);
+  if (index >= scenario_records_.size()) return;
+  auto& record = scenario_records_[index];
+  if (read_setup_u32(record, 0) == 0xffff || (read_setup_u32(record, 8) & 3u) != 0) {
+    return;
+  }
+  record.bytes[4] = static_cast<std::uint8_t>(instruction.arguments[1].value);
+  record.bytes[5] = static_cast<std::uint8_t>(instruction.arguments[2].value);
+  std::uint32_t direction_bits = 0x40;
+  switch (instruction.arguments[3].value & 0xffu) {
+    case 0: direction_bits = 0x20; break;
+    case 1: direction_bits = 0x08; break;
+    case 2: direction_bits = 0x40; break;
+    case 3: direction_bits = 0x10; break;
+    default: break;
+  }
+  const auto flag = static_cast<std::uint16_t>(instruction.arguments[4].value);
+  write_setup_u32(&record, 8, direction_bits | (flag == 0xffff ? 0u : (flag != 0 ? 4u : 0u)));
+}
+
+void StoryRuntime::apply_effect_77(const Instruction& instruction) noexcept {
+  if (instruction.arguments.size() < 13 || scene_mode_ != 3) return;
+  const auto raw = [&instruction](std::size_t index) {
+    return instruction.arguments[index].value;
+  };
+  auto mode = static_cast<std::uint32_t>(raw(0));
+  if (static_cast<std::uint16_t>(mode) == 0xffff) mode = 0;
+  auto actor_id = static_cast<std::uint32_t>(static_cast<std::uint16_t>(raw(1)));
+  std::uint32_t target_slot = 0xffff;
+  if (mode == 1) {
+    mode = 0;
+    target_slot = static_cast<std::uint16_t>(raw(2));
+    if (target_slot >= scenario_records_.size() ||
+        scenario_records_[target_slot].bytes[0x10] != 2) {
+      return;
+    }
+    actor_id = read_setup_u32(scenario_records_[target_slot], 0);
+    if (actor_id == 0xffff) return;
+  }
+  if (mode != 0 && mode != 2) return;
+
+  const auto append = [this, mode, actor_id, target_slot, &raw](
+                          std::uint8_t kind, std::uint8_t value) {
+    StoryEffectState effect;
+    effect.mode = mode;
+    effect.actor_id = actor_id;
+    effect.target_slot = target_slot;
+    effect.kind = kind;
+    effect.value = value;
+    effect.area = mode == 2;
+    if (effect.area) {
+      effect.x0 = static_cast<std::uint8_t>(raw(3));
+      effect.y0 = static_cast<std::uint8_t>(raw(4));
+      effect.x1 = static_cast<std::uint8_t>(raw(5));
+      effect.y1 = static_cast<std::uint8_t>(raw(6));
+      const auto direction = static_cast<std::uint16_t>(raw(7));
+      effect.direction = static_cast<std::uint8_t>(direction == 0xffff ? 6 : direction);
+    }
+    effects_.push_back(effect);
+  };
+
+  const auto optional_effect = static_cast<std::uint16_t>(raw(8));
+  if (optional_effect != 0xffff) {
+    const auto optional_kind = static_cast<std::uint16_t>(raw(9));
+    append(static_cast<std::uint8_t>(raw(8)),
+           static_cast<std::uint8_t>(optional_kind == 0   ? 0
+                                     : optional_kind == 1 ? 3
+                                     : optional_kind == 2 ? 6
+                                                          : 3));
+  }
+  if (static_cast<std::uint16_t>(raw(10)) != 0xffff) {
+    append(6, static_cast<std::uint8_t>(raw(10)));
+  }
+  if (raw(11) != 0) append(7, static_cast<std::uint8_t>(raw(11)));
+  if (raw(12) != 0) append(8, static_cast<std::uint8_t>(raw(12)));
+}
+
+void StoryRuntime::apply_actor_action_80(const Instruction& instruction) noexcept {
+  if (instruction.arguments.size() < 4) return;
+  const auto unit_id = static_cast<std::uint16_t>(instruction.arguments[0].value);
+  const auto action = static_cast<std::uint16_t>(instruction.arguments[1].value);
+  if (action == 0xffff) return;
+  const auto bool_word = [&instruction](std::size_t index) {
+    const auto value = static_cast<std::uint16_t>(instruction.arguments[index].value);
+    return value == 0xffff ? 1 : value;
+  };
+  actions_.push_back({unit_id, static_cast<std::uint8_t>(action),
+                      bool_word(2) == 1, bool_word(3) == 1});
+}
+
+void StoryRuntime::apply_retirement_83(const Instruction& instruction) noexcept {
+  if (instruction.arguments.size() < 8 || scene_mode_ != 3) return;
+  StoryRetirementState retirement;
+  const auto mode = static_cast<std::uint16_t>(instruction.arguments[0].value);
+  if (mode == 0) {
+    retirement.actor_id =
+        static_cast<std::uint16_t>(instruction.arguments[1].value);
+    retirement.parameter2 = static_cast<std::uint8_t>(instruction.arguments[7].value);
+  } else {
+    retirement.area = true;
+    retirement.x0 = static_cast<std::uint8_t>(instruction.arguments[2].value);
+    retirement.y0 = static_cast<std::uint8_t>(instruction.arguments[3].value);
+    retirement.x1 = static_cast<std::uint8_t>(instruction.arguments[4].value);
+    retirement.y1 = static_cast<std::uint8_t>(instruction.arguments[5].value);
+    const auto direction = static_cast<std::uint16_t>(instruction.arguments[6].value);
+    retirement.direction =
+        static_cast<std::uint8_t>(direction == 0xffff ? 6 : direction);
+    retirement.parameter1 = static_cast<std::uint8_t>(instruction.arguments[7].value);
+  }
+  retirements_.push_back(retirement);
+}
+
+void StoryRuntime::apply_orientation_79(const Instruction& instruction) noexcept {
+  if (instruction.arguments.size() < 6) return;
+  StoryOrientationState orientation;
+  orientation.dialog_id =
+      static_cast<std::uint16_t>(instruction.arguments[0].value);
+  orientation.actor_id =
+      static_cast<std::uint16_t>(instruction.arguments[1].value);
+  orientation.mode = static_cast<std::uint8_t>(instruction.arguments[2].value);
+  const auto flag = [&instruction](std::size_t index, std::uint16_t fallback) {
+    const auto value = static_cast<std::uint16_t>(instruction.arguments[index].value);
+    return (value == 0xffff ? fallback : value) == 1;
+  };
+  orientation.flags = {flag(3, 0), flag(4, 1), flag(5, 1)};
+  orientations_.push_back(orientation);
+}
+
+void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept {
+  switch (instruction.opcode) {
+    case 0:
+      complete_ = true;
+      return;
+    case 10:
+      for (std::size_t index = 0; index < 0x100; ++index) flags_[index] = 0;
+      actors_.fill({});
+      return;
+    case 11: {
+      const auto flag = argument_word(instruction, kTagDword);
+      const auto enabled = argument_word(instruction, 0x27);
+      if (flag < flags_.size()) {
+        flags_[flag] = enabled == std::numeric_limits<std::uint32_t>::max() || enabled == 0
+                           ? 0
+                           : 1;
+      }
+      return;
+    }
+    case 18:
+      begin_choice(instruction);
+      return;
+    case 20: {
+      const auto* text = argument_string(instruction);
+      if (text != nullptr) begin_dialogue(*text);
+      return;
+    }
+    case 25: {
+      const auto* text = argument_string(instruction);
+      if (text != nullptr) scenario_text_ = *text;
+      return;
+    }
+    case 39: {
+      const auto mode = argument_word(instruction, 0x2d);
+      const auto raw = argument_word(instruction, 0x1c);
+      scene_mode_ = mode == std::numeric_limits<std::uint32_t>::max()
+                        ? 0
+                        : static_cast<std::int32_t>(mode);
+      pmap_resource_ = raw == std::numeric_limits<std::uint32_t>::max()
+                           ? 0
+                           : static_cast<std::int32_t>(raw);
+      if (scene_mode_ == 1) {
+        map_resource_ = pmap_resource_ + 0x72;
+      } else if (scene_mode_ == 2) {
+        map_resource_ = pmap_resource_ + 0x28;
+      } else {
+        map_resource_ = pmap_resource_;
+      }
+      palette_resource_ = map_resource_;
+      scene_ready_ = true;
+      if (scene_mode_ == 3) rebuild_battle_actors();
+      return;
+    }
+    case 48: {
+      const auto unit = argument_word(instruction, 0x02);
+      const auto x = argument_word(instruction, 0x04, 0);
+      const auto y = argument_word(instruction, 0x04, 1);
+      const auto direction = argument_word(instruction, 0x2b);
+      spawn_actor(static_cast<std::uint16_t>(unit), static_cast<std::int32_t>(x),
+                  static_cast<std::int32_t>(y), static_cast<std::uint16_t>(direction));
+      return;
+    }
+    case 50: {
+      const auto unit = argument_word(instruction, 0x02);
+      const auto x = argument_word(instruction, 0x04, 1);
+      const auto y = argument_word(instruction, 0x04, 2);
+      const auto direction = argument_word(instruction, 0x2b);
+      begin_actor_motion(static_cast<std::uint16_t>(unit), static_cast<std::int32_t>(x),
+                         static_cast<std::int32_t>(y), static_cast<std::uint16_t>(direction));
+      return;
+    }
+    case 58: {
+      const auto mode = argument_word(instruction, 0x28);
+      const auto subtype = argument_word(instruction, 0x34);
+      const auto value = argument_word(instruction, kTagDword);
+      if (value == std::numeric_limits<std::uint32_t>::max()) return;
+      if (mode == 0) {
+        gauge_ = static_cast<std::int32_t>(value);
+      } else if (mode == 2 && subtype == 1) {
+        gauge_ += static_cast<std::int32_t>(value);
+      } else if (mode == 2 && subtype == 0) {
+        gauge_ = static_cast<std::int32_t>(value);
+      }
+      gauge_ = std::max(0, std::min(100, gauge_));
+      return;
+    }
+    case 51: {
+      const auto unit = static_cast<std::uint16_t>(argument_word(instruction, 0x02));
+      const auto direction = static_cast<std::uint16_t>(argument_word(instruction, 0x2b));
+      for (auto& actor : actors_) {
+        if (actor.active && actor.unit_id == unit) {
+          actor.direction = direction;
+          project_actor(&actor);
+          return;
+        }
+      }
+      return;
+    }
+    case 8:
+    case 9:
+    case 13:
+    case 28:
+    case 29:
+    case 30:
+    case 35:
+    case 36:
+    case 43:
+    case 47:
+    case 52:
+    case 59:
+    case 62:
+      return;
+    case 68: {
+      // 0x412230: clear all 0x100 script flags and reset actor/setup rows,
+      // then seed the leading scenario records with the 0x48B350 identity list.
+      for (std::size_t index = 0; index < 0x100; ++index) flags_[index] = 0;
+      actors_.fill({});
+      for (auto& record : scenario_records_) {
+        write_setup_u32(&record, 0, 0xffff);
+        write_setup_u32(&record, 8, 0);
+      }
+      for (std::size_t index = 0; index < scenario_records_.size(); ++index) {
+        const auto identity = party_identities_[std::min(index, party_identities_.size() - 1)];
+        if (identity == 0xffff) break;
+        write_setup_u32(&scenario_records_[index], 0, identity);
+      }
+      return;
+    }
+    case 69:
+      apply_pre_battle_setup(instruction);
+      return;
+    case 70:
+      apply_scenario_records_70(instruction);
+      return;
+    case 71:
+      apply_scenario_records_71(instruction);
+      return;
+    case 72:
+      apply_actor_setup_72(instruction);
+      return;
+    case 74:
+      apply_party_selection_74(instruction);
+      return;
+    case 75:
+      apply_map_object_75(instruction);
+      return;
+    case 77:
+      apply_effect_77(instruction);
+      return;
+    case 80:
+      apply_actor_action_80(instruction);
+      return;
+    case 83:
+      apply_retirement_83(instruction);
+      return;
+    case 79:
+      apply_orientation_79(instruction);
+      return;
+    default:
+      unsupported_opcode_ = instruction.opcode;
+      return;
+  }
+}
+
+void StoryRuntime::spawn_actor(std::uint16_t unit_id, std::int32_t x, std::int32_t y,
+                               std::uint16_t direction) noexcept {
+  for (auto& actor : actors_) {
+    if (actor.active && actor.unit_id == unit_id) {
+      move_actor(unit_id, x, y, direction);
+      return;
+    }
+  }
+  for (auto& actor : actors_) {
+    if (actor.active) continue;
+    actor.active = true;
+    actor.unit_id = unit_id;
+    actor.direction = direction;
+    actor.resource = resource_for_unit(unit_id);
+    actor.frame = 0;
+    actor.cell_x = x;
+    actor.cell_y = y;
+    project_actor(&actor);
+    return;
+  }
+}
+
+void StoryRuntime::move_actor(std::uint16_t unit_id, std::int32_t x, std::int32_t y,
+                              std::uint16_t direction) noexcept {
+  for (auto& actor : actors_) {
+    if (!actor.active || actor.unit_id != unit_id) continue;
+    actor.cell_x = x;
+    actor.cell_y = y;
+    actor.direction = direction;
+    project_actor(&actor);
+    return;
+  }
+}
+
+void StoryRuntime::begin_actor_motion(std::uint16_t unit_id, std::int32_t x, std::int32_t y,
+                                      std::uint16_t direction) noexcept {
+  StoryActorState* target = nullptr;
+  for (auto& actor : actors_) {
+    if (actor.active && actor.unit_id == unit_id) {
+      target = &actor;
+      break;
+    }
+  }
+  if (target == nullptr) return;
+
+  motion_ = {};
+  motion_.active = true;
+  motion_.unit_id = unit_id;
+  motion_.next_tick_ms = update_ms_ + 50;
+  target->direction = direction;
+
+  const auto append = [this](std::int32_t delta, std::uint8_t positive,
+                             std::uint8_t negative) {
+    const std::int32_t count = delta < 0 ? -delta : delta;
+    const std::uint8_t step = delta < 0 ? negative : positive;
+    for (std::int32_t index = 0; index < count && motion_.path.size() < kMaxMotionPath;
+         ++index) {
+      motion_.path.push_back(step);
+    }
+  };
+
+  // 0x42869C emits the x-axis steps before the y-axis steps for the recovered
+  // type-4 path. Command bytes 0-3 map to up/right/down/left.
+  append(x - target->cell_x, 1, 3);
+  append(y - target->cell_y, 2, 0);
+}
+
+void StoryRuntime::advance_motion_tick() noexcept {
+  StoryActorState* actor = nullptr;
+  for (auto& candidate : actors_) {
+    if (candidate.active && candidate.unit_id == motion_.unit_id) {
+      actor = &candidate;
+      break;
+    }
+  }
+  if (actor == nullptr) {
+    motion_.active = false;
+    return;
+  }
+
+  if (motion_.path_offset >= motion_.path.size()) {
+    // The runner consumes one additional invocation to observe 0xEF and
+    // release the native path bit, matching the 43/32/32/21 tick captures.
+    motion_.active = false;
+    return;
+  }
+
+  const std::uint8_t step = motion_.path[motion_.path_offset++];
+  switch (step) {
+    case 0:
+      --actor->cell_y;
+      break;
+    case 1:
+      ++actor->cell_x;
+      break;
+    case 2:
+      ++actor->cell_y;
+      break;
+    case 3:
+      --actor->cell_x;
+      break;
+    default:
+      break;
+  }
+  actor->direction = step & 0x07;
+  actor->frame = static_cast<std::uint8_t>((actor->frame + 1) & 0x03);
+  project_actor(actor);
+}
+
+void StoryRuntime::project_actor(StoryActorState* actor) noexcept {
+  if (actor == nullptr) return;
+  // 0x4272C5, canonical mode-2 projection used by R_00's scene 30 entry.
+  actor->screen_x = 312 + 8 * (actor->cell_x - actor->cell_y);
+  actor->screen_y = 4 * (actor->cell_x + actor->cell_y) - 216;
+}
+
+std::uint16_t StoryRuntime::resource_for_unit(std::uint16_t unit_id) noexcept {
+  switch (unit_id) {
+    case 0:
+      return 0;
+    case 157:
+      return 315;
+    case 181:
+      return 339;
+    case 182:
+      return 340;
+    default:
+      return 0;
+  }
+}
+
+std::uint16_t StoryRuntime::unit_for_speaker(const std::string& speaker) noexcept {
+  if (speaker.rfind(std::string("\xCA\xBF\xB1\xF8", 4), 0) == 0) {
+    int value = 0;
+    bool has_digits = false;
+    for (const char character : speaker.substr(4)) {
+      if (!is_ascii_digit(character)) continue;
+      has_digits = true;
+      value = value * 10 + (character - '0');
+    }
+    if (has_digits) return static_cast<std::uint16_t>(180 + value);
+  }
+  if (speaker == std::string("\xB2\xDC\xB2\xD9", 4)) return 0;
+  if (speaker == std::string("\xBB\xC6\xBD\xED\xBE\xFC", 6)) return 157;
+  return 0xffff;
+}
+
+std::uint16_t StoryRuntime::portrait_for_unit(std::uint16_t unit_id) noexcept {
+  switch (unit_id) {
+    case 0:
+      return 0;
+    case 157:
+      return 173;
+    case 181:
+    case 182:
+      return 180;
+    default:
+      return unit_id < 228 ? unit_id : 0;
+  }
+}
+
+void StoryRuntime::begin_dialogue(const std::string& raw) noexcept {
+  dialogue_lines_.clear();
+  std::size_t position = 0;
+  while (position < raw.size()) {
+    DialogueLine line;
+    if (raw[position] == '&') {
+      const auto newline = raw.find('\n', position + 1);
+      const auto end = newline == std::string::npos ? raw.size() : newline;
+      line.speaker.assign(raw, position + 1, end - position - 1);
+      position = newline == std::string::npos ? raw.size() : newline + 1;
+    }
+    const auto next = raw.find("\n&", position);
+    if (next == std::string::npos) {
+      line.text.assign(raw, position, std::string::npos);
+      position = raw.size();
+    } else {
+      line.text.assign(raw, position, next - position);
+      position = next + 1;
+    }
+    while (!line.text.empty() && line.text.back() == '\n') line.text.pop_back();
+    if (!line.speaker.empty() || !line.text.empty()) {
+      dialogue_lines_.push_back(std::move(line));
+    }
+  }
+  if (dialogue_lines_.empty()) {
+    DialogueLine line;
+    line.text = raw;
+    dialogue_lines_.push_back(std::move(line));
+  }
+  dialogue_index_ = 0;
+  dialogue_visible_ = true;
+  select_dialogue_line(0);
+}
+
+void StoryRuntime::begin_choice(const Instruction& instruction) noexcept {
+  choice_options_.clear();
+  const auto* text = argument_string(instruction);
+  if (text != nullptr) {
+    std::size_t position = 0;
+    while (position <= text->size() && choice_options_.size() < 3) {
+      const auto newline = text->find('\n', position);
+      const auto end = newline == std::string::npos ? text->size() : newline;
+      if (position < end && (*text)[position] == '&') break;
+      std::string line = text->substr(position, end - position);
+      choice_options_.push_back(std::to_string(choice_options_.size() + 1) + "." + line);
+      if (newline == std::string::npos) break;
+      position = newline + 1;
+      if (position < text->size() && (*text)[position] == '&') break;
+    }
+  }
+  if (choice_options_.empty()) {
+    unsupported_opcode_ = 18;
+    return;
+  }
+  choice_visible_ = true;
+  choice_pressed_ = -1;
+  choice_pending_ = -1;
+  selected_choice_ = -1;
+  const auto default_value = argument_word(instruction, 0x02);
+  choice_hovered_ = default_value >= 1 &&
+                            default_value <= static_cast<std::uint32_t>(choice_options_.size())
+                        ? static_cast<std::int32_t>(default_value - 1)
+                        : 0;
+}
+
+void StoryRuntime::commit_choice(std::int32_t index) noexcept {
+  if (!choice_visible_ || index < 0 || index >= static_cast<std::int32_t>(choice_options_.size())) {
+    choice_pending_ = -1;
+    return;
+  }
+  choice_pending_ = -1;
+  selected_choice_ = index;
+  choice_visible_ = false;
+  choice_hovered_ = -1;
+  choice_pressed_ = -1;
+  if (choice_node_ != nullptr) {
+    execution_frames_.push_back({&choice_node_->body, 0});
+  }
+  choice_node_ = nullptr;
+  choice_options_.clear();
+  run_until_block();
+}
+
+void StoryRuntime::select_dialogue_line(std::size_t index) noexcept {
+  if (index >= dialogue_lines_.size()) return;
+  dialogue_index_ = index;
+  const auto& line = dialogue_lines_[index];
+  display_speaker_.clear();
+  for (const char character : line.speaker) {
+    if (!is_ascii_digit(character)) display_speaker_.push_back(character);
+  }
+  const auto unit = unit_for_speaker(line.speaker);
+  dialogue_portrait_ = portrait_for_unit(unit);
+}
+
+void StoryRuntime::advance_dialogue() noexcept {
+  if (!dialogue_visible_) return;
+  if (dialogue_index_ + 1 < dialogue_lines_.size()) {
+    select_dialogue_line(dialogue_index_ + 1);
+    return;
+  }
+  dialogue_visible_ = false;
+  dialogue_lines_.clear();
+  dialogue_index_ = 0;
+  display_speaker_.clear();
+  run_until_block();
+}
+
+std::int32_t StoryRuntime::actor_count() const noexcept {
+  return static_cast<std::int32_t>(
+      std::count_if(actors_.begin(), actors_.end(), [](const auto& actor) {
+        return actor.active;
+      }));
+}
+
+std::int32_t StoryRuntime::effect_count() const noexcept {
+  return static_cast<std::int32_t>(effects_.size());
+}
+
+const StoryEffectState& StoryRuntime::effect(std::int32_t index) const noexcept {
+  static const StoryEffectState empty;
+  return index >= 0 && index < static_cast<std::int32_t>(effects_.size())
+             ? effects_[index]
+             : empty;
+}
+
+std::int32_t StoryRuntime::action_count() const noexcept {
+  return static_cast<std::int32_t>(actions_.size());
+}
+
+const StoryActionState& StoryRuntime::action(std::int32_t index) const noexcept {
+  static const StoryActionState empty;
+  return index >= 0 && index < static_cast<std::int32_t>(actions_.size())
+             ? actions_[index]
+             : empty;
+}
+
+std::int32_t StoryRuntime::retirement_count() const noexcept {
+  return static_cast<std::int32_t>(retirements_.size());
+}
+
+const StoryRetirementState& StoryRuntime::retirement(std::int32_t index) const noexcept {
+  static const StoryRetirementState empty;
+  return index >= 0 && index < static_cast<std::int32_t>(retirements_.size())
+             ? retirements_[index]
+             : empty;
+}
+
+std::int32_t StoryRuntime::orientation_count() const noexcept {
+  return static_cast<std::int32_t>(orientations_.size());
+}
+
+const StoryOrientationState& StoryRuntime::orientation(std::int32_t index) const noexcept {
+  static const StoryOrientationState empty;
+  return index >= 0 && index < static_cast<std::int32_t>(orientations_.size())
+             ? orientations_[index]
+             : empty;
+}
+
+std::int32_t StoryRuntime::scenario_text_size() const noexcept {
+  return static_cast<std::int32_t>(scenario_text_.size());
+}
+
+const StoryActorState& StoryRuntime::actor(std::int32_t index) const noexcept {
+  static const StoryActorState empty{};
+  return index >= 0 && index < kMaxActors ? actors_[index] : empty;
+}
+
+const StoryBattleActorState& StoryRuntime::battle_actor(
+    std::int32_t slot) const noexcept {
+  static const StoryBattleActorState empty{};
+  return slot >= 0 && slot < static_cast<std::int32_t>(battle_actors_.size())
+             ? battle_actors_[slot]
+             : empty;
+}
+
+std::uint8_t StoryRuntime::battle_occupancy(std::int32_t index) const noexcept {
+  return index >= 0 && index < static_cast<std::int32_t>(battle_occupancy_.size())
+             ? battle_occupancy_[index]
+             : 0xff;
+}
+
+std::int32_t StoryRuntime::battle_move_cell(std::int32_t index) const noexcept {
+  return index >= 0 && index < static_cast<std::int32_t>(battle_move_cells_.size())
+             ? battle_move_cells_[index] != 0 ? 1 : 0
+             : 0;
+}
+
+std::int32_t StoryRuntime::battle_attack_cell(std::int32_t index) const noexcept {
+  return index >= 0 && index < static_cast<std::int32_t>(battle_attack_cells_.size())
+             ? battle_attack_cells_[index] != 0 ? 1 : 0
+             : 0;
+}
+
+std::int32_t StoryRuntime::battle_actor_draw_x(std::int32_t slot) const noexcept {
+  return battle_phase_ == 2 && slot == battle_selected_slot_
+             ? battle_actor_draw_x_
+             : battle_actor(slot).x < battle_width_ ? battle_actor(slot).x * 0x30 : -0x30;
+}
+
+std::int32_t StoryRuntime::battle_actor_draw_y(std::int32_t slot) const noexcept {
+  return battle_phase_ == 2 && slot == battle_selected_slot_
+             ? battle_actor_draw_y_
+             : battle_actor(slot).y < battle_height_ ? battle_actor(slot).y * 0x30 : -0x30;
+}
+
+std::int32_t StoryRuntime::battle_actor_frame(std::int32_t slot) const noexcept {
+  return battle_phase_ == 2 && slot == battle_selected_slot_
+             ? battle_actor_frame_
+             : -1;
+}
+
+std::uint32_t StoryRuntime::scenario_record_unit_id(std::int32_t index) const noexcept {
+  if (index < 0 || index >= static_cast<std::int32_t>(scenario_records_.size())) {
+    return 0xffffffffu;
+  }
+  return read_setup_u32(scenario_records_[index], 0);
+}
+
+std::uint32_t StoryRuntime::party_identity(std::int32_t index) const noexcept {
+  if (index < 0 || index >= static_cast<std::int32_t>(party_identities_.size())) {
+    return 0xffffffffu;
+  }
+  return party_identities_[index];
+}
+
+std::int32_t StoryRuntime::dialogue_panel_x() const noexcept { return 192; }
+
+std::int32_t StoryRuntime::dialogue_panel_y() const noexcept {
+  return kClientHeight - 112;
+}
+
+const char* StoryRuntime::dialogue_speaker() const noexcept {
+  return display_speaker_.c_str();
+}
+
+const char* StoryRuntime::dialogue_text() const noexcept {
+  return dialogue_index_ < dialogue_lines_.size()
+             ? dialogue_lines_[dialogue_index_].text.c_str()
+             : "";
+}
+
+std::int32_t StoryRuntime::choice_count() const noexcept {
+  return static_cast<std::int32_t>(choice_options_.size());
+}
+
+const char* StoryRuntime::choice_text(std::int32_t index) const noexcept {
+  return index >= 0 && index < static_cast<std::int32_t>(choice_options_.size())
+             ? choice_options_[index].c_str()
+             : "";
+}
+
+std::int32_t StoryRuntime::choice_text_size(std::int32_t index) const noexcept {
+  return index >= 0 && index < static_cast<std::int32_t>(choice_options_.size())
+             ? static_cast<std::int32_t>(choice_options_[index].size())
+             : 0;
+}
+
+}  // namespace caocao::game

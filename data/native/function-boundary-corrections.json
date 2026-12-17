@@ -1,0 +1,68 @@
+{
+  "corrections": [
+    {
+      "address": "0x0044e0d9",
+      "originalBytes": 254,
+      "correctedBytes": 1581,
+      "nextFunction": "0x0044e706",
+      "evidence": {
+        "directBranchSources": [
+          "0x0044e10c"
+        ],
+        "directBranchTargets": [
+          "0x0044e702"
+        ],
+        "disassembly": "0x44e702 is the mov esp,ebp; pop ebp; ret epilogue reached from the function entry at 0x44e0d9",
+        "rizinFunctionListing": "afl lists only 0x44e0d9 and 0x44e706 in this range; no additional function entry begins inside the unassigned bytes"
+      }
+    },
+    {
+      "address": "0x0042b95e",
+      "originalBytes": 199,
+      "correctedBytes": 203,
+      "nextFunction": "0x0042ba29",
+      "evidence": {
+        "directBranchSources": [
+          "0x0042b9cb"
+        ],
+        "directBranchTargets": [
+          "0x0042ba27"
+        ],
+        "disassembly": "0x42ba25 completes mov eax,1; 0x42ba27 is the function epilogue pop ebp; ret and 0x42ba29 starts the next function",
+        "rizinXref": "axtj reports CODE xref 0x42b9cb -> 0x42ba27"
+      }
+    },
+    {
+      "address": "0x00480de0",
+      "originalBytes": 124,
+      "correctedBytes": 129,
+      "nextFunction": "0x00480e61",
+      "evidence": {
+        "directBranchSources": [
+          "0x00480e03"
+        ],
+        "directBranchTargets": [
+          "0x00480e5c"
+        ],
+        "disassembly": "0x480e5c through 0x480e60 is the common pop/ret epilogue reached from 0x480e03; 0x480e61 is int3 padding",
+        "rizinXref": "axtj reports CODE xref 0x480e03 -> 0x480e5c"
+      }
+    },
+    {
+      "address": "0x004817e0",
+      "originalBytes": 372,
+      "correctedBytes": 416,
+      "nextFunction": "0x00481980",
+      "evidence": {
+        "directBranchSources": [
+          "0x00481973"
+        ],
+        "directBranchTargets": [
+          "0x00481966"
+        ],
+        "disassembly": "the loop block at 0x481966 is reached by the jump at 0x481973 and lies before the next function at 0x481980",
+        "rizinXref": "axtj reports CODE xref 0x481973 -> 0x481966"
+      }
+    }
+  ]
+}
