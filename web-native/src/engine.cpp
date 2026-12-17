@@ -763,6 +763,34 @@ std::int32_t cc_engine_story_battle_attack_result_visible() noexcept {
   return g_application.story().battle_attack_result_visible() ? 1 : 0;
 }
 
+std::int32_t cc_engine_story_battle_stat_settlement_serial() noexcept {
+  return g_application.story().battle_stat_settlement_serial();
+}
+
+std::int32_t cc_engine_story_battle_stat_settlement_slot() noexcept {
+  return g_application.story().battle_stat_settlement_slot();
+}
+
+std::int32_t cc_engine_story_battle_stat_settlement_hp_gain() noexcept {
+  return g_application.story().battle_stat_settlement_hp_gain();
+}
+
+std::int32_t cc_engine_story_battle_stat_settlement_mp_gain() noexcept {
+  return g_application.story().battle_stat_settlement_mp_gain();
+}
+
+std::int32_t cc_engine_story_battle_stat_settlement_unit_experience() noexcept {
+  return g_application.story().battle_stat_settlement_unit_experience();
+}
+
+std::int32_t cc_engine_story_battle_stat_settlement_equipment0_experience() noexcept {
+  return g_application.story().battle_stat_settlement_equipment0_experience();
+}
+
+std::int32_t cc_engine_story_battle_stat_settlement_equipment1_experience() noexcept {
+  return g_application.story().battle_stat_settlement_equipment1_experience();
+}
+
 std::int32_t cc_engine_story_battle_action_menu_visible() noexcept {
   return g_application.story().battle_action_menu_visible() ? 1 : 0;
 }
@@ -799,10 +827,48 @@ std::int32_t cc_engine_story_battle_test_set_actor_hp(
   return g_application.story().set_battle_actor_hp_for_testing(slot, hp) ? 1 : 0;
 }
 
+std::int32_t cc_engine_story_battle_test_set_actor_mp(
+    std::int32_t slot, std::uint32_t mp) noexcept {
+  return g_application.story().set_battle_actor_mp_for_testing(slot, mp) ? 1 : 0;
+}
+
 std::int32_t cc_engine_story_battle_test_set_actor_agility(
     std::int32_t slot, std::uint32_t agility) noexcept {
   return g_application.story().set_battle_actor_agility_for_testing(
              slot, static_cast<std::uint16_t>(agility))
+             ? 1
+             : 0;
+}
+
+std::int32_t cc_engine_story_battle_test_set_actor_equipment(
+    std::int32_t slot, std::int32_t equipment_slot,
+    std::uint32_t item) noexcept {
+  return g_application.story().set_battle_actor_equipment_for_testing(
+             slot, equipment_slot, static_cast<std::uint16_t>(item))
+             ? 1
+             : 0;
+}
+
+std::int32_t cc_engine_story_battle_test_set_actor_terrain(
+    std::int32_t slot, std::int32_t terrain) noexcept {
+  return g_application.story().set_battle_actor_terrain_for_testing(
+             slot, static_cast<std::uint8_t>(terrain))
+             ? 1
+             : 0;
+}
+
+std::int32_t cc_engine_story_battle_test_set_actor_render_mode(
+    std::int32_t slot, std::int32_t render_mode) noexcept {
+  return g_application.story().set_battle_actor_render_mode_for_testing(
+             slot, static_cast<std::uint8_t>(render_mode))
+             ? 1
+             : 0;
+}
+
+std::int32_t cc_engine_story_battle_test_set_actor_unit(
+    std::int32_t slot, std::int32_t unit_id) noexcept {
+  return g_application.story().set_battle_actor_unit_for_testing(
+             slot, static_cast<std::uint16_t>(unit_id))
              ? 1
              : 0;
 }
@@ -815,6 +881,53 @@ std::int32_t cc_engine_story_battle_test_begin_removal(
              static_cast<std::uint8_t>(parameter2))
              ? 1
              : 0;
+}
+
+std::int32_t cc_engine_story_battle_test_settle_actor(
+    std::int32_t slot) noexcept {
+  return g_application.story().settle_battle_actor_stats_for_testing(slot) ? 1 : 0;
+}
+
+std::int32_t cc_engine_story_battle_test_settle_side(
+    std::int32_t first_slot, std::int32_t slot_limit) noexcept {
+  return g_application.story().settle_battle_side_stats_for_testing(
+      first_slot, slot_limit);
+}
+
+std::int32_t cc_engine_story_battle_test_actor_experience(
+    std::int32_t slot) noexcept {
+  return g_application.story().battle_actor_unit_experience_for_testing(slot);
+}
+
+std::int32_t cc_engine_story_battle_test_actor_equipment_level(
+    std::int32_t slot, std::int32_t equipment_slot) noexcept {
+  return g_application.story().battle_actor_equipment_level_for_testing(
+      slot, equipment_slot);
+}
+
+std::int32_t cc_engine_story_battle_test_actor_equipment_experience(
+    std::int32_t slot, std::int32_t equipment_slot) noexcept {
+  return g_application.story().battle_actor_equipment_experience_for_testing(
+      slot, equipment_slot);
+}
+
+std::int32_t cc_engine_story_battle_test_actor_character_byte(
+    std::int32_t slot, std::int32_t offset) noexcept {
+  return g_application.story().battle_actor_character_byte_for_testing(
+      slot, offset);
+}
+
+std::int32_t cc_engine_story_battle_test_set_equipment_item_byte(
+    std::int32_t item, std::int32_t offset, std::int32_t value) noexcept {
+  return g_application.story().set_equipment_item_byte_for_testing(
+             item, offset, static_cast<std::uint8_t>(value))
+             ? 1
+             : 0;
+}
+
+std::int32_t cc_engine_story_battle_test_equipment_item_byte(
+    std::int32_t item, std::int32_t offset) noexcept {
+  return g_application.story().equipment_item_byte_for_testing(item, offset);
 }
 
 std::int32_t cc_engine_take_audio() noexcept {

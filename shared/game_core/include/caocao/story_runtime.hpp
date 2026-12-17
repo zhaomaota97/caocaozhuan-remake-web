@@ -161,11 +161,38 @@ class StoryRuntime {
   void pointer_secondary() noexcept;
   bool set_battle_actor_hp_for_testing(std::int32_t slot,
                                        std::uint32_t hp) noexcept;
+  bool set_battle_actor_mp_for_testing(std::int32_t slot,
+                                       std::uint32_t mp) noexcept;
   bool set_battle_actor_agility_for_testing(std::int32_t slot,
                                              std::uint16_t agility) noexcept;
+  bool set_battle_actor_equipment_for_testing(std::int32_t slot,
+                                               std::int32_t equipment_slot,
+                                               std::uint16_t item) noexcept;
+  bool set_battle_actor_terrain_for_testing(std::int32_t slot,
+                                             std::uint8_t terrain) noexcept;
+  bool set_battle_actor_render_mode_for_testing(
+      std::int32_t slot, std::uint8_t render_mode) noexcept;
+  bool set_battle_actor_unit_for_testing(std::int32_t slot,
+                                          std::uint16_t unit_id) noexcept;
   bool begin_battle_removal_for_testing(std::int32_t slot,
                                         std::uint8_t parameter1,
                                         std::uint8_t parameter2) noexcept;
+  bool settle_battle_actor_stats_for_testing(std::int32_t slot) noexcept;
+  std::int32_t settle_battle_side_stats_for_testing(
+      std::int32_t first_slot, std::int32_t slot_limit) noexcept;
+  std::int32_t battle_actor_unit_experience_for_testing(
+      std::int32_t slot) const noexcept;
+  std::int32_t battle_actor_equipment_level_for_testing(
+      std::int32_t slot, std::int32_t equipment_slot) const noexcept;
+  std::int32_t battle_actor_equipment_experience_for_testing(
+      std::int32_t slot, std::int32_t equipment_slot) const noexcept;
+  std::int32_t battle_actor_character_byte_for_testing(
+      std::int32_t slot, std::int32_t offset) const noexcept;
+  bool set_equipment_item_byte_for_testing(std::int32_t item,
+                                             std::int32_t offset,
+                                             std::uint8_t value) noexcept;
+  std::int32_t equipment_item_byte_for_testing(std::int32_t item,
+                                                std::int32_t offset) const noexcept;
 
   bool loaded() const noexcept { return loaded_; }
   bool started() const noexcept { return started_; }
@@ -248,6 +275,27 @@ class StoryRuntime {
   }
   std::int32_t battle_attack_sound_id() const noexcept {
     return battle_attack_sound_id_;
+  }
+  std::int32_t battle_stat_settlement_serial() const noexcept {
+    return battle_stat_settlement_serial_;
+  }
+  std::int32_t battle_stat_settlement_slot() const noexcept {
+    return battle_stat_settlement_slot_;
+  }
+  std::int32_t battle_stat_settlement_hp_gain() const noexcept {
+    return battle_stat_settlement_hp_gain_;
+  }
+  std::int32_t battle_stat_settlement_mp_gain() const noexcept {
+    return battle_stat_settlement_mp_gain_;
+  }
+  std::int32_t battle_stat_settlement_unit_experience() const noexcept {
+    return battle_stat_settlement_unit_experience_;
+  }
+  std::int32_t battle_stat_settlement_equipment0_experience() const noexcept {
+    return battle_stat_settlement_equipment0_experience_;
+  }
+  std::int32_t battle_stat_settlement_equipment1_experience() const noexcept {
+    return battle_stat_settlement_equipment1_experience_;
   }
   std::int32_t battle_removal_mode() const noexcept {
     return battle_removal_mode_;
@@ -422,6 +470,17 @@ class StoryRuntime {
   bool battle_attack_shape_contains(std::int32_t attacker_slot,
                                     std::int32_t target_slot) const noexcept;
   bool begin_battle_counterattack() noexcept;
+  std::uint32_t character_maximum_hp(
+      const std::array<std::uint8_t, 0x48>& character) const noexcept;
+  std::uint32_t character_maximum_mp(
+      const std::array<std::uint8_t, 0x48>& character) const noexcept;
+  std::uint32_t character_equipment_attribute(
+      const std::array<std::uint8_t, 0x48>& character,
+      std::uint8_t attribute) const noexcept;
+  bool gain_character_unit_experience(
+      std::array<std::uint8_t, 0x48>* character,
+      std::uint32_t total_experience) noexcept;
+  bool settle_battle_actor_stats(std::int32_t slot) noexcept;
   bool begin_battle_removal(std::int32_t slot, std::uint8_t parameter1 = 0,
                             std::uint8_t parameter2 = 0) noexcept;
   void build_battle_removal_timeline(std::uint8_t mode) noexcept;
@@ -582,6 +641,13 @@ class StoryRuntime {
   std::size_t battle_attack_frame_offset_{0};
   std::int32_t battle_attack_sound_serial_{0};
   std::int32_t battle_attack_sound_id_{-1};
+  std::int32_t battle_stat_settlement_serial_{0};
+  std::int32_t battle_stat_settlement_slot_{-1};
+  std::int32_t battle_stat_settlement_hp_gain_{0};
+  std::int32_t battle_stat_settlement_mp_gain_{0};
+  std::int32_t battle_stat_settlement_unit_experience_{0};
+  std::int32_t battle_stat_settlement_equipment0_experience_{0};
+  std::int32_t battle_stat_settlement_equipment1_experience_{0};
   std::int32_t battle_removal_slot_{-1};
   std::int32_t battle_removal_mode_{0};
   std::vector<StoryBattleRemovalFrame> battle_removal_frames_;

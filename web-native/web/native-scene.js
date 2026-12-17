@@ -1316,14 +1316,8 @@ function darkenedTargetFrame(context, scene, key, x, y, width, height) {
   return canvas;
 }
 
-function drawTargetResourcePanel(context, engine, scene, clientX, clientY) {
-  const visible = engine._cc_engine_story_battle_attack_result_visible() !== 0;
-  const targetSlot = engine._cc_engine_story_battle_attack_target();
-  if (!visible || targetSlot < 0) {
-    scene.targetResultFrame = null;
-    delete context.canvas.dataset.battleTargetPanel;
-    return;
-  }
+function drawBattleResourcePanel(context, engine, scene, clientX, clientY, options) {
+  const { slot: targetSlot, hpDamage, mpDamage, panelKey } = options;
   const targetX = engine._cc_engine_story_battle_actor_x(targetSlot);
   const targetY = engine._cc_engine_story_battle_actor_y(targetSlot);
   const cameraX = engine._cc_engine_story_battle_camera_x();
@@ -1336,7 +1330,7 @@ function drawTargetResourcePanel(context, engine, scene, clientX, clientY) {
   const frameY = clientY + 40 + frameCellY * BATTLE_TILE;
   const frameWidth = 4 * BATTLE_TILE;
   const framePixelHeight = frameHeight * BATTLE_TILE;
-  const key = `${targetSlot}:${frameCellX}:${frameCellY}:${frameHeight}`;
+  const key = `${panelKey}:${frameCellX}:${frameCellY}:${frameHeight}`;
   const frame = darkenedTargetFrame(
     context, scene, key, frameX, frameY, frameWidth, framePixelHeight,
   );
@@ -1377,15 +1371,14 @@ function drawTargetResourcePanel(context, engine, scene, clientX, clientY) {
   drawText(className, textX + 14 * 8, panelY + 8);
 
   let start = scene.battleTargetPanelStarted;
-  if (!start || scene.battleTargetPanelSlot !== targetSlot) {
+  if (!start || scene.battleTargetPanelKey !== panelKey) {
     start = performance.now();
     scene.battleTargetPanelStarted = start;
     scene.battleTargetPanelSlot = targetSlot;
+    scene.battleTargetPanelKey = panelKey;
   }
   const elapsed = performance.now() - start;
   const progress = Math.max(0, Math.min(1, (elapsed - 100) / 250));
-  const hpDamage = engine._cc_engine_story_battle_attack_damage();
-  const mpDamage = engine._cc_engine_story_battle_attack_mp_damage();
   const displayHp = hp + hpDamage - Math.floor(hpDamage * progress);
   const displayMp = mp + mpDamage - Math.floor(mpDamage * progress);
   const bars = [
@@ -1413,8 +1406,60 @@ function drawTargetResourcePanel(context, engine, scene, clientX, clientY) {
     if (second !== 0xff) drawTargetPanelIcon(context, scene, { itemSlot: 1 }, textX + 0x68, itemY);
   }
   context.restore();
-  context.canvas.dataset.battleTargetPanel = '1';
+  context.canvas.dataset.battleResourcePanel = panelKey;
   context.canvas.dataset.battleTargetSlot = String(targetSlot);
+}
+
+function drawTargetResourcePanel(context, engine, scene, clientX, clientY) {
+  const visible = engine._cc_engine_story_battle_attack_result_visible() !== 0;
+  const slot = engine._cc_engine_story_battle_attack_target();
+  if (!visible || slot < 0) {
+    scene.targetResultFrame = null;
+    delete context.canvas.dataset.battleTargetPanel;
+    return;
+  }
+  drawBattleResourcePanel(context, engine, scene, clientX, clientY, {
+    slot,
+    hpDamage: engine._cc_engine_story_battle_attack_damage(),
+    mpDamage: engine._cc_engine_story_battle_attack_mp_damage(),
+    panelKey: `attack:${slot}`,
+  });
+  context.canvas.dataset.battleTargetPanel = '1';
+}
+
+function drawBattleStatSettlementPanel(context, engine, scene, clientX, clientY) {
+  const serial = engine._cc_engine_story_battle_stat_settlement_serial();
+  if (serial <= 0 ||
+      engine._cc_engine_story_battle_attack_result_visible() !== 0) {
+    delete context.canvas.dataset.battleStatSettlement;
+    delete context.canvas.dataset.battleStatSettlementSlot;
+    return;
+  }
+  let presentation = scene.battleStatSettlement;
+  if (!presentation || presentation.serial !== serial) {
+    presentation = {
+      serial,
+      started: performance.now(),
+      slot: engine._cc_engine_story_battle_stat_settlement_slot(),
+      hpGain: engine._cc_engine_story_battle_stat_settlement_hp_gain(),
+      mpGain: engine._cc_engine_story_battle_stat_settlement_mp_gain(),
+    };
+    scene.battleStatSettlement = presentation;
+  }
+  if (!presentation || presentation.slot < 0 ||
+      performance.now() - presentation.started > 600) {
+    delete context.canvas.dataset.battleStatSettlement;
+    delete context.canvas.dataset.battleStatSettlementSlot;
+    return;
+  }
+  drawBattleResourcePanel(context, engine, scene, clientX, clientY, {
+    slot: presentation.slot,
+    hpDamage: -presentation.hpGain,
+    mpDamage: -presentation.mpGain,
+    panelKey: `settlement:${presentation.serial}`,
+  });
+  context.canvas.dataset.battleStatSettlement = String(serial);
+  context.canvas.dataset.battleStatSettlementSlot = String(presentation.slot);
 }
 
 export function drawNativeScene(context, engine, scene, clientX, clientY) {
@@ -1484,6 +1529,7 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
   drawBattleAttackPresentation(context, engine, scene, clientX, clientY);
   drawBattleRemoval(context, engine, scene, clientX, clientY);
   drawTargetResourcePanel(context, engine, scene, clientX, clientY);
+  drawBattleStatSettlementPanel(context, engine, scene, clientX, clientY);
   drawBattleActionMenu(context, engine, scene, clientX, clientY);
   context.canvas.dataset.sceneMode = String(sceneMode);
   context.canvas.dataset.battleActors = String(battleActors.length);

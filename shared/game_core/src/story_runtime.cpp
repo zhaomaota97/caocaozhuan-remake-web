@@ -1285,6 +1285,240 @@ bool StoryRuntime::battle_actor_has_equipment_category(
   return false;
 }
 
+std::uint32_t StoryRuntime::character_equipment_attribute(
+    const std::array<std::uint8_t, 0x48>& character,
+    std::uint8_t attribute) const noexcept {
+  const auto primary_attribute = [](std::uint8_t category) -> std::uint8_t {
+    if (category < 10 || category == 24) return 0;
+    if (category < 14 || category == 25) return 2;
+    if (category < 18 || category == 26) return 1;
+    switch (category) {
+      case 27: return 3; case 28: return 4; case 29: return 5;
+      case 30: return 6; case 31: return 8; case 32: return 7;
+      default: return 0xff;
+    }
+  };
+  std::uint32_t total = 0;
+  for (std::size_t slot = 0; slot < 3; ++slot) {
+    const auto item = character[0x2e + slot * 3];
+    if (item == 0xff) continue;
+    const auto& row = equipment_items_[item & 0xff];
+    if (primary_attribute(row[1]) == attribute) {
+      if (slot == 2) {
+        total += static_cast<std::uint32_t>(row[4] | (row[5] << 8));
+      } else {
+        const auto base = static_cast<std::uint32_t>(row[4] | (row[5] << 8));
+        const auto growth = static_cast<std::uint32_t>(row[6] | (row[7] << 8));
+        const auto stored_level = character[0x2f + slot * 3];
+        total += row[1] >= 18
+                     ? base
+                     : std::min<std::uint32_t>(
+                           255, base + std::max<int>(
+                                           0, static_cast<int>(stored_level) - 1) *
+                                           growth);
+      }
+    }
+    static constexpr std::array<std::uint8_t, 9> kSecondary{{
+        0, 2, 1, 3, 4, 5, 6, 8, 7}};
+    const auto effect = row[2];
+    if (slot < 2 && row[1] < 18 && (row[1] & 1) != 0 &&
+        effect >= 0x18 && effect <= 0x20 &&
+        kSecondary[effect - 0x18] == attribute) {
+      total += row[3];
+    }
+  }
+  return total & 0xff;
+}
+
+std::uint32_t StoryRuntime::character_maximum_hp(
+    const std::array<std::uint8_t, 0x48>& character) const noexcept {
+  const auto base = static_cast<std::uint32_t>(character[0x1c]) |
+                    (static_cast<std::uint32_t>(character[0x1d]) << 8) |
+                    (static_cast<std::uint32_t>(character[0x1e]) << 16) |
+                    (static_cast<std::uint32_t>(character[0x1f]) << 24);
+  return std::min<std::uint32_t>(
+      500, base + character_equipment_attribute(character, 5));
+}
+
+std::uint32_t StoryRuntime::character_maximum_mp(
+    const std::array<std::uint8_t, 0x48>& character) const noexcept {
+  return std::min<std::uint32_t>(
+      250, character[0x20] + character_equipment_attribute(character, 6));
+}
+
+bool StoryRuntime::gain_character_unit_experience(
+    std::array<std::uint8_t, 0x48>* character,
+    std::uint32_t total_experience) noexcept {
+  if (character == nullptr || !battle_data_loaded_) return false;
+  auto& bytes = *character;
+  const auto unit_id = static_cast<std::uint16_t>(
+      (static_cast<std::uint16_t>(bytes[0]) |
+       (static_cast<std::uint16_t>(bytes[1]) << 8)) &
+      0x0fffu);
+  if (unit_id >= 0x1a || bytes[0x2c] >= 0x32) return false;
+
+  std::uint32_t levels = 0;
+  while (total_experience > 99 && bytes[0x2c] + levels < 0x32) {
+    ++levels;
+    total_experience -= 100;
+  }
+  if (levels != 0) {
+    const auto class_id = static_cast<std::size_t>(bytes[0x2b]);
+    if (class_id >= class_growth_.size()) return false;
+    const auto& growth = class_growth_[class_id];
+    for (std::uint32_t attribute = 0; attribute < 7; ++attribute) {
+      auto increase = static_cast<std::uint32_t>(growth[2 + attribute]);
+      if (attribute < 5) {
+        const auto rank = bytes[0x21 + attribute] < 25   ? 1
+                          : bytes[0x21 + attribute] < 35 ? 2
+                          : bytes[0x21 + attribute] < 45 ? 3
+                                                        : 4;
+        increase = (increase + rank) >> 1;
+      }
+      increase *= levels;
+      const auto limit = attribute < 5 ? 255u : attribute == 5 ? 500u : 250u;
+      if (attribute < 5) {
+        bytes[0x15 + attribute] = static_cast<std::uint8_t>(
+            std::min<std::uint32_t>(limit, bytes[0x15 + attribute] + increase));
+      } else if (attribute == 5) {
+        auto current = static_cast<std::uint32_t>(bytes[0x1c]) |
+                       (static_cast<std::uint32_t>(bytes[0x1d]) << 8) |
+                       (static_cast<std::uint32_t>(bytes[0x1e]) << 16) |
+                       (static_cast<std::uint32_t>(bytes[0x1f]) << 24);
+        current = std::min<std::uint32_t>(limit, current + increase);
+        for (std::size_t index = 0; index < 4; ++index) {
+          bytes[0x1c + index] = static_cast<std::uint8_t>(current >> (index * 8));
+        }
+      } else {
+        bytes[0x20] = static_cast<std::uint8_t>(
+            std::min<std::uint32_t>(limit, bytes[0x20] + increase));
+      }
+    }
+    bytes[0x2c] = static_cast<std::uint8_t>(
+        std::min<std::uint32_t>(0x32, bytes[0x2c] + levels));
+  }
+  bytes[0x2d] = bytes[0x2c] < 0x32
+                    ? static_cast<std::uint8_t>(total_experience)
+                    : std::uint8_t{0xff};
+  return true;
+}
+
+bool StoryRuntime::settle_battle_actor_stats(std::int32_t slot) noexcept {
+  if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size())) {
+    return false;
+  }
+  auto& actor = battle_actors_[slot];
+  if (actor.status_class != 2) return false;
+  const auto& character = characters_[actor.unit_id & 0x1ff];
+  const auto terrain = actor.x < battle_width_ && actor.y < battle_height_
+                           ? battle_terrain_[static_cast<std::size_t>(actor.y) *
+                                                 battle_width_ +
+                                             actor.x]
+                           : std::uint8_t{0xff};
+  const auto related = terrain >= 0x12 && terrain <= 0x16;
+  const auto max_hp = character_maximum_hp(character);
+  const auto max_mp = character_maximum_mp(character);
+  auto current_hp = actor.hp;
+  auto current_mp = actor.mp;
+  std::uint32_t hp_gain = 0;
+  std::uint32_t mp_gain = 0;
+  std::uint32_t unit_experience = 0;
+  std::uint32_t equipment0_experience = 0;
+  std::uint32_t equipment1_experience = 0;
+  if (related) {
+    const std::uint32_t radius = terrain == 0x12   ? 0x19
+                                 : terrain == 0x15 ? 0x0f
+                                                   : 0x14;
+    hp_gain = radius * max_hp / 100;
+  }
+  if (battle_actor_has_equipment_category(slot, 0x12)) {
+    const auto divisor = battle_attack_modifier(slot, 0x12);
+    if (divisor == 0) return false;
+    hp_gain += max_hp / divisor;
+  }
+  if (hp_gain != 0 && max_hp < current_hp + hp_gain) {
+    hp_gain = max_hp > current_hp ? max_hp - current_hp : 0;
+  }
+  if (battle_actor_has_equipment_category(slot, 0x13)) {
+    mp_gain = battle_attack_modifier(slot, 0x13);
+    if (max_mp < current_mp + mp_gain) {
+      mp_gain = max_mp > current_mp ? max_mp - current_mp : 0;
+    }
+  }
+  if (actor.bytes[5] == 0) {
+    const auto attribute8 =
+        std::max<std::uint32_t>(10, character_equipment_attribute(character, 8));
+    if (battle_actor_has_equipment_category(slot, 0x15)) {
+      unit_experience = attribute8 * battle_attack_modifier(slot, 0x15) / 10;
+    }
+    if (battle_actor_has_equipment_category(slot, 0x16)) {
+      equipment0_experience = attribute8 * battle_attack_modifier(slot, 0x16) / 10;
+    }
+    if (battle_actor_has_equipment_category(slot, 0x17)) {
+      equipment1_experience = attribute8 * battle_attack_modifier(slot, 0x17) / 10;
+    }
+  }
+  if (hp_gain != 0 || mp_gain != 0 || unit_experience != 0 ||
+      equipment0_experience != 0 || equipment1_experience != 0) {
+    // 0x45503F centers and clamps the camera before 0x450984 presents the
+    // rolling HP/MP and growth rows.
+    auto camera_steps = battle_camera_path(actor.x, actor.y, true);
+    if (!camera_steps.empty()) {
+      battle_camera_x_ = camera_steps.back().x;
+      battle_camera_y_ = camera_steps.back().y;
+    }
+    battle_stat_settlement_slot_ = slot;
+    battle_stat_settlement_hp_gain_ = static_cast<std::int32_t>(hp_gain);
+    battle_stat_settlement_mp_gain_ = static_cast<std::int32_t>(mp_gain);
+    battle_stat_settlement_unit_experience_ =
+        static_cast<std::int32_t>(unit_experience);
+    battle_stat_settlement_equipment0_experience_ =
+        static_cast<std::int32_t>(equipment0_experience);
+    battle_stat_settlement_equipment1_experience_ =
+        static_cast<std::int32_t>(equipment1_experience);
+    ++battle_stat_settlement_serial_;
+  }
+  current_hp += hp_gain;
+  current_mp += mp_gain;
+  actor.hp = current_hp;
+  actor.mp = current_mp;
+  for (std::size_t index = 0; index < 4; ++index) {
+    actor.bytes[0x10 + index] = static_cast<std::uint8_t>(current_hp >> (index * 8));
+    actor.bytes[0x14 + index] = static_cast<std::uint8_t>(current_mp >> (index * 8));
+  }
+  auto& mutable_character = characters_[actor.unit_id & 0x1ff];
+  (void)gain_character_unit_experience(
+      &mutable_character,
+      static_cast<std::uint32_t>(mutable_character[0x2d]) + unit_experience);
+  const auto add_equipment_experience = [this, &mutable_character,
+                                          unit_id = actor.unit_id](
+                                            std::size_t equipment_slot,
+                                            std::uint32_t gain) {
+    if (equipment_slot > 1 || gain == 0) return;
+    const auto offset = 0x2e + equipment_slot * 3;
+    const auto item = mutable_character[offset];
+    if (item == 0xff) return;
+    const auto& row = equipment_items_[item & 0xff];
+    const auto maximum_level = row[1] < 18 && (row[1] & 1) != 0 ? 9 : 3;
+    auto& level = mutable_character[0x2f + equipment_slot * 3];
+    auto& experience = mutable_character[0x30 + equipment_slot * 3];
+    auto total = static_cast<std::uint32_t>(experience) + gain;
+    while (total > 99 && level < maximum_level) {
+      ++level;
+      total -= 100;
+    }
+    experience = level < maximum_level ? static_cast<std::uint8_t>(total) : 0xff;
+  };
+  add_equipment_experience(0, equipment0_experience);
+  add_equipment_experience(1, equipment1_experience);
+  actor.level = mutable_character[0x2c];
+  actor.max_hp = character_maximum_hp(mutable_character);
+  actor.max_mp = character_maximum_mp(mutable_character);
+  actor.equipment = {{mutable_character[0x2e], mutable_character[0x31],
+                      mutable_character[0x34]}};
+  return true;
+}
+
 std::uint32_t StoryRuntime::battle_attack_modifier(
     std::int32_t slot, std::uint8_t category) const noexcept {
   if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size())) return 0;
@@ -2696,6 +2930,19 @@ bool StoryRuntime::set_battle_actor_hp_for_testing(std::int32_t slot,
   return true;
 }
 
+bool StoryRuntime::set_battle_actor_mp_for_testing(std::int32_t slot,
+                                                   std::uint32_t mp) noexcept {
+  if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size())) {
+    return false;
+  }
+  auto& actor = battle_actors_[slot];
+  actor.mp = mp;
+  for (std::size_t index = 0; index < 4; ++index) {
+    actor.bytes[0x14 + index] = static_cast<std::uint8_t>(mp >> (index * 8));
+  }
+  return true;
+}
+
 bool StoryRuntime::set_battle_actor_agility_for_testing(
     std::int32_t slot, std::uint16_t agility) noexcept {
   if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size())) {
@@ -2705,10 +2952,157 @@ bool StoryRuntime::set_battle_actor_agility_for_testing(
   return true;
 }
 
+bool StoryRuntime::set_battle_actor_equipment_for_testing(
+    std::int32_t slot, std::int32_t equipment_slot,
+    std::uint16_t item) noexcept {
+  if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size()) ||
+      equipment_slot < 0 || equipment_slot > 2 ||
+      (item != 0xff && item >= equipment_items_.size())) {
+    return false;
+  }
+  auto& actor = battle_actors_[slot];
+  auto& character = characters_[actor.unit_id & 0x1ff];
+  const auto offset = 0x2e + static_cast<std::size_t>(equipment_slot) * 3;
+  if (item == 0xff) {
+    character[offset] = 0xff;
+    character[offset + 1] = 0xff;
+    character[offset + 2] = 0xff;
+  } else {
+    character[offset] = static_cast<std::uint8_t>(item);
+    character[offset + 1] = 1;
+    character[offset + 2] = 0;
+  }
+  actor.equipment[static_cast<std::size_t>(equipment_slot)] =
+      static_cast<std::uint8_t>(item);
+  return true;
+}
+
+bool StoryRuntime::set_battle_actor_terrain_for_testing(
+    std::int32_t slot, std::uint8_t terrain) noexcept {
+  if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size())) {
+    return false;
+  }
+  const auto& actor = battle_actors_[slot];
+  if (actor.x >= battle_width_ || actor.y >= battle_height_) return false;
+  const auto index = static_cast<std::size_t>(actor.y) * battle_width_ + actor.x;
+  if (index >= battle_terrain_.size()) return false;
+  battle_terrain_[index] = terrain;
+  return true;
+}
+
+bool StoryRuntime::set_battle_actor_render_mode_for_testing(
+    std::int32_t slot, std::uint8_t render_mode) noexcept {
+  if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size())) {
+    return false;
+  }
+  battle_actors_[slot].bytes[5] = render_mode;
+  battle_actors_[slot].render_mode = render_mode;
+  return true;
+}
+
+bool StoryRuntime::set_battle_actor_unit_for_testing(
+    std::int32_t slot, std::uint16_t unit_id) noexcept {
+  if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size()) ||
+      unit_id >= characters_.size()) {
+    return false;
+  }
+  auto& actor = battle_actors_[slot];
+  actor.unit_id = unit_id;
+  actor.bytes[0] = static_cast<std::uint8_t>(unit_id);
+  actor.bytes[1] = static_cast<std::uint8_t>(unit_id >> 8);
+  const auto& character = characters_[unit_id];
+  actor.class_id = character[0x2b];
+  actor.level = character[0x2c];
+  actor.max_hp = character_maximum_hp(character);
+  actor.max_mp = character_maximum_mp(character);
+  actor.equipment = {{character[0x2e], character[0x31], character[0x34]}};
+  return true;
+}
+
 bool StoryRuntime::begin_battle_removal_for_testing(
     std::int32_t slot, std::uint8_t parameter1,
     std::uint8_t parameter2) noexcept {
   return begin_battle_removal(slot, parameter1, parameter2);
+}
+
+bool StoryRuntime::settle_battle_actor_stats_for_testing(
+    std::int32_t slot) noexcept {
+  return settle_battle_actor_stats(slot);
+}
+
+std::int32_t StoryRuntime::settle_battle_side_stats_for_testing(
+    std::int32_t first_slot, std::int32_t slot_limit) noexcept {
+  if (first_slot < 0 || slot_limit < first_slot ||
+      slot_limit > static_cast<std::int32_t>(battle_actors_.size())) {
+    return -1;
+  }
+  std::int32_t settled = 0;
+  for (auto slot = first_slot; slot < slot_limit; ++slot) {
+    if (settle_battle_actor_stats(slot)) ++settled;
+  }
+  return settled;
+}
+
+std::int32_t StoryRuntime::battle_actor_unit_experience_for_testing(
+    std::int32_t slot) const noexcept {
+  if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size())) {
+    return -1;
+  }
+  const auto& actor = battle_actors_[slot];
+  return characters_[actor.unit_id & 0x1ff][0x2d];
+}
+
+std::int32_t StoryRuntime::battle_actor_equipment_level_for_testing(
+    std::int32_t slot, std::int32_t equipment_slot) const noexcept {
+  if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size()) ||
+      equipment_slot < 0 || equipment_slot > 2) {
+    return -1;
+  }
+  const auto& actor = battle_actors_[slot];
+  return characters_[actor.unit_id & 0x1ff]
+                    [0x2f + static_cast<std::size_t>(equipment_slot) * 3];
+}
+
+std::int32_t StoryRuntime::battle_actor_equipment_experience_for_testing(
+    std::int32_t slot, std::int32_t equipment_slot) const noexcept {
+  if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size()) ||
+      equipment_slot < 0 || equipment_slot > 2) {
+    return -1;
+  }
+  const auto& actor = battle_actors_[slot];
+  return characters_[actor.unit_id & 0x1ff]
+                    [0x30 + static_cast<std::size_t>(equipment_slot) * 3];
+}
+
+std::int32_t StoryRuntime::battle_actor_character_byte_for_testing(
+    std::int32_t slot, std::int32_t offset) const noexcept {
+  if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size()) ||
+      offset < 0 || offset >= 0x48) {
+    return -1;
+  }
+  const auto& actor = battle_actors_[slot];
+  return characters_[actor.unit_id & 0x1ff][static_cast<std::size_t>(offset)];
+}
+
+bool StoryRuntime::set_equipment_item_byte_for_testing(
+    std::int32_t item, std::int32_t offset, std::uint8_t value) noexcept {
+  if (item < 0 || item >= static_cast<std::int32_t>(equipment_items_.size()) ||
+      offset < 0 || offset >= static_cast<std::int32_t>(equipment_items_[0].size())) {
+    return false;
+  }
+  equipment_items_[static_cast<std::size_t>(item)]
+                  [static_cast<std::size_t>(offset)] = value;
+  return true;
+}
+
+std::int32_t StoryRuntime::equipment_item_byte_for_testing(
+    std::int32_t item, std::int32_t offset) const noexcept {
+  if (item < 0 || item >= static_cast<std::int32_t>(equipment_items_.size()) ||
+      offset < 0 || offset >= static_cast<std::int32_t>(equipment_items_[0].size())) {
+    return -1;
+  }
+  return equipment_items_[static_cast<std::size_t>(item)]
+                         [static_cast<std::size_t>(offset)];
 }
 
 std::uint32_t StoryRuntime::argument_word(const Instruction& instruction, std::uint16_t tag,
@@ -3279,7 +3673,15 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
       }
       palette_resource_ = map_resource_;
       scene_ready_ = true;
-      if (scene_mode_ == 3) rebuild_battle_actors();
+      if (scene_mode_ == 3) {
+        rebuild_battle_actors();
+        // 0x44ED93 runs the friendly status/damage prelude and then 0x43CDDD
+        // over slots 0..0x22 before 0x44E0D9 returns control to the player.
+        for (std::int32_t slot = 0; slot < 0x23; ++slot) {
+          (void)settle_battle_actor_stats(slot);
+        }
+        initialize_battle_camera();
+      }
       return;
     }
     case 48: {

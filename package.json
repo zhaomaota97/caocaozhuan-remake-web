@@ -17,6 +17,7 @@
     "test:combo-lethal": "node ./web-native/tests/combo_lethal_browser.mjs",
     "test:removal": "node ./web-native/tests/removal_browser.mjs",
     "test:removal-modes": "node ./web-native/tests/removal_modes_browser.mjs",
+    "test:stat-settlement": "node ./web-native/tests/stat_settlement_browser.mjs",
     "test:e5": "node ./web-native/tests/e5_container.mjs"
   },
   "devDependencies": {
