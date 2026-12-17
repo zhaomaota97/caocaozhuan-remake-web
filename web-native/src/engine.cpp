@@ -1424,6 +1424,26 @@ EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_chapter_banner_text_size() noe
   return g_application.story().chapter_banner_text_size();
 }
 
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_battle_opening_active() noexcept {
+  return g_application.story().battle_opening_active() ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::uint32_t cc_engine_story_battle_opening_elapsed_ms() noexcept {
+  return g_application.story().battle_opening_elapsed_ms();
+}
+
+EMSCRIPTEN_KEEPALIVE std::uint32_t cc_engine_story_battle_opening_duration_ms() noexcept {
+  return caocao::game::StoryRuntime::battle_opening_duration_ms();
+}
+
+EMSCRIPTEN_KEEPALIVE const std::uint8_t* cc_engine_story_battle_opening_text() noexcept {
+  return g_application.story().battle_opening_text();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_battle_opening_text_size() noexcept {
+  return caocao::game::StoryRuntime::battle_opening_text_size();
+}
+
 std::int32_t cc_engine_story_battle_camera_x() noexcept {
   return g_application.story().battle_camera_x();
 }

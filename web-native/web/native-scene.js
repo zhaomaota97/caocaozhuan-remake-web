@@ -2157,6 +2157,7 @@ export async function loadNativeScene(engine) {
     conditionGlyph32,
     conditionGlyph48,
     conditionGlyph64,
+    openingGlyph48,
     battleMapNames,
   ] = await Promise.all([
     loadJsonAsset('map-data/native-battle-phase-glyphs-48.json'),
@@ -2165,6 +2166,7 @@ export async function loadNativeScene(engine) {
     loadJsonAsset('map-data/native-battle-condition-gdi-glyphs-32.json'),
     loadJsonAsset('map-data/native-battle-condition-gdi-glyphs-48.json'),
     loadJsonAsset('map-data/native-battle-condition-gdi-glyphs-64.json'),
+    loadJsonAsset('map-data/native-battle-opening-glyphs-48.json'),
     loadJsonAsset('battle-map-names.json'),
   ]);
   const phaseFonts = new Map([
@@ -2172,6 +2174,11 @@ export async function loadNativeScene(engine) {
     [phaseGlyph64.dib.height, makeBattlePhaseFont(phaseGlyph64)],
   ]);
   const titleFont = makeBattlePhaseFont(titleGlyph);
+  const openingFont = {
+    ...makeBattlePhaseFont(openingGlyph48),
+    cropTop: openingGlyph48.verticalOffset,
+    outputHeight: openingGlyph48.dib.height - openingGlyph48.verticalOffset,
+  };
   const conditionFonts = new Map(
     [conditionGlyph32, conditionGlyph48, conditionGlyph64].map((glyphs) => [
       glyphs.dib.height,
@@ -2193,6 +2200,7 @@ export async function loadNativeScene(engine) {
   const battlePhaseTextCache = new Map();
   const battleConditionMaskCache = new Map();
   const battleConditionImageCache = new Map();
+  const battleOpeningMaskCache = new Map();
   const battleEntryTitleCache = new Map();
   const battleEntryTitleContainers = {};
   let battleEntryTitle = null;
@@ -2892,6 +2900,45 @@ export async function loadNativeScene(engine) {
     },
     setBattleEntryTitlePending(value) {
       battleEntryTitlePending = Boolean(value);
+    },
+    drawBattleOpeningBanner(context, engine, clientX, clientY) {
+      if (!engine._cc_engine_story_battle_opening_active()) return false;
+      const pointer = engine._cc_engine_story_battle_opening_text();
+      const size = engine._cc_engine_story_battle_opening_text_size();
+      const raw = engine.HEAPU8.slice(pointer, pointer + size);
+      const viewX = clientX;
+      const viewY = clientY + 40;
+      context.save();
+      context.beginPath();
+      context.rect(viewX, viewY, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
+      context.clip();
+      // 0x451CEA installs the native alternating 0x1F overlay before the
+      // paired edge columns and final top-to-bottom rows reveal the view.
+      const overlay = nativePaletteRgb(activePalette, 0x1f);
+      context.fillStyle = battleConditionPattern(context, overlay);
+      context.fillRect(viewX, viewY, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
+
+      // 0x41ECF8 advances the shared client rectangle by 2 then 1 pixels for
+      // the 0x18/0x15 passes. The final 0x41E9B4 bitmap starts at (3,3).
+      const cacheKey = `opening:${Array.from(raw).join(',')}`;
+      let mask = battleOpeningMaskCache.get(cacheKey);
+      if (!mask) {
+        mask = makeRawGlyphTextMask(raw, openingFont);
+        mask.cacheKey = cacheKey;
+        battleOpeningMaskCache.set(cacheKey, mask);
+      }
+      const x = viewX + Math.trunc((BATTLE_VIEW_WIDTH - mask.width) / 2);
+      const y = viewY + Math.trunc((BATTLE_VIEW_HEIGHT - mask.height) / 2);
+      for (const [paletteIndex, offset] of [[0x18, 2], [0x15, 3], [0x12, 3]]) {
+        const rgb = nativePaletteRgb(activePalette, paletteIndex);
+        context.drawImage(
+          this.battleConditionImage(mask, `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`),
+          x + offset,
+          y + offset,
+        );
+      }
+      context.restore();
+      return true;
     },
     drawChapterBanner(context, engine, clientX, clientY) {
       if (!engine._cc_engine_story_chapter_banner_active()) return false;
@@ -5248,6 +5295,13 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
     drawBattleStatSettlementPanel(context, engine, scene, clientX, clientY);
     drawBattleActionMenu(context, engine, scene, clientX, clientY);
     drawBattlePhaseTransition(context, engine, scene, clientX, clientY);
+    if (scene.drawBattleOpeningBanner(context, engine, clientX, clientY)) {
+      context.canvas.dataset.battleOpening = String(
+        engine._cc_engine_story_battle_opening_elapsed_ms(),
+      );
+    } else {
+      delete context.canvas.dataset.battleOpening;
+    }
   } else {
     delete context.canvas.dataset.battleActionMenu;
     delete context.canvas.dataset.battleResourcePanel;

@@ -17,6 +17,13 @@ constexpr std::uint32_t kChapterLabelTicks = 20;
 constexpr std::uint32_t kChapterTitleTicks = 40;
 constexpr std::uint32_t kNativeTickMs = 20;
 constexpr std::uint32_t kBattleConditionTicks = 20;
+constexpr std::uint32_t kBattleOpeningTicks = 0x14;
+constexpr std::uint32_t kNativeClockTickMs = 50;
+
+// Ekd5.exe:0x48E1C8 captured for 0x44BAC2. Keep the source GBK bytes intact;
+// the Canvas adapter selects glyphs from the native 48-pixel font bank.
+constexpr std::array<std::uint8_t, 8> kBattleOpeningText{{
+    0xbf, 0xaa, 0xca, 0xbc, 0xd7, 0xf7, 0xd5, 0xbd}};
 
 // Ekd5.exe:0x48B920 effect resource definitions, consumed by 0x42A4F5.
 // Subtype zero is the only multi-frame movement cycle; subtypes 1..0x11 are
@@ -1958,7 +1965,7 @@ std::vector<std::uint8_t> StoryRuntime::battle_ai_action_order(
 bool StoryRuntime::can_end_player_turn() const noexcept {
   return scene_mode_ == 3 && !scenario_opening_active_ && !battle_ai_active_ &&
          !dialogue_visible_ && !choice_visible_ && unsupported_opcode_ < 0 &&
-         !ui_media_active() && !chapter_banner_active() &&
+         !ui_media_active() && !presentation_overlay_active() &&
          battle_phase_ >= 0 && battle_phase_ <= 4;
 }
 
@@ -1983,7 +1990,7 @@ bool StoryRuntime::has_unacted_friendly() const noexcept {
   if (scene_mode_ != 3 || scenario_opening_active_ || battle_ai_active_ ||
       dialogue_visible_ ||
       choice_visible_ || unsupported_opcode_ >= 0 || ui_media_active() ||
-      chapter_banner_active()) {
+      presentation_overlay_active()) {
     return false;
   }
   for (std::int32_t slot = 0; slot < 0x23; ++slot) {
@@ -3484,7 +3491,7 @@ bool StoryRuntime::execute_scenario_battle_outcome() noexcept {
   if (battle_outcome_resolved_ || scene_mode_ != 3 ||
       dialogue_visible_ || choice_visible_ || victory_reward_visible_ ||
       unsupported_opcode_ >= 0 || ui_media_active() ||
-      chapter_banner_active()) {
+      presentation_overlay_active()) {
     return false;
   }
   std::int32_t branch = -1;
@@ -3684,6 +3691,8 @@ void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
   chapter_banner_style_ = 0;
   chapter_banner_deadline_ms_ = 0;
   chapter_banner_text_.clear();
+  battle_opening_active_ = false;
+  battle_opening_started_ms_ = 0;
   chapter_phase_ = 0;
   battle_outcome_ = 0;
   battle_outcome_resolved_ = false;
@@ -3790,6 +3799,10 @@ void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
 }
 
 void StoryRuntime::start() noexcept {
+  start(0);
+}
+
+void StoryRuntime::start(std::uint32_t now_ms) noexcept {
   if (!loaded_ || segments_.empty() || segments_.front().empty()) return;
   const bool preserve_common_state = continuation_start_;
   const auto victory_target_active = battle_outcome_enemy_active_;
@@ -3797,6 +3810,7 @@ void StoryRuntime::start() noexcept {
   const auto defeat_target_active = battle_outcome_friendly_active_;
   const auto defeat_target_unit = battle_outcome_friendly_unit_;
   reset_execution(preserve_common_state);
+  update_ms_ = now_ms;
   // The E-partition scenario object outlives each EEX start reset in the
   // native loader. Keep its two target records until the next scenario object
   // is installed.
@@ -3835,7 +3849,7 @@ bool StoryRuntime::player_command_ready() const noexcept {
          !dialogue_visible_ && !choice_visible_ && unsupported_opcode_ < 0 &&
          !battle_condition_.active &&
          !victory_reward_visible_ && !ui_media_active() &&
-         !chapter_banner_active() &&
+         !presentation_overlay_active() &&
          (scenario_opening_stage_ == 0 || scenario_opening_stage_ == 7);
 }
 
@@ -3858,6 +3872,29 @@ void StoryRuntime::update_chapter_banner(std::uint32_t now_ms) noexcept {
     return;
   }
   chapter_banner_phase_ = -1;
+  if (started_ && !complete_ && !dialogue_visible_ && !choice_visible_ &&
+      !party_selection_pending_ && unsupported_opcode_ < 0 &&
+      !battle_condition_.active && !victory_reward_visible_ && !motion_.active &&
+      !ui_media_active()) {
+    run_until_block();
+  }
+}
+
+const std::uint8_t* StoryRuntime::battle_opening_text() const noexcept {
+  return kBattleOpeningText.data();
+}
+
+std::int32_t StoryRuntime::battle_opening_text_size() noexcept {
+  return static_cast<std::int32_t>(kBattleOpeningText.size());
+}
+
+void StoryRuntime::update_battle_opening(std::uint32_t now_ms) noexcept {
+  if (!battle_opening_active_) return;
+  if (static_cast<std::int32_t>(now_ms - battle_opening_started_ms_) <
+      static_cast<std::int32_t>(kBattleOpeningTicks * kNativeClockTickMs)) {
+    return;
+  }
+  battle_opening_active_ = false;
   if (started_ && !complete_ && !dialogue_visible_ && !choice_visible_ &&
       !party_selection_pending_ && unsupported_opcode_ < 0 &&
       !battle_condition_.active && !victory_reward_visible_ && !motion_.active &&
@@ -3953,6 +3990,10 @@ void StoryRuntime::update(std::uint32_t now_ms) noexcept {
     if (static_cast<std::int32_t>(now_ms - battle_condition_.next_tick_ms) >= 0) {
       advance_battle_condition_tick();
     }
+    return;
+  }
+  if (battle_opening_active()) {
+    update_battle_opening(now_ms);
     return;
   }
   if (chapter_banner_active()) {
@@ -4056,7 +4097,7 @@ void StoryRuntime::set_pointer(std::int32_t client_x, std::int32_t client_y) noe
   // transactions replace it with the native hand/edge resources below.
   cursor_mode_ = 0x0c;
   if (victory_reward_visible_ || battle_condition_.active ||
-      ui_media_active() || chapter_banner_active()) {
+      ui_media_active() || presentation_overlay_active()) {
     battle_hover_x_ = -1;
     battle_hover_y_ = -1;
     battle_hover_slot_ = -1;
@@ -4151,7 +4192,7 @@ bool StoryRuntime::scroll_battlefield_camera(std::int32_t horizontal,
       battle_ai_active_ || battle_action_menu_visible_ ||
       battle_phase_ == 5 || battle_phase_ == 6 || battle_phase_ == 7 ||
       victory_reward_visible_ || battle_condition_.active ||
-      ui_media_active() || chapter_banner_active()) {
+      ui_media_active() || presentation_overlay_active()) {
     return false;
   }
   const auto old_x = battle_camera_x_;
@@ -4165,7 +4206,7 @@ bool StoryRuntime::scroll_battlefield_camera(std::int32_t horizontal,
 
 void StoryRuntime::pointer_down() noexcept {
   if (victory_reward_visible_ || battle_condition_.active ||
-      ui_media_active() || chapter_banner_active()) return;
+      ui_media_active() || presentation_overlay_active()) return;
   if (story_text_wait_active_) {
     finish_story_text_wait();
     return;
@@ -4184,7 +4225,7 @@ void StoryRuntime::pointer_down() noexcept {
 
 void StoryRuntime::pointer_up() noexcept {
   if (victory_reward_visible_ || battle_condition_.active ||
-      ui_media_active() || chapter_banner_active()) return;
+      ui_media_active() || presentation_overlay_active()) return;
   if (scene_mode_ == 3 && battle_ai_active_) return;
   if (scene_mode_ == 3 && !dialogue_visible_ && !choice_visible_ &&
       battle_phase_ == 3 && battle_action_menu_visible_) {
@@ -4722,7 +4763,7 @@ const std::string* StoryRuntime::argument_string(const Instruction& instruction)
 }
 
 void StoryRuntime::run_until_block() noexcept {
-  if (victory_reward_visible_ || ui_media_active() || chapter_banner_active() ||
+  if (victory_reward_visible_ || ui_media_active() || presentation_overlay_active() ||
       story_portrait_motion_.active || story_portrait_dismissal_.active ||
       story_text_wait_active_ || battle_condition_.active ||
       battle_removal_slot_ >= 0 || battle_removal_scripted_ ||
@@ -4751,7 +4792,7 @@ void StoryRuntime::run_until_block() noexcept {
     }
     execute_instruction(node.instruction);
     if (dialogue_visible_ || complete_ || party_selection_pending_ ||
-        victory_reward_visible_ || ui_media_active() || chapter_banner_active() ||
+        victory_reward_visible_ || ui_media_active() || presentation_overlay_active() ||
         unsupported_opcode_ >= 0 || motion_.active ||
         story_portrait_motion_.active || story_portrait_dismissal_.active ||
         story_text_wait_active_ || battle_condition_.active ||
@@ -7056,6 +7097,14 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
       return;
     case 89:
       apply_victory_reward(instruction);
+      return;
+    case 90:
+      // 0x416C97 -> 0x44BAC2. The native function draws the battlefield
+      // opening strips, renders the captured 0x48E1C8 text, waits twenty
+      // 50 ms ticks, then restores the viewport before the script queue moves.
+      battle_opening_active_ = true;
+      battle_opening_started_ms_ = update_ms_;
+      reset_battle_interaction();
       return;
     case 83:
       apply_retirement_83(instruction);

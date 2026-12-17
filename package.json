@@ -13,6 +13,7 @@
     "test:scenario-assets": "node ./web-native/tests/scenario_assets.mjs",
     "test:story": "node ./web-native/tests/story_branch_selection.mjs",
     "test:browser": "node ./web-native/tests/browser_smoke.mjs",
+    "test:battle-opening": "node ./web-native/tests/battle_opening_browser.mjs",
     "test:appmenu": "node ./web-native/tests/appmenu_browser.mjs",
     "test:save-load": "node ./web-native/tests/save_load_browser.mjs",
     "test:battle": "node ./web-native/tests/battle_interaction_browser.mjs",

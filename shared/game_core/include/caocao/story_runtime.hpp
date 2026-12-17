@@ -226,6 +226,7 @@ class StoryRuntime {
                   std::string* error = nullptr);
   void reset() noexcept;
   void start() noexcept;
+  void start(std::uint32_t now_ms) noexcept;
   void begin_scenario_opening() noexcept;
   void update(std::uint32_t now_ms) noexcept;
   void advance_dialogue() noexcept;
@@ -332,6 +333,20 @@ class StoryRuntime {
   bool chapter_banner_active() const noexcept {
     return chapter_banner_phase_ >= 0;
   }
+  // 0x44BAC2 battlefield-opening presentation reached from opcode 90.
+  bool battle_opening_active() const noexcept {
+    return battle_opening_active_;
+  }
+  std::uint32_t battle_opening_elapsed_ms() const noexcept {
+    if (!battle_opening_active_) return 0;
+    const auto elapsed = update_ms_ - battle_opening_started_ms_;
+    return elapsed < kBattleOpeningDurationMs ? elapsed : kBattleOpeningDurationMs;
+  }
+  static constexpr std::uint32_t battle_opening_duration_ms() noexcept {
+    return kBattleOpeningDurationMs;
+  }
+  const std::uint8_t* battle_opening_text() const noexcept;
+  static std::int32_t battle_opening_text_size() noexcept;
   std::int32_t chapter_banner_phase() const noexcept {
     return chapter_banner_phase_;
   }
@@ -849,6 +864,10 @@ class StoryRuntime {
 
   void run_until_block() noexcept;
   void update_chapter_banner(std::uint32_t now_ms) noexcept;
+  void update_battle_opening(std::uint32_t now_ms) noexcept;
+  bool presentation_overlay_active() const noexcept {
+    return chapter_banner_active() || battle_opening_active_;
+  }
   bool branch_matches(const std::vector<Instruction>& predicates) noexcept;
   bool enter_conditional(const Node& node, ExecutionFrame* frame) noexcept;
   bool condition_true(const Instruction& condition) noexcept;
@@ -1093,6 +1112,9 @@ class StoryRuntime {
   std::uint32_t chapter_banner_deadline_ms_{0};
   std::string chapter_banner_text_;
   std::int32_t chapter_phase_{0};
+  static constexpr std::uint32_t kBattleOpeningDurationMs = 20u * 50u;
+  bool battle_opening_active_{false};
+  std::uint32_t battle_opening_started_ms_{0};
   std::int32_t battle_outcome_{0};
   bool battle_outcome_resolved_{false};
   std::uint8_t battle_state_byte_{0};

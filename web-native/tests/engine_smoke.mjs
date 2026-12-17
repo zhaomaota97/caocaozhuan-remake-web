@@ -150,6 +150,7 @@ engine._cc_engine_update(5000);
 assert.equal(engine._cc_engine_stage(), 2, "LOGO.AVI follows the 3000 ms hold");
 
 engine._cc_engine_media_finished(1, 6000);
+const storyStartTime = 6000;
 assert.equal(engine._cc_engine_stage(), 3, "LOGO completion opens the application menu");
 assert.equal(engine._cc_engine_menu_visible(), 1);
 assert.equal(engine._cc_engine_take_audio(), 1);
@@ -232,11 +233,11 @@ const storyMapEffectIndex = (identity) => Array.from(
     engine._cc_engine_story_map_effect_identity(index) === identity,
 );
 
-engine._cc_engine_update(49);
+engine._cc_engine_update(storyStartTime + 49);
 assert.equal(engine._cc_engine_story_map_effect_y(0), 5,
   "motion waits for the 50 ms tick");
 for (let tick = 1; tick <= 128; tick += 1) {
-  engine._cc_engine_update(tick * 50);
+  engine._cc_engine_update(storyStartTime + tick * 50);
   if (tick <= 4) {
     assert.equal(
       engine._cc_engine_story_map_effect_frame(0),
@@ -321,7 +322,7 @@ assert.equal(engine._cc_engine_audio_id(), 0);
 assert.equal(engine._cc_engine_take_audio(), 1);
 assert.equal(engine._cc_engine_audio_type(), 2, "new game stops startup track 0x12");
 
-let storyTime = 128 * 50;
+let storyTime = storyStartTime + 128 * 50;
 for (let index = 0; index < 5000 && !engine._cc_engine_story_choice_visible(); index += 1) {
   storyTime += 50;
   engine._cc_engine_update(storyTime);

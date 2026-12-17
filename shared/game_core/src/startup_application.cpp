@@ -263,6 +263,7 @@ void StartupApplication::update(std::uint32_t now_ms) noexcept {
 }
 
 void StartupApplication::media_finished(std::int32_t media, std::uint32_t now_ms) noexcept {
+  now_ms_ = now_ms;
   if (media == 0 && stage_ == Stage::press_video) {
     enter_third_wave(now_ms);
   } else if (media == 1 && stage_ == Stage::logo_video) {
@@ -328,7 +329,7 @@ bool StartupApplication::load_queued_story(const std::uint8_t* data, std::size_t
   queued_story_selector_ = -1;
   queued_story_asset_.clear();
   story_completion_handled_ = false;
-  story_.start();
+  story_.start(now_ms_);
   if (scenario == 0) story_.begin_scenario_opening();
   top_menu_enabled_ = true;
   return true;
@@ -695,7 +696,7 @@ void StartupApplication::pointer_up() noexcept {
     menu_visible_ = false;
     hovered_menu_ = -1;
     stage_ = Stage::opening_scene;
-    story_.start();
+    story_.start(now_ms_);
     top_menu_enabled_ = true;
   }
 }
