@@ -133,6 +133,7 @@ class StartupApplication {
   Rect native_dialog_message_rect() const noexcept {
     return native_dialog_message_rect_;
   }
+  const char* native_dialog_message() const noexcept;
   Rect native_dialog_confirm_button_rect() const noexcept {
     return native_dialog_confirm_button_rect_;
   }
@@ -359,6 +360,7 @@ class StartupApplication {
   std::array<std::string, kNativeSaveSlotCount> native_save_slot_descriptions_{};
   std::int32_t save_list_return_resource_{0};
   std::int32_t pending_storage_request_{kNativeStorageNone};
+  std::int32_t active_storage_request_{kNativeStorageNone};
   std::int32_t native_storage_request_slot_{-1};
   std::string native_dialog_confirm_message_;
   std::string native_dialog_message_override_;

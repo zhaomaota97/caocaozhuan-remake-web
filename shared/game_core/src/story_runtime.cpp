@@ -700,6 +700,80 @@ void StoryRuntime::apply_class_level(
   }
 }
 
+void StoryRuntime::synchronize_battle_actor_from_bytes(
+    StoryBattleActorState* actor) noexcept {
+  if (actor == nullptr) return;
+  actor->unit_id = static_cast<std::uint16_t>(actor->bytes[0]) |
+                   (static_cast<std::uint16_t>(actor->bytes[1]) << 8);
+  actor->status_class = actor->bytes[0x0c];
+  actor->render_mode = actor->bytes[5];
+  actor->x = actor->bytes[6];
+  actor->y = actor->bytes[7];
+  actor->flags = actor->bytes[0x0d];
+  actor->direction = actor->bytes[0x0f];
+  actor->action_mode = actor->bytes[0x0e];
+  const auto& character = characters_[actor->unit_id & 0x1ff];
+  actor->class_id = character[0x2b];
+  actor->level = character[0x2c];
+  actor->equipment = {{character[0x2e], character[0x31], character[0x34]}};
+  actor->resource = resource_for_battle_actor(character, actor->render_mode);
+  actor->hp = static_cast<std::uint32_t>(actor->bytes[0x10]) |
+              (static_cast<std::uint32_t>(actor->bytes[0x11]) << 8) |
+              (static_cast<std::uint32_t>(actor->bytes[0x12]) << 16) |
+              (static_cast<std::uint32_t>(actor->bytes[0x13]) << 24);
+  actor->mp = static_cast<std::uint32_t>(actor->bytes[0x14]) |
+              (static_cast<std::uint32_t>(actor->bytes[0x15]) << 8) |
+              (static_cast<std::uint32_t>(actor->bytes[0x16]) << 16) |
+              (static_cast<std::uint32_t>(actor->bytes[0x17]) << 24);
+  const auto primary_attribute = [](std::uint8_t category) -> std::uint8_t {
+    if (category < 10 || category == 24) return 0;
+    if (category < 14 || category == 25) return 2;
+    if (category < 18 || category == 26) return 1;
+    switch (category) {
+      case 27: return 3; case 28: return 4; case 29: return 5;
+      case 30: return 6; case 31: return 8; case 32: return 7;
+      default: return 0xff;
+    }
+  };
+  const auto equipment_total = [this, &primary_attribute, &character](
+                                   std::uint8_t attribute) -> std::uint32_t {
+    std::uint32_t total = 0;
+    for (std::size_t slot = 0; slot < 3; ++slot) {
+      const auto item = character[0x2e + slot * 3];
+      if (item == 0xff) continue;
+      const auto& row = equipment_items_[item & 0xff];
+      const auto category = row[1];
+      if (primary_attribute(category) == attribute) {
+        const auto base = static_cast<std::uint32_t>(row[4] | (row[5] << 8));
+        const auto growth = static_cast<std::uint32_t>(row[6] | (row[7] << 8));
+        total += slot == 2 || row[1] >= 18
+                     ? base
+                     : std::min<std::uint32_t>(
+                           255, base + std::max<int>(
+                                             0, static_cast<int>(
+                                                    character[0x2f + slot * 3]) - 1) *
+                                     growth);
+      }
+      static constexpr std::array<std::uint8_t, 9> kSecondary{{
+          0, 2, 1, 3, 4, 5, 6, 8, 7}};
+      const auto effect = row[2];
+      if (slot < 2 && category < 18 && (category & 1) != 0 &&
+          effect >= 0x18 && effect <= 0x20 &&
+          kSecondary[effect - 0x18] == attribute) {
+        total += row[3];
+      }
+    }
+    return total & 0xff;
+  };
+  const auto base_hp = static_cast<std::uint32_t>(character[0x1c]) |
+                       (static_cast<std::uint32_t>(character[0x1d]) << 8) |
+                       (static_cast<std::uint32_t>(character[0x1e]) << 16) |
+                       (static_cast<std::uint32_t>(character[0x1f]) << 24);
+  actor->max_hp = std::min<std::uint32_t>(500, base_hp + equipment_total(5));
+  actor->max_mp = std::min<std::uint32_t>(
+      250, character[0x20] + equipment_total(6));
+}
+
 void StoryRuntime::rebuild_battle_actors() noexcept {
   for (std::size_t slot = 0; slot < battle_actors_.size(); ++slot) {
     auto& actor = battle_actors_[slot];
@@ -1656,6 +1730,86 @@ bool StoryRuntime::load_continuation(const std::uint8_t* data, std::size_t size,
   selected_choice_ = selected_choice;
   continuation_start_ = true;
   return true;
+}
+
+bool StoryRuntime::import_native_save_characters(
+    const std::uint8_t* data, std::size_t size) noexcept {
+  const auto expected = characters_.size() * characters_[0].size();
+  if (data == nullptr || size != expected) return false;
+  std::memcpy(characters_.data(), data, expected);
+  return true;
+}
+
+bool StoryRuntime::import_native_save_battle(
+    const std::uint8_t* actors, std::size_t actor_size,
+    const std::uint8_t* occupancy, std::size_t occupancy_size) noexcept {
+  const auto expected_actors =
+      battle_actors_.size() * battle_actors_[0].bytes.size();
+  if (actors == nullptr || actor_size != expected_actors ||
+      occupancy == nullptr || occupancy_size != 0x640) {
+    return false;
+  }
+  for (std::size_t slot = 0; slot < battle_actors_.size(); ++slot) {
+    auto& actor = battle_actors_[slot];
+    std::memcpy(actor.bytes.data(), actors + slot * actor.bytes.size(),
+                actor.bytes.size());
+    synchronize_battle_actor_from_bytes(&actor);
+  }
+  battle_occupancy_.assign(occupancy, occupancy + occupancy_size);
+  return true;
+}
+
+bool StoryRuntime::import_native_save_scenario_records(
+    const std::uint8_t* data, std::size_t size) noexcept {
+  const auto expected = scenario_records_.size() * scenario_records_[0].bytes.size();
+  if (data == nullptr || size != expected) return false;
+  std::memcpy(scenario_records_.data(), data, expected);
+  return true;
+}
+
+bool StoryRuntime::import_native_save_script_flags(
+    const std::uint8_t* data, std::size_t size) noexcept {
+  constexpr std::size_t kNativeFlagCount = 0x800;
+  if (data == nullptr || size != kNativeFlagCount * sizeof(std::uint32_t)) {
+    return false;
+  }
+  for (std::size_t index = 0; index < flags_.size(); ++index) {
+    flags_[index] = static_cast<std::uint32_t>(data[index * 4]) |
+                    (static_cast<std::uint32_t>(data[index * 4 + 1]) << 8) |
+                    (static_cast<std::uint32_t>(data[index * 4 + 2]) << 16) |
+                    (static_cast<std::uint32_t>(data[index * 4 + 3]) << 24);
+  }
+  return true;
+}
+
+const std::uint8_t* StoryRuntime::character_bytes(
+    std::int32_t index) const noexcept {
+  return index >= 0 && index < static_cast<std::int32_t>(characters_.size())
+             ? characters_[static_cast<std::size_t>(index)].data()
+             : nullptr;
+}
+
+const std::uint8_t* StoryRuntime::battle_actor_bytes(
+    std::int32_t slot) const noexcept {
+  return slot >= 0 && slot < static_cast<std::int32_t>(battle_actors_.size())
+             ? battle_actors_[static_cast<std::size_t>(slot)].bytes.data()
+             : nullptr;
+}
+
+const std::uint8_t* StoryRuntime::battle_occupancy_bytes() const noexcept {
+  return battle_occupancy_.data();
+}
+
+const std::uint8_t* StoryRuntime::scenario_record_bytes(
+    std::int32_t index) const noexcept {
+  return index >= 0 && index < static_cast<std::int32_t>(scenario_records_.size())
+             ? scenario_records_[static_cast<std::size_t>(index)].bytes.data()
+             : nullptr;
+}
+
+std::uint32_t StoryRuntime::script_flag(std::int32_t index) const noexcept {
+  return index >= 0 && index < static_cast<std::int32_t>(flags_.size())
+             ? flags_[static_cast<std::size_t>(index)] : 0;
 }
 
 void StoryRuntime::reset() noexcept {

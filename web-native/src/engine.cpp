@@ -387,6 +387,66 @@ std::int32_t cc_engine_story_actor_count() noexcept {
   return g_application.story().actor_count();
 }
 
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_save_level() noexcept {
+  return g_application.story().save_level();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_save_map_id() noexcept {
+  return g_application.story().save_map_id();
+}
+
+EMSCRIPTEN_KEEPALIVE const std::uint8_t* cc_engine_story_character_bytes(
+    std::int32_t index) noexcept {
+  return g_application.story().character_bytes(index);
+}
+
+EMSCRIPTEN_KEEPALIVE const std::uint8_t* cc_engine_story_battle_actor_bytes(
+    std::int32_t slot) noexcept {
+  return g_application.story().battle_actor_bytes(slot);
+}
+
+EMSCRIPTEN_KEEPALIVE const std::uint8_t* cc_engine_story_battle_occupancy_bytes()
+    noexcept {
+  return g_application.story().battle_occupancy_bytes();
+}
+
+EMSCRIPTEN_KEEPALIVE const std::uint8_t* cc_engine_story_scenario_record_bytes(
+    std::int32_t index) noexcept {
+  return g_application.story().scenario_record_bytes(index);
+}
+
+EMSCRIPTEN_KEEPALIVE std::uint32_t cc_engine_story_script_flag(
+    std::int32_t index) noexcept {
+  return g_application.story().script_flag(index);
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_import_save_characters(
+    const std::uint8_t* data, std::int32_t size) noexcept {
+  return g_application.story().import_native_save_characters(
+      data, static_cast<std::size_t>(size)) ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_import_save_battle(
+    const std::uint8_t* actors, std::int32_t actor_size,
+    const std::uint8_t* occupancy, std::int32_t occupancy_size) noexcept {
+  return g_application.story().import_native_save_battle(
+      actors, static_cast<std::size_t>(actor_size), occupancy,
+      static_cast<std::size_t>(occupancy_size)) ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t
+cc_engine_story_import_save_scenario_records(
+    const std::uint8_t* data, std::int32_t size) noexcept {
+  return g_application.story().import_native_save_scenario_records(
+      data, static_cast<std::size_t>(size)) ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_import_save_script_flags(
+    const std::uint8_t* data, std::int32_t size) noexcept {
+  return g_application.story().import_native_save_script_flags(
+      data, static_cast<std::size_t>(size)) ? 1 : 0;
+}
+
 std::int32_t cc_engine_story_actor_active(std::int32_t index) noexcept {
   return g_application.story().actor(index).active ? 1 : 0;
 }
@@ -926,6 +986,10 @@ EMSCRIPTEN_KEEPALIVE const char* cc_engine_native_dialog_prompt() noexcept {
 
 EMSCRIPTEN_KEEPALIVE const char* cc_engine_native_dialog_confirm_message() noexcept {
   return g_application.native_dialog_confirm_message();
+}
+
+EMSCRIPTEN_KEEPALIVE const char* cc_engine_native_dialog_message() noexcept {
+  return g_application.native_dialog_message();
 }
 
 EMSCRIPTEN_KEEPALIVE void cc_engine_set_native_save_slot(

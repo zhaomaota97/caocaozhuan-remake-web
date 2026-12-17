@@ -322,7 +322,13 @@ void StartupApplication::update(std::uint32_t now_ms) noexcept {
       static_cast<std::int32_t>(scaled_now_ms_ - third_wave_deadline_ms_) >= 0) {
     stage_ = Stage::logo_video;
   }
-  if (stage_ == Stage::opening_scene && !presentation_suspended_) {
+  // 0x46D098 and the save-list owner run a nested modal message loop in the
+  // original process. Scenario timers, actor animation and AI do not advance
+  // while one of those native dialogs is open.
+  if (stage_ == Stage::opening_scene && !presentation_suspended_ &&
+      native_dialog_resource_ == 0 &&
+      pending_storage_request_ == kNativeStorageNone &&
+      active_storage_request_ == kNativeStorageNone) {
     story_.update(scaled_now_ms_);
     if (story_.complete()) queue_completed_story();
   }
@@ -723,14 +729,21 @@ const char* StartupApplication::native_dialog_confirm_message() const noexcept {
   return native_dialog_confirm_message_.c_str();
 }
 
+const char* StartupApplication::native_dialog_message() const noexcept {
+  return native_dialog_message_override_.empty()
+             ? story_.scenario_text()
+             : native_dialog_message_override_.c_str();
+}
+
 std::int32_t StartupApplication::take_native_storage_request() noexcept {
-  const auto request = pending_storage_request_;
+  active_storage_request_ = pending_storage_request_;
   pending_storage_request_ = kNativeStorageNone;
-  return request;
+  return active_storage_request_;
 }
 
 void StartupApplication::finish_native_storage_request(bool success) noexcept {
-  const auto request = pending_storage_request_;
+  const auto request = active_storage_request_;
+  active_storage_request_ = kNativeStorageNone;
   pending_storage_request_ = kNativeStorageNone;
   if (request == kNativeStorageNone) {
     native_storage_request_slot_ = -1;

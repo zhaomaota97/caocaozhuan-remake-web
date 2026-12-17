@@ -103,11 +103,27 @@ try {
   const pageErrors = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
   await openBattle(page);
-
+  const savedActor = await page.evaluate(() => {
+    const { engine } = window.caocaoWebTarget;
+    const count = engine._cc_engine_story_battle_actor_count();
+    for (let slot = 0; slot < count; slot += 1) {
+      if (engine._cc_engine_story_battle_actor_status(slot) !== 2) continue;
+      const pointer = engine._cc_engine_story_battle_actor_bytes(slot);
+      const u32 = (offset) => engine.HEAPU8[pointer + offset] |
+        (engine.HEAPU8[pointer + offset + 1] << 8) |
+        (engine.HEAPU8[pointer + offset + 2] << 16) |
+        (engine.HEAPU8[pointer + offset + 3] << 24);
+      return {
+        slot,
+        hp: u32(0x10) >>> 0,
+        mp: u32(0x14) >>> 0,
+        x: engine.HEAPU8[pointer + 6],
+        y: engine.HEAPU8[pointer + 7],
+      };
+    }
+    throw new Error('No active battle actor for save persistence test');
+  });
   await clickNativePoint(page, 10, -6);
-  await page.waitForFunction(
-    () => window.caocaoWebTarget.engine._cc_engine_top_menu_root() === 0,
-  );
   const saveCommand = await page.evaluate(() => {
     const { engine } = window.caocaoWebTarget;
     return [
@@ -170,7 +186,17 @@ try {
   const yesPoint = await confirmButtonPoint(page, 0);
   await clickNativePoint(page, yesPoint.x, yesPoint.y);
   await page.waitForFunction(
-    () => document.querySelector('#game-window').dataset.nativeStorageRequest,
+    () => {
+      const canvas = document.querySelector('#game-window');
+      return window.caocaoWebTarget.engine._cc_engine_native_dialog_resource() === 339
+        || Boolean(canvas.dataset.nativeStorageError);
+    },
+  );
+  assert.equal(
+    await page.evaluate(
+      () => document.querySelector('#game-window').dataset.nativeStorageError,
+    ),
+    undefined,
   );
   assert.equal(
     await page.evaluate(
@@ -178,8 +204,164 @@ try {
     ),
     '1:0',
   );
+  assert.equal(
+    await page.evaluate(() => window.caocaoWebTarget.engine.UTF8ToString(
+      window.caocaoWebTarget.engine._cc_engine_native_dialog_message(),
+    )),
+    '保存完毕。',
+  );
+  const storedActor = await page.evaluate(({ slot }) => new Promise((resolve, reject) => {
+    const request = indexedDB.open('caocaozhuan-native-save', 1);
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const store = request.result.transaction('partitions').objectStore('partitions');
+      const get = store.get(0);
+      get.onerror = () => reject(get.error);
+      get.onsuccess = () => {
+        const actor = 0x515 + slot * 0x1a;
+        const { engine } = window.caocaoWebTarget;
+        const pointer = engine._cc_engine_story_battle_actor_bytes(slot);
+        resolve({
+          d: get.result.data.length,
+          s: get.result.battle.length,
+          e: get.result.events.length,
+          hp: get.result.battle[actor + 2] | (get.result.battle[actor + 3] << 8),
+          mp: get.result.battle[actor + 4] | (get.result.battle[actor + 5] << 8),
+          x: get.result.battle[actor + 8],
+          y: get.result.battle[actor + 9],
+          engineHp: engine.HEAPU8[pointer + 0x10],
+          engineMp: engine.HEAPU8[pointer + 0x14],
+          engineX: engine.HEAPU8[pointer + 6],
+          engineY: engine.HEAPU8[pointer + 7],
+        });
+      };
+    };
+  }), savedActor);
+  assert.deepEqual(
+    [storedActor.d, storedActor.s, storedActor.e],
+    [21724, 5891, 10330],
+  );
+  assert.deepEqual(
+    [storedActor.hp, storedActor.mp, storedActor.x, storedActor.y],
+    [storedActor.engineHp, storedActor.engineMp, storedActor.engineX, storedActor.engineY],
+  );
+  const expectedActor = await page.evaluate(({ slot }) => new Promise((resolve, reject) => {
+    const request = indexedDB.open('caocaozhuan-native-save', 1);
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const transaction = request.result.transaction('partitions', 'readwrite');
+      const store = transaction.objectStore('partitions');
+      const get = store.get(0);
+      get.onerror = () => reject(get.error);
+      get.onsuccess = () => {
+        const record = get.result;
+        const actor = 0x515 + slot * 0x1a;
+        const { engine } = window.caocaoWebTarget;
+        const width = engine._cc_engine_story_battle_width();
+        const height = engine._cc_engine_story_battle_height();
+        const occupancy = 0x10c3;
+        const oldIndex = record.battle[actor + 9] * width + record.battle[actor + 8];
+        let newX = -1;
+        let newY = -1;
+        for (let y = 0; y < height && newX < 0; y += 1) {
+          for (let x = 0; x < width; x += 1) {
+            if (record.battle[occupancy + y * width + x] === 0xff) {
+              newX = x;
+              newY = y;
+              break;
+            }
+          }
+        }
+        if (newX < 0) throw new Error('No empty cell for save restore test');
+        record.battle[actor + 2] = 0x41;
+        record.battle[actor + 3] = 0x01;
+        record.battle[actor + 4] = 77;
+        record.battle[actor + 5] = 0;
+        record.battle[actor + 8] = newX;
+        record.battle[actor + 9] = newY;
+        record.battle[occupancy + newY * width + newX] =
+          record.battle[occupancy + oldIndex];
+        record.battle[occupancy + oldIndex] = 0xff;
+        store.put(record);
+        transaction.oncomplete = () => resolve({
+          slot, hp: 321, mp: 77, x: newX, y: newY,
+        });
+        transaction.onerror = () => reject(transaction.error);
+      };
+    };
+  }), savedActor);
+
+  const okPoint = await page.evaluate(() => {
+    const { engine } = window.caocaoWebTarget;
+    return [
+      engine._cc_engine_native_dialog_x() +
+        engine._cc_engine_native_dialog_confirm_button_x() +
+        engine._cc_engine_native_dialog_confirm_button_width() / 2,
+      engine._cc_engine_native_dialog_y() +
+        engine._cc_engine_native_dialog_confirm_button_y() +
+        engine._cc_engine_native_dialog_confirm_button_height() / 2,
+    ];
+  });
+  await clickNativePoint(page, okPoint[0], okPoint[1]);
+  await page.waitForFunction(
+    () => window.caocaoWebTarget.engine._cc_engine_native_dialog_resource() === 0,
+  );
+
+  await clickNativePoint(page, 10, -6);
+  const loadCommand = await page.evaluate(() => {
+    const { engine } = window.caocaoWebTarget;
+    return [
+      engine._cc_engine_top_menu_popup_item_x(0, 0) +
+        engine._cc_engine_top_menu_popup_item_width(0, 0) / 2,
+      engine._cc_engine_top_menu_popup_item_y(0, 0) +
+        engine._cc_engine_top_menu_popup_item_height(0, 0) / 2,
+    ];
+  });
+  await clickNativePoint(page, loadCommand[0], loadCommand[1]);
+  await page.waitForFunction(
+    () => window.caocaoWebTarget.engine._cc_engine_native_dialog_resource() === 337,
+  );
+  await clickDialogOffset(page, 26, 61);
+  await page.waitForFunction(
+    () => window.caocaoWebTarget.engine._cc_engine_native_dialog_resource() === 340,
+  );
+  const loadYesPoint = await confirmButtonPoint(page, 0);
+  await clickNativePoint(page, loadYesPoint.x, loadYesPoint.y);
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector('#game-window');
+    return canvas.dataset.nativeStorageRequest === '2:0'
+      || Boolean(canvas.dataset.nativeStorageError);
+  });
+  assert.equal(
+    await page.evaluate(
+      () => document.querySelector('#game-window').dataset.nativeStorageError,
+    ),
+    undefined,
+  );
+  assert.equal(
+    await page.evaluate(
+      () => document.querySelector('#game-window').dataset.nativeStorageRequest,
+    ),
+    '2:0',
+  );
+  const restoredActor = await page.evaluate(({ slot }) => {
+    const { engine } = window.caocaoWebTarget;
+    const pointer = engine._cc_engine_story_battle_actor_bytes(slot);
+    const u32 = (offset) => engine.HEAPU8[pointer + offset] |
+      (engine.HEAPU8[pointer + offset + 1] << 8) |
+      (engine.HEAPU8[pointer + offset + 2] << 16) |
+      (engine.HEAPU8[pointer + offset + 3] << 24);
+    return {
+      slot,
+      hp: u32(0x10) >>> 0,
+      mp: u32(0x14) >>> 0,
+      x: engine.HEAPU8[pointer + 6],
+      y: engine.HEAPU8[pointer + 7],
+    };
+  }, expectedActor);
+  assert.deepEqual(restoredActor, expectedActor);
   assert.deepEqual(pageErrors, []);
-  console.log('PASS: native save/load list and resource-340 confirmation lifecycle');
+  console.log('PASS: native save/load partitions, actor restore and resource-339 lifecycle');
 } finally {
   await browser.close();
 }

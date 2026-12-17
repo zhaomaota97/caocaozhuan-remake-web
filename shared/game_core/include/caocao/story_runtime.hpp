@@ -107,6 +107,30 @@ class StoryRuntime {
                            std::uint16_t width, std::uint16_t height) noexcept;
   bool load_continuation(const std::uint8_t* data, std::size_t size,
                          std::string* error = nullptr);
+  // Native save restore boundaries. The host owns partition framing and calls
+  // these methods with the exact 0x48/0x24/0x40 record tables recovered from
+  // 0x409188, 0x44F6E6 and 0x417A54.
+  bool import_native_save_characters(const std::uint8_t* data,
+                                     std::size_t size) noexcept;
+  bool import_native_save_battle(const std::uint8_t* actors,
+                                 std::size_t actor_size,
+                                 const std::uint8_t* occupancy,
+                                 std::size_t occupancy_size) noexcept;
+  bool import_native_save_scenario_records(const std::uint8_t* data,
+                                           std::size_t size) noexcept;
+  bool import_native_save_script_flags(const std::uint8_t* data,
+                                       std::size_t size) noexcept;
+  const std::uint8_t* character_bytes(std::int32_t index) const noexcept;
+  const std::uint8_t* battle_actor_bytes(std::int32_t slot) const noexcept;
+  const std::uint8_t* battle_occupancy_bytes() const noexcept;
+  const std::uint8_t* scenario_record_bytes(std::int32_t index) const noexcept;
+  std::uint32_t script_flag(std::int32_t index) const noexcept;
+  std::int32_t save_level() const noexcept {
+    return static_cast<std::int32_t>(average_party_level_);
+  }
+  std::int32_t save_map_id() const noexcept {
+    return battle_width_ != 0 ? map_resource_ : 0;
+  }
   void reset() noexcept;
   void start() noexcept;
   void update(std::uint32_t now_ms) noexcept;
@@ -349,6 +373,8 @@ class StoryRuntime {
   bool condition_true(const Instruction& condition) noexcept;
   void execute_instruction(const Instruction& instruction) noexcept;
   void rebuild_battle_actors() noexcept;
+  void synchronize_battle_actor_from_bytes(
+      StoryBattleActorState* actor) noexcept;
   void reset_battle_interaction() noexcept;
   void begin_battle_range_flash(std::int32_t left, std::int32_t top,
                                 std::int32_t right,
@@ -430,7 +456,7 @@ class StoryRuntime {
   std::int32_t pmap_resource_{0};
   std::int32_t gauge_{50};
   std::uint32_t update_ms_{0};
-  std::array<std::uint32_t, 512> flags_{};
+  std::array<std::uint32_t, 0x800> flags_{};
   std::vector<ExecutionFrame> execution_frames_;
   MotionState motion_;
   const Node* choice_node_{nullptr};

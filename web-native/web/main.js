@@ -8,6 +8,17 @@ import {
   loadNativeScene,
 } from "./native-scene.js";
 
+import {
+  NativeSaveRepository,
+  describeNativeSavePartitions,
+  encodeD,
+  encodeE,
+  encodeS,
+  importD,
+  importE,
+  importS,
+} from './native-save.js';
+
 const STAGE_NAMES = [
   "press_video",
   "third_wave_still",
@@ -383,15 +394,93 @@ async function installNativeSaveHeaders(engine) {
   }
 }
 
-function drainNativeStorageRequest(engine) {
+function installNativeSaveHeader(engine, slot, header) {
+  withUtf8CString(engine, header.title, (title) => {
+    withUtf8CString(engine, header.battleName, (battleName) => {
+      engine._cc_engine_set_native_save_slot(
+        slot, header.version, header.level, header.mode, header.turn,
+        title, battleName,
+      );
+    });
+  });
+}
+
+async function loadNativeSaveManifest() {
+  const path = 'assets/native-scene/native-save-headers.json';
+  const response = await fetch(assetUrl(path));
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return JSON.parse(await response.text());
+}
+
+async function installSavedNativeHeaders(engine, repository, manifest) {
+  let installed = 0;
+  for (let slot = 0; slot < 10; slot += 1) {
+    try {
+      const partitions = await repository.read(slot);
+      installNativeSaveHeader(engine, slot, describeNativeSavePartitions(
+        partitions.data, partitions.battle, manifest.textRanges,
+      ));
+      installed += 1;
+    } catch (error) {
+      canvas.dataset[`nativeSaveSlot${slot}Error`] = String(error);
+    }
+  }
+  canvas.dataset.nativeSaveHeaders = String(installed);
+}
+
+async function saveNativeStorage(repository, engine, slot) {
+  const current = await repository.read(slot);
+  const mode = engine._cc_engine_story_scene_mode() === 3
+    ? 3
+    : current.data[2];
+  const data = encodeD(current.data, engine, {
+    level: engine._cc_engine_story_save_level(),
+    mode,
+    mapId: engine._cc_engine_story_save_map_id(),
+  });
+  const battle = encodeS(current.battle, engine);
+  const events = encodeE(current.events, engine);
+  return repository.write({ slot, data, battle, events });
+}
+
+function loadNativeStorage(engine, partitions) {
+  importD(engine, partitions.data);
+  importS(engine, partitions.battle);
+  importE(engine, partitions.events);
+}
+
+let nativeStorageInFlight = false;
+
+async function drainNativeStorageRequest(engine, repository, manifest) {
+  if (nativeStorageInFlight) return;
   const request = engine._cc_engine_take_native_storage_request();
   if (request === 0) return;
   const slot = engine._cc_engine_native_storage_request_slot();
   canvas.dataset.nativeStorageRequest = `${request}:${slot}`;
-  // The shared controller deliberately refuses success until the native save
-  // partitions are serialized by the shared core. The host must not fabricate
-  // a save record or claim success for metadata only.
-  engine._cc_engine_finish_native_storage_request(0);
+  nativeStorageInFlight = true;
+  try {
+    let partitions;
+    if (request === 1) {
+      partitions = await saveNativeStorage(repository, engine, slot);
+    } else if (request === 2) {
+      partitions = await repository.read(slot);
+      loadNativeStorage(engine, partitions);
+    } else {
+      throw new RangeError(`Unknown native storage request ${request}`);
+    }
+    const header = describeNativeSavePartitions(
+      partitions.data, partitions.battle, manifest.textRanges,
+    );
+    installNativeSaveHeader(engine, slot, header);
+    canvas.dataset.nativeStorageResult = `${request}:${slot}:${partitions.source}`;
+    engine._cc_engine_finish_native_storage_request(1);
+  } catch (error) {
+    console.error(error);
+    canvas.dataset.nativeStorageError = error?.stack ?? String(error);
+    engine._cc_engine_finish_native_storage_request(0);
+  } finally {
+    nativeStorageInFlight = false;
+  }
 }
 
 async function start() {
@@ -399,7 +488,10 @@ async function start() {
     locateFile: (path) => assetUrl(path),
   });
   engine._cc_engine_reset(performance.now());
-  await installNativeSaveHeaders(engine);
+  const saveManifest = await loadNativeSaveManifest();
+  const saveRepository = new NativeSaveRepository({ assetUrl });
+  await saveRepository.open();
+  await installSavedNativeHeaders(engine, saveRepository, saveManifest);
   await loadStory(engine, "R_00.eex");
   const nativeScene = await loadNativeScene(engine);
 
@@ -546,7 +638,7 @@ async function start() {
     }
     if (applicationClosed) return;
     engine._cc_engine_update(time);
-    drainNativeStorageRequest(engine);
+    void drainNativeStorageRequest(engine, saveRepository, saveManifest);
     syncStoryQueue();
     render();
     requestAnimationFrame(frame);
