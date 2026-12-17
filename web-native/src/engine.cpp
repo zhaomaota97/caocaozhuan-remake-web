@@ -747,6 +747,10 @@ std::int32_t cc_engine_story_battle_attack_critical() noexcept {
   return g_application.story().battle_attack_critical() ? 1 : 0;
 }
 
+std::int32_t cc_engine_story_battle_attack_iteration() noexcept {
+  return g_application.story().battle_attack_iteration();
+}
+
 std::int32_t cc_engine_story_battle_attack_result_visible() noexcept {
   return g_application.story().battle_attack_result_visible() ? 1 : 0;
 }
@@ -785,6 +789,14 @@ void cc_engine_story_pointer_secondary() noexcept {
 std::int32_t cc_engine_story_battle_test_set_actor_hp(
     std::int32_t slot, std::uint32_t hp) noexcept {
   return g_application.story().set_battle_actor_hp_for_testing(slot, hp) ? 1 : 0;
+}
+
+std::int32_t cc_engine_story_battle_test_set_actor_agility(
+    std::int32_t slot, std::uint32_t agility) noexcept {
+  return g_application.story().set_battle_actor_agility_for_testing(
+             slot, static_cast<std::uint16_t>(agility))
+             ? 1
+             : 0;
 }
 
 std::int32_t cc_engine_story_battle_test_begin_removal(

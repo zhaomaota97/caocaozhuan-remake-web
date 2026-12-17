@@ -5,6 +5,7 @@ import { chromium } from 'playwright';
 const s00 = await readFile(new URL('../public/assets/native-scene/S_00.eex', import.meta.url));
 const targetUrl = process.env.CAOCAO_WEB_URL ?? 'http://127.0.0.1:5175/';
 const lethal = process.env.CAOCAO_LETHAL === '1';
+const forceCombo = process.env.CAOCAO_FORCE_COMBO === '1';
 const browser = await chromium.launch({ headless: true });
 
 async function openBattle(page) {
@@ -193,6 +194,12 @@ try {
   );
 
   const targetPoint = await battlePoint(page, approach.enemy.x, approach.enemy.y);
+  if (forceCombo) {
+    assert.equal(await page.evaluate(({ slot }) => {
+      const { engine } = window.caocaoWebTarget;
+      return engine._cc_engine_story_battle_test_set_actor_agility(slot, 10000);
+    }, { slot: selected.slot }), 1);
+  }
   if (lethal) {
     assert.equal(await page.evaluate(({ slot, hp }) => {
       const { engine } = window.caocaoWebTarget;
@@ -231,6 +238,7 @@ try {
       return {
         hp: engine._cc_engine_story_battle_actor_hp(targetSlot),
         phase: engine._cc_engine_story_battle_phase(),
+        iteration: engine._cc_engine_story_battle_attack_iteration(),
         step: engine._cc_engine_story_battle_attack_step(),
         defender: engine._cc_engine_story_battle_attack_defender_visual(),
         attacker: engine._cc_engine_story_battle_attack_attacker_visual(),
@@ -243,11 +251,11 @@ try {
       };
     }, { time: timelineTime, targetSlot: approach.enemy.slot });
     history.push(state);
-    if (state.step === 13 && state.defender === 2 &&
+    if (impact === null && state.step === 13 && state.defender === 2 &&
         (Number(state.frameReady) & 6) === 6) {
       impact = state;
     }
-    if (state.phase === 6) break;
+    if (state.phase === 6 && (!forceCombo || state.iteration > 0)) break;
   }
   assert.ok(
     impact,
@@ -288,8 +296,15 @@ try {
   }, approach.enemy);
   assert.equal(result.targetSlot, approach.enemy.slot);
   assert.equal(result.visible, 1);
-  assert.ok(result.damage > 0 || result.mpDamage > 0);
-  assert.equal(result.hp, presentationHp - result.damage);
+  if (!(forceCombo && lethal)) {
+    assert.ok(result.damage > 0 || result.mpDamage > 0);
+  }
+  assert.equal(
+    await page.evaluate(() => window.caocaoWebTarget.engine._cc_engine_story_battle_attack_iteration()),
+    forceCombo ? 1 : 0,
+  );
+  if (forceCombo) assert.ok(result.hp < presentationHp);
+  else assert.equal(result.hp, presentationHp - result.damage);
   assert.equal(result.mp, targeting.mp - result.mpDamage);
 
   await page.waitForFunction((targetSlot) => {
@@ -364,7 +379,8 @@ try {
   assert.deepEqual(pageErrors, []);
   console.log(
     `PASS: native attack hit slot ${approach.enemy.slot} for ${result.damage} HP / ` +
-    `${result.mpDamage} MP${lethal ? ' and played native death removal' : ''}`,
+    `${result.mpDamage} MP${forceCombo ? ' with native two-hit repeat' : ''}` +
+    `${lethal ? ' and played native death removal' : ''}`,
   );
 } finally {
   await browser.close();

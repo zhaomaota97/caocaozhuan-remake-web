@@ -161,6 +161,8 @@ class StoryRuntime {
   void pointer_secondary() noexcept;
   bool set_battle_actor_hp_for_testing(std::int32_t slot,
                                        std::uint32_t hp) noexcept;
+  bool set_battle_actor_agility_for_testing(std::int32_t slot,
+                                             std::uint16_t agility) noexcept;
   bool begin_battle_removal_for_testing(std::int32_t slot,
                                         std::uint8_t parameter1,
                                         std::uint8_t parameter2) noexcept;
@@ -211,6 +213,9 @@ class StoryRuntime {
     return battle_attack_mp_damage_;
   }
   bool battle_attack_critical() const noexcept { return battle_attack_critical_; }
+  std::int32_t battle_attack_iteration() const noexcept {
+    return static_cast<std::int32_t>(battle_attack_iteration_);
+  }
   bool battle_attack_result_visible() const noexcept {
     return battle_attack_result_visible_;
   }
@@ -424,6 +429,8 @@ class StoryRuntime {
   bool battle_random_chance(std::uint32_t percent) noexcept;
   std::uint32_t battle_attack_chance(std::int32_t attacker_slot,
                                      std::int32_t target_slot) const noexcept;
+  std::uint32_t battle_attack_repeat_chance(
+      std::int32_t attacker_slot, std::int32_t target_slot) const noexcept;
   std::uint32_t battle_attack_damage_value(
       std::int32_t attacker_slot, std::int32_t target_slot) const noexcept;
   std::uint32_t battle_attack_modifier(std::int32_t slot,
@@ -555,6 +562,7 @@ class StoryRuntime {
   std::uint32_t battle_attack_damage_{0};
   std::uint32_t battle_attack_mp_damage_{0};
   bool battle_attack_critical_{false};
+  std::uint8_t battle_attack_iteration_{0};
   bool battle_attack_result_visible_{false};
   std::uint32_t battle_attack_result_ms_{0};
   std::uint32_t battle_attack_result_hold_ms_{0};

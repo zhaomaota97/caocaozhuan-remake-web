@@ -1113,6 +1113,7 @@ void StoryRuntime::reset_battle_interaction() noexcept {
   battle_attack_damage_ = 0;
   battle_attack_mp_damage_ = 0;
   battle_attack_critical_ = false;
+  battle_attack_iteration_ = 0;
   battle_attack_result_visible_ = false;
   battle_attack_result_ms_ = 0;
   battle_attack_result_hold_ms_ = 0;
@@ -1354,6 +1355,31 @@ std::uint32_t StoryRuntime::battle_attack_chance(
         chance, battle_attack_modifier(target_slot, 0x37));
   }
   return std::min<std::uint32_t>(100, chance);
+}
+
+std::uint32_t StoryRuntime::battle_attack_repeat_chance(
+    std::int32_t attacker_slot, std::int32_t target_slot) const noexcept {
+  // 0x405CE6 compares the attacker's and target's current agility values to
+  // derive the second-strike probability. The 0x406181 runtime-depth gate is
+  // represented by battle_attack_iteration_ below.
+  if (attacker_slot < 0 || target_slot < 0 ||
+      attacker_slot >= static_cast<std::int32_t>(battle_actors_.size()) ||
+      target_slot >= static_cast<std::int32_t>(battle_actors_.size())) {
+    return 1;
+  }
+  const auto attacker = static_cast<std::uint32_t>(
+      battle_actors_[attacker_slot].agility);
+  const auto target = static_cast<std::uint32_t>(
+      battle_actors_[target_slot].agility);
+  if (target == 0) return 100;
+  if (attacker < target) return 1;
+  if (attacker < target * 2) {
+    return (attacker - target) * 0x12 / target + 2;
+  }
+  if (attacker < target * 3) {
+    return (attacker - target * 2) * 0x50 / target + 0x14;
+  }
+  return 100;
 }
 
 std::uint32_t StoryRuntime::battle_attack_damage_value(
@@ -1796,6 +1822,7 @@ void StoryRuntime::begin_battle_attack(std::int32_t target_slot) noexcept {
   battle_attack_damage_ = 0;
   battle_attack_mp_damage_ = 0;
   battle_attack_critical_ = false;
+  battle_attack_iteration_ = 0;
   battle_attack_result_visible_ = false;
   battle_attack_result_ms_ = 0;
   battle_attack_result_hold_ms_ = 0;
@@ -1858,6 +1885,9 @@ void StoryRuntime::resolve_battle_attack() noexcept {
   build_battle_attack_timeline();
   battle_attack_frame_offset_ = 0;
   battle_attack_result_visible_ = false;
+  battle_attack_result_ms_ = 0;
+  battle_attack_result_hold_ms_ = 0;
+  battle_phase_ = 5;
   if (!battle_attack_frames_.empty()) {
     apply_battle_attack_frame();
     const auto hold = std::max<std::uint8_t>(
@@ -2086,6 +2116,16 @@ void StoryRuntime::finish_battle_attack_presentation() noexcept {
 
 void StoryRuntime::complete_battle_attack() noexcept {
   const auto acted_slot = battle_selected_slot_;
+  if (battle_attack_iteration_ < 1 && battle_selected_slot_ >= 0 &&
+      battle_attack_target_slot_ >= 0) {
+    const auto chance = battle_attack_repeat_chance(
+        battle_selected_slot_, battle_attack_target_slot_);
+    if (battle_random_chance(chance)) {
+      ++battle_attack_iteration_;
+      resolve_battle_attack();
+      return;
+    }
+  }
   if (battle_attack_target_slot_ >= 0 &&
       battle_attack_target_slot_ <
           static_cast<std::int32_t>(battle_actors_.size())) {
@@ -2551,6 +2591,15 @@ bool StoryRuntime::set_battle_actor_hp_for_testing(std::int32_t slot,
   for (std::size_t index = 0; index < 4; ++index) {
     actor.bytes[0x10 + index] = static_cast<std::uint8_t>(hp >> (index * 8));
   }
+  return true;
+}
+
+bool StoryRuntime::set_battle_actor_agility_for_testing(
+    std::int32_t slot, std::uint16_t agility) noexcept {
+  if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size())) {
+    return false;
+  }
+  battle_actors_[slot].agility = agility;
   return true;
 }
 
