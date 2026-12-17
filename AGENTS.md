@@ -13,6 +13,9 @@ This repository is a direct port of the original game, not a remake.
 - Browser-specific code belongs under `src/host/`. Hosts may implement drawing,
   input, audio, persistence, clocks, and message pumping, but may not own
   gameplay decisions.
+- Automated browser validation must use `headless: true`, open at most one
+  page at a time, and close the browser in `finally`. Never launch a visible
+  browser window; only the user may do that when manually testing.
 - Reuse the captured fixtures and migrated resources from the original game.
   Do not use screenshots as the only proof of parity.
 - No scene-level substitute may replace a native state machine. New work should

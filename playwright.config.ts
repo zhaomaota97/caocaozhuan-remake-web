@@ -4,6 +4,7 @@ export default defineConfig({
   testDir:'tests/e2e',
   timeout:120_000,
   use:{
+    headless:true,
     channel:'msedge',viewport:{width:1280,height:900},
     // The first Vite request can transform the full native Canvas module graph
     // on cold cache; do not treat that compile time as a navigation failure.
