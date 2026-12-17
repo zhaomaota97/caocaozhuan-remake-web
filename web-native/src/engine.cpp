@@ -447,6 +447,10 @@ EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_unit_info_page() noexcept {
   return g_application.unit_info_page();
 }
 
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_unit_info_hovered_item() noexcept {
+  return g_application.unit_info_hovered_item();
+}
+
 EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_unit_info_can_previous() noexcept {
   return g_application.unit_info_can_previous() ? 1 : 0;
 }

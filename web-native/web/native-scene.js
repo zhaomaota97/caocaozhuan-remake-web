@@ -3179,6 +3179,7 @@ function nativeUnitInfoPageValue(resource, controlId, view) {
 
 function drawNativeUnitInfoPage(context, engine, scene, view, x, y) {
   const page = engine._cc_engine_unit_info_page();
+  const hoveredItem = engine._cc_engine_unit_info_hovered_item();
   const resource = NATIVE_UNIT_INFO_PAGE_RESOURCES[page];
   const template = scene.nativeDialogs.templates.get(resource);
   const assets = scene.nativeDialogs.unitInfo;
@@ -3318,9 +3319,19 @@ function drawNativeUnitInfoPage(context, engine, scene, view, x, y) {
         x - clientOriginX + rect[0], y - clientOriginY + rect[1],
       );
     }
+    const itemIndex = resource === 179
+      ? [1391, 1394, 1397].indexOf(control.id)
+      : -1;
+    const itemSelected = rect && itemIndex >= 0 && itemIndex === hoveredItem;
+    if (itemSelected) {
+      // 0x4775C6 paints the selected item label with COLOR_HIGHLIGHT and
+      // COLOR_HIGHLIGHTTEXT. The configured native values are #0078d7/#fff.
+      context.fillStyle = '#0078d7';
+      context.fillRect(x + rect[0], y + rect[1], rect[2], rect[3]);
+    }
     nativeUnitInfoControlText(
       context, scene, control, x, y, value,
-      value === undefined ? '#000000' : '#000000',
+      itemSelected ? '#ffffff' : '#000000',
     );
     if (rect && resource === 179 && (control.id === 1444 || control.id === 1445)) {
       context.fillStyle = '#ffffff';
@@ -3429,6 +3440,9 @@ function drawNativeUnitInfoDialog(context, engine, scene) {
   canvas.dataset.unitInfoRosterRow = String(engine._cc_engine_unit_info_roster_row());
   canvas.dataset.unitInfoPage = String(page);
   canvas.dataset.unitInfoPageResource = String(NATIVE_UNIT_INFO_PAGE_RESOURCES[page]);
+  canvas.dataset.unitInfoHoveredItem = String(
+    engine._cc_engine_unit_info_hovered_item(),
+  );
   canvas.dataset.unitInfoStrategyCount = String(view.strategies.length);
   canvas.dataset.unitInfoCanPrevious = String(engine._cc_engine_unit_info_can_previous());
   canvas.dataset.unitInfoCanNext = String(engine._cc_engine_unit_info_can_next());

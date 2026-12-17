@@ -217,6 +217,40 @@ try {
     { page: 4, datasetPage: '4', datasetResource: '284' },
   ]);
 
+  const unitInfoItemHover = await page.evaluate(() => {
+    const { engine, render } = window.caocaoWebTarget;
+    const canvas = document.querySelector('#game-window');
+    const tabX = engine._cc_engine_native_dialog_control_x(1029);
+    const tabY = engine._cc_engine_native_dialog_control_y(1029);
+    engine._cc_engine_set_pointer(tabX + 60, tabY + 27);
+    engine._cc_engine_pointer_down();
+    engine._cc_engine_pointer_up();
+    const pageX = tabX + 2;
+    const pageY = tabY + 38;
+    const sample = (x, y) => {
+      engine._cc_engine_set_pointer(pageX + x, pageY + y);
+      render();
+      return {
+        item: engine._cc_engine_unit_info_hovered_item(),
+        dataset: canvas.dataset.unitInfoHoveredItem,
+      };
+    };
+    return {
+      page: engine._cc_engine_unit_info_page(),
+      item0: sample(20, 20),
+      item1: sample(20, 120),
+      item2: sample(20, 190),
+      outside: sample(135, 20),
+    };
+  });
+  assert.deepEqual(unitInfoItemHover, {
+    page: 1,
+    item0: { item: 0, dataset: '0' },
+    item1: { item: 1, dataset: '1' },
+    item2: { item: 2, dataset: '2' },
+    outside: { item: -1, dataset: '-1' },
+  });
+
   const unitInfoStrategies = await page.evaluate(() => {
     const { engine, render } = window.caocaoWebTarget;
     const canvas = document.querySelector('#game-window');

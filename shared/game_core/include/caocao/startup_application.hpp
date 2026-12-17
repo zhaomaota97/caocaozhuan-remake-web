@@ -199,6 +199,9 @@ class StartupApplication {
   }
   std::int32_t unit_info_actor_slot() const noexcept;
   std::int32_t unit_info_page() const noexcept { return unit_info_page_; }
+  std::int32_t unit_info_hovered_item() const noexcept {
+    return unit_info_hovered_item_;
+  }
   bool unit_info_can_previous() const noexcept;
   bool unit_info_can_next() const noexcept;
   std::int32_t save_dialog_selected_row() const noexcept {
@@ -283,6 +286,8 @@ class StartupApplication {
                                             std::int32_t y) const noexcept;
   std::int32_t hit_test_unit_info_tab(std::int32_t x,
                                       std::int32_t y) const noexcept;
+  std::int32_t hit_test_unit_info_item(std::int32_t x,
+                                       std::int32_t y) const noexcept;
   void rebuild_roster_overview() noexcept;
   void sort_roster_overview(std::int32_t column) noexcept;
   void select_roster_overview_row(std::int32_t row) noexcept;
@@ -346,6 +351,7 @@ class StartupApplication {
   std::int32_t unit_info_page_{0};
   std::int32_t unit_info_hovered_tab_{-1};
   std::int32_t unit_info_pressed_tab_{-1};
+  std::int32_t unit_info_hovered_item_{-1};
   std::int32_t native_dialog_parent_resource_{0};
   std::int32_t pending_save_action_{0};
   std::int32_t pending_save_slot_{-1};

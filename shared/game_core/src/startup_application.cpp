@@ -126,6 +126,11 @@ constexpr Rect kUnitInfoTabRect{125, 5, 150, 273};
 constexpr std::int32_t kUnitInfoTabControl = 1029;
 constexpr std::int32_t kUnitInfoPreviousControl = 1027;
 constexpr std::int32_t kUnitInfoNextControl = 1028;
+constexpr std::array<Rect, 3> kUnitInfoItemHitRects{{
+    {17, 6, 111, 65},
+    {17, 81, 111, 66},
+    {17, 156, 111, 66},
+}};
 constexpr std::int32_t kNativeDialogConfirmControl = 2;
 constexpr std::int32_t kEnvironmentConfirmControl = 1;
 constexpr std::int32_t kEnvironmentCancelControl = 2;
@@ -368,6 +373,7 @@ void StartupApplication::reset(std::uint32_t now_ms) noexcept {
   unit_info_page_ = 0;
   unit_info_hovered_tab_ = -1;
   unit_info_pressed_tab_ = -1;
+  unit_info_hovered_item_ = -1;
   native_dialog_parent_resource_ = 0;
   pending_save_action_ = 0;
   pending_save_slot_ = -1;
@@ -564,6 +570,7 @@ void StartupApplication::open_native_dialog(std::int32_t resource) noexcept {
   unit_info_page_ = 0;
   unit_info_hovered_tab_ = -1;
   unit_info_pressed_tab_ = -1;
+  unit_info_hovered_item_ = -1;
   native_dialog_parent_resource_ = 0;
   if (resource == kRosterOverviewDialog) rebuild_roster_overview();
   if (resource == kLoadDialog || resource == kSaveDialog) {
@@ -596,6 +603,7 @@ void StartupApplication::close_native_dialog() noexcept {
   unit_info_page_ = 0;
   unit_info_hovered_tab_ = -1;
   unit_info_pressed_tab_ = -1;
+  unit_info_hovered_item_ = -1;
   native_dialog_parent_resource_ = 0;
 }
 
@@ -650,6 +658,7 @@ void StartupApplication::open_unit_info_from_roster(
   unit_info_page_ = 0;
   unit_info_hovered_tab_ = -1;
   unit_info_pressed_tab_ = -1;
+  unit_info_hovered_item_ = -1;
   roster_overview_selected_row_ = row;
   keep_roster_overview_selection_visible();
 }
@@ -677,6 +686,7 @@ void StartupApplication::close_native_top_dialog() noexcept {
     unit_info_page_ = 0;
     unit_info_hovered_tab_ = -1;
     unit_info_pressed_tab_ = -1;
+    unit_info_hovered_item_ = -1;
     set_pointer(pointer_x_, pointer_y_);
     return;
   }
@@ -809,6 +819,24 @@ std::int32_t StartupApplication::hit_test_unit_info_tab(
   for (std::int32_t tab = 0; tab < static_cast<std::int32_t>(std::size(kTabs));
        ++tab) {
     if (contains(kTabs[tab], local_x, local_y)) return tab;
+  }
+  return -1;
+}
+
+std::int32_t StartupApplication::hit_test_unit_info_item(
+    std::int32_t x, std::int32_t y) const noexcept {
+  if (native_dialog_resource_ != kUnitInfoDialog || unit_info_page_ != 1) {
+    return -1;
+  }
+  // 0x47733C unions controls 1391/1394/1397 with 1401/1400/1402. The item
+  // page starts two pixels right and 38 pixels below its resource-1029 tab.
+  const auto client = native_dialog_client_rect();
+  const auto local_x = x - client.x - kUnitInfoTabRect.x - 2;
+  const auto local_y = y - client.y - kUnitInfoTabRect.y - 38;
+  for (std::int32_t item = 0; item < 3; ++item) {
+    if (contains(kUnitInfoItemHitRects[item], local_x, local_y)) {
+      return item;
+    }
   }
   return -1;
 }
@@ -1075,6 +1103,7 @@ void StartupApplication::set_pointer(std::int32_t client_x, std::int32_t client_
     roster_overview_hovered_row_ =
         hit_test_roster_overview_row(client_x, client_y);
     unit_info_hovered_tab_ = hit_test_unit_info_tab(client_x, client_y);
+    unit_info_hovered_item_ = hit_test_unit_info_item(client_x, client_y);
     if (unit_info_pressed_tab_ >= 0 &&
         unit_info_pressed_tab_ != unit_info_hovered_tab_) {
       unit_info_pressed_tab_ = -1;
@@ -1237,6 +1266,7 @@ void StartupApplication::pointer_up() noexcept {
         unit_info_pressed_tab_ >= 0) {
       if (unit_info_pressed_tab_ == unit_info_hovered_tab_) {
         unit_info_page_ = unit_info_pressed_tab_;
+        unit_info_hovered_item_ = -1;
         queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
       }
       unit_info_pressed_tab_ = -1;
