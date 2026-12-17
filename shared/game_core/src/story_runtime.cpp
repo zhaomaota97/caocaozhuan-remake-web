@@ -437,7 +437,8 @@ bool StoryRuntime::load_battle_data(const std::uint8_t* data, std::size_t size,
            (static_cast<std::uint16_t>(data[offset + 1]) << 8);
   };
   if (data == nullptr || size < 24 || std::memcmp(data, "CCBD", 4) != 0 ||
-      read_u16(4) != 3 || read_u16(6) != 0x200 || read_u16(8) != 0x48 ||
+      (read_u16(4) != 3 && read_u16(4) != 4) ||
+      read_u16(6) != 0x200 || read_u16(8) != 0x48 ||
       read_u16(10) != 0x35 || read_u16(12) != 0x1b || read_u16(14) != 0x68 ||
       read_u16(16) != 8 || read_u16(18) != 0x35 || read_u16(20) != 27 ||
       read_u16(22) != 0x35) {
@@ -459,6 +460,9 @@ bool StoryRuntime::load_battle_data(const std::uint8_t* data, std::size_t size,
     shape_offset += 3 + static_cast<std::size_t>(count) * 2;
   }
   expected = shape_offset;
+  if (read_u16(4) >= 4) {
+    expected += kItemDefinitionCount * kItemDefinitionSize;
+  }
   if (size != expected) {
     if (error != nullptr) *error = "native battle-data fixture length mismatch";
     return false;
@@ -490,6 +494,28 @@ bool StoryRuntime::load_battle_data(const std::uint8_t* data, std::size_t size,
           static_cast<std::int8_t>(data[offset]),
           static_cast<std::int8_t>(data[offset + 1])});
       offset += 2;
+    }
+  }
+  item_definitions_ = {};
+  item_definitions_loaded_ = read_u16(4) >= 4;
+  if (item_definitions_loaded_) {
+    for (auto& definition : item_definitions_) {
+      std::memcpy(definition.data(), data + offset, definition.size());
+      offset += definition.size();
+    }
+  } else {
+    // Version-3 packages only carried the battlefield projection. Reconstruct
+    // the reward fields until the complete native item table is supplied.
+    for (std::size_t index = 0; index < item_definitions_.size(); ++index) {
+      auto& definition = item_definitions_[index];
+      definition[0] = static_cast<std::uint8_t>(index);
+      definition[0x11] = equipment_items_[index][1];
+      definition[0x12] = equipment_items_[index][2];
+      definition[0x14] = equipment_items_[index][3];
+      definition[0x15] = equipment_items_[index][4];
+      definition[0x16] = equipment_items_[index][5];
+      definition[0x17] = equipment_items_[index][6];
+      definition[0x18] = equipment_items_[index][7];
     }
   }
   character_sources_ = characters_;
@@ -3233,10 +3259,20 @@ bool StoryRuntime::load_continuation(const std::uint8_t* data, std::size_t size,
   const auto flags = flags_;
   const auto gauge = gauge_;
   const auto selected_choice = selected_choice_;
+  const auto money = money_;
+  const auto inventory = inventory_items_;
+  const auto consumables = consumable_stock_;
+  const auto discovered = item_discovered_;
+  const auto reward_serial = victory_reward_serial_;
   if (!load(data, size, error)) return false;
   flags_ = flags;
   gauge_ = gauge;
   selected_choice_ = selected_choice;
+  money_ = money;
+  inventory_items_ = inventory;
+  consumable_stock_ = consumables;
+  item_discovered_ = discovered;
+  victory_reward_serial_ = reward_serial;
   continuation_start_ = true;
   return true;
 }
@@ -3249,6 +3285,11 @@ void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
   const auto flags = flags_;
   const auto gauge = gauge_;
   const auto selected_choice = selected_choice_;
+  const auto money = money_;
+  const auto inventory = inventory_items_;
+  const auto consumables = consumable_stock_;
+  const auto discovered = item_discovered_;
+  const auto reward_serial = victory_reward_serial_;
   started_ = false;
   complete_ = false;
   scene_ready_ = false;
@@ -3261,6 +3302,17 @@ void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
   pmap_resource_ = 0;
   gauge_ = 50;
   update_ms_ = 0;
+  money_ = 0;
+  inventory_items_.fill({});
+  consumable_stock_.fill(0);
+  item_discovered_.fill(0);
+  victory_reward_serial_ = 0;
+  victory_reward_money_ = 0;
+  victory_reward_item_ids_.fill(0xff);
+  victory_reward_allow_drops_ = false;
+  victory_reward_visible_ = false;
+  victory_reward_started_ms_ = 0;
+  victory_reward_duration_ms_ = 0;
   flags_.fill(0);
   execution_frames_.clear();
   motion_ = {};
@@ -3293,6 +3345,11 @@ void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
     flags_ = flags;
     gauge_ = gauge;
     selected_choice_ = selected_choice;
+    money_ = money;
+    inventory_items_ = inventory;
+    consumable_stock_ = consumables;
+    item_discovered_ = discovered;
+    victory_reward_serial_ = reward_serial;
   }
 }
 
@@ -3328,6 +3385,7 @@ void StoryRuntime::begin_scenario_opening() noexcept {
 bool StoryRuntime::player_command_ready() const noexcept {
   return scene_mode_ == 3 && !scenario_opening_active_ && !battle_ai_active_ &&
          !dialogue_visible_ && !choice_visible_ && unsupported_opcode_ < 0 &&
+         !victory_reward_visible_ &&
          (scenario_opening_stage_ == 0 || scenario_opening_stage_ == 7);
 }
 
@@ -3407,6 +3465,15 @@ void StoryRuntime::update_scenario_opening() noexcept {
 
 void StoryRuntime::update(std::uint32_t now_ms) noexcept {
   update_ms_ = now_ms;
+  if (victory_reward_visible_) {
+    if (victory_reward_elapsed_ms() < victory_reward_duration_ms_) return;
+    victory_reward_visible_ = false;
+    if (started_ && !complete_ && !dialogue_visible_ && !choice_visible_ &&
+        !party_selection_pending_ && unsupported_opcode_ < 0) {
+      run_until_block();
+    }
+    return;
+  }
   update_scenario_opening();
   if (scene_mode_ == 3) {
     update_battle_interaction();
@@ -3442,6 +3509,13 @@ void StoryRuntime::set_pointer(std::int32_t client_x, std::int32_t client_y) noe
   // 0x4262A2 clamps unset cursor requests to the system arrow. Battlefield
   // transactions replace it with the native hand/edge resources below.
   cursor_mode_ = 0x0c;
+  if (victory_reward_visible_) {
+    battle_hover_x_ = -1;
+    battle_hover_y_ = -1;
+    battle_hover_slot_ = -1;
+    battle_action_menu_hovered_ = -1;
+    return;
+  }
   if (scene_mode_ == 3 && !dialogue_visible_ && !choice_visible_) {
     battle_hover_x_ = -1;
     battle_hover_y_ = -1;
@@ -3528,7 +3602,8 @@ bool StoryRuntime::scroll_battlefield_camera(std::int32_t horizontal,
   // changing the view; only the ordinary battlefield owns camera movement.
   if (scene_mode_ != 3 || dialogue_visible_ || choice_visible_ ||
       battle_ai_active_ || battle_action_menu_visible_ ||
-      battle_phase_ == 5 || battle_phase_ == 6 || battle_phase_ == 7) {
+      battle_phase_ == 5 || battle_phase_ == 6 || battle_phase_ == 7 ||
+      victory_reward_visible_) {
     return false;
   }
   const auto old_x = battle_camera_x_;
@@ -3541,6 +3616,7 @@ bool StoryRuntime::scroll_battlefield_camera(std::int32_t horizontal,
 }
 
 void StoryRuntime::pointer_down() noexcept {
+  if (victory_reward_visible_) return;
   if (scene_mode_ == 3 && battle_ai_active_) return;
   if (scene_mode_ == 3 && !dialogue_visible_ && !choice_visible_ &&
       battle_phase_ == 3 && battle_action_menu_visible_) {
@@ -3554,6 +3630,7 @@ void StoryRuntime::pointer_down() noexcept {
 }
 
 void StoryRuntime::pointer_up() noexcept {
+  if (victory_reward_visible_) return;
   if (scene_mode_ == 3 && battle_ai_active_) return;
   if (scene_mode_ == 3 && !dialogue_visible_ && !choice_visible_ &&
       battle_phase_ == 3 && battle_action_menu_visible_) {
@@ -3636,6 +3713,7 @@ void StoryRuntime::pointer_up() noexcept {
 }
 
 void StoryRuntime::pointer_secondary() noexcept {
+  if (victory_reward_visible_) return;
   if (scene_mode_ != 3) return;
   if (battle_ai_active_) return;
   if (battle_phase_ == 4) {
@@ -3867,6 +3945,7 @@ const std::string* StoryRuntime::argument_string(const Instruction& instruction)
 }
 
 void StoryRuntime::run_until_block() noexcept {
+  if (victory_reward_visible_) return;
   while (!execution_frames_.empty()) {
     auto& frame = execution_frames_.back();
     if (frame.nodes == nullptr || frame.pc >= frame.nodes->size()) {
@@ -3888,6 +3967,7 @@ void StoryRuntime::run_until_block() noexcept {
     }
     execute_instruction(node.instruction);
     if (dialogue_visible_ || complete_ || party_selection_pending_ ||
+        victory_reward_visible_ ||
         unsupported_opcode_ >= 0 || motion_.active) {
       return;
     }
@@ -4650,6 +4730,9 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
     case 80:
       apply_actor_action_80(instruction);
       return;
+    case 89:
+      apply_victory_reward(instruction);
+      return;
     case 83:
       apply_retirement_83(instruction);
       return;
@@ -4659,6 +4742,128 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
     default:
       unsupported_opcode_ = instruction.opcode;
       return;
+  }
+}
+
+void StoryRuntime::apply_victory_reward(
+    const Instruction& instruction) noexcept {
+  if (instruction.arguments.size() < 8) {
+    unsupported_opcode_ = 89;
+    return;
+  }
+  const auto raw = [&instruction](std::uint16_t tag, std::size_t occurrence) {
+    return argument_word(instruction, tag, occurrence);
+  };
+  const auto base = raw(kTagDword, 0);
+  std::array<std::uint32_t, 8> values{{
+      base,
+      raw(0x17, 0), raw(0x49, 0),
+      raw(0x17, 1), raw(0x49, 1),
+      raw(0x17, 2), raw(0x49, 2),
+      raw(0x26, 0),
+  }};
+  if (values[0] == 0x80000000u) {
+    unsupported_opcode_ = 89;
+    return;
+  }
+  for (std::size_t index = 1; index < values.size(); ++index) {
+    if ((values[index] & 0xffffu) == 0x8000u) {
+      unsupported_opcode_ = 89;
+      return;
+    }
+  }
+
+  const auto leader_level = characters_.front()[0x2c] & 0xff;
+  const auto amount = static_cast<std::uint32_t>(
+      static_cast<std::uint32_t>(leader_level) * 100u + 700u + base);
+  money_ = static_cast<std::uint32_t>(money_ + amount);
+  victory_reward_money_ = amount;
+  victory_reward_allow_drops_ = (values[7] & 0xffffu) != 0;
+  ++victory_reward_serial_;
+
+  std::array<std::uint8_t, 3> item_ids{{0xff, 0xff, 0xff}};
+  for (std::size_t index = 0; index < item_ids.size(); ++index) {
+    const auto item_word = values[1 + index * 2];
+    item_ids[index] = (item_word & 0xffffu) == 0xffffu
+                          ? 0xff
+                          : static_cast<std::uint8_t>(item_word & 0xff);
+    victory_reward_item_ids_[index] = item_ids[index];
+  }
+
+  // 0x44B5A8/0x44B046 reveal the thirteen viewport columns first, then hold
+  // the title and amount for twenty native ticks each. The thirty-frame
+  // cadence at 0x42C646 is two native ticks per frame, so each pacing stage
+  // is three seconds. Every visible loot card contributes one more
+  // twenty-tick wait before it is composited.
+  const auto valid_cards = static_cast<std::uint32_t>(std::count_if(
+      item_ids.begin(), item_ids.end(),
+      [](std::uint8_t item_id) { return item_id != 0xff; }));
+  victory_reward_started_ms_ = update_ms_;
+  victory_reward_duration_ms_ = 220u + 140u +
+      (victory_reward_allow_drops_ ? 4500u
+                                   : (valid_cards == 0
+                                          ? 5000u
+                                          : 9000u + valid_cards * 1000u));
+  victory_reward_visible_ = true;
+  reset_battle_interaction();
+
+  for (std::size_t index = 0; index < item_ids.size(); ++index) {
+    const auto item_id = item_ids[index];
+    if (item_id == 0xff) continue;
+    const auto& definition = item_definitions_[item_id];
+    const auto category = definition[0x11];
+    const auto item_type = category < 0x0e   ? 0
+                           : category < 0x12 ? 1
+                           : category < 0x3f ? 2
+                                             : 3;
+    if (item_type == 3) {
+      const auto stock_index = static_cast<std::size_t>((item_id + 0xa9) & 0xff);
+      if (stock_index < consumable_stock_.size()) {
+        auto& stock = consumable_stock_[stock_index];
+        if (stock < 99) {
+          ++stock;
+        } else {
+          money_ += definition[0x15];
+        }
+      }
+    } else {
+      const auto quantity_word = values[2 + index * 2];
+      auto quantity = (quantity_word & 0xffffu) == 0xffffu
+                          ? 0
+                          : static_cast<std::uint8_t>(quantity_word & 0xff);
+      const bool dual = item_type < 2 && (category & 1u) != 0;
+      if (item_type < 2 && quantity == 0) {
+        quantity = dual
+                       ? static_cast<std::uint8_t>(
+                             std::min(9u, (leader_level >> 2) + 1u))
+                       : leader_level < 0x24
+                             ? static_cast<std::uint8_t>(
+                                   ((leader_level % 0x0c) >> 2) + 1)
+                             : 3;
+      }
+      const auto maximum = static_cast<std::uint8_t>((dual ? 6 : 0) + 3);
+      auto value = quantity;
+      auto remaining = static_cast<std::uint8_t>(0);
+      if (maximum <= value) {
+        value = maximum;
+        remaining = 0xff;
+      }
+      if (item_type == 2) value = 0xff;
+      const auto slot = std::find_if(
+          inventory_items_.begin(), inventory_items_.end(),
+          [](const StoryInventoryItemState& item) {
+            return item.item_id == 0xff;
+          });
+      if (slot != inventory_items_.end()) {
+        slot->item_id = item_id;
+        slot->value = value;
+        slot->remaining = remaining;
+      }
+    }
+    if (definition[0x18] != 0) {
+      const auto discovered = static_cast<std::size_t>((item_id + 3) & 0xff);
+      if (discovered < item_discovered_.size()) item_discovered_[discovered] = 1;
+    }
   }
 }
 
@@ -4929,6 +5134,42 @@ void StoryRuntime::advance_dialogue() noexcept {
   dialogue_index_ = 0;
   display_speaker_.clear();
   run_until_block();
+}
+
+const StoryInventoryItemState& StoryRuntime::inventory_item(
+    std::int32_t index) const noexcept {
+  if (index < 0 || index >= static_cast<std::int32_t>(inventory_items_.size())) {
+    return inventory_items_.front();
+  }
+  return inventory_items_[static_cast<std::size_t>(index)];
+}
+
+std::uint8_t StoryRuntime::consumable_stock(std::int32_t item_id) const noexcept {
+  const auto index = static_cast<std::size_t>((item_id + 0xa9) & 0xff);
+  return index < consumable_stock_.size() ? consumable_stock_[index] : 0xff;
+}
+
+bool StoryRuntime::item_discovered(std::int32_t index) const noexcept {
+  return index >= 0 &&
+         index < static_cast<std::int32_t>(item_discovered_.size()) &&
+         item_discovered_[static_cast<std::size_t>(index)] != 0;
+}
+
+std::uint8_t StoryRuntime::item_definition_byte(
+    std::int32_t item, std::int32_t offset) const noexcept {
+  if (item < 0 || item >= static_cast<std::int32_t>(item_definitions_.size()) ||
+      offset < 0 || offset >= static_cast<std::int32_t>(kItemDefinitionSize)) {
+    return 0;
+  }
+  return item_definitions_[static_cast<std::size_t>(item)]
+                          [static_cast<std::size_t>(offset)];
+}
+
+std::uint8_t StoryRuntime::victory_reward_item_id(
+    std::int32_t index) const noexcept {
+  return index >= 0 && index < 3
+             ? victory_reward_item_ids_[static_cast<std::size_t>(index)]
+             : 0xff;
 }
 
 std::int32_t StoryRuntime::actor_count() const noexcept {

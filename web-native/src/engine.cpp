@@ -521,6 +521,69 @@ std::int32_t cc_engine_story_gauge() noexcept {
   return g_application.story().gauge();
 }
 
+EMSCRIPTEN_KEEPALIVE std::uint32_t cc_engine_story_money() noexcept {
+  return g_application.story().money();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_inventory_item_id(
+    std::int32_t index) noexcept {
+  return g_application.story().inventory_item(index).item_id;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_inventory_item_value(
+    std::int32_t index) noexcept {
+  return g_application.story().inventory_item(index).value;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_inventory_item_remaining(
+    std::int32_t index) noexcept {
+  return g_application.story().inventory_item(index).remaining;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_consumable_stock(
+    std::int32_t item_id) noexcept {
+  return g_application.story().consumable_stock(item_id);
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_item_discovered(
+    std::int32_t index) noexcept {
+  return g_application.story().item_discovered(index) ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_item_definition_byte(
+    std::int32_t item, std::int32_t offset) noexcept {
+  return g_application.story().item_definition_byte(item, offset);
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_victory_reward_serial() noexcept {
+  return g_application.story().victory_reward_serial();
+}
+
+EMSCRIPTEN_KEEPALIVE std::uint32_t cc_engine_story_victory_reward_money() noexcept {
+  return g_application.story().victory_reward_money();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_victory_reward_item_id(
+    std::int32_t index) noexcept {
+  return g_application.story().victory_reward_item_id(index);
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_victory_reward_allow_drops() noexcept {
+  return g_application.story().victory_reward_allow_drops() ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_victory_reward_visible() noexcept {
+  return g_application.story().victory_reward_visible() ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::uint32_t cc_engine_story_victory_reward_elapsed_ms() noexcept {
+  return g_application.story().victory_reward_elapsed_ms();
+}
+
+EMSCRIPTEN_KEEPALIVE std::uint32_t cc_engine_story_victory_reward_duration_ms() noexcept {
+  return g_application.story().victory_reward_duration_ms();
+}
+
 std::int32_t cc_engine_story_scenario_record_unit(std::int32_t index) noexcept {
   return static_cast<std::int32_t>(
       g_application.story().scenario_record_unit_id(index));

@@ -36,6 +36,9 @@ story toolbar/dialogue panel and the first battlefield presentation. Battle
 interaction includes terrain-aware movement reachability, target-shape attack
 ranges, the native movement hatch, `MARK.E5` attack/hover cells, camera state,
 per-step movement animation and right-button movement cancellation.
+The native victory transaction `0x41688B` is also connected: reward money and
+inventory state use the recovered item table, `0x44B5A8` owns the result timing
+and track 9, and `0x44B046` draws the original `Item.e5` reward cards.
 
 ## Build and verify
 

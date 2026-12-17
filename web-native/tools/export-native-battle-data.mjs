@@ -97,6 +97,19 @@ for (const item of itemJson) {
   items.writeUInt16LE(item.growthValue & 0xffff, offset + 6);
 }
 
+const itemTableCsv = await readFile(
+  new URL('data/mappings/items.csv', root), 'utf8',
+);
+const itemDefinitionRows = csvRows(itemTableCsv);
+const itemDefinitionCount = itemDefinitionRows.length;
+if (itemDefinitionCount !== 0x68) throw new Error('Invalid item count');
+const itemDefinitions = Buffer.concat(itemDefinitionRows.map((row, index) => {
+  const record = hexBytes(row.split(',').at(-1), 0x19);
+  if (record.length !== 0x19) {
+    throw new Error('Invalid full item record');
+  }
+  return record;
+}));
 const movementJson = JSON.parse(await readFile(
   new URL("data/rules/class-movement.json", root), "utf8",
 ));
@@ -160,7 +173,7 @@ const targetShapes = Buffer.concat(shapeParts);
 
 const header = Buffer.alloc(24);
 header.write("CCBD", 0, "ascii");
-header.writeUInt16LE(3, 4);
+header.writeUInt16LE(4, 4);
 header.writeUInt16LE(0x200, 6);
 header.writeUInt16LE(0x48, 8);
 header.writeUInt16LE(0x35, 10);
@@ -174,6 +187,7 @@ header.writeUInt16LE(0x35, 22);
 const output = Buffer.concat([
   header, characters, classGrowth, items, movement,
   terrainCosts, terrainAdaptation, classRanges, targetShapes,
+  itemDefinitions,
 ]);
 const destination = new URL("web-native/public/assets/native-scene/battle-data.bin", root);
 await writeFile(destination, output);

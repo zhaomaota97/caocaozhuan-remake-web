@@ -269,7 +269,7 @@ function decodeSaveHeader(bytes) {
   }
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const version = view.getUint16(4, true);
-  if (version !== 1 && version !== 2) return null;
+  if (version !== 1 && version !== 2 && version !== 3) return null;
   const titleLength = view.getUint16(14, true);
   const battleNameLength = view.getUint16(16, true);
   const battleNameOffset = 18 + titleLength;
@@ -307,6 +307,7 @@ function pollAudio(engine) {
 
 let lastBattleAttackSoundSerial = 0;
 let lastBattleRemovalSoundSerial = 0;
+let lastBattleVictoryRewardSerial = 0;
 
 function pollBattleAttackSound(engine) {
   const serial = engine._cc_engine_story_battle_attack_sound_serial();
@@ -330,6 +331,17 @@ function pollBattleRemovalSound(engine) {
   const path = `assets/audio/native/se${String(id).padStart(2, '0')}.wav`;
   playSound(path);
   canvas.dataset.lastBattleRemovalSound = `${id}:${path}`;
+}
+
+function pollBattleVictoryRewardMusic(engine) {
+  const serial = engine._cc_engine_story_victory_reward_serial();
+  if (serial <= lastBattleVictoryRewardSerial) return;
+  lastBattleVictoryRewardSerial = serial;
+  if (engine._cc_engine_story_victory_reward_visible() === 0) return;
+  if (engine._cc_engine_environment_music_enabled() === 0) return;
+  // 0x44B5A8 -> 0x4745FE selects playlist track 9 before the result title.
+  startMusic('assets/audio/bgm/09-AudioTrack 09.mp3', true);
+  canvas.dataset.lastBattleVictoryRewardMusic = '9';
 }
 
 function playbackControlRect(engine) {
@@ -767,6 +779,7 @@ async function start() {
     pollAudio(engine);
     pollBattleAttackSound(engine);
     pollBattleRemovalSound(engine);
+    pollBattleVictoryRewardMusic(engine);
     drawWindowFrame(engine);
     drawPresentation(engine, loadedImages, nativeScene);
     drawNativeApplicationMenu(

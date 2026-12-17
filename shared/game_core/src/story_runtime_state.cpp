@@ -10,7 +10,7 @@ namespace caocao::game {
 namespace {
 
 constexpr std::array<std::uint8_t, 4> kStateMagic{{'C', 'C', 'W', 'S'}};
-constexpr std::uint16_t kStateVersion = 2;
+constexpr std::uint16_t kStateVersion = 3;
 constexpr std::uint32_t kInvalidReference = 0xffffffffu;
 
 class Writer {
@@ -455,6 +455,22 @@ bool StoryRuntime::save_state(std::vector<std::uint8_t>* data,
   writer.u32(static_cast<std::uint32_t>(dialogue_index_));
   writer.i32(dialogue_portrait_);
   writer.string(display_speaker_);
+  writer.u32(money_);
+  writer.u32(static_cast<std::uint32_t>(victory_reward_serial_));
+  writer.u32(victory_reward_money_);
+  writer.bytes(victory_reward_item_ids_.data(),
+               victory_reward_item_ids_.size());
+  writer.flag(victory_reward_allow_drops_);
+  writer.flag(victory_reward_visible_);
+  writer.u32(victory_reward_started_ms_);
+  writer.u32(victory_reward_duration_ms_);
+  for (const auto& item : inventory_items_) {
+    writer.u8(item.item_id);
+    writer.u8(item.value);
+    writer.u8(item.remaining);
+  }
+  writer.bytes(consumable_stock_.data(), consumable_stock_.size());
+  writer.bytes(item_discovered_.data(), item_discovered_.size());
 
   *data = std::move(output);
   if (error != nullptr) error->clear();
@@ -475,7 +491,8 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
   std::uint16_t title_size = 0;
   std::uint16_t battle_name_size = 0;
   if (!reader.bytes(magic.data(), magic.size()) || magic != kStateMagic ||
-      !reader.u16(&version) || (version != 1 && version != kStateVersion)) {
+      !reader.u16(&version) ||
+      (version != 1 && version != 2 && version != kStateVersion)) {
     if (error != nullptr) *error = "unsupported save-state header";
     return false;
   }
@@ -513,6 +530,8 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
   StoryRuntime& staged = *staged_storage;
   staged.class_growth_ = class_growth_;
   staged.equipment_items_ = equipment_items_;
+  staged.item_definitions_ = item_definitions_;
+  staged.item_definitions_loaded_ = item_definitions_loaded_;
   staged.class_movement_ = class_movement_;
   staged.terrain_movement_ = terrain_movement_;
   staged.terrain_adaptation_ = terrain_adaptation_;
@@ -920,7 +939,29 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
   if (!reader.u32(&value_u32)) return false;
   staged.dialogue_index_ = value_u32;
   if (!reader.i32(&staged.dialogue_portrait_) ||
-      !reader.string(&staged.display_speaker_) || !reader.done()) {
+      !reader.string(&staged.display_speaker_)) {
+    return false;
+  }
+  if (version >= 3) {
+    if (!reader.u32(&staged.money_) || !reader.u32(&value_u32) ||
+        !reader.u32(&staged.victory_reward_money_) ||
+        !reader.bytes(staged.victory_reward_item_ids_.data(),
+                      staged.victory_reward_item_ids_.size()) ||
+        !reader.flag(&staged.victory_reward_allow_drops_) ||
+        !reader.flag(&staged.victory_reward_visible_) ||
+        !reader.u32(&staged.victory_reward_started_ms_) ||
+        !reader.u32(&staged.victory_reward_duration_ms_)) return false;
+    staged.victory_reward_serial_ = static_cast<std::int32_t>(value_u32);
+    for (auto& item : staged.inventory_items_) {
+      if (!reader.u8(&item.item_id) || !reader.u8(&item.value) ||
+          !reader.u8(&item.remaining)) return false;
+    }
+    if (!reader.bytes(staged.consumable_stock_.data(),
+                      staged.consumable_stock_.size()) ||
+        !reader.bytes(staged.item_discovered_.data(),
+                      staged.item_discovered_.size())) return false;
+  }
+  if (!reader.done()) {
     if (error != nullptr) *error = "trailing or truncated save state";
     return false;
   }

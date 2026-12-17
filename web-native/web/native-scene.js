@@ -19,6 +19,18 @@ const BATTLE_TILE = 48;
 const BATTLE_VIEW_WIDTH = 640;
 const BATTLE_VIEW_HEIGHT = 400;
 const BATTLE_PHASE_HATCH_CACHE = new Map();
+const NATIVE_BATTLE_END_GBK = Uint8Array.from([
+  0xd7, 0xf7, 0xd5, 0xbd, 0xbd, 0xe1, 0xca, 0xf8,
+]);
+const NATIVE_CAMPAIGN_END_GBK = Uint8Array.from([
+  0xc8, 0xab, 0xb3, 0xcc, 0xd7, 0xf7, 0xd5, 0xbd, 0xbd, 0xe1, 0xca, 0xf8,
+]);
+const NATIVE_WAR_REWARDS_GBK = Uint8Array.from([
+  0xd5, 0xbd, 0xc0, 0xfb, 0xc6, 0xb7,
+]);
+const NATIVE_REWARD_AMOUNT_GBK = Uint8Array.from([
+  0xb3, 0xea, 0xbd, 0xf0,
+]);
 
 function assetUrl(path) {
   return new URL(path, import.meta.url).href;
@@ -436,10 +448,7 @@ function encodeBattlePhaseGbkText(text, codeMap) {
   return Uint8Array.from(output);
 }
 
-function makeBattlePhaseTextMask(
-  text, height, phaseFonts, titleFont, codeMap,
-) {
-  const raw = encodeBattlePhaseGbkText(text, codeMap);
+function makeRawBattlePhaseTextMask(raw, height, phaseFonts, titleFont) {
   let useTitleFont = height === 64 && raw.length > 0;
   for (let index = 0; useTitleFont && index < raw.length;) {
     const code = raw[index];
@@ -492,6 +501,14 @@ function makeBattlePhaseTextMask(
     cursor += part.width;
   }
   return { mask, width, height: font.height };
+}
+
+function makeBattlePhaseTextMask(
+  text, height, phaseFonts, titleFont, codeMap,
+) {
+  return makeRawBattlePhaseTextMask(
+    encodeBattlePhaseGbkText(text, codeMap), height, phaseFonts, titleFont,
+  );
 }
 
 function battlePhaseMaskCanvas(textMask, color) {
@@ -1820,6 +1837,7 @@ export async function loadNativeScene(engine) {
   let attackContainer = null;
   let specialContainer = null;
   let movementContainer = null;
+  let itemContainer = null;
   const attackFrameCache = new Map();
   const specialFrameCache = new Map();
   const battleActorBankCache = new Map();
@@ -1993,12 +2011,15 @@ export async function loadNativeScene(engine) {
         ]),
         loadBytes('runtime-game/Unit_atk.e5'),
         loadBytes('runtime-game/Unit_spc.e5'),
+        loadBytes('runtime-game/Item.e5'),
       ]).then(([
-        movementBytes, menuClient, menuControls, menuCancel, attackBytes, specialBytes,
+        movementBytes, menuClient, menuControls, menuCancel, attackBytes,
+        specialBytes, itemBytes,
       ]) => {
         movementContainer = openE5Container(movementBytes);
         attackContainer = openE5Container(attackBytes);
         specialContainer = openE5Container(specialBytes);
+        itemContainer = openE5Container(itemBytes);
         const controls = new Map();
         actionMenuControls.forEach(([control, state], index) => {
           if (!controls.has(control)) controls.set(control, {});
@@ -2233,6 +2254,17 @@ export async function loadNativeScene(engine) {
       }
       return mask;
     },
+    battlePhaseGbkMask(bytes, height) {
+      const key = `${height}:gbk:${Array.from(bytes).join(',')}`;
+      let mask = battlePhaseTextMaskCache.get(key);
+      if (!mask) {
+        mask = makeRawBattlePhaseTextMask(
+          bytes, height, phaseFonts, titleFont,
+        );
+        battlePhaseTextMaskCache.set(key, mask);
+      }
+      return mask;
+    },
     setBattlePhaseTransition(value) {
       battlePhaseTransition = value;
     },
@@ -2319,6 +2351,19 @@ export async function loadNativeScene(engine) {
     },
     getBattleSpecialPixels(resource) {
       return specialContainer ? readE5Resource(specialContainer, resource) : null;
+    },
+    getBattleRewardItemIcon(itemId) {
+      if (!itemContainer) return null;
+      const key = `reward-icon:${itemId}`;
+      if (!battleActorBankCache.has(key)) {
+        const pixels = readE5Resource(itemContainer, itemId);
+        if (pixels.length !== 32 * 32) return null;
+        battleActorBankCache.set(
+          key,
+          indexedCanvas(pixels, 32, 32, activePalette, 0),
+        );
+      }
+      return battleActorBankCache.get(key);
     },
     get paletteLookup() {
       return activePaletteLookup;
@@ -2442,6 +2487,169 @@ function fillPattern(context, pattern, x, y, width, height) {
   brush.setTransform(new DOMMatrix().translate(x, y));
   context.fillStyle = brush;
   context.fillRect(x, y, width, height);
+}
+
+function drawBattleGbkText(
+  context, scene, bytes, height, areaX, areaY, areaWidth, areaHeight,
+  layers,
+) {
+  const textMask = scene.battlePhaseGbkMask(bytes, height);
+  const x = areaX + Math.trunc((areaWidth - textMask.width) / 2);
+  const y = areaY + Math.trunc((areaHeight - textMask.height) / 2);
+  for (const [colorIndex, offset] of layers) {
+    const key = `gbk:${height}:${colorIndex}:${Array.from(bytes).join(',')}`;
+    let image = scene.battlePhaseTextCache?.get(key);
+    if (!image) {
+      image = battlePhaseMaskCanvas(textMask, paletteColor(scene, colorIndex));
+      scene.battlePhaseTextCache?.set(key, image);
+    }
+    context.drawImage(image, x + offset, y + offset);
+  }
+}
+
+function nativeRewardAmountBytes(amount) {
+  const digits = String(amount >>> 0).padStart(5, ' ');
+  return Uint8Array.from([
+    ...NATIVE_REWARD_AMOUNT_GBK,
+    0x20, 0x20, 0x20,
+    ...asciiBytes(digits),
+  ]);
+}
+
+function rewardItemNameBytes(engine, itemId) {
+  const bytes = [];
+  for (let offset = 0; offset < 0x15; offset += 1) {
+    const value = engine._cc_engine_story_item_definition_byte(itemId, offset);
+    if (value === 0) break;
+    bytes.push(value);
+  }
+  return Uint8Array.from(bytes);
+}
+
+function drawBattleRewardItemCard(
+  context, engine, scene, clientX, clientY, itemId, top,
+) {
+  const half = Math.trunc(BATTLE_VIEW_WIDTH / 2);
+  const left = half - 0x78;
+  const right = half + 0x78;
+  const originY = clientY + 40;
+  for (let tile = 0; tile < 5; tile += 1) {
+    context.drawImage(scene.panelTile, clientX + left + tile * 0x30, originY + top);
+  }
+  for (let edge = 0; edge < 3; edge += 1) {
+    context.fillStyle = paletteColor(scene, edge * 2 + 0x83);
+    context.fillRect(clientX + left + edge, originY + top + edge + 0x30,
+      240 - edge * 2, 1);
+    context.fillRect(clientX + right + edge, originY + top + edge,
+      1, 0x32 - edge);
+  }
+  context.fillStyle = paletteColor(scene, 0x80);
+  context.fillRect(clientX + left, originY + top - 1, 240, 1);
+  context.fillRect(clientX + half - 0x79, originY + top - 1, 1, 0x31);
+  const icon = scene.getBattleRewardItemIcon(itemId);
+  if (icon) context.drawImage(icon, clientX + half - 0x68, originY + top + 8);
+  const name = rewardItemNameBytes(engine, itemId);
+  drawGlyphBytes(
+    context, scene.nameFont, name,
+    clientX + (Math.trunc(left / 8) + 10) * 8,
+    originY + top + 0x10,
+    'rgb(4,172,0)', 0x118, 8, 16,
+  );
+}
+
+function drawBattleVictoryReward(context, engine, scene, clientX, clientY) {
+  if (engine._cc_engine_story_victory_reward_visible() === 0) return false;
+  const elapsed = engine._cc_engine_story_victory_reward_elapsed_ms();
+  const duration = engine._cc_engine_story_victory_reward_duration_ms();
+  const fullCampaign = engine._cc_engine_story_victory_reward_allow_drops() !== 0;
+  const amount = engine._cc_engine_story_victory_reward_money();
+  const itemIds = [0, 1, 2]
+    .map((index) => engine._cc_engine_story_victory_reward_item_id(index))
+    .filter((itemId) => itemId !== 0xff);
+  const originY = clientY + 40;
+  const revealDuration = 220;
+  const restoreDuration = 140;
+  const stageElapsed = Math.max(0, elapsed - revealDuration);
+  const restoreStarted = elapsed >= Math.max(0, duration - restoreDuration);
+
+  context.save();
+  context.beginPath();
+  context.rect(clientX, originY, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
+  context.clip();
+  context.imageSmoothingEnabled = false;
+
+  if (elapsed < revealDuration) {
+    const revealedColumns = Math.min(
+      13, Math.ceil((elapsed / revealDuration) * 13),
+    );
+    context.fillStyle = battlePhaseHatch(context, paletteColor(scene, 0x1f));
+    for (let column = 0; column < 13; column += 1) {
+      let visible = column < revealedColumns;
+      if (visible && revealedColumns < 13) {
+        visible = column < Math.ceil(revealedColumns / 2) ||
+          column >= 13 - Math.floor(revealedColumns / 2);
+      }
+      if (!visible) {
+        context.fillRect(
+          clientX + column * BATTLE_TILE, originY, BATTLE_TILE, BATTLE_VIEW_HEIGHT,
+        );
+      }
+    }
+  }
+
+  if (elapsed >= revealDuration) {
+    const title = fullCampaign ? NATIVE_CAMPAIGN_END_GBK : NATIVE_BATTLE_END_GBK;
+    drawBattleGbkText(
+      context, scene, title, 48, clientX, originY,
+      BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT,
+      [[0x18, 2], [0x15, 1], [0x12, 0]],
+    );
+    if (stageElapsed >= 1000) {
+      drawBattleGbkText(
+        context, scene, nativeRewardAmountBytes(amount), 48,
+        clientX, originY + 192, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT - 192,
+        [[0xad, 2], [0x25, 1], [0x43, 0]],
+      );
+    }
+  }
+
+  if (!fullCampaign && itemIds.length > 0 && stageElapsed >= 5000) {
+    drawBattleGbkText(
+      context, scene, NATIVE_WAR_REWARDS_GBK, 48,
+      clientX, originY, BATTLE_VIEW_WIDTH, 208,
+      [[0x3a, 2], [0x37, 1], [0x12, 0]],
+    );
+    const firstTop = itemIds.length < 3 ? 248 : 152;
+    const shown = Math.max(0, Math.min(
+      itemIds.length, Math.floor((stageElapsed - 6000) / 1000) + 1,
+    ));
+    for (let index = 0; index < shown; index += 1) {
+      drawBattleRewardItemCard(
+        context, engine, scene, clientX, clientY, itemIds[index],
+        firstTop + index * 0x60,
+      );
+    }
+  }
+
+  if (restoreStarted) {
+    const rows = 8;
+    const restoredRows = Math.min(
+      rows, Math.floor(((elapsed - (duration - restoreDuration)) / restoreDuration) * rows),
+    );
+    context.fillStyle = battlePhaseHatch(context, paletteColor(scene, 0x1f));
+    if (restoredRows < rows) {
+      context.fillRect(
+        clientX, originY, BATTLE_VIEW_WIDTH,
+        (rows - restoredRows) * BATTLE_TILE,
+      );
+    }
+  }
+  context.restore();
+  context.canvas.dataset.battleVictoryReward = '1';
+  context.canvas.dataset.battleVictoryRewardElapsed = String(elapsed);
+  context.canvas.dataset.battleVictoryRewardDuration = String(duration);
+  context.canvas.dataset.battleVictoryRewardItems = itemIds.join(',');
+  return true;
 }
 
 function drawStoryToolbar(context, engine, scene, x, y) {
@@ -2691,11 +2899,12 @@ function drawBattlefield(context, engine, scene, clientX, clientY, storyActorIds
   }
 
   const battlePhase = engine._cc_engine_story_battle_phase();
+  const rewardVisible = engine._cc_engine_story_victory_reward_visible() !== 0;
   const battleWidth = engine._cc_engine_story_battle_width();
   const battleHeight = engine._cc_engine_story_battle_height();
   const battleMapWidth = scene.battleMap?.width ?? battleWidth * BATTLE_TILE;
   const battleMapHeight = scene.battleMap?.height ?? battleHeight * BATTLE_TILE;
-  if (battlePhase === 1) {
+  if (!rewardVisible && battlePhase === 1) {
     for (let y = 0; y < battleHeight; y += 1) {
       for (let x = 0; x < battleWidth; x += 1) {
         const index = y * battleWidth + x;
@@ -2707,7 +2916,7 @@ function drawBattlefield(context, engine, scene, clientX, clientY, storyActorIds
       }
     }
   }
-  if (battlePhase === 1 || battlePhase === 4) {
+  if (!rewardVisible && (battlePhase === 1 || battlePhase === 4)) {
     for (let y = 0; y < battleHeight; y += 1) {
       for (let x = 0; x < battleWidth; x += 1) {
         const index = y * battleWidth + x;
@@ -2720,7 +2929,8 @@ function drawBattlefield(context, engine, scene, clientX, clientY, storyActorIds
   }
   const hoverX = engine._cc_engine_story_battle_hover_x();
   const hoverY = engine._cc_engine_story_battle_hover_y();
-  if (hoverX >= 0 && hoverY >= 0 && hoverX < battleWidth && hoverY < battleHeight) {
+  if (!rewardVisible && hoverX >= 0 && hoverY >= 0 &&
+      hoverX < battleWidth && hoverY < battleHeight) {
     context.drawImage(
       scene.hoverCursor,
       clientX + hoverX * BATTLE_TILE - camera.x,
@@ -3636,7 +3846,8 @@ function drawBattleStatSettlementPanel(context, engine, scene, clientX, clientY)
 }
 
 export function drawNativeScene(context, engine, scene, clientX, clientY) {
-  if (!engine._cc_engine_story_scene_ready()) return;
+  if (!engine._cc_engine_story_scene_ready() &&
+      engine._cc_engine_story_victory_reward_visible() === 0) return;
   const sceneMode = engine._cc_engine_story_scene_mode();
   const battleMode = sceneMode === 3;
   if (battleMode && (scene.battleEntryTitlePending || scene.battleEntryTitle)) {
@@ -3723,13 +3934,27 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
     }
   }
   context.restore();
-  drawBattleAttackPresentation(context, engine, scene, clientX, clientY);
-  drawBattleRemoval(context, engine, scene, clientX, clientY);
-  drawBattleHoverUnitPanel(context, engine, scene, clientX, clientY);
-  drawTargetResourcePanel(context, engine, scene, clientX, clientY);
-  drawBattleStatSettlementPanel(context, engine, scene, clientX, clientY);
-  drawBattleActionMenu(context, engine, scene, clientX, clientY);
-  drawBattlePhaseTransition(context, engine, scene, clientX, clientY);
+  const battleVictoryReward = drawBattleVictoryReward(
+    context, engine, scene, clientX, clientY,
+  );
+  if (!battleVictoryReward) {
+    drawBattleAttackPresentation(context, engine, scene, clientX, clientY);
+    drawBattleRemoval(context, engine, scene, clientX, clientY);
+    drawBattleHoverUnitPanel(context, engine, scene, clientX, clientY);
+    drawTargetResourcePanel(context, engine, scene, clientX, clientY);
+    drawBattleStatSettlementPanel(context, engine, scene, clientX, clientY);
+    drawBattleActionMenu(context, engine, scene, clientX, clientY);
+    drawBattlePhaseTransition(context, engine, scene, clientX, clientY);
+  } else {
+    delete context.canvas.dataset.battleActionMenu;
+    delete context.canvas.dataset.battleResourcePanel;
+  }
+  if (!battleVictoryReward) {
+    delete context.canvas.dataset.battleVictoryReward;
+    delete context.canvas.dataset.battleVictoryRewardElapsed;
+    delete context.canvas.dataset.battleVictoryRewardDuration;
+    delete context.canvas.dataset.battleVictoryRewardItems;
+  }
   context.canvas.dataset.sceneMode = String(sceneMode);
   context.canvas.dataset.sceneBackgroundResource = String(
     scene.backgroundSelection?.resourceIndex ?? -1,

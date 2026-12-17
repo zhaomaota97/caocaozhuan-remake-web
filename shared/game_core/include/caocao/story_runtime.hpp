@@ -122,6 +122,12 @@ struct StoryBattleCameraStep {
   std::int32_t y{0};
 };
 
+struct StoryInventoryItemState {
+  std::uint8_t item_id{0xff};
+  std::uint8_t value{0};
+  std::uint8_t remaining{0};
+};
+
 // R_00 is a native EEX program. The decoder below is a bounded, lossless port
 // of the recovered cursor and format tables (docs/reverse-engineering/
 // tool-sources/export_eex_bodies.py and export_eex_predicates.py). The runtime
@@ -136,6 +142,11 @@ class StoryRuntime {
   static constexpr std::size_t kCombatScenarioCount = 58;
   static constexpr std::size_t kCombatRecordSize = 16;
   static constexpr std::size_t kPartyIdentityCapacity = 16;
+  static constexpr std::size_t kItemDefinitionCount = 0x68;
+  static constexpr std::size_t kItemDefinitionSize = 0x19;
+  static constexpr std::size_t kInventoryItemCount = 200;
+  static constexpr std::size_t kConsumableStockCount = 17;
+  static constexpr std::size_t kItemDiscoveryCount = 0x6c;
   static constexpr std::int32_t kClientWidth = 640;
   static constexpr std::int32_t kClientHeight = 440;
 
@@ -218,6 +229,42 @@ class StoryRuntime {
   std::int32_t pmap_resource() const noexcept { return pmap_resource_; }
   std::int32_t scene_mode() const noexcept { return scene_mode_; }
   std::int32_t gauge() const noexcept { return gauge_; }
+  std::uint32_t money() const noexcept { return money_; }
+  const StoryInventoryItemState& inventory_item(std::int32_t index) const noexcept;
+  std::uint8_t consumable_stock(std::int32_t item_id) const noexcept;
+  bool item_discovered(std::int32_t index) const noexcept;
+  std::uint8_t item_definition_byte(std::int32_t item,
+                                    std::int32_t offset) const noexcept;
+  std::int32_t victory_reward_serial() const noexcept {
+    return victory_reward_serial_;
+  }
+  std::uint32_t victory_reward_money() const noexcept {
+    return victory_reward_money_;
+  }
+  std::uint8_t victory_reward_item_id(std::int32_t index) const noexcept;
+  bool victory_reward_allow_drops() const noexcept {
+    return victory_reward_allow_drops_;
+  }
+  bool victory_reward_visible() const noexcept {
+    return victory_reward_visible_;
+  }
+  std::uint32_t victory_reward_elapsed_ms() const noexcept {
+    if (!victory_reward_visible_) return 0;
+    const auto elapsed = update_ms_ - victory_reward_started_ms_;
+    return elapsed < victory_reward_duration_ms_
+               ? elapsed
+               : victory_reward_duration_ms_;
+  }
+  std::uint32_t victory_reward_duration_ms() const noexcept {
+    return victory_reward_duration_ms_;
+  }
+  std::uint32_t victory_reward_remaining_ms() const noexcept {
+    if (!victory_reward_visible_) return 0;
+    const auto elapsed = victory_reward_elapsed_ms();
+    return elapsed < victory_reward_duration_ms_
+               ? victory_reward_duration_ms_ - elapsed
+               : 0;
+  }
 
   std::int32_t actor_count() const noexcept;
   const StoryActorState& actor(std::int32_t index) const noexcept;
@@ -509,6 +556,7 @@ class StoryRuntime {
   bool enter_conditional(const Node& node) noexcept;
   bool condition_true(const Instruction& condition) noexcept;
   void execute_instruction(const Instruction& instruction) noexcept;
+  void apply_victory_reward(const Instruction& instruction) noexcept;
   void rebuild_battle_actors() noexcept;
   void reset_battle_interaction() noexcept;
   void initialize_battle_camera() noexcept;
@@ -662,6 +710,21 @@ class StoryRuntime {
   std::array<std::array<std::uint8_t, 0x48>, 0x200> character_sources_{};
   std::array<std::array<std::uint8_t, 0x1b>, 0x35> class_growth_{};
   std::array<std::array<std::uint8_t, 8>, 0x68> equipment_items_{};
+  std::array<std::array<std::uint8_t, kItemDefinitionSize>,
+             kItemDefinitionCount>
+      item_definitions_{};
+  bool item_definitions_loaded_{false};
+  std::array<StoryInventoryItemState, kInventoryItemCount> inventory_items_{};
+  std::array<std::uint8_t, kConsumableStockCount> consumable_stock_{};
+  std::array<std::uint8_t, kItemDiscoveryCount> item_discovered_{};
+  std::uint32_t money_{0};
+  std::int32_t victory_reward_serial_{0};
+  std::uint32_t victory_reward_money_{0};
+  std::array<std::uint8_t, 3> victory_reward_item_ids_{{0xff, 0xff, 0xff}};
+  bool victory_reward_allow_drops_{false};
+  bool victory_reward_visible_{false};
+  std::uint32_t victory_reward_started_ms_{0};
+  std::uint32_t victory_reward_duration_ms_{0};
   std::array<std::uint8_t, 0x35> class_movement_{};
   std::array<std::array<std::uint8_t, 30>, 27> terrain_movement_{};
   std::array<std::array<std::uint8_t, 30>, 27> terrain_adaptation_{};
