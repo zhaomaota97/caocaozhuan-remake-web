@@ -17,6 +17,9 @@ constexpr std::uint32_t kChapterLabelTicks = 20;
 constexpr std::uint32_t kChapterTitleTicks = 40;
 constexpr std::uint32_t kNativeTickMs = 20;
 constexpr std::uint32_t kBattleConditionTicks = 20;
+constexpr std::array<std::uint8_t, 7> kScenarioPresentationModes{{
+    3, 1, 2, 0, 0, 4, 4,
+}};
 
 // Ekd5.exe:0x486408, consumed by 0x407872 for the default party ordering.
 constexpr std::array<std::uint8_t, 0x1b> kPartyWeaponClassOrder{{
@@ -4029,6 +4032,65 @@ bool StoryRuntime::set_battle_actor_unit_for_testing(
   return true;
 }
 
+bool StoryRuntime::set_battle_actor_native_bytes_for_testing(
+    std::int32_t slot, const std::uint8_t* bytes,
+    std::size_t size) noexcept {
+  if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size()) ||
+      bytes == nullptr || size < 0x24) {
+    return false;
+  }
+  auto& actor = battle_actors_[static_cast<std::size_t>(slot)];
+  std::copy_n(bytes, 0x24, actor.bytes.begin());
+  actor.unit_id = static_cast<std::uint16_t>(actor.bytes[0]) |
+                  (static_cast<std::uint16_t>(actor.bytes[1]) << 8);
+  actor.status_class = actor.bytes[0x0c];
+  actor.render_mode = actor.bytes[5];
+  actor.x = actor.bytes[6];
+  actor.y = actor.bytes[7];
+  actor.flags = actor.bytes[0x0d];
+  actor.direction = actor.bytes[0x0f];
+  actor.action_mode = actor.bytes[0x0e];
+  actor.status_flags = actor.bytes[0x1e];
+  if (actor.unit_id < characters_.size()) {
+    const auto& character = characters_[actor.unit_id];
+    actor.class_id = character[0x2b];
+    actor.level = character[0x2c];
+    actor.equipment = {{character[0x2e], character[0x31], character[0x34]}};
+    actor.resource = resource_for_battle_actor(character, actor.render_mode);
+  }
+  return true;
+}
+
+std::int32_t StoryRuntime::battle_actor_native_byte_for_testing(
+    std::int32_t slot, std::int32_t offset) const noexcept {
+  if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size()) ||
+      offset < 0 || offset >= 0x24) {
+    return -1;
+  }
+  return battle_actors_[static_cast<std::size_t>(slot)].bytes[offset];
+}
+
+bool StoryRuntime::execute_scenario_presentation_78_for_testing(
+    std::uint32_t mode_value, std::uint32_t actor_value,
+    std::uint32_t parameter2, std::uint32_t parameter3,
+    std::uint32_t parameter4, std::uint32_t parameter5,
+    std::uint32_t direction_filter, std::uint32_t effect_kind,
+    std::uint32_t value, std::uint32_t parameter9,
+    std::uint32_t parameter10) noexcept {
+  Instruction instruction;
+  instruction.opcode = 78;
+  instruction.arguments = {
+      {0x2c, mode_value}, {0x02, actor_value},
+      {0x04, parameter2}, {0x04, parameter3},
+      {0x04, parameter4}, {0x04, parameter5},
+      {0x03, direction_filter}, {0x07, effect_kind},
+      {0x02, value}, {0x04, parameter9}, {0x04, parameter10},
+  };
+  unsupported_opcode_ = -1;
+  execute_instruction(instruction);
+  return unsupported_opcode_ < 0;
+}
+
 bool StoryRuntime::begin_battle_removal_for_testing(
     std::int32_t slot, std::uint8_t parameter1,
     std::uint8_t parameter2) noexcept {
@@ -5205,6 +5267,143 @@ bool StoryRuntime::apply_scripted_actor_appearance(
   return true;
 }
 
+bool StoryRuntime::link_scenario_unit_presentation(
+    std::uint16_t unit_id, std::uint8_t mode, std::uint16_t parameter3,
+    std::uint8_t parameter4, std::uint8_t parameter5) noexcept {
+  const auto find_actor = [this](std::uint16_t id) -> StoryBattleActorState* {
+    for (std::size_t slot = 0; slot < battle_actors_.size(); ++slot) {
+      auto& candidate = battle_actors_[slot];
+      const auto candidate_id = static_cast<std::uint16_t>(candidate.bytes[0]) |
+                                (static_cast<std::uint16_t>(candidate.bytes[1]) << 8);
+      if (candidate_id == id && candidate.bytes[0x0c] != 0) {
+        return &candidate;
+      }
+    }
+    return nullptr;
+  };
+
+  auto* actor = find_actor(unit_id);
+  if (actor == nullptr || mode >= kScenarioPresentationModes.size()) {
+    return false;
+  }
+  if (unit_id >= characters_.size() || characters_[unit_id][0x2a] == 0) {
+    return false;
+  }
+
+  // 0x459D8B calls 0x406690(0x80) and then stores the mode selected from
+  // DAT_0048E380 through 0x442669. The wrappers below intentionally ignore
+  // their own failure codes: the caller still returns status one.
+  actor->bytes[0x0d] &= static_cast<std::uint8_t>(~0x80);
+  actor->flags = actor->bytes[0x0d];
+  actor->bytes[0x0e] = kScenarioPresentationModes[mode];
+  actor->action_mode = actor->bytes[0x0e];
+
+  if (mode == 3 || mode == 5) {
+    const auto* source = find_actor(parameter3);
+    if (source != nullptr) {
+      actor->bytes[0x0d] &= static_cast<std::uint8_t>(~0x80);
+      actor->flags = actor->bytes[0x0d];
+      actor->bytes[8] = source->bytes[4];
+    }
+  } else if (mode == 4 || mode == 6) {
+    if (parameter4 < battle_width_ && parameter5 < battle_height_) {
+      actor->bytes[0x0d] &= static_cast<std::uint8_t>(~0x80);
+      actor->flags = actor->bytes[0x0d];
+      actor->bytes[9] = parameter4;
+      actor->bytes[10] = parameter5;
+      actor->bytes[8] = 0xff;
+    }
+  }
+  return true;
+}
+
+void StoryRuntime::apply_scenario_presentation_78(
+    const Instruction& instruction) noexcept {
+  const auto mode_value = argument_word(instruction, 0x2c);
+  const auto actor_value = argument_word(instruction, 0x02, 0);
+  const auto parameter2 = argument_word(instruction, kTagDword, 0);
+  const auto parameter3 = argument_word(instruction, kTagDword, 1);
+  const auto parameter4 = argument_word(instruction, kTagDword, 2);
+  const auto parameter5 = argument_word(instruction, kTagDword, 3);
+  const auto direction_filter = argument_word(instruction, 0x03);
+  const auto effect_kind = argument_word(instruction, 0x07);
+  const auto value = argument_word(instruction, 0x02, 1);
+  const auto parameter9 = argument_word(instruction, kTagDword, 4);
+  const auto parameter10 = argument_word(instruction, kTagDword, 5);
+
+  for (const auto raw : {parameter2, parameter3, parameter4, parameter5,
+                         parameter9, parameter10}) {
+    if (raw == 0x80000000u) {
+      unsupported_opcode_ = 78;
+      return;
+    }
+  }
+  for (const auto raw : {mode_value, actor_value, direction_filter,
+                         effect_kind, value}) {
+    if ((raw & 0xffffu) == 0x8000u) {
+      unsupported_opcode_ = 78;
+      return;
+    }
+  }
+
+  // 0x40B922 rejects the whole command outside native runtime mode three.
+  if (scene_mode_ != 3) return;
+
+  const auto mode = (mode_value & 0xffffu) == 0xffffu
+                        ? std::uint16_t{0}
+                        : static_cast<std::uint16_t>(mode_value & 0xffffu);
+  if (mode == 0) {
+    (void)link_scenario_unit_presentation(
+        static_cast<std::uint16_t>(actor_value & 0xffffu),
+        static_cast<std::uint8_t>(effect_kind & 0xffu),
+        static_cast<std::uint16_t>(value & 0xffffu),
+        static_cast<std::uint8_t>(parameter9 & 0xffu),
+        static_cast<std::uint8_t>(parameter10 & 0xffu));
+    return;
+  }
+
+  if (battle_width_ == 0 || battle_height_ == 0 ||
+      battle_occupancy_.size() <
+          static_cast<std::size_t>(battle_width_) * battle_height_) {
+    return;
+  }
+  const auto left = static_cast<std::uint8_t>(parameter2 & 0xffu);
+  const auto top = static_cast<std::uint8_t>(parameter3 & 0xffu);
+  const auto right = std::min<std::uint16_t>(
+      static_cast<std::uint8_t>(parameter4 & 0xffu), battle_width_ - 1);
+  const auto bottom = std::min<std::uint16_t>(
+      static_cast<std::uint8_t>(parameter5 & 0xffu), battle_height_ - 1);
+  const auto selector = static_cast<std::uint8_t>(direction_filter & 0xffu);
+  const auto presentation_mode = static_cast<std::uint8_t>(effect_kind & 0xffu);
+  const auto presentation_parameter = static_cast<std::uint16_t>(value & 0xffffu);
+  const auto parameter8 = static_cast<std::uint8_t>(parameter9 & 0xffu);
+  const auto parameter9_byte = static_cast<std::uint8_t>(parameter10 & 0xffu);
+
+  // 0x459E79 scans row-major. 0x435884 resolves the occupancy cell, 0x418C90
+  // requires status two, and 0x43FC1A maps render classes above three to zero.
+  for (std::uint16_t y = top; y <= bottom; ++y) {
+    for (std::uint16_t x = left; x <= right; ++x) {
+      const auto marker = battle_occupancy_[static_cast<std::size_t>(y) *
+                                                battle_width_ +
+                                            x];
+      if (marker == 0xff || marker >= battle_actors_.size()) continue;
+      const auto& actor = battle_actors_[marker];
+      if (actor.bytes[0x0c] != 2) continue;
+      const auto category = actor.bytes[5] < 4 ? actor.bytes[5] : std::uint8_t{0};
+      const bool selected = selector < 4 ? selector == category
+                            : selector == 4 ? category < 2
+                            : selector == 5 ? category == 2 || category == 3
+                                            : selector == 6;
+      if (!selected) continue;
+      const auto unit_id = static_cast<std::uint16_t>(actor.bytes[0]) |
+                           (static_cast<std::uint16_t>(actor.bytes[1]) << 8);
+      (void)link_scenario_unit_presentation(
+          unit_id, presentation_mode, presentation_parameter,
+          parameter8, parameter9_byte);
+    }
+  }
+}
+
 void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept {
   switch (instruction.opcode) {
     case 0:
@@ -5481,6 +5680,9 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
       return;
     case 77:
       apply_effect_77(instruction);
+      return;
+    case 78:
+      apply_scenario_presentation_78(instruction);
       return;
     case 81:
       heal_all_script_actors();

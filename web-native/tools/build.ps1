@@ -29,6 +29,9 @@ Copy-Item -LiteralPath (Join-Path $repositoryRoot 'data\mappings\native-ui-templ
 
 & (Join-Path (Split-Path $emcc -Parent) 'em++.exe') `
   (Join-Path $root 'src\engine.cpp') `
+  '-Wl,--export=cc_engine_story_battle_test_set_actor_bytes' `
+  '-Wl,--export=cc_engine_story_battle_test_actor_byte' `
+  '-Wl,--export=cc_engine_story_battle_test_execute_scenario_presentation_78' `
   '-Wl,--export=cc_engine_story_portrait_actor_count' `
   '-Wl,--export=cc_engine_story_portrait_actor_active' `
   '-Wl,--export=cc_engine_story_portrait_actor_unit' `

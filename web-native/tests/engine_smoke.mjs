@@ -413,6 +413,55 @@ assert.deepEqual(
    [147, 7], [147, 0], [210, 6], [210, 0]],
 );
 assert.equal(engine._cc_engine_story_retirement_count(), 2);
+const presentationBytesBefore = Array.from({ length: 115 }, (_, slot) =>
+  Uint8Array.from({ length: 0x24 }, (_, offset) =>
+    engine._cc_engine_story_battle_test_actor_byte(slot, offset)));
+assert.equal(
+  engine._cc_engine_story_battle_test_execute_scenario_presentation_78(
+    0, 210, 0, 0, 0, 0, 0, 3, 334, 0, 0,
+  ),
+  1,
+);
+assert.equal(engine._cc_engine_story_battle_actor_action(18), 0,
+  'opcode 78 mode zero applies DAT_0048E380[3]');
+assert.equal(
+  engine._cc_engine_story_battle_test_actor_byte(18, 8),
+  presentationBytesBefore[24][4],
+  'opcode 78 mode three mirrors source actor byte +04',
+);
+assert.equal(
+  engine._cc_engine_story_battle_test_execute_scenario_presentation_78(
+    0, 210, 0, 0, 0, 0, 0, 4, 0, 5, 6,
+  ),
+  1,
+);
+assert.deepEqual(
+  [8, 9, 10].map((offset) =>
+    engine._cc_engine_story_battle_test_actor_byte(18, offset)),
+  [0xff, 5, 6],
+  'opcode 78 mode four writes the native destination pair and cache marker',
+);
+assert.equal(
+  engine._cc_engine_story_battle_test_execute_scenario_presentation_78(
+    1, 0, 10, 17, 10, 17, 6, 0, 0, 0, 0,
+  ),
+  1,
+);
+assert.equal(engine._cc_engine_story_battle_actor_action(18), 3,
+  'opcode 78 area mode scans occupied cells and applies the selected mode');
+assert.equal(engine._cc_engine_story_unsupported_opcode(), -1);
+
+const presentationPointer = engine._malloc(0x24);
+for (let slot = 0; slot < 115; slot += 1) {
+  engine.HEAPU8.set(presentationBytesBefore[slot], presentationPointer);
+  assert.equal(
+    engine._cc_engine_story_battle_test_set_actor_bytes(
+      slot, presentationPointer, 0x24,
+    ),
+    1,
+  );
+}
+engine._free(presentationPointer);
 const scenarioTextPointer = engine._cc_engine_story_scenario_text();
 const scenarioTextSize = engine._cc_engine_story_scenario_text_size();
 const scenarioText = choiceDecoder.decode(

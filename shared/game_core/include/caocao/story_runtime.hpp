@@ -221,6 +221,18 @@ class StoryRuntime {
       std::int32_t slot, std::uint8_t render_mode) noexcept;
   bool set_battle_actor_unit_for_testing(std::int32_t slot,
                                           std::uint16_t unit_id) noexcept;
+  bool set_battle_actor_native_bytes_for_testing(
+      std::int32_t slot, const std::uint8_t* bytes,
+      std::size_t size) noexcept;
+  std::int32_t battle_actor_native_byte_for_testing(
+      std::int32_t slot, std::int32_t offset) const noexcept;
+  bool execute_scenario_presentation_78_for_testing(
+      std::uint32_t mode_value, std::uint32_t actor_value,
+      std::uint32_t parameter2, std::uint32_t parameter3,
+      std::uint32_t parameter4, std::uint32_t parameter5,
+      std::uint32_t direction_filter, std::uint32_t effect_kind,
+      std::uint32_t value, std::uint32_t parameter9,
+      std::uint32_t parameter10) noexcept;
   bool begin_battle_removal_for_testing(std::int32_t slot,
                                         std::uint8_t parameter1,
                                         std::uint8_t parameter2) noexcept;
@@ -827,6 +839,11 @@ class StoryRuntime {
   void apply_scenario_records_70(const Instruction& instruction) noexcept;
   void apply_scenario_records_71(const Instruction& instruction) noexcept;
   void apply_actor_setup_72(const Instruction& instruction) noexcept;
+  void apply_scenario_presentation_78(
+      const Instruction& instruction) noexcept;
+  bool link_scenario_unit_presentation(
+      std::uint16_t unit_id, std::uint8_t mode, std::uint16_t parameter3,
+      std::uint8_t parameter4, std::uint8_t parameter5) noexcept;
   void apply_party_selection_74(const Instruction& instruction) noexcept;
   bool begin_party_selection(
       const std::array<std::uint16_t, 5>& forced,

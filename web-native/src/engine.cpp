@@ -1629,6 +1629,36 @@ std::int32_t cc_engine_story_battle_test_set_actor_unit(
              : 0;
 }
 
+std::int32_t cc_engine_story_battle_test_set_actor_bytes(
+    std::int32_t slot, const std::uint8_t* bytes,
+    std::int32_t size) noexcept {
+  return g_application.story().set_battle_actor_native_bytes_for_testing(
+             slot, bytes, static_cast<std::size_t>(size))
+             ? 1
+             : 0;
+}
+
+std::int32_t cc_engine_story_battle_test_actor_byte(
+    std::int32_t slot, std::int32_t offset) noexcept {
+  return g_application.story().battle_actor_native_byte_for_testing(
+      slot, offset);
+}
+
+std::int32_t cc_engine_story_battle_test_execute_scenario_presentation_78(
+    std::uint32_t mode_value, std::uint32_t actor_value,
+    std::uint32_t parameter2, std::uint32_t parameter3,
+    std::uint32_t parameter4, std::uint32_t parameter5,
+    std::uint32_t direction_filter, std::uint32_t effect_kind,
+    std::uint32_t value, std::uint32_t parameter9,
+    std::uint32_t parameter10) noexcept {
+  return g_application.story().execute_scenario_presentation_78_for_testing(
+             mode_value, actor_value, parameter2, parameter3, parameter4,
+             parameter5, direction_filter, effect_kind, value, parameter9,
+             parameter10)
+             ? 1
+             : 0;
+}
+
 std::int32_t cc_engine_story_battle_test_begin_removal(
     std::int32_t slot, std::int32_t parameter1,
     std::int32_t parameter2) noexcept {
