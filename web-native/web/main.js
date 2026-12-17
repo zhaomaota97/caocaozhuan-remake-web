@@ -494,7 +494,7 @@ function drawPresentation(engine, loadedImages, nativeScene) {
   context.restore();
 }
 
-function drawApplicationMenu(engine, loadedImages, hovered, pressed) {
+function drawApplicationMenu(engine, loadedImages, pressed) {
   if (!engine._cc_engine_menu_visible()) {
     return;
   }
@@ -507,17 +507,78 @@ function drawApplicationMenu(engine, loadedImages, hovered, pressed) {
   const clientY = engine._cc_engine_client_origin_y();
   const x = clientX + engine._cc_engine_menu_x();
   const y = clientY + engine._cc_engine_menu_y();
-  context.drawImage(menu, x, y, engine._cc_engine_menu_width(), engine._cc_engine_menu_height());
-
-  if (hovered >= 0) {
-    const buttonX = clientX + engine._cc_engine_menu_button_x(hovered);
-    const buttonY = clientY + engine._cc_engine_menu_button_y(hovered);
-    const buttonWidth = engine._cc_engine_menu_button_width(hovered);
-    const buttonHeight = engine._cc_engine_menu_button_height(hovered);
-    context.strokeStyle = pressed === hovered ? "#2c2c2c" : "#686868";
-    context.lineWidth = 1;
-    context.strokeRect(buttonX + 0.5, buttonY + 0.5, buttonWidth - 1, buttonHeight - 1);
+  const menuWidth = engine._cc_engine_menu_width();
+  const menuHeight = engine._cc_engine_menu_height();
+  if (menu.naturalWidth === menuWidth + 10 && menu.naturalHeight === menuHeight + 10) {
+    // The inactive PrintWindow capture includes a five-pixel shadow on every
+    // side. Native paints the 209x172 window, not a scaled 219x182 capture.
+    context.drawImage(menu, 5, 5, menuWidth, menuHeight, x, y, menuWidth, menuHeight);
+  } else {
+    context.drawImage(menu, x, y, menuWidth, menuHeight);
   }
+
+  if (pressed >= 0) {
+    drawNativePressedMenuButton(
+      context,
+      clientX + engine._cc_engine_menu_button_x(pressed),
+      clientY + engine._cc_engine_menu_button_y(pressed),
+      engine._cc_engine_menu_button_width(pressed),
+      engine._cc_engine_menu_button_height(pressed),
+      pressed === 0,
+    );
+  }
+}
+
+// 0x4719B4 -> 0x4710C8 -> 0x40AD27 paints a native push-button press by
+// redrawing only its bevel. Resource 193's first command is the runtime
+// default button, so it also retains the one-pixel #646464 outer frame.
+function drawNativePressedMenuButton(context, x, y, width, height, defaultButton) {
+  const dark = "#696969";
+  const shadow = "#a0a0a0";
+  const light = "#e3e3e3";
+  const white = "#ffffff";
+
+  context.fillStyle = dark;
+  context.fillRect(x, y, width - 1, 1);
+  context.fillStyle = white;
+  context.fillRect(x + width - 1, y, 1, 1);
+  context.fillStyle = dark;
+  context.fillRect(x, y + 1, 1, 1);
+  context.fillStyle = shadow;
+  context.fillRect(x + 1, y + 1, width - 3, 1);
+  context.fillStyle = light;
+  context.fillRect(x + width - 2, y + 1, 1, 1);
+  context.fillStyle = white;
+  context.fillRect(x + width - 1, y + 1, 1, 1);
+  context.fillStyle = dark;
+  context.fillRect(x, y + 2, 1, height - 4);
+  context.fillStyle = shadow;
+  context.fillRect(x + 1, y + 2, 1, height - 4);
+  context.fillStyle = light;
+  context.fillRect(x + width - 2, y + 2, 1, height - 4);
+  context.fillStyle = white;
+  context.fillRect(x + width - 1, y + 2, 1, height - 4);
+  context.fillStyle = dark;
+  context.fillRect(x, y + height - 2, 1, 1);
+  context.fillStyle = light;
+  context.fillRect(x + 1, y + height - 2, width - 2, 1);
+  context.fillStyle = white;
+  context.fillRect(x + width - 1, y + height - 2, 1, 1);
+  context.fillStyle = white;
+  context.fillRect(x, y + height - 1, width, 1);
+
+  if (!defaultButton) return;
+  context.fillStyle = shadow;
+  context.fillRect(x + 2, y + height - 3, width - 4, 1);
+  context.fillRect(x + width - 3, y + 2, 1, height - 4);
+  context.fillStyle = dark;
+  context.fillRect(x + 1, y + height - 2, width - 2, 1);
+  context.fillRect(x + width - 2, y + 1, 1, height - 2);
+  context.fillStyle = "#646464";
+  context.fillRect(x, y, width, 1);
+  context.fillRect(x, y + height - 1, width, 1);
+  context.fillRect(x, y, 1, height);
+  context.fillRect(x + width - 1, y, 1, height);
 }
 
 function canvasPointToClient(engine, event) {
@@ -717,13 +778,13 @@ async function start() {
     drawApplicationMenu(
       engine,
       loadedImages,
-      engine._cc_engine_hovered_menu(),
       engine._cc_engine_pressed_menu(),
     );
     drawNativeDialog(context, engine, nativeScene, saveRows);
     canvas.dataset.stage = STAGE_NAMES[engine._cc_engine_stage()] ?? "unknown";
     canvas.dataset.storyDialogue = String(engine._cc_engine_story_dialogue_visible());
     canvas.dataset.storyOpcode = String(engine._cc_engine_story_unsupported_opcode());
+    canvas.dataset.pressed = String(engine._cc_engine_pressed_menu());
     canvas.dataset.windowWidth = String(canvas.width);
     canvas.dataset.windowHeight = String(canvas.height);
     canvas.dataset.topMenuOpenRoot = String(

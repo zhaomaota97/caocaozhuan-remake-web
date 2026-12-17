@@ -25,6 +25,55 @@ try {
     () => document.querySelector("#game-window")?.dataset.stage === "application_menu",
   );
   const canvas = page.locator("#game-window");
+  const compareMenuAsset = (path, crop = null) => page.evaluate(async ({ path, crop }) => {
+    const { engine } = window.caocaoWebTarget;
+    const element = document.querySelector("#game-window");
+    const context = element.getContext("2d");
+    const image = new Image();
+    image.src = new URL(path, location.href).href;
+    await image.decode();
+    const width = engine._cc_engine_menu_width();
+    const height = engine._cc_engine_menu_height();
+    const expected = document.createElement("canvas");
+    expected.width = width;
+    expected.height = height;
+    const expectedContext = expected.getContext("2d");
+    if (crop) {
+      expectedContext.drawImage(image, crop[0], crop[1], width, height, 0, 0, width, height);
+    } else {
+      expectedContext.drawImage(image, 0, 0);
+    }
+    const wanted = expectedContext.getImageData(0, 0, width, height).data;
+    const actual = context.getImageData(
+      engine._cc_engine_client_origin_x() + engine._cc_engine_menu_x(),
+      engine._cc_engine_client_origin_y() + engine._cc_engine_menu_y(),
+      width,
+      height,
+    ).data;
+    let count = 0;
+    for (let index = 0; index < wanted.length; index += 1) {
+      if (wanted[index] !== actual[index]) count += 1;
+    }
+    return count;
+  }, { path, crop });
+  assert.equal(
+    await compareMenuAsset("assets/native/native-main-menu-window.png"),
+    0,
+    "active main-menu window must match the native surface",
+  );
+  await page.evaluate(() => {
+    window.caocaoWebTarget.engine._cc_engine_set_focus(0);
+    window.caocaoWebTarget.render();
+  });
+  assert.equal(
+    await compareMenuAsset("assets/native/native-main-menu-inactive.png", [5, 5]),
+    0,
+    "inactive main-menu window must crop the five-pixel PrintWindow shadow",
+  );
+  await page.evaluate(() => {
+    window.caocaoWebTarget.engine._cc_engine_set_focus(1);
+    window.caocaoWebTarget.render();
+  });
   const box = await canvas.boundingBox();
   assert.ok(box);
   const point = (clientX, clientY) => page.evaluate(({ clientX, clientY }) => {
@@ -45,7 +94,83 @@ try {
     () => window.caocaoWebTarget.engine._cc_engine_top_menu_root_state(0),
   ), 1);
   const startGame = await point(318, 186);
-  await page.mouse.click(startGame.x, startGame.y);
+  await page.evaluate(() => {
+    const { engine } = window.caocaoWebTarget;
+    const element = document.querySelector("#game-window");
+    const menuX = engine._cc_engine_client_origin_x() + engine._cc_engine_menu_x();
+    const menuY = engine._cc_engine_client_origin_y() + engine._cc_engine_menu_y();
+    window.__nativeAppMenuNormal = new Uint8ClampedArray(
+      element.getContext("2d").getImageData(
+        menuX,
+        menuY,
+        engine._cc_engine_menu_width(),
+        engine._cc_engine_menu_height(),
+      ).data,
+    );
+  });
+  await page.mouse.move(startGame.x, startGame.y);
+  await page.waitForFunction(
+    () => document.querySelector("#game-window")?.dataset.hover === "0",
+  );
+  const hoverDifference = await page.evaluate(() => {
+    const { engine } = window.caocaoWebTarget;
+    const element = document.querySelector("#game-window");
+    const menuX = engine._cc_engine_client_origin_x() + engine._cc_engine_menu_x();
+    const menuY = engine._cc_engine_client_origin_y() + engine._cc_engine_menu_y();
+    const current = element.getContext("2d").getImageData(
+      menuX,
+      menuY,
+      engine._cc_engine_menu_width(),
+      engine._cc_engine_menu_height(),
+    ).data;
+    let count = 0;
+    for (let index = 0; index < current.length; index += 1) {
+      if (current[index] !== window.__nativeAppMenuNormal[index]) count += 1;
+    }
+    return count;
+  });
+  // Resource 193 follows native push-button semantics: hover updates hit
+  // state and the pointer, but does not repaint the button face.
+  assert.equal(hoverDifference, 0, "main-menu hover must not synthesize a frame");
+  await page.mouse.down();
+  await page.waitForFunction(
+    () => document.querySelector("#game-window")?.dataset.pressed === "0",
+  );
+  const pressedDifference = await page.evaluate(() => {
+    const { engine } = window.caocaoWebTarget;
+    const element = document.querySelector("#game-window");
+    const menuX = engine._cc_engine_client_origin_x() + engine._cc_engine_menu_x();
+    const menuY = engine._cc_engine_client_origin_y() + engine._cc_engine_menu_y();
+    const buttonX = engine._cc_engine_menu_button_x(0) - engine._cc_engine_menu_x();
+    const buttonY = engine._cc_engine_menu_button_y(0) - engine._cc_engine_menu_y();
+    const buttonWidth = engine._cc_engine_menu_button_width(0);
+    const buttonHeight = engine._cc_engine_menu_button_height(0);
+    const width = engine._cc_engine_menu_width();
+    const current = element.getContext("2d").getImageData(
+      menuX,
+      menuY,
+      width,
+      engine._cc_engine_menu_height(),
+    ).data;
+    let changed = 0;
+    let outsideButton = 0;
+    for (let index = 0; index < current.length; index += 4) {
+      if (current[index] === window.__nativeAppMenuNormal[index] &&
+          current[index + 1] === window.__nativeAppMenuNormal[index + 1] &&
+          current[index + 2] === window.__nativeAppMenuNormal[index + 2] &&
+          current[index + 3] === window.__nativeAppMenuNormal[index + 3]) continue;
+      changed += 1;
+      const pixel = index / 4;
+      const x = pixel % width;
+      const y = Math.floor(pixel / width);
+      if (x < buttonX || x >= buttonX + buttonWidth ||
+          y < buttonY || y >= buttonY + buttonHeight) outsideButton += 1;
+    }
+    return { changed, outsideButton };
+  });
+  assert.ok(pressedDifference.changed > 0, "pointer-down must paint the native pressed face");
+  assert.equal(pressedDifference.outsideButton, 0);
+  await page.mouse.up();
   await page.waitForFunction(
     () => document.querySelector("#game-window")?.dataset.stage === "opening_scene",
   );
