@@ -2454,6 +2454,70 @@ function darkenedTargetFrame(context, scene, key, x, y, width, height) {
   return canvas;
 }
 
+const NATIVE_TARGET_PANEL_TICK_MS = 50;
+
+/**
+ * 0x450984/0x450036 presentation schedule. The original draws a static row,
+ * rolls the three values for five ticks, waits four ticks in the detailed
+ * branch, then rolls the equipment row for four ticks and performs the final
+ * four/eight-tick hold.
+ */
+function nativeTargetPanelTimeline(options, detail, started) {
+  const finalWaitTicks = Math.max(4, options.finalWaitTicks ?? (detail ? 8 : 4));
+  const itemGrowth0 = options.equipmentGrowth?.[0] ?? 0;
+  const itemGrowth1 = options.equipmentGrowth?.[1] ?? 0;
+  const hasItemGrowth = detail && (itemGrowth0 !== 0 || itemGrowth1 !== 0);
+  const itemStartTick = detail ? 10 : 6;
+  const itemEndTick = itemStartTick + (hasItemGrowth ? 4 : 0);
+  const endTick = itemEndTick + finalWaitTicks;
+  const tick = Math.max(
+    0,
+    Math.floor((nativePlaybackNowMs() - started) / NATIVE_TARGET_PANEL_TICK_MS),
+  );
+  let phase = 'static';
+  let valueFrame = 0;
+  let itemFrame = 0;
+  if (tick >= 1 && tick <= 5) {
+    phase = 'values';
+    valueFrame = tick - 1;
+  } else if (detail && tick >= 6 && tick < itemStartTick) {
+    phase = 'detail-hold';
+    valueFrame = 4;
+  } else if (hasItemGrowth && tick >= itemStartTick && tick < itemEndTick) {
+    phase = 'items';
+    valueFrame = 4;
+    itemFrame = tick - itemStartTick;
+  } else if (tick >= itemEndTick) {
+    phase = 'final-hold';
+    valueFrame = 4;
+    itemFrame = hasItemGrowth ? 4 : 0;
+  }
+  return {
+    tick,
+    phase,
+    valueFrame,
+    itemFrame,
+    hasItemGrowth,
+    durationMs: endTick * NATIVE_TARGET_PANEL_TICK_MS,
+  };
+}
+
+function nativeTargetPanelValue(finalValue, oldMinusFinal, frame) {
+  return finalValue + Math.trunc(oldMinusFinal * (4 - frame) / 4);
+}
+
+function nativeTargetPanelItemValue(
+  finalValue, growthValue, timeline, phase,
+) {
+  if (finalValue < 0 || finalValue === 0xff) return '--';
+  if (!timeline.hasItemGrowth) return String(finalValue);
+  const start = finalValue - growthValue;
+  const offset = phase === 'items'
+    ? timeline.itemFrame + 1
+    : phase === 'final-hold' ? 4 : 0;
+  return String(start + Math.min(growthValue, offset));
+}
+
 function nativeProjectBattleViewportCoordinate(
   sourceX, sourceY, width, height, objectX, objectY, objectId,
   cameraX, cameraY,
@@ -2511,7 +2575,8 @@ function nativeProjectBattleViewportCoordinate(
 function drawBattleResourcePanel(context, engine, scene, clientX, clientY, options) {
   const {
     slot: targetSlot, hpDamage, mpDamage, panelKey, defaultInfo = false,
-    objectSelector = targetSlot,
+    objectSelector = targetSlot, statusGain = 0,
+    equipmentGrowth = [0, 0], finalWaitTicks,
   } = options;
   const targetX = engine._cc_engine_story_battle_actor_x(targetSlot);
   const targetY = engine._cc_engine_story_battle_actor_y(targetSlot);
@@ -2519,6 +2584,20 @@ function drawBattleResourcePanel(context, engine, scene, clientX, clientY, optio
   const cameraY = engine._cc_engine_story_battle_camera_y();
   const detail = engine._cc_engine_story_battle_actor_render_mode(targetSlot) === 0;
   const frameHeight = defaultInfo ? 2 : detail ? 3 : 2;
+  let start = scene.battleTargetPanelStarted;
+  if (!start || scene.battleTargetPanelKey !== panelKey) {
+    start = nativePlaybackNowMs();
+    scene.battleTargetPanelStarted = start;
+    scene.battleTargetPanelSlot = targetSlot;
+    scene.battleTargetPanelKey = panelKey;
+  }
+  const timeline = defaultInfo
+    ? { phase: 'static', tick: 0, valueFrame: 0, itemFrame: 0,
+        hasItemGrowth: false, durationMs: Number.POSITIVE_INFINITY }
+    : nativeTargetPanelTimeline({
+        equipmentGrowth, finalWaitTicks,
+      }, detail, start);
+  const framePhase = timeline.phase === 'static' ? 0 : timeline.tick & 1;
   const [frameCellX, frameCellY] = nativeProjectBattleViewportCoordinate(
     targetX, targetY, 4, frameHeight,
     targetX, targetY, objectSelector,
@@ -2528,7 +2607,7 @@ function drawBattleResourcePanel(context, engine, scene, clientX, clientY, optio
   const frameY = clientY + 40 + frameCellY * BATTLE_TILE;
   const frameWidth = 4 * BATTLE_TILE;
   const framePixelHeight = frameHeight * BATTLE_TILE;
-  const key = `${panelKey}:${frameCellX}:${frameCellY}:${frameHeight}`;
+  const key = `${panelKey}:${frameCellX}:${frameCellY}:${frameHeight}:${framePhase}`;
   const frame = darkenedTargetFrame(
     context, scene, key, frameX, frameY, frameWidth, framePixelHeight,
   );
@@ -2557,7 +2636,9 @@ function drawBattleResourcePanel(context, engine, scene, clientX, clientY, optio
   const maxHp = engine._cc_engine_story_battle_actor_max_hp(targetSlot);
   const mp = engine._cc_engine_story_battle_actor_mp(targetSlot);
   const maxMp = engine._cc_engine_story_battle_actor_max_mp(targetSlot);
-  const status = engine._cc_engine_story_battle_actor_status_flags(targetSlot);
+  // 0x406650 returns character +0x2D. Despite the old port naming this a
+  // status flag, 0x45119F uses it for the detailed panel's third gauge.
+  const status = engine._cc_engine_story_battle_actor_experience(targetSlot);
   const name = scene.targetPanel.characters.get(unitId) ?? hexBytes('');
   const className = scene.targetPanel.classes.get(classId) ?? hexBytes('');
   const drawText = (bytes, x, y, color = foreground, shadowColor = shadow) => {
@@ -2609,22 +2690,21 @@ function drawBattleResourcePanel(context, engine, scene, clientX, clientY, optio
     drawText(className, textX + 14 * 8, headerY);
   }
 
-  let start = scene.battleTargetPanelStarted;
-  if (!start || scene.battleTargetPanelKey !== panelKey) {
-    start = nativePlaybackNowMs();
-    scene.battleTargetPanelStarted = start;
-    scene.battleTargetPanelSlot = targetSlot;
-    scene.battleTargetPanelKey = panelKey;
-  }
-  const elapsed = nativePlaybackNowMs() - start;
-  const progress = Math.max(0, Math.min(1, (elapsed - 100) / 250));
-  const displayHp = hp + hpDamage - Math.floor(hpDamage * progress);
-  const displayMp = mp + mpDamage - Math.floor(mpDamage * progress);
+  const displayHp = nativeTargetPanelValue(
+    hp, hpDamage, timeline.valueFrame,
+  );
+  const displayMp = nativeTargetPanelValue(
+    mp, mpDamage, timeline.valueFrame,
+  );
+  const displayStatus = nativeTargetPanelValue(
+    status, -statusGain, timeline.valueFrame,
+  );
   const bars = [
     { kind: 0, y: defaultInfo ? frameY + 32 : panelY + 0x28, textY: defaultInfo ? frameY + 24 : panelY + 0x28, value: displayHp, max: maxHp },
     { kind: 1, y: defaultInfo ? frameY + 56 : panelY + 0x40, textY: defaultInfo ? frameY + 48 : panelY + 0x40, value: displayMp, max: maxMp },
     ...(detail && !defaultInfo
-      ? [{ kind: 2, y: panelY + 0x58, textY: panelY + 0x58, value: status, max: 100 }]
+      ? [{ kind: 2, y: panelY + 0x58, textY: panelY + 0x58,
+          value: displayStatus, max: 100 }]
       : []),
   ];
   for (let index = 0; index < bars.length; index += 1) {
@@ -2656,7 +2736,9 @@ function drawBattleResourcePanel(context, engine, scene, clientX, clientY, optio
         targetSlot, 0,
       );
       drawText(
-        asciiBytes(experience < 0 || experience === 0xff ? '--' : String(experience)),
+        asciiBytes(nativeTargetPanelItemValue(
+          experience, equipmentGrowth[0] ?? 0, timeline, timeline.phase,
+        )),
         textX + 6 * 8, itemY + 8, foreground, null,
       );
     }
@@ -2666,7 +2748,9 @@ function drawBattleResourcePanel(context, engine, scene, clientX, clientY, optio
         targetSlot, 1,
       );
       drawText(
-        asciiBytes(experience < 0 || experience === 0xff ? '--' : String(experience)),
+        asciiBytes(nativeTargetPanelItemValue(
+          experience, equipmentGrowth[1] ?? 0, timeline, timeline.phase,
+        )),
         textX + 0x11 * 8, itemY + 8, foreground, null,
       );
     }
@@ -2719,14 +2803,79 @@ function drawBattleResourcePanel(context, engine, scene, clientX, clientY, optio
   context.canvas.dataset.battleResourcePanel = panelKey;
   context.canvas.dataset.battleTargetSlot = String(targetSlot);
   context.canvas.dataset.battleResourcePanelCell = `${frameCellX},${frameCellY}`;
+  context.canvas.dataset.battleResourcePanelBranch = defaultInfo
+    ? 'information' : detail ? 'detail' : 'compact';
+  context.canvas.dataset.battleResourcePanelPhase = timeline.phase;
+  context.canvas.dataset.battleResourcePanelValueFrame = String(timeline.valueFrame);
+  context.canvas.dataset.battleResourcePanelItemFrame = String(timeline.itemFrame);
+  context.canvas.dataset.battleResourcePanelStatus = String(status);
+}
+
+function nativeBattleStatSettlementPresentation(engine, scene) {
+  const serial = engine._cc_engine_story_battle_stat_settlement_serial();
+  if (serial <= 0) {
+    scene.battleStatSettlementSerialSeen = 0;
+    scene.battleStatSettlement = null;
+    return null;
+  }
+  if (engine._cc_engine_story_battle_attack_result_visible() !== 0) {
+    scene.battleStatSettlement = null;
+    return null;
+  }
+  if (scene.battleStatSettlementSerialSeen === undefined) {
+    scene.battleStatSettlementSerialSeen = serial;
+    return null;
+  }
+  let presentation = scene.battleStatSettlement;
+  if (serial !== scene.battleStatSettlementSerialSeen) {
+    scene.battleStatSettlementSerialSeen = serial;
+    const slot = engine._cc_engine_story_battle_stat_settlement_slot();
+    const detail = slot >= 0 &&
+      engine._cc_engine_story_battle_actor_render_mode(slot) === 0;
+    const equipmentGrowth = [
+      engine._cc_engine_story_battle_stat_settlement_equipment0_experience(),
+      engine._cc_engine_story_battle_stat_settlement_equipment1_experience(),
+    ];
+    presentation = {
+      serial,
+      started: nativePlaybackNowMs(),
+      slot,
+      hpGain: engine._cc_engine_story_battle_stat_settlement_hp_gain(),
+      mpGain: engine._cc_engine_story_battle_stat_settlement_mp_gain(),
+      unitGain: engine._cc_engine_story_battle_stat_settlement_unit_experience(),
+      equipmentGrowth,
+      finalWaitTicks: 8,
+      durationMs: nativeTargetPanelTimeline(
+        { equipmentGrowth, finalWaitTicks: 8 }, detail, 0,
+      ).durationMs,
+    };
+    scene.battleStatSettlement = presentation;
+  } else if (!presentation || presentation.serial !== serial) {
+    return null;
+  }
+  if (presentation.slot < 0 ||
+      nativePlaybackNowMs() - presentation.started >= presentation.durationMs) {
+    scene.battleStatSettlement = null;
+    scene.targetResultFrame = null;
+    return null;
+  }
+  return presentation;
 }
 
 function drawBattleHoverUnitPanel(context, engine, scene, clientX, clientY) {
   delete context.canvas.dataset.battleHoverPanel;
+  delete context.canvas.dataset.battleHoverSuppressed;
   const slot = engine._cc_engine_story_battle_hover_slot();
   const phase = engine._cc_engine_story_battle_phase();
+  if (nativeBattleStatSettlementPresentation(engine, scene)) {
+    context.canvas.dataset.battleHoverSuppressed = 'settlement';
+    return;
+  }
   if (slot < 0 || (phase !== 0 && phase !== 1) ||
-      engine._cc_engine_story_battle_attack_result_visible() !== 0) return;
+      engine._cc_engine_story_battle_attack_result_visible() !== 0) {
+    context.canvas.dataset.battleHoverSuppressed = 'phase';
+    return;
+  }
   drawBattleResourcePanel(context, engine, scene, clientX, clientY, {
     slot,
     hpDamage: 0,
@@ -2756,26 +2905,8 @@ function drawTargetResourcePanel(context, engine, scene, clientX, clientY) {
 }
 
 function drawBattleStatSettlementPanel(context, engine, scene, clientX, clientY) {
-  const serial = engine._cc_engine_story_battle_stat_settlement_serial();
-  if (serial <= 0 ||
-      engine._cc_engine_story_battle_attack_result_visible() !== 0) {
-    delete context.canvas.dataset.battleStatSettlement;
-    delete context.canvas.dataset.battleStatSettlementSlot;
-    return;
-  }
-  let presentation = scene.battleStatSettlement;
-  if (!presentation || presentation.serial !== serial) {
-    presentation = {
-      serial,
-      started: nativePlaybackNowMs(),
-      slot: engine._cc_engine_story_battle_stat_settlement_slot(),
-      hpGain: engine._cc_engine_story_battle_stat_settlement_hp_gain(),
-      mpGain: engine._cc_engine_story_battle_stat_settlement_mp_gain(),
-    };
-    scene.battleStatSettlement = presentation;
-  }
-  if (!presentation || presentation.slot < 0 ||
-      nativePlaybackNowMs() - presentation.started > 600) {
+  const presentation = nativeBattleStatSettlementPresentation(engine, scene);
+  if (!presentation) {
     delete context.canvas.dataset.battleStatSettlement;
     delete context.canvas.dataset.battleStatSettlementSlot;
     return;
@@ -2784,9 +2915,12 @@ function drawBattleStatSettlementPanel(context, engine, scene, clientX, clientY)
     slot: presentation.slot,
     hpDamage: -presentation.hpGain,
     mpDamage: -presentation.mpGain,
+    statusGain: presentation.unitGain,
+    equipmentGrowth: presentation.equipmentGrowth,
+    finalWaitTicks: presentation.finalWaitTicks,
     panelKey: `settlement:${presentation.serial}`,
   });
-  context.canvas.dataset.battleStatSettlement = String(serial);
+  context.canvas.dataset.battleStatSettlement = String(presentation.serial);
   context.canvas.dataset.battleStatSettlementSlot = String(presentation.slot);
 }
 

@@ -227,6 +227,53 @@ try {
     };
   });
 
+  const panelTimeline = await page.evaluate(async (slot) => {
+    const { engine } = window.caocaoWebTarget;
+    for (let index = 0; index < 3; index += 1) {
+      engine._cc_engine_story_battle_test_set_actor_equipment(slot, index, 0xff);
+    }
+    engine._cc_engine_story_battle_test_set_actor_render_mode(slot, 0);
+    engine._cc_engine_story_battle_test_set_actor_hp(slot, 5);
+    engine._cc_engine_story_battle_test_set_actor_terrain(slot, 0x12);
+    const serialBefore = engine._cc_engine_story_battle_stat_settlement_serial();
+    engine._cc_engine_story_battle_test_settle_side(slot, slot + 1);
+    const serialAfter = engine._cc_engine_story_battle_stat_settlement_serial();
+    window.caocaoWebTarget.render();
+    const canvas = document.querySelector('#game-window');
+    const initial = {
+      branch: canvas.dataset.battleResourcePanelBranch,
+      phase: canvas.dataset.battleResourcePanelPhase,
+      status: canvas.dataset.battleResourcePanelStatus,
+      experience: engine._cc_engine_story_battle_actor_experience(slot),
+    };
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    window.caocaoWebTarget.render();
+    const rolled = {
+      phase: canvas.dataset.battleResourcePanelPhase,
+      valueFrame: canvas.dataset.battleResourcePanelValueFrame,
+    };
+    await new Promise((resolve) => setTimeout(resolve, 280));
+    window.caocaoWebTarget.render();
+    const held = {
+      phase: canvas.dataset.battleResourcePanelPhase,
+      valueFrame: canvas.dataset.battleResourcePanelValueFrame,
+    };
+    engine._cc_engine_story_battle_test_set_actor_render_mode(slot, 1);
+    engine._cc_engine_story_battle_test_set_actor_hp(slot, 5);
+    engine._cc_engine_story_battle_test_set_actor_terrain(slot, 0x12);
+    engine._cc_engine_story_battle_test_settle_side(slot, slot + 1);
+    window.caocaoWebTarget.render();
+    const compact = {
+      branch: canvas.dataset.battleResourcePanelBranch,
+      phase: canvas.dataset.battleResourcePanelPhase,
+      cell: canvas.dataset.battleResourcePanelCell,
+    };
+    return {
+      serialBefore, serialAfter, initial, rolled, held, compact,
+      datasets: { ...document.querySelector('#game-window').dataset },
+    };
+  }, result.slot);
+
   assert.equal(result.terrain.settled, 1);
   assert.equal(result.terrain.gain, result.terrain.expected);
   assert.equal(result.terrain.hp, 5 + result.terrain.expected);
@@ -245,8 +292,20 @@ try {
   assert.ok(result.equipmentGrowth.gains.every((gain) => gain > 0));
   assert.ok(result.equipmentGrowth.levels.every((level) => level >= 1));
   assert.ok(result.serial > 0);
+  assert.equal(panelTimeline.initial.branch, 'detail');
+  assert.equal(panelTimeline.initial.phase, 'static');
+  assert.equal(panelTimeline.initial.status, String(panelTimeline.initial.experience));
+  assert.equal(panelTimeline.rolled.phase, 'values');
+  assert.ok(Number(panelTimeline.rolled.valueFrame) >= 0);
+  assert.ok(['detail-hold', 'items', 'final-hold'].includes(panelTimeline.held.phase));
+  assert.equal(panelTimeline.held.valueFrame, '4');
+  assert.equal(panelTimeline.compact.branch, 'compact');
+  assert.equal(panelTimeline.compact.phase, 'static');
+  assert.match(panelTimeline.compact.cell, /^\d+,\d+$/);
   assert.deepEqual(pageErrors, []);
-  console.log(`PASS: native stat settlement ${JSON.stringify(result)}`);
+  console.log(`PASS: native stat settlement ${JSON.stringify({
+    ...result, panelTimeline,
+  })}`);
 } finally {
   await browser.close();
 }
