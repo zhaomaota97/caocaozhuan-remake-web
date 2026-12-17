@@ -106,6 +106,17 @@ struct StoryBattleAttackPresentationFrame {
   bool mark_target_injured{false};
 };
 
+struct StoryBattleRemovalFrame {
+  std::uint8_t kind{0};
+  std::uint8_t frame{0};
+  std::uint8_t height{48};
+  std::array<std::uint8_t, 16> flash{};
+  std::uint8_t flash_count{0};
+  std::uint8_t opacity{0};
+  std::uint8_t hold_ticks{1};
+  std::int16_t sound{-1};
+};
+
 // R_00 is a native EEX program. The decoder below is a bounded, lossless port
 // of the recovered cursor and format tables (docs/reverse-engineering/
 // tool-sources/export_eex_bodies.py and export_eex_predicates.py). The runtime
@@ -143,6 +154,11 @@ class StoryRuntime {
   void pointer_down() noexcept;
   void pointer_up() noexcept;
   void pointer_secondary() noexcept;
+  bool set_battle_actor_hp_for_testing(std::int32_t slot,
+                                       std::uint32_t hp) noexcept;
+  bool begin_battle_removal_for_testing(std::int32_t slot,
+                                        std::uint8_t parameter1,
+                                        std::uint8_t parameter2) noexcept;
 
   bool loaded() const noexcept { return loaded_; }
   bool started() const noexcept { return started_; }
@@ -213,6 +229,30 @@ class StoryRuntime {
   }
   std::int32_t battle_attack_sound_id() const noexcept {
     return battle_attack_sound_id_;
+  }
+  std::int32_t battle_removal_mode() const noexcept {
+    return battle_removal_mode_;
+  }
+  std::int32_t battle_removal_slot() const noexcept {
+    return battle_removal_slot_;
+  }
+  std::int32_t battle_removal_frame_count() const noexcept;
+  std::int32_t battle_removal_frame_offset() const noexcept {
+    return static_cast<std::int32_t>(battle_removal_frame_offset_);
+  }
+  std::int32_t battle_removal_frame_kind(std::int32_t index) const noexcept;
+  std::int32_t battle_removal_frame_number(std::int32_t index) const noexcept;
+  std::int32_t battle_removal_frame_height(std::int32_t index) const noexcept;
+  std::int32_t battle_removal_frame_flash_count(std::int32_t index) const noexcept;
+  std::int32_t battle_removal_frame_flash(std::int32_t index,
+                                           std::int32_t flash) const noexcept;
+  std::int32_t battle_removal_frame_opacity(std::int32_t index) const noexcept;
+  std::int32_t battle_removal_frame_hold(std::int32_t index) const noexcept;
+  std::int32_t battle_removal_sound_serial() const noexcept {
+    return battle_removal_sound_serial_;
+  }
+  std::int32_t battle_removal_sound_id() const noexcept {
+    return battle_removal_sound_id_;
   }
   bool battle_action_menu_visible() const noexcept {
     return battle_action_menu_visible_;
@@ -360,6 +400,13 @@ class StoryRuntime {
   void apply_battle_attack_frame() noexcept;
   void finish_battle_attack_presentation() noexcept;
   void complete_battle_attack() noexcept;
+  bool begin_battle_removal(std::int32_t slot, std::uint8_t parameter1 = 0,
+                            std::uint8_t parameter2 = 0) noexcept;
+  void build_battle_removal_timeline(std::uint8_t mode) noexcept;
+  void apply_battle_removal_frame() noexcept;
+  void finish_battle_removal() noexcept;
+  void retire_battle_actor(std::int32_t slot) noexcept;
+  void finish_battle_action(std::int32_t acted_slot) noexcept;
   std::uint32_t battle_random_draw() noexcept;
   bool battle_random_chance(std::uint32_t percent) noexcept;
   std::uint32_t battle_attack_chance(std::int32_t attacker_slot,
@@ -499,6 +546,12 @@ class StoryRuntime {
   std::size_t battle_attack_frame_offset_{0};
   std::int32_t battle_attack_sound_serial_{0};
   std::int32_t battle_attack_sound_id_{-1};
+  std::int32_t battle_removal_slot_{-1};
+  std::int32_t battle_removal_mode_{0};
+  std::vector<StoryBattleRemovalFrame> battle_removal_frames_;
+  std::size_t battle_removal_frame_offset_{0};
+  std::int32_t battle_removal_sound_serial_{0};
+  std::int32_t battle_removal_sound_id_{-1};
   std::uint32_t battle_attack_rng_state_{0};
   std::uint16_t battle_width_{0};
   std::uint16_t battle_height_{0};

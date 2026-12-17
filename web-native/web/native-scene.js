@@ -14,7 +14,6 @@ const BATTLE_VIEW_WIDTH = 640;
 const BATTLE_VIEW_HEIGHT = 400;
 const BATTLE_MAP_WIDTH = 20;
 const BATTLE_MAP_HEIGHT = 20;
-const UNIT_MOV_RESOURCES = [1, 10, 19, 64, 79, 83, 102, 108, 125, 126, 144];
 
 function assetUrl(path) {
   return new URL(path, import.meta.url).href;
@@ -474,17 +473,16 @@ export async function loadNativeScene(engine) {
   let targetResultFrame = null;
   let attackContainer = null;
   let specialContainer = null;
+  let movementContainer = null;
   const attackFrameCache = new Map();
   const specialFrameCache = new Map();
-  const unitMovementResources = new Map();
   const battleActorBankCache = new Map();
   const getBattleActorBank = (resource) => {
-    const bytes = unitMovementResources.get(resource);
-    if (!bytes) return null;
+    if (!movementContainer || resource >= movementContainer.count) return null;
     if (!battleActorBankCache.has(resource)) {
       battleActorBankCache.set(
         resource,
-        unitMovementFrames(bytes, palette),
+        unitMovementFrames(readE5Resource(movementContainer, resource), palette),
       );
     }
     return battleActorBankCache.get(resource);
@@ -500,10 +498,7 @@ export async function loadNativeScene(engine) {
       ];
       battleResourcesPromise = Promise.all([
         loadImageAsset('battle-map-00.png'),
-        Promise.all(UNIT_MOV_RESOURCES.map(async (resource) => [
-          resource,
-          await loadBytes(`Unit_mov/resource_${String(resource).padStart(4, '0')}.bin`),
-        ])),
+        loadBytes('runtime-game/Unit_mov.e5'),
         loadImageAsset('action-menu/client.png'),
         Promise.all(actionMenuControls.map(([control, state]) =>
           loadImageAsset(`action-menu/control-${control}-${state}.png`))),
@@ -514,12 +509,12 @@ export async function loadNativeScene(engine) {
         loadBytes('runtime-game/Unit_atk.e5'),
         loadBytes('runtime-game/Unit_spc.e5'),
       ]).then(([
-        map, entries, menuClient, menuControls, menuCancel, attackBytes, specialBytes,
+        map, movementBytes, menuClient, menuControls, menuCancel, attackBytes, specialBytes,
       ]) => {
         battleMap = map;
+        movementContainer = openE5Container(movementBytes);
         attackContainer = openE5Container(attackBytes);
         specialContainer = openE5Container(specialBytes);
-        for (const [resource, bytes] of entries) unitMovementResources.set(resource, bytes);
         const controls = new Map();
         actionMenuControls.forEach(([control, state], index) => {
           if (!controls.has(control)) controls.set(control, {});
@@ -610,6 +605,9 @@ export async function loadNativeScene(engine) {
         specialFrameCache.set(key, canvas);
       }
       return specialFrameCache.get(key);
+    },
+    getBattleSpecialPixels(resource) {
+      return specialContainer ? readE5Resource(specialContainer, resource) : null;
     },
     paletteLookup,
     moveHatch: checkerHatch(paletteRgb(palette, 0x5a)),
@@ -920,11 +918,16 @@ function drawBattlefield(context, engine, scene, clientX, clientY, storyActorIds
 
   const actors = [];
   const attackPhase = battlePhase === 5;
+  const removalPhase = battlePhase === 7;
   const attackSelected = engine._cc_engine_story_battle_selected_slot();
   const attackTarget = engine._cc_engine_story_battle_attack_target();
+  const removalTarget = removalPhase
+    ? engine._cc_engine_story_battle_removal_slot()
+    : -1;
   for (let slot = 0; slot < engine._cc_engine_story_battle_actor_count(); slot += 1) {
     if (engine._cc_engine_story_battle_actor_status(slot) !== 2) continue;
     if (attackPhase && (slot === attackSelected || slot === attackTarget)) continue;
+    if (removalPhase && slot === removalTarget) continue;
     const unit = engine._cc_engine_story_battle_actor_unit(slot);
     if (storyActorIds.has(unit)) continue;
     const drawX = engine._cc_engine_story_battle_actor_draw_x(slot);
@@ -966,6 +969,15 @@ function battleAttackFlashStages(engine, role) {
   );
 }
 
+function battleRemovalFlashStages(engine, index) {
+  const count = engine._cc_engine_story_battle_removal_frame_flash_count(index);
+  if (count <= 0) return [];
+  return Array.from(
+    { length: count },
+    (_, flash) => engine._cc_engine_story_battle_removal_frame_flash(index, flash),
+  );
+}
+
 function drawBattleIdleActor(context, engine, scene, slot, clientX, clientY, cameraX, cameraY) {
   const resource = engine._cc_engine_story_battle_actor_resource(slot);
   const frames = scene.getBattleActorBank(resource);
@@ -976,7 +988,12 @@ function drawBattleIdleActor(context, engine, scene, slot, clientX, clientY, cam
   if (!image) return false;
   const x = clientX + engine._cc_engine_story_battle_actor_x(slot) * BATTLE_TILE - cameraX;
   const y = clientY + 40 + engine._cc_engine_story_battle_actor_y(slot) * BATTLE_TILE - cameraY;
-  context.drawImage(image, x, y);
+  const flags = engine._cc_engine_story_battle_actor_flags(slot);
+  if ((flags & 8) !== 0 && [4, 5, 8].includes(frame)) {
+    drawMirroredImage(context, image, x, y, BATTLE_TILE, BATTLE_TILE);
+  } else {
+    context.drawImage(image, x, y);
+  }
   return true;
 }
 
@@ -1069,6 +1086,145 @@ function drawBattleAttackPresentation(context, engine, scene, clientX, clientY) 
     engine._cc_engine_story_battle_attack_step(),
   );
   context.canvas.dataset.battleAttackFrameReady = String(frameReady);
+}
+
+function drawBattleRemovalFade(
+  context, engine, scene, raw, frameIndex, destinationX, destinationY,
+) {
+  const { palette, paletteLookup: lookup } = scene;
+  const background = context.getImageData(
+    destinationX, destinationY, BATTLE_TILE, BATTLE_TILE,
+  ).data;
+  const destination = new Uint8Array(BATTLE_TILE * BATTLE_TILE);
+  for (let pixel = 0; pixel < destination.length; pixel += 1) {
+    const offset = pixel * 4;
+    destination[pixel] = paletteColorIndex([
+      background[offset + 2] >> 4,
+      background[offset] >> 4,
+      background[offset + 1] >> 4,
+    ], palette);
+  }
+  const source = raw.subarray(
+    frameIndex * BATTLE_TILE * BATTLE_TILE,
+    (frameIndex + 1) * BATTLE_TILE * BATTLE_TILE,
+  );
+  const output = new Uint8Array(destination.length);
+  const opacity = engine._cc_engine_story_battle_removal_frame_opacity(frameIndex) & 0xff;
+  const indexed = (index) => lookup[
+    (palette[index * 3] ?? 0) * 256 +
+    (palette[index * 3 + 1] ?? 0) * 16 +
+    (palette[index * 3 + 2] ?? 0)
+  ] ?? 0;
+  if (opacity === 0) {
+    for (let pixel = 0; pixel < output.length; pixel += 1) {
+      const index = source[pixel];
+      output[pixel] = index === 0 ? destination[pixel] : indexed(index);
+    }
+  } else {
+    for (let pixel = 0; pixel < output.length; pixel += 1) {
+      const index = source[pixel];
+      if (index === 0) {
+        output[pixel] = destination[pixel];
+        continue;
+      }
+      const sourceA = palette[index * 3] ?? 0;
+      const sourceB = palette[index * 3 + 1] ?? 0;
+      const sourceC = palette[index * 3 + 2] ?? 0;
+      const intensity = Math.trunc((0x2d - (sourceA + sourceB + sourceC)) / 3) + 1;
+      const weight = (opacity * Math.max(0, 0x100 - intensity * 0)) >>> 4;
+      if (weight === 0) {
+        output[pixel] = indexed(index);
+        continue;
+      }
+      const blend = (channel) => Math.min(
+        15,
+        Math.trunc((
+          (palette[destination[pixel] * 3 + channel] ?? 0) * weight +
+          (palette[index * 3 + channel] ?? 0) * (0x100 - weight)
+        ) / 0x100),
+      );
+      output[pixel] = lookup[blend(0) * 0x100 + blend(1) * 0x10 + blend(2)] ?? 0;
+    }
+  }
+  const canvas = document.createElement('canvas');
+  canvas.width = BATTLE_TILE;
+  canvas.height = BATTLE_TILE;
+  const frameContext = canvas.getContext('2d');
+  const image = frameContext.createImageData(BATTLE_TILE, BATTLE_TILE);
+  for (let pixel = 0; pixel < output.length; pixel += 1) {
+    const index = output[pixel];
+    const offset = pixel * 4;
+    image.data[offset] = palette[index * 3 + 1] * 16;
+    image.data[offset + 1] = palette[index * 3 + 2] * 16;
+    image.data[offset + 2] = palette[index * 3] * 16;
+    image.data[offset + 3] = 255;
+  }
+  frameContext.putImageData(image, 0, 0);
+  context.drawImage(canvas, destinationX, destinationY);
+}
+
+function drawBattleRemoval(context, engine, scene, clientX, clientY) {
+  const phase = engine._cc_engine_story_battle_phase();
+  const slot = engine._cc_engine_story_battle_removal_slot();
+  if (phase !== 7 || slot < 0) {
+    context.canvas.dataset.battleRemovalFrame = '-1';
+    context.canvas.dataset.battleRemovalReady = '0';
+    return;
+  }
+  const timelineIndex = engine._cc_engine_story_battle_removal_frame_offset();
+  const kind = engine._cc_engine_story_battle_removal_frame_kind(timelineIndex);
+  if (kind < 0 || kind === 0) {
+    context.canvas.dataset.battleRemovalFrame = String(timelineIndex);
+    context.canvas.dataset.battleRemovalReady = '0';
+    return;
+  }
+  const resource = engine._cc_engine_story_battle_actor_resource(slot);
+  const cameraX = engine._cc_engine_story_battle_camera_x();
+  const cameraY = engine._cc_engine_story_battle_camera_y();
+  const x = clientX + engine._cc_engine_story_battle_actor_x(slot) * BATTLE_TILE - cameraX;
+  const y = clientY + 40 + engine._cc_engine_story_battle_actor_y(slot) * BATTLE_TILE - cameraY;
+  context.save();
+  context.beginPath();
+  context.rect(clientX, clientY + 40, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
+  context.clip();
+  context.imageSmoothingEnabled = false;
+  let ready = 0;
+  if (kind === 1) {
+    ready = drawBattleIdleActor(
+      context, engine, scene, slot, clientX, clientY, cameraX, cameraY,
+    ) ? 1 : 0;
+  } else if (kind === 2) {
+    const frames = scene.getBattleActorBank(resource);
+    const frame = engine._cc_engine_story_battle_removal_frame_number(timelineIndex);
+    if (frames?.[frame]) {
+      context.drawImage(frames[frame], x, y);
+      ready = 1;
+    }
+  } else {
+    const raw = scene.getBattleSpecialPixels(resource);
+    const frame = engine._cc_engine_story_battle_removal_frame_number(timelineIndex);
+    if (kind === 5 && raw) {
+      drawBattleRemovalFade(context, engine, scene, raw, frame, x, y);
+      ready = 1;
+    } else {
+      const image = scene.getBattleSpecialFrame(
+        resource,
+        frame,
+        battleRemovalFlashStages(engine, timelineIndex),
+        false,
+      );
+      if (image) {
+        const height = engine._cc_engine_story_battle_removal_frame_height(timelineIndex);
+        context.drawImage(
+          image, 0, 0, BATTLE_TILE, height, x, y, BATTLE_TILE, height,
+        );
+        ready = 1;
+      }
+    }
+  }
+  context.restore();
+  context.canvas.dataset.battleRemovalFrame = String(timelineIndex);
+  context.canvas.dataset.battleRemovalReady = String(ready);
 }
 
 function drawBattleActionMenu(context, engine, scene, clientX, clientY) {
@@ -1326,6 +1482,7 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
   }
   context.restore();
   drawBattleAttackPresentation(context, engine, scene, clientX, clientY);
+  drawBattleRemoval(context, engine, scene, clientX, clientY);
   drawTargetResourcePanel(context, engine, scene, clientX, clientY);
   drawBattleActionMenu(context, engine, scene, clientX, clientY);
   context.canvas.dataset.sceneMode = String(sceneMode);

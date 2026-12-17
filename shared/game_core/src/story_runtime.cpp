@@ -1119,6 +1119,11 @@ void StoryRuntime::reset_battle_interaction() noexcept {
   battle_attack_frames_.clear();
   battle_attack_frame_offset_ = 0;
   battle_attack_sound_id_ = -1;
+  battle_removal_slot_ = -1;
+  battle_removal_mode_ = 0;
+  battle_removal_frames_.clear();
+  battle_removal_frame_offset_ = 0;
+  battle_removal_sound_id_ = -1;
 }
 
 void StoryRuntime::initialize_battle_camera() noexcept {
@@ -1589,6 +1594,21 @@ void StoryRuntime::finish_battle_movement_step() noexcept {
 }
 
 void StoryRuntime::update_battle_interaction() noexcept {
+  if (battle_phase_ == 7 && battle_removal_slot_ >= 0) {
+    if (static_cast<std::int32_t>(update_ms_ - battle_next_tick_ms_) >= 0) {
+      if (battle_removal_frames_.empty() ||
+          battle_removal_frame_offset_ + 1 >= battle_removal_frames_.size()) {
+        finish_battle_removal();
+      } else {
+        ++battle_removal_frame_offset_;
+        apply_battle_removal_frame();
+        const auto hold = std::max<std::uint8_t>(
+            1, battle_removal_frames_[battle_removal_frame_offset_].hold_ticks);
+        battle_next_tick_ms_ = update_ms_ + static_cast<std::uint32_t>(hold) * 50;
+      }
+    }
+    return;
+  }
   if (battle_phase_ == 6 && battle_attack_result_visible_ &&
       static_cast<std::int32_t>(update_ms_ - battle_attack_result_ms_) >=
           static_cast<std::int32_t>(battle_attack_result_hold_ms_)) {
@@ -1964,20 +1984,146 @@ void StoryRuntime::finish_battle_attack_presentation() noexcept {
 }
 
 void StoryRuntime::complete_battle_attack() noexcept {
+  const auto acted_slot = battle_selected_slot_;
   if (battle_attack_target_slot_ >= 0 &&
       battle_attack_target_slot_ <
           static_cast<std::int32_t>(battle_actors_.size())) {
     auto& target = battle_actors_[battle_attack_target_slot_];
-    if (target.hp == 0) {
-      target.status_class = 3;
-      target.bytes[0x0c] = 3;
-      if (target.x < battle_width_ && target.y < battle_height_) {
-        battle_occupancy_[static_cast<std::size_t>(target.y) * battle_width_ +
-                          target.x] = 0xff;
-      }
+    if (target.hp == 0 && target.status_class == 2 &&
+        begin_battle_removal(battle_attack_target_slot_, 0, 0)) {
+      return;
     }
   }
+  finish_battle_action(acted_slot);
+}
+
+bool StoryRuntime::begin_battle_removal(std::int32_t slot,
+                                        std::uint8_t parameter1,
+                                        std::uint8_t parameter2) noexcept {
+  if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size())) {
+    return false;
+  }
+  auto& target = battle_actors_[slot];
+  if (target.status_class != 2) return false;
+  const auto mode = parameter1 != 0
+                        ? std::uint8_t{1}
+                        : (parameter2 == 0 && target.unit_id != 0)
+                              ? std::uint8_t{0}
+                              : std::uint8_t{2};
+  battle_removal_slot_ = slot;
+  battle_removal_mode_ = mode;
+  battle_removal_frame_offset_ = 0;
+  battle_removal_sound_id_ = -1;
+  battle_attack_result_visible_ = false;
+  build_battle_removal_timeline(mode);
+  battle_phase_ = 7;
+  if (!battle_removal_frames_.empty()) {
+    apply_battle_removal_frame();
+    const auto hold = std::max<std::uint8_t>(
+        1, battle_removal_frames_.front().hold_ticks);
+    battle_next_tick_ms_ = update_ms_ + static_cast<std::uint32_t>(hold) * 50;
+  } else {
+    battle_next_tick_ms_ = update_ms_;
+  }
+  return true;
+}
+
+void StoryRuntime::build_battle_removal_timeline(std::uint8_t mode) noexcept {
+  battle_removal_frames_.clear();
+  const auto append = [this](std::uint8_t kind, std::uint8_t frame,
+                             std::uint8_t height, std::uint8_t opacity,
+                             std::uint8_t hold_ticks,
+                             const std::vector<std::uint8_t>& flash,
+                             std::int16_t sound = -1) {
+    StoryBattleRemovalFrame row;
+    row.kind = kind;
+    row.frame = frame;
+    row.height = height;
+    row.opacity = opacity;
+    row.hold_ticks = hold_ticks;
+    row.flash_count = static_cast<std::uint8_t>(
+        std::min<std::size_t>(row.flash.size(), flash.size()));
+    std::copy_n(flash.begin(), row.flash_count, row.flash.begin());
+    row.sound = sound;
+    battle_removal_frames_.push_back(row);
+  };
+  if (mode == 0) {
+    for (int cycle = 0; cycle < 2; ++cycle) {
+      append(0, 0, 48, 0, 3, {}, cycle == 0 ? 0x10 : -1);
+      append(1, 0, 48, 0, 3, {});
+    }
+    return;
+  }
+  if (mode == 1) {
+    append(2, 6, 48, 0, 4, {}, 0x06);
+    for (int index = 0; index < 12; ++index) {
+      append(3, 0, static_cast<std::uint8_t>(48 - index * 4), 0, 1, {},
+             index == 0 ? 0x11 : -1);
+    }
+    return;
+  }
+  for (int cycle = 0; cycle < 4; ++cycle) {
+    append(0, 0, 48, 0, 3, {});
+    append(1, 0, 48, 0, 3, {});
+  }
+  for (int cycle = 0; cycle < 6; ++cycle) {
+    append(0, 0, 48, 0, 1, {});
+    append(1, 0, 48, 0, 1, {});
+  }
+  std::vector<std::uint8_t> flash;
+  for (int index = 0; index < 16; ++index) {
+    flash.push_back(static_cast<std::uint8_t>((index >> 1) + 1));
+    append(4, 0, 48, 0, 1, flash, index == 0 ? 0x16 : -1);
+  }
+  for (int opacity = 0; opacity < 16; ++opacity) {
+    append(5, 0, 48, static_cast<std::uint8_t>(opacity), 1, flash);
+  }
+}
+
+void StoryRuntime::apply_battle_removal_frame() noexcept {
+  if (battle_removal_frame_offset_ >= battle_removal_frames_.size()) return;
+  const auto sound = battle_removal_frames_[battle_removal_frame_offset_].sound;
+  if (sound >= 0) {
+    battle_removal_sound_id_ = sound;
+    ++battle_removal_sound_serial_;
+  }
+}
+
+void StoryRuntime::finish_battle_removal() noexcept {
   const auto acted_slot = battle_selected_slot_;
+  const auto retired_slot = battle_removal_slot_;
+  if (retired_slot >= 0) retire_battle_actor(retired_slot);
+  finish_battle_action(acted_slot);
+}
+
+void StoryRuntime::retire_battle_actor(std::int32_t slot) noexcept {
+  if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size())) return;
+  auto& target = battle_actors_[slot];
+  const auto affiliation = target.bytes[4];
+  const auto unit_id = target.unit_id;
+  target.status_class = 3;
+  target.bytes[0x0c] = 3;
+  target.bytes[0x1e] = 0;
+  target.status_flags = 0;
+  target.bytes[0x0d] &= static_cast<std::uint8_t>(~0x08);
+  if (target.x < battle_width_ && target.y < battle_height_) {
+    battle_occupancy_[static_cast<std::size_t>(target.y) * battle_width_ +
+                      target.x] = 0xff;
+  }
+  if (unit_id < characters_.size() && characters_[unit_id][0x2a] == 0) {
+    auto& counter = characters_[unit_id][0x29];
+    if (counter != 0xff) ++counter;
+  }
+  for (auto& actor : battle_actors_) {
+    if (actor.bytes[0x08] != affiliation) continue;
+    if (actor.bytes[0x0e] != 0 && actor.bytes[0x0e] != 4) continue;
+    actor.bytes[0x08] = 0xff;
+    actor.bytes[0x0e] = 1;
+  }
+  if (battle_hover_slot_ == slot) battle_hover_slot_ = -1;
+}
+
+void StoryRuntime::finish_battle_action(std::int32_t acted_slot) noexcept {
   reset_battle_interaction();
   if (acted_slot >= 0 &&
       acted_slot < static_cast<std::int32_t>(battle_actors_.size())) {
@@ -2293,6 +2439,25 @@ void StoryRuntime::pointer_secondary() noexcept {
     return;
   }
   if (battle_phase_ != 0) cancel_battle_interaction();
+}
+
+bool StoryRuntime::set_battle_actor_hp_for_testing(std::int32_t slot,
+                                                   std::uint32_t hp) noexcept {
+  if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size())) {
+    return false;
+  }
+  auto& actor = battle_actors_[slot];
+  actor.hp = hp;
+  for (std::size_t index = 0; index < 4; ++index) {
+    actor.bytes[0x10 + index] = static_cast<std::uint8_t>(hp >> (index * 8));
+  }
+  return true;
+}
+
+bool StoryRuntime::begin_battle_removal_for_testing(
+    std::int32_t slot, std::uint8_t parameter1,
+    std::uint8_t parameter2) noexcept {
+  return begin_battle_removal(slot, parameter1, parameter2);
 }
 
 std::uint32_t StoryRuntime::argument_word(const Instruction& instruction, std::uint16_t tag,
@@ -3449,6 +3614,60 @@ std::int32_t StoryRuntime::battle_attack_defender_offset_x() const noexcept {
 std::int32_t StoryRuntime::battle_attack_defender_offset_y() const noexcept {
   return battle_attack_frame_offset_ < battle_attack_frames_.size()
              ? battle_attack_frames_[battle_attack_frame_offset_].defender_offset_y
+             : 0;
+}
+
+std::int32_t StoryRuntime::battle_removal_frame_count() const noexcept {
+  return static_cast<std::int32_t>(battle_removal_frames_.size());
+}
+
+std::int32_t StoryRuntime::battle_removal_frame_kind(
+    std::int32_t index) const noexcept {
+  return index >= 0 && index < static_cast<std::int32_t>(battle_removal_frames_.size())
+             ? battle_removal_frames_[index].kind
+             : -1;
+}
+
+std::int32_t StoryRuntime::battle_removal_frame_number(
+    std::int32_t index) const noexcept {
+  return index >= 0 && index < static_cast<std::int32_t>(battle_removal_frames_.size())
+             ? battle_removal_frames_[index].frame
+             : -1;
+}
+
+std::int32_t StoryRuntime::battle_removal_frame_height(
+    std::int32_t index) const noexcept {
+  return index >= 0 && index < static_cast<std::int32_t>(battle_removal_frames_.size())
+             ? battle_removal_frames_[index].height
+             : 0;
+}
+
+std::int32_t StoryRuntime::battle_removal_frame_flash_count(
+    std::int32_t index) const noexcept {
+  return index >= 0 && index < static_cast<std::int32_t>(battle_removal_frames_.size())
+             ? battle_removal_frames_[index].flash_count
+             : 0;
+}
+
+std::int32_t StoryRuntime::battle_removal_frame_flash(
+    std::int32_t index, std::int32_t flash) const noexcept {
+  return index >= 0 && index < static_cast<std::int32_t>(battle_removal_frames_.size()) &&
+                 flash >= 0 && flash < battle_removal_frames_[index].flash_count
+             ? battle_removal_frames_[index].flash[flash]
+             : 0;
+}
+
+std::int32_t StoryRuntime::battle_removal_frame_opacity(
+    std::int32_t index) const noexcept {
+  return index >= 0 && index < static_cast<std::int32_t>(battle_removal_frames_.size())
+             ? battle_removal_frames_[index].opacity
+             : 0;
+}
+
+std::int32_t StoryRuntime::battle_removal_frame_hold(
+    std::int32_t index) const noexcept {
+  return index >= 0 && index < static_cast<std::int32_t>(battle_removal_frames_.size())
+             ? battle_removal_frames_[index].hold_ticks
              : 0;
 }
 

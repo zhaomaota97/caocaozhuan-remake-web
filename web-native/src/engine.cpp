@@ -672,6 +672,65 @@ std::int32_t cc_engine_story_battle_attack_sound_id() noexcept {
   return g_application.story().battle_attack_sound_id();
 }
 
+std::int32_t cc_engine_story_battle_removal_mode() noexcept {
+  return g_application.story().battle_removal_mode();
+}
+
+std::int32_t cc_engine_story_battle_removal_slot() noexcept {
+  return g_application.story().battle_removal_slot();
+}
+
+std::int32_t cc_engine_story_battle_removal_frame_count() noexcept {
+  return g_application.story().battle_removal_frame_count();
+}
+
+std::int32_t cc_engine_story_battle_removal_frame_offset() noexcept {
+  return g_application.story().battle_removal_frame_offset();
+}
+
+std::int32_t cc_engine_story_battle_removal_frame_kind(
+    std::int32_t index) noexcept {
+  return g_application.story().battle_removal_frame_kind(index);
+}
+
+std::int32_t cc_engine_story_battle_removal_frame_number(
+    std::int32_t index) noexcept {
+  return g_application.story().battle_removal_frame_number(index);
+}
+
+std::int32_t cc_engine_story_battle_removal_frame_height(
+    std::int32_t index) noexcept {
+  return g_application.story().battle_removal_frame_height(index);
+}
+
+std::int32_t cc_engine_story_battle_removal_frame_flash_count(
+    std::int32_t index) noexcept {
+  return g_application.story().battle_removal_frame_flash_count(index);
+}
+
+std::int32_t cc_engine_story_battle_removal_frame_flash(
+    std::int32_t index, std::int32_t flash) noexcept {
+  return g_application.story().battle_removal_frame_flash(index, flash);
+}
+
+std::int32_t cc_engine_story_battle_removal_frame_opacity(
+    std::int32_t index) noexcept {
+  return g_application.story().battle_removal_frame_opacity(index);
+}
+
+std::int32_t cc_engine_story_battle_removal_frame_hold(
+    std::int32_t index) noexcept {
+  return g_application.story().battle_removal_frame_hold(index);
+}
+
+std::int32_t cc_engine_story_battle_removal_sound_serial() noexcept {
+  return g_application.story().battle_removal_sound_serial();
+}
+
+std::int32_t cc_engine_story_battle_removal_sound_id() noexcept {
+  return g_application.story().battle_removal_sound_id();
+}
+
 std::int32_t cc_engine_story_battle_attack_target() noexcept {
   return g_application.story().battle_attack_target_slot();
 }
@@ -721,6 +780,21 @@ std::int32_t cc_engine_story_battle_action_menu_enabled(
 
 void cc_engine_story_pointer_secondary() noexcept {
   g_application.story().pointer_secondary();
+}
+
+std::int32_t cc_engine_story_battle_test_set_actor_hp(
+    std::int32_t slot, std::uint32_t hp) noexcept {
+  return g_application.story().set_battle_actor_hp_for_testing(slot, hp) ? 1 : 0;
+}
+
+std::int32_t cc_engine_story_battle_test_begin_removal(
+    std::int32_t slot, std::int32_t parameter1,
+    std::int32_t parameter2) noexcept {
+  return g_application.story().begin_battle_removal_for_testing(
+             slot, static_cast<std::uint8_t>(parameter1),
+             static_cast<std::uint8_t>(parameter2))
+             ? 1
+             : 0;
 }
 
 std::int32_t cc_engine_take_audio() noexcept {

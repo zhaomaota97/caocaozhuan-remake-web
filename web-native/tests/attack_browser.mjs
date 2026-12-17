@@ -4,6 +4,7 @@ import { chromium } from 'playwright';
 
 const s00 = await readFile(new URL('../public/assets/native-scene/S_00.eex', import.meta.url));
 const targetUrl = process.env.CAOCAO_WEB_URL ?? 'http://127.0.0.1:5175/';
+const lethal = process.env.CAOCAO_LETHAL === '1';
 const browser = await chromium.launch({ headless: true });
 
 async function openBattle(page) {
@@ -192,6 +193,13 @@ try {
   );
 
   const targetPoint = await battlePoint(page, approach.enemy.x, approach.enemy.y);
+  if (lethal) {
+    assert.equal(await page.evaluate(({ slot, hp }) => {
+      const { engine } = window.caocaoWebTarget;
+      return engine._cc_engine_story_battle_test_set_actor_hp(slot, hp);
+    }, { slot: approach.enemy.slot, hp: 1 }), 1);
+  }
+  const presentationHp = lethal ? 1 : targeting.hp;
   let timelineTime = await page.evaluate(() => {
     const { engine } = window.caocaoWebTarget;
     window.__caocaoAttackUpdate = engine._cc_engine_update.bind(engine);
@@ -207,7 +215,7 @@ try {
     await page.evaluate((enemy) =>
       window.caocaoWebTarget.engine._cc_engine_story_battle_actor_hp(enemy.slot),
     approach.enemy),
-    targeting.hp,
+    presentationHp,
     'native presentation runs before the HP writeback',
   );
 
@@ -245,7 +253,7 @@ try {
     impact,
     `native attack impact frame was not presented: ${JSON.stringify(history)}`,
   );
-  assert.equal(impact.hp, targeting.hp);
+  assert.equal(impact.hp, presentationHp);
   assert.equal(impact.step, 13);
   assert.equal(impact.frameReady & 6, 6);
   assert.ok(impact.sound.length > 0, 'native attack sound event was not dispatched');
@@ -281,7 +289,7 @@ try {
   assert.equal(result.targetSlot, approach.enemy.slot);
   assert.equal(result.visible, 1);
   assert.ok(result.damage > 0 || result.mpDamage > 0);
-  assert.equal(result.hp, targeting.hp - result.damage);
+  assert.equal(result.hp, presentationHp - result.damage);
   assert.equal(result.mp, targeting.mp - result.mpDamage);
 
   await page.waitForFunction((targetSlot) => {
@@ -290,31 +298,65 @@ try {
       canvas.dataset.battleTargetSlot === String(targetSlot);
   }, approach.enemy.slot, { timeout: 2000 });
 
-  for (let step = 0; step < 30; step += 1) {
+  const removalKinds = [];
+  let removalMode = -1;
+  let removalSound = '';
+  for (let step = 0; step < 80; step += 1) {
     timelineTime += 50;
-    const phase = await page.evaluate((time) => {
+    const state = await page.evaluate((time) => {
+      const canvas = document.querySelector('#game-window');
       const { engine } = window.caocaoWebTarget;
       window.__caocaoAttackUpdate(time);
       window.caocaoWebTarget.render();
-      return engine._cc_engine_story_battle_phase();
+      return {
+        phase: engine._cc_engine_story_battle_phase(),
+        removalMode: engine._cc_engine_story_battle_removal_mode(),
+        removalKind: engine._cc_engine_story_battle_removal_frame_kind(
+          engine._cc_engine_story_battle_removal_frame_offset(),
+        ),
+        removalSound: canvas.dataset.lastBattleRemovalSound ?? '',
+      };
     }, timelineTime);
-    if (phase === 0) break;
+    if (state.phase === 7) {
+      removalKinds.push(state.removalKind);
+      removalMode = state.removalMode;
+      removalSound = state.removalSound || removalSound;
+    }
+    if (state.phase === 0) break;
   }
-  const completed = await page.evaluate((slot) => {
+  const completed = await page.evaluate(({ selectedSlot, targetSlot }) => {
     const { engine } = window.caocaoWebTarget;
+    const targetX = engine._cc_engine_story_battle_actor_x(targetSlot);
+    const targetY = engine._cc_engine_story_battle_actor_y(targetSlot);
     return {
       phase: engine._cc_engine_story_battle_phase(),
       selected: engine._cc_engine_story_battle_selected_slot(),
       result: engine._cc_engine_story_battle_attack_result_visible(),
       target: engine._cc_engine_story_battle_attack_target(),
-      flags: engine._cc_engine_story_battle_actor_flags(slot),
+      flags: engine._cc_engine_story_battle_actor_flags(selectedSlot),
+      targetStatus: engine._cc_engine_story_battle_actor_status(targetSlot),
+      targetHp: engine._cc_engine_story_battle_actor_hp(targetSlot),
+      occupancy: engine._cc_engine_story_battle_occupancy(
+        targetY * engine._cc_engine_story_battle_width() + targetX,
+      ),
     };
-  }, selected.slot);
+  }, { selectedSlot: selected.slot, targetSlot: approach.enemy.slot });
   assert.deepEqual(
     [completed.phase, completed.selected, completed.result, completed.target],
     [0, -1, 0, -1],
   );
   assert.notEqual(completed.flags & 2, 0);
+  if (lethal) {
+    assert.equal(removalMode, 0);
+    assert.deepEqual(
+      removalKinds.filter((kind, index) => index === 0 || kind !== removalKinds[index - 1]),
+      [0, 1, 0, 1],
+    );
+    assert.match(removalSound, /^16:/);
+    assert.equal(completed.targetHp, 0);
+    assert.equal(completed.targetStatus, 3);
+    assert.equal(completed.occupancy, 0xff);
+  }
   assert.equal(
     await page.locator('#game-window').getAttribute('data-battle-target-panel'),
     null,
@@ -322,7 +364,7 @@ try {
   assert.deepEqual(pageErrors, []);
   console.log(
     `PASS: native attack hit slot ${approach.enemy.slot} for ${result.damage} HP / ` +
-    `${result.mpDamage} MP and completed the actor action`,
+    `${result.mpDamage} MP${lethal ? ' and played native death removal' : ''}`,
   );
 } finally {
   await browser.close();

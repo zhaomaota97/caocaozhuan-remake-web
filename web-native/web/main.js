@@ -182,6 +182,7 @@ function pollAudio(engine) {
 }
 
 let lastBattleAttackSoundSerial = 0;
+let lastBattleRemovalSoundSerial = 0;
 
 function pollBattleAttackSound(engine) {
   const serial = engine._cc_engine_story_battle_attack_sound_serial();
@@ -192,6 +193,17 @@ function pollBattleAttackSound(engine) {
   const path = `assets/audio/native/se${String(id).padStart(2, '0')}.wav`;
   playSound(path);
   canvas.dataset.lastBattleAttackSound = `${id}:${path}`;
+}
+
+function pollBattleRemovalSound(engine) {
+  const serial = engine._cc_engine_story_battle_removal_sound_serial();
+  if (serial <= lastBattleRemovalSoundSerial) return;
+  lastBattleRemovalSoundSerial = serial;
+  const id = engine._cc_engine_story_battle_removal_sound_id();
+  if (id < 0) return;
+  const path = `assets/audio/native/se${String(id).padStart(2, '0')}.wav`;
+  playSound(path);
+  canvas.dataset.lastBattleRemovalSound = `${id}:${path}`;
 }
 
 function drawWindowFrame(engine, topLabels) {
@@ -428,6 +440,7 @@ async function start() {
     syncVideo();
     pollAudio(engine);
     pollBattleAttackSound(engine);
+    pollBattleRemovalSound(engine);
     drawWindowFrame(engine, topLabels);
     drawPresentation(engine, loadedImages, nativeScene);
     drawApplicationMenu(
