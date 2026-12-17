@@ -287,6 +287,7 @@ try {
       datasetItemId: canvas.dataset.unitInfoItemDetailItemId,
       datasetLevel: canvas.dataset.unitInfoItemDetailLevel,
       datasetExperience: canvas.dataset.unitInfoItemDetailExperience,
+      datasetAmount: canvas.dataset.unitInfoItemDetailAmount,
       datasetExperienceGauge: canvas.dataset.unitInfoItemDetailExperienceGauge,
     };
     const dialogX = engine._cc_engine_native_dialog_x();
@@ -336,6 +337,7 @@ try {
       datasetItemId: String(unitInfoItemDetail.itemId),
       datasetLevel: String(unitInfoItemDetail.level),
       datasetExperience: String(unitInfoItemDetail.experience),
+      datasetAmount: String(unitInfoItemDetail.level),
       datasetExperienceGauge: '1',
     },
     parentCloseIgnored: {

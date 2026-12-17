@@ -2617,7 +2617,10 @@ function drawNativeUnitInfoItemDetail(context, engine, scene) {
   context.canvas.dataset.unitInfoItemDetailItemId = String(itemId);
   context.canvas.dataset.unitInfoItemDetailLevel = String(level);
   context.canvas.dataset.unitInfoItemDetailExperience = String(experience);
-  context.canvas.dataset.unitInfoItemDetailExperienceGauge = '1';
+  context.canvas.dataset.unitInfoItemDetailAmount =
+    showEquipmentProgress && level !== 0xff ? String(level) : '--';
+  context.canvas.dataset.unitInfoItemDetailExperienceGauge =
+    showEquipmentProgress ? '1' : '0';
   return true;
 }
 
