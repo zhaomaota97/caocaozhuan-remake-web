@@ -10,7 +10,7 @@ namespace caocao::game {
 namespace {
 
 constexpr std::array<std::uint8_t, 4> kStateMagic{{'C', 'C', 'W', 'S'}};
-constexpr std::uint16_t kStateVersion = 8;
+constexpr std::uint16_t kStateVersion = 9;
 constexpr std::uint32_t kInvalidReference = 0xffffffffu;
 
 class Writer {
@@ -407,6 +407,22 @@ bool StoryRuntime::save_state(std::vector<std::uint8_t>* data,
   writer.i32(average_party_level_);
   writer.u8(scenario_level_byte_);
   writer.flag(party_selection_pending_);
+  writer.u8(party_setup_limit_);
+  writer.i32(party_setup_mode_);
+  writer.u32(static_cast<std::uint32_t>(party_candidates_.size()));
+  for (const auto& candidate : party_candidates_) {
+    writer.u16(candidate.record_index);
+    writer.u16(candidate.identity);
+  }
+  writer.u32(static_cast<std::uint32_t>(party_candidate_states_.size()));
+  writer.bytes(party_candidate_states_.data(), party_candidate_states_.size());
+  for (const auto index : party_visible_candidate_indexes_) writer.u16(index);
+  for (const auto index : party_selected_candidate_indexes_) writer.u16(index);
+  writer.i32(party_selection_hovered_);
+  writer.i32(party_selection_pressed_);
+  writer.i32(party_selection_required_);
+  writer.i32(party_selection_limit_);
+  writer.i32(party_selected_count_);
 
   writer.u32(static_cast<std::uint32_t>(effects_.size()));
   for (const auto& effect : effects_) {
@@ -543,7 +559,7 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
   if (!reader.bytes(magic.data(), magic.size()) || magic != kStateMagic ||
       !reader.u16(&version) ||
       (version != 1 && version != 2 && version != 3 && version != 4 &&
-       version != 5 && version != 6 && version != 7 &&
+       version != 5 && version != 6 && version != 7 && version != 8 &&
        version != kStateVersion)) {
     if (error != nullptr) *error = "unsupported save-state header";
     return false;
@@ -940,6 +956,70 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
       !reader.flag(&staged.party_selection_pending_)) {
     if (error != nullptr) *error = "truncated scenario state";
     return false;
+  }
+  if (version >= 9) {
+    if (!reader.u8(&staged.party_setup_limit_) ||
+        !reader.i32(&staged.party_setup_mode_) ||
+        !reader.u32(&value_u32) || value_u32 > StoryRuntime::kPartyCandidateCapacity) {
+      if (error != nullptr) *error = "truncated party-selection state";
+      return false;
+    }
+    staged.party_candidates_.resize(value_u32);
+    for (auto& candidate : staged.party_candidates_) {
+      if (!reader.u16(&candidate.record_index) ||
+          !reader.u16(&candidate.identity)) {
+        return false;
+      }
+    }
+    if (!reader.u32(&value_u32) ||
+        value_u32 != staged.party_candidates_.size()) {
+      return false;
+    }
+    staged.party_candidate_states_.resize(value_u32);
+    if (!reader.bytes(staged.party_candidate_states_.data(),
+                      staged.party_candidate_states_.size())) {
+      return false;
+    }
+    for (auto& index : staged.party_visible_candidate_indexes_) {
+      if (!reader.u16(&index)) return false;
+    }
+    for (auto& index : staged.party_selected_candidate_indexes_) {
+      if (!reader.u16(&index)) return false;
+    }
+    if (!reader.i32(&staged.party_selection_hovered_) ||
+        !reader.i32(&staged.party_selection_pressed_) ||
+        !reader.i32(&staged.party_selection_required_) ||
+        !reader.i32(&staged.party_selection_limit_) ||
+        !reader.i32(&staged.party_selected_count_)) {
+      return false;
+    }
+    const auto candidate_count = static_cast<std::int32_t>(
+        staged.party_candidates_.size());
+    if (staged.party_selection_hovered_ < -1 ||
+        staged.party_selection_hovered_ >= candidate_count ||
+        staged.party_selection_pressed_ < -1 ||
+        staged.party_selection_pressed_ >= candidate_count ||
+        staged.party_selection_required_ < 0 ||
+        staged.party_selection_required_ > candidate_count ||
+        staged.party_selection_limit_ < 0 ||
+        staged.party_selection_limit_ > candidate_count ||
+        staged.party_selected_count_ < 0 ||
+        staged.party_selected_count_ >
+            static_cast<std::int32_t>(staged.party_selected_candidate_indexes_.size()) ||
+        staged.party_selection_pending_ !=
+            (!staged.party_candidates_.empty() || staged.party_selection_limit_ > 0)) {
+      return false;
+    }
+    for (const auto index : staged.party_visible_candidate_indexes_) {
+      if (index != 0xffff && index >= candidate_count) return false;
+    }
+    for (const auto index : staged.party_selected_candidate_indexes_) {
+      if (index != 0xffff && index >= candidate_count) return false;
+    }
+  } else {
+    // Versions 1..8 had only the pending flag; migrate that partial state to
+    // the native closed-dialog sentinel.
+    staged.clear_party_selection_ui();
   }
 
   if (!reader.u32(&value_u32) || value_u32 > 0x100000u) return false;

@@ -166,6 +166,9 @@ class StoryRuntime {
   static constexpr std::size_t kCombatScenarioCount = 58;
   static constexpr std::size_t kCombatRecordSize = 16;
   static constexpr std::size_t kPartyIdentityCapacity = 16;
+  static constexpr std::size_t kPartyCandidateCapacity = 0x200;
+  static constexpr std::size_t kPartyVisibleCandidateCount = 0x1e;
+  static constexpr std::size_t kPartySelectedCandidateCount = 0x0f;
   static constexpr std::size_t kItemDefinitionCount = 0x68;
   static constexpr std::size_t kItemDefinitionSize = 0x19;
   static constexpr std::size_t kInventoryItemCount = 200;
@@ -517,6 +520,41 @@ class StoryRuntime {
   std::uint32_t scenario_record_unit_id(std::int32_t index) const noexcept;
   std::uint32_t party_identity(std::int32_t index) const noexcept;
   bool party_selection_pending() const noexcept { return party_selection_pending_; }
+  std::int32_t party_setup_mode() const noexcept { return party_setup_mode_; }
+  std::int32_t party_setup_limit() const noexcept { return party_setup_limit_; }
+  std::int32_t party_selection_limit() const noexcept { return party_selection_limit_; }
+  std::int32_t party_selection_required() const noexcept {
+    return party_selection_required_;
+  }
+  std::int32_t party_selection_candidate_count() const noexcept {
+    return static_cast<std::int32_t>(party_candidates_.size());
+  }
+  std::uint32_t party_selection_candidate_identity(
+      std::int32_t index) const noexcept;
+  bool party_selection_candidate_selected(std::int32_t index) const noexcept;
+  std::int32_t party_selection_selected_count() const noexcept {
+    return party_selected_count_;
+  }
+  std::uint32_t party_selection_selected_identity(
+      std::int32_t slot) const noexcept;
+  std::int32_t party_selection_hovered() const noexcept {
+    return party_selection_hovered_;
+  }
+  std::int32_t party_selection_pressed() const noexcept {
+    return party_selection_pressed_;
+  }
+  bool party_selection_confirmation_enabled() const noexcept;
+  bool set_party_selection_hovered(std::int32_t candidate) noexcept;
+  bool set_party_selection_pressed(std::int32_t candidate) noexcept;
+  bool toggle_party_selection_candidate(std::int32_t candidate) noexcept;
+  bool confirm_party_selection() noexcept;
+  bool cancel_party_selection() noexcept;
+  bool set_party_character_availability_for_testing(
+      std::uint16_t identity, bool available) noexcept;
+  bool configure_party_setup_for_testing(
+      std::uint32_t limit, const std::array<std::uint16_t, 5>& forced,
+      const std::array<std::uint16_t, 5>& excluded) noexcept;
+  bool select_party_for_testing() noexcept;
   std::int32_t average_party_level() const noexcept {
     return average_party_level_;
   }
@@ -619,6 +657,13 @@ class StoryRuntime {
 
   struct ScenarioSetupRecord {
     std::array<std::uint8_t, kScenarioRecordSize> bytes{};
+  };
+
+  // 0x41856A retains character record pointers, while 0x409500 writes only
+  // the low 12-bit identity from each record's first word.
+  struct PartyCandidate {
+    std::uint16_t record_index{0};
+    std::uint16_t identity{0};
   };
 
   struct ExecutionFrame {
@@ -752,11 +797,20 @@ class StoryRuntime {
       const std::array<std::uint8_t, 0x48>& character,
       std::uint8_t render_mode) const noexcept;
   void reset_scenario_setup() noexcept;
+  void apply_party_setup_6(const Instruction& instruction) noexcept;
   void apply_pre_battle_setup(const Instruction& instruction) noexcept;
   void apply_scenario_records_70(const Instruction& instruction) noexcept;
   void apply_scenario_records_71(const Instruction& instruction) noexcept;
   void apply_actor_setup_72(const Instruction& instruction) noexcept;
   void apply_party_selection_74(const Instruction& instruction) noexcept;
+  bool begin_party_selection(
+      const std::array<std::uint16_t, 5>& forced,
+      const std::array<std::uint16_t, 5>& excluded) noexcept;
+  bool commit_party_selection(
+      const std::array<std::uint32_t, kPartyIdentityCapacity>& identities) noexcept;
+  std::int32_t party_candidate_visible_slot(std::int32_t candidate) const noexcept;
+  std::int32_t party_selected_candidate_slot(std::int32_t candidate) const noexcept;
+  void clear_party_selection_ui() noexcept;
   void apply_map_object_75(const Instruction& instruction) noexcept;
   void apply_effect_77(const Instruction& instruction) noexcept;
   void apply_actor_action_80(const Instruction& instruction) noexcept;
@@ -973,6 +1027,19 @@ class StoryRuntime {
   std::array<std::uint32_t, kPartyIdentityCapacity> party_identities_{};
   std::array<std::uint32_t, 5> forced_party_identities_{};
   std::array<std::uint32_t, 5> excluded_party_identities_{};
+  std::vector<PartyCandidate> party_candidates_;
+  std::array<std::uint16_t, kPartyVisibleCandidateCount>
+      party_visible_candidate_indexes_{};
+  std::array<std::uint16_t, kPartySelectedCandidateCount>
+      party_selected_candidate_indexes_{};
+  std::vector<std::uint8_t> party_candidate_states_;
+  std::int32_t party_selection_hovered_{-1};
+  std::int32_t party_selection_pressed_{-1};
+  std::int32_t party_selection_required_{0};
+  std::int32_t party_selection_limit_{1};
+  std::int32_t party_selected_count_{0};
+  std::uint8_t party_setup_limit_{1};
+  std::int32_t party_setup_mode_{0};
   std::array<std::uint8_t, 0x1a0> setup_globals_{};
   std::array<std::uint8_t, 2> pre_battle_setup_{};
   std::array<std::uint8_t, 0x3d0f> scenario_config_{};

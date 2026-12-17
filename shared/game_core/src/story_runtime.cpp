@@ -18,6 +18,12 @@ constexpr std::uint32_t kChapterTitleTicks = 40;
 constexpr std::uint32_t kNativeTickMs = 20;
 constexpr std::uint32_t kBattleConditionTicks = 20;
 
+// Ekd5.exe:0x486408, consumed by 0x407872 for the default party ordering.
+constexpr std::array<std::uint8_t, 0x1b> kPartyWeaponClassOrder{{
+    25, 0, 18, 13, 3, 4, 1, 2, 7, 15, 14, 6, 12, 16,
+    17, 5, 11, 8, 10, 9, 19, 20, 23, 24, 21, 22, 26,
+}};
+
 // data/rules/battle-turn-limits.json, indexed by the 58 native combat
 // scenarios. 0xff is the JSON null entry (no turn limit).
 constexpr std::array<std::uint8_t, 58> kBattleTurnLimits{{
@@ -4292,6 +4298,9 @@ void StoryRuntime::reset_scenario_setup() noexcept {
   party_identities_.fill(0xffff);
   forced_party_identities_.fill(0xffff);
   excluded_party_identities_.fill(0xffff);
+  clear_party_selection_ui();
+  party_setup_limit_ = 1;
+  party_setup_mode_ = 0;
   setup_globals_.fill(0);
   pre_battle_setup_.fill(0);
   scenario_config_.fill(0);
@@ -4498,10 +4507,181 @@ void StoryRuntime::apply_actor_setup_72(const Instruction& instruction) noexcept
   }
 }
 
+void StoryRuntime::clear_party_selection_ui() noexcept {
+  party_candidates_.clear();
+  party_candidate_states_.clear();
+  party_visible_candidate_indexes_.fill(0xffff);
+  party_selected_candidate_indexes_.fill(0xffff);
+  party_selection_hovered_ = -1;
+  party_selection_pressed_ = -1;
+  party_selection_required_ = 0;
+  party_selection_limit_ = 0;
+  party_selected_count_ = 0;
+  party_selection_pending_ = false;
+}
+
+void StoryRuntime::apply_party_setup_6(const Instruction& instruction) noexcept {
+  if (instruction.arguments.size() < 11) {
+    unsupported_opcode_ = 6;
+    return;
+  }
+  const auto mode = static_cast<std::uint16_t>(instruction.arguments[0].value);
+  const auto raw_limit = instruction.arguments[1].value;
+  if (mode == 0x8000u || raw_limit == 0x80000000u) {
+    unsupported_opcode_ = 6;
+    return;
+  }
+
+  // 0x415B45 stores both five-dword lists before normalizing the byte limit.
+  clear_party_selection_ui();
+  for (std::size_t index = 0; index < 5; ++index) {
+    forced_party_identities_[index] =
+        static_cast<std::uint16_t>(instruction.arguments[index + 2].value);
+    excluded_party_identities_[index] =
+        static_cast<std::uint16_t>(instruction.arguments[index + 7].value);
+  }
+  party_setup_limit_ = raw_limit == 0
+                           ? 1
+                           : static_cast<std::uint8_t>(raw_limit & 0xffu);
+  party_setup_mode_ = mode;
+}
+
+namespace {
+
+std::uint8_t party_weapon_class(
+    const std::array<std::uint8_t, 0x48>& character) noexcept {
+  const auto class_id = character[0x2b];
+  return class_id < 0x27 ? static_cast<std::uint8_t>(class_id / 3)
+                         : class_id < 0x35
+                               ? static_cast<std::uint8_t>(class_id - 0x1a)
+                               : std::uint8_t{0x1b};
+}
+
+int party_class_order(
+    const std::array<std::uint8_t, 0x48>& character) noexcept {
+  const auto weapon_class = party_weapon_class(character);
+  const auto found = std::find(kPartyWeaponClassOrder.begin(),
+                               kPartyWeaponClassOrder.end(), weapon_class);
+  const auto rank = static_cast<int>(
+      std::distance(kPartyWeaponClassOrder.begin(), found));
+  auto order = (0x1b - rank) * 3;
+  if (character[0x2b] < 0x27) {
+    order += character[0x2b] % 3;
+  }
+  return order;
+}
+
+}  // namespace
+
+bool StoryRuntime::begin_party_selection(
+    const std::array<std::uint16_t, 5>& forced,
+    const std::array<std::uint16_t, 5>& excluded) noexcept {
+  clear_party_selection_ui();
+  const auto append_candidate = [this](std::uint16_t record_index) {
+    const auto identity = static_cast<std::uint16_t>(
+        (static_cast<std::uint16_t>(characters_[record_index][0]) |
+         (static_cast<std::uint16_t>(characters_[record_index][1]) << 8)) &
+        0x0fffu);
+    if (std::any_of(party_candidates_.begin(), party_candidates_.end(),
+                    [identity](const PartyCandidate& candidate) {
+                      return candidate.identity == identity;
+                    })) {
+      return;
+    }
+    party_candidates_.push_back({record_index, identity});
+  };
+
+  // 0x41856A prepends character zero when every exclusion dword is non-zero.
+  if (std::all_of(excluded.begin(), excluded.end(),
+                  [](std::uint16_t value) { return value != 0; })) {
+    append_candidate(0);
+  }
+  for (const auto value : forced) {
+    if (value == 0 || value == 0xffff || value >= characters_.size()) continue;
+    if (characters_[value][0x2a] == 0) append_candidate(value);
+  }
+  const auto required_count = party_candidates_.size();
+
+  for (std::uint16_t record_index = 0; record_index < characters_.size();
+       ++record_index) {
+    if (characters_[record_index][0x2a] != 0) continue;
+    const auto identity = static_cast<std::uint16_t>(
+        (static_cast<std::uint16_t>(characters_[record_index][0]) |
+         (static_cast<std::uint16_t>(characters_[record_index][1]) << 8)) &
+        0x0fffu);
+    if (std::any_of(party_candidates_.begin(), party_candidates_.end(),
+                    [identity](const PartyCandidate& candidate) {
+                      return candidate.identity == identity;
+                    }) ||
+        std::find(excluded.begin(), excluded.end(), identity) != excluded.end()) {
+      continue;
+    }
+    party_candidates_.push_back({record_index, identity});
+  }
+
+  auto limit = std::max<std::uint32_t>(party_setup_limit_, required_count);
+  if (limit == required_count) {
+    std::array<std::uint32_t, kPartyIdentityCapacity> identities{};
+    identities.fill(0xffff);
+    for (std::size_t index = 0;
+         index < required_count && index + 1 < identities.size(); ++index) {
+      identities[index] = party_candidates_[index].identity;
+    }
+    return commit_party_selection(identities);
+  }
+
+  // 0x45C119 performs a stable level pass and then the default weapon/class
+  // pass. The record pointer order, not merely the low-12 identity, is sorted.
+  std::stable_sort(party_candidates_.begin(), party_candidates_.end(),
+                   [this](const PartyCandidate& first,
+                          const PartyCandidate& second) {
+                     return characters_[first.record_index][0x2c] <
+                            characters_[second.record_index][0x2c];
+                   });
+  std::stable_sort(party_candidates_.begin(), party_candidates_.end(),
+                   [this](const PartyCandidate& first,
+                          const PartyCandidate& second) {
+                     return party_class_order(characters_[first.record_index]) <
+                            party_class_order(characters_[second.record_index]);
+                   });
+
+  party_selection_required_ = static_cast<std::int32_t>(required_count);
+  party_selection_limit_ = static_cast<std::int32_t>(
+      std::min<std::uint32_t>(limit, party_candidates_.size()));
+  party_candidate_states_.assign(party_candidates_.size(), 0);
+  for (std::size_t index = 0; index < party_candidates_.size() &&
+                               index < party_visible_candidate_indexes_.size();
+       ++index) {
+    party_visible_candidate_indexes_[index] = static_cast<std::uint16_t>(index);
+  }
+  for (std::int32_t index = 0;
+       index < party_selection_required_ &&
+       index < static_cast<std::int32_t>(party_selected_candidate_indexes_.size());
+       ++index) {
+    party_selected_candidate_indexes_[static_cast<std::size_t>(index)] =
+        static_cast<std::uint16_t>(index);
+    party_candidate_states_[static_cast<std::size_t>(index)] = 1;
+    ++party_selected_count_;
+  }
+  party_selection_hovered_ = party_candidates_.empty() ? -1 : 0;
+  party_selection_pending_ = true;
+  return true;
+}
+
+bool StoryRuntime::commit_party_selection(
+    const std::array<std::uint32_t, kPartyIdentityCapacity>& identities) noexcept {
+  party_identities_ = identities;
+  clear_party_selection_ui();
+  return true;
+}
+
 void StoryRuntime::apply_party_selection_74(
     const Instruction& instruction) noexcept {
-  if (instruction.arguments.size() < 11) return;
-  auto limit = instruction.arguments[0].value;
+  if (instruction.arguments.size() < 11 ||
+      instruction.arguments[0].value == 0x80000000u) {
+    unsupported_opcode_ = 74;
+    return;
+  }
   std::array<std::uint16_t, 5> forced{};
   std::array<std::uint16_t, 5> excluded{};
   for (std::size_t index = 0; index < 5; ++index) {
@@ -4511,33 +4691,147 @@ void StoryRuntime::apply_party_selection_74(
     forced_party_identities_[index] = forced[index];
     excluded_party_identities_[index] = excluded[index];
   }
+  (void)begin_party_selection(forced, excluded);
+}
 
-  std::vector<std::uint32_t> required;
-  std::size_t slot = 0;
-  while (slot < excluded.size() && excluded[slot] != 0) ++slot;
-  if (slot == excluded.size()) required.push_back(0);
-  for (const auto value : forced) {
-    if (value == 0 || value == 0xffff) continue;
-    // Character availability is consumed from the native character table in
-    // 0x41856A. Do not commit a list while that table is absent.
-    party_selection_pending_ = true;
-    return;
+bool StoryRuntime::configure_party_setup_for_testing(
+    std::uint32_t limit, const std::array<std::uint16_t, 5>& forced,
+    const std::array<std::uint16_t, 5>& excluded) noexcept {
+  Instruction instruction;
+  instruction.opcode = 6;
+  instruction.arguments.resize(12);
+  instruction.arguments[0] = {2, 1};
+  instruction.arguments[1] = {4, limit};
+  for (std::size_t index = 0; index < 5; ++index) {
+    instruction.arguments[index + 2] = {56, forced[index]};
+    instruction.arguments[index + 7] = {57, excluded[index]};
   }
-  limit = std::max<std::uint32_t>(limit, static_cast<std::uint32_t>(required.size()));
-  if (limit == required.size()) {
-    party_identities_.fill(0xffff);
-    for (std::size_t index = 0; index < required.size() &&
-                                 index + 1 < party_identities_.size();
-         ++index) {
-      party_identities_[index] = required[index];
+  unsupported_opcode_ = -1;
+  apply_party_setup_6(instruction);
+  return unsupported_opcode_ < 0;
+}
+
+bool StoryRuntime::select_party_for_testing() noexcept {
+  Instruction instruction;
+  instruction.opcode = 74;
+  instruction.arguments.resize(11);
+  instruction.arguments[0] = {4, 1};
+  for (std::size_t index = 0; index < 5; ++index) {
+    instruction.arguments[index + 1] = {
+        56, forced_party_identities_[index]};
+    instruction.arguments[index + 6] = {
+        57, excluded_party_identities_[index]};
+  }
+  unsupported_opcode_ = -1;
+  apply_party_selection_74(instruction);
+  return unsupported_opcode_ < 0;
+}
+
+bool StoryRuntime::set_party_character_availability_for_testing(
+    std::uint16_t identity, bool available) noexcept {
+  if (identity >= characters_.size()) return false;
+  characters_[identity][0x2a] = available ? 0 : 1;
+  return true;
+}
+
+std::int32_t StoryRuntime::party_candidate_visible_slot(
+    std::int32_t candidate) const noexcept {
+  if (candidate < 0) return -1;
+  const auto found = std::find(party_visible_candidate_indexes_.begin(),
+                               party_visible_candidate_indexes_.end(),
+                               static_cast<std::uint16_t>(candidate));
+  return found == party_visible_candidate_indexes_.end()
+             ? -1
+             : static_cast<std::int32_t>(
+                   std::distance(party_visible_candidate_indexes_.begin(), found));
+}
+
+std::int32_t StoryRuntime::party_selected_candidate_slot(
+    std::int32_t candidate) const noexcept {
+  if (candidate < 0) return -1;
+  const auto found = std::find(party_selected_candidate_indexes_.begin(),
+                               party_selected_candidate_indexes_.end(),
+                               static_cast<std::uint16_t>(candidate));
+  return found == party_selected_candidate_indexes_.end()
+             ? -1
+             : static_cast<std::int32_t>(
+                   std::distance(party_selected_candidate_indexes_.begin(), found));
+}
+
+bool StoryRuntime::party_selection_confirmation_enabled() const noexcept {
+  return party_selection_pending_ &&
+         party_selected_count_ >=
+             ((party_selection_limit_ << 1) / 3);
+}
+
+bool StoryRuntime::set_party_selection_hovered(std::int32_t candidate) noexcept {
+  if (candidate < -1 ||
+      candidate >= static_cast<std::int32_t>(party_candidates_.size())) {
+    return false;
+  }
+  party_selection_hovered_ = candidate;
+  return true;
+}
+
+bool StoryRuntime::set_party_selection_pressed(std::int32_t candidate) noexcept {
+  if (candidate < -1 ||
+      candidate >= static_cast<std::int32_t>(party_candidates_.size())) {
+    return false;
+  }
+  party_selection_pressed_ = candidate;
+  return true;
+}
+
+bool StoryRuntime::toggle_party_selection_candidate(
+    std::int32_t candidate) noexcept {
+  if (!party_selection_pending_ || candidate < 0 ||
+      candidate >= static_cast<std::int32_t>(party_candidates_.size())) {
+    return false;
+  }
+  const auto index = static_cast<std::size_t>(candidate);
+  if (party_candidate_states_[index] == 0) {
+    if (party_selected_count_ >= party_selection_limit_) return false;
+    const auto found = std::find(party_selected_candidate_indexes_.begin(),
+                                 party_selected_candidate_indexes_.end(),
+                                 static_cast<std::uint16_t>(0xffff));
+    if (found == party_selected_candidate_indexes_.end()) return false;
+    *found = static_cast<std::uint16_t>(candidate);
+    party_candidate_states_[index] = 1;
+    ++party_selected_count_;
+  } else {
+    const auto slot = party_selected_candidate_slot(candidate);
+    if (slot < 0) return false;
+    for (std::size_t position = static_cast<std::size_t>(slot);
+         position + 1 < party_selected_candidate_indexes_.size(); ++position) {
+      party_selected_candidate_indexes_[position] =
+          party_selected_candidate_indexes_[position + 1];
     }
-    party_selection_pending_ = false;
-    return;
+    party_selected_candidate_indexes_.back() = 0xffff;
+    party_candidate_states_[index] = 0;
+    --party_selected_count_;
   }
+  return true;
+}
 
-  // 0x45E6B3 owns the remaining selection UI. Do not commit a fabricated
-  // identity list while that native dialog is blocking.
-  party_selection_pending_ = true;
+bool StoryRuntime::confirm_party_selection() noexcept {
+  if (!party_selection_confirmation_enabled()) return false;
+  std::array<std::uint32_t, kPartyIdentityCapacity> identities{};
+  identities.fill(0xffff);
+  for (std::size_t slot = 0;
+       slot < party_selected_candidate_indexes_.size() && slot + 1 < identities.size();
+       ++slot) {
+    const auto candidate = party_selected_candidate_indexes_[slot];
+    if (candidate == 0xffff || candidate >= party_candidates_.size()) break;
+    identities[slot] = party_candidates_[candidate].identity;
+  }
+  return commit_party_selection(identities);
+}
+
+bool StoryRuntime::cancel_party_selection() noexcept {
+  if (!party_selection_pending_) return false;
+  std::array<std::uint32_t, kPartyIdentityCapacity> identities{};
+  identities.fill(0xffff);
+  return commit_party_selection(identities);
 }
 
 void StoryRuntime::apply_map_object_75(const Instruction& instruction) noexcept {
@@ -4993,6 +5287,9 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
       }
       return;
     }
+    case 6:
+      apply_party_setup_6(instruction);
+      return;
     case 8:
     case 9:
     case 28:
@@ -6220,6 +6517,35 @@ std::uint32_t StoryRuntime::party_identity(std::int32_t index) const noexcept {
     return 0xffffffffu;
   }
   return party_identities_[index];
+}
+
+std::uint32_t StoryRuntime::party_selection_candidate_identity(
+    std::int32_t index) const noexcept {
+  if (index < 0 || index >= static_cast<std::int32_t>(party_candidates_.size())) {
+    return 0xffffffffu;
+  }
+  return party_candidates_[static_cast<std::size_t>(index)].identity;
+}
+
+bool StoryRuntime::party_selection_candidate_selected(
+    std::int32_t index) const noexcept {
+  return index >= 0 &&
+         index < static_cast<std::int32_t>(party_candidate_states_.size()) &&
+         party_candidate_states_[static_cast<std::size_t>(index)] != 0;
+}
+
+std::uint32_t StoryRuntime::party_selection_selected_identity(
+    std::int32_t slot) const noexcept {
+  if (slot < 0 ||
+      slot >= static_cast<std::int32_t>(party_selected_candidate_indexes_.size())) {
+    return 0xffffffffu;
+  }
+  const auto candidate = party_selected_candidate_indexes_[static_cast<std::size_t>(slot)];
+  if (candidate == 0xffff ||
+      candidate >= static_cast<std::uint16_t>(party_candidates_.size())) {
+    return 0xffffffffu;
+  }
+  return party_candidates_[candidate].identity;
 }
 
 std::int32_t StoryRuntime::dialogue_panel_x() const noexcept { return 192; }

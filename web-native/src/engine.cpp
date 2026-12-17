@@ -597,6 +597,121 @@ std::int32_t cc_engine_story_party_selection_pending() noexcept {
   return g_application.story().party_selection_pending() ? 1 : 0;
 }
 
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_party_setup_mode() noexcept {
+  return g_application.story().party_setup_mode();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_party_setup_limit() noexcept {
+  return g_application.story().party_setup_limit();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_party_selection_limit() noexcept {
+  return g_application.story().party_selection_limit();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_party_selection_required() noexcept {
+  return g_application.story().party_selection_required();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_party_candidate_count() noexcept {
+  return g_application.story().party_selection_candidate_count();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_party_candidate_identity(
+    std::int32_t index) noexcept {
+  return static_cast<std::int32_t>(
+      g_application.story().party_selection_candidate_identity(index));
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_party_candidate_selected(
+    std::int32_t index) noexcept {
+  return g_application.story().party_selection_candidate_selected(index) ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_party_selected_count() noexcept {
+  return g_application.story().party_selection_selected_count();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_party_selected_identity(
+    std::int32_t slot) noexcept {
+  return static_cast<std::int32_t>(
+      g_application.story().party_selection_selected_identity(slot));
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_party_hovered() noexcept {
+  return g_application.story().party_selection_hovered();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_party_pressed() noexcept {
+  return g_application.story().party_selection_pressed();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_party_confirm_enabled() noexcept {
+  return g_application.story().party_selection_confirmation_enabled() ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_party_set_hovered(
+    std::int32_t candidate) noexcept {
+  return g_application.story().set_party_selection_hovered(candidate) ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_party_set_pressed(
+    std::int32_t candidate) noexcept {
+  return g_application.story().set_party_selection_pressed(candidate) ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_party_toggle(
+    std::int32_t candidate) noexcept {
+  return g_application.story().toggle_party_selection_candidate(candidate) ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_party_confirm() noexcept {
+  return g_application.story().confirm_party_selection() ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_party_cancel() noexcept {
+  return g_application.story().cancel_party_selection() ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_party_test_set_character_available(
+    std::int32_t identity, std::int32_t available) noexcept {
+  return identity >= 0 && identity <= 0x1ff &&
+                 g_application.story().set_party_character_availability_for_testing(
+                     static_cast<std::uint16_t>(identity), available != 0)
+             ? 1
+             : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_party_test_configure(
+    std::int32_t limit, std::int32_t forced0, std::int32_t forced1,
+    std::int32_t forced2, std::int32_t forced3, std::int32_t forced4,
+    std::int32_t excluded0, std::int32_t excluded1,
+    std::int32_t excluded2, std::int32_t excluded3,
+    std::int32_t excluded4) noexcept {
+  const std::array<std::uint16_t, 5> forced{{
+      static_cast<std::uint16_t>(forced0),
+      static_cast<std::uint16_t>(forced1),
+      static_cast<std::uint16_t>(forced2),
+      static_cast<std::uint16_t>(forced3),
+      static_cast<std::uint16_t>(forced4),
+  }};
+  const std::array<std::uint16_t, 5> excluded{{
+      static_cast<std::uint16_t>(excluded0),
+      static_cast<std::uint16_t>(excluded1),
+      static_cast<std::uint16_t>(excluded2),
+      static_cast<std::uint16_t>(excluded3),
+      static_cast<std::uint16_t>(excluded4),
+  }};
+  return g_application.story().configure_party_setup_for_testing(
+             static_cast<std::uint32_t>(limit), forced, excluded)
+             ? 1
+             : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_party_test_select() noexcept {
+  return g_application.story().select_party_for_testing() ? 1 : 0;
+}
+
 std::int32_t cc_engine_story_effect_count() noexcept {
   return g_application.story().effect_count();
 }
