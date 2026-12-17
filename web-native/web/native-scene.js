@@ -585,6 +585,39 @@ function drawGlyphBytes(context, font, bytes, x, y, color, maxWidth, cellWidth, 
   return cursorY;
 }
 
+function drawCenteredGlyphLines(
+  context, font, bytes, x, y, color, maxWidth, cellWidth, lineAdvance,
+) {
+  const lines = [];
+  let lineStart = 0;
+  for (let index = 0; index <= bytes.length; index += 1) {
+    if (index !== bytes.length && bytes[index] !== 0x0a) continue;
+    const line = bytes.slice(lineStart, index);
+    lines.push({
+      bytes: line,
+      width: nativeTextDisplayUnits(line) * cellWidth,
+    });
+    lineStart = index + 1;
+  }
+  const blockWidth = Math.min(
+    maxWidth,
+    Math.max(...lines.map((line) => line.width)),
+  );
+  lines.forEach((line, index) => {
+    drawGlyphBytes(
+      context,
+      font,
+      line.bytes,
+      x + Math.trunc((blockWidth - line.width) / 2),
+      y + index * lineAdvance,
+      color,
+      blockWidth,
+      cellWidth,
+      lineAdvance,
+    );
+  });
+}
+
 function nativeTextDisplayUnits(bytes) {
   let units = 0;
   for (let index = 0; index < bytes.length; index += 1) {
@@ -626,10 +659,84 @@ function saveListSurface(scene, kind) {
     ? { 20: [189, 56, 37], 21: [174, 52, 34], 22: [160, 48, 32] }
     : kind === 'selected'
       ? { 20: [18, 113, 170], 21: [17, 104, 157], 22: [16, 96, 144] }
+      : kind === 'dialogFace'
+        ? { 20: [255, 255, 255], 21: [255, 255, 255], 22: [240, 240, 240] }
       : { 20: [255, 255, 255], 21: [244, 244, 244], 22: [224, 224, 224] };
   const image = indexedPatternCanvas(scene.nativeDialogs.saveListPattern, shades);
   cache.set(kind, image);
   return image;
+}
+
+function concatBytes(parts) {
+  const size = parts.reduce((total, part) => total + part.length, 0);
+  const output = new Uint8Array(size);
+  let offset = 0;
+  for (const part of parts) {
+    output.set(part, offset);
+    offset += part.length;
+  }
+  return output;
+}
+
+function encodeDialogText(scene, text) {
+  return encodeBattlePhaseGbkText(text, scene.nativeDialogs.dialogGbkCodes);
+}
+
+// 0x41A518 assembles the third ListView column. D bytes 5..0x1a and
+// 0x1b..0x34 are already CP936, so retain them verbatim and append only the
+// native mode-specific suffix.
+function saveRowDescriptionBytes(scene, row) {
+  if (!row || row.version === 0) return scene.nativeDialogs.unusedSaveDescription;
+  if (row.mode === 3) {
+    return concatBytes([
+      row.title,
+      encodeDialogText(scene, ' - '),
+      row.battleName,
+      encodeDialogText(
+        scene,
+        ` - (第${String(row.turn).padStart(2, ' ')}回合)`,
+      ),
+    ]);
+  }
+  if (row.mode === 4) {
+    return concatBytes([
+      row.title,
+      encodeDialogText(scene, ' - '),
+      row.battleName,
+      encodeDialogText(scene, ' - 战斗结束'),
+    ]);
+  }
+  return concatBytes([row.title, encodeDialogText(scene, '  '), row.battleName]);
+}
+
+function saveConfirmationText(scene, row, slot, action) {
+  // The native controller passes a two-space description buffer when the
+  // selected slot has no header; this is visible in the comma alignment.
+  const description = row
+    ? saveRowDescriptionBytes(scene, row)
+    : encodeDialogText(scene, '  ');
+  return concatBytes([
+    encodeDialogText(scene, `进度No.${String(slot + 1).padStart(2, ' ')}: `),
+    description,
+    encodeDialogText(scene, action === 101 ? '，\n可以保存吗？' : '，\n可以读取吗？'),
+  ]);
+}
+
+function maxNativeLineWidth(bytes, cellWidth) {
+  let width = 0;
+  let current = 0;
+  for (let index = 0; index < bytes.length; index += 1) {
+    if (bytes[index] === 0x0a) {
+      width = Math.max(width, current);
+      current = 0;
+    } else if (bytes[index] >= 0x81 && index + 1 < bytes.length) {
+      current += cellWidth * 2;
+      index += 1;
+    } else {
+      current += cellWidth;
+    }
+  }
+  return Math.max(width, current);
 }
 
 function fillNativePattern(context, pattern, x, y, width, height, phaseX, phaseY) {
@@ -657,6 +764,42 @@ function drawNativeMenuGlyphs(context, engine, scene, pointer, length, x, y, col
     context, scene.dialogFont, bytes, x, y, color, 0x180,
     scene.dialogFont.cellWidth, 16,
   );
+}
+
+function drawSmallDialogFrame(context, scene, x, y, width, height, caption) {
+  context.save();
+  context.fillStyle = '#ffffff';
+  context.fillRect(x, y, width, height);
+  context.fillStyle = '#f3f3f3';
+  context.fillRect(x, y, width, 29);
+  context.fillStyle = '#f0f0f0';
+  context.fillRect(x + 3, y + 29, width - 6, height - 32);
+  context.fillStyle = '#000000';
+  context.fillRect(x, y + 29, 3, height - 29);
+  context.fillRect(x + width - 3, y + 29, 3, height - 29);
+  context.fillRect(x, y + height - 3, width, 3);
+  drawGlyphBytes(
+    context,
+    scene.dialogFont,
+    encodeDialogText(scene, caption),
+    x + 20,
+    y + 8,
+    '#000000',
+    width - 44,
+    scene.dialogFont.cellWidth,
+    16,
+  );
+  const closeX = x + width - 20;
+  const closeY = y + 9;
+  context.strokeStyle = '#8a8a8a';
+  context.lineWidth = 1;
+  context.beginPath();
+  context.moveTo(closeX + 0.5, closeY + 0.5);
+  context.lineTo(closeX + 8.5, closeY + 8.5);
+  context.moveTo(closeX + 8.5, closeY + 0.5);
+  context.lineTo(closeX + 0.5, closeY + 8.5);
+  context.stroke();
+  context.restore();
 }
 
 function imagePatchDiff(first, firstX, firstY, second, secondX, secondY,
@@ -799,6 +942,27 @@ export function drawNativeDialog(context, engine, scene, saveRows = []) {
        resource !== 338 && resource !== 339 && resource !== 340) ||
       !scene.nativeDialogs) return;
 
+  let saveConfirmPrompt = null;
+  let saveConfirmAction = 0;
+  if (resource === 340) {
+    const slot = engine._cc_engine_pending_save_slot();
+    saveConfirmAction = engine._cc_engine_pending_save_action();
+    saveConfirmPrompt = saveConfirmationText(
+      scene, saveRows[slot] ?? null, slot, saveConfirmAction,
+    );
+    const lineWidth = maxNativeLineWidth(
+      saveConfirmPrompt, scene.dialogFont.cellWidth,
+    );
+    // A long save description expands the native resource-340 window instead
+    // of clipping the first line. The default 164-pixel message control leaves
+    // no additional width for the observed empty-slot layout.
+    engine._cc_engine_set_native_dialog_message_width(
+      164 + Math.max(0, lineWidth - 110),
+    );
+  } else {
+    engine._cc_engine_set_native_dialog_message_width(164);
+  }
+
   const x = engine._cc_engine_client_origin_x() +
     engine._cc_engine_native_dialog_x();
   const y = engine._cc_engine_client_origin_y() +
@@ -813,34 +977,71 @@ export function drawNativeDialog(context, engine, scene, saveRows = []) {
   const clientHeight = engine._cc_engine_native_dialog_client_height();
   const active = engine._cc_engine_focused();
   if (resource === 337 || resource === 338 || resource === 339 || resource === 340) {
-    const image = resource === 337 ? scene.nativeDialogs.saveLoad
-      : resource === 338 ? scene.nativeDialogs.saveSave
-        : resource === 339 ? scene.nativeDialogs.saveNotice
-          : scene.nativeDialogs.saveConfirm;
     if (resource === 337 || resource === 338) {
+      const image = resource === 337
+        ? scene.nativeDialogs.saveLoad
+        : scene.nativeDialogs.saveSave;
       drawSaveDialogFrame(context, scene, image, x, y, width, height, resource);
       drawSaveSlotRows(context, engine, scene, x, y, resource, saveRows);
     } else if (resource === 340) {
-      context.drawImage(image, x, y, width, height);
-      const slot = engine._cc_engine_pending_save_slot();
-      drawGlyphBytes(
+      drawSmallDialogFrame(
+        context, scene, x, y, width, height,
+        saveConfirmAction === 101 ? '保存' : '读取',
+      );
+      const image = scene.nativeDialogs.saveConfirmClient;
+      if (clientWidth === 182) {
+        context.drawImage(image, clientX, clientY, 182, 86);
+        fillNativePattern(
+          context,
+          saveListSurface(scene, 'dialogFace'),
+          clientX + 64,
+          clientY,
+          clientWidth - 64,
+          54,
+          64,
+          0,
+        );
+      } else {
+        fillNativePattern(
+          context,
+          saveListSurface(scene, 'dialogFace'),
+          clientX,
+          clientY,
+          clientWidth,
+          86,
+          0,
+          0,
+        );
+        context.drawImage(image, 8, 0, 48, 54, clientX + 8, clientY, 48, 54);
+        const yesX = engine._cc_engine_native_dialog_control_x(6) - clientX;
+        const noX = engine._cc_engine_native_dialog_control_x(7) - clientX;
+        context.drawImage(image, 10, 54, 75, 21, clientX + yesX, clientY + 54, 75, 21);
+        context.drawImage(image, 96, 54, 75, 21, clientX + noX, clientY + 54, 75, 21);
+      }
+      drawCenteredGlyphLines(
         context,
         scene.dialogFont,
-        new TextEncoder().encode(`No.${String(slot + 1).padStart(2, '0')}`),
-        x + 63,
-        y + 45,
+        saveConfirmPrompt,
+        clientX + 64,
+        clientY + 15,
         '#000000',
-        100,
+        clientWidth - 64,
         scene.dialogFont.cellWidth,
-        16,
+        12,
       );
     } else {
-      context.drawImage(image, x, y, width, height);
+      drawSmallDialogFrame(context, scene, x, y, width, height, '确认');
+      context.drawImage(
+        scene.nativeDialogs.saveNoticeClient,
+        clientX, clientY, clientWidth, clientHeight,
+      );
     }
     canvas.dataset.nativeDialogX = String(x);
     canvas.dataset.nativeDialogY = String(y);
     canvas.dataset.nativeDialogWidth = String(width);
     canvas.dataset.nativeDialogHeight = String(height);
+    canvas.dataset.nativeDialogClientX = String(clientX);
+    canvas.dataset.nativeDialogClientY = String(clientY);
     canvas.dataset.nativeDialogClientWidth = String(clientWidth);
     canvas.dataset.nativeDialogClientHeight = String(clientHeight);
     canvas.dataset.saveDialogSelectedRow = String(
@@ -877,6 +1078,8 @@ export function drawNativeDialog(context, engine, scene, saveRows = []) {
   canvas.dataset.nativeDialogY = String(y);
   canvas.dataset.nativeDialogWidth = String(width);
   canvas.dataset.nativeDialogHeight = String(height);
+  canvas.dataset.nativeDialogClientX = String(clientX);
+  canvas.dataset.nativeDialogClientY = String(clientY);
   canvas.dataset.nativeDialogClientWidth = String(clientWidth);
   canvas.dataset.nativeDialogClientHeight = String(clientHeight);
 }
@@ -1032,7 +1235,7 @@ function drawSaveSlotRows(context, engine, scene, x, y, resource, rows) {
       rowY,
     );
     drawCell(
-      row?.battleName ?? scene.nativeDialogs.unusedSaveDescription,
+      saveRowDescriptionBytes(scene, row),
       column2.left,
       column2.right,
       'left',
@@ -1288,6 +1491,7 @@ export async function loadNativeScene(engine) {
     environmentActive, environmentInactive, environmentClient,
     environmentCheckboxUnchecked,
     saveLoad, saveSave, saveConfirm, saveNotice,
+    saveConfirmClient, saveNoticeClient,
   ] =
     await Promise.all([
       loadBytes('system-face-pattern-48x48.bin'),
@@ -1309,6 +1513,8 @@ export async function loadNativeScene(engine) {
       loadImageAsset('native-dialog/save-save.png'),
       loadImageAsset('native-dialog/save-confirm.png'),
       loadImageAsset('native-dialog/save-notice.png'),
+      loadImageAsset('native-dialog/save-confirm-client.png'),
+      loadImageAsset('native-dialog/save-notice-client.png'),
     ]);
   const environmentCheckboxDiff = imagePatchDiff(
     environmentClient, 14, 55, environmentCheckboxUnchecked, 0, 4, 13, 13,
@@ -1735,6 +1941,8 @@ export async function loadNativeScene(engine) {
       saveSave,
       saveConfirm,
       saveNotice,
+      saveConfirmClient,
+      saveNoticeClient,
       saveListPattern: systemFacePattern,
       saveListSurfaces: new Map(),
       unusedSaveDescription,

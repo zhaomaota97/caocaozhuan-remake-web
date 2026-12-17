@@ -275,10 +275,12 @@ function decodeSaveHeader(bytes) {
   const battleNameOffset = 18 + titleLength;
   if (battleNameOffset + battleNameLength > bytes.length) return null;
   return {
+    version,
     mode: bytes[6],
     level: bytes[7],
     mapId: bytes[8],
     turn: view.getUint32(10, true),
+    title: bytes.slice(18, 18 + titleLength),
     battleName: bytes.slice(battleNameOffset, battleNameOffset + battleNameLength),
   };
 }

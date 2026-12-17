@@ -245,6 +245,11 @@ std::int32_t cc_engine_native_dialog_client_height() noexcept {
   return g_application.native_dialog_client_rect().height;
 }
 
+EMSCRIPTEN_KEEPALIVE void cc_engine_set_native_dialog_message_width(
+    std::int32_t width) noexcept {
+  g_application.set_native_dialog_message_width(width);
+}
+
 std::int32_t cc_engine_native_dialog_confirm_x() noexcept {
   return g_application.native_dialog_confirm_rect().x;
 }

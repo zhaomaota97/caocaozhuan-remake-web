@@ -124,6 +124,7 @@ class StartupApplication {
   Rect native_dialog_client_rect() const noexcept;
   Rect native_dialog_confirm_rect() const noexcept;
   Rect native_dialog_cancel_rect() const noexcept;
+  void set_native_dialog_message_width(std::int32_t width) noexcept;
   Rect native_dialog_control_rect(std::int32_t control_id) const noexcept;
   std::int32_t native_dialog_control_state(std::int32_t control_id) const noexcept;
   std::int32_t save_dialog_selected_row() const noexcept {
@@ -218,6 +219,7 @@ class StartupApplication {
   std::int32_t save_dialog_hovered_row_{-1};
   std::int32_t pending_save_action_{0};
   std::int32_t pending_save_slot_{-1};
+  std::int32_t native_dialog_message_extra_width_{0};
   std::uint32_t last_save_click_ms_{0};
   std::int32_t last_save_click_row_{-1};
   bool environment_combo_open_{false};

@@ -1,5 +1,6 @@
 #include <caocao/startup_application.hpp>
 
+#include <algorithm>
 #include <iterator>
 
 namespace caocao::game {
@@ -41,12 +42,15 @@ constexpr Rect kSaveCancelRect{275, 173, 75, 21};
 constexpr std::int32_t kSaveConfirmWindowWidth = 198;
 constexpr std::int32_t kSaveConfirmWindowHeight = 125;
 constexpr Rect kSaveConfirmClientRect{8, 31, 182, 86};
-constexpr Rect kSaveConfirmYesRect{11, 54, 75, 21};
+constexpr Rect kSaveConfirmYesRect{10, 54, 75, 21};
 constexpr Rect kSaveConfirmNoRect{96, 54, 75, 21};
-constexpr std::int32_t kSaveNoticeWindowWidth = 111;
+// 0x46F335 grows resource 340 from its 182-pixel message control geometry.
+// The save-complete notice is the 0x153 live client measured at 119x86; the
+// hidden 111-pixel template is not the runtime window.
+constexpr std::int32_t kSaveNoticeWindowWidth = 135;
 constexpr std::int32_t kSaveNoticeWindowHeight = 125;
-constexpr Rect kSaveNoticeClientRect{8, 31, 95, 86};
-constexpr Rect kSaveNoticeOkRect{9, 54, 75, 21};
+constexpr Rect kSaveNoticeClientRect{8, 31, 119, 86};
+constexpr Rect kSaveNoticeOkRect{22, 54, 75, 21};
 constexpr std::int32_t kNativeDialogConfirmControl = 2;
 constexpr std::int32_t kEnvironmentConfirmControl = 1;
 constexpr std::int32_t kEnvironmentCancelControl = 2;
@@ -1053,6 +1057,18 @@ std::int32_t StartupApplication::top_menu_item_label_size(
   return items[index].label_size;
 }
 
+void StartupApplication::set_native_dialog_message_width(
+    std::int32_t width) noexcept {
+  if (native_dialog_resource_ != kSaveConfirmDialog) {
+    native_dialog_message_extra_width_ = 0;
+    return;
+  }
+  // 0x46F335 measures the longest newline-delimited line and grows the
+  // resource-340 message control from its original 164-pixel width.
+  native_dialog_message_extra_width_ =
+      std::clamp(width - 164, 0, 1024);
+}
+
 Rect StartupApplication::native_dialog_rect() const noexcept {
   if (native_dialog_resource_ == kLoadDialog ||
       native_dialog_resource_ == kSaveDialog) {
@@ -1061,9 +1077,11 @@ Rect StartupApplication::native_dialog_rect() const noexcept {
             kSaveWindowWidth, kSaveWindowHeight};
   }
   if (native_dialog_resource_ == kSaveConfirmDialog) {
-    return {(client_width() - kSaveConfirmWindowWidth) / 2,
+    const auto width = kSaveConfirmWindowWidth +
+                       native_dialog_message_extra_width_;
+    return {(client_width() - width) / 2,
             (client_height() - kSaveConfirmWindowHeight) / 2,
-            kSaveConfirmWindowWidth, kSaveConfirmWindowHeight};
+            width, kSaveConfirmWindowHeight};
   }
   if (native_dialog_resource_ == kSaveNoticeDialog) {
     return {(client_width() - kSaveNoticeWindowWidth) / 2,
@@ -1096,18 +1114,22 @@ Rect StartupApplication::native_dialog_client_rect() const noexcept {
                       : native_dialog_resource_ == kSaveNoticeDialog
                             ? kSaveNoticeClientRect
                             : kVersionInfoClientRect;
-  return {dialog.x + client.x, dialog.y + client.y, client.width, client.height};
+  const auto width = client.width +
+      (native_dialog_resource_ == kSaveConfirmDialog
+           ? native_dialog_message_extra_width_ : 0);
+  return {dialog.x + client.x, dialog.y + client.y, width, client.height};
 }
 
 Rect StartupApplication::native_dialog_confirm_rect() const noexcept {
+  if (native_dialog_resource_ == kSaveConfirmDialog) {
+    return native_dialog_control_rect(kSaveConfirmYesControl);
+  }
   const auto dialog = native_dialog_rect();
   const auto client = native_dialog_client_rect();
   const auto control =
       native_dialog_resource_ == kEnvironmentDialog
           ? kEnvironmentConfirmRect
-          : native_dialog_resource_ == kSaveConfirmDialog
-                ? kSaveConfirmYesRect
-                : native_dialog_resource_ == kSaveNoticeDialog
+          : native_dialog_resource_ == kSaveNoticeDialog
                       ? kSaveNoticeOkRect
                       : native_dialog_resource_ == kLoadDialog ||
                                 native_dialog_resource_ == kSaveDialog
@@ -1137,11 +1159,14 @@ Rect StartupApplication::native_dialog_control_rect(
   }
   if (native_dialog_resource_ == kSaveConfirmDialog) {
     const auto client = native_dialog_client_rect();
+    if (control_id != kSaveConfirmYesControl &&
+        control_id != kSaveConfirmNoControl) return {};
+    const auto remaining = client.width - 150;
+    const auto yes_x = remaining / 3;
+    const auto no_x = 75 + remaining * 2 / 3;
     const auto rect = control_id == kSaveConfirmYesControl
-                          ? kSaveConfirmYesRect
-                          : control_id == kSaveConfirmNoControl
-                                ? kSaveConfirmNoRect
-                                : Rect{};
+                          ? Rect{yes_x, kSaveConfirmYesRect.y, 75, 21}
+                          : Rect{no_x, kSaveConfirmNoRect.y, 75, 21};
     return {client.x + rect.x, client.y + rect.y, rect.width, rect.height};
   }
   if (native_dialog_resource_ == kSaveNoticeDialog) {
