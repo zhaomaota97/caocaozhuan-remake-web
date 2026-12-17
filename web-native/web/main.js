@@ -4,6 +4,7 @@ import {
   cycleNativePlaybackRate,
   nativePlaybackNowMs,
   nativePlaybackRate,
+  setNativePlaybackRate,
   subscribeNativePlaybackRate,
 } from "./playback-clock.js";
 import {
@@ -42,6 +43,7 @@ let battlePhaseTransition = null;
 let battleEntryTransition = null;
 let battleEntrySound = null;
 let previousBattlePresentation = null;
+let engineModule = null;
 
 window.addEventListener("focus", () => {
   windowFocused = true;
@@ -267,6 +269,9 @@ subscribeNativePlaybackRate((rate) => {
   if (activeVideo) activeVideo.playbackRate = rate;
   if (music) music.playbackRate = rate;
   for (const sound of activeSounds) sound.playbackRate = rate;
+  if (engineModule?._cc_engine_set_playback_rate) {
+    engineModule._cc_engine_set_playback_rate(rate);
+  }
 });
 
 const SAVE_DATABASE = "caocao-remake-web";
@@ -759,6 +764,7 @@ async function start() {
   const engine = await createEngineModule({
     locateFile: (path) => assetUrl(path),
   });
+  engineModule = engine;
   engine._cc_engine_reset(nativePlaybackNowMs());
   await loadStory(engine, "R_00.eex");
   const cursorManifest = await fetch(assetUrl("assets/native-cursors/manifest.json"))
@@ -844,6 +850,10 @@ async function start() {
   const handleCommand = (command) => {
     if (command === 0) return Promise.resolve(false);
     canvas.dataset.command = String(command);
+    if (command >= 0x7e80 && command <= 0x7e83) {
+      setNativePlaybackRate({ 0x7e80: 1, 0x7e81: 2, 0x7e82: 3, 0x7e83: 5 }[command]);
+      return Promise.resolve(true);
+    }
     if (command !== 101 && command !== 102) return Promise.resolve(true);
     const slot = engine._cc_engine_pending_save_slot();
     if (slot < 0 || slot >= 10) {

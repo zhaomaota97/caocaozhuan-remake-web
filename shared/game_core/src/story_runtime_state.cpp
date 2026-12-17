@@ -736,6 +736,7 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
   staged.terrain_movement_ = terrain_movement_;
   staged.terrain_adaptation_ = terrain_adaptation_;
   staged.class_attack_ranges_ = class_attack_ranges_;
+  staged.default_class_attack_ranges_ = default_class_attack_ranges_;
   staged.effect_learning_ = effect_learning_;
   staged.effect_learning_loaded_ = effect_learning_loaded_;
   staged.target_shapes_ = target_shapes_;

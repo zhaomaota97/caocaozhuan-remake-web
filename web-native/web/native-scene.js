@@ -1168,6 +1168,51 @@ function drawNativeMenuGlyphs(context, engine, scene, pointer, length, x, y, col
   );
 }
 
+function drawCustomNativeMenuPopup(
+  context, engine, scene, root, popupX, popupY, selectedItem,
+) {
+  const width = engine._cc_engine_top_menu_popup_width(root);
+  const height = engine._cc_engine_top_menu_popup_height(root);
+  const surfaceX = popupX - 3;
+  const surfaceY = popupY - 3;
+  // The captured Win32 popup uses a three-pixel non-client border around a
+  // flat menu face. Reuse those exact colours for extension menus while the
+  // items remain shared-core data rather than browser-owned DOM.
+  context.fillStyle = '#e5e5e5';
+  context.fillRect(surfaceX, surfaceY, width + 6, height + 6);
+  context.fillStyle = '#f9f9f9';
+  context.fillRect(popupX, popupY, width, height);
+
+  const count = engine._cc_engine_top_menu_item_count(root);
+  for (let index = 0; index < count; index += 1) {
+    const itemY = popupY + engine._cc_engine_top_menu_item_y(root, index);
+    const state = engine._cc_engine_top_menu_item_state(root, index);
+    if (index === selectedItem && state === 0) {
+      context.fillStyle = '#f0f0f0';
+      context.fillRect(popupX, itemY, width, 22);
+    }
+    if (engine._cc_engine_top_menu_item_checked(root, index)) {
+      context.strokeStyle = '#000000';
+      context.lineWidth = 1;
+      context.beginPath();
+      context.moveTo(popupX + 7, itemY + 11);
+      context.lineTo(popupX + 9, itemY + 13);
+      context.lineTo(popupX + 13, itemY + 8);
+      context.stroke();
+    }
+    drawNativeMenuGlyphs(
+      context,
+      engine,
+      scene,
+      engine._cc_engine_top_menu_item_label(root, index),
+      engine._cc_engine_top_menu_item_label_size(root, index),
+      popupX + 20,
+      itemY + 3,
+      state === 1 ? '#a0a0a0' : '#000000',
+    );
+  }
+}
+
 function drawSmallDialogFrame(context, scene, x, y, width, height, caption) {
   context.save();
   context.fillStyle = '#ffffff';
@@ -2306,12 +2351,18 @@ export function drawNativeApplicationMenu(context, engine, scene, clientX) {
     );
   }
 
-  if (openRoot < 0 || openRoot >= 3) return;
+  if (openRoot < 0) return;
   const popupX = clientX + engine._cc_engine_top_menu_popup_x(openRoot);
   const popupY = engine._cc_engine_client_origin_y() +
     engine._cc_engine_top_menu_popup_y(openRoot);
   const nativePopup = scene.nativeMenu?.popups[openRoot];
-  if (!nativePopup) return;
+  const selectedItem = pressedItem >= 0 ? pressedItem : hoveredItem;
+  if (!nativePopup) {
+    drawCustomNativeMenuPopup(
+      context, engine, scene, openRoot, popupX, popupY, selectedItem,
+    );
+    return;
+  }
 
   // A native popup menu is the item rectangle plus a three-pixel non-client
   // border. The captured #32768 surface therefore starts three pixels above
@@ -2319,7 +2370,6 @@ export function drawNativeApplicationMenu(context, engine, scene, clientX) {
   const surfaceX = popupX - 3;
   const surfaceY = popupY - 3;
   context.drawImage(nativePopup.normal, surfaceX, surfaceY);
-  const selectedItem = pressedItem >= 0 ? pressedItem : hoveredItem;
   if (selectedItem >= 0 &&
       engine._cc_engine_top_menu_item_state(openRoot, selectedItem) === 0) {
     const itemY = popupY + engine._cc_engine_top_menu_item_y(
@@ -2982,7 +3032,7 @@ function nativeUnitInfoSnapshot(engine, scene) {
       luckRank: tierLabel(4),
       move: engine._cc_engine_story_class_growth_byte(classId, 0) & 0xff,
     },
-    attackRange: scene.nativeDialogs.unitInfo.attackRanges.get(classId) ?? 0,
+    attackRange: engine._cc_engine_story_class_attack_range(classId),
   };
 }
 
@@ -3956,6 +4006,169 @@ function drawNativeRosterOverviewDialog(context, engine, scene) {
   return true;
 }
 
+function drawNativeEditorButton(context, engine, scene, controlId, label) {
+  const originX = engine._cc_engine_client_origin_x();
+  const originY = engine._cc_engine_client_origin_y();
+  const x = originX + engine._cc_engine_native_dialog_control_x(controlId);
+  const y = originY + engine._cc_engine_native_dialog_control_y(controlId);
+  const width = engine._cc_engine_native_dialog_control_width(controlId);
+  const height = engine._cc_engine_native_dialog_control_height(controlId);
+  const hovered = engine._cc_engine_native_dialog_hovered_control() === controlId;
+  const pressed = hovered &&
+    engine._cc_engine_native_dialog_pressed_control() === controlId;
+  const enabled = engine._cc_engine_native_dialog_control_state(controlId) !== 0;
+
+  context.fillStyle = enabled ? '#f0f0f0' : '#d8d8d8';
+  context.fillRect(x, y, width, height);
+  context.fillStyle = '#a0a0a0';
+  context.fillRect(x, y, width, 1);
+  context.fillRect(x, y, 1, height);
+  context.fillStyle = '#ffffff';
+  context.fillRect(x + 1, y + 1, width - 2, 1);
+  context.fillRect(x + 1, y + 1, 1, height - 2);
+  context.fillStyle = '#696969';
+  context.fillRect(x + 1, y + height - 2, width - 2, 1);
+  context.fillRect(x + width - 2, y + 1, 1, height - 2);
+  context.fillStyle = '#646464';
+  context.fillRect(x, y + height - 1, width, 1);
+  context.fillRect(x + width - 1, y, 1, height);
+  if (pressed) {
+    drawNativePressedButtonFrame(context, x, y, width, height);
+  }
+  if (engine._cc_engine_native_dialog_control_default(controlId) === 1) {
+    drawNativeDefaultButtonOuterFrame(context, x, y, width, height);
+  }
+
+  const bytes = encodeDialogText(scene, label);
+  const textWidth = nativeTextDisplayUnits(bytes) * scene.dialogFont.cellWidth;
+  const offset = pressed ? 1 : 0;
+  drawGlyphBytes(
+    context,
+    scene.dialogFont,
+    bytes,
+    x + offset + Math.trunc((width - textWidth) / 2),
+    y + offset + Math.trunc((height - scene.dialogFont.height) / 2),
+    enabled ? '#000000' : '#808080',
+    width,
+    scene.dialogFont.cellWidth,
+    scene.dialogFont.height,
+  );
+}
+
+function drawNativeEditorDialog(context, engine, scene) {
+  const originX = engine._cc_engine_client_origin_x();
+  const originY = engine._cc_engine_client_origin_y();
+  const x = originX + engine._cc_engine_native_dialog_x();
+  const y = originY + engine._cc_engine_native_dialog_y();
+  const width = engine._cc_engine_native_dialog_width();
+  const height = engine._cc_engine_native_dialog_height();
+  const clientX = originX + engine._cc_engine_native_dialog_client_x();
+  const clientY = originY + engine._cc_engine_native_dialog_client_y();
+
+  drawSmallDialogFrame(
+    context, scene, x, y, width, height, '兵种攻击范围编辑器',
+  );
+
+  const listX = clientX + 8;
+  const listY = clientY + 8;
+  const listWidth = 454;
+  const headerHeight = 20;
+  const rowHeight = 24;
+  const visibleRows = 11;
+  const rowCount = engine._cc_engine_editor_row_count();
+  const selected = engine._cc_engine_editor_selected_row();
+  const hovered = engine._cc_engine_editor_hovered_row();
+  const scroll = engine._cc_engine_editor_scroll_row();
+
+  context.fillStyle = '#ffffff';
+  context.fillRect(listX, listY, listWidth, headerHeight + visibleRows * rowHeight);
+  context.fillStyle = '#d4d0c8';
+  context.fillRect(listX, listY, listWidth, headerHeight);
+  context.fillStyle = '#808080';
+  context.fillRect(listX, listY, listWidth, 1);
+  context.fillRect(listX, listY, 1, headerHeight + visibleRows * rowHeight);
+  context.fillStyle = '#ffffff';
+  context.fillRect(listX + 1, listY + 1, listWidth - 2, 1);
+  context.fillRect(listX + 1, listY + 1, 1, headerHeight + visibleRows * rowHeight - 2);
+  context.fillStyle = '#696969';
+  context.fillRect(listX + 1, listY + headerHeight - 1, listWidth - 1, 1);
+
+  const headerClass = encodeDialogText(scene, '兵种');
+  const headerRange = encodeDialogText(scene, '攻击范围');
+  drawGlyphBytes(
+    context, scene.dialogFont, headerClass, listX + 9, listY + 3,
+    '#000000', 120, scene.dialogFont.cellWidth, headerHeight,
+  );
+  drawGlyphBytes(
+    context, scene.dialogFont, headerRange, listX + 164, listY + 3,
+    '#000000', 180, scene.dialogFont.cellWidth, headerHeight,
+  );
+
+  for (let visibleRow = 0; visibleRow < visibleRows; visibleRow += 1) {
+    const row = scroll + visibleRow;
+    if (row >= rowCount) break;
+    const rowY = listY + headerHeight + visibleRow * rowHeight;
+    const active = row === selected;
+    const highlighted = active || row === hovered;
+    if (highlighted) {
+      context.fillStyle = active ? '#000080' : '#e8e8e8';
+      context.fillRect(listX + 1, rowY, listWidth - 18, rowHeight);
+    }
+    context.fillStyle = '#c0c0c0';
+    context.fillRect(listX + 1, rowY + rowHeight - 1, listWidth - 18, 1);
+    context.fillRect(listX + 148, rowY, 1, rowHeight);
+
+    const classText = encodeDialogText(scene, String(row).padStart(2, '0'));
+    const range = engine._cc_engine_story_class_attack_range(row);
+    const rangeText = encodeDialogText(scene, String(range).padStart(2, '0'));
+    const color = active ? '#ffffff' : '#000000';
+    drawGlyphBytes(
+      context, scene.dialogFont, classText, listX + 76, rowY + 4,
+      color, 64, scene.dialogFont.cellWidth, rowHeight,
+    );
+    drawGlyphBytes(
+      context, scene.dialogFont, rangeText, listX + 258, rowY + 4,
+      color, 64, scene.dialogFont.cellWidth, rowHeight,
+    );
+  }
+
+  context.fillStyle = '#c0c0c0';
+  context.fillRect(listX + listWidth - 17, listY + 1, 16, headerHeight + visibleRows * rowHeight - 2);
+  context.fillStyle = '#f0f0f0';
+  context.fillRect(listX + listWidth - 16, listY + 2, 14, headerHeight + visibleRows * rowHeight - 4);
+  context.fillStyle = '#a0a0a0';
+  context.fillRect(listX + listWidth - 15, listY + 3, 12, 18);
+
+  drawNativeEditorButton(context, engine, scene, 4101, '减少');
+  drawNativeEditorButton(context, engine, scene, 4102, '增加');
+  drawNativeEditorButton(context, engine, scene, 4103, '重置');
+  drawNativeEditorButton(context, engine, scene, 2, '确定');
+
+  const hint = encodeDialogText(scene, '点击行选择，左右键调整');
+  drawGlyphBytes(
+    context, scene.dialogFont, hint, clientX + 146, clientY + 307,
+    '#303030', 140, scene.dialogFont.cellWidth, 16,
+  );
+
+  const canvas = context.canvas;
+  canvas.dataset.nativeDialogX = String(x);
+  canvas.dataset.nativeDialogY = String(y);
+  canvas.dataset.nativeDialogWidth = String(width);
+  canvas.dataset.nativeDialogHeight = String(height);
+  canvas.dataset.nativeDialogClientX = String(clientX);
+  canvas.dataset.nativeDialogClientY = String(clientY);
+  canvas.dataset.nativeDialogClientWidth = String(
+    engine._cc_engine_native_dialog_client_width(),
+  );
+  canvas.dataset.nativeDialogClientHeight = String(
+    engine._cc_engine_native_dialog_client_height(),
+  );
+  canvas.dataset.editorSelectedRow = String(selected);
+  canvas.dataset.editorHoveredRow = String(hovered);
+  canvas.dataset.editorScrollRow = String(scroll);
+  canvas.dataset.editorRowCount = String(rowCount);
+}
+
 export function drawNativeDialog(context, engine, scene, saveRows = []) {
   const resource = engine._cc_engine_native_dialog_resource();
   const canvas = context.canvas;
@@ -3973,6 +4186,10 @@ export function drawNativeDialog(context, engine, scene, saveRows = []) {
     engine._cc_engine_native_dialog_close_pressed() === 1;
   canvas.dataset.nativeDialogHasCloseButton = hasCloseButton ? '1' : '0';
   canvas.dataset.nativeDialogClosePressed = closePressed ? '1' : '0';
+  if (resource === 40152) {
+    drawNativeEditorDialog(context, engine, scene);
+    return;
+  }
   if (resource === 325) {
     const drawn = drawNativeItemOverviewDialog(context, engine, scene);
     if (drawn &&

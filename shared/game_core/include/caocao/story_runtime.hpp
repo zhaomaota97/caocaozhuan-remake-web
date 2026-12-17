@@ -685,6 +685,10 @@ class StoryRuntime {
   std::int32_t battle_actor_experience(std::int32_t slot) const noexcept;
   std::int32_t class_growth_byte(std::int32_t class_id,
                                  std::int32_t offset) const noexcept;
+  std::int32_t class_attack_range(std::int32_t class_id) const noexcept;
+  bool set_class_attack_range(std::int32_t class_id,
+                              std::int32_t value) noexcept;
+  void reset_class_attack_ranges() noexcept;
   std::int32_t battle_actor_equipment_experience(
       std::int32_t slot, std::int32_t equipment_slot) const noexcept;
   std::uint8_t battle_actor_terrain_adaptation(std::int32_t slot) const noexcept;
@@ -1707,6 +1711,7 @@ class StoryRuntime {
   std::array<std::array<std::uint8_t, 30>, 27> terrain_movement_{};
   std::array<std::array<std::uint8_t, 30>, 27> terrain_adaptation_{};
   std::array<std::uint8_t, 0x35> class_attack_ranges_{};
+  std::array<std::uint8_t, 0x35> default_class_attack_ranges_{};
   std::array<std::array<std::uint8_t, 70>, 68>
       effect_learning_{};
   bool effect_learning_loaded_{false};

@@ -25,6 +25,7 @@ constexpr std::int32_t kTerrainOverviewDialog = 335;
 constexpr std::int32_t kTreasureCatalogDialog = 333;
 constexpr std::int32_t kRosterOverviewDialog = 186;
 constexpr std::int32_t kUnitInfoDialog = 166;
+constexpr std::int32_t kEditorDialog = 40152;
 constexpr std::int32_t kVersionInfoWindowWidth = 315;
 constexpr std::int32_t kVersionInfoWindowHeight = 146;
 constexpr Rect kVersionInfoClientRect{8, 31, 299, 107};
@@ -160,6 +161,22 @@ constexpr std::int32_t kSaveConfirmYesControl = 6;
 constexpr std::int32_t kSaveConfirmNoControl = 7;
 constexpr std::int32_t kSaveNoticeOkControl = 6;
 constexpr std::int32_t kSaveRowCount = 10;
+constexpr std::int32_t kEditorWindowWidth = 486;
+constexpr std::int32_t kEditorWindowHeight = 372;
+constexpr Rect kEditorClientRect{8, 31, 470, 333};
+constexpr Rect kEditorListRect{8, 8, 454, 284};
+constexpr Rect kEditorDecreaseRect{8, 303, 58, 21};
+constexpr Rect kEditorIncreaseRect{72, 303, 58, 21};
+constexpr Rect kEditorResetRect{292, 303, 74, 21};
+constexpr Rect kEditorConfirmRect{372, 303, 74, 21};
+constexpr std::int32_t kEditorListControl = 4100;
+constexpr std::int32_t kEditorDecreaseControl = 4101;
+constexpr std::int32_t kEditorIncreaseControl = 4102;
+constexpr std::int32_t kEditorResetControl = 4103;
+constexpr std::int32_t kEditorHeaderHeight = 20;
+constexpr std::int32_t kEditorRowHeight = 24;
+constexpr std::int32_t kEditorVisibleRows = 11;
+constexpr std::int32_t kEditorCommand = 40152;
 constexpr const char* kEnvironmentDialoguePatternLabels[] = {
     "\xBB\xA8\xC9\xAB\xA3\xB1",
     "\xBB\xA8\xC9\xAB\xA3\xB2",
@@ -224,6 +241,24 @@ constexpr TopMenuItemDefinition kIntelligenceMenuItems[] = {
     {40073, "\xB0\xE6\xB1\xBE\xC7\xE9\xB1\xA8", 8, 0, 22},
 };
 
+// The reconstructed desktop target appends this popup through AutoDLL. Keep
+// the command ids and labels identical so both hosts dispatch the same rows.
+constexpr std::int32_t kSpeedMenuCommand1x = 0x7e80;
+constexpr std::int32_t kSpeedMenuCommand2x = 0x7e81;
+constexpr std::int32_t kSpeedMenuCommand3x = 0x7e82;
+constexpr std::int32_t kSpeedMenuCommand5x = 0x7e83;
+constexpr TopMenuItemDefinition kSpeedMenuItems[] = {
+    {kSpeedMenuCommand1x, "1x", 2, 0, 22},
+    {kSpeedMenuCommand2x, "2x", 2, 0, 22},
+    {kSpeedMenuCommand3x, "3x", 2, 0, 22},
+    {kSpeedMenuCommand5x, "5x", 2, 0, 22},
+};
+constexpr TopMenuItemDefinition kEditorMenuItems[] = {
+    {kEditorCommand,
+     "\xB1\xE0\xBC\xAD\xB1\xF8\xD6\xD6\xB9\xA5\xBB\xF7\xB7\xB6\xCE\xA7",
+     14, 0, 22},
+};
+
 constexpr const char* kPressVideoAsset = "assets/video/Press.webm";
 constexpr const char* kLogoVideoAsset = "assets/video/Logo.webm";
 constexpr const char* kOpenVideoAsset = "assets/video/Open.webm";
@@ -254,6 +289,12 @@ const TopMenuItemDefinition* top_menu_items(std::int32_t root,
     case 2:
       *count = static_cast<std::int32_t>(std::size(kIntelligenceMenuItems));
       return kIntelligenceMenuItems;
+    case 3:
+      *count = static_cast<std::int32_t>(std::size(kSpeedMenuItems));
+      return kSpeedMenuItems;
+    case 4:
+      *count = static_cast<std::int32_t>(std::size(kEditorMenuItems));
+      return kEditorMenuItems;
     default:
       *count = 0;
       return nullptr;
@@ -265,6 +306,18 @@ std::int32_t top_menu_popup_width(std::int32_t root) noexcept {
     case 0: return 140;
     case 1: return 176;
     case 2: return 164;
+    case 3: return 80;
+    case 4: return 210;
+    default: return 0;
+  }
+}
+
+std::int32_t speed_menu_rate(std::int32_t command) noexcept {
+  switch (command) {
+    case kSpeedMenuCommand1x: return 1;
+    case kSpeedMenuCommand2x: return 2;
+    case kSpeedMenuCommand3x: return 3;
+    case kSpeedMenuCommand5x: return 5;
     default: return 0;
   }
 }
@@ -377,6 +430,9 @@ void StartupApplication::reset(std::uint32_t now_ms) noexcept {
   native_dialog_close_pressed_ = false;
   save_dialog_selected_row_ = -1;
   save_dialog_hovered_row_ = -1;
+  editor_selected_row_ = -1;
+  editor_hovered_row_ = -1;
+  editor_scroll_row_ = 0;
   item_overview_tab_ = 0;
   item_overview_hovered_tab_ = -1;
   item_overview_selected_rows_[0] = -1;
@@ -598,6 +654,9 @@ void StartupApplication::open_native_dialog(std::int32_t resource) noexcept {
   environment_combo_open_ = false;
   environment_combo_hovered_option_ = -1;
   save_dialog_hovered_row_ = -1;
+  editor_selected_row_ = -1;
+  editor_hovered_row_ = -1;
+  editor_scroll_row_ = 0;
   item_overview_tab_ = 0;
   item_overview_hovered_tab_ = -1;
   item_overview_selected_rows_[0] = -1;
@@ -644,6 +703,9 @@ void StartupApplication::open_native_dialog(std::int32_t resource) noexcept {
   if (resource == kEnvironmentDialog) {
     environment_draft_ = environment_settings_;
   }
+  if (resource == kEditorDialog) {
+    editor_selected_row_ = 0;
+  }
 }
 
 void StartupApplication::close_native_dialog() noexcept {
@@ -655,6 +717,7 @@ void StartupApplication::close_native_dialog() noexcept {
   environment_combo_open_ = false;
   environment_combo_hovered_option_ = -1;
   save_dialog_hovered_row_ = -1;
+  editor_hovered_row_ = -1;
   item_overview_hovered_tab_ = -1;
   item_overview_hovered_row_ = -1;
   item_overview_item_detail_open_ = false;
@@ -1004,6 +1067,28 @@ std::int32_t StartupApplication::hit_test_native_dialog_control(
     return contains(confirm, x, y) ? kNativeDialogConfirmControl : -1;
   }
   const auto dialog = native_dialog_rect();
+  if (native_dialog_resource_ == kEditorDialog) {
+    const auto client = native_dialog_client_rect();
+    const auto local_x = x - client.x;
+    const auto local_y = y - client.y;
+    if (contains(kEditorListRect, local_x, local_y) &&
+        editor_hovered_row_ >= 0) {
+      return kEditorListControl;
+    }
+    if (contains(kEditorDecreaseRect, local_x, local_y)) {
+      return kEditorDecreaseControl;
+    }
+    if (contains(kEditorIncreaseRect, local_x, local_y)) {
+      return kEditorIncreaseControl;
+    }
+    if (contains(kEditorResetRect, local_x, local_y)) {
+      return kEditorResetControl;
+    }
+    if (contains(kEditorConfirmRect, local_x, local_y)) {
+      return kNativeDialogConfirmControl;
+    }
+    return -1;
+  }
   if (native_dialog_resource_ == kUnitInfoDialog) {
     const auto client = native_dialog_client_rect();
     if (hit_test_unit_info_tab(x, y) >= 0) return kUnitInfoTabControl;
@@ -1237,6 +1322,8 @@ void StartupApplication::activate_top_menu_item(std::int32_t root,
   top_menu_hovered_root_ = -1;
   queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
   queued_command_ = command;
+  const auto speed = speed_menu_rate(command);
+  if (speed != 0) playback_rate_ = speed;
   if (command == 40073) open_native_dialog(kVersionInfoDialog);
   if (command == 107) open_native_dialog(kEnvironmentDialog);
   if (command == 101) open_native_dialog(kSaveDialog);
@@ -1245,6 +1332,7 @@ void StartupApplication::activate_top_menu_item(std::int32_t root,
   if (command == 40150) open_native_dialog(kTerrainOverviewDialog);
   if (command == 40151) open_native_dialog(kTreasureCatalogDialog);
   if (command == 105) open_native_dialog(kRosterOverviewDialog);
+  if (command == kEditorCommand) open_native_dialog(kEditorDialog);
   if (command == 109) story_.end_player_turn();
   if (command == 110) story_.select_next_unacted_friendly();
   if (command == 101 || command == 102) queued_command_ = 0;
@@ -1297,6 +1385,20 @@ void StartupApplication::set_pointer(std::int32_t client_x, std::int32_t client_
         hit_test_terrain_overview_row(client_x, client_y);
     treasure_catalog_hovered_index_ =
         hit_test_treasure_catalog_card(client_x, client_y);
+    editor_hovered_row_ = -1;
+    if (native_dialog_resource_ == kEditorDialog) {
+      const auto client = native_dialog_client_rect();
+      const auto local_x = client_x - client.x - kEditorListRect.x;
+      const auto local_y = client_y - client.y - kEditorListRect.y;
+      const auto row_top = kEditorHeaderHeight;
+      if (local_x >= 2 && local_x < kEditorListRect.width - 18 &&
+          local_y >= row_top &&
+          local_y < row_top + kEditorVisibleRows * kEditorRowHeight) {
+        const auto visible_row = (local_y - row_top) / kEditorRowHeight;
+        const auto row = editor_scroll_row_ + visible_row;
+        if (row < kClassAttackRangeRowCount) editor_hovered_row_ = row;
+      }
+    }
     roster_overview_hovered_row_ =
         hit_test_roster_overview_row(client_x, client_y);
     unit_info_hovered_tab_ = hit_test_unit_info_tab(client_x, client_y);
@@ -1346,7 +1448,7 @@ void StartupApplication::set_pointer(std::int32_t client_x, std::int32_t client_
   const auto hovered_root = hit_test_top_menu_root(client_x, client_y);
   top_menu_hovered_root_ = hovered_root;
   if (top_menu_open_root_ >= 0) {
-    if (hovered_root >= 0 && hovered_root < 3) {
+    if (hovered_root >= 0 && hovered_root < kTopMenuCount) {
       top_menu_open_root_ = hovered_root;
       top_menu_hovered_item_ = -1;
     } else {
@@ -1552,7 +1654,8 @@ void StartupApplication::pointer_down() noexcept {
     return;
   }
   if (top_menu_open_root_ >= 0) {
-    if (top_menu_hovered_root_ >= 0 && top_menu_hovered_root_ < 3) {
+    if (top_menu_hovered_root_ >= 0 &&
+        top_menu_hovered_root_ < kTopMenuCount) {
       top_menu_open_root_ = top_menu_hovered_root_;
       top_menu_hovered_item_ = -1;
       top_menu_pressed_item_ = -1;
@@ -1570,7 +1673,9 @@ void StartupApplication::pointer_down() noexcept {
     return;
   }
   if (top_menu_hovered_root_ >= 0) {
-    if (top_menu_hovered_root_ < 3) top_menu_open_root_ = top_menu_hovered_root_;
+    if (top_menu_hovered_root_ < kTopMenuCount) {
+      top_menu_open_root_ = top_menu_hovered_root_;
+    }
     return;
   }
   if (stage_ == Stage::opening_scene) {
@@ -1656,7 +1761,8 @@ void StartupApplication::pointer_up() noexcept {
          native_dialog_resource_ == kTerrainOverviewDialog ||
          native_dialog_resource_ == kTreasureCatalogDialog ||
          native_dialog_resource_ == kRosterOverviewDialog ||
-         native_dialog_resource_ == kUnitInfoDialog) &&
+         native_dialog_resource_ == kUnitInfoDialog ||
+         native_dialog_resource_ == kEditorDialog) &&
         pressed >= 0 && pressed == hovered) {
       apply_native_dialog_control(pressed);
     }
@@ -1712,6 +1818,41 @@ void StartupApplication::pointer_double_click() noexcept {
   open_unit_info_from_roster(row);
 }
 
+void StartupApplication::select_editor_row(std::int32_t row) noexcept {
+  if (row < 0 || row >= kClassAttackRangeRowCount) return;
+  editor_selected_row_ = row;
+  keep_editor_selection_visible();
+}
+
+void StartupApplication::keep_editor_selection_visible() noexcept {
+  if (editor_selected_row_ < 0) return;
+  const auto maximum =
+      std::max(0, kClassAttackRangeRowCount - kEditorVisibleRows);
+  if (editor_selected_row_ < editor_scroll_row_) {
+    editor_scroll_row_ = editor_selected_row_;
+  } else if (editor_selected_row_ >=
+             editor_scroll_row_ + kEditorVisibleRows) {
+    editor_scroll_row_ =
+        editor_selected_row_ - kEditorVisibleRows + 1;
+  }
+  editor_scroll_row_ = std::clamp(editor_scroll_row_, 0, maximum);
+}
+
+void StartupApplication::adjust_editor_attack_range(
+    std::int32_t delta) noexcept {
+  if (editor_selected_row_ < 0 ||
+      editor_selected_row_ >= kClassAttackRangeRowCount) {
+    return;
+  }
+  const auto current = story_.class_attack_range(editor_selected_row_);
+  story_.set_class_attack_range(
+      editor_selected_row_, std::clamp(current + delta, 0, 20));
+}
+
+void StartupApplication::reset_editor_attack_ranges() noexcept {
+  story_.reset_class_attack_ranges();
+}
+
 void StartupApplication::apply_native_dialog_control(
     std::int32_t control_id) noexcept {
   if (unit_info_item_detail_open_) {
@@ -1723,6 +1864,33 @@ void StartupApplication::apply_native_dialog_control(
   if (item_overview_item_detail_open_) {
     if (control_id == kNativeDialogConfirmControl) {
       close_item_overview_item_detail();
+    }
+    return;
+  }
+  if (native_dialog_resource_ == kEditorDialog) {
+    if (control_id == kNativeDialogConfirmControl) {
+      queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+      close_native_dialog();
+      return;
+    }
+    if (control_id == kEditorListControl) {
+      select_editor_row(editor_hovered_row_);
+      return;
+    }
+    if (control_id == kEditorDecreaseControl) {
+      adjust_editor_attack_range(-1);
+      queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+      return;
+    }
+    if (control_id == kEditorIncreaseControl) {
+      adjust_editor_attack_range(1);
+      queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+      return;
+    }
+    if (control_id == kEditorResetControl) {
+      reset_editor_attack_ranges();
+      queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+      return;
     }
     return;
   }
@@ -2141,6 +2309,13 @@ bool StartupApplication::scroll_native_dialog(std::int32_t direction) noexcept {
     return false;
   }
   const auto step = direction < 0 ? -1 : 1;
+  if (native_dialog_resource_ == kEditorDialog) {
+    const auto maximum =
+        std::max(0, kClassAttackRangeRowCount - kEditorVisibleRows);
+    editor_scroll_row_ =
+        std::clamp(editor_scroll_row_ + step, 0, maximum);
+    return true;
+  }
   if (native_dialog_resource_ == kItemOverviewDialog) {
     if (item_overview_item_detail_open_) return true;
     const auto maximum = std::max(
@@ -2232,6 +2407,36 @@ bool StartupApplication::key_down(std::int32_t virtual_key) noexcept {
   }
 
   if (native_dialog_visible()) {
+    if (native_dialog_resource_ == kEditorDialog) {
+      if (virtual_key == vk_escape || virtual_key == vk_f10 ||
+          virtual_key == vk_enter || virtual_key == vk_space) {
+        queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+        close_native_dialog();
+        return true;
+      }
+      if (virtual_key == vk_home || virtual_key == vk_end ||
+          virtual_key == vk_up || virtual_key == vk_down) {
+        auto row = editor_selected_row_;
+        if (virtual_key == vk_home) row = 0;
+        if (virtual_key == vk_end) row = kClassAttackRangeRowCount - 1;
+        if (virtual_key == vk_up) row = std::max(0, row - 1);
+        if (virtual_key == vk_down) {
+          row = std::min(kClassAttackRangeRowCount - 1, row + 1);
+        }
+        if (row != editor_selected_row_) {
+          select_editor_row(row);
+          queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0,
+                       false});
+        }
+        return true;
+      }
+      if (virtual_key == vk_left || virtual_key == vk_right) {
+        adjust_editor_attack_range(virtual_key == vk_left ? -1 : 1);
+        queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+        return true;
+      }
+      return false;
+    }
     if (native_dialog_resource_ == kUnitInfoDialog) {
       if (unit_info_item_detail_open_) {
         if (virtual_key == vk_escape || virtual_key == vk_f10 ||
@@ -2457,7 +2662,8 @@ bool StartupApplication::key_down(std::int32_t virtual_key) noexcept {
     }
     if (virtual_key == vk_left || virtual_key == vk_right) {
       const auto direction = virtual_key == vk_left ? -1 : 1;
-      top_menu_open_root_ = (top_menu_open_root_ + direction + 3) % 3;
+      top_menu_open_root_ = (top_menu_open_root_ + direction +
+                             kTopMenuCount) % kTopMenuCount;
       top_menu_hovered_root_ = top_menu_open_root_;
       top_menu_hovered_item_ = first_selectable(top_menu_open_root_);
       top_menu_pressed_item_ = -1;
@@ -2574,7 +2780,7 @@ Rect StartupApplication::top_menu_root_rect(std::int32_t index) const noexcept {
 }
 
 Rect StartupApplication::top_menu_popup_rect(std::int32_t root) const noexcept {
-  if (root < 0 || root >= 3) return {};
+  if (root < 0 || root >= kTopMenuCount) return {};
   return {kTopMenuRootRects[root].x, 0, top_menu_popup_width(root),
           top_menu_popup_height(root)};
 }
@@ -2613,7 +2819,10 @@ std::int32_t StartupApplication::top_menu_item_state(
   const auto* items = top_menu_items(root, &count);
   if (items == nullptr || index < 0 || index >= count) return 3;
   if (items[index].state == 3) return 3;
-  if (!top_menu_enabled_) return 1;
+  // AutoDLL extension menus are application-wide and remain available on the
+  // startup menu. The native File/Function/Intelligence roots stay disabled
+  // until the game has created their controller.
+  if (!top_menu_enabled_ && root < 3) return 1;
   const auto command = items[index].command;
   const bool runtime_mode_is_three = story_.scene_mode() == 3;
   // These four rows are captured disabled in APPMENU itself; the native
@@ -2648,6 +2857,21 @@ std::int32_t StartupApplication::top_menu_item_label_size(
   return items[index].label_size;
 }
 
+bool StartupApplication::top_menu_item_checked(
+    std::int32_t root, std::int32_t index) const noexcept {
+  std::int32_t count = 0;
+  const auto* items = top_menu_items(root, &count);
+  if (items == nullptr || index < 0 || index >= count) return false;
+  const auto speed = speed_menu_rate(items[index].command);
+  return speed != 0 && speed == playback_rate_;
+}
+
+void StartupApplication::set_playback_rate(std::int32_t rate) noexcept {
+  if (rate == 1 || rate == 2 || rate == 3 || rate == 5) {
+    playback_rate_ = rate;
+  }
+}
+
 void StartupApplication::set_native_dialog_message_width(
     std::int32_t width) noexcept {
   if (native_dialog_resource_ != kSaveConfirmDialog) {
@@ -2661,6 +2885,11 @@ void StartupApplication::set_native_dialog_message_width(
 }
 
 Rect StartupApplication::native_dialog_rect() const noexcept {
+  if (native_dialog_resource_ == kEditorDialog) {
+    return {(client_width() - kEditorWindowWidth) / 2,
+            (client_height() - kEditorWindowHeight) / 2,
+            kEditorWindowWidth, kEditorWindowHeight};
+  }
   if (native_dialog_resource_ == kUnitInfoDialog) {
     return {(client_width() - kUnitInfoWindowWidth) / 2,
             (client_height() - kUnitInfoWindowHeight) / 2,
@@ -2720,7 +2949,9 @@ Rect StartupApplication::native_dialog_rect() const noexcept {
 Rect StartupApplication::native_dialog_client_rect() const noexcept {
   const auto dialog = native_dialog_rect();
   const auto client =
-      native_dialog_resource_ == kUnitInfoDialog
+      native_dialog_resource_ == kEditorDialog
+          ? kEditorClientRect
+          : native_dialog_resource_ == kUnitInfoDialog
           ? kUnitInfoClientRect
           : native_dialog_resource_ == kRosterOverviewDialog
           ? kRosterOverviewClientRect
@@ -2776,6 +3007,12 @@ Rect StartupApplication::native_dialog_confirm_rect() const noexcept {
                 kTreasureDetailConfirmRect.y,
             kTreasureDetailConfirmRect.width,
             kTreasureDetailConfirmRect.height};
+  }
+  if (native_dialog_resource_ == kEditorDialog) {
+    const auto client = native_dialog_client_rect();
+    return {client.x + kEditorConfirmRect.x,
+            client.y + kEditorConfirmRect.y,
+            kEditorConfirmRect.width, kEditorConfirmRect.height};
   }
   if (native_dialog_resource_ == kUnitInfoDialog) {
     const auto client = native_dialog_client_rect();
@@ -2840,7 +3077,8 @@ Rect StartupApplication::native_dialog_cancel_rect() const noexcept {
       native_dialog_resource_ == kTerrainOverviewDialog ||
       native_dialog_resource_ == kTreasureCatalogDialog ||
       native_dialog_resource_ == kRosterOverviewDialog ||
-      native_dialog_resource_ == kUnitInfoDialog) {
+      native_dialog_resource_ == kUnitInfoDialog ||
+      native_dialog_resource_ == kEditorDialog) {
     return native_dialog_confirm_rect();
   }
   if (native_dialog_resource_ != kEnvironmentDialog &&
@@ -2858,6 +3096,25 @@ Rect StartupApplication::native_dialog_control_rect(
   if (unit_info_item_detail_open_) {
     return control_id == kNativeDialogConfirmControl
                ? native_dialog_confirm_rect() : Rect{};
+  }
+  if (native_dialog_resource_ == kEditorDialog) {
+    const auto client = native_dialog_client_rect();
+    const auto* control = control_id == kEditorListControl
+                              ? &kEditorListRect
+                              : control_id == kEditorDecreaseControl
+                                    ? &kEditorDecreaseRect
+                                    : control_id == kEditorIncreaseControl
+                                          ? &kEditorIncreaseRect
+                                          : control_id == kEditorResetControl
+                                                ? &kEditorResetRect
+                                                : control_id ==
+                                                          kNativeDialogConfirmControl
+                                                      ? &kEditorConfirmRect
+                                                      : nullptr;
+    return control == nullptr
+               ? Rect{}
+               : Rect{client.x + control->x, client.y + control->y,
+                      control->width, control->height};
   }
   if (native_dialog_resource_ == kUnitInfoDialog) {
     const auto client = native_dialog_client_rect();
@@ -3000,6 +3257,19 @@ Rect StartupApplication::native_dialog_control_rect(
 
 std::int32_t StartupApplication::native_dialog_control_state(
     std::int32_t control_id) const noexcept {
+  if (native_dialog_resource_ == kEditorDialog) {
+    if (control_id == kEditorDecreaseControl) {
+      return editor_selected_row_ >= 0 &&
+                     story_.class_attack_range(editor_selected_row_) > 0
+                 ? 1 : 0;
+    }
+    if (control_id == kEditorIncreaseControl) {
+      return editor_selected_row_ >= 0 &&
+                     story_.class_attack_range(editor_selected_row_) < 20
+                 ? 1 : 0;
+    }
+    return 1;
+  }
   if (native_dialog_resource_ == kUnitInfoDialog) {
     if (control_id == kUnitInfoTabControl) return unit_info_page_;
     if (control_id == kUnitInfoPreviousControl) {
@@ -3043,6 +3313,8 @@ std::int32_t StartupApplication::native_dialog_control_state(
 bool StartupApplication::native_dialog_control_default(
     std::int32_t control_id) const noexcept {
   switch (native_dialog_resource_) {
+    case kEditorDialog:
+      return control_id == kNativeDialogConfirmControl;
     case kUnitInfoDialog:
       return control_id == kNativeDialogConfirmControl;
     case kRosterOverviewDialog:
@@ -3064,6 +3336,7 @@ bool StartupApplication::native_dialog_control_default(
 bool StartupApplication::native_dialog_has_close_button() const noexcept {
   if (native_item_detail_visible()) return false;
   return native_dialog_resource_ == kUnitInfoDialog ||
+         native_dialog_resource_ == kEditorDialog ||
          native_dialog_resource_ == kRosterOverviewDialog ||
          native_dialog_resource_ == kTreasureCatalogDialog ||
          native_dialog_resource_ == kTerrainOverviewDialog ||

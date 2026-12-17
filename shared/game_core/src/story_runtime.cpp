@@ -819,6 +819,7 @@ bool StoryRuntime::load_battle_data(const std::uint8_t* data, std::size_t size,
   offset += terrain_size;
   std::memcpy(class_attack_ranges_.data(), data + offset,
               class_attack_ranges_.size());
+  default_class_attack_ranges_ = class_attack_ranges_;
   offset += class_attack_ranges_.size();
   for (auto& shape : target_shapes_) shape.clear();
   for (std::size_t shape = 0; shape < target_shapes_.size(); ++shape) {
@@ -12600,6 +12601,33 @@ std::int32_t StoryRuntime::class_growth_byte(
   }
   return class_growth_[static_cast<std::size_t>(class_id)]
                       [static_cast<std::size_t>(offset)];
+}
+
+std::int32_t StoryRuntime::class_attack_range(
+    std::int32_t class_id) const noexcept {
+  if (class_id < 0 ||
+      class_id >= static_cast<std::int32_t>(class_attack_ranges_.size())) {
+    return -1;
+  }
+  return class_attack_ranges_[static_cast<std::size_t>(class_id)];
+}
+
+bool StoryRuntime::set_class_attack_range(
+    std::int32_t class_id, std::int32_t value) noexcept {
+  if (class_id < 0 ||
+      class_id >= static_cast<std::int32_t>(class_attack_ranges_.size()) ||
+      value < 0 || value > 0xff) {
+    return false;
+  }
+  class_attack_ranges_[static_cast<std::size_t>(class_id)] =
+      static_cast<std::uint8_t>(value);
+  rebuild_battle_attack_cells(battle_selected_slot_);
+  return true;
+}
+
+void StoryRuntime::reset_class_attack_ranges() noexcept {
+  class_attack_ranges_ = default_class_attack_ranges_;
+  rebuild_battle_attack_cells(battle_selected_slot_);
 }
 
 std::int32_t StoryRuntime::battle_actor_equipment_experience(

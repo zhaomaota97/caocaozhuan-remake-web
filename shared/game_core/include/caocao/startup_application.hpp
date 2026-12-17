@@ -51,6 +51,7 @@ class StartupApplication {
   static constexpr std::int32_t kMenuBarHeight = 19;
   static constexpr std::int32_t kApplicationMenuCount = 4;
   static constexpr std::int32_t kTopMenuCount = 5;
+  static constexpr std::int32_t kClassAttackRangeRowCount = 0x35;
 
   StartupApplication() noexcept;
 
@@ -115,6 +116,14 @@ class StartupApplication {
                                   std::int32_t index) const noexcept;
   std::int32_t top_menu_item_label_size(std::int32_t root,
                                         std::int32_t index) const noexcept;
+  bool top_menu_item_checked(std::int32_t root,
+                             std::int32_t index) const noexcept;
+
+  // The reconstructed desktop menu uses the AutoDLL command range
+  // 0x7E80..0x7E83. The host owns the actual clock, while this shared value
+  // keeps the menu radio state deterministic across desktop and Web targets.
+  std::int32_t playback_rate() const noexcept { return playback_rate_; }
+  void set_playback_rate(std::int32_t rate) noexcept;
 
   bool native_dialog_visible() const noexcept { return native_dialog_resource_ != 0; }
   std::int32_t native_dialog_resource() const noexcept {
@@ -253,6 +262,15 @@ class StartupApplication {
   std::int32_t save_dialog_hovered_row() const noexcept {
     return save_dialog_hovered_row_;
   }
+  std::int32_t editor_selected_row() const noexcept {
+    return editor_selected_row_;
+  }
+  std::int32_t editor_hovered_row() const noexcept {
+    return editor_hovered_row_;
+  }
+  std::int32_t editor_scroll_row() const noexcept {
+    return editor_scroll_row_;
+  }
   std::int32_t pending_save_action() const noexcept { return pending_save_action_; }
   std::int32_t pending_save_slot() const noexcept { return pending_save_slot_; }
   bool environment_combo_open() const noexcept { return environment_combo_open_; }
@@ -352,6 +370,10 @@ class StartupApplication {
   void place_native_item_detail_at_pointer() noexcept;
   Rect native_item_detail_rect() const noexcept;
   void apply_native_dialog_control(std::int32_t control_id) noexcept;
+  void select_editor_row(std::int32_t row) noexcept;
+  void keep_editor_selection_visible() noexcept;
+  void adjust_editor_attack_range(std::int32_t delta) noexcept;
+  void reset_editor_attack_ranges() noexcept;
 
   struct EnvironmentSettings {
     bool music{true};
@@ -376,6 +398,7 @@ class StartupApplication {
   std::int32_t top_menu_hovered_item_{-1};
   std::int32_t top_menu_pressed_item_{-1};
   bool top_menu_enabled_{false};
+  std::int32_t playback_rate_{1};
   std::int32_t pointer_x_{-1};
   std::int32_t pointer_y_{-1};
   std::int32_t pointer_screen_x_{-1};
@@ -391,6 +414,9 @@ class StartupApplication {
   bool native_dialog_close_pressed_{false};
   std::int32_t save_dialog_selected_row_{-1};
   std::int32_t save_dialog_hovered_row_{-1};
+  std::int32_t editor_selected_row_{-1};
+  std::int32_t editor_hovered_row_{-1};
+  std::int32_t editor_scroll_row_{0};
   std::int32_t item_overview_tab_{0};
   std::int32_t item_overview_hovered_tab_{-1};
   std::int32_t item_overview_selected_rows_[2]{-1, -1};

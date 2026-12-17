@@ -200,6 +200,15 @@ std::int32_t cc_engine_top_menu_item_label_size(std::int32_t root,
   return g_application.top_menu_item_label_size(root, index);
 }
 
+std::int32_t cc_engine_top_menu_item_checked(std::int32_t root,
+                                             std::int32_t index) noexcept {
+  return g_application.top_menu_item_checked(root, index) ? 1 : 0;
+}
+
+void cc_engine_set_playback_rate(std::int32_t rate) noexcept {
+  g_application.set_playback_rate(rate);
+}
+
 std::int32_t cc_engine_native_dialog_visible() noexcept {
   return g_application.native_dialog_visible() ? 1 : 0;
 }
@@ -1708,6 +1717,36 @@ cc_engine_story_battle_actor_native_byte(std::int32_t slot,
 EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_class_growth_byte(
     std::int32_t class_id, std::int32_t offset) noexcept {
   return g_application.story().class_growth_byte(class_id, offset);
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_editor_row_count() noexcept {
+  return caocao::game::StartupApplication::kClassAttackRangeRowCount;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_editor_selected_row() noexcept {
+  return g_application.editor_selected_row();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_editor_hovered_row() noexcept {
+  return g_application.editor_hovered_row();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_editor_scroll_row() noexcept {
+  return g_application.editor_scroll_row();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_class_attack_range(
+    std::int32_t class_id) noexcept {
+  return g_application.story().class_attack_range(class_id);
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_set_class_attack_range(
+    std::int32_t class_id, std::int32_t value) noexcept {
+  return g_application.story().set_class_attack_range(class_id, value) ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE void cc_engine_story_reset_class_attack_ranges() noexcept {
+  g_application.story().reset_class_attack_ranges();
 }
 
 EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_portrait_for_unit(
