@@ -8,6 +8,7 @@
     "serve": "node ./web-native/tools/serve.mjs 5175",
     "export:combat": "node ./web-native/tools/export-native-combat-data.mjs",
     "test:engine": "node ./web-native/tests/engine_smoke.mjs",
+    "test:scenario-assets": "node ./web-native/tests/scenario_assets.mjs",
     "test:story": "node ./web-native/tests/story_branch_selection.mjs",
     "test:browser": "node ./web-native/tests/browser_smoke.mjs",
     "test:appmenu": "node ./web-native/tests/appmenu_browser.mjs",

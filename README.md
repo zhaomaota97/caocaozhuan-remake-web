@@ -21,10 +21,11 @@ not used as game chrome.
 ## Current parity
 
 The clean entry currently covers startup, application menu, the R_00 opening
-story, S_00 setup, battlefield rendering, selection, movement, the post-move
-action menu, ordinary attack targeting and the first native HP/MP damage
-writeback path. Native strike/result presentation, counterattacks, later
-scenarios, save/load and remaining modal controllers are not complete yet. New
+story, S_00 setup and opening command boundary, battlefield rendering,
+selection, movement, the post-move action menu, combat presentation, save/load,
+environment settings and the native turn commands. All 117 campaign EEX
+programs are packaged in the Web target. Later scenario map/resource loading,
+party selection and the remaining modal controllers are still being ported. New
 behavior must be added to the shared C++ core rather than implemented as a
 second JavaScript game.
 

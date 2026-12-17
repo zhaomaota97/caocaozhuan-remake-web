@@ -31,9 +31,16 @@ function assetUrl(path) {
 }
 
 async function loadStory(engine, asset, queued = false) {
-  const path = `assets/native-scene/${asset}`;
+  // The native selector renders the extension as `.EEX`, while the extracted
+  // files keep the DOS-era lowercase suffix. Normalize only the transport path
+  // so Linux/static deployments remain case-sensitive and portable.
+  const normalizedAsset = asset.replace(/\.eex$/i, ".eex");
+  const path = `assets/native-scene/${normalizedAsset}`;
   const response = await fetch(assetUrl(path));
-  if (!response.ok) throw new Error(`Unable to load ${asset}: HTTP ${response.status}`);
+  if (!response.ok) {
+    throw new Error(`Unable to load ${normalizedAsset}: HTTP ${response.status}`);
+  }
+  canvas.dataset.storyAsset = normalizedAsset;
   const bytes = new Uint8Array(await response.arrayBuffer());
   const pointer = engine._malloc(bytes.length);
   try {
