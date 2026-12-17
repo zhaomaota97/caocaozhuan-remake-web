@@ -314,6 +314,7 @@ class StoryRuntime {
   void cancel_battle_interaction() noexcept;
   void begin_battle_attack(std::int32_t target_slot) noexcept;
   void resolve_battle_attack() noexcept;
+  void complete_battle_attack() noexcept;
   std::uint32_t battle_random_draw() noexcept;
   bool battle_random_chance(std::uint32_t percent) noexcept;
   std::uint32_t battle_attack_chance(std::int32_t attacker_slot,
@@ -446,6 +447,8 @@ class StoryRuntime {
   std::uint32_t battle_attack_mp_damage_{0};
   bool battle_attack_critical_{false};
   bool battle_attack_result_visible_{false};
+  std::uint32_t battle_attack_result_ms_{0};
+  std::uint32_t battle_attack_result_hold_ms_{0};
   std::uint32_t battle_attack_rng_state_{0};
   std::uint16_t battle_width_{0};
   std::uint16_t battle_height_{0};

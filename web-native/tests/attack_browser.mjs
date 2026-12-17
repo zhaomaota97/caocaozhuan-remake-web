@@ -213,8 +213,17 @@ try {
   assert.equal(result.hp, targeting.hp - result.damage);
   assert.equal(result.mp, targeting.mp - result.mpDamage);
 
-  await page.mouse.click(targetPoint.x, targetPoint.y);
-  await page.waitForTimeout(100);
+  await page.waitForFunction((targetSlot) => {
+    const canvas = document.querySelector('#game-window');
+    return canvas.dataset.battleTargetPanel === '1' &&
+      canvas.dataset.battleTargetSlot === String(targetSlot);
+  }, approach.enemy.slot, { timeout: 2000 });
+
+  await page.waitForFunction(() => {
+    const { engine } = window.caocaoWebTarget;
+    return engine._cc_engine_story_battle_phase() === 0 &&
+      engine._cc_engine_story_battle_attack_result_visible() === 0;
+  }, null, { timeout: 3000 });
   const completed = await page.evaluate((slot) => {
     const { engine } = window.caocaoWebTarget;
     return {
@@ -230,6 +239,10 @@ try {
     [0, -1, 0, -1],
   );
   assert.notEqual(completed.flags & 2, 0);
+  assert.equal(
+    await page.locator('#game-window').getAttribute('data-battle-target-panel'),
+    null,
+  );
   assert.deepEqual(pageErrors, []);
   console.log(
     `PASS: native attack hit slot ${approach.enemy.slot} for ${result.damage} HP / ` +

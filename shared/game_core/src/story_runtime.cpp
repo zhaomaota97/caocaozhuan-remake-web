@@ -1114,6 +1114,8 @@ void StoryRuntime::reset_battle_interaction() noexcept {
   battle_attack_mp_damage_ = 0;
   battle_attack_critical_ = false;
   battle_attack_result_visible_ = false;
+  battle_attack_result_ms_ = 0;
+  battle_attack_result_hold_ms_ = 0;
 }
 
 void StoryRuntime::initialize_battle_camera() noexcept {
@@ -1584,6 +1586,12 @@ void StoryRuntime::finish_battle_movement_step() noexcept {
 }
 
 void StoryRuntime::update_battle_interaction() noexcept {
+  if (battle_phase_ == 6 && battle_attack_result_visible_ &&
+      static_cast<std::int32_t>(update_ms_ - battle_attack_result_ms_) >=
+          static_cast<std::int32_t>(battle_attack_result_hold_ms_)) {
+    complete_battle_attack();
+    return;
+  }
   if (battle_phase_ == 5 && battle_selected_slot_ >= 0 &&
       battle_attack_target_slot_ >= 0) {
     if (static_cast<std::int32_t>(update_ms_ - battle_next_tick_ms_) >= 0) {
@@ -1650,6 +1658,8 @@ void StoryRuntime::begin_battle_attack(std::int32_t target_slot) noexcept {
   battle_attack_mp_damage_ = 0;
   battle_attack_critical_ = false;
   battle_attack_result_visible_ = false;
+  battle_attack_result_ms_ = 0;
+  battle_attack_result_hold_ms_ = 0;
   battle_move_cells_.clear();
   battle_move_costs_.clear();
   battle_attack_cells_.clear();
@@ -1722,7 +1732,31 @@ void StoryRuntime::resolve_battle_attack() noexcept {
   target.bytes[0x1e] = target.status_flags;
   target.bytes[0x0d] &= static_cast<std::uint8_t>(~0x20);
   battle_attack_result_visible_ = true;
+  battle_attack_result_ms_ = update_ms_;
+  battle_attack_result_hold_ms_ = target.render_mode == 0 ? 850 : 650;
   battle_phase_ = 6;
+}
+
+void StoryRuntime::complete_battle_attack() noexcept {
+  if (battle_attack_target_slot_ >= 0 &&
+      battle_attack_target_slot_ <
+          static_cast<std::int32_t>(battle_actors_.size())) {
+    auto& target = battle_actors_[battle_attack_target_slot_];
+    if (target.hp == 0) {
+      target.status_class = 3;
+      target.bytes[0x0c] = 3;
+      if (target.x < battle_width_ && target.y < battle_height_) {
+        battle_occupancy_[static_cast<std::size_t>(target.y) * battle_width_ +
+                          target.x] = 0xff;
+      }
+    }
+  }
+  const auto acted_slot = battle_selected_slot_;
+  reset_battle_interaction();
+  if (acted_slot >= 0 &&
+      acted_slot < static_cast<std::int32_t>(battle_actors_.size())) {
+    battle_actors_[acted_slot].bytes[0x0d] |= 2;
+  }
 }
 
 void StoryRuntime::cancel_battle_interaction() noexcept {
@@ -1973,26 +2007,7 @@ void StoryRuntime::pointer_up() noexcept {
   }
   if (scene_mode_ == 3 && !dialogue_visible_ && !choice_visible_ &&
       battle_phase_ == 6 && battle_attack_result_visible_) {
-    if (battle_attack_target_slot_ >= 0 &&
-        battle_attack_target_slot_ <
-            static_cast<std::int32_t>(battle_actors_.size())) {
-      auto& target = battle_actors_[battle_attack_target_slot_];
-      if (target.hp == 0) {
-        target.status_class = 3;
-        target.bytes[0x0c] = 3;
-        if (target.x < battle_width_ && target.y < battle_height_) {
-          battle_occupancy_[static_cast<std::size_t>(target.y) * battle_width_ +
-                            target.x] = 0xff;
-        }
-      }
-    }
-    if (battle_selected_slot_ >= 0 &&
-        battle_selected_slot_ < static_cast<std::int32_t>(battle_actors_.size())) {
-      auto& attacker = battle_actors_[battle_selected_slot_];
-      attacker.bytes[0x0d] |= 2;
-      attacker.flags = attacker.bytes[0x0d];
-    }
-    reset_battle_interaction();
+    complete_battle_attack();
     return;
   }
   if (scene_mode_ == 3 && !dialogue_visible_ && !choice_visible_ &&

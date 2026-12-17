@@ -39,6 +39,10 @@ function base64Bytes(text) {
   return output;
 }
 
+function asciiBytes(text) {
+  return Uint8Array.from(text, (value) => value.charCodeAt(0));
+}
+
 function paletteRgb(palette, index) {
   const offset = index * 3;
   return [
@@ -332,6 +336,9 @@ export async function loadNativeScene(engine) {
     return name.endsWith(".json") ? JSON.parse(new TextDecoder().decode(bytes)) : bytes;
   }));
   const [mmap, palette, mark, portraits, dialogGlyphs, nameGlyphs] = loaded;
+  const targetPanelData = JSON.parse(
+    new TextDecoder().decode(await loadBytes('target-panel-data.json')),
+  );
   const [disabledStrip, strip, indicatorLeft, indicatorRight, headerPatterns] =
     await Promise.all([
       loadImageAsset('disabled-strip.png'),
@@ -361,6 +368,7 @@ export async function loadNativeScene(engine) {
   let battleMap = null;
   let battleResourcesPromise = null;
   let actionMenu = null;
+  let targetResultFrame = null;
   const unitMovementResources = new Map();
   const battleActorBankCache = new Map();
   const getBattleActorBank = (resource) => {
@@ -439,6 +447,26 @@ export async function loadNativeScene(engine) {
     portraitCache: new Map(),
     dialogFont: makeGlyphFont(dialogGlyphs),
     nameFont: makeGlyphFont(nameGlyphs),
+    targetPanel: {
+      characters: new Map(targetPanelData.characters.map((row) => [row.id, hexBytes(row.raw)])),
+      classes: new Map(targetPanelData.classes.map((row) => [row.classId, hexBytes(row.raw)])),
+      resources: targetPanelData.resources.map((row) => ({
+        ...row,
+        image: indexedCanvas(
+          base64Bytes(row.base64),
+          row.width,
+          row.height,
+          palette,
+          0,
+        ),
+      })),
+    },
+    get targetResultFrame() {
+      return targetResultFrame;
+    },
+    set targetResultFrame(value) {
+      targetResultFrame = value;
+    },
     getActorBank,
     getBattleActorBank,
     moveHatch: checkerHatch(paletteRgb(palette, 0x5a)),
@@ -816,6 +844,154 @@ function drawBattleActionMenu(context, engine, scene, clientX, clientY) {
   context.restore();
 }
 
+function paletteColor(scene, index, fallback = '#000000') {
+  if (!scene.palette || index * 3 + 2 >= scene.palette.length) return fallback;
+  const [red, green, blue] = paletteRgb(scene.palette, index);
+  return `rgb(${red},${green},${blue})`;
+}
+
+function targetPanelResource(scene, selector) {
+  return scene.targetPanel.resources.find((row) => 'kind' in selector
+    ? row.kind === selector.kind
+    : row.itemSlot === selector.itemSlot);
+}
+
+function targetPanelBar(scene, kind) {
+  return scene.targetPanel.resources.find((row) => row.barKind === kind);
+}
+
+function drawTargetPanelBar(context, scene, kind, x, y, width) {
+  const row = targetPanelBar(scene, kind);
+  if (!row || width <= 0) return;
+  for (let offset = 0; offset < width; offset += row.width) {
+    context.drawImage(row.image, x + offset, y);
+  }
+}
+
+function drawTargetPanelIcon(context, scene, selector, x, y) {
+  const row = targetPanelResource(scene, selector);
+  if (row) context.drawImage(row.image, x, y);
+}
+
+function darkenedTargetFrame(context, scene, key, x, y, width, height) {
+  if (scene.targetResultFrame?.key === key) return scene.targetResultFrame.canvas;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const frameContext = canvas.getContext('2d');
+  frameContext.drawImage(context.canvas, x, y, width, height, 0, 0, width, height);
+  const image = frameContext.getImageData(0, 0, width, height);
+  for (let offset = 0; offset < image.data.length; offset += 4) {
+    image.data[offset] = Math.max(0, image.data[offset] - 64);
+    image.data[offset + 1] = Math.max(0, image.data[offset + 1] - 64);
+    image.data[offset + 2] = Math.max(0, image.data[offset + 2] - 64);
+  }
+  frameContext.putImageData(image, 0, 0);
+  scene.targetResultFrame = { key, canvas };
+  return canvas;
+}
+
+function drawTargetResourcePanel(context, engine, scene, clientX, clientY) {
+  const visible = engine._cc_engine_story_battle_attack_result_visible() !== 0;
+  const targetSlot = engine._cc_engine_story_battle_attack_target();
+  if (!visible || targetSlot < 0) {
+    scene.targetResultFrame = null;
+    delete context.canvas.dataset.battleTargetPanel;
+    return;
+  }
+  const targetX = engine._cc_engine_story_battle_actor_x(targetSlot);
+  const targetY = engine._cc_engine_story_battle_actor_y(targetSlot);
+  const cameraX = engine._cc_engine_story_battle_camera_x();
+  const cameraY = engine._cc_engine_story_battle_camera_y();
+  const detail = engine._cc_engine_story_battle_actor_render_mode(targetSlot) === 0;
+  const frameHeight = detail ? 3 : 2;
+  const frameCellX = Math.max(0, Math.min(9, Math.floor((targetX * BATTLE_TILE - cameraX) / BATTLE_TILE)));
+  const frameCellY = Math.max(0, Math.min(5, Math.floor((targetY * BATTLE_TILE - cameraY) / BATTLE_TILE)));
+  const frameX = clientX + frameCellX * BATTLE_TILE;
+  const frameY = clientY + 40 + frameCellY * BATTLE_TILE;
+  const frameWidth = 4 * BATTLE_TILE;
+  const framePixelHeight = frameHeight * BATTLE_TILE;
+  const key = `${targetSlot}:${frameCellX}:${frameCellY}:${frameHeight}`;
+  const frame = darkenedTargetFrame(
+    context, scene, key, frameX, frameY, frameWidth, framePixelHeight,
+  );
+  context.drawImage(frame, frameX, frameY);
+
+  context.save();
+  context.imageSmoothingEnabled = false;
+  for (let edge = 0; edge < 3; edge += 1) {
+    context.fillStyle = paletteColor(scene, 0x1d + edge);
+    context.fillRect(frameX + frameWidth - 3 + edge, frameY, 1, framePixelHeight);
+    context.fillRect(frameX, frameY + framePixelHeight - 3 + edge, frameWidth, 1);
+  }
+  context.fillStyle = paletteColor(scene, 0x18);
+  context.fillRect(frameX, frameY, frameWidth, 1);
+  context.fillRect(frameX, frameY, 1, framePixelHeight);
+
+  const textX = frameX + 8;
+  const panelX = frameX + 0x30;
+  const panelY = frameY + 8;
+  const foreground = '#f0f0f0';
+  const shadow = paletteColor(scene, 0x1f);
+  const unitId = engine._cc_engine_story_battle_actor_unit(targetSlot);
+  const classId = engine._cc_engine_story_battle_actor_class(targetSlot);
+  const level = engine._cc_engine_story_battle_actor_level(targetSlot);
+  const hp = engine._cc_engine_story_battle_actor_hp(targetSlot);
+  const maxHp = engine._cc_engine_story_battle_actor_max_hp(targetSlot);
+  const mp = engine._cc_engine_story_battle_actor_mp(targetSlot);
+  const maxMp = engine._cc_engine_story_battle_actor_max_mp(targetSlot);
+  const status = engine._cc_engine_story_battle_actor_status_flags(targetSlot);
+  const name = scene.targetPanel.characters.get(unitId) ?? hexBytes('');
+  const className = scene.targetPanel.classes.get(classId) ?? hexBytes('');
+  const drawText = (bytes, x, y, color = foreground) => {
+    drawGlyphBytes(context, scene.nameFont, bytes, x + 1, y + 1, shadow, 0x120, 8, 16);
+    drawGlyphBytes(context, scene.nameFont, bytes, x, y, color, 0x120, 8, 16);
+  };
+  drawText(name, textX, panelY + 8);
+  drawText(asciiBytes(`Lv${level}`), textX + 9 * 8, panelY + 8);
+  drawText(className, textX + 14 * 8, panelY + 8);
+
+  let start = scene.battleTargetPanelStarted;
+  if (!start || scene.battleTargetPanelSlot !== targetSlot) {
+    start = performance.now();
+    scene.battleTargetPanelStarted = start;
+    scene.battleTargetPanelSlot = targetSlot;
+  }
+  const elapsed = performance.now() - start;
+  const progress = Math.max(0, Math.min(1, (elapsed - 100) / 250));
+  const hpDamage = engine._cc_engine_story_battle_attack_damage();
+  const mpDamage = engine._cc_engine_story_battle_attack_mp_damage();
+  const displayHp = hp + hpDamage - Math.floor(hpDamage * progress);
+  const displayMp = mp + mpDamage - Math.floor(mpDamage * progress);
+  const bars = [
+    { kind: 0, y: panelY + 0x28, value: displayHp, max: maxHp },
+    { kind: 1, y: panelY + 0x40, value: displayMp, max: maxMp },
+    ...(detail ? [{ kind: 2, y: panelY + 0x58, value: status, max: 100 }] : []),
+  ];
+  for (let index = 0; index < bars.length; index += 1) {
+    drawTargetPanelIcon(context, scene, { kind: index }, textX + 8, panelY + 0x20 + index * 0x18);
+  }
+  for (const bar of bars) {
+    context.fillStyle = shadow;
+    context.fillRect(panelX, bar.y, 0x80, 8);
+    const percent = bar.max === 0 ? 0 : Math.trunc(Math.trunc(bar.value * 100 / bar.max) * 0x80 / 100);
+    drawTargetPanelBar(context, scene, bar.kind, panelX, bar.y, Math.max(0, Math.min(0x80, percent)));
+    drawText(asciiBytes(String(bar.value)), panelX + 0x38 - String(bar.value).length * 8, bar.y);
+    drawText(hexBytes('2f'), panelX + 0x40, bar.y);
+    drawText(asciiBytes(String(bar.max)), panelX + 0x68 - String(bar.max).length * 8, bar.y);
+  }
+  if (detail) {
+    const itemY = panelY + 0x70;
+    const first = engine._cc_engine_story_battle_actor_equipment(targetSlot, 0);
+    const second = engine._cc_engine_story_battle_actor_equipment(targetSlot, 1);
+    if (first !== 0xff) drawTargetPanelIcon(context, scene, { itemSlot: 0 }, textX + 0x10, itemY);
+    if (second !== 0xff) drawTargetPanelIcon(context, scene, { itemSlot: 1 }, textX + 0x68, itemY);
+  }
+  context.restore();
+  context.canvas.dataset.battleTargetPanel = '1';
+  context.canvas.dataset.battleTargetSlot = String(targetSlot);
+}
+
 export function drawNativeScene(context, engine, scene, clientX, clientY) {
   if (!engine._cc_engine_story_scene_ready()) return;
   drawStoryToolbar(context, engine, scene, clientX, clientY);
@@ -880,6 +1056,7 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
     }
   }
   context.restore();
+  drawTargetResourcePanel(context, engine, scene, clientX, clientY);
   drawBattleActionMenu(context, engine, scene, clientX, clientY);
   context.canvas.dataset.sceneMode = String(sceneMode);
   context.canvas.dataset.battleActors = String(battleActors.length);
