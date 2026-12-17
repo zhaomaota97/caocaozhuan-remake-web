@@ -251,6 +251,67 @@ try {
     outside: { item: -1, dataset: '-1' },
   });
 
+  const unitInfoItemDetail = await page.evaluate(() => {
+    const { engine, render } = window.caocaoWebTarget;
+    const canvas = document.querySelector('#game-window');
+    const unitId = engine._cc_engine_unit_info_unit_id();
+    const itemY = [20, 120, 190];
+    const itemSlot = [0, 1, 2].find((slot) =>
+      (engine._cc_engine_story_character_byte(unitId, 0x2e + slot * 3) & 0xff) < 0x68,
+    );
+    if (itemSlot === undefined) throw new Error('unit has no equipment item');
+    const itemId = engine._cc_engine_story_character_byte(
+      unitId, 0x2e + itemSlot * 3,
+    ) & 0xff;
+    const tabX = engine._cc_engine_native_dialog_control_x(1029);
+    const tabY = engine._cc_engine_native_dialog_control_y(1029);
+    engine._cc_engine_set_pointer(
+      tabX + 2 + 20, tabY + 38 + itemY[itemSlot],
+    );
+    engine._cc_engine_pointer_down();
+    engine._cc_engine_pointer_up();
+    render();
+    const opened = {
+      resource: engine._cc_engine_native_dialog_resource(),
+      open: engine._cc_engine_unit_info_item_detail_open(),
+      itemId: engine._cc_engine_unit_info_item_detail_item_id(),
+      datasetOpen: canvas.dataset.unitInfoItemDetailOpen,
+      datasetItemId: canvas.dataset.unitInfoItemDetailItemId,
+    };
+    const confirmX = engine._cc_engine_native_dialog_confirm_x();
+    const confirmY = engine._cc_engine_native_dialog_confirm_y();
+    engine._cc_engine_set_pointer(confirmX + 4, confirmY + 4);
+    engine._cc_engine_pointer_down();
+    engine._cc_engine_pointer_up();
+    render();
+    return {
+      itemId,
+      opened,
+      closed: {
+        resource: engine._cc_engine_native_dialog_resource(),
+        open: engine._cc_engine_unit_info_item_detail_open(),
+        page: engine._cc_engine_unit_info_page(),
+        datasetOpen: canvas.dataset.unitInfoItemDetailOpen,
+      },
+    };
+  });
+  assert.deepEqual(unitInfoItemDetail, {
+    itemId: unitInfoItemDetail.itemId,
+    opened: {
+      resource: 166,
+      open: 1,
+      itemId: unitInfoItemDetail.itemId,
+      datasetOpen: '1',
+      datasetItemId: String(unitInfoItemDetail.itemId),
+    },
+    closed: {
+      resource: 166,
+      open: 0,
+      page: 1,
+      datasetOpen: '0',
+    },
+  });
+
   const unitInfoStrategies = await page.evaluate(() => {
     const { engine, render } = window.caocaoWebTarget;
     const canvas = document.querySelector('#game-window');

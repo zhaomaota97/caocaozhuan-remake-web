@@ -123,6 +123,9 @@ constexpr Rect kUnitInfoPreviousRect{6, 284, 60, 20};
 constexpr Rect kUnitInfoNextRect{66, 284, 60, 20};
 constexpr Rect kUnitInfoConfirmRect{171, 284, 68, 20};
 constexpr Rect kUnitInfoTabRect{125, 5, 150, 273};
+constexpr std::int32_t kUnitInfoItemDetailWindowWidth = 308;
+constexpr std::int32_t kUnitInfoItemDetailWindowHeight = 224;
+constexpr Rect kUnitInfoItemDetailConfirmRect{228, 192, 68, 20};
 constexpr std::int32_t kUnitInfoTabControl = 1029;
 constexpr std::int32_t kUnitInfoPreviousControl = 1027;
 constexpr std::int32_t kUnitInfoNextControl = 1028;
@@ -374,6 +377,9 @@ void StartupApplication::reset(std::uint32_t now_ms) noexcept {
   unit_info_hovered_tab_ = -1;
   unit_info_pressed_tab_ = -1;
   unit_info_hovered_item_ = -1;
+  unit_info_pressed_item_ = -1;
+  unit_info_item_detail_open_ = false;
+  unit_info_item_detail_item_id_ = -1;
   native_dialog_parent_resource_ = 0;
   pending_save_action_ = 0;
   pending_save_slot_ = -1;
@@ -571,6 +577,9 @@ void StartupApplication::open_native_dialog(std::int32_t resource) noexcept {
   unit_info_hovered_tab_ = -1;
   unit_info_pressed_tab_ = -1;
   unit_info_hovered_item_ = -1;
+  unit_info_pressed_item_ = -1;
+  unit_info_item_detail_open_ = false;
+  unit_info_item_detail_item_id_ = -1;
   native_dialog_parent_resource_ = 0;
   if (resource == kRosterOverviewDialog) rebuild_roster_overview();
   if (resource == kLoadDialog || resource == kSaveDialog) {
@@ -604,6 +613,9 @@ void StartupApplication::close_native_dialog() noexcept {
   unit_info_hovered_tab_ = -1;
   unit_info_pressed_tab_ = -1;
   unit_info_hovered_item_ = -1;
+  unit_info_pressed_item_ = -1;
+  unit_info_item_detail_open_ = false;
+  unit_info_item_detail_item_id_ = -1;
   native_dialog_parent_resource_ = 0;
 }
 
@@ -659,6 +671,9 @@ void StartupApplication::open_unit_info_from_roster(
   unit_info_hovered_tab_ = -1;
   unit_info_pressed_tab_ = -1;
   unit_info_hovered_item_ = -1;
+  unit_info_pressed_item_ = -1;
+  unit_info_item_detail_open_ = false;
+  unit_info_item_detail_item_id_ = -1;
   roster_overview_selected_row_ = row;
   keep_roster_overview_selection_visible();
 }
@@ -675,6 +690,31 @@ void StartupApplication::select_unit_info_roster_row(
   keep_roster_overview_selection_visible();
 }
 
+void StartupApplication::open_unit_info_item_detail(
+    std::int32_t item_slot) noexcept {
+  if (native_dialog_resource_ != kUnitInfoDialog || unit_info_page_ != 1 ||
+      item_slot < 0 || item_slot >= 3 || unit_info_unit_id_ < 0) {
+    return;
+  }
+  const auto item_id = story_.character_byte(
+      unit_info_unit_id_, 0x2e + item_slot * 3);
+  if (item_id < 0 || item_id >= 0x68) return;
+  unit_info_item_detail_open_ = true;
+  unit_info_item_detail_item_id_ = item_id;
+  native_dialog_hovered_control_ = -1;
+  native_dialog_pressed_control_ = -1;
+}
+
+void StartupApplication::close_unit_info_item_detail() noexcept {
+  if (!unit_info_item_detail_open_) return;
+  unit_info_item_detail_open_ = false;
+  unit_info_item_detail_item_id_ = -1;
+  unit_info_pressed_item_ = -1;
+  native_dialog_hovered_control_ = -1;
+  native_dialog_pressed_control_ = -1;
+  set_pointer(pointer_x_, pointer_y_);
+}
+
 void StartupApplication::close_native_top_dialog() noexcept {
   if (native_dialog_resource_ == kUnitInfoDialog &&
       native_dialog_parent_resource_ == kRosterOverviewDialog) {
@@ -687,6 +727,9 @@ void StartupApplication::close_native_top_dialog() noexcept {
     unit_info_hovered_tab_ = -1;
     unit_info_pressed_tab_ = -1;
     unit_info_hovered_item_ = -1;
+    unit_info_pressed_item_ = -1;
+    unit_info_item_detail_open_ = false;
+    unit_info_item_detail_item_id_ = -1;
     set_pointer(pointer_x_, pointer_y_);
     return;
   }
@@ -805,7 +848,8 @@ std::int32_t StartupApplication::hit_test_roster_overview_row(
 
 std::int32_t StartupApplication::hit_test_unit_info_tab(
     std::int32_t x, std::int32_t y) const noexcept {
-  if (native_dialog_resource_ != kUnitInfoDialog) return -1;
+  if (native_dialog_resource_ != kUnitInfoDialog ||
+      unit_info_item_detail_open_) return -1;
   const auto client = native_dialog_client_rect();
   const auto local_x = x - client.x - kUnitInfoTabRect.x;
   const auto local_y = y - client.y - kUnitInfoTabRect.y;
@@ -825,7 +869,8 @@ std::int32_t StartupApplication::hit_test_unit_info_tab(
 
 std::int32_t StartupApplication::hit_test_unit_info_item(
     std::int32_t x, std::int32_t y) const noexcept {
-  if (native_dialog_resource_ != kUnitInfoDialog || unit_info_page_ != 1) {
+  if (native_dialog_resource_ != kUnitInfoDialog || unit_info_page_ != 1 ||
+      unit_info_item_detail_open_) {
     return -1;
   }
   // 0x47733C unions controls 1391/1394/1397 with 1401/1400/1402. The item
@@ -843,6 +888,20 @@ std::int32_t StartupApplication::hit_test_unit_info_item(
 
 std::int32_t StartupApplication::hit_test_native_dialog_control(
     std::int32_t x, std::int32_t y) const noexcept {
+  if (unit_info_item_detail_open_) {
+    const auto dialog_x =
+        (client_width() - kUnitInfoItemDetailWindowWidth) / 2;
+    const auto dialog_y =
+        (client_height() - kUnitInfoItemDetailWindowHeight) / 2;
+    return contains(
+               Rect{dialog_x + kUnitInfoItemDetailConfirmRect.x,
+                    dialog_y + kUnitInfoItemDetailConfirmRect.y,
+                    kUnitInfoItemDetailConfirmRect.width,
+                    kUnitInfoItemDetailConfirmRect.height},
+               x, y)
+               ? kNativeDialogConfirmControl
+               : -1;
+  }
   const auto dialog = native_dialog_rect();
   if (native_dialog_resource_ == kUnitInfoDialog) {
     const auto client = native_dialog_client_rect();
@@ -1193,6 +1252,13 @@ void StartupApplication::pointer_down() noexcept {
       native_dialog_pressed_control_ = kUnitInfoTabControl;
       return;
     }
+    if (native_dialog_resource_ == kUnitInfoDialog &&
+        !unit_info_item_detail_open_ && unit_info_page_ == 1 &&
+        unit_info_hovered_item_ >= 0) {
+      unit_info_pressed_item_ = unit_info_hovered_item_;
+      native_dialog_pressed_control_ = -1;
+      return;
+    }
     if (native_dialog_resource_ == kRosterOverviewDialog) {
       const auto column =
           hit_test_roster_overview_header(pointer_x_, pointer_y_);
@@ -1271,6 +1337,14 @@ void StartupApplication::pointer_up() noexcept {
       }
       unit_info_pressed_tab_ = -1;
       native_dialog_pressed_control_ = -1;
+      return;
+    }
+    if (native_dialog_resource_ == kUnitInfoDialog &&
+        unit_info_pressed_item_ >= 0) {
+      const auto item = unit_info_pressed_item_;
+      const auto hovered_item = unit_info_hovered_item_;
+      unit_info_pressed_item_ = -1;
+      if (item == hovered_item) open_unit_info_item_detail(item);
       return;
     }
     const auto pressed = native_dialog_pressed_control_;
@@ -1354,6 +1428,12 @@ void StartupApplication::pointer_double_click() noexcept {
 
 void StartupApplication::apply_native_dialog_control(
     std::int32_t control_id) noexcept {
+  if (unit_info_item_detail_open_) {
+    if (control_id == kNativeDialogConfirmControl) {
+      close_unit_info_item_detail();
+    }
+    return;
+  }
   if (native_dialog_resource_ == kUnitInfoDialog) {
     if (control_id == kNativeDialogConfirmControl) {
       queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
@@ -1735,6 +1815,14 @@ bool StartupApplication::key_down(std::int32_t virtual_key) noexcept {
 
   if (native_dialog_visible()) {
     if (native_dialog_resource_ == kUnitInfoDialog) {
+      if (unit_info_item_detail_open_) {
+        if (virtual_key == vk_escape || virtual_key == vk_f10 ||
+            virtual_key == vk_enter || virtual_key == vk_space) {
+          close_unit_info_item_detail();
+          return true;
+        }
+        return false;
+      }
       if (virtual_key == vk_escape || virtual_key == vk_f10 ||
           virtual_key == vk_enter || virtual_key == vk_space) {
         queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
@@ -2229,6 +2317,16 @@ Rect StartupApplication::native_dialog_client_rect() const noexcept {
 }
 
 Rect StartupApplication::native_dialog_confirm_rect() const noexcept {
+  if (unit_info_item_detail_open_) {
+    const auto dialog_x =
+        (client_width() - kUnitInfoItemDetailWindowWidth) / 2;
+    const auto dialog_y =
+        (client_height() - kUnitInfoItemDetailWindowHeight) / 2;
+    return {dialog_x + kUnitInfoItemDetailConfirmRect.x,
+            dialog_y + kUnitInfoItemDetailConfirmRect.y,
+            kUnitInfoItemDetailConfirmRect.width,
+            kUnitInfoItemDetailConfirmRect.height};
+  }
   if (native_dialog_resource_ == kUnitInfoDialog) {
     const auto client = native_dialog_client_rect();
     return {client.x + kUnitInfoConfirmRect.x,
@@ -2301,6 +2399,10 @@ Rect StartupApplication::native_dialog_cancel_rect() const noexcept {
 
 Rect StartupApplication::native_dialog_control_rect(
     std::int32_t control_id) const noexcept {
+  if (unit_info_item_detail_open_) {
+    return control_id == kNativeDialogConfirmControl
+               ? native_dialog_confirm_rect() : Rect{};
+  }
   if (native_dialog_resource_ == kUnitInfoDialog) {
     const auto client = native_dialog_client_rect();
     const auto* control = control_id == kUnitInfoPreviousControl
@@ -2497,6 +2599,7 @@ bool StartupApplication::native_dialog_control_default(
 }
 
 bool StartupApplication::native_dialog_has_close_button() const noexcept {
+  if (unit_info_item_detail_open_) return false;
   return native_dialog_resource_ == kUnitInfoDialog ||
          native_dialog_resource_ == kRosterOverviewDialog ||
          native_dialog_resource_ == kTreasureCatalogDialog ||

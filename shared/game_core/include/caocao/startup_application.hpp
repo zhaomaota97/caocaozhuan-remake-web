@@ -202,6 +202,12 @@ class StartupApplication {
   std::int32_t unit_info_hovered_item() const noexcept {
     return unit_info_hovered_item_;
   }
+  bool unit_info_item_detail_open() const noexcept {
+    return unit_info_item_detail_open_;
+  }
+  std::int32_t unit_info_item_detail_item_id() const noexcept {
+    return unit_info_item_detail_item_id_;
+  }
   bool unit_info_can_previous() const noexcept;
   bool unit_info_can_next() const noexcept;
   std::int32_t save_dialog_selected_row() const noexcept {
@@ -295,6 +301,8 @@ class StartupApplication {
   void select_roster_overview_faction(bool friendly) noexcept;
   void open_unit_info_from_roster(std::int32_t row) noexcept;
   void select_unit_info_roster_row(std::int32_t row) noexcept;
+  void open_unit_info_item_detail(std::int32_t item_slot) noexcept;
+  void close_unit_info_item_detail() noexcept;
   void apply_native_dialog_control(std::int32_t control_id) noexcept;
 
   struct EnvironmentSettings {
@@ -352,6 +360,9 @@ class StartupApplication {
   std::int32_t unit_info_hovered_tab_{-1};
   std::int32_t unit_info_pressed_tab_{-1};
   std::int32_t unit_info_hovered_item_{-1};
+  std::int32_t unit_info_pressed_item_{-1};
+  bool unit_info_item_detail_open_{false};
+  std::int32_t unit_info_item_detail_item_id_{-1};
   std::int32_t native_dialog_parent_resource_{0};
   std::int32_t pending_save_action_{0};
   std::int32_t pending_save_slot_{-1};

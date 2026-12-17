@@ -2213,9 +2213,13 @@ function drawTreasureGroupBox(context, scene, x, y, rect, label) {
   );
 }
 
-function drawNativeTreasureDetail(context, engine, scene, entry) {
+function drawNativeTreasureDetail(context, engine, scene, entry, options = {}) {
   const template = scene.nativeDialogs.templates.get(167);
   if (!template || !entry) return;
+  const {
+    discovered: discoveredOverride,
+    amount = '1',
+  } = options;
   const [windowWidth, windowHeight] =
     template.nativeWindowPixels ?? [308, 224];
   const [clientOriginX, clientOriginY] =
@@ -2280,7 +2284,7 @@ function drawNativeTreasureDetail(context, engine, scene, entry) {
       Math.max(1, rect[2]), scene.dialogFont.cellWidth, rect[3],
     );
   };
-  const discovered = nativeTreasureDiscovered(engine, entry);
+  const discovered = discoveredOverride ?? nativeTreasureDiscovered(engine, entry);
   const icon = scene.nativeDialogs.itemIcons.get(
     discovered ? (entry.iconIndex & 0xff) : 0x68,
   );
@@ -2292,7 +2296,7 @@ function drawNativeTreasureDetail(context, engine, scene, entry) {
     );
   }
   drawValue(1016, discovered ? entry.name : '\u672a\u77e5');
-  drawValue(1452, '1', 'right');
+  drawValue(1452, amount, 'right');
   drawValue(1023, entry.categoryLabel);
   drawValue(1018, entry.price === null ? '--' : entry.price, 'right');
   drawValue(1025, discovered ? entry.effectText : '');
@@ -2326,6 +2330,21 @@ function drawNativeTreasureDetail(context, engine, scene, entry) {
     context, engine, scene,
     originX + confirm[0], originY + confirm[1], confirm[2], confirm[3],
   );
+}
+
+function drawNativeUnitInfoItemDetail(context, engine, scene) {
+  const itemId = engine._cc_engine_unit_info_item_detail_item_id();
+  const entry = scene.nativeDialogs.itemCatalog.entries.find(
+    (candidate) => candidate.id === itemId,
+  );
+  if (!entry) return false;
+  drawNativeTreasureDetail(context, engine, scene, entry, {
+    discovered: true,
+    amount: '1',
+  });
+  context.canvas.dataset.unitInfoItemDetailOpen = '1';
+  context.canvas.dataset.unitInfoItemDetailItemId = String(itemId);
+  return true;
 }
 
 function drawNativeTreasureCatalogDialog(context, engine, scene) {
@@ -3443,6 +3462,9 @@ function drawNativeUnitInfoDialog(context, engine, scene) {
   canvas.dataset.unitInfoHoveredItem = String(
     engine._cc_engine_unit_info_hovered_item(),
   );
+  canvas.dataset.unitInfoItemDetailOpen = String(
+    engine._cc_engine_unit_info_item_detail_open(),
+  );
   canvas.dataset.unitInfoStrategyCount = String(view.strategies.length);
   canvas.dataset.unitInfoCanPrevious = String(engine._cc_engine_unit_info_can_previous());
   canvas.dataset.unitInfoCanNext = String(engine._cc_engine_unit_info_can_next());
@@ -3653,8 +3675,11 @@ export function drawNativeDialog(context, engine, scene, saveRows = []) {
     return;
   }
   if (resource === 166) {
-    drawNativeUnitInfoDialog(context, engine, scene);
-    return;
+    const drawn = drawNativeUnitInfoDialog(context, engine, scene);
+    if (drawn && engine._cc_engine_unit_info_item_detail_open() !== 0) {
+      drawNativeUnitInfoItemDetail(context, engine, scene);
+    }
+    return drawn;
   }
   if ((resource !== 348 && resource !== 107 && resource !== 337 &&
        resource !== 338 && resource !== 339 && resource !== 340) ||
