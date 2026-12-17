@@ -204,6 +204,13 @@ try {
   assert.equal(await canvas.getAttribute("data-native-dialog-height"), "146");
   assert.equal(await canvas.getAttribute("data-native-dialog-client-width"), "299");
   assert.equal(await canvas.getAttribute("data-native-dialog-client-height"), "107");
+  assert.deepEqual(await page.evaluate(() => {
+    const { engine } = window.caocaoWebTarget;
+    return [
+      engine._cc_engine_native_dialog_control_default(2),
+      engine._cc_engine_native_dialog_control_default(1),
+    ];
+  }), [1, 0]);
   const dialogPixels = await page.evaluate(async () => {
     const element = document.querySelector("#game-window");
     const context = element.getContext("2d");
@@ -276,6 +283,13 @@ try {
   assert.equal(await canvas.getAttribute("data-native-dialog-height"), "368");
   assert.equal(await canvas.getAttribute("data-native-dialog-client-width"), "245");
   assert.equal(await canvas.getAttribute("data-native-dialog-client-height"), "329");
+  assert.deepEqual(await page.evaluate(() => {
+    const { engine } = window.caocaoWebTarget;
+    return [
+      engine._cc_engine_native_dialog_control_default(1),
+      engine._cc_engine_native_dialog_control_default(2),
+    ];
+  }), [1, 0]);
   const environmentPixels = await page.evaluate(async () => {
     const element = document.querySelector("#game-window");
     const context = element.getContext("2d");

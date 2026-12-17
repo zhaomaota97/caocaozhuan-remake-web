@@ -844,6 +844,122 @@ function drawNativeControlPatch(context, x, y, pixels, selected) {
   }
 }
 
+const NATIVE_DIALOG_BUTTON_IDS = new Map([
+  [107, [1, 2]],
+  [337, [2]],
+  [338, [2]],
+  [339, [1]],
+  [340, [6, 7]],
+  [348, [2]],
+]);
+
+function nativeDialogEngineControlId(resource, templateControlId) {
+  // Resource 339's live button is exposed on the normalized OK control id.
+  return resource === 339 && templateControlId === 1
+    ? 6
+    : templateControlId;
+}
+
+function drawNativePressedButtonFrame(context, x, y, width, height) {
+  const dark = '#696969';
+  const shadow = '#a0a0a0';
+  const light = '#e3e3e3';
+  const white = '#ffffff';
+  context.fillStyle = dark;
+  context.fillRect(x, y, width - 1, 1);
+  context.fillStyle = white;
+  context.fillRect(x + width - 1, y, 1, 1);
+  context.fillStyle = dark;
+  context.fillRect(x, y + 1, 1, 1);
+  context.fillStyle = shadow;
+  context.fillRect(x + 1, y + 1, width - 3, 1);
+  context.fillStyle = light;
+  context.fillRect(x + width - 2, y + 1, 1, 1);
+  context.fillStyle = white;
+  context.fillRect(x + width - 1, y + 1, 1, 1);
+  context.fillStyle = dark;
+  context.fillRect(x, y + 2, 1, height - 4);
+  context.fillStyle = shadow;
+  context.fillRect(x + 1, y + 2, 1, height - 4);
+  context.fillStyle = light;
+  context.fillRect(x + width - 2, y + 2, 1, height - 4);
+  context.fillStyle = white;
+  context.fillRect(x + width - 1, y + 2, 1, height - 4);
+  context.fillStyle = dark;
+  context.fillRect(x, y + height - 2, 1, 1);
+  context.fillStyle = light;
+  context.fillRect(x + 1, y + height - 2, width - 2, 1);
+  context.fillStyle = white;
+  context.fillRect(x + width - 1, y + height - 2, 1, 1);
+  context.fillRect(x, y + height - 1, width, 1);
+}
+
+function drawNativeDefaultButtonOuterFrame(context, x, y, width, height) {
+  context.fillStyle = '#a0a0a0';
+  context.fillRect(x + 2, y + height - 3, width - 4, 1);
+  context.fillRect(x + width - 3, y + 2, 1, height - 4);
+  context.fillStyle = '#696969';
+  context.fillRect(x + 1, y + height - 2, width - 2, 1);
+  context.fillRect(x + width - 2, y + 1, 1, height - 2);
+  context.fillStyle = '#646464';
+  context.fillRect(x, y, width, 1);
+  context.fillRect(x, y + height - 1, width, 1);
+  context.fillRect(x, y, 1, height);
+  context.fillRect(x + width - 1, y, 1, height);
+}
+
+function drawNativeDialogPressedControl(context, engine, scene, resource) {
+  const hovered = engine._cc_engine_native_dialog_hovered_control();
+  const pressed = engine._cc_engine_native_dialog_pressed_control();
+  if (hovered < 0 || pressed !== hovered) return;
+  const template = scene.nativeDialogs.templates.get(resource);
+  if (!template) return;
+  const templateControlIds = NATIVE_DIALOG_BUTTON_IDS.get(resource) ?? [];
+  const templateControlId = templateControlIds.find(
+    (id) => nativeDialogEngineControlId(resource, id) === pressed,
+  );
+  if (templateControlId === undefined) return;
+  const control = template.controls.find((item) => item.id === templateControlId);
+  if (!control?.nativeRectPixels || typeof control.text !== 'string') return;
+  const x = engine._cc_engine_client_origin_x() +
+    engine._cc_engine_native_dialog_control_x(pressed);
+  const y = engine._cc_engine_client_origin_y() +
+    engine._cc_engine_native_dialog_control_y(pressed);
+  const width = engine._cc_engine_native_dialog_control_width(pressed);
+  const height = engine._cc_engine_native_dialog_control_height(pressed);
+  const faceX = engine._cc_engine_client_origin_x() +
+    engine._cc_engine_native_dialog_client_x();
+  const faceY = engine._cc_engine_client_origin_y() +
+    engine._cc_engine_native_dialog_client_y();
+  fillNativePattern(
+    context,
+    saveListSurface(scene, 'dialogFace'),
+    x,
+    y,
+    width,
+    height,
+    faceX - x,
+    faceY - y,
+  );
+  drawNativePressedButtonFrame(context, x, y, width, height);
+  if (engine._cc_engine_native_dialog_control_default(pressed) === 1) {
+    drawNativeDefaultButtonOuterFrame(context, x, y, width, height);
+  }
+  const label = encodeDialogText(scene, control.text);
+  const labelWidth = nativeTextDisplayUnits(label) * scene.dialogFont.cellWidth;
+  drawGlyphBytes(
+    context,
+    scene.dialogFont,
+    label,
+    x + 1 + Math.trunc((width - 4 - labelWidth) / 2),
+    y + 1 + Math.trunc((height - 4 - scene.dialogFont.height) / 2),
+    '#000000',
+    Math.max(1, width - 8),
+    scene.dialogFont.cellWidth,
+    16,
+  );
+}
+
 export function drawNativeApplicationMenu(context, engine, scene, clientX) {
   if (!scene) return;
   const openRoot = engine._cc_engine_top_menu_open_root();
@@ -1044,6 +1160,7 @@ export function drawNativeDialog(context, engine, scene, saveRows = []) {
         clientX, clientY, clientWidth, clientHeight,
       );
     }
+    drawNativeDialogPressedControl(context, engine, scene, resource);
     canvas.dataset.nativeDialogX = String(x);
     canvas.dataset.nativeDialogY = String(y);
     canvas.dataset.nativeDialogWidth = String(width);
@@ -1088,6 +1205,7 @@ export function drawNativeDialog(context, engine, scene, saveRows = []) {
   if (resource === 107) {
     drawEnvironmentDialogControls(context, engine, scene, clientX, clientY);
   }
+  drawNativeDialogPressedControl(context, engine, scene, resource);
 
   canvas.dataset.nativeDialogX = String(x);
   canvas.dataset.nativeDialogY = String(y);
@@ -1536,6 +1654,12 @@ export async function loadNativeScene(engine) {
       loadImageAsset('native-dialog/save-confirm-client.png'),
       loadImageAsset('native-dialog/save-notice-client.png'),
     ]);
+  const nativeUiTemplates = JSON.parse(
+    new TextDecoder().decode(await loadBytes('native-ui-templates.json')),
+  );
+  const nativeDialogTemplates = new Map(
+    nativeUiTemplates.dialogs.map((dialog) => [dialog.resourceId, dialog]),
+  );
   const environmentCheckboxDiff = imagePatchDiff(
     environmentClient, 14, 55, environmentCheckboxUnchecked, 0, 4, 13, 13,
   );
@@ -1967,6 +2091,7 @@ export async function loadNativeScene(engine) {
       saveListSurfaces: new Map(),
       unusedSaveDescription,
       dialogGbkCodes,
+      templates: nativeDialogTemplates,
     },
     get background() {
       return sceneBackgroundCanvas;

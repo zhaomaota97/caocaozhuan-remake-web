@@ -96,6 +96,41 @@ async function dialogClosePoint(page) {
   });
 }
 
+async function dialogControlPoint(page, controlId) {
+  return page.evaluate((id) => {
+    const { engine } = window.caocaoWebTarget;
+    const canvas = document.querySelector('#game-window');
+    const bounds = canvas.getBoundingClientRect();
+    const x = engine._cc_engine_native_dialog_control_x(id) +
+      Math.trunc(engine._cc_engine_native_dialog_control_width(id) / 2);
+    const y = engine._cc_engine_native_dialog_control_y(id) +
+      Math.trunc(engine._cc_engine_native_dialog_control_height(id) / 2);
+    return {
+      x: bounds.left + (x + engine._cc_engine_client_origin_x()) *
+        bounds.width / canvas.width,
+      y: bounds.top + (y + engine._cc_engine_client_origin_y()) *
+        bounds.height / canvas.height,
+    };
+  }, controlId);
+}
+
+async function dialogControlPixels(page, controlId) {
+  return page.evaluate((id) => {
+    const { engine } = window.caocaoWebTarget;
+    const canvas = document.querySelector('#game-window');
+    const x = engine._cc_engine_client_origin_x() +
+      engine._cc_engine_native_dialog_control_x(id);
+    const y = engine._cc_engine_client_origin_y() +
+      engine._cc_engine_native_dialog_control_y(id);
+    return Array.from(canvas.getContext('2d').getImageData(
+      x,
+      y,
+      engine._cc_engine_native_dialog_control_width(id),
+      engine._cc_engine_native_dialog_control_height(id),
+    ).data);
+  }, controlId);
+}
+
 async function clientImageDiff(page, asset, width, height) {
   return page.evaluate(async ([assetPath, imageWidth, imageHeight]) => {
     const canvas = document.querySelector('#game-window');
@@ -225,6 +260,27 @@ try {
   await page.waitForFunction(
     () => document.querySelector('#game-window')?.dataset.nativeDialogResource === '338',
   );
+  const cancelBefore = await dialogControlPixels(page, 2);
+  const cancelPoint = await dialogControlPoint(page, 2);
+  await page.mouse.move(cancelPoint.x, cancelPoint.y);
+  await page.mouse.down();
+  await page.waitForFunction(
+    () => document.querySelector('#game-window')?.dataset.nativeDialogPressedControl === '2',
+  );
+  const cancelPressed = await dialogControlPixels(page, 2);
+  assert.ok(
+    cancelPressed.some((value, index) => value !== cancelBefore[index]),
+    'cancel button must render the native pressed frame',
+  );
+  await page.mouse.move(listPoint.x, listPoint.y);
+  await page.mouse.up();
+  await page.waitForFunction(
+    () => document.querySelector('#game-window')?.dataset.nativeDialogPressedControl === '-1',
+  );
+  assert.equal(
+    await page.locator('#game-window').getAttribute('data-native-dialog-resource'),
+    '338',
+  );
 
   await page.keyboard.press('Enter');
   await page.waitForFunction(
@@ -233,6 +289,35 @@ try {
   assert.equal(
     await page.locator('#game-window').getAttribute('data-native-dialog-has-close-button'),
     '0',
+  );
+  assert.deepEqual(await page.evaluate(() => {
+    const { engine } = window.caocaoWebTarget;
+    return [
+      engine._cc_engine_native_dialog_control_default(6),
+      engine._cc_engine_native_dialog_control_default(7),
+    ];
+  }), [1, 0]);
+  const yesPoint = await dialogControlPoint(page, 6);
+  await page.mouse.move(yesPoint.x, yesPoint.y);
+  await page.mouse.down();
+  await page.waitForFunction(
+    () => document.querySelector('#game-window')?.dataset.nativeDialogPressedControl === '6',
+  );
+  const defaultButtonCorner = await page.evaluate(() => {
+    const { engine } = window.caocaoWebTarget;
+    const canvas = document.querySelector('#game-window');
+    const x = engine._cc_engine_client_origin_x() +
+      engine._cc_engine_native_dialog_control_x(6);
+    const y = engine._cc_engine_client_origin_y() +
+      engine._cc_engine_native_dialog_control_y(6);
+    return Array.from(canvas.getContext('2d').getImageData(x, y, 1, 1).data);
+  });
+  assert.deepEqual(defaultButtonCorner, [100, 100, 100, 255]);
+  const outsideButton = await clientPoint(page, 20, 80);
+  await page.mouse.move(outsideButton.x, outsideButton.y);
+  await page.mouse.up();
+  await page.waitForFunction(
+    () => document.querySelector('#game-window')?.dataset.nativeDialogResource === '340',
   );
   const confirmGeometry = await page.evaluate(() => {
     const { engine } = window.caocaoWebTarget;

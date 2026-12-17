@@ -24,6 +24,8 @@ Copy-Item -LiteralPath (Join-Path $root 'web\indexed-png.js') -Destination $dist
 Copy-Item -LiteralPath (Join-Path $root 'web\e5-container.js') -Destination $dist -Force
 Copy-Item -LiteralPath (Join-Path $root 'web\style.css') -Destination $dist -Force
 Copy-Item -LiteralPath (Join-Path $root 'public\assets') -Destination $dist -Recurse -Force
+Copy-Item -LiteralPath (Join-Path $repositoryRoot 'data\mappings\native-ui-templates.json') `
+  -Destination (Join-Path $dist 'assets\native-scene\native-ui-templates.json') -Force
 
 & (Join-Path (Split-Path $emcc -Parent) 'em++.exe') `
   (Join-Path $root 'src\engine.cpp') `
