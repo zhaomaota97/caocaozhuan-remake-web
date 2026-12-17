@@ -1680,6 +1680,16 @@ std::int32_t cc_engine_story_battle_test_execute_terrain_33(
              : 0;
 }
 
+std::int32_t cc_engine_story_battle_test_execute_terrain_88(
+    std::uint32_t token, std::uint32_t action, std::uint32_t variant,
+    std::uint32_t x, std::uint32_t y, std::uint32_t center,
+    std::uint32_t quiet) noexcept {
+  return g_application.story().execute_terrain_88_for_testing(
+             token, action, variant, x, y, center, quiet)
+             ? 1
+             : 0;
+}
+
 std::int32_t cc_engine_story_battle_test_begin_removal(
     std::int32_t slot, std::int32_t parameter1,
     std::int32_t parameter2) noexcept {

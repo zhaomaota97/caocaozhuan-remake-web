@@ -4108,6 +4108,21 @@ bool StoryRuntime::execute_terrain_33_for_testing(
   return unsupported_opcode_ < 0;
 }
 
+bool StoryRuntime::execute_terrain_88_for_testing(
+    std::uint32_t token, std::uint32_t action, std::uint32_t variant,
+    std::uint32_t x, std::uint32_t y, std::uint32_t center,
+    std::uint32_t quiet) noexcept {
+  Instruction instruction;
+  instruction.opcode = 88;
+  instruction.arguments = {
+      {0x42, token}, {0x43, action}, {0x44, variant},
+      {0x04, x}, {0x04, y}, {0x26, center}, {0x26, quiet},
+  };
+  unsupported_opcode_ = -1;
+  execute_instruction(instruction);
+  return unsupported_opcode_ < 0;
+}
+
 bool StoryRuntime::begin_battle_removal_for_testing(
     std::int32_t slot, std::uint8_t parameter1,
     std::uint8_t parameter2) noexcept {
@@ -5334,6 +5349,70 @@ bool StoryRuntime::link_scenario_unit_presentation(
   return true;
 }
 
+void StoryRuntime::set_battle_terrain_overlay(
+    std::uint8_t x, std::uint8_t y, std::uint8_t token,
+    std::uint8_t replacement, bool center, bool quiet) noexcept {
+  if (x >= battle_width_ || y >= battle_height_) return;
+  const auto index = static_cast<std::size_t>(y) * battle_width_ + x;
+  if (index >= battle_terrain_.size()) return;
+
+  // 0x456140 scans the fixed 0xFA five-byte overlay table and stops at the
+  // first free row or an existing row for this coordinate.
+  auto slot = std::find_if(
+      battle_terrain_overlays_.begin(), battle_terrain_overlays_.end(),
+      [x, y](const StoryTerrainOverlayState& row) {
+        return row.token == 0xff || (row.x == x && row.y == y);
+      });
+  if (slot == battle_terrain_overlays_.end()) return;
+  const auto terrain = token == 0 ? std::uint8_t{0x1a}
+                       : token < 3 ? std::uint8_t{0x1b}
+                                   : replacement;
+  slot->x = x;
+  slot->y = y;
+  slot->terrain = terrain;
+  slot->token = token;
+  slot->original = battle_terrain_[index];
+  battle_terrain_[index] = terrain;
+
+  if (center && !quiet) {
+    const auto camera_steps = battle_camera_path(x, y, true);
+    if (!camera_steps.empty()) {
+      battle_camera_x_ = camera_steps.back().x;
+      battle_camera_y_ = camera_steps.back().y;
+    }
+  }
+  if (!quiet && token < 4 && (token == 0 || token == 2)) {
+    battle_terrain_sound_id_ = 0x13;
+    ++battle_terrain_sound_serial_;
+  }
+}
+
+void StoryRuntime::restore_battle_terrain_overlay(
+    std::uint8_t x, std::uint8_t y, std::uint8_t token,
+    bool center) noexcept {
+  if (x >= battle_width_ || y >= battle_height_) return;
+  const auto index = static_cast<std::size_t>(y) * battle_width_ + x;
+  if (index >= battle_terrain_.size()) return;
+
+  // 0x4567C1 restores only an exact coordinate and token match, then clears
+  // all five record bytes to 0xFF.
+  auto slot = std::find_if(
+      battle_terrain_overlays_.begin(), battle_terrain_overlays_.end(),
+      [x, y, token](const StoryTerrainOverlayState& row) {
+        return row.x == x && row.y == y && row.token == token;
+      });
+  if (slot == battle_terrain_overlays_.end()) return;
+  if (center) {
+    const auto camera_steps = battle_camera_path(x, y, true);
+    if (!camera_steps.empty()) {
+      battle_camera_x_ = camera_steps.back().x;
+      battle_camera_y_ = camera_steps.back().y;
+    }
+  }
+  battle_terrain_[index] = slot->original;
+  *slot = {};
+}
+
 void StoryRuntime::apply_terrain_33(const Instruction& instruction) noexcept {
   const auto x_value = argument_word(instruction, kTagDword, 0);
   const auto y_value = argument_word(instruction, kTagDword, 1);
@@ -5358,60 +5437,46 @@ void StoryRuntime::apply_terrain_33(const Instruction& instruction) noexcept {
   const auto mode_b = static_cast<std::uint16_t>(mode_b_value & 0xffffu) == 0xffffu
                           ? std::uint16_t{0}
                           : static_cast<std::uint16_t>(mode_b_value & 0xffffu);
-  if (x >= battle_width_ || y >= battle_height_) return;
-  const auto index = static_cast<std::size_t>(y) * battle_width_ + x;
-  if (index >= battle_terrain_.size()) return;
-
   if (variant == 0) {
-    // 0x456140 scans the fixed 0xFA five-byte overlay table and stops at the
-    // first free row or an existing row for this coordinate. Opcode 33 always
-    // supplies terrain 0x1A; the callee rewrites it to 0x1B for tokens 1/2.
-    // The original cell is retained for the exact-match restore path.
-    auto slot = std::find_if(
-        battle_terrain_overlays_.begin(), battle_terrain_overlays_.end(),
-        [x, y](const StoryTerrainOverlayState& row) {
-          return row.token == 0xff || (row.x == x && row.y == y);
-        });
-    if (slot == battle_terrain_overlays_.end()) return;
     const auto token = static_cast<std::uint8_t>(mode_a & 0xffu);
-    slot->x = x;
-    slot->y = y;
-    slot->terrain = token == 0 || token >= 3
-                        ? 0x1a
-                        : 0x1b;
-    slot->token = token;
-    slot->original = battle_terrain_[index];
-    battle_terrain_[index] = slot->terrain;
-    if (mode_a != 0 && mode_b == 0) {
-      const auto camera_steps = battle_camera_path(x, y, true);
-      if (!camera_steps.empty()) {
-        battle_camera_x_ = camera_steps.back().x;
-        battle_camera_y_ = camera_steps.back().y;
-      }
-    }
-    if (mode_b == 0 && (token == 0 || token == 2)) {
-      battle_terrain_sound_id_ = 0x13;
-      ++battle_terrain_sound_serial_;
-    }
+    set_battle_terrain_overlay(x, y, token, 0x1a, mode_a != 0, mode_b != 0);
   } else if (variant == 1) {
-    // 0x4567C1 is called with token zero. It restores only an exact coordinate
-    // and token match, then clears all five record bytes to 0xFF. The fifth
-    // opcode argument controls camera centering and is unrelated to the token.
-    auto slot = std::find_if(
-        battle_terrain_overlays_.begin(), battle_terrain_overlays_.end(),
-        [x, y](const StoryTerrainOverlayState& row) {
-          return row.x == x && row.y == y && row.token == 0;
-        });
-    if (slot == battle_terrain_overlays_.end()) return;
-    battle_terrain_[index] = slot->original;
-    *slot = {};
-    if (mode_a != 0) {
-      const auto camera_steps = battle_camera_path(x, y, true);
-      if (!camera_steps.empty()) {
-        battle_camera_x_ = camera_steps.back().x;
-        battle_camera_y_ = camera_steps.back().y;
-      }
-    }
+    // 0x413EFB supplies token zero. Its fifth parameter controls camera
+    // centering and is unrelated to the overlay token.
+    restore_battle_terrain_overlay(x, y, 0, mode_a != 0);
+  }
+}
+
+void StoryRuntime::apply_terrain_88(const Instruction& instruction) noexcept {
+  const auto token_value = argument_word(instruction, 0x42);
+  const auto action_value = argument_word(instruction, 0x43);
+  const auto variant_value = argument_word(instruction, 0x44);
+  const auto x_value = argument_word(instruction, kTagDword, 0);
+  const auto y_value = argument_word(instruction, kTagDword, 1);
+  const auto center_value = argument_word(instruction, 0x26, 0);
+  const auto quiet_value = argument_word(instruction, 0x26, 1);
+  if ((token_value & 0xffffu) == 0x8000u ||
+      (action_value & 0xffffu) == 0x8000u ||
+      (variant_value & 0xffffu) == 0x8000u ||
+      x_value == 0x80000000u || y_value == 0x80000000u ||
+      (center_value & 0xffffu) == 0x8000u ||
+      (quiet_value & 0xffffu) == 0x8000u) {
+    unsupported_opcode_ = 88;
+    return;
+  }
+
+  const auto token = static_cast<std::uint8_t>(token_value & 0xffu);
+  const auto x = static_cast<std::uint8_t>(x_value & 0xffu);
+  const auto y = static_cast<std::uint8_t>(y_value & 0xffu);
+  const auto center = (center_value & 0xffffu) != 0xffffu &&
+                      (center_value & 0xffffu) != 0;
+  if ((action_value & 0xffffu) == 0) {
+    set_battle_terrain_overlay(
+        x, y, token, static_cast<std::uint8_t>(variant_value & 0xffu),
+        center, (quiet_value & 0xffffu) != 0xffffu &&
+                    (quiet_value & 0xffffu) != 0);
+  } else {
+    restore_battle_terrain_overlay(x, y, token, center);
   }
 }
 
@@ -5801,6 +5866,9 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
       return;
     case 83:
       apply_retirement_83(instruction);
+      return;
+    case 88:
+      apply_terrain_88(instruction);
       return;
     case 79:
       apply_orientation_79(instruction);

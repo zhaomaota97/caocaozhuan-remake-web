@@ -244,6 +244,10 @@ class StoryRuntime {
   bool execute_terrain_33_for_testing(
       std::uint32_t x, std::uint32_t y, std::uint32_t variant,
       std::uint32_t modeA, std::uint32_t modeB) noexcept;
+  bool execute_terrain_88_for_testing(
+      std::uint32_t token, std::uint32_t action, std::uint32_t variant,
+      std::uint32_t x, std::uint32_t y, std::uint32_t center,
+      std::uint32_t quiet) noexcept;
   bool begin_battle_removal_for_testing(std::int32_t slot,
                                         std::uint8_t parameter1,
                                         std::uint8_t parameter2) noexcept;
@@ -860,6 +864,13 @@ class StoryRuntime {
   void apply_scenario_presentation_78(
       const Instruction& instruction) noexcept;
   void apply_terrain_33(const Instruction& instruction) noexcept;
+  void apply_terrain_88(const Instruction& instruction) noexcept;
+  void set_battle_terrain_overlay(
+      std::uint8_t x, std::uint8_t y, std::uint8_t token,
+      std::uint8_t replacement, bool center, bool quiet) noexcept;
+  void restore_battle_terrain_overlay(
+      std::uint8_t x, std::uint8_t y, std::uint8_t token,
+      bool center) noexcept;
   bool link_scenario_unit_presentation(
       std::uint16_t unit_id, std::uint8_t mode, std::uint16_t parameter3,
       std::uint8_t parameter4, std::uint8_t parameter5) noexcept;

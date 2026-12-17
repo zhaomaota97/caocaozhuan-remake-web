@@ -467,6 +467,67 @@ assert.equal(
   0x1b,
   'restore token zero must not consume a token-two overlay',
 );
+const generalTerrainCell = Array.from({ length: terrainLength }, (_, index) => index)
+  .find((index) => index !== terrainCell && index !== mismatchedTerrainCell &&
+    battleTerrain[4 + index] !== 0x1b);
+assert.notEqual(generalTerrainCell, undefined);
+const generalTerrainX = generalTerrainCell % terrainWidth;
+const generalTerrainY = Math.trunc(generalTerrainCell / terrainWidth);
+const generalTerrainBefore =
+  engine._cc_engine_story_battle_terrain(generalTerrainCell);
+assert.equal(
+  engine._cc_engine_story_battle_test_execute_terrain_88(
+    1, 0, 0x30, generalTerrainX, generalTerrainY, 1, 1,
+  ),
+  1,
+  'opcode 88 overlay creation executes',
+);
+assert.equal(
+  engine._cc_engine_story_battle_terrain(generalTerrainCell),
+  0x1b,
+);
+assert.equal(
+  engine._cc_engine_story_battle_test_execute_terrain_88(
+    1, 1, 0, generalTerrainX, generalTerrainY, 0, 1,
+  ),
+  1,
+);
+assert.equal(
+  engine._cc_engine_story_battle_terrain(generalTerrainCell),
+  generalTerrainBefore,
+);
+assert.equal(
+  engine._cc_engine_story_battle_test_execute_terrain_88(
+    5, 0, 0x21, generalTerrainX, generalTerrainY, 0, 1,
+  ),
+  1,
+);
+assert.equal(
+  engine._cc_engine_story_battle_terrain(generalTerrainCell),
+  0x21,
+  'tokens four and above retain the supplied replacement terrain',
+);
+assert.equal(
+  engine._cc_engine_story_battle_test_execute_terrain_88(
+    4, 1, 0, generalTerrainX, generalTerrainY, 0, 1,
+  ),
+  1,
+);
+assert.equal(
+  engine._cc_engine_story_battle_terrain(generalTerrainCell),
+  0x21,
+  'opcode 88 restore requires an exact token match',
+);
+assert.equal(
+  engine._cc_engine_story_battle_test_execute_terrain_88(
+    5, 1, 0, generalTerrainX, generalTerrainY, 0, 1,
+  ),
+  1,
+);
+assert.equal(
+  engine._cc_engine_story_battle_terrain(generalTerrainCell),
+  generalTerrainBefore,
+);
 const presentationBytesBefore = Array.from({ length: 115 }, (_, slot) =>
   Uint8Array.from({ length: 0x24 }, (_, offset) =>
     engine._cc_engine_story_battle_test_actor_byte(slot, offset)));
