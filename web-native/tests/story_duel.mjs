@@ -86,12 +86,15 @@ assert.equal(engine._cc_engine_story_duel_remaining_ms(), 1);
 const openedAt = start + openingTicks * tickMs;
 engine._cc_engine_update(openedAt);
 assert.equal(engine._cc_engine_story_duel_active(), 1);
-assert.equal(engine._cc_engine_story_duel_selected(), 1);
+assert.equal(engine._cc_engine_story_duel_selected(), 0);
 assert.equal(engine._cc_engine_story_duel_phase(), 2);
-assert.equal(engine._cc_engine_story_duel_remaining_ms(), flushTicks * tickMs);
-assert.equal(engine._cc_engine_story_duel_pose(1), 3);
-assert.equal(engine._cc_engine_story_duel_step(1), 7);
-assert.equal(engine._cc_engine_story_duel_control(1), 5);
+assert.equal(engine._cc_engine_story_duel_pose(1), 0);
+assert.equal(engine._cc_engine_story_duel_step(1), 0);
+assert.equal(engine._cc_engine_story_duel_control(1), 0);
+assert.equal(engine._cc_engine_story_duel_text_elapsed_ms(0), -1);
+assert.equal(engine._cc_engine_story_duel_text_duration_ms(0), 1350);
+assert.equal(engine._cc_engine_story_duel_text_visible_length(0), 0);
+assert.equal(engine._cc_engine_story_duel_text_paragraph_start(0), 0);
 assert.deepEqual(
   readBytes(
     engine,
@@ -106,8 +109,18 @@ assert.deepEqual(
     engine._cc_engine_story_duel_text(1),
     engine._cc_engine_story_duel_text_size(1),
   ),
-  Buffer.from([0xb2]),
+  Buffer.alloc(0),
 );
+
+const textRevealAt = openedAt + (0x10 + 5) * tickMs;
+engine._cc_engine_update(textRevealAt - 1);
+assert.equal(engine._cc_engine_story_duel_text_elapsed_ms(0), -1);
+assert.equal(engine._cc_engine_story_duel_text_visible_length(0), 0);
+engine._cc_engine_update(textRevealAt);
+assert.equal(engine._cc_engine_story_duel_text_elapsed_ms(0), 0);
+assert.equal(engine._cc_engine_story_duel_text_visible_length(0), 0);
+engine._cc_engine_update(textRevealAt + tickMs);
+assert.equal(engine._cc_engine_story_duel_text_visible_length(0), 2);
 
 assert.equal(engine._cc_engine_story_save_state(), 1,
   engine.UTF8ToString(engine._cc_engine_story_error()));
@@ -119,24 +132,43 @@ const state = engine.HEAPU8.slice(
 assert.equal(engine._cc_engine_story_load_state(statePointer, state.length), 1,
   engine.UTF8ToString(engine._cc_engine_story_error()));
 assert.equal(engine._cc_engine_story_duel_active(), 1);
+assert.equal(engine._cc_engine_story_duel_selected(), 0);
+assert.equal(engine._cc_engine_story_duel_phase(), 2);
+assert.equal(engine._cc_engine_story_duel_text_duration_ms(0), 1350);
+assert.equal(engine._cc_engine_story_duel_text_visible_length(0), 2);
+
+const firstTextFinishedAt = openedAt + 1350;
+engine._cc_engine_update(firstTextFinishedAt);
+assert.equal(engine._cc_engine_story_duel_selected(), 1);
+assert.equal(engine._cc_engine_story_duel_text_elapsed_ms(1), 0);
+assert.equal(engine._cc_engine_story_duel_text_duration_ms(1), tickMs);
+assert.equal(engine._cc_engine_story_duel_text_visible_length(1), 0);
+
+const flushedAt = firstTextFinishedAt + tickMs;
+engine._cc_engine_update(flushedAt);
+assert.equal(engine._cc_engine_story_duel_active(), 1);
 assert.equal(engine._cc_engine_story_duel_selected(), 1);
 assert.equal(engine._cc_engine_story_duel_phase(), 2);
 assert.equal(engine._cc_engine_story_duel_remaining_ms(), flushTicks * tickMs);
+assert.equal(engine._cc_engine_story_duel_text_visible_length(1), 1);
+assert.equal(engine._cc_engine_story_duel_pose(1), 3);
+assert.equal(engine._cc_engine_story_duel_step(1), 7);
 assert.equal(engine._cc_engine_story_duel_control(1), 5);
 
-const flushedAt = openedAt + flushTicks * tickMs;
-engine._cc_engine_update(flushedAt - 1);
+const closingAt = flushedAt + flushTicks * tickMs;
+engine._cc_engine_update(closingAt - 1);
 assert.equal(engine._cc_engine_story_duel_active(), 1);
-engine._cc_engine_update(flushedAt);
+assert.equal(engine._cc_engine_story_duel_phase(), 2);
+engine._cc_engine_update(closingAt);
 assert.equal(engine._cc_engine_story_duel_active(), 1);
 assert.equal(engine._cc_engine_story_duel_phase(), 3);
 assert.equal(engine._cc_engine_story_duel_remaining_ms(), closeTicks * tickMs);
 
-engine._cc_engine_update(flushedAt + closeTicks * tickMs - 1);
+engine._cc_engine_update(closingAt + closeTicks * tickMs - 1);
 assert.equal(engine._cc_engine_story_duel_active(), 1);
 assert.equal(engine._cc_engine_story_duel_phase(), 3);
 assert.equal(engine._cc_engine_story_duel_remaining_ms(), 1);
-engine._cc_engine_update(flushedAt + closeTicks * tickMs);
+engine._cc_engine_update(closingAt + closeTicks * tickMs);
 assert.equal(engine._cc_engine_story_duel_active(), 0);
 assert.equal(engine._cc_engine_story_duel_phase(), 0);
 assert.equal(engine._cc_engine_story_unsupported_opcode(), -1);

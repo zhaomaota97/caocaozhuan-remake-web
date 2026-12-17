@@ -3092,14 +3092,30 @@ export async function loadNativeScene(engine) {
         const pointer = engine._cc_engine_story_duel_text(side);
         const size = engine._cc_engine_story_duel_text_size(side);
         const raw = engine.HEAPU8.slice(pointer, pointer + size);
-        const textX = plateX + 0x10;
-        const textY = plateY + 5;
-        const textRgb = nativePaletteRgb(activePalette, 0x1f);
-        drawGlyphBytes(
-          context, this.dialogFont, raw, textX, textY,
-          `rgb(${textRgb[0]},${textRgb[1]},${textRgb[2]})`,
-          Math.max(0, nameWidth - 0x20), this.dialogFont.cellWidth, 20,
+        // 0x4431AF uses fixed pane origins from 0x4495F8, independent of
+        // the measured name rectangle: +0x78/+0x20 on the left and
+        // +0xB8/+0x120 on the right. Its 0x130-wide frame leaves a 0x120
+        // text area after the leading 0x10 pixel strip.
+        const textBaseX = left + (side === 0 ? 0x78 : 0xb8);
+        const textBaseY = top + (side === 0 ? 0x20 : 0x120);
+        const textX = textBaseX + 0x10;
+        const textY = textBaseY + 5;
+        const paragraphStart = Math.max(
+          0, engine._cc_engine_story_duel_text_paragraph_start(side),
         );
+        const visibleLength = Math.max(
+          0, engine._cc_engine_story_duel_text_visible_length(side),
+        );
+        const visibleEnd = Math.min(raw.length, paragraphStart + visibleLength);
+        const visible = raw.subarray(paragraphStart, visibleEnd);
+        const textRgb = nativePaletteRgb(activePalette, 0x1f);
+        if (visible.length !== 0) {
+          drawGlyphBytes(
+            context, this.dialogFont, visible, textX, textY,
+            `rgb(${textRgb[0]},${textRgb[1]},${textRgb[2]})`,
+            0x120, this.dialogFont.cellWidth, 20,
+          );
+        }
       }
 
       if (showCenter) {
@@ -3141,6 +3157,10 @@ export async function loadNativeScene(engine) {
         DUEL_NAME_LAYERS_RIGHT.map(([paletteIndex, inset]) => `${paletteIndex}:${inset}`).join(','),
       ].join(';');
       context.canvas.dataset.storyDuelCenter = '31:3,24:2,21:1,18:0:VS';
+      context.canvas.dataset.storyDuelTextPages = [
+        `${engine._cc_engine_story_duel_text_paragraph_start(0)}:${engine._cc_engine_story_duel_text_visible_length(0)}`,
+        `${engine._cc_engine_story_duel_text_paragraph_start(1)}:${engine._cc_engine_story_duel_text_visible_length(1)}`,
+      ].join(';');
       return true;
     },
     drawChapterBanner(context, engine, clientX, clientY) {

@@ -56,6 +56,10 @@ struct StoryDuelState {
   std::array<std::uint8_t, 2> steps{{0, 0}};
   std::array<std::uint8_t, 2> controls{{0, 0}};
   std::array<std::string, 2> text{};
+  std::array<std::uint32_t, 2> text_started_ms{{0, 0}};
+  std::array<std::uint16_t, 2> text_delay_ms{{0, 0}};
+  std::array<std::uint32_t, 2> text_ticks{{0, 0}};
+  std::array<std::uint8_t, 2> text_speed{{0, 0}};
   std::int32_t selected{-1};
 };
 
@@ -528,6 +532,22 @@ class StoryRuntime {
     if (duel_.closing) return 3;
     return duel_.selected < 0 ? 1 : 2;
   }
+  std::int32_t duel_text_elapsed_ms(std::int32_t side) const noexcept {
+    if (side < 0 || side >= 2 || !duel_.active) return -1;
+    const auto started = duel_.text_started_ms[static_cast<std::size_t>(side)];
+    if (started == 0) return -1;
+    const auto reveal_at = started + duel_.text_delay_ms[static_cast<std::size_t>(side)];
+    if (update_ms_ < reveal_at) return -1;
+    return static_cast<std::int32_t>(update_ms_ - reveal_at);
+  }
+  std::uint32_t duel_text_duration_ms(std::int32_t side) const noexcept {
+    if (side < 0 || side >= 2) return 0;
+    return static_cast<std::uint32_t>(
+               duel_.text_delay_ms[static_cast<std::size_t>(side)]) +
+        duel_.text_ticks[static_cast<std::size_t>(side)] * 50u;
+  }
+  std::int32_t duel_text_visible_length(std::int32_t side) const noexcept;
+  std::int32_t duel_text_paragraph_start(std::int32_t side) const noexcept;
   bool battle_condition_visible() const noexcept {
     return battle_condition_.active;
   }

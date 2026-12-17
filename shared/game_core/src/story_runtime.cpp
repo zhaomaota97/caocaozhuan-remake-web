@@ -22,6 +22,141 @@ constexpr std::uint32_t kNativeClockTickMs = 50;
 constexpr std::uint32_t kDuelOpeningTicks = 0x7d;
 constexpr std::uint32_t kDuelFlushTicks = 0x32;
 constexpr std::uint32_t kDuelCloseTicks = 0x1e;
+constexpr std::uint32_t kDuelTextTerrainTicks = 0x10 + 5;
+
+// 0x4431AF -> 0x42C8B0. Every rendered byte pair/ASCII byte costs one native
+// tick; GBK punctuation adds the recovered 1/6-tick pauses and each block of
+// up to three lines adds the configured paragraph wait.
+std::uint32_t duel_text_tick_count(const std::string& text,
+                                   std::uint8_t speed) noexcept {
+  std::size_t cursor = 0;
+  std::uint32_t lines_in_block = 0;
+  std::uint32_t total = 0;
+  while (cursor < text.size() && text[cursor] != 0) {
+    while (cursor < text.size() && text[cursor] != 0 &&
+           text[cursor] != '\n' && text[cursor] != '\r') {
+      const auto first = static_cast<std::uint8_t>(text[cursor]);
+      total += 1;
+      if (first >= 0x81 && cursor + 1 < text.size()) {
+        const auto second = static_cast<std::uint8_t>(text[cursor + 1]);
+        cursor += 2;
+        const auto next = cursor < text.size()
+                              ? static_cast<std::uint8_t>(text[cursor])
+                              : std::uint8_t{0};
+        if (first == 0xa1) {
+          if ((second == 0x42 || second == 0xa2) && next != 0) {
+            total += 1;
+          } else if (second == 0x43 || second == 0x53 || second == 0x54) {
+            const auto next2 = cursor + 1 < text.size()
+                                   ? static_cast<std::uint8_t>(text[cursor + 1])
+                                   : std::uint8_t{0};
+            if (next != 0xa3 || next2 != 0xa9) total += 6;
+          } else if (second == 0x7e && next != 0) {
+            total += 6;
+          }
+        }
+      } else {
+        cursor += 1;
+      }
+    }
+    if (cursor < text.size()) {
+      if (text[cursor] == '\r' && cursor + 1 < text.size() &&
+          text[cursor + 1] == '\n') {
+        cursor += 2;
+      } else {
+        cursor += 1;
+      }
+    }
+    lines_in_block += 1;
+    if (lines_in_block == 3) {
+      total += speed == 0 ? 5u : speed == 1 ? 12u : speed == 2 ? 20u : 0u;
+      lines_in_block = 0;
+    }
+  }
+  if (lines_in_block != 0) {
+    total += speed == 0 ? 5u : speed == 1 ? 12u : speed == 2 ? 20u : 0u;
+  }
+  return total;
+}
+
+std::uint32_t duel_text_paragraph_ticks(std::uint8_t speed) noexcept {
+  return speed == 0 ? 5u : speed == 1 ? 12u : speed == 2 ? 20u : 0u;
+}
+
+struct DuelTextReveal {
+  std::size_t paragraph_start{0};
+  std::size_t length{0};
+};
+
+// Resolve the exact native 0x42C8B0 presentation cursor. A character becomes
+// visible after its leading one-tick wait; punctuation delays then elapse
+// while that character remains visible. Whole pages contain at most three
+// rows and only the current page remains in the native text surface.
+DuelTextReveal duel_text_reveal(const std::string& text, std::uint8_t speed,
+                                std::uint32_t elapsed_ticks) noexcept {
+  std::size_t cursor = 0;
+  std::size_t paragraph_start = 0;
+  std::size_t visible = 0;
+  std::uint32_t ticks = 0;
+  while (cursor < text.size() && text[cursor] != 0) {
+    std::size_t rows = 0;
+    while (rows < 3 && cursor < text.size() && text[cursor] != 0) {
+      while (cursor < text.size() && text[cursor] != 0 &&
+             text[cursor] != '\n' && text[cursor] != '\r') {
+        const auto first = static_cast<std::uint8_t>(text[cursor]);
+        const auto next_cursor =
+            first >= 0x81 && cursor + 1 < text.size() ? cursor + 2 : cursor + 1;
+        ++ticks;
+        if (ticks > elapsed_ticks) {
+          return {paragraph_start, visible - paragraph_start};
+        }
+        visible = next_cursor;
+
+        std::uint32_t pause = 0;
+        if (first == 0xa1 && cursor + 1 < text.size()) {
+          const auto second = static_cast<std::uint8_t>(text[cursor + 1]);
+          const auto next = visible < text.size()
+                                ? static_cast<std::uint8_t>(text[visible])
+                                : std::uint8_t{0};
+          if ((second == 0x42 || second == 0xa2) && next != 0) {
+            pause = 1;
+          } else if (second == 0x43 || second == 0x53 || second == 0x54) {
+            const auto next2 = visible + 1 < text.size()
+                                   ? static_cast<std::uint8_t>(text[visible + 1])
+                                   : std::uint8_t{0};
+            if (next != 0xa3 || next2 != 0xa9) pause = 6;
+          } else if (second == 0x7e && next != 0) {
+            pause = 6;
+          }
+        }
+        if (pause != 0 && ticks + pause > elapsed_ticks) {
+          return {paragraph_start, visible - paragraph_start};
+        }
+        ticks += pause;
+        cursor = next_cursor;
+      }
+      if (cursor >= text.size() || text[cursor] == 0) break;
+      if (text[cursor] == '\r' && cursor + 1 < text.size() &&
+          text[cursor + 1] == '\n') {
+        cursor += 2;
+      } else {
+        ++cursor;
+      }
+      visible = cursor;
+      ++rows;
+    }
+    if (cursor >= text.size() || text[cursor] == 0) {
+      return {paragraph_start, visible - paragraph_start};
+    }
+    const auto pause = duel_text_paragraph_ticks(speed);
+    if (ticks + pause > elapsed_ticks) {
+      return {paragraph_start, visible - paragraph_start};
+    }
+    ticks += pause;
+    paragraph_start = visible;
+  }
+  return {paragraph_start, visible - paragraph_start};
+}
 
 // Ekd5.exe:0x48E1C8 captured for 0x44BAC2. Keep the source GBK bytes intact;
 // the Canvas adapter selects glyphs from the native 48-pixel font bank.
@@ -108,6 +243,36 @@ bool battle_terrain_relation_class(std::uint8_t terrain) noexcept {
 }
 
 }  // namespace
+
+std::int32_t StoryRuntime::duel_text_visible_length(
+    std::int32_t side) const noexcept {
+  if (side < 0 || side >= 2 || !duel_.active) return -1;
+  const auto index = static_cast<std::size_t>(side);
+  const auto started = duel_.text_started_ms[index];
+  if (started == 0) return 0;
+  const auto reveal_at = started + duel_.text_delay_ms[index];
+  if (update_ms_ < reveal_at) return 0;
+  const auto elapsed_ticks = (update_ms_ - reveal_at) / kNativeClockTickMs;
+  return static_cast<std::int32_t>(
+      duel_text_reveal(duel_.text[index], duel_.text_speed[index],
+                       elapsed_ticks)
+          .length);
+}
+
+std::int32_t StoryRuntime::duel_text_paragraph_start(
+    std::int32_t side) const noexcept {
+  if (side < 0 || side >= 2 || !duel_.active) return -1;
+  const auto index = static_cast<std::size_t>(side);
+  const auto started = duel_.text_started_ms[index];
+  if (started == 0) return 0;
+  const auto reveal_at = started + duel_.text_delay_ms[index];
+  if (update_ms_ < reveal_at) return 0;
+  const auto elapsed_ticks = (update_ms_ - reveal_at) / kNativeClockTickMs;
+  return static_cast<std::int32_t>(
+      duel_text_reveal(duel_.text[index], duel_.text_speed[index],
+                       elapsed_ticks)
+          .paragraph_start);
+}
 
 StoryRuntime::Cursor::Cursor(const std::vector<std::uint8_t>& data, std::size_t start,
                              std::size_t end) noexcept
@@ -7380,11 +7545,9 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
         duel_.next_tick_ms = update_ms_ + kDuelCloseTicks * kNativeClockTickMs;
       }
       return;
-    case 96:
-    case 99: {
-      // 0x4175FC and 0x417701 normalize a tag-5 line and assign it to the
-      // selected native pane. Both handlers return status one even when the
-      // pane value is outside the two active records.
+    case 96: {
+      // 0x4175FC -> 0x449480: sixteen frame blends plus five base ticks run
+      // before the pane text itself is paced through 0x4431AF.
       if (!duel_.active) return;
       const auto pane_value = argument_word(instruction, 38);
       const auto* source = argument_string(instruction);
@@ -7394,7 +7557,48 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
       }
       const auto pane = static_cast<std::size_t>((pane_value & 0xffffu) & 1u);
       duel_.text[pane] = copy_legacy_story_header_text(*source);
+      duel_.text_started_ms[pane] = update_ms_;
+      duel_.text_delay_ms[pane] = static_cast<std::uint16_t>(
+          kDuelTextTerrainTicks * kNativeClockTickMs);
+      duel_.text_speed[pane] = static_cast<std::uint8_t>(scenario_config_[0x10]);
+      duel_.text_ticks[pane] = duel_text_tick_count(
+          duel_.text[pane], duel_.text_speed[pane]);
       duel_.selected = static_cast<std::int32_t>(pane);
+      duel_.waiting = true;
+      duel_.next_tick_ms = update_ms_ +
+          duel_.text_delay_ms[pane] +
+          duel_.text_ticks[pane] * kNativeClockTickMs;
+      return;
+    }
+    case 99: {
+      // 0x417701 calls 0x4431AF directly. There is no terrain transition, but
+      // the same character, punctuation and paragraph waits still block the
+      // script until the complete pane has been presented.
+      if (!duel_.active) return;
+      const auto pane_value = argument_word(instruction, 38);
+      const auto mode_value = argument_word(instruction, 38, 1);
+      const auto* source = argument_string(instruction);
+      if ((pane_value & 0xffffu) == 0x8000u ||
+          (mode_value & 0xffffu) == 0x8000u || source == nullptr) {
+        unsupported_opcode_ = instruction.opcode;
+        return;
+      }
+      const auto pane = static_cast<std::size_t>((pane_value & 0xffffu) & 1u);
+      duel_.text[pane] = copy_legacy_story_header_text(*source);
+      duel_.text_started_ms[pane] = update_ms_;
+      duel_.text_delay_ms[pane] = 0;
+      const auto speed = (mode_value & 0xffffu) == 0
+                             ? std::uint8_t{3}
+                             : static_cast<std::uint8_t>(scenario_config_[0x10]);
+      duel_.text_speed[pane] = speed;
+      duel_.text_ticks[pane] = duel_text_tick_count(
+          duel_.text[pane], speed);
+      duel_.selected = static_cast<std::int32_t>(pane);
+      if (duel_.text_ticks[pane] != 0) {
+        duel_.waiting = true;
+        duel_.next_tick_ms = update_ms_ +
+            duel_.text_ticks[pane] * kNativeClockTickMs;
+      }
       return;
     }
     case 97:

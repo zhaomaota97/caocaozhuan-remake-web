@@ -96,14 +96,40 @@ try {
       await new Promise((resolve) => setTimeout(resolve, 10));
       render();
     }
+    engine._cc_engine_update(10300);
+    render();
+    const beforeText = canvas.dataset.storyDuelTextPages;
+    engine._cc_engine_update(10350);
+    render();
+    const firstCharacter = canvas.dataset.storyDuelTextPages;
+    engine._cc_engine_update(10600);
+    render();
+    const secondPane = canvas.dataset.storyDuelTextPages;
+    engine._cc_engine_update(10650);
+    render();
+    const secondCharacter = canvas.dataset.storyDuelTextPages;
+    engine._cc_engine_update(13150);
+    render();
+    const closing = {
+      phase: canvas.dataset.storyDuelPhase,
+      textPages: canvas.dataset.storyDuelTextPages,
+    };
+    engine._cc_engine_update(14650);
+    render();
     return {
       opening,
       left,
       right,
+      beforeText,
+      firstCharacter,
+      secondPane,
+      secondCharacter,
+      closing,
       complete: {
         phase: canvas.dataset.storyDuelPhase,
         logo: canvas.dataset.storyDuelLogo,
         stages: canvas.dataset.storyDuelStages,
+        active: engine._cc_engine_story_duel_active(),
       },
     };
   }, [...bytes]);
@@ -126,11 +152,18 @@ try {
   assert.equal(result.opening.unsupported, -1);
   assert.equal(result.left, '1000');
   assert.equal(result.right, '1110');
-  assert.equal(result.complete.phase, '2');
+  assert.equal(result.complete.phase, '3');
   assert.equal(result.complete.logo, '1');
   assert.equal(result.complete.stages, '1111');
+  assert.equal(result.beforeText, '0:0;0:0');
+  assert.equal(result.firstCharacter, '0:2;0:0');
+  assert.equal(result.secondPane, '0:2;0:0');
+  assert.equal(result.secondCharacter, '0:2;0:1');
+  assert.equal(result.closing.phase, '3');
+  assert.equal(result.closing.textPages, '0:2;0:1');
+  assert.equal(result.complete.active, 0);
   assert.deepEqual(pageErrors, []);
-  console.log('PASS: native duel viewport layout, staged opening and LOGO.E5 entry 5');
+  console.log('PASS: native duel viewport, staged opening, text pacing and LOGO.E5 entry 5');
 } finally {
   await browser.close();
 }

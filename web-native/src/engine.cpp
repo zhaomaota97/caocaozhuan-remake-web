@@ -1101,6 +1101,26 @@ EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_duel_text_size(std::int32_t si
   return static_cast<std::int32_t>(g_application.story().duel().text[side].size());
 }
 
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_duel_text_elapsed_ms(
+    std::int32_t side) noexcept {
+  return g_application.story().duel_text_elapsed_ms(side);
+}
+
+EMSCRIPTEN_KEEPALIVE std::uint32_t cc_engine_story_duel_text_duration_ms(
+    std::int32_t side) noexcept {
+  return g_application.story().duel_text_duration_ms(side);
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_duel_text_visible_length(
+    std::int32_t side) noexcept {
+  return g_application.story().duel_text_visible_length(side);
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_duel_text_paragraph_start(
+    std::int32_t side) noexcept {
+  return g_application.story().duel_text_paragraph_start(side);
+}
+
 EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_battle_condition_visible() noexcept {
   return g_application.story().battle_condition_visible() ? 1 : 0;
 }
