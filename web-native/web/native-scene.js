@@ -2715,6 +2715,8 @@ function drawNativeUnitInfoStrategyPage(context, scene, view, x, y, rect) {
   const scrollState = scene.nativeDialogs.unitInfo.pageScroll;
   const scroll = Math.min(maximum, scrollState.get(200) ?? 0);
   scrollState.set(200, scroll);
+  context.canvas.dataset.unitInfoStrategyScroll = String(scroll);
+  context.canvas.dataset.unitInfoStrategyVisibleRows = String(visibleRows);
   for (let visible = 0; visible < visibleRows; visible += 1) {
     const rowIndex = scroll + visible;
     const rowY = rowsTop + visible * rowHeight;
@@ -5592,7 +5594,7 @@ export async function loadNativeScene(engine) {
     const slot = engine._cc_engine_unit_info_actor_slot();
     const count = engine._cc_engine_unit_info_strategy_count(slot);
     const maximum = Math.max(0, count - 12);
-    const state = nativeDialogs.unitInfo.pageScroll;
+    const state = unitInfoAssets.pageScroll;
     const current = state.get(200) ?? 0;
     state.set(200, Math.min(maximum, Math.max(0, current + Math.sign(direction))));
     return true;

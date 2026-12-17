@@ -337,6 +337,48 @@ try {
     unitInfoStrategies.count > 0,
   );
 
+  const unitInfoStrategyScroll = await page.evaluate(() => {
+    const { engine, render, scene } = window.caocaoWebTarget;
+    const canvas = document.querySelector('#game-window');
+    const slot = engine._cc_engine_unit_info_actor_slot();
+    const count = engine._cc_engine_unit_info_strategy_count(slot);
+    const visible = Number(canvas.dataset.unitInfoStrategyVisibleRows);
+    const maximum = Math.max(0, count - visible);
+    for (let index = 0; index < count + 20; index += 1) {
+      scene.scrollUnitInfoPage(1);
+    }
+    render();
+    const afterDown = {
+      scroll: scene.nativeDialogs.unitInfo.pageScroll.get(200),
+      dataset: canvas.dataset.unitInfoStrategyScroll,
+    };
+    for (let index = 0; index < count + 20; index += 1) {
+      scene.scrollUnitInfoPage(-1);
+    }
+    render();
+    return {
+      count,
+      visible,
+      maximum,
+      afterDown,
+      afterUp: {
+        scroll: scene.nativeDialogs.unitInfo.pageScroll.get(200),
+        dataset: canvas.dataset.unitInfoStrategyScroll,
+      },
+    };
+  });
+  assert.equal(unitInfoStrategyScroll.visible, 12);
+  assert.equal(unitInfoStrategyScroll.maximum,
+    Math.max(0, unitInfoStrategyScroll.count - 12));
+  assert.deepEqual(unitInfoStrategyScroll.afterDown, {
+    scroll: unitInfoStrategyScroll.maximum,
+    dataset: String(unitInfoStrategyScroll.maximum),
+  });
+  assert.deepEqual(unitInfoStrategyScroll.afterUp, {
+    scroll: 0,
+    dataset: '0',
+  });
+
   const unitInfoNavigation = await page.evaluate(() => {
     const { engine, render } = window.caocaoWebTarget;
     const click = (controlId) => {
