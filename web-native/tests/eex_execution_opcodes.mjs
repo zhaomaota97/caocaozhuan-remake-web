@@ -55,6 +55,58 @@ assert.equal(engine._cc_engine_story_battle_camera_y(), 192);
 assert.equal(engine._cc_engine_story_test_execute_character_byte_53(146, 0x5a), 1);
 assert.equal(engine._cc_engine_story_character_byte(146, 0x02), 0x5a);
 
+assert.equal(
+  engine._cc_engine_story_test_execute_character_stat_56(146, 0, 0, 0x1234),
+  1,
+);
+assert.equal(engine._cc_engine_story_character_byte(146, 0x15), 0xff);
+assert.equal(
+  engine._cc_engine_story_test_execute_character_stat_56(146, 0, 0, 10),
+  1,
+);
+assert.equal(
+  engine._cc_engine_story_test_execute_character_stat_56(146, 0, 1, 5),
+  1,
+);
+assert.equal(engine._cc_engine_story_character_byte(146, 0x15), 15);
+assert.equal(
+  engine._cc_engine_story_test_execute_character_stat_56(146, 0, 2, 20),
+  1,
+);
+assert.equal(engine._cc_engine_story_character_byte(146, 0x15), 0);
+assert.equal(
+  engine._cc_engine_story_test_execute_character_stat_56(
+    146, 5, 0, 0xffffffff,
+  ),
+  1,
+);
+assert.equal(engine._cc_engine_story_character_byte(146, 0x1c), 0xf4);
+assert.equal(engine._cc_engine_story_character_byte(146, 0x1d), 0x01);
+
+assert.equal(engine._cc_engine_story_test_set_scenario_config_byte(7, 10), 1);
+assert.equal(engine._cc_engine_story_eex_test_evaluate(55, 1, 5, 2), 1);
+assert.equal(engine._cc_engine_story_eex_test_evaluate(55, 1, 6, 1), 1);
+assert.equal(engine._cc_engine_story_test_set_scenario_config_byte(0x12, 77), 1);
+assert.equal(engine._cc_engine_story_eex_test_evaluate(55, 2, 77, 2), 1);
+
+const characterByte2a = engine._cc_engine_story_character_byte(146, 0x2a);
+assert.equal(
+  engine._cc_engine_story_eex_test_evaluate(60, 146, characterByte2a, 0),
+  1,
+);
+assert.equal(
+  engine._cc_engine_story_eex_test_evaluate(60, 146, characterByte2a, 1),
+  0,
+);
+assert.equal(engine._cc_engine_story_eex_test_evaluate(60, 146, 0x100, 0), 0);
+assert.equal(engine._cc_engine_story_eex_test_evaluate(94, 1, 2, 0, 0), 1);
+assert.equal(engine._cc_engine_story_eex_test_evaluate(94, 2, 2, 0, 0), 0);
+assert.equal(engine._cc_engine_story_eex_test_evaluate(94, 0x200, 1, 0, 0), 0);
+assert.equal(
+  engine._cc_engine_story_eex_test_evaluate(4, 0xffff, 0, 0, 0),
+  1,
+);
+
 const classBefore = engine._cc_engine_story_character_byte(146, 0x2b);
 const statusBeforeClass = engine._cc_engine_story_battle_actor_status(0);
 const nextClass = (classBefore + 1) % 0x35;
@@ -109,4 +161,7 @@ assert.equal(engine._cc_engine_story_test_execute_scene_refresh_16(), 1);
 assert.equal(engine._cc_engine_story_script_status(), 16);
 assert.equal(engine._cc_engine_story_battle_session_transition_serial(), 1);
 
-console.log('PASS: native EEX opcodes 12, 15, 16, 17, 27, 31, 40, 53, 57, 82, 84 and 93');
+console.log(
+  'PASS: native EEX opcodes 4, 12, 15, 16, 17, 27, 31, 40, 53, 55, 56, 57, ' +
+  '60, 82, 84, 93 and 94',
+);

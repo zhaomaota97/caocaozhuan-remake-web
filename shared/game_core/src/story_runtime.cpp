@@ -1910,6 +1910,54 @@ void StoryRuntime::apply_character_byte_53(std::uint16_t unit_id,
   characters_[static_cast<std::size_t>(unit_id)][0x02] = value;
 }
 
+void StoryRuntime::apply_character_stat_56(std::uint16_t unit_id,
+                                           std::uint8_t attribute,
+                                           std::uint8_t operation,
+                                           std::uint32_t value) noexcept {
+  // 0x412006 resolves the current-unit selectors in runtime mode three and
+  // then mutates one of character record +0x15..+0x20. The helper branches at
+  // 0x406F54/0x406E17/0x406D87 preserve native saturation and dword MP.
+  if (scene_mode_ == 3 && unit_id >= 0x400 && unit_id <= 0x402) {
+    unit_id = resolve_current_battle_unit(unit_id);
+  }
+  if (unit_id == 0xffff || unit_id > 0x200 ||
+      unit_id >= characters_.size() || attribute >= 7 || operation > 2) {
+    return;
+  }
+  auto& character = characters_[static_cast<std::size_t>(unit_id)];
+  const auto read_value = [&character, attribute]() -> std::uint32_t {
+    if (attribute < 5) return character[0x15 + attribute];
+    if (attribute == 5) {
+      return static_cast<std::uint32_t>(character[0x1c]) |
+             (static_cast<std::uint32_t>(character[0x1d]) << 8) |
+             (static_cast<std::uint32_t>(character[0x1e]) << 16) |
+             (static_cast<std::uint32_t>(character[0x1f]) << 24);
+    }
+    return character[0x20];
+  };
+  const auto maximum = attribute < 5 ? 0xffu : attribute == 5 ? 500u : 250u;
+  const auto current = read_value();
+  auto next = current;
+  if (operation == 0) {
+    next = std::min(value, maximum);
+  } else if (operation == 1) {
+    const auto sum = static_cast<std::uint64_t>(current) + value;
+    next = static_cast<std::uint32_t>(std::min<std::uint64_t>(sum, maximum));
+  } else {
+    // 0x47FA9E returns zero unless the subtraction operand is below current.
+    next = value < current ? current - value : 0;
+  }
+  if (attribute < 5) {
+    character[0x15 + attribute] = static_cast<std::uint8_t>(next);
+  } else if (attribute == 5) {
+    for (std::size_t index = 0; index < 4; ++index) {
+      character[0x1c + index] = static_cast<std::uint8_t>(next >> (index * 8));
+    }
+  } else {
+    character[0x20] = static_cast<std::uint8_t>(next);
+  }
+}
+
 void StoryRuntime::apply_character_class_82(std::uint16_t unit_id,
                                             std::uint8_t class_id) noexcept {
   if (unit_id >= characters_.size()) return;
@@ -6791,6 +6839,19 @@ bool StoryRuntime::execute_character_byte_53_for_testing(
   return unsupported_opcode_ < 0;
 }
 
+bool StoryRuntime::execute_character_stat_56_for_testing(
+    std::uint32_t unit, std::uint32_t attribute,
+    std::uint32_t operation, std::uint32_t value) noexcept {
+  Instruction instruction;
+  instruction.opcode = 56;
+  instruction.arguments = {
+      {0x02, unit}, {0x23, attribute}, {0x34, operation}, {0x04, value},
+  };
+  unsupported_opcode_ = -1;
+  execute_instruction(instruction);
+  return unsupported_opcode_ < 0;
+}
+
 bool StoryRuntime::execute_character_class_82_for_testing(
     std::uint32_t unit, std::uint32_t class_id) noexcept {
   Instruction instruction;
@@ -7378,6 +7439,69 @@ bool StoryRuntime::condition_true(const Instruction& condition) noexcept {
     if (operation == 0) return value >= threshold;
     if (operation == 1) return value < threshold;
     return value == threshold;
+  }
+  if (condition.opcode == 4 && condition.arguments.size() >= 1) {
+    // 0x411748 compares the tag-38 word with 0x42F699(1), the input result
+    // retained by the story choice controller.
+    const auto expected = condition.arguments[0].value;
+    if ((expected & 0xffffu) == 0x8000u) {
+      unsupported_opcode_ = condition.opcode;
+      return false;
+    }
+    return (expected & 0xffffu) ==
+           (static_cast<std::uint32_t>(selected_choice_) & 0xffffu);
+  }
+  if (condition.opcode == 55 && condition.arguments.size() >= 3) {
+    // 0x4118D4 reads money, common +7/2 or common +0x12, depending on the
+    // tag-40 selector, then applies the tag-36 comparison mode.
+    const auto field = condition.arguments[0].value & 0xffffu;
+    const auto target = condition.arguments[1].value;
+    const auto operation = condition.arguments[2].value & 0xffffu;
+    if (field == 0x8000u || target == 0x80000000u ||
+        operation == 0x8000u) {
+      unsupported_opcode_ = condition.opcode;
+      return false;
+    }
+    std::uint32_t actual = 0;
+    if (field == 0) actual = money_;
+    else if (field == 1) actual = scenario_config_[0x07] >> 1;
+    else if (field == 2) actual = scenario_config_[0x12];
+    if (operation == 0) return actual >= target;
+    if (operation == 1) return actual < target;
+    return actual == target;
+  }
+  if (condition.opcode == 60 && condition.arguments.size() >= 3) {
+    // 0x415CBF reads character +0x2A, compares it with the tag-14 word, and
+    // inverts the boolean when tag-58 is non-zero.
+    const auto unit_value = condition.arguments[0].value;
+    const auto expected = condition.arguments[1].value;
+    const auto invert = condition.arguments[2].value;
+    if ((unit_value & 0xffffu) == 0x8000u ||
+        (expected & 0xffffu) == 0x8000u ||
+        (invert & 0xffffu) == 0x8000u) {
+      unsupported_opcode_ = condition.opcode;
+      return false;
+    }
+    const auto unit = unit_value & 0xffffu;
+    if (unit >= characters_.size()) return false;
+    const bool matches =
+        static_cast<std::uint32_t>(
+            characters_[static_cast<std::size_t>(unit)][0x2a]) ==
+        (expected & 0xffffu);
+    return matches != ((invert & 0xffffu) != 0);
+  }
+  if (condition.opcode == 94 && condition.arguments.size() >= 2) {
+    // 0x4174A2 consumes tag 2 twice and requires two distinct character ids.
+    const auto first = condition.arguments[0].value;
+    const auto second = condition.arguments[1].value;
+    if ((first & 0xffffu) == 0x8000u ||
+        (second & 0xffffu) == 0x8000u) {
+      unsupported_opcode_ = condition.opcode;
+      return false;
+    }
+    const auto a = first & 0xffffu;
+    const auto b = second & 0xffffu;
+    return a < 0x200u && b < 0x200u && a != b;
   }
   if (condition.opcode == 66) {
     // 0x411D63 performs the scan, then reads interpreter row 5 and compares
@@ -9018,12 +9142,56 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
       // session. 0x442613/0x44274C preserve friendly +0x0B ordering bytes;
       // 0x44DA7A then rewrites only the enemy side.
       std::array<std::uint8_t, 0x23> friendly_order{};
+      struct PrincipalStats {
+        std::uint16_t slot;
+        std::uint16_t unit_id;
+        std::uint32_t hp;
+        std::uint32_t mp;
+      };
+      std::vector<PrincipalStats> principal_stats;
+      principal_stats.reserve(4);
       for (std::size_t slot = 0; slot < friendly_order.size(); ++slot) {
         friendly_order[slot] = battle_actors_[slot].bytes[0x0b];
+        const auto unit = static_cast<std::uint16_t>(
+            battle_actors_[slot].unit_id & 0x0fffu);
+        if (unit == 0 || unit == 3 || unit == 32 || unit == 33) {
+          principal_stats.push_back({
+              static_cast<std::uint16_t>(slot), unit,
+              battle_actors_[slot].hp, battle_actors_[slot].mp});
+        }
       }
+      // 0x42C223 reseeds before every fresh battle session. The browser host
+      // feeds its monotonic native clock through this seed sink.
+      battle_attack_rng_state_ =
+          update_ms_ % 0x7fffffffu;
+      if (battle_attack_rng_state_ == 0) battle_attack_rng_state_ = 1;
       rebuild_battle_actors();
       for (std::size_t slot = 0; slot < friendly_order.size(); ++slot) {
         battle_actors_[slot].bytes[0x0b] = friendly_order[slot];
+      }
+      for (auto& actor : battle_actors_) {
+        if (actor.status_class == 0) continue;
+        // 0x44D427 clears the one-shot action marker and status mask before
+        // the new battle session is handed to the AI/player controllers.
+        actor.bytes[0x0d] &= static_cast<std::uint8_t>(~0x80u);
+        actor.bytes[0x1e] &= static_cast<std::uint8_t>(~0x1eu);
+        actor.flags = actor.bytes[0x0d];
+        actor.status_flags = actor.bytes[0x1e];
+      }
+      for (const auto& saved : principal_stats) {
+        auto& actor = battle_actors_[saved.slot];
+        if (actor.status_class == 0 ||
+            static_cast<std::uint16_t>(actor.unit_id & 0x0fffu) != saved.unit_id) {
+          continue;
+        }
+        actor.hp = saved.hp;
+        actor.mp = saved.mp;
+        for (std::size_t index = 0; index < 4; ++index) {
+          actor.bytes[0x10 + index] =
+              static_cast<std::uint8_t>(saved.hp >> (index * 8));
+          actor.bytes[0x14 + index] =
+              static_cast<std::uint8_t>(saved.mp >> (index * 8));
+        }
       }
       const auto enemy_order = battle_ai_action_order(false);
       for (std::size_t slot = 0x23; slot < battle_actors_.size(); ++slot) {
@@ -9036,6 +9204,10 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
       battle_outcome_ = 0;
       battle_outcome_resolved_ = false;
       battle_state_byte_ = 0;
+      battle_weather_animation_active_ = false;
+      battle_weather_transition_entry_ = -1;
+      battle_weather_frame_ = 0;
+      battle_weather_next_tick_ms_ = 0;
       script_status_ = 16;
       complete_ = true;
       ++battle_session_transition_serial_;
@@ -9466,6 +9638,25 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
       apply_character_byte_53(
           static_cast<std::uint16_t>(unit_value & 0xffffu),
           static_cast<std::uint8_t>(value & 0xffu));
+      return;
+    }
+    case 56: {
+      // 0x412006: unit, character attribute, mutation operation and value.
+      const auto unit_value = argument_word(instruction, 0x02);
+      const auto attribute_value = argument_word(instruction, 0x23);
+      const auto operation_value = argument_word(instruction, 0x34);
+      const auto value = argument_word(instruction, 0x04);
+      if ((unit_value & 0xffffu) == 0x8000u ||
+          (attribute_value & 0xffffu) == 0x8000u ||
+          (operation_value & 0xffffu) == 0x8000u ||
+          value == 0x80000000u) {
+        unsupported_opcode_ = instruction.opcode;
+        return;
+      }
+      apply_character_stat_56(
+          static_cast<std::uint16_t>(unit_value & 0xffffu),
+          static_cast<std::uint8_t>(attribute_value & 0xffu),
+          static_cast<std::uint8_t>(operation_value & 0xffu), value);
       return;
     }
     case 57: {

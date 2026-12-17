@@ -2426,6 +2426,17 @@ EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_test_execute_character_byte_53
              : 0;
 }
 
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_test_execute_character_stat_56(
+    std::int32_t unit, std::int32_t attribute,
+    std::int32_t operation, std::uint32_t value) noexcept {
+  return g_application.story().execute_character_stat_56_for_testing(
+             static_cast<std::uint32_t>(unit),
+             static_cast<std::uint32_t>(attribute),
+             static_cast<std::uint32_t>(operation), value)
+             ? 1
+             : 0;
+}
+
 EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_test_execute_character_class_82(
     std::int32_t unit, std::int32_t class_id) noexcept {
   return g_application.story()

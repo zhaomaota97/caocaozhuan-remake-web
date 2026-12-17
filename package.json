@@ -53,6 +53,7 @@
     "test:e5": "node ./web-native/tests/e5_container.mjs",
     "test:eex-predicates": "node ./web-native/tests/eex_predicates.mjs",
     "test:eex-execution": "node ./web-native/tests/eex_execution_opcodes.mjs",
+    "test:eex-coverage": "node ./web-native/tests/eex_dispatch_coverage.mjs",
     "test:audio-assets": "node ./web-native/tests/audio_assets.mjs"
   },
   "devDependencies": {

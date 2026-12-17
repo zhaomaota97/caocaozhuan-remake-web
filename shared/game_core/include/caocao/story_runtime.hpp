@@ -339,6 +339,9 @@ class StoryRuntime {
                                          std::uint32_t value) noexcept;
   bool execute_character_byte_53_for_testing(std::uint32_t unit,
                                              std::uint32_t value) noexcept;
+  bool execute_character_stat_56_for_testing(
+      std::uint32_t unit, std::uint32_t attribute,
+      std::uint32_t operation, std::uint32_t value) noexcept;
   bool execute_character_class_82_for_testing(std::uint32_t unit,
                                               std::uint32_t class_id) noexcept;
   bool execute_level_growth_57_for_testing(std::uint32_t unit,
@@ -1364,6 +1367,10 @@ class StoryRuntime {
   void refresh_battle_actor_character(std::uint16_t unit_id) noexcept;
   void apply_character_byte_53(std::uint16_t unit_id,
                                std::uint8_t value) noexcept;
+  void apply_character_stat_56(std::uint16_t unit_id,
+                               std::uint8_t attribute,
+                               std::uint8_t operation,
+                               std::uint32_t value) noexcept;
   void apply_character_class_82(std::uint16_t unit_id,
                                 std::uint8_t class_id) noexcept;
   void apply_level_growth_57(std::uint16_t unit_id,
