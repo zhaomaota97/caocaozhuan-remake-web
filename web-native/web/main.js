@@ -1433,6 +1433,8 @@ async function start() {
       ArrowUp: 0x26,
       ArrowRight: 0x27,
       ArrowDown: 0x28,
+      Home: 0x24,
+      End: 0x23,
       Enter: 0x0d,
       " ": 0x20,
       F10: 0x79,
@@ -1449,6 +1451,11 @@ async function start() {
     event.preventDefault();
     const point = canvasPointToClient(engine, event);
     if (engine._cc_engine_story_party_selection_pending() !== 0) return;
+    if (engine._cc_engine_story_battle_item_menu_visible() !== 0) {
+      engine._cc_engine_story_battle_item_menu_scroll(Math.sign(event.deltaY));
+      engine._cc_engine_set_pointer(point.x, point.y);
+      return;
+    }
     if (engine._cc_engine_story_battle_strategy_menu_visible() !== 0) {
       engine._cc_engine_story_battle_strategy_menu_scroll(Math.sign(event.deltaY));
       engine._cc_engine_set_pointer(point.x, point.y);

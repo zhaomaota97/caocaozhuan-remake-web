@@ -16,6 +16,9 @@ std::string g_story_error;
 std::vector<std::uint8_t> g_save_state;
 
 const char* text_or_empty(const char* text) noexcept { return text != nullptr ? text : ""; }
+const char* text_or_empty(const std::uint8_t* text) noexcept {
+  return text != nullptr ? reinterpret_cast<const char*>(text) : "";
+}
 
 }  // namespace
 
@@ -1952,6 +1955,151 @@ std::int32_t cc_engine_story_battle_action_menu_enabled(
              : 0;
 }
 
+std::int32_t cc_engine_story_battle_item_menu_visible() noexcept {
+  return g_application.story().battle_item_menu_visible() ? 1 : 0;
+}
+
+std::int32_t cc_engine_story_battle_item_menu_target_active() noexcept {
+  return g_application.story().battle_item_menu_target_active() ? 1 : 0;
+}
+
+std::int32_t cc_engine_story_battle_item_menu_count() noexcept {
+  return g_application.story().battle_item_menu_count();
+}
+
+std::int32_t cc_engine_story_battle_item_menu_item(std::int32_t row) noexcept {
+  return g_application.story().battle_item_menu_item(row);
+}
+
+std::int32_t cc_engine_story_battle_item_menu_selected_row() noexcept {
+  return g_application.story().battle_item_menu_selected_row();
+}
+
+std::int32_t cc_engine_story_battle_item_menu_hovered_row() noexcept {
+  return g_application.story().battle_item_menu_hovered_row();
+}
+
+std::int32_t cc_engine_story_battle_item_menu_pressed_row() noexcept {
+  return g_application.story().battle_item_menu_pressed_row();
+}
+
+std::int32_t cc_engine_story_battle_item_menu_scroll_row() noexcept {
+  return g_application.story().battle_item_menu_scroll_row();
+}
+
+std::int32_t cc_engine_story_battle_item_menu_cancel_hovered() noexcept {
+  return g_application.story().battle_item_menu_cancel_hovered() ? 1 : 0;
+}
+
+std::int32_t cc_engine_story_battle_item_menu_cancel_pressed() noexcept {
+  return g_application.story().battle_item_menu_cancel_pressed() ? 1 : 0;
+}
+
+std::int32_t cc_engine_story_battle_item_menu_x() noexcept {
+  return g_application.story().battle_item_menu_x();
+}
+
+std::int32_t cc_engine_story_battle_item_menu_y() noexcept {
+  return g_application.story().battle_item_menu_y();
+}
+
+std::int32_t cc_engine_story_battle_item_menu_width() noexcept {
+  return g_application.story().battle_item_menu_width();
+}
+
+std::int32_t cc_engine_story_battle_item_menu_height() noexcept {
+  return g_application.story().battle_item_menu_height();
+}
+
+std::int32_t cc_engine_story_battle_item_menu_list_x() noexcept {
+  return g_application.story().battle_item_menu_list_x();
+}
+
+std::int32_t cc_engine_story_battle_item_menu_list_y() noexcept {
+  return g_application.story().battle_item_menu_list_y();
+}
+
+std::int32_t cc_engine_story_battle_item_menu_list_width() noexcept {
+  return g_application.story().battle_item_menu_list_width();
+}
+
+std::int32_t cc_engine_story_battle_item_menu_list_height() noexcept {
+  return g_application.story().battle_item_menu_list_height();
+}
+
+std::int32_t cc_engine_story_battle_item_menu_cancel_x() noexcept {
+  return g_application.story().battle_item_menu_cancel_x();
+}
+
+std::int32_t cc_engine_story_battle_item_menu_cancel_y() noexcept {
+  return g_application.story().battle_item_menu_cancel_y();
+}
+
+std::int32_t cc_engine_story_battle_item_menu_row_category(
+    std::int32_t row) noexcept {
+  return g_application.story().battle_item_menu_row_category(row);
+}
+
+std::int32_t cc_engine_story_battle_item_menu_row_icon(
+    std::int32_t row) noexcept {
+  return g_application.story().battle_item_menu_row_icon(row);
+}
+
+std::int32_t cc_engine_story_battle_item_menu_row_stock(
+    std::int32_t row) noexcept {
+  return g_application.story().battle_item_menu_row_stock(row);
+}
+
+std::int32_t cc_engine_story_battle_item_menu_row_enabled(
+    std::int32_t row) noexcept {
+  return g_application.story().battle_item_menu_row_enabled(row) ? 1 : 0;
+}
+
+const char* cc_engine_story_battle_item_menu_row_name(
+    std::int32_t row) noexcept {
+  return text_or_empty(
+      g_application.story().battle_item_menu_row_name(row));
+}
+
+std::int32_t cc_engine_story_battle_item_menu_row_name_size(
+    std::int32_t row) noexcept {
+  return g_application.story().battle_item_menu_row_name_size(row);
+}
+
+std::int32_t cc_engine_story_battle_item_menu_selected_item() noexcept {
+  return g_application.story().battle_item_menu_selected_item();
+}
+
+std::int32_t cc_engine_story_battle_item_menu_target_cell(
+    std::int32_t index) noexcept {
+  return g_application.story().battle_item_menu_target_cell(index);
+}
+
+std::int32_t cc_engine_story_battle_item_menu_invalid_serial() noexcept {
+  return g_application.story().battle_item_menu_invalid_serial();
+}
+
+std::int32_t cc_engine_story_battle_item_menu_result_serial() noexcept {
+  return g_application.story().battle_item_menu_result_serial();
+}
+
+std::int32_t cc_engine_story_battle_item_menu_result_target() noexcept {
+  return g_application.story().battle_item_menu_result_target();
+}
+
+std::int32_t cc_engine_story_battle_item_menu_result_hp_delta() noexcept {
+  return g_application.story().battle_item_menu_result_hp_delta();
+}
+
+std::int32_t cc_engine_story_battle_item_menu_result_mp_delta() noexcept {
+  return g_application.story().battle_item_menu_result_mp_delta();
+}
+
+std::int32_t cc_engine_story_battle_item_menu_scroll(
+    std::int32_t direction) noexcept {
+  return g_application.story().scroll_battle_item_menu(direction) ? 1 : 0;
+}
+
 std::int32_t cc_engine_story_battle_strategy_menu_visible() noexcept {
   return g_application.story().battle_strategy_menu_visible() ? 1 : 0;
 }
@@ -2195,6 +2343,14 @@ std::int32_t cc_engine_story_battle_test_set_actor_hp(
 std::int32_t cc_engine_story_battle_test_set_actor_mp(
     std::int32_t slot, std::uint32_t mp) noexcept {
   return g_application.story().set_battle_actor_mp_for_testing(slot, mp) ? 1 : 0;
+}
+
+std::int32_t cc_engine_story_battle_test_set_consumable_stock(
+    std::int32_t item_id, std::int32_t stock) noexcept {
+  return g_application.story().set_consumable_stock_for_testing(
+             item_id, static_cast<std::uint8_t>(stock))
+             ? 1
+             : 0;
 }
 
 std::int32_t cc_engine_story_battle_test_set_actor_agility(

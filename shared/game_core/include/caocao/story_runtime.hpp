@@ -266,6 +266,8 @@ class StoryRuntime {
                                        std::uint32_t hp) noexcept;
   bool set_battle_actor_mp_for_testing(std::int32_t slot,
                                        std::uint32_t mp) noexcept;
+  bool set_consumable_stock_for_testing(std::int32_t item_id,
+                                        std::uint8_t stock) noexcept;
   bool set_battle_actor_agility_for_testing(std::int32_t slot,
                                              std::uint16_t agility) noexcept;
   bool set_battle_actor_equipment_for_testing(std::int32_t slot,
@@ -882,6 +884,71 @@ class StoryRuntime {
   std::int32_t battle_strategy_menu_cancel_y() const noexcept {
     return battle_strategy_menu_cancel_y_;
   }
+  bool battle_item_menu_visible() const noexcept {
+    return battle_item_menu_visible_;
+  }
+  bool battle_item_menu_target_active() const noexcept {
+    return battle_item_menu_target_active_;
+  }
+  std::int32_t battle_item_menu_count() const noexcept {
+    return static_cast<std::int32_t>(battle_item_menu_items_.size());
+  }
+  std::int32_t battle_item_menu_item(std::int32_t row) const noexcept;
+  std::int32_t battle_item_menu_selected_row() const noexcept {
+    return battle_item_menu_selected_row_;
+  }
+  std::int32_t battle_item_menu_hovered_row() const noexcept {
+    return battle_item_menu_hovered_row_;
+  }
+  std::int32_t battle_item_menu_pressed_row() const noexcept {
+    return battle_item_menu_pressed_row_;
+  }
+  std::int32_t battle_item_menu_scroll_row() const noexcept {
+    return battle_item_menu_scroll_row_;
+  }
+  bool battle_item_menu_cancel_hovered() const noexcept {
+    return battle_item_menu_cancel_hovered_;
+  }
+  bool battle_item_menu_cancel_pressed() const noexcept {
+    return battle_item_menu_cancel_pressed_;
+  }
+  std::int32_t battle_item_menu_x() const noexcept { return battle_item_menu_x_; }
+  std::int32_t battle_item_menu_y() const noexcept { return battle_item_menu_y_; }
+  std::int32_t battle_item_menu_width() const noexcept { return 261; }
+  std::int32_t battle_item_menu_height() const noexcept { return 278; }
+  std::int32_t battle_item_menu_list_x() const noexcept { return 0; }
+  std::int32_t battle_item_menu_list_y() const noexcept { return 3; }
+  std::int32_t battle_item_menu_list_width() const noexcept { return 241; }
+  std::int32_t battle_item_menu_list_height() const noexcept;
+  std::int32_t battle_item_menu_cancel_x() const noexcept { return 177; }
+  std::int32_t battle_item_menu_cancel_y() const noexcept { return 249; }
+  std::int32_t battle_item_menu_row_category(std::int32_t row) const noexcept;
+  std::int32_t battle_item_menu_row_icon(std::int32_t row) const noexcept;
+  std::int32_t battle_item_menu_row_stock(std::int32_t row) const noexcept;
+  bool battle_item_menu_row_enabled(std::int32_t row) const noexcept;
+  const std::uint8_t* battle_item_menu_row_name(std::int32_t row) const noexcept;
+  std::int32_t battle_item_menu_row_name_size(std::int32_t row) const noexcept;
+  std::int32_t battle_item_menu_selected_item() const noexcept {
+    return battle_item_menu_selected_item_;
+  }
+  std::int32_t battle_item_menu_target_cell(std::int32_t index) const noexcept;
+  std::int32_t battle_item_menu_invalid_serial() const noexcept {
+    return battle_item_menu_invalid_serial_;
+  }
+  std::int32_t battle_item_menu_result_serial() const noexcept {
+    return battle_item_menu_result_serial_;
+  }
+  std::int32_t battle_item_menu_result_target() const noexcept {
+    return battle_item_menu_result_target_;
+  }
+  std::int32_t battle_item_menu_result_hp_delta() const noexcept {
+    return battle_item_menu_result_hp_delta_;
+  }
+  std::int32_t battle_item_menu_result_mp_delta() const noexcept {
+    return battle_item_menu_result_mp_delta_;
+  }
+  bool scroll_battle_item_menu(std::int32_t direction) noexcept;
+  bool battle_item_menu_key_down(std::int32_t virtual_key) noexcept;
   std::int32_t battle_strategy_menu_mp() const noexcept;
   std::int32_t battle_strategy_menu_max_mp() const noexcept;
   std::int32_t battle_strategy_menu_actor_slot() const noexcept {
@@ -1260,6 +1327,17 @@ class StoryRuntime {
   void rebuild_battle_attack_cells(std::int32_t slot) noexcept;
   bool battle_actor_can_attack(std::int32_t slot) const noexcept;
   bool battle_actor_can_use_strategy(std::int32_t slot) const noexcept;
+  bool battle_actor_can_use_item(std::int32_t slot) const noexcept;
+  void open_battle_item_menu() noexcept;
+  void layout_battle_item_menu() noexcept;
+  void close_battle_item_menu(bool restore_action_menu) noexcept;
+  std::int32_t battle_item_menu_row_at(std::int32_t client_x,
+                                       std::int32_t client_y) const noexcept;
+  bool begin_battle_item_target(std::int32_t row) noexcept;
+  void cancel_battle_item_target(bool restore_item_menu) noexcept;
+  bool select_battle_item_target(std::int32_t x, std::int32_t y) noexcept;
+  bool apply_battle_item(std::int32_t item_id,
+                         std::int32_t target_slot) noexcept;
   void open_battle_strategy_menu() noexcept;
   void layout_battle_strategy_menu() noexcept;
   void close_battle_strategy_menu(bool restore_action_menu) noexcept;
@@ -1700,6 +1778,24 @@ class StoryRuntime {
   std::int32_t battle_strategy_menu_list_height_{240};
   std::int32_t battle_strategy_menu_cancel_x_{165};
   std::int32_t battle_strategy_menu_cancel_y_{264};
+  bool battle_item_menu_visible_{false};
+  std::vector<std::uint8_t> battle_item_menu_items_;
+  std::int32_t battle_item_menu_selected_row_{-1};
+  std::int32_t battle_item_menu_hovered_row_{-1};
+  std::int32_t battle_item_menu_pressed_row_{-1};
+  std::int32_t battle_item_menu_scroll_row_{0};
+  bool battle_item_menu_cancel_hovered_{false};
+  bool battle_item_menu_cancel_pressed_{false};
+  std::int32_t battle_item_menu_x_{0};
+  std::int32_t battle_item_menu_y_{0};
+  bool battle_item_menu_target_active_{false};
+  std::int32_t battle_item_menu_selected_item_{-1};
+  std::vector<std::uint8_t> battle_item_menu_target_cells_;
+  std::int32_t battle_item_menu_invalid_serial_{0};
+  std::int32_t battle_item_menu_result_serial_{0};
+  std::int32_t battle_item_menu_result_target_{-1};
+  std::int32_t battle_item_menu_result_hp_delta_{0};
+  std::int32_t battle_item_menu_result_mp_delta_{0};
   bool battle_strategy_detail_visible_{false};
   std::int32_t battle_strategy_detail_effect_id_{-1};
   bool battle_strategy_detail_confirm_hovered_{false};

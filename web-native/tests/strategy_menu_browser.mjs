@@ -120,12 +120,15 @@ async function selectStrategyActor(page) {
       }
     }
     if (slot < 0) return null;
-    if (engine._cc_engine_story_battle_test_set_actor_class_level(slot, 13, 5) === 0) {
+    // Native class 24 learns three effects by level 5. Class 13's former
+    // apparent rows came from reading effect metadata instead of the class
+    // column at +0x11.
+    if (engine._cc_engine_story_battle_test_set_actor_class_level(slot, 24, 5) === 0) {
       return null;
     }
     engine._cc_engine_story_battle_test_set_actor_mp(slot, 999);
     render();
-    return { slot, classId: 13, level: 5, learned: 2 };
+    return { slot, classId: 24, level: 5, learned: 3 };
   });
   assert.ok(strategySource, 'unable to prepare a native strategy actor');
 

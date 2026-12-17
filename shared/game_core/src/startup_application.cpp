@@ -848,6 +848,18 @@ bool StartupApplication::key_down(std::int32_t virtual_key) noexcept {
     return -1;
   };
 
+  if (story().battle_item_menu_target_active()) {
+    if (virtual_key == vk_escape) {
+      story().pointer_secondary();
+      return true;
+    }
+    return virtual_key == vk_left || virtual_key == vk_up ||
+           virtual_key == vk_right || virtual_key == vk_down;
+  }
+  if (story().battle_item_menu_visible()) {
+    return story().battle_item_menu_key_down(virtual_key);
+  }
+
   if (native_dialog_visible()) {
     if (virtual_key == vk_escape) {
       if (native_dialog_resource_ == kSaveConfirmDialog) {

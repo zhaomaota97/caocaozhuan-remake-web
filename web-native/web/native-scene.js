@@ -326,8 +326,8 @@ function assetUrl(path) {
   return new URL(path, import.meta.url).href;
 }
 
-async function loadBytes(name) {
-  const response = await fetch(assetUrl(ASSET_ROOT + name));
+async function loadBytes(name, root = ASSET_ROOT) {
+  const response = await fetch(assetUrl(root + name));
   if (!response.ok) throw new Error(`Unable to load ${name}: HTTP ${response.status}`);
   return new Uint8Array(await response.arrayBuffer());
 }
@@ -628,8 +628,8 @@ function patternCanvas(source, width, height, palette) {
   return canvas;
 }
 
-async function loadImageAsset(name) {
-  const bytes = await loadBytes(name);
+async function loadImageAsset(name, root = ASSET_ROOT) {
+  const bytes = await loadBytes(name, root);
   const objectUrl = URL.createObjectURL(new Blob([bytes], { type: 'image/png' }));
   const image = new Image();
   image.src = objectUrl;
@@ -2715,13 +2715,18 @@ export async function loadNativeScene(engine) {
             `meff/resource_${String(entry).padStart(4, '0')}.bin`,
           ),
         ])),
+        Promise.all(Array.from({ length: 17 }, (_, index) =>
+          loadImageAsset(
+            `ui/dll/itemicon/${String((87 + index) * 2).padStart(4, '0')}.png`,
+            'assets/',
+          ))),
         loadJsonAsset('meff-layouts.json'),
       ]).then(([
         movementBytes, menuClient, menuControls, menuCancel, attackBytes,
         specialBytes, itemBytes, strategyEffects, strategyDetails,
         strategyHeader, strategyProgressData, strategyIcons,
         hitareaBytes, effareaBytes, weatherResources, meffResources,
-        meffLayouts,
+        itemIcons, meffLayouts,
       ]) => {
         movementContainer = openE5Container(movementBytes);
         attackContainer = openE5Container(attackBytes);
@@ -2762,6 +2767,9 @@ export async function loadNativeScene(engine) {
           controls,
           cancelHover: menuCancel[0],
           cancelPressed: menuCancel[1],
+          items: {
+            icons: new Map(itemIcons.map((image, index) => [(87 + index) * 2, image])),
+          },
           strategy: {
             effects: new Map(
               strategyEffects.effects.map((row) => [row.effectId, row]),
@@ -4849,11 +4857,16 @@ function drawBattlefield(context, engine, scene, clientX, clientY, storyActorIds
   const battleMapHeight = scene.battleMap?.height ?? battleHeight * BATTLE_TILE;
   const strategyTargetActive =
     engine._cc_engine_story_battle_strategy_target_active() !== 0;
-  if (!rewardVisible && strategyTargetActive) {
+  const itemTargetActive =
+    engine._cc_engine_story_battle_item_menu_target_active() !== 0;
+  if (!rewardVisible && (strategyTargetActive || itemTargetActive)) {
     for (let y = 0; y < battleHeight; y += 1) {
       for (let x = 0; x < battleWidth; x += 1) {
         const index = y * battleWidth + x;
-        if (engine._cc_engine_story_battle_strategy_target_cell(index) === 0) continue;
+        const target = strategyTargetActive
+          ? engine._cc_engine_story_battle_strategy_target_cell(index)
+          : engine._cc_engine_story_battle_item_menu_target_cell(index);
+        if (target === 0) continue;
         context.drawImage(
           scene.scriptFlashHatch,
           clientX + x * BATTLE_TILE - camera.x,
@@ -5465,6 +5478,181 @@ function drawBattleStrategyMenu(context, engine, scene, clientX, clientY) {
     cancelX + Math.trunc((75 - cancelTextWidth) / 2), cancelY + 2,
     '#000000', 75, dialogCellWidth, 17,
   );
+  context.restore();
+}
+
+const ITEM_EFFECT_LABELS = new Map([
+  [63, '\u6062\u590dHP'],
+  [64, '\u6062\u590dMP'],
+  [65, '\u6cbb\u7597\u6df7\u4e71'],
+  [66, '\u6cbb\u7597\u4e2d\u6bd2'],
+  [67, '\u6cbb\u7597\u9ebb\u75f9'],
+  [68, '\u6cbb\u7597\u7981\u5492'],
+  [69, '\u6062\u590d\u72b6\u6001'],
+  [70, '\u6b66\u529b\u4e0a\u5347'],
+  [71, '\u667a\u529b\u4e0a\u5347'],
+  [72, '\u7edf\u7387\u529b\u4e0a\u5347'],
+  [73, '\u654f\u6377\u4e0a\u5347'],
+  [74, '\u8fd0\u6c14\u4e0a\u5347'],
+  [75, '\u7b49\u7ea7\u4e0a\u5347'],
+  [76, '\u5175\u79cd\u4e0a\u5347'],
+]);
+
+function drawBattleItemMenu(context, engine, scene, clientX, clientY) {
+  if (engine._cc_engine_story_battle_item_menu_visible() === 0) return;
+  const items = scene.actionMenu?.items;
+  if (!items) return;
+  const x = clientX + engine._cc_engine_story_battle_item_menu_x();
+  const y = clientY + engine._cc_engine_story_battle_item_menu_y();
+  const width = engine._cc_engine_story_battle_item_menu_width();
+  const height = engine._cc_engine_story_battle_item_menu_height();
+  const listX = x + 3 + engine._cc_engine_story_battle_item_menu_list_x();
+  const listY = y + 3 + engine._cc_engine_story_battle_item_menu_list_y();
+  const listWidth = engine._cc_engine_story_battle_item_menu_list_width();
+  const listHeight = engine._cc_engine_story_battle_item_menu_list_height();
+  const count = engine._cc_engine_story_battle_item_menu_count();
+  const selected = engine._cc_engine_story_battle_item_menu_selected_row();
+  const scroll = engine._cc_engine_story_battle_item_menu_scroll_row();
+
+  context.save();
+  context.imageSmoothingEnabled = false;
+  context.fillStyle = '#e3e3e3';
+  context.fillRect(x, y, width, height);
+  context.fillStyle = '#ffffff';
+  context.fillRect(x + 1, y + 1, width - 2, height - 2);
+  fillNativePattern(
+    context, saveListSurface(scene, 'dialogFace'),
+    x + 3, y + 3, width - 6, height - 6, 3, 3,
+  );
+  context.fillStyle = '#000000';
+  context.fillRect(x + 3, y + 3, width - 6, 1);
+  context.fillRect(x + 3, y + 3, 1, height - 6);
+  context.fillStyle = '#ffffff';
+  context.fillRect(x + 3, y + height - 3, width - 6, 1);
+  context.fillRect(x + width - 3, y + 3, 1, height - 6);
+
+  context.save();
+  context.beginPath();
+  context.rect(x + 3, y + 3, width - 6, height - 6);
+  context.clip();
+  fillNativePattern(
+    context, saveListSurface(scene, 'normalEven'),
+    listX, listY, listWidth, listHeight, listX, listY,
+  );
+  context.fillStyle = '#a0a0a0';
+  context.fillRect(listX, listY, listWidth, 1);
+  context.fillRect(listX, listY, 1, listHeight);
+  context.fillStyle = '#ffffff';
+  context.fillRect(listX, listY + listHeight - 1, listWidth, 1);
+  context.fillRect(listX + listWidth - 1, listY, 1, listHeight);
+
+  const clientXList = listX + 2;
+  const clientYList = listY + 2;
+  const clientWidth = 237;
+  const headerHeight = 16;
+  const rowHeight = 17;
+  const columnWidths = [123, 78, 36];
+  const columnLeft = [
+    clientXList,
+    clientXList + columnWidths[0],
+    clientXList + columnWidths[0] + columnWidths[1],
+  ];
+  const dialogCellWidth = scene.dialogFont.cellWidth;
+  fillNativePattern(
+    context, saveListSurface(scene, 'normalEven'),
+    clientXList, clientYList, clientWidth, headerHeight, clientXList, clientYList,
+  );
+  const headers = [
+    ['\u540d\u79f0', 'left'],
+    ['\u529f\u6548', 'center'],
+    ['\u5e93\u5b58', 'right'],
+  ];
+  for (let index = 0; index < headers.length; index += 1) {
+    const bytes = encodeNativeGbkText(headers[index][0]);
+    const textWidth = nativeTextDisplayUnits(bytes) * dialogCellWidth;
+    const left = headers[index][1] === 'center'
+      ? columnLeft[index] + Math.trunc((columnWidths[index] - textWidth) / 2)
+      : headers[index][1] === 'right'
+        ? columnLeft[index] + columnWidths[index] - textWidth
+        : columnLeft[index];
+    drawGlyphBytes(
+      context, scene.dialogFont, bytes, left, clientYList,
+      '#000000', columnWidths[index], dialogCellWidth, headerHeight,
+    );
+    if (index > 0) {
+      context.fillStyle = '#737373';
+      context.fillRect(columnLeft[index] - 1, clientYList, 1, headerHeight);
+      context.fillStyle = '#e3e3e3';
+      context.fillRect(columnLeft[index], clientYList, 1, headerHeight);
+    }
+  }
+
+  const contentY = clientYList + headerHeight;
+  const listClientHeight = listHeight - 4;
+  const visibleRows = Math.min(
+    Math.max(0, count - scroll),
+    Math.max(0, Math.ceil((listClientHeight - headerHeight) / rowHeight)),
+  );
+  for (let visible = 0; visible < visibleRows; visible += 1) {
+    const row = scroll + visible;
+    const rowTop = contentY + visible * rowHeight;
+    const isSelected = row === selected;
+    const surface = isSelected
+      ? saveListSurface(scene, 'selected')
+      : saveListSurface(scene, 'normalEven');
+    fillNativePattern(
+      context, surface, clientXList, rowTop, clientWidth, rowHeight,
+      clientXList, clientY + row * rowHeight,
+    );
+    const color = isSelected
+      ? '#ffffff'
+      : row % 2 === 0 ? '#202020' : '#000000';
+    const icon = items.icons.get(engine._cc_engine_story_battle_item_menu_row_icon(row));
+    if (icon) context.drawImage(icon, columnLeft[0] + 1, rowTop, 16, 16);
+    const namePointer = engine._cc_engine_story_battle_item_menu_row_name(row);
+    const nameLength = engine._cc_engine_story_battle_item_menu_row_name_size(row);
+    drawGlyphBytes(
+      context, scene.dialogFont, readString(engine, namePointer, nameLength),
+      columnLeft[0] + 17, rowTop, color,
+      columnWidths[0] - 22, dialogCellWidth, rowHeight,
+    );
+    const effect = encodeNativeGbkText(
+      ITEM_EFFECT_LABELS.get(engine._cc_engine_story_battle_item_menu_row_category(row)) ?? '--',
+    );
+    const effectWidth = nativeTextDisplayUnits(effect) * dialogCellWidth;
+    drawGlyphBytes(
+      context, scene.dialogFont, effect,
+      columnLeft[1] + Math.trunc((columnWidths[1] - effectWidth) / 2),
+      rowTop, color, columnWidths[1], dialogCellWidth, rowHeight,
+    );
+    const stock = encodeNativeGbkText(
+      String(engine._cc_engine_story_battle_item_menu_row_stock(row)),
+    );
+    const stockWidth = nativeTextDisplayUnits(stock) * dialogCellWidth;
+    drawGlyphBytes(
+      context, scene.dialogFont, stock,
+      columnLeft[2] + columnWidths[2] - stockWidth - 5,
+      rowTop, color, columnWidths[2], dialogCellWidth, rowHeight,
+    );
+  }
+  context.restore();
+
+  const cancelX = x + 3 + engine._cc_engine_story_battle_item_menu_cancel_x();
+  const cancelY = y + 3 + engine._cc_engine_story_battle_item_menu_cancel_y();
+  if (listY + listHeight < cancelY) {
+    drawStrategyMenuButton(
+      context, cancelX, cancelY, 75, 21, '',
+      engine._cc_engine_story_battle_item_menu_cancel_hovered() !== 0,
+      engine._cc_engine_story_battle_item_menu_cancel_pressed() !== 0,
+    );
+    const cancelText = encodeNativeGbkText('\u53d6\u6d88');
+    const cancelTextWidth = nativeTextDisplayUnits(cancelText) * dialogCellWidth;
+    drawGlyphBytes(
+      context, scene.dialogFont, cancelText,
+      cancelX + Math.trunc((75 - cancelTextWidth) / 2), cancelY + 2,
+      '#000000', 75, dialogCellWidth, 17,
+    );
+  }
   context.restore();
 }
 
@@ -6882,6 +7070,7 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
     drawBattleStatSettlementPanel(context, engine, scene, clientX, clientY);
     drawBattleActionMenu(context, engine, scene, clientX, clientY);
     drawBattleStrategyMenu(context, engine, scene, clientX, clientY);
+    drawBattleItemMenu(context, engine, scene, clientX, clientY);
     drawBattleStrategyDetail(context, engine, scene, clientX, clientY);
     drawBattlePhaseTransition(context, engine, scene, clientX, clientY);
     if (scene.drawBattleOpeningBanner(context, engine, clientX, clientY)) {
@@ -6962,6 +7151,21 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
   );
   context.canvas.dataset.battleStrategyInvalidReason = String(
     engine._cc_engine_story_battle_strategy_invalid_reason(),
+  );
+  context.canvas.dataset.battleItemMenu = String(
+    engine._cc_engine_story_battle_item_menu_visible(),
+  );
+  context.canvas.dataset.battleItemRows = String(
+    engine._cc_engine_story_battle_item_menu_count(),
+  );
+  context.canvas.dataset.battleItemSelected = String(
+    engine._cc_engine_story_battle_item_menu_selected_row(),
+  );
+  context.canvas.dataset.battleItemHover = String(
+    engine._cc_engine_story_battle_item_menu_hovered_row(),
+  );
+  context.canvas.dataset.battleItemTarget = String(
+    engine._cc_engine_story_battle_item_menu_target_active(),
   );
   if (scene.drawBattleCondition(context, engine, clientX, clientY)) {
     context.canvas.dataset.battleCondition = String(

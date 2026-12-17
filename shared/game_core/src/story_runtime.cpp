@@ -1555,6 +1555,17 @@ void StoryRuntime::reset_battle_interaction() noexcept {
   battle_strategy_menu_scroll_row_ = 0;
   battle_strategy_menu_cancel_hovered_ = false;
   battle_strategy_menu_cancel_pressed_ = false;
+  battle_item_menu_visible_ = false;
+  battle_item_menu_items_.clear();
+  battle_item_menu_selected_row_ = -1;
+  battle_item_menu_hovered_row_ = -1;
+  battle_item_menu_pressed_row_ = -1;
+  battle_item_menu_scroll_row_ = 0;
+  battle_item_menu_cancel_hovered_ = false;
+  battle_item_menu_cancel_pressed_ = false;
+  battle_item_menu_target_active_ = false;
+  battle_item_menu_selected_item_ = -1;
+  battle_item_menu_target_cells_.clear();
   battle_strategy_detail_visible_ = false;
   battle_strategy_detail_effect_id_ = -1;
   battle_strategy_detail_confirm_hovered_ = false;
@@ -2938,6 +2949,17 @@ void StoryRuntime::select_battle_actor(std::int32_t slot) noexcept {
   battle_strategy_menu_scroll_row_ = 0;
   battle_strategy_menu_cancel_hovered_ = false;
   battle_strategy_menu_cancel_pressed_ = false;
+  battle_item_menu_visible_ = false;
+  battle_item_menu_items_.clear();
+  battle_item_menu_selected_row_ = -1;
+  battle_item_menu_hovered_row_ = -1;
+  battle_item_menu_pressed_row_ = -1;
+  battle_item_menu_scroll_row_ = 0;
+  battle_item_menu_cancel_hovered_ = false;
+  battle_item_menu_cancel_pressed_ = false;
+  battle_item_menu_target_active_ = false;
+  battle_item_menu_selected_item_ = -1;
+  battle_item_menu_target_cells_.clear();
   battle_strategy_detail_visible_ = false;
   battle_strategy_detail_effect_id_ = -1;
   battle_strategy_detail_confirm_hovered_ = false;
@@ -3051,12 +3073,27 @@ bool StoryRuntime::battle_actor_can_use_strategy(std::int32_t slot) const noexce
     return false;
   }
   const auto& actor = battle_actors_[slot];
-  if (actor.class_id >= 70 || actor.level == 0) return false;
+  if (actor.class_id >= 0x35 || actor.level == 0) return false;
   for (const auto& command : effect_learning_) {
-    const auto level = command[actor.class_id];
+    // DAT_004AF4C0 stores effect metadata in bytes 0x00..0x10 followed by one
+    // learning level for each of the 53 native classes. 0x465A40 indexes the
+    // class column with a +0x11 bias; reading byte +class_id returned header
+    // bytes instead of the selected unit's learned commands.
+    const auto level = command[0x11 + actor.class_id];
     if (level != 0 && level <= actor.level) return true;
   }
   return false;
+}
+
+bool StoryRuntime::battle_actor_can_use_item(std::int32_t slot) const noexcept {
+  if (!item_definitions_loaded_ || slot < 0 ||
+      slot >= static_cast<std::int32_t>(battle_actors_.size())) {
+    return false;
+  }
+  const auto& actor = battle_actors_[slot];
+  if (slot >= 0x23 || actor.status_class != 2 || actor.hp == 0) return false;
+  return std::any_of(consumable_stock_.begin(), consumable_stock_.end(),
+                     [](std::uint8_t stock) { return stock != 0; });
 }
 
 std::int32_t StoryRuntime::battle_strategy_target_cell(
@@ -3198,6 +3235,451 @@ std::int32_t StoryRuntime::battle_strategy_menu_max_mp() const noexcept {
       battle_actors_[battle_selected_slot_].max_mp);
 }
 
+std::int32_t StoryRuntime::battle_item_menu_item(std::int32_t row) const noexcept {
+  if (row < 0 ||
+      row >= static_cast<std::int32_t>(battle_item_menu_items_.size())) {
+    return -1;
+  }
+  return battle_item_menu_items_[static_cast<std::size_t>(row)];
+}
+
+std::int32_t StoryRuntime::battle_item_menu_list_height() const noexcept {
+  // Resource 242's ListView grows to header + one 17px row per stocked item,
+  // while the parent dialog remains 261x278 and clips the excess.
+  return std::max(101, 16 + battle_item_menu_count() * 17) + 4;
+}
+
+std::int32_t StoryRuntime::battle_item_menu_row_category(
+    std::int32_t row) const noexcept {
+  const auto item = battle_item_menu_item(row);
+  return item >= 0 && item < static_cast<std::int32_t>(item_definitions_.size())
+             ? item_definitions_[static_cast<std::size_t>(item)][0x11]
+             : -1;
+}
+
+std::int32_t StoryRuntime::battle_item_menu_row_icon(
+    std::int32_t row) const noexcept {
+  // The live 0x486710 ItemIcon image-list index is item id * 2. Item 87 is
+  // captured as ItemIcon.dll resource 0174 in the native keyboard validation.
+  const auto item = battle_item_menu_item(row);
+  return item >= 0 && item <= 0x7f ? item * 2 : -1;
+}
+
+std::int32_t StoryRuntime::battle_item_menu_row_stock(
+    std::int32_t row) const noexcept {
+  const auto item = battle_item_menu_item(row);
+  const auto index = item - 87;
+  return index >= 0 && index < static_cast<std::int32_t>(consumable_stock_.size())
+             ? consumable_stock_[static_cast<std::size_t>(index)]
+             : 0;
+}
+
+bool StoryRuntime::battle_item_menu_row_enabled(std::int32_t row) const noexcept {
+  return battle_item_menu_row_stock(row) > 0;
+}
+
+const std::uint8_t* StoryRuntime::battle_item_menu_row_name(
+    std::int32_t row) const noexcept {
+  const auto item = battle_item_menu_item(row);
+  return item >= 0 && item < static_cast<std::int32_t>(item_definitions_.size())
+             ? item_definitions_[static_cast<std::size_t>(item)].data()
+             : nullptr;
+}
+
+std::int32_t StoryRuntime::battle_item_menu_row_name_size(
+    std::int32_t row) const noexcept {
+  const auto* name = battle_item_menu_row_name(row);
+  if (name == nullptr) return 0;
+  std::int32_t size = 0;
+  while (size < 0x11 && name[size] != 0) ++size;
+  return size;
+}
+
+bool StoryRuntime::scroll_battle_item_menu(std::int32_t direction) noexcept {
+  if (!battle_item_menu_visible_ || direction == 0) return false;
+  // The native ListView client starts at menu-client (5,8), reserves a
+  // 16-pixel header, and is clipped by the 272-pixel dialog client. The full
+  // rows below that clip define the owner-drawn scroll range.
+  constexpr std::int32_t kRowsTop = 3 + 3 + 2 + 16;
+  constexpr std::int32_t kDialogClientBottom = 3 + 272;
+  const auto visible = std::max(
+      1, (kDialogClientBottom - kRowsTop) / 17);
+  const auto maximum = std::max(0, battle_item_menu_count() - visible);
+  const auto next = std::clamp(
+      battle_item_menu_scroll_row_ + (direction < 0 ? -1 : 1), 0, maximum);
+  if (next == battle_item_menu_scroll_row_) return false;
+  battle_item_menu_scroll_row_ = next;
+  battle_item_menu_hovered_row_ = -1;
+  battle_item_menu_pressed_row_ = -1;
+  battle_item_menu_cancel_hovered_ = false;
+  battle_item_menu_cancel_pressed_ = false;
+  return true;
+}
+
+void StoryRuntime::open_battle_item_menu() noexcept {
+  if (battle_ai_active_ || !battle_actor_can_use_item(battle_selected_slot_) ||
+      battle_occupancy_.size() !=
+          static_cast<std::size_t>(battle_width_) * battle_height_) {
+    return;
+  }
+  battle_item_menu_items_.clear();
+  for (std::int32_t index = 0;
+       index < static_cast<std::int32_t>(consumable_stock_.size()); ++index) {
+    if (consumable_stock_[static_cast<std::size_t>(index)] != 0) {
+      battle_item_menu_items_.push_back(static_cast<std::uint8_t>(87 + index));
+    }
+  }
+  if (battle_item_menu_items_.empty()) return;
+  battle_item_menu_visible_ = true;
+  battle_item_menu_selected_row_ = -1;
+  battle_item_menu_hovered_row_ = -1;
+  battle_item_menu_pressed_row_ = -1;
+  battle_item_menu_scroll_row_ = 0;
+  battle_item_menu_cancel_hovered_ = false;
+  battle_item_menu_cancel_pressed_ = false;
+  battle_action_menu_visible_ = false;
+  battle_action_menu_hovered_ = -1;
+  battle_action_menu_pressed_ = -1;
+  battle_strategy_menu_visible_ = false;
+  layout_battle_item_menu();
+}
+
+void StoryRuntime::layout_battle_item_menu() noexcept {
+  // Resource 242 is opened by 0x46EAFC/0x46EBA9 at a fixed native client
+  // position; unlike Resource 279 it is not anchored to the selected unit.
+  battle_item_menu_x_ = 0x10;
+  battle_item_menu_y_ = 0x38;
+}
+
+void StoryRuntime::close_battle_item_menu(bool restore_action_menu) noexcept {
+  battle_item_menu_visible_ = false;
+  battle_item_menu_items_.clear();
+  battle_item_menu_selected_row_ = -1;
+  battle_item_menu_hovered_row_ = -1;
+  battle_item_menu_pressed_row_ = -1;
+  battle_item_menu_scroll_row_ = 0;
+  battle_item_menu_cancel_hovered_ = false;
+  battle_item_menu_cancel_pressed_ = false;
+  battle_item_menu_target_active_ = false;
+  battle_item_menu_selected_item_ = -1;
+  battle_item_menu_target_cells_.clear();
+  if (restore_action_menu && battle_selected_slot_ >= 0) {
+    prepare_battle_action_menu();
+  }
+}
+
+std::int32_t StoryRuntime::battle_item_menu_row_at(
+    std::int32_t client_x, std::int32_t client_y) const noexcept {
+  if (!battle_item_menu_visible_) return -1;
+  const auto local_x = client_x - battle_item_menu_x_;
+  const auto local_y = client_y - battle_item_menu_y_;
+  // Dialog-client origin is (3,3). The ListView outer rectangle starts at
+  // (0,3), has a two-pixel border, and its rows begin after a 16-pixel header.
+  constexpr std::int32_t kListClientX = 3 + 0 + 2;
+  constexpr std::int32_t kListClientY = 3 + 3 + 2;
+  constexpr std::int32_t kHeaderHeight = 16;
+  constexpr std::int32_t kListClientWidth = 237;
+  constexpr std::int32_t kDialogClientBottom = 3 + 272;
+  constexpr std::int32_t kRowsTop = kListClientY + kHeaderHeight;
+  if (local_x < kListClientX || local_x >= kListClientX + kListClientWidth ||
+      local_y < kRowsTop || local_y >= kDialogClientBottom) {
+    return -1;
+  }
+  const auto visual_row = (local_y - kRowsTop) / 17;
+  if (visual_row < 0 ||
+      kRowsTop + (visual_row + 1) * 17 > kDialogClientBottom) {
+    return -1;
+  }
+  const auto row = battle_item_menu_scroll_row_ + visual_row;
+  return row >= 0 && row < battle_item_menu_count() ? row : -1;
+}
+
+std::int32_t StoryRuntime::battle_item_menu_target_cell(
+    std::int32_t index) const noexcept {
+  return index >= 0 &&
+                 index < static_cast<std::int32_t>(
+                             battle_item_menu_target_cells_.size())
+             ? battle_item_menu_target_cells_[static_cast<std::size_t>(index)]
+             : 0;
+}
+
+bool StoryRuntime::begin_battle_item_target(std::int32_t row) noexcept {
+  if (!battle_item_menu_visible_ || battle_phase_ != 3 ||
+      battle_selected_slot_ < 0 ||
+      row < 0 || row >= battle_item_menu_count()) {
+    return false;
+  }
+  const auto item_id = battle_item_menu_item(row);
+  if (item_id < 0 ||
+      item_id >= static_cast<std::int32_t>(item_definitions_.size())) {
+    return false;
+  }
+  const auto category = item_definitions_[static_cast<std::size_t>(item_id)][0x11];
+  battle_item_menu_target_cells_.assign(
+      static_cast<std::size_t>(battle_width_) * battle_height_, 0);
+  for (std::size_t index = 0; index < battle_occupancy_.size(); ++index) {
+    const auto marker = battle_occupancy_[index];
+    if (marker == 0xff || marker >= battle_actors_.size()) continue;
+    const auto& target = battle_actors_[marker];
+    if (marker >= 0x23 || target.status_class != 2 || target.hp == 0) continue;
+    bool eligible = true;
+    switch (category) {
+      case 63: eligible = target.hp < target.max_hp; break;
+      case 64: eligible = target.mp < target.max_mp; break;
+      case 65: eligible = (target.status_flags & 8) != 0; break;
+      case 66: eligible = (target.status_flags & 16) != 0; break;
+      case 67: eligible = (target.status_flags & 2) != 0; break;
+      case 68: eligible = (target.status_flags & 4) != 0; break;
+      case 69: eligible = (target.status_flags & 30) != 0; break;
+      case 70:
+      case 71:
+      case 72:
+      case 73:
+      case 74:
+      case 75:
+      case 76: eligible = true; break;
+      default: eligible = false; break;
+    }
+    if (eligible) battle_item_menu_target_cells_[index] = 1;
+  }
+  if (std::none_of(battle_item_menu_target_cells_.begin(),
+                   battle_item_menu_target_cells_.end(),
+                   [](std::uint8_t value) { return value != 0; })) {
+    battle_item_menu_target_cells_.clear();
+    ++battle_item_menu_invalid_serial_;
+    return false;
+  }
+  battle_item_menu_selected_row_ = row;
+  battle_item_menu_selected_item_ = item_id;
+  battle_item_menu_visible_ = false;
+  battle_item_menu_target_active_ = true;
+  battle_hover_x_ = -1;
+  battle_hover_y_ = -1;
+  battle_hover_slot_ = -1;
+  return true;
+}
+
+void StoryRuntime::cancel_battle_item_target(bool restore_item_menu) noexcept {
+  battle_item_menu_target_active_ = false;
+  battle_item_menu_target_cells_.clear();
+  battle_item_menu_selected_item_ = -1;
+  battle_hover_x_ = -1;
+  battle_hover_y_ = -1;
+  battle_hover_slot_ = -1;
+  if (restore_item_menu && battle_item_menu_count() != 0) {
+    battle_item_menu_visible_ = true;
+    layout_battle_item_menu();
+  }
+}
+
+bool StoryRuntime::apply_battle_item(std::int32_t item_id,
+                                     std::int32_t target_slot) noexcept {
+  if (item_id < 0 ||
+      item_id >= static_cast<std::int32_t>(item_definitions_.size()) ||
+      target_slot < 0 ||
+      target_slot >= static_cast<std::int32_t>(battle_actors_.size())) {
+    return false;
+  }
+  const auto stock_index = item_id - 87;
+  if (stock_index < 0 ||
+      stock_index >= static_cast<std::int32_t>(consumable_stock_.size()) ||
+      consumable_stock_[static_cast<std::size_t>(stock_index)] == 0) {
+    return false;
+  }
+  auto& target = battle_actors_[target_slot];
+  if (target_slot >= 0x23 || target.status_class != 2 || target.hp == 0) {
+    return false;
+  }
+  const auto& definition = item_definitions_[static_cast<std::size_t>(item_id)];
+  const auto category = definition[0x11];
+  const auto item_value = definition[0x14];
+  const auto before_hp = target.hp;
+  const auto before_mp = target.mp;
+  const auto max_hp = character_maximum_hp(characters_[target.unit_id & 0x1ff]);
+  const auto max_mp = character_maximum_mp(characters_[target.unit_id & 0x1ff]);
+  std::uint32_t hp_delta = 0;
+  std::uint32_t mp_delta = 0;
+  bool success = false;
+  switch (category) {
+    case 63: {
+      const auto requested = item_value == 0xff
+                                 ? max_hp - std::min(max_hp, target.hp)
+                                 : static_cast<std::uint32_t>(item_value);
+      hp_delta = std::min(requested,
+                          max_hp > target.hp ? max_hp - target.hp : 0);
+      success = hp_delta != 0;
+      break;
+    }
+    case 64: {
+      const auto requested = item_value == 0xff
+                                 ? max_mp - std::min(max_mp, target.mp)
+                                 : static_cast<std::uint32_t>(item_value);
+      mp_delta = std::min(requested,
+                          max_mp > target.mp ? max_mp - target.mp : 0);
+      success = mp_delta != 0;
+      break;
+    }
+    case 65:
+    case 66:
+    case 67:
+    case 68:
+    case 69: {
+      const auto mask = category == 65 ? std::uint8_t{8}
+                        : category == 66 ? std::uint8_t{16}
+                        : category == 67 ? std::uint8_t{2}
+                        : category == 68 ? std::uint8_t{4}
+                                           : std::uint8_t{30};
+      success = (target.status_flags & mask) != 0;
+      if (success) {
+        target.bytes[0x1e] &= static_cast<std::uint8_t>(~mask);
+        target.status_flags = target.bytes[0x1e];
+      }
+      break;
+    }
+    case 70:
+    case 71:
+    case 72:
+    case 73:
+    case 74: {
+      const auto attribute = category - 70;
+      const auto gain = std::max<std::uint32_t>(1, item_value / 2);
+      auto& character = characters_[target.unit_id & 0x1ff];
+      const auto offset = static_cast<std::size_t>(0x15 + attribute);
+      character[offset] = static_cast<std::uint8_t>(
+          std::min<std::uint32_t>(0xff, character[offset] + gain));
+      switch (attribute) {
+        case 0: target.attack += gain; break;
+        case 1: target.spirit += gain; break;
+        case 2: target.defense += gain; break;
+        case 3: target.agility += gain; break;
+        default: target.luck += gain; break;
+      }
+      success = true;
+      break;
+    }
+    case 75: {
+      auto& character = characters_[target.unit_id & 0x1ff];
+      const auto experience =
+          static_cast<std::uint32_t>(character[0x2d]) + item_value;
+      battle_stat_settlement_unit_experience_ =
+          static_cast<std::int32_t>(item_value);
+      battle_stat_settlement_unit_experience_before_ = character[0x2d];
+      success = gain_character_unit_experience(&character, experience);
+      break;
+    }
+    case 76: {
+      auto& character = characters_[target.unit_id & 0x1ff];
+      if (character[0x2b] >= class_growth_.size() - 1) return false;
+      apply_class_level(&character, target.unit_id,
+                        static_cast<std::uint8_t>(character[0x2b] + 1),
+                        character[0x2c]);
+      target.class_id = character[0x2b];
+      success = true;
+      break;
+    }
+    default: return false;
+  }
+  if (!success) return false;
+
+  write_battle_actor_hp(target_slot, before_hp + hp_delta);
+  write_battle_actor_mp(target_slot, before_mp + mp_delta);
+  --consumable_stock_[static_cast<std::size_t>(stock_index)];
+  ++battle_item_menu_result_serial_;
+  battle_item_menu_result_target_ = target_slot;
+  battle_item_menu_result_hp_delta_ = static_cast<std::int32_t>(hp_delta);
+  battle_item_menu_result_mp_delta_ = static_cast<std::int32_t>(mp_delta);
+  if (hp_delta != 0 || mp_delta != 0 || category == 75) {
+    battle_stat_settlement_slot_ = target_slot;
+    battle_stat_settlement_hp_gain_ = static_cast<std::int32_t>(hp_delta);
+    battle_stat_settlement_mp_gain_ = static_cast<std::int32_t>(mp_delta);
+    battle_stat_settlement_hp_before_ = static_cast<std::int32_t>(before_hp);
+    battle_stat_settlement_mp_before_ = static_cast<std::int32_t>(before_mp);
+    battle_stat_settlement_level_before_ = target.level;
+    battle_stat_settlement_max_hp_before_ = static_cast<std::int32_t>(max_hp);
+    battle_stat_settlement_max_mp_before_ = static_cast<std::int32_t>(max_mp);
+    battle_stat_settlement_equipment0_experience_ = 0;
+    battle_stat_settlement_equipment1_experience_ = 0;
+    ++battle_stat_settlement_serial_;
+  }
+  return true;
+}
+
+bool StoryRuntime::select_battle_item_target(std::int32_t x,
+                                             std::int32_t y) noexcept {
+  if (!battle_item_menu_target_active_ || x < 0 || y < 0 ||
+      x >= battle_width_ || y >= battle_height_ ||
+      battle_item_menu_selected_item_ < 0) {
+    return false;
+  }
+  const auto index = static_cast<std::size_t>(y) * battle_width_ + x;
+  if (index >= battle_item_menu_target_cells_.size() ||
+      battle_item_menu_target_cells_[index] == 0 ||
+      index >= battle_occupancy_.size()) {
+    ++battle_item_menu_invalid_serial_;
+    return false;
+  }
+  const auto target_slot = battle_occupancy_[index];
+  if (target_slot == 0xff || target_slot >= battle_actors_.size() ||
+      !apply_battle_item(battle_item_menu_selected_item_, target_slot)) {
+    ++battle_item_menu_invalid_serial_;
+    return false;
+  }
+  const auto acted_slot = battle_selected_slot_;
+  battle_item_menu_target_active_ = false;
+  battle_item_menu_target_cells_.clear();
+  battle_item_menu_selected_item_ = -1;
+  finish_battle_action(acted_slot);
+  return true;
+}
+
+bool StoryRuntime::battle_item_menu_key_down(
+    std::int32_t virtual_key) noexcept {
+  if (!battle_item_menu_visible_ || battle_item_menu_count() == 0) return false;
+  constexpr std::int32_t vk_escape = 0x1b;
+  constexpr std::int32_t vk_end = 0x23;
+  constexpr std::int32_t vk_home = 0x24;
+  constexpr std::int32_t vk_up = 0x26;
+  constexpr std::int32_t vk_down = 0x28;
+  constexpr std::int32_t vk_enter = 0x0d;
+  constexpr std::int32_t vk_space = 0x20;
+  if (virtual_key == vk_escape) {
+    close_battle_item_menu(true);
+    return true;
+  }
+  if (virtual_key == vk_home) {
+    battle_item_menu_selected_row_ = 0;
+  } else if (virtual_key == vk_end) {
+    battle_item_menu_selected_row_ = battle_item_menu_count() - 1;
+  } else if (virtual_key == vk_up || virtual_key == vk_down) {
+    const auto direction = virtual_key == vk_up ? -1 : 1;
+    if (battle_item_menu_selected_row_ < 0) {
+      battle_item_menu_selected_row_ =
+          direction > 0 ? 0 : battle_item_menu_count() - 1;
+    } else {
+      battle_item_menu_selected_row_ = std::clamp(
+          battle_item_menu_selected_row_ + direction,
+          0, battle_item_menu_count() - 1);
+    }
+  } else if (virtual_key == vk_enter || virtual_key == vk_space) {
+    return battle_item_menu_selected_row_ >= 0 &&
+           begin_battle_item_target(battle_item_menu_selected_row_);
+  } else {
+    return false;
+  }
+  constexpr std::int32_t kRowsTop = 3 + 3 + 2 + 16;
+  constexpr std::int32_t kDialogClientBottom = 3 + 272;
+  const auto visible = std::max(
+      1, (kDialogClientBottom - kRowsTop) / 17);
+  if (battle_item_menu_selected_row_ < battle_item_menu_scroll_row_) {
+    battle_item_menu_scroll_row_ = battle_item_menu_selected_row_;
+  } else if (battle_item_menu_selected_row_ >=
+             battle_item_menu_scroll_row_ + visible) {
+    battle_item_menu_scroll_row_ =
+        battle_item_menu_selected_row_ - visible + 1;
+  }
+  return true;
+}
+
 void StoryRuntime::open_battle_strategy_menu() noexcept {
   if (!effect_learning_loaded_ || battle_ai_active_ || battle_selected_slot_ < 0 ||
       battle_selected_slot_ >= static_cast<std::int32_t>(battle_actors_.size()) ||
@@ -3208,7 +3690,7 @@ void StoryRuntime::open_battle_strategy_menu() noexcept {
   constexpr std::size_t kCommandCount = 68;
   std::array<bool, kCommandCount> available{};
   const auto& actor = battle_actors_[battle_selected_slot_];
-  if (actor.class_id >= 70 || actor.level == 0) return;
+  if (actor.class_id >= 0x35 || actor.level == 0) return;
 
   // 0x465A40 first grants the selected unit's class table. A unit carrying
   // equipment category 0x33 additionally grants every eligible command from
@@ -3216,7 +3698,7 @@ void StoryRuntime::open_battle_strategy_menu() noexcept {
   // available first for all adjacent units, then appends the merged list in
   // command-number order.
   for (std::size_t command = 0; command < kCommandCount; ++command) {
-    const auto required = effect_learning_[command][actor.class_id];
+    const auto required = effect_learning_[command][0x11 + actor.class_id];
     if (required != 0 && required <= actor.level) available[command] = true;
   }
   if (battle_actor_has_equipment_category(battle_selected_slot_, 0x33)) {
@@ -3230,9 +3712,10 @@ void StoryRuntime::open_battle_strategy_menu() noexcept {
           battle_occupancy_[static_cast<std::size_t>(y) * battle_width_ + x];
       if (marker == 0xff || marker >= battle_actors_.size()) continue;
       const auto& adjacent = battle_actors_[marker];
-      if (adjacent.class_id >= 70) continue;
+      if (adjacent.class_id >= 0x35) continue;
       for (std::size_t command = 0; command < kCommandCount; ++command) {
-        const auto required = effect_learning_[command][adjacent.class_id];
+        const auto required =
+            effect_learning_[command][0x11 + adjacent.class_id];
         if (required != 0 && required <= adjacent.level) available[command] = true;
       }
     }
@@ -4275,7 +4758,7 @@ bool StoryRuntime::battle_action_menu_control_enabled(
   switch (control_id) {
     case 0x507: return battle_actor_can_attack(battle_selected_slot_);
     case 0x508: return battle_actor_can_use_strategy(battle_selected_slot_);
-    case 0x509: return false;
+    case 0x509: return battle_actor_can_use_item(battle_selected_slot_);
     case 0x50b:
     case 2: return true;
     default: return false;
@@ -6086,6 +6569,43 @@ void StoryRuntime::set_pointer(std::int32_t client_x, std::int32_t client_y) noe
     battle_hover_x_ = -1;
     battle_hover_y_ = -1;
     battle_hover_slot_ = -1;
+    if (battle_item_menu_target_active_) {
+      battle_action_menu_hovered_ = -1;
+      battle_strategy_menu_hovered_row_ = -1;
+      battle_strategy_menu_cancel_hovered_ = false;
+      const auto battlefield_y = client_y - 40;
+      if (client_x >= 0 && client_x < 640 && battlefield_y >= 0 &&
+          battlefield_y < 400) {
+        const auto world_x = (client_x + battle_camera_x_) / 0x30;
+        const auto world_y = (battlefield_y + battle_camera_y_) / 0x30;
+        if (world_x >= 0 && world_y >= 0 && world_x < battle_width_ &&
+            world_y < battle_height_) {
+          battle_hover_x_ = world_x;
+          battle_hover_y_ = world_y;
+        }
+      }
+      return;
+    }
+    if (battle_item_menu_visible_) {
+      battle_action_menu_hovered_ = -1;
+      battle_strategy_menu_hovered_row_ = -1;
+      battle_strategy_menu_cancel_hovered_ = false;
+      battle_item_menu_hovered_row_ =
+          battle_item_menu_row_at(client_x, client_y);
+      battle_item_menu_cancel_hovered_ = false;
+      const auto list_bottom = battle_item_menu_y_ + 3 + 3 +
+                               battle_item_menu_list_height();
+      const auto cancel_x = battle_item_menu_x_ + 3 +
+                            battle_item_menu_cancel_x();
+      const auto cancel_y = battle_item_menu_y_ + 3 +
+                            battle_item_menu_cancel_y();
+      if (list_bottom < cancel_y && client_x >= cancel_x &&
+          client_x < cancel_x + 75 && client_y >= cancel_y &&
+          client_y < cancel_y + 21) {
+        battle_item_menu_cancel_hovered_ = true;
+      }
+      return;
+    }
     if (battle_strategy_target_active_) {
       battle_action_menu_hovered_ = -1;
       battle_strategy_menu_hovered_row_ = -1;
@@ -6236,7 +6756,8 @@ bool StoryRuntime::scroll_battlefield_camera(std::int32_t horizontal,
   if (scene_mode_ != 3 || dialogue_visible_ || choice_visible_ ||
       battle_ai_active_ || battle_action_menu_visible_ ||
       battle_strategy_menu_visible_ || battle_strategy_detail_visible_ ||
-      battle_strategy_target_active_ ||
+      battle_strategy_target_active_ || battle_item_menu_visible_ ||
+      battle_item_menu_target_active_ ||
       battle_phase_ == 5 || battle_phase_ == 6 || battle_phase_ == 7 ||
       victory_reward_visible_ || battle_condition_.active ||
       ui_media_active() || presentation_overlay_active()) {
@@ -6259,6 +6780,17 @@ void StoryRuntime::pointer_down() noexcept {
     return;
   }
   if (scene_mode_ == 3 && battle_ai_active_) return;
+  if (scene_mode_ == 3 && !dialogue_visible_ && !choice_visible_ &&
+      battle_item_menu_target_active_) {
+    return;
+  }
+  if (scene_mode_ == 3 && !dialogue_visible_ && !choice_visible_ &&
+      battle_item_menu_visible_) {
+    battle_item_menu_pressed_row_ = battle_item_menu_hovered_row_;
+    battle_item_menu_cancel_pressed_ =
+        battle_item_menu_cancel_hovered_;
+    return;
+  }
   if (scene_mode_ == 3 && !dialogue_visible_ && !choice_visible_ &&
       battle_strategy_target_active_) {
     return;
@@ -6291,6 +6823,30 @@ void StoryRuntime::pointer_up() noexcept {
   if (victory_reward_visible_ || battle_condition_.active ||
       ui_media_active() || presentation_overlay_active()) return;
   if (scene_mode_ == 3 && battle_ai_active_) return;
+  if (scene_mode_ == 3 && !dialogue_visible_ && !choice_visible_ &&
+      battle_item_menu_target_active_) {
+    if (battle_hover_x_ >= 0 && battle_hover_y_ >= 0) {
+      select_battle_item_target(battle_hover_x_, battle_hover_y_);
+    }
+    return;
+  }
+  if (scene_mode_ == 3 && !dialogue_visible_ && !choice_visible_ &&
+      battle_item_menu_visible_) {
+    const auto pressed = battle_item_menu_pressed_row_;
+    const auto hovered = battle_item_menu_hovered_row_;
+    const auto cancel_pressed = battle_item_menu_cancel_pressed_;
+    const auto cancel_hovered = battle_item_menu_cancel_hovered_;
+    battle_item_menu_pressed_row_ = -1;
+    battle_item_menu_cancel_pressed_ = false;
+    if (cancel_pressed && cancel_hovered) {
+      close_battle_item_menu(true);
+      return;
+    }
+    if (pressed >= 0 && pressed == hovered) {
+      begin_battle_item_target(pressed);
+    }
+    return;
+  }
   if (scene_mode_ == 3 && !dialogue_visible_ && !choice_visible_ &&
       battle_strategy_detail_visible_) {
     const auto pressed = battle_strategy_detail_confirm_pressed_;
@@ -6333,6 +6889,10 @@ void StoryRuntime::pointer_up() noexcept {
     }
     if (pressed == 0x508) {
       open_battle_strategy_menu();
+      return;
+    }
+    if (pressed == 0x509) {
+      open_battle_item_menu();
       return;
     }
     if (pressed == 0x50b) {
@@ -6413,6 +6973,14 @@ void StoryRuntime::pointer_secondary() noexcept {
   if (victory_reward_visible_ || battle_condition_.active) return;
   if (scene_mode_ != 3) return;
   if (battle_ai_active_) return;
+  if (battle_item_menu_target_active_) {
+    cancel_battle_item_target(true);
+    return;
+  }
+  if (battle_item_menu_visible_) {
+    close_battle_item_menu(true);
+    return;
+  }
   if (battle_strategy_target_active_) {
     cancel_battle_strategy_target(true);
     return;
@@ -6462,6 +7030,16 @@ bool StoryRuntime::set_battle_actor_mp_for_testing(std::int32_t slot,
   for (std::size_t index = 0; index < 4; ++index) {
     actor.bytes[0x14 + index] = static_cast<std::uint8_t>(mp >> (index * 8));
   }
+  return true;
+}
+
+bool StoryRuntime::set_consumable_stock_for_testing(
+    std::int32_t item_id, std::uint8_t stock) noexcept {
+  if (item_id < 87 ||
+      item_id >= 87 + static_cast<std::int32_t>(consumable_stock_.size())) {
+    return false;
+  }
+  consumable_stock_[static_cast<std::size_t>(item_id - 87)] = stock;
   return true;
 }
 
