@@ -77,6 +77,12 @@ struct StoryBattleActorState {
   std::uint32_t max_hp{0};
   std::uint32_t mp{0};
   std::uint32_t max_mp{0};
+  std::uint16_t attack{0};
+  std::uint16_t defense{0};
+  std::uint16_t agility{0};
+  std::uint16_t luck{0};
+  std::uint16_t spirit{0};
+  std::uint8_t status_flags{0};
   std::uint16_t resource{0};
   std::array<std::uint8_t, 3> equipment{{0xff, 0xff, 0xff}};
   std::array<std::uint8_t, 0x24> bytes{};
@@ -93,6 +99,8 @@ class StoryRuntime {
   static constexpr std::size_t kScenarioRecordCount = 0x73;
   static constexpr std::size_t kScenarioRecordSize = 0x40;
   static constexpr std::size_t kBattleActorCount = 0x73;
+  static constexpr std::size_t kCombatScenarioCount = 58;
+  static constexpr std::size_t kCombatRecordSize = 16;
   static constexpr std::size_t kPartyIdentityCapacity = 16;
   static constexpr std::int32_t kClientWidth = 640;
   static constexpr std::int32_t kClientHeight = 440;
@@ -100,6 +108,9 @@ class StoryRuntime {
   bool load(const std::uint8_t* data, std::size_t size, std::string* error = nullptr);
   bool load_battle_data(const std::uint8_t* data, std::size_t size,
                         std::string* error = nullptr);
+  bool load_combat_data(const std::uint8_t* data, std::size_t size,
+                        std::string* error = nullptr);
+  void set_combat_scenario(std::int32_t scenario) noexcept;
   bool load_effect_learning(const std::uint8_t* data, std::size_t size) noexcept;
   void set_battle_map(std::uint16_t width, std::uint16_t height) noexcept;
   bool load_battle_terrain(const std::uint8_t* data, std::size_t size,
@@ -147,6 +158,20 @@ class StoryRuntime {
   std::int32_t battle_actor_draw_x(std::int32_t slot) const noexcept;
   std::int32_t battle_actor_draw_y(std::int32_t slot) const noexcept;
   std::int32_t battle_actor_frame(std::int32_t slot) const noexcept;
+  std::uint8_t battle_actor_terrain_adaptation(std::int32_t slot) const noexcept;
+  std::int32_t battle_attack_target_slot() const noexcept {
+    return battle_attack_target_slot_;
+  }
+  std::uint32_t battle_attack_damage() const noexcept {
+    return battle_attack_damage_;
+  }
+  std::uint32_t battle_attack_mp_damage() const noexcept {
+    return battle_attack_mp_damage_;
+  }
+  bool battle_attack_critical() const noexcept { return battle_attack_critical_; }
+  bool battle_attack_result_visible() const noexcept {
+    return battle_attack_result_visible_;
+  }
   bool battle_action_menu_visible() const noexcept {
     return battle_action_menu_visible_;
   }
@@ -287,6 +312,16 @@ class StoryRuntime {
   bool battle_actor_can_use_strategy(std::int32_t slot) const noexcept;
   void prepare_battle_action_menu() noexcept;
   void cancel_battle_interaction() noexcept;
+  void begin_battle_attack(std::int32_t target_slot) noexcept;
+  void resolve_battle_attack() noexcept;
+  std::uint32_t battle_random_draw() noexcept;
+  bool battle_random_chance(std::uint32_t percent) noexcept;
+  std::uint32_t battle_attack_chance(std::int32_t attacker_slot,
+                                     std::int32_t target_slot) const noexcept;
+  std::uint32_t battle_attack_damage_value(
+      std::int32_t attacker_slot, std::int32_t target_slot) const noexcept;
+  std::uint32_t battle_attack_modifier(std::int32_t slot,
+                                       std::uint8_t category) const noexcept;
   std::uint8_t battle_movement_budget(std::int32_t slot) const noexcept;
   std::uint8_t battle_terrain_cost(std::int32_t slot,
                                    std::uint8_t terrain) const noexcept;
@@ -370,6 +405,7 @@ class StoryRuntime {
   std::array<std::array<std::uint8_t, 8>, 0x68> equipment_items_{};
   std::array<std::uint8_t, 0x35> class_movement_{};
   std::array<std::array<std::uint8_t, 30>, 27> terrain_movement_{};
+  std::array<std::array<std::uint8_t, 30>, 27> terrain_adaptation_{};
   std::array<std::uint8_t, 0x35> class_attack_ranges_{};
   std::array<std::array<std::uint8_t, 70>, 68>
       effect_learning_{};
@@ -405,9 +441,18 @@ class StoryRuntime {
   std::int32_t battle_action_menu_hovered_{-1};
   std::int32_t battle_action_menu_pressed_{-1};
   std::uint32_t battle_next_tick_ms_{0};
+  std::int32_t battle_attack_target_slot_{-1};
+  std::uint32_t battle_attack_damage_{0};
+  std::uint32_t battle_attack_mp_damage_{0};
+  bool battle_attack_critical_{false};
+  bool battle_attack_result_visible_{false};
+  std::uint32_t battle_attack_rng_state_{0};
   std::uint16_t battle_width_{0};
   std::uint16_t battle_height_{0};
   bool battle_data_loaded_{false};
+  std::vector<std::uint8_t> combat_data_;
+  bool combat_data_loaded_{false};
+  std::int32_t combat_scenario_{-1};
   std::array<ScenarioSetupRecord, kScenarioRecordCount> scenario_records_{};
   std::array<std::uint32_t, kPartyIdentityCapacity> party_identities_{};
   std::array<std::uint32_t, 5> forced_party_identities_{};

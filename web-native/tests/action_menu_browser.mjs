@@ -226,7 +226,8 @@ try {
   assert.equal(restored.selected, -1);
   assert.deepEqual([restored.x, restored.y], [selected.worldX, selected.worldY]);
 
-  await selectFirstActor(page);
+  const moveActor = await selectFirstActor(page);
+  assert.equal(moveActor.slot, selected.slot);
   const destination = await page.evaluate((slot) => {
     const { engine } = window.caocaoWebTarget;
     const width = engine._cc_engine_story_battle_width();
@@ -246,7 +247,7 @@ try {
       };
     }
     return null;
-  }, selected.slot);
+  }, moveActor.slot);
   assert.ok(destination);
   const destinationPoint = await pagePoint(page, destination.clientX, destination.clientY);
   await page.mouse.click(destinationPoint.x, destinationPoint.y);
@@ -272,10 +273,48 @@ try {
       x: engine._cc_engine_story_battle_actor_x(slot),
       y: engine._cc_engine_story_battle_actor_y(slot),
     };
-  }, selected.slot);
+  }, moveActor.slot);
   assert.deepEqual([arrived.x, arrived.y], [destination.x, destination.y]);
   const waitAfterMove = await menuControlPoint(page, 0x50b);
-  await page.mouse.click(waitAfterMove.x, waitAfterMove.y);
+  await page.mouse.move(waitAfterMove.x, waitAfterMove.y);
+  await page.waitForTimeout(50);
+  assert.equal(
+    await page.evaluate(() =>
+      window.caocaoWebTarget.engine._cc_engine_story_battle_action_menu_hovered()),
+    0x50b,
+  );
+  await page.mouse.down();
+  const pressedWait = await page.evaluate(() => {
+    const { engine } = window.caocaoWebTarget;
+    return {
+      pressed: engine._cc_engine_story_battle_action_menu_pressed(),
+      phase: engine._cc_engine_story_battle_phase(),
+      menu: engine._cc_engine_story_battle_action_menu_visible(),
+      selected: engine._cc_engine_story_battle_selected_slot(),
+    };
+  });
+  assert.deepEqual(pressedWait, {
+    pressed: 0x50b,
+    phase: 3,
+    menu: 1,
+    selected: moveActor.slot,
+  });
+  await page.mouse.up();
+  const releasedWait = await page.evaluate((slot) => {
+    const { engine } = window.caocaoWebTarget;
+    return {
+      flags: engine._cc_engine_story_battle_actor_flags(slot),
+      phase: engine._cc_engine_story_battle_phase(),
+      menu: engine._cc_engine_story_battle_action_menu_visible(),
+      selected: engine._cc_engine_story_battle_selected_slot(),
+      pressed: engine._cc_engine_story_battle_action_menu_pressed(),
+    };
+  }, moveActor.slot);
+  assert.notEqual(releasedWait.flags & 2, 0);
+  assert.deepEqual(
+    [releasedWait.phase, releasedWait.menu, releasedWait.selected, releasedWait.pressed],
+    [0, 0, -1, -1],
+  );
   await page.waitForTimeout(100);
   const waited = await page.evaluate((slot) => {
     const { engine } = window.caocaoWebTarget;
@@ -287,12 +326,12 @@ try {
       y: engine._cc_engine_story_battle_actor_y(slot),
       flags: engine._cc_engine_story_battle_actor_flags(slot),
     };
-  }, selected.slot);
+  }, moveActor.slot);
   assert.equal(waited.phase, 0);
   assert.equal(waited.menu, 0);
   assert.equal(waited.selected, -1);
   assert.deepEqual([waited.x, waited.y], [destination.x, destination.y]);
-  assert.notEqual(waited.flags & 2, 0);
+  assert.notEqual(waited.flags & 2, 0, JSON.stringify(waited));
   assert.deepEqual(pageErrors, []);
   console.log('PASS: native action menu waits for movement, owns input, cancels, restores and waits in place');
 } finally {

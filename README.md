@@ -21,10 +21,12 @@ not used as game chrome.
 ## Current parity
 
 The clean entry currently covers startup, application menu, the R_00 opening
-story, S_00 setup, battlefield rendering, selection, movement and the beginning
-of the post-move action menu. Combat resolution, later scenarios, save/load and
-remaining modal controllers are not complete yet. New behavior must be added to
-the shared C++ core rather than implemented as a second JavaScript game.
+story, S_00 setup, battlefield rendering, selection, movement, the post-move
+action menu, ordinary attack targeting and the first native HP/MP damage
+writeback path. Native strike/result presentation, counterattacks, later
+scenarios, save/load and remaining modal controllers are not complete yet. New
+behavior must be added to the shared C++ core rather than implemented as a
+second JavaScript game.
 
 ## Run locally
 

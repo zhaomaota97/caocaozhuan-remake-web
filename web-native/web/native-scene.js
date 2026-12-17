@@ -277,6 +277,19 @@ export async function loadNativeScene(engine) {
   } finally {
     engine._free(battleDataPointer);
   }
+  const combatData = await loadBytes('combat-data.bin');
+  const combatDataPointer = engine._malloc(combatData.length);
+  try {
+    engine.HEAPU8.set(combatData, combatDataPointer);
+    if (engine._cc_engine_story_load_combat_data(
+      combatDataPointer,
+      combatData.length,
+    ) === 0) {
+      throw new Error(engine.UTF8ToString(engine._cc_engine_story_error()));
+    }
+  } finally {
+    engine._free(combatDataPointer);
+  }
   const effectLearning = await loadBytes('effect-learning.bin');
   const effectLearningPointer = engine._malloc(effectLearning.length);
   try {

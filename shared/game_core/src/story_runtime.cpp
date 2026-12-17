@@ -426,7 +426,7 @@ bool StoryRuntime::load_battle_data(const std::uint8_t* data, std::size_t size,
            (static_cast<std::uint16_t>(data[offset + 1]) << 8);
   };
   if (data == nullptr || size < 24 || std::memcmp(data, "CCBD", 4) != 0 ||
-      read_u16(4) != 2 || read_u16(6) != 0x200 || read_u16(8) != 0x48 ||
+      read_u16(4) != 3 || read_u16(6) != 0x200 || read_u16(8) != 0x48 ||
       read_u16(10) != 0x35 || read_u16(12) != 0x1b || read_u16(14) != 0x68 ||
       read_u16(16) != 8 || read_u16(18) != 0x35 || read_u16(20) != 27 ||
       read_u16(22) != 0x35) {
@@ -439,6 +439,7 @@ bool StoryRuntime::load_battle_data(const std::uint8_t* data, std::size_t size,
   auto expected = 24 + character_size + class_size + item_size +
                   class_movement_.size() +
                   terrain_movement_.size() * terrain_movement_[0].size() +
+                  terrain_adaptation_.size() * terrain_adaptation_[0].size() +
                   class_attack_ranges_.size();
   auto shape_offset = expected;
   for (std::size_t shape = 0; shape < target_shapes_.size(); ++shape) {
@@ -462,6 +463,8 @@ bool StoryRuntime::load_battle_data(const std::uint8_t* data, std::size_t size,
   offset += class_movement_.size();
   const auto terrain_size = terrain_movement_.size() * terrain_movement_[0].size();
   std::memcpy(terrain_movement_.data(), data + offset, terrain_size);
+  offset += terrain_size;
+  std::memcpy(terrain_adaptation_.data(), data + offset, terrain_size);
   offset += terrain_size;
   std::memcpy(class_attack_ranges_.data(), data + offset,
               class_attack_ranges_.size());
@@ -494,6 +497,39 @@ bool StoryRuntime::load_effect_learning(const std::uint8_t* data,
   std::memcpy(effect_learning_.data(), data, expected);
   effect_learning_loaded_ = true;
   return true;
+}
+
+bool StoryRuntime::load_combat_data(const std::uint8_t* data, std::size_t size,
+                                    std::string* error) {
+  const auto read_u16 = [data, size](std::size_t offset) -> std::uint16_t {
+    if (offset + 2 > size) return 0;
+    return static_cast<std::uint16_t>(data[offset]) |
+           (static_cast<std::uint16_t>(data[offset + 1]) << 8);
+  };
+  constexpr std::size_t kHeaderSize = 8;
+  const auto scenario_size = kBattleActorCount * kCombatRecordSize;
+  const auto expected = kHeaderSize + kCombatScenarioCount * scenario_size;
+  static constexpr std::array<std::uint8_t, 4> kMagic{{'C', 'C', 'C', 'D'}};
+  if (data == nullptr || size != expected ||
+      std::memcmp(data, kMagic.data(), kMagic.size()) != 0 ||
+      read_u16(4) != 1 || read_u16(6) != kCombatScenarioCount) {
+    if (error != nullptr) error->clear();
+    combat_data_loaded_ = false;
+    combat_data_.clear();
+    return false;
+  }
+  combat_data_.assign(data, data + size);
+  combat_data_loaded_ = true;
+  if (scene_ready_ && scene_mode_ == 3) rebuild_battle_actors();
+  return true;
+}
+
+void StoryRuntime::set_combat_scenario(std::int32_t scenario) noexcept {
+  combat_scenario_ = scenario >= 0 &&
+                             scenario < static_cast<std::int32_t>(kCombatScenarioCount)
+                         ? scenario
+                         : -1;
+  if (scene_ready_ && scene_mode_ == 3) rebuild_battle_actors();
 }
 
 void StoryRuntime::set_battle_map(std::uint16_t width,
@@ -842,7 +878,26 @@ void StoryRuntime::rebuild_battle_actors() noexcept {
     actor->bytes[7] = y;
     write_occupancy(actor, actor->bytes[4]);
   };
-  const auto sync_actor = [this, &maximum_hp, &maximum_mp](
+  const auto combat_snapshot = [this](std::uint8_t slot)
+      -> const std::uint8_t* {
+    if (!combat_data_loaded_ || combat_scenario_ < 0) return nullptr;
+    const auto scenario_size = kBattleActorCount * kCombatRecordSize;
+    const auto offset = 8 + static_cast<std::size_t>(combat_scenario_) *
+                                scenario_size + static_cast<std::size_t>(slot) *
+                                kCombatRecordSize;
+    if (offset + kCombatRecordSize > combat_data_.size() ||
+        combat_data_[offset + 1] == 0) {
+      return nullptr;
+    }
+    return combat_data_.data() + offset;
+  };
+  const auto read_combat_u16 = [](const std::uint8_t* bytes,
+                                  std::size_t offset) {
+    return static_cast<std::uint16_t>(bytes[offset]) |
+           (static_cast<std::uint16_t>(bytes[offset + 1]) << 8);
+  };
+  const auto sync_actor = [this, &maximum_hp, &maximum_mp, &combat_snapshot,
+                           &read_combat_u16](
                               StoryBattleActorState* actor) {
     actor->unit_id = static_cast<std::uint16_t>(actor->bytes[0]) |
                      (static_cast<std::uint16_t>(actor->bytes[1]) << 8);
@@ -867,6 +922,20 @@ void StoryRuntime::rebuild_battle_actors() noexcept {
                 (static_cast<std::uint32_t>(actor->bytes[0x17]) << 24);
     actor->max_hp = maximum_hp(character);
     actor->max_mp = maximum_mp(character);
+    actor->status_flags = actor->bytes[0x1e];
+    if (const auto* combat = combat_snapshot(actor->bytes[4]); combat != nullptr) {
+      actor->attack = read_combat_u16(combat, 6);
+      actor->defense = read_combat_u16(combat, 8);
+      actor->agility = read_combat_u16(combat, 10);
+      actor->luck = read_combat_u16(combat, 12);
+      actor->spirit = read_combat_u16(combat, 14);
+    } else {
+      actor->attack = character[0x15];
+      actor->defense = character[0x16];
+      actor->agility = character[0x17];
+      actor->luck = character[0x18];
+      actor->spirit = character[0x19];
+    }
   };
   const auto write_triplet = [](std::array<std::uint8_t, 0x48>* character,
                                 std::uint8_t slot, std::uint8_t item,
@@ -1040,6 +1109,11 @@ void StoryRuntime::reset_battle_interaction() noexcept {
   battle_action_menu_y_ = 0;
   battle_action_menu_hovered_ = -1;
   battle_action_menu_pressed_ = -1;
+  battle_attack_target_slot_ = -1;
+  battle_attack_damage_ = 0;
+  battle_attack_mp_damage_ = 0;
+  battle_attack_critical_ = false;
+  battle_attack_result_visible_ = false;
 }
 
 void StoryRuntime::initialize_battle_camera() noexcept {
@@ -1098,6 +1172,119 @@ bool StoryRuntime::battle_actor_has_equipment_category(
   return false;
 }
 
+std::uint32_t StoryRuntime::battle_attack_modifier(
+    std::int32_t slot, std::uint8_t category) const noexcept {
+  if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size())) return 0;
+  const auto& actor = battle_actors_[slot];
+  const auto& character = characters_[actor.unit_id & 0x1ff];
+  std::uint32_t value = 0;
+  for (std::size_t index = 0; index < 3; ++index) {
+    const auto item_id = character[0x2e + index * 3];
+    if (item_id == 0xff) continue;
+    const auto& item = equipment_items_[item_id];
+    if (index < 2 && item[1] < 0x12 && (item[1] & 1) != 0 &&
+        item[2] == category) {
+      value = item[3];
+    }
+    if (index == 2 && item[1] == category) {
+      value = static_cast<std::uint32_t>(item[4]) | (item[5] << 8);
+    }
+  }
+  return value;
+}
+
+std::uint32_t StoryRuntime::battle_random_draw() noexcept {
+  battle_attack_rng_state_ =
+      battle_attack_rng_state_ * 0x41c64e6dU + 0x3039U;
+  return (battle_attack_rng_state_ & 0x7fff0000U) >> 16;
+}
+
+bool StoryRuntime::battle_random_chance(std::uint32_t percent) noexcept {
+  return percent > 1 ? battle_random_draw() % 100 < percent : false;
+}
+
+std::uint32_t StoryRuntime::battle_attack_chance(
+    std::int32_t attacker_slot, std::int32_t target_slot) const noexcept {
+  if (attacker_slot < 0 || target_slot < 0 ||
+      attacker_slot >= static_cast<std::int32_t>(battle_actors_.size()) ||
+      target_slot >= static_cast<std::int32_t>(battle_actors_.size())) {
+    return 0;
+  }
+  const auto& attacker = battle_actors_[attacker_slot];
+  const auto& target = battle_actors_[target_slot];
+  if ((target.status_flags & 8) != 0) return 100;
+  const auto first = static_cast<std::uint32_t>(attacker.agility);
+  const auto second = static_cast<std::uint32_t>(target.agility);
+  if (second == 0) return 100;
+  std::uint32_t chance = 1;
+  if (first >= second * 2) {
+    chance = 100;
+  } else if (first < second) {
+    if (first < (second >> 1)) {
+      const auto divisor = second / 3;
+      const auto difference = first > divisor ? first - divisor : 0;
+      chance = divisor == 0 ? 30 : (difference * 0x1e) / divisor + 0x1e;
+    } else {
+      const auto divisor = second >> 1;
+      const auto difference = first > divisor ? first - divisor : 0;
+      chance = divisor == 0 ? 60 : (difference * 0x1e) / divisor + 0x3c;
+    }
+  } else {
+    chance = ((first - second) * 10) / second + 0x5a;
+  }
+  if (battle_actor_has_equipment_category(attacker_slot, 0x27)) {
+    chance = std::min<std::uint32_t>(
+        100, chance + battle_attack_modifier(attacker_slot, 0x27));
+  }
+  if (battle_actor_has_equipment_category(target_slot, 0x35)) {
+    chance -= std::min<std::uint32_t>(
+        chance, battle_attack_modifier(target_slot, 0x35));
+  }
+  if (battle_actor_has_equipment_category(target_slot, 0x37)) {
+    chance -= std::min<std::uint32_t>(
+        chance, battle_attack_modifier(target_slot, 0x37));
+  }
+  return std::min<std::uint32_t>(100, chance);
+}
+
+std::uint32_t StoryRuntime::battle_attack_damage_value(
+    std::int32_t attacker_slot, std::int32_t target_slot) const noexcept {
+  if (attacker_slot < 0 || target_slot < 0 ||
+      attacker_slot >= static_cast<std::int32_t>(battle_actors_.size()) ||
+      target_slot >= static_cast<std::int32_t>(battle_actors_.size())) {
+    return 0;
+  }
+  const auto& attacker = battle_actors_[attacker_slot];
+  const auto& target = battle_actors_[target_slot];
+  const auto attack = attacker.attack *
+                      battle_actor_terrain_adaptation(attacker_slot) / 10;
+  const auto defense = target.defense *
+                       battle_actor_terrain_adaptation(target_slot) / 10;
+  std::uint32_t value = attack < defense
+                            ? std::max<std::uint32_t>(
+                                  1, attacker.level + 25 - (defense - attack) / 2)
+                            : attacker.level + 25 + (attack - defense) / 2;
+  const auto attack_type = attacker.class_id < 0x27
+                               ? attacker.class_id / 3
+                               : attacker.class_id - 0x1a;
+  const auto defense_type = target.class_id < 0x27
+                                ? target.class_id / 3
+                                : target.class_id - 0x1a;
+  if (attack_type == 1) {
+    if (defense_type == 3) value = std::max<std::uint32_t>(1, value * 3 / 5);
+    else if (defense_type == 2 || defense_type == 5) value = value * 3 / 2;
+  } else if (attack_type == 2 || attack_type == 4 || attack_type == 5) {
+    if (defense_type == 3 || defense_type == 16 || defense_type == 17) {
+      value = value * 3 / 2;
+    }
+    value -= battle_attack_modifier(target_slot, 0x3d) * value / 100;
+  }
+  if (defense_type == 3) {
+    value += battle_attack_modifier(attacker_slot, 0x2d) * value / 100;
+  }
+  return std::min<std::uint32_t>(value, target.hp);
+}
+
 std::uint8_t StoryRuntime::battle_terrain_cost(std::int32_t slot,
                                                std::uint8_t terrain) const noexcept {
   if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size()) ||
@@ -1138,7 +1325,7 @@ std::uint8_t StoryRuntime::battle_movement_budget(std::int32_t slot) const noexc
 void StoryRuntime::select_battle_actor(std::int32_t slot) noexcept {
   if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size())) return;
   const auto& actor = battle_actors_[slot];
-  if (actor.status_class != 2 || actor.selection == 1 ||
+  if (slot >= 0x23 || actor.status_class != 2 ||
       actor.x >= battle_width_ || actor.y >= battle_height_) return;
   const auto cell_count = static_cast<std::size_t>(battle_width_) * battle_height_;
   battle_move_costs_.assign(cell_count, 0xff);
@@ -1246,7 +1433,7 @@ bool StoryRuntime::battle_actor_can_attack(std::int32_t slot) const noexcept {
       const auto target = battle_occupancy_[cell];
       if (target >= battle_actors_.size()) continue;
       const auto& actor = battle_actors_[target];
-      if (actor.status_class == 2 && actor.selection == 1) return true;
+      if (actor.status_class == 2 && target >= 0x23) return true;
     }
   }
   return false;
@@ -1397,6 +1584,13 @@ void StoryRuntime::finish_battle_movement_step() noexcept {
 }
 
 void StoryRuntime::update_battle_interaction() noexcept {
+  if (battle_phase_ == 5 && battle_selected_slot_ >= 0 &&
+      battle_attack_target_slot_ >= 0) {
+    if (static_cast<std::int32_t>(update_ms_ - battle_next_tick_ms_) >= 0) {
+      resolve_battle_attack();
+    }
+    return;
+  }
   if (battle_phase_ != 2 || battle_selected_slot_ < 0) return;
   if (static_cast<std::int32_t>(update_ms_ - battle_next_tick_ms_) < 0) return;
   auto& actor = battle_actors_[battle_selected_slot_];
@@ -1428,6 +1622,107 @@ void StoryRuntime::update_battle_interaction() noexcept {
     }
   }
   if (battle_phase_ == 2) battle_next_tick_ms_ = update_ms_ + 50;
+}
+
+void StoryRuntime::begin_battle_attack(std::int32_t target_slot) noexcept {
+  if (battle_selected_slot_ < 0 || target_slot < 0 ||
+      target_slot >= static_cast<std::int32_t>(battle_actors_.size()) ||
+      target_slot == battle_selected_slot_) {
+    return;
+  }
+  auto& attacker = battle_actors_[battle_selected_slot_];
+  const auto& target = battle_actors_[target_slot];
+  if (attacker.status_class != 2 || attacker.hp == 0 || target.status_class != 2 ||
+      target.hp == 0 || target_slot < 0x23) {
+    return;
+  }
+  const auto index = static_cast<std::size_t>(target.y) * battle_width_ + target.x;
+  if (index >= battle_attack_cells_.size() || battle_attack_cells_[index] == 0) {
+    return;
+  }
+  const auto dx = static_cast<int>(target.x) - static_cast<int>(attacker.x);
+  const auto dy = static_cast<int>(target.y) - static_cast<int>(attacker.y);
+  if (std::abs(dx) > std::abs(dy)) attacker.direction = dx > 0 ? 1 : 3;
+  else attacker.direction = dy > 0 ? 2 : 0;
+  attacker.bytes[0x0f] = attacker.direction;
+  battle_attack_target_slot_ = target_slot;
+  battle_attack_damage_ = 0;
+  battle_attack_mp_damage_ = 0;
+  battle_attack_critical_ = false;
+  battle_attack_result_visible_ = false;
+  battle_move_cells_.clear();
+  battle_move_costs_.clear();
+  battle_attack_cells_.clear();
+  battle_phase_ = 5;
+  battle_next_tick_ms_ = update_ms_ + 150;
+}
+
+void StoryRuntime::resolve_battle_attack() noexcept {
+  if (battle_selected_slot_ < 0 || battle_attack_target_slot_ < 0) return;
+  auto& attacker = battle_actors_[battle_selected_slot_];
+  auto& target = battle_actors_[battle_attack_target_slot_];
+  auto damage = battle_random_chance(
+                    battle_attack_chance(battle_selected_slot_,
+                                         battle_attack_target_slot_))
+                    ? battle_attack_damage_value(battle_selected_slot_,
+                                                 battle_attack_target_slot_)
+                    : 0;
+  if (damage != 0) {
+    const auto draw = battle_random_draw() % 7;
+    damage = draw < 3 ? std::max<std::uint32_t>(1, damage - draw)
+                      : damage - 2 + draw;
+  }
+  std::uint32_t critical_chance = 1;
+  if (battle_actor_has_equipment_category(battle_selected_slot_, 0x29)) {
+    critical_chance = 100;
+  } else if (attacker.luck >= target.luck * 3) {
+    critical_chance = 100;
+  } else if (attacker.luck >= target.luck * 2) {
+    critical_chance = target.luck == 0
+                          ? 100
+                          : 20 + (attacker.luck - target.luck * 2) * 80 /
+                                     target.luck;
+  } else if (attacker.luck >= target.luck) {
+    critical_chance = target.luck == 0
+                          ? 100
+                          : 2 + (attacker.luck - target.luck) * 18 / target.luck;
+  }
+  battle_attack_critical_ = target.hp > 0 &&
+                            battle_random_chance(critical_chance);
+  if (battle_attack_critical_) {
+    damage = battle_actor_has_equipment_category(
+                 battle_attack_target_slot_, 0x39)
+                 ? 0
+                 : damage * 3 / 2;
+  }
+  const auto mp_shield = target.mp > 0 &&
+                         battle_actor_has_equipment_category(
+                             battle_attack_target_slot_, 0x3c);
+  battle_attack_damage_ = mp_shield ? 0 : std::min(damage, target.hp);
+  battle_attack_mp_damage_ = mp_shield ? std::min(damage, target.mp) : 0;
+  target.hp -= battle_attack_damage_;
+  target.mp -= battle_attack_mp_damage_;
+  const auto write_u32 = [](std::uint8_t* bytes, std::size_t offset,
+                            std::uint32_t value) {
+    for (std::size_t index = 0; index < 4; ++index) {
+      bytes[offset + index] = static_cast<std::uint8_t>(value >> (index * 8));
+    }
+  };
+  write_u32(target.bytes.data(), 0x10, target.hp);
+  write_u32(target.bytes.data(), 0x14, target.mp);
+  if (battle_attack_damage_ != 0 || battle_attack_mp_damage_ != 0) {
+    for (const auto& effect : std::array<std::array<std::uint8_t, 2>, 4>{{
+             {{0x23, 8}}, {{0x24, 16}}, {{0x25, 2}}, {{0x26, 4}}}}) {
+      if (battle_actor_has_equipment_category(battle_selected_slot_, effect[0])) {
+        target.status_flags |= effect[1];
+        target.bytes[0x1e] |= effect[1];
+      }
+    }
+  }
+  target.bytes[0x1e] = target.status_flags;
+  target.bytes[0x0d] &= static_cast<std::uint8_t>(~0x20);
+  battle_attack_result_visible_ = true;
+  battle_phase_ = 6;
 }
 
 void StoryRuntime::cancel_battle_interaction() noexcept {
@@ -1554,7 +1849,7 @@ void StoryRuntime::update(std::uint32_t now_ms) noexcept {
   update_ms_ = now_ms;
   if (scene_mode_ == 3) {
     update_battle_interaction();
-    if (battle_phase_ == 2) return;
+    if (battle_phase_ == 2 || battle_phase_ == 5 || battle_phase_ == 6) return;
   }
   if (choice_pending_ >= 0 &&
       static_cast<std::int32_t>(now_ms - choice_ready_ms_) >= 0) {
@@ -1659,9 +1954,13 @@ void StoryRuntime::pointer_up() noexcept {
       return;
     }
     if (pressed == 0x50b) {
-      auto& actor = battle_actors_[battle_selected_slot_];
-      actor.bytes[0x0d] |= 2;
+      const auto acted_slot = battle_selected_slot_;
       reset_battle_interaction();
+      if (acted_slot >= 0 &&
+          acted_slot < static_cast<std::int32_t>(battle_actors_.size())) {
+        auto& actor = battle_actors_[acted_slot];
+        actor.bytes[0x0d] |= 2;
+      }
       return;
     }
     if (pressed == 2) {
@@ -1670,6 +1969,48 @@ void StoryRuntime::pointer_up() noexcept {
     }
     // Strategy and item child dialogs are separate native modal transactions.
     // The Resource 279 command remains open until those dialogs return.
+    return;
+  }
+  if (scene_mode_ == 3 && !dialogue_visible_ && !choice_visible_ &&
+      battle_phase_ == 6 && battle_attack_result_visible_) {
+    if (battle_attack_target_slot_ >= 0 &&
+        battle_attack_target_slot_ <
+            static_cast<std::int32_t>(battle_actors_.size())) {
+      auto& target = battle_actors_[battle_attack_target_slot_];
+      if (target.hp == 0) {
+        target.status_class = 3;
+        target.bytes[0x0c] = 3;
+        if (target.x < battle_width_ && target.y < battle_height_) {
+          battle_occupancy_[static_cast<std::size_t>(target.y) * battle_width_ +
+                            target.x] = 0xff;
+        }
+      }
+    }
+    if (battle_selected_slot_ >= 0 &&
+        battle_selected_slot_ < static_cast<std::int32_t>(battle_actors_.size())) {
+      auto& attacker = battle_actors_[battle_selected_slot_];
+      attacker.bytes[0x0d] |= 2;
+      attacker.flags = attacker.bytes[0x0d];
+    }
+    reset_battle_interaction();
+    return;
+  }
+  if (scene_mode_ == 3 && !dialogue_visible_ && !choice_visible_ &&
+      (battle_phase_ == 5 || battle_phase_ == 6)) {
+    return;
+  }
+  if (scene_mode_ == 3 && !dialogue_visible_ && !choice_visible_ &&
+      battle_phase_ == 4 && battle_hover_x_ >= 0 && battle_hover_y_ >= 0) {
+    const auto index = static_cast<std::size_t>(battle_hover_y_) * battle_width_ +
+                       battle_hover_x_;
+    if (index < battle_attack_cells_.size() &&
+        battle_attack_cells_[index] != 0 &&
+        index < battle_occupancy_.size()) {
+      const auto target = battle_occupancy_[index];
+      if (target != 0xff && target < battle_actors_.size()) {
+        begin_battle_attack(target);
+      }
+    }
     return;
   }
   if (scene_mode_ == 3 && !dialogue_visible_ && !choice_visible_ &&
@@ -2751,21 +3092,59 @@ std::int32_t StoryRuntime::battle_attack_cell(std::int32_t index) const noexcept
 }
 
 std::int32_t StoryRuntime::battle_actor_draw_x(std::int32_t slot) const noexcept {
+  if (battle_phase_ == 5 && slot == battle_selected_slot_) {
+    static constexpr std::array<int, 4> kDx{{0, 8, 0, -8}};
+    return battle_actor(slot).x * 0x30 + kDx[battle_actor(slot).direction & 3];
+  }
   return battle_phase_ == 2 && slot == battle_selected_slot_
              ? battle_actor_draw_x_
              : battle_actor(slot).x < battle_width_ ? battle_actor(slot).x * 0x30 : -0x30;
 }
 
 std::int32_t StoryRuntime::battle_actor_draw_y(std::int32_t slot) const noexcept {
+  if (battle_phase_ == 5 && slot == battle_selected_slot_) {
+    static constexpr std::array<int, 4> kDy{{-8, 0, 8, 0}};
+    return battle_actor(slot).y * 0x30 + kDy[battle_actor(slot).direction & 3];
+  }
   return battle_phase_ == 2 && slot == battle_selected_slot_
              ? battle_actor_draw_y_
              : battle_actor(slot).y < battle_height_ ? battle_actor(slot).y * 0x30 : -0x30;
 }
 
 std::int32_t StoryRuntime::battle_actor_frame(std::int32_t slot) const noexcept {
+  if ((battle_phase_ == 5 || battle_phase_ == 6) &&
+      slot == battle_selected_slot_) {
+    return 3;
+  }
+  if (battle_phase_ == 6 && battle_attack_result_visible_ &&
+      (battle_attack_damage_ != 0 || battle_attack_mp_damage_ != 0) &&
+      slot == battle_attack_target_slot_) {
+    return 3;
+  }
   return battle_phase_ == 2 && slot == battle_selected_slot_
              ? battle_actor_frame_
              : -1;
+}
+
+std::uint8_t StoryRuntime::battle_actor_terrain_adaptation(
+    std::int32_t slot) const noexcept {
+  if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size())) {
+    return 0;
+  }
+  const auto& actor = battle_actors_[slot];
+  if (actor.x >= battle_width_ || actor.y >= battle_height_) return 0;
+  if (battle_terrain_.size() !=
+      static_cast<std::size_t>(battle_width_) * battle_height_) return 0;
+  const auto class_id = actor.class_id;
+  const auto movement_type = class_id < 0x27 ? static_cast<std::size_t>(class_id / 3)
+                          : class_id < 0x35 ? static_cast<std::size_t>(class_id - 0x1a)
+                                            : std::size_t{27};
+  if (movement_type >= terrain_adaptation_.size()) return 0;
+  const auto terrain = battle_terrain_[static_cast<std::size_t>(actor.y) *
+                                       battle_width_ + actor.x];
+  if (terrain >= terrain_adaptation_[movement_type].size()) return 0;
+  const auto value = terrain_adaptation_[movement_type][terrain];
+  return value == 0xff ? 0 : value;
 }
 
 std::uint32_t StoryRuntime::scenario_record_unit_id(std::int32_t index) const noexcept {

@@ -14,7 +14,39 @@ assert.equal(
   engine.UTF8ToString(engine._cc_engine_story_error()),
 );
 engine._free(battleDataPointer);
+const combatDataBytes = await readFile(
+  new URL('../public/assets/native-scene/combat-data.bin', import.meta.url),
+);
+const combatDataPointer = engine._malloc(combatDataBytes.length);
+engine.HEAPU8.set(combatDataBytes, combatDataPointer);
+assert.equal(
+  engine._cc_engine_story_load_combat_data(combatDataPointer, combatDataBytes.length),
+  1,
+  engine.UTF8ToString(engine._cc_engine_story_error()),
+);
+engine._free(combatDataPointer);
 engine._cc_engine_story_set_battle_map(20, 20);
+const battleTerrain = await readFile(
+  new URL('../public/assets/native-scene/S_00-terrain.bin', import.meta.url),
+);
+const terrainWidth = battleTerrain[0] | (battleTerrain[1] << 8);
+const terrainHeight = battleTerrain[2] | (battleTerrain[3] << 8);
+const terrainLength = terrainWidth * terrainHeight;
+const terrainPointer = engine._malloc(terrainLength);
+engine.HEAPU8.set(battleTerrain.subarray(4), terrainPointer);
+assert.equal(
+  engine._cc_engine_story_load_battle_terrain(
+    terrainPointer,
+    terrainLength,
+    terrainWidth,
+    terrainHeight,
+  ),
+  1,
+);
+engine._free(terrainPointer);
+const terrainRules = JSON.parse(await readFile(
+  new URL('../../data/rules/terrain-movement.json', import.meta.url),
+));
 const storyBytes = await readFile(
   new URL("../public/assets/native-scene/R_00.eex", import.meta.url),
 );
@@ -282,6 +314,38 @@ for (const expected of expectedUnits.units) {
   );
   assert.equal(engine._cc_engine_story_battle_actor_max_hp(expected.slot), expected.maxHp);
   assert.equal(engine._cc_engine_story_battle_actor_max_mp(expected.slot), expected.maxMp);
+  assert.deepEqual(
+    [
+      engine._cc_engine_story_battle_actor_attack(expected.slot),
+      engine._cc_engine_story_battle_actor_defense(expected.slot),
+      engine._cc_engine_story_battle_actor_agility(expected.slot),
+      engine._cc_engine_story_battle_actor_luck(expected.slot),
+      engine._cc_engine_story_battle_actor_spirit(expected.slot),
+    ],
+    [
+      expected.combat.attack,
+      expected.combat.defense,
+      expected.combat.agility,
+      expected.combat.luck,
+      expected.combat.spirit,
+    ],
+    `S00 slot ${expected.slot} native combat attributes`,
+  );
+  if (expected.position[0] < terrainWidth && expected.position[1] < terrainHeight) {
+    const movementType = expected.classId < 0x27
+      ? Math.trunc(expected.classId / 3)
+      : expected.classId < 0x35 ? expected.classId - 0x1a : 27;
+    if (movementType < terrainRules.length) {
+      const terrainIndex = expected.position[1] * terrainWidth + expected.position[0];
+      const terrain = battleTerrain[4 + terrainIndex];
+      const nativeAdaptation = terrainRules[movementType].adaptation[terrain];
+      assert.equal(
+        engine._cc_engine_story_battle_actor_terrain_adaptation(expected.slot),
+        nativeAdaptation === 0xff ? 0 : nativeAdaptation,
+        `S00 slot ${expected.slot} terrain adaptation`,
+      );
+    }
+  }
   assert.deepEqual(
     Array.from({ length: 3 }, (_, index) =>
       engine._cc_engine_story_battle_actor_equipment(expected.slot, index)),

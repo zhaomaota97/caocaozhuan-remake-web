@@ -402,6 +402,15 @@ std::int32_t cc_engine_story_load_battle_data(const std::uint8_t* data,
              : 0;
 }
 
+std::int32_t cc_engine_story_load_combat_data(const std::uint8_t* data,
+                                               std::int32_t size) noexcept {
+  g_story_error.clear();
+  return g_application.story().load_combat_data(
+             data, static_cast<std::size_t>(size), std::addressof(g_story_error))
+             ? 1
+             : 0;
+}
+
 std::int32_t cc_engine_story_load_effect_learning(
     const std::uint8_t* data, std::int32_t size) noexcept {
   return g_application.story().load_effect_learning(
@@ -496,6 +505,36 @@ std::int32_t cc_engine_story_battle_actor_max_mp(std::int32_t slot) noexcept {
   return static_cast<std::int32_t>(g_application.story().battle_actor(slot).max_mp);
 }
 
+std::int32_t cc_engine_story_battle_actor_attack(std::int32_t slot) noexcept {
+  return g_application.story().battle_actor(slot).attack;
+}
+
+std::int32_t cc_engine_story_battle_actor_defense(std::int32_t slot) noexcept {
+  return g_application.story().battle_actor(slot).defense;
+}
+
+std::int32_t cc_engine_story_battle_actor_agility(std::int32_t slot) noexcept {
+  return g_application.story().battle_actor(slot).agility;
+}
+
+std::int32_t cc_engine_story_battle_actor_luck(std::int32_t slot) noexcept {
+  return g_application.story().battle_actor(slot).luck;
+}
+
+std::int32_t cc_engine_story_battle_actor_spirit(std::int32_t slot) noexcept {
+  return g_application.story().battle_actor(slot).spirit;
+}
+
+std::int32_t cc_engine_story_battle_actor_status_flags(
+    std::int32_t slot) noexcept {
+  return g_application.story().battle_actor(slot).status_flags;
+}
+
+std::int32_t cc_engine_story_battle_actor_terrain_adaptation(
+    std::int32_t slot) noexcept {
+  return g_application.story().battle_actor_terrain_adaptation(slot);
+}
+
 std::int32_t cc_engine_story_battle_actor_resource(std::int32_t slot) noexcept {
   return g_application.story().battle_actor(slot).resource;
 }
@@ -557,6 +596,26 @@ std::int32_t cc_engine_story_battle_actor_draw_y(std::int32_t slot) noexcept {
 
 std::int32_t cc_engine_story_battle_actor_frame(std::int32_t slot) noexcept {
   return g_application.story().battle_actor_frame(slot);
+}
+
+std::int32_t cc_engine_story_battle_attack_target() noexcept {
+  return g_application.story().battle_attack_target_slot();
+}
+
+std::int32_t cc_engine_story_battle_attack_damage() noexcept {
+  return static_cast<std::int32_t>(g_application.story().battle_attack_damage());
+}
+
+std::int32_t cc_engine_story_battle_attack_mp_damage() noexcept {
+  return static_cast<std::int32_t>(g_application.story().battle_attack_mp_damage());
+}
+
+std::int32_t cc_engine_story_battle_attack_critical() noexcept {
+  return g_application.story().battle_attack_critical() ? 1 : 0;
+}
+
+std::int32_t cc_engine_story_battle_attack_result_visible() noexcept {
+  return g_application.story().battle_attack_result_visible() ? 1 : 0;
 }
 
 std::int32_t cc_engine_story_battle_action_menu_visible() noexcept {

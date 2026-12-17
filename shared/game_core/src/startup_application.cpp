@@ -129,7 +129,9 @@ bool StartupApplication::load_queued_story(const std::uint8_t* data, std::size_t
     if (error != nullptr) *error = "no queued story";
     return false;
   }
+  const auto scenario = queued_story_selector_ / 2;
   if (!story_.load_continuation(data, size, error)) return false;
+  story_.set_combat_scenario(scenario);
   queued_story_selector_ = -1;
   queued_story_asset_.clear();
   story_completion_handled_ = false;

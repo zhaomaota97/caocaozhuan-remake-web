@@ -119,6 +119,13 @@ const terrainCosts = Buffer.concat(terrainJson.map((row, index) => {
   return Buffer.from(row.costs.map(value => value & 0xff));
 }));
 
+const terrainAdaptation = Buffer.concat(terrainJson.map((row, index) => {
+  if (row.movementType !== index || row.adaptation.length !== 30) {
+    throw new Error(`Invalid terrain adaptation row ${index}`);
+  }
+  return Buffer.from(row.adaptation.map(value => value & 0xff));
+}));
+
 const classRangeJson = JSON.parse(await readFile(
   new URL("data/rules/class-attack-ranges.json", root),
   "utf8",
@@ -153,7 +160,7 @@ const targetShapes = Buffer.concat(shapeParts);
 
 const header = Buffer.alloc(24);
 header.write("CCBD", 0, "ascii");
-header.writeUInt16LE(2, 4);
+header.writeUInt16LE(3, 4);
 header.writeUInt16LE(0x200, 6);
 header.writeUInt16LE(0x48, 8);
 header.writeUInt16LE(0x35, 10);
@@ -166,7 +173,7 @@ header.writeUInt16LE(0x35, 22);
 
 const output = Buffer.concat([
   header, characters, classGrowth, items, movement,
-  terrainCosts, classRanges, targetShapes,
+  terrainCosts, terrainAdaptation, classRanges, targetShapes,
 ]);
 const destination = new URL("web-native/public/assets/native-scene/battle-data.bin", root);
 await writeFile(destination, output);
