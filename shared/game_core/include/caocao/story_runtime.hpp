@@ -847,10 +847,13 @@ class StoryRuntime {
   std::int32_t scenario_text_size() const noexcept;
 
   std::int32_t dialogue_portrait() const noexcept { return dialogue_portrait_; }
+  bool dialogue_character_active() const noexcept {
+    return dialogue_character_active_;
+  }
   std::int32_t dialogue_panel_x() const noexcept;
   std::int32_t dialogue_panel_y() const noexcept;
-  std::int32_t dialogue_panel_width() const noexcept { return 432; }
-  std::int32_t dialogue_panel_height() const noexcept { return 96; }
+  std::int32_t dialogue_panel_width() const noexcept;
+  std::int32_t dialogue_panel_height() const noexcept;
   bool dialogue_left_pane() const noexcept { return dialogue_left_pane_; }
   const char* dialogue_speaker() const noexcept;
   const char* dialogue_text() const noexcept;
@@ -1281,6 +1284,7 @@ class StoryRuntime {
   bool scene_ready_{false};
   bool dialogue_visible_{false};
   std::uint32_t dialogue_serial_{0};
+  bool dialogue_character_active_{false};
   bool dialogue_left_pane_{false};
   std::size_t dialogue_text_page_start_{0};
   std::uint32_t dialogue_text_started_ms_{0};

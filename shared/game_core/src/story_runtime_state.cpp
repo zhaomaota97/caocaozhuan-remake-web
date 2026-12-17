@@ -474,6 +474,7 @@ bool StoryRuntime::save_state(std::vector<std::uint8_t>* data,
   writer.u32(static_cast<std::uint32_t>(dialogue_index_));
   writer.i32(dialogue_portrait_);
   writer.string(display_speaker_);
+  writer.flag(dialogue_character_active_);
   writer.u32(static_cast<std::uint32_t>(dialogue_text_page_start_));
   writer.u32(dialogue_text_started_ms_);
   writer.u32(dialogue_text_complete_ms_);
@@ -1174,7 +1175,8 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
   }
   if (version >= 23) {
     std::uint32_t page_start = 0;
-    if (!reader.u32(&page_start) ||
+    if (!reader.flag(&staged.dialogue_character_active_) ||
+        !reader.u32(&page_start) ||
         !reader.u32(&staged.dialogue_text_started_ms_) ||
         !reader.u32(&staged.dialogue_text_complete_ms_) ||
         !reader.u32(&staged.dialogue_text_ticks_) ||
@@ -1188,6 +1190,7 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
     // Version 22 saved the complete text immediately. Preserve that visible
     // state when loading an older page instead of replaying it as unread.
     staged.dialogue_text_skipped_ = true;
+    staged.dialogue_character_active_ = true;
     staged.dialogue_text_speed_ = 3;
     staged.dialogue_text_paced_ = false;
     staged.dialogue_text_complete_ms_ = 0;

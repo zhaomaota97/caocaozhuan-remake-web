@@ -24,6 +24,11 @@ constexpr std::uint32_t kDuelFlushTicks = 0x32;
 constexpr std::uint32_t kDuelCloseTicks = 0x1e;
 constexpr std::uint32_t kDuelTextTerrainTicks = 0x10 + 5;
 constexpr std::size_t kDialogueActiveRows = 3;
+constexpr std::size_t kDialogueFreeTextRows = 4;
+
+std::size_t dialogue_rows(bool character_active) noexcept {
+  return character_active ? kDialogueActiveRows : kDialogueFreeTextRows;
+}
 
 std::uint32_t duel_text_paragraph_ticks(std::uint8_t speed) noexcept {
   return speed == 0 ? 5u : speed == 1 ? 12u : speed == 2 ? 20u : 0u;
@@ -3940,6 +3945,7 @@ void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
   battle_outcome_friendly_unit_ = 0;
   scene_ready_ = false;
   dialogue_visible_ = false;
+  dialogue_character_active_ = false;
   dialogue_left_pane_ = true;
   dialogue_text_page_start_ = 0;
   dialogue_text_started_ms_ = 0;
@@ -4012,6 +4018,7 @@ void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
   dialogue_lines_.clear();
   dialogue_index_ = 0;
   dialogue_portrait_ = 0;
+  dialogue_character_active_ = false;
   dialogue_text_page_start_ = 0;
   dialogue_text_started_ms_ = 0;
   dialogue_text_complete_ms_ = 0;
@@ -9084,6 +9091,7 @@ void StoryRuntime::select_dialogue_line(std::size_t index,
   const auto unit = dialogue_speaker_override_ >= 0
                         ? static_cast<std::uint16_t>(dialogue_speaker_override_)
                         : unit_for_speaker(line.speaker);
+  dialogue_character_active_ = unit < 0x200;
   // 0x42D5F1 toggles the horizontal pane whenever the resolved character
   // record changes, and forces the left pane for character zero.
   if (dialogue_last_speaker_unit_ != unit) {
@@ -9112,7 +9120,8 @@ void StoryRuntime::select_dialogue_line(std::size_t index,
   const auto key_word = static_cast<std::uint16_t>(scenario_config_[0]) |
                         (static_cast<std::uint16_t>(scenario_config_[1]) << 8);
   if ((key_word & 0x0800u) != 0) dialogue_text_speed_ = 3;
-  const auto page = text_page(line.text, 0, kDialogueActiveRows);
+  const auto page = text_page(line.text, 0,
+                              dialogue_rows(dialogue_character_active_));
   dialogue_text_ticks_ = dialogue_page_tick_count(
       line.text, page, dialogue_text_paced_);
   dialogue_text_complete_ms_ =
@@ -9126,11 +9135,11 @@ void StoryRuntime::advance_dialogue_page(std::uint32_t started_ms) noexcept {
   if (!dialogue_visible_ || dialogue_index_ >= dialogue_lines_.size()) return;
   const auto& text = dialogue_lines_[dialogue_index_].text;
   const auto page = text_page(text, dialogue_text_page_start_,
-                              kDialogueActiveRows);
+                              dialogue_rows(dialogue_character_active_));
   if (page.end >= text.size()) return;
   dialogue_text_page_start_ = page.end;
   const auto next = text_page(text, dialogue_text_page_start_,
-                              kDialogueActiveRows);
+                              dialogue_rows(dialogue_character_active_));
   dialogue_text_started_ms_ = started_ms;
   dialogue_text_ticks_ =
       dialogue_page_tick_count(text, next, dialogue_text_paced_);
@@ -9158,7 +9167,7 @@ void StoryRuntime::update_dialogue_text(std::uint32_t now_ms) noexcept {
 
     const auto& text = dialogue_lines_[dialogue_index_].text;
     const auto page = text_page(text, dialogue_text_page_start_,
-                                kDialogueActiveRows);
+                                dialogue_rows(dialogue_character_active_));
     if (page.end < text.size()) {
       advance_dialogue_page(deadline);
       continue;
@@ -9202,7 +9211,7 @@ void StoryRuntime::advance_dialogue() noexcept {
   }
   const auto& text = dialogue_lines_[dialogue_index_].text;
   const auto page = text_page(text, dialogue_text_page_start_,
-                              kDialogueActiveRows);
+                              dialogue_rows(dialogue_character_active_));
   if (page.end < text.size()) {
     advance_dialogue_page(update_ms_);
     return;
@@ -9701,11 +9710,22 @@ std::uint32_t StoryRuntime::party_selection_selected_identity(
 std::int32_t StoryRuntime::dialogue_panel_x() const noexcept {
   // 0x42D5F1 places the 432-pixel active-character panel at +0x10 when the
   // left pane owns the portrait, otherwise at client-width - 0x1C0.
+  if (!dialogue_character_active_) return (kClientWidth >> 1) - 0xa0;
   return dialogue_left_pane_ ? 0x10 : kClientWidth - 0x1c0;
 }
 
 std::int32_t StoryRuntime::dialogue_panel_y() const noexcept {
-  return kClientHeight - 112;
+  return dialogue_character_active_
+             ? kClientHeight - 0x70
+             : ((kClientHeight - 0x5a) >> 1) - 0x10;
+}
+
+std::int32_t StoryRuntime::dialogue_panel_width() const noexcept {
+  return dialogue_character_active_ ? 0x1b0 : 0x150;
+}
+
+std::int32_t StoryRuntime::dialogue_panel_height() const noexcept {
+  return dialogue_character_active_ ? 0x60 : 0x90;
 }
 
 const char* StoryRuntime::dialogue_speaker() const noexcept {
@@ -9722,7 +9742,7 @@ std::int32_t StoryRuntime::dialogue_text_visible_length() const noexcept {
   if (!dialogue_visible_ || dialogue_index_ >= dialogue_lines_.size()) return 0;
   const auto& text = dialogue_lines_[dialogue_index_].text;
   const auto page = text_page(text, dialogue_text_page_start_,
-                              kDialogueActiveRows);
+                              dialogue_rows(dialogue_character_active_));
   if (dialogue_text_skipped_) {
     return static_cast<std::int32_t>(page.end - page.start);
   }
@@ -9753,7 +9773,7 @@ bool StoryRuntime::dialogue_text_complete() const noexcept {
   if (!dialogue_visible_ || dialogue_index_ >= dialogue_lines_.size()) return true;
   const auto& text = dialogue_lines_[dialogue_index_].text;
   const auto page = text_page(text, dialogue_text_page_start_,
-                              kDialogueActiveRows);
+                              dialogue_rows(dialogue_character_active_));
   return dialogue_text_visible_length() >=
          static_cast<std::int32_t>(page.end - page.start);
 }

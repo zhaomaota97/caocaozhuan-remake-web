@@ -3891,8 +3891,37 @@ function drawDialogue(context, engine, scene, clientX, clientY) {
   const paneRight = engine._cc_engine_story_dialogue_pane_right() !== 0;
   const panelX = clientX + engine._cc_engine_story_dialogue_x();
   const panelY = clientY + engine._cc_engine_story_dialogue_y();
+  const characterActive = engine._cc_engine_story_dialogue_character_active() !== 0;
+  const panelWidth = engine._cc_engine_story_dialogue_width();
+  const panelHeight = engine._cc_engine_story_dialogue_height();
+  const text = readString(
+    engine,
+    engine._cc_engine_story_dialogue_text(),
+    engine._cc_engine_story_dialogue_text_size(),
+  );
+  const paragraphStart = Math.max(
+    0, engine._cc_engine_story_dialogue_text_paragraph_start(),
+  );
+  const visibleLength = Math.max(
+    0, engine._cc_engine_story_dialogue_text_visible_length(),
+  );
+  const visibleEnd = Math.min(text.length, paragraphStart + visibleLength);
+  if (!characterActive) {
+    drawPanel(context, scene, panelX, panelY, panelWidth, panelHeight);
+    const color = nativePaletteRgb(scene.palette, 0xac);
+    if (visibleEnd > paragraphStart) {
+      drawGlyphBytes(
+        context, scene.nameFont, text.subarray(paragraphStart, visibleEnd),
+        panelX + 0x18, panelY + 0x1c,
+        `rgb(${color[0]},${color[1]},${color[2]})`, 0x120, 8, 0x1e,
+      );
+    }
+    context.canvas.dataset.storyDialogueTextPages =
+      `${paragraphStart}:${visibleLength}:${engine._cc_engine_story_dialogue_text_complete()}`;
+    return;
+  }
   const contentOffset = paneRight ? 0 : 0x50;
-  drawPanel(context, scene, panelX, panelY);
+  drawPanel(context, scene, panelX, panelY, panelWidth, panelHeight);
   const portraitIndex = engine._cc_engine_story_dialogue_portrait();
   const face = scene.faces.get(portraitIndex);
   if (face) {
@@ -3916,11 +3945,6 @@ function drawDialogue(context, engine, scene, clientX, clientY) {
     engine._cc_engine_story_dialogue_speaker(),
     engine._cc_engine_story_dialogue_speaker_size(),
   );
-  const text = readString(
-    engine,
-    engine._cc_engine_story_dialogue_text(),
-    engine._cc_engine_story_dialogue_text_size(),
-  );
   const speakerRgb = nativePaletteRgb(scene.palette, 0x3a);
   drawGlyphBytes(
     context, scene.nameFont, speaker, panelX + contentOffset + 16, panelY + 6,
@@ -3928,13 +3952,6 @@ function drawDialogue(context, engine, scene, clientX, clientY) {
   );
   const body = nativePaletteRgb(scene.palette, 0x1f);
   const bodyColor = `rgb(${body[0]},${body[1]},${body[2]})`;
-  const paragraphStart = Math.max(
-    0, engine._cc_engine_story_dialogue_text_paragraph_start(),
-  );
-  const visibleLength = Math.max(
-    0, engine._cc_engine_story_dialogue_text_visible_length(),
-  );
-  const visibleEnd = Math.min(text.length, paragraphStart + visibleLength);
   if (visibleEnd > paragraphStart) {
     drawGlyphBytes(
       context, scene.nameFont, text.subarray(paragraphStart, visibleEnd),
