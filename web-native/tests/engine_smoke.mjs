@@ -413,6 +413,60 @@ assert.deepEqual(
    [147, 7], [147, 0], [210, 6], [210, 0]],
 );
 assert.equal(engine._cc_engine_story_retirement_count(), 2);
+const terrainCell = Array.from({ length: terrainLength }, (_, index) => index)
+  .find((index) => battleTerrain[4 + index] !== 0x1a);
+assert.notEqual(terrainCell, undefined);
+const terrainCellX = terrainCell % terrainWidth;
+const terrainCellY = Math.trunc(terrainCell / terrainWidth);
+const terrainBefore = engine._cc_engine_story_battle_terrain(terrainCell);
+const terrainSoundSerial = engine._cc_engine_story_battle_terrain_sound_serial();
+assert.equal(
+  engine._cc_engine_story_battle_test_execute_terrain_33(
+    terrainCellX, terrainCellY, 0, 0, 0,
+  ),
+  1,
+  'opcode 33 terrain replacement executes',
+);
+assert.equal(engine._cc_engine_story_battle_terrain(terrainCell), 0x1a);
+assert.equal(
+  engine._cc_engine_story_battle_terrain_sound_serial(),
+  terrainSoundSerial + 1,
+);
+assert.equal(engine._cc_engine_story_battle_terrain_sound_id(), 0x13);
+assert.equal(
+  engine._cc_engine_story_battle_test_execute_terrain_33(
+    terrainCellX, terrainCellY, 1, 0, 0,
+  ),
+  1,
+  'opcode 33 exact restore executes',
+);
+assert.equal(engine._cc_engine_story_battle_terrain(terrainCell), terrainBefore);
+const mismatchedTerrainCell = Array.from({ length: terrainLength }, (_, index) => index)
+  .find((index) => index !== terrainCell && battleTerrain[4 + index] !== 0x1b);
+assert.notEqual(mismatchedTerrainCell, undefined);
+const mismatchedTerrainCellX = mismatchedTerrainCell % terrainWidth;
+const mismatchedTerrainCellY = Math.trunc(mismatchedTerrainCell / terrainWidth);
+assert.equal(
+  engine._cc_engine_story_battle_test_execute_terrain_33(
+    mismatchedTerrainCellX, mismatchedTerrainCellY, 0, 2, 1,
+  ),
+  1,
+);
+assert.equal(
+  engine._cc_engine_story_battle_terrain(mismatchedTerrainCell),
+  0x1b,
+);
+assert.equal(
+  engine._cc_engine_story_battle_test_execute_terrain_33(
+    mismatchedTerrainCellX, mismatchedTerrainCellY, 1, 0, 0,
+  ),
+  1,
+);
+assert.equal(
+  engine._cc_engine_story_battle_terrain(mismatchedTerrainCell),
+  0x1b,
+  'restore token zero must not consume a token-two overlay',
+);
 const presentationBytesBefore = Array.from({ length: 115 }, (_, slot) =>
   Uint8Array.from({ length: 0x24 }, (_, offset) =>
     engine._cc_engine_story_battle_test_actor_byte(slot, offset)));

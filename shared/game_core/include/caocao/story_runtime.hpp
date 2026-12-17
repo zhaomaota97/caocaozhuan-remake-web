@@ -83,6 +83,14 @@ struct StoryOrientationState {
   std::array<bool, 3> flags{};
 };
 
+struct StoryTerrainOverlayState {
+  std::uint8_t x{0xff};
+  std::uint8_t y{0xff};
+  std::uint8_t terrain{0xff};
+  std::uint8_t token{0xff};
+  std::uint8_t original{0xff};
+};
+
 struct StoryBattleActorState {
   std::uint16_t slot{0};
   std::uint16_t unit_id{0xffff};
@@ -233,6 +241,9 @@ class StoryRuntime {
       std::uint32_t direction_filter, std::uint32_t effect_kind,
       std::uint32_t value, std::uint32_t parameter9,
       std::uint32_t parameter10) noexcept;
+  bool execute_terrain_33_for_testing(
+      std::uint32_t x, std::uint32_t y, std::uint32_t variant,
+      std::uint32_t modeA, std::uint32_t modeB) noexcept;
   bool begin_battle_removal_for_testing(std::int32_t slot,
                                         std::uint8_t parameter1,
                                         std::uint8_t parameter2) noexcept;
@@ -361,6 +372,7 @@ class StoryRuntime {
   }
   const StoryBattleActorState& battle_actor(std::int32_t slot) const noexcept;
   std::uint8_t battle_occupancy(std::int32_t index) const noexcept;
+  std::uint8_t battle_terrain_at(std::int32_t index) const noexcept;
   std::int32_t battle_width() const noexcept { return battle_width_; }
   std::int32_t battle_height() const noexcept { return battle_height_; }
   std::int32_t battle_hover_x() const noexcept { return battle_hover_x_; }
@@ -447,6 +459,12 @@ class StoryRuntime {
   }
   std::int32_t battle_attack_sound_id() const noexcept {
     return battle_attack_sound_id_;
+  }
+  std::int32_t battle_terrain_sound_serial() const noexcept {
+    return battle_terrain_sound_serial_;
+  }
+  std::int32_t battle_terrain_sound_id() const noexcept {
+    return battle_terrain_sound_id_;
   }
   std::int32_t battle_stat_settlement_serial() const noexcept {
     return battle_stat_settlement_serial_;
@@ -841,6 +859,7 @@ class StoryRuntime {
   void apply_actor_setup_72(const Instruction& instruction) noexcept;
   void apply_scenario_presentation_78(
       const Instruction& instruction) noexcept;
+  void apply_terrain_33(const Instruction& instruction) noexcept;
   bool link_scenario_unit_presentation(
       std::uint16_t unit_id, std::uint8_t mode, std::uint16_t parameter3,
       std::uint8_t parameter4, std::uint8_t parameter5) noexcept;
@@ -977,6 +996,7 @@ class StoryRuntime {
   std::array<bool, 16> target_shape_full_{};
   std::vector<std::uint8_t> battle_occupancy_;
   std::vector<std::uint8_t> battle_terrain_;
+  std::array<StoryTerrainOverlayState, 0xfa> battle_terrain_overlays_{};
   std::vector<std::uint8_t> battle_move_cells_;
   std::vector<std::uint8_t> battle_move_costs_;
   std::vector<std::uint8_t> battle_attack_cells_;
@@ -1037,6 +1057,8 @@ class StoryRuntime {
   std::size_t battle_attack_frame_offset_{0};
   std::int32_t battle_attack_sound_serial_{0};
   std::int32_t battle_attack_sound_id_{-1};
+  std::int32_t battle_terrain_sound_serial_{0};
+  std::int32_t battle_terrain_sound_id_{-1};
   std::int32_t battle_stat_settlement_serial_{0};
   std::int32_t battle_stat_settlement_slot_{-1};
   std::int32_t battle_stat_settlement_hp_gain_{0};

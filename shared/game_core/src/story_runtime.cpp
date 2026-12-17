@@ -599,6 +599,7 @@ void StoryRuntime::set_battle_map(std::uint16_t width,
                                   std::uint16_t height) noexcept {
   battle_width_ = width;
   battle_height_ = height;
+  battle_terrain_overlays_.fill({});
   battle_occupancy_.assign(static_cast<std::size_t>(width) * height, 0xff);
   if (scene_ready_ && scene_mode_ == 3) rebuild_battle_actors();
 }
@@ -609,6 +610,7 @@ bool StoryRuntime::load_battle_terrain(const std::uint8_t* data, std::size_t siz
   if (data == nullptr || width == 0 || height == 0 ||
       size != static_cast<std::size_t>(width) * height) return false;
   battle_terrain_.assign(data, data + size);
+  battle_terrain_overlays_.fill({});
   battle_width_ = width;
   battle_height_ = height;
   if (scene_ready_ && scene_mode_ == 3) rebuild_battle_actors();
@@ -1199,6 +1201,7 @@ void StoryRuntime::reset_battle_interaction() noexcept {
   battle_attack_frames_.clear();
   battle_attack_frame_offset_ = 0;
   battle_attack_sound_id_ = -1;
+  battle_terrain_sound_id_ = -1;
   battle_removal_slot_ = -1;
   battle_removal_mode_ = 0;
   battle_removal_frames_.clear();
@@ -4091,6 +4094,20 @@ bool StoryRuntime::execute_scenario_presentation_78_for_testing(
   return unsupported_opcode_ < 0;
 }
 
+bool StoryRuntime::execute_terrain_33_for_testing(
+    std::uint32_t x, std::uint32_t y, std::uint32_t variant,
+    std::uint32_t modeA, std::uint32_t modeB) noexcept {
+  Instruction instruction;
+  instruction.opcode = 33;
+  instruction.arguments = {
+      {0x04, x}, {0x04, y}, {0x10, variant},
+      {0x26, modeA}, {0x26, modeB},
+  };
+  unsupported_opcode_ = -1;
+  execute_instruction(instruction);
+  return unsupported_opcode_ < 0;
+}
+
 bool StoryRuntime::begin_battle_removal_for_testing(
     std::int32_t slot, std::uint8_t parameter1,
     std::uint8_t parameter2) noexcept {
@@ -5317,6 +5334,87 @@ bool StoryRuntime::link_scenario_unit_presentation(
   return true;
 }
 
+void StoryRuntime::apply_terrain_33(const Instruction& instruction) noexcept {
+  const auto x_value = argument_word(instruction, kTagDword, 0);
+  const auto y_value = argument_word(instruction, kTagDword, 1);
+  const auto variant_value = argument_word(instruction, 0x10);
+  const auto mode_a_value = argument_word(instruction, 0x26, 0);
+  const auto mode_b_value = argument_word(instruction, 0x26, 1);
+  if (x_value == 0x80000000u || y_value == 0x80000000u ||
+      (variant_value & 0xffffu) == 0x8000u ||
+      (mode_a_value & 0xffffu) == 0x8000u ||
+      (mode_b_value & 0xffffu) == 0x8000u) {
+    unsupported_opcode_ = 33;
+    return;
+  }
+  if (scene_mode_ != 3) return;
+
+  const auto x = static_cast<std::uint8_t>(x_value & 0xffu);
+  const auto y = static_cast<std::uint8_t>(y_value & 0xffu);
+  const auto variant = static_cast<std::uint16_t>(variant_value & 0xffffu);
+  const auto mode_a = static_cast<std::uint16_t>(mode_a_value & 0xffffu) == 0xffffu
+                          ? std::uint16_t{0}
+                          : static_cast<std::uint16_t>(mode_a_value & 0xffffu);
+  const auto mode_b = static_cast<std::uint16_t>(mode_b_value & 0xffffu) == 0xffffu
+                          ? std::uint16_t{0}
+                          : static_cast<std::uint16_t>(mode_b_value & 0xffffu);
+  if (x >= battle_width_ || y >= battle_height_) return;
+  const auto index = static_cast<std::size_t>(y) * battle_width_ + x;
+  if (index >= battle_terrain_.size()) return;
+
+  if (variant == 0) {
+    // 0x456140 scans the fixed 0xFA five-byte overlay table and stops at the
+    // first free row or an existing row for this coordinate. Opcode 33 always
+    // supplies terrain 0x1A; the callee rewrites it to 0x1B for tokens 1/2.
+    // The original cell is retained for the exact-match restore path.
+    auto slot = std::find_if(
+        battle_terrain_overlays_.begin(), battle_terrain_overlays_.end(),
+        [x, y](const StoryTerrainOverlayState& row) {
+          return row.token == 0xff || (row.x == x && row.y == y);
+        });
+    if (slot == battle_terrain_overlays_.end()) return;
+    const auto token = static_cast<std::uint8_t>(mode_a & 0xffu);
+    slot->x = x;
+    slot->y = y;
+    slot->terrain = token == 0 || token >= 3
+                        ? 0x1a
+                        : 0x1b;
+    slot->token = token;
+    slot->original = battle_terrain_[index];
+    battle_terrain_[index] = slot->terrain;
+    if (mode_a != 0 && mode_b == 0) {
+      const auto camera_steps = battle_camera_path(x, y, true);
+      if (!camera_steps.empty()) {
+        battle_camera_x_ = camera_steps.back().x;
+        battle_camera_y_ = camera_steps.back().y;
+      }
+    }
+    if (mode_b == 0 && (token == 0 || token == 2)) {
+      battle_terrain_sound_id_ = 0x13;
+      ++battle_terrain_sound_serial_;
+    }
+  } else if (variant == 1) {
+    // 0x4567C1 is called with token zero. It restores only an exact coordinate
+    // and token match, then clears all five record bytes to 0xFF. The fifth
+    // opcode argument controls camera centering and is unrelated to the token.
+    auto slot = std::find_if(
+        battle_terrain_overlays_.begin(), battle_terrain_overlays_.end(),
+        [x, y](const StoryTerrainOverlayState& row) {
+          return row.x == x && row.y == y && row.token == 0;
+        });
+    if (slot == battle_terrain_overlays_.end()) return;
+    battle_terrain_[index] = slot->original;
+    *slot = {};
+    if (mode_a != 0) {
+      const auto camera_steps = battle_camera_path(x, y, true);
+      if (!camera_steps.empty()) {
+        battle_camera_x_ = camera_steps.back().x;
+        battle_camera_y_ = camera_steps.back().y;
+      }
+    }
+  }
+}
+
 void StoryRuntime::apply_scenario_presentation_78(
     const Instruction& instruction) noexcept {
   const auto mode_value = argument_word(instruction, 0x2c);
@@ -5451,6 +5549,9 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
       begin_battle_condition_26(instruction);
       return;
     }
+    case 33:
+      apply_terrain_33(instruction);
+      return;
     case 34: {
       // 0x4121ED writes the UI parameter and calls 0x42F754. The recovered
       // handler tears down the active effect presentation and requests one of
@@ -6590,6 +6691,12 @@ const StoryBattleActorState& StoryRuntime::battle_actor(
 std::uint8_t StoryRuntime::battle_occupancy(std::int32_t index) const noexcept {
   return index >= 0 && index < static_cast<std::int32_t>(battle_occupancy_.size())
              ? battle_occupancy_[index]
+             : 0xff;
+}
+
+std::uint8_t StoryRuntime::battle_terrain_at(std::int32_t index) const noexcept {
+  return index >= 0 && index < static_cast<std::int32_t>(battle_terrain_.size())
+             ? battle_terrain_[index]
              : 0xff;
 }
 

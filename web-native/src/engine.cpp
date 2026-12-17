@@ -1199,6 +1199,18 @@ std::int32_t cc_engine_story_battle_occupancy(std::int32_t index) noexcept {
   return g_application.story().battle_occupancy(index);
 }
 
+std::int32_t cc_engine_story_battle_terrain(std::int32_t index) noexcept {
+  return g_application.story().battle_terrain_at(index);
+}
+
+std::int32_t cc_engine_story_battle_terrain_sound_serial() noexcept {
+  return g_application.story().battle_terrain_sound_serial();
+}
+
+std::int32_t cc_engine_story_battle_terrain_sound_id() noexcept {
+  return g_application.story().battle_terrain_sound_id();
+}
+
 std::int32_t cc_engine_story_battle_hover_x() noexcept {
   return g_application.story().battle_hover_x();
 }
@@ -1655,6 +1667,15 @@ std::int32_t cc_engine_story_battle_test_execute_scenario_presentation_78(
              mode_value, actor_value, parameter2, parameter3, parameter4,
              parameter5, direction_filter, effect_kind, value, parameter9,
              parameter10)
+             ? 1
+             : 0;
+}
+
+std::int32_t cc_engine_story_battle_test_execute_terrain_33(
+    std::uint32_t x, std::uint32_t y, std::uint32_t variant,
+    std::uint32_t mode_a, std::uint32_t mode_b) noexcept {
+  return g_application.story().execute_terrain_33_for_testing(
+             x, y, variant, mode_a, mode_b)
              ? 1
              : 0;
 }
