@@ -206,6 +206,12 @@ class StoryRuntime {
   std::int32_t battle_attack_target_slot() const noexcept {
     return battle_attack_target_slot_;
   }
+  std::int32_t battle_attack_attacker_slot() const noexcept {
+    return battle_attack_attacker_slot_;
+  }
+  std::int32_t battle_attack_counter_depth() const noexcept {
+    return static_cast<std::int32_t>(battle_attack_counter_depth_);
+  }
   std::uint32_t battle_attack_damage() const noexcept {
     return battle_attack_damage_;
   }
@@ -413,6 +419,9 @@ class StoryRuntime {
   void apply_battle_attack_frame() noexcept;
   void finish_battle_attack_presentation() noexcept;
   void complete_battle_attack() noexcept;
+  bool battle_attack_shape_contains(std::int32_t attacker_slot,
+                                    std::int32_t target_slot) const noexcept;
+  bool begin_battle_counterattack() noexcept;
   bool begin_battle_removal(std::int32_t slot, std::uint8_t parameter1 = 0,
                             std::uint8_t parameter2 = 0) noexcept;
   void build_battle_removal_timeline(std::uint8_t mode) noexcept;
@@ -558,11 +567,14 @@ class StoryRuntime {
   std::int32_t battle_action_menu_hovered_{-1};
   std::int32_t battle_action_menu_pressed_{-1};
   std::uint32_t battle_next_tick_ms_{0};
+  std::int32_t battle_attack_root_slot_{-1};
+  std::int32_t battle_attack_attacker_slot_{-1};
   std::int32_t battle_attack_target_slot_{-1};
   std::uint32_t battle_attack_damage_{0};
   std::uint32_t battle_attack_mp_damage_{0};
   bool battle_attack_critical_{false};
   std::uint8_t battle_attack_iteration_{0};
+  std::uint8_t battle_attack_counter_depth_{0};
   bool battle_attack_result_visible_{false};
   std::uint32_t battle_attack_result_ms_{0};
   std::uint32_t battle_attack_result_hold_ms_{0};

@@ -314,6 +314,8 @@ try {
   }, approach.enemy.slot, { timeout: 2000 });
 
   const removalKinds = [];
+  const attackPairs = [[selected.slot, approach.enemy.slot]];
+  const counterDepths = [];
   let removalMode = -1;
   let removalSound = '';
   for (let step = 0; step < 80; step += 1) {
@@ -325,6 +327,9 @@ try {
       window.caocaoWebTarget.render();
       return {
         phase: engine._cc_engine_story_battle_phase(),
+        attackerSlot: engine._cc_engine_story_battle_attack_attacker(),
+        targetSlot: engine._cc_engine_story_battle_attack_target(),
+        counterDepth: engine._cc_engine_story_battle_attack_counter_depth(),
         removalMode: engine._cc_engine_story_battle_removal_mode(),
         removalKind: engine._cc_engine_story_battle_removal_frame_kind(
           engine._cc_engine_story_battle_removal_frame_offset(),
@@ -332,6 +337,13 @@ try {
         removalSound: canvas.dataset.lastBattleRemovalSound ?? '',
       };
     }, timelineTime);
+    if (state.phase === 5 && state.attackerSlot >= 0 && state.targetSlot >= 0) {
+      const last = attackPairs[attackPairs.length - 1];
+      if (last[0] !== state.attackerSlot || last[1] !== state.targetSlot) {
+        attackPairs.push([state.attackerSlot, state.targetSlot]);
+        counterDepths.push(state.counterDepth);
+      }
+    }
     if (state.phase === 7) {
       removalKinds.push(state.removalKind);
       removalMode = state.removalMode;
@@ -371,6 +383,12 @@ try {
     assert.equal(completed.targetHp, 0);
     assert.equal(completed.targetStatus, 3);
     assert.equal(completed.occupancy, 0xff);
+  } else if (result.hp > 0) {
+    assert.deepEqual(counterDepths, [1]);
+    assert.deepEqual(attackPairs, [
+      [selected.slot, approach.enemy.slot],
+      [approach.enemy.slot, selected.slot],
+    ]);
   }
   assert.equal(
     await page.locator('#game-window').getAttribute('data-battle-target-panel'),
@@ -380,6 +398,8 @@ try {
   console.log(
     `PASS: native attack hit slot ${approach.enemy.slot} for ${result.damage} HP / ` +
     `${result.mpDamage} MP${forceCombo ? ' with native two-hit repeat' : ''}` +
+    `${!lethal && result.hp > 0 ? ` and native counter ${attackPairs
+      .slice(1).map((pair) => pair.join('->')).join(',')}` : ''}` +
     `${lethal ? ' and played native death removal' : ''}`,
   );
 } finally {

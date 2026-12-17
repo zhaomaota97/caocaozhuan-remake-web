@@ -735,6 +735,14 @@ std::int32_t cc_engine_story_battle_attack_target() noexcept {
   return g_application.story().battle_attack_target_slot();
 }
 
+std::int32_t cc_engine_story_battle_attack_attacker() noexcept {
+  return g_application.story().battle_attack_attacker_slot();
+}
+
+std::int32_t cc_engine_story_battle_attack_counter_depth() noexcept {
+  return g_application.story().battle_attack_counter_depth();
+}
+
 std::int32_t cc_engine_story_battle_attack_damage() noexcept {
   return static_cast<std::int32_t>(g_application.story().battle_attack_damage());
 }

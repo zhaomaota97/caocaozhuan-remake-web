@@ -919,7 +919,7 @@ function drawBattlefield(context, engine, scene, clientX, clientY, storyActorIds
   const actors = [];
   const attackPhase = battlePhase === 5;
   const removalPhase = battlePhase === 7;
-  const attackSelected = engine._cc_engine_story_battle_selected_slot();
+  const attackSelected = engine._cc_engine_story_battle_attack_attacker();
   const attackTarget = engine._cc_engine_story_battle_attack_target();
   const removalTarget = removalPhase
     ? engine._cc_engine_story_battle_removal_slot()
@@ -1004,7 +1004,7 @@ function drawBattleAttackPresentation(context, engine, scene, clientX, clientY) 
     context.canvas.dataset.battleAttackFrameReady = '0';
     return;
   }
-  const attackerSlot = engine._cc_engine_story_battle_selected_slot();
+  const attackerSlot = engine._cc_engine_story_battle_attack_attacker();
   const defenderSlot = engine._cc_engine_story_battle_attack_target();
   if (attackerSlot < 0 || defenderSlot < 0) return;
   const cameraX = engine._cc_engine_story_battle_camera_x();

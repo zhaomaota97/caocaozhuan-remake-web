@@ -1109,11 +1109,14 @@ void StoryRuntime::reset_battle_interaction() noexcept {
   battle_action_menu_y_ = 0;
   battle_action_menu_hovered_ = -1;
   battle_action_menu_pressed_ = -1;
+  battle_attack_root_slot_ = -1;
+  battle_attack_attacker_slot_ = -1;
   battle_attack_target_slot_ = -1;
   battle_attack_damage_ = 0;
   battle_attack_mp_damage_ = 0;
   battle_attack_critical_ = false;
   battle_attack_iteration_ = 0;
+  battle_attack_counter_depth_ = 0;
   battle_attack_result_visible_ = false;
   battle_attack_result_ms_ = 0;
   battle_attack_result_hold_ms_ = 0;
@@ -1819,10 +1822,13 @@ void StoryRuntime::begin_battle_attack(std::int32_t target_slot) noexcept {
     battle_attack_defender_direction_ = dy > 0 ? 0 : 2;
   }
   battle_attack_target_slot_ = target_slot;
+  battle_attack_root_slot_ = battle_selected_slot_;
+  battle_attack_attacker_slot_ = battle_selected_slot_;
   battle_attack_damage_ = 0;
   battle_attack_mp_damage_ = 0;
   battle_attack_critical_ = false;
   battle_attack_iteration_ = 0;
+  battle_attack_counter_depth_ = 0;
   battle_attack_result_visible_ = false;
   battle_attack_result_ms_ = 0;
   battle_attack_result_hold_ms_ = 0;
@@ -1837,13 +1843,13 @@ void StoryRuntime::begin_battle_attack(std::int32_t target_slot) noexcept {
 }
 
 void StoryRuntime::resolve_battle_attack() noexcept {
-  if (battle_selected_slot_ < 0 || battle_attack_target_slot_ < 0) return;
-  auto& attacker = battle_actors_[battle_selected_slot_];
+  if (battle_attack_attacker_slot_ < 0 || battle_attack_target_slot_ < 0) return;
+  auto& attacker = battle_actors_[battle_attack_attacker_slot_];
   auto& target = battle_actors_[battle_attack_target_slot_];
   auto damage = battle_random_chance(
-                    battle_attack_chance(battle_selected_slot_,
+                    battle_attack_chance(battle_attack_attacker_slot_,
                                          battle_attack_target_slot_))
-                    ? battle_attack_damage_value(battle_selected_slot_,
+                    ? battle_attack_damage_value(battle_attack_attacker_slot_,
                                                  battle_attack_target_slot_)
                     : 0;
   if (damage != 0) {
@@ -1852,7 +1858,7 @@ void StoryRuntime::resolve_battle_attack() noexcept {
                       : damage - 2 + draw;
   }
   std::uint32_t critical_chance = 1;
-  if (battle_actor_has_equipment_category(battle_selected_slot_, 0x29)) {
+  if (battle_actor_has_equipment_category(battle_attack_attacker_slot_, 0x29)) {
     critical_chance = 100;
   } else if (attacker.luck >= target.luck * 3) {
     critical_chance = 100;
@@ -1898,8 +1904,8 @@ void StoryRuntime::resolve_battle_attack() noexcept {
 
 void StoryRuntime::build_battle_attack_timeline() noexcept {
   battle_attack_frames_.clear();
-  if (battle_selected_slot_ < 0 || battle_attack_target_slot_ < 0) return;
-  const auto& attacker = battle_actors_[battle_selected_slot_];
+  if (battle_attack_attacker_slot_ < 0 || battle_attack_target_slot_ < 0) return;
+  const auto& attacker = battle_actors_[battle_attack_attacker_slot_];
   const auto& target = battle_actors_[battle_attack_target_slot_];
   const auto movement_type = [](std::uint8_t class_id) -> std::uint8_t {
     return class_id < 0x27 ? static_cast<std::uint8_t>(class_id / 3)
@@ -2099,7 +2105,7 @@ void StoryRuntime::finish_battle_attack_presentation() noexcept {
   if (battle_attack_damage_ != 0 || battle_attack_mp_damage_ != 0) {
     for (const auto& effect : std::array<std::array<std::uint8_t, 2>, 4>{{
              {{0x23, 8}}, {{0x24, 16}}, {{0x25, 2}}, {{0x26, 4}}}}) {
-      if (battle_actor_has_equipment_category(battle_selected_slot_, effect[0])) {
+      if (battle_actor_has_equipment_category(battle_attack_attacker_slot_, effect[0])) {
         target.status_flags |= effect[1];
         target.bytes[0x1e] |= effect[1];
       }
@@ -2114,12 +2120,105 @@ void StoryRuntime::finish_battle_attack_presentation() noexcept {
   battle_phase_ = 6;
 }
 
+bool StoryRuntime::battle_attack_shape_contains(
+    std::int32_t attacker_slot, std::int32_t target_slot) const noexcept {
+  if (attacker_slot < 0 || target_slot < 0 ||
+      attacker_slot >= static_cast<std::int32_t>(battle_actors_.size()) ||
+      target_slot >= static_cast<std::int32_t>(battle_actors_.size())) {
+    return false;
+  }
+  const auto& attacker = battle_actors_[attacker_slot];
+  const auto& target = battle_actors_[target_slot];
+  if (attacker.class_id >= class_attack_ranges_.size()) return false;
+  auto attack_range = class_attack_ranges_[attacker.class_id];
+  const auto& character = characters_[attacker.unit_id & 0x1ff];
+  for (std::size_t index = 0; index < 3; ++index) {
+    const auto item_id = character[0x2e + index * 3];
+    if (item_id == 0xff) continue;
+    const auto& item = equipment_items_[item_id];
+    if (index < 2 && item[1] < 18 && (item[1] & 1) != 0 && item[2] == 42) {
+      attack_range = item[3];
+    }
+    if (index == 2 && item[1] == 42) {
+      attack_range = static_cast<std::uint8_t>(item[4] | (item[5] << 8));
+    }
+  }
+  if (attack_range == 0xff) return false;
+  const auto shape = static_cast<std::size_t>(attack_range & 0x7f);
+  if (shape >= target_shapes_.size()) return false;
+  if (target_shape_full_[shape]) return true;
+  const auto dx = static_cast<int>(target.x) - static_cast<int>(attacker.x);
+  const auto dy = static_cast<int>(target.y) - static_cast<int>(attacker.y);
+  for (const auto& offset : target_shapes_[shape]) {
+    if (offset[0] == dx && offset[1] == dy) return true;
+  }
+  return false;
+}
+
+bool StoryRuntime::begin_battle_counterattack() noexcept {
+  const auto attacker_slot = battle_attack_attacker_slot_;
+  const auto defender_slot = battle_attack_target_slot_;
+  if (battle_attack_counter_depth_ >= 2) {
+    battle_attack_counter_depth_ = 0;
+    return false;
+  }
+  if (attacker_slot < 0 || defender_slot < 0 ||
+      attacker_slot >= static_cast<std::int32_t>(battle_actors_.size()) ||
+      defender_slot >= static_cast<std::int32_t>(battle_actors_.size())) {
+    battle_attack_counter_depth_ = 0;
+    return false;
+  }
+  const auto& attacker = battle_actors_[attacker_slot];
+  const auto& defender = battle_actors_[defender_slot];
+  // 0x40639A requires category 0x28 only on reaction depth one or greater.
+  if (battle_attack_counter_depth_ != 0 &&
+      !battle_actor_has_equipment_category(defender_slot, 0x28)) {
+    battle_attack_counter_depth_ = 0;
+    return false;
+  }
+  // The current attacker's category 0x2C vetoes a counterattack. The range
+  // selector is called with the current attacker as its preferred target, so
+  // membership in the defender's native target shape is the decisive result.
+  if (defender.hp == 0 || defender.status_class != 2 ||
+      (defender.status_flags & 8) != 0 ||
+      battle_actor_has_equipment_category(attacker_slot, 0x2c) ||
+      !battle_attack_shape_contains(defender_slot, attacker_slot)) {
+    battle_attack_counter_depth_ = 0;
+    return false;
+  }
+  ++battle_attack_counter_depth_;
+  battle_attack_attacker_slot_ = defender_slot;
+  battle_attack_target_slot_ = attacker_slot;
+  auto& countering = battle_actors_[defender_slot];
+  const auto& target = battle_actors_[attacker_slot];
+  const auto dx = static_cast<int>(target.x) - static_cast<int>(countering.x);
+  const auto dy = static_cast<int>(target.y) - static_cast<int>(countering.y);
+  if (std::abs(dx) > std::abs(dy)) countering.direction = dx > 0 ? 1 : 3;
+  else countering.direction = dy > 0 ? 2 : 0;
+  countering.bytes[0x0f] = countering.direction;
+  if (std::abs(dx) > std::abs(dy)) {
+    battle_attack_defender_direction_ = dx > 0 ? 3 : 1;
+  } else {
+    battle_attack_defender_direction_ = dy > 0 ? 0 : 2;
+  }
+  battle_attack_iteration_ = 0;
+  battle_attack_result_visible_ = false;
+  battle_attack_result_ms_ = 0;
+  battle_attack_result_hold_ms_ = 0;
+  battle_attack_frames_.clear();
+  battle_attack_frame_offset_ = 0;
+  resolve_battle_attack();
+  return true;
+}
+
 void StoryRuntime::complete_battle_attack() noexcept {
-  const auto acted_slot = battle_selected_slot_;
-  if (battle_attack_iteration_ < 1 && battle_selected_slot_ >= 0 &&
-      battle_attack_target_slot_ >= 0) {
+  const auto acted_slot = battle_attack_root_slot_ >= 0
+                              ? battle_attack_root_slot_
+                              : battle_selected_slot_;
+  if (battle_attack_counter_depth_ == 0 && battle_attack_iteration_ < 1 &&
+      battle_attack_attacker_slot_ >= 0 && battle_attack_target_slot_ >= 0) {
     const auto chance = battle_attack_repeat_chance(
-        battle_selected_slot_, battle_attack_target_slot_);
+        battle_attack_attacker_slot_, battle_attack_target_slot_);
     if (battle_random_chance(chance)) {
       ++battle_attack_iteration_;
       resolve_battle_attack();
@@ -2132,9 +2231,12 @@ void StoryRuntime::complete_battle_attack() noexcept {
     auto& target = battle_actors_[battle_attack_target_slot_];
     if (target.hp == 0 && target.status_class == 2 &&
         begin_battle_removal(battle_attack_target_slot_, 0, 0)) {
+      battle_attack_counter_depth_ = 0;
       return;
     }
   }
+  if (begin_battle_counterattack()) return;
+  battle_attack_counter_depth_ = 0;
   finish_battle_action(acted_slot);
 }
 
