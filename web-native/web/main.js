@@ -1466,6 +1466,11 @@ async function start() {
     event.preventDefault();
     const point = canvasPointToClient(engine, event);
     if (engine._cc_engine_story_party_selection_pending() !== 0) return;
+    if (nativeScene.scrollUnitInfoPage(Math.sign(event.deltaY))) {
+      engine._cc_engine_set_pointer(point.x, point.y);
+      render();
+      return;
+    }
     if (engine._cc_engine_scroll_native_dialog(Math.sign(event.deltaY)) !== 0) {
       engine._cc_engine_set_pointer(point.x, point.y);
       render();

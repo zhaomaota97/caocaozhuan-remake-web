@@ -5528,6 +5528,19 @@ export async function loadNativeScene(engine) {
     }
     return canvas;
   };
+  const scrollUnitInfoPage = (direction) => {
+    if (direction === 0 || engine._cc_engine_native_dialog_resource() !== 166 ||
+        engine._cc_engine_unit_info_page() !== 2) {
+      return false;
+    }
+    const slot = engine._cc_engine_unit_info_actor_slot();
+    const count = engine._cc_engine_unit_info_strategy_count(slot);
+    const maximum = Math.max(0, count - 12);
+    const state = nativeDialogs.unitInfo.pageScroll;
+    const current = state.get(200) ?? 0;
+    state.set(200, Math.min(maximum, Math.max(0, current + Math.sign(direction))));
+    return true;
+  };
   if (engine._cc_engine_story_scene_ready()) {
     await ensureSceneBackground(
       engine._cc_engine_story_scene_mode(),
@@ -5541,6 +5554,7 @@ export async function loadNativeScene(engine) {
     get nativeScenePalette() {
       return nativeScenePalette;
     },
+    scrollUnitInfoPage,
     nativeDialogs: {
       versionInfoClient,
       versionInfoCaptionActive,
