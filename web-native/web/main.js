@@ -36,6 +36,7 @@ let music = null;
 let playbackControlHovered = false;
 let playbackControlPressed = false;
 let windowFocused = document.hasFocus();
+let windowChromeHovered = false;
 let battlePhaseTransition = null;
 let battleEntryTransition = null;
 let battleEntrySound = null;
@@ -694,6 +695,11 @@ function canvasPointToClient(engine, event) {
   };
 }
 
+function pointInNativeTitlebar(point, engine) {
+  const windowY = point.y + engine._cc_engine_client_origin_y();
+  return windowY >= 0 && windowY < 27;
+}
+
 async function start() {
   const engine = await createEngineModule({
     locateFile: (path) => assetUrl(path),
@@ -909,9 +915,12 @@ async function start() {
     canvas.dataset.playbackControl = playbackControlPressed
       ? "pressed"
       : playbackControlHovered ? "hover" : "idle";
+    canvas.dataset.windowChromeHovered = windowChromeHovered ? "1" : "0";
     const cursorMode = engine._cc_engine_story_cursor_mode();
     canvas.dataset.cursorMode = String(cursorMode);
-    canvas.style.cursor = nativeCursorStyles.get(cursorMode) ?? "default";
+    canvas.style.cursor = windowChromeHovered
+      ? "default"
+      : nativeCursorStyles.get(cursorMode) ?? "default";
   };
 
   const battlePresentationState = () => ({
@@ -1095,7 +1104,17 @@ async function start() {
   canvas.addEventListener("pointermove", (event) => {
     if (battlePresentationBlocked()) return;
     const point = canvasPointToClient(engine, event);
+    const titlebar = pointInNativeTitlebar(point, engine);
     playbackControlHovered = pointInPlaybackControl(point, engine);
+    windowChromeHovered = titlebar;
+    if (titlebar && !playbackControlHovered) {
+      stopEdgeScroll();
+      engine._cc_engine_set_pointer(-1, -1);
+      canvas.dataset.clientX = String(point.x);
+      canvas.dataset.clientY = String(point.y);
+      render();
+      return;
+    }
     if (playbackControlHovered) {
       engine._cc_engine_set_pointer(-1, -1);
       canvas.dataset.clientX = String(point.x);
@@ -1124,6 +1143,12 @@ async function start() {
       playbackControlHovered = true;
       canvas.setPointerCapture(event.pointerId);
       render();
+      return;
+    }
+    if (pointInNativeTitlebar(point, engine)) {
+      windowChromeHovered = true;
+      engine._cc_engine_set_pointer(-1, -1);
+      event.preventDefault();
       return;
     }
     canvas.setPointerCapture(event.pointerId);
@@ -1163,6 +1188,7 @@ async function start() {
     engine._cc_engine_cancel_pointer();
   });
   canvas.addEventListener("pointerleave", () => {
+    windowChromeHovered = false;
     playbackControlHovered = false;
     stopEdgeScroll();
     if (engine._cc_engine_pressed_menu() < 0) {

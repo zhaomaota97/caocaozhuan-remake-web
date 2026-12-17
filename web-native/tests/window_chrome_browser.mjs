@@ -59,6 +59,18 @@ try {
   assert.deepEqual([active.imageWidth, active.imageHeight], [646, 28]);
   assert.equal(active.differingChannels, 0, 'active caption must be native');
 
+  const canvasBox = await page.locator('#game-window').boundingBox();
+  assert.ok(canvasBox);
+  await page.mouse.move(canvasBox.x + 100, canvasBox.y + 12);
+  await page.waitForFunction(
+    () => document.querySelector('#game-window')?.dataset.windowChromeHovered === '1',
+  );
+  assert.equal(
+    await page.locator('#game-window').evaluate((canvas) => canvas.style.cursor),
+    'default',
+    'native title-bar hover must keep the arrow cursor',
+  );
+
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
   const inactive = await compareCaption(
     'assets/native/native-window-caption-inactive.png',
