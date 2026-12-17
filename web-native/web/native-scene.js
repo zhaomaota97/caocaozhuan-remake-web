@@ -3308,10 +3308,14 @@ function drawNativeUnitInfoPage(context, engine, scene, view, x, y) {
     const rect = control.nativeRectPixels;
     if (rect && ((resource === 179 && control.id === 1402) ||
         (resource === 205 && control.id === 1486))) {
+      const clientOriginX = engine._cc_engine_native_dialog_client_x() -
+        engine._cc_engine_native_dialog_x();
+      const clientOriginY = engine._cc_engine_native_dialog_client_y() -
+        engine._cc_engine_native_dialog_y();
       fillNativePattern(
         context, saveListSurface(scene, 'dialogFace'),
         x + rect[0], y + rect[1], rect[2], rect[3],
-        x + rect[0], y + rect[1],
+        x - clientOriginX + rect[0], y - clientOriginY + rect[1],
       );
     }
     nativeUnitInfoControlText(
