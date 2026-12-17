@@ -599,14 +599,32 @@ const aiBefore = Array.from({ length: 115 }, (_, slot) => ({
 }));
 assert.equal(engine._cc_engine_story_battle_test_begin_enemy_turn(), 1);
 const aiSlots = [];
+const aiSides = [];
 for (let index = 0; index < 50000 && engine._cc_engine_story_battle_ai_active(); index += 1) {
   storyTime += 50;
   engine._cc_engine_update(storyTime);
   const slot = engine._cc_engine_story_battle_ai_slot();
-  if (slot >= 0 && !aiSlots.includes(slot)) aiSlots.push(slot);
+  if (slot >= 0 && !aiSlots.includes(slot)) {
+    aiSlots.push(slot);
+    aiSides.push({
+      slot,
+      side: engine._cc_engine_story_battle_turn_side(),
+    });
+  }
+}
+for (const { slot, side } of aiSides) {
+  assert.equal(
+    side,
+    slot >= 0x23 ? 1 : 0,
+    `AI slot ${slot} reported the wrong turn side`,
+  );
 }
 assert.equal(engine._cc_engine_story_battle_ai_active(), 0);
-assert.equal(engine._cc_engine_story_battle_turn_side(), 0);
+assert.equal(
+  engine._cc_engine_story_battle_turn_side(),
+  0,
+  "the player-command state must report the friendly turn side",
+);
 // The opening side passes are initial deployments and do not advance the
 // native round counter. The first explicit enemy turn ends at round one.
 assert.equal(engine._cc_engine_story_battle_round(), 1);

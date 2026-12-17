@@ -233,7 +233,7 @@ class StoryRuntime {
   bool battle_ai_active() const noexcept { return battle_ai_active_; }
   std::int32_t battle_ai_slot() const noexcept { return battle_ai_slot_; }
   std::int32_t battle_turn_side() const noexcept {
-    return battle_ai_active_ ? 1 : 0;
+    return battle_ai_active_ && !battle_ai_friendly_ ? 1 : 0;
   }
   std::int32_t battle_round() const noexcept { return battle_round_; }
   bool scenario_opening_active() const noexcept {
