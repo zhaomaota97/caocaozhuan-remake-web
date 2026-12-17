@@ -10,7 +10,7 @@ namespace caocao::game {
 namespace {
 
 constexpr std::array<std::uint8_t, 4> kStateMagic{{'C', 'C', 'W', 'S'}};
-constexpr std::uint16_t kStateVersion = 26;
+constexpr std::uint16_t kStateVersion = 27;
 constexpr std::uint32_t kInvalidReference = 0xffffffffu;
 
 class Writer {
@@ -328,6 +328,24 @@ bool StoryRuntime::save_state(std::vector<std::uint8_t>* data,
   writer.i32(battle_action_menu_y_);
   writer.i32(battle_action_menu_hovered_);
   writer.i32(battle_action_menu_pressed_);
+  writer.flag(battle_strategy_menu_visible_);
+  write_bytes_vector(battle_strategy_menu_commands_);
+  writer.i32(battle_strategy_menu_selected_row_);
+  writer.i32(battle_strategy_menu_hovered_row_);
+  writer.i32(battle_strategy_menu_pressed_row_);
+  writer.i32(battle_strategy_menu_scroll_row_);
+  writer.flag(battle_strategy_menu_cancel_hovered_);
+  writer.flag(battle_strategy_menu_cancel_pressed_);
+  writer.i32(battle_strategy_menu_x_);
+  writer.i32(battle_strategy_menu_y_);
+  writer.i32(battle_strategy_menu_width_);
+  writer.i32(battle_strategy_menu_height_);
+  writer.i32(battle_strategy_menu_list_x_);
+  writer.i32(battle_strategy_menu_list_y_);
+  writer.i32(battle_strategy_menu_list_width_);
+  writer.i32(battle_strategy_menu_list_height_);
+  writer.i32(battle_strategy_menu_cancel_x_);
+  writer.i32(battle_strategy_menu_cancel_y_);
   writer.u32(battle_next_tick_ms_);
   writer.i32(battle_attack_root_slot_);
   writer.i32(battle_attack_attacker_slot_);
@@ -641,7 +659,7 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
        version != 13 && version != 14 && version != 15 &&
        version != 16 && version != 17 && version != 18 &&
        version != 19 && version != 20 && version != 21 && version != 22 &&
-       version != 23 && version != 24 && version != 25 &&
+       version != 23 && version != 24 && version != 25 && version != 26 &&
        version != kStateVersion)) {
     if (error != nullptr) *error = "unsupported save-state header";
     return false;
@@ -917,7 +935,56 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
       !reader.i32(&staged.battle_action_menu_x_) ||
       !reader.i32(&staged.battle_action_menu_y_) ||
       !reader.i32(&staged.battle_action_menu_hovered_) ||
-      !reader.i32(&staged.battle_action_menu_pressed_) ||
+      !reader.i32(&staged.battle_action_menu_pressed_)) {
+    return false;
+  }
+  if (version >= 27) {
+    if (!reader.flag(&staged.battle_strategy_menu_visible_) ||
+        !reader.u32(&value_u32) || value_u32 > 0x44u) {
+      return false;
+    }
+    staged.battle_strategy_menu_commands_.resize(value_u32);
+    if (!reader.bytes(staged.battle_strategy_menu_commands_.data(),
+                      staged.battle_strategy_menu_commands_.size()) ||
+        !reader.i32(&staged.battle_strategy_menu_selected_row_) ||
+        !reader.i32(&staged.battle_strategy_menu_hovered_row_) ||
+        !reader.i32(&staged.battle_strategy_menu_pressed_row_) ||
+        !reader.i32(&staged.battle_strategy_menu_scroll_row_) ||
+        !reader.flag(&staged.battle_strategy_menu_cancel_hovered_) ||
+        !reader.flag(&staged.battle_strategy_menu_cancel_pressed_) ||
+        !reader.i32(&staged.battle_strategy_menu_x_) ||
+        !reader.i32(&staged.battle_strategy_menu_y_) ||
+        !reader.i32(&staged.battle_strategy_menu_width_) ||
+        !reader.i32(&staged.battle_strategy_menu_height_) ||
+        !reader.i32(&staged.battle_strategy_menu_list_x_) ||
+        !reader.i32(&staged.battle_strategy_menu_list_y_) ||
+        !reader.i32(&staged.battle_strategy_menu_list_width_) ||
+        !reader.i32(&staged.battle_strategy_menu_list_height_) ||
+        !reader.i32(&staged.battle_strategy_menu_cancel_x_) ||
+        !reader.i32(&staged.battle_strategy_menu_cancel_y_)) {
+      return false;
+    }
+  } else {
+    staged.battle_strategy_menu_visible_ = false;
+    staged.battle_strategy_menu_commands_.clear();
+    staged.battle_strategy_menu_selected_row_ = -1;
+    staged.battle_strategy_menu_hovered_row_ = -1;
+    staged.battle_strategy_menu_pressed_row_ = -1;
+    staged.battle_strategy_menu_scroll_row_ = 0;
+    staged.battle_strategy_menu_cancel_hovered_ = false;
+    staged.battle_strategy_menu_cancel_pressed_ = false;
+    staged.battle_strategy_menu_x_ = 0;
+    staged.battle_strategy_menu_y_ = 0;
+    staged.battle_strategy_menu_width_ = 248;
+    staged.battle_strategy_menu_height_ = 293;
+    staged.battle_strategy_menu_list_x_ = 2;
+    staged.battle_strategy_menu_list_y_ = 20;
+    staged.battle_strategy_menu_list_width_ = 239;
+    staged.battle_strategy_menu_list_height_ = 240;
+    staged.battle_strategy_menu_cancel_x_ = 165;
+    staged.battle_strategy_menu_cancel_y_ = 264;
+  }
+  if (
       !reader.u32(&staged.battle_next_tick_ms_) ||
       !reader.i32(&staged.battle_attack_root_slot_) ||
       !reader.i32(&staged.battle_attack_attacker_slot_) ||

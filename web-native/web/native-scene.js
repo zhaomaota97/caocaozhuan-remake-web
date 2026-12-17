@@ -1056,6 +1056,8 @@ function saveListSurface(scene, kind) {
     ? { 20: [189, 56, 37], 21: [174, 52, 34], 22: [160, 48, 32] }
     : kind === 'selected'
       ? { 20: [18, 113, 170], 21: [17, 104, 157], 22: [16, 96, 144] }
+      : kind === 'strategyUnavailable'
+        ? { 20: [245, 245, 245], 21: [226, 226, 226], 22: [208, 208, 208] }
       : kind === 'dialogFace'
         ? { 20: [255, 255, 255], 21: [255, 255, 255], 22: [240, 240, 240] }
       : { 20: [255, 255, 255], 21: [244, 244, 244], 22: [224, 224, 224] };
@@ -2669,9 +2671,17 @@ export async function loadNativeScene(engine) {
         loadBytes('runtime-game/Unit_atk.e5'),
         loadBytes('runtime-game/Unit_spc.e5'),
         loadBytes('runtime-game/Item.e5'),
+        loadJsonAsset('strategy-menu/effects.json'),
+        loadJsonAsset('strategy-menu/header-glyphs.json'),
+        loadJsonAsset('party-setup/progress-brushes.json'),
+        Promise.all(Array.from({ length: 31 }, (_, index) =>
+          loadImageAsset(
+            `strategy-menu/mgcicon/${String(index * 2).padStart(4, '0')}.png`,
+          ))),
       ]).then(([
         movementBytes, menuClient, menuControls, menuCancel, attackBytes,
-        specialBytes, itemBytes,
+        specialBytes, itemBytes, strategyEffects, strategyHeader,
+        strategyProgressData, strategyIcons,
       ]) => {
         movementContainer = openE5Container(movementBytes);
         attackContainer = openE5Container(attackBytes);
@@ -2687,6 +2697,26 @@ export async function loadNativeScene(engine) {
           controls,
           cancelHover: menuCancel[0],
           cancelPressed: menuCancel[1],
+          strategy: {
+            effects: new Map(
+              strategyEffects.effects.map((row) => [row.effectId, row]),
+            ),
+            header: strategyHeader,
+            headerCanvases: new Map(),
+            progressBrushes: new Map(
+              Object.entries(strategyProgressData.brushes).map(([offset, encoded]) => [
+                Number(offset),
+                indexedCanvas(
+                  base64Bytes(encoded),
+                  strategyProgressData.width,
+                  strategyProgressData.height,
+                  activePalette,
+                  -1,
+                ),
+              ]),
+            ),
+            icons: new Map(strategyIcons.map((image, index) => [index, image])),
+          },
         };
         return true;
       }).catch((error) => {
@@ -4755,6 +4785,238 @@ function drawBattleActionMenu(context, engine, scene, clientX, clientY) {
   context.restore();
 }
 
+function strategyHeaderGlyph(scene, header) {
+  const assets = scene.actionMenu.strategy;
+  if (assets.headerCanvases.has(header.label)) {
+    return assets.headerCanvases.get(header.label);
+  }
+  const bytes = hexBytes(header.maskHex);
+  const canvas = document.createElement('canvas');
+  canvas.width = header.width;
+  canvas.height = header.height;
+  const context = canvas.getContext('2d');
+  const image = context.createImageData(header.width, header.height);
+  for (let y = 0; y < header.height; y += 1) {
+    for (let x = 0; x < header.width; x += 1) {
+      const source = y * header.rowBytes + (x >> 3);
+      if ((bytes[source] & (0x80 >> (x & 7))) === 0) continue;
+      const target = (y * header.width + x) * 4;
+      image.data[target] = 0;
+      image.data[target + 1] = 0;
+      image.data[target + 2] = 0;
+      image.data[target + 3] = 255;
+    }
+  }
+  context.putImageData(image, 0, 0);
+  assets.headerCanvases.set(header.label, canvas);
+  return canvas;
+}
+
+function drawStrategyMenuButton(context, x, y, width, height, label, hovered, pressed) {
+  context.fillStyle = '#ffffff';
+  context.fillRect(x, y, width, height);
+  context.fillStyle = '#a0a0a0';
+  context.fillRect(x, y, width - 1, 1);
+  context.fillRect(x, y, 1, height - 1);
+  context.fillStyle = '#696969';
+  context.fillRect(x + 1, y + height - 2, width - 2, 1);
+  context.fillRect(x + width - 2, y + 1, 1, height - 2);
+  context.fillStyle = hovered ? '#e3e3e3' : '#f0f0f0';
+  context.fillRect(x + 1, y + 1, width - 3, height - 3);
+  if (pressed) {
+    context.fillStyle = 'rgba(0,0,0,0.08)';
+    context.fillRect(x + 1, y + 1, width - 3, height - 3);
+  }
+  return { x, y, width, height, label };
+}
+
+function drawBattleStrategyMenu(context, engine, scene, clientX, clientY) {
+  if (engine._cc_engine_story_battle_strategy_menu_visible() === 0) return;
+  const strategy = scene.actionMenu?.strategy;
+  if (!strategy) return;
+  const x = clientX + engine._cc_engine_story_battle_strategy_menu_x();
+  const y = clientY + engine._cc_engine_story_battle_strategy_menu_y();
+  const width = engine._cc_engine_story_battle_strategy_menu_width();
+  const height = engine._cc_engine_story_battle_strategy_menu_height();
+  const listWidth = engine._cc_engine_story_battle_strategy_menu_list_width();
+  const listHeight = engine._cc_engine_story_battle_strategy_menu_list_height();
+  const listX = x + 3 + engine._cc_engine_story_battle_strategy_menu_list_x();
+  const listY = y + 3 + engine._cc_engine_story_battle_strategy_menu_list_y();
+  const selected = engine._cc_engine_story_battle_strategy_menu_selected_row();
+  const hovered = engine._cc_engine_story_battle_strategy_menu_hovered_row();
+  const scroll = engine._cc_engine_story_battle_strategy_menu_scroll_row();
+  const count = engine._cc_engine_story_battle_strategy_menu_count();
+  const mp = engine._cc_engine_story_battle_strategy_menu_mp();
+  const maxMp = engine._cc_engine_story_battle_strategy_menu_max_mp();
+  context.save();
+  context.imageSmoothingEnabled = false;
+  // Resource 282 uses the native borderless dialog frame. 0x465FF9 changes
+  // the window and client dimensions, while the measured 3px non-client inset
+  // remains constant.
+  context.fillStyle = '#e3e3e3';
+  context.fillRect(x, y, width, height);
+  context.fillStyle = '#ffffff';
+  context.fillRect(x + 1, y + 1, width - 2, height - 2);
+  context.fillStyle = '#696969';
+  context.fillRect(x + width - 1, y + 1, 1, height - 1);
+  context.fillRect(x + 1, y + height - 1, width - 1, 1);
+  fillNativePattern(
+    context, saveListSurface(scene, 'dialogFace'),
+    x + 3, y + 3, width - 6, height - 6, 3, 3,
+  );
+  context.fillStyle = '#ffffff';
+  context.fillRect(x + 3, y + 3, width - 6, 1);
+  context.fillRect(x + 3, y + 3, 1, height - 6);
+
+  const columnWidths = [106, 92, 37];
+  const columnX = [
+    listX + 1,
+    listX + 1 + columnWidths[0],
+    listX + 1 + columnWidths[0] + columnWidths[1],
+  ];
+  fillNativePattern(
+    context, saveListSurface(scene, 'normalEven'),
+    listX, listY, listWidth - 1, listHeight - 1, listX + 1, listY + 1,
+  );
+  context.fillStyle = '#696969';
+  context.fillRect(listX, listY, listWidth - 1, 1);
+  context.fillRect(listX, listY, 1, listHeight - 1);
+  context.fillStyle = '#ffffff';
+  context.fillRect(listX + listWidth - 1, listY, 1, listHeight - 1);
+  context.fillRect(listX, listY + listHeight - 1, listWidth, 1);
+
+  const header = strategy.header;
+  for (const column of header.columns) {
+    context.drawImage(
+      strategyHeaderGlyph(scene, column),
+      x + 3 + column.left,
+      y + 3 + header.top,
+    );
+  }
+  context.fillStyle = '#a0a0a0';
+  context.fillRect(listX + 1, listY + 18, listWidth - 3, 1);
+  context.fillStyle = '#696969';
+  context.fillRect(listX + 1, listY + 19, listWidth - 3, 1);
+  for (let column = 1; column < 3; column += 1) {
+    context.fillStyle = '#c0c0c0';
+    context.fillRect(columnX[column], listY + 18, 1, listHeight - 21);
+    context.fillStyle = '#ffffff';
+    context.fillRect(columnX[column] + 1, listY + 18, 1, listHeight - 21);
+  }
+  const rowHeight = 17;
+  const visibleRows = Math.min(count, Math.floor((listHeight - 18) / rowHeight));
+  const dialogCellWidth = scene.dialogFont.cellWidth;
+  for (let visible = 0; visible < visibleRows; visible += 1) {
+    const row = scroll + visible;
+    const effectId = engine._cc_engine_story_battle_strategy_menu_effect_id(row);
+    const effect = strategy.effects.get(effectId);
+    if (!effect) continue;
+    const rowTop = listY + 18 + visible * rowHeight;
+    const costEnabled = effect.cost <= mp;
+    const isSelected = row === selected;
+    const surface = isSelected
+      ? costEnabled
+        ? saveListSurface(scene, 'selected')
+        : saveListSurface(scene, 'strategyUnavailable')
+      : saveListSurface(scene, 'normalEven');
+    fillNativePattern(
+      context, surface, listX + 1, rowTop, listWidth - 3, rowHeight,
+      listX + 1, rowTop,
+    );
+    context.fillStyle = '#ffffff';
+    context.fillRect(listX + 1, rowTop, listWidth - 3, 1);
+    const color = isSelected && costEnabled
+      ? '#ffffff'
+      : costEnabled ? (row % 2 === 0 ? '#202020' : '#000000') : '#909090';
+    context.save();
+    context.beginPath();
+    context.rect(listX + 1, rowTop, listWidth - 3, rowHeight);
+    context.clip();
+    const icon = strategy.icons.get(effect.iconIndex);
+    if (icon) context.drawImage(icon, listX + 2, rowTop);
+    const name = encodeNativeGbkText(effect.name);
+    drawGlyphBytes(
+      context, scene.dialogFont, name, listX + 18, rowTop,
+      color, columnWidths[0] - 18, dialogCellWidth, rowHeight,
+    );
+    const effectText = encodeNativeGbkText(effect.effectText);
+    const effectWidth = nativeTextDisplayUnits(effectText) * dialogCellWidth;
+    drawGlyphBytes(
+      context, scene.dialogFont, effectText,
+      columnX[1] + Math.trunc((columnWidths[1] - effectWidth) / 2),
+      rowTop, color, columnWidths[1], dialogCellWidth, rowHeight,
+    );
+    const cost = encodeNativeGbkText(String(effect.cost));
+    const costWidth = nativeTextDisplayUnits(cost) * dialogCellWidth;
+    drawGlyphBytes(
+      context, scene.dialogFont, cost,
+      columnX[2] + columnWidths[2] - costWidth - 4, rowTop,
+      costEnabled ? color : '#800000', columnWidths[2], dialogCellWidth, rowHeight,
+    );
+    context.restore();
+  }
+
+  const nameRect = [5, 3, 42, 12];
+  const mpLabelRect = [57, 3, 15, 12];
+  const mpValueRect = [75, 3, 86, 12];
+  const selectedActor = engine._cc_engine_story_battle_strategy_menu_actor_slot();
+  if (selectedActor >= 0) {
+    const unit = engine._cc_engine_story_battle_actor_unit(selectedActor);
+    const nameBytes = scene.targetPanel.characters.get(unit) ?? hexBytes('');
+    drawGlyphBytes(
+      context, scene.nameFont, nameBytes,
+      x + 3 + nameRect[0], y + 3 + nameRect[1],
+      '#000000', nameRect[2], scene.nameFont.cellWidth, 16,
+    );
+  }
+  drawGlyphBytes(
+    context, scene.dialogFont, encodeNativeGbkText('MP'),
+    x + 3 + mpLabelRect[0], y + 3 + mpLabelRect[1],
+    '#000000', mpLabelRect[2], dialogCellWidth, 12,
+  );
+  const mpX = x + 3 + mpValueRect[0];
+  const mpY = y + 3 + mpValueRect[1];
+  const mpWidth = mpValueRect[2];
+  const mpHeight = mpValueRect[3];
+  context.fillStyle = '#a0a0a0';
+  context.fillRect(mpX, mpY, mpWidth, 1);
+  context.fillRect(mpX, mpY, 1, mpHeight);
+  context.fillStyle = '#696969';
+  context.fillRect(mpX + 1, mpY + mpHeight - 1, mpWidth - 1, 1);
+  context.fillRect(mpX + mpWidth - 1, mpY + 1, 1, mpHeight - 1);
+  context.fillStyle = '#ffffff';
+  context.fillRect(mpX + 1, mpY + 1, mpWidth - 2, mpHeight - 2);
+  const percent = maxMp <= 0 ? 0 : Math.min(1, mp / maxMp);
+  const fillWidth = Math.max(0, Math.trunc((mpWidth - 4) * percent));
+  const mpBrush = strategy.progressBrushes.get(0x40);
+  if (fillWidth > 0 && mpBrush) {
+    context.drawImage(
+      mpBrush,
+      0, 0, 8, 8, mpX + 2, mpY + 2, fillWidth, mpHeight - 4,
+    );
+  }
+  const mpText = encodeNativeGbkText(`${mp}/${maxMp}`);
+  const mpTextWidth = nativeTextDisplayUnits(mpText) * dialogCellWidth;
+  drawGlyphBytes(
+    context, scene.dialogFont, mpText,
+    mpX + mpWidth - mpTextWidth - 4, mpY + 1,
+    '#000000', mpWidth - 4, dialogCellWidth, 12,
+  );
+  const cancelX = x + 3 + engine._cc_engine_story_battle_strategy_menu_cancel_x();
+  const cancelY = y + 3 + engine._cc_engine_story_battle_strategy_menu_cancel_y();
+  const cancelHovered = engine._cc_engine_story_battle_strategy_menu_cancel_hovered() !== 0;
+  const cancelPressed = engine._cc_engine_story_battle_strategy_menu_cancel_pressed() !== 0;
+  drawStrategyMenuButton(context, cancelX, cancelY, 75, 21, '', cancelHovered, cancelPressed);
+  const cancelText = encodeNativeGbkText('\u53d6\u6d88');
+  const cancelTextWidth = nativeTextDisplayUnits(cancelText) * dialogCellWidth;
+  drawGlyphBytes(
+    context, scene.dialogFont, cancelText,
+    cancelX + Math.trunc((75 - cancelTextWidth) / 2), cancelY + 2,
+    '#000000', 75, dialogCellWidth, 17,
+  );
+  context.restore();
+}
+
 function paletteColor(scene, index, fallback = '#000000') {
   if (!scene.palette || index * 3 + 2 >= scene.palette.length) return fallback;
   const [red, green, blue] = nativePaletteRgb(scene.palette, index);
@@ -5947,6 +6209,7 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
     drawTargetResourcePanel(context, engine, scene, clientX, clientY);
     drawBattleStatSettlementPanel(context, engine, scene, clientX, clientY);
     drawBattleActionMenu(context, engine, scene, clientX, clientY);
+    drawBattleStrategyMenu(context, engine, scene, clientX, clientY);
     drawBattlePhaseTransition(context, engine, scene, clientX, clientY);
     if (scene.drawBattleOpeningBanner(context, engine, clientX, clientY)) {
       context.canvas.dataset.battleOpening = String(
@@ -6000,6 +6263,15 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
     engine._cc_engine_story_battle_action_menu_hovered(),
   );
   context.canvas.dataset.battleActionMenuReady = scene.actionMenu ? '1' : '0';
+  context.canvas.dataset.battleStrategyMenu = String(
+    engine._cc_engine_story_battle_strategy_menu_visible(),
+  );
+  context.canvas.dataset.battleStrategyRows = String(
+    engine._cc_engine_story_battle_strategy_menu_count(),
+  );
+  context.canvas.dataset.battleStrategyHover = String(
+    engine._cc_engine_story_battle_strategy_menu_hovered_row(),
+  );
   if (scene.drawBattleCondition(context, engine, clientX, clientY)) {
     context.canvas.dataset.battleCondition = String(
       engine._cc_engine_story_battle_condition_phase(),

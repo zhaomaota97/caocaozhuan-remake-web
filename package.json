@@ -31,6 +31,7 @@
     "test:window-chrome": "node ./web-native/tests/window_chrome_browser.mjs",
     "test:cursor-wheel": "node ./web-native/tests/cursor_and_wheel_browser.mjs",
     "test:action-menu": "node ./web-native/tests/action_menu_browser.mjs",
+    "test:strategy-menu": "node ./web-native/tests/strategy_menu_browser.mjs",
     "test:turn-commands": "node ./web-native/tests/battle_turn_commands_browser.mjs",
     "test:battle-phase": "node ./web-native/tests/battle_phase_transition_browser.mjs",
     "test:attack": "node ./web-native/tests/attack_browser.mjs",

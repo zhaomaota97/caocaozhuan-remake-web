@@ -1,0 +1,335 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { chromium } from 'playwright';
+
+const s00 = await readFile(
+  new URL('../public/assets/native-scene/S_00.eex', import.meta.url),
+);
+const targetUrl = process.env.CAOCAO_WEB_URL ?? 'http://127.0.0.1:5175/';
+const browser = await chromium.launch({ headless: true });
+
+async function openBattle(page) {
+  await page.goto(targetUrl, { waitUntil: 'networkidle' });
+  await page.waitForFunction(() => window.caocaoWebTarget);
+  await page.evaluate(async (bytes) => {
+    const { engine } = window.caocaoWebTarget;
+    engine._cc_engine_media_finished(0, performance.now());
+    engine._cc_engine_update(performance.now() + 3100);
+    engine._cc_engine_media_finished(1, performance.now());
+    engine._cc_engine_set_pointer(
+      engine._cc_engine_menu_button_x(0) + 1,
+      engine._cc_engine_menu_button_y(0) + 1,
+    );
+    engine._cc_engine_pointer_down();
+    engine._cc_engine_pointer_up();
+    engine._cc_engine_take_command();
+    let time = performance.now();
+    for (let step = 0; step < 30000 && !engine._cc_engine_story_choice_visible(); step += 1) {
+      if (engine._cc_engine_story_dialogue_visible()) engine._cc_engine_story_advance();
+      time += 50;
+      engine._cc_engine_update(time);
+    }
+    if (engine._cc_engine_story_choice_visible()) {
+      time += 15 * 50;
+      engine._cc_engine_update(time);
+      engine._cc_engine_set_pointer(220, 204);
+      engine._cc_engine_pointer_down();
+      engine._cc_engine_pointer_up();
+      time += 100;
+      engine._cc_engine_update(time);
+    }
+    for (let step = 0; step < 30000 && engine._cc_engine_queued_story_selector() < 0; step += 1) {
+      if (engine._cc_engine_story_dialogue_visible()) engine._cc_engine_story_advance();
+      time += 50;
+      engine._cc_engine_update(time);
+    }
+    const source = Uint8Array.from(bytes);
+    const pointer = engine._malloc(source.length);
+    engine.HEAPU8.set(source, pointer);
+    const loaded = engine._cc_engine_story_load_queued(pointer, source.length);
+    engine._free(pointer);
+    if (loaded === 0) throw new Error(engine.UTF8ToString(engine._cc_engine_story_error()));
+    for (let step = 0; step < 30000 && engine._cc_engine_story_scene_mode() !== 3; step += 1) {
+      if (engine._cc_engine_story_dialogue_visible()) engine._cc_engine_story_advance();
+      time += 50;
+      engine._cc_engine_update(time);
+    }
+    for (let step = 0; step < 30000 && engine._cc_engine_story_dialogue_visible(); step += 1) {
+      engine._cc_engine_story_advance();
+      time += 50;
+      engine._cc_engine_update(time);
+    }
+    for (let step = 0; step < 60000; step += 1) {
+      if (engine._cc_engine_story_dialogue_visible() === 0 &&
+          engine._cc_engine_story_player_command_ready() === 1) break;
+      if (engine._cc_engine_story_dialogue_visible()) engine._cc_engine_story_advance();
+      time += 50;
+      engine._cc_engine_update(time);
+    }
+    window.caocaoWebTarget.render();
+  }, [...s00]);
+  await page.waitForFunction(() => {
+    const dataset = document.querySelector('#game-window').dataset;
+    return dataset.battleActionMenuReady === '1' && dataset.battleMapReady === '1';
+  });
+}
+
+async function clientPoint(page, x, y) {
+  return page.evaluate(([clientX, clientY]) => {
+    const { engine } = window.caocaoWebTarget;
+    const canvas = document.querySelector('#game-window');
+    const bounds = canvas.getBoundingClientRect();
+    return {
+      x: bounds.left +
+        (clientX + engine._cc_engine_client_origin_x()) * bounds.width / canvas.width,
+      y: bounds.top +
+        (clientY + engine._cc_engine_client_origin_y()) * bounds.height / canvas.height,
+    };
+  }, [x, y]);
+}
+
+async function selectStrategyActor(page) {
+  const strategySource = await page.evaluate(() => {
+    const { engine, render } = window.caocaoWebTarget;
+    let slot = -1;
+    for (let index = 0; index < engine._cc_engine_story_battle_actor_count(); index += 1) {
+      if (engine._cc_engine_story_battle_actor_status(index) === 2) {
+        slot = index;
+        break;
+      }
+    }
+    if (slot < 0) return null;
+    if (engine._cc_engine_story_battle_test_set_actor_class_level(slot, 13, 5) === 0) {
+      return null;
+    }
+    engine._cc_engine_story_battle_test_set_actor_mp(slot, 999);
+    render();
+    return { slot, classId: 13, level: 5, learned: 2 };
+  });
+  assert.ok(strategySource, 'unable to prepare a native strategy actor');
+
+  const candidates = await page.evaluate((strategySourceSlot) => {
+    const { engine } = window.caocaoWebTarget;
+    const result = [];
+    for (let slot = 0; slot < engine._cc_engine_story_battle_actor_count(); slot += 1) {
+      if (engine._cc_engine_story_battle_actor_status(slot) !== 2) continue;
+      if (engine._cc_engine_story_battle_actor_selection(slot) === 1) continue;
+      const x = engine._cc_engine_story_battle_actor_x(slot);
+      const y = engine._cc_engine_story_battle_actor_y(slot);
+      if (x >= engine._cc_engine_story_battle_width() ||
+          y >= engine._cc_engine_story_battle_height()) continue;
+      result.push({
+        slot,
+        strategySource: slot === strategySourceSlot,
+        x: x * 48 - engine._cc_engine_story_battle_camera_x() + 24,
+        y: y * 48 - engine._cc_engine_story_battle_camera_y() + 64,
+      });
+    }
+    return result;
+  }, strategySource.slot);
+  assert.ok(candidates.length > 0);
+  const attempts = [];
+
+  for (const candidate of candidates) {
+    const point = await clientPoint(page, candidate.x, candidate.y);
+    await page.mouse.click(point.x, point.y);
+    await page.waitForTimeout(60);
+    const firstPhase = await page.evaluate(() =>
+      window.caocaoWebTarget.engine._cc_engine_story_battle_phase());
+    if (firstPhase === 1) {
+      await page.mouse.click(point.x, point.y);
+      await page.waitForTimeout(80);
+    }
+    const state = await page.evaluate((slot) => {
+      const { engine, render } = window.caocaoWebTarget;
+      render();
+      return {
+        classId: engine._cc_engine_story_battle_actor_class(slot),
+        level: engine._cc_engine_story_battle_actor_level(slot),
+        mp: engine._cc_engine_story_battle_actor_mp(slot),
+        phase: engine._cc_engine_story_battle_phase(),
+        menu: engine._cc_engine_story_battle_action_menu_visible(),
+        strategyEnabled: engine._cc_engine_story_battle_action_menu_enabled(0x508),
+      };
+    }, candidate.slot);
+    attempts.push({ slot: candidate.slot, firstPhase, ...state });
+    if (state.phase === 3 && state.menu === 1 && state.strategyEnabled === 1) {
+      return {
+        ...candidate,
+        point,
+        strategyEnabled: state.strategyEnabled,
+        source: strategySource,
+      };
+    }
+    await page.mouse.click(point.x, point.y, { button: 'right' });
+    await page.waitForTimeout(40);
+  }
+  return { failed: attempts };
+}
+
+async function actionMenuPoint(page, control) {
+  return page.evaluate((id) => {
+    const { engine } = window.caocaoWebTarget;
+    const top = id === 0x508 ? 23 : id === 0x50b ? 69 : 2;
+    const canvas = document.querySelector('#game-window');
+    const bounds = canvas.getBoundingClientRect();
+    const x = engine._cc_engine_story_battle_action_menu_x() + 43;
+    const y = engine._cc_engine_story_battle_action_menu_y() + 3 + top + 10;
+    return {
+      x: bounds.left +
+        (x + engine._cc_engine_client_origin_x()) * bounds.width / canvas.width,
+      y: bounds.top +
+        (y + engine._cc_engine_client_origin_y()) * bounds.height / canvas.height,
+    };
+  }, control);
+}
+
+async function strategyRowPoint(page, row) {
+  return page.evaluate((rowIndex) => {
+    const { engine } = window.caocaoWebTarget;
+    const canvas = document.querySelector('#game-window');
+    const bounds = canvas.getBoundingClientRect();
+    const x = engine._cc_engine_story_battle_strategy_menu_x() + 3 +
+      engine._cc_engine_story_battle_strategy_menu_list_x() + 24;
+    const y = engine._cc_engine_story_battle_strategy_menu_y() + 3 +
+      engine._cc_engine_story_battle_strategy_menu_list_y() + 18 +
+      rowIndex * 17 + 8;
+    return {
+      x: bounds.left +
+        (x + engine._cc_engine_client_origin_x()) * bounds.width / canvas.width,
+      y: bounds.top +
+        (y + engine._cc_engine_client_origin_y()) * bounds.height / canvas.height,
+    };
+  }, row);
+}
+
+async function strategyCancelPoint(page) {
+  return page.evaluate(() => {
+    const { engine } = window.caocaoWebTarget;
+    const canvas = document.querySelector('#game-window');
+    const bounds = canvas.getBoundingClientRect();
+    const x = engine._cc_engine_story_battle_strategy_menu_x() + 3 +
+      engine._cc_engine_story_battle_strategy_menu_cancel_x() + 24;
+    const y = engine._cc_engine_story_battle_strategy_menu_y() + 3 +
+      engine._cc_engine_story_battle_strategy_menu_cancel_y() + 10;
+    return {
+      x: bounds.left +
+        (x + engine._cc_engine_client_origin_x()) * bounds.width / canvas.width,
+      y: bounds.top +
+        (y + engine._cc_engine_client_origin_y()) * bounds.height / canvas.height,
+    };
+  });
+}
+
+try {
+  const page = await browser.newPage({ viewport: { width: 800, height: 650 } });
+  const pageErrors = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  await openBattle(page);
+
+  const actor = await selectStrategyActor(page);
+  assert.ok(actor.slot !== undefined, JSON.stringify(actor));
+  assert.equal(actor.strategyEnabled, 1);
+  const strategyPoint = await actionMenuPoint(page, 0x508);
+  await page.mouse.click(strategyPoint.x, strategyPoint.y);
+  await page.waitForTimeout(80);
+
+  const opened = await page.evaluate(() => {
+    const { engine, render } = window.caocaoWebTarget;
+    render();
+    const canvas = document.querySelector('#game-window');
+    return {
+      actionMenu: engine._cc_engine_story_battle_action_menu_visible(),
+      visible: engine._cc_engine_story_battle_strategy_menu_visible(),
+      count: engine._cc_engine_story_battle_strategy_menu_count(),
+      selected: engine._cc_engine_story_battle_strategy_menu_selected_row(),
+      hovered: engine._cc_engine_story_battle_strategy_menu_hovered_row(),
+      listHeight: engine._cc_engine_story_battle_strategy_menu_list_height(),
+      dataset: canvas.dataset.battleStrategyMenu,
+      rowDataset: canvas.dataset.battleStrategyRows,
+      effectIds: Array.from(
+        { length: engine._cc_engine_story_battle_strategy_menu_count() },
+        (_, index) => engine._cc_engine_story_battle_strategy_menu_effect_id(index),
+      ),
+    };
+  });
+  assert.equal(opened.actionMenu, 0);
+  assert.equal(opened.visible, 1);
+  assert.equal(opened.dataset, '1');
+  assert.ok(opened.count > 0);
+  assert.equal(opened.rowDataset, String(opened.count));
+  assert.equal(opened.selected, -1);
+  assert.equal(opened.hovered, -1);
+  assert.equal(new Set(opened.effectIds).size, opened.effectIds.length);
+  assert.deepEqual(opened.effectIds, [...opened.effectIds].sort((a, b) => a - b));
+  const expectedRows = Math.max(5, Math.min(opened.count, Math.floor(400 / 17)));
+  assert.equal(opened.listHeight, 240 + expectedRows * 17 + 18 - 238);
+
+  const secondRow = await strategyRowPoint(page, 1);
+  await page.mouse.move(secondRow.x, secondRow.y);
+  await page.waitForTimeout(50);
+  assert.equal(
+    await page.evaluate(() => {
+      const { engine, render } = window.caocaoWebTarget;
+      render();
+      return engine._cc_engine_story_battle_strategy_menu_hovered_row();
+    }),
+    1,
+  );
+  await page.mouse.down();
+  assert.equal(
+    await page.evaluate(() =>
+      window.caocaoWebTarget.engine._cc_engine_story_battle_strategy_menu_pressed_row()),
+    1,
+  );
+  await page.mouse.up();
+  assert.equal(
+    await page.evaluate(() =>
+      window.caocaoWebTarget.engine._cc_engine_story_battle_strategy_menu_selected_row()),
+    1,
+  );
+  assert.equal(
+    await page.evaluate(() =>
+      window.caocaoWebTarget.engine._cc_engine_story_battle_strategy_menu_visible()),
+    1,
+  );
+
+  const cancel = await strategyCancelPoint(page);
+  await page.mouse.move(cancel.x, cancel.y);
+  await page.waitForTimeout(50);
+  const cancelDebug = await page.evaluate(() => {
+    const { engine } = window.caocaoWebTarget;
+    return {
+      menuX: engine._cc_engine_story_battle_strategy_menu_x(),
+      menuY: engine._cc_engine_story_battle_strategy_menu_y(),
+      cancelX: engine._cc_engine_story_battle_strategy_menu_cancel_x(),
+      cancelY: engine._cc_engine_story_battle_strategy_menu_cancel_y(),
+      width: engine._cc_engine_story_battle_strategy_menu_width(),
+      height: engine._cc_engine_story_battle_strategy_menu_height(),
+      originX: engine._cc_engine_client_origin_x(),
+      originY: engine._cc_engine_client_origin_y(),
+    };
+  });
+  assert.equal(
+    await page.evaluate(() =>
+      window.caocaoWebTarget.engine._cc_engine_story_battle_strategy_menu_cancel_hovered()),
+    1,
+    JSON.stringify({ actor, opened, cancel, cancelDebug }),
+  );
+  await page.mouse.click(cancel.x, cancel.y);
+  await page.waitForTimeout(60);
+  const cancelled = await page.evaluate(() => {
+    const { engine, render } = window.caocaoWebTarget;
+    render();
+    return {
+      strategy: engine._cc_engine_story_battle_strategy_menu_visible(),
+      actionMenu: engine._cc_engine_story_battle_action_menu_visible(),
+      selected: engine._cc_engine_story_battle_strategy_menu_selected_row(),
+    };
+  });
+  assert.deepEqual(cancelled, { strategy: 0, actionMenu: 1, selected: -1 });
+  assert.deepEqual(pageErrors, []);
+  console.log('PASS: native strategy menu opens resource 282, owns hover/selection and restores action menu');
+} finally {
+  await browser.close();
+}

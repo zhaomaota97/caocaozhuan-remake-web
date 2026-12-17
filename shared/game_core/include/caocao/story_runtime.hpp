@@ -253,6 +253,7 @@ class StoryRuntime {
   void set_pointer(std::int32_t client_x, std::int32_t client_y) noexcept;
   bool scroll_battlefield_camera(std::int32_t horizontal,
                                  std::int32_t vertical) noexcept;
+  bool scroll_battle_strategy_menu(std::int32_t direction) noexcept;
   void pointer_down() noexcept;
   void pointer_up() noexcept;
   void pointer_secondary() noexcept;
@@ -271,6 +272,9 @@ class StoryRuntime {
       std::int32_t slot, std::uint8_t render_mode) noexcept;
   bool set_battle_actor_unit_for_testing(std::int32_t slot,
                                           std::uint16_t unit_id) noexcept;
+  bool set_battle_actor_class_level_for_testing(
+      std::int32_t slot, std::uint8_t class_id,
+      std::uint8_t level) noexcept;
   bool set_battle_actor_native_bytes_for_testing(
       std::int32_t slot, const std::uint8_t* bytes,
       std::size_t size) noexcept;
@@ -765,6 +769,66 @@ class StoryRuntime {
     return battle_action_menu_pressed_;
   }
   bool battle_action_menu_control_enabled(std::int32_t control_id) const noexcept;
+  bool battle_strategy_menu_visible() const noexcept {
+    return battle_strategy_menu_visible_;
+  }
+  std::int32_t battle_strategy_menu_count() const noexcept {
+    return static_cast<std::int32_t>(battle_strategy_menu_commands_.size());
+  }
+  std::int32_t battle_strategy_menu_effect_id(std::int32_t index) const noexcept;
+  std::int32_t battle_strategy_menu_selected_row() const noexcept {
+    return battle_strategy_menu_selected_row_;
+  }
+  std::int32_t battle_strategy_menu_hovered_row() const noexcept {
+    return battle_strategy_menu_hovered_row_;
+  }
+  std::int32_t battle_strategy_menu_pressed_row() const noexcept {
+    return battle_strategy_menu_pressed_row_;
+  }
+  std::int32_t battle_strategy_menu_scroll_row() const noexcept {
+    return battle_strategy_menu_scroll_row_;
+  }
+  bool battle_strategy_menu_cancel_hovered() const noexcept {
+    return battle_strategy_menu_cancel_hovered_;
+  }
+  bool battle_strategy_menu_cancel_pressed() const noexcept {
+    return battle_strategy_menu_cancel_pressed_;
+  }
+  std::int32_t battle_strategy_menu_x() const noexcept {
+    return battle_strategy_menu_x_;
+  }
+  std::int32_t battle_strategy_menu_y() const noexcept {
+    return battle_strategy_menu_y_;
+  }
+  std::int32_t battle_strategy_menu_width() const noexcept {
+    return battle_strategy_menu_width_;
+  }
+  std::int32_t battle_strategy_menu_height() const noexcept {
+    return battle_strategy_menu_height_;
+  }
+  std::int32_t battle_strategy_menu_list_x() const noexcept {
+    return battle_strategy_menu_list_x_;
+  }
+  std::int32_t battle_strategy_menu_list_y() const noexcept {
+    return battle_strategy_menu_list_y_;
+  }
+  std::int32_t battle_strategy_menu_list_width() const noexcept {
+    return battle_strategy_menu_list_width_;
+  }
+  std::int32_t battle_strategy_menu_list_height() const noexcept {
+    return battle_strategy_menu_list_height_;
+  }
+  std::int32_t battle_strategy_menu_cancel_x() const noexcept {
+    return battle_strategy_menu_cancel_x_;
+  }
+  std::int32_t battle_strategy_menu_cancel_y() const noexcept {
+    return battle_strategy_menu_cancel_y_;
+  }
+  std::int32_t battle_strategy_menu_mp() const noexcept;
+  std::int32_t battle_strategy_menu_max_mp() const noexcept;
+  std::int32_t battle_strategy_menu_actor_slot() const noexcept {
+    return battle_selected_slot_;
+  }
   std::uint32_t scenario_record_unit_id(std::int32_t index) const noexcept;
   std::uint32_t party_identity(std::int32_t index) const noexcept;
   bool party_selection_pending() const noexcept { return party_selection_pending_; }
@@ -1069,6 +1133,9 @@ class StoryRuntime {
   void rebuild_battle_attack_cells(std::int32_t slot) noexcept;
   bool battle_actor_can_attack(std::int32_t slot) const noexcept;
   bool battle_actor_can_use_strategy(std::int32_t slot) const noexcept;
+  void open_battle_strategy_menu() noexcept;
+  void layout_battle_strategy_menu() noexcept;
+  void close_battle_strategy_menu(bool restore_action_menu) noexcept;
   void prepare_battle_action_menu() noexcept;
   void cancel_battle_interaction() noexcept;
   void begin_battle_attack(std::int32_t target_slot) noexcept;
@@ -1430,6 +1497,24 @@ class StoryRuntime {
   std::int32_t battle_action_menu_y_{0};
   std::int32_t battle_action_menu_hovered_{-1};
   std::int32_t battle_action_menu_pressed_{-1};
+  bool battle_strategy_menu_visible_{false};
+  std::vector<std::uint8_t> battle_strategy_menu_commands_;
+  std::int32_t battle_strategy_menu_selected_row_{-1};
+  std::int32_t battle_strategy_menu_hovered_row_{-1};
+  std::int32_t battle_strategy_menu_pressed_row_{-1};
+  std::int32_t battle_strategy_menu_scroll_row_{0};
+  bool battle_strategy_menu_cancel_hovered_{false};
+  bool battle_strategy_menu_cancel_pressed_{false};
+  std::int32_t battle_strategy_menu_x_{0};
+  std::int32_t battle_strategy_menu_y_{0};
+  std::int32_t battle_strategy_menu_width_{248};
+  std::int32_t battle_strategy_menu_height_{293};
+  std::int32_t battle_strategy_menu_list_x_{2};
+  std::int32_t battle_strategy_menu_list_y_{20};
+  std::int32_t battle_strategy_menu_list_width_{239};
+  std::int32_t battle_strategy_menu_list_height_{240};
+  std::int32_t battle_strategy_menu_cancel_x_{165};
+  std::int32_t battle_strategy_menu_cancel_y_{264};
   std::uint32_t battle_next_tick_ms_{0};
   std::int32_t battle_attack_root_slot_{-1};
   std::int32_t battle_attack_attacker_slot_{-1};

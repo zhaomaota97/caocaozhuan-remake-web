@@ -1938,6 +1938,100 @@ std::int32_t cc_engine_story_battle_action_menu_enabled(
              : 0;
 }
 
+std::int32_t cc_engine_story_battle_strategy_menu_visible() noexcept {
+  return g_application.story().battle_strategy_menu_visible() ? 1 : 0;
+}
+
+std::int32_t cc_engine_story_battle_strategy_menu_count() noexcept {
+  return g_application.story().battle_strategy_menu_count();
+}
+
+std::int32_t cc_engine_story_battle_strategy_menu_effect_id(
+    std::int32_t index) noexcept {
+  return g_application.story().battle_strategy_menu_effect_id(index);
+}
+
+std::int32_t cc_engine_story_battle_strategy_menu_selected_row() noexcept {
+  return g_application.story().battle_strategy_menu_selected_row();
+}
+
+std::int32_t cc_engine_story_battle_strategy_menu_hovered_row() noexcept {
+  return g_application.story().battle_strategy_menu_hovered_row();
+}
+
+std::int32_t cc_engine_story_battle_strategy_menu_pressed_row() noexcept {
+  return g_application.story().battle_strategy_menu_pressed_row();
+}
+
+std::int32_t cc_engine_story_battle_strategy_menu_scroll_row() noexcept {
+  return g_application.story().battle_strategy_menu_scroll_row();
+}
+
+std::int32_t cc_engine_story_battle_strategy_menu_cancel_hovered() noexcept {
+  return g_application.story().battle_strategy_menu_cancel_hovered() ? 1 : 0;
+}
+
+std::int32_t cc_engine_story_battle_strategy_menu_cancel_pressed() noexcept {
+  return g_application.story().battle_strategy_menu_cancel_pressed() ? 1 : 0;
+}
+
+std::int32_t cc_engine_story_battle_strategy_menu_x() noexcept {
+  return g_application.story().battle_strategy_menu_x();
+}
+
+std::int32_t cc_engine_story_battle_strategy_menu_y() noexcept {
+  return g_application.story().battle_strategy_menu_y();
+}
+
+std::int32_t cc_engine_story_battle_strategy_menu_width() noexcept {
+  return g_application.story().battle_strategy_menu_width();
+}
+
+std::int32_t cc_engine_story_battle_strategy_menu_height() noexcept {
+  return g_application.story().battle_strategy_menu_height();
+}
+
+std::int32_t cc_engine_story_battle_strategy_menu_list_x() noexcept {
+  return g_application.story().battle_strategy_menu_list_x();
+}
+
+std::int32_t cc_engine_story_battle_strategy_menu_list_y() noexcept {
+  return g_application.story().battle_strategy_menu_list_y();
+}
+
+std::int32_t cc_engine_story_battle_strategy_menu_list_width() noexcept {
+  return g_application.story().battle_strategy_menu_list_width();
+}
+
+std::int32_t cc_engine_story_battle_strategy_menu_list_height() noexcept {
+  return g_application.story().battle_strategy_menu_list_height();
+}
+
+std::int32_t cc_engine_story_battle_strategy_menu_cancel_x() noexcept {
+  return g_application.story().battle_strategy_menu_cancel_x();
+}
+
+std::int32_t cc_engine_story_battle_strategy_menu_cancel_y() noexcept {
+  return g_application.story().battle_strategy_menu_cancel_y();
+}
+
+std::int32_t cc_engine_story_battle_strategy_menu_mp() noexcept {
+  return g_application.story().battle_strategy_menu_mp();
+}
+
+std::int32_t cc_engine_story_battle_strategy_menu_max_mp() noexcept {
+  return g_application.story().battle_strategy_menu_max_mp();
+}
+
+std::int32_t cc_engine_story_battle_strategy_menu_actor_slot() noexcept {
+  return g_application.story().battle_strategy_menu_actor_slot();
+}
+
+std::int32_t cc_engine_story_battle_strategy_menu_scroll(
+    std::int32_t direction) noexcept {
+  return g_application.story().scroll_battle_strategy_menu(direction) ? 1 : 0;
+}
+
 void cc_engine_story_pointer_secondary() noexcept {
   g_application.story().pointer_secondary();
 }
@@ -2006,6 +2100,15 @@ std::int32_t cc_engine_story_battle_test_set_actor_unit(
     std::int32_t slot, std::int32_t unit_id) noexcept {
   return g_application.story().set_battle_actor_unit_for_testing(
              slot, static_cast<std::uint16_t>(unit_id))
+             ? 1
+             : 0;
+}
+
+std::int32_t cc_engine_story_battle_test_set_actor_class_level(
+    std::int32_t slot, std::int32_t class_id, std::int32_t level) noexcept {
+  return g_application.story().set_battle_actor_class_level_for_testing(
+             slot, static_cast<std::uint8_t>(class_id),
+             static_cast<std::uint8_t>(level))
              ? 1
              : 0;
 }

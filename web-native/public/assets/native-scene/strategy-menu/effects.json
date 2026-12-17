@@ -1,0 +1,575 @@
+{
+  "source": "data/mappings/effects.csv; record bytes +0x0E/+0x0F/+0x10",
+  "effectLabels": [
+    "攻击(火)",
+    "攻击(水)",
+    "攻击(地)",
+    "攻击(风)",
+    "攻击",
+    "吸收HP",
+    "吸收MP",
+    "能力下降",
+    "防御下降",
+    "敏捷下降",
+    "士气下降",
+    "能力上升",
+    "防御上升",
+    "敏捷上升",
+    "士气上升",
+    "混乱",
+    "中毒",
+    "麻痹",
+    "封咒",
+    "恢复HP",
+    "恢复MP",
+    "恢复状态",
+    "再次行动",
+    "天气变化"
+  ],
+  "effects": [
+    {
+      "effectId": 0,
+      "name": "灼热",
+      "cost": 6,
+      "effectType": 0,
+      "effectText": "攻击(火)",
+      "iconIndex": 0
+    },
+    {
+      "effectId": 1,
+      "name": "烈火",
+      "cost": 10,
+      "effectType": 0,
+      "effectText": "攻击(火)",
+      "iconIndex": 0
+    },
+    {
+      "effectId": 2,
+      "name": "火阵",
+      "cost": 12,
+      "effectType": 0,
+      "effectText": "攻击(火)",
+      "iconIndex": 0
+    },
+    {
+      "effectId": 3,
+      "name": "火龙",
+      "cost": 20,
+      "effectType": 0,
+      "effectText": "攻击(火)",
+      "iconIndex": 0
+    },
+    {
+      "effectId": 4,
+      "name": "爆焰",
+      "cost": 24,
+      "effectType": 0,
+      "effectText": "攻击(火)",
+      "iconIndex": 0
+    },
+    {
+      "effectId": 5,
+      "name": "浊流",
+      "cost": 6,
+      "effectType": 1,
+      "effectText": "攻击(水)",
+      "iconIndex": 1
+    },
+    {
+      "effectId": 6,
+      "name": "激流",
+      "cost": 10,
+      "effectType": 1,
+      "effectText": "攻击(水)",
+      "iconIndex": 1
+    },
+    {
+      "effectId": 7,
+      "name": "水阵",
+      "cost": 12,
+      "effectType": 1,
+      "effectText": "攻击(水)",
+      "iconIndex": 1
+    },
+    {
+      "effectId": 8,
+      "name": "水龙",
+      "cost": 20,
+      "effectType": 1,
+      "effectText": "攻击(水)",
+      "iconIndex": 1
+    },
+    {
+      "effectId": 9,
+      "name": "海啸",
+      "cost": 20,
+      "effectType": 1,
+      "effectText": "攻击(水)",
+      "iconIndex": 1
+    },
+    {
+      "effectId": 10,
+      "name": "旋风",
+      "cost": 6,
+      "effectType": 3,
+      "effectText": "攻击(风)",
+      "iconIndex": 2
+    },
+    {
+      "effectId": 11,
+      "name": "龙卷",
+      "cost": 10,
+      "effectType": 3,
+      "effectText": "攻击(风)",
+      "iconIndex": 2
+    },
+    {
+      "effectId": 12,
+      "name": "风阵",
+      "cost": 12,
+      "effectType": 3,
+      "effectText": "攻击(风)",
+      "iconIndex": 2
+    },
+    {
+      "effectId": 13,
+      "name": "风龙",
+      "cost": 20,
+      "effectType": 3,
+      "effectText": "攻击(风)",
+      "iconIndex": 2
+    },
+    {
+      "effectId": 14,
+      "name": "砂暴",
+      "cost": 24,
+      "effectType": 3,
+      "effectText": "攻击(风)",
+      "iconIndex": 2
+    },
+    {
+      "effectId": 15,
+      "name": "落石",
+      "cost": 6,
+      "effectType": 2,
+      "effectText": "攻击(地)",
+      "iconIndex": 3
+    },
+    {
+      "effectId": 16,
+      "name": "山岚",
+      "cost": 10,
+      "effectType": 2,
+      "effectText": "攻击(地)",
+      "iconIndex": 3
+    },
+    {
+      "effectId": 17,
+      "name": "地阵",
+      "cost": 12,
+      "effectType": 2,
+      "effectText": "攻击(地)",
+      "iconIndex": 3
+    },
+    {
+      "effectId": 18,
+      "name": "地龙",
+      "cost": 20,
+      "effectType": 2,
+      "effectText": "攻击(地)",
+      "iconIndex": 3
+    },
+    {
+      "effectId": 19,
+      "name": "巨岩",
+      "cost": 18,
+      "effectType": 2,
+      "effectText": "攻击(地)",
+      "iconIndex": 3
+    },
+    {
+      "effectId": 20,
+      "name": "诱惑",
+      "cost": 8,
+      "effectType": 5,
+      "effectText": "吸收HP",
+      "iconIndex": 7
+    },
+    {
+      "effectId": 21,
+      "name": "晕眩",
+      "cost": 16,
+      "effectType": 4,
+      "effectText": "攻击",
+      "iconIndex": 25
+    },
+    {
+      "effectId": 22,
+      "name": "谍报",
+      "cost": 4,
+      "effectType": 6,
+      "effectText": "吸收MP",
+      "iconIndex": 8
+    },
+    {
+      "effectId": 23,
+      "name": "钝兵",
+      "cost": 6,
+      "effectType": 9,
+      "effectText": "敏捷下降",
+      "iconIndex": 22
+    },
+    {
+      "effectId": 24,
+      "name": "钝队",
+      "cost": 12,
+      "effectType": 9,
+      "effectText": "敏捷下降",
+      "iconIndex": 22
+    },
+    {
+      "effectId": 25,
+      "name": "虚脱",
+      "cost": 6,
+      "effectType": 10,
+      "effectText": "士气下降",
+      "iconIndex": 23
+    },
+    {
+      "effectId": 26,
+      "name": "厌战",
+      "cost": 12,
+      "effectType": 10,
+      "effectText": "士气下降",
+      "iconIndex": 23
+    },
+    {
+      "effectId": 27,
+      "name": "压迫",
+      "cost": 6,
+      "effectType": 7,
+      "effectText": "能力下降",
+      "iconIndex": 20
+    },
+    {
+      "effectId": 28,
+      "name": "威吓",
+      "cost": 12,
+      "effectType": 7,
+      "effectText": "能力下降",
+      "iconIndex": 20
+    },
+    {
+      "effectId": 29,
+      "name": "咒骂",
+      "cost": 6,
+      "effectType": 8,
+      "effectText": "防御下降",
+      "iconIndex": 21
+    },
+    {
+      "effectId": 30,
+      "name": "挑拨",
+      "cost": 12,
+      "effectType": 8,
+      "effectText": "防御下降",
+      "iconIndex": 21
+    },
+    {
+      "effectId": 31,
+      "name": "谎报",
+      "cost": 8,
+      "effectType": 15,
+      "effectText": "混乱",
+      "iconIndex": 11
+    },
+    {
+      "effectId": 32,
+      "name": "谎言",
+      "cost": 18,
+      "effectType": 15,
+      "effectText": "混乱",
+      "iconIndex": 11
+    },
+    {
+      "effectId": 33,
+      "name": "毒烟",
+      "cost": 8,
+      "effectType": 16,
+      "effectText": "中毒",
+      "iconIndex": 10
+    },
+    {
+      "effectId": 34,
+      "name": "毒雾",
+      "cost": 18,
+      "effectType": 16,
+      "effectText": "中毒",
+      "iconIndex": 10
+    },
+    {
+      "effectId": 35,
+      "name": "定身",
+      "cost": 8,
+      "effectType": 17,
+      "effectText": "麻痹",
+      "iconIndex": 12
+    },
+    {
+      "effectId": 36,
+      "name": "定军",
+      "cost": 18,
+      "effectType": 17,
+      "effectText": "麻痹",
+      "iconIndex": 12
+    },
+    {
+      "effectId": 37,
+      "name": "封咒",
+      "cost": 8,
+      "effectType": 18,
+      "effectText": "封咒",
+      "iconIndex": 13
+    },
+    {
+      "effectId": 38,
+      "name": "八阵图",
+      "cost": 20,
+      "effectType": 24,
+      "effectText": "",
+      "iconIndex": 26
+    },
+    {
+      "effectId": 39,
+      "name": "小补给",
+      "cost": 6,
+      "effectType": 19,
+      "effectText": "恢复HP",
+      "iconIndex": 7
+    },
+    {
+      "effectId": 40,
+      "name": "大补给",
+      "cost": 10,
+      "effectType": 19,
+      "effectText": "恢复HP",
+      "iconIndex": 7
+    },
+    {
+      "effectId": 41,
+      "name": "援队",
+      "cost": 12,
+      "effectType": 19,
+      "effectText": "恢复HP",
+      "iconIndex": 7
+    },
+    {
+      "effectId": 42,
+      "name": "援军",
+      "cost": 20,
+      "effectType": 19,
+      "effectText": "恢复HP",
+      "iconIndex": 7
+    },
+    {
+      "effectId": 43,
+      "name": "输送",
+      "cost": 18,
+      "effectType": 19,
+      "effectText": "恢复HP",
+      "iconIndex": 7
+    },
+    {
+      "effectId": 44,
+      "name": "建言",
+      "cost": 24,
+      "effectType": 20,
+      "effectText": "恢复MP",
+      "iconIndex": 8
+    },
+    {
+      "effectId": 45,
+      "name": "献策",
+      "cost": 48,
+      "effectType": 20,
+      "effectText": "恢复MP",
+      "iconIndex": 8
+    },
+    {
+      "effectId": 46,
+      "name": "觉醒",
+      "cost": 8,
+      "effectType": 21,
+      "effectText": "恢复状态",
+      "iconIndex": 9
+    },
+    {
+      "effectId": 47,
+      "name": "大觉醒",
+      "cost": 18,
+      "effectType": 21,
+      "effectText": "恢复状态",
+      "iconIndex": 9
+    },
+    {
+      "effectId": 48,
+      "name": "强行",
+      "cost": 8,
+      "effectType": 27,
+      "effectText": "",
+      "iconIndex": 24
+    },
+    {
+      "effectId": 49,
+      "name": "练兵",
+      "cost": 6,
+      "effectType": 13,
+      "effectText": "敏捷上升",
+      "iconIndex": 17
+    },
+    {
+      "effectId": 50,
+      "name": "练队",
+      "cost": 12,
+      "effectType": 13,
+      "effectText": "敏捷上升",
+      "iconIndex": 17
+    },
+    {
+      "effectId": 51,
+      "name": "昂扬",
+      "cost": 6,
+      "effectType": 14,
+      "effectText": "士气上升",
+      "iconIndex": 18
+    },
+    {
+      "effectId": 52,
+      "name": "欢声",
+      "cost": 12,
+      "effectType": 14,
+      "effectText": "士气上升",
+      "iconIndex": 18
+    },
+    {
+      "effectId": 53,
+      "name": "奋起",
+      "cost": 6,
+      "effectType": 11,
+      "effectText": "能力上升",
+      "iconIndex": 15
+    },
+    {
+      "effectId": 54,
+      "name": "鼓舞",
+      "cost": 12,
+      "effectType": 11,
+      "effectText": "能力上升",
+      "iconIndex": 15
+    },
+    {
+      "effectId": 55,
+      "name": "坚固",
+      "cost": 6,
+      "effectType": 12,
+      "effectText": "防御上升",
+      "iconIndex": 16
+    },
+    {
+      "effectId": 56,
+      "name": "强阵",
+      "cost": 12,
+      "effectType": 12,
+      "effectText": "防御上升",
+      "iconIndex": 16
+    },
+    {
+      "effectId": 57,
+      "name": "回归",
+      "cost": 24,
+      "effectType": 22,
+      "effectText": "再次行动",
+      "iconIndex": 14
+    },
+    {
+      "effectId": 58,
+      "name": "豪雨",
+      "cost": 16,
+      "effectType": 23,
+      "effectText": "天气变化",
+      "iconIndex": 5
+    },
+    {
+      "effectId": 59,
+      "name": "晴明",
+      "cost": 16,
+      "effectType": 23,
+      "effectText": "天气变化",
+      "iconIndex": 6
+    },
+    {
+      "effectId": 60,
+      "name": "昙天",
+      "cost": 10,
+      "effectType": 23,
+      "effectText": "天气变化",
+      "iconIndex": 4
+    },
+    {
+      "effectId": 61,
+      "name": "气合",
+      "cost": 3,
+      "effectType": 11,
+      "effectText": "能力上升",
+      "iconIndex": 15
+    },
+    {
+      "effectId": 62,
+      "name": "冥想",
+      "cost": 0,
+      "effectType": 20,
+      "effectText": "恢复MP",
+      "iconIndex": 8
+    },
+    {
+      "effectId": 63,
+      "name": "霸气",
+      "cost": 8,
+      "effectType": 26,
+      "effectText": "",
+      "iconIndex": 19
+    },
+    {
+      "effectId": 64,
+      "name": "青龙",
+      "cost": 40,
+      "effectType": 25,
+      "effectText": "",
+      "iconIndex": 28
+    },
+    {
+      "effectId": 65,
+      "name": "朱雀",
+      "cost": 40,
+      "effectType": 25,
+      "effectText": "",
+      "iconIndex": 27
+    },
+    {
+      "effectId": 66,
+      "name": "玄武",
+      "cost": 40,
+      "effectType": 25,
+      "effectText": "",
+      "iconIndex": 29
+    },
+    {
+      "effectId": 67,
+      "name": "白虎",
+      "cost": 40,
+      "effectType": 25,
+      "effectText": "",
+      "iconIndex": 30
+    }
+  ]
+}

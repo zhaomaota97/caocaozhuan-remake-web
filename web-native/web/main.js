@@ -1351,14 +1351,19 @@ async function start() {
   });
   canvas.addEventListener("wheel", (event) => {
     event.preventDefault();
+    const point = canvasPointToClient(engine, event);
     if (engine._cc_engine_story_party_selection_pending() !== 0) return;
+    if (engine._cc_engine_story_battle_strategy_menu_visible() !== 0) {
+      engine._cc_engine_story_battle_strategy_menu_scroll(Math.sign(event.deltaY));
+      engine._cc_engine_set_pointer(point.x, point.y);
+      return;
+    }
     if (battlePresentationBlocked()) return;
     const horizontal = Math.abs(event.deltaX) > Math.abs(event.deltaY)
       ? Math.sign(event.deltaX)
       : 0;
     const vertical = horizontal === 0 ? Math.sign(event.deltaY) : 0;
     engine._cc_engine_story_scroll_battlefield(horizontal, vertical);
-    const point = canvasPointToClient(engine, event);
     engine._cc_engine_set_pointer(point.x, point.y);
     syncEdgeScroll(point);
   }, { passive: false });
