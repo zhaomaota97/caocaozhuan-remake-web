@@ -875,6 +875,78 @@ void cc_engine_scroll_native_dialog_list(std::int32_t rows) noexcept {
   g_application.scroll_native_dialog_list(rows);
 }
 
+EMSCRIPTEN_KEEPALIVE const char* cc_engine_native_dialog_title() noexcept {
+  return g_application.native_dialog_title();
+}
+
+EMSCRIPTEN_KEEPALIVE const char* cc_engine_native_dialog_prompt() noexcept {
+  return g_application.native_dialog_prompt();
+}
+
+EMSCRIPTEN_KEEPALIVE const char* cc_engine_native_dialog_confirm_message() noexcept {
+  return g_application.native_dialog_confirm_message();
+}
+
+EMSCRIPTEN_KEEPALIVE void cc_engine_set_native_save_slot(
+    std::int32_t slot, std::int32_t version, std::int32_t level,
+    std::int32_t mode, std::int32_t turn, const char* title,
+    const char* battle_name) noexcept {
+  g_application.set_native_save_slot(slot, version, level, mode, turn, title,
+                                     battle_name);
+}
+
+EMSCRIPTEN_KEEPALIVE const char* cc_engine_native_save_slot_description(
+    std::int32_t slot) noexcept {
+  return g_application.native_save_slot_description(slot);
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_native_save_slot_version(
+    std::int32_t slot) noexcept {
+  return g_application.native_save_slot_version(slot);
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_native_save_slot_level(
+    std::int32_t slot) noexcept {
+  return g_application.native_save_slot_level(slot);
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_native_save_slot_mode(
+    std::int32_t slot) noexcept {
+  return g_application.native_save_slot_mode(slot);
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_native_save_slot_turn(
+    std::int32_t slot) noexcept {
+  return g_application.native_save_slot_turn(slot);
+}
+
+EMSCRIPTEN_KEEPALIVE const char* cc_engine_native_save_slot_title(
+    std::int32_t slot) noexcept {
+  return g_application.native_save_slot_title(slot);
+}
+
+EMSCRIPTEN_KEEPALIVE const char* cc_engine_native_save_slot_battle_name(
+    std::int32_t slot) noexcept {
+  return g_application.native_save_slot_battle_name(slot);
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_take_native_storage_request() noexcept {
+  return g_application.take_native_storage_request();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_native_storage_request_slot() noexcept {
+  return g_application.native_storage_request_slot();
+}
+
+EMSCRIPTEN_KEEPALIVE void cc_engine_finish_native_storage_request(
+    std::int32_t success) noexcept {
+  g_application.finish_native_storage_request(success != 0);
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_take_close_request() noexcept {
+  return g_application.take_close_request() ? 1 : 0;
+}
+
 std::int32_t cc_engine_class_editor_visible() noexcept {
   return g_application.class_editor_visible() ? 1 : 0;
 }

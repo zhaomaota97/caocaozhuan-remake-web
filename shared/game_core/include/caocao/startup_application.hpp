@@ -30,6 +30,18 @@ struct AudioCommand {
   bool loop{false};
 };
 
+// Values read from a D/S partition by the native save-list initializer
+// 0x41A518. The host owns file/database access and supplies only the decoded
+// header fields here; row ordering and presentation remain in the shared core.
+struct NativeSaveSlotSummary {
+  std::uint8_t version{0};
+  std::uint8_t level{0};
+  std::uint8_t mode{0};
+  std::uint8_t turn{0};
+  std::string title;
+  std::string battle_name;
+};
+
 // Browser and desktop hosts share this startup transaction. The host owns only
 // media decoding, sound output, pointer delivery and pixels. Native addresses in
 // the comments below identify the reconstructed control flow that owns each
@@ -149,6 +161,39 @@ class StartupApplication {
   std::int32_t native_dialog_tab() const noexcept { return native_dialog_tab_; }
   std::int32_t native_dialog_list_visible_rows() const noexcept;
   void scroll_native_dialog_list(std::int32_t rows) noexcept;
+  const char* native_dialog_title() const noexcept;
+  const char* native_dialog_prompt() const noexcept;
+  const char* native_dialog_confirm_message() const noexcept;
+
+  // Native 0x41A518 reads ten save headers before constructing the 337/338
+  // ListView. The host decodes storage partitions and installs those fields;
+  // the shared row model formats and paints them without owning persistence.
+  static constexpr std::int32_t kNativeSaveSlotCount = 10;
+  void set_native_save_slot(std::int32_t slot, std::int32_t version,
+                            std::int32_t level, std::int32_t mode,
+                            std::int32_t turn, const char* title,
+                            const char* battle_name);
+  const NativeSaveSlotSummary& native_save_slot(std::int32_t slot) const noexcept;
+  const char* native_save_slot_description(std::int32_t slot) const noexcept;
+  std::int32_t native_save_slot_version(std::int32_t slot) const noexcept;
+  std::int32_t native_save_slot_level(std::int32_t slot) const noexcept;
+  std::int32_t native_save_slot_mode(std::int32_t slot) const noexcept;
+  std::int32_t native_save_slot_turn(std::int32_t slot) const noexcept;
+  const char* native_save_slot_title(std::int32_t slot) const noexcept;
+  const char* native_save_slot_battle_name(std::int32_t slot) const noexcept;
+
+  // 0x41AC86 dispatches the selected row to 0x41AD06 (load) or 0x41B16A
+  // (save). The host performs that I/O, then calls finish_native_storage_request
+  // so the shared controller can apply the native dialog lifecycle.
+  std::int32_t take_native_storage_request() noexcept;
+  std::int32_t native_storage_request_slot() const noexcept {
+    return native_storage_request_slot_;
+  }
+  void finish_native_storage_request(bool success) noexcept;
+
+  // Command 104 posts WM_CLOSE. The browser host observes this edge request and
+  // terminates the application surface; no game-state substitute is created.
+  bool take_close_request() noexcept;
 
   // Web counterpart of the native class_range_editor extension. It edits the
   // same 0x35-byte attack-shape table owned by StoryRuntime.
@@ -234,7 +279,11 @@ class StartupApplication {
   void close_top_menu() noexcept;
   void dispatch_top_menu_command(std::int32_t command) noexcept;
   void open_native_dialog(std::int32_t resource) noexcept;
+  void rebuild_native_save_rows() noexcept;
+  void open_native_save_confirmation(bool save) noexcept;
+  void restore_save_list_dialog() noexcept;
   void layout_native_dialog_339() noexcept;
+  void layout_native_dialog_340() noexcept;
   void close_native_dialog() noexcept;
   void begin_victory_condition_presentation() noexcept;
   void finish_victory_condition_presentation() noexcept;
@@ -303,6 +352,17 @@ class StartupApplication {
   std::int32_t native_dialog_list_scroll_row_{0};
   std::int32_t native_dialog_tab_{0};
   std::int32_t native_dialog_hovered_tab_{-1};
+  static constexpr std::int32_t kNativeStorageNone = 0;
+  static constexpr std::int32_t kNativeStorageSave = 1;
+  static constexpr std::int32_t kNativeStorageLoad = 2;
+  std::array<NativeSaveSlotSummary, kNativeSaveSlotCount> native_save_slots_{};
+  std::array<std::string, kNativeSaveSlotCount> native_save_slot_descriptions_{};
+  std::int32_t save_list_return_resource_{0};
+  std::int32_t pending_storage_request_{kNativeStorageNone};
+  std::int32_t native_storage_request_slot_{-1};
+  std::string native_dialog_confirm_message_;
+  std::string native_dialog_message_override_;
+  bool close_requested_{false};
   bool class_editor_visible_{false};
   Rect class_editor_rect_{};
   std::int32_t class_editor_selected_class_{0};

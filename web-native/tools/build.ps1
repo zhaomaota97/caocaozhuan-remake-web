@@ -29,6 +29,8 @@ Copy-Item -LiteralPath (Join-Path $repositoryRoot 'data\mappings\native-terrain-
   -Destination (Join-Path $dist 'assets\native-scene\native-terrain-gdi-glyphs.json') -Force
 Copy-Item -LiteralPath (Join-Path $repositoryRoot 'data\mappings\native-terrain-header-glyphs.json') `
   -Destination (Join-Path $dist 'assets\native-scene\native-terrain-header-glyphs.json') -Force
+Copy-Item -LiteralPath (Join-Path $repositoryRoot 'data\mappings\native-save-headers.json') `
+  -Destination (Join-Path $dist 'assets\native-scene\native-save-headers.json') -Force
 Copy-Item -LiteralPath (Join-Path $repositoryRoot 'public\assets\ui\dll\itemicon') `
   -Destination (Join-Path $dist 'assets\ui\dll\itemicon') -Recurse -Force
 Copy-Item -LiteralPath (Join-Path $repositoryRoot 'public\assets\ui\dll\mapatr') `

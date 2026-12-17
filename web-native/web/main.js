@@ -347,11 +347,59 @@ function canvasPointToClient(engine, event) {
   };
 }
 
+function withUtf8CString(engine, value, callback) {
+  const bytes = new TextEncoder().encode(value ?? "");
+  const pointer = engine._malloc(bytes.length + 1);
+  try {
+    engine.HEAPU8.set(bytes, pointer);
+    engine.HEAPU8[pointer + bytes.length] = 0;
+    return callback(pointer);
+  } finally {
+    engine._free(pointer);
+  }
+}
+
+async function installNativeSaveHeaders(engine) {
+  try {
+    const response = await fetch(assetUrl("assets/native-scene/native-save-headers.json"));
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const manifest = JSON.parse(await response.text());
+    const headers = new Map((manifest.slots ?? []).map((slot) => [slot.slot, slot]));
+    for (let slot = 0; slot < 10; slot += 1) {
+      const header = headers.get(slot);
+      if (!header) continue;
+      withUtf8CString(engine, header.title, (title) => {
+        withUtf8CString(engine, header.battleName, (battleName) => {
+          engine._cc_engine_set_native_save_slot(
+            slot, header.version, header.level, header.mode, header.turn,
+            title, battleName,
+          );
+        });
+      });
+    }
+    canvas.dataset.nativeSaveHeaders = String(headers.size);
+  } catch (error) {
+    canvas.dataset.nativeSaveHeadersError = String(error);
+  }
+}
+
+function drainNativeStorageRequest(engine) {
+  const request = engine._cc_engine_take_native_storage_request();
+  if (request === 0) return;
+  const slot = engine._cc_engine_native_storage_request_slot();
+  canvas.dataset.nativeStorageRequest = `${request}:${slot}`;
+  // The shared controller deliberately refuses success until the native save
+  // partitions are serialized by the shared core. The host must not fabricate
+  // a save record or claim success for metadata only.
+  engine._cc_engine_finish_native_storage_request(0);
+}
+
 async function start() {
   const engine = await createEngineModule({
     locateFile: (path) => assetUrl(path),
   });
   engine._cc_engine_reset(performance.now());
+  await installNativeSaveHeaders(engine);
   await loadStory(engine, "R_00.eex");
   const nativeScene = await loadNativeScene(engine);
 
@@ -377,6 +425,7 @@ async function start() {
 
   let renderedWindowWidth = 0;
   let renderedWindowHeight = 0;
+  let applicationClosed = false;
   let queuedStoryLoad = null;
   const syncStoryQueue = () => {
     const selector = engine._cc_engine_queued_story_selector();
@@ -487,7 +536,17 @@ async function start() {
   };
 
   const frame = (time) => {
+    if (engine._cc_engine_take_close_request() !== 0) {
+      applicationClosed = true;
+      activeVideo?.pause();
+      music?.pause();
+      canvas.dataset.applicationClosed = "1";
+      context.fillStyle = "#000000";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+    }
+    if (applicationClosed) return;
     engine._cc_engine_update(time);
+    drainNativeStorageRequest(engine);
     syncStoryQueue();
     render();
     requestAnimationFrame(frame);

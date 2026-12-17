@@ -93,6 +93,34 @@ constexpr Rect kItemOverviewTabRect{10, 33, 120, 18};
 constexpr Rect kItemConfirmRect{409, 321, 75, 21};
 constexpr Rect kTerrainListRect{20, 57, 570, 324};
 constexpr std::int32_t kTerrainListVisibleRows = 6;
+// Resources 337/338 use the measured native 372x248 dialog. Controls below are
+// client-relative; 0x41A518 initializes exactly ten 14-pixel report rows.
+constexpr std::int32_t kSaveListWindowWidth = 372;
+constexpr std::int32_t kSaveListWindowHeight = 248;
+constexpr std::int32_t kSaveListClientLeft = 8;
+constexpr std::int32_t kSaveListClientTop = 31;
+constexpr std::int32_t kSaveListClientWidth = 356;
+constexpr std::int32_t kSaveListClientHeight = 209;
+constexpr Rect kSaveListRect{6, 23, 344, 153};
+constexpr Rect kSaveCancelRect{275, 182, 75, 21};
+constexpr std::int32_t kSaveListRowHeight = 14;
+constexpr std::int32_t kSaveListVisibleRows = 10;
+constexpr std::int32_t kSaveListControl = 1487;
+constexpr std::int32_t kSaveDialogCancelControl = 2;
+// Resource 340 is the native 0x474B0F yes/no confirmation. 6 accepts and 7
+// returns false without writing or loading.
+constexpr std::int32_t kSaveConfirmYesControl = 6;
+constexpr std::int32_t kSaveConfirmNoControl = 7;
+constexpr std::int32_t kSaveConfirmWindowWidth = 198;
+constexpr std::int32_t kSaveConfirmWindowHeight = 125;
+constexpr Rect kSaveConfirmYesRect{11, 54, 75, 21};
+constexpr Rect kSaveConfirmNoRect{96, 54, 75, 21};
+constexpr Rect kSaveConfirmMessageRect{56, 42, 123, 32};
+constexpr Rect kSaveConfirmMessageClientRect{48, 11, 123, 32};
+constexpr std::int32_t kSaveConfirmClientLeft = 8;
+constexpr std::int32_t kSaveConfirmClientTop = 31;
+constexpr std::int32_t kSaveConfirmClientWidth = 182;
+constexpr std::int32_t kSaveConfirmClientHeight = 86;
 constexpr Rect kConfirm339InitialMessageRect{48, 11, 36, 32};
 constexpr Rect kConfirm339InitialButtonRect{11, 54, 75, 21};
 constexpr std::int32_t kConfirm339InitialWindowWidth = 111;
@@ -126,6 +154,12 @@ constexpr std::int32_t kRosterFriendlyControl = 1033;
 constexpr std::int32_t kRosterEnemyControl = 1043;
 constexpr std::int32_t kConfirm339ButtonControl = 1;
 constexpr std::int32_t kDialogConfirmControl = 2;
+
+std::string save_slot_two_digits(std::int32_t value) {
+  value = std::clamp<std::int32_t>(value, 0, 99);
+  return {static_cast<char>('0' + value / 10),
+          static_cast<char>('0' + value % 10)};
+}
 
 constexpr Rect kClassEditorWindow{18, 12, 604, 416};
 constexpr Rect kClassEditorList{12, 30, 268, 348};
@@ -447,6 +481,17 @@ void StartupApplication::dispatch_top_menu_command(std::int32_t command) noexcep
   queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
   queued_command_ = command;
   switch (command) {
+    case 101:
+      open_native_dialog(338);
+      break;
+    case 102:
+      open_native_dialog(337);
+      break;
+    case 104:
+      // 0x474C59 case 0x68 posts WM_CLOSE to the main window. The C++ state
+      // records the edge once; the host performs its application shutdown.
+      close_requested_ = true;
+      break;
     case 107: open_environment_settings(); break;
     case 0x7e80: set_speed_multiplier(1); break;
     case 0x7e81: set_speed_multiplier(2); break;
@@ -480,7 +525,16 @@ void StartupApplication::open_native_dialog(std::int32_t resource) noexcept {
     case 325: width = 493; height = 353; break;
     case 333: width = 526; height = 435; break;
     case 335: width = 606; height = 419; break;
+    case 337:
+    case 338:
+      width = kSaveListWindowWidth;
+      height = kSaveListWindowHeight;
+      break;
     case 339: width = 111; height = 125; break;
+    case 340:
+      width = kSaveConfirmWindowWidth;
+      height = kSaveConfirmWindowHeight;
+      break;
     case 345: width = 281; height = 134; break;
     case 348: width = 315; height = 146; break;
     default: return;
@@ -504,10 +558,206 @@ void StartupApplication::open_native_dialog(std::int32_t resource) noexcept {
   native_dialog_tab_ = 0;
   native_dialog_hovered_tab_ = -1;
   native_dialog_roster_friendly_ = true;
+  native_dialog_confirm_message_.clear();
+  native_dialog_message_override_.clear();
   if (resource == 339) layout_native_dialog_339();
-  if (resource == 186 || resource == 325 || resource == 333 || resource == 335) {
+  if (resource == 337 || resource == 338) {
+    rebuild_native_save_rows();
+  } else if (resource == 186 || resource == 325 || resource == 333 ||
+             resource == 335) {
     rebuild_native_dialog_rows();
   }
+  if (resource == 340) {
+    native_dialog_message_rect_ = kSaveConfirmMessageRect;
+  }
+}
+
+void StartupApplication::rebuild_native_save_rows() noexcept {
+  native_dialog_row_count_ = kNativeSaveSlotCount;
+  native_dialog_list_scroll_row_ = 0;
+  native_dialog_hovered_row_ = -1;
+  native_dialog_selected_row_ = -1;
+  for (std::int32_t slot = 0; slot < kNativeSaveSlotCount; ++slot) {
+    native_dialog_rows_[static_cast<std::size_t>(slot)] =
+        static_cast<std::uint16_t>(slot);
+    const auto& header = native_save_slots_[static_cast<std::size_t>(slot)];
+    std::string description;
+    if (header.version == 0) {
+      description = "\u672a\u4f7f\u7528\u4fdd\u5b58\u8fdb\u5ea6";
+    } else if (header.mode == 3) {
+      description = header.title;
+      description += " - ";
+      description += header.battle_name;
+      description += " - (\u7b2c";
+      description += save_slot_two_digits(header.turn);
+      description += "\u56de\u5408)";
+    } else if (header.mode == 4) {
+      description = header.title;
+      description += " - ";
+      description += header.battle_name;
+      description += " - \u6218\u6597\u7ed3\u675f";
+    } else {
+      description = header.title;
+      description += "  ";
+      description += header.battle_name;
+      while (!description.empty() && description.back() == ' ') {
+        description.pop_back();
+      }
+    }
+    native_save_slot_descriptions_[static_cast<std::size_t>(slot)] =
+        std::move(description);
+  }
+}
+
+void StartupApplication::set_native_save_slot(
+    std::int32_t slot, std::int32_t version, std::int32_t level,
+    std::int32_t mode, std::int32_t turn, const char* title,
+    const char* battle_name) {
+  if (slot < 0 || slot >= kNativeSaveSlotCount) return;
+  auto& summary = native_save_slots_[static_cast<std::size_t>(slot)];
+  summary.version = static_cast<std::uint8_t>(version);
+  summary.level = static_cast<std::uint8_t>(level);
+  summary.mode = static_cast<std::uint8_t>(mode);
+  summary.turn = static_cast<std::uint8_t>(turn);
+  summary.title = title == nullptr ? "" : title;
+  summary.battle_name = battle_name == nullptr ? "" : battle_name;
+  rebuild_native_save_rows();
+}
+
+const NativeSaveSlotSummary& StartupApplication::native_save_slot(
+    std::int32_t slot) const noexcept {
+  static const NativeSaveSlotSummary empty{};
+  return slot >= 0 && slot < kNativeSaveSlotCount
+             ? native_save_slots_[static_cast<std::size_t>(slot)]
+             : empty;
+}
+
+const char* StartupApplication::native_save_slot_description(
+    std::int32_t slot) const noexcept {
+  return slot >= 0 && slot < kNativeSaveSlotCount
+             ? native_save_slot_descriptions_[static_cast<std::size_t>(slot)].c_str()
+             : "";
+}
+
+std::int32_t StartupApplication::native_save_slot_version(
+    std::int32_t slot) const noexcept {
+  return native_save_slot(slot).version;
+}
+
+std::int32_t StartupApplication::native_save_slot_level(
+    std::int32_t slot) const noexcept {
+  return native_save_slot(slot).level;
+}
+
+std::int32_t StartupApplication::native_save_slot_mode(
+    std::int32_t slot) const noexcept {
+  return native_save_slot(slot).mode;
+}
+
+std::int32_t StartupApplication::native_save_slot_turn(
+    std::int32_t slot) const noexcept {
+  return native_save_slot(slot).turn;
+}
+
+const char* StartupApplication::native_save_slot_title(
+    std::int32_t slot) const noexcept {
+  return native_save_slot(slot).title.c_str();
+}
+
+const char* StartupApplication::native_save_slot_battle_name(
+    std::int32_t slot) const noexcept {
+  return native_save_slot(slot).battle_name.c_str();
+}
+
+void StartupApplication::open_native_save_confirmation(bool save) noexcept {
+  if (native_dialog_resource_ != 337 && native_dialog_resource_ != 338) return;
+  const auto slot = native_dialog_selected_row_;
+  if (slot < 0 || slot >= kNativeSaveSlotCount) return;
+  save_list_return_resource_ = save ? 338 : 337;
+  std::string message = "\u8fdb\u5ea6No.";
+  message += save_slot_two_digits(slot + 1);
+  message += ": ";
+  message += native_save_slot_description(slot);
+  message += "\uFF0C\n";
+  message += save ? "\u53ef\u4ee5\u4fdd\u5b58\u5417\uFF1F"
+                  : "\u53ef\u4ee5\u8bfb\u53d6\u5417\uFF1F";
+  open_native_dialog(340);
+  native_dialog_selected_row_ = slot;
+  native_dialog_confirm_message_ = std::move(message);
+  layout_native_dialog_340();
+}
+
+void StartupApplication::restore_save_list_dialog() noexcept {
+  const auto resource = save_list_return_resource_;
+  const auto slot = native_storage_request_slot_ >= 0
+                        ? native_storage_request_slot_
+                        : native_dialog_selected_row_;
+  if (resource != 337 && resource != 338) return;
+  open_native_dialog(resource);
+  if (slot >= 0 && slot < kNativeSaveSlotCount) {
+    native_dialog_selected_row_ = slot;
+  }
+}
+
+const char* StartupApplication::native_dialog_title() const noexcept {
+  if (native_dialog_resource_ == 337) return "\u8bfb\u53d6";
+  if (native_dialog_resource_ == 338) return "\u4fdd\u5b58";
+  if (native_dialog_resource_ == 340) {
+    return save_list_return_resource_ == 337 ? "\u8bfb\u53d6"
+                                              : "\u4fdd\u5b58";
+  }
+  return "";
+}
+
+const char* StartupApplication::native_dialog_prompt() const noexcept {
+  if (native_dialog_resource_ == 337) {
+    return "\u8bf7\u9009\u62e9\u8bfb\u53d6\u54ea\u4e2a\u8fdb\u5ea6\u3002";
+  }
+  if (native_dialog_resource_ == 338) {
+    return "\u8bf7\u9009\u62e9\u4fdd\u5b58\u54ea\u4e2a\u8fdb\u5ea6\u3002";
+  }
+  return "";
+}
+
+const char* StartupApplication::native_dialog_confirm_message() const noexcept {
+  return native_dialog_confirm_message_.c_str();
+}
+
+std::int32_t StartupApplication::take_native_storage_request() noexcept {
+  const auto request = pending_storage_request_;
+  pending_storage_request_ = kNativeStorageNone;
+  return request;
+}
+
+void StartupApplication::finish_native_storage_request(bool success) noexcept {
+  const auto request = pending_storage_request_;
+  pending_storage_request_ = kNativeStorageNone;
+  if (request == kNativeStorageNone) {
+    native_storage_request_slot_ = -1;
+    return;
+  }
+  if (request == kNativeStorageSave && success) {
+    open_native_dialog(339);
+    native_dialog_message_override_ = "\u4fdd\u5b58\u5b8c\u6bd5\u3002";
+    layout_native_dialog_339();
+    save_list_return_resource_ = 0;
+    native_storage_request_slot_ = -1;
+    return;
+  }
+  if (request == kNativeStorageLoad && success) {
+    close_native_dialog();
+    save_list_return_resource_ = 0;
+    native_storage_request_slot_ = -1;
+    return;
+  }
+  restore_save_list_dialog();
+  native_storage_request_slot_ = -1;
+}
+
+bool StartupApplication::take_close_request() noexcept {
+  const bool requested = close_requested_;
+  close_requested_ = false;
+  return requested;
 }
 
 void StartupApplication::begin_victory_condition_presentation() noexcept {
@@ -535,7 +785,10 @@ void StartupApplication::finish_victory_condition_presentation() noexcept {
 }
 
 void StartupApplication::layout_native_dialog_339() noexcept {
-  auto extent = measure_dialog_text(story_.scenario_text());
+  const auto* message = native_dialog_message_override_.empty()
+                            ? story_.scenario_text()
+                            : native_dialog_message_override_.c_str();
+  auto extent = measure_dialog_text(message);
   if (extent.native_bytes == 0 || extent.native_bytes > 0xf9) {
     extent = {12 * kDialogGlyphWidth, kDialogGlyphHeight, 12};
   }
@@ -577,6 +830,47 @@ void StartupApplication::layout_native_dialog_339() noexcept {
   };
 }
 
+void StartupApplication::layout_native_dialog_340() noexcept {
+  auto extent = measure_dialog_text(native_dialog_confirm_message_.c_str());
+  if (extent.native_bytes == 0) {
+    extent = {kDialogGlyphWidth, kDialogGlyphHeight, 1};
+  }
+  const auto message_width =
+      std::max(kSaveConfirmMessageClientRect.width, extent.width);
+  const auto message_height = extent.height;
+  const auto vertical_offset =
+      message_height < kSaveConfirmMessageClientRect.height
+          ? (kSaveConfirmMessageClientRect.height - message_height) / 2
+          : 0;
+  const auto extra_width =
+      std::max(0, message_width - kSaveConfirmMessageClientRect.width);
+  const auto extra_height =
+      std::max(0, message_height - kSaveConfirmMessageClientRect.height);
+  native_dialog_message_rect_ = {
+      kSaveConfirmClientLeft + kSaveConfirmMessageClientRect.x,
+      kSaveConfirmClientTop + kSaveConfirmMessageClientRect.y + vertical_offset,
+      message_width,
+      message_height,
+  };
+  const auto window_width = kSaveConfirmWindowWidth + extra_width;
+  const auto window_height = kSaveConfirmWindowHeight + extra_height;
+  native_dialog_rect_ = {
+      std::max<std::int32_t>(0, (client_width() - window_width) / 2),
+      std::max<std::int32_t>(0, (client_height() - window_height) / 2),
+      window_width,
+      window_height,
+  };
+  const auto available_width = kSaveConfirmClientWidth + extra_width;
+  const auto remaining = std::max(
+      0, available_width - kSaveConfirmYesRect.width - kSaveConfirmNoRect.width);
+  native_dialog_confirm_button_rect_ = {
+      kSaveConfirmClientLeft + remaining / 3,
+      kSaveConfirmClientTop + kSaveConfirmYesRect.y + extra_height,
+      kSaveConfirmYesRect.width,
+      kSaveConfirmYesRect.height,
+  };
+}
+
 void StartupApplication::close_native_dialog() noexcept {
   const bool closing_victory_condition = native_dialog_resource_ == 339;
   native_dialog_resource_ = 0;
@@ -591,6 +885,8 @@ void StartupApplication::close_native_dialog() noexcept {
   native_dialog_row_count_ = 0;
   native_dialog_tab_ = 0;
   native_dialog_hovered_tab_ = -1;
+  native_dialog_confirm_message_.clear();
+  native_dialog_message_override_.clear();
   if (closing_victory_condition) finish_victory_condition_presentation();
 }
 
@@ -932,6 +1228,9 @@ std::int32_t StartupApplication::native_dialog_row_slot(
 }
 
 std::int32_t StartupApplication::native_dialog_list_visible_rows() const noexcept {
+  if (native_dialog_resource_ == 337 || native_dialog_resource_ == 338) {
+    return std::min(native_dialog_row_count_, kSaveListVisibleRows);
+  }
   if (native_dialog_resource_ == 186) {
     return std::min(native_dialog_row_count_, kRosterVisibleRows);
   }
@@ -950,7 +1249,9 @@ std::int32_t StartupApplication::native_dialog_list_visible_rows() const noexcep
 void StartupApplication::scroll_native_dialog_list(std::int32_t rows) noexcept {
   if (rows == 0) return;
   const auto visible_rows =
-      native_dialog_resource_ == 186
+      native_dialog_resource_ == 337 || native_dialog_resource_ == 338
+          ? kSaveListVisibleRows
+          : native_dialog_resource_ == 186
           ? kRosterVisibleRows
           : native_dialog_resource_ == 325
                 ? kItemOverviewVisibleRows
@@ -969,6 +1270,20 @@ void StartupApplication::scroll_native_dialog_list(std::int32_t rows) noexcept {
 
 std::int32_t StartupApplication::hit_test_native_dialog_row(
     std::int32_t x, std::int32_t y) const noexcept {
+  if (native_dialog_resource_ == 337 || native_dialog_resource_ == 338) {
+    const auto list_x =
+        native_dialog_rect_.x + kSaveListClientLeft + kSaveListRect.x;
+    const auto list_y =
+        native_dialog_rect_.y + kSaveListClientTop + kSaveListRect.y;
+    if (x < list_x || x >= list_x + kSaveListRect.width ||
+        y < list_y ||
+        y >= list_y + kSaveListVisibleRows * kSaveListRowHeight) {
+      return -1;
+    }
+    const auto row =
+        native_dialog_list_scroll_row_ + (y - list_y) / kSaveListRowHeight;
+    return row < native_dialog_row_count_ ? row : -1;
+  }
   if (native_dialog_resource_ == 333) {
     const auto list_x = native_dialog_rect_.x + kTreasureGridRect.x;
     const auto list_y = native_dialog_rect_.y + kTreasureGridRect.y;
@@ -1036,6 +1351,46 @@ std::int32_t StartupApplication::hit_test_native_dialog_control(
                ? kConfirm339ButtonControl
                : -1;
   }
+  if (native_dialog_resource_ == 337 || native_dialog_resource_ == 338) {
+    const Rect list_rect{kSaveListClientLeft + kSaveListRect.x,
+                         kSaveListClientTop + kSaveListRect.y,
+                         kSaveListRect.width, kSaveListRect.height};
+    if (hit(kSaveListControl, list_rect) == kSaveListControl) {
+      return hit_test_native_dialog_row(x, y) >= 0 ? kSaveListControl : -1;
+    }
+    const Rect cancel_rect{kSaveListClientLeft + kSaveCancelRect.x,
+                           kSaveListClientTop + kSaveCancelRect.y,
+                           kSaveCancelRect.width, kSaveCancelRect.height};
+    if (hit(kSaveDialogCancelControl, cancel_rect) ==
+        kSaveDialogCancelControl) {
+      return kSaveDialogCancelControl;
+    }
+    return -1;
+  }
+  if (native_dialog_resource_ == 340) {
+    const auto available_width = native_dialog_rect_.width - 16;
+    const auto remaining = std::max(
+        0, available_width - kSaveConfirmYesRect.width -
+               kSaveConfirmNoRect.width);
+    const auto button_y = kSaveConfirmClientTop + kSaveConfirmYesRect.y +
+                          std::max(0, native_dialog_rect_.height -
+                                          kSaveConfirmWindowHeight);
+    const Rect yes_rect{kSaveConfirmClientLeft + remaining / 3, button_y,
+                        kSaveConfirmYesRect.width, kSaveConfirmYesRect.height};
+    const Rect no_rect{kSaveConfirmClientLeft + kSaveConfirmYesRect.width +
+                           (remaining * 2) / 3,
+                       button_y, kSaveConfirmNoRect.width,
+                       kSaveConfirmNoRect.height};
+    if (hit(kSaveConfirmYesControl, yes_rect) ==
+        kSaveConfirmYesControl) {
+      return kSaveConfirmYesControl;
+    }
+    if (hit(kSaveConfirmNoControl, no_rect) ==
+        kSaveConfirmNoControl) {
+      return kSaveConfirmNoControl;
+    }
+    return -1;
+  }
   if (native_dialog_resource_ == 186) {
     if (hit(kRosterListControl, kRosterListRect) == kRosterListControl) {
       return hit_test_native_dialog_row(x, y) >= 0 ? kRosterListControl : -1;
@@ -1089,6 +1444,32 @@ bool StartupApplication::click_native_dialog_control(std::int32_t control) noexc
     queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
     close_native_dialog();
     return true;
+  }
+  if ((native_dialog_resource_ == 337 || native_dialog_resource_ == 338) &&
+      control == kSaveListControl && native_dialog_hovered_row_ >= 0) {
+    native_dialog_selected_row_ = native_dialog_hovered_row_;
+    queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+    open_native_save_confirmation(native_dialog_resource_ == 338);
+    return true;
+  }
+  if (native_dialog_resource_ == 340) {
+    if (control == kSaveConfirmNoControl) {
+      queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+      restore_save_list_dialog();
+      return true;
+    }
+    if (control == kSaveConfirmYesControl) {
+      const auto slot = native_dialog_selected_row_;
+      if (slot < 0 || slot >= kNativeSaveSlotCount) return false;
+      pending_storage_request_ = save_list_return_resource_ == 338
+                                     ? kNativeStorageSave
+                                     : kNativeStorageLoad;
+      native_storage_request_slot_ = slot;
+      queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+      close_native_dialog();
+      return true;
+    }
+    return false;
   }
   if (native_dialog_resource_ == 325) {
     if (control == kNativeTabControl && native_dialog_hovered_tab_ >= 0) {

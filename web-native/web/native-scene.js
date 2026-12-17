@@ -489,8 +489,9 @@ export async function loadNativeScene(engine) {
     await loadImagePath(`assets/ui/dll/mapatr/${String(terrainId).padStart(4, '0')}.png`),
   ])));
   const [disabledStrip, strip, indicatorLeft, indicatorRight, headerPatterns,
-    rosterDialog, itemDialog, treasureDialog, terrainDialog, confirmDialog,
-    victoryDialog, versionDialog, settingsFrame, settingsClient,
+    rosterDialog, itemDialog, treasureDialog, terrainDialog, loadDialog,
+    saveDialog, confirmDialog, saveConfirmDialog, victoryDialog, versionDialog,
+    settingsFrame, settingsClient,
     settingsCheckboxChecked, settingsCheckboxUnchecked] =
     await Promise.all([
       loadImageAsset('disabled-strip.png'),
@@ -504,7 +505,10 @@ export async function loadNativeScene(engine) {
       loadImageAsset('native-dialog/325.png'),
       loadImageAsset('native-dialog/333.png'),
       loadImageAsset('native-dialog/335.png'),
+      loadImageAsset('native-dialog/337.png'),
+      loadImageAsset('native-dialog/338.png'),
       loadImageAsset('native-dialog/339.png'),
+      loadImageAsset('native-dialog/340.png'),
       loadImageAsset('native-dialog/345.png'),
       loadImageAsset('native-dialog/348.png'),
       loadImagePath('assets/native-scene/native-settings/KANKYOU-active.png'),
@@ -654,7 +658,10 @@ export async function loadNativeScene(engine) {
       325: itemDialog,
       333: treasureDialog,
       335: terrainDialog,
+      337: loadDialog,
+      338: saveDialog,
       339: confirmDialog,
+      340: saveConfirmDialog,
       345: victoryDialog,
       348: versionDialog,
     },
@@ -1650,6 +1657,117 @@ function drawNativeConfirm339(context, engine, scene, dialogX, dialogY) {
   context.canvas.dataset.nativeDialogConfirmButton = `${buttonX},${buttonY}`;
 }
 
+function drawNativeSaveList(context, engine, scene, dialogX, dialogY) {
+  const font = scene.dialogFont;
+  const clientX = dialogX + 8;
+  const clientY = dialogY + 31;
+  const listX = clientX + 6;
+  const listY = clientY + 23;
+  const listWidth = 344;
+  const rowHeight = 14;
+  const visibleRows = engine._cc_engine_native_dialog_list_visible_rows();
+  const count = engine._cc_engine_native_dialog_list_count();
+  const scrollRow = engine._cc_engine_native_dialog_list_scroll_row();
+  const hoveredRow = engine._cc_engine_native_dialog_list_hovered_row();
+  const selectedRow = engine._cc_engine_native_dialog_list_selected_row();
+  const columns = [52, 52, listWidth];
+  const selectedColor = engine._cc_engine_native_dialog_resource() === 338
+    ? '#a03020'
+    : '#316ac5';
+
+  context.save();
+  context.beginPath();
+  context.rect(listX, listY, listWidth, 153);
+  context.clip();
+  for (let visible = 0; visible < visibleRows; visible += 1) {
+    const row = scrollRow + visible;
+    if (row >= count) break;
+    const slot = engine._cc_engine_native_dialog_list_slot(row);
+    const rowY = listY + visible * rowHeight;
+    if (row === selectedRow) {
+      context.fillStyle = selectedColor;
+      context.fillRect(listX, rowY, listWidth, rowHeight);
+    } else if (row === hoveredRow) {
+      context.fillStyle = '#e8e8e8';
+      context.fillRect(listX, rowY, listWidth, rowHeight);
+    }
+    const level = engine._cc_engine_native_save_slot_level(slot);
+    const values = [
+      `No.${String(row + 1).padStart(2, '0')}`,
+      level < 1 ? '--' : `Lv.${String(level).padStart(2, '0')}`,
+      engine.UTF8ToString(engine._cc_engine_native_save_slot_description(slot)),
+    ];
+    const color = row === selectedRow ? '#ffffff' : '#202020';
+    let left = 0;
+    for (let column = 0; column < values.length; column += 1) {
+      const right = columns[column];
+      const bytes = nativeTextBytes(font, values[column]);
+      context.save();
+      context.beginPath();
+      context.rect(listX + left + 5, rowY, Math.max(0, right - left - 10), rowHeight);
+      context.clip();
+      drawGlyphBytes(
+        context, font, bytes, listX + left + 5, rowY,
+        color, Math.max(0, right - left - 10), 8, 16,
+      );
+      context.restore();
+      left = right;
+    }
+  }
+  context.fillStyle = '#c0c0c0';
+  context.fillRect(listX + 51, listY, 1, Math.min(visibleRows, count) * rowHeight);
+  context.fillRect(listX + 103, listY, 1, Math.min(visibleRows, count) * rowHeight);
+  context.restore();
+
+  context.canvas.dataset.nativeSaveList = '1';
+  context.canvas.dataset.nativeSaveSelectedRow = String(selectedRow);
+  context.canvas.dataset.nativeSaveHoveredRow = String(hoveredRow);
+}
+
+function drawNativeSaveConfirm340(context, engine, scene, dialogX, dialogY) {
+  const image = scene.nativeDialogs[340];
+  const width = engine._cc_engine_native_dialog_width();
+  const height = engine._cc_engine_native_dialog_height();
+  const extraWidth = Math.max(0, width - 198);
+  const extraHeight = Math.max(0, height - 125);
+  if (extraWidth === 0 && extraHeight === 0) {
+    context.drawImage(image, dialogX, dialogY);
+  } else {
+    context.fillStyle = '#f3f3f3';
+    context.fillRect(dialogX, dialogY, width, 31);
+    context.drawImage(image, 0, 0, 120, 31, dialogX, dialogY, 120, 31);
+    context.fillStyle = '#000000';
+    context.fillRect(dialogX, dialogY + 31, 8, height - 31);
+    context.fillRect(dialogX + width - 8, dialogY + 31, 8, height - 31);
+    context.fillRect(dialogX, dialogY + height - 8, width, 8);
+    context.fillStyle = '#f0f0f0';
+    context.fillRect(dialogX + 8, dialogY + 31, width - 16, height - 39);
+
+    const availableWidth = width - 16;
+    const remaining = Math.max(0, availableWidth - 150);
+    const yesX = 8 + Math.trunc(remaining / 3);
+    const noX = 8 + 75 + Math.trunc((remaining * 2) / 3);
+    const buttonY = 31 + 54 + extraHeight;
+    context.drawImage(image, 19, 85, 75, 21, dialogX + yesX, dialogY + buttonY, 75, 21);
+    context.drawImage(image, 104, 85, 75, 21, dialogX + noX, dialogY + buttonY, 75, 21);
+  }
+  const messageX = engine._cc_engine_native_dialog_message_x();
+  const messageY = engine._cc_engine_native_dialog_message_y();
+  const messageWidth = engine._cc_engine_native_dialog_message_width();
+  const messageHeight = engine._cc_engine_native_dialog_message_height();
+  const message = engine.UTF8ToString(engine._cc_engine_native_dialog_confirm_message());
+  context.save();
+  context.beginPath();
+  context.rect(dialogX + messageX, dialogY + messageY, messageWidth, messageHeight);
+  context.clip();
+  drawGlyphBytes(
+    context, scene.dialogFont, nativeTextBytes(scene.dialogFont, message),
+    dialogX + messageX, dialogY + messageY, '#202020', messageWidth, 8, 16,
+  );
+  context.restore();
+  context.canvas.dataset.nativeDialogConfirmMessage = message;
+}
+
 export function drawNativeDialog(context, engine, scene, clientX, clientY) {
   const resource = engine._cc_engine_native_dialog_resource();
   if (resource === 0) {
@@ -1670,6 +1788,11 @@ export function drawNativeDialog(context, engine, scene, clientX, clientY) {
     drawNativeConfirm339(context, engine, scene, x, y);
   } else if (resource === 333) {
     drawNativeTreasureCatalog(context, engine, scene, x, y);
+  } else if (resource === 337 || resource === 338) {
+    context.drawImage(image, x, y);
+    drawNativeSaveList(context, engine, scene, x, y);
+  } else if (resource === 340) {
+    drawNativeSaveConfirm340(context, engine, scene, x, y);
   } else {
     context.drawImage(image, x, y);
     if (resource === 186) drawNativeRoster(context, engine, scene, x, y);
