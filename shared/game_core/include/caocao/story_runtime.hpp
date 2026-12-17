@@ -837,6 +837,9 @@ class StoryRuntime {
   std::int32_t battle_strategy_menu_count() const noexcept {
     return static_cast<std::int32_t>(battle_strategy_menu_commands_.size());
   }
+  std::int32_t unit_info_strategy_count(std::int32_t slot) const noexcept;
+  std::int32_t unit_info_strategy_effect_id(std::int32_t slot,
+                                            std::int32_t index) const noexcept;
   std::int32_t battle_strategy_menu_effect_id(std::int32_t index) const noexcept;
   std::int32_t battle_strategy_menu_selected_row() const noexcept {
     return battle_strategy_menu_selected_row_;

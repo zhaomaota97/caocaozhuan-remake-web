@@ -3218,6 +3218,41 @@ std::int32_t StoryRuntime::battle_strategy_menu_effect_id(
   return battle_strategy_menu_commands_[static_cast<std::size_t>(index)];
 }
 
+std::int32_t StoryRuntime::unit_info_strategy_count(
+    std::int32_t slot) const noexcept {
+  if (!effect_learning_loaded_ || slot < 0 ||
+      slot >= static_cast<std::int32_t>(battle_actors_.size())) {
+    return 0;
+  }
+  const auto& actor = battle_actors_[static_cast<std::size_t>(slot)];
+  if (actor.class_id >= 0x35 || actor.level == 0) return 0;
+  std::int32_t count = 0;
+  for (const auto& command : effect_learning_) {
+    const auto required = command[0x11 + actor.class_id];
+    if (required != 0 && required <= actor.level) ++count;
+  }
+  return count;
+}
+
+std::int32_t StoryRuntime::unit_info_strategy_effect_id(
+    std::int32_t slot, std::int32_t index) const noexcept {
+  if (!effect_learning_loaded_ || slot < 0 || index < 0 ||
+      slot >= static_cast<std::int32_t>(battle_actors_.size())) {
+    return -1;
+  }
+  const auto& actor = battle_actors_[static_cast<std::size_t>(slot)];
+  if (actor.class_id >= 0x35 || actor.level == 0) return -1;
+  std::int32_t visible = 0;
+  for (std::size_t effect_id = 0; effect_id < effect_learning_.size();
+       ++effect_id) {
+    const auto required = effect_learning_[effect_id][0x11 + actor.class_id];
+    if (required == 0 || required > actor.level) continue;
+    if (visible == index) return static_cast<std::int32_t>(effect_id);
+    ++visible;
+  }
+  return -1;
+}
+
 std::int32_t StoryRuntime::battle_strategy_menu_mp() const noexcept {
   if (battle_selected_slot_ < 0 ||
       battle_selected_slot_ >= static_cast<std::int32_t>(battle_actors_.size())) {

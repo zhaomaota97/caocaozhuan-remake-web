@@ -433,6 +433,16 @@ EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_unit_info_actor_slot() noexcept {
   return g_application.unit_info_actor_slot();
 }
 
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_unit_info_strategy_count(
+    std::int32_t slot) noexcept {
+  return g_application.story().unit_info_strategy_count(slot);
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_unit_info_strategy_effect_id(
+    std::int32_t slot, std::int32_t index) noexcept {
+  return g_application.story().unit_info_strategy_effect_id(slot, index);
+}
+
 EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_unit_info_page() noexcept {
   return g_application.unit_info_page();
 }

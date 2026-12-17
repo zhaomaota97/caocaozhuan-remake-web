@@ -217,6 +217,31 @@ try {
     { page: 4, datasetPage: '4', datasetResource: '284' },
   ]);
 
+  const unitInfoStrategies = await page.evaluate(() => {
+    const { engine, render } = window.caocaoWebTarget;
+    const canvas = document.querySelector('#game-window');
+    const tabX = engine._cc_engine_native_dialog_control_x(1029);
+    const tabY = engine._cc_engine_native_dialog_control_y(1029);
+    engine._cc_engine_set_pointer(tabX + 110, tabY + 27);
+    engine._cc_engine_pointer_down();
+    engine._cc_engine_pointer_up();
+    render();
+    const slot = engine._cc_engine_unit_info_actor_slot();
+    return {
+      page: engine._cc_engine_unit_info_page(),
+      count: engine._cc_engine_unit_info_strategy_count(slot),
+      datasetCount: canvas.dataset.unitInfoStrategyCount,
+      firstEffectId: engine._cc_engine_unit_info_strategy_effect_id(slot, 0),
+    };
+  });
+  assert.equal(unitInfoStrategies.page, 2);
+  assert.equal(unitInfoStrategies.datasetCount, String(unitInfoStrategies.count));
+  assert.ok(unitInfoStrategies.count >= 0);
+  assert.equal(
+    unitInfoStrategies.firstEffectId >= 0,
+    unitInfoStrategies.count > 0,
+  );
+
   const unitInfoNavigation = await page.evaluate(() => {
     const { engine, render } = window.caocaoWebTarget;
     const click = (controlId) => {

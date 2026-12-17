@@ -1059,6 +1059,8 @@ function saveListSurface(scene, kind) {
       ? { 20: [18, 113, 170], 21: [17, 104, 157], 22: [16, 96, 144] }
       : kind === 'strategyUnavailable'
         ? { 20: [245, 245, 245], 21: [226, 226, 226], 22: [208, 208, 208] }
+      : kind === 'normalOdd'
+        ? { 20: [226, 226, 226], 21: [209, 209, 209], 22: [192, 192, 192] }
       : kind === 'dialogFace'
         ? { 20: [255, 255, 255], 21: [255, 255, 255], 22: [240, 240, 240] }
       : { 20: [255, 255, 255], 21: [244, 244, 244], 22: [224, 224, 224] };
@@ -2584,6 +2586,21 @@ function nativeUnitInfoSnapshot(engine, scene) {
     }
     return '--';
   };
+  const strategies = Array.from(
+    { length: engine._cc_engine_unit_info_strategy_count(slot) },
+    (_, index) => {
+      const effectId = engine._cc_engine_unit_info_strategy_effect_id(slot, index);
+      const effect = scene.actionMenu?.strategy?.effects.get(effectId);
+      return {
+        effectId,
+        name: effect?.name ?? String(effectId),
+        effectText: effect?.effectText ?? '',
+        cost: effect?.cost ?? 0xff,
+        iconIndex: effect?.iconIndex ?? 0xff,
+        supported: effect !== undefined,
+      };
+    },
+  ).filter((row) => row.effectId >= 0);
   return {
     unitId,
     slot,
@@ -2618,6 +2635,7 @@ function nativeUnitInfoSnapshot(engine, scene) {
     equipment,
     biography: nativeUnitInfoMessage(scene, 450 + unitId),
     classDescription: nativeUnitInfoMessage(scene, 350 + classId),
+    strategies,
     battleSummary: (characterByte(0x2a) & 0xff) === 0
       ? `出阵数 ${String(characterByte(0x27) & 0xff).padStart(2, ' ')}  ` +
         `撤退数 ${String(characterByte(0x29) & 0xff).padStart(2, ' ')}`
@@ -2633,6 +2651,103 @@ function nativeUnitInfoSnapshot(engine, scene) {
       move: engine._cc_engine_story_class_growth_byte(classId, 0) & 0xff,
     },
   };
+}
+
+function nativeUnitInfoStrategyColumnWidths(listWidth) {
+  const availableWidth = Math.max(0, listWidth - 4);
+  const requested = [75, 26];
+  const requestedTotal = requested[0] + requested[1];
+  const second = requestedTotal === 0 ? 0 : Math.floor(
+    (requested[1] * availableWidth + Math.trunc(requestedTotal / 2)) /
+      requestedTotal,
+  );
+  return [availableWidth - second, second];
+}
+
+function drawNativeUnitInfoStrategyPage(context, scene, view, x, y, rect) {
+  const listX = x + rect[0];
+  const listY = y + rect[1];
+  const [listWidth, listHeight] = rect.slice(2);
+  context.fillStyle = '#ffffff';
+  context.fillRect(listX, listY, listWidth, listHeight);
+  context.fillStyle = '#a0a0a0';
+  context.fillRect(listX, listY, listWidth, 1);
+  context.fillRect(listX, listY, 1, listHeight);
+  context.fillStyle = '#e3e3e3';
+  context.fillRect(listX + 1, listY + listHeight - 2, listWidth - 2, 1);
+  context.fillStyle = '#ffffff';
+  context.fillRect(listX, listY + listHeight - 1, listWidth, 1);
+  context.fillRect(listX + listWidth - 1, listY, 1, listHeight);
+
+  const innerLeft = listX + 1;
+  const innerTop = listY + 1;
+  const innerWidth = listWidth - 2;
+  const innerHeight = listHeight - 2;
+  const headerHeight = 16;
+  const rowHeight = 17;
+  const widths = nativeUnitInfoStrategyColumnWidths(listWidth);
+  const header = scene.nativeDialogs.unitInfo.strategyHeader;
+  if (header) context.drawImage(header, listX, listY);
+
+  const rowsTop = innerTop + headerHeight + 1;
+  const visibleRows = Math.max(1, Math.floor((innerHeight - headerHeight) / rowHeight));
+  const maximum = Math.max(0, view.strategies.length - visibleRows);
+  const scrollState = scene.nativeDialogs.unitInfo.pageScroll;
+  const scroll = Math.min(maximum, scrollState.get(200) ?? 0);
+  scrollState.set(200, scroll);
+  for (let visible = 0; visible < visibleRows; visible += 1) {
+    const rowIndex = scroll + visible;
+    const rowY = rowsTop + visible * rowHeight;
+    const strategy = view.strategies[rowIndex];
+    const costEnabled = strategy && strategy.cost <= view.mp;
+    const surface = (rowIndex & 1) === 0 ? 'normalEven' : 'normalOdd';
+    fillNativePattern(
+      context, saveListSurface(scene, surface), innerLeft, rowY,
+      innerWidth, rowHeight, listX - 2, rowY + 22,
+    );
+    context.fillStyle = '#696969';
+    context.fillRect(listX + 1, rowY, 1, rowHeight);
+    context.fillStyle = '#ffffff';
+    context.fillRect(listX + 2, rowY, 1, rowHeight);
+    context.fillStyle = (rowIndex & 1) === 0 ? '#c0c0c0' : 'rgb(160,160,164)';
+    context.fillRect(listX + 87, rowY, 1, rowHeight);
+    context.fillStyle = '#ffffff';
+    context.fillRect(listX + 88, rowY, 1, rowHeight);
+    context.fillStyle = (rowIndex & 1) === 0 ? '#c0c0c0' : 'rgb(160,160,164)';
+    context.fillRect(listX + 116, rowY, 1, rowHeight);
+    context.fillStyle = '#e3e3e3';
+    context.fillRect(listX + 117, rowY, 1, rowHeight);
+    context.fillStyle = '#ffffff';
+    context.fillRect(listX + 118, rowY, 1, rowHeight);
+    if (!strategy) continue;
+    const icon = scene.actionMenu?.strategy?.icons.get(strategy.iconIndex);
+    if (icon) context.drawImage(icon, innerLeft + 2, rowY, 16, 16);
+    const rowColor = !costEnabled ? '#909090'
+      : (rowIndex & 1) === 0 ? '#202020' : '#000000';
+    const name = encodeNativeGbkText(strategy.name);
+    const nameX = innerLeft + 18;
+    drawGlyphBytes(
+      context, scene.dialogFont, name, nameX, rowY + 2,
+      rowColor, Math.max(1, innerLeft + widths[0] - 6 - nameX),
+      scene.dialogFont.cellWidth, rowHeight,
+    );
+    const cost = encodeNativeGbkText(String(strategy.cost & 0xff));
+    const costWidth = nativeTextDisplayUnits(cost) * scene.dialogFont.cellWidth;
+    const secondLeft = innerLeft + widths[0] + 5;
+    const secondRight = secondLeft + widths[1] - 5;
+    drawGlyphBytes(
+      context, scene.dialogFont, cost,
+      secondRight + 1 - costWidth, rowY + 2,
+      costEnabled ? rowColor : '#800000', widths[1] - 1,
+      scene.dialogFont.cellWidth, rowHeight,
+    );
+  }
+  if (maximum > 0) {
+    drawNativeItemScrollbar(
+      context, listX + listWidth - 17, rowsTop,
+      innerHeight - headerHeight, view.strategies.length, visibleRows, scroll,
+    );
+  }
 }
 
 function nativeUnitInfoDrawText(
@@ -3100,12 +3215,7 @@ function drawNativeUnitInfoPage(context, engine, scene, view, x, y) {
     const list = template.controls.find((control) => control.id === 1313);
     const rect = list?.nativeRectPixels;
     if (rect) {
-      context.fillStyle = '#ffffff';
-      context.fillRect(x + rect[0], y + rect[1], rect[2], rect[3]);
-      context.fillStyle = '#a0a0a0';
-      context.fillRect(x + rect[0], y + rect[1], rect[2], 1);
-      context.fillRect(x + rect[0], y + rect[1], 1, rect[3]);
-      context.drawImage(assets.strategyHeader, x + rect[0] + 1, y + rect[1] + 1);
+      drawNativeUnitInfoStrategyPage(context, scene, view, x, y, rect);
     }
   }
   if (resource === 179) {
@@ -3280,6 +3390,7 @@ function drawNativeUnitInfoDialog(context, engine, scene) {
   canvas.dataset.unitInfoRosterRow = String(engine._cc_engine_unit_info_roster_row());
   canvas.dataset.unitInfoPage = String(page);
   canvas.dataset.unitInfoPageResource = String(NATIVE_UNIT_INFO_PAGE_RESOURCES[page]);
+  canvas.dataset.unitInfoStrategyCount = String(view.strategies.length);
   canvas.dataset.unitInfoCanPrevious = String(engine._cc_engine_unit_info_can_previous());
   canvas.dataset.unitInfoCanNext = String(engine._cc_engine_unit_info_can_next());
   return true;
@@ -4359,6 +4470,7 @@ export async function loadNativeScene(engine) {
         additionalGroup, staticBackgrounds,
         progressPatternCache: new Map(),
         progressPatternPalette: null,
+        pageScroll: new Map(),
       })),
     ]);
   const nativeUiTemplates = JSON.parse(
