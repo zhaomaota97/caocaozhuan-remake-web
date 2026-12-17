@@ -2382,6 +2382,13 @@ export async function loadNativeScene(engine) {
   const attackFrameCache = new Map();
   const specialFrameCache = new Map();
   const battleActorBankCache = new Map();
+  const battleWeatherFrameCache = new Map();
+  const battleWeatherResources = new Map();
+  const battleMeffResources = new Map();
+  let battleMeffLayouts = [];
+  let battleMeffOverlay = null;
+  let battleCanvasIndexMap = null;
+  let battleCanvasIndexRevision = -1;
   const portraitCache = new Map();
   const partySetupCanvasCache = new Map();
   const partySetupMovementCache = new Map();
@@ -2554,6 +2561,7 @@ export async function loadNativeScene(engine) {
     if (mapId !== undefined) activePortraitPalette = portraitPaletteForMap(mapId);
     actorBankCache.clear();
     battleActorBankCache.clear();
+    battleWeatherFrameCache.clear();
     attackFrameCache.clear();
     specialFrameCache.clear();
     portraitCache.clear();
@@ -2691,16 +2699,38 @@ export async function loadNativeScene(engine) {
           loadBytes(
             `strategy-detail/Effarea/resource_${String(index).padStart(4, '0')}.bin`,
           ))),
+        Promise.all(Array.from({ length: 5 }, (_, index) =>
+          loadBytes(
+            `weather/resource_${String(index).padStart(4, '0')}.bin`,
+          ))),
+        Promise.all([45, 52, 53, 54, 55, 56].map(async (entry) => [
+          entry,
+          await loadBytes(
+            `meff/resource_${String(entry).padStart(4, '0')}.bin`,
+          ),
+        ])),
+        loadJsonAsset('meff-layouts.json'),
       ]).then(([
         movementBytes, menuClient, menuControls, menuCancel, attackBytes,
         specialBytes, itemBytes, strategyEffects, strategyDetails,
         strategyHeader, strategyProgressData, strategyIcons,
-        hitareaBytes, effareaBytes,
+        hitareaBytes, effareaBytes, weatherResources, meffResources,
+        meffLayouts,
       ]) => {
         movementContainer = openE5Container(movementBytes);
         attackContainer = openE5Container(attackBytes);
         specialContainer = openE5Container(specialBytes);
         itemContainer = openE5Container(itemBytes);
+        weatherResources.forEach((bytes, index) => {
+          if (bytes.length !== 4 * 216 * 50) {
+            throw new RangeError(`Native Weather ${index} has length ${bytes.length}`);
+          }
+          battleWeatherResources.set(index, bytes);
+        });
+        meffResources.forEach(([entry, bytes]) => {
+          battleMeffResources.set(entry, bytes);
+        });
+        battleMeffLayouts = meffLayouts;
         const controls = new Map();
         actionMenuControls.forEach(([control, state], index) => {
           if (!controls.has(control)) controls.set(control, {});
@@ -2910,6 +2940,164 @@ export async function loadNativeScene(engine) {
     battleEntryTitleCache.set(key, canvas);
     battleEntryTitle = canvas;
     return canvas;
+  };
+  const battleWeatherFrame = (displayIndex, frameIndex) => {
+    const bytes = battleWeatherResources.get(displayIndex & 0xff);
+    if (!bytes) return null;
+    const frame = frameIndex & 3;
+    const key = `${activePaletteRevision}:${displayIndex}:${frame}`;
+    let canvas = battleWeatherFrameCache.get(key);
+    if (!canvas) {
+      const offset = frame * 216 * 50;
+      canvas = indexedCanvas(
+        bytes.subarray(offset, offset + 216 * 50),
+        216,
+        50,
+        activePalette,
+        -1,
+      );
+      battleWeatherFrameCache.set(key, canvas);
+    }
+    return canvas;
+  };
+  const drawBattleWeather = (context, engine, clientX, clientY) => {
+    const displayIndex = engine._cc_engine_story_battle_weather_display_index();
+    const frameIndex = engine._cc_engine_story_battle_weather_frame();
+    const frame = battleWeatherFrame(displayIndex, frameIndex);
+    const x = clientX + 406;
+    const y = clientY + 1;
+    const outerWidth = 218;
+    const outerHeight = 54;
+    context.fillStyle = '#f0f0f0';
+    context.fillRect(x, y, outerWidth, outerHeight);
+    context.fillStyle = '#ffffff';
+    context.fillRect(x, y, outerWidth, 1);
+    context.fillRect(x + outerWidth - 1, y + 2, 1, 52);
+    context.fillRect(x, y + outerHeight - 1, outerWidth, 1);
+    context.fillStyle = '#a0a0a0';
+    context.fillRect(x, y + 2, outerWidth - 1, 1);
+    context.fillRect(x, y + 2, 1, 51);
+    if (frame) context.drawImage(frame, x + 1, y + 3);
+    context.canvas.dataset.battleWeatherReady = frame ? '1' : '0';
+    context.canvas.dataset.battleWeatherIndex = String(displayIndex);
+    context.canvas.dataset.battleWeatherFrame = String(frameIndex & 3);
+    return frame !== null;
+  };
+  const canvasPaletteIndices = (context, x, y, width, height) => {
+    if (battleCanvasIndexRevision !== activePaletteRevision || !battleCanvasIndexMap) {
+      battleCanvasIndexRevision = activePaletteRevision;
+      battleCanvasIndexMap = new Map();
+      for (let index = 0; index < 256; index += 1) {
+        const [red, green, blue] = nativePaletteRgb(activePalette, index);
+        battleCanvasIndexMap.set((red << 8) | (green << 4) | blue, index);
+      }
+    }
+    const image = context.getImageData(x, y, width, height);
+    const indices = new Uint8Array(width * height);
+    for (let pixel = 0; pixel < indices.length; pixel += 1) {
+      const offset = pixel * 4;
+      const red = image.data[offset] >> 4;
+      const green = image.data[offset + 1] >> 4;
+      const blue = image.data[offset + 2] >> 4;
+      indices[pixel] = battleCanvasIndexMap.get(
+        (red << 8) | (green << 4) | blue,
+      ) ?? paletteColorIndex([red, green, blue], activePalette);
+    }
+    return indices;
+  };
+  const drawBattleMeffOverlay = (context, clientX, clientY) => {
+    if (!battleMeffOverlay) return false;
+    const { raw, layout, event } = battleMeffOverlay;
+    const imageOffset = layout.image_offsets[event.image];
+    const pixelCount = layout.width * layout.height;
+    if (imageOffset === undefined || imageOffset + pixelCount > raw.length) return false;
+    const primary = raw.subarray(imageOffset, imageOffset + pixelCount);
+    const left = clientX + Math.trunc((BATTLE_VIEW_WIDTH - layout.width) / 2 + event.x);
+    const top = clientY + BATTLE_VIEW_TOP +
+      Math.trunc((BATTLE_VIEW_HEIGHT - layout.height) / 2 + event.y);
+    const clipLeft = Math.max(clientX, left);
+    const clipTop = Math.max(clientY + BATTLE_VIEW_TOP, top);
+    const clipRight = Math.min(clientX + BATTLE_VIEW_WIDTH, left + layout.width);
+    const clipBottom = Math.min(
+      clientY + BATTLE_VIEW_TOP + BATTLE_VIEW_HEIGHT,
+      top + layout.height,
+    );
+    const clipWidth = clipRight - clipLeft;
+    const clipHeight = clipBottom - clipTop;
+    if (clipWidth <= 0 || clipHeight <= 0) return false;
+
+    let output = primary;
+    const alternateOffset = layout.palette_offsets[event.palette];
+    const alternate = event.palette === 255 || alternateOffset === undefined
+      ? undefined
+      : raw.subarray(alternateOffset, alternateOffset + 0x300);
+    if (event.mask_mode === 0 &&
+        (event.mask_or_blend !== 0 || alternate !== undefined)) {
+      const destination = canvasPaletteIndices(
+        context, clipLeft, clipTop, clipWidth, clipHeight,
+      );
+      const primaryRegion = new Uint8Array(clipWidth * clipHeight);
+      for (let row = 0; row < clipHeight; row += 1) {
+        const sourceOffset = (clipTop - top + row) * layout.width +
+          clipLeft - left;
+        primaryRegion.set(
+          primary.subarray(sourceOffset, sourceOffset + clipWidth),
+          row * clipWidth,
+        );
+      }
+      output = blendNativeIndexedPixels({
+        width: clipWidth,
+        height: clipHeight,
+        source: primaryRegion,
+        destination,
+        palette: alternate ?? activePalette,
+        destinationPalette: activePalette,
+        lookup: activePaletteLookup,
+        opacity: 4,
+        sampleOpacity: event.mask_or_blend,
+      });
+    } else if (event.mask_mode !== 0) {
+      return false;
+    } else {
+      const cropped = new Uint8Array(clipWidth * clipHeight);
+      for (let row = 0; row < clipHeight; row += 1) {
+        const sourceOffset = (clipTop - top + row) * layout.width +
+          clipLeft - left;
+        cropped.set(primary.subarray(sourceOffset, sourceOffset + clipWidth), row * clipWidth);
+      }
+      output = cropped;
+    }
+    context.drawImage(
+      indexedCanvas(output, clipWidth, clipHeight, activePalette, -1),
+      clipLeft,
+      clipTop,
+    );
+    context.canvas.dataset.battleMeffEntry = String(layout.entry & 0xffff);
+    context.canvas.dataset.battleMeffFrame = String(event.image);
+    return true;
+  };
+  const waitForPlaybackDuration = (milliseconds) => new Promise((resolve) => {
+    const started = nativePlaybackNowMs();
+    const tick = () => {
+      if (nativePlaybackNowMs() - started >= milliseconds) resolve();
+      else requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  const playBattleMeffClipAtViewportCenter = async (entry, onSound) => {
+    const layout = battleMeffLayouts.find((row) => row.entry === (entry & 0xffff));
+    const raw = battleMeffResources.get(entry & 0xffff);
+    if (!layout || !raw) return false;
+    try {
+      for (const event of layout.timeline) {
+        battleMeffOverlay = { raw, layout, event };
+        if (onSound) onSound(layout.extra & 0xff);
+        await waitForPlaybackDuration(layout.interval);
+      }
+      return true;
+    } finally {
+      battleMeffOverlay = null;
+    }
   };
   const strategyRangeFrame = (kind, index) => {
     const source = kind === 'hit'
@@ -3361,6 +3549,10 @@ export async function loadNativeScene(engine) {
       return true;
     },
     prepareBattleEntryTitle,
+    ensureBattleCommonResources,
+    drawBattleWeather,
+    drawBattleMeffOverlay,
+    playBattleMeffClipAtViewportCenter,
     get actionMenu() {
       return actionMenu;
     },
@@ -6326,6 +6518,7 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
     // 0x44D427 keeps the already-created toolbar owner above the full startup
     // client. It remains visible while the header clients are still pending.
     drawStoryToolbar(context, engine, scene, clientX, clientY);
+    scene.drawBattleWeather(context, engine, clientX, clientY);
     context.canvas.dataset.battleEntryTitle = scene.battleEntryTitle ? '1' : 'pending';
     return;
   }
@@ -6491,6 +6684,10 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
       y: engine._cc_engine_story_battle_camera_y() },
   );
   context.restore();
+  if (battleMode) {
+    scene.drawBattleWeather(context, engine, clientX, clientY);
+    scene.drawBattleMeffOverlay(context, clientX, clientY);
+  }
   const battleVictoryReward = drawBattleVictoryReward(
     context, engine, scene, clientX, clientY,
   );

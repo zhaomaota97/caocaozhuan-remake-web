@@ -2111,6 +2111,34 @@ std::int32_t cc_engine_story_battle_strategy_result_mp_delta(
   return g_application.story().battle_strategy_result_mp_delta(index);
 }
 
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_battle_weather_effect_serial() noexcept {
+  return g_application.story().battle_weather_effect_serial();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_battle_weather_current_selector() noexcept {
+  return g_application.story().battle_weather_current_selector();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_battle_weather_display_index() noexcept {
+  return g_application.story().battle_weather_display_index();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_battle_weather_transition_serial() noexcept {
+  return g_application.story().battle_weather_transition_serial();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_battle_weather_transition_entry() noexcept {
+  return g_application.story().battle_weather_transition_entry();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_battle_weather_frame() noexcept {
+  return g_application.story().battle_weather_frame();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_battle_weather_animation_active() noexcept {
+  return g_application.story().battle_weather_animation_active() ? 1 : 0;
+}
+
 std::int32_t cc_engine_story_battle_strategy_target_cell(
     std::int32_t index) noexcept {
   return g_application.story().battle_strategy_target_cell(index);
@@ -2318,6 +2346,36 @@ std::int32_t cc_engine_story_battle_test_execute_effect_50(
              unit, x, y, direction)
              ? 1
              : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_test_set_scenario_config_byte(
+    std::int32_t index, std::int32_t value) noexcept {
+  return g_application.story().set_scenario_config_byte_for_testing(
+             index, static_cast<std::uint8_t>(value))
+             ? 1
+             : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_battle_test_execute_strategy_effect(
+    std::int32_t owner_slot, std::int32_t target_slot,
+    std::int32_t effect_id) noexcept {
+  return g_application.story().execute_battle_strategy_effect_for_testing(
+             owner_slot, target_slot, effect_id)
+             ? 1
+             : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_test_apply_weather_selection(
+    std::int32_t requested) noexcept {
+  return g_application.story().apply_battle_weather_selection_for_testing(
+             static_cast<std::uint8_t>(requested))
+             ? 1
+             : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE void cc_engine_story_test_update_weather(
+    std::uint32_t now_ms) noexcept {
+  g_application.story().update_battle_weather_for_testing(now_ms);
 }
 
 std::int32_t cc_engine_story_battle_test_begin_removal(

@@ -28,6 +28,19 @@ constexpr std::size_t kDialogueFreeTextRows = 4;
 constexpr std::int32_t kStrategyInvalidOutsideRange = 1;
 constexpr std::int32_t kStrategyInvalidCannotAttackAlly = 2;
 constexpr std::int32_t kStrategyInvalidEnemyUnit = 3;
+constexpr std::int32_t kNativeWeatherRowSize = 6;
+constexpr std::uint32_t kNativeWeatherTimerMs = 500;
+
+// DAT_0048E100. The recovered fixture is 32 bytes; every reachable season in
+// the shipped scenarios leaves the two trailing bytes unused.
+constexpr std::array<std::uint8_t, 32> kNativeWeatherTable{{
+    0x00, 0x00, 0x00, 0x01, 0x02, 0x03,
+    0x00, 0x00, 0x00, 0x00, 0x01, 0x02,
+    0x00, 0x01, 0x02, 0x02, 0x03, 0x03,
+    0x00, 0x00, 0x01, 0x01, 0x04, 0x04,
+    0x00, 0x01, 0x04, 0x04, 0x04, 0x04,
+    0x00, 0x00,
+}};
 
 constexpr std::array<std::uint8_t, 14> kStrategyOutsideRangeMessage{{
     0xb2, 0xbb, 0xd4, 0xda, 0xb7, 0xb6, 0xce, 0xa7,
@@ -2335,9 +2348,11 @@ void StoryRuntime::finish_enemy_turn() noexcept {
     actor.bytes[0x0d] &= static_cast<std::uint8_t>(~0x06);
     actor.flags = actor.bytes[0x0d];
   }
-  if (!battle_ai_initial_pass_ &&
-      battle_round_ < std::numeric_limits<std::int32_t>::max()) {
-    ++battle_round_;
+  if (!battle_ai_initial_pass_) {
+    if (battle_round_ < std::numeric_limits<std::int32_t>::max()) ++battle_round_;
+    // 0x44EEC5 advances the turn index and then invokes 0x449F91 with 0xFF
+    // before the next friendly-side controller is entered.
+    apply_battle_weather_selection(0xff);
   }
   battle_ai_initial_pass_ = false;
   center_battle_camera_on_side_actor();
@@ -2869,6 +2884,83 @@ std::int32_t StoryRuntime::battle_strategy_result_mp_delta(
                              battle_strategy_result_mp_deltas_.size())
              ? battle_strategy_result_mp_deltas_[static_cast<std::size_t>(index)]
              : 0;
+}
+
+std::int32_t StoryRuntime::battle_weather_current_selector() const noexcept {
+  return scenario_config_[0x04];
+}
+
+std::int32_t StoryRuntime::native_weather_selector_index(
+    std::int32_t selector) const noexcept {
+  const auto base = static_cast<std::int32_t>(scenario_config_[0x11]) *
+                    kNativeWeatherRowSize;
+  const auto table_value = [base](std::int32_t index) noexcept {
+    const auto offset = base + index;
+    return offset >= 0 && offset < static_cast<std::int32_t>(kNativeWeatherTable.size())
+               ? static_cast<std::int32_t>(kNativeWeatherTable[static_cast<std::size_t>(offset)])
+               : 0;
+  };
+  if (selector < 2) {
+    for (std::int32_t index = 0; index < kNativeWeatherRowSize; ++index) {
+      if (table_value(index) == selector) return index;
+    }
+    return kNativeWeatherRowSize;
+  }
+  for (std::int32_t candidate = kNativeWeatherRowSize; candidate != 0; --candidate) {
+    const auto value = table_value(candidate);
+    if (value == 2 || value == 3 || value == 4) return candidate - 1;
+  }
+  return 0;
+}
+
+std::int32_t StoryRuntime::native_weather_display_index() const noexcept {
+  const auto offset = static_cast<std::int32_t>(scenario_config_[0x04]) +
+                      static_cast<std::int32_t>(scenario_config_[0x11]) *
+                          kNativeWeatherRowSize;
+  return offset >= 0 && offset < static_cast<std::int32_t>(kNativeWeatherTable.size())
+             ? static_cast<std::int32_t>(kNativeWeatherTable[static_cast<std::size_t>(offset)])
+             : 0;
+}
+
+std::int32_t StoryRuntime::battle_weather_display_index() const noexcept {
+  return native_weather_display_index();
+}
+
+void StoryRuntime::apply_battle_weather_selection(
+    std::uint8_t requested) noexcept {
+  const auto previous_display = native_weather_display_index();
+  const auto roll = static_cast<std::int32_t>(battle_random_draw() % 8);
+  auto next = static_cast<std::int32_t>(scenario_config_[0x04]) + 1;
+  if (requested < 6) {
+    scenario_config_[0x04] = requested;
+  } else {
+    if (roll < next) {
+      --next;
+    } else if (next < roll) {
+      ++next;
+    }
+    if (next == 0) {
+      scenario_config_[0x04] = 5;
+    } else if (next == 7) {
+      scenario_config_[0x04] = 0;
+    } else {
+      scenario_config_[0x04] = static_cast<std::uint8_t>(next - 1);
+    }
+  }
+  const auto display = native_weather_display_index();
+  if (display == previous_display) return;
+  battle_weather_animation_active_ = true;
+  battle_weather_next_tick_ms_ = update_ms_ + kNativeWeatherTimerMs;
+  battle_weather_frame_ = 0;
+  battle_weather_transition_entry_ = display + 0x34;
+  ++battle_weather_transition_serial_;
+}
+
+void StoryRuntime::update_battle_weather(std::uint32_t now_ms) noexcept {
+  if (!battle_weather_animation_active_) return;
+  if (static_cast<std::int32_t>(now_ms - battle_weather_next_tick_ms_) < 0) return;
+  battle_weather_frame_ = (battle_weather_frame_ + 1) & 3;
+  battle_weather_next_tick_ms_ = now_ms + kNativeWeatherTimerMs;
 }
 
 std::int32_t StoryRuntime::battle_strategy_menu_effect_id(
@@ -3543,8 +3635,21 @@ bool StoryRuntime::execute_battle_strategy_effect(
   battle_strategy_result_hp_deltas_.clear();
   battle_strategy_result_mp_deltas_.clear();
   if (effect >= 0x3a && effect <= 0x3c) {
-    // Weather storage/presentation belongs to the scene layer; the native
-    // dispatch still commits the action and MP cost.
+    const auto selector = effect == 0x3a ? 2 : effect == 0x3b ? 0 : 1;
+    const auto selected = native_weather_selector_index(selector);
+    battle_weather_transition_entry_ = -1;
+    ++battle_weather_effect_serial_;
+    if (selected == scenario_config_[0x04]) {
+      // 0x423B2F's mask-zero/same-weather branch plays MEFF clip 0x2D.
+      battle_weather_transition_entry_ = 0x2d;
+      ++battle_weather_transition_serial_;
+    } else {
+      const auto previous_transition = battle_weather_transition_serial_;
+      apply_battle_weather_selection(static_cast<std::uint8_t>(selected));
+      if (battle_weather_transition_serial_ == previous_transition) {
+        battle_weather_transition_entry_ = -1;
+      }
+    }
     ++battle_strategy_result_serial_;
     return true;
   }
@@ -5601,6 +5706,7 @@ void StoryRuntime::update_scenario_opening() noexcept {
 
 void StoryRuntime::update(std::uint32_t now_ms) noexcept {
   update_ms_ = now_ms;
+  update_battle_weather(now_ms);
   if (ui_media_active()) return;
   if (battle_condition_.active) {
     if (static_cast<std::int32_t>(now_ms - battle_condition_.next_tick_ms) >= 0) {
@@ -6511,6 +6617,33 @@ std::int32_t StoryRuntime::settle_battle_side_stats_for_testing(
     if (settle_battle_actor_stats(slot)) ++settled;
   }
   return settled;
+}
+
+bool StoryRuntime::set_scenario_config_byte_for_testing(
+    std::int32_t index, std::uint8_t value) noexcept {
+  if (index < 0 || index >= static_cast<std::int32_t>(scenario_config_.size())) {
+    return false;
+  }
+  scenario_config_[static_cast<std::size_t>(index)] = value;
+  return true;
+}
+
+bool StoryRuntime::execute_battle_strategy_effect_for_testing(
+    std::int32_t owner_slot, std::int32_t target_slot,
+    std::int32_t effect_id) noexcept {
+  return execute_battle_strategy_effect(owner_slot, target_slot, effect_id);
+}
+
+bool StoryRuntime::apply_battle_weather_selection_for_testing(
+    std::uint8_t requested) noexcept {
+  apply_battle_weather_selection(requested);
+  return true;
+}
+
+void StoryRuntime::update_battle_weather_for_testing(
+    std::uint32_t now_ms) noexcept {
+  update_ms_ = now_ms;
+  update_battle_weather(now_ms);
 }
 
 bool StoryRuntime::begin_enemy_turn_for_testing() noexcept {

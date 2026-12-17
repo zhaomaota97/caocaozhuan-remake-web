@@ -10,7 +10,7 @@ namespace caocao::game {
 namespace {
 
 constexpr std::array<std::uint8_t, 4> kStateMagic{{'C', 'C', 'W', 'S'}};
-constexpr std::uint16_t kStateVersion = 28;
+constexpr std::uint16_t kStateVersion = 29;
 constexpr std::uint32_t kInvalidReference = 0xffffffffu;
 
 class Writer {
@@ -643,6 +643,23 @@ bool StoryRuntime::save_state(std::vector<std::uint8_t>* data,
     writer.u32(duel_.text_ticks[side]);
     writer.u8(duel_.text_speed[side]);
   }
+  writer.i32(battle_strategy_result_serial_);
+  writer.u32(static_cast<std::uint32_t>(battle_strategy_result_slots_.size()));
+  for (std::size_t index = 0; index < battle_strategy_result_slots_.size(); ++index) {
+    writer.i32(battle_strategy_result_slots_[index]);
+    writer.i32(index < battle_strategy_result_hp_deltas_.size()
+                   ? battle_strategy_result_hp_deltas_[index]
+                   : 0);
+    writer.i32(index < battle_strategy_result_mp_deltas_.size()
+                   ? battle_strategy_result_mp_deltas_[index]
+                   : 0);
+  }
+  writer.i32(battle_weather_effect_serial_);
+  writer.i32(battle_weather_transition_serial_);
+  writer.i32(battle_weather_transition_entry_);
+  writer.i32(battle_weather_frame_);
+  writer.flag(battle_weather_animation_active_);
+  writer.u32(battle_weather_next_tick_ms_);
 
   *data = std::move(output);
   if (error != nullptr) error->clear();
@@ -671,7 +688,7 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
        version != 16 && version != 17 && version != 18 &&
        version != 19 && version != 20 && version != 21 && version != 22 &&
        version != 23 && version != 24 && version != 25 && version != 26 &&
-       version != 27 && version != kStateVersion)) {
+       version != 27 && version != 28 && version != kStateVersion)) {
     if (error != nullptr) *error = "unsupported save-state header";
     return false;
   }
@@ -1555,6 +1572,35 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
             !reader.u8(&staged.duel_.text_speed[side])) {
           return false;
         }
+      }
+    }
+    if (version >= 29) {
+      if (!reader.i32(&staged.battle_strategy_result_serial_) ||
+          !reader.u32(&value_u32) || value_u32 > StoryRuntime::kBattleActorCount) {
+        return false;
+      }
+      staged.battle_strategy_result_slots_.resize(value_u32);
+      staged.battle_strategy_result_hp_deltas_.resize(value_u32);
+      staged.battle_strategy_result_mp_deltas_.resize(value_u32);
+      for (std::size_t index = 0; index < value_u32; ++index) {
+        auto& slot = staged.battle_strategy_result_slots_[index];
+        if (!reader.i32(&slot) ||
+            !reader.i32(&staged.battle_strategy_result_hp_deltas_[index]) ||
+            !reader.i32(&staged.battle_strategy_result_mp_deltas_[index]) ||
+            slot < 0 || slot >= StoryRuntime::kBattleActorCount) {
+          return false;
+        }
+      }
+      if (!reader.i32(&staged.battle_weather_effect_serial_) ||
+          !reader.i32(&staged.battle_weather_transition_serial_) ||
+          !reader.i32(&staged.battle_weather_transition_entry_) ||
+          !reader.i32(&staged.battle_weather_frame_) ||
+          !reader.flag(&staged.battle_weather_animation_active_) ||
+          !reader.u32(&staged.battle_weather_next_tick_ms_) ||
+          staged.battle_weather_frame_ < 0 ||
+          staged.battle_weather_frame_ > 3 ||
+          staged.battle_weather_transition_entry_ < -1) {
+        return false;
       }
     }
   }

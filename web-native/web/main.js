@@ -362,6 +362,8 @@ let lastBattleRemovalSoundSerial = 0;
 let lastBattleTerrainSoundSerial = 0;
 let lastBattleVictoryRewardSerial = 0;
 let lastPartySelectionSoundSerial = 0;
+let lastBattleWeatherEffectSerial = 0;
+let battleWeatherTransitionActive = false;
 
 function pollPartySelectionSound(engine) {
   const serial = engine._cc_engine_story_party_sound_serial();
@@ -432,6 +434,22 @@ function pollBattleVictoryRewardMusic(engine) {
   // 0x44B5A8 -> 0x4745FE selects playlist track 9 before the result title.
   startMusic('assets/audio/bgm/09-AudioTrack 09.mp3', true);
   canvas.dataset.lastBattleVictoryRewardMusic = '9';
+}
+
+function pollBattleWeatherEffect(engine, scene) {
+  const serial = engine._cc_engine_story_battle_weather_effect_serial();
+  if (serial <= lastBattleWeatherEffectSerial) return;
+  lastBattleWeatherEffectSerial = serial;
+  const entry = engine._cc_engine_story_battle_weather_transition_entry();
+  if (entry < 0 || engine._cc_engine_story_scene_mode() !== 3) return;
+  battleWeatherTransitionActive = true;
+  canvas.dataset.battleWeatherTransition = String(entry);
+  scene.playBattleMeffClipAtViewportCenter(entry).catch((error) => {
+    canvas.dataset.battleWeatherError = String(error);
+  }).finally(() => {
+    battleWeatherTransitionActive = false;
+    delete canvas.dataset.battleWeatherTransition;
+  });
 }
 
 function playbackControlRect() {
@@ -764,6 +782,10 @@ async function start() {
       if (engine._cc_engine_story_load_state(pointer, bytes.length) === 0) {
         throw new Error(engine.UTF8ToString(engine._cc_engine_story_error()));
       }
+      // A restored snapshot may carry the historic effect serial. It does not
+      // represent a newly requested transition and must not replay an old clip.
+      lastBattleWeatherEffectSerial =
+        engine._cc_engine_story_battle_weather_effect_serial();
     } finally {
       engine._free(pointer);
     }
@@ -897,6 +919,7 @@ async function start() {
     pollBattleTerrainSound(engine);
     pollBattleVictoryRewardMusic(engine);
     pollPartySelectionSound(engine);
+    pollBattleWeatherEffect(engine, nativeScene);
     drawWindowFrame(engine, loadedImages);
     drawPresentation(engine, loadedImages, nativeScene);
     drawNativeApplicationMenu(
@@ -960,7 +983,8 @@ async function start() {
   });
 
   const battlePresentationBlocked = () =>
-    battleEntryTransition !== null || battlePhaseTransition !== null;
+    battleEntryTransition !== null || battlePhaseTransition !== null ||
+    battleWeatherTransitionActive;
 
   let partySetupPointerDown = null;
   const partySetupHit = (point) =>

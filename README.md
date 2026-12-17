@@ -38,6 +38,11 @@ including Cao Cao chapter expressions and identity 1/35/8/4 special portraits;
 the byte is included in save snapshots. New behavior must be added to the shared
 C++ core rather than implemented as a second JavaScript game.
 
+Seasonal weather now uses the native `0x44A1F9` selector, `0x449F91`
+transition/timer arithmetic and `0x423B2F` strategy controller in the shared
+core. The browser loads the five original `Weather.e5` groups and the six
+MEFF clips used by weather changes, including the centred `0x2D` default clip.
+
 ## Run locally
 
 Node.js and Emscripten are required. By default the build looks for

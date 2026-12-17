@@ -42,6 +42,16 @@ Copy-Item -LiteralPath (Join-Path $repositoryRoot 'data\mappings\native-ui-templ
   '-Wl,--export=cc_engine_story_battle_test_execute_map_scene_48' `
   '-Wl,--export=cc_engine_story_battle_test_execute_effect_49' `
   '-Wl,--export=cc_engine_story_battle_test_execute_effect_50' `
+  '-Wl,--export=cc_engine_story_test_set_scenario_config_byte' `
+  '-Wl,--export=cc_engine_story_battle_test_execute_strategy_effect' `
+  '-Wl,--export=cc_engine_story_test_apply_weather_selection' `
+  '-Wl,--export=cc_engine_story_battle_weather_effect_serial' `
+  '-Wl,--export=cc_engine_story_battle_weather_current_selector' `
+  '-Wl,--export=cc_engine_story_battle_weather_display_index' `
+  '-Wl,--export=cc_engine_story_battle_weather_transition_serial' `
+  '-Wl,--export=cc_engine_story_battle_weather_transition_entry' `
+  '-Wl,--export=cc_engine_story_battle_weather_frame' `
+  '-Wl,--export=cc_engine_story_battle_weather_animation_active' `
   '-Wl,--export=cc_engine_story_battle_set_effect_definition' `
   '-Wl,--export=cc_engine_story_battle_strategy_target_active' `
   '-Wl,--export=cc_engine_story_battle_strategy_target_effect_id' `

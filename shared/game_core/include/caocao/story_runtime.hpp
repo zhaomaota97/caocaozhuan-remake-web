@@ -337,6 +337,14 @@ class StoryRuntime {
       std::uint32_t y1, std::uint32_t parameter) noexcept;
   std::int32_t settle_battle_side_stats_for_testing(
       std::int32_t first_slot, std::int32_t slot_limit) noexcept;
+  bool set_scenario_config_byte_for_testing(std::int32_t index,
+                                             std::uint8_t value) noexcept;
+  bool execute_battle_strategy_effect_for_testing(
+      std::int32_t owner_slot, std::int32_t target_slot,
+      std::int32_t effect_id) noexcept;
+  bool apply_battle_weather_selection_for_testing(
+      std::uint8_t requested) noexcept;
+  void update_battle_weather_for_testing(std::uint32_t now_ms) noexcept;
   bool begin_enemy_turn_for_testing() noexcept;
   bool begin_friendly_turn_for_testing() noexcept;
   std::int32_t battle_actor_unit_experience_for_testing(
@@ -885,6 +893,23 @@ class StoryRuntime {
       std::int32_t index) const noexcept;
   std::int32_t battle_strategy_result_mp_delta(
       std::int32_t index) const noexcept;
+  std::int32_t battle_weather_effect_serial() const noexcept {
+    return battle_weather_effect_serial_;
+  }
+  std::int32_t battle_weather_current_selector() const noexcept;
+  std::int32_t battle_weather_display_index() const noexcept;
+  std::int32_t battle_weather_transition_serial() const noexcept {
+    return battle_weather_transition_serial_;
+  }
+  std::int32_t battle_weather_transition_entry() const noexcept {
+    return battle_weather_transition_entry_;
+  }
+  std::int32_t battle_weather_frame() const noexcept {
+    return battle_weather_frame_;
+  }
+  bool battle_weather_animation_active() const noexcept {
+    return battle_weather_animation_active_;
+  }
   std::int32_t battle_strategy_target_cell(std::int32_t index) const noexcept;
   std::uint32_t scenario_record_unit_id(std::int32_t index) const noexcept;
   std::uint32_t party_identity(std::int32_t index) const noexcept;
@@ -1204,6 +1229,10 @@ class StoryRuntime {
   bool execute_battle_strategy_effect(std::int32_t owner_slot,
                                       std::int32_t target_slot,
                                       std::int32_t effect_id) noexcept;
+  std::int32_t native_weather_selector_index(std::int32_t selector) const noexcept;
+  std::int32_t native_weather_display_index() const noexcept;
+  void apply_battle_weather_selection(std::uint8_t requested) noexcept;
+  void update_battle_weather(std::uint32_t now_ms) noexcept;
   bool battle_effect_terrain_eligible(std::int32_t effect_id,
                                       std::int32_t target_slot) const noexcept;
   bool battle_effect_target_eligible(std::int32_t owner_slot,
@@ -1631,6 +1660,12 @@ class StoryRuntime {
   std::vector<std::int32_t> battle_strategy_result_slots_;
   std::vector<std::int32_t> battle_strategy_result_hp_deltas_;
   std::vector<std::int32_t> battle_strategy_result_mp_deltas_;
+  std::int32_t battle_weather_effect_serial_{0};
+  std::int32_t battle_weather_transition_serial_{0};
+  std::int32_t battle_weather_transition_entry_{-1};
+  std::int32_t battle_weather_frame_{0};
+  bool battle_weather_animation_active_{false};
+  std::uint32_t battle_weather_next_tick_ms_{0};
   std::int32_t pointer_x_{0};
   std::int32_t pointer_y_{0};
   std::uint32_t battle_next_tick_ms_{0};
