@@ -81,6 +81,9 @@ try {
   await page.waitForFunction(
     () => document.querySelector('#game-window')?.dataset.editorSelectedRow === '2',
   );
+  assert.equal(await page.evaluate(
+    () => document.querySelector('#game-window').dataset.editorSelectedClassName,
+  ), 'b0d4cdf5');
 
   const controlPoint = (controlId) => page.evaluate(({ controlId }) => {
     const canvas = document.querySelector('#game-window');

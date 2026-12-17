@@ -4118,7 +4118,8 @@ function drawNativeEditorDialog(context, engine, scene) {
     context.fillRect(listX + 1, rowY + rowHeight - 1, listWidth - 18, 1);
     context.fillRect(listX + 148, rowY, 1, rowHeight);
 
-    const classText = encodeDialogText(scene, String(row).padStart(2, '0'));
+    const classText = scene.nativeClassNames.get(row) ??
+      encodeDialogText(scene, String(row).padStart(2, '0'));
     const range = engine._cc_engine_story_class_attack_range(row);
     const rangeText = encodeDialogText(scene, String(range).padStart(2, '0'));
     const color = active ? '#ffffff' : '#000000';
@@ -4167,6 +4168,10 @@ function drawNativeEditorDialog(context, engine, scene) {
   canvas.dataset.editorHoveredRow = String(hovered);
   canvas.dataset.editorScrollRow = String(scroll);
   canvas.dataset.editorRowCount = String(rowCount);
+  canvas.dataset.editorSelectedClassName = Array.from(
+    scene.nativeClassNames.get(selected) ?? [],
+    (byte) => byte.toString(16).padStart(2, '0'),
+  ).join('');
 }
 
 export function drawNativeDialog(context, engine, scene, saveRows = []) {
@@ -4874,6 +4879,14 @@ export async function loadNativeScene(engine) {
     JSON.parse(new TextDecoder().decode(await loadBytes('terrain-names.json')))
       .map((row) => [row.terrain, hexBytes(row.rawHex)]),
   );
+  // The class-name table is shared by party selection, unit information and
+  // the range editor. It is reverse-engineered data, not a UI resource, so
+  // load it once without pulling in the lazy party-selection assets.
+  const nativeClassNamesByRaw = new Map(
+    JSON.parse(new TextDecoder().decode(
+      await loadBytes('party-setup/class-names.json'),
+    )).rows.map((row) => [row.classId, hexBytes(row.rawHex)]),
+  );
   // Resource 236 opens only when a story opcode requests party selection.
   // Keep its controls and E5 resources out of startup and battle loading.
   let partySetupTemplate = PARTY_SETUP_DEFAULT_TEMPLATE;
@@ -4908,7 +4921,6 @@ export async function loadNativeScene(engine) {
     if (partySetupLoadPromise) return partySetupLoadPromise;
     partySetupLoadPromise = Promise.all([
       loadJsonAsset('party-setup/template.json'),
-      loadJsonAsset('party-setup/class-names.json'),
       loadJsonAsset('party-setup/equipment-attributes.json'),
       loadJsonAsset('party-setup/class-movement.json'),
       loadJsonAsset('party-setup/dialog-gdi-glyphs.json'),
@@ -4916,7 +4928,6 @@ export async function loadNativeScene(engine) {
       ...partySetupAssetNames.map(loadBytes),
     ]).then(([
       template,
-      partyClassNames,
       partyEquipmentAttributes,
       partyClassMovement,
       dialogFontData,
@@ -4933,9 +4944,7 @@ export async function loadNativeScene(engine) {
       partyCardBytes = new Map(
         partySetupAssets.slice(6).map((bytes, index) => [index, bytes]),
       );
-      partyClassNamesByRaw = new Map(
-        partyClassNames.rows.map((row) => [row.classId, hexBytes(row.rawHex)]),
-      );
+      partyClassNamesByRaw = nativeClassNamesByRaw;
       partyEquipmentById = new Map(
         partyEquipmentAttributes.map((row) => [row.id, row]),
       );
@@ -6631,6 +6640,9 @@ export async function loadNativeScene(engine) {
     portraitCache,
     dialogFont: makeGlyphFont(dialogGlyphs),
     nameFont: makeGlyphFont(nameGlyphs),
+    get nativeClassNames() {
+      return nativeClassNamesByRaw;
+    },
     partySetup: {
       ensure: ensurePartySetup,
       ready() {
