@@ -8,8 +8,10 @@ const scenarioLinks = JSON.parse(await readFile(
 ));
 const s01Link = scenarioLinks.find((entry) => entry.script === 'S_01.eex');
 const s02Link = scenarioLinks.find((entry) => entry.script === 'S_02.eex');
+const s03Link = scenarioLinks.find((entry) => entry.script === 'S_03.eex');
 assert.ok(s01Link);
 assert.ok(s02Link);
+assert.ok(s03Link);
 const browser = await chromium.launch({ headless: true });
 
 try {
@@ -54,6 +56,142 @@ try {
       ],
     });
     record();
+
+    const engine = window.caocaoWebTarget.engine;
+    window.__caocaoConfirmParty = () => {
+      const required = engine._cc_engine_story_party_selection_required();
+      const candidateCount = engine._cc_engine_story_party_candidate_count();
+      for (let index = 0;
+           index < candidateCount &&
+           engine._cc_engine_story_party_selected_count() < required;
+           index += 1) {
+        if (engine._cc_engine_story_party_candidate_selected(index) === 0) {
+          engine._cc_engine_story_party_toggle(index);
+        }
+      }
+      const limit = engine._cc_engine_story_party_selection_limit();
+      for (let index = 0;
+           index < candidateCount &&
+           engine._cc_engine_story_party_confirm_enabled() === 0 &&
+           engine._cc_engine_story_party_selected_count() < limit;
+           index += 1) {
+        if (engine._cc_engine_story_party_candidate_selected(index) === 0) {
+          engine._cc_engine_story_party_toggle(index);
+        }
+      }
+      if (engine._cc_engine_story_party_confirm_enabled() !== 1 ||
+          engine._cc_engine_story_party_confirm() !== 1) {
+        throw new Error('party selection could not be confirmed');
+      }
+    };
+
+    window.__caocaoDriveStory = (mode, label) => {
+      let time = window.__caocaoStoryTestTime ?? performance.now();
+      for (let step = 0; step < 200000; step += 1) {
+        const unsupported = engine._cc_engine_story_unsupported_opcode();
+        if (unsupported >= 0 && unsupported !== 0xffff) {
+          throw new Error(`${label} unsupported opcode ${unsupported} at step ${step}`);
+        }
+        if (mode === 'player' && engine._cc_engine_story_player_command_ready() === 1) {
+          window.__caocaoStoryTestTime = time;
+          return { step, state: 'player' };
+        }
+        if (mode === 'queue' && engine._cc_engine_queued_story_selector() >= 0) {
+          window.__caocaoStoryTestTime = time;
+          return { step, state: 'queue' };
+        }
+        if (engine._cc_engine_story_choice_visible() === 1) {
+          time += 15 * 50;
+          engine._cc_engine_update(time);
+          engine._cc_engine_set_pointer(220, 204);
+          engine._cc_engine_pointer_down();
+          engine._cc_engine_pointer_up();
+        } else if (engine._cc_engine_story_party_selection_pending() === 1) {
+          window.__caocaoConfirmParty();
+        } else if (engine._cc_engine_story_victory_reward_visible() === 1) {
+          time += engine._cc_engine_story_victory_reward_duration_ms() + 100;
+        } else if (engine._cc_engine_story_ui_media_mode() >= 0) {
+          engine._cc_engine_media_finished(
+            engine._cc_engine_story_ui_media_mode() + 2,
+            time,
+          );
+        } else if (engine._cc_engine_story_dialogue_visible() === 1) {
+          engine._cc_engine_story_advance();
+        }
+        time += 50;
+        engine._cc_engine_update(time);
+      }
+      throw new Error(`${label} did not reach ${mode}`);
+    };
+
+    window.__caocaoRemoveHostiles = (label) => {
+      let time = window.__caocaoStoryTestTime;
+      const removed = [];
+      for (let slot = 0x23;
+           slot < engine._cc_engine_story_battle_actor_count();
+           slot += 1) {
+        if (engine._cc_engine_story_battle_actor_status(slot) !== 2 ||
+            engine._cc_engine_story_battle_actor_affiliation(slot) !== 2) continue;
+        if (engine._cc_engine_story_battle_test_begin_removal(slot, 0, 0) !== 1) {
+          throw new Error(`${label} could not begin removal for hostile slot ${slot}`);
+        }
+        for (let step = 0; step < 3000 &&
+             engine._cc_engine_story_battle_actor_status(slot) === 2; step += 1) {
+          time += 50;
+          engine._cc_engine_update(time);
+        }
+        if (engine._cc_engine_story_battle_actor_status(slot) !== 3) {
+          throw new Error(`${label} hostile slot ${slot} did not finish removal`);
+        }
+        removed.push(slot);
+      }
+      if (removed.length === 0) throw new Error(`${label} had no hostile actor to remove`);
+      window.__caocaoStoryTestTime = time;
+      return removed;
+    };
+
+    window.__caocaoBattleState = (label) => {
+      const width = engine._cc_engine_story_battle_width();
+      const height = engine._cc_engine_story_battle_height();
+      const occupied = new Map();
+      const live = [];
+      for (let slot = 0; slot < engine._cc_engine_story_battle_actor_count(); slot += 1) {
+        if (engine._cc_engine_story_battle_actor_status(slot) !== 2) continue;
+        const x = engine._cc_engine_story_battle_actor_x(slot);
+        const y = engine._cc_engine_story_battle_actor_y(slot);
+        if (x < 0 || y < 0 || x >= width || y >= height) {
+          throw new Error(`${label} live actor ${slot} is outside the map at ${x},${y}`);
+        }
+        const cell = `${x},${y}`;
+        if (occupied.has(cell)) {
+          throw new Error(
+            `${label} live actors ${occupied.get(cell)} and ${slot} overlap at ${cell}`,
+          );
+        }
+        occupied.set(cell, slot);
+        if (engine._cc_engine_story_battle_occupancy(y * width + x) !== slot) {
+          throw new Error(`${label} occupancy mismatch for live actor ${slot} at ${cell}`);
+        }
+        live.push({
+          slot,
+          x,
+          y,
+          unit: engine._cc_engine_story_battle_actor_unit(slot),
+          affiliation: engine._cc_engine_story_battle_actor_affiliation(slot),
+        });
+      }
+      return {
+        ready: engine._cc_engine_story_player_command_ready(),
+        unsupported: engine._cc_engine_story_unsupported_opcode(),
+        sceneMode: engine._cc_engine_story_scene_mode(),
+        pmapId: engine._cc_engine_story_pmap_resource(),
+        round: engine._cc_engine_story_battle_round(),
+        turnSide: engine._cc_engine_story_battle_turn_side(),
+        width,
+        height,
+        live,
+      };
+    };
   });
 
   const boundary = await page.evaluate(() => {
@@ -656,8 +794,75 @@ try {
   assert.ok(s02Entry.round >= 1);
   assert.ok(s02Entry.live.some((actor) => actor.affiliation === 1));
   assert.ok(s02Entry.live.some((actor) => actor.affiliation === 2));
+
+  const s02Victory = await page.evaluate(() => {
+    const { engine } = window.caocaoWebTarget;
+    const removed = window.__caocaoRemoveHostiles('S_02');
+    window.__caocaoDriveStory('queue', 'S_02 victory');
+    return {
+      removed,
+      rewardSerial: engine._cc_engine_story_victory_reward_serial(),
+      selector: engine._cc_engine_queued_story_selector(),
+      asset: engine.UTF8ToString(engine._cc_engine_queued_story_asset()),
+    };
+  });
+  assert.ok(s02Victory.removed.length > 0);
+  assert.ok(s02Victory.rewardSerial > 0);
+  assert.equal(s02Victory.selector, 6);
+  assert.equal(s02Victory.asset, 'R_03.EEX');
+
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector('#game-window');
+    const { engine } = window.caocaoWebTarget;
+    return canvas.dataset.storyAsset === 'R_03.eex' &&
+      engine._cc_engine_queued_story_selector() === -1 &&
+      engine._cc_engine_story_selector() === 6;
+  }, null, { timeout: 15000 });
+
+  const r03Transition = await page.evaluate(() => {
+    const { engine } = window.caocaoWebTarget;
+    window.__caocaoDriveStory('queue', 'R_03');
+    return {
+      selector: engine._cc_engine_queued_story_selector(),
+      asset: engine.UTF8ToString(engine._cc_engine_queued_story_asset()),
+    };
+  });
+  assert.equal(r03Transition.selector, 7);
+  assert.equal(r03Transition.asset, 'S_03.EEX');
+
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector('#game-window');
+    const { engine, scene } = window.caocaoWebTarget;
+    return canvas.dataset.storyAsset === 'S_03.eex' &&
+      engine._cc_engine_queued_story_selector() === -1 &&
+      engine._cc_engine_story_selector() === 7 &&
+      engine._cc_engine_story_pmap_resource() === 3 &&
+      scene.battleMapId === 3 &&
+      canvas.dataset.battleMapReady === '1';
+  }, null, { timeout: 15000 });
+
+  const s03Entry = await page.evaluate(() => {
+    window.__caocaoDriveStory('player', 'S_03');
+    return window.__caocaoBattleState('S_03');
+  });
+  assert.equal(s03Entry.ready, 1);
+  assert.equal(s03Entry.unsupported, -1);
+  assert.equal(s03Entry.sceneMode, 3);
+  assert.equal(s03Entry.pmapId, 3);
+  assert.equal(s03Entry.width, s03Link.width);
+  assert.equal(s03Entry.height, s03Link.height);
+  assert.equal(s03Entry.turnSide, 0);
+  assert.ok(s03Entry.round >= 1);
+  assert.ok(s03Entry.live.some((actor) =>
+    actor.slot === 0 &&
+    actor.unit === 0 &&
+    actor.affiliation === 0 &&
+    actor.x === 0 &&
+    actor.y === 6));
+  assert.ok(s03Entry.live.some((actor) => actor.affiliation === 2));
+
   const battleEntryEvents = await page.evaluate(() => window.__battleEntryEvents);
-  for (const [selector, mapId] of [[1, 0], [3, 1], [5, 2]]) {
+  for (const [selector, mapId] of [[1, 0], [3, 1], [5, 2], [7, 3]]) {
     const active = battleEntryEvents.find((event) =>
       event.selector === selector &&
       event.active === '1' &&
@@ -685,11 +890,13 @@ try {
     's_01.eex',
     'r_02.eex',
     's_02.eex',
+    'r_03.eex',
+    's_03.eex',
   ]);
   assert.deepEqual(pageErrors, []);
   console.log(
-    'PASS: browser switched S_00 -> R_01 -> S_01 -> R_02 -> S_02 ' +
-    'and entered both battles with intact occupancy',
+    'PASS: browser switched S_00 -> R_01 -> S_01 -> R_02 -> S_02 -> R_03 -> S_03 ' +
+    'with persistent party state and intact battle occupancy',
   );
 } finally {
   await browser.close();

@@ -5916,6 +5916,7 @@ bool StoryRuntime::load_continuation(const std::uint8_t* data, std::size_t size,
   const auto inventory = inventory_items_;
   const auto consumables = consumable_stock_;
   const auto discovered = item_discovered_;
+  const auto party_identities = party_identities_;
   const auto reward_serial = victory_reward_serial_;
   const auto common_word = story_common_word_;
   const auto interpreter_row1 = interpreter_row1_;
@@ -5933,6 +5934,7 @@ bool StoryRuntime::load_continuation(const std::uint8_t* data, std::size_t size,
   inventory_items_ = inventory;
   consumable_stock_ = consumables;
   item_discovered_ = discovered;
+  party_identities_ = party_identities;
   victory_reward_serial_ = reward_serial;
   story_common_word_ = common_word;
   interpreter_row1_ = interpreter_row1;
@@ -5958,6 +5960,7 @@ void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
   const auto inventory = inventory_items_;
   const auto consumables = consumable_stock_;
   const auto discovered = item_discovered_;
+  const auto party_identities = party_identities_;
   const auto reward_serial = victory_reward_serial_;
   const auto common_word = story_common_word_;
   const auto interpreter_row1 = interpreter_row1_;
@@ -6106,6 +6109,7 @@ void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
     inventory_items_ = inventory;
     consumable_stock_ = consumables;
     item_discovered_ = discovered;
+    party_identities_ = party_identities;
     victory_reward_serial_ = reward_serial;
     story_common_word_ = common_word;
     interpreter_row1_ = interpreter_row1;
