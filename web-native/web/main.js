@@ -27,6 +27,7 @@ context.imageSmoothingEnabled = false;
 
 const images = new Map();
 const videos = new Map();
+const activeSounds = new Set();
 let activeVideo = null;
 let activeVideoAsset = "";
 let audioUnlocked = false;
@@ -200,7 +201,12 @@ function stopMusic() {
 
 function playSound(path) {
   const sound = new Audio(assetUrl(path));
+  sound.playbackRate = nativePlaybackRate();
+  activeSounds.add(sound);
+  sound.addEventListener("ended", () => activeSounds.delete(sound), { once: true });
+  sound.addEventListener("error", () => activeSounds.delete(sound), { once: true });
   sound.play().catch(() => {
+    activeSounds.delete(sound);
     // A click that reaches this path has already unlocked the browser audio
     // context. A failed decode is recorded for diagnostics and never changes
     // shared game state.
@@ -211,6 +217,7 @@ function playSound(path) {
 subscribeNativePlaybackRate((rate) => {
   if (activeVideo) activeVideo.playbackRate = rate;
   if (music) music.playbackRate = rate;
+  for (const sound of activeSounds) sound.playbackRate = rate;
 });
 
 const SAVE_DATABASE = "caocao-remake-web";
