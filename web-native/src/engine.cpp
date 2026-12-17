@@ -1383,6 +1383,11 @@ std::int32_t cc_engine_story_battle_actor_status(std::int32_t slot) noexcept {
   return g_application.story().battle_actor(slot).status_class;
 }
 
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_battle_actor_visibility_state(
+    std::int32_t slot) noexcept {
+  return g_application.story().battle_actor_visibility_state(slot);
+}
+
 std::int32_t cc_engine_story_battle_actor_render_mode(std::int32_t slot) noexcept {
   return g_application.story().battle_actor(slot).render_mode;
 }
@@ -2382,6 +2387,34 @@ EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_test_execute_mcall_107(
     std::int32_t focus) noexcept {
   return g_application.story().execute_mcall_107_for_testing(
              x, y, dispatch, focus)
+             ? 1
+             : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_test_execute_unit_visibility_27(
+    std::int32_t unit, std::int32_t visible) noexcept {
+  return g_application.story().execute_unit_visibility_27_for_testing(
+             unit, visible)
+             ? 1
+             : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_test_execute_cursor_31(
+    std::int32_t x, std::int32_t y) noexcept {
+  return g_application.story().execute_cursor_31_for_testing(x, y)
+             ? 1
+             : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_test_execute_battle_cleanup_84() noexcept {
+  return g_application.story().execute_battle_cleanup_84_for_testing()
+             ? 1
+             : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_test_execute_turn_limit_93(
+    std::int32_t mode, std::int32_t value) noexcept {
+  return g_application.story().execute_turn_limit_93_for_testing(mode, value)
              ? 1
              : 0;
 }

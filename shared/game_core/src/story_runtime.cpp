@@ -1485,6 +1485,8 @@ void StoryRuntime::rebuild_battle_actors() noexcept {
     actor.bytes[8] = 0xff;
     for (std::size_t offset = 0x18; offset <= 0x1d; ++offset) actor.bytes[offset] = 3;
     actor.bytes[0x1e] = 0;
+    // 0x418CB0's +0x20 dword starts visible for a freshly created actor.
+    actor.bytes[0x20] = 1;
     place_actor(&actor, record.bytes[4], record.bytes[5], (flags & 8u) != 0,
                 (flags & 4u) != 0);
     auto* character = char_ptr(unit_id);
@@ -5976,7 +5978,11 @@ void StoryRuntime::set_pointer(std::int32_t client_x, std::int32_t client_y) noe
         const auto marker = battle_occupancy_[static_cast<std::size_t>(world_y) *
                                               battle_width_ + world_x];
         if (marker != 0xff && marker < battle_actors_.size()) {
-          battle_hover_slot_ = marker;
+          const auto& actor = battle_actors_[marker];
+          if (actor.status_class == 2 &&
+              battle_actor_visibility_state(marker) != 0) {
+            battle_hover_slot_ = marker;
+          }
         }
       }
     }
@@ -6398,6 +6404,7 @@ bool StoryRuntime::place_battle_actor_for_testing(
   actor.bytes[7] = y;
   actor.bytes[0x0c] = status_class;
   actor.bytes[0x0e] = action_mode;
+  actor.bytes[0x20] = 1;
   for (std::size_t index = 0; index < 4; ++index) {
     actor.bytes[0x10 + index] = static_cast<std::uint8_t>(hp >> (index * 8));
   }
@@ -6571,6 +6578,44 @@ bool StoryRuntime::execute_mcall_107_for_testing(
   instruction.arguments = {
       {0x04, x}, {0x04, y}, {0x4b, dispatch}, {0x26, focus},
   };
+  unsupported_opcode_ = -1;
+  execute_instruction(instruction);
+  return unsupported_opcode_ < 0;
+}
+
+bool StoryRuntime::execute_unit_visibility_27_for_testing(
+    std::uint32_t unit, std::uint32_t visible) noexcept {
+  Instruction instruction;
+  instruction.opcode = 27;
+  instruction.arguments = {{0x02, unit}, {0x27, visible}};
+  unsupported_opcode_ = -1;
+  execute_instruction(instruction);
+  return unsupported_opcode_ < 0;
+}
+
+bool StoryRuntime::execute_cursor_31_for_testing(
+    std::uint32_t x, std::uint32_t y) noexcept {
+  Instruction instruction;
+  instruction.opcode = 31;
+  instruction.arguments = {{0x04, x}, {0x04, y}};
+  unsupported_opcode_ = -1;
+  execute_instruction(instruction);
+  return unsupported_opcode_ < 0;
+}
+
+bool StoryRuntime::execute_battle_cleanup_84_for_testing() noexcept {
+  Instruction instruction;
+  instruction.opcode = 84;
+  unsupported_opcode_ = -1;
+  execute_instruction(instruction);
+  return unsupported_opcode_ < 0;
+}
+
+bool StoryRuntime::execute_turn_limit_93_for_testing(
+    std::uint32_t mode, std::uint32_t value) noexcept {
+  Instruction instruction;
+  instruction.opcode = 93;
+  instruction.arguments = {{0x34, mode}, {0x04, value}};
   unsupported_opcode_ = -1;
   execute_instruction(instruction);
   return unsupported_opcode_ < 0;
@@ -8766,6 +8811,54 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
       if (text != nullptr) scenario_text_ = *text;
       return;
     }
+    case 27: {
+      // 0x413C56 writes the battle actor visibility dword at +0x20. Actor
+      // lookup is active only in runtime mode three and uses the low twelve
+      // bits of the character identity, matching 0x477ADC.
+      const auto unit = argument_word(instruction, 0x02);
+      const auto visible = argument_word(instruction, 0x27);
+      if ((unit & 0xffffu) == 0x8000u ||
+          (visible & 0xffffu) == 0x8000u) {
+        unsupported_opcode_ = instruction.opcode;
+        return;
+      }
+      if (scene_mode_ != 3) return;
+      const auto identity = static_cast<std::uint16_t>(unit & 0x0fffu);
+      const std::uint32_t state = (visible & 0xffffu) != 0 ? 1u : 0u;
+      for (auto& actor : battle_actors_) {
+        if (actor.status_class == 0 ||
+            static_cast<std::uint16_t>(actor.unit_id & 0x0fffu) != identity) {
+          continue;
+        }
+        for (std::size_t index = 0; index < 4; ++index) {
+          actor.bytes[0x20 + index] =
+              static_cast<std::uint8_t>(state >> (index * 8));
+        }
+        if (battle_hover_slot_ == actor.slot && state == 0) {
+          battle_hover_slot_ = -1;
+        }
+        return;
+      }
+      return;
+    }
+    case 31: {
+      // 0x414257 reads two tag-4 dwords and forwards their low bytes to the
+      // 0x45503F camera focus routine.
+      const auto x = argument_word(instruction, 0x04, 0);
+      const auto y = argument_word(instruction, 0x04, 1);
+      if (x == 0x80000000u || y == 0x80000000u) {
+        unsupported_opcode_ = instruction.opcode;
+        return;
+      }
+      const auto steps = battle_camera_path(
+          static_cast<std::int32_t>(x & 0xffu),
+          static_cast<std::int32_t>(y & 0xffu), true);
+      if (!steps.empty()) {
+        battle_camera_x_ = steps.back().x;
+        battle_camera_y_ = steps.back().y;
+      }
+      return;
+    }
     case 26: {
       // 0x413C0E is a no-op outside runtime mode 3. In battle it calls
       // 0x44BD27, whose line and turn-limit presentation blocks the EEX queue.
@@ -9013,6 +9106,18 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
         gauge_ = static_cast<std::int32_t>(value);
       }
       gauge_ = std::max(0, std::min(100, gauge_));
+      return;
+    }
+    case 84: {
+      // 0x415771 -> 0x44CC03 scans the complete actor table and retires only
+      // living rows whose HP dword at +0x10 is zero. 0x441744(actor,0,0)'s
+      // persistent-state tail is represented by retire_battle_actor.
+      if (scene_mode_ != 3) return;
+      for (std::size_t slot = 0; slot < battle_actors_.size(); ++slot) {
+        const auto& actor = battle_actors_[slot];
+        if (actor.status_class != 2 || actor.hp != 0) continue;
+        retire_battle_actor(static_cast<std::int32_t>(slot));
+      }
       return;
     }
     case 51: {
@@ -9387,6 +9492,30 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
     case 88:
       apply_terrain_88(instruction);
       return;
+    case 93: {
+      // 0x417068 updates DAT_004B3D0B only in runtime mode three. Mode zero
+      // ignores values no greater than the current turn plus one; mode one
+      // adds the low byte. Dispatch modes 2/ffff and unknown modes succeed
+      // without changing state.
+      const auto mode = argument_word(instruction, 0x34);
+      const auto value = argument_word(instruction, 0x04);
+      if ((mode & 0xffffu) == 0x8000u || value == 0x80000000u) {
+        unsupported_opcode_ = instruction.opcode;
+        return;
+      }
+      if (scene_mode_ != 3) return;
+      const auto selector = static_cast<std::uint16_t>(mode & 0xffffu);
+      if (selector == 0xffffu || selector == 2) return;
+      const auto amount = static_cast<std::uint8_t>(value & 0xffu);
+      if (selector == 0) {
+        if (amount <= static_cast<std::uint8_t>(battle_round_ + 1)) return;
+        battle_turn_limit_ = amount;
+      } else if (selector == 1) {
+        battle_turn_limit_ = static_cast<std::uint8_t>(
+            battle_turn_limit_ + amount);
+      }
+      return;
+    }
     case 79:
       apply_orientation_79(instruction);
       return;
@@ -11002,6 +11131,19 @@ const StoryBattleActorState& StoryRuntime::battle_actor(
   return slot >= 0 && slot < static_cast<std::int32_t>(battle_actors_.size())
              ? battle_actors_[slot]
              : empty;
+}
+
+std::int32_t StoryRuntime::battle_actor_visibility_state(
+    std::int32_t slot) const noexcept {
+  if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size())) {
+    return -1;
+  }
+  const auto& bytes = battle_actors_[static_cast<std::size_t>(slot)].bytes;
+  return static_cast<std::int32_t>(
+      static_cast<std::uint32_t>(bytes[0x20]) |
+      (static_cast<std::uint32_t>(bytes[0x21]) << 8) |
+      (static_cast<std::uint32_t>(bytes[0x22]) << 16) |
+      (static_cast<std::uint32_t>(bytes[0x23]) << 24));
 }
 
 std::uint8_t StoryRuntime::battle_occupancy(std::int32_t index) const noexcept {

@@ -330,6 +330,13 @@ class StoryRuntime {
   bool execute_mcall_107_for_testing(
       std::uint32_t x, std::uint32_t y, std::uint32_t dispatch,
       std::uint32_t focus) noexcept;
+  bool execute_unit_visibility_27_for_testing(
+      std::uint32_t unit, std::uint32_t visible) noexcept;
+  bool execute_cursor_31_for_testing(std::uint32_t x,
+                                     std::uint32_t y) noexcept;
+  bool execute_battle_cleanup_84_for_testing() noexcept;
+  bool execute_turn_limit_93_for_testing(std::uint32_t mode,
+                                         std::uint32_t value) noexcept;
   bool begin_battle_removal_for_testing(std::int32_t slot,
                                         std::uint8_t parameter1,
                                         std::uint8_t parameter2) noexcept;
@@ -597,6 +604,7 @@ class StoryRuntime {
     return battle_turn_limit_;
   }
   const StoryBattleActorState& battle_actor(std::int32_t slot) const noexcept;
+  std::int32_t battle_actor_visibility_state(std::int32_t slot) const noexcept;
   std::uint8_t battle_occupancy(std::int32_t index) const noexcept;
   std::uint8_t battle_terrain_at(std::int32_t index) const noexcept;
   std::int32_t battle_width() const noexcept { return battle_width_; }

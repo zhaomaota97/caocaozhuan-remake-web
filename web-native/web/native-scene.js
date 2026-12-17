@@ -4908,6 +4908,7 @@ function drawBattlefield(context, engine, scene, clientX, clientY, storyActorIds
   const actorFlashHidden = [];
   for (let slot = 0; slot < engine._cc_engine_story_battle_actor_count(); slot += 1) {
     if (engine._cc_engine_story_battle_actor_status(slot) !== 2) continue;
+    if (engine._cc_engine_story_battle_actor_visibility_state(slot) === 0) continue;
     if (scriptActorFlashHidesSlot(engine, slot)) {
       actorFlashHidden.push(slot);
       continue;

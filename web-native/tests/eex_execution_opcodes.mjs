@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import createEngineModule from '../dist/caocao_core.js';
+
+const engine = await createEngineModule();
+const battleData = await readFile(
+  new URL('../public/assets/native-scene/battle-data.bin', import.meta.url),
+);
+const battlePointer = engine._malloc(battleData.length);
+engine.HEAPU8.set(battleData, battlePointer);
+assert.equal(
+  engine._cc_engine_story_load_battle_data(battlePointer, battleData.length),
+  1,
+  engine.UTF8ToString(engine._cc_engine_story_error()),
+);
+engine._free(battlePointer);
+
+engine._cc_engine_story_set_battle_map(20, 20);
+assert.equal(engine._cc_engine_story_eex_test_set_state(0, 0xffffffff, 0, 3), 1);
+
+const place = (slot, unit, x, y, status, hp) => {
+  assert.equal(
+    engine._cc_engine_story_eex_test_place_actor(
+      slot, unit, x, y, status, hp, 3,
+    ),
+    1,
+    'place actor ' + slot,
+  );
+};
+const actorByte = (slot, offset) =>
+  engine._cc_engine_story_battle_test_actor_byte(slot, offset);
+
+place(0, 146, 2, 2, 2, 10);
+assert.equal(engine._cc_engine_story_battle_actor_visibility_state(0), 1);
+assert.equal(engine._cc_engine_story_test_execute_unit_visibility_27(146, 0), 1);
+assert.equal(engine._cc_engine_story_battle_actor_visibility_state(0), 0);
+assert.equal(actorByte(0, 0x20), 0);
+assert.equal(engine._cc_engine_story_test_execute_unit_visibility_27(146, 1), 1);
+assert.equal(engine._cc_engine_story_battle_actor_visibility_state(0), 1);
+
+assert.equal(engine._cc_engine_story_battle_turn_limit(), 0);
+assert.equal(engine._cc_engine_story_test_execute_turn_limit_93(0, 1), 1);
+assert.equal(engine._cc_engine_story_battle_turn_limit(), 0);
+assert.equal(engine._cc_engine_story_test_execute_turn_limit_93(0, 5), 1);
+assert.equal(engine._cc_engine_story_battle_turn_limit(), 5);
+assert.equal(engine._cc_engine_story_test_execute_turn_limit_93(1, 3), 1);
+assert.equal(engine._cc_engine_story_battle_turn_limit(), 8);
+assert.equal(engine._cc_engine_story_test_execute_turn_limit_93(2, 20), 1);
+assert.equal(engine._cc_engine_story_battle_turn_limit(), 8);
+
+assert.equal(engine._cc_engine_story_test_execute_cursor_31(10, 8), 1);
+assert.equal(engine._cc_engine_story_battle_camera_x(), 192);
+assert.equal(engine._cc_engine_story_battle_camera_y(), 192);
+
+place(0, 146, 3, 3, 2, 0);
+place(1, 147, 4, 4, 2, 1);
+place(2, 148, 5, 5, 3, 0);
+assert.equal(engine._cc_engine_story_test_execute_battle_cleanup_84(), 1);
+assert.equal(engine._cc_engine_story_battle_actor_status(0), 3);
+assert.equal(actorByte(0, 0x0c), 3);
+assert.equal(engine._cc_engine_story_battle_actor_status(1), 2);
+assert.equal(engine._cc_engine_story_battle_actor_status(2), 3);
+assert.equal(engine._cc_engine_story_unsupported_opcode(), -1);
+
+console.log('PASS: native EEX opcodes 27, 31, 84 and 93');
