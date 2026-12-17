@@ -61,6 +61,9 @@ try {
       const hatchPixel = Array.from(
         scene.moveHatch.getContext('2d').getImageData(0, 0, 1, 1).data.slice(0, 3),
       );
+      const systemPalette = await (await fetch(
+        '/assets/native-scene/map-data/native-windows-system-palette.json',
+      )).json();
       return {
         mapId: scene.battleMapId,
         terrain,
@@ -72,6 +75,7 @@ try {
         expected,
         activePalette: Array.from(scene.palette),
         nativePalette: Array.from(scene.nativeScenePalette),
+        systemPalette,
         portraitPalette: Array.from(scene.portraitPalette),
         portraitExpected: Array.from(portraitBytes),
         hatchPixel,
@@ -90,9 +94,18 @@ try {
     assert.equal(state.engineWidth, terrainIndex.width);
     assert.equal(state.engineHeight, terrainIndex.height);
     assert.deepEqual(state.actual, state.expected, `map ${mapId} palette mismatch`);
+    const expectedActivePalette = state.nativePalette.map(
+      (value) => (value & 0x0f) << 4,
+    );
+    for (const entry of state.systemPalette.entries) {
+      const offset = entry.index * 3;
+      expectedActivePalette[offset] = entry.b & 0xf0;
+      expectedActivePalette[offset + 1] = entry.r & 0xf0;
+      expectedActivePalette[offset + 2] = entry.g & 0xf0;
+    }
     assert.deepEqual(
       state.activePalette,
-      state.nativePalette.map((value) => (value & 0x0f) << 4),
+      expectedActivePalette,
       `map ${mapId} active indexed palette mismatch`,
     );
     assert.deepEqual(

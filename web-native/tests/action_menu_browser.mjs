@@ -67,7 +67,10 @@ async function openBattle(page) {
     window.caocaoWebTarget.render();
   }, [...s00]);
   await page.waitForFunction(
-    () => document.querySelector('#game-window').dataset.battleActionMenuReady === '1',
+    () => {
+      const dataset = document.querySelector('#game-window').dataset;
+      return dataset.battleActionMenuReady === '1' && dataset.battleMapReady === '1';
+    },
   );
 }
 

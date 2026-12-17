@@ -56,6 +56,67 @@ function paletteRgb(palette, index) {
   ];
 }
 
+function expandNativeScenePalette(nativePalette, systemPalette) {
+  const expanded = Uint8Array.from(
+    nativePalette,
+    (value) => (value & 0x0f) << 4,
+  );
+  for (const entry of systemPalette.entries) {
+    const offset = entry.index * 3;
+    // Pmpalet entries are native B,R,G bytes. Windows system colors arrive as
+    // conventional B,G,R entries and must be reordered into that native layout.
+    expanded[offset] = entry.b & 0xf0;
+    expanded[offset + 1] = entry.r & 0xf0;
+    expanded[offset + 2] = entry.g & 0xf0;
+  }
+  return expanded;
+}
+
+/**
+ * Original 0x40BC37 background selection. `sceneByte` is the raw PMAP
+ * resource from story opcode 39; the C++ core already derives
+ * `map_resource_`, so callers must not add the scene offset a second time.
+ */
+function nativeSceneBackgroundSelection(sceneModeValue, sceneByteValue) {
+  const sceneMode = sceneModeValue & 0xff;
+  const sceneByte = sceneByteValue & 0xff;
+  if (sceneMode === 0) {
+    return { sceneMode, sceneByte, resourceIndex: sceneByte, copyMode: 'linear' };
+  }
+  if (sceneMode === 1) {
+    return {
+      sceneMode,
+      sceneByte,
+      resourceIndex: (sceneByte + 0x72) & 0xff,
+      copyMode: 'linear',
+    };
+  }
+  if (sceneMode === 2) {
+    return {
+      sceneMode,
+      sceneByte,
+      resourceIndex: (sceneByte + 0x28) & 0xff,
+      copyMode: 'tiled',
+    };
+  }
+  return null;
+}
+
+/**
+ * Original 0x41E050 persistent palette transaction. The resource replaces
+ * the prefix, then the complete 768-byte buffer is shifted from eight-bit
+ * resource color down to the native four-bit palette. Short resources keep
+ * the shifted tail of the preceding state.
+ */
+function loadNativePersistentScenePalette(previousNative, resource) {
+  const nativePalette = Uint8Array.from(previousNative);
+  nativePalette.set(resource.subarray(0, Math.min(768, resource.length)), 0);
+  for (let index = 0; index < nativePalette.length; index += 1) {
+    nativePalette[index] >>= 4;
+  }
+  return nativePalette;
+}
+
 function paletteColorIndex(color, palette) {
   let dominant = 0;
   let maximum = 0;
@@ -271,6 +332,28 @@ function tileMajorCanvas(source, width, height, palette) {
   }
   if (sourceOffset !== source.length) {
     throw new Error(`Unexpected tile-major map length: consumed ${sourceOffset}/${source.length}`);
+  }
+  context.putImageData(image, 0, 0);
+  return canvas;
+}
+
+function linearCanvas(source, width, height, palette) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext('2d');
+  const image = context.createImageData(width, height);
+  const colors = Array.from({ length: 256 }, (_, index) => paletteRgb(palette, index));
+  if (source.length < width * height) {
+    throw new Error(`Unexpected linear map length: ${source.length}/${width * height}`);
+  }
+  for (let pixel = 0; pixel < width * height; pixel += 1) {
+    const color = colors[source[pixel]];
+    const target = pixel * 4;
+    image.data[target] = color[0];
+    image.data[target + 1] = color[1];
+    image.data[target + 2] = color[2];
+    image.data[target + 3] = 255;
   }
   context.putImageData(image, 0, 0);
   return canvas;
@@ -812,13 +895,15 @@ export async function loadNativeScene(engine) {
     "Mmap_0070.bin", "Pmpalet_0070.bin", "Mark.e5", "portraits.json",
     "dialog-glyphs.json", "name-glyphs.json", "Pmapobj_0000.bin",
     "Pmapobj_0001.bin", "Pmapobj_0314.bin", "Pmapobj_0315.bin",
-    "Pmapobj_0338.bin", "Pmapobj_0339.bin", "Pmapobj_0340.bin", "Pmapobj_0341.bin",
+    "Pmapobj_0338.bin", "Pmapobj_0339.bin", "Pmapobj_0340.bin",
+    "Pmapobj_0341.bin", "map-data/native-windows-system-palette.json",
   ];
   const loaded = await Promise.all(names.map(async (name) => {
     const bytes = await loadBytes(name);
     return name.endsWith(".json") ? JSON.parse(new TextDecoder().decode(bytes)) : bytes;
   }));
   const [mmap, palette, mark, portraits, dialogGlyphs, nameGlyphs] = loaded;
+  const systemPalette = loaded.at(-1);
   const targetPanelData = JSON.parse(
     new TextDecoder().decode(await loadBytes('target-panel-data.json')),
   );
@@ -868,7 +953,11 @@ export async function loadNativeScene(engine) {
     }
     return portraitPaletteCache.get(mapId);
   };
-  let activePalette = palette;
+  const initialNativeScenePalette = Uint8Array.from(
+    palette,
+    (value) => value >> 4,
+  );
+  let activePalette = expandNativeScenePalette(initialNativeScenePalette, systemPalette);
   let activePaletteLookup = buildPaletteLookup(activePalette);
   let activePortraitPalette = portraitPaletteForMap(0);
   let sceneDerivedAssets = null;
@@ -892,7 +981,15 @@ export async function loadNativeScene(engine) {
   let battleMapPromise = null;
   let battleCommonPromise = null;
   let battleTerrain = null;
-  let nativeScenePalette = new Uint8Array(768);
+  let nativeScenePalette = initialNativeScenePalette;
+  const sceneResourceCache = new Map();
+  let sceneBackgroundCanvas = tileMajorCanvas(mmap, 640, 400, activePalette);
+  let sceneBackgroundSelection = null;
+  let activeSceneBackgroundKey = '';
+  let requestedSceneBackgroundKey = '';
+  let sceneBackgroundRequestSerial = 0;
+  let sceneBackgroundQueue = Promise.resolve();
+  const pendingSceneBackgrounds = new Map();
   let mapMetadataPromise = null;
   let actionMenu = null;
   let targetResultFrame = null;
@@ -953,15 +1050,85 @@ export async function loadNativeScene(engine) {
   };
   const activateScenePalette = (nativePalette, mapId) => {
     nativeScenePalette = Uint8Array.from(nativePalette);
-    activePalette = Uint8Array.from(nativePalette, (value) => (value & 0x0f) << 4);
+    activePalette = expandNativeScenePalette(nativePalette, systemPalette);
     activePaletteLookup = buildPaletteLookup(activePalette);
-    activePortraitPalette = portraitPaletteForMap(mapId);
+    if (mapId !== undefined) activePortraitPalette = portraitPaletteForMap(mapId);
     actorBankCache.clear();
     battleActorBankCache.clear();
     attackFrameCache.clear();
     specialFrameCache.clear();
     portraitCache.clear();
     sceneDerivedAssets = null;
+  };
+  const loadSceneResource = (name) => {
+    if (!sceneResourceCache.has(name)) {
+      const request = loadBytes(name).catch((error) => {
+        sceneResourceCache.delete(name);
+        throw error;
+      });
+      sceneResourceCache.set(name, request);
+    }
+    return sceneResourceCache.get(name);
+  };
+  const ensureSceneBackground = (sceneModeValue, sceneByteValue) => {
+    const selection = nativeSceneBackgroundSelection(sceneModeValue, sceneByteValue);
+    if (!selection) {
+      if (requestedSceneBackgroundKey !== '') {
+        requestedSceneBackgroundKey = '';
+        sceneBackgroundRequestSerial += 1;
+      }
+      return Promise.resolve(false);
+    }
+    const key = `${selection.resourceIndex}:${selection.copyMode}`;
+    if (requestedSceneBackgroundKey !== key) {
+      requestedSceneBackgroundKey = key;
+      sceneBackgroundRequestSerial += 1;
+    }
+    const requestSerial = sceneBackgroundRequestSerial;
+    if (activeSceneBackgroundKey === key && sceneBackgroundCanvas) {
+      return Promise.resolve(true);
+    }
+    if (pendingSceneBackgrounds.has(key)) return pendingSceneBackgrounds.get(key);
+    const resourceSuffix = String(selection.resourceIndex).padStart(4, '0');
+    const request = sceneBackgroundQueue.then(async () => {
+      const [source, paletteResource] = await Promise.all([
+        loadSceneResource(`Mmap_${resourceSuffix}.bin`),
+        loadSceneResource(`Pmpalet_${resourceSuffix}.bin`),
+      ]);
+      if (source.length !== 640 * 400) {
+        throw new RangeError(
+          `Native MMAP ${selection.resourceIndex} has length ${source.length}`,
+        );
+      }
+      if (paletteResource.length === 0 || paletteResource.length > 768) {
+        throw new RangeError(
+          `Native PMPALET ${selection.resourceIndex} has length ${paletteResource.length}`,
+        );
+      }
+      // A newer scene or a battle transition invalidates this transaction. It
+      // must not overwrite the palette after the later native scene owns the
+      // display, even if its network request finishes last.
+      if (requestSerial !== sceneBackgroundRequestSerial) return false;
+      const nextNativePalette = loadNativePersistentScenePalette(
+        nativeScenePalette,
+        paletteResource,
+      );
+      activateScenePalette(nextNativePalette);
+      const canvas = selection.copyMode === 'linear'
+        ? linearCanvas(source, 640, 400, activePalette)
+        : tileMajorCanvas(source, 640, 400, activePalette);
+      if (requestSerial === sceneBackgroundRequestSerial && requestedSceneBackgroundKey === key) {
+        sceneBackgroundCanvas = canvas;
+        sceneBackgroundSelection = selection;
+        activeSceneBackgroundKey = key;
+      }
+      return true;
+    });
+    pendingSceneBackgrounds.set(key, request);
+    const finish = () => pendingSceneBackgrounds.delete(key);
+    request.then(finish, finish);
+    sceneBackgroundQueue = request.catch(() => false);
+    return request;
   };
   const loadMapMetadata = () => {
     if (!mapMetadataPromise) {
@@ -1106,6 +1273,12 @@ export async function loadNativeScene(engine) {
       ensureBattleMap(mapId),
     ]).then(() => true);
   };
+  if (engine._cc_engine_story_scene_ready()) {
+    await ensureSceneBackground(
+      engine._cc_engine_story_scene_mode(),
+      engine._cc_engine_story_pmap_resource(),
+    );
+  }
   return {
     get palette() {
       return activePalette;
@@ -1128,7 +1301,13 @@ export async function loadNativeScene(engine) {
       saveConfirm,
       saveNotice,
     },
-    background: tileMajorCanvas(mmap, 640, 400, palette),
+    get background() {
+      return sceneBackgroundCanvas;
+    },
+    get backgroundSelection() {
+      return sceneBackgroundSelection ? { ...sceneBackgroundSelection } : null;
+    },
+    ensureSceneBackground,
     get battleMap() {
       return battleMap;
     },
@@ -2083,7 +2262,15 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
       context.canvas.dataset.battleResourceError = String(error);
     });
   }
-  if (!battleMode) context.drawImage(scene.background, clientX, clientY + 40);
+  if (!battleMode) {
+    scene.ensureSceneBackground(
+      sceneMode,
+      engine._cc_engine_story_pmap_resource(),
+    ).catch((error) => {
+      context.canvas.dataset.sceneBackgroundError = String(error);
+    });
+    if (scene.background) context.drawImage(scene.background, clientX, clientY + 40);
+  }
   const actors = [];
   for (let index = 0; index < 16; index += 1) {
     if (!engine._cc_engine_story_actor_active(index)) continue;
@@ -2143,6 +2330,11 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
   drawBattleStatSettlementPanel(context, engine, scene, clientX, clientY);
   drawBattleActionMenu(context, engine, scene, clientX, clientY);
   context.canvas.dataset.sceneMode = String(sceneMode);
+  context.canvas.dataset.sceneBackgroundResource = String(
+    scene.backgroundSelection?.resourceIndex ?? -1,
+  );
+  context.canvas.dataset.sceneBackgroundLayout =
+    scene.backgroundSelection?.copyMode ?? '';
   context.canvas.dataset.battleActors = String(battleActors.length);
   context.canvas.dataset.battleMapReady = scene.battleMap ? '1' : '0';
   context.canvas.dataset.battleMapId = String(scene.battleMapId);
