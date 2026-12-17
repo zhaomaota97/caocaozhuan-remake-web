@@ -7,6 +7,7 @@
     "build": "powershell -NoProfile -ExecutionPolicy Bypass -File ./web-native/tools/build.ps1",
     "serve": "node ./web-native/tools/serve.mjs 5175",
     "export:combat": "node ./web-native/tools/export-native-combat-data.mjs",
+    "export:party-template": "node ./web-native/tools/export-party-setup-template.mjs",
     "test:engine": "node ./web-native/tests/engine_smoke.mjs",
     "test:scenario-assets": "node ./web-native/tests/scenario_assets.mjs",
     "test:story": "node ./web-native/tests/story_branch_selection.mjs",
@@ -33,6 +34,7 @@
     "test:victory-reward-browser": "node ./web-native/tests/victory_reward_browser.mjs",
     "test:s00-victory-transition": "node ./web-native/tests/s00_victory_transition.mjs",
     "test:portrait-dismissal": "node ./web-native/tests/story_portrait_dismissal.mjs",
+    "test:party-selection-browser": "node ./web-native/tests/party_selection_browser.mjs",
     "test:e5": "node ./web-native/tests/e5_container.mjs"
   },
   "devDependencies": {

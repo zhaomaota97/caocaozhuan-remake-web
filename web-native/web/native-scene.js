@@ -33,6 +33,256 @@ const NATIVE_REWARD_AMOUNT_GBK = Uint8Array.from([
   0xb3, 0xea, 0xbd, 0xf0,
 ]);
 
+const PARTY_SETUP_MOVEMENT_BANK_BY_CLASS = [
+  5, 5, 5, 0, 1, 2, 6, 7, 8, 3, 4, 5, 9, 10, 11, 0x12, 0x13, 0x14,
+  0x0c, 0x0d, 0x0e, 0x0f, 0x10, 0x11, 0x15, 0x16, 0x17, 0x18,
+  0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x17, 0x17, 0x17, 0x0e, 0x0e,
+  0x0e, 0x21, 0x22, 0x20, 0x1f, 0x1e, 0x17, 0x17, 0x27, 0x23,
+  0x24, 0x25, 0x26, 0x44, 0x45,
+];
+
+const PARTY_SETUP_DEFAULT_TEMPLATE = Object.freeze({
+  window: [615, 494],
+  client: [599, 455],
+  clientOrigin: [8, 31],
+  controls: [],
+});
+
+function partySetupControls(template) {
+  return new Map((template?.controls ?? []).map((control) => [control.id, control]));
+}
+
+function nativePartySetupGeometry(clientWidth, clientHeight, template) {
+  const resolved = template ?? PARTY_SETUP_DEFAULT_TEMPLATE;
+  const controls = partySetupControls(resolved);
+  const [windowWidth, windowHeight] = resolved.window ?? [615, 494];
+  const [, nativeClientHeight] = resolved.client ?? [599, 455];
+  const [borderX, borderY] = resolved.clientOrigin ?? [8, 31];
+  const count = controls.get(0x56c);
+  const portrait = controls.get(0x43f);
+  const countHeight = count?.rect?.[3] ?? 14;
+  const portraitRect = portrait?.rect ?? [6, 8, 399, 306];
+  const x = Math.trunc(
+    (portraitRect[0] * 2 + portraitRect[2] - 400 - 2) / 2,
+  );
+  let y = Math.trunc((nativeClientHeight - (296 + 4 + 128) - countHeight) / 2);
+  if (y < 0) y = 0;
+  const portraitFrame = [x, y, 402, 298];
+  y += 2 + 296;
+  const countRect = [
+    x, y, (count?.rect?.[0] ?? 41) + (count?.rect?.[2] ?? 128), countHeight,
+  ];
+  y += countHeight;
+  const selectedFrame = [x, y, 402, 130];
+  const originX = Math.trunc((clientWidth - windowWidth) / 2);
+  const originY = Math.trunc((clientHeight - windowHeight) / 2);
+  const clientX = originX + borderX;
+  const clientY = originY + borderY;
+  return {
+    template: resolved,
+    controls,
+    windowWidth,
+    windowHeight,
+    clientWidth: resolved.client?.[0] ?? 599,
+    clientHeight: nativeClientHeight,
+    borderX,
+    borderY,
+    originX,
+    originY,
+    clientX,
+    clientY,
+    portraitFrame,
+    rosterRect: [portraitFrame[0] + 1, portraitFrame[1] + 1, 400, 296],
+    countRect,
+    selectedFrame,
+    selectedRect: [selectedFrame[0] + 1, selectedFrame[1] + 1, 400, 128],
+  };
+}
+
+function partySetupControlClientRect(layout, control) {
+  if (!control?.rect) return null;
+  return {
+    x: layout.clientX + control.rect[0],
+    y: layout.clientY + control.rect[1],
+    width: control.rect[2],
+    height: control.rect[3],
+  };
+}
+
+function pointInsidePartySetupRect(point, rect) {
+  return Boolean(rect) && point.x >= rect.x && point.x < rect.x + rect.width &&
+    point.y >= rect.y && point.y < rect.y + rect.height;
+}
+
+/** Resource-236 hit tests in top-level client coordinates. */
+export function nativePartySetupHitTest(engine, point, template) {
+  if (!engine._cc_engine_story_party_selection_pending()) {
+    return { candidate: -1, selectedCandidate: -1, confirm: false, cancel: false, sort: -1 };
+  }
+  const layout = nativePartySetupGeometry(
+    engine._cc_engine_client_width(),
+    engine._cc_engine_client_height(),
+    template,
+  );
+  const candidateCount = engine._cc_engine_story_party_candidate_count();
+  const rosterX = point.x - layout.clientX - layout.rosterRect[0];
+  const rosterY = point.y - layout.clientY - layout.rosterRect[1];
+  let candidate = -1;
+  if (rosterX >= 8 && rosterY >= 8) {
+    const column = Math.trunc((rosterX - 8) / 56);
+    const row = Math.trunc((rosterY - 8) / 72);
+    const visible = column + row * 7;
+    if (column < 7 && row < 4 && visible < candidateCount) candidate = visible;
+  }
+
+  const selectedX = point.x - layout.clientX - layout.selectedRect[0];
+  const selectedY = point.y - layout.clientY - layout.selectedRect[1];
+  let selectedCandidate = -1;
+  if (selectedX >= 0 && selectedY >= 0) {
+    const column = Math.trunc(selectedX / 50);
+    const row = Math.trunc(selectedY / 64);
+    const slot = column + row * 8;
+    if (column < 8 && row < 2 && slot < engine._cc_engine_story_party_selection_limit()) {
+      selectedCandidate = engine._cc_engine_story_party_selected_identity(slot);
+    }
+  }
+
+  const confirm = pointInsidePartySetupRect(
+    point,
+    partySetupControlClientRect(layout, layout.controls.get(1)),
+  );
+  const cancel = pointInsidePartySetupRect(
+    point,
+    partySetupControlClientRect(layout, layout.controls.get(2)),
+  );
+  const sortX = point.x - layout.clientX - layout.rosterRect[0];
+  const sortY = point.y - layout.clientY - layout.rosterRect[1];
+  const sort = sortX >= 300 && sortX < 388
+    ? sortY >= 244 && sortY < 260 ? 0 : sortY >= 266 && sortY < 282 ? 1 : -1
+    : -1;
+  return { candidate, selectedCandidate, confirm, cancel, sort };
+}
+
+function partySetupCharacterRecord(engine, identity) {
+  const record = new Uint8Array(0x48);
+  for (let offset = 0; offset < record.length; offset += 1) {
+    record[offset] = engine._cc_engine_story_character_byte(identity, offset) & 0xff;
+  }
+  return record;
+}
+
+function partySetupNameBytes(record) {
+  let end = 8;
+  while (end < record.length && record[end] !== 0) end += 1;
+  return record.slice(8, end);
+}
+
+function partySetupMovementResource(record) {
+  const unitId = (record[0] | (record[1] << 8)) & 0xfff;
+  const classId = record[0x2b] & 0xff;
+  const variant = classId % 3;
+  switch (unitId) {
+    case 0: return 0x28 + variant;
+    case 1: return 0x2b + variant;
+    case 2: return 0x2e + variant;
+    case 3: return variant === 0 ? 0x39 : 0x4d;
+    case 0x0f: return 0x49 + variant;
+    case 0x10: return 0x46 + variant;
+    case 0x11: return 0x31 + variant;
+    case 0x13: return 0x34 + variant;
+    case 0x20: return variant === 0 ? 0x4c : 0x37;
+    case 0x21: return variant === 0 ? 0x3a : 0x25;
+    case 0x22: return 0x3b;
+    case 0x23: case 0xaa: case 0xab: case 0xac: case 0xad: return 0x38;
+    case 0x48: return 0x4f;
+    case 0x4c: return 0x3c;
+    case 0x4d: return 0x3f;
+    case 0x51: return 0x41;
+    case 99: case 100: return 0x3c;
+    case 0x65: return 0x43;
+    case 0x77: return 0x42;
+    case 0x95: return 0x44;
+    case 0xa2: case 0xa9: return 0x52;
+    case 0xa3: return 0x50;
+    case 0xa4: return 0x51;
+    case 0xa5: return 0x40;
+    case 0xa6: case 0xa7: case 0xa8: return 0x3d;
+    default: return classId < PARTY_SETUP_MOVEMENT_BANK_BY_CLASS.length
+      ? PARTY_SETUP_MOVEMENT_BANK_BY_CLASS[classId]
+      : 0x45;
+  }
+}
+
+function partySetupPrimaryAttribute(category) {
+  if (category < 10 || category === 24) return 0;
+  if (category < 14 || category === 25) return 2;
+  if (category < 18 || category === 26) return 1;
+  return ({ 27: 3, 28: 4, 29: 5, 30: 6, 31: 8, 32: 7 })[category] ?? 255;
+}
+
+function partySetupEquipmentValue(item, storedLevel) {
+  if (item.categoryByte >= 18) return item.baseValue;
+  return Math.min(
+    255,
+    item.baseValue + Math.max(0, (storedLevel & 0xff) - 1) * item.growthValue,
+  );
+}
+
+function partySetupEquipmentTotal(record, items, attribute) {
+  let total = 0;
+  for (let slot = 0; slot < 3; slot += 1) {
+    const itemId = record[0x2e + slot * 3];
+    if (itemId === 0xff) continue;
+    const item = items.get(itemId);
+    if (!item) continue;
+    if (partySetupPrimaryAttribute(item.categoryByte) === attribute) {
+      total += slot === 2
+        ? item.baseValue
+        : partySetupEquipmentValue(item, record[0x2f + slot * 3]);
+    }
+    const secondary = ({
+      24: 0, 25: 2, 26: 1, 27: 3, 28: 4, 29: 5, 30: 6, 31: 8, 32: 7,
+    })[item.equipmentEffectCategory] ?? 255;
+    if (slot < 2 && item.categoryByte < 18 &&
+        (item.categoryByte & 1) !== 0 && secondary === attribute) {
+      total += item.secondaryValue;
+    }
+  }
+  return total & 0xff;
+}
+
+function partySetupMetrics(record, items, classMovement) {
+  const top = (offset) => {
+    const signed = record[offset] < 0x80 ? record[offset] : record[offset] - 0x100;
+    return ((signed << 1) << 24 >> 24) & 0xff;
+  };
+  const dword = (offset) => (
+    record[offset] | (record[offset + 1] << 8) |
+    (record[offset + 2] << 16) | (record[offset + 3] << 24)
+  ) >>> 0;
+  const clamp = (value, maximum) => Math.min(maximum, value);
+  const hp = clamp(dword(0x1c) + partySetupEquipmentTotal(record, items, 5), 500);
+  const mp = clamp(record[0x20] + partySetupEquipmentTotal(record, items, 6), 250);
+  const classMove = classMovement.get(record[0x2b]) ?? 0;
+  return {
+    level: record[0x2c],
+    experience: record[0x2d] === 0xff ? -1 : record[0x2d],
+    topAttack: top(0x21),
+    topSpirit: top(0x23),
+    topDefense: top(0x22),
+    topAgility: top(0x24),
+    topLuck: top(0x25),
+    hp,
+    mp,
+    attack: clamp(record[0x15] + partySetupEquipmentTotal(record, items, 0), 400),
+    spirit: clamp(record[0x17] + partySetupEquipmentTotal(record, items, 2), 400),
+    defense: clamp(record[0x16] + partySetupEquipmentTotal(record, items, 1), 400),
+    agility: clamp(record[0x18] + partySetupEquipmentTotal(record, items, 3), 300),
+    luck: clamp(record[0x19] + partySetupEquipmentTotal(record, items, 4), 300),
+    move: clamp(classMove + partySetupEquipmentTotal(record, items, 7), 255),
+  };
+}
+
 function battleConditionPattern(context, rgb) {
   const key = rgb.join(',');
   let tile = BATTLE_CONDITION_PATTERN_CACHE.get(key);
@@ -448,6 +698,34 @@ function makeGbkCodeMap(...glyphBanks) {
     }
   }
   return map;
+}
+
+let nativeGbkEncoderCache = null;
+
+function encodeNativeGbkText(text) {
+  if (!nativeGbkEncoderCache) {
+    const map = new Map();
+    const decoder = new TextDecoder('gbk');
+    for (let high = 0x81; high <= 0xfe; high += 1) {
+      for (let low = 0x40; low <= 0xfe; low += 1) {
+        if (low === 0x7f) continue;
+        const decoded = decoder.decode(Uint8Array.of(high, low));
+        if (decoded.length === 1 && decoded !== '\ufffd') map.set(decoded, (high << 8) | low);
+      }
+    }
+    nativeGbkEncoderCache = map;
+  }
+  const output = [];
+  for (const character of text) {
+    const point = character.codePointAt(0);
+    if (point < 0x80) {
+      output.push(point);
+      continue;
+    }
+    const code = nativeGbkEncoderCache.get(character);
+    output.push(...(code === undefined ? [0x3f] : [code >> 8, code & 0xff]));
+  }
+  return Uint8Array.from(output);
 }
 
 function encodeBattlePhaseGbkText(text, codeMap) {
@@ -1744,6 +2022,46 @@ export async function loadNativeScene(engine) {
     JSON.parse(new TextDecoder().decode(await loadBytes('terrain-names.json')))
       .map((row) => [row.terrain, hexBytes(row.rawHex)]),
   );
+  const partySetupAssetNames = [
+    'party-setup/u-select-roster.bin',
+    'party-setup/u-select-selected.bin',
+    'party-setup/u-select-000.bin',
+    'party-setup/u-select-001.bin',
+    'party-setup/u-select-002.bin',
+    'runtime-game/Unit_mov.e5',
+    ...Array.from({ length: 4 }, (_, row) =>
+      Array.from({ length: 7 }, (__, column) =>
+        `party-setup/u-select-card-${row}-${column}.bin`)).flat(),
+  ];
+  const [
+    partySetupTemplate,
+    partyClassNames,
+    partyEquipmentAttributes,
+    partyClassMovement,
+    partyDialogFontData,
+    ...partySetupAssets
+  ] = await Promise.all([
+    loadJsonAsset('party-setup/template.json'),
+    loadJsonAsset('party-setup/class-names.json'),
+    loadJsonAsset('party-setup/equipment-attributes.json'),
+    loadJsonAsset('party-setup/class-movement.json'),
+    loadJsonAsset('party-setup/dialog-gdi-glyphs.json'),
+    ...partySetupAssetNames.map(loadBytes),
+  ]);
+  const partyRosterBytes = partySetupAssets[0];
+  const partySelectedBytes = partySetupAssets[1];
+  const partySlotBytes = new Map(partySetupAssets.slice(2, 5).map((bytes, index) => [index, bytes]));
+  const partyMovementContainer = openE5Container(partySetupAssets[5]);
+  const partyCardBytes = new Map(partySetupAssets.slice(6).map((bytes, index) => [index, bytes]));
+  const partyClassNamesByRaw = new Map(
+    partyClassNames.rows.map((row) => [row.classId, hexBytes(row.rawHex)]),
+  );
+  const partyEquipmentById = new Map(
+    partyEquipmentAttributes.map((row) => [row.id, row]),
+  );
+  const partyClassMovementById = new Map(
+    partyClassMovement.map((row) => [row.id, row.baseMove]),
+  );
   const [
     phaseGlyph48,
     phaseGlyph64,
@@ -1909,6 +2227,42 @@ export async function loadNativeScene(engine) {
   const specialFrameCache = new Map();
   const battleActorBankCache = new Map();
   const portraitCache = new Map();
+  const partySetupCanvasCache = new Map();
+  const partySetupMovementCache = new Map();
+  const partySetupCanvas = (key, bytes, width, height, transparentIndex) => {
+    if (!partySetupCanvasCache.has(key)) {
+      partySetupCanvasCache.set(
+        key,
+        indexedCanvas(bytes, width, height, activePalette, transparentIndex),
+      );
+    }
+    return partySetupCanvasCache.get(key);
+  };
+  const partySetupMovementFrame = (record, darkened) => {
+    const resource = partySetupMovementResource(record);
+    const key = `${resource}:${darkened ? 1 : 0}`;
+    if (partySetupMovementCache.has(key)) return partySetupMovementCache.get(key);
+    if (resource >= partyMovementContainer.count) return null;
+    const source = readE5Resource(partyMovementContainer, resource);
+    const frameOffset = 6 * 48 * 48;
+    if (source.length < frameOffset + 48 * 48) return null;
+    const pixels = source.slice(frameOffset, frameOffset + 48 * 48);
+    if (darkened) {
+      for (let pixel = 0; pixel < pixels.length; pixel += 1) {
+        const value = pixels[pixel];
+        if (value === 0) continue;
+        const offset = value * 3;
+        pixels[pixel] = activePaletteLookup[
+          Math.max(0, activePalette[offset] - 0x60) * 0x100 +
+          Math.max(0, activePalette[offset + 1] - 0x60) * 0x10 +
+          Math.max(0, activePalette[offset + 2] - 0x60)
+        ];
+      }
+    }
+    const canvas = indexedCanvas(pixels, 48, 48, activePalette, 0);
+    partySetupMovementCache.set(key, canvas);
+    return canvas;
+  };
   const getBattleActorBank = (resource) => {
     if (!movementContainer || resource >= movementContainer.count) return null;
     if (!battleActorBankCache.has(resource)) {
@@ -1967,6 +2321,8 @@ export async function loadNativeScene(engine) {
     attackFrameCache.clear();
     specialFrameCache.clear();
     portraitCache.clear();
+    partySetupCanvasCache.clear();
+    partySetupMovementCache.clear();
     sceneDerivedAssets = null;
   };
   const loadSceneResource = (name) => {
@@ -2481,6 +2837,39 @@ export async function loadNativeScene(engine) {
     portraitCache,
     dialogFont: makeGlyphFont(dialogGlyphs),
     nameFont: makeGlyphFont(nameGlyphs),
+    partySetup: {
+      template: partySetupTemplate,
+      font: makeGlyphFont(partyDialogFontData),
+      classNames: partyClassNamesByRaw,
+      equipment: partyEquipmentById,
+      classMovement: partyClassMovementById,
+      roster() {
+        return partySetupCanvas('roster', partyRosterBytes, 400, 296, -1);
+      },
+      selected() {
+        return partySetupCanvas('selected', partySelectedBytes, 400, 128, -1);
+      },
+      slotBackground(index) {
+        const bytes = partySlotBytes.get(index);
+        return bytes ? partySetupCanvas(`slot:${index}`, bytes, 50, 50, 0) : null;
+      },
+      card(visiblePosition) {
+        const bytes = partyCardBytes.get(visiblePosition);
+        return bytes ? partySetupCanvas(`card:${visiblePosition}`, bytes, 56, 64, -1) : null;
+      },
+      record(engine, identity) {
+        return partySetupCharacterRecord(engine, identity);
+      },
+      movementFrame(engine, identity, darkened) {
+        return partySetupMovementFrame(
+          partySetupCharacterRecord(engine, identity),
+          darkened,
+        );
+      },
+      metrics(record) {
+        return partySetupMetrics(record, partyEquipmentById, partyClassMovementById);
+      },
+    },
     targetPanel: {
       characters: new Map(targetPanelData.characters.map((row) => [row.id, hexBytes(row.raw)])),
       classes: new Map(targetPanelData.classes.map((row) => [row.classId, hexBytes(row.raw)])),
@@ -4022,6 +4411,326 @@ function drawBattleStatSettlementPanel(context, engine, scene, clientX, clientY)
   context.canvas.dataset.battleStatSettlementSlot = String(presentation.slot);
 }
 
+function drawPartySetupText(
+  context, scene, value, x, y, color, maxWidth = 400, align = 'left',
+) {
+  const bytes = typeof value === 'string'
+    ? encodeNativeGbkText(value)
+    : value;
+  const font = scene.partySetup.font;
+  const width = nativeTextDisplayUnits(bytes) * font.cellWidth;
+  const drawX = align === 'center'
+    ? x + Math.trunc((maxWidth - width) / 2)
+    : align === 'right' ? x + maxWidth - width : x;
+  drawGlyphBytes(
+    context,
+    font,
+    bytes,
+    drawX,
+    y,
+    color,
+    Math.max(0, maxWidth),
+    font.cellWidth,
+    12,
+  );
+  return width;
+}
+
+function drawPartySetupBevel(context, x, y, width, height, pressed = false) {
+  context.fillStyle = pressed ? '#b8b4ac' : '#d4d0c8';
+  context.fillRect(x, y, width, height);
+  context.fillStyle = pressed ? '#404040' : '#ffffff';
+  context.fillRect(x, y, width - 1, 1);
+  context.fillRect(x, y, 1, height - 1);
+  context.fillStyle = pressed ? '#ffffff' : '#808080';
+  context.fillRect(x + 1, y + height - 1, width - 1, 1);
+  context.fillRect(x + width - 1, y + 1, 1, height - 1);
+  context.fillStyle = '#404040';
+  context.fillRect(x, y + height - 1, width, 1);
+  context.fillRect(x + width - 1, y, 1, height);
+}
+
+function drawPartySetupButton(context, scene, engine, layout, control, enabled) {
+  if (!control?.rect) return;
+  const x = layout.clientX + control.rect[0];
+  const y = layout.clientY + control.rect[1];
+  const width = control.rect[2];
+  const height = control.rect[3];
+  drawPartySetupBevel(context, x, y, width, height);
+  context.fillStyle = '#000000';
+  context.fillRect(x + 1, y + 1, width - 2, 1);
+  context.fillRect(x + 1, y + 1, 1, height - 2);
+  drawPartySetupText(
+    context,
+    scene,
+    control.text,
+    x + 1,
+    y + 6,
+    enabled ? '#000000' : '#a0a0a0',
+    width - 2,
+    'center',
+  );
+}
+
+export function drawNativePartySetup(context, engine, scene, clientX, clientY) {
+  const pending = engine._cc_engine_story_party_selection_pending() !== 0;
+  context.canvas.dataset.partySetup = pending ? '1' : '0';
+  if (!pending) {
+    delete context.canvas.dataset.partySetupCandidateCount;
+    delete context.canvas.dataset.partySetupSelectedCount;
+    delete context.canvas.dataset.partySetupHovered;
+    return false;
+  }
+  const assets = scene.partySetup;
+  const layout = nativePartySetupGeometry(
+    engine._cc_engine_client_width(),
+    engine._cc_engine_client_height(),
+    assets.template,
+  );
+  const originX = clientX + layout.originX;
+  const originY = clientY + layout.originY;
+  const clientOriginX = clientX + layout.clientX;
+  const clientOriginY = clientY + layout.clientY;
+  const controls = layout.controls;
+  const candidateCount = engine._cc_engine_story_party_candidate_count();
+  const selectedCount = engine._cc_engine_story_party_selected_count();
+  const selectedLimit = engine._cc_engine_story_party_selection_limit();
+  const required = engine._cc_engine_story_party_selection_required();
+  const hovered = engine._cc_engine_story_party_hovered();
+  const pressed = engine._cc_engine_story_party_pressed();
+  const confirmEnabled = engine._cc_engine_story_party_confirm_enabled() !== 0;
+  const threshold = Math.trunc(((selectedLimit << 1) >>> 0) / 3);
+
+  context.save();
+  context.imageSmoothingEnabled = false;
+
+  // Resource-236 top-level window and 0x45EA9F client placement.
+  context.fillStyle = '#d4d0c8';
+  context.fillRect(originX, originY, layout.windowWidth, layout.windowHeight);
+  context.fillStyle = '#ffffff';
+  context.fillRect(originX, originY, layout.windowWidth, 1);
+  context.fillRect(originX, originY, 1, layout.windowHeight);
+  context.fillStyle = '#404040';
+  context.fillRect(originX, originY + layout.windowHeight - 1, layout.windowWidth, 1);
+  context.fillRect(originX + layout.windowWidth - 1, originY, 1, layout.windowHeight);
+  context.fillStyle = '#9eb9d7';
+  context.fillRect(originX + 4, originY + 4, layout.windowWidth - 8, 23);
+  drawPartySetupText(
+    context, scene, layout.template.title ?? '选择武将',
+    originX + 8, originY + 7, '#000000', layout.windowWidth - 48,
+  );
+
+  context.fillStyle = '#000000';
+  context.fillRect(clientOriginX, clientOriginY, layout.clientWidth, 1);
+  context.fillRect(clientOriginX, clientOriginY, 1, layout.clientHeight);
+  context.fillStyle = '#ffffff';
+  context.fillRect(
+    clientOriginX, clientOriginY + layout.clientHeight - 1,
+    layout.clientWidth, 1,
+  );
+  context.fillRect(
+    clientOriginX + layout.clientWidth - 1, clientOriginY,
+    1, layout.clientHeight,
+  );
+  context.fillStyle = '#f0f0f0';
+  context.fillRect(
+    clientOriginX + 1, clientOriginY + 1,
+    layout.clientWidth - 2, layout.clientHeight - 2,
+  );
+
+  const drawPanelFrame = (frame) => {
+    const x = clientOriginX + frame[0];
+    const y = clientOriginY + frame[1];
+    context.fillStyle = '#ffffff';
+    context.fillRect(x, y, frame[2], frame[3]);
+    context.fillStyle = '#a0a0a0';
+    context.fillRect(x, y, frame[2], 1);
+    context.fillRect(x, y, 1, frame[3]);
+  };
+  drawPanelFrame(layout.portraitFrame);
+  drawPanelFrame(layout.selectedFrame);
+
+  const rosterX = clientOriginX + layout.rosterRect[0];
+  const rosterY = clientOriginY + layout.rosterRect[1];
+  context.drawImage(assets.roster(), rosterX, rosterY);
+
+  for (let candidate = 0; candidate < Math.min(candidateCount, 28); candidate += 1) {
+    const identity = engine._cc_engine_story_party_candidate_identity(candidate);
+    const column = candidate % 7;
+    const row = Math.trunc(candidate / 7);
+    const x = rosterX + 8 + column * 56;
+    const y = rosterY + 8 + row * 72;
+    const card = assets.card(candidate);
+    const record = assets.record(engine, identity);
+    const sprite = assets.movementFrame(engine, identity, candidate < required);
+    if (card) context.drawImage(card, x, y);
+    if (sprite) context.drawImage(sprite, x, y);
+    const level = `Lv. ${String(record[0x2c]).padStart(2, '0')}`;
+    drawPartySetupText(context, scene, level, x, y + 48, '#000000', 56);
+    drawPartySetupText(
+      context, scene, partySetupNameBytes(record), x,
+      y + 49 + scene.dialogFont.height, '#000000', 56, 'center',
+    );
+    if (candidate === hovered || candidate === pressed) {
+      context.strokeStyle = paletteColor(scene, candidate === pressed ? 0x28 : 0x18);
+      context.lineWidth = 1;
+      context.strokeRect(x + 0.5, y + 0.5, 55, 63);
+    }
+  }
+
+  const selectedX = clientOriginX + layout.selectedRect[0];
+  const selectedY = clientOriginY + layout.selectedRect[1];
+  context.drawImage(assets.selected(), selectedX, selectedY);
+  for (let slot = 0; slot < Math.min(selectedLimit, 15); slot += 1) {
+    const backgroundIndex = slot < required ? 2 : slot < threshold ? 1 : 0;
+    const background = assets.slotBackground(backgroundIndex);
+    const identity = engine._cc_engine_story_party_selected_identity(slot);
+    const x = selectedX + (slot % 8) * 50;
+    const y = selectedY + Math.trunc(slot / 8) * 64 + 13;
+    if (background) context.drawImage(background, x, y);
+    if (identity >= 0 && identity !== 0xffff) {
+      const sprite = assets.movementFrame(engine, identity, false);
+      if (sprite) context.drawImage(sprite, x + 1, y + 1);
+    }
+  }
+
+  // 0x45E3F9 owner-draw rows. The localized labels and their order are fixed
+  // native bytes; only the selected palette ink changes.
+  const sortRows = [
+    { y: rosterY + 244, value: 1, text: '部队属性顺' },
+    { y: rosterY + 266, value: 2, text: '< 等级 >顺' },
+  ];
+  for (const row of sortRows) {
+    context.fillStyle = paletteColor(scene, 0x18);
+    context.fillRect(rosterX + 302, row.y + 4, 88, 16);
+    drawPartySetupText(
+      context, scene, row.text, rosterX + 304, row.y + 8,
+      paletteColor(scene, 0x12), 88,
+    );
+  }
+
+  const hoveredIdentity = hovered >= 0 && hovered < candidateCount
+    ? engine._cc_engine_story_party_candidate_identity(hovered)
+    : -1;
+  const record = hoveredIdentity >= 0 ? assets.record(engine, hoveredIdentity) : null;
+  const metrics = record ? assets.metrics(record) : null;
+  const groupBoxes = [...controls.values()].filter(
+    (control) => ((control.style ?? 0) & 0xf) === 7,
+  );
+  for (const control of groupBoxes) {
+    const [x, y, width, height] = control.rect;
+    const left = clientOriginX + x;
+    const top = clientOriginY + y;
+    context.fillStyle = '#a0a0a0';
+    context.fillRect(left + 1, top, width - 2, 1);
+    context.fillRect(left, top + 1, 1, height - 1);
+    context.fillStyle = '#ffffff';
+    context.fillRect(left + 1, top + height - 1, width - 1, 1);
+    context.fillRect(left + width - 1, top + 1, 1, height - 1);
+    context.fillStyle = '#f0f0f0';
+    context.fillRect(left + 8, top, 72, 1);
+    if (control.text) {
+      drawPartySetupText(context, scene, control.text, left + 8, top - 1, '#000000', 80);
+    }
+  }
+
+  if (record && metrics) {
+    const className = assets.classNames.get(record[0x2b]);
+    const values = new Map([
+      [1139, partySetupNameBytes(record)],
+      [1141, className ?? String(record[0x2b])],
+      [1017, String(metrics.level)],
+      [1018, String(metrics.topAttack)],
+      [1377, String(metrics.topSpirit)],
+      [1009, String(metrics.topDefense)],
+      [1378, String(metrics.topAgility)],
+      [1379, String(metrics.topLuck)],
+      [1022, String(metrics.hp)],
+      [1011, String(metrics.mp)],
+      [1013, metrics.experience < 0 ? '--' : String(metrics.experience)],
+      [1006, String(metrics.attack)],
+      [1023, String(metrics.spirit)],
+      [1024, String(metrics.defense)],
+      [1012, String(metrics.agility)],
+      [1007, String(metrics.luck)],
+      [1008, String(metrics.move)],
+    ]);
+    const bars = new Map([
+      [1376, [metrics.hp, 500]],
+      [1380, [metrics.mp, 250]],
+      [1381, [metrics.experience < 0 ? 100 : metrics.experience, 100]],
+      [1382, [metrics.attack, 400]],
+      [1383, [metrics.spirit, 400]],
+      [1384, [metrics.defense, 400]],
+      [1385, [metrics.agility, 400]],
+      [1386, [metrics.luck, 400]],
+    ]);
+    const rightAligned = new Set([1018, 1377, 1009, 1378, 1379]);
+    for (const control of controls.values()) {
+      if (!control.rect || control.id === 1 || control.id === 2 ||
+          control.id === 1076 || control.id === 1087 || control.id === 1089 ||
+          control.id === 1388 || bars.has(control.id) || groupBoxes.includes(control)) {
+        continue;
+      }
+      const value = values.get(control.id) ?? control.text;
+      if (!value) continue;
+      const [x, y, width] = control.rect;
+      drawPartySetupText(
+        context, scene, value, clientOriginX + x, clientOriginY + y,
+        '#000000', width, rightAligned.has(control.id) ? 'right' : 'left',
+      );
+    }
+    for (const [id, [value, maximum]] of bars) {
+      const control = controls.get(id);
+      if (!control?.rect) continue;
+      const [x, y, width, height] = control.rect;
+      const left = clientOriginX + x;
+      const top = clientOriginY + y;
+      context.fillStyle = '#a0a0a0';
+      context.fillRect(left, top, width, 1);
+      context.fillRect(left, top + 1, 1, height - 1);
+      const fillWidth = maximum === 0
+        ? 0
+        : Math.max(0, Math.trunc((width - 2) * Math.min(1, value / maximum)));
+      if (fillWidth > 0) {
+        context.fillStyle = paletteColor(scene, 0x12);
+        context.fillRect(left + 1, top + 1, fillWidth, height - 2);
+      }
+    }
+    const portraitControl = controls.get(1076);
+    if (portraitControl?.rect) {
+      const portrait = assets.movementFrame(engine, hoveredIdentity, false);
+      if (portrait) {
+        context.drawImage(
+          portrait,
+          clientOriginX + portraitControl.rect[0] + 6,
+          clientOriginY + portraitControl.rect[1] + 19,
+        );
+      }
+    }
+  }
+
+  const count = controls.get(1388);
+  if (count?.rect) {
+    const text = `选择武将  - ${String(selectedCount).padStart(2, '0')}/${String(selectedLimit).padStart(2, '0')}`;
+    drawPartySetupText(
+      context, scene, text,
+      clientOriginX + layout.countRect[0], clientOriginY + layout.countRect[1],
+      '#000000', layout.countRect[2],
+    );
+  }
+  drawPartySetupButton(context, scene, engine, layout, controls.get(1), confirmEnabled);
+  drawPartySetupButton(context, scene, engine, layout, controls.get(2), true);
+
+  context.canvas.dataset.partySetupCandidateCount = String(candidateCount);
+  context.canvas.dataset.partySetupSelectedCount = String(selectedCount);
+  context.canvas.dataset.partySetupHovered = String(hovered);
+  context.canvas.dataset.partySetupConfirm = confirmEnabled ? '1' : '0';
+  context.canvas.dataset.partySetupWindow = `${layout.windowWidth}x${layout.windowHeight}`;
+  context.restore();
+  return true;
+}
+
 export function drawNativeScene(context, engine, scene, clientX, clientY) {
   if (!engine._cc_engine_story_scene_ready() &&
       engine._cc_engine_story_victory_reward_visible() === 0) return;
@@ -4254,4 +4963,5 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
   } else {
     delete context.canvas.dataset.chapterBanner;
   }
+  drawNativePartySetup(context, engine, scene, clientX, clientY);
 }

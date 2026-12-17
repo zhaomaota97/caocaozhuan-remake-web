@@ -993,7 +993,15 @@ std::int32_t StartupApplication::client_origin_y() const noexcept {
 
 std::int32_t StartupApplication::client_width() const noexcept { return kStartupClientWidth; }
 
-std::int32_t StartupApplication::client_height() const noexcept { return kStartupClientHeight; }
+std::int32_t StartupApplication::client_height() const noexcept {
+  // The resource-236 party setup transaction grows the native top-level window
+  // to 615x494 before its 599x455 client is centered. The startup and battle
+  // clients remain 640x440; only an open party dialog needs the taller surface.
+  constexpr std::int32_t kPartySetupWindowHeight = 494;
+  return story_.party_selection_pending()
+             ? std::max(kStartupClientHeight, kPartySetupWindowHeight)
+             : kStartupClientHeight;
+}
 
 Rect StartupApplication::application_menu_rect() const noexcept { return kApplicationMenuWindow; }
 

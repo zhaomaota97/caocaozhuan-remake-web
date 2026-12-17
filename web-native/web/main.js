@@ -9,6 +9,7 @@ import {
 import {
   drawNativeApplicationMenu,
   drawNativeDialog,
+  nativePartySetupHitTest,
   drawNativeScene,
   loadNativeScene,
 } from "./native-scene.js";
@@ -842,7 +843,9 @@ async function start() {
     canvas.dataset.windowChromeHovered = windowChromeHovered ? "1" : "0";
     const cursorMode = engine._cc_engine_story_cursor_mode();
     canvas.dataset.cursorMode = String(cursorMode);
-    canvas.style.cursor = windowChromeHovered
+    canvas.style.cursor = engine._cc_engine_story_party_selection_pending() !== 0
+      ? "default"
+      : windowChromeHovered
       ? "default"
       : nativeCursorStyles.get(cursorMode) ?? "default";
   };
@@ -859,6 +862,26 @@ async function start() {
 
   const battlePresentationBlocked = () =>
     battleEntryTransition !== null || battlePhaseTransition !== null;
+
+  let partySetupPointerDown = null;
+  const partySetupHit = (point) =>
+    nativePartySetupHitTest(engine, point, nativeScene.partySetup.template);
+  const partySetupCandidateForIdentity = (identity) => {
+    if (identity < 0 || identity === 0xffff) return -1;
+    const count = engine._cc_engine_story_party_candidate_count();
+    for (let index = 0; index < count; index += 1) {
+      if (engine._cc_engine_story_party_candidate_identity(index) === identity) return index;
+    }
+    return -1;
+  };
+  const syncPartySetupHover = (point) => {
+    const hit = partySetupHit(point);
+    engine._cc_engine_set_pointer(-1, -1);
+    engine._cc_engine_story_party_set_hovered(hit.candidate);
+    canvas.dataset.partySetupHoverHit = String(hit.candidate);
+    canvas.dataset.partySetupSortHit = String(hit.sort);
+    return hit;
+  };
 
   const stopBattleEntrySound = () => {
     if (!battleEntrySound) return;
@@ -1026,6 +1049,15 @@ async function start() {
   };
 
   canvas.addEventListener("pointermove", (event) => {
+    if (engine._cc_engine_story_party_selection_pending() !== 0) {
+      const point = canvasPointToClient(engine, event);
+      stopEdgeScroll();
+      syncPartySetupHover(point);
+      canvas.dataset.clientX = String(point.x);
+      canvas.dataset.clientY = String(point.y);
+      render();
+      return;
+    }
     if (battlePresentationBlocked()) return;
     const point = canvasPointToClient(engine, event);
     const titlebar = pointInNativeTitlebar(point, engine);
@@ -1056,6 +1088,20 @@ async function start() {
     if (event.button !== 0) {
       return;
     }
+    if (engine._cc_engine_story_party_selection_pending() !== 0) {
+      event.preventDefault();
+      unlockAudio();
+      const point = canvasPointToClient(engine, event);
+      const hit = syncPartySetupHover(point);
+      const candidate = hit.candidate >= 0
+        ? hit.candidate
+        : partySetupCandidateForIdentity(hit.selectedCandidate);
+      partySetupPointerDown = { candidate, confirm: hit.confirm, cancel: hit.cancel };
+      engine._cc_engine_story_party_set_pressed(candidate);
+      canvas.setPointerCapture(event.pointerId);
+      render();
+      return;
+    }
     if (battlePresentationBlocked()) {
       event.preventDefault();
       return;
@@ -1081,6 +1127,29 @@ async function start() {
   });
   canvas.addEventListener("pointerup", async (event) => {
     if (event.button !== 0) {
+      return;
+    }
+    if (engine._cc_engine_story_party_selection_pending() !== 0) {
+      event.preventDefault();
+      const point = canvasPointToClient(engine, event);
+      const hit = syncPartySetupHover(point);
+      const pressed = partySetupPointerDown ?? {};
+      let changed = false;
+      if (hit.candidate >= 0 && pressed.candidate === hit.candidate) {
+        changed = engine._cc_engine_story_party_toggle(hit.candidate) !== 0;
+      } else if (hit.selectedCandidate >= 0) {
+        const candidate = partySetupCandidateForIdentity(hit.selectedCandidate);
+        if (candidate >= 0) changed = engine._cc_engine_story_party_toggle(candidate) !== 0;
+      } else if (hit.confirm && pressed.confirm &&
+                 engine._cc_engine_story_party_confirm_enabled() !== 0) {
+        changed = engine._cc_engine_story_party_confirm() !== 0;
+      } else if (hit.cancel && pressed.cancel) {
+        changed = engine._cc_engine_story_party_cancel() !== 0;
+      }
+      engine._cc_engine_story_party_set_pressed(-1);
+      partySetupPointerDown = null;
+      if (changed) canvas.dataset.partySetupAction = 'changed';
+      render();
       return;
     }
     if (battlePresentationBlocked()) {
@@ -1109,18 +1178,32 @@ async function start() {
   canvas.addEventListener("pointercancel", () => {
     playbackControlPressed = false;
     playbackControlHovered = false;
+    partySetupPointerDown = null;
+    if (engine._cc_engine_story_party_selection_pending() !== 0) {
+      engine._cc_engine_story_party_set_pressed(-1);
+    }
     engine._cc_engine_cancel_pointer();
   });
   canvas.addEventListener("pointerleave", () => {
     windowChromeHovered = false;
     playbackControlHovered = false;
     stopEdgeScroll();
+    if (engine._cc_engine_story_party_selection_pending() !== 0) {
+      engine._cc_engine_story_party_set_hovered(-1);
+      engine._cc_engine_story_party_set_pressed(-1);
+      partySetupPointerDown = null;
+    }
     if (engine._cc_engine_pressed_menu() < 0) {
       engine._cc_engine_set_pointer(-1, -1);
     }
   });
   canvas.addEventListener("contextmenu", (event) => {
     event.preventDefault();
+    if (engine._cc_engine_story_party_selection_pending() !== 0) {
+      engine._cc_engine_story_party_cancel();
+      render();
+      return;
+    }
     if (battlePresentationBlocked()) return;
     const point = canvasPointToClient(engine, event);
     engine._cc_engine_set_pointer(point.x, point.y);
@@ -1128,6 +1211,21 @@ async function start() {
     canvas.dataset.secondaryAction = "cancel";
   });
   window.addEventListener("keydown", (event) => {
+    if (engine._cc_engine_story_party_selection_pending() !== 0) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        engine._cc_engine_story_party_cancel();
+        render();
+        return;
+      }
+      if (event.key === 'Enter' &&
+          engine._cc_engine_story_party_confirm_enabled() !== 0) {
+        event.preventDefault();
+        engine._cc_engine_story_party_confirm();
+        render();
+        return;
+      }
+    }
     if (battlePresentationBlocked()) {
       event.preventDefault();
       return;
@@ -1152,6 +1250,7 @@ async function start() {
   });
   canvas.addEventListener("wheel", (event) => {
     event.preventDefault();
+    if (engine._cc_engine_story_party_selection_pending() !== 0) return;
     if (battlePresentationBlocked()) return;
     const horizontal = Math.abs(event.deltaX) > Math.abs(event.deltaY)
       ? Math.sign(event.deltaX)
