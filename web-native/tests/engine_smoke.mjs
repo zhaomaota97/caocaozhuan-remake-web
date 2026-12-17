@@ -271,6 +271,10 @@ for (let tick = 1; tick <= 128; tick += 1) {
   if (tick === 44) {
     assert.equal(activeStoryMapEffectCount(), 4);
   }
+  // 0x42D5F1 blocks the EEX interpreter while its page wait is active. Stop
+  // advancing once the scenario reaches the first dialogue instead of running
+  // its recovered 10/15/20-tick waits to exhaustion.
+  if (engine._cc_engine_story_dialogue_visible()) break;
 }
 assert.equal(engine._cc_engine_story_dialogue_visible(), 1);
 assert.equal(engine._cc_engine_story_actor_count(), 0);
@@ -357,15 +361,24 @@ assert.equal(engine._cc_engine_story_gauge(), 60);
 assert.equal(engine._cc_engine_story_unsupported_opcode(), -1);
 
 const postChoiceDialogue = [];
+let lastPostChoiceDialogueKey = null;
 for (let index = 0; index < 30000 && !engine._cc_engine_story_complete(); index += 1) {
   storyTime += 50;
   engine._cc_engine_update(storyTime);
   if (engine._cc_engine_story_dialogue_visible()) {
     const pointer = engine._cc_engine_story_dialogue_text();
     const size = engine._cc_engine_story_dialogue_text_size();
-    postChoiceDialogue.push(
-      choiceDecoder.decode(engine.HEAPU8.subarray(pointer, pointer + size)),
+    const decoded = choiceDecoder.decode(
+      engine.HEAPU8.subarray(pointer, pointer + size),
     );
+    // Paging keeps the same dialogue record visible across several frames.
+    // Record the message when it first appears, not its per-page input steps.
+    const dialogueKey =
+      `${engine._cc_engine_story_dialogue_serial()}:${engine._cc_engine_story_dialogue_index()}`;
+    if (dialogueKey !== lastPostChoiceDialogueKey) {
+      postChoiceDialogue.push(decoded);
+      lastPostChoiceDialogueKey = dialogueKey;
+    }
     engine._cc_engine_story_advance();
   }
   assert.equal(engine._cc_engine_story_unsupported_opcode(), -1);
@@ -1132,5 +1145,31 @@ assert.ok(areaActors.every((slot) =>
   engine._cc_engine_story_battle_actor_status(slot) === 3));
 assert.equal(engine._cc_engine_story_battle_phase(), phaseBeforeArea);
 assert.equal(engine._cc_engine_story_unsupported_opcode(), -1);
+
+const pagedDialogueText = 'ABCDEFGH\nIJKLMNOP\nQRSTUVWX\nYELLOW\nSECOND\nTHIRD';
+const pagedDialogueBytes = new TextEncoder().encode(pagedDialogueText);
+const pagedDialoguePointer = engine._malloc(pagedDialogueBytes.length + 1);
+engine.HEAPU8.set(pagedDialogueBytes, pagedDialoguePointer);
+engine.HEAPU8[pagedDialoguePointer + pagedDialogueBytes.length] = 0;
+engine._cc_engine_story_test_begin_dialogue(pagedDialoguePointer, 0, 1, 0);
+engine._free(pagedDialoguePointer);
+storyTime += 50;
+engine._cc_engine_update(storyTime);
+assert.equal(engine._cc_engine_story_dialogue_text_visible_length(), 1);
+assert.equal(engine._cc_engine_story_save_state(), 1);
+const pagedSavePointer = engine._cc_engine_story_save_state_data();
+const pagedSaveSize = engine._cc_engine_story_save_state_size();
+engine._cc_engine_story_advance();
+assert.ok(engine._cc_engine_story_dialogue_text_visible_length() > 1);
+assert.equal(engine._cc_engine_story_load_state(pagedSavePointer, pagedSaveSize), 1);
+assert.deepEqual(
+  [
+    engine._cc_engine_story_dialogue_visible(),
+    engine._cc_engine_story_dialogue_text_paragraph_start(),
+    engine._cc_engine_story_dialogue_text_visible_length(),
+    engine._cc_engine_story_dialogue_text_complete(),
+  ],
+  [1, 0, 1, 0],
+);
 
 console.log("PASS: shared C++ startup transaction, media timing, audio and menu input");

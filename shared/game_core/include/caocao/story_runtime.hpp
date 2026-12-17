@@ -343,11 +343,19 @@ class StoryRuntime {
                                              std::uint8_t value) noexcept;
   std::int32_t equipment_item_byte_for_testing(std::int32_t item,
                                                 std::int32_t offset) const noexcept;
+  void begin_dialogue_for_testing(const std::string& raw,
+                                  std::int32_t speaker,
+                                  std::uint8_t speed,
+                                  bool force_wait) noexcept;
 
   bool loaded() const noexcept { return loaded_; }
   bool started() const noexcept { return started_; }
   bool scene_ready() const noexcept { return scene_ready_; }
   bool dialogue_visible() const noexcept { return dialogue_visible_; }
+  std::uint32_t dialogue_serial() const noexcept { return dialogue_serial_; }
+  std::int32_t dialogue_index() const noexcept {
+    return static_cast<std::int32_t>(dialogue_index_);
+  }
   bool choice_visible() const noexcept { return choice_visible_; }
   bool complete() const noexcept { return complete_; }
   std::int32_t script_status() const noexcept { return script_status_; }
@@ -846,6 +854,10 @@ class StoryRuntime {
   bool dialogue_left_pane() const noexcept { return dialogue_left_pane_; }
   const char* dialogue_speaker() const noexcept;
   const char* dialogue_text() const noexcept;
+  std::int32_t dialogue_text_visible_length() const noexcept;
+  std::int32_t dialogue_text_paragraph_start() const noexcept;
+  std::uint32_t dialogue_text_duration_ms() const noexcept;
+  bool dialogue_text_complete() const noexcept;
 
   std::int32_t choice_count() const noexcept;
   const char* choice_text(std::int32_t index) const noexcept;
@@ -1212,6 +1224,10 @@ class StoryRuntime {
   void begin_choice(const Instruction& instruction) noexcept;
   void commit_choice(std::int32_t index) noexcept;
   void select_dialogue_line(std::size_t index) noexcept;
+  void select_dialogue_line(std::size_t index,
+                            std::uint32_t started_ms) noexcept;
+  void advance_dialogue_page(std::uint32_t started_ms) noexcept;
+  void update_dialogue_text(std::uint32_t now_ms) noexcept;
   static void project_actor(StoryActorState* actor) noexcept;
   static void project_story_map_effect(StoryMapEffectState* effect) noexcept;
   static std::uint16_t resource_for_unit(std::uint16_t unit_id) noexcept;
@@ -1264,7 +1280,14 @@ class StoryRuntime {
   std::uint16_t battle_outcome_friendly_unit_{0};
   bool scene_ready_{false};
   bool dialogue_visible_{false};
+  std::uint32_t dialogue_serial_{0};
   bool dialogue_left_pane_{false};
+  std::size_t dialogue_text_page_start_{0};
+  std::uint32_t dialogue_text_started_ms_{0};
+  std::uint32_t dialogue_text_complete_ms_{0};
+  std::uint32_t dialogue_text_ticks_{0};
+  std::uint8_t dialogue_text_speed_{0};
+  bool dialogue_text_skipped_{false};
   std::int32_t unsupported_opcode_{-1};
   std::int32_t scene_mode_{0};
   std::int32_t map_resource_{0};

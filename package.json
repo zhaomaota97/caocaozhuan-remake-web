@@ -12,6 +12,7 @@
     "test:pmap-object-bank": "node ./web-native/tests/pmap_object_bank.mjs",
     "test:scenario-assets": "node ./web-native/tests/scenario_assets.mjs",
     "test:story": "node ./web-native/tests/story_branch_selection.mjs",
+    "test:dialogue-timing": "node ./web-native/tests/story_dialogue_timing.mjs",
     "test:browser": "node ./web-native/tests/browser_smoke.mjs",
     "test:battle-opening": "node ./web-native/tests/battle_opening_browser.mjs",
     "test:battle-notice": "node ./web-native/tests/story_battle_notice.mjs",

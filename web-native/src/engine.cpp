@@ -495,6 +495,14 @@ std::int32_t cc_engine_story_dialogue_visible() noexcept {
   return g_application.story().dialogue_visible() ? 1 : 0;
 }
 
+EMSCRIPTEN_KEEPALIVE std::uint32_t cc_engine_story_dialogue_serial() noexcept {
+  return g_application.story().dialogue_serial();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_dialogue_index() noexcept {
+  return g_application.story().dialogue_index();
+}
+
 std::int32_t cc_engine_story_choice_visible() noexcept {
   return g_application.story().choice_visible() ? 1 : 0;
 }
@@ -1210,6 +1218,34 @@ std::int32_t cc_engine_story_dialogue_speaker_size() noexcept {
 
 std::int32_t cc_engine_story_dialogue_text_size() noexcept {
   return static_cast<std::int32_t>(std::strlen(cc_engine_story_dialogue_text()));
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_dialogue_text_visible_length() noexcept {
+  return g_application.story().dialogue_text_visible_length();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_dialogue_text_paragraph_start() noexcept {
+  return g_application.story().dialogue_text_paragraph_start();
+}
+
+EMSCRIPTEN_KEEPALIVE std::uint32_t cc_engine_story_dialogue_text_duration_ms() noexcept {
+  return g_application.story().dialogue_text_duration_ms();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_dialogue_text_complete() noexcept {
+  return g_application.story().dialogue_text_complete() ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE void cc_engine_story_test_begin_dialogue(
+    const char* raw, std::int32_t speaker, std::int32_t speed,
+    std::int32_t force_wait) noexcept {
+  if (raw == nullptr) return;
+  g_application.story().begin_dialogue_for_testing(
+      raw, speaker, static_cast<std::uint8_t>(speed), force_wait != 0);
+}
+
+EMSCRIPTEN_KEEPALIVE void cc_engine_story_test_update(std::uint32_t now_ms) noexcept {
+  g_application.story().update(now_ms);
 }
 
 void cc_engine_story_advance() noexcept { g_application.story().advance_dialogue(); }

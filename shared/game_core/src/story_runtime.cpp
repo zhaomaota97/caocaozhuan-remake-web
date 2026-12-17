@@ -23,12 +23,23 @@ constexpr std::uint32_t kDuelOpeningTicks = 0x7d;
 constexpr std::uint32_t kDuelFlushTicks = 0x32;
 constexpr std::uint32_t kDuelCloseTicks = 0x1e;
 constexpr std::uint32_t kDuelTextTerrainTicks = 0x10 + 5;
+constexpr std::size_t kDialogueActiveRows = 3;
 
-// 0x4431AF -> 0x42C8B0. Every rendered byte pair/ASCII byte costs one native
-// tick; GBK punctuation adds the recovered 1/6-tick pauses and each block of
-// up to three lines adds the configured paragraph wait.
-std::uint32_t duel_text_tick_count(const std::string& text,
-                                   std::uint8_t speed) noexcept {
+std::uint32_t duel_text_paragraph_ticks(std::uint8_t speed) noexcept {
+  return speed == 0 ? 5u : speed == 1 ? 12u : speed == 2 ? 20u : 0u;
+}
+
+std::uint32_t dialogue_text_paragraph_ticks(std::uint8_t speed) noexcept {
+  return speed == 0 ? 15u : speed == 1 ? 10u : speed == 2 ? 20u : 0u;
+}
+
+// Shared 0x42C8B0 byte pacing used by both duel and story dialogue controls.
+// Paced text costs one native tick per byte pair/ASCII byte and applies the
+// recovered GBK punctuation pauses. Each block of at most three rows then
+// adds the caller-specific paragraph wait.
+std::uint32_t text_tick_count(const std::string& text, bool paced,
+                              std::uint32_t paragraph_ticks,
+                              std::size_t rows_per_page) noexcept {
   std::size_t cursor = 0;
   std::uint32_t lines_in_block = 0;
   std::uint32_t total = 0;
@@ -36,14 +47,14 @@ std::uint32_t duel_text_tick_count(const std::string& text,
     while (cursor < text.size() && text[cursor] != 0 &&
            text[cursor] != '\n' && text[cursor] != '\r') {
       const auto first = static_cast<std::uint8_t>(text[cursor]);
-      total += 1;
+      if (paced) total += 1;
       if (first >= 0x81 && cursor + 1 < text.size()) {
         const auto second = static_cast<std::uint8_t>(text[cursor + 1]);
         cursor += 2;
         const auto next = cursor < text.size()
                               ? static_cast<std::uint8_t>(text[cursor])
                               : std::uint8_t{0};
-        if (first == 0xa1) {
+        if (paced && first == 0xa1) {
           if ((second == 0x42 || second == 0xa2) && next != 0) {
             total += 1;
           } else if (second == 0x43 || second == 0x53 || second == 0x54) {
@@ -68,19 +79,55 @@ std::uint32_t duel_text_tick_count(const std::string& text,
       }
     }
     lines_in_block += 1;
-    if (lines_in_block == 3) {
-      total += speed == 0 ? 5u : speed == 1 ? 12u : speed == 2 ? 20u : 0u;
+    if (lines_in_block == rows_per_page) {
+      total += paragraph_ticks;
       lines_in_block = 0;
     }
   }
-  if (lines_in_block != 0) {
-    total += speed == 0 ? 5u : speed == 1 ? 12u : speed == 2 ? 20u : 0u;
-  }
+  if (lines_in_block != 0) total += paragraph_ticks;
   return total;
 }
 
-std::uint32_t duel_text_paragraph_ticks(std::uint8_t speed) noexcept {
-  return speed == 0 ? 5u : speed == 1 ? 12u : speed == 2 ? 20u : 0u;
+std::uint32_t duel_text_tick_count(const std::string& text,
+                                   std::uint8_t speed) noexcept {
+  return text_tick_count(text, true, duel_text_paragraph_ticks(speed), 3);
+}
+
+struct TextPage {
+  std::size_t start{0};
+  std::size_t end{0};
+};
+
+TextPage text_page(const std::string& text, std::size_t start,
+                   std::size_t rows_per_page) noexcept {
+  TextPage page{start, start};
+  std::size_t rows = 0;
+  while (page.end < text.size() && text[page.end] != 0 &&
+         rows < rows_per_page) {
+    while (page.end < text.size() && text[page.end] != 0 &&
+           text[page.end] != '\n' && text[page.end] != '\r') {
+      const auto first = static_cast<std::uint8_t>(text[page.end]);
+      page.end += first >= 0x81 && page.end + 1 < text.size() ? 2 : 1;
+    }
+    if (page.end < text.size() && text[page.end] != 0) {
+      if (text[page.end] == '\r' && page.end + 1 < text.size() &&
+          text[page.end + 1] == '\n') {
+        page.end += 2;
+      } else {
+        page.end += 1;
+      }
+    }
+    rows += 1;
+  }
+  return page;
+}
+
+std::uint32_t dialogue_page_tick_count(const std::string& text,
+                                       const TextPage& page,
+                                       std::uint8_t speed) noexcept {
+  if (page.end <= page.start) return 0;
+  return text_tick_count(text.substr(page.start, page.end - page.start),
+                         speed != 0, 0, 1);
 }
 
 struct DuelTextReveal {
@@ -92,28 +139,32 @@ struct DuelTextReveal {
 // visible after its leading one-tick wait; punctuation delays then elapse
 // while that character remains visible. Whole pages contain at most three
 // rows and only the current page remains in the native text surface.
-DuelTextReveal duel_text_reveal(const std::string& text, std::uint8_t speed,
-                                std::uint32_t elapsed_ticks) noexcept {
+DuelTextReveal text_reveal(const std::string& text, bool paced,
+                           std::uint32_t paragraph_ticks,
+                           std::uint32_t elapsed_ticks,
+                           std::size_t rows_per_page) noexcept {
   std::size_t cursor = 0;
   std::size_t paragraph_start = 0;
   std::size_t visible = 0;
   std::uint32_t ticks = 0;
   while (cursor < text.size() && text[cursor] != 0) {
     std::size_t rows = 0;
-    while (rows < 3 && cursor < text.size() && text[cursor] != 0) {
+    while (rows < rows_per_page && cursor < text.size() && text[cursor] != 0) {
       while (cursor < text.size() && text[cursor] != 0 &&
              text[cursor] != '\n' && text[cursor] != '\r') {
         const auto first = static_cast<std::uint8_t>(text[cursor]);
         const auto next_cursor =
             first >= 0x81 && cursor + 1 < text.size() ? cursor + 2 : cursor + 1;
-        ++ticks;
-        if (ticks > elapsed_ticks) {
-          return {paragraph_start, visible - paragraph_start};
+        if (paced) {
+          ++ticks;
+          if (ticks > elapsed_ticks) {
+            return {paragraph_start, visible - paragraph_start};
+          }
         }
         visible = next_cursor;
 
         std::uint32_t pause = 0;
-        if (first == 0xa1 && cursor + 1 < text.size()) {
+        if (paced && first == 0xa1 && cursor + 1 < text.size()) {
           const auto second = static_cast<std::uint8_t>(text[cursor + 1]);
           const auto next = visible < text.size()
                                 ? static_cast<std::uint8_t>(text[visible])
@@ -148,14 +199,19 @@ DuelTextReveal duel_text_reveal(const std::string& text, std::uint8_t speed,
     if (cursor >= text.size() || text[cursor] == 0) {
       return {paragraph_start, visible - paragraph_start};
     }
-    const auto pause = duel_text_paragraph_ticks(speed);
-    if (ticks + pause > elapsed_ticks) {
+    if (ticks + paragraph_ticks > elapsed_ticks) {
       return {paragraph_start, visible - paragraph_start};
     }
-    ticks += pause;
+    ticks += paragraph_ticks;
     paragraph_start = visible;
   }
   return {paragraph_start, visible - paragraph_start};
+}
+
+DuelTextReveal duel_text_reveal(const std::string& text, std::uint8_t speed,
+                                std::uint32_t elapsed_ticks) noexcept {
+  return text_reveal(text, true, duel_text_paragraph_ticks(speed), elapsed_ticks,
+                     3);
 }
 
 // Ekd5.exe:0x48E1C8 captured for 0x44BAC2. Keep the source GBK bytes intact;
@@ -3885,6 +3941,10 @@ void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
   scene_ready_ = false;
   dialogue_visible_ = false;
   dialogue_left_pane_ = true;
+  dialogue_text_started_ms_ = 0;
+  dialogue_text_ticks_ = 0;
+  dialogue_text_speed_ = 0;
+  dialogue_text_skipped_ = false;
   dialogue_last_speaker_unit_ = 0xffff;
   dialogue_speaker_override_ = -1;
   unsupported_opcode_ = -1;
@@ -3949,6 +4009,12 @@ void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
   dialogue_lines_.clear();
   dialogue_index_ = 0;
   dialogue_portrait_ = 0;
+  dialogue_text_page_start_ = 0;
+  dialogue_text_started_ms_ = 0;
+  dialogue_text_complete_ms_ = 0;
+  dialogue_text_ticks_ = 0;
+  dialogue_text_speed_ = 0;
+  dialogue_text_skipped_ = false;
   display_speaker_.clear();
   story_header_title_set_ = false;
   story_header_title_.clear();
@@ -4359,6 +4425,10 @@ void StoryRuntime::update(std::uint32_t now_ms) noexcept {
     }
     return;
   }
+  if (dialogue_visible_) {
+    update_dialogue_text(now_ms);
+    return;
+  }
   update_scenario_opening();
   // A resolved terminal branch can still own scripted actor retirements and
   // their camera/removal sequences before control reaches opcodes 13/89.
@@ -4430,6 +4500,20 @@ void StoryRuntime::update(std::uint32_t now_ms) noexcept {
 }
 
 void StoryRuntime::set_pointer(std::int32_t client_x, std::int32_t client_y) noexcept {
+  if (dialogue_visible_) {
+    // 0x42D5F1 owns the input loop while the text record is open. The map
+    // must not retain a battlefield hover underneath it.
+    // 0x42C646 switches to cursor 1 while a page waits; 0x42C733 uses
+    // cursor 3 for the speed-three click gate.
+    cursor_mode_ = dialogue_text_complete()
+                       ? (dialogue_text_speed_ == 3 ? 3 : 1)
+                       : 0x0c;
+    battle_hover_x_ = -1;
+    battle_hover_y_ = -1;
+    battle_hover_slot_ = -1;
+    battle_action_menu_hovered_ = -1;
+    return;
+  }
   // 0x4262A2 clamps unset cursor requests to the system arrow. Battlefield
   // transactions replace it with the native hand/edge resources below.
   cursor_mode_ = 0x0c;
@@ -5012,6 +5096,19 @@ bool StoryRuntime::execute_battle_rectangle_flash_91_for_testing(
   unsupported_opcode_ = -1;
   execute_instruction(instruction);
   return unsupported_opcode_ < 0 && script_battle_rectangle_flash_active_;
+}
+
+void StoryRuntime::begin_dialogue_for_testing(
+    const std::string& raw, std::int32_t speaker,
+    std::uint8_t speed, bool force_wait) noexcept {
+  scenario_config_[0x10] = speed;
+  auto key_word = static_cast<std::uint16_t>(scenario_config_[0]) |
+                  (static_cast<std::uint16_t>(scenario_config_[1]) << 8);
+  key_word = force_wait ? static_cast<std::uint16_t>(key_word | 0x0800u)
+                        : static_cast<std::uint16_t>(key_word & ~0x0800u);
+  scenario_config_[0] = static_cast<std::uint8_t>(key_word & 0xffu);
+  scenario_config_[1] = static_cast<std::uint8_t>(key_word >> 8);
+  begin_dialogue(raw, speaker);
 }
 
 bool StoryRuntime::settle_battle_actor_stats_for_testing(
@@ -8858,6 +8955,7 @@ std::uint16_t StoryRuntime::portrait_for_unit(std::uint16_t unit_id) const noexc
 
 void StoryRuntime::begin_dialogue(const std::string& raw,
                                   std::int32_t speaker_override) noexcept {
+  ++dialogue_serial_;
   dialogue_speaker_override_ = speaker_override;
   dialogue_lines_.clear();
   std::size_t position = 0;
@@ -8971,6 +9069,11 @@ void StoryRuntime::commit_choice(std::int32_t index) noexcept {
 }
 
 void StoryRuntime::select_dialogue_line(std::size_t index) noexcept {
+  select_dialogue_line(index, update_ms_);
+}
+
+void StoryRuntime::select_dialogue_line(std::size_t index,
+                                        std::uint32_t started_ms) noexcept {
   if (index >= dialogue_lines_.size()) return;
   dialogue_index_ = index;
   const auto& line = dialogue_lines_[index];
@@ -8998,12 +9101,104 @@ void StoryRuntime::select_dialogue_line(std::size_t index) noexcept {
       if (!is_ascii_digit(value)) display_speaker_.push_back(value);
     }
   }
+  dialogue_text_page_start_ = 0;
+  dialogue_text_started_ms_ = started_ms;
+  dialogue_text_speed_ = static_cast<std::uint8_t>(scenario_config_[0x10]);
+  const auto key_word = static_cast<std::uint16_t>(scenario_config_[0]) |
+                        (static_cast<std::uint16_t>(scenario_config_[1]) << 8);
+  if ((key_word & 0x0800u) != 0) dialogue_text_speed_ = 3;
+  const auto page = text_page(line.text, 0, kDialogueActiveRows);
+  dialogue_text_ticks_ = dialogue_page_tick_count(
+      line.text, page, dialogue_text_speed_);
+  dialogue_text_complete_ms_ =
+      started_ms + (dialogue_text_speed_ != 0
+                        ? dialogue_text_ticks_ * kNativeClockTickMs
+                        : 0u);
+  dialogue_text_skipped_ = false;
+}
+
+void StoryRuntime::advance_dialogue_page(std::uint32_t started_ms) noexcept {
+  if (!dialogue_visible_ || dialogue_index_ >= dialogue_lines_.size()) return;
+  const auto& text = dialogue_lines_[dialogue_index_].text;
+  const auto page = text_page(text, dialogue_text_page_start_,
+                              kDialogueActiveRows);
+  if (page.end >= text.size()) return;
+  dialogue_text_page_start_ = page.end;
+  const auto next = text_page(text, dialogue_text_page_start_,
+                              kDialogueActiveRows);
+  dialogue_text_started_ms_ = started_ms;
+  dialogue_text_ticks_ =
+      dialogue_page_tick_count(text, next, dialogue_text_speed_);
+  dialogue_text_complete_ms_ =
+      started_ms + (dialogue_text_speed_ != 0
+                        ? dialogue_text_ticks_ * kNativeClockTickMs
+                        : 0u);
+  dialogue_text_skipped_ = false;
+}
+
+void StoryRuntime::update_dialogue_text(std::uint32_t now_ms) noexcept {
+  while (dialogue_visible_ && dialogue_index_ < dialogue_lines_.size()) {
+    // 0x42C733 blocks indefinitely in speed three; only a pointer event may
+    // advance the page. Other modes use the native 15/10/20-tick waits.
+    if (dialogue_text_speed_ == 3) {
+      if (dialogue_text_complete()) cursor_mode_ = 3;
+      return;
+    }
+    if (static_cast<std::int32_t>(now_ms - dialogue_text_complete_ms_) < 0) return;
+    if (dialogue_text_complete()) cursor_mode_ = 1;
+    const auto wait_ms = dialogue_text_paragraph_ticks(dialogue_text_speed_) *
+                         kNativeClockTickMs;
+    const auto deadline = dialogue_text_complete_ms_ + wait_ms;
+    if (static_cast<std::int32_t>(now_ms - deadline) < 0) return;
+
+    const auto& text = dialogue_lines_[dialogue_index_].text;
+    const auto page = text_page(text, dialogue_text_page_start_,
+                                kDialogueActiveRows);
+    if (page.end < text.size()) {
+      advance_dialogue_page(deadline);
+      continue;
+    }
+    if (dialogue_index_ + 1 < dialogue_lines_.size()) {
+      select_dialogue_line(dialogue_index_ + 1, deadline);
+      continue;
+    }
+
+    dialogue_visible_ = false;
+    dialogue_lines_.clear();
+    dialogue_index_ = 0;
+    dialogue_speaker_override_ = -1;
+    dialogue_text_page_start_ = 0;
+    dialogue_text_started_ms_ = 0;
+    dialogue_text_complete_ms_ = 0;
+    dialogue_text_ticks_ = 0;
+    dialogue_text_speed_ = 0;
+    dialogue_text_skipped_ = false;
+    display_speaker_.clear();
+    if (started_ && !complete_ && !choice_visible_ &&
+        !party_selection_pending_ && !battle_condition_.active &&
+        unsupported_opcode_ < 0) {
+      run_until_block();
+    }
+    return;
+  }
 }
 
 void StoryRuntime::advance_dialogue() noexcept {
   if (battle_condition_.active) return;
   if (!dialogue_visible_) {
     finish_story_text_wait();
+    return;
+  }
+  if (!dialogue_text_complete()) {
+    dialogue_text_skipped_ = true;
+    dialogue_text_complete_ms_ = update_ms_;
+    return;
+  }
+  const auto& text = dialogue_lines_[dialogue_index_].text;
+  const auto page = text_page(text, dialogue_text_page_start_,
+                              kDialogueActiveRows);
+  if (page.end < text.size()) {
+    advance_dialogue_page(update_ms_);
     return;
   }
   if (dialogue_index_ + 1 < dialogue_lines_.size()) {
@@ -9014,6 +9209,12 @@ void StoryRuntime::advance_dialogue() noexcept {
   dialogue_lines_.clear();
   dialogue_index_ = 0;
   dialogue_speaker_override_ = -1;
+  dialogue_text_page_start_ = 0;
+  dialogue_text_started_ms_ = 0;
+  dialogue_text_complete_ms_ = 0;
+  dialogue_text_ticks_ = 0;
+  dialogue_text_speed_ = 0;
+  dialogue_text_skipped_ = false;
   display_speaker_.clear();
   run_until_block();
 }
@@ -9508,6 +9709,45 @@ const char* StoryRuntime::dialogue_text() const noexcept {
   return dialogue_index_ < dialogue_lines_.size()
              ? dialogue_lines_[dialogue_index_].text.c_str()
              : "";
+}
+
+std::int32_t StoryRuntime::dialogue_text_visible_length() const noexcept {
+  if (!dialogue_visible_ || dialogue_index_ >= dialogue_lines_.size()) return 0;
+  const auto& text = dialogue_lines_[dialogue_index_].text;
+  const auto page = text_page(text, dialogue_text_page_start_,
+                              kDialogueActiveRows);
+  if (dialogue_text_skipped_) {
+    return static_cast<std::int32_t>(page.end - page.start);
+  }
+  const auto elapsed_ticks = update_ms_ >= dialogue_text_started_ms_
+                                 ? (update_ms_ - dialogue_text_started_ms_) /
+                                       kNativeClockTickMs
+                                 : 0u;
+  return static_cast<std::int32_t>(
+      text_reveal(text.substr(page.start, page.end - page.start),
+                  dialogue_text_speed_ != 0, 0, elapsed_ticks, 1)
+          .length);
+}
+
+std::int32_t StoryRuntime::dialogue_text_paragraph_start() const noexcept {
+  if (!dialogue_visible_ || dialogue_index_ >= dialogue_lines_.size()) return 0;
+  return static_cast<std::int32_t>(dialogue_text_page_start_);
+}
+
+std::uint32_t StoryRuntime::dialogue_text_duration_ms() const noexcept {
+  if (!dialogue_visible_ || dialogue_index_ >= dialogue_lines_.size()) return 0;
+  return (dialogue_text_ticks_ +
+          dialogue_text_paragraph_ticks(dialogue_text_speed_)) *
+         kNativeClockTickMs;
+}
+
+bool StoryRuntime::dialogue_text_complete() const noexcept {
+  if (!dialogue_visible_ || dialogue_index_ >= dialogue_lines_.size()) return true;
+  const auto& text = dialogue_lines_[dialogue_index_].text;
+  const auto page = text_page(text, dialogue_text_page_start_,
+                              kDialogueActiveRows);
+  return dialogue_text_visible_length() >=
+         static_cast<std::int32_t>(page.end - page.start);
 }
 
 std::int32_t StoryRuntime::choice_count() const noexcept {
