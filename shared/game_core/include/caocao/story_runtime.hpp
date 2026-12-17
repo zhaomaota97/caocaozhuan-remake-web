@@ -190,6 +190,7 @@ class StoryRuntime {
   std::int32_t settle_battle_side_stats_for_testing(
       std::int32_t first_slot, std::int32_t slot_limit) noexcept;
   bool begin_enemy_turn_for_testing() noexcept;
+  bool begin_friendly_turn_for_testing() noexcept;
   std::int32_t battle_actor_unit_experience_for_testing(
       std::int32_t slot) const noexcept;
   std::int32_t battle_actor_equipment_level_for_testing(
@@ -238,6 +239,9 @@ class StoryRuntime {
   std::int32_t battle_round() const noexcept { return battle_round_; }
   bool scenario_opening_active() const noexcept {
     return scenario_opening_active_;
+  }
+  std::int32_t scenario_opening_stage() const noexcept {
+    return scenario_opening_stage_;
   }
   bool player_command_ready() const noexcept;
   bool can_end_player_turn() const noexcept;

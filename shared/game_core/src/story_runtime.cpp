@@ -3772,6 +3772,12 @@ bool StoryRuntime::begin_enemy_turn_for_testing() noexcept {
   return battle_ai_active_;
 }
 
+bool StoryRuntime::begin_friendly_turn_for_testing() noexcept {
+  if (scene_mode_ != 3) return false;
+  begin_friendly_turn();
+  return battle_ai_active_;
+}
+
 std::int32_t StoryRuntime::battle_actor_unit_experience_for_testing(
     std::int32_t slot) const noexcept {
   if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size())) {

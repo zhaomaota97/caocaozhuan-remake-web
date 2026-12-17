@@ -35,6 +35,10 @@ let pendingMusic = null;
 let music = null;
 let playbackControlHovered = false;
 let playbackControlPressed = false;
+let battlePhaseTransition = null;
+let battleEntryTransition = null;
+let battleEntrySound = null;
+let previousBattlePresentation = null;
 
 function assetUrl(path) {
   return new URL(path, import.meta.url).href;
@@ -738,14 +742,186 @@ async function start() {
     canvas.style.cursor = nativeCursorStyles.get(cursorMode) ?? "default";
   };
 
+  const battlePresentationState = () => ({
+    sceneMode: engine._cc_engine_story_scene_mode(),
+    aiActive: engine._cc_engine_story_battle_ai_active() === 1,
+    side: engine._cc_engine_story_battle_turn_side(),
+    round: engine._cc_engine_story_battle_round(),
+    mapId: Math.max(0, engine._cc_engine_story_pmap_resource()),
+    opening: engine._cc_engine_story_scenario_opening_active() === 1,
+    playerReady: engine._cc_engine_story_player_command_ready() === 1,
+  });
+
+  const battlePresentationBlocked = () =>
+    battleEntryTransition !== null || battlePhaseTransition !== null;
+
+  const stopBattleEntrySound = () => {
+    if (!battleEntrySound) return;
+    battleEntrySound.pause();
+    battleEntrySound.currentTime = 0;
+    battleEntrySound = null;
+  };
+
+  const beginBattleEntryTransition = (state, now) => {
+    stopEdgeScroll();
+    stopMusic();
+    for (const sound of activeSounds) sound.pause();
+    activeSounds.clear();
+    const scenario = Math.max(0, engine._cc_engine_story_selector());
+    const name = nativeScene.battleMapNames[scenario]
+      ?? `S_${String(scenario).padStart(2, '0')}`;
+    const transition = {
+      mapId: state.mapId,
+      name,
+      startedAt: now,
+      latestNow: now,
+      readyAt: null,
+    };
+    battleEntryTransition = transition;
+    nativeScene.setBattleEntryTitle(null);
+    nativeScene.setBattleEntryTitlePending(true);
+    stopBattleEntrySound();
+    battleEntrySound = new Audio(assetUrl('assets/native-scene/runtime-game/Se04.wav'));
+    battleEntrySound.loop = true;
+    battleEntrySound.playbackRate = nativePlaybackRate();
+    battleEntrySound.play().catch(() => {
+      canvas.dataset.battleEntrySoundBlocked = '1';
+    });
+    nativeScene.prepareBattleEntryTitle(state.mapId, name).then((title) => {
+      if (battleEntryTransition !== transition) return;
+      transition.readyAt = transition.latestNow;
+      nativeScene.setBattleEntryTitle(title);
+      nativeScene.setBattleEntryTitlePending(false);
+      render();
+    }).catch((error) => {
+      canvas.dataset.battleEntryTitleError = String(error);
+    });
+  };
+
+  const advanceBattleEntryTransition = (now) => {
+    const transition = battleEntryTransition;
+    if (!transition) return false;
+    transition.latestNow = now;
+    if (transition.readyAt === null) return true;
+    if (now - transition.readyAt < 2150) return true;
+    stopBattleEntrySound();
+    nativeScene.setBattleEntryTitle(null);
+    nativeScene.setBattleEntryTitlePending(false);
+    battleEntryTransition = null;
+    delete canvas.dataset.battleEntryTransition;
+    return false;
+  };
+
+  const syncBattlePhaseTransition = () => {
+    nativeScene.setBattlePhaseTransition(battlePhaseTransition);
+    if (!battlePhaseTransition) {
+      delete canvas.dataset.battlePhaseTransition;
+      delete canvas.dataset.battlePhaseTransitionColumns;
+      delete canvas.dataset.battlePhaseTransitionSide;
+    }
+  };
+
+  const beginBattlePhaseTransition = (side, round, now) => {
+    stopEdgeScroll();
+    battlePhaseTransition = {
+      side: side === 1 ? 1 : 0,
+      round: Math.max(1, Math.trunc(round)),
+      columns: 13,
+      rows: 8,
+      hatchColor: side === 1 ? 0x12 : 0x2d,
+      revealed: new Set(),
+      stage: 'reveal',
+      cleared: 0,
+      showPhaseText: false,
+      showTurnText: false,
+      clearing: false,
+      holdUntil: now,
+      finalTurn: false,
+    };
+    syncBattlePhaseTransition();
+  };
+
+  const observeBattlePresentation = (now) => {
+    const current = battlePresentationState();
+    if (previousBattlePresentation) {
+      const previous = previousBattlePresentation;
+      if (current.sceneMode === 3 && previous.sceneMode === 3) {
+        if (current.aiActive && !previous.aiActive) {
+          beginBattlePhaseTransition(current.side, current.round, now);
+        } else if (!current.aiActive && previous.aiActive &&
+                   !current.opening && current.playerReady) {
+          beginBattlePhaseTransition(0, current.round, now);
+        }
+      }
+      if (current.sceneMode === 3 && previous.sceneMode !== 3) {
+        beginBattleEntryTransition(current, now);
+      }
+    }
+    previousBattlePresentation = current;
+  };
+
+  const advanceBattlePhaseTransition = (now) => {
+    const transition = battlePhaseTransition;
+    if (!transition) return false;
+    if (transition.stage === 'reveal') {
+      const column = transition.side === 1
+        ? transition.columns - 1 - transition.revealed.size
+        : transition.revealed.size;
+      if (column >= 0) transition.revealed.add(column);
+      if (transition.revealed.size >= transition.columns) {
+        transition.showPhaseText = true;
+        transition.stage = 'phase-hold';
+        transition.holdUntil = now + 500;
+      }
+    } else if (transition.stage === 'phase-hold' && now >= transition.holdUntil) {
+      if (transition.side === 0) {
+        transition.showTurnText = true;
+        transition.stage = 'text-hold';
+        transition.holdUntil = now + 1000;
+      } else {
+        transition.stage = 'clear';
+        transition.clearing = true;
+      }
+    } else if (transition.stage === 'text-hold' && now >= transition.holdUntil) {
+      transition.stage = 'clear';
+      transition.clearing = true;
+    } else if (transition.stage === 'clear') {
+      const column = transition.side === 1
+        ? transition.columns - 1 - transition.cleared
+        : transition.cleared;
+      if (column >= 0) transition.revealed.delete(column);
+      transition.cleared += 1;
+      if (transition.revealed.size === 0) {
+        battlePhaseTransition = null;
+        syncBattlePhaseTransition();
+        return false;
+      }
+    }
+    syncBattlePhaseTransition();
+    return true;
+  };
+
   const frame = (time) => {
-    engine._cc_engine_update(nativePlaybackNowMs(time));
+    const now = nativePlaybackNowMs(time);
+    if (battleEntryTransition) {
+      canvas.dataset.battleEntryTransition = '1';
+      advanceBattleEntryTransition(now);
+    } else if (battlePhaseTransition) {
+      advanceBattlePhaseTransition(now);
+    } else {
+      observeBattlePresentation(now);
+      if (!battlePhaseTransition) {
+        engine._cc_engine_update(now);
+        observeBattlePresentation(now);
+      }
+    }
     syncStoryQueue();
     render();
     requestAnimationFrame(frame);
   };
 
   canvas.addEventListener("pointermove", (event) => {
+    if (battlePresentationBlocked()) return;
     const point = canvasPointToClient(engine, event);
     playbackControlHovered = pointInPlaybackControl(point, engine);
     if (playbackControlHovered) {
@@ -765,6 +941,10 @@ async function start() {
     if (event.button !== 0) {
       return;
     }
+    if (battlePresentationBlocked()) {
+      event.preventDefault();
+      return;
+    }
     unlockAudio();
     const point = canvasPointToClient(engine, event);
     if (pointInPlaybackControl(point, engine)) {
@@ -780,6 +960,10 @@ async function start() {
   });
   canvas.addEventListener("pointerup", async (event) => {
     if (event.button !== 0) {
+      return;
+    }
+    if (battlePresentationBlocked()) {
+      event.preventDefault();
       return;
     }
     const point = canvasPointToClient(engine, event);
@@ -815,12 +999,17 @@ async function start() {
   });
   canvas.addEventListener("contextmenu", (event) => {
     event.preventDefault();
+    if (battlePresentationBlocked()) return;
     const point = canvasPointToClient(engine, event);
     engine._cc_engine_set_pointer(point.x, point.y);
     engine._cc_engine_story_pointer_secondary();
     canvas.dataset.secondaryAction = "cancel";
   });
   window.addEventListener("keydown", (event) => {
+    if (battlePresentationBlocked()) {
+      event.preventDefault();
+      return;
+    }
     const virtualKeys = {
       Escape: 0x1b,
       ArrowLeft: 0x25,
@@ -841,6 +1030,7 @@ async function start() {
   });
   canvas.addEventListener("wheel", (event) => {
     event.preventDefault();
+    if (battlePresentationBlocked()) return;
     const horizontal = Math.abs(event.deltaX) > Math.abs(event.deltaY)
       ? Math.sign(event.deltaX)
       : 0;

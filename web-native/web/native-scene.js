@@ -18,6 +18,7 @@ const ACTOR_RESOURCES = new Map([
 const BATTLE_TILE = 48;
 const BATTLE_VIEW_WIDTH = 640;
 const BATTLE_VIEW_HEIGHT = 400;
+const BATTLE_PHASE_HATCH_CACHE = new Map();
 
 function assetUrl(path) {
   return new URL(path, import.meta.url).href;
@@ -235,6 +236,31 @@ function indexedCanvas(pixels, width, height, palette, transparentIndex = -1) {
   return canvas;
 }
 
+function indexedRgbCanvas(pixels, width, height, paletteRgb, transparentIndex = -1) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext('2d');
+  const image = context.createImageData(width, height);
+  for (let index = 0; index < pixels.length; index += 1) {
+    const value = pixels[index];
+    const target = index * 4;
+    image.data[target] = paletteRgb[value * 3] ?? 0;
+    image.data[target + 1] = paletteRgb[value * 3 + 1] ?? 0;
+    image.data[target + 2] = paletteRgb[value * 3 + 2] ?? 0;
+    image.data[target + 3] = value === transparentIndex ? 0 : 255;
+  }
+  context.putImageData(image, 0, 0);
+  return canvas;
+}
+
+function nativeLogoDisplayPalette(nativePalette) {
+  return Uint8Array.from({ length: 0x300 }, (_, offset) => {
+    const source = Math.trunc(offset / 3) * 3 + [1, 2, 0][offset % 3];
+    return (nativePalette[source] ?? 0) * 0x10;
+  });
+}
+
 function patternCanvas(source, width, height, palette) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
@@ -366,6 +392,128 @@ function makeGlyphFont(data) {
     maskHeight: data.maskHeight,
     cache: new Map(),
   };
+}
+
+function makeBattlePhaseFont(data) {
+  return {
+    height: data.dib.height,
+    cellWidth: data.glyphCellWidth,
+    single: new Map(data.singleCodes.map((code, index) => [code, index])),
+    double: new Map(data.doubleCodes.map((code, index) => [code, index])),
+    singleBytes: hexBytes(data.singleMasksHex),
+    doubleBytes: hexBytes(data.doubleMasksHex),
+  };
+}
+
+function makeGbkCodeMap(...glyphBanks) {
+  const map = new Map();
+  for (const bank of glyphBanks) {
+    for (let index = 0; index + 1 < bank.unicodeCodes.length; index += 2) {
+      map.set(bank.unicodeCodes[index], bank.unicodeCodes[index + 1]);
+    }
+  }
+  return map;
+}
+
+function encodeBattlePhaseGbkText(text, codeMap) {
+  const output = [];
+  for (const character of text) {
+    const point = character.codePointAt(0);
+    if (point < 0x80) {
+      output.push(point);
+      continue;
+    }
+    const code = codeMap.get(point);
+    if (code === undefined) {
+      output.push(0x3f);
+    } else {
+      output.push(code >> 8, code & 0xff);
+    }
+  }
+  return Uint8Array.from(output);
+}
+
+function makeBattlePhaseTextMask(
+  text, height, phaseFonts, titleFont, codeMap,
+) {
+  const raw = encodeBattlePhaseGbkText(text, codeMap);
+  let useTitleFont = height === 64 && raw.length > 0;
+  for (let index = 0; useTitleFont && index < raw.length;) {
+    const code = raw[index];
+    if (code >= 0x81) {
+      if (index + 1 >= raw.length || !titleFont.double.has((code << 8) | raw[index + 1])) {
+        useTitleFont = false;
+        break;
+      }
+      index += 2;
+    } else {
+      index += 1;
+    }
+  }
+  const font = useTitleFont ? titleFont : phaseFonts.get(height);
+  if (!font) throw new RangeError(`Unsupported native phase height ${height}`);
+  const parts = [];
+  let width = 0;
+  for (let index = 0; index < raw.length;) {
+    const code = raw[index];
+    const doubleByte = code >= 0x81 && index + 1 < raw.length;
+    const value = doubleByte ? (code << 8) | raw[index + 1] : code;
+    const glyphIndex = (doubleByte ? font.double : font.single).get(value);
+    const cellWidth = doubleByte ? font.cellWidth * 2 : font.cellWidth;
+    const rowBytes = Math.ceil(cellWidth / 8);
+    const mask = doubleByte ? font.doubleBytes : font.singleBytes;
+    const offset = glyphIndex === undefined ? -1 : glyphIndex * rowBytes * font.height;
+    parts.push({
+      mask: offset < 0
+        ? new Uint8Array(rowBytes * font.height)
+        : mask.slice(offset, offset + rowBytes * font.height),
+      width: cellWidth,
+      rowBytes,
+    });
+    width += cellWidth;
+    index += doubleByte ? 2 : 1;
+  }
+  const rowBytes = Math.ceil(width / 8);
+  const mask = new Uint8Array(rowBytes * font.height);
+  let cursor = 0;
+  for (const part of parts) {
+    for (let y = 0; y < font.height; y += 1) {
+      for (let x = 0; x < part.width; x += 1) {
+        const source = part.mask[y * part.rowBytes + (x >> 3)] ?? 0;
+        if ((source & (0x80 >> (x & 7))) === 0) continue;
+        const targetX = cursor + x;
+        const target = y * rowBytes + (targetX >> 3);
+        mask[target] |= 0x80 >> (targetX & 7);
+      }
+    }
+    cursor += part.width;
+  }
+  return { mask, width, height: font.height };
+}
+
+function battlePhaseMaskCanvas(textMask, color) {
+  const canvas = document.createElement('canvas');
+  canvas.width = textMask.width;
+  canvas.height = textMask.height;
+  const context = canvas.getContext('2d');
+  const image = context.createImageData(textMask.width, textMask.height);
+  const match = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(color);
+  const red = Number.parseInt(match?.[1] ?? '0', 16);
+  const green = Number.parseInt(match?.[2] ?? '0', 16);
+  const blue = Number.parseInt(match?.[3] ?? '0', 16);
+  const rowBytes = Math.ceil(textMask.width / 8);
+  for (let y = 0; y < textMask.height; y += 1) {
+    for (let x = 0; x < textMask.width; x += 1) {
+      if ((textMask.mask[y * rowBytes + (x >> 3)] & (0x80 >> (x & 7))) === 0) continue;
+      const target = (y * textMask.width + x) * 4;
+      image.data[target] = red;
+      image.data[target + 1] = green;
+      image.data[target + 2] = blue;
+      image.data[target + 3] = 255;
+    }
+  }
+  context.putImageData(image, 0, 0);
+  return canvas;
 }
 
 function glyphCanvas(font, bytes, offset, width, color) {
@@ -903,6 +1051,27 @@ export async function loadNativeScene(engine) {
   const targetPanelData = JSON.parse(
     new TextDecoder().decode(await loadBytes('target-panel-data.json')),
   );
+  const [phaseGlyph48, phaseGlyph64, titleGlyph, battleMapNames] = await Promise.all([
+    loadJsonAsset('map-data/native-battle-phase-glyphs-48.json'),
+    loadJsonAsset('map-data/native-battle-phase-glyphs-64.json'),
+    loadJsonAsset('map-data/native-battle-title-gdi-glyphs.json'),
+    loadJsonAsset('battle-map-names.json'),
+  ]);
+  const phaseFonts = new Map([
+    [phaseGlyph48.dib.height, makeBattlePhaseFont(phaseGlyph48)],
+    [phaseGlyph64.dib.height, makeBattlePhaseFont(phaseGlyph64)],
+  ]);
+  const titleFont = makeBattlePhaseFont(titleGlyph);
+  const phaseGbkCodes = makeGbkCodeMap(
+    phaseGlyph48, phaseGlyph64, titleGlyph,
+  );
+  const battlePhaseTextMaskCache = new Map();
+  const battlePhaseTextCache = new Map();
+  const battleEntryTitleCache = new Map();
+  const battleEntryTitleContainers = {};
+  let battleEntryTitle = null;
+  let battleEntryTitlePending = false;
+  let battlePhaseTransition = null;
   const [
     disabledStrip, strip, indicatorLeft, indicatorRight, headerPatterns,
     versionInfoClient, versionInfoCaptionActive, versionInfoCaptionInactive,
@@ -1269,6 +1438,62 @@ export async function loadNativeScene(engine) {
       ensureBattleMap(mapId),
     ]).then(() => true);
   };
+  const prepareBattleEntryTitle = async (mapId, mapName) => {
+    const key = `${mapId & 0xffff}:${mapName}`;
+    const cached = battleEntryTitleCache.get(key);
+    if (cached) {
+      battleEntryTitle = cached;
+      return cached;
+    }
+    if (!battleEntryTitleContainers.promise) {
+      battleEntryTitleContainers.promise = Promise.all([
+        loadBytes('runtime-game/Logo.e5'),
+        loadBytes('runtime-game/Spalet.e5'),
+      ]).then(([logoBytes, spaletBytes]) => ({
+        logo: openE5Container(logoBytes),
+        spalet: openE5Container(spaletBytes),
+      }));
+    }
+    const containers = await battleEntryTitleContainers.promise;
+    const indices = readE5Resource(containers.logo, 4);
+    const nativePalette = readE5Resource(containers.spalet, mapId & 0xffff);
+    if (indices.length !== 640 * 400) {
+      throw new RangeError('Native battle-entry LOGO resource is incomplete');
+    }
+    if (nativePalette.length < 0x300) {
+      throw new RangeError('Native battle-entry Spalet resource is incomplete');
+    }
+    const paletteRgb = nativeLogoDisplayPalette(nativePalette);
+    const canvas = document.createElement('canvas');
+    canvas.width = 640;
+    canvas.height = 400;
+    const context = canvas.getContext('2d');
+    context.imageSmoothingEnabled = false;
+    context.fillStyle = '#f0f0f0';
+    context.fillRect(0, 0, 640, 400);
+    context.drawImage(
+      indexedRgbCanvas(indices, 640, 400, paletteRgb),
+      0,
+      0x38,
+    );
+    const titleMask = makeBattlePhaseTextMask(
+      mapName, 0x40, phaseFonts, titleFont, phaseGbkCodes,
+    );
+    const titleX = Math.trunc((640 - titleMask.width) / 2);
+    const titleY = Math.trunc((0x38 + 400 - titleMask.height) / 2);
+    for (const [colorIndex, offset] of [[0x18, 2], [0x15, 1], [0x12, 0]]) {
+      const colorOffset = colorIndex * 3;
+      const color = `rgb(${paletteRgb[colorOffset]},${paletteRgb[colorOffset + 1]},${paletteRgb[colorOffset + 2]})`;
+      context.drawImage(
+        battlePhaseMaskCanvas(titleMask, color),
+        titleX + offset,
+        titleY + offset,
+      );
+    }
+    battleEntryTitleCache.set(key, canvas);
+    battleEntryTitle = canvas;
+    return canvas;
+  };
   if (engine._cc_engine_story_scene_ready()) {
     await ensureSceneBackground(
       engine._cc_engine_story_scene_mode(),
@@ -1313,6 +1538,42 @@ export async function loadNativeScene(engine) {
     get battleTerrain() {
       return battleTerrain;
     },
+    get battleMapNames() {
+      return battleMapNames;
+    },
+    get battlePhaseTransition() {
+      return battlePhaseTransition;
+    },
+    get battleEntryTitle() {
+      return battleEntryTitle;
+    },
+    get battleEntryTitlePending() {
+      return battleEntryTitlePending;
+    },
+    get battlePhaseTextCache() {
+      return battlePhaseTextCache;
+    },
+    battlePhaseTextMask(text, height) {
+      const key = `${height}:${text}`;
+      let mask = battlePhaseTextMaskCache.get(key);
+      if (!mask) {
+        mask = makeBattlePhaseTextMask(
+          text, height, phaseFonts, titleFont, phaseGbkCodes,
+        );
+        battlePhaseTextMaskCache.set(key, mask);
+      }
+      return mask;
+    },
+    setBattlePhaseTransition(value) {
+      battlePhaseTransition = value;
+    },
+    setBattleEntryTitle(value) {
+      battleEntryTitle = value;
+    },
+    setBattleEntryTitlePending(value) {
+      battleEntryTitlePending = Boolean(value);
+    },
+    prepareBattleEntryTitle,
     get actionMenu() {
       return actionMenu;
     },
@@ -1405,6 +1666,105 @@ export async function loadNativeScene(engine) {
       return getSceneDerivedAssets().toolbar;
     },
   };
+}
+
+function drawBattlePhaseText(
+  context, scene, label, x, y, height, color, offset,
+) {
+  const cacheKey = `${label}:${height}:${color}`;
+  let mask = scene.battlePhaseTextCache?.get(cacheKey);
+  if (!mask) {
+    const textMask = scene.battlePhaseTextMask(label, height);
+    mask = battlePhaseMaskCanvas(textMask, color);
+    scene.battlePhaseTextCache?.set(cacheKey, mask);
+  }
+  context.drawImage(mask, x + offset, y + offset);
+  return mask;
+}
+
+function battlePhaseHatch(context, color) {
+  let pattern = BATTLE_PHASE_HATCH_CACHE.get(color);
+  if (pattern) return pattern;
+  const canvas = document.createElement('canvas');
+  canvas.width = 2;
+  canvas.height = 2;
+  const patternContext = canvas.getContext('2d');
+  patternContext.fillStyle = color;
+  patternContext.fillRect(0, 0, 1, 1);
+  patternContext.fillRect(1, 1, 1, 1);
+  pattern = context.createPattern(canvas, 'repeat');
+  BATTLE_PHASE_HATCH_CACHE.set(color, pattern);
+  return pattern;
+}
+
+function drawBattlePhaseTransition(
+  context, engine, scene, clientX, clientY,
+) {
+  const transition = scene.battlePhaseTransition;
+  if (!transition || transition.revealed.size === 0) return;
+  let first = transition.columns;
+  let last = -1;
+  for (const column of transition.revealed) {
+    first = Math.min(first, column);
+    last = Math.max(last, column);
+  }
+  if (last < first) return;
+  const left = clientX + first * BATTLE_TILE;
+  const width = (last - first + 1) * BATTLE_TILE;
+  context.save();
+  context.beginPath();
+  context.rect(left, clientY + 40, width, transition.rows * BATTLE_TILE);
+  context.clip();
+  if (!transition.clearing) {
+    context.fillStyle = battlePhaseHatch(
+      context,
+      paletteColor(scene, transition.hatchColor),
+    );
+    context.fillRect(left, clientY + 40, width, transition.rows * BATTLE_TILE);
+  }
+  if (transition.showPhaseText) {
+    const phaseLabel = transition.side === 1 ? '敌方行动' : '我方行动';
+    const panelSize = 48;
+    const phaseHeight = 48;
+    const phaseX = (BATTLE_VIEW_WIDTH - scene.battlePhaseTextMask(
+      phaseLabel, phaseHeight,
+    ).width) / 2;
+    const phaseY = (BATTLE_VIEW_HEIGHT - phaseHeight) / 2;
+    const phaseLayers = transition.side === 1
+      ? [[0x3a, 2], [0x35, 1], [0x12, 0]]
+      : [[0x2a, 2], [0x24, 1], [0x12, 0]];
+    for (const [colorIndex, offset] of phaseLayers) {
+      drawBattlePhaseText(
+        context, scene, phaseLabel,
+        clientX + phaseX, clientY + phaseY,
+        phaseHeight, paletteColor(scene, colorIndex), offset,
+      );
+    }
+    if (transition.showTurnText) {
+      const turnLabel = transition.finalTurn
+        ? '最终回合'
+        : `第${String(transition.round & 0xff).padStart(2, ' ')}回合`;
+      const turnTop = 0x10 + panelSize * 2;
+      const turnMask = scene.battlePhaseTextMask(turnLabel, phaseHeight);
+      const turnX = (BATTLE_VIEW_WIDTH - turnMask.width) / 2;
+      const turnY = (turnTop + BATTLE_VIEW_HEIGHT - phaseHeight) / 2;
+      for (const [colorIndex, offset] of [[0x1f, 2], [0x18, 1], [0x12, 0]]) {
+        drawBattlePhaseText(
+          context, scene, turnLabel,
+          clientX + turnX, clientY + turnY,
+          phaseHeight, paletteColor(scene, colorIndex), offset,
+        );
+      }
+    }
+  }
+  context.restore();
+  context.canvas.dataset.battlePhaseTransition = transition.clearing
+    ? 'clear'
+    : transition.showPhaseText ? 'hold' : 'reveal';
+  context.canvas.dataset.battlePhaseTransitionColumns = String(
+    transition.revealed.size,
+  );
+  context.canvas.dataset.battlePhaseTransitionSide = String(transition.side);
 }
 
 function fillPattern(context, pattern, x, y, width, height) {
@@ -2224,6 +2584,16 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
   drawStoryToolbar(context, engine, scene, clientX, clientY);
   const sceneMode = engine._cc_engine_story_scene_mode();
   const battleMode = sceneMode === 3;
+  if (battleMode && (scene.battleEntryTitlePending || scene.battleEntryTitle)) {
+    context.fillStyle = '#f0f0f0';
+    context.fillRect(clientX, clientY, 640, 400);
+    if (scene.battleEntryTitle) {
+      context.drawImage(scene.battleEntryTitle, clientX, clientY);
+    }
+    context.canvas.dataset.battleEntryTitle = scene.battleEntryTitle ? '1' : 'pending';
+    return;
+  }
+  delete context.canvas.dataset.battleEntryTitle;
   const battleMapId = battleMode
     ? Math.max(0, engine._cc_engine_story_pmap_resource())
     : -1;
@@ -2299,6 +2669,7 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
   drawTargetResourcePanel(context, engine, scene, clientX, clientY);
   drawBattleStatSettlementPanel(context, engine, scene, clientX, clientY);
   drawBattleActionMenu(context, engine, scene, clientX, clientY);
+  drawBattlePhaseTransition(context, engine, scene, clientX, clientY);
   context.canvas.dataset.sceneMode = String(sceneMode);
   context.canvas.dataset.sceneBackgroundResource = String(
     scene.backgroundSelection?.resourceIndex ?? -1,
