@@ -1057,6 +1057,14 @@ EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_duel_selected() noexcept {
   return g_application.story().duel().selected;
 }
 
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_duel_phase() noexcept {
+  return g_application.story().duel_phase();
+}
+
+EMSCRIPTEN_KEEPALIVE std::uint32_t cc_engine_story_duel_remaining_ms() noexcept {
+  return g_application.story().duel_remaining_ms();
+}
+
 EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_duel_unit(std::int32_t side) noexcept {
   if (side < 0 || side >= 2) return 0xffff;
   return g_application.story().duel().units[side];
@@ -1084,9 +1092,6 @@ EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_duel_control(std::int32_t side
 }
 
 EMSCRIPTEN_KEEPALIVE const char* cc_engine_story_duel_text(std::int32_t side) noexcept {
-#if 0
-  if (side < 0 || side >= 2) return ";
-#endif
   if (side < 0 || side >= 2) return nullptr;
   return g_application.story().duel().text[side].c_str();
 }

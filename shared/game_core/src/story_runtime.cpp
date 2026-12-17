@@ -7484,8 +7484,13 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
       return;
     }
     case 106:
-      // 0x416DFA clears the battle-event byte consumed by the common runtime.
-      if (scene_mode_ == 3) scenario_config_[0x08] = 0;
+      // 0x416DFA clears common signal byte 0x4B3D10 only in the live battle
+      // runtime. The byte is the command-91 rectangle-flash signal, so stop
+      // that presentation as well as mirroring the cleared native byte.
+      if (scene_mode_ == 3) {
+        scenario_config_[0x08] = 0;
+        script_battle_rectangle_flash_active_ = false;
+      }
       return;
     case 83:
       apply_retirement_83(instruction);

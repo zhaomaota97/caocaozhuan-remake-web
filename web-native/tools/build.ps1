@@ -89,6 +89,8 @@ Copy-Item -LiteralPath (Join-Path $repositoryRoot 'data\mappings\native-ui-templ
   '-Wl,--export=cc_engine_story_battle_notice_elapsed_ms' `
   '-Wl,--export=cc_engine_story_duel_active' `
   '-Wl,--export=cc_engine_story_duel_selected' `
+  '-Wl,--export=cc_engine_story_duel_phase' `
+  '-Wl,--export=cc_engine_story_duel_remaining_ms' `
   '-Wl,--export=cc_engine_story_duel_unit' `
   '-Wl,--export=cc_engine_story_duel_portrait' `
   '-Wl,--export=cc_engine_story_duel_pose' `

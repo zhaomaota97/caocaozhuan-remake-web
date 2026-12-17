@@ -330,6 +330,37 @@ async function loadBytes(name) {
   return new Uint8Array(await response.arrayBuffer());
 }
 
+let duelLogoIndices = null;
+let duelLogoLoadPromise = null;
+let duelLogoCanvas = null;
+let duelLogoCanvasPalette = null;
+
+function ensureDuelLogoResource() {
+  if (duelLogoIndices !== null) return Promise.resolve(duelLogoIndices);
+  if (duelLogoLoadPromise !== null) return duelLogoLoadPromise;
+  duelLogoLoadPromise = loadBytes('runtime-game/Logo.e5').then((bytes) => {
+    const indices = readE5Resource(openE5Container(bytes), 5);
+    if (indices.length !== 0x270 * 0x180) {
+      throw new RangeError('Native duel LOGO.E5 resource 5 is incomplete');
+    }
+    duelLogoIndices = indices;
+    return indices;
+  }).catch(() => {
+    duelLogoLoadPromise = null;
+    return null;
+  });
+  return duelLogoLoadPromise;
+}
+
+function duelLogoCanvasFor(palette) {
+  if (duelLogoIndices === null) return null;
+  if (duelLogoCanvas === null || duelLogoCanvasPalette !== palette) {
+    duelLogoCanvas = indexedRgbCanvas(duelLogoIndices, 0x270, 0x180, palette);
+    duelLogoCanvasPalette = palette;
+  }
+  return duelLogoCanvas;
+}
+
 async function loadJsonAsset(name) {
   return JSON.parse(new TextDecoder().decode(await loadBytes(name)));
 }
@@ -2974,15 +3005,34 @@ export async function loadNativeScene(engine) {
     },
     drawDuel(context, engine, clientX, clientY) {
       if (engine._cc_engine_story_duel_active() === 0) return false;
-      // 0x4495F8 centres a 0x270x0x180 controller window and reserves the
-      // lower 0x80 pixels for the two scripted text panes.
-      const left = clientX + Math.trunc((BATTLE_VIEW_WIDTH - 0x270) / 2);
-      const top = clientY + 40 + Math.trunc((BATTLE_VIEW_HEIGHT - 0x180) / 2);
-      drawPanel(context, this, left, top, 0x270, 0x180);
-      const paletteIndex = 0x12;
-      const rgb = nativePaletteRgb(activePalette, paletteIndex);
-      const color = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+      ensureDuelLogoResource();
+      // 0x4495F8 reads viewport +0x14/+0x18 through 0x455E44/0x455E6B.
+      // Those fields are tile counts, so the native 624x384 controller is
+      // centred inside mapWidth*48 and mapHeight*48, not a fixed 640x400.
+      const viewWidth = Math.max(0, engine._cc_engine_story_battle_width() * BATTLE_TILE) || 640;
+      const viewHeight = Math.max(0, engine._cc_engine_story_battle_height() * BATTLE_TILE) || 400;
+      const left = clientX + Math.trunc(viewWidth / 2) - 0x138;
+      const top = clientY + 40 + Math.trunc(viewHeight / 2) - 0x88;
+      const right = left + 0x270;
+      const bottom = top + 0x180;
+      const phase = engine._cc_engine_story_duel_phase();
+      const remaining = engine._cc_engine_story_duel_remaining_ms();
+      const openingElapsed = phase === 1 ? Math.max(0, 0x7d * 50 - remaining) : 0x7d * 50;
+      const showLeft = phase >= 2 || openingElapsed >= 10 * 50;
+      const showCenter = phase >= 2 || openingElapsed >= (10 + 0x14) * 50;
+      const showRight = phase >= 2 || openingElapsed >= (10 + 0x14 + 0x14) * 50;
+      const logo = phase >= 2 ? duelLogoCanvasFor(activePalette) : null;
+
+      context.save();
+      context.beginPath();
+      context.rect(left, top, 0x270, 0x180);
+      context.clip();
+      if (logo) context.drawImage(logo, left, top);
+      drawDuelBorder(context, activePalette, left, top, right, bottom, phase >= 2);
+
       for (let side = 0; side < 2; side += 1) {
+        const shown = side === 0 ? showLeft : showRight;
+        if (!shown) continue;
         const portraitIndex = engine._cc_engine_story_duel_portrait(side);
         const face = this.faces.get(portraitIndex);
         if (face) {
@@ -2999,19 +3049,56 @@ export async function loadNativeScene(engine) {
             0x50,
           );
         }
+        const name = duelNameBytes(engine, side);
+        const nameWidth = Math.max(0x40, name.length * 0x20);
+        const plateX = side === 0 ? left + 0x78 : left + 0x1f8 - nameWidth;
+        const plateY = side === 0 ? top + 0x20 : top + 0x120;
+        drawDuelTextPlate(context, this, plateX, plateY, nameWidth, side);
+        const nameColor = side === 0 ? 0xac : 0x9a;
+        const nameRgb = nativePaletteRgb(activePalette, nameColor);
+        drawGlyphBytes(
+          context, this.nameFont, name, plateX + 0x10, plateY + 0x10,
+          `rgb(${nameRgb[0]},${nameRgb[1]},${nameRgb[2]})`,
+          Math.max(0, nameWidth - 0x20), this.nameFont.cellWidth, 16,
+        );
+
         const pointer = engine._cc_engine_story_duel_text(side);
         const size = engine._cc_engine_story_duel_text_size(side);
         const raw = engine.HEAPU8.slice(pointer, pointer + size);
-        const textX = left + (side === 0 ? 0x18 : 0x138);
-        const textY = top + 0x90;
+        const textX = plateX + 0x10;
+        const textY = plateY + 5;
+        const textRgb = nativePaletteRgb(activePalette, 0x1f);
         drawGlyphBytes(
-          context, this.dialogFont, raw, textX, textY, color,
-          side === 0 ? 0x108 : 0x120, this.dialogFont.cellWidth, 16,
+          context, this.dialogFont, raw, textX, textY,
+          `rgb(${textRgb[0]},${textRgb[1]},${textRgb[2]})`,
+          Math.max(0, nameWidth - 0x20), this.dialogFont.cellWidth, 20,
         );
       }
-      const center = left + Math.trunc(0x270 / 2) - 0x20;
-      context.fillStyle = color;
-      context.fillRect(center + 31, top + 0x60, 2, 0x40);
+
+      if (showCenter) {
+        // 0x443534 centres a 0x40x0x40 emblem at panel-relative (0x118,0xA0)
+        // and paints palette 0x1F/0x18/0x15 border passes around it.
+        const centerX = left + Math.trunc(0x270 / 2) - 0x20;
+        const centerY = top + Math.trunc(0x180 / 2) - 0x20;
+        drawPanel(context, this, centerX, centerY, 0x40, 0x40);
+        for (const [paletteIndex, inset] of [[0x1f, 0], [0x18, 1], [0x15, 2]]) {
+          const color = nativePaletteRgb(activePalette, paletteIndex);
+          context.fillStyle = `rgb(${color[0]},${color[1]},${color[2]})`;
+          context.fillRect(centerX + inset, centerY + inset, 0x40 - inset * 2, 1);
+          context.fillRect(centerX + inset, centerY + inset, 1, 0x40 - inset * 2);
+          context.fillRect(centerX + inset, centerY + 0x3f - inset, 0x40 - inset * 2, 1);
+          context.fillRect(centerX + 0x3f - inset, centerY + inset, 1, 0x40 - inset * 2);
+        }
+      }
+      context.restore();
+      context.canvas.dataset.storyDuelWindow = [
+        left - clientX, top - clientY - 40, 0x270, 0x180,
+      ].join(',');
+      context.canvas.dataset.storyDuelPhase = String(phase);
+      context.canvas.dataset.storyDuelLogo = logo ? '1' : duelLogoIndices === null ? 'pending' : '0';
+      context.canvas.dataset.storyDuelStages = [
+        showLeft ? 1 : 0, showCenter ? 1 : 0, showRight ? 1 : 0, logo ? 1 : 0,
+      ].join('');
       return true;
     },
     drawChapterBanner(context, engine, clientX, clientY) {
@@ -3687,6 +3774,50 @@ function drawPanel(context, scene, x, y, width = 432, height = 96, tile = scene.
     }
   }
   context.restore();
+}
+
+function duelNameBytes(engine, side) {
+  const unit = engine._cc_engine_story_duel_unit(side);
+  const bytes = [];
+  for (let offset = 8; offset < 0x48 && bytes.length < 15; offset += 1) {
+    const value = engine._cc_engine_story_character_byte(unit, offset) & 0xff;
+    if (value === 0) break;
+    if (value < 0x30 || value > 0x39) bytes.push(value);
+  }
+  return Uint8Array.from(bytes);
+}
+
+function drawDuelBorder(context, palette, left, top, right, bottom, bright = false) {
+  for (let index = 0; index < 12; index += 1) {
+    const rgb = nativePaletteRgb(palette, (bright ? 0x1f : 0x19) - Math.trunc(index / 2));
+    context.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+    context.fillRect(left, bottom - 0x0c + index, right - left, 1);
+    context.fillRect(right - 0x0c + index, top, 1, bottom - top);
+  }
+  for (let index = 0; index < 8; index += 1) {
+    const paletteIndex = index < 3
+      ? 0x13
+      : index < 5 ? index + 0x11 : bright ? (index - 5) * 3 + 0x16 : index + 0x11;
+    const rgb = nativePaletteRgb(palette, paletteIndex);
+    context.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+    const shorten = index >= 4 ? (index - 4) * 3 : 0;
+    context.fillRect(left + index, top + index, right - left - shorten, 1);
+    context.fillRect(left + index, top + index, 1, bottom - top - shorten);
+  }
+}
+
+function drawDuelTextPlate(context, scene, x, y, width, side) {
+  const plateWidth = Math.max(0x40, width);
+  drawPanel(context, scene, x, y, plateWidth, 0x40);
+  const layers = side === 0 ? [0x18, 0x15, 0x12] : [0x9a, 0x2a, 0x12];
+  for (let layer = 0; layer < layers.length; layer += 1) {
+    const rgb = nativePaletteRgb(scene.palette, layers[layer]);
+    context.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+    context.fillRect(x + layer, y + layer, plateWidth - layer * 2, 1);
+    context.fillRect(x + layer, y + layer, 1, 0x40 - layer * 2);
+    context.fillRect(x + layer, y + 0x3f - layer, plateWidth - layer * 2, 1);
+    context.fillRect(x + plateWidth - 1 - layer, y + layer, 1, 0x40 - layer * 2);
+  }
 }
 
 function drawDialogue(context, engine, scene, clientX, clientY) {

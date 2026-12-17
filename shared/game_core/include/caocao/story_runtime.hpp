@@ -518,6 +518,16 @@ class StoryRuntime {
     return elapsed < kBattleNoticeDurationMs ? elapsed : kBattleNoticeDurationMs;
   }
   const StoryDuelState& duel() const noexcept { return duel_; }
+  std::uint32_t duel_remaining_ms() const noexcept {
+    if (!duel_.active || !duel_.waiting) return 0;
+    const auto remaining = duel_.next_tick_ms - update_ms_;
+    return remaining < 0x80000000u ? remaining : 0;
+  }
+  std::int32_t duel_phase() const noexcept {
+    if (!duel_.active) return 0;
+    if (duel_.closing) return 3;
+    return duel_.selected < 0 ? 1 : 2;
+  }
   bool battle_condition_visible() const noexcept {
     return battle_condition_.active;
   }
