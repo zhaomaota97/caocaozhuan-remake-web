@@ -260,6 +260,36 @@ try {
     ),
   });
 
+  const menuColors = await page.evaluate(() => {
+    const { engine } = window.caocaoWebTarget;
+    const context = document.querySelector('#game-window').getContext('2d');
+    const clientX = engine._cc_engine_client_origin_x();
+    const clientY = engine._cc_engine_client_origin_y();
+    const rootX = clientX + engine._cc_engine_top_menu_root_x(0);
+    const rootY = clientY + engine._cc_engine_top_menu_root_y(0);
+    const popupX = clientX + engine._cc_engine_top_menu_popup_x(0);
+    const popupY = clientY + engine._cc_engine_top_menu_popup_y(0);
+    const popupWidth = engine._cc_engine_top_menu_popup_width(0);
+    const itemY = (index) => popupY +
+      engine._cc_engine_top_menu_item_y(0, index);
+    const sample = (x, y) => Array.from(
+      context.getImageData(x, y, 1, 1).data.slice(0, 3),
+    );
+    return {
+      menuBar: sample(clientX + engine._cc_engine_client_width() - 8, rootY + 8),
+      openRoot: sample(rootX + engine._cc_engine_top_menu_root_width(0) - 4,
+        rootY + 9),
+      popup: sample(popupX + popupWidth - 6, itemY(1) + 11),
+      hover: sample(popupX + popupWidth - 6, itemY(0) + 11),
+    };
+  });
+  assert.deepEqual(menuColors, {
+    menuBar: [240, 240, 240],
+    openRoot: [243, 243, 243],
+    popup: [249, 249, 249],
+    hover: [240, 240, 240],
+  });
+
   await page.mouse.click(item.x, item.y);
   await page.waitForFunction(
     () => document.querySelector("#game-window")?.dataset.nativeDialogResource === "337",

@@ -644,7 +644,7 @@ export function drawNativeApplicationMenu(context, engine, scene, clientX) {
     const width = engine._cc_engine_top_menu_root_width(root);
     const height = engine._cc_engine_top_menu_root_height(root);
     if (state === 0 && (root === openRoot || root === hoveredRoot)) {
-      context.fillStyle = root === openRoot ? '#f3f3f3' : '#e8e8e8';
+      context.fillStyle = '#f3f3f3';
       context.fillRect(x, y, width, height);
     }
     const label = engine._cc_engine_top_menu_label(root);
@@ -668,8 +668,14 @@ export function drawNativeApplicationMenu(context, engine, scene, clientX) {
   const popupWidth = engine._cc_engine_top_menu_popup_width(openRoot);
   const popupHeight = engine._cc_engine_top_menu_popup_height(openRoot);
 
-  context.fillStyle = '#f3f3f3';
+  context.save();
+  context.shadowColor = 'rgba(0, 0, 0, 0.35)';
+  context.shadowBlur = 5;
+  context.shadowOffsetX = 2;
+  context.shadowOffsetY = 2;
+  context.fillStyle = '#f9f9f9';
   context.fillRect(popupX, popupY, popupWidth, popupHeight);
+  context.restore();
   context.fillStyle = '#ffffff';
   context.fillRect(popupX, popupY, popupWidth, 1);
   context.fillRect(popupX, popupY, 1, popupHeight);

@@ -444,8 +444,10 @@ function drawWindowFrame(engine) {
   }
 
   const menuY = titleY + titleHeight;
-  context.fillStyle = "#d4d0c8";
+  context.fillStyle = '#f0f0f0';
   context.fillRect(titleX, menuY, clientWidth, menuBarHeight);
+  context.fillStyle = '#a0a0a0';
+  context.fillRect(titleX, menuY + menuBarHeight - 1, clientWidth, 1);
   context.fillStyle = "#000";
   context.font = '12px "SimSun", "宋体", serif';
   context.fillStyle = "#000";
