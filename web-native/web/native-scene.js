@@ -3901,7 +3901,8 @@ function drawDialogue(context, engine, scene, clientX, clientY) {
     }
     context.drawImage(scene.portraitCache.get(portraitIndex), panelX + (paneRight ? 360 : 8), panelY + 8);
   }
-  context.fillStyle = "#fff";
+  const surface = nativePaletteRgb(scene.palette, 0x12);
+  context.fillStyle = `rgb(${surface[0]},${surface[1]},${surface[2]})`;
   context.fillRect(panelX + contentOffset + 32, panelY + 26, 288, 64);
   context.drawImage(scene.leftCap, panelX + contentOffset + 16, panelY + 26);
   context.drawImage(scene.rightCap, panelX + contentOffset + 320, panelY + 26);
