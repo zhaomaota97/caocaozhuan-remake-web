@@ -479,6 +479,41 @@ try {
   await page.waitForFunction(
     () => window.caocaoWebTarget.engine._cc_engine_native_dialog_control_state(1040) === 1,
   );
+  const combo = await page.evaluate(() => {
+    const { engine } = window.caocaoWebTarget;
+    return {
+      x: engine._cc_engine_native_dialog_control_x(1488),
+      y: engine._cc_engine_native_dialog_control_y(1488),
+      width: engine._cc_engine_native_dialog_control_width(1488),
+      height: engine._cc_engine_native_dialog_control_height(1488),
+    };
+  });
+  const comboPoint = await point(
+    combo.x + Math.trunc(combo.width / 2),
+    combo.y + Math.trunc(combo.height / 2),
+  );
+  await page.mouse.click(comboPoint.x, comboPoint.y);
+  await page.waitForFunction(
+    () => window.caocaoWebTarget.engine._cc_engine_environment_combo_open() === 1,
+  );
+  const comboOptionPoint = await point(
+    combo.x + 4,
+    combo.y + combo.height + 15,
+  );
+  await page.mouse.move(comboOptionPoint.x, comboOptionPoint.y);
+  await page.waitForFunction(
+    () => window.caocaoWebTarget.engine._cc_engine_environment_combo_hovered_option() === 1,
+  );
+  const comboHoverColor = await page.evaluate(({ combo }) => {
+    const context = document.querySelector('#game-window').getContext('2d');
+    const { engine } = window.caocaoWebTarget;
+    const x = engine._cc_engine_client_origin_x() + combo.x + 2;
+    const y = engine._cc_engine_client_origin_y() +
+      combo.y + combo.height + 1 + 12 + 2;
+    return Array.from(context.getImageData(x, y, 1, 1).data.slice(0, 3));
+  }, { combo });
+  assert.deepEqual(comboHoverColor, [0, 120, 212]);
+  await page.keyboard.press('Escape');
   await page.keyboard.press("Escape");
   await page.waitForFunction(
     () => document.querySelector("#game-window")?.dataset.nativeDialogResource === "0",

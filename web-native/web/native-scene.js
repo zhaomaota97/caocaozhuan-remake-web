@@ -1562,7 +1562,7 @@ function drawEnvironmentDialogControls(context, engine, scene, clientX, clientY)
   for (let option = 0; option < 5; option += 1) {
     const optionY = popupY + 1 + option * 12;
     if (option === hovered) {
-      context.fillStyle = '#0078d7';
+      context.fillStyle = '#0078d4';
       context.fillRect(comboX + 1, optionY, comboWidth - 2, 12);
     }
     drawNativeMenuGlyphs(
