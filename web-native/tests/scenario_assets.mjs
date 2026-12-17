@@ -13,13 +13,18 @@ for (let mapId = 0; mapId <= 57; mapId += 1) {
   const suffix = String(mapId).padStart(2, '0');
   maps.push(`battle-${suffix}.png`, `minimap-${suffix}.png`);
 }
+const scenarioTargets = [];
+for (let slot = 0; slot <= 9; slot += 1) {
+  scenarioTargets.push('Sv' + String(slot).padStart(2, '0') + 'e.e5s');
+}
 
 assert.equal(expected.length, 117);
 await Promise.all(expected.map((name) => access(new URL(name, root))));
 await Promise.all(maps.map((name) => access(new URL(`maps/${name}`, root))));
+await Promise.all(scenarioTargets.map((name) => access(new URL(name, root))));
 await Promise.all([
   'native-terrain-index.json',
   'scene-palettes.json',
   'map-palettes.json',
 ].map((name) => access(new URL(`map-data/${name}`, root))));
-console.log('PASS: all 117 campaign programs, 58 battle maps and map metadata are packaged');
+console.log('PASS: 117 campaign programs, 58 maps and 10 native scenario target partitions');

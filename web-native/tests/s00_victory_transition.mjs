@@ -90,6 +90,11 @@ engine.HEAPU8.set(s00, s00Pointer);
 assert.equal(engine._cc_engine_story_load_queued(s00Pointer, s00.length), 1,
   engine.UTF8ToString(engine._cc_engine_story_error()));
 engine._free(s00Pointer);
+await loadBlob('Sv00e.e5s', (pointer, size) =>
+  engine._cc_engine_story_load_scenario_targets(pointer, size));
+assert.equal(engine._cc_engine_story_battle_victory_target_active(), 0);
+assert.equal(engine._cc_engine_story_battle_defeat_target_active(), 1);
+assert.equal(engine._cc_engine_story_battle_defeat_target_unit(), 0);
 
 for (let step = 0; step < 30000 && engine._cc_engine_story_player_command_ready() === 0; step += 1) {
   if (engine._cc_engine_story_dialogue_visible() !== 0) {
@@ -207,6 +212,12 @@ engine.HEAPU8.set(s01, s01Pointer);
 assert.equal(engine._cc_engine_story_load_queued(s01Pointer, s01.length), 1,
   engine.UTF8ToString(engine._cc_engine_story_error()));
 engine._free(s01Pointer);
+await loadBlob('Sv01e.e5s', (pointer, size) =>
+  engine._cc_engine_story_load_scenario_targets(pointer, size));
+assert.equal(engine._cc_engine_story_battle_victory_target_active(), 1);
+assert.equal(engine._cc_engine_story_battle_victory_target_unit(), 67);
+assert.equal(engine._cc_engine_story_battle_defeat_target_active(), 1);
+assert.equal(engine._cc_engine_story_battle_defeat_target_unit(), 0);
 
 for (let step = 0; step < 50000 &&
      engine._cc_engine_story_unsupported_opcode() < 0 &&
@@ -345,4 +356,47 @@ assert.ok(
   }),
 );
 
-console.log('PASS: real S_00 victory branch crosses R_01 and enters S_01');
+const enemySlots = [];
+for (let slot = 0x23; slot < engine._cc_engine_story_battle_actor_count(); slot += 1) {
+  if (engine._cc_engine_story_battle_actor_status(slot) === 2) {
+    enemySlots.push(slot);
+  }
+}
+assert.ok(enemySlots.length > 0, 'S_01 must expose live hostile actor rows');
+for (const slot of enemySlots) {
+  if (engine._cc_engine_story_battle_actor_status(slot) !== 2) continue;
+  assert.equal(engine._cc_engine_story_battle_test_begin_removal(slot, 0, 0), 1);
+  for (let step = 0; step < 3000 &&
+       engine._cc_engine_story_battle_actor_status(slot) === 2; step += 1) {
+    now += 50;
+    engine._cc_engine_update(now);
+  }
+  assert.equal(engine._cc_engine_story_battle_actor_status(slot), 3);
+  assert.equal(engine._cc_engine_story_unsupported_opcode(), -1);
+}
+
+for (let step = 0; step < 50000 &&
+     engine._cc_engine_story_unsupported_opcode() < 0 &&
+     engine._cc_engine_queued_story_selector() < 0; step += 1) {
+  if (engine._cc_engine_story_dialogue_visible() !== 0) {
+    engine._cc_engine_story_advance();
+  }
+  now += 50;
+  engine._cc_engine_update(now);
+}
+assert.equal(engine._cc_engine_story_unsupported_opcode(), -1);
+assert.equal(
+  engine._cc_engine_queued_story_selector(), 4,
+  JSON.stringify({
+    playerCommandReady: engine._cc_engine_story_player_command_ready(),
+    dialogueVisible: engine._cc_engine_story_dialogue_visible(),
+    choiceVisible: engine._cc_engine_story_choice_visible(),
+    queuedSelector: engine._cc_engine_queued_story_selector(),
+  }),
+);
+assert.equal(
+  engine.UTF8ToString(engine._cc_engine_queued_story_asset()),
+  'R_02.EEX',
+);
+
+console.log('PASS: S_00 and S_01 native victory targets, opcode 66 and R_02 handoff');

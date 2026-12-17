@@ -204,6 +204,8 @@ class StoryRuntime {
   static constexpr std::int32_t kClientHeight = 440;
 
   bool load(const std::uint8_t* data, std::size_t size, std::string* error = nullptr);
+  bool load_scenario_targets(const std::uint8_t* data, std::size_t size,
+                             std::string* error = nullptr);
   bool load_battle_data(const std::uint8_t* data, std::size_t size,
                         std::string* error = nullptr);
   bool load_combat_data(const std::uint8_t* data, std::size_t size,
@@ -423,6 +425,18 @@ class StoryRuntime {
     return battle_ai_active_ && !battle_ai_friendly_ ? 1 : 0;
   }
   std::int32_t battle_round() const noexcept { return battle_round_; }
+  bool battle_victory_target_active() const noexcept {
+    return battle_outcome_enemy_active_;
+  }
+  std::uint16_t battle_victory_target_unit() const noexcept {
+    return battle_outcome_enemy_unit_;
+  }
+  bool battle_defeat_target_active() const noexcept {
+    return battle_outcome_friendly_active_;
+  }
+  std::uint16_t battle_defeat_target_unit() const noexcept {
+    return battle_outcome_friendly_unit_;
+  }
   bool scenario_opening_active() const noexcept {
     return scenario_opening_active_;
   }
@@ -874,6 +888,11 @@ class StoryRuntime {
   void finish_battle_action(std::int32_t acted_slot) noexcept;
   bool execute_scenario_battle_outcome() noexcept;
   bool s00_battle_outcome(std::int32_t* branch) const noexcept;
+  bool scenario_battle_outcome(std::int32_t* branch,
+                               bool* victory) noexcept;
+  void refresh_enemy_battle_condition() noexcept;
+  void refresh_friendly_battle_condition() noexcept;
+  std::int32_t battle_actor_group_count(std::uint8_t group) const noexcept;
   void heal_all_script_actors() noexcept;
   std::uint32_t battle_random_draw() noexcept;
   bool battle_random_chance(std::uint32_t percent) noexcept;
@@ -1022,6 +1041,11 @@ class StoryRuntime {
   std::int32_t chapter_phase_{0};
   std::int32_t battle_outcome_{0};
   bool battle_outcome_resolved_{false};
+  std::uint8_t battle_state_byte_{0};
+  bool battle_outcome_enemy_active_{false};
+  std::uint16_t battle_outcome_enemy_unit_{0xffff};
+  bool battle_outcome_friendly_active_{true};
+  std::uint16_t battle_outcome_friendly_unit_{0};
   bool scene_ready_{false};
   bool dialogue_visible_{false};
   bool dialogue_left_pane_{false};

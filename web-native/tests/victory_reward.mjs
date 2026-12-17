@@ -57,6 +57,19 @@ assert.equal(
 engine._free(storyPointer);
 
 engine._cc_engine_reset(0);
+const scenarioData = await readFile(
+  new URL('../public/assets/native-scene/Sv01e.e5s', import.meta.url),
+);
+const scenarioPointer = engine._malloc(scenarioData.length);
+engine.HEAPU8.set(scenarioData, scenarioPointer);
+assert.equal(
+  engine._cc_engine_story_load_scenario_targets(
+    scenarioPointer, scenarioData.length,
+  ),
+  1,
+  engine.UTF8ToString(engine._cc_engine_story_error()),
+);
+engine._free(scenarioPointer);
 engine._cc_engine_media_finished(0, 0);
 engine._cc_engine_update(3000);
 engine._cc_engine_media_finished(1, 3000);
@@ -95,12 +108,21 @@ assert.equal(engine._cc_engine_story_money(), 800);
 assert.equal(engine._cc_engine_story_inventory_item_id(0), 0);
 assert.equal(engine._cc_engine_story_victory_reward_serial(), 1);
 assert.equal(engine._cc_engine_story_victory_reward_visible(), 1);
+assert.equal(engine._cc_engine_story_battle_victory_target_active(), 1);
+assert.equal(engine._cc_engine_story_battle_victory_target_unit(), 67);
+assert.equal(engine._cc_engine_story_battle_defeat_target_active(), 1);
+assert.equal(engine._cc_engine_story_battle_defeat_target_unit(), 0);
 
 // The public v10 format is a useful compatibility boundary. v11/v12 append
 // 2322 bytes for this fixture. v13 appends 13 bytes plus an optional path for
 // each of the 128 map-effect slots plus three global wait fields; v14 appends
-// the two-byte native 0x48B920 animation cursor for each map-effect slot.
-const legacyState = state.slice(0, state.length - (2322 + 128 * 15 + 3));
+// the two-byte native 0x48B920 animation cursor for each map-effect slot; v15
+// appends the live battle-state byte written by EEX opcodes 14/73; v16 appends
+// the two native scenario target records read from E partition +0x3D04.
+const legacyState = state.slice(
+  0,
+  state.length - (2322 + 128 * 15 + 3 + 1 + 6),
+);
 new DataView(legacyState.buffer, legacyState.byteOffset, legacyState.byteLength)
   .setUint16(4, 10, true);
 const v10Pointer = engine._malloc(legacyState.length);
@@ -111,5 +133,9 @@ engine._free(v10Pointer);
 assert.equal(engine._cc_engine_story_money(), 800);
 assert.equal(engine._cc_engine_story_inventory_item_id(0), 0);
 assert.equal(engine._cc_engine_story_victory_reward_serial(), 1);
+assert.equal(engine._cc_engine_story_battle_victory_target_active(), 1);
+assert.equal(engine._cc_engine_story_battle_victory_target_unit(), 67);
+assert.equal(engine._cc_engine_story_battle_defeat_target_active(), 1);
+assert.equal(engine._cc_engine_story_battle_defeat_target_unit(), 0);
 
-console.log('PASS: native opcode 89 victory reward state and legacy save round-trip');
+console.log('PASS: native opcode 89 reward, scenario targets and legacy save round-trip');

@@ -10,7 +10,7 @@ namespace caocao::game {
 namespace {
 
 constexpr std::array<std::uint8_t, 4> kStateMagic{{'C', 'C', 'W', 'S'}};
-constexpr std::uint16_t kStateVersion = 14;
+constexpr std::uint16_t kStateVersion = 16;
 constexpr std::uint32_t kInvalidReference = 0xffffffffu;
 
 class Writer {
@@ -568,6 +568,11 @@ bool StoryRuntime::save_state(std::vector<std::uint8_t>* data,
   }
   writer.u16(story_effect_wait_identity_);
   writer.flag(story_effect_wait_all_);
+  writer.u8(battle_state_byte_);
+  writer.flag(battle_outcome_enemy_active_);
+  writer.u16(battle_outcome_enemy_unit_);
+  writer.flag(battle_outcome_friendly_active_);
+  writer.u16(battle_outcome_friendly_unit_);
 
   *data = std::move(output);
   if (error != nullptr) error->clear();
@@ -592,7 +597,7 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
       (version != 1 && version != 2 && version != 3 && version != 4 &&
        version != 5 && version != 6 && version != 7 && version != 8 &&
        version != 9 && version != 10 && version != 11 && version != 12 &&
-       version != 13 &&
+       version != 13 && version != 14 && version != 15 &&
        version != kStateVersion)) {
     if (error != nullptr) *error = "unsupported save-state header";
     return false;
@@ -645,6 +650,12 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
   staged.combat_data_ = combat_data_;
   staged.combat_data_loaded_ = combat_data_loaded_;
   if (!staged.load(raw.data(), raw.size(), error)) return false;
+  // Scenario target records belong to the native E partition rather than the
+  // EEX payload. Keep the host-supplied configuration across save decoding.
+  staged.battle_outcome_enemy_active_ = battle_outcome_enemy_active_;
+  staged.battle_outcome_enemy_unit_ = battle_outcome_enemy_unit_;
+  staged.battle_outcome_friendly_active_ = battle_outcome_friendly_active_;
+  staged.battle_outcome_friendly_unit_ = battle_outcome_friendly_unit_;
   std::uint32_t value_u32 = 0;
   std::uint16_t value_u16 = 0;
   std::uint8_t value_u8 = 0;
@@ -1297,6 +1308,16 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
     if (version >= 13 &&
         (!reader.u16(&staged.story_effect_wait_identity_) ||
          !reader.flag(&staged.story_effect_wait_all_))) {
+      return false;
+    }
+    if (version >= 15 && !reader.u8(&staged.battle_state_byte_)) {
+      return false;
+    }
+    if (version >= 16 &&
+        (!reader.flag(&staged.battle_outcome_enemy_active_) ||
+         !reader.u16(&staged.battle_outcome_enemy_unit_) ||
+         !reader.flag(&staged.battle_outcome_friendly_active_) ||
+         !reader.u16(&staged.battle_outcome_friendly_unit_))) {
       return false;
     }
   }

@@ -1985,6 +1985,7 @@ bool StoryRuntime::select_next_unacted_friendly() noexcept {
 
 void StoryRuntime::begin_enemy_turn(bool initial_pass) noexcept {
   if (scene_mode_ != 3 || battle_ai_active_) return;
+  battle_state_byte_ = 6;
   reset_battle_interaction();
   battle_selection_rotation_ = 0;
   battle_ai_active_ = true;
@@ -2006,6 +2007,7 @@ void StoryRuntime::begin_enemy_turn(bool initial_pass) noexcept {
 
 void StoryRuntime::finish_enemy_turn() noexcept {
   reset_battle_interaction();
+  battle_state_byte_ = 0;
   battle_selection_rotation_ = 0;
   battle_ai_active_ = false;
   battle_ai_friendly_ = false;
@@ -2028,6 +2030,7 @@ void StoryRuntime::finish_enemy_turn() noexcept {
 
 void StoryRuntime::begin_friendly_turn() noexcept {
   if (scene_mode_ != 3 || battle_ai_active_) return;
+  battle_state_byte_ = 6;
   reset_battle_interaction();
   battle_selection_rotation_ = 0;
   battle_ai_active_ = true;
@@ -2049,6 +2052,7 @@ void StoryRuntime::begin_friendly_turn() noexcept {
 
 void StoryRuntime::finish_friendly_turn() noexcept {
   reset_battle_interaction();
+  battle_state_byte_ = 0;
   battle_selection_rotation_ = 0;
   battle_ai_active_ = false;
   battle_ai_friendly_ = false;
@@ -3314,6 +3318,106 @@ bool StoryRuntime::s00_battle_outcome(std::int32_t* branch) const noexcept {
   return false;
 }
 
+std::int32_t StoryRuntime::battle_actor_group_count(
+    std::uint8_t group) const noexcept {
+  // 0x44C8E6: only status class 2 is living. 0x43FC1A normalizes actor +5
+  // into factions 0..3, while modes 4/5/6 select the native faction groups.
+  std::int32_t count = 0;
+  for (const auto& actor : battle_actors_) {
+    if (actor.status_class != 2) continue;
+    const auto faction = actor.bytes[5] < 4 ? actor.bytes[5]
+                                            : std::uint8_t{0};
+    const bool matches =
+        group < 4 ? group == faction
+        : group == 4 ? faction < 2
+        : group == 5 ? faction == 2 || faction == 3
+                     : true;
+    if (matches) ++count;
+  }
+  return count;
+}
+
+void StoryRuntime::refresh_enemy_battle_condition() noexcept {
+  // 0x44C658 starts at slot 0x23. The two 0x3D04 state words identify an
+  // explicitly configured terminal unit; when they are unset, the native
+  // fallback is the living faction-group-5 count used here.
+  if (battle_state_byte_ != 0) return;
+  for (std::size_t slot = 0x23; slot < battle_actors_.size(); ++slot) {
+    const auto& actor = battle_actors_[slot];
+    if ((actor.status_class == 3 || actor.status_class == 4) &&
+        battle_outcome_enemy_active_ &&
+        actor.unit_id == battle_outcome_enemy_unit_) {
+      write_setup_u32(&scenario_records_[5], 0, 1);
+      return;
+    }
+  }
+  if (battle_actor_group_count(5) == 0) {
+    write_setup_u32(&scenario_records_[5], 0, 1);
+  }
+}
+
+void StoryRuntime::refresh_friendly_battle_condition() noexcept {
+  // 0x44C74D scans slots 0..0x23 for the configured terminal unit. With no
+  // 0x3D08 match, unit 0 uses the native first-16 status 1/2 fallback; every
+  // other leader uses the full faction-0 living count.
+  if (battle_state_byte_ != 0) return;
+  for (std::size_t slot = 0;
+       slot < std::min<std::size_t>(0x24, battle_actors_.size()); ++slot) {
+    const auto& actor = battle_actors_[slot];
+    if ((actor.status_class == 3 || actor.status_class == 4) &&
+        battle_outcome_friendly_active_ &&
+        actor.unit_id == battle_outcome_friendly_unit_) {
+      write_setup_u32(&scenario_records_[6], 0, 1);
+      return;
+    }
+  }
+
+  bool defeated = false;
+  if (!battle_actors_.empty() && battle_actors_[0].unit_id == 0) {
+    defeated = true;
+    for (std::size_t slot = 0;
+         slot < std::min<std::size_t>(16, battle_actors_.size()); ++slot) {
+      const auto status = battle_actors_[slot].status_class;
+      if (status == 1 || status == 2) {
+        defeated = false;
+        break;
+      }
+    }
+  } else {
+    defeated = battle_actor_group_count(0) == 0;
+  }
+  if (defeated) write_setup_u32(&scenario_records_[6], 0, 1);
+}
+
+bool StoryRuntime::scenario_battle_outcome(std::int32_t* branch,
+                                           bool* victory) noexcept {
+  if (branch == nullptr || victory == nullptr || segments_.size() < 2) {
+    return false;
+  }
+
+  bool found = false;
+  for (std::size_t index = 0; index < segments_[1].size(); ++index) {
+    const auto& candidate = segments_[1][index];
+    bool terminal = false;
+    bool candidate_victory = false;
+    for (const auto& predicate : candidate.predicates) {
+      if (predicate.opcode == 66) {
+        terminal = true;
+        candidate_victory = true;
+      } else if (predicate.opcode == 67) {
+        terminal = true;
+        candidate_victory = false;
+      }
+    }
+    if (!terminal || !branch_matches(candidate.predicates)) continue;
+    // The native branch scanner keeps the last matching candidate.
+    *branch = static_cast<std::int32_t>(index);
+    *victory = candidate_victory;
+    found = true;
+  }
+  return found;
+}
+
 bool StoryRuntime::execute_scenario_battle_outcome() noexcept {
   if (battle_outcome_resolved_ || scene_mode_ != 3 ||
       dialogue_visible_ || choice_visible_ || victory_reward_visible_ ||
@@ -3322,8 +3426,13 @@ bool StoryRuntime::execute_scenario_battle_outcome() noexcept {
     return false;
   }
   std::int32_t branch = -1;
-  if (!s00_battle_outcome(&branch)) return false;
-  battle_outcome_ = branch == 9 ? 1 : 2;
+  bool victory = false;
+  if (s00_battle_outcome(&branch)) {
+    victory = branch == 9;
+  } else if (!scenario_battle_outcome(&branch, &victory)) {
+    return false;
+  }
+  battle_outcome_ = victory ? 1 : 2;
   battle_outcome_resolved_ = true;
   battle_ai_active_ = false;
   scenario_opening_active_ = false;
@@ -3357,6 +3466,7 @@ void StoryRuntime::heal_all_script_actors() noexcept {
 
 void StoryRuntime::finish_battle_action(std::int32_t acted_slot) noexcept {
   reset_battle_interaction();
+  battle_state_byte_ = 0;
   if (acted_slot >= 0 &&
       acted_slot < static_cast<std::int32_t>(battle_actors_.size())) {
     battle_actors_[acted_slot].bytes[0x0d] |= 2;
@@ -3417,6 +3527,30 @@ bool StoryRuntime::load(const std::uint8_t* data, std::size_t size, std::string*
   return true;
 }
 
+bool StoryRuntime::load_scenario_targets(const std::uint8_t* data,
+                                         std::size_t size,
+                                         std::string* error) {
+  // 0x44F7D0/0x44F860 read the two eight-byte lookup records at native
+  // scenario object +0x3D04. NativeWriteScenarioObject serializes those
+  // records at E-partition offset 1725 + 0x181 + 2 (2112).
+  constexpr std::size_t kLookupOffset = 1725 + 0x181 + 2;
+  constexpr std::size_t kLookupSize = 8;
+  if (data == nullptr || size < kLookupOffset + kLookupSize) {
+    if (error != nullptr) error->clear();
+    return false;
+  }
+  const auto read_u16 = [data](std::size_t offset) {
+    return static_cast<std::uint16_t>(data[offset]) |
+           (static_cast<std::uint16_t>(data[offset + 1]) << 8);
+  };
+  battle_outcome_enemy_active_ = (data[kLookupOffset] & 1u) != 0;
+  battle_outcome_enemy_unit_ = read_u16(kLookupOffset + 2);
+  battle_outcome_friendly_active_ = (data[kLookupOffset + 4] & 1u) != 0;
+  battle_outcome_friendly_unit_ = read_u16(kLookupOffset + 6);
+  if (error != nullptr) error->clear();
+  return true;
+}
+
 bool StoryRuntime::load_continuation(const std::uint8_t* data, std::size_t size,
                                      std::string* error) {
   // 0x492F90 is the script-queue object shared by consecutive R_xx/S_xx
@@ -3467,6 +3601,11 @@ void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
   chapter_phase_ = 0;
   battle_outcome_ = 0;
   battle_outcome_resolved_ = false;
+  battle_state_byte_ = 0;
+  battle_outcome_enemy_active_ = false;
+  battle_outcome_enemy_unit_ = 0xffff;
+  battle_outcome_friendly_active_ = true;
+  battle_outcome_friendly_unit_ = 0;
   scene_ready_ = false;
   dialogue_visible_ = false;
   dialogue_left_pane_ = true;
@@ -3550,7 +3689,18 @@ void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
 void StoryRuntime::start() noexcept {
   if (!loaded_ || segments_.empty() || segments_.front().empty()) return;
   const bool preserve_common_state = continuation_start_;
+  const auto victory_target_active = battle_outcome_enemy_active_;
+  const auto victory_target_unit = battle_outcome_enemy_unit_;
+  const auto defeat_target_active = battle_outcome_friendly_active_;
+  const auto defeat_target_unit = battle_outcome_friendly_unit_;
   reset_execution(preserve_common_state);
+  // The E-partition scenario object outlives each EEX start reset in the
+  // native loader. Keep its two target records until the next scenario object
+  // is installed.
+  battle_outcome_enemy_active_ = victory_target_active;
+  battle_outcome_enemy_unit_ = victory_target_unit;
+  battle_outcome_friendly_active_ = defeat_target_active;
+  battle_outcome_friendly_unit_ = defeat_target_unit;
   started_ = true;
   const auto& branches = segments_.front();
   const SegmentBranch* selected = nullptr;
@@ -3684,6 +3834,7 @@ void StoryRuntime::update_scenario_opening() noexcept {
         scenario_opening_stage_ = 7;
         scenario_opening_active_ = false;
         complete_ = true;
+        battle_state_byte_ = 0;
         reset_battle_interaction();
       }
       return;
@@ -4506,6 +4657,17 @@ bool StoryRuntime::condition_true(const Instruction& condition) noexcept {
     if (operation == 0) return current >= threshold;
     if (operation == 1) return current < threshold;
     return current == threshold;
+  }
+  if (condition.opcode == 66) {
+    // 0x411D63 performs the scan, then reads interpreter row 5 and compares
+    // the dword against one. The scan result itself is not the predicate.
+    refresh_enemy_battle_condition();
+    return read_setup_u32(scenario_records_[5], 0) == 1;
+  }
+  if (condition.opcode == 67) {
+    // 0x411D8E has the same read-after-write contract for interpreter row 6.
+    refresh_friendly_battle_condition();
+    return read_setup_u32(scenario_records_[6], 0) == 1;
   }
   unsupported_opcode_ = condition.opcode;
   return false;
@@ -6323,6 +6485,11 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
       if (has_story_map_effect_motion()) story_effect_wait_all_ = true;
       return;
     case 8:
+    case 14:
+      // 0x415890 -> 0x455FFD(3) writes battle-state byte +1 when the live
+      // runtime mode is 3. It has no thresholds or story-body side effects.
+      if (scene_mode_ == 3) battle_state_byte_ = 3;
+      return;
     case 28:
     case 29:
     case 30:
@@ -6392,6 +6559,7 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
     case 73:
       // 0x415795 requests native battle state 2 before the terminating opcode.
       // The outcome owner already selected and queued the authored branch.
+      if (scene_mode_ == 3) battle_state_byte_ = 2;
       reset_battle_interaction();
       return;
     case 89:
@@ -7933,7 +8101,9 @@ std::uint8_t StoryRuntime::battle_actor_affiliation(
   if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size())) {
     return 0xff;
   }
-  return battle_actors_[slot].bytes[4];
+  // 0x43FC1A reads actor +0x05 and normalizes values four and above to 0.
+  const auto category = battle_actors_[slot].bytes[5];
+  return category < 4 ? category : std::uint8_t{0};
 }
 
 std::uint8_t StoryRuntime::battle_actor_terrain(

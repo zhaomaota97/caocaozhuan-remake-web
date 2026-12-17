@@ -76,7 +76,27 @@ function buildNativeCursorStyles(manifest) {
   return styles;
 }
 
-async function loadStory(engine, asset, queued = false) {
+async function loadScenarioTargets(engine, scenario) {
+  if (scenario < 0 || scenario > 9) return;
+  const suffix = String(scenario).padStart(2, '0');
+  const name = 'Sv' + suffix + 'e.e5s';
+  const response = await fetch(assetUrl('assets/native-scene/' + name));
+  if (!response.ok) {
+    throw new Error('Unable to load ' + name + ': HTTP ' + response.status);
+  }
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  const pointer = engine._malloc(bytes.length);
+  try {
+    engine.HEAPU8.set(bytes, pointer);
+    if (engine._cc_engine_story_load_scenario_targets(pointer, bytes.length) === 0) {
+      throw new Error(engine.UTF8ToString(engine._cc_engine_story_error()));
+    }
+  } finally {
+    engine._free(pointer);
+  }
+}
+
+async function loadStory(engine, asset, queued = false, selector = -1) {
   // The native selector renders the extension as `.EEX`, while the extracted
   // files keep the DOS-era lowercase suffix. Normalize only the transport path
   // so Linux/static deployments remain case-sensitive and portable.
@@ -96,6 +116,9 @@ async function loadStory(engine, asset, queued = false) {
       : engine._cc_engine_story_load(pointer, bytes.length);
     if (loaded === 0) {
       throw new Error(engine.UTF8ToString(engine._cc_engine_story_error()));
+    }
+    if (queued && selector >= 0 && selector % 2 === 1) {
+      await loadScenarioTargets(engine, Math.floor(selector / 2));
     }
   } finally {
     engine._free(pointer);
@@ -790,7 +813,7 @@ async function start() {
     if (selector < 0 || queuedStoryLoad !== null) return;
     const asset = engine.UTF8ToString(engine._cc_engine_queued_story_asset());
     canvas.dataset.queuedStory = `${selector}:${asset}`;
-    queuedStoryLoad = loadStory(engine, asset, true)
+    queuedStoryLoad = loadStory(engine, asset, true, selector)
       .catch((error) => {
         canvas.dataset.storyQueueError = String(error);
       })

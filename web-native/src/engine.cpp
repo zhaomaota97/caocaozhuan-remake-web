@@ -446,6 +446,16 @@ std::int32_t cc_engine_story_load(const std::uint8_t* data, std::int32_t size) n
                                    std::addressof(g_story_error)) ? 1 : 0;
 }
 
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_load_scenario_targets(
+    const std::uint8_t* data, std::int32_t size) noexcept {
+  g_story_error.clear();
+  return g_application.story().load_scenario_targets(
+             data, static_cast<std::size_t>(size),
+             std::addressof(g_story_error))
+             ? 1
+             : 0;
+}
+
 std::int32_t cc_engine_story_load_queued(const std::uint8_t* data,
                                          std::int32_t size) noexcept {
   g_story_error.clear();
@@ -1325,6 +1335,22 @@ std::int32_t cc_engine_story_battle_turn_side() noexcept {
 
 std::int32_t cc_engine_story_battle_round() noexcept {
   return g_application.story().battle_round();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_battle_victory_target_active() noexcept {
+  return g_application.story().battle_victory_target_active() ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_battle_victory_target_unit() noexcept {
+  return g_application.story().battle_victory_target_unit();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_battle_defeat_target_active() noexcept {
+  return g_application.story().battle_defeat_target_active() ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_battle_defeat_target_unit() noexcept {
+  return g_application.story().battle_defeat_target_unit();
 }
 
 EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_scenario_opening_active() noexcept {
