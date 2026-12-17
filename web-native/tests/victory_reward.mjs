@@ -118,10 +118,11 @@ assert.equal(engine._cc_engine_story_battle_defeat_target_unit(), 0);
 // each of the 128 map-effect slots plus three global wait fields; v14 appends
 // the two-byte native 0x48B920 animation cursor for each map-effect slot; v15
 // appends the live battle-state byte written by EEX opcodes 14/73; v16 appends
-// the two native scenario target records read from E partition +0x3D04.
+// the two native scenario target records read from E partition +0x3D04; v17
+// appends the common word, interpreter row one and one-shot event latch.
 const legacyState = state.slice(
   0,
-  state.length - (2322 + 128 * 15 + 3 + 1 + 6),
+  state.length - (2322 + 128 * 15 + 3 + 1 + 6 + 2 + 4 + 1),
 );
 new DataView(legacyState.buffer, legacyState.byteOffset, legacyState.byteLength)
   .setUint16(4, 10, true);

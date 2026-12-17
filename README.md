@@ -27,9 +27,13 @@ selection, movement, the post-move action menu, combat presentation, save/load,
 environment settings and the native turn commands. All 117 campaign EEX
 programs are packaged in the Web target. Native party candidate collection,
 ordering, selection limits, confirmation and identity writeback are ported in
-the shared core; the resource-236 selection window and the remaining later
-scenario/modal controllers are still being connected. New behavior must be
-added to the shared C++ core rather than implemented as a second JavaScript
+the shared core. The S_00 opcode-74 path does not open resource 236 because its
+required count equals its selection limit, matching the native automatic
+selection path. All shipped segment-1 predicate families now execute through
+the shared core, including coordinate, rectangle, relation, unit-value,
+configuration, faction-count and one-shot event predicates. Later
+scenario/modal controllers remain under active parity work. New behavior must
+be added to the shared C++ core rather than implemented as a second JavaScript
 game.
 
 ## Run locally
@@ -52,6 +56,7 @@ battle.
 
 ```powershell
 npm run test:engine
+npm run test:eex-predicates
 npm run test:browser
 ```
 

@@ -1749,6 +1749,38 @@ std::int32_t cc_engine_story_battle_test_actor_byte(
       slot, offset);
 }
 
+std::int32_t cc_engine_story_eex_test_place_actor(
+    std::int32_t slot, std::int32_t unit_id, std::int32_t x,
+    std::int32_t y, std::int32_t status_class, std::uint32_t hp,
+    std::int32_t action_mode) noexcept {
+  return g_application.story().place_battle_actor_for_testing(
+             slot, static_cast<std::uint16_t>(unit_id),
+             static_cast<std::uint8_t>(x), static_cast<std::uint8_t>(y),
+             static_cast<std::uint8_t>(status_class), hp,
+             static_cast<std::uint8_t>(action_mode))
+             ? 1
+             : 0;
+}
+
+std::int32_t cc_engine_story_eex_test_set_state(
+    std::int32_t common_word, std::uint32_t interpreter_row1,
+    std::int32_t event_latch, std::int32_t runtime_mode) noexcept {
+  return g_application.story().set_eex_predicate_state_for_testing(
+             static_cast<std::uint16_t>(common_word), interpreter_row1,
+             event_latch != 0, static_cast<std::uint8_t>(runtime_mode))
+             ? 1
+             : 0;
+}
+
+std::int32_t cc_engine_story_eex_test_evaluate(
+    std::int32_t opcode, std::uint32_t first, std::uint32_t second,
+    std::uint32_t third, std::uint32_t fourth,
+    std::uint32_t fifth, std::uint32_t sixth,
+    std::uint32_t seventh, std::uint32_t eighth) noexcept {
+  return g_application.story().evaluate_eex_predicate_for_testing(
+      opcode, first, second, third, fourth, fifth, sixth, seventh, eighth);
+}
+
 std::int32_t cc_engine_story_battle_test_execute_scenario_presentation_78(
     std::uint32_t mode_value, std::uint32_t actor_value,
     std::uint32_t parameter2, std::uint32_t parameter3,

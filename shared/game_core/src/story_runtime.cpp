@@ -3337,6 +3337,40 @@ std::int32_t StoryRuntime::battle_actor_group_count(
   return count;
 }
 
+std::int32_t StoryRuntime::battle_actor_group_count_in_region(
+    std::uint8_t group, std::uint8_t x0, std::uint8_t y0,
+    std::uint8_t x1, std::uint8_t y1) const noexcept {
+  // 0x44C8E6 region mode walks the inclusive occupancy rectangle. Out-of-map
+  // coordinates return the native empty marker and therefore contribute none.
+  if (battle_occupancy_.size() !=
+      static_cast<std::size_t>(battle_width_) * battle_height_) {
+    return 0;
+  }
+  std::int32_t count = 0;
+  const auto right = static_cast<int>(x1);
+  const auto bottom = static_cast<int>(y1);
+  for (int y = static_cast<int>(y0); y <= bottom; ++y) {
+    if (y < 0 || y >= battle_height_) continue;
+    for (int x = static_cast<int>(x0); x <= right; ++x) {
+      if (x < 0 || x >= battle_width_) continue;
+      const auto slot = battle_occupancy_[static_cast<std::size_t>(y) *
+                                          battle_width_ + x];
+      if (slot == 0xff || slot >= battle_actors_.size()) continue;
+      const auto& actor = battle_actors_[slot];
+      if (actor.status_class != 2) continue;
+      const auto faction = actor.bytes[5] < 4 ? actor.bytes[5]
+                                              : std::uint8_t{0};
+      const bool matches =
+          group < 4 ? group == faction
+          : group == 4 ? faction < 2
+          : group == 5 ? faction == 2 || faction == 3
+                       : group == 6;
+      if (matches) ++count;
+    }
+  }
+  return count;
+}
+
 void StoryRuntime::refresh_enemy_battle_condition() noexcept {
   // 0x44C658 starts at slot 0x23. The two 0x3D04 state words identify an
   // explicitly configured terminal unit; when they are unset, the native
@@ -3564,6 +3598,9 @@ bool StoryRuntime::load_continuation(const std::uint8_t* data, std::size_t size,
   const auto consumables = consumable_stock_;
   const auto discovered = item_discovered_;
   const auto reward_serial = victory_reward_serial_;
+  const auto common_word = story_common_word_;
+  const auto interpreter_row1 = interpreter_row1_;
+  const auto event_latch = story_event_latch_;
   if (!load(data, size, error)) return false;
   flags_ = flags;
   gauge_ = gauge;
@@ -3573,6 +3610,9 @@ bool StoryRuntime::load_continuation(const std::uint8_t* data, std::size_t size,
   consumable_stock_ = consumables;
   item_discovered_ = discovered;
   victory_reward_serial_ = reward_serial;
+  story_common_word_ = common_word;
+  interpreter_row1_ = interpreter_row1;
+  story_event_latch_ = event_latch;
   continuation_start_ = true;
   return true;
 }
@@ -3590,6 +3630,9 @@ void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
   const auto consumables = consumable_stock_;
   const auto discovered = item_discovered_;
   const auto reward_serial = victory_reward_serial_;
+  const auto common_word = story_common_word_;
+  const auto interpreter_row1 = interpreter_row1_;
+  const auto event_latch = story_event_latch_;
   started_ = false;
   complete_ = false;
   script_status_ = 0;
@@ -3683,6 +3726,13 @@ void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
     consumable_stock_ = consumables;
     item_discovered_ = discovered;
     victory_reward_serial_ = reward_serial;
+    story_common_word_ = common_word;
+    interpreter_row1_ = interpreter_row1;
+    story_event_latch_ = event_latch;
+  } else {
+    story_common_word_ = 0;
+    interpreter_row1_ = 0xffffffffu;
+    story_event_latch_ = false;
   }
 }
 
@@ -4308,6 +4358,75 @@ bool StoryRuntime::set_battle_actor_native_bytes_for_testing(
   return true;
 }
 
+bool StoryRuntime::place_battle_actor_for_testing(
+    std::int32_t slot, std::uint16_t unit_id, std::uint8_t x,
+    std::uint8_t y, std::uint8_t status_class, std::uint32_t hp,
+    std::uint8_t action_mode) noexcept {
+  if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size()) ||
+      x >= battle_width_ || y >= battle_height_ ||
+      battle_occupancy_.size() !=
+          static_cast<std::size_t>(battle_width_) * battle_height_) {
+    return false;
+  }
+  auto& actor = battle_actors_[static_cast<std::size_t>(slot)];
+  if (actor.x < battle_width_ && actor.y < battle_height_) {
+    const auto previous = static_cast<std::size_t>(actor.y) * battle_width_ + actor.x;
+    if (previous < battle_occupancy_.size() &&
+        battle_occupancy_[previous] == static_cast<std::uint8_t>(slot)) {
+      battle_occupancy_[previous] = 0xff;
+    }
+  }
+  actor.bytes.fill(0);
+  actor.slot = static_cast<std::uint16_t>(slot);
+  actor.unit_id = unit_id;
+  actor.bytes[0] = static_cast<std::uint8_t>(unit_id);
+  actor.bytes[1] = static_cast<std::uint8_t>(unit_id >> 8);
+  actor.bytes[4] = static_cast<std::uint8_t>(slot);
+  actor.bytes[5] = slot < 0x23 ? 0 : 2;
+  actor.bytes[6] = x;
+  actor.bytes[7] = y;
+  actor.bytes[0x0c] = status_class;
+  actor.bytes[0x0e] = action_mode;
+  for (std::size_t index = 0; index < 4; ++index) {
+    actor.bytes[0x10 + index] = static_cast<std::uint8_t>(hp >> (index * 8));
+  }
+  actor.status_class = status_class;
+  actor.x = x;
+  actor.y = y;
+  actor.action_mode = action_mode;
+  actor.hp = hp;
+  battle_occupancy_[static_cast<std::size_t>(y) * battle_width_ + x] =
+      static_cast<std::uint8_t>(slot);
+  return true;
+}
+
+bool StoryRuntime::set_eex_predicate_state_for_testing(
+    std::uint16_t common_word, std::uint32_t interpreter_row1,
+    bool event_latch, std::uint8_t runtime_mode) noexcept {
+  story_common_word_ = common_word;
+  interpreter_row1_ = interpreter_row1;
+  story_event_latch_ = event_latch;
+  scene_mode_ = runtime_mode;
+  unsupported_opcode_ = -1;
+  return true;
+}
+
+std::int32_t StoryRuntime::evaluate_eex_predicate_for_testing(
+    std::int32_t opcode, std::uint32_t first, std::uint32_t second,
+    std::uint32_t third, std::uint32_t fourth,
+    std::uint32_t fifth, std::uint32_t sixth,
+    std::uint32_t seventh, std::uint32_t eighth) noexcept {
+  if (opcode < 0 || opcode > 0xffff) return 0;
+  Instruction condition;
+  condition.opcode = static_cast<std::uint16_t>(opcode);
+  condition.arguments = {
+      {4, first}, {4, second}, {4, third}, {4, fourth},
+      {4, fifth}, {4, sixth}, {4, seventh}, {4, eighth},
+  };
+  unsupported_opcode_ = -1;
+  return condition_true(condition) ? 1 : 0;
+}
+
 std::int32_t StoryRuntime::battle_actor_native_byte_for_testing(
     std::int32_t slot, std::int32_t offset) const noexcept {
   if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size()) ||
@@ -4596,26 +4715,13 @@ bool StoryRuntime::enter_conditional(const Node& node,
     return true;
   }
 
-  bool matched = false;
-  switch (node.condition.opcode) {
-    case 2:
-      // 0x411FDC treats the tag-5 branch marker as an unconditional label.
-      matched = true;
-      break;
-    case 5:
-      matched = condition_true(node.condition);
-      break;
-    case 18:
-      choice_node_ = &node;
-      begin_choice(node.condition);
-      return true;
-    case 19:
-      matched = condition_true(node.condition);
-      break;
-    default:
-      unsupported_opcode_ = node.condition.opcode;
-      return false;
+  if (node.condition.opcode == 18) {
+    choice_node_ = &node;
+    begin_choice(node.condition);
+    return true;
   }
+  const bool matched = condition_true(node.condition);
+  if (unsupported_opcode_ >= 0) return false;
   frame->has_previous_condition = true;
   frame->previous_condition_matched = matched;
   if (matched) execution_frames_.push_back({&node.body, 0});
@@ -4627,6 +4733,187 @@ bool StoryRuntime::branch_matches(const std::vector<Instruction>& predicates) no
     if (!condition_true(predicate)) return false;
   }
   return true;
+}
+
+const StoryBattleActorState* StoryRuntime::battle_actor_for_unit(
+    std::uint16_t unit_id) const noexcept {
+  // 0x477ADC scans the complete 0x73-entry actor table and accepts the first
+  // non-empty record whose first word matches, regardless of status class.
+  for (const auto& actor : battle_actors_) {
+    if (actor.status_class != 0 &&
+        (actor.unit_id & 0x0fff) == (unit_id & 0x0fff)) {
+      return &actor;
+    }
+  }
+  return nullptr;
+}
+
+bool StoryRuntime::battle_cell_matches_unit_selector(
+    std::uint16_t selector, std::uint8_t x, std::uint8_t y) const noexcept {
+  // 0x45B371: the coordinate query is valid only in runtime mode 3 and only
+  // accepts a live status-class-2 actor with a non-zero HP dword.
+  if (scene_mode_ != 3 || selector == 0xffff ||
+      x >= battle_width_ || y >= battle_height_ ||
+      battle_occupancy_.size() !=
+          static_cast<std::size_t>(battle_width_) * battle_height_) {
+    return false;
+  }
+  const auto slot = battle_occupancy_[static_cast<std::size_t>(y) *
+                                      battle_width_ + x];
+  if (slot == 0xff || slot >= battle_actors_.size()) return false;
+  const auto& actor = battle_actors_[slot];
+  if (actor.status_class != 2 || actor.hp == 0) return false;
+  if (selector == 0x400) return true;
+  if (selector == 0x401) return actor.bytes[4] < 0x23;
+  if (selector == 0x402) return actor.bytes[4] >= 0x23;
+  return actor.unit_id == selector;
+}
+
+bool StoryRuntime::battle_rectangle_matches_unit_selector(
+    std::uint16_t selector, std::uint8_t x0, std::uint8_t y0,
+    std::uint8_t x1, std::uint8_t y1) const noexcept {
+  // 0x45B4A5 visits the inclusive rectangle and returns on the first match.
+  if (scene_mode_ != 3 || selector == 0xffff) return false;
+  const auto right = static_cast<int>(x1);
+  const auto bottom = static_cast<int>(y1);
+  for (int y = static_cast<int>(y0); y <= bottom; ++y) {
+    if (y < 0 || y >= battle_height_) continue;
+    for (int x = static_cast<int>(x0); x <= right; ++x) {
+      if (x < 0 || x >= battle_width_) continue;
+      if (battle_cell_matches_unit_selector(
+              selector, static_cast<std::uint8_t>(x),
+              static_cast<std::uint8_t>(y))) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+bool StoryRuntime::scenario_unit_value(std::uint16_t unit_value,
+                                       std::uint16_t channel,
+                                       std::uint32_t* value) const noexcept {
+  if (value == nullptr) return false;
+  // 0x4112E9 resolves 0x400..0x402 from the current selected unit only in
+  // runtime mode 3. 0x45602B additionally requires a live status-2 actor.
+  if (scene_mode_ == 3 && unit_value >= 0x400 && unit_value <= 0x402) {
+    if (battle_selected_slot_ < 0 ||
+        battle_selected_slot_ >= static_cast<std::int32_t>(battle_actors_.size())) {
+      return false;
+    }
+    const auto& selected = battle_actors_[battle_selected_slot_];
+    if (selected.status_class != 2 || selected.hp == 0) return false;
+    unit_value = selected.unit_id;
+  }
+  if (unit_value == 0xffff || unit_value > 0x200) return false;
+
+  if (channel >= 7) {
+    const auto* actor = battle_actor_for_unit(unit_value);
+    if (actor == nullptr) return false;
+    *value = actor->hp;
+    return true;
+  }
+  const auto& character = characters_[unit_value];
+  if (channel < 5) {
+    *value = character[0x15 + channel];
+    return true;
+  }
+  if (channel == 5) {
+    *value = static_cast<std::uint32_t>(character[0x1c]) |
+             (static_cast<std::uint32_t>(character[0x1d]) << 8) |
+             (static_cast<std::uint32_t>(character[0x1e]) << 16) |
+             (static_cast<std::uint32_t>(character[0x1f]) << 24);
+    return true;
+  }
+  if (channel == 6) {
+    *value = character[0x20];
+    return true;
+  }
+  return false;
+}
+
+bool StoryRuntime::scenario_unit_relation(std::uint16_t first,
+                                          std::uint16_t second,
+                                          std::uint8_t mode) const noexcept {
+  // 0x45AFCA first resolves the character identity through 0x409500 and then
+  // scans the native actor table for the first active record with that unit.
+  if (scene_mode_ != 3 || first >= 0x200) return false;
+  const auto first_identity = static_cast<std::uint16_t>(
+      (static_cast<std::uint16_t>(characters_[first][0]) |
+       (static_cast<std::uint16_t>(characters_[first][1]) << 8)) & 0x0fff);
+  const StoryBattleActorState* first_actor = nullptr;
+  for (const auto& actor : battle_actors_) {
+    if (actor.status_class != 0 &&
+        (actor.unit_id & 0x0fff) == first_identity) {
+      first_actor = &actor;
+      break;
+    }
+  }
+  if (first_actor == nullptr || first_actor->status_class != 2 ||
+      first_actor->hp == 0) {
+    return false;
+  }
+
+  const auto adjacent = [this, first_actor](std::uint16_t selector) {
+    static constexpr std::array<std::array<int, 2>, 8> kDirections{{
+        {{0, -1}}, {{1, -1}}, {{1, 0}}, {{1, 1}},
+        {{0, 1}}, {{-1, 1}}, {{-1, 0}}, {{-1, -1}},
+    }};
+    for (const auto& direction : kDirections) {
+      const auto x = static_cast<int>(first_actor->x) + direction[0];
+      const auto y = static_cast<int>(first_actor->y) + direction[1];
+      if (x < 0 || y < 0 || x >= battle_width_ || y >= battle_height_) continue;
+      if (battle_cell_matches_unit_selector(
+              selector, static_cast<std::uint8_t>(x),
+              static_cast<std::uint8_t>(y))) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  if (second >= 0x200) return adjacent(second);
+  if (second >= characters_.size()) return false;
+  const auto second_identity = static_cast<std::uint16_t>(
+      (static_cast<std::uint16_t>(characters_[second][0]) |
+       (static_cast<std::uint16_t>(characters_[second][1]) << 8)) & 0x0fff);
+  std::int32_t second_slot = -1;
+  for (std::size_t slot = 0; slot < battle_actors_.size(); ++slot) {
+    const auto& actor = battle_actors_[slot];
+    if (actor.status_class != 0 &&
+        (actor.unit_id & 0x0fff) == second_identity) {
+      second_slot = static_cast<std::int32_t>(slot);
+      break;
+    }
+  }
+  if (second_slot < 0) return false;
+  const auto& second_actor = battle_actors_[second_slot];
+  if (second_actor.status_class != 2 || second_actor.hp == 0) return false;
+
+  bool touches = false;
+  static constexpr std::array<std::array<int, 2>, 8> kDirections{{
+      {{0, -1}}, {{1, -1}}, {{1, 0}}, {{1, 1}},
+      {{0, 1}}, {{-1, 1}}, {{-1, 0}}, {{-1, -1}},
+  }};
+  for (const auto& direction : kDirections) {
+    const auto x = static_cast<int>(first_actor->x) + direction[0];
+    const auto y = static_cast<int>(first_actor->y) + direction[1];
+    if (x < 0 || y < 0 || x >= battle_width_ || y >= battle_height_) continue;
+    const auto marker = battle_occupancy_[static_cast<std::size_t>(y) *
+                                          battle_width_ + x];
+    if (marker == second_slot) {
+      touches = true;
+      break;
+    }
+  }
+  if (!touches) return false;
+  if ((mode & 0xffu) != 0) return true;
+
+  const auto first_slot = static_cast<std::int32_t>(first_actor - battle_actors_.data());
+  return battle_attack_reaches(first_slot, first_actor->x, first_actor->y,
+                               second_slot) &&
+         battle_attack_reaches(second_slot, second_actor.x, second_actor.y,
+                               first_slot);
 }
 
 bool StoryRuntime::condition_true(const Instruction& condition) noexcept {
@@ -4643,6 +4930,12 @@ bool StoryRuntime::condition_true(const Instruction& condition) noexcept {
     }
     return true;
   }
+  if (condition.opcode == 7) {
+    // 0x415C46 returns and clears the one-shot event latch.
+    const auto matched = story_event_latch_;
+    story_event_latch_ = false;
+    return matched;
+  }
   if (condition.opcode == 19) {
     const auto value = argument_word(condition, kTagDword);
     return value != std::numeric_limits<std::uint32_t>::max() &&
@@ -4658,6 +4951,55 @@ bool StoryRuntime::condition_true(const Instruction& condition) noexcept {
     if (operation == 1) return current < threshold;
     return current == threshold;
   }
+  if (condition.opcode == 37 && condition.arguments.size() >= 3) {
+    const auto selector = static_cast<std::uint16_t>(condition.arguments[0].value);
+    const auto x = static_cast<std::uint8_t>(condition.arguments[1].value);
+    const auto y = static_cast<std::uint8_t>(condition.arguments[2].value);
+    // 0x411B50 accepts character ids and the three native selectors only.
+    if (selector >= 0x201 && !(selector >= 0x400 && selector <= 0x402)) {
+      return false;
+    }
+    return battle_cell_matches_unit_selector(selector, x, y);
+  }
+  if (condition.opcode == 38 && condition.arguments.size() >= 5) {
+    const auto selector = static_cast<std::uint16_t>(condition.arguments[0].value);
+    if (selector >= 0x201 && !(selector >= 0x400 && selector <= 0x402)) {
+      return false;
+    }
+    return battle_rectangle_matches_unit_selector(
+        selector, static_cast<std::uint8_t>(condition.arguments[1].value),
+        static_cast<std::uint8_t>(condition.arguments[2].value),
+        static_cast<std::uint8_t>(condition.arguments[3].value),
+        static_cast<std::uint8_t>(condition.arguments[4].value));
+  }
+  if (condition.opcode == 45 && condition.arguments.size() >= 1) {
+    // 0x4119E7 gates on common-word bit 0x20, then compares interpreter row
+    // one's low word with the consumed tag-2 parameter.
+    return (story_common_word_ & 0x20u) != 0 &&
+           static_cast<std::uint16_t>(interpreter_row1_) ==
+               static_cast<std::uint16_t>(condition.arguments[0].value);
+  }
+  if (condition.opcode == 46 && condition.arguments.size() >= 3) {
+    const auto relation_value =
+        static_cast<std::uint16_t>(condition.arguments[2].value);
+    return scenario_unit_relation(
+        static_cast<std::uint16_t>(condition.arguments[0].value),
+        static_cast<std::uint16_t>(condition.arguments[1].value),
+        relation_value == 0xffff ? 0 : static_cast<std::uint8_t>(relation_value));
+  }
+  if (condition.opcode == 54 && condition.arguments.size() >= 4) {
+    std::uint32_t value = 0;
+    if (!scenario_unit_value(
+            static_cast<std::uint16_t>(condition.arguments[0].value),
+            static_cast<std::uint16_t>(condition.arguments[1].value), &value)) {
+      return false;
+    }
+    const auto threshold = condition.arguments[2].value;
+    const auto operation = condition.arguments[3].value & 0xffu;
+    if (operation == 0) return value >= threshold;
+    if (operation == 1) return value < threshold;
+    return value == threshold;
+  }
   if (condition.opcode == 66) {
     // 0x411D63 performs the scan, then reads interpreter row 5 and compares
     // the dword against one. The scan result itself is not the predicate.
@@ -4668,6 +5010,32 @@ bool StoryRuntime::condition_true(const Instruction& condition) noexcept {
     // 0x411D8E has the same read-after-write contract for interpreter row 6.
     refresh_friendly_battle_condition();
     return read_setup_u32(scenario_records_[6], 0) == 1;
+  }
+  if (condition.opcode == 64 && condition.arguments.size() >= 1) {
+    // 0x4116EE -> 0x41C330 reads native config byte +0x10 and is gated by
+    // runtime mode 3.
+    return scene_mode_ == 3 &&
+           scenario_config_[0x10] ==
+               static_cast<std::uint8_t>(condition.arguments[0].value);
+  }
+  if (condition.opcode == 65 && condition.arguments.size() >= 8) {
+    auto group = static_cast<std::uint16_t>(condition.arguments[0].value);
+    if (group == 0xffff) group = 6;
+    const auto threshold = condition.arguments[1].value;
+    const auto operation = condition.arguments[2].value & 0xffu;
+    const bool region = (condition.arguments[3].value & 0xffffu) != 0;
+    const auto count = static_cast<std::uint32_t>(
+        region ? battle_actor_group_count_in_region(
+                     static_cast<std::uint8_t>(group & 0xffu),
+                     static_cast<std::uint8_t>(condition.arguments[4].value),
+                     static_cast<std::uint8_t>(condition.arguments[5].value),
+                     static_cast<std::uint8_t>(condition.arguments[6].value),
+                     static_cast<std::uint8_t>(condition.arguments[7].value))
+               : battle_actor_group_count(
+                     static_cast<std::uint8_t>(group & 0xffu)));
+    if (operation == 0) return count >= threshold;
+    if (operation == 1) return count < threshold;
+    return count == threshold;
   }
   unsupported_opcode_ = condition.opcode;
   return false;
@@ -5089,6 +5457,9 @@ bool StoryRuntime::begin_party_selection(
 bool StoryRuntime::commit_party_selection(
     const std::array<std::uint32_t, kPartyIdentityCapacity>& identities) noexcept {
   party_identities_ = identities;
+  // 0x41973C's native sortie boundary latches DAT_004AE4C0 after the party
+  // identity table is committed. Opcode 7 consumes that latch exactly once.
+  story_event_latch_ = true;
   clear_party_selection_ui();
   return true;
 }

@@ -253,6 +253,18 @@ class StoryRuntime {
   bool set_battle_actor_native_bytes_for_testing(
       std::int32_t slot, const std::uint8_t* bytes,
       std::size_t size) noexcept;
+  bool place_battle_actor_for_testing(
+      std::int32_t slot, std::uint16_t unit_id, std::uint8_t x,
+      std::uint8_t y, std::uint8_t status_class, std::uint32_t hp,
+      std::uint8_t action_mode = 3) noexcept;
+  bool set_eex_predicate_state_for_testing(
+      std::uint16_t common_word, std::uint32_t interpreter_row1,
+      bool event_latch, std::uint8_t runtime_mode) noexcept;
+  std::int32_t evaluate_eex_predicate_for_testing(
+      std::int32_t opcode, std::uint32_t first, std::uint32_t second,
+      std::uint32_t third, std::uint32_t fourth,
+      std::uint32_t fifth = 0, std::uint32_t sixth = 0,
+      std::uint32_t seventh = 0, std::uint32_t eighth = 0) noexcept;
   std::int32_t battle_actor_native_byte_for_testing(
       std::int32_t slot, std::int32_t offset) const noexcept;
   bool execute_scenario_presentation_78_for_testing(
@@ -821,6 +833,17 @@ class StoryRuntime {
   bool branch_matches(const std::vector<Instruction>& predicates) noexcept;
   bool enter_conditional(const Node& node, ExecutionFrame* frame) noexcept;
   bool condition_true(const Instruction& condition) noexcept;
+  const StoryBattleActorState* battle_actor_for_unit(
+      std::uint16_t unit_id) const noexcept;
+  bool battle_cell_matches_unit_selector(
+      std::uint16_t selector, std::uint8_t x, std::uint8_t y) const noexcept;
+  bool battle_rectangle_matches_unit_selector(
+      std::uint16_t selector, std::uint8_t x0, std::uint8_t y0,
+      std::uint8_t x1, std::uint8_t y1) const noexcept;
+  bool scenario_unit_relation(std::uint16_t first, std::uint16_t second,
+                              std::uint8_t mode) const noexcept;
+  bool scenario_unit_value(std::uint16_t unit_value, std::uint16_t channel,
+                           std::uint32_t* value) const noexcept;
   void execute_instruction(const Instruction& instruction) noexcept;
   void apply_victory_reward(const Instruction& instruction) noexcept;
   void rebuild_battle_actors() noexcept;
@@ -893,6 +916,9 @@ class StoryRuntime {
   void refresh_enemy_battle_condition() noexcept;
   void refresh_friendly_battle_condition() noexcept;
   std::int32_t battle_actor_group_count(std::uint8_t group) const noexcept;
+  std::int32_t battle_actor_group_count_in_region(
+      std::uint8_t group, std::uint8_t x0, std::uint8_t y0,
+      std::uint8_t x1, std::uint8_t y1) const noexcept;
   void heal_all_script_actors() noexcept;
   std::uint32_t battle_random_draw() noexcept;
   bool battle_random_chance(std::uint32_t percent) noexcept;
@@ -1236,6 +1262,9 @@ class StoryRuntime {
   std::array<std::uint8_t, 0x1a0> setup_globals_{};
   std::array<std::uint8_t, 2> pre_battle_setup_{};
   std::array<std::uint8_t, 0x3d0f> scenario_config_{};
+  std::uint16_t story_common_word_{0};
+  std::uint32_t interpreter_row1_{0xffffffffu};
+  bool story_event_latch_{false};
   std::int32_t average_party_level_{1};
   std::uint8_t scenario_level_byte_{0};
   bool party_selection_pending_{false};

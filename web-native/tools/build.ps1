@@ -31,6 +31,9 @@ Copy-Item -LiteralPath (Join-Path $repositoryRoot 'data\mappings\native-ui-templ
   (Join-Path $root 'src\engine.cpp') `
   '-Wl,--export=cc_engine_story_battle_test_set_actor_bytes' `
   '-Wl,--export=cc_engine_story_battle_test_actor_byte' `
+  '-Wl,--export=cc_engine_story_eex_test_place_actor' `
+  '-Wl,--export=cc_engine_story_eex_test_set_state' `
+  '-Wl,--export=cc_engine_story_eex_test_evaluate' `
   '-Wl,--export=cc_engine_story_battle_test_execute_scenario_presentation_78' `
   '-Wl,--export=cc_engine_story_battle_test_execute_terrain_33' `
   '-Wl,--export=cc_engine_story_battle_test_execute_terrain_88' `
