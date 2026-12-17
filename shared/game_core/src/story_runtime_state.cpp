@@ -10,7 +10,7 @@ namespace caocao::game {
 namespace {
 
 constexpr std::array<std::uint8_t, 4> kStateMagic{{'C', 'C', 'W', 'S'}};
-constexpr std::uint16_t kStateVersion = 6;
+constexpr std::uint16_t kStateVersion = 7;
 constexpr std::uint32_t kInvalidReference = 0xffffffffu;
 
 class Writer {
@@ -499,6 +499,11 @@ bool StoryRuntime::save_state(std::vector<std::uint8_t>* data,
   writer.i32(story_text_y_);
   writer.flag(story_text_wait_active_);
   writer.u32(story_text_wait_deadline_ms_);
+  writer.flag(story_portrait_dismissal_.active);
+  writer.i32(story_portrait_dismissal_.slot);
+  writer.u16(story_portrait_dismissal_.unit_id);
+  writer.i32(story_portrait_dismissal_.frame);
+  writer.u32(story_portrait_dismissal_.next_tick_ms);
 
   *data = std::move(output);
   if (error != nullptr) error->clear();
@@ -521,7 +526,7 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
   if (!reader.bytes(magic.data(), magic.size()) || magic != kStateMagic ||
       !reader.u16(&version) ||
       (version != 1 && version != 2 && version != 3 && version != 4 &&
-       version != 5 && version != kStateVersion)) {
+       version != 5 && version != 6 && version != kStateVersion)) {
     if (error != nullptr) *error = "unsupported save-state header";
     return false;
   }
@@ -1041,6 +1046,25 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
         !reader.i32(&staged.story_text_y_) ||
         !reader.flag(&staged.story_text_wait_active_) ||
         !reader.u32(&staged.story_text_wait_deadline_ms_)) {
+      return false;
+    }
+  }
+  if (version >= 7) {
+    if (!reader.flag(&staged.story_portrait_dismissal_.active) ||
+        !reader.i32(&staged.story_portrait_dismissal_.slot) ||
+        !reader.u16(&staged.story_portrait_dismissal_.unit_id) ||
+        !reader.i32(&staged.story_portrait_dismissal_.frame) ||
+        !reader.u32(&staged.story_portrait_dismissal_.next_tick_ms)) {
+      return false;
+    }
+    if (staged.story_portrait_dismissal_.frame < 0 ||
+        staged.story_portrait_dismissal_.frame >= 0x10) {
+      return false;
+    }
+    if (staged.story_portrait_dismissal_.active &&
+        (staged.story_portrait_dismissal_.slot < 0 ||
+         staged.story_portrait_dismissal_.slot >=
+             StoryRuntime::kMaxStoryPortraitActors)) {
       return false;
     }
   }

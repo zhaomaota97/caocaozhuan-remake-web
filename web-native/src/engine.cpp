@@ -714,6 +714,18 @@ std::int32_t cc_engine_story_portrait_actor_y(std::int32_t slot) noexcept {
   return g_application.story().story_portrait_actor(slot).y;
 }
 
+std::int32_t cc_engine_story_portrait_dismissal_active() noexcept {
+  return g_application.story().story_portrait_dismissal_active() ? 1 : 0;
+}
+
+std::int32_t cc_engine_story_portrait_dismissal_slot() noexcept {
+  return g_application.story().story_portrait_dismissal_slot();
+}
+
+std::int32_t cc_engine_story_portrait_dismissal_frame() noexcept {
+  return g_application.story().story_portrait_dismissal_frame();
+}
+
 std::int32_t cc_engine_story_text_row_count() noexcept {
   return g_application.story().story_text_row_count();
 }

@@ -111,7 +111,10 @@ const legacyState = (() => {
     chunks.push(state.subarray(cursor, cursor + 8));
     cursor += 10;
   }
-  chunks.push(state.subarray(cursor, state.length - 756));
+  // v2 ends where the 756-byte v3/v4 inventory tail begins. v5 adds 105 bytes
+  // for story portraits, v6 adds 17 bytes for story text, and v7 adds 15 bytes
+  // for portrait dismissal, all of which must be omitted from this v2 fixture.
+  chunks.push(state.subarray(cursor, state.length - 893));
   const output = Buffer.concat(chunks);
   output.writeUInt16LE(2, 4);
   return output;
@@ -124,4 +127,4 @@ engine._free(v2Pointer);
 assert.equal(engine._cc_engine_story_money(), 0);
 assert.equal(engine._cc_engine_story_inventory_item_id(0), 0xff);
 
-console.log('PASS: native opcode 89 victory reward state and v4 save round-trip');
+console.log('PASS: native opcode 89 victory reward state and legacy save round-trip');

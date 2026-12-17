@@ -3961,6 +3961,14 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
       context.drawImage(frame, clientX + actor.x, clientY + actor.y - 24);
     }
   }
+  const portraitDismissalActive =
+    engine._cc_engine_story_portrait_dismissal_active() !== 0;
+  const portraitDismissalSlot = portraitDismissalActive
+    ? engine._cc_engine_story_portrait_dismissal_slot()
+    : -1;
+  const portraitDismissalFrame = portraitDismissalActive
+    ? engine._cc_engine_story_portrait_dismissal_frame()
+    : 0;
   for (const actor of storyPortraits) {
     const face = scene.faces.get(actor.portrait);
     if (!face) continue;
@@ -3970,13 +3978,27 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
         portraitCanvas(face, scene.portraitPalette),
       );
     }
+    context.save();
+    // 0x433070 presents sixteen one-tick dissolve frames before clearing the
+    // native story record. Keep the portrait visible during that blocking
+    // transaction and fade it deterministically without affecting the map.
+    if (actor.slot === portraitDismissalSlot) {
+      context.globalAlpha = Math.max(
+        0,
+        portraitDismissalFrame / 0x10,
+      );
+    }
     context.drawImage(
       scene.portraitCache.get(actor.portrait),
       clientX + actor.x,
       clientY + actor.y,
     );
+    context.restore();
   }
   context.canvas.dataset.storyPortraitActors = String(storyPortraits.length);
+  context.canvas.dataset.storyPortraitDismissal = String(
+    portraitDismissalActive ? portraitDismissalFrame : -1,
+  );
   const storyTextColor = nativePaletteRgb(scene.palette, 0x12);
   const storyTextRows = engine._cc_engine_story_text_row_count();
   for (let index = 0; index < storyTextRows; index += 1) {

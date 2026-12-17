@@ -3404,6 +3404,7 @@ void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
   execution_frames_.clear();
   motion_ = {};
   story_portrait_motion_ = {};
+  story_portrait_dismissal_ = {};
   choice_node_ = nullptr;
   choice_options_.clear();
   choice_hovered_ = -1;
@@ -3609,6 +3610,12 @@ void StoryRuntime::update(std::uint32_t now_ms) noexcept {
   if (story_text_wait_active_) {
     if (static_cast<std::int32_t>(now_ms - story_text_wait_deadline_ms_) >= 0) {
       finish_story_text_wait();
+    }
+    return;
+  }
+  if (story_portrait_dismissal_.active) {
+    if (static_cast<std::int32_t>(now_ms - story_portrait_dismissal_.next_tick_ms) >= 0) {
+      advance_story_portrait_dismissal_tick();
     }
     return;
   }
@@ -4101,7 +4108,8 @@ const std::string* StoryRuntime::argument_string(const Instruction& instruction)
 
 void StoryRuntime::run_until_block() noexcept {
   if (victory_reward_visible_ || ui_media_active() || chapter_banner_active() ||
-      story_portrait_motion_.active || story_text_wait_active_) return;
+      story_portrait_motion_.active || story_portrait_dismissal_.active ||
+      story_text_wait_active_) return;
   while (!execution_frames_.empty()) {
     auto& frame = execution_frames_.back();
     if (frame.nodes == nullptr || frame.pc >= frame.nodes->size()) {
@@ -4125,7 +4133,8 @@ void StoryRuntime::run_until_block() noexcept {
     if (dialogue_visible_ || complete_ || party_selection_pending_ ||
         victory_reward_visible_ || ui_media_active() || chapter_banner_active() ||
         unsupported_opcode_ >= 0 || motion_.active ||
-        story_portrait_motion_.active || story_text_wait_active_) {
+        story_portrait_motion_.active || story_portrait_dismissal_.active ||
+        story_text_wait_active_) {
       return;
     }
   }
@@ -4882,6 +4891,20 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
       }
       return;
     }
+    case 43: {
+      // 0x4172BB resolves opcode 43 through 0x433070. The portrait record is
+      // dissolved over exactly sixteen native ticks before it is cleared.
+      const auto unit = argument_word(instruction, 0x02);
+      if ((unit & 0xffffu) == 0x8000u) {
+        unsupported_opcode_ = 43;
+        return;
+      }
+      if ((unit & 0xffffu) < 0x200u) {
+        begin_story_portrait_dismissal(
+            static_cast<std::uint16_t>(unit & 0xffffu));
+      }
+      return;
+    }
     case 44:
       apply_story_text_44(instruction);
       return;
@@ -4937,7 +4960,6 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
     case 30:
     case 35:
     case 36:
-    case 43:
     case 47:
     case 52:
     case 59:
@@ -5329,6 +5351,46 @@ void StoryRuntime::advance_story_portrait_motion_tick() noexcept {
   if (actor.x == story_portrait_motion_.target_x &&
       actor.y == story_portrait_motion_.target_y) {
     story_portrait_motion_ = {};
+  }
+}
+
+void StoryRuntime::begin_story_portrait_dismissal(
+    std::uint16_t unit_id) noexcept {
+  const auto slot = find_story_portrait_actor_slot(unit_id);
+  // 0x432AA1 returns 0xff when the record does not exist, in which case
+  // 0x433070 performs no presentation work and returns immediately.
+  if (slot < 0) return;
+  story_portrait_dismissal_ = {};
+  story_portrait_dismissal_.active = true;
+  story_portrait_dismissal_.slot = slot;
+  story_portrait_dismissal_.unit_id = unit_id;
+  story_portrait_dismissal_.frame = 0;
+  story_portrait_dismissal_.next_tick_ms = update_ms_ + kNativeTickMs;
+}
+
+void StoryRuntime::advance_story_portrait_dismissal_tick() noexcept {
+  const auto slot = story_portrait_dismissal_.slot;
+  if (!story_portrait_dismissal_.active || slot < 0 ||
+      slot >= kMaxStoryPortraitActors ||
+      story_portrait_actors_[slot].unit_id != story_portrait_dismissal_.unit_id) {
+    story_portrait_dismissal_ = {};
+    return;
+  }
+
+  if (story_portrait_dismissal_.frame + 1 < 0x10) {
+    ++story_portrait_dismissal_.frame;
+    story_portrait_dismissal_.next_tick_ms =
+        update_ms_ + kNativeTickMs;
+    return;
+  }
+
+  // 0x433070 performs the final portrait blit, removes the record and clears
+  // all three native dwords after the sixteenth one-tick presentation frame.
+  story_portrait_actors_[slot] = {};
+  story_portrait_dismissal_ = {};
+  if (started_ && !complete_ && !dialogue_visible_ && !choice_visible_ &&
+      unsupported_opcode_ < 0) {
+    run_until_block();
   }
 }
 

@@ -305,6 +305,15 @@ class StoryRuntime {
   const StoryPortraitActorState& story_portrait_actor(
       std::int32_t slot) const noexcept;
   std::int32_t story_portrait_for_unit(std::uint16_t unit_id) const noexcept;
+  bool story_portrait_dismissal_active() const noexcept {
+    return story_portrait_dismissal_.active;
+  }
+  std::int32_t story_portrait_dismissal_slot() const noexcept {
+    return story_portrait_dismissal_.slot;
+  }
+  std::int32_t story_portrait_dismissal_frame() const noexcept {
+    return story_portrait_dismissal_.frame;
+  }
   std::int32_t story_text_row_count() const noexcept;
   const StoryTextRowState& story_text_row(std::int32_t index) const noexcept;
   bool story_text_wait_active() const noexcept { return story_text_wait_active_; }
@@ -562,6 +571,14 @@ class StoryRuntime {
     std::uint32_t next_tick_ms{0};
   };
 
+  struct StoryPortraitDismissalState {
+    bool active{false};
+    std::int32_t slot{-1};
+    std::uint16_t unit_id{0xffff};
+    std::int32_t frame{0};
+    std::uint32_t next_tick_ms{0};
+  };
+
   struct ScenarioSetupRecord {
     std::array<std::uint8_t, kScenarioRecordSize> bytes{};
   };
@@ -725,6 +742,8 @@ class StoryRuntime {
   void move_story_portrait_actor(std::uint16_t unit_id, std::int32_t x,
                                  std::int32_t y) noexcept;
   void advance_story_portrait_motion_tick() noexcept;
+  void begin_story_portrait_dismissal(std::uint16_t unit_id) noexcept;
+  void advance_story_portrait_dismissal_tick() noexcept;
   std::int32_t find_story_portrait_actor_slot(
       std::uint16_t unit_id) const noexcept;
   void apply_story_text_44(const Instruction& instruction) noexcept;
@@ -771,6 +790,7 @@ class StoryRuntime {
   std::vector<ExecutionFrame> execution_frames_;
   MotionState motion_;
   StoryPortraitMotionState story_portrait_motion_;
+  StoryPortraitDismissalState story_portrait_dismissal_;
   const Node* choice_node_{nullptr};
   std::vector<std::string> choice_options_;
   std::int32_t choice_hovered_{-1};

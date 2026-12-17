@@ -197,5 +197,38 @@ for (let step = 0; step < 20000 &&
   engine._cc_engine_update(now);
 }
 assert.equal(engine._cc_engine_story_unsupported_opcode(), -1);
+assert.equal(engine._cc_engine_queued_story_selector(), 3);
 
-console.log('PASS: real S_00 victory branch 1/9 crosses R_01 OPEN.AVI and chapter banner boundaries');
+const s01 = await readFile(
+  new URL('../public/assets/native-scene/S_01.eex', import.meta.url),
+);
+const s01Pointer = engine._malloc(s01.length);
+engine.HEAPU8.set(s01, s01Pointer);
+assert.equal(engine._cc_engine_story_load_queued(s01Pointer, s01.length), 1,
+  engine.UTF8ToString(engine._cc_engine_story_error()));
+engine._free(s01Pointer);
+
+for (let step = 0; step < 50000 &&
+     engine._cc_engine_story_unsupported_opcode() < 0 &&
+     engine._cc_engine_story_player_command_ready() === 0 &&
+     engine._cc_engine_queued_story_selector() < 0; step += 1) {
+  if (engine._cc_engine_story_dialogue_visible() !== 0) {
+    engine._cc_engine_story_advance();
+  }
+  now += 50;
+  engine._cc_engine_update(now);
+}
+assert.equal(engine._cc_engine_story_unsupported_opcode(), -1);
+assert.ok(
+  engine._cc_engine_story_player_command_ready() !== 0 ||
+    engine._cc_engine_queued_story_selector() >= 0,
+  JSON.stringify({
+    choiceVisible: engine._cc_engine_story_choice_visible(),
+    dialogueVisible: engine._cc_engine_story_dialogue_visible(),
+    textWait: engine._cc_engine_story_text_wait_active(),
+    playerCommandReady: engine._cc_engine_story_player_command_ready(),
+    queuedSelector: engine._cc_engine_queued_story_selector(),
+  }),
+);
+
+console.log('PASS: real S_00 victory branch crosses R_01 and enters S_01');

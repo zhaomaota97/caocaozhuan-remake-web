@@ -35,6 +35,9 @@ Copy-Item -LiteralPath (Join-Path $repositoryRoot 'data\mappings\native-ui-templ
   '-Wl,--export=cc_engine_story_portrait_actor_portrait' `
   '-Wl,--export=cc_engine_story_portrait_actor_x' `
   '-Wl,--export=cc_engine_story_portrait_actor_y' `
+  '-Wl,--export=cc_engine_story_portrait_dismissal_active' `
+  '-Wl,--export=cc_engine_story_portrait_dismissal_slot' `
+  '-Wl,--export=cc_engine_story_portrait_dismissal_frame' `
   '-Wl,--export=cc_engine_story_text_row_count' `
   '-Wl,--export=cc_engine_story_text_row_x' `
   '-Wl,--export=cc_engine_story_text_row_y' `
