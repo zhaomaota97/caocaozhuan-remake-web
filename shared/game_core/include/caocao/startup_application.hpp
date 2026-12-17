@@ -208,6 +208,12 @@ class StartupApplication {
   std::int32_t unit_info_item_detail_item_id() const noexcept {
     return unit_info_item_detail_item_id_;
   }
+  std::int32_t unit_info_item_detail_level() const noexcept {
+    return unit_info_item_detail_level_;
+  }
+  std::int32_t unit_info_item_detail_experience() const noexcept {
+    return unit_info_item_detail_experience_;
+  }
   bool unit_info_can_previous() const noexcept;
   bool unit_info_can_next() const noexcept;
   std::int32_t save_dialog_selected_row() const noexcept {
@@ -363,6 +369,8 @@ class StartupApplication {
   std::int32_t unit_info_pressed_item_{-1};
   bool unit_info_item_detail_open_{false};
   std::int32_t unit_info_item_detail_item_id_{-1};
+  std::int32_t unit_info_item_detail_level_{-1};
+  std::int32_t unit_info_item_detail_experience_{-1};
   std::int32_t native_dialog_parent_resource_{0};
   std::int32_t pending_save_action_{0};
   std::int32_t pending_save_slot_{-1};

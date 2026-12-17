@@ -263,6 +263,12 @@ try {
     const itemId = engine._cc_engine_story_character_byte(
       unitId, 0x2e + itemSlot * 3,
     ) & 0xff;
+    const level = engine._cc_engine_story_character_byte(
+      unitId, 0x2f + itemSlot * 3,
+    ) & 0xff;
+    const experience = engine._cc_engine_story_character_byte(
+      unitId, 0x30 + itemSlot * 3,
+    ) & 0xff;
     const tabX = engine._cc_engine_native_dialog_control_x(1029);
     const tabY = engine._cc_engine_native_dialog_control_y(1029);
     engine._cc_engine_set_pointer(
@@ -275,8 +281,13 @@ try {
       resource: engine._cc_engine_native_dialog_resource(),
       open: engine._cc_engine_unit_info_item_detail_open(),
       itemId: engine._cc_engine_unit_info_item_detail_item_id(),
+      level: engine._cc_engine_unit_info_item_detail_level(),
+      experience: engine._cc_engine_unit_info_item_detail_experience(),
       datasetOpen: canvas.dataset.unitInfoItemDetailOpen,
       datasetItemId: canvas.dataset.unitInfoItemDetailItemId,
+      datasetLevel: canvas.dataset.unitInfoItemDetailLevel,
+      datasetExperience: canvas.dataset.unitInfoItemDetailExperience,
+      datasetExperienceGauge: canvas.dataset.unitInfoItemDetailExperienceGauge,
     };
     const confirmX = engine._cc_engine_native_dialog_confirm_x();
     const confirmY = engine._cc_engine_native_dialog_confirm_y();
@@ -286,6 +297,8 @@ try {
     render();
     return {
       itemId,
+      level,
+      experience,
       opened,
       closed: {
         resource: engine._cc_engine_native_dialog_resource(),
@@ -297,12 +310,19 @@ try {
   });
   assert.deepEqual(unitInfoItemDetail, {
     itemId: unitInfoItemDetail.itemId,
+    level: unitInfoItemDetail.level,
+    experience: unitInfoItemDetail.experience,
     opened: {
       resource: 166,
       open: 1,
       itemId: unitInfoItemDetail.itemId,
+      level: unitInfoItemDetail.level,
+      experience: unitInfoItemDetail.experience,
       datasetOpen: '1',
       datasetItemId: String(unitInfoItemDetail.itemId),
+      datasetLevel: String(unitInfoItemDetail.level),
+      datasetExperience: String(unitInfoItemDetail.experience),
+      datasetExperienceGauge: '1',
     },
     closed: {
       resource: 166,

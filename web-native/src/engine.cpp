@@ -461,6 +461,16 @@ cc_engine_unit_info_item_detail_item_id() noexcept {
   return g_application.unit_info_item_detail_item_id();
 }
 
+EMSCRIPTEN_KEEPALIVE std::int32_t
+cc_engine_unit_info_item_detail_level() noexcept {
+  return g_application.unit_info_item_detail_level();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t
+cc_engine_unit_info_item_detail_experience() noexcept {
+  return g_application.unit_info_item_detail_experience();
+}
+
 EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_unit_info_can_previous() noexcept {
   return g_application.unit_info_can_previous() ? 1 : 0;
 }

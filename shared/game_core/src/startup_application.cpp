@@ -380,6 +380,8 @@ void StartupApplication::reset(std::uint32_t now_ms) noexcept {
   unit_info_pressed_item_ = -1;
   unit_info_item_detail_open_ = false;
   unit_info_item_detail_item_id_ = -1;
+  unit_info_item_detail_level_ = -1;
+  unit_info_item_detail_experience_ = -1;
   native_dialog_parent_resource_ = 0;
   pending_save_action_ = 0;
   pending_save_slot_ = -1;
@@ -580,6 +582,8 @@ void StartupApplication::open_native_dialog(std::int32_t resource) noexcept {
   unit_info_pressed_item_ = -1;
   unit_info_item_detail_open_ = false;
   unit_info_item_detail_item_id_ = -1;
+  unit_info_item_detail_level_ = -1;
+  unit_info_item_detail_experience_ = -1;
   native_dialog_parent_resource_ = 0;
   if (resource == kRosterOverviewDialog) rebuild_roster_overview();
   if (resource == kLoadDialog || resource == kSaveDialog) {
@@ -616,6 +620,8 @@ void StartupApplication::close_native_dialog() noexcept {
   unit_info_pressed_item_ = -1;
   unit_info_item_detail_open_ = false;
   unit_info_item_detail_item_id_ = -1;
+  unit_info_item_detail_level_ = -1;
+  unit_info_item_detail_experience_ = -1;
   native_dialog_parent_resource_ = 0;
 }
 
@@ -674,6 +680,8 @@ void StartupApplication::open_unit_info_from_roster(
   unit_info_pressed_item_ = -1;
   unit_info_item_detail_open_ = false;
   unit_info_item_detail_item_id_ = -1;
+  unit_info_item_detail_level_ = -1;
+  unit_info_item_detail_experience_ = -1;
   roster_overview_selected_row_ = row;
   keep_roster_overview_selection_visible();
 }
@@ -699,8 +707,14 @@ void StartupApplication::open_unit_info_item_detail(
   const auto item_id = story_.character_byte(
       unit_info_unit_id_, 0x2e + item_slot * 3);
   if (item_id < 0 || item_id >= 0x68) return;
+  const auto level = story_.character_byte(
+      unit_info_unit_id_, 0x2f + item_slot * 3);
+  const auto experience = story_.character_byte(
+      unit_info_unit_id_, 0x30 + item_slot * 3);
   unit_info_item_detail_open_ = true;
   unit_info_item_detail_item_id_ = item_id;
+  unit_info_item_detail_level_ = level;
+  unit_info_item_detail_experience_ = experience;
   native_dialog_hovered_control_ = -1;
   native_dialog_pressed_control_ = -1;
 }
@@ -709,6 +723,8 @@ void StartupApplication::close_unit_info_item_detail() noexcept {
   if (!unit_info_item_detail_open_) return;
   unit_info_item_detail_open_ = false;
   unit_info_item_detail_item_id_ = -1;
+  unit_info_item_detail_level_ = -1;
+  unit_info_item_detail_experience_ = -1;
   unit_info_pressed_item_ = -1;
   native_dialog_hovered_control_ = -1;
   native_dialog_pressed_control_ = -1;
@@ -730,6 +746,8 @@ void StartupApplication::close_native_top_dialog() noexcept {
     unit_info_pressed_item_ = -1;
     unit_info_item_detail_open_ = false;
     unit_info_item_detail_item_id_ = -1;
+    unit_info_item_detail_level_ = -1;
+    unit_info_item_detail_experience_ = -1;
     set_pointer(pointer_x_, pointer_y_);
     return;
   }

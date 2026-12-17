@@ -2219,6 +2219,7 @@ function drawNativeTreasureDetail(context, engine, scene, entry, options = {}) {
   const {
     discovered: discoveredOverride,
     amount = '1',
+    experience = null,
   } = options;
   const [windowWidth, windowHeight] =
     template.nativeWindowPixels ?? [308, 224];
@@ -2301,6 +2302,17 @@ function drawNativeTreasureDetail(context, engine, scene, entry, options = {}) {
   drawValue(1018, entry.price === null ? '--' : entry.price, 'right');
   drawValue(1025, discovered ? entry.effectText : '');
   drawValue(1455, discovered ? entry.additionalEffectText : '');
+  if (experience !== null) {
+    const gaugeRect = controls.get(1381)?.nativeRectPixels;
+    if (gaugeRect) {
+      nativeUnitInfoDrawProgressBar(
+        context, scene,
+        originX + gaugeRect[0], originY + gaugeRect[1],
+        gaugeRect[2], gaugeRect[3], [experience, 100, 100], 5,
+        { controlId: 1381, frameBefore: true, frameAfter: false },
+      );
+    }
+  }
   const descriptionRect = controls.get(1070)?.nativeRectPixels ?? [12, 102, 194, 84];
   if (discovered && entry.description) {
     nativeWrappedGlyphLines(
@@ -2334,16 +2346,22 @@ function drawNativeTreasureDetail(context, engine, scene, entry, options = {}) {
 
 function drawNativeUnitInfoItemDetail(context, engine, scene) {
   const itemId = engine._cc_engine_unit_info_item_detail_item_id();
+  const level = engine._cc_engine_unit_info_item_detail_level();
+  const experience = engine._cc_engine_unit_info_item_detail_experience();
   const entry = scene.nativeDialogs.itemCatalog.entries.find(
     (candidate) => candidate.id === itemId,
   );
   if (!entry) return false;
   drawNativeTreasureDetail(context, engine, scene, entry, {
     discovered: true,
-    amount: '1',
+    amount: String(level),
+    experience,
   });
   context.canvas.dataset.unitInfoItemDetailOpen = '1';
   context.canvas.dataset.unitInfoItemDetailItemId = String(itemId);
+  context.canvas.dataset.unitInfoItemDetailLevel = String(level);
+  context.canvas.dataset.unitInfoItemDetailExperience = String(experience);
+  context.canvas.dataset.unitInfoItemDetailExperienceGauge = '1';
   return true;
 }
 
