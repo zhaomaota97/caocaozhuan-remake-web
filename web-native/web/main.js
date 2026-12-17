@@ -427,6 +427,9 @@ async function start() {
     canvas.dataset.storyOpcode = String(engine._cc_engine_story_unsupported_opcode());
     canvas.dataset.windowWidth = String(canvas.width);
     canvas.dataset.windowHeight = String(canvas.height);
+    canvas.dataset.battleSelectedSlot = String(
+      engine._cc_engine_story_battle_selected_slot(),
+    );
   };
 
   const frame = (time) => {
@@ -473,7 +476,13 @@ async function start() {
       engine._cc_engine_set_pointer(-1, -1);
     }
   });
-  canvas.addEventListener("contextmenu", (event) => event.preventDefault());
+  canvas.addEventListener("contextmenu", (event) => {
+    event.preventDefault();
+    const point = canvasPointToClient(engine, event);
+    engine._cc_engine_set_pointer(point.x, point.y);
+    engine._cc_engine_story_pointer_secondary();
+    canvas.dataset.secondaryAction = "cancel";
+  });
   canvas.addEventListener("wheel", (event) => event.preventDefault(), { passive: false });
   window.addEventListener("blur", () => engine._cc_engine_set_focus(0));
   window.addEventListener("focus", () => engine._cc_engine_set_focus(1));

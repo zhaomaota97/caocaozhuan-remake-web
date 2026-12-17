@@ -30,6 +30,13 @@ The C++ core owns all transitions and input state. Browser autoplay policy may
 defer audible startup audio until the first user gesture; the pending native
 track is retained and resumed rather than replaced with different music.
 
+The same shared core now executes the native `R_00` story transaction, choice
+branching, `R_00 -> S_00` queue handoff, S_00 scenario expansion, the native
+story toolbar/dialogue panel and the first battlefield presentation. Battle
+interaction includes terrain-aware movement reachability, target-shape attack
+ranges, the native movement hatch, `MARK.E5` attack/hover cells, camera state,
+per-step movement animation and right-button movement cancellation.
+
 ## Build and verify
 
 ```powershell
@@ -48,8 +55,10 @@ Open `http://127.0.0.1:5175/`.
 
 ## Parity boundary
 
-The startup transaction and application-menu interaction above are implemented.
-The R_00 story runtime, S_00 battlefield, battle HUD, action menus, all later
-modal controllers, save data and full scenario resource decoding are not yet
-ported into this new target. They must be added to `shared/game_core`; they must
-not be reimplemented in JavaScript or copied from the previous Web code.
+The startup transaction, application menu, R_00 opening story, S_00 scenario
+setup and initial battle selection path above are implemented. The post-move
+action menu, combat resolution and its information panels, later scenarios,
+full modal controllers, save/load and the remaining resource-backed effects
+are not yet ported into this target. They must be added to `shared/game_core`;
+they must not be reimplemented in JavaScript or copied from the previous Web
+code.

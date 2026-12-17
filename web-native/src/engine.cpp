@@ -407,6 +407,15 @@ void cc_engine_story_set_battle_map(std::uint16_t width,
   g_application.story().set_battle_map(width, height);
 }
 
+std::int32_t cc_engine_story_load_battle_terrain(
+    const std::uint8_t* data, std::int32_t size, std::uint16_t width,
+    std::uint16_t height) noexcept {
+  return g_application.story().load_battle_terrain(
+             data, static_cast<std::size_t>(size), width, height)
+             ? 1
+             : 0;
+}
+
 std::int32_t cc_engine_story_battle_width() noexcept {
   return g_application.story().battle_width();
 }
@@ -492,6 +501,58 @@ std::int32_t cc_engine_story_battle_actor_equipment(std::int32_t slot,
 
 std::int32_t cc_engine_story_battle_occupancy(std::int32_t index) noexcept {
   return g_application.story().battle_occupancy(index);
+}
+
+std::int32_t cc_engine_story_battle_hover_x() noexcept {
+  return g_application.story().battle_hover_x();
+}
+
+std::int32_t cc_engine_story_battle_hover_y() noexcept {
+  return g_application.story().battle_hover_y();
+}
+
+std::int32_t cc_engine_story_battle_hover_slot() noexcept {
+  return g_application.story().battle_hover_slot();
+}
+
+std::int32_t cc_engine_story_battle_selected_slot() noexcept {
+  return g_application.story().battle_selected_slot();
+}
+
+std::int32_t cc_engine_story_battle_phase() noexcept {
+  return g_application.story().battle_phase();
+}
+
+std::int32_t cc_engine_story_battle_camera_x() noexcept {
+  return g_application.story().battle_camera_x();
+}
+
+std::int32_t cc_engine_story_battle_camera_y() noexcept {
+  return g_application.story().battle_camera_y();
+}
+
+std::int32_t cc_engine_story_battle_move_cell(std::int32_t index) noexcept {
+  return g_application.story().battle_move_cell(index);
+}
+
+std::int32_t cc_engine_story_battle_attack_cell(std::int32_t index) noexcept {
+  return g_application.story().battle_attack_cell(index);
+}
+
+std::int32_t cc_engine_story_battle_actor_draw_x(std::int32_t slot) noexcept {
+  return g_application.story().battle_actor_draw_x(slot);
+}
+
+std::int32_t cc_engine_story_battle_actor_draw_y(std::int32_t slot) noexcept {
+  return g_application.story().battle_actor_draw_y(slot);
+}
+
+std::int32_t cc_engine_story_battle_actor_frame(std::int32_t slot) noexcept {
+  return g_application.story().battle_actor_frame(slot);
+}
+
+void cc_engine_story_pointer_secondary() noexcept {
+  g_application.story().pointer_secondary();
 }
 
 std::int32_t cc_engine_take_audio() noexcept {

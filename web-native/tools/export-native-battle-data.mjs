@@ -105,9 +105,55 @@ if (movementJson.length !== 0x35) {
 }
 const movement = Buffer.from(movementJson.map(row => row.baseMove & 0xff));
 
+const terrainJson = JSON.parse(await readFile(
+  new URL("data/rules/terrain-movement.json", root),
+  "utf8",
+));
+if (terrainJson.length !== 27) {
+  throw new Error(`Expected 27 terrain movement rows, got ${terrainJson.length}`);
+}
+const terrainCosts = Buffer.concat(terrainJson.map((row, index) => {
+  if (row.movementType !== index || row.costs.length !== 30) {
+    throw new Error(`Invalid terrain movement row ${index}`);
+  }
+  return Buffer.from(row.costs.map(value => value & 0xff));
+}));
+
+const classRangeJson = JSON.parse(await readFile(
+  new URL("data/rules/class-attack-ranges.json", root),
+  "utf8",
+));
+if (classRangeJson.length !== 0x35) {
+  throw new Error(`Expected 53 attack ranges, got ${classRangeJson.length}`);
+}
+const classRanges = Buffer.from(classRangeJson.map(row => row.range & 0xff));
+
+const targetShapeJson = JSON.parse(await readFile(
+  new URL("data/rules/target-shapes.json", root),
+  "utf8",
+));
+if (targetShapeJson.shapes.length !== 16) {
+  throw new Error(`Expected 16 target shapes, got ${targetShapeJson.shapes.length}`);
+}
+const shapeParts = [];
+for (let index = 0; index < targetShapeJson.shapes.length; index += 1) {
+  const shape = targetShapeJson.shapes[index];
+  if (shape.id !== index) throw new Error(`Invalid target shape id ${shape.id}`);
+  const shapeHeader = Buffer.alloc(3);
+  shapeHeader[0] = shape.fullMap ? 1 : 0;
+  shapeHeader.writeUInt16LE(shape.offsets.length, 1);
+  const offsets = Buffer.alloc(shape.offsets.length * 2);
+  shape.offsets.forEach(([dx, dy], offsetIndex) => {
+    offsets.writeInt8(dx, offsetIndex * 2);
+    offsets.writeInt8(dy, offsetIndex * 2 + 1);
+  });
+  shapeParts.push(shapeHeader, offsets);
+}
+const targetShapes = Buffer.concat(shapeParts);
+
 const header = Buffer.alloc(24);
 header.write("CCBD", 0, "ascii");
-header.writeUInt16LE(1, 4);
+header.writeUInt16LE(2, 4);
 header.writeUInt16LE(0x200, 6);
 header.writeUInt16LE(0x48, 8);
 header.writeUInt16LE(0x35, 10);
@@ -115,10 +161,13 @@ header.writeUInt16LE(0x1b, 12);
 header.writeUInt16LE(0x68, 14);
 header.writeUInt16LE(8, 16);
 header.writeUInt16LE(0x35, 18);
-header.writeUInt16LE(0, 20);
-header.writeUInt16LE(0, 22);
+header.writeUInt16LE(27, 20);
+header.writeUInt16LE(0x35, 22);
 
-const output = Buffer.concat([header, characters, classGrowth, items, movement]);
+const output = Buffer.concat([
+  header, characters, classGrowth, items, movement,
+  terrainCosts, classRanges, targetShapes,
+]);
 const destination = new URL("web-native/public/assets/native-scene/battle-data.bin", root);
 await writeFile(destination, output);
 console.log(`Wrote ${output.length} native battle bytes to ${destination.pathname}`);

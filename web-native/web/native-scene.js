@@ -242,6 +242,26 @@ function unitMovementFrames(bytes, palette) {
   });
 }
 
+function checkerHatch(rgb) {
+  const canvas = document.createElement("canvas");
+  canvas.width = BATTLE_TILE;
+  canvas.height = BATTLE_TILE;
+  const context = canvas.getContext("2d");
+  const image = context.createImageData(BATTLE_TILE, BATTLE_TILE);
+  for (let y = 0; y < BATTLE_TILE; y += 1) {
+    for (let x = 0; x < BATTLE_TILE; x += 1) {
+      if (((x + y) & 1) !== 0) continue;
+      const offset = (y * BATTLE_TILE + x) * 4;
+      image.data[offset] = rgb[0];
+      image.data[offset + 1] = rgb[1];
+      image.data[offset + 2] = rgb[2];
+      image.data[offset + 3] = 255;
+    }
+  }
+  context.putImageData(image, 0, 0);
+  return canvas;
+}
+
 function portraitCanvas(face, palette) {
   return indexedCanvas(base64Bytes(face.pixelsBase64), 64, 80, palette, 0);
 }
@@ -258,6 +278,25 @@ export async function loadNativeScene(engine) {
     engine._free(battleDataPointer);
   }
   engine._cc_engine_story_set_battle_map(20, 20);
+  const terrain = await loadBytes('S_00-terrain.bin');
+  if (terrain.length < 4) throw new Error('S_00 terrain header is truncated');
+  const terrainWidth = terrain[0] | (terrain[1] << 8);
+  const terrainHeight = terrain[2] | (terrain[3] << 8);
+  if (terrain.length !== 4 + terrainWidth * terrainHeight) {
+    throw new Error(`Unexpected S_00 terrain length ${terrain.length}`);
+  }
+  const terrainPointer = engine._malloc(terrainWidth * terrainHeight);
+  try {
+    engine.HEAPU8.set(terrain.subarray(4), terrainPointer);
+    if (engine._cc_engine_story_load_battle_terrain(
+      terrainPointer,
+      terrainWidth * terrainHeight,
+      terrainWidth,
+      terrainHeight,
+    ) === 0) throw new Error('Unable to load native S_00 terrain');
+  } finally {
+    engine._free(terrainPointer);
+  }
   const names = [
     "Mmap_0070.bin", "Pmpalet_0070.bin", "Mark.e5", "portraits.json",
     "dialog-glyphs.json", "name-glyphs.json", "Pmapobj_0000.bin",
@@ -350,6 +389,9 @@ export async function loadNativeScene(engine) {
     nameFont: makeGlyphFont(nameGlyphs),
     getActorBank,
     getBattleActorBank,
+    moveHatch: checkerHatch(paletteRgb(palette, 0x5a)),
+    attackCursor: indexedTile(mark, 0x0cc0, 48, 48, palette, 0),
+    hoverCursor: indexedTile(mark, 0x1ec0, 48, 48, palette, 0),
     toolbar: {
       disabledStrip,
       strip,
@@ -589,32 +631,6 @@ function drawChoice(context, engine, scene, clientX, clientY) {
   }
 }
 
-function initialBattleFocus(engine) {
-  const scan = (start, end) => {
-    for (let slot = start; slot < end; slot += 1) {
-      if (engine._cc_engine_story_battle_actor_status(slot) !== 2) continue;
-      const x = engine._cc_engine_story_battle_actor_x(slot);
-      const y = engine._cc_engine_story_battle_actor_y(slot);
-      if (x < BATTLE_MAP_WIDTH && y < BATTLE_MAP_HEIGHT) return { x, y };
-    }
-    return null;
-  };
-  return scan(0, 0x0f) ?? scan(0x0f, 0x23) ?? scan(0x23, 0x73);
-}
-
-function initialBattleCamera(engine) {
-  const focus = initialBattleFocus(engine);
-  if (!focus) return { x: 0, y: 0 };
-  const visibleColumns = Math.trunc(BATTLE_VIEW_WIDTH / BATTLE_TILE);
-  const visibleRows = Math.trunc(BATTLE_VIEW_HEIGHT / BATTLE_TILE);
-  const maxX = Math.max(0, BATTLE_MAP_WIDTH * BATTLE_TILE - BATTLE_VIEW_WIDTH);
-  const maxY = Math.max(0, BATTLE_MAP_HEIGHT * BATTLE_TILE - BATTLE_VIEW_HEIGHT);
-  return {
-    x: Math.max(0, Math.min(maxX, (focus.x - Math.trunc(visibleColumns / 2)) * BATTLE_TILE)),
-    y: Math.max(0, Math.min(maxY, (focus.y - Math.trunc(visibleRows / 2)) * BATTLE_TILE)),
-  };
-}
-
 function battleIdleFrame(direction, phase) {
   const group = direction === 0 ? 1 : direction === 1 || direction === 3 ? 2 : 0;
   return group * 2 + (phase & 1);
@@ -626,7 +642,10 @@ function drawBattlefield(context, engine, scene, clientX, clientY, storyActorIds
     context.fillRect(clientX, clientY + 40, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
     return [];
   }
-  const camera = initialBattleCamera(engine);
+  const camera = {
+    x: engine._cc_engine_story_battle_camera_x(),
+    y: engine._cc_engine_story_battle_camera_y(),
+  };
   context.save();
   context.beginPath();
   context.rect(clientX, clientY + 40, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
@@ -638,6 +657,34 @@ function drawBattlefield(context, engine, scene, clientX, clientY, storyActorIds
     scene.battleMap.naturalWidth,
     scene.battleMap.naturalHeight,
   );
+
+  const battlePhase = engine._cc_engine_story_battle_phase();
+  const battleWidth = engine._cc_engine_story_battle_width();
+  const battleHeight = engine._cc_engine_story_battle_height();
+  if (battlePhase === 1) {
+    for (let y = 0; y < battleHeight; y += 1) {
+      for (let x = 0; x < battleWidth; x += 1) {
+        const index = y * battleWidth + x;
+        const drawX = clientX + x * BATTLE_TILE - camera.x;
+        const drawY = clientY + 40 + y * BATTLE_TILE - camera.y;
+        if (engine._cc_engine_story_battle_move_cell(index) !== 0) {
+          context.drawImage(scene.moveHatch, drawX, drawY);
+        }
+        if (engine._cc_engine_story_battle_attack_cell(index) !== 0) {
+          context.drawImage(scene.attackCursor, drawX, drawY);
+        }
+      }
+    }
+  }
+  const hoverX = engine._cc_engine_story_battle_hover_x();
+  const hoverY = engine._cc_engine_story_battle_hover_y();
+  if (hoverX >= 0 && hoverY >= 0 && hoverX < battleWidth && hoverY < battleHeight) {
+    context.drawImage(
+      scene.hoverCursor,
+      clientX + hoverX * BATTLE_TILE - camera.x,
+      clientY + 40 + hoverY * BATTLE_TILE - camera.y,
+    );
+  }
   context.restore();
 
   const actors = [];
@@ -645,21 +692,25 @@ function drawBattlefield(context, engine, scene, clientX, clientY, storyActorIds
     if (engine._cc_engine_story_battle_actor_status(slot) !== 2) continue;
     const unit = engine._cc_engine_story_battle_actor_unit(slot);
     if (storyActorIds.has(unit)) continue;
-    const x = engine._cc_engine_story_battle_actor_x(slot);
-    const y = engine._cc_engine_story_battle_actor_y(slot);
-    if (x >= BATTLE_MAP_WIDTH || y >= BATTLE_MAP_HEIGHT) continue;
+    const drawX = engine._cc_engine_story_battle_actor_draw_x(slot);
+    const drawY = engine._cc_engine_story_battle_actor_draw_y(slot);
+    if (drawX < 0 || drawY < 0 || drawX >= BATTLE_MAP_WIDTH * BATTLE_TILE ||
+        drawY >= BATTLE_MAP_HEIGHT * BATTLE_TILE) continue;
     const resource = engine._cc_engine_story_battle_actor_resource(slot);
     const frames = scene.getBattleActorBank(resource);
     if (!frames) continue;
     actors.push({
-      x: x * BATTLE_TILE - camera.x,
-      y: y * BATTLE_TILE - camera.y,
-      depth: y * BATTLE_TILE,
+      slot,
+      x: drawX - camera.x,
+      y: drawY - camera.y,
+      depth: drawY,
       direction: engine._cc_engine_story_battle_actor_direction(slot),
       flags: engine._cc_engine_story_battle_actor_flags(slot),
+      frame: engine._cc_engine_story_battle_actor_frame(slot),
       frames,
     });
   }
+  actors.sort((left, right) => left.depth - right.depth);
   return actors;
 }
 
@@ -710,9 +761,12 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
   }
   const phase = Math.trunc(performance.now() / 250);
   for (const actor of battleActors) {
-    const frame = actor.frames[battleIdleFrame(actor.direction, phase)];
+    const frameIndex = actor.frame >= 0
+      ? actor.frame
+      : battleIdleFrame(actor.direction, phase);
+    const frame = actor.frames[frameIndex];
     if (!frame) continue;
-    const mirrored = (actor.flags & 8) !== 0 && [4, 5, 8].includes(battleIdleFrame(actor.direction, phase));
+    const mirrored = (actor.flags & 8) !== 0 && [4, 5, 8].includes(frameIndex);
     if (mirrored) {
       context.save();
       context.translate(clientX + actor.x + BATTLE_TILE, clientY + 40 + actor.y);
@@ -727,6 +781,11 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
   context.canvas.dataset.sceneMode = String(sceneMode);
   context.canvas.dataset.battleActors = String(battleActors.length);
   context.canvas.dataset.battleMapReady = scene.battleMap ? '1' : '0';
+  context.canvas.dataset.battlePhase = String(engine._cc_engine_story_battle_phase());
+  context.canvas.dataset.battleCameraX = String(engine._cc_engine_story_battle_camera_x());
+  context.canvas.dataset.battleCameraY = String(engine._cc_engine_story_battle_camera_y());
+  context.canvas.dataset.battleHoverX = String(engine._cc_engine_story_battle_hover_x());
+  context.canvas.dataset.battleHoverY = String(engine._cc_engine_story_battle_hover_y());
   drawDialogue(context, engine, scene, clientX, clientY);
   drawChoice(context, engine, scene, clientX, clientY);
 }

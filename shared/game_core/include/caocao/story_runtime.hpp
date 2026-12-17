@@ -101,6 +101,8 @@ class StoryRuntime {
   bool load_battle_data(const std::uint8_t* data, std::size_t size,
                         std::string* error = nullptr);
   void set_battle_map(std::uint16_t width, std::uint16_t height) noexcept;
+  bool load_battle_terrain(const std::uint8_t* data, std::size_t size,
+                           std::uint16_t width, std::uint16_t height) noexcept;
   bool load_continuation(const std::uint8_t* data, std::size_t size,
                          std::string* error = nullptr);
   void reset() noexcept;
@@ -110,6 +112,7 @@ class StoryRuntime {
   void set_pointer(std::int32_t client_x, std::int32_t client_y) noexcept;
   void pointer_down() noexcept;
   void pointer_up() noexcept;
+  void pointer_secondary() noexcept;
 
   bool loaded() const noexcept { return loaded_; }
   bool started() const noexcept { return started_; }
@@ -131,6 +134,18 @@ class StoryRuntime {
   std::uint8_t battle_occupancy(std::int32_t index) const noexcept;
   std::int32_t battle_width() const noexcept { return battle_width_; }
   std::int32_t battle_height() const noexcept { return battle_height_; }
+  std::int32_t battle_hover_x() const noexcept { return battle_hover_x_; }
+  std::int32_t battle_hover_y() const noexcept { return battle_hover_y_; }
+  std::int32_t battle_hover_slot() const noexcept { return battle_hover_slot_; }
+  std::int32_t battle_selected_slot() const noexcept { return battle_selected_slot_; }
+  std::int32_t battle_phase() const noexcept { return battle_phase_; }
+  std::int32_t battle_camera_x() const noexcept { return battle_camera_x_; }
+  std::int32_t battle_camera_y() const noexcept { return battle_camera_y_; }
+  std::int32_t battle_move_cell(std::int32_t index) const noexcept;
+  std::int32_t battle_attack_cell(std::int32_t index) const noexcept;
+  std::int32_t battle_actor_draw_x(std::int32_t slot) const noexcept;
+  std::int32_t battle_actor_draw_y(std::int32_t slot) const noexcept;
+  std::int32_t battle_actor_frame(std::int32_t slot) const noexcept;
   std::uint32_t scenario_record_unit_id(std::int32_t index) const noexcept;
   std::uint32_t party_identity(std::int32_t index) const noexcept;
   bool party_selection_pending() const noexcept { return party_selection_pending_; }
@@ -247,6 +262,19 @@ class StoryRuntime {
   bool condition_true(const Instruction& condition) noexcept;
   void execute_instruction(const Instruction& instruction) noexcept;
   void rebuild_battle_actors() noexcept;
+  void reset_battle_interaction() noexcept;
+  void initialize_battle_camera() noexcept;
+  void update_battle_camera(std::uint8_t direction) noexcept;
+  void update_battle_interaction() noexcept;
+  void select_battle_actor(std::int32_t slot) noexcept;
+  void begin_battle_movement(std::int32_t x, std::int32_t y) noexcept;
+  void finish_battle_movement_step() noexcept;
+  void cancel_battle_interaction() noexcept;
+  std::uint8_t battle_movement_budget(std::int32_t slot) const noexcept;
+  std::uint8_t battle_terrain_cost(std::int32_t slot,
+                                   std::uint8_t terrain) const noexcept;
+  bool battle_actor_has_equipment_category(std::int32_t slot,
+                                           std::uint8_t category) const noexcept;
   void apply_class_level(std::array<std::uint8_t, 0x48>* character,
                          std::uint16_t unit_id, std::uint8_t class_value,
                          std::uint8_t level) noexcept;
@@ -324,7 +352,34 @@ class StoryRuntime {
   std::array<std::array<std::uint8_t, 0x1b>, 0x35> class_growth_{};
   std::array<std::array<std::uint8_t, 8>, 0x68> equipment_items_{};
   std::array<std::uint8_t, 0x35> class_movement_{};
+  std::array<std::array<std::uint8_t, 30>, 27> terrain_movement_{};
+  std::array<std::uint8_t, 0x35> class_attack_ranges_{};
+  std::array<std::vector<std::array<std::int8_t, 2>>, 16> target_shapes_{};
+  std::array<bool, 16> target_shape_full_{};
   std::vector<std::uint8_t> battle_occupancy_;
+  std::vector<std::uint8_t> battle_terrain_;
+  std::vector<std::uint8_t> battle_move_cells_;
+  std::vector<std::uint8_t> battle_move_costs_;
+  std::vector<std::uint8_t> battle_attack_cells_;
+  std::vector<std::uint8_t> battle_path_;
+  std::size_t battle_path_offset_{0};
+  std::size_t battle_step_frame_{0};
+  std::int32_t battle_hover_x_{-1};
+  std::int32_t battle_hover_y_{-1};
+  std::int32_t battle_hover_slot_{-1};
+  std::int32_t battle_selected_slot_{-1};
+  std::int32_t battle_phase_{0};
+  std::int32_t battle_camera_x_{0};
+  std::int32_t battle_camera_y_{0};
+  std::int32_t battle_origin_x_{0};
+  std::int32_t battle_origin_y_{0};
+  std::uint8_t battle_origin_direction_{2};
+  std::int32_t battle_destination_x_{0};
+  std::int32_t battle_destination_y_{0};
+  std::int32_t battle_actor_draw_x_{0};
+  std::int32_t battle_actor_draw_y_{0};
+  std::int32_t battle_actor_frame_{0};
+  std::uint32_t battle_next_tick_ms_{0};
   std::uint16_t battle_width_{0};
   std::uint16_t battle_height_{0};
   bool battle_data_loaded_{false};
