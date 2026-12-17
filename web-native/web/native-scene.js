@@ -109,22 +109,24 @@ function buildPaletteLookup(palette) {
 
 function flashPaletteIndex(index, strength, palette, lookup) {
   if (index === 0) return 0;
+  const offset = index * 3;
   return lookup[
-    Math.min(15, palette[index * 3] + strength) * 256 +
-    Math.min(15, palette[index * 3 + 1] + strength) * 16 +
-    Math.min(15, palette[index * 3 + 2] + strength)
+    Math.min(15, (palette[offset] >> 4) + strength) * 256 +
+    Math.min(15, (palette[offset + 1] >> 4) + strength) * 16 +
+    Math.min(15, (palette[offset + 2] >> 4) + strength)
   ];
 }
 
 function statusPaletteIndex(index, palette, lookup) {
   if (index === 0) return 0;
+  const offset = index * 3;
   const adjust = (value, parameter) => parameter < 8
     ? Math.max(0, value - (7 - parameter) * 2)
     : Math.min(15, value + parameter * 2 - 14);
   return lookup[
-    adjust(palette[index * 3], 4) * 256 +
-    adjust(palette[index * 3 + 1], 15) * 16 +
-    adjust(palette[index * 3 + 2], 15)
+    adjust(palette[offset] >> 4, 4) * 256 +
+    adjust(palette[offset + 1] >> 4, 15) * 16 +
+    adjust(palette[offset + 2] >> 4, 15)
   ];
 }
 
@@ -853,9 +855,23 @@ export async function loadNativeScene(engine) {
   const environmentRadioDiff = imagePatchDiff(
     environmentClient, 104, 185, environmentClient, 44, 185, 13, 13,
   );
-  const facePaletteRecord = portraits.palettes.find((row) => row.file === "Pmpalet.e5" && row.index === 0);
-  const portraitPalette = hexBytes(facePaletteRecord.nativeBgrBase64);
-  const paletteLookup = buildPaletteLookup(palette);
+  const portraitPaletteRecords = new Map(
+    portraits.palettes.map((row) => [`${row.file}:${row.index}`, row]),
+  );
+  const portraitPaletteCache = new Map();
+  const portraitPaletteForMap = (mapId) => {
+    if (!portraitPaletteCache.has(mapId)) {
+      const record = portraitPaletteRecords.get(`Spalet.e5:${mapId}`)
+        ?? portraitPaletteRecords.get('Pmpalet.e5:0');
+      if (!record) throw new Error('Native portrait palette bank is incomplete');
+      portraitPaletteCache.set(mapId, base64Bytes(record.nativeBgrBase64));
+    }
+    return portraitPaletteCache.get(mapId);
+  };
+  let activePalette = palette;
+  let activePaletteLookup = buildPaletteLookup(activePalette);
+  let activePortraitPalette = portraitPaletteForMap(0);
+  let sceneDerivedAssets = null;
   const resources = new Map();
   [0, 1, 314, 315, 338, 339, 340, 341].forEach((resource, index) => {
     resources.set(resource, loaded[6 + index]);
@@ -866,7 +882,7 @@ export async function loadNativeScene(engine) {
     if (!pair) return null;
     const resource = direction === 0 ? pair[1] : pair[0];
     if (!actorBankCache.has(resource)) {
-      actorBankCache.set(resource, actorFrames(resources.get(resource), palette));
+      actorBankCache.set(resource, actorFrames(resources.get(resource), activePalette));
     }
     return { frames: actorBankCache.get(resource), mirrored: (direction & 1) !== 0 };
   };
@@ -886,15 +902,66 @@ export async function loadNativeScene(engine) {
   const attackFrameCache = new Map();
   const specialFrameCache = new Map();
   const battleActorBankCache = new Map();
+  const portraitCache = new Map();
   const getBattleActorBank = (resource) => {
     if (!movementContainer || resource >= movementContainer.count) return null;
     if (!battleActorBankCache.has(resource)) {
       battleActorBankCache.set(
         resource,
-        unitMovementFrames(readE5Resource(movementContainer, resource), palette),
+        unitMovementFrames(readE5Resource(movementContainer, resource), activePalette),
       );
     }
     return battleActorBankCache.get(resource);
+  };
+  const buildSceneDerivedAssets = () => {
+    const targetPanelResources = targetPanelData.resources.map((row) => ({
+      ...row,
+      image: indexedCanvas(
+        base64Bytes(row.base64),
+        row.width,
+        row.height,
+        activePalette,
+        0,
+      ),
+    }));
+    return {
+      panelTile: indexedTile(mark, 0x18dc0, 48, 48, activePalette, 0),
+      choiceTile: indexedTile(mark, 0x1abc0, 48, 48, activePalette, 0),
+      tailRight: indexedTile(mark, 0x199c0, 16, 16, activePalette, 0),
+      tailLeft: indexedTile(mark, 0x198c0, 16, 16, activePalette, 0),
+      leftCap: indexedTile(mark, 0x19ac0, 16, 64, activePalette, 0),
+      rightCap: indexedTile(mark, 0x19ec0, 16, 64, activePalette, 0),
+      moveHatch: checkerHatch(paletteRgb(activePalette, 0x5a)),
+      attackCursor: indexedTile(mark, 0x0cc0, 48, 48, activePalette, 0),
+      hoverCursor: indexedTile(mark, 0x1ec0, 48, 48, activePalette, 0),
+      targetPanelResources,
+      toolbar: {
+        disabledStrip,
+        strip,
+        indicatorLeft,
+        indicatorRight,
+        header: patternCanvas(hexBytes(headerPatterns.background.bytesHex), 8, 18, activePalette),
+        progressLow: patternCanvas(hexBytes(headerPatterns.simpleProgress.low.bytesHex), 8, 8, activePalette),
+        progressMid: patternCanvas(hexBytes(headerPatterns.simpleProgress.mid.bytesHex), 8, 8, activePalette),
+        progressHigh: patternCanvas(hexBytes(headerPatterns.simpleProgress.high.bytesHex), 8, 8, activePalette),
+      },
+    };
+  };
+  const getSceneDerivedAssets = () => {
+    if (!sceneDerivedAssets) sceneDerivedAssets = buildSceneDerivedAssets();
+    return sceneDerivedAssets;
+  };
+  const activateScenePalette = (nativePalette, mapId) => {
+    nativeScenePalette = Uint8Array.from(nativePalette);
+    activePalette = Uint8Array.from(nativePalette, (value) => (value & 0x0f) << 4);
+    activePaletteLookup = buildPaletteLookup(activePalette);
+    activePortraitPalette = portraitPaletteForMap(mapId);
+    actorBankCache.clear();
+    battleActorBankCache.clear();
+    attackFrameCache.clear();
+    specialFrameCache.clear();
+    portraitCache.clear();
+    sceneDerivedAssets = null;
   };
   const loadMapMetadata = () => {
     if (!mapMetadataPromise) {
@@ -1013,7 +1080,7 @@ export async function loadNativeScene(engine) {
         engine._free(terrainPointer);
       }
       if (battleMapRequestedId !== mapId) return false;
-      nativeScenePalette = persistentNative;
+      activateScenePalette(persistentNative, mapId);
       battleMap = canvas;
       battleMapId = mapId;
       battleTerrain = {
@@ -1040,7 +1107,12 @@ export async function loadNativeScene(engine) {
     ]).then(() => true);
   };
   return {
-    palette,
+    get palette() {
+      return activePalette;
+    },
+    get nativeScenePalette() {
+      return nativeScenePalette;
+    },
     nativeDialogs: {
       versionInfoClient,
       versionInfoCaptionActive,
@@ -1070,30 +1142,37 @@ export async function loadNativeScene(engine) {
       return actionMenu;
     },
     ensureBattleResources,
-    panelTile: indexedTile(mark, 0x18dc0, 48, 48, palette, 0),
-    choiceTile: indexedTile(mark, 0x1abc0, 48, 48, palette, 0),
-    tailRight: indexedTile(mark, 0x199c0, 16, 16, palette, 0),
-    tailLeft: indexedTile(mark, 0x198c0, 16, 16, palette, 0),
-    leftCap: indexedTile(mark, 0x19ac0, 16, 64, palette, 0),
-    rightCap: indexedTile(mark, 0x19ec0, 16, 64, palette, 0),
+    get panelTile() {
+      return getSceneDerivedAssets().panelTile;
+    },
+    get choiceTile() {
+      return getSceneDerivedAssets().choiceTile;
+    },
+    get tailRight() {
+      return getSceneDerivedAssets().tailRight;
+    },
+    get tailLeft() {
+      return getSceneDerivedAssets().tailLeft;
+    },
+    get leftCap() {
+      return getSceneDerivedAssets().leftCap;
+    },
+    get rightCap() {
+      return getSceneDerivedAssets().rightCap;
+    },
     faces: new Map(portraits.faces.map((face) => [face.index, face])),
-    portraitPalette: palette,
-    portraitCache: new Map(),
+    get portraitPalette() {
+      return activePortraitPalette;
+    },
+    portraitCache,
     dialogFont: makeGlyphFont(dialogGlyphs),
     nameFont: makeGlyphFont(nameGlyphs),
     targetPanel: {
       characters: new Map(targetPanelData.characters.map((row) => [row.id, hexBytes(row.raw)])),
       classes: new Map(targetPanelData.classes.map((row) => [row.classId, hexBytes(row.raw)])),
-      resources: targetPanelData.resources.map((row) => ({
-        ...row,
-        image: indexedCanvas(
-          base64Bytes(row.base64),
-          row.width,
-          row.height,
-          palette,
-          0,
-        ),
-      })),
+      get resources() {
+        return getSceneDerivedAssets().targetPanelResources;
+      },
     },
     get targetResultFrame() {
       return targetResultFrame;
@@ -1110,7 +1189,7 @@ export async function loadNativeScene(engine) {
         const raw = readE5Resource(attackContainer, resource);
         const offset = ((bank & 3) * 4 + (frame & 3)) * 64 * 64;
         const canvas = indexedSpriteCanvas(
-          raw, offset, 64, 64, palette, paletteLookup, flashStages, false,
+          raw, offset, 64, 64, activePalette, activePaletteLookup, flashStages, false,
         );
         if (!canvas) return null;
         attackFrameCache.set(key, canvas);
@@ -1124,7 +1203,7 @@ export async function loadNativeScene(engine) {
         const raw = readE5Resource(specialContainer, resource);
         const canvas = indexedSpriteCanvas(
           raw, frame * BATTLE_TILE * BATTLE_TILE,
-          BATTLE_TILE, BATTLE_TILE, palette, paletteLookup,
+          BATTLE_TILE, BATTLE_TILE, activePalette, activePaletteLookup,
           flashStages, critical,
         );
         if (!canvas) return null;
@@ -1135,19 +1214,20 @@ export async function loadNativeScene(engine) {
     getBattleSpecialPixels(resource) {
       return specialContainer ? readE5Resource(specialContainer, resource) : null;
     },
-    paletteLookup,
-    moveHatch: checkerHatch(paletteRgb(palette, 0x5a)),
-    attackCursor: indexedTile(mark, 0x0cc0, 48, 48, palette, 0),
-    hoverCursor: indexedTile(mark, 0x1ec0, 48, 48, palette, 0),
-    toolbar: {
-      disabledStrip,
-      strip,
-      indicatorLeft,
-      indicatorRight,
-      header: patternCanvas(hexBytes(headerPatterns.background.bytesHex), 8, 18, palette),
-      progressLow: patternCanvas(hexBytes(headerPatterns.simpleProgress.low.bytesHex), 8, 8, palette),
-      progressMid: patternCanvas(hexBytes(headerPatterns.simpleProgress.mid.bytesHex), 8, 8, palette),
-      progressHigh: patternCanvas(hexBytes(headerPatterns.simpleProgress.high.bytesHex), 8, 8, palette),
+    get paletteLookup() {
+      return activePaletteLookup;
+    },
+    get moveHatch() {
+      return getSceneDerivedAssets().moveHatch;
+    },
+    get attackCursor() {
+      return getSceneDerivedAssets().attackCursor;
+    },
+    get hoverCursor() {
+      return getSceneDerivedAssets().hoverCursor;
+    },
+    get toolbar() {
+      return getSceneDerivedAssets().toolbar;
     },
   };
 }

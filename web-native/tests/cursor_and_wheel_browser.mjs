@@ -83,6 +83,12 @@ try {
   assert.equal(battleState.dialogue, 0);
   assert.equal(battleState.ai, 0);
   assert.ok(battleState.width >= 14 && battleState.height >= 10);
+  await page.waitForFunction(() => window.caocaoWebTarget.scene.battleMap !== null);
+  await page.evaluate(() => window.caocaoWebTarget.render());
+  assert.equal(
+    await page.locator('#game-window').getAttribute('data-battle-map-ready'),
+    '1',
+  );
 
   const center = await page.evaluate(() => {
     const { engine, render } = window.caocaoWebTarget;

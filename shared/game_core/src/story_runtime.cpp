@@ -4508,9 +4508,12 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
       scene_mode_ = mode == std::numeric_limits<std::uint32_t>::max()
                         ? 0
                         : static_cast<std::int32_t>(mode);
-      pmap_resource_ = raw == std::numeric_limits<std::uint32_t>::max()
-                           ? 0
-                           : static_cast<std::int32_t>(raw);
+      // 0x413D13 normalizes the selected map's 0xFFFF sentinel to zero.
+      // Missing parameters use UINT32_MAX; both forms select map resource 0.
+      pmap_resource_ =
+          raw == std::numeric_limits<std::uint32_t>::max() || (raw & 0xffffu) == 0xffffu
+              ? 0
+              : static_cast<std::int32_t>(raw);
       if (scene_mode_ == 1) {
         map_resource_ = pmap_resource_ + 0x72;
       } else if (scene_mode_ == 2) {

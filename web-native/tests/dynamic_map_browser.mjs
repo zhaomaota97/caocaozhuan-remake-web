@@ -48,6 +48,19 @@ try {
           terrain.scenePalette[index * 3 + 2] * 16,
         ];
       });
+      const portraitPalettes = (await (await fetch(
+        '/assets/native-scene/portraits.json',
+      )).json()).palettes;
+      const portraitRecord = portraitPalettes.find(
+        (row) => row.file === 'Spalet.e5' && row.index === requestedMapId,
+      );
+      const portraitBytes = Uint8Array.from(
+        atob(portraitRecord.nativeBgrBase64),
+        (value) => value.charCodeAt(0),
+      );
+      const hatchPixel = Array.from(
+        scene.moveHatch.getContext('2d').getImageData(0, 0, 1, 1).data.slice(0, 3),
+      );
       return {
         mapId: scene.battleMapId,
         terrain,
@@ -57,6 +70,11 @@ try {
         engineHeight: engine._cc_engine_story_battle_height(),
         actual: samples.map((sample) => sample.actual),
         expected,
+        activePalette: Array.from(scene.palette),
+        nativePalette: Array.from(scene.nativeScenePalette),
+        portraitPalette: Array.from(scene.portraitPalette),
+        portraitExpected: Array.from(portraitBytes),
+        hatchPixel,
       };
     }, mapId);
 
@@ -72,6 +90,21 @@ try {
     assert.equal(state.engineWidth, terrainIndex.width);
     assert.equal(state.engineHeight, terrainIndex.height);
     assert.deepEqual(state.actual, state.expected, `map ${mapId} palette mismatch`);
+    assert.deepEqual(
+      state.activePalette,
+      state.nativePalette.map((value) => (value & 0x0f) << 4),
+      `map ${mapId} active indexed palette mismatch`,
+    );
+    assert.deepEqual(
+      state.portraitPalette,
+      state.portraitExpected,
+      `map ${mapId} portrait palette mismatch`,
+    );
+    assert.deepEqual(state.hatchPixel, [
+      state.activePalette[0x5a * 3 + 1],
+      state.activePalette[0x5a * 3 + 2],
+      state.activePalette[0x5a * 3],
+    ], `map ${mapId} movement overlay palette mismatch`);
   }
 
   assert.deepEqual(new Set(mapRequests), new Set(mapIds));

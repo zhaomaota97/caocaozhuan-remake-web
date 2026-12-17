@@ -73,6 +73,18 @@ try {
     render();
   }, [...s00]);
 
+  assert.equal(
+    await page.evaluate(() => window.caocaoWebTarget.engine._cc_engine_story_pmap_resource()),
+    0,
+    'native 0x413D13 normalizes the S_00 map sentinel to map zero',
+  );
+  await page.waitForFunction(() => window.caocaoWebTarget.scene.battleMap !== null);
+  await page.evaluate(() => window.caocaoWebTarget.render());
+  assert.equal(
+    await page.locator('#game-window').getAttribute('data-battle-map-ready'),
+    '1',
+  );
+
   const target = await page.evaluate(() => {
     const { engine } = window.caocaoWebTarget;
     let slot = -1;
