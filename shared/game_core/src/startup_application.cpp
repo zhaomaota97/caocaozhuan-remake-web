@@ -1368,6 +1368,13 @@ bool StartupApplication::native_item_detail_visible() const noexcept {
           treasure_catalog_detail_index_ >= 0);
 }
 
+bool StartupApplication::dismiss_native_item_detail() noexcept {
+  if (!native_item_detail_visible()) return false;
+  // 0x46E81F forwards the detail window's right-button path as WM_COMMAND(2).
+  apply_native_dialog_control(kNativeDialogConfirmControl);
+  return true;
+}
+
 Rect StartupApplication::native_item_detail_rect() const noexcept {
   if (unit_info_item_detail_open_) {
     const auto x = native_item_detail_origin_x_ >= 0

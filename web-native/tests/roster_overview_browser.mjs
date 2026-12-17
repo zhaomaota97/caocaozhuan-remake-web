@@ -289,11 +289,7 @@ try {
       datasetExperience: canvas.dataset.unitInfoItemDetailExperience,
       datasetExperienceGauge: canvas.dataset.unitInfoItemDetailExperienceGauge,
     };
-    const confirmX = engine._cc_engine_native_dialog_confirm_x();
-    const confirmY = engine._cc_engine_native_dialog_confirm_y();
-    engine._cc_engine_set_pointer(confirmX + 4, confirmY + 4);
-    engine._cc_engine_pointer_down();
-    engine._cc_engine_pointer_up();
+    const dismiss = engine._cc_engine_native_item_detail_dismiss();
     render();
     return {
       itemId,
@@ -301,6 +297,7 @@ try {
       experience,
       opened,
       closed: {
+        dismiss,
         resource: engine._cc_engine_native_dialog_resource(),
         open: engine._cc_engine_unit_info_item_detail_open(),
         page: engine._cc_engine_unit_info_page(),
@@ -325,6 +322,7 @@ try {
       datasetExperienceGauge: '1',
     },
     closed: {
+      dismiss: 1,
       resource: 166,
       open: 0,
       page: 1,

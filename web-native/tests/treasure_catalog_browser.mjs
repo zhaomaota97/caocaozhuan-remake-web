@@ -148,21 +148,39 @@ try {
     blurReleased: { dragging: 0, cursor: 'default' },
   });
 
-  const detailClosed = await page.evaluate(() => {
+  const detailPoint = await page.evaluate(() => {
     const { engine, render } = window.caocaoWebTarget;
-    const x = engine._cc_engine_native_dialog_confirm_x();
-    const y = engine._cc_engine_native_dialog_confirm_y();
-    engine._cc_engine_set_pointer(x + 4, y + 4);
-    engine._cc_engine_pointer_down();
-    engine._cc_engine_pointer_up();
+    render();
+    return {
+      x: engine._cc_engine_client_origin_x() +
+         engine._cc_engine_native_item_detail_origin_x() + 20,
+      y: engine._cc_engine_client_origin_y() +
+         engine._cc_engine_native_item_detail_origin_y() + 20,
+      width: engine._cc_engine_window_width(),
+      height: engine._cc_engine_window_height(),
+    };
+  });
+  const canvas = page.locator('#game-window');
+  const canvasBox = await canvas.boundingBox();
+  assert.ok(canvasBox);
+  await page.mouse.click(
+    canvasBox.x + detailPoint.x * canvasBox.width / detailPoint.width,
+    canvasBox.y + detailPoint.y * canvasBox.height / detailPoint.height,
+    { button: 'right' },
+  );
+  const detailRightClicked = await page.evaluate(() => {
+    const { engine, render } = window.caocaoWebTarget;
     render();
     return {
       resource: engine._cc_engine_native_dialog_resource(),
       detail: engine._cc_engine_treasure_catalog_detail_index(),
       open: engine._cc_engine_treasure_catalog_detail_open(),
+      secondary: document.querySelector('#game-window').dataset.secondaryAction ?? '',
     };
   });
-  assert.deepEqual(detailClosed, { resource: 333, detail: -1, open: 0 });
+  assert.deepEqual(detailRightClicked, {
+    resource: 333, detail: -1, open: 0, secondary: '',
+  });
 
   const scrolled = await page.evaluate(() => {
     const { engine, render } = window.caocaoWebTarget;

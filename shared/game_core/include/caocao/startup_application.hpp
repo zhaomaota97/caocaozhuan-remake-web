@@ -228,6 +228,7 @@ class StartupApplication {
     return native_item_detail_dragging_;
   }
   bool native_item_detail_visible() const noexcept;
+  bool dismiss_native_item_detail() noexcept;
   bool unit_info_can_previous() const noexcept;
   bool unit_info_can_next() const noexcept;
   std::int32_t save_dialog_selected_row() const noexcept {

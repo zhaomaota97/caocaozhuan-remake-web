@@ -626,6 +626,10 @@ EMSCRIPTEN_KEEPALIVE void cc_engine_pointer_double_click() noexcept {
 
 void cc_engine_cancel_pointer() noexcept { g_application.cancel_pointer(); }
 
+int cc_engine_native_item_detail_dismiss() noexcept {
+  return g_application.dismiss_native_item_detail() ? 1 : 0;
+}
+
 std::int32_t cc_engine_key_down(std::int32_t virtual_key) noexcept {
   return g_application.key_down(virtual_key) ? 1 : 0;
 }

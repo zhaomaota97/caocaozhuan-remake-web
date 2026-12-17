@@ -1462,6 +1462,13 @@ async function start() {
       render();
       return;
     }
+    if (engine._cc_engine_native_item_detail_visible() !== 0) {
+      const point = canvasPointToClient(engine, event);
+      engine._cc_engine_set_pointer(point.x, point.y);
+      engine._cc_engine_native_item_detail_dismiss();
+      render();
+      return;
+    }
     if (battlePresentationBlocked()) return;
     const point = canvasPointToClient(engine, event);
     engine._cc_engine_set_pointer(point.x, point.y);
