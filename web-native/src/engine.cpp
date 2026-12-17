@@ -2441,6 +2441,59 @@ EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_test_execute_level_growth_57(
              : 0;
 }
 
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_test_execute_control_12() noexcept {
+  return g_application.story().execute_control_12_for_testing() ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_test_execute_scene_mode_15(
+    std::int32_t mode) noexcept {
+  return g_application.story().execute_scene_mode_15_for_testing(
+             static_cast<std::uint32_t>(mode))
+             ? 1
+             : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_test_execute_scene_refresh_16() noexcept {
+  return g_application.story().execute_scene_refresh_16_for_testing() ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_test_execute_mode_nine_17(
+    std::int32_t value) noexcept {
+  return g_application.story().execute_mode_nine_17_for_testing(
+             static_cast<std::uint32_t>(value))
+             ? 1
+             : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_test_execute_runtime_option_40(
+    std::int32_t value) noexcept {
+  return g_application.story().execute_runtime_option_40_for_testing(
+             static_cast<std::uint32_t>(value))
+             ? 1
+             : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_script_status() noexcept {
+  return g_application.story().script_status();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_battle_session_transition_serial() noexcept {
+  return g_application.story().battle_session_transition_serial();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_ui_media_mode() noexcept {
+  return g_application.story().ui_media_mode();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_scenario_runtime_option_203c() noexcept {
+  return static_cast<std::int32_t>(g_application.story().scenario_runtime_option_203c());
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_svcmn_e5s_byte(
+    std::int32_t index) noexcept {
+  return g_application.story().svcmn_e5s_byte(index);
+}
+
 EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_test_set_scenario_config_byte(
     std::int32_t index, std::int32_t value) noexcept {
   return g_application.story().set_scenario_config_byte_for_testing(

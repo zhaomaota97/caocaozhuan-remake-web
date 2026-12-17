@@ -789,6 +789,8 @@ async function start() {
     }, 100);
   };
   const nativeScene = await loadNativeScene(engine);
+  let observedBattleSessionTransitionSerial =
+    engine._cc_engine_story_battle_session_transition_serial();
   const saveDatabase = await openSaveDatabase();
   let saveRows = Array(10).fill(null);
   const refreshSaveRows = async () => {
@@ -1153,6 +1155,16 @@ async function start() {
     previousBattlePresentation = current;
   };
 
+  const observeNativeBattleSessionTransition = (now) => {
+    const serial = engine._cc_engine_story_battle_session_transition_serial();
+    if (serial === observedBattleSessionTransitionSerial) return;
+    observedBattleSessionTransitionSerial = serial;
+    canvas.dataset.battleSessionTransitionSerial = String(serial);
+    if (serial <= 0 || battleEntryTransition) return;
+    const current = battlePresentationState();
+    if (current.sceneMode === 3) beginBattleEntryTransition(current, now);
+  };
+
   const advanceBattlePhaseTransition = (now) => {
     const transition = battlePhaseTransition;
     if (!transition) return false;
@@ -1205,6 +1217,7 @@ async function start() {
       observeBattlePresentation(now);
       if (!battlePhaseTransition) {
         engine._cc_engine_update(now);
+        observeNativeBattleSessionTransition(now);
         observeBattlePresentation(now);
       }
     }

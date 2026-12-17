@@ -50,6 +50,10 @@ engine._cc_engine_pointer_up();
 assert.equal(engine._cc_engine_story_unsupported_opcode(), -1);
 assert.equal(engine._cc_engine_story_config_byte(0x11), 0xab);
 assert.equal(engine._cc_engine_story_config_byte(0x04), 0xcd);
+assert.equal(engine._cc_engine_story_test_execute_runtime_option_40(0x1234), 1);
+assert.equal(engine._cc_engine_story_test_execute_scene_mode_15(2), 1);
+assert.equal(engine._cc_engine_story_scenario_runtime_option_203c(), 0x1234);
+assert.equal(engine._cc_engine_story_svcmn_e5s_byte(2), 1);
 
 assert.equal(engine._cc_engine_story_save_state(), 1,
   engine.UTF8ToString(engine._cc_engine_story_error()));
@@ -58,9 +62,14 @@ const state = engine.HEAPU8.slice(
   statePointer,
   statePointer + engine._cc_engine_story_save_state_size(),
 );
+assert.equal(engine._cc_engine_story_test_execute_runtime_option_40(0), 1);
+assert.equal(engine._cc_engine_story_test_execute_scene_mode_15(0), 1);
 assert.equal(engine._cc_engine_story_load_state(statePointer, state.length), 1,
   engine.UTF8ToString(engine._cc_engine_story_error()));
 assert.equal(engine._cc_engine_story_config_byte(0x11), 0xab);
 assert.equal(engine._cc_engine_story_config_byte(0x04), 0xcd);
+assert.equal(engine._cc_engine_story_scenario_runtime_option_203c(), 0x1234);
+assert.equal(engine._cc_engine_story_svcmn_e5s_byte(0), 0);
+assert.equal(engine._cc_engine_story_svcmn_e5s_byte(2), 1);
 
 console.log('PASS: native story config opcodes 86/87');

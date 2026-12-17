@@ -5394,6 +5394,7 @@ void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
   started_ = false;
   complete_ = false;
   script_status_ = 0;
+  battle_session_transition_serial_ = 0;
   ui_media_mode_ = -1;
   chapter_banner_phase_ = -1;
   chapter_banner_style_ = 0;
@@ -6810,6 +6811,52 @@ bool StoryRuntime::execute_level_growth_57_for_testing(
   return unsupported_opcode_ < 0;
 }
 
+bool StoryRuntime::execute_control_12_for_testing() noexcept {
+  Instruction instruction;
+  instruction.opcode = 12;
+  unsupported_opcode_ = -1;
+  execute_instruction(instruction);
+  return unsupported_opcode_ < 0;
+}
+
+bool StoryRuntime::execute_scene_mode_15_for_testing(
+    std::uint32_t mode) noexcept {
+  Instruction instruction;
+  instruction.opcode = 15;
+  instruction.arguments = {{0x12, mode}};
+  unsupported_opcode_ = -1;
+  execute_instruction(instruction);
+  return unsupported_opcode_ < 0;
+}
+
+bool StoryRuntime::execute_scene_refresh_16_for_testing() noexcept {
+  Instruction instruction;
+  instruction.opcode = 16;
+  unsupported_opcode_ = -1;
+  execute_instruction(instruction);
+  return unsupported_opcode_ < 0;
+}
+
+bool StoryRuntime::execute_mode_nine_17_for_testing(
+    std::uint32_t value) noexcept {
+  Instruction instruction;
+  instruction.opcode = 17;
+  instruction.arguments = {{0x37, value}};
+  unsupported_opcode_ = -1;
+  execute_instruction(instruction);
+  return unsupported_opcode_ < 0;
+}
+
+bool StoryRuntime::execute_runtime_option_40_for_testing(
+    std::uint32_t value) noexcept {
+  Instruction instruction;
+  instruction.opcode = 40;
+  instruction.arguments = {{0x36, value}};
+  unsupported_opcode_ = -1;
+  execute_instruction(instruction);
+  return unsupported_opcode_ < 0;
+}
+
 bool StoryRuntime::begin_battle_removal_for_testing(
     std::int32_t slot, std::uint8_t parameter1,
     std::uint8_t parameter2) noexcept {
@@ -7417,6 +7464,7 @@ void StoryRuntime::reset_scenario_setup() noexcept {
   setup_globals_.fill(0);
   pre_battle_setup_.fill(0);
   scenario_config_.fill(0);
+  scenario_runtime_option_203c_ = 0;
   average_party_level_ = 1;
   scenario_level_byte_ = 0;
   party_selection_pending_ = false;
@@ -8940,6 +8988,80 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
       }
       return;
     }
+    case 12:
+      // 0x4143A4 completes the current native control branch with status 8.
+      script_status_ = 8;
+      complete_ = true;
+      reset_battle_interaction();
+      return;
+    case 15: {
+      // 0x4158AF persists byte value into SVCMN.E5S when below three, tears
+      // down the live effect presentation and requests native media mode 2.
+      const auto value = argument_word(instruction, 0x12);
+      if ((value & 0xffffu) == 0x8000u) {
+        unsupported_opcode_ = instruction.opcode;
+        return;
+      }
+      const auto mode = static_cast<std::uint8_t>(value & 0xffu);
+      if ((value & 0xffffu) < 3u) {
+        svcmn_e5s_[mode] = 1;
+      }
+      effects_.clear();
+      story_map_effects_.fill({});
+      story_map_effect_path_status_ = -1;
+      ui_media_mode_ = 2;
+      reset_battle_interaction();
+      return;
+    }
+    case 16: {
+      // 0x41590D -> 0x44F053 -> 0x44D427 installs the follow-up battle
+      // session. 0x442613/0x44274C preserve friendly +0x0B ordering bytes;
+      // 0x44DA7A then rewrites only the enemy side.
+      std::array<std::uint8_t, 0x23> friendly_order{};
+      for (std::size_t slot = 0; slot < friendly_order.size(); ++slot) {
+        friendly_order[slot] = battle_actors_[slot].bytes[0x0b];
+      }
+      rebuild_battle_actors();
+      for (std::size_t slot = 0; slot < friendly_order.size(); ++slot) {
+        battle_actors_[slot].bytes[0x0b] = friendly_order[slot];
+      }
+      const auto enemy_order = battle_ai_action_order(false);
+      for (std::size_t slot = 0x23; slot < battle_actors_.size(); ++slot) {
+        battle_actors_[slot].bytes[0x0b] = 0xff;
+      }
+      for (std::size_t rank = 0; rank < enemy_order.size(); ++rank) {
+        battle_actors_[enemy_order[rank]].bytes[0x0b] =
+            static_cast<std::uint8_t>(rank);
+      }
+      battle_outcome_ = 0;
+      battle_outcome_resolved_ = false;
+      battle_state_byte_ = 0;
+      script_status_ = 16;
+      complete_ = true;
+      ++battle_session_transition_serial_;
+      if (battle_session_transition_serial_ <= 0) {
+        battle_session_transition_serial_ = 1;
+      }
+      reset_battle_interaction();
+      return;
+    }
+    case 17: {
+      // 0x415C67 clears all 0x80 records in the native 0x49CF68 effect
+      // table, writes common byte +7 and completes the branch with status 9.
+      const auto value = argument_word(instruction, 0x37);
+      if ((value & 0xffffu) == 0x8000u) {
+        unsupported_opcode_ = instruction.opcode;
+        return;
+      }
+      effects_.clear();
+      story_map_effects_.fill({});
+      story_map_effect_path_status_ = -1;
+      scenario_config_[0x04] = static_cast<std::uint8_t>(value & 0xffu);
+      script_status_ = 9;
+      complete_ = true;
+      reset_battle_interaction();
+      return;
+    }
     case 18:
       begin_choice(instruction);
       return;
@@ -9086,6 +9208,16 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
       }
       ui_media_mode_ = static_cast<std::int32_t>(mode & 0xffffu);
       reset_battle_interaction();
+      return;
+    }
+    case 40: {
+      // 0x414361 writes an independent scenario-object dword at +0x203C.
+      const auto value = argument_word(instruction, 0x36);
+      if ((value & 0xffffu) == 0x8000u) {
+        unsupported_opcode_ = instruction.opcode;
+        return;
+      }
+      scenario_runtime_option_203c_ = value & 0xffffu;
       return;
     }
     case 61:
@@ -11223,6 +11355,12 @@ std::uint8_t StoryRuntime::consumable_stock(std::int32_t item_id) const noexcept
 std::uint8_t StoryRuntime::scenario_config_byte(std::int32_t index) const noexcept {
   return index >= 0 && index < static_cast<std::int32_t>(scenario_config_.size())
              ? scenario_config_[static_cast<std::size_t>(index)]
+             : 0;
+}
+
+std::uint8_t StoryRuntime::svcmn_e5s_byte(std::int32_t index) const noexcept {
+  return index >= 0 && index < static_cast<std::int32_t>(svcmn_e5s_.size())
+             ? svcmn_e5s_[static_cast<std::size_t>(index)]
              : 0;
 }
 

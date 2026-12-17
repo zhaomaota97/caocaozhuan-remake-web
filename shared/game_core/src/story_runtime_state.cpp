@@ -10,7 +10,7 @@ namespace caocao::game {
 namespace {
 
 constexpr std::array<std::uint8_t, 4> kStateMagic{{'C', 'C', 'W', 'S'}};
-constexpr std::uint16_t kStateVersion = 29;
+constexpr std::uint16_t kStateVersion = 30;
 constexpr std::uint32_t kInvalidReference = 0xffffffffu;
 
 class Writer {
@@ -660,6 +660,9 @@ bool StoryRuntime::save_state(std::vector<std::uint8_t>* data,
   writer.i32(battle_weather_frame_);
   writer.flag(battle_weather_animation_active_);
   writer.u32(battle_weather_next_tick_ms_);
+  writer.i32(battle_session_transition_serial_);
+  writer.u32(scenario_runtime_option_203c_);
+  writer.bytes(svcmn_e5s_.data(), svcmn_e5s_.size());
 
   *data = std::move(output);
   if (error != nullptr) error->clear();
@@ -688,7 +691,8 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
        version != 16 && version != 17 && version != 18 &&
        version != 19 && version != 20 && version != 21 && version != 22 &&
        version != 23 && version != 24 && version != 25 && version != 26 &&
-       version != 27 && version != 28 && version != kStateVersion)) {
+       version != 27 && version != 28 && version != 29 &&
+       version != kStateVersion)) {
     if (error != nullptr) *error = "unsupported save-state header";
     return false;
   }
@@ -1602,6 +1606,12 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
           staged.battle_weather_transition_entry_ < -1) {
         return false;
       }
+    }
+    if (version >= 30 &&
+        (!reader.i32(&staged.battle_session_transition_serial_) ||
+         !reader.u32(&staged.scenario_runtime_option_203c_) ||
+         !reader.bytes(staged.svcmn_e5s_.data(), staged.svcmn_e5s_.size()))) {
+      return false;
     }
   }
   if (!reader.done()) {

@@ -90,4 +90,23 @@ assert.equal(engine._cc_engine_story_battle_actor_status(1), 2);
 assert.equal(engine._cc_engine_story_battle_actor_status(2), 3);
 assert.equal(engine._cc_engine_story_unsupported_opcode(), -1);
 
-console.log('PASS: native EEX opcodes 27, 31, 53, 57, 82, 84 and 93');
+assert.equal(engine._cc_engine_story_test_execute_runtime_option_40(0x1234), 1);
+assert.equal(engine._cc_engine_story_scenario_runtime_option_203c(), 0x1234);
+assert.equal(engine._cc_engine_story_config_byte(0x36), 0);
+
+assert.equal(engine._cc_engine_story_test_execute_scene_mode_15(2), 1);
+assert.equal(engine._cc_engine_story_svcmn_e5s_byte(2), 1);
+assert.equal(engine._cc_engine_story_ui_media_mode(), 2);
+
+assert.equal(engine._cc_engine_story_test_execute_control_12(), 1);
+assert.equal(engine._cc_engine_story_script_status(), 8);
+
+assert.equal(engine._cc_engine_story_test_execute_mode_nine_17(0x43), 1);
+assert.equal(engine._cc_engine_story_script_status(), 9);
+assert.equal(engine._cc_engine_story_config_byte(0x04), 0x43);
+
+assert.equal(engine._cc_engine_story_test_execute_scene_refresh_16(), 1);
+assert.equal(engine._cc_engine_story_script_status(), 16);
+assert.equal(engine._cc_engine_story_battle_session_transition_serial(), 1);
+
+console.log('PASS: native EEX opcodes 12, 15, 16, 17, 27, 31, 40, 53, 57, 82, 84 and 93');

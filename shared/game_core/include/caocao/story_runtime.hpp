@@ -343,6 +343,11 @@ class StoryRuntime {
                                               std::uint32_t class_id) noexcept;
   bool execute_level_growth_57_for_testing(std::uint32_t unit,
                                            std::uint32_t levels) noexcept;
+  bool execute_control_12_for_testing() noexcept;
+  bool execute_scene_mode_15_for_testing(std::uint32_t mode) noexcept;
+  bool execute_scene_refresh_16_for_testing() noexcept;
+  bool execute_mode_nine_17_for_testing(std::uint32_t value) noexcept;
+  bool execute_runtime_option_40_for_testing(std::uint32_t value) noexcept;
   bool begin_battle_removal_for_testing(std::int32_t slot,
                                         std::uint8_t parameter1,
                                         std::uint8_t parameter2) noexcept;
@@ -395,6 +400,9 @@ class StoryRuntime {
   bool choice_visible() const noexcept { return choice_visible_; }
   bool complete() const noexcept { return complete_; }
   std::int32_t script_status() const noexcept { return script_status_; }
+  std::int32_t battle_session_transition_serial() const noexcept {
+    return battle_session_transition_serial_;
+  }
   std::int32_t ui_media_mode() const noexcept { return ui_media_mode_; }
   bool ui_media_active() const noexcept { return ui_media_mode_ >= 0; }
   void finish_ui_media() noexcept;
@@ -487,6 +495,10 @@ class StoryRuntime {
   const StoryInventoryItemState& inventory_item(std::int32_t index) const noexcept;
   std::uint8_t consumable_stock(std::int32_t item_id) const noexcept;
   std::uint8_t scenario_config_byte(std::int32_t index) const noexcept;
+  std::uint32_t scenario_runtime_option_203c() const noexcept {
+    return scenario_runtime_option_203c_;
+  }
+  std::uint8_t svcmn_e5s_byte(std::int32_t index) const noexcept;
   bool item_discovered(std::int32_t index) const noexcept;
   std::uint8_t item_definition_byte(std::int32_t item,
                                     std::int32_t offset) const noexcept;
@@ -1491,6 +1503,7 @@ class StoryRuntime {
   bool started_{false};
   bool complete_{false};
   std::int32_t script_status_{0};
+  std::int32_t battle_session_transition_serial_{0};
   std::int32_t ui_media_mode_{-1};
   std::int32_t chapter_banner_phase_{-1};
   std::int32_t chapter_banner_style_{0};
@@ -1788,6 +1801,8 @@ class StoryRuntime {
   std::array<std::uint8_t, 0x1a0> setup_globals_{};
   std::array<std::uint8_t, 2> pre_battle_setup_{};
   std::array<std::uint8_t, 0x3d0f> scenario_config_{};
+  std::uint32_t scenario_runtime_option_203c_{0};
+  std::array<std::uint8_t, 0x6c> svcmn_e5s_{};
   std::uint16_t story_common_word_{0};
   std::uint32_t interpreter_row1_{0xffffffffu};
   bool story_event_latch_{false};
