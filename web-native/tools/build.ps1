@@ -18,6 +18,7 @@ New-Item -ItemType Directory -Force -Path $dist | Out-Null
 Copy-Item -LiteralPath (Join-Path $root 'web\index.html') -Destination $dist -Force
 Copy-Item -LiteralPath (Join-Path $root 'web\main.js') -Destination $dist -Force
 Copy-Item -LiteralPath (Join-Path $root 'web\native-scene.js') -Destination $dist -Force
+Copy-Item -LiteralPath (Join-Path $root 'web\playback-clock.js') -Destination $dist -Force
 Copy-Item -LiteralPath (Join-Path $root 'web\indexed-png.js') -Destination $dist -Force
 Copy-Item -LiteralPath (Join-Path $root 'web\e5-container.js') -Destination $dist -Force
 Copy-Item -LiteralPath (Join-Path $root 'web\style.css') -Destination $dist -Force

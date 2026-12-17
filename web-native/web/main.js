@@ -1,5 +1,12 @@
 import createEngineModule from "./caocao_core.js";
 import {
+  NATIVE_PLAYBACK_RATES,
+  cycleNativePlaybackRate,
+  nativePlaybackNowMs,
+  nativePlaybackRate,
+  subscribeNativePlaybackRate,
+} from "./playback-clock.js";
+import {
   drawNativeApplicationMenu,
   drawNativeDialog,
   drawNativeScene,
@@ -25,6 +32,8 @@ let activeVideoAsset = "";
 let audioUnlocked = false;
 let pendingMusic = null;
 let music = null;
+let playbackControlHovered = false;
+let playbackControlPressed = false;
 
 function assetUrl(path) {
   return new URL(path, import.meta.url).href;
@@ -99,7 +108,7 @@ function loadVideo(path, mediaId, engine) {
     video.src = assetUrl(path);
     video.addEventListener("ended", () => {
       if (activeVideo === video && activeVideoAsset === path) {
-        engine._cc_engine_media_finished(mediaId, performance.now());
+        engine._cc_engine_media_finished(mediaId, nativePlaybackNowMs());
       }
     });
     video.addEventListener("loadeddata", () => {
@@ -121,6 +130,7 @@ function beginVideo(engine, path) {
   }
   activeVideoAsset = path;
   activeVideo = loadVideo(path, path.endsWith("Press.webm") ? 0 : 1, engine);
+  activeVideo.playbackRate = nativePlaybackRate();
   activeVideo.currentTime = 0;
   canvas.dataset.video = path;
   const start = () => {
@@ -170,6 +180,7 @@ function startMusic(path, loop) {
   }
   music.src = assetUrl(path);
   music.loop = loop;
+  music.playbackRate = nativePlaybackRate();
   const play = music.play();
   if (play) {
     play.catch(() => {
@@ -196,6 +207,11 @@ function playSound(path) {
     canvas.dataset.soundError = path;
   });
 }
+
+subscribeNativePlaybackRate((rate) => {
+  if (activeVideo) activeVideo.playbackRate = rate;
+  if (music) music.playbackRate = rate;
+});
 
 const SAVE_DATABASE = "caocao-remake-web";
 const SAVE_STORE = "native-saves";
@@ -302,6 +318,54 @@ function pollBattleRemovalSound(engine) {
   canvas.dataset.lastBattleRemovalSound = `${id}:${path}`;
 }
 
+function playbackControlRect(engine) {
+  const titleX = 3;
+  const titleY = 3;
+  return {
+    x: titleX + engine._cc_engine_client_width() - 100,
+    y: titleY + 4,
+    width: 42,
+    height: 16,
+  };
+}
+
+function pointInRect(point, rect) {
+  return point.x >= rect.x && point.x < rect.x + rect.width &&
+    point.y >= rect.y && point.y < rect.y + rect.height;
+}
+
+function pointInPlaybackControl(point, engine) {
+  return pointInRect({
+    x: point.x + engine._cc_engine_client_origin_x(),
+    y: point.y + engine._cc_engine_client_origin_y(),
+  }, playbackControlRect(engine));
+}
+
+function drawPlaybackControl(engine) {
+  const rect = playbackControlRect(engine);
+  const pressed = playbackControlPressed && playbackControlHovered;
+  context.fillStyle = pressed ? "#b8b4ac" : "#d4d0c8";
+  context.fillRect(rect.x, rect.y, rect.width, rect.height);
+  context.fillStyle = pressed ? "#808080" : "#ffffff";
+  context.fillRect(rect.x, rect.y, rect.width - 1, 1);
+  context.fillRect(rect.x, rect.y, 1, rect.height - 1);
+  context.fillStyle = pressed ? "#ffffff" : "#808080";
+  context.fillRect(rect.x + 1, rect.y + rect.height - 1, rect.width - 1, 1);
+  context.fillRect(rect.x + rect.width - 1, rect.y + 1, 1, rect.height - 1);
+  context.strokeStyle = "#111111";
+  context.strokeRect(rect.x - 0.5, rect.y - 0.5, rect.width + 1, rect.height + 1);
+  context.fillStyle = "#000000";
+  context.font = 'bold 11px "Tahoma", "SimSun", serif';
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.fillText(
+    `${nativePlaybackRate()}x`,
+    rect.x + rect.width / 2,
+    rect.y + rect.height / 2 + 0.5,
+  );
+  context.textAlign = "start";
+}
+
 function drawWindowFrame(engine) {
   const width = canvas.width;
   const height = canvas.height;
@@ -340,6 +404,7 @@ function drawWindowFrame(engine) {
   context.font = 'bold 12px "SimSun", "宋体", serif';
   context.textBaseline = "middle";
   context.fillText(engine.UTF8ToString(engine._cc_engine_window_title()), titleX + 5, titleY + 13);
+  drawPlaybackControl(engine);
 
   const buttonY = titleY + 4;
   const buttonSize = 16;
@@ -453,7 +518,7 @@ async function start() {
   const engine = await createEngineModule({
     locateFile: (path) => assetUrl(path),
   });
-  engine._cc_engine_reset(performance.now());
+  engine._cc_engine_reset(nativePlaybackNowMs());
   await loadStory(engine, "R_00.eex");
   const cursorManifest = await fetch(assetUrl("assets/native-cursors/manifest.json"))
     .then((response) => {
@@ -657,13 +722,17 @@ async function start() {
     canvas.dataset.battleSelectedSlot = String(
       engine._cc_engine_story_battle_selected_slot(),
     );
+    canvas.dataset.playbackRate = String(nativePlaybackRate());
+    canvas.dataset.playbackControl = playbackControlPressed
+      ? "pressed"
+      : playbackControlHovered ? "hover" : "idle";
     const cursorMode = engine._cc_engine_story_cursor_mode();
     canvas.dataset.cursorMode = String(cursorMode);
     canvas.style.cursor = nativeCursorStyles.get(cursorMode) ?? "default";
   };
 
   const frame = (time) => {
-    engine._cc_engine_update(time);
+    engine._cc_engine_update(nativePlaybackNowMs(time));
     syncStoryQueue();
     render();
     requestAnimationFrame(frame);
@@ -671,6 +740,14 @@ async function start() {
 
   canvas.addEventListener("pointermove", (event) => {
     const point = canvasPointToClient(engine, event);
+    playbackControlHovered = pointInPlaybackControl(point, engine);
+    if (playbackControlHovered) {
+      engine._cc_engine_set_pointer(-1, -1);
+      canvas.dataset.clientX = String(point.x);
+      canvas.dataset.clientY = String(point.y);
+      canvas.dataset.playbackControl = playbackControlPressed ? "pressed" : "hover";
+      return;
+    }
     engine._cc_engine_set_pointer(point.x, point.y);
     syncEdgeScroll(point);
     canvas.dataset.clientX = String(point.x);
@@ -682,8 +759,15 @@ async function start() {
       return;
     }
     unlockAudio();
-    canvas.setPointerCapture(event.pointerId);
     const point = canvasPointToClient(engine, event);
+    if (pointInPlaybackControl(point, engine)) {
+      playbackControlPressed = true;
+      playbackControlHovered = true;
+      canvas.setPointerCapture(event.pointerId);
+      render();
+      return;
+    }
+    canvas.setPointerCapture(event.pointerId);
     engine._cc_engine_set_pointer(point.x, point.y);
     engine._cc_engine_pointer_down();
   });
@@ -692,6 +776,14 @@ async function start() {
       return;
     }
     const point = canvasPointToClient(engine, event);
+    if (playbackControlPressed) {
+      const activate = pointInPlaybackControl(point, engine);
+      playbackControlPressed = false;
+      playbackControlHovered = activate;
+      if (activate) cycleNativePlaybackRate();
+      render();
+      return;
+    }
     engine._cc_engine_set_pointer(point.x, point.y);
     engine._cc_engine_pointer_up();
     const command = engine._cc_engine_take_command();
@@ -702,8 +794,13 @@ async function start() {
       engine._cc_engine_story_advance();
     }
   });
-  canvas.addEventListener("pointercancel", () => engine._cc_engine_cancel_pointer());
+  canvas.addEventListener("pointercancel", () => {
+    playbackControlPressed = false;
+    playbackControlHovered = false;
+    engine._cc_engine_cancel_pointer();
+  });
   canvas.addEventListener("pointerleave", () => {
+    playbackControlHovered = false;
     stopEdgeScroll();
     if (engine._cc_engine_pressed_menu() < 0) {
       engine._cc_engine_set_pointer(-1, -1);
@@ -758,7 +855,18 @@ async function start() {
   // parity tests advance native media boundaries without adding URL switches or
   // user-visible controls to the game surface.
   Object.defineProperty(window, "caocaoWebTarget", {
-    value: Object.freeze({ engine, render, loadStory, scene: nativeScene }),
+    value: Object.freeze({
+      engine,
+      render,
+      loadStory,
+      scene: nativeScene,
+      playback: Object.freeze({
+        rates: NATIVE_PLAYBACK_RATES,
+        rate: nativePlaybackRate,
+        now: nativePlaybackNowMs,
+        cycle: cycleNativePlaybackRate,
+      }),
+    }),
     enumerable: false,
   });
 

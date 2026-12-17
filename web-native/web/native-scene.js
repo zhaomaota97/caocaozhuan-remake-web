@@ -1,5 +1,6 @@
 import { openE5Container, readE5Resource } from './e5-container.js';
 import { decodeNativeIndexedPng } from './indexed-png.js';
+import { nativePlaybackNowMs } from './playback-clock.js';
 
 const ASSET_ROOT = "assets/native-scene/";
 
@@ -1770,7 +1771,7 @@ function drawBattleIdleActor(context, engine, scene, slot, clientX, clientY, cam
   const frames = scene.getBattleActorBank(resource);
   if (!frames) return false;
   const direction = engine._cc_engine_story_battle_actor_direction(slot);
-  const frame = battleIdleFrame(direction, Math.trunc(performance.now() / 250));
+  const frame = battleIdleFrame(direction, Math.trunc(nativePlaybackNowMs() / 250));
   const image = frames[frame];
   if (!image) return false;
   const x = clientX + engine._cc_engine_story_battle_actor_x(slot) * BATTLE_TILE - cameraX;
@@ -2159,12 +2160,12 @@ function drawBattleResourcePanel(context, engine, scene, clientX, clientY, optio
 
   let start = scene.battleTargetPanelStarted;
   if (!start || scene.battleTargetPanelKey !== panelKey) {
-    start = performance.now();
+    start = nativePlaybackNowMs();
     scene.battleTargetPanelStarted = start;
     scene.battleTargetPanelSlot = targetSlot;
     scene.battleTargetPanelKey = panelKey;
   }
-  const elapsed = performance.now() - start;
+  const elapsed = nativePlaybackNowMs() - start;
   const progress = Math.max(0, Math.min(1, (elapsed - 100) / 250));
   const displayHp = hp + hpDamage - Math.floor(hpDamage * progress);
   const displayMp = mp + mpDamage - Math.floor(mpDamage * progress);
@@ -2226,7 +2227,7 @@ function drawBattleStatSettlementPanel(context, engine, scene, clientX, clientY)
   if (!presentation || presentation.serial !== serial) {
     presentation = {
       serial,
-      started: performance.now(),
+      started: nativePlaybackNowMs(),
       slot: engine._cc_engine_story_battle_stat_settlement_slot(),
       hpGain: engine._cc_engine_story_battle_stat_settlement_hp_gain(),
       mpGain: engine._cc_engine_story_battle_stat_settlement_mp_gain(),
@@ -2234,7 +2235,7 @@ function drawBattleStatSettlementPanel(context, engine, scene, clientX, clientY)
     scene.battleStatSettlement = presentation;
   }
   if (!presentation || presentation.slot < 0 ||
-      performance.now() - presentation.started > 600) {
+      nativePlaybackNowMs() - presentation.started > 600) {
     delete context.canvas.dataset.battleStatSettlement;
     delete context.canvas.dataset.battleStatSettlementSlot;
     return;
@@ -2305,7 +2306,7 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
       context.drawImage(frame, clientX + actor.x, clientY + actor.y - 24);
     }
   }
-  const phase = Math.trunc(performance.now() / 250);
+  const phase = Math.trunc(nativePlaybackNowMs() / 250);
   for (const actor of battleActors) {
     const frameIndex = actor.frame >= 0
       ? actor.frame
