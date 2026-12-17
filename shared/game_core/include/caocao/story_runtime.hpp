@@ -868,7 +868,13 @@ class StoryRuntime {
   std::int32_t choice_hovered() const noexcept { return choice_hovered_; }
   std::int32_t choice_pressed() const noexcept { return choice_pressed_; }
   std::int32_t selected_choice() const noexcept { return selected_choice_; }
-  std::int32_t choice_portrait() const noexcept { return 0; }
+  std::int32_t choice_portrait() const noexcept { return choice_portrait_; }
+  std::int32_t choice_reveal_stage() const noexcept {
+    if (!choice_visible_) return 0;
+    const auto elapsed = update_ms_ - choice_reveal_started_ms_;
+    if (elapsed >= 15u * 50u) return 0;
+    return 15 - static_cast<std::int32_t>(elapsed / 50u);
+  }
 
  private:
   struct Parameter {
@@ -1312,6 +1318,8 @@ class StoryRuntime {
   std::int32_t choice_pressed_{-1};
   std::int32_t choice_pending_{-1};
   std::int32_t selected_choice_{-1};
+  std::int32_t choice_portrait_{0};
+  std::uint32_t choice_reveal_started_ms_{0};
   std::uint32_t choice_ready_ms_{0};
   bool choice_visible_{false};
   std::array<StoryActorState, kMaxActors> actors_{};

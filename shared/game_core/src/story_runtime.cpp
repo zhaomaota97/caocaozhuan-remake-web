@@ -3986,6 +3986,8 @@ void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
   choice_pressed_ = -1;
   choice_pending_ = -1;
   selected_choice_ = -1;
+  choice_portrait_ = 0;
+  choice_reveal_started_ms_ = 0;
   choice_ready_ms_ = 0;
   choice_visible_ = false;
   actors_.fill({});
@@ -4600,10 +4602,10 @@ void StoryRuntime::set_pointer(std::int32_t client_x, std::int32_t client_y) noe
     }
   }
   choice_hovered_ = -1;
-  if (!choice_visible_ || choice_pending_ >= 0) return;
+  if (!choice_visible_ || choice_pending_ >= 0 || choice_reveal_stage() != 0) return;
   constexpr std::int32_t panel_x = (kClientWidth >> 1) - 0xd8;
   constexpr std::int32_t panel_y = (kClientHeight >> 1) - 0x30;
-  constexpr std::int32_t text_x = ((panel_x + 0x68) >> 3) << 3;
+  constexpr std::int32_t text_x = ((panel_x + 0x70) >> 3) << 3;
   constexpr std::int32_t text_y = panel_y + 0x1d;
   constexpr std::int32_t text_width = 0x120;
   constexpr std::int32_t row_height = 0x12;
@@ -4653,7 +4655,7 @@ void StoryRuntime::pointer_down() noexcept {
         hovered >= 0 && battle_action_menu_control_enabled(hovered) ? hovered : -1;
     return;
   }
-  if (!choice_visible_ || choice_pending_ >= 0) return;
+  if (!choice_visible_ || choice_pending_ >= 0 || choice_reveal_stage() != 0) return;
   choice_pressed_ = choice_hovered_;
 }
 
@@ -4733,7 +4735,8 @@ void StoryRuntime::pointer_up() noexcept {
   }
   const std::int32_t pressed = choice_pressed_;
   choice_pressed_ = -1;
-  if (!choice_visible_ || choice_pending_ >= 0 || pressed < 0 || pressed != choice_hovered_) {
+  if (!choice_visible_ || choice_pending_ >= 0 || choice_reveal_stage() != 0 ||
+      pressed < 0 || pressed != choice_hovered_) {
     return;
   }
   // 0x403340(..., 2): the native pressed row remains visible for two scene ticks.
@@ -9056,11 +9059,13 @@ void StoryRuntime::begin_choice(const Instruction& instruction) noexcept {
   choice_pressed_ = -1;
   choice_pending_ = -1;
   selected_choice_ = -1;
-  const auto default_value = argument_word(instruction, 0x02);
-  choice_hovered_ = default_value >= 1 &&
-                            default_value <= static_cast<std::uint32_t>(choice_options_.size())
-                        ? static_cast<std::int32_t>(default_value - 1)
-                        : 0;
+  choice_reveal_started_ms_ = update_ms_;
+  // 0x411DB9 passes tag 2 to 0x42DE12 as the FACE character index, not as an
+  // initial choice row. The native panel starts with no hovered row and only
+  // selects after the pointer enters one of the 0x120x0x12 row rectangles.
+  const auto portrait = argument_word(instruction, 0x02);
+  choice_portrait_ = portrait < 0x8000 ? static_cast<std::int32_t>(portrait) : 0;
+  choice_hovered_ = -1;
 }
 
 void StoryRuntime::commit_choice(std::int32_t index) noexcept {
@@ -9073,6 +9078,7 @@ void StoryRuntime::commit_choice(std::int32_t index) noexcept {
   choice_visible_ = false;
   choice_hovered_ = -1;
   choice_pressed_ = -1;
+  choice_reveal_started_ms_ = 0;
   if (choice_node_ != nullptr) {
     execution_frames_.push_back({&choice_node_->body, 0});
   }

@@ -341,6 +341,7 @@ for (let index = 0; index < 5000 && !engine._cc_engine_story_choice_visible(); i
 }
 assert.equal(engine._cc_engine_story_choice_visible(), 1);
 assert.equal(engine._cc_engine_story_choice_count(), 2);
+assert.equal(engine._cc_engine_story_choice_reveal_stage(), 15);
 const choiceDecoder = new TextDecoder("gbk");
 const choiceLines = Array.from({ length: 2 }, (_, index) => {
   const pointer = engine._cc_engine_story_choice_text(index);
@@ -350,6 +351,15 @@ const choiceLines = Array.from({ length: 2 }, (_, index) => {
 assert.match(choiceLines[0], /^1\./);
 assert.match(choiceLines[1], /^2\./);
 
+engine._cc_engine_set_pointer(220, 224);
+assert.equal(engine._cc_engine_story_choice_hovered(), -1);
+storyTime += 15 * 50;
+engine._cc_engine_update(storyTime);
+assert.equal(engine._cc_engine_story_choice_reveal_stage(), 0);
+engine._cc_engine_set_pointer(215, 204);
+assert.equal(engine._cc_engine_story_choice_hovered(), -1);
+engine._cc_engine_set_pointer(216, 204);
+assert.equal(engine._cc_engine_story_choice_hovered(), 0);
 engine._cc_engine_set_pointer(220, 224);
 assert.equal(engine._cc_engine_story_choice_hovered(), 1);
 engine._cc_engine_set_pointer(220, 204);

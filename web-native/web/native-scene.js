@@ -3969,52 +3969,102 @@ function drawChoice(context, engine, scene, clientX, clientY) {
   if (!engine._cc_engine_story_choice_visible()) return;
   const panelX = clientX + (640 >> 1) - 0xd8;
   const panelY = clientY + (440 >> 1) - 0x30;
-  const textX = ((panelX + 0x68) >> 3) << 3;
-  const textY = panelY + 0x1a;
+  // 0x42DE12 passes ((centerX - 0x68) >> 3) to 0x42C8B0. That routine
+  // converts the cell coordinate back with input.x * 8, so the first glyph is
+  // at the aligned text-surface origin and receives no extra eight-pixel inset.
+  const textX = ((panelX + 0x70) >> 3) << 3;
+  const textY = panelY + 0x1e;
   const rowY = panelY + 0x1d;
   drawPanel(context, scene, panelX, panelY, 432, 96, scene.choiceTile);
 
   const portraitIndex = engine._cc_engine_story_choice_portrait();
   const face = scene.faces.get(portraitIndex);
   if (face) {
-    if (!scene.portraitCache.has(portraitIndex)) {
-      scene.portraitCache.set(portraitIndex, portraitCanvas(face, scene.portraitPalette));
+    const revealStage = engine._cc_engine_story_choice_reveal_stage();
+    context.canvas.dataset.choiceRevealStage = String(revealStage);
+    if (revealStage > 0) {
+      const x = panelX + 8;
+      const y = panelY + 8;
+      const background = context.getImageData(x, y, 64, 80).data;
+      const destination = new Uint8Array(64 * 80);
+      for (let pixel = 0; pixel < destination.length; pixel += 1) {
+        const offset = pixel * 4;
+        destination[pixel] = paletteColorIndex([
+          background[offset + 2] >> 4,
+          background[offset] >> 4,
+          background[offset + 1] >> 4,
+        ], scene.palette);
+      }
+      const blended = blendNativeIndexedPixels({
+        width: 64,
+        height: 80,
+        source: base64Bytes(face.pixelsBase64),
+        destination,
+        palette: scene.palette,
+        destinationPalette: scene.palette,
+        lookup: scene.paletteLookup,
+        opacity: revealStage,
+        invert: true,
+      });
+      const frame = document.createElement('canvas');
+      frame.width = 64;
+      frame.height = 80;
+      const frameContext = frame.getContext('2d');
+      const image = frameContext.createImageData(64, 80);
+      for (let pixel = 0; pixel < blended.length; pixel += 1) {
+        const [red, green, blue] = nativePaletteRgb(scene.palette, blended[pixel]);
+        const offset = pixel * 4;
+        image.data[offset] = red;
+        image.data[offset + 1] = green;
+        image.data[offset + 2] = blue;
+        image.data[offset + 3] = 255;
+      }
+      frameContext.putImageData(image, 0, 0);
+      context.drawImage(frame, x, y);
+    } else {
+      if (!scene.portraitCache.has(portraitIndex)) {
+        scene.portraitCache.set(portraitIndex, portraitCanvas(face, scene.portraitPalette));
+      }
+      context.drawImage(scene.portraitCache.get(portraitIndex), panelX + 8, panelY + 8);
     }
-    context.drawImage(scene.portraitCache.get(portraitIndex), panelX + 8, panelY + 8);
   }
 
-  // 0x42CB6D passes palette index 0x12 to 0x41E6A3 for the 0x120x0x40 text
-  // surface, exactly like the active dialogue path.
+  // 0x42DE12 passes palette index 0x12 to 0x41E6A3 for the 0x120x0x40 text
+  // surface.
   const surface = nativePaletteRgb(scene.palette, 0x12);
   context.fillStyle = `rgb(${surface[0]},${surface[1]},${surface[2]})`;
   context.fillRect(panelX + 0x70, panelY + 0x1a, 0x120, 0x40);
   context.drawImage(scene.leftCap, panelX + 0x60, panelY + 0x1a);
   context.drawImage(scene.rightCap, panelX + 0x190, panelY + 0x1a);
-  // The choice controller 0x42CB6D shares the active-dialogue resource
-  // selector: MARK.E5 + 0x199C0 at this left-owned tail coordinate.
-  context.drawImage(scene.tailRight, panelX + 0x50, panelY + 0x3c);
+  // The 0x42DE12 choice panel always uses MARK.E5 + 0x198C0 at this location.
+  // That resource belongs to the duel renderer as well; 0x199C0 is reserved
+  // for the active 0x42D5F1/0x42CB6D dialogue-pane selector.
+  context.drawImage(scene.tailLeft, panelX + 0x50, panelY + 0x3c);
 
   const hovered = engine._cc_engine_story_choice_hovered();
   const pressed = engine._cc_engine_story_choice_pressed();
   const count = engine._cc_engine_story_choice_count();
   const normal = nativePaletteRgb(scene.palette, 0x1f);
-  const alternate = nativePaletteRgb(scene.palette, 0x12);
-  const selected = nativePaletteRgb(scene.palette, 0x28);
+  const active = nativePaletteRgb(scene.palette, 0x12);
+  const hover = nativePaletteRgb(scene.palette, 0x3a);
+  const pressedSurface = nativePaletteRgb(scene.palette, 0x28);
   for (let index = 0; index < count; index += 1) {
     if (index === hovered || index === pressed) {
-      const color = index === pressed ? selected : alternate;
+      const color = index === pressed ? pressedSurface : hover;
       context.fillStyle = `rgb(${color[0]},${color[1]},${color[2]})`;
       context.fillRect(textX, rowY + index * 0x14, 0x120, 0x12);
     }
     const pointer = engine._cc_engine_story_choice_text(index);
     const length = engine._cc_engine_story_choice_text_size(index);
     const bytes = readString(engine, pointer, length);
-    const color = index === pressed ? alternate : normal;
+    // 0x42E42B(param=0) turns the normal 0x12/0x1F row into 0x3A/0x12.
+    // The click path runs it again with param=1, producing 0x28/0x12.
+    const color = index === hovered || index === pressed ? active : normal;
     drawGlyphBytes(
       context,
       scene.nameFont,
       bytes,
-      textX + 8,
+      textX,
       textY + index * 0x14,
       `rgb(${color[0]},${color[1]},${color[2]})`,
       0x110,

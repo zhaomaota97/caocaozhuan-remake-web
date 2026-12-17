@@ -1262,6 +1262,10 @@ std::int32_t cc_engine_story_choice_portrait() noexcept {
   return g_application.story().choice_portrait();
 }
 
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_choice_reveal_stage() noexcept {
+  return g_application.story().choice_reveal_stage();
+}
+
 std::int32_t cc_engine_story_choice_hovered() noexcept {
   return g_application.story().choice_hovered();
 }

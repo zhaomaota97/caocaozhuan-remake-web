@@ -218,43 +218,94 @@ try {
         engine._cc_engine_story_advance();
       }
     }
-    engine._cc_engine_set_pointer(220, 204);
     render();
     const context = document.querySelector('#game-window').getContext('2d');
-    const palette = new Uint8Array(window.caocaoWebTarget.scene.palette);
-    const mark = new Uint8Array(await (await fetch(
-      '/assets/native-scene/Mark.e5',
-    )).arrayBuffer());
     const clientX = engine._cc_engine_client_origin_x();
     const clientY = engine._cc_engine_client_origin_y();
     const panelX = clientX + (640 >> 1) - 0xd8;
     const panelY = clientY + (440 >> 1) - 0x30;
-    const source = mark[0x199c0];
-    const expected = [
-      palette[source * 3 + 1] & 0xf0,
-      palette[source * 3 + 2] & 0xf0,
-      palette[source * 3] & 0xf0,
+    const regionHash = () => {
+      const data = context.getImageData(panelX + 8, panelY + 8, 64, 80).data;
+      let hash = 0x811c9dc5;
+      for (const value of data) hash = Math.imul(hash ^ value, 0x01000193) >>> 0;
+      return hash;
+    };
+    const revealStage = engine._cc_engine_story_choice_reveal_stage();
+    const portraitHashDuringReveal = regionHash();
+    engine._cc_engine_set_pointer(220, 204);
+    const hoveredDuringReveal = engine._cc_engine_story_choice_hovered();
+    const revealStages = [revealStage];
+    for (let stage = 0; stage < 15; stage += 1) {
+      time += 50;
+      engine._cc_engine_update(time);
+      revealStages.push(engine._cc_engine_story_choice_reveal_stage());
+    }
+    engine._cc_engine_set_pointer(220, 204);
+    render();
+    const portraitHashAfterReveal = regionHash();
+    const palette = new Uint8Array(window.caocaoWebTarget.scene.palette);
+    const tailLeftPixels = window.caocaoWebTarget.scene.tailLeft
+      .getContext('2d').getImageData(0, 0, 16, 16).data;
+    const tailRightPixels = window.caocaoWebTarget.scene.tailRight
+      .getContext('2d').getImageData(0, 0, 16, 16).data;
+    let tailSample = { x: 0, y: 0 };
+    for (let pixel = 0; pixel < 16 * 16; pixel += 1) {
+      const offset = pixel * 4;
+      if (tailLeftPixels[offset + 3] === 0) continue;
+      if (tailLeftPixels.slice(offset, offset + 3).join(',') ===
+          tailRightPixels.slice(offset, offset + 3).join(',')) continue;
+      tailSample = { x: pixel % 16, y: Math.trunc(pixel / 16) };
+      break;
+    }
+    const tailOffset = (tailSample.y * 16 + tailSample.x) * 4;
+    const expected = Array.from(tailLeftPixels.slice(tailOffset, tailOffset + 3));
+    const mirrored = Array.from(tailRightPixels.slice(tailOffset, tailOffset + 3));
+    const nativePixel = (index) => [
+      palette[index * 3 + 1] & 0xf0,
+      palette[index * 3 + 2] & 0xf0,
+      palette[index * 3] & 0xf0,
     ];
     return {
       visible: engine._cc_engine_story_choice_visible(),
       dialogue: engine._cc_engine_story_dialogue_visible(),
       count: engine._cc_engine_story_choice_count(),
+      revealStage,
+      revealStages,
+      finalRevealStage: engine._cc_engine_story_choice_reveal_stage(),
+      hoveredDuringReveal,
+      portraitHashDuringReveal,
+      portraitHashAfterReveal,
       hovered: engine._cc_engine_story_choice_hovered(),
       unsupported: engine._cc_engine_story_unsupported_opcode(),
       tail: {
         expected,
+        mirrored,
+        sample: tailSample,
         actual: Array.from(
-          context.getImageData(panelX + 0x50, panelY + 0x3c, 1, 1).data.slice(0, 3),
+          context.getImageData(
+            panelX + 0x50 + tailSample.x,
+            panelY + 0x3c + tailSample.y,
+            1,
+            1,
+          ).data.slice(0, 3),
         ),
       },
       surface: {
-        expected: [
-          palette[0x12 * 3 + 1] & 0xf0,
-          palette[0x12 * 3 + 2] & 0xf0,
-          palette[0x12 * 3] & 0xf0,
-        ],
+        expected: nativePixel(0x12),
         actual: Array.from(
           context.getImageData(panelX + 0x72, panelY + 0x1b, 1, 1).data.slice(0, 3),
+        ),
+      },
+      hoverRow: {
+        expected: nativePixel(0x3a),
+        actual: Array.from(
+          context.getImageData(panelX + 0x170, panelY + 0x1e, 1, 1).data.slice(0, 3),
+        ),
+      },
+      normalRow: {
+        expected: nativePixel(0x12),
+        actual: Array.from(
+          context.getImageData(panelX + 0x170, panelY + 0x32, 1, 1).data.slice(0, 3),
         ),
       },
       time,
@@ -263,17 +314,44 @@ try {
   assert.equal(choiceState.visible, 1);
   assert.equal(choiceState.dialogue, 0);
   assert.equal(choiceState.count, 2);
+  assert.equal(choiceState.revealStage, 15);
+  assert.deepEqual(
+    choiceState.revealStages,
+    Array.from({ length: 16 }, (_, index) => 15 - index),
+  );
+  assert.equal(choiceState.finalRevealStage, 0);
+  assert.equal(choiceState.hoveredDuringReveal, -1);
   assert.equal(choiceState.hovered, 0);
+  assert.notEqual(
+    choiceState.portraitHashDuringReveal,
+    choiceState.portraitHashAfterReveal,
+    '0x42FD5A changes the choice portrait across the fifteen native reveal stages',
+  );
   assert.equal(choiceState.unsupported, -1);
   assert.equal(
     choiceState.tail.actual.join(','),
     choiceState.tail.expected.join(','),
-    '0x42CB6D uses the same native 0x199C0 tail resource as 0x42D5F1',
+    '0x42DE12 uses the fixed native 0x198C0 choice tail resource',
+  );
+  assert.notEqual(
+    choiceState.tail.expected.join(','),
+    choiceState.tail.mirrored.join(','),
+    'the selected 0x198C0 tail pixel differs from the rejected 0x199C0 resource',
   );
   assert.equal(
     choiceState.surface.actual.join(','),
     choiceState.surface.expected.join(','),
-    '0x42CB6D fills the choice text surface with native palette index 0x12',
+    '0x42DE12 fills the choice text surface with native palette index 0x12',
+  );
+  assert.equal(
+    choiceState.hoverRow.actual.join(','),
+    choiceState.hoverRow.expected.join(','),
+    '0x42E42B(param=0) changes a hovered choice row background to palette 0x3A',
+  );
+  assert.equal(
+    choiceState.normalRow.actual.join(','),
+    choiceState.normalRow.expected.join(','),
+    'a non-hovered 0x42DE12 choice row keeps palette 0x12',
   );
   await canvas.screenshot({ path: path.join(outputDirectory, 'browser-choice.png') });
   const selectedChoice = await page.evaluate((time) => {

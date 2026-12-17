@@ -10,7 +10,7 @@ namespace caocao::game {
 namespace {
 
 constexpr std::array<std::uint8_t, 4> kStateMagic{{'C', 'C', 'W', 'S'}};
-constexpr std::uint16_t kStateVersion = 24;
+constexpr std::uint16_t kStateVersion = 25;
 constexpr std::uint32_t kInvalidReference = 0xffffffffu;
 
 class Writer {
@@ -229,6 +229,8 @@ bool StoryRuntime::save_state(std::vector<std::uint8_t>* data,
   writer.i32(choice_pressed_);
   writer.i32(choice_pending_);
   writer.i32(selected_choice_);
+  writer.i32(choice_portrait_);
+  writer.u32(choice_reveal_started_ms_);
   writer.u32(choice_ready_ms_);
   writer.flag(choice_visible_);
 
@@ -638,7 +640,7 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
        version != 13 && version != 14 && version != 15 &&
        version != 16 && version != 17 && version != 18 &&
        version != 19 && version != 20 && version != 21 && version != 22 &&
-       version != 23 && version != kStateVersion)) {
+       version != 23 && version != 24 && version != kStateVersion)) {
     if (error != nullptr) *error = "unsupported save-state header";
     return false;
   }
@@ -794,11 +796,14 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
       !reader.i32(&staged.choice_pressed_) ||
       !reader.i32(&staged.choice_pending_) ||
       !reader.i32(&staged.selected_choice_) ||
+      (version >= 25 && !reader.i32(&staged.choice_portrait_)) ||
+      (version >= 25 && !reader.u32(&staged.choice_reveal_started_ms_)) ||
       !reader.u32(&staged.choice_ready_ms_) ||
       !reader.flag(&staged.choice_visible_)) {
     if (error != nullptr) *error = "truncated choice state";
     return false;
   }
+  if (version < 25) staged.choice_portrait_ = 0;
 
   if (!read_array<StoryActorState, StoryRuntime::kMaxActors>(
           &reader, &staged.actors_, [&](StoryActorState* actor) {
