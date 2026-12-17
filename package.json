@@ -17,6 +17,7 @@
     "test:dynamic-map": "node ./web-native/tests/dynamic_map_browser.mjs",
     "test:scene-background": "node ./web-native/tests/native_scene_background_browser.mjs",
     "test:playback-speed": "node ./web-native/tests/playback_speed_browser.mjs",
+    "test:window-chrome": "node ./web-native/tests/window_chrome_browser.mjs",
     "test:cursor-wheel": "node ./web-native/tests/cursor_and_wheel_browser.mjs",
     "test:action-menu": "node ./web-native/tests/action_menu_browser.mjs",
     "test:turn-commands": "node ./web-native/tests/battle_turn_commands_browser.mjs",

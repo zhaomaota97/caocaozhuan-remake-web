@@ -35,10 +35,20 @@ let pendingMusic = null;
 let music = null;
 let playbackControlHovered = false;
 let playbackControlPressed = false;
+let windowFocused = document.hasFocus();
 let battlePhaseTransition = null;
 let battleEntryTransition = null;
 let battleEntrySound = null;
 let previousBattlePresentation = null;
+
+window.addEventListener("focus", () => {
+  windowFocused = true;
+});
+window.addEventListener("blur", () => {
+  windowFocused = false;
+  playbackControlHovered = false;
+  playbackControlPressed = false;
+});
 
 function assetUrl(path) {
   return new URL(path, import.meta.url).href;
@@ -357,14 +367,12 @@ function pollBattleVictoryRewardMusic(engine) {
   canvas.dataset.lastBattleVictoryRewardMusic = '9';
 }
 
-function playbackControlRect(engine) {
-  const titleX = 3;
-  const titleY = 3;
+function playbackControlRect() {
   return {
-    x: titleX + engine._cc_engine_client_width() - 100,
-    y: titleY + 4,
-    width: 42,
-    height: 16,
+    x: canvas.width - 164,
+    y: 9,
+    width: 46,
+    height: 18,
   };
 }
 
@@ -377,11 +385,11 @@ function pointInPlaybackControl(point, engine) {
   return pointInRect({
     x: point.x + engine._cc_engine_client_origin_x(),
     y: point.y + engine._cc_engine_client_origin_y(),
-  }, playbackControlRect(engine));
+  }, playbackControlRect());
 }
 
 function drawPlaybackControl(engine) {
-  const rect = playbackControlRect(engine);
+  const rect = playbackControlRect();
   const pressed = playbackControlPressed && playbackControlHovered;
   context.fillStyle = pressed ? "#b8b4ac" : "#d4d0c8";
   context.fillRect(rect.x, rect.y, rect.width, rect.height);
@@ -391,10 +399,10 @@ function drawPlaybackControl(engine) {
   context.fillStyle = pressed ? "#ffffff" : "#808080";
   context.fillRect(rect.x + 1, rect.y + rect.height - 1, rect.width - 1, 1);
   context.fillRect(rect.x + rect.width - 1, rect.y + 1, 1, rect.height - 1);
-  context.strokeStyle = "#111111";
-  context.strokeRect(rect.x - 0.5, rect.y - 0.5, rect.width + 1, rect.height + 1);
+  context.strokeStyle = "#000000";
+  context.strokeRect(rect.x + 0.5, rect.y + 0.5, rect.width - 1, rect.height - 1);
   context.fillStyle = "#000000";
-  context.font = 'bold 11px "Tahoma", "SimSun", serif';
+  context.font = '11px "MS Sans Serif", "Tahoma", "SimSun", serif';
   context.textAlign = "center";
   context.textBaseline = "middle";
   context.fillText(
@@ -405,7 +413,7 @@ function drawPlaybackControl(engine) {
   context.textAlign = "start";
 }
 
-function drawWindowFrame(engine) {
+function drawWindowFrameLegacy(engine) {
   const width = canvas.width;
   const height = canvas.height;
   const border = 3;
@@ -479,6 +487,76 @@ function drawWindowFrame(engine) {
   context.font = '12px "SimSun", "宋体", serif';
   context.fillStyle = "#000";
   context.fillRect(titleX, clientY, clientWidth, engine._cc_engine_client_height());
+}
+
+function drawNativeWindowCaption(loadedImages, width) {
+  const path = windowFocused
+    ? "assets/native/native-window-caption-active.png"
+    : "assets/native/native-window-caption-inactive.png";
+  const caption = loadedImages.get(path);
+  if (!caption) {
+    context.fillStyle = "#9eb9d7";
+    context.fillRect(0, 0, width, 27);
+    return;
+  }
+  const sourceWidth = 646;
+  const height = Math.min(28, caption.naturalHeight);
+  if (width === sourceWidth && caption.naturalWidth === sourceWidth) {
+    context.drawImage(caption, 0, 0, sourceWidth, height, 0, 0, width, height);
+    return;
+  }
+  // Captured native captions use a vertical palette ramp. Extending one center
+  // column preserves that ramp while the left title and right button groups
+  // remain exact native pixels at every logical window width.
+  const leftWidth = 200;
+  const rightWidth = 142;
+  const centerX = 320;
+  const centerWidth = Math.max(0, width - leftWidth - rightWidth);
+  context.drawImage(caption, 0, 0, leftWidth, height, 0, 0, leftWidth, height);
+  if (centerWidth > 0) {
+    context.drawImage(
+      caption, centerX, 0, 1, height,
+      leftWidth, 0, centerWidth, height,
+    );
+  }
+  context.drawImage(
+    caption, sourceWidth - rightWidth, 0, rightWidth, height,
+    width - rightWidth, 0, rightWidth, height,
+  );
+}
+
+function drawWindowFrame(engine, loadedImages) {
+  const width = canvas.width;
+  const height = canvas.height;
+  const border = 3;
+  const clientWidth = engine._cc_engine_client_width();
+  const clientY = engine._cc_engine_client_origin_y();
+
+  context.fillStyle = "#d4d0c8";
+  context.fillRect(0, 0, width, height);
+  context.fillStyle = "#000";
+  context.fillRect(0, 0, width, 1);
+  context.fillRect(0, height - 1, width, 1);
+  context.fillRect(0, 0, 1, height);
+  context.fillRect(width - 1, 0, 1, height);
+
+  context.fillStyle = "#fff";
+  context.fillRect(1, 1, width - 2, 1);
+  context.fillRect(1, 1, 1, height - 2);
+  context.fillStyle = "#808080";
+  context.fillRect(1, height - 2, width - 2, 1);
+  context.fillRect(width - 2, 1, 1, height - 2);
+
+  drawNativeWindowCaption(loadedImages, width);
+  drawPlaybackControl(engine);
+
+  const menuY = 27;
+  const menuBarHeight = Math.max(0, clientY - menuY);
+  context.fillStyle = "#f0f0f0";
+  context.fillRect(border, menuY, clientWidth, menuBarHeight);
+  context.fillStyle = "#a0a0a0";
+  context.fillRect(border, menuY + menuBarHeight - 1, clientWidth, 1);
+  context.fillRect(border, clientY, clientWidth, engine._cc_engine_client_height());
 }
 
 function drawPresentation(engine, loadedImages, nativeScene) {
@@ -728,6 +806,8 @@ async function start() {
   const imagePaths = [
     "assets/native/logo12.png",
     "assets/native/native-startup-client.png",
+    "assets/native/native-window-caption-active.png",
+    "assets/native/native-window-caption-inactive.png",
     "assets/native/native-main-menu-window.png",
     "assets/native/native-main-menu-inactive.png",
   ];
@@ -793,7 +873,7 @@ async function start() {
     pollBattleAttackSound(engine);
     pollBattleRemovalSound(engine);
     pollBattleVictoryRewardMusic(engine);
-    drawWindowFrame(engine);
+    drawWindowFrame(engine, loadedImages);
     drawPresentation(engine, loadedImages, nativeScene);
     drawNativeApplicationMenu(
       context,

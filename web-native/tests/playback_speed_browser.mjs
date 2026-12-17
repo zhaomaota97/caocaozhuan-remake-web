@@ -18,12 +18,10 @@ try {
   assert.deepEqual(rates, [0.5, 1, 2, 3, 5]);
 
   const control = await page.evaluate(() => {
-    const { engine } = window.caocaoWebTarget;
     const canvas = document.querySelector('#game-window');
     const bounds = canvas.getBoundingClientRect();
-    const x = engine._cc_engine_client_origin_x() +
-      engine._cc_engine_client_width() - 100 + 21;
-    const y = 15;
+    const x = canvas.width - 164 + 23;
+    const y = 18;
     return {
       x: bounds.left + x * bounds.width / canvas.width,
       y: bounds.top + y * bounds.height / canvas.height,
