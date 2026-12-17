@@ -1465,12 +1465,15 @@ export async function loadNativeScene(engine) {
     }
     const paletteRgb = nativeLogoDisplayPalette(nativePalette);
     const canvas = document.createElement('canvas');
+    // 0x44D427 owns the complete 640x440 startup client. LOGO.e5 entry 4
+    // starts at y=0x38, and the remaining 56 native rows below it must not be
+    // clipped. The touched toolbar is composed over this surface afterwards.
     canvas.width = 640;
-    canvas.height = 400;
+    canvas.height = 440;
     const context = canvas.getContext('2d');
     context.imageSmoothingEnabled = false;
     context.fillStyle = '#f0f0f0';
-    context.fillRect(0, 0, 640, 400);
+    context.fillRect(0, 0, 640, 440);
     context.drawImage(
       indexedRgbCanvas(indices, 640, 400, paletteRgb),
       0,
@@ -1480,7 +1483,7 @@ export async function loadNativeScene(engine) {
       mapName, 0x40, phaseFonts, titleFont, phaseGbkCodes,
     );
     const titleX = Math.trunc((640 - titleMask.width) / 2);
-    const titleY = Math.trunc((0x38 + 400 - titleMask.height) / 2);
+    const titleY = Math.trunc((0x38 + 440 - titleMask.height) / 2);
     for (const [colorIndex, offset] of [[0x18, 2], [0x15, 1], [0x12, 0]]) {
       const colorOffset = colorIndex * 3;
       const color = `rgb(${paletteRgb[colorOffset]},${paletteRgb[colorOffset + 1]},${paletteRgb[colorOffset + 2]})`;
@@ -2581,19 +2584,22 @@ function drawBattleStatSettlementPanel(context, engine, scene, clientX, clientY)
 
 export function drawNativeScene(context, engine, scene, clientX, clientY) {
   if (!engine._cc_engine_story_scene_ready()) return;
-  drawStoryToolbar(context, engine, scene, clientX, clientY);
   const sceneMode = engine._cc_engine_story_scene_mode();
   const battleMode = sceneMode === 3;
   if (battleMode && (scene.battleEntryTitlePending || scene.battleEntryTitle)) {
     context.fillStyle = '#f0f0f0';
-    context.fillRect(clientX, clientY, 640, 400);
+    context.fillRect(clientX, clientY, 640, 440);
     if (scene.battleEntryTitle) {
       context.drawImage(scene.battleEntryTitle, clientX, clientY);
     }
+    // 0x44D427 keeps the already-created toolbar owner above the full startup
+    // client. It remains visible while the header clients are still pending.
+    drawStoryToolbar(context, engine, scene, clientX, clientY);
     context.canvas.dataset.battleEntryTitle = scene.battleEntryTitle ? '1' : 'pending';
     return;
   }
   delete context.canvas.dataset.battleEntryTitle;
+  drawStoryToolbar(context, engine, scene, clientX, clientY);
   const battleMapId = battleMode
     ? Math.max(0, engine._cc_engine_story_pmap_resource())
     : -1;

@@ -110,7 +110,7 @@ try {
       height,
     };
   });
-  assert.deepEqual(entry, { held: true, cleared: true, width: 640, height: 400 });
+  assert.deepEqual(entry, { held: true, cleared: true, width: 640, height: 440 });
 
   const phase = await page.evaluate(() => {
     const { engine, scene } = window.caocaoWebTarget;
