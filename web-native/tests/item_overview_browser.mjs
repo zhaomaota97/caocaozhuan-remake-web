@@ -154,6 +154,9 @@ try {
       columns: canvas.dataset.itemOverviewColumns,
       activeListControl: canvas.dataset.itemOverviewListControl,
       activeListWidth: canvas.dataset.itemOverviewListWidth,
+      firstEffect: canvas.dataset.itemOverviewFirstEffect,
+      firstPrice: canvas.dataset.itemOverviewFirstPrice,
+      firstSpecial: canvas.dataset.itemOverviewFirstSpecial,
       weaponListWidth: engine._cc_engine_native_dialog_control_width(1457),
       itemListWidth: engine._cc_engine_native_dialog_control_width(1003),
     };
@@ -172,6 +175,9 @@ try {
     columns: seeded.columns,
     activeListControl: seeded.activeListControl,
     activeListWidth: seeded.activeListWidth,
+    firstEffect: seeded.firstEffect,
+    firstPrice: seeded.firstPrice,
+    firstSpecial: seeded.firstSpecial,
     weaponListWidth: seeded.weaponListWidth,
     itemListWidth: seeded.itemListWidth,
   }, {
@@ -181,6 +187,9 @@ try {
     columns: '0,12,3,5,1,2,10',
     activeListControl: '1457',
     activeListWidth: '461',
+    firstEffect: '+40',
+    firstPrice: '500',
+    firstSpecial: '无',
     weaponListWidth: 461,
     itemListWidth: 380,
   });
@@ -216,6 +225,11 @@ try {
       level: engine._cc_engine_item_overview_item_detail_level(),
       experience: engine._cc_engine_item_overview_item_detail_experience(),
       dataset: canvas.dataset.itemOverviewItemDetailOpen,
+      category: canvas.dataset.itemOverviewItemDetailCategory,
+      price: canvas.dataset.itemOverviewItemDetailPrice,
+      effect: canvas.dataset.itemOverviewItemDetailEffect,
+      additional: canvas.dataset.itemOverviewItemDetailAdditional,
+      description: canvas.dataset.itemOverviewItemDetailDescription,
     };
   });
   assert.deepEqual(detailOpened, {
@@ -226,6 +240,11 @@ try {
     level: 6,
     experience: 30,
     dataset: '1',
+    category: '\u5251',
+    price: '3000',
+    effect: '\u653b\u51fb\u529b +130',
+    additional: '--',
+    description: '\u5a01\u529b\u6700\u5927\u7684\u5251\u3002',
   });
 
   const parentBlocked = await page.evaluate(() => {
@@ -320,6 +339,7 @@ try {
       columns: canvas.dataset.itemOverviewColumns,
       listControl: canvas.dataset.itemOverviewListControl,
       listWidth: canvas.dataset.itemOverviewListWidth,
+      firstEffect: canvas.dataset.itemOverviewFirstEffect,
     };
   });
   assert.deepEqual(consumables, {
@@ -333,6 +353,7 @@ try {
     columns: '0,11,4,5',
     listControl: '1003',
     listWidth: '380',
+    firstEffect: '+30',
   });
 
   const listTabState = await page.evaluate(() => {
@@ -397,6 +418,11 @@ try {
       datasetItem: canvas.dataset.itemOverviewItemDetailItemId,
       datasetLevel: canvas.dataset.itemOverviewItemDetailLevel,
       datasetExperience: canvas.dataset.itemOverviewItemDetailExperience,
+      category: canvas.dataset.itemOverviewItemDetailCategory,
+      price: canvas.dataset.itemOverviewItemDetailPrice,
+      effect: canvas.dataset.itemOverviewItemDetailEffect,
+      additional: canvas.dataset.itemOverviewItemDetailAdditional,
+      description: canvas.dataset.itemOverviewItemDetailDescription,
     };
   });
   assert.deepEqual(itemDetail, {
@@ -407,6 +433,11 @@ try {
     datasetItem: '87',
     datasetLevel: '0',
     datasetExperience: '0',
+    category: '\u9053\u5177',
+    price: '100',
+    effect: '\u6062\u590dHP +30',
+    additional: '--',
+    description: '\u53ef\u4ee5\u6062\u590dHP\u7684\u795e\u5947\u8c46\u5b50\u3002\u6548\u679c\u4e0d\u7b97\u592a\u9ad8\uff0c\u53ef\u4ee5\u7528\u6bd4\u8f83\u4fbf\u5b9c\u7684\u4ef7\u683c\u8d2d\u5f97\u3002',
   });
 
   const closed = await page.evaluate(() => {

@@ -28,6 +28,8 @@ Copy-Item -LiteralPath (Join-Path $repositoryRoot 'data\mappings\native-ui-templ
   -Destination (Join-Path $dist 'assets\native-scene\native-ui-templates.json') -Force
 Copy-Item -LiteralPath (Join-Path $repositoryRoot 'data\mappings\treasure-catalog.json') `
   -Destination (Join-Path $dist 'assets\native-scene\treasure-catalog.json') -Force
+Copy-Item -LiteralPath (Join-Path $repositoryRoot 'data\mappings\imsg.csv') `
+  -Destination (Join-Path $dist 'assets\native-scene\imsg.csv') -Force
 Copy-Item -LiteralPath (Join-Path $repositoryRoot 'data\mappings\native-unit-info-group-faces.json') `
   -Destination (Join-Path $dist 'assets\native-scene\native-unit-info-group-faces.json') -Force
 Copy-Item -LiteralPath (Join-Path $repositoryRoot 'data\mappings\native-unit-info-messages.json') `

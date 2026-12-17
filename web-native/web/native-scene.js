@@ -1306,13 +1306,201 @@ function nativeItemRecordBytes(entry) {
   return Uint8Array.from(values, (value) => Number.parseInt(value, 16));
 }
 
+function nativeItemSlotClass(bytes) {
+  const category = bytes[0x11] ?? 0xff;
+  return category < 0x0e ? 0 : category < 0x12 ? 1 : category < 0x3f ? 2 : 3;
+}
+
 function nativeItemEffectLabel(entry) {
   const bytes = nativeItemRecordBytes(entry);
   const category = bytes[0x11] ?? 0xff;
-  const slotClass = category < 0x0e ? 0 : category < 0x12 ? 1 : category < 0x3f ? 2 : 3;
-  const dual = slotClass < 2 && (category & 1) !== 0;
-  const effectCategory = ((dual ? bytes[0x14] ?? category : category) - 0x12) & 0xff;
+  // 0x46776A case 4 resolves +0x14 for any equipment slot record and +0x11
+  // for all other records, then subtracts 0x12 into the recovered label table.
+  const effectByte = nativeItemSlotClass(bytes) < 2
+    ? bytes[0x14] ?? category
+    : category;
+  const effectCategory = (effectByte - 0x12) & 0xff;
   return NATIVE_ITEM_EFFECT_LABELS[effectCategory] ?? '';
+}
+
+function nativeItemEffectText(entry, level) {
+  const bytes = nativeItemRecordBytes(entry);
+  const category = bytes[0x11] ?? 0xff;
+  const slotClass = nativeItemSlotClass(bytes);
+  // 0x4620FF -> 0x40C674: equipment values grow from +0x15 by +0x17 per
+  // equipment level, capped at 0xFF. The original loops level - 1 times.
+  if (slotClass < 2) {
+    let value = bytes[0x15] ?? 0;
+    const growth = bytes[0x17] ?? 0;
+    for (let step = 0; step < ((level ?? 0) & 0xff) - 1; step += 1) {
+      value = Math.min(0xff, value + growth);
+    }
+    return `+${value}`;
+  }
+
+  // 0x4621BB switches on +0x11 - 0x12 after applying the native record's
+  // category transformation. Non-scaling effects use +0x15.
+  const effectCategory = (category - 0x12) & 0xff;
+  const value = bytes[0x15] ?? 0;
+  const dashCategories = new Set([
+    0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x0d, 0x0f, 0x10, 0x11,
+    0x12, 0x13, 0x14, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c,
+    0x1d, 0x1e, 0x1f, 0x20, 0x21, 0x26, 0x27, 0x28, 0x2a, 0x2c,
+    0x2f, 0x30, 0x31, 0x32, 0x33, 0x39, 0x3a,
+  ]);
+  const plusCategories = new Set([
+    0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0e,
+    0x2d, 0x2e, 0x34, 0x35, 0x36, 0x37, 0x38,
+  ]);
+  if (dashCategories.has(effectCategory)) return '--';
+  if (plusCategories.has(effectCategory)) {
+    return value === 0xff || value === 0 ? '--' : `+${value}`;
+  }
+  if (effectCategory >= 0x15 && effectCategory <= 0x25 &&
+      [0x15, 0x22, 0x23, 0x24, 0x25].includes(effectCategory)) {
+    return `+${value}%`;
+  }
+  if (effectCategory === 0x29 || effectCategory === 0x2b) {
+    return `-${value}%`;
+  }
+  return '';
+}
+
+const NATIVE_ITEM_DETAIL_CATEGORY_LABELS = Object.freeze([
+  '\u5251', '\u67aa', '\u5f13', '\u68cd', '\u70ae\u8f66', '\u6247',
+  '\u5b9d\u5251', '\u94e0\u7532', '\u8863\u670d', '\u8f85\u52a9',
+  '\u9053\u5177',
+]);
+
+const NATIVE_ITEM_DETAIL_EFFECT_PREFIXES = Object.freeze([
+  '\u653b\u51fb\u529b', '\u9632\u5fa1\u529b', '\u7cbe\u795e\u529b',
+]);
+
+function nativeItemDescriptionMap(text) {
+  const descriptions = new Map();
+  for (const line of text.replace(/^\uFEFF/, '').split(/\r?\n/)) {
+    if (!line) continue;
+    const firstComma = line.indexOf(',');
+    const lastComma = line.lastIndexOf(',');
+    if (firstComma <= 0 || lastComma <= firstComma) continue;
+    const id = Number.parseInt(line.slice(0, firstComma), 10);
+    if (!Number.isInteger(id)) continue;
+    descriptions.set(id, line.slice(firstComma + 1, lastComma));
+  }
+  return descriptions;
+}
+
+function nativeItemCategoryLabel(bytes) {
+  const category = bytes[0x11] ?? 0xff;
+  // 0x40C63A selects the 11 strings from PTR_DAT_0048BC20.
+  const index = category < 0x12
+    ? category >> 1
+    : category < 0x3f ? 9 : 10;
+  return NATIVE_ITEM_DETAIL_CATEGORY_LABELS[index] ?? '';
+}
+
+function nativeItemPrimaryEffectKind(bytes) {
+  const category = bytes[0x11] ?? 0xff;
+  // 0x40681A distinguishes attack, defense and spirit values from the
+  // remaining item records.
+  if (category < 0x0a || category === 0x18) return 0;
+  if (category < 0x0e || category === 0x19) return 2;
+  if (category < 0x12 || category === 0x1a) return 1;
+  return null;
+}
+
+function nativeItemPrimaryEffectValue(bytes, level) {
+  let value = bytes[0x15] ?? 0;
+  const growth = bytes[0x17] ?? 0;
+  for (let step = 0; step < ((level ?? 0) & 0xff) - 1; step += 1) {
+    value = Math.min(0xff, value + growth);
+  }
+  return value;
+}
+
+function nativeItemIsSpecial(bytes) {
+  return nativeItemSlotClass(bytes) < 2 && ((bytes[0x11] ?? 0xff) & 1) === 1;
+}
+
+function nativeItemSpecialEffectText(bytes) {
+  const category = bytes[0x11] ?? 0xff;
+  if (!nativeItemIsSpecial(bytes) && category < 0x12) return '--';
+  const effectByte = nativeItemSlotClass(bytes) < 2
+    ? bytes[0x14] ?? category
+    : category;
+  const effectCategory = (effectByte - 0x12) & 0xff;
+  const label = NATIVE_ITEM_EFFECT_LABELS[effectCategory] ?? '';
+  const value = nativeItemIsSpecial(bytes)
+    ? bytes[0x16] ?? 0
+    : bytes[0x15] ?? 0;
+  const dashCategories = new Set([
+    0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x0d, 0x0f, 0x10, 0x11,
+    0x12, 0x13, 0x14, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c,
+    0x1d, 0x1e, 0x1f, 0x20, 0x21, 0x26, 0x27, 0x28, 0x2a, 0x2c,
+    0x2f, 0x30, 0x31, 0x32, 0x33, 0x39, 0x3a,
+  ]);
+  const plusCategories = new Set([
+    0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0e,
+    0x2d, 0x2e, 0x34, 0x35, 0x36, 0x37, 0x38,
+  ]);
+  if (dashCategories.has(effectCategory) || value === 0x00) return label;
+  if (plusCategories.has(effectCategory)) {
+    return value === 0xff ? `${label} (ALL)` : `${label} +${value}`;
+  }
+  if ([0x15, 0x22, 0x23, 0x24, 0x25].includes(effectCategory)) {
+    return `${label} +${value}%`;
+  }
+  if (effectCategory === 0x29 || effectCategory === 0x2b) {
+    return `${label} -${value}%`;
+  }
+  return label;
+}
+
+function nativeItemEquipGroups(engine, bytes) {
+  const category = bytes[0x11] ?? 0xff;
+  return Array.from({ length: 13 }, (_, group) => {
+    if (category < 0x12) {
+      return (engine._cc_engine_story_class_growth_byte(
+        group * 3, 9 + category,
+      ) ?? 0) !== 0;
+    }
+    if (category < 0x3f) {
+      return (bytes[0x17] ?? 0xff) === 0xff ||
+        (bytes[0x17] ?? 0xff) === group;
+    }
+    return false;
+  });
+}
+
+function nativeItemDetailEntry(engine, scene, itemId, level) {
+  const entry = scene.nativeDialogs.itemCatalog.entries.find(
+    (candidate) => candidate.id === itemId,
+  );
+  if (!entry) return null;
+  const bytes = nativeItemRecordBytes(entry);
+  const kind = nativeItemPrimaryEffectKind(bytes);
+  const effectText = kind === null
+    ? nativeItemSpecialEffectText(bytes)
+    : `${NATIVE_ITEM_DETAIL_EFFECT_PREFIXES[kind]} +${
+      nativeItemPrimaryEffectValue(bytes, level)
+    }`;
+  return {
+    ...entry,
+    id: itemId,
+    itemId,
+    name: entry.name,
+    categoryLabel: nativeItemCategoryLabel(bytes),
+    price: (bytes[0x12] ?? 0xff) === 0xff
+      ? null
+      : (bytes[0x12] ?? 0) * 100,
+    iconIndex: bytes[0x13] ?? 0xff,
+    effectText,
+    additionalEffectText: nativeItemIsSpecial(bytes)
+      ? nativeItemSpecialEffectText(bytes)
+      : '--',
+    description: scene.nativeDialogs.itemDescriptions.get(itemId) ?? '',
+    equipGroups: nativeItemEquipGroups(engine, bytes),
+  };
 }
 
 function nativeItemOverviewRows(engine, catalog, tab, scene) {
@@ -1324,26 +1512,29 @@ function nativeItemOverviewRows(engine, catalog, tab, scene) {
     if (!entry) continue;
     const bytes = nativeItemRecordBytes(entry);
     const ownerId = engine._cc_engine_item_overview_row_owner(index);
+    const level = tab === 0
+      ? engine._cc_engine_item_overview_row_level(index)
+      : null;
+    const category = bytes[0x11] ?? 0xff;
+    const price = (bytes[0x12] ?? 0xff) * 100;
     const stock = tab === 0
       ? 0
       : engine._cc_engine_story_consumable_stock(id);
     rows.push({
       id,
       name: entry.name,
-      level: tab === 0
-        ? engine._cc_engine_item_overview_row_level(index)
-        : null,
+      level,
       maxLevel: null,
       attribute: entry.categoryLabel,
       effectLabel: tab === 0 ? '--' : nativeItemEffectLabel(entry),
-      effect: String(entry.effectByte),
+      effect: nativeItemEffectText(entry, level),
       iconIndex: bytes[0x13] ?? 0xff,
-      price: entry.valueAtLevel0,
-      priceDisabled: false,
+      price,
+      priceDisabled: engine._cc_engine_story_money() < price,
       total: stock,
       equipped: tab === 0,
       salePrice: null,
-      special: null,
+      special: nativeItemSlotClass(bytes) < 2 && (category & 1) !== 0,
       stock,
       owner: ownerId >= 0
         ? scene.targetPanel.characters.get(ownerId) ??
@@ -1375,7 +1566,9 @@ function nativeItemCellText(type, row) {
   switch (type) {
     case 0: return row.name;
     case 1: return row.level === null ? '--' : String(row.level);
-    case 2: return row.experience === null ? '--' : String(row.experience);
+    case 2: return row.experience === null
+      ? '--'
+      : row.experience === 0xff ? '---' : String(row.experience);
     case 3: return row.attribute;
     case 4: return row.effectLabel;
     case 5: return row.effect;
@@ -1835,6 +2028,15 @@ function drawNativeItemOverviewDialog(context, engine, scene) {
   canvas.dataset.itemOverviewColumns = types.join(',');
   canvas.dataset.itemOverviewListControl = String(listControlId);
   canvas.dataset.itemOverviewListWidth = String(listWidth);
+  canvas.dataset.itemOverviewFirstEffect = rows[0]
+    ? nativeItemCellText(5, rows[0])
+    : '';
+  canvas.dataset.itemOverviewFirstPrice = rows[0]
+    ? nativeItemCellText(6, rows[0])
+    : '';
+  canvas.dataset.itemOverviewFirstSpecial = rows[0]
+    ? nativeItemCellText(10, rows[0])
+    : '';
   return true;
 }
 
@@ -2382,9 +2584,7 @@ function drawNativeUnitInfoItemDetail(context, engine, scene) {
   const itemId = engine._cc_engine_unit_info_item_detail_item_id();
   const level = engine._cc_engine_unit_info_item_detail_level();
   const experience = engine._cc_engine_unit_info_item_detail_experience();
-  const entry = scene.nativeDialogs.itemCatalog.entries.find(
-    (candidate) => candidate.id === itemId,
-  );
+  const entry = nativeItemDetailEntry(engine, scene, itemId, level);
   if (!entry) return false;
   drawNativeTreasureDetail(context, engine, scene, entry, {
     discovered: true,
@@ -2404,9 +2604,7 @@ function drawNativeItemOverviewItemDetail(context, engine, scene) {
   const level = engine._cc_engine_item_overview_item_detail_level();
   const experience =
     engine._cc_engine_item_overview_item_detail_experience();
-  const entry = scene.nativeDialogs.itemCatalog.entries.find(
-    (candidate) => candidate.id === itemId,
-  );
+  const entry = nativeItemDetailEntry(engine, scene, itemId, level);
   if (!entry) return false;
   drawNativeTreasureDetail(context, engine, scene, entry, {
     discovered: true,
@@ -2418,6 +2616,15 @@ function drawNativeItemOverviewItemDetail(context, engine, scene) {
   context.canvas.dataset.itemOverviewItemDetailLevel = String(level);
   context.canvas.dataset.itemOverviewItemDetailExperience =
     String(experience);
+  context.canvas.dataset.itemOverviewItemDetailCategory =
+    entry.categoryLabel;
+  context.canvas.dataset.itemOverviewItemDetailPrice =
+    entry.price === null ? '--' : String(entry.price);
+  context.canvas.dataset.itemOverviewItemDetailEffect = entry.effectText;
+  context.canvas.dataset.itemOverviewItemDetailAdditional =
+    entry.additionalEffectText;
+  context.canvas.dataset.itemOverviewItemDetailDescription =
+    entry.description;
   return true;
 }
 
@@ -4645,6 +4852,9 @@ export async function loadNativeScene(engine) {
   const treasureCatalog = JSON.parse(
     new TextDecoder().decode(await loadBytes('treasure-catalog.json')),
   );
+  const itemDescriptions = nativeItemDescriptionMap(
+    new TextDecoder().decode(await loadBytes('imsg.csv')),
+  );
   const nativeMenuPopups = await Promise.all(
     [0, 1, 2].map(async (root) => {
       const [normal, hover] = await Promise.all([
@@ -5714,6 +5924,7 @@ export async function loadNativeScene(engine) {
       terrainIcons,
       terrainNames,
       itemCatalog,
+      itemDescriptions,
       treasureCatalog,
       itemIcons,
       saveListPattern: systemFacePattern,
