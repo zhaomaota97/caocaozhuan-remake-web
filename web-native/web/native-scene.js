@@ -1342,6 +1342,19 @@ function nativeItemOverviewRows(engine, catalog, tab) {
     });
 }
 
+const NATIVE_ROSTER_COLUMN_LABELS = Object.freeze([
+  '\u6b66\u5c06\u540d', '\u90e8\u961f\u5c5e\u6027', 'Lv', 'Exp', 'HP', 'MP',
+  '\u653b\u51fb', '\u7cbe\u795e', '\u9632\u5fa1', '\u7206\u53d1', '\u58eb\u6c14',
+]);
+
+const NATIVE_ROSTER_COLUMN_ALIGNMENTS = Object.freeze([
+  0, 2, 1, 1, 2, 2, 1, 1, 1, 1, 1,
+]);
+
+const NATIVE_ROSTER_COLUMN_WIDTHS = Object.freeze([
+  57, 75, 28, 36, 66, 66, 44, 44, 44, 44, 44,
+]);
+
 function nativeItemCellText(type, row) {
   switch (type) {
     case 0: return row.name;
@@ -2388,6 +2401,250 @@ function drawNativeTreasureCatalogDialog(context, engine, scene) {
   return true;
 }
 
+function nativeRosterRow(engine, scene, index) {
+  const slot = engine._cc_engine_roster_overview_row_slot(index);
+  if (slot < 0) return null;
+  const unitId = engine._cc_engine_story_battle_actor_unit(slot);
+  const classId = engine._cc_engine_story_battle_actor_class(slot) & 0xff;
+  return {
+    slot,
+    unitId,
+    classId,
+    name: scene.targetPanel.characters.get(unitId) ??
+      encodeNativeGbkText(String(unitId)),
+    className: scene.targetPanel.classes.get(classId) ??
+      encodeNativeGbkText(String(classId)),
+    level: engine._cc_engine_story_battle_actor_level(slot) & 0xff,
+    experience: engine._cc_engine_story_battle_actor_experience(slot),
+    hp: engine._cc_engine_story_battle_actor_hp(slot) >>> 0,
+    maxHp: engine._cc_engine_story_battle_actor_max_hp(slot) >>> 0,
+    mp: engine._cc_engine_story_battle_actor_mp(slot) >>> 0,
+    maxMp: engine._cc_engine_story_battle_actor_max_mp(slot) >>> 0,
+    attack: engine._cc_engine_story_battle_actor_attack(slot) & 0xffff,
+    spirit: engine._cc_engine_story_battle_actor_spirit(slot) & 0xffff,
+    defense: engine._cc_engine_story_battle_actor_defense(slot) & 0xffff,
+    agility: engine._cc_engine_story_battle_actor_agility(slot) & 0xffff,
+    luck: engine._cc_engine_story_battle_actor_luck(slot) & 0xffff,
+    actorFlags: engine._cc_engine_roster_overview_row_actor_byte(index, 0x1e),
+    attackTier: engine._cc_engine_roster_overview_row_actor_byte(index, 0x18),
+    defenseTier: engine._cc_engine_roster_overview_row_actor_byte(index, 0x19),
+    spiritTier: engine._cc_engine_roster_overview_row_actor_byte(index, 0x1a),
+    agilityTier: engine._cc_engine_roster_overview_row_actor_byte(index, 0x1b),
+    luckTier: engine._cc_engine_roster_overview_row_actor_byte(index, 0x1c),
+  };
+}
+
+function nativeRosterCellBytes(column, row) {
+  switch (column) {
+    case 0: return row.name;
+    case 1: return row.className;
+    case 2: return encodeNativeGbkText(String(row.level));
+    case 3: return encodeNativeGbkText(
+      row.experience < 0 ? 'MAX' : String(row.experience),
+    );
+    case 4: return encodeNativeGbkText(
+      `${String(row.hp).padStart(3, ' ')}/${String(row.maxHp).padStart(3, ' ')}`,
+    );
+    case 5: return encodeNativeGbkText(
+      `${String(row.mp).padStart(3, ' ')}/${String(row.maxMp).padStart(3, ' ')}`,
+    );
+    case 6: return encodeNativeGbkText(String(row.attack));
+    case 7: return encodeNativeGbkText(String(row.spirit));
+    case 8: return encodeNativeGbkText(String(row.defense));
+    case 9: return encodeNativeGbkText(String(row.agility));
+    case 10: return encodeNativeGbkText(String(row.luck));
+    default: return new Uint8Array();
+  }
+}
+
+function nativeRosterCellColor(column, row, selected) {
+  if (selected) return '#ffffff';
+  const classDisabled = row.unitId < 0xae && row.classId < 0x27 &&
+    row.classId % 3 < 2 && row.level >= (row.classId % 3 + 1) * 0x0f;
+  if (column === 1 && classDisabled) return '#909090';
+  if (column === 4 && (row.actorFlags & 0x10) !== 0) return '#909090';
+  if (column === 5 && (row.actorFlags & 0x04) !== 0) return '#909090';
+  const tier = column === 6 ? row.attackTier
+    : column === 7 ? row.spiritTier
+      : column === 8 ? row.defenseTier
+        : column === 9 ? row.agilityTier
+          : column === 10 ? row.luckTier : undefined;
+  if (tier < 0) return '#202020';
+  if (tier < 3) return '#909090';
+  if (tier > 3) return '#ff0000';
+  return '#202020';
+}
+
+function drawNativeRosterOverviewDialog(context, engine, scene) {
+  const template = scene.nativeDialogs.templates.get(186);
+  if (!template) return false;
+  const canvas = context.canvas;
+  const originX = engine._cc_engine_client_origin_x() +
+    engine._cc_engine_native_dialog_x();
+  const originY = engine._cc_engine_client_origin_y() +
+    engine._cc_engine_native_dialog_y();
+  const width = engine._cc_engine_native_dialog_width();
+  const height = engine._cc_engine_native_dialog_height();
+  const clientX = engine._cc_engine_client_origin_x() +
+    engine._cc_engine_native_dialog_client_x();
+  const clientY = engine._cc_engine_client_origin_y() +
+    engine._cc_engine_native_dialog_client_y();
+  const clientWidth = engine._cc_engine_native_dialog_client_width();
+  const clientHeight = engine._cc_engine_native_dialog_client_height();
+  const rowCount = engine._cc_engine_roster_overview_row_count();
+  const scroll = engine._cc_engine_roster_overview_scroll_row();
+  const selectedRow = engine._cc_engine_roster_overview_selected_row();
+  const friendly = engine._cc_engine_roster_overview_friendly() === 1;
+
+  drawSmallDialogFrame(
+    context, scene, originX, originY, width, height,
+    template.title || '\u90e8\u961f\u60c5\u62a5\u4e00\u89c8',
+  );
+  fillNativePattern(
+    context,
+    saveListSurface(scene, 'dialogFace'),
+    clientX, clientY, clientWidth, clientHeight, 0, 0,
+  );
+
+  const listX = clientX + 6;
+  const listY = clientY + 3;
+  const listWidth = 569;
+  const listHeight = 230;
+  const headerHeight = 16;
+  const rowHeight = 14;
+  const visibleRows = 15;
+  const bodyWidth = listWidth - 21;
+  context.fillStyle = '#ffffff';
+  context.fillRect(listX, listY, listWidth, listHeight);
+  context.fillStyle = '#a0a0a0';
+  context.fillRect(listX, listY, listWidth, 1);
+  context.fillRect(listX, listY, 1, listHeight);
+  context.fillStyle = '#ffffff';
+  context.fillRect(listX, listY + listHeight - 1, listWidth, 1);
+  context.fillRect(listX + listWidth - 1, listY, 1, listHeight);
+
+  const headerX = listX;
+  const headerY = listY + 2;
+  context.fillStyle = '#f0f0f0';
+  context.fillRect(headerX, headerY, bodyWidth, headerHeight);
+  let columnX = headerX;
+  for (let column = 0; column < NATIVE_ROSTER_COLUMN_LABELS.length; column += 1) {
+    const columnWidth = NATIVE_ROSTER_COLUMN_WIDTHS[column];
+    const align = NATIVE_ROSTER_COLUMN_ALIGNMENTS[column];
+    const label = encodeNativeGbkText(NATIVE_ROSTER_COLUMN_LABELS[column]);
+    const labelWidth = nativeTextDisplayUnits(label) * scene.dialogFont.cellWidth;
+    const textX = align === 1 ? columnX + columnWidth - 5 - labelWidth
+      : align === 2 ? columnX + Math.trunc((columnWidth - labelWidth) / 2)
+        : columnX + 5;
+    drawGlyphBytes(
+      context, scene.dialogFont, label, textX,
+      headerY + Math.trunc((headerHeight - scene.dialogFont.height) / 2),
+      '#202020', Math.max(1, columnWidth - 5), scene.dialogFont.cellWidth, 16,
+    );
+    context.fillStyle = '#a0a0a0';
+    context.fillRect(columnX + columnWidth, headerY, 1, headerHeight);
+    columnX += columnWidth;
+  }
+
+  const firstRowY = headerY + headerHeight;
+  context.save();
+  context.beginPath();
+  context.rect(headerX, firstRowY, bodyWidth, listHeight - 4 - headerHeight);
+  context.clip();
+  for (let visible = 0; visible < visibleRows; visible += 1) {
+    const rowIndex = scroll + visible;
+    if (rowIndex >= rowCount) break;
+    const row = nativeRosterRow(engine, scene, rowIndex);
+    if (!row) break;
+    const y = firstRowY + visible * rowHeight;
+    const selected = rowIndex === selectedRow;
+    context.fillStyle = selected ? '#1271aa'
+      : (rowIndex & 1) === 0 ? '#ffffff' : '#e2e2e2';
+    context.fillRect(headerX, y, bodyWidth, rowHeight);
+    let left = headerX;
+    for (let column = 0; column < NATIVE_ROSTER_COLUMN_LABELS.length; column += 1) {
+      const columnWidth = NATIVE_ROSTER_COLUMN_WIDTHS[column];
+      const bytes = nativeRosterCellBytes(column, row);
+      const textWidth = nativeTextDisplayUnits(bytes) * scene.dialogFont.cellWidth;
+      const align = NATIVE_ROSTER_COLUMN_ALIGNMENTS[column];
+      const textX = align === 1 ? left + columnWidth - 5 - textWidth
+        : align === 2 ? left + Math.trunc((columnWidth - textWidth) / 2)
+          : left + 5;
+      drawGlyphBytes(
+        context, scene.dialogFont, bytes, textX,
+        y + Math.trunc((rowHeight - scene.dialogFont.height) / 2),
+        nativeRosterCellColor(column, row, selected),
+        Math.max(1, left + columnWidth - textX - 4),
+        scene.dialogFont.cellWidth, 16,
+      );
+      if (!selected) {
+        context.fillStyle = column === 0 ? '#c0c0c0' : '#d0d0d0';
+        context.fillRect(left + columnWidth, y, 1, rowHeight);
+      }
+      left += columnWidth;
+    }
+  }
+  context.restore();
+
+  if (rowCount > visibleRows) {
+    drawNativeItemScrollbar(
+      context, listX + listWidth - 17, firstRowY,
+      listHeight - 2 - headerHeight, rowCount, visibleRows, scroll,
+    );
+  }
+
+  for (const [controlId, checked, label] of [
+    [1033, friendly, '\u6211\u519b'],
+    [1043, !friendly, '\u654c\u519b'],
+  ]) {
+    const controlX = engine._cc_engine_client_origin_x() +
+      engine._cc_engine_native_dialog_control_x(controlId);
+    const controlY = engine._cc_engine_client_origin_y() +
+      engine._cc_engine_native_dialog_control_y(controlId);
+    const boxX = controlX + 1;
+    const boxY = controlY + Math.trunc((14 - 13) / 2);
+    context.beginPath();
+    context.arc(boxX + 6.5, boxY + 6.5, 6, 0, Math.PI * 2);
+    context.fillStyle = '#ffffff';
+    context.fill();
+    context.strokeStyle = '#a0a0a0';
+    context.lineWidth = 1;
+    context.stroke();
+    if (checked) {
+      context.beginPath();
+      context.arc(boxX + 6.5, boxY + 6.5, 2, 0, Math.PI * 2);
+      context.fillStyle = '#000000';
+      context.fill();
+    }
+    drawGlyphBytes(
+      context, scene.dialogFont, encodeNativeGbkText(label),
+      boxX + 17, controlY + Math.trunc((14 - scene.dialogFont.height) / 2),
+      '#000000', 40, scene.dialogFont.cellWidth, 16,
+    );
+  }
+
+  drawNativeTreasureButton(
+    context, engine, scene,
+    clientX + 507, clientY + 240, 68, 20,
+  );
+
+  canvas.dataset.nativeDialogX = String(originX);
+  canvas.dataset.nativeDialogY = String(originY);
+  canvas.dataset.nativeDialogWidth = String(width);
+  canvas.dataset.nativeDialogHeight = String(height);
+  canvas.dataset.nativeDialogClientX = String(clientX);
+  canvas.dataset.nativeDialogClientY = String(clientY);
+  canvas.dataset.nativeDialogClientWidth = String(clientWidth);
+  canvas.dataset.nativeDialogClientHeight = String(clientHeight);
+  canvas.dataset.rosterOverviewRows = String(rowCount);
+  canvas.dataset.rosterOverviewScroll = String(scroll);
+  canvas.dataset.rosterOverviewSelected = String(selectedRow);
+  canvas.dataset.rosterOverviewSortColumn =
+    String(engine._cc_engine_roster_overview_sort_column());
+  canvas.dataset.rosterOverviewFriendly = friendly ? '1' : '0';
+  return true;
+}
+
 export function drawNativeDialog(context, engine, scene, saveRows = []) {
   const resource = engine._cc_engine_native_dialog_resource();
   const canvas = context.canvas;
@@ -2415,6 +2672,10 @@ export function drawNativeDialog(context, engine, scene, saveRows = []) {
   }
   if (resource === 333) {
     drawNativeTreasureCatalogDialog(context, engine, scene);
+    return;
+  }
+  if (resource === 186) {
+    drawNativeRosterOverviewDialog(context, engine, scene);
     return;
   }
   if ((resource !== 348 && resource !== 107 && resource !== 337 &&

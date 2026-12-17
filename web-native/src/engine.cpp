@@ -383,6 +383,44 @@ EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_treasure_catalog_detail_open() noexc
   return g_application.treasure_catalog_detail_open() ? 1 : 0;
 }
 
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_roster_overview_friendly() noexcept {
+  return g_application.roster_overview_friendly() ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_roster_overview_row_count() noexcept {
+  return g_application.roster_overview_row_count();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_roster_overview_row_slot(
+    std::int32_t row) noexcept {
+  return g_application.roster_overview_row_slot(row);
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_roster_overview_row_actor_byte(
+    std::int32_t row, std::int32_t offset) noexcept {
+  return g_application.roster_overview_row_actor_byte(row, offset);
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t
+cc_engine_roster_overview_selected_row() noexcept {
+  return g_application.roster_overview_selected_row();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t
+cc_engine_roster_overview_hovered_row() noexcept {
+  return g_application.roster_overview_hovered_row();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t
+cc_engine_roster_overview_scroll_row() noexcept {
+  return g_application.roster_overview_scroll_row();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t
+cc_engine_roster_overview_sort_column() noexcept {
+  return g_application.roster_overview_sort_column();
+}
+
 EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_save_dialog_selected_row() noexcept {
   return g_application.save_dialog_selected_row();
 }

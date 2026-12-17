@@ -23,6 +23,7 @@ constexpr std::int32_t kSaveConfirmDialog = 340;
 constexpr std::int32_t kItemOverviewDialog = 325;
 constexpr std::int32_t kTerrainOverviewDialog = 335;
 constexpr std::int32_t kTreasureCatalogDialog = 333;
+constexpr std::int32_t kRosterOverviewDialog = 186;
 constexpr std::int32_t kVersionInfoWindowWidth = 315;
 constexpr std::int32_t kVersionInfoWindowHeight = 146;
 constexpr Rect kVersionInfoClientRect{8, 31, 299, 107};
@@ -97,6 +98,23 @@ constexpr std::int32_t kTreasureDetailWindowWidth = 308;
 constexpr std::int32_t kTreasureDetailWindowHeight = 224;
 constexpr Rect kTreasureDetailClientRect{3, 3, 302, 218};
 constexpr Rect kTreasureDetailConfirmRect{228, 192, 68, 20};
+constexpr std::int32_t kRosterOverviewWindowWidth = 597;
+constexpr std::int32_t kRosterOverviewWindowHeight = 305;
+constexpr Rect kRosterOverviewClientRect{8, 31, 581, 266};
+constexpr Rect kRosterOverviewListRect{6, 3, 569, 230};
+constexpr Rect kRosterOverviewFriendlyRect{20, 246, 53, 14};
+constexpr Rect kRosterOverviewEnemyRect{80, 246, 45, 14};
+constexpr Rect kRosterOverviewConfirmRect{507, 240, 68, 20};
+constexpr std::int32_t kRosterOverviewListControl = 1026;
+constexpr std::int32_t kRosterOverviewFriendlyControl = 1033;
+constexpr std::int32_t kRosterOverviewEnemyControl = 1043;
+constexpr std::int32_t kRosterOverviewHeaderHeight = 16;
+constexpr std::int32_t kRosterOverviewRowHeight = 14;
+constexpr std::int32_t kRosterOverviewVisibleRows = 15;
+constexpr std::int32_t kRosterOverviewColumnCount = 11;
+constexpr std::array<std::int32_t, kRosterOverviewColumnCount>
+    kRosterOverviewRequestedColumnWidths{
+        60, 76, 28, 36, 66, 66, 44, 44, 44, 44, 44};
 constexpr std::int32_t kNativeDialogConfirmControl = 2;
 constexpr std::int32_t kEnvironmentConfirmControl = 1;
 constexpr std::int32_t kEnvironmentCancelControl = 2;
@@ -247,6 +265,51 @@ Rect environment_control_rect(std::int32_t control_id) noexcept {
   }
 }
 
+std::int32_t roster_class_type(std::int32_t class_id) noexcept {
+  if (class_id < 0x27) return class_id / 3;
+  if (class_id < 0x35) return class_id - 0x1a;
+  return 0x1b;
+}
+
+std::int32_t roster_class_order(std::int32_t class_id) noexcept {
+  constexpr std::array<std::int32_t, 0x1b> kWeaponClassOrder{
+      0x19, 0x00, 0x12, 0x0d, 0x03, 0x04, 0x01, 0x02, 0x07,
+      0x0f, 0x0e, 0x06, 0x0c, 0x10, 0x11, 0x05, 0x0b, 0x08,
+      0x0a, 0x09, 0x13, 0x14, 0x17, 0x18, 0x15, 0x16, 0x1a};
+  const auto movement = roster_class_type(class_id & 0xff);
+  std::int32_t index = 0;
+  while (index < static_cast<std::int32_t>(kWeaponClassOrder.size()) &&
+         movement != kWeaponClassOrder[static_cast<std::size_t>(index)]) {
+    ++index;
+  }
+  auto order = (0x1b - index) * 3;
+  if (class_id < 0x27) order += class_id % 3;
+  return order & 0xff;
+}
+
+std::array<std::int32_t, kRosterOverviewColumnCount>
+roster_column_widths() noexcept {
+  std::array<std::int32_t, kRosterOverviewColumnCount> result{};
+  std::int32_t requested_total = 0;
+  for (const auto width : kRosterOverviewRequestedColumnWidths) {
+    requested_total += width;
+  }
+  const auto client_width = kRosterOverviewListRect.width - 21;
+  std::int32_t available = client_width;
+  for (std::int32_t index = kRosterOverviewColumnCount - 1; index >= 0; --index) {
+    auto width = static_cast<std::int32_t>(
+        (static_cast<std::int64_t>(
+             kRosterOverviewRequestedColumnWidths[static_cast<std::size_t>(index)]) *
+             client_width +
+         requested_total / 2) /
+        requested_total);
+    available -= width;
+    if (index == 0) width += available;
+    result[static_cast<std::size_t>(index)] = width;
+  }
+  return result;
+}
+
 }  // namespace
 
 StartupApplication::StartupApplication() noexcept { reset(0); }
@@ -263,6 +326,8 @@ void StartupApplication::reset(std::uint32_t now_ms) noexcept {
   top_menu_hovered_item_ = -1;
   top_menu_pressed_item_ = -1;
   top_menu_enabled_ = false;
+  pointer_x_ = -1;
+  pointer_y_ = -1;
   native_dialog_resource_ = 0;
   native_dialog_hovered_control_ = -1;
   native_dialog_pressed_control_ = -1;
@@ -281,6 +346,12 @@ void StartupApplication::reset(std::uint32_t now_ms) noexcept {
   treasure_catalog_hovered_index_ = -1;
   treasure_catalog_scroll_row_ = 0;
   treasure_catalog_detail_index_ = -1;
+  roster_overview_friendly_ = true;
+  roster_overview_selected_row_ = -1;
+  roster_overview_hovered_row_ = -1;
+  roster_overview_scroll_row_ = 0;
+  roster_overview_sort_column_ = 0;
+  roster_overview_slots_.clear();
   pending_save_action_ = 0;
   pending_save_slot_ = -1;
   environment_combo_open_ = false;
@@ -465,6 +536,13 @@ void StartupApplication::open_native_dialog(std::int32_t resource) noexcept {
   treasure_catalog_hovered_index_ = -1;
   treasure_catalog_scroll_row_ = 0;
   treasure_catalog_detail_index_ = -1;
+  roster_overview_friendly_ = true;
+  roster_overview_selected_row_ = -1;
+  roster_overview_hovered_row_ = -1;
+  roster_overview_scroll_row_ = 0;
+  roster_overview_sort_column_ = 0;
+  roster_overview_slots_.clear();
+  if (resource == kRosterOverviewDialog) rebuild_roster_overview();
   if (resource == kLoadDialog || resource == kSaveDialog) {
     save_dialog_selected_row_ = 0;
     pending_save_action_ = resource == kSaveDialog ? 101 : 102;
@@ -489,11 +567,167 @@ void StartupApplication::close_native_dialog() noexcept {
   terrain_overview_hovered_row_ = -1;
   treasure_catalog_hovered_index_ = -1;
   treasure_catalog_detail_index_ = -1;
+  roster_overview_hovered_row_ = -1;
+}
+
+std::int32_t StartupApplication::roster_overview_row_count() const noexcept {
+  return static_cast<std::int32_t>(roster_overview_slots_.size());
+}
+
+std::int32_t StartupApplication::roster_overview_row_slot(
+    std::int32_t row) const noexcept {
+  return row >= 0 &&
+                 row < static_cast<std::int32_t>(roster_overview_slots_.size())
+             ? roster_overview_slots_[static_cast<std::size_t>(row)]
+             : -1;
+}
+
+std::int32_t StartupApplication::roster_overview_row_actor_byte(
+    std::int32_t row, std::int32_t offset) const noexcept {
+  const auto slot = roster_overview_row_slot(row);
+  if (slot < 0 || offset < 0 || offset >= 0x24) return -1;
+  return story_.battle_actor(slot).bytes[static_cast<std::size_t>(offset)];
+}
+
+void StartupApplication::rebuild_roster_overview() noexcept {
+  roster_overview_slots_.clear();
+  for (std::int32_t slot = 0; slot < 0x73; ++slot) {
+    const auto& actor = story_.battle_actor(slot);
+    if (actor.status_class != 2) continue;
+    const bool friendly = actor.bytes[4] < 0x23;
+    if (friendly != roster_overview_friendly_) continue;
+    roster_overview_slots_.push_back(slot);
+  }
+  sort_roster_overview(roster_overview_sort_column_);
+}
+
+void StartupApplication::sort_roster_overview(std::int32_t column) noexcept {
+  if (column < 0 || column >= kRosterOverviewColumnCount) return;
+  const auto value = [this, column](std::int32_t slot) -> std::int64_t {
+    const auto& actor = story_.battle_actor(slot);
+    switch (column) {
+      case 0: return actor.unit_id;
+      case 1: return roster_class_order(actor.class_id);
+      case 2: return actor.level;
+      case 3: return story_.battle_actor_experience(slot);
+      case 4: return actor.hp;
+      case 5: return actor.mp;
+      case 6: return actor.attack;
+      case 7: return actor.spirit;
+      case 8: return actor.defense;
+      case 9: return actor.agility;
+      case 10: return actor.luck;
+      default: return 0;
+    }
+  };
+  std::stable_sort(roster_overview_slots_.begin(), roster_overview_slots_.end(),
+                   [&value](std::int32_t first, std::int32_t second) {
+                     return value(first) > value(second);
+                   });
+  roster_overview_sort_column_ = column;
+  roster_overview_selected_row_ = -1;
+  roster_overview_scroll_row_ = 0;
+}
+
+void StartupApplication::select_roster_overview_row(
+    std::int32_t row) noexcept {
+  if (row < 0 || row >= roster_overview_row_count()) return;
+  roster_overview_selected_row_ = row;
+  keep_roster_overview_selection_visible();
+}
+
+void StartupApplication::keep_roster_overview_selection_visible() noexcept {
+  const auto maximum = std::max(
+      0, roster_overview_row_count() - kRosterOverviewVisibleRows);
+  if (roster_overview_selected_row_ < roster_overview_scroll_row_) {
+    roster_overview_scroll_row_ = roster_overview_selected_row_;
+  } else if (roster_overview_selected_row_ >=
+             roster_overview_scroll_row_ + kRosterOverviewVisibleRows) {
+    roster_overview_scroll_row_ =
+        roster_overview_selected_row_ - kRosterOverviewVisibleRows + 1;
+  }
+  roster_overview_scroll_row_ =
+      std::clamp(roster_overview_scroll_row_, 0, maximum);
+}
+
+void StartupApplication::select_roster_overview_faction(
+    bool friendly) noexcept {
+  if (roster_overview_friendly_ == friendly) return;
+  roster_overview_friendly_ = friendly;
+  roster_overview_selected_row_ = -1;
+  roster_overview_hovered_row_ = -1;
+  roster_overview_scroll_row_ = 0;
+  rebuild_roster_overview();
+}
+
+std::int32_t StartupApplication::hit_test_roster_overview_header(
+    std::int32_t x, std::int32_t y) const noexcept {
+  if (native_dialog_resource_ != kRosterOverviewDialog) return -1;
+  const auto client = native_dialog_client_rect();
+  const auto left = client.x + kRosterOverviewListRect.x;
+  const auto top = client.y + kRosterOverviewListRect.y + 2;
+  if (x < left || x >= left + kRosterOverviewListRect.width - 21 ||
+      y < top || y >= top + kRosterOverviewHeaderHeight) {
+    return -1;
+  }
+  const auto widths = roster_column_widths();
+  auto right = left;
+  for (std::int32_t column = 0; column < kRosterOverviewColumnCount;
+       ++column) {
+    right += widths[static_cast<std::size_t>(column)];
+    if (x < right) return column;
+  }
+  return -1;
+}
+
+std::int32_t StartupApplication::hit_test_roster_overview_row(
+    std::int32_t x, std::int32_t y) const noexcept {
+  if (native_dialog_resource_ != kRosterOverviewDialog) return -1;
+  const auto client = native_dialog_client_rect();
+  const auto left = client.x + kRosterOverviewListRect.x;
+  const auto row_top = client.y + kRosterOverviewListRect.y + 2 +
+                       kRosterOverviewHeaderHeight;
+  const auto row_bottom = client.y + kRosterOverviewListRect.y +
+                          kRosterOverviewListRect.height - 2;
+  if (x < left || x >= left + kRosterOverviewListRect.width - 21 ||
+      y < row_top || y >= row_bottom) {
+    return -1;
+  }
+  const auto visible_row = (y - row_top) / kRosterOverviewRowHeight;
+  if (visible_row < 0 || visible_row >= kRosterOverviewVisibleRows) return -1;
+  const auto row = roster_overview_scroll_row_ + visible_row;
+  return row < roster_overview_row_count() ? row : -1;
 }
 
 std::int32_t StartupApplication::hit_test_native_dialog_control(
     std::int32_t x, std::int32_t y) const noexcept {
   const auto dialog = native_dialog_rect();
+  if (native_dialog_resource_ == kRosterOverviewDialog) {
+    const auto client = native_dialog_client_rect();
+    if (contains(Rect{client.x + kRosterOverviewListRect.x,
+                      client.y + kRosterOverviewListRect.y,
+                      kRosterOverviewListRect.width,
+                      kRosterOverviewListRect.height}, x, y)) {
+      return kRosterOverviewListControl;
+    }
+    if (contains(Rect{client.x + kRosterOverviewFriendlyRect.x,
+                      client.y + kRosterOverviewFriendlyRect.y,
+                      kRosterOverviewFriendlyRect.width,
+                      kRosterOverviewFriendlyRect.height}, x, y)) {
+      return kRosterOverviewFriendlyControl;
+    }
+    if (contains(Rect{client.x + kRosterOverviewEnemyRect.x,
+                      client.y + kRosterOverviewEnemyRect.y,
+                      kRosterOverviewEnemyRect.width,
+                      kRosterOverviewEnemyRect.height}, x, y)) {
+      return kRosterOverviewEnemyControl;
+    }
+    return contains(Rect{client.x + kRosterOverviewConfirmRect.x,
+                         client.y + kRosterOverviewConfirmRect.y,
+                         kRosterOverviewConfirmRect.width,
+                         kRosterOverviewConfirmRect.height}, x, y)
+               ? kNativeDialogConfirmControl : -1;
+  }
   if (native_dialog_resource_ == kTreasureCatalogDialog) {
     if (treasure_catalog_detail_index_ >= 0) {
       return hit_test_treasure_catalog_detail_confirm(x, y)
@@ -678,12 +912,15 @@ void StartupApplication::activate_top_menu_item(std::int32_t root,
   if (command == 40147) open_native_dialog(kItemOverviewDialog);
   if (command == 40150) open_native_dialog(kTerrainOverviewDialog);
   if (command == 40151) open_native_dialog(kTreasureCatalogDialog);
+  if (command == 105) open_native_dialog(kRosterOverviewDialog);
   if (command == 109) story_.end_player_turn();
   if (command == 110) story_.select_next_unacted_friendly();
   if (command == 101 || command == 102) queued_command_ = 0;
 }
 
 void StartupApplication::set_pointer(std::int32_t client_x, std::int32_t client_y) noexcept {
+  pointer_x_ = client_x;
+  pointer_y_ = client_y;
   if (native_dialog_visible()) {
     native_dialog_close_hovered_ =
         hit_test_native_dialog_close(client_x, client_y);
@@ -700,6 +937,8 @@ void StartupApplication::set_pointer(std::int32_t client_x, std::int32_t client_
         hit_test_terrain_overview_row(client_x, client_y);
     treasure_catalog_hovered_index_ =
         hit_test_treasure_catalog_card(client_x, client_y);
+    roster_overview_hovered_row_ =
+        hit_test_roster_overview_row(client_x, client_y);
     if (native_dialog_resource_ == kTreasureCatalogDialog &&
         treasure_catalog_detail_open()) {
       native_dialog_close_hovered_ = false;
@@ -779,6 +1018,15 @@ void StartupApplication::pointer_down() noexcept {
       native_dialog_pressed_control_ = -1;
       return;
     }
+    if (native_dialog_resource_ == kRosterOverviewDialog) {
+      const auto column =
+          hit_test_roster_overview_header(pointer_x_, pointer_y_);
+      if (column >= 0) {
+        sort_roster_overview(column);
+        native_dialog_pressed_control_ = -1;
+        return;
+      }
+    }
     native_dialog_pressed_control_ = native_dialog_hovered_control_;
     return;
   }
@@ -830,6 +1078,8 @@ void StartupApplication::pointer_up() noexcept {
         apply_native_dialog_control(kNativeDialogConfirmControl);
       } else if (native_dialog_resource_ == kTreasureCatalogDialog) {
         apply_native_dialog_control(kNativeDialogConfirmControl);
+      } else if (native_dialog_resource_ == kRosterOverviewDialog) {
+        apply_native_dialog_control(kNativeDialogConfirmControl);
       } else {
         close_native_dialog();
       }
@@ -856,7 +1106,8 @@ void StartupApplication::pointer_up() noexcept {
          native_dialog_resource_ == kSaveNoticeDialog ||
          native_dialog_resource_ == kItemOverviewDialog ||
          native_dialog_resource_ == kTerrainOverviewDialog ||
-         native_dialog_resource_ == kTreasureCatalogDialog) &&
+         native_dialog_resource_ == kTreasureCatalogDialog ||
+         native_dialog_resource_ == kRosterOverviewDialog) &&
         pressed >= 0 && pressed == hovered) {
       apply_native_dialog_control(pressed);
     }
@@ -906,6 +1157,25 @@ void StartupApplication::pointer_up() noexcept {
 
 void StartupApplication::apply_native_dialog_control(
     std::int32_t control_id) noexcept {
+  if (native_dialog_resource_ == kRosterOverviewDialog) {
+    if (control_id == kNativeDialogConfirmControl) {
+      queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+      close_native_dialog();
+      return;
+    }
+    if (control_id == kRosterOverviewFriendlyControl ||
+        control_id == kRosterOverviewEnemyControl) {
+      queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+      select_roster_overview_faction(
+          control_id == kRosterOverviewFriendlyControl);
+      return;
+    }
+    if (control_id == kRosterOverviewListControl) {
+      select_roster_overview_row(roster_overview_hovered_row_);
+      return;
+    }
+    return;
+  }
   if (native_dialog_resource_ == kTreasureCatalogDialog) {
     if (control_id == kNativeDialogConfirmControl) {
       queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
@@ -1181,6 +1451,13 @@ bool StartupApplication::scroll_native_dialog(std::int32_t direction) noexcept {
     treasure_catalog_scroll_row_ = std::clamp(
         treasure_catalog_scroll_row_ + step, 0,
         kTreasureCatalogMaximumScrollRow);
+    return true;
+  }
+  if (native_dialog_resource_ == kRosterOverviewDialog) {
+    const auto maximum = std::max(
+        0, roster_overview_row_count() - kRosterOverviewVisibleRows);
+    roster_overview_scroll_row_ =
+        std::clamp(roster_overview_scroll_row_ + step, 0, maximum);
     return true;
   }
   return false;
@@ -1634,6 +1911,11 @@ void StartupApplication::set_native_dialog_message_width(
 }
 
 Rect StartupApplication::native_dialog_rect() const noexcept {
+  if (native_dialog_resource_ == kRosterOverviewDialog) {
+    return {(client_width() - kRosterOverviewWindowWidth) / 2,
+            (client_height() - kRosterOverviewWindowHeight) / 2,
+            kRosterOverviewWindowWidth, kRosterOverviewWindowHeight};
+  }
   if (native_dialog_resource_ == kTreasureCatalogDialog) {
     return {(client_width() - kTreasureCatalogWindowWidth) / 2,
             (client_height() - kTreasureCatalogWindowHeight) / 2,
@@ -1683,7 +1965,9 @@ Rect StartupApplication::native_dialog_rect() const noexcept {
 Rect StartupApplication::native_dialog_client_rect() const noexcept {
   const auto dialog = native_dialog_rect();
   const auto client =
-      native_dialog_resource_ == kTreasureCatalogDialog
+      native_dialog_resource_ == kRosterOverviewDialog
+          ? kRosterOverviewClientRect
+          : native_dialog_resource_ == kTreasureCatalogDialog
           ? kTreasureCatalogClientRect
           : native_dialog_resource_ == kTerrainOverviewDialog
           ? kTerrainOverviewClientRect
@@ -1706,6 +1990,13 @@ Rect StartupApplication::native_dialog_client_rect() const noexcept {
 }
 
 Rect StartupApplication::native_dialog_confirm_rect() const noexcept {
+  if (native_dialog_resource_ == kRosterOverviewDialog) {
+    const auto client = native_dialog_client_rect();
+    return {client.x + kRosterOverviewConfirmRect.x,
+            client.y + kRosterOverviewConfirmRect.y,
+            kRosterOverviewConfirmRect.width,
+            kRosterOverviewConfirmRect.height};
+  }
   if (native_dialog_resource_ == kTreasureCatalogDialog) {
     if (treasure_catalog_detail_index_ >= 0) {
       const auto origin_x = (client_width() - kTreasureDetailWindowWidth) / 2;
@@ -1748,7 +2039,8 @@ Rect StartupApplication::native_dialog_confirm_rect() const noexcept {
 Rect StartupApplication::native_dialog_cancel_rect() const noexcept {
   if (native_dialog_resource_ == kItemOverviewDialog ||
       native_dialog_resource_ == kTerrainOverviewDialog ||
-      native_dialog_resource_ == kTreasureCatalogDialog) {
+      native_dialog_resource_ == kTreasureCatalogDialog ||
+      native_dialog_resource_ == kRosterOverviewDialog) {
     return native_dialog_confirm_rect();
   }
   if (native_dialog_resource_ != kEnvironmentDialog &&
@@ -1763,6 +2055,29 @@ Rect StartupApplication::native_dialog_cancel_rect() const noexcept {
 
 Rect StartupApplication::native_dialog_control_rect(
     std::int32_t control_id) const noexcept {
+  if (native_dialog_resource_ == kRosterOverviewDialog) {
+    const auto client = native_dialog_client_rect();
+    if (control_id == kRosterOverviewListControl) {
+      return {client.x + kRosterOverviewListRect.x,
+              client.y + kRosterOverviewListRect.y,
+              kRosterOverviewListRect.width,
+              kRosterOverviewListRect.height};
+    }
+    if (control_id == kRosterOverviewFriendlyControl) {
+      return {client.x + kRosterOverviewFriendlyRect.x,
+              client.y + kRosterOverviewFriendlyRect.y,
+              kRosterOverviewFriendlyRect.width,
+              kRosterOverviewFriendlyRect.height};
+    }
+    if (control_id == kRosterOverviewEnemyControl) {
+      return {client.x + kRosterOverviewEnemyRect.x,
+              client.y + kRosterOverviewEnemyRect.y,
+              kRosterOverviewEnemyRect.width,
+              kRosterOverviewEnemyRect.height};
+    }
+    return control_id == kNativeDialogConfirmControl
+               ? native_dialog_confirm_rect() : Rect{};
+  }
   if (native_dialog_resource_ == kTreasureCatalogDialog) {
     if (control_id == kNativeDialogConfirmControl) {
       return native_dialog_confirm_rect();
@@ -1858,6 +2173,15 @@ Rect StartupApplication::native_dialog_control_rect(
 
 std::int32_t StartupApplication::native_dialog_control_state(
     std::int32_t control_id) const noexcept {
+  if (native_dialog_resource_ == kRosterOverviewDialog) {
+    if (control_id == kRosterOverviewFriendlyControl) {
+      return roster_overview_friendly_ ? 1 : 0;
+    }
+    if (control_id == kRosterOverviewEnemyControl) {
+      return roster_overview_friendly_ ? 0 : 1;
+    }
+    return 0;
+  }
   if (native_dialog_resource_ == kItemOverviewDialog) {
     return control_id == kItemOverviewTabControl ? item_overview_tab_ : 0;
   }
@@ -1882,6 +2206,8 @@ std::int32_t StartupApplication::native_dialog_control_state(
 bool StartupApplication::native_dialog_control_default(
     std::int32_t control_id) const noexcept {
   switch (native_dialog_resource_) {
+    case kRosterOverviewDialog:
+      return control_id == kNativeDialogConfirmControl;
     case kTerrainOverviewDialog:
       return control_id == kNativeDialogConfirmControl;
     case kItemOverviewDialog:
@@ -1897,7 +2223,8 @@ bool StartupApplication::native_dialog_control_default(
 }
 
 bool StartupApplication::native_dialog_has_close_button() const noexcept {
-  return native_dialog_resource_ == kTreasureCatalogDialog ||
+  return native_dialog_resource_ == kRosterOverviewDialog ||
+         native_dialog_resource_ == kTreasureCatalogDialog ||
          native_dialog_resource_ == kTerrainOverviewDialog ||
          native_dialog_resource_ == kItemOverviewDialog ||
          native_dialog_resource_ == kVersionInfoDialog ||

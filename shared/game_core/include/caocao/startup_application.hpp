@@ -171,6 +171,25 @@ class StartupApplication {
   bool treasure_catalog_detail_open() const noexcept {
     return treasure_catalog_detail_index_ >= 0;
   }
+  bool roster_overview_friendly() const noexcept {
+    return roster_overview_friendly_;
+  }
+  std::int32_t roster_overview_row_count() const noexcept;
+  std::int32_t roster_overview_row_slot(std::int32_t row) const noexcept;
+  std::int32_t roster_overview_row_actor_byte(
+      std::int32_t row, std::int32_t offset) const noexcept;
+  std::int32_t roster_overview_selected_row() const noexcept {
+    return roster_overview_selected_row_;
+  }
+  std::int32_t roster_overview_hovered_row() const noexcept {
+    return roster_overview_hovered_row_;
+  }
+  std::int32_t roster_overview_scroll_row() const noexcept {
+    return roster_overview_scroll_row_;
+  }
+  std::int32_t roster_overview_sort_column() const noexcept {
+    return roster_overview_sort_column_;
+  }
   std::int32_t save_dialog_selected_row() const noexcept {
     return save_dialog_selected_row_;
   }
@@ -246,6 +265,15 @@ class StartupApplication {
                                               std::int32_t y) const noexcept;
   bool hit_test_treasure_catalog_detail_confirm(std::int32_t x,
                                                 std::int32_t y) const noexcept;
+  std::int32_t hit_test_roster_overview_header(std::int32_t x,
+                                                std::int32_t y) const noexcept;
+  std::int32_t hit_test_roster_overview_row(std::int32_t x,
+                                            std::int32_t y) const noexcept;
+  void rebuild_roster_overview() noexcept;
+  void sort_roster_overview(std::int32_t column) noexcept;
+  void select_roster_overview_row(std::int32_t row) noexcept;
+  void keep_roster_overview_selection_visible() noexcept;
+  void select_roster_overview_faction(bool friendly) noexcept;
   void apply_native_dialog_control(std::int32_t control_id) noexcept;
 
   struct EnvironmentSettings {
@@ -271,6 +299,8 @@ class StartupApplication {
   std::int32_t top_menu_hovered_item_{-1};
   std::int32_t top_menu_pressed_item_{-1};
   bool top_menu_enabled_{false};
+  std::int32_t pointer_x_{-1};
+  std::int32_t pointer_y_{-1};
   std::int32_t native_dialog_resource_{0};
   std::int32_t native_dialog_hovered_control_{-1};
   std::int32_t native_dialog_pressed_control_{-1};
@@ -289,6 +319,12 @@ class StartupApplication {
   std::int32_t treasure_catalog_hovered_index_{-1};
   std::int32_t treasure_catalog_scroll_row_{0};
   std::int32_t treasure_catalog_detail_index_{-1};
+  bool roster_overview_friendly_{true};
+  std::int32_t roster_overview_selected_row_{-1};
+  std::int32_t roster_overview_hovered_row_{-1};
+  std::int32_t roster_overview_scroll_row_{0};
+  std::int32_t roster_overview_sort_column_{0};
+  std::vector<std::int32_t> roster_overview_slots_{};
   std::int32_t pending_save_action_{0};
   std::int32_t pending_save_slot_{-1};
   std::int32_t native_dialog_message_extra_width_{0};
