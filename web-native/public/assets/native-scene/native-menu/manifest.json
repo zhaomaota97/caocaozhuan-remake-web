@@ -1,0 +1,69 @@
+{
+  "source": "C:\\Users\\40902\\Desktop\\sanguozhi\\Ekd5.exe",
+  "resource": "APPMENU",
+  "popups": [
+    {
+      "rootIndex": 0,
+      "normal": {
+        "windowRect": [
+          40,
+          60,
+          146,
+          81
+        ],
+        "capture": "web-native/public/assets/native-scene/native-menu/appmenu-0-normal.png"
+      },
+      "hover": {
+        "windowRect": [
+          40,
+          60,
+          146,
+          81
+        ],
+        "capture": "web-native/public/assets/native-scene/native-menu/appmenu-0-hover.png"
+      }
+    },
+    {
+      "rootIndex": 1,
+      "normal": {
+        "windowRect": [
+          160,
+          60,
+          182,
+          72
+        ],
+        "capture": "web-native/public/assets/native-scene/native-menu/appmenu-1-normal.png"
+      },
+      "hover": {
+        "windowRect": [
+          160,
+          60,
+          182,
+          72
+        ],
+        "capture": "web-native/public/assets/native-scene/native-menu/appmenu-1-hover.png"
+      }
+    },
+    {
+      "rootIndex": 2,
+      "normal": {
+        "windowRect": [
+          280,
+          60,
+          170,
+          169
+        ],
+        "capture": "web-native/public/assets/native-scene/native-menu/appmenu-2-normal.png"
+      },
+      "hover": {
+        "windowRect": [
+          280,
+          60,
+          170,
+          169
+        ],
+        "capture": "web-native/public/assets/native-scene/native-menu/appmenu-2-hover.png"
+      }
+    }
+  ]
+}

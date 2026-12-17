@@ -3,5 +3,7 @@ web-native/dist/
 test-results/
 playwright-report/
 *.log
+__pycache__/
+*.py[cod]
 .DS_Store
 Thumbs.db

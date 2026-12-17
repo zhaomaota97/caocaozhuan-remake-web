@@ -1007,6 +1007,35 @@ function drawNativeDialogPressedControl(context, engine, scene, resource) {
   );
 }
 
+function makeNativeMenuHoverPatch(normal, hover) {
+  const width = hover.naturalWidth;
+  const height = 22;
+  const x = 6;
+  const y = 3;
+  const canvas = document.createElement('canvas');
+  canvas.width = width - x * 2;
+  canvas.height = height;
+  const painter = canvas.getContext('2d');
+  const normalCanvas = document.createElement('canvas');
+  normalCanvas.width = width;
+  normalCanvas.height = hover.naturalHeight;
+  const normalContext = normalCanvas.getContext('2d');
+  normalContext.drawImage(normal, 0, 0);
+  painter.drawImage(hover, x, y, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height);
+  const hovered = painter.getImageData(0, 0, canvas.width, canvas.height);
+  const plain = normalContext.getImageData(x, y, canvas.width, canvas.height);
+  for (let index = 0; index < hovered.data.length; index += 4) {
+    if (hovered.data[index] === plain.data[index] &&
+        hovered.data[index + 1] === plain.data[index + 1] &&
+        hovered.data[index + 2] === plain.data[index + 2] &&
+        hovered.data[index + 3] === plain.data[index + 3]) {
+      hovered.data[index + 3] = 0;
+    }
+  }
+  painter.putImageData(hovered, 0, 0);
+  return canvas;
+}
+
 export function drawNativeApplicationMenu(context, engine, scene, clientX) {
   if (!scene) return;
   const openRoot = engine._cc_engine_top_menu_open_root();
@@ -1043,52 +1072,25 @@ export function drawNativeApplicationMenu(context, engine, scene, clientX) {
   const popupX = clientX + engine._cc_engine_top_menu_popup_x(openRoot);
   const popupY = engine._cc_engine_client_origin_y() +
     engine._cc_engine_top_menu_popup_y(openRoot);
-  const popupWidth = engine._cc_engine_top_menu_popup_width(openRoot);
-  const popupHeight = engine._cc_engine_top_menu_popup_height(openRoot);
+  const nativePopup = scene.nativeMenu?.popups[openRoot];
+  if (!nativePopup) return;
 
-  context.save();
-  context.shadowColor = 'rgba(0, 0, 0, 0.35)';
-  context.shadowBlur = 5;
-  context.shadowOffsetX = 2;
-  context.shadowOffsetY = 2;
-  context.fillStyle = '#f9f9f9';
-  context.fillRect(popupX, popupY, popupWidth, popupHeight);
-  context.restore();
-  context.fillStyle = '#ffffff';
-  context.fillRect(popupX, popupY, popupWidth, 1);
-  context.fillRect(popupX, popupY, 1, popupHeight);
-  context.fillStyle = '#808080';
-  context.fillRect(popupX, popupY + popupHeight - 1, popupWidth, 1);
-  context.fillRect(popupX + popupWidth - 1, popupY, 1, popupHeight);
-
-  const itemCount = engine._cc_engine_top_menu_item_count(openRoot);
-  for (let index = 0; index < itemCount; index += 1) {
-    const itemY = popupY + engine._cc_engine_top_menu_item_y(openRoot, index);
-    const itemWidth = engine._cc_engine_top_menu_item_width(openRoot, index);
-    const itemHeight = engine._cc_engine_top_menu_item_height(openRoot, index);
-    const state = engine._cc_engine_top_menu_item_state(openRoot, index);
-    if (state === 3) {
-      context.fillStyle = '#808080';
-      context.fillRect(popupX + 2, itemY + 4, itemWidth - 4, 1);
-      context.fillStyle = '#ffffff';
-      context.fillRect(popupX + 2, itemY + 5, itemWidth - 4, 1);
-      continue;
-    }
-    if (index === hoveredItem || index === pressedItem) {
-      context.fillStyle = '#f0f0f0';
-      context.fillRect(popupX + 1, itemY, itemWidth - 2, itemHeight);
-    }
-    const label = engine._cc_engine_top_menu_item_label(openRoot, index);
-    const labelSize = engine._cc_engine_top_menu_item_label_size(openRoot, index);
-    drawNativeMenuGlyphs(
-      context,
-      engine,
-      scene,
-      label,
-      labelSize,
-      popupX + 8,
-      itemY + 2,
-      state === 1 ? '#a0a0a0' : '#000000',
+  // A native popup menu is the item rectangle plus a three-pixel non-client
+  // border. The captured #32768 surface therefore starts three pixels above
+  // and to the left of the menu item origin.
+  const surfaceX = popupX - 3;
+  const surfaceY = popupY - 3;
+  context.drawImage(nativePopup.normal, surfaceX, surfaceY);
+  const selectedItem = pressedItem >= 0 ? pressedItem : hoveredItem;
+  if (selectedItem >= 0 &&
+      engine._cc_engine_top_menu_item_state(openRoot, selectedItem) === 0) {
+    const itemY = popupY + engine._cc_engine_top_menu_item_y(
+      openRoot, selectedItem,
+    );
+    context.drawImage(
+      scene.nativeMenu.hoverPatches[openRoot],
+      popupX + 3,
+      itemY,
     );
   }
 }
@@ -1825,6 +1827,18 @@ export async function loadNativeScene(engine) {
   const nativeUiTemplates = JSON.parse(
     new TextDecoder().decode(await loadBytes('native-ui-templates.json')),
   );
+  const nativeMenuPopups = await Promise.all(
+    [0, 1, 2].map(async (root) => {
+      const [normal, hover] = await Promise.all([
+        loadImageAsset(`native-menu/appmenu-${root}-normal.png`),
+        loadImageAsset(`native-menu/appmenu-${root}-hover.png`),
+      ]);
+      return { normal, hover };
+    }),
+  );
+  const nativeMenuHoverPatches = nativeMenuPopups.map(
+    ({ normal, hover }) => makeNativeMenuHoverPatch(normal, hover),
+  );
   const nativeDialogTemplates = new Map(
     nativeUiTemplates.dialogs.map((dialog) => [dialog.resourceId, dialog]),
   );
@@ -2264,6 +2278,10 @@ export async function loadNativeScene(engine) {
       unusedSaveDescription,
       dialogGbkCodes,
       templates: nativeDialogTemplates,
+    },
+    nativeMenu: {
+      popups: nativeMenuPopups,
+      hoverPatches: nativeMenuHoverPatches,
     },
     get background() {
       return sceneBackgroundCanvas;

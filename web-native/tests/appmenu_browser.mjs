@@ -530,10 +530,54 @@ try {
     () => document.querySelector("#game-window")?.dataset.topMenuOpenRoot === "0",
   );
 
+  const comparePopupSurface = (path) => page.evaluate(async (path) => {
+    const { engine } = window.caocaoWebTarget;
+    const element = document.querySelector("#game-window");
+    const context = element.getContext("2d");
+    const image = new Image();
+    image.src = new URL(path, location.href).href;
+    await image.decode();
+    const root = engine._cc_engine_top_menu_open_root();
+    const x = engine._cc_engine_client_origin_x() +
+      engine._cc_engine_top_menu_popup_x(root) - 3;
+    const y = engine._cc_engine_client_origin_y() +
+      engine._cc_engine_top_menu_popup_y(root) - 3;
+    const expected = document.createElement("canvas");
+    expected.width = image.naturalWidth;
+    expected.height = image.naturalHeight;
+    const expectedContext = expected.getContext("2d");
+    expectedContext.drawImage(image, 0, 0);
+    const wanted = expectedContext.getImageData(
+      0, 0, expected.width, expected.height,
+    ).data;
+    const actual = context.getImageData(
+      x, y, expected.width, expected.height,
+    ).data;
+    let difference = 0;
+    for (let index = 0; index < wanted.length; index += 1) {
+      if (wanted[index] !== actual[index]) difference += 1;
+    }
+    return { width: expected.width, height: expected.height, difference };
+  }, path);
+  assert.deepEqual(
+    await comparePopupSurface(
+      "assets/native-scene/native-menu/appmenu-0-normal.png",
+    ),
+    { width: 146, height: 81, difference: 0 },
+    "closed native popup surface must match the captured Win32 menu",
+  );
+
   const item = await point(20, 10);
   await page.mouse.move(item.x, item.y);
   await page.waitForFunction(
     () => document.querySelector("#game-window")?.dataset.topMenuHoveredItem === "0",
+  );
+  assert.deepEqual(
+    await comparePopupSurface(
+      "assets/native-scene/native-menu/appmenu-0-hover.png",
+    ),
+    { width: 146, height: 81, difference: 0 },
+    "hovered native popup surface must match the captured Win32 menu",
   );
   await canvas.screenshot({
     path: path.join(
