@@ -1488,6 +1488,7 @@ function nativeItemDetailEntry(engine, scene, itemId, level) {
     ...entry,
     id: itemId,
     itemId,
+    slotClass: nativeItemSlotClass(bytes),
     name: entry.name,
     categoryLabel: nativeItemCategoryLabel(bytes),
     price: (bytes[0x12] ?? 0xff) === 0xff
@@ -2466,6 +2467,8 @@ function drawNativeTreasureDetail(context, engine, scene, entry, options = {}) {
     discovered: discoveredOverride,
     amount = '1',
     experience = null,
+    showAmount = true,
+    showExperience = true,
   } = options;
   const [windowWidth, windowHeight] =
     template.nativeWindowPixels ?? [308, 224];
@@ -2549,12 +2552,12 @@ function drawNativeTreasureDetail(context, engine, scene, entry, options = {}) {
     );
   }
   drawValue(1016, discovered ? entry.name : '\u672a\u77e5');
-  drawValue(1452, amount, 'right');
+  if (showAmount) drawValue(1452, amount, 'right');
   drawValue(1023, entry.categoryLabel);
   drawValue(1018, entry.price === null ? '--' : entry.price, 'right');
   drawValue(1025, discovered ? entry.effectText : '');
   drawValue(1455, discovered ? entry.additionalEffectText : '');
-  if (experience !== null) {
+  if (showExperience && experience !== null) {
     const gaugeRect = controls.get(1381)?.nativeRectPixels;
     if (gaugeRect) {
       nativeUnitInfoDrawProgressBar(
@@ -2602,10 +2605,13 @@ function drawNativeUnitInfoItemDetail(context, engine, scene) {
   const experience = engine._cc_engine_unit_info_item_detail_experience();
   const entry = nativeItemDetailEntry(engine, scene, itemId, level);
   if (!entry) return false;
+  const showEquipmentProgress = entry.slotClass < 2;
   drawNativeTreasureDetail(context, engine, scene, entry, {
     discovered: true,
-    amount: String(level),
+    amount: showEquipmentProgress && level !== 0xff ? String(level) : '',
     experience,
+    showAmount: showEquipmentProgress && level !== 0xff,
+    showExperience: showEquipmentProgress,
   });
   context.canvas.dataset.unitInfoItemDetailOpen = '1';
   context.canvas.dataset.unitInfoItemDetailItemId = String(itemId);
@@ -2622,10 +2628,13 @@ function drawNativeItemOverviewItemDetail(context, engine, scene) {
     engine._cc_engine_item_overview_item_detail_experience();
   const entry = nativeItemDetailEntry(engine, scene, itemId, level);
   if (!entry) return false;
+  const showEquipmentProgress = entry.slotClass < 2;
   drawNativeTreasureDetail(context, engine, scene, entry, {
     discovered: true,
-    amount: String(level),
+    amount: showEquipmentProgress && level !== 0xff ? String(level) : '',
     experience,
+    showAmount: showEquipmentProgress && level !== 0xff,
+    showExperience: showEquipmentProgress,
   });
   context.canvas.dataset.itemOverviewItemDetailOpen = '1';
   context.canvas.dataset.itemOverviewItemDetailItemId = String(itemId);
@@ -2641,6 +2650,10 @@ function drawNativeItemOverviewItemDetail(context, engine, scene) {
     entry.additionalEffectText;
   context.canvas.dataset.itemOverviewItemDetailDescription =
     entry.description;
+  context.canvas.dataset.itemOverviewItemDetailAmount =
+    showEquipmentProgress && level !== 0xff ? String(level) : '--';
+  context.canvas.dataset.itemOverviewItemDetailExperienceGauge =
+    showEquipmentProgress ? '1' : '0';
   return true;
 }
 

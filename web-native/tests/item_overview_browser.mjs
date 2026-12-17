@@ -243,6 +243,8 @@ try {
       effect: canvas.dataset.itemOverviewItemDetailEffect,
       additional: canvas.dataset.itemOverviewItemDetailAdditional,
       description: canvas.dataset.itemOverviewItemDetailDescription,
+      amount: canvas.dataset.itemOverviewItemDetailAmount,
+      experienceGauge: canvas.dataset.itemOverviewItemDetailExperienceGauge,
     };
   });
   assert.deepEqual(detailOpened, {
@@ -258,6 +260,8 @@ try {
     effect: '\u653b\u51fb\u529b +130',
     additional: '--',
     description: '\u5a01\u529b\u6700\u5927\u7684\u5251\u3002',
+    amount: '6',
+    experienceGauge: '1',
   });
 
   const parentBlocked = await page.evaluate(() => {
@@ -438,6 +442,8 @@ try {
       effect: canvas.dataset.itemOverviewItemDetailEffect,
       additional: canvas.dataset.itemOverviewItemDetailAdditional,
       description: canvas.dataset.itemOverviewItemDetailDescription,
+      amount: canvas.dataset.itemOverviewItemDetailAmount,
+      experienceGauge: canvas.dataset.itemOverviewItemDetailExperienceGauge,
     };
   });
   assert.deepEqual(itemDetail, {
@@ -453,6 +459,8 @@ try {
     effect: '\u6062\u590dHP +30',
     additional: '--',
     description: '\u53ef\u4ee5\u6062\u590dHP\u7684\u795e\u5947\u8c46\u5b50\u3002\u6548\u679c\u4e0d\u7b97\u592a\u9ad8\uff0c\u53ef\u4ee5\u7528\u6bd4\u8f83\u4fbf\u5b9c\u7684\u4ef7\u683c\u8d2d\u5f97\u3002',
+    amount: '--',
+    experienceGauge: '0',
   });
 
   const closed = await page.evaluate(() => {
