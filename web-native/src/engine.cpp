@@ -461,7 +461,7 @@ std::int32_t cc_engine_story_battle_actor_y(std::int32_t slot) noexcept {
 }
 
 std::int32_t cc_engine_story_battle_actor_flags(std::int32_t slot) noexcept {
-  return g_application.story().battle_actor(slot).flags;
+  return g_application.story().battle_actor(slot).bytes[0x0d];
 }
 
 std::int32_t cc_engine_story_battle_actor_direction(std::int32_t slot) noexcept {

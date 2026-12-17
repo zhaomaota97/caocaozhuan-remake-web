@@ -3,10 +3,11 @@ import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 
 const s00 = await readFile(new URL('../public/assets/native-scene/S_00.eex', import.meta.url));
+const targetUrl = process.env.CAOCAO_WEB_URL ?? 'http://127.0.0.1:5175/';
 const browser = await chromium.launch({ headless: true });
 
 async function openBattle(page) {
-  await page.goto('http://127.0.0.1:5175/', { waitUntil: 'networkidle' });
+  await page.goto(targetUrl, { waitUntil: 'networkidle' });
   await page.waitForFunction(() => window.caocaoWebTarget);
   await page.evaluate(async (bytes) => {
     const { engine } = window.caocaoWebTarget;

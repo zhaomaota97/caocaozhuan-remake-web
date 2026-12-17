@@ -6,6 +6,7 @@ import { chromium } from 'playwright';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outputDirectory = path.join(root, 'dist');
+const targetUrl = process.env.CAOCAO_WEB_URL ?? 'http://127.0.0.1:5175/';
 await mkdir(outputDirectory, { recursive: true });
 
 const browser = await chromium.launch({
@@ -22,7 +23,7 @@ try {
       battleAssetRequests.push(request.url());
     }
   });
-  await page.goto('http://127.0.0.1:5175/', { waitUntil: 'networkidle' });
+  await page.goto(targetUrl, { waitUntil: 'networkidle' });
   await page.waitForFunction(() => {
     const canvas = document.querySelector('#game-window');
     return canvas?.dataset.stage === 'press_video' && window.caocaoWebTarget;
