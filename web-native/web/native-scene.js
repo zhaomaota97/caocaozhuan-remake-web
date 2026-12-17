@@ -2759,7 +2759,10 @@ function nativeUnitInfoDrawProgressText(
 function nativeUnitInfoDrawProgressBar(
   context, scene, x, y, width, height, record, mode, options = {},
 ) {
-  const { controlId = -1, partialBar = false, ability = false } = options;
+  const {
+    controlId = -1, partialBar = false, ability = false,
+    frameBefore = ability, frameAfter = !ability,
+  } = options;
   const config = {
     1: { foreground: 0x80, pattern: -1, text: 0x000000 },
     2: { foreground: 0x140, pattern: -1, text: 0x000000 },
@@ -2781,7 +2784,7 @@ function nativeUnitInfoDrawProgressBar(
     context.fillRect(x, y + height - 1, width, 1);
     context.fillRect(x + width - 1, y, 1, height);
   };
-  if (ability) drawFrame();
+  if (frameBefore) drawFrame();
   fillNativePattern(
     context, saveListSurface(scene, 'dialogFace'), x + bounds.left,
     y + bounds.top, bounds.right - bounds.left, bounds.bottom - bounds.top,
@@ -2919,7 +2922,7 @@ function nativeUnitInfoDrawProgressBar(
     if (applyExcludedMiddleClip) excludedMiddleClip = undefined;
     context.restore();
   }
-  if (!ability) drawFrame();
+  if (frameAfter) drawFrame();
   return true;
 }
 
@@ -3113,17 +3116,45 @@ function drawNativeUnitInfoPage(context, engine, scene, view, x, y) {
       const icon = scene.nativeDialogs.itemIcons.get(equipment.iconIndex);
       const rect = control?.nativeRectPixels;
       if (!rect || !icon || equipment.itemId === 0xff) return;
+      const frameWidth = rect[2] + 4;
+      const frameHeight = rect[3] + 4;
       context.fillStyle = '#a0a0a0';
-      context.fillRect(x + rect[0], y + rect[1], rect[2] + 3, 1);
-      context.fillRect(x + rect[0], y + rect[1], 1, rect[3] + 3);
+      context.fillRect(x + rect[0], y + rect[1], frameWidth - 1, 1);
+      context.fillRect(x + rect[0], y + rect[1] + 1, 1, frameHeight - 2);
       context.fillStyle = '#ffffff';
-      context.fillRect(x + rect[0], y + rect[1] + rect[3] + 3, rect[2] + 4, 1);
-      context.fillRect(x + rect[0] + rect[2] + 3, y + rect[1], 1, rect[3] + 4);
-      context.drawImage(icon, x + rect[0], y + rect[1]);
+      context.fillRect(
+        x + rect[0], y + rect[1] + frameHeight - 1, frameWidth, 1,
+      );
+      context.fillRect(
+        x + rect[0] + frameWidth - 1, y + rect[1], 1, frameHeight,
+      );
+      fillNativePattern(
+        context, saveListSurface(scene, 'dialogFace'),
+        x + rect[0] + 1, y + rect[1] + 1, 32, 32,
+        x + rect[0] + 1, y + rect[1] + 1,
+      );
+      context.save();
+      context.beginPath();
+      context.rect(x + rect[0] + 1, y + rect[1] + 1, 32, 32);
+      context.clip();
+      context.drawImage(icon, x + rect[0] + 1, y + rect[1] + 1, 32, 32);
+      context.restore();
     });
   }
   for (const control of template.controls) {
     if (control.id === 1313) continue;
+    if (resource === 179 && (control.id === 1422 || control.id === 1423)) {
+      const equipment = view.equipment[control.id - 1422];
+      const rect = control.nativeRectPixels;
+      if (equipment && equipment.itemId !== 0xff && rect) {
+        nativeUnitInfoDrawProgressBar(
+          context, scene, x + rect[0], y + rect[1], rect[2], rect[3],
+          [equipment.experience, 100, 100], 5,
+          { controlId: control.id, frameBefore: true, frameAfter: false },
+        );
+      }
+      continue;
+    }
     const value = nativeUnitInfoPageValue(resource, control.id, view);
     if (value === undefined && control.id !== 4294967295 && control.id !== 65535 &&
         typeof control.text !== 'string') continue;
