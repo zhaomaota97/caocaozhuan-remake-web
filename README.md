@@ -21,7 +21,8 @@ not used as game chrome.
 ## Current parity
 
 The clean entry currently covers startup, application menu, the R_00 opening
-story, S_00 setup and opening command boundary, battlefield rendering,
+story, S_00 setup and opening command boundary, all 58 native battlefield
+surfaces with their real terrain dimensions and scene palettes,
 selection, movement, the post-move action menu, combat presentation, save/load,
 environment settings and the native turn commands. All 117 campaign EEX
 programs are packaged in the Web target. Later scenario map/resource loading,

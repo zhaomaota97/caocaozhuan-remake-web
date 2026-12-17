@@ -1,4 +1,5 @@
 import { openE5Container, readE5Resource } from './e5-container.js';
+import { decodeNativeIndexedPng } from './indexed-png.js';
 
 const ASSET_ROOT = "assets/native-scene/";
 
@@ -12,8 +13,6 @@ const ACTOR_RESOURCES = new Map([
 const BATTLE_TILE = 48;
 const BATTLE_VIEW_WIDTH = 640;
 const BATTLE_VIEW_HEIGHT = 400;
-const BATTLE_MAP_WIDTH = 20;
-const BATTLE_MAP_HEIGHT = 20;
 
 function assetUrl(path) {
   return new URL(path, import.meta.url).href;
@@ -23,6 +22,10 @@ async function loadBytes(name) {
   const response = await fetch(assetUrl(ASSET_ROOT + name));
   if (!response.ok) throw new Error(`Unable to load ${name}: HTTP ${response.status}`);
   return new Uint8Array(await response.arrayBuffer());
+}
+
+async function loadJsonAsset(name) {
+  return JSON.parse(new TextDecoder().decode(await loadBytes(name)));
 }
 
 function hexBytes(text) {
@@ -203,6 +206,29 @@ async function loadImageAsset(name) {
     URL.revokeObjectURL(objectUrl);
   }
   return image;
+}
+
+function indexedPngCanvas(indexed, palette) {
+  const canvas = document.createElement('canvas');
+  canvas.width = indexed.width;
+  canvas.height = indexed.height;
+  const context = canvas.getContext('2d');
+  const image = context.createImageData(indexed.width, indexed.height);
+  const colors = Array.from({ length: 256 }, (_, index) => [
+    (palette[index * 3] ?? 0) << 4,
+    (palette[index * 3 + 1] ?? 0) << 4,
+    (palette[index * 3 + 2] ?? 0) << 4,
+  ]);
+  for (let pixel = 0; pixel < indexed.indices.length; pixel += 1) {
+    const color = colors[indexed.indices[pixel]];
+    const target = pixel * 4;
+    image.data[target] = color[0];
+    image.data[target + 1] = color[1];
+    image.data[target + 2] = color[2];
+    image.data[target + 3] = 255;
+  }
+  context.putImageData(image, 0, 0);
+  return canvas;
 }
 
 function indexedTile(source, offset, width, height, palette, transparentIndex = -1) {
@@ -845,7 +871,13 @@ export async function loadNativeScene(engine) {
     return { frames: actorBankCache.get(resource), mirrored: (direction & 1) !== 0 };
   };
   let battleMap = null;
-  let battleResourcesPromise = null;
+  let battleMapId = -1;
+  let battleMapRequestedId = -1;
+  let battleMapPromise = null;
+  let battleCommonPromise = null;
+  let battleTerrain = null;
+  let nativeScenePalette = new Uint8Array(768);
+  let mapMetadataPromise = null;
   let actionMenu = null;
   let targetResultFrame = null;
   let attackContainer = null;
@@ -864,17 +896,35 @@ export async function loadNativeScene(engine) {
     }
     return battleActorBankCache.get(resource);
   };
-  const ensureBattleResources = () => {
-    if (battleMap) return Promise.resolve(true);
-    if (!battleResourcesPromise) {
+  const loadMapMetadata = () => {
+    if (!mapMetadataPromise) {
+      mapMetadataPromise = Promise.all([
+        loadJsonAsset('map-data/native-terrain-index.json'),
+        loadJsonAsset('map-data/scene-palettes.json'),
+        loadJsonAsset('map-data/native-palette-resource-lengths.json'),
+        loadJsonAsset('map-data/native-windows-system-palette.json'),
+      ]).then(([terrains, scenePalettes, paletteLengths, systemPalette]) => ({
+        terrains,
+        scenePalettes,
+        paletteLengths,
+        systemPalette,
+      })).catch((error) => {
+        mapMetadataPromise = null;
+        throw error;
+      });
+    }
+    return mapMetadataPromise;
+  };
+  const ensureBattleCommonResources = () => {
+    if (actionMenu) return Promise.resolve(true);
+    if (!battleCommonPromise) {
       const actionMenuControls = [
         ['507', 'normal'], ['507', 'disabled'], ['507', 'hover'], ['507', 'pressed'],
         ['508', 'normal'], ['508', 'disabled'], ['508', 'hover'], ['508', 'pressed'],
         ['509', 'normal'], ['509', 'disabled'], ['509', 'hover'], ['509', 'pressed'],
         ['50B', 'normal'], ['50B', 'disabled'], ['50B', 'hover'], ['50B', 'pressed'],
       ];
-      battleResourcesPromise = Promise.all([
-        loadImageAsset('battle-map-00.png'),
+      battleCommonPromise = Promise.all([
         loadBytes('runtime-game/Unit_mov.e5'),
         loadImageAsset('action-menu/client.png'),
         Promise.all(actionMenuControls.map(([control, state]) =>
@@ -886,9 +936,8 @@ export async function loadNativeScene(engine) {
         loadBytes('runtime-game/Unit_atk.e5'),
         loadBytes('runtime-game/Unit_spc.e5'),
       ]).then(([
-        map, movementBytes, menuClient, menuControls, menuCancel, attackBytes, specialBytes,
+        movementBytes, menuClient, menuControls, menuCancel, attackBytes, specialBytes,
       ]) => {
-        battleMap = map;
         movementContainer = openE5Container(movementBytes);
         attackContainer = openE5Container(attackBytes);
         specialContainer = openE5Container(specialBytes);
@@ -905,11 +954,90 @@ export async function loadNativeScene(engine) {
         };
         return true;
       }).catch((error) => {
-        battleResourcesPromise = null;
+        battleCommonPromise = null;
         throw error;
       });
     }
-    return battleResourcesPromise;
+    return battleCommonPromise;
+  };
+  const ensureBattleMap = (requestedMapId) => {
+    const mapId = Math.max(0, Math.trunc(requestedMapId));
+    if (battleMap && battleMapId === mapId) return Promise.resolve(true);
+    if (battleMapPromise && battleMapRequestedId === mapId) return battleMapPromise;
+    battleMapRequestedId = mapId;
+    battleMap = null;
+    battleMapId = -1;
+    battleTerrain = null;
+    const request = (async () => {
+      const suffix = String(mapId).padStart(2, '0');
+      const [metadata, mapBytes] = await Promise.all([
+        loadMapMetadata(),
+        loadBytes(`maps/battle-${suffix}.png`),
+      ]);
+      const terrain = metadata.terrains[String(mapId)];
+      if (!terrain || terrain.width <= 0 || terrain.height <= 0 ||
+          terrain.terrain.value.length !== terrain.width * terrain.height) {
+        throw new RangeError(`Native terrain ${mapId} is incomplete`);
+      }
+      const rawScenePalette = metadata.scenePalettes.scenes[String(mapId)];
+      if (!Array.isArray(rawScenePalette)) {
+        throw new RangeError(`Native scene palette ${mapId} is missing`);
+      }
+      const paletteLength = metadata.paletteLengths.spalet[mapId] ?? rawScenePalette.length;
+      const persistentNative = Uint8Array.from(nativeScenePalette);
+      persistentNative.set(rawScenePalette.slice(0, paletteLength), 0);
+      const scenePalette = new Uint8Array(768);
+      for (let index = 0; index < 256; index += 1) {
+        const source = index * 3;
+        scenePalette[source] = persistentNative[source + 1];
+        scenePalette[source + 1] = persistentNative[source + 2];
+        scenePalette[source + 2] = persistentNative[source];
+      }
+      for (const entry of metadata.systemPalette.entries) {
+        scenePalette[entry.index * 3] = entry.r >> 4;
+        scenePalette[entry.index * 3 + 1] = entry.g >> 4;
+        scenePalette[entry.index * 3 + 2] = entry.b >> 4;
+      }
+      const indexed = await decodeNativeIndexedPng(mapBytes);
+      const canvas = indexedPngCanvas(indexed, scenePalette);
+      const terrainPointer = engine._malloc(terrain.terrain.value.length);
+      try {
+        engine.HEAPU8.set(terrain.terrain.value, terrainPointer);
+        if (engine._cc_engine_story_load_battle_terrain(
+          terrainPointer,
+          terrain.terrain.value.length,
+          terrain.width,
+          terrain.height,
+        ) === 0) throw new Error(`Unable to load native terrain ${mapId}`);
+      } finally {
+        engine._free(terrainPointer);
+      }
+      if (battleMapRequestedId !== mapId) return false;
+      nativeScenePalette = persistentNative;
+      battleMap = canvas;
+      battleMapId = mapId;
+      battleTerrain = {
+        width: terrain.width,
+        height: terrain.height,
+        scenePalette,
+      };
+      return true;
+    })();
+    battleMapPromise = request;
+    const finishBattleMapRequest = () => {
+      if (battleMapPromise !== request) return;
+      battleMapPromise = null;
+      battleMapRequestedId = -1;
+    };
+    request.then(finishBattleMapRequest, finishBattleMapRequest);
+    return request;
+  };
+  const ensureBattleResources = (mapId) => {
+    if (battleMap && battleMapId === mapId && actionMenu) return Promise.resolve(true);
+    return Promise.all([
+      ensureBattleCommonResources(),
+      ensureBattleMap(mapId),
+    ]).then(() => true);
   };
   return {
     palette,
@@ -931,6 +1059,12 @@ export async function loadNativeScene(engine) {
     background: tileMajorCanvas(mmap, 640, 400, palette),
     get battleMap() {
       return battleMap;
+    },
+    get battleMapId() {
+      return battleMapId;
+    },
+    get battleTerrain() {
+      return battleTerrain;
     },
     get actionMenu() {
       return actionMenu;
@@ -1250,11 +1384,6 @@ function battleIdleFrame(direction, phase) {
 }
 
 function drawBattlefield(context, engine, scene, clientX, clientY, storyActorIds) {
-  if (!scene.battleMap) {
-    context.fillStyle = '#000';
-    context.fillRect(clientX, clientY + 40, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
-    return [];
-  }
   const camera = {
     x: engine._cc_engine_story_battle_camera_x(),
     y: engine._cc_engine_story_battle_camera_y(),
@@ -1263,17 +1392,24 @@ function drawBattlefield(context, engine, scene, clientX, clientY, storyActorIds
   context.beginPath();
   context.rect(clientX, clientY + 40, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
   context.clip();
-  context.drawImage(
-    scene.battleMap,
-    clientX - camera.x,
-    clientY + 40 - camera.y,
-    scene.battleMap.naturalWidth,
-    scene.battleMap.naturalHeight,
-  );
+  if (scene.battleMap) {
+    context.drawImage(
+      scene.battleMap,
+      clientX - camera.x,
+      clientY + 40 - camera.y,
+      scene.battleMap.width,
+      scene.battleMap.height,
+    );
+  } else {
+    context.fillStyle = '#000';
+    context.fillRect(clientX, clientY + 40, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
+  }
 
   const battlePhase = engine._cc_engine_story_battle_phase();
   const battleWidth = engine._cc_engine_story_battle_width();
   const battleHeight = engine._cc_engine_story_battle_height();
+  const battleMapWidth = scene.battleMap?.width ?? battleWidth * BATTLE_TILE;
+  const battleMapHeight = scene.battleMap?.height ?? battleHeight * BATTLE_TILE;
   if (battlePhase === 1) {
     for (let y = 0; y < battleHeight; y += 1) {
       for (let x = 0; x < battleWidth; x += 1) {
@@ -1324,8 +1460,8 @@ function drawBattlefield(context, engine, scene, clientX, clientY, storyActorIds
     if (storyActorIds.has(unit)) continue;
     const drawX = engine._cc_engine_story_battle_actor_draw_x(slot);
     const drawY = engine._cc_engine_story_battle_actor_draw_y(slot);
-    if (drawX < 0 || drawY < 0 || drawX >= BATTLE_MAP_WIDTH * BATTLE_TILE ||
-        drawY >= BATTLE_MAP_HEIGHT * BATTLE_TILE) continue;
+    if (drawX < 0 || drawY < 0 || drawX >= battleMapWidth ||
+        drawY >= battleMapHeight) continue;
     const resource = engine._cc_engine_story_battle_actor_resource(slot);
     const frames = scene.getBattleActorBank(resource);
     if (!frames) continue;
@@ -1859,8 +1995,11 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
   drawStoryToolbar(context, engine, scene, clientX, clientY);
   const sceneMode = engine._cc_engine_story_scene_mode();
   const battleMode = sceneMode === 3;
-  if (battleMode && !scene.battleMap) {
-    scene.ensureBattleResources().catch((error) => {
+  const battleMapId = battleMode
+    ? Math.max(0, engine._cc_engine_story_pmap_resource())
+    : -1;
+  if (battleMode && (scene.battleMapId !== battleMapId || !scene.battleMap)) {
+    scene.ensureBattleResources(battleMapId).catch((error) => {
       context.canvas.dataset.battleResourceError = String(error);
     });
   }
@@ -1926,6 +2065,9 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
   context.canvas.dataset.sceneMode = String(sceneMode);
   context.canvas.dataset.battleActors = String(battleActors.length);
   context.canvas.dataset.battleMapReady = scene.battleMap ? '1' : '0';
+  context.canvas.dataset.battleMapId = String(scene.battleMapId);
+  context.canvas.dataset.battleMapWidth = String(scene.battleTerrain?.width ?? 0);
+  context.canvas.dataset.battleMapHeight = String(scene.battleTerrain?.height ?? 0);
   context.canvas.dataset.battlePhase = String(engine._cc_engine_story_battle_phase());
   context.canvas.dataset.battleAiActive = String(
     engine._cc_engine_story_battle_ai_active(),
