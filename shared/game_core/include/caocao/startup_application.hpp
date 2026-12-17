@@ -150,6 +150,15 @@ class StartupApplication {
   std::int32_t item_overview_hovered_row() const noexcept {
     return item_overview_hovered_row_;
   }
+  std::int32_t terrain_overview_selected_row() const noexcept {
+    return terrain_overview_selected_row_;
+  }
+  std::int32_t terrain_overview_scroll_row() const noexcept {
+    return terrain_overview_scroll_row_;
+  }
+  std::int32_t terrain_overview_hovered_row() const noexcept {
+    return terrain_overview_hovered_row_;
+  }
   std::int32_t save_dialog_selected_row() const noexcept {
     return save_dialog_selected_row_;
   }
@@ -217,6 +226,10 @@ class StartupApplication {
                                           std::int32_t y) const noexcept;
   void select_item_overview_row(std::int32_t row) noexcept;
   void keep_item_overview_selection_visible() noexcept;
+  std::int32_t hit_test_terrain_overview_row(std::int32_t x,
+                                             std::int32_t y) const noexcept;
+  void select_terrain_overview_row(std::int32_t row) noexcept;
+  void keep_terrain_overview_selection_visible() noexcept;
   void apply_native_dialog_control(std::int32_t control_id) noexcept;
 
   struct EnvironmentSettings {
@@ -254,6 +267,9 @@ class StartupApplication {
   std::int32_t item_overview_selected_row_{-1};
   std::int32_t item_overview_hovered_row_{-1};
   std::int32_t item_overview_scroll_row_{0};
+  std::int32_t terrain_overview_selected_row_{-1};
+  std::int32_t terrain_overview_hovered_row_{-1};
+  std::int32_t terrain_overview_scroll_row_{0};
   std::int32_t pending_save_action_{0};
   std::int32_t pending_save_slot_{-1};
   std::int32_t native_dialog_message_extra_width_{0};

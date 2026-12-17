@@ -21,6 +21,7 @@ constexpr std::int32_t kSaveDialog = 338;
 constexpr std::int32_t kSaveNoticeDialog = 339;
 constexpr std::int32_t kSaveConfirmDialog = 340;
 constexpr std::int32_t kItemOverviewDialog = 325;
+constexpr std::int32_t kTerrainOverviewDialog = 335;
 constexpr std::int32_t kVersionInfoWindowWidth = 315;
 constexpr std::int32_t kVersionInfoWindowHeight = 146;
 constexpr Rect kVersionInfoClientRect{8, 31, 299, 107};
@@ -68,6 +69,16 @@ constexpr std::int32_t kItemOverviewTabHeight = 18;
 constexpr std::int32_t kItemOverviewWeaponRows = 87;
 constexpr std::int32_t kItemOverviewConsumableRows = 17;
 constexpr std::int32_t kItemOverviewConsumableFirstItem = 87;
+constexpr std::int32_t kTerrainOverviewWindowWidth = 606;
+constexpr std::int32_t kTerrainOverviewWindowHeight = 419;
+constexpr Rect kTerrainOverviewClientRect{8, 31, 590, 380};
+constexpr Rect kTerrainOverviewListRect{12, 26, 570, 324};
+constexpr Rect kTerrainOverviewConfirmRect{518, 356, 66, 21};
+constexpr std::int32_t kTerrainOverviewListControl = 1026;
+constexpr std::int32_t kTerrainOverviewHeaderHeight = 16;
+constexpr std::int32_t kTerrainOverviewRowHeight = 49;
+constexpr std::int32_t kTerrainOverviewVisibleRows = 6;
+constexpr std::int32_t kTerrainOverviewRows = 28;
 constexpr std::int32_t kNativeDialogConfirmControl = 2;
 constexpr std::int32_t kEnvironmentConfirmControl = 1;
 constexpr std::int32_t kEnvironmentCancelControl = 2;
@@ -246,6 +257,9 @@ void StartupApplication::reset(std::uint32_t now_ms) noexcept {
   item_overview_selected_row_ = -1;
   item_overview_hovered_row_ = -1;
   item_overview_scroll_row_ = 0;
+  terrain_overview_selected_row_ = -1;
+  terrain_overview_hovered_row_ = -1;
+  terrain_overview_scroll_row_ = 0;
   pending_save_action_ = 0;
   pending_save_slot_ = -1;
   environment_combo_open_ = false;
@@ -448,11 +462,22 @@ void StartupApplication::close_native_dialog() noexcept {
   save_dialog_hovered_row_ = -1;
   item_overview_hovered_tab_ = -1;
   item_overview_hovered_row_ = -1;
+  terrain_overview_hovered_row_ = -1;
 }
 
 std::int32_t StartupApplication::hit_test_native_dialog_control(
     std::int32_t x, std::int32_t y) const noexcept {
   const auto dialog = native_dialog_rect();
+  if (native_dialog_resource_ == kTerrainOverviewDialog) {
+    const auto local_x = x - dialog.x - kTerrainOverviewClientRect.x;
+    const auto local_y = y - dialog.y - kTerrainOverviewClientRect.y;
+    if (contains(kTerrainOverviewListRect, local_x, local_y)) {
+      return kTerrainOverviewListControl;
+    }
+    return contains(kTerrainOverviewConfirmRect, local_x, local_y)
+               ? kNativeDialogConfirmControl
+               : -1;
+  }
   if (native_dialog_resource_ == kItemOverviewDialog) {
     const auto local_x = x - dialog.x - kItemOverviewClientRect.x;
     const auto local_y = y - dialog.y - kItemOverviewClientRect.y;
@@ -565,6 +590,31 @@ std::int32_t StartupApplication::hit_test_item_overview_row(
   return row < item_overview_row_count() ? row : -1;
 }
 
+std::int32_t StartupApplication::hit_test_terrain_overview_row(
+    std::int32_t x, std::int32_t y) const noexcept {
+  if (native_dialog_resource_ != kTerrainOverviewDialog) return -1;
+  const auto dialog = native_dialog_rect();
+  const auto local_x = x - dialog.x - kTerrainOverviewClientRect.x;
+  const auto local_y = y - dialog.y - kTerrainOverviewClientRect.y;
+  if (local_x < kTerrainOverviewListRect.x + 2 ||
+      local_x >= kTerrainOverviewListRect.x +
+                        kTerrainOverviewListRect.width - 17) {
+    return -1;
+  }
+  const auto row_top = kTerrainOverviewListRect.y + 2 +
+                       kTerrainOverviewHeaderHeight;
+  const auto row_bottom = kTerrainOverviewListRect.y +
+                          kTerrainOverviewListRect.height - 2;
+  if (local_y < row_top || local_y >= row_bottom) return -1;
+  const auto visible_row =
+      (local_y - row_top) / kTerrainOverviewRowHeight;
+  if (visible_row < 0 || visible_row >= kTerrainOverviewVisibleRows) {
+    return -1;
+  }
+  const auto row = terrain_overview_scroll_row_ + visible_row;
+  return row < kTerrainOverviewRows ? row : -1;
+}
+
 void StartupApplication::activate_top_menu_item(std::int32_t root,
                                                 std::int32_t index) noexcept {
   std::int32_t count = 0;
@@ -583,6 +633,7 @@ void StartupApplication::activate_top_menu_item(std::int32_t root,
   if (command == 101) open_native_dialog(kSaveDialog);
   if (command == 102) open_native_dialog(kLoadDialog);
   if (command == 40147) open_native_dialog(kItemOverviewDialog);
+  if (command == 40150) open_native_dialog(kTerrainOverviewDialog);
   if (command == 109) story_.end_player_turn();
   if (command == 110) story_.select_next_unacted_friendly();
   if (command == 101 || command == 102) queued_command_ = 0;
@@ -601,6 +652,8 @@ void StartupApplication::set_pointer(std::int32_t client_x, std::int32_t client_
         hit_test_item_overview_tab(client_x, client_y);
     item_overview_hovered_row_ =
         hit_test_item_overview_row(client_x, client_y);
+    terrain_overview_hovered_row_ =
+        hit_test_terrain_overview_row(client_x, client_y);
     save_dialog_hovered_row_ = -1;
     if ((native_dialog_resource_ == kLoadDialog ||
          native_dialog_resource_ == kSaveDialog) &&
@@ -723,6 +776,8 @@ void StartupApplication::pointer_up() noexcept {
         apply_native_dialog_control(2);
       } else if (native_dialog_resource_ == kItemOverviewDialog) {
         apply_native_dialog_control(kNativeDialogConfirmControl);
+      } else if (native_dialog_resource_ == kTerrainOverviewDialog) {
+        apply_native_dialog_control(kNativeDialogConfirmControl);
       } else {
         close_native_dialog();
       }
@@ -747,7 +802,8 @@ void StartupApplication::pointer_up() noexcept {
          native_dialog_resource_ == kSaveDialog ||
          native_dialog_resource_ == kSaveConfirmDialog ||
          native_dialog_resource_ == kSaveNoticeDialog ||
-         native_dialog_resource_ == kItemOverviewDialog) &&
+         native_dialog_resource_ == kItemOverviewDialog ||
+         native_dialog_resource_ == kTerrainOverviewDialog) &&
         pressed >= 0 && pressed == hovered) {
       apply_native_dialog_control(pressed);
     }
@@ -797,6 +853,18 @@ void StartupApplication::pointer_up() noexcept {
 
 void StartupApplication::apply_native_dialog_control(
     std::int32_t control_id) noexcept {
+  if (native_dialog_resource_ == kTerrainOverviewDialog) {
+    if (control_id == kNativeDialogConfirmControl) {
+      queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+      close_native_dialog();
+      return;
+    }
+    if (control_id == kTerrainOverviewListControl) {
+      select_terrain_overview_row(terrain_overview_hovered_row_);
+      return;
+    }
+    return;
+  }
   if (native_dialog_resource_ == kItemOverviewDialog) {
     if (control_id == kNativeDialogConfirmControl) {
       queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
@@ -959,16 +1027,47 @@ void StartupApplication::keep_item_overview_selection_visible() noexcept {
       std::clamp(item_overview_scroll_row_, 0, maximum);
 }
 
+void StartupApplication::select_terrain_overview_row(
+    std::int32_t row) noexcept {
+  if (row < 0 || row >= kTerrainOverviewRows) return;
+  terrain_overview_selected_row_ = row;
+  keep_terrain_overview_selection_visible();
+}
+
+void StartupApplication::keep_terrain_overview_selection_visible() noexcept {
+  const auto maximum = std::max(
+      0, kTerrainOverviewRows - kTerrainOverviewVisibleRows);
+  if (terrain_overview_selected_row_ < terrain_overview_scroll_row_) {
+    terrain_overview_scroll_row_ = terrain_overview_selected_row_;
+  } else if (terrain_overview_selected_row_ >=
+             terrain_overview_scroll_row_ + kTerrainOverviewVisibleRows) {
+    terrain_overview_scroll_row_ =
+        terrain_overview_selected_row_ - kTerrainOverviewVisibleRows + 1;
+  }
+  terrain_overview_scroll_row_ =
+      std::clamp(terrain_overview_scroll_row_, 0, maximum);
+}
+
 bool StartupApplication::scroll_native_dialog(std::int32_t direction) noexcept {
-  if (native_dialog_resource_ != kItemOverviewDialog || direction == 0) {
+  if (direction == 0) {
     return false;
   }
-  const auto maximum = std::max(
-      0, item_overview_row_count() - kItemOverviewVisibleRows);
   const auto step = direction < 0 ? -1 : 1;
-  item_overview_scroll_row_ =
-      std::clamp(item_overview_scroll_row_ + step, 0, maximum);
-  return true;
+  if (native_dialog_resource_ == kItemOverviewDialog) {
+    const auto maximum = std::max(
+        0, item_overview_row_count() - kItemOverviewVisibleRows);
+    item_overview_scroll_row_ =
+        std::clamp(item_overview_scroll_row_ + step, 0, maximum);
+    return true;
+  }
+  if (native_dialog_resource_ == kTerrainOverviewDialog) {
+    const auto maximum = std::max(
+        0, kTerrainOverviewRows - kTerrainOverviewVisibleRows);
+    terrain_overview_scroll_row_ =
+        std::clamp(terrain_overview_scroll_row_ + step, 0, maximum);
+    return true;
+  }
+  return false;
 }
 
 void StartupApplication::cancel_pointer() noexcept {
@@ -1025,6 +1124,31 @@ bool StartupApplication::key_down(std::int32_t virtual_key) noexcept {
   }
 
   if (native_dialog_visible()) {
+    if (native_dialog_resource_ == kTerrainOverviewDialog) {
+      if (virtual_key == vk_escape || virtual_key == vk_enter ||
+          virtual_key == vk_space || virtual_key == vk_f10) {
+        queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+        close_native_dialog();
+        return true;
+      }
+      if (virtual_key == vk_home || virtual_key == vk_end ||
+          virtual_key == vk_up || virtual_key == vk_down) {
+        auto row = terrain_overview_selected_row_;
+        if (virtual_key == vk_home) row = 0;
+        if (virtual_key == vk_end) row = kTerrainOverviewRows - 1;
+        if (virtual_key == vk_up) row = row <= 0 ? 0 : row - 1;
+        if (virtual_key == vk_down) {
+          row = row < 0 ? 0 : std::min(kTerrainOverviewRows - 1, row + 1);
+        }
+        if (row >= 0 && row != terrain_overview_selected_row_) {
+          terrain_overview_selected_row_ = row;
+          keep_terrain_overview_selection_visible();
+          queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+        }
+        return true;
+      }
+      return false;
+    }
     if (native_dialog_resource_ == kItemOverviewDialog) {
       if (virtual_key == vk_escape || virtual_key == vk_enter ||
           virtual_key == vk_space || virtual_key == vk_f10) {
@@ -1338,6 +1462,11 @@ void StartupApplication::set_native_dialog_message_width(
 }
 
 Rect StartupApplication::native_dialog_rect() const noexcept {
+  if (native_dialog_resource_ == kTerrainOverviewDialog) {
+    return {(client_width() - kTerrainOverviewWindowWidth) / 2,
+            (client_height() - kTerrainOverviewWindowHeight) / 2,
+            kTerrainOverviewWindowWidth, kTerrainOverviewWindowHeight};
+  }
   if (native_dialog_resource_ == kItemOverviewDialog) {
     return {(client_width() - kItemOverviewWindowWidth) / 2,
             (client_height() - kItemOverviewWindowHeight) / 2,
@@ -1377,7 +1506,9 @@ Rect StartupApplication::native_dialog_rect() const noexcept {
 Rect StartupApplication::native_dialog_client_rect() const noexcept {
   const auto dialog = native_dialog_rect();
   const auto client =
-      native_dialog_resource_ == kItemOverviewDialog
+      native_dialog_resource_ == kTerrainOverviewDialog
+          ? kTerrainOverviewClientRect
+          : native_dialog_resource_ == kItemOverviewDialog
           ? kItemOverviewClientRect
           : native_dialog_resource_ == kEnvironmentDialog
           ? kEnvironmentClientRect
@@ -1402,7 +1533,9 @@ Rect StartupApplication::native_dialog_confirm_rect() const noexcept {
   const auto dialog = native_dialog_rect();
   const auto client = native_dialog_client_rect();
   const auto control =
-      native_dialog_resource_ == kItemOverviewDialog
+      native_dialog_resource_ == kTerrainOverviewDialog
+          ? kTerrainOverviewConfirmRect
+          : native_dialog_resource_ == kItemOverviewDialog
           ? kItemOverviewConfirmRect
           : native_dialog_resource_ == kEnvironmentDialog
           ? kEnvironmentConfirmRect
@@ -1417,7 +1550,8 @@ Rect StartupApplication::native_dialog_confirm_rect() const noexcept {
 }
 
 Rect StartupApplication::native_dialog_cancel_rect() const noexcept {
-  if (native_dialog_resource_ == kItemOverviewDialog) {
+  if (native_dialog_resource_ == kItemOverviewDialog ||
+      native_dialog_resource_ == kTerrainOverviewDialog) {
     return native_dialog_confirm_rect();
   }
   if (native_dialog_resource_ != kEnvironmentDialog &&
@@ -1432,6 +1566,22 @@ Rect StartupApplication::native_dialog_cancel_rect() const noexcept {
 
 Rect StartupApplication::native_dialog_control_rect(
     std::int32_t control_id) const noexcept {
+  if (native_dialog_resource_ == kTerrainOverviewDialog) {
+    const auto client = native_dialog_client_rect();
+    if (control_id == kTerrainOverviewListControl) {
+      return {client.x + kTerrainOverviewListRect.x,
+              client.y + kTerrainOverviewListRect.y,
+              kTerrainOverviewListRect.width,
+              kTerrainOverviewListRect.height};
+    }
+    if (control_id == kNativeDialogConfirmControl) {
+      return {client.x + kTerrainOverviewConfirmRect.x,
+              client.y + kTerrainOverviewConfirmRect.y,
+              kTerrainOverviewConfirmRect.width,
+              kTerrainOverviewConfirmRect.height};
+    }
+    return {};
+  }
   if (native_dialog_resource_ == kItemOverviewDialog) {
     const auto client = native_dialog_client_rect();
     if (control_id == kItemOverviewTabControl) {
@@ -1523,6 +1673,8 @@ std::int32_t StartupApplication::native_dialog_control_state(
 bool StartupApplication::native_dialog_control_default(
     std::int32_t control_id) const noexcept {
   switch (native_dialog_resource_) {
+    case kTerrainOverviewDialog:
+      return control_id == kNativeDialogConfirmControl;
     case kItemOverviewDialog:
       return control_id == kNativeDialogConfirmControl;
     case kEnvironmentDialog: return control_id == kEnvironmentConfirmControl;
@@ -1534,7 +1686,8 @@ bool StartupApplication::native_dialog_control_default(
 }
 
 bool StartupApplication::native_dialog_has_close_button() const noexcept {
-  return native_dialog_resource_ == kItemOverviewDialog ||
+  return native_dialog_resource_ == kTerrainOverviewDialog ||
+         native_dialog_resource_ == kItemOverviewDialog ||
          native_dialog_resource_ == kVersionInfoDialog ||
          native_dialog_resource_ == kEnvironmentDialog ||
          native_dialog_resource_ == kLoadDialog ||

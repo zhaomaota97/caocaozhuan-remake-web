@@ -355,6 +355,18 @@ EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_item_overview_hovered_row() noexcept
   return g_application.item_overview_hovered_row();
 }
 
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_terrain_overview_selected_row() noexcept {
+  return g_application.terrain_overview_selected_row();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_terrain_overview_scroll_row() noexcept {
+  return g_application.terrain_overview_scroll_row();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_terrain_overview_hovered_row() noexcept {
+  return g_application.terrain_overview_hovered_row();
+}
+
 EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_save_dialog_selected_row() noexcept {
   return g_application.save_dialog_selected_row();
 }

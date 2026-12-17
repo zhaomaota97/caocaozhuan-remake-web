@@ -1282,6 +1282,22 @@ const NATIVE_ITEM_OVERVIEW_TABS = Object.freeze([
   { label: '道具一览', icon: 'item-tab-items.png' },
 ]);
 
+const NATIVE_TERRAIN_COLUMN_LABELS = Object.freeze([
+  '\u5730\u5f62', '\u541b\u4e3b', '\u6b65\u5175', '\u5f13\u5175',
+  '\u9a91\u5175', '\u5f13\u9a91', '\u70ae\u8f66', '\u6b66\u672f',
+  '\u8d3c\u5175', '\u7b56\u58eb', '\u98ce\u6c34', '\u9053\u58eb',
+  '\u9a91\u7b56', '\u821e\u5a18',
+]);
+
+const NATIVE_TERRAIN_ADAPTATION = Object.freeze([
+  { limit: 1, text: '--', color: '#000000' },
+  { limit: 9, text: '\u00d7', color: '#704080' },
+  { limit: 10, text: '\u25b3', color: '#0000a0' },
+  { limit: 11, text: '\u25cb', color: '#009000' },
+  { limit: 12, text: '\u25ce', color: '#f06000' },
+  { limit: 13, text: '\u2605', color: '#f09020' },
+]);
+
 function nativeItemRecordBytes(entry) {
   const values = entry.runtimeHex.match(/[0-9a-f]{2}/gi) ?? [];
   return Uint8Array.from(values, (value) => Number.parseInt(value, 16));
@@ -1397,6 +1413,226 @@ function drawNativeItemTab(context, scene, x, y, width, height, tab, active) {
     scene.dialogFont.cellWidth,
     16,
   );
+}
+
+function nativeTerrainAdaptation(value) {
+  return NATIVE_TERRAIN_ADAPTATION.find((entry) => value < entry.limit)
+    ?? NATIVE_TERRAIN_ADAPTATION.at(-1);
+}
+
+function nativeTerrainColumnWidth(column, measure) {
+  return column === 0
+    ? Math.max(measure('\u5b9d\u7269\u5e93') + 5, 0x33) + 0x36
+    : measure('\u541b\u4e3b') + 10;
+}
+
+function drawNativeTerrainOverviewDialog(context, engine, scene) {
+  const template = scene.nativeDialogs.templates.get(335);
+  const movement = scene.nativeDialogs.terrainMovement;
+  const icons = scene.nativeDialogs.terrainIcons;
+  if (!template || !movement || !icons) return false;
+  const canvas = context.canvas;
+  const originX = engine._cc_engine_client_origin_x() +
+    engine._cc_engine_native_dialog_x();
+  const originY = engine._cc_engine_client_origin_y() +
+    engine._cc_engine_native_dialog_y();
+  const width = engine._cc_engine_native_dialog_width();
+  const height = engine._cc_engine_native_dialog_height();
+  const clientX = engine._cc_engine_client_origin_x() +
+    engine._cc_engine_native_dialog_client_x();
+  const clientY = engine._cc_engine_client_origin_y() +
+    engine._cc_engine_native_dialog_client_y();
+  const clientWidth = engine._cc_engine_native_dialog_client_width();
+  const clientHeight = engine._cc_engine_native_dialog_client_height();
+  const listX = clientX + 12;
+  const listY = clientY + 26;
+  const listWidth = 570;
+  const listHeight = 324;
+  const headerHeight = 16;
+  const rowHeight = 49;
+  const visibleRows = 6;
+  const scroll = engine._cc_engine_terrain_overview_scroll_row();
+  const selectedRow = engine._cc_engine_terrain_overview_selected_row();
+
+  context.drawImage(
+    scene.nativeDialogs.terrainOverviewWindow,
+    originX,
+    originY,
+    width,
+    height,
+  );
+
+  context.fillStyle = '#f0f0f0';
+  context.fillRect(clientX + 6, clientY + 3, 581, 350);
+  context.fillStyle = '#ffffff';
+  context.fillRect(clientX + 6, clientY + 3, 581, 1);
+  context.fillRect(clientX + 6, clientY + 3, 1, 350);
+  context.fillStyle = '#a0a0a0';
+  context.fillRect(clientX + 6, clientY + 352, 581, 1);
+  context.fillRect(clientX + 586, clientY + 3, 1, 350);
+
+  context.fillStyle = '#ffffff';
+  context.fillRect(listX + 1, listY + 1, listWidth - 2, listHeight - 2);
+  context.fillStyle = '#a0a0a0';
+  context.fillRect(listX, listY, listWidth, 1);
+  context.fillRect(listX, listY, 1, listHeight);
+  context.fillStyle = '#ffffff';
+  context.fillRect(listX, listY + listHeight - 1, listWidth, 1);
+  context.fillRect(listX + listWidth - 1, listY, 1, listHeight);
+
+  const measure = (text) => nativeTextDisplayUnits(
+    encodeNativeGbkText(text),
+  ) * scene.dialogFont.cellWidth;
+  const columnWidths = NATIVE_TERRAIN_COLUMN_LABELS.map(
+    (_, column) => nativeTerrainColumnWidth(column, measure),
+  );
+  const listClientLeft = listX + 2;
+  const listClientTop = listY + 2;
+  const listClientWidth = listWidth - 21;
+  const listClientBottom = listY + listHeight - 2;
+  context.fillStyle = '#f0f0f0';
+  context.fillRect(
+    listClientLeft,
+    listClientTop,
+    listClientWidth,
+    headerHeight,
+  );
+  let columnX = listClientLeft;
+  for (let column = 0; column < columnWidths.length; column += 1) {
+    const label = encodeNativeGbkText(NATIVE_TERRAIN_COLUMN_LABELS[column]);
+    const labelWidth = nativeTextDisplayUnits(label) * scene.dialogFont.cellWidth;
+    const textX = column === 0
+      ? columnX + 5
+      : columnX + Math.trunc((columnWidths[column] - labelWidth) / 2);
+    drawGlyphBytes(
+      context,
+      scene.dialogFont,
+      label,
+      textX,
+      listClientTop + Math.trunc((headerHeight - scene.dialogFont.height) / 2),
+      '#000000',
+      Math.max(1, columnWidths[column] - 2),
+      scene.dialogFont.cellWidth,
+      16,
+    );
+    context.fillStyle = '#a0a0a0';
+    context.fillRect(columnX + columnWidths[column], listClientTop, 1, headerHeight);
+    columnX += columnWidths[column];
+  }
+
+  const firstRowY = listClientTop + headerHeight;
+  context.save();
+  context.beginPath();
+  context.rect(
+    listClientLeft,
+    firstRowY,
+    listClientWidth,
+    Math.max(0, listClientBottom - firstRowY),
+  );
+  context.clip();
+  for (let visible = 0; visible < visibleRows; visible += 1) {
+    const rowIndex = scroll + visible;
+    if (rowIndex >= 28) break;
+    const rowY = firstRowY + visible * rowHeight;
+    const selected = rowIndex === selectedRow;
+    context.fillStyle = selected ? '#1271aa' : '#ffffff';
+    context.fillRect(listClientLeft, rowY, listClientWidth, rowHeight);
+
+    const icon = icons[rowIndex];
+    if (icon) context.drawImage(icon, listClientLeft + 1, rowY + 1, 48, 48);
+    const rawName = scene.nativeDialogs.terrainNames.get(rowIndex);
+    const name = rawName ? new TextDecoder('gbk').decode(rawName) : '';
+    const nameBytes = encodeNativeGbkText(name);
+    drawGlyphBytes(
+      context,
+      scene.dialogFont,
+      nameBytes,
+      listClientLeft + 0x35,
+      rowY + Math.trunc((rowHeight - scene.dialogFont.height) / 2),
+      selected ? '#ffffff' : '#202020',
+      Math.max(1, columnWidths[0] - 0x38),
+      scene.dialogFont.cellWidth,
+      16,
+    );
+
+    let left = listClientLeft + columnWidths[0];
+    for (let column = 1; column <= 13; column += 1) {
+      const record = movement.find(
+        (candidate) => candidate.movementType === column - 1,
+      );
+      const value = record?.adaptation?.[rowIndex] ?? 0xff;
+      const badge = nativeTerrainAdaptation(value);
+      const bytes = encodeNativeGbkText(badge.text);
+      const textWidth = nativeTextDisplayUnits(bytes) * scene.dialogFont.cellWidth;
+      drawGlyphBytes(
+        context,
+        scene.dialogFont,
+        bytes,
+        left + Math.trunc((columnWidths[column] - textWidth) / 2),
+        rowY + Math.trunc((rowHeight - scene.dialogFont.height) / 2),
+        selected ? '#ffffff' : badge.color,
+        Math.max(1, columnWidths[column] - 2),
+        scene.dialogFont.cellWidth,
+        16,
+      );
+      left += columnWidths[column];
+    }
+  }
+  context.restore();
+
+  drawNativeItemScrollbar(
+    context,
+    listX + listWidth - 17,
+    firstRowY,
+    listHeight - 2 - headerHeight,
+    28,
+    visibleRows,
+    scroll,
+  );
+  drawNativeTerrainOkButton(context, engine, scene, clientX, clientY);
+
+  canvas.dataset.nativeDialogX = String(originX);
+  canvas.dataset.nativeDialogY = String(originY);
+  canvas.dataset.nativeDialogWidth = String(width);
+  canvas.dataset.nativeDialogHeight = String(height);
+  canvas.dataset.nativeDialogClientX = String(clientX);
+  canvas.dataset.nativeDialogClientY = String(clientY);
+  canvas.dataset.nativeDialogClientWidth = String(clientWidth);
+  canvas.dataset.nativeDialogClientHeight = String(clientHeight);
+  canvas.dataset.terrainOverviewRows = '28';
+  canvas.dataset.terrainOverviewScroll = String(scroll);
+  canvas.dataset.terrainOverviewSelected = String(selectedRow);
+  return true;
+}
+
+function drawNativeTerrainOkButton(context, engine, scene, clientX, clientY) {
+  const x = clientX + 518;
+  const y = clientY + 356;
+  const width = 66;
+  const height = 21;
+  const pressed = engine._cc_engine_native_dialog_pressed_control() === 2 &&
+    engine._cc_engine_native_dialog_hovered_control() === 2;
+  context.fillStyle = '#f0f0f0';
+  context.fillRect(x, y, width, height);
+  context.fillStyle = pressed ? '#696969' : '#ffffff';
+  context.fillRect(x, y, width - 1, 1);
+  context.fillStyle = pressed ? '#ffffff' : '#696969';
+  context.fillRect(x, y + height - 1, width, 1);
+  context.fillRect(x + width - 1, y, 1, height);
+  const bytes = encodeNativeGbkText('\u786e\u5b9a');
+  const textWidth = nativeTextDisplayUnits(bytes) * scene.dialogFont.cellWidth;
+  drawGlyphBytes(
+    context,
+    scene.dialogFont,
+    bytes,
+    x + Math.trunc((width - textWidth) / 2),
+    y + Math.trunc((height - scene.dialogFont.height) / 2),
+    '#000000',
+    width - 8,
+    scene.dialogFont.cellWidth,
+    16,
+  );
+  drawNativeDefaultButtonOuterFrame(context, x, y, width, height);
 }
 
 function drawNativeItemOverviewDialog(context, engine, scene) {
@@ -1854,6 +2090,10 @@ export function drawNativeDialog(context, engine, scene, saveRows = []) {
   canvas.dataset.nativeDialogClosePressed = closePressed ? '1' : '0';
   if (resource === 325) {
     drawNativeItemOverviewDialog(context, engine, scene);
+    return;
+  }
+  if (resource === 335) {
+    drawNativeTerrainOverviewDialog(context, engine, scene);
     return;
   }
   if ((resource !== 348 && resource !== 107 && resource !== 337 &&
@@ -2661,6 +2901,7 @@ export async function loadNativeScene(engine) {
     environmentCheckboxUnchecked,
     saveLoad, saveSave, saveConfirm, saveNotice,
     saveConfirmClient, saveNoticeClient, itemOverviewWindow,
+    terrainOverviewWindow, terrainMovement, terrainIcons,
   ] =
     await Promise.all([
       loadBytes('system-face-pattern-48x48.bin'),
@@ -2685,6 +2926,13 @@ export async function loadNativeScene(engine) {
       loadImageAsset('native-dialog/save-confirm-client.png'),
       loadImageAsset('native-dialog/save-notice-client.png'),
       loadImageAsset('native-dialog/325.png'),
+      loadImageAsset('native-dialog/335.png'),
+      loadJsonAsset('terrain-movement.json'),
+      Promise.all(Array.from({ length: 28 }, (_, terrainId) =>
+        loadImageAsset(
+          `../ui/dll/mapatr/${String(terrainId).padStart(4, '0')}.png`,
+        ),
+      )),
     ]);
   const nativeUiTemplates = JSON.parse(
     new TextDecoder().decode(await loadBytes('native-ui-templates.json')),
@@ -3736,6 +3984,10 @@ export async function loadNativeScene(engine) {
       saveConfirmClient,
       saveNoticeClient,
       itemOverviewWindow,
+      terrainOverviewWindow,
+      terrainMovement,
+      terrainIcons,
+      terrainNames,
       itemCatalog,
       itemIcons,
       saveListPattern: systemFacePattern,
