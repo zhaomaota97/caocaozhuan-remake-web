@@ -1042,6 +1042,7 @@ async function start() {
 
   const battlePresentationState = () => ({
     sceneMode: engine._cc_engine_story_scene_mode(),
+    storySelector: engine._cc_engine_story_selector(),
     aiActive: engine._cc_engine_story_battle_ai_active() === 1,
     side: engine._cc_engine_story_battle_turn_side(),
     round: engine._cc_engine_story_battle_round(),
@@ -1174,7 +1175,9 @@ async function start() {
           beginBattlePhaseTransition(0, current.round, now);
         }
       }
-      if (current.sceneMode === 3 && previous.sceneMode !== 3) {
+      if (current.sceneMode === 3 &&
+          (previous.sceneMode !== 3 ||
+           previous.storySelector !== current.storySelector)) {
         beginBattleEntryTransition(current, now);
       }
     }

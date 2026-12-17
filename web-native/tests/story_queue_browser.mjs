@@ -24,6 +24,37 @@ try {
 
   await page.goto(targetUrl, { waitUntil: 'networkidle' });
   await page.waitForFunction(() => window.caocaoWebTarget);
+  await page.evaluate(() => {
+    const canvas = document.querySelector('#game-window');
+    window.__battleEntryEvents = [];
+    let signature = null;
+    const record = () => {
+      const { engine, scene } = window.caocaoWebTarget;
+      const event = {
+        active: canvas.dataset.battleEntryTransition,
+        title: canvas.dataset.battleEntryTitle,
+        error: canvas.dataset.battleEntryTitleError,
+        selector: engine._cc_engine_story_selector(),
+        pmapId: engine._cc_engine_story_pmap_resource(),
+        mapId: scene.battleMapId,
+        width: scene.battleEntryTitle?.width,
+        height: scene.battleEntryTitle?.height,
+      };
+      const next = JSON.stringify(event);
+      if (next === signature) return;
+      signature = next;
+      window.__battleEntryEvents.push(event);
+    };
+    new MutationObserver(record).observe(canvas, {
+      attributes: true,
+      attributeFilter: [
+        'data-battle-entry-transition',
+        'data-battle-entry-title',
+        'data-battle-entry-title-error',
+      ],
+    });
+    record();
+  });
 
   const boundary = await page.evaluate(() => {
     const { engine } = window.caocaoWebTarget;
@@ -501,7 +532,6 @@ try {
       scene.battleMapId === 2 &&
       canvas.dataset.battleMapReady === '1';
   }, null, { timeout: 15000 });
-
   const s02Entry = await page.evaluate(() => {
     const { engine } = window.caocaoWebTarget;
     let time = window.__caocaoStoryTestTime;
@@ -626,6 +656,27 @@ try {
   assert.ok(s02Entry.round >= 1);
   assert.ok(s02Entry.live.some((actor) => actor.affiliation === 1));
   assert.ok(s02Entry.live.some((actor) => actor.affiliation === 2));
+  const battleEntryEvents = await page.evaluate(() => window.__battleEntryEvents);
+  for (const [selector, mapId] of [[1, 0], [3, 1], [5, 2]]) {
+    const active = battleEntryEvents.find((event) =>
+      event.selector === selector &&
+      event.active === '1' &&
+      event.title === '1');
+    assert.ok(active, `missing battle-entry overlay for story selector ${selector}`);
+    assert.deepEqual(
+      {
+        pmapId: active.pmapId,
+        width: active.width,
+        height: active.height,
+        error: active.error,
+      },
+      { pmapId: mapId, width: 640, height: 440, error: undefined },
+    );
+    assert.ok(battleEntryEvents.some((event) =>
+      event.selector === selector &&
+      event.active === undefined &&
+      event.title === undefined));
+  }
 
   assert.deepEqual(storyRequests, [
     'r_00.eex',
