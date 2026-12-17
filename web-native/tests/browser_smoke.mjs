@@ -247,6 +247,16 @@ try {
           context.getImageData(panelX + 0x50, panelY + 0x3c, 1, 1).data.slice(0, 3),
         ),
       },
+      surface: {
+        expected: [
+          palette[0x12 * 3 + 1] & 0xf0,
+          palette[0x12 * 3 + 2] & 0xf0,
+          palette[0x12 * 3] & 0xf0,
+        ],
+        actual: Array.from(
+          context.getImageData(panelX + 0x72, panelY + 0x1b, 1, 1).data.slice(0, 3),
+        ),
+      },
       time,
     };
   });
@@ -259,6 +269,11 @@ try {
     choiceState.tail.actual.join(','),
     choiceState.tail.expected.join(','),
     '0x42CB6D uses the same native 0x199C0 tail resource as 0x42D5F1',
+  );
+  assert.equal(
+    choiceState.surface.actual.join(','),
+    choiceState.surface.expected.join(','),
+    '0x42CB6D fills the choice text surface with native palette index 0x12',
   );
   await canvas.screenshot({ path: path.join(outputDirectory, 'browser-choice.png') });
   const selectedChoice = await page.evaluate((time) => {

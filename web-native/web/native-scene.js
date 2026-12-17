@@ -3983,7 +3983,10 @@ function drawChoice(context, engine, scene, clientX, clientY) {
     context.drawImage(scene.portraitCache.get(portraitIndex), panelX + 8, panelY + 8);
   }
 
-  context.fillStyle = '#ffffff';
+  // 0x42CB6D passes palette index 0x12 to 0x41E6A3 for the 0x120x0x40 text
+  // surface, exactly like the active dialogue path.
+  const surface = nativePaletteRgb(scene.palette, 0x12);
+  context.fillStyle = `rgb(${surface[0]},${surface[1]},${surface[2]})`;
   context.fillRect(panelX + 0x70, panelY + 0x1a, 0x120, 0x40);
   context.drawImage(scene.leftCap, panelX + 0x60, panelY + 0x1a);
   context.drawImage(scene.rightCap, panelX + 0x190, panelY + 0x1a);
