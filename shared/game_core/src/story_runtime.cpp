@@ -3728,7 +3728,11 @@ void StoryRuntime::update(std::uint32_t now_ms) noexcept {
     return;
   }
   update_scenario_opening();
-  if (scene_mode_ == 3 && !battle_outcome_resolved_) {
+  // A resolved terminal branch can still own scripted actor retirements and
+  // their camera/removal sequences before control reaches opcodes 13/89.
+  // Keep the battle presentation state machine alive; the outcome resolver is
+  // independently guarded by battle_outcome_resolved_.
+  if (scene_mode_ == 3) {
     update_battle_interaction();
     if (battle_phase_ == 2 || battle_phase_ == 5 || battle_phase_ == 6 ||
         battle_phase_ == 7) {
