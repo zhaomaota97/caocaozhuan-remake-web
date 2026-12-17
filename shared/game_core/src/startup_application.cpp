@@ -93,11 +93,24 @@ constexpr Rect kItemOverviewTabRect{10, 33, 120, 18};
 constexpr Rect kItemConfirmRect{409, 321, 75, 21};
 constexpr Rect kTerrainListRect{20, 57, 570, 324};
 constexpr std::int32_t kTerrainListVisibleRows = 6;
+constexpr Rect kTreasureGridRect{8, 31, 510, 396};
+constexpr std::int32_t kTreasureGridColumns = 3;
+constexpr std::int32_t kTreasureGridRows = 6;
+constexpr std::int32_t kTreasureCardWidth = 170;
+constexpr std::int32_t kTreasureCardHeight = 66;
+// Membership scan owned by 0x47072D. These are the fifty records accepted by
+// 0x409600 in the captured native catalog, in its original item-table order.
+constexpr std::array<std::uint16_t, 50> kTreasureItemIds{
+    21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37,
+    44, 45, 46, 47, 48, 49, 50, 51, 52, 55, 56, 59, 60, 61, 62, 63, 66,
+    69, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86,
+};
 
 constexpr std::int32_t kDialogCloseControl = -2;
 constexpr std::int32_t kRosterListControl = 1026;
 constexpr std::int32_t kItemOverviewListControl = 1003;
 constexpr std::int32_t kTerrainListControl = 1026;
+constexpr std::int32_t kTreasureGridControl = 1026;
 constexpr std::int32_t kNativeTabControl = 1029;
 constexpr std::int32_t kRosterFriendlyControl = 1033;
 constexpr std::int32_t kRosterEnemyControl = 1043;
@@ -355,7 +368,7 @@ void StartupApplication::open_native_dialog(std::int32_t resource) noexcept {
   switch (resource) {
     case 186: width = 597; height = 305; break;
     case 325: width = 493; height = 353; break;
-    case 333: width = 319; height = 179; break;
+    case 333: width = 526; height = 435; break;
     case 335: width = 606; height = 419; break;
     case 345: width = 281; height = 134; break;
     case 348: width = 315; height = 146; break;
@@ -377,7 +390,7 @@ void StartupApplication::open_native_dialog(std::int32_t resource) noexcept {
   native_dialog_tab_ = 0;
   native_dialog_hovered_tab_ = -1;
   native_dialog_roster_friendly_ = true;
-  if (resource == 186 || resource == 325 || resource == 335) {
+  if (resource == 186 || resource == 325 || resource == 333 || resource == 335) {
     rebuild_native_dialog_rows();
   }
 }
@@ -541,6 +554,16 @@ void StartupApplication::rebuild_native_dialog_rows() noexcept {
     native_dialog_selected_row_ = -1;
     return;
   }
+  if (native_dialog_resource_ == 333) {
+    for (std::size_t index = 0; index < kTreasureItemIds.size(); ++index) {
+      native_dialog_rows_[index] = kTreasureItemIds[index];
+    }
+    native_dialog_row_count_ = static_cast<std::int32_t>(kTreasureItemIds.size());
+    native_dialog_list_scroll_row_ = 0;
+    native_dialog_hovered_row_ = -1;
+    native_dialog_selected_row_ = -1;
+    return;
+  }
   if (native_dialog_resource_ != 186) return;
   std::array<std::pair<std::uint16_t, std::uint16_t>,
              StoryRuntime::kBattleActorCount>
@@ -583,6 +606,9 @@ std::int32_t StartupApplication::native_dialog_list_visible_rows() const noexcep
   if (native_dialog_resource_ == 335) {
     return std::min(native_dialog_row_count_, kTerrainListVisibleRows);
   }
+  if (native_dialog_resource_ == 333) {
+    return std::min(native_dialog_row_count_, kTreasureGridRows);
+  }
   return 0;
 }
 
@@ -593,15 +619,34 @@ void StartupApplication::scroll_native_dialog_list(std::int32_t rows) noexcept {
           ? kRosterVisibleRows
           : native_dialog_resource_ == 325
                 ? kItemOverviewVisibleRows
-                : native_dialog_resource_ == 335 ? kTerrainListVisibleRows : 0;
+                : native_dialog_resource_ == 335
+                      ? kTerrainListVisibleRows
+                      : native_dialog_resource_ == 333 ? kTreasureGridRows : 0;
   if (visible_rows == 0) return;
-  const auto maximum = std::max(0, native_dialog_row_count_ - visible_rows);
+  const auto page_rows = native_dialog_resource_ == 333
+                             ? (native_dialog_row_count_ + kTreasureGridColumns - 1) /
+                                   kTreasureGridColumns
+                             : native_dialog_row_count_;
+  const auto maximum = std::max(0, page_rows - visible_rows);
   native_dialog_list_scroll_row_ =
       std::clamp(native_dialog_list_scroll_row_ + rows, 0, maximum);
 }
 
 std::int32_t StartupApplication::hit_test_native_dialog_row(
     std::int32_t x, std::int32_t y) const noexcept {
+  if (native_dialog_resource_ == 333) {
+    const auto list_x = native_dialog_rect_.x + kTreasureGridRect.x;
+    const auto list_y = native_dialog_rect_.y + kTreasureGridRect.y;
+    if (x < list_x || x >= list_x + kTreasureGridRect.width ||
+        y < list_y || y >= list_y + kTreasureGridRect.height) {
+      return -1;
+    }
+    const auto column = (x - list_x) / kTreasureCardWidth;
+    const auto visible_row = (y - list_y) / kTreasureCardHeight;
+    const auto row =
+        (native_dialog_list_scroll_row_ + visible_row) * kTreasureGridColumns + column;
+    return row < native_dialog_row_count_ ? row : -1;
+  }
   const auto list = native_dialog_resource_ == 186
                         ? kRosterListRect
                         : native_dialog_resource_ == 325
@@ -682,8 +727,8 @@ std::int32_t StartupApplication::hit_test_native_dialog_control(
     }
   }
   if (native_dialog_resource_ == 333 &&
-      hit(kDialogConfirmControl, {230, 144, 75, 21}) == kDialogConfirmControl) {
-    return kDialogConfirmControl;
+      hit(kTreasureGridControl, kTreasureGridRect) == kTreasureGridControl) {
+    return hit_test_native_dialog_row(x, y) >= 0 ? kTreasureGridControl : -1;
   }
   if (native_dialog_resource_ == 335 &&
       hit(kDialogConfirmControl, {526, 387, 66, 21}) == kDialogConfirmControl) {
@@ -719,6 +764,12 @@ bool StartupApplication::click_native_dialog_control(std::int32_t control) noexc
   }
   if (native_dialog_resource_ == 335 &&
       control == kTerrainListControl && native_dialog_hovered_row_ >= 0) {
+    return true;
+  }
+  if (native_dialog_resource_ == 333 &&
+      control == kTreasureGridControl && native_dialog_hovered_row_ >= 0) {
+    native_dialog_selected_row_ = native_dialog_hovered_row_;
+    queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
     return true;
   }
   if (native_dialog_resource_ != 186) return false;
@@ -872,7 +923,7 @@ void StartupApplication::pointer_up() noexcept {
     pointer_consumed_ = true;
     const auto pressed = native_dialog_pressed_control_;
     native_dialog_pressed_control_ = -1;
-    if (pressed >= 0 && pressed == native_dialog_hovered_control_) {
+    if (pressed != -1 && pressed == native_dialog_hovered_control_) {
       click_native_dialog_control(pressed);
     }
     return;

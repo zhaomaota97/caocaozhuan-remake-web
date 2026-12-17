@@ -21,6 +21,8 @@ Copy-Item -LiteralPath (Join-Path $root 'web\style.css') -Destination $dist -For
 Copy-Item -LiteralPath (Join-Path $root 'public\assets') -Destination $dist -Recurse -Force
 Copy-Item -LiteralPath (Join-Path $repositoryRoot 'data\mappings\item-catalog.json') `
   -Destination (Join-Path $dist 'assets\native-scene\item-catalog.json') -Force
+Copy-Item -LiteralPath (Join-Path $repositoryRoot 'data\mappings\treasure-catalog.json') `
+  -Destination (Join-Path $dist 'assets\native-scene\treasure-catalog.json') -Force
 Copy-Item -LiteralPath (Join-Path $repositoryRoot 'data\mappings\terrain-names.json') `
   -Destination (Join-Path $dist 'assets\native-scene\terrain-names.json') -Force
 Copy-Item -LiteralPath (Join-Path $repositoryRoot 'data\mappings\native-terrain-gdi-glyphs.json') `

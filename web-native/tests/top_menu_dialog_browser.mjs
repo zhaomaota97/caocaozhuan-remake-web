@@ -97,6 +97,7 @@ async function clickDialogOffset(page, x, y) {
     ];
   }, [x, y]);
   const pagePosition = await pagePoint(page, point[0], point[1]);
+  await page.mouse.move(pagePosition.x, pagePosition.y);
   await page.mouse.click(pagePosition.x, pagePosition.y);
 }
 
@@ -187,7 +188,7 @@ try {
   const dialogs = [
     { item: 1, resource: 325, close: [447, 331] },
     { item: 2, resource: 335, close: [559, 397] },
-    { item: 3, resource: 333, close: [267, 154] },
+    { item: 3, resource: 333, close: [508, 15] },
     { item: 4, resource: 345, close: [140, 67] },
     { item: 7, resource: 348, close: [148, 116] },
   ];
@@ -310,6 +311,56 @@ try {
       });
       assert.ok(scrolled.scroll > 0);
       assert.ok(scrolled.firstTerrain > 0);
+    }
+    if (dialog.resource === 333) {
+      const treasure = await page.evaluate(() => {
+        const { engine, render } = window.caocaoWebTarget;
+        render();
+        const canvas = document.querySelector('#game-window');
+        return {
+          rows: engine._cc_engine_native_dialog_list_count(),
+          visibleRows: engine._cc_engine_native_dialog_list_visible_rows(),
+          width: engine._cc_engine_native_dialog_width(),
+          height: engine._cc_engine_native_dialog_height(),
+          firstTreasure: Number(canvas.dataset.nativeDialogFirstTreasure),
+          datasetRows: Number(canvas.dataset.nativeDialogTreasureRows),
+        };
+      });
+      assert.equal(treasure.rows, 50);
+      assert.equal(treasure.visibleRows, 6);
+      assert.equal(treasure.width, 526);
+      assert.equal(treasure.height, 435);
+      assert.equal(treasure.firstTreasure, 0);
+      assert.equal(treasure.datasetRows, 50);
+
+      await clickDialogOffset(page, 50, 50);
+      await page.waitForFunction(
+        () => window.caocaoWebTarget.engine._cc_engine_native_dialog_list_selected_row() === 0,
+      );
+      const treasurePoint = await page.evaluate(() => {
+        const { engine } = window.caocaoWebTarget;
+        return [
+          engine._cc_engine_native_dialog_x() + 100,
+          engine._cc_engine_native_dialog_y() + 100,
+        ];
+      });
+      const treasurePagePoint = await pagePoint(page, treasurePoint[0], treasurePoint[1]);
+      await page.mouse.move(treasurePagePoint.x, treasurePagePoint.y);
+      await page.mouse.wheel(0, 100);
+      await page.waitForFunction(
+        () => window.caocaoWebTarget.engine._cc_engine_native_dialog_list_scroll_row() > 0,
+      );
+      const scrolledTreasure = await page.evaluate(() => {
+        const { engine, render } = window.caocaoWebTarget;
+        render();
+        const canvas = document.querySelector('#game-window');
+        return {
+          scroll: engine._cc_engine_native_dialog_list_scroll_row(),
+          firstTreasure: Number(canvas.dataset.nativeDialogFirstTreasure),
+        };
+      });
+      assert.ok(scrolledTreasure.scroll > 0);
+      assert.ok(scrolledTreasure.firstTreasure >= 3);
     }
     await clickDialogOffset(page, dialog.close[0], dialog.close[1]);
     await page.waitForFunction(

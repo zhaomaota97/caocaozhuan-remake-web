@@ -70,6 +70,14 @@ const ITEM_EFFECT_LABELS = [
   '等级上升', '兵种上升',
 ];
 const TERRAIN_COLUMN_WIDTHS = [105, ...Array.from({ length: 13 }, () => 34)];
+const TREASURE_COLUMNS = 3;
+const TREASURE_VISIBLE_ROWS = 6;
+const TREASURE_CARD_WIDTH = 170;
+const TREASURE_CARD_HEIGHT = 66;
+const TREASURE_CLIENT_LEFT = 8;
+const TREASURE_CLIENT_TOP = 31;
+const TREASURE_GRID_WIDTH = TREASURE_COLUMNS * TREASURE_CARD_WIDTH;
+const TREASURE_GRID_HEIGHT = TREASURE_VISIBLE_ROWS * TREASURE_CARD_HEIGHT;
 const TERRAIN_BADGES = [
   { limit: 1, text: '--', color: '#202020' },
   { limit: 9, text: '×', color: '#704080' },
@@ -454,6 +462,12 @@ export async function loadNativeScene(engine) {
   const terrainNames = JSON.parse(
     new TextDecoder().decode(await loadBytes(`terrain-names.json`)).replace(/^\uFEFF/, ''),
   );
+  const treasureCatalog = JSON.parse(
+    new TextDecoder().decode(await loadBytes(`treasure-catalog.json`)),
+  );
+  const treasureCatalogByItemId = new Map(
+    treasureCatalog.entries.map((entry) => [entry.itemId, entry]),
+  );
   const terrainGlyphs = JSON.parse(
     new TextDecoder().decode(await loadBytes(`native-terrain-gdi-glyphs.json`)),
   );
@@ -617,6 +631,8 @@ export async function loadNativeScene(engine) {
     itemCatalog,
     itemCatalogById,
     itemIcons,
+    treasureCatalog,
+    treasureCatalogByItemId,
     terrainNames,
     terrainFont: makeGlyphFont(terrainGlyphs),
     terrainHeaders,
@@ -1144,6 +1160,135 @@ function drawNativeTerrainOverview(context, engine, scene, dialogX, dialogY) {
   context.canvas.dataset.nativeDialogTerrainRows = String(count);
 }
 
+function drawTreasureCardFrame(context, x, y, width, height, selected) {
+  context.fillStyle = '#000000';
+  context.fillRect(x, y, width, height);
+  context.fillStyle = selected ? '#d8d8d8' : '#d4d0c8';
+  context.fillRect(x + 1, y + 1, width - 2, height - 2);
+  context.fillStyle = '#ffffff';
+  context.fillRect(x + 2, y + 2, width - 4, 1);
+  context.fillRect(x + 2, y + 2, 1, height - 4);
+  context.fillStyle = '#808080';
+  context.fillRect(x + 2, y + height - 3, width - 4, 1);
+  context.fillRect(x + width - 3, y + 2, 1, height - 4);
+  context.fillStyle = selected ? '#e8e8e8' : '#f0f0f0';
+  context.fillRect(x + 3, y + 3, width - 6, height - 6);
+}
+
+function drawTreasureDialogFrame(context, image, x, y, width, height) {
+  const left = 8;
+  const top = 31;
+  const right = 8;
+  const bottom = 8;
+  context.imageSmoothingEnabled = false;
+  context.fillStyle = '#f0f0f0';
+  context.fillRect(x + left, y + top, width - left - right, height - top - bottom);
+
+  // The captured title bar is fixed at its left text and right close button;
+  // only the uniform middle segment is stretched by the native resize.
+  context.drawImage(image, 0, 0, 285, top, x, y, width - 34, top);
+  context.drawImage(image, 285, 0, 34, top, x + width - 34, y, 34, top);
+  context.drawImage(image, 0, top, left, 140, x, y + top, left, height - top - bottom);
+  context.drawImage(image, 311, top, right, 140,
+    x + width - right, y + top, right, height - top - bottom);
+  context.drawImage(image, 0, 171, 319, bottom,
+    x, y + height - bottom, width, bottom);
+}
+
+function drawNativeTreasureCatalog(context, engine, scene, dialogX, dialogY) {
+  const width = engine._cc_engine_native_dialog_width();
+  const height = engine._cc_engine_native_dialog_height();
+  drawTreasureDialogFrame(context, scene.nativeDialogs[333],
+    dialogX, dialogY, width, height);
+
+  const gridX = dialogX + TREASURE_CLIENT_LEFT;
+  const gridY = dialogY + TREASURE_CLIENT_TOP;
+  const count = engine._cc_engine_native_dialog_list_count();
+  const scrollRow = engine._cc_engine_native_dialog_list_scroll_row();
+  const hovered = engine._cc_engine_native_dialog_list_hovered_row();
+  const selected = engine._cc_engine_native_dialog_list_selected_row();
+  const font = scene.dialogFont;
+
+  context.fillStyle = '#808080';
+  context.fillRect(gridX, gridY, TREASURE_GRID_WIDTH, TREASURE_GRID_HEIGHT);
+  context.save();
+  context.beginPath();
+  context.rect(gridX, gridY, TREASURE_GRID_WIDTH, TREASURE_GRID_HEIGHT);
+  context.clip();
+  let firstEntry = -1;
+  for (let visibleRow = 0; visibleRow < TREASURE_VISIBLE_ROWS; visibleRow += 1) {
+    for (let column = 0; column < TREASURE_COLUMNS; column += 1) {
+      const row = (scrollRow + visibleRow) * TREASURE_COLUMNS + column;
+      if (row >= count) break;
+      if (firstEntry < 0) firstEntry = row;
+      const itemId = engine._cc_engine_native_dialog_list_slot(row);
+      const entry = scene.treasureCatalogByItemId.get(itemId);
+      if (!entry) continue;
+      const x = gridX + column * TREASURE_CARD_WIDTH;
+      const y = gridY + visibleRow * TREASURE_CARD_HEIGHT;
+      drawTreasureCardFrame(
+        context, x, y, TREASURE_CARD_WIDTH, TREASURE_CARD_HEIGHT,
+        row === hovered || row === selected,
+      );
+      const icon = scene.itemIcons.get(entry.discovered ? entry.iconIndex & 0xff : 0x68);
+      if (icon) context.drawImage(icon, x + 11, y + 12, 27, 30);
+      const title = entry.discovered
+        ? `No.${String(entry.number).padStart(2, '0')}: ${entry.name}`
+        : `No.${String(entry.number).padStart(2, '0')}: 未知`;
+      drawGlyphBytes(
+        context, font, nativeTextBytes(font, title), x + 48, y + 11,
+        entry.discovered ? '#000000' : '#808080', 105, 8, 16,
+      );
+      if (entry.discovered) {
+        drawGlyphBytes(
+          context, font, nativeTextBytes(font, entry.additionalEffectText),
+          x + 48, y + 38, '#000000', 105, 8, 16,
+        );
+      }
+    }
+  }
+  context.restore();
+
+  const scrollX = dialogX + TREASURE_CLIENT_LEFT + TREASURE_GRID_WIDTH;
+  const scrollHeight = TREASURE_GRID_HEIGHT;
+  context.fillStyle = '#d4d0c8';
+  context.fillRect(scrollX, gridY, 19, scrollHeight);
+  context.fillStyle = '#ffffff';
+  context.fillRect(scrollX + 1, gridY + 1, 1, scrollHeight - 2);
+  context.fillRect(scrollX + 1, gridY + 1, 16, 1);
+  context.fillStyle = '#404040';
+  context.fillRect(scrollX + 17, gridY + 1, 1, scrollHeight - 2);
+  context.fillRect(scrollX + 1, gridY + scrollHeight - 2, 16, 1);
+  const pageRows = Math.ceil(count / TREASURE_COLUMNS);
+  const maximum = Math.max(1, pageRows - TREASURE_VISIBLE_ROWS);
+  const trackTop = gridY + 18;
+  const trackHeight = scrollHeight - 36;
+  const thumbHeight = Math.max(16, Math.trunc(
+    trackHeight * TREASURE_VISIBLE_ROWS / Math.max(1, pageRows),
+  ));
+  const thumbY = trackTop + Math.trunc(
+    (trackHeight - thumbHeight) * scrollRow / maximum,
+  );
+  context.fillStyle = '#808080';
+  context.fillRect(scrollX + 3, trackTop, 13, trackHeight);
+  context.fillStyle = '#c0c0c0';
+  context.fillRect(scrollX + 4, thumbY, 11, thumbHeight);
+  context.fillStyle = '#ffffff';
+  context.fillRect(scrollX + 4, thumbY, 10, 1);
+  context.fillRect(scrollX + 4, thumbY, 1, thumbHeight - 1);
+  context.fillStyle = '#000000';
+  context.fillRect(scrollX + 8, gridY + 7, 3, 1);
+  context.fillRect(scrollX + 7, gridY + 8, 5, 1);
+  context.fillRect(scrollX + 6, gridY + 9, 7, 1);
+  context.fillRect(scrollX + 6, gridY + scrollHeight - 10, 7, 1);
+  context.fillRect(scrollX + 7, gridY + scrollHeight - 9, 5, 1);
+  context.fillRect(scrollX + 8, gridY + scrollHeight - 8, 3, 1);
+
+  context.canvas.dataset.nativeDialogTreasureRows = String(count);
+  context.canvas.dataset.nativeDialogFirstTreasure = String(firstEntry);
+  context.canvas.dataset.nativeDialogTreasureScroll = String(scrollRow);
+}
+
 export function drawClassEditor(context, engine, scene, clientX, clientY) {
   if (!engine._cc_engine_class_editor_visible()) {
     delete context.canvas.dataset.classEditor;
@@ -1305,10 +1450,14 @@ export function drawNativeDialog(context, engine, scene, clientX, clientY) {
     return;
   }
   context.save();
-  context.drawImage(image, x, y);
-  if (resource === 186) drawNativeRoster(context, engine, scene, x, y);
-  if (resource === 325) drawNativeItemOverview(context, engine, scene, x, y);
-  if (resource === 335) drawNativeTerrainOverview(context, engine, scene, x, y);
+  if (resource === 333) {
+    drawNativeTreasureCatalog(context, engine, scene, x, y);
+  } else {
+    context.drawImage(image, x, y);
+    if (resource === 186) drawNativeRoster(context, engine, scene, x, y);
+    if (resource === 325) drawNativeItemOverview(context, engine, scene, x, y);
+    if (resource === 335) drawNativeTerrainOverview(context, engine, scene, x, y);
+  }
   context.restore();
   context.canvas.dataset.nativeDialog = String(resource);
   context.canvas.dataset.nativeDialogRowCount = String(engine._cc_engine_native_dialog_list_count());
