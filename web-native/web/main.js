@@ -898,7 +898,8 @@ async function start() {
       });
   };
   const syncPartySetupAssets = () => {
-    const pending = engine._cc_engine_story_party_selection_pending() !== 0;
+    const pending = engine._cc_engine_story_party_selection_pending() !== 0 ||
+      engine._cc_engine_native_dialog_resource() === 166;
     if (!pending) {
       partySetupAssetError = false;
       return;

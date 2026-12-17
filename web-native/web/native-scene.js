@@ -2650,6 +2650,7 @@ function nativeUnitInfoSnapshot(engine, scene) {
       luckRank: tierLabel(4),
       move: engine._cc_engine_story_class_growth_byte(classId, 0) & 0xff,
     },
+    attackRange: scene.nativeDialogs.unitInfo.attackRanges.get(classId) ?? 0,
   };
 }
 
@@ -3197,19 +3198,40 @@ function drawNativeUnitInfoPage(context, engine, scene, view, x, y) {
     context.drawImage(assets.staticBackgrounds[1], x + 12, y + 154);
     const move = template.controls.find((control) => control.id === 1018);
     const range = template.controls.find((control) => control.id === 1449);
-    if (move?.nativeRectPixels) {
+    const drawOwnerBorder = (rect) => {
+      if (!rect) return;
+      context.fillStyle = '#a0a0a0';
+      context.fillRect(x + rect[0], y + rect[1], rect[2] - 1, 1);
+      context.fillRect(x + rect[0], y + rect[1] + 1, 1, rect[3] - 2);
+    };
+    const drawCentered = (rect, image) => {
+      if (!rect || !image) return;
+      context.fillStyle = '#ffffff';
+      context.fillRect(x + rect[0] + rect[2] - 1, y + rect[1], 1, rect[3]);
+      context.fillRect(x + rect[0], y + rect[1] + rect[3] - 1, rect[2], 1);
+      context.save();
+      context.beginPath();
+      context.rect(x + rect[0], y + rect[1], rect[2], rect[3]);
+      context.clip();
       context.drawImage(
-        assets.movementBackground, x + move.nativeRectPixels[0] + 1,
-        y + move.nativeRectPixels[1],
+        image,
+        x + rect[0] + Math.trunc((rect[2] - image.width) / 2),
+        y + rect[1] + Math.trunc((rect[3] - image.height) / 2),
       );
-    }
-    if (range?.nativeRectPixels) {
-      context.fillStyle = '#f0f0f0';
-      context.fillRect(
-        x + range.nativeRectPixels[0], y + range.nativeRectPixels[1],
-        range.nativeRectPixels[2], range.nativeRectPixels[3],
-      );
-    }
+      context.restore();
+    };
+    const moveRect = move?.nativeRectPixels;
+    const rangeRect = range?.nativeRectPixels;
+    drawOwnerBorder(moveRect);
+    drawOwnerBorder(rangeRect);
+    drawCentered(moveRect, assets.movementBackground);
+    drawCentered(
+      moveRect,
+      scene.partySetup.ready()
+        ? scene.partySetup.movementFrame(engine, view.unitId, false)
+        : null,
+    );
+    drawCentered(rangeRect, scene.strategyRangeFrame('hit', view.attackRange));
   }
   if (resource === 200) {
     const list = template.controls.find((control) => control.id === 1313);
@@ -4446,6 +4468,7 @@ export async function loadNativeScene(engine) {
         loadJsonAsset('native-unit-info-group-faces.json'),
         loadJsonAsset('native-unit-info-messages.json'),
         loadJsonAsset('native-progress-brushes.json'),
+        loadJsonAsset('class-attack-ranges.json'),
         loadImageAsset('../ui/unit-info/page-background.png'),
         loadImageAsset('../ui/unit-info/movement-background-48x48.png'),
         loadImageAsset('../ui/unit-info/strategy-header.png'),
@@ -4461,13 +4484,17 @@ export async function loadNativeScene(engine) {
         Promise.all([3, 4].map((index) =>
           loadImageAsset(`../ui/unit-info/static-1446-background-${index}.png`))),
       ]).then(([
-        groupFaces, messages, progressBrushes, pageBackground, movementBackground,
+        groupFaces, messages, progressBrushes, classAttackRanges,
+        pageBackground, movementBackground,
         strategyHeader, tabStrips, tabFrames, groups, rootGroups,
         additionalGroup, staticBackgrounds,
       ]) => ({
         groupFaces, messages, progressBrushes, pageBackground, movementBackground,
         strategyHeader, tabStrips, tabFrames, groups, rootGroups,
         additionalGroup, staticBackgrounds,
+        attackRanges: new Map(classAttackRanges.map(
+          (row) => [row.id, row.range],
+        )),
         progressPatternCache: new Map(),
         progressPatternPalette: null,
         pageScroll: new Map(),
@@ -4609,6 +4636,7 @@ export async function loadNativeScene(engine) {
     return partySetupCanvasCache.get(key);
   };
   const partySetupMovementFrame = (record, darkened) => {
+    if (!partyMovementContainer) return null;
     const resource = partySetupMovementResource(record);
     const key = `${resource}:${darkened ? 1 : 0}`;
     if (partySetupMovementCache.has(key)) return partySetupMovementCache.get(key);
