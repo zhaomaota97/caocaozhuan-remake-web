@@ -289,6 +289,22 @@ try {
       datasetExperience: canvas.dataset.unitInfoItemDetailExperience,
       datasetExperienceGauge: canvas.dataset.unitInfoItemDetailExperienceGauge,
     };
+    const dialogX = engine._cc_engine_native_dialog_x();
+    const dialogY = engine._cc_engine_native_dialog_y();
+    const dialogWidth = engine._cc_engine_native_dialog_width();
+    const clientY = engine._cc_engine_native_dialog_client_y();
+    engine._cc_engine_set_pointer(
+      dialogX + dialogWidth - 20 + 8,
+      dialogY + 4 + (clientY - dialogY - 14) / 2 + 7,
+    );
+    engine._cc_engine_pointer_down();
+    engine._cc_engine_pointer_up();
+    render();
+    const parentCloseIgnored = {
+      resource: engine._cc_engine_native_dialog_resource(),
+      open: engine._cc_engine_unit_info_item_detail_open(),
+      page: engine._cc_engine_unit_info_page(),
+    };
     const dismiss = engine._cc_engine_native_item_detail_dismiss();
     render();
     return {
@@ -296,6 +312,7 @@ try {
       level,
       experience,
       opened,
+      parentCloseIgnored,
       closed: {
         dismiss,
         resource: engine._cc_engine_native_dialog_resource(),
@@ -320,6 +337,11 @@ try {
       datasetLevel: String(unitInfoItemDetail.level),
       datasetExperience: String(unitInfoItemDetail.experience),
       datasetExperienceGauge: '1',
+    },
+    parentCloseIgnored: {
+      resource: 166,
+      open: 1,
+      page: 1,
     },
     closed: {
       dismiss: 1,

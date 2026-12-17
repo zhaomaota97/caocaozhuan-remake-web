@@ -1214,6 +1214,28 @@ void StartupApplication::set_pointer(std::int32_t client_x, std::int32_t client_
     native_item_detail_origin_y_ = client_y - native_item_detail_drag_offset_y_;
   }
   if (native_dialog_visible()) {
+    if (native_item_detail_visible()) {
+      // 0x46E982 enables the parent only after the floating detail closes. While
+      // it is open, the parent dialog and its close/tab/list controls are modal.
+      native_dialog_close_hovered_ = false;
+      native_dialog_hovered_control_ =
+          hit_test_native_dialog_control(client_x, client_y);
+      item_overview_hovered_tab_ = -1;
+      item_overview_hovered_row_ = -1;
+      terrain_overview_hovered_row_ = -1;
+      treasure_catalog_hovered_index_ = -1;
+      roster_overview_hovered_row_ = -1;
+      unit_info_hovered_tab_ = -1;
+      unit_info_hovered_item_ = -1;
+      save_dialog_hovered_row_ = -1;
+      environment_combo_hovered_option_ = -1;
+      hovered_menu_ = -1;
+      pressed_menu_ = -1;
+      top_menu_hovered_root_ = -1;
+      top_menu_hovered_item_ = -1;
+      if (stage_ == Stage::opening_scene) story_.set_pointer(-1, -1);
+      return;
+    }
     native_dialog_close_hovered_ =
         hit_test_native_dialog_close(client_x, client_y);
     if (native_dialog_close_pressed_ && !native_dialog_close_hovered_) {
@@ -1401,15 +1423,15 @@ Rect StartupApplication::native_item_detail_rect() const noexcept {
 
 void StartupApplication::pointer_down() noexcept {
   if (native_dialog_visible()) {
-    const bool item_detail_open =
-        unit_info_item_detail_open_ ||
-        (native_dialog_resource_ == kTreasureCatalogDialog &&
-         treasure_catalog_detail_index_ >= 0);
-    if (item_detail_open) {
+    if (native_item_detail_visible()) {
       const auto detail = native_item_detail_rect();
       const auto confirm = native_dialog_confirm_rect();
-      if (contains(detail, pointer_x_, pointer_y_) &&
-          !contains(confirm, pointer_x_, pointer_y_)) {
+      if (!contains(detail, pointer_x_, pointer_y_)) {
+        native_dialog_pressed_control_ = -1;
+        native_dialog_close_pressed_ = false;
+        return;
+      }
+      if (!contains(confirm, pointer_x_, pointer_y_)) {
         // 0x46E81F captures the floating detail window on left-button down.
         native_item_detail_dragging_ = true;
         native_item_detail_drag_offset_x_ = pointer_x_ - detail.x;
@@ -1418,6 +1440,9 @@ void StartupApplication::pointer_down() noexcept {
         native_dialog_close_pressed_ = false;
         return;
       }
+      native_dialog_pressed_control_ = kNativeDialogConfirmControl;
+      native_dialog_close_pressed_ = false;
+      return;
     }
     if (native_dialog_close_hovered_) {
       native_dialog_close_pressed_ = true;
