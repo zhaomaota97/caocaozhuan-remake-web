@@ -1287,6 +1287,7 @@ class StoryRuntime {
   std::uint32_t dialogue_text_complete_ms_{0};
   std::uint32_t dialogue_text_ticks_{0};
   std::uint8_t dialogue_text_speed_{0};
+  bool dialogue_text_paced_{false};
   bool dialogue_text_skipped_{false};
   std::int32_t unsupported_opcode_{-1};
   std::int32_t scene_mode_{0};

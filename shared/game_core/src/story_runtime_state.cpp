@@ -479,6 +479,7 @@ bool StoryRuntime::save_state(std::vector<std::uint8_t>* data,
   writer.u32(dialogue_text_complete_ms_);
   writer.u32(dialogue_text_ticks_);
   writer.u8(dialogue_text_speed_);
+  writer.flag(dialogue_text_paced_);
   writer.flag(dialogue_text_skipped_);
   writer.u32(money_);
   writer.u32(static_cast<std::uint32_t>(victory_reward_serial_));
@@ -1178,6 +1179,7 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
         !reader.u32(&staged.dialogue_text_complete_ms_) ||
         !reader.u32(&staged.dialogue_text_ticks_) ||
         !reader.u8(&staged.dialogue_text_speed_) ||
+        !reader.flag(&staged.dialogue_text_paced_) ||
         !reader.flag(&staged.dialogue_text_skipped_)) {
       return false;
     }
@@ -1187,6 +1189,7 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
     // state when loading an older page instead of replaying it as unread.
     staged.dialogue_text_skipped_ = true;
     staged.dialogue_text_speed_ = 3;
+    staged.dialogue_text_paced_ = false;
     staged.dialogue_text_complete_ms_ = 0;
   }
   if (version >= 3) {

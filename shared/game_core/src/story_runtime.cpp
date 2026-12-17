@@ -124,10 +124,10 @@ TextPage text_page(const std::string& text, std::size_t start,
 
 std::uint32_t dialogue_page_tick_count(const std::string& text,
                                        const TextPage& page,
-                                       std::uint8_t speed) noexcept {
+                                       bool paced) noexcept {
   if (page.end <= page.start) return 0;
   return text_tick_count(text.substr(page.start, page.end - page.start),
-                         speed != 0, 0, 1);
+                         paced, 0, std::numeric_limits<std::size_t>::max());
 }
 
 struct DuelTextReveal {
@@ -3941,9 +3941,12 @@ void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
   scene_ready_ = false;
   dialogue_visible_ = false;
   dialogue_left_pane_ = true;
+  dialogue_text_page_start_ = 0;
   dialogue_text_started_ms_ = 0;
+  dialogue_text_complete_ms_ = 0;
   dialogue_text_ticks_ = 0;
   dialogue_text_speed_ = 0;
+  dialogue_text_paced_ = false;
   dialogue_text_skipped_ = false;
   dialogue_last_speaker_unit_ = 0xffff;
   dialogue_speaker_override_ = -1;
@@ -4014,6 +4017,7 @@ void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
   dialogue_text_complete_ms_ = 0;
   dialogue_text_ticks_ = 0;
   dialogue_text_speed_ = 0;
+  dialogue_text_paced_ = false;
   dialogue_text_skipped_ = false;
   display_speaker_.clear();
   story_header_title_set_ = false;
@@ -9104,14 +9108,15 @@ void StoryRuntime::select_dialogue_line(std::size_t index,
   dialogue_text_page_start_ = 0;
   dialogue_text_started_ms_ = started_ms;
   dialogue_text_speed_ = static_cast<std::uint8_t>(scenario_config_[0x10]);
+  dialogue_text_paced_ = dialogue_text_speed_ != 0;
   const auto key_word = static_cast<std::uint16_t>(scenario_config_[0]) |
                         (static_cast<std::uint16_t>(scenario_config_[1]) << 8);
   if ((key_word & 0x0800u) != 0) dialogue_text_speed_ = 3;
   const auto page = text_page(line.text, 0, kDialogueActiveRows);
   dialogue_text_ticks_ = dialogue_page_tick_count(
-      line.text, page, dialogue_text_speed_);
+      line.text, page, dialogue_text_paced_);
   dialogue_text_complete_ms_ =
-      started_ms + (dialogue_text_speed_ != 0
+      started_ms + (dialogue_text_paced_
                         ? dialogue_text_ticks_ * kNativeClockTickMs
                         : 0u);
   dialogue_text_skipped_ = false;
@@ -9128,9 +9133,9 @@ void StoryRuntime::advance_dialogue_page(std::uint32_t started_ms) noexcept {
                               kDialogueActiveRows);
   dialogue_text_started_ms_ = started_ms;
   dialogue_text_ticks_ =
-      dialogue_page_tick_count(text, next, dialogue_text_speed_);
+      dialogue_page_tick_count(text, next, dialogue_text_paced_);
   dialogue_text_complete_ms_ =
-      started_ms + (dialogue_text_speed_ != 0
+      started_ms + (dialogue_text_paced_
                         ? dialogue_text_ticks_ * kNativeClockTickMs
                         : 0u);
   dialogue_text_skipped_ = false;
@@ -9172,6 +9177,7 @@ void StoryRuntime::update_dialogue_text(std::uint32_t now_ms) noexcept {
     dialogue_text_complete_ms_ = 0;
     dialogue_text_ticks_ = 0;
     dialogue_text_speed_ = 0;
+    dialogue_text_paced_ = false;
     dialogue_text_skipped_ = false;
     display_speaker_.clear();
     if (started_ && !complete_ && !choice_visible_ &&
@@ -9214,6 +9220,7 @@ void StoryRuntime::advance_dialogue() noexcept {
   dialogue_text_complete_ms_ = 0;
   dialogue_text_ticks_ = 0;
   dialogue_text_speed_ = 0;
+  dialogue_text_paced_ = false;
   dialogue_text_skipped_ = false;
   display_speaker_.clear();
   run_until_block();
@@ -9725,7 +9732,8 @@ std::int32_t StoryRuntime::dialogue_text_visible_length() const noexcept {
                                  : 0u;
   return static_cast<std::int32_t>(
       text_reveal(text.substr(page.start, page.end - page.start),
-                  dialogue_text_speed_ != 0, 0, elapsed_ticks, 1)
+                  dialogue_text_paced_, 0, elapsed_ticks,
+                  std::numeric_limits<std::size_t>::max())
           .length);
 }
 

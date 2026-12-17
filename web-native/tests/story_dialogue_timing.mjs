@@ -77,4 +77,15 @@ assert.equal(engine._cc_engine_story_cursor_mode(), 3);
 engine._cc_engine_story_advance();
 assert.equal(state().start, 6);
 
+engine._cc_engine_reset(0);
+engine._cc_engine_story_test_update(5_000);
+beginDialogue('A\nB\nC\nD', 0, true);
+assert.deepEqual([state().length, state().complete], [6, 1],
+  'config speed zero draws the whole page immediately');
+engine._cc_engine_story_test_update(9_000);
+assert.equal(state().start, 0, '0x800 still blocks the next page with speed zero');
+engine._cc_engine_story_advance();
+assert.deepEqual([state().start, state().length, state().complete], [6, 1, 1],
+  'the blocking gate does not turn off instant page drawing');
+
 console.log('PASS: native story dialogue paging, click semantics and speed timing');
