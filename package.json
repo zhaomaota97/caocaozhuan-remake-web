@@ -24,6 +24,7 @@
     "test:mcall": "node ./web-native/tests/mcall_presentation_browser.mjs",
     "test:rectangle-flash": "node ./web-native/tests/story_rectangle_flash.mjs",
     "test:scenarios": "node ./web-native/tests/scenario_smoke.mjs",
+    "test:campaign-turns": "node ./web-native/tests/campaign_turn_smoke.mjs",
     "test:appmenu": "node ./web-native/tests/appmenu_browser.mjs",
     "test:save-load": "node ./web-native/tests/save_load_browser.mjs",
     "test:battle": "node ./web-native/tests/battle_interaction_browser.mjs",

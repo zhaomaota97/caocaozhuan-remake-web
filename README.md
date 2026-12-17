@@ -24,7 +24,10 @@ The clean entry currently covers startup, application menu, the R_00 opening
 story, S_00 setup and opening command boundary, all 58 native battlefield
 surfaces with their real terrain dimensions and scene palettes,
 selection, movement, the post-move action menu, combat presentation, save/load,
-environment settings and the native turn commands. All 117 campaign EEX
+environment settings and the native turn commands. A campaign smoke path now
+executes all 58 battlefield scenarios through up to 20 native end-turn
+transactions, checks every live actor against the shared occupancy table after
+each turn, and preserves authored `queued-story` terminal handoffs. All 117 campaign EEX
 programs are packaged in the Web target. Native party candidate collection,
 ordering, selection limits, confirmation and identity writeback are ported in
 the shared core. The S_00 opcode-74 path does not open resource 236 because its
@@ -63,6 +66,7 @@ battle.
 
 ```powershell
 npm run test:engine
+npm run test:campaign-turns
 npm run test:eex-predicates
 node web-native/tests/story_portrait_flags.mjs
 node web-native/tests/story_header_text.mjs

@@ -6161,6 +6161,7 @@ void StoryRuntime::begin_scenario_opening() noexcept {
 
 bool StoryRuntime::player_command_ready() const noexcept {
   return scene_mode_ == 3 && script_status_ == 0 && battle_outcome_ == 0 &&
+         battle_phase_ >= 0 && battle_phase_ <= 4 &&
          !scenario_opening_active_ && !battle_ai_active_ &&
          !dialogue_visible_ && !choice_visible_ && unsupported_opcode_ < 0 &&
          !battle_condition_.active &&
