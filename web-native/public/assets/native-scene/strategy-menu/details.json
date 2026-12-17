@@ -3,6 +3,7 @@
   "effects": [
     {
       "effectId": 0,
+      "relation": 0,
       "targetShape": 13,
       "effectShape": 0,
       "iconIndex": 0,
@@ -10,6 +11,7 @@
     },
     {
       "effectId": 1,
+      "relation": 0,
       "targetShape": 12,
       "effectShape": 0,
       "iconIndex": 0,
@@ -17,6 +19,7 @@
     },
     {
       "effectId": 2,
+      "relation": 0,
       "targetShape": 13,
       "effectShape": 1,
       "iconIndex": 0,
@@ -24,6 +27,7 @@
     },
     {
       "effectId": 3,
+      "relation": 0,
       "targetShape": 12,
       "effectShape": 1,
       "iconIndex": 0,
@@ -31,6 +35,7 @@
     },
     {
       "effectId": 4,
+      "relation": 0,
       "targetShape": 5,
       "effectShape": 5,
       "iconIndex": 0,
@@ -38,6 +43,7 @@
     },
     {
       "effectId": 5,
+      "relation": 0,
       "targetShape": 13,
       "effectShape": 0,
       "iconIndex": 1,
@@ -45,6 +51,7 @@
     },
     {
       "effectId": 6,
+      "relation": 0,
       "targetShape": 12,
       "effectShape": 0,
       "iconIndex": 1,
@@ -52,6 +59,7 @@
     },
     {
       "effectId": 7,
+      "relation": 0,
       "targetShape": 13,
       "effectShape": 1,
       "iconIndex": 1,
@@ -59,6 +67,7 @@
     },
     {
       "effectId": 8,
+      "relation": 0,
       "targetShape": 12,
       "effectShape": 1,
       "iconIndex": 1,
@@ -66,6 +75,7 @@
     },
     {
       "effectId": 9,
+      "relation": 0,
       "targetShape": 6,
       "effectShape": 0,
       "iconIndex": 1,
@@ -73,6 +83,7 @@
     },
     {
       "effectId": 10,
+      "relation": 0,
       "targetShape": 13,
       "effectShape": 0,
       "iconIndex": 2,
@@ -80,6 +91,7 @@
     },
     {
       "effectId": 11,
+      "relation": 0,
       "targetShape": 13,
       "effectShape": 0,
       "iconIndex": 2,
@@ -87,6 +99,7 @@
     },
     {
       "effectId": 12,
+      "relation": 0,
       "targetShape": 13,
       "effectShape": 2,
       "iconIndex": 2,
@@ -94,6 +107,7 @@
     },
     {
       "effectId": 13,
+      "relation": 0,
       "targetShape": 13,
       "effectShape": 2,
       "iconIndex": 2,
@@ -101,6 +115,7 @@
     },
     {
       "effectId": 14,
+      "relation": 0,
       "targetShape": 11,
       "effectShape": 0,
       "iconIndex": 2,
@@ -108,6 +123,7 @@
     },
     {
       "effectId": 15,
+      "relation": 0,
       "targetShape": 13,
       "effectShape": 0,
       "iconIndex": 3,
@@ -115,6 +131,7 @@
     },
     {
       "effectId": 16,
+      "relation": 0,
       "targetShape": 12,
       "effectShape": 0,
       "iconIndex": 3,
@@ -122,6 +139,7 @@
     },
     {
       "effectId": 17,
+      "relation": 0,
       "targetShape": 13,
       "effectShape": 1,
       "iconIndex": 3,
@@ -129,6 +147,7 @@
     },
     {
       "effectId": 18,
+      "relation": 0,
       "targetShape": 12,
       "effectShape": 1,
       "iconIndex": 3,
@@ -136,6 +155,7 @@
     },
     {
       "effectId": 19,
+      "relation": 0,
       "targetShape": 6,
       "effectShape": 0,
       "iconIndex": 3,
@@ -143,6 +163,7 @@
     },
     {
       "effectId": 20,
+      "relation": 0,
       "targetShape": 12,
       "effectShape": 0,
       "iconIndex": 7,
@@ -150,6 +171,7 @@
     },
     {
       "effectId": 21,
+      "relation": 0,
       "targetShape": 12,
       "effectShape": 0,
       "iconIndex": 25,
@@ -157,6 +179,7 @@
     },
     {
       "effectId": 22,
+      "relation": 0,
       "targetShape": 12,
       "effectShape": 0,
       "iconIndex": 8,
@@ -164,6 +187,7 @@
     },
     {
       "effectId": 23,
+      "relation": 0,
       "targetShape": 13,
       "effectShape": 1,
       "iconIndex": 22,
@@ -171,6 +195,7 @@
     },
     {
       "effectId": 24,
+      "relation": 0,
       "targetShape": 12,
       "effectShape": 2,
       "iconIndex": 22,
@@ -178,6 +203,7 @@
     },
     {
       "effectId": 25,
+      "relation": 0,
       "targetShape": 13,
       "effectShape": 1,
       "iconIndex": 23,
@@ -185,6 +211,7 @@
     },
     {
       "effectId": 26,
+      "relation": 0,
       "targetShape": 12,
       "effectShape": 2,
       "iconIndex": 23,
@@ -192,6 +219,7 @@
     },
     {
       "effectId": 27,
+      "relation": 0,
       "targetShape": 13,
       "effectShape": 0,
       "iconIndex": 20,
@@ -199,6 +227,7 @@
     },
     {
       "effectId": 28,
+      "relation": 0,
       "targetShape": 12,
       "effectShape": 1,
       "iconIndex": 20,
@@ -206,6 +235,7 @@
     },
     {
       "effectId": 29,
+      "relation": 0,
       "targetShape": 13,
       "effectShape": 0,
       "iconIndex": 21,
@@ -213,6 +243,7 @@
     },
     {
       "effectId": 30,
+      "relation": 0,
       "targetShape": 12,
       "effectShape": 1,
       "iconIndex": 21,
@@ -220,6 +251,7 @@
     },
     {
       "effectId": 31,
+      "relation": 0,
       "targetShape": 13,
       "effectShape": 0,
       "iconIndex": 11,
@@ -227,6 +259,7 @@
     },
     {
       "effectId": 32,
+      "relation": 0,
       "targetShape": 12,
       "effectShape": 1,
       "iconIndex": 11,
@@ -234,6 +267,7 @@
     },
     {
       "effectId": 33,
+      "relation": 0,
       "targetShape": 13,
       "effectShape": 0,
       "iconIndex": 10,
@@ -241,6 +275,7 @@
     },
     {
       "effectId": 34,
+      "relation": 0,
       "targetShape": 12,
       "effectShape": 1,
       "iconIndex": 10,
@@ -248,6 +283,7 @@
     },
     {
       "effectId": 35,
+      "relation": 0,
       "targetShape": 13,
       "effectShape": 0,
       "iconIndex": 12,
@@ -255,6 +291,7 @@
     },
     {
       "effectId": 36,
+      "relation": 0,
       "targetShape": 12,
       "effectShape": 1,
       "iconIndex": 12,
@@ -262,6 +299,7 @@
     },
     {
       "effectId": 37,
+      "relation": 0,
       "targetShape": 13,
       "effectShape": 0,
       "iconIndex": 13,
@@ -269,6 +307,7 @@
     },
     {
       "effectId": 38,
+      "relation": 0,
       "targetShape": 12,
       "effectShape": 2,
       "iconIndex": 26,
@@ -276,6 +315,7 @@
     },
     {
       "effectId": 39,
+      "relation": 1,
       "targetShape": 13,
       "effectShape": 0,
       "iconIndex": 7,
@@ -283,6 +323,7 @@
     },
     {
       "effectId": 40,
+      "relation": 1,
       "targetShape": 12,
       "effectShape": 0,
       "iconIndex": 7,
@@ -290,6 +331,7 @@
     },
     {
       "effectId": 41,
+      "relation": 1,
       "targetShape": 13,
       "effectShape": 1,
       "iconIndex": 7,
@@ -297,6 +339,7 @@
     },
     {
       "effectId": 42,
+      "relation": 1,
       "targetShape": 12,
       "effectShape": 2,
       "iconIndex": 7,
@@ -304,6 +347,7 @@
     },
     {
       "effectId": 43,
+      "relation": 1,
       "targetShape": 10,
       "effectShape": 0,
       "iconIndex": 7,
@@ -311,6 +355,7 @@
     },
     {
       "effectId": 44,
+      "relation": 1,
       "targetShape": 12,
       "effectShape": 0,
       "iconIndex": 8,
@@ -318,6 +363,7 @@
     },
     {
       "effectId": 45,
+      "relation": 1,
       "targetShape": 6,
       "effectShape": 0,
       "iconIndex": 8,
@@ -325,6 +371,7 @@
     },
     {
       "effectId": 46,
+      "relation": 1,
       "targetShape": 13,
       "effectShape": 0,
       "iconIndex": 9,
@@ -332,6 +379,7 @@
     },
     {
       "effectId": 47,
+      "relation": 1,
       "targetShape": 12,
       "effectShape": 2,
       "iconIndex": 9,
@@ -339,6 +387,7 @@
     },
     {
       "effectId": 48,
+      "relation": 1,
       "targetShape": 12,
       "effectShape": 0,
       "iconIndex": 24,
@@ -346,6 +395,7 @@
     },
     {
       "effectId": 49,
+      "relation": 1,
       "targetShape": 13,
       "effectShape": 1,
       "iconIndex": 17,
@@ -353,6 +403,7 @@
     },
     {
       "effectId": 50,
+      "relation": 1,
       "targetShape": 12,
       "effectShape": 2,
       "iconIndex": 17,
@@ -360,6 +411,7 @@
     },
     {
       "effectId": 51,
+      "relation": 1,
       "targetShape": 13,
       "effectShape": 1,
       "iconIndex": 18,
@@ -367,6 +419,7 @@
     },
     {
       "effectId": 52,
+      "relation": 1,
       "targetShape": 12,
       "effectShape": 2,
       "iconIndex": 18,
@@ -374,6 +427,7 @@
     },
     {
       "effectId": 53,
+      "relation": 1,
       "targetShape": 13,
       "effectShape": 0,
       "iconIndex": 15,
@@ -381,6 +435,7 @@
     },
     {
       "effectId": 54,
+      "relation": 1,
       "targetShape": 12,
       "effectShape": 1,
       "iconIndex": 15,
@@ -388,6 +443,7 @@
     },
     {
       "effectId": 55,
+      "relation": 1,
       "targetShape": 13,
       "effectShape": 0,
       "iconIndex": 16,
@@ -395,6 +451,7 @@
     },
     {
       "effectId": 56,
+      "relation": 1,
       "targetShape": 12,
       "effectShape": 1,
       "iconIndex": 16,
@@ -402,6 +459,7 @@
     },
     {
       "effectId": 57,
+      "relation": 1,
       "targetShape": 1,
       "effectShape": 0,
       "iconIndex": 14,
@@ -409,6 +467,7 @@
     },
     {
       "effectId": 58,
+      "relation": 2,
       "targetShape": 11,
       "effectShape": 0,
       "iconIndex": 5,
@@ -416,6 +475,7 @@
     },
     {
       "effectId": 59,
+      "relation": 2,
       "targetShape": 11,
       "effectShape": 0,
       "iconIndex": 6,
@@ -423,6 +483,7 @@
     },
     {
       "effectId": 60,
+      "relation": 2,
       "targetShape": 11,
       "effectShape": 0,
       "iconIndex": 4,
@@ -430,6 +491,7 @@
     },
     {
       "effectId": 61,
+      "relation": 1,
       "targetShape": 11,
       "effectShape": 0,
       "iconIndex": 15,
@@ -437,6 +499,7 @@
     },
     {
       "effectId": 62,
+      "relation": 1,
       "targetShape": 11,
       "effectShape": 0,
       "iconIndex": 8,
@@ -444,6 +507,7 @@
     },
     {
       "effectId": 63,
+      "relation": 1,
       "targetShape": 11,
       "effectShape": 0,
       "iconIndex": 19,
@@ -451,6 +515,7 @@
     },
     {
       "effectId": 64,
+      "relation": 0,
       "targetShape": 12,
       "effectShape": 6,
       "iconIndex": 28,
@@ -458,6 +523,7 @@
     },
     {
       "effectId": 65,
+      "relation": 0,
       "targetShape": 13,
       "effectShape": 2,
       "iconIndex": 27,
@@ -465,6 +531,7 @@
     },
     {
       "effectId": 66,
+      "relation": 0,
       "targetShape": 11,
       "effectShape": 0,
       "iconIndex": 29,
@@ -472,6 +539,7 @@
     },
     {
       "effectId": 67,
+      "relation": 1,
       "targetShape": 11,
       "effectShape": 0,
       "iconIndex": 30,

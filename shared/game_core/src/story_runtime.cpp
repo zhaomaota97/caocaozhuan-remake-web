@@ -846,6 +846,25 @@ bool StoryRuntime::load_effect_learning(const std::uint8_t* data,
   return true;
 }
 
+bool StoryRuntime::set_battle_effect_definition(
+    std::int32_t effect_id, std::int32_t relation, std::int32_t cost,
+    std::int32_t target_shape, std::int32_t effect_shape) noexcept {
+  if (effect_id < 0 ||
+      effect_id >= static_cast<std::int32_t>(battle_effect_definition_loaded_.size()) ||
+      relation < 0 || relation > 0xff || cost < 0 || cost > 0xff ||
+      target_shape < 0 || target_shape > 0xff || effect_shape < 0 ||
+      effect_shape > 0xff) {
+    return false;
+  }
+  const auto index = static_cast<std::size_t>(effect_id);
+  battle_effect_relations_[index] = static_cast<std::uint8_t>(relation);
+  battle_effect_costs_[index] = static_cast<std::uint8_t>(cost);
+  battle_effect_target_shapes_[index] = static_cast<std::uint8_t>(target_shape);
+  battle_effect_effect_shapes_[index] = static_cast<std::uint8_t>(effect_shape);
+  battle_effect_definition_loaded_[index] = true;
+  return true;
+}
+
 bool StoryRuntime::load_combat_data(const std::uint8_t* data, std::size_t size,
                                     std::string* error) {
   const auto read_u16 = [data, size](std::size_t offset) -> std::uint16_t {
@@ -1514,6 +1533,11 @@ void StoryRuntime::reset_battle_interaction() noexcept {
   battle_strategy_detail_confirm_pressed_ = false;
   battle_strategy_detail_x_ = 0;
   battle_strategy_detail_y_ = 0;
+  battle_strategy_target_active_ = false;
+  battle_strategy_target_effect_id_ = -1;
+  battle_strategy_target_relation_ = 0;
+  battle_strategy_target_shape_ = 0;
+  battle_strategy_target_cells_.clear();
   battle_attack_root_slot_ = -1;
   battle_attack_attacker_slot_ = -1;
   battle_attack_target_slot_ = -1;
@@ -2209,6 +2233,7 @@ bool StoryRuntime::can_end_player_turn() const noexcept {
   return scene_mode_ == 3 && !scenario_opening_active_ && !battle_ai_active_ &&
          !dialogue_visible_ && !choice_visible_ && unsupported_opcode_ < 0 &&
          !ui_media_active() && !presentation_overlay_active() &&
+         !battle_strategy_target_active_ &&
          battle_phase_ >= 0 && battle_phase_ <= 4;
 }
 
@@ -2797,6 +2822,15 @@ bool StoryRuntime::battle_actor_can_use_strategy(std::int32_t slot) const noexce
   return false;
 }
 
+std::int32_t StoryRuntime::battle_strategy_target_cell(
+    std::int32_t index) const noexcept {
+  if (index < 0 ||
+      index >= static_cast<std::int32_t>(battle_strategy_target_cells_.size())) {
+    return 0;
+  }
+  return battle_strategy_target_cells_[static_cast<std::size_t>(index)] != 0 ? 1 : 0;
+}
+
 std::int32_t StoryRuntime::battle_strategy_menu_effect_id(
     std::int32_t index) const noexcept {
   if (index < 0 ||
@@ -2983,6 +3017,154 @@ void StoryRuntime::close_battle_strategy_detail() noexcept {
   battle_strategy_menu_pressed_row_ = -1;
   battle_strategy_menu_cancel_hovered_ = false;
   battle_strategy_menu_cancel_pressed_ = false;
+}
+
+void StoryRuntime::cancel_battle_strategy_target(
+    bool restore_action_menu) noexcept {
+  battle_strategy_target_active_ = false;
+  battle_strategy_target_effect_id_ = -1;
+  battle_strategy_target_relation_ = 0;
+  battle_strategy_target_shape_ = 0;
+  battle_strategy_target_cells_.clear();
+  battle_hover_slot_ = -1;
+  cursor_mode_ = 0x0c;
+  if (restore_action_menu && battle_selected_slot_ >= 0) {
+    prepare_battle_action_menu();
+  }
+}
+
+bool StoryRuntime::begin_battle_strategy_target(std::int32_t row) noexcept {
+  if (battle_phase_ != 3 || !battle_strategy_menu_visible_ || row < 0 ||
+      row >= battle_strategy_menu_count() || battle_selected_slot_ < 0 ||
+      battle_selected_slot_ >= static_cast<std::int32_t>(battle_actors_.size())) {
+    return false;
+  }
+  const auto effect_id = battle_strategy_menu_effect_id(row);
+  if (effect_id < 0 ||
+      effect_id >= static_cast<std::int32_t>(battle_effect_definition_loaded_.size()) ||
+      !battle_effect_definition_loaded_[static_cast<std::size_t>(effect_id)]) {
+    return false;
+  }
+  const auto& actor = battle_actors_[battle_selected_slot_];
+  const auto effect_index = static_cast<std::size_t>(effect_id);
+  if (battle_effect_costs_[effect_index] > actor.mp) return false;
+
+  const auto shape = static_cast<std::int32_t>(
+      battle_effect_effect_shapes_[effect_index] & 0x7f);
+  if (shape < 0 || shape >= static_cast<std::int32_t>(target_shapes_.size())) {
+    return false;
+  }
+
+  battle_strategy_target_active_ = true;
+  battle_strategy_target_effect_id_ = effect_id;
+  battle_strategy_target_relation_ = battle_effect_relations_[effect_index];
+  battle_strategy_target_shape_ = shape;
+  battle_strategy_target_cells_.assign(
+      static_cast<std::size_t>(battle_width_) * battle_height_, 0);
+
+  const auto add_cell = [this](std::int32_t x, std::int32_t y) {
+    if (x < 0 || y < 0 || x >= battle_width_ || y >= battle_height_) return;
+    battle_strategy_target_cells_[static_cast<std::size_t>(y) * battle_width_ + x] = 1;
+  };
+  if (battle_strategy_target_relation_ == 1) add_cell(actor.x, actor.y);
+  if (shape == 10) {
+    battle_strategy_target_cells_.assign(
+        static_cast<std::size_t>(battle_width_) * battle_height_, 1);
+  } else if (shape != 11) {
+    for (const auto& offset : target_shapes_[static_cast<std::size_t>(shape)]) {
+      add_cell(static_cast<std::int32_t>(actor.x) + offset[0],
+               static_cast<std::int32_t>(actor.y) + offset[1]);
+    }
+  }
+
+  battle_strategy_menu_selected_row_ = row;
+  battle_strategy_menu_visible_ = false;
+  battle_strategy_menu_hovered_row_ = -1;
+  battle_strategy_menu_pressed_row_ = -1;
+  battle_strategy_menu_cancel_hovered_ = false;
+  battle_strategy_menu_cancel_pressed_ = false;
+  battle_action_menu_visible_ = false;
+  battle_action_menu_hovered_ = -1;
+  battle_action_menu_pressed_ = -1;
+  battle_move_cells_.clear();
+  battle_move_costs_.clear();
+  battle_attack_cells_.clear();
+  battle_hover_slot_ = -1;
+  cursor_mode_ = static_cast<std::int32_t>(
+      battle_effect_effect_shapes_[effect_index]);
+  update_battle_strategy_target_hover(pointer_x_, pointer_y_);
+  return true;
+}
+
+void StoryRuntime::update_battle_strategy_target_hover(
+    std::int32_t client_x, std::int32_t client_y) noexcept {
+  battle_hover_x_ = -1;
+  battle_hover_y_ = -1;
+  battle_hover_slot_ = -1;
+  cursor_mode_ = battle_strategy_target_shape_ & 0x7f;
+  const auto battlefield_y = client_y - 40;
+  if (client_x < 0 || client_x >= 640 || battlefield_y < 0 ||
+      battlefield_y >= 400) {
+    return;
+  }
+  const auto world_x = (client_x + battle_camera_x_) / 0x30;
+  const auto world_y = (battlefield_y + battle_camera_y_) / 0x30;
+  if (world_x >= 0 && world_y >= 0 && world_x < battle_width_ &&
+      world_y < battle_height_) {
+    battle_hover_x_ = world_x;
+    battle_hover_y_ = world_y;
+  }
+}
+
+bool StoryRuntime::select_battle_strategy_target(
+    std::int32_t x, std::int32_t y) noexcept {
+  if (!battle_strategy_target_active_ || x < 0 || y < 0 || x >= battle_width_ ||
+      y >= battle_height_) {
+    return false;
+  }
+  const auto cell = static_cast<std::size_t>(y) * battle_width_ + x;
+  if (cell >= battle_strategy_target_cells_.size() ||
+      battle_strategy_target_cells_[cell] == 0 || cell >= battle_occupancy_.size()) {
+    return false;
+  }
+  const auto target_slot = battle_occupancy_[cell];
+  if (target_slot == 0xff ||
+      target_slot >= static_cast<std::int32_t>(battle_actors_.size())) {
+    return false;
+  }
+  const auto& owner = battle_actors_[battle_selected_slot_];
+  const auto& target = battle_actors_[target_slot];
+  if (target.status_class != 2 || target.hp == 0 || (target.bytes[0x0d] & 0x80) != 0) {
+    return false;
+  }
+  const auto owner_friendly = owner.bytes[4] < 0x23;
+  const auto target_friendly = target.bytes[4] < 0x23;
+  const auto same_side = owner_friendly == target_friendly;
+  if ((battle_strategy_target_relation_ == 1) != same_side) return false;
+
+  const auto effect_id = battle_strategy_target_effect_id_;
+  if (effect_id < 0 ||
+      effect_id >= static_cast<std::int32_t>(battle_effect_definition_loaded_.size())) {
+    return false;
+  }
+  const auto effect_index = static_cast<std::size_t>(effect_id);
+  const auto cost = battle_effect_costs_[effect_index];
+  auto& mutable_owner = battle_actors_[battle_selected_slot_];
+  if (cost > mutable_owner.mp) return false;
+  mutable_owner.mp -= cost;
+  for (std::size_t index = 0; index < 4; ++index) {
+    mutable_owner.bytes[0x14 + index] =
+        static_cast<std::uint8_t>(mutable_owner.mp >> (index * 8));
+  }
+
+  const auto acted_slot = battle_selected_slot_;
+  battle_strategy_target_active_ = false;
+  battle_strategy_target_effect_id_ = -1;
+  battle_strategy_target_relation_ = 0;
+  battle_strategy_target_shape_ = 0;
+  battle_strategy_target_cells_.clear();
+  finish_battle_action(acted_slot);
+  return true;
 }
 
 bool StoryRuntime::battle_action_menu_control_enabled(
@@ -4767,6 +4949,13 @@ void StoryRuntime::set_pointer(std::int32_t client_x, std::int32_t client_y) noe
     battle_hover_x_ = -1;
     battle_hover_y_ = -1;
     battle_hover_slot_ = -1;
+    if (battle_strategy_target_active_) {
+      battle_action_menu_hovered_ = -1;
+      battle_strategy_menu_hovered_row_ = -1;
+      battle_strategy_menu_cancel_hovered_ = false;
+      update_battle_strategy_target_hover(client_x, client_y);
+      return;
+    }
     if (battle_strategy_detail_visible_) {
       battle_strategy_detail_confirm_hovered_ = false;
       if (client_x >= battle_strategy_detail_x_ + 3 + 189 &&
@@ -4906,6 +5095,7 @@ bool StoryRuntime::scroll_battlefield_camera(std::int32_t horizontal,
   if (scene_mode_ != 3 || dialogue_visible_ || choice_visible_ ||
       battle_ai_active_ || battle_action_menu_visible_ ||
       battle_strategy_menu_visible_ || battle_strategy_detail_visible_ ||
+      battle_strategy_target_active_ ||
       battle_phase_ == 5 || battle_phase_ == 6 || battle_phase_ == 7 ||
       victory_reward_visible_ || battle_condition_.active ||
       ui_media_active() || presentation_overlay_active()) {
@@ -4928,6 +5118,10 @@ void StoryRuntime::pointer_down() noexcept {
     return;
   }
   if (scene_mode_ == 3 && battle_ai_active_) return;
+  if (scene_mode_ == 3 && !dialogue_visible_ && !choice_visible_ &&
+      battle_strategy_target_active_) {
+    return;
+  }
   if (scene_mode_ == 3 && !dialogue_visible_ && !choice_visible_ &&
       battle_strategy_detail_visible_) {
     battle_strategy_detail_confirm_pressed_ =
@@ -4978,6 +5172,7 @@ void StoryRuntime::pointer_up() noexcept {
     }
     if (pressed >= 0 && pressed == hovered) {
       battle_strategy_menu_selected_row_ = hovered;
+      begin_battle_strategy_target(hovered);
     }
     return;
   }
@@ -5011,6 +5206,13 @@ void StoryRuntime::pointer_up() noexcept {
     }
     // Strategy and item child dialogs are separate native modal transactions.
     // The Resource 279 command remains open until those dialogs return.
+    return;
+  }
+  if (scene_mode_ == 3 && !dialogue_visible_ && !choice_visible_ &&
+      battle_strategy_target_active_) {
+    if (battle_hover_x_ >= 0 && battle_hover_y_ >= 0) {
+      select_battle_strategy_target(battle_hover_x_, battle_hover_y_);
+    }
     return;
   }
   if (scene_mode_ == 3 && !dialogue_visible_ && !choice_visible_ &&
@@ -5070,6 +5272,10 @@ void StoryRuntime::pointer_secondary() noexcept {
   if (victory_reward_visible_ || battle_condition_.active) return;
   if (scene_mode_ != 3) return;
   if (battle_ai_active_) return;
+  if (battle_strategy_target_active_) {
+    cancel_battle_strategy_target(true);
+    return;
+  }
   if (battle_strategy_detail_visible_) {
     close_battle_strategy_detail();
     return;

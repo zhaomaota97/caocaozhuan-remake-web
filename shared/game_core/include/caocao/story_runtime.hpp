@@ -232,6 +232,11 @@ class StoryRuntime {
                         std::string* error = nullptr);
   void set_combat_scenario(std::int32_t scenario) noexcept;
   bool load_effect_learning(const std::uint8_t* data, std::size_t size) noexcept;
+  bool set_battle_effect_definition(std::int32_t effect_id,
+                                    std::int32_t relation,
+                                    std::int32_t cost,
+                                    std::int32_t target_shape,
+                                    std::int32_t effect_shape) noexcept;
   void set_battle_map(std::uint16_t width, std::uint16_t height) noexcept;
   bool load_pmap(const std::uint8_t* data, std::size_t size) noexcept;
   bool load_battle_terrain(const std::uint8_t* data, std::size_t size,
@@ -847,6 +852,19 @@ class StoryRuntime {
   std::int32_t battle_strategy_detail_y() const noexcept {
     return battle_strategy_detail_y_;
   }
+  bool battle_strategy_target_active() const noexcept {
+    return battle_strategy_target_active_;
+  }
+  std::int32_t battle_strategy_target_effect_id() const noexcept {
+    return battle_strategy_target_effect_id_;
+  }
+  std::int32_t battle_strategy_target_relation() const noexcept {
+    return battle_strategy_target_relation_;
+  }
+  std::int32_t battle_strategy_target_shape() const noexcept {
+    return battle_strategy_target_shape_;
+  }
+  std::int32_t battle_strategy_target_cell(std::int32_t index) const noexcept;
   std::uint32_t scenario_record_unit_id(std::int32_t index) const noexcept;
   std::uint32_t party_identity(std::int32_t index) const noexcept;
   bool party_selection_pending() const noexcept { return party_selection_pending_; }
@@ -1157,6 +1175,11 @@ class StoryRuntime {
   void open_battle_strategy_detail(std::int32_t client_x,
                                    std::int32_t client_y) noexcept;
   void close_battle_strategy_detail() noexcept;
+  bool begin_battle_strategy_target(std::int32_t row) noexcept;
+  void cancel_battle_strategy_target(bool restore_action_menu) noexcept;
+  bool select_battle_strategy_target(std::int32_t x, std::int32_t y) noexcept;
+  void update_battle_strategy_target_hover(std::int32_t client_x,
+                                           std::int32_t client_y) noexcept;
   void prepare_battle_action_menu() noexcept;
   void cancel_battle_interaction() noexcept;
   void begin_battle_attack(std::int32_t target_slot) noexcept;
@@ -1465,6 +1488,11 @@ class StoryRuntime {
   std::array<std::array<std::uint8_t, 70>, 68>
       effect_learning_{};
   bool effect_learning_loaded_{false};
+  std::array<bool, 68> battle_effect_definition_loaded_{};
+  std::array<std::uint8_t, 68> battle_effect_relations_{};
+  std::array<std::uint8_t, 68> battle_effect_costs_{};
+  std::array<std::uint8_t, 68> battle_effect_target_shapes_{};
+  std::array<std::uint8_t, 68> battle_effect_effect_shapes_{};
   std::array<std::vector<std::array<std::int8_t, 2>>, 16> target_shapes_{};
   std::array<bool, 16> target_shape_full_{};
   std::vector<std::uint8_t> battle_occupancy_;
@@ -1542,6 +1570,11 @@ class StoryRuntime {
   bool battle_strategy_detail_confirm_pressed_{false};
   std::int32_t battle_strategy_detail_x_{0};
   std::int32_t battle_strategy_detail_y_{0};
+  bool battle_strategy_target_active_{false};
+  std::int32_t battle_strategy_target_effect_id_{-1};
+  std::int32_t battle_strategy_target_relation_{0};
+  std::int32_t battle_strategy_target_shape_{0};
+  std::vector<std::uint8_t> battle_strategy_target_cells_;
   std::int32_t pointer_x_{0};
   std::int32_t pointer_y_{0};
   std::uint32_t battle_next_tick_ms_{0};

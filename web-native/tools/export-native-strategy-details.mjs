@@ -60,6 +60,7 @@ const effects = rows.map((line) => {
   }
   return {
     effectId,
+    relation: record[0x0b],
     targetShape: record[0x0c],
     effectShape: record[0x0d],
     iconIndex: record[0x10],

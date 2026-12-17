@@ -1328,6 +1328,15 @@ std::int32_t cc_engine_story_load_effect_learning(
              : 0;
 }
 
+std::int32_t cc_engine_story_battle_set_effect_definition(
+    std::int32_t effect_id, std::int32_t relation, std::int32_t cost,
+    std::int32_t target_shape, std::int32_t effect_shape) noexcept {
+  return g_application.story().set_battle_effect_definition(
+             effect_id, relation, cost, target_shape, effect_shape)
+             ? 1
+             : 0;
+}
+
 void cc_engine_story_set_battle_map(std::uint16_t width,
                                     std::uint16_t height) noexcept {
   g_application.story().set_battle_map(width, height);
@@ -2049,6 +2058,27 @@ std::int32_t cc_engine_story_battle_strategy_detail_x() noexcept {
 
 std::int32_t cc_engine_story_battle_strategy_detail_y() noexcept {
   return g_application.story().battle_strategy_detail_y();
+}
+
+std::int32_t cc_engine_story_battle_strategy_target_active() noexcept {
+  return g_application.story().battle_strategy_target_active() ? 1 : 0;
+}
+
+std::int32_t cc_engine_story_battle_strategy_target_effect_id() noexcept {
+  return g_application.story().battle_strategy_target_effect_id();
+}
+
+std::int32_t cc_engine_story_battle_strategy_target_relation() noexcept {
+  return g_application.story().battle_strategy_target_relation();
+}
+
+std::int32_t cc_engine_story_battle_strategy_target_shape() noexcept {
+  return g_application.story().battle_strategy_target_shape();
+}
+
+std::int32_t cc_engine_story_battle_strategy_target_cell(
+    std::int32_t index) noexcept {
+  return g_application.story().battle_strategy_target_cell(index);
 }
 
 std::int32_t cc_engine_story_battle_strategy_menu_scroll(

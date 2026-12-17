@@ -2706,6 +2706,21 @@ export async function loadNativeScene(engine) {
           if (!controls.has(control)) controls.set(control, {});
           controls.get(control)[state] = menuControls[index];
         });
+        const detailsById = new Map(
+          strategyDetails.effects.map((row) => [row.effectId, row]),
+        );
+        for (const effect of strategyEffects.effects) {
+          const detail = detailsById.get(effect.effectId);
+          if (!detail || engine._cc_engine_story_battle_set_effect_definition(
+            effect.effectId,
+            detail.relation,
+            effect.cost,
+            detail.targetShape,
+            detail.effectShape,
+          ) === 0) {
+            throw new Error(`Unable to load native strategy definition ${effect.effectId}`);
+          }
+        }
         actionMenu = {
           client: menuClient,
           controls,
@@ -4459,6 +4474,21 @@ function drawBattlefield(context, engine, scene, clientX, clientY, storyActorIds
   const battleHeight = engine._cc_engine_story_battle_height();
   const battleMapWidth = scene.battleMap?.width ?? battleWidth * BATTLE_TILE;
   const battleMapHeight = scene.battleMap?.height ?? battleHeight * BATTLE_TILE;
+  const strategyTargetActive =
+    engine._cc_engine_story_battle_strategy_target_active() !== 0;
+  if (!rewardVisible && strategyTargetActive) {
+    for (let y = 0; y < battleHeight; y += 1) {
+      for (let x = 0; x < battleWidth; x += 1) {
+        const index = y * battleWidth + x;
+        if (engine._cc_engine_story_battle_strategy_target_cell(index) === 0) continue;
+        context.drawImage(
+          scene.scriptFlashHatch,
+          clientX + x * BATTLE_TILE - camera.x,
+          clientY + 40 + y * BATTLE_TILE - camera.y,
+        );
+      }
+    }
+  }
   if (!rewardVisible && battlePhase === 1) {
     for (let y = 0; y < battleHeight; y += 1) {
       for (let x = 0; x < battleWidth; x += 1) {
@@ -6540,6 +6570,15 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
   );
   context.canvas.dataset.battleStrategyDetailEffect = String(
     engine._cc_engine_story_battle_strategy_detail_effect_id(),
+  );
+  context.canvas.dataset.battleStrategyTarget = String(
+    engine._cc_engine_story_battle_strategy_target_active(),
+  );
+  context.canvas.dataset.battleStrategyTargetEffect = String(
+    engine._cc_engine_story_battle_strategy_target_effect_id(),
+  );
+  context.canvas.dataset.battleStrategyTargetRelation = String(
+    engine._cc_engine_story_battle_strategy_target_relation(),
   );
   if (scene.drawBattleCondition(context, engine, clientX, clientY)) {
     context.canvas.dataset.battleCondition = String(

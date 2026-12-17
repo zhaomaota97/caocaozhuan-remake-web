@@ -363,11 +363,87 @@ try {
     1,
   );
   await page.mouse.up();
-  assert.equal(
-    await page.evaluate(() =>
-      window.caocaoWebTarget.engine._cc_engine_story_battle_strategy_menu_selected_row()),
-    1,
-  );
+  await page.waitForTimeout(40);
+  const targeting = await page.evaluate((expectedEffectId) => {
+    const { engine, render } = window.caocaoWebTarget;
+    render();
+    const canvas = document.querySelector('#game-window');
+    const width = engine._cc_engine_story_battle_width();
+    const height = engine._cc_engine_story_battle_height();
+    let targetCells = 0;
+    let moveCells = 0;
+    let attackCells = 0;
+    for (let index = 0; index < width * height; index += 1) {
+      if (engine._cc_engine_story_battle_strategy_target_cell(index) !== 0) targetCells += 1;
+      if (engine._cc_engine_story_battle_move_cell(index) !== 0) moveCells += 1;
+      if (engine._cc_engine_story_battle_attack_cell(index) !== 0) attackCells += 1;
+    }
+    return {
+      expectedEffectId,
+      strategy: engine._cc_engine_story_battle_strategy_menu_visible(),
+      actionMenu: engine._cc_engine_story_battle_action_menu_visible(),
+      active: engine._cc_engine_story_battle_strategy_target_active(),
+      effectId: engine._cc_engine_story_battle_strategy_target_effect_id(),
+      relation: engine._cc_engine_story_battle_strategy_target_relation(),
+      shape: engine._cc_engine_story_battle_strategy_target_shape(),
+      cursor: engine._cc_engine_story_cursor_mode(),
+      targetCells,
+      moveCells,
+      attackCells,
+      selected: engine._cc_engine_story_battle_strategy_menu_selected_row(),
+      dataset: canvas.dataset.battleStrategyTarget,
+      datasetEffect: canvas.dataset.battleStrategyTargetEffect,
+      datasetRelation: canvas.dataset.battleStrategyTargetRelation,
+    };
+  }, opened.effectIds[1]);
+  assert.equal(targeting.strategy, 0);
+  assert.equal(targeting.actionMenu, 0);
+  assert.equal(targeting.active, 1);
+  assert.equal(targeting.effectId, targeting.expectedEffectId);
+  assert.ok(targeting.relation === 0 || targeting.relation === 1, JSON.stringify(targeting));
+  assert.equal(targeting.cursor, targeting.shape, JSON.stringify(targeting));
+  assert.ok(targeting.targetCells > 0, JSON.stringify(targeting));
+  assert.equal(targeting.moveCells, 0, JSON.stringify(targeting));
+  assert.equal(targeting.attackCells, 0, JSON.stringify(targeting));
+  assert.equal(targeting.selected, 1);
+  assert.equal(targeting.dataset, '1');
+  assert.equal(targeting.datasetEffect, String(targeting.expectedEffectId));
+  assert.equal(targeting.datasetRelation, String(targeting.relation));
+
+  await page.mouse.move(secondRow.x, secondRow.y);
+  await page.waitForTimeout(30);
+  const targetHover = await page.evaluate(() => {
+    const { engine, render } = window.caocaoWebTarget;
+    render();
+    return {
+      slot: engine._cc_engine_story_battle_hover_slot(),
+      tooltip: document.querySelector('#game-window').dataset.battleUnitTooltip,
+    };
+  });
+  assert.equal(targetHover.slot, -1, JSON.stringify(targetHover));
+  assert.equal(targetHover.tooltip, undefined, JSON.stringify(targetHover));
+
+  await page.mouse.click(secondRow.x, secondRow.y, { button: 'right' });
+  await page.waitForTimeout(50);
+  const restoredFromTarget = await page.evaluate(() => {
+    const { engine, render } = window.caocaoWebTarget;
+    render();
+    return {
+      strategy: engine._cc_engine_story_battle_strategy_menu_visible(),
+      actionMenu: engine._cc_engine_story_battle_action_menu_visible(),
+      active: engine._cc_engine_story_battle_strategy_target_active(),
+      cursor: engine._cc_engine_story_cursor_mode(),
+    };
+  });
+  assert.deepEqual(restoredFromTarget, {
+    strategy: 0,
+    actionMenu: 1,
+    active: 0,
+    cursor: 12,
+  });
+
+  await page.mouse.click(strategyPoint.x, strategyPoint.y);
+  await page.waitForTimeout(60);
   assert.equal(
     await page.evaluate(() =>
       window.caocaoWebTarget.engine._cc_engine_story_battle_strategy_menu_visible()),
