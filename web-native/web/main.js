@@ -735,6 +735,15 @@ function canvasPointToClient(engine, event) {
   const bounds = canvas.getBoundingClientRect();
   const windowPixelX = Math.floor((event.clientX - bounds.left) * (canvas.width / bounds.width));
   const windowPixelY = Math.floor((event.clientY - bounds.top) * (canvas.height / bounds.height));
+  // Resource 167 positions its floating details from desktop/window geometry,
+  // not from a fixed center. Keep the physical pointer separate from the
+  // scaled game-client coordinate supplied to hit testing.
+  engine._cc_engine_set_screen_metrics(
+    window.innerWidth, window.innerHeight, bounds.left, bounds.top,
+  );
+  engine._cc_engine_set_screen_pointer(
+    event.clientX, event.clientY,
+  );
   return {
     x: windowPixelX - engine._cc_engine_client_origin_x(),
     y: windowPixelY - engine._cc_engine_client_origin_y(),

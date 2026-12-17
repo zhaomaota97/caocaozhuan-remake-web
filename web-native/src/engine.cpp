@@ -585,6 +585,25 @@ void cc_engine_set_pointer(std::int32_t x, std::int32_t y) noexcept {
   g_application.set_pointer(x, y);
 }
 
+EMSCRIPTEN_KEEPALIVE void cc_engine_set_screen_pointer(
+    std::int32_t x, std::int32_t y) noexcept {
+  g_application.set_screen_pointer(x, y);
+}
+
+EMSCRIPTEN_KEEPALIVE void cc_engine_set_screen_metrics(
+    std::int32_t width, std::int32_t height, std::int32_t window_x,
+    std::int32_t window_y) noexcept {
+  g_application.set_screen_metrics(width, height, window_x, window_y);
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_native_item_detail_origin_x() noexcept {
+  return g_application.native_item_detail_origin_x();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_native_item_detail_origin_y() noexcept {
+  return g_application.native_item_detail_origin_y();
+}
+
 std::int32_t cc_engine_hovered_menu() noexcept { return g_application.hovered_menu(); }
 
 std::int32_t cc_engine_pressed_menu() noexcept { return g_application.pressed_menu(); }

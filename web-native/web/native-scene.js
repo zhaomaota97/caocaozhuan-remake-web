@@ -2227,10 +2227,16 @@ function drawNativeTreasureDetail(context, engine, scene, entry, options = {}) {
     template.nativeClientOriginPixels ?? [3, 3];
   const [clientWidth, clientHeight] =
     template.nativeClientPixels ?? [302, 218];
+  const nativeOriginX = engine._cc_engine_native_item_detail_origin_x();
+  const nativeOriginY = engine._cc_engine_native_item_detail_origin_y();
   const originX = engine._cc_engine_client_origin_x() +
-    Math.trunc((engine._cc_engine_client_width() - windowWidth) / 2);
+    (nativeOriginX >= 0
+      ? nativeOriginX
+      : Math.trunc((engine._cc_engine_client_width() - windowWidth) / 2));
   const originY = engine._cc_engine_client_origin_y() +
-    Math.trunc((engine._cc_engine_client_height() - windowHeight) / 2);
+    (nativeOriginY >= 0
+      ? nativeOriginY
+      : Math.trunc((engine._cc_engine_client_height() - windowHeight) / 2));
   const controls = new Map(template.controls.map((control) => [control.id, control]));
   const dynamicIds = new Set([
     2, 1016, 1023, 1018, 1025, 1455, 1070, 1045, 1452, 1017,

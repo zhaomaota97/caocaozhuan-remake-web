@@ -347,6 +347,12 @@ void StartupApplication::reset(std::uint32_t now_ms) noexcept {
   top_menu_enabled_ = false;
   pointer_x_ = -1;
   pointer_y_ = -1;
+  pointer_screen_x_ = -1;
+  pointer_screen_y_ = -1;
+  screen_width_ = 0;
+  screen_height_ = 0;
+  screen_window_x_ = 0;
+  screen_window_y_ = 0;
   native_dialog_resource_ = 0;
   native_dialog_hovered_control_ = -1;
   native_dialog_pressed_control_ = -1;
@@ -365,6 +371,8 @@ void StartupApplication::reset(std::uint32_t now_ms) noexcept {
   treasure_catalog_hovered_index_ = -1;
   treasure_catalog_scroll_row_ = 0;
   treasure_catalog_detail_index_ = -1;
+  native_item_detail_origin_x_ = -1;
+  native_item_detail_origin_y_ = -1;
   roster_overview_friendly_ = true;
   roster_overview_selected_row_ = -1;
   roster_overview_hovered_row_ = -1;
@@ -382,6 +390,8 @@ void StartupApplication::reset(std::uint32_t now_ms) noexcept {
   unit_info_item_detail_item_id_ = -1;
   unit_info_item_detail_level_ = -1;
   unit_info_item_detail_experience_ = -1;
+  native_item_detail_origin_x_ = -1;
+  native_item_detail_origin_y_ = -1;
   native_dialog_parent_resource_ = 0;
   pending_save_action_ = 0;
   pending_save_slot_ = -1;
@@ -567,6 +577,8 @@ void StartupApplication::open_native_dialog(std::int32_t resource) noexcept {
   treasure_catalog_hovered_index_ = -1;
   treasure_catalog_scroll_row_ = 0;
   treasure_catalog_detail_index_ = -1;
+  native_item_detail_origin_x_ = -1;
+  native_item_detail_origin_y_ = -1;
   roster_overview_friendly_ = true;
   roster_overview_selected_row_ = -1;
   roster_overview_hovered_row_ = -1;
@@ -610,6 +622,8 @@ void StartupApplication::close_native_dialog() noexcept {
   terrain_overview_hovered_row_ = -1;
   treasure_catalog_hovered_index_ = -1;
   treasure_catalog_detail_index_ = -1;
+  native_item_detail_origin_x_ = -1;
+  native_item_detail_origin_y_ = -1;
   roster_overview_hovered_row_ = -1;
   unit_info_unit_id_ = -1;
   unit_info_roster_row_ = -1;
@@ -682,6 +696,8 @@ void StartupApplication::open_unit_info_from_roster(
   unit_info_item_detail_item_id_ = -1;
   unit_info_item_detail_level_ = -1;
   unit_info_item_detail_experience_ = -1;
+  native_item_detail_origin_x_ = -1;
+  native_item_detail_origin_y_ = -1;
   roster_overview_selected_row_ = row;
   keep_roster_overview_selection_visible();
 }
@@ -715,6 +731,7 @@ void StartupApplication::open_unit_info_item_detail(
   unit_info_item_detail_item_id_ = item_id;
   unit_info_item_detail_level_ = level;
   unit_info_item_detail_experience_ = experience;
+  place_native_item_detail_at_pointer();
   native_dialog_hovered_control_ = -1;
   native_dialog_pressed_control_ = -1;
 }
@@ -725,6 +742,8 @@ void StartupApplication::close_unit_info_item_detail() noexcept {
   unit_info_item_detail_item_id_ = -1;
   unit_info_item_detail_level_ = -1;
   unit_info_item_detail_experience_ = -1;
+  native_item_detail_origin_x_ = -1;
+  native_item_detail_origin_y_ = -1;
   unit_info_pressed_item_ = -1;
   native_dialog_hovered_control_ = -1;
   native_dialog_pressed_control_ = -1;
@@ -748,6 +767,8 @@ void StartupApplication::close_native_top_dialog() noexcept {
     unit_info_item_detail_item_id_ = -1;
     unit_info_item_detail_level_ = -1;
     unit_info_item_detail_experience_ = -1;
+    native_item_detail_origin_x_ = -1;
+    native_item_detail_origin_y_ = -1;
     set_pointer(pointer_x_, pointer_y_);
     return;
   }
@@ -908,9 +929,13 @@ std::int32_t StartupApplication::hit_test_native_dialog_control(
     std::int32_t x, std::int32_t y) const noexcept {
   if (unit_info_item_detail_open_) {
     const auto dialog_x =
-        (client_width() - kUnitInfoItemDetailWindowWidth) / 2;
+        native_item_detail_origin_x_ >= 0
+            ? native_item_detail_origin_x_
+            : (client_width() - kUnitInfoItemDetailWindowWidth) / 2;
     const auto dialog_y =
-        (client_height() - kUnitInfoItemDetailWindowHeight) / 2;
+        native_item_detail_origin_y_ >= 0
+            ? native_item_detail_origin_y_
+            : (client_height() - kUnitInfoItemDetailWindowHeight) / 2;
     return contains(
                Rect{dialog_x + kUnitInfoItemDetailConfirmRect.x,
                     dialog_y + kUnitInfoItemDetailConfirmRect.y,
@@ -1249,6 +1274,67 @@ void StartupApplication::set_pointer(std::int32_t client_x, std::int32_t client_
   }
 }
 
+void StartupApplication::set_screen_pointer(std::int32_t screen_x,
+                                            std::int32_t screen_y) noexcept {
+  pointer_screen_x_ = screen_x;
+  pointer_screen_y_ = screen_y;
+}
+
+void StartupApplication::set_screen_metrics(std::int32_t width,
+                                            std::int32_t height,
+                                            std::int32_t window_x,
+                                            std::int32_t window_y) noexcept {
+  screen_width_ = std::max(1, width);
+  screen_height_ = std::max(1, height);
+  screen_window_x_ = window_x;
+  screen_window_y_ = window_y;
+}
+
+void StartupApplication::place_native_item_detail_at_pointer() noexcept {
+  const bool unit_info_detail = unit_info_item_detail_open_;
+  const bool treasure_detail = treasure_catalog_detail_index_ >= 0;
+  if (!unit_info_detail && !treasure_detail) return;
+
+  const auto detail_width = unit_info_detail
+                                ? kUnitInfoItemDetailWindowWidth
+                                : kTreasureDetailWindowWidth;
+  const auto detail_height = unit_info_detail
+                                 ? kUnitInfoItemDetailWindowHeight
+                                 : kTreasureDetailWindowHeight;
+  const auto screen_width = screen_width_ > 0 ? screen_width_ : window_width();
+  const auto screen_height =
+      screen_height_ > 0 ? screen_height_ : window_height();
+  const auto screen_pointer_x =
+      pointer_screen_x_ >= 0
+          ? pointer_screen_x_
+          : screen_window_x_ + client_origin_x() + pointer_x_;
+  const auto screen_pointer_y =
+      pointer_screen_y_ >= 0
+          ? pointer_screen_y_
+          : screen_window_y_ + client_origin_y() + pointer_y_;
+
+  // 0x46F9BA anchors the floating detail window at the physical cursor. It
+  // unfolds to the left on the right half of the desktop and maps its vertical
+  // cursor position through the 224-pixel window height before clamping.
+  auto origin_x = screen_pointer_x;
+  if (screen_width / 2 < screen_pointer_x) {
+    origin_x -= detail_width;
+  }
+  const auto scaled_y = static_cast<std::int32_t>(
+      (static_cast<std::int64_t>(screen_pointer_y) * detail_height +
+       screen_height / 2) /
+      screen_height);
+  auto origin_y = screen_pointer_y - scaled_y;
+  origin_y = std::clamp(origin_y, 0, std::max(0, screen_height - detail_height));
+
+  // The reverse-engineered routine receives desktop coordinates. The shared
+  // surface exposes the result in its top-level client coordinate system.
+  native_item_detail_origin_x_ =
+      origin_x - screen_window_x_ - client_origin_x();
+  native_item_detail_origin_y_ =
+      origin_y - screen_window_y_ - client_origin_y();
+}
+
 void StartupApplication::pointer_down() noexcept {
   if (native_dialog_visible()) {
     if (native_dialog_close_hovered_) {
@@ -1495,6 +1581,8 @@ void StartupApplication::apply_native_dialog_control(
       queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
       if (treasure_catalog_detail_index_ >= 0) {
         treasure_catalog_detail_index_ = -1;
+        native_item_detail_origin_x_ = -1;
+        native_item_detail_origin_y_ = -1;
         native_dialog_hovered_control_ = -1;
         native_dialog_pressed_control_ = -1;
       } else {
@@ -1505,6 +1593,7 @@ void StartupApplication::apply_native_dialog_control(
     if (control_id == kTreasureCatalogCardControl &&
         treasure_catalog_hovered_index_ >= 0) {
       treasure_catalog_detail_index_ = treasure_catalog_hovered_index_;
+      place_native_item_detail_at_pointer();
       native_dialog_hovered_control_ = -1;
       return;
     }
@@ -1732,8 +1821,12 @@ bool StartupApplication::hit_test_treasure_catalog_detail_confirm(
       treasure_catalog_detail_index_ < 0) {
     return false;
   }
-  const auto origin_x = (client_width() - kTreasureDetailWindowWidth) / 2;
-  const auto origin_y = (client_height() - kTreasureDetailWindowHeight) / 2;
+  const auto origin_x = native_item_detail_origin_x_ >= 0
+                            ? native_item_detail_origin_x_
+                            : (client_width() - kTreasureDetailWindowWidth) / 2;
+  const auto origin_y = native_item_detail_origin_y_ >= 0
+                            ? native_item_detail_origin_y_
+                            : (client_height() - kTreasureDetailWindowHeight) / 2;
   const Rect confirm{
       origin_x + kTreasureDetailClientRect.x + kTreasureDetailConfirmRect.x,
       origin_y + kTreasureDetailClientRect.y + kTreasureDetailConfirmRect.y,
@@ -1859,6 +1952,8 @@ bool StartupApplication::key_down(std::int32_t virtual_key) noexcept {
       if (treasure_catalog_detail_index_ >= 0) {
         if (virtual_key == vk_escape || virtual_key == vk_f10) {
           treasure_catalog_detail_index_ = -1;
+          native_item_detail_origin_x_ = -1;
+          native_item_detail_origin_y_ = -1;
           return true;
         }
         if (virtual_key == vk_enter || virtual_key == vk_space) {
@@ -1875,6 +1970,7 @@ bool StartupApplication::key_down(std::int32_t virtual_key) noexcept {
       if (virtual_key == vk_enter || virtual_key == vk_space) {
         if (treasure_catalog_hovered_index_ >= 0) {
           treasure_catalog_detail_index_ = treasure_catalog_hovered_index_;
+          place_native_item_detail_at_pointer();
         } else {
           apply_native_dialog_control(kNativeDialogConfirmControl);
         }
@@ -2337,9 +2433,13 @@ Rect StartupApplication::native_dialog_client_rect() const noexcept {
 Rect StartupApplication::native_dialog_confirm_rect() const noexcept {
   if (unit_info_item_detail_open_) {
     const auto dialog_x =
-        (client_width() - kUnitInfoItemDetailWindowWidth) / 2;
+        native_item_detail_origin_x_ >= 0
+            ? native_item_detail_origin_x_
+            : (client_width() - kUnitInfoItemDetailWindowWidth) / 2;
     const auto dialog_y =
-        (client_height() - kUnitInfoItemDetailWindowHeight) / 2;
+        native_item_detail_origin_y_ >= 0
+            ? native_item_detail_origin_y_
+            : (client_height() - kUnitInfoItemDetailWindowHeight) / 2;
     return {dialog_x + kUnitInfoItemDetailConfirmRect.x,
             dialog_y + kUnitInfoItemDetailConfirmRect.y,
             kUnitInfoItemDetailConfirmRect.width,
@@ -2360,8 +2460,14 @@ Rect StartupApplication::native_dialog_confirm_rect() const noexcept {
   }
   if (native_dialog_resource_ == kTreasureCatalogDialog) {
     if (treasure_catalog_detail_index_ >= 0) {
-      const auto origin_x = (client_width() - kTreasureDetailWindowWidth) / 2;
-      const auto origin_y = (client_height() - kTreasureDetailWindowHeight) / 2;
+      const auto origin_x =
+          native_item_detail_origin_x_ >= 0
+              ? native_item_detail_origin_x_
+              : (client_width() - kTreasureDetailWindowWidth) / 2;
+      const auto origin_y =
+          native_item_detail_origin_y_ >= 0
+              ? native_item_detail_origin_y_
+              : (client_height() - kTreasureDetailWindowHeight) / 2;
       return {origin_x + kTreasureDetailClientRect.x +
                   kTreasureDetailConfirmRect.x,
               origin_y + kTreasureDetailClientRect.y +

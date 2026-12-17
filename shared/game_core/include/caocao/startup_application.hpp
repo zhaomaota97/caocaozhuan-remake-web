@@ -60,6 +60,10 @@ class StartupApplication {
 
   void set_focus(bool focused) noexcept;
   void set_pointer(std::int32_t client_x, std::int32_t client_y) noexcept;
+  void set_screen_pointer(std::int32_t screen_x, std::int32_t screen_y) noexcept;
+  void set_screen_metrics(std::int32_t width, std::int32_t height,
+                          std::int32_t window_x,
+                          std::int32_t window_y) noexcept;
   void pointer_down() noexcept;
   void pointer_up() noexcept;
   void pointer_double_click() noexcept;
@@ -214,6 +218,12 @@ class StartupApplication {
   std::int32_t unit_info_item_detail_experience() const noexcept {
     return unit_info_item_detail_experience_;
   }
+  std::int32_t native_item_detail_origin_x() const noexcept {
+    return native_item_detail_origin_x_;
+  }
+  std::int32_t native_item_detail_origin_y() const noexcept {
+    return native_item_detail_origin_y_;
+  }
   bool unit_info_can_previous() const noexcept;
   bool unit_info_can_next() const noexcept;
   std::int32_t save_dialog_selected_row() const noexcept {
@@ -309,6 +319,7 @@ class StartupApplication {
   void select_unit_info_roster_row(std::int32_t row) noexcept;
   void open_unit_info_item_detail(std::int32_t item_slot) noexcept;
   void close_unit_info_item_detail() noexcept;
+  void place_native_item_detail_at_pointer() noexcept;
   void apply_native_dialog_control(std::int32_t control_id) noexcept;
 
   struct EnvironmentSettings {
@@ -336,6 +347,12 @@ class StartupApplication {
   bool top_menu_enabled_{false};
   std::int32_t pointer_x_{-1};
   std::int32_t pointer_y_{-1};
+  std::int32_t pointer_screen_x_{-1};
+  std::int32_t pointer_screen_y_{-1};
+  std::int32_t screen_width_{0};
+  std::int32_t screen_height_{0};
+  std::int32_t screen_window_x_{0};
+  std::int32_t screen_window_y_{0};
   std::int32_t native_dialog_resource_{0};
   std::int32_t native_dialog_hovered_control_{-1};
   std::int32_t native_dialog_pressed_control_{-1};
@@ -371,6 +388,8 @@ class StartupApplication {
   std::int32_t unit_info_item_detail_item_id_{-1};
   std::int32_t unit_info_item_detail_level_{-1};
   std::int32_t unit_info_item_detail_experience_{-1};
+  std::int32_t native_item_detail_origin_x_{-1};
+  std::int32_t native_item_detail_origin_y_{-1};
   std::int32_t native_dialog_parent_resource_{0};
   std::int32_t pending_save_action_{0};
   std::int32_t pending_save_slot_{-1};

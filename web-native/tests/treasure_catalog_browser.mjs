@@ -81,6 +81,8 @@ try {
 
   const detailOpened = await page.evaluate(() => {
     const { engine, render } = window.caocaoWebTarget;
+    engine._cc_engine_set_screen_metrics(800, 650, 77, 80);
+    engine._cc_engine_set_screen_pointer(610, 300);
     engine._cc_engine_pointer_down();
     engine._cc_engine_pointer_up();
     render();
@@ -88,11 +90,13 @@ try {
       resource: engine._cc_engine_native_dialog_resource(),
       detail: engine._cc_engine_treasure_catalog_detail_index(),
       open: engine._cc_engine_treasure_catalog_detail_open(),
+      originX: engine._cc_engine_native_item_detail_origin_x(),
+      originY: engine._cc_engine_native_item_detail_origin_y(),
       dataset: document.querySelector('#game-window').dataset.treasureCatalogDetail,
     };
   });
   assert.deepEqual(detailOpened, {
-    resource: 333, detail: 4, open: 1, dataset: '4',
+    resource: 333, detail: 4, open: 1, originX: 222, originY: 71, dataset: '4',
   });
 
   const detailClosed = await page.evaluate(() => {
