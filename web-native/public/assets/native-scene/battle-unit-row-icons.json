@@ -1,0 +1,91 @@
+{
+  "source": "Ekd5.exe live DAT_004AEB50 bank captured at 0x450036",
+  "capture": "analysis/live-startup-20261030-143625",
+  "sourceSha256": "b756ee17646a5dd4d7403ea6e040f704a12cc90c5bb56d248bab0354a4bff66e",
+  "encoding": "eight-bit row-major palette indices",
+  "colorRule": "byte is the native display-palette index; paletteBase records the ramp anchor",
+  "paletteEvidence": "analysis/live-startup-20261030-155846/target-panel-runtime-palette.bin",
+  "resources": [
+    {
+      "barKind": 3,
+      "paletteBase": 16,
+      "offset": 0,
+      "width": 8,
+      "height": 8,
+      "bytes": 64,
+      "base64": "JycnJycnJyckJCQkJCQkJCEhISEhISEhJCQkJCQkJCQnJycnJycnJycnJycnJycnKioqKioqKiotLS0tLS0tLQ=="
+    },
+    {
+      "barKind": 0,
+      "paletteBase": 80,
+      "offset": 128,
+      "width": 8,
+      "height": 8,
+      "bytes": 64,
+      "base64": "V1dXV1dXV1dUVFRUVFRUVFFRUVFRUVFRVFRUVFRUVFRXV1dXV1dXV1dXV1dXV1dXWlpaWlpaWlpdXV1dXV1dXQ=="
+    },
+    {
+      "barKind": 1,
+      "paletteBase": 64,
+      "offset": 64,
+      "width": 8,
+      "height": 8,
+      "bytes": 64,
+      "base64": "R0dHR0dHR0dFRUVFRUVFRUFBQUFBQUFBRUVFRUVFRUVHR0dHR0dHR0dHR0dHR0dHSUlJSUlJSUlLS0tLS0tLSw=="
+    },
+    {
+      "barKind": 2,
+      "paletteBase": 112,
+      "offset": 320,
+      "width": 8,
+      "height": 8,
+      "bytes": 64,
+      "base64": "enp6enp6enp5eXl5eXl5eXh4eHh4eHh4eXl5eXl5eXl6enp6enp6enp6enp6enp6fHx8fHx8fHx/f39/f39/fw=="
+    },
+    {
+      "kind": 0,
+      "paletteBase": 32,
+      "offset": 384,
+      "width": 24,
+      "height": 24,
+      "bytes": 576,
+      "base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACqwsLAqAAAAAAAAKrCwsCoAAAAAAAArK7AmJSawsCoAACqwsCYlJrArKwAAACsrsCYlJSUmsLArK7CwJiUlJSawKysAKyuwJSawsLAmJrArK7AmJrCwsCYmsCsrK7AmsLCwsLCwJrAqKrAmsLCwsLCwJrArK7CwsCoqKioqsLCwsLCwKioqKiqwsLArK7CwKioqKioqKrCwsLAqKioqKioqsLArK7AqKioqKioqKiqwsCoqKioqKioqKrArKyoqKioqKioqKioqKioqKioqKioqKiorKysqKioqKioqKioqKioqKioqKioqKisrACsrKioqKioqKioqKioqKioqKioqKysAACwrKysqKioqKioqKioqKioqKisrKywAAAAsKysrKioqKioqKioqKioqKysrLAAAAAAALCsrKysqKioqKioqKisrKyssAAAAAAAAACwrKysrKioqKioqKysrKywAAAAAAAAAAAAsLCsrKysqKisrKyssLAAAAAAAAAAAAAAAACwrKysrKysrKywAAAAAAAAAAAAAAAAAAAAsLCsrKyssLAAAAAAAAAAAAAAAAAAAAAAAACwrKywAAAAAAAAAAAAAAAAAAAAAAAAAAAAsLAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    },
+    {
+      "kind": 1,
+      "paletteBase": 16,
+      "offset": 960,
+      "width": 24,
+      "height": 24,
+      "bytes": 576,
+      "base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAbZQAAAAAAAAAAAAAAAAAAAAAAAAAAAGQdGB4AAAAAAAAAAAAAAAAAAAAAAAAAZBtkgB4eAAAAAAAAAAAAAAAAAAAAAAAeHRYcEx0eAAAAAAAAAAAAAAAAAB4AHhwegBaCIBplAAAAAAAAAAAAHgAeGwAeHYIbgBiAUBkeAAAAAAAAAAAAHh4Ugh1rFhshFhuAGBYdAAAAAAAAAAAeZRMTGkAWHEFrGkCCGRZkAAAAAAAAAB6CGoAXgIAabIAbaxMaFBxlAAAAAAAAHhQZgGsZQBiAgRkVaxprEhtlAAAAAAAAg4AZgBsZFoOBgoEaG2uAHIIeAAAAAABlQIEcFWQeZRwdHBlrQIAZFh4AAAAAAB4bgBhlZWWYYGQbgoBrGBgggR4AAAAAAB6CFh0eg5gREWUaHBsbFFAWHgAAAAAAAGQaHmlqgBhqZB4YGICAgGsaAAAAAAAAAB5lg2BgYhxkgxVrE0AVGRxlAAAAAAAAAB6EgGZgomAeHR4cGhccZR4AAAAAAAAAAB6EhB0RGh0WFFASExgbZQAAAAAAAAAAHh6YmYMeYxsZFhkXGx1lAAAAAAAAAAAeHh4eZWVlZBsZGh0eHgAAAAAAAAAAAB5qKx4eAAAAHmUeZWUAAAAAAAAAAAAAHmqyHh4AAAAAAAAAAAAAAAAAAAAAAAAAHisdHgAAAAAAAAAAAAAAAAAAAAAAAAAAHh4eAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    },
+    {
+      "kind": 2,
+      "paletteBase": 80,
+      "offset": 1536,
+      "width": 24,
+      "height": 24,
+      "bytes": 576,
+      "base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAfHx8fHwAAAAAAAB8AAAAAAAAAAAAAAB+Zam9qnB8AAAAAH5gfAF9fX18AAAAAAB+Zam9qnB8AAAAfbJgfX15eXl5fAAAAH5iZam9qnJ4fHx9vbJgfX15dXV5fAB8fb5iZam9vnJ6campvbJgfX15dXF5fH5hqb5iZam9vnJ6cam9vbJgfX15eXF1fnphqb5iZam9vnJ6cam9sbJgfAF9eXVxenpyYb5iZam1vnJ6cam9sbJgfAF9eXVxenpyYb2iZam1vnJ6cam9sbJgfAF9eXlxdnpyZb2iZam1vmZ6cam9sbJgfAABfXl1cXp6cb2iZaG1vmZ6cam9sbJgfAABfXrCxsp6cmGiZaG1vmZ6cam9nbJgfAABfsF1cXV6cmGiZaG1vmZ6cam9nbJgfAACxXl5dXF6enJhoaG1vmZ6cam9nbJgfAACxX15dXF6enJhoaG1vmZycam9obJgfAACyX15dXF1enJhomF9fX5ycam9obpgfsrIAX15dXVxenpyZXx8fH1+cam9obpgfAAAAAF9eXVxenpyZXx8fHx9fampobpgfAAAAAF9eXVxdXp5fH56enp6campobpgfAAAAAF9fX19fXx8fAB8fHx8fHx8fHx8AAAAAAABkYWFgYF8AAAAAAAAAAAAAAAAAAAAAAABkamhnal8AAAAAAAAAAAAAAAAAAAAAAAAAZGNkZAAAAAAAAAAAAAAAAAAA"
+    },
+    {
+      "itemSlot": 0,
+      "paletteBase": 64,
+      "offset": 108992,
+      "width": 16,
+      "height": 16,
+      "bytes": 256,
+      "base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABQSFwAAAAAAAAAAAAAAABQSFxkAAAAAAAAAAAAAABQSFxkaAAAAAAAAAAAAABQSFxkaAAAAAAAAAAAAABQSFxkaAAAAAAAAAAAAABQSFxkaAAAAAAAAAAAAABQSFxkaAAAAAAAAAEoAABQSFxkaAAAAAAAAAEpIShQSFxkaAAAAAAAAAAAASkhKFxkaAAAAAAAAAAAAABpKSEoaAAAAAAAAAAAAABoYGkpISgAAAAAAAAAAABoYGhocSkhKAAAAAAAAAAAAGhocAABKAAAAAAAAAAAAAAAcAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "itemSlot": 1,
+      "paletteBase": 80,
+      "offset": 109248,
+      "width": 16,
+      "height": 16,
+      "bytes": 256,
+      "base64": "AAAAABoaGhwcGgAAAAAAAAAAABoUFhwcFBYaGwAAAAAAABQaFBwcHBQcHBkbAAAAABQaHBkcHBwZHBkWGRsAABYaHBccHBwcGxwcGRQZHAAaHBwZEhQXFxcZGxwZFhkcAAAAFxkZGRkaGhobHBkcAAAAABkSFBcXGRkaGwAcAAAAAAAbGRkZGRoaGxwAAAAAAAAAHBwUGBgbGxwcAAAAAAAAHBsUGhcXGxgaGxwAAAAAHBscGhoaGhsZGBobHAAAABwcFBcaFxcaGhkYGhsAAAAAHBoaGhoaGhscGRobAAAAAAAcFxoXFxscABsbAAAAAAAAABsbGxwAAAAAAAAAAA=="
+    }
+  ]
+}

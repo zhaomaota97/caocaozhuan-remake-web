@@ -559,6 +559,46 @@ std::int32_t cc_engine_story_battle_actor_frame(std::int32_t slot) noexcept {
   return g_application.story().battle_actor_frame(slot);
 }
 
+std::int32_t cc_engine_story_battle_unit_information_visible() noexcept {
+  return g_application.story().battle_unit_information_visible() ? 1 : 0;
+}
+
+std::int32_t cc_engine_story_battle_unit_information_slot() noexcept {
+  return g_application.story().battle_unit_information_slot();
+}
+
+std::int32_t cc_engine_story_battle_unit_information_x() noexcept {
+  return g_application.story().battle_unit_information_x();
+}
+
+std::int32_t cc_engine_story_battle_unit_information_y() noexcept {
+  return g_application.story().battle_unit_information_y();
+}
+
+std::int32_t cc_engine_story_battle_unit_information_terrain() noexcept {
+  return g_application.story().battle_unit_information_terrain();
+}
+
+std::int32_t cc_engine_story_battle_unit_information_adaptation() noexcept {
+  return g_application.story().battle_unit_information_adaptation();
+}
+
+std::int32_t cc_engine_story_battle_unit_information_experience() noexcept {
+  return g_application.story().battle_unit_information_experience();
+}
+
+std::int32_t cc_engine_story_battle_unit_information_footer_kind() noexcept {
+  return g_application.story().battle_unit_information_footer_kind();
+}
+
+const char* cc_engine_story_battle_unit_information_name() noexcept {
+  return text_or_empty(g_application.story().battle_unit_information_name());
+}
+
+std::int32_t cc_engine_story_battle_unit_information_name_size() noexcept {
+  return g_application.story().battle_unit_information_name_size();
+}
+
 std::int32_t cc_engine_story_battle_action_menu_visible() noexcept {
   return g_application.story().battle_action_menu_visible() ? 1 : 0;
 }

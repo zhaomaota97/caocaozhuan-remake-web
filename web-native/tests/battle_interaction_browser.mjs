@@ -99,9 +99,27 @@ try {
   await page.waitForTimeout(100);
   const hovered = await page.evaluate(() => {
     const { engine } = window.caocaoWebTarget;
-    return [engine._cc_engine_story_battle_hover_x(), engine._cc_engine_story_battle_hover_y()];
+    return {
+      cell: [engine._cc_engine_story_battle_hover_x(), engine._cc_engine_story_battle_hover_y()],
+      infoVisible: engine._cc_engine_story_battle_unit_information_visible(),
+      infoSlot: engine._cc_engine_story_battle_unit_information_slot(),
+      infoX: engine._cc_engine_story_battle_unit_information_x(),
+      infoY: engine._cc_engine_story_battle_unit_information_y(),
+      infoNameSize: engine._cc_engine_story_battle_unit_information_name_size(),
+      adaptation: engine._cc_engine_story_battle_unit_information_adaptation(),
+      dataset: document.querySelector("#game-window").dataset.battleUnitInfo,
+    };
   });
-  assert.deepEqual(hovered, [target.worldX, target.worldY]);
+  assert.deepEqual(hovered.cell, [target.worldX, target.worldY]);
+  assert.equal(hovered.infoVisible, 1);
+  assert.equal(hovered.infoSlot, target.slot);
+  assert.ok(hovered.infoX >= 0 && hovered.infoY >= 0);
+  assert.ok(hovered.infoNameSize > 0);
+  assert.ok(hovered.adaptation >= 0 && hovered.adaptation <= 0xff);
+  assert.equal(hovered.dataset, "1");
+  if (process.env.CC_CAPTURE_PATH) {
+    await page.screenshot({ path: process.env.CC_CAPTURE_PATH, fullPage: true });
+  }
 
   const beforeSelection = await page.evaluate(() => {
     const canvas = document.querySelector("#game-window");
@@ -216,8 +234,46 @@ try {
   assert.equal(cancelled.selectedSlot, -1);
   assert.deepEqual([cancelled.x, cancelled.y], [target.worldX, target.worldY]);
   assert.notEqual(cancelled.cursor, "pointer");
+
+  const emptyPoint = await page.evaluate(() => {
+    const { engine } = window.caocaoWebTarget;
+    const width = engine._cc_engine_story_battle_width();
+    const height = engine._cc_engine_story_battle_height();
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        if (engine._cc_engine_story_battle_occupancy(y * width + x) !== 0xff) continue;
+        const viewX = x * 48 - engine._cc_engine_story_battle_camera_x();
+        const viewY = y * 48 - engine._cc_engine_story_battle_camera_y();
+        if (viewX < 0 || viewX >= 640 || viewY < 0 || viewY >= 400) continue;
+        const canvas = document.querySelector("#game-window");
+        const bounds = canvas.getBoundingClientRect();
+        return {
+          x: bounds.left + (
+            viewX + engine._cc_engine_client_origin_x() + 24
+          ) * bounds.width / canvas.width,
+          y: bounds.top + (
+            viewY + engine._cc_engine_client_origin_y() + 40 + 24
+          ) * bounds.height / canvas.height,
+        };
+      }
+    }
+    return null;
+  });
+  assert.ok(emptyPoint);
+  await page.mouse.move(emptyPoint.x, emptyPoint.y);
+  await page.waitForTimeout(100);
+  const cleared = await page.evaluate(() => {
+    const { engine, render } = window.caocaoWebTarget;
+    render();
+    return {
+      visible: engine._cc_engine_story_battle_unit_information_visible(),
+      dataset: document.querySelector("#game-window").dataset.battleUnitInfo,
+    };
+  });
+  assert.equal(cleared.visible, 0);
+  assert.equal(cleared.dataset, "0");
   assert.deepEqual(pageErrors, []);
-  console.log(`PASS: battle hover, ${selected.moveCells} move cells, ${selected.attackCells} attack cells and movement cancellation`);
+  console.log(`PASS: battle hover row, ${selected.moveCells} move cells, ${selected.attackCells} attack cells and movement cancellation`);
 } finally {
   await browser.close();
 }

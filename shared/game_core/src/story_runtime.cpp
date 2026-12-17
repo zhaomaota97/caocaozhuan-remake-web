@@ -440,10 +440,10 @@ bool StoryRuntime::load_battle_data(const std::uint8_t* data, std::size_t size,
            (static_cast<std::uint16_t>(data[offset + 1]) << 8);
   };
   if (data == nullptr || size < 24 || std::memcmp(data, "CCBD", 4) != 0 ||
-      read_u16(4) != 2 || read_u16(6) != 0x200 || read_u16(8) != 0x48 ||
+      read_u16(4) != 3 || read_u16(6) != 0x200 || read_u16(8) != 0x48 ||
       read_u16(10) != 0x35 || read_u16(12) != 0x1b || read_u16(14) != 0x68 ||
       read_u16(16) != 8 || read_u16(18) != 0x35 || read_u16(20) != 27 ||
-      read_u16(22) != 0x35) {
+      read_u16(22) != 0x3c) {
     if (error != nullptr) *error = "invalid native battle-data fixture";
     return false;
   }
@@ -1121,7 +1121,7 @@ std::uint8_t StoryRuntime::battle_terrain_cost(std::int32_t slot,
                           : class_id < 0x35 ? static_cast<std::size_t>(class_id - 0x1a)
                                             : std::size_t{27};
   if (movement_type >= terrain_movement_.size()) return 0xff;
-  const auto cost = terrain_movement_[movement_type][terrain];
+  const auto cost = terrain_movement_[movement_type][0x1e + terrain];
   if (cost == 0xff) return 0xff;
   return battle_actor_has_equipment_category(slot, 0x22) ? 1 : cost;
 }
@@ -2776,6 +2776,97 @@ std::int32_t StoryRuntime::battle_actor_frame(std::int32_t slot) const noexcept 
   return battle_phase_ == 2 && slot == battle_selected_slot_
              ? battle_actor_frame_
              : -1;
+}
+
+std::int32_t StoryRuntime::battle_unit_information_slot() const noexcept {
+  if (scene_mode_ != 3 || dialogue_visible_ || choice_visible_ ||
+      battle_hover_slot_ < 0 ||
+      battle_hover_slot_ >= static_cast<std::int32_t>(battle_actors_.size())) {
+    return -1;
+  }
+  const auto& actor = battle_actors_[battle_hover_slot_];
+  return actor.status_class == 2 ? battle_hover_slot_ : -1;
+}
+
+bool StoryRuntime::battle_unit_information_visible() const noexcept {
+  return battle_unit_information_slot() >= 0;
+}
+
+std::int32_t StoryRuntime::battle_unit_information_x() const noexcept {
+  const auto slot = battle_unit_information_slot();
+  if (slot < 0) return -1;
+  const auto& actor = battle_actors_[slot];
+  auto relative = static_cast<std::int32_t>(actor.x) - battle_camera_x_ / 0x30;
+  relative += relative < 0x280 / 0x60 ? 1 : -4;
+  return relative * 0x30;
+}
+
+std::int32_t StoryRuntime::battle_unit_information_y() const noexcept {
+  const auto slot = battle_unit_information_slot();
+  if (slot < 0) return -1;
+  const auto& actor = battle_actors_[slot];
+  auto relative = static_cast<std::int32_t>(actor.y) - battle_camera_y_ / 0x30;
+  if (relative >= 0x190 / 0x60) relative -= 1;
+  return relative * 0x30;
+}
+
+std::int32_t StoryRuntime::battle_unit_information_terrain() const noexcept {
+  const auto slot = battle_unit_information_slot();
+  if (slot < 0) return 0;
+  const auto& actor = battle_actors_[slot];
+  if (actor.x >= battle_width_ || actor.y >= battle_height_) return 0;
+  const auto index = static_cast<std::size_t>(actor.y) * battle_width_ + actor.x;
+  return index < battle_terrain_.size() ? battle_terrain_[index] : 0;
+}
+
+std::int32_t StoryRuntime::battle_unit_information_adaptation() const noexcept {
+  const auto slot = battle_unit_information_slot();
+  if (slot < 0) return 0;
+  const auto class_id = battle_actors_[slot].class_id;
+  const auto movement_type = class_id < 0x27
+                                 ? static_cast<std::size_t>(class_id / 3)
+                                 : class_id < 0x35
+                                       ? static_cast<std::size_t>(class_id - 0x1a)
+                                       : std::size_t{27};
+  const auto terrain = battle_unit_information_terrain();
+  if (movement_type >= terrain_movement_.size() || terrain >= 30) return 0;
+  const auto adaptation = terrain_movement_[movement_type][terrain];
+  return adaptation == 0xff ? 0 : adaptation;
+}
+
+std::int32_t StoryRuntime::battle_unit_information_experience() const noexcept {
+  const auto slot = battle_unit_information_slot();
+  if (slot < 0) return 0xff;
+  const auto& character = characters_[battle_actors_[slot].unit_id & 0x1ff];
+  return character[0x2d];
+}
+
+std::int32_t StoryRuntime::battle_unit_information_footer_kind() const noexcept {
+  const auto slot = battle_unit_information_slot();
+  if (slot < 0) return 0;
+  const auto& actor = battle_actors_[slot];
+  if (actor.bytes[5] == 0) return 0;
+  return actor.bytes[4] < 0x23 ? 1 : 2;
+}
+
+const char* StoryRuntime::battle_unit_information_name() const noexcept {
+  battle_unit_information_name_.fill('\0');
+  const auto slot = battle_unit_information_slot();
+  if (slot < 0) return battle_unit_information_name_.data();
+  const auto& character = characters_[battle_actors_[slot].unit_id & 0x1ff];
+  std::size_t output = 0;
+  for (std::size_t index = 0; index < 8 && character[index] != 0 &&
+                             output + 1 < battle_unit_information_name_.size();
+       ++index) {
+    const auto value = static_cast<char>(character[index]);
+    if (is_ascii_digit(value)) continue;
+    battle_unit_information_name_[output++] = value;
+  }
+  return battle_unit_information_name_.data();
+}
+
+std::int32_t StoryRuntime::battle_unit_information_name_size() const noexcept {
+  return static_cast<std::int32_t>(std::strlen(battle_unit_information_name()));
 }
 
 std::uint32_t StoryRuntime::scenario_record_unit_id(std::int32_t index) const noexcept {

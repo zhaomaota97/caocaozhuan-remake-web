@@ -112,11 +112,15 @@ const terrainJson = JSON.parse(await readFile(
 if (terrainJson.length !== 27) {
   throw new Error(`Expected 27 terrain movement rows, got ${terrainJson.length}`);
 }
-const terrainCosts = Buffer.concat(terrainJson.map((row, index) => {
-  if (row.movementType !== index || row.costs.length !== 30) {
+const terrainRows = Buffer.concat(terrainJson.map((row, index) => {
+  if (row.movementType !== index || row.adaptation.length !== 30 ||
+      row.costs.length !== 30) {
     throw new Error(`Invalid terrain movement row ${index}`);
   }
-  return Buffer.from(row.costs.map(value => value & 0xff));
+  const output = Buffer.alloc(0x3c, 0xff);
+  row.adaptation.forEach((value, terrain) => { output[terrain] = value & 0xff; });
+  row.costs.forEach((value, terrain) => { output[0x1e + terrain] = value & 0xff; });
+  return output;
 }));
 
 const classRangeJson = JSON.parse(await readFile(
@@ -153,7 +157,7 @@ const targetShapes = Buffer.concat(shapeParts);
 
 const header = Buffer.alloc(24);
 header.write("CCBD", 0, "ascii");
-header.writeUInt16LE(2, 4);
+header.writeUInt16LE(3, 4);
 header.writeUInt16LE(0x200, 6);
 header.writeUInt16LE(0x48, 8);
 header.writeUInt16LE(0x35, 10);
@@ -162,12 +166,19 @@ header.writeUInt16LE(0x68, 14);
 header.writeUInt16LE(8, 16);
 header.writeUInt16LE(0x35, 18);
 header.writeUInt16LE(27, 20);
-header.writeUInt16LE(0x35, 22);
+header.writeUInt16LE(0x3c, 22);
 
 const output = Buffer.concat([
   header, characters, classGrowth, items, movement,
-  terrainCosts, classRanges, targetShapes,
+  terrainRows, classRanges, targetShapes,
 ]);
 const destination = new URL("web-native/public/assets/native-scene/battle-data.bin", root);
 await writeFile(destination, output);
 console.log(`Wrote ${output.length} native battle bytes to ${destination.pathname}`);
+
+const iconSource = new URL("data/mappings/native-target-resource-icons.json", root);
+const iconDestination = new URL(
+  "web-native/public/assets/native-scene/battle-unit-row-icons.json", root,
+);
+await writeFile(iconDestination, await readFile(iconSource, "utf8"));
+console.log(`Wrote native battle unit-row icons to ${iconDestination.pathname}`);

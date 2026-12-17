@@ -313,12 +313,15 @@ export async function loadNativeScene(engine) {
     "dialog-glyphs.json", "name-glyphs.json", "Pmapobj_0000.bin",
     "Pmapobj_0001.bin", "Pmapobj_0314.bin", "Pmapobj_0315.bin",
     "Pmapobj_0338.bin", "Pmapobj_0339.bin", "Pmapobj_0340.bin", "Pmapobj_0341.bin",
+    "battle-unit-row-text.json", "battle-unit-row-icons.json",
   ];
   const loaded = await Promise.all(names.map(async (name) => {
     const bytes = await loadBytes(name);
     return name.endsWith(".json") ? JSON.parse(new TextDecoder().decode(bytes)) : bytes;
   }));
   const [mmap, palette, mark, portraits, dialogGlyphs, nameGlyphs] = loaded;
+  const unitRowText = loaded[14];
+  const unitRowIcons = loaded[15];
   const [disabledStrip, strip, indicatorLeft, indicatorRight, headerPatterns] =
     await Promise.all([
       loadImageAsset('disabled-strip.png'),
@@ -345,6 +348,28 @@ export async function loadNativeScene(engine) {
     }
     return { frames: actorBankCache.get(resource), mirrored: (direction & 1) !== 0 };
   };
+  const unitRowPatterns = new Map();
+  const unitRowIconsByKind = new Map();
+  for (const resource of unitRowIcons.resources) {
+    if (Number.isInteger(resource.barKind)) {
+      unitRowPatterns.set(
+        resource.barKind,
+        patternCanvas(base64Bytes(resource.base64), resource.width, resource.height, palette),
+      );
+    }
+    if (Number.isInteger(resource.kind)) {
+      unitRowIconsByKind.set(
+        resource.kind,
+        indexedCanvas(
+          base64Bytes(resource.base64),
+          resource.width,
+          resource.height,
+          palette,
+          0,
+        ),
+      );
+    }
+  }
   let battleMap = null;
   let battleResourcesPromise = null;
   let actionMenu = null;
@@ -428,6 +453,13 @@ export async function loadNativeScene(engine) {
     nameFont: makeGlyphFont(nameGlyphs),
     getActorBank,
     getBattleActorBank,
+    unitRow: {
+      font: makeGlyphFont(nameGlyphs),
+      classes: unitRowText.classesHex.map(hexBytes),
+      terrains: unitRowText.terrainsHex.map(hexBytes),
+      patterns: unitRowPatterns,
+      icons: unitRowIconsByKind,
+    },
     moveHatch: checkerHatch(paletteRgb(palette, 0x5a)),
     attackCursor: indexedTile(mark, 0x0cc0, 48, 48, palette, 0),
     hoverCursor: indexedTile(mark, 0x1ec0, 48, 48, palette, 0),
@@ -761,6 +793,151 @@ function drawBattlefield(context, engine, scene, clientX, clientY, storyActorIds
   return actors;
 }
 
+function paletteColor(palette, index) {
+  const rgb = paletteRgb(palette, index);
+  return `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+}
+
+function fillNativePattern(context, pattern, x, y, width, height) {
+  if (!pattern || width <= 0 || height <= 0) return;
+  for (let row = 0; row < height; row += pattern.height) {
+    for (let column = 0; column < width; column += pattern.width) {
+      context.drawImage(
+        pattern,
+        0,
+        0,
+        Math.min(pattern.width, width - column),
+        Math.min(pattern.height, height - row),
+        x + column,
+        y + row,
+        Math.min(pattern.width, width - column),
+        Math.min(pattern.height, height - row),
+      );
+    }
+  }
+}
+
+function drawBattleUnitInformationRow(context, engine, scene, clientX, clientY) {
+  if (engine._cc_engine_story_battle_unit_information_visible() === 0) return;
+  const rowX = clientX + engine._cc_engine_story_battle_unit_information_x();
+  const rowY = clientY + 40 + engine._cc_engine_story_battle_unit_information_y();
+  const width = 192;
+  const height = 96;
+  if (rowX + width <= clientX || rowY + height <= clientY + 40 ||
+      rowX >= clientX + BATTLE_VIEW_WIDTH || rowY >= clientY + 40 + BATTLE_VIEW_HEIGHT) {
+    return;
+  }
+
+  context.save();
+  context.beginPath();
+  context.rect(clientX, clientY + 40, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
+  context.clip();
+  const visibleX = Math.max(clientX, rowX);
+  const visibleY = Math.max(clientY + 40, rowY);
+  const visibleWidth = Math.min(clientX + BATTLE_VIEW_WIDTH, rowX + width) - visibleX;
+  const visibleHeight = Math.min(clientY + 40 + BATTLE_VIEW_HEIGHT, rowY + height) - visibleY;
+  if (visibleWidth > 0 && visibleHeight > 0) {
+    // 0x430480 darkens palette components by four native nibbles (64 RGB).
+    const image = context.getImageData(visibleX, visibleY, visibleWidth, visibleHeight);
+    for (let offset = 0; offset < image.data.length; offset += 4) {
+      image.data[offset] = Math.max(0, image.data[offset] - 64);
+      image.data[offset + 1] = Math.max(0, image.data[offset + 1] - 64);
+      image.data[offset + 2] = Math.max(0, image.data[offset + 2] - 64);
+    }
+    context.putImageData(image, visibleX, visibleY);
+  }
+
+  // 0x453C17 paints the right/bottom 3-cell bevel and the 1-pixel top/left edge.
+  context.fillStyle = paletteColor(scene.palette, 0x18);
+  context.fillRect(rowX, rowY, width - 2, 1);
+  context.fillRect(rowX, rowY, 1, height - 2);
+  for (let edge = 0; edge < 3; edge += 1) {
+    context.fillStyle = paletteColor(scene.palette, 0x1d + edge);
+    context.fillRect(rowX, rowY + height - 3 + edge, width - edge, 1);
+    context.fillRect(rowX + width - 3 + edge, rowY, 1, height);
+  }
+
+  const font = scene.unitRow.font;
+  const slot = engine._cc_engine_story_battle_unit_information_slot();
+  const name = readString(
+    engine,
+    engine._cc_engine_story_battle_unit_information_name(),
+    engine._cc_engine_story_battle_unit_information_name_size(),
+  );
+  const white = paletteColor(scene.palette, 0x1f);
+  const green = paletteColor(scene.palette, 0x53);
+  drawGlyphBytes(context, font, name, rowX + 8, rowY + 4, white, 184, 8, 16);
+
+  const classId = engine._cc_engine_story_battle_actor_class(slot);
+  const level = engine._cc_engine_story_battle_actor_level(slot);
+  const classBytes = scene.unitRow.classes[classId] ?? new Uint8Array();
+  const levelText = new TextEncoder().encode(` Lv${String(level).padStart(2, " ")}`);
+  const classAndLevel = new Uint8Array(classBytes.length + levelText.length);
+  classAndLevel.set(classBytes);
+  classAndLevel.set(levelText, classBytes.length);
+  drawGlyphBytes(
+    context, font, classAndLevel, rowX + 80, rowY + 4, white, 108, 8, 16,
+  );
+
+  const hp = engine._cc_engine_story_battle_actor_hp(slot);
+  const maxHp = engine._cc_engine_story_battle_actor_max_hp(slot);
+  const mp = engine._cc_engine_story_battle_actor_mp(slot);
+  const maxMp = engine._cc_engine_story_battle_actor_max_mp(slot);
+  const drawGauge = (kind, y, value, maximum) => {
+    const x = rowX + 48;
+    context.fillStyle = paletteColor(scene.palette, 0x1f);
+    context.fillRect(x, y + 8, 128, 8);
+    if (maximum > 0 && value > 0) {
+      const percentage = Math.trunc(value * 100 / maximum);
+      const ratio = Math.trunc(percentage * 128 / 100);
+      fillNativePattern(context, scene.unitRow.patterns.get(kind), x, y + 8, ratio, 8);
+    }
+    const icon = scene.unitRow.icons.get(kind);
+    if (icon) context.drawImage(icon, rowX + 16, y);
+  };
+  drawGauge(0, rowY + 24, hp, maxHp);
+  drawGauge(1, rowY + 48, mp, maxMp);
+
+  const hpText = new TextEncoder().encode(`${String(hp).padStart(4, " ")} /${String(maxHp).padStart(4, " ")}`);
+  const mpText = new TextEncoder().encode(`${String(mp).padStart(4, " ")} /${String(maxMp).padStart(4, " ")}`);
+  drawGlyphBytes(context, font, hpText, rowX + 72, rowY + 24, white, 112, 8, 16);
+  drawGlyphBytes(context, font, mpText, rowX + 72, rowY + 48, white, 112, 8, 16);
+
+  const footerKind = engine._cc_engine_story_battle_unit_information_footer_kind();
+  const footerY = rowY + 75;
+  if (footerKind === 0) {
+    drawGlyphBytes(
+      context, font, new Uint8Array([0x45, 0x78, 0x70]), rowX + 8, footerY,
+      green, 40, 8, 16,
+    );
+    const experience = engine._cc_engine_story_battle_unit_information_experience();
+    const experienceText = new TextEncoder().encode(
+      experience === 0xff ? "MAX" : String(experience),
+    );
+    drawGlyphBytes(context, font, experienceText, rowX + 56, footerY, white, 24, 8, 16);
+  } else {
+    const faction = footerKind === 1
+      ? new Uint8Array([0xd3, 0xd1, 0xbe, 0xfc])
+      : new Uint8Array([0xb5, 0xd0, 0xbe, 0xfc]);
+    drawGlyphBytes(
+      context, font, faction, rowX + 8, footerY,
+      paletteColor(scene.palette, footerKind === 1 ? 0x24 : 0x35), 40, 8, 16,
+    );
+  }
+
+  const terrain = engine._cc_engine_story_battle_unit_information_terrain();
+  drawGlyphBytes(
+    context, font, scene.unitRow.terrains[terrain] ?? new Uint8Array(),
+    rowX + 80, footerY, green, 48, 8, 16,
+  );
+  const adaptation = engine._cc_engine_story_battle_unit_information_adaptation();
+  drawGlyphBytes(
+    context, font, new TextEncoder().encode(`${adaptation * 10}%`),
+    rowX + 136, footerY, white, 56, 8, 16,
+  );
+  context.restore();
+}
+
 function drawBattleActionMenu(context, engine, scene, clientX, clientY) {
   if (engine._cc_engine_story_battle_action_menu_visible() === 0 || !scene.actionMenu) return;
   const x = clientX + engine._cc_engine_story_battle_action_menu_x();
@@ -867,6 +1044,7 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
     }
   }
   context.restore();
+  drawBattleUnitInformationRow(context, engine, scene, clientX, clientY);
   drawBattleActionMenu(context, engine, scene, clientX, clientY);
   context.canvas.dataset.sceneMode = String(sceneMode);
   context.canvas.dataset.battleActors = String(battleActors.length);
@@ -876,6 +1054,12 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
   context.canvas.dataset.battleCameraY = String(engine._cc_engine_story_battle_camera_y());
   context.canvas.dataset.battleHoverX = String(engine._cc_engine_story_battle_hover_x());
   context.canvas.dataset.battleHoverY = String(engine._cc_engine_story_battle_hover_y());
+  context.canvas.dataset.battleUnitInfo = String(
+    engine._cc_engine_story_battle_unit_information_visible(),
+  );
+  context.canvas.dataset.battleUnitInfoSlot = String(
+    engine._cc_engine_story_battle_unit_information_slot(),
+  );
   context.canvas.dataset.battleActionMenu = String(
     engine._cc_engine_story_battle_action_menu_visible(),
   );

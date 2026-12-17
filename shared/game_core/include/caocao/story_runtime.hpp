@@ -147,6 +147,16 @@ class StoryRuntime {
   std::int32_t battle_actor_draw_x(std::int32_t slot) const noexcept;
   std::int32_t battle_actor_draw_y(std::int32_t slot) const noexcept;
   std::int32_t battle_actor_frame(std::int32_t slot) const noexcept;
+  bool battle_unit_information_visible() const noexcept;
+  std::int32_t battle_unit_information_slot() const noexcept;
+  std::int32_t battle_unit_information_x() const noexcept;
+  std::int32_t battle_unit_information_y() const noexcept;
+  std::int32_t battle_unit_information_terrain() const noexcept;
+  std::int32_t battle_unit_information_adaptation() const noexcept;
+  std::int32_t battle_unit_information_experience() const noexcept;
+  std::int32_t battle_unit_information_footer_kind() const noexcept;
+  const char* battle_unit_information_name() const noexcept;
+  std::int32_t battle_unit_information_name_size() const noexcept;
   bool battle_action_menu_visible() const noexcept {
     return battle_action_menu_visible_;
   }
@@ -369,7 +379,8 @@ class StoryRuntime {
   std::array<std::array<std::uint8_t, 0x1b>, 0x35> class_growth_{};
   std::array<std::array<std::uint8_t, 8>, 0x68> equipment_items_{};
   std::array<std::uint8_t, 0x35> class_movement_{};
-  std::array<std::array<std::uint8_t, 30>, 27> terrain_movement_{};
+  // 0x4AE4E0 rows contain 30 adaptation bytes followed by 30 movement costs.
+  std::array<std::array<std::uint8_t, 0x3c>, 27> terrain_movement_{};
   std::array<std::uint8_t, 0x35> class_attack_ranges_{};
   std::array<std::array<std::uint8_t, 70>, 68>
       effect_learning_{};
@@ -399,6 +410,7 @@ class StoryRuntime {
   std::int32_t battle_actor_draw_x_{0};
   std::int32_t battle_actor_draw_y_{0};
   std::int32_t battle_actor_frame_{0};
+  mutable std::array<char, 9> battle_unit_information_name_{};
   bool battle_action_menu_visible_{false};
   std::int32_t battle_action_menu_x_{0};
   std::int32_t battle_action_menu_y_{0};
