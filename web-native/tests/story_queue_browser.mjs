@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 
 const targetUrl = process.env.CAOCAO_WEB_URL ?? 'http://127.0.0.1:5175/';
+const scenarioLinks = JSON.parse(await readFile(
+  new URL('../../data/mappings/scenario-resource-links.json', import.meta.url),
+));
+const s01Link = scenarioLinks.find((entry) => entry.script === 'S_01.eex');
+assert.ok(s01Link);
 const browser = await chromium.launch({ headless: true });
 
 try {
@@ -225,9 +231,141 @@ try {
     storyQueueError: undefined,
     battleResourceError: undefined,
   });
+
+  const s01Entry = await page.evaluate(() => {
+    const { engine } = window.caocaoWebTarget;
+    let time = window.__caocaoStoryTestTime ?? performance.now();
+
+    const confirmParty = () => {
+      const required = engine._cc_engine_story_party_selection_required();
+      const candidateCount = engine._cc_engine_story_party_candidate_count();
+      for (let index = 0;
+           index < candidateCount &&
+           engine._cc_engine_story_party_selected_count() < required;
+           index += 1) {
+        if (engine._cc_engine_story_party_candidate_selected(index) === 0) {
+          engine._cc_engine_story_party_toggle(index);
+        }
+      }
+      const limit = engine._cc_engine_story_party_selection_limit();
+      for (let index = 0;
+           index < candidateCount &&
+           engine._cc_engine_story_party_confirm_enabled() === 0 &&
+           engine._cc_engine_story_party_selected_count() < limit;
+           index += 1) {
+        if (engine._cc_engine_story_party_candidate_selected(index) === 0) {
+          engine._cc_engine_story_party_toggle(index);
+        }
+      }
+      if (engine._cc_engine_story_party_confirm_enabled() !== 1 ||
+          engine._cc_engine_story_party_confirm() !== 1) {
+        throw new Error('S_01 party selection could not be confirmed');
+      }
+    };
+
+    for (let step = 0; step < 200000; step += 1) {
+      const unsupported = engine._cc_engine_story_unsupported_opcode();
+      if (unsupported >= 0 && unsupported !== 0xffff) {
+        throw new Error(`S_01 unsupported opcode ${unsupported} at step ${step}`);
+      }
+      if (engine._cc_engine_story_player_command_ready() === 1) {
+        window.__caocaoStoryTestTime = time;
+        break;
+      }
+      if (engine._cc_engine_story_choice_visible() === 1) {
+        time += 15 * 50;
+        engine._cc_engine_update(time);
+        engine._cc_engine_set_pointer(220, 204);
+        engine._cc_engine_pointer_down();
+        engine._cc_engine_pointer_up();
+        time += 100;
+        engine._cc_engine_update(time);
+      } else if (engine._cc_engine_story_party_selection_pending() === 1) {
+        confirmParty();
+        time += 100;
+        engine._cc_engine_update(time);
+      } else if (engine._cc_engine_story_dialogue_visible() === 1) {
+        engine._cc_engine_story_advance();
+        time += 50;
+        engine._cc_engine_update(time);
+      } else {
+        time += 50;
+        engine._cc_engine_update(time);
+      }
+      if (step === 199999) {
+        throw new Error(JSON.stringify({
+          unsupported: engine._cc_engine_story_unsupported_opcode(),
+          dialogue: engine._cc_engine_story_dialogue_visible(),
+          choice: engine._cc_engine_story_choice_visible(),
+          party: engine._cc_engine_story_party_selection_pending(),
+          ready: engine._cc_engine_story_player_command_ready(),
+          sceneMode: engine._cc_engine_story_scene_mode(),
+          round: engine._cc_engine_story_battle_round(),
+          phase: engine._cc_engine_story_battle_phase(),
+        }));
+      }
+    }
+
+    const width = engine._cc_engine_story_battle_width();
+    const height = engine._cc_engine_story_battle_height();
+    const occupied = new Map();
+    const live = [];
+    const actorCount = engine._cc_engine_story_battle_actor_count();
+    for (let slot = 0; slot < actorCount; slot += 1) {
+      if (engine._cc_engine_story_battle_actor_status(slot) !== 2) continue;
+      const x = engine._cc_engine_story_battle_actor_x(slot);
+      const y = engine._cc_engine_story_battle_actor_y(slot);
+      if (x < 0 || y < 0 || x >= width || y >= height) {
+        throw new Error(`S_01 live actor ${slot} is outside the map at ${x},${y}`);
+      }
+      const cell = `${x},${y}`;
+      if (occupied.has(cell)) {
+        throw new Error(
+          `S_01 live actors ${occupied.get(cell)} and ${slot} overlap at ${cell}`,
+        );
+      }
+      occupied.set(cell, slot);
+      if (engine._cc_engine_story_battle_occupancy(y * width + x) !== slot) {
+        throw new Error(`S_01 occupancy mismatch for live actor ${slot} at ${cell}`);
+      }
+      live.push({
+        slot,
+        x,
+        y,
+        unit: engine._cc_engine_story_battle_actor_unit(slot),
+        affiliation: engine._cc_engine_story_battle_actor_affiliation(slot),
+      });
+    }
+    if (live.length === 0) throw new Error('S_01 reached player control with no live actors');
+
+    return {
+      ready: engine._cc_engine_story_player_command_ready(),
+      unsupported: engine._cc_engine_story_unsupported_opcode(),
+      sceneMode: engine._cc_engine_story_scene_mode(),
+      pmapId: engine._cc_engine_story_pmap_resource(),
+      round: engine._cc_engine_story_battle_round(),
+      turnSide: engine._cc_engine_story_battle_turn_side(),
+      width,
+      height,
+      live,
+    };
+  });
+  assert.equal(s01Entry.ready, 1);
+  assert.equal(s01Entry.unsupported, -1);
+  assert.equal(s01Entry.sceneMode, 3);
+  assert.equal(s01Entry.pmapId, 1);
+  assert.equal(s01Entry.width, s01Link.width);
+  assert.equal(s01Entry.height, s01Link.height);
+  assert.ok(s01Entry.round >= 1);
+  assert.equal(s01Entry.turnSide, 0);
+  assert.ok(
+    s01Entry.live.some((actor) => actor.affiliation === 1),
+    JSON.stringify(s01Entry.live),
+  );
+  assert.ok(s01Entry.live.some((actor) => actor.affiliation === 2));
   assert.deepEqual(storyRequests, ['r_00.eex', 's_00.eex', 'r_01.eex', 's_01.eex']);
   assert.deepEqual(pageErrors, []);
-  console.log('PASS: browser automatically loaded and switched S_00, R_01 and S_01 resources');
+  console.log('PASS: browser switched S_00 -> R_01 -> S_01 and entered an intact battle');
 } finally {
   await browser.close();
 }
