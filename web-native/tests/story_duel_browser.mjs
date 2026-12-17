@@ -75,6 +75,8 @@ try {
       window: canvas.dataset.storyDuelWindow,
       phase: canvas.dataset.storyDuelPhase,
       stages: canvas.dataset.storyDuelStages,
+      portraits: canvas.dataset.storyDuelPortraits,
+      nameLayers: canvas.dataset.storyDuelNameLayers,
       active: engine._cc_engine_story_duel_active(),
       unsupported: engine._cc_engine_story_unsupported_opcode(),
       viewWidth: engine._cc_engine_story_battle_width(),
@@ -113,6 +115,11 @@ try {
   );
   assert.equal(result.opening.phase, '1');
   assert.equal(result.opening.stages, '0000');
+  assert.equal(result.opening.portraits, '24,24;536,280');
+  assert.equal(
+    result.opening.nameLayers,
+    '24:0,24:1,172:2,60:3;24:0,24:1,154:2,42:3',
+  );
   assert.equal(result.opening.active, 1);
   assert.equal(result.opening.unsupported, -1);
   assert.equal(result.left, '1000');

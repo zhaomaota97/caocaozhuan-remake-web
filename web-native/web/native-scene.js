@@ -335,6 +335,21 @@ let duelLogoLoadPromise = null;
 let duelLogoCanvas = null;
 let duelLogoCanvasPalette = null;
 
+// 0x443773 paints the actor name four times. Every 0x41ECF8 pass offsets the
+// text rectangle by its layer index before drawing the same glyph mask.
+const DUEL_NAME_LAYERS = Object.freeze([
+  Object.freeze([0x18, 0]),
+  Object.freeze([0x18, 1]),
+  Object.freeze([0xac, 2]),
+  Object.freeze([0x3c, 3]),
+]);
+const DUEL_NAME_LAYERS_RIGHT = Object.freeze([
+  Object.freeze([0x18, 0]),
+  Object.freeze([0x18, 1]),
+  Object.freeze([0x9a, 2]),
+  Object.freeze([0x2a, 3]),
+]);
+
 function ensureDuelLogoResource() {
   if (duelLogoIndices !== null) return Promise.resolve(duelLogoIndices);
   if (duelLogoLoadPromise !== null) return duelLogoLoadPromise;
@@ -3043,8 +3058,8 @@ export async function loadNativeScene(engine) {
           }
           context.drawImage(
             portraitCache.get(portraitIndex),
-            left + (side === 0 ? 0x18 : 0x1f8),
-            top + 0x18,
+            left + (side === 0 ? 0x18 : 0x218),
+            top + (side === 0 ? 0x18 : 0x118),
             0x40,
             0x50,
           );
@@ -3054,13 +3069,20 @@ export async function loadNativeScene(engine) {
         const plateX = side === 0 ? left + 0x78 : left + 0x1f8 - nameWidth;
         const plateY = side === 0 ? top + 0x20 : top + 0x120;
         drawDuelTextPlate(context, this, plateX, plateY, nameWidth, side);
-        const nameColor = side === 0 ? 0xac : 0x9a;
-        const nameRgb = nativePaletteRgb(activePalette, nameColor);
-        drawGlyphBytes(
-          context, this.nameFont, name, plateX + 0x10, plateY + 0x10,
-          `rgb(${nameRgb[0]},${nameRgb[1]},${nameRgb[2]})`,
-          Math.max(0, nameWidth - 0x20), this.nameFont.cellWidth, 16,
-        );
+        // 0x443773's mode-zero branch invokes 0x41ECF8 four times with the
+        // exact native palette/inset pairs. These are text outline passes, not
+        // rectangular border strokes.
+        const nameLayers = side === 0 ? DUEL_NAME_LAYERS : DUEL_NAME_LAYERS_RIGHT;
+        for (const [paletteIndex, inset] of nameLayers) {
+          const nameRgb = nativePaletteRgb(activePalette, paletteIndex);
+          drawGlyphBytes(
+            context, this.nameFont, name,
+            plateX + 0x10 + inset, plateY + 0x10 + inset,
+            `rgb(${nameRgb[0]},${nameRgb[1]},${nameRgb[2]})`,
+            Math.max(0, nameWidth - 0x20 - inset * 2),
+            this.nameFont.cellWidth, 16,
+          );
+        }
 
         const pointer = engine._cc_engine_story_duel_text(side);
         const size = engine._cc_engine_story_duel_text_size(side);
@@ -3099,6 +3121,13 @@ export async function loadNativeScene(engine) {
       context.canvas.dataset.storyDuelStages = [
         showLeft ? 1 : 0, showCenter ? 1 : 0, showRight ? 1 : 0, logo ? 1 : 0,
       ].join('');
+      context.canvas.dataset.storyDuelPortraits = [
+        `${0x18},${0x18}`, `${0x218},${0x118}`,
+      ].join(';');
+      context.canvas.dataset.storyDuelNameLayers = [
+        DUEL_NAME_LAYERS.map(([paletteIndex, inset]) => `${paletteIndex}:${inset}`).join(','),
+        DUEL_NAME_LAYERS_RIGHT.map(([paletteIndex, inset]) => `${paletteIndex}:${inset}`).join(','),
+      ].join(';');
       return true;
     },
     drawChapterBanner(context, engine, clientX, clientY) {
@@ -3806,18 +3835,9 @@ function drawDuelBorder(context, palette, left, top, right, bottom, bright = fal
   }
 }
 
-function drawDuelTextPlate(context, scene, x, y, width, side) {
+function drawDuelTextPlate(context, scene, x, y, width, _side) {
   const plateWidth = Math.max(0x40, width);
   drawPanel(context, scene, x, y, plateWidth, 0x40);
-  const layers = side === 0 ? [0x18, 0x15, 0x12] : [0x9a, 0x2a, 0x12];
-  for (let layer = 0; layer < layers.length; layer += 1) {
-    const rgb = nativePaletteRgb(scene.palette, layers[layer]);
-    context.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
-    context.fillRect(x + layer, y + layer, plateWidth - layer * 2, 1);
-    context.fillRect(x + layer, y + layer, 1, 0x40 - layer * 2);
-    context.fillRect(x + layer, y + 0x3f - layer, plateWidth - layer * 2, 1);
-    context.fillRect(x + plateWidth - 1 - layer, y + layer, 1, 0x40 - layer * 2);
-  }
 }
 
 function drawDialogue(context, engine, scene, clientX, clientY) {
