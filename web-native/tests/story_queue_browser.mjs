@@ -131,6 +131,18 @@ try {
         time += 50;
         engine._cc_engine_update(time);
       }
+      const liveByAffiliation = {};
+      for (let slot = 0;
+           slot < engine._cc_engine_story_battle_actor_count(); slot += 1) {
+        if (engine._cc_engine_story_battle_actor_status(slot) !== 2) continue;
+        const affiliation = engine._cc_engine_story_battle_actor_affiliation(slot);
+        (liveByAffiliation[affiliation] ??= []).push({
+          slot,
+          unit: engine._cc_engine_story_battle_actor_unit(slot),
+          x: engine._cc_engine_story_battle_actor_x(slot),
+          y: engine._cc_engine_story_battle_actor_y(slot),
+        });
+      }
       throw new Error(`${label} did not reach ${mode}: ${JSON.stringify({
         unsupported: engine._cc_engine_story_unsupported_opcode(),
         complete: engine._cc_engine_story_complete(),
@@ -156,6 +168,7 @@ try {
         condition: engine._cc_engine_story_battle_condition_visible(),
         queued: engine._cc_engine_queued_story_selector(),
         selector: engine._cc_engine_story_selector(),
+        liveByAffiliation,
       })}`);
     };
 
@@ -166,7 +179,7 @@ try {
            slot < engine._cc_engine_story_battle_actor_count();
            slot += 1) {
         if (engine._cc_engine_story_battle_actor_status(slot) !== 2 ||
-            engine._cc_engine_story_battle_actor_affiliation(slot) !== 2) continue;
+            engine._cc_engine_story_battle_actor_affiliation(slot) < 2) continue;
         if (engine._cc_engine_story_battle_test_begin_removal(slot, 0, 0) !== 1) {
           throw new Error(`${label} could not begin removal for hostile slot ${slot}`);
         }
@@ -1027,8 +1040,111 @@ try {
   assert.ok(s05Entry.live.some((actor) => actor.affiliation < 2));
   assert.ok(s05Entry.live.some((actor) => actor.affiliation === 2));
 
+  for (let nextScenario = 6; nextScenario <= 9; nextScenario += 1) {
+    const currentScenario = nextScenario - 1;
+    const currentLabel = `S_0${currentScenario}`;
+    const nextLabel = `S_0${nextScenario}`;
+    const rAsset = `R_0${nextScenario}.EEX`;
+    const sAsset = `${nextLabel}.EEX`;
+    const rSelector = nextScenario * 2;
+    const sSelector = rSelector + 1;
+    const sLink = scenarioLinks.find(
+      (entry) => entry.script === `${nextLabel}.eex`,
+    );
+    assert.ok(sLink, `${nextLabel} scenario link is missing`);
+
+    const victory = await page.evaluate(({
+      currentScenario, currentLabel, rAsset, rSelector,
+    }) => {
+      const { engine } = window.caocaoWebTarget;
+      if (currentScenario === 5) {
+        window.__caocaoSetFlag(100, 1);
+        window.__caocaoSetFlag(101, 1);
+      }
+      const removed = window.__caocaoRemoveHostiles(currentLabel);
+      window.__caocaoDriveStory('queue', `${currentLabel} victory`);
+      return {
+        removed,
+        selector: engine._cc_engine_queued_story_selector(),
+        asset: engine.UTF8ToString(engine._cc_engine_queued_story_asset()),
+        expectedSelector: rSelector,
+        expectedAsset: rAsset,
+      };
+    }, { currentScenario, currentLabel, rAsset, rSelector });
+    assert.ok(victory.removed.length > 0);
+    assert.equal(victory.selector, victory.expectedSelector);
+    assert.equal(victory.asset, victory.expectedAsset);
+
+    try {
+      await page.waitForFunction(({ rAsset, rSelector }) => {
+        const canvas = document.querySelector('#game-window');
+        const { engine } = window.caocaoWebTarget;
+        return canvas.dataset.storyAsset?.toLowerCase() === rAsset.toLowerCase() &&
+          engine._cc_engine_queued_story_selector() === -1 &&
+          engine._cc_engine_story_selector() === rSelector;
+      }, { rAsset, rSelector }, { timeout: 15000 });
+    } catch (error) {
+      const state = await page.evaluate(() => {
+        const canvas = document.querySelector('#game-window');
+        const { engine } = window.caocaoWebTarget;
+        return {
+          asset: canvas.dataset.storyAsset,
+          queueError: canvas.dataset.storyQueueError,
+          selector: engine._cc_engine_story_selector(),
+          queued: engine._cc_engine_queued_story_selector(),
+          unsupported: engine._cc_engine_story_unsupported_opcode(),
+        };
+      });
+      throw new Error(`${rAsset} did not load: ${JSON.stringify(state)}`, {
+        cause: error,
+      });
+    }
+
+    const storyTransition = await page.evaluate(({ sAsset, sSelector }) => {
+      const { engine } = window.caocaoWebTarget;
+      window.__caocaoDriveStory('queue', sAsset);
+      return {
+        selector: engine._cc_engine_queued_story_selector(),
+        asset: engine.UTF8ToString(engine._cc_engine_queued_story_asset()),
+        expectedSelector: sSelector,
+        expectedAsset: sAsset,
+      };
+    }, { sAsset, sSelector });
+    assert.equal(storyTransition.selector, storyTransition.expectedSelector);
+    assert.equal(storyTransition.asset, storyTransition.expectedAsset);
+
+    await page.waitForFunction(({ sAsset, sSelector, nextScenario }) => {
+      const canvas = document.querySelector('#game-window');
+      const { engine, scene } = window.caocaoWebTarget;
+      return canvas.dataset.storyAsset?.toLowerCase() === sAsset.toLowerCase() &&
+        engine._cc_engine_queued_story_selector() === -1 &&
+        engine._cc_engine_story_selector() === sSelector &&
+        engine._cc_engine_story_pmap_resource() === nextScenario &&
+        scene.battleMapId === nextScenario &&
+        canvas.dataset.battleMapReady === '1';
+    }, { sAsset, sSelector, nextScenario }, { timeout: 15000 });
+
+    const entry = await page.evaluate(({ nextLabel }) => {
+      window.__caocaoDriveStory('player', nextLabel);
+      return window.__caocaoBattleState(nextLabel);
+    }, { nextLabel });
+    assert.equal(entry.ready, 1);
+    assert.equal(entry.unsupported, -1);
+    assert.equal(entry.sceneMode, 3);
+    assert.equal(entry.pmapId, nextScenario);
+    assert.equal(entry.width, sLink.width);
+    assert.equal(entry.height, sLink.height);
+    assert.equal(entry.turnSide, 0);
+    assert.ok(entry.round >= 1);
+    assert.ok(entry.live.some((actor) => actor.affiliation < 2));
+    assert.ok(entry.live.some((actor) => actor.affiliation === 2));
+  }
+
   const battleEntryEvents = await page.evaluate(() => window.__battleEntryEvents);
-  for (const [selector, mapId] of [[1, 0], [3, 1], [5, 2], [7, 3], [9, 4], [11, 5]]) {
+  for (const [selector, mapId] of [
+    [1, 0], [3, 1], [5, 2], [7, 3], [9, 4], [11, 5],
+    [13, 6], [15, 7], [17, 8], [19, 9],
+  ]) {
     const active = battleEntryEvents.find((event) =>
       event.selector === selector &&
       event.active === '1' &&
@@ -1062,10 +1178,18 @@ try {
     's_04.eex',
     'r_05.eex',
     's_05.eex',
+    'r_06.eex',
+    's_06.eex',
+    'r_07.eex',
+    's_07.eex',
+    'r_08.eex',
+    's_08.eex',
+    'r_09.eex',
+    's_09.eex',
   ]);
   assert.deepEqual(pageErrors, []);
   console.log(
-    'PASS: browser switched S_00 -> R_01 -> S_01 -> R_02 -> S_02 -> R_03 -> S_03 -> R_04 -> S_04 -> R_05 -> S_05 ' +
+    'PASS: browser switched S_00 through S_09 across all queued R/S handoffs ' +
     'with persistent party state and intact battle occupancy',
   );
 } finally {
