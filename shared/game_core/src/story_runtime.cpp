@@ -3693,6 +3693,9 @@ void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
   chapter_banner_text_.clear();
   battle_opening_active_ = false;
   battle_opening_started_ms_ = 0;
+  script_actor_flash_active_ = false;
+  script_actor_flash_slot_ = -1;
+  script_actor_flash_started_ms_ = 0;
   chapter_phase_ = 0;
   battle_outcome_ = 0;
   battle_outcome_resolved_ = false;
@@ -3903,6 +3906,43 @@ void StoryRuntime::update_battle_opening(std::uint32_t now_ms) noexcept {
   }
 }
 
+void StoryRuntime::update_script_actor_flash(std::uint32_t now_ms) noexcept {
+  if (!script_actor_flash_active()) return;
+  if (static_cast<std::int32_t>(now_ms - script_actor_flash_started_ms_) <
+      static_cast<std::int32_t>(kScriptActorFlashDurationMs)) {
+    return;
+  }
+  script_actor_flash_active_ = false;
+  script_actor_flash_slot_ = -1;
+  if (started_ && !complete_ && !dialogue_visible_ && !choice_visible_ &&
+      !party_selection_pending_ && unsupported_opcode_ < 0 &&
+      !battle_condition_.active && !victory_reward_visible_ && !motion_.active &&
+      !ui_media_active()) {
+    run_until_block();
+  }
+}
+
+bool StoryRuntime::begin_script_actor_flash(std::uint16_t unit_id) noexcept {
+  if (scene_mode_ != 3) return false;
+  const auto found = std::find_if(
+      battle_actors_.begin(), battle_actors_.end(),
+      [unit_id](const StoryBattleActorState& actor) {
+        return actor.unit_id == unit_id && actor.status_class == 2;
+      });
+  if (found == battle_actors_.end()) return false;
+  reset_battle_interaction();
+  const auto steps = battle_camera_path(found->x, found->y, true);
+  if (!steps.empty()) {
+    battle_camera_x_ = steps.back().x;
+    battle_camera_y_ = steps.back().y;
+  }
+  script_actor_flash_slot_ =
+      static_cast<std::int32_t>(found - battle_actors_.begin());
+  script_actor_flash_started_ms_ = update_ms_;
+  script_actor_flash_active_ = true;
+  return true;
+}
+
 bool StoryRuntime::execute_segment_branch(std::int32_t segment,
                                           std::int32_t branch) noexcept {
   if (segment < 0 || branch < 0 ||
@@ -3990,6 +4030,10 @@ void StoryRuntime::update(std::uint32_t now_ms) noexcept {
     if (static_cast<std::int32_t>(now_ms - battle_condition_.next_tick_ms) >= 0) {
       advance_battle_condition_tick();
     }
+    return;
+  }
+  if (script_actor_flash_active()) {
+    update_script_actor_flash(now_ms);
     return;
   }
   if (battle_opening_active()) {
@@ -4650,6 +4694,16 @@ bool StoryRuntime::begin_battle_removal_for_testing(
     std::int32_t slot, std::uint8_t parameter1,
     std::uint8_t parameter2) noexcept {
   return begin_battle_removal(slot, parameter1, parameter2);
+}
+
+bool StoryRuntime::execute_actor_flash_92_for_testing(
+    std::uint16_t unit_id) noexcept {
+  Instruction instruction;
+  instruction.opcode = 92;
+  instruction.arguments = {{0x02, unit_id}};
+  unsupported_opcode_ = -1;
+  execute_instruction(instruction);
+  return unsupported_opcode_ < 0;
 }
 
 bool StoryRuntime::settle_battle_actor_stats_for_testing(
@@ -7106,6 +7160,18 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
       battle_opening_started_ms_ = update_ms_;
       reset_battle_interaction();
       return;
+    case 92: {
+      // 0x416E17 only acts in the live battle runtime. It rejects the
+      // parameter sentinel, resolves the first status-class-2 actor with this
+      // unit id, centers it, then alternates its actor cell three times.
+      const auto unit_id = argument_word(instruction, 0x02);
+      if (unit_id == 0x8000) {
+        unsupported_opcode_ = instruction.opcode;
+      } else if (unit_id != 0xffff && unit_id < 0x200) {
+        (void)begin_script_actor_flash(unit_id);
+      }
+      return;
+    }
     case 83:
       apply_retirement_83(instruction);
       return;

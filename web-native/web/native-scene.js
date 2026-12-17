@@ -3717,6 +3717,12 @@ function battleIdleFrame(direction, phase) {
   return group * 2 + (phase & 1);
 }
 
+function scriptActorFlashHidesSlot(engine, slot) {
+  if (engine._cc_engine_story_script_actor_flash_active() === 0) return false;
+  return engine._cc_engine_story_script_actor_flash_slot() === slot &&
+    engine._cc_engine_story_script_actor_flash_visible() === 0;
+}
+
 function drawBattlefield(context, engine, scene, clientX, clientY, storyActorIds) {
   const camera = {
     x: engine._cc_engine_story_battle_camera_x(),
@@ -3788,8 +3794,13 @@ function drawBattlefield(context, engine, scene, clientX, clientY, storyActorIds
   const removalTarget = removalPhase
     ? engine._cc_engine_story_battle_removal_slot()
     : -1;
+  const actorFlashHidden = [];
   for (let slot = 0; slot < engine._cc_engine_story_battle_actor_count(); slot += 1) {
     if (engine._cc_engine_story_battle_actor_status(slot) !== 2) continue;
+    if (scriptActorFlashHidesSlot(engine, slot)) {
+      actorFlashHidden.push(slot);
+      continue;
+    }
     if (attackPhase && (slot === attackSelected || slot === attackTarget)) continue;
     if (removalPhase && slot === removalTarget) continue;
     const unit = engine._cc_engine_story_battle_actor_unit(slot);
@@ -3811,6 +3822,11 @@ function drawBattlefield(context, engine, scene, clientX, clientY, storyActorIds
       frame: engine._cc_engine_story_battle_actor_frame(slot),
       frames,
     });
+  }
+  if (actorFlashHidden.length > 0) {
+    context.canvas.dataset.battleScriptActorFlashHidden = actorFlashHidden.join(',');
+  } else {
+    delete context.canvas.dataset.battleScriptActorFlashHidden;
   }
   actors.sort((left, right) => left.depth - right.depth);
   return actors;
@@ -3843,6 +3859,7 @@ function battleRemovalFlashStages(engine, index) {
 }
 
 function drawBattleIdleActor(context, engine, scene, slot, clientX, clientY, cameraX, cameraY) {
+  if (scriptActorFlashHidesSlot(engine, slot)) return false;
   const resource = engine._cc_engine_story_battle_actor_resource(slot);
   const frames = scene.getBattleActorBank(resource);
   if (!frames) return false;

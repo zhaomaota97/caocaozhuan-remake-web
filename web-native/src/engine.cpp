@@ -1444,6 +1444,26 @@ EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_battle_opening_text_size() noe
   return caocao::game::StoryRuntime::battle_opening_text_size();
 }
 
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_script_actor_flash_active() noexcept {
+  return g_application.story().script_actor_flash_active() ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_script_actor_flash_slot() noexcept {
+  return g_application.story().script_actor_flash_slot();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_script_actor_flash_visible() noexcept {
+  return g_application.story().script_actor_flash_visible() ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::uint32_t cc_engine_story_script_actor_flash_elapsed_ms() noexcept {
+  return g_application.story().script_actor_flash_elapsed_ms();
+}
+
+EMSCRIPTEN_KEEPALIVE std::uint32_t cc_engine_story_script_actor_flash_duration_ms() noexcept {
+  return caocao::game::StoryRuntime::script_actor_flash_duration_ms();
+}
+
 std::int32_t cc_engine_story_battle_camera_x() noexcept {
   return g_application.story().battle_camera_x();
 }
@@ -1785,6 +1805,14 @@ std::int32_t cc_engine_story_battle_test_set_actor_render_mode(
     std::int32_t slot, std::int32_t render_mode) noexcept {
   return g_application.story().set_battle_actor_render_mode_for_testing(
              slot, static_cast<std::uint8_t>(render_mode))
+             ? 1
+             : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_battle_test_execute_actor_flash_92(
+    std::int32_t unit_id) noexcept {
+  return g_application.story().execute_actor_flash_92_for_testing(
+             static_cast<std::uint16_t>(unit_id))
              ? 1
              : 0;
 }

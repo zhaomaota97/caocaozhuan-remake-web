@@ -302,6 +302,7 @@ class StoryRuntime {
                                         std::uint8_t parameter1,
                                         std::uint8_t parameter2) noexcept;
   bool settle_battle_actor_stats_for_testing(std::int32_t slot) noexcept;
+  bool execute_actor_flash_92_for_testing(std::uint16_t unit_id) noexcept;
   std::int32_t settle_battle_side_stats_for_testing(
       std::int32_t first_slot, std::int32_t slot_limit) noexcept;
   bool begin_enemy_turn_for_testing() noexcept;
@@ -347,6 +348,28 @@ class StoryRuntime {
   }
   const std::uint8_t* battle_opening_text() const noexcept;
   static std::int32_t battle_opening_text_size() noexcept;
+  // 0x416E17 toggles a battle actor for three 10+10 tick native passes after
+  // centering the viewport on it.
+  bool script_actor_flash_active() const noexcept {
+    return script_actor_flash_active_;
+  }
+  std::int32_t script_actor_flash_slot() const noexcept {
+    return script_actor_flash_slot_;
+  }
+  std::uint32_t script_actor_flash_elapsed_ms() const noexcept {
+    if (!script_actor_flash_active_) return 0;
+    const auto elapsed = update_ms_ - script_actor_flash_started_ms_;
+    return elapsed < kScriptActorFlashDurationMs
+               ? elapsed
+               : kScriptActorFlashDurationMs;
+  }
+  bool script_actor_flash_visible() const noexcept {
+    if (!script_actor_flash_active_) return true;
+    return (script_actor_flash_elapsed_ms() / kScriptActorFlashHalfMs) % 2 == 0;
+  }
+  static constexpr std::uint32_t script_actor_flash_duration_ms() noexcept {
+    return kScriptActorFlashDurationMs;
+  }
   std::int32_t chapter_banner_phase() const noexcept {
     return chapter_banner_phase_;
   }
@@ -865,8 +888,11 @@ class StoryRuntime {
   void run_until_block() noexcept;
   void update_chapter_banner(std::uint32_t now_ms) noexcept;
   void update_battle_opening(std::uint32_t now_ms) noexcept;
+  void update_script_actor_flash(std::uint32_t now_ms) noexcept;
+  bool begin_script_actor_flash(std::uint16_t unit_id) noexcept;
   bool presentation_overlay_active() const noexcept {
-    return chapter_banner_active() || battle_opening_active_;
+    return chapter_banner_active() || battle_opening_active() ||
+           script_actor_flash_active_;
   }
   bool branch_matches(const std::vector<Instruction>& predicates) noexcept;
   bool enter_conditional(const Node& node, ExecutionFrame* frame) noexcept;
@@ -1115,6 +1141,12 @@ class StoryRuntime {
   static constexpr std::uint32_t kBattleOpeningDurationMs = 20u * 50u;
   bool battle_opening_active_{false};
   std::uint32_t battle_opening_started_ms_{0};
+  static constexpr std::uint32_t kScriptActorFlashHalfMs = 10u * 50u;
+  static constexpr std::uint32_t kScriptActorFlashDurationMs =
+      6u * kScriptActorFlashHalfMs;
+  bool script_actor_flash_active_{false};
+  std::int32_t script_actor_flash_slot_{-1};
+  std::uint32_t script_actor_flash_started_ms_{0};
   std::int32_t battle_outcome_{0};
   bool battle_outcome_resolved_{false};
   std::uint8_t battle_state_byte_{0};
