@@ -55,6 +55,11 @@ try {
       time += 50;
       engine._cc_engine_update(time);
     }
+    for (let step = 0; step < 30000 && engine._cc_engine_story_dialogue_visible(); step += 1) {
+      engine._cc_engine_story_advance();
+      time += 50;
+      engine._cc_engine_update(time);
+    }
     render();
   }, [...s00]);
 

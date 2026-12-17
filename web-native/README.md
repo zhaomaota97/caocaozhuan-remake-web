@@ -36,6 +36,12 @@ story toolbar/dialogue panel and the first battlefield presentation. Battle
 interaction includes terrain-aware movement reachability, target-shape attack
 ranges, the native movement hatch, `MARK.E5` attack/hover cells, camera state,
 per-step movement animation and right-button movement cancellation.
+The post-move resource-279 action menu is also native-driven: it waits for the
+movement transaction, uses the extracted normal/hover/pressed control art,
+consumes input while open, supports right-button restoration and the Wait
+command, and synchronizes the actor's `+0x0D` acted flag before returning to
+the battlefield. Strategy eligibility is derived from the extracted native
+effect-learning table.
 
 ## Build and verify
 
@@ -57,8 +63,9 @@ Open `http://127.0.0.1:5175/`.
 
 The startup transaction, application menu, R_00 opening story, S_00 scenario
 setup and initial battle selection path above are implemented. The post-move
-action menu, combat resolution and its information panels, later scenarios,
-full modal controllers, save/load and the remaining resource-backed effects
-are not yet ported into this target. They must be added to `shared/game_core`;
-they must not be reimplemented in JavaScript or copied from the previous Web
-code.
+action menu is implemented for its top-level Attack, Strategy, Item, Wait and
+Cancel states. Attack/strategy/item child dialogs, combat resolution and its
+information panels, later scenarios, full modal controllers, save/load and the
+remaining resource-backed effects are not yet ported into this target. They
+must be added to `shared/game_core`; they must not be reimplemented in
+JavaScript or copied from the previous Web code.

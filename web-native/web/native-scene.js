@@ -277,6 +277,17 @@ export async function loadNativeScene(engine) {
   } finally {
     engine._free(battleDataPointer);
   }
+  const effectLearning = await loadBytes('effect-learning.bin');
+  const effectLearningPointer = engine._malloc(effectLearning.length);
+  try {
+    engine.HEAPU8.set(effectLearning, effectLearningPointer);
+    if (engine._cc_engine_story_load_effect_learning(
+      effectLearningPointer,
+      effectLearning.length,
+    ) === 0) throw new Error('Unable to load native effect-learning table');
+  } finally {
+    engine._free(effectLearningPointer);
+  }
   engine._cc_engine_story_set_battle_map(20, 20);
   const terrain = await loadBytes('S_00-terrain.bin');
   if (terrain.length < 4) throw new Error('S_00 terrain header is truncated');
@@ -336,6 +347,7 @@ export async function loadNativeScene(engine) {
   };
   let battleMap = null;
   let battleResourcesPromise = null;
+  let actionMenu = null;
   const unitMovementResources = new Map();
   const battleActorBankCache = new Map();
   const getBattleActorBank = (resource) => {
@@ -352,15 +364,39 @@ export async function loadNativeScene(engine) {
   const ensureBattleResources = () => {
     if (battleMap) return Promise.resolve(true);
     if (!battleResourcesPromise) {
+      const actionMenuControls = [
+        ['507', 'normal'], ['507', 'disabled'], ['507', 'hover'], ['507', 'pressed'],
+        ['508', 'normal'], ['508', 'disabled'], ['508', 'hover'], ['508', 'pressed'],
+        ['509', 'normal'], ['509', 'disabled'], ['509', 'hover'], ['509', 'pressed'],
+        ['50B', 'normal'], ['50B', 'disabled'], ['50B', 'hover'], ['50B', 'pressed'],
+      ];
       battleResourcesPromise = Promise.all([
         loadImageAsset('battle-map-00.png'),
         Promise.all(UNIT_MOV_RESOURCES.map(async (resource) => [
           resource,
           await loadBytes(`Unit_mov/resource_${String(resource).padStart(4, '0')}.bin`),
         ])),
-      ]).then(([map, entries]) => {
+        loadImageAsset('action-menu/client.png'),
+        Promise.all(actionMenuControls.map(([control, state]) =>
+          loadImageAsset(`action-menu/control-${control}-${state}.png`))),
+        Promise.all([
+          loadImageAsset('action-menu/control-2-hover-full.png'),
+          loadImageAsset('action-menu/control-2-pressed-full.png'),
+        ]),
+      ]).then(([map, entries, menuClient, menuControls, menuCancel]) => {
         battleMap = map;
         for (const [resource, bytes] of entries) unitMovementResources.set(resource, bytes);
+        const controls = new Map();
+        actionMenuControls.forEach(([control, state], index) => {
+          if (!controls.has(control)) controls.set(control, {});
+          controls.get(control)[state] = menuControls[index];
+        });
+        actionMenu = {
+          client: menuClient,
+          controls,
+          cancelHover: menuCancel[0],
+          cancelPressed: menuCancel[1],
+        };
         return true;
       }).catch((error) => {
         battleResourcesPromise = null;
@@ -374,6 +410,9 @@ export async function loadNativeScene(engine) {
     background: tileMajorCanvas(mmap, 640, 400, palette),
     get battleMap() {
       return battleMap;
+    },
+    get actionMenu() {
+      return actionMenu;
     },
     ensureBattleResources,
     panelTile: indexedTile(mark, 0x18dc0, 48, 48, palette, 0),
@@ -670,9 +709,17 @@ function drawBattlefield(context, engine, scene, clientX, clientY, storyActorIds
         if (engine._cc_engine_story_battle_move_cell(index) !== 0) {
           context.drawImage(scene.moveHatch, drawX, drawY);
         }
-        if (engine._cc_engine_story_battle_attack_cell(index) !== 0) {
-          context.drawImage(scene.attackCursor, drawX, drawY);
-        }
+      }
+    }
+  }
+  if (battlePhase === 1 || battlePhase === 4) {
+    for (let y = 0; y < battleHeight; y += 1) {
+      for (let x = 0; x < battleWidth; x += 1) {
+        const index = y * battleWidth + x;
+        if (engine._cc_engine_story_battle_attack_cell(index) === 0) continue;
+        const drawX = clientX + x * BATTLE_TILE - camera.x;
+        const drawY = clientY + 40 + y * BATTLE_TILE - camera.y;
+        context.drawImage(scene.attackCursor, drawX, drawY);
       }
     }
   }
@@ -712,6 +759,48 @@ function drawBattlefield(context, engine, scene, clientX, clientY, storyActorIds
   }
   actors.sort((left, right) => left.depth - right.depth);
   return actors;
+}
+
+function drawBattleActionMenu(context, engine, scene, clientX, clientY) {
+  if (engine._cc_engine_story_battle_action_menu_visible() === 0 || !scene.actionMenu) return;
+  const x = clientX + engine._cc_engine_story_battle_action_menu_x();
+  const y = clientY + engine._cc_engine_story_battle_action_menu_y();
+  const hovered = engine._cc_engine_story_battle_action_menu_hovered();
+  const pressed = engine._cc_engine_story_battle_action_menu_pressed();
+  context.save();
+  context.imageSmoothingEnabled = false;
+  // Native borderless dialog frame: 89x122 outer, 83x116 client at (3,3).
+  context.fillStyle = '#e3e3e3';
+  context.fillRect(x, y, 89, 122);
+  context.fillStyle = '#ffffff';
+  context.fillRect(x + 1, y + 1, 87, 120);
+  context.fillStyle = '#f0f0f0';
+  context.fillRect(x + 2, y + 2, 85, 118);
+  context.fillStyle = '#696969';
+  context.fillRect(x + 88, y + 1, 1, 120);
+  context.fillStyle = '#7f7f7f';
+  context.fillRect(x + 1, y + 121, 87, 1);
+  context.drawImage(scene.actionMenu.client, x + 3, y + 3);
+  const controls = [
+    [0x507, '507', 2], [0x508, '508', 23],
+    [0x509, '509', 44], [0x50b, '50B', 69],
+  ];
+  for (const [control, key, top] of controls) {
+    const enabled = engine._cc_engine_story_battle_action_menu_enabled(control) !== 0;
+    let state = 'normal';
+    if (!enabled) state = 'disabled';
+    else if (pressed === control) state = 'pressed';
+    else if (hovered === control) state = 'hover';
+    const source = scene.actionMenu.controls.get(key)?.[state];
+    if (source) context.drawImage(source, 0, 0, 83, 21, x + 3, y + 3 + top, 83, 21);
+  }
+  if (hovered === 2 || pressed === 2) {
+    const full = pressed === 2
+      ? scene.actionMenu.cancelPressed
+      : scene.actionMenu.cancelHover;
+    if (full) context.drawImage(full, 0, 95, 83, 21, x + 3, y + 98, 83, 21);
+  }
+  context.restore();
 }
 
 export function drawNativeScene(context, engine, scene, clientX, clientY) {
@@ -778,6 +867,7 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
     }
   }
   context.restore();
+  drawBattleActionMenu(context, engine, scene, clientX, clientY);
   context.canvas.dataset.sceneMode = String(sceneMode);
   context.canvas.dataset.battleActors = String(battleActors.length);
   context.canvas.dataset.battleMapReady = scene.battleMap ? '1' : '0';
@@ -786,6 +876,13 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
   context.canvas.dataset.battleCameraY = String(engine._cc_engine_story_battle_camera_y());
   context.canvas.dataset.battleHoverX = String(engine._cc_engine_story_battle_hover_x());
   context.canvas.dataset.battleHoverY = String(engine._cc_engine_story_battle_hover_y());
+  context.canvas.dataset.battleActionMenu = String(
+    engine._cc_engine_story_battle_action_menu_visible(),
+  );
+  context.canvas.dataset.battleActionHover = String(
+    engine._cc_engine_story_battle_action_menu_hovered(),
+  );
+  context.canvas.dataset.battleActionMenuReady = scene.actionMenu ? '1' : '0';
   drawDialogue(context, engine, scene, clientX, clientY);
   drawChoice(context, engine, scene, clientX, clientY);
 }

@@ -402,6 +402,14 @@ std::int32_t cc_engine_story_load_battle_data(const std::uint8_t* data,
              : 0;
 }
 
+std::int32_t cc_engine_story_load_effect_learning(
+    const std::uint8_t* data, std::int32_t size) noexcept {
+  return g_application.story().load_effect_learning(
+             data, static_cast<std::size_t>(size))
+             ? 1
+             : 0;
+}
+
 void cc_engine_story_set_battle_map(std::uint16_t width,
                                     std::uint16_t height) noexcept {
   g_application.story().set_battle_map(width, height);
@@ -549,6 +557,33 @@ std::int32_t cc_engine_story_battle_actor_draw_y(std::int32_t slot) noexcept {
 
 std::int32_t cc_engine_story_battle_actor_frame(std::int32_t slot) noexcept {
   return g_application.story().battle_actor_frame(slot);
+}
+
+std::int32_t cc_engine_story_battle_action_menu_visible() noexcept {
+  return g_application.story().battle_action_menu_visible() ? 1 : 0;
+}
+
+std::int32_t cc_engine_story_battle_action_menu_x() noexcept {
+  return g_application.story().battle_action_menu_x();
+}
+
+std::int32_t cc_engine_story_battle_action_menu_y() noexcept {
+  return g_application.story().battle_action_menu_y();
+}
+
+std::int32_t cc_engine_story_battle_action_menu_hovered() noexcept {
+  return g_application.story().battle_action_menu_hovered();
+}
+
+std::int32_t cc_engine_story_battle_action_menu_pressed() noexcept {
+  return g_application.story().battle_action_menu_pressed();
+}
+
+std::int32_t cc_engine_story_battle_action_menu_enabled(
+    std::int32_t control_id) noexcept {
+  return g_application.story().battle_action_menu_control_enabled(control_id)
+             ? 1
+             : 0;
 }
 
 void cc_engine_story_pointer_secondary() noexcept {

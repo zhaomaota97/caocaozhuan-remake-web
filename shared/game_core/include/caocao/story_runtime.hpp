@@ -100,6 +100,7 @@ class StoryRuntime {
   bool load(const std::uint8_t* data, std::size_t size, std::string* error = nullptr);
   bool load_battle_data(const std::uint8_t* data, std::size_t size,
                         std::string* error = nullptr);
+  bool load_effect_learning(const std::uint8_t* data, std::size_t size) noexcept;
   void set_battle_map(std::uint16_t width, std::uint16_t height) noexcept;
   bool load_battle_terrain(const std::uint8_t* data, std::size_t size,
                            std::uint16_t width, std::uint16_t height) noexcept;
@@ -146,6 +147,18 @@ class StoryRuntime {
   std::int32_t battle_actor_draw_x(std::int32_t slot) const noexcept;
   std::int32_t battle_actor_draw_y(std::int32_t slot) const noexcept;
   std::int32_t battle_actor_frame(std::int32_t slot) const noexcept;
+  bool battle_action_menu_visible() const noexcept {
+    return battle_action_menu_visible_;
+  }
+  std::int32_t battle_action_menu_x() const noexcept { return battle_action_menu_x_; }
+  std::int32_t battle_action_menu_y() const noexcept { return battle_action_menu_y_; }
+  std::int32_t battle_action_menu_hovered() const noexcept {
+    return battle_action_menu_hovered_;
+  }
+  std::int32_t battle_action_menu_pressed() const noexcept {
+    return battle_action_menu_pressed_;
+  }
+  bool battle_action_menu_control_enabled(std::int32_t control_id) const noexcept;
   std::uint32_t scenario_record_unit_id(std::int32_t index) const noexcept;
   std::uint32_t party_identity(std::int32_t index) const noexcept;
   bool party_selection_pending() const noexcept { return party_selection_pending_; }
@@ -269,6 +282,10 @@ class StoryRuntime {
   void select_battle_actor(std::int32_t slot) noexcept;
   void begin_battle_movement(std::int32_t x, std::int32_t y) noexcept;
   void finish_battle_movement_step() noexcept;
+  void rebuild_battle_attack_cells(std::int32_t slot) noexcept;
+  bool battle_actor_can_attack(std::int32_t slot) const noexcept;
+  bool battle_actor_can_use_strategy(std::int32_t slot) const noexcept;
+  void prepare_battle_action_menu() noexcept;
   void cancel_battle_interaction() noexcept;
   std::uint8_t battle_movement_budget(std::int32_t slot) const noexcept;
   std::uint8_t battle_terrain_cost(std::int32_t slot,
@@ -354,6 +371,9 @@ class StoryRuntime {
   std::array<std::uint8_t, 0x35> class_movement_{};
   std::array<std::array<std::uint8_t, 30>, 27> terrain_movement_{};
   std::array<std::uint8_t, 0x35> class_attack_ranges_{};
+  std::array<std::array<std::uint8_t, 70>, 68>
+      effect_learning_{};
+  bool effect_learning_loaded_{false};
   std::array<std::vector<std::array<std::int8_t, 2>>, 16> target_shapes_{};
   std::array<bool, 16> target_shape_full_{};
   std::vector<std::uint8_t> battle_occupancy_;
@@ -379,6 +399,11 @@ class StoryRuntime {
   std::int32_t battle_actor_draw_x_{0};
   std::int32_t battle_actor_draw_y_{0};
   std::int32_t battle_actor_frame_{0};
+  bool battle_action_menu_visible_{false};
+  std::int32_t battle_action_menu_x_{0};
+  std::int32_t battle_action_menu_y_{0};
+  std::int32_t battle_action_menu_hovered_{-1};
+  std::int32_t battle_action_menu_pressed_{-1};
   std::uint32_t battle_next_tick_ms_{0};
   std::uint16_t battle_width_{0};
   std::uint16_t battle_height_{0};
