@@ -273,6 +273,20 @@ for (let tick = 1; tick <= 128; tick += 1) {
 }
 assert.equal(engine._cc_engine_story_dialogue_visible(), 1);
 assert.equal(engine._cc_engine_story_actor_count(), 0);
+const storyTextDecoder = new TextDecoder("gbk");
+const dialogueSpeaker = () => {
+  const pointer = engine._cc_engine_story_dialogue_speaker();
+  const size = engine._cc_engine_story_dialogue_speaker_size();
+  return storyTextDecoder.decode(engine.HEAPU8.subarray(pointer, pointer + size));
+};
+assert.equal(dialogueSpeaker(), "士兵", "0x41EEC0 resolves named staff records");
+assert.equal(engine._cc_engine_story_dialogue_portrait(), 180);
+assert.equal(engine._cc_engine_story_dialogue_pane_right(), 1);
+engine._cc_engine_story_advance();
+assert.equal(dialogueSpeaker(), "曹操", "0x407757 strips source-name digits");
+assert.equal(engine._cc_engine_story_dialogue_portrait(), 0);
+assert.equal(engine._cc_engine_story_dialogue_pane_right(), 0,
+  "character zero forces the native left pane");
 assert.deepEqual(
   Array.from({ length: 4 }, (_, index) => [
     engine._cc_engine_story_map_effect_identity(index),
@@ -295,7 +309,7 @@ assert.equal(
   new TextDecoder("gbk").decode(
     engine.HEAPU8.subarray(dialogueStart, dialogueStart + dialogueLength),
   ),
-  "队长，咱们得快点！",
+  "我知道！",
 );
 
 assert.equal(engine._cc_engine_take_audio(), 1);

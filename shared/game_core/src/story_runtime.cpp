@@ -3469,7 +3469,8 @@ void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
   battle_outcome_resolved_ = false;
   scene_ready_ = false;
   dialogue_visible_ = false;
-  dialogue_left_pane_ = false;
+  dialogue_left_pane_ = true;
+  dialogue_last_speaker_unit_ = 0xffff;
   unsupported_opcode_ = -1;
   scene_mode_ = 0;
   map_resource_ = 0;
@@ -7376,33 +7377,42 @@ std::uint16_t StoryRuntime::resource_for_unit(std::uint16_t unit_id) noexcept {
 }
 
 std::uint16_t StoryRuntime::unit_for_speaker(const std::string& speaker) noexcept {
-  if (speaker.rfind(std::string("\xCA\xBF\xB1\xF8", 4), 0) == 0) {
-    int value = 0;
-    bool has_digits = false;
-    for (const char character : speaker.substr(4)) {
-      if (!is_ascii_digit(character)) continue;
-      has_digits = true;
-      value = value * 10 + (character - '0');
+  // 0x41EEC0 scans all 512 character records and compares the NUL-terminated
+  // source name at +8 byte-for-byte.
+  for (std::size_t index = 0; index < characters_.size(); ++index) {
+    const auto& character = characters_[index];
+    std::size_t length = 0;
+    while (length < 0x2f && character[8 + length] != 0) ++length;
+    if (length != speaker.size()) continue;
+    bool matches = true;
+    for (std::size_t offset = 0; offset < length; ++offset) {
+      if (character[8 + offset] !=
+          static_cast<std::uint8_t>(speaker[offset])) {
+        matches = false;
+        break;
+      }
     }
-    if (has_digits) return static_cast<std::uint16_t>(180 + value);
+    if (matches) return static_cast<std::uint16_t>(index);
   }
-  if (speaker == std::string("\xB2\xDC\xB2\xD9", 4)) return 0;
-  if (speaker == std::string("\xBB\xC6\xBD\xED\xBE\xFC", 6)) return 157;
   return 0xffff;
 }
 
-std::uint16_t StoryRuntime::portrait_for_unit(std::uint16_t unit_id) noexcept {
-  switch (unit_id) {
-    case 0:
-      return 0;
-    case 157:
-      return 173;
-    case 181:
-    case 182:
-      return 180;
-    default:
-      return unit_id < 228 ? unit_id : 0;
-  }
+std::uint16_t StoryRuntime::portrait_for_unit(std::uint16_t unit_id) const noexcept {
+  if (unit_id >= characters_.size()) return 0;
+  const auto& character = characters_[unit_id];
+  // 0x4075A7 selects FACE.E5 from the character record. Cao Cao has the
+  // chapter-dependent portrait zero/base branch; other records use the
+  // stored portrait dword at +4 plus the native +7 bias.
+  const auto identity = static_cast<std::uint16_t>(
+      (static_cast<std::uint16_t>(character[0]) |
+       (static_cast<std::uint16_t>(character[1]) << 8)) &
+      0x0fffu);
+  if (identity == 0) return chapter_phase_ < 2 ? 0 : 4;
+  const auto stored = static_cast<std::uint32_t>(character[4]) |
+                      (static_cast<std::uint32_t>(character[5]) << 8) |
+                      (static_cast<std::uint32_t>(character[6]) << 16) |
+                      (static_cast<std::uint32_t>(character[7]) << 24);
+  return static_cast<std::uint16_t>(stored + 7u);
 }
 
 void StoryRuntime::begin_dialogue(const std::string& raw) noexcept {
@@ -7492,12 +7502,28 @@ void StoryRuntime::select_dialogue_line(std::size_t index) noexcept {
   if (index >= dialogue_lines_.size()) return;
   dialogue_index_ = index;
   const auto& line = dialogue_lines_[index];
-  display_speaker_.clear();
-  for (const char character : line.speaker) {
-    if (!is_ascii_digit(character)) display_speaker_.push_back(character);
-  }
   const auto unit = unit_for_speaker(line.speaker);
+  // 0x42D5F1 toggles the horizontal pane whenever the resolved character
+  // record changes, and forces the left pane for character zero.
+  if (dialogue_last_speaker_unit_ != unit) {
+    dialogue_left_pane_ = !dialogue_left_pane_;
+    dialogue_last_speaker_unit_ = unit;
+  }
+  if (unit == 0) dialogue_left_pane_ = true;
   dialogue_portrait_ = portrait_for_unit(unit);
+  display_speaker_.clear();
+  if (unit < characters_.size()) {
+    const auto& character = characters_[unit];
+    // 0x407757 copies the source name at +8 to the display buffer at +0x37,
+    // omitting ASCII digits and stopping after fifteen bytes.
+    for (std::size_t offset = 8;
+         offset < character.size() && character[offset] != 0 &&
+         display_speaker_.size() < 15;
+         ++offset) {
+      const auto value = static_cast<char>(character[offset]);
+      if (!is_ascii_digit(value)) display_speaker_.push_back(value);
+    }
+  }
 }
 
 void StoryRuntime::advance_dialogue() noexcept {

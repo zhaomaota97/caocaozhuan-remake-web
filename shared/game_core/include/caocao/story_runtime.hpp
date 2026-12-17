@@ -1000,8 +1000,8 @@ class StoryRuntime {
   static void project_actor(StoryActorState* actor) noexcept;
   static void project_story_map_effect(StoryMapEffectState* effect) noexcept;
   static std::uint16_t resource_for_unit(std::uint16_t unit_id) noexcept;
-  static std::uint16_t unit_for_speaker(const std::string& speaker) noexcept;
-  static std::uint16_t portrait_for_unit(std::uint16_t unit_id) noexcept;
+  std::uint16_t unit_for_speaker(const std::string& speaker) noexcept;
+  std::uint16_t portrait_for_unit(std::uint16_t unit_id) const noexcept;
   static std::uint32_t argument_word(const Instruction& instruction, std::uint16_t tag,
                                      std::size_t occurrence = 0) noexcept;
   static const std::string* argument_string(const Instruction& instruction) noexcept;
@@ -1232,6 +1232,7 @@ class StoryRuntime {
   std::vector<DialogueLine> dialogue_lines_;
   std::size_t dialogue_index_{0};
   std::int32_t dialogue_portrait_{0};
+  std::uint16_t dialogue_last_speaker_unit_{0xffff};
   std::string display_speaker_;
 };
 

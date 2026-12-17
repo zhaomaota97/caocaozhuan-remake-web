@@ -1308,6 +1308,12 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
   // PMAP.E5 is a resident native resource, not part of the save page. Loading
   // a story snapshot must not discard the resource already supplied by the
   // scene host, because subsequent 0x429266 paths depend on its dimensions.
+  staged.dialogue_last_speaker_unit_ =
+      staged.dialogue_visible_ &&
+              staged.dialogue_index_ < staged.dialogue_lines_.size()
+          ? staged.unit_for_speaker(
+                staged.dialogue_lines_[staged.dialogue_index_].speaker)
+          : 0xffff;
   staged.pmap_ = pmap_;
   staged.pmap_width_ = pmap_width_;
   staged.pmap_height_ = pmap_height_;
