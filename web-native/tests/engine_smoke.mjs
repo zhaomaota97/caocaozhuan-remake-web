@@ -399,6 +399,48 @@ assert.match(scenarioText, /胜利条件/);
 assert.match(scenarioText, /击毙张宝和张梁/);
 assert.match(scenarioText, /回合数超过20/);
 
+assert.equal(engine._cc_engine_top_menu_open_root(), -1);
+assert.deepEqual(
+  Array.from(
+    engine.HEAPU8.subarray(
+      engine._cc_engine_top_menu_label(0),
+      engine._cc_engine_top_menu_label(0) + engine._cc_engine_top_menu_label_size(0),
+    ),
+  ),
+  [0xce, 0xc4, 0xbc, 0xfe],
+);
+assert.equal(engine._cc_engine_top_menu_item_count(0), 4);
+assert.equal(engine._cc_engine_top_menu_item_command(0, 0), 102);
+assert.equal(engine._cc_engine_top_menu_item_command(0, 1), 101);
+assert.equal(engine._cc_engine_top_menu_item_state(0, 2), 3);
+assert.equal(engine._cc_engine_top_menu_popup_width(0), 140);
+engine._cc_engine_set_pointer(20, -10);
+engine._cc_engine_pointer_down();
+engine._cc_engine_pointer_up();
+assert.equal(engine._cc_engine_top_menu_open_root(), 0);
+engine._cc_engine_set_pointer(20, 10);
+assert.equal(engine._cc_engine_top_menu_hovered_item(), 0);
+engine._cc_engine_pointer_down();
+engine._cc_engine_pointer_up();
+assert.equal(engine._cc_engine_take_command(), 102);
+assert.equal(engine._cc_engine_top_menu_open_root(), -1);
+
+engine._cc_engine_set_pointer(50, -10);
+engine._cc_engine_pointer_down();
+engine._cc_engine_pointer_up();
+assert.equal(engine._cc_engine_top_menu_open_root(), 1);
+engine._cc_engine_set_pointer(50, 30);
+assert.equal(engine._cc_engine_top_menu_hovered_item(), 1);
+engine._cc_engine_pointer_down();
+engine._cc_engine_pointer_up();
+assert.equal(engine._cc_engine_take_command(), 0);
+assert.equal(engine._cc_engine_top_menu_open_root(), 1);
+engine._cc_engine_set_pointer(300, 200);
+engine._cc_engine_pointer_down();
+engine._cc_engine_pointer_up();
+assert.equal(engine._cc_engine_top_menu_open_root(), -1);
+console.log("PASS: native APPMENU roots, popup geometry and command dispatch");
+
 const aiBefore = Array.from({ length: 115 }, (_, slot) => ({
   slot,
   status: engine._cc_engine_story_battle_actor_status(slot),

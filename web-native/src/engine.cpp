@@ -93,6 +93,102 @@ const char* cc_engine_top_menu_label(std::int32_t index) noexcept {
   return g_application.top_menu_label(index);
 }
 
+std::int32_t cc_engine_top_menu_label_size(std::int32_t index) noexcept {
+  return g_application.top_menu_label_size(index);
+}
+
+std::int32_t cc_engine_top_menu_open_root() noexcept {
+  return g_application.top_menu_open_root();
+}
+
+std::int32_t cc_engine_top_menu_hovered_root() noexcept {
+  return g_application.top_menu_hovered_root();
+}
+
+std::int32_t cc_engine_top_menu_hovered_item() noexcept {
+  return g_application.top_menu_hovered_item();
+}
+
+std::int32_t cc_engine_top_menu_pressed_item() noexcept {
+  return g_application.top_menu_pressed_item();
+}
+
+std::int32_t cc_engine_top_menu_root_x(std::int32_t index) noexcept {
+  return g_application.top_menu_root_rect(index).x;
+}
+
+std::int32_t cc_engine_top_menu_root_y(std::int32_t index) noexcept {
+  return g_application.top_menu_root_rect(index).y;
+}
+
+std::int32_t cc_engine_top_menu_root_width(std::int32_t index) noexcept {
+  return g_application.top_menu_root_rect(index).width;
+}
+
+std::int32_t cc_engine_top_menu_root_height(std::int32_t index) noexcept {
+  return g_application.top_menu_root_rect(index).height;
+}
+
+std::int32_t cc_engine_top_menu_popup_x(std::int32_t root) noexcept {
+  return g_application.top_menu_popup_rect(root).x;
+}
+
+std::int32_t cc_engine_top_menu_popup_y(std::int32_t root) noexcept {
+  return g_application.top_menu_popup_rect(root).y;
+}
+
+std::int32_t cc_engine_top_menu_popup_width(std::int32_t root) noexcept {
+  return g_application.top_menu_popup_rect(root).width;
+}
+
+std::int32_t cc_engine_top_menu_popup_height(std::int32_t root) noexcept {
+  return g_application.top_menu_popup_rect(root).height;
+}
+
+std::int32_t cc_engine_top_menu_item_count(std::int32_t root) noexcept {
+  return g_application.top_menu_item_count(root);
+}
+
+std::int32_t cc_engine_top_menu_item_x(std::int32_t root,
+                                       std::int32_t index) noexcept {
+  return g_application.top_menu_item_rect(root, index).x;
+}
+
+std::int32_t cc_engine_top_menu_item_y(std::int32_t root,
+                                       std::int32_t index) noexcept {
+  return g_application.top_menu_item_rect(root, index).y;
+}
+
+std::int32_t cc_engine_top_menu_item_width(std::int32_t root,
+                                           std::int32_t index) noexcept {
+  return g_application.top_menu_item_rect(root, index).width;
+}
+
+std::int32_t cc_engine_top_menu_item_height(std::int32_t root,
+                                            std::int32_t index) noexcept {
+  return g_application.top_menu_item_rect(root, index).height;
+}
+
+std::int32_t cc_engine_top_menu_item_command(std::int32_t root,
+                                             std::int32_t index) noexcept {
+  return g_application.top_menu_item_command(root, index);
+}
+
+std::int32_t cc_engine_top_menu_item_state(std::int32_t root,
+                                           std::int32_t index) noexcept {
+  return g_application.top_menu_item_state(root, index);
+}
+
+const char* cc_engine_top_menu_item_label(std::int32_t root,
+                                          std::int32_t index) noexcept {
+  return g_application.top_menu_item_label(root, index);
+}
+
+std::int32_t cc_engine_top_menu_item_label_size(std::int32_t root,
+                                                std::int32_t index) noexcept {
+  return g_application.top_menu_item_label_size(root, index);
+}
+
 const char* cc_engine_window_title() noexcept { return g_application.window_title(); }
 
 const char* cc_engine_presentation_asset() noexcept {

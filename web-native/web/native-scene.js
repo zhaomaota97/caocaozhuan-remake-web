@@ -329,6 +329,83 @@ function readString(engine, pointer, length) {
   return pointer && length > 0 ? engine.HEAPU8.slice(pointer, pointer + length) : new Uint8Array();
 }
 
+function drawNativeMenuGlyphs(context, engine, scene, pointer, length, x, y, color) {
+  const bytes = readString(engine, pointer, length);
+  drawGlyphBytes(context, scene.dialogFont, bytes, x, y, color, 0x180, 8, 16);
+}
+
+export function drawNativeApplicationMenu(context, engine, scene, clientX) {
+  if (!scene) return;
+  const openRoot = engine._cc_engine_top_menu_open_root();
+  const hoveredRoot = engine._cc_engine_top_menu_hovered_root();
+  const hoveredItem = engine._cc_engine_top_menu_hovered_item();
+  const pressedItem = engine._cc_engine_top_menu_pressed_item();
+
+  for (let root = 0; root < engine._cc_engine_top_menu_count(); root += 1) {
+    const x = clientX + engine._cc_engine_top_menu_root_x(root);
+    const y = engine._cc_engine_client_origin_y() +
+      engine._cc_engine_top_menu_root_y(root);
+    const width = engine._cc_engine_top_menu_root_width(root);
+    const height = engine._cc_engine_top_menu_root_height(root);
+    if (root === openRoot || root === hoveredRoot) {
+      context.fillStyle = root === openRoot ? '#f3f3f3' : '#e8e8e8';
+      context.fillRect(x, y, width, height);
+    }
+    const label = engine._cc_engine_top_menu_label(root);
+    const labelSize = engine._cc_engine_top_menu_label_size(root);
+    drawNativeMenuGlyphs(
+      context, engine, scene, label, labelSize, x + 6, y + 1, '#000000',
+    );
+  }
+
+  if (openRoot < 0 || openRoot >= 3) return;
+  const popupX = clientX + engine._cc_engine_top_menu_popup_x(openRoot);
+  const popupY = engine._cc_engine_client_origin_y() +
+    engine._cc_engine_top_menu_popup_y(openRoot);
+  const popupWidth = engine._cc_engine_top_menu_popup_width(openRoot);
+  const popupHeight = engine._cc_engine_top_menu_popup_height(openRoot);
+
+  context.fillStyle = '#f3f3f3';
+  context.fillRect(popupX, popupY, popupWidth, popupHeight);
+  context.fillStyle = '#ffffff';
+  context.fillRect(popupX, popupY, popupWidth, 1);
+  context.fillRect(popupX, popupY, 1, popupHeight);
+  context.fillStyle = '#808080';
+  context.fillRect(popupX, popupY + popupHeight - 1, popupWidth, 1);
+  context.fillRect(popupX + popupWidth - 1, popupY, 1, popupHeight);
+
+  const itemCount = engine._cc_engine_top_menu_item_count(openRoot);
+  for (let index = 0; index < itemCount; index += 1) {
+    const itemY = popupY + engine._cc_engine_top_menu_item_y(openRoot, index);
+    const itemWidth = engine._cc_engine_top_menu_item_width(openRoot, index);
+    const itemHeight = engine._cc_engine_top_menu_item_height(openRoot, index);
+    const state = engine._cc_engine_top_menu_item_state(openRoot, index);
+    if (state === 3) {
+      context.fillStyle = '#808080';
+      context.fillRect(popupX + 2, itemY + 4, itemWidth - 4, 1);
+      context.fillStyle = '#ffffff';
+      context.fillRect(popupX + 2, itemY + 5, itemWidth - 4, 1);
+      continue;
+    }
+    if (index === hoveredItem || index === pressedItem) {
+      context.fillStyle = '#f0f0f0';
+      context.fillRect(popupX + 1, itemY, itemWidth - 2, itemHeight);
+    }
+    const label = engine._cc_engine_top_menu_item_label(openRoot, index);
+    const labelSize = engine._cc_engine_top_menu_item_label_size(openRoot, index);
+    drawNativeMenuGlyphs(
+      context,
+      engine,
+      scene,
+      label,
+      labelSize,
+      popupX + 8,
+      itemY + 2,
+      state === 1 ? '#a0a0a0' : '#000000',
+    );
+  }
+}
+
 function actorFrames(bytes, palette) {
   return Array.from({ length: 20 }, (_, index) => {
     const offset = index * 48 * 64;

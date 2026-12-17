@@ -1,5 +1,9 @@
 import createEngineModule from "./caocao_core.js";
-import { drawNativeScene, loadNativeScene } from "./native-scene.js";
+import {
+  drawNativeApplicationMenu,
+  drawNativeScene,
+  loadNativeScene,
+} from "./native-scene.js";
 
 const STAGE_NAMES = [
   "press_video",
@@ -206,7 +210,7 @@ function pollBattleRemovalSound(engine) {
   canvas.dataset.lastBattleRemovalSound = `${id}:${path}`;
 }
 
-function drawWindowFrame(engine, topLabels) {
+function drawWindowFrame(engine) {
   const width = canvas.width;
   const height = canvas.height;
   const border = 3;
@@ -275,14 +279,6 @@ function drawWindowFrame(engine, topLabels) {
   context.fillRect(titleX, menuY, clientWidth, menuBarHeight);
   context.fillStyle = "#000";
   context.font = '12px "SimSun", "宋体", serif';
-  const menuWidths = [38, 38, 38, 38, 58];
-  let labelX = titleX + 8;
-  for (let index = 0; index < topLabels.length; index += 1) {
-    const labelWidth = menuWidths[index] ?? 38;
-    context.fillText(topLabels[index], labelX + 6, menuY + 10);
-    labelX += labelWidth;
-  }
-
   context.fillStyle = "#000";
   context.fillRect(titleX, clientY, clientWidth, engine._cc_engine_client_height());
 }
@@ -369,11 +365,6 @@ async function start() {
   await loadStory(engine, "R_00.eex");
   const nativeScene = await loadNativeScene(engine);
 
-  const topLabels = [];
-  for (let index = 0; index < engine._cc_engine_top_menu_count(); index += 1) {
-    topLabels.push(engine.UTF8ToString(engine._cc_engine_top_menu_label(index)));
-  }
-
   const imagePaths = [
     "assets/native/logo12.png",
     "assets/native/native-startup-client.png",
@@ -441,8 +432,14 @@ async function start() {
     pollAudio(engine);
     pollBattleAttackSound(engine);
     pollBattleRemovalSound(engine);
-    drawWindowFrame(engine, topLabels);
+    drawWindowFrame(engine);
     drawPresentation(engine, loadedImages, nativeScene);
+    drawNativeApplicationMenu(
+      context,
+      engine,
+      nativeScene,
+      engine._cc_engine_client_origin_x(),
+    );
     drawApplicationMenu(
       engine,
       loadedImages,
@@ -454,6 +451,15 @@ async function start() {
     canvas.dataset.storyOpcode = String(engine._cc_engine_story_unsupported_opcode());
     canvas.dataset.windowWidth = String(canvas.width);
     canvas.dataset.windowHeight = String(canvas.height);
+    canvas.dataset.topMenuOpenRoot = String(
+      engine._cc_engine_top_menu_open_root(),
+    );
+    canvas.dataset.topMenuHoveredRoot = String(
+      engine._cc_engine_top_menu_hovered_root(),
+    );
+    canvas.dataset.topMenuHoveredItem = String(
+      engine._cc_engine_top_menu_hovered_item(),
+    );
     canvas.dataset.battleSelectedSlot = String(
       engine._cc_engine_story_battle_selected_slot(),
     );

@@ -1,5 +1,7 @@
 #include <caocao/startup_application.hpp>
 
+#include <iterator>
+
 namespace caocao::game {
 namespace {
 
@@ -17,12 +19,55 @@ constexpr const char* kApplicationMenuLabels[] = {
     "\u73af\u5883\u8bbe\u5b9a",
     "\u7ed3\u675f\u6e38\u620f",
 };
+
+// APPMENU labels are native CP936 bytes. The Canvas renderer consumes the same
+// captured GDI glyph masks as the story and dialog surfaces.
 constexpr const char* kTopMenuLabels[] = {
-    "\u6587\u4ef6",
-    "\u529f\u80fd",
-    "\u60c5\u62a5",
-    "\u500d\u901f",
-    "\u7f16\u8f91\u5668",
+    "\xCE\xC4\xBC\xFE",
+    "\xB9\xA6\xC4\xDC",
+    "\xC7\xE9\xB1\xA8",
+    "\xB1\xB6\xCB\xD9",
+    "\xB1\xE0\xBC\xAD\xC6\xF7",
+};
+constexpr const std::int32_t kTopMenuLabelSizes[] = {4, 4, 4, 4, 6};
+constexpr Rect kTopMenuRootRects[] = {
+    {8, -19, 38, 19},
+    {46, -19, 38, 19},
+    {84, -19, 38, 19},
+    {122, -19, 38, 19},
+    {160, -19, 58, 19},
+};
+
+struct TopMenuItemDefinition {
+  std::int32_t command;
+  const char* label;
+  std::int32_t label_size;
+  std::int32_t state;
+  std::int32_t height;
+};
+
+// Resource APPMENU. State zero is an enabled row, one is a resource-disabled
+// row, and three is the native MF_SEPARATOR branch.
+constexpr TopMenuItemDefinition kFileMenuItems[] = {
+    {102, "\xB6\xC1\xC8\xA1", 4, 0, 22},
+    {101, "\xB1\xA3\xB4\xE6", 4, 0, 22},
+    {0, "", 0, 3, 9},
+    {104, "\xBD\xE1\xCA\xF8\xD3\xCE\xCF\xB7", 8, 0, 22},
+};
+constexpr TopMenuItemDefinition kFunctionMenuItems[] = {
+    {107, "\xBB\xB7\xBE\xB3\xC9\xE8\xB6\xA8", 8, 0, 22},
+    {110, "\xBC\xEC\xCB\xF7\xCE\xB4\xD6\xB4\xD0\xD0\xB2\xBF\xB6\xD3", 14, 1, 22},
+    {109, "\xBD\xE1\xCA\xF8\xBB\xD8\xBA\xCF", 8, 1, 22},
+};
+constexpr TopMenuItemDefinition kIntelligenceMenuItems[] = {
+    {105, "\xCE\xE4\xBD\xAB\xD2\xBB\xC0\xC0", 8, 0, 22},
+    {40147, "\xB3\xD6\xD3\xD0\xB5\xC0\xBE\xDF\xD2\xBB\xC0\xC0", 12, 0, 22},
+    {40150, "\xB5\xD8\xD0\xCE\xC7\xE9\xB1\xA8\xD2\xBB\xC0\xC0", 12, 0, 22},
+    {40151, "\xB1\xA6\xCE\xEF\xCD\xBC\xBC\xF8", 8, 0, 22},
+    {106, "\xCA\xA4\xC0\xFB\xCC\xF5\xBC\xFE", 8, 1, 22},
+    {108, "\xD5\xBD\xB3\xA1\xCB\xF5\xD0\xA1\xCD\xBC", 10, 1, 22},
+    {0, "", 0, 3, 9},
+    {40073, "\xB0\xE6\xB1\xBE\xC7\xE9\xB1\xA8", 8, 0, 22},
 };
 
 constexpr const char* kPressVideoAsset = "assets/video/Press.webm";
@@ -40,6 +85,44 @@ bool contains(const Rect& rect, std::int32_t x, std::int32_t y) noexcept {
   return x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height;
 }
 
+const TopMenuItemDefinition* top_menu_items(std::int32_t root,
+                                            std::int32_t* count) noexcept {
+  if (count == nullptr) return nullptr;
+  switch (root) {
+    case 0:
+      *count = static_cast<std::int32_t>(std::size(kFileMenuItems));
+      return kFileMenuItems;
+    case 1:
+      *count = static_cast<std::int32_t>(std::size(kFunctionMenuItems));
+      return kFunctionMenuItems;
+    case 2:
+      *count = static_cast<std::int32_t>(std::size(kIntelligenceMenuItems));
+      return kIntelligenceMenuItems;
+    default:
+      *count = 0;
+      return nullptr;
+  }
+}
+
+std::int32_t top_menu_popup_width(std::int32_t root) noexcept {
+  switch (root) {
+    case 0: return 140;
+    case 1: return 176;
+    case 2: return 164;
+    default: return 0;
+  }
+}
+
+std::int32_t top_menu_popup_height(std::int32_t root) noexcept {
+  std::int32_t count = 0;
+  const auto* items = top_menu_items(root, &count);
+  std::int32_t height = 0;
+  for (std::int32_t index = 0; index < count; ++index) {
+    height += items[index].height;
+  }
+  return height;
+}
+
 }  // namespace
 
 StartupApplication::StartupApplication() noexcept { reset(0); }
@@ -51,6 +134,10 @@ void StartupApplication::reset(std::uint32_t now_ms) noexcept {
   menu_visible_ = false;
   hovered_menu_ = -1;
   pressed_menu_ = -1;
+  top_menu_open_root_ = -1;
+  top_menu_hovered_root_ = -1;
+  top_menu_hovered_item_ = -1;
+  top_menu_pressed_item_ = -1;
   queued_command_ = 0;
   audio_head_ = 0;
   audio_count_ = 0;
@@ -144,6 +231,8 @@ void StartupApplication::set_focus(bool focused) noexcept {
   if (!focused_) {
     hovered_menu_ = -1;
     pressed_menu_ = -1;
+    close_top_menu();
+    top_menu_hovered_root_ = -1;
   }
 }
 
@@ -159,9 +248,57 @@ std::int32_t StartupApplication::hit_test_menu(std::int32_t x, std::int32_t y) c
   return -1;
 }
 
+std::int32_t StartupApplication::hit_test_top_menu_root(
+    std::int32_t x, std::int32_t y) const noexcept {
+  if (!focused_) return -1;
+  for (std::int32_t index = 0; index < kTopMenuCount; ++index) {
+    if (contains(kTopMenuRootRects[index], x, y)) return index;
+  }
+  return -1;
+}
+
+std::int32_t StartupApplication::hit_test_top_menu_item(
+    std::int32_t root, std::int32_t x, std::int32_t y) const noexcept {
+  std::int32_t count = 0;
+  const auto* items = top_menu_items(root, &count);
+  if (items == nullptr || x < kTopMenuRootRects[root].x ||
+      x >= kTopMenuRootRects[root].x + top_menu_popup_width(root)) {
+    return -1;
+  }
+  std::int32_t item_y = 0;
+  for (std::int32_t index = 0; index < count; ++index) {
+    if (y >= item_y && y < item_y + items[index].height) return index;
+    item_y += items[index].height;
+  }
+  return -1;
+}
+
+void StartupApplication::close_top_menu() noexcept {
+  top_menu_open_root_ = -1;
+  top_menu_hovered_item_ = -1;
+  top_menu_pressed_item_ = -1;
+}
+
 void StartupApplication::set_pointer(std::int32_t client_x, std::int32_t client_y) noexcept {
-  if (stage_ == Stage::opening_scene) {
+  const auto hovered_root = hit_test_top_menu_root(client_x, client_y);
+  top_menu_hovered_root_ = hovered_root;
+  if (top_menu_open_root_ >= 0) {
+    if (hovered_root >= 0 && hovered_root < 3) {
+      top_menu_open_root_ = hovered_root;
+      top_menu_hovered_item_ = -1;
+    } else {
+      top_menu_hovered_item_ =
+          hit_test_top_menu_item(top_menu_open_root_, client_x, client_y);
+    }
+  } else {
+    top_menu_hovered_item_ = -1;
+  }
+
+  const bool top_menu_captures = top_menu_open_root_ >= 0 || hovered_root >= 0;
+  if (stage_ == Stage::opening_scene && !top_menu_captures) {
     story_.set_pointer(client_x, client_y);
+  } else if (stage_ == Stage::opening_scene) {
+    story_.set_pointer(-1, -1);
   }
   hovered_menu_ = hit_test_menu(client_x, client_y);
   if (pressed_menu_ >= 0 && pressed_menu_ != hovered_menu_) {
@@ -170,6 +307,27 @@ void StartupApplication::set_pointer(std::int32_t client_x, std::int32_t client_
 }
 
 void StartupApplication::pointer_down() noexcept {
+  if (top_menu_open_root_ >= 0) {
+    if (top_menu_hovered_root_ >= 0 && top_menu_hovered_root_ < 3) {
+      top_menu_open_root_ = top_menu_hovered_root_;
+      top_menu_hovered_item_ = -1;
+      top_menu_pressed_item_ = -1;
+      return;
+    }
+    const auto hovered = top_menu_hovered_item_;
+    if (hovered >= 0) {
+      std::int32_t count = 0;
+      const auto* items = top_menu_items(top_menu_open_root_, &count);
+      if (items != nullptr && hovered < count && items[hovered].state == 0) {
+        top_menu_pressed_item_ = hovered;
+      }
+    }
+    return;
+  }
+  if (top_menu_hovered_root_ >= 0) {
+    if (top_menu_hovered_root_ < 3) top_menu_open_root_ = top_menu_hovered_root_;
+    return;
+  }
   if (stage_ == Stage::opening_scene) {
     story_.pointer_down();
     return;
@@ -180,6 +338,28 @@ void StartupApplication::pointer_down() noexcept {
 }
 
 void StartupApplication::pointer_up() noexcept {
+  if (top_menu_open_root_ >= 0) {
+    const auto root = top_menu_open_root_;
+    const auto pressed = top_menu_pressed_item_;
+    const auto hovered = top_menu_hovered_item_;
+    top_menu_pressed_item_ = -1;
+    if (pressed >= 0 && pressed == hovered) {
+      std::int32_t count = 0;
+      const auto* items = top_menu_items(root, &count);
+      if (items != nullptr && pressed < count && items[pressed].state == 0) {
+        const auto command = items[pressed].command;
+        close_top_menu();
+        top_menu_hovered_root_ = -1;
+        queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+        queued_command_ = command;
+      }
+      return;
+    }
+    if (top_menu_hovered_root_ < 0 && hovered < 0) {
+      close_top_menu();
+    }
+    return;
+  }
   if (stage_ == Stage::opening_scene) {
     story_.pointer_up();
     return;
@@ -203,7 +383,11 @@ void StartupApplication::pointer_up() noexcept {
   }
 }
 
-void StartupApplication::cancel_pointer() noexcept { pressed_menu_ = -1; }
+void StartupApplication::cancel_pointer() noexcept {
+  pressed_menu_ = -1;
+  close_top_menu();
+  top_menu_hovered_root_ = -1;
+}
 
 std::int32_t StartupApplication::take_command() noexcept {
   const std::int32_t command = queued_command_;
@@ -265,6 +449,73 @@ const char* StartupApplication::application_menu_label(std::int32_t index) const
 
 const char* StartupApplication::top_menu_label(std::int32_t index) const noexcept {
   return index >= 0 && index < kTopMenuCount ? kTopMenuLabels[index] : "";
+}
+
+std::int32_t StartupApplication::top_menu_label_size(
+    std::int32_t index) const noexcept {
+  return index >= 0 && index < kTopMenuCount ? kTopMenuLabelSizes[index] : 0;
+}
+
+Rect StartupApplication::top_menu_root_rect(std::int32_t index) const noexcept {
+  return index >= 0 && index < kTopMenuCount ? kTopMenuRootRects[index] : Rect{};
+}
+
+Rect StartupApplication::top_menu_popup_rect(std::int32_t root) const noexcept {
+  if (root < 0 || root >= 3) return {};
+  return {kTopMenuRootRects[root].x, 0, top_menu_popup_width(root),
+          top_menu_popup_height(root)};
+}
+
+std::int32_t StartupApplication::top_menu_item_count(
+    std::int32_t root) const noexcept {
+  std::int32_t count = 0;
+  top_menu_items(root, &count);
+  return count;
+}
+
+Rect StartupApplication::top_menu_item_rect(std::int32_t root,
+                                            std::int32_t index) const noexcept {
+  std::int32_t count = 0;
+  const auto* items = top_menu_items(root, &count);
+  if (items == nullptr || index < 0 || index >= count) return {};
+  std::int32_t y = 0;
+  for (std::int32_t current = 0; current < index; ++current) {
+    y += items[current].height;
+  }
+  return {kTopMenuRootRects[root].x, y, top_menu_popup_width(root),
+          items[index].height};
+}
+
+std::int32_t StartupApplication::top_menu_item_command(
+    std::int32_t root, std::int32_t index) const noexcept {
+  std::int32_t count = 0;
+  const auto* items = top_menu_items(root, &count);
+  if (items == nullptr || index < 0 || index >= count) return 0;
+  return items[index].command;
+}
+
+std::int32_t StartupApplication::top_menu_item_state(
+    std::int32_t root, std::int32_t index) const noexcept {
+  std::int32_t count = 0;
+  const auto* items = top_menu_items(root, &count);
+  if (items == nullptr || index < 0 || index >= count) return 3;
+  return items[index].state;
+}
+
+const char* StartupApplication::top_menu_item_label(
+    std::int32_t root, std::int32_t index) const noexcept {
+  std::int32_t count = 0;
+  const auto* items = top_menu_items(root, &count);
+  if (items == nullptr || index < 0 || index >= count) return "";
+  return items[index].label;
+}
+
+std::int32_t StartupApplication::top_menu_item_label_size(
+    std::int32_t root, std::int32_t index) const noexcept {
+  std::int32_t count = 0;
+  const auto* items = top_menu_items(root, &count);
+  if (items == nullptr || index < 0 || index >= count) return 0;
+  return items[index].label_size;
 }
 
 const char* StartupApplication::window_title() const noexcept {

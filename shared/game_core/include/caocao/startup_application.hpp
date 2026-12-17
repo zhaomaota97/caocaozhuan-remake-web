@@ -68,6 +68,16 @@ class StartupApplication {
   bool menu_visible() const noexcept { return menu_visible_; }
   std::int32_t hovered_menu() const noexcept { return hovered_menu_; }
   std::int32_t pressed_menu() const noexcept { return pressed_menu_; }
+  std::int32_t top_menu_open_root() const noexcept { return top_menu_open_root_; }
+  std::int32_t top_menu_hovered_root() const noexcept {
+    return top_menu_hovered_root_;
+  }
+  std::int32_t top_menu_hovered_item() const noexcept {
+    return top_menu_hovered_item_;
+  }
+  std::int32_t top_menu_pressed_item() const noexcept {
+    return top_menu_pressed_item_;
+  }
   std::int32_t take_command() noexcept;
   bool take_audio(AudioCommand& command) noexcept;
 
@@ -83,6 +93,19 @@ class StartupApplication {
   std::int32_t application_menu_command(std::int32_t index) const noexcept;
   const char* application_menu_label(std::int32_t index) const noexcept;
   const char* top_menu_label(std::int32_t index) const noexcept;
+  std::int32_t top_menu_label_size(std::int32_t index) const noexcept;
+  Rect top_menu_root_rect(std::int32_t index) const noexcept;
+  Rect top_menu_popup_rect(std::int32_t root) const noexcept;
+  std::int32_t top_menu_item_count(std::int32_t root) const noexcept;
+  Rect top_menu_item_rect(std::int32_t root, std::int32_t index) const noexcept;
+  std::int32_t top_menu_item_command(std::int32_t root,
+                                     std::int32_t index) const noexcept;
+  std::int32_t top_menu_item_state(std::int32_t root,
+                                   std::int32_t index) const noexcept;
+  const char* top_menu_item_label(std::int32_t root,
+                                  std::int32_t index) const noexcept;
+  std::int32_t top_menu_item_label_size(std::int32_t root,
+                                        std::int32_t index) const noexcept;
 
   const char* window_title() const noexcept;
   const char* presentation_asset() const noexcept;
@@ -106,6 +129,11 @@ class StartupApplication {
   void update_queued_story_asset() noexcept;
   void queue_audio(AudioCommand command) noexcept;
   std::int32_t hit_test_menu(std::int32_t x, std::int32_t y) const noexcept;
+  std::int32_t hit_test_top_menu_root(std::int32_t x,
+                                      std::int32_t y) const noexcept;
+  std::int32_t hit_test_top_menu_item(std::int32_t root, std::int32_t x,
+                                      std::int32_t y) const noexcept;
+  void close_top_menu() noexcept;
 
   Stage stage_{Stage::press_video};
   std::uint32_t third_wave_deadline_ms_{0};
@@ -113,6 +141,10 @@ class StartupApplication {
   bool menu_visible_{false};
   std::int32_t hovered_menu_{-1};
   std::int32_t pressed_menu_{-1};
+  std::int32_t top_menu_open_root_{-1};
+  std::int32_t top_menu_hovered_root_{-1};
+  std::int32_t top_menu_hovered_item_{-1};
+  std::int32_t top_menu_pressed_item_{-1};
   std::int32_t queued_command_{0};
   AudioCommand audio_queue_[8]{};
   std::uint8_t audio_head_{0};
