@@ -1033,6 +1033,69 @@ std::int32_t cc_engine_story_text_wait_active() noexcept {
   return g_application.story().story_text_wait_active() ? 1 : 0;
 }
 
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_battle_notice_active() noexcept {
+  return g_application.story().battle_notice_active() ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE const char* cc_engine_story_battle_notice_text() noexcept {
+  return g_application.story().battle_notice_text();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_battle_notice_text_size() noexcept {
+  return g_application.story().battle_notice_text_size();
+}
+
+EMSCRIPTEN_KEEPALIVE std::uint32_t cc_engine_story_battle_notice_elapsed_ms() noexcept {
+  return g_application.story().battle_notice_elapsed_ms();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_duel_active() noexcept {
+  return g_application.story().duel().active ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_duel_selected() noexcept {
+  return g_application.story().duel().selected;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_duel_unit(std::int32_t side) noexcept {
+  if (side < 0 || side >= 2) return 0xffff;
+  return g_application.story().duel().units[side];
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_duel_portrait(std::int32_t side) noexcept {
+  if (side < 0 || side >= 2) return -1;
+  const auto unit = g_application.story().duel().units[side];
+  return unit == 0xffff ? -1 : g_application.story().story_portrait_for_unit(unit);
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_duel_pose(std::int32_t side) noexcept {
+  if (side < 0 || side >= 2) return 0;
+  return g_application.story().duel().poses[side];
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_duel_step(std::int32_t side) noexcept {
+  if (side < 0 || side >= 2) return 0;
+  return g_application.story().duel().steps[side];
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_duel_control(std::int32_t side) noexcept {
+  if (side < 0 || side >= 2) return 0;
+  return g_application.story().duel().controls[side];
+}
+
+EMSCRIPTEN_KEEPALIVE const char* cc_engine_story_duel_text(std::int32_t side) noexcept {
+#if 0
+  if (side < 0 || side >= 2) return ";
+#endif
+  if (side < 0 || side >= 2) return nullptr;
+  return g_application.story().duel().text[side].c_str();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_duel_text_size(std::int32_t side) noexcept {
+  if (side < 0 || side >= 2) return 0;
+  return static_cast<std::int32_t>(g_application.story().duel().text[side].size());
+}
+
 EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_battle_condition_visible() noexcept {
   return g_application.story().battle_condition_visible() ? 1 : 0;
 }

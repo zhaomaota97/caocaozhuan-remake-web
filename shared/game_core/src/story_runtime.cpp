@@ -19,6 +19,9 @@ constexpr std::uint32_t kNativeTickMs = 20;
 constexpr std::uint32_t kBattleConditionTicks = 20;
 constexpr std::uint32_t kBattleOpeningTicks = 0x14;
 constexpr std::uint32_t kNativeClockTickMs = 50;
+constexpr std::uint32_t kDuelOpeningTicks = 0x7d;
+constexpr std::uint32_t kDuelFlushTicks = 0x32;
+constexpr std::uint32_t kDuelCloseTicks = 0x1e;
 
 // Ekd5.exe:0x48E1C8 captured for 0x44BAC2. Keep the source GBK bytes intact;
 // the Canvas adapter selects glyphs from the native 48-pixel font bank.
@@ -3702,6 +3705,10 @@ void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
   script_battle_rectangle_x1_ = -1;
   script_battle_rectangle_y1_ = -1;
   script_battle_rectangle_started_ms_ = 0;
+  battle_notice_active_ = false;
+  battle_notice_started_ms_ = 0;
+  battle_notice_text_.clear();
+  duel_ = {};
   chapter_phase_ = 0;
   battle_outcome_ = 0;
   battle_outcome_resolved_ = false;
@@ -3949,6 +3956,55 @@ void StoryRuntime::update_script_battle_rectangle_flash(
   }
 }
 
+void StoryRuntime::update_battle_notice(std::uint32_t now_ms) noexcept {
+  if (!battle_notice_active_) return;
+  if (static_cast<std::int32_t>(now_ms - battle_notice_started_ms_) <
+      static_cast<std::int32_t>(kBattleNoticeDurationMs)) {
+    return;
+  }
+  // 0x42F433 restores the viewport with 0x473623 before 0x42C600 releases the
+  // script queue. The default message speed contributes ten 50 ms ticks.
+  battle_notice_active_ = false;
+  battle_notice_started_ms_ = 0;
+  battle_notice_text_.clear();
+  if (started_ && !complete_ && !dialogue_visible_ && !choice_visible_ &&
+      !party_selection_pending_ && unsupported_opcode_ < 0 &&
+      !battle_condition_.active && !victory_reward_visible_ && !motion_.active &&
+      !ui_media_active()) {
+    run_until_block();
+  }
+}
+
+bool StoryRuntime::begin_duel(std::uint16_t first,
+                              std::uint16_t second) noexcept {
+  if (first >= 0x200 || second >= 0x200 || first == second) return false;
+  duel_ = {};
+  duel_.active = true;
+  duel_.waiting = true;
+  duel_.units = {{first, second}};
+  // 0x4486F4 presents the two portraits and centre panel through
+  // 10+20+20+75 native ticks before the source script may continue.
+  duel_.next_tick_ms = update_ms_ + kDuelOpeningTicks * kNativeClockTickMs;
+  reset_battle_interaction();
+  return true;
+}
+
+void StoryRuntime::update_duel(std::uint32_t now_ms) noexcept {
+  if (!duel_.active || !duel_.waiting) return;
+  if (static_cast<std::int32_t>(now_ms - duel_.next_tick_ms) < 0) return;
+  duel_.waiting = false;
+  duel_.next_tick_ms = 0;
+  if (duel_.closing) {
+    duel_ = {};
+  }
+  if (started_ && !complete_ && !dialogue_visible_ && !choice_visible_ &&
+      !party_selection_pending_ && unsupported_opcode_ < 0 &&
+      !battle_condition_.active && !victory_reward_visible_ && !motion_.active &&
+      !ui_media_active()) {
+    run_until_block();
+  }
+}
+
 void StoryRuntime::begin_script_battle_rectangle_flash(
     std::int32_t x0, std::int32_t y0,
     std::int32_t x1, std::int32_t y1) noexcept {
@@ -4098,6 +4154,14 @@ void StoryRuntime::update(std::uint32_t now_ms) noexcept {
   }
   if (script_battle_rectangle_flash_active_) {
     update_script_battle_rectangle_flash(now_ms);
+    return;
+  }
+  if (battle_notice_active_) {
+    update_battle_notice(now_ms);
+    return;
+  }
+  if (duel_.active && duel_.waiting) {
+    update_duel(now_ms);
     return;
   }
   if (battle_opening_active()) {
@@ -7307,6 +7371,122 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
       }
       return;
     }
+    case 95:
+      // 0x4175E8 tears the duel controller down through 0x4498E0. Its final
+      // palette restoration contributes a thirty-tick hold.
+      if (duel_.active) {
+        duel_.closing = true;
+        duel_.waiting = true;
+        duel_.next_tick_ms = update_ms_ + kDuelCloseTicks * kNativeClockTickMs;
+      }
+      return;
+    case 96:
+    case 99: {
+      // 0x4175FC and 0x417701 normalize a tag-5 line and assign it to the
+      // selected native pane. Both handlers return status one even when the
+      // pane value is outside the two active records.
+      if (!duel_.active) return;
+      const auto pane_value = argument_word(instruction, 38);
+      const auto* source = argument_string(instruction);
+      if ((pane_value & 0xffffu) == 0x8000u || source == nullptr) {
+        unsupported_opcode_ = instruction.opcode;
+        return;
+      }
+      const auto pane = static_cast<std::size_t>((pane_value & 0xffffu) & 1u);
+      duel_.text[pane] = copy_legacy_story_header_text(*source);
+      duel_.selected = static_cast<std::int32_t>(pane);
+      return;
+    }
+    case 97:
+      // 0x4176A8 -> 0x448FF5 redraws both sides and runs 20+20+10 ticks before
+      // the next script command is sampled.
+      if (duel_.active) {
+        duel_.waiting = true;
+        duel_.next_tick_ms = update_ms_ + kDuelFlushTicks * kNativeClockTickMs;
+      }
+      return;
+    case 98: {
+      const auto pane_value = argument_word(instruction, 38);
+      if ((pane_value & 0xffffu) == 0x8000u) {
+        unsupported_opcode_ = instruction.opcode;
+        return;
+      }
+      if (duel_.active) duel_.selected = static_cast<std::int32_t>(pane_value & 1u);
+      return;
+    }
+    case 100: {
+      const auto pane_value = argument_word(instruction, 38);
+      const auto mode_value = argument_word(instruction, 76);
+      if ((pane_value & 0xffffu) == 0x8000u ||
+          (mode_value & 0xffffu) == 0x8000u) {
+        unsupported_opcode_ = instruction.opcode;
+        return;
+      }
+      if (duel_.active) duel_.steps[(pane_value & 0xffffu) & 1u] = mode_value & 0xffu;
+      return;
+    }
+    case 101: {
+      const auto pane_value = argument_word(instruction, 38);
+      const auto pose_value = argument_word(instruction, 77);
+      const auto mode_value = argument_word(instruction, 38, 1);
+      if ((pane_value & 0xffffu) == 0x8000u ||
+          (pose_value & 0xffffu) == 0x8000u ||
+          (mode_value & 0xffffu) == 0x8000u) {
+        unsupported_opcode_ = instruction.opcode;
+        return;
+      }
+      if (duel_.active) duel_.poses[(pane_value & 0xffffu) & 1u] = pose_value & 0xffu;
+      return;
+    }
+    case 102: {
+      const auto pane_value = argument_word(instruction, 38);
+      const auto control_value = argument_word(instruction, 78);
+      const auto mode_value = argument_word(instruction, 38, 1);
+      if ((pane_value & 0xffffu) == 0x8000u ||
+          (control_value & 0xffffu) == 0x8000u ||
+          (mode_value & 0xffffu) == 0x8000u) {
+        unsupported_opcode_ = instruction.opcode;
+        return;
+      }
+      if (duel_.active) duel_.controls[(pane_value & 0xffffu) & 1u] = control_value & 0xffu;
+      return;
+    }
+    case 104: {
+      // 0x417535 resolves two tag-2 character identities. 0x44999F then
+      // chooses their ordering and opens DAT_004B3C80 through 0x4495F8.
+      const auto first = argument_word(instruction, 2, 0);
+      const auto second = argument_word(instruction, 2, 1);
+      if ((first & 0xffffu) == 0x8000u || (second & 0xffffu) == 0x8000u) {
+        unsupported_opcode_ = instruction.opcode;
+        return;
+      }
+      if ((first & 0xffffu) < 0x200u && (second & 0xffffu) < 0x200u &&
+          (first & 0xffffu) != (second & 0xffffu)) {
+        (void)begin_duel(static_cast<std::uint16_t>(first & 0xffffu),
+                         static_cast<std::uint16_t>(second & 0xffffu));
+      }
+      return;
+    }
+    case 105: {
+      // 0x413A05 normalizes the tag-5 string through 0x4179A5, then calls
+      // 0x42F699(2). Mode 2 is the centred 0x42F433 notice panel: one
+      // 0x30-pixel-high tiled surface whose width is derived from the native
+      // half-byte character count, followed by a ten-tick wait.
+      const auto* source = argument_string(instruction);
+      if (source == nullptr) {
+        unsupported_opcode_ = instruction.opcode;
+        return;
+      }
+      battle_notice_text_ = copy_legacy_story_header_text(*source);
+      battle_notice_active_ = true;
+      battle_notice_started_ms_ = update_ms_;
+      reset_battle_interaction();
+      return;
+    }
+    case 106:
+      // 0x416DFA clears the battle-event byte consumed by the common runtime.
+      if (scene_mode_ == 3) scenario_config_[0x08] = 0;
+      return;
     case 83:
       apply_retirement_83(instruction);
       return;

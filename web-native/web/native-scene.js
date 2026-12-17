@@ -2941,6 +2941,79 @@ export async function loadNativeScene(engine) {
       context.restore();
       return true;
     },
+    drawBattleNotice(context, engine, clientX, clientY) {
+      if (engine._cc_engine_story_battle_notice_active() === 0) return false;
+      const pointer = engine._cc_engine_story_battle_notice_text();
+      const size = engine._cc_engine_story_battle_notice_text_size();
+      const raw = engine.HEAPU8.slice(pointer, pointer + size);
+
+      // 0x42F433 derives the surface from the half-rounded byte length. The
+      // panel is always one 0x30-pixel tile high; the small initial offset
+      // centres the remainder of the native 3-column grouping.
+      const characters = Math.ceil(size / 2);
+      const remainder = characters % 3;
+      const groups = Math.max(
+        2,
+        Math.trunc(characters / 3) + (remainder === 2 ? 2 : 1),
+      );
+      const textOffset = remainder === 0 ? 0x18 : remainder === 1 ? 0x10 : 0x20;
+      const panelWidth = groups * 0x30;
+      const originY = clientY + 40;
+      const panelX = clientX + Math.trunc((BATTLE_VIEW_WIDTH - panelWidth) / 2);
+      const panelY = originY + Math.trunc(BATTLE_VIEW_HEIGHT / 2 - 0x30);
+      drawPanel(context, this, panelX, panelY, panelWidth, 0x30);
+
+      const font = conditionFonts.get(32);
+      const rgb = nativePaletteRgb(activePalette, 0xac);
+      drawGlyphBytes(
+        context, font, raw, panelX + textOffset, panelY + 0x10,
+        `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`,
+        Math.max(0, panelWidth - textOffset), 8, 32,
+      );
+      return true;
+    },
+    drawDuel(context, engine, clientX, clientY) {
+      if (engine._cc_engine_story_duel_active() === 0) return false;
+      // 0x4495F8 centres a 0x270x0x180 controller window and reserves the
+      // lower 0x80 pixels for the two scripted text panes.
+      const left = clientX + Math.trunc((BATTLE_VIEW_WIDTH - 0x270) / 2);
+      const top = clientY + 40 + Math.trunc((BATTLE_VIEW_HEIGHT - 0x180) / 2);
+      drawPanel(context, this, left, top, 0x270, 0x180);
+      const paletteIndex = 0x12;
+      const rgb = nativePaletteRgb(activePalette, paletteIndex);
+      const color = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+      for (let side = 0; side < 2; side += 1) {
+        const portraitIndex = engine._cc_engine_story_duel_portrait(side);
+        const face = this.faces.get(portraitIndex);
+        if (face) {
+          if (!portraitCache.has(portraitIndex)) {
+            portraitCache.set(
+              portraitIndex, portraitCanvas(face, activePortraitPalette),
+            );
+          }
+          context.drawImage(
+            portraitCache.get(portraitIndex),
+            left + (side === 0 ? 0x18 : 0x1f8),
+            top + 0x18,
+            0x40,
+            0x50,
+          );
+        }
+        const pointer = engine._cc_engine_story_duel_text(side);
+        const size = engine._cc_engine_story_duel_text_size(side);
+        const raw = engine.HEAPU8.slice(pointer, pointer + size);
+        const textX = left + (side === 0 ? 0x18 : 0x138);
+        const textY = top + 0x90;
+        drawGlyphBytes(
+          context, this.dialogFont, raw, textX, textY, color,
+          side === 0 ? 0x108 : 0x120, this.dialogFont.cellWidth, 16,
+        );
+      }
+      const center = left + Math.trunc(0x270 / 2) - 0x20;
+      context.fillStyle = color;
+      context.fillRect(center + 31, top + 0x60, 2, 0x40);
+      return true;
+    },
     drawChapterBanner(context, engine, clientX, clientY) {
       if (!engine._cc_engine_story_chapter_banner_active()) return false;
       const phase = engine._cc_engine_story_chapter_banner_phase();
@@ -5404,6 +5477,20 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
     );
   } else {
     delete context.canvas.dataset.battleCondition;
+  }
+  if (scene.drawBattleNotice(context, engine, clientX, clientY)) {
+    context.canvas.dataset.battleNotice = String(
+      engine._cc_engine_story_battle_notice_elapsed_ms(),
+    );
+  } else {
+    delete context.canvas.dataset.battleNotice;
+  }
+  if (scene.drawDuel(context, engine, clientX, clientY)) {
+    context.canvas.dataset.storyDuel = String(
+      engine._cc_engine_story_duel_selected(),
+    );
+  } else {
+    delete context.canvas.dataset.storyDuel;
   }
   drawDialogue(context, engine, scene, clientX, clientY);
   drawChoice(context, engine, scene, clientX, clientY);

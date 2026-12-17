@@ -43,6 +43,22 @@ struct StoryBattleConditionRowState {
   std::string text;
 };
 
+// DAT_004B3C80. Opcodes 95..102 and 104 drive the native two-unit encounter
+// window; the source, speaker and text fields below are persisted as one
+// script-visible presentation transaction.
+struct StoryDuelState {
+  bool active{false};
+  bool waiting{false};
+  bool closing{false};
+  std::uint32_t next_tick_ms{0};
+  std::array<std::uint16_t, 2> units{{0xffff, 0xffff}};
+  std::array<std::uint8_t, 2> poses{{0, 0}};
+  std::array<std::uint8_t, 2> steps{{0, 0}};
+  std::array<std::uint8_t, 2> controls{{0, 0}};
+  std::array<std::string, 2> text{};
+  std::int32_t selected{-1};
+};
+
 struct StoryEffectState {
   std::uint32_t mode{0};
   std::uint32_t actor_id{0xffff};
@@ -489,6 +505,19 @@ class StoryRuntime {
   std::int32_t story_text_row_count() const noexcept;
   const StoryTextRowState& story_text_row(std::int32_t index) const noexcept;
   bool story_text_wait_active() const noexcept { return story_text_wait_active_; }
+  bool battle_notice_active() const noexcept { return battle_notice_active_; }
+  const char* battle_notice_text() const noexcept {
+    return battle_notice_text_.c_str();
+  }
+  std::int32_t battle_notice_text_size() const noexcept {
+    return static_cast<std::int32_t>(battle_notice_text_.size());
+  }
+  std::uint32_t battle_notice_elapsed_ms() const noexcept {
+    if (!battle_notice_active_) return 0;
+    const auto elapsed = update_ms_ - battle_notice_started_ms_;
+    return elapsed < kBattleNoticeDurationMs ? elapsed : kBattleNoticeDurationMs;
+  }
+  const StoryDuelState& duel() const noexcept { return duel_; }
   bool battle_condition_visible() const noexcept {
     return battle_condition_.active;
   }
@@ -920,12 +949,16 @@ class StoryRuntime {
   void update_script_actor_flash(std::uint32_t now_ms) noexcept;
   bool begin_script_actor_flash(std::uint16_t unit_id) noexcept;
   void update_script_battle_rectangle_flash(std::uint32_t now_ms) noexcept;
+  void update_battle_notice(std::uint32_t now_ms) noexcept;
+  void update_duel(std::uint32_t now_ms) noexcept;
+  bool begin_duel(std::uint16_t first, std::uint16_t second) noexcept;
   void begin_script_battle_rectangle_flash(
       std::int32_t x0, std::int32_t y0,
       std::int32_t x1, std::int32_t y1) noexcept;
   bool presentation_overlay_active() const noexcept {
     return chapter_banner_active() || battle_opening_active() ||
-           script_actor_flash_active_ || script_battle_rectangle_flash_active_;
+           script_actor_flash_active_ || script_battle_rectangle_flash_active_ ||
+           battle_notice_active_ || duel_.waiting;
   }
   bool branch_matches(const std::vector<Instruction>& predicates) noexcept;
   bool enter_conditional(const Node& node, ExecutionFrame* frame) noexcept;
@@ -1235,6 +1268,11 @@ class StoryRuntime {
   std::int32_t story_text_y_{0x170};
   bool story_text_wait_active_{false};
   std::uint32_t story_text_wait_deadline_ms_{0};
+  static constexpr std::uint32_t kBattleNoticeDurationMs = 10u * 50u;
+  bool battle_notice_active_{false};
+  std::uint32_t battle_notice_started_ms_{0};
+  std::string battle_notice_text_;
+  StoryDuelState duel_;
   BattleConditionState battle_condition_;
   std::uint8_t battle_turn_limit_{0};
   std::array<StoryBattleActorState, kBattleActorCount> battle_actors_{};

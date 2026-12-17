@@ -10,7 +10,7 @@ namespace caocao::game {
 namespace {
 
 constexpr std::array<std::uint8_t, 4> kStateMagic{{'C', 'C', 'W', 'S'}};
-constexpr std::uint16_t kStateVersion = 19;
+constexpr std::uint16_t kStateVersion = 21;
 constexpr std::uint32_t kInvalidReference = 0xffffffffu;
 
 class Writer {
@@ -581,6 +581,21 @@ bool StoryRuntime::save_state(std::vector<std::uint8_t>* data,
   writer.string(story_header_title_);
   writer.flag(story_header_location_set_);
   writer.string(story_header_location_);
+  writer.flag(battle_notice_active_);
+  writer.u32(battle_notice_started_ms_);
+  writer.string(battle_notice_text_);
+  writer.flag(duel_.active);
+  writer.flag(duel_.waiting);
+  writer.flag(duel_.closing);
+  writer.u32(duel_.next_tick_ms);
+  for (std::size_t side = 0; side < duel_.units.size(); ++side) {
+    writer.u16(duel_.units[side]);
+    writer.u8(duel_.poses[side]);
+    writer.u8(duel_.steps[side]);
+    writer.u8(duel_.controls[side]);
+    writer.string(duel_.text[side]);
+  }
+  writer.i32(duel_.selected);
 
   *data = std::move(output);
   if (error != nullptr) error->clear();
@@ -606,7 +621,8 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
        version != 5 && version != 6 && version != 7 && version != 8 &&
        version != 9 && version != 10 && version != 11 && version != 12 &&
        version != 13 && version != 14 && version != 15 &&
-       version != 16 && version != 17 && version != kStateVersion)) {
+       version != 16 && version != 17 && version != 18 &&
+       version != 19 && version != 20 && version != kStateVersion)) {
     if (error != nullptr) *error = "unsupported save-state header";
     return false;
   }
@@ -1343,6 +1359,31 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
          !reader.flag(&staged.story_header_location_set_) ||
          !reader.string(&staged.story_header_location_))) {
       return false;
+    }
+    if (version >= 20 &&
+        (!reader.flag(&staged.battle_notice_active_) ||
+         !reader.u32(&staged.battle_notice_started_ms_) ||
+         !reader.string(&staged.battle_notice_text_))) {
+      return false;
+    }
+    if (version >= 21 &&
+        (!reader.flag(&staged.duel_.active) ||
+         !reader.flag(&staged.duel_.waiting) ||
+         !reader.flag(&staged.duel_.closing) ||
+         !reader.u32(&staged.duel_.next_tick_ms))) {
+      return false;
+    }
+    if (version >= 21) {
+      for (std::size_t side = 0; side < staged.duel_.units.size(); ++side) {
+        if (!reader.u16(&staged.duel_.units[side]) ||
+            !reader.u8(&staged.duel_.poses[side]) ||
+            !reader.u8(&staged.duel_.steps[side]) ||
+            !reader.u8(&staged.duel_.controls[side]) ||
+            !reader.string(&staged.duel_.text[side])) {
+          return false;
+        }
+      }
+      if (!reader.i32(&staged.duel_.selected)) return false;
     }
   }
   if (!reader.done()) {
