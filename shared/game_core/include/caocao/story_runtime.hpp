@@ -337,6 +337,12 @@ class StoryRuntime {
   bool execute_battle_cleanup_84_for_testing() noexcept;
   bool execute_turn_limit_93_for_testing(std::uint32_t mode,
                                          std::uint32_t value) noexcept;
+  bool execute_character_byte_53_for_testing(std::uint32_t unit,
+                                             std::uint32_t value) noexcept;
+  bool execute_character_class_82_for_testing(std::uint32_t unit,
+                                              std::uint32_t class_id) noexcept;
+  bool execute_level_growth_57_for_testing(std::uint32_t unit,
+                                           std::uint32_t levels) noexcept;
   bool begin_battle_removal_for_testing(std::int32_t slot,
                                         std::uint8_t parameter1,
                                         std::uint8_t parameter2) noexcept;
@@ -1342,6 +1348,14 @@ class StoryRuntime {
                                    std::uint8_t terrain) const noexcept;
   bool battle_actor_has_equipment_category(std::int32_t slot,
                                            std::uint8_t category) const noexcept;
+  std::uint16_t resolve_current_battle_unit(std::uint16_t unit_id) noexcept;
+  void refresh_battle_actor_character(std::uint16_t unit_id) noexcept;
+  void apply_character_byte_53(std::uint16_t unit_id,
+                               std::uint8_t value) noexcept;
+  void apply_character_class_82(std::uint16_t unit_id,
+                                std::uint8_t class_id) noexcept;
+  void apply_level_growth_57(std::uint16_t unit_id,
+                             std::uint8_t levels) noexcept;
   void apply_class_level(std::array<std::uint8_t, 0x48>* character,
                          std::uint16_t unit_id, std::uint8_t class_value,
                          std::uint8_t level) noexcept;

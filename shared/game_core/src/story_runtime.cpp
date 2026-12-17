@@ -1833,6 +1833,165 @@ std::uint32_t StoryRuntime::character_maximum_mp(
       250, character[0x20] + character_equipment_attribute(character, 6));
 }
 
+std::uint16_t StoryRuntime::resolve_current_battle_unit(
+    std::uint16_t unit_id) noexcept {
+  if (scene_mode_ != 3 || unit_id < 0x400 || unit_id > 0x402) return unit_id;
+  if (battle_selected_slot_ < 0 ||
+      battle_selected_slot_ >= static_cast<std::int32_t>(battle_actors_.size())) {
+    return 0xffff;
+  }
+  const auto& actor = battle_actors_[battle_selected_slot_];
+  if (actor.status_class != 2 || actor.hp == 0) return 0xffff;
+  return actor.unit_id;
+}
+
+void StoryRuntime::refresh_battle_actor_character(std::uint16_t unit_id) noexcept {
+  if (unit_id >= characters_.size()) return;
+  const auto identity = static_cast<std::uint16_t>(unit_id & 0x0fffu);
+  StoryBattleActorState* matched = nullptr;
+  for (auto& actor : battle_actors_) {
+    if (actor.status_class != 0 &&
+        static_cast<std::uint16_t>(actor.unit_id & 0x0fffu) == identity) {
+      matched = &actor;
+      break;
+    }
+  }
+  if (matched == nullptr) return;
+
+  const auto& character = characters_[static_cast<std::size_t>(unit_id & 0x1ff)];
+  const auto old_max_hp = matched->max_hp;
+  const auto old_max_mp = matched->max_mp;
+  const auto new_max_hp = character_maximum_hp(character);
+  const auto new_max_mp = character_maximum_mp(character);
+  auto hp = matched->hp;
+  auto mp = matched->mp;
+  // 0x414B62's native state adapter advances a full-HP/MP actor with the new
+  // maximum; a wounded actor keeps its current value.
+  if (hp == old_max_hp) hp = new_max_hp;
+  if (mp == old_max_mp) mp = new_max_mp;
+
+  matched->hp = hp;
+  matched->mp = mp;
+  matched->max_hp = new_max_hp;
+  matched->max_mp = new_max_mp;
+  for (std::size_t index = 0; index < 4; ++index) {
+    matched->bytes[0x10 + index] = static_cast<std::uint8_t>(hp >> (index * 8));
+    matched->bytes[0x14 + index] = static_cast<std::uint8_t>(mp >> (index * 8));
+  }
+  matched->class_id = character[0x2b];
+  matched->level = character[0x2c];
+  matched->equipment = {{character[0x2e], character[0x31], character[0x34]}};
+  matched->resource = resource_for_battle_actor(character, matched->render_mode);
+
+  const auto battle_attribute = [this, &character, matched](
+                                    std::uint8_t attribute) {
+    const auto cap = attribute < 3 ? 400u : 300u;
+    const auto base = std::min<std::uint32_t>(
+        cap, character[0x15 + attribute] +
+                 character_equipment_attribute(character, attribute));
+    const auto state = matched->bytes[0x18 + attribute];
+    const auto modified = state < 3 ? base * 7 / 10
+                          : state == 3 ? base
+                                       : base * 12 / 10;
+    return std::min<std::uint32_t>(400, modified);
+  };
+  // 0x407126..0x4071EA expose character attributes in native order. The
+  // battle actor view maps them to attack, defense, spirit, agility and luck.
+  matched->attack = static_cast<std::uint16_t>(battle_attribute(0));
+  matched->defense = static_cast<std::uint16_t>(battle_attribute(1));
+  matched->spirit = static_cast<std::uint16_t>(battle_attribute(2));
+  matched->agility = static_cast<std::uint16_t>(battle_attribute(3));
+  matched->luck = static_cast<std::uint16_t>(battle_attribute(4));
+}
+
+void StoryRuntime::apply_character_byte_53(std::uint16_t unit_id,
+                                           std::uint8_t value) noexcept {
+  if (unit_id >= characters_.size()) return;
+  characters_[static_cast<std::size_t>(unit_id)][0x02] = value;
+}
+
+void StoryRuntime::apply_character_class_82(std::uint16_t unit_id,
+                                            std::uint8_t class_id) noexcept {
+  if (unit_id >= characters_.size()) return;
+  auto& character = characters_[static_cast<std::size_t>(unit_id)];
+  character[0x2b] = class_id;
+
+  // 0x414D15 rechecks each equipped item through 0x407907 and clears any slot
+  // that the new class can no longer use. The third slot is movement-type
+  // gated; the first two use the class-growth compatibility table at +9.
+  for (std::size_t slot = 0; slot < 3; ++slot) {
+    const auto item = character[0x2e + slot * 3];
+    if (item == 0xff) continue;
+    const auto category = equipment_items_[item][1];
+    const auto slot_class = category < 0x0e   ? 0
+                            : category < 0x12 ? 1
+                            : category < 0x3f ? 2
+                                              : 3;
+    bool eligible = false;
+    if (slot_class == 2) {
+      eligible = equipment_items_[item][6] == 0xff ||
+                 battle_movement_type(class_id) == equipment_items_[item][6];
+    } else if (slot_class < 2 && class_id < class_growth_.size()) {
+      eligible = class_growth_[class_id][9 + (category & 0x1f)] != 0;
+    }
+    if (!eligible) {
+      character[0x2e + slot * 3] = 0xff;
+      character[0x2f + slot * 3] = 0xff;
+      character[0x30 + slot * 3] = 0xff;
+    }
+  }
+  refresh_battle_actor_character(unit_id);
+}
+
+void StoryRuntime::apply_level_growth_57(std::uint16_t unit_id,
+                                         std::uint8_t levels) noexcept {
+  if (unit_id >= characters_.size()) return;
+  auto& character = characters_[static_cast<std::size_t>(unit_id)];
+  // Exact 0x4073B8 clamp: the subtraction is unsigned and can wrap for an
+  // input greater than 50, matching the original byte-width C expression.
+  if ((50u - static_cast<std::uint32_t>(levels)) < character[0x2c]) {
+    levels = static_cast<std::uint8_t>(50u - character[0x2c]);
+  }
+  const auto class_id = static_cast<std::size_t>(character[0x2b]);
+  if (class_id < class_growth_.size()) {
+    for (std::size_t attribute = 0; attribute < 7; ++attribute) {
+      auto growth = static_cast<std::uint32_t>(
+          class_growth_[class_id][2 + attribute]);
+      if (attribute < 5) {
+        const auto rank_base = character[0x21 + attribute];
+        const auto rank = rank_base < 25 ? 1u
+                          : rank_base < 35 ? 2u
+                          : rank_base < 45 ? 3u
+                                           : 4u;
+        growth = (growth + rank) >> 1;
+      }
+      if (growth == 0) continue;
+      for (std::uint32_t count = 0; count < levels; ++count) {
+        if (attribute < 5) {
+          character[0x15 + attribute] = static_cast<std::uint8_t>(
+              std::min<std::uint32_t>(255, character[0x15 + attribute] + growth));
+        } else if (attribute == 5) {
+          auto value = static_cast<std::uint32_t>(character[0x1c]) |
+                       (static_cast<std::uint32_t>(character[0x1d]) << 8) |
+                       (static_cast<std::uint32_t>(character[0x1e]) << 16) |
+                       (static_cast<std::uint32_t>(character[0x1f]) << 24);
+          value = std::min<std::uint32_t>(500, value + growth);
+          for (std::size_t index = 0; index < 4; ++index) {
+            character[0x1c + index] =
+                static_cast<std::uint8_t>(value >> (index * 8));
+          }
+        } else {
+          character[0x20] = static_cast<std::uint8_t>(
+              std::min<std::uint32_t>(250, character[0x20] + growth));
+        }
+      }
+    }
+  }
+  character[0x2c] = static_cast<std::uint8_t>(character[0x2c] + levels);
+  if (character[0x2c] > 0x31) character[0x2d] = 0xff;
+  refresh_battle_actor_character(unit_id);
+}
+
 bool StoryRuntime::gain_character_unit_experience(
     std::array<std::uint8_t, 0x48>* character,
     std::uint32_t total_experience) noexcept {
@@ -6621,6 +6780,36 @@ bool StoryRuntime::execute_turn_limit_93_for_testing(
   return unsupported_opcode_ < 0;
 }
 
+bool StoryRuntime::execute_character_byte_53_for_testing(
+    std::uint32_t unit, std::uint32_t value) noexcept {
+  Instruction instruction;
+  instruction.opcode = 53;
+  instruction.arguments = {{0x02, unit}, {0x13, value}};
+  unsupported_opcode_ = -1;
+  execute_instruction(instruction);
+  return unsupported_opcode_ < 0;
+}
+
+bool StoryRuntime::execute_character_class_82_for_testing(
+    std::uint32_t unit, std::uint32_t class_id) noexcept {
+  Instruction instruction;
+  instruction.opcode = 82;
+  instruction.arguments = {{0x02, unit}, {0x03, class_id}};
+  unsupported_opcode_ = -1;
+  execute_instruction(instruction);
+  return unsupported_opcode_ < 0;
+}
+
+bool StoryRuntime::execute_level_growth_57_for_testing(
+    std::uint32_t unit, std::uint32_t levels) noexcept {
+  Instruction instruction;
+  instruction.opcode = 57;
+  instruction.arguments = {{0x02, unit}, {0x04, levels}};
+  unsupported_opcode_ = -1;
+  execute_instruction(instruction);
+  return unsupported_opcode_ < 0;
+}
+
 bool StoryRuntime::begin_battle_removal_for_testing(
     std::int32_t slot, std::uint8_t parameter1,
     std::uint8_t parameter2) noexcept {
@@ -9130,6 +9319,59 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
           return;
         }
       }
+      return;
+    }
+    case 53: {
+      // 0x4135DE writes character record +0x02 after validating both native
+      // word parameters. The byte is state-only and does not refresh an actor.
+      const auto unit_value = argument_word(instruction, 0x02);
+      const auto value = argument_word(instruction, 0x13);
+      if ((unit_value & 0xffffu) == 0x8000u ||
+          (value & 0xffffu) == 0x8000u) {
+        unsupported_opcode_ = instruction.opcode;
+        return;
+      }
+      apply_character_byte_53(
+          static_cast<std::uint16_t>(unit_value & 0xffffu),
+          static_cast<std::uint8_t>(value & 0xffu));
+      return;
+    }
+    case 57: {
+      // 0x414B62 resolves 0x400..0x402 to the current live unit in runtime
+      // mode three, then invokes 0x4073B8 with the amount's low byte.
+      const auto unit_value = argument_word(instruction, 0x02);
+      const auto amount_value = argument_word(instruction, 0x04);
+      if ((unit_value & 0xffffu) == 0x8000u ||
+          amount_value == 0x80000000u) {
+        unsupported_opcode_ = instruction.opcode;
+        return;
+      }
+      auto unit_id = static_cast<std::uint16_t>(unit_value & 0xffffu);
+      if (scene_mode_ == 3 && unit_id > 0x3ffu && unit_id < 0x403u) {
+        unit_id = resolve_current_battle_unit(unit_id);
+      }
+      if (unit_id >= characters_.size()) return;
+      apply_level_growth_57(unit_id,
+                            static_cast<std::uint8_t>(amount_value & 0xffu));
+      return;
+    }
+    case 82: {
+      // 0x414D15 writes character +0x2B, clears equipment invalid for the new
+      // class, refreshes the matching actor resource and final unit view.
+      const auto unit_value = argument_word(instruction, 0x02);
+      const auto class_value = argument_word(instruction, 0x03);
+      if ((unit_value & 0xffffu) == 0x8000u ||
+          (class_value & 0xffffu) == 0x8000u) {
+        unsupported_opcode_ = instruction.opcode;
+        return;
+      }
+      auto unit_id = static_cast<std::uint16_t>(unit_value & 0xffffu);
+      if (scene_mode_ == 3 && unit_id > 0x3ffu && unit_id < 0x403u) {
+        unit_id = resolve_current_battle_unit(unit_id);
+      }
+      if (unit_id >= characters_.size()) return;
+      apply_character_class_82(unit_id,
+                               static_cast<std::uint8_t>(class_value & 0xffu));
       return;
     }
     case 6:

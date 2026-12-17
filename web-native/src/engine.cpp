@@ -2419,6 +2419,28 @@ EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_test_execute_turn_limit_93(
              : 0;
 }
 
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_test_execute_character_byte_53(
+    std::int32_t unit, std::int32_t value) noexcept {
+  return g_application.story().execute_character_byte_53_for_testing(unit, value)
+             ? 1
+             : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_test_execute_character_class_82(
+    std::int32_t unit, std::int32_t class_id) noexcept {
+  return g_application.story()
+                 .execute_character_class_82_for_testing(unit, class_id)
+             ? 1
+             : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_test_execute_level_growth_57(
+    std::int32_t unit, std::int32_t levels) noexcept {
+  return g_application.story().execute_level_growth_57_for_testing(unit, levels)
+             ? 1
+             : 0;
+}
+
 EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_test_set_scenario_config_byte(
     std::int32_t index, std::int32_t value) noexcept {
   return g_application.story().set_scenario_config_byte_for_testing(

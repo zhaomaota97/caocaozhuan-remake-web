@@ -52,6 +52,34 @@ assert.equal(engine._cc_engine_story_test_execute_cursor_31(10, 8), 1);
 assert.equal(engine._cc_engine_story_battle_camera_x(), 192);
 assert.equal(engine._cc_engine_story_battle_camera_y(), 192);
 
+assert.equal(engine._cc_engine_story_test_execute_character_byte_53(146, 0x5a), 1);
+assert.equal(engine._cc_engine_story_character_byte(146, 0x02), 0x5a);
+
+const classBefore = engine._cc_engine_story_character_byte(146, 0x2b);
+const statusBeforeClass = engine._cc_engine_story_battle_actor_status(0);
+const nextClass = (classBefore + 1) % 0x35;
+assert.equal(
+  engine._cc_engine_story_test_execute_character_class_82(146, nextClass),
+  1,
+);
+assert.equal(engine._cc_engine_story_character_byte(146, 0x2b), nextClass);
+assert.equal(engine._cc_engine_story_battle_actor_class(0), nextClass);
+assert.equal(engine._cc_engine_story_battle_actor_status(0), statusBeforeClass);
+
+const levelBefore = engine._cc_engine_story_character_byte(146, 0x2c);
+const maxHpBeforeGrowth = engine._cc_engine_story_battle_actor_max_hp(0);
+assert.equal(
+  engine._cc_engine_story_battle_test_set_actor_hp(0, maxHpBeforeGrowth),
+  1,
+);
+assert.equal(engine._cc_engine_story_test_execute_level_growth_57(146, 1), 1);
+assert.equal(engine._cc_engine_story_character_byte(146, 0x2c), levelBefore + 1);
+assert.equal(engine._cc_engine_story_battle_actor_level(0), levelBefore + 1);
+assert.equal(
+  engine._cc_engine_story_battle_actor_hp(0),
+  engine._cc_engine_story_battle_actor_max_hp(0),
+);
+
 place(0, 146, 3, 3, 2, 0);
 place(1, 147, 4, 4, 2, 1);
 place(2, 148, 5, 5, 3, 0);
@@ -62,4 +90,4 @@ assert.equal(engine._cc_engine_story_battle_actor_status(1), 2);
 assert.equal(engine._cc_engine_story_battle_actor_status(2), 3);
 assert.equal(engine._cc_engine_story_unsupported_opcode(), -1);
 
-console.log('PASS: native EEX opcodes 27, 31, 84 and 93');
+console.log('PASS: native EEX opcodes 27, 31, 53, 57, 82, 84 and 93');
