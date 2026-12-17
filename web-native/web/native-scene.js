@@ -2502,20 +2502,18 @@ function nativeTargetPanelTimeline(options, detail, started) {
   };
 }
 
-function nativeTargetPanelValue(finalValue, oldMinusFinal, frame) {
-  return finalValue + Math.trunc(oldMinusFinal * (4 - frame) / 4);
+function nativeTargetPanelValue(currentValue, change, frame) {
+  return currentValue - change + Math.trunc(change / 4) * (4 - frame);
 }
 
 function nativeTargetPanelItemValue(
-  finalValue, growthValue, timeline, phase,
+  startValue, growthValue, timeline, phase,
 ) {
-  if (finalValue < 0 || finalValue === 0xff) return '--';
-  if (!timeline.hasItemGrowth) return String(finalValue);
-  const start = finalValue - growthValue;
-  const offset = phase === 'items'
-    ? timeline.itemFrame + 1
-    : phase === 'final-hold' ? 4 : 0;
-  return String(start + Math.min(growthValue, offset));
+  if (startValue < 0 || startValue === 0xff) return '--';
+  if (phase === 'static') return String(startValue);
+  if (!timeline.hasItemGrowth) return String(startValue);
+  const frame = phase === 'items' ? 3 - timeline.itemFrame : 0;
+  return String(startValue + growthValue - Math.trunc(growthValue / 4) * frame);
 }
 
 function nativeProjectBattleViewportCoordinate(
@@ -2577,6 +2575,11 @@ function drawBattleResourcePanel(context, engine, scene, clientX, clientY, optio
     slot: targetSlot, hpDamage, mpDamage, panelKey, defaultInfo = false,
     objectSelector = targetSlot, statusGain = 0,
     equipmentGrowth = [0, 0], finalWaitTicks,
+    hpBefore = null, mpBefore = null, levelBefore = null,
+    maxHpBefore = null, maxMpBefore = null,
+    unitExperienceBefore = null,
+    equipment0ExperienceBefore = null,
+    equipment1ExperienceBefore = null,
   } = options;
   const targetX = engine._cc_engine_story_battle_actor_x(targetSlot);
   const targetY = engine._cc_engine_story_battle_actor_y(targetSlot);
@@ -2631,14 +2634,18 @@ function drawBattleResourcePanel(context, engine, scene, clientX, clientY, optio
   const shadow = paletteColor(scene, 0x1f);
   const unitId = engine._cc_engine_story_battle_actor_unit(targetSlot);
   const classId = engine._cc_engine_story_battle_actor_class(targetSlot);
-  const level = engine._cc_engine_story_battle_actor_level(targetSlot);
+  const currentLevel = engine._cc_engine_story_battle_actor_level(targetSlot);
+  const level = levelBefore ?? currentLevel;
   const hp = engine._cc_engine_story_battle_actor_hp(targetSlot);
-  const maxHp = engine._cc_engine_story_battle_actor_max_hp(targetSlot);
+  const currentMaxHp = engine._cc_engine_story_battle_actor_max_hp(targetSlot);
+  const maxHp = maxHpBefore ?? currentMaxHp;
   const mp = engine._cc_engine_story_battle_actor_mp(targetSlot);
-  const maxMp = engine._cc_engine_story_battle_actor_max_mp(targetSlot);
+  const currentMaxMp = engine._cc_engine_story_battle_actor_max_mp(targetSlot);
+  const maxMp = maxMpBefore ?? currentMaxMp;
   // 0x406650 returns character +0x2D. Despite the old port naming this a
   // status flag, 0x45119F uses it for the detailed panel's third gauge.
-  const status = engine._cc_engine_story_battle_actor_experience(targetSlot);
+  const currentStatus = engine._cc_engine_story_battle_actor_experience(targetSlot);
+  const status = unitExperienceBefore ?? currentStatus;
   const name = scene.targetPanel.characters.get(unitId) ?? hexBytes('');
   const className = scene.targetPanel.classes.get(classId) ?? hexBytes('');
   const drawText = (bytes, x, y, color = foreground, shadowColor = shadow) => {
@@ -2690,15 +2697,17 @@ function drawBattleResourcePanel(context, engine, scene, clientX, clientY, optio
     drawText(className, textX + 14 * 8, headerY);
   }
 
-  const displayHp = nativeTargetPanelValue(
-    hp, hpDamage, timeline.valueFrame,
-  );
-  const displayMp = nativeTargetPanelValue(
-    mp, mpDamage, timeline.valueFrame,
-  );
-  const displayStatus = nativeTargetPanelValue(
-    status, -statusGain, timeline.valueFrame,
-  );
+  const hpChange = hpBefore === null ? hpDamage : hpBefore - hp;
+  const mpChange = mpBefore === null ? mpDamage : mpBefore - mp;
+  const displayHp = timeline.phase === 'static'
+    ? (hpBefore ?? hp - hpDamage)
+    : nativeTargetPanelValue(hpBefore ?? hp, hpChange, timeline.valueFrame);
+  const displayMp = timeline.phase === 'static'
+    ? (mpBefore ?? mp - mpDamage)
+    : nativeTargetPanelValue(mpBefore ?? mp, mpChange, timeline.valueFrame);
+  const displayStatus = timeline.phase === 'static'
+    ? status
+    : nativeTargetPanelValue(status, statusGain, timeline.valueFrame);
   const bars = [
     { kind: 0, y: defaultInfo ? frameY + 32 : panelY + 0x28, textY: defaultInfo ? frameY + 24 : panelY + 0x28, value: displayHp, max: maxHp },
     { kind: 1, y: defaultInfo ? frameY + 56 : panelY + 0x40, textY: defaultInfo ? frameY + 48 : panelY + 0x40, value: displayMp, max: maxMp },
@@ -2726,31 +2735,33 @@ function drawBattleResourcePanel(context, engine, scene, clientX, clientY, optio
     drawText(hexBytes('2f'), panelX + 0x40, textY);
     drawText(asciiBytes(String(bar.max)), panelX + 0x68 - String(bar.max).length * 8, textY);
   }
+  let itemDisplay0 = null;
+  let itemDisplay1 = null;
   if (detail && !defaultInfo) {
     const itemY = panelY + 0x70;
     const first = engine._cc_engine_story_battle_actor_equipment(targetSlot, 0);
     const second = engine._cc_engine_story_battle_actor_equipment(targetSlot, 1);
     if (first !== 0xff) {
       drawTargetPanelIcon(context, scene, { itemSlot: 0 }, textX + 0x10, itemY);
-      const experience = engine._cc_engine_story_battle_actor_equipment_experience(
-        targetSlot, 0,
+      const experience = equipment0ExperienceBefore ??
+        engine._cc_engine_story_battle_actor_equipment_experience(targetSlot, 0);
+      itemDisplay0 = nativeTargetPanelItemValue(
+        experience, equipmentGrowth[0] ?? 0, timeline, timeline.phase,
       );
       drawText(
-        asciiBytes(nativeTargetPanelItemValue(
-          experience, equipmentGrowth[0] ?? 0, timeline, timeline.phase,
-        )),
+        asciiBytes(itemDisplay0),
         textX + 6 * 8, itemY + 8, foreground, null,
       );
     }
     if (second !== 0xff) {
       drawTargetPanelIcon(context, scene, { itemSlot: 1 }, textX + 0x68, itemY);
-      const experience = engine._cc_engine_story_battle_actor_equipment_experience(
-        targetSlot, 1,
+      const experience = equipment1ExperienceBefore ??
+        engine._cc_engine_story_battle_actor_equipment_experience(targetSlot, 1);
+      itemDisplay1 = nativeTargetPanelItemValue(
+        experience, equipmentGrowth[1] ?? 0, timeline, timeline.phase,
       );
       drawText(
-        asciiBytes(nativeTargetPanelItemValue(
-          experience, equipmentGrowth[1] ?? 0, timeline, timeline.phase,
-        )),
+        asciiBytes(itemDisplay1),
         textX + 0x11 * 8, itemY + 8, foreground, null,
       );
     }
@@ -2809,6 +2820,11 @@ function drawBattleResourcePanel(context, engine, scene, clientX, clientY, optio
   context.canvas.dataset.battleResourcePanelValueFrame = String(timeline.valueFrame);
   context.canvas.dataset.battleResourcePanelItemFrame = String(timeline.itemFrame);
   context.canvas.dataset.battleResourcePanelStatus = String(status);
+  context.canvas.dataset.battleResourcePanelLevel = String(level);
+  context.canvas.dataset.battleResourcePanelMaxHp = String(maxHp);
+  context.canvas.dataset.battleResourcePanelMaxMp = String(maxMp);
+  context.canvas.dataset.battleResourcePanelItemExperience0 = String(itemDisplay0);
+  context.canvas.dataset.battleResourcePanelItemExperience1 = String(itemDisplay1);
 }
 
 function nativeBattleStatSettlementPresentation(engine, scene) {
@@ -2832,9 +2848,23 @@ function nativeBattleStatSettlementPresentation(engine, scene) {
     const slot = engine._cc_engine_story_battle_stat_settlement_slot();
     const detail = slot >= 0 &&
       engine._cc_engine_story_battle_actor_render_mode(slot) === 0;
+    const unitExperienceBefore =
+      engine._cc_engine_story_battle_stat_settlement_unit_experience_before();
+    const equipment0ExperienceBefore =
+      engine._cc_engine_story_battle_stat_settlement_equipment0_experience_before();
+    const equipment1ExperienceBefore =
+      engine._cc_engine_story_battle_stat_settlement_equipment1_experience_before();
+    const clampGrowth = (start, growth) => start < 0 || start === 0xff
+      ? 0 : Math.max(0, Math.min(growth, 100 - start));
     const equipmentGrowth = [
-      engine._cc_engine_story_battle_stat_settlement_equipment0_experience(),
-      engine._cc_engine_story_battle_stat_settlement_equipment1_experience(),
+      clampGrowth(
+        equipment0ExperienceBefore,
+        engine._cc_engine_story_battle_stat_settlement_equipment0_experience(),
+      ),
+      clampGrowth(
+        equipment1ExperienceBefore,
+        engine._cc_engine_story_battle_stat_settlement_equipment1_experience(),
+      ),
     ];
     presentation = {
       serial,
@@ -2842,8 +2872,19 @@ function nativeBattleStatSettlementPresentation(engine, scene) {
       slot,
       hpGain: engine._cc_engine_story_battle_stat_settlement_hp_gain(),
       mpGain: engine._cc_engine_story_battle_stat_settlement_mp_gain(),
-      unitGain: engine._cc_engine_story_battle_stat_settlement_unit_experience(),
+      unitGain: clampGrowth(
+        unitExperienceBefore,
+        engine._cc_engine_story_battle_stat_settlement_unit_experience(),
+      ),
       equipmentGrowth,
+      hpBefore: engine._cc_engine_story_battle_stat_settlement_hp_before(),
+      mpBefore: engine._cc_engine_story_battle_stat_settlement_mp_before(),
+      levelBefore: engine._cc_engine_story_battle_stat_settlement_level_before(),
+      maxHpBefore: engine._cc_engine_story_battle_stat_settlement_max_hp_before(),
+      maxMpBefore: engine._cc_engine_story_battle_stat_settlement_max_mp_before(),
+      unitExperienceBefore,
+      equipment0ExperienceBefore,
+      equipment1ExperienceBefore,
       finalWaitTicks: 8,
       durationMs: nativeTargetPanelTimeline(
         { equipmentGrowth, finalWaitTicks: 8 }, detail, 0,
@@ -2917,6 +2958,14 @@ function drawBattleStatSettlementPanel(context, engine, scene, clientX, clientY)
     mpDamage: -presentation.mpGain,
     statusGain: presentation.unitGain,
     equipmentGrowth: presentation.equipmentGrowth,
+    hpBefore: presentation.hpBefore,
+    mpBefore: presentation.mpBefore,
+    levelBefore: presentation.levelBefore,
+    maxHpBefore: presentation.maxHpBefore,
+    maxMpBefore: presentation.maxMpBefore,
+    unitExperienceBefore: presentation.unitExperienceBefore,
+    equipment0ExperienceBefore: presentation.equipment0ExperienceBefore,
+    equipment1ExperienceBefore: presentation.equipment1ExperienceBefore,
     finalWaitTicks: presentation.finalWaitTicks,
     panelKey: `settlement:${presentation.serial}`,
   });

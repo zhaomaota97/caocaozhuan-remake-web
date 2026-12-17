@@ -268,7 +268,8 @@ function decodeSaveHeader(bytes) {
     return null;
   }
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  if (view.getUint16(4, true) !== 1) return null;
+  const version = view.getUint16(4, true);
+  if (version !== 1 && version !== 2) return null;
   const titleLength = view.getUint16(14, true);
   const battleNameLength = view.getUint16(16, true);
   const battleNameOffset = 18 + titleLength;

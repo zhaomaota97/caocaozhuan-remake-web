@@ -1529,6 +1529,14 @@ bool StoryRuntime::settle_battle_actor_stats(std::int32_t slot) noexcept {
         static_cast<std::int32_t>(equipment0_experience);
     battle_stat_settlement_equipment1_experience_ =
         static_cast<std::int32_t>(equipment1_experience);
+    battle_stat_settlement_hp_before_ = static_cast<std::int32_t>(current_hp);
+    battle_stat_settlement_mp_before_ = static_cast<std::int32_t>(current_mp);
+    battle_stat_settlement_level_before_ = actor.level;
+    battle_stat_settlement_max_hp_before_ = static_cast<std::int32_t>(max_hp);
+    battle_stat_settlement_max_mp_before_ = static_cast<std::int32_t>(max_mp);
+    battle_stat_settlement_unit_experience_before_ = character[0x2d];
+    battle_stat_settlement_equipment0_experience_before_ = character[0x30];
+    battle_stat_settlement_equipment1_experience_before_ = character[0x33];
     ++battle_stat_settlement_serial_;
   }
   current_hp += hp_gain;

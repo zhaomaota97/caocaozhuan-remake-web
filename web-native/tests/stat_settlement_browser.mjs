@@ -180,11 +180,32 @@ try {
       engine._cc_engine_story_battle_test_actor_character_byte(slot, offset));
     const initialStats = readStats();
     let unitGain = 0;
+    let lastUnitSettlement = null;
     for (let index = 0; index < 200; index += 1) {
       settle();
-      unitGain += engine._cc_engine_story_battle_stat_settlement_unit_experience();
+      const settlement = {
+        unitGain: engine._cc_engine_story_battle_stat_settlement_unit_experience(),
+        unitExperienceBefore:
+          engine._cc_engine_story_battle_stat_settlement_unit_experience_before(),
+        levelBefore: engine._cc_engine_story_battle_stat_settlement_level_before(),
+        maxHpBefore: engine._cc_engine_story_battle_stat_settlement_max_hp_before(),
+        maxMpBefore: engine._cc_engine_story_battle_stat_settlement_max_mp_before(),
+      };
+      unitGain += settlement.unitGain;
+      lastUnitSettlement = settlement;
       if (engine._cc_engine_story_battle_actor_level(slot) > initialLevel) break;
     }
+    window.caocaoWebTarget.render();
+    const unitPanel = {
+      status: document.querySelector('#game-window')
+        .dataset.battleResourcePanelStatus,
+      level: document.querySelector('#game-window')
+        .dataset.battleResourcePanelLevel,
+      maxHp: document.querySelector('#game-window')
+        .dataset.battleResourcePanelMaxHp,
+      maxMp: document.querySelector('#game-window')
+        .dataset.battleResourcePanelMaxMp,
+    };
     const unitGrowth = {
       item: unitEffect.item,
       gain: unitGain,
@@ -193,6 +214,8 @@ try {
       experience: engine._cc_engine_story_battle_test_actor_experience(slot),
       initialStats,
       finalStats: readStats(),
+      lastSettlement: lastUnitSettlement,
+      panel: unitPanel,
     };
 
     clearEquipment();
@@ -200,16 +223,47 @@ try {
     const equipment1Effect = makeEffectItem(0x62, 0x17, 50);
     engine._cc_engine_story_battle_test_set_actor_equipment(slot, 0, equipment0Effect.item);
     engine._cc_engine_story_battle_test_set_actor_equipment(slot, 1, equipment1Effect.item);
+    const initialEquipmentLevels = [
+      engine._cc_engine_story_battle_test_actor_equipment_level(slot, 0),
+      engine._cc_engine_story_battle_test_actor_equipment_level(slot, 1),
+    ];
     let equipment0Gain = 0;
     let equipment1Gain = 0;
+    let lastEquipmentSettlement = null;
     for (let index = 0; index < 200; index += 1) {
       settle();
-      equipment0Gain += engine._cc_engine_story_battle_stat_settlement_equipment0_experience();
-      equipment1Gain += engine._cc_engine_story_battle_stat_settlement_equipment1_experience();
+      const settlement = {
+        growth: [
+          engine._cc_engine_story_battle_stat_settlement_equipment0_experience(),
+          engine._cc_engine_story_battle_stat_settlement_equipment1_experience(),
+        ],
+        experienceBefore: [
+          engine._cc_engine_story_battle_stat_settlement_equipment0_experience_before(),
+          engine._cc_engine_story_battle_stat_settlement_equipment1_experience_before(),
+        ],
+      };
+      equipment0Gain += settlement.growth[0];
+      equipment1Gain += settlement.growth[1];
+      lastEquipmentSettlement = settlement;
+      const levels = [
+        engine._cc_engine_story_battle_test_actor_equipment_level(slot, 0),
+        engine._cc_engine_story_battle_test_actor_equipment_level(slot, 1),
+      ];
+      if (levels.every((level, item) => level > initialEquipmentLevels[item])) break;
     }
+    window.caocaoWebTarget.render();
+    const equipmentPanel = {
+      experience: [
+        document.querySelector('#game-window')
+          .dataset.battleResourcePanelItemExperience0,
+        document.querySelector('#game-window')
+          .dataset.battleResourcePanelItemExperience1,
+      ],
+    };
     const equipmentGrowth = {
       effects: [equipment0Effect, equipment1Effect],
       gains: [equipment0Gain, equipment1Gain],
+      initialLevels: initialEquipmentLevels,
       levels: [
         engine._cc_engine_story_battle_test_actor_equipment_level(slot, 0),
         engine._cc_engine_story_battle_test_actor_equipment_level(slot, 1),
@@ -218,6 +272,8 @@ try {
         engine._cc_engine_story_battle_test_actor_equipment_experience(slot, 0),
         engine._cc_engine_story_battle_test_actor_equipment_experience(slot, 1),
       ],
+      lastSettlement: lastEquipmentSettlement,
+      panel: equipmentPanel,
     };
 
     return {
@@ -289,8 +345,40 @@ try {
   assert.ok(result.unitGrowth.level >= result.unitGrowth.initialLevel);
   assert.ok(result.unitGrowth.finalStats.some((value, index) =>
     value !== result.unitGrowth.initialStats[index]));
+  assert.ok(result.unitGrowth.lastSettlement.unitExperienceBefore < 100);
+  assert.ok(
+    result.unitGrowth.lastSettlement.unitExperienceBefore +
+      result.unitGrowth.lastSettlement.unitGain >= 100,
+  );
+  assert.equal(
+    result.unitGrowth.panel.status,
+    String(result.unitGrowth.lastSettlement.unitExperienceBefore),
+  );
+  assert.equal(
+    result.unitGrowth.panel.level,
+    String(result.unitGrowth.lastSettlement.levelBefore),
+  );
+  assert.equal(
+    result.unitGrowth.panel.maxHp,
+    String(result.unitGrowth.lastSettlement.maxHpBefore),
+  );
+  assert.equal(
+    result.unitGrowth.panel.maxMp,
+    String(result.unitGrowth.lastSettlement.maxMpBefore),
+  );
   assert.ok(result.equipmentGrowth.gains.every((gain) => gain > 0));
   assert.ok(result.equipmentGrowth.levels.every((level) => level >= 1));
+  assert.ok(result.equipmentGrowth.lastSettlement.experienceBefore.every(
+    (experience) => experience < 100,
+  ));
+  assert.ok(result.equipmentGrowth.lastSettlement.experienceBefore.every(
+    (experience, index) =>
+      experience + result.equipmentGrowth.lastSettlement.growth[index] >= 100,
+  ));
+  assert.deepEqual(
+    result.equipmentGrowth.panel.experience,
+    result.equipmentGrowth.lastSettlement.experienceBefore.map(String),
+  );
   assert.ok(result.serial > 0);
   assert.equal(panelTimeline.initial.branch, 'detail');
   assert.equal(panelTimeline.initial.phase, 'static');

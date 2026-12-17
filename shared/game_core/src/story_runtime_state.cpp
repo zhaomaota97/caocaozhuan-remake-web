@@ -10,7 +10,7 @@ namespace caocao::game {
 namespace {
 
 constexpr std::array<std::uint8_t, 4> kStateMagic{{'C', 'C', 'W', 'S'}};
-constexpr std::uint16_t kStateVersion = 1;
+constexpr std::uint16_t kStateVersion = 2;
 constexpr std::uint32_t kInvalidReference = 0xffffffffu;
 
 class Writer {
@@ -364,6 +364,14 @@ bool StoryRuntime::save_state(std::vector<std::uint8_t>* data,
   writer.i32(battle_stat_settlement_unit_experience_);
   writer.i32(battle_stat_settlement_equipment0_experience_);
   writer.i32(battle_stat_settlement_equipment1_experience_);
+  writer.i32(battle_stat_settlement_hp_before_);
+  writer.i32(battle_stat_settlement_mp_before_);
+  writer.i32(battle_stat_settlement_level_before_);
+  writer.i32(battle_stat_settlement_max_hp_before_);
+  writer.i32(battle_stat_settlement_max_mp_before_);
+  writer.i32(battle_stat_settlement_unit_experience_before_);
+  writer.i32(battle_stat_settlement_equipment0_experience_before_);
+  writer.i32(battle_stat_settlement_equipment1_experience_before_);
   writer.i32(battle_removal_slot_);
   writer.i32(battle_removal_mode_);
   writer.u32(static_cast<std::uint32_t>(battle_removal_frames_.size()));
@@ -467,7 +475,7 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
   std::uint16_t title_size = 0;
   std::uint16_t battle_name_size = 0;
   if (!reader.bytes(magic.data(), magic.size()) || magic != kStateMagic ||
-      !reader.u16(&version) || version != kStateVersion) {
+      !reader.u16(&version) || (version != 1 && version != kStateVersion)) {
     if (error != nullptr) *error = "unsupported save-state header";
     return false;
   }
@@ -771,8 +779,38 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
       !reader.i32(&staged.battle_stat_settlement_mp_gain_) ||
       !reader.i32(&staged.battle_stat_settlement_unit_experience_) ||
       !reader.i32(&staged.battle_stat_settlement_equipment0_experience_) ||
-      !reader.i32(&staged.battle_stat_settlement_equipment1_experience_) ||
-      !reader.i32(&staged.battle_removal_slot_) ||
+      !reader.i32(&staged.battle_stat_settlement_equipment1_experience_)) {
+    return false;
+  }
+  if (version >= 2 &&
+      (!reader.i32(&staged.battle_stat_settlement_hp_before_) ||
+       !reader.i32(&staged.battle_stat_settlement_mp_before_) ||
+       !reader.i32(&staged.battle_stat_settlement_level_before_) ||
+       !reader.i32(&staged.battle_stat_settlement_max_hp_before_) ||
+       !reader.i32(&staged.battle_stat_settlement_max_mp_before_) ||
+       !reader.i32(&staged.battle_stat_settlement_unit_experience_before_) ||
+       !reader.i32(&staged.battle_stat_settlement_equipment0_experience_before_) ||
+       !reader.i32(&staged.battle_stat_settlement_equipment1_experience_before_))) {
+    return false;
+  }
+  if (version < 2) {
+    const auto slot = staged.battle_stat_settlement_slot_;
+    if (slot >= 0 && slot < static_cast<std::int32_t>(staged.battle_actors_.size())) {
+      const auto& actor = staged.battle_actors_[slot];
+      const auto& character = staged.characters_[actor.unit_id & 0x1ff];
+      staged.battle_stat_settlement_hp_before_ = static_cast<std::int32_t>(actor.hp);
+      staged.battle_stat_settlement_mp_before_ = static_cast<std::int32_t>(actor.mp);
+      staged.battle_stat_settlement_level_before_ = actor.level;
+      staged.battle_stat_settlement_max_hp_before_ =
+          static_cast<std::int32_t>(actor.max_hp);
+      staged.battle_stat_settlement_max_mp_before_ =
+          static_cast<std::int32_t>(actor.max_mp);
+      staged.battle_stat_settlement_unit_experience_before_ = character[0x2d];
+      staged.battle_stat_settlement_equipment0_experience_before_ = character[0x30];
+      staged.battle_stat_settlement_equipment1_experience_before_ = character[0x33];
+    }
+  }
+  if (!reader.i32(&staged.battle_removal_slot_) ||
       !reader.i32(&staged.battle_removal_mode_) ||
       !reader.u32(&value_u32) || value_u32 > 0x100000u) {
     if (error != nullptr) *error = "truncated removal state";

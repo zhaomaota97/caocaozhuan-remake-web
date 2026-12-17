@@ -1131,6 +1131,38 @@ std::int32_t cc_engine_story_battle_stat_settlement_equipment1_experience() noex
   return g_application.story().battle_stat_settlement_equipment1_experience();
 }
 
+std::int32_t cc_engine_story_battle_stat_settlement_hp_before() noexcept {
+  return g_application.story().battle_stat_settlement_hp_before();
+}
+
+std::int32_t cc_engine_story_battle_stat_settlement_mp_before() noexcept {
+  return g_application.story().battle_stat_settlement_mp_before();
+}
+
+std::int32_t cc_engine_story_battle_stat_settlement_level_before() noexcept {
+  return g_application.story().battle_stat_settlement_level_before();
+}
+
+std::int32_t cc_engine_story_battle_stat_settlement_max_hp_before() noexcept {
+  return g_application.story().battle_stat_settlement_max_hp_before();
+}
+
+std::int32_t cc_engine_story_battle_stat_settlement_max_mp_before() noexcept {
+  return g_application.story().battle_stat_settlement_max_mp_before();
+}
+
+std::int32_t cc_engine_story_battle_stat_settlement_unit_experience_before() noexcept {
+  return g_application.story().battle_stat_settlement_unit_experience_before();
+}
+
+std::int32_t cc_engine_story_battle_stat_settlement_equipment0_experience_before() noexcept {
+  return g_application.story().battle_stat_settlement_equipment0_experience_before();
+}
+
+std::int32_t cc_engine_story_battle_stat_settlement_equipment1_experience_before() noexcept {
+  return g_application.story().battle_stat_settlement_equipment1_experience_before();
+}
+
 std::int32_t cc_engine_story_battle_action_menu_visible() noexcept {
   return g_application.story().battle_action_menu_visible() ? 1 : 0;
 }

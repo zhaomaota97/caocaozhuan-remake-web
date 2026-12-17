@@ -331,6 +331,30 @@ class StoryRuntime {
   std::int32_t battle_stat_settlement_equipment1_experience() const noexcept {
     return battle_stat_settlement_equipment1_experience_;
   }
+  std::int32_t battle_stat_settlement_hp_before() const noexcept {
+    return battle_stat_settlement_hp_before_;
+  }
+  std::int32_t battle_stat_settlement_mp_before() const noexcept {
+    return battle_stat_settlement_mp_before_;
+  }
+  std::int32_t battle_stat_settlement_level_before() const noexcept {
+    return battle_stat_settlement_level_before_;
+  }
+  std::int32_t battle_stat_settlement_max_hp_before() const noexcept {
+    return battle_stat_settlement_max_hp_before_;
+  }
+  std::int32_t battle_stat_settlement_max_mp_before() const noexcept {
+    return battle_stat_settlement_max_mp_before_;
+  }
+  std::int32_t battle_stat_settlement_unit_experience_before() const noexcept {
+    return battle_stat_settlement_unit_experience_before_;
+  }
+  std::int32_t battle_stat_settlement_equipment0_experience_before() const noexcept {
+    return battle_stat_settlement_equipment0_experience_before_;
+  }
+  std::int32_t battle_stat_settlement_equipment1_experience_before() const noexcept {
+    return battle_stat_settlement_equipment1_experience_before_;
+  }
   std::int32_t battle_removal_mode() const noexcept {
     return battle_removal_mode_;
   }
@@ -716,6 +740,14 @@ class StoryRuntime {
   std::int32_t battle_stat_settlement_unit_experience_{0};
   std::int32_t battle_stat_settlement_equipment0_experience_{0};
   std::int32_t battle_stat_settlement_equipment1_experience_{0};
+  std::int32_t battle_stat_settlement_hp_before_{0};
+  std::int32_t battle_stat_settlement_mp_before_{0};
+  std::int32_t battle_stat_settlement_level_before_{0};
+  std::int32_t battle_stat_settlement_max_hp_before_{0};
+  std::int32_t battle_stat_settlement_max_mp_before_{0};
+  std::int32_t battle_stat_settlement_unit_experience_before_{0};
+  std::int32_t battle_stat_settlement_equipment0_experience_before_{0};
+  std::int32_t battle_stat_settlement_equipment1_experience_before_{0};
   std::int32_t battle_removal_slot_{-1};
   std::int32_t battle_removal_mode_{0};
   std::vector<StoryBattleRemovalFrame> battle_removal_frames_;
