@@ -10,7 +10,7 @@ namespace caocao::game {
 namespace {
 
 constexpr std::array<std::uint8_t, 4> kStateMagic{{'C', 'C', 'W', 'S'}};
-constexpr std::uint16_t kStateVersion = 10;
+constexpr std::uint16_t kStateVersion = 13;
 constexpr std::uint32_t kInvalidReference = 0xffffffffu;
 
 class Writer {
@@ -538,6 +538,35 @@ bool StoryRuntime::save_state(std::vector<std::uint8_t>* data,
     writer.u8(row.role);
     writer.string(row.text);
   }
+  writer.flag(motion_.map_effect);
+  writer.flag(battle_removal_scripted_);
+  writer.i32(battle_phase_before_scripted_removal_);
+  writer.u32(static_cast<std::uint32_t>(pending_scripted_retirements_.size()));
+  for (const auto& pending : pending_scripted_retirements_) {
+    writer.i32(pending.slot);
+    writer.u8(pending.parameter1);
+    writer.u8(pending.parameter2);
+  }
+  writer.u32(static_cast<std::uint32_t>(pending_scripted_retirement_index_));
+  writer.u32(static_cast<std::uint32_t>(story_map_effects_.size()));
+  for (const auto& effect : story_map_effects_) {
+    writer.flag(effect.active);
+    writer.u16(effect.identity);
+    writer.u16(effect.x);
+    writer.u16(effect.y);
+    writer.u8(effect.facing);
+    writer.u8(effect.subtype);
+    writer.i32(effect.screen_x);
+    writer.i32(effect.screen_y);
+    writer.u8(effect.frame);
+    writer.flag(effect.moving);
+    writer.u32(static_cast<std::uint32_t>(effect.path.size()));
+    writer.bytes(effect.path.data(), effect.path.size());
+    writer.u32(effect.path_offset);
+    writer.u32(effect.next_tick_ms);
+  }
+  writer.u16(story_effect_wait_identity_);
+  writer.flag(story_effect_wait_all_);
 
   *data = std::move(output);
   if (error != nullptr) error->clear();
@@ -561,7 +590,8 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
       !reader.u16(&version) ||
       (version != 1 && version != 2 && version != 3 && version != 4 &&
        version != 5 && version != 6 && version != 7 && version != 8 &&
-       version != 9 && version != kStateVersion)) {
+       version != 9 && version != 10 && version != 11 && version != 12 &&
+       version != kStateVersion)) {
     if (error != nullptr) *error = "unsupported save-state header";
     return false;
   }
@@ -925,8 +955,11 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
   if (!reader.u32(&value_u32)) return false;
   staged.battle_removal_frame_offset_ = value_u32;
   if (!reader.i32(&staged.battle_removal_sound_serial_) ||
-      !reader.i32(&staged.battle_removal_sound_id_) ||
-      !reader.u32(&staged.battle_attack_rng_state_) ||
+      !reader.i32(&staged.battle_removal_sound_id_)) {
+    if (error != nullptr) *error = "truncated battle globals";
+    return false;
+  }
+  if (!reader.u32(&staged.battle_attack_rng_state_) ||
       !reader.u16(&staged.battle_width_) ||
       !reader.u16(&staged.battle_height_) ||
       !reader.i32(&staged.combat_scenario_)) {
@@ -1206,11 +1239,74 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
       return false;
     }
   }
+  if (version >= 11) {
+    if (!reader.flag(&staged.motion_.map_effect) ||
+        !reader.flag(&staged.battle_removal_scripted_) ||
+        !reader.i32(&staged.battle_phase_before_scripted_removal_) ||
+        !reader.u32(&value_u32) || value_u32 > 0x10000u) {
+      return false;
+    }
+    staged.pending_scripted_retirements_.resize(value_u32);
+    for (auto& pending : staged.pending_scripted_retirements_) {
+      if (!reader.i32(&pending.slot) || !reader.u8(&pending.parameter1) ||
+          !reader.u8(&pending.parameter2)) {
+        return false;
+      }
+    }
+    if (!reader.u32(&value_u32)) return false;
+    staged.pending_scripted_retirement_index_ = value_u32;
+    if (staged.pending_scripted_retirement_index_ >
+        staged.pending_scripted_retirements_.size()) {
+      return false;
+    }
+    if (!reader.u32(&value_u32) ||
+        value_u32 != staged.story_map_effects_.size()) {
+      return false;
+    }
+    for (auto& effect : staged.story_map_effects_) {
+      if (!reader.flag(&effect.active) || !reader.u16(&effect.identity) ||
+          !reader.u16(&effect.x) || !reader.u16(&effect.y) ||
+          !reader.u8(&effect.facing) || !reader.u8(&effect.subtype)) {
+        return false;
+      }
+      if (version >= 12 &&
+          (!reader.i32(&effect.screen_x) ||
+           !reader.i32(&effect.screen_y) || !reader.u8(&effect.frame))) {
+        return false;
+      }
+      if (version == 11) project_story_map_effect(&effect);
+      if (version >= 13) {
+        if (!reader.flag(&effect.moving) || !reader.u32(&value_u32) ||
+            value_u32 > 0x400u) {
+          return false;
+        }
+        effect.path.resize(value_u32);
+        if (!reader.bytes(effect.path.data(), effect.path.size()) ||
+            !reader.u32(&effect.path_offset) ||
+            !reader.u32(&effect.next_tick_ms) ||
+            effect.path_offset > effect.path.size()) {
+          return false;
+        }
+      }
+    }
+    if (version >= 13 &&
+        (!reader.u16(&staged.story_effect_wait_identity_) ||
+         !reader.flag(&staged.story_effect_wait_all_))) {
+      return false;
+    }
+  }
   if (!reader.done()) {
     if (error != nullptr) *error = "trailing or truncated save state";
     return false;
   }
 
+  // PMAP.E5 is a resident native resource, not part of the save page. Loading
+  // a story snapshot must not discard the resource already supplied by the
+  // scene host, because subsequent 0x429266 paths depend on its dimensions.
+  staged.pmap_ = pmap_;
+  staged.pmap_width_ = pmap_width_;
+  staged.pmap_height_ = pmap_height_;
+  staged.pmap_layer_count_ = pmap_layer_count_;
   *this = std::move(staged);
   staged_storage.reset();
   if (error != nullptr) error->clear();

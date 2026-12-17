@@ -294,7 +294,10 @@ function decodeSaveHeader(bytes) {
   // Keep every supported native core state version readable. The save header is
   // stable across every supported version; only the payload grows as later
   // story opcodes are ported into the shared core.
-  if (version < 1 || version > 10) return null;
+  // The slot browser reads only the stable save header. The native core owns
+  // version validation when a slot is loaded, so newer compatible core
+  // revisions must remain visible instead of being rejected by a stale UI cap.
+  if (version < 1) return null;
   const titleLength = view.getUint16(14, true);
   const battleNameLength = view.getUint16(16, true);
   const battleNameOffset = 18 + titleLength;

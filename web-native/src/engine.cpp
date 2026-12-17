@@ -783,6 +783,65 @@ std::int32_t cc_engine_story_effect_value(std::int32_t index) noexcept {
   return g_application.story().effect(index).value;
 }
 
+std::int32_t cc_engine_story_map_effect_count() noexcept {
+  return static_cast<std::int32_t>(
+      caocao::game::StoryRuntime::kMaxStoryMapEffects);
+}
+
+std::int32_t cc_engine_story_map_effect_path_status() noexcept {
+  return g_application.story().story_map_effect_path_status();
+}
+
+std::int32_t cc_engine_story_motion_active() noexcept {
+  return g_application.story().story_motion_active() ? 1 : 0;
+}
+
+std::int32_t cc_engine_story_motion_path_offset() noexcept {
+  return g_application.story().story_motion_path_offset();
+}
+
+std::int32_t cc_engine_story_motion_path_size() noexcept {
+  return g_application.story().story_motion_path_size();
+}
+
+std::int32_t cc_engine_story_map_effect_active(std::int32_t index) noexcept {
+  return g_application.story().story_map_effect(index).active ? 1 : 0;
+}
+
+std::int32_t cc_engine_story_map_effect_identity(std::int32_t index) noexcept {
+  return g_application.story().story_map_effect(index).identity;
+}
+
+std::int32_t cc_engine_story_map_effect_x(std::int32_t index) noexcept {
+  return g_application.story().story_map_effect(index).x;
+}
+
+std::int32_t cc_engine_story_map_effect_y(std::int32_t index) noexcept {
+  return g_application.story().story_map_effect(index).y;
+}
+
+std::int32_t cc_engine_story_map_effect_screen_x(
+    std::int32_t index) noexcept {
+  return g_application.story().story_map_effect(index).screen_x;
+}
+
+std::int32_t cc_engine_story_map_effect_screen_y(
+    std::int32_t index) noexcept {
+  return g_application.story().story_map_effect(index).screen_y;
+}
+
+std::int32_t cc_engine_story_map_effect_facing(std::int32_t index) noexcept {
+  return g_application.story().story_map_effect(index).facing;
+}
+
+std::int32_t cc_engine_story_map_effect_frame(std::int32_t index) noexcept {
+  return g_application.story().story_map_effect(index).frame;
+}
+
+std::int32_t cc_engine_story_map_effect_subtype(std::int32_t index) noexcept {
+  return g_application.story().story_map_effect(index).subtype;
+}
+
 std::int32_t cc_engine_story_action_count() noexcept {
   return g_application.story().action_count();
 }
@@ -1078,6 +1137,14 @@ std::int32_t cc_engine_story_load_battle_terrain(
     std::uint16_t height) noexcept {
   return g_application.story().load_battle_terrain(
              data, static_cast<std::size_t>(size), width, height)
+             ? 1
+             : 0;
+}
+
+std::int32_t cc_engine_story_load_pmap(const std::uint8_t* data,
+                                       std::int32_t size) noexcept {
+  return g_application.story().load_pmap(
+             data, static_cast<std::size_t>(size))
              ? 1
              : 0;
 }
@@ -1695,6 +1762,34 @@ std::int32_t cc_engine_story_battle_test_execute_actor_move_85(
     std::uint32_t x, std::uint32_t y, std::uint32_t direction) noexcept {
   return g_application.story().execute_actor_move_85_for_testing(
              mode, unit, actor_index, x, y, direction)
+             ? 1
+             : 0;
+}
+
+std::int32_t cc_engine_story_battle_test_execute_map_scene_48(
+    std::uint32_t unit, std::uint32_t x, std::uint32_t y,
+    std::uint32_t direction, std::uint32_t subtype) noexcept {
+  return g_application.story().execute_map_scene_48_for_testing(
+             unit, x, y, direction, subtype)
+             ? 1
+             : 0;
+}
+
+std::int32_t cc_engine_story_battle_test_execute_effect_49(
+    std::uint32_t mode, std::uint32_t unit, std::uint32_t x0,
+    std::uint32_t y0, std::uint32_t x1, std::uint32_t y1,
+    std::uint32_t direction) noexcept {
+  return g_application.story().execute_effect_49_for_testing(
+             mode, unit, x0, y0, x1, y1, direction)
+             ? 1
+             : 0;
+}
+
+std::int32_t cc_engine_story_battle_test_execute_effect_50(
+    std::uint32_t unit, std::uint32_t x, std::uint32_t y,
+    std::uint32_t direction) noexcept {
+  return g_application.story().execute_effect_50_for_testing(
+             unit, x, y, direction)
              ? 1
              : 0;
 }

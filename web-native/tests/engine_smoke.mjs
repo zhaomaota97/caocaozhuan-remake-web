@@ -3,6 +3,58 @@ import { readFile } from "node:fs/promises";
 import createEngineModule from "../dist/caocao_core.js";
 
 const engine = await createEngineModule();
+const pmapBytes = await readFile(
+  new URL("../public/assets/native-scene/Pmap_0030.bin", import.meta.url),
+);
+const pmapPointer = engine._malloc(pmapBytes.length);
+engine.HEAPU8.set(pmapBytes, pmapPointer);
+assert.equal(
+  engine._cc_engine_story_load_pmap(pmapPointer, pmapBytes.length),
+  1,
+  "native PMAP 30 must be resident before the R_00 object paths run",
+);
+engine._free(pmapPointer);
+const effectEngine = engine;
+assert.equal(effectEngine._cc_engine_story_scene_mode(), 0);
+assert.equal(effectEngine._cc_engine_story_map_effect_count(), 0x80);
+assert.equal(
+  effectEngine._cc_engine_story_battle_test_execute_map_scene_48(
+    0x20, 5, 6, 2, 0x13,
+  ),
+  1,
+);
+const mapEffectSlot = Array.from(
+  { length: effectEngine._cc_engine_story_map_effect_count() },
+  (_, index) => index,
+).find((index) => effectEngine._cc_engine_story_map_effect_active(index) === 1);
+assert.notEqual(mapEffectSlot, undefined);
+assert.deepEqual(
+  [
+    effectEngine._cc_engine_story_map_effect_identity(mapEffectSlot),
+    effectEngine._cc_engine_story_map_effect_x(mapEffectSlot),
+    effectEngine._cc_engine_story_map_effect_y(mapEffectSlot),
+    effectEngine._cc_engine_story_map_effect_facing(mapEffectSlot),
+    effectEngine._cc_engine_story_map_effect_subtype(mapEffectSlot),
+  ],
+  [0x1020, 5, 6, 2, 0],
+  'opcode 48 creates the native effect object and normalizes its subtype',
+);
+assert.equal(
+  effectEngine._cc_engine_story_battle_test_execute_map_scene_48(
+    0x20, 8, 9, 3, 1,
+  ),
+  1,
+  '0x80 duplicate identity is a successful native result',
+);
+assert.equal(
+  effectEngine._cc_engine_story_battle_test_execute_effect_49(
+    0, 0x20, 0, 0, 0, 0, 0,
+  ),
+  1,
+);
+assert.equal(effectEngine._cc_engine_story_map_effect_active(mapEffectSlot), 0);
+assert.equal(effectEngine._cc_engine_story_unsupported_opcode(), -1);
+effectEngine._cc_engine_reset(0);
 const battleDataBytes = await readFile(
   new URL("../public/assets/native-scene/battle-data.bin", import.meta.url),
 );
@@ -108,58 +160,108 @@ assert.equal(engine._cc_engine_story_palette_resource(), 70);
 assert.equal(engine._cc_engine_story_pmap_resource(), 30);
 assert.equal(engine._cc_engine_story_gauge(), 50);
 assert.equal(engine._cc_engine_story_dialogue_visible(), 0);
-assert.equal(engine._cc_engine_story_actor_count(), 1);
+assert.equal(engine._cc_engine_story_actor_count(), 0);
 assert.deepEqual(
   [
-    engine._cc_engine_story_actor_unit(0),
-    engine._cc_engine_story_actor_cell_x(0),
-    engine._cc_engine_story_actor_cell_y(0),
-    engine._cc_engine_story_actor_x(0),
-    engine._cc_engine_story_actor_y(0),
-    engine._cc_engine_story_actor_frame(0),
+    engine._cc_engine_story_map_effect_identity(0),
+    engine._cc_engine_story_map_effect_x(0),
+    engine._cc_engine_story_map_effect_y(0),
+    engine._cc_engine_story_map_effect_screen_x(0),
+    engine._cc_engine_story_map_effect_screen_y(0),
+    engine._cc_engine_story_map_effect_frame(0),
   ],
-  [181, 40, 5, 592, -36, 0],
+  [4277, 40, 5, 592, -36, 0],
+);
+assert.equal(engine._cc_engine_story_save_state(), 1);
+const storyMapMotionState = engine.HEAPU8.slice(
+  engine._cc_engine_story_save_state_data(),
+  engine._cc_engine_story_save_state_data() +
+    engine._cc_engine_story_save_state_size(),
+);
+const storyMapMotionStatePointer = engine._malloc(storyMapMotionState.length);
+engine.HEAPU8.set(storyMapMotionState, storyMapMotionStatePointer);
+const storyMapMotionLoadResult = engine._cc_engine_story_load_state(
+  storyMapMotionStatePointer,
+  storyMapMotionState.length,
+);
+assert.equal(
+  storyMapMotionLoadResult,
+  1,
+  engine.UTF8ToString(engine._cc_engine_story_error()),
+);
+engine._free(storyMapMotionStatePointer);
+assert.deepEqual(
+  [
+    engine._cc_engine_story_map_effect_identity(0),
+    engine._cc_engine_story_map_effect_x(0),
+    engine._cc_engine_story_map_effect_y(0),
+    engine._cc_engine_story_map_effect_screen_x(0),
+    engine._cc_engine_story_map_effect_screen_y(0),
+  ],
+  [4277, 40, 5, 592, -36],
+);
+const activeStoryMapEffectCount = () => Array.from(
+  { length: engine._cc_engine_story_map_effect_count() },
+  (_, index) => index,
+).filter(
+  (index) => engine._cc_engine_story_map_effect_active(index) === 1,
+).length;
+const storyMapEffectIndex = (identity) => Array.from(
+  { length: engine._cc_engine_story_map_effect_count() },
+  (_, index) => index,
+).find(
+  (index) => engine._cc_engine_story_map_effect_active(index) === 1 &&
+    engine._cc_engine_story_map_effect_identity(index) === identity,
 );
 
 engine._cc_engine_update(49);
-assert.equal(engine._cc_engine_story_actor_cell_y(0), 5, "motion waits for the 50 ms tick");
+assert.equal(engine._cc_engine_story_map_effect_y(0), 5,
+  "motion waits for the 50 ms tick");
 for (let tick = 1; tick <= 128; tick += 1) {
   engine._cc_engine_update(tick * 50);
   if (tick === 11) {
-    assert.equal(engine._cc_engine_story_actor_count(), 3);
+    assert.equal(activeStoryMapEffectCount(), 3);
     assert.equal(engine._cc_engine_story_dialogue_visible(), 0);
     assert.deepEqual(
-      [engine._cc_engine_story_actor_cell_x(0), engine._cc_engine_story_actor_cell_y(0)],
+      [
+        engine._cc_engine_story_map_effect_x(0),
+        engine._cc_engine_story_map_effect_y(0),
+      ],
       [40, 15],
     );
   }
-  if (tick === 42) {
+  if (tick === 20) {
+    const third = storyMapEffectIndex(4253);
+    assert.notEqual(third, undefined);
     assert.deepEqual(
-      [engine._cc_engine_story_actor_cell_x(2), engine._cc_engine_story_actor_cell_y(2)],
+      [
+        engine._cc_engine_story_map_effect_x(third),
+        engine._cc_engine_story_map_effect_y(third),
+      ],
       [54, 86],
-      "the third native path advances one terrain step per tick",
+      "the concurrent native path advances one terrain step per tick",
     );
   }
   if (tick === 44) {
-    assert.equal(engine._cc_engine_story_actor_count(), 4);
+    assert.equal(activeStoryMapEffectCount(), 4);
   }
 }
 assert.equal(engine._cc_engine_story_dialogue_visible(), 1);
-assert.equal(engine._cc_engine_story_actor_count(), 4);
+assert.equal(engine._cc_engine_story_actor_count(), 0);
 assert.deepEqual(
   Array.from({ length: 4 }, (_, index) => [
-    engine._cc_engine_story_actor_unit(index),
-    engine._cc_engine_story_actor_cell_x(index),
-    engine._cc_engine_story_actor_cell_y(index),
-    engine._cc_engine_story_actor_x(index),
-    engine._cc_engine_story_actor_y(index),
-    engine._cc_engine_story_actor_frame(index),
+    engine._cc_engine_story_map_effect_identity(index),
+    engine._cc_engine_story_map_effect_x(index),
+    engine._cc_engine_story_map_effect_y(index),
+    engine._cc_engine_story_map_effect_screen_x(index),
+    engine._cc_engine_story_map_effect_screen_y(index),
+    engine._cc_engine_story_map_effect_facing(index),
   ]),
   [
-    [181, 40, 45, 272, 124, 0],
-    [0, 40, 35, 352, 84, 2],
-    [157, 54, 65, 224, 260, 2],
-    [182, 40, 25, 432, 44, 0],
+    [4277, 40, 45, 272, 124, 2],
+    [4096, 40, 35, 352, 84, 2],
+    [4253, 54, 65, 224, 260, 0],
+    [4278, 40, 25, 432, 44, 2],
   ],
 );
 const dialogueStart = engine._cc_engine_story_dialogue_text();
@@ -229,15 +331,15 @@ assert.equal(engine._cc_engine_story_complete(), 1);
 assert.equal(postChoiceDialogue.length, 9);
 assert.deepEqual(
   Array.from({ length: 4 }, (_, index) => [
-    engine._cc_engine_story_actor_unit(index),
-    engine._cc_engine_story_actor_cell_x(index),
-    engine._cc_engine_story_actor_cell_y(index),
+    engine._cc_engine_story_map_effect_identity(index),
+    engine._cc_engine_story_map_effect_x(index),
+    engine._cc_engine_story_map_effect_y(index),
   ]),
   [
-    [181, 40, 98],
-    [0, 40, 98],
-    [157, 54, 5],
-    [182, 40, 98],
+    [4277, 40, 98],
+    [4096, 40, 98],
+    [4253, 54, 5],
+    [4278, 40, 98],
   ],
 );
 
@@ -922,5 +1024,70 @@ console.log(`PASS: enemy AI selected ${aiSlots.length}, moved ${aiMoved}, damage
 engine._cc_engine_set_focus(0);
 engine._cc_engine_set_pointer(firstX, firstY);
 assert.equal(engine._cc_engine_hovered_menu(), -1);
+
+const firstRetirement = Array.from(
+  { length: engine._cc_engine_story_battle_actor_count() },
+  (_, slot) => slot,
+).find((slot) => engine._cc_engine_story_battle_actor_status(slot) === 2 &&
+  engine._cc_engine_story_battle_actor_hp(slot) > 0);
+assert.notEqual(firstRetirement, undefined);
+const firstRetirementUnit =
+  engine._cc_engine_story_battle_actor_unit(firstRetirement);
+const phaseBeforeSingle = engine._cc_engine_story_battle_phase();
+assert.equal(
+  engine._cc_engine_story_battle_test_execute_effect_49(
+    0, firstRetirementUnit, 0, 0, 0, 0, 0,
+  ),
+  1,
+);
+assert.equal(engine._cc_engine_story_battle_phase(), 7);
+assert.equal(engine._cc_engine_story_battle_removal_mode(), 1);
+assert.equal(engine._cc_engine_story_battle_removal_frame_count(), 13);
+assert.notEqual(
+  engine._cc_engine_story_battle_test_actor_byte(firstRetirement, 0x0d) & 0x80,
+  0,
+);
+for (let index = 0; index < 10000 &&
+     engine._cc_engine_story_battle_actor_status(firstRetirement) === 2; index += 1) {
+  storyTime += 50;
+  engine._cc_engine_update(storyTime);
+}
+assert.equal(engine._cc_engine_story_battle_actor_status(firstRetirement), 3);
+assert.equal(
+  engine._cc_engine_story_battle_test_actor_byte(firstRetirement, 0x0d) & 0x80,
+  0,
+);
+assert.equal(engine._cc_engine_story_battle_phase(), phaseBeforeSingle);
+
+const areaActors = Array.from(
+  { length: engine._cc_engine_story_battle_actor_count() },
+  (_, slot) => slot,
+).filter((slot) => engine._cc_engine_story_battle_actor_status(slot) === 2);
+assert.ok(areaActors.length >= 2);
+const areaLeft = Math.min(...areaActors.map((slot) =>
+  engine._cc_engine_story_battle_actor_x(slot)));
+const areaTop = Math.min(...areaActors.map((slot) =>
+  engine._cc_engine_story_battle_actor_y(slot)));
+const areaRight = Math.max(...areaActors.map((slot) =>
+  engine._cc_engine_story_battle_actor_x(slot)));
+const areaBottom = Math.max(...areaActors.map((slot) =>
+  engine._cc_engine_story_battle_actor_y(slot)));
+const phaseBeforeArea = engine._cc_engine_story_battle_phase();
+assert.equal(
+  engine._cc_engine_story_battle_test_execute_effect_49(
+    1, 0xffff, areaLeft, areaTop, areaRight, areaBottom, 6,
+  ),
+  1,
+);
+assert.equal(engine._cc_engine_story_battle_phase(), 7);
+for (let index = 0; index < 100000 && areaActors.some((slot) =>
+  engine._cc_engine_story_battle_actor_status(slot) === 2); index += 1) {
+  storyTime += 50;
+  engine._cc_engine_update(storyTime);
+}
+assert.ok(areaActors.every((slot) =>
+  engine._cc_engine_story_battle_actor_status(slot) === 3));
+assert.equal(engine._cc_engine_story_battle_phase(), phaseBeforeArea);
+assert.equal(engine._cc_engine_story_unsupported_opcode(), -1);
 
 console.log("PASS: shared C++ startup transaction, media timing, audio and menu input");

@@ -57,6 +57,22 @@ struct StoryEffectState {
   bool area{false};
 };
 
+struct StoryMapEffectState {
+  bool active{false};
+  std::uint16_t identity{0xffff};
+  std::uint16_t x{0};
+  std::uint16_t y{0};
+  std::int32_t screen_x{0xffff};
+  std::int32_t screen_y{0xffff};
+  std::uint8_t facing{0};
+  std::uint8_t subtype{0};
+  std::uint8_t frame{0};
+  bool moving{false};
+  std::vector<std::uint8_t> path;
+  std::uint32_t path_offset{0};
+  std::uint32_t next_tick_ms{0};
+};
+
 struct StoryActionState {
   std::uint16_t unit_id{0xffff};
   std::uint8_t action{0};
@@ -168,6 +184,7 @@ class StoryRuntime {
  public:
   static constexpr std::int32_t kMaxActors = 16;
   static constexpr std::int32_t kMaxStoryPortraitActors = 8;
+  static constexpr std::size_t kMaxStoryMapEffects = 0x80;
   static constexpr std::size_t kScenarioRecordCount = 0x73;
   static constexpr std::size_t kScenarioRecordSize = 0x40;
   static constexpr std::size_t kBattleActorCount = 0x73;
@@ -193,6 +210,7 @@ class StoryRuntime {
   void set_combat_scenario(std::int32_t scenario) noexcept;
   bool load_effect_learning(const std::uint8_t* data, std::size_t size) noexcept;
   void set_battle_map(std::uint16_t width, std::uint16_t height) noexcept;
+  bool load_pmap(const std::uint8_t* data, std::size_t size) noexcept;
   bool load_battle_terrain(const std::uint8_t* data, std::size_t size,
                            std::uint16_t width, std::uint16_t height) noexcept;
   bool load_continuation(const std::uint8_t* data, std::size_t size,
@@ -251,6 +269,16 @@ class StoryRuntime {
   bool execute_actor_move_85_for_testing(
       std::uint32_t mode, std::uint32_t unit, std::uint32_t actor_index,
       std::uint32_t x, std::uint32_t y, std::uint32_t direction) noexcept;
+  bool execute_map_scene_48_for_testing(
+      std::uint32_t unit, std::uint32_t x, std::uint32_t y,
+      std::uint32_t direction, std::uint32_t subtype) noexcept;
+  bool execute_effect_49_for_testing(
+      std::uint32_t mode, std::uint32_t unit, std::uint32_t x0,
+      std::uint32_t y0, std::uint32_t x1, std::uint32_t y1,
+      std::uint32_t direction) noexcept;
+  bool execute_effect_50_for_testing(
+      std::uint32_t unit, std::uint32_t x, std::uint32_t y,
+      std::uint32_t direction) noexcept;
   bool begin_battle_removal_for_testing(std::int32_t slot,
                                         std::uint8_t parameter1,
                                         std::uint8_t parameter2) noexcept;
@@ -622,6 +650,13 @@ class StoryRuntime {
   }
   std::int32_t effect_count() const noexcept;
   const StoryEffectState& effect(std::int32_t index) const noexcept;
+  const StoryMapEffectState& story_map_effect(std::int32_t index) const noexcept;
+  std::int32_t story_map_effect_path_status() const noexcept {
+    return story_map_effect_path_status_;
+  }
+  bool story_motion_active() const noexcept;
+  std::int32_t story_motion_path_offset() const noexcept;
+  std::int32_t story_motion_path_size() const noexcept;
   std::int32_t action_count() const noexcept;
   const StoryActionState& action(std::int32_t index) const noexcept;
   std::int32_t retirement_count() const noexcept;
@@ -682,6 +717,7 @@ class StoryRuntime {
 
   struct MotionState {
     bool active{false};
+    bool map_effect{false};
     std::uint16_t unit_id{0};
     std::vector<std::uint8_t> path;
     std::size_t path_offset{0};
@@ -888,7 +924,19 @@ class StoryRuntime {
   std::int32_t party_selected_candidate_slot(std::int32_t candidate) const noexcept;
   void clear_party_selection_ui() noexcept;
   void apply_map_object_75(const Instruction& instruction) noexcept;
+  bool spawn_story_map_effect(std::uint16_t unit, std::uint16_t x,
+                              std::uint16_t y, std::uint8_t facing,
+                              std::uint8_t subtype) noexcept;
+  bool clear_story_map_effect(std::uint16_t identity) noexcept;
+  std::int32_t find_battle_actor_slot_by_unit_id(
+      std::uint16_t unit_id) const noexcept;
+  bool queue_scripted_retirement(std::int32_t slot, std::uint8_t parameter1,
+                                 std::uint8_t parameter2) noexcept;
+  bool start_next_scripted_retirement() noexcept;
+  void execute_scripted_retirement(const StoryRetirementState& command) noexcept;
+  void apply_map_scene_48(const Instruction& instruction) noexcept;
   void apply_effect_77(const Instruction& instruction) noexcept;
+  void apply_effect_49(const Instruction& instruction) noexcept;
   void apply_actor_action_80(const Instruction& instruction) noexcept;
   void apply_retirement_83(const Instruction& instruction) noexcept;
   void apply_orientation_79(const Instruction& instruction) noexcept;
@@ -904,7 +952,32 @@ class StoryRuntime {
                   std::uint16_t direction) noexcept;
   void begin_actor_motion(std::uint16_t unit_id, std::int32_t x, std::int32_t y,
                           std::uint16_t direction) noexcept;
+  bool begin_story_map_effect_motion(std::uint16_t identity,
+                                     std::int32_t x, std::int32_t y,
+                                     std::uint16_t direction) noexcept;
+  std::uint16_t story_map_occupancy_word(std::int32_t x, std::int32_t y,
+                                         std::int32_t layer) const noexcept;
+  bool adjust_story_effect_position(std::int32_t* x, std::int32_t* y,
+                                    std::uint16_t width,
+                                    std::uint16_t height,
+                                    std::uint8_t direction) const noexcept;
+  bool story_effect_footprint_clear(std::int32_t x, std::int32_t y,
+                                    std::uint16_t width,
+                                    std::uint16_t height) const noexcept;
+  bool story_effect_cell_reachable(
+      std::int32_t x, std::int32_t y, std::uint16_t width,
+      std::uint16_t height, std::uint16_t check_effects) const noexcept;
+  std::uint8_t select_story_effect_direction(
+      std::int32_t x, std::int32_t y, std::uint16_t width,
+      std::uint16_t height, std::uint16_t heading,
+      const std::vector<std::uint16_t>& distances) const noexcept;
+  bool build_story_effect_path(
+      std::uint16_t identity, std::int32_t target_x,
+      std::int32_t target_y, std::uint8_t trailing,
+      std::vector<std::uint8_t>* path) noexcept;
   void advance_motion_tick() noexcept;
+  bool advance_story_map_effect_motion_tick(std::uint32_t now_ms) noexcept;
+  bool has_story_map_effect_motion() const noexcept;
   void create_story_portrait_actor(std::uint16_t unit_id, std::int32_t x,
                                    std::int32_t y) noexcept;
   void move_story_portrait_actor(std::uint16_t unit_id, std::int32_t x,
@@ -924,6 +997,7 @@ class StoryRuntime {
   void commit_choice(std::int32_t index) noexcept;
   void select_dialogue_line(std::size_t index) noexcept;
   static void project_actor(StoryActorState* actor) noexcept;
+  static void project_story_map_effect(StoryMapEffectState* effect) noexcept;
   static std::uint16_t resource_for_unit(std::uint16_t unit_id) noexcept;
   static std::uint16_t unit_for_speaker(const std::string& speaker) noexcept;
   static std::uint16_t portrait_for_unit(std::uint16_t unit_id) noexcept;
@@ -973,6 +1047,11 @@ class StoryRuntime {
   std::array<StoryActorState, kMaxActors> actors_{};
   std::array<StoryPortraitActorState, kMaxStoryPortraitActors>
       story_portrait_actors_{};
+  std::array<StoryMapEffectState, kMaxStoryMapEffects> story_map_effects_{};
+  std::int32_t story_map_effect_path_status_{-1};
+  std::uint16_t story_effect_wait_identity_{0xffff};
+  bool story_effect_wait_all_{false};
+  std::uint16_t following_opcode_{0};
   std::vector<StoryTextRowState> story_text_rows_;
   std::int32_t story_text_x_{8};
   std::int32_t story_text_y_{0x170};
@@ -1011,6 +1090,10 @@ class StoryRuntime {
   std::array<bool, 16> target_shape_full_{};
   std::vector<std::uint8_t> battle_occupancy_;
   std::vector<std::uint8_t> battle_terrain_;
+  std::vector<std::uint8_t> pmap_;
+  std::uint16_t pmap_width_{0};
+  std::uint16_t pmap_height_{0};
+  std::uint16_t pmap_layer_count_{0};
   std::array<StoryTerrainOverlayState, 0xfa> battle_terrain_overlays_{};
   std::vector<std::uint8_t> battle_move_cells_;
   std::vector<std::uint8_t> battle_move_costs_;
@@ -1134,6 +1217,15 @@ class StoryRuntime {
   std::vector<StoryEffectState> effects_;
   std::vector<StoryActionState> actions_;
   std::vector<StoryRetirementState> retirements_;
+  struct PendingScriptedRetirement {
+    std::int32_t slot{-1};
+    std::uint8_t parameter1{0};
+    std::uint8_t parameter2{0};
+  };
+  std::vector<PendingScriptedRetirement> pending_scripted_retirements_;
+  std::size_t pending_scripted_retirement_index_{0};
+  bool battle_removal_scripted_{false};
+  std::int32_t battle_phase_before_scripted_removal_{0};
   std::vector<StoryOrientationState> orientations_;
   std::string scenario_text_;
   std::vector<DialogueLine> dialogue_lines_;

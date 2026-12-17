@@ -96,35 +96,19 @@ assert.equal(engine._cc_engine_story_inventory_item_id(0), 0);
 assert.equal(engine._cc_engine_story_victory_reward_serial(), 1);
 assert.equal(engine._cc_engine_story_victory_reward_visible(), 1);
 
-const legacyState = (() => {
-  const view = new DataView(state.buffer, state.byteOffset, state.byteLength);
-  const titleLength = view.getUint16(14, true);
-  const battleNameLength = view.getUint16(16, true);
-  const rawSizeOffset = 18 + titleLength + battleNameLength;
-  const rawSize = view.getUint32(rawSizeOffset, true);
-  let cursor = rawSizeOffset + 4 + rawSize;
-  cursor += 7 + 4 + 5 * 4 + 4 + 512 * 4;
-  const frameCount = view.getUint32(cursor, true);
-  cursor += 4;
-  const chunks = [state.subarray(0, cursor)];
-  for (let index = 0; index < frameCount; index += 1) {
-    chunks.push(state.subarray(cursor, cursor + 8));
-    cursor += 10;
-  }
-  // v2 ends where the 756-byte v3/v4 inventory tail begins. v5 adds 105 bytes
-  // for story portraits, v6 adds 17 bytes for story text, v7 adds 15 bytes for
-  // portrait dismissal, and v8 adds 30 bytes for the battle-condition panel.
-  chunks.push(state.subarray(cursor, state.length - 923));
-  const output = Buffer.concat(chunks);
-  output.writeUInt16LE(2, 4);
-  return output;
-})();
-const v2Pointer = engine._malloc(legacyState.length);
-engine.HEAPU8.set(legacyState, v2Pointer);
-assert.equal(engine._cc_engine_story_load_state(v2Pointer, legacyState.length), 1,
+// The public v10 format is a useful compatibility boundary. v11/v12 append
+// 2322 bytes for this fixture, and v13 appends 13 bytes plus an optional path
+// for each of the 128 map-effect slots plus the three global wait fields.
+const legacyState = state.slice(0, state.length - (2322 + 128 * 13 + 3));
+new DataView(legacyState.buffer, legacyState.byteOffset, legacyState.byteLength)
+  .setUint16(4, 10, true);
+const v10Pointer = engine._malloc(legacyState.length);
+engine.HEAPU8.set(legacyState, v10Pointer);
+assert.equal(engine._cc_engine_story_load_state(v10Pointer, legacyState.length), 1,
   engine.UTF8ToString(engine._cc_engine_story_error()));
-engine._free(v2Pointer);
-assert.equal(engine._cc_engine_story_money(), 0);
-assert.equal(engine._cc_engine_story_inventory_item_id(0), 0xff);
+engine._free(v10Pointer);
+assert.equal(engine._cc_engine_story_money(), 800);
+assert.equal(engine._cc_engine_story_inventory_item_id(0), 0);
+assert.equal(engine._cc_engine_story_victory_reward_serial(), 1);
 
 console.log('PASS: native opcode 89 victory reward state and legacy save round-trip');

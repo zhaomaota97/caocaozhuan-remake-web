@@ -2022,7 +2022,8 @@ export async function loadNativeScene(engine) {
     engine._free(terrainPointer);
   }
   const names = [
-    "Mmap_0070.bin", "Pmpalet_0070.bin", "Mark.e5", "portraits.json",
+    "Mmap_0070.bin", "Pmpalet_0070.bin", "Pmap_0030.bin", "Mark.e5",
+    "portraits.json",
     "dialog-glyphs.json", "name-glyphs.json", "Pmapobj_0000.bin",
     "Pmapobj_0001.bin", "Pmapobj_0314.bin", "Pmapobj_0315.bin",
     "Pmapobj_0338.bin", "Pmapobj_0339.bin", "Pmapobj_0340.bin",
@@ -2032,7 +2033,16 @@ export async function loadNativeScene(engine) {
     const bytes = await loadBytes(name);
     return name.endsWith(".json") ? JSON.parse(new TextDecoder().decode(bytes)) : bytes;
   }));
-  const [mmap, palette, mark, portraits, dialogGlyphs, nameGlyphs] = loaded;
+  const [mmap, palette, pmap, mark, portraits, dialogGlyphs, nameGlyphs] = loaded;
+  const pmapPointer = engine._malloc(pmap.length);
+  try {
+    engine.HEAPU8.set(pmap, pmapPointer);
+    if (engine._cc_engine_story_load_pmap(pmapPointer, pmap.length) === 0) {
+      throw new Error('Unable to load native PMAP 30');
+    }
+  } finally {
+    engine._free(pmapPointer);
+  }
   const systemPalette = loaded.at(-1);
   const targetPanelData = JSON.parse(
     new TextDecoder().decode(await loadBytes('target-panel-data.json')),
@@ -2252,7 +2262,9 @@ export async function loadNativeScene(engine) {
   let sceneDerivedAssets = null;
   const resources = new Map();
   [0, 1, 314, 315, 338, 339, 340, 341].forEach((resource, index) => {
-    resources.set(resource, loaded[6 + index]);
+    // Indices 0-6 are scene resources plus the name-glyph table. The eight
+    // PMAPOBJ banks follow immediately and end before native window palette.
+    resources.set(resource, loaded[7 + index]);
   });
   const actorBankCache = new Map();
   const getActorBank = (unit, direction) => {
@@ -2511,6 +2523,9 @@ export async function loadNativeScene(engine) {
       // must not overwrite the palette after the later native scene owns the
       // display, even if its network request finishes last.
       if (requestSerial !== sceneBackgroundRequestSerial) return false;
+      // 0x40BC37 owns only the MMAP/PMPALET background transaction. PMAP is
+      // selected independently by 0x428857 and must not be inferred from the
+      // background key, which has no corresponding Pmap_<sceneByte>.bin file.
       const nextNativePalette = loadNativePersistentScenePalette(
         nativeScenePalette,
         paletteResource,
@@ -5049,6 +5064,20 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
       y: engine._cc_engine_story_actor_y(index),
     });
   }
+  let storyMapEffectCount = 0;
+  for (let index = 0;
+    index < engine._cc_engine_story_map_effect_count(); index += 1) {
+    if (!engine._cc_engine_story_map_effect_active(index)) continue;
+    storyMapEffectCount += 1;
+    actors.push({
+      unit: engine._cc_engine_story_map_effect_identity(index) & 0x0fff,
+      direction: engine._cc_engine_story_map_effect_facing(index),
+      frame: engine._cc_engine_story_map_effect_frame(index),
+      x: engine._cc_engine_story_map_effect_screen_x(index),
+      y: engine._cc_engine_story_map_effect_screen_y(index),
+    });
+  }
+  context.canvas.dataset.storyMapEffects = String(storyMapEffectCount);
   const storyPortraits = [];
   for (let slot = 0;
     slot < engine._cc_engine_story_portrait_actor_count(); slot += 1) {

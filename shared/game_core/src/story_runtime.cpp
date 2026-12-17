@@ -604,6 +604,31 @@ void StoryRuntime::set_battle_map(std::uint16_t width,
   if (scene_ready_ && scene_mode_ == 3) rebuild_battle_actors();
 }
 
+bool StoryRuntime::load_pmap(const std::uint8_t* data,
+                             std::size_t size) noexcept {
+  if (data == nullptr || size < 0x10) return false;
+  const auto read_word = [data](std::size_t offset) noexcept {
+    return static_cast<std::uint16_t>(data[offset]) |
+           static_cast<std::uint16_t>(data[offset + 1] << 8);
+  };
+  // 0x426BB6 reads the resident PMAP dimensions from the same offsets used by
+  // 0x4270D3. The first word is the mutable PMAP selector and is not a size.
+  const auto width = read_word(2);
+  const auto height = read_word(4);
+  const auto layers = read_word(6);
+  if (width == 0 || height == 0 || layers == 0) return false;
+  const auto cells = static_cast<std::size_t>(width) * height * layers;
+  if (cells > (std::numeric_limits<std::size_t>::max() - 0x10u) / 2u ||
+      size != 0x10u + cells * 2u) {
+    return false;
+  }
+  pmap_.assign(data, data + size);
+  pmap_width_ = width;
+  pmap_height_ = height;
+  pmap_layer_count_ = layers;
+  return true;
+}
+
 bool StoryRuntime::load_battle_terrain(const std::uint8_t* data, std::size_t size,
                                        std::uint16_t width,
                                        std::uint16_t height) noexcept {
@@ -3190,7 +3215,20 @@ void StoryRuntime::finish_battle_removal() noexcept {
   battle_camera_steps_.clear();
   battle_camera_step_offset_ = 0;
   battle_camera_motion_active_ = false;
-  if (retired_slot >= 0) retire_battle_actor(retired_slot);
+  if (retired_slot >= 0) {
+    retire_battle_actor(retired_slot);
+    if (battle_removal_scripted_) {
+      auto& retired = battle_actors_[retired_slot];
+      retired.bytes[0x0d] &= static_cast<std::uint8_t>(~0x80);
+      retired.flags = retired.bytes[0x0d];
+    }
+  }
+  if (battle_removal_scripted_) {
+    if (start_next_scripted_retirement()) return;
+    battle_phase_ = battle_phase_before_scripted_removal_;
+    battle_next_tick_ms_ = update_ms_;
+    return;
+  }
   finish_battle_action(acted_slot);
 }
 
@@ -3441,6 +3479,11 @@ void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
   choice_visible_ = false;
   actors_.fill({});
   story_portrait_actors_.fill({});
+  story_map_effects_.fill({});
+  pending_scripted_retirements_.clear();
+  pending_scripted_retirement_index_ = 0;
+  battle_removal_scripted_ = false;
+  battle_phase_before_scripted_removal_ = 0;
   story_text_rows_.clear();
   story_text_x_ = 8;
   story_text_y_ = 0x170;
@@ -3671,6 +3714,27 @@ void StoryRuntime::update(std::uint32_t now_ms) noexcept {
       static_cast<std::int32_t>(now_ms - choice_ready_ms_) >= 0) {
     commit_choice(choice_pending_);
     return;
+  }
+  advance_story_map_effect_motion_tick(now_ms);
+  bool effect_wait_finished = false;
+  if (story_effect_wait_identity_ != 0xffff) {
+    const auto waited = std::find_if(
+        story_map_effects_.begin(), story_map_effects_.end(),
+        [this](const StoryMapEffectState& effect) {
+          return effect.identity == story_effect_wait_identity_;
+        });
+    if (waited == story_map_effects_.end() || !waited->moving) {
+      story_effect_wait_identity_ = 0xffff;
+      effect_wait_finished = true;
+    }
+  }
+  if (story_effect_wait_all_ && !has_story_map_effect_motion()) {
+    story_effect_wait_all_ = false;
+    effect_wait_finished = true;
+  }
+  if (effect_wait_finished && !dialogue_visible_ && !choice_visible_ &&
+      !complete_ && unsupported_opcode_ < 0) {
+    run_until_block();
   }
   if (motion_.active) {
     // 0x429908/0x42A361 run the effect sequence on the native 50 ms cadence.
@@ -4137,6 +4201,49 @@ bool StoryRuntime::execute_actor_move_85_for_testing(
   return unsupported_opcode_ < 0;
 }
 
+bool StoryRuntime::execute_map_scene_48_for_testing(
+    std::uint32_t unit, std::uint32_t x, std::uint32_t y,
+    std::uint32_t direction, std::uint32_t subtype) noexcept {
+  Instruction instruction;
+  instruction.opcode = 48;
+  instruction.arguments = {
+      {0x02, unit}, {0x04, x}, {0x04, y},
+      {0x2b, direction}, {0x0d, subtype},
+  };
+  unsupported_opcode_ = -1;
+  execute_instruction(instruction);
+  return unsupported_opcode_ < 0;
+}
+
+bool StoryRuntime::execute_effect_49_for_testing(
+    std::uint32_t mode, std::uint32_t unit, std::uint32_t x0,
+    std::uint32_t y0, std::uint32_t x1, std::uint32_t y1,
+    std::uint32_t direction) noexcept {
+  Instruction instruction;
+  instruction.opcode = 49;
+  instruction.arguments = {
+      {0x2c, mode}, {0x02, unit}, {0x04, x0}, {0x04, y0},
+      {0x04, x1}, {0x04, y1}, {0x03, direction},
+  };
+  unsupported_opcode_ = -1;
+  execute_instruction(instruction);
+  return unsupported_opcode_ < 0;
+}
+
+bool StoryRuntime::execute_effect_50_for_testing(
+    std::uint32_t unit, std::uint32_t x, std::uint32_t y,
+    std::uint32_t direction) noexcept {
+  Instruction instruction;
+  instruction.opcode = 50;
+  instruction.arguments = {
+      {0x02, unit}, {0x04, 0}, {0x04, x}, {0x04, y},
+      {0x2b, direction},
+  };
+  unsupported_opcode_ = -1;
+  execute_instruction(instruction);
+  return unsupported_opcode_ < 0;
+}
+
 bool StoryRuntime::begin_battle_removal_for_testing(
     std::int32_t slot, std::uint8_t parameter1,
     std::uint8_t parameter2) noexcept {
@@ -4256,7 +4363,9 @@ const std::string* StoryRuntime::argument_string(const Instruction& instruction)
 void StoryRuntime::run_until_block() noexcept {
   if (victory_reward_visible_ || ui_media_active() || chapter_banner_active() ||
       story_portrait_motion_.active || story_portrait_dismissal_.active ||
-      story_text_wait_active_ || battle_condition_.active) return;
+      story_text_wait_active_ || battle_condition_.active ||
+      battle_removal_slot_ >= 0 || battle_removal_scripted_ ||
+      story_effect_wait_identity_ != 0xffff || story_effect_wait_all_) return;
   while (!execution_frames_.empty()) {
     auto& frame = execution_frames_.back();
     if (frame.nodes == nullptr || frame.pc >= frame.nodes->size()) {
@@ -4264,6 +4373,9 @@ void StoryRuntime::run_until_block() noexcept {
       continue;
     }
     const auto& node = (*frame.nodes)[frame.pc++];
+    following_opcode_ = frame.pc < frame.nodes->size()
+                            ? (*frame.nodes)[frame.pc].instruction.opcode
+                            : 0;
     if (!node.conditional && node.instruction.opcode == 0) {
       // Opcode 0 terminates the current predicate body, not the whole EEX
       // program. The native scanner resumes in the parent body; only the root
@@ -4281,7 +4393,9 @@ void StoryRuntime::run_until_block() noexcept {
         victory_reward_visible_ || ui_media_active() || chapter_banner_active() ||
         unsupported_opcode_ >= 0 || motion_.active ||
         story_portrait_motion_.active || story_portrait_dismissal_.active ||
-        story_text_wait_active_ || battle_condition_.active) {
+        story_text_wait_active_ || battle_condition_.active ||
+        battle_removal_slot_ >= 0 || battle_removal_scripted_ ||
+        story_effect_wait_identity_ != 0xffff || story_effect_wait_all_) {
       return;
     }
   }
@@ -4416,6 +4530,7 @@ void StoryRuntime::reset_scenario_setup() noexcept {
   scenario_level_byte_ = 0;
   party_selection_pending_ = false;
   effects_.clear();
+  story_map_effects_.fill({});
   actions_.clear();
   retirements_.clear();
   orientations_.clear();
@@ -5097,6 +5212,162 @@ void StoryRuntime::apply_map_object_75(const Instruction& instruction) noexcept 
   write_setup_u32(&record, 8, direction_bits | (flag == 0xffff ? 0u : (flag != 0 ? 4u : 0u)));
 }
 
+bool StoryRuntime::spawn_story_map_effect(
+    std::uint16_t unit, std::uint16_t x, std::uint16_t y,
+    std::uint8_t facing, std::uint8_t subtype) noexcept {
+  const auto identity = static_cast<std::uint16_t>(unit | 0x1000u);
+  for (const auto& effect : story_map_effects_) {
+    // 0x428EB0 treats an already-present identity as the native 0x80 success
+    // result, so callers must not flag opcode 48 as unsupported in that case.
+    if (effect.active && effect.identity == identity) return true;
+  }
+  auto* slot = static_cast<StoryMapEffectState*>(nullptr);
+  for (auto& effect : story_map_effects_) {
+    if (!effect.active) {
+      slot = &effect;
+      break;
+    }
+  }
+  if (slot == nullptr) return false;
+  slot->active = true;
+  slot->identity = identity;
+  slot->x = x;
+  slot->y = y;
+  slot->facing = static_cast<std::uint8_t>(facing & 3u);
+  slot->subtype = subtype > 0x12 ? std::uint8_t{0} : subtype;
+  slot->frame = 0;
+  slot->moving = false;
+  slot->path.clear();
+  slot->path_offset = 0;
+  slot->next_tick_ms = 0;
+  project_story_map_effect(slot);
+  return true;
+}
+
+bool StoryRuntime::clear_story_map_effect(std::uint16_t identity) noexcept {
+  for (auto& effect : story_map_effects_) {
+    if (effect.active && effect.identity == identity) {
+      effect = {};
+      return true;
+    }
+  }
+  return false;
+}
+
+std::int32_t StoryRuntime::find_battle_actor_slot_by_unit_id(
+    std::uint16_t unit_id) const noexcept {
+  // 0x456079 accepts the first matching record whose status class is nonzero.
+  // This distinction matters: a lower status-one record shadows a later live
+  // record with the same unit id, and 0x441744 then performs no removal.
+  for (std::size_t slot = 0; slot < battle_actors_.size(); ++slot) {
+    const auto& actor = battle_actors_[slot];
+    if (actor.unit_id == unit_id && actor.status_class != 0) {
+      return static_cast<std::int32_t>(slot);
+    }
+  }
+  return -1;
+}
+
+bool StoryRuntime::queue_scripted_retirement(
+    std::int32_t slot, std::uint8_t parameter1,
+    std::uint8_t parameter2) noexcept {
+  if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size())) {
+    return false;
+  }
+  // 0x441744 begins with 0x418C90(actor) == 2. The lookup wrapper itself also
+  // accepts status one, but that path is a successful no-op in the native body.
+  if (battle_actors_[slot].status_class != 2) return false;
+  pending_scripted_retirements_.push_back({slot, parameter1, parameter2});
+  return true;
+}
+
+bool StoryRuntime::start_next_scripted_retirement() noexcept {
+  while (pending_scripted_retirement_index_ <
+         pending_scripted_retirements_.size()) {
+    const auto pending =
+        pending_scripted_retirements_[pending_scripted_retirement_index_++];
+    if (pending.slot < 0 ||
+        pending.slot >= static_cast<std::int32_t>(battle_actors_.size())) {
+      continue;
+    }
+    auto& actor = battle_actors_[pending.slot];
+    if (actor.status_class != 2) continue;
+
+    // 0x45A7B7 owns the temporary 0x80 bit for the whole retirement call.
+    // 0x441744 may clear the mirror bit, but this owner clears 0x80 only after
+    // the animation and terminal actor-table writes are complete.
+    actor.bytes[0x0d] |= 0x80;
+    actor.flags = actor.bytes[0x0d];
+    battle_removal_scripted_ = true;
+    if (begin_battle_removal(pending.slot, pending.parameter1,
+                             pending.parameter2)) {
+      return true;
+    }
+    actor.bytes[0x0d] &= static_cast<std::uint8_t>(~0x80);
+    actor.flags = actor.bytes[0x0d];
+  }
+
+  pending_scripted_retirements_.clear();
+  pending_scripted_retirement_index_ = 0;
+  battle_removal_scripted_ = false;
+  battle_removal_slot_ = -1;
+  battle_removal_frames_.clear();
+  battle_removal_frame_offset_ = 0;
+  return false;
+}
+
+void StoryRuntime::execute_scripted_retirement(
+    const StoryRetirementState& command) noexcept {
+  // EEX dispatch is synchronous in the native interpreter. The current command
+  // must therefore have completed before another retirement instruction runs.
+  if (battle_removal_slot_ >= 0 || battle_removal_scripted_) return;
+  pending_scripted_retirements_.clear();
+  pending_scripted_retirement_index_ = 0;
+
+  if (!command.area) {
+    const auto slot = find_battle_actor_slot_by_unit_id(command.actor_id);
+    (void)queue_scripted_retirement(slot, command.parameter1,
+                                    command.parameter2);
+  } else {
+    if (battle_width_ == 0 || battle_height_ == 0 ||
+        battle_occupancy_.size() !=
+            static_cast<std::size_t>(battle_width_) * battle_height_) {
+      return;
+    }
+    // 0x45A80F clamps both corners independently to the inclusive map edge.
+    const auto right = std::min<std::uint8_t>(
+        command.x1, static_cast<std::uint8_t>(battle_width_ - 1));
+    const auto bottom = std::min<std::uint8_t>(
+        command.y1, static_cast<std::uint8_t>(battle_height_ - 1));
+    for (std::uint16_t y = command.y0; y <= bottom; ++y) {
+      for (std::uint16_t x = command.x0; x <= right; ++x) {
+        const auto slot = battle_occupancy_[
+            static_cast<std::size_t>(y) * battle_width_ + x];
+        if (slot == 0xff || slot >= battle_actors_.size()) continue;
+        const auto& actor = battle_actors_[slot];
+        if (actor.status_class != 2) continue;
+        const auto category = actor.bytes[5] < 4 ? actor.bytes[5]
+                                                  : std::uint8_t{0};
+        const auto selector = command.direction & 0xffu;
+        const bool selected =
+            selector < 4 ? selector == category
+            : selector == 4 ? category < 2
+            : selector == 5 ? category == 2 || category == 3
+                            : selector == 6;
+        if (selected) {
+          (void)queue_scripted_retirement(slot, command.parameter1,
+                                          command.parameter2);
+        }
+      }
+    }
+  }
+
+  if (pending_scripted_retirements_.empty()) return;
+  retirements_.push_back(command);
+  battle_phase_before_scripted_removal_ = battle_phase_;
+  (void)start_next_scripted_retirement();
+}
+
 void StoryRuntime::apply_effect_77(const Instruction& instruction) noexcept {
   if (instruction.arguments.size() < 13 || scene_mode_ != 3) return;
   const auto raw = [&instruction](std::size_t index) {
@@ -5154,6 +5425,65 @@ void StoryRuntime::apply_effect_77(const Instruction& instruction) noexcept {
   if (raw(12) != 0) append(8, static_cast<std::uint8_t>(raw(12)));
 }
 
+void StoryRuntime::apply_effect_49(const Instruction& instruction) noexcept {
+  if (instruction.arguments.size() < 7) return;
+  const auto mode_value = argument_word(instruction, 0x2c);
+  const auto unit_value = argument_word(instruction, 0x02);
+  const auto x0_value = argument_word(instruction, kTagDword, 0);
+  const auto y0_value = argument_word(instruction, kTagDword, 1);
+  const auto x1_value = argument_word(instruction, kTagDword, 2);
+  const auto y1_value = argument_word(instruction, kTagDword, 3);
+  const auto direction_value = argument_word(instruction, 0x03);
+  if ((mode_value & 0xffffu) == 0x8000u ||
+      (unit_value & 0xffffu) == 0x8000u ||
+      x0_value == 0x80000000u || y0_value == 0x80000000u ||
+      x1_value == 0x80000000u || y1_value == 0x80000000u ||
+      (direction_value & 0xffffu) == 0x8000u) {
+    unsupported_opcode_ = 49;
+    return;
+  }
+
+  const auto unit = static_cast<std::uint16_t>(unit_value & 0xffffu);
+  if (scene_mode_ != 3) {
+    // 0x41311C calls 0x428B22(actor | 0x1000) to remove the effect object
+    // belonging to the 0x49CF68 table; it does not retire a battle actor.
+    (void)clear_story_map_effect(static_cast<std::uint16_t>(unit | 0x1000u));
+    return;
+  }
+
+  auto mode = static_cast<std::uint16_t>(mode_value & 0xffffu);
+  if (mode == 0xffffu) mode = 0;
+  StoryRetirementState retirement;
+  if (mode == 0) {
+    auto actor_id = unit;
+    if (actor_id > 0x3ffu && actor_id < 0x403u) {
+      // 0x45602B resolves the pseudo actor through the currently acting slot,
+      // accepting only a live status-two record with non-zero HP.
+      const auto slot = battle_selected_slot_;
+      if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size()) ||
+          battle_actors_[slot].status_class != 2 || battle_actors_[slot].hp == 0) {
+        actor_id = 0xffff;
+      } else {
+        actor_id = battle_actors_[slot].unit_id;
+      }
+    }
+    retirement.actor_id = actor_id;
+    retirement.parameter1 = 1;
+    retirement.parameter2 = 0;
+  } else {
+    retirement.area = true;
+    retirement.x0 = static_cast<std::uint8_t>(x0_value & 0xffu);
+    retirement.y0 = static_cast<std::uint8_t>(y0_value & 0xffu);
+    retirement.x1 = static_cast<std::uint8_t>(x1_value & 0xffu);
+    retirement.y1 = static_cast<std::uint8_t>(y1_value & 0xffu);
+    retirement.direction = static_cast<std::uint8_t>(
+        (direction_value & 0xffffu) == 0xffffu ? 6 : direction_value & 0xffu);
+    retirement.parameter1 = 1;
+    retirement.parameter2 = 0;
+  }
+  execute_scripted_retirement(retirement);
+}
+
 void StoryRuntime::apply_actor_action_80(const Instruction& instruction) noexcept {
   if (instruction.arguments.size() < 4) return;
   const auto unit_id = static_cast<std::uint16_t>(instruction.arguments[0].value);
@@ -5172,9 +5502,22 @@ void StoryRuntime::apply_retirement_83(const Instruction& instruction) noexcept 
   StoryRetirementState retirement;
   const auto mode = static_cast<std::uint16_t>(instruction.arguments[0].value);
   if (mode == 0) {
-    retirement.actor_id =
+    auto actor_id =
         static_cast<std::uint16_t>(instruction.arguments[1].value);
-    retirement.parameter2 = static_cast<std::uint8_t>(instruction.arguments[7].value);
+    if (actor_id > 0x3ffu && actor_id < 0x403u) {
+      const auto slot = battle_selected_slot_;
+      if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size()) ||
+          battle_actors_[slot].status_class != 2 || battle_actors_[slot].hp == 0) {
+        actor_id = 0xffff;
+      } else {
+        actor_id = battle_actors_[slot].unit_id;
+      }
+    }
+    retirement.actor_id = actor_id;
+    const auto parameter2 =
+        static_cast<std::uint16_t>(instruction.arguments[7].value);
+    retirement.parameter2 = static_cast<std::uint8_t>(
+        parameter2 == 0xffffu ? 0 : parameter2 & 0xffu);
   } else {
     retirement.area = true;
     retirement.x0 = static_cast<std::uint8_t>(instruction.arguments[2].value);
@@ -5184,9 +5527,12 @@ void StoryRuntime::apply_retirement_83(const Instruction& instruction) noexcept 
     const auto direction = static_cast<std::uint16_t>(instruction.arguments[6].value);
     retirement.direction =
         static_cast<std::uint8_t>(direction == 0xffff ? 6 : direction);
-    retirement.parameter1 = static_cast<std::uint8_t>(instruction.arguments[7].value);
+    const auto parameter1 =
+        static_cast<std::uint16_t>(instruction.arguments[7].value);
+    retirement.parameter1 = static_cast<std::uint8_t>(
+        parameter1 == 0xffffu ? 0 : parameter1 & 0xffu);
   }
-  retirements_.push_back(retirement);
+  execute_scripted_retirement(retirement);
 }
 
 void StoryRuntime::apply_orientation_79(const Instruction& instruction) noexcept {
@@ -5854,15 +6200,59 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
       const auto x = argument_word(instruction, 0x04, 0);
       const auto y = argument_word(instruction, 0x04, 1);
       const auto direction = argument_word(instruction, 0x2b);
-      spawn_actor(static_cast<std::uint16_t>(unit), static_cast<std::int32_t>(x),
-                  static_cast<std::int32_t>(y), static_cast<std::uint16_t>(direction));
+      const auto subtype = argument_word(instruction, 0x0d);
+      if ((unit & 0xffffu) == 0x8000u || x == 0x80000000u ||
+          y == 0x80000000u || (direction & 0xffffu) == 0x8000u ||
+          (subtype & 0xffffu) == 0x8000u) {
+        unsupported_opcode_ = 48;
+        return;
+      }
+      if (scene_mode_ != 3) {
+        (void)spawn_story_map_effect(
+            static_cast<std::uint16_t>(unit & 0xffffu),
+            static_cast<std::uint16_t>(x & 0xffffu),
+            static_cast<std::uint16_t>(y & 0xffffu),
+            static_cast<std::uint8_t>(direction & 3u),
+            static_cast<std::uint8_t>(subtype & 0xffffu));
+        return;
+      }
+      Instruction appearance;
+      appearance.opcode = 78;
+      appearance.arguments = {{0x40, 0}, {0x02, unit & 0xffffu}};
+      (void)apply_scripted_actor_appearance(appearance);
       return;
     }
+    case 49:
+      apply_effect_49(instruction);
+      return;
     case 50: {
       const auto unit = argument_word(instruction, 0x02);
       const auto x = argument_word(instruction, 0x04, 1);
       const auto y = argument_word(instruction, 0x04, 2);
       const auto direction = argument_word(instruction, 0x2b);
+      if ((unit & 0xffffu) == 0x8000u || x == 0x80000000u ||
+          y == 0x80000000u || (direction & 0xffffu) == 0x8000u) {
+        unsupported_opcode_ = 50;
+        return;
+      }
+      if (scene_mode_ != 3) {
+        // 0x4132D4 forwards (value2 | 0x1000, value4b, value4a,
+        // value2b) to 0x429159 when 0x40B922 is false.
+        const auto identity =
+            static_cast<std::uint16_t>((unit | 0x1000u) & 0xffffu);
+        const auto started = begin_story_map_effect_motion(
+            identity,
+            static_cast<std::int32_t>(x & 0xffffu),
+            static_cast<std::int32_t>(y & 0xffffu),
+            static_cast<std::uint16_t>(direction & 0xffffu));
+        // 0x4132D4 returns status 1 when the following opcode is another
+        // 0x50. Consecutive targets therefore launch together. The final
+        // target returns status 2 and blocks until that object's path ends.
+        if (started && following_opcode_ != 50) {
+          story_effect_wait_identity_ = identity;
+        }
+        return;
+      }
       begin_actor_motion(static_cast<std::uint16_t>(unit), static_cast<std::int32_t>(x),
                          static_cast<std::int32_t>(y), static_cast<std::uint16_t>(direction));
       return;
@@ -5897,8 +6287,12 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
     case 6:
       apply_party_setup_6(instruction);
       return;
-    case 8:
     case 9:
+      // 0x415B0F routes opcode 9 through 0x42C522, which pumps the scene
+      // until all active map-effect paths have released.
+      if (has_story_map_effect_motion()) story_effect_wait_all_ = true;
+      return;
+    case 8:
     case 28:
     case 29:
     case 30:
@@ -6180,6 +6574,378 @@ void StoryRuntime::begin_actor_motion(std::uint16_t unit_id, std::int32_t x, std
   append(y - target->cell_y, 2, 0);
 }
 
+std::uint16_t StoryRuntime::story_map_occupancy_word(
+    std::int32_t x, std::int32_t y, std::int32_t layer) const noexcept {
+  if (x < 0 || y < 0 || layer < 0 || x >= pmap_width_ ||
+      y >= pmap_height_ || layer >= pmap_layer_count_) {
+    return 0xf000;
+  }
+  const auto index = (static_cast<std::size_t>(layer) * pmap_width_ *
+                          pmap_height_ +
+                      static_cast<std::size_t>(y) * pmap_width_ + x) *
+                     2u +
+                     0x10u;
+  return index + 2u <= pmap_.size()
+             ? static_cast<std::uint16_t>(pmap_[index]) |
+                   static_cast<std::uint16_t>(pmap_[index + 1] << 8)
+             : 0xf000;
+}
+
+bool StoryRuntime::adjust_story_effect_position(
+    std::int32_t* x, std::int32_t* y, std::uint16_t width,
+    std::uint16_t height, std::uint8_t direction) const noexcept {
+  if (x == nullptr || y == nullptr || pmap_width_ == 0 ||
+      pmap_height_ == 0 || width == 0 || height == 0) {
+    return false;
+  }
+  static constexpr std::array<std::int32_t, 4> kOffsetY{{-1, 0, 1, 0}};
+  static constexpr std::array<std::int32_t, 4> kOffsetX{{0, 1, 0, -1}};
+  const auto span = static_cast<std::int32_t>(height) - 1;
+  const auto adjusted_y = *y + kOffsetY[direction & 3u] - span;
+  const auto adjusted_x = *x + kOffsetX[direction & 3u];
+  const auto end_x = adjusted_x + static_cast<std::int32_t>(width) - 1;
+  const auto bottom_y = adjusted_y - span;
+  if (adjusted_x < 0 || adjusted_x >= pmap_width_ || end_x < 0 ||
+      end_x >= pmap_width_ || adjusted_y < 0 ||
+      adjusted_y >= pmap_height_ || bottom_y < 0 ||
+      bottom_y >= pmap_height_) {
+    return false;
+  }
+  *x = adjusted_x;
+  *y = adjusted_y + span;
+  return true;
+}
+
+bool StoryRuntime::story_effect_footprint_clear(
+    std::int32_t x, std::int32_t y, std::uint16_t width,
+    std::uint16_t height) const noexcept {
+  if (x < 0 || y < 0 || width == 0 || height == 0) return false;
+  for (std::int32_t yy = y - static_cast<std::int32_t>(height) + 1;
+       yy <= y; ++yy) {
+    for (std::int32_t xx = x;
+         xx < x + static_cast<std::int32_t>(width); ++xx) {
+      if ((story_map_occupancy_word(xx, yy, 0) & 0xff00u) == 0xf000u) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+bool StoryRuntime::story_effect_cell_reachable(
+    std::int32_t x, std::int32_t y, std::uint16_t width,
+    std::uint16_t height, std::uint16_t check_effects) const noexcept {
+  // 0x4295A6 first validates the three-by-three footprint through 0x4271C7,
+  // then rejects cells overlapping another active 0x49CF68 record.
+  if (!story_effect_footprint_clear(x, y, width, height)) return false;
+  // 0x429159 passes zero through 0x4295A6. Dynamic map effects are only
+  // considered by the other native caller, which supplies a non-zero value.
+  if (check_effects == 0) return true;
+  for (const auto& effect : story_map_effects_) {
+    if (!effect.active) continue;
+    const auto effect_x = static_cast<std::int32_t>(effect.x);
+    const auto effect_y = static_cast<std::int32_t>(effect.y);
+    if (effect_x > 7 && effect_x < 0x5b && effect_y > 7 &&
+        effect_y < 0x5b && effect_x - 1 <= x && x < effect_x + 2 &&
+        effect_y - 1 <= y && y < effect_y + 2) {
+      return false;
+    }
+  }
+  return true;
+}
+
+std::uint8_t StoryRuntime::select_story_effect_direction(
+    std::int32_t x, std::int32_t y, std::uint16_t width,
+    std::uint16_t height, std::uint16_t heading,
+    const std::vector<std::uint16_t>& distances) const noexcept {
+  if (pmap_width_ == 0 || pmap_height_ == 0 || x < 0 || y < 0 ||
+      x >= pmap_width_ || y >= pmap_height_) {
+    return 0xff;
+  }
+  const auto distance_at = [&distances, this](std::int32_t xx,
+                                               std::int32_t yy) noexcept {
+    if (xx < 0 || yy < 0 || xx >= pmap_width_ || yy >= pmap_height_) {
+      return std::uint16_t{0xffff};
+    }
+    const auto index = static_cast<std::size_t>(yy) * pmap_width_ + xx;
+    return index < distances.size() ? distances[index] : std::uint16_t{0xffff};
+  };
+  auto minimum = distance_at(x, y);
+  if (minimum == 0) return 0xff;
+  auto best = std::uint8_t{0xff};
+  for (std::uint8_t turn = 0; turn < 4; ++turn) {
+    const auto direction = static_cast<std::uint8_t>((heading + turn) & 3u);
+    auto next_x = x;
+    auto next_y = y;
+    if (!adjust_story_effect_position(
+            &next_x, &next_y, width, height, direction)) {
+      continue;
+    }
+    const auto cost = distance_at(next_x, next_y);
+    if (cost < minimum) {
+      minimum = cost;
+      best = direction;
+    }
+  }
+  return best;
+}
+
+bool StoryRuntime::build_story_effect_path(
+    std::uint16_t identity, std::int32_t target_x,
+    std::int32_t target_y, std::uint8_t trailing,
+    std::vector<std::uint8_t>* path) noexcept {
+  story_map_effect_path_status_ = 0;
+  if (path == nullptr || pmap_width_ == 0 || pmap_height_ == 0) {
+    story_map_effect_path_status_ = 1;
+    return false;
+  }
+  StoryMapEffectState* effect = nullptr;
+  for (auto& candidate : story_map_effects_) {
+    if (candidate.active && candidate.identity == identity) {
+      effect = &candidate;
+      break;
+    }
+  }
+  if (effect == nullptr) {
+    story_map_effect_path_status_ = 2;
+    return false;
+  }
+
+  const auto width = std::uint16_t{3};
+  const auto height = std::uint16_t{3};
+  const auto map_cells = static_cast<std::size_t>(pmap_width_) * pmap_height_;
+  // 0x429266 allocates 30,000 words: 20,000 distances followed by a 10,000
+  // entry circular queue. Native map dimensions are expected to fit both.
+  if (map_cells > 20000u) {
+    story_map_effect_path_status_ = 3;
+    return false;
+  }
+  if (target_x < 0 || target_y < 0 || target_x >= pmap_width_ ||
+      target_y >= pmap_height_) {
+    story_map_effect_path_status_ = 4;
+    return false;
+  }
+  std::vector<std::uint16_t> workspace(30000, 0xfefeu);
+  auto& distances = workspace;
+  const auto start_index = static_cast<std::uint16_t>(
+      static_cast<std::size_t>(target_y) * pmap_width_ + target_x);
+  distances[start_index] = 0;
+  constexpr std::size_t kQueueHead = 20000;
+  constexpr std::size_t kQueueLimit = 30000;
+  auto read = kQueueHead;
+  auto tail = kQueueHead + 1;
+  workspace[kQueueHead] = start_index;
+  auto found = effect->x == target_x && effect->y == target_y;
+
+  if (found) {
+    // The native match-start flag succeeds before the queue is drained.
+  } else {
+    while (read != tail) {
+      const auto current_index = workspace[read];
+      const auto current_distance = distances[current_index];
+      ++read;
+      if (read == kQueueLimit) read = kQueueHead;
+      const auto x = static_cast<std::int32_t>(current_index % pmap_width_);
+      const auto y = static_cast<std::int32_t>(current_index / pmap_width_);
+      for (std::uint8_t direction = 0; direction < 4; ++direction) {
+        auto next_x = x;
+        auto next_y = y;
+        if (!adjust_story_effect_position(
+                &next_x, &next_y, width, height, direction)) {
+          continue;
+        }
+        // 0x429266 terminates the reverse search when the adjusted
+        // neighbour reaches the moving object's original cell. The
+        // destination itself is only the search root.
+        if (next_x == effect->x && next_y == effect->y) {
+          found = true;
+          read = tail;
+          break;
+        }
+        const auto next_index = static_cast<std::uint16_t>(
+            static_cast<std::size_t>(next_y) * pmap_width_ + next_x);
+        if (distances[next_index] != 0xfefeu) continue;
+        if (!story_effect_cell_reachable(
+                next_x, next_y, width, height, 0)) {
+          // Native 0x429266 intentionally increments the sentinel to 0xFEFF.
+          distances[next_index] = 0xfeffu;
+          continue;
+        }
+        const auto distance = static_cast<std::uint16_t>(
+            current_distance + 1u);
+        distances[next_index] = distance;
+        auto insert = tail;
+        while (insert != read) {
+          const auto previous = insert == kQueueHead ? kQueueLimit - 1
+                                                     : insert - 1;
+          if (distances[workspace[previous]] <= distance) break;
+          workspace[insert] = workspace[previous];
+          insert = previous;
+        }
+        workspace[insert] = next_index;
+        ++tail;
+        if (tail == kQueueLimit) tail = kQueueHead;
+      }
+    }
+    if (!found) {
+      story_map_effect_path_status_ = 5;
+      return false;
+    }
+  }
+
+  const auto classify_direction = [](std::int32_t left, std::int32_t top,
+                                     std::int32_t right,
+                                     std::int32_t bottom) noexcept {
+    std::uint8_t direction = 0;
+    if (left < right) {
+      if (top < bottom) {
+        direction = static_cast<std::uint32_t>(right - left) <
+                            static_cast<std::uint32_t>(bottom - top)
+                        ? 2
+                        : 1;
+      } else {
+        direction = static_cast<std::uint32_t>(right - left) <
+                            static_cast<std::uint32_t>(top - bottom)
+                        ? 0
+                        : 1;
+      }
+    } else if (top < bottom) {
+      direction = static_cast<std::uint32_t>(left - right) <
+                          static_cast<std::uint32_t>(bottom - top)
+                      ? 2
+                      : 3;
+    } else {
+      direction = static_cast<std::uint32_t>(left - right) <
+                          static_cast<std::uint32_t>(top - bottom)
+                      ? 0
+                      : 3;
+    }
+    return direction;
+  };
+
+  auto position_x = static_cast<std::int32_t>(effect->x);
+  auto position_y = static_cast<std::int32_t>(effect->y);
+  auto heading = classify_direction(
+      position_x, position_y, target_x, target_y);
+  std::array<std::uint8_t, 0x400> arena{};
+  std::size_t count = 0;
+  while (count < arena.size()) {
+    const auto direction = select_story_effect_direction(
+        position_x, position_y, width, height, heading, distances);
+    if (direction == 0xff) break;
+    heading = direction;
+    arena[count++] = direction;
+    if (!adjust_story_effect_position(
+            &position_x, &position_y, width, height, direction)) {
+      story_map_effect_path_status_ = 6;
+      return false;
+    }
+  }
+  if (count + 2u > arena.size()) {
+    story_map_effect_path_status_ = 7;
+    return false;
+  }
+  arena[count++] = static_cast<std::uint8_t>((trailing & 3u) | 0x10u);
+  arena[count++] = 0xefu;
+  path->assign(arena.begin(), arena.begin() + static_cast<std::ptrdiff_t>(count));
+  story_map_effect_path_status_ = 0x100;
+  return true;
+}
+
+bool StoryRuntime::begin_story_map_effect_motion(
+    std::uint16_t identity, std::int32_t x, std::int32_t y,
+    std::uint16_t direction) noexcept {
+  StoryMapEffectState* target = nullptr;
+  for (auto& effect : story_map_effects_) {
+    if (effect.active && effect.identity == identity) {
+      target = &effect;
+      break;
+    }
+  }
+  if (target == nullptr) return false;
+
+  const auto trailing = static_cast<std::uint8_t>(
+      (direction & 0xffffu) > 3u ? 0 : (direction & 0xffffu));
+  std::vector<std::uint8_t> path;
+  if (!build_story_effect_path(identity, x, y, trailing, &path)) {
+    return false;
+  }
+  target->path = std::move(path);
+  target->path_offset = 0;
+  target->next_tick_ms = update_ms_ + 50;
+  target->moving = true;
+  return true;
+}
+
+bool StoryRuntime::story_motion_active() const noexcept {
+  return motion_.active || has_story_map_effect_motion();
+}
+
+std::int32_t StoryRuntime::story_motion_path_offset() const noexcept {
+  if (motion_.active) return static_cast<std::int32_t>(motion_.path_offset);
+  for (const auto& effect : story_map_effects_) {
+    if (effect.active && effect.moving) {
+      return static_cast<std::int32_t>(effect.path_offset);
+    }
+  }
+  return 0;
+}
+
+std::int32_t StoryRuntime::story_motion_path_size() const noexcept {
+  if (motion_.active) return static_cast<std::int32_t>(motion_.path.size());
+  for (const auto& effect : story_map_effects_) {
+    if (effect.active && effect.moving) {
+      return static_cast<std::int32_t>(effect.path.size());
+    }
+  }
+  return 0;
+}
+
+bool StoryRuntime::has_story_map_effect_motion() const noexcept {
+  return std::any_of(story_map_effects_.begin(), story_map_effects_.end(),
+                     [](const StoryMapEffectState& effect) {
+                       return effect.active && effect.moving;
+                     });
+}
+
+bool StoryRuntime::advance_story_map_effect_motion_tick(
+    std::uint32_t now_ms) noexcept {
+  for (auto& effect : story_map_effects_) {
+    if (!effect.active || !effect.moving ||
+        static_cast<std::int32_t>(now_ms - effect.next_tick_ms) < 0) {
+      continue;
+    }
+    effect.next_tick_ms = now_ms + 50;
+    if (effect.path_offset >= effect.path.size()) {
+      effect.moving = false;
+      continue;
+    }
+    const auto step = effect.path[effect.path_offset++];
+    const auto command = static_cast<std::uint8_t>(step & 0x0fu);
+    if ((step & 0xf0u) == 0u) {
+      switch (command) {
+        case 0: effect.y = static_cast<std::uint16_t>(effect.y - 1); break;
+        case 1: effect.x = static_cast<std::uint16_t>(effect.x + 1); break;
+        case 2: effect.y = static_cast<std::uint16_t>(effect.y + 1); break;
+        case 3: effect.x = static_cast<std::uint16_t>(effect.x - 1); break;
+        default: break;
+      }
+      effect.facing = command;
+    } else if ((step & 0xf0u) == 0x10u) {
+      effect.facing = command;
+      // 0x42A361 scans the next byte in the same call. The native writer
+      // always places 0xEF there, so the trailing-facing command releases
+      // the path immediately rather than consuming a second 50 ms tick.
+      effect.moving = false;
+    } else if (step == 0xefu) {
+      effect.moving = false;
+    }
+    effect.frame = static_cast<std::uint8_t>((effect.frame + 1) & 0x03u);
+    project_story_map_effect(&effect);
+  }
+  return has_story_map_effect_motion();
+}
+
 void StoryRuntime::advance_motion_tick() noexcept {
   StoryActorState* actor = nullptr;
   for (auto& candidate : actors_) {
@@ -6202,20 +6968,11 @@ void StoryRuntime::advance_motion_tick() noexcept {
 
   const std::uint8_t step = motion_.path[motion_.path_offset++];
   switch (step) {
-    case 0:
-      --actor->cell_y;
-      break;
-    case 1:
-      ++actor->cell_x;
-      break;
-    case 2:
-      ++actor->cell_y;
-      break;
-    case 3:
-      --actor->cell_x;
-      break;
-    default:
-      break;
+    case 0: --actor->cell_y; break;
+    case 1: ++actor->cell_x; break;
+    case 2: ++actor->cell_y; break;
+    case 3: --actor->cell_x; break;
+    default: break;
   }
   actor->direction = step & 0x07;
   actor->frame = static_cast<std::uint8_t>((actor->frame + 1) & 0x03);
@@ -6558,6 +7315,19 @@ void StoryRuntime::project_actor(StoryActorState* actor) noexcept {
   actor->screen_y = 4 * (actor->cell_x + actor->cell_y) - 216;
 }
 
+void StoryRuntime::project_story_map_effect(
+    StoryMapEffectState* effect) noexcept {
+  if (effect == nullptr) return;
+  // 0x4272C5 scene-origin projection recovered from the complete R_00
+  // 0x49CF68 records.
+  effect->screen_x =
+      312 + 8 * (static_cast<std::int32_t>(effect->x) -
+                 static_cast<std::int32_t>(effect->y));
+  effect->screen_y =
+      4 * (static_cast<std::int32_t>(effect->x) +
+           static_cast<std::int32_t>(effect->y)) - 216;
+}
+
 std::uint16_t StoryRuntime::resource_for_unit(std::uint16_t unit_id) noexcept {
   switch (unit_id) {
     case 0:
@@ -6766,6 +7536,15 @@ const StoryEffectState& StoryRuntime::effect(std::int32_t index) const noexcept 
   static const StoryEffectState empty;
   return index >= 0 && index < static_cast<std::int32_t>(effects_.size())
              ? effects_[index]
+             : empty;
+}
+
+const StoryMapEffectState& StoryRuntime::story_map_effect(
+    std::int32_t index) const noexcept {
+  static const StoryMapEffectState empty;
+  return index >= 0 &&
+                 index < static_cast<std::int32_t>(story_map_effects_.size())
+             ? story_map_effects_[index]
              : empty;
 }
 
