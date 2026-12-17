@@ -91,10 +91,13 @@ constexpr std::int32_t kItemOverviewRowHeight = 16;
 constexpr std::int32_t kItemOverviewVisibleRows = 15;
 constexpr Rect kItemOverviewTabRect{10, 33, 120, 18};
 constexpr Rect kItemConfirmRect{409, 321, 75, 21};
+constexpr Rect kTerrainListRect{20, 57, 570, 324};
+constexpr std::int32_t kTerrainListVisibleRows = 6;
 
 constexpr std::int32_t kDialogCloseControl = -2;
 constexpr std::int32_t kRosterListControl = 1026;
 constexpr std::int32_t kItemOverviewListControl = 1003;
+constexpr std::int32_t kTerrainListControl = 1026;
 constexpr std::int32_t kNativeTabControl = 1029;
 constexpr std::int32_t kRosterFriendlyControl = 1033;
 constexpr std::int32_t kRosterEnemyControl = 1043;
@@ -374,7 +377,9 @@ void StartupApplication::open_native_dialog(std::int32_t resource) noexcept {
   native_dialog_tab_ = 0;
   native_dialog_hovered_tab_ = -1;
   native_dialog_roster_friendly_ = true;
-  if (resource == 186 || resource == 325) rebuild_native_dialog_rows();
+  if (resource == 186 || resource == 325 || resource == 335) {
+    rebuild_native_dialog_rows();
+  }
 }
 
 void StartupApplication::close_native_dialog() noexcept {
@@ -525,6 +530,17 @@ void StartupApplication::rebuild_native_dialog_rows() noexcept {
     native_dialog_selected_row_ = -1;
     return;
   }
+  if (native_dialog_resource_ == 335) {
+    for (std::int32_t terrain_id = 0; terrain_id < 28; ++terrain_id) {
+      native_dialog_rows_[static_cast<std::size_t>(terrain_id)] =
+          static_cast<std::uint16_t>(terrain_id);
+    }
+    native_dialog_row_count_ = 28;
+    native_dialog_list_scroll_row_ = 0;
+    native_dialog_hovered_row_ = -1;
+    native_dialog_selected_row_ = -1;
+    return;
+  }
   if (native_dialog_resource_ != 186) return;
   std::array<std::pair<std::uint16_t, std::uint16_t>,
              StoryRuntime::kBattleActorCount>
@@ -564,6 +580,9 @@ std::int32_t StartupApplication::native_dialog_list_visible_rows() const noexcep
   if (native_dialog_resource_ == 325) {
     return std::min(native_dialog_row_count_, kItemOverviewVisibleRows);
   }
+  if (native_dialog_resource_ == 335) {
+    return std::min(native_dialog_row_count_, kTerrainListVisibleRows);
+  }
   return 0;
 }
 
@@ -572,7 +591,9 @@ void StartupApplication::scroll_native_dialog_list(std::int32_t rows) noexcept {
   const auto visible_rows =
       native_dialog_resource_ == 186
           ? kRosterVisibleRows
-          : native_dialog_resource_ == 325 ? kItemOverviewVisibleRows : 0;
+          : native_dialog_resource_ == 325
+                ? kItemOverviewVisibleRows
+                : native_dialog_resource_ == 335 ? kTerrainListVisibleRows : 0;
   if (visible_rows == 0) return;
   const auto maximum = std::max(0, native_dialog_row_count_ - visible_rows);
   native_dialog_list_scroll_row_ =
@@ -583,19 +604,30 @@ std::int32_t StartupApplication::hit_test_native_dialog_row(
     std::int32_t x, std::int32_t y) const noexcept {
   const auto list = native_dialog_resource_ == 186
                         ? kRosterListRect
-                        : native_dialog_resource_ == 325 ? kItemOverviewListRect
-                                                         : Rect{};
+                        : native_dialog_resource_ == 325
+                              ? kItemOverviewListRect
+                              : native_dialog_resource_ == 335 ? kTerrainListRect
+                                                               : Rect{};
   if (list.width == 0 || list.height == 0) return -1;
   const auto list_x = native_dialog_rect_.x + list.x;
   const auto list_y = native_dialog_rect_.y + list.y;
-  const auto header = native_dialog_resource_ == 186 ? 22 : kItemOverviewHeaderHeight;
-  const auto border = native_dialog_resource_ == 325 ? 1 : 0;
-  const auto row_height =
-      native_dialog_resource_ == 186 ? kRosterRowHeight : kItemOverviewRowHeight;
+  const auto header = native_dialog_resource_ == 186
+                          ? 22
+                          : native_dialog_resource_ == 335 ? 16
+                                                           : kItemOverviewHeaderHeight;
+  const auto border = native_dialog_resource_ == 325
+                          ? 1
+                          : native_dialog_resource_ == 335 ? 2 : 0;
+  const auto row_height = native_dialog_resource_ == 186
+                              ? kRosterRowHeight
+                              : native_dialog_resource_ == 335 ? 49
+                                                               : kItemOverviewRowHeight;
   const auto rows_top = list_y + border + header;
   const auto rows_right = native_dialog_resource_ == 325
                               ? list_x + list.width - 17
-                              : list_x + list.width - 5;
+                              : native_dialog_resource_ == 335
+                                    ? list_x + list.width - 21
+                                    : list_x + list.width - 5;
   if (x < list_x + border || x >= rows_right ||
       y < rows_top || y >= rows_top + native_dialog_list_visible_rows() * row_height) {
     return -1;
@@ -644,6 +676,11 @@ std::int32_t StartupApplication::hit_test_native_dialog_control(
       return kDialogConfirmControl;
     }
   }
+  if (native_dialog_resource_ == 335) {
+    if (hit(kTerrainListControl, kTerrainListRect) == kTerrainListControl) {
+      return hit_test_native_dialog_row(x, y) >= 0 ? kTerrainListControl : -1;
+    }
+  }
   if (native_dialog_resource_ == 333 &&
       hit(kDialogConfirmControl, {230, 144, 75, 21}) == kDialogConfirmControl) {
     return kDialogConfirmControl;
@@ -679,6 +716,10 @@ bool StartupApplication::click_native_dialog_control(std::int32_t control) noexc
       queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
       return true;
     }
+  }
+  if (native_dialog_resource_ == 335 &&
+      control == kTerrainListControl && native_dialog_hovered_row_ >= 0) {
+    return true;
   }
   if (native_dialog_resource_ != 186) return false;
   if (control == kRosterFriendlyControl || control == kRosterEnemyControl) {

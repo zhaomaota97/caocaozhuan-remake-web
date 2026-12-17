@@ -265,6 +265,52 @@ try {
       assert.equal(items.datasetTab, '1');
       assert.equal(items.datasetRows, 17);
     }
+    if (dialog.resource === 335) {
+      const terrain = await page.evaluate(() => {
+        const { engine, render } = window.caocaoWebTarget;
+        render();
+        const canvas = document.querySelector('#game-window');
+        return {
+          rows: engine._cc_engine_native_dialog_list_count(),
+          visibleRows: engine._cc_engine_native_dialog_list_visible_rows(),
+          adaptation: engine._cc_engine_story_terrain_adaptation(0, 0),
+          cost: engine._cc_engine_story_terrain_cost(0, 0),
+          firstTerrain: Number(canvas.dataset.nativeDialogFirstTerrain),
+          datasetRows: Number(canvas.dataset.nativeDialogTerrainRows),
+        };
+      });
+      assert.equal(terrain.rows, 28);
+      assert.equal(terrain.visibleRows, 6);
+      assert.equal(terrain.adaptation, 10);
+      assert.equal(terrain.cost, 1);
+      assert.equal(terrain.firstTerrain, 0);
+      assert.equal(terrain.datasetRows, 28);
+
+      const terrainPoint = await page.evaluate(() => {
+        const { engine } = window.caocaoWebTarget;
+        return [
+          engine._cc_engine_native_dialog_x() + 100,
+          engine._cc_engine_native_dialog_y() + 100,
+        ];
+      });
+      const terrainPagePoint = await pagePoint(page, terrainPoint[0], terrainPoint[1]);
+      await page.mouse.move(terrainPagePoint.x, terrainPagePoint.y);
+      await page.mouse.wheel(0, 100);
+      await page.waitForFunction(
+        () => window.caocaoWebTarget.engine._cc_engine_native_dialog_list_scroll_row() > 0,
+      );
+      const scrolled = await page.evaluate(() => {
+        const { engine, render } = window.caocaoWebTarget;
+        render();
+        const canvas = document.querySelector('#game-window');
+        return {
+          scroll: engine._cc_engine_native_dialog_list_scroll_row(),
+          firstTerrain: Number(canvas.dataset.nativeDialogFirstTerrain),
+        };
+      });
+      assert.ok(scrolled.scroll > 0);
+      assert.ok(scrolled.firstTerrain > 0);
+    }
     await clickDialogOffset(page, dialog.close[0], dialog.close[1]);
     await page.waitForFunction(
       () => window.caocaoWebTarget.engine._cc_engine_native_dialog_resource() === 0,

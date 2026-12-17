@@ -147,6 +147,24 @@ class StoryRuntime {
                ? equipment_items_[static_cast<std::size_t>(item_id)][1]
                : -1;
   }
+  std::int32_t terrain_adaptation(std::int32_t movement_type,
+                                  std::int32_t terrain_id) const noexcept {
+    return movement_type >= 0 &&
+                   movement_type < static_cast<std::int32_t>(terrain_movement_.size()) &&
+                   terrain_id >= 0 && terrain_id < 30
+               ? terrain_movement_[static_cast<std::size_t>(movement_type)]
+                                  [static_cast<std::size_t>(terrain_id)]
+               : -1;
+  }
+  std::int32_t terrain_cost(std::int32_t movement_type,
+                            std::int32_t terrain_id) const noexcept {
+    return movement_type >= 0 &&
+                   movement_type < static_cast<std::int32_t>(terrain_movement_.size()) &&
+                   terrain_id >= 0 && terrain_id < 30
+               ? terrain_movement_[static_cast<std::size_t>(movement_type)]
+                                  [static_cast<std::size_t>(0x1e + terrain_id)]
+               : -1;
+  }
   std::int32_t battle_hover_x() const noexcept { return battle_hover_x_; }
   std::int32_t battle_hover_y() const noexcept { return battle_hover_y_; }
   std::int32_t battle_hover_slot() const noexcept { return battle_hover_slot_; }

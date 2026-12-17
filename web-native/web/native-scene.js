@@ -69,6 +69,15 @@ const ITEM_EFFECT_LABELS = [
   '武力上升', '智力上升', '统率力上升', '敏捷上升', '运气上升',
   '等级上升', '兵种上升',
 ];
+const TERRAIN_COLUMN_WIDTHS = [105, ...Array.from({ length: 13 }, () => 34)];
+const TERRAIN_BADGES = [
+  { limit: 1, text: '--', color: '#202020' },
+  { limit: 9, text: '×', color: '#704080' },
+  { limit: 10, text: '△', color: '#0000a0' },
+  { limit: 11, text: '○', color: '#009000' },
+  { limit: 12, text: '◎', color: '#f06000' },
+  { limit: Infinity, text: '★', color: '#f09020' },
+];
 
 function assetUrl(path) {
   return new URL(path, import.meta.url).href;
@@ -143,6 +152,24 @@ function patternCanvas(source, width, height, palette) {
   return canvas;
 }
 
+function maskImage(maskHex, width, height, rowBytes) {
+  const mask = hexBytes(maskHex);
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext('2d');
+  const image = context.createImageData(width, height);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      if ((mask[y * rowBytes + (x >> 3)] & (0x80 >> (x & 7))) === 0) continue;
+      const offset = (y * width + x) * 4;
+      image.data[offset + 3] = 255;
+    }
+  }
+  context.putImageData(image, 0, 0);
+  return canvas;
+}
+
 async function loadImagePath(path) {
   const response = await fetch(new URL(path, import.meta.url).href);
   if (!response.ok) throw new Error(`Unable to load ${path}: HTTP ${response.status}`);
@@ -206,8 +233,16 @@ function tileMajorCanvas(source, width, height, palette) {
 }
 
 function makeGlyphFont(data) {
-  const single = new Map(data.singleCodes.map((code, index) => [code, index]));
-  const double = new Map(data.doubleCodes.map((code, index) => [code, index]));
+  const singleBytes = hexBytes(data.singleMasksHex ?? '');
+  const doubleBytes = hexBytes(data.doubleMasksHex ?? '');
+  const singleCodes = data.singleCodes
+    ?? Array.from({ length: 256 }, (_, code) => code);
+  const maskHeight = data.maskHeight
+    ?? (singleCodes.length > 0 && singleBytes.length % singleCodes.length === 0
+      ? singleBytes.length / singleCodes.length
+      : data.dib?.height);
+  const single = new Map(singleCodes.map((code, index) => [code, index]));
+  const double = new Map((data.doubleCodes ?? []).map((code, index) => [code, index]));
   const unicode = new Map();
   for (let index = 0; index + 1 < (data.unicodeCodes?.length ?? 0); index += 2) {
     unicode.set(data.unicodeCodes[index], data.unicodeCodes[index + 1]);
@@ -216,9 +251,9 @@ function makeGlyphFont(data) {
     single,
     double,
     unicode,
-    singleBytes: hexBytes(data.singleMasksHex),
-    doubleBytes: hexBytes(data.doubleMasksHex),
-    maskHeight: data.maskHeight,
+    singleBytes,
+    doubleBytes,
+    maskHeight,
     cache: new Map(),
   };
 }
@@ -416,6 +451,23 @@ export async function loadNativeScene(engine) {
     );
     return [iconIndex, icon];
   })));
+  const terrainNames = JSON.parse(
+    new TextDecoder().decode(await loadBytes(`terrain-names.json`)).replace(/^\uFEFF/, ''),
+  );
+  const terrainGlyphs = JSON.parse(
+    new TextDecoder().decode(await loadBytes(`native-terrain-gdi-glyphs.json`)),
+  );
+  const terrainHeaderGlyphs = JSON.parse(
+    new TextDecoder().decode(await loadBytes(`native-terrain-header-glyphs.json`)),
+  );
+  const terrainHeaders = terrainHeaderGlyphs.columns.map((column) => ({
+    left: column.left,
+    image: maskImage(column.maskHex, column.width, column.height, column.rowBytes),
+  }));
+  const terrainIcons = new Map(await Promise.all(Array.from({ length: 28 }, async (_, terrainId) => [
+    terrainId,
+    await loadImagePath(`assets/ui/dll/mapatr/${String(terrainId).padStart(4, '0')}.png`),
+  ])));
   const [disabledStrip, strip, indicatorLeft, indicatorRight, headerPatterns,
     rosterDialog, itemDialog, treasureDialog, terrainDialog, victoryDialog,
     versionDialog] =
@@ -565,6 +617,10 @@ export async function loadNativeScene(engine) {
     itemCatalog,
     itemCatalogById,
     itemIcons,
+    terrainNames,
+    terrainFont: makeGlyphFont(terrainGlyphs),
+    terrainHeaders,
+    terrainIcons,
     nativeDialogs: {
       186: rosterDialog,
       325: itemDialog,
@@ -976,6 +1032,118 @@ function drawNativeItemOverview(context, engine, scene, dialogX, dialogY) {
     String(engine._cc_engine_native_dialog_list_slot(scrollRow));
 }
 
+function terrainBadge(adaptation) {
+  return TERRAIN_BADGES.find((badge) => adaptation < badge.limit) ?? TERRAIN_BADGES.at(-1);
+}
+
+function drawNativeTerrainOverview(context, engine, scene, dialogX, dialogY) {
+  const listX = dialogX + 20;
+  const listY = dialogY + 57;
+  const listWidth = 570;
+  const listHeight = 324;
+  const listClientLeft = listX + 2;
+  const listClientTop = listY + 2;
+  const listClientWidth = listWidth - 21;
+  const listClientBottom = listY + listHeight - 2;
+  const headerHeight = 16;
+  const rowHeight = 49;
+  const firstRow = listClientTop + headerHeight;
+
+  context.fillStyle = '#f0f0f0';
+  context.fillRect(dialogX + 14, dialogY + 34, 581, 350);
+  context.fillStyle = '#ffffff';
+  context.fillRect(dialogX + 14, dialogY + 34, 581, 1);
+  context.fillRect(dialogX + 14, dialogY + 34, 1, 350);
+  context.fillStyle = '#a0a0a0';
+  context.fillRect(dialogX + 14, dialogY + 383, 581, 1);
+  context.fillRect(dialogX + 594, dialogY + 34, 1, 350);
+
+  context.fillStyle = '#ffffff';
+  context.fillRect(listX, listY, listWidth, listHeight);
+  context.fillStyle = '#808080';
+  context.fillRect(listX, listY, listWidth, 1);
+  context.fillRect(listX, listY, 1, listHeight);
+  context.fillStyle = '#ffffff';
+  context.fillRect(listX + 1, listY + 1, listWidth - 2, 1);
+  context.fillRect(listX + 1, listY + 1, 1, listHeight - 2);
+
+  context.fillStyle = '#f0f0f0';
+  context.fillRect(listClientLeft, listClientTop, listClientWidth, headerHeight);
+  for (let column = 0; column < scene.terrainHeaders.length; column += 1) {
+    const header = scene.terrainHeaders[column];
+    context.drawImage(header.image, dialogX + 8 + header.left, listClientTop);
+    context.fillStyle = '#a0a0a0';
+    const right = TERRAIN_COLUMN_WIDTHS.slice(0, column + 1)
+      .reduce((sum, width) => sum + width, 0);
+    context.fillRect(listClientLeft + right - 1, listClientTop, 1, headerHeight);
+  }
+
+  const count = engine._cc_engine_native_dialog_list_count();
+  const visibleRows = engine._cc_engine_native_dialog_list_visible_rows();
+  const scrollRow = engine._cc_engine_native_dialog_list_scroll_row();
+  context.save();
+  context.beginPath();
+  context.rect(listClientLeft, firstRow, listClientWidth, listClientBottom - firstRow);
+  context.clip();
+  for (let visible = 0; visible < visibleRows; visible += 1) {
+    const row = scrollRow + visible;
+    if (row >= count) break;
+    const terrainId = engine._cc_engine_native_dialog_list_slot(row);
+    const rowY = firstRow + visible * rowHeight;
+    const even = row % 2 === 0;
+    context.fillStyle = even ? '#ffffff' : '#e2e2e2';
+    context.fillRect(listClientLeft, rowY, listClientWidth, rowHeight);
+    context.fillStyle = even ? '#f4f4f4' : '#d1d1d1';
+    context.fillRect(listClientLeft, rowY, listClientWidth, 1);
+    context.fillStyle = even ? '#e0e0e0' : '#c0c0c0';
+    context.fillRect(listClientLeft, rowY + 1, listClientWidth, 1);
+
+    const icon = scene.terrainIcons.get(terrainId);
+    if (icon) context.drawImage(icon, listClientLeft + 1, rowY, 48, 48);
+    const name = nativeTextBytes(scene.dialogFont, scene.terrainNames[terrainId] ?? '');
+    drawGlyphBytes(context, scene.dialogFont, name, listClientLeft + 0x35, rowY + 17,
+      '#000000', 48, 8, 16);
+
+    let cellX = listClientLeft + TERRAIN_COLUMN_WIDTHS[0];
+    for (let movementType = 0; movementType < 13; movementType += 1) {
+      const adaptation = engine._cc_engine_story_terrain_adaptation(movementType, terrainId);
+      const badge = terrainBadge(adaptation);
+      const text = nativeTextBytes(scene.terrainFont, badge.text);
+      const width = TERRAIN_COLUMN_WIDTHS[movementType + 1];
+      const textWidth = text.length * 8;
+      drawGlyphBytes(
+        context, scene.terrainFont, text,
+        cellX + Math.trunc((width - textWidth) / 2), rowY + 17,
+        badge.color, width, 8, 16,
+      );
+      cellX += width;
+    }
+  }
+  context.restore();
+
+  if (count > visibleRows) {
+    const scrollX = listX + listWidth - 17;
+    context.fillStyle = '#f0f0f0';
+    context.fillRect(scrollX, firstRow, 17, listClientBottom - firstRow);
+    context.fillStyle = '#a0a0a0';
+    context.fillRect(scrollX, firstRow, 1, listClientBottom - firstRow);
+    const trackTop = firstRow + 16;
+    const trackHeight = listClientBottom - firstRow - 32;
+    const thumbHeight = Math.max(16, Math.trunc(trackHeight * visibleRows / count));
+    const maximum = Math.max(1, count - visibleRows);
+    const thumbY = trackTop + Math.trunc((trackHeight - thumbHeight) * scrollRow / maximum);
+    context.fillStyle = '#c0c0c0';
+    context.fillRect(scrollX + 2, thumbY, 13, thumbHeight);
+    context.fillStyle = '#808080';
+    context.fillRect(scrollX + 2, thumbY, 1, thumbHeight);
+    context.fillRect(scrollX + 2, thumbY, 13, 1);
+  }
+
+  context.canvas.dataset.nativeDialogFirstTerrain =
+    String(engine._cc_engine_native_dialog_list_slot(scrollRow));
+  context.canvas.dataset.nativeDialogTerrainRows = String(count);
+}
+
 export function drawClassEditor(context, engine, scene, clientX, clientY) {
   if (!engine._cc_engine_class_editor_visible()) {
     delete context.canvas.dataset.classEditor;
@@ -1140,6 +1308,7 @@ export function drawNativeDialog(context, engine, scene, clientX, clientY) {
   context.drawImage(image, x, y);
   if (resource === 186) drawNativeRoster(context, engine, scene, x, y);
   if (resource === 325) drawNativeItemOverview(context, engine, scene, x, y);
+  if (resource === 335) drawNativeTerrainOverview(context, engine, scene, x, y);
   context.restore();
   context.canvas.dataset.nativeDialog = String(resource);
   context.canvas.dataset.nativeDialogRowCount = String(engine._cc_engine_native_dialog_list_count());

@@ -755,6 +755,16 @@ std::int32_t cc_engine_story_item_category(std::int32_t item_id) noexcept {
   return g_application.story().item_category(item_id);
 }
 
+std::int32_t cc_engine_story_terrain_adaptation(
+    std::int32_t movement_type, std::int32_t terrain_id) noexcept {
+  return g_application.story().terrain_adaptation(movement_type, terrain_id);
+}
+
+std::int32_t cc_engine_story_terrain_cost(
+    std::int32_t movement_type, std::int32_t terrain_id) noexcept {
+  return g_application.story().terrain_cost(movement_type, terrain_id);
+}
+
 std::int32_t cc_engine_native_dialog_resource() noexcept {
   return g_application.native_dialog_resource();
 }
