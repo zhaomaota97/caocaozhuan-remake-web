@@ -120,7 +120,7 @@ try {
   const nativePixels = await page.evaluate(async () => {
     const element = document.querySelector('#game-window');
     const context = element.getContext('2d');
-    const { engine } = window.caocaoWebTarget;
+    const { engine, render } = window.caocaoWebTarget;
     const palette = new Uint8Array(await (await fetch(
       '/assets/native-scene/Pmpalet_0070.bin',
     )).arrayBuffer());
@@ -148,6 +148,7 @@ try {
     const sample = (x, y) => Array.from(context.getImageData(x, y, 1, 1).data.slice(0, 3));
     const mapActual = sample(clientX + 100, clientY + 240);
     const tailActual = sample(panelX + 336 + 2, panelY + 60);
+    const rightPane = engine._cc_engine_story_dialogue_pane_right();
     const face = portraits.faces.find((row) => row.index === 180);
     const facePixels = Uint8Array.from(atob(face.pixelsBase64), (value) => value.charCodeAt(0));
     const faceOriginX = panelX + 360;
@@ -159,6 +160,13 @@ try {
         actual: sample(faceOriginX + x, faceOriginY + y),
       };
     });
+    engine._cc_engine_story_advance();
+    render();
+    const leftPanelX =
+      engine._cc_engine_client_origin_x() + engine._cc_engine_story_dialogue_x();
+    const leftPanelY =
+      engine._cc_engine_client_origin_y() + engine._cc_engine_story_dialogue_y();
+    const leftTailActual = sample(leftPanelX + 80, leftPanelY + 60);
     return {
       map: {
         expected: rgb(map[mapIndex(100, 200)]),
@@ -170,6 +178,13 @@ try {
         expected: rgb(mark[0x18dc0 + 12 * 48 + 2]),
         actual: tailActual,
       },
+      leftTail: {
+        paneRight: engine._cc_engine_story_dialogue_pane_right(),
+        expected: rgb(mark[0x199c0]),
+        mirroredExpected: rgb(mark[0x198c0]),
+        actual: leftTailActual,
+      },
+      rightPane,
       portraitSamples,
     };
   });
@@ -177,11 +192,22 @@ try {
   assert.notEqual(nativePixels.map.expected.join(','), nativePixels.map.rowMajor.join(','));
   assert.equal(nativePixels.tail.transparentSource, 0);
   assert.equal(nativePixels.tail.actual.join(','), nativePixels.tail.expected.join(','));
+  assert.equal(nativePixels.rightPane, 1);
+  assert.equal(nativePixels.leftTail.paneRight, 0);
+  assert.notEqual(
+    nativePixels.leftTail.expected.join(','),
+    nativePixels.leftTail.mirroredExpected.join(','),
+  );
+  assert.equal(
+    nativePixels.leftTail.actual.join(','),
+    nativePixels.leftTail.expected.join(','),
+    'the native left pane keeps the unchanging MARK.E5 0x199C0 tail resource',
+  );
   for (const sample of nativePixels.portraitSamples) {
     assert.equal(sample.actual.join(','), sample.expected.join(','));
   }
 
-  const choiceState = await page.evaluate(() => {
+  const choiceState = await page.evaluate(async () => {
     const { engine, render } = window.caocaoWebTarget;
     let time = performance.now();
     for (let index = 0; index < 8000 && !engine._cc_engine_story_choice_visible();
@@ -194,12 +220,33 @@ try {
     }
     engine._cc_engine_set_pointer(220, 204);
     render();
+    const context = document.querySelector('#game-window').getContext('2d');
+    const palette = new Uint8Array(window.caocaoWebTarget.scene.palette);
+    const mark = new Uint8Array(await (await fetch(
+      '/assets/native-scene/Mark.e5',
+    )).arrayBuffer());
+    const clientX = engine._cc_engine_client_origin_x();
+    const clientY = engine._cc_engine_client_origin_y();
+    const panelX = clientX + (640 >> 1) - 0xd8;
+    const panelY = clientY + (440 >> 1) - 0x30;
+    const source = mark[0x199c0];
+    const expected = [
+      palette[source * 3 + 1] & 0xf0,
+      palette[source * 3 + 2] & 0xf0,
+      palette[source * 3] & 0xf0,
+    ];
     return {
       visible: engine._cc_engine_story_choice_visible(),
       dialogue: engine._cc_engine_story_dialogue_visible(),
       count: engine._cc_engine_story_choice_count(),
       hovered: engine._cc_engine_story_choice_hovered(),
       unsupported: engine._cc_engine_story_unsupported_opcode(),
+      tail: {
+        expected,
+        actual: Array.from(
+          context.getImageData(panelX + 0x50, panelY + 0x3c, 1, 1).data.slice(0, 3),
+        ),
+      },
       time,
     };
   });
@@ -208,6 +255,11 @@ try {
   assert.equal(choiceState.count, 2);
   assert.equal(choiceState.hovered, 0);
   assert.equal(choiceState.unsupported, -1);
+  assert.equal(
+    choiceState.tail.actual.join(','),
+    choiceState.tail.expected.join(','),
+    '0x42CB6D uses the same native 0x199C0 tail resource as 0x42D5F1',
+  );
   await canvas.screenshot({ path: path.join(outputDirectory, 'browser-choice.png') });
   const selectedChoice = await page.evaluate((time) => {
     const { engine } = window.caocaoWebTarget;

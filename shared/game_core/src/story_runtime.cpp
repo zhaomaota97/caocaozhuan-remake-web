@@ -3946,6 +3946,7 @@ void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
   scene_ready_ = false;
   dialogue_visible_ = false;
   dialogue_character_active_ = false;
+  dialogue_character_unit_ = 0xffff;
   dialogue_left_pane_ = true;
   dialogue_text_page_start_ = 0;
   dialogue_text_started_ms_ = 0;
@@ -4019,6 +4020,7 @@ void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
   dialogue_index_ = 0;
   dialogue_portrait_ = 0;
   dialogue_character_active_ = false;
+  dialogue_character_unit_ = 0xffff;
   dialogue_text_page_start_ = 0;
   dialogue_text_started_ms_ = 0;
   dialogue_text_complete_ms_ = 0;
@@ -9092,6 +9094,7 @@ void StoryRuntime::select_dialogue_line(std::size_t index,
                         ? static_cast<std::uint16_t>(dialogue_speaker_override_)
                         : unit_for_speaker(line.speaker);
   dialogue_character_active_ = unit < 0x200;
+  dialogue_character_unit_ = unit;
   // 0x42D5F1 toggles the horizontal pane whenever the resolved character
   // record changes, and forces the left pane for character zero.
   if (dialogue_last_speaker_unit_ != unit) {
@@ -9715,9 +9718,21 @@ std::int32_t StoryRuntime::dialogue_panel_x() const noexcept {
 }
 
 std::int32_t StoryRuntime::dialogue_panel_y() const noexcept {
-  return dialogue_character_active_
-             ? kClientHeight - 0x70
-             : ((kClientHeight - 0x5a) >> 1) - 0x10;
+  if (!dialogue_character_active_) {
+    return ((kClientHeight - 0x5a) >> 1) - 0x10;
+  }
+  // 0x42D5F1 resolves the active character through 0x4289F8 and reads the
+  // matched MARK record's signed screen Y at +0x20. When that actor lies below
+  // the upper half of the live viewport, the dialogue panel moves above it.
+  const auto identity =
+      static_cast<std::uint16_t>(dialogue_character_unit_ | 0x1000u);
+  for (const auto& effect : story_map_effects_) {
+    if (effect.active && effect.identity == identity) {
+      if (((kClientHeight - 0x28) >> 1) < effect.screen_y) return 0x38;
+      break;
+    }
+  }
+  return kClientHeight - 0x70;
 }
 
 std::int32_t StoryRuntime::dialogue_panel_width() const noexcept {

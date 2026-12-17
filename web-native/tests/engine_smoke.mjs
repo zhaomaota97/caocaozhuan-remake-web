@@ -288,6 +288,8 @@ assert.equal(dialogueSpeaker(), "士兵", "0x41EEC0 resolves named staff records
 assert.equal(engine._cc_engine_story_dialogue_portrait(), 180);
 assert.equal(engine._cc_engine_story_dialogue_pane_right(), 1);
 assert.equal(engine._cc_engine_story_dialogue_x(), 192);
+assert.equal(engine._cc_engine_story_dialogue_y(), 328,
+  "0x42D5F1 keeps the first R_00 panel on the native lower anchor");
 engine._cc_engine_story_advance();
 assert.equal(dialogueSpeaker(), "曹操", "0x407757 strips source-name digits");
 assert.equal(engine._cc_engine_story_dialogue_portrait(), 0);
@@ -295,6 +297,8 @@ assert.equal(engine._cc_engine_story_dialogue_pane_right(), 0,
   "character zero forces the native left pane");
 assert.equal(engine._cc_engine_story_dialogue_x(), 16,
   "0x42D5F1 anchors the left-owned dialogue panel at +0x10");
+assert.equal(engine._cc_engine_story_dialogue_y(), 328,
+  "the speaker screen-Y branch does not change the lower anchor here");
 assert.deepEqual(
   Array.from({ length: 4 }, (_, index) => [
     engine._cc_engine_story_map_effect_identity(index),

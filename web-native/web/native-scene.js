@@ -3936,7 +3936,9 @@ function drawDialogue(context, engine, scene, clientX, clientY) {
   context.drawImage(scene.leftCap, panelX + contentOffset + 16, panelY + 26);
   context.drawImage(scene.rightCap, panelX + contentOffset + 320, panelY + 26);
   context.drawImage(
-    paneRight ? scene.tailRight : scene.tailLeft,
+    // 0x42D5F1 always blits MARK.E5 + 0x199C0 for the 16x16 tail. The
+    // native left/right branch changes only the destination coordinates.
+    scene.tailRight,
     panelX + (paneRight ? 336 : 80),
     panelY + 60,
   );
@@ -3985,7 +3987,9 @@ function drawChoice(context, engine, scene, clientX, clientY) {
   context.fillRect(panelX + 0x70, panelY + 0x1a, 0x120, 0x40);
   context.drawImage(scene.leftCap, panelX + 0x60, panelY + 0x1a);
   context.drawImage(scene.rightCap, panelX + 0x190, panelY + 0x1a);
-  context.drawImage(scene.tailLeft, panelX + 0x50, panelY + 0x3c);
+  // The choice controller 0x42CB6D shares the active-dialogue resource
+  // selector: MARK.E5 + 0x199C0 at this left-owned tail coordinate.
+  context.drawImage(scene.tailRight, panelX + 0x50, panelY + 0x3c);
 
   const hovered = engine._cc_engine_story_choice_hovered();
   const pressed = engine._cc_engine_story_choice_pressed();

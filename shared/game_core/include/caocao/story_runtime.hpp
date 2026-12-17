@@ -1285,6 +1285,7 @@ class StoryRuntime {
   bool dialogue_visible_{false};
   std::uint32_t dialogue_serial_{0};
   bool dialogue_character_active_{false};
+  std::uint16_t dialogue_character_unit_{0xffff};
   bool dialogue_left_pane_{false};
   std::size_t dialogue_text_page_start_{0};
   std::uint32_t dialogue_text_started_ms_{0};

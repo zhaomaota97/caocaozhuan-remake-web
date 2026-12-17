@@ -10,7 +10,7 @@ namespace caocao::game {
 namespace {
 
 constexpr std::array<std::uint8_t, 4> kStateMagic{{'C', 'C', 'W', 'S'}};
-constexpr std::uint16_t kStateVersion = 23;
+constexpr std::uint16_t kStateVersion = 24;
 constexpr std::uint32_t kInvalidReference = 0xffffffffu;
 
 class Writer {
@@ -475,6 +475,7 @@ bool StoryRuntime::save_state(std::vector<std::uint8_t>* data,
   writer.i32(dialogue_portrait_);
   writer.string(display_speaker_);
   writer.flag(dialogue_character_active_);
+  writer.u16(dialogue_character_unit_);
   writer.u32(static_cast<std::uint32_t>(dialogue_text_page_start_));
   writer.u32(dialogue_text_started_ms_);
   writer.u32(dialogue_text_complete_ms_);
@@ -637,7 +638,7 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
        version != 13 && version != 14 && version != 15 &&
        version != 16 && version != 17 && version != 18 &&
        version != 19 && version != 20 && version != 21 && version != 22 &&
-       version != kStateVersion)) {
+       version != 23 && version != kStateVersion)) {
     if (error != nullptr) *error = "unsupported save-state header";
     return false;
   }
@@ -1176,6 +1177,7 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
   if (version >= 23) {
     std::uint32_t page_start = 0;
     if (!reader.flag(&staged.dialogue_character_active_) ||
+        (version >= 24 && !reader.u16(&staged.dialogue_character_unit_)) ||
         !reader.u32(&page_start) ||
         !reader.u32(&staged.dialogue_text_started_ms_) ||
         !reader.u32(&staged.dialogue_text_complete_ms_) ||
@@ -1186,11 +1188,13 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
       return false;
     }
     staged.dialogue_text_page_start_ = page_start;
+    if (version < 24) staged.dialogue_character_unit_ = 0xffff;
   } else if (staged.dialogue_visible_) {
     // Version 22 saved the complete text immediately. Preserve that visible
     // state when loading an older page instead of replaying it as unread.
     staged.dialogue_text_skipped_ = true;
     staged.dialogue_character_active_ = true;
+    staged.dialogue_character_unit_ = 0xffff;
     staged.dialogue_text_speed_ = 3;
     staged.dialogue_text_paced_ = false;
     staged.dialogue_text_complete_ms_ = 0;
