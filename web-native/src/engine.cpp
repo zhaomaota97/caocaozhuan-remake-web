@@ -747,8 +747,20 @@ std::int32_t cc_engine_story_class_count() noexcept {
   return caocao::game::StoryRuntime::kClassCount;
 }
 
+std::int32_t cc_engine_story_item_count() noexcept {
+  return g_application.story().item_count();
+}
+
+std::int32_t cc_engine_story_item_category(std::int32_t item_id) noexcept {
+  return g_application.story().item_category(item_id);
+}
+
 std::int32_t cc_engine_native_dialog_resource() noexcept {
   return g_application.native_dialog_resource();
+}
+
+std::int32_t cc_engine_native_dialog_tab() noexcept {
+  return g_application.native_dialog_tab();
 }
 
 std::int32_t cc_engine_native_dialog_x() noexcept {

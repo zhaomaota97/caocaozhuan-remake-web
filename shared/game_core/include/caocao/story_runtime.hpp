@@ -139,6 +139,14 @@ class StoryRuntime {
   std::int32_t class_attack_range(std::int32_t class_id) const noexcept;
   bool set_class_attack_range(std::int32_t class_id,
                               std::int32_t range) noexcept;
+  std::int32_t item_count() const noexcept {
+    return static_cast<std::int32_t>(equipment_items_.size());
+  }
+  std::int32_t item_category(std::int32_t item_id) const noexcept {
+    return item_id >= 0 && item_id < item_count()
+               ? equipment_items_[static_cast<std::size_t>(item_id)][1]
+               : -1;
+  }
   std::int32_t battle_hover_x() const noexcept { return battle_hover_x_; }
   std::int32_t battle_hover_y() const noexcept { return battle_hover_y_; }
   std::int32_t battle_hover_slot() const noexcept { return battle_hover_slot_; }

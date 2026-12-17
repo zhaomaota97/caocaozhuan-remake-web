@@ -185,11 +185,11 @@ try {
   );
 
   const dialogs = [
-    { item: 1, resource: 325, close: [438, 300] },
-    { item: 2, resource: 335, close: [551, 366] },
-    { item: 3, resource: 333, close: [259, 123] },
+    { item: 1, resource: 325, close: [447, 331] },
+    { item: 2, resource: 335, close: [559, 397] },
+    { item: 3, resource: 333, close: [267, 154] },
     { item: 4, resource: 345, close: [140, 67] },
-    { item: 7, resource: 348, close: [140, 85] },
+    { item: 7, resource: 348, close: [148, 116] },
   ];
   for (const dialog of dialogs) {
     await openIntelligenceItem(page, dialog.item);
@@ -203,6 +203,68 @@ try {
       return document.querySelector('#game-window').dataset.nativeDialog;
     });
     assert.equal(drawn, String(dialog.resource));
+    if (dialog.resource === 325) {
+      const weapons = await page.evaluate(() => {
+        const { engine, render } = window.caocaoWebTarget;
+        render();
+        const categories = Array.from(
+          { length: engine._cc_engine_story_item_count() },
+          (_, item) => engine._cc_engine_story_item_category(item),
+        );
+        return {
+          itemCount: categories.length,
+          weaponCount: categories.filter((category) => category < 63).length,
+          itemTabsCount: categories.filter((category) => category >= 63).length,
+          tab: engine._cc_engine_native_dialog_tab(),
+          rows: engine._cc_engine_native_dialog_list_count(),
+          datasetTab: document.querySelector('#game-window').dataset.nativeDialogTab,
+        };
+      });
+      assert.equal(weapons.itemCount, 104);
+      assert.equal(weapons.weaponCount, 87);
+      assert.equal(weapons.itemTabsCount, 17);
+      assert.equal(weapons.tab, 0);
+      assert.equal(weapons.rows, 87);
+      assert.equal(weapons.datasetTab, '0');
+
+      await clickDialogOffset(page, 100, 42);
+      await page.waitForFunction(
+        () => window.caocaoWebTarget.engine._cc_engine_native_dialog_tab() === 1,
+      );
+      await clickDialogOffset(page, 70, 79);
+      await page.waitForFunction(
+        () => window.caocaoWebTarget.engine._cc_engine_native_dialog_list_selected_row() === 0,
+      );
+      const itemPoint = await page.evaluate(() => {
+        const { engine } = window.caocaoWebTarget;
+        return [
+          engine._cc_engine_native_dialog_x() + 70,
+          engine._cc_engine_native_dialog_y() + 79,
+        ];
+      });
+      const itemPagePoint = await pagePoint(page, itemPoint[0], itemPoint[1]);
+      await page.mouse.move(itemPagePoint.x, itemPagePoint.y);
+      await page.mouse.wheel(0, 100);
+      const items = await page.evaluate(() => {
+        const { engine, render } = window.caocaoWebTarget;
+        render();
+        const canvas = document.querySelector('#game-window');
+        return {
+          tab: engine._cc_engine_native_dialog_tab(),
+          rows: engine._cc_engine_native_dialog_list_count(),
+          scroll: engine._cc_engine_native_dialog_list_scroll_row(),
+          firstItem: Number(canvas.dataset.nativeDialogFirstItem),
+          datasetTab: canvas.dataset.nativeDialogTab,
+          datasetRows: Number(canvas.dataset.nativeDialogRowCount),
+        };
+      });
+      assert.equal(items.tab, 1);
+      assert.equal(items.rows, 17);
+      assert.ok(items.scroll > 0);
+      assert.ok(items.firstItem >= 87);
+      assert.equal(items.datasetTab, '1');
+      assert.equal(items.datasetRows, 17);
+    }
     await clickDialogOffset(page, dialog.close[0], dialog.close[1]);
     await page.waitForFunction(
       () => window.caocaoWebTarget.engine._cc_engine_native_dialog_resource() === 0,

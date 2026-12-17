@@ -85,9 +85,17 @@ constexpr Rect kRosterListRect{14, 34, 569, 230};
 constexpr std::int32_t kRosterHeaderHeight = 19;
 constexpr std::int32_t kRosterRowHeight = 14;
 constexpr std::int32_t kRosterVisibleRows = 15;
+constexpr Rect kItemOverviewListRect{11, 54, 461, 260};
+constexpr std::int32_t kItemOverviewHeaderHeight = 16;
+constexpr std::int32_t kItemOverviewRowHeight = 16;
+constexpr std::int32_t kItemOverviewVisibleRows = 15;
+constexpr Rect kItemOverviewTabRect{10, 33, 120, 18};
+constexpr Rect kItemConfirmRect{409, 321, 75, 21};
 
 constexpr std::int32_t kDialogCloseControl = -2;
 constexpr std::int32_t kRosterListControl = 1026;
+constexpr std::int32_t kItemOverviewListControl = 1003;
+constexpr std::int32_t kNativeTabControl = 1029;
 constexpr std::int32_t kRosterFriendlyControl = 1033;
 constexpr std::int32_t kRosterEnemyControl = 1043;
 constexpr std::int32_t kDialogConfirmControl = 2;
@@ -363,8 +371,10 @@ void StartupApplication::open_native_dialog(std::int32_t resource) noexcept {
   native_dialog_hovered_row_ = -1;
   native_dialog_selected_row_ = -1;
   native_dialog_list_scroll_row_ = 0;
+  native_dialog_tab_ = 0;
+  native_dialog_hovered_tab_ = -1;
   native_dialog_roster_friendly_ = true;
-  if (resource == 186) rebuild_native_dialog_rows();
+  if (resource == 186 || resource == 325) rebuild_native_dialog_rows();
 }
 
 void StartupApplication::close_native_dialog() noexcept {
@@ -376,6 +386,8 @@ void StartupApplication::close_native_dialog() noexcept {
   native_dialog_selected_row_ = -1;
   native_dialog_list_scroll_row_ = 0;
   native_dialog_row_count_ = 0;
+  native_dialog_tab_ = 0;
+  native_dialog_hovered_tab_ = -1;
 }
 
 void StartupApplication::open_class_editor() noexcept {
@@ -499,6 +511,20 @@ void StartupApplication::restore_all_class_editor_ranges() noexcept {
 
 void StartupApplication::rebuild_native_dialog_rows() noexcept {
   native_dialog_row_count_ = 0;
+  if (native_dialog_resource_ == 325) {
+    const bool weapons = native_dialog_tab_ == 0;
+    std::size_t count = 0;
+    for (std::int32_t item_id = 0; item_id < story_.item_count(); ++item_id) {
+      const auto category = story_.item_category(item_id);
+      if (category < 0 || ((category < 63) != weapons)) continue;
+      native_dialog_rows_[count++] = static_cast<std::uint16_t>(item_id);
+    }
+    native_dialog_row_count_ = static_cast<std::int32_t>(count);
+    native_dialog_list_scroll_row_ = 0;
+    native_dialog_hovered_row_ = -1;
+    native_dialog_selected_row_ = -1;
+    return;
+  }
   if (native_dialog_resource_ != 186) return;
   std::array<std::pair<std::uint16_t, std::uint16_t>,
              StoryRuntime::kBattleActorCount>
@@ -532,29 +558,49 @@ std::int32_t StartupApplication::native_dialog_row_slot(
 }
 
 std::int32_t StartupApplication::native_dialog_list_visible_rows() const noexcept {
-  return native_dialog_resource_ == 186
-             ? std::min(native_dialog_row_count_, kRosterVisibleRows)
-             : 0;
+  if (native_dialog_resource_ == 186) {
+    return std::min(native_dialog_row_count_, kRosterVisibleRows);
+  }
+  if (native_dialog_resource_ == 325) {
+    return std::min(native_dialog_row_count_, kItemOverviewVisibleRows);
+  }
+  return 0;
 }
 
 void StartupApplication::scroll_native_dialog_list(std::int32_t rows) noexcept {
-  if (native_dialog_resource_ != 186 || rows == 0) return;
-  const auto maximum = std::max(0, native_dialog_row_count_ - kRosterVisibleRows);
+  if (rows == 0) return;
+  const auto visible_rows =
+      native_dialog_resource_ == 186
+          ? kRosterVisibleRows
+          : native_dialog_resource_ == 325 ? kItemOverviewVisibleRows : 0;
+  if (visible_rows == 0) return;
+  const auto maximum = std::max(0, native_dialog_row_count_ - visible_rows);
   native_dialog_list_scroll_row_ =
       std::clamp(native_dialog_list_scroll_row_ + rows, 0, maximum);
 }
 
 std::int32_t StartupApplication::hit_test_native_dialog_row(
     std::int32_t x, std::int32_t y) const noexcept {
-  if (native_dialog_resource_ != 186) return -1;
-  const auto list_x = native_dialog_rect_.x + kRosterListRect.x;
-  const auto list_y = native_dialog_rect_.y + kRosterListRect.y;
-  const auto rows_top = list_y + 22;
-  if (x < list_x || x >= list_x + kRosterListRect.width ||
-      y < rows_top || y >= rows_top + native_dialog_list_visible_rows() * kRosterRowHeight) {
+  const auto list = native_dialog_resource_ == 186
+                        ? kRosterListRect
+                        : native_dialog_resource_ == 325 ? kItemOverviewListRect
+                                                         : Rect{};
+  if (list.width == 0 || list.height == 0) return -1;
+  const auto list_x = native_dialog_rect_.x + list.x;
+  const auto list_y = native_dialog_rect_.y + list.y;
+  const auto header = native_dialog_resource_ == 186 ? 22 : kItemOverviewHeaderHeight;
+  const auto border = native_dialog_resource_ == 325 ? 1 : 0;
+  const auto row_height =
+      native_dialog_resource_ == 186 ? kRosterRowHeight : kItemOverviewRowHeight;
+  const auto rows_top = list_y + border + header;
+  const auto rows_right = native_dialog_resource_ == 325
+                              ? list_x + list.width - 17
+                              : list_x + list.width - 5;
+  if (x < list_x + border || x >= rows_right ||
+      y < rows_top || y >= rows_top + native_dialog_list_visible_rows() * row_height) {
     return -1;
   }
-  const auto visible_row = (y - rows_top) / kRosterRowHeight;
+  const auto visible_row = (y - rows_top) / row_height;
   const auto row = native_dialog_list_scroll_row_ + visible_row;
   return row < native_dialog_row_count_ ? row : -1;
 }
@@ -585,20 +631,29 @@ std::int32_t StartupApplication::hit_test_native_dialog_control(
       return kRosterEnemyControl;
     }
   }
-  if (native_dialog_resource_ == 325 &&
-      hit(kDialogConfirmControl, {401, 290, 75, 21}) == kDialogConfirmControl) {
-    return kDialogConfirmControl;
+  if (native_dialog_resource_ == 325) {
+    if (hit(kNativeTabControl, kItemOverviewTabRect) == kNativeTabControl) {
+      return kNativeTabControl;
+    }
+    if (hit(kItemOverviewListControl, kItemOverviewListRect) ==
+        kItemOverviewListControl) {
+      return hit_test_native_dialog_row(x, y) >= 0 ? kItemOverviewListControl
+                                                   : -1;
+    }
+    if (hit(kDialogConfirmControl, kItemConfirmRect) == kDialogConfirmControl) {
+      return kDialogConfirmControl;
+    }
   }
   if (native_dialog_resource_ == 333 &&
-      hit(kDialogConfirmControl, {222, 113, 75, 21}) == kDialogConfirmControl) {
+      hit(kDialogConfirmControl, {230, 144, 75, 21}) == kDialogConfirmControl) {
     return kDialogConfirmControl;
   }
   if (native_dialog_resource_ == 335 &&
-      hit(kDialogConfirmControl, {518, 356, 66, 21}) == kDialogConfirmControl) {
+      hit(kDialogConfirmControl, {526, 387, 66, 21}) == kDialogConfirmControl) {
     return kDialogConfirmControl;
   }
   if (native_dialog_resource_ == 348 &&
-      hit(kDialogConfirmControl, {108, 75, 65, 21}) == kDialogConfirmControl) {
+      hit(kDialogConfirmControl, {116, 106, 65, 21}) == kDialogConfirmControl) {
     return kDialogConfirmControl;
   }
   return -1;
@@ -609,6 +664,21 @@ bool StartupApplication::click_native_dialog_control(std::int32_t control) noexc
     queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
     close_native_dialog();
     return true;
+  }
+  if (native_dialog_resource_ == 325) {
+    if (control == kNativeTabControl && native_dialog_hovered_tab_ >= 0) {
+      if (native_dialog_tab_ != native_dialog_hovered_tab_) {
+        native_dialog_tab_ = native_dialog_hovered_tab_;
+        rebuild_native_dialog_rows();
+      }
+      queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+      return true;
+    }
+    if (control == kItemOverviewListControl && native_dialog_hovered_row_ >= 0) {
+      native_dialog_selected_row_ = native_dialog_hovered_row_;
+      queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+      return true;
+    }
   }
   if (native_dialog_resource_ != 186) return false;
   if (control == kRosterFriendlyControl || control == kRosterEnemyControl) {
@@ -646,6 +716,15 @@ void StartupApplication::set_pointer(std::int32_t client_x, std::int32_t client_
     native_dialog_hovered_control_ =
         hit_test_native_dialog_control(client_x, client_y);
     native_dialog_hovered_row_ = hit_test_native_dialog_row(client_x, client_y);
+    native_dialog_hovered_tab_ = -1;
+    if (native_dialog_resource_ == 325) {
+      const auto tab_x = native_dialog_rect_.x + kItemOverviewTabRect.x;
+      const auto tab_y = native_dialog_rect_.y + kItemOverviewTabRect.y;
+      if (client_x >= tab_x && client_x < tab_x + kItemOverviewTabRect.width &&
+          client_y >= tab_y && client_y < tab_y + kItemOverviewTabRect.height) {
+        native_dialog_hovered_tab_ = (client_x - tab_x) / 60;
+      }
+    }
     if (native_dialog_pressed_control_ != -1 &&
         native_dialog_pressed_control_ != native_dialog_hovered_control_) {
       native_dialog_pressed_control_ = -1;

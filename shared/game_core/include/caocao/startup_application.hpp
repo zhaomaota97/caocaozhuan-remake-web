@@ -138,6 +138,7 @@ class StartupApplication {
   std::int32_t native_dialog_list_scroll_row() const noexcept {
     return native_dialog_list_scroll_row_;
   }
+  std::int32_t native_dialog_tab() const noexcept { return native_dialog_tab_; }
   std::int32_t native_dialog_list_visible_rows() const noexcept;
   void scroll_native_dialog_list(std::int32_t rows) noexcept;
 
@@ -240,6 +241,8 @@ class StartupApplication {
   std::int32_t native_dialog_hovered_row_{-1};
   std::int32_t native_dialog_selected_row_{-1};
   std::int32_t native_dialog_list_scroll_row_{0};
+  std::int32_t native_dialog_tab_{0};
+  std::int32_t native_dialog_hovered_tab_{-1};
   bool class_editor_visible_{false};
   Rect class_editor_rect_{};
   std::int32_t class_editor_selected_class_{0};

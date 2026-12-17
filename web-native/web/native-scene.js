@@ -38,6 +38,37 @@ const CLASS_EDITOR_RESTORE_BYTES = hexBytes('bbd6b8b4cbf9d1a1');
 const CLASS_EDITOR_RESTORE_ALL_BYTES = hexBytes('bbd6b8b4c8abb2bf');
 const CLASS_EDITOR_CLOSE_BYTES = hexBytes('b9d8b1d5');
 const CLASS_EDITOR_RANGE_BYTES = hexBytes('b5b1c7b0b7b6cea7');
+const ITEM_OVERVIEW_TAB_BYTES = [
+  hexBytes('cee4c6f7d2bbc0c0'),
+  hexBytes('b5c0bedfd2bbc0c0'),
+];
+const ITEM_OVERVIEW_COLUMN_TYPES = {
+  weapons: [0, 3, 8, 5, 11, 7, 6],
+  items: [0, 11, 4, 5],
+};
+const ITEM_OVERVIEW_COLUMN_LABELS = [
+  '名称', 'Lv', 'Exp', '属性', '功效', '效果', '价格', '总数', '装备', '卖价',
+  '特殊效果', '库存', '持有者',
+];
+const ITEM_OVERVIEW_WIDTH_SAMPLES = [
+  '道具名文字数', 'Lv', 'MAX', '属性', '兵种上升', '效果', '价格', '总数',
+  '装备', '价格', '特殊效果', '库存', '持有者',
+];
+const ITEM_EFFECT_LABELS = [
+  '每回合恢复HP', '每回合恢复MP', '每回合恢复状态', '每回合获得Exp',
+  '每回合获得武器Exp', '每回合获得护具Exp', '辅助攻击力', '辅助精神力',
+  '辅助防御力', '辅助爆发力', '辅助士气', '辅助HP', '辅助MP',
+  '辅助获得Exp', '辅助移动力', '突击移动', '恶路移动', '混乱攻击',
+  '中毒攻击', '麻痹攻击', '封杀策略', '辅助攻击命中', '遇反击后反击',
+  '致命一击攻击', '远距攻击', '穿透攻击', '无反击攻击', '骑马攻击',
+  '引导攻击', '辅助火类策略', '辅助风类策略', '节约MP', '可以禁咒',
+  '策略模仿', '辅助策略命中', '辅助攻击防御', '辅助策略防御',
+  '辅助全防御', '防御远距攻击', '防御致命一击', '防御两次攻击',
+  '减轻策略损伤', 'MP辅助防御', '减轻远距损伤', '自动使用豆', '恢复HP',
+  '恢复MP', '治疗混乱', '治疗中毒', '治疗麻痹', '治疗禁咒', '恢复状态',
+  '武力上升', '智力上升', '统率力上升', '敏捷上升', '运气上升',
+  '等级上升', '兵种上升',
+];
 
 function assetUrl(path) {
   return new URL(path, import.meta.url).href;
@@ -112,8 +143,10 @@ function patternCanvas(source, width, height, palette) {
   return canvas;
 }
 
-async function loadImageAsset(name) {
-  const bytes = await loadBytes(name);
+async function loadImagePath(path) {
+  const response = await fetch(new URL(path, import.meta.url).href);
+  if (!response.ok) throw new Error(`Unable to load ${path}: HTTP ${response.status}`);
+  const bytes = new Uint8Array(await response.arrayBuffer());
   const objectUrl = URL.createObjectURL(new Blob([bytes], { type: 'image/png' }));
   const image = new Image();
   image.src = objectUrl;
@@ -123,6 +156,10 @@ async function loadImageAsset(name) {
     URL.revokeObjectURL(objectUrl);
   }
   return image;
+}
+
+async function loadImageAsset(name) {
+  return loadImagePath(ASSET_ROOT + name);
 }
 
 function indexedTile(source, offset, width, height, palette, transparentIndex = -1) {
@@ -171,14 +208,34 @@ function tileMajorCanvas(source, width, height, palette) {
 function makeGlyphFont(data) {
   const single = new Map(data.singleCodes.map((code, index) => [code, index]));
   const double = new Map(data.doubleCodes.map((code, index) => [code, index]));
+  const unicode = new Map();
+  for (let index = 0; index + 1 < (data.unicodeCodes?.length ?? 0); index += 2) {
+    unicode.set(data.unicodeCodes[index], data.unicodeCodes[index + 1]);
+  }
   return {
     single,
     double,
+    unicode,
     singleBytes: hexBytes(data.singleMasksHex),
     doubleBytes: hexBytes(data.doubleMasksHex),
     maskHeight: data.maskHeight,
     cache: new Map(),
   };
+}
+
+function nativeTextBytes(font, text) {
+  const output = [];
+  for (const character of text) {
+    const point = character.codePointAt(0);
+    if (point < 0x80) {
+      output.push(point);
+      continue;
+    }
+    const code = font.unicode.get(point);
+    if (code === undefined) continue;
+    output.push(code >> 8, code & 0xff);
+  }
+  return Uint8Array.from(output);
 }
 
 function glyphCanvas(font, bytes, offset, width, color) {
@@ -347,6 +404,18 @@ export async function loadNativeScene(engine) {
   const [mmap, palette, mark, portraits, dialogGlyphs, nameGlyphs] = loaded;
   const unitRowText = loaded[14];
   const unitRowIcons = loaded[15];
+  const itemCatalog = JSON.parse(
+    new TextDecoder().decode(await loadBytes(`item-catalog.json`)),
+  );
+  const itemCatalogById = new Map(itemCatalog.entries.map((entry) => [entry.id, entry]));
+  const itemIcons = new Map(await Promise.all(itemCatalog.entries.map(async (entry) => {
+    const recordBytes = entry.runtimeHex.split(` `).map((value) => Number.parseInt(value, 16));
+    const iconIndex = recordBytes[0x13] * 2;
+    const icon = await loadImagePath(
+      `assets/ui/dll/itemicon/${String(iconIndex).padStart(4, `0`)}.png`,
+    );
+    return [iconIndex, icon];
+  })));
   const [disabledStrip, strip, indicatorLeft, indicatorRight, headerPatterns,
     rosterDialog, itemDialog, treasureDialog, terrainDialog, victoryDialog,
     versionDialog] =
@@ -493,6 +562,9 @@ export async function loadNativeScene(engine) {
       patterns: unitRowPatterns,
       icons: unitRowIconsByKind,
     },
+    itemCatalog,
+    itemCatalogById,
+    itemIcons,
     nativeDialogs: {
       186: rosterDialog,
       325: itemDialog,
@@ -723,6 +795,187 @@ function drawNativeRoster(context, engine, scene, dialogX, dialogY) {
   context.fillRect(radio.x + 5, radio.y + 5, 4, 4);
 }
 
+function nativeItemEffectLabel(entry) {
+  const record = entry.runtimeHex.split(' ').map((value) => Number.parseInt(value, 16));
+  const category = entry.categoryByte;
+  const slotClass = category < 0x0e ? 0 : category < 0x12 ? 1 : category < 0x3f ? 2 : 3;
+  const dual = slotClass < 2 && (category & 1) !== 0;
+  const index = ((dual ? record[0x14] : category) - 0x12) & 0xff;
+  return ITEM_EFFECT_LABELS[index] ?? '--';
+}
+
+function nativeItemIconIndex(entry) {
+  return Number.parseInt(entry.runtimeHex.split(' ')[0x13], 16) * 2;
+}
+
+function drawNativeItemOverview(context, engine, scene, dialogX, dialogY) {
+  const font = scene.dialogFont;
+  const tab = engine._cc_engine_native_dialog_tab();
+  const tabX = dialogX + 10;
+  const tabY = dialogY + 33;
+  for (let index = 0; index < 2; index += 1) {
+    const x = tabX + index * 60;
+    const active = index === tab;
+    context.fillStyle = '#f0f0f0';
+    context.fillRect(x, tabY, 60, 20);
+    context.fillStyle = '#ffffff';
+    context.fillRect(x, tabY, 60, 1);
+    context.fillRect(x, tabY, 1, 18);
+    context.fillStyle = active ? '#f0f0f0' : '#a0a0a0';
+    context.fillRect(x, tabY + 17, 60, 1);
+    context.fillStyle = '#a0a0a0';
+    context.fillRect(x + 59, tabY, 1, 18);
+    const text = ITEM_OVERVIEW_TAB_BYTES[index];
+    const width = text.length * 8;
+    drawGlyphBytes(context, font, text, x + Math.trunc((60 - width) / 2), tabY + 1,
+      '#000000', 58, 8, 16);
+  }
+
+  const listX = dialogX + 11;
+  const listY = dialogY + 54;
+  const listWidth = 461;
+  const listHeight = 260;
+  const rowLeft = listX + 1;
+  const headerTop = listY + 1;
+  const headerHeight = 16;
+  const firstRow = headerTop + headerHeight;
+  const types = tab === 0 ? ITEM_OVERVIEW_COLUMN_TYPES.weapons : ITEM_OVERVIEW_COLUMN_TYPES.items;
+  const alignments = [0, 1, 1, 2, 2, 1, 1, 1, 2, 1, 2, 1, 2];
+  const requestedWidths = types.map((type) => {
+    const sample = nativeTextBytes(font, ITEM_OVERVIEW_WIDTH_SAMPLES[type]);
+    const padding = type === 0 ? 0x17 : type === 2 ? 10 : 12;
+    return sample.length * 8 + padding;
+  });
+  const count = engine._cc_engine_native_dialog_list_count();
+  const visibleRows = engine._cc_engine_native_dialog_list_visible_rows();
+  const scrollRow = engine._cc_engine_native_dialog_list_scroll_row();
+  const hoveredRow = engine._cc_engine_native_dialog_list_hovered_row();
+  const selectedRow = engine._cc_engine_native_dialog_list_selected_row();
+  const scrollbarWidth = count > visibleRows ? 17 : 0;
+  const rowWidth = listWidth - 2 - scrollbarWidth;
+  const widths = [...requestedWidths];
+  const requestedTotal = widths.reduce((sum, width) => sum + width, 0);
+  if (requestedTotal > rowWidth && requestedTotal > 0) {
+    let consumed = 0;
+    for (let index = widths.length - 1; index >= 0; index -= 1) {
+      widths[index] = Math.trunc(requestedWidths[index] * rowWidth / requestedTotal);
+      consumed += widths[index];
+    }
+    widths[0] += rowWidth - consumed;
+  }
+
+  context.fillStyle = '#ffffff';
+  context.fillRect(dialogX + 10, dialogY + 53, 461, 1);
+  context.fillRect(listX, listY, listWidth, listHeight);
+  context.fillStyle = '#808080';
+  context.fillRect(listX, listY, listWidth, 1);
+  context.fillRect(listX, listY, 1, listHeight);
+  context.fillStyle = '#ffffff';
+  context.fillRect(listX + 1, listY + 1, listWidth - 2, 1);
+  context.fillRect(listX + 1, listY + 1, 1, listHeight - 2);
+
+  context.fillStyle = '#f0f0f0';
+  context.fillRect(rowLeft, headerTop, rowWidth, headerHeight);
+  let columnX = rowLeft;
+  for (let column = 0; column < types.length; column += 1) {
+    const type = types[column];
+    const width = widths[column];
+    const text = nativeTextBytes(font, ITEM_OVERVIEW_COLUMN_LABELS[type]);
+    const align = alignments[type] ?? 0;
+    const x = align === 1 ? columnX + width - 5 - text.length * 8
+      : align === 2 ? columnX + Math.trunc((width - text.length * 8) / 2)
+        : columnX + 5;
+    drawGlyphBytes(context, font, text, x, headerTop, '#000000', width - 4, 8, 16);
+    context.fillStyle = '#a0a0a0';
+    context.fillRect(columnX + width - 1, headerTop, 1, headerHeight);
+    columnX += width;
+  }
+  context.fillStyle = '#a0a0a0';
+  context.fillRect(rowLeft, headerTop + headerHeight, rowWidth, 1);
+
+  context.save();
+  context.beginPath();
+  context.rect(rowLeft, firstRow, rowWidth, visibleRows * 16);
+  context.clip();
+  for (let visible = 0; visible < visibleRows; visible += 1) {
+    const row = scrollRow + visible;
+    if (row >= count) break;
+    const itemId = engine._cc_engine_native_dialog_list_slot(row);
+    const entry = scene.itemCatalogById.get(itemId);
+    if (!entry) continue;
+    const rowY = firstRow + visible * 16;
+    const selected = row === selectedRow || row === hoveredRow;
+    if (selected) {
+      context.fillStyle = '#106090';
+      context.fillRect(rowLeft, rowY, rowWidth, 16);
+      context.fillStyle = '#1271aa';
+      context.fillRect(rowLeft, rowY, rowWidth, 1);
+      context.fillStyle = '#11689d';
+      context.fillRect(rowLeft, rowY + 1, rowWidth, 1);
+    } else {
+      const even = row % 2 === 0;
+      context.fillStyle = even ? '#ffffff' : '#e2e2e2';
+      context.fillRect(rowLeft, rowY, rowWidth, 16);
+      context.fillStyle = even ? '#f4f4f4' : '#d1d1d1';
+      context.fillRect(rowLeft, rowY, rowWidth, 1);
+      context.fillStyle = even ? '#e0e0e0' : '#c0c0c0';
+      context.fillRect(rowLeft, rowY + 1, rowWidth, 1);
+    }
+    const values = new Map();
+    values.set(0, entry.name);
+    values.set(3, entry.categoryLabel);
+    values.set(4, nativeItemEffectLabel(entry));
+    values.set(5, String(entry.effectByte));
+    values.set(6, String(entry.valueAtLevel0));
+    values.set(7, '0');
+    values.set(8, '×');
+    values.set(11, '0');
+    let cellX = rowLeft;
+    for (let column = 0; column < types.length; column += 1) {
+      const type = types[column];
+      const width = widths[column];
+      const align = alignments[type] ?? 0;
+      const textBytes = nativeTextBytes(font, values.get(type) ?? '');
+      const textWidth = textBytes.length * 8;
+      let x = align === 1 ? cellX + width - 5 - textWidth
+        : align === 2 ? cellX + Math.trunc((width - textWidth) / 2)
+          : cellX + 5;
+      if (type === 0) {
+        const iconIndex = nativeItemIconIndex(entry);
+        const icon = scene.itemIcons.get(iconIndex);
+        if (icon) context.drawImage(icon, cellX + 1, rowY);
+        x = cellX + 17;
+      }
+      drawGlyphBytes(context, font, textBytes, x, rowY + 1,
+        selected ? '#ffffff' : '#000000', width - 4, 8, 16);
+      cellX += width;
+    }
+  }
+  context.restore();
+
+  if (scrollbarWidth > 0) {
+    const scrollX = rowLeft + rowWidth;
+    context.fillStyle = '#f0f0f0';
+    context.fillRect(scrollX, firstRow, scrollbarWidth, visibleRows * 16);
+    context.fillStyle = '#a0a0a0';
+    context.fillRect(scrollX, firstRow, 1, visibleRows * 16);
+    const trackTop = firstRow + 16;
+    const trackHeight = visibleRows * 16 - 32;
+    const thumbHeight = Math.max(16, Math.trunc(trackHeight * visibleRows / count));
+    const maximum = Math.max(1, count - visibleRows);
+    const thumbY = trackTop + Math.trunc((trackHeight - thumbHeight) * scrollRow / maximum);
+    context.fillStyle = '#c0c0c0';
+    context.fillRect(scrollX + 2, thumbY, 13, thumbHeight);
+    context.fillStyle = '#808080';
+    context.fillRect(scrollX + 2, thumbY, 1, thumbHeight);
+    context.fillRect(scrollX + 2, thumbY, 13, 1);
+  }
+
+  context.canvas.dataset.nativeDialogTab = String(tab);
+  context.canvas.dataset.nativeDialogFirstItem =
+    String(engine._cc_engine_native_dialog_list_slot(scrollRow));
+}
+
 export function drawClassEditor(context, engine, scene, clientX, clientY) {
   if (!engine._cc_engine_class_editor_visible()) {
     delete context.canvas.dataset.classEditor;
@@ -886,6 +1139,7 @@ export function drawNativeDialog(context, engine, scene, clientX, clientY) {
   context.save();
   context.drawImage(image, x, y);
   if (resource === 186) drawNativeRoster(context, engine, scene, x, y);
+  if (resource === 325) drawNativeItemOverview(context, engine, scene, x, y);
   context.restore();
   context.canvas.dataset.nativeDialog = String(resource);
   context.canvas.dataset.nativeDialogRowCount = String(engine._cc_engine_native_dialog_list_count());
