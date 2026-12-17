@@ -1184,6 +1184,10 @@ std::int32_t cc_engine_story_dialogue_portrait() noexcept {
   return g_application.story().dialogue_portrait();
 }
 
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_dialogue_character_unit() noexcept {
+  return g_application.story().dialogue_character_unit();
+}
+
 EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_dialogue_character_active() noexcept {
   return g_application.story().dialogue_character_active() ? 1 : 0;
 }

@@ -850,6 +850,9 @@ class StoryRuntime {
   bool dialogue_character_active() const noexcept {
     return dialogue_character_active_;
   }
+  std::uint16_t dialogue_character_unit() const noexcept {
+    return dialogue_character_unit_;
+  }
   std::int32_t dialogue_panel_x() const noexcept;
   std::int32_t dialogue_panel_y() const noexcept;
   std::int32_t dialogue_panel_width() const noexcept;

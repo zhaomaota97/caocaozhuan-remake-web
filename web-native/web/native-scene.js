@@ -2515,6 +2515,8 @@ export async function loadNativeScene(engine) {
       tailLeft: indexedTile(mark, 0x198c0, 16, 16, activePalette, 0),
       leftCap: indexedTile(mark, 0x19ac0, 16, 64, activePalette, 0),
       rightCap: indexedTile(mark, 0x19ec0, 16, 64, activePalette, 0),
+      dialogueMarkerFacing: indexedTile(mark, 0x840, 24, 24, activePalette, 0),
+      dialogueMarkerOther: indexedTile(mark, 0xa80, 24, 24, activePalette, 0),
       moveHatch: checkerHatch(nativePaletteRgb(activePalette, 0x5a)),
       scriptFlashHatch: checkerHatch(nativePaletteRgb(activePalette, 0x28)),
       attackCursor: indexedTile(mark, 0x0cc0, 48, 48, activePalette, 0),
@@ -3286,6 +3288,12 @@ export async function loadNativeScene(engine) {
     get rightCap() {
       return getSceneDerivedAssets().rightCap;
     },
+    get dialogueMarkerFacing() {
+      return getSceneDerivedAssets().dialogueMarkerFacing;
+    },
+    get dialogueMarkerOther() {
+      return getSceneDerivedAssets().dialogueMarkerOther;
+    },
     faces: new Map(portraits.faces.map((face) => [face.index, face])),
     get portraitPalette() {
       return activePortraitPalette;
@@ -3886,8 +3894,36 @@ function drawDuelBorder(context, palette, left, top, right, bottom, bright = fal
   }
 }
 
+function activeDialogueMarker(engine) {
+  if (engine._cc_engine_story_dialogue_character_active() === 0) return null;
+  const unit = engine._cc_engine_story_dialogue_character_unit();
+  if (unit < 0 || unit >= 0x200) return null;
+  const identity = (unit | 0x1000) & 0xffff;
+  for (let index = 0; index < engine._cc_engine_story_map_effect_count(); index += 1) {
+    if (engine._cc_engine_story_map_effect_active(index) === 0 ||
+        (engine._cc_engine_story_map_effect_identity(index) & 0xffff) !== identity) {
+      continue;
+    }
+    const facing = engine._cc_engine_story_map_effect_facing(index) & 0xffff;
+    const effectType = facing <= 1 ? 1 : facing <= 3 ? 3 : -1;
+    if (effectType < 0) return null;
+    const screenX = engine._cc_engine_story_map_effect_screen_x(index);
+    const screenY = engine._cc_engine_story_map_effect_screen_y(index);
+    return {
+      effectType,
+      x: screenX + (effectType === 1 ? 0x28 : -0x10),
+      y: screenY - 0x10,
+      resourceOffset: effectType === 1 ? 0x840 : 0xa80,
+    };
+  }
+  return null;
+}
+
 function drawDialogue(context, engine, scene, clientX, clientY) {
-  if (!engine._cc_engine_story_dialogue_visible()) return;
+  if (!engine._cc_engine_story_dialogue_visible()) {
+    delete context.canvas.dataset.storyDialogueMarker;
+    return;
+  }
   const paneRight = engine._cc_engine_story_dialogue_pane_right() !== 0;
   const panelX = clientX + engine._cc_engine_story_dialogue_x();
   const panelY = clientY + engine._cc_engine_story_dialogue_y();
@@ -3923,6 +3959,18 @@ function drawDialogue(context, engine, scene, clientX, clientY) {
     return;
   }
   const contentOffset = paneRight ? 0 : 0x50;
+  const marker = activeDialogueMarker(engine);
+  if (marker) {
+    context.drawImage(
+      marker.effectType === 1 ? scene.dialogueMarkerFacing : scene.dialogueMarkerOther,
+      clientX + marker.x,
+      clientY + marker.y,
+    );
+    context.canvas.dataset.storyDialogueMarker =
+      `${marker.effectType},${marker.x},${marker.y},${marker.resourceOffset}`;
+  } else {
+    delete context.canvas.dataset.storyDialogueMarker;
+  }
   drawPanel(context, scene, panelX, panelY, panelWidth, panelHeight);
   const portraitIndex = engine._cc_engine_story_dialogue_portrait();
   const face = scene.faces.get(portraitIndex);

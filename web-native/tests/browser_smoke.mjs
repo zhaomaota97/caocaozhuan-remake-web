@@ -149,6 +149,44 @@ try {
     const mapActual = sample(clientX + 100, clientY + 240);
     const tailActual = sample(panelX + 336 + 2, panelY + 60);
     const rightPane = engine._cc_engine_story_dialogue_pane_right();
+    const markerState = document.querySelector('#game-window').dataset.storyDialogueMarker;
+    const markerEffectType = Number(markerState.split(',')[0]);
+    const markerX = Number(markerState.split(',')[1]);
+    const markerY = Number(markerState.split(',')[2]);
+    const markerResourceOffset = Number(markerState.split(',')[3]);
+    const markerUnit = engine._cc_engine_story_dialogue_character_unit();
+    const markerIdentity = (markerUnit | 0x1000) & 0xffff;
+    let markerRecord = null;
+    for (let index = 0; index < engine._cc_engine_story_map_effect_count(); index += 1) {
+      if (engine._cc_engine_story_map_effect_active(index) === 0 ||
+          (engine._cc_engine_story_map_effect_identity(index) & 0xffff) !== markerIdentity) {
+        continue;
+      }
+      markerRecord = {
+        facing: engine._cc_engine_story_map_effect_facing(index) & 0xffff,
+        screenX: engine._cc_engine_story_map_effect_screen_x(index),
+        screenY: engine._cc_engine_story_map_effect_screen_y(index),
+      };
+      break;
+    }
+    const expectedMarkerType = markerRecord.facing <= 1 ? 1 : markerRecord.facing <= 3 ? 3 : -1;
+    const expectedMarkerX = markerRecord.screenX + (expectedMarkerType === 1 ? 0x28 : -0x10);
+    const expectedMarkerY = markerRecord.screenY - 0x10;
+    const expectedMarkerOffset = expectedMarkerType === 1 ? 0x840 : 0xa80;
+    let markerPixel = null;
+    for (let pixel = 0; pixel < 24 * 24; pixel += 1) {
+      if (mark[markerResourceOffset + pixel] === 0) continue;
+      markerPixel = {
+        x: pixel % 24,
+        y: Math.trunc(pixel / 24),
+        expected: rgb(mark[markerResourceOffset + pixel]),
+        actual: sample(
+          clientX + markerX + (pixel % 24),
+          clientY + markerY + Math.trunc(pixel / 24),
+        ),
+      };
+      break;
+    }
     const face = portraits.faces.find((row) => row.index === 180);
     const facePixels = Uint8Array.from(atob(face.pixelsBase64), (value) => value.charCodeAt(0));
     const faceOriginX = panelX + 360;
@@ -189,6 +227,20 @@ try {
         actual: leftTailActual,
       },
       rightPane,
+      marker: {
+        state: markerState,
+        unit: markerUnit,
+        effectType: markerEffectType,
+        resourceOffset: markerResourceOffset,
+        record: markerRecord,
+        expected: {
+          type: expectedMarkerType,
+          x: expectedMarkerX,
+          y: expectedMarkerY,
+          resourceOffset: expectedMarkerOffset,
+        },
+        pixel: markerPixel,
+      },
       portraitSamples,
       bodyOrigins: {
         right: rightBodyOrigin,
@@ -203,6 +255,22 @@ try {
   assert.equal(nativePixels.tail.transparentSource, 0);
   assert.equal(nativePixels.tail.actual.join(','), nativePixels.tail.expected.join(','));
   assert.equal(nativePixels.rightPane, 1);
+  assert.deepEqual(
+    {
+      type: nativePixels.marker.effectType,
+      x: Number(nativePixels.marker.state.split(',')[1]),
+      y: Number(nativePixels.marker.state.split(',')[2]),
+      resourceOffset: nativePixels.marker.resourceOffset,
+    },
+    nativePixels.marker.expected,
+    '0x42D5F1 selects the MARK.E5 marker and rectangle from the live unit effect record',
+  );
+  assert.ok(nativePixels.marker.pixel);
+  assert.equal(
+    nativePixels.marker.pixel.actual.join(','),
+    nativePixels.marker.pixel.expected.join(','),
+    'the active dialogue marker samples the original MARK.E5 0x840 resource',
+  );
   assert.equal(
     nativePixels.bodyOrigins.right,
     nativePixels.bodyOrigins.rightExpected,
