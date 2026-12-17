@@ -454,7 +454,7 @@ export function drawNativeApplicationMenu(context, engine, scene, clientX) {
   }
 }
 
-export function drawNativeDialog(context, engine, scene) {
+export function drawNativeDialog(context, engine, scene, saveRows = []) {
   const resource = engine._cc_engine_native_dialog_resource();
   const canvas = context.canvas;
   canvas.dataset.nativeDialogResource = String(resource);
@@ -464,7 +464,9 @@ export function drawNativeDialog(context, engine, scene) {
   canvas.dataset.nativeDialogPressedControl = String(
     engine._cc_engine_native_dialog_pressed_control(),
   );
-  if ((resource !== 348 && resource !== 107) || !scene.nativeDialogs) return;
+  if ((resource !== 348 && resource !== 107 && resource !== 337 &&
+       resource !== 338 && resource !== 339 && resource !== 340) ||
+      !scene.nativeDialogs) return;
 
   const x = engine._cc_engine_client_origin_x() +
     engine._cc_engine_native_dialog_x();
@@ -479,6 +481,39 @@ export function drawNativeDialog(context, engine, scene) {
   const clientWidth = engine._cc_engine_native_dialog_client_width();
   const clientHeight = engine._cc_engine_native_dialog_client_height();
   const active = engine._cc_engine_focused();
+  if (resource === 337 || resource === 338 || resource === 339 || resource === 340) {
+    const image = resource === 337 ? scene.nativeDialogs.saveLoad
+      : resource === 338 ? scene.nativeDialogs.saveSave
+        : resource === 339 ? scene.nativeDialogs.saveNotice
+          : scene.nativeDialogs.saveConfirm;
+    context.drawImage(image, x, y, width, height);
+    if (resource === 337 || resource === 338) {
+      drawSaveSlotRows(context, engine, scene, x, y, resource, saveRows);
+    } else if (resource === 340) {
+      const slot = engine._cc_engine_pending_save_slot();
+      drawGlyphBytes(
+        context,
+        scene.dialogFont,
+        new TextEncoder().encode(`No.${String(slot + 1).padStart(2, '0')}`),
+        x + 63,
+        y + 45,
+        '#000000',
+        100,
+        8,
+        16,
+      );
+    }
+    canvas.dataset.nativeDialogX = String(x);
+    canvas.dataset.nativeDialogY = String(y);
+    canvas.dataset.nativeDialogWidth = String(width);
+    canvas.dataset.nativeDialogHeight = String(height);
+    canvas.dataset.nativeDialogClientWidth = String(clientWidth);
+    canvas.dataset.nativeDialogClientHeight = String(clientHeight);
+    canvas.dataset.saveDialogSelectedRow = String(
+      engine._cc_engine_save_dialog_selected_row(),
+    );
+    return;
+  }
   const caption = resource === 107
     ? (active
       ? scene.nativeDialogs.environmentActive
@@ -510,6 +545,45 @@ export function drawNativeDialog(context, engine, scene) {
   canvas.dataset.nativeDialogHeight = String(height);
   canvas.dataset.nativeDialogClientWidth = String(clientWidth);
   canvas.dataset.nativeDialogClientHeight = String(clientHeight);
+}
+
+function drawSaveSlotRows(context, engine, scene, x, y, resource, rows) {
+  const selected = engine._cc_engine_save_dialog_selected_row();
+  const hovered = engine._cc_engine_save_dialog_hovered_row();
+  const activeRow = hovered >= 0 ? hovered : selected;
+  for (let slot = 0; slot < 10; slot += 1) {
+    const rowY = y + 56 + slot * 14;
+    if (slot === activeRow) {
+      context.fillStyle = '#000080';
+      context.fillRect(x + 17, rowY, 325, 14);
+    } else {
+      context.fillStyle = slot % 2 === 0 ? '#ffffff' : '#f0f0f0';
+      context.fillRect(x + 17, rowY, 325, 14);
+    }
+    const color = slot === activeRow ? '#ffffff' : '#000000';
+    const row = rows[slot];
+    const number = new TextEncoder().encode(
+      `No.${String(slot + 1).padStart(2, ' ')}`,
+    );
+    drawGlyphBytes(context, scene.dialogFont, number, x + 19, rowY, color, 44, 8, 14);
+    if (row) {
+      const level = new TextEncoder().encode(
+        row.level > 0 ? `Lv.${String(row.level).padStart(2, ' ')}` : 'Lv.--',
+      );
+      drawGlyphBytes(context, scene.dialogFont, level, x + 67, rowY, color, 46, 8, 14);
+      drawGlyphBytes(
+        context,
+        scene.dialogFont,
+        row.battleName,
+        x + 115,
+        rowY,
+        color,
+        215,
+        8,
+        14,
+      );
+    }
+  }
 }
 
 function drawEnvironmentDialogControls(context, engine, scene, clientX, clientY) {
@@ -725,6 +799,7 @@ export async function loadNativeScene(engine) {
     versionInfoClient, versionInfoCaptionActive, versionInfoCaptionInactive,
     environmentActive, environmentInactive, environmentClient,
     environmentCheckboxUnchecked,
+    saveLoad, saveSave, saveConfirm, saveNotice,
   ] =
     await Promise.all([
       loadImageAsset('disabled-strip.png'),
@@ -741,6 +816,10 @@ export async function loadNativeScene(engine) {
       loadImageAsset('native-dialog/environment-settings-inactive.png'),
       loadImageAsset('native-dialog/environment-settings-client.png'),
       loadImageAsset('native-dialog/environment-checkbox-unchecked.png'),
+      loadImageAsset('native-dialog/save-load.png'),
+      loadImageAsset('native-dialog/save-save.png'),
+      loadImageAsset('native-dialog/save-confirm.png'),
+      loadImageAsset('native-dialog/save-notice.png'),
     ]);
   const environmentCheckboxDiff = imagePatchDiff(
     environmentClient, 14, 55, environmentCheckboxUnchecked, 0, 4, 13, 13,
@@ -844,6 +923,10 @@ export async function loadNativeScene(engine) {
       environmentCheckboxUnchecked,
       environmentCheckboxDiff,
       environmentRadioDiff,
+      saveLoad,
+      saveSave,
+      saveConfirm,
+      saveNotice,
     },
     background: tileMajorCanvas(mmap, 640, 400, palette),
     get battleMap() {

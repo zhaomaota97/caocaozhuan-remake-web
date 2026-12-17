@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <vector>
 
 #include <caocao/story_runtime.hpp>
 
@@ -125,6 +126,14 @@ class StartupApplication {
   Rect native_dialog_cancel_rect() const noexcept;
   Rect native_dialog_control_rect(std::int32_t control_id) const noexcept;
   std::int32_t native_dialog_control_state(std::int32_t control_id) const noexcept;
+  std::int32_t save_dialog_selected_row() const noexcept {
+    return save_dialog_selected_row_;
+  }
+  std::int32_t save_dialog_hovered_row() const noexcept {
+    return save_dialog_hovered_row_;
+  }
+  std::int32_t pending_save_action() const noexcept { return pending_save_action_; }
+  std::int32_t pending_save_slot() const noexcept { return pending_save_slot_; }
   bool environment_combo_open() const noexcept { return environment_combo_open_; }
   std::int32_t environment_combo_hovered_option() const noexcept {
     return environment_combo_hovered_option_;
@@ -154,6 +163,11 @@ class StartupApplication {
   const char* queued_story_asset() const noexcept { return queued_story_asset_.c_str(); }
   bool load_queued_story(const std::uint8_t* data, std::size_t size,
                          std::string* error = nullptr) noexcept;
+  bool save_story_state(std::vector<std::uint8_t>* data,
+                        std::string* error = nullptr) const;
+  bool load_story_state(const std::uint8_t* data, std::size_t size,
+                        std::string* error = nullptr);
+  void complete_save(bool success) noexcept;
 
  private:
   void enter_third_wave(std::uint32_t now_ms) noexcept;
@@ -186,6 +200,7 @@ class StartupApplication {
   };
 
   Stage stage_{Stage::press_video};
+  std::uint32_t now_ms_{0};
   std::uint32_t third_wave_deadline_ms_{0};
   bool focused_{true};
   bool menu_visible_{false};
@@ -199,6 +214,12 @@ class StartupApplication {
   std::int32_t native_dialog_resource_{0};
   std::int32_t native_dialog_hovered_control_{-1};
   std::int32_t native_dialog_pressed_control_{-1};
+  std::int32_t save_dialog_selected_row_{-1};
+  std::int32_t save_dialog_hovered_row_{-1};
+  std::int32_t pending_save_action_{0};
+  std::int32_t pending_save_slot_{-1};
+  std::uint32_t last_save_click_ms_{0};
+  std::int32_t last_save_click_row_{-1};
   bool environment_combo_open_{false};
   std::int32_t environment_combo_hovered_option_{-1};
   EnvironmentSettings environment_settings_{};

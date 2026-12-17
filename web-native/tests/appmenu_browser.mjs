@@ -262,7 +262,7 @@ try {
 
   await page.mouse.click(item.x, item.y);
   await page.waitForFunction(
-    () => document.querySelector("#game-window")?.dataset.command === "102",
+    () => document.querySelector("#game-window")?.dataset.nativeDialogResource === "337",
   );
   await page.evaluate(() => window.caocaoWebTarget.render());
   assert.equal(

@@ -15,6 +15,10 @@ constexpr Rect kApplicationMenuButtons[] = {
 constexpr std::int32_t kApplicationMenuCommands[] = {1027, 1028, 1058, 1059};
 constexpr std::int32_t kVersionInfoDialog = 348;
 constexpr std::int32_t kEnvironmentDialog = 107;
+constexpr std::int32_t kLoadDialog = 337;
+constexpr std::int32_t kSaveDialog = 338;
+constexpr std::int32_t kSaveNoticeDialog = 339;
+constexpr std::int32_t kSaveConfirmDialog = 340;
 constexpr std::int32_t kVersionInfoWindowWidth = 315;
 constexpr std::int32_t kVersionInfoWindowHeight = 146;
 constexpr Rect kVersionInfoClientRect{8, 31, 299, 107};
@@ -25,10 +29,29 @@ constexpr Rect kEnvironmentClientRect{8, 31, 245, 329};
 constexpr Rect kEnvironmentConfirmRect{33, 294, 75, 21};
 constexpr Rect kEnvironmentCancelRect{137, 294, 75, 21};
 constexpr Rect kEnvironmentComboRect{92, 261, 92, 20};
+constexpr std::int32_t kSaveWindowWidth = 372;
+constexpr std::int32_t kSaveWindowHeight = 248;
+constexpr Rect kSaveClientRect{8, 31, 356, 209};
+constexpr Rect kSaveListRect{6, 23, 344, 153};
+constexpr Rect kSaveCancelRect{275, 182, 75, 21};
+constexpr std::int32_t kSaveConfirmWindowWidth = 198;
+constexpr std::int32_t kSaveConfirmWindowHeight = 125;
+constexpr Rect kSaveConfirmClientRect{8, 31, 182, 86};
+constexpr Rect kSaveConfirmYesRect{11, 54, 75, 21};
+constexpr Rect kSaveConfirmNoRect{96, 54, 75, 21};
+constexpr std::int32_t kSaveNoticeWindowWidth = 111;
+constexpr std::int32_t kSaveNoticeWindowHeight = 125;
+constexpr Rect kSaveNoticeClientRect{8, 31, 95, 86};
+constexpr Rect kSaveNoticeOkRect{9, 54, 75, 21};
 constexpr std::int32_t kNativeDialogConfirmControl = 2;
 constexpr std::int32_t kEnvironmentConfirmControl = 1;
 constexpr std::int32_t kEnvironmentCancelControl = 2;
 constexpr std::int32_t kEnvironmentComboControl = 1488;
+constexpr std::int32_t kSaveListControl = 1487;
+constexpr std::int32_t kSaveConfirmYesControl = 6;
+constexpr std::int32_t kSaveConfirmNoControl = 7;
+constexpr std::int32_t kSaveNoticeOkControl = 6;
+constexpr std::int32_t kSaveRowCount = 10;
 constexpr const char* kEnvironmentDialoguePatternLabels[] = {
     "\xBB\xA8\xC9\xAB\xA3\xB1",
     "\xBB\xA8\xC9\xAB\xA3\xB2",
@@ -187,6 +210,10 @@ void StartupApplication::reset(std::uint32_t now_ms) noexcept {
   native_dialog_resource_ = 0;
   native_dialog_hovered_control_ = -1;
   native_dialog_pressed_control_ = -1;
+  save_dialog_selected_row_ = -1;
+  save_dialog_hovered_row_ = -1;
+  pending_save_action_ = 0;
+  pending_save_slot_ = -1;
   environment_combo_open_ = false;
   environment_combo_hovered_option_ = -1;
   environment_settings_ = {};
@@ -202,6 +229,7 @@ void StartupApplication::reset(std::uint32_t now_ms) noexcept {
 }
 
 void StartupApplication::update(std::uint32_t now_ms) noexcept {
+  now_ms_ = now_ms;
   // 0x42B95E: PRESS.AVI, LOGO.E5[12], a three-second hold, LOGO.AVI and the
   // application-menu surface. Only the static third-wave frame is timed here;
   // the host reports decoder completion for the two video boundaries.
@@ -340,6 +368,12 @@ void StartupApplication::open_native_dialog(std::int32_t resource) noexcept {
   native_dialog_pressed_control_ = -1;
   environment_combo_open_ = false;
   environment_combo_hovered_option_ = -1;
+  save_dialog_hovered_row_ = -1;
+  if (resource == kLoadDialog || resource == kSaveDialog) {
+    save_dialog_selected_row_ = 0;
+    pending_save_action_ = resource == kSaveDialog ? 101 : 102;
+    pending_save_slot_ = -1;
+  }
   if (resource == kEnvironmentDialog) {
     environment_draft_ = environment_settings_;
   }
@@ -351,6 +385,7 @@ void StartupApplication::close_native_dialog() noexcept {
   native_dialog_pressed_control_ = -1;
   environment_combo_open_ = false;
   environment_combo_hovered_option_ = -1;
+  save_dialog_hovered_row_ = -1;
 }
 
 std::int32_t StartupApplication::hit_test_native_dialog_control(
@@ -361,6 +396,31 @@ std::int32_t StartupApplication::hit_test_native_dialog_control(
     const auto client_y = y - dialog.y - kVersionInfoClientRect.y;
     return contains(kVersionInfoConfirmRect, client_x, client_y)
                ? kNativeDialogConfirmControl
+               : -1;
+  }
+  if (native_dialog_resource_ == kLoadDialog ||
+      native_dialog_resource_ == kSaveDialog) {
+    const auto local_x = x - dialog.x - kSaveClientRect.x;
+    const auto local_y = y - dialog.y - kSaveClientRect.y;
+    if (contains(kSaveListRect, local_x, local_y)) return kSaveListControl;
+    return contains(kSaveCancelRect, local_x, local_y) ? 2 : -1;
+  }
+  if (native_dialog_resource_ == kSaveConfirmDialog) {
+    const auto local_x = x - dialog.x - kSaveConfirmClientRect.x;
+    const auto local_y = y - dialog.y - kSaveConfirmClientRect.y;
+    if (contains(kSaveConfirmYesRect, local_x, local_y)) {
+      return kSaveConfirmYesControl;
+    }
+    if (contains(kSaveConfirmNoRect, local_x, local_y)) {
+      return kSaveConfirmNoControl;
+    }
+    return -1;
+  }
+  if (native_dialog_resource_ == kSaveNoticeDialog) {
+    const auto local_x = x - dialog.x - kSaveNoticeClientRect.x;
+    const auto local_y = y - dialog.y - kSaveNoticeClientRect.y;
+    return contains(kSaveNoticeOkRect, local_x, local_y)
+               ? kSaveNoticeOkControl
                : -1;
   }
   if (native_dialog_resource_ != kEnvironmentDialog) return -1;
@@ -401,12 +461,27 @@ void StartupApplication::activate_top_menu_item(std::int32_t root,
   queued_command_ = command;
   if (command == 40073) open_native_dialog(kVersionInfoDialog);
   if (command == 107) open_native_dialog(kEnvironmentDialog);
+  if (command == 101) open_native_dialog(kSaveDialog);
+  if (command == 102) open_native_dialog(kLoadDialog);
+  if (command == 101 || command == 102) queued_command_ = 0;
 }
 
 void StartupApplication::set_pointer(std::int32_t client_x, std::int32_t client_y) noexcept {
   if (native_dialog_visible()) {
     native_dialog_hovered_control_ =
         hit_test_native_dialog_control(client_x, client_y);
+    save_dialog_hovered_row_ = -1;
+    if ((native_dialog_resource_ == kLoadDialog ||
+         native_dialog_resource_ == kSaveDialog) &&
+        native_dialog_hovered_control_ == kSaveListControl) {
+      const auto dialog = native_dialog_rect();
+      const auto local_y = client_y - dialog.y - kSaveClientRect.y -
+                           kSaveListRect.y;
+      if (local_y >= 0) {
+        const auto row = local_y / 14;
+        if (row >= 0 && row < kSaveRowCount) save_dialog_hovered_row_ = row;
+      }
+    }
     environment_combo_hovered_option_ = -1;
     if (native_dialog_resource_ == kEnvironmentDialog &&
         environment_combo_open_) {
@@ -516,6 +591,13 @@ void StartupApplication::pointer_up() noexcept {
         pressed == hovered) {
       apply_native_dialog_control(pressed);
     }
+    if ((native_dialog_resource_ == kLoadDialog ||
+         native_dialog_resource_ == kSaveDialog ||
+         native_dialog_resource_ == kSaveConfirmDialog ||
+         native_dialog_resource_ == kSaveNoticeDialog) &&
+        pressed >= 0 && pressed == hovered) {
+      apply_native_dialog_control(pressed);
+    }
     return;
   }
   if (top_menu_open_root_ >= 0) {
@@ -546,6 +628,10 @@ void StartupApplication::pointer_up() noexcept {
   // is 0x465392 and sound id zero is the native button effect.
   queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
   queued_command_ = kApplicationMenuCommands[pressed];
+  if (queued_command_ == 1028) {
+    open_native_dialog(kLoadDialog);
+    return;
+  }
   if (queued_command_ == 1027) {
     queue_audio({AudioCommand::Type::stop_music, nullptr, -1, false});
     menu_visible_ = false;
@@ -558,6 +644,60 @@ void StartupApplication::pointer_up() noexcept {
 
 void StartupApplication::apply_native_dialog_control(
     std::int32_t control_id) noexcept {
+  if (native_dialog_resource_ == kLoadDialog ||
+      native_dialog_resource_ == kSaveDialog) {
+    if (control_id == 2) {
+      pending_save_action_ = 0;
+      pending_save_slot_ = -1;
+      queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+      close_native_dialog();
+      return;
+    }
+    if (control_id == kSaveListControl && save_dialog_hovered_row_ >= 0) {
+      const auto row = save_dialog_hovered_row_;
+      const auto repeated = row == last_save_click_row_ &&
+                            now_ms_ - last_save_click_ms_ <= 500;
+      save_dialog_selected_row_ = row;
+      last_save_click_row_ = row;
+      last_save_click_ms_ = now_ms_;
+      if (repeated) {
+        pending_save_action_ =
+            native_dialog_resource_ == kSaveDialog ? 101 : 102;
+        pending_save_slot_ = row;
+        native_dialog_resource_ = kSaveConfirmDialog;
+        native_dialog_hovered_control_ = -1;
+        native_dialog_pressed_control_ = -1;
+        save_dialog_hovered_row_ = -1;
+        queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+      }
+      return;
+    }
+  }
+  if (native_dialog_resource_ == kSaveConfirmDialog) {
+    if (control_id == kSaveConfirmNoControl) {
+      native_dialog_resource_ =
+          pending_save_action_ == 101 ? kSaveDialog : kLoadDialog;
+      native_dialog_hovered_control_ = -1;
+      native_dialog_pressed_control_ = -1;
+      queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+      return;
+    }
+    if (control_id == kSaveConfirmYesControl) {
+      queued_command_ = pending_save_action_;
+      close_native_dialog();
+      queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+      return;
+    }
+  }
+  if (native_dialog_resource_ == kSaveNoticeDialog) {
+    if (control_id == kSaveNoticeOkControl) {
+      pending_save_action_ = 0;
+      pending_save_slot_ = -1;
+      close_native_dialog();
+      queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+    }
+    return;
+  }
   if (native_dialog_resource_ != kEnvironmentDialog) return;
   switch (control_id) {
     case kEnvironmentConfirmControl:
@@ -650,6 +790,20 @@ bool StartupApplication::key_down(std::int32_t virtual_key) noexcept {
 
   if (native_dialog_visible()) {
     if (virtual_key == vk_escape) {
+      if (native_dialog_resource_ == kSaveConfirmDialog) {
+        native_dialog_resource_ =
+            pending_save_action_ == 101 ? kSaveDialog : kLoadDialog;
+        native_dialog_hovered_control_ = -1;
+        return true;
+      }
+      if (native_dialog_resource_ == kLoadDialog ||
+          native_dialog_resource_ == kSaveDialog ||
+          native_dialog_resource_ == kSaveNoticeDialog) {
+        pending_save_action_ = 0;
+        pending_save_slot_ = -1;
+        close_native_dialog();
+        return true;
+      }
       if (native_dialog_resource_ == kEnvironmentDialog &&
           environment_combo_open_) {
         environment_combo_open_ = false;
@@ -659,8 +813,31 @@ bool StartupApplication::key_down(std::int32_t virtual_key) noexcept {
       close_native_dialog();
       return true;
     }
+    if ((native_dialog_resource_ == kLoadDialog ||
+         native_dialog_resource_ == kSaveDialog) &&
+        (virtual_key == vk_up || virtual_key == vk_down)) {
+      const auto direction = virtual_key == vk_up ? -1 : 1;
+      save_dialog_selected_row_ =
+          (save_dialog_selected_row_ + direction + kSaveRowCount) %
+          kSaveRowCount;
+      save_dialog_hovered_row_ = save_dialog_selected_row_;
+      return true;
+    }
     if (virtual_key == vk_enter || virtual_key == vk_space) {
-      if (native_dialog_resource_ == kEnvironmentDialog) {
+      if (native_dialog_resource_ == kLoadDialog ||
+          native_dialog_resource_ == kSaveDialog) {
+        save_dialog_hovered_row_ = save_dialog_selected_row_;
+        pending_save_action_ =
+            native_dialog_resource_ == kSaveDialog ? 101 : 102;
+        pending_save_slot_ = save_dialog_selected_row_;
+        native_dialog_resource_ = kSaveConfirmDialog;
+        native_dialog_hovered_control_ = -1;
+        native_dialog_pressed_control_ = -1;
+      } else if (native_dialog_resource_ == kSaveConfirmDialog) {
+        apply_native_dialog_control(kSaveConfirmYesControl);
+      } else if (native_dialog_resource_ == kSaveNoticeDialog) {
+        apply_native_dialog_control(kSaveNoticeOkControl);
+      } else if (native_dialog_resource_ == kEnvironmentDialog) {
         apply_native_dialog_control(kEnvironmentConfirmControl);
       } else {
         queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
@@ -861,6 +1038,22 @@ std::int32_t StartupApplication::top_menu_item_label_size(
 }
 
 Rect StartupApplication::native_dialog_rect() const noexcept {
+  if (native_dialog_resource_ == kLoadDialog ||
+      native_dialog_resource_ == kSaveDialog) {
+    return {(client_width() - kSaveWindowWidth) / 2,
+            (client_height() - kSaveWindowHeight) / 2,
+            kSaveWindowWidth, kSaveWindowHeight};
+  }
+  if (native_dialog_resource_ == kSaveConfirmDialog) {
+    return {(client_width() - kSaveConfirmWindowWidth) / 2,
+            (client_height() - kSaveConfirmWindowHeight) / 2,
+            kSaveConfirmWindowWidth, kSaveConfirmWindowHeight};
+  }
+  if (native_dialog_resource_ == kSaveNoticeDialog) {
+    return {(client_width() - kSaveNoticeWindowWidth) / 2,
+            (client_height() - kSaveNoticeWindowHeight) / 2,
+            kSaveNoticeWindowWidth, kSaveNoticeWindowHeight};
+  }
   if (native_dialog_resource_ == kVersionInfoDialog) {
     return {(client_width() - kVersionInfoWindowWidth) / 2,
             (client_height() - kVersionInfoWindowHeight) / 2,
@@ -876,27 +1069,47 @@ Rect StartupApplication::native_dialog_rect() const noexcept {
 
 Rect StartupApplication::native_dialog_client_rect() const noexcept {
   const auto dialog = native_dialog_rect();
-  const auto client = native_dialog_resource_ == kEnvironmentDialog
-                          ? kEnvironmentClientRect
-                          : kVersionInfoClientRect;
+  const auto client =
+      native_dialog_resource_ == kEnvironmentDialog
+          ? kEnvironmentClientRect
+          : native_dialog_resource_ == kLoadDialog ||
+                    native_dialog_resource_ == kSaveDialog
+                ? kSaveClientRect
+                : native_dialog_resource_ == kSaveConfirmDialog
+                      ? kSaveConfirmClientRect
+                      : native_dialog_resource_ == kSaveNoticeDialog
+                            ? kSaveNoticeClientRect
+                            : kVersionInfoClientRect;
   return {dialog.x + client.x, dialog.y + client.y, client.width, client.height};
 }
 
 Rect StartupApplication::native_dialog_confirm_rect() const noexcept {
   const auto dialog = native_dialog_rect();
   const auto client = native_dialog_client_rect();
-  const auto control = native_dialog_resource_ == kEnvironmentDialog
-                           ? kEnvironmentConfirmRect
-                           : kVersionInfoConfirmRect;
+  const auto control =
+      native_dialog_resource_ == kEnvironmentDialog
+          ? kEnvironmentConfirmRect
+          : native_dialog_resource_ == kSaveConfirmDialog
+                ? kSaveConfirmYesRect
+                : native_dialog_resource_ == kSaveNoticeDialog
+                      ? kSaveNoticeOkRect
+                      : native_dialog_resource_ == kLoadDialog ||
+                                native_dialog_resource_ == kSaveDialog
+                            ? kSaveCancelRect
+                            : kVersionInfoConfirmRect;
   return {client.x + control.x, client.y + control.y, control.width,
           control.height};
 }
 
 Rect StartupApplication::native_dialog_cancel_rect() const noexcept {
-  if (native_dialog_resource_ != kEnvironmentDialog) return {};
+  if (native_dialog_resource_ != kEnvironmentDialog &&
+      native_dialog_resource_ != kLoadDialog &&
+      native_dialog_resource_ != kSaveDialog) return {};
   const auto client = native_dialog_client_rect();
-  return {client.x + kEnvironmentCancelRect.x, client.y + kEnvironmentCancelRect.y,
-          kEnvironmentCancelRect.width, kEnvironmentCancelRect.height};
+  const auto rect = native_dialog_resource_ == kEnvironmentDialog
+                        ? kEnvironmentCancelRect
+                        : kSaveCancelRect;
+  return {client.x + rect.x, client.y + rect.y, rect.width, rect.height};
 }
 
 Rect StartupApplication::native_dialog_control_rect(
@@ -905,6 +1118,36 @@ Rect StartupApplication::native_dialog_control_rect(
     return control_id == kNativeDialogConfirmControl
                ? native_dialog_confirm_rect()
                : Rect{};
+  }
+  if (native_dialog_resource_ == kSaveConfirmDialog) {
+    const auto client = native_dialog_client_rect();
+    const auto rect = control_id == kSaveConfirmYesControl
+                          ? kSaveConfirmYesRect
+                          : control_id == kSaveConfirmNoControl
+                                ? kSaveConfirmNoRect
+                                : Rect{};
+    return {client.x + rect.x, client.y + rect.y, rect.width, rect.height};
+  }
+  if (native_dialog_resource_ == kSaveNoticeDialog) {
+    const auto client = native_dialog_client_rect();
+    return control_id == kSaveNoticeOkControl
+               ? Rect{client.x + kSaveNoticeOkRect.x,
+                      client.y + kSaveNoticeOkRect.y,
+                      kSaveNoticeOkRect.width, kSaveNoticeOkRect.height}
+               : Rect{};
+  }
+  if (native_dialog_resource_ == kLoadDialog ||
+      native_dialog_resource_ == kSaveDialog) {
+    const auto client = native_dialog_client_rect();
+    if (control_id == kSaveListControl) {
+      return {client.x + kSaveListRect.x, client.y + kSaveListRect.y,
+              kSaveListRect.width, kSaveListRect.height};
+    }
+    if (control_id == 2) {
+      return {client.x + kSaveCancelRect.x, client.y + kSaveCancelRect.y,
+              kSaveCancelRect.width, kSaveCancelRect.height};
+    }
+    return {};
   }
   if (native_dialog_resource_ != kEnvironmentDialog) return {};
   const auto client = native_dialog_client_rect();
@@ -949,6 +1192,48 @@ std::int32_t StartupApplication::environment_dialogue_pattern_label_size(
     return 0;
   }
   return index == 4 ? 2 : 6;
+}
+
+bool StartupApplication::save_story_state(std::vector<std::uint8_t>* data,
+                                          std::string* error) const {
+  return story_.save_state(data, error);
+}
+
+bool StartupApplication::load_story_state(const std::uint8_t* data,
+                                          std::size_t size,
+                                          std::string* error) {
+  StoryRuntime restored = story_;
+  if (!restored.load_state(data, size, error)) return false;
+  story_ = std::move(restored);
+  stage_ = Stage::opening_scene;
+  menu_visible_ = false;
+  hovered_menu_ = -1;
+  pressed_menu_ = -1;
+  top_menu_enabled_ = true;
+  story_completion_handled_ = story_.complete();
+  queued_story_selector_ = -1;
+  queued_story_asset_.clear();
+  close_top_menu();
+  pending_save_action_ = 0;
+  pending_save_slot_ = -1;
+  close_native_dialog();
+  return true;
+}
+
+void StartupApplication::complete_save(bool success) noexcept {
+  if (pending_save_action_ != 101) {
+    close_native_dialog();
+    return;
+  }
+  if (success) {
+    native_dialog_resource_ = kSaveNoticeDialog;
+    native_dialog_hovered_control_ = -1;
+    native_dialog_pressed_control_ = -1;
+  } else {
+    native_dialog_resource_ = kSaveDialog;
+    native_dialog_hovered_control_ = -1;
+    native_dialog_pressed_control_ = -1;
+  }
 }
 
 const char* StartupApplication::window_title() const noexcept {

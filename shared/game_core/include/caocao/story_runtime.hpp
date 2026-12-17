@@ -151,6 +151,12 @@ class StoryRuntime {
                            std::uint16_t width, std::uint16_t height) noexcept;
   bool load_continuation(const std::uint8_t* data, std::size_t size,
                          std::string* error = nullptr);
+  // Browser storage is only the byte transport. The complete runtime state,
+  // including the EEX program and execution stack, is serialized here.
+  bool save_state(std::vector<std::uint8_t>* data,
+                  std::string* error = nullptr) const;
+  bool load_state(const std::uint8_t* data, std::size_t size,
+                  std::string* error = nullptr);
   void reset() noexcept;
   void start() noexcept;
   void update(std::uint32_t now_ms) noexcept;
@@ -343,6 +349,9 @@ class StoryRuntime {
   std::uint32_t scenario_record_unit_id(std::int32_t index) const noexcept;
   std::uint32_t party_identity(std::int32_t index) const noexcept;
   bool party_selection_pending() const noexcept { return party_selection_pending_; }
+  std::int32_t average_party_level() const noexcept {
+    return average_party_level_;
+  }
   std::int32_t effect_count() const noexcept;
   const StoryEffectState& effect(std::int32_t index) const noexcept;
   std::int32_t action_count() const noexcept;

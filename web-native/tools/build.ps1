@@ -26,6 +26,7 @@ Copy-Item -LiteralPath (Join-Path $root 'public\assets') -Destination $dist -Rec
   (Join-Path $root 'src\engine.cpp') `
   (Join-Path $sharedCore 'src\startup_application.cpp') `
   (Join-Path $sharedCore 'src\story_runtime.cpp') `
+  (Join-Path $sharedCore 'src\story_runtime_state.cpp') `
   '-I' (Join-Path $sharedCore 'include') `
   -std=c++20 `
   -O2 `

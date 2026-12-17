@@ -554,8 +554,14 @@ engine._cc_engine_set_pointer(20, 10);
 assert.equal(engine._cc_engine_top_menu_hovered_item(), 0);
 engine._cc_engine_pointer_down();
 engine._cc_engine_pointer_up();
-assert.equal(engine._cc_engine_take_command(), 102);
+assert.equal(engine._cc_engine_take_command(), 0,
+  "native load dialog consumes the APPMENU command");
+assert.equal(engine._cc_engine_native_dialog_visible(), 1);
+assert.equal(engine._cc_engine_native_dialog_resource(), 337);
 assert.equal(engine._cc_engine_top_menu_open_root(), -1);
+engine._cc_engine_key_down(0x1b);
+assert.equal(engine._cc_engine_native_dialog_visible(), 0,
+  "Escape closes the native load dialog");
 
 engine._cc_engine_set_pointer(50, -10);
 engine._cc_engine_pointer_down();

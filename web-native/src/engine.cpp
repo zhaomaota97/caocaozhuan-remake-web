@@ -1,15 +1,19 @@
 #include <caocao/startup_application.hpp>
 
+#include <emscripten.h>
+
 #include <cstdint>
 #include <cstring>
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace {
 
 caocao::game::StartupApplication g_application;
 caocao::game::AudioCommand g_last_audio{};
 std::string g_story_error;
+std::vector<std::uint8_t> g_save_state;
 
 const char* text_or_empty(const char* text) noexcept { return text != nullptr ? text : ""; }
 
@@ -294,6 +298,49 @@ std::int32_t cc_engine_native_dialog_control_height(
 std::int32_t cc_engine_native_dialog_control_state(
     std::int32_t control_id) noexcept {
   return g_application.native_dialog_control_state(control_id);
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_save_dialog_selected_row() noexcept {
+  return g_application.save_dialog_selected_row();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_save_dialog_hovered_row() noexcept {
+  return g_application.save_dialog_hovered_row();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_pending_save_action() noexcept {
+  return g_application.pending_save_action();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_pending_save_slot() noexcept {
+  return g_application.pending_save_slot();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_save_state() noexcept {
+  g_story_error.clear();
+  g_save_state.clear();
+  return g_application.save_story_state(&g_save_state, &g_story_error) ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::uint8_t* cc_engine_story_save_state_data() noexcept {
+  return g_save_state.empty() ? nullptr : g_save_state.data();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_save_state_size() noexcept {
+  return static_cast<std::int32_t>(g_save_state.size());
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_load_state(const std::uint8_t* data,
+                                        std::int32_t size) noexcept {
+  g_story_error.clear();
+  return g_application.load_story_state(
+             data, static_cast<std::size_t>(size), &g_story_error)
+             ? 1
+             : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE void cc_engine_complete_save(std::int32_t success) noexcept {
+  g_application.complete_save(success != 0);
 }
 
 std::int32_t cc_engine_environment_combo_open() noexcept {

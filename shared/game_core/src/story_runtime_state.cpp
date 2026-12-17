@@ -1,0 +1,867 @@
+#include <caocao/story_runtime.hpp>
+
+#include <algorithm>
+#include <cstring>
+#include <functional>
+#include <unordered_set>
+
+namespace caocao::game {
+namespace {
+
+constexpr std::array<std::uint8_t, 4> kStateMagic{{'C', 'C', 'W', 'S'}};
+constexpr std::uint16_t kStateVersion = 1;
+constexpr std::uint32_t kInvalidReference = 0xffffffffu;
+
+class Writer {
+ public:
+  explicit Writer(std::vector<std::uint8_t>* output) : output_(*output) {}
+  void u8(std::uint8_t value) { output_.push_back(value); }
+  void flag(bool value) { u8(value ? 1 : 0); }
+  void u16(std::uint16_t value) {
+    u8(static_cast<std::uint8_t>(value));
+    u8(static_cast<std::uint8_t>(value >> 8));
+  }
+  void u32(std::uint32_t value) {
+    for (std::uint32_t shift = 0; shift < 32; shift += 8) {
+      u8(static_cast<std::uint8_t>(value >> shift));
+    }
+  }
+  void i32(std::int32_t value) { u32(static_cast<std::uint32_t>(value)); }
+  void bytes(const std::uint8_t* data, std::size_t size) {
+    output_.insert(output_.end(), data, data + size);
+  }
+  void string(const std::string& value) {
+    u32(static_cast<std::uint32_t>(value.size()));
+    output_.insert(output_.end(), value.begin(), value.end());
+  }
+
+ private:
+  std::vector<std::uint8_t>& output_;
+};
+
+class Reader {
+ public:
+  Reader(const std::uint8_t* data, std::size_t size) : data_(data), size_(size) {}
+  bool u8(std::uint8_t* value) {
+    if (value == nullptr || position_ >= size_) return false;
+    *value = data_[position_++];
+    return true;
+  }
+  bool flag(bool* value) {
+    std::uint8_t raw = 0;
+    if (value == nullptr || !u8(&raw) || raw > 1) return false;
+    *value = raw != 0;
+    return true;
+  }
+  bool u16(std::uint16_t* value) {
+    if (value == nullptr || position_ + 2 > size_) return false;
+    *value = static_cast<std::uint16_t>(data_[position_]) |
+             static_cast<std::uint16_t>(data_[position_ + 1] << 8);
+    position_ += 2;
+    return true;
+  }
+  bool u32(std::uint32_t* value) {
+    if (value == nullptr || position_ + 4 > size_) return false;
+    *value = static_cast<std::uint32_t>(data_[position_]) |
+             (static_cast<std::uint32_t>(data_[position_ + 1]) << 8) |
+             (static_cast<std::uint32_t>(data_[position_ + 2]) << 16) |
+             (static_cast<std::uint32_t>(data_[position_ + 3]) << 24);
+    position_ += 4;
+    return true;
+  }
+  bool i32(std::int32_t* value) {
+    std::uint32_t raw = 0;
+    if (value == nullptr || !u32(&raw)) return false;
+    *value = static_cast<std::int32_t>(raw);
+    return true;
+  }
+  bool i8(std::int8_t* value) {
+    std::uint8_t raw = 0;
+    if (value == nullptr || !u8(&raw)) return false;
+    *value = static_cast<std::int8_t>(raw);
+    return true;
+  }
+  bool i16(std::int16_t* value) {
+    std::uint16_t raw = 0;
+    if (value == nullptr || !u16(&raw)) return false;
+    *value = static_cast<std::int16_t>(raw);
+    return true;
+  }
+  bool bytes(std::uint8_t* data, std::size_t size) {
+    if ((size != 0 && data == nullptr) || position_ + size > size_) return false;
+    if (size == 0) return true;
+    std::memcpy(data, data_ + position_, size);
+    position_ += size;
+    return true;
+  }
+  bool string(std::string* value) {
+    std::uint32_t size = 0;
+    if (value == nullptr || !u32(&size) || position_ + size > size_) return false;
+    value->assign(reinterpret_cast<const char*>(data_ + position_), size);
+    position_ += size;
+    return true;
+  }
+  bool done() const { return position_ == size_; }
+
+ private:
+  const std::uint8_t* data_{nullptr};
+  std::size_t size_{0};
+  std::size_t position_{0};
+};
+
+template <typename T, std::size_t N, typename Callable>
+void write_array(Writer* writer, const std::array<T, N>& values,
+                 Callable&& write) {
+  for (const auto& value : values) write(value);
+}
+
+template <typename T, std::size_t N, typename Callable>
+bool read_array(Reader* reader, std::array<T, N>* values,
+                Callable&& read) {
+  if (values == nullptr) return false;
+  for (auto& value : *values) if (!read(&value)) return false;
+  return true;
+}
+
+}  // namespace
+
+bool StoryRuntime::save_state(std::vector<std::uint8_t>* data,
+                              std::string* error) const {
+  if (data == nullptr) {
+    if (error != nullptr) *error = "null save-state output";
+    return false;
+  }
+  if (!loaded_ || raw_.empty()) {
+    if (error != nullptr) *error = "story runtime is not loaded";
+    return false;
+  }
+
+  std::vector<std::uint8_t> output;
+  Writer writer(&output);
+  writer.bytes(kStateMagic.data(), kStateMagic.size());
+  writer.u16(kStateVersion);
+  writer.u8(static_cast<std::uint8_t>(std::clamp(scene_mode_, 0, 255)));
+  writer.u8(static_cast<std::uint8_t>(std::clamp(average_party_level_, 0, 255)));
+  writer.u8(static_cast<std::uint8_t>(std::clamp(map_resource_, 0, 255)));
+  writer.u8(0);
+  writer.u32(static_cast<std::uint32_t>(std::max(battle_round_, 0)));
+  const std::string title;
+  writer.u16(static_cast<std::uint16_t>(title.size()));
+  writer.u16(static_cast<std::uint16_t>(std::min<std::size_t>(
+      scenario_text_.size(), 0xffff)));
+  writer.bytes(reinterpret_cast<const std::uint8_t*>(scenario_text_.data()),
+               std::min<std::size_t>(scenario_text_.size(), 0xffff));
+  writer.u32(static_cast<std::uint32_t>(raw_.size()));
+  writer.bytes(raw_.data(), raw_.size());
+
+  writer.flag(loaded_);
+  writer.flag(continuation_start_);
+  writer.flag(started_);
+  writer.flag(complete_);
+  writer.flag(scene_ready_);
+  writer.flag(dialogue_visible_);
+  writer.flag(dialogue_left_pane_);
+  writer.i32(unsupported_opcode_);
+  writer.i32(scene_mode_);
+  writer.i32(map_resource_);
+  writer.i32(palette_resource_);
+  writer.i32(pmap_resource_);
+  writer.i32(gauge_);
+  writer.u32(update_ms_);
+  write_array(&writer, flags_, [&](const std::uint32_t value) {
+    writer.u32(value);
+  });
+
+  std::vector<const std::vector<Node>*> node_lists;
+  std::unordered_set<const std::vector<Node>*> seen_lists;
+  std::vector<const Node*> nodes;
+  std::unordered_set<const Node*> seen_nodes;
+  std::function<void(const std::vector<Node>&)> collect =
+      [&](const std::vector<Node>& list) {
+        if (!seen_lists.insert(&list).second) return;
+        node_lists.push_back(&list);
+        for (const auto& node : list) {
+          if (seen_nodes.insert(&node).second) nodes.push_back(&node);
+          collect(node.body);
+        }
+      };
+  collect(entry_body_);
+  for (const auto& segment : segments_) {
+    for (const auto& branch : segment) collect(branch.body);
+  }
+  const auto reference_for_list = [&](const std::vector<Node>* list) {
+    const auto found = std::find(node_lists.begin(), node_lists.end(), list);
+    return found == node_lists.end()
+               ? kInvalidReference
+               : static_cast<std::uint32_t>(found - node_lists.begin());
+  };
+  const auto reference_for_node = [&](const Node* node) {
+    const auto found = std::find(nodes.begin(), nodes.end(), node);
+    return found == nodes.end()
+               ? kInvalidReference
+               : static_cast<std::uint32_t>(found - nodes.begin());
+  };
+  writer.u32(static_cast<std::uint32_t>(execution_frames_.size()));
+  for (const auto& frame : execution_frames_) {
+    writer.u32(reference_for_list(frame.nodes));
+    writer.u32(static_cast<std::uint32_t>(frame.pc));
+  }
+
+  writer.flag(motion_.active);
+  writer.u16(motion_.unit_id);
+  writer.u32(static_cast<std::uint32_t>(motion_.path.size()));
+  writer.bytes(motion_.path.data(), motion_.path.size());
+  writer.u32(static_cast<std::uint32_t>(motion_.path_offset));
+  writer.u32(motion_.next_tick_ms);
+  writer.u32(reference_for_node(choice_node_));
+  writer.u32(static_cast<std::uint32_t>(choice_options_.size()));
+  for (const auto& option : choice_options_) writer.string(option);
+  writer.i32(choice_hovered_);
+  writer.i32(choice_pressed_);
+  writer.i32(choice_pending_);
+  writer.i32(selected_choice_);
+  writer.u32(choice_ready_ms_);
+  writer.flag(choice_visible_);
+
+  write_array(&writer, actors_, [&](const StoryActorState& actor) {
+    writer.flag(actor.active);
+    writer.u16(actor.unit_id);
+    writer.u16(actor.direction);
+    writer.u16(actor.resource);
+    writer.u8(actor.frame);
+    writer.i32(actor.cell_x);
+    writer.i32(actor.cell_y);
+    writer.i32(actor.screen_x);
+    writer.i32(actor.screen_y);
+  });
+  write_array(&writer, battle_actors_, [&](const StoryBattleActorState& actor) {
+    writer.u16(actor.slot);
+    writer.u16(actor.unit_id);
+    writer.u8(actor.selection);
+    writer.u8(actor.status_class);
+    writer.u8(actor.render_mode);
+    writer.u8(actor.x);
+    writer.u8(actor.y);
+    writer.u8(actor.flags);
+    writer.u8(actor.direction);
+    writer.u8(actor.action_mode);
+    writer.u8(actor.class_id);
+    writer.u8(actor.level);
+    writer.u32(actor.hp);
+    writer.u32(actor.max_hp);
+    writer.u32(actor.mp);
+    writer.u32(actor.max_mp);
+    writer.u16(actor.attack);
+    writer.u16(actor.defense);
+    writer.u16(actor.agility);
+    writer.u16(actor.luck);
+    writer.u16(actor.spirit);
+    writer.u8(actor.status_flags);
+    writer.u16(actor.resource);
+    writer.bytes(actor.equipment.data(), actor.equipment.size());
+    writer.bytes(actor.bytes.data(), actor.bytes.size());
+  });
+  for (const auto& character : characters_) {
+    writer.bytes(character.data(), character.size());
+  }
+  for (const auto& character : character_sources_) {
+    writer.bytes(character.data(), character.size());
+  }
+
+  const auto write_bytes_vector = [&](const std::vector<std::uint8_t>& values) {
+    writer.u32(static_cast<std::uint32_t>(values.size()));
+    if (!values.empty()) writer.bytes(values.data(), values.size());
+  };
+  write_bytes_vector(battle_occupancy_);
+  write_bytes_vector(battle_terrain_);
+  write_bytes_vector(battle_move_cells_);
+  write_bytes_vector(battle_move_costs_);
+  write_bytes_vector(battle_attack_cells_);
+  write_bytes_vector(battle_path_);
+  writer.u32(static_cast<std::uint32_t>(battle_path_offset_));
+  writer.u32(static_cast<std::uint32_t>(battle_step_frame_));
+  writer.i32(battle_hover_x_);
+  writer.i32(battle_hover_y_);
+  writer.i32(battle_hover_slot_);
+  writer.i32(battle_selected_slot_);
+  writer.i32(battle_phase_);
+  writer.flag(battle_ai_active_);
+  writer.i32(battle_ai_slot_);
+  writer.i32(battle_ai_target_slot_);
+  writer.i32(battle_ai_target_x_);
+  writer.i32(battle_ai_target_y_);
+  write_bytes_vector(battle_ai_order_);
+  writer.u32(static_cast<std::uint32_t>(battle_ai_order_offset_));
+  writer.i32(battle_round_);
+  writer.i32(battle_camera_x_);
+  writer.i32(battle_camera_y_);
+  writer.u32(static_cast<std::uint32_t>(battle_camera_steps_.size()));
+  for (const auto& step : battle_camera_steps_) {
+    writer.i32(step.x);
+    writer.i32(step.y);
+  }
+  writer.u32(static_cast<std::uint32_t>(battle_camera_step_offset_));
+  writer.flag(battle_camera_motion_active_);
+  writer.i32(battle_origin_x_);
+  writer.i32(battle_origin_y_);
+  writer.u8(battle_origin_direction_);
+  writer.u8(battle_attack_defender_direction_);
+  writer.i32(battle_destination_x_);
+  writer.i32(battle_destination_y_);
+  writer.i32(battle_actor_draw_x_);
+  writer.i32(battle_actor_draw_y_);
+  writer.i32(battle_actor_frame_);
+  writer.flag(battle_action_menu_visible_);
+  writer.i32(battle_action_menu_x_);
+  writer.i32(battle_action_menu_y_);
+  writer.i32(battle_action_menu_hovered_);
+  writer.i32(battle_action_menu_pressed_);
+  writer.u32(battle_next_tick_ms_);
+  writer.i32(battle_attack_root_slot_);
+  writer.i32(battle_attack_attacker_slot_);
+  writer.i32(battle_attack_target_slot_);
+  writer.u32(battle_attack_damage_);
+  writer.u32(battle_attack_mp_damage_);
+  writer.flag(battle_attack_critical_);
+  writer.u8(battle_attack_iteration_);
+  writer.u8(battle_attack_counter_depth_);
+  writer.flag(battle_attack_result_visible_);
+  writer.u32(battle_attack_result_ms_);
+  writer.u32(battle_attack_result_hold_ms_);
+  writer.u32(static_cast<std::uint32_t>(battle_attack_frames_.size()));
+  for (const auto& frame : battle_attack_frames_) {
+    writer.u8(frame.step);
+    writer.u8(frame.attacker_visual);
+    writer.u8(static_cast<std::uint8_t>(frame.attacker_frame));
+    writer.bytes(frame.attacker_flash.data(), frame.attacker_flash.size());
+    writer.u8(frame.attacker_flash_count);
+    writer.u8(frame.defender_visual);
+    writer.u8(static_cast<std::uint8_t>(frame.defender_frame));
+    writer.bytes(frame.defender_flash.data(), frame.defender_flash.size());
+    writer.u8(frame.defender_flash_count);
+    writer.flag(frame.defender_critical_color);
+    writer.u8(static_cast<std::uint8_t>(frame.defender_offset_x));
+    writer.u8(static_cast<std::uint8_t>(frame.defender_offset_y));
+    writer.u8(frame.hold_ticks);
+    writer.u16(static_cast<std::uint16_t>(frame.sound));
+    writer.flag(frame.mark_target_injured);
+  }
+  writer.u32(static_cast<std::uint32_t>(battle_attack_frame_offset_));
+  writer.i32(battle_attack_sound_serial_);
+  writer.i32(battle_attack_sound_id_);
+  writer.i32(battle_stat_settlement_serial_);
+  writer.i32(battle_stat_settlement_slot_);
+  writer.i32(battle_stat_settlement_hp_gain_);
+  writer.i32(battle_stat_settlement_mp_gain_);
+  writer.i32(battle_stat_settlement_unit_experience_);
+  writer.i32(battle_stat_settlement_equipment0_experience_);
+  writer.i32(battle_stat_settlement_equipment1_experience_);
+  writer.i32(battle_removal_slot_);
+  writer.i32(battle_removal_mode_);
+  writer.u32(static_cast<std::uint32_t>(battle_removal_frames_.size()));
+  for (const auto& frame : battle_removal_frames_) {
+    writer.u8(frame.kind);
+    writer.u8(frame.frame);
+    writer.u8(frame.height);
+    writer.bytes(frame.flash.data(), frame.flash.size());
+    writer.u8(frame.flash_count);
+    writer.u8(frame.opacity);
+    writer.u8(frame.hold_ticks);
+    writer.u16(static_cast<std::uint16_t>(frame.sound));
+  }
+  writer.u32(static_cast<std::uint32_t>(battle_removal_frame_offset_));
+  writer.i32(battle_removal_sound_serial_);
+  writer.i32(battle_removal_sound_id_);
+  writer.u32(battle_attack_rng_state_);
+  writer.u16(battle_width_);
+  writer.u16(battle_height_);
+  writer.i32(combat_scenario_);
+
+  for (const auto& record : scenario_records_) {
+    writer.bytes(record.bytes.data(), record.bytes.size());
+  }
+  for (const auto value : party_identities_) writer.u32(value);
+  for (const auto value : forced_party_identities_) writer.u32(value);
+  for (const auto value : excluded_party_identities_) writer.u32(value);
+  writer.bytes(setup_globals_.data(), setup_globals_.size());
+  writer.bytes(pre_battle_setup_.data(), pre_battle_setup_.size());
+  writer.bytes(scenario_config_.data(), scenario_config_.size());
+  writer.i32(average_party_level_);
+  writer.u8(scenario_level_byte_);
+  writer.flag(party_selection_pending_);
+
+  writer.u32(static_cast<std::uint32_t>(effects_.size()));
+  for (const auto& effect : effects_) {
+    writer.u32(effect.mode);
+    writer.u32(effect.actor_id);
+    writer.u32(effect.target_slot);
+    writer.u8(effect.kind);
+    writer.u8(effect.value);
+    writer.u8(effect.x0);
+    writer.u8(effect.y0);
+    writer.u8(effect.x1);
+    writer.u8(effect.y1);
+    writer.u8(effect.direction);
+    writer.flag(effect.area);
+  }
+  writer.u32(static_cast<std::uint32_t>(actions_.size()));
+  for (const auto& action : actions_) {
+    writer.u16(action.unit_id);
+    writer.u8(action.action);
+    writer.flag(action.wait_before);
+    writer.flag(action.wait_after);
+  }
+  writer.u32(static_cast<std::uint32_t>(retirements_.size()));
+  for (const auto& retirement : retirements_) {
+    writer.u16(retirement.actor_id);
+    writer.u8(retirement.parameter1);
+    writer.u8(retirement.parameter2);
+    writer.u8(retirement.x0);
+    writer.u8(retirement.y0);
+    writer.u8(retirement.x1);
+    writer.u8(retirement.y1);
+    writer.u8(retirement.direction);
+    writer.flag(retirement.area);
+  }
+  writer.u32(static_cast<std::uint32_t>(orientations_.size()));
+  for (const auto& orientation : orientations_) {
+    writer.u16(orientation.dialog_id);
+    writer.u16(orientation.actor_id);
+    writer.u8(orientation.mode);
+    for (const auto flag_value : orientation.flags) writer.flag(flag_value);
+  }
+  writer.string(scenario_text_);
+  writer.u32(static_cast<std::uint32_t>(dialogue_lines_.size()));
+  for (const auto& line : dialogue_lines_) {
+    writer.string(line.speaker);
+    writer.string(line.text);
+  }
+  writer.u32(static_cast<std::uint32_t>(dialogue_index_));
+  writer.i32(dialogue_portrait_);
+  writer.string(display_speaker_);
+
+  *data = std::move(output);
+  if (error != nullptr) error->clear();
+  return true;
+}
+
+bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
+                              std::string* error) {
+  if (data == nullptr || size < 32) {
+    if (error != nullptr) *error = "truncated save state";
+    return false;
+  }
+  Reader reader(data, size);
+  std::array<std::uint8_t, 4> magic{};
+  std::uint16_t version = 0;
+  std::uint8_t ignored_u8 = 0;
+  std::uint32_t ignored_u32 = 0;
+  std::uint16_t title_size = 0;
+  std::uint16_t battle_name_size = 0;
+  if (!reader.bytes(magic.data(), magic.size()) || magic != kStateMagic ||
+      !reader.u16(&version) || version != kStateVersion) {
+    if (error != nullptr) *error = "unsupported save-state header";
+    return false;
+  }
+  for (int index = 0; index < 4; ++index) {
+    if (!reader.u8(&ignored_u8)) return false;
+  }
+  if (!reader.u32(&ignored_u32) || !reader.u16(&title_size) ||
+      !reader.u16(&battle_name_size) || title_size > 256 ||
+      battle_name_size > 512) {
+    if (error != nullptr) *error = "invalid save-state label";
+    return false;
+  }
+  std::array<std::uint8_t, 256> title_bytes{};
+  std::array<std::uint8_t, 512> battle_name_bytes{};
+  std::uint32_t raw_size = 0;
+  if (!reader.bytes(title_bytes.data(), title_size) ||
+      !reader.bytes(battle_name_bytes.data(), battle_name_size) ||
+      !reader.u32(&raw_size) || raw_size == 0 ||
+      raw_size > 16u * 1024u * 1024u) {
+    if (error != nullptr) *error = "invalid save-state payload";
+    return false;
+  }
+  std::vector<std::uint8_t> raw(raw_size);
+  if (!reader.bytes(raw.data(), raw.size())) {
+    if (error != nullptr) *error = "truncated EEX payload";
+    return false;
+  }
+
+  StoryRuntime staged = *this;
+  if (!staged.load(raw.data(), raw.size(), error)) return false;
+  std::uint32_t value_u32 = 0;
+  std::uint16_t value_u16 = 0;
+  std::uint8_t value_u8 = 0;
+  if (!reader.flag(&staged.loaded_) ||
+      !reader.flag(&staged.continuation_start_) ||
+      !reader.flag(&staged.started_) || !reader.flag(&staged.complete_) ||
+      !reader.flag(&staged.scene_ready_) ||
+      !reader.flag(&staged.dialogue_visible_) ||
+      !reader.flag(&staged.dialogue_left_pane_) ||
+      !reader.i32(&staged.unsupported_opcode_) ||
+      !reader.i32(&staged.scene_mode_) || !reader.i32(&staged.map_resource_) ||
+      !reader.i32(&staged.palette_resource_) ||
+      !reader.i32(&staged.pmap_resource_) || !reader.i32(&staged.gauge_) ||
+      !reader.u32(&staged.update_ms_)) {
+    if (error != nullptr) *error = "truncated story state";
+    return false;
+  }
+  if (!read_array<std::uint32_t, 512>(&reader, &staged.flags_,
+                                      [&](std::uint32_t* target) {
+                                        return reader.u32(target);
+                                      })) {
+    if (error != nullptr) *error = "truncated story flags";
+    return false;
+  }
+
+  std::vector<const std::vector<StoryRuntime::Node>*> node_lists;
+  std::unordered_set<const std::vector<StoryRuntime::Node>*> seen_lists;
+  std::vector<const StoryRuntime::Node*> nodes;
+  std::unordered_set<const StoryRuntime::Node*> seen_nodes;
+  std::function<void(const std::vector<StoryRuntime::Node>&)> collect =
+      [&](const std::vector<StoryRuntime::Node>& list) {
+        if (!seen_lists.insert(&list).second) return;
+        node_lists.push_back(&list);
+        for (const auto& node : list) {
+          if (seen_nodes.insert(&node).second) nodes.push_back(&node);
+          collect(node.body);
+        }
+      };
+  collect(staged.entry_body_);
+  for (const auto& segment : staged.segments_) {
+    for (const auto& branch : segment) collect(branch.body);
+  }
+  std::uint32_t frame_count = 0;
+  if (!reader.u32(&frame_count) || frame_count > 0x10000u) {
+    if (error != nullptr) *error = "invalid execution stack";
+    return false;
+  }
+  staged.execution_frames_.clear();
+  for (std::uint32_t index = 0; index < frame_count; ++index) {
+    std::uint32_t reference = 0;
+    std::uint32_t pc = 0;
+    if (!reader.u32(&reference) || !reader.u32(&pc) ||
+        reference >= node_lists.size() || pc > node_lists[reference]->size()) {
+      if (error != nullptr) *error = "invalid execution frame";
+      return false;
+    }
+    staged.execution_frames_.push_back({node_lists[reference], pc});
+  }
+  if (!reader.flag(&staged.motion_.active) ||
+      !reader.u16(&staged.motion_.unit_id) || !reader.u32(&value_u32) ||
+      value_u32 > 0x100000u) {
+    if (error != nullptr) *error = "invalid motion state";
+    return false;
+  }
+  staged.motion_.path.resize(value_u32);
+  std::uint32_t path_offset = 0;
+  if (!reader.bytes(staged.motion_.path.data(), staged.motion_.path.size()) ||
+      !reader.u32(&path_offset) ||
+      !reader.u32(&staged.motion_.next_tick_ms) || !reader.u32(&value_u32)) {
+    if (error != nullptr) *error = "truncated motion state";
+    return false;
+  }
+  staged.motion_.path_offset = path_offset;
+  if (value_u32 != kInvalidReference &&
+      (value_u32 >= nodes.size() || nodes[value_u32] == nullptr)) {
+    if (error != nullptr) *error = "invalid choice reference";
+    return false;
+  }
+  staged.choice_node_ = value_u32 == kInvalidReference ? nullptr : nodes[value_u32];
+  if (!reader.u32(&value_u32) || value_u32 > 0x10000u) {
+    if (error != nullptr) *error = "invalid choice list";
+    return false;
+  }
+  staged.choice_options_.resize(value_u32);
+  for (auto& option : staged.choice_options_) {
+    if (!reader.string(&option)) return false;
+  }
+  if (!reader.i32(&staged.choice_hovered_) ||
+      !reader.i32(&staged.choice_pressed_) ||
+      !reader.i32(&staged.choice_pending_) ||
+      !reader.i32(&staged.selected_choice_) ||
+      !reader.u32(&staged.choice_ready_ms_) ||
+      !reader.flag(&staged.choice_visible_)) {
+    if (error != nullptr) *error = "truncated choice state";
+    return false;
+  }
+
+  if (!read_array<StoryActorState, StoryRuntime::kMaxActors>(
+          &reader, &staged.actors_, [&](StoryActorState* actor) {
+            return reader.flag(&actor->active) && reader.u16(&actor->unit_id) &&
+                   reader.u16(&actor->direction) &&
+                   reader.u16(&actor->resource) && reader.u8(&actor->frame) &&
+                   reader.i32(&actor->cell_x) && reader.i32(&actor->cell_y) &&
+                   reader.i32(&actor->screen_x) && reader.i32(&actor->screen_y);
+          })) {
+    if (error != nullptr) *error = "truncated actor state";
+    return false;
+  }
+  if (!read_array<StoryBattleActorState, StoryRuntime::kBattleActorCount>(
+          &reader, &staged.battle_actors_,
+          [&](StoryBattleActorState* actor) {
+            return reader.u16(&actor->slot) && reader.u16(&actor->unit_id) &&
+                   reader.u8(&actor->selection) &&
+                   reader.u8(&actor->status_class) &&
+                   reader.u8(&actor->render_mode) && reader.u8(&actor->x) &&
+                   reader.u8(&actor->y) && reader.u8(&actor->flags) &&
+                   reader.u8(&actor->direction) &&
+                   reader.u8(&actor->action_mode) &&
+                   reader.u8(&actor->class_id) && reader.u8(&actor->level) &&
+                   reader.u32(&actor->hp) && reader.u32(&actor->max_hp) &&
+                   reader.u32(&actor->mp) && reader.u32(&actor->max_mp) &&
+                   reader.u16(&actor->attack) && reader.u16(&actor->defense) &&
+                   reader.u16(&actor->agility) && reader.u16(&actor->luck) &&
+                   reader.u16(&actor->spirit) &&
+                   reader.u8(&actor->status_flags) &&
+                   reader.u16(&actor->resource) &&
+                   reader.bytes(actor->equipment.data(), actor->equipment.size()) &&
+                   reader.bytes(actor->bytes.data(), actor->bytes.size());
+          })) {
+    if (error != nullptr) *error = "truncated battle actor state";
+    return false;
+  }
+  for (auto& character : staged.characters_) {
+    if (!reader.bytes(character.data(), character.size())) {
+      if (error != nullptr) *error = "truncated character state";
+      return false;
+    }
+  }
+  for (auto& character : staged.character_sources_) {
+    if (!reader.bytes(character.data(), character.size())) {
+      if (error != nullptr) *error = "truncated character source state";
+      return false;
+    }
+  }
+
+  const auto read_bytes_vector = [&](std::vector<std::uint8_t>* values) {
+    std::uint32_t count = 0;
+    if (!reader.u32(&count) || count > 64u * 1024u * 1024u) return false;
+    values->resize(count);
+    return reader.bytes(values->data(), values->size());
+  };
+  if (!read_bytes_vector(&staged.battle_occupancy_) ||
+      !read_bytes_vector(&staged.battle_terrain_) ||
+      !read_bytes_vector(&staged.battle_move_cells_) ||
+      !read_bytes_vector(&staged.battle_move_costs_) ||
+      !read_bytes_vector(&staged.battle_attack_cells_) ||
+      !read_bytes_vector(&staged.battle_path_) || !reader.u32(&value_u32)) {
+    if (error != nullptr) *error = "truncated battlefield state";
+    return false;
+  }
+  staged.battle_path_offset_ = value_u32;
+  if (!reader.u32(&value_u32)) return false;
+  staged.battle_step_frame_ = value_u32;
+  if (!reader.i32(&staged.battle_hover_x_) ||
+      !reader.i32(&staged.battle_hover_y_) ||
+      !reader.i32(&staged.battle_hover_slot_) ||
+      !reader.i32(&staged.battle_selected_slot_) ||
+      !reader.i32(&staged.battle_phase_) ||
+      !reader.flag(&staged.battle_ai_active_) ||
+      !reader.i32(&staged.battle_ai_slot_) ||
+      !reader.i32(&staged.battle_ai_target_slot_) ||
+      !reader.i32(&staged.battle_ai_target_x_) ||
+      !reader.i32(&staged.battle_ai_target_y_) ||
+      !read_bytes_vector(&staged.battle_ai_order_) ||
+      !reader.u32(&value_u32)) {
+    if (error != nullptr) *error = "truncated battle interaction state";
+    return false;
+  }
+  staged.battle_ai_order_offset_ = value_u32;
+  if (!reader.i32(&staged.battle_round_) ||
+      !reader.i32(&staged.battle_camera_x_) ||
+      !reader.i32(&staged.battle_camera_y_) || !reader.u32(&value_u32) ||
+      value_u32 > 0x10000u) {
+    if (error != nullptr) *error = "invalid camera state";
+    return false;
+  }
+  staged.battle_camera_steps_.resize(value_u32);
+  for (auto& step : staged.battle_camera_steps_) {
+    if (!reader.i32(&step.x) || !reader.i32(&step.y)) return false;
+  }
+  if (!reader.u32(&value_u32)) return false;
+  staged.battle_camera_step_offset_ = value_u32;
+  if (!reader.flag(&staged.battle_camera_motion_active_) ||
+      !reader.i32(&staged.battle_origin_x_) ||
+      !reader.i32(&staged.battle_origin_y_) ||
+      !reader.u8(&staged.battle_origin_direction_) ||
+      !reader.u8(&staged.battle_attack_defender_direction_) ||
+      !reader.i32(&staged.battle_destination_x_) ||
+      !reader.i32(&staged.battle_destination_y_) ||
+      !reader.i32(&staged.battle_actor_draw_x_) ||
+      !reader.i32(&staged.battle_actor_draw_y_) ||
+      !reader.i32(&staged.battle_actor_frame_) ||
+      !reader.flag(&staged.battle_action_menu_visible_) ||
+      !reader.i32(&staged.battle_action_menu_x_) ||
+      !reader.i32(&staged.battle_action_menu_y_) ||
+      !reader.i32(&staged.battle_action_menu_hovered_) ||
+      !reader.i32(&staged.battle_action_menu_pressed_) ||
+      !reader.u32(&staged.battle_next_tick_ms_) ||
+      !reader.i32(&staged.battle_attack_root_slot_) ||
+      !reader.i32(&staged.battle_attack_attacker_slot_) ||
+      !reader.i32(&staged.battle_attack_target_slot_) ||
+      !reader.u32(&staged.battle_attack_damage_) ||
+      !reader.u32(&staged.battle_attack_mp_damage_) ||
+      !reader.flag(&staged.battle_attack_critical_) ||
+      !reader.u8(&staged.battle_attack_iteration_) ||
+      !reader.u8(&staged.battle_attack_counter_depth_) ||
+      !reader.flag(&staged.battle_attack_result_visible_) ||
+      !reader.u32(&staged.battle_attack_result_ms_) ||
+      !reader.u32(&staged.battle_attack_result_hold_ms_) ||
+      !reader.u32(&value_u32) || value_u32 > 0x100000u) {
+    if (error != nullptr) *error = "truncated battle action state";
+    return false;
+  }
+
+  staged.battle_attack_frames_.resize(value_u32);
+  for (auto& frame : staged.battle_attack_frames_) {
+    if (!reader.u8(&frame.step) || !reader.u8(&frame.attacker_visual) ||
+        !reader.i8(&frame.attacker_frame) ||
+        !reader.bytes(frame.attacker_flash.data(), frame.attacker_flash.size()) ||
+        !reader.u8(&frame.attacker_flash_count) ||
+        !reader.u8(&frame.defender_visual) ||
+        !reader.i8(&frame.defender_frame) ||
+        !reader.bytes(frame.defender_flash.data(), frame.defender_flash.size()) ||
+        !reader.u8(&frame.defender_flash_count) ||
+        !reader.flag(&frame.defender_critical_color) ||
+        !reader.i8(&frame.defender_offset_x) ||
+        !reader.i8(&frame.defender_offset_y) ||
+        !reader.u8(&frame.hold_ticks) || !reader.i16(&frame.sound) ||
+        !reader.flag(&frame.mark_target_injured)) {
+      if (error != nullptr) *error = "truncated attack presentation";
+      return false;
+    }
+  }
+  if (!reader.u32(&value_u32)) return false;
+  staged.battle_attack_frame_offset_ = value_u32;
+  if (!reader.i32(&staged.battle_attack_sound_serial_) ||
+      !reader.i32(&staged.battle_attack_sound_id_) ||
+      !reader.i32(&staged.battle_stat_settlement_serial_) ||
+      !reader.i32(&staged.battle_stat_settlement_slot_) ||
+      !reader.i32(&staged.battle_stat_settlement_hp_gain_) ||
+      !reader.i32(&staged.battle_stat_settlement_mp_gain_) ||
+      !reader.i32(&staged.battle_stat_settlement_unit_experience_) ||
+      !reader.i32(&staged.battle_stat_settlement_equipment0_experience_) ||
+      !reader.i32(&staged.battle_stat_settlement_equipment1_experience_) ||
+      !reader.i32(&staged.battle_removal_slot_) ||
+      !reader.i32(&staged.battle_removal_mode_) ||
+      !reader.u32(&value_u32) || value_u32 > 0x100000u) {
+    if (error != nullptr) *error = "truncated removal state";
+    return false;
+  }
+  staged.battle_removal_frames_.resize(value_u32);
+  for (auto& frame : staged.battle_removal_frames_) {
+    if (!reader.u8(&frame.kind) || !reader.u8(&frame.frame) ||
+        !reader.u8(&frame.height) ||
+        !reader.bytes(frame.flash.data(), frame.flash.size()) ||
+        !reader.u8(&frame.flash_count) || !reader.u8(&frame.opacity) ||
+        !reader.u8(&frame.hold_ticks) || !reader.i16(&frame.sound)) {
+      if (error != nullptr) *error = "truncated removal presentation";
+      return false;
+    }
+  }
+  if (!reader.u32(&value_u32)) return false;
+  staged.battle_removal_frame_offset_ = value_u32;
+  if (!reader.i32(&staged.battle_removal_sound_serial_) ||
+      !reader.i32(&staged.battle_removal_sound_id_) ||
+      !reader.u32(&staged.battle_attack_rng_state_) ||
+      !reader.u16(&staged.battle_width_) ||
+      !reader.u16(&staged.battle_height_) ||
+      !reader.i32(&staged.combat_scenario_)) {
+    if (error != nullptr) *error = "truncated battle globals";
+    return false;
+  }
+
+  for (auto& record : staged.scenario_records_) {
+    if (!reader.bytes(record.bytes.data(), record.bytes.size())) {
+      if (error != nullptr) *error = "truncated scenario records";
+      return false;
+    }
+  }
+  for (auto& value : staged.party_identities_) {
+    if (!reader.u32(&value)) return false;
+  }
+  for (auto& value : staged.forced_party_identities_) {
+    if (!reader.u32(&value)) return false;
+  }
+  for (auto& value : staged.excluded_party_identities_) {
+    if (!reader.u32(&value)) return false;
+  }
+  if (!reader.bytes(staged.setup_globals_.data(), staged.setup_globals_.size()) ||
+      !reader.bytes(staged.pre_battle_setup_.data(), staged.pre_battle_setup_.size()) ||
+      !reader.bytes(staged.scenario_config_.data(), staged.scenario_config_.size()) ||
+      !reader.i32(&staged.average_party_level_) ||
+      !reader.u8(&staged.scenario_level_byte_) ||
+      !reader.flag(&staged.party_selection_pending_)) {
+    if (error != nullptr) *error = "truncated scenario state";
+    return false;
+  }
+
+  if (!reader.u32(&value_u32) || value_u32 > 0x100000u) return false;
+  staged.effects_.resize(value_u32);
+  for (auto& effect : staged.effects_) {
+    if (!reader.u32(&effect.mode) || !reader.u32(&effect.actor_id) ||
+        !reader.u32(&effect.target_slot) || !reader.u8(&effect.kind) ||
+        !reader.u8(&effect.value) || !reader.u8(&effect.x0) ||
+        !reader.u8(&effect.y0) || !reader.u8(&effect.x1) ||
+        !reader.u8(&effect.y1) || !reader.u8(&effect.direction) ||
+        !reader.flag(&effect.area)) {
+      return false;
+    }
+  }
+  if (!reader.u32(&value_u32) || value_u32 > 0x100000u) return false;
+  staged.actions_.resize(value_u32);
+  for (auto& action : staged.actions_) {
+    if (!reader.u16(&action.unit_id) || !reader.u8(&action.action) ||
+        !reader.flag(&action.wait_before) || !reader.flag(&action.wait_after)) {
+      return false;
+    }
+  }
+  if (!reader.u32(&value_u32) || value_u32 > 0x100000u) return false;
+  staged.retirements_.resize(value_u32);
+  for (auto& retirement : staged.retirements_) {
+    if (!reader.u16(&retirement.actor_id) ||
+        !reader.u8(&retirement.parameter1) ||
+        !reader.u8(&retirement.parameter2) || !reader.u8(&retirement.x0) ||
+        !reader.u8(&retirement.y0) || !reader.u8(&retirement.x1) ||
+        !reader.u8(&retirement.y1) || !reader.u8(&retirement.direction) ||
+        !reader.flag(&retirement.area)) {
+      return false;
+    }
+  }
+  if (!reader.u32(&value_u32) || value_u32 > 0x100000u) return false;
+  staged.orientations_.resize(value_u32);
+  for (auto& orientation : staged.orientations_) {
+    if (!reader.u16(&orientation.dialog_id) ||
+        !reader.u16(&orientation.actor_id) || !reader.u8(&orientation.mode)) {
+      return false;
+    }
+    for (auto& flag_value : orientation.flags) {
+      if (!reader.flag(&flag_value)) return false;
+    }
+  }
+  if (!reader.string(&staged.scenario_text_) || !reader.u32(&value_u32) ||
+      value_u32 > 0x100000u) {
+    return false;
+  }
+  staged.dialogue_lines_.resize(value_u32);
+  for (auto& line : staged.dialogue_lines_) {
+    if (!reader.string(&line.speaker) || !reader.string(&line.text)) {
+      return false;
+    }
+  }
+  if (!reader.u32(&value_u32)) return false;
+  staged.dialogue_index_ = value_u32;
+  if (!reader.i32(&staged.dialogue_portrait_) ||
+      !reader.string(&staged.display_speaker_) || !reader.done()) {
+    if (error != nullptr) *error = "trailing or truncated save state";
+    return false;
+  }
+
+  *this = std::move(staged);
+  if (error != nullptr) error->clear();
+  return true;
+}
+
+}  // namespace caocao::game

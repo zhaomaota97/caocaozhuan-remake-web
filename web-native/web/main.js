@@ -170,6 +170,64 @@ function playSound(path) {
   });
 }
 
+const SAVE_DATABASE = "caocao-remake-web";
+const SAVE_STORE = "native-saves";
+
+function openSaveDatabase() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(SAVE_DATABASE, 1);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains(SAVE_STORE)) {
+        request.result.createObjectStore(SAVE_STORE);
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function readSaveSlot(database, slot) {
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction(SAVE_STORE, "readonly");
+    const request = transaction.objectStore(SAVE_STORE).get(slot);
+    request.onsuccess = () => resolve(request.result?.bytes ?? null);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function writeSaveSlot(database, slot, bytes) {
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction(SAVE_STORE, "readwrite");
+    transaction.objectStore(SAVE_STORE).put({
+      bytes,
+      savedAt: Date.now(),
+    }, slot);
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error);
+  });
+}
+
+function decodeSaveHeader(bytes) {
+  if (!(bytes instanceof Uint8Array) || bytes.length < 18 ||
+      bytes[0] !== 0x43 || bytes[1] !== 0x43 ||
+      bytes[2] !== 0x57 || bytes[3] !== 0x53) {
+    return null;
+  }
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (view.getUint16(4, true) !== 1) return null;
+  const titleLength = view.getUint16(14, true);
+  const battleNameLength = view.getUint16(16, true);
+  const battleNameOffset = 18 + titleLength;
+  if (battleNameOffset + battleNameLength > bytes.length) return null;
+  return {
+    mode: bytes[6],
+    level: bytes[7],
+    mapId: bytes[8],
+    turn: view.getUint32(10, true),
+    battleName: bytes.slice(battleNameOffset, battleNameOffset + battleNameLength),
+  };
+}
+
 function pollAudio(engine) {
   while (engine._cc_engine_take_audio()) {
     const type = engine._cc_engine_audio_type();
@@ -371,6 +429,71 @@ async function start() {
   engine._cc_engine_reset(performance.now());
   await loadStory(engine, "R_00.eex");
   const nativeScene = await loadNativeScene(engine);
+  const saveDatabase = await openSaveDatabase();
+  let saveRows = Array(10).fill(null);
+  const refreshSaveRows = async () => {
+    saveRows = await Promise.all(Array.from({ length: 10 }, async (_, slot) => {
+      try {
+        return decodeSaveHeader(await readSaveSlot(saveDatabase, slot));
+      } catch {
+        return null;
+      }
+    }));
+    canvas.dataset.saveSlots = saveRows.map((row) => row ? "1" : "0").join("");
+  };
+  await refreshSaveRows();
+
+  const captureSaveState = () => {
+    if (engine._cc_engine_story_save_state() === 0) {
+      throw new Error(engine.UTF8ToString(engine._cc_engine_story_error()));
+    }
+    const pointer = engine._cc_engine_story_save_state_data();
+    const size = engine._cc_engine_story_save_state_size();
+    if (!pointer || size <= 0) throw new Error("empty save state");
+    return engine.HEAPU8.slice(pointer, pointer + size);
+  };
+
+  const restoreSaveState = (bytes) => {
+    const pointer = engine._malloc(bytes.length);
+    try {
+      engine.HEAPU8.set(bytes, pointer);
+      if (engine._cc_engine_story_load_state(pointer, bytes.length) === 0) {
+        throw new Error(engine.UTF8ToString(engine._cc_engine_story_error()));
+      }
+    } finally {
+      engine._free(pointer);
+    }
+  };
+
+  const handleCommand = (command) => {
+    if (command === 0) return Promise.resolve(false);
+    canvas.dataset.command = String(command);
+    if (command !== 101 && command !== 102) return Promise.resolve(true);
+    const slot = engine._cc_engine_pending_save_slot();
+    if (slot < 0 || slot >= 10) {
+      canvas.dataset.saveError = "invalid-slot";
+      return Promise.resolve(true);
+    }
+    return (async () => {
+      try {
+        if (command === 101) {
+          await writeSaveSlot(saveDatabase, slot, captureSaveState());
+          engine._cc_engine_complete_save(1);
+          canvas.dataset.saveResult = `saved:${slot}`;
+        } else {
+          const bytes = await readSaveSlot(saveDatabase, slot);
+          if (!bytes) throw new Error("保存槽为空");
+          restoreSaveState(bytes);
+          canvas.dataset.saveResult = `loaded:${slot}`;
+        }
+        await refreshSaveRows();
+      } catch (error) {
+        canvas.dataset.saveError = String(error);
+        engine._cc_engine_complete_save(0);
+      }
+      return true;
+    })();
+  };
 
   const imagePaths = [
     "assets/native/logo12.png",
@@ -453,7 +576,7 @@ async function start() {
       engine._cc_engine_hovered_menu(),
       engine._cc_engine_pressed_menu(),
     );
-    drawNativeDialog(context, engine, nativeScene);
+    drawNativeDialog(context, engine, nativeScene, saveRows);
     canvas.dataset.stage = STAGE_NAMES[engine._cc_engine_stage()] ?? "unknown";
     canvas.dataset.storyDialogue = String(engine._cc_engine_story_dialogue_visible());
     canvas.dataset.storyOpcode = String(engine._cc_engine_story_unsupported_opcode());
@@ -497,7 +620,7 @@ async function start() {
     engine._cc_engine_set_pointer(point.x, point.y);
     engine._cc_engine_pointer_down();
   });
-  canvas.addEventListener("pointerup", (event) => {
+  canvas.addEventListener("pointerup", async (event) => {
     if (event.button !== 0) {
       return;
     }
@@ -506,7 +629,7 @@ async function start() {
     engine._cc_engine_pointer_up();
     const command = engine._cc_engine_take_command();
     if (command !== 0) {
-      canvas.dataset.command = String(command);
+      await handleCommand(command);
     } else if (engine._cc_engine_stage() === 4 &&
                engine._cc_engine_native_dialog_visible() === 0) {
       engine._cc_engine_story_advance();
@@ -541,7 +664,7 @@ async function start() {
     if (engine._cc_engine_key_down(virtualKey)) {
       event.preventDefault();
       const command = engine._cc_engine_take_command();
-      if (command !== 0) canvas.dataset.command = String(command);
+      if (command !== 0) void handleCommand(command);
     }
   });
   canvas.addEventListener("wheel", (event) => event.preventDefault(), { passive: false });
