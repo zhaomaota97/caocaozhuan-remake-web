@@ -2088,6 +2088,29 @@ std::int32_t cc_engine_story_battle_strategy_invalid_reason() noexcept {
   return g_application.story().battle_strategy_invalid_reason();
 }
 
+std::int32_t cc_engine_story_battle_strategy_result_serial() noexcept {
+  return g_application.story().battle_strategy_result_serial();
+}
+
+std::int32_t cc_engine_story_battle_strategy_result_target_count() noexcept {
+  return g_application.story().battle_strategy_result_target_count();
+}
+
+std::int32_t cc_engine_story_battle_strategy_result_target_slot(
+    std::int32_t index) noexcept {
+  return g_application.story().battle_strategy_result_target_slot(index);
+}
+
+std::int32_t cc_engine_story_battle_strategy_result_hp_delta(
+    std::int32_t index) noexcept {
+  return g_application.story().battle_strategy_result_hp_delta(index);
+}
+
+std::int32_t cc_engine_story_battle_strategy_result_mp_delta(
+    std::int32_t index) noexcept {
+  return g_application.story().battle_strategy_result_mp_delta(index);
+}
+
 std::int32_t cc_engine_story_battle_strategy_target_cell(
     std::int32_t index) noexcept {
   return g_application.story().battle_strategy_target_cell(index);

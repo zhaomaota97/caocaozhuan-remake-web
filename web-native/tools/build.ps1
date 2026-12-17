@@ -50,6 +50,11 @@ Copy-Item -LiteralPath (Join-Path $repositoryRoot 'data\mappings\native-ui-templ
   '-Wl,--export=cc_engine_story_battle_strategy_invalid_serial' `
   '-Wl,--export=cc_engine_story_battle_strategy_invalid_sound_id' `
   '-Wl,--export=cc_engine_story_battle_strategy_invalid_reason' `
+  '-Wl,--export=cc_engine_story_battle_strategy_result_serial' `
+  '-Wl,--export=cc_engine_story_battle_strategy_result_target_count' `
+  '-Wl,--export=cc_engine_story_battle_strategy_result_target_slot' `
+  '-Wl,--export=cc_engine_story_battle_strategy_result_hp_delta' `
+  '-Wl,--export=cc_engine_story_battle_strategy_result_mp_delta' `
   '-Wl,--export=cc_engine_story_battle_strategy_target_cell' `
   '-Wl,--export=cc_engine_story_load_pmap' `
   '-Wl,--export=cc_engine_story_map_effect_count' `

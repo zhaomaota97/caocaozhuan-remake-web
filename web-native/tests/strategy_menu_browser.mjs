@@ -102,10 +102,21 @@ async function selectStrategyActor(page) {
   const strategySource = await page.evaluate(() => {
     const { engine, render } = window.caocaoWebTarget;
     let slot = -1;
+    let bestDistance = Number.POSITIVE_INFINITY;
     for (let index = 0; index < engine._cc_engine_story_battle_actor_count(); index += 1) {
-      if (engine._cc_engine_story_battle_actor_status(index) === 2) {
-        slot = index;
-        break;
+      if (index >= 0x23 ||
+          engine._cc_engine_story_battle_actor_status(index) !== 2) continue;
+      const x = engine._cc_engine_story_battle_actor_x(index);
+      const y = engine._cc_engine_story_battle_actor_y(index);
+      for (let target = 0x23;
+           target < engine._cc_engine_story_battle_actor_count(); target += 1) {
+        if (engine._cc_engine_story_battle_actor_status(target) !== 2) continue;
+        const distance = Math.abs(x - engine._cc_engine_story_battle_actor_x(target)) +
+          Math.abs(y - engine._cc_engine_story_battle_actor_y(target));
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          slot = index;
+        }
       }
     }
     if (slot < 0) return null;
@@ -318,8 +329,6 @@ try {
   assert.equal(detail.secondary, 'detail');
   assert.ok(detail.x >= 0 && detail.x <= 640 - 269, JSON.stringify(detail));
   assert.ok(detail.y >= 0 && detail.y <= 440 - 222, JSON.stringify(detail));
-  await page.screenshot({ path: 'test-results/strategy-detail.png' });
-
   const confirm = await strategyDetailConfirmPoint(page);
   await page.mouse.move(confirm.x, confirm.y);
   await page.waitForTimeout(30);
@@ -553,8 +562,128 @@ try {
     };
   });
   assert.deepEqual(cancelled, { strategy: 0, actionMenu: 1, selected: -1 });
+
+  // Re-enter targeting and execute a real legal target. This covers the shared
+  // core result ABI rather than only the menu presentation state.
+  await page.waitForTimeout(550);
+  await page.mouse.click(strategyPoint.x, strategyPoint.y);
+  await page.waitForTimeout(60);
+  const resultRow = opened.effectIds.findIndex((effectId) => effectId <= 0x13);
+  assert.ok(resultRow >= 0, JSON.stringify(opened.effectIds));
+  const resultRowPoint = await strategyRowPoint(page, resultRow);
+  await page.mouse.click(resultRowPoint.x, resultRowPoint.y);
+  await page.waitForTimeout(40);
+
+  const beforeResult = await page.evaluate(({ effectId }) => {
+    const { engine, render } = window.caocaoWebTarget;
+    render();
+    const width = engine._cc_engine_story_battle_width();
+    const height = engine._cc_engine_story_battle_height();
+    const actorSlot = engine._cc_engine_story_battle_strategy_menu_actor_slot();
+    const actorAffiliation = actorSlot;
+    const relation = engine._cc_engine_story_battle_strategy_target_relation();
+    const terrainEligible = (marker) => {
+      if (effectId > 0x13) return true;
+      if (effectId <= 4) {
+        return [0, 1, 2, 8, 0x10, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18]
+          .includes(marker);
+      }
+      if (effectId <= 9) return marker >= 7 && (marker <= 10 || marker === 13);
+      if (effectId <= 14) return [0, 1, 3, 4, 7, 8, 9, 10, 13].includes(marker);
+      return marker === 3 || marker === 4;
+    };
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        const index = y * width + x;
+        if (engine._cc_engine_story_battle_strategy_target_cell(index) === 0) continue;
+        const targetSlot = engine._cc_engine_story_battle_occupancy(index);
+        if (targetSlot < 0 || targetSlot === 0xff || targetSlot === actorSlot) continue;
+        if (engine._cc_engine_story_battle_actor_status(targetSlot) !== 2) continue;
+        if (engine._cc_engine_story_battle_actor_hp(targetSlot) === 0) continue;
+        const targetAffiliation = targetSlot;
+        const sameSide = (actorAffiliation < 0x23) === (targetAffiliation < 0x23);
+        if (relation === 0 && sameSide) continue;
+        if (relation === 1 && !sameSide) continue;
+        if (!terrainEligible(engine._cc_engine_story_battle_actor_terrain(targetSlot))) {
+          continue;
+        }
+        return {
+          x,
+          y,
+          actorSlot,
+          targetSlot,
+          serial: engine._cc_engine_story_battle_strategy_result_serial(),
+          invalidSerial: engine._cc_engine_story_battle_strategy_invalid_serial(),
+          actorMp: engine._cc_engine_story_battle_actor_mp(actorSlot),
+          targetHp: engine._cc_engine_story_battle_actor_hp(targetSlot),
+        };
+      }
+    }
+    return null;
+  }, { effectId: opened.effectIds[resultRow] });
+  assert.ok(beforeResult, JSON.stringify({ actor, opened, resultRow }));
+
+  await page.evaluate(({ actorSlot, targetSlot, effectId }) => {
+    const { engine } = window.caocaoWebTarget;
+    const actorMaxHp = engine._cc_engine_story_battle_actor_max_hp(actorSlot);
+    const actorMaxMp = engine._cc_engine_story_battle_actor_max_mp(actorSlot);
+    const targetMaxHp = engine._cc_engine_story_battle_actor_max_hp(targetSlot);
+    engine._cc_engine_story_battle_test_set_actor_hp(actorSlot, Math.max(1, actorMaxHp - 1));
+    engine._cc_engine_story_battle_test_set_actor_mp(actorSlot, Math.max(999, actorMaxMp));
+    engine._cc_engine_story_battle_test_set_actor_hp(targetSlot, Math.max(1, targetMaxHp - 1));
+    engine._cc_engine_story_battle_test_set_actor_agility(actorSlot, 400);
+    engine._cc_engine_story_battle_test_set_actor_agility(targetSlot, 0);
+    if (effectId === 0x39) {
+      const bytes = Uint8Array.from(
+        { length: 0x24 },
+        (_, offset) => engine._cc_engine_story_battle_test_actor_byte(targetSlot, offset),
+      );
+      bytes[5] = 1;
+      bytes[0x0d] &= ~0x80;
+      bytes[0x1e] |= 2;
+      const pointer = engine._malloc(bytes.length);
+      engine.HEAPU8.set(bytes, pointer);
+      engine._cc_engine_story_battle_test_set_actor_bytes(targetSlot, pointer, bytes.length);
+      engine._free(pointer);
+    }
+  }, { ...beforeResult, effectId: opened.effectIds[resultRow] });
+
+  const resultPoint = await battleCellPoint(page, beforeResult.x, beforeResult.y);
+  await page.mouse.click(resultPoint.x, resultPoint.y);
+  await page.waitForTimeout(80);
+  const result = await page.evaluate(({ actorSlot, targetSlot }) => {
+    const { engine } = window.caocaoWebTarget;
+    const count = engine._cc_engine_story_battle_strategy_result_target_count();
+    return {
+      serial: engine._cc_engine_story_battle_strategy_result_serial(),
+      count,
+      slots: Array.from(
+        { length: count },
+        (_, index) => engine._cc_engine_story_battle_strategy_result_target_slot(index),
+      ),
+      hpDeltas: Array.from(
+        { length: count },
+        (_, index) => engine._cc_engine_story_battle_strategy_result_hp_delta(index),
+      ),
+      mpDeltas: Array.from(
+        { length: count },
+        (_, index) => engine._cc_engine_story_battle_strategy_result_mp_delta(index),
+      ),
+      actorMp: engine._cc_engine_story_battle_actor_mp(actorSlot),
+      targetHp: engine._cc_engine_story_battle_actor_hp(targetSlot),
+      targeting: engine._cc_engine_story_battle_strategy_target_active(),
+      invalidSerial: engine._cc_engine_story_battle_strategy_invalid_serial(),
+      invalidReason: engine._cc_engine_story_battle_strategy_invalid_reason(),
+    };
+  }, beforeResult);
+  assert.equal(result.serial, beforeResult.serial + 1, JSON.stringify(result));
+  assert.ok(result.count > 0, JSON.stringify(result));
+  assert.ok(result.slots.includes(beforeResult.targetSlot), JSON.stringify(result));
+  assert.ok(result.actorMp <= beforeResult.actorMp, JSON.stringify(result));
+  assert.equal(result.targeting, 0, JSON.stringify(result));
+  assert.equal(result.invalidSerial, beforeResult.invalidSerial, JSON.stringify(result));
   assert.deepEqual(pageErrors, []);
-  console.log('PASS: native strategy menu opens resources 282/285, owns hover/selection and restores action menu');
+  console.log('PASS: native strategy menu, target selection and shared-core result settlement');
 } finally {
   await browser.close();
 }

@@ -873,6 +873,18 @@ class StoryRuntime {
   std::int32_t battle_strategy_invalid_reason() const noexcept {
     return battle_strategy_invalid_reason_;
   }
+  std::int32_t battle_strategy_result_serial() const noexcept {
+    return battle_strategy_result_serial_;
+  }
+  std::int32_t battle_strategy_result_target_count() const noexcept {
+    return static_cast<std::int32_t>(battle_strategy_result_slots_.size());
+  }
+  std::int32_t battle_strategy_result_target_slot(
+      std::int32_t index) const noexcept;
+  std::int32_t battle_strategy_result_hp_delta(
+      std::int32_t index) const noexcept;
+  std::int32_t battle_strategy_result_mp_delta(
+      std::int32_t index) const noexcept;
   std::int32_t battle_strategy_target_cell(std::int32_t index) const noexcept;
   std::uint32_t scenario_record_unit_id(std::int32_t index) const noexcept;
   std::uint32_t party_identity(std::int32_t index) const noexcept;
@@ -1189,6 +1201,33 @@ class StoryRuntime {
   bool select_battle_strategy_target(std::int32_t x, std::int32_t y) noexcept;
   void update_battle_strategy_target_hover(std::int32_t client_x,
                                            std::int32_t client_y) noexcept;
+  bool execute_battle_strategy_effect(std::int32_t owner_slot,
+                                      std::int32_t target_slot,
+                                      std::int32_t effect_id) noexcept;
+  bool battle_effect_terrain_eligible(std::int32_t effect_id,
+                                      std::int32_t target_slot) const noexcept;
+  bool battle_effect_target_eligible(std::int32_t owner_slot,
+                                     std::int32_t target_slot,
+                                     std::int32_t effect_id) const noexcept;
+  std::int32_t battle_effect_status_group(
+      std::int32_t effect_id, std::int32_t target_slot) const noexcept;
+  std::vector<std::int32_t> battle_effect_target_slots(
+      std::int32_t owner_slot, std::int32_t target_slot,
+      std::int32_t effect_id) const noexcept;
+  std::uint32_t battle_effect_accuracy(std::int32_t owner_slot,
+                                       std::int32_t target_slot,
+                                       std::int32_t effect_id) noexcept;
+  std::uint32_t battle_effect_magnitude(std::int32_t owner_slot,
+                                        std::int32_t target_slot,
+                                        std::int32_t effect_id) noexcept;
+  std::uint32_t battle_effect_power(std::int32_t slot,
+                                    std::int32_t attribute) const noexcept;
+  std::uint32_t battle_equipment_attribute_total(
+      std::int32_t slot, std::int32_t attribute) const noexcept;
+  void write_battle_actor_hp(std::int32_t slot,
+                             std::uint32_t value) noexcept;
+  void write_battle_actor_mp(std::int32_t slot,
+                             std::uint32_t value) noexcept;
   void prepare_battle_action_menu() noexcept;
   void cancel_battle_interaction() noexcept;
   void begin_battle_attack(std::int32_t target_slot) noexcept;
@@ -1221,6 +1260,7 @@ class StoryRuntime {
   void begin_battle_removal_animation() noexcept;
   void advance_battle_removal_camera() noexcept;
   void finish_battle_removal() noexcept;
+  bool start_next_battle_strategy_removal() noexcept;
   void retire_battle_actor(std::int32_t slot) noexcept;
   void finish_battle_action(std::int32_t acted_slot) noexcept;
   bool execute_scenario_battle_outcome() noexcept;
@@ -1587,6 +1627,10 @@ class StoryRuntime {
   std::int32_t battle_strategy_invalid_serial_{0};
   std::int32_t battle_strategy_invalid_sound_id_{-1};
   std::int32_t battle_strategy_invalid_reason_{0};
+  std::int32_t battle_strategy_result_serial_{0};
+  std::vector<std::int32_t> battle_strategy_result_slots_;
+  std::vector<std::int32_t> battle_strategy_result_hp_deltas_;
+  std::vector<std::int32_t> battle_strategy_result_mp_deltas_;
   std::int32_t pointer_x_{0};
   std::int32_t pointer_y_{0};
   std::uint32_t battle_next_tick_ms_{0};
@@ -1628,6 +1672,9 @@ class StoryRuntime {
   std::size_t battle_removal_frame_offset_{0};
   std::int32_t battle_removal_sound_serial_{0};
   std::int32_t battle_removal_sound_id_{-1};
+  std::vector<std::int32_t> battle_strategy_removal_slots_;
+  std::size_t battle_strategy_removal_index_{0};
+  std::int32_t battle_strategy_removal_acted_slot_{-1};
   std::uint32_t battle_attack_rng_state_{0};
   std::uint16_t battle_width_{0};
   std::uint16_t battle_height_{0};

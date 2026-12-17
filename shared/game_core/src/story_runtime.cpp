@@ -2027,7 +2027,7 @@ std::uint32_t StoryRuntime::battle_random_draw() noexcept {
 }
 
 bool StoryRuntime::battle_random_chance(std::uint32_t percent) noexcept {
-  return percent > 1 ? battle_random_draw() % 100 < percent : false;
+  return percent != 0 && battle_random_draw() % 100 < percent;
 }
 
 std::uint32_t StoryRuntime::battle_attack_chance(
@@ -2844,6 +2844,33 @@ std::int32_t StoryRuntime::battle_strategy_target_cell(
   return battle_strategy_target_cells_[static_cast<std::size_t>(index)] != 0 ? 1 : 0;
 }
 
+std::int32_t StoryRuntime::battle_strategy_result_target_slot(
+    std::int32_t index) const noexcept {
+  return index >= 0 &&
+                 index < static_cast<std::int32_t>(
+                             battle_strategy_result_slots_.size())
+             ? battle_strategy_result_slots_[static_cast<std::size_t>(index)]
+             : -1;
+}
+
+std::int32_t StoryRuntime::battle_strategy_result_hp_delta(
+    std::int32_t index) const noexcept {
+  return index >= 0 &&
+                 index < static_cast<std::int32_t>(
+                             battle_strategy_result_hp_deltas_.size())
+             ? battle_strategy_result_hp_deltas_[static_cast<std::size_t>(index)]
+             : 0;
+}
+
+std::int32_t StoryRuntime::battle_strategy_result_mp_delta(
+    std::int32_t index) const noexcept {
+  return index >= 0 &&
+                 index < static_cast<std::int32_t>(
+                             battle_strategy_result_mp_deltas_.size())
+             ? battle_strategy_result_mp_deltas_[static_cast<std::size_t>(index)]
+             : 0;
+}
+
 std::int32_t StoryRuntime::battle_strategy_menu_effect_id(
     std::int32_t index) const noexcept {
   if (index < 0 ||
@@ -3129,6 +3156,701 @@ void StoryRuntime::update_battle_strategy_target_hover(
   }
 }
 
+bool StoryRuntime::battle_effect_terrain_eligible(
+    std::int32_t effect_id, std::int32_t target_slot) const noexcept {
+  const auto effect = static_cast<std::uint8_t>(effect_id & 0xff);
+  if (effect > 0x13) return true;
+  const auto marker = battle_actor_terrain(target_slot);
+  if (effect <= 4) {
+    switch (marker) {
+      case 0: case 1: case 2: case 8:
+      case 0x10: case 0x12: case 0x13: case 0x14:
+      case 0x15: case 0x16: case 0x17: case 0x18:
+        return true;
+      default: return false;
+    }
+  }
+  if (effect <= 9) return marker >= 7 && (marker <= 10 || marker == 13);
+  if (effect <= 14) {
+    switch (marker) {
+      case 0: case 1: case 3: case 4:
+      case 7: case 8: case 9: case 10: case 13:
+        return true;
+      default: return false;
+    }
+  }
+  return marker == 3 || marker == 4;
+}
+
+std::int32_t StoryRuntime::battle_effect_status_group(
+    std::int32_t effect_id, std::int32_t target_slot) const noexcept {
+  if (target_slot < 0 ||
+      target_slot >= static_cast<std::int32_t>(battle_actors_.size())) return 3;
+  const auto& target = battle_actors_[target_slot];
+  switch (effect_id & 0xff) {
+    case 0x17: case 0x18: case 0x31: case 0x32: return target.bytes[0x1b];
+    case 0x19: case 0x1a: case 0x33: case 0x34: return target.bytes[0x1c];
+    case 0x1b: case 0x1c: case 0x35: case 0x36:
+      return target.bytes[5] >= 0x23 ? target.bytes[0x1a] : target.bytes[0x18];
+    case 0x1d: case 0x1e: case 0x37: case 0x38: return target.bytes[0x19];
+    case 0x30: return target.bytes[0x1d];
+    default: return 3;
+  }
+}
+
+bool StoryRuntime::battle_effect_target_eligible(
+    std::int32_t owner_slot, std::int32_t target_slot,
+    std::int32_t effect_id) const noexcept {
+  if (owner_slot < 0 || target_slot < 0 ||
+      owner_slot >= static_cast<std::int32_t>(battle_actors_.size()) ||
+      target_slot >= static_cast<std::int32_t>(battle_actors_.size())) return false;
+  const auto& owner = battle_actors_[owner_slot];
+  const auto& target = battle_actors_[target_slot];
+  const auto effect = static_cast<std::uint8_t>(effect_id & 0xff);
+  const auto active = owner.bytes[0x0e] != 7;
+  const auto flags = target.bytes[0x1e];
+  if (effect <= 0x13) return battle_effect_terrain_eligible(effect, target_slot);
+  if (effect == 20) return !(active && owner.hp == owner.max_hp);
+  if (effect == 22) return !(active && owner.mp == owner.max_mp);
+  if (effect >= 23 && effect <= 30) {
+    return !(active && battle_effect_status_group(effect, target_slot) == 2);
+  }
+  if (effect == 31 || effect == 32) return !(active && (flags & 8) != 0);
+  if (effect == 33 || effect == 34) return !(active && (flags & 16) != 0);
+  if (effect == 35 || effect == 36) return !(active && (flags & 2) != 0);
+  if (effect == 37) return !(active && (flags & 4) != 0);
+  if (effect == 0x39) {
+    if (owner_slot == target_slot) return false;
+    if (active && (flags & 4) == 0 && (flags & 2) == 0) return false;
+    if (active && target.bytes[5] == 0) return false;
+    return true;
+  }
+  if (effect >= 40 && effect <= 43) {
+    return !(active && target.hp == target.max_hp);
+  }
+  if (effect >= 44 && effect <= 45) return target.mp != target.max_mp;
+  if (effect == 46 || effect == 47) return !(active && target.bytes[0x1e] == 0);
+  if (effect >= 49 && effect <= 56) {
+    return !(active && battle_effect_status_group(effect, target_slot) > 3);
+  }
+  if (effect == 61) {
+    return !(active && battle_effect_status_group(0x35, target_slot) > 3);
+  }
+  return true;
+}
+
+std::uint32_t StoryRuntime::battle_equipment_attribute_total(
+    std::int32_t slot, std::int32_t attribute) const noexcept {
+  if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size()) ||
+      attribute < 0 || attribute > 8) return 0;
+  const auto& actor = battle_actors_[slot];
+  return character_equipment_attribute(
+      characters_[actor.unit_id & 0x1ff],
+      static_cast<std::uint8_t>(attribute));
+}
+
+std::uint32_t StoryRuntime::battle_effect_power(
+    std::int32_t slot, std::int32_t attribute) const noexcept {
+  if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size()) ||
+      attribute < 0 || attribute > 4) return 0;
+  const auto& actor = battle_actors_[slot];
+  std::uint32_t base = 0;
+  switch (attribute) {
+    case 0: base = actor.attack; break;
+    case 1: base = actor.defense; break;
+    case 2: base = actor.agility; break;
+    case 3: base = actor.luck; break;
+    default: base = actor.spirit; break;
+  }
+  base = std::min<std::uint32_t>(base, 400);
+  const auto state_byte = actor.bytes[0x18 + attribute];
+  if (state_byte < 3) return std::min<std::uint32_t>(400, base * 7 / 10);
+  if (state_byte == 3) return std::min<std::uint32_t>(400, base);
+  return std::min<std::uint32_t>(400, base * 12 / 10);
+}
+
+void StoryRuntime::write_battle_actor_hp(std::int32_t slot,
+                                         std::uint32_t value) noexcept {
+  if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size())) return;
+  auto& actor = battle_actors_[slot];
+  actor.hp = std::min(value, actor.max_hp);
+  for (std::size_t index = 0; index < 4; ++index) {
+    actor.bytes[0x10 + index] = static_cast<std::uint8_t>(actor.hp >> (index * 8));
+  }
+}
+
+void StoryRuntime::write_battle_actor_mp(std::int32_t slot,
+                                         std::uint32_t value) noexcept {
+  if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size())) return;
+  auto& actor = battle_actors_[slot];
+  actor.mp = std::min(value, actor.max_mp);
+  for (std::size_t index = 0; index < 4; ++index) {
+    actor.bytes[0x14 + index] = static_cast<std::uint8_t>(actor.mp >> (index * 8));
+  }
+}
+
+std::uint32_t StoryRuntime::battle_effect_accuracy(
+    std::int32_t owner_slot, std::int32_t target_slot,
+    std::int32_t effect_id) noexcept {
+  if (!battle_effect_target_eligible(owner_slot, target_slot, effect_id)) return 0;
+  const auto effect = static_cast<std::uint8_t>(effect_id & 0xff);
+  const auto& target = battle_actors_[target_slot];
+  if ((target.bytes[0x1e] & 8) != 0 && effect != 9 && effect != 0x15) return 100;
+  const auto first = battle_effect_power(owner_slot, 2) +
+                     battle_effect_power(owner_slot, 4);
+  const auto second = battle_effect_power(target_slot, 2) +
+                      battle_effect_power(target_slot, 4);
+  std::uint32_t chance = 0;
+  if (first >= second * 2) {
+    chance = 100;
+  } else if (first < second) {
+    if (first < (second >> 1)) {
+      const auto divisor = std::max<std::uint32_t>(1, second / 3);
+      chance = (first > divisor ? (first - divisor) * 0x1e / divisor : 0) + 0x1e;
+    } else {
+      const auto divisor = std::max<std::uint32_t>(1, second >> 1);
+      chance = (first > divisor ? (first - divisor) * 0x1e / divisor : 0) + 0x3c;
+    }
+  } else {
+    chance = second == 0 ? 100 : (first - second) * 10 / second + 0x5a;
+  }
+  if (battle_actor_has_equipment_category(owner_slot, 0x34)) {
+    chance = std::min<std::uint32_t>(100, chance + battle_attack_modifier(owner_slot, 0x34));
+  }
+  if (battle_actor_has_equipment_category(target_slot, 0x36)) {
+    const auto reduction = battle_attack_modifier(target_slot, 0x36);
+    chance = chance > reduction ? chance - reduction : 0;
+  }
+  if (battle_actor_has_equipment_category(target_slot, 0x37)) {
+    const auto reduction = battle_attack_modifier(target_slot, 0x37);
+    chance = chance > reduction ? chance - reduction : 0;
+  }
+  switch (effect) {
+    case 1: case 2: case 6: case 7: case 0x0b: case 0x0d: case 0x0e:
+    case 0x10: case 0x16: case 0x17: case 0x19: case 0x21:
+    case 0x32: case 0x34: chance = chance * 9 / 10; break;
+    case 3: case 8: case 0x12: case 0x18: case 0x1a: case 0x1b:
+    case 0x1d: case 0x1f: case 0x22: case 0x23: case 0x25:
+    case 0x36: case 0x38: chance = chance * 4 / 5; break;
+    case 4: case 0x14: case 0x1c: case 0x1e: case 0x24: chance = chance * 3 / 5; break;
+    case 9: case 0x15:
+      if (target.bytes[4] != 0 &&
+          target.unit_id != battle_actors_[owner_slot].unit_id) {
+        chance = effect == 9 ? chance / 3 : chance >> 1;
+      } else chance = 0;
+      break;
+    case 0x20: chance >>= 1; break;
+    case 0x26: case 0x27: case 0x28: case 0x29: case 0x2a:
+    case 0x2b: case 0x2c: case 0x2d: case 0x30: case 0x35:
+    case 0x37: case 0x39: case 0x43: chance = 100; break;
+    case 0x2e: chance = target.bytes[0x1e] != 0 ? 100 : 0; break;
+    case 0x2f: chance = target.bytes[0x1e] != 0 ? chance * 9 / 10 : 0; break;
+    default: break;
+  }
+  if (effect == 0x14) {
+    const auto& actor = battle_actors_[owner_slot];
+    const auto movement = actor.class_id < 0x27 ? actor.class_id / 3
+                          : actor.class_id < 0x35 ? actor.class_id - 0x1a : 27;
+    if (movement == 0x0c) chance = (chance * 3) >> 1;
+  }
+  return std::min<std::uint32_t>(100, chance);
+}
+
+std::uint32_t StoryRuntime::battle_effect_magnitude(
+    std::int32_t owner_slot, std::int32_t target_slot,
+    std::int32_t effect_id) noexcept {
+  const auto effect = static_cast<std::uint8_t>(effect_id & 0xff);
+  if (target_slot < 0 ||
+      target_slot >= static_cast<std::int32_t>(battle_actors_.size())) return 0;
+  const auto& target = battle_actors_[target_slot];
+  const auto maximum = effect == 22 ? target.mp : target.hp;
+  std::uint32_t result = 0;
+  const auto magnitude_effect =
+      effect <= 21 || effect == 22 || effect == 33 || effect == 34 ||
+      effect == 35 || effect == 36 || effect == 38 || effect == 64 ||
+      effect == 65;
+  if (magnitude_effect &&
+      (effect >= 20 || battle_effect_terrain_eligible(effect, target_slot))) {
+    if (effect == 9 || effect == 21) {
+      result = target.hp;
+    } else {
+      const auto attack = std::min<std::uint32_t>(battle_effect_power(owner_slot, 0), 400);
+      const auto defend = std::min<std::uint32_t>(battle_effect_power(target_slot, 1), 400);
+      std::int32_t value = static_cast<std::int32_t>(battle_actors_[owner_slot].level) + 25;
+      value = attack < defend
+                  ? std::max<std::int32_t>(0, value -
+                        static_cast<std::int32_t>((defend - attack) / 3))
+                  : value + static_cast<std::int32_t>((attack - defend) / 3);
+      std::uint32_t coefficient = 0;
+      switch (effect) {
+        case 0: case 3: case 5: case 8: case 11: case 15: case 17:
+        case 20: case 33: case 64: coefficient = 7; break;
+        case 1: case 4: case 6: case 16: case 18: coefficient = 9; break;
+        case 2: case 7: case 10: case 13: case 22: case 35: coefficient = 5; break;
+        case 12: case 34: coefficient = 4; break;
+        case 14: case 36: coefficient = 2; break;
+        case 19: case 38: coefficient = 12; break;
+        case 65: coefficient = 10; break;
+        default: coefficient = 0; break;
+      }
+      value = value * static_cast<std::int32_t>(coefficient) / 10;
+      if (target.class_id == 39 || target.class_id == 42 || target.class_id == 43) {
+        value = value * 11 / 10;
+      } else if (target.class_id == 49 || target.class_id == 50) {
+        value = value * 13 / 10;
+      }
+      result = std::min<std::uint32_t>(std::max<std::int32_t>(value, 1), maximum);
+    }
+  }
+  if (!battle_random_chance(battle_effect_accuracy(owner_slot, target_slot, effect))) {
+    return 0;
+  }
+  const auto jitter = battle_random_draw() % 7;
+  const auto adjusted = static_cast<std::int32_t>(result) +
+                        (jitter < 3 ? -static_cast<std::int32_t>(jitter)
+                                    : static_cast<std::int32_t>(jitter) - 2);
+  return std::min<std::uint32_t>(std::max<std::int32_t>(adjusted, 1), maximum);
+}
+
+std::vector<std::int32_t> StoryRuntime::battle_effect_target_slots(
+    std::int32_t owner_slot, std::int32_t target_slot,
+    std::int32_t effect_id) const noexcept {
+  std::vector<std::int32_t> slots;
+  if (owner_slot < 0 || target_slot < 0 ||
+      owner_slot >= static_cast<std::int32_t>(battle_actors_.size()) ||
+      target_slot >= static_cast<std::int32_t>(battle_actors_.size())) return slots;
+  const auto effect = static_cast<std::uint8_t>(effect_id & 0xff);
+  const auto owner_friendly = owner_slot < 0x23;
+  const auto append_unique = [&slots](std::int32_t slot) {
+    if (slot >= 0 && std::find(slots.begin(), slots.end(), slot) == slots.end()) {
+      slots.push_back(slot);
+    }
+  };
+  if (effect == 0x0e) {
+    for (std::int32_t slot = 0;
+         slot < static_cast<std::int32_t>(battle_actors_.size()); ++slot) {
+      const auto& actor = battle_actors_[slot];
+      if (actor.status_class != 2 || actor.hp == 0 ||
+          (actor.bytes[0x0d] & 0x80) != 0 ||
+          (slot < 0x23) == owner_friendly ||
+          !battle_effect_terrain_eligible(effect, slot)) continue;
+      append_unique(slot);
+    }
+    return slots;
+  }
+  if (effect == 0x42 || effect == 0x43) {
+    const auto clicked_eligible =
+        effect == 0x43 && !battle_effect_terrain_eligible(effect, target_slot);
+    if (!clicked_eligible) {
+      for (std::int32_t slot = 0;
+           slot < static_cast<std::int32_t>(battle_actors_.size()); ++slot) {
+        const auto& actor = battle_actors_[slot];
+        if (actor.status_class != 2 || actor.hp == 0 ||
+            (actor.bytes[0x0d] & 0x80) != 0 ||
+            (effect == 0x43 &&
+             (slot < 0x23) != owner_friendly)) continue;
+        append_unique(slot);
+      }
+    }
+    return slots;
+  }
+  if ((effect >= 0x3d && effect <= 0x3f) ||
+      (effect >= 0x3a && effect <= 0x3c)) {
+    if (battle_effect_terrain_eligible(effect, target_slot)) slots.push_back(target_slot);
+    return slots;
+  }
+
+  // Controller +0x0D starts with the clicked target. The generated ring is
+  // appended at +0x0E, so effect shape zero still processes one target.
+  slots.push_back(target_slot);
+  const auto origin = battle_actors_[target_slot];
+  const auto owner = battle_actors_[owner_slot];
+  const auto relation = battle_effect_relations_[effect];
+  const auto mode = battle_effect_effect_shapes_[effect] & 0xff;
+  static constexpr std::array<std::array<int, 2>, 8> kOffsets{{
+      {{0, -1}}, {{1, 0}}, {{0, 1}}, {{-1, 0}},
+      {{1, -1}}, {{1, 1}}, {{-1, 1}}, {{-1, -1}}}};
+  const auto append_at = [this, &slots, relation, owner_friendly](int x, int y) {
+    if (x < 0 || y < 0 || x >= battle_width_ || y >= battle_height_ ||
+        battle_occupancy_.size() !=
+            static_cast<std::size_t>(battle_width_) * battle_height_) return;
+    const auto slot = battle_occupancy_[static_cast<std::size_t>(y) *
+                                            battle_width_ + x];
+    if (slot == 0xff || slot >= battle_actors_.size()) return;
+    const auto& actor = battle_actors_[slot];
+    if (actor.status_class != 2 || actor.hp == 0 ||
+        (actor.bytes[0x0d] & 0x80) != 0 ||
+        (relation == 0 && (slot < 0x23) == owner_friendly) ||
+        (relation == 1 && (slot < 0x23) != owner_friendly)) return;
+    if (std::find(slots.begin(), slots.end(), static_cast<std::int32_t>(slot)) ==
+        slots.end()) slots.push_back(slot);
+  };
+  if (mode == 1 || mode == 2 || mode == 3) {
+    const auto count = mode == 1 ? 4 : 8;
+    for (int index = 0; index < count; ++index) {
+      append_at(origin.x + kOffsets[index][0], origin.y + kOffsets[index][1]);
+    }
+    if (mode == 3) {
+      append_at(origin.x + 2, origin.y);
+      append_at(origin.x - 2, origin.y);
+      append_at(origin.x, origin.y + 2);
+      append_at(origin.x, origin.y - 2);
+    }
+  } else if (mode == 4 || mode == 5) {
+    const auto dx = owner.x == origin.x ? 0 : owner.x < origin.x ? 1 : -1;
+    const auto dy = owner.y == origin.y ? 0 : owner.y < origin.y ? 1 : -1;
+    if (mode == 4) {
+      append_at(origin.x + dx, origin.y + dy);
+    } else {
+      int x = origin.x;
+      int y = origin.y;
+      for (int step = 0; step < 5; ++step) {
+        x += dx;
+        y += dy;
+        append_at(x, y);
+      }
+    }
+  } else if (mode == 6) {
+    for (const auto& offset : kOffsets) {
+      append_at(origin.x + offset[0], origin.y + offset[1]);
+    }
+    for (int offset = 0; offset < 3; ++offset) {
+      append_at(origin.x - 1 + offset, origin.y - 2);
+      append_at(origin.x - 1 + offset, origin.y + 2);
+      append_at(origin.x - 2, origin.y - 1 + offset);
+      append_at(origin.x + 2, origin.y - 1 + offset);
+    }
+    append_at(origin.x + 3, origin.y);
+    append_at(origin.x - 3, origin.y);
+    append_at(origin.x, origin.y + 3);
+    append_at(origin.x, origin.y - 3);
+  }
+  slots.erase(std::remove_if(slots.begin(), slots.end(), [this, effect](std::int32_t slot) {
+    return !battle_effect_terrain_eligible(effect, slot);
+  }), slots.end());
+  return slots;
+}
+
+bool StoryRuntime::execute_battle_strategy_effect(
+    std::int32_t owner_slot, std::int32_t target_slot,
+    std::int32_t effect_id) noexcept {
+  if (owner_slot < 0 ||
+      owner_slot >= static_cast<std::int32_t>(battle_actors_.size()) ||
+      target_slot < 0 ||
+      target_slot >= static_cast<std::int32_t>(battle_actors_.size())) return false;
+  const auto effect = static_cast<std::uint8_t>(effect_id & 0xff);
+  battle_strategy_result_slots_.clear();
+  battle_strategy_result_hp_deltas_.clear();
+  battle_strategy_result_mp_deltas_.clear();
+  if (effect >= 0x3a && effect <= 0x3c) {
+    // Weather storage/presentation belongs to the scene layer; the native
+    // dispatch still commits the action and MP cost.
+    ++battle_strategy_result_serial_;
+    return true;
+  }
+  if (!battle_effect_target_eligible(owner_slot, target_slot, effect)) return false;
+  struct EffectTarget {
+    std::int32_t slot{0};
+    std::uint8_t mask{0};
+    std::int32_t value{0};
+    std::int32_t hp_delta_override{0};
+    std::int32_t mp_delta_override{0};
+    bool override_deltas{false};
+  };
+  std::vector<EffectTarget> targets;
+  const auto append_magnitude = [this, owner_slot, effect](
+                                    std::vector<EffectTarget>& out,
+                                    std::int32_t slot, std::uint8_t mask) {
+    const auto value = static_cast<std::int32_t>(
+        battle_effect_magnitude(owner_slot, slot, effect));
+    out.push_back({slot, value == 0 ? std::uint8_t{0} : mask,
+                   value, 0, 0, false});
+  };
+  const auto chance_status = [this, owner_slot, effect](
+                                 std::vector<EffectTarget>& out,
+                                 std::int32_t slot, std::uint8_t mask) {
+    out.push_back({slot,
+                   battle_random_chance(
+                       battle_effect_accuracy(owner_slot, slot, effect))
+                       ? mask : std::uint8_t{0},
+                   0, 0, 0, false});
+  };
+  const auto reverse_value = [this, owner_slot, effect](std::int32_t slot) {
+    const auto& target = battle_actors_[slot];
+    std::int64_t value = 0;
+    if (effect == 0x26 || effect == 0x42) {
+      value = static_cast<std::int64_t>(target.max_hp) - target.hp;
+    } else if (effect == 0x27 || effect == 0x29) {
+      const auto power = battle_effect_power(owner_slot, 2);
+      value = static_cast<std::int64_t>(power / 10) + 0x28;
+      if (battle_random_draw() % 200 < battle_effect_power(slot, 4)) {
+        value = static_cast<std::int64_t>(power / 10) + 0x2d +
+                battle_random_draw() % 6;
+      }
+    } else if (effect == 0x28 || effect == 0x2a || effect == 0x2b ||
+               effect == 0x43) {
+      const auto power = battle_effect_power(owner_slot, 2);
+      value = static_cast<std::int64_t>(power >> 1) + 0x46;
+      if (battle_random_draw() % 200 < battle_effect_power(slot, 4)) {
+        value = static_cast<std::int64_t>(power >> 1) + 0x4b +
+                battle_random_draw() % 6;
+      }
+    } else if (effect == 0x2c || effect == 0x2d) {
+      value = battle_effect_relations_[effect];
+    }
+    const auto mp_effect = effect == 0x2c || effect == 0x2d;
+    const auto maximum = mp_effect ? target.max_mp : target.max_hp;
+    const auto current = mp_effect ? target.mp : target.hp;
+    if (static_cast<std::int64_t>(current) + value > maximum) {
+      value = static_cast<std::int64_t>(maximum) - current;
+    }
+    return static_cast<std::int32_t>(value);
+  };
+
+  if (effect <= 0x0d || (effect >= 0x0f && effect <= 0x15) ||
+      effect == 0x16 || effect == 0x41) {
+    const auto mask = effect == 0x16 ? 0x50 : 0x40;
+    for (const auto slot : battle_effect_target_slots(owner_slot, target_slot, effect)) {
+      append_magnitude(targets, slot, mask);
+    }
+  } else if (effect == 0x0e) {
+    for (const auto slot : battle_effect_target_slots(owner_slot, target_slot, effect)) {
+      append_magnitude(targets, slot, 0x40);
+    }
+  } else if (effect >= 0x17 && effect <= 0x1e) {
+    const auto mask = effect <= 0x18 ? 0x62
+                      : effect <= 0x1a ? 0x64
+                      : effect <= 0x1c ? 0x60 : 0x61;
+    for (const auto slot : battle_effect_target_slots(owner_slot, target_slot, effect)) {
+      chance_status(targets, slot, mask);
+    }
+  } else if (effect >= 0x1f && effect <= 0x25) {
+    const auto mask = effect <= 0x20 ? 0x71
+                      : effect <= 0x22 ? 0x70
+                      : effect <= 0x24 ? 0x72 : 0x74;
+    for (const auto slot : battle_effect_target_slots(owner_slot, target_slot, effect)) {
+      const auto chance = battle_random_chance(
+          battle_effect_accuracy(owner_slot, slot, effect));
+      const auto magnitude = static_cast<std::int32_t>(
+          battle_effect_magnitude(owner_slot, slot, effect));
+      targets.push_back({slot,
+                         static_cast<std::uint8_t>(
+                             chance && magnitude < battle_actors_[slot].hp
+                                 ? mask : 0),
+                         magnitude, 0, 0, false});
+    }
+  } else if (effect == 0x26) {
+    for (const auto slot : battle_effect_target_slots(owner_slot, target_slot, effect)) {
+      const auto mode = battle_random_draw() % 8;
+      EffectTarget target{slot, 0, 0, 0, 0, false};
+      if (mode == 0) {
+        target.mask = 0x40;
+        target.value = static_cast<std::int32_t>(
+            battle_effect_magnitude(owner_slot, slot, effect));
+      } else if (mode == 1) target.mask = 0x71;
+      else if (mode == 2) target.mask = 0x72;
+      else if (mode == 3) target.mask = 0x74;
+      else if (mode == 4) {
+        target.mask = 0x70;
+        target.value = static_cast<std::int32_t>(
+            battle_effect_magnitude(owner_slot, slot, 0x21));
+      } else if (mode == 5) target.mask = 0x6f;
+      else if (mode == 6) target.mask = 0xaf;
+      else {
+        target.mask = 0x80;
+        target.value = -reverse_value(slot);
+      }
+      targets.push_back(target);
+    }
+  } else if (effect >= 0x27 && effect <= 0x2d) {
+    const auto mask = effect <= 0x2b ? 0x80 : 0x90;
+    for (const auto slot : battle_effect_target_slots(owner_slot, target_slot, effect)) {
+      targets.push_back({slot, static_cast<std::uint8_t>(mask),
+                         -reverse_value(slot), 0, 0, false});
+    }
+  } else if (effect == 0x2e || effect == 0x2f) {
+    for (const auto slot : battle_effect_target_slots(owner_slot, target_slot, effect)) {
+      const auto chance = battle_random_chance(
+          battle_effect_accuracy(owner_slot, slot, effect));
+      const auto magnitude = static_cast<std::int32_t>(
+          battle_effect_magnitude(owner_slot, slot, effect));
+      targets.push_back({slot, chance ? std::uint8_t{0xbf} : std::uint8_t{0},
+                         magnitude, 0, 0, false});
+    }
+  } else if (effect == 0x30) {
+    for (const auto slot : battle_effect_target_slots(owner_slot, target_slot, effect)) {
+      chance_status(targets, slot, 0xa8);
+    }
+  } else if (effect >= 0x31 && effect <= 0x32) {
+    for (const auto slot : battle_effect_target_slots(owner_slot, target_slot, effect)) {
+      chance_status(targets, slot, 0xa2);
+    }
+  } else if (effect >= 0x33 && effect <= 0x34) {
+    for (const auto slot : battle_effect_target_slots(owner_slot, target_slot, effect)) {
+      chance_status(targets, slot, 0xa4);
+    }
+  } else if (effect >= 0x35 && effect <= 0x36) {
+    for (const auto slot : battle_effect_target_slots(owner_slot, target_slot, effect)) {
+      chance_status(targets, slot, 0xa0);
+    }
+  } else if (effect >= 0x37 && effect <= 0x38) {
+    for (const auto slot : battle_effect_target_slots(owner_slot, target_slot, effect)) {
+      chance_status(targets, slot, 0xa1);
+    }
+  } else if (effect == 0x39) {
+    for (const auto slot : battle_effect_target_slots(owner_slot, target_slot, effect)) {
+      chance_status(targets, slot, 0xb8);
+    }
+  } else if (effect == 0x3d || effect == 0x3f) {
+    chance_status(targets, target_slot, effect == 0x3d ? 0xa0 : 0xaf);
+  } else if (effect == 0x3e) {
+    const auto& target = battle_actors_[target_slot];
+    const auto extent = target.hp < 0x33
+                            ? static_cast<std::int32_t>(target.hp) - 1 : 0x32;
+    auto mp_gain = -(extent / 2);
+    const auto missing_mp =
+        static_cast<std::int32_t>(target.max_mp) - static_cast<std::int32_t>(target.mp);
+    mp_gain = std::max(mp_gain, -missing_mp);
+    targets.push_back({target_slot, 0x90, 0, extent, mp_gain, true});
+  } else if (effect == 0x40) {
+    auto candidates = battle_effect_target_slots(owner_slot, target_slot, effect);
+    for (int execution = 0; execution < 5 && !candidates.empty(); ++execution) {
+      const auto index = battle_random_draw() % candidates.size();
+      const auto slot = candidates[index];
+      const auto& actor = battle_actors_[slot];
+      if (actor.status_class != 2 || actor.hp == 0) {
+        candidates.erase(candidates.begin() + static_cast<std::ptrdiff_t>(index));
+        --execution;
+        continue;
+      }
+      append_magnitude(targets, slot, 0x40);
+    }
+  } else if (effect == 0x42) {
+    for (const auto slot : battle_effect_target_slots(owner_slot, target_slot, effect)) {
+      const auto mode = battle_random_draw() % 7;
+      const auto mask = mode == 0 ? 0x71
+                        : mode == 1 ? 0x72
+                        : mode == 2 ? 0x74
+                        : mode == 3 ? 0x70
+                        : mode == 4 ? 0x6f
+                        : mode == 5 ? 0xaf : 0x80;
+      const auto value = mode == 6 ? -reverse_value(slot) : 0;
+      targets.push_back({slot, static_cast<std::uint8_t>(mask),
+                         value, 0, 0, false});
+    }
+  } else if (effect == 0x43) {
+    for (const auto slot : battle_effect_target_slots(owner_slot, target_slot, effect)) {
+      const auto chance = battle_random_chance(
+          battle_effect_accuracy(owner_slot, slot, effect));
+      targets.push_back({slot, chance ? std::uint8_t{0xbf} : std::uint8_t{0},
+                         -reverse_value(slot), 0, 0, false});
+    }
+  }
+  if (targets.empty()) return false;
+  std::stable_sort(targets.begin(), targets.end(), [this](const auto& left, const auto& right) {
+    const auto& a = battle_actors_[left.slot];
+    const auto& b = battle_actors_[right.slot];
+    return a.y == b.y ? a.x < b.x : a.y < b.y;
+  });
+
+  const auto set_status_level = [this](std::int32_t slot, int index, bool on) {
+    if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size()) ||
+        index < 0 || index > 5) return;
+    auto& current = battle_actors_[slot].bytes[0x18 + index];
+    current = current < 4 ? (current == 3 ? (on ? 6 : 0) : (on ? 3 : 0))
+                          : static_cast<std::uint8_t>((on ? 3 : 0) + 3);
+  };
+  const auto apply_status_mask = [this](std::int32_t slot, int mask_effect) {
+    if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size())) return;
+    auto& actor = battle_actors_[slot];
+    std::uint8_t mask = 0;
+    if (mask_effect == 0x1f || mask_effect == 0x20) mask = 8;
+    else if (mask_effect == 0x21 || mask_effect == 0x22) mask = 0x10;
+    else if (mask_effect == 0x23 || mask_effect == 0x24) mask = 2;
+    else if (mask_effect == 0x25) mask = 4;
+    else if (mask_effect == 0x2e || mask_effect == 0x2f || mask_effect == 0x43) {
+      actor.bytes[0x1e] &= static_cast<std::uint8_t>(~0x1e);
+      actor.status_flags = actor.bytes[0x1e];
+      return;
+    }
+    actor.bytes[0x1e] |= mask;
+    actor.status_flags = actor.bytes[0x1e];
+  };
+  const auto apply_effect_status = [&set_status_level](std::int32_t slot,
+                                                        int status_effect) {
+    if (status_effect == 0x17 || status_effect == 0x18) set_status_level(slot, 3, false);
+    else if (status_effect == 0x19 || status_effect == 0x1a) set_status_level(slot, 4, false);
+    else if (status_effect == 0x1b || status_effect == 0x1c) set_status_level(slot, 2, false);
+    else if (status_effect == 0x1d || status_effect == 0x1e) set_status_level(slot, 1, false);
+    else if (status_effect == 0x30) set_status_level(slot, 5, true);
+    else if (status_effect == 0x31 || status_effect == 0x32) set_status_level(slot, 3, true);
+    else if (status_effect == 0x33 || status_effect == 0x34) set_status_level(slot, 4, true);
+    else if (status_effect == 0x35 || status_effect == 0x36) set_status_level(slot, 2, true);
+    else if (status_effect == 0x37 || status_effect == 0x38) set_status_level(slot, 1, true);
+  };
+
+  bool any = false;
+  for (auto& target : targets) {
+    auto& actor = battle_actors_[target.slot];
+    if (target.mask == 0x60) apply_effect_status(target.slot, 0x1b);
+    else if (target.mask == 0x61) apply_effect_status(target.slot, 0x1d);
+    else if (target.mask == 0x62) apply_effect_status(target.slot, 0x17);
+    else if (target.mask == 100) apply_effect_status(target.slot, 0x19);
+    else if (target.mask == 0x6f) {
+      apply_effect_status(target.slot, 0x17);
+      apply_effect_status(target.slot, 0x19);
+      apply_effect_status(target.slot, 0x1b);
+      apply_effect_status(target.slot, 0x1d);
+    } else if (target.mask == 0x70 || target.mask == 0x71 ||
+               target.mask == 0x72 || target.mask == 0x74) {
+      if (target.value < static_cast<std::int32_t>(actor.hp)) {
+        const auto status_effect = target.mask == 0x70 ? 0x21
+                                  : target.mask == 0x71 ? 0x1f
+                                  : target.mask == 0x72 ? 0x23 : 0x25;
+        apply_status_mask(target.slot, status_effect);
+      }
+    } else if (target.mask == 0xa0) apply_effect_status(target.slot, 0x35);
+    else if (target.mask == 0xa1) apply_effect_status(target.slot, 0x37);
+    else if (target.mask == 0xa2) apply_effect_status(target.slot, 0x31);
+    else if (target.mask == 0xa4) apply_effect_status(target.slot, 0x33);
+    else if (target.mask == 0xa8) apply_effect_status(target.slot, 0x30);
+    else if (target.mask == 0xaf) {
+      apply_effect_status(target.slot, 0x31);
+      apply_effect_status(target.slot, 0x33);
+      apply_effect_status(target.slot, 0x35);
+      apply_effect_status(target.slot, 0x37);
+    } else if (target.mask == 0xb8) {
+      actor.bytes[0x0d] &= static_cast<std::uint8_t>(~6);
+      actor.flags = actor.bytes[0x0d];
+    } else if (target.mask == 0xbf) {
+      apply_status_mask(target.slot, 0x2e);
+    }
+
+    auto hp_delta = target.override_deltas ? target.hp_delta_override : target.value;
+    auto mp_delta = target.override_deltas ? target.mp_delta_override : 0;
+    if (effect == 0x16 || effect == 0x2c || effect == 0x2d) {
+      hp_delta = 0;
+      mp_delta = target.value;
+    }
+    const auto old_hp = static_cast<std::int64_t>(actor.hp);
+    const auto old_mp = static_cast<std::int64_t>(actor.mp);
+    auto new_hp = old_hp - static_cast<std::int64_t>(hp_delta);
+    auto new_mp = old_mp - static_cast<std::int64_t>(mp_delta);
+    new_hp = std::clamp<std::int64_t>(new_hp, 0, actor.max_hp);
+    new_mp = std::clamp<std::int64_t>(new_mp, 0, actor.max_mp);
+    write_battle_actor_hp(target.slot, static_cast<std::uint32_t>(new_hp));
+    write_battle_actor_mp(target.slot, static_cast<std::uint32_t>(new_mp));
+    battle_strategy_result_slots_.push_back(target.slot);
+    battle_strategy_result_hp_deltas_.push_back(
+        static_cast<std::int32_t>(new_hp - old_hp));
+    battle_strategy_result_mp_deltas_.push_back(
+        static_cast<std::int32_t>(new_mp - old_mp));
+    any = any || target.mask != 0 || target.value != 0;
+  }
+  ++battle_strategy_result_serial_;
+  return any || !battle_strategy_result_slots_.empty();
+}
+
 bool StoryRuntime::select_battle_strategy_target(
     std::int32_t x, std::int32_t y) noexcept {
   if (!battle_strategy_target_active_) {
@@ -3168,10 +3890,14 @@ bool StoryRuntime::select_battle_strategy_target(
   if (target.status_class != 2 || target.hp == 0 || (target.bytes[0x0d] & 0x80) != 0) {
     return false;
   }
-  const auto owner_friendly = owner.bytes[4] < 0x23;
-  const auto target_friendly = target.bytes[4] < 0x23;
+  const auto owner_friendly = battle_selected_slot_ < 0x23;
+  const auto target_friendly = target_slot < 0x23;
   const auto same_side = owner_friendly == target_friendly;
-  if ((battle_strategy_target_relation_ == 1) != same_side) {
+  const auto relation = battle_strategy_target_relation_;
+  const auto relation_valid =
+      relation == 2 || (relation == 0 && !same_side) ||
+      (relation == 1 && same_side);
+  if (!relation_valid) {
     if (same_side) {
       show_invalid(kStrategyInvalidCannotAttackAlly,
                    kStrategyCannotAttackAllyMessage);
@@ -3197,11 +3923,35 @@ bool StoryRuntime::select_battle_strategy_target(
   }
 
   const auto acted_slot = battle_selected_slot_;
+  if (!execute_battle_strategy_effect(acted_slot, target_slot, effect_id)) {
+    mutable_owner.mp += cost;
+    for (std::size_t index = 0; index < 4; ++index) {
+      mutable_owner.bytes[0x14 + index] =
+          static_cast<std::uint8_t>(mutable_owner.mp >> (index * 8));
+    }
+    return false;
+  }
   battle_strategy_target_active_ = false;
   battle_strategy_target_effect_id_ = -1;
   battle_strategy_target_relation_ = 0;
   battle_strategy_target_shape_ = 0;
   battle_strategy_target_cells_.clear();
+  battle_strategy_removal_slots_.clear();
+  battle_strategy_removal_index_ = 0;
+  battle_strategy_removal_acted_slot_ = acted_slot;
+  for (const auto result_slot : battle_strategy_result_slots_) {
+    if (result_slot < 0 ||
+        result_slot >= static_cast<std::int32_t>(battle_actors_.size())) continue;
+    const auto& result_actor = battle_actors_[result_slot];
+    if (result_actor.status_class == 2 && result_actor.hp == 0) {
+      battle_strategy_removal_slots_.push_back(result_slot);
+    }
+  }
+  if (!battle_strategy_removal_slots_.empty() &&
+      start_next_battle_strategy_removal()) return true;
+  battle_strategy_removal_slots_.clear();
+  battle_strategy_removal_index_ = 0;
+  battle_strategy_removal_acted_slot_ = -1;
   finish_battle_action(acted_slot);
   return true;
 }
@@ -3958,7 +4708,33 @@ void StoryRuntime::finish_battle_removal() noexcept {
     battle_next_tick_ms_ = update_ms_;
     return;
   }
+  if (battle_strategy_removal_acted_slot_ >= 0) {
+    if (start_next_battle_strategy_removal()) return;
+    const auto acted_slot = battle_strategy_removal_acted_slot_;
+    battle_strategy_removal_slots_.clear();
+    battle_strategy_removal_index_ = 0;
+    battle_strategy_removal_acted_slot_ = -1;
+    finish_battle_action(acted_slot);
+    return;
+  }
   finish_battle_action(acted_slot);
+}
+
+bool StoryRuntime::start_next_battle_strategy_removal() noexcept {
+  while (battle_strategy_removal_index_ <
+         battle_strategy_removal_slots_.size()) {
+    const auto slot = battle_strategy_removal_slots_[
+        battle_strategy_removal_index_++];
+    if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size())) {
+      continue;
+    }
+    const auto& actor = battle_actors_[slot];
+    if (actor.status_class == 2 && actor.hp == 0 &&
+        begin_battle_removal(slot, 0, 0)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 void StoryRuntime::retire_battle_actor(std::int32_t slot) noexcept {
