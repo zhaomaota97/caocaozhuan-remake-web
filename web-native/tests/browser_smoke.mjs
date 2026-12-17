@@ -15,7 +15,13 @@ const browser = await chromium.launch({
 try {
   const page = await browser.newPage({ viewport: { width: 800, height: 650 } });
   const pageErrors = [];
+  const battleAssetRequests = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
+  page.on('request', (request) => {
+    if (/battle-map-00|Unit_mov\/resource_/.test(request.url())) {
+      battleAssetRequests.push(request.url());
+    }
+  });
   await page.goto('http://127.0.0.1:5175/', { waitUntil: 'networkidle' });
   await page.waitForFunction(() => {
     const canvas = document.querySelector('#game-window');
@@ -59,6 +65,10 @@ try {
   await page.waitForFunction(
     () => document.querySelector('#game-window')?.dataset.storyDialogue === '1',
   );
+  assert.equal(await canvas.getAttribute('data-battle-map-ready'), '0');
+  assert.equal(await canvas.getAttribute('data-battle-actors'), '0');
+  assert.notEqual(await canvas.getAttribute('data-scene-mode'), '3');
+  assert.deepEqual(battleAssetRequests, [], 'battle resources must stay lazy before mode 3');
   await canvas.screenshot({ path: path.join(outputDirectory, 'browser-opening.png') });
   const nativeOpening = await page.evaluate(() => document.querySelector('#game-window').toDataURL());
   await writeFile(
