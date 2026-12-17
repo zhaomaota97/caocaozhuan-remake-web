@@ -1,5 +1,8 @@
 #include <caocao/startup_application.hpp>
 
+#include <algorithm>
+#include <utility>
+
 namespace caocao::game {
 namespace {
 
@@ -24,6 +27,61 @@ constexpr const char* kTopMenuLabels[] = {
     "\u500d\u901f",
     "\u7f16\u8f91\u5668",
 };
+
+struct TopMenuItemSpec {
+  std::int32_t command;
+  Rect rect;
+};
+
+struct TopMenuRootSpec {
+  Rect root;
+  Rect popup;
+  const TopMenuItemSpec* items;
+  std::int32_t item_count;
+};
+
+constexpr TopMenuItemSpec kFileMenuItems[] = {
+    {102, {0, 0, 140, 22}},
+    {101, {0, 22, 140, 22}},
+    {0, {0, 44, 140, 9}},
+    {104, {0, 53, 140, 22}},
+};
+constexpr TopMenuItemSpec kFunctionMenuItems[] = {
+    {107, {0, 0, 176, 22}},
+    {110, {0, 22, 176, 22}},
+    {109, {0, 44, 176, 22}},
+};
+constexpr TopMenuItemSpec kIntelligenceMenuItems[] = {
+    {105, {0, 0, 164, 22}},
+    {40147, {0, 22, 164, 22}},
+    {40150, {0, 44, 164, 22}},
+    {40151, {0, 66, 164, 22}},
+    {106, {0, 88, 164, 22}},
+    {108, {0, 110, 164, 22}},
+    {0, {0, 132, 164, 9}},
+    {40073, {0, 141, 164, 22}},
+};
+constexpr TopMenuRootSpec kTopMenuRoots[] = {
+    // APPMENU was measured in window coordinates: roots begin at (8,31)
+    // and popups at (23,43). Input is client-relative, so subtract the native
+    // 3-pixel border and 24-pixel title plus 19-pixel menu bar.
+    {{5, -15, 38, 19}, {20, -3, 140, 75}, kFileMenuItems, 4},
+    {{43, -15, 38, 19}, {140, -3, 176, 66}, kFunctionMenuItems, 3},
+    {{81, -15, 38, 19}, {260, -3, 164, 163}, kIntelligenceMenuItems, 8},
+    {{119, -15, 38, 19}, {119, -3, 0, 0}, nullptr, 0},
+    {{157, -15, 58, 19}, {157, -3, 0, 0}, nullptr, 0},
+};
+
+constexpr Rect kRosterListRect{14, 34, 569, 230};
+constexpr std::int32_t kRosterHeaderHeight = 19;
+constexpr std::int32_t kRosterRowHeight = 14;
+constexpr std::int32_t kRosterVisibleRows = 15;
+
+constexpr std::int32_t kDialogCloseControl = -2;
+constexpr std::int32_t kRosterListControl = 1026;
+constexpr std::int32_t kRosterFriendlyControl = 1033;
+constexpr std::int32_t kRosterEnemyControl = 1043;
+constexpr std::int32_t kDialogConfirmControl = 2;
 
 constexpr const char* kPressVideoAsset = "assets/video/Press.webm";
 constexpr const char* kLogoVideoAsset = "assets/video/Logo.webm";
@@ -52,6 +110,9 @@ void StartupApplication::reset(std::uint32_t now_ms) noexcept {
   hovered_menu_ = -1;
   pressed_menu_ = -1;
   queued_command_ = 0;
+  pointer_consumed_ = false;
+  close_top_menu();
+  close_native_dialog();
   audio_head_ = 0;
   audio_count_ = 0;
   story_.reset();
@@ -142,6 +203,12 @@ void StartupApplication::set_focus(bool focused) noexcept {
   if (!focused_) {
     hovered_menu_ = -1;
     pressed_menu_ = -1;
+    top_menu_hovered_root_ = -1;
+    top_menu_hovered_item_ = -1;
+    top_menu_pressed_item_ = -1;
+    native_dialog_hovered_control_ = -1;
+    native_dialog_pressed_control_ = -1;
+    native_dialog_hovered_row_ = -1;
   }
 }
 
@@ -157,17 +224,301 @@ std::int32_t StartupApplication::hit_test_menu(std::int32_t x, std::int32_t y) c
   return -1;
 }
 
-void StartupApplication::set_pointer(std::int32_t client_x, std::int32_t client_y) noexcept {
-  if (stage_ == Stage::opening_scene) {
-    story_.set_pointer(client_x, client_y);
+std::int32_t StartupApplication::hit_test_top_menu_root(
+    std::int32_t x, std::int32_t y) const noexcept {
+  if (!focused_ || stage_ != Stage::opening_scene) return -1;
+  for (std::int32_t index = 0; index < kTopMenuCount; ++index) {
+    if (contains(kTopMenuRoots[index].root, x, y)) return index;
   }
+  return -1;
+}
+
+std::int32_t StartupApplication::hit_test_top_menu_item(
+    std::int32_t x, std::int32_t y) const noexcept {
+  if (!focused_ || top_menu_root_ < 0 || top_menu_root_ >= 3) return -1;
+  const auto& root = kTopMenuRoots[top_menu_root_];
+  for (std::int32_t index = 0; index < root.item_count; ++index) {
+    auto rect = root.items[index].rect;
+    rect.x += root.popup.x;
+    rect.y += root.popup.y;
+    if (contains(rect, x, y)) return index;
+  }
+  return -1;
+}
+
+void StartupApplication::open_top_menu(std::int32_t root) noexcept {
+  if (root < 0 || root >= 3) {
+    close_top_menu();
+    return;
+  }
+  top_menu_root_ = root;
+  top_menu_hovered_root_ = root;
+  top_menu_hovered_item_ = -1;
+  top_menu_pressed_item_ = -1;
+}
+
+void StartupApplication::close_top_menu() noexcept {
+  top_menu_root_ = -1;
+  top_menu_hovered_root_ = -1;
+  top_menu_hovered_item_ = -1;
+  top_menu_pressed_item_ = -1;
+}
+
+void StartupApplication::dispatch_top_menu_command(std::int32_t command) noexcept {
+  close_top_menu();
+  queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+  queued_command_ = command;
+  switch (command) {
+    case 105:
+    case 106:
+    case 40147:
+    case 40150:
+    case 40151:
+    case 40073:
+      open_native_dialog(command == 105   ? 186
+                         : command == 106 ? 345
+                         : command == 40147 ? 325
+                         : command == 40150 ? 335
+                         : command == 40151 ? 333
+                                            : 348);
+      break;
+    default:
+      break;
+  }
+}
+
+void StartupApplication::open_native_dialog(std::int32_t resource) noexcept {
+  std::int32_t width = 0;
+  std::int32_t height = 0;
+  switch (resource) {
+    case 186: width = 597; height = 305; break;
+    case 325: width = 493; height = 353; break;
+    case 333: width = 319; height = 179; break;
+    case 335: width = 606; height = 419; break;
+    case 345: width = 281; height = 134; break;
+    case 348: width = 315; height = 146; break;
+    default: return;
+  }
+  close_top_menu();
+  native_dialog_resource_ = resource;
+  native_dialog_rect_ = {
+      std::max<std::int32_t>(0, (client_width() - width) / 2),
+      std::max<std::int32_t>(0, (client_height() - height) / 2),
+      width,
+      height,
+  };
+  native_dialog_hovered_control_ = -1;
+  native_dialog_pressed_control_ = -1;
+  native_dialog_hovered_row_ = -1;
+  native_dialog_selected_row_ = -1;
+  native_dialog_list_scroll_row_ = 0;
+  native_dialog_roster_friendly_ = true;
+  if (resource == 186) rebuild_native_dialog_rows();
+}
+
+void StartupApplication::close_native_dialog() noexcept {
+  native_dialog_resource_ = 0;
+  native_dialog_rect_ = {};
+  native_dialog_hovered_control_ = -1;
+  native_dialog_pressed_control_ = -1;
+  native_dialog_hovered_row_ = -1;
+  native_dialog_selected_row_ = -1;
+  native_dialog_list_scroll_row_ = 0;
+  native_dialog_row_count_ = 0;
+}
+
+void StartupApplication::rebuild_native_dialog_rows() noexcept {
+  native_dialog_row_count_ = 0;
+  if (native_dialog_resource_ != 186) return;
+  std::array<std::pair<std::uint16_t, std::uint16_t>,
+             StoryRuntime::kBattleActorCount>
+      sorted{};
+  std::size_t count = 0;
+  for (std::int32_t slot = 0; slot < static_cast<std::int32_t>(StoryRuntime::kBattleActorCount);
+       ++slot) {
+    const auto& actor = story_.battle_actor(slot);
+    if (actor.status_class != 2) continue;
+    const bool friendly = slot < 0x23;
+    if (friendly != native_dialog_roster_friendly_) continue;
+    sorted[count++] = {actor.unit_id, static_cast<std::uint16_t>(slot)};
+  }
+  std::stable_sort(sorted.begin(), sorted.begin() + count,
+                   [](const auto& left, const auto& right) {
+                     return left.first < right.first;
+                   });
+  native_dialog_row_count_ = static_cast<std::int32_t>(count);
+  for (std::size_t index = 0; index < count; ++index) {
+    native_dialog_rows_[index] = sorted[index].second;
+  }
+  native_dialog_list_scroll_row_ = 0;
+  native_dialog_hovered_row_ = -1;
+  native_dialog_selected_row_ = -1;
+}
+
+std::int32_t StartupApplication::native_dialog_row_slot(
+    std::int32_t row) const noexcept {
+  if (row < 0 || row >= native_dialog_row_count_) return -1;
+  return native_dialog_rows_[static_cast<std::size_t>(row)];
+}
+
+std::int32_t StartupApplication::native_dialog_list_visible_rows() const noexcept {
+  return native_dialog_resource_ == 186
+             ? std::min(native_dialog_row_count_, kRosterVisibleRows)
+             : 0;
+}
+
+void StartupApplication::scroll_native_dialog_list(std::int32_t rows) noexcept {
+  if (native_dialog_resource_ != 186 || rows == 0) return;
+  const auto maximum = std::max(0, native_dialog_row_count_ - kRosterVisibleRows);
+  native_dialog_list_scroll_row_ =
+      std::clamp(native_dialog_list_scroll_row_ + rows, 0, maximum);
+}
+
+std::int32_t StartupApplication::hit_test_native_dialog_row(
+    std::int32_t x, std::int32_t y) const noexcept {
+  if (native_dialog_resource_ != 186) return -1;
+  const auto list_x = native_dialog_rect_.x + kRosterListRect.x;
+  const auto list_y = native_dialog_rect_.y + kRosterListRect.y;
+  const auto rows_top = list_y + 22;
+  if (x < list_x || x >= list_x + kRosterListRect.width ||
+      y < rows_top || y >= rows_top + native_dialog_list_visible_rows() * kRosterRowHeight) {
+    return -1;
+  }
+  const auto visible_row = (y - rows_top) / kRosterRowHeight;
+  const auto row = native_dialog_list_scroll_row_ + visible_row;
+  return row < native_dialog_row_count_ ? row : -1;
+}
+
+std::int32_t StartupApplication::hit_test_native_dialog_control(
+    std::int32_t x, std::int32_t y) const noexcept {
+  if (native_dialog_resource_ == 0 || !contains(native_dialog_rect_, x, y)) return -1;
+  if (y < native_dialog_rect_.y + 31 && x >= native_dialog_rect_.x + native_dialog_rect_.width - 31) {
+    return kDialogCloseControl;
+  }
+  auto hit = [this, x, y](std::int32_t control, Rect rect) {
+    rect.x += native_dialog_rect_.x;
+    rect.y += native_dialog_rect_.y;
+    return contains(rect, x, y) ? control : -1;
+  };
+  if (native_dialog_resource_ == 345) return kDialogConfirmControl;
+  if (native_dialog_resource_ == 186) {
+    if (hit(kRosterListControl, kRosterListRect) == kRosterListControl) {
+      return hit_test_native_dialog_row(x, y) >= 0 ? kRosterListControl : -1;
+    }
+    if (hit(kDialogConfirmControl, {515, 271, 68, 20}) == kDialogConfirmControl) {
+      return kDialogConfirmControl;
+    }
+    if (hit(kRosterFriendlyControl, {28, 277, 53, 14}) == kRosterFriendlyControl) {
+      return kRosterFriendlyControl;
+    }
+    if (hit(kRosterEnemyControl, {88, 277, 45, 14}) == kRosterEnemyControl) {
+      return kRosterEnemyControl;
+    }
+  }
+  if (native_dialog_resource_ == 325 &&
+      hit(kDialogConfirmControl, {401, 290, 75, 21}) == kDialogConfirmControl) {
+    return kDialogConfirmControl;
+  }
+  if (native_dialog_resource_ == 333 &&
+      hit(kDialogConfirmControl, {222, 113, 75, 21}) == kDialogConfirmControl) {
+    return kDialogConfirmControl;
+  }
+  if (native_dialog_resource_ == 335 &&
+      hit(kDialogConfirmControl, {518, 356, 66, 21}) == kDialogConfirmControl) {
+    return kDialogConfirmControl;
+  }
+  if (native_dialog_resource_ == 348 &&
+      hit(kDialogConfirmControl, {108, 75, 65, 21}) == kDialogConfirmControl) {
+    return kDialogConfirmControl;
+  }
+  return -1;
+}
+
+bool StartupApplication::click_native_dialog_control(std::int32_t control) noexcept {
+  if (control == kDialogCloseControl || control == kDialogConfirmControl) {
+    queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+    close_native_dialog();
+    return true;
+  }
+  if (native_dialog_resource_ != 186) return false;
+  if (control == kRosterFriendlyControl || control == kRosterEnemyControl) {
+    native_dialog_roster_friendly_ = control == kRosterFriendlyControl;
+    rebuild_native_dialog_rows();
+    queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+    return true;
+  }
+  if (control == kRosterListControl && native_dialog_hovered_row_ >= 0) {
+    native_dialog_selected_row_ = native_dialog_hovered_row_;
+    queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
+    return true;
+  }
+  return false;
+}
+
+void StartupApplication::set_pointer(std::int32_t client_x, std::int32_t client_y) noexcept {
   hovered_menu_ = hit_test_menu(client_x, client_y);
   if (pressed_menu_ >= 0 && pressed_menu_ != hovered_menu_) {
     pressed_menu_ = -1;
   }
+  if (native_dialog_resource_ != 0) {
+    native_dialog_hovered_control_ =
+        hit_test_native_dialog_control(client_x, client_y);
+    native_dialog_hovered_row_ = hit_test_native_dialog_row(client_x, client_y);
+    if (native_dialog_pressed_control_ >= 0 &&
+        native_dialog_pressed_control_ != native_dialog_hovered_control_) {
+      native_dialog_pressed_control_ = -1;
+    }
+    if (stage_ == Stage::opening_scene) story_.set_pointer(-1, -1);
+    return;
+  }
+  const auto root = hit_test_top_menu_root(client_x, client_y);
+  top_menu_hovered_root_ = root;
+  if (top_menu_root_ >= 0) {
+    top_menu_hovered_item_ = hit_test_top_menu_item(client_x, client_y);
+    if (top_menu_hovered_item_ < 0 && root >= 0 && root != top_menu_root_) {
+      open_top_menu(root);
+      top_menu_hovered_item_ = -1;
+    }
+    if (top_menu_pressed_item_ >= 0 &&
+        top_menu_pressed_item_ != top_menu_hovered_item_) {
+      top_menu_pressed_item_ = -1;
+    }
+    if (stage_ == Stage::opening_scene) story_.set_pointer(-1, -1);
+    return;
+  }
+  if (root >= 0 && stage_ == Stage::opening_scene) {
+    story_.set_pointer(-1, -1);
+    return;
+  }
+  if (stage_ == Stage::opening_scene) story_.set_pointer(client_x, client_y);
 }
 
 void StartupApplication::pointer_down() noexcept {
+  if (native_dialog_resource_ != 0) {
+    pointer_consumed_ = true;
+    native_dialog_pressed_control_ = native_dialog_hovered_control_;
+    return;
+  }
+  if (stage_ == Stage::opening_scene && top_menu_hovered_root_ >= 0) {
+    pointer_consumed_ = true;
+    open_top_menu(top_menu_hovered_root_);
+    return;
+  }
+  if (top_menu_root_ >= 0) {
+    pointer_consumed_ = true;
+    if (top_menu_hovered_item_ >= 0) {
+      const auto& root = kTopMenuRoots[top_menu_root_];
+      if (top_menu_popup_item_enabled(top_menu_root_, top_menu_hovered_item_)) {
+        top_menu_pressed_item_ = top_menu_hovered_item_;
+        (void)root;
+      }
+    } else if (top_menu_hovered_root_ >= 0) {
+      open_top_menu(top_menu_hovered_root_);
+    } else {
+      close_top_menu();
+    }
+    return;
+  }
   if (stage_ == Stage::opening_scene) {
     story_.pointer_down();
     return;
@@ -178,6 +529,25 @@ void StartupApplication::pointer_down() noexcept {
 }
 
 void StartupApplication::pointer_up() noexcept {
+  if (native_dialog_resource_ != 0) {
+    pointer_consumed_ = true;
+    const auto pressed = native_dialog_pressed_control_;
+    native_dialog_pressed_control_ = -1;
+    if (pressed >= 0 && pressed == native_dialog_hovered_control_) {
+      click_native_dialog_control(pressed);
+    }
+    return;
+  }
+  if (top_menu_root_ >= 0) {
+    pointer_consumed_ = true;
+    const auto pressed = top_menu_pressed_item_;
+    top_menu_pressed_item_ = -1;
+    if (pressed >= 0 && pressed == top_menu_hovered_item_) {
+      const auto command = top_menu_popup_item_command(top_menu_root_, pressed);
+      if (command != 0) dispatch_top_menu_command(command);
+    }
+    return;
+  }
   if (stage_ == Stage::opening_scene) {
     story_.pointer_up();
     return;
@@ -201,12 +571,22 @@ void StartupApplication::pointer_up() noexcept {
   }
 }
 
-void StartupApplication::cancel_pointer() noexcept { pressed_menu_ = -1; }
+void StartupApplication::cancel_pointer() noexcept {
+  pressed_menu_ = -1;
+  top_menu_pressed_item_ = -1;
+  native_dialog_pressed_control_ = -1;
+}
 
 std::int32_t StartupApplication::take_command() noexcept {
   const std::int32_t command = queued_command_;
   queued_command_ = 0;
   return command;
+}
+
+bool StartupApplication::take_pointer_consumed() noexcept {
+  const bool consumed = pointer_consumed_;
+  pointer_consumed_ = false;
+  return consumed;
 }
 
 void StartupApplication::queue_audio(AudioCommand command) noexcept {
@@ -263,6 +643,45 @@ const char* StartupApplication::application_menu_label(std::int32_t index) const
 
 const char* StartupApplication::top_menu_label(std::int32_t index) const noexcept {
   return index >= 0 && index < kTopMenuCount ? kTopMenuLabels[index] : "";
+}
+
+Rect StartupApplication::top_menu_root_rect(std::int32_t index) const noexcept {
+  return index >= 0 && index < kTopMenuCount ? kTopMenuRoots[index].root : Rect{};
+}
+
+Rect StartupApplication::top_menu_popup_rect(std::int32_t root) const noexcept {
+  return root >= 0 && root < 3 ? kTopMenuRoots[root].popup : Rect{};
+}
+
+std::int32_t StartupApplication::top_menu_popup_item_count(
+    std::int32_t root) const noexcept {
+  return root >= 0 && root < 3 ? kTopMenuRoots[root].item_count : 0;
+}
+
+Rect StartupApplication::top_menu_popup_item_rect(
+    std::int32_t root, std::int32_t item) const noexcept {
+  if (root < 0 || root >= 3 || item < 0 || item >= kTopMenuRoots[root].item_count) {
+    return {};
+  }
+  auto rect = kTopMenuRoots[root].items[item].rect;
+  rect.x += kTopMenuRoots[root].popup.x;
+  rect.y += kTopMenuRoots[root].popup.y;
+  return rect;
+}
+
+std::int32_t StartupApplication::top_menu_popup_item_command(
+    std::int32_t root, std::int32_t item) const noexcept {
+  return root >= 0 && root < 3 && item >= 0 && item < kTopMenuRoots[root].item_count
+             ? kTopMenuRoots[root].items[item].command
+             : 0;
+}
+
+bool StartupApplication::top_menu_popup_item_enabled(
+    std::int32_t root, std::int32_t item) const noexcept {
+  const auto command = top_menu_popup_item_command(root, item);
+  if (command == 0) return false;
+  if (command == 104 || command == 40073) return true;
+  return story_.scene_mode() == 3;
 }
 
 const char* StartupApplication::window_title() const noexcept {

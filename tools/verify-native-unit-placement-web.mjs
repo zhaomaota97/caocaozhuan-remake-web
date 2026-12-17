@@ -17,7 +17,7 @@ if(!native.placement)throw new Error(
   'Native unit-placement fixture is missing its placement transaction'
 );
 
-const browser=await chromium.launch({channel:'msedge'});
+const browser=await chromium.launch({channel:'msedge',headless:true});
 const page=await browser.newPage({viewport:{width:1280,height:880}});
 const errors=[];
 page.on('pageerror',error=>errors.push(error.message));

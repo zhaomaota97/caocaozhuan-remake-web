@@ -27,7 +27,7 @@ if(choices!==undefined&&(
 )){
   throw new Error('--choices must contain values in 1,2,3');
 }
-const browser=await chromium.launch({channel:'msedge'});
+const browser=await chromium.launch({channel:'msedge',headless:true});
 const rows=[];
 
 function byteMismatches(expected,actual){

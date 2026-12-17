@@ -2778,6 +2778,52 @@ std::int32_t StoryRuntime::battle_actor_frame(std::int32_t slot) const noexcept 
              : -1;
 }
 
+std::int32_t StoryRuntime::battle_actor_experience(std::int32_t slot) const noexcept {
+  if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size())) return 0xff;
+  const auto& character = characters_[battle_actors_[slot].unit_id & 0x1ff];
+  return character[0x2d];
+}
+
+std::int32_t StoryRuntime::battle_actor_attribute(
+    std::int32_t slot, std::int32_t attribute) const noexcept {
+  if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size()) ||
+      attribute < 0 || attribute >= 5) {
+    return 0;
+  }
+  static constexpr std::array<std::uint8_t, 5> kRuntimeTierOffsets{
+      0x18, 0x1a, 0x19, 0x1b, 0x1c};
+  const auto& actor = battle_actors_[slot];
+  const auto& character = characters_[actor.unit_id & 0x1ff];
+  std::uint32_t value = character[0x15 + attribute];
+  const auto tier = actor.bytes[kRuntimeTierOffsets[attribute]];
+  if (tier < 3) value = value * 7 / 10;
+  else if (tier > 3) value = value * 12 / 10;
+  const auto limit = attribute == 0 || attribute == 2 ? 400u : 300u;
+  return static_cast<std::int32_t>(std::min(value, limit));
+}
+
+const char* StoryRuntime::battle_actor_name(std::int32_t slot) const noexcept {
+  battle_actor_name_.fill('\0');
+  if (slot < 0 || slot >= static_cast<std::int32_t>(battle_actors_.size())) {
+    return battle_actor_name_.data();
+  }
+  const auto& character = characters_[battle_actors_[slot].unit_id & 0x1ff];
+  std::size_t output = 0;
+  for (std::size_t index = 0; index < 8 && character[index] != 0 &&
+                             output + 1 < battle_actor_name_.size();
+       ++index) {
+    const auto value = static_cast<char>(character[index]);
+    if (is_ascii_digit(value)) continue;
+    battle_actor_name_[output++] = value;
+  }
+  return battle_actor_name_.data();
+}
+
+std::int32_t StoryRuntime::battle_actor_name_size(
+    std::int32_t slot) const noexcept {
+  return static_cast<std::int32_t>(std::strlen(battle_actor_name(slot)));
+}
+
 std::int32_t StoryRuntime::battle_unit_information_slot() const noexcept {
   if (scene_mode_ != 3 || dialogue_visible_ || choice_visible_ ||
       battle_hover_slot_ < 0 ||

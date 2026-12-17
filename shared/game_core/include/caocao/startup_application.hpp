@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -69,6 +70,7 @@ class StartupApplication {
   std::int32_t hovered_menu() const noexcept { return hovered_menu_; }
   std::int32_t pressed_menu() const noexcept { return pressed_menu_; }
   std::int32_t take_command() noexcept;
+  bool take_pointer_consumed() noexcept;
   bool take_audio(AudioCommand& command) noexcept;
 
   std::int32_t window_width() const noexcept;
@@ -83,6 +85,60 @@ class StartupApplication {
   std::int32_t application_menu_command(std::int32_t index) const noexcept;
   const char* application_menu_label(std::int32_t index) const noexcept;
   const char* top_menu_label(std::int32_t index) const noexcept;
+
+  // APPMENU is owned by the native window procedure. These client-relative
+  // rectangles preserve the resource order; popup rectangles are anchored to
+  // the root just as a Win32 drop-down menu is.
+  Rect top_menu_root_rect(std::int32_t index) const noexcept;
+  Rect top_menu_popup_rect(std::int32_t root) const noexcept;
+  std::int32_t top_menu_popup_item_count(std::int32_t root) const noexcept;
+  Rect top_menu_popup_item_rect(std::int32_t root,
+                                std::int32_t item) const noexcept;
+  std::int32_t top_menu_popup_item_command(std::int32_t root,
+                                           std::int32_t item) const noexcept;
+  bool top_menu_popup_item_enabled(std::int32_t root,
+                                   std::int32_t item) const noexcept;
+  std::int32_t top_menu_root() const noexcept { return top_menu_root_; }
+  std::int32_t top_menu_hovered_root() const noexcept {
+    return top_menu_hovered_root_;
+  }
+  std::int32_t top_menu_hovered_item() const noexcept {
+    return top_menu_hovered_item_;
+  }
+  std::int32_t top_menu_pressed_item() const noexcept {
+    return top_menu_pressed_item_;
+  }
+
+  // Resource-backed modal currently used by command 105. The same controller
+  // also owns the static information-resource lifetime and confirmation path.
+  std::int32_t native_dialog_resource() const noexcept {
+    return native_dialog_resource_;
+  }
+  Rect native_dialog_rect() const noexcept { return native_dialog_rect_; }
+  std::int32_t native_dialog_hovered_control() const noexcept {
+    return native_dialog_hovered_control_;
+  }
+  std::int32_t native_dialog_pressed_control() const noexcept {
+    return native_dialog_pressed_control_;
+  }
+  bool native_dialog_roster_friendly() const noexcept {
+    return native_dialog_roster_friendly_;
+  }
+  std::int32_t native_dialog_row_count() const noexcept {
+    return native_dialog_row_count_;
+  }
+  std::int32_t native_dialog_row_slot(std::int32_t row) const noexcept;
+  std::int32_t native_dialog_hovered_row() const noexcept {
+    return native_dialog_hovered_row_;
+  }
+  std::int32_t native_dialog_selected_row() const noexcept {
+    return native_dialog_selected_row_;
+  }
+  std::int32_t native_dialog_list_scroll_row() const noexcept {
+    return native_dialog_list_scroll_row_;
+  }
+  std::int32_t native_dialog_list_visible_rows() const noexcept;
+  void scroll_native_dialog_list(std::int32_t rows) noexcept;
 
   const char* window_title() const noexcept;
   const char* presentation_asset() const noexcept;
@@ -106,6 +162,21 @@ class StartupApplication {
   void update_queued_story_asset() noexcept;
   void queue_audio(AudioCommand command) noexcept;
   std::int32_t hit_test_menu(std::int32_t x, std::int32_t y) const noexcept;
+  std::int32_t hit_test_top_menu_root(std::int32_t x,
+                                      std::int32_t y) const noexcept;
+  std::int32_t hit_test_top_menu_item(std::int32_t x,
+                                      std::int32_t y) const noexcept;
+  void open_top_menu(std::int32_t root) noexcept;
+  void close_top_menu() noexcept;
+  void dispatch_top_menu_command(std::int32_t command) noexcept;
+  void open_native_dialog(std::int32_t resource) noexcept;
+  void close_native_dialog() noexcept;
+  void rebuild_native_dialog_rows() noexcept;
+  std::int32_t hit_test_native_dialog_control(std::int32_t x,
+                                              std::int32_t y) const noexcept;
+  std::int32_t hit_test_native_dialog_row(std::int32_t x,
+                                          std::int32_t y) const noexcept;
+  bool click_native_dialog_control(std::int32_t control) noexcept;
 
   Stage stage_{Stage::press_video};
   std::uint32_t third_wave_deadline_ms_{0};
@@ -114,6 +185,21 @@ class StartupApplication {
   std::int32_t hovered_menu_{-1};
   std::int32_t pressed_menu_{-1};
   std::int32_t queued_command_{0};
+  bool pointer_consumed_{false};
+  std::int32_t top_menu_root_{-1};
+  std::int32_t top_menu_hovered_root_{-1};
+  std::int32_t top_menu_hovered_item_{-1};
+  std::int32_t top_menu_pressed_item_{-1};
+  std::int32_t native_dialog_resource_{0};
+  Rect native_dialog_rect_{};
+  std::int32_t native_dialog_hovered_control_{-1};
+  std::int32_t native_dialog_pressed_control_{-1};
+  bool native_dialog_roster_friendly_{true};
+  std::array<std::uint16_t, StoryRuntime::kBattleActorCount> native_dialog_rows_{};
+  std::int32_t native_dialog_row_count_{0};
+  std::int32_t native_dialog_hovered_row_{-1};
+  std::int32_t native_dialog_selected_row_{-1};
+  std::int32_t native_dialog_list_scroll_row_{0};
   AudioCommand audio_queue_[8]{};
   std::uint8_t audio_head_{0};
   std::uint8_t audio_count_{0};

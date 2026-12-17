@@ -18,7 +18,7 @@ const characterBase64=characterPath
   ?readFileSync(resolve(characterPath)).toString('base64'):undefined;
 const eventBase64=eventPath
   ?readFileSync(resolve(eventPath)).toString('base64'):undefined;
-const browser=await chromium.launch({channel:'msedge'});
+const browser=await chromium.launch({channel:'msedge',headless:true});
 try{
   const page=await browser.newPage();
   await page.goto(`${baseUrl}/?scenario=0&skipStory=1`);

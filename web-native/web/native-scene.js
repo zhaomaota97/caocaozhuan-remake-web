@@ -14,6 +14,24 @@ const BATTLE_MAP_WIDTH = 20;
 const BATTLE_MAP_HEIGHT = 20;
 const UNIT_MOV_RESOURCES = [1, 10, 19, 64, 79, 83, 102, 108, 125, 126, 144];
 
+const APP_MENU_ROOT_BYTES = [
+  'cec4bcfe', 'b9a6c4dc', 'c7e9b1a8', 'b1b6cbd9', 'b1e0bcadc6f7',
+].map(hexBytes);
+const APP_MENU_ITEM_BYTES = [
+  ['b6c1c8a1', 'b1a3b4e6', '', 'bde1caf8d3cecfb7'],
+  ['bbb7beb3c9e8b6a8', 'bceccbf7ceb4d6b4d0d0b2bfb6d3', 'bde1caf8bbd8bacf'],
+  [
+    'cee4bdabd2bbc0c0', 'b3d6d3d0b5c0bedfd2bbc0c0', 'b5d8d0cec7e9b1a8d2bbc0c0',
+    'b1a6ceefcdbcbcf8', 'caa4c0fbccf5bcfe', 'd5bdb3a1cbf5d0a1cdbc', '',
+    'b0e6b1bec7e9b1a8',
+  ],
+].map((items) => items.map((value) => (value ? hexBytes(value) : new Uint8Array())));
+const ROSTER_HEADER_BYTES = [
+  'cee4bdabc3fb', 'b2bfb6d3caf4d0d4', '4c76', '457870', '4850', '4d50',
+  'b9a5bbf7', 'beabc9f1', 'b7c0d3f9', 'b1acb7a2', 'cabfc6f8',
+].map(hexBytes);
+const ROSTER_SEPARATORS = [85, 155, 183, 216, 277, 338, 380, 422, 464, 506, 548];
+
 function assetUrl(path) {
   return new URL(path, import.meta.url).href;
 }
@@ -322,7 +340,9 @@ export async function loadNativeScene(engine) {
   const [mmap, palette, mark, portraits, dialogGlyphs, nameGlyphs] = loaded;
   const unitRowText = loaded[14];
   const unitRowIcons = loaded[15];
-  const [disabledStrip, strip, indicatorLeft, indicatorRight, headerPatterns] =
+  const [disabledStrip, strip, indicatorLeft, indicatorRight, headerPatterns,
+    rosterDialog, itemDialog, treasureDialog, terrainDialog, victoryDialog,
+    versionDialog] =
     await Promise.all([
       loadImageAsset('disabled-strip.png'),
       loadImageAsset('strip.png'),
@@ -331,6 +351,12 @@ export async function loadNativeScene(engine) {
       loadBytes('native-battle-header-patterns.json').then(
         (bytes) => JSON.parse(new TextDecoder().decode(bytes)),
       ),
+      loadImageAsset('native-dialog/186.png'),
+      loadImageAsset('native-dialog/325.png'),
+      loadImageAsset('native-dialog/333.png'),
+      loadImageAsset('native-dialog/335.png'),
+      loadImageAsset('native-dialog/345.png'),
+      loadImageAsset('native-dialog/348.png'),
     ]);
   const facePaletteRecord = portraits.palettes.find((row) => row.file === "Pmpalet.e5" && row.index === 0);
   const portraitPalette = hexBytes(facePaletteRecord.nativeBgrBase64);
@@ -460,6 +486,14 @@ export async function loadNativeScene(engine) {
       patterns: unitRowPatterns,
       icons: unitRowIconsByKind,
     },
+    nativeDialogs: {
+      186: rosterDialog,
+      325: itemDialog,
+      333: treasureDialog,
+      335: terrainDialog,
+      345: victoryDialog,
+      348: versionDialog,
+    },
     moveHatch: checkerHatch(paletteRgb(palette, 0x5a)),
     attackCursor: indexedTile(mark, 0x0cc0, 48, 48, palette, 0),
     hoverCursor: indexedTile(mark, 0x1ec0, 48, 48, palette, 0),
@@ -481,6 +515,218 @@ function fillPattern(context, pattern, x, y, width, height) {
   brush.setTransform(new DOMMatrix().translate(x, y));
   context.fillStyle = brush;
   context.fillRect(x, y, width, height);
+}
+
+export function drawNativeTopMenu(context, engine, scene, clientX, clientY) {
+  const openRoot = engine._cc_engine_top_menu_root();
+  const hoveredRoot = engine._cc_engine_top_menu_hovered_root();
+  const highlightedRoot = openRoot >= 0 ? openRoot : hoveredRoot;
+  if (highlightedRoot >= 0 && highlightedRoot < APP_MENU_ROOT_BYTES.length) {
+    const x = clientX + engine._cc_engine_top_menu_root_x(highlightedRoot);
+    const y = clientY + engine._cc_engine_top_menu_root_y(highlightedRoot);
+    const width = engine._cc_engine_top_menu_root_width(highlightedRoot);
+    const height = engine._cc_engine_top_menu_root_height(highlightedRoot);
+    context.fillStyle = '#f3f3f3';
+    context.fillRect(x, y, width, height);
+    drawGlyphBytes(
+      context, scene.dialogFont, APP_MENU_ROOT_BYTES[highlightedRoot],
+      x + 6, y + 2, '#000000', width - 8, 8, 16,
+    );
+  }
+  if (openRoot < 0) return;
+  const x = clientX + engine._cc_engine_top_menu_popup_x(openRoot);
+  const y = clientY + engine._cc_engine_top_menu_popup_y(openRoot);
+  const width = engine._cc_engine_top_menu_popup_width(openRoot);
+  const height = engine._cc_engine_top_menu_popup_height(openRoot);
+  if (width <= 0 || height <= 0) return;
+
+  context.save();
+  context.fillStyle = '#f0f0f0';
+  context.fillRect(x, y, width, height);
+  context.fillStyle = '#ffffff';
+  context.fillRect(x + 1, y + 1, width - 2, 1);
+  context.fillRect(x + 1, y + 1, 1, height - 2);
+  context.fillStyle = '#808080';
+  context.fillRect(x, y + height - 1, width, 1);
+  context.fillRect(x + width - 1, y, 1, height);
+  const hoveredItem = engine._cc_engine_top_menu_hovered_item();
+  const pressedItem = engine._cc_engine_top_menu_pressed_item();
+  const count = engine._cc_engine_top_menu_popup_item_count(openRoot);
+  for (let item = 0; item < count; item += 1) {
+    const itemX = clientX + engine._cc_engine_top_menu_popup_item_x(openRoot, item);
+    const itemY = clientY + engine._cc_engine_top_menu_popup_item_y(openRoot, item);
+    const itemWidth = engine._cc_engine_top_menu_popup_item_width(openRoot, item);
+    const itemHeight = engine._cc_engine_top_menu_popup_item_height(openRoot, item);
+    const command = engine._cc_engine_top_menu_popup_item_command(openRoot, item);
+    if (command === 0) {
+      const separatorY = itemY + Math.trunc(itemHeight / 2);
+      context.fillStyle = '#808080';
+      context.fillRect(itemX + 3, separatorY, Math.max(0, itemWidth - 6), 1);
+      context.fillStyle = '#ffffff';
+      context.fillRect(itemX + 3, separatorY + 1, Math.max(0, itemWidth - 6), 1);
+      continue;
+    }
+    if (item === hoveredItem || item === pressedItem) {
+      context.fillStyle = '#f0f0f0';
+      context.fillRect(itemX + 2, itemY + 1, itemWidth - 4, itemHeight - 2);
+    }
+    const enabled = engine._cc_engine_top_menu_popup_item_enabled(openRoot, item) !== 0;
+    const bytes = APP_MENU_ITEM_BYTES[openRoot]?.[item] ?? new Uint8Array();
+    drawGlyphBytes(
+      context, scene.dialogFont, bytes, itemX + 6, itemY + 3,
+      enabled ? '#000000' : '#a0a0a0', itemWidth - 12, 8, 16,
+    );
+  }
+  context.restore();
+}
+
+function drawNativeRoster(context, engine, scene, dialogX, dialogY) {
+  const font = scene.dialogFont;
+  const clientX = dialogX + 8;
+  const clientY = dialogY + 31;
+  const listX = clientX + 6;
+  const listY = clientY + 3;
+  const listWidth = 569;
+  const listHeight = 230;
+  const visibleRows = engine._cc_engine_native_dialog_list_visible_rows();
+  const scrollRow = engine._cc_engine_native_dialog_list_scroll_row();
+  const hoveredRow = engine._cc_engine_native_dialog_list_hovered_row();
+  const selectedRow = engine._cc_engine_native_dialog_list_selected_row();
+  const bounds = [0, ...ROSTER_SEPARATORS];
+
+  context.save();
+  context.beginPath();
+  context.rect(listX, listY, listWidth, listHeight);
+  context.clip();
+  context.fillStyle = '#f3f3f3';
+  context.fillRect(listX, listY, listWidth, 19);
+  context.fillStyle = '#a0a0a0';
+  context.fillRect(listX, listY + 18, listWidth, 1);
+  for (let column = 0; column < ROSTER_HEADER_BYTES.length; column += 1) {
+    const left = bounds[column];
+    const right = bounds[column + 1];
+    if (column > 0) {
+      context.fillStyle = '#c0c0c0';
+      context.fillRect(listX + left, listY, 1, listHeight);
+    }
+    const text = ROSTER_HEADER_BYTES[column];
+    const textWidth = text.length * 8;
+    const x = listX + left + Math.max(2, Math.trunc((right - left - textWidth) / 2));
+    drawGlyphBytes(context, font, text, x, listY + 1, '#000000', right - left, 8, 16);
+  }
+
+  const rowTop = listY + 22;
+  for (let visible = 0; visible < visibleRows; visible += 1) {
+    const actualRow = scrollRow + visible;
+    if (actualRow >= engine._cc_engine_native_dialog_list_count()) break;
+    const slot = engine._cc_engine_native_dialog_list_slot(actualRow);
+    if (slot < 0) continue;
+    const rowY = rowTop + visible * 14;
+    if (actualRow === selectedRow) {
+      context.fillStyle = '#316ac5';
+      context.fillRect(listX, rowY, 548, 14);
+    } else if (actualRow === hoveredRow) {
+      context.fillStyle = '#e8e8e8';
+      context.fillRect(listX, rowY, 548, 14);
+    }
+    context.save();
+    context.beginPath();
+    context.rect(listX, rowY, 548, 14);
+    context.clip();
+    const color = actualRow === selectedRow ? '#ffffff' : '#000000';
+    const name = readString(
+      engine,
+      engine._cc_engine_story_battle_actor_name(slot),
+      engine._cc_engine_story_battle_actor_name_size(slot),
+    );
+    const classId = engine._cc_engine_story_battle_actor_class(slot);
+    const values = [
+      name,
+      scene.unitRow.classes[classId] ?? new Uint8Array(),
+      new TextEncoder().encode(String(engine._cc_engine_story_battle_actor_level(slot))),
+      new TextEncoder().encode((() => {
+        const experience = engine._cc_engine_story_battle_actor_experience(slot);
+        return experience === 0xff ? 'MAX' : String(experience);
+      })()),
+      new TextEncoder().encode(
+        `${engine._cc_engine_story_battle_actor_hp(slot)}/${engine._cc_engine_story_battle_actor_max_hp(slot)}`,
+      ),
+      new TextEncoder().encode(
+        `${String(engine._cc_engine_story_battle_actor_mp(slot)).padStart(3, ' ')}/${String(engine._cc_engine_story_battle_actor_max_mp(slot)).padStart(3, ' ')}`,
+      ),
+      ...Array.from({ length: 5 }, (_, attribute) => new TextEncoder().encode(
+        String(engine._cc_engine_story_battle_actor_attribute(slot, attribute)),
+      )),
+    ];
+    for (let column = 0; column < values.length; column += 1) {
+      const left = bounds[column];
+      const right = bounds[column + 1];
+      const bytes = values[column];
+      const width = right - left - 6;
+      const textWidth = bytes.length * 8;
+      const x = listX + (column < 2 ? left + 4 : right - textWidth - 3);
+      drawGlyphBytes(context, font, bytes, x, rowY + 1, color, width, 8, 16);
+    }
+    context.restore();
+  }
+  context.restore();
+
+  const count = engine._cc_engine_native_dialog_list_count();
+  if (count > visibleRows) {
+    const scrollX = listX + 553;
+    context.fillStyle = '#f0f0f0';
+    context.fillRect(scrollX, listY + 19, 16, listHeight - 19);
+    context.fillStyle = '#808080';
+    context.fillRect(scrollX, listY + 19, 1, listHeight - 19);
+    context.fillRect(scrollX, listY + 19, 16, 1);
+    const trackHeight = listHeight - 51;
+    const thumbHeight = Math.max(12, Math.trunc(trackHeight * visibleRows / count));
+    const maximum = Math.max(1, count - visibleRows);
+    const thumbY = listY + 35 + Math.trunc((trackHeight - thumbHeight) * scrollRow / maximum);
+    context.fillStyle = '#c0c0c0';
+    context.fillRect(scrollX + 2, thumbY, 12, thumbHeight);
+  }
+
+  const pressed = engine._cc_engine_native_dialog_pressed_control();
+  const hovered = engine._cc_engine_native_dialog_hovered_control();
+  const confirm = pressed === 2 ? 1 : 0;
+  context.fillStyle = confirm ? '#f0f0f0' : '#d4d0c8';
+  context.fillRect(dialogX + 515 + confirm, dialogY + 271 + confirm, 68 - confirm * 2, 20 - confirm * 2);
+  context.strokeStyle = '#000000';
+  context.strokeRect(dialogX + 515.5, dialogY + 271.5, 67, 19);
+  drawGlyphBytes(
+    context, font, hexBytes('c8b7b6a8'), dialogX + 536 + confirm,
+    dialogY + 275 + confirm, '#000000', 28, 8, 16,
+  );
+  const friendly = engine._cc_engine_native_dialog_roster_friendly() !== 0;
+  const radio = friendly
+    ? { x: dialogX + 28, y: dialogY + 277 }
+    : { x: dialogX + 88, y: dialogY + 277 };
+  context.fillStyle = hovered === (friendly ? 1033 : 1043) ? '#ffffff' : '#000000';
+  context.fillRect(radio.x + 5, radio.y + 5, 4, 4);
+}
+
+export function drawNativeDialog(context, engine, scene, clientX, clientY) {
+  const resource = engine._cc_engine_native_dialog_resource();
+  if (resource === 0) {
+    delete context.canvas.dataset.nativeDialog;
+    delete context.canvas.dataset.nativeDialogRowCount;
+    return;
+  }
+  const image = scene.nativeDialogs?.[resource];
+  const x = clientX + engine._cc_engine_native_dialog_x();
+  const y = clientY + engine._cc_engine_native_dialog_y();
+  if (!image) {
+    context.fillStyle = '#f0f0f0';
+    context.fillRect(x, y, engine._cc_engine_native_dialog_width(), engine._cc_engine_native_dialog_height());
+    return;
+  }
+  context.save();
+  context.drawImage(image, x, y);
+  if (resource === 186) drawNativeRoster(context, engine, scene, x, y);
+  context.restore();
+  context.canvas.dataset.nativeDialog = String(resource);
+  context.canvas.dataset.nativeDialogRowCount = String(engine._cc_engine_native_dialog_list_count());
 }
 
 function drawStoryToolbar(context, engine, scene, x, y) {

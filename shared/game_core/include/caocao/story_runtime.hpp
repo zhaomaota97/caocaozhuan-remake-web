@@ -147,6 +147,11 @@ class StoryRuntime {
   std::int32_t battle_actor_draw_x(std::int32_t slot) const noexcept;
   std::int32_t battle_actor_draw_y(std::int32_t slot) const noexcept;
   std::int32_t battle_actor_frame(std::int32_t slot) const noexcept;
+  std::int32_t battle_actor_experience(std::int32_t slot) const noexcept;
+  std::int32_t battle_actor_attribute(std::int32_t slot,
+                                      std::int32_t attribute) const noexcept;
+  const char* battle_actor_name(std::int32_t slot) const noexcept;
+  std::int32_t battle_actor_name_size(std::int32_t slot) const noexcept;
   bool battle_unit_information_visible() const noexcept;
   std::int32_t battle_unit_information_slot() const noexcept;
   std::int32_t battle_unit_information_x() const noexcept;
@@ -411,6 +416,7 @@ class StoryRuntime {
   std::int32_t battle_actor_draw_y_{0};
   std::int32_t battle_actor_frame_{0};
   mutable std::array<char, 9> battle_unit_information_name_{};
+  mutable std::array<char, 9> battle_actor_name_{};
   bool battle_action_menu_visible_{false};
   std::int32_t battle_action_menu_x_{0};
   std::int32_t battle_action_menu_y_{0};

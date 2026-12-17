@@ -15,7 +15,7 @@ const terrainIndex=JSON.parse(readFileSync(
   'data/scenarios/native-terrain-index.json','utf8'
 ).replace(/^\uFEFF/,''));
 mkdirSync(outputDirectory,{recursive:true});
-const browser=await chromium.launch({channel:'msedge'});
+const browser=await chromium.launch({channel:'msedge',headless:true});
 const scenarios=[];
 try{
   for(const scenario of selectedScenarios){

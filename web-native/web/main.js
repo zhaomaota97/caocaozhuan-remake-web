@@ -1,5 +1,10 @@
 import createEngineModule from "./caocao_core.js";
-import { drawNativeScene, loadNativeScene } from "./native-scene.js";
+import {
+  drawNativeDialog,
+  drawNativeScene,
+  drawNativeTopMenu,
+  loadNativeScene,
+} from "./native-scene.js";
 
 const STAGE_NAMES = [
   "press_video",
@@ -422,6 +427,20 @@ async function start() {
       engine._cc_engine_hovered_menu(),
       engine._cc_engine_pressed_menu(),
     );
+    drawNativeTopMenu(
+      context,
+      engine,
+      nativeScene,
+      engine._cc_engine_client_origin_x(),
+      engine._cc_engine_client_origin_y(),
+    );
+    drawNativeDialog(
+      context,
+      engine,
+      nativeScene,
+      engine._cc_engine_client_origin_x(),
+      engine._cc_engine_client_origin_y(),
+    );
     canvas.dataset.stage = STAGE_NAMES[engine._cc_engine_stage()] ?? "unknown";
     canvas.dataset.storyDialogue = String(engine._cc_engine_story_dialogue_visible());
     canvas.dataset.storyOpcode = String(engine._cc_engine_story_unsupported_opcode());
@@ -429,6 +448,13 @@ async function start() {
     canvas.dataset.windowHeight = String(canvas.height);
     canvas.dataset.battleSelectedSlot = String(
       engine._cc_engine_story_battle_selected_slot(),
+    );
+    canvas.dataset.topMenuRoot = String(engine._cc_engine_top_menu_root());
+    canvas.dataset.topMenuHoveredRoot = String(
+      engine._cc_engine_top_menu_hovered_root(),
+    );
+    canvas.dataset.topMenuHoveredItem = String(
+      engine._cc_engine_top_menu_hovered_item(),
     );
   };
 
@@ -463,10 +489,12 @@ async function start() {
     const point = canvasPointToClient(engine, event);
     engine._cc_engine_set_pointer(point.x, point.y);
     engine._cc_engine_pointer_up();
+    const pointerConsumed = engine._cc_engine_take_pointer_consumed() !== 0;
     const command = engine._cc_engine_take_command();
     if (command !== 0) {
       canvas.dataset.command = String(command);
-    } else if (engine._cc_engine_stage() === 4) {
+    }
+    if (!pointerConsumed && command === 0 && engine._cc_engine_stage() === 4) {
       engine._cc_engine_story_advance();
     }
   });
@@ -483,7 +511,18 @@ async function start() {
     engine._cc_engine_story_pointer_secondary();
     canvas.dataset.secondaryAction = "cancel";
   });
-  canvas.addEventListener("wheel", (event) => event.preventDefault(), { passive: false });
+  canvas.addEventListener("wheel", (event) => {
+    event.preventDefault();
+    if (engine._cc_engine_native_dialog_resource() === 0) {
+      return;
+    }
+    const point = canvasPointToClient(engine, event);
+    const direction = Math.sign(event.deltaY);
+    if (direction !== 0) {
+      engine._cc_engine_scroll_native_dialog_list(direction);
+      engine._cc_engine_set_pointer(point.x, point.y);
+    }
+  }, { passive: false });
   window.addEventListener("blur", () => engine._cc_engine_set_focus(0));
   window.addEventListener("focus", () => engine._cc_engine_set_focus(1));
   window.addEventListener("resize", fitCanvas);

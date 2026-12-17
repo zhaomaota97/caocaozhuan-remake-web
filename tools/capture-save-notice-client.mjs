@@ -3,7 +3,7 @@ import {chromium} from 'playwright';
 
 const baseURL=process.env.PLAYWRIGHT_BASE_URL??'http://127.0.0.1:5175';
 const output=process.argv[2]??'analysis/web-save-notice-client-20261103.png';
-const browser=await chromium.launch({channel:'msedge'});
+const browser=await chromium.launch({channel:'msedge',headless:true});
 
 try{
   const page=await browser.newPage({viewport:{width:1280,height:900}});
