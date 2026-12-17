@@ -60,9 +60,11 @@ constexpr std::int32_t kItemOverviewWindowWidth = 493;
 constexpr std::int32_t kItemOverviewWindowHeight = 353;
 constexpr Rect kItemOverviewClientRect{8, 31, 477, 314};
 constexpr Rect kItemOverviewTabRect{2, 2, 474, 285};
-constexpr Rect kItemOverviewListRect{3, 23, 461, 260};
+constexpr Rect kItemOverviewWeaponListRect{3, 23, 461, 260};
+constexpr Rect kItemOverviewItemListRect{3, 23, 380, 260};
 constexpr Rect kItemOverviewConfirmRect{401, 290, 75, 21};
-constexpr std::int32_t kItemOverviewListControl = 1457;
+constexpr std::int32_t kItemOverviewWeaponListControl = 1457;
+constexpr std::int32_t kItemOverviewItemListControl = 1003;
 constexpr std::int32_t kItemOverviewTabControl = 1029;
 constexpr std::int32_t kItemOverviewHeaderHeight = 16;
 constexpr std::int32_t kItemOverviewRowHeight = 16;
@@ -71,6 +73,22 @@ constexpr std::int32_t kItemOverviewTabWidth = 60;
 constexpr std::int32_t kItemOverviewTabHeight = 18;
 constexpr std::int32_t kItemOverviewConsumableCount = 17;
 constexpr std::int32_t kItemOverviewConsumableFirstItem = 87;
+
+constexpr Rect item_overview_list_rect(std::int32_t tab) noexcept {
+  return tab == 1 ? kItemOverviewItemListRect : kItemOverviewWeaponListRect;
+}
+
+constexpr std::int32_t item_overview_list_control(
+    std::int32_t tab) noexcept {
+  return tab == 1 ? kItemOverviewItemListControl
+                  : kItemOverviewWeaponListControl;
+}
+
+constexpr bool is_item_overview_list_control(
+    std::int32_t control_id) noexcept {
+  return control_id == kItemOverviewWeaponListControl ||
+         control_id == kItemOverviewItemListControl;
+}
 constexpr std::int32_t kTerrainOverviewWindowWidth = 606;
 constexpr std::int32_t kTerrainOverviewWindowHeight = 419;
 constexpr Rect kTerrainOverviewClientRect{8, 31, 590, 380};
@@ -361,9 +379,11 @@ void StartupApplication::reset(std::uint32_t now_ms) noexcept {
   save_dialog_hovered_row_ = -1;
   item_overview_tab_ = 0;
   item_overview_hovered_tab_ = -1;
-  item_overview_selected_row_ = -1;
+  item_overview_selected_rows_[0] = -1;
+  item_overview_selected_rows_[1] = -1;
   item_overview_hovered_row_ = -1;
-  item_overview_scroll_row_ = 0;
+  item_overview_scroll_rows_[0] = 0;
+  item_overview_scroll_rows_[1] = 0;
   item_overview_item_detail_open_ = false;
   item_overview_item_detail_item_id_ = -1;
   item_overview_item_detail_level_ = -1;
@@ -580,9 +600,11 @@ void StartupApplication::open_native_dialog(std::int32_t resource) noexcept {
   save_dialog_hovered_row_ = -1;
   item_overview_tab_ = 0;
   item_overview_hovered_tab_ = -1;
-  item_overview_selected_row_ = -1;
+  item_overview_selected_rows_[0] = -1;
+  item_overview_selected_rows_[1] = -1;
   item_overview_hovered_row_ = -1;
-  item_overview_scroll_row_ = 0;
+  item_overview_scroll_rows_[0] = 0;
+  item_overview_scroll_rows_[1] = 0;
   item_overview_item_detail_open_ = false;
   item_overview_item_detail_item_id_ = -1;
   item_overview_item_detail_level_ = -1;
@@ -1067,11 +1089,12 @@ std::int32_t StartupApplication::hit_test_native_dialog_control(
     if (hit_test_item_overview_tab(x, y) >= 0) {
       return kItemOverviewTabControl;
     }
-    if (local_x >= kItemOverviewListRect.x &&
-        local_x < kItemOverviewListRect.x + kItemOverviewListRect.width &&
-        local_y >= kItemOverviewListRect.y &&
-        local_y < kItemOverviewListRect.y + kItemOverviewListRect.height) {
-      return kItemOverviewListControl;
+    const auto list_rect = item_overview_list_rect(item_overview_tab_);
+    if (local_x >= list_rect.x &&
+        local_x < list_rect.x + list_rect.width &&
+        local_y >= list_rect.y &&
+        local_y < list_rect.y + list_rect.height) {
+      return item_overview_list_control(item_overview_tab_);
     }
     return contains(kItemOverviewConfirmRect, local_x, local_y)
                ? kNativeDialogConfirmControl
@@ -1155,21 +1178,24 @@ std::int32_t StartupApplication::hit_test_item_overview_row(
   const auto dialog = native_dialog_rect();
   const auto local_x = x - dialog.x - kItemOverviewClientRect.x;
   const auto local_y = y - dialog.y - kItemOverviewClientRect.y;
+  // 0x4680E7 creates 1457 for the equipment tab and 1003 for the item tab.
+  // 0x4682D6 only toggles their visibility, so each ListView keeps its own
+  // client width, selection, and scroll position.
+  const auto list_rect = item_overview_list_rect(item_overview_tab_);
   // ListView reserves its 17-pixel vertical scrollbar. The remaining client
   // begins with the fixed 16-pixel report header.
-  if (local_x < kItemOverviewListRect.x + 1 ||
-      local_x >= kItemOverviewListRect.x + kItemOverviewListRect.width - 17) {
+  if (local_x < list_rect.x + 1 ||
+      local_x >= list_rect.x + list_rect.width - 17) {
     return -1;
   }
-  const auto row_top = kItemOverviewListRect.y + 1 +
+  const auto row_top = list_rect.y + 1 +
                        kItemOverviewHeaderHeight;
-  const auto row_bottom = kItemOverviewListRect.y +
-                          kItemOverviewListRect.height - 1;
+  const auto row_bottom = list_rect.y + list_rect.height - 1;
   if (local_y < row_top || local_y >= row_bottom) return -1;
   const auto visible_row =
       (local_y - row_top) / kItemOverviewRowHeight;
   if (visible_row < 0 || visible_row >= kItemOverviewVisibleRows) return -1;
-  const auto row = item_overview_scroll_row_ + visible_row;
+  const auto row = item_overview_scroll_row() + visible_row;
   return row < item_overview_row_count() ? row : -1;
 }
 
@@ -1788,12 +1814,10 @@ void StartupApplication::apply_native_dialog_control(
         return;
       }
       item_overview_tab_ = item_overview_hovered_tab_;
-      item_overview_selected_row_ = -1;
-      item_overview_scroll_row_ = 0;
       queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
       return;
     }
-    if (control_id == kItemOverviewListControl) {
+    if (is_item_overview_list_control(control_id)) {
       // 0x4652B9 dispatches the overview list's secondary-button action to
       // controller vtable +0x38 (0x467721). A normal ListView left click only
       // changes selection; opening resource 167 is not part of BN_CLICKED.
@@ -1990,22 +2014,24 @@ std::int32_t StartupApplication::item_overview_row_experience(
 
 void StartupApplication::select_item_overview_row(std::int32_t row) noexcept {
   if (row < 0 || row >= item_overview_row_count()) return;
-  item_overview_selected_row_ = row;
+  item_overview_selected_rows_[item_overview_tab_] = row;
   keep_item_overview_selection_visible();
 }
 
 void StartupApplication::keep_item_overview_selection_visible() noexcept {
   const auto maximum = std::max(
       0, item_overview_row_count() - kItemOverviewVisibleRows);
-  if (item_overview_selected_row_ < item_overview_scroll_row_) {
-    item_overview_scroll_row_ = item_overview_selected_row_;
-  } else if (item_overview_selected_row_ >=
-             item_overview_scroll_row_ + kItemOverviewVisibleRows) {
-    item_overview_scroll_row_ =
-        item_overview_selected_row_ - kItemOverviewVisibleRows + 1;
+  const auto tab = item_overview_tab_;
+  const auto selected = item_overview_selected_rows_[tab];
+  if (selected < item_overview_scroll_rows_[tab]) {
+    item_overview_scroll_rows_[tab] = selected;
+  } else if (selected >=
+             item_overview_scroll_rows_[tab] + kItemOverviewVisibleRows) {
+    item_overview_scroll_rows_[tab] =
+        selected - kItemOverviewVisibleRows + 1;
   }
-  item_overview_scroll_row_ =
-      std::clamp(item_overview_scroll_row_, 0, maximum);
+  item_overview_scroll_rows_[tab] =
+      std::clamp(item_overview_scroll_rows_[tab], 0, maximum);
 }
 
 void StartupApplication::open_item_overview_item_detail(
@@ -2119,8 +2145,9 @@ bool StartupApplication::scroll_native_dialog(std::int32_t direction) noexcept {
     if (item_overview_item_detail_open_) return true;
     const auto maximum = std::max(
         0, item_overview_row_count() - kItemOverviewVisibleRows);
-    item_overview_scroll_row_ =
-        std::clamp(item_overview_scroll_row_ + step, 0, maximum);
+    const auto tab = item_overview_tab_;
+    item_overview_scroll_rows_[tab] =
+        std::clamp(item_overview_scroll_rows_[tab] + step, 0, maximum);
     return true;
   }
   if (native_dialog_resource_ == kTerrainOverviewDialog) {
@@ -2334,9 +2361,7 @@ bool StartupApplication::key_down(std::int32_t virtual_key) noexcept {
         const auto next_tab = virtual_key == vk_left ? 0 : 1;
         if (next_tab != item_overview_tab_) {
           item_overview_tab_ = next_tab;
-          item_overview_selected_row_ = -1;
           item_overview_hovered_row_ = -1;
-          item_overview_scroll_row_ = 0;
           queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
         }
         return true;
@@ -2344,15 +2369,15 @@ bool StartupApplication::key_down(std::int32_t virtual_key) noexcept {
       const auto row_count = item_overview_row_count();
       if (virtual_key == vk_home || virtual_key == vk_end ||
           virtual_key == vk_up || virtual_key == vk_down) {
-        auto row = item_overview_selected_row_;
+        auto row = item_overview_selected_row();
         if (virtual_key == vk_home) row = 0;
         if (virtual_key == vk_end) row = row_count - 1;
         if (virtual_key == vk_up) row = row <= 0 ? 0 : row - 1;
         if (virtual_key == vk_down) {
           row = row < 0 ? 0 : std::min(row_count - 1, row + 1);
         }
-        if (row >= 0 && row != item_overview_selected_row_) {
-          item_overview_selected_row_ = row;
+        if (row >= 0 && row != item_overview_selected_row()) {
+          item_overview_selected_rows_[item_overview_tab_] = row;
           keep_item_overview_selection_visible();
           queue_audio({AudioCommand::Type::play_sound, kUiSoundZeroAsset, 0, false});
         }
@@ -2908,10 +2933,17 @@ Rect StartupApplication::native_dialog_control_rect(
               client.y + kItemOverviewTabRect.y,
               kItemOverviewTabRect.width, kItemOverviewTabRect.height};
     }
-    if (control_id == kItemOverviewListControl) {
-      return {client.x + kItemOverviewListRect.x,
-              client.y + kItemOverviewListRect.y,
-              kItemOverviewListRect.width, kItemOverviewListRect.height};
+    if (control_id == kItemOverviewWeaponListControl) {
+      return {client.x + kItemOverviewWeaponListRect.x,
+              client.y + kItemOverviewWeaponListRect.y,
+              kItemOverviewWeaponListRect.width,
+              kItemOverviewWeaponListRect.height};
+    }
+    if (control_id == kItemOverviewItemListControl) {
+      return {client.x + kItemOverviewItemListRect.x,
+              client.y + kItemOverviewItemListRect.y,
+              kItemOverviewItemListRect.width,
+              kItemOverviewItemListRect.height};
     }
     if (control_id == kNativeDialogConfirmControl) {
       return {client.x + kItemOverviewConfirmRect.x,

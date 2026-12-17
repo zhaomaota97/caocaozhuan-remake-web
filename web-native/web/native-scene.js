@@ -1680,10 +1680,17 @@ function drawNativeItemOverviewDialog(context, engine, scene) {
   const tab = engine._cc_engine_item_overview_tab();
   const rows = nativeItemOverviewRows(engine, catalog, tab, scene);
   const types = tab === 0 ? NATIVE_ITEM_COLUMN_TYPES.weapons : NATIVE_ITEM_COLUMN_TYPES.items;
-  const listX = clientX + 3;
-  const listY = clientY + 23;
-  const listWidth = 461;
-  const listHeight = 260;
+  // 0x4680E7 creates control 1457 for the equipment report and control 1003
+  // for the item report. 0x4682D6 toggles their visibility without resizing
+  // either child ListView, so the two tabs intentionally have different body
+  // widths and retain independent list state.
+  const listControlId = tab === 0 ? 1457 : 1003;
+  const listRect = template.controls.find(
+    (control) => control.id === listControlId,
+  )?.nativeRectPixels ?? (tab === 0 ? [3, 23, 461, 260] : [3, 23, 380, 260]);
+  const [listOffsetX, listOffsetY, listWidth, listHeight] = listRect;
+  const listX = clientX + listOffsetX;
+  const listY = clientY + listOffsetY;
   const headerHeight = 16;
   const rowHeight = 16;
   const scroll = engine._cc_engine_item_overview_scroll_row();
@@ -1709,7 +1716,7 @@ function drawNativeItemOverviewDialog(context, engine, scene) {
   // Tab control body and ListView client are white with the original
   // single-pixel 3D bevels.
   context.fillStyle = '#ffffff';
-  context.fillRect(clientX + 3, clientY + 23, listWidth, listHeight);
+  context.fillRect(listX, listY, listWidth, listHeight);
   context.fillStyle = '#a0a0a0';
   context.fillRect(listX, listY, listWidth, 1);
   context.fillRect(listX, listY, 1, listHeight);
@@ -1826,6 +1833,8 @@ function drawNativeItemOverviewDialog(context, engine, scene) {
   canvas.dataset.itemOverviewScroll = String(scroll);
   canvas.dataset.itemOverviewSelected = String(selectedRow);
   canvas.dataset.itemOverviewColumns = types.join(',');
+  canvas.dataset.itemOverviewListControl = String(listControlId);
+  canvas.dataset.itemOverviewListWidth = String(listWidth);
   return true;
 }
 

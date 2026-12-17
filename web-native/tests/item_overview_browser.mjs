@@ -152,6 +152,10 @@ try {
       rows,
       datasetRows: canvas.dataset.itemOverviewRows,
       columns: canvas.dataset.itemOverviewColumns,
+      activeListControl: canvas.dataset.itemOverviewListControl,
+      activeListWidth: canvas.dataset.itemOverviewListWidth,
+      weaponListWidth: engine._cc_engine_native_dialog_control_width(1457),
+      itemListWidth: engine._cc_engine_native_dialog_control_width(1003),
     };
   });
 
@@ -166,11 +170,19 @@ try {
     tab: seeded.tab,
     datasetRows: seeded.datasetRows,
     columns: seeded.columns,
+    activeListControl: seeded.activeListControl,
+    activeListWidth: seeded.activeListWidth,
+    weaponListWidth: seeded.weaponListWidth,
+    itemListWidth: seeded.itemListWidth,
   }, {
     resource: 325,
     tab: 0,
     datasetRows: '4',
     columns: '0,12,3,5,1,2,10',
+    activeListControl: '1457',
+    activeListWidth: '461',
+    weaponListWidth: 461,
+    itemListWidth: 380,
   });
 
   const selected = await page.evaluate(() => {
@@ -303,24 +315,76 @@ try {
     const canvas = document.querySelector('#game-window');
     return {
       tab: engine._cc_engine_item_overview_tab(),
+      selected: engine._cc_engine_item_overview_selected_row(),
       rows,
       columns: canvas.dataset.itemOverviewColumns,
+      listControl: canvas.dataset.itemOverviewListControl,
+      listWidth: canvas.dataset.itemOverviewListWidth,
     };
   });
   assert.deepEqual(consumables, {
     tab: 1,
+    selected: -1,
     rows: [
       { item: 87, owner: -1, level: 0, experience: 0 },
       { item: 89, owner: -1, level: 0, experience: 0 },
       { item: 103, owner: -1, level: 0, experience: 0 },
     ],
     columns: '0,11,4,5',
+    listControl: '1003',
+    listWidth: '380',
+  });
+
+  const listTabState = await page.evaluate(() => {
+    const { engine, render } = window.caocaoWebTarget;
+    const listX = engine._cc_engine_native_dialog_control_x(1003);
+    const listY = engine._cc_engine_native_dialog_control_y(1003);
+    engine._cc_engine_set_pointer(listX + 400, listY + 18 + 8);
+    engine._cc_engine_native_dialog_pointer_secondary();
+    const outsideActiveList = {
+      selected: engine._cc_engine_item_overview_selected_row(),
+      detailOpen: engine._cc_engine_item_overview_item_detail_open(),
+    };
+
+    engine._cc_engine_key_down(0x25);
+    render();
+    const weapons = {
+      tab: engine._cc_engine_item_overview_tab(),
+      selected: engine._cc_engine_item_overview_selected_row(),
+      listControl: document.querySelector('#game-window').dataset.itemOverviewListControl,
+      listWidth: document.querySelector('#game-window').dataset.itemOverviewListWidth,
+    };
+
+    engine._cc_engine_key_down(0x27);
+    render();
+    const items = {
+      tab: engine._cc_engine_item_overview_tab(),
+      selected: engine._cc_engine_item_overview_selected_row(),
+      listControl: document.querySelector('#game-window').dataset.itemOverviewListControl,
+      listWidth: document.querySelector('#game-window').dataset.itemOverviewListWidth,
+    };
+    return { outsideActiveList, weapons, items };
+  });
+  assert.deepEqual(listTabState, {
+    outsideActiveList: { selected: -1, detailOpen: 0 },
+    weapons: {
+      tab: 0,
+      selected: 2,
+      listControl: '1457',
+      listWidth: '461',
+    },
+    items: {
+      tab: 1,
+      selected: -1,
+      listControl: '1003',
+      listWidth: '380',
+    },
   });
 
   const itemDetail = await page.evaluate(() => {
     const { engine, render } = window.caocaoWebTarget;
-    const listX = engine._cc_engine_native_dialog_control_x(1457);
-    const listY = engine._cc_engine_native_dialog_control_y(1457);
+    const listX = engine._cc_engine_native_dialog_control_x(1003);
+    const listY = engine._cc_engine_native_dialog_control_y(1003);
     engine._cc_engine_set_pointer(listX + 20, listY + 18 + 8);
     engine._cc_engine_native_dialog_pointer_secondary();
     render();

@@ -147,10 +147,10 @@ class StartupApplication {
   std::int32_t item_overview_row_level(std::int32_t row) const noexcept;
   std::int32_t item_overview_row_experience(std::int32_t row) const noexcept;
   std::int32_t item_overview_selected_row() const noexcept {
-    return item_overview_selected_row_;
+    return item_overview_selected_rows_[item_overview_tab_];
   }
   std::int32_t item_overview_scroll_row() const noexcept {
-    return item_overview_scroll_row_;
+    return item_overview_scroll_rows_[item_overview_tab_];
   }
   std::int32_t item_overview_hovered_tab() const noexcept {
     return item_overview_hovered_tab_;
@@ -393,9 +393,9 @@ class StartupApplication {
   std::int32_t save_dialog_hovered_row_{-1};
   std::int32_t item_overview_tab_{0};
   std::int32_t item_overview_hovered_tab_{-1};
-  std::int32_t item_overview_selected_row_{-1};
+  std::int32_t item_overview_selected_rows_[2]{-1, -1};
   std::int32_t item_overview_hovered_row_{-1};
-  std::int32_t item_overview_scroll_row_{0};
+  std::int32_t item_overview_scroll_rows_[2]{0, 0};
   bool item_overview_item_detail_open_{false};
   std::int32_t item_overview_item_detail_item_id_{-1};
   std::int32_t item_overview_item_detail_level_{-1};
