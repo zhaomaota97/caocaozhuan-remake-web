@@ -941,7 +941,9 @@ function glyphCanvas(font, bytes, offset, width, color) {
   return canvas;
 }
 
-function drawGlyphBytes(context, font, bytes, x, y, color, maxWidth, cellWidth, lineAdvance) {
+function drawGlyphBytes(
+  context, font, bytes, x, y, color, maxWidth, cellWidth, lineAdvance, scale = 1,
+) {
   let cursorX = x;
   let cursorY = y;
   for (let index = 0; index < bytes.length; index += 1) {
@@ -967,10 +969,14 @@ function drawGlyphBytes(context, font, bytes, x, y, color, maxWidth, cellWidth, 
       const glyphIndex = font.single.get(value);
       if (glyphIndex !== undefined) maskOffset = glyphIndex * font.maskHeight;
     }
-    if (maskOffset >= 0 && cursorX + width <= x + maxWidth) {
-      context.drawImage(glyphCanvas(font, glyphBytes, maskOffset, width, color), cursorX, cursorY);
+    const drawWidth = width * scale;
+    if (maskOffset >= 0 && cursorX + drawWidth <= x + maxWidth) {
+      const glyph = glyphCanvas(font, glyphBytes, maskOffset, width, color);
+      context.drawImage(
+        glyph, cursorX, cursorY, drawWidth, glyph.height * scale,
+      );
     }
-    cursorX += width;
+    cursorX += drawWidth;
   }
   return cursorY;
 }
@@ -3068,7 +3074,6 @@ export async function loadNativeScene(engine) {
         const nameWidth = Math.max(0x40, name.length * 0x20);
         const plateX = side === 0 ? left + 0x78 : left + 0x1f8 - nameWidth;
         const plateY = side === 0 ? top + 0x20 : top + 0x120;
-        drawDuelTextPlate(context, this, plateX, plateY, nameWidth, side);
         // 0x443773's mode-zero branch invokes 0x41ECF8 four times with the
         // exact native palette/inset pairs. These are text outline passes, not
         // rectangular border strokes.
@@ -3077,10 +3082,10 @@ export async function loadNativeScene(engine) {
           const nameRgb = nativePaletteRgb(activePalette, paletteIndex);
           drawGlyphBytes(
             context, this.nameFont, name,
-            plateX + 0x10 + inset, plateY + 0x10 + inset,
+            plateX + inset, plateY + inset,
             `rgb(${nameRgb[0]},${nameRgb[1]},${nameRgb[2]})`,
-            Math.max(0, nameWidth - 0x20 - inset * 2),
-            this.nameFont.cellWidth, 16,
+            Math.max(0, nameWidth - inset * 2),
+            this.nameFont.cellWidth, 16, 4,
           );
         }
 
@@ -3098,19 +3103,26 @@ export async function loadNativeScene(engine) {
       }
 
       if (showCenter) {
-        // 0x443534 centres a 0x40x0x40 emblem at panel-relative (0x118,0xA0)
-        // and paints palette 0x1F/0x18/0x15 border passes around it.
+        // 0x443534 draws DAT_0048E0EC (VS) through the native -64x32 font:
+        // palette 0x1F/0x18/0x15 at offsets 3/2/1, then a palette-0x12 pass.
         const centerX = left + Math.trunc(0x270 / 2) - 0x20;
         const centerY = top + Math.trunc(0x180 / 2) - 0x20;
-        drawPanel(context, this, centerX, centerY, 0x40, 0x40);
-        for (const [paletteIndex, inset] of [[0x1f, 0], [0x18, 1], [0x15, 2]]) {
+        const centerText = asciiBytes('VS');
+        for (const [paletteIndex, inset] of [[0x1f, 3], [0x18, 2], [0x15, 1]]) {
           const color = nativePaletteRgb(activePalette, paletteIndex);
-          context.fillStyle = `rgb(${color[0]},${color[1]},${color[2]})`;
-          context.fillRect(centerX + inset, centerY + inset, 0x40 - inset * 2, 1);
-          context.fillRect(centerX + inset, centerY + inset, 1, 0x40 - inset * 2);
-          context.fillRect(centerX + inset, centerY + 0x3f - inset, 0x40 - inset * 2, 1);
-          context.fillRect(centerX + 0x3f - inset, centerY + inset, 1, 0x40 - inset * 2);
+          drawGlyphBytes(
+            context, this.nameFont, centerText,
+            centerX + inset, centerY + inset,
+            `rgb(${color[0]},${color[1]},${color[2]})`,
+            0x40 - inset, this.nameFont.cellWidth, 16, 4,
+          );
         }
+        const finalColor = nativePaletteRgb(activePalette, 0x12);
+        drawGlyphBytes(
+          context, this.nameFont, centerText, centerX, centerY,
+          `rgb(${finalColor[0]},${finalColor[1]},${finalColor[2]})`,
+          0x40, this.nameFont.cellWidth, 16, 4,
+        );
       }
       context.restore();
       context.canvas.dataset.storyDuelWindow = [
@@ -3128,6 +3140,7 @@ export async function loadNativeScene(engine) {
         DUEL_NAME_LAYERS.map(([paletteIndex, inset]) => `${paletteIndex}:${inset}`).join(','),
         DUEL_NAME_LAYERS_RIGHT.map(([paletteIndex, inset]) => `${paletteIndex}:${inset}`).join(','),
       ].join(';');
+      context.canvas.dataset.storyDuelCenter = '31:3,24:2,21:1,18:0:VS';
       return true;
     },
     drawChapterBanner(context, engine, clientX, clientY) {
@@ -3833,11 +3846,6 @@ function drawDuelBorder(context, palette, left, top, right, bottom, bright = fal
     context.fillRect(left + index, top + index, right - left - shorten, 1);
     context.fillRect(left + index, top + index, 1, bottom - top - shorten);
   }
-}
-
-function drawDuelTextPlate(context, scene, x, y, width, _side) {
-  const plateWidth = Math.max(0x40, width);
-  drawPanel(context, scene, x, y, plateWidth, 0x40);
 }
 
 function drawDialogue(context, engine, scene, clientX, clientY) {
