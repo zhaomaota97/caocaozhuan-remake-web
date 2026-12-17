@@ -8007,7 +8007,11 @@ std::uint32_t StoryRuntime::party_selection_selected_identity(
   return party_candidates_[candidate].identity;
 }
 
-std::int32_t StoryRuntime::dialogue_panel_x() const noexcept { return 192; }
+std::int32_t StoryRuntime::dialogue_panel_x() const noexcept {
+  // 0x42D5F1 places the 432-pixel active-character panel at +0x10 when the
+  // left pane owns the portrait, otherwise at client-width - 0x1C0.
+  return dialogue_left_pane_ ? 0x10 : kClientWidth - 0x1c0;
+}
 
 std::int32_t StoryRuntime::dialogue_panel_y() const noexcept {
   return kClientHeight - 112;
