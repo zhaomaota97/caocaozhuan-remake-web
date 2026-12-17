@@ -864,6 +864,15 @@ class StoryRuntime {
   std::int32_t battle_strategy_target_shape() const noexcept {
     return battle_strategy_target_shape_;
   }
+  std::int32_t battle_strategy_invalid_serial() const noexcept {
+    return battle_strategy_invalid_serial_;
+  }
+  std::int32_t battle_strategy_invalid_sound_id() const noexcept {
+    return battle_strategy_invalid_sound_id_;
+  }
+  std::int32_t battle_strategy_invalid_reason() const noexcept {
+    return battle_strategy_invalid_reason_;
+  }
   std::int32_t battle_strategy_target_cell(std::int32_t index) const noexcept;
   std::uint32_t scenario_record_unit_id(std::int32_t index) const noexcept;
   std::uint32_t party_identity(std::int32_t index) const noexcept;
@@ -1575,6 +1584,9 @@ class StoryRuntime {
   std::int32_t battle_strategy_target_relation_{0};
   std::int32_t battle_strategy_target_shape_{0};
   std::vector<std::uint8_t> battle_strategy_target_cells_;
+  std::int32_t battle_strategy_invalid_serial_{0};
+  std::int32_t battle_strategy_invalid_sound_id_{-1};
+  std::int32_t battle_strategy_invalid_reason_{0};
   std::int32_t pointer_x_{0};
   std::int32_t pointer_y_{0};
   std::uint32_t battle_next_tick_ms_{0};

@@ -2076,6 +2076,18 @@ std::int32_t cc_engine_story_battle_strategy_target_shape() noexcept {
   return g_application.story().battle_strategy_target_shape();
 }
 
+std::int32_t cc_engine_story_battle_strategy_invalid_serial() noexcept {
+  return g_application.story().battle_strategy_invalid_serial();
+}
+
+std::int32_t cc_engine_story_battle_strategy_invalid_sound_id() noexcept {
+  return g_application.story().battle_strategy_invalid_sound_id();
+}
+
+std::int32_t cc_engine_story_battle_strategy_invalid_reason() noexcept {
+  return g_application.story().battle_strategy_invalid_reason();
+}
+
 std::int32_t cc_engine_story_battle_strategy_target_cell(
     std::int32_t index) noexcept {
   return g_application.story().battle_strategy_target_cell(index);

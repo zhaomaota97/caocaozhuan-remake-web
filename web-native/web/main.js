@@ -357,6 +357,7 @@ function pollAudio(engine) {
 }
 
 let lastBattleAttackSoundSerial = 0;
+let lastBattleStrategyInvalidSoundSerial = 0;
 let lastBattleRemovalSoundSerial = 0;
 let lastBattleTerrainSoundSerial = 0;
 let lastBattleVictoryRewardSerial = 0;
@@ -384,6 +385,18 @@ function pollBattleAttackSound(engine) {
   const path = `assets/audio/native/se${String(id).padStart(2, '0')}.wav`;
   playSound(path);
   canvas.dataset.lastBattleAttackSound = `${id}:${path}`;
+}
+
+function pollBattleStrategyInvalidSound(engine) {
+  const serial = engine._cc_engine_story_battle_strategy_invalid_serial();
+  if (serial <= lastBattleStrategyInvalidSoundSerial) return;
+  lastBattleStrategyInvalidSoundSerial = serial;
+  const id = engine._cc_engine_story_battle_strategy_invalid_sound_id();
+  if (id < 0) return;
+  if (engine._cc_engine_environment_sound_enabled() === 0) return;
+  const path = `assets/audio/native/se${String(id).padStart(2, '0')}.wav`;
+  playSound(path);
+  canvas.dataset.lastBattleStrategyInvalidSound = `${id}:${path}`;
 }
 
 function pollBattleRemovalSound(engine) {
@@ -879,6 +892,7 @@ async function start() {
     syncVideo();
     pollAudio(engine);
     pollBattleAttackSound(engine);
+    pollBattleStrategyInvalidSound(engine);
     pollBattleRemovalSound(engine);
     pollBattleTerrainSound(engine);
     pollBattleVictoryRewardMusic(engine);

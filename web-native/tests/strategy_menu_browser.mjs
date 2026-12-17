@@ -88,6 +88,16 @@ async function clientPoint(page, x, y) {
   }, [x, y]);
 }
 
+async function battleCellPoint(page, x, y) {
+  return clientPoint(
+    page,
+    x * 48 - await page.evaluate(() =>
+      window.caocaoWebTarget.engine._cc_engine_story_battle_camera_x()) + 24,
+    40 + y * 48 - await page.evaluate(() =>
+      window.caocaoWebTarget.engine._cc_engine_story_battle_camera_y()) + 24,
+  );
+}
+
 async function selectStrategyActor(page) {
   const strategySource = await page.evaluate(() => {
     const { engine, render } = window.caocaoWebTarget;
@@ -410,6 +420,64 @@ try {
   assert.equal(targeting.datasetEffect, String(targeting.expectedEffectId));
   assert.equal(targeting.datasetRelation, String(targeting.relation));
 
+  const invalidCell = await page.evaluate(() => {
+    const { engine } = window.caocaoWebTarget;
+    const width = engine._cc_engine_story_battle_width();
+    const height = engine._cc_engine_story_battle_height();
+    const cameraX = engine._cc_engine_story_battle_camera_x();
+    const cameraY = engine._cc_engine_story_battle_camera_y();
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        if (engine._cc_engine_story_battle_strategy_target_cell(y * width + x) !== 0) continue;
+        const clientX = x * 48 - cameraX + 24;
+        const clientY = 40 + y * 48 - cameraY + 24;
+        if (clientX >= 0 && clientX < 640 && clientY >= 40 && clientY < 440) {
+          return { x, y };
+        }
+      }
+    }
+    return null;
+  });
+  assert.ok(invalidCell, JSON.stringify(targeting));
+  const beforeInvalidSerial = await page.evaluate(() =>
+    window.caocaoWebTarget.engine._cc_engine_story_battle_strategy_invalid_serial());
+  const invalidPoint = await battleCellPoint(page, invalidCell.x, invalidCell.y);
+  await page.mouse.click(invalidPoint.x, invalidPoint.y);
+  await page.waitForTimeout(60);
+  const invalid = await page.evaluate(() => {
+    const { engine, render } = window.caocaoWebTarget;
+    render();
+    const canvas = document.querySelector('#game-window');
+    const pointer = engine._cc_engine_story_battle_notice_text();
+    const size = engine._cc_engine_story_battle_notice_text_size();
+    return {
+      serial: engine._cc_engine_story_battle_strategy_invalid_serial(),
+      id: engine._cc_engine_story_battle_strategy_invalid_sound_id(),
+      reason: engine._cc_engine_story_battle_strategy_invalid_reason(),
+      notice: engine._cc_engine_story_battle_notice_active(),
+      noticeSize: size,
+      noticeBytes: Array.from(engine.HEAPU8.slice(pointer, pointer + size)),
+      target: engine._cc_engine_story_battle_strategy_target_active(),
+      datasetReason: canvas.dataset.battleStrategyInvalidReason,
+      datasetSound: canvas.dataset.lastBattleStrategyInvalidSound,
+    };
+  });
+  assert.equal(invalid.serial, beforeInvalidSerial + 1, JSON.stringify(invalid));
+  assert.equal(invalid.id, 2, JSON.stringify(invalid));
+  assert.equal(invalid.reason, 1, JSON.stringify(invalid));
+  assert.equal(invalid.notice, 1, JSON.stringify(invalid));
+  assert.equal(invalid.noticeSize, 14, JSON.stringify(invalid));
+  assert.deepEqual(invalid.noticeBytes, [
+    0xb2, 0xbb, 0xd4, 0xda, 0xb7, 0xb6, 0xce, 0xa7,
+    0xd6, 0xae, 0xc4, 0xda, 0xa1, 0xa3,
+  ]);
+  assert.equal(invalid.target, 1, JSON.stringify(invalid));
+  assert.equal(invalid.datasetReason, '1', JSON.stringify(invalid));
+  assert.ok(
+    invalid.datasetSound === undefined || invalid.datasetSound === '2:assets/audio/native/se02.wav',
+    JSON.stringify(invalid),
+  );
+
   await page.mouse.move(secondRow.x, secondRow.y);
   await page.waitForTimeout(30);
   const targetHover = await page.evaluate(() => {
@@ -442,6 +510,7 @@ try {
     cursor: 12,
   });
 
+  await page.waitForTimeout(550);
   await page.mouse.click(strategyPoint.x, strategyPoint.y);
   await page.waitForTimeout(60);
   assert.equal(

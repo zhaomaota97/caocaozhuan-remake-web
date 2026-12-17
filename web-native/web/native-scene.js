@@ -6580,6 +6580,9 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
   context.canvas.dataset.battleStrategyTargetRelation = String(
     engine._cc_engine_story_battle_strategy_target_relation(),
   );
+  context.canvas.dataset.battleStrategyInvalidReason = String(
+    engine._cc_engine_story_battle_strategy_invalid_reason(),
+  );
   if (scene.drawBattleCondition(context, engine, clientX, clientY)) {
     context.canvas.dataset.battleCondition = String(
       engine._cc_engine_story_battle_condition_phase(),

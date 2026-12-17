@@ -25,6 +25,19 @@ constexpr std::uint32_t kDuelCloseTicks = 0x1e;
 constexpr std::uint32_t kDuelTextTerrainTicks = 0x10 + 5;
 constexpr std::size_t kDialogueActiveRows = 3;
 constexpr std::size_t kDialogueFreeTextRows = 4;
+constexpr std::int32_t kStrategyInvalidOutsideRange = 1;
+constexpr std::int32_t kStrategyInvalidCannotAttackAlly = 2;
+constexpr std::int32_t kStrategyInvalidEnemyUnit = 3;
+
+constexpr std::array<std::uint8_t, 14> kStrategyOutsideRangeMessage{{
+    0xb2, 0xbb, 0xd4, 0xda, 0xb7, 0xb6, 0xce, 0xa7,
+    0xd6, 0xae, 0xc4, 0xda, 0xa1, 0xa3}};
+constexpr std::array<std::uint8_t, 18> kStrategyCannotAttackAllyMessage{{
+    0xb2, 0xbb, 0xc4, 0xdc, 0xb9, 0xa5, 0xbb, 0xf7, 0xce,
+    0xd2, 0xbe, 0xfc, 0xb2, 0xbf, 0xb6, 0xd3, 0xa1, 0xa3}};
+constexpr std::array<std::uint8_t, 14> kStrategyEnemyUnitMessage{{
+    0xd5, 0xe2, 0xca, 0xc7, 0xb5, 0xd0, 0xbe, 0xfc,
+    0xb2, 0xbf, 0xb6, 0xd3, 0xa1, 0xa3}};
 
 std::size_t dialogue_rows(bool character_active) noexcept {
   return character_active ? kDialogueActiveRows : kDialogueFreeTextRows;
@@ -3118,13 +3131,31 @@ void StoryRuntime::update_battle_strategy_target_hover(
 
 bool StoryRuntime::select_battle_strategy_target(
     std::int32_t x, std::int32_t y) noexcept {
-  if (!battle_strategy_target_active_ || x < 0 || y < 0 || x >= battle_width_ ||
-      y >= battle_height_) {
+  if (!battle_strategy_target_active_) {
+    return false;
+  }
+  const auto show_invalid = [this](std::int32_t reason, const auto& bytes) {
+    battle_strategy_invalid_reason_ = reason;
+    battle_strategy_invalid_sound_id_ = 2;
+    ++battle_strategy_invalid_serial_;
+    // 0x42F699 owns the formatted battle message surface. Keeping the exact
+    // GBK bytes in the shared core preserves the native bitmap-font renderer.
+    battle_notice_text_.assign(
+        reinterpret_cast<const char*>(bytes.data()), bytes.size());
+    battle_notice_started_ms_ = update_ms_;
+    battle_notice_active_ = true;
+  };
+  if (x < 0 || y < 0 || x >= battle_width_ || y >= battle_height_) {
+    show_invalid(kStrategyInvalidOutsideRange, kStrategyOutsideRangeMessage);
     return false;
   }
   const auto cell = static_cast<std::size_t>(y) * battle_width_ + x;
   if (cell >= battle_strategy_target_cells_.size() ||
-      battle_strategy_target_cells_[cell] == 0 || cell >= battle_occupancy_.size()) {
+      battle_strategy_target_cells_[cell] == 0) {
+    show_invalid(kStrategyInvalidOutsideRange, kStrategyOutsideRangeMessage);
+    return false;
+  }
+  if (cell >= battle_occupancy_.size()) {
     return false;
   }
   const auto target_slot = battle_occupancy_[cell];
@@ -3140,7 +3171,15 @@ bool StoryRuntime::select_battle_strategy_target(
   const auto owner_friendly = owner.bytes[4] < 0x23;
   const auto target_friendly = target.bytes[4] < 0x23;
   const auto same_side = owner_friendly == target_friendly;
-  if ((battle_strategy_target_relation_ == 1) != same_side) return false;
+  if ((battle_strategy_target_relation_ == 1) != same_side) {
+    if (same_side) {
+      show_invalid(kStrategyInvalidCannotAttackAlly,
+                   kStrategyCannotAttackAllyMessage);
+    } else {
+      show_invalid(kStrategyInvalidEnemyUnit, kStrategyEnemyUnitMessage);
+    }
+    return false;
+  }
 
   const auto effect_id = battle_strategy_target_effect_id_;
   if (effect_id < 0 ||
