@@ -65,6 +65,37 @@ async function rowColors(page, row) {
   }, row);
 }
 
+async function dialogCaptionPixels(page) {
+  return page.evaluate(() => {
+    const canvas = document.querySelector('#game-window');
+    const x = Number(canvas.dataset.nativeDialogX);
+    const y = Number(canvas.dataset.nativeDialogY);
+    const width = Number(canvas.dataset.nativeDialogWidth);
+    return Array.from(canvas.getContext('2d').getImageData(x, y, width, 31).data);
+  });
+}
+
+async function dialogClosePoint(page) {
+  return page.evaluate(() => {
+    const { engine } = window.caocaoWebTarget;
+    const canvas = document.querySelector('#game-window');
+    const bounds = canvas.getBoundingClientRect();
+    const x = engine._cc_engine_native_dialog_x() +
+      engine._cc_engine_native_dialog_width() - 12;
+    const y = engine._cc_engine_native_dialog_y() + 4 +
+      Math.trunc((
+        engine._cc_engine_native_dialog_client_y() -
+        engine._cc_engine_native_dialog_y() - 14
+      ) / 2) + 7;
+    return {
+      x: bounds.left + (x + engine._cc_engine_client_origin_x()) *
+        bounds.width / canvas.width,
+      y: bounds.top + (y + engine._cc_engine_client_origin_y()) *
+        bounds.height / canvas.height,
+    };
+  });
+}
+
 async function clientImageDiff(page, asset, width, height) {
   return page.evaluate(async ([assetPath, imageWidth, imageHeight]) => {
     const canvas = document.querySelector('#game-window');
@@ -156,9 +187,52 @@ try {
     assert.ok(!saveNormal.includes(color), `normal row contains selected shade ${color}`);
   }
 
+  assert.equal(
+    await page.locator('#game-window').getAttribute('data-native-dialog-has-close-button'),
+    '1',
+  );
+  const captionBefore = await dialogCaptionPixels(page);
+  const closePoint = await dialogClosePoint(page);
+  await page.mouse.move(closePoint.x, closePoint.y);
+  await page.mouse.down();
+  await page.waitForTimeout(100);
+  const closePressState = await page.evaluate(() => {
+    const canvas = document.querySelector('#game-window');
+    const { engine } = window.caocaoWebTarget;
+    return {
+      pointerX: canvas.dataset.clientX,
+      pointerY: canvas.dataset.clientY,
+      closePressed: canvas.dataset.nativeDialogClosePressed,
+      dialogX: canvas.dataset.nativeDialogX,
+      dialogY: canvas.dataset.nativeDialogY,
+      dialogWidth: canvas.dataset.nativeDialogWidth,
+      clientOriginX: engine._cc_engine_client_origin_x(),
+      clientOriginY: engine._cc_engine_client_origin_y(),
+    };
+  });
+  assert.equal(closePressState.closePressed, '1', JSON.stringify(closePressState));
+  const captionPressed = await dialogCaptionPixels(page);
+  assert.ok(
+    captionPressed.some((value, index) => value !== captionBefore[index]),
+    'native caption must visibly enter the close-button pressed state',
+  );
+  const listPoint = await clientPoint(page, 40, 80);
+  await page.mouse.move(listPoint.x, listPoint.y);
+  await page.waitForFunction(
+    () => document.querySelector('#game-window')?.dataset.nativeDialogClosePressed === '0',
+  );
+  await page.mouse.up();
+  await page.waitForFunction(
+    () => document.querySelector('#game-window')?.dataset.nativeDialogResource === '338',
+  );
+
   await page.keyboard.press('Enter');
   await page.waitForFunction(
     () => document.querySelector('#game-window')?.dataset.nativeDialogResource === '340',
+  );
+  assert.equal(
+    await page.locator('#game-window').getAttribute('data-native-dialog-has-close-button'),
+    '0',
   );
   const confirmGeometry = await page.evaluate(() => {
     const { engine } = window.caocaoWebTarget;
@@ -331,6 +405,20 @@ try {
       86,
     );
   }
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(
+    () => document.querySelector('#game-window')?.dataset.nativeDialogResource === '338',
+  );
+  const expandedClosePoint = await dialogClosePoint(page);
+  await page.mouse.click(expandedClosePoint.x, expandedClosePoint.y);
+  await page.waitForFunction(
+    () => document.querySelector('#game-window')?.dataset.nativeDialogResource === '0',
+  );
+  assert.equal(
+    await page.evaluate(() => window.caocaoWebTarget.engine._cc_engine_pending_save_action()),
+    0,
+    'closing the save dialog must cancel the pending save transaction',
+  );
 
   assert.deepEqual(pageErrors, []);
   console.log('PASS: native save/load geometry, surfaces and selected-state palettes match');

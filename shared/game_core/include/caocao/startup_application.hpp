@@ -120,6 +120,10 @@ class StartupApplication {
   std::int32_t native_dialog_pressed_control() const noexcept {
     return native_dialog_pressed_control_;
   }
+  bool native_dialog_close_pressed() const noexcept {
+    return native_dialog_close_pressed_;
+  }
+  bool native_dialog_has_close_button() const noexcept;
   Rect native_dialog_rect() const noexcept;
   Rect native_dialog_client_rect() const noexcept;
   Rect native_dialog_confirm_rect() const noexcept;
@@ -127,6 +131,7 @@ class StartupApplication {
   void set_native_dialog_message_width(std::int32_t width) noexcept;
   Rect native_dialog_control_rect(std::int32_t control_id) const noexcept;
   std::int32_t native_dialog_control_state(std::int32_t control_id) const noexcept;
+  bool native_dialog_control_default(std::int32_t control_id) const noexcept;
   std::int32_t save_dialog_selected_row() const noexcept {
     return save_dialog_selected_row_;
   }
@@ -185,6 +190,7 @@ class StartupApplication {
   void activate_top_menu_item(std::int32_t root, std::int32_t index) noexcept;
   void open_native_dialog(std::int32_t resource) noexcept;
   void close_native_dialog() noexcept;
+  bool hit_test_native_dialog_close(std::int32_t x, std::int32_t y) const noexcept;
   std::int32_t hit_test_native_dialog_control(std::int32_t x,
                                               std::int32_t y) const noexcept;
   void apply_native_dialog_control(std::int32_t control_id) noexcept;
@@ -215,6 +221,8 @@ class StartupApplication {
   std::int32_t native_dialog_resource_{0};
   std::int32_t native_dialog_hovered_control_{-1};
   std::int32_t native_dialog_pressed_control_{-1};
+  bool native_dialog_close_hovered_{false};
+  bool native_dialog_close_pressed_{false};
   std::int32_t save_dialog_selected_row_{-1};
   std::int32_t save_dialog_hovered_row_{-1};
   std::int32_t pending_save_action_{0};

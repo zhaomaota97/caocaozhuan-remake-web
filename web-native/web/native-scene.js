@@ -789,16 +789,18 @@ function drawSmallDialogFrame(context, scene, x, y, width, height, caption) {
     scene.dialogFont.cellWidth,
     16,
   );
-  const closeX = x + width - 20;
-  const closeY = y + 9;
-  context.strokeStyle = '#8a8a8a';
-  context.lineWidth = 1;
-  context.beginPath();
-  context.moveTo(closeX + 0.5, closeY + 0.5);
-  context.lineTo(closeX + 8.5, closeY + 8.5);
-  context.moveTo(closeX + 8.5, closeY + 0.5);
-  context.lineTo(closeX + 0.5, closeY + 8.5);
-  context.stroke();
+  if (context.canvas.dataset.nativeDialogHasCloseButton === '1') {
+    const closeX = x + width - 20;
+    const closeY = y + 9;
+    context.strokeStyle = '#8a8a8a';
+    context.lineWidth = 1;
+    context.beginPath();
+    context.moveTo(closeX + 0.5, closeY + 0.5);
+    context.lineTo(closeX + 8.5, closeY + 8.5);
+    context.moveTo(closeX + 8.5, closeY + 0.5);
+    context.lineTo(closeX + 0.5, closeY + 8.5);
+    context.stroke();
+  }
   context.restore();
 }
 
@@ -938,6 +940,13 @@ export function drawNativeDialog(context, engine, scene, saveRows = []) {
   canvas.dataset.nativeDialogPressedControl = String(
     engine._cc_engine_native_dialog_pressed_control(),
   );
+  const hasCloseButton =
+    engine._cc_engine_native_dialog_has_close_button() === 1;
+  const active = engine._cc_engine_focused() === 1;
+  const closePressed = active &&
+    engine._cc_engine_native_dialog_close_pressed() === 1;
+  canvas.dataset.nativeDialogHasCloseButton = hasCloseButton ? '1' : '0';
+  canvas.dataset.nativeDialogClosePressed = closePressed ? '1' : '0';
   if ((resource !== 348 && resource !== 107 && resource !== 337 &&
        resource !== 338 && resource !== 339 && resource !== 340) ||
       !scene.nativeDialogs) return;
@@ -975,7 +984,6 @@ export function drawNativeDialog(context, engine, scene, saveRows = []) {
     engine._cc_engine_native_dialog_client_y();
   const clientWidth = engine._cc_engine_native_dialog_client_width();
   const clientHeight = engine._cc_engine_native_dialog_client_height();
-  const active = engine._cc_engine_focused();
   if (resource === 337 || resource === 338 || resource === 339 || resource === 340) {
     if (resource === 337 || resource === 338) {
       const image = resource === 337
@@ -1069,7 +1077,14 @@ export function drawNativeDialog(context, engine, scene, saveRows = []) {
     clientWidth,
     clientHeight,
   );
+  if (closePressed) {
+    context.fillStyle = '#f3f3f3';
+    context.fillRect(x, y, width, 31);
+  }
+  context.save();
+  if (closePressed) context.globalAlpha = 0.4;
   context.drawImage(caption, 0, 0, width, 31, x, y, width, 31);
+  context.restore();
   if (resource === 107) {
     drawEnvironmentDialogControls(context, engine, scene, clientX, clientY);
   }
@@ -1086,6 +1101,8 @@ export function drawNativeDialog(context, engine, scene, saveRows = []) {
 
 function drawSaveDialogFrame(context, scene, image, x, y, width, height, resource) {
   context.save();
+  const closePressed =
+    context.canvas.dataset.nativeDialogClosePressed === '1';
   context.fillStyle = '#ffffff';
   context.fillRect(x, y, width, height);
   context.fillStyle = '#f3f3f3';
@@ -1101,6 +1118,8 @@ function drawSaveDialogFrame(context, scene, image, x, y, width, height, resourc
     resource === 338 ? '保存进度' : '读取进度',
     scene.nativeDialogs.dialogGbkCodes,
   );
+  context.save();
+  if (closePressed) context.globalAlpha = 0.4;
   drawGlyphBytes(
     context, scene.dialogFont, title, x + 20, y + 8,
     '#6d6d6d', width - 40, scene.dialogFont.cellWidth, 16,
@@ -1115,6 +1134,7 @@ function drawSaveDialogFrame(context, scene, image, x, y, width, height, resourc
   context.moveTo(closeX + 8.5, closeY + 0.5);
   context.lineTo(closeX + 0.5, closeY + 8.5);
   context.stroke();
+  context.restore();
 
   const prompt = encodeBattlePhaseGbkText(
     resource === 338 ? '请选择保存哪个进度。' : '请选择读取哪个进度。',

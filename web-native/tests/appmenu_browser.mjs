@@ -342,6 +342,52 @@ try {
   });
   assert.equal(environmentPixels.client.count, 0);
   assert.equal(environmentPixels.caption.count, 0);
+  const environmentCaptionBefore = await page.evaluate(() => {
+    const { engine } = window.caocaoWebTarget;
+    const context = document.querySelector('#game-window').getContext('2d');
+    return Array.from(context.getImageData(
+      engine._cc_engine_client_origin_x() + engine._cc_engine_native_dialog_x(),
+      engine._cc_engine_client_origin_y() + engine._cc_engine_native_dialog_y(),
+      engine._cc_engine_native_dialog_width(),
+      31,
+    ).data);
+  });
+  const environmentClose = await page.evaluate(() => {
+    const { engine } = window.caocaoWebTarget;
+    const dialogX = engine._cc_engine_native_dialog_x();
+    const dialogY = engine._cc_engine_native_dialog_y();
+    const borderY = engine._cc_engine_native_dialog_client_y() - dialogY;
+    return {
+      x: dialogX + engine._cc_engine_native_dialog_width() - 12,
+      y: dialogY + 4 + Math.trunc((borderY - 14) / 2) + 7,
+    };
+  });
+  const environmentClosePoint = await point(environmentClose.x, environmentClose.y);
+  await page.mouse.move(environmentClosePoint.x, environmentClosePoint.y);
+  await page.mouse.down();
+  await page.waitForFunction(
+    () => document.querySelector('#game-window')?.dataset.nativeDialogClosePressed === '1',
+  );
+  const environmentCaptionPressed = await page.evaluate(() => {
+    const { engine } = window.caocaoWebTarget;
+    const context = document.querySelector('#game-window').getContext('2d');
+    return Array.from(context.getImageData(
+      engine._cc_engine_client_origin_x() + engine._cc_engine_native_dialog_x(),
+      engine._cc_engine_client_origin_y() + engine._cc_engine_native_dialog_y(),
+      engine._cc_engine_native_dialog_width(),
+      31,
+    ).data);
+  });
+  assert.ok(environmentCaptionPressed.some(
+    (value, index) => value !== environmentCaptionBefore[index],
+  ));
+  const environmentInside = await point(20, 80);
+  await page.mouse.move(environmentInside.x, environmentInside.y);
+  await page.waitForFunction(
+    () => document.querySelector('#game-window')?.dataset.nativeDialogClosePressed === '0',
+  );
+  await page.mouse.up();
+  assert.equal(await canvas.getAttribute('data-native-dialog-resource'), '107');
   const environmentCheckbox = await page.evaluate(() => {
     const { engine } = window.caocaoWebTarget;
     return {

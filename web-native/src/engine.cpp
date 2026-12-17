@@ -213,6 +213,14 @@ std::int32_t cc_engine_native_dialog_pressed_control() noexcept {
   return g_application.native_dialog_pressed_control();
 }
 
+std::int32_t cc_engine_native_dialog_close_pressed() noexcept {
+  return g_application.native_dialog_close_pressed() ? 1 : 0;
+}
+
+std::int32_t cc_engine_native_dialog_has_close_button() noexcept {
+  return g_application.native_dialog_has_close_button() ? 1 : 0;
+}
+
 std::int32_t cc_engine_native_dialog_x() noexcept {
   return g_application.native_dialog_rect().x;
 }
@@ -303,6 +311,11 @@ std::int32_t cc_engine_native_dialog_control_height(
 std::int32_t cc_engine_native_dialog_control_state(
     std::int32_t control_id) noexcept {
   return g_application.native_dialog_control_state(control_id);
+}
+
+std::int32_t cc_engine_native_dialog_control_default(
+    std::int32_t control_id) noexcept {
+  return g_application.native_dialog_control_default(control_id) ? 1 : 0;
 }
 
 EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_save_dialog_selected_row() noexcept {

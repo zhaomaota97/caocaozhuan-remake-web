@@ -218,6 +218,8 @@ void StartupApplication::reset(std::uint32_t now_ms) noexcept {
   native_dialog_resource_ = 0;
   native_dialog_hovered_control_ = -1;
   native_dialog_pressed_control_ = -1;
+  native_dialog_close_hovered_ = false;
+  native_dialog_close_pressed_ = false;
   save_dialog_selected_row_ = -1;
   save_dialog_hovered_row_ = -1;
   pending_save_action_ = 0;
@@ -326,6 +328,8 @@ void StartupApplication::set_focus(bool focused) noexcept {
   if (!focused_) {
     hovered_menu_ = -1;
     pressed_menu_ = -1;
+    native_dialog_close_hovered_ = false;
+    native_dialog_close_pressed_ = false;
     close_top_menu();
     top_menu_hovered_root_ = -1;
   }
@@ -379,6 +383,8 @@ void StartupApplication::open_native_dialog(std::int32_t resource) noexcept {
   native_dialog_resource_ = resource;
   native_dialog_hovered_control_ = -1;
   native_dialog_pressed_control_ = -1;
+  native_dialog_close_hovered_ = false;
+  native_dialog_close_pressed_ = false;
   environment_combo_open_ = false;
   environment_combo_hovered_option_ = -1;
   save_dialog_hovered_row_ = -1;
@@ -396,6 +402,8 @@ void StartupApplication::close_native_dialog() noexcept {
   native_dialog_resource_ = 0;
   native_dialog_hovered_control_ = -1;
   native_dialog_pressed_control_ = -1;
+  native_dialog_close_hovered_ = false;
+  native_dialog_close_pressed_ = false;
   environment_combo_open_ = false;
   environment_combo_hovered_option_ = -1;
   save_dialog_hovered_row_ = -1;
@@ -483,6 +491,11 @@ void StartupApplication::activate_top_menu_item(std::int32_t root,
 
 void StartupApplication::set_pointer(std::int32_t client_x, std::int32_t client_y) noexcept {
   if (native_dialog_visible()) {
+    native_dialog_close_hovered_ =
+        hit_test_native_dialog_close(client_x, client_y);
+    if (native_dialog_close_pressed_ && !native_dialog_close_hovered_) {
+      native_dialog_close_pressed_ = false;
+    }
     native_dialog_hovered_control_ =
         hit_test_native_dialog_control(client_x, client_y);
     save_dialog_hovered_row_ = -1;
@@ -547,6 +560,11 @@ void StartupApplication::set_pointer(std::int32_t client_x, std::int32_t client_
 
 void StartupApplication::pointer_down() noexcept {
   if (native_dialog_visible()) {
+    if (native_dialog_close_hovered_) {
+      native_dialog_close_pressed_ = true;
+      native_dialog_pressed_control_ = -1;
+      return;
+    }
     if (native_dialog_resource_ == kEnvironmentDialog &&
         environment_combo_open_ &&
         native_dialog_hovered_control_ != kEnvironmentComboControl) {
@@ -591,6 +609,20 @@ void StartupApplication::pointer_down() noexcept {
 
 void StartupApplication::pointer_up() noexcept {
   if (native_dialog_visible()) {
+    const bool close_pressed = native_dialog_close_pressed_;
+    const bool close_hovered = native_dialog_close_hovered_;
+    native_dialog_close_pressed_ = false;
+    if (close_pressed && close_hovered) {
+      if (native_dialog_resource_ == kEnvironmentDialog) {
+        apply_native_dialog_control(kEnvironmentCancelControl);
+      } else if (native_dialog_resource_ == kLoadDialog ||
+                 native_dialog_resource_ == kSaveDialog) {
+        apply_native_dialog_control(2);
+      } else {
+        close_native_dialog();
+      }
+      return;
+    }
     const auto pressed = native_dialog_pressed_control_;
     const auto hovered = native_dialog_hovered_control_;
     native_dialog_pressed_control_ = -1;
@@ -767,6 +799,7 @@ void StartupApplication::apply_native_dialog_control(
 
 void StartupApplication::cancel_pointer() noexcept {
   native_dialog_pressed_control_ = -1;
+  native_dialog_close_pressed_ = false;
   pressed_menu_ = -1;
   close_top_menu();
   top_menu_hovered_root_ = -1;
@@ -848,6 +881,8 @@ bool StartupApplication::key_down(std::int32_t virtual_key) noexcept {
         native_dialog_resource_ = kSaveConfirmDialog;
         native_dialog_hovered_control_ = -1;
         native_dialog_pressed_control_ = -1;
+        native_dialog_close_hovered_ = false;
+        native_dialog_close_pressed_ = false;
       } else if (native_dialog_resource_ == kSaveConfirmDialog) {
         apply_native_dialog_control(kSaveConfirmYesControl);
       } else if (native_dialog_resource_ == kSaveNoticeDialog) {
@@ -1215,6 +1250,36 @@ std::int32_t StartupApplication::native_dialog_control_state(
     case kEnvironmentComboControl: return environment_draft_.dialogue_pattern;
     default: return 0;
   }
+}
+
+bool StartupApplication::native_dialog_control_default(
+    std::int32_t control_id) const noexcept {
+  switch (native_dialog_resource_) {
+    case kEnvironmentDialog: return control_id == kEnvironmentConfirmControl;
+    case kVersionInfoDialog: return control_id == kNativeDialogConfirmControl;
+    case kSaveConfirmDialog: return control_id == kSaveConfirmYesControl;
+    case kSaveNoticeDialog: return control_id == kSaveNoticeOkControl;
+    default: return false;
+  }
+}
+
+bool StartupApplication::native_dialog_has_close_button() const noexcept {
+  return native_dialog_resource_ == kVersionInfoDialog ||
+         native_dialog_resource_ == kEnvironmentDialog ||
+         native_dialog_resource_ == kLoadDialog ||
+         native_dialog_resource_ == kSaveDialog;
+}
+
+bool StartupApplication::hit_test_native_dialog_close(
+    std::int32_t x, std::int32_t y) const noexcept {
+  if (!native_dialog_has_close_button()) return false;
+  const auto dialog = native_dialog_rect();
+  const auto client = native_dialog_client_rect();
+  const auto close_x = dialog.x + dialog.width - 20;
+  const auto border_y = client.y - dialog.y;
+  const auto close_y = dialog.y + 4 + (border_y - 14) / 2;
+  return x >= close_x && x < close_x + 16 && y >= close_y &&
+         y < close_y + 14;
 }
 
 const char* StartupApplication::environment_dialogue_pattern_label(
