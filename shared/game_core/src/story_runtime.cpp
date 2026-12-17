@@ -5507,8 +5507,15 @@ void StoryRuntime::begin_battle_condition_26(
   battle_condition_ = {};
   battle_condition_.active = true;
   battle_condition_.phase = 1;
-  battle_condition_.font_size = 32;
-  battle_condition_.next_y = 0x78;
+  // 0x44BD27 derives the panel size from the full native viewport width,
+  // not from the title font or a host preference. A 20-column battlefield is
+  // 960 pixels wide and therefore selects the 64-pixel font.
+  const auto viewport_width =
+      static_cast<std::uint32_t>(battle_width_) * 0x30u;
+  battle_condition_.font_size =
+      viewport_width < 0x2d0u ? 0x20 : viewport_width < 0x3c0u ? 0x30 : 0x40;
+  battle_condition_.next_y =
+      0x48 + 0x10 + battle_condition_.font_size;
   battle_condition_.next_tick_ms = update_ms_ + kBattleConditionTicks * kNativeTickMs;
 
   // The native loop consumes at most thirty bytes per row, forcing two leading
@@ -5549,12 +5556,13 @@ void StoryRuntime::advance_battle_condition_tick() noexcept {
         row.role = 1;
         row.text = battle_condition_.lines.front();
         battle_condition_.rows.push_back(std::move(row));
-        battle_condition_.next_y += 0x30;
+        battle_condition_.next_y += 0x10 + battle_condition_.font_size;
         battle_condition_.phase = 2;
       } else {
-        // With no body rows, 0x44BD27 advances from the title by 0x60.
+        // With no body rows, the NUL branch advances the title rectangle by
+        // 0x40 + size before drawing the formatted turn-limit row.
         StoryBattleConditionRowState row;
-        row.y = 0x48 + 0x60;
+        row.y = 0x48 + 0x40 + battle_condition_.font_size;
         row.height = battle_condition_.font_size;
         row.role = 2;
         static constexpr std::array<char, 10> kLimitPrefix{{
@@ -5583,9 +5591,11 @@ void StoryRuntime::advance_battle_condition_tick() noexcept {
         row.role = 1;
         row.text = battle_condition_.lines[battle_condition_.line_index];
         battle_condition_.rows.push_back(std::move(row));
-        battle_condition_.next_y += 0x30;
+        battle_condition_.next_y += 0x10 + battle_condition_.font_size;
       } else {
         StoryBattleConditionRowState row;
+        // The previous row advanced by 0x10 + size. The terminal NUL branch
+        // then advances by another 0x40 + size, leaving +0x30 from next_y.
         row.y = battle_condition_.next_y + 0x30;
         row.height = battle_condition_.font_size;
         row.role = 2;

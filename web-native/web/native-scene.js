@@ -429,7 +429,7 @@ function makeGlyphFont(data) {
   };
 }
 
-function makeBattlePhaseFont(data) {
+export function makeBattlePhaseFont(data) {
   return {
     height: data.dib.height,
     cellWidth: data.glyphCellWidth,
@@ -484,6 +484,13 @@ function makeRawBattlePhaseTextMask(raw, height, phaseFonts, titleFont) {
   }
   const font = useTitleFont ? titleFont : phaseFonts.get(height);
   if (!font) throw new RangeError(`Unsupported native phase height ${height}`);
+  return makeRawGlyphTextMask(raw, font);
+}
+
+export function makeRawGlyphTextMask(raw, font) {
+  const sourceHeight = font.height;
+  const cropTop = font.cropTop ?? 0;
+  const outputHeight = font.outputHeight ?? sourceHeight;
   const parts = [];
   let width = 0;
   for (let index = 0; index < raw.length;) {
@@ -494,11 +501,11 @@ function makeRawBattlePhaseTextMask(raw, height, phaseFonts, titleFont) {
     const cellWidth = doubleByte ? font.cellWidth * 2 : font.cellWidth;
     const rowBytes = Math.ceil(cellWidth / 8);
     const mask = doubleByte ? font.doubleBytes : font.singleBytes;
-    const offset = glyphIndex === undefined ? -1 : glyphIndex * rowBytes * font.height;
+    const offset = glyphIndex === undefined ? -1 : glyphIndex * rowBytes * sourceHeight;
     parts.push({
       mask: offset < 0
-        ? new Uint8Array(rowBytes * font.height)
-        : mask.slice(offset, offset + rowBytes * font.height),
+        ? new Uint8Array(rowBytes * sourceHeight)
+        : mask.slice(offset, offset + rowBytes * sourceHeight),
       width: cellWidth,
       rowBytes,
     });
@@ -506,12 +513,14 @@ function makeRawBattlePhaseTextMask(raw, height, phaseFonts, titleFont) {
     index += doubleByte ? 2 : 1;
   }
   const rowBytes = Math.ceil(width / 8);
-  const mask = new Uint8Array(rowBytes * font.height);
+  const mask = new Uint8Array(rowBytes * outputHeight);
   let cursor = 0;
   for (const part of parts) {
-    for (let y = 0; y < font.height; y += 1) {
+    for (let y = 0; y < outputHeight; y += 1) {
       for (let x = 0; x < part.width; x += 1) {
-        const source = part.mask[y * part.rowBytes + (x >> 3)] ?? 0;
+        const sourceRow = y + cropTop;
+        if (sourceRow >= sourceHeight) continue;
+        const source = part.mask[sourceRow * part.rowBytes + (x >> 3)] ?? 0;
         if ((source & (0x80 >> (x & 7))) === 0) continue;
         const targetX = cursor + x;
         const target = y * rowBytes + (targetX >> 3);
@@ -520,7 +529,7 @@ function makeRawBattlePhaseTextMask(raw, height, phaseFonts, titleFont) {
     }
     cursor += part.width;
   }
-  return { mask, width, height: font.height };
+  return { mask, width, height: outputHeight };
 }
 
 function makeBattlePhaseTextMask(
@@ -537,10 +546,11 @@ function battlePhaseMaskCanvas(textMask, color) {
   canvas.height = textMask.height;
   const context = canvas.getContext('2d');
   const image = context.createImageData(textMask.width, textMask.height);
-  const match = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(color);
-  const red = Number.parseInt(match?.[1] ?? '0', 16);
-  const green = Number.parseInt(match?.[2] ?? '0', 16);
-  const blue = Number.parseInt(match?.[3] ?? '0', 16);
+  const hex = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(color);
+  const rgb = /^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/i.exec(color);
+  const red = hex ? Number.parseInt(hex[1], 16) : Number.parseInt(rgb?.[1] ?? '0', 10);
+  const green = hex ? Number.parseInt(hex[2], 16) : Number.parseInt(rgb?.[2] ?? '0', 10);
+  const blue = hex ? Number.parseInt(hex[3], 16) : Number.parseInt(rgb?.[3] ?? '0', 10);
   const rowBytes = Math.ceil(textMask.width / 8);
   for (let y = 0; y < textMask.height; y += 1) {
     for (let x = 0; x < textMask.width; x += 1) {
@@ -1732,10 +1742,21 @@ export async function loadNativeScene(engine) {
     JSON.parse(new TextDecoder().decode(await loadBytes('terrain-names.json')))
       .map((row) => [row.terrain, hexBytes(row.rawHex)]),
   );
-  const [phaseGlyph48, phaseGlyph64, titleGlyph, battleMapNames] = await Promise.all([
+  const [
+    phaseGlyph48,
+    phaseGlyph64,
+    titleGlyph,
+    conditionGlyph32,
+    conditionGlyph48,
+    conditionGlyph64,
+    battleMapNames,
+  ] = await Promise.all([
     loadJsonAsset('map-data/native-battle-phase-glyphs-48.json'),
     loadJsonAsset('map-data/native-battle-phase-glyphs-64.json'),
     loadJsonAsset('map-data/native-battle-title-gdi-glyphs.json'),
+    loadJsonAsset('map-data/native-battle-condition-gdi-glyphs-32.json'),
+    loadJsonAsset('map-data/native-battle-condition-gdi-glyphs-48.json'),
+    loadJsonAsset('map-data/native-battle-condition-gdi-glyphs-64.json'),
     loadJsonAsset('battle-map-names.json'),
   ]);
   const phaseFonts = new Map([
@@ -1743,6 +1764,16 @@ export async function loadNativeScene(engine) {
     [phaseGlyph64.dib.height, makeBattlePhaseFont(phaseGlyph64)],
   ]);
   const titleFont = makeBattlePhaseFont(titleGlyph);
+  const conditionFonts = new Map(
+    [conditionGlyph32, conditionGlyph48, conditionGlyph64].map((glyphs) => [
+      glyphs.dib.height,
+      {
+        ...makeBattlePhaseFont(glyphs),
+        cropTop: glyphs.verticalOffset,
+        outputHeight: glyphs.dib.height - glyphs.verticalOffset,
+      },
+    ]),
+  );
   const phaseGbkCodes = makeGbkCodeMap(
     phaseGlyph48, phaseGlyph64, titleGlyph,
   );
@@ -1752,6 +1783,8 @@ export async function loadNativeScene(engine) {
   );
   const battlePhaseTextMaskCache = new Map();
   const battlePhaseTextCache = new Map();
+  const battleConditionMaskCache = new Map();
+  const battleConditionImageCache = new Map();
   const battleEntryTitleCache = new Map();
   const battleEntryTitleContainers = {};
   let battleEntryTitle = null;
@@ -2251,6 +2284,9 @@ export async function loadNativeScene(engine) {
     get battleMapNames() {
       return battleMapNames;
     },
+    nativePaletteColor(index) {
+      return nativePaletteRgb(activePalette, index);
+    },
     get battlePhaseTransition() {
       return battlePhaseTransition;
     },
@@ -2284,6 +2320,27 @@ export async function loadNativeScene(engine) {
         battlePhaseTextMaskCache.set(key, mask);
       }
       return mask;
+    },
+    battleConditionMask(bytes, height) {
+      const key = `${height}:gbk:${Array.from(bytes).join(',')}`;
+      let mask = battleConditionMaskCache.get(key);
+      if (!mask) {
+        const font = conditionFonts.get(height);
+        if (!font) throw new RangeError(`Unsupported victory-panel height ${height}`);
+        mask = makeRawGlyphTextMask(bytes, font);
+        mask.cacheKey = key;
+        battleConditionMaskCache.set(key, mask);
+      }
+      return mask;
+    },
+    battleConditionImage(mask, color) {
+      const key = `${mask.cacheKey}:${color}`;
+      let image = battleConditionImageCache.get(key);
+      if (!image) {
+        image = battlePhaseMaskCanvas(mask, color);
+        battleConditionImageCache.set(key, image);
+      }
+      return image;
     },
     setBattlePhaseTransition(value) {
       battlePhaseTransition = value;
@@ -2342,14 +2399,11 @@ export async function loadNativeScene(engine) {
       context.fillStyle = battleConditionPattern(context, overlay);
       context.fillRect(viewX, viewY, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
 
-      const decoder = new TextDecoder('gbk');
       const rowCount = engine._cc_engine_story_battle_condition_row_count();
-      context.textAlign = 'center';
-      context.textBaseline = 'middle';
       for (let index = 0; index < rowCount; index += 1) {
         const pointer = engine._cc_engine_story_battle_condition_row_text(index);
         const size = engine._cc_engine_story_battle_condition_row_text_size(index);
-        const text = decoder.decode(engine.HEAPU8.subarray(pointer, pointer + size));
+        const raw = engine.HEAPU8.slice(pointer, pointer + size);
         const height = engine._cc_engine_story_battle_condition_row_height(index);
         const role = engine._cc_engine_story_battle_condition_row_role(index);
         const colors = role === 0
@@ -2357,16 +2411,23 @@ export async function loadNativeScene(engine) {
           : role === 1
             ? [0x18, 0x15, 0x12]
             : [0x1f, 0x18, 0x12];
-        const x = clientX + engine._cc_engine_story_battle_condition_row_x(index) +
-          BATTLE_VIEW_WIDTH / 2;
-        const y = viewY + engine._cc_engine_story_battle_condition_row_y(index) +
-          height / 2;
-        context.font = `700 ${height}px SimSun,宋体,serif`;
+        const rowX = engine._cc_engine_story_battle_condition_row_x(index);
+        const rowY = engine._cc_engine_story_battle_condition_row_y(index);
+        const mask = this.battleConditionMask(raw, height);
+        const x = clientX + rowX;
+        // 0x41E9B4 vertically centers the measured native text bitmap in the
+        // font-sized rectangle. The captured atlas contains the full font
+        // cell, so battleConditionMask removes its leading rows first.
+        const y = viewY + rowY + Math.trunc((height - mask.height) / 2);
         for (let layer = 0; layer < 3; layer += 1) {
           const rgb = nativePaletteRgb(activePalette, colors[layer]);
-          context.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+          const color = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
           const offset = 2 - layer;
-          context.fillText(text, x + offset, y + offset, BATTLE_VIEW_WIDTH);
+          context.drawImage(
+            this.battleConditionImage(mask, color),
+            x + offset,
+            y + offset,
+          );
         }
       }
       context.restore();

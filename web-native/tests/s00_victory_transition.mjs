@@ -222,6 +222,9 @@ assert.equal(engine._cc_engine_story_battle_condition_visible(), 1);
 assert.equal(engine._cc_engine_story_battle_condition_phase(), 1);
 assert.equal(engine._cc_engine_story_battle_condition_row_count(), 1);
 assert.equal(engine._cc_engine_story_battle_condition_row_role(0), 0);
+assert.equal(engine._cc_engine_story_battle_condition_row_x(0), 0);
+assert.equal(engine._cc_engine_story_battle_condition_row_y(0), 0x48);
+assert.equal(engine._cc_engine_story_battle_condition_row_height(0), 0x40);
 assert.equal(engine._cc_engine_story_battle_turn_limit(), 20);
 assert.equal(
   gbk.decode(engine.HEAPU8.subarray(
@@ -245,6 +248,9 @@ engine._cc_engine_update(now);
 assert.equal(engine._cc_engine_story_battle_condition_phase(), 2);
 assert.equal(engine._cc_engine_story_battle_condition_row_count(), 2);
 assert.equal(engine._cc_engine_story_battle_condition_row_role(1), 1);
+assert.equal(engine._cc_engine_story_battle_condition_row_x(1), 0);
+assert.equal(engine._cc_engine_story_battle_condition_row_y(1), 0x98);
+assert.equal(engine._cc_engine_story_battle_condition_row_height(1), 0x40);
 assert.equal(
   gbk.decode(engine.HEAPU8.subarray(
     engine._cc_engine_story_battle_condition_row_text(1),
@@ -287,6 +293,9 @@ engine._cc_engine_update(now);
 assert.equal(engine._cc_engine_story_battle_condition_phase(), 3);
 assert.equal(engine._cc_engine_story_battle_condition_row_count(), 3);
 assert.equal(engine._cc_engine_story_battle_condition_row_role(2), 2);
+assert.equal(engine._cc_engine_story_battle_condition_row_x(2), 0);
+assert.equal(engine._cc_engine_story_battle_condition_row_y(2), 0x118);
+assert.equal(engine._cc_engine_story_battle_condition_row_height(2), 0x40);
 assert.equal(
   gbk.decode(engine.HEAPU8.subarray(
     engine._cc_engine_story_battle_condition_row_text(2),
