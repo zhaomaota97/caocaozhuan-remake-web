@@ -3601,6 +3601,7 @@ bool StoryRuntime::load_continuation(const std::uint8_t* data, std::size_t size,
   const auto common_word = story_common_word_;
   const auto interpreter_row1 = interpreter_row1_;
   const auto event_latch = story_event_latch_;
+  const auto portrait_flags = story_portrait_flags_;
   if (!load(data, size, error)) return false;
   flags_ = flags;
   gauge_ = gauge;
@@ -3613,6 +3614,7 @@ bool StoryRuntime::load_continuation(const std::uint8_t* data, std::size_t size,
   story_common_word_ = common_word;
   interpreter_row1_ = interpreter_row1;
   story_event_latch_ = event_latch;
+  story_portrait_flags_ = portrait_flags;
   continuation_start_ = true;
   return true;
 }
@@ -3633,6 +3635,7 @@ void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
   const auto common_word = story_common_word_;
   const auto interpreter_row1 = interpreter_row1_;
   const auto event_latch = story_event_latch_;
+  const auto portrait_flags = story_portrait_flags_;
   started_ = false;
   complete_ = false;
   script_status_ = 0;
@@ -3729,10 +3732,12 @@ void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
     story_common_word_ = common_word;
     interpreter_row1_ = interpreter_row1;
     story_event_latch_ = event_latch;
+    story_portrait_flags_ = portrait_flags;
   } else {
     story_common_word_ = 0;
     interpreter_row1_ = 0xffffffffu;
     story_event_latch_ = false;
+    story_portrait_flags_ = 0;
   }
 }
 
@@ -4425,6 +4430,15 @@ std::int32_t StoryRuntime::evaluate_eex_predicate_for_testing(
   };
   unsupported_opcode_ = -1;
   return condition_true(condition) ? 1 : 0;
+}
+
+std::int32_t StoryRuntime::resolve_native_portrait_for_testing(
+    std::int32_t identity, std::uint32_t stored_portrait,
+    std::int32_t chapter_phase, std::uint8_t flags) const noexcept {
+  if (identity < 0 || identity > 0xffff) return -1;
+  return resolve_portrait_for_record(
+      static_cast<std::uint16_t>(identity), stored_portrait,
+      chapter_phase, flags);
 }
 
 std::int32_t StoryRuntime::battle_actor_native_byte_for_testing(
@@ -6635,6 +6649,22 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
     case 33:
       apply_terrain_33(instruction);
       return;
+    case 32: {
+      // 0x416FD8 updates the portrait flags byte in common record +0x11.
+      // 0xFF clears the expression and identity-1 bit while preserving the
+      // chapter/identity bits; every other value replaces the low nibble.
+      const auto raw = argument_word(instruction, 0x4a);
+      if ((raw & 0xffffu) == 0x8000u) {
+        unsupported_opcode_ = 32;
+        return;
+      }
+      const auto value = static_cast<std::uint8_t>(raw & 0xffu);
+      story_portrait_flags_ =
+          value == 0xffu ? static_cast<std::uint8_t>(story_portrait_flags_ & 0xe0u)
+                         : static_cast<std::uint8_t>(
+                               (story_portrait_flags_ & 0xf0u) | value);
+      return;
+    }
     case 34: {
       // 0x4121ED writes the UI parameter and calls 0x42F754. The recovered
       // handler tears down the active effect presentation and requests one of
@@ -7940,22 +7970,45 @@ std::uint16_t StoryRuntime::unit_for_speaker(const std::string& speaker) noexcep
   return 0xffff;
 }
 
+std::uint16_t StoryRuntime::resolve_portrait_for_record(
+    std::uint16_t identity, std::uint32_t stored_portrait,
+    std::int32_t chapter_phase, std::uint8_t flags) noexcept {
+  // 0x4075A7. The common +0x11 byte selects chapter-specific expression
+  // portraits and five identity-specific substitutions.
+  const auto low = static_cast<std::uint8_t>(flags & 0x0fu);
+  if (identity == 0) {
+    if (chapter_phase < 2) {
+      return low >= 1 && low <= 3 ? low : 0;
+    }
+    return low >= 1 && low <= 3 ? static_cast<std::uint16_t>(low + 4u)
+                                : static_cast<std::uint16_t>(4);
+  }
+  if (identity == 1) {
+    if (low == 4) return 0xe0;
+    if ((flags & 0x80u) == 0) return 0xdf;
+  } else if (identity == 0x23 && (flags & 0x10u) != 0) {
+    return 0xd6;
+  } else if (identity == 8 && (flags & 0x20u) != 0) {
+    return 0xe2;
+  } else if (identity == 4 && (flags & 0x40u) != 0) {
+    return 0xe3;
+  }
+  return static_cast<std::uint16_t>(stored_portrait + 7u);
+}
+
 std::uint16_t StoryRuntime::portrait_for_unit(std::uint16_t unit_id) const noexcept {
   if (unit_id >= characters_.size()) return 0;
   const auto& character = characters_[unit_id];
-  // 0x4075A7 selects FACE.E5 from the character record. Cao Cao has the
-  // chapter-dependent portrait zero/base branch; other records use the
-  // stored portrait dword at +4 plus the native +7 bias.
   const auto identity = static_cast<std::uint16_t>(
       (static_cast<std::uint16_t>(character[0]) |
        (static_cast<std::uint16_t>(character[1]) << 8)) &
       0x0fffu);
-  if (identity == 0) return chapter_phase_ < 2 ? 0 : 4;
   const auto stored = static_cast<std::uint32_t>(character[4]) |
                       (static_cast<std::uint32_t>(character[5]) << 8) |
                       (static_cast<std::uint32_t>(character[6]) << 16) |
                       (static_cast<std::uint32_t>(character[7]) << 24);
-  return static_cast<std::uint16_t>(stored + 7u);
+  return resolve_portrait_for_record(
+      identity, stored, chapter_phase_, story_portrait_flags_);
 }
 
 void StoryRuntime::begin_dialogue(const std::string& raw) noexcept {

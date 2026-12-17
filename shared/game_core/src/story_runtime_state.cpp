@@ -10,7 +10,7 @@ namespace caocao::game {
 namespace {
 
 constexpr std::array<std::uint8_t, 4> kStateMagic{{'C', 'C', 'W', 'S'}};
-constexpr std::uint16_t kStateVersion = 17;
+constexpr std::uint16_t kStateVersion = 18;
 constexpr std::uint32_t kInvalidReference = 0xffffffffu;
 
 class Writer {
@@ -576,6 +576,7 @@ bool StoryRuntime::save_state(std::vector<std::uint8_t>* data,
   writer.u16(story_common_word_);
   writer.u32(interpreter_row1_);
   writer.flag(story_event_latch_);
+  writer.u8(story_portrait_flags_);
 
   *data = std::move(output);
   if (error != nullptr) error->clear();
@@ -601,7 +602,7 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
        version != 5 && version != 6 && version != 7 && version != 8 &&
        version != 9 && version != 10 && version != 11 && version != 12 &&
        version != 13 && version != 14 && version != 15 &&
-       version != 16 && version != kStateVersion)) {
+       version != 16 && version != 17 && version != kStateVersion)) {
     if (error != nullptr) *error = "unsupported save-state header";
     return false;
   }
@@ -1327,6 +1328,9 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
         (!reader.u16(&staged.story_common_word_) ||
          !reader.u32(&staged.interpreter_row1_) ||
          !reader.flag(&staged.story_event_latch_))) {
+      return false;
+    }
+    if (version >= 18 && !reader.u8(&staged.story_portrait_flags_)) {
       return false;
     }
   }

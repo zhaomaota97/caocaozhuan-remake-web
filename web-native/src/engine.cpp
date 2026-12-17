@@ -945,6 +945,18 @@ std::int32_t cc_engine_story_portrait_actor_portrait(std::int32_t slot) noexcept
   return unit == 0xffff ? -1 : g_application.story().story_portrait_for_unit(unit);
 }
 
+std::int32_t cc_engine_story_portrait_flags() noexcept {
+  return g_application.story().story_portrait_flags();
+}
+
+std::int32_t cc_engine_story_test_resolve_portrait(
+    std::int32_t identity, std::uint32_t stored_portrait,
+    std::int32_t chapter_phase, std::int32_t flags) noexcept {
+  return g_application.story().resolve_native_portrait_for_testing(
+      identity, stored_portrait, chapter_phase,
+      static_cast<std::uint8_t>(flags));
+}
+
 std::int32_t cc_engine_story_portrait_actor_x(std::int32_t slot) noexcept {
   return g_application.story().story_portrait_actor(slot).x;
 }

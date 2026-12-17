@@ -265,6 +265,9 @@ class StoryRuntime {
       std::uint32_t third, std::uint32_t fourth,
       std::uint32_t fifth = 0, std::uint32_t sixth = 0,
       std::uint32_t seventh = 0, std::uint32_t eighth = 0) noexcept;
+  std::int32_t resolve_native_portrait_for_testing(
+      std::int32_t identity, std::uint32_t stored_portrait,
+      std::int32_t chapter_phase, std::uint8_t flags) const noexcept;
   std::int32_t battle_actor_native_byte_for_testing(
       std::int32_t slot, std::int32_t offset) const noexcept;
   bool execute_scenario_presentation_78_for_testing(
@@ -388,6 +391,9 @@ class StoryRuntime {
 
   std::int32_t actor_count() const noexcept;
   const StoryActorState& actor(std::int32_t index) const noexcept;
+  std::uint8_t story_portrait_flags() const noexcept {
+    return story_portrait_flags_;
+  }
   const StoryPortraitActorState& story_portrait_actor(
       std::int32_t slot) const noexcept;
   std::int32_t story_portrait_for_unit(std::uint16_t unit_id) const noexcept;
@@ -1046,6 +1052,9 @@ class StoryRuntime {
   static void project_story_map_effect(StoryMapEffectState* effect) noexcept;
   static std::uint16_t resource_for_unit(std::uint16_t unit_id) noexcept;
   std::uint16_t unit_for_speaker(const std::string& speaker) noexcept;
+  static std::uint16_t resolve_portrait_for_record(
+      std::uint16_t identity, std::uint32_t stored_portrait,
+      std::int32_t chapter_phase, std::uint8_t flags) noexcept;
   std::uint16_t portrait_for_unit(std::uint16_t unit_id) const noexcept;
   static std::uint32_t argument_word(const Instruction& instruction, std::uint16_t tag,
                                      std::size_t occurrence = 0) noexcept;
@@ -1265,6 +1274,7 @@ class StoryRuntime {
   std::uint16_t story_common_word_{0};
   std::uint32_t interpreter_row1_{0xffffffffu};
   bool story_event_latch_{false};
+  std::uint8_t story_portrait_flags_{0};
   std::int32_t average_party_level_{1};
   std::uint8_t scenario_level_byte_{0};
   bool party_selection_pending_{false};

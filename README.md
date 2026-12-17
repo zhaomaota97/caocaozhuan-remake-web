@@ -32,9 +32,11 @@ required count equals its selection limit, matching the native automatic
 selection path. All shipped segment-1 predicate families now execute through
 the shared core, including coordinate, rectangle, relation, unit-value,
 configuration, faction-count and one-shot event predicates. Later
-scenario/modal controllers remain under active parity work. New behavior must
-be added to the shared C++ core rather than implemented as a second JavaScript
-game.
+scenario/modal controllers remain under active parity work. Native opcode 32
+now updates the common portrait byte and the complete `0x4075A7` selector,
+including Cao Cao chapter expressions and identity 1/35/8/4 special portraits;
+the byte is included in save snapshots. New behavior must be added to the shared
+C++ core rather than implemented as a second JavaScript game.
 
 ## Run locally
 
@@ -57,6 +59,7 @@ battle.
 ```powershell
 npm run test:engine
 npm run test:eex-predicates
+node web-native/tests/story_portrait_flags.mjs
 npm run test:browser
 ```
 
