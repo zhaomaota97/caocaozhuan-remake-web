@@ -103,9 +103,10 @@ try {
   ));
   const increase = await controlPoint(4102);
   await page.mouse.click(increase.x, increase.y);
+  const changedRange = Math.min(20, before + 1);
   assert.equal(await page.evaluate(() => (
     window.caocaoWebTarget.engine._cc_engine_story_class_attack_range(2)
-  )), Math.min(20, before + 1));
+  )), changedRange);
 
   const reset = await controlPoint(4103);
   await page.mouse.click(reset.x, reset.y);
@@ -113,13 +114,47 @@ try {
     window.caocaoWebTarget.engine._cc_engine_story_class_attack_range(2)
   )), before);
 
+  await page.mouse.click(increase.x, increase.y);
+  assert.equal(await page.evaluate(() => (
+    window.caocaoWebTarget.engine._cc_engine_story_class_attack_range(2)
+  )), changedRange);
+
+  const savedState = await page.evaluate(() => {
+    const { engine } = window.caocaoWebTarget;
+    if (engine._cc_engine_story_save_state() !== 1) return [];
+    const pointer = engine._cc_engine_story_save_state_data();
+    const size = engine._cc_engine_story_save_state_size();
+    return Array.from(engine.HEAPU8.slice(pointer, pointer + size));
+  });
+  assert.ok(savedState.length > 0);
+
   const confirm = await controlPoint(2);
   await page.mouse.click(confirm.x, confirm.y);
   await page.waitForFunction(
     () => document.querySelector('#game-window')?.dataset.nativeDialogResource === '0',
   );
+
+  assert.equal(await page.evaluate((bytes) => {
+    const { engine } = window.caocaoWebTarget;
+    const pointer = engine._malloc(bytes.length);
+    engine.HEAPU8.set(bytes, pointer);
+    const loaded = engine._cc_engine_story_load_state(pointer, bytes.length);
+    engine._free(pointer);
+    return loaded;
+  }, savedState), 1);
+  assert.equal(await page.evaluate(() => (
+    window.caocaoWebTarget.engine._cc_engine_story_class_attack_range(2)
+  )), changedRange);
+
+  await page.evaluate(() => {
+    window.caocaoWebTarget.engine._cc_engine_story_reset_class_attack_ranges();
+  });
+  assert.equal(await page.evaluate(() => (
+    window.caocaoWebTarget.engine._cc_engine_story_class_attack_range(2)
+  )), before);
+
   assert.deepEqual(errors, []);
-  console.log('PASS: editor menu, shared range updates, reset, and close flow');
+  console.log('PASS: editor menu, shared range updates, save-state persistence, reset, and close flow');
 } finally {
   await browser.close();
 }

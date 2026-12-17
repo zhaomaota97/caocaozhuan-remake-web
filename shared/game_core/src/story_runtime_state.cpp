@@ -10,7 +10,7 @@ namespace caocao::game {
 namespace {
 
 constexpr std::array<std::uint8_t, 4> kStateMagic{{'C', 'C', 'W', 'S'}};
-constexpr std::uint16_t kStateVersion = 30;
+constexpr std::uint16_t kStateVersion = 31;
 constexpr std::uint32_t kInvalidReference = 0xffffffffu;
 
 class Writer {
@@ -663,6 +663,7 @@ bool StoryRuntime::save_state(std::vector<std::uint8_t>* data,
   writer.i32(battle_session_transition_serial_);
   writer.u32(scenario_runtime_option_203c_);
   writer.bytes(svcmn_e5s_.data(), svcmn_e5s_.size());
+  writer.bytes(class_attack_ranges_.data(), class_attack_ranges_.size());
 
   *data = std::move(output);
   if (error != nullptr) error->clear();
@@ -691,7 +692,7 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
        version != 16 && version != 17 && version != 18 &&
        version != 19 && version != 20 && version != 21 && version != 22 &&
        version != 23 && version != 24 && version != 25 && version != 26 &&
-       version != 27 && version != 28 && version != 29 &&
+       version != 27 && version != 28 && version != 29 && version != 30 &&
        version != kStateVersion)) {
     if (error != nullptr) *error = "unsupported save-state header";
     return false;
@@ -1614,6 +1615,11 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
          !reader.bytes(staged.svcmn_e5s_.data(), staged.svcmn_e5s_.size()))) {
       return false;
     }
+    if (version >= 31 &&
+        !reader.bytes(staged.class_attack_ranges_.data(),
+                      staged.class_attack_ranges_.size())) {
+      return false;
+    }
   }
   if (!reader.done()) {
     if (error != nullptr) *error = "trailing or truncated save state";
@@ -1633,6 +1639,7 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
   staged.pmap_width_ = pmap_width_;
   staged.pmap_height_ = pmap_height_;
   staged.pmap_layer_count_ = pmap_layer_count_;
+  staged.rebuild_battle_attack_cells(staged.battle_selected_slot_);
   *this = std::move(staged);
   staged_storage.reset();
   if (error != nullptr) error->clear();
