@@ -210,6 +210,111 @@ engine._free(s01Pointer);
 
 for (let step = 0; step < 50000 &&
      engine._cc_engine_story_unsupported_opcode() < 0 &&
+     engine._cc_engine_story_battle_condition_visible() === 0; step += 1) {
+  if (engine._cc_engine_story_dialogue_visible() !== 0) {
+    engine._cc_engine_story_advance();
+  }
+  now += 50;
+  engine._cc_engine_update(now);
+}
+assert.equal(engine._cc_engine_story_unsupported_opcode(), -1);
+assert.equal(engine._cc_engine_story_battle_condition_visible(), 1);
+assert.equal(engine._cc_engine_story_battle_condition_phase(), 1);
+assert.equal(engine._cc_engine_story_battle_condition_row_count(), 1);
+assert.equal(engine._cc_engine_story_battle_condition_row_role(0), 0);
+assert.equal(engine._cc_engine_story_battle_turn_limit(), 20);
+assert.equal(
+  gbk.decode(engine.HEAPU8.subarray(
+    engine._cc_engine_story_battle_condition_row_text(0),
+    engine._cc_engine_story_battle_condition_row_text(0) +
+      engine._cc_engine_story_battle_condition_row_text_size(0),
+  )),
+  '胜利条件',
+);
+
+engine._cc_engine_update(now);
+let conditionRemaining = engine._cc_engine_story_battle_condition_remaining_ms();
+assert.ok(conditionRemaining > 0 && conditionRemaining <= 400);
+now += conditionRemaining - 1;
+engine._cc_engine_update(now);
+assert.equal(engine._cc_engine_story_battle_condition_phase(), 1);
+assert.equal(engine._cc_engine_story_battle_condition_row_count(), 1);
+
+now += 1;
+engine._cc_engine_update(now);
+assert.equal(engine._cc_engine_story_battle_condition_phase(), 2);
+assert.equal(engine._cc_engine_story_battle_condition_row_count(), 2);
+assert.equal(engine._cc_engine_story_battle_condition_row_role(1), 1);
+assert.equal(
+  gbk.decode(engine.HEAPU8.subarray(
+    engine._cc_engine_story_battle_condition_row_text(1),
+    engine._cc_engine_story_battle_condition_row_text(1) +
+      engine._cc_engine_story_battle_condition_row_text_size(1),
+  )),
+  '  歼灭所有敌军！',
+);
+
+assert.equal(
+  engine._cc_engine_story_save_state(),
+  1,
+  engine.UTF8ToString(engine._cc_engine_story_error()),
+);
+const conditionStatePointer = engine._cc_engine_story_save_state_data();
+const conditionState = engine.HEAPU8.slice(
+  conditionStatePointer,
+  conditionStatePointer + engine._cc_engine_story_save_state_size(),
+);
+assert.equal(
+  engine._cc_engine_story_load_state(
+    conditionStatePointer,
+    conditionState.length,
+  ),
+  1,
+  engine.UTF8ToString(engine._cc_engine_story_error()),
+);
+assert.equal(engine._cc_engine_story_battle_condition_visible(), 1);
+assert.equal(engine._cc_engine_story_battle_condition_phase(), 2);
+assert.equal(engine._cc_engine_story_battle_condition_row_count(), 2);
+assert.equal(engine._cc_engine_story_battle_turn_limit(), 20);
+
+conditionRemaining = engine._cc_engine_story_battle_condition_remaining_ms();
+assert.equal(conditionRemaining, 400);
+now += conditionRemaining - 1;
+engine._cc_engine_update(now);
+assert.equal(engine._cc_engine_story_battle_condition_row_count(), 2);
+now += 1;
+engine._cc_engine_update(now);
+assert.equal(engine._cc_engine_story_battle_condition_phase(), 3);
+assert.equal(engine._cc_engine_story_battle_condition_row_count(), 3);
+assert.equal(engine._cc_engine_story_battle_condition_row_role(2), 2);
+assert.equal(
+  gbk.decode(engine.HEAPU8.subarray(
+    engine._cc_engine_story_battle_condition_row_text(2),
+    engine._cc_engine_story_battle_condition_row_text(2) +
+      engine._cc_engine_story_battle_condition_row_text_size(2),
+  )),
+  '限制回合数 20',
+);
+
+conditionRemaining = engine._cc_engine_story_battle_condition_remaining_ms();
+assert.equal(conditionRemaining, 400);
+now += conditionRemaining - 1;
+engine._cc_engine_update(now);
+assert.equal(engine._cc_engine_story_battle_condition_phase(), 3);
+now += 1;
+engine._cc_engine_update(now);
+assert.equal(engine._cc_engine_story_battle_condition_phase(), 4);
+conditionRemaining = engine._cc_engine_story_battle_condition_remaining_ms();
+assert.equal(conditionRemaining, 400);
+now += conditionRemaining - 1;
+engine._cc_engine_update(now);
+assert.equal(engine._cc_engine_story_battle_condition_visible(), 1);
+now += 1;
+engine._cc_engine_update(now);
+assert.equal(engine._cc_engine_story_battle_condition_visible(), 0);
+
+for (let step = 0; step < 50000 &&
+     engine._cc_engine_story_unsupported_opcode() < 0 &&
      engine._cc_engine_story_player_command_ready() === 0 &&
      engine._cc_engine_queued_story_selector() < 0; step += 1) {
   if (engine._cc_engine_story_dialogue_visible() !== 0) {

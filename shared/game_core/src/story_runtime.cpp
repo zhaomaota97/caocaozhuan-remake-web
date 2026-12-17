@@ -16,6 +16,16 @@ constexpr std::size_t kMaxMotionPath = 0x3ff;
 constexpr std::uint32_t kChapterLabelTicks = 20;
 constexpr std::uint32_t kChapterTitleTicks = 40;
 constexpr std::uint32_t kNativeTickMs = 20;
+constexpr std::uint32_t kBattleConditionTicks = 20;
+
+// data/rules/battle-turn-limits.json, indexed by the 58 native combat
+// scenarios. 0xff is the JSON null entry (no turn limit).
+constexpr std::array<std::uint8_t, 58> kBattleTurnLimits{{
+    20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20,
+    25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 0xff,
+    25, 25, 25, 25, 25, 0xff, 30, 30, 20, 30, 30, 30, 30, 30, 15,
+    40, 25, 25, 30, 30, 30, 40, 30, 30, 30, 30, 30, 0xff,
+}};
 
 bool is_ascii_digit(char value) noexcept { return value >= '0' && value <= '9'; }
 
@@ -569,6 +579,10 @@ void StoryRuntime::set_combat_scenario(std::int32_t scenario) noexcept {
                              scenario < static_cast<std::int32_t>(kCombatScenarioCount)
                          ? scenario
                          : -1;
+  battle_turn_limit_ =
+      combat_scenario_ >= 0
+          ? kBattleTurnLimits[static_cast<std::size_t>(combat_scenario_)]
+          : 0;
   if (scene_ready_ && scene_mode_ == 3) rebuild_battle_actors();
 }
 
@@ -3420,6 +3434,11 @@ void StoryRuntime::reset_execution(bool preserve_common_state) noexcept {
   story_text_y_ = 0x170;
   story_text_wait_active_ = false;
   story_text_wait_deadline_ms_ = 0;
+  battle_condition_ = {};
+  // The scenario loader writes DAT_004B3D08+3 before 0x418C00 starts a
+  // continuation. Preserve it across that native start reset; a clean load
+  // still clears it until set_combat_scenario runs.
+  if (!preserve_common_state) battle_turn_limit_ = 0;
   reset_battle_interaction();
   battle_ai_active_ = false;
   battle_ai_slot_ = -1;
@@ -3481,6 +3500,7 @@ bool StoryRuntime::player_command_ready() const noexcept {
   return scene_mode_ == 3 && script_status_ == 0 && battle_outcome_ == 0 &&
          !scenario_opening_active_ && !battle_ai_active_ &&
          !dialogue_visible_ && !choice_visible_ && unsupported_opcode_ < 0 &&
+         !battle_condition_.active &&
          !victory_reward_visible_ && !ui_media_active() &&
          !chapter_banner_active() &&
          (scenario_opening_stage_ == 0 || scenario_opening_stage_ == 7);
@@ -3491,7 +3511,7 @@ void StoryRuntime::finish_ui_media() noexcept {
   ui_media_mode_ = -1;
   if (started_ && !complete_ && !dialogue_visible_ && !choice_visible_ &&
       !party_selection_pending_ && unsupported_opcode_ < 0 &&
-      !victory_reward_visible_ && !motion_.active) {
+      !battle_condition_.active && !victory_reward_visible_ && !motion_.active) {
     run_until_block();
   }
 }
@@ -3507,7 +3527,8 @@ void StoryRuntime::update_chapter_banner(std::uint32_t now_ms) noexcept {
   chapter_banner_phase_ = -1;
   if (started_ && !complete_ && !dialogue_visible_ && !choice_visible_ &&
       !party_selection_pending_ && unsupported_opcode_ < 0 &&
-      !victory_reward_visible_ && !motion_.active && !ui_media_active()) {
+      !battle_condition_.active && !victory_reward_visible_ && !motion_.active &&
+      !ui_media_active()) {
     run_until_block();
   }
 }
@@ -3594,6 +3615,12 @@ void StoryRuntime::update_scenario_opening() noexcept {
 void StoryRuntime::update(std::uint32_t now_ms) noexcept {
   update_ms_ = now_ms;
   if (ui_media_active()) return;
+  if (battle_condition_.active) {
+    if (static_cast<std::int32_t>(now_ms - battle_condition_.next_tick_ms) >= 0) {
+      advance_battle_condition_tick();
+    }
+    return;
+  }
   if (chapter_banner_active()) {
     update_chapter_banner(now_ms);
     return;
@@ -3602,7 +3629,8 @@ void StoryRuntime::update(std::uint32_t now_ms) noexcept {
     if (victory_reward_elapsed_ms() < victory_reward_duration_ms_) return;
     victory_reward_visible_ = false;
     if (started_ && !complete_ && !dialogue_visible_ && !choice_visible_ &&
-        !party_selection_pending_ && unsupported_opcode_ < 0) {
+        !party_selection_pending_ && !battle_condition_.active &&
+        unsupported_opcode_ < 0) {
       run_until_block();
     }
     return;
@@ -3658,7 +3686,8 @@ void StoryRuntime::update(std::uint32_t now_ms) noexcept {
     return;
   }
   if (started_ && !dialogue_visible_ && !choice_visible_ && !complete_ &&
-      !party_selection_pending_ && unsupported_opcode_ < 0) {
+      !party_selection_pending_ && !battle_condition_.active &&
+      unsupported_opcode_ < 0) {
     run_until_block();
   }
 }
@@ -3667,7 +3696,8 @@ void StoryRuntime::set_pointer(std::int32_t client_x, std::int32_t client_y) noe
   // 0x4262A2 clamps unset cursor requests to the system arrow. Battlefield
   // transactions replace it with the native hand/edge resources below.
   cursor_mode_ = 0x0c;
-  if (victory_reward_visible_ || ui_media_active() || chapter_banner_active()) {
+  if (victory_reward_visible_ || battle_condition_.active ||
+      ui_media_active() || chapter_banner_active()) {
     battle_hover_x_ = -1;
     battle_hover_y_ = -1;
     battle_hover_slot_ = -1;
@@ -3761,7 +3791,8 @@ bool StoryRuntime::scroll_battlefield_camera(std::int32_t horizontal,
   if (scene_mode_ != 3 || dialogue_visible_ || choice_visible_ ||
       battle_ai_active_ || battle_action_menu_visible_ ||
       battle_phase_ == 5 || battle_phase_ == 6 || battle_phase_ == 7 ||
-      victory_reward_visible_ || ui_media_active() || chapter_banner_active()) {
+      victory_reward_visible_ || battle_condition_.active ||
+      ui_media_active() || chapter_banner_active()) {
     return false;
   }
   const auto old_x = battle_camera_x_;
@@ -3774,7 +3805,8 @@ bool StoryRuntime::scroll_battlefield_camera(std::int32_t horizontal,
 }
 
 void StoryRuntime::pointer_down() noexcept {
-  if (victory_reward_visible_ || ui_media_active() || chapter_banner_active()) return;
+  if (victory_reward_visible_ || battle_condition_.active ||
+      ui_media_active() || chapter_banner_active()) return;
   if (story_text_wait_active_) {
     finish_story_text_wait();
     return;
@@ -3792,7 +3824,8 @@ void StoryRuntime::pointer_down() noexcept {
 }
 
 void StoryRuntime::pointer_up() noexcept {
-  if (victory_reward_visible_ || ui_media_active() || chapter_banner_active()) return;
+  if (victory_reward_visible_ || battle_condition_.active ||
+      ui_media_active() || chapter_banner_active()) return;
   if (scene_mode_ == 3 && battle_ai_active_) return;
   if (scene_mode_ == 3 && !dialogue_visible_ && !choice_visible_ &&
       battle_phase_ == 3 && battle_action_menu_visible_) {
@@ -3875,7 +3908,7 @@ void StoryRuntime::pointer_up() noexcept {
 }
 
 void StoryRuntime::pointer_secondary() noexcept {
-  if (victory_reward_visible_) return;
+  if (victory_reward_visible_ || battle_condition_.active) return;
   if (scene_mode_ != 3) return;
   if (battle_ai_active_) return;
   if (battle_phase_ == 4) {
@@ -4109,7 +4142,7 @@ const std::string* StoryRuntime::argument_string(const Instruction& instruction)
 void StoryRuntime::run_until_block() noexcept {
   if (victory_reward_visible_ || ui_media_active() || chapter_banner_active() ||
       story_portrait_motion_.active || story_portrait_dismissal_.active ||
-      story_text_wait_active_) return;
+      story_text_wait_active_ || battle_condition_.active) return;
   while (!execution_frames_.empty()) {
     auto& frame = execution_frames_.back();
     if (frame.nodes == nullptr || frame.pc >= frame.nodes->size()) {
@@ -4134,7 +4167,7 @@ void StoryRuntime::run_until_block() noexcept {
         victory_reward_visible_ || ui_media_active() || chapter_banner_active() ||
         unsupported_opcode_ >= 0 || motion_.active ||
         story_portrait_motion_.active || story_portrait_dismissal_.active ||
-        story_text_wait_active_) {
+        story_text_wait_active_ || battle_condition_.active) {
       return;
     }
   }
@@ -4783,6 +4816,13 @@ void StoryRuntime::execute_instruction(const Instruction& instruction) noexcept 
     case 25: {
       const auto* text = argument_string(instruction);
       if (text != nullptr) scenario_text_ = *text;
+      return;
+    }
+    case 26: {
+      // 0x413C0E is a no-op outside runtime mode 3. In battle it calls
+      // 0x44BD27, whose line and turn-limit presentation blocks the EEX queue.
+      if (scene_mode_ != 3) return;
+      begin_battle_condition_26(instruction);
       return;
     }
     case 34: {
@@ -5456,6 +5496,138 @@ void StoryRuntime::finish_story_text_wait() noexcept {
   }
 }
 
+void StoryRuntime::begin_battle_condition_26(
+    const Instruction& instruction) noexcept {
+  const auto* source = argument_string(instruction);
+  if (source == nullptr) {
+    unsupported_opcode_ = 26;
+    return;
+  }
+
+  battle_condition_ = {};
+  battle_condition_.active = true;
+  battle_condition_.phase = 1;
+  battle_condition_.font_size = 32;
+  battle_condition_.next_y = 0x78;
+  battle_condition_.next_tick_ms = update_ms_ + kBattleConditionTicks * kNativeTickMs;
+
+  // The native loop consumes at most thirty bytes per row, forcing two leading
+  // spaces and treating LF as a row terminator.
+  std::size_t cursor = 0;
+  while (cursor < source->size()) {
+    std::string line(2, ' ');
+    while (line.size() < 0x1e && cursor < source->size()) {
+      const auto value = (*source)[cursor++];
+      if (value == static_cast<char>(0x0a)) break;
+      line.push_back(value);
+    }
+    battle_condition_.lines.push_back(std::move(line));
+  }
+
+  // Captured GBK bytes at 0x48E1D4: "victory conditions".
+  static constexpr std::array<char, 8> kTitle{{
+      static_cast<char>(0xca), static_cast<char>(0xa4),
+      static_cast<char>(0xc0), static_cast<char>(0xfb),
+      static_cast<char>(0xcc), static_cast<char>(0xf5),
+      static_cast<char>(0xbc), static_cast<char>(0xfe)}};
+  StoryBattleConditionRowState title;
+  title.y = 0x48;
+  title.height = battle_condition_.font_size;
+  title.role = 0;
+  title.text.assign(kTitle.data(), kTitle.size());
+  battle_condition_.rows.push_back(std::move(title));
+}
+
+void StoryRuntime::advance_battle_condition_tick() noexcept {
+  if (!battle_condition_.active) return;
+  switch (battle_condition_.phase) {
+    case 1: {
+      if (!battle_condition_.lines.empty()) {
+        StoryBattleConditionRowState row;
+        row.y = battle_condition_.next_y;
+        row.height = battle_condition_.font_size;
+        row.role = 1;
+        row.text = battle_condition_.lines.front();
+        battle_condition_.rows.push_back(std::move(row));
+        battle_condition_.next_y += 0x30;
+        battle_condition_.phase = 2;
+      } else {
+        // With no body rows, 0x44BD27 advances from the title by 0x60.
+        StoryBattleConditionRowState row;
+        row.y = 0x48 + 0x60;
+        row.height = battle_condition_.font_size;
+        row.role = 2;
+        static constexpr std::array<char, 10> kLimitPrefix{{
+            static_cast<char>(0xcf), static_cast<char>(0xde),
+            static_cast<char>(0xd6), static_cast<char>(0xc6),
+            static_cast<char>(0xbb), static_cast<char>(0xd8),
+            static_cast<char>(0xba), static_cast<char>(0xcf),
+            static_cast<char>(0xca), static_cast<char>(0xfd)}};
+        row.text.assign(kLimitPrefix.data(), kLimitPrefix.size());
+        auto number = std::to_string(static_cast<unsigned>(battle_turn_limit_));
+        if (number.size() < 3) row.text.append(3 - number.size(), ' ');
+        row.text += number;
+        battle_condition_.rows.push_back(std::move(row));
+        battle_condition_.phase = 3;
+      }
+      battle_condition_.next_tick_ms =
+          update_ms_ + kBattleConditionTicks * kNativeTickMs;
+      return;
+    }
+    case 2:
+      ++battle_condition_.line_index;
+      if (battle_condition_.line_index < battle_condition_.lines.size()) {
+        StoryBattleConditionRowState row;
+        row.y = battle_condition_.next_y;
+        row.height = battle_condition_.font_size;
+        row.role = 1;
+        row.text = battle_condition_.lines[battle_condition_.line_index];
+        battle_condition_.rows.push_back(std::move(row));
+        battle_condition_.next_y += 0x30;
+      } else {
+        StoryBattleConditionRowState row;
+        row.y = battle_condition_.next_y + 0x30;
+        row.height = battle_condition_.font_size;
+        row.role = 2;
+        static constexpr std::array<char, 10> kLimitPrefix{{
+            static_cast<char>(0xcf), static_cast<char>(0xde),
+            static_cast<char>(0xd6), static_cast<char>(0xc6),
+            static_cast<char>(0xbb), static_cast<char>(0xd8),
+            static_cast<char>(0xba), static_cast<char>(0xcf),
+            static_cast<char>(0xca), static_cast<char>(0xfd)}};
+        row.text.assign(kLimitPrefix.data(), kLimitPrefix.size());
+        auto number = std::to_string(static_cast<unsigned>(battle_turn_limit_));
+        if (number.size() < 3) row.text.append(3 - number.size(), ' ');
+        row.text += number;
+        battle_condition_.rows.push_back(std::move(row));
+        battle_condition_.phase = 3;
+      }
+      battle_condition_.next_tick_ms =
+          update_ms_ + kBattleConditionTicks * kNativeTickMs;
+      return;
+    case 3:
+      // 0x42C646(0x14) contributes a second twenty-tick hold before the
+      // battlefield strips are restored and script execution resumes.
+      battle_condition_.phase = 4;
+      battle_condition_.next_tick_ms =
+          update_ms_ + kBattleConditionTicks * kNativeTickMs;
+      return;
+    case 4:
+      finish_battle_condition();
+      return;
+    default:
+      return;
+  }
+}
+
+void StoryRuntime::finish_battle_condition() noexcept {
+  battle_condition_ = {};
+  if (started_ && !complete_ && !dialogue_visible_ && !choice_visible_ &&
+      !party_selection_pending_ && unsupported_opcode_ < 0) {
+    run_until_block();
+  }
+}
+
 void StoryRuntime::project_actor(StoryActorState* actor) noexcept {
   if (actor == nullptr) return;
   // 0x4272C5, canonical mode-2 projection used by R_00's scene 30 entry.
@@ -5604,6 +5776,7 @@ void StoryRuntime::select_dialogue_line(std::size_t index) noexcept {
 }
 
 void StoryRuntime::advance_dialogue() noexcept {
+  if (battle_condition_.active) return;
   if (!dialogue_visible_) {
     finish_story_text_wait();
     return;
@@ -5748,6 +5921,19 @@ const StoryTextRowState& StoryRuntime::story_text_row(
   static const StoryTextRowState empty{};
   return index >= 0 && index < static_cast<std::int32_t>(story_text_rows_.size())
              ? story_text_rows_[static_cast<std::size_t>(index)]
+             : empty;
+}
+
+std::int32_t StoryRuntime::battle_condition_row_count() const noexcept {
+  return static_cast<std::int32_t>(battle_condition_.rows.size());
+}
+
+const StoryBattleConditionRowState& StoryRuntime::battle_condition_row(
+    std::int32_t index) const noexcept {
+  static const StoryBattleConditionRowState empty{};
+  return index >= 0 &&
+                 index < static_cast<std::int32_t>(battle_condition_.rows.size())
+             ? battle_condition_.rows[static_cast<std::size_t>(index)]
              : empty;
 }
 

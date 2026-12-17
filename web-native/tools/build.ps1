@@ -44,6 +44,17 @@ Copy-Item -LiteralPath (Join-Path $repositoryRoot 'data\mappings\native-ui-templ
   '-Wl,--export=cc_engine_story_text_row_text' `
   '-Wl,--export=cc_engine_story_text_row_text_size' `
   '-Wl,--export=cc_engine_story_text_wait_active' `
+  '-Wl,--export=cc_engine_story_battle_condition_visible' `
+  '-Wl,--export=cc_engine_story_battle_condition_phase' `
+  '-Wl,--export=cc_engine_story_battle_condition_remaining_ms' `
+  '-Wl,--export=cc_engine_story_battle_condition_row_count' `
+  '-Wl,--export=cc_engine_story_battle_condition_row_x' `
+  '-Wl,--export=cc_engine_story_battle_condition_row_y' `
+  '-Wl,--export=cc_engine_story_battle_condition_row_height' `
+  '-Wl,--export=cc_engine_story_battle_condition_row_role' `
+  '-Wl,--export=cc_engine_story_battle_condition_row_text' `
+  '-Wl,--export=cc_engine_story_battle_condition_row_text_size' `
+  '-Wl,--export=cc_engine_story_battle_turn_limit' `
   (Join-Path $sharedCore 'src\startup_application.cpp') `
   (Join-Path $sharedCore 'src\story_runtime.cpp') `
   (Join-Path $sharedCore 'src\story_runtime_state.cpp') `

@@ -751,6 +751,57 @@ std::int32_t cc_engine_story_text_wait_active() noexcept {
   return g_application.story().story_text_wait_active() ? 1 : 0;
 }
 
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_battle_condition_visible() noexcept {
+  return g_application.story().battle_condition_visible() ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_battle_condition_phase() noexcept {
+  return g_application.story().battle_condition_phase();
+}
+
+EMSCRIPTEN_KEEPALIVE std::uint32_t cc_engine_story_battle_condition_remaining_ms() noexcept {
+  return g_application.story().battle_condition_remaining_ms();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_battle_condition_row_count() noexcept {
+  return g_application.story().battle_condition_row_count();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_battle_condition_row_x(
+    std::int32_t index) noexcept {
+  return g_application.story().battle_condition_row(index).x;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_battle_condition_row_y(
+    std::int32_t index) noexcept {
+  return g_application.story().battle_condition_row(index).y;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_battle_condition_row_height(
+    std::int32_t index) noexcept {
+  return g_application.story().battle_condition_row(index).height;
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_battle_condition_row_role(
+    std::int32_t index) noexcept {
+  return g_application.story().battle_condition_row(index).role;
+}
+
+EMSCRIPTEN_KEEPALIVE const char* cc_engine_story_battle_condition_row_text(
+    std::int32_t index) noexcept {
+  return g_application.story().battle_condition_row(index).text.c_str();
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_battle_condition_row_text_size(
+    std::int32_t index) noexcept {
+  return static_cast<std::int32_t>(
+      g_application.story().battle_condition_row(index).text.size());
+}
+
+EMSCRIPTEN_KEEPALIVE std::int32_t cc_engine_story_battle_turn_limit() noexcept {
+  return g_application.story().battle_turn_limit();
+}
+
 std::int32_t cc_engine_story_dialogue_portrait() noexcept {
   return g_application.story().dialogue_portrait();
 }

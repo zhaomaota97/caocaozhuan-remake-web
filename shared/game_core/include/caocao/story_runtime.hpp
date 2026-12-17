@@ -33,6 +33,16 @@ struct StoryTextRowState {
   std::string text;
 };
 
+// 0x44BD27's GDI text rows. role is 0 for the title, 1 for a condition line
+// and 2 for the formatted turn-limit line.
+struct StoryBattleConditionRowState {
+  std::int32_t x{0};
+  std::int32_t y{0};
+  std::int32_t height{32};
+  std::uint8_t role{0};
+  std::string text;
+};
+
 struct StoryEffectState {
   std::uint32_t mode{0};
   std::uint32_t actor_id{0xffff};
@@ -317,6 +327,23 @@ class StoryRuntime {
   std::int32_t story_text_row_count() const noexcept;
   const StoryTextRowState& story_text_row(std::int32_t index) const noexcept;
   bool story_text_wait_active() const noexcept { return story_text_wait_active_; }
+  bool battle_condition_visible() const noexcept {
+    return battle_condition_.active;
+  }
+  std::int32_t battle_condition_phase() const noexcept {
+    return battle_condition_.phase;
+  }
+  std::uint32_t battle_condition_remaining_ms() const noexcept {
+    if (!battle_condition_.active) return 0;
+    const auto elapsed = update_ms_ - battle_condition_.next_tick_ms;
+    return static_cast<std::int32_t>(elapsed) >= 0 ? 0 : 0u - elapsed;
+  }
+  std::int32_t battle_condition_row_count() const noexcept;
+  const StoryBattleConditionRowState& battle_condition_row(
+      std::int32_t index) const noexcept;
+  std::uint8_t battle_turn_limit() const noexcept {
+    return battle_turn_limit_;
+  }
   const StoryBattleActorState& battle_actor(std::int32_t slot) const noexcept;
   std::uint8_t battle_occupancy(std::int32_t index) const noexcept;
   std::int32_t battle_width() const noexcept { return battle_width_; }
@@ -579,6 +606,17 @@ class StoryRuntime {
     std::uint32_t next_tick_ms{0};
   };
 
+  struct BattleConditionState {
+    bool active{false};
+    std::int32_t phase{0};
+    std::uint32_t next_tick_ms{0};
+    std::int32_t font_size{32};
+    std::int32_t next_y{0};
+    std::size_t line_index{0};
+    std::vector<std::string> lines;
+    std::vector<StoryBattleConditionRowState> rows;
+  };
+
   struct ScenarioSetupRecord {
     std::array<std::uint8_t, kScenarioRecordSize> bytes{};
   };
@@ -748,6 +786,9 @@ class StoryRuntime {
       std::uint16_t unit_id) const noexcept;
   void apply_story_text_44(const Instruction& instruction) noexcept;
   void finish_story_text_wait() noexcept;
+  void begin_battle_condition_26(const Instruction& instruction) noexcept;
+  void advance_battle_condition_tick() noexcept;
+  void finish_battle_condition() noexcept;
   void begin_dialogue(const std::string& raw) noexcept;
   void begin_choice(const Instruction& instruction) noexcept;
   void commit_choice(std::int32_t index) noexcept;
@@ -807,6 +848,8 @@ class StoryRuntime {
   std::int32_t story_text_y_{0x170};
   bool story_text_wait_active_{false};
   std::uint32_t story_text_wait_deadline_ms_{0};
+  BattleConditionState battle_condition_;
+  std::uint8_t battle_turn_limit_{0};
   std::array<StoryBattleActorState, kBattleActorCount> battle_actors_{};
   std::array<std::array<std::uint8_t, 0x48>, 0x200> characters_{};
   std::array<std::array<std::uint8_t, 0x48>, 0x200> character_sources_{};

@@ -112,9 +112,9 @@ const legacyState = (() => {
     cursor += 10;
   }
   // v2 ends where the 756-byte v3/v4 inventory tail begins. v5 adds 105 bytes
-  // for story portraits, v6 adds 17 bytes for story text, and v7 adds 15 bytes
-  // for portrait dismissal, all of which must be omitted from this v2 fixture.
-  chunks.push(state.subarray(cursor, state.length - 893));
+  // for story portraits, v6 adds 17 bytes for story text, v7 adds 15 bytes for
+  // portrait dismissal, and v8 adds 30 bytes for the battle-condition panel.
+  chunks.push(state.subarray(cursor, state.length - 923));
   const output = Buffer.concat(chunks);
   output.writeUInt16LE(2, 4);
   return output;

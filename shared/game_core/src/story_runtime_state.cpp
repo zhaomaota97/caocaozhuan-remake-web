@@ -10,7 +10,7 @@ namespace caocao::game {
 namespace {
 
 constexpr std::array<std::uint8_t, 4> kStateMagic{{'C', 'C', 'W', 'S'}};
-constexpr std::uint16_t kStateVersion = 7;
+constexpr std::uint16_t kStateVersion = 8;
 constexpr std::uint32_t kInvalidReference = 0xffffffffu;
 
 class Writer {
@@ -504,6 +504,23 @@ bool StoryRuntime::save_state(std::vector<std::uint8_t>* data,
   writer.u16(story_portrait_dismissal_.unit_id);
   writer.i32(story_portrait_dismissal_.frame);
   writer.u32(story_portrait_dismissal_.next_tick_ms);
+  writer.u8(battle_turn_limit_);
+  writer.flag(battle_condition_.active);
+  writer.i32(battle_condition_.phase);
+  writer.u32(battle_condition_.next_tick_ms);
+  writer.i32(battle_condition_.font_size);
+  writer.i32(battle_condition_.next_y);
+  writer.u32(static_cast<std::uint32_t>(battle_condition_.line_index));
+  writer.u32(static_cast<std::uint32_t>(battle_condition_.lines.size()));
+  for (const auto& line : battle_condition_.lines) writer.string(line);
+  writer.u32(static_cast<std::uint32_t>(battle_condition_.rows.size()));
+  for (const auto& row : battle_condition_.rows) {
+    writer.i32(row.x);
+    writer.i32(row.y);
+    writer.i32(row.height);
+    writer.u8(row.role);
+    writer.string(row.text);
+  }
 
   *data = std::move(output);
   if (error != nullptr) error->clear();
@@ -526,7 +543,8 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
   if (!reader.bytes(magic.data(), magic.size()) || magic != kStateMagic ||
       !reader.u16(&version) ||
       (version != 1 && version != 2 && version != 3 && version != 4 &&
-       version != 5 && version != 6 && version != kStateVersion)) {
+       version != 5 && version != 6 && version != 7 &&
+       version != kStateVersion)) {
     if (error != nullptr) *error = "unsupported save-state header";
     return false;
   }
@@ -1065,6 +1083,39 @@ bool StoryRuntime::load_state(const std::uint8_t* data, std::size_t size,
         (staged.story_portrait_dismissal_.slot < 0 ||
          staged.story_portrait_dismissal_.slot >=
              StoryRuntime::kMaxStoryPortraitActors)) {
+      return false;
+    }
+  }
+  if (version >= 8) {
+    if (!reader.u8(&staged.battle_turn_limit_) ||
+        !reader.flag(&staged.battle_condition_.active) ||
+        !reader.i32(&staged.battle_condition_.phase) ||
+        !reader.u32(&staged.battle_condition_.next_tick_ms) ||
+        !reader.i32(&staged.battle_condition_.font_size) ||
+        !reader.i32(&staged.battle_condition_.next_y)) {
+      return false;
+    }
+    if (!reader.u32(&value_u32) || value_u32 > 0x100000u) return false;
+    staged.battle_condition_.line_index = value_u32;
+    if (!reader.u32(&value_u32) || value_u32 > 0x1000u) return false;
+    staged.battle_condition_.lines.resize(value_u32);
+    for (auto& line : staged.battle_condition_.lines) {
+      if (!reader.string(&line)) return false;
+    }
+    if (!reader.u32(&value_u32) || value_u32 > 0x1000u) return false;
+    staged.battle_condition_.rows.resize(value_u32);
+    for (auto& row : staged.battle_condition_.rows) {
+      if (!reader.i32(&row.x) || !reader.i32(&row.y) ||
+          !reader.i32(&row.height) || !reader.u8(&row.role) ||
+          !reader.string(&row.text)) {
+        return false;
+      }
+    }
+    if (staged.battle_condition_.active &&
+        (staged.battle_condition_.phase < 1 ||
+         staged.battle_condition_.phase > 4 ||
+         staged.battle_condition_.line_index >
+             staged.battle_condition_.lines.size())) {
       return false;
     }
   }

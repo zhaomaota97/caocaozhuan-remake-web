@@ -19,6 +19,7 @@ const BATTLE_TILE = 48;
 const BATTLE_VIEW_WIDTH = 640;
 const BATTLE_VIEW_HEIGHT = 400;
 const BATTLE_PHASE_HATCH_CACHE = new Map();
+const BATTLE_CONDITION_PATTERN_CACHE = new Map();
 const NATIVE_BATTLE_END_GBK = Uint8Array.from([
   0xd7, 0xf7, 0xd5, 0xbd, 0xbd, 0xe1, 0xca, 0xf8,
 ]);
@@ -31,6 +32,25 @@ const NATIVE_WAR_REWARDS_GBK = Uint8Array.from([
 const NATIVE_REWARD_AMOUNT_GBK = Uint8Array.from([
   0xb3, 0xea, 0xbd, 0xf0,
 ]);
+
+function battleConditionPattern(context, rgb) {
+  const key = rgb.join(',');
+  let tile = BATTLE_CONDITION_PATTERN_CACHE.get(key);
+  if (!tile) {
+    tile = document.createElement('canvas');
+    tile.width = 48;
+    tile.height = 48;
+    const painter = tile.getContext('2d');
+    painter.fillStyle = `rgb(${key})`;
+    for (let y = 0; y < tile.height; y += 1) {
+      for (let x = (y & 1); x < tile.width; x += 2) {
+        painter.fillRect(x, y, 1, 1);
+      }
+    }
+    BATTLE_CONDITION_PATTERN_CACHE.set(key, tile);
+  }
+  return context.createPattern(tile, 'repeat');
+}
 
 function assetUrl(path) {
   return new URL(path, import.meta.url).href;
@@ -2308,6 +2328,50 @@ export async function loadNativeScene(engine) {
       }
       return true;
     },
+    drawBattleCondition(context, engine, clientX, clientY) {
+      if (!engine._cc_engine_story_battle_condition_visible()) return false;
+      const viewX = clientX;
+      const viewY = clientY + 40;
+      context.save();
+      context.beginPath();
+      context.rect(viewX, viewY, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
+      context.clip();
+      // 0x451CEA installs the 48x48 alternating 0x1F mask used by the native
+      // victory-condition panel before the battlefield strips are redrawn.
+      const overlay = nativePaletteRgb(activePalette, 0x1f);
+      context.fillStyle = battleConditionPattern(context, overlay);
+      context.fillRect(viewX, viewY, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
+
+      const decoder = new TextDecoder('gbk');
+      const rowCount = engine._cc_engine_story_battle_condition_row_count();
+      context.textAlign = 'center';
+      context.textBaseline = 'middle';
+      for (let index = 0; index < rowCount; index += 1) {
+        const pointer = engine._cc_engine_story_battle_condition_row_text(index);
+        const size = engine._cc_engine_story_battle_condition_row_text_size(index);
+        const text = decoder.decode(engine.HEAPU8.subarray(pointer, pointer + size));
+        const height = engine._cc_engine_story_battle_condition_row_height(index);
+        const role = engine._cc_engine_story_battle_condition_row_role(index);
+        const colors = role === 0
+          ? [0x2a, 0x28, 0x12]
+          : role === 1
+            ? [0x18, 0x15, 0x12]
+            : [0x1f, 0x18, 0x12];
+        const x = clientX + engine._cc_engine_story_battle_condition_row_x(index) +
+          BATTLE_VIEW_WIDTH / 2;
+        const y = viewY + engine._cc_engine_story_battle_condition_row_y(index) +
+          height / 2;
+        context.font = `700 ${height}px SimSun,宋体,serif`;
+        for (let layer = 0; layer < 3; layer += 1) {
+          const rgb = nativePaletteRgb(activePalette, colors[layer]);
+          context.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+          const offset = 2 - layer;
+          context.fillText(text, x + offset, y + offset, BATTLE_VIEW_WIDTH);
+        }
+      }
+      context.restore();
+      return true;
+    },
     prepareBattleEntryTitle,
     get actionMenu() {
       return actionMenu;
@@ -4095,6 +4159,13 @@ export function drawNativeScene(context, engine, scene, clientX, clientY) {
     engine._cc_engine_story_battle_action_menu_hovered(),
   );
   context.canvas.dataset.battleActionMenuReady = scene.actionMenu ? '1' : '0';
+  if (scene.drawBattleCondition(context, engine, clientX, clientY)) {
+    context.canvas.dataset.battleCondition = String(
+      engine._cc_engine_story_battle_condition_phase(),
+    );
+  } else {
+    delete context.canvas.dataset.battleCondition;
+  }
   drawDialogue(context, engine, scene, clientX, clientY);
   drawChoice(context, engine, scene, clientX, clientY);
   if (scene.drawChapterBanner(context, engine, clientX, clientY)) {
